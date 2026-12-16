@@ -333,7 +333,7 @@ export default {
   "annonces.preparer2": "prepararli",
   "annonces.luiFaut": ": le serve la",
   "annonces.metsJourDepuis": ". Aggiornala da",
-  "annonces.parametresEtatConnexions": "Impostazioni → Le mie piattaforme → Stato delle connessioni",
+  "annonces.parametresEtatConnexions": "Impostazioni → Aiuto → Tutto bene? → Stato delle connessioni",
   "annonces.cochesBougent": "— le tue spunte non cambiano.",
   "annonces.publierAussiAilleurs": "Pubblica anche altrove",
   "annonces.publier2": "Pubblica",

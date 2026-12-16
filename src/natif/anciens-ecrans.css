@@ -197,6 +197,10 @@ html body .vrm-main :is(.sb-tuile, .sb-plan, .vrm-toutes-liste, .vrm-day-task-li
   background: var(--ap-carte) !important; background-image: none !important; box-shadow: var(--n-ombre-carte) !important; border: 1px solid var(--n-bord) !important;
   border-radius: 12px !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
+/* (13 déc., chargement-journee) Le SQUELETTE d'une carte (`.vrm-sq-carte`, Ma journée pendant le chargement) prend la carte du
+   thème À DEMI-TEINTE : en clair la carte est blanche, la brique en plaque blanche opaque se lisait comme une carte VIDE posée
+   sur le fond (banc stabilite-iphone S12). La même couleur, translucide : elle annonce la carte sans se faire passer pour elle. */
+html body .vrm-main .vrm-sq-carte:not(.is-sombre) { background: color-mix(in srgb, var(--ap-carte) 62%, transparent) !important; box-shadow: none !important; }
 /* Une tuile posée (filtre choisi) : le remplissage d'iOS, sans creux ni relief. */
 html body .vrm-main .sb-tuile:is([aria-pressed="true"], .is-actif) { background: var(--ap-teinte) !important; box-shadow: inset 0 0 0 1.5px var(--ap-bleu-vif) !important; }
 

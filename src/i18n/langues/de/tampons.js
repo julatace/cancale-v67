@@ -130,8 +130,10 @@ export default {
   "tampons.apx.sansNum": "Ohne Nr.",
   "tampons.apx.streamFlou": "Stream-Modus: Vorschau verschwommen.",
   "tampons.apx.streamMontrer": "Zeigen",
-  "tampons.apx.attenteVintedNote": "Die Nr. kommt mit dem Vinted-Abruf.",
-  "tampons.apx.sansNumNote": "Ohne Nr.: verknüpfe die Anzeige.",
-  "tampons.apx.sansNumPourquoi": "Der Stempel sagt „Wartet auf Vinted“ oder „Ohne Nr.“, nie nur den Titel: ein Artikel wird an der ID seiner Anzeige erkannt, nie am Titel.",
+  "tampons.apx.attenteVintedNote": "Die Nr. wird gesetzt, sobald VRM diesen Verkauf liest.",
+  "tampons.apx.sansNumNote": "Nr. noch nicht sicher: verknüpfe die Anzeige.",
+  "tampons.apx.sansNumPourquoi": "Ohne sichere Nr. druckt der Stempel den Titel der Anzeige dieses Verkaufs, gefolgt von „Nr. ?“. Der Titel hilft dir, den Artikel zu finden; er bestimmt ihn nicht: ein Artikel wird an der ID seiner Anzeige erkannt, nie am Titel.",
+  "tampons.apx.titreNumQ": "{titre} · Nr. ?",
+  "tampons.apx.numQ": "Nr. ?",
   "tampons.apx.relier": "Verknüpfen",
 };

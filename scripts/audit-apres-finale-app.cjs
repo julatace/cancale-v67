@@ -146,8 +146,10 @@ async function importer(m, rempl = []) {
     'P10 UNE règle : l’écran appelle `plusVue` (src/plusVue.js) une fois ; les vues n’en recalculent aucune');
   const rep = EG.slice(EG.indexOf('const republierUne'), EG.indexOf('const republierUne') + 300);
   const nRep = (EG.match(/republierUne\(/g) || []).length;
-  dit(/ACTIONS_EXTENSION\.republierMaintenant/.test(rep) && nRep === 0 && /onClick=\{\(\) => plusVue\.republier\(/.test(autres[3]),
-    'P11 « Republier » : la feuille Avant | Après de CETTE paire (republier-direct), seulement sur SON toucher');
+  // (15 déc., republier-main-cote — « un bouton, puis le choix ») « Republier » ouvre le CHOIX (extension / à la main) de CETTE
+  // annonce (`demanderActionAnnonces('republier', [son uid, son id])`), toujours sur SON toucher ; l'extension reste un des deux chemins.
+  dit(/demanderActionAnnonces\('republier', \[\{ uid: String\(x\.compte \|\| x\.uid \|\| ''\), id: String\(x\.id\) \}\]\)/.test(rep) && nRep === 0 && /onClick=\{\(\) => plusVue\.republier\(/.test(autres[3]),
+    'P11 « Republier » : le choix (extension / à la main) de CETTE annonce, seulement sur SON toucher');
   const RL = sans(lire('plusVueLecture.js'));
   // (24 nov., vitesse-lectures-toucher) Plusieurs comptes par lecture (`lireSeriesComptes`), toujours 60 annonces au plus.
   const BL = sans(lire('boostLecture.js'));

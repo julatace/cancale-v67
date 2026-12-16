@@ -127,6 +127,7 @@ export function lignesRegistre(rows) {
     venteJour: txt(x.venteJour), acheteur: txt(x.acheteur), designation: txt(x.designation), regime: txt(x.regime),
     ht: centimes(x.ht), tva: centimes(x.tva), ttc: centimes(x.ttc), origine: txt(x.origine), annuleePar: txt(x.annuleePar),
     envoi: x.envoi && typeof x.envoi === 'object' ? x.envoi : null, transaction: txt(x.transaction),
+    envois: Array.isArray(x.envois) ? x.envois.filter((e) => e && typeof e === 'object').map((e) => ({ etat: e.etat, at: e.at, via: e.via, auto: e.auto })) : [],   // (14 déc.) la trace d'envoi, sans adresse
   })).sort((a, b) => String(a.emiseLe).localeCompare(String(b.emiseLe)) || a.numero.localeCompare(b.numero, 'fr', { numeric: true }));
 }
 // Une période : « 2026-11 » (un mois, heure de Paris) ou « 2026 » (une année).

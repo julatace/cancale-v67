@@ -154,7 +154,7 @@ async function verifier(racine, mut) {
   const comp = fs.readFileSync(path.join(racine, 'src/ecrans/Comptabilite.jsx'), 'utf8').replace(/\/\/[^\n]*/g, '');
   const studio = ['src/atelier/Studio.jsx', 'src/atelier/Atelier.jsx'].map((f) => fs.readFileSync(path.join(racine, f), 'utf8')).join('\n');
   const frAt = fs.readFileSync(path.join(racine, 'src/i18n/langues/fr/atelierVente.js'), 'utf8');
-  const cable = /decisionEnAttente\(\{[^}]*\blire\b[^}]*\}\)/.test(comp) && /eaDec\.action === 'lire'\) continue/.test(comp) && !/celle-ci|tranche/i.test(studio) && !/celle-ci \?|c'est toi qui tranches/i.test(frAt);
+  const cable = /decisionEnAttente\(\{[^}]*\blire\b[^}]*\}\)/.test(comp) && /eaDec\.action === 'lire'(?: && !echuQ\(it\))?\) continue/.test(comp) && !/celle-ci|tranche/i.test(studio) && !/celle-ci \?|c'est toi qui tranches/i.test(frAt);
   dit(cable, 'R9 l\'écran de numérotation passe `lire` et saute l\'annonce à lire ; aucun « C\'est celle-ci ? » dans le studio', null);
 
   // R10 : l'identité à la publication (lue dans la source, commentaires retirés).

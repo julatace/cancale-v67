@@ -28,6 +28,8 @@ export default {
   "prixPartout.etat.devise": "Listing in {devise}: change it on {site}",
   "prixPartout.etat.refuse": "Declined",
   "prixPartout.etat.incertain": "Not sure",
+  "prixPartout.etat.coupee": "Cut off before sending: nothing changed",
+  "prixPartout.etat.coupeeIncertain": "Cut off midway: check the price",
   "prixPartout.etat.change": "Nothing sent: on {site} the price is now {prix}",
   "prixPartout.etat.changeSans": "Nothing sent: the price changed on {site}",
   "prixPartout.etat.perimee": "Not sent within 24 h: nothing changed",

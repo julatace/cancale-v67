@@ -23,7 +23,7 @@ export default {
   "stats.ventesEnregistrees": "Vendite registrate ·",
   "stats.aujourdHui": "oggi",
   "stats.mois": "questo mese",
-  "stats.ventesFaitesToutes": "Vendite fatte, tutte le piattaforme, prima dell’incasso. Fatturato concluso e soldi ricevuti restano distinti.",
+  "stats.ventesFaitesToutes": "Vendite fatte, tutte le piattaforme, prima dei soldi ricevuti. Il fatturato concluso e i soldi ricevuti restano distinti.",
   "stats.ventesOntPu": "Non è stato possibile leggere le vendite. Gli importi restano sconosciuti.",
   "stats.totalPartielSans": "Totale parziale, senza {x}: vendite non lette.",
   "stats.stockVolumeVentes": "Stock e volume di vendite",
@@ -308,6 +308,6 @@ export default {
   "stats.vcFin.aucune": "ancora nessuna vendita conclusa",
   "stats.vcFin.pasSur": {"one": "{n} vendita conclusa con importo incerto", "other": "{n} vendite concluse con importo incerto"},
   "stats.vcFin.auMoins": {"one": "almeno: {n} vendita conclusa con importo incerto, fuori dal totale", "other": "almeno: {n} vendite concluse con importo incerto, fuori dal totale"},
-  "stats.vcFin.lu": "vendite concluse (importo versato)",
+  "stats.vcFin.lu": "vendite concluse (importo ricevuto)",
   "stats.totalAuMoins": "almeno: alcune vendite con importo incerto sono fuori dal totale",
 };

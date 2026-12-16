@@ -215,10 +215,13 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const versMois = async () => {
           // (9 déc., v4 au téléphone, maquette 03) Aujourd'hui n'a plus de bloc des chiffres Jour · Mois : rien à toucher, on juge
           // l'écran tel quel (l'objectif n'y est PAS, `lireJournee`). À l'ordinateur et sur un build d'avant : inchangé.
-          if (telJ) {
+          // (14 déc., ordi-sobre — Julien : « pareil que l'iPhone ») À L'ORDINATEUR AUSSI, Aujourd'hui est la maquette v4 validée
+          // (50-ordi-aujourdhui.jpg) : plus de bloc Jour · Mois ni d'objectif, comme au téléphone. C'est l'ÉCRAN qui décide (v4 sans
+          // choix de période ⇒ jugé comme le téléphone, `telJ`), jamais la largeur seule : un build d'avant garde ses contrôles.
+          {
             // (le bloc v4 de la semaine porte aussi data-v2-bloc="chiffres", mais sans choix de période : c'est lui qui décide)
             await aller(pg, 'tab=journee', '[data-v4-journee], [data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
-            if (await pg.$('[data-v4-journee]') && !(await pg.$('[data-v2-bloc="chiffres"] [role="radiogroup"]'))) { await pg.waitForTimeout(1200); return; }
+            if (await pg.$('[data-v4-journee]') && !(await pg.$('[data-v2-bloc="chiffres"] [role="radiogroup"]'))) { telJ = true; await pg.waitForTimeout(1200); return; }
           }
           await aller(pg, 'tab=journee', '[data-v2-bloc="chiffres"][data-v2-chiffres="lu"] [role="radiogroup"] [role="radio"]');
           await pg.locator('[data-v2-bloc="chiffres"] [role="radiogroup"] [role="radio"]').nth(1).click();
@@ -229,7 +232,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         // (8 déc., maquette v3 de Julien) Au téléphone, Aujourd'hui = alerte · Porte-monnaie · Chiffres · Dernières ventes, RIEN
         // d'autre : l'objectif du mois n'y est plus (il se règle et se voit dans Argent · Vendu, jugé plus bas). On juge alors
         // qu'il n'y est PAS (`absent`) ; à l'ordinateur, Aujourd'hui garde l'objectif et tout est jugé comme avant.
-        const telJ = vp.width < 760;
+        let telJ = vp.width < 760;   // passe à vrai si l'écran est la v4 (voir versMois)
         const lireJournee = async () => {
           await versMois();
           if (telJ) return pg.evaluate(() => ({ absent: ![...document.querySelectorAll('[data-v2-objectif]')].some((e) => e.getClientRects().length) }));

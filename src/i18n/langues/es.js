@@ -1,7 +1,18 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
+import ecran_republier_main_cote from './es/republierMainCote.js';   // (14 déc.) republier : le choix, le filigrane animé, la galerie
+import ecran_vitesse_sites from './es/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
+import ecran_reprise_rechargement from './es/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
+import ecran_comptes_mails from './es/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
+import ecran_compta_estimation from './es/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
+import ecran_agent_favoris_14dec from './es/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
+import ecran_bilan_dimanche from './es/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
+import ecran_robot_favoris_15dec from './es/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_automatismes_clairs from './es/automatismesClairs.js';   // (13 déc., automatismes-clairs) l'écran Automatismes
 import ecran_une_verite from './es/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
+import ecran_stats_achats from './es/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './es/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_supprimer_compte from './es/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
+import ecran_langues13dec from './es/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './es/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './es/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './es/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
@@ -209,6 +220,7 @@ import ecran_reglagesDonnees from './es/reglagesDonnees.js';   // (7 déc.) lot 
 import ecran_assistant_litige from './es/assistantLitige.js';   // (9 déc.) lot litige-assistant
 import ecran_popupsApp from './es/popupsApp.js';   // (7 déc.) lot fix-popups-app
 import ecran_relierSimple from './es/relierSimple.js';   // (12 déc.) lot relier-simple
+import ecran_vestiaireAnnonces from './es/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
 import ecran_annulees from './es/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './es/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './es/favorisSites.js';   // (15 nov., lot favoris-sites)
@@ -1336,10 +1348,10 @@ export default {
   "vcParcours.etat.avenir": "pendiente",
   "vcParcours.etat.passuMot": "— Vestiaire indica «{mot}»",
   "vcParcours.etat.passu": "— aún no leído",
-  "vcParcours.argent.titre": "Pago",
-  "vcParcours.argent.verse": "pagado el {jour} · en los ingresos de {mois}",
+  "vcParcours.argent.titre": "Dinero recibido",
+  "vcParcours.argent.verse": "recibido el {jour} · en la facturación de {mois}",
   "vcParcours.argent.estime": "Vestiaire estima: {quand} · aún no en ingresos",
-  "vcParcours.argent.passu": "— fecha de pago no leída: en ningún mes",
+  "vcParcours.argent.passu": "— fecha de recepción no leída: en ningún mes de la facturación",
   "vcPhotos.titre": "Fotos de Vestiaire",
   "vcPhotos.resume.manque": {"one": "falta {n}", "other": "faltan {n}"},
   "vcPhotos.resume.rienManque": "no falta nada",
@@ -1464,7 +1476,7 @@ export default {
   "suivi.arreter.non": "Continuar",
   "suivi.arreter.oui": "Detener",
   "suivi.fermer": "Cerrar",
-  "suivi.garde": "El detalle queda en Ajustes → Seguridad de los datos → «Registro: lo que ha hecho VRM».",
+  "suivi.garde": "El detalle queda en Ajustes → Datos → «Registro: lo que ha hecho VRM».",
   "suivi.passes.titre": "Trabajos seguidos en este dispositivo",
   "suivi.reprise.sansEcran": "Vuelve a abrir la pantalla del trabajo para reanudar.",
   // (11 nov., lot sante-comptes) la santé de chaque compte Vinted (src/SanteComptes.jsx)
@@ -1593,7 +1605,7 @@ export default {
   "tvaMarge.aDater": {"one": "{n} venta sin fecha: en ningún periodo.", "other": "{n} ventas sin fecha: en ningún periodo."},
   "tvaMarge.partiel": "Aún no leído: {sources}.",
   "tvaMarge.source.vinted": "una cuenta Vinted",
-  "tvaMarge.source.versements": "fechas de pago de Vinted",
+  "tvaMarge.source.versements": "fechas de recepción de Vinted",
   "tvaMarge.source.achats": "precios de compra Leboncoin, eBay, Vestiaire",
   "tvaMarge.pasPublie": "— Abre Mi día una vez: VRM enlaza allí tus ventas con sus precios de compra.",
   "tvaMarge.calcule": "Calculado a las {heure}",
@@ -1641,7 +1653,7 @@ export default {
   // (11 nov., ebay-complet) eBay : connexion guidée, tous les réglages de publication, questions, fenêtres guidées, erreurs.
   "ebay.cx.titre": "Vincular tu cuenta de eBay",
   "ebay.cx.etape.1": "Se abre eBay: inicia sesión en eBay. Tu contraseña nunca pasa por VRM.",
-  "ebay.cx.etape.2": "Acepta el acceso de VRM: anuncios, ventas, mensajes y pagos.",
+  "ebay.cx.etape.2": "Acepta el acceso de VRM: anuncios, ventas, mensajes y dinero.",
   "ebay.cx.etape.3": "De vuelta aquí, VRM comprueba qué cuenta se vinculó y te la nombra.",
   "ebay.cx.bouton": "Conectar mi cuenta de eBay",
   "ebay.cx.ouverture": "Abriendo eBay…",
@@ -1845,7 +1857,7 @@ export default {
   "ebay.err.incertain": "No sé si el anuncio salió.",
   "ebay.err.incertain.geste": "Relee tus anuncios de eBay antes de reintentar.",
   "ebay.err.jeton": "El acceso de esta cuenta de eBay caducó.",
-  "ebay.err.jeton.geste": "Ajustes → Mis plataformas → Cuentas de eBay, y luego «Reconectar».",
+  "ebay.err.jeton.geste": "Ajustes → Plataformas → Cuentas de eBay, y luego «Reconectar».",
   "ebay.err.droit": "Esta cuenta no dio este permiso a VRM.",
   "ebay.err.droit.geste": "Reconéctala: eBay volverá a pedir acceso.",
   "ebay.err.deja": "Este artículo ya está en venta o programado en eBay.",
@@ -2180,7 +2192,7 @@ export default {
   "registres.nRecettes": {"one": "{n} ingreso", "other": "{n} ingresos"},
   "registres.nAchats": {"one": "{n} compra", "other": "{n} compras"},
   "registres.aucune": "Ninguna línea en el periodo.",
-  "registres.horsRecettes": {"one": "En ningún mes · sin fecha de pago ({n})", "other": "En ningún mes · sin fecha de pago ({n})"},
+  "registres.horsRecettes": { one: "En ningún mes · sin fecha de recepción ({n})", other: "En ningún mes · sin fecha de recepción ({n})" },
   "registres.horsAchats": {"one": "Sin fecha ({n})", "other": "Sin fecha ({n})"},
   "registres.loi": "Lo que dice la ley",
   "registres.aVerifier": "por verificar",
@@ -2194,8 +2206,8 @@ export default {
   "registres.geste.vinted": "Abrir Vinted",
   "registres.geste.fichier": "a escribir en el archivo exportado",
   "registres.mq.pasLu": "No leído: {quoi}",
-  "registres.mq.recettes.a-dater": {"one": "{n} ingreso sin fecha de pago: en ningún mes", "other": "{n} ingresos sin fecha de pago: en ningún mes"},
-  "registres.mq.recettes.date": {"one": "{n} ingreso declarado sin fecha de pago", "other": "{n} ingresos declarados sin fecha de pago"},
+  "registres.mq.recettes.a-dater": { one: "{n} ingreso sin fecha de recepción: en ningún mes", other: "{n} ingresos sin fecha de recepción: en ningún mes" },
+  "registres.mq.recettes.date": { one: "{n} ingreso declarado sin fecha de recepción", other: "{n} ingresos declarados sin fecha de recepción" },
   "registres.mq.recettes.montant": {"one": "{n} ingreso sin importe leído", "other": "{n} ingresos sin importe leído"},
   "registres.mq.recettes.reglement": {"one": "{n} ingreso sin forma de pago", "other": "{n} ingresos sin forma de pago"},
   "registres.mq.recettes.piece": {"one": "{n} ingreso sin justificante", "other": "{n} ingresos sin justificante"},
@@ -2635,6 +2647,7 @@ export default {
   ...ecran_compteBloque,
   ...ecran_relancesVentes,
   ...ecran_annulees,
+  ...ecran_vestiaireAnnonces,
   ...ecran_ceQuiManque,
   ...ecran_favorisSites,
   ...ecran_lbcVcInteresses,
@@ -2805,7 +2818,18 @@ export default {
   ...ecran_coherence,
   ...ecran_popupsApp,
   ...ecran_relierSimple,
+  ...ecran_supprimer_compte,
+  ...ecran_langues13dec,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
+  ...ecran_stats_achats,
+  ...ecran_compta_estimation,
+  ...ecran_comptes_mails,
+  ...ecran_agent_favoris_14dec,
+  ...ecran_republier_main_cote,
+  ...ecran_robot_favoris_15dec,
+  ...ecran_bilan_dimanche,
+  ...ecran_reprise_rechargement,
+  ...ecran_vitesse_sites,
   ...ecran_automatismes_clairs,
 };

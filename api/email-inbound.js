@@ -1,6 +1,7 @@
 import './_lib/sans-bruit.js';
 import {etatColisDepuisTexte,conserverRetrait,retraitTenu,annonceArriveeFuture,changementDeRelais} from './_lib/etat-colis-email.js';
 import { urlQrPropre } from './_lib/qr-retrait.js';
+import { marqueCompteMail } from './_lib/compte-mail-vu.js';   // (14 déc., lot comptes-par-mails)
 import { accuseEmail, empreinteEmail, idReceptionDeLigne, ID_RECEPTION_RE } from "./_lib/accuse-email.js";
 import { resumeClassement, texteBorne } from "./_lib/resume-email.js";
 import { listePieces } from "./_lib/boite-email.js";
@@ -78,6 +79,7 @@ import { estEmailVestiaire, lireEmailVenteVc, fusionnerVenteEmailVc } from './_l
 // (9 nov.) Les autres e-mails Vestiaire (rappel d'envoi, annonce en attente / en ligne, offres, marketing).
 import { lireEmailVcAutre, fusionAnnonceVc, fusionOffreVc } from './_lib/vestiaire-email-autres.js';
 import { lireArriveeAchat, cleArrivee, ligneArrivee, conversationVinted } from './_lib/achat-arrive-relais.js';
+import { lireLivreAuPoint, suiviDesLiens, codeApresUtilise, lieuAdresseSuivante } from './_lib/livre-au-point.js';   // (14 déc.) « <titre> a été livré » + « Ou utilise ce code : »
 import { lireCommandeRecue, cleRecue, ligneRecue } from './_lib/commande-recue.js';
 import { lireAnnulationVente, venteDesLignes, ligneAnnulation, idAnnulation } from './_lib/annulation-email.js';   // (13 déc., annulation-email) « La transaction a été annulée »   // (11 déc., colis-deduits) « <acheteur> a reçu sa commande »
 import { lireLitigeVinted, FAMILLE_LITIGE } from './_lib/litige-email.js';   // (1er déc.) un litige ouvert par l'acheteur
@@ -1373,6 +1375,12 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   if (!suivi) { suivi = suiviDuSujet(mail.subject) || null; suiviDuSujetSeul = !!suivi; }
   // Vinted Go : suivi de forme « VGS » + chiffres.
   if (!suivi) { const m = all.match(/\b(VGS\d{8,})\b/i); if (m) suivi = m[1].toUpperCase(); }
+  // (14 déc., vinted-go-codes) « <titre> a été livré » (Vinted) n'écrit son n° NULLE PART en clair : il n'est que dans
+  // le lien « Consulte les informations de suivi du transporteur » (`links.vinted.com/e/t/<base64>` ⇒
+  // `vintedgo.com/tracking/<n°>`). Un seul n° d'un transporteur connu (api/_lib/livre-au-point.js), sinon aucun : la
+  // même ligne que l'e-mail Vinted Go du même colis (« un colis, une ligne », par identité).
+  const livreAuPoint = lireLivreAuPoint(mail, txt);
+  if (!suivi && livreAuPoint) { const s = suiviDesLiens(mail); if (s) suivi = s.suivi; }
   if (!suivi && carrier === 'chronopost') {
     const m = all.match(/\b([A-Z]{2}\d{9}[A-Z]{2})\b/); // format international XX123456789XX
     if (m) suivi = m[1];
@@ -1401,7 +1409,10 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   // Le SUJET, lui, dit l'état COURANT — c'est pour ça que le transporteur l'écrit.
   const SUJ_SORTANT = /entre de bonnes mains|preuve de d[ée]p[ôo]t|confirmation du d[ée]p[ôo]t|d[ée]p[ôo]t de votre colis|colis est d[ée]pos[ée]|bordereau d.envoi/i;
   const sortant=SUJ_SORTANT.test(String(mail.subject||''))&&!/point|relais|consigne/i.test(String(mail.subject||''));
-  const lu=etatColisDepuisTexte(mail.subject,txt);
+  let lu=etatColisDepuisTexte(mail.subject,txt);
+  // (14 déc.) « <titre> a été livré » + un code à taper ou l'invitation à chercher le colis : il ATTEND au point (toutes
+  // les langues de Vinted — la règle française d'etat-colis-email.js le dit déjà pour le français).
+  if (livreAuPoint && lu !== 'retour') lu = 'available';
   let status=lu||'info',label=({delivered:'Livré / retiré',available:'Arrivé au point de retrait',transit:'En transit'})[lu]||'Mise à jour';
   // Anti-faux-colis : un vrai « colis disponible » a TOUJOURS un n° de suivi.
   // Sans suivi (emails pub « ton compte évolue », newsletters…), on ne compte
@@ -1484,6 +1495,11 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
     const m = all.match(/code[\s-]*barres?(?:\s+(?:suivant|ci-dessous))?[\s*_]*[:：][\s*_]*([A-Z0-9]{6,20})\b/i);
     if (m && nombreSurSaLigne(all, m) && /\d{4}/.test(m[1]) && estFormeCodeRetrait(m[1].toUpperCase())) code = m[1].toUpperCase();
   }
+  // (14 déc., vinted-go-codes) « Ou utilise ce code : » puis le code SEUL sur la ligne d'après (une ligne vide entre
+  // les deux dans le texte ; deux <p> dans le HTML), en toute langue de Vinted, espaces insécables comprises. Deux
+  // codes différents ⇒ aucun (api/_lib/livre-au-point.js, `codeApresUtilise`).
+  if (!code && !codesMultiples && status === 'available') { const c = codeApresUtilise(all); if (c) code = c; }
+  if (livreAuPoint && livreAuPoint.codesMultiples) code = null;   // deux codes après « utilise ce code » : aucun
   // ── Consigne Pickup / casier automatique (Chronopost Pickup) : le retrait se
   //    fait avec DEUX codes — un « Identifiant » ET un « Code d'ouverture » — (et
   //    parfois un QR « Pickup Pass »). Format RÉEL vu sur les emails de Julien
@@ -1504,7 +1520,9 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
     if (mId && nombreSurSaLigne(all, mId)) code2 = mId[1];    // l'identifiant l'accompagne (les DEUX servent au casier)
   }
   // Titre de l'article (permet de retrouver la photo côté achats)
-  const artTitle = ((all.match(/(?:article|commande|achat)\s*[:\-]\s*([^\n]{4,70})/i) || [])[1] || '').trim() || null;
+  let artTitle = ((all.match(/(?:article|commande|achat)\s*[:\-]\s*([^\n]{4,70})/i) || [])[1] || '').trim() || null;
+  // (14 déc.) « <titre> a été livré » : le titre du sujet est un LIBELLÉ (jamais une identité).
+  if (!artTitle && livreAuPoint) artTitle = livreAuPoint.titre || null;
 
   // Lieu de retrait : nom/adresse du point relais ou du locker.
   let lieu = null;
@@ -1518,6 +1536,8 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   //    autre ville) : la règle vit dans api/_lib/retrait-colis.js (`lieuSousEnTete`),
   //    la même que l'app relit sur le texte gardé d'un e-mail déjà rangé (§11).
   { const l = lieuSousEnTete(txt); if (l) lieu = l; }
+  // (14 déc.) « Récupère ton colis à l'adresse suivante : <NOM>, <VILLE>, <CP>. » (Vinted, « … a été livré »).
+  if (!lieu) { const l = lieuAdresseSuivante(txt); if (l) lieu = l; }
   // (11 nov., retraits fiables) Les motifs d'une ligne sont lus dans le CORPS d'abord, puis le
   // sujet : « … disponible dans votre Relais Pickup » du SUJET était pris pour le lieu (mesuré au
   // banc : DPD, UPS, Relais Colis, Shop2Shop rangés « votre Relais Pickup », « un UPS Access
@@ -2239,6 +2259,15 @@ export function detecterTransporteur(mail) {
       carrier = (/vinted\s*go|vintedgo|\bvgs\d{6,}/.test(`${sj} ${String(corpsTexte).slice(0, 600).toLowerCase()}`)) ? 'vinted' : 'autre';
     }
   }
+  // (14 déc., vinted-go-codes) « <TITRE> A ÉTÉ LIVRÉ » envoyé par Vinted (`no-reply@vinted.fr`, mesuré le 14 déc.) :
+  // le sujet ne dit pas « colis », le corps dit « Récupère ton colis à l'adresse suivante… Ou utilise ce code : ».
+  // Rangé « aucune règle ne le reconnaît », son code n'atteignait jamais « À retirer ». Le SUJET d'abord (« … a été
+  // livré »), puis le corps doit le constater au point (un code, ou l'invitation à le chercher) — sinon rien
+  // (api/_lib/livre-au-point.js). Le transporteur est celui du lien de suivi (Vinted Go…), sinon « autre ».
+  if (!carrier && fromVinted && !isBordereauSubject) {
+    const liv = lireLivreAuPoint(mail, corpsTexte);
+    if (liv) carrier = liv.carrier || 'autre';
+  }
   if (isBordereauSubject) return null; // un bordereau n'est pas un suivi
   return carrier;
 }
@@ -2926,6 +2955,18 @@ export async function traiterEmail(req, res) {
   const rawForDetect = `${mail.from}\n${mail.to}\n${subject}\n${corpsTexte}`;
   const acc = await detectAccount(rawForDetect);
   if (acc === null) { await repondre(res, 503, { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu lire tes comptes : rien n'est rangé, renvoie-le." }); return; }
+  // (14 déc., lot comptes-par-mails) LA MARQUE DU COMPTE VINTED de cet e-mail sur SA ligne de suivi (api/_lib/compte-mail-vu.js) :
+  // l'adresse à laquelle Vinted a écrit (unique, jamais une boîte partagée), le compte reconnu par la règle ci-dessus et le
+  // pseudo salué (un nom, jamais une identité). L'app y voit les comptes « vus dans tes mails » que l'extension n'a jamais vus.
+  { const st = contexteVendeur.getStore();
+    if (st && st.reception) {
+      try {
+        const dom = domaineReception();
+        const cv = marqueCompteMail({ mail, acc, texte: corpsTexte, reception: st.reception.adresses,
+          estPartagee: (a) => estAdresseCollectrice(a) || (!!dom && String(a).toLowerCase().endsWith('@' + dom)) });
+        if (cv) st.reception.cv = cv;
+      } catch (_) {}
+    } }
   // Date de RÉCEPTION de l'email : celle d'origine si on rejoue un email conservé
   // (voir api/email-rattacher.js), sinon maintenant.
   const now = (req && req.__recuLe) ? String(req.__recuLe) : new Date().toISOString();

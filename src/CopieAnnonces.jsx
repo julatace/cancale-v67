@@ -1,4 +1,4 @@
-// « Télécharger mes annonces » — Paramètres → Mes comptes (12 nov., sécurité des comptes).
+// « Télécharger mes annonces » — Paramètres → Plateformes → Mes comptes (12 nov., sécurité des comptes).
 // Un bouton par compte Vinted ⇒ un zip fait dans le navigateur (src/copieAnnonces.js).
 // Lecture seule : rien n'est écrit, rien n'est envoyé à un serveur.
 import React from 'react';

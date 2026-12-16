@@ -4580,3 +4580,108 @@ Ventes (src/Squelette.jsx) revient à sa forme sans réserve (titre de section �
 ≤ l'espacement normal entre deux groupes du même écran (28 px), L3 un incident « ventes » fait toujours parler la ligne (44 px,
 la date). Sur origin/main : 4 rouges (56 px contre 28, à 390 sombre et clair) ; MUTATION=1 (la réserve remise dans la page) : rouge.
 onglets-v3 (ventes) et rien-ne-bouge (ventes) rejoués.
+
+## 14 déc. — Stock : une paire vendue ET expédiée sort toute seule (N° 213, branche `claude/stock-sortie-auto-14dec`)
+
+**La demande.** Julien, Stock à l'ordinateur, feuille « Aller chercher » ouverte sur le N° 213 (vendue, colis déjà parti) :
+« VRM doit voir que j'ai expédié le colis et que l'article n'est plus dans le stock, elle doit l'enlever toute seule si ce
+n'est pas fait par nous ».
+
+**Ce qui existait.** La sortie automatique (27 oct. `sortirPartisDuStock`, 5 nov. cases `vrm_slots`, 16 nov. `partieDuStock`)
+tourne dans l'effet de l'écran Ventes (`Comptabilite`, monté aussi par Aujourd'hui et Colis), quand ventes, annonces et
+nuage sont lus. « Aller chercher » liste `vrm_stock_vendus` ∩ `vrm_slots` : une paire vendue, partie mais pas sortie y reste.
+
+**Pourquoi elle ne sortait pas (lu dans le code ; la base n'a pas pu être lue depuis cette session).**
+1. *La vente se bloquait elle-même.* Garde « N° encore porté » (`porteursNum`) : une vente dont le statut de la LISTE dit
+   encore « à expédier » (`needsBordereau`, ex. « Bordereau envoyé au vendeur » non rafraîchi) EST un porteur. C'est
+   précisément le cas où la preuve du transporteur (`partisVinted` : e-mail de dépôt, prise en charge) devait la sortir :
+   `continue` systématique, la preuve du 16 nov. ne servait jamais.
+2. *« Colis fait » masquait la preuve.* `raisonDepartVente` rend la première raison ; « Colis fait » coché ⇒ 'colis-fait'
+   (refusé pour le stock, 27 oct.) et l'e-mail de dépôt de SON n° n'était jamais regardé.
+3. *Le statut.* « Le colis est prêt à être retiré au point relais » (chez l'acheteur), « en route », le champ machine
+   `transaction_user_status` (completed, waiting) : partis partout ailleurs, pas dans `COLIS_PARTI_VINTED` ; et le relais
+   faisait en plus de la vente un porteur (`needsBordereau` vrai).
+4. Les preuves par n° de transaction ajoutées après le 16 nov. ('email-tx', 'finalisee', 'recue') n'étaient pas admises.
+
+**La règle livrée.** `src/sortieExpedition.js` (pur) : `candidatsVinted` (vente prouvée, pas annulée/retour/non réclamée,
+N° de SA fiche — jamais le titre ; un porteur qui EST cette vente ou SON annonce lue avant la vente — « à confirmer »,
+masquée — ne bloque plus ; toute autre annonce/vente au même N°, ou SON annonce lue en ligne fraîchement, bloque),
+`statutDitParti`, `preuvesDepartStock` (la même preuve rejouée sans « Colis fait », « expédié à la main », « panneau »),
+`sortiesSeulesDuJour`. `PREUVES_DEPART_STOCK` + 'email-tx', 'finalisee', 'recue'. Journal `vrm_stock_sortis` : `auto: true`,
+`depotAt`. Stock : la ligne « Sortie seule · colis déposé (e-mail du transporteur) · 12 déc. » et « Annuler »
+(`annulerSortieSeule` : SA case, même vendue, puis `vrm_stock_garder` ⇒ plus jamais sortie seule) ; pied du groupe
+« N paires sorties seules aujourd'hui » (aucune carte). Le N° n'est jamais touché ; la case se libère (pile tassée,
+règle du 15 nov.). Leboncoin, eBay, Vestiaire : la règle du 27 oct./1er nov. inchangée, marquée `auto`.
+
+**Preuves.** `scripts/audit-sortie-seule.cjs` (50 paires au même titre, annulée, pas su, retour, double exécution,
+relais, autres porteurs, Annuler, câblage) et `--prouve` (10 mutations, dont l'ancien comportement : vente qui se bloque,
+« Colis fait » qui masque, l'écran sur `partisVinted`). `audit-sortie-expedition` E6 suivi. Banc `stock-partis` : N°55
+au point relais sort, « Annuler » le rend et le garde, « 5 paires sorties seules aujourd'hui ».
+
+**Incertain.** Sans lecture de la base, la cause exacte pour le N° 213 n'est pas mesurée (1, 2 ou 3) ; la sortie ne joue
+qu'à l'ouverture d'un écran qui monte `Comptabilite` (Aujourd'hui, Ventes, Colis) avec toutes les lectures de comptes
+réussies (`listings.incomplet` ⇒ rien, voulu).
+
+## Déplacé de CLAUDE.md §9 le 14 déc. 2026 (tel quel)
+- **13 déc. · Pop-up en île, aux couleurs du thème (ile-retour-13dec)** : SA décision (« c'est des pop-up comme ça. Parfait ») : la capsule fine d'avant le 12 déc. revient pour TOUTES les notifications (une file, `src/natif/ile.js`), fond = carte du thème, texte = son encre ; remplace la carte d'iPhone du 12 déc. `2026-12-13-ile-retour.md`. Geste : aucun.
+
+## 14 déc. 2026 · L'ordinateur, simple et sobre comme l'iPhone (branche `claude/ordi-sobre-14dec`)
+Julien, photo d'Argent → Statistiques sur son MacBook : « ça pue la merde » ; « regarde les finitions de merde des boutons, je veux
+que ce soit pareil que l'iPhone ». Trois tours, validés par lui. Tout est dans `src/natif/ordi-sobre.css` (importé en dernier par
+`src/natif/index.js`), sections numérotées ; aucun chiffre ni aucune règle métier ne change.
+- **Boutons** : à 1512 chaque famille (bouton blanc, pilule, segmenté, case chiffrée, rangée v4, rond) a le dessin du téléphone
+  (hauteur peinte, rayon, police, fond, encre). Les retouches d'ordinateur de `v4-ordinateur.css` qui les redessinaient sont retirées ;
+  `--n-encre` de l'ordinateur sombre = celle du téléphone (#F1F4F2). Le segmenté : la pastille DANS son rail (`background-color` +
+  `background-clip: padding-box` — le raccourci `background:` remettait le clip à zéro).
+- **Colonne centrée** (§9) : ≥ 1024 px, le contenu de chaque écran principal dans une colonne de 880 px au CENTRE de la zone,
+  1 180 pour Messages, Ventes et Annonces (tableaux) ; Aujourd'hui garde ses deux colonnes de 1 180. Les ronds de la tête suivent
+  le bord droit de la colonne. Le contenu vit sous `.vrm-ecrans-gardes > .vrm-ecran-vivant > *` (deux `display: contents`).
+- **Argent** : Bénéfice et Vendu/Reçu en deux tuiles égales ; bénéfice inconnu = « — », sa raison sous « Pourquoi ? » ; un graphique
+  sans donnée = UNE ligne (« Ouvre Ventes une fois » écrit une seule fois à l'écran, décision du coordinateur) ; le « ⋯ » sur l'axe
+  des pilules.
+- **Ventes, Annonces** : chaque rangée de filtres sur une ligne, « Comptes » après les sites ; article 40 % (`max-width: 0`, s'abrège
+  plutôt que de pousser le tableau à 1 280 volet ouvert), rangées de 64, l'↕ d'une colonne de nombres AVANT son nom.
+- **L'île** (`src/natif/Ile.jsx`, `libre`) : reste en haut au centre (décision du 13 déc.) mais ne couvre jamais les lettres du grand
+  titre — elle s'arrête 16 px avant, ou passe sous le titre s'il ne lui laisse pas sa largeur minimale.
+- **Barre latérale** : « Nouveau » = la pilule, une entrée = le texte d'une rangée, l'active sur la surface d'une carte, titres de
+  groupe au style `Lab`. Feuille « Tout le stock » (390) : rien de collé à une barre absente, gouttière de 16.
+- **Preuves** : banc `scripts/bancs/ordi-sobre.cjs` (P parité, S rail, F feuille, C colonne, O une phrase, W filtres, H en-têtes,
+  X « ⋯ », I île, L, T, E), chaque partie rouge sur le code d'avant ; `PARTIES=` pour n'en lancer qu'une.
+- ⚠️ `largeur-ordi` (23 nov., « aucun vide à gauche ») date d'avant la colonne centrée : ses rouges sur L1/L2 contredisent cette
+  décision (voir le banc lui-même).
+
+### 15 déc. · Livraison (PR #2094) : ce que la CI a corrigé
+- **Aujourd'hui v4 à l'ordinateur** : « N choses à régler » restait sous le titre de l'ancienne grille ; la coque de l'ordinateur ne la pose pas en tête de Messages (`!ordi`). Elle est remise sous le titre de la v4 (`data-tb="alertes"`) : aucune alerte ne disparaît de l'ordinateur.
+- Bancs `offres-objectif`, `aujourdhui-portes-27nov`, `chiffres-coherents`, `compta-finitions`, `ce-matin` : à l'ordinateur, l'ÉCRAN décide (`data-v4-journee` sans choix de période ⇒ jugé comme le téléphone : porte des prix dans Argent, « à envoyer » dans Ventes, entrée Messages de la barre latérale) ; un build d'avant garde ses contrôles.
+- **Argent, graphique sans vente** : la zone garde sa hauteur (la resserrer quand « rien » arrive après la 1re image faisait remonter l'écran de 262 px — onglets-v3 V1, reproduit au ralenti ×6).
+- **Ventes, Annonces** : « Comptes » au bout de la ligne des sites (collé au dernier site, un site lu plus tard le poussait de 143 px — onglets-v3 V1) ; banc ordi-sobre W suit.
+- **Barre latérale** : titres de groupe sur 16 px de ligne (à 900 px de haut la colonne défilait de 8 px — navigation-tache J).
+
+## 16 déc. — La vente par e-mail retire SON annonce d'« En ligne » sans recharger (lot vente-mail-direct)
+
+Julien : « comment l'app sait, sans que je recharge, que quand je fais une vente par mail c'est le bon article, et qu'il le retire
+des annonces en ligne ? Il peut y avoir plusieurs annonces similaires. » Puis : « il n'y a pas le N° de l'annonce dans le mail » et
+« l'extension n'a rien capté ».
+
+- **Ce que porte un e-mail de vente Vinted** (`parseSaleEmail`, api/email-inbound.js) : pseudo, titre, prix, la PHOTO de l'article
+  (`images1.vinted.net/t/{dossier}/150x210/{fichier}.jpeg`), un N° seulement s'il est écrit « N°xx » dans le titre, le n° de
+  transaction seulement pour une vente Pro (pièce jointe). Aucun identifiant d'annonce.
+- **Comment l'annonce est désignée (rien de neuf, vérifié)** : (1) la photo EXACTE — même dossier + même fichier que l'image de
+  l'annonce lue dans le dressing (`cleImageVinted`, src/venteMailAnnonce.js) : chaque annonce a SES fichiers, donc 1 sur 50
+  identiques ; deux annonces à la même image ⇒ rien ; (2) la marque invisible lue dans la vignette (api/_lib/vente-marque-email.js,
+  report de #1666 du 11 déc.) ⇒ le N° de SON dossier, pour les photos marquées par VRM ; (3) sinon rien : la vente reste « à
+  confirmer », jamais le titre (audit-identite, audit-vente-email-fraiche F8/F10, audit-double-vente-ailleurs E4c).
+- **Marque sur la vignette** : audit-vente-email-marque M10 (16 déc.) JPEG 90 8/8, 85 8/8, 80 7/8, 0 lecture fausse, 0/16 témoins ;
+  mesure du 2 déc. (36 vignettes) 31/36 · 26/36 · 20/36 (JPEG 90/80/70), 0 fausse sur 216. Une vignette illisible ne relie rien.
+- **Le défaut trouvé** : l'écran Annonces n'appliquait la règle qu'à son montage. Un e-mail rangé PENDANT que l'écran est ouvert
+  faisait bien signe (`ventesmail`, src/tempsReel.js — Ventes et la coque relisaient), mais Annonces ne l'écoutait pas : l'annonce
+  restait « en ligne » jusqu'à un changement d'écran ou un rechargement. Correctif : Annonces écoute `vrm:neuf` · `ventesmail`,
+  relit les e-mails de vente sans la garde de 60 s (`lireVentesEmail(0)`) puis se relit.
+- **Banc** `scripts/bancs/vente-mail-annonce-direct.cjs` (CI part 3) : 50 annonces Autry identiques en ligne, Annonces ouvert, puis
+  la ligne `email_sale_*` écrite dans la base inventée sans aucun signal dans la page. Main : jamais (rien ne bouge en 35 s) ;
+  après : le N° 262 sort d'« En ligne » en 7,4 s (390 et 1512), les 49 autres restent (compteur 134 → 133), aucune navigation ;
+  un e-mail sans photo (titre seul) ne sort rien.
+- **Autre site** (Leboncoin, Vestiaire, eBay) : le masquage sur Vinted (`masquerAilleursTick`) ne vise que la liste
+  `vinted_masquer_ailleurs` (vente PROUVÉE par identité) du compte de l'onglet ; audit-regles-auto P6–P8/M3–M8 et
+  audit-double-vente-ailleurs E4c (même titre que 50 annonces ⇒ rien) verts.
+- PR #1666 : obsolète (reportée sur main le 11 déc.), à fermer.

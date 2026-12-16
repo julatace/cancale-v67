@@ -35,6 +35,8 @@ import { useLangue } from '../i18n/react.js';
 import { Glyphe } from './icones.jsx';
 import { abonnerIle, retirerIle, noterMontree, poserRessortIle } from './ile.js';
 import { annoncerDansModale } from './annonce.js';
+// (14 déc., filigrane-dossiers) Le petit robot, SEULEMENT pour « Reconnu par VRM » (`robot: ['lit', 'relie']`, src/reconnu/annoncer.js).
+import Robot from '../robot/Robot.jsx';
 const RE_PHOTO_DUO = /^(https:\/\/[^\s"'<>]{8,600}|\/exemple\/[a-z0-9-]{3,80}\.webp|data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]{20,})$/i;
 import './ile.css';
 
@@ -47,7 +49,31 @@ const COUVRANT = '[role="dialog"][aria-modal="true"], [data-n-poussee]:not([data
 const couvert = () => { try { return !!document.querySelector(COUVRANT); } catch (_) { return false; } };
 const reduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
 
+// (14 déc., filigrane-dossiers) `robot` : la suite d'attitudes du robot (['lit', 'bien'] : il lit la marque, puis sourit) — la
+// première ~900 ms, la dernière ensuite ; mouvement réduit ⇒ la dernière tout de suite. Rien d'autre ne change dans l'île.
+// La largeur la plus petite d'une île repliée. (14 déc.) L'île du robot (« N° 231 reconnu ») épouse son texte : la même marge
+// à gauche et à droite (à 232, le texte court laissait un vide à droite).
+const largeurMini = (x) => (x && x.compact ? 168 : x && x.robot ? 120 : 232);
+function RondRobot({ suite }) {
+  const l = (Array.isArray(suite) ? suite : [suite]).filter(Boolean);
+  const [i, setI] = React.useState(() => (reduit() ? Math.max(0, l.length - 1) : 0));
+  React.useEffect(() => {
+    if (i >= l.length - 1) return undefined;
+    const t = setTimeout(() => setI((x) => x + 1), 900);
+    return () => clearTimeout(t);
+  }, [i, l.length]);
+  return (
+    <span className="n-ile-rond n-ile-rond-robot" data-n-ile-rond="robot" data-n-ile-robot={l[i] || ''} aria-hidden="true">
+      <Robot attitude={l[i] || 'bien'} taille={44} className="sur-sombre"/>
+    </span>
+  );
+}
+
 function Rond({ e }) {
+  if (e && e.robot) return <RondRobot suite={e.robot}/>;
+  return <RondImage e={e}/>;
+}
+function RondImage({ e }) {
   const [photo, setPhoto] = React.useState(() => (RE_PHOTO.test(String(e.photo || '')) ? String(e.photo) : ''));
   const [rate, setRate] = React.useState(false);
   React.useEffect(() => {
@@ -83,19 +109,33 @@ function Duo({ e }) {
 // d'iPhone » du 12 déc. ; le comportement et les corrections du 12 déc. (accessibilité, souris, feuille) restent.
 // Jamais sur un bouton dont on a besoin : la croix d'une feuille (ou un bouton du haut) posée dans la bande de l'île limite sa
 // largeur — l'île reste centrée et s'arrête 8 px avant lui (son texte passe à la ligne).
-const HAUT_BOUTONS = '.n-feuille-croix, [role="dialog"] button, [data-n-poussee] button';
-function libre(el, haut) {
+const HAUT_BOUTONS = '.n-feuille-croix, [role="dialog"] button, [data-n-poussee] button, .vrm-barre-haut button';
+// (14 déc., ordi-sobre — coordinateur : « l'île ne couvre jamais le titre ») Le GRAND TITRE de l'écran compte aussi : on prend la
+// boîte de ses LETTRES (pas celle du bloc, qui court sur toute la largeur). L'île s'arrête 16 px avant lui ; s'il ne lui laisse pas
+// sa largeur minimale (titre long, ou sous le centre), elle descend juste sous le titre (`bas`) au lieu de se poser dessus.
+function lettres(h) {
+  try { const rg = document.createRange(); rg.selectNodeContents(h); const r = rg.getBoundingClientRect(); return r.width > 0 ? r : null; } catch (_) { return null; }
+}
+function libre(el, haut, mini) {
   try {
     const z = el.closest('.n-ile-zone'); const q = z.getBoundingClientRect(); const cx = (q.left + q.right) / 2, bas = q.top + haut + 4;   // seulement ce que l'île couvrirait vraiment
-    let demi = Infinity;
+    let demi = Infinity, dessous = 0;
     for (const b of document.querySelectorAll(HAUT_BOUTONS)) {
       if (b.closest('.n-ile-zone')) continue;
       const r = b.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.top > bas || r.bottom < q.top) continue;
       const d = r.left >= cx ? r.left - cx : r.right <= cx ? cx - r.right : 0;
       if (d > 0) demi = Math.min(demi, d - 8);
     }
-    return demi === Infinity ? 380 : Math.max(200, Math.floor(demi * 2));
-  } catch (_) { return 380; }
+    if (!z.hasAttribute('data-n-ile-feuille')) {
+      for (const h of document.querySelectorAll('.vrm-main h1')) {
+        const r = lettres(h); if (!r || r.top > bas || r.bottom < q.top) continue;
+        const d = r.left >= cx ? r.left - cx : r.right <= cx ? cx - r.right : 0;
+        if (d - 16 >= (mini || 0) / 2) demi = Math.min(demi, d - 16);
+        else dessous = Math.max(dessous, Math.ceil(r.bottom - q.top + 8));
+      }
+    }
+    return { l: demi === Infinity ? 380 : Math.max(200, Math.floor(demi * 2)), bas: dessous };
+  } catch (_) { return { l: 380, bas: 0 }; }
 }
 // Le titre en gras et la ligne d'une notification (et d'une ligne du détail) : `t0` est le titre s'il existe.
 // (revue du 12 déc.) Le nom du bouton reprend le texte VU, dans l'ordre (« VRM maintenant », titre, lignes, montant) : un nom
@@ -118,14 +158,21 @@ function Textes({ x, montrerT3, tete }) {
 
 // Un geste de l'île. ÉTEINT (`eteint`, la porte `peutAgir` a dit non) : visible, `aria-disabled`, rien ne part, et sa raison
 // COURTE est dite à côté (`raison`) ; la phrase longue (`raisonLongue`) en infobulle et pour le lecteur d'écran (11 déc.).
+// (14 déc., Julien : « finitions ») `forme: 'plein' | 'touche'` : un VRAI bouton de l'app (§7 : le plein, une touche), 44 px,
+// jamais un lien souligné — pour les gestes d'une île qui demande une réponse (« Reconnu par VRM »).
 function Action({ a, ouvert, partir, discret = false }) {
   const id = React.useId();
-  const cls = 'n-ile-action' + (discret ? ' n-ile-action-discret' : '');
+  const forme = a.forme === 'plein' || a.forme === 'touche' ? a.forme : '';
+  // Les formes du plein et de la touche v4 (rayon plein, 44 px), en classes de l'île : `.sb-touche`/`.sb-btn-plein` portent des
+  // règles globales en !important (studio.css, ui.css : rayon, fond, encre du thème studio) qui casseraient les couleurs de l'île.
+  const cls = forme ? 'n-ile-geste'
+    : 'n-ile-action' + (discret ? ' n-ile-action-discret' : '');
+  const fAttrs = forme ? { 'data-n-ile-geste': forme } : {};
   if (a.eteint) {
     return (
       <span className="n-ile-action-eteinte">
         <button type="button" className={cls} tabIndex={ouvert ? 0 : -1} aria-disabled="true" aria-describedby={a.raison ? id : undefined}
-          title={a.raisonLongue || a.raison || undefined} data-n-ile-eteint="" {...(a.attrs || {})} onClick={(x) => x.stopPropagation()}>
+          title={a.raisonLongue || a.raison || undefined} data-n-ile-eteint="" {...fAttrs} {...(a.attrs || {})} onClick={(x) => x.stopPropagation()}>
           {a.icone ? <Glyphe nom={a.icone} taille={15}/> : null}<span>{a.libelle}</span>
         </button>
         {a.raison ? <span className="n-ile-raison" id={id} data-n-ile-raison="">{a.raison}</span> : null}
@@ -133,7 +180,7 @@ function Action({ a, ouvert, partir, discret = false }) {
     );
   }
   return (
-    <button type="button" className={cls} tabIndex={ouvert ? 0 : -1} {...(a.attrs || {})}
+    <button type="button" className={cls} tabIndex={ouvert ? 0 : -1} {...fAttrs} {...(a.attrs || {})}
       onClick={(x) => { x.stopPropagation(); partir('action'); try { a.faire(); } catch (_) {} }}>
       {a.icone ? <Glyphe nom={a.icone} taille={15}/> : null}<span>{a.libelle}</span>
     </button>
@@ -157,7 +204,8 @@ function LigneDetail({ l, ouvert, partir }) {
         <Textes x={l} montrerT3={vu}/>
       </button>
       {actions.length ? (
-        <span className="n-ile-ligne-gestes" data-n-ile-gestes={actions.length > 1 || actions.some((a) => a.eteint) ? 'rangee' : undefined}>
+        <span className="n-ile-ligne-gestes" data-n-ile-gestes={actions.some((a) => a.forme) ? 'boutons' : actions.length > 1 || actions.some((a) => a.eteint) ? 'rangee' : undefined}
+          data-n-ile-touches={actions.some((a) => a.forme) ? String(actions.filter((a) => a.forme === 'touche').length) : undefined}>
           {actions.map((a) => <Action key={a.libelle} a={a} ouvert={ouvert} partir={partir} discret/>)}
         </span>
       ) : null}
@@ -220,18 +268,19 @@ export function Ile() {
     vuRafr.current = { id: e.id, r: e.rafraichie || 0 };
     if (rafr) { fermeT.current.forEach(clearTimeout); fermeT.current = []; }
     const el = contenu.current;
-    let l = 0, h = 0;
+    let l = 0, h = 0, bas = 0;
     if (el) {
       el.style.width = 'max-content';
       const max0 = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
-      el.style.width = Math.round(Math.min(max0, Math.max(e.compact ? 168 : 232, el.offsetWidth + 1))) + 'px';
+      el.style.width = Math.round(Math.min(max0, Math.max(largeurMini(e), el.offsetWidth + 1))) + 'px';
       const h0 = el.offsetHeight; el.style.width = 'max-content';
-      const max = Math.min(max0, libre(el, h0));
-      l = Math.round(Math.min(max, Math.max(e.compact ? 168 : 232, el.offsetWidth + 1)));
+      const lib = libre(el, h0, largeurMini(e)); bas = lib.bas;
+      const max = Math.min(max0, bas ? max0 : lib.l);
+      l = Math.round(Math.min(max, Math.max(largeurMini(e), el.offsetWidth + 1)));
       el.style.width = l + 'px';
       h = Math.round(el.offsetHeight);
     }
-    setDims({ l, h });
+    setDims({ l, h, bas });
     if (rafr && e.enPlace) { clearTimeout(minuteur.current.t); minuteur.current = { t: 0, reste: Math.max(1500, Number(e.duree) || 2800), depuis: 0 }; setPhase('ouvert'); return undefined; }
     minuteur.current = { t: 0, reste: Math.max(1500, Number(e.duree) || 2800), depuis: 0 };
     if (reduit()) { setPhase('ouvert'); return undefined; }
@@ -253,11 +302,18 @@ export function Ile() {
     if (deplie) arreter(); else if (ref.current.phase === 'ouvert') lancer();
     const el = contenu.current; if (!el || !ref.current.e) return;
     el.style.width = 'max-content';
-    const max = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
-    const l = Math.round(Math.min(max, Math.max(deplie ? max : 232, el.offsetWidth + 1)));
+    const max0 = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
+    const lib = libre(el, el.offsetHeight, largeurMini(ref.current.e)); const max = Math.min(max0, lib.bas ? max0 : lib.l);
+    const l = Math.round(Math.min(max, Math.max(deplie ? max : largeurMini(ref.current.e), el.offsetWidth + 1)));
     el.style.width = l + 'px';
-    setDims({ l, h: Math.round(el.offsetHeight) });
+    setDims({ l, h: Math.round(el.offsetHeight), bas: lib.bas });
   }, [deplie]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (14 déc.) Dépliée, la hauteur SUIT le contenu (une photo, une police chargée après la mesure) : jamais de vide dessous.
+  React.useEffect(() => {
+    const el = contenu.current; if (!deplie || !el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => { const h = Math.round(el.offsetHeight); setDims((d) => (d && d.h !== h ? { ...d, h } : d)); });
+    ro.observe(el); return () => ro.disconnect();
+  }, [deplie, id]);
   React.useEffect(() => { if (phase === 'ouvert') lancer(); }, [phase, id, lancer, e && e.rafraichie]);
   // (12 déc., lot accessibilite) Une feuille modale ouverte : la zone de l'île, dehors, est élaguée par le lecteur d'écran ⇒ le message
   // est dit DANS la feuille du dessus (src/natif/annonce.js) ; la zone d'ici se tait (aria-live="off") pour ne pas le dire deux fois.
@@ -313,7 +369,7 @@ export function Ile() {
 
   if (typeof document === 'undefined') return null;
   const ouvert = phase === 'ouvert';
-  const style = dims ? { '--n-ile-l': dims.l + 'px', '--n-ile-h': dims.h + 'px', '--n-ile-r': (dims.h <= 80 ? dims.h / 2 : 30) + 'px' } : {};
+  const style = dims ? { '--n-ile-l': dims.l + 'px', '--n-ile-h': dims.h + 'px', '--n-ile-r': (dims.h <= 80 ? dims.h / 2 : 30) + 'px', ...(dims.bas ? { top: dims.bas + 'px' } : {}) } : {};
   if (tire) { style.transform = `translate3d(${tire.x}px, ${Math.min(tire.y, 24)}px, 0)`; style.opacity = Math.max(0.3, 1 - Math.abs(tire.x) / 300 + Math.min(0, tire.y) / 120); style.transition = 'none'; }
   // Une feuille ouverte (à l'ordinateur, centrée sur l'écran) : l'île se centre sur l'écran, au-dessus d'elle.
   const surFeuille = !!e && couvert();
@@ -325,7 +381,8 @@ export function Ile() {
         <div key={e.id} className="n-ile" style={style} data-n-ile={e.sorte || 'info'} data-n-ile-phase={phase || 'capsule'} data-n-ile-cle={e.cle}
           data-n-ile-compact={e.compact ? '1' : undefined} data-n-ile-enplace={e.enPlace ? '1' : undefined} data-n-ile-adroite={e.actionDroite && actions.length === 1 ? '1' : undefined}
           data-n-ile-ouvrir={e.ouvrir ? '1' : '0'} data-n-ile-glisse={tire ? '1' : undefined} data-n-ile-forme={e.forme || undefined}
-          data-n-ile-groupe={Array.isArray(e.detail) && e.detail.length ? String(e.detail.length) : undefined} data-n-ile-deplie={deplie ? '1' : undefined} {...attrs}
+          data-n-ile-groupe={Array.isArray(e.detail) && e.detail.length ? String(e.detail.length) : undefined} data-n-ile-deplie={deplie ? '1' : undefined}
+          data-n-ile-boutons={Array.isArray(e.detail) && e.detail.some((l) => Array.isArray(l.actions) && l.actions.some((a) => a && a.forme)) ? '1' : undefined} {...attrs}
           onPointerEnter={(x) => { if (x.pointerType === 'mouse') tenir('souris', true); }} onPointerLeave={(x) => { if (x.pointerType === 'mouse') tenir('souris', false); }}
           onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}
           onFocus={(x) => { let clavier = false; try { clavier = x.target.matches(':focus-visible'); } catch (_) {} if (clavier) tenir('focus', true); }}

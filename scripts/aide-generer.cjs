@@ -25,8 +25,10 @@ const ETAPES_JS = path.join(__dirname, '..', 'src', 'aideEtapes.js');
 // (12 déc., Julien : « ne fais pas ces tutos pour installer l'extension ») `[texte](@extension)` = LE bouton
 // « Ajouter l'extension » : la fiche de la boutique Chrome si `EXTENSION_STORE_URL` (src/extensionLien.js) est
 // posée, sinon le zip. Relancer ce script après l'avoir remplie.
-const EXTENSION_STORE_URL = ((fs.readFileSync(path.join(__dirname, '..', 'src', 'extensionLien.js'), 'utf8')
-  .match(/export const EXTENSION_STORE_URL\s*=\s*'([^']*)'/) || [])[1]) || '';
+const EXTENSION_STORE_URL = (((fs.readFileSync(path.join(__dirname, '..', 'src', 'extensionLien.js'), 'utf8')
+  .match(/export const EXTENSION_STORE_URL\s*=\s*'([^']*)'/) || [])[1]) || '')
+  // (15 déc.) la même garde que `ficheStoreValide` (src/extensionLien.js) : une adresse mal formée ⇒ le zip, jamais un lien mort.
+  .replace(/^(?!https:\/\/chromewebstore\.google\.com\/detail\/(?:[A-Za-z0-9%._-]{1,120}\/)?[a-p]{32}$).*$/, '');
 const LIEN_EXTENSION = EXTENSION_STORE_URL || '/VRM-extension.zip';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // Un texte d'article : **gras**, `code`, [lien](url) — rien d'autre (aucun HTML brut).

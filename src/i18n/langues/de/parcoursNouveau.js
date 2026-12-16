@@ -30,7 +30,7 @@ export default {
   "pn.bienvenue.compte": "Dein Konto ist erstellt: Was VRM speichert, gehört nur dir.",
 
   "pn.plateformes.titre": "Wo verkaufst du?",
-  "pn.plateformes.phrase": "VRM zeigt nur deine Seiten. Ändern kannst du das unter Einstellungen → Meine Plattformen.",
+  "pn.plateformes.phrase": "VRM zeigt nur deine Seiten. Ändern kannst du das unter Einstellungen → Plattformen → Angezeigte Seiten.",
   "pn.plateformes.aucun": "Wähle mindestens eine Seite.",
   "pn.plateformes.pasEcrit": "Nicht gespeichert: versuch es gleich noch einmal.",
 
@@ -56,7 +56,7 @@ export default {
   "pn.comptes.phrase": "Öffne jede Seite einmal, angemeldet, mit der Erweiterung: VRM liest deine Anzeigen und Verkäufe.",
   "pn.comptes.ouvrir": "{site} öffnen",
   "pn.comptes.ebay": "eBay verbinden",
-  "pn.comptes.ebayChemin": "Einstellungen → Meine Plattformen → eBay-Konten",
+  "pn.comptes.ebayChemin": "Einstellungen → Plattformen → eBay-Konten",
   "pn.comptes.fait": "Gelesen ✓",
   "pn.comptes.afaire": "Noch nicht gelesen",
   "pn.comptes.vu": "Konto gesehen, wird gelesen",
@@ -74,7 +74,7 @@ export default {
   "pn.numeros.moi.desc": "Beende deine Beschreibung mit „N° 123“: VRM liest deine.",
   "pn.numeros.cartons": "Meine Nummern stehen schon auf den Kartons",
   "pn.numeros.cartons.desc": "VRM vergibt keine neuen Nummern: es liest deine und lässt sie dich bestätigen.",
-  "pn.numeros.change": "Änderbar unter Einstellungen → Verkäufe, Pakete und Lager.",
+  "pn.numeros.change": "Änderbar unter Einstellungen → Verkäufe und Pakete.",
 
   "pn.historique.titre": "Dein Verlauf kommt von selbst",
   "pn.historique.phrase": "Sobald Vinted offen ist, liest VRM deine letzten 12 Monate an Verkäufen und Käufen, nach und nach, ohne dich zu blockieren.",
@@ -98,7 +98,7 @@ export default {
   "pn.abonnement.offert": "VRM ist vorerst kostenlos: alles ist offen.",
   "pn.abonnement.essai": { one: "Gratis-Test: noch {n} Tag.", other: "Gratis-Test: noch {n} Tage." },
   "pn.abonnement.actif": "Dein Abo ist aktiv.",
-  "pn.abonnement.passu": "Abo-Status: nicht gelesen. Einstellungen → Mein Konto → Mein Abo.",
+  "pn.abonnement.passu": "Abo-Status: nicht gelesen. Einstellungen → Mein Konto → Abo.",
   "pn.abonnement.solo": "Solo",
   "pn.abonnement.solo.desc": "1 Verkäuferkonto pro Plattform",
   "pn.abonnement.pro": "Pro",

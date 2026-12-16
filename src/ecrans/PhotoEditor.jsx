@@ -38,7 +38,10 @@ function PhotoEditor({ refPhoto, refTitle, onClose, toast }) {
       const fw = swap ? ih : iw, fh = swap ? iw : ih;
       const cover = Math.max(W / fw, H / fh);     // remplit tout le cadre
       const s = cover * zoom;
-      ctx.translate(W/2 + off.x*k, H/2 + off.y*k);
+      // (15 déc., repub-main-photos) Le décalage (glisser) est borné : la photo couvre TOUJOURS le cadre, jamais un bord blanc.
+      const mx = Math.max(0, (fw * s - W) / 2), my = Math.max(0, (fh * s - H) / 2);
+      const dx = Math.max(-mx, Math.min(mx, off.x * k)), dy = Math.max(-my, Math.min(my, off.y * k));
+      ctx.translate(W/2 + dx, H/2 + dy);
       ctx.rotate(rot * Math.PI/180);
       ctx.scale(s, s);
       ctx.drawImage(img, -iw/2, -ih/2);

@@ -1,6 +1,6 @@
 // es · Argent « Par site » (10 déc., lot argent-benefice). La source : fr/argentParSite.js. Mêmes clés, mêmes {variables}.
 export default {
-  "v4ps.base": "Ventas finalizadas, por fecha de venta",
+  "v4ps.base": "Ventas finalizadas, el día en que se recibe el dinero",
   "v4ps.titre": "Por sitio",
   "v4ps.titreDe": "Por sitio · {p}",
   "v4ps.ailleurs": "Otros",
@@ -8,7 +8,7 @@ export default {
   "v4ps.benefSur": "beneficio {m} · precio conocido {k}/{n}",
   "v4ps.benefPasSu": "beneficio —",
   "v4ps.saisir": "{site}: introducir {n} precios de compra",
-  "v4ps.pourquoi": "Las mismas ventas que «Ventas»: finalizadas, fechadas el día de la venta («Recibido» se fecha en el pago). El beneficio de un sitio: sus ventas con precio de compra conocido, menos su compra, sus gastos y su URSSAF. Tus gastos no pertenecen a ningún sitio: están en el beneficio total. «precio conocido 3/5»: 3 ventas de 5 tienen su precio de compra; no es un mínimo (un artículo con precio desconocido puede venderse a pérdida); toca la fila para introducir los demás.",
+  "v4ps.pourquoi": "Las mismas ventas que «Ventas»: finalizadas, fechadas el día de la venta («Recibido» se fecha el día en que se recibe el dinero). El beneficio de un sitio: sus ventas con precio de compra conocido, menos su compra, sus comisiones y su URSSAF. Tus gastos no están en ningún sitio: están en el beneficio total. «precio conocido 3/5»: 3 ventas de 5 tienen su precio de compra; no es un mínimo (un artículo de precio desconocido puede dar pérdida); toca la línea para introducir las demás.",
   "v4ps.pasPublie": "Abre Ventas una vez: allí se calculan los importes por sitio.",
   "v4ps.pourquoiSite": "{site}: beneficio — ({raison}).",
   "v4ps.raisonPrix": "ningún precio de compra conocido para sus ventas; toca la fila para introducirlos",
@@ -34,8 +34,12 @@ export default {
   "v4g.colJour": "Día",
   "v4g.colVentes": "Ventas",
   "v4g.venduEn": "Ventas finalizadas en {p}",
+  "v4g.venduMois": "Vendido en {p}",
+  "v4g.pasFinalisees": {"one": "{n} aún sin finalizar", "other": "{n} aún sin finalizar"},
+  "v4ns.partielCourt": "leído en parte",
   "v4g.beneficeEn": "Beneficio en {p}",
   "v4g.brutEn": "Beneficio bruto en {p}",
+  "v4g.manqueSous": "Escríbelos para ver tu beneficio.",
   "v4g.raison.rien": "ninguna venta",
   "v4g.raison.achats": "faltan precios de compra",
   "v4g.raison.frais": "gastos de venta aún no leídos",
@@ -56,6 +60,7 @@ export default {
   "v4g.beneficeParMois": "Beneficio por mes",
   "v4g.avantDep": "beneficio antes de tus gastos",
   "v4g.memeQueVendu": "igual que lo vendido",
+  "v4g.memeQueFinalisees": "= finalizadas",
   "v4g.choixMois": "Elegir el mes",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Por cuenta",

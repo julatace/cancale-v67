@@ -9,13 +9,15 @@
 //   pied       nœud en bas (le compte, l'aide)
 //   libelle    le nom de la navigation
 //   reduite / onReduire(v)  (19 nov. soir) la barre réduite aux icônes (72 px) ; le bouton « Réduire / Déplier » en tête.
-//              Les libellés restent lus par le lecteur d'écran (et en bulle au survol).
+//              Les libellés restent lus par le lecteur d'écran (et en bulle au survol). La tête reste rendue (14 déc.) :
+//              la feuille de style tait la marque et garde le geste « Nouveau » en rond.
 // Clavier : ↑ ↓ passent d'une entrée à l'autre.
 // Exemple :
 //   <BarreLaterale actif={tab} onChoisir={setTab} groupes={[
 //     { entrees: [{ cle: 'aujourdhui', libelle: "Aujourd'hui", icone: <Icon name="home" size={20}/> }] },
 //     { titre: 'Plus', entrees: [{ cle: 'stock', libelle: 'Stock', icone: <Icon name="box" size={20}/> }] } ]}/>
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { cx } from './outils.js';
 import { Pastille } from './Pastille.jsx';
@@ -33,7 +35,35 @@ import { Pastille } from './Pastille.jsx';
   } catch (_) {}
 })();
 
+// (14 déc., barre-laterale) LA BULLE DE LA COLONNE RÉDUITE : au survol ou au clavier, le nom de l'entrée (ou `data-bulle`, ou le
+// nom accessible) dans une bulle d'encre à droite — tout de suite (l'infobulle du navigateur attendait une seconde). Un portail :
+// la liste défile (overflow) et rognait toute bulle posée dedans. Dépliée, seul « Réduire » (icône sans mot) a la sienne.
+const CIBLES_BULLE = '.n-laterale-entree, .n-laterale-reduire, .n-laterale-plus, .n-laterale-compte, [data-bulle]';
+const nomBulle = (el) => {
+  if (!el) return '';
+  const l = el.querySelector && el.querySelector('.n-laterale-libelle');
+  return ((el.getAttribute('data-bulle') || (l && l.textContent) || el.getAttribute('aria-label') || '') + '').trim();
+};
+function useBulleReduite(reduite) {
+  const [bulle, poserBulle] = React.useState(null);
+  React.useEffect(() => { poserBulle(null); }, [reduite]);
+  const montrer = (e) => {
+    const el = e.target && e.target.closest ? e.target.closest(CIBLES_BULLE) : null;
+    // Dépliée, seul le bouton « Réduire » (une icône sans mot) a sa bulle.
+    if (!el || !e.currentTarget.contains(el) || (!reduite && !el.classList.contains('n-laterale-reduire'))) { poserBulle(null); return; }
+    const texte = nomBulle(el); if (!texte) { poserBulle(null); return; }
+    const r = el.getBoundingClientRect();
+    poserBulle({ texte, top: Math.round(r.top + r.height / 2), left: Math.round(r.right + 10) });
+  };
+  const cacher = () => poserBulle(null);
+  const rendu = bulle && typeof document !== 'undefined'
+    ? createPortal(<div className="n-laterale-bulle" role="presentation" aria-hidden="true" data-n-bulle="" style={{ top: bulle.top, left: bulle.left }}>{bulle.texte}</div>, document.body)
+    : null;
+  return { montrer, cacher, rendu };
+}
+
 export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir, pied = null, libelle = '', className = '', attrs = null, reduite = false, onReduire = null, icone = null }) {
+  const bulle = useBulleReduite(reduite);
   const clavier = (e) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const toutes = [...e.currentTarget.querySelectorAll('.n-laterale-entree')];
@@ -42,10 +72,13 @@ export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir
     if (s) { e.preventDefault(); s.focus(); }
   };
   return (
-    <nav className={cx('n-laterale', className)} aria-label={libelle || tr('natif.nav.nom')} data-n-laterale="" data-n-reduite={reduite ? '1' : undefined} onKeyDown={clavier} {...(attrs || {})}>
-      {tete || onReduire ? <div className="n-laterale-tete">{reduite ? null : tete}
+    <nav className={cx('n-laterale', className)} aria-label={libelle || tr('natif.nav.nom')} data-n-laterale="" data-n-reduite={reduite ? '1' : undefined} onKeyDown={clavier}
+      onMouseOver={bulle.montrer} onMouseLeave={bulle.cacher} onFocus={bulle.montrer} onBlur={bulle.cacher} onClick={bulle.cacher} {...(attrs || {})}>
+      {/* (14 déc., barre-laterale) La tête reste rendue réduite : « Nouveau » y devient un rond « + » (le geste global ne disparaît
+          plus quand la colonne se replie) ; la marque se tait à 72 px (v4-ordinateur.css §7). */}
+      {tete || onReduire ? <div className="n-laterale-tete">{tete}
         {onReduire ? <button type="button" className="n-laterale-reduire" data-n-reduire={reduite ? '1' : '0'} aria-pressed={reduite ? 'true' : 'false'}
-          aria-label={reduite ? tr('natif.nav.deplier') : tr('natif.nav.reduire')} title={reduite ? tr('natif.nav.deplier') : tr('natif.nav.reduire')} onClick={() => onReduire(!reduite)}>{icone}</button> : null}
+          aria-label={reduite ? tr('natif.nav.deplier') : tr('natif.nav.reduire')} data-bulle={reduite ? tr('natif.nav.deplier') : tr('natif.nav.reduire')} onClick={() => onReduire(!reduite)}>{icone}</button> : null}
       </div> : null}
       <div className="n-laterale-liste">
         {groupes.map((g, i) => (
@@ -60,7 +93,6 @@ export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir
                 className="n-laterale-entree"
                 data-n-entree={o.cle}
                 aria-current={o.cle === actif ? 'page' : undefined}
-                title={reduite ? o.libelle : undefined}
                 onClick={() => { if (o.onChoisir) o.onChoisir(o.cle); else if (onChoisir) onChoisir(o.cle); }}
                 {...(o.attrs || {})}
               >
@@ -73,6 +105,7 @@ export function BarreLaterale({ tete = null, groupes = [], actif = '', onChoisir
         ))}
       </div>
       {pied ? <div className="n-laterale-pied">{pied}</div> : null}
+      {bulle.rendu}
     </nav>
   );
 }

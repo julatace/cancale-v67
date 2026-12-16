@@ -1,4 +1,4 @@
-// fr · « Baisse proposée » (1er déc., lot baisse-notif) : src/natif/ecrans/BaissesProposees.jsx, AnnoncesEgalite, Réglages → Notifications.
+// fr · « Baisse proposée » (1er déc., lot baisse-notif) : src/natif/ecrans/BaissesProposees.jsx, AnnoncesEgalite, Paramètres → Notifications.
 export default {
   "baisseProp.titre": {
     "one": "{n} baisse proposée",

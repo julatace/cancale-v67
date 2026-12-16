@@ -16,6 +16,7 @@ import { reglagesPaliers } from '../negociationPaliers.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
 import { tableauAutomatismes, depuis, resumeDuJour } from './tableau.js';
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
+import './automatismes.css';   // (14 déc., simplifier-reglages) la colonne de 720 px à l'ordinateur
 
 const JournalVrm = React.lazy(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.JournalVrm })));
 
@@ -115,6 +116,7 @@ export function EcranAutomatismes({ load, lireJournal = null, ouvrirReglage = nu
   };
   return (
     <Page titre={tr('auto.titre')} attrs={{ 'data-ecran-automatismes': '', 'data-auto-actives': String(n), 'data-auto-journal': journal === undefined ? 'lecture' : journal ? 'lu' : 'passu' }}>
+      <div className="n-auto-colonne">
       <div style={{ padding: '0 16px 8px' }}>
         <p style={{ margin: '0 0 6px' }} data-auto-phrase="">{tr('autoT.phrase')}</p>
         <Pourquoi>{tr('autoT.pourquoi')}{ancien ? <><br/>{tr('autoT.ancien')}</> : null}</Pourquoi>
@@ -139,6 +141,7 @@ export function EcranAutomatismes({ load, lireJournal = null, ouvrirReglage = nu
           </React.Suspense>
         </Feuille>
       ) : null}
+      </div>
     </Page>
   );
 }

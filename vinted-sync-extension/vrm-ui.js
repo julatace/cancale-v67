@@ -363,6 +363,20 @@
     lr_a_remettre: { fr: "Supprimée, pas encore remise", en: "Deleted, not relisted yet", es: "Eliminado, aún no publicado", it: "Eliminato, non ancora ripubblicato", de: "Gelöscht, noch nicht neu eingestellt" },
     lr_refuse: { fr: "Rien n’est parti", en: "Nothing was sent", es: "No se envió nada", it: "Non è partito nulla", de: "Nichts wurde gesendet" },
     lr_remettre: { fr: "Remettre en ligne", en: "Post again", es: "Volver a publicar", it: "Ripubblica", de: "Neu einstellen" },
+    lr_compteur: { fr: "{f} / {n} republiées", en: "{f} / {n} relisted", es: "{f} / {n} republicados", it: "{f} / {n} ripubblicati", de: "{f} / {n} neu eingestellt" },
+    lr_prochaine: { fr: "Prochaine vers {h}", en: "Next around {h}", es: "Siguiente hacia las {h}", it: "Prossimo verso le {h}", de: "Nächstes gegen {h}" },
+    lr_coupe_1: { fr: "Coupé : 1 pas encore faite", en: "Stopped: 1 not done yet", es: "Cortado: 1 aún sin hacer", it: "Interrotto: 1 non ancora fatto", de: "Unterbrochen: 1 noch offen" },
+    lr_court: { fr: "Supprimée puis remise, même N°.", en: "Deleted then relisted, same No.", es: "Borrada y vuelta a publicar, mismo N.º", it: "Eliminata e ripubblicata, stesso N.", de: "Gelöscht, neu eingestellt, gleiche Nr." },
+    lr_coupe: { fr: "Coupé : {n} pas encore faites", en: "Stopped: {n} not done yet", es: "Cortado: {n} aún sin hacer", it: "Interrotto: {n} non ancora fatti", de: "Unterbrochen: {n} noch offen" },
+    lr_reprendre: { fr: "Reprendre ({n})", en: "Resume ({n})", es: "Reanudar ({n})", it: "Riprendi ({n})", de: "Fortsetzen ({n})" },
+    lr_question: { fr: "Leboncoin demande :", en: "Leboncoin asks:", es: "Leboncoin pide:", it: "Leboncoin chiede:", de: "Leboncoin fragt:" },
+    lr_choisir: { fr: "Choisir…", en: "Choose…", es: "Elegir…", it: "Scegli…", de: "Auswählen…" },
+    lr_repondre: { fr: "Répondre et republier", en: "Answer and relist", es: "Responder y republicar", it: "Rispondi e ripubblica", de: "Antworten und neu einstellen" },
+    lr_espacement: { fr: "Temps entre deux, au hasard", en: "Time between two, random", es: "Tiempo entre dos, al azar", it: "Tempo tra due, a caso", de: "Zeit dazwischen, zufällig" },
+    lr_esp_court: { fr: "15 à 40 s", en: "15 to 40 s", es: "15 a 40 s", it: "Da 15 a 40 s", de: "15 bis 40 s" },
+    lr_esp_moyen: { fr: "1 à 3 min", en: "1 to 3 min", es: "1 a 3 min", it: "Da 1 a 3 min", de: "1 bis 3 Min." },
+    lr_esp_long: { fr: "5 à 10 min", en: "5 to 10 min", es: "5 a 10 min", it: "Da 5 a 10 min", de: "5 bis 10 Min." },
+    lr_ordre: { fr: "Dans l’ordre où tu les as cochées.", en: "In the order you ticked them.", es: "En el orden en que las marcaste.", it: "Nell’ordine in cui le hai spuntate.", de: "In der Reihenfolge deiner Auswahl." },
     rf_mode_auto: { fr: "Mode automatique", en: "Automatic mode", es: "Modo automático", it: "Modalità automatica", de: "Automatikmodus" },
     rf_mode_auto_note: { fr: "VRM écrit seul à qui met en favori, dans tes horaires et tes limites.", en: "VRM writes on its own to whoever favourites, within your hours and limits.", es: "VRM escribe solo a quien marca como favorito, en tus horarios y límites.", it: "VRM scrive da solo a chi mette nei preferiti, nei tuoi orari e limiti.", de: "VRM schreibt selbst an alle, die favorisieren – in deinen Zeiten und Grenzen." },
     rf_version: { fr: "Version {n}", en: "Version {n}", es: "Versión {n}", it: "Versione {n}", de: "Version {n}" },
@@ -654,11 +668,50 @@
     e10_plancher: { fr: "Plancher", en: "Floor", es: "Mínimo", it: "Minimo", de: "Untergrenze" },
     e10_exemple: { fr: "Message (exemple)", en: "Message (example)", es: "Mensaje (ejemplo)", it: "Messaggio (esempio)", de: "Nachricht (Beispiel)" },
     e10_auto_on: { fr: "Automatique : allumé", en: "Automatic: on", es: "Automático: activado", it: "Automatico: acceso", de: "Automatisch: an" },
+    // 15 déc. (`robotfavoris`, `favorislot`) : ce que dit le robot de l’agent des favoris, et « Proposer un lot ».
+    rf_annonce_1: { fr: "Tu as 1 nouveau favori. Il part dans {d} min.", en: "You have 1 new favourite. It goes in {d} min.", es: "Tienes 1 favorito nuevo. Sale en {d} min.", it: "Hai 1 nuovo preferito. Parte tra {d} min.", de: "Du hast 1 neuen Favoriten. Er geht in {d} Min. raus." },
+    rf_annonce_1_0: { fr: "Tu as 1 nouveau favori. Heure de l’envoi : —.", en: "You have 1 new favourite. Send time: —.", es: "Tienes 1 favorito nuevo. Hora del envío: —.", it: "Hai 1 nuovo preferito. Ora dell’invio: —.", de: "Du hast 1 neuen Favoriten. Versandzeit: —." },
+    rf_annonce: { fr: "Tu as {n} nouveaux favoris. Le premier part dans {d} min, puis un toutes les {a} à {b} min.", en: "You have {n} new favourites. The first goes in {d} min, then one every {a} to {b} min.", es: "Tienes {n} favoritos nuevos. El primero sale en {d} min, luego uno cada {a} a {b} min.", it: "Hai {n} nuovi preferiti. Il primo parte tra {d} min, poi uno ogni {a}–{b} min.", de: "Du hast {n} neue Favoriten. Der erste geht in {d} Min. raus, dann einer alle {a} bis {b} Min." },
+    rf_annonce_0: { fr: "Tu as {n} nouveaux favoris. Heure du premier envoi : —. Puis un toutes les {a} à {b} min.", en: "You have {n} new favourites. First send time: —. Then one every {a} to {b} min.", es: "Tienes {n} favoritos nuevos. Hora del primer envío: —. Luego uno cada {a} a {b} min.", it: "Hai {n} nuovi preferiti. Ora del primo invio: —. Poi uno ogni {a}–{b} min.", de: "Du hast {n} neue Favoriten. Zeit des ersten Versands: —. Dann einer alle {a} bis {b} Min." },
+    rf_annonce_maintenant: { fr: "Tu as {n} nouveaux favoris. J’envoie le premier maintenant, puis un toutes les {a} à {b} min.", en: "You have {n} new favourites. I’m sending the first now, then one every {a} to {b} min.", es: "Tienes {n} favoritos nuevos. Envío el primero ahora, luego uno cada {a} a {b} min.", it: "Hai {n} nuovi preferiti. Invio il primo adesso, poi uno ogni {a}–{b} min.", de: "Du hast {n} neue Favoriten. Ich sende den ersten jetzt, dann einen alle {a} bis {b} Min." },
+    rf_annonce_1_maintenant: { fr: "Tu as 1 nouveau favori. Je l’envoie maintenant.", en: "You have 1 new favourite. I’m sending it now.", es: "Tienes 1 favorito nuevo. Lo envío ahora.", it: "Hai 1 nuovo preferito. Lo invio adesso.", de: "Du hast 1 neuen Favoriten. Ich sende ihn jetzt." },
+    rf_cours: { fr: "{f}/{n} envoyés", en: "{f}/{n} sent", es: "{f}/{n} enviados", it: "{f}/{n} inviati", de: "{f}/{n} gesendet" },
+    rf_fini: { fr: "Fait : {m} messages envoyés.", en: "Done: {m} messages sent.", es: "Hecho: {m} mensajes enviados.", it: "Fatto: {m} messaggi inviati.", de: "Erledigt: {m} Nachrichten gesendet." },
+    rf_fini_1: { fr: "Fait : 1 message envoyé.", en: "Done: 1 message sent.", es: "Hecho: 1 mensaje enviado.", it: "Fatto: 1 messaggio inviato.", de: "Erledigt: 1 Nachricht gesendet." },
+    rf_fini_lot: { fr: "Fait : {m} messages, dont 1 lot pour @{p}.", en: "Done: {m} messages, including 1 bundle for @{p}.", es: "Hecho: {m} mensajes, incluido 1 lote para @{p}.", it: "Fatto: {m} messaggi, di cui 1 lotto per @{p}.", de: "Erledigt: {m} Nachrichten, davon 1 Paket für @{p}." },
+    rf_fini_lot_seul: { fr: "Fait : 1 lot proposé à @{p}.", en: "Done: 1 bundle offered to @{p}.", es: "Hecho: 1 lote propuesto a @{p}.", it: "Fatto: 1 lotto proposto a @{p}.", de: "Erledigt: 1 Paket an @{p} angeboten." },
+    rf_fini_lots: { fr: "Fait : {m} messages, dont {l} lots.", en: "Done: {m} messages, including {l} bundles.", es: "Hecho: {m} mensajes, incluidos {l} lotes.", it: "Fatto: {m} messaggi, di cui {l} lotti.", de: "Erledigt: {m} Nachrichten, davon {l} Pakete." },
+    rf_fini_rien: { fr: "Rien envoyé : {s} déjà contactés ou plus en vente.", en: "Nothing sent: {s} already contacted or no longer for sale.", es: "Nada enviado: {s} ya contactados o ya no en venta.", it: "Niente inviato: {s} già contattati o non più in vendita.", de: "Nichts gesendet: {s} schon kontaktiert oder nicht mehr im Verkauf." },
+    rf_sautes: { fr: "{s} laissés : déjà contactés ou plus en vente.", en: "{s} skipped: already contacted or no longer for sale.", es: "{s} omitidos: ya contactados o ya no en venta.", it: "{s} saltati: già contattati o non più in vendita.", de: "{s} übersprungen: schon kontaktiert oder nicht mehr im Verkauf." },
+    rf_arret_vinted: { fr: "Arrêté : Vinted demande une pause. Je reprends seul à {h}.", en: "Stopped: Vinted asks for a pause. I’ll resume on my own at {h}.", es: "Parado: Vinted pide una pausa. Retomo solo a las {h}.", it: "Fermo: Vinted chiede una pausa. Riprendo da solo alle {h}.", de: "Gestoppt: Vinted verlangt eine Pause. Ich mache um {h} selbst weiter." },
+    rf_arret_vinted_0: { fr: "Arrêté : Vinted demande une pause. Je reprends seul dès qu’il répond.", en: "Stopped: Vinted asks for a pause. I’ll resume on my own once it answers.", es: "Parado: Vinted pide una pausa. Retomo solo cuando responda.", it: "Fermo: Vinted chiede una pausa. Riprendo da solo appena risponde.", de: "Gestoppt: Vinted verlangt eine Pause. Ich mache selbst weiter, sobald es antwortet." },
+    rf_arret_captcha: { fr: "Arrêté : Vinted demande une vérification. Fais-la sur vinted.fr, je reprends seul.", en: "Stopped: Vinted asks for a check. Do it on vinted.fr, I’ll resume on my own.", es: "Parado: Vinted pide una verificación. Hazla en vinted.fr, retomo solo.", it: "Fermo: Vinted chiede una verifica. Falla su vinted.fr, riprendo da solo.", de: "Gestoppt: Vinted verlangt eine Prüfung. Mach sie auf vinted.fr, ich mache selbst weiter." },
+    rf_arret_tout: { fr: "Arrêté : tu as touché « Tout arrêter ». Touche « Reprendre » dans le panneau VRM.", en: "Stopped: you tapped “Stop all”. Tap “Resume” in the VRM panel.", es: "Parado: tocaste «Detener todo». Toca «Reanudar» en el panel de VRM.", it: "Fermo: hai toccato «Ferma tutto». Tocca «Riprendi» nel pannello VRM.", de: "Gestoppt: Du hast „Alles stoppen“ getippt. Tippe im VRM-Panel auf „Fortsetzen“." },
+    rf_arret_pause: { fr: "En pause (ton choix). Touche « Reprendre » dans le panneau VRM.", en: "Paused (your choice). Tap “Resume” in the VRM panel.", es: "En pausa (tu elección). Toca «Reanudar» en el panel de VRM.", it: "In pausa (tua scelta). Tocca «Riprendi» nel pannello VRM.", de: "Pausiert (deine Wahl). Tippe im VRM-Panel auf „Fortsetzen“." },
+    rf_arret_quota: { fr: "Limite de l’heure atteinte. Je reprends seul à {h}.", en: "Hourly limit reached. I’ll resume on my own at {h}.", es: "Límite de la hora alcanzado. Retomo solo a las {h}.", it: "Limite orario raggiunto. Riprendo da solo alle {h}.", de: "Stundenlimit erreicht. Ich mache um {h} selbst weiter." },
+    rf_arret_quota_0: { fr: "Limite de l’heure atteinte. Je reprends seul dans moins d’une heure.", en: "Hourly limit reached. I’ll resume on my own within the hour.", es: "Límite de la hora alcanzado. Retomo solo en menos de una hora.", it: "Limite orario raggiunto. Riprendo da solo entro un’ora.", de: "Stundenlimit erreicht. Ich mache in weniger als einer Stunde selbst weiter." },
+    rf_arret_jour: { fr: "Limite du jour atteinte. Je reprends seul à {h}.", en: "Daily limit reached. I’ll resume on my own at {h}.", es: "Límite del día alcanzado. Retomo solo a las {h}.", it: "Limite giornaliero raggiunto. Riprendo da solo alle {h}.", de: "Tageslimit erreicht. Ich mache um {h} selbst weiter." },
+    rf_arret_jour_0: { fr: "Limite du jour atteinte. Je reprends seul demain.", en: "Daily limit reached. I’ll resume on my own tomorrow.", es: "Límite del día alcanzado. Retomo solo mañana.", it: "Limite giornaliero raggiunto. Riprendo da solo domani.", de: "Tageslimit erreicht. Ich mache morgen selbst weiter." },
+    rf_arret_horaires: { fr: "Hors de tes horaires. Je reprends seul à la prochaine plage.", en: "Outside your hours. I’ll resume on my own at the next slot.", es: "Fuera de tu horario. Retomo solo en la próxima franja.", it: "Fuori dai tuoi orari. Riprendo da solo alla prossima fascia.", de: "Außerhalb deiner Zeiten. Ich mache im nächsten Zeitfenster selbst weiter." },
+    rf_arret_precieux: { fr: "Arrêté : Vinted restreint ce compte. Rien ne part tant que ça dure.", en: "Stopped: Vinted restricts this account. Nothing goes out meanwhile.", es: "Parado: Vinted restringe esta cuenta. No sale nada mientras dure.", it: "Fermo: Vinted limita questo account. Non parte nulla nel frattempo.", de: "Gestoppt: Vinted schränkt dieses Konto ein. Solange geht nichts raus." },
+    rf_arret_onglet: { fr: "En attente : garde un onglet vinted.fr ouvert sur ce compte.", en: "Waiting: keep a vinted.fr tab open on this account.", es: "En espera: deja una pestaña de vinted.fr abierta con esta cuenta.", it: "In attesa: tieni aperta una scheda vinted.fr su questo account.", de: "Wartet: Lass einen vinted.fr-Tab mit diesem Konto offen." },
+    rf_arret_geste: { fr: "Arrêté : un geste t’attend dans le panneau VRM → Favoris.", en: "Stopped: an action awaits you in the VRM panel → Favourites.", es: "Parado: te espera una acción en el panel de VRM → Favoritos.", it: "Fermo: ti aspetta un’azione nel pannello VRM → Preferiti.", de: "Gestoppt: Im VRM-Panel → Favoriten wartet ein Schritt auf dich." },
+    rf_arret_eteint: { fr: "Arrêté : envoi automatique éteint.", en: "Stopped: automatic sending is off.", es: "Parado: envío automático desactivado.", it: "Fermo: invio automatico spento.", de: "Gestoppt: automatisches Senden ist aus." },
+    rf_rien: { fr: "Rien en cours : aucun nouveau favori à écrire.", en: "Nothing going on: no new favourite to message.", es: "Nada en curso: ningún favorito nuevo al que escribir.", it: "Niente in corso: nessun nuovo preferito a cui scrivere.", de: "Nichts läuft: kein neuer Favorit zum Anschreiben." },
+    rf_ouvrir: { fr: "Ouvrir", en: "Open", es: "Abrir", it: "Apri", de: "Öffnen" },
+    afv_lot: { fr: "Regrouper en un lot", en: "Group into one bundle", es: "Agrupar en un lote", it: "Raggruppare in un lotto", de: "Als ein Paket zusammenfassen" },
+    afv_lot_pq: { fr: "« Lot aux favoris » est une automatisation à part : elle propose le lot même sans les messages automatiques. Les deux ne proposent jamais deux lots à la même personne.", en: "“Bundle for favourites” is a separate automation: it offers the bundle even without automatic messages. The two never offer two bundles to the same person.", es: "«Lote a favoritos» es una automatización aparte: propone el lote incluso sin los mensajes automáticos. Las dos nunca proponen dos lotes a la misma persona.", it: "«Lotto ai preferiti» è un’automazione a parte: propone il lotto anche senza i messaggi automatici. Le due non propongono mai due lotti alla stessa persona.", de: "„Bündel für Favoriten“ ist eine eigene Automatisierung: Sie bietet das Paket auch ohne automatische Nachrichten an. Beide bieten derselben Person nie zwei Pakete an." },
+    au7_rythme_toi: { fr: "Quand tu lances toi-même", en: "When you start it yourself", es: "Cuando lo lanzas tú", it: "Quando lo avvii tu", de: "Wenn du selbst startest" },
+    au7_auto_rythme: { fr: "Envoi automatique", en: "Automatic sending", es: "Envío automático", it: "Invio automatico", de: "Automatischer Versand" },
+    au7_auto_rythme_v: { fr: "{a} à {b} min, au hasard", en: "{a}–{b} min, at random", es: "{a} a {b} min, al azar", it: "{a}–{b} min, a caso", de: "{a} bis {b} Min., zufällig" },
+    afv_lot_d: { fr: "Plusieurs articles aimés : un seul message.", en: "Several items liked: one message.", es: "Varios artículos marcados: un solo mensaje.", it: "Più articoli piaciuti: un solo messaggio.", de: "Mehrere Artikel gemerkt: eine Nachricht." },
+    afv_robot: { fr: "Le robot", en: "The robot", es: "El robot", it: "Il robot", de: "Der Roboter" },
+    afv_j_lot: { fr: "lot de {n}", en: "bundle of {n}", es: "lote de {n}", it: "lotto di {n}", de: "Paket aus {n}" },
     afv_titre: { fr: "Envoyer automatiquement aux nouveaux favoris", en: "Automatically message new favourites", es: "Enviar automáticamente a los nuevos favoritos", it: "Invia automaticamente ai nuovi preferiti", de: "Neuen Favoriten automatisch schreiben" },
     afv_message: { fr: "Message : « {t} »", en: "Message: “{t}”", es: "Mensaje: «{t}»", it: "Messaggio: «{t}»", de: "Nachricht: „{t}“" },
     afv_offre: { fr: "offre −{t} %", en: "offer −{t}%", es: "oferta −{t} %", it: "offerta −{t}%", de: "Angebot −{t} %" },
     afv_plancher: { fr: "jamais sous ton prix mini (sinon achat + 10 %)", en: "never below your minimum price (or purchase + 10%)", es: "nunca por debajo de tu precio mínimo (o compra + 10 %)", it: "mai sotto il tuo prezzo minimo (o acquisto + 10%)", de: "nie unter deinem Mindestpreis (sonst Einkauf + 10 %)" },
-    afv_conf: { fr: "Allumer l’agent ? Chaque nouveau favori recevra l’offre et le message, seul, dans tes limites (15 favoris par heure, 50 actions), avec 3 à 12 min au hasard entre deux. Tu peux le mettre en pause ou l’arrêter ici.", en: "Turn the agent on? Each new favourite will get the offer and the message on its own, within your caps (15 favourites an hour, 50 actions), with 3 to 12 random minutes between two. You can pause or stop it here.", es: "¿Activar el agente? Cada nuevo favorito recibirá la oferta y el mensaje solo, dentro de tus límites (15 favoritos por hora, 50 acciones), con 3 a 12 min al azar entre dos. Puedes pausarlo o pararlo aquí.", it: "Accendere l’agente? Ogni nuovo preferito riceverà offerta e messaggio da solo, nei tuoi limiti (15 preferiti l’ora, 50 azioni), con 3–12 min casuali tra due. Puoi metterlo in pausa o fermarlo qui.", de: "Agent einschalten? Jeder neue Favorit bekommt Angebot und Nachricht von selbst, in deinen Grenzen (15 Favoriten pro Stunde, 50 Aktionen), mit 3–12 zufälligen Minuten dazwischen. Du kannst ihn hier pausieren oder stoppen." },
+    afv_conf: { fr: "Allumer l’agent ? Chaque nouveau favori recevra l’offre et le message, seul, dans tes limites (15 favoris par heure, 50 actions) : le premier part tout de suite, puis 1 à 2 min au hasard entre deux. Tu peux le mettre en pause ou l’arrêter ici.", en: "Turn the agent on? Each new favourite will get the offer and the message on its own, within your caps (15 favourites an hour, 50 actions): the first goes right away, then 1 to 2 random minutes between two. You can pause or stop it here.", es: "¿Activar el agente? Cada nuevo favorito recibirá la oferta y el mensaje solo, dentro de tus límites (15 favoritos por hora, 50 acciones): el primero sale enseguida, luego 1 a 2 min al azar entre dos. Puedes pausarlo o pararlo aquí.", it: "Accendere l’agente? Ogni nuovo preferito riceverà offerta e messaggio da solo, nei tuoi limiti (15 preferiti l’ora, 50 azioni): il primo parte subito, poi 1–2 min casuali tra due. Puoi metterlo in pausa o fermarlo qui.", de: "Agent einschalten? Jeder neue Favorit bekommt Angebot und Nachricht von selbst, in deinen Grenzen (15 Favoriten pro Stunde, 50 Aktionen): der erste geht sofort raus, dann 1–2 zufällige Minuten dazwischen. Du kannst ihn hier pausieren oder stoppen." },
     afv_allumer: { fr: "Allumer", en: "Turn on", es: "Activar", it: "Accendi", de: "Einschalten" },
     afv_actif: { fr: "actif", en: "active", es: "activo", it: "attivo", de: "aktiv" },
     afv_en_pause: { fr: "en pause", en: "paused", es: "en pausa", it: "in pausa", de: "pausiert" },
@@ -831,6 +884,20 @@
     t10_pas_lu: { fr: "Favoris pas lus", en: "Favourites not read", es: "Favoritos no leídos", it: "Preferiti non letti", de: "Favoriten nicht gelesen" },
     t10_n: { fr: "{n} favoris", en: "{n} favourites", es: "{n} favoritos", it: "{n} preferiti", de: "{n} Favoriten" },
     t10_n1: { fr: "1 favori", en: "1 favourite", es: "1 favorito", it: "1 preferito", de: "1 Favorit" },
+    // 5.655 (15 déc., `minitel`) : le tout petit panneau de l'iPhone (l'heure de la dernière écriture acceptée, ses nombres).
+    mi_maj: { fr: "Mis à jour à {h}", en: "Updated at {h}", es: "Actualizado a las {h}", it: "Aggiornato alle {h}", de: "Aktualisiert um {h}" },
+    mi_maj_j: { fr: "Mis à jour le {j}, {h}", en: "Updated {j}, {h}", es: "Actualizado el {j}, {h}", it: "Aggiornato il {j}, {h}", de: "Aktualisiert am {j}, {h}" },
+    mi_maj_pas: { fr: "Mis à jour : —", en: "Updated: —", es: "Actualizado: —", it: "Aggiornato: —", de: "Aktualisiert: —" },
+    mi_annonces: { fr: "{n} annonces", en: "{n} listings", es: "{n} anuncios", it: "{n} annunci", de: "{n} Anzeigen" },
+    mi_annonces1: { fr: "1 annonce", en: "1 listing", es: "1 anuncio", it: "1 annuncio", de: "1 Anzeige" },
+    mi_ventes: { fr: "{n} ventes", en: "{n} sales", es: "{n} ventas", it: "{n} vendite", de: "{n} Verkäufe" },
+    mi_ventes1: { fr: "1 vente", en: "1 sale", es: "1 venta", it: "1 vendita", de: "1 Verkauf" },
+    mi_bordereaux: { fr: "{n} bordereaux", en: "{n} labels", es: "{n} etiquetas", it: "{n} etichette", de: "{n} Etiketten" },
+    mi_bordereaux1: { fr: "1 bordereau", en: "1 label", es: "1 etiqueta", it: "1 etichetta", de: "1 Etikett" },
+    mi_aimes: { fr: "{n} j’aime", en: "{n} likes", es: "{n} me gusta", it: "{n} mi piace", de: "{n} Likes" },
+    mi_aimes1: { fr: "1 j’aime", en: "1 like", es: "1 me gusta", it: "1 mi piace", de: "1 Like" },
+    mi_replier: { fr: "VRM — replier le résumé", en: "VRM — fold the summary", es: "VRM — plegar el resumen", it: "VRM — chiudi il riepilogo", de: "VRM — Übersicht einklappen" },
+    mi_deplier: { fr: "VRM — afficher le résumé", en: "VRM — show the summary", es: "VRM — mostrar el resumen", it: "VRM — mostra il riepilogo", de: "VRM — Übersicht zeigen" },
     t10_vide: { fr: "Aucun favori pour l’instant", en: "No favourites yet", es: "Ningún favorito por ahora", it: "Nessun preferito per ora", de: "Noch keine Favoriten" },
     t10_autres: { fr: "{n} autres dans VRM", en: "{n} more in VRM", es: "{n} más en VRM", it: "Altri {n} in VRM", de: "{n} weitere in VRM" },
     v6_general: { fr: "Général", en: "General", es: "General", it: "Generale", de: "Allgemein" },
@@ -1212,6 +1279,8 @@
     au_pas_de_message: { fr: "Aucun message enregistré", en: "No message saved", es: "Ningún mensaje guardado", it: "Nessun messaggio salvato", de: "Keine Nachricht gespeichert" },
     au_attente: { fr: "Traiter un favori après", en: "Handle a favourite after", es: "Tratar un favorito tras", it: "Gestire un preferito dopo", de: "Favorit bearbeiten nach" },
     au_minutes: { fr: "{a} à {b} min", en: "{a} to {b} min", es: "{a} a {b} min", it: "da {a} a {b} min", de: "{a} bis {b} Min." },
+    au_premier: { fr: "Premier message", en: "First message", es: "Primer mensaje", it: "Primo messaggio", de: "Erste Nachricht" },
+    au_premier_v: { fr: "{a} à {b} s après le favori", en: "{a}–{b} s after the favourite", es: "{a} a {b} s tras el favorito", it: "{a}–{b} s dopo il preferito", de: "{a}–{b} s nach dem Favoriten" },
     au_plafonds: { fr: "Au plus", en: "At most", es: "Como máximo", it: "Al massimo", de: "Höchstens" },
     au_par: { fr: "{h} par heure · {j} par jour", en: "{h} per hour · {j} per day", es: "{h} por hora · {j} por día", it: "{h} all’ora · {j} al giorno", de: "{h} pro Stunde · {j} pro Tag" },
     au_horaires: { fr: "Horaires", en: "Hours", es: "Horario", it: "Orari", de: "Uhrzeiten" },
@@ -1348,7 +1417,7 @@
     m_chercher: { fr: 'Rechercher une conversation', en: 'Search a conversation', es: 'Buscar una conversación', it: 'Cerca una conversazione', de: 'Unterhaltung suchen' },
     m_filtre_nonlus: { fr: 'Non lus · {n}', en: 'Unread · {n}', es: 'Sin leer · {n}', it: 'Non letti · {n}', de: 'Ungelesen · {n}' },
     m_choisir: { fr: 'Choisis une conversation', en: 'Choose a conversation', es: 'Elige una conversación', it: 'Scegli una conversazione', de: 'Wähle eine Unterhaltung' },
-    m_choisir_note: { fr: 'Touche une conversation dans la liste pour la voir ici.', en: 'Tap a conversation in the list to see it here.', es: 'Toca una conversación de la lista para verla aquí.', it: 'Tocca una conversazione nell’elenco per vederla qui.', de: 'Tippe auf eine Unterhaltung in der Liste, um sie hier zu sehen.' },
+    m_choisir_note: { fr: 'Touche une conversation pour la lire ici.', en: 'Tap a conversation to read it here.', es: 'Toca una conversación para leerla aquí.', it: 'Tocca una conversazione per leggerla qui.', de: 'Tippe auf eine Unterhaltung, um sie zu lesen.' },
     m_aucun_filtre: { fr: 'Aucune conversation ne correspond.', en: 'No conversation matches.', es: 'Ninguna conversación coincide.', it: 'Nessuna conversazione corrisponde.', de: 'Keine Unterhaltung passt.' },
     e9_taux: { fr: "Réduction sur chaque article", en: "Discount on each item", es: "Descuento en cada artículo", it: "Sconto su ogni articolo", de: "Rabatt auf jeden Artikel" },
     e9_autre: { fr: "Autre", en: "Other", es: "Otro", it: "Altro", de: "Andere" },
@@ -1501,7 +1570,9 @@
     tc_r_ta_reponse: { fr: "Tu as répondu en dernier", en: "You answered last", es: "Respondiste tú el último", it: "Hai risposto per ultimo", de: "Du hast zuletzt geantwortet" },
     tc_r_finie: { fr: "Vente terminée", en: "Sale completed", es: "Venta terminada", it: "Vendita conclusa", de: "Verkauf abgeschlossen" },
     tc_r_rien: { fr: "Rien à faire", en: "Nothing to do", es: "Nada que hacer", it: "Niente da fare", de: "Nichts zu tun" },
-    tc_r_pas_lu: { fr: "Fil pas encore lu par VRM : ouvre la conversation une fois", en: "Thread not read by VRM yet: open the conversation once", es: "Hilo aún no leído por VRM: abre la conversación una vez", it: "Conversazione non ancora letta da VRM: aprila una volta", de: "Verlauf noch nicht von VRM gelesen: öffne die Unterhaltung einmal" },
+    // 14 déc. (extension sobre) : la raison est courte sur chaque rangée ; le geste (« ouvre-la une fois ») est dit UNE fois en tête.
+    tc_r_pas_lu: { fr: "Pas encore lu par VRM", en: "Not read by VRM yet", es: "Aún no leído por VRM", it: "Non ancora letto da VRM", de: "Noch nicht von VRM gelesen" },
+    tc_pas_lu_note: { fr: "Ouvre une fois chaque fil pas lu.", en: "Open each unread thread once.", es: "Abre una vez cada hilo sin leer.", it: "Apri una volta ogni conversazione non letta.", de: "Öffne jeden ungelesenen Verlauf einmal." },
     tc_r_fil_ancien: { fr: "Fil relu avant le dernier message", en: "Thread read before the last message", es: "Hilo leído antes del último mensaje", it: "Conversazione letta prima dell’ultimo messaggio", de: "Verlauf vor der letzten Nachricht gelesen" },
     fr_rythme_normal: { fr: 'Au hasard · 20 à 60 s', en: 'Random · 20 to 60 s', es: 'Al azar · 20 a 60 s', it: 'A caso · da 20 a 60 s', de: 'Zufällig · 20 bis 60 s' },
     fr_rythme_prudent: { fr: 'Plus prudent · 2 à 4 min', en: 'More careful · 2 to 4 min', es: 'Más prudente · 2 a 4 min', it: 'Più prudente · da 2 a 4 min', de: 'Vorsichtiger · 2 bis 4 Min.' },
@@ -2359,7 +2430,9 @@
     gp_confirme_oui: { fr: 'Oui, desserrer', en: 'Yes, loosen it', es: 'Sí, aflojar', it: 'Sì, allenta', de: 'Ja, lockern' },
     gp_corriger: { fr: 'Corriger', en: 'Fix it', es: 'Corregir', it: 'Correggi', de: 'Korrigieren' },
     gp_bloquees: { fr: 'Bloqué par la garde du prix', en: 'Blocked by the price guard', es: 'Bloqueado por la protección de precio', it: 'Bloccato dalla protezione del prezzo', de: 'Von der Preissperre blockiert' },
-    gp_seuil: { fr: 'Garde du prix : bloquer une baisse de plus de', en: 'Price guard: block a drop of more than', es: 'Protección de precio: bloquear una bajada de más de', it: 'Protezione del prezzo: blocca un ribasso di oltre', de: 'Preissperre: eine Senkung um mehr als' },
+    // 14 déc. (extension sobre) : le NOM de la rangée (Paramètres) est court ; la phrase du curseur dit ce qu'il règle.
+    gp_nom: { fr: 'Garde du prix', en: 'Price guard', es: 'Protección de precio', it: 'Protezione del prezzo', de: 'Preissperre' },
+    gp_seuil: { fr: 'Bloquer une baisse de plus de', en: 'Block a drop of more than', es: 'Bloquear una bajada de más de', it: 'Blocca un ribasso di oltre', de: 'Senkung sperren ab' },
     gp_seuil_note: { fr: 'À la main, VRM te demande de confirmer le chiffre ; en automatique, rien ne part et VRM te prévient.', en: 'By hand, VRM asks you to check the figure again; automatically, nothing is sent and VRM tells you.', es: 'A mano, VRM te pide confirmar la cifra; en automático, no sale nada y VRM te avisa.', it: 'A mano, VRM ti chiede di confermare la cifra; in automatico, non parte nulla e VRM ti avvisa.', de: 'Von Hand lässt VRM dich die Zahl noch einmal prüfen; automatisch geht nichts raus und VRM sagt es dir.' },
     pp_tous: { fr: 'Sur tous les sites où elle est en ligne', en: 'On every site where it is listed', es: 'En todos los sitios donde está publicado', it: 'Su tutti i siti dove è online', de: 'Auf allen Seiten, auf denen es online ist' },
     pp_meme: { fr: 'Même prix partout', en: 'Same price everywhere', es: 'Mismo precio en todas partes', it: 'Stesso prezzo ovunque', de: 'Überall derselbe Preis' },
@@ -3605,5 +3678,21 @@
   const heureRetour = (ms) => { try { return new Date(Number(ms)).toLocaleTimeString(LANGUE, { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   const eurosRetour = (n) => { try { return Number(n).toLocaleString(LANGUE, { style: 'currency', currency: 'EUR', maximumFractionDigits: Number(n) % 1 ? 2 : 0 }); } catch (_) { return n + ' €'; } };
   const retour = (r) => retourTextes(r, T, { heure: heureRetour, euros: eurosRetour });
-  globalThis.VRM_UI = Object.freeze({ telephone, retour, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  // 15 déc. (`robotfavoris`) : une phrase de la série de l'agent des favoris ({ cle, v }, règle src/robotFavoris.js recopiée dans
+  //    le fond) dans la langue de l'écran ; l'heure de reprise (`h`, en ms) s'écrit « 14:05 » aujourd'hui, « mar. 08:00 » un autre
+  //    jour. Une clé inconnue ⇒ '' (jamais une phrase inventée).
+  const rfTexte = (p) => {
+    if (!p || !MOTS['rf_' + String(p.cle || '')]) return '';
+    const v = Object.assign({}, p.v || {});
+    if (v.h != null) {
+      const d = new Date(Number(v.h));
+      if (!Number.isFinite(d.getTime())) return '';
+      const auj = new Date().toDateString() === d.toDateString();
+      try { v.h = new Intl.DateTimeFormat(LANGUE, auj ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(d); } catch (_) { v.h = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+    }
+    // (revue) `d` : l'heure prévue du premier message ⇒ « dans N min », compté à l'instant où le robot parle (au moins 1).
+    if (v.d != null) { const x = Number(v.d) - Date.now(); if (!Number.isFinite(x)) return ''; v.d = Math.max(1, Math.ceil(x / 60000)); }
+    return T('rf_' + p.cle, v);
+  };
+  globalThis.VRM_UI = Object.freeze({ telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();

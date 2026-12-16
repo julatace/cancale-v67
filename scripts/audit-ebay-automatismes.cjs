@@ -24,6 +24,9 @@
 //  SA confirmation, posé seulement avec un PRIX MINI (jamais l'achat + 10 %), jamais au-dessus du prix, jamais à la place
 //  d'une règle de SON clic, une fois ; suit le prix mini ; éteint ⇒ retiré là où eBay montre encore le montant de VRM.
 //  Mutations `seuilmini`, `seuilatoi`, `seuilretrait`, `seuilconfirme`.
+//  (14 déc.) C3. Une baisse notée « en-cours » puis coupée : au-delà de 30 min, tranchée par une relecture (prix voulu ⇒ fait,
+//  prix d'avant ⇒ refusée « coupée »), jamais rejouée dans le passage ; avant, dite « en-cours ». Mutations `encours`,
+//  `encoursrelu`, `encoursmuet`.
 //  (13 déc., automatismes-clairs) T. TRAÇABLE : le journal que le VRAI passage range (`ebay_tokens_automatismes.journal`) est
 //  relu par la VRAIE route du journal (`lireJournal`, api/_lib/securite-compte.js) — chaque geste avec SA clé (`ebay_baisse`…),
 //  le N°, avant → après, le plancher ; chaque sauté avec SA raison ; l'état allumé lu ; jamais un jeton ; puis la règle de
@@ -53,6 +56,10 @@ if (MUT) {
   if (MUT === 'seuilatoi') remplace('src/ebay/automatismes.js', "if (a != null && !aNous) return { quoi: null, raison: 'regle-a-toi' };", '');
   if (MUT === 'seuilretrait') remplace(L, 'export const aTravail = (c) => !!c && (unAllume(c.reglages) || seuilsARetirer(c));', 'export const aTravail = (c) => !!c && unAllume(c.reglages);');
   if (MUT === 'seuilconfirme') remplace('src/ebay/automatismes.js', "export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance', 'seuil']);", "export const MOTEURS = Object.freeze(['baisse', 'offres', 'paliers', 'relance']);");
+  // (14 déc.) Une baisse « en-cours » coupée : jamais tranchée (bloquée à vie) · tranchée sans relire · tue sans le dire.
+  if (MUT === 'encours') remplace(L, "if (!(t - (Number(der.at) || 0) > EN_COURS_COUPE_MS)) { await saute('baisse', a.itemId, num, 'en-cours'); continue; }", 'continue;');
+  if (MUT === 'encoursrelu') remplace(L, "const etat = luC != null && luC === der.a ? 'fait'", "const etat = true ? 'fait'");
+  if (MUT === 'encoursmuet') remplace(L, "{ await saute('baisse', a.itemId, num, 'en-cours'); continue; }", '{ continue; }');
   if (MUT === 'tracejournal') remplace('api/_lib/securite-compte.js', '  for (const ev of evenementsEbayAuto(s.ebayAuto)) out.push(ev);', '');
   if (MUT === 'tracecle') remplace('api/_lib/securite-compte.js', "const cleAuto = CLE_MOTEUR_EBAY[e.moteur] || null;", "const cleAuto = e.moteur ? 'ebay' : null;");
   if (MUT === 'traceprojection') remplace('api/_lib/securite-compte.js', 'select=journal:data->journal,comptes:data->comptes', 'select=data');
@@ -304,6 +311,28 @@ const tousLesCorps = [];
     const p3 = await passer(T0);
     const c3 = (p3.journal.find((x) => x.appel === 'ReviseInventoryStatus' && balise(x.corps, 'ItemID') === '120000000001') || {}).corps || '';
     dit(/<StartPrice>90\.00<\/StartPrice>/.test(c3) && !p3.journal.some((x) => x.appel === 'ReviseInventoryStatus' && balise(x.corps, 'ItemID') === '120000000002'), 'majoration eBay +10 % : plancher 80 → 88 ; 100 → 90 part, 85 (sous 88) ne baisse plus', c3);
+  });
+  await essaie('C3. E1 : une baisse notée « en-cours » puis coupée (14 déc.)', async () => {
+    const poserEnCours = (at) => { const d = donnee(mod.ID_AUTO); d.comptes.principal.baisses = { '120000000001': { at, etat: 'en-cours', de: 10000, a: 9000 } }; };
+    const revisesDe = (p, id) => p.journal.filter((x) => x.appel === 'ReviseInventoryStatus' && balise(x.corps, 'ItemID') === id).length;
+    // eBay montre le prix VOULU : la Revise était passée, la note finale non.
+    remettreBase(); remettreEbay(); await allumer({ baisse: { actif: true, pct: 10, jours: 14 } });
+    poserEnCours(T0 - 3600000); items['120000000001'].prix = '90.00';
+    let p = await passer(T0);
+    let b = etatAuto().comptes.principal.baisses['120000000001'] || {};
+    dit(b.etat === 'fait' && revisesDe(p, '120000000001') === 0 && etatAuto().journal.some((e) => e.moteur === 'baisse' && e.raison === 'coupee-relue'), '« en-cours » depuis 1 h, eBay montre 90 € (le prix voulu) ⇒ « fait », relu, AUCUNE Revise renvoyée', JSON.stringify(b));
+    // eBay montre le prix d'AVANT : rien n'était parti.
+    remettreBase(); remettreEbay(); await allumer({ baisse: { actif: true, pct: 10, jours: 14 } });
+    poserEnCours(T0 - 3600000);
+    p = await passer(T0);
+    b = etatAuto().comptes.principal.baisses['120000000001'] || {};
+    dit(b.etat === 'refuse' && revisesDe(p, '120000000001') === 0 && etatAuto().journal.some((e) => e.moteur === 'baisse' && e.raison === 'coupee'), '… eBay montre 100 € (le prix d’avant) ⇒ « refusée, coupée » (dit au journal), jamais rejouée dans le même passage', JSON.stringify(b));
+    // 5 min : peut-être encore en vol ⇒ rien, mais c'est dit.
+    remettreBase(); remettreEbay(); await allumer({ baisse: { actif: true, pct: 10, jours: 14 } });
+    poserEnCours(T0 - 5 * 60000);
+    p = await passer(T0);
+    b = etatAuto().comptes.principal.baisses['120000000001'] || {};
+    dit(b.etat === 'en-cours' && revisesDe(p, '120000000001') === 0 && etatAuto().journal.some((e) => e.etat === 'saute' && e.raison === 'en-cours'), '« en-cours » depuis 5 min ⇒ ni tranchée ni refaite, mais DITE (« en-cours » au journal des sautés)', JSON.stringify(b));
   });
   await essaie('D. E2 offre aux observateurs', async () => {
     remettreBase(); remettreEbay();

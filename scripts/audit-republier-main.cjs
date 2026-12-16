@@ -61,7 +61,8 @@ const F = {
 const MUTATIONS = {
   // Une COPIE qui diverge (la crainte de Julien : « régler dans l'un » ≠ « l'autre »).
   copie_prix_app: { f: 'app', m: (s) => s.replace('function AtelierLots(', 'function lotAppliquePrix(base, op, floor) { return { prix: Number(base) * 0.9, sousPlancher: false, flags: [] }; }\nfunction AtelierLots(') },
-  copie_filtre_main: { f: 'app', m: (s) => s.replace("if (dessinerPhotoReglee(ctx, img, w, h, r) === 'pixels')", "ctx.filter = `brightness(${r.bright})`; ctx.rotate(r.rot * Math.PI / 180); if (false)") },
+  copie_filtre_main: { f: 'app', m: (s) => s.replace("const parPixels = dessinerPhotoReglee(ctx, img, w, h, rDessin) === 'pixels';", "ctx.filter = `brightness(${r.bright})`; ctx.rotate(r.rot * Math.PI / 180); const parPixels = false;") },
+  app_geometrie_toile: { f: 'app', m: (s) => s.replace("if (geo) await geometrieNette(id, w, h, r);", "") },
   copie_apercu_atelier: { f: 'app', m: (s) => s.replace('const apercu = (a) => apercuRepub(a, regs);', 'const apercu = (a) => ({ titre: null, prix: a.prix != null ? Math.round(a.prix * 0.9) : null, plancher: false, tropLong: false, invalide: false });') },
   copie_texte_main: { f: 'app', m: (s) => s.replace('const ann = annonceRepubliee(', 'const ann0 = annonceRepubliee(').replace("  const marque = String(f.brand || paire.marque || '')", "  const ann = { ...ann0, prix: prixLu };\n  const marque = String(f.brand || paire.marque || '')") },
   reglages_locaux_main: { f: 'app', m: (s) => { const i = s.indexOf('function RepublierALaMain'); return s.slice(0, i) + s.slice(i).replace('const [regs, poserRegs] = useReglagesRepub(encours);', "const [regs, poserRegs] = useState(() => lireReglagesRepub(load('vrm_main_reglages', null)));"); } },
@@ -106,6 +107,8 @@ const MUTATIONS = {
   app_marque_facultative: { f: 'app', m: (s) => s.replace("marque: mode === 'republier' ? (filigrane || 'manque') : null", "marque: filigrane || null") },
   app_sans_relecture: { f: 'app', m: (s) => s.replace("let lu = await relireMarque(blob, marque.cle);", "let lu = Number(marque.id);") },
   app_echec_enregistrable: { f: 'app', m: (s) => s.replace(" && !(marqueOk && ph.echecs > 0));", ');') },
+  regle_geometrie_floue: { f: 'regle', m: (s) => s.replace("t[i] = v === 0 ? 1 : v >= 3 ? 0 : (3 * Math.sin(Math.PI * v) * Math.sin(Math.PI * v / 3)) / (Math.PI * Math.PI * v * v);", "t[i] = v >= 1 ? 0 : 1 - v;") },
+  regle_coin_blanc: { f: 'regle', m: (s) => s.replace("let yy = iy + j - 2; yy = yy < 0 ? 0 : yy >= h ? h - 1 : yy;", "let yy = iy + j - 2; if (yy < 0 || yy >= h) { R += 255 * wy[j] / sy_; G += 255 * wy[j] / sy_; B += 255 * wy[j] / sy_; continue; }") },
   app_reglage_neuf: { f: 'regle', m: (s) => s.replace("{ cle: 'zoom', l: 'Zoom', min: 1, max: 2, pas: 0.01 },", "{ cle: 'zoom', l: 'Zoom', min: 1, max: 2, pas: 0.01 },\n  { cle: 'bruit', l: 'Grain', min: 0, max: 1, pas: 0.01 },") },
 };
 
@@ -121,6 +124,8 @@ function fausseToile() {
   const ctx = { _filtre: 'none', fillStyle: '' };
   Object.defineProperty(ctx, 'filter', { get() { return this._filtre; }, set(v) { this._filtre = v; gestes.push(`filter=${v}`); }, enumerable: true });
   for (const k of ['fillRect', 'translate', 'rotate', 'scale', 'drawImage']) ctx[k] = (...a) => gestes.push(`${k}(${a.map(r4).join(',')})`);
+  // (16 déc.) la géométrie nette : lire les pixels, les rendre (le contenu n'est pas jugé ici, seulement le geste `net(...)`)
+  ctx.setTransform = () => {}; ctx.getImageData = (x, y, w, h) => ({ data: new Uint8ClampedArray(4), w, h }); ctx.putImageData = () => {};
   return { ctx, gestes };
 }
 // La photo réglée de l'EXTENSION (background.js, lue telle quelle, exécutée).
@@ -131,6 +136,7 @@ function photoExtension(extSrc) {
   let derniere = null;
   const bac = {
     noterDiag() {},
+    GARDES_APP: { reechantillonnerNet: (d, w, h, r) => { if (derniere) derniere.gestes.push(`net(${w},${h},${JSON.stringify(r)})`); return null; } },
     createImageBitmap: async () => ({ width: 800, height: 1000, __img: true, close() {} }),
     OffscreenCanvas: class { constructor(w, h) { this.w = w; this.h = h; const t = fausseToile(); this.t = t; derniere = t; } getContext() { return this.t.ctx; } async convertToBlob() { return { type: 'image/jpeg' }; } },
   };
@@ -199,7 +205,11 @@ async function auditer(src) {
         const ko = [];
         for (const r of reglages) {
           const g = await E.gestes(r);
-          const t = fausseToile(); R.dessinerPhotoReglee(t.ctx, { __img: true }, 800, 1000, r);
+          // (16 déc.) « à la main » (usePhotosReglees) : tournée ou zoomée, les couleurs sur la toile SANS géométrie, puis la
+          // géométrie nette en pixels (`reechantillonnerNet`) ; l'extension doit faire les mêmes gestes, la même géométrie.
+          const t = fausseToile(); const b = R.bornerPhoto(r); const geo = R.geometriePhoto ? R.geometriePhoto(b, 800, 1000) : null;
+          R.dessinerPhotoReglee(t.ctx, { __img: true }, 800, 1000, geo ? { ...b, rot: 0, zoom: 1 } : r);
+          if (geo) t.gestes.push(`net(800,1000,${JSON.stringify({ rot: b.rot, zoom: b.zoom })})`);
           const app = t.gestes.join(' | '), ext = (g || []).join(' | ');
           if (app !== ext) ko.push(`${JSON.stringify(r)} → app ${app} ≠ ext ${ext}`);
           const css = R.cssApercuPhoto(r); const sur = E.surs(r);
@@ -209,6 +219,35 @@ async function auditer(src) {
         const b = R.bornerPhoto({ zoom: 9, bright: 0, rot: -40 }); const s = E.surs({ zoom: 9, bright: 0, rot: -40 });
         dit(['rot', 'bright', 'contrast', 'sat', 'zoom'].every((k) => b[k] === s[k]), 'A4b les bornes des curseurs sont celles de l’extension', JSON.stringify(b) + ' / ' + JSON.stringify(s));
         const c = R.CURSEURS_PHOTO.find((x) => x.cle === 'zoom'); dit(c && c.max === s.zoom, 'A4c le curseur « Zoom » va jusqu’où l’extension va', c && c.max);
+        // A4d (16 déc., « ça ne doit pas dégrader la qualité ») la géométrie NETTE, exécutée : un zoom de 2 % garde le détail
+        //     (énergie du laplacien ≥ 1,4 × celle d'un bilinéaire, le flou de la toile), et une rotation de 15° ne pose aucun fond :
+        //     une photo d'une seule couleur reste de cette couleur jusqu'au dernier pixel du coin.
+        { const ok = typeof R.reechantillonnerNet === 'function' && typeof R.geometriePhoto === 'function';
+          let d = 'absente';
+          if (ok) {
+            const w = 160, h = 200; const src = new Uint8ClampedArray(w * h * 4); let g = 7;
+            for (let i = 0; i < w * h; i++) { g = (g * 1103515245 + 12345) & 0x7fffffff; const v = 40 + (g >> 8) % 180; src[i * 4] = v; src[i * 4 + 1] = v; src[i * 4 + 2] = v; src[i * 4 + 3] = 255; }
+            const r = { zoom: 1.02 }; const net = R.reechantillonnerNet(src, w, h, r);
+            const bil = new Uint8ClampedArray(w * h * 4); const z = 1.02;
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+              const sx = w / 2 + (x + 0.5 - w / 2) / z - 0.5, sy = h / 2 + (y + 0.5 - h / 2) / z - 0.5;
+              const ix = Math.max(0, Math.min(w - 2, Math.floor(sx))), iy = Math.max(0, Math.min(h - 2, Math.floor(sy))), fx = sx - ix, fy = sy - iy;
+              const P = (xx, yy) => src[(yy * w + xx) * 4];
+              bil[(y * w + x) * 4] = P(ix, iy) * (1 - fx) * (1 - fy) + P(ix + 1, iy) * fx * (1 - fy) + P(ix, iy + 1) * (1 - fx) * fy + P(ix + 1, iy + 1) * fx * fy;
+            }
+            const lap = (a) => { let e = 0; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = (y * w + x) * 4; const l = 4 * a[i] - a[i - 4] - a[i + 4] - a[i - 4 * w] - a[i + 4 * w]; e += l * l; } return e; };
+            const k = net ? lap(net) / lap(bil) : 0;
+            const uni = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i++) { uni[i * 4] = 10; uni[i * 4 + 1] = 200; uni[i * 4 + 2] = 30; uni[i * 4 + 3] = 255; }
+            let ecart = 0, tr15 = true;
+            for (const rr of [{ rot: 15 }, { rot: 0.5 }, { rot: -1 }, { zoom: 1.01 }]) {
+              const t = R.reechantillonnerNet(uni, w, h, rr); if (!t) { tr15 = false; continue; }
+              for (let i = 0; i < t.length; i += 4) ecart = Math.max(ecart, Math.abs(t[i] - 10), Math.abs(t[i + 1] - 200), Math.abs(t[i + 2] - 30));
+            }
+            const neutre = R.geometriePhoto(R.PHOTO_NEUTRE, w, h);
+            d = `détail ×${k.toFixed(2)} du bilinéaire · écart de couleur (15°, 0,5°, −1°, zoom 1 %) : ${ecart} · neutre : ${neutre}`;
+            dit(k >= 1.4 && tr15 && ecart <= 1 && neutre === null, 'A4d la rotation et le zoom sont NETS (Lanczos, pas le flou bilinéaire de la toile) et ne posent aucun fond dans les coins', d);
+          } else dit(false, 'A4d la rotation et le zoom sont NETS (Lanczos, pas le flou bilinéaire de la toile) et ne posent aucun fond dans les coins', d);
+        }
       } }
     // A5 — pas su ≠ 0.
     { const m = R.annonceRepubliee({ titre: 'Nike', description: '', prix: null, numero: '' }, REG({ prix: { base: 'pct', delta: '-10' } }), { etiquette: { place: 'aucune' } });
@@ -245,7 +284,7 @@ async function auditer(src) {
     dit(/reglagesAOuverture\(load\(CLE_REGLAGES_REPUB/.test(app) && /const n = \{ \.\.\.courant\.current, photo: g\.photo \};/.test(crochet), 'B1c à l’ouverture et à la relecture du nuage, le prix et le titre ne viennent jamais de la clé'); }
   dit(/onSuivante\(\{ prix: regs\.prix, titre: regs\.titre \}\)/.test(main) && /encours=\{fileM \? fileM\.encours \|\| null : null\}/.test(app), 'B1d la paire suivante d’une série garde le prix et le titre de CETTE ouverture');
   dit(/const apercu = \(a\) => apercuRepub\(a, regs\);/.test(atelier) && /cssApercuPhoto\(reg\)/.test(atelier) && /CURSEURS_PHOTO\.map/.test(atelier) && /REDUCTIONS_RAPIDES/.test(atelier) && /MODES_TITRE\.map/.test(atelier), 'B2 l’atelier calcule et règle par la règle commune (aperçu, photo, curseurs, réductions, titres)');
-  dit(/const ann = annonceRepubliee\(/.test(main) && /dessinerPhotoReglee\(ctx, img, w, h, r\)/.test(main) && /cssApercuPhoto\((?:regs\.photo|regsPhoto \|\| PHOTO_NEUTRE)\)/.test(mainPh) && /CURSEURS_PHOTO\.map/.test(mainPh) && /REDUCTIONS_RAPIDES/.test(main) && /MODES_TITRE\.map/.test(main), 'B2b la main copie et dessine par la même règle (texte, toile, aperçu, curseurs, réductions, titres)');
+  dit(/const ann = annonceRepubliee\(/.test(main) && /const geo = geometriePhoto\(r, w, h\);[\s\S]{0,200}dessinerPhotoReglee\(ctx, img, w, h, rDessin\)[\s\S]{0,300}if \(geo\) await geometrieNette\(id, w, h, r\)/.test(main) && /cssApercuPhoto\((?:regs\.photo|regsPhoto \|\| PHOTO_NEUTRE)\)/.test(mainPh) && /CURSEURS_PHOTO\.map/.test(mainPh) && /REDUCTIONS_RAPIDES/.test(main) && /MODES_TITRE\.map/.test(main), 'B2b la main copie et dessine par la même règle (texte, toile, aperçu, curseurs, réductions, titres)');
   const copies = [];
   if (/function lotAppliquePrix\b|function lotAppliqueTitre\b|const TITRE_VINTED_MAX\s*=|function apercuRepub\b|function filtreReglages\b/.test(app)) copies.push('App.jsx redéfinit une règle de prix/titre/photo');
   for (const [nom, t] of [['à la main', main], ['atelier', atelier]]) {
@@ -403,7 +442,7 @@ async function sectionC(src, dit, app) {
   const iGarde = compta.indexOf('if (!peutSupprimer(s1).ok)'), iConf = compta.indexOf('askConfirm('), iDep = Math.min(...['envoyerGesteC(', 'deposerSuppressionDifferee('].map((k) => { const i = compta.indexOf(k); return i < 0 ? 1e9 : i; }));
   dit(/etape === 'supprimer' \? \(mode === 'republier' && !photosOk \? \(nPh > 0 \?/.test(main) && /data-rgm-supprimer=\{voieSupp\}/.test(main), 'C7 le bouton « Supprimer » n’existe qu’une fois ses photos chez lui (sinon : « Enregistrer les photos d’abord »)');
   dit(iGarde >= 0 && iConf > iGarde && iDep > iConf && iDep < 1e9 && /irreversible: true/.test(compta), 'C7b avant tout dépôt : la garde de l’ordre relue, puis SA confirmation « sans retour », puis la commande', JSON.stringify({ iGarde, iConf, iDep }));
-  const iReg = hook.indexOf('dessinerPhotoReglee(ctx'), iMar = hook.indexOf('marquerOctets(dm'), iBlob = hook.indexOf("cv.toBlob(ok, 'image/jpeg', 0.92)"), iLu = hook.indexOf('let lu = await relireMarque(blob, marque.cle);');
+  const iReg = hook.indexOf('dessinerPhotoReglee(ctx'), iMar = hook.indexOf('marquerOctets(dm'), iBlob = hook.indexOf("cv.toBlob(ok, 'image/jpeg', QUALITE_JPEG)"), iLu = hook.indexOf('let lu = await relireMarque(blob, marque.cle);');
   dit(iReg >= 0 && iMar > iReg && iBlob > iMar && iLu > iBlob && /lu !== Number\(marque\.id\)\) \{ echecs\+\+/.test(hook), 'C7c la marque est posée APRÈS le réglage, puis RELUE sur le JPEG produit ; une relecture ratée ⇒ photo signalée', JSON.stringify({ iReg, iMar, iBlob, iLu }));
   dit(/marque: mode === 'republier' \? \(filigrane \|\| 'manque'\) : null/.test(main) && /if \(marque === 'manque'\)/.test(hook) && /!\(marqueOk && ph\.echecs > 0\)\)/.test(hook), 'C7d la marque est OBLIGATOIRE pour republier ; un échec de relecture bloque l’enregistrement');
   dit(/React\.useRef\(false\)/.test(hook) && /const annuler = \(\) => \{ arret\.current = true;/.test(hook) && /new Worker\(new URL\('\.\.?\/republierMainTravail\.js'/.test(app), 'C7e la préparation est annulable et le travail lourd part dans un Web Worker');

@@ -14,6 +14,7 @@
 // (« Retirer » sur Vinted = masquer, réversible). eBay : aucune étiquette achetée, aucune livraison touchée.
 // Forme : les composants natifs (`Groupe`, `Rangee`, `Feuille`, `Pourquoi`, `LogoSite`) — aucune couleur ici (src/natif/fiche.css :
 // jetons `--n-*` seulement, aucune animation).
+import { LIEN_RELIER_EBAY } from './liensEcrans.js';   // (13 déc.) « Relier eBay » : un seul endroit
 import React from 'react';
 import { tr } from './i18n/index.js';
 import { Groupe, Rangee, Glyphe, Feuille, Pourquoi, LogoSite } from './natif/index.js';
@@ -86,7 +87,7 @@ const longDe = (c, site) => (c && c.sorte === 'eteint' ? (c.porte ? texteRaison(
 function GesteBandeau({ b }) {
   const nom = NOM[b.site];
   if (b.geste === 'ouvrir-site' && DOMAINES_PANNEAU[b.site]) return <a className="gp-bandeau-a" href={DOMAINES_PANNEAU[b.site]} target="_blank" rel="noreferrer" data-gp-bandeau-geste={b.geste}>{tr('gp.b.ouvrir', { site: nom })}</a>;
-  const q = b.geste === 'brancher' || b.geste === 'mettre-a-jour' ? '?tab=extension' : b.geste === 'ouvrir-comptes' ? '?tab=vintedaccounts' : b.geste === 'relier-ebay' || b.geste === 'reconnecter-ebay' ? '?tab=connexions' : '';
+  const q = b.geste === 'brancher' || b.geste === 'mettre-a-jour' ? '?tab=extension' : b.geste === 'ouvrir-comptes' ? '?tab=vintedaccounts' : b.geste === 'relier-ebay' || b.geste === 'reconnecter-ebay' ? LIEN_RELIER_EBAY : '';
   if (!q) return null;
   return <button type="button" className="gp-bandeau-a" onClick={() => aller(q)} data-gp-bandeau-geste={b.geste}>{tr('gp.b.' + (b.geste === 'ouvrir-comptes' ? 'relier' : b.geste.endsWith('ebay') ? 'relierEbay' : 'regler'))}</button>;
 }

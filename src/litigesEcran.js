@@ -35,6 +35,7 @@
 // scripts/audit-litiges-ecran.cjs.
 
 import { litigeDEmail, texteLimite, LIBELLE_GENRE } from './litiges.js';
+import { tr } from './i18n/index.js';
 import { etapeRetourVinted, LIBELLE_ETAPE } from './retoursStock.js';
 import { modeleSur, AUTRES } from './ceQuiRapporte.js';
 
@@ -97,15 +98,15 @@ export function litigesDesVentes({ res, preuves = null, retourDe = null, sites =
   const manquesV = res && Array.isArray(res.manques) ? res.manques.filter((m) => !/eBay/.test(m)) : [];
   // (9 déc., ebay-seul) Des sites DONNÉS sans Vinted (un vendeur eBay seul, `sitesPresents`) : Vinted n'est pas listé.
   if (!sites || typeof sites.has !== 'function' || sites.has('vinted')) plateformes.push({ site: 'vinted', etat: etatV === 'lu' ? (manquesV.length ? 'passu' : 'lu') : etatV,
-    raison: etatV === 'encours' ? 'lecture…' : manquesV.length ? `pas lu : ${manquesV.join(', ')}` : '' });
+    raison: etatV === 'encours' ? tr('rt.lit.lecture') : manquesV.length ? tr('rt.lit.pasLu', { quoi: manquesV.join(', ') }) : '' });
   if (utilise('ebay')) {
     plateformes.push({ site: 'ebay', etat: ebay === undefined ? 'encours' : ebay === null ? 'passu' : 'lu',
-      raison: ebay === undefined ? 'lecture…' : ebay === null ? 'les retours eBay n’ont pas pu être lus' : '' });
+      raison: ebay === undefined ? tr('rt.lit.lecture') : ebay === null ? tr('rt.lit.ebayPasLu') : '' });
   }
   // Mesuré le 10 nov. : aucun litige jamais vu sur ces deux sites — sa forme
   // n'est pas connue, donc VRM ne sait pas le reconnaître (jamais « aucun »).
   for (const s of ['leboncoin', 'vestiaire']) {
-    if (utilise(s)) plateformes.push({ site: s, etat: 'jamais-vu', raison: `un litige ${NOM_SITE[s]} ne se lit pas encore : regarde sur ${NOM_SITE[s]}` });
+    if (utilise(s)) plateformes.push({ site: s, etat: 'jamais-vu', raison: tr('rt.lit.jamaisVu') });   // (15 déc., zéro défaut) court, traduit, sans redire le site (le titre de la rangée le nomme)
   }
   const manques = plateformes.filter((p) => p.etat === 'passu' || p.etat === 'jamais-vu').map((p) => NOM_SITE[p.site]);
   if (!res || res.etat !== 'lu') return { etat: etatV, cartes: [], anciennes: [], plateformes, manques };

@@ -217,7 +217,10 @@ export function construireArticles({ annonces, fiches = null, faits = null, acha
 
 // ── FILTRER, TRIER, COMPTER (l'écran) ─────────────────────────────────────────
 // (22 nov.) Une annonce Vestiaire en attente de validation, à corriger ou refusée n'est PAS « en ligne » : rangée sous « À publier ».
-export const ETATS_FILTRE = { enligne: ['enligne', 'masquee', 'pause', 'aconfirmer'], apublier: ['brouillon', 'corriger', 'attente', 'refusee'], dorment: ['enligne'], bloque: ['bloque'], vendues: ['vendue'], retirees: ['retiree'],
+// (15 déc., annonces-vc-parfait — CLAUDE.md §5 « En ligne » : plus de 24 h ⇒ « à confirmer », HORS des totaux) Une annonce
+// « à confirmer » n'est plus comptée dans « En ligne » (ni la pilule, ni le statut coché par défaut du tableau) : elle reste dans
+// « Toutes » et sous son statut « À confirmer », rien n'est retiré.
+export const ETATS_FILTRE = { enligne: ['enligne', 'masquee', 'pause'], apublier: ['brouillon', 'corriger', 'attente', 'refusee'], dorment: ['enligne'], bloque: ['bloque'], vendues: ['vendue'], retirees: ['retiree'],
   // (9 déc., maquette v4 « Toutes ») : en ligne OU à publier — jamais vendues, retirées ni bloquées (elles ont leur filtre).
   toutes: ['enligne', 'masquee', 'pause', 'aconfirmer', 'brouillon', 'corriger', 'attente', 'refusee'] };
 // Les segments de l'écran (audit d'utilité du 19 nov. : « En ligne · À publier · Dorment ») ; vendues / retirées restent
@@ -225,7 +228,7 @@ export const ETATS_FILTRE = { enligne: ['enligne', 'masquee', 'pause', 'aconfirm
 export const SEGMENTS = ['enligne', 'apublier', 'dorment'];
 export const JOUR_MS = 24 * 3600 * 1000;
 // Un article est dans un segment par CE qu'une de ses annonces (du site et du compte choisis) est :
-//   · « En ligne » : une annonce présente (en ligne, masquée, en pause, à confirmer) ;
+//   · « En ligne » : une annonce présente À LECTURE FRAÎCHE (en ligne, masquée, en pause) — « à confirmer » n'y est plus (15 déc.) ;
 //   · « À publier » : un brouillon, et aucune annonce présente ;
 //   · « Dorment » : une annonce EN LIGNE (lecture fraîche) dont la date de mise en ligne LUE a au moins `seuil` jours
 //     (la règle de src/quiDorment.js : date inconnue ⇒ dans aucune liste ; « à confirmer » n'y entre jamais).
@@ -242,7 +245,8 @@ export function filtrerArticles(articles, { site = 'tous', etat = 'enligne', rec
     // (21 nov.) « Comptes bloqués » : la dernière trace connue d'un compte bloqué — à part, jamais dans « En ligne » ni ses totaux.
     else if (etat === 'bloque') { if (!ann.some((x) => x.etat === 'bloque')) return false; }
     else if (etat === 'toutes') { if (!ann.some((x) => dans.includes(x.etat))) return false; }
-    else if (enVente || !ann.some((x) => dans.includes(x.etat))) return false;
+    // « À publier » : aucune annonce présente — une « à confirmer » (peut-être encore en ligne) l'en écarte aussi (15 déc.).
+    else if (enVente || ann.some((x) => x.etat === 'aconfirmer') || !ann.some((x) => dans.includes(x.etat))) return false;
     if (!mots.length) return true;
     const texte = [a.titre, a.numero ? 'n' + a.numero + ' n°' + a.numero + ' ' + cle(a.numero) : '', a.taille, ...a.annonces.map((x) => x.pseudo + ' ' + NOM_SITE[x.site])].join(' ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     return mots.every((m) => texte.includes(m));
@@ -250,7 +254,7 @@ export function filtrerArticles(articles, { site = 'tous', etat = 'enligne', rec
 }
 export function compterArticles(articles, opts = {}) {
   const out = {};
-  for (const s of ['tous', ...SITES]) { out[s] = {}; for (const e of ['enligne', 'apublier', 'dorment', 'bloque', 'vendues', 'retirees']) out[s][e] = filtrerArticles(articles, { ...opts, site: s, etat: e, recherche: '' }).length; }
+  for (const s of ['tous', ...SITES]) { out[s] = {}; for (const e of ['enligne', 'apublier', 'toutes', 'dorment', 'bloque', 'vendues', 'retirees']) out[s][e] = filtrerArticles(articles, { ...opts, site: s, etat: e, recherche: '' }).length; }
   return out;
 }
 // (19 nov. soir, le tableau de travail) L'état d'un article pour le site et le compte choisis : le MEILLEUR état de SES annonces

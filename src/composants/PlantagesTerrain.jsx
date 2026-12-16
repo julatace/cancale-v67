@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « PLANTAGES CHEZ LES VENDEURS » — Réglages → Sécurité des données (8 nov.)
+//  « PLANTAGES CHEZ LES VENDEURS » — Paramètres → Données → Sécurité des données (8 nov.)
 // ════════════════════════════════════════════════════════════════════════════
 // Au PROPRIÉTAIRE de l'installation seulement (la route refuse les autres, 403) :
 // les alertes de plantage des 7 derniers jours (`/api/compte?mode=mesures&quoi=plantages`,

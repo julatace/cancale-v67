@@ -89,4 +89,8 @@ export default {
   "impr.lim.aujourdhui": "today",
   "impr.lim.demain": "tomorrow",
   "impr.lim.dans": "in {n} d",
+  // (14 déc., finition-vieux-ecrans) la description d'un papier SANS son nom (déjà écrit au-dessus)
+  "impr.papier.dit.normale": "One A4 sheet per label, your N° stamped on it.",
+  "impr.papier.dit.planche4": "Four labels per A4 sheet, cut along the dotted lines.",
+  "impr.papier.dit.thermique": "One 10×15 sticker per label, ready to stick."
 };

@@ -183,6 +183,8 @@ function etapeSeuils({ regime, ligne, activite, annee, R }) {
   if (!ligne || !Array.isArray(ligne.mois)) return passu('seuils', 'publication');
   const D = R.dac7ParPlateforme({ ligne, annee: Number(annee) });
   const dac7 = D ? D.plateformes.map((p) => ({ plateforme: p.plateforme, etat: p.etat, n: p.n, centimes: p.centimes, verdict: p.verdict, partiel: !!p.partiel })) : [];
+  // (14 déc., chiffres-coherents) Statut pas choisi : les seuils de la micro ne sont PAS calculés — jamais « Fait » (le DAC7 reste lu).
+  if (regime == null) return passu('seuils', 'statut', { dac7 });
   let J = null;
   if (regime === 'micro') {
     J = R.jaugeSeuils({ ligne, now: new Date(Number(annee), 11, 31, 12), activite });

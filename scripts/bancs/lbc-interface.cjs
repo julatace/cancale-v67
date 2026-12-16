@@ -434,6 +434,7 @@ const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recu
       await A.fin(); }
 
     // ── O1–O8 (5.466, `lbcaccepteroffre`) : répondre à une offre par la page ──
+    // (14 déc.) Le montant « 40 » se cherche hors de l'heure de l'apprentissage (`at`, comme C1) : à 23:40 l'heure le contenait (CI de #2080).
     { const URLO = 'https://www.leboncoin.fr/messages/id/' + C3;
       const A = await ouvrir(nav, URLO);
       await A.pg.waitForTimeout(400);
@@ -443,7 +444,7 @@ const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recu
       const env = await A.pg.evaluate(() => window.__envois.filter((m) => m.action === 'lbcUiAppris' && m.quoi === 'offre-accepter'));
       dit(A.ecrits.length === 1 && A.ecrits[0].u.endsWith('/offers/' + OID + '/accept') && !!ui && ui.etapes.length === 2 && ui.etapes[0].sig.mot === 'Accepter' && ui.etapes[1].sig.mot === 'Confirmer' && ui.page.modele === '/messages/id/{conv}',
         'O1 — SON acceptation à la main : apprise (« Accepter », « Confirmer »), l’adresse d’une conversation (`{conv}`)', JSON.stringify({ e: A.ecrits, ui }));
-      dit(!!ui && !JSON.stringify(ui).includes('40') && !JSON.stringify(ui).includes(OID) && env.length === 1 && env[0].appris === true, 'O1 — ni le montant ni l’offre dans ce qui est appris ; le fond reçoit « appris »', JSON.stringify({ ui, env }));
+      dit(!!ui && !JSON.stringify(Object.assign({}, ui, { at: '' })).includes('40') && !JSON.stringify(ui).includes(OID) && env.length === 1 && env[0].appris === true, 'O1 — ni le montant ni l’offre dans ce qui est appris ; le fond reçoit « appris »', JSON.stringify({ ui, env }));
       await A.fin();
       const B = await ouvrir(nav, URLO);
       const r = await B.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'accepter', c: 4000, compte: MOI });

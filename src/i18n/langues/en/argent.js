@@ -78,10 +78,10 @@ export default {
   "ac.obj.reste": "to go",
   "ac.obj.jours": { one: "day left", other: "days left" },
   "ac.obj.mesure.ca": "On sold: the sale date counts.",
-  "ac.obj.mesure.recu": "On received: the payout date counts.",
+  "ac.obj.mesure.recu": "On received: the receipt date counts.",
   "ac.obj.mesure.benefice": "On gross profit: only sales with a known purchase price count.",
   "ac.obj.mesure.ventes": "On the number of sales this month.",
-  "ac.obj.aDater": { one: "{n} sale without a payout date: not in received.", other: "{n} sales without a payout date: not in received." },
+  "ac.obj.aDater": { one: "{n} completed sale with no date read: not in received.", other: "{n} completed sales with no date read: not in received." },
 
   "ac.dr.titre": "Your income tax return",
   "ac.dr.titreAnnee": "Your {annee} income tax return",
@@ -98,7 +98,7 @@ export default {
   "ac.dr.source": { one: "= sales received in {annee} · {n} sale", other: "= sales received in {annee} · {n} sales" },
   "ac.dr.ventes": { one: "{n} sale", other: "{n} sales" },
   "ac.dr.aDaterSur": "Sold and completed this year",
-  "ac.dr.horsADater": { one: "{n} sale without a payout date ({x}): not in the total", other: "{n} sales without a payout date ({x}): not in the total" },
+  "ac.dr.horsADater": { one: "{n} completed sale with no date read ({x}): not in the total", other: "{n} completed sales with no date read ({x}): not in the total" },
   "ac.dr.horsPasSu": "{x} not read: not in the total",
   "ac.dr.horsIllisibles": { one: "{n} month with an unreadable figure: not in the total", other: "{n} months with an unreadable figure: not in the total" },
   "ac.dr.horsNonComptees": { one: "{n} sale whose money cannot be read: not in the total", other: "{n} sales whose money cannot be read: not in the total" },
@@ -106,6 +106,8 @@ export default {
   "ac.dr.comment": "How it is calculated",
   "ac.dr.commentNon": "Micro BIC, sale of goods: GROSS turnover, with no allowance (the tax office applies the 71% itself). 2042-C-PRO notice read on 29 October 2026.",
   "ac.dr.commentOui": "Flat-rate tax payment: turnover is reported for information, the tax is already paid with your contributions. 2042-C-PRO notice read on 29 October 2026.",
-  "ac.dr.commentDate": "A sale counts in the year it is paid out (“Order completed”). Without a payout date it is in no month: it is shown apart, never guessed.",
+  "ac.dr.commentDate": "A sale counts in the year the money is received (“Order completed”). With no date read, it is in no month: it is listed apart, never guessed.",
   "ac.dr.voir": "The amount, the box and its source: “Your income tax return”, above.",
+  // (14 déc., ordi-sobre) une ligne courte par rangée, le détail au toucher
+  "ac.qr.peuCourt": "Not enough linked sales yet",
 };
