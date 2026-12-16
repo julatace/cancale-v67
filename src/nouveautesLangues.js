@@ -66,6 +66,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica: con l’estensione o a mano', 'Un pulsante, poi scegli; foto con filigrana nella galleria.'],
     de: ['Neu einstellen: mit Erweiterung oder von Hand', 'Ein Knopf, dann deine Wahl; Fotos mit Wasserzeichen in der Galerie.'],
   },
+  'annonces-vc-parfait': {
+    en: ['Listings: every number matches its list', 'Sites count what the table shows; clearer rows.'],
+    es: ['Anuncios: cada número coincide con su lista', 'Los sitios cuentan lo que muestra la tabla; filas más claras.'],
+    it: ['Annunci: ogni numero corrisponde alla lista', 'I siti contano ciò che mostra la tabella; righe più chiare.'],
+    de: ['Anzeigen: jede Zahl passt zu ihrer Liste', 'Die Seiten zählen, was die Tabelle zeigt; klarere Zeilen.'],
+  },
   'favoris-auto-lots': {
     en: ['Favourites: a bundle, and the robot tells you', 'Several items liked: one bundle. The robot says where it’s at.'],
     es: ['Favoritos: un lote, y el robot avisa', 'Varios artículos con me gusta: un lote. El robot dice cómo va.'],
