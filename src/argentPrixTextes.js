@@ -7,6 +7,8 @@ export const pctTexte = (p) => (p == null ? '—' : `${nombre(p, { maximumFracti
 // 112 : « Retours 13 % · Litiges 7 % » (taux « — » sous 3 ventes du modèle) ; « au moins » si une cause n'est pas lue.
 export function texteTauxRetours(l) {
   if (!l) return '';
-  const am = l.auMoins ? tr('ap.auMoins') + ' ' : '';
-  return tr('ap.ret.taux', { r: am + pctTexte(l.tauxRetour), l: am + pctTexte(l.tauxLitige) });
+  // (14 déc., chiffres-coherents — audit visuel #11) « au moins 0 % » ne dit rien (CLAUDE.md §5 : « au moins 0 » ne se dit jamais) :
+  // une cause pas lue et aucun cas prouvé ⇒ « — » (pas su), jamais un zéro présenté comme un plancher.
+  const t = (x) => (l.auMoins ? (x == null || !(x > 0) ? '—' : tr('ap.auMoins') + ' ' + pctTexte(x)) : pctTexte(x));
+  return tr('ap.ret.taux', { r: t(l.tauxRetour), l: t(l.tauxLitige) });
 }

@@ -158,8 +158,10 @@ function branchement(bavard) {
   const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8').replace(/\/\/[^\n]*/g, ''); } catch (_) { return ''; } };
   const V = lire('src/natif/ecrans/PairesDorment.jsx'), E = lire('src/ecrans/AnnoncesEgalite.jsx'), A = lire('src/natif/ecrans/Annonces.jsx');
   dit(V && !/agir\/porte|envoyerGeste|republierDansApp|ouvrirPanneau|fetch\(/.test(V), 'P9 la vue n’envoie rien (ni porte, ni envoi, ni panneau)');
-  dit(/const jugerPlan = \([^)]*\) => agirMaintenant\(/.test(E), 'P9 l’écran juge chaque geste par LA porte (`agirMaintenant`)');
-  dit(/republierDansApp\(\[\{ compte: l\.compte, id: l\.id[^\]]*\], confirmerRepub\)/.test(E), 'P9 Republier : `republierDansApp` au nom du compte de SON annonce, avec SA confirmation');
+  // (14 déc., republier-main-cote — Julien : « quand tu appuies sur publier, tu choisis avec l'extension ou à la main ») Republier n'est
+  // plus jugé ici : il ouvre LE CHOIX (src/agir/ChoixRepublier.jsx), qui passe la porte pour l'option « Avec l'extension ».
+  dit(/const jugerPlan = \([^)]*\) => \(geste === 'republier' \? \{ ok: true \} : agirMaintenant\(/.test(E), 'P9 l’écran juge chaque geste par LA porte (`agirMaintenant`) ; Republier ouvre le choix (qui passe la porte)');
+  dit(/const republierPlan = \(l\) => \{[^}]*demanderActionAnnonces\('republier', \[\{ uid: String\(l\.compte \|\| ''\), id: String\(l\.id\) \}\]\)/.test(E) && !/republierDansApp\(/.test(E), 'P9 Republier : LE CHOIX (extension / à la main) sur CETTE annonce, SON compte — aucun envoi direct');
   const iC = E.indexOf("title: tr('pdo.baisse.titre'"), iE = E.indexOf("geste: 'baisser', distGeste: 'prix'");
   dit(iC > 0 && iE > iC && /if \(!oui\) return;/.test(E.slice(iC, iE)), 'P9 Baisser : la file `prix` APRÈS SA confirmation (`askConfirm`), rien si « Non »');
   dit(/page: 'favoris', ids: \[l\.id\]/.test(E), 'P9 Favoris : la page favoris du panneau, CETTE annonce');

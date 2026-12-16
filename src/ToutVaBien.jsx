@@ -68,11 +68,12 @@ export { useEtatCapture };
 const Pastille = ({ ton }) => <span className="vrm-tvb-pastille" data-ton={ton} aria-hidden="true"/>;
 
 function LigneCompte({ l, panne }) {
-  const ton = panne || l.geste ? 'geste' : l.etat === 'banni' || l.bloque.startsWith('masqué') ? 'neutre' : 'ok';
-  const valeur = panne ? 'Bloqué' : l.geste ? (l.etat === 'jamais' ? 'Jamais relu' : 'À relire') : l.etat === 'banni' ? 'Banni' : l.bloque.startsWith('masqué') ? 'Masqué' : 'À jour';
-  const quand = l.etat === 'ouvert' ? 'ouvert dans ce navigateur' : l.age ? `relu ${l.age.replace(/^il y a /, 'il y a ')}` : 'jamais relu';
+  // (15 déc., revue-parfaite-c) traduit (tvb.l.*, fraiche.*) ; « masqué » se lit sur le drapeau, plus sur le texte.
+  const ton = panne || l.geste ? 'geste' : l.etat === 'banni' || l.masque ? 'neutre' : 'ok';
+  const valeur = panne ? tr('tvb.l.bloque') : l.geste ? (l.etat === 'jamais' ? tr('tvb.l.jamais') : tr('tvb.l.aRelire')) : l.etat === 'banni' ? tr('tvb.l.banni') : l.masque ? tr('tvb.l.masque') : tr('tvb.l.ajour');
+  const quand = l.etat === 'ouvert' ? tr('tvb.l.ouvertIci') : l.age ? tr('fraiche.l.relu', { age: l.age }) : tr('fraiche.jamaisRelu');
   const detail = panne
-    ? <><span className="vrm-tvb-ligne">{quand}{panne.appareil ? ` · ${panne.appareil.nom}` : ''}</span><span className="vrm-tvb-ligne" data-tvb-cause="">{panne.refus ? `Dernier envoi refusé ${quandRelu(panne.refus.at)} — ${panne.cause}` : `Vu ${quandRelu(panne.vuAt)} — ${panne.cause}`}</span></>
+    ? <><span className="vrm-tvb-ligne">{quand}{panne.appareil ? ` · ${panne.appareil.nom}` : ''}</span><span className="vrm-tvb-ligne" data-tvb-cause="">{panne.refus ? tr('tvb.l.refuse', { quand: quandRelu(panne.refus.at), cause: panne.cause }) : tr('tvb.l.vu', { quand: quandRelu(panne.vuAt), cause: panne.cause })}</span></>
     : <span className="vrm-tvb-ligne">{quand}{l.ventesRetard ? ` · ${l.ventesRetard.texte}` : ''}</span>;
   const geste = panne ? panne.geste : l.geste ? l.bloque : '';
   return (

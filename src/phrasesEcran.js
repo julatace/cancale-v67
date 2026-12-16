@@ -39,6 +39,11 @@ export const PHRASES_ECRAN_ARTICLES = {
 };
 // (11 déc.) « article » pour tous, Sneakers compris : `vend` reste dans la signature, il ne choisit plus le mot.
 export const phraseEcranPour = (cle, _vend) => (PHRASES_ECRAN_ARTICLES[cle] !== undefined && PHRASES_ECRAN[cle] ? PHRASES_ECRAN_ARTICLES[cle] : PHRASES_ECRAN[cle]);
+// (13 déc., constat 32 — mesuré en anglais : « La carte des revendeurs VRM, et tes groupes. » à côté de « Map not read »)
+// Dans une autre langue que le français, la phrase vient du dictionnaire (`l13.pe.{cle}`, src/i18n/langues/*/langues13dec.js) ;
+// en français, la source reste CE fichier (D10 de l'audit de traduction). `t` : la fonction tr() de l'app.
+export const phraseEcranLangue = (cle, vend, langue = 'fr', t = null) => (
+  langue !== 'fr' && typeof t === 'function' && cle && PHRASES_ECRAN[cle] ? t('l13.pe.' + cle) : phraseEcranPour(cle, vend));
 export const MOTS_MAX_PHRASE = 10;
 // Les mots de la machine, pas de la personne (D2/D3).
 export const JARGON = /\b(capt[ée]e?s?|captur\w*|harvest|payload|sync\w*|synchro\w*|relu[es]?|relire|moisson\w*|scrap\w*|fetch\w*|api)\b/i;

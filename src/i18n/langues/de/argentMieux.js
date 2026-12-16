@@ -50,7 +50,7 @@ export default {
   "nc.geste.proPasLu": "Öffne Vinted mit diesem Konto: die Erweiterung liest ihren Preis.",
   "nc.geste.prixPasLu": "Öffne einmal Verkäufe: VRM liest den Preis neu.",
   "nc.geste.montant": "Prüfe den Betrag auf der Seite des Verkaufs.",
-  "nc.geste.fraisEbay": "eBay nennt die Gebühren bei der Auszahlung: nichts zu tun.",
+  "nc.geste.fraisEbay": "eBay nennt seine Gebühren bei jedem Verkauf: nichts zu tun.",
   "nc.voir": "Details ansehen ({n})",
   "nc.releve": "Auszug {x}",
   "nc.pourquoi": "Warum?",

@@ -16,7 +16,7 @@ import { tr, localeCourante } from './i18n/index.js';
 import { LogoSite } from './natif/LogoSite.jsx';
 import './etatComptes.css';
 
-// L'adresse où le geste se fait (l'extension relit en passant) ; eBay : Paramètres → Comptes liés (`onEbay`).
+// L'adresse où le geste se fait (l'extension relit en passant) ; eBay : Paramètres → Plateformes → Mes comptes (`onEbay`).
 export const PAGE_RELIRE = {
   vinted: 'https://www.vinted.fr/',
   leboncoin: 'https://www.leboncoin.fr/compte/part/mes-annonces',
@@ -63,10 +63,14 @@ export default function EtatComptes({ lignes = [], masques = new Set(), horsTota
     const u = PAGE_RELIRE[c.plateforme]; if (!u) return;
     try { window.open(u, '_blank', 'noopener'); } catch (_) {}
   };
-  const ligne = (c) => {
+  const ageDe = (c) => (c.etat === 'ouvert' ? tr('ec.ouvertIci') : c.lu ? ageCourt(c.lu) : '');
+  // (14 déc., finition-vieux-ecrans — audit visuel #1 : « il y a 4 min » écrit 8 fois) Quand TOUTES les rangées d'un groupe ont
+  // le même âge, il est dit UNE fois, dans l'en-tête du groupe (« À jour 7 · lus il y a 4 min ») ; sinon chaque rangée a le sien.
+  const ageCommun = (l) => { if (l.length < 2 || l.some((c) => c.etat === 'ouvert')) return ''; const a = ageDe(l[0]); return a && l.every((c) => ageDe(c) === a) ? a : ''; };
+  const ligne = (c, commun = '') => {
     const m = estMasque(c);
     const tag = etiquette(c, m);
-    const age = c.etat === 'ouvert' ? tr('ec.ouvertIci') : c.lu ? ageCourt(c.lu) : '';
+    const age = ageDe(c);
     // La ligne d'en dessous : le geste (court, il nomme le site) ou ce qu'il faut savoir, jamais les deux.
     const geste = c.geste ? (c.etat === 'delie' ? tr('ec.geste.delie') : c.ventesRetard && c.etat !== 'a-relire' && c.etat !== 'jamais' ? tr('ec.geste.ventes')
       : c.plateforme === 'ebay' ? tr('ec.geste.ebay') : tr('ec.geste.' + c.plateforme)) : '';
@@ -84,7 +88,7 @@ export default function EtatComptes({ lignes = [], masques = new Set(), horsTota
           </span>
           {sous ? <span className={c.geste ? 'vrm-ec-sous vrm-etat-compte-bloque' : 'vrm-ec-sous'} style={c.geste && couleurGeste ? { color: couleurGeste } : undefined}>{sous}</span> : null}
         </span>
-        <span className="vrm-ec-age">{age || '—'}</span>
+        <span className="vrm-ec-age">{commun ? '' : age || '—'}</span>
         {touche ? <span className="vrm-ec-chevron" aria-hidden="true">›</span> : null}
       </>
     );
@@ -99,14 +103,15 @@ export default function EtatComptes({ lignes = [], masques = new Set(), horsTota
       {!encours && !lignes.length && !passu.length ? <div className="vrm-ec-note">{tr('ec.aucun')}</div> : null}
       {!encours && groupes.map((g) => {
         const ferme = g.repli && replie;
+        const commun = ageCommun(g.l);
         return (
           <section key={g.cle} className="vrm-ec-groupe" data-ec-groupe={g.cle}>
             {g.repli
               ? <button type="button" className="vrm-ec-tete vrm-ec-tete-repli" aria-expanded={ferme ? 'false' : 'true'} onClick={() => setReplie(!replie)}>
                   <span>{g.titre}</span><span className="vrm-ec-n">{g.l.length}</span><span className="vrm-ec-fleche" aria-hidden="true">{ferme ? '›' : '⌄'}</span>
                 </button>
-              : <h3 className="vrm-ec-tete"><span>{g.titre}</span><span className="vrm-ec-n">{g.l.length}</span></h3>}
-            <ul className="vrm-ec-liste" hidden={ferme}>{g.l.map(ligne)}</ul>
+              : <h3 className="vrm-ec-tete"><span>{g.titre}</span><span className="vrm-ec-n">{g.l.length}</span>{commun ? <span className="vrm-ec-n" data-ec-age-commun="">· {tr('ec.g.lus', { age: commun })}</span> : null}</h3>}
+            <ul className="vrm-ec-liste" hidden={ferme}>{g.l.map((c) => ligne(c, commun))}</ul>
           </section>
         );
       })}

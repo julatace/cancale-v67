@@ -37,7 +37,7 @@ export default {
   "cx.mfa.verification": "Vérification…",
   "cx.mfa.valider": "Valider",
   "cx.mfa.perduTitre": "Un appareil perdu ou changé ?",
-  "cx.mfa.perduTexte": "Entre avec un AUTRE appareil, puis retire le perdu (Paramètres → Double vérification).",
+  "cx.mfa.perduTexte": "Entre avec un AUTRE appareil, puis retire le perdu (Paramètres → Mon compte → Connexion et sécurité → Double vérification).",
   "cx.mfa.plusAccesTitre": "Plus accès à ton app (téléphone perdu ou changé) ?",
   "cx.mfa.plusAccesTexte": "La double vérification ne se retire pas depuis cet écran. Écris à VRM depuis l’adresse e-mail de ton compte :",
   "cx.mfa.deconnexion": "Se déconnecter",

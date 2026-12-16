@@ -5,7 +5,7 @@ export default {
   "epub.panne": "No pude leer tu publicidad de eBay",
   "epub.scope": "eBay no dio el permiso: vuelve a conectar eBay",
   "epub.reessayer": "Reintentar",
-  "epub.pied": "Últimos 90 días, comisiones leídas en tus pagos",
+  "epub.pied": "Últimos 90 días, comisiones leídas en eBay",
   "epub.pied.partiel": "Últimos 90 días · más de 600 operaciones: al menos",
   "epub.aumoins": "al menos",
   "epub.ventes": "Ventas traídas por la publicidad",
@@ -37,5 +37,5 @@ export default {
   "epub.arrete.fait": "Campaña detenida, comprobada en eBay.",
   "epub.arrete.envoye": "Detención enviada; eBay aún no la muestra. Actualiza en un momento.",
   "epub.erreur": "No funcionó — nada cambió. Reintenta.",
-  "epub.pourquoi": "eBay solo cobra una venta patrocinada si la publicidad la trajo: cada comisión leída en tus pagos prueba una venta, pedido por pedido. Beneficio = dinero recibido − comisiones de publicidad − precio de compra de ESTE artículo (por su N°). Una venta reembolsada, una cesta de varios anuncios o un precio de compra sin introducir no se cuentan: se nombran."
+  "epub.pourquoi": "eBay solo cobra una venta patrocinada si el anuncio la trajo: cada comisión de publicidad leída en eBay prueba una venta, pedido por pedido. Beneficio = dinero recibido de la venta − comisiones de publicidad − precio de compra de ESTE artículo (por su N.º). Una venta reembolsada, una cesta de varios anuncios o un precio de compra no introducido no se cuentan: se nombran."
 };

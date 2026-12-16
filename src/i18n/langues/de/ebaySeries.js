@@ -84,4 +84,15 @@ export default {
   "ebayPhotos.refus": "eBay hat abgelehnt — nichts wurde geändert.",
   "ebt.journal.photosannonce": "Fotos geändert",
   "ebaySeries.offres.message": "Nachricht an den Käufer (optional)",
+  "ebaySeries.relance.avecFrais": {
+    "one": "{n} mit Gebühren: selbst ankreuzen",
+    "other": "{n} mit Gebühren: selbst ankreuzen"
+  },
+  "ebaySeries.relance.compteur": {
+    "one": "{f} / {n} neu eingestellt",
+    "other": "{f} / {n} neu eingestellt"
+  },
+  "ebaySeries.relance.court": "Gleicher Preis, gleiche VRM-Referenz.",
+  "ebaySeries.relance.cocher": "Eine Anzeige ankreuzen",
+  "ebaySeries.relance.termine": "Fertig",
 };

@@ -96,7 +96,7 @@ export function notesUrssaf(U) {
   else if (U.etat === 'pas-micro') L.push(U.raisonUrssaf);
   if (!U.rythme) L.push('Rythme de déclaration à choisir (par mois ou par trimestre).');
   if (U.declares.length) L.push(`Déjà noté « déclaré » dans VRM : ${U.declares.join(', ')}.`);
-  if (U.nADater) L.push(`${U.nADater} vente${U.nADater > 1 ? 's' : ''} à dater (sans date de versement) : dans aucun mois, jamais comptée${U.nADater > 1 ? 's' : ''} ici.`);
+  if (U.nADater) L.push(`${U.nADater} vente${U.nADater > 1 ? 's' : ''} à dater (sans date de réception) : dans aucun mois, jamais comptée${U.nADater > 1 ? 's' : ''} ici.`);
   for (const c of U.couverture) L.push(c.charAt(0).toUpperCase() + c.slice(1) + '.');
   if (U.seuils) {
     const ca = U.caAn ? `${U.caAn.partiel ? 'au moins ' : ''}${eurosTexte(U.caAn.ca)}` : '—';
@@ -109,7 +109,7 @@ export function notesUrssaf(U) {
 
 const nbT = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : (Math.round(Number(x) * 100) / 100).toFixed(2).replace('.', ','));
 const cel = (v) => { const s = String(v == null ? '' : v).replace(/[  ]/g, ' '); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-const noteDecl = (v) => [v.note, v.declaree && v.ymVers && v.ymVers !== v.ym ? `déclarée en ${libellePeriode(v.ym)} (versée en ${libellePeriode(v.ymVers)})` : (v.declaree ? 'notée déclarée' : ''), v.apres ? 'à régulariser' : ''].filter(Boolean).join(' · ');
+const noteDecl = (v) => [v.note, v.declaree && v.ymVers && v.ymVers !== v.ym ? `déclarée en ${libellePeriode(v.ym)} (reçue en ${libellePeriode(v.ymVers)})` : (v.declaree ? 'notée déclarée' : ''), v.apres ? 'à régulariser' : ''].filter(Boolean).join(' · ');
 export function csvExportUrssaf(U) {
   const L = [];
   L.push([`Déclaration URSSAF — ${U.libelle}`]);
@@ -119,17 +119,17 @@ export function csvExportUrssaf(U) {
   L.push(['À RECOPIER']);
   for (const [k, v] of lignesARecopier(U)) L.push([k, v]);
   L.push([]);
-  L.push(['PAR MOIS (daté au versement)']);
+  L.push(['PAR MOIS (au jour où l’argent est reçu)']);
   L.push(['Mois', 'Ventes', 'CA (€)', 'Cotisation estimée (€)', 'Noté déclaré']);
   if (U.mois) for (const m of U.mois) L.push([m.mois, String(m.n), nbT(m.ca), U.taux == null ? '' : nbT(m.urssaf), m.declare ? 'oui' : '']);
   else L.push(['—', 'CA déclaré pas encore calculé : ouvre Ventes une fois']);
   L.push([]);
   L.push(['LES VENTES DERRIÈRE LE CHIFFRE']);
-  L.push(['Date de versement', 'Plateforme', 'Compte', 'N°', 'Référence', 'Titre', 'Montant reçu (€)', 'Note']);
+  L.push(['Date de réception', 'Plateforme', 'Compte', 'N°', 'Référence', 'Titre', 'Montant reçu (€)', 'Note']);
   if (U.ventes) { for (const v of U.ventes) L.push([v.dateVersement, v.plateforme, v.compte, v.num, v.reference, v.titre, nbT(v.montant), noteDecl(v)]); L.push(['', '', '', '', '', 'Total', nbT(U.totalVentes), U.ventesCompletes ? '' : 'au moins']); }
   else L.push(['—', 'ventes pas lues']);
   L.push([]);
-  L.push(['À DATER (sans date de versement : jamais comptées)']);
+  L.push(['À DATER (sans date de réception : jamais comptées)']);
   L.push(['Date de vente', 'Plateforme', 'Compte', 'N°', 'Référence', 'Titre', 'Montant reçu (€)']);
   if (U.aDater && U.aDater.length) for (const v of U.aDater) L.push([v.dateVente, v.plateforme, v.compte, v.num, v.reference, v.titre, nbT(v.montant)]);
   else L.push([U.aDater ? 'aucune' : '—']);
@@ -179,7 +179,7 @@ export async function pdfExportUrssaf(U, { PDFLib = null } = {}) {
     y -= 22;
   }
   y -= 14;
-  txt('Par mois (daté au versement)', M, y, { font: fb, t: 11 }); y -= 15;
+  txt('Par mois (au jour où l’argent est reçu)', M, y, { font: fb, t: 11 }); y -= 15;
   const xs = { mois: M, n: M + 230, ca: M + 340, urs: W - M };
   txt('Mois', xs.mois, y, { font: fb, t: 8, c: GRIS }); txt('Ventes', xs.n, y, { font: fb, t: 8, c: GRIS, droite: true }); txt('CA', xs.ca, y, { font: fb, t: 8, c: GRIS, droite: true }); txt('Cotisation estimée', xs.urs, y, { font: fb, t: 8, c: GRIS, droite: true });
   y -= 5; filet(y); y -= 11;
@@ -192,7 +192,7 @@ export async function pdfExportUrssaf(U, { PDFLib = null } = {}) {
   txt('À savoir', M, y, { font: fb, t: 11 }); y -= 14;
   for (const n of notesUrssaf(U)) { if (y < M + 30) break; y = paragraphe(n, y, { t: 8.5, c: ENCRE }); y -= 2; }
   y -= 6;
-  paragraphe('Chiffre daté au jour où la plateforme a versé l’argent (Vinted, Vestiaire, eBay quand il le dit), de la vente (Leboncoin). Comptes écartés : hors de tous les totaux. Vérifie ton taux sur le site de l’URSSAF — VRM ne remplace pas un comptable.', y, { t: 7.5 });
+  paragraphe('Chiffre daté au jour où la vente est finalisée (Vinted, Vestiaire, eBay quand il le dit), de la vente (Leboncoin). Comptes écartés : hors de tous les totaux. Vérifie ton taux sur le site de l’URSSAF — VRM ne remplace pas un comptable.', y, { t: 7.5 });
   // Les ventes derrière le chiffre, puis les « à dater ».
   const listes = [
     ['Les ventes derrière le chiffre', (U.ventes || []).map((v) => [v.dateVersement || '—', v.plateforme, [v.num ? `N°${v.num}` : '', v.compte, v.titre, noteDecl(v)].filter(Boolean).join(' · '), v.montant == null ? '—' : eurosTexte(v.montant)])],

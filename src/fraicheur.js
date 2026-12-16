@@ -42,12 +42,14 @@
 //   5 un compte qui n'envoie plus d'e-mails ;
 //   6 une extension trop ancienne sur un appareil actif.
 // ══════════════════════════════════════════════════════════════════════════════
-import { A_RELIRE_MS, ageLecture } from './comptesLies.js';
-import { RETARD_VENTES_MS, gesteCourt } from './fraicheurComptes.js';
+import { A_RELIRE_MS } from './comptesLies.js';
+import { RETARD_VENTES_MS } from './fraicheurComptes.js';
 import { ACTIF_MS, PANNE_MS, etatVersion, versionCourte } from '../api/_lib/garde-capture.js';
 import { RYTHME_MS, CADENCE_COLIS_MS, MARGE_RYTHME_MS } from '../api/_lib/transporteurs.js';
+import { tf, dureeDepuis } from './fraicheurTextes.js';   // (15 déc., revue-parfaite-c) les phrases traduites
 
-export const FRAICHEUR_ACHATS_J = 2;
+import { FRAICHEUR_ACHATS_J } from './fraicheurPublie.js';
+export { FRAICHEUR_ACHATS_J };
 export { CADENCE_COLIS_MS };
 export const SEUILS = Object.freeze({
   compte: A_RELIRE_MS, ventesSurAnnonces: RETARD_VENTES_MS, achats: FRAICHEUR_ACHATS_J * 864e5,
@@ -55,8 +57,20 @@ export const SEUILS = Object.freeze({
 });
 export const GRAVITE = Object.freeze({ panne: 1, extension: 2, compte: 3, suivi: 4, emails: 5, version: 6 });
 
+// (9 nov., fraîcheur unique) LE MÊME geste, en court, pour la ligne du haut
+// (ici) : la ligne entière tient sur un téléphone ; la phrase
+// longue (`gesteRelire`, le navigateur où est l'extension) est dans le détail.
+export function gesteCourt(plateforme, quoi = 'relire') {
+  if (quoi === 'delie') return tf('fraiche.c.delie');
+  if (plateforme === 'vinted') return quoi === 'ventes' ? tf('fraiche.c.ventes') : quoi === 'achats' ? tf('fraiche.c.achats') : tf('fraiche.c.vinted');
+  if (plateforme === 'leboncoin') return tf('fraiche.c.lbc');
+  if (plateforme === 'vestiaire') return tf('fraiche.c.vc');
+  if (plateforme === 'ebay') return tf('fraiche.c.ebay');
+  return '';
+}
+
 const ts = (v) => { const t = typeof v === 'number' ? v : Date.parse(String(v || '')); return Number.isFinite(t) && t > 0 ? t : null; };
-const depuis = (t, maintenant) => String(ageLecture(t, maintenant) || '').replace(/^il y a /, '');
+const depuis = (t, maintenant) => dureeDepuis(t, maintenant);
 
 // Le suivi d'un colis ACTIF (au point relais, en route, pas fini) que le serveur
 // aurait dû relire et n'a pas relu. `lignes` : les `transp_` lues (tableau), ou
@@ -111,7 +125,7 @@ export function fraicheurUnique({ baseKO = false, horsLigne = false, capture, ac
   const retards = [];
   const passu = [...(Array.isArray(capture.passu) ? capture.passu : [])];
   const lignes = (Array.isArray(capture.lignes) ? capture.lignes : []).filter((l) => !estExclu(l.plateforme, l.id));
-  const comptesActifs = lignes.filter((l) => !String(l.bloque || '').startsWith('masqué') && l.etat !== 'banni');
+  const comptesActifs = lignes.filter((l) => !l.masque && l.etat !== 'banni');
 
   // 1. Pannes prouvées (garde-capture).
   const enPanne = new Set();
@@ -119,37 +133,37 @@ export function fraicheurUnique({ baseKO = false, horsLigne = false, capture, ac
     if (estExclu(p.plateforme, p.id)) continue;
     enPanne.add(`${p.plateforme}:${p.id}`);
     retards.push({ cle: `panne:${p.plateforme}:${p.id}`, source: 'panne', plateforme: p.plateforme, id: String(p.id), gravite: GRAVITE.panne, depuisMs: ts(p.lu) || 0,
-      nom: p.nom, texte: `n’arrive plus dans VRM — ${p.refus ? String(p.cause || '').split(' · ')[0] : String(p.cause || '')}${p.appareil ? ` (${p.appareil.nom})` : ''}`,
-      depuisTexte: p.age ? `pas relu depuis ${String(p.age).replace(/^il y a /, '')}` : '',
+      nom: p.nom, texte: tf('fraiche.panne', { cause: `${p.refus ? String(p.cause || '').split(' · ')[0] : String(p.cause || '')}${p.appareil ? ` (${p.appareil.nom})` : ''}` }),
+      depuisTexte: p.age ? tf('fraiche.pasReluDepuis', { d: ts(p.lu) ? depuis(ts(p.lu), maintenant) : String(p.age).replace(/^il y a /, '') }) : '',
       geste: String(p.geste || ''), gesteCourt: '', vers: 'toutvabien', cleAlerte: p.cle });
   }
 
   // 2. L'extension, toutes extensions confondues.
   const sig = signeExtension(capture.appareils, capture.ancien);
-  if (sig.etat === 'passu') passu.push('l’extension');
+  if (sig.etat === 'passu') passu.push(tf('fraiche.passu.extension'));
   else if (sig.at == null) {
     // (10 déc., VRM eBay seul) eBay passe par sa connexion officielle, jamais par l'extension : un vendeur qui n'a QUE des comptes eBay
     // ne se fait pas dire « extension jamais vue ».
-    if (comptesActifs.some((l) => !/^ebay$/i.test(String(l.plateforme || '')))) retards.push({ cle: 'extension:jamais', source: 'extension', gravite: GRAVITE.extension, depuisMs: 0, nom: 'Extension', texte: 'jamais vue sur tes comptes',
-      geste: 'installe l’extension VRM dans le navigateur où tu ouvres Vinted (Réglages → État des connexions)', gesteCourt: 'installe-la (Réglages)', vers: 'settings' });
+    if (comptesActifs.some((l) => !/^ebay$/i.test(String(l.plateforme || '')))) retards.push({ cle: 'extension:jamais', source: 'extension', gravite: GRAVITE.extension, depuisMs: 0, nom: tf('fraiche.ext.nom'), texte: tf('fraiche.ext.jamais'),
+      geste: tf('fraiche.ext.jamais.geste'), gesteCourt: tf('fraiche.ext.jamais.court'), vers: 'settings' });
   } else if (maintenant - sig.at > ACTIF_MS) {
-    retards.push({ cle: 'extension:muette', source: 'extension', gravite: GRAVITE.extension, depuisMs: sig.at, nom: 'Extension', texte: `pas vue depuis ${depuis(sig.at, maintenant)}`,
-      geste: 'ouvre, sur ton ordinateur, le navigateur où est l’extension VRM : elle se réveille toute seule et relit tes comptes', gesteCourt: 'ouvre le navigateur où elle est', vers: 'toutvabien' });
+    retards.push({ cle: 'extension:muette', source: 'extension', gravite: GRAVITE.extension, depuisMs: sig.at, nom: tf('fraiche.ext.nom'), texte: tf('fraiche.ext.muette', { d: depuis(sig.at, maintenant) }),
+      geste: tf('fraiche.ext.muette.geste'), gesteCourt: tf('fraiche.ext.muette.court'), vers: 'toutvabien' });
   }
 
   // 3. Les comptes (lignesFraicheur : 24 h, ventes > 1 h derrière les annonces, délié, jamais).
   for (const l of comptesActifs) {
     if (!l.geste || enPanne.has(`${l.plateforme}:${l.id}`)) continue;
     const lu = l.ventesRetard ? l.ventesRetard.lu : null;
-    const texte = l.etat === 'delie' ? 'délié' : l.etat === 'jamais' ? 'jamais relu'
-      : l.etat === 'a-relire' ? `pas relu depuis ${String(l.age || '').replace(/^il y a /, '')}`
-      : l.ventesRetard ? `ventes pas relues depuis ${depuis(lu, maintenant)}` : 'à relire';
+    const texte = l.etat === 'delie' ? tf('fraiche.delie') : l.etat === 'jamais' ? tf('fraiche.jamaisRelu')
+      : l.etat === 'a-relire' ? tf('fraiche.pasReluDepuis', { d: l.lu ? depuis(l.lu, maintenant) : String(l.age || '').replace(/^il y a /, '') })
+      : l.ventesRetard ? tf('fraiche.ventesPasRelues', { d: depuis(lu, maintenant) }) : tf('fraiche.aRelire');
     retards.push({ cle: `compte:${l.plateforme}:${l.id}`, source: 'compte', plateforme: l.plateforme, id: l.id, gravite: GRAVITE.compte,
       depuisMs: l.etat === 'jamais' ? 0 : (ts(l.lu) || lu || 0), nom: l.nom, texte, geste: l.bloque, gesteCourt: gesteCourt(l.plateforme, l.etat === 'delie' ? 'delie' : l.ventesRetard && l.etat !== 'a-relire' ? 'ventes' : 'relire'), vers: 'vintedaccounts' });
   }
   // 3 bis. Les achats d'un compte Vinted (actif, pas déjà nommé). Par défaut, ceux que la capture a lus.
   if (achats === undefined) achats = capture.achats;
-  if (achats === null) passu.push('tes achats');
+  if (achats === null) passu.push(tf('fraiche.passu.achats'));
   else if (achats && typeof achats === 'object') {
     const deja = new Set(retards.map((r) => `${r.plateforme}:${r.id}`));
     for (const l of comptesActifs) {
@@ -157,25 +171,25 @@ export function fraicheurUnique({ baseKO = false, horsLigne = false, capture, ac
       const a = ts(achats[l.id]);
       if (a == null || maintenant - a <= SEUILS.achats) continue;
       retards.push({ cle: `achats:vinted:${l.id}`, source: 'compte', plateforme: 'vinted', id: l.id, gravite: GRAVITE.compte, depuisMs: a, nom: l.nom,
-        texte: `achats pas relus depuis ${depuis(a, maintenant)}`, geste: `ouvre Vinted › Mes commandes › Achats sur ce compte, dans le navigateur où est l’extension VRM`, gesteCourt: gesteCourt('vinted', 'achats'), vers: 'vintedaccounts' });
+        texte: tf('fraiche.achatsPasRelus', { d: depuis(a, maintenant) }), geste: tf('fraiche.achats.geste'), gesteCourt: gesteCourt('vinted', 'achats'), vers: 'vintedaccounts' });
     }
   }
 
   // 4. Le suivi chez le transporteur.
   const sv = suiviTransporteur(transp, maintenant);
-  if (sv.etat === 'passu') passu.push('le suivi des colis');
-  else if (sv.etat === 'lu' && sv.retard) retards.push({ cle: 'suivi', source: 'suivi', gravite: GRAVITE.suivi, depuisMs: sv.retard.lu, nom: 'Suivi des colis',
-    texte: `pas relu chez le transporteur depuis ${depuis(sv.retard.lu, maintenant)}${sv.retard.n > 1 ? ` (${sv.retard.n} colis)` : ''}`,
-    geste: 'VRM le relit tout seul ; touche « Relire » pour le demander maintenant (Colis → À retirer dit quand il a été vérifié)', gesteCourt: 'touche Relire', action: 'relire-suivi' });
+  if (sv.etat === 'passu') passu.push(tf('fraiche.passu.suivi'));
+  else if (sv.etat === 'lu' && sv.retard) retards.push({ cle: 'suivi', source: 'suivi', gravite: GRAVITE.suivi, depuisMs: sv.retard.lu, nom: tf('fraiche.suivi.nom'),
+    texte: tf('fraiche.suivi.texte', { d: depuis(sv.retard.lu, maintenant) }) + (sv.retard.n > 1 ? tf('fraiche.suivi.n', { n: sv.retard.n }) : ''),
+    geste: tf('fraiche.suivi.geste'), gesteCourt: tf('fraiche.suivi.court'), action: 'relire-suivi' });
 
   // 5. Les e-mails (comptes muets, prouvés).
-  if (emails && emails.etat === 'pasSu') passu.push('les e-mails');
+  if (emails && emails.etat === 'pasSu') passu.push(tf('fraiche.passu.emails'));
   else if (emails && emails.etat === 'lu') for (const m of (emails.muets || [])) {
     if (estExclu('vinted', m.uid)) continue;
     const d = ts(m.depuis);
     retards.push({ cle: `emails:${m.uid}`, source: 'emails', plateforme: 'vinted', id: String(m.uid), gravite: GRAVITE.emails, depuisMs: d || 0, nom: m.login,
-      texte: m.jamais ? 'aucun e-mail reçu' : `e-mails : rien reçu depuis ${depuis(d, maintenant)}`,
-      geste: 'sur Vinted, connecté sur ce compte : Paramètres → Notifications, active les e-mails ; puis vérifie que sa boîte les fait suivre (Comptes liés → E-mails)', gesteCourt: 'relie sa boîte', vers: 'vintedaccounts' });
+      texte: m.jamais ? tf('fraiche.emails.aucun') : tf('fraiche.emails.rien', { d: depuis(d, maintenant) }),
+      geste: tf('fraiche.emails.geste'), gesteCourt: tf('fraiche.emails.court'), vers: 'vintedaccounts' });
   }
 
   // 6 bis. L'extension de CE navigateur (la plus actionnable : on est dessus).
@@ -185,8 +199,8 @@ export function fraicheurUnique({ baseKO = false, horsLigne = false, capture, ac
   for (const a of (Array.isArray(capture.appareils) ? capture.appareils : [])) {
     if (!a || maintenant - a.at > ACTIF_MS || etatVersion(a, attendue) !== 'ancienne') continue;
     if (ici && ici.version && versionCourte(a.code || a.ver) === ici.version) continue;
-    retards.push({ cle: `version:${a.id}`, source: 'version', gravite: GRAVITE.version, depuisMs: a.at, nom: `Extension ${versionCourte(a.code || a.ver)}`,
-      texte: `sur ${a.nom}`, geste: `installe la ${versionCourte(attendue)} sur ${a.nom} (Réglages → Tout va bien ?)`, gesteCourt: `installe la ${versionCourte(attendue)}`, vers: 'toutvabien' });
+    retards.push({ cle: `version:${a.id}`, source: 'version', gravite: GRAVITE.version, depuisMs: a.at, nom: tf('fraiche.version.nom', { v: versionCourte(a.code || a.ver) }),
+      texte: tf('fraiche.version.sur', { app: a.nom }), geste: tf('fraiche.version.geste', { v: versionCourte(attendue), app: a.nom }), gesteCourt: tf('fraiche.version.court', { v: versionCourte(attendue) }), vers: 'toutvabien' });
   }
 
   // La plus grave d'abord ; à gravité égale, la plus ancienne (jamais = 0 en tête).
@@ -201,16 +215,5 @@ export function fraicheurUnique({ baseKO = false, horsLigne = false, capture, ac
 // La phrase d'une source en retard, telle qu'écrite sur la ligne (une fois).
 export const phraseRetard = (r) => `${r.nom} ${r.texte}`;
 
-// ── LA PUBLICATION (10 nov., lot BK « Mois bouclé ») ─────────────────────────
-// La ligne de fraîcheur est le PROPRIÉTAIRE de « quels comptes ne sont pas relus »
-// (§5 : un écran publie, les autres consomment). Elle publie ici son dernier
-// résultat ; Argent → Déclarer → « Mois bouclé » le lit, sans recalculer.
-// `undefined` = pas encore publié (en cours) ; jamais un « à jour » par défaut.
-let _publiee;
-const _abonnes = new Set();
-export const fraicheurPubliee = () => _publiee;
-export function publierFraicheur(f) {
-  _publiee = f;
-  for (const cb of [..._abonnes]) { try { cb(f); } catch (_) {} }
-}
-export function suivreFraicheur(cb) { _abonnes.add(cb); return () => _abonnes.delete(cb); }
+// ── LA PUBLICATION : src/fraicheurPublie.js (15 déc.), réexportée ici telle quelle.
+export { fraicheurPubliee, publierFraicheur, suivreFraicheur } from './fraicheurPublie.js';

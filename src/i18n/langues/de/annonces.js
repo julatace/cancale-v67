@@ -333,7 +333,7 @@ export default {
   "annonces.preparer2": "sie vorbereiten",
   "annonces.luiFaut": ": sie braucht",
   "annonces.metsJourDepuis": ". Aktualisiere sie über",
-  "annonces.parametresEtatConnexions": "Einstellungen → Meine Plattformen → Verbindungsstatus",
+  "annonces.parametresEtatConnexions": "Einstellungen → Hilfe → Alles okay? → Verbindungsstatus",
   "annonces.cochesBougent": "— deine Häkchen bleiben.",
   "annonces.publierAussiAilleurs": "Auch anderswo veröffentlichen",
   "annonces.publier2": "Veröffentlichen",

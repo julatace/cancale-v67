@@ -23,7 +23,7 @@ export default {
   "stats.ventesEnregistrees": "Ventes enregistrées ·",
   "stats.aujourdHui": "aujourd’hui",
   "stats.mois": "ce mois",
-  "stats.ventesFaitesToutes": "Ventes faites, toutes plateformes, avant encaissement. Le CA finalisé et l’argent reçu restent distincts.",
+  "stats.ventesFaitesToutes": "Ventes faites, toutes plateformes, avant l’argent reçu. Le CA finalisé et l’argent reçu restent distincts.",
   "stats.ventesOntPu": "Les ventes n’ont pas pu être lues. Les montants restent inconnus.",
   "stats.totalPartielSans": "Total partiel, sans {x} : ventes non lues.",
   "stats.stockVolumeVentes": "Stock et volume de ventes",
@@ -308,6 +308,6 @@ export default {
   "stats.vcFin.aucune": "pas encore de vente finalisée",
   "stats.vcFin.pasSur": {"one": "{n} vente finalisée au montant pas sûr", "other": "{n} ventes finalisées au montant pas sûr"},
   "stats.vcFin.auMoins": {"one": "au moins : {n} vente finalisée au montant pas sûr, hors total", "other": "au moins : {n} ventes finalisées au montant pas sûr, hors total"},
-  "stats.vcFin.lu": "ventes finalisées (montant versé)",
+  "stats.vcFin.lu": "ventes finalisées (montant reçu)",
   "stats.totalAuMoins": "au moins : des ventes au montant pas sûr sont hors total",
 };

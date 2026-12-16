@@ -96,6 +96,13 @@
   .n-carte-corps > .n-vignettes { padding-top: 12px; }
   .n-carte-corps > .n-code { margin-top: 12px; }
   .n-carte .n-rangee { background: var(--n-carte); }
+  /* (15 déc., publier-prepare-robot) Réglages → Mise en ligne : alignée sur les autres sous-écrans de Paramètres (cartes au
+     bord du panneau), un seul fond par carte, rangées et « Pourquoi ? » compris (comme Notifications), fermée juste sous sa dernière rangée ; le champ
+     de la description type aux mêmes marges tout autour. */
+  [data-publier-reglages] > .n-groupe { margin-left: 0; margin-right: 0; }
+  [data-publier-reglages] .n-groupe-carte :is(.n-rangee, .n-rangee-corps) { background: transparent; }
+  [data-publier-reglages] .n-pourquoi { padding-bottom: 0; }
+  [data-publier-reglages] .n-champ { margin: 16px; }
 
   /* Tuiles de chiffres : 2 colonnes au téléphone, 4 dès 600 px ; chaque tuile un pavé blanc uni (ni filet ni ombre, §1 bis). */
   .n-tuiles { margin: 0 var(--n-marge) 16px; }
@@ -339,4 +346,41 @@
   .n-sf-champ input { min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--n-trait); background: var(--n-carte-2); color: var(--n-encre); font: 700 22px/1 var(--n-police); font-variant-numeric: tabular-nums; }
   .n-sf-champ input:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .n-sf-champ input[aria-invalid="true"] { border-color: var(--n-encre); }
+
+  /* (14 déc., finition-vieux-ecrans — audit visuel #3 et #4) Catalogue et Stock Vinted aux composants natifs : le formulaire
+     « Ajouter » dans son groupe (champs pleine largeur, « +1 » collé au N°), les N° en pastilles, la pagination en texte. */
+  .vrm-vieux-ajout { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 14px; }
+  .vrm-vieux-ajout .n-champ, .vrm-vieux-fiche .n-champ { margin: 0; }
+  .vrm-vieux-ajout-num { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+  .vrm-vieux-ajout > .n-bouton, .vrm-vieux-ajout > * > .n-bouton { align-self: stretch; }
+  .vrm-vieux-ajout > [data-n-variante="texte"], .vrm-vieux-ajout > * > [data-n-variante="texte"] { align-self: flex-start; }
+  .vrm-vieux-zone { box-sizing: border-box; width: 100%; min-height: 96px; padding: 10px 12px; border: 0; border-radius: var(--n-r-bouton); resize: vertical;
+    background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-bord-controle, transparent); color: var(--n-encre); font: var(--n-t-corps); }
+  .vrm-vieux-zone:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .vrm-vieux-fiche { display: flex; flex-direction: column; gap: 12px; padding: 4px var(--n-marge) 16px; }
+  .vrm-vieux-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0 var(--n-marge) 16px; }
+  .vrm-vieux-page { font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .vrm-vieux-puces { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; }
+  .vrm-vieux-puce { box-sizing: border-box; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 999px;
+    background: var(--n-carte-2); color: var(--n-encre); font: var(--n-t-second-fort, 600 13px/18px system-ui); font-variant-numeric: tabular-nums; }
+  .vrm-vieux-puce[data-ton="ambre"] { background: var(--n-ambre-fond); color: var(--n-ambre); box-shadow: inset 0 0 0 1px var(--n-ambre-bord); }
+  button.vrm-vieux-puce { min-height: 44px; cursor: pointer; font-family: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button.vrm-vieux-puce:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .vrm-vieux-puce-x { color: var(--n-encre-2); font-size: 17px; line-height: 1; }
+  /* Un vieux réglage global d'<input> peignait un second fond gris DANS la ligne du champ : la ligne seule porte le fond. */
+  .vrm-vieux .n-champ-saisie { background: transparent !important; box-shadow: none !important; }
+}
+
+/* (14 déc., finition-vieux-ecrans, demande du coordinateur) Catalogue et Stock Vinted :
+   1) la recherche est la pilule des autres écrans (40, rayon 20, fond carte, sans trait) — calque vrm-v3, le premier
+      déclaré, pour qu'un !important gagne sur les traits posés plus loin ;
+   2) à l'ordinateur, le formulaire d'ajout s'arrête à 640 px, aligné à gauche (la liste garde toute la largeur). */
+@layer vrm-v3 {
+  :root:root body .vrm-vieux .n-page-recherche .n-recherche { height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface, var(--n-carte)) !important; box-shadow: none !important; padding: 0 15px !important; gap: 9px !important; }
+  :root:root body .vrm-vieux .n-page-recherche .n-recherche input { font: 400 16px/20px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important; background: transparent !important; }
+  :root:root body .vrm-vieux .n-page-recherche .n-recherche input::placeholder { color: var(--n-v3-faible, var(--n-encre-2)) !important; opacity: 1 !important; }
+  :root:root body .vrm-vieux .n-page-recherche .n-recherche svg { width: 17px !important; height: 17px !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+  @media (min-width: 760px) {
+    :root:root body .vrm-vieux .vrm-vieux-form { max-width: 640px !important; box-sizing: border-box; }   /* marges d'origine gardées : la colonne étire, le plafond aligne à gauche */
+  }
 }

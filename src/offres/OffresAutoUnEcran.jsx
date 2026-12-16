@@ -98,7 +98,9 @@ export default function OffresAutoUnEcran({ load, save, confirm, headers, useCom
           {lignes.filter((l) => l.site === site).map((l, i) => {
             const pret = typeof l.actif === 'boolean' && !l.aucun && !l.nonIdentifie && occupe !== l.cle;
             return (
-              <Rangee key={l.cle || site + i} titre={titre(l)} sousTitre={sousTitre(l)} indisponible={!pret}
+              // (15 déc., zéro défaut) Sans compte (ou pas encore lu), le titre de la rangée redisait celui du groupe
+              // (« Leboncoin » sous « Leboncoin ») : l'ÉTAT devient le titre, une seule ligne.
+              <Rangee key={l.cle || site + i} titre={l.site !== 'vinted' && (l.attente || l.pasLu || l.aucun) ? sousTitre(l) : titre(l)} sousTitre={l.site !== 'vinted' && (l.attente || l.pasLu || l.aucun) ? null : sousTitre(l)} indisponible={!pret}
                 interrupteur={{ actif: l.actif === true, onChange: (v) => basculer(l, v), attrs: { 'data-oas-interrupteur': l.cle || site, 'aria-label': tr('oas.interrupteur', { site: tr(NOM_SITE[site]), compte: titre(l) }) } }}
                 attrs={{ 'data-oas-ligne': l.cle || site, 'data-oas-etat': l.actif === true ? 'on' : l.actif === false ? 'off' : l.actif === null ? 'pas-su' : 'attente' }}/>
             );

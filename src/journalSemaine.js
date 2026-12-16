@@ -68,7 +68,13 @@ export function journalSemaine({ maintenant = Date.now(), vendu, joursBenef, col
     // maintenant) compte son jour entamé entier — sinon le bénéfice d'aujourd'hui manquerait.
     const B = R.beneficeDesJours(joursBenef.jours, new Date(debut), new Date(S.finJours || fin));
     const CB = R.chiffreBrut(B);
-    out.brut = CB.valeur == null ? { ...pasSu('achats'), n: CB.n, nCout: CB.nCout }
+    // (13 déc., chiffres incohérents n° 17) AUCUNE vente comptée par la publication alors que la semaine a vendu (ou que ses
+    // ventes ne sont pas toutes lues) : ce n'est pas un bénéfice de 0 € — « — · pas calculé », et aucune comparaison avec la
+    // semaine d'avant. La même règle que Ma journée (`statsPeriodes`, src/aujourdhui/modele.js : 0 compté n'est jamais 0 €).
+    const V = out.ventes;
+    const aVendu = !V || V.valeur == null || V.partiel || V.valeur > 0;
+    if (CB.n === 0 && aVendu) out.brut = { ...pasSu('publication'), n: 0, nCout: 0 };
+    else out.brut = CB.valeur == null ? { ...pasSu('achats'), n: CB.n, nCout: CB.nCout }
       : { valeur: CB.valeur, partiel: !!CB.partiel, manque: [], raison: '', n: CB.n, nCout: CB.nCout, couverture: CB.partiel ? `${CB.nCout} sur ${CB.n}` : '' };
   }
 

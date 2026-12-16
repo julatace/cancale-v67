@@ -145,18 +145,19 @@ export function traductionContenuL({ mentions = [], venteJour = '', plateforme =
 
 // ── L'E-MAIL : le message par défaut, dans la langue de l'acheteur PUIS en français ──
 export const MESSAGE_DEFAUT_L = {
-  es: 'Hola {acheteur}:\n\nAdjuntamos la factura {numero} de su compra « {article} ».\n\nGracias por su confianza,\n{boutique}',
-  it: 'Buongiorno {acheteur},\n\nin allegato trova la fattura {numero} per il suo acquisto « {article} ».\n\nGrazie per la fiducia,\n{boutique}',
-  de: 'Hallo {acheteur},\n\nanbei erhalten Sie die Rechnung {numero} für Ihren Kauf „{article}“.\n\nVielen Dank für Ihr Vertrauen,\n{boutique}',
+  es: 'Hola {prenom}:\nAdjuntamos su factura {numero} de {montant}.\n\nGracias,\n{boutique}',
+  it: 'Buongiorno {prenom},\nin allegato la sua fattura {numero} di {montant}.\n\nGrazie,\n{boutique}',
+  de: 'Hallo {prenom},\nanbei Ihre Rechnung {numero} über {montant}.\n\nVielen Dank,\n{boutique}',
 };
 // (7 déc., fix-mails-cycle) L'AVOIR a son propre message par défaut : avant, l'acheteur lisait « la facture AV-… pour
 // votre achat », comme s'il devait payer encore. {origine} = la facture que l'avoir annule.
+// (14 déc.) Court, comme la facture : le bonjour, UNE phrase, la signature.
 export const MESSAGE_DEFAUT_AVOIR_L = {
-  fr: 'Bonjour {acheteur},\n\nVous trouverez ci-joint l’avoir {numero}, qui annule la facture {origine} de votre achat « {article} ». Le montant remboursé y figure.\n\nCordialement,\n{boutique}',
-  en: 'Hello {acheteur},\n\nPlease find attached credit note {numero}, which cancels invoice {origine} for your purchase "{article}". It shows the amount refunded.\n\nKind regards,\n{boutique}',
-  es: 'Hola {acheteur}:\n\nAdjuntamos la nota de abono {numero}, que anula la factura {origine} de su compra « {article} ». En ella figura el importe reembolsado.\n\nUn saludo,\n{boutique}',
-  it: 'Buongiorno {acheteur},\n\nin allegato trova la nota di credito {numero}, che annulla la fattura {origine} del suo acquisto « {article} ». Vi è indicato l’importo rimborsato.\n\nCordiali saluti,\n{boutique}',
-  de: 'Hallo {acheteur},\n\nanbei erhalten Sie die Stornorechnung {numero}, die die Rechnung {origine} für Ihren Kauf „{article}“ aufhebt. Sie enthält den erstatteten Betrag.\n\nMit freundlichen Grüßen,\n{boutique}',
+  fr: 'Bonjour {prenom},\nVoici l’avoir {numero}, qui annule la facture {origine}. Montant remboursé : {montant}.\n\nCordialement,\n{boutique}',
+  en: 'Hello {prenom},\nHere is credit note {numero}, which cancels invoice {origine}. Amount refunded: {montant}.\n\nKind regards,\n{boutique}',
+  es: 'Hola {prenom}:\nAdjuntamos la nota de abono {numero}, que anula la factura {origine}. Importe reembolsado: {montant}.\n\nUn saludo,\n{boutique}',
+  it: 'Buongiorno {prenom},\nin allegato la nota di credito {numero}, che annulla la fattura {origine}. Importo rimborsato: {montant}.\n\nCordiali saluti,\n{boutique}',
+  de: 'Hallo {prenom},\nanbei die Stornorechnung {numero}, die die Rechnung {origine} aufhebt. Erstatteter Betrag: {montant}.\n\nMit freundlichen Grüßen,\n{boutique}',
 };
 export const mot = (fr, langue) => (MOTS[langue] && MOTS[langue][fr]) || fr;
 

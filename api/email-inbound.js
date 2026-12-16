@@ -1,6 +1,7 @@
 import './_lib/sans-bruit.js';
 import {etatColisDepuisTexte,conserverRetrait,retraitTenu,annonceArriveeFuture,changementDeRelais} from './_lib/etat-colis-email.js';
 import { urlQrPropre } from './_lib/qr-retrait.js';
+import { marqueCompteMail } from './_lib/compte-mail-vu.js';   // (14 déc., lot comptes-par-mails)
 import { accuseEmail, empreinteEmail, idReceptionDeLigne, ID_RECEPTION_RE } from "./_lib/accuse-email.js";
 import { resumeClassement, texteBorne } from "./_lib/resume-email.js";
 import { listePieces } from "./_lib/boite-email.js";
@@ -78,7 +79,9 @@ import { estEmailVestiaire, lireEmailVenteVc, fusionnerVenteEmailVc } from './_l
 // (9 nov.) Les autres e-mails Vestiaire (rappel d'envoi, annonce en attente / en ligne, offres, marketing).
 import { lireEmailVcAutre, fusionAnnonceVc, fusionOffreVc } from './_lib/vestiaire-email-autres.js';
 import { lireArriveeAchat, cleArrivee, ligneArrivee, conversationVinted } from './_lib/achat-arrive-relais.js';
-import { lireCommandeRecue, cleRecue, ligneRecue } from './_lib/commande-recue.js';   // (11 déc., colis-deduits) « <acheteur> a reçu sa commande »
+import { lireLivreAuPoint, suiviDesLiens, codeApresUtilise, lieuAdresseSuivante } from './_lib/livre-au-point.js';   // (14 déc.) « <titre> a été livré » + « Ou utilise ce code : »
+import { lireCommandeRecue, cleRecue, ligneRecue } from './_lib/commande-recue.js';
+import { lireAnnulationVente, venteDesLignes, ligneAnnulation, idAnnulation } from './_lib/annulation-email.js';   // (13 déc., annulation-email) « La transaction a été annulée »   // (11 déc., colis-deduits) « <acheteur> a reçu sa commande »
 import { lireLitigeVinted, FAMILLE_LITIGE } from './_lib/litige-email.js';   // (1er déc.) un litige ouvert par l'acheteur
 import { lireEmailAchat, fusionAchatEmail, idAchatEmail, PREFIXE_A_VERIFIER } from './_lib/achats-email.js';
 import { verdictExpediteur, enteteAuthentification, resumeAuthentification } from './_lib/expediteur-authentifie.js';
@@ -856,6 +859,11 @@ async function pushOnce(payload, categorie, alias = [], aussi = []) {
 // ⚠️ « Commande mise à jour » est volontairement SANS ACTION : les statuts de
 //    commande viennent de la moisson Vinted, jamais des emails (§33 — c'était la
 //    source des faux achats). On l'étiquette pour ne pas le redécouvrir.
+//    ⚠️ (13 déc., annulation-email — décision de Julien : « l'acheteur a annulé, je veux que ça soit mis à jour
+//    avant de capter sur Vinted ») UNE EXCEPTION : « La transaction a été annulée. L'acheteur va recevoir un
+//    remboursement. », CONSTATÉE, d'un expéditeur Vinted, reliée à SA vente par la conversation du lien (jamais le
+//    titre) ⇒ la ligne `vente_annulee_email_{tx}` (bloc 0a-ter du traitement, api/_lib/annulation-email.js).
+//    Pas reliée ⇒ elle reste ici, « connu, sans action », avec la raison. (Et 11 déc. : « a reçu sa commande ».)
 // (5 déc.) Le corps CONSTATE un favori : « <pseudo> a ajouté ton article « … » dans ses favoris ».
 const FAVORI_AJOUTE = /a\s+ajout[ée]\s+(?:ton|votre)\s+article[\s\S]{0,160}?favoris/i;
 export function familleConnue(subject, from) {
@@ -1367,6 +1375,12 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   if (!suivi) { suivi = suiviDuSujet(mail.subject) || null; suiviDuSujetSeul = !!suivi; }
   // Vinted Go : suivi de forme « VGS » + chiffres.
   if (!suivi) { const m = all.match(/\b(VGS\d{8,})\b/i); if (m) suivi = m[1].toUpperCase(); }
+  // (14 déc., vinted-go-codes) « <titre> a été livré » (Vinted) n'écrit son n° NULLE PART en clair : il n'est que dans
+  // le lien « Consulte les informations de suivi du transporteur » (`links.vinted.com/e/t/<base64>` ⇒
+  // `vintedgo.com/tracking/<n°>`). Un seul n° d'un transporteur connu (api/_lib/livre-au-point.js), sinon aucun : la
+  // même ligne que l'e-mail Vinted Go du même colis (« un colis, une ligne », par identité).
+  const livreAuPoint = lireLivreAuPoint(mail, txt);
+  if (!suivi && livreAuPoint) { const s = suiviDesLiens(mail); if (s) suivi = s.suivi; }
   if (!suivi && carrier === 'chronopost') {
     const m = all.match(/\b([A-Z]{2}\d{9}[A-Z]{2})\b/); // format international XX123456789XX
     if (m) suivi = m[1];
@@ -1395,7 +1409,10 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   // Le SUJET, lui, dit l'état COURANT — c'est pour ça que le transporteur l'écrit.
   const SUJ_SORTANT = /entre de bonnes mains|preuve de d[ée]p[ôo]t|confirmation du d[ée]p[ôo]t|d[ée]p[ôo]t de votre colis|colis est d[ée]pos[ée]|bordereau d.envoi/i;
   const sortant=SUJ_SORTANT.test(String(mail.subject||''))&&!/point|relais|consigne/i.test(String(mail.subject||''));
-  const lu=etatColisDepuisTexte(mail.subject,txt);
+  let lu=etatColisDepuisTexte(mail.subject,txt);
+  // (14 déc.) « <titre> a été livré » + un code à taper ou l'invitation à chercher le colis : il ATTEND au point (toutes
+  // les langues de Vinted — la règle française d'etat-colis-email.js le dit déjà pour le français).
+  if (livreAuPoint && lu !== 'retour') lu = 'available';
   let status=lu||'info',label=({delivered:'Livré / retiré',available:'Arrivé au point de retrait',transit:'En transit'})[lu]||'Mise à jour';
   // Anti-faux-colis : un vrai « colis disponible » a TOUJOURS un n° de suivi.
   // Sans suivi (emails pub « ton compte évolue », newsletters…), on ne compte
@@ -1478,6 +1495,11 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
     const m = all.match(/code[\s-]*barres?(?:\s+(?:suivant|ci-dessous))?[\s*_]*[:：][\s*_]*([A-Z0-9]{6,20})\b/i);
     if (m && nombreSurSaLigne(all, m) && /\d{4}/.test(m[1]) && estFormeCodeRetrait(m[1].toUpperCase())) code = m[1].toUpperCase();
   }
+  // (14 déc., vinted-go-codes) « Ou utilise ce code : » puis le code SEUL sur la ligne d'après (une ligne vide entre
+  // les deux dans le texte ; deux <p> dans le HTML), en toute langue de Vinted, espaces insécables comprises. Deux
+  // codes différents ⇒ aucun (api/_lib/livre-au-point.js, `codeApresUtilise`).
+  if (!code && !codesMultiples && status === 'available') { const c = codeApresUtilise(all); if (c) code = c; }
+  if (livreAuPoint && livreAuPoint.codesMultiples) code = null;   // deux codes après « utilise ce code » : aucun
   // ── Consigne Pickup / casier automatique (Chronopost Pickup) : le retrait se
   //    fait avec DEUX codes — un « Identifiant » ET un « Code d'ouverture » — (et
   //    parfois un QR « Pickup Pass »). Format RÉEL vu sur les emails de Julien
@@ -1498,7 +1520,9 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
     if (mId && nombreSurSaLigne(all, mId)) code2 = mId[1];    // l'identifiant l'accompagne (les DEUX servent au casier)
   }
   // Titre de l'article (permet de retrouver la photo côté achats)
-  const artTitle = ((all.match(/(?:article|commande|achat)\s*[:\-]\s*([^\n]{4,70})/i) || [])[1] || '').trim() || null;
+  let artTitle = ((all.match(/(?:article|commande|achat)\s*[:\-]\s*([^\n]{4,70})/i) || [])[1] || '').trim() || null;
+  // (14 déc.) « <titre> a été livré » : le titre du sujet est un LIBELLÉ (jamais une identité).
+  if (!artTitle && livreAuPoint) artTitle = livreAuPoint.titre || null;
 
   // Lieu de retrait : nom/adresse du point relais ou du locker.
   let lieu = null;
@@ -1512,6 +1536,8 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   //    autre ville) : la règle vit dans api/_lib/retrait-colis.js (`lieuSousEnTete`),
   //    la même que l'app relit sur le texte gardé d'un e-mail déjà rangé (§11).
   { const l = lieuSousEnTete(txt); if (l) lieu = l; }
+  // (14 déc.) « Récupère ton colis à l'adresse suivante : <NOM>, <VILLE>, <CP>. » (Vinted, « … a été livré »).
+  if (!lieu) { const l = lieuAdresseSuivante(txt); if (l) lieu = l; }
   // (11 nov., retraits fiables) Les motifs d'une ligne sont lus dans le CORPS d'abord, puis le
   // sujet : « … disponible dans votre Relais Pickup » du SUJET était pris pour le lieu (mesuré au
   // banc : DPD, UPS, Relais Colis, Shop2Shop rangés « votre Relais Pickup », « un UPS Access
@@ -2233,6 +2259,15 @@ export function detecterTransporteur(mail) {
       carrier = (/vinted\s*go|vintedgo|\bvgs\d{6,}/.test(`${sj} ${String(corpsTexte).slice(0, 600).toLowerCase()}`)) ? 'vinted' : 'autre';
     }
   }
+  // (14 déc., vinted-go-codes) « <TITRE> A ÉTÉ LIVRÉ » envoyé par Vinted (`no-reply@vinted.fr`, mesuré le 14 déc.) :
+  // le sujet ne dit pas « colis », le corps dit « Récupère ton colis à l'adresse suivante… Ou utilise ce code : ».
+  // Rangé « aucune règle ne le reconnaît », son code n'atteignait jamais « À retirer ». Le SUJET d'abord (« … a été
+  // livré »), puis le corps doit le constater au point (un code, ou l'invitation à le chercher) — sinon rien
+  // (api/_lib/livre-au-point.js). Le transporteur est celui du lien de suivi (Vinted Go…), sinon « autre ».
+  if (!carrier && fromVinted && !isBordereauSubject) {
+    const liv = lireLivreAuPoint(mail, corpsTexte);
+    if (liv) carrier = liv.carrier || 'autre';
+  }
   if (isBordereauSubject) return null; // un bordereau n'est pas un suivi
   return carrier;
 }
@@ -2920,6 +2955,18 @@ export async function traiterEmail(req, res) {
   const rawForDetect = `${mail.from}\n${mail.to}\n${subject}\n${corpsTexte}`;
   const acc = await detectAccount(rawForDetect);
   if (acc === null) { await repondre(res, 503, { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu lire tes comptes : rien n'est rangé, renvoie-le." }); return; }
+  // (14 déc., lot comptes-par-mails) LA MARQUE DU COMPTE VINTED de cet e-mail sur SA ligne de suivi (api/_lib/compte-mail-vu.js) :
+  // l'adresse à laquelle Vinted a écrit (unique, jamais une boîte partagée), le compte reconnu par la règle ci-dessus et le
+  // pseudo salué (un nom, jamais une identité). L'app y voit les comptes « vus dans tes mails » que l'extension n'a jamais vus.
+  { const st = contexteVendeur.getStore();
+    if (st && st.reception) {
+      try {
+        const dom = domaineReception();
+        const cv = marqueCompteMail({ mail, acc, texte: corpsTexte, reception: st.reception.adresses,
+          estPartagee: (a) => estAdresseCollectrice(a) || (!!dom && String(a).toLowerCase().endsWith('@' + dom)) });
+        if (cv) st.reception.cv = cv;
+      } catch (_) {}
+    } }
   // Date de RÉCEPTION de l'email : celle d'origine si on rejoue un email conservé
   // (voir api/email-rattacher.js), sinon maintenant.
   const now = (req && req.__recuLe) ? String(req.__recuLe) : new Date().toISOString();
@@ -3144,6 +3191,57 @@ export async function traiterEmail(req, res) {
     //      sites, toujours « à vérifier ») : api/_lib/achats-email.js.
     if (await traiterAchatEmail(res, corpsBrut, mail, corpsTexte, now)) return;
 
+    // 0a-ter) (13 déc., annulation-email) « COMMANDE MISE À JOUR » : « LA TRANSACTION A ÉTÉ ANNULÉE. L'ACHETEUR VA
+    // RECEVOIR UN REMBOURSEMENT. » Julien : « je veux que ça soit mis à jour avant de capter sur Vinted ».
+    // Règle : api/_lib/annulation-email.js (lecture) + api/_lib/annulation-email-regle.js (ce que l'app en fait).
+    // Expéditeur Vinted vérifié, annulation CONSTATÉE (jamais une condition ni un futur), identité = la CONVERSATION
+    // du lien, reliée à SA transaction par les ventes du compte de l'adresse de réception (`acc.uid` ; inconnu ⇒ les
+    // comptes de CE vendeur) — jamais par le titre. Lecture ratée ⇒ 503 ; aucune vente ou plusieurs ⇒ rien n'est
+    // changé, l'e-mail est gardé « connu, sans action » avec la raison ; trouvée ⇒ UNE ligne `vente_annulee_email_{tx}`
+    // (comparer-et-échanger : un rejeu garde la première), une notification par transaction.
+    {
+      const an = lireAnnulationVente({ ...mail, authentification: enteteAuthentification(corpsBrut) }, corpsTexte);
+      if (an) {
+        const ko503 = async () => { marquerEcritureRatee(); await repondre(res, 503, { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu relier cette annulation : renvoie-la." }); };
+        const garderSansAction = async (raison, n = 0) => {
+          const famille = familleConnue(subject, mail.from);
+          await garderInconnu(corpsBrut, mail, `connu, sans action · annulation : ${raison}`, famille);
+          await logEmail({ type: 'connu-sans-action', subject, from: mail.from, famille, annulation: raison });
+          await repondre(res, 200, { ok: true, type: 'connu-sans-action', famille, annulation: { relie: false, raison, n } });
+        };
+        if (!an.conv) { await garderSansAction(an.nConv > 1 ? 'plusieurs-conversations' : 'sans-conversation', an.nConv); return; }
+        const uid = /^\d{1,20}$/.test(String(acc.uid || '')) ? String(acc.uid) : '';
+        const c = String(an.conv);
+        const formes = /^\d{1,16}$/.test(c) && Number.isSafeInteger(Number(c)) ? [Number(c), c] : [c];
+        const idVentes = uid ? `id=eq.harvest_${uid}_orders_sold` : 'id=like.harvest_*_orders_sold';
+        // Les lignes de ventes qui CONTIENNENT cette conversation (`cs`, `select=id` : rien de lourd ne part).
+        const ids = new Set();
+        for (const f of formes) {
+          const l = await lireLignes(`${idVentes}&data->payload->my_orders=cs.${encodeURIComponent(JSON.stringify([{ conversation_id: f }]))}&select=id`);
+          if (l === null) { await ko503(); return; }
+          for (const r of l) if (r && /^harvest_\d+_orders_sold$/.test(String(r.id))) ids.add(String(r.id));
+        }
+        let ventes = [];
+        if (ids.size) {
+          ventes = await lireLignes(`id=in.(${[...ids].join(',')})&select=id,v:data->payload->my_orders`);
+          if (ventes === null) { await ko503(); return; }
+        }
+        // Le détail des transactions (trois scalaires, jamais `select=data`).
+        const details = await lireLignes(`id=like.harvest_${uid || '*'}_txn_*&data->payload->transaction->>user_msg_thread_id=eq.${encodeURIComponent(c)}&select=id,tx:meta->>id,side:data->payload->transaction->>user_side`);
+        if (details === null) { await ko503(); return; }
+        const v = venteDesLignes(c, { ventes, details });
+        if (!v.tx) { await garderSansAction(v.rien, v.n); return; }
+        const emailAt = dateDeLEmail(corpsBrut) || now;
+        const rowId = idAnnulation(v.tx);
+        const ligne = ligneAnnulation(an, { tx: v.tx, uid: v.uid || uid, emailAt, recuLe: now, messageId: mail.messageId, account: acc.login || '' });
+        const ecrit = await modifierCas(rowId, (cur) => (cur && String(cur.tx) === v.tx ? undefined : ligne));
+        if (ecrit === null) { await ko503(); return; }
+        if (ecrit === true) try { await pushOnce({ title: `Vente annulée${an.titre ? ` · ${court(an.titre, 50)}` : ''}`, body: "L'acheteur est remboursé : l'article reste chez toi.", tag: `vente-annulee-${v.tx}`, url: DESTINATIONS.vente({ tx: v.tx }) }, 'vente'); } catch (_) {}
+        await logEmail({ type: 'vente-annulee', subject, from: mail.from, transaction: v.tx, account: acc.login || '' });
+        await repondre(res, 200, { ok: true, type: 'vente-annulee', transaction: v.tx, conv: c, ligne: rowId, deja: ecrit === false });
+        return;
+      }
+    }
     // 0a-bis) (11 déc., colis-deduits) « COMMANDE MISE À JOUR » : « <ACHETEUR> A (BIEN) REÇU SA COMMANDE ».
     // Règle : api/_lib/commande-recue.js. Une ligne LÉGÈRE (`email_recu_*`, scalaires) : le pseudo de
     // l'acheteur, la CONVERSATION du lien (l'identité de la commande), le titre en libellé seulement.

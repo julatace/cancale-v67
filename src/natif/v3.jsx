@@ -201,7 +201,7 @@ export function ListeGroupee({ titre = '', action = null, plate = false, classNa
 // `attrsCorps` : posés sur la partie qui se touche (le <button>) — un repère de geste (« data-section ») désigne le bouton, pas la rangée.
 // `debut` (11 déc., choisir-bordereaux) : un nœud À GAUCHE, hors de la partie qui se touche (le rond de sélection d'« À envoyer » :
 // son propre bouton, jamais un bouton dans un bouton).
-export function LigneListe({ image = null, icone = null, titre = '', sous = null, valeur = null, fin = null, debut = null, onClick = null, className = '', attrs = null, attrsCorps = null, children }) {
+export function LigneListe({ image = null, icone = null, titre = '', sous = null, sous2 = null, valeur = null, fin = null, debut = null, onClick = null, className = '', attrs = null, attrsCorps = null, children }) {
   const Corps = onClick ? 'button' : 'div';
   return (
     <div className={cx('n-v3-ligne', icone && !image && 'n-v3-ligne-icone', debut && 'n-v3-ligne-debut', className)} role="listitem" {...(attrs || {})}>
@@ -212,6 +212,8 @@ export function LigneListe({ image = null, icone = null, titre = '', sous = null
         <span className="n-v3-ligne-textes">
           <span className="n-v3-ligne-titre">{titre}</span>
           {sous ? <span className="n-v3-ligne-sous">{sous}</span> : null}
+          {/* (13 déc.) une troisième ligne facultative (Ventes : la ligne du transport, comme Kops) */}
+          {sous2 ? <span className="n-v3-ligne-sous2">{sous2}</span> : null}
         </span>
         {valeur != null && valeur !== '' ? <span className="n-v3-ligne-valeur">{valeur}</span> : null}
         {fin === 'chevron' ? <span className="n-v3-gt" aria-hidden="true">›</span> : null}

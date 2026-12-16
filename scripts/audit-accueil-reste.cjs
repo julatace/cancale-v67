@@ -76,7 +76,9 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   dit(K.propositionCartons({ apercu: ap, reglage: null, poolVide: true, reprenable, exemple: true }).etat === 'cachee', 'N15 jamais en mode exemple');
   // Le branchement : la numérotation d'App.jsx (l'effet qui donne les N°).
   const iEff = appC.indexOf('const retenueCartons = retenirNumerosNeufs(');
-  const iRet = appC.indexOf('if (!num && retenueCartons) continue;');
+  // (14 déc., numeros-partout — Julien : « on ne doit pas retrouver une annonce sans numéro ») la retenue garde 24 h au plus
+  // (`echuQ`, src/numeroPartout.js) : la ligne peut porter `&& !echuQ(it)`, jamais disparaître.
+  const iRet = Math.max(appC.indexOf('if (!num && retenueCartons) continue;'), appC.indexOf('if (!num && retenueCartons && !echuQ(it)) continue;'));
   const iProch = appC.indexOf('if (!num) num = prochainLibre(taken, takenK, prefNum);');
   dit(iEff > 0 && iRet > iEff && iProch > iRet, 'N16 App.jsx : sous la retenue, la numérotation saute le N° NEUF (avant `prochainLibre`)');
   // (16 nov., audits-vert-main) Depuis le 15 nov. (<republie-telephone>), le N° écrit d'une fiche du MÊME compte

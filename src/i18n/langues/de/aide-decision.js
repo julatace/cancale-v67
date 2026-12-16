@@ -37,4 +37,13 @@ export default {
   "ad.dort.horsMeuble": "Noch nicht eingeräumt",
   "ad.dort.partielCourt": "eine Lesung fehlt",
   "ad.dort.partiel": "Eine Lesung von Anzeigen oder Daten fehlt: die Beträge sind Mindestwerte.",
+  // (14 déc., ordi-sobre) une ligne courte par rangée, le détail au toucher
+  "ad.cr.vendus": { one: "{n} verkauft", other: "{n} verkauft" },
+  "ad.cr.moitie": "Hälfte in unter {j} T",
+  "ad.cr.moitieJour": "Hälfte in unter einem Tag",
+  "ad.cr.moyenne": "Durchschnitt",
+  "ad.cr.marge": "Marge",
+  "ad.cr.reste": "Bleibt pro Verkauf",
+  "ad.cr.enLigne": "Im Schnitt online",
+  "ad.cr.jours": { one: "{n} Tag", other: "{n} Tage" },
 };

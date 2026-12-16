@@ -8,6 +8,7 @@
 //                  relecture : { etat: 'lu', id } seulement si la somme de contrôle de SA clé est juste, sinon 'rien'.
 // Aucun réseau, aucune donnée gardée : un message, une réponse.
 import { poserMarqueCle, lireMarqueCle } from './enAttente/filigraneCle.js';
+import { reechantillonnerNet } from './republierReglages.js';
 
 self.onmessage = async (ev) => {
   const m = ev.data || {};
@@ -16,6 +17,14 @@ self.onmessage = async (ev) => {
       const px = new Uint8ClampedArray(m.rgba);
       const ok = poserMarqueCle(px, m.w, m.h, { cle: m.cle, id: Number(m.id) });
       self.postMessage({ n: m.n, ok, rgba: px.buffer }, [px.buffer]);
+      return;
+    }
+    // (16 déc.) 'net' : la rotation et le zoom refaits en pixels, filtre de Lanczos (`reechantillonnerNet`) — jamais le flou
+    //   bilinéaire de la toile.
+    if (m.op === 'net') {
+      const px = reechantillonnerNet(new Uint8ClampedArray(m.rgba), m.w, m.h, m.r);
+      if (!px) { self.postMessage({ n: m.n, ok: false, erreur: 'rien' }); return; }
+      self.postMessage({ n: m.n, ok: true, rgba: px.buffer }, [px.buffer]);
       return;
     }
     if (m.op === 'verifier') {

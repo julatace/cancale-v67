@@ -1,0 +1,286 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   L'ORDINATEUR, SIMPLE ET SOBRE COMME LE TÉLÉPHONE (14 déc. — Julien, photo d'Argent → Statistiques sur son MacBook :
+   « ça pue la merde » ; le design de l'ordinateur ne respecte pas celui de l'iPhone, « simple et sobre »).
+   Importé EN DERNIER par src/natif/index.js, dans la couche `vrm-v3` (la première nommée : ses `!important` passent avant
+   toutes les autres couches, index.html). Banc : scripts/bancs/ordi-sobre.cjs. Récit : docs/passation/2026-12-14-ordi-sobre.md.
+
+   1 · LE SEGMENTÉ — UN SEUL DESSIN, PARTOUT (src/natif/Segmente.jsx forme 'capsule', `Capsule` de src/natif/v3.jsx, et
+       `SegmenteBase` / `Segmente` d'App.jsx qui passent par lui). Le dessin du sélecteur Jour · Semaine · Mois de Ma journée
+       corrigé le même jour (v4.css, `.n-v4-ind-seg`) : un RAIL gris discret, la pastille DANS le rail (3 px de retrait sur les
+       quatre côtés, coins concentriques), choisie à peine plus claire, texte à l'encre — jamais la pastille blanche criarde.
+       La case fait 44 px au doigt (bancs « 44 px ») : 6 px de bord TRANSPARENT dessus et dessous, le fond peint dans les 32 du
+       milieu (`background-clip: padding-box`) — la partie peinte reste dans le rail.
+       Au téléphone le rail prend la largeur ; à l'ordinateur il prend celle de ses libellés (cases égales), jamais 1 500 px.
+       Les pilules de navigation et de filtre (forme 'pilules', `RangeePilules`) gardent la maquette v4 validée.
+   (14 déc., livraison) La capsule de v3.jsx (`.n-v3-capsule`, « Liste | Photos » d'Achats) garde son actif PLEIN D'ENCRE : contrat
+   onglets-v3 V7 (revue de Julien, 8 déc.) ; le rail ne vaut que pour le segmenté (`.n-segmente` forme 'capsule').
+   2 · LA LARGEUR DE LECTURE À L'ORDINATEUR : une liste se lit sur 880 px au plus, le chiffre près de son libellé.
+   ════════════════════════════════════════════════════════════════════════════ */
+@layer vrm-v3 {
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles){
+    --os-rail: color-mix(in srgb, var(--n-v3-encre) 7%, var(--n-v3-surface));
+    --os-pastille: color-mix(in srgb, var(--n-v3-encre) 15%, var(--n-v3-surface));
+    position: relative !important; display: grid !important; grid-template-columns: none !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important;
+    align-items: center !important; justify-content: stretch !important; gap: 0 !important; box-sizing: border-box !important;
+    /* (15 déc., revue-b) « 100 % » plus la marge de page (16 px de chaque côté) : la capsule sortait de 16 px à droite au téléphone
+       (Catalogue, Leboncoin → Ventes). La largeur DISPONIBLE, marges déduites, là où le navigateur la connaît ; banc segmente-dans-ecran. */
+    width: 100% !important; width: -moz-available !important; width: -webkit-fill-available !important; width: stretch !important;
+    max-width: 100% !important; height: 38px !important; min-height: 0 !important; padding: 3px !important; overflow: visible !important;
+    border: 0 !important; border-radius: 19px !important; background: var(--os-rail) !important; box-shadow: none !important; }
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix{
+    appearance: none !important; -webkit-appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important;
+    display: flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important;
+    height: 44px !important; min-height: 44px !important; max-height: 44px !important; min-width: 0 !important; margin: -6px 0 !important; padding: 0 12px !important;
+    border: solid transparent !important; border-width: 6px 0 !important; border-radius: 16px / 22px !important;   /* peint : 16 px partout (22 − 6 en hauteur) */ background: transparent !important; background-clip: padding-box !important;
+    box-shadow: none !important; transform: none !important; top: auto !important;
+    color: var(--n-v3-gris) !important; font: 500 14px/32px var(--n-police) !important; letter-spacing: 0 !important; white-space: nowrap !important; overflow: visible !important; }
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix::after{
+    content: none !important; }
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix[aria-checked="true"]{
+    background-color: var(--os-pastille) !important; background-clip: padding-box !important; color: var(--n-v3-encre) !important; font-weight: 600 !important; }
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix :is(.n-segmente-libelle, .n-segmente-n) { color: inherit !important; font-size: inherit !important; overflow: visible !important; }
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix .n-segmente-n{ font-weight: 400 !important; opacity: .75 !important; }
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix:focus-visible{
+    outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; }
+  /* Quatre choix ou plus au téléphone : 13 px et moins d'air, le libellé entier tient jusqu'à 375 px. */
+  @media (max-width: 759px) {
+    html:root:root:root body :is(.n-segmente[data-v3-forme="capsule"][data-n-seg-n]:not(.vrm-cp-regles) > .n-segmente-choix) {
+      padding: 0 4px !important; font-size: 13px !important; }
+  }
+  /* À l'ordinateur : la largeur de ses libellés (cases égales, 96 px au moins), jamais une pastille de 400 px. */
+  @media (min-width: 760px) {
+    html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles){
+      width: fit-content !important; grid-auto-columns: minmax(96px, 1fr) !important; }
+    html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix{ padding: 0 16px !important; }
+  }
+
+  /* 2 · Argent → Statistiques à l'ordinateur : une colonne de lecture de 880 px (les cartes à deux colonnes y gardent leurs deux colonnes). */
+  @media (min-width: 1024px) {
+    html:root:root:root body .vrm-stats-vitrine { box-sizing: border-box !important; width: 100% !important; max-width: 880px !important; margin-inline: 0 auto !important; }
+  }
+}
+
+/* 3 · « Ce qui rapporte le plus » (src/design/CeQuiRapporte.jsx) au langage du téléphone : le rang discret, le nom, UNE ligne grise,
+   une barre fine (le brut à l'échelle du premier, encre douce : aucun accent), le montant à droite ; le détail au toucher. */
+@layer vrm-v3 {
+  html:root:root body .os-cr .os-cr-axes { margin: 2px 0 6px !important; }
+  html:root:root body .os-cr .vrm-cr-liste { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+  html:root:root body .os-cr .vrm-cr-item { border-top: 1px solid var(--n-v3-filet, var(--n-bord)) !important; }
+  html:root:root body .os-cr .vrm-cr-item:first-child { border-top: 0 !important; }
+  html:root:root body .os-cr .os-cr-ligne { all: unset; box-sizing: border-box !important; width: 100% !important; min-height: 60px !important; padding: 10px 0 !important;
+    display: grid !important; grid-template-columns: 22px minmax(0, 1fr) auto !important; column-gap: 12px !important; align-items: center !important; cursor: pointer !important; }
+  html:root:root body .os-cr .os-cr-ligne:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; border-radius: 12px !important; }
+  html:root:root body .os-cr .vrm-cr-rang { color: var(--n-v3-gris) !important; font: 500 13px/18px var(--n-police) !important; font-variant-numeric: tabular-nums !important; text-align: center !important; }
+  html:root:root body .os-cr .vrm-cr-centre { display: flex !important; flex-direction: column !important; gap: 3px !important; min-width: 0 !important; }
+  html:root:root body .os-cr .vrm-cr-nom { color: var(--n-v3-encre) !important; font: 500 15px/20px var(--n-police) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  html:root:root body .os-cr .os-cr-sous { color: var(--n-v3-gris) !important; font: 400 13px/18px var(--n-police) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  html:root:root body .os-cr .os-cr-barre { display: block !important; height: 4px !important; margin-top: 4px !important; border-radius: 2px !important; background: color-mix(in srgb, var(--n-v3-encre) 8%, transparent) !important; overflow: hidden !important; }
+  html:root:root body .os-cr .os-cr-barre > span { display: block !important; height: 100% !important; border-radius: 2px !important; background: color-mix(in srgb, var(--n-v3-encre) 45%, transparent) !important; }
+  html:root:root body .os-cr .vrm-cr-droite { display: flex !important; flex-direction: column !important; align-items: flex-end !important; gap: 2px !important; text-align: right !important; }
+  html:root:root body .os-cr .vrm-cr-brut { color: var(--n-v3-encre) !important; font: 600 15px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+  html:root:root body .os-cr .vrm-cr-couv { color: var(--n-v3-gris) !important; font: 400 12px/16px var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
+  html:root:root body .os-cr .os-cr-detail { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; gap: 8px 16px !important; margin: 0 0 12px 34px !important; padding: 0 !important; }
+  html:root:root body .os-cr .os-cr-detail > div { margin: 0 !important; }
+  html:root:root body .os-cr .os-cr-detail dt { color: var(--n-v3-gris) !important; font: 400 12px/16px var(--n-police) !important; margin: 0 !important; }
+  html:root:root body .os-cr .os-cr-detail dd { color: var(--n-v3-encre) !important; font: 500 14px/20px var(--n-police) !important; margin: 0 !important; font-variant-numeric: tabular-nums !important; }
+  html:root:root body .os-cr .vrm-cr-articles { list-style: none !important; margin: 0 0 12px 34px !important; padding: 0 !important; }
+  html:root:root body .os-cr .vrm-cr-plus { list-style: none !important; padding: 6px 0 4px !important; }
+}
+
+/* 4 · AUJOURD'HUI À L'ORDINATEUR = la maquette v4 de l'ordinateur (50-ordi-aujourdhui.jpg) : les composants du téléphone en deux
+   colonnes (src/natif/ecrans/Aujourdhui.jsx, `.n-v4-j-gauche` / `.n-v4-j-droite`), le reste dessous ; au téléphone les deux
+   enveloppes s'effacent (`display: contents`) : rien ne bouge. */
+@layer vrm-v3 {
+  html:root:root:root body .n-v4-j-gauche, html:root:root:root body .n-v4-j-droite { display: contents !important; }
+  @media (min-width: 1024px) {
+    html:root:root:root body .n-v4-journee { display: grid !important; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) !important; column-gap: 48px !important; align-items: start !important;
+      box-sizing: border-box !important; width: 100% !important; max-width: 1180px !important; margin: 0 auto !important; padding: 8px 40px 56px !important; }
+    html:root:root:root body .n-v4-journee > * { grid-column: 1 / -1 !important; min-width: 0 !important; }
+    html:root:root:root body .n-v4-journee > .n-v4-j-gauche { display: block !important; grid-column: 1 !important; }
+    html:root:root:root body .n-v4-journee > .n-v4-j-droite { display: block !important; grid-column: 2 !important; padding-top: 6px !important; }
+    html:root:root:root body .n-v4-journee > .n-v4-j-droite > .n-v4-duo { margin-top: 0 !important; }
+    html:root:root:root body .n-v4-journee > .n-v4-j-gauche > .n-v4-plein { max-width: 380px !important; }
+    html:root:root:root:root:root:root body .vrm-main .n-v4-journee > .n-tb-tete { box-sizing: border-box !important; width: 100% !important; margin: 0 0 12px !important; padding: 0 !important; }
+    html:root:root:root body .n-v4-journee > .n-tb-tete .n-tb-gauche { padding: 0 !important; margin: 0 !important; }
+    html:root:root:root body .n-v4-journee .n-v4-ind-seg { max-width: 420px !important; }   /* le rail Jour · Semaine · Mois : la largeur de ses mots, pas 1 100 px */
+  }
+}
+
+/* 5 · LES BOUTONS DE L'ORDINATEUR = CEUX DU TÉLÉPHONE (14 déc. — Julien : « regarde les finitions de merde des boutons, je veux que
+   ce soit pareil que l'iPhone »). Le dessin v4 des pilules et du grand bouton plein n'était posé que sous 760 px (v4.css) : à
+   l'ordinateur la pilule tombait à 32 px, 13 px de texte, sans fond. Les MÊMES déclarations, à toutes les largeurs (l'ordinateur ne
+   change que la mise en page, jamais le dessin d'un bouton). Banc : ordi-sobre P. */
+@layer vrm-v3 {
+@media (min-width: 760px) {
+  html:root:root:root:root:root:root body :is(.n-v3-pilule, .n-contour), html:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix {
+    box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: -4px 0 !important; padding: 0 15px !important; border: solid transparent !important; border-width: 4px 0 !important; border-radius: 999px !important;
+    background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important; color: var(--n-v3-pilule-texte) !important; font: 400 15px/18px var(--n-police) !important; letter-spacing: 0 !important; }
+  html:root:root:root:root:root:root body .n-v3-pilule.n-v3-rond { width: 44px !important; padding: 0 !important; margin: -4px !important; border-width: 4px !important; }
+  /* le <select> transparent d'une pilule à menu couvre la boîte de 44 (bord de 4, plus 6) : le focus clavier tombe sur ce qu'on voit */
+  html:root:root:root:root:root:root body .n-v3-pilule > .n-v3-pilule-choix { inset: -4px 0 !important; }
+  html:root:root:root:root:root:root body :is(.n-v3-pilule, .n-contour):is(.is-actif, [aria-pressed="true"]), html:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[aria-checked="true"] {
+    background: var(--n-v3-actif) !important; background-clip: padding-box !important; box-shadow: none !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
+  html:root:root:root:root:root:root body :is(.n-v3-pilule-n, .n-segmente[data-v3-forme="pilules"] .n-segmente-n) { opacity: 1 !important; color: var(--n-v3-faible) !important; font-size: 15px !important; font-weight: 400 !important; }
+  /* sur la pilule ACTIVE (pleine d'encre) le nombre prend la couleur du libellé : le gris faible y tombait à 3,5:1 (onglets-v3 V7) */
+  html:root:root:root:root:root:root body :is(.n-v3-pilule:is(.is-actif, [aria-pressed="true"]) .n-v3-pilule-n, .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[aria-checked="true"] .n-segmente-n) { color: var(--n-v3-sur-actif) !important; }
+  html:root:root:root:root:root:root body .n-v3-pilules, html:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"] { gap: 8px !important; }
+  html:root:root:root:root:root:root body .n-v3-pilule.n-v3-grand, html:root:root:root:root:root:root body .vrm-main:not([data-espace="autres"]) .n-bouton[data-n-variante="plein"] {
+    height: 54px !important; min-height: 54px !important; border: 0 !important; border-radius: 27px !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font: 600 16px/20px var(--n-police) !important; box-shadow: none !important; }
+}
+}
+
+/* 6 · LE ROND DE TÊTE (chercher, cloche, actualiser) = celui du téléphone (v3.css 414-421 + v4.css 204) : 44 au doigt, 38 peint,
+   rayon 999, fond surface, aucun contour. Au téléphone il est peint par ::before (inset 3) ; ici par 3 px transparents. */
+@layer vrm-v3 {
+@media (min-width: 760px) {
+  html:root:root:root:root:root:root body .vrm-app-shell :is(.n-bouton-icone-seule.n-tb-rond, .n-bouton-icone-seule[aria-label]:not(.n-tt-bouton-icone), .n-v3-pilule.n-v3-rond) {
+    box-sizing: border-box !important; width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important;
+    border: 3px solid transparent !important; border-radius: 999px !important; background: var(--n-v3-surface) !important; background-clip: padding-box !important;
+    box-shadow: none !important; color: var(--n-v3-icone) !important; }
+  html:root:root:root:root:root:root body .vrm-app-shell :is(.n-bouton-icone-seule.n-tb-rond, .n-bouton-icone-seule[aria-label]:not(.n-tt-bouton-icone), .n-v3-pilule.n-v3-rond)::before { content: none !important; }
+  html:root:root:root:root:root:root body .vrm-app-shell :is(.n-bouton-icone-seule.n-tb-rond, .n-bouton-icone-seule[aria-label]:not(.n-tt-bouton-icone)) svg { width: 18px !important; height: 18px !important; }
+}
+}
+
+/* 7 · ARGENT À L'ORDINATEUR (14 déc. — photo de Julien : trois blocs pas sur la même grille, un graphique vide de 260 px).
+   La vue du téléphone, en UNE colonne de lecture de 880 px alignée sur le titre : le bénéfice et le reçu côte à côte, le
+   graphique, par site, ce qui sort, à venir, annulées — l'ordre du téléphone. Un graphique sans vente (jamais publié, ou 0 vente)
+   se replie à 120 px : sa phrase reste (banc argent-graphiques), le vide ne prend plus la moitié de l'écran. */
+@layer vrm-v3 {
+@media (min-width: 1024px) {
+  html:root:root:root body .vrm-main .vrm-argent-partie { max-width: 880px !important; margin-inline: auto !important; }
+  html:root:root:root body .n-v4a-haut { display: block !important; }
+  html:root:root:root body .n-v4a-haut > :is(.n-v4a-haut-g, .n-v4a-haut-d) { display: contents !important; }
+  html:root:root:root body .n-v4a-tete2 { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 0 16px !important; align-items: stretch !important; margin: 0 0 28px !important; }
+  /* deux TUILES égales : la même surface, le même rayon (22, la carte du téléphone), le même retrait, les sommets alignés */
+  html:root:root:root body .n-v4a-tete2 > :is([data-arg-heros], [data-arg-recu-liste]) { box-sizing: border-box !important; margin: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; border: 0 !important; box-shadow: none !important; }
+  html:root:root:root body .n-v4a-tete2 > [data-arg-heros] { padding: 16px 18px !important; }
+  html:root:root:root body .n-v4a-tete2 > [data-arg-recu-liste] { padding: 0 18px !important; align-content: center !important; }
+  html:root:root:root body .n-v4a-haut :is(.n-v4a-b-site, .n-v4a-b-sorties, .n-v4a-b-avenir, .n-v4a-b-annulees) { margin-top: 28px !important; }
+  html:root:root:root body .n-v4a-haut .n-v4a-b-site .n-v4a-par-site { margin-top: 0 !important; }
+}
+}
+
+/* 8 · DANS UNE FEUILLE, LA BARRE DES SITES NE COLLE PAS (14 déc. — capture du coordinateur, Stock → « ⋯ » → Tout le stock, 390) :
+   la barre « Vinted · comptes » de l'écran (`.n-fsc-colle`, inventaire.css) colle à 52 px — la hauteur de la barre du haut de la
+   PAGE. Dans une feuille il n'y a pas cette barre : elle restait suspendue à 52 px sous le titre de la feuille, sur une bande du fond
+   de page, et cachait les cases 5 / 0 / 0 au défilement. Dans une feuille elle défile avec le reste, sans fond propre. Banc :
+   ordi-sobre F. */
+@layer vrm-v3 {
+  html:root:root:root body :is(.n-feuille, [data-n-feuille]) :is(.n-fsc-colle, .n-tt-colle, .n-vn-colle) { position: static !important; top: auto !important; background: transparent !important; box-shadow: none !important; }
+}
+
+/* 9 · LA COLONNE DE LECTURE, CENTRÉE (14 déc., coordinateur : « elle colle à gauche, la moitié droite est vide »). À l'ordinateur,
+   chaque écran principal pose son contenu dans une colonne de 880 px au CENTRE de la zone principale, le titre au-dessus ; Messages
+   (liste + conversation) dans 1 180 ; Aujourd'hui garde ses deux colonnes de 1 180 (§4). Les ronds de la tête suivent le bord droit
+   de la colonne. Banc : ordi-sobre C. */
+@layer vrm-v3 {
+@media (min-width: 1024px) {
+  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="achats"], [data-ecran="garage"], [data-ecran="settings"], [data-ecran="vintedaccounts"]) { --os-col: 880px; }
+  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="messages"], [data-ecran="ventes"], [data-ecran="annonces"]) { --os-col: 1180px; }   /* les tableaux (§15) et la conversation */
+  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="achats"], [data-ecran="garage"], [data-ecran="settings"], [data-ecran="vintedaccounts"], [data-ecran="messages"]) > :not(.vrm-barre-haut):not(.vrm-fraicheur-hote):not(.vrm-ecrans-gardes),
+  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="achats"], [data-ecran="garage"], [data-ecran="settings"], [data-ecran="vintedaccounts"], [data-ecran="messages"]) > .vrm-ecrans-gardes > .vrm-ecran-vivant > * {
+    box-sizing: border-box !important; width: auto !important; max-width: var(--os-col) !important; margin-inline: auto !important; }
+  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="achats"], [data-ecran="garage"], [data-ecran="settings"], [data-ecran="vintedaccounts"], [data-ecran="messages"]) > .vrm-barre-haut {
+    right: max(32px, calc((100% - var(--os-col)) / 2)) !important; }
+}
+}
+
+/* 10 · UN GRAPHIQUE SANS VENTE = UNE PHRASE (14 déc., décision du coordinateur : une seule phrase « Ouvre Ventes une fois »). Jamais
+   publié ou 0 vente : ni axe pointillé ni barres ; sa phrase seule, à gauche, en haut de la zone du graphique.
+   ⚠️ La zone GARDE sa hauteur (150 / 260 px) : « rien » n'est connu qu'APRÈS la 1re image (la zone réservée l'est avant) ; la
+   resserrer faisait remonter tout ce qui est dessous de 262 px pendant le chargement (onglets-v3 V1, rouge en CI, mesuré au
+   ralenti ×6 : réserve 260 px à 10 s, « rien » à 13 s). Mieux vaut une zone calme qu'un écran qui saute. */
+@layer vrm-v3 {
+  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] :is(.n-v4a-gr-barres, .n-v4a-gr-axe, .n-v4a-gr-base, .n-v4a-gr-benef) { display: none !important; }
+  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-vide { top: 8px !important; right: auto !important; text-align: left !important; }
+  /* la raison d'un bénéfice inconnu, sous « Pourquoi ? », dans la tuile (sans le retrait des cartes) */
+  html:root:root:root body [data-arg-heros] .n-pourquoi { padding: 0 !important; margin: 0 !important; }
+}
+
+/* 11 · LA BARRE LATÉRALE AU LANGAGE DU TÉLÉPHONE (14 déc.) : « Nouveau » = la pilule ; une entrée = le texte d'une rangée (16, 400),
+   l'active sur la surface d'une carte ; un titre de groupe = le `Lab` (13, 400, gris). Hauteurs inchangées (la colonne tient à 900). */
+@layer vrm-v3 {
+@media (min-width: 760px) {
+  html:root:root:root:root body .n-laterale .n-laterale-entree { font: 400 16px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; border-radius: 14px !important; letter-spacing: 0 !important; }
+  html:root:root:root:root body .n-laterale .n-laterale-entree:is([aria-current="page"], .is-actif) { background: var(--n-v3-surface) !important; font-weight: 600 !important; }
+  html:root:root:root:root body .n-laterale .n-laterale-titre { font: 400 13px/16px var(--n-police) !important;   /* 16 px de ligne (comme avant) : à 900 px de haut toute la colonne tient sans défiler (navigation-tache J) */ color: var(--n-v3-gris) !important; letter-spacing: 0 !important; text-transform: none !important; }
+  html:root:root:root:root:root:root:root body .n-laterale .n-laterale-plus.n-laterale-plus { box-sizing: border-box !important; flex: none !important; min-width: max-content !important; height: 44px !important; min-height: 44px !important; margin: -4px 0 !important; padding: 0 12px !important;
+    border: solid transparent !important; border-width: 4px 0 !important; border-radius: 999px !important; background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important;
+    color: var(--n-v3-pilule-texte) !important; font: 400 15px/18px var(--n-police) !important; letter-spacing: 0 !important; }
+}
+}
+
+/* 12 · LES RETRAITS (14 déc.) : « Ce qui rapporte le plus » avait ses rangées collées au bord de la carte ; « Tout le stock » (feuille,
+   390) son contenu collé au bord de l'écran. 16 px, la gouttière du téléphone. */
+@layer vrm-v3 {
+  html:root:root:root body .os-cr :is(.os-cr-axes, .vrm-cr-liste, .vrm-cr-vide) { margin-inline: 16px !important; }
+  html:root:root:root body .n-feuille[data-v4st-liste] .n-feuille-corps > .sr-ecran { box-sizing: border-box !important; padding-inline: 16px !important; }
+}
+
+/* 13 · DANS LA COLONNE CENTRÉE (14 déc.) : la partie d'Argent prend toute la colonne (elle rétrécissait à son contenu, 523 px, sous un
+   titre aligné ailleurs) ; Achats sans rien à droite = la liste sur toute la colonne (plus 500 px et un vide de 360). */
+@layer vrm-v3 {
+@media (min-width: 1024px) {
+  html:root:root:root:root body .vrm-main .vrm-finance-page > .vrm-argent-partie { flex: 1 1 auto !important; align-self: stretch !important; width: 100% !important; max-width: none !important; margin-inline: 0 !important; }
+  html:root:root:root:root body .vrm-main .av3-colonnes.av3-sans-droite { grid-template-columns: minmax(0, 1fr) !important; }
+  html:root:root:root:root body .vrm-main .av3-colonnes.av3-sans-droite > .av3-droite { display: none !important; }
+}
+}
+
+/* 14 · LE BOUTON BLANC À L'ORDINATEUR (14 déc.) : au téléphone il prend la largeur de l'écran ; dans la colonne de 880, un bouton
+   blanc de 880 px criait (« + Ajouter un compte », Mes comptes). Le même plafond qu'Aujourd'hui : 380 px, à gauche. */
+@layer vrm-v3 {
+@media (min-width: 1024px) {
+  html:root:root:root:root body .vrm-main :is(.n-v4-plein, .n-v3-pilule.n-v3-grand) { max-width: 380px !important; }
+}
+}
+
+/* 15 · LES TABLEAUX DE VENTES ET D'ANNONCES (14 déc., 3e tour du coordinateur) — dans 1 180 px (§9) :
+   · chaque rangée de filtres sur UNE ligne : les sites, puis les états (« Retours et litiges » n'est plus coupé : la bande de 560 px
+     tombe), « Comptes · Tous » après les sites, sur leur ligne, AU BOUT de la ligne (pas collé au dernier site : un site lu après
+     la 1re image ajoute sa pilule et poussait « Comptes » de 143 px — onglets-v3 V1, rouge en CI le 15 déc.) ;
+   · le tableau : l'article prend 40 %, les autres colonnes se partagent le reste (plus de « Achat N° Prix Statut » serrés à droite
+     d'un grand vide) ; une rangée de 64 px et 16 px de chaque côté, comme une rangée du téléphone ; vignette de 44 ;
+   · une colonne de nombres (alignée à droite) pose son ↕ AVANT son nom : le nom finit au bord des nombres.
+   Banc : ordi-sobre W (une ligne par groupe, rien de coupé), H (en-tête au droit de sa colonne, ± 4 px). */
+@layer vrm-v3 {
+@media (min-width: 1024px) {
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-vt-segment { max-width: none !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-vt-segment-seul .n-segmente { flex: 0 1 auto !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-outils { flex-wrap: nowrap !important; }
+  /* l'article : 40 % au plus, jamais une largeur imposée par son titre (`max-width: 0` : 180 px au moins, il s’abrège en « … » plutôt que de pousser le
+     tableau hors de l'écran — 1 280 px, volet d'une vente ouvert ; banc ventes-largeur) */
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table :is(.n-tt-th-article, .n-tt-td-article) { width: 40% !important; min-width: 180px !important; max-width: 0 !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-article { max-width: none !important; }
+}
+@container tt (min-width: 1100px) {
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table :is(.n-tt-th, .n-tt-td):not(.n-tt-th-case, .n-tt-td-case, .n-tt-th-menu, .n-tt-td-menu) { padding-inline: 16px !important; }
+}
+@media (min-width: 1024px) {
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-td { height: 64px !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-td-article .n-vignette { flex: 0 0 44px !important; width: 44px !important; height: 44px !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-th[data-tt-num="1"] .n-tt-tri { flex-direction: row-reverse !important; }
+  /* (15 déc., avec « Relier » sans cadre de main, #2083) la cible de 44 px garde son icône au centre : le trait visible commençait 14 px
+     après le bord de la colonne. La cible avance de 14 px dans la marge de la cellule (16 px) : l'icône est au droit de « Achat ». */
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-td .n-vt-achat[data-vt-achat="libre"] > .n-vt-relier:first-child { margin-inline-start: -14px !important; }
+}
+}
+
+/* 16 · ARGENT, LA LIGNE DES PILULES ET SON « ⋯ » SUR LE MÊME AXE (14 déc.) : la rangée portait 10 px de marge basse (et la bande -6 px)
+   ⇒ le « ⋯ » tombait 10 px sous le centre des pilules. Banc : ordi-sobre X (± 2 px). ⚠️ Le « — » d'un bénéfice inconnu GARDE la
+   hauteur du nombre (64 px, v4.css) : le resserrer faisait sauter la page quand le nombre arrivait (onglets-v3 V1). */
+@layer vrm-v3 {
+@media (min-width: 1024px) {
+  html:root:root:root:root:root body .vrm-main .n-v4a-barre > .n-v3-pilules { padding-bottom: 0 !important; align-self: center !important; }
+  html:root:root:root:root:root body .vrm-main .n-v4a-barre > .n-v3-pilules > .n-segmente { margin-block: 0 !important; padding-bottom: 0 !important; }
+}
+}
+
+/* 17 · LA CELLULE « LIAISON » D'ANNONCES (14 déc.) : dans la colonne de 1 180, la proposition prend sa forme de tableau (`cellule`) ;
+   ses boutons « Autre… » et « Que sur ce site » dessinent 36 px — leur zone de toucher va à 44 (4 px invisibles dessus et dessous).
+   Banc : liaison-sites R1 « cibles ≥ 44 px ». */
+@layer vrm-v3 {
+  html:root:root:root body .n-eg-prop[data-eg-prop-forme="cellule"] :is([data-eg-autre], [data-eg-propre]) { position: relative !important; }
+  html:root:root:root body .n-eg-prop[data-eg-prop-forme="cellule"] :is([data-eg-autre], [data-eg-propre])::before { content: "" !important; position: absolute !important; top: -4px !important; bottom: -4px !important; left: 0 !important; right: 0 !important; }
+}

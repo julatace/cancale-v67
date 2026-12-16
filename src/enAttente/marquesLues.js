@@ -12,6 +12,10 @@ export async function lireMarquesLues() {
   const { lireTout, AUTH } = await import('../App.jsx');
   const o = AUTH.user && AUTH.user.id ? `&owner=eq.${encodeURIComponent(AUTH.user.id)}` : '';
   let rows; try { rows = await lireTout(`id=like.photo_marque_*${o}&select=id,m:data->payload->marques`); } catch (_) { return null; }
+  return marquesVintedDe(rows);
+}
+// (15 déc., numeros-filigrane) La règle, pure : scripts/audit-numeros-filigrane.cjs l'exécute sur ce que le vrai background.js écrit.
+export function marquesVintedDe(rows) {
   if (!Array.isArray(rows)) return null;
   const out = {};
   for (const r of rows) {

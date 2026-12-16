@@ -10,8 +10,8 @@
 //    · « annules »   — annulé ou remboursé SANS retour ni litige : par SON n° de transaction (les lignes « annulé » du bloc,
 //                      src/annulesRetours.js) ou par SA ligne ;
 //    · « retours »   — Retours et litiges : à renvoyer (retour demandé, bordereau de retour reçu), litige ouvert, colis pas
-//                      retiré reparti chez le vendeur (« X € à revenir » tant qu'il n'est pas remboursé). UN RETOUR REMBOURSÉ
-//                      Y RESTE (dit « remboursé »). Le retour se prouve par SON n° (`retoursTx` : les lignes « retour » du
+//                      retiré reparti chez le vendeur (« X € à revenir » tant qu'il n'est pas remboursé). (14 déc.) UN
+//                      REPARTI REMBOURSÉ VA DANS « ANNULÉS » (Julien). Le retour se prouve par SON n° (`retoursTx` : les lignes « retour » du
 //                      bloc) ou par SA ligne (`etape.retour`, `etape.litige`, `etape.nonRetire`) ; il PRIME sur l'annulation.
 //  ⚠️ UN ACHAT ANNULÉ OU EN RETOUR N'EST JAMAIS « À RETIRER » : un colis du point relais dont le n° de transaction (SON identité,
 //  posée par `rangeeRetrait` — jamais le titre, le lieu ou la date) est celui d'un tel achat sort des colis à retirer. Un colis
@@ -30,7 +30,9 @@ export { CASES_ACHATS, CASE_DEFAUT, lireCaseAchats, ecrireCaseAchats, copieDAutr
 const STATUTS_RETOUR = new Set(['retourne', 'renvoyer']);
 // SA ligne dit-elle un retour ou un litige ? (`etapeAchat` : `retour` = à renvoyer, `litige`, `nonRetire` = pas retiré, reparti —
 // « retourne » tant que l'argent n'est pas revenu, « rembourse » ensuite : le retour remboursé reste un retour.)
-export const ligneEnRetour = (l) => !!l && (STATUTS_RETOUR.has(l.statut) || !!(l.etape && (l.etape.retour || l.etape.litige || l.etape.nonRetire)));
+// (14 déc., Julien : « si c'est marqué remboursé tu les classes dans achat annulé ») Un colis pas retiré, reparti ET remboursé
+// (`nonRetire === 'rembourse'`, prouvé) n'est plus un retour : il est dans « Annulés ». Seul « retourne » (l'argent attendu) reste ici.
+export const ligneEnRetour = (l) => !!l && (STATUTS_RETOUR.has(l.statut) || !!(l.etape && (l.etape.retour || l.etape.litige || (l.etape.nonRetire && l.etape.nonRetire !== 'rembourse'))));
 // Un litige SEUL (rien de renvoyé, rien de reparti) : son colis, s'il est encore au point, reste à retirer.
 const litigeSeul = (l) => !!(l && l.etape && l.etape.litige && !l.etape.nonRetire && l.statut !== 'retourne');
 // La sorte d'un retour, pour l'en-tête de son groupe : 'litige' · 'renvoyer' · 'reparti'.
