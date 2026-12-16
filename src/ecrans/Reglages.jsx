@@ -4031,7 +4031,7 @@ function FermerCompte({ onExporter }) {
               <div data-supprimer-quand={info.vide ? 'tout-de-suite' : 'dans-30-jours'} style={txt}>
                 {info.vide
                   ? tr('sup.vide')
-                  : trj('sup.grace', { duree: <b data-supprimer-duree={info.graceJours || 30} style={{ color: C.text }}>{tr('sup.graceDuree', { n: info.graceJours || 30 })}</b> })}
+                  : trj('sup.grace', { duree: <strong data-supprimer-duree={info.graceJours || 30} style={{ color: C.text, fontWeight: 600 }}>{tr('sup.graceDuree', { n: info.graceJours || 30 })}</strong> })}
               </div>
               {info.prevueSu === false && <div data-supprimer-prevue="pas-su" style={{ ...txt, marginTop: 6, color: C.warn }}>{tr('sup.prevuePasSu')}</div>}
 
@@ -4040,7 +4040,7 @@ function FermerCompte({ onExporter }) {
               <div data-supprimer-preuve={preuve.cas}>
                 {recente && (
                   <div data-supprimer-recent="" style={{ ...txt, color: C.text, marginTop: 4 }}>
-                    {preuve.cas === 'oauth-recent' && preuve.oauth.length === 1 ? tr('sup.recentAvec', { nom: nomFournisseur(preuve.oauth[0]) }) : tr('sup.recent')} {trj('sup.taper', { mot: <b data-supprimer-mot="" style={{ color: C.text }}>{MOT_SUPPRIMER}</b> })}
+                    {preuve.cas === 'oauth-recent' && preuve.oauth.length === 1 ? tr('sup.recentAvec', { nom: nomFournisseur(preuve.oauth[0]) }) : tr('sup.recent')} {trj('sup.taper', { mot: <strong data-supprimer-mot="" style={{ color: C.text, fontWeight: 600 }}>{MOT_SUPPRIMER}</strong> })}
                     <div data-supprimer-reste={Math.ceil(preuve.resteMs / 60000)} style={{ ...txt, fontSize: 12, marginTop: 2 }}>{tr('sup.reste', { n: Math.max(1, Math.ceil(preuve.resteMs / 60000)) })}</div>
                   </div>
                 )}
@@ -4060,7 +4060,7 @@ function FermerCompte({ onExporter }) {
                 )}
                 {(recente || champMdp) && (
                   <label style={{ display: 'block', ...txt, marginTop: 10 }}>
-                    {trj('sup.taperMaj', { mot: <b data-supprimer-mot="" style={{ color: C.text }}>{MOT_SUPPRIMER}</b> })}
+                    {trj('sup.taperMaj', { mot: <strong data-supprimer-mot="" style={{ color: C.text, fontWeight: 600 }}>{MOT_SUPPRIMER}</strong> })}
                     <input type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={tape} onChange={(e) => setTape(e.target.value)}
                       data-fermer-confirmation="" aria-label={tr('sup.taperAria', { mot: MOT_SUPPRIMER })} style={champ}/>
                   </label>
