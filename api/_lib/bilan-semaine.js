@@ -239,7 +239,7 @@ export function calculerBilan(e) {
 
   // ── REÇU : `ventesDeclarables`, au jour du VERSEMENT ──
   if (e.versements == null && vintedLisible) {
-    out.recu = { etat: 'pas-su', eur: 0, manque: ['dates de versement illisibles'] };
+    out.recu = { etat: 'pas-su', eur: 0, manque: ['dates de réception illisibles'] };
   } else {
     const vd = ventesDeclarables({ vinted, lbc, ebay, vestiaire, exclu: vintedLisible ? (o) => compteEcarte(o && o._acc && o._acc.vinted_user_id, horsTotaux, e.panneau, e.regle) : undefined, excluAutre, versements: e.versements || {}, importees, main });
     let r = 0;
@@ -247,7 +247,7 @@ export function calculerBilan(e) {
     const manqueRecu = [...manque];
     // Une vente versée hors de la semaine, ou vendue APRÈS elle, ne peut pas y manquer.
     manqueRecu.push(...phraseNc((vd.ecartees || []).filter((x) => x && x.manque && (x.ts ? dansSemaine(x.ts, debut, fin) : !(x.tsVente && x.tsVente >= fin)))));
-    if (vd.aDater.length) manqueRecu.push(`${vd.aDater.length} vente${vd.aDater.length > 1 ? 's' : ''} finalisée${vd.aDater.length > 1 ? 's' : ''} sans date de versement`);
+    if (vd.aDater.length) manqueRecu.push(`${vd.aDater.length} vente${vd.aDater.length > 1 ? 's' : ''} finalisée${vd.aDater.length > 1 ? 's' : ''} sans date de réception`);
     out.recu = { etat: manqueRecu.length ? 'partiel' : 'su', eur: Math.round(r * 100) / 100, manque: manqueRecu };
   }
 

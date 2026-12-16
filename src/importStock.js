@@ -53,7 +53,7 @@ export const OBLIGATOIRES = { stock: [], ventes: ['date', 'prix'] };
 export const UN_DES = { stock: ['numero', 'titre'], ventes: [] };
 export const NOMS = {
   stock: { numero: 'N°', titre: 'Description', marque: 'Marque', taille: 'Taille', prix: "Prix d'achat", date: "Date d'achat", annonce: "Identifiant d'annonce", lien: "Lien de l'annonce", emplacement: 'Emplacement', notes: 'Notes', '': 'Ignorer' },
-  ventes: { date: 'Date de vente', titre: 'Description', prix: 'Prix de vente', plateforme: 'Plateforme', versement: 'Date de versement', ref: 'N° de commande', numero: 'N°', '': 'Ignorer' },
+  ventes: { date: 'Date de vente', titre: 'Description', prix: 'Prix de vente', plateforme: 'Plateforme', versement: 'Date de réception', ref: 'N° de commande', numero: 'N°', '': 'Ignorer' },
 };
 export const champsDe = (mode) => (mode === 'ventes' ? CHAMPS_VENTES : CHAMPS_STOCK);
 
@@ -266,8 +266,8 @@ export function creerApercu(mode, { rows, colonnes, numeroDe = null, numeroPris 
     else if (!p.prix) L.notes.push('montant vide : hors des totaux');
     const vBrut = val(r, 'versement');
     const versement = I.versement >= 0 && String(vBrut == null ? '' : vBrut).trim() !== '' ? dateDuFichier(vBrut) : '';
-    if (I.versement >= 0 && String(vBrut == null ? '' : vBrut).trim() !== '' && !versement) L.notes.push('date de versement illisible : à dater');
-    else if (!versement) L.notes.push('sans date de versement : à dater, dans aucun mois');
+    if (I.versement >= 0 && String(vBrut == null ? '' : vBrut).trim() !== '' && !versement) L.notes.push('date de réception illisible : à dater');
+    else if (!versement) L.notes.push('sans date de réception : à dater, dans aucun mois');
     const idl = idLu(plateforme, refBrute);
     if (idl && refsLues && refsLues.has(idl)) return { ...L, etat: 'double', raison: `Déjà lue par VRM sur ${plateforme} (même n° de commande)`, apercu };
     if (ref && refsImportees && refsImportees.has(plateforme + '|' + ref)) return { ...L, etat: 'double', raison: 'Déjà importée (même n° de commande)', apercu };

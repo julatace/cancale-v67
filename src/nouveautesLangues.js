@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica a mano: più articoli', 'Prima / dopo, foto pronte in anticipo, contatore; niente angoli bianchi.'],
     de: ['Von Hand neu einstellen: mehrere Artikel', 'Vorher / nachher, Fotos vorab bereit, Zähler; keine weißen Ecken.'],
   },
+  'argent-recu-mots': {
+    en: ['Sold on, money received on', 'The month counts completed sales, never bank transfers.'],
+    es: ['Vendida el, dinero recibido el', 'El mes cuenta las ventas finalizadas, nunca las transferencias.'],
+    it: ['Venduta il, soldi ricevuti il', 'Il mese conta le vendite concluse, mai i bonifici.'],
+    de: ['Verkauft am, Geld erhalten am', 'Der Monat zählt abgeschlossene Verkäufe, nie Überweisungen.'],
+  },
   'revue-parfaite-c': {
     en: ['E-mails, Favourites, Settings: small flaws fixed', 'Texts translated, edges aligned, never “0” when unknown.'],
     es: ['Correos, Favoritos, Ajustes: pequeños fallos corregidos', 'Textos traducidos, bordes alineados, nunca «0» si no se sabe.'],

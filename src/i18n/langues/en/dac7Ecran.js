@@ -9,7 +9,7 @@ export default {
   "d7.comptes": {"one": "{n} account", "other": "{n} accounts"},
   "d7.exclus": "Not counted, left out of your totals: {liste}",
   "d7.v.atteint": "Above the threshold",
-  "d7.v.atteintSi": "Above if sales without a payout date count",
+  "d7.v.atteintSi": "Above if sales with no receipt date count",
   "d7.v.sous": "Below the threshold",
   "d7.v.pasSur": "Not sure yet",
   "d7.v.pasLues": "Sales not read",

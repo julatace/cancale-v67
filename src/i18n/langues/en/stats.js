@@ -23,7 +23,7 @@ export default {
   "stats.ventesEnregistrees": "Sales recorded ·",
   "stats.aujourdHui": "today",
   "stats.mois": "this month",
-  "stats.ventesFaitesToutes": "Sales made, all platforms, before payout. Completed turnover and money received stay separate.",
+  "stats.ventesFaitesToutes": "Sales made, all platforms, before the money is received. Completed revenue and money received stay separate.",
   "stats.ventesOntPu": "Sales couldn’t be read. The amounts remain unknown.",
   "stats.totalPartielSans": "Partial total, without {x}: sales not read.",
   "stats.stockVolumeVentes": "Stock and sales volume",
@@ -308,6 +308,6 @@ export default {
   "stats.vcFin.aucune": "no completed sale yet",
   "stats.vcFin.pasSur": {"one": "{n} completed sale with an uncertain amount", "other": "{n} completed sales with an uncertain amount"},
   "stats.vcFin.auMoins": {"one": "at least: {n} completed sale with an uncertain amount, not in the total", "other": "at least: {n} completed sales with an uncertain amount, not in the total"},
-  "stats.vcFin.lu": "completed sales (amount paid out)",
+  "stats.vcFin.lu": "completed sales (amount received)",
   "stats.totalAuMoins": "at least: sales with an uncertain amount are not in the total",
 };

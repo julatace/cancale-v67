@@ -36,7 +36,7 @@ export default {
   "pa.loupe.etapeVc.controle": "Prüfung durch Vestiaire",
   "pa.loupe.etapeVc.livree": "an Käufer geliefert",
   "pa.loupe.etapeVc.terminee": "abgeschlossen",
-  "pa.loupe.etapeVc.versee": "Geld ausgezahlt",
+  "pa.loupe.etapeVc.versee": "Geld erhalten",
   "pa.loupe.etapeVc.annulee": "storniert oder zurückgeschickt",
   "pa.loupe.etapeVc.pas-dit": "Status nicht angegeben",
   "pa.loupe.etatLbc.active": "online",
