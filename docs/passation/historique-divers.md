@@ -3710,7 +3710,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, republier-modes)
 
-
+- **15 déc. · Achats dans Ma journée (stats-achats-2)** : section « Achats » (tuiles, période de la page), plus de feuille à part ; coefficient ESTIMÉ par marque LUE par défaut (repli < 5 dit), jamais le prix d'un article ; parcours avant le calcul (relier ? comptes ?) ; « Dépense » dans le « + » · `docs/passation/2026-12-15-stats-achats.md` · geste : aucun.
 
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, dates-argent, fusion 3)
 
@@ -3723,5 +3723,13 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, repub-main-photos-3)
 
 - **15 déc. · Argent reçu, pas « versement » (dates-argent)** : textes en 5 langues « Vendue le · Argent reçu le · en attente » (virement = la banque, « versement libératoire » gardé) ; eBay daté à la commande payée, jamais au virement vers la banque ; « Pourquoi ? » de Combien je déclare ; `audit-argent-recu` · `docs/passation/2026-12-15-dates-argent.md` · geste : aucun.
+
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
+
+- **15 déc. · Reprise partout (reprise-partout)** : rechargée, l'app rouvre 32 feuilles et parcours (conversation, scanner, séries Relier, Modifier les articles, Paramètres, Stock, Organisation, Favoris…) par identité, lieu, 30 min, rien rejoué · `docs/passation/2026-12-15-reprise-partout.md` · geste : aucun.
+
+- **15 déc. · Republier à la main : plus de coins blancs, plusieurs articles guidés, retouches montrées (repub-main-photos)** : photo tournée agrandie juste assez (`couvrirRotation`, app = extension 5.658) ; la file des articles gardée au rechargement (identités) et visible « Article 2/3 · N° 13 » ; 5 retouches modérées rendues sur SA photo, filigrane toujours relu ; feuille au langage v4, étapes repliées, avant/après, photos des suivants préparées d'avance, compteur mesuré, kit marqué, reprise à chaque étape · `docs/passation/2026-12-15-repub-main-photos.md` · geste : installer 5.664.0.

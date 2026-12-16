@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'repub-main-photos': {
+    en: ['Relist by hand: several items', 'Before / after, photos ready in advance, counter; no white corners.'],
+    es: ['Republicar a mano: varios artículos', 'Antes / después, fotos listas de antemano, contador; sin esquinas blancas.'],
+    it: ['Ripubblica a mano: più articoli', 'Prima / dopo, foto pronte in anticipo, contatore; niente angoli bianchi.'],
+    de: ['Von Hand neu einstellen: mehrere Artikel', 'Vorher / nachher, Fotos vorab bereit, Zähler; keine weißen Ecken.'],
+  },
   'reprise-partout': {
     en: ['Reloaded, the app returns where you were', 'Sheet, step, conversation, sub-page: everything reopens.'],
     es: ['Recargada, la app vuelve donde estabas', 'Hoja, paso, conversación, subpágina: todo se reabre.'],
