@@ -195,7 +195,7 @@ const relevePR = (sel) => {
       dit(S && S.pts.map((x) => x.n).join(',') === '3,2,1' && S.pts.map((x) => x.part).join(',') === '23.1,15.4,7.7', `P1 classement 3 · 2 · 1, parts 23,1 · 15,4 · 7,7 (${S && S.pts.map((x) => x.n + ':' + x.part).join(' ')})`, S && S.pts);
       // (16 déc., revue) le même nombre n'est écrit qu'UNE fois : « 13 colis » nulle part (13 au centre du donut seul), la part
       // de A (23,1 %) une seule fois tant qu'aucun point n'est ouvert.
-      const TX1 = await pg.evaluate(() => { const s = document.querySelector('[data-achats-pr]'); return s ? s.innerText.replace(/\s+/g, ' ') : ''; });
+      const TX1 = await pg.evaluate(() => { const s = document.querySelector('[data-achats-pr]'); if (!s) return ''; const c = s.cloneNode(true); c.querySelectorAll('svg').forEach((e) => e.remove()); c.style.cssText = 'position:absolute;left:-9999px;width:' + s.offsetWidth + 'px'; s.parentNode.appendChild(c); const t = c.innerText.replace(/\s+/g, ' '); c.remove(); return t; });   // hors du donut (son « 13 » est le seul)
       dit(!/\b13 colis\b/.test(TX1) && (TX1.match(/23,1/g) || []).length === 1, `P1 chaque nombre une fois (« 13 colis » ${/\b13 colis\b/.test(TX1) ? 'écrit' : 'absent'}, 23,1 × ${(TX1.match(/23,1/g) || []).length})`);
       dit(S && S.histo === '0,1,1,1,0,0,0', `P1 répartition des temps d'acheminement (${S && S.histo})`, S);
       await pg.click('[data-achats-pr] [data-pr-point="id:vinted:107232"] .n-pr-rang').catch(() => {});

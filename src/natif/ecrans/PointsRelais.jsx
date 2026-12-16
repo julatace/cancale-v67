@@ -186,8 +186,8 @@ export default function PointsRelais({ lignes, depuisStats = false, enTete = tru
       <li className="n-pr-point" data-pr-point={x.cle} data-pr-n={String(x.n)} data-pr-part={x.part == null ? '' : String(x.part)} data-pr-nr={String(x.nonRetires)} data-choisi={ouv ? '' : undefined}>
         <button type="button" className="n-pr-rang" data-pr-leg={x.cle} aria-expanded={ouv} aria-pressed={ouv} onClick={() => choisir(x.cle)}>
           <span className={`n-pr-pastille ${i == null ? 'n-pr-part-autres' : classePart(x.cle, i)}`} aria-hidden="true"/>
-          <span className="n-pr-quoi"><span className="n-pr-nom">{titrePoint(x)}</span><span className="n-pr-ville">{[x.nom ? x.rue : '', ville(x)].filter(Boolean).join(', ')}</span></span>
-          {S.plusUtilise === x.cle ? <span className="n-pr-etiquette" data-pr-plus-utilise={x.cle}>{tr('pr.plusUtilise')}</span> : <span/>}
+          <span className="n-pr-quoi"><span className="n-pr-nom">{titrePoint(x)}</span>
+            <span className="n-pr-ville">{S.plusUtilise === x.cle ? <span className="n-pr-etiquette" data-pr-plus-utilise={x.cle}>{tr('pr.plusUtilise')}</span> : null}{[x.nom ? x.rue : '', ville(x)].filter(Boolean).join(', ')}</span></span>
           <b className="n-pr-n">{nombre(x.n)}</b><small className="n-pr-pct">{p(x.part)}</small>
         </button>
         {ouv ? <Detail x={x}/> : null}
@@ -221,14 +221,14 @@ export default function PointsRelais({ lignes, depuisStats = false, enTete = tru
           {autres ? <li className="n-pr-point n-pr-groupe">
             <button type="button" className="n-pr-rang" data-pr-leg="autres" aria-expanded={autresOuverts} onClick={() => choisir('autres')}>
               <span className="n-pr-pastille n-pr-part-autres" aria-hidden="true"/>
-              <span className="n-pr-quoi"><span className="n-pr-nom">{tr('pr.donut.autres', { n: autres.k })}</span></span><span/>
+              <span className="n-pr-quoi"><span className="n-pr-nom">{tr('pr.donut.autres', { n: autres.k })}</span></span>
               <b className="n-pr-n">{nombre(autres.n)}</b><small className="n-pr-pct">{p(autres.part)}</small>
             </button></li> : null}
           {autres && autresOuverts ? reste.map((x) => <Ligne key={x.cle} x={x} i={null}/>) : null}
           {pasLu ? <li className="n-pr-point n-pr-groupe">
             <button type="button" className="n-pr-rang" data-pr-leg="pas-lu" aria-expanded={ouvert === 'pas-lu'} onClick={() => choisir('pas-lu')}>
               <span className="n-pr-pastille n-pr-part-paslu" aria-hidden="true"/>
-              <span className="n-pr-quoi"><span className="n-pr-nom">{tr('pr.donut.pasLu')}</span></span><span/>
+              <span className="n-pr-quoi"><span className="n-pr-nom">{tr('pr.donut.pasLu')}</span></span>
               <b className="n-pr-n">{nombre(pasLu.n)}</b><small className="n-pr-pct">{p(pasLu.part)}</small>
             </button>
             {ouvert === 'pas-lu' ? <p className="n-pr-note">{tr('pr.pasLuPourquoi')}</p> : null}</li> : null}

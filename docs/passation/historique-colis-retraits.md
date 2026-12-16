@@ -3288,5 +3288,11 @@ horaire, écart de la couleur de la carte, crans d'ardoise `--pr-d0..4` (clair e
 voisin ≥ 15 en vision normale), « Autres » hachuré, légende nom · nombre · % ; toucher une part ou une ligne de légende met le
 point en avant dans la liste (ouvert, amené à l'écran). Aucun point lu ⇒ « — » et la raison. Sous la rangée d'Achats, plus de
 « Ouvre Achats pour compter tes colis » (on y est) ; le trou de 80 px sous la rangée est retiré (v4.css).
-Banc : `achats-suivi-complet.cjs` P3 (donut, légende, plus utilisé seul, tendance, courbe, retours, dernier, transporteurs,
-mise en avant). R1/A1 (« Argent à revenir ») y étaient déjà rouges avant ce lot (la carte a quitté Achats), banc hors CI.
+Revue « plus qualitatif » : la légende EST la liste (une rangée par point : pastille, nom, « Le plus utilisé » en petite étiquette,
+adresse, nombre, % ; touchée, elle déplie le détail) ; « 13 colis » n'est plus écrit qu'au centre du donut (en-tête et « sur 13 colis »
+retirés) ; chaque durée = un seul chiffre nommé (« Acheminement médian 2 j ») et, dessous, « sur 3 · moy. 2 j » ; filtres pleine
+largeur au téléphone, dessinés comme le sélecteur de période ; courbe bornée à 320 px.
+Banc : `achats-suivi-complet.cjs` P1 « chaque nombre une fois », P3 (donut, légende, plus utilisé seul, tendance, courbe, retours,
+dernier, transporteurs, mise en avant). Déjà rouges sur origin/main AVANT ce lot (mesuré sur l'arbre de main, 16 déc.) : R1 ×3 et
+A1 (« Argent à revenir », la carte a quitté Achats) à 390 et 1512, et P2 à 390 (la navigation du banc ne trouve pas
+« Statistiques » au téléphone) ; banc hors CI.
