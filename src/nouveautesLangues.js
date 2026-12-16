@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'achats-journee': {
+    en: ['Purchases by day, week, month', 'Average basket, purchase and sale bars, share of sales.'],
+    es: ['Compras del día, semana, mes', 'Cesta media, barras de compras y ventas, parte de las ventas.'],
+    it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre acquisti e vendite, quota delle vendite.'],
+    de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken für Einkäufe und Verkäufe, Umsatzanteil.'],
+  },
+  'litiges-cout': {
+    en: ['Refund taken off the purchase cost', 'Bought for €20, €5 refunded: the purchase counts €15.'],
+    es: ['Reembolso restado del coste de compra', 'Comprado a 20 €, 5 € reembolsados: la compra cuenta 15 €.'],
+    it: ['Rimborso tolto dal costo d’acquisto', 'Comprato a 20 €, rimborsati 5 €: l’acquisto conta 15 €.'],
+    de: ['Erstattung vom Einkaufspreis abgezogen', 'Für 20 € gekauft, 5 € erstattet: der Einkauf zählt 15 €.'],
+  },
   'publier-prepare-robot': {
     en: ['Get it ready, the robot posts', 'Item ready in VRM or the extension: the robot asks, then posts.'],
     es: ['Prepáralo, el robot publica', 'Artículo listo en VRM o la extensión: el robot pregunta y publica.'],

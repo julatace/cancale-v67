@@ -190,7 +190,8 @@ async function main() {
     const ecranC = sansCommentaires(lire('src/natif/ecrans/StatsAchats.jsx'));
     const sec = sansCommentaires(lire('src/natif/ecrans/AchatsJournee.jsx'));
     dit(/NIVEAUX_COEF\.includes\(v\) \? v : 'marque'/.test(ecranC), 'C8 sans choix posé, le coefficient est calculé PAR MARQUE (« Tous mes achats » au choix)');
-    dit(/etape === 'calcul' \? 'tuiles' : 'ligne'/.test(sec), 'C8 Ma journée : les tuiles seulement à l’étape « calcul », sinon une ligne');
+    // (16 déc., lot achats-journee) Ma journée n'affiche plus le coefficient : UNE ligne ouvre le détail, où vit son parcours.
+    dit(!/useCoef|coefficientAchats/.test(sec) && /EVT_OUVRIR_STATS_ACHATS/.test(sec), 'C8 Ma journée n’estime rien : une ligne ouvre le détail (le coefficient et son parcours)');
     dit(/sa\.coef\.n\.marquesRepli', \{ n: K\.marquesRepli \}/.test(ecranC) && /sa\.coef\.n\.sansMarque', \{ n: K\.sansMarque \}/.test(ecranC), 'C8 « N marques au coût moyen global » dit en une ligne, les ventes sans marque lue à part');
     const fr = lire('src/i18n/langues/fr/statsAchats.js');
     dit(/sa\.coef\.pourquoiLien/.test(ecranC) && /aucun lien entre un achat et une vente, aucun prix d’achat écrit/.test(fr) && /jamais devinée d’après le titre/.test(fr), 'C8 « Pourquoi ? » : aucun lien, aucun prix posé, la marque LUE, jamais le titre');

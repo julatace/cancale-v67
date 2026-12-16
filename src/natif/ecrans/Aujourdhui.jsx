@@ -945,7 +945,12 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           {/* (14 déc., lot comptes-par-mails) Au téléphone, `bas` (parrainage, avis) reste absent (maquette v4) ; seule la suggestion
               « un compte vu dans tes mails » vient TOUT en bas, une fois par compte, fermable : son arrivée ne pousse rien au-dessus. */}
           {/* (15 déc. soir, Julien : « mets les statistiques d'achat dans Ma journée ») La section « Achats », chargée à part, sa place tenue. */}
-          {pret ? <React.Suspense fallback={<PlaceAchats/>}><AchatsJournee/></React.Suspense> : null}
+          {/* (16 déc., lot achats-journee) … refaite dans la forme des indicateurs : la même période, les mêmes cases, les bâtons ventes
+              ET achats ; les ventes de la comparaison sont les indicateurs du haut (la même règle que AujourdhuiV4Plus, jamais une autre). */}
+          {pret ? (() => { const SMa = lu || (chiffres && chiffres.stats && chiffres.stats.mois) ? ((chiffres && chiffres.stats) || {}) : null;
+            const encA = (!!chiffres && chiffres.etat === 'encours' && !lu) || !SMa;
+            const indA = indicateursPeriodes({ stats: SMa, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, enLecture: encA });
+            return <React.Suspense fallback={<PlaceAchats/>}><AchatsJournee ind={indA} series={seriesBatons({ ind: indA, courbe, enLecture: encA })} onNav={onNav}/></React.Suspense>; })() : null}
           {pret && suggestion ? suggestion : null}
         </div>
         {depotQr && qrSeul ? <GuichetDepot envois={envoisQr} depart={depotQr.depart} Icon={Icon} onFermer={() => setDepotQr(null)}/> : null}
@@ -1058,6 +1063,11 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           {(() => { const indO = indicateursPeriodes({ stats: chiffres.stats || null, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, enLecture: chiffres.etat === 'encours' });
             return <IndicateursPeriodes ind={indO} series={seriesBatons({ ind: indO, courbe, enLecture: chiffres.etat === 'encours' })}
             montant={montant} barreMois={objectif && objectif.etat && objectif.etat !== 'aucun' && Number.isFinite(objectif.pct) ? objectif.pct : null} onNav={onNav} cote/>; })()}
+        </Colonne> : null}
+        {/* (16 déc., lot achats-journee) Les ACHATS, juste dessous, dans la même forme : les trois périodes côte à côte. */}
+        {pret && chiffres ? <Colonne pleine attrs={{ 'data-tb': 'achats' }}>
+          {(() => { const indA = indicateursPeriodes({ stats: chiffres.stats || null, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, enLecture: chiffres.etat === 'encours' });
+            return <React.Suspense fallback={<PlaceAchats cote/>}><AchatsJournee ind={indA} series={seriesBatons({ ind: indA, courbe, enLecture: chiffres.etat === 'encours' })} onNav={onNav} cote/></React.Suspense>; })()}
         </Colonne> : null}
         {montrees.filter((k) => k !== 'courbe' && !(aPilotage && k === 'colis')).map((k) => (
           // (23 nov.) Sans graphique, Colis (deux cases) prend la rangée entière : sinon « Dernières ventes », arrivée après la lecture,

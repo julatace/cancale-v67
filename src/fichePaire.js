@@ -37,7 +37,7 @@ export function fusionEntreeVente(base, ov, buyByNum) {
   if (ov.numero != null && ov.numero !== '') m.numero = ov.numero;
   // (27 nov., lot vrai-benefice) Un prix saisi sur la VENTE remplace celui de la fiche : sa source aussi (jamais « reçu »
   // hérité de la fiche pour un prix tapé à la main).
-  if (ov.buyPrice != null && ov.buyPrice !== '') { m.buyPrice = ov.buyPrice; m.buyPriceSource = ov.buyPriceSource; m.buyPriceRecuTx = ov.buyPriceRecuTx; }
+  if (ov.buyPrice != null && ov.buyPrice !== '') { m.buyPrice = ov.buyPrice; m.buyPriceSource = ov.buyPriceSource; m.buyPriceRecuTx = ov.buyPriceRecuTx; m.buyPriceRemb = ov.buyPriceRemb; }   // (16 déc.) + la trace d'un remboursement appliqué par SON toucher (src/coutAchatNet.js `rembFiche`)
   if (ov.fees != null && ov.fees !== '') m.fees = ov.fees;
   for (const [k] of champsCharges) if (ov[k] != null && ov[k] !== '') m[k] = ov[k];
   if (ov.fraisComplets != null) m.fraisComplets = ov.fraisComplets;

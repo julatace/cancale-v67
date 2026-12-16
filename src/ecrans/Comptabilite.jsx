@@ -541,6 +541,20 @@ import { beneficesParColis } from "../tempsColis.js";
 import { BarreCoutVente, PointCout, SaisieEmballage } from "../CascadeVente.jsx";
 import ForfaitEmballage, { LigneCoutReel as LigneCoutReelBase } from "../ForfaitEmballage.jsx";   // (21 nov., lot rentabilite)
 const LigneCoutReel = (p) => <LigneCoutReelBase Point={PointCout} {...p}/>;
+// (16 déc., lot litiges-cout) Sous « Prix d'achat » du détail d'une vente : le remboursement LU de SON achat (src/coutAchatNet.js
+// `rembFiche`). Appliqué ⇒ le calcul, en clair ; proposé (prix TAPÉ) ⇒ le même calcul et UN bouton, jamais posé sans lui.
+function RembAchatVente({ r, eur, onAppliquer, onDefaire }) {
+  if (!r) return null;
+  const e = (x) => eur(x).replace(/^[−-]\s*/, '');
+  const calcul = tr('remb.calcul', { avant: e(r.avant), rembourse: e(r.montant), net: e(r.net) });
+  return (
+    <div className="vrm-recap-remb" data-remb-achat={r.etat} data-remb-tx={r.tx} data-remb-avant={String(Math.round(r.avant * 100))} data-remb-montant={String(Math.round(r.montant * 100))} data-remb-net={String(Math.round(r.net * 100))}>
+      <p className="vrm-recap-issue">{r.etat === 'propose' ? <><strong>{tr('remb.propose', { montant: e(r.montant) })}</strong>{' · '}{calcul}</> : calcul}</p>
+      {r.etat === 'propose' ? <Bouton variante="secondaire" className="vrm-b-petit" data-remb-appliquer="" onClick={() => onAppliquer(r)}>{tr('remb.appliquer')}</Bouton>
+        : !r.auto ? <button type="button" className="vrm-lien-action" data-remb-defaire="" onClick={() => onDefaire(r)}>{tr('remb.defaire')}</button> : null}
+    </div>
+  );
+}
 import { BeneficeListeResume } from "../BeneficeArticle.jsx";   // (15 nov., lot argent-plus) le bénéfice réel d'une liste de ventes
 import { beneficeArticle, beneficeListe } from "../beneficeArticle.js";
 import { etatNumeroColis } from "../emballage.js";
@@ -738,7 +752,7 @@ async function remettreEbayAnnulees(data, liste) {
 import { bleamDe } from '../reglagesAutoLigne.js';   // (22 nov., intégration finale)
 import { BoutonTraduire, TraductionAbsente, NoteAcheteurApp, NoteAcheteurAvis } from '../TraduireLocal.jsx';   // (22 nov., intégration finale)
 import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.js';   // (22 nov., intégration finale)
-import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet } from '../coutAchatNet.js';   // (22 nov., intégration finale)
+import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet, entreeAchatNet, rembFiche, texteRembPose } from '../coutAchatNet.js';   // (22 nov., intégration finale)
 import { publierAchatsSite, publierComptesAchats } from '../achats/nombresAchatsSites.js';
 import { useChoixAchats, voitCompte } from '../achats/FiltreAchats.jsx';   // (5 déc.) la rangée Plateformes · Comptes d'Achats
 import { poseEgale, useMemoStable as useMemo } from '../poseEgale.js';   // (30 nov., lot S2b) une pose d'état au même contenu garde la valeur d'avant
@@ -19516,7 +19530,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (isHidden(o) || classifyOrderStatus(o.status) === 'cancelled' || o.transaction_id == null) continue;
         const e = effEntry(o); if (!e) continue;
         const devise = o.price && o.price.currency_code;
-        const lb = devise && devise !== 'EUR' ? { benefice: null, etat: 'prix' } : beneficeLigneVente(o.price && o.price.amount, e);
+        const lb = devise && devise !== 'EUR' ? { benefice: null, etat: 'prix' } : beneficeLigneVente(o.price && o.price.amount, entreeAchatNet(e, centimes));
         ventes.push({ id: 'vinted:' + o.transaction_id, entree: e, benefice: { valeur: lb.benefice, partiel: lb.etat === 'partiel' } });
       }
       for (const x of (Array.isArray(autresBenefice) ? autresBenefice : [])) {
@@ -19568,7 +19582,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const t = o.date ? Date.parse(o.date) : NaN; if (!isFinite(t)) continue;
         const e = effEntry(o);
         const devise = o.price && o.price.currency_code;
-        const lb = devise && devise !== 'EUR' ? { benefice: null, etat: 'prix' } : beneficeLigneVente(o.price && o.price.amount, e);
+        const lb = devise && devise !== 'EUR' ? { benefice: null, etat: 'prix' } : beneficeLigneVente(o.price && o.price.amount, entreeAchatNet(e, centimes));
         const src = e ? sourceDeVente(e, ctx) : null;
         lignes.push({ id: String(o.transaction_id), ts: t, cle: src ? src.cle : '', libelle: src ? src.libelle : '', benefice: lb.benefice == null ? null : Math.round(lb.benefice * 100), partiel: lb.etat === 'partiel', ...compteDe(e, src) });
       }
@@ -19608,7 +19622,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const e = effEntry(o); if (!e) { ventes.push({ id: 'vinted:' + o.transaction_id, entree: null }); continue; }
         const t = o.date ? Date.parse(o.date) : NaN;
         const devise = o.price && o.price.currency_code;
-        const lb = devise && devise !== 'EUR' ? { benefice: null, etat: 'prix' } : beneficeLigneVente(o.price && o.price.amount, e);
+        const lb = devise && devise !== 'EUR' ? { benefice: null, etat: 'prix' } : beneficeLigneVente(o.price && o.price.amount, entreeAchatNet(e, centimes));
         const prix = devise && devise !== 'EUR' ? null : montantCommandeLu(o);
         ventes.push({ id: 'vinted:' + o.transaction_id, ts: isFinite(t) ? t : null, entree: e, prix: prix == null ? null : Math.round(prix * 100),
           benefice: lb.benefice == null ? null : Math.round(lb.benefice * 100), partiel: lb.etat === 'partiel' });
@@ -27290,7 +27304,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // « Prix d'achat » est sur la ligne), « au plus » tant que les frais ne sont
             // pas confirmés (ce qui manque ne peut que baisser le bénéfice).
             const devise = o.price?.currency_code;
-            const lb = (devise && devise !== 'EUR') ? { etat:'prix', achat:null, benefice:null } : beneficeLigneVente(o.price?.amount, e, { annulee: st==='cancelled' });
+            const lb = (devise && devise !== 'EUR') ? { etat:'prix', achat:null, benefice:null } : beneficeLigneVente(o.price?.amount, entreeAchatNet(e, centimes), { annulee: st==='cancelled' });
             const propPrix = !hidden && st!=='cancelled' && buy==null ? propositionVente(o.transaction_id) : null;
             const coutManque = !hidden && st!=='cancelled' && buy==null && (!(e && e.buyFromId) || !!propPrix);
             const benefLigne = { etat: lb.etat, achatCentimes: lb.achat!=null ? Math.round(lb.achat*100) : null, benefCentimes: lb.benefice!=null ? Math.round(lb.benefice*100) : null,
@@ -27422,6 +27436,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     {st !== 'cancelled' && !autreDevise && !hidden && !cv.emballageSaisi ? <ForfaitEmballage lire={() => load(CLE_FORFAIT_EMBALLAGE, null)} ecrire={(x) => save(CLE_FORFAIT_EMBALLAGE, x)}/> : null}
                     {st !== 'cancelled' && !autreDevise ? ['port', 'autres'].map((k) => <LigneCoutReel key={k} l={ligneCr(k)} site="Vinted"/>) : null}
                     {st !== 'cancelled' ? <div className="vrm-recap-ligne" data-recap-achat={lb.achat != null ? lb.achat.toFixed(2) : ''} data-vb-port-achat={lb.achat != null ? (e && (e.buyPriceSource === 'recu' || e.buyPriceSource === 'division') ? 'recu' : 'saisi') : ''}><dt><PointCout cle="achat"/><span className="vrm-cr-lib">{tr('ventes.prixAchat')}{lb.achat != null && e && (e.buyPriceSource === 'recu' || e.buyPriceSource === 'division') ? <small>{tr('vb.portRecu')}</small> : null}</span></dt><dd>{lb.achat != null ? eurosRecap(-lb.achat) : coutManque ? <CoutAchatVente recap propose={propPrix} onUtiliser={propPrix ? ()=>appliquerProposition('v:'+o.transaction_id, propPrix) : null} onSaisir={p=>setSaleOverride(o.transaction_id,{buyPrice:p})} onRelier={(autre)=>openPicker({ ...saleItem, _dateRef: o.date, _autre: autre ? '1' : undefined })}/> : '—'}</dd></div> : null}
+                    {/* (16 déc., lot litiges-cout — Julien : « j'ai acheté 20 €, j'ai eu 5 € d'indemnité ») Le remboursement LU de CET achat
+                        (par SON n°) : « 20 € − 5 € remboursés = 15 € » ; un prix TAPÉ n'est jamais touché, il l'applique d'un toucher. */}
+                    {st !== 'cancelled' && !autreDevise ? <RembAchatVente r={rembFiche(e, e && e.buyPrice != null && centimes(e.buyPrice) != null ? centimes(e.buyPrice) / 100 : null)} eur={eurosRecap}
+                      onAppliquer={(r) => setSaleOverride(o.transaction_id, { buyPrice: r.net.toFixed(2).replace('.', ','), buyPriceSource: null, buyPriceRecuTx: null, buyPriceRemb: texteRembPose(r.tx, r.montant, r.avant) })}
+                      onDefaire={(r) => setSaleOverride(o.transaction_id, { buyPrice: r.avant.toFixed(2).replace('.', ','), buyPriceRemb: null })}/> : null}
                     {st !== 'cancelled' ? <div className="vrm-recap-ligne vrm-recap-benef" data-recap-benef-etat={lb.etat} data-benef-vente={benef!=null?benef.toFixed(2):undefined} data-cr-net={cr.net != null ? String(cr.net) : ''} data-cr-etat={cr.etat}><dt><PointCout cle="benefice"/>{tr('cr.net')}</dt><dd><span className="vrm-recap-valeur">{lb.etat === 'partiel' ? <span className="vrm-recap-borne">{tr('ventes.plus')} </span> : null}<span className="vrm-recap-montant">{benefTexte}</span></span>{benefAide ? <small>{benefAide}</small> : null}</dd></div> : null}
                   </dl>
                 </section>
