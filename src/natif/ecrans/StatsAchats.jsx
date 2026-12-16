@@ -155,7 +155,7 @@ function BarresQuand({ valeurs = [], libelles = [], nom = (k) => String(k), libe
       aria-label={ti != null ? libelle + ' · ' + tVal + ' · ' + tNom : libelle} {...tAttrs} data-sa-quand={cle} data-sa-quand-n={valeurs.join(',')} data-sa-quand-top={top == null ? '' : String(top)}>
       <EmplacementValeur valeur={tVal} date={tNom}/>
       {valeurs.map((v, k) => (
-        <div key={k} className={cx(k === top && 'on', k === ti && 'touche')}>
+        <div key={nom(k)} className={cx(k === top && 'on', k === ti && 'touche')}>
           <i style={{ height: max > 0 && v > 0 ? Math.max(4, Math.round((v / max) * 100)) + '%' : '2px' }}/>
           <span>{libelles[k] || ' '}</span>
         </div>
