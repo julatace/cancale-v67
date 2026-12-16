@@ -52,14 +52,14 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (16 déc., annonces-suite) docs/passation/2026-12-16-annonces-suite.md : un nombre une fois, ligne d'état entière, « À faire » en carte.
+  { id: 'annonces-suite', date: '2026-12-16', titre: 'Annonces des sites : plus rien de coupé', phrase: 'Un nombre une fois ; « À faire » dans sa carte.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., publier-prepare-robot) docs/passation/2026-12-15-publier-prepare-robot.md : préparer à l'avance, le robot demande (ext. 5.666.0).
   { id: 'publier-prepare-robot', date: '2026-12-15', titre: 'Prépare, le robot publie', phrase: 'Article prêt dans VRM ou l’extension : le robot demande, puis publie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire'] },
   // (15 déc., repub-main-photos) docs/passation/2026-12-15-repub-main-photos.md : plus de coins blancs, la file des articles, les retouches montrées, avant / après, photos préparées d'avance, compteur, reprise à chaque étape (ext. 5.664.0).
   { id: 'repub-main-photos', date: '2026-12-15', titre: 'Republier à la main : plusieurs articles', phrase: 'Avant / après, photos prêtes d’avance, compteur ; plus de coins blancs.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (15 déc., dates-argent) docs/passation/2026-12-15-dates-argent.md : « argent reçu » remplace « versement » ; eBay daté à la commande payée.
   { id: 'argent-recu-mots', date: '2026-12-15', titre: 'Vendue le, argent reçu le', phrase: 'Le mois compte les ventes finalisées, jamais les virements.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (16 déc., annonces-suite) docs/passation/2026-12-16-annonces-suite.md : un nombre une fois, ligne d'état entière, « À faire » en carte.
-  { id: 'annonces-suite', date: '2026-12-16', titre: 'Annonces des sites : plus rien de coupé', phrase: 'Un nombre une fois ; « À faire » dans sa carte.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., republier-modes) docs/passation/2026-12-15-republier-modes.md : à la main, ou automatique (en ligne → brouillon à valider, ou en ligne → en ligne) — ext. 5.663.0.
   { id: 'republier-modes', date: '2026-12-15', titre: 'Republier : brouillon à valider ou tout auto', phrase: 'À la main, ou l’extension : brouillon, puis ton « Valider ».', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (15 déc., revue-parfaite-c) docs/passation/2026-12-15-revue-parfaite-c.md : Messages, E-mails, Argent, Paramètres, Communauté relus.
