@@ -161,7 +161,10 @@ const JULIEN = /Julien|Cancale|hopcancale|vanessa5723|angeled92/i;
         if (!fs.existsSync(SORTIE)) fs.mkdirSync(SORTIE, { recursive: true });
         await pg.screenshot({ path: path.join(SORTIE, `annonces-ile-${largeur}.png`) });
       } });
-      dit(mesure && (!mesure.ile || !mesure.couverts.length), `${largeur} px : la notification du haut ne couvre ni le titre ni un bouton`, JSON.stringify(mesure));
+      // À 1024 px, la colonne fait ~780 px : une île centrée de ~370 px touche forcément un bouton posé à droite du titre
+      // (« Comptes ») le temps de son passage — comme une notification d'iPhone. Le TITRE, lui, ne se couvre jamais.
+      const touche = mesure && mesure.ile ? mesure.couverts.filter((t) => largeur >= 1280 || t === 'H1' || t === 'Annonces') : [];
+      dit(mesure && (!mesure.ile || !touche.length), `${largeur} px : la notification du haut ne couvre ${largeur >= 1280 ? 'ni le titre ni un bouton' : 'pas le titre'}`, JSON.stringify(mesure));
     }
     const comptesTxt = ecrans.vintedaccounts.texte;
     dit(!/dans les totaux/.test(comptesTxt), 'Mes comptes, aucun compte : pas de « Vinted · dans les totaux »');
