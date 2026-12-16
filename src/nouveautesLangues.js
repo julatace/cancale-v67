@@ -60,6 +60,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica su Leboncoin ed eBay, ogni categoria', 'Criteri letti su Leboncoin, nessuna ripubblicazione eBay a pagamento senza scelta.'],
     de: ['Neu einstellen auf Leboncoin und eBay, alle Kategorien', 'Kriterien von Leboncoin gelesen, kein kostenpflichtiges eBay-Angebot ohne Wahl.'],
   },
+  'essai-trois-jours': {
+    en: ['Free trial: three days', 'A trial already started keeps its end date.'],
+    es: ['Prueba gratuita: tres días', 'Una prueba ya empezada conserva su fecha de fin.'],
+    it: ['Prova gratuita: tre giorni', 'Una prova già iniziata mantiene la sua data di fine.'],
+    de: ['Kostenloser Test: drei Tage', 'Ein laufender Test behält sein Enddatum.'],
+  },
+  'telephone-ou-ordinateur': {
+    en: ['Phone or computer: who does what', 'Settings, Help: what each device does.'],
+    es: ['Teléfono u ordenador: quién hace qué', 'Ajustes, Ayuda: lo que hace cada aparato.'],
+    it: ['Telefono o computer: chi fa cosa', 'Impostazioni, Aiuto: cosa fa ogni dispositivo.'],
+    de: ['Telefon oder Computer: wer macht was', 'Einstellungen, Hilfe: was jedes Gerät kann.'],
+  },
+  'combien-je-declare': {
+    en: ['How much do I declare? A page to share', 'Calculator, no account: vrm.center/combien-je-declare.'],
+    es: ['¿Cuánto declaro? Una página para compartir', 'Calculadora sin cuenta: vrm.center/combien-je-declare.'],
+    it: ['Quanto dichiaro? Una pagina da condividere', 'Calcolatore senza account: vrm.center/combien-je-declare.'],
+    de: ['Wie viel melde ich? Eine Seite zum Teilen', 'Rechner ohne Konto: vrm.center/combien-je-declare.'],
+  },
   'repub-main-photos': {
     en: ['Relist by hand: several items', 'Before / after, photos ready in advance, counter; no white corners.'],
     es: ['Republicar a mano: varios artículos', 'Antes / después, fotos listas de antemano, contador; sin esquinas blancas.'],
@@ -107,6 +125,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['El tiempo de venta, sitio por sitio', 'Cuántos días tarda este modelo en venderse, en cada sitio.'],
     it: ['Il tempo di vendita, sito per sito', 'Quanti giorni impiega questo modello a vendersi, su ogni sito.'],
     de: ['Die Verkaufsdauer, Seite für Seite', 'Wie viele Tage dieses Modell zum Verkauf braucht, auf jeder Seite.'],
+  },
+  'rendu-sites': {
+    en: ['Sites drawn the same everywhere', 'A sharp logo, the status in one word, the listing as on the site.'],
+    es: ['Los sitios, dibujados igual en todas partes', 'Un logo nítido, el estado en una palabra, el anuncio como en el sitio.'],
+    it: ['I siti, disegnati uguali ovunque', 'Un logo nitido, lo stato in una parola, l’annuncio come sul sito.'],
+    de: ['Die Seiten, überall gleich gezeichnet', 'Ein scharfes Logo, der Status in einem Wort, die Anzeige wie auf der Seite.'],
   },
   'relier-en-vente': {
     en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
@@ -167,6 +191,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Republicar: con la extensión o a mano', 'Un botón y eliges; fotos con marca de agua en tu galería.'],
     it: ['Ripubblica: con l’estensione o a mano', 'Un pulsante, poi scegli; foto con filigrana nella galleria.'],
     de: ['Neu einstellen: mit Erweiterung oder von Hand', 'Ein Knopf, dann deine Wahl; Fotos mit Wasserzeichen in der Galerie.'],
+  },
+  'annonces-suite': {
+    en: ['Site listings: nothing cut off', 'Each number once; “To do” in its card.'],
+    es: ['Anuncios por sitio: nada cortado', 'Cada número una vez; «Por hacer» en su tarjeta.'],
+    it: ['Annunci per sito: niente tagliato', 'Ogni numero una volta; «Da fare» nella sua scheda.'],
+    de: ['Anzeigen je Seite: nichts abgeschnitten', 'Jede Zahl einmal; „Zu tun“ in seiner Karte.'],
   },
   'annonces-vc-parfait': {
     en: ['Listings: every number matches its list', 'Sites count what the table shows; clearer rows.'],
@@ -407,6 +437,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Avisos como las notificaciones del iPhone', 'Icono de VRM, un título, una línea; se van solos.'],
     it: ['Avvisi come le notifiche dell’iPhone', 'Icona VRM, un titolo, una riga; spariscono da soli.'],
     de: ['Hinweise wie iPhone-Mitteilungen', 'VRM-Symbol, ein Titel, eine Zeile; sie verschwinden selbst.'],
+  },
+  'gestes-ligne-annonce': {
+    en: ['An item’s actions in its row', 'Edit, lower, relist: from the row’s “⋯”.'],
+    es: ['Las acciones de un artículo en su fila', 'Editar, bajar, republicar: desde el «⋯» de la fila.'],
+    it: ['Le azioni di un articolo nella sua riga', 'Modifica, ribassa, ripubblica: dal «⋯» della riga.'],
+    de: ['Die Aktionen eines Artikels in seiner Zeile', 'Bearbeiten, senken, neu einstellen: über „⋯“ der Zeile.'],
   },
   'nouvel-article-un-nom': {
     en: ['“New item” at the top of the menu', 'One name, two taps, even from empty Drafts.'],

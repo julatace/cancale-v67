@@ -200,6 +200,10 @@ const Film = lazySur(() => import('./AccueilFilm.jsx'));
 // (ni l'app ni l'accueil ne le téléchargent), ses textes avec lui (src/tarifs/Tarifs.jsx).
 const Tarifs = lazySur(() => import('./tarifs/Tarifs.jsx'));
 const pageTarifs = () => /^\/tarifs\/?$/.test(window.location.pathname || '');
+// (15 déc.) vrm.center/combien-je-declare : la calculette publique « Combien je déclare ? », un morceau à part, sans compte
+// (src/declare/CombienDeclare.jsx ; ses règles sont celles de l'app, importées par src/declare/regleDeclare.js).
+const CombienDeclare = lazySur(() => import('./declare/CombienDeclare.jsx'));
+const pageDeclare = () => /^\/combien-je-declare\/?$/.test(window.location.pathname || '');
 // Les polices : celle du SYSTÈME (SF Pro sur iPhone et Mac, styles-vitrine.css), aucune
 // police téléchargée. (5 nov., chantier A) Inter et Space Grotesk, hébergées ici depuis
 // le 30 sept. pour ne plus appeler Google Fonts, n'étaient plus dessinées nulle part
@@ -300,7 +304,7 @@ const VuePartenaire = lazySur(() => import('./VuePartenaire.jsx'));
 // ses règles vivent dans le morceau à part (rien de plus à télécharger pour la page d'accueil).
 const apercuPossible = (() => {
   try {
-    if (filmDemande || comptableDemande || partenaireDemande || aidantDemande || pageTarifs() || exempleActif()) return false;
+    if (filmDemande || comptableDemande || partenaireDemande || aidantDemande || pageTarifs() || pageDeclare() || exempleActif()) return false;
     const s = JSON.parse(window.localStorage.getItem('vrm_session') || 'null');
     const uid = s && s.user && typeof s.user.id === 'string' ? s.user.id : '';
     // Les traces que la décision exigera (src/ouvertureInstantanee.js) : sans l'une d'elles, aucun morceau
@@ -340,6 +344,7 @@ function Racine() {
   if (aidantDemande) return <React.Suspense fallback={null}><VueAidant /></React.Suspense>;
   if (filmDemande) return <React.Suspense fallback={<FondApp />}><Film /></React.Suspense>;
   if (pageTarifs()) return <React.Suspense fallback={<FondApp />}><Tarifs /></React.Suspense>;
+  if (pageDeclare()) return <React.Suspense fallback={<FondApp />}><CombienDeclare /></React.Suspense>;
   if (vue === 'accueil') {
     return <Accueil onEntrer={(mode) => {
       // (15 nov., lot site-public) La suite de l'adresse (code d'un partenaire, utm…) passe intacte

@@ -7,7 +7,7 @@ require('./_porte-banc.cjs');
 //  reçoit les webhooks signés. Chaque étape est vérifiée côté ROUTE et dans l'APP :
 //    E1 inscription : compte neuf, essai disponible, l'app propose l'essai ;
 //    E2 l'app coche les CGV et paie : la route ouvre la session Stripe (CGV et
-//       accès immédiat datés, essai 7 j) ; le client paie avec « 4242 » ;
+//       accès immédiat datés, essai 3 j) ; le client paie avec « 4242 » ;
 //       les webhooks rangent l'essai ; l'app dit « Essai gratuit » ;
 //    E3 fin de l'essai : premier prélèvement 16,99 € ; l'app dit « Abonné » ;
 //    E4 Solo : 1 compte vendeur par plateforme — la vente d'un autre compte
@@ -161,7 +161,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   }
   const lirePage = (pg) => pg.evaluate(() => {
     const w = document.querySelector('[data-abonnement]');
-    return { etat: w && w.getAttribute('data-abonnement'), fin: w && w.getAttribute('data-abonnement-etat'), texte: w ? w.innerText : '', boutons: w ? [...w.querySelectorAll('button')].map((x) => x.innerText.trim()) : [], deborde: document.documentElement.scrollWidth - window.innerWidth };
+    return { etat: w && w.getAttribute('data-abonnement'), fin: w && w.getAttribute('data-abonnement-etat'), texte: w ? w.innerText : '', boutons: w ? [...w.querySelectorAll('button')].map((x) => x.innerText.trim()) : [], jauge: (() => { const j = w && w.querySelector('[data-essai-duree]'); return j ? j.getAttribute('data-essai-duree') : null; })(), deborde: document.documentElement.scrollWidth - window.innerWidth };
   });
   const capture = async (pg, nom) => { const f = path.join(CAPTURES, nom + '.png'); await pg.screenshot({ path: f }).catch(() => {}); visites.push(f); };
 
@@ -182,7 +182,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     }
     const { ctx, pg, erreurs, appels, stripe } = await ouvrir({ largeur: 390 });
     const p = await lirePage(pg);
-    dit(p.fin === 'sans' && /7 jours gratuits/.test(p.texte) && p.boutons.some((b) => /Commencer l'essai gratuit de 7 jours/.test(b)) && !erreurs.length, 'E1 (app, 390) · « 7 jours gratuits », puis 16,99 €, et le bouton d’essai', `${p.fin} · ${p.boutons.join(' · ')} ${erreurs.join('|')}`);
+    dit(p.fin === 'sans' && /3 jours gratuits/.test(p.texte) && p.boutons.some((b) => /Commencer l'essai gratuit de 3 jours/.test(b)) && !erreurs.length, 'E1 (app, 390) · « 3 jours gratuits », puis 16,99 €, et le bouton d’essai', `${p.fin} · ${p.boutons.join(' · ')} ${erreurs.join('|')}`);
     await capture(pg, 'e1-inscription-390');
     const bouton = pg.locator('[data-sabonner]');
     dit(await bouton.isDisabled(), '  le bouton reste fermé tant que les deux cases ne sont pas cochées');
@@ -191,8 +191,8 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const sid = sessionDe(stripe[0]);
     const s = sid && M.stripe.sessions[sid];
     dit(!!s && appels.some((a) => a.mode === 'checkout' && a.m === 'POST'), 'E2 (app → route) · le clic ouvre la VRAIE session Stripe', stripe[0] || JSON.stringify(appels));
-    dit(s && s.f['subscription_data[trial_period_days]'] === '7' && s.f['line_items[0][price]'] === 'price_solo_monde' && /^\d{4}-/.test(s.f['subscription_data[metadata][cgv_acceptees_le]'] || '') && s.f['subscription_data[metadata][acces_immediat_demande_le]'] === s.f['subscription_data[metadata][cgv_acceptees_le]'] && s.f.client_reference_id === F.id,
-      '  session : prix Solo, essai 7 j, CGV et accès immédiat DATÉS, au nom de la cliente (jamais d’un champ du navigateur)', s && JSON.stringify({ essai: s.f['subscription_data[trial_period_days]'], prix: s.f['line_items[0][price]'] }));
+    dit(s && s.f['subscription_data[trial_period_days]'] === '3' && s.f['line_items[0][price]'] === 'price_solo_monde' && /^\d{4}-/.test(s.f['subscription_data[metadata][cgv_acceptees_le]'] || '') && s.f['subscription_data[metadata][acces_immediat_demande_le]'] === s.f['subscription_data[metadata][cgv_acceptees_le]'] && s.f.client_reference_id === F.id,
+      '  session : prix Solo, essai 3 j, CGV et accès immédiat DATÉS, au nom de la cliente (jamais d’un champ du navigateur)', s && JSON.stringify({ essai: s.f['subscription_data[trial_period_days]'], prix: s.f['line_items[0][price]'] }));
     // La cliente paie avec 4242 sur la page Stripe ; Stripe envoie ses webhooks.
     pF = M.payer(sid, { empreinte: 'fp_carte_cliente' });
     const r = await livrer(compte, M, pF.evenements);
@@ -209,7 +209,7 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     if (!rendu) return;
     const { ctx, pg } = await ouvrir({ largeur: 1512, sombre: true, url: `http://localhost:${PORT}/?tab=settings&vue=abonnement&abonnement=merci` });
     const p = await lirePage(pg);
-    dit(p.fin === 'essai' && /Encore 7 jours d'essai|Encore 6 jours d'essai/.test(p.texte) && /16,99\s€/.test(p.texte) && p.boutons.includes('Résilier'), 'E2 (app, 1512 sombre) · retour de Stripe : « Encore 7 jours d’essai », 16,99 € ensuite, « Résilier »', p.texte.replace(/\n/g, ' ').slice(0, 140));
+    dit(p.fin === 'essai' && /Encore 3 jours d'essai|Encore 2 jours d'essai/.test(p.texte) && p.jauge === '3' && /16,99\s€/.test(p.texte) && p.boutons.includes('Résilier'), 'E2 (app, 1512 sombre) · retour de Stripe : « Encore 3 jours d’essai » (jauge sur 3 jours), 16,99 € ensuite, « Résilier »', p.texte.replace(/\n/g, ' ').slice(0, 140));
     await capture(pg, 'e2-essai-1512-sombre');
     await ctx.close();
   });

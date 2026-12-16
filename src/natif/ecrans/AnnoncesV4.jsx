@@ -10,6 +10,7 @@ import React from 'react';
 import { tr, nombre } from '../../i18n/index.js';
 import { Feuille } from '../Feuille.jsx';
 import { cx } from '../outils.js';
+import { MarqueSite } from '../../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) la marque unique
 import { AvatarCompte } from '../CompteV4.jsx';   // (9 déc.) la photo du compte (maquette 24 + demande de Julien)
 // (10 déc., budget de vitesse) La feuille v4 (src/natif/v4-annonces.css) n'est plus importée ici : la fiche d'un article
 // (Fiche.jsx) importe ce module, et la fiche est préchargée au repos sur CHAQUE écran — elle pesait 6 Ko sur l'ouverture de
@@ -59,9 +60,9 @@ export function IcoV4({ nom, taille = 17, className = '' }) {
   return <svg className={cx('n-v4a-ico', className)} width={taille} height={taille} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={d}/></svg>;
 }
 const Chevron = () => <svg className="n-v4a-chev" viewBox="0 0 8 14" aria-hidden="true" focusable="false"><path d="M1 1l6 6-6 6"/></svg>;
-// La lettre d'un site (maquette 24 : V · L · e · VC), sur la case 30 de la surface 2.
-export const LETTRE_SITE = { vinted: 'V', leboncoin: 'L', ebay: 'e', vestiaire: 'VC' };
-export const LettreSite = ({ site }) => <span className="n-v4a-site" aria-hidden="true">{LETTRE_SITE[site] || String(site || '?').slice(0, 2).toUpperCase()}</span>;
+// La case d'un site (maquette 24), 30 sur la surface 2. (15 déc., rendu-sites) Plus la LETTRE (V · L · e · VC) : la marque
+// unique du site (src/plateformes/MarqueSite.jsx), monochrome ; un site inconnu garde ses deux premières lettres.
+export const LettreSite = ({ site }) => <span className="n-v4a-site" aria-hidden="true" data-case-site={site || undefined}>{['vinted', 'leboncoin', 'ebay', 'vestiaire'].includes(site) ? <MarqueSite site={site} taille={16}/> : String(site || '?').slice(0, 2).toUpperCase()}</span>;
 
 export function GroupeV4({ lab = '', attrs = null, className = '', children }) {
   const enfants = React.Children.toArray(children).filter(Boolean);

@@ -28,9 +28,10 @@ const R = path.join(__dirname, '..');
 const MUTS = {
   'logo-manquant': ['src/plateformes.js', "{ id: 'vestiaire', nom: 'Vestiaire', logo: '/brands/vestiaire.svg' }", "{ id: 'vestiaire', nom: 'Vestiaire', logo: '' }"],
   // (15 nov., Annonces propre) Les marques : une source (src/plateformes/marques.js), à l'encre, fichiers fabriqués.
-  'marque-couleur': ['src/plateformes/Marque.jsx', ': <path key={i} d={e.d} fill="currentColor"/>)}', ': <path key={i} d={e.d} fill="#FF6E00"/>)}'],
+  // (15 déc., rendu-sites) Le dessin vit dans la marque UNIQUE, src/plateformes/MarqueSite.jsx (Marque.jsx est retiré).
+  'marque-couleur': ['src/plateformes/MarqueSite.jsx', ': <path key={i} d={e.d} fill="currentColor"/>))}', ': <path key={i} d={e.d} fill="#FF6E00"/>))}'],
   'fichier-a-la-main': ['src/plateformes/marques.js', "vb: [2, 2, 20, 20],", "vb: [2, 2, 20, 21],"],
-  'selecteur-masque': ['src/SelecteurSites.jsx', '<MarquePlateforme site={o.id} taille={18}/>', '<span/>'],
+  'selecteur-masque': ['src/SelecteurSites.jsx', '<MarqueSite site={o.id} taille={16}/>', '<span/>'],
   'tous-partout': ['src/plateformes.js', "const out = toutes ? [{ id: 'toutes'", "const out = true ? [{ id: 'toutes'"],
   'compte-devine': ['src/plateformes.js', "  const id = identiteCompteVente(site, vente);\n  if (!id) return '';", "  const id = identiteCompteVente(site, vente) || 'principal';"],
   'lbc-prefixe': ['src/plateformes.js', ".replace(/^lbc-account:/i, '')", ''],
@@ -106,10 +107,10 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   // (15 nov.) A2b–A2d : les marques des plateformes, UNE source (src/plateformes/marques.js).
   const MQ = await import(path.join(SRC, 'plateformes', 'marques.js'));
   dit(P.IDS_PLATEFORMES.every((id) => MQ.marque(id) && fs.readFileSync(path.join(R, 'public', 'brands', id + '.svg'), 'utf8') === MQ.svgTexte(id)), 'A2b public/brands/*.svg = src/plateformes/marques.js (fabriqués, node scripts/marques-svg.cjs --ecrire)');
-  const MJ = sansCommentaires(fs.readFileSync(path.join(SRC, 'plateformes', 'Marque.jsx'), 'utf8'));
+  const MJ = sansCommentaires(fs.readFileSync(path.join(SRC, 'plateformes', 'MarqueSite.jsx'), 'utf8')).replace(/^[\s\S]*?function Dessin/, 'function Dessin').replace(/\/\/ La pastille[\s\S]*$/, '');
   dit(!/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i.test(MJ) && /fill="currentColor"/.test(MJ) && /stroke="currentColor"/.test(MJ), 'A2c chaque marque à l’encre (currentColor), aucune couleur de marque');
   const SS = sansCommentaires(fs.readFileSync(path.join(SRC, 'SelecteurSites.jsx'), 'utf8'));
-  dit(/<MarquePlateforme site=\{o\.id\}/.test(SS) && /<MarquePlateforme site=\{site\} carre/.test(SS), 'A2d le sélecteur et le logo en ligne dessinent la marque en SVG (plus de masque pour les quatre sites)');
+  dit(/<MarqueSite site=\{o\.id\}/.test(SS) && /<MarqueSite site=\{site\}/.test(SS), 'A2d le sélecteur et le logo en ligne dessinent la marque en SVG (plus de masque pour les quatre sites)');
   dit(P.ONGLETS_PLATEFORME.join() === 'annonces,ventes,achats,messages,colis', 'A3 les mêmes onglets pour chaque site');
   dit(P.IDS_PLATEFORMES.filter((s) => s !== 'vinted').every((s) => P.ONGLETS_PLATEFORME.every((o) => { const m = P.ongletSansDonnee(s, o); return m && m.manque && m.geste; })), 'A4 chaque onglet sans donnée dit ce qui manque ET le geste');
   const o1 = P.optionsSelecteur({ site: 'vinted', sites: new Set(['vinted', 'vestiaire']), toutes: false });
