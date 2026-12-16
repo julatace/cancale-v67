@@ -3757,3 +3757,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/revue-parfaite-a-15dec, fusion de main)
 
 - **15 déc. · Revue A (Aujourd'hui, Ventes, Colis, Achats)** : Leboncoin « lu » quand une vente est lue ; l'île jamais pilule vide ; `?tab=inventory` → Stock ; « Photos · Liste » dans sa capsule ; îles = nouveautés récentes (−36 Ko). ⚠️ banc de REGARD : `BANC_DESIGN_V2=defaut` · `2026-12-15-revue-parfaite-a.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, repub-reconnu-3)
+
+- **15 déc. · Republier sur Leboncoin et eBay (repub-sites, 5.665.0)** : Leboncoin toutes catégories, critères relus chez Leboncoin AVANT de supprimer (pas sûr ⇒ SA réponse, rien supprimé), ordre, espacement au hasard, compteur, « Reprendre » ; eBay sans frais par défaut, compteur, reprise ; Vestiaire : rien (revue) · `docs/passation/2026-12-15-repub-sites.md` · geste : extension 5.665.0.
+
+- **15 déc. · Préparer à l'avance, le robot publie (publier-prepare-robot, ext. 5.666.0)** : fiche « Prête / Il manque : … » (une règle `prEtat`, VRM = panneau), le robot ne propose que les prêtes, série 1–3 min au hasard + Pause/Arrêter, « N° 12 en ligne » sur l'iPhone (vu seulement), Réglages → Mise en ligne (brouillon d'abord, sites par défaut, description type) · `docs/passation/2026-12-15-publier-prepare-robot.md` · geste : installer 5.666.0.

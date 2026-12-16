@@ -73,7 +73,10 @@ export function classerReconnue({ itemId, uid, numero, numeros = {}, presents = 
 export function ajouterHistorique(liste, evts) {
   const l = Array.isArray(liste) ? liste.filter((x) => x && x.id) : [];
   const vus = new Set(l.map((x) => String(x.id)));
-  const neufs = (Array.isArray(evts) ? evts : []).filter((x) => x && x.id && !vus.has(String(x.id)) && (vus.add(String(x.id)), true));
+  // (16 déc., repub-reconnu) `vus` : les identifiants qu'un événement dit AUSSI (« l'ancienne est encore en ligne » dit déjà
+  // « N° 12 reconnu » : ce dernier ne se redit pas ensuite). L'inverse non : l'avertissement reste à dire.
+  for (const x of l) for (const v of Array.isArray(x.vus) ? x.vus : []) vus.add(String(v));
+  const neufs = (Array.isArray(evts) ? evts : []).filter((x) => x && x.id && !vus.has(String(x.id)) && (vus.add(String(x.id)), (Array.isArray(x.vus) ? x.vus : []).forEach((v) => vus.add(String(v))), true));
   return { liste: [...neufs, ...l].slice(0, HISTORIQUE_MAX), neufs };
 }
 // L'identifiant d'un événement : une annonce, un N° (une reconnaissance par annonce, jamais répétée) ; un conflit, sa paire.
