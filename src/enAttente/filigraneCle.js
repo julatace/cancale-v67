@@ -883,16 +883,22 @@ function champFinV3(L, w, h, f, mot, cp, porte = null) {
     for (let q = 0; q < K_V3; q++) s += ch[q] * fin.pat[q * n + o];
     v[b * NW + a] = AMP_FIN_V3 * renfort * m * s;
   }
+  const plan = { v, NW, NH, ofx, ofy };
+  const champ = champFinRenduV3(plan, w, h, cf); let e2 = 0;
+  for (let i = 0; i < w * h; i++) { const d = champ[i], c = porte ? Math.min(d < 0 ? -d : d, porte[i]) : d; e2 += c * c; }
+  // Le champ au pixel (en luminance) et ce qu'il coûterait (MSE par canal, bornes comprises).
+  return { champ, mse: e2 / (w * h) * MSE_WC_V3, plan };
+}
+// Le champ fin au pixel d'une image w × h dont la case fine mesure `cf` px (la même marque, à n'importe quelle taille).
+function champFinRenduV3({ v, NW, NH, ofx, ofy }, w, h, cf, gain = 1) {
   const ix = new Int32Array(w), fx = new Float64Array(w), iy = new Int32Array(h), fy = new Float64Array(h);
   for (let x = 0; x < w; x++) { const u = x / cf - ofx + 1; const i = Math.floor(u); ix[x] = i; fx[x] = Math.sin(Math.PI * (u - i) / 2) ** 2; }
   for (let y = 0; y < h; y++) { const u = y / cf - ofy + 1; const i = Math.floor(u); iy[y] = i; fy[y] = Math.sin(Math.PI * (u - i) / 2) ** 2; }
-  // Le champ au pixel (en luminance) et ce qu'il coûterait (MSE par canal, bornes comprises).
-  const champ = new Float32Array(w * h); let e2 = 0;
+  const champ = new Float32Array(w * h);
   for (let y = 0; y < h; y++) { const b = iy[y], gy = fy[y]; if (b < 0 || b + 1 >= NH) continue;
     for (let x = 0; x < w; x++) { const a = ix[x], gx = fx[x]; if (a < 0 || a + 1 >= NW) continue;
-      const o = b * NW + a, d = (v[o] * (1 - gx) + v[o + 1] * gx) * (1 - gy) + (v[o + NW] * (1 - gx) + v[o + NW + 1] * gx) * gy;
-      champ[y * w + x] = d; const c = porte ? Math.min(d < 0 ? -d : d, porte[y * w + x]) : d; e2 += c * c; } }
-  return { champ, mse: e2 / (w * h) * MSE_WC_V3 };
+      const o = b * NW + a; champ[y * w + x] = gain * ((v[o] * (1 - gx) + v[o + 1] * gx) * (1 - gy) + (v[o + NW] * (1 - gx) + v[o + NW + 1] * gx) * gy); } }
+  return champ;
 }
 
 // ── LIRE ──────────────────────────────────────────────────────────────────────
@@ -972,29 +978,53 @@ function resoudreV3(A, b, n) {
   return x;
 }
 // POSER (version 3) : `rgba` modifié EN PLACE. Rend true si la marque est posée (et `info` si demandé).
-export function poserMarqueV3(rgba, w, h, { cle, id, cible = CIBLE_PSNR_V3, info = null } = {}) {
-  const f = formeV3(cle);
-  if (!f || !idValide(id) || !(w > 0) || !(h > 0) || !rgba || rgba.length < w * h * 4) return false;
-  const cp = caseV3(w, h), k = R_V3 / cp;
-  // La borne « le noir reste noir, le blanc reste blanc » (par pixel, en luminance), sur la photo d'ORIGINE.
+// Les bornes d'une image (par pixel, en luminance) : `borne` « le noir reste noir, le blanc reste blanc » (rampe dans les
+// ombres), `haut` (la même, vers le clair), `zone` (0 hors des ombres ; 1 … BANDES_V3 : blocs 8 × 8 dont la luminance moyenne
+// est sous SOMBRE_V3), `att` (le poids d'une case dans les ombres), `orig` (la luminance).
+function bornesV3(rgba, w, h, avecAtt = true) {
   const borne = new Float32Array(w * h), i0 = 1 / WC_V3[0], i1 = 1 / WC_V3[1], i2 = 1 / WC_V3[2];
   for (let i = 0, o = 0; i < w * h; i++, o += 4) {
     const r = rgba[o], g = rgba[o + 1], bl = rgba[o + 2];
     let b = (r < 255 - r ? r : 255 - r) * i0; const bg = (g < 255 - g ? g : 255 - g) * i1, bb = (bl < 255 - bl ? bl : 255 - bl) * i2;
     if (bg < b) b = bg; if (bb < b) b = bb; borne[i] = b; }
-  // Les ombres : la zone des blocs 8 × 8 dont la luminance moyenne est sous SOMBRE_V3 ; la marque y est atténuée (rampe) et sa
-  // moyenne y est ramenée sous zéro, comme sur le reste de la photo (voir `off` plus bas).
-  const orig = luminance(rgba, w, h), zone = new Uint8Array(w * h), haut = new Float32Array(w * h);
+  // Les ombres : la marque y est atténuée (rampe) et sa moyenne y est ramenée sous zéro, comme sur le reste de la photo.
+  const orig = luminance(rgba, w, h), zone = new Uint8Array(w * h);
   for (let by = 0; by < h; by += 8) for (let bx = 0; bx < w; bx += 8) {
     let s = 0, nb = 0; for (let y = by; y < Math.min(h, by + 8); y++) for (let x = bx; x < Math.min(w, bx + 8); x++) { s += orig[y * w + x]; nb++; }
     const z = s / nb < SOMBRE_V3 ? 1 + Math.floor(s / nb / (SOMBRE_V3 / BANDES_V3)) : 0;
     if (z) for (let y = by; y < Math.min(h, by + 8); y++) for (let x = bx; x < Math.min(w, bx + 8); x++) zone[y * w + x] = z;
   }
-  const att = new Float32Array(w * h);
+  const att = avecAtt ? new Float32Array(w * h) : null;
   for (let i = 0; i < w * h; i++) {
-    if (zone[i]) { const g = orig[i] <= 8 ? 0 : orig[i] >= 56 ? 1 : (orig[i] - 8) / 48; borne[i] *= g; att[i] = ATT_SOMBRE_V3 * g; } else att[i] = 1;
-    haut[i] = borne[i]; }
-  const mot = motsV3(f.code, id), avant = Uint8ClampedArray.from(rgba.subarray ? rgba.subarray(0, w * h * 4) : rgba.slice(0, w * h * 4));
+    if (zone[i]) { const g = orig[i] <= 8 ? 0 : orig[i] >= 56 ? 1 : (orig[i] - 8) / 48; borne[i] *= g; if (att) att[i] = ATT_SOMBRE_V3 * g; } else if (att) att[i] = 1; }
+  return { borne, haut: borne, zone, att, orig };
+}
+// (16 déc.) Au-delà de PIX_TRAVAIL_V3 pixels (une photo de téléphone : 12 Mpx), la marque est CALCULÉE sur une copie réduite
+// (moyenne par zone) — ses cases sont définies en fractions de la photo, pas en pixels — puis RENDUE à pleine taille (les
+// bornes, les ombres et le PSNR jugés sur la vraie photo). Mesuré : 12 Mpx posés en ≈ 0,9 s au lieu de 1,5 s (la version 2 : 0,55 s).
+export const PIX_TRAVAIL_V3 = 2000000;
+function reduireV3(rgba, w, h, W, H) {
+  const out = new Uint8ClampedArray(W * H * 4), acc = new Float64Array(W * H * 3), nb = new Float64Array(W * H);
+  const kx = W / w, ky = H / h, ix = new Int32Array(w);
+  for (let x = 0; x < w; x++) ix[x] = Math.min(W - 1, Math.floor(x * kx));
+  for (let y = 0; y < h; y++) { const Y = Math.min(H - 1, Math.floor(y * ky)) * W;
+    for (let x = 0, o = y * w * 4; x < w; x++, o += 4) { const q = Y + ix[x]; acc[q * 3] += rgba[o]; acc[q * 3 + 1] += rgba[o + 1]; acc[q * 3 + 2] += rgba[o + 2]; nb[q]++; } }
+  for (let q = 0; q < W * H; q++) { const n = nb[q] || 1; out[q * 4] = acc[q * 3] / n; out[q * 4 + 1] = acc[q * 3 + 1] / n; out[q * 4 + 2] = acc[q * 3 + 2] / n; out[q * 4 + 3] = 255; }
+  return out;
+}
+export function poserMarqueV3(rgba, w, h, { cle, id, cible = CIBLE_PSNR_V3, info = null, travail = PIX_TRAVAIL_V3 } = {}) {
+  const f = formeV3(cle);
+  if (!f || !idValide(id) || !(w > 0) || !(h > 0) || !rgba || rgba.length < w * h * 4) return false;
+  // La photo de TRAVAIL (réduite au-delà de `travail` pixels) et la photo RENDUE (toujours celle-ci, à sa taille).
+  const red = w * h > travail ? Math.sqrt(travail / (w * h)) : 1;
+  const tw = red < 1 ? Math.max(1, Math.round(w * red)) : w, th = red < 1 ? Math.max(1, Math.round(h * red)) : h;
+  const src0 = red < 1 ? reduireV3(rgba, w, h, tw, th) : rgba;
+  return poserV3Sur(src0, tw, th, f, id, cible, info, { rgba, w, h });
+}
+function poserV3Sur(rgba, w, h, f, id, cible, info, dest) {
+  const cp = caseV3(w, h), k = R_V3 / cp;
+  const B0 = bornesV3(rgba, w, h), { borne, haut, zone, att, orig } = B0;
+  const mot = motsV3(f.code, id);
   const L = orig;
   const gr = grilleV3(L, w, h, k, k); if (!gr) return false;
   const lire = (g) => casesV3(carteV3(g, gr.W, gr.H), f.ox, f.oy);
@@ -1105,68 +1135,90 @@ export function poserMarqueV3(rgba, w, h, { cle, id, cible = CIBLE_PSNR_V3, info
   // LA COUCHE FINE : ce qui reste du budget jusqu'au plancher (PSNR_PLANCHER_V3 + 0,2), au plus son amplitude naturelle. Elle
   // est rendue AVEC la couche vignette (un seul arrondi) ; la relecture de la couche vignette la voit donc comme du contenu.
   const fine = champFinV3(orig, w, h, f, mot, cp, haut);
+  let rFin = 0;
   if (fine) {
     const permis = Math.max(0, 255 * 255 / Math.pow(10, (PSNR_PLANCHER_V3 + 0.2) / 10) - sol.mse * 1.1);
-    const r = Math.min(1, Math.sqrt(permis / Math.max(1e-9, fine.mse)));
-    for (let i = 0; i < w * h; i++) fine.champ[i] *= r;
+    rFin = Math.min(1, Math.sqrt(permis / Math.max(1e-9, fine.mse)));
+    for (let i = 0; i < w * h; i++) fine.champ[i] *= rFin;
   }
-  let gFin = 1;
-  // À PLEINE TAILLE : le champ rendu au pixel (réparti sur R, V, B), relu par la vraie chaîne, une correction.
-  const pax = axe(w, (x) => x / cp - f.ox), pay = axe(h, (y) => y / cp - f.oy);
-  const src = Uint8ClampedArray.from(rgba.subarray ? rgba.subarray(0, w * h * 4) : rgba.slice(0, w * h * 4));
-  // `off` : un décalage uniforme par zone (sombre / le reste) qui garde la luminance moyenne de chaque zone au plus à
-  // −DERIVE_V3 (la marque n'éclaircit JAMAIS, ni partout ni dans les ombres ; un décalage uniforme est hors de la bande lue).
-  // Le rendu : le champ des deux couches au pixel (flottant), les décalages par zone calculés SUR CE CHAMP (bornes comprises,
-  // sans réécrire l'image), puis UNE écriture arrondie.
-  const NZ = BANDES_V3 + 1, off = new Float64Array(NZ), dch = new Float32Array(w * h);
-  const champPixels = (lam) => {
-    const wg = champ(lam);
-    for (let y = 0; y < h; y++) { const b0 = pay.i0[y] + 1, fy = pay.fr[y];
-      for (let x = 0; x < w; x++) { const i = y * w + x; let d = fine ? gFin * fine.champ[i] : 0;
-        const a0 = pax.i0[x] + 1; if (a0 >= 0 && b0 >= 0 && a0 < W4 - 1 && b0 < H4 - 1) { const fx = pax.fr[x], o = b0 * W4 + a0;
-          d += (wg[o] * (1 - fx) + wg[o + 1] * fx) * (1 - fy) + (wg[o + W4] * (1 - fx) + wg[o + W4 + 1] * fx) * fy; }
-        dch[i] = d; } }
+  // Le rendu au pixel d'une image W × H (la photo de travail, ou la vraie photo à sa taille) : ses bornes, ses ombres.
+  //   champPixels : le champ des deux couches au pixel (flottant) ; `decaler` : un décalage uniforme par zone (sombre / le
+  //   reste) qui garde la luminance moyenne de chaque zone au plus à −DERIVE_V3 (la marque n'éclaircit JAMAIS, ni partout ni
+  //   dans les ombres ; un décalage uniforme est hors de la bande lue), calculé SUR CE CHAMP (bornes comprises) ; puis UNE
+  //   écriture arrondie.
+  const rendu = (img, W, H, B, champF) => {
+    const cpR = caseV3(W, H), pax = axe(W, (x) => x / cpR - f.ox), pay = axe(H, (y) => y / cpR - f.oy);
+    const src = Uint8ClampedArray.from(img.subarray ? img.subarray(0, W * H * 4) : img.slice(0, W * H * 4));
+    const NZ = BANDES_V3 + 1, off = new Float64Array(NZ), dch = new Float32Array(W * H), { borne: bo, haut: ha, zone: zo } = B;
+    let gFin = 1;
+    const champPixels = (lam) => {
+      const wg = champ(lam);
+      for (let y = 0; y < H; y++) { const b0 = pay.i0[y] + 1, fy = pay.fr[y];
+        for (let x = 0; x < W; x++) { const i = y * W + x; let d = champF ? gFin * champF[i] : 0;
+          const a0 = pax.i0[x] + 1; if (a0 >= 0 && b0 >= 0 && a0 < W4 - 1 && b0 < H4 - 1) { const fx = pax.fr[x], o = b0 * W4 + a0;
+            d += (wg[o] * (1 - fx) + wg[o + 1] * fx) * (1 - fy) + (wg[o + W4] * (1 - fx) + wg[o + W4 + 1] * fx) * fy; }
+          dch[i] = d; } }
+    };
+    const borneD = (i, d) => { const b = bo[i], hh = ha[i]; return d > hh ? hh : d < -b ? -b : d; };
+    // (hors des ombres, sur un point sur 9 : la moyenne du reste n'a pas besoin de tous ses points)
+    const decaler = () => {
+      const s0 = new Float64Array(NZ), nn = new Float64Array(NZ); let np = 0;
+      const pts = new Int32Array(W * H);
+      for (let y = 0, i = 0; y < H; y++) { const yy = y % 3 === 1; for (let x = 0; x < W; x++, i++) if (zo[i] || (yy && x % 3 === 1)) { pts[np++] = i; nn[zo[i]]++; } }
+      for (let it = 0; it < 5; it++) {
+        s0.fill(0); for (let q = 0; q < np; q++) { const i = pts[q]; s0[zo[i]] += borneD(i, dch[i] + off[zo[i]]); }
+        let fini = true;
+        for (let z = 0; z < NZ; z++) { const m = nn[z] ? s0[z] / nn[z] : -DERIVE_V3; if (Math.abs(m + DERIVE_V3) > DERIVE_V3 / 4) { fini = false; off[z] -= m + DERIVE_V3; } }
+        if (fini) break;
+      }
+    };
+    let mseEcrit = 0;
+    const ecrire = () => { let e = 0;
+      // (un Uint8ClampedArray arrondit et borne lui-même)
+      const w0 = WC_V3[0], w1 = WC_V3[1], w2 = WC_V3[2], u8 = img instanceof Uint8ClampedArray;
+      for (let i = 0, o = 0; i < W * H; i++, o += 4) { let d = dch[i] + off[zo[i]]; const b = bo[i]; if (d > b) d = b; else if (d < -b) d = -b;
+        const s0 = src[o], s1 = src[o + 1], s2 = src[o + 2];
+        if (u8) { img[o] = s0 + d * w0; img[o + 1] = s1 + d * w1; img[o + 2] = s2 + d * w2; }
+        else for (let c = 0; c < 3; c++) { const z = src[o + c] + d * WC_V3[c]; img[o + c] = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); }
+        const e0 = img[o] - s0, e1 = img[o + 1] - s1, e2 = img[o + 2] - s2; e += e0 * e0 + e1 * e1 + e2 * e2; }
+      mseEcrit = e / (W * H * 3);
+    };
+    return {
+      // la luminance rendue (sans écrire l'image) : pour la relecture
+      lum: (lam) => { champPixels(lam); decaler(); const Lr = new Float32Array(W * H); for (let i = 0; i < W * H; i++) Lr[i] = B.orig[i] + borneD(i, dch[i] + off[zo[i]]); return Lr; },
+      // écrit l'image ; garde d'invisibilité : le PSNR RÉEL (les deux couches) ne descend jamais sous le plancher ; sinon la
+      // retouche est réduite (la marque sera plus faible sur cette photo : sa lecture le dira, jamais une image visiblement
+      // retouchée). Rend le PSNR.
+      ecrire: (lam) => {
+        champPixels(lam); decaler(); ecrire(); let mse = mseEcrit;
+        const msePlancher = 255 * 255 / Math.pow(10, (PSNR_PLANCHER_V3 + 0.1) / 10);
+        for (let it = 0; it < 3 && psnr(mse) < PSNR_PLANCHER_V3; it++) {
+          const r = Math.sqrt(Math.max(0.05, Math.min(1, msePlancher / mse)) * 0.95);
+          lam = lam.map((v) => v * r); gFin *= r; champPixels(lam); decaler(); ecrire(); mse = mseEcrit;
+        }
+        return psnr(mse);
+      },
+    };
   };
-  const borneD = (i, d) => { const b = borne[i], hh = haut[i]; return d > hh ? hh : d < -b ? -b : d; };
-  // (hors des ombres, sur un point sur 9 : la moyenne du reste n'a pas besoin de tous ses points)
-  const decaler = () => {
-    const s0 = new Float64Array(NZ), nn = new Float64Array(NZ), pts = [];
-    for (let i = 0; i < w * h; i++) if (zone[i] || (i % w) % 3 === 1 && Math.floor(i / w) % 3 === 1) { pts.push(i); nn[zone[i]]++; }
-    for (let it = 0; it < 5; it++) {
-      s0.fill(0); for (const i of pts) s0[zone[i]] += borneD(i, dch[i] + off[zone[i]]);
-      let fini = true;
-      for (let z = 0; z < NZ; z++) { const m = nn[z] ? s0[z] / nn[z] : -DERIVE_V3; if (Math.abs(m + DERIVE_V3) > DERIVE_V3 / 4) { fini = false; off[z] -= m + DERIVE_V3; } }
-      if (fini) break;
-    }
-  };
-  let mseEcrit = 0;
-  const ecrire = () => { let e = 0;
-    for (let i = 0; i < w * h; i++) { const o = i * 4, d = borneD(i, dch[i] + off[zone[i]]);
-      for (let c = 0; c < 3; c++) { const z = src[o + c] + d * WC_V3[c], v = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); rgba[o + c] = v; e += (v - src[o + c]) * (v - src[o + c]); } }
-    mseEcrit = e / (w * h * 3);
-  };
-  const finir = (lam) => { champPixels(lam); decaler(); ecrire(); };
-  const mseReel = () => mseEcrit;
   let lam = sol.lam;
   // Une relecture du champ rendu (sur la grille de lecture, sans réécrire l'image) puis une correction : le modèle de la
   // grille et le rendu au pixel diffèrent un peu (bornes, arrondis).
+  const ici = dest.rgba === rgba;
+  const rt = rendu(rgba, w, h, B0, fine ? fine.champ : null);
   if (RELECTURE_V3) {
-    champPixels(lam); decaler();
-    const Lr = new Float32Array(w * h); for (let i = 0; i < w * h; i++) Lr[i] = orig[i] + borneD(i, dch[i] + off[zone[i]]);
-    const c2 = lire(grilleV3(Lr, w, h, k, k).g);
+    const c2 = lire(grilleV3(rt.lum(lam), w, h, k, k).g);
     if (c2) { const p = projectionsV3(f, c2), e = new Float64Array(D_V3); for (let d = 0; d < D_V3; d++) e[d] = sol.t[d] - p[d];
       const dl = resoudre(e); lam = lam.map((v, d) => v + dl[d] / gam); }
   }
-  finir(lam);
-  // Garde d'invisibilité : le PSNR RÉEL (les deux couches) ne descend jamais sous la cible ; sinon la retouche est réduite
-  // (la marque sera plus faible sur cette photo : sa lecture le dira, jamais une image visiblement retouchée).
-  let mse = mseReel();
-  const msePlancher = 255 * 255 / Math.pow(10, (PSNR_PLANCHER_V3 + 0.1) / 10);
-  for (let it = 0; it < 3 && psnr(mse) < PSNR_PLANCHER_V3; it++) {
-    const r = Math.sqrt(Math.max(0.05, Math.min(1, msePlancher / mse)) * 0.95);
-    lam = lam.map((v) => v * r); gFin *= r; finir(lam); mse = mseReel();
+  let psnrFinal;
+  if (ici) psnrFinal = rt.ecrire(lam);
+  else {
+    // À LA VRAIE TAILLE : les mêmes cases (fractions de la photo), les bornes et les ombres de la vraie photo.
+    const { rgba: R2, w: W2, h: H2 } = dest, B2 = bornesV3(R2, W2, H2, false);
+    const cF = fine ? champFinRenduV3(fine.plan, W2, H2, caseV3(W2, H2) / FIN_V3, rFin) : null;
+    psnrFinal = rendu(R2, W2, H2, B2, cF).ecrire(lam);
   }
-  if (info) Object.assign(info, { tau: Math.round(hi * 1000) / 1000, psnr: Math.round(psnr(mse) * 100) / 100, cases: n });
+  if (info) Object.assign(info, { tau: Math.round(hi * 1000) / 1000, psnr: Math.round(psnrFinal * 100) / 100, cases: n, travail: ici ? null : [w, h] });
   return true;
 }
 

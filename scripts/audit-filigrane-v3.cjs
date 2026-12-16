@@ -135,6 +135,14 @@ const T0 = Date.now();
     dit(c3 === n && c6 >= n - 1, `L6 · recadrage 3 % puis 800 px JPEG 75 : ${c3}/${n} ; 6 % : ${c6}/${n}`);
   }
 
+  { // une photo de téléphone (12 Mpx) : calculée sur une copie réduite, rendue à sa taille
+    const o = O.photo(77, [3024, 4032]), cle = cleDe(77), id = 4321, m = copie(o), info = {}, t = Date.now();
+    K.poserMarqueV3(m.data, m.w, m.h, { cle, id, info }); const ms = Date.now() - t;
+    const f = J(m, 92), v = J(boite(J(largeur(J(m, 84), 800), 80), 150, 210), 80);
+    const a = K.lireMarqueCle(f.data, f.w, f.h, cle), b = K.lireMarqueCle(v.data, v.w, v.h, cle);
+    dit(lu(a, id) && lu(b, id) && info.psnr >= 42, `L7 · photo de 12 Mpx : pleine taille ${a.etat}, vignette JPEG 80 ${b.etat}, PSNR ${info.psnr} (posée en ${ms} ms, calculée en ${info.travail})`);
+  }
+
   // ── A : l'accord de plusieurs photos d'une annonce ──────────────────────────────────────────────────────────────────
   {
     let annonces = 0, seules = 0, accord = 0, faux = 0;
