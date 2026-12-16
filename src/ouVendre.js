@@ -59,6 +59,11 @@ export function centimesPrix(saisie) {
   return c > 0 ? c : null;
 }
 
+// Leboncoin : la règle du bénéfice et de « Frais par site » — le prix capté est ce que le vendeur touche (l'acheteur
+// paie les frais de service). (15 déc.) Exportée : la fiche d'un article ET la page publique « Combien je déclare ? »
+// (src/declare/regleDeclare.js) la lisent ici, plus écrite à la main ailleurs.
+export const FRAIS_LEBONCOIN = Object.freeze({ regle: 'aucune' });
+
 // Vinted, selon le statut du compte : 'particulier' · 'pro' · 'mixte' (plusieurs comptes, statuts
 // différents, aucun désigné) · autre (pas su).
 export function fraisVintedSelon(statut) {

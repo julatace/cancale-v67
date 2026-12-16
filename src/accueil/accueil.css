@@ -87,14 +87,6 @@
 .av-hero-grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;min-height:min(780px,calc(100vh - 64px))}
 .av-hero-texte{display:flex;flex-direction:column;align-items:flex-start;text-align:left}
 .av-pour{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;font-size:15px;font-weight:500;color:var(--gris);text-wrap:balance}
-.av-pictos{display:inline-flex;align-items:center;gap:6px}
-.av-picto{display:inline-block;width:28px;height:28px;border-radius:8px;background:var(--carte);position:relative}
-.av-picto:after{content:"";position:absolute;inset:7px;background:var(--encre);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
-.av-picto-vinted{--m:url(/brands/vinted.svg)}
-.av-picto-leboncoin{--m:url(/brands/leboncoin.svg)}
-.av-picto-ebay{--m:url(/brands/ebay.svg);width:44px}
-.av-picto-ebay:after{inset:0 6px;-webkit-mask-size:100% auto;mask-size:100% auto}
-.av-picto-vestiaire{--m:url(/brands/vestiaire.svg)}
 .av-h1{margin-top:22px;max-width:12ch;font-size:clamp(44px,6.4vw,96px);line-height:.95;font-weight:700;letter-spacing:-.055em;color:var(--encre);text-wrap:balance}
 .av-h1-suite{display:inline-block;text-wrap:balance}
 .av-sous{margin-top:24px;max-width:32em;font-size:clamp(17px,1.4vw,20px);line-height:1.5;color:var(--gris);text-wrap:pretty}

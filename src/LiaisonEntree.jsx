@@ -39,7 +39,9 @@ export function LigneLiaison({ site = null }) {
       {t.n ? (
         <button type="button" className="n-liae-ligne" data-liaison-ouvrir={site || 'tous'} onClick={() => ouvrirLiaison({ site })}>
           <span className="n-liae-point" aria-hidden="true"/>
-          <span className="n-liae-texte">{t.titre}</span>
+          {/* (16 déc., annonces-suite) Sur l'écran d'UN site, « Relier mes annonces » sans nombre : la pilule « En ligne » du même
+              écran écrivait déjà le même nombre (« 131 annonces à relier » et « En ligne 131 », §7). Le nombre reste dans `data-n`. */}
+          <span className="n-liae-texte">{site ? tr('liaE.outil') : t.titre}</span>
           {t.surs ? <span className="n-liae-sous">{tr('liaE.nSures', { n: t.surs })}</span> : null}
           <span className="n-liae-chevron" aria-hidden="true">›</span>
         </button>

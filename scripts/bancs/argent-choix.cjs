@@ -265,6 +265,15 @@ const ouvrirSaisie = async (pg, vp) => {
         const vieux = await pg.evaluate(() => { const e = document.querySelector('[data-micro-impots]'); return e ? { t: e.textContent, voir: !!e.querySelector('[data-micro-impots-voir]') } : null; });
         dit(vieux && !/12\s?340/.test(vieux.t) && vieux.voir, 'la carte repliée de la micro-entreprise ne redit pas le montant : elle renvoie à la déclaration (§7)', JSON.stringify(vieux && vieux.t.slice(0, 120)));
         await shot('[data-dr-etat]', 'declaration');
+        // B2 (15 déc., declare-aide) « Par site » du mois à déclarer : les MÊMES mois de `vinted_urssaf_mois`, un site lu sans vente
+        // n'est pas listé, AUCUN champ à remplir (jamais « d'après ton relevé ») ; octobre = Vinted 3 000 € + Leboncoin 800 €,
+        // novembre = Vinted 700 € (selon le rythme, le mois à déclarer).
+        const ps = await pg.evaluate(() => { const l = document.querySelector('[data-arg-v4-sites]'); if (!l) return null;
+          return { sites: [...l.querySelectorAll('[data-arg-v4-site]')].map((e) => `${e.getAttribute('data-arg-v4-site')}:${e.getAttribute('data-etat')}:${e.getAttribute('data-cts')}`).join(','),
+            champs: document.querySelectorAll('.vrm-main input:not([type="checkbox"]):not([type="radio"]):not([type="search"])').length, releve: /relev[ée]/i.test(document.querySelector('.vrm-main').innerText) }; });
+        // À l'ordinateur, Déclarer garde la déclaration détaillée (son « par site » `data-dr-site`, jugé juste au-dessus).
+        if (vp.width < 600) dit(ps && ['Vinted:lu:300000,Leboncoin:lu:80000', 'Vinted:lu:70000'].includes(ps.sites) && !ps.releve, 'Par site : les mois de la ligne publiée, rien à remplir, aucun « relevé »', JSON.stringify(ps));
+        await shot('[data-arg-v4-sites]', 'par-site');
         await sain(pg, 'Déclarer');
       });
 

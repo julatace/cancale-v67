@@ -113,6 +113,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/combien-je-declare",
+      "destination": "/index.html"
+    },
+    {
       "source": "/apercu-nouveau",
       "destination": "/index.html"
     },

@@ -674,3 +674,17 @@
   :root:root:root:root:root:root:root:root body [data-espace="paires"] [data-sb-vue="liste"] > .sb-rangee:not([data-sb-avant]) .vrm-ann-lien { grid-column: 3 !important; grid-row: 2 !important; justify-self: start !important; min-height: 36px !important; }
 }
 }
+
+/* Dans `vrm-verre` : une règle hors couche perd contre les `!important` en couche (ui.css, vrm-premium, posait le lien nu). */
+@layer vrm-verre {
+/* (16 déc., annonces-suite) Leboncoin au téléphone : la ligne d'état était rognée au milieu (« Second_lbc · 0… », « 1 f… »).
+   Au doigt elle garde « État · compte » ; la date et les chiffres (favoris, vues) vivent dans la rangée touchée qui monte
+   (prix, jours, favoris) et dans la fiche. L'état ne se coupe jamais ; seul le nom du compte cède, en « … ».
+   `pre` : un élément flex perd son espace de tête (« Active· Boutique ») ; il la garde, sans passer à la ligne. */
+@media (max-width: 767px) {
+  :root:root:root:root:root:root body [data-espace="paires"] .vrm-pf-rangees .vrm-ui-ligne-sous.vrm-lbc-meta { display: flex !important; min-width: 0 !important; }
+  :root:root:root:root:root:root body [data-espace="paires"] .vrm-pf-rangees .vrm-lbc-meta > [data-etat] { flex: none !important; }
+  :root:root:root:root:root:root body [data-espace="paires"] .vrm-pf-rangees .vrm-lbc-meta > :not([data-etat]) { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: pre !important; }
+  :root:root:root:root:root:root body [data-espace="paires"] .vrm-pf-rangees .vrm-lbc-meta > :is([data-lbc-catalog-depuis], [data-lbc-catalog-chiffres]) { display: none !important; }
+}
+} /* fin @layer vrm-verre (annonces-suite) */
