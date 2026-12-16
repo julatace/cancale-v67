@@ -115,8 +115,8 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
       const lireM = () => pg.evaluate(() => { const e = document.querySelector('[data-aj-periode="jour"] [data-aj-marques]'); return e ? { n: e.getAttribute('data-aj-marques'), mesure: e.getAttribute('data-aj-marques-mesure'), parts: JSON.parse(e.getAttribute('data-aj-marques-parts') || '[]'), sp: e.getAttribute('data-aj-marques-sans-prix'), centre: (e.querySelector('.n-donut-centre b') || {}).textContent || '', arcs: e.querySelectorAll('[data-donut-part]').length } : null; });
       const m1 = await lireM();
       const att1 = JSON.stringify([['adidas', 1, 33], ['nike', 1, 33], ['∅', 1, 34]].map((x) => x[0]).sort());
-      J.dit(vue, 'J6 Nombre : Nike 1, Adidas 1, non renseignée 1 (la marque du titre ne compte pas), 3 au centre', !!m1 && m1.mesure === 'n' && JSON.stringify(m1.parts.map((x) => x[0]).sort()) === att1 && m1.parts.every((x) => x[1] === 1) && m1.centre.trim() === '3' && m1.arcs === 3
-        && m1.parts.reduce((t, x) => t + x[2], 0) === 100, JSON.stringify(m1));
+      J.dit(vue, 'J6 Nombre : Nike 1, Adidas 1, non renseignée 1 (la marque du titre ne compte pas), 3 au centre, 33 % chacune', !!m1 && m1.mesure === 'n' && JSON.stringify(m1.parts.map((x) => x[0]).sort()) === att1 && m1.parts.every((x) => x[1] === 1) && m1.centre.trim() === '3' && m1.arcs === 3
+        && m1.parts.every((x) => x[2] === 33), JSON.stringify(m1)); // 1, 1, 1 ⇒ 33 % chacun : le même nombre dit le même % (revue du 16 déc.)
       const bE = pg.locator('[data-aj-periode="jour"] [data-aj-mesure="eur"]').first(); await touche(bE);
       await pg.waitForFunction(() => { const e = document.querySelector('[data-aj-periode="jour"] [data-aj-marques]'); return e && e.getAttribute('data-aj-marques-mesure') === 'eur'; }, null, { timeout: 4000 }).catch(() => {});
       const m2 = await lireM();
