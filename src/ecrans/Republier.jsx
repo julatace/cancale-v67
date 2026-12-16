@@ -987,10 +987,10 @@ function EtapesGuide({ mode, etape, etats, aller }) {
     <nav className="rg2-progres rg3-etapes" aria-label={tr('rg.etape.surN', { i: i + 1, n: l.length })} data-main-fait={nFaites(mode, etats)} data-rg-etapes={l.join(',')}>
       <div className="rg3-traits" data-rg3-faites={faites.join(',')} data-rg3-reste={reste.join(',')}>
         {l.map((k, j) => (
-          <button key={k} type="button" className="rg2-seg rg3-seg" data-main-aller={k} data-main-etape-fait={fait(k) ? '1' : undefined} data-rg-etat={etats[k]}
-            data-rg-seg={j < i ? 'avant' : j === i ? 'ici' : 'apres'} aria-current={etape === k ? 'step' : undefined} aria-label={tr(`rg.mot.${k}`)} onClick={() => aller(k)}>
+          <BoutonN key={k} variante="texte" bloc="contenu" className="rg2-seg rg3-seg" onClick={() => aller(k)}
+            attrs={{ 'data-main-aller': k, 'data-main-etape-fait': fait(k) ? '1' : undefined, 'data-rg-etat': etats[k], 'data-rg-seg': j < i ? 'avant' : j === i ? 'ici' : 'apres', 'aria-current': etape === k ? 'step' : undefined, 'aria-label': tr(`rg.mot.${k}`) }}>
             <span className="rg2-trait" data-rg-trait={fait(k) ? 'fait' : j === i ? 'ici' : 'apres'}/>
-          </button>))}
+          </BoutonN>))}
       </div>
       <div className="rg3-ici"><span className="rg3-ici-rang">{tr('rg3.etape', { i: i + 1, n: l.length })}</span><span className="rg3-ici-nom" data-rg3-ici={etape}>{tr(`rg.mot.${etape}`)}</span></div>
     </nav>
@@ -1549,13 +1549,13 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
             return (
               <li key={x.cle || k} className="rg2-file-pas" data-main-file-pas={k + 1} data-main-file-etat={e} data-main-file-fait={x.etat || 'reste'} data-main-file-num={x.num || ''}>
                 {k !== rang.i && typeof onAllerFile === 'function'
-                  ? <button type="button" className="rg2-file-bouton" aria-label={tr('rg2.file.aller', { i: k + 1, n: rang.n })} onClick={() => onAllerFile(k, { prix: regs.prix, titre: regs.titre })}>{corps}</button>
+                  ? <BoutonN variante="texte" bloc="contenu" className="rg2-file-bouton" attrs={{ 'aria-label': tr('rg2.file.aller', { i: k + 1, n: rang.n }) }} onClick={() => onAllerFile(k, { prix: regs.prix, titre: regs.titre })}>{corps}</BoutonN>
                   : <span className="rg2-file-bouton" aria-current={k === rang.i ? 'step' : undefined} aria-label={tr('rg2.file.ici', { num: x.num || '' })}>{corps}</span>}
               </li>);
           })}
         </ol>) : null}
       {/* (15 déc.) « Tous d'un coup » sur la ligne de la file, à droite (dessous si ça ne tient pas) ; jamais dans l'en-tête de l'article. */}
-      {rang && rang.n > 1 && onToutes ? <div className="rg2-file-plus"><button type="button" className="sb-lien rg3-toutes" data-main-toutes={rang.n} onClick={onToutes}>{tr('rg2.toutes')}</button></div> : null}
+      {rang && rang.n > 1 && onToutes ? <div className="rg2-file-plus"><BoutonN variante="texte" taille="compact" bloc="contenu" className="rg3-toutes" attrs={{ 'data-main-toutes': rang.n }} onClick={onToutes}>{tr('rg2.toutes')}</BoutonN></div> : null}
       </div>
       {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n && etape === 'fini' && derniere ? (
         <p className="rg2-ligne rg2-fort" data-main-file-bilan={`${file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length}/${rang.n}`}>
@@ -2032,11 +2032,7 @@ function PublierALaMain({ fiche, vue, onFini, onClose }) {
   // (16 nov., ext. 5.395) « Publier cette fiche » : SON clic sur « Ouvrir Vinted » annonce la fiche à l'extension,
   // qui réserve CE N° à côté de « Publier » et le relie à l'annonce créée. null = pas encore · { ok, code }.
   const [resaFiche, setResaFiche] = useState(null);
-  // (15 déc., « rouvrir exactement là où il était ») SON ordre et SES photos retirées reviennent après un rechargement : gardés
-  // dans ce navigateur pour CET article (compte:id), 30 articles au plus. Rien ne part.
-  const clePh = `${String(paire.uid || '')}:${String(paire.id || '')}`;
-  const choixPh0 = lireChoixPhotos(clePh);
-  const [ordre, setOrdre] = useState(() => choixPh0.o);   // (23 nov.) SON ordre (glisser)
+  const [ordre, setOrdre] = useState([]);   // (23 nov.) SON ordre (glisser)
   const photos = photosRangees((Array.isArray(f.photos) ? f.photos : []).filter((u) => typeof u === 'string' && u).slice(0, 20), ordre);
   const [exclues, setExclues] = useState(() => new Set());
   const choisies = photosChoisies(photos, exclues);

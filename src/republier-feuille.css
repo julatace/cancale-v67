@@ -385,3 +385,9 @@ html body .rg2-feuille .rgm-prep[data-rgm-prep="pret"] .rgm-anneau-plein { strok
 html body .rg2-feuille .rgm-tuile[data-rgm-tuile="verifie"] .rgm-tuile-etat, html body .rg2-feuille .rgm-tuile[data-rgm-tuile="pret"] .rgm-tuile-etat { color: var(--n-v3-gris, #6B6B73); }
 /* La phrase de la section, sous le nom de l'étape : une phrase, pas un second titre. */
 html body .rg2-feuille .rg2-titre { font: 400 15px/20px var(--n-police, system-ui); color: var(--n-v3-gris, #6B6B73); }
+/* (16 déc.) Ces touches passent par le bouton natif : son libellé enveloppe le contenu, sans changer le dessin. */
+html body .rg2-feuille button.n-bouton.rg3-seg .n-bouton-libelle { display: block; width: 100%; }
+html body .rg2-feuille button.n-bouton.rg2-file-bouton { min-height: 0; height: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; box-shadow: none; }
+html body .rg2-feuille button.n-bouton.rg2-file-bouton .n-bouton-libelle { display: inline-flex; align-items: center; gap: 4px; }
+html body .rg2-feuille button.n-bouton.rg3-toutes { min-height: 36px; padding: 0 2px; background: none; box-shadow: none; }
+@media (pointer: coarse) { html body .rg2-feuille button.n-bouton.rg3-toutes { min-height: 44px; } }
