@@ -429,7 +429,6 @@ html body .rg2-feuille .rgm-tuile[data-rgm-tuile="echec"] .rgm-tuile-img, html b
 html body .rg2-feuille .rgm-tuile[data-rgm-tuile="retiree"] .rgm-tuile-img { opacity: .45; }
 html body .rg2-feuille .rgm-tuile-num { position: absolute; top: 6px; left: 6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
   display: inline-grid; place-items: center; background: var(--n-v3-actif, #16181D); color: var(--n-v3-sur-actif, #fff); font: 700 12px/1 var(--n-police, system-ui); font-variant-numeric: tabular-nums; }
-html body .rg2-feuille .rgm-lien { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; touch-action: manipulation; }
 @keyframes rgm-pose { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
 
 /* LE SUIVI DE LA PUBLICATION : une liste verticale, un pas par ligne, reliés par un trait fin. Fait = rond d'encre coché ;
