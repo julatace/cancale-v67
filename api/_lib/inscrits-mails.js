@@ -10,7 +10,7 @@
 // LA SÉRIE (jour = jours de Paris depuis la création du compte ; au plus UN e-mail par jour et par compte) :
 //   ins-j1   jour 1–2    « Branche ton premier compte en 2 minutes »   seulement si AUCUN site relié (lu `false`)
 //   ins-j3   jour 3–5    « Ce que VRM a trouvé pour toi »              seulement sur des chiffres SÛRS (`chiffresSurs`)
-//   ins-j7   jour 7–10   « 7 jours offerts, sans engagement »          seulement si l'essai est encore OFFERT (lu `false`
+//   ins-j7   jour 7–10   « 3 jours offerts, sans engagement »          seulement si l'essai est encore OFFERT (lu `false`
 //                                                                       dans `essais_gratuits` : jamais promis à tort)
 //   ins-j14  jour 14–20  « Tes données t'attendent »                   seulement si un site EST relié (lu `true`)
 //   (7 déc., fix-mails-cycle) « relié » = UN site, n'importe lequel (Vinted, Leboncoin, Vestiaire, eBay :
