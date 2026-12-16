@@ -75,6 +75,9 @@ import { photoACacherSelon, poserReglesStream, normaliserRegles, masquerTexteStr
 import { noterTicketDiscord } from '../communaute/discordAttente.js';
 import { CLE_MODELES } from '../modelesDescription.js';
 import { MesModeles } from '../ModelesDescription.jsx';
+import { CLE_PUBLIER_REGLAGES } from '../publier/reglagesPublier.js';   // (15 déc., publier-prepare-robot) Réglages → Mise en ligne
+import { useFaitsAgir } from '../agir/porte.js';
+const ReglagesPublier = lazySur(() => import('../publier/ReglagesPublier.jsx'));
 import EtiquetageReglage from '../etiquetage/EtiquetageReglage.jsx';   // (19 nov., lot stock-etiquetage) la méthode d'étiquetage
 import { CLE_ETIQUETAGE, CLE_PREFIXE, CLE_QUI, CLES_METHODE, methodeDe } from '../etiquetage/methode.js';
 import { appareilSansExtension } from '../appareilExtension.js';   // (13 déc., constat 29)
@@ -225,6 +228,7 @@ import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
 import { STYLES as STYLES_CHOIX, styleLu, choisirStyle } from '../natif/styleChoix.js';   // (24 nov., style-graphite) les dix styles à essayer
 import { prefixeLike } from '../motifLike.js';
 import CoherencePanneau from '../coherence/CoherencePanneau.jsx';   // (11 déc., lot coherence-donnees) la liste des invariants
+import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
 // (21 nov., ux-reglages) « Comme l'iPhone » sur un iPhone, « Comme l'appareil » ailleurs (le même mode `auto`).
 const surIphone = () => { try { return /iP(hone|od)/.test(navigator.userAgent); } catch (_) { return false; } };
 const libelleApparence = (m) => (m === 'auto' ? tr(surIphone() ? 'uxr.apparence.autoIphone' : 'uxr.apparence.auto') : tr('uxr.apparence.' + m));
@@ -310,6 +314,22 @@ function ModelesSetting() {
   };
   return <MesModeles modeles={modeles} onChange={poser} confirmer={aLaCorbeille}/>;
 }
+// (15 déc., publier-prepare-robot) « Mise en ligne » : description type, sites habituels, brouillon d'abord — une ligne
+// synchronisée (`vrm_publier_reglages`), écrite sur SON toucher seulement ; les comptes Leboncoin / Vestiaire sont ceux que
+// l'extension a vus dans ses onglets (la porte connaît leurs noms), comme « Où vendre ».
+function PublierReglagesSetting({ comptes }) {
+  const [v, setV] = useStateCle(CLE_PUBLIER_REGLAGES, () => load(CLE_PUBLIER_REGLAGES, null));
+  React.useEffect(() => onCloudReady(() => setV((x) => x || load(CLE_PUBLIER_REGLAGES, null))), []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const faits = useFaitsAgir();
+  const l = (comptes || []).filter((a) => a && a.vinted_user_id).map((a) => ({ site: 'vinted', uid: String(a.vinted_user_id), login: a.label || a.login || '' }));
+  for (const site of ['leboncoin', 'vestiaire']) {
+    const noms = (faits && faits.noms && faits.noms[site]) || {};
+    const ids = new Set(Object.keys(noms));
+    for (const p of Array.isArray(faits && faits.presences) ? faits.presences : []) for (const c of (p && p.comptes) || []) if (c && c.site === site && c.id) ids.add(String(c.id).replace(/^(lbc-account|vc):/i, ''));
+    for (const id of ids) l.push({ site, uid: id, login: noms[id] || '' });
+  }
+  return <React.Suspense fallback={null}><ReglagesPublier valeur={v} comptes={l} onChange={(x) => { setV(x); save(CLE_PUBLIER_REGLAGES, x); }}/></React.Suspense>;
+}
 // ⟦← App.jsx #22⟧
 
 // ── EFFACEMENT CIBLÉ DES DONNÉES D'UN COMPTE (récupérable) ───────────────────
@@ -334,7 +354,7 @@ const familiesDeCompte = (uid, id, scopes) => {
   const r = id.slice(hp.length);
   if (/^(listings$|enligne$|item_)/.test(r)) return scopes.annonces;   // `enligne` : la relecture publique (5.170)
   if (/^label/.test(r)) return scopes.bordereaux;          // les bordereaux captés (PDF) — séparés des ventes (26 oct.)
-  if (/^releve_/.test(r)) return scopes.releves;           // les relevés de versement — séparés des ventes
+  if (/^releve_/.test(r)) return scopes.releves;           // les relevés du porte-monnaie — séparés des ventes
   if (/^(orders_sold$|txn_|billing$)/.test(r)) return scopes.ventes;
   if (/^(orders_purchased$)/.test(r)) return scopes.achats;
   if (/^(conv_)/.test(r)) return scopes.messages;
@@ -1510,7 +1530,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
               <Case k="annonces" titre={tr('fpx.src.cat_annonces')} sous="Le dressing capté, les photos et descriptions, le coffre."/>
               <Case k="ventes" titre={tr('fpx.src.ventes')} sous="Les ventes, transactions et porte-monnaie. La compta (CA, URSSAF) se recalcule dessus : la retirer la met à jour."/>
               <Case k="bordereaux" titre={tr('tsc.bordereaux')} sous="Les étiquettes d'envoi (PDF) captées sur ce compte. Les ventes et la compta ne bougent pas."/>
-              <Case k="releves" titre={tr('td.t.releves')} sous="Les relevés de versement captés sur ce compte. Les ventes et la compta ne bougent pas."/>
+              <Case k="releves" titre={tr('td.t.releves')} sous="Les relevés du porte-monnaie captés sur ce compte. Les ventes et la compta ne bougent pas."/>
               <Case k="achats" titre={tr('fpx.src.achats')} sous="Les commandes achetées sur ce compte."/>
               <Case k="messages" titre={tr('jp.carte.messages')} sous="Les conversations captées de ce compte."/>
               <Case k="compte" titre={tr('td.t.leCompteEtSes')} sous="Retire le compte de la liste. Tu le récupères en reconnectant l'extension dessus sur Vinted."/>
@@ -1994,6 +2014,13 @@ function PushPrefsSetting({ comptes, onMuets }) {
                 <span className="vrm-np-lib">{nom}<small>{tr('notifFam.court.baisse')}</small><PourquoiNatif attrs={{ 'data-notif-pourquoi': 'baisse' }}>{tr('baisseProp.notif.desc')}</PourquoiNatif></span>
                 <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.baisse = false; else delete suite.baisse; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'baisseProp.notif.on' : 'baisseProp.notif.off', { quoi: nom })}/>
               </div>); })()}
+            {/* (15 déc., publier-prepare-robot) « N° 12 en ligne sur Vinted » : un article préparé VU en ligne, ALLUMÉE par défaut (seul
+                `push_prefs.enligne === false` l'éteint), une fois par article et par site — décidé par le serveur (api/_lib/enligne-notif.js). */}
+            {(() => { const on = !(prefs && prefs.enligne === false); const nom = tr('pubr.notif.titre'); return (
+              <div className="vrm-np-ligne" data-np-enligne={on ? 'on' : 'off'}>
+                <span className="vrm-np-lib">{nom}<small>{tr('pubr.notif.desc')}</small></span>
+                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.enligne = false; else delete suite.enligne; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
+              </div>); })()}
           </div>
         </section>
       </div>
@@ -2379,6 +2406,15 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (23 nov.) Ce que le TOUCHER a ouvert ici (catégorie, panneau) prend une entrée d'historique (le retour le referme) ; ce
   // qu'un lien a ouvert directement (Menu → « Langue », un conseil, la cloche) n'en prend pas : le retour ramène d'où l'on vient.
   const [pousse, setPousse] = React.useState({ cat: false, sous: false });
+  // (15 déc., reprise-partout) La catégorie et la sous-page ouvertes reviennent après un rechargement (des noms de réglage, rien d'autre).
+  // À l'ordinateur, le sommaire pose `catActive` (la catégorie montrée à droite) : c'est elle qu'on note, et elle revient
+  // à sa place (le sommaire la marque, la colonne de droite y défile). Au téléphone, `cat` seule (la page ouverte).
+  const catNotee = etroit ? cat : (catActive || cat);
+  useFeuilleEtat('reglages', catNotee ? { cat: String(catNotee), sous: sous ? String(sous) : '' } : null, (p) => {
+    setPousse({ cat: false, sous: false }); setCat(p.cat); setSous(p.sous || null);
+    if (!etroit) { setCatActive(p.cat); setTimeout(() => { try { const el = document.getElementById(`parametres-${p.cat}`); if (el) el.scrollIntoView({ block: 'start' }); } catch (_) {} }, 200); }
+    return true;
+  });
   const ouvrirSous = (id, lien = false) => { setPousse((p) => ({ ...p, sous: !lien })); setSous(id); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
   // La catégorie qui range une rangée : lue dans le rangement du DERNIER rendu (un réglage ajouté
   // ailleurs, rangé par le filet de son groupe d'avant, se trouve aussi).
@@ -2636,6 +2672,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'offres-auto-sites', type:'panneau', nu:true, ic:'offreAuto',   /* (6 déc.) 'prixmarche' n'est pas dans ICON_PATHS : rien n'était dessiné */ lib:tr('oas.lib'), desc:tr('oas.desc'), data:{ 'data-reglage-offres-auto':'' },
         el:<React.Suspense fallback={null}><OffresAutoUnEcran load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} confirm={askConfirm} headers={enTeteSession} toast={toast}
           useComptes={useComptesAutresSites} extOk={extSait('offresautosites') === 'ok' ? true : extSait('offresautosites') === 'absente' ? null : false}/></React.Suspense> },
+      { id:'publier-reglages', type:'panneau', ic:'publier', lib:tr('pubr.lib'), desc:tr('pubr.desc'), data:{ 'data-reglage-publier':'' }, el:<PublierReglagesSetting comptes={comptes||[]}/> },
       { id:'modeles', type:'panneau', nu:true, ic:'gabarit', lib:tr('reglages.modeles.lib'), desc:tr('reglages.modeles.desc'), val:String(lireModelesRanges().length || ''), data:{ 'data-reglage-modeles':'' }, el:<ModelesSetting/> },
     ]},
     { id:'impression', titre:tr('reglages.groupe.impression'), items:[

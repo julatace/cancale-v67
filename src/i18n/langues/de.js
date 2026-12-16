@@ -1,5 +1,6 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
 import ecran_republier_main_cote from './de/republierMainCote.js';   // (14 déc.) republier : le choix, le filigrane animé, la galerie
+import ecran_vitesse_sites from './de/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
 import ecran_reprise_rechargement from './de/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './de/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './de/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
@@ -1346,10 +1347,10 @@ export default {
   "vcParcours.etat.avenir": "noch nicht",
   "vcParcours.etat.passuMot": "— Vestiaire schreibt „{mot}“",
   "vcParcours.etat.passu": "— noch nicht gelesen",
-  "vcParcours.argent.titre": "Auszahlung",
-  "vcParcours.argent.verse": "ausgezahlt am {jour} · im Umsatz {mois}",
+  "vcParcours.argent.titre": "Geld erhalten",
+  "vcParcours.argent.verse": "erhalten am {jour} · im Umsatz {mois}",
   "vcParcours.argent.estime": "Vestiaire schätzt: {quand} · noch nicht im Umsatz",
-  "vcParcours.argent.passu": "— Auszahlungsdatum nicht gelesen: in keinem Monat",
+  "vcParcours.argent.passu": "— Eingangsdatum nicht gelesen: in keinem Umsatzmonat",
   "vcPhotos.titre": "Vestiaire-Fotos",
   "vcPhotos.resume.manque": {"one": "{n} fehlt", "other": "{n} fehlen"},
   "vcPhotos.resume.rienManque": "nichts fehlt",
@@ -1603,7 +1604,7 @@ export default {
   "tvaMarge.aDater": {"one": "{n} Verkauf ohne Datum: in keinem Zeitraum.", "other": "{n} Verkäufe ohne Datum: in keinem Zeitraum."},
   "tvaMarge.partiel": "Noch nicht gelesen: {sources}.",
   "tvaMarge.source.vinted": "ein Vinted-Konto",
-  "tvaMarge.source.versements": "Vinted-Auszahlungsdaten",
+  "tvaMarge.source.versements": "Vinted-Eingangsdaten",
   "tvaMarge.source.achats": "Einkaufspreise Leboncoin, eBay, Vestiaire",
   "tvaMarge.pasPublie": "— Öffne einmal Mein Tag: VRM verknüpft dort Verkäufe mit Einkaufspreisen.",
   "tvaMarge.calcule": "Berechnet um {heure}",
@@ -1651,7 +1652,7 @@ export default {
   // (11 nov., ebay-complet) eBay : connexion guidée, tous les réglages de publication, questions, fenêtres guidées, erreurs.
   "ebay.cx.titre": "Dein eBay-Konto verbinden",
   "ebay.cx.etape.1": "eBay öffnet sich: Melde dich bei eBay an. Dein Passwort geht nie über VRM.",
-  "ebay.cx.etape.2": "Erlaube VRM den Zugriff: Angebote, Verkäufe, Nachrichten, Auszahlungen.",
+  "ebay.cx.etape.2": "Akzeptiere VRMs Zugriff: Angebote, Verkäufe, Nachrichten und Geld.",
   "ebay.cx.etape.3": "Zurück hier prüft VRM, welches Konto verbunden wurde, und nennt es.",
   "ebay.cx.bouton": "Mein eBay-Konto verbinden",
   "ebay.cx.ouverture": "eBay wird geöffnet…",
@@ -2190,7 +2191,7 @@ export default {
   "registres.nRecettes": {"one": "{n} Einnahme", "other": "{n} Einnahmen"},
   "registres.nAchats": {"one": "{n} Einkauf", "other": "{n} Einkäufe"},
   "registres.aucune": "Keine Zeile im Zeitraum.",
-  "registres.horsRecettes": {"one": "In keinem Monat · ohne Auszahlungsdatum ({n})", "other": "In keinem Monat · ohne Auszahlungsdatum ({n})"},
+  "registres.horsRecettes": { one: "In keinem Monat · ohne Eingangsdatum ({n})", other: "In keinem Monat · ohne Eingangsdatum ({n})" },
   "registres.horsAchats": {"one": "Ohne Datum ({n})", "other": "Ohne Datum ({n})"},
   "registres.loi": "Was das Gesetz sagt",
   "registres.aVerifier": "zu prüfen",
@@ -2204,8 +2205,8 @@ export default {
   "registres.geste.vinted": "Vinted öffnen",
   "registres.geste.fichier": "in die exportierte Datei schreiben",
   "registres.mq.pasLu": "Nicht gelesen: {quoi}",
-  "registres.mq.recettes.a-dater": {"one": "{n} Einnahme ohne Auszahlungsdatum: in keinem Monat", "other": "{n} Einnahmen ohne Auszahlungsdatum: in keinem Monat"},
-  "registres.mq.recettes.date": {"one": "{n} gemeldete Einnahme ohne Auszahlungsdatum", "other": "{n} gemeldete Einnahmen ohne Auszahlungsdatum"},
+  "registres.mq.recettes.a-dater": { one: "{n} Einnahme ohne Eingangsdatum: in keinem Monat", other: "{n} Einnahmen ohne Eingangsdatum: in keinem Monat" },
+  "registres.mq.recettes.date": { one: "{n} erklärte Einnahme ohne Eingangsdatum", other: "{n} erklärte Einnahmen ohne Eingangsdatum" },
   "registres.mq.recettes.montant": {"one": "{n} Einnahme ohne gelesenen Betrag", "other": "{n} Einnahmen ohne gelesenen Betrag"},
   "registres.mq.recettes.reglement": {"one": "{n} Einnahme ohne Zahlungsart", "other": "{n} Einnahmen ohne Zahlungsart"},
   "registres.mq.recettes.piece": {"one": "{n} Einnahme ohne Beleg", "other": "{n} Einnahmen ohne Beleg"},
@@ -2828,4 +2829,5 @@ export default {
   ...ecran_republier_main_cote,
   ...ecran_robot_favoris_15dec,
   ...ecran_reprise_rechargement,
+  ...ecran_vitesse_sites,
 };
