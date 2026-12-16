@@ -3728,3 +3728,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, publier-prepare-robot-4)
 
 - **15 déc. · Republier à la main : plus de coins blancs, plusieurs articles guidés, retouches montrées (repub-main-photos)** : photo tournée agrandie juste assez (`couvrirRotation`, app = extension 5.658) ; la file des articles gardée au rechargement (identités) et visible « Article 2/3 · N° 13 » ; 5 retouches modérées rendues sur SA photo, filigrane toujours relu ; feuille au langage v4, étapes repliées, avant/après, photos des suivants préparées d'avance, compteur mesuré, kit marqué, reprise à chaque étape · `docs/passation/2026-12-15-repub-main-photos.md` · geste : installer 5.664.0.
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fiche-sites-arbres)
+
+- **15 déc. · Republier sur Leboncoin et eBay (repub-sites, 5.665.0)** : Leboncoin toutes catégories, critères relus chez Leboncoin AVANT de supprimer (pas sûr ⇒ SA réponse, rien supprimé), ordre, espacement au hasard, compteur, « Reprendre » ; eBay sans frais par défaut, compteur, reprise ; Vestiaire : rien (revue) · `docs/passation/2026-12-15-repub-sites.md` · geste : extension 5.665.0.
