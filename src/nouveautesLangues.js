@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Vestiaire: vendita spedita, finalmente inviata', 'Tracciamento Chronopost, etichetta o e-mail di Vestiaire: la vendita risulta inviata.'],
     de: ['Vestiaire: versandter Verkauf endlich verschickt', 'Chronopost-Sendung, Etikett oder Vestiaire-E-Mail: der Verkauf gilt als verschickt.'],
   },
+  'robot-infos': {
+    en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
+    es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],
+    it: ['Il robot dice cosa sta facendo ora', 'Toccalo: pausa e ora, coda, cosa ha fatto.'],
+    de: ['Der Roboter sagt, was er gerade tut', 'Tippe ihn an: Pause und Uhrzeit, Warteschlange, was er tat.'],
+  },
   'fiche-sites-arbres': {
     en: ['Tap each site’s categories', 'Category, condition, colour: pick from the site’s own list.'],
     es: ['Categorías de cada sitio, con un toque', 'Categoría, estado, color: se elige en la lista del sitio.'],
