@@ -52,6 +52,22 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.
+  { id: 'fiche-sites-arbres', date: '2026-12-16', titre: 'Catégories de chaque site à toucher', phrase: 'Catégorie, état, couleur : on choisit dans la liste du site.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
+  // (16 déc., repub-reconnu) src/reconnu/pourquoi.js : ce qui a relié l'annonce à son N°, sur la page Vinted (robot) et sur la fiche.
+  { id: 'repub-relie-par', date: '2026-12-16', titre: 'Le robot dit ce qui relie le N°', phrase: 'Filigrane, photo, annonce, e-mail ou toi : dit sur l’annonce.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (16 déc., repub-reconnu) src/reconnu/ancienne.js : « N° X reconnu » et l'ancienne encore en ligne, dans l'app et par le robot (ext. 5.667).
+  { id: 'repub-reconnu', date: '2026-12-16', titre: 'Republiée : N° reconnu, ancienne signalée', phrase: 'VRM te dit si l’ancienne annonce est encore en ligne.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (15 déc., publier-prepare-robot) docs/passation/2026-12-15-publier-prepare-robot.md : préparer à l'avance, le robot demande (ext. 5.666.0).
+  { id: 'publier-prepare-robot', date: '2026-12-15', titre: 'Prépare, le robot publie', phrase: 'Article prêt dans VRM ou l’extension : le robot demande, puis publie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire'] },
+  // (15 déc., repub-main-photos) docs/passation/2026-12-15-repub-main-photos.md : plus de coins blancs, la file des articles, les retouches montrées, avant / après, photos préparées d'avance, compteur, reprise à chaque étape (ext. 5.664.0).
+  { id: 'repub-main-photos', date: '2026-12-15', titre: 'Republier à la main : plusieurs articles', phrase: 'Avant / après, photos prêtes d’avance, compteur ; plus de coins blancs.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (15 déc., dates-argent) docs/passation/2026-12-15-dates-argent.md : « argent reçu » remplace « versement » ; eBay daté à la commande payée.
+  { id: 'argent-recu-mots', date: '2026-12-15', titre: 'Vendue le, argent reçu le', phrase: 'Le mois compte les ventes finalisées, jamais les virements.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., republier-modes) docs/passation/2026-12-15-republier-modes.md : à la main, ou automatique (en ligne → brouillon à valider, ou en ligne → en ligne) — ext. 5.663.0.
+  { id: 'republier-modes', date: '2026-12-15', titre: 'Republier : brouillon à valider ou tout auto', phrase: 'À la main, ou l’extension : brouillon, puis ton « Valider ».', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  // (15 déc., revue-parfaite-c) docs/passation/2026-12-15-revue-parfaite-c.md : Messages, E-mails, Argent, Paramètres, Communauté relus.
+  { id: 'revue-parfaite-c', date: '2026-12-15', titre: 'E-mails, Favoris, Paramètres : petits défauts corrigés', phrase: 'Textes traduits, bords alignés, jamais « 0 » quand on ne sait pas.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., ventes-iphone, captures iPhone de Julien) docs/passation/2026-12-15-ventes-iphone.md : sites entiers, comptes justes, date d'abord, N° Vinted, Suspendue en litiges.
   { id: 'ventes-iphone', date: '2026-12-15', titre: 'Ventes sur iPhone : N° et comptes justes', phrase: 'Le N° de chaque vente Vinted, la date d’abord, rien de coupé.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., stats-achats-2) docs/passation/2026-12-15-stats-achats.md : le coefficient moyen, estimé après SA confirmation des comptes.
@@ -60,10 +76,18 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'depense-plus', date: '2026-12-15', titre: 'Une dépense depuis le « + »', phrase: 'Montant, date, catégorie : comptée dans le bénéfice du mois.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., annonces-vc-parfait) docs/passation/2026-12-15-annonces-vc-parfait.md : nombres = rangées, « à confirmer » hors En ligne, rangées lisibles.
   { id: 'annonces-vc-parfait', date: '2026-12-15', titre: 'Annonces : chaque nombre égale sa liste', phrase: 'Les sites comptent ce que le tableau montre ; rangées plus lisibles.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., vitesse-par-site) docs/passation/2026-12-15-vitesse-par-site.md : le délai de vente d'un modèle, site par site (fiche, Publier ailleurs, Argent).
+  { id: 'vitesse-par-site', date: '2026-12-15', titre: 'Le délai de vente, site par site', phrase: 'Combien de jours ce modèle met à partir, sur chaque site.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stats-carte="vitesse-sites"]' },
+  // (15 déc., repub-sites) docs/passation/2026-12-15-repub-sites.md : Leboncoin toutes catégories (critères lus chez Leboncoin), eBay sans frais par défaut (ext. 5.665.0).
+  { id: 'repub-sites', date: '2026-12-15', titre: 'Republier sur Leboncoin et eBay, toutes catégories', phrase: 'Critères lus chez Leboncoin, aucune remise eBay payante sans ton choix.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay'] },
+  // (15 déc., reprise-partout) docs/passation/2026-12-15-reprise-partout.md : rechargée, l'app rouvre la feuille, l'étape, la conversation…
+  { id: 'reprise-partout', date: '2026-12-15', titre: 'Rechargée, l’app revient où tu étais', phrase: 'Feuille, étape, conversation, sous-page : tout se rouvre.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., relier-en-vente) docs/passation/2026-12-15-relier-en-vente.md : relier propose d'abord les articles en vente ; les vendus, repliés, disent quoi supprimer.
   { id: 'relier-en-vente', date: '2026-12-15', titre: 'Relier : d’abord les articles en vente', phrase: 'Les vendus sont rangés à part et disent quoi supprimer.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay', 'vestiaire'], cible: '[data-liaison-groupe-ouvrir]' },
   // (15 déc., revue-parfaite-b) docs/passation/2026-12-15-revue-parfaite-b.md : la colonne N° d'Annonces réservée, les prix ne bougent plus.
   { id: 'annonces-prix-immobiles', date: '2026-12-15', titre: 'Annonces : les prix ne bougent plus', phrase: 'La colonne des N° garde sa place pendant la lecture.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., bilan-dimanche) docs/passation/2026-12-15-bilan-dimanche.md : le dimanche soir, vendu, bénéfice brut, ce qui dort, 3 gestes.
+  { id: 'bilan-dimanche', date: '2026-12-15', titre: 'Le bilan du dimanche, avec 3 gestes', phrase: 'Vendu, bénéfice brut, ce qui dort, et quoi faire cette semaine.', tab: 'semaine', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ms-gestes]' },
   // (15 déc., boutons-parfaits) docs/passation/2026-12-15-boutons-parfaits.md : chaque bouton répond au toucher, aucune cible sous une autre.
   { id: 'boutons-parfaits', date: '2026-12-15', titre: 'Chaque bouton répond à ton doigt', phrase: 'Cases, pilules, rangées et barres s’enfoncent ; rien ne se chevauche.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., orion-mini-panneau) docs/passation/2026-12-15-orion-mini-panneau.md : un petit panneau sur l'iPhone, le robot dit les bordereaux (ext. 5.655.0).

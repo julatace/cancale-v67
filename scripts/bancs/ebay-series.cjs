@@ -68,6 +68,8 @@ const K1 = 'aaaaaaaaaaaaaaa1', K2 = 'bbbbbbbbbbbbbbb2';
 const I_K2 = ina('120000000026', 'Puma Suede rouge T42', 'VRM-26', '60.0', jour(17));
 const MARQUEUR_013 = { version: 2, archive: 'B', coupure: '2026-10-09T00:00:00Z', appliqueLe: '2026-10-11T14:58:07Z' };
 let rows = [];
+// (15 déc., repub-sites) les frais qu'eBay annoncerait pour CETTE remise (vérification à blanc) ; 0 par défaut.
+let FRAIS_NUM = {};
 // `inactives` : undefined = ligne ABSENTE · un objet = la ligne rangée.
 // `listingsCap` : la date de la dernière relecture des annonces EN LIGNE (par
 // défaut maintenant) · `sansListings` : aucune relecture des annonces rangée.
@@ -138,7 +140,7 @@ async function ouvrir(b, vp, opts = {}) {
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const envois = [];
-  await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_ebay_guide_vu', 'true'); } catch (_) {} });
+  await pg.addInitScript((sombre) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_ebay_guide_vu', 'true'); if (sombre != null) localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); } catch (_) {} }, opts.sombre == null ? null : !!opts.sombre);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**/rest/v1/**', async (route) => {
     const u = decodeURIComponent(metaVersData(route.request().url()));
@@ -175,7 +177,7 @@ async function ouvrir(b, vp, opts = {}) {
     if (body.action === 'offreinfo') return j({ ok: true, eligibles: opts.eligibles || [], complet: true, enCours: opts.enCours || {} });
     if (body.action === 'offre') return body.confirme === true && /^\d+(\.\d{1,2})?$/.test(String(body.prixVu || '')) ? j({ ok: true, remise: body.remise, envoyees: 2, prix: Number(body.prixVu), prixOffre: Math.round(Number(body.prixVu) * (100 - body.remise)) / 100 }) : j({ ok: false, reason: 'prix' }, 400);
     if (body.action === 'finances') return j({ ok: false, reason: 'scope', error: 'x' });
-    if (body.action === 'relanceverif') return j({ ok: true, num: String(body.numero), sku: 'VRM-' + body.numero, prix: Number(body.prixVu), frais: { total: 0, devise: 'EUR' }, verifie: true });
+    if (body.action === 'relanceverif') return j({ ok: true, num: String(body.numero), sku: 'VRM-' + body.numero, prix: Number(body.prixVu), frais: { total: FRAIS_NUM[String(body.numero)] || 0, devise: 'EUR' }, verifie: true });
     if (body.action === 'relancer') return body.confirme === true ? j({ ok: true, itemId: '120000000900', ancien: body.itemId, verifie: true }) : j({ ok: false, reason: 'confirmation' }, 400);
     return j({ ok: true });
   });
@@ -256,6 +258,19 @@ const lireSerie = (pg) => pg.evaluate(() => {
       cochee: !!(e.querySelector('input[type=checkbox]') || {}).checked, grisee: !!(e.querySelector('input[type=checkbox]') || {}).disabled })) : [],
     mort: /n'a pas pu s'afficher|Cannot access|is not defined/.test(document.body.innerText) };
 });
+// (15 déc., revue) la feuille « Remettre en vente » : phrase courte, « Pourquoi ? », frais et « avec frais » sur UNE ligne, le bouton.
+const lireRelance = (pg) => pg.evaluate(() => {
+  const f = document.querySelector('[data-ebay-serie="relance"]'); if (!f) return null;
+  const court = f.querySelector('[data-ebay-serie-court]'), pq = f.querySelector('[data-ebay-serie-pourquoi]');
+  const af = f.querySelector('[data-ebay-serie-avec-frais]'), fr = f.querySelector('[data-ebay-serie-frais]');
+  const btn = f.querySelector('[data-ebay-serie-lancer], [data-ebay-serie-terminer]');
+  const long = /frais d.insertion/.test(Array.from(f.querySelectorAll('p')).filter((p) => !p.closest('details') && p.offsetParent !== null).map((p) => p.innerText).join(' '));
+  return { court: court ? court.innerText : '', mots: court ? court.innerText.trim().split(/\s+/).length : 99, pourquoi: !!(pq && pq.tagName === 'DETAILS' && !pq.open), long,
+    avecFrais: af ? af.getAttribute('data-ebay-serie-avec-frais') : null, memeLigne: !!(af && fr && af.parentElement === fr.parentElement),
+    bouton: btn ? btn.innerText.trim() : '', terminer: !!f.querySelector('[data-ebay-serie-terminer]'), eteint: !!(btn && (btn.disabled || btn.getAttribute('aria-disabled') === 'true')),
+    compteur: (f.querySelector('[data-ebay-serie-compteur]') || {}).innerText || '', zero: /\b0 annonce/.test(f.innerText) };
+});
+const cocherLigne = (pg, id) => pg.evaluate((i) => { const c = document.querySelector(`[data-ebay-serie-ligne="${i}"] input[type=checkbox]`); if (c) c.click(); }, id);
 const cases = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s + ' button, ' + s + ' input[type=checkbox], ' + s + ' label.n-rangee-case')].filter((e) => e.offsetParent !== null || e.tagName === 'INPUT')
   .map((e) => { const r = (e.tagName === 'INPUT' ? e.closest('label') || e : e).getBoundingClientRect(); return { t: (e.innerText || e.getAttribute('aria-label') || e.tagName).slice(0, 30), h: Math.round(r.height) }; }), sel);
 
@@ -307,8 +322,67 @@ const cases = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s + 
         const d = await deborde(pg); dit(d.sw <= d.cw + 1, `${T} aucun débordement horizontal`, `${d.sw} / ${d.cw}`);
         await ctx.close();
       });
+      // ── F. SANS FRAIS PAR DÉFAUT, COMPTEUR, REPRISE (15 déc., repub-sites) ──────────────────────────────
+      //    Une remise que eBay facture n'est JAMAIS cochée d'office (SON toucher, la somme dite) ; la feuille revient
+      //    après un rechargement sans rien renvoyer ; le compteur « 1 / 1 remises en vente » après SON oui.
+      if (lance('F')) for (const sombre of [false, true]) await essaie(T + ' F frais ' + (sombre ? 'sombre' : 'clair'), async () => {
+        const T2 = T + (sombre ? ' sombre' : ' clair');
+        FRAIS_NUM = { 24: 0.35 };
+        remettre({ inactives: lue([I.en_vinted, ina('120000000031', 'New Balance 550 blanc T43', 'VRM-24', '90.0', jour(15)), I.vendue, I.sans_sku]) });
+        const { ctx, pg, errs, envois } = await ouvrir(b, vp, { sombre });
+        await versAnnonces(pg);
+        await pg.waitForSelector('[data-ebay-serie-ouvrir="relance"] button', { timeout: 15000 }).catch(() => {});
+        const n0 = envois.length;
+        await (await pg.$('[data-ebay-serie-ouvrir="relance"] button')).click();
+        await pg.waitForFunction(() => document.querySelectorAll('[data-ebay-serie="relance"] [data-verif="ok"]').length === 2, null, { timeout: 10000 }).catch(() => {});
+        let s = await lireSerie(pg);
+        const avecFrais = await pg.$('[data-ebay-serie-avec-frais]');
+        const coch = s.lignes.map((l) => l.id + ':' + (l.cochee ? 1 : 0)).sort().join(',');
+        dit(s.lignes.length === 2 && s.lignes.filter((l) => l.cochee).length === 1 && !!avecFrais && s.frais === '0',
+          `${T2} une remise avec frais n'est PAS cochée d'office (« Avec frais : à cocher toi-même »)`, JSON.stringify({ coch, s: s.frais, af: !!avecFrais }));
+        await pg.screenshot({ path: path.join(SORTIE_INA, `relance-frais-${vp.width}-${sombre ? 'sombre' : 'clair'}.png`) }).catch(() => {});
+        // Un rechargement SANS lien reçu (« ?tab= » gagne toujours, src/reprise/feuilles.js) : l'adresse nue de l'app.
+        await pg.evaluate(() => history.replaceState(null, '', '/'));
+        await pg.reload({ waitUntil: 'domcontentloaded' });
+        await espaceEbayMonte(pg);
+        await pg.waitForFunction(() => document.querySelectorAll('[data-ebay-serie="relance"] [data-verif="ok"]').length === 2, null, { timeout: 15000 }).catch(() => {});
+        await pg.screenshot({ path: path.join(SORTIE_INA, `relance-recharge-${vp.width}-${sombre ? 'sombre' : 'clair'}.png`) }).catch(() => {});
+        s = await lireSerie(pg);
+        dit(s.sorte === 'relance' && !envois.slice(n0).some((x) => x.action === 'relancer'), `${T2} rechargé : la feuille revient, rien n'est remis en vente`, JSON.stringify({ sorte: s.sorte }));
+        let rr = await lireRelance(pg);
+        dit(rr && rr.court === 'Même prix, même référence VRM.' && rr.mots <= 8 && rr.pourquoi && !rr.long, `${T2} une phrase courte (≤ 8 mots), le détail sous « Pourquoi ? »`, JSON.stringify(rr));
+        dit(rr && rr.avecFrais === '1' && rr.memeLigne && rr.bouton === 'Remettre 1 annonce en vente', `${T2} « 1 avec frais » sur la ligne des frais ; « Remettre 1 annonce en vente »`, JSON.stringify(rr));
+        await cocherLigne(pg, '120000000031'); await pg.waitForTimeout(250);
+        rr = await lireRelance(pg);
+        dit(rr && rr.avecFrais === null, `${T2} la payante cochée : plus de « avec frais »`, JSON.stringify(rr));
+        await cocherLigne(pg, '120000000031'); await cocherLigne(pg, '120000000021'); await pg.waitForTimeout(250);
+        rr = await lireRelance(pg);
+        dit(rr && rr.bouton === 'Coche une annonce' && rr.eteint && !rr.zero, `${T2} rien de coché : « Coche une annonce », éteint, jamais « 0 annonce »`, JSON.stringify(rr));
+        await pg.screenshot({ path: path.join(SORTIE_INA, `relance-rien-${vp.width}-${sombre ? 'sombre' : 'clair'}.png`) }).catch(() => {});
+        await cocherLigne(pg, '120000000021'); await pg.waitForTimeout(250);
+        await pg.click('[data-ebay-serie-lancer]');
+        await pg.waitForFunction(() => /Remettre 1 annonce/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {});
+        await pg.getByRole('button', { name: 'Remettre en vente', exact: true }).last().click();
+        await pg.waitForSelector('[data-ebay-serie-compteur="1/1"]', { timeout: 10000 }).catch(() => {});
+        const rel = envois.slice(n0).filter((x) => x.action === 'relancer');
+        const cpt = await pg.$('[data-ebay-serie-compteur]');
+        const cptV = cpt ? await cpt.getAttribute('data-ebay-serie-compteur') : null;
+        dit(rel.length === 1 && rel[0].numero === '21' && cptV === '1/1', `${T2} SON oui : seule la gratuite part, compteur « 1 / 1 »`, JSON.stringify({ rel: rel.map((x) => x.numero), cptV }));
+        await pg.screenshot({ path: path.join(SORTIE_INA, `relance-compteur-${vp.width}-${sombre ? 'sombre' : 'clair'}.png`) }).catch(() => {});
+        await pg.waitForSelector('[data-ebay-serie-terminer]', { timeout: 8000 }).catch(() => {});
+        rr = await lireRelance(pg);
+        dit(rr && rr.compteur === '1 / 1 remise en vente' && rr.terminer && rr.bouton === 'Terminé' && !rr.zero, `${T2} fini : « 1 / 1 remise en vente » (accord), « Terminé »`, JSON.stringify(rr));
+        await pg.screenshot({ path: path.join(SORTIE_INA, `relance-termine-${vp.width}-${sombre ? 'sombre' : 'clair'}.png`) }).catch(() => {});
+        await pg.click('[data-ebay-serie-terminer]').catch(() => {});
+        await pg.waitForTimeout(600);
+        dit(!(await pg.$('[data-ebay-serie="relance"]')), `${T2} « Terminé » ferme la feuille`);
+        dit(!errs.length, `${T2} aucune erreur de page`, errs.join(' | ').slice(0, 160));
+        FRAIS_NUM = {};
+        await ctx.close();
+      });
       // ── R. REMETTRE EN VENTE EN SÉRIE ──────────────────────────────────────
       if (lance('R')) await essaie(T + ' R remise en vente', async () => {
+        FRAIS_NUM = {};
         remettre({ inactives: lue([I.en_vinted, ina('120000000031', 'New Balance 550 blanc T43', 'VRM-24', '90.0', jour(15)), I.vendue, I.sans_sku]) });
         const { ctx, pg, errs, envois } = await ouvrir(b, vp);
         await versAnnonces(pg);
@@ -330,7 +404,7 @@ const cases = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s + 
         await pg.getByRole('button', { name: 'Remettre en vente', exact: true }).last().click();
         await pg.waitForFunction(() => document.querySelectorAll('[data-ebay-serie="relance"] [data-issue="fait"]').length >= 2, null, { timeout: 10000 }).catch(() => {});
         const rel = envois.slice(n0).filter((x) => x.action === 'relancer');
-        dit(rel.length === 2 && rel.every((x) => x.confirme === true) && rel.map((x) => x.numero + '@' + x.prixVu).join(',') === '21@95.0,24@90.0', `${T} sur SON oui : une remise en vente par annonce, \`confirme:true\`, N° et prix vu`, JSON.stringify(rel));
+        dit(rel.length === 2 && rel.every((x) => x.confirme === true) && rel.map((x) => x.numero + '@' + x.prixVu).sort().join(',') === '21@95.0,24@90.0', `${T} sur SON oui : une remise en vente par annonce, \`confirme:true\`, N° et prix vu`, JSON.stringify(rel));
         await pg.screenshot({ path: path.join(SORTIE_INA, `relance-fait-${vp.width}.png`) }).catch(() => {});
         s = await lireSerie(pg);
         dit(!errs.length && !s.mort, `${T} aucune erreur de page`, errs.join(' | ').slice(0, 160));

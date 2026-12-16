@@ -7,7 +7,7 @@ const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 //  La vraie app construite (dist/), données et photos INVENTÉES (l'infrastructure de republier-main-parcours.cjs), AUCUNE
 //  extension. 390 tactile (partage simulé) et 1512, clair et sombre.
 //    K1 « Republier » d'un article (feuille des gestes au téléphone, barre de sélection à l'ordinateur) ouvre LE CHOIX ;
-//    K2 sans extension : « Avec l'extension » ÉTEINTE, la ligne courte et le geste à faire dits ; « À la main » permise ;
+//    K2 sans extension : « Automatique » ÉTEINT (ses deux voies, 15 déc.), la ligne courte et le geste à faire dits ; « À la main » permise ;
 //    K3 toucher la voie éteinte ne lance rien (aucune commande, le choix reste) ;
 //    K4 « À la main » ouvre la feuille guidée de CET article ;
 //    K5 préparation finie : la pose du filigrane se joue sur chaque photo PRODUITE (data-rgm-revele, trait, sceau) ;
@@ -185,10 +185,11 @@ const ouvrirChoix = async (pg, id) => {
         if (!vu) { await pg.screenshot({ path: cap('erreur') }); throw new Error('choix absent'); }
         await pg.waitForTimeout(500);
         const c = await pg.evaluate(() => { const f = document.querySelector('[data-choix-republier]'); const o = (k) => f.querySelector(`[data-choix-republier-option="${k}"]`);
-          const e = o('extension'), m = o('main'); return { ext: e && e.getAttribute('data-choix-ok'), main: m && m.getAttribute('data-choix-ok'), pc: !!(e && e.querySelector('[data-agir-pc]')), geste: ((e && e.querySelector('.vrm-crp-geste')) || {}).textContent || '', texte: f.innerText.slice(0, 300) }; });
+          // (15 déc., republier-modes) « Automatique » a DEUX voies (en ligne → brouillon, en ligne → en ligne) ; la raison est dite UNE fois, sous le groupe.
+          const e = o('auto-enligne'), b = o('auto-brouillon'), m = o('main'), r = f.querySelector('[data-choix-auto-raison]'); return { ext: e && b && e.getAttribute('data-choix-ok') === '0' && b.getAttribute('data-choix-ok') === '0' ? '0' : '1', main: m && m.getAttribute('data-choix-ok'), pc: !!(r && r.querySelector('[data-agir-pc]')), geste: ((r && r.querySelector('.vrm-crp-geste')) || {}).textContent || '', texte: f.innerText.slice(0, 300) }; });
         dit(c.ext === '0' && c.pc && c.geste.length > 10 && c.main === '1', `K2 ${T} sans extension : « Avec l'extension » éteinte (ligne courte + geste), « À la main » permise`, c);
         await pg.screenshot({ path: cap('1-choix') });
-        await clic(pg, '[data-choix-republier-option="extension"]'); await pg.waitForTimeout(400);
+        await clic(pg, '[data-choix-republier-option="auto-enligne"]'); await pg.waitForTimeout(400);
         dit(etat.posts.length === 0 && !!(await pg.$('[data-choix-republier]')) && !(await pg.$('[data-repub-main]')), `K3 ${T} la voie éteinte ne lance rien`, { posts: etat.posts.length });
         const dl = tel ? null : pg.waitForEvent('download', { timeout: 120000 }).catch(() => null);
         await clic(pg, '[data-choix-republier-option="main"]');

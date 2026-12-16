@@ -11,7 +11,7 @@ export default {
   "cest.estimation": "Schätzung",
   "cest.auMoins": "mindestens",
   "cest.pourquoi": "Woher kommt die Schätzung?",
-  "cest.pourquoiTexte": "Vinted nennt das Auszahlungsdatum nur, wenn man jeden Verkauf öffnet: Die Erweiterung liest sie einzeln, die neuesten zuerst, solange ein vinted.fr-Tab offen ist. Bis dahin steht ein abgeschlossener Verkauf im Monat, in dem er verkauft wurde, als „Schätzung“ markiert, und wechselt zu seinem echten Datum, sobald es gelesen ist. Der Betrag für die URSSAF zählt nur datierte Verkäufe.",
+  "cest.pourquoiTexte": "Vinted gibt das Abschlussdatum nur beim Öffnen jedes Verkaufs an: Die Erweiterung liest sie einzeln, die neuesten zuerst, wenn ein vinted.fr-Tab offen ist. Bis dahin steht ein abgeschlossener Verkauf im Monat des Verkaufs, markiert als „Schätzung“, und wechselt auf sein echtes Datum, sobald es gelesen ist. Der an die URSSAF zu erklärende Betrag zählt nur datierte Verkäufe.",
   "cest.urssafEstime": "Nicht gezählt",
   "cest.plusEstimes": "+ {m} geschätzt",
   "cest.urssafPourquoi": "Der zu meldende Betrag zählt nur datierte Verkäufe. Die noch nicht datierten Verkäufe des Zeitraums stehen geschätzt daneben: prüfe sie vor der Meldung.",

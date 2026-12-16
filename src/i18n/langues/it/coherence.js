@@ -70,7 +70,7 @@ export default {
     "one": "{n} data impossibile",
     "other": "{n} date impossibili"
   },
-  "coherence.d.dates-impossibles": "Data futura o pagamento prima della vendita: controlla su Vinted.",
+  "coherence.d.dates-impossibles": "Data futura, o soldi ricevuti prima della vendita: rileggi la vendita su Vinted.",
   "coherence.nom.doublon": "Doppione",
   "coherence.r.doublon": {
     "one": "{n} riga mostrata due volte",

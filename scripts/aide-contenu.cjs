@@ -450,7 +450,7 @@ const ETAPES_ECRANS = {
   compta: [
     'Résumé : vendu, reçu, bénéfice et à déclarer.',
     'Choisis ton régime une fois : rien n’est deviné.',
-    'Déclarer : le montant du mois, daté au versement.',
+    'Déclarer : le montant du mois, daté à l’argent reçu.',
     'Après ta déclaration, touche « J’ai déclaré ce mois ».',
   ],
   dashboard: [

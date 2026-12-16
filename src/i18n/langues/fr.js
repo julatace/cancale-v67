@@ -5,14 +5,17 @@
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
 import ecran_republier_main_cote from './fr/republierMainCote.js';   // (14 déc.) republier : le choix, le filigrane animé, la galerie
+import ecran_vitesse_sites from './fr/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
 import ecran_reprise_rechargement from './fr/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './fr/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './fr/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
 import ecran_agent_favoris_14dec from './fr/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
+import ecran_bilan_dimanche from './fr/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './fr/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_une_verite from './fr/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_stats_achats from './fr/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './fr/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_supprimer_compte from './fr/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
 import ecran_langues13dec from './fr/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './fr/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './fr/robotConseiller.js';   // (11 déc.) le robot qui conseille
@@ -1349,10 +1352,10 @@ export default {
   "vcParcours.etat.avenir": "à venir",
   "vcParcours.etat.passuMot": "— Vestiaire écrit « {mot} »",
   "vcParcours.etat.passu": "— pas encore lu",
-  "vcParcours.argent.titre": "Versement",
-  "vcParcours.argent.verse": "versé le {jour} · dans le CA de {mois}",
+  "vcParcours.argent.titre": "Argent reçu",
+  "vcParcours.argent.verse": "reçu le {jour} · dans le CA de {mois}",
   "vcParcours.argent.estime": "Vestiaire estime : {quand} · pas encore dans le CA",
-  "vcParcours.argent.passu": "— date de versement pas lue : dans aucun mois du CA",
+  "vcParcours.argent.passu": "— date de réception pas lue : dans aucun mois du CA",
   "vcPhotos.titre": "Photos Vestiaire",
   "vcPhotos.resume.manque": {"one": "{n} manque", "other": "{n} manquent"},
   "vcPhotos.resume.rienManque": "rien ne manque",
@@ -1606,7 +1609,7 @@ export default {
   "tvaMarge.aDater": {"one": "{n} vente sans date : dans aucune période.", "other": "{n} ventes sans date : dans aucune période."},
   "tvaMarge.partiel": "Pas encore lu : {sources}.",
   "tvaMarge.source.vinted": "un compte Vinted",
-  "tvaMarge.source.versements": "dates de versement Vinted",
+  "tvaMarge.source.versements": "dates de réception Vinted",
   "tvaMarge.source.achats": "prix d'achat Leboncoin, eBay, Vestiaire",
   "tvaMarge.pasPublie": "— Ouvre Ma journée une fois : VRM y relie tes ventes à leurs prix d'achat.",
   "tvaMarge.calcule": "Calculé à {heure}",
@@ -1654,7 +1657,7 @@ export default {
   // (11 nov., ebay-complet) eBay : connexion guidée, tous les réglages de publication, questions, fenêtres guidées, erreurs.
   "ebay.cx.titre": "Relier ton compte eBay",
   "ebay.cx.etape.1": "eBay s'ouvre : connecte-toi chez eBay. Ton mot de passe ne passe jamais par VRM.",
-  "ebay.cx.etape.2": "Accepte l'accès de VRM : annonces, ventes, messages et versements.",
+  "ebay.cx.etape.2": "Accepte l'accès de VRM : annonces, ventes, messages et argent.",
   "ebay.cx.etape.3": "De retour ici, VRM vérifie quel compte s'est relié et te le nomme.",
   "ebay.cx.bouton": "Connecter mon compte eBay",
   "ebay.cx.ouverture": "Ouverture d'eBay…",
@@ -2193,7 +2196,7 @@ export default {
   "registres.nRecettes": {"one": "{n} recette", "other": "{n} recettes"},
   "registres.nAchats": {"one": "{n} achat", "other": "{n} achats"},
   "registres.aucune": "Aucune ligne sur la période.",
-  "registres.horsRecettes": {"one": "Dans aucun mois · sans date de versement ({n})", "other": "Dans aucun mois · sans date de versement ({n})"},
+  "registres.horsRecettes": { one: "Dans aucun mois · sans date de réception ({n})", other: "Dans aucun mois · sans date de réception ({n})" },
   "registres.horsAchats": {"one": "Sans date ({n})", "other": "Sans date ({n})"},
   "registres.loi": "Ce que dit la loi",
   "registres.aVerifier": "à vérifier",
@@ -2207,8 +2210,8 @@ export default {
   "registres.geste.vinted": "Ouvrir Vinted",
   "registres.geste.fichier": "à écrire sur le fichier exporté",
   "registres.mq.pasLu": "Pas lu : {quoi}",
-  "registres.mq.recettes.a-dater": {"one": "{n} recette sans date de versement : dans aucun mois", "other": "{n} recettes sans date de versement : dans aucun mois"},
-  "registres.mq.recettes.date": {"one": "{n} recette déclarée sans date de versement", "other": "{n} recettes déclarées sans date de versement"},
+  "registres.mq.recettes.a-dater": { one: "{n} recette sans date de réception : dans aucun mois", other: "{n} recettes sans date de réception : dans aucun mois" },
+  "registres.mq.recettes.date": { one: "{n} recette déclarée sans date de réception", other: "{n} recettes déclarées sans date de réception" },
   "registres.mq.recettes.montant": {"one": "{n} recette sans montant lu", "other": "{n} recettes sans montant lu"},
   "registres.mq.recettes.reglement": {"one": "{n} recette sans mode de règlement", "other": "{n} recettes sans mode de règlement"},
   "registres.mq.recettes.piece": {"one": "{n} recette sans pièce justificative", "other": "{n} recettes sans pièce justificative"},
@@ -2819,6 +2822,7 @@ export default {
   ...ecran_coherence,
   ...ecran_popupsApp,
   ...ecran_relierSimple,
+  ...ecran_supprimer_compte,
   ...ecran_langues13dec,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
@@ -2828,5 +2832,7 @@ export default {
   ...ecran_agent_favoris_14dec,
   ...ecran_republier_main_cote,
   ...ecran_robot_favoris_15dec,
+  ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
+  ...ecran_vitesse_sites,
 };

@@ -84,4 +84,15 @@ export default {
   "ebayPhotos.refus": "eBay refused — nothing changed.",
   "ebt.journal.photosannonce": "Photos changed",
   "ebaySeries.offres.message": "Message to the buyer (optional)",
+  "ebaySeries.relance.avecFrais": {
+    "one": "{n} with fees: tick it yourself",
+    "other": "{n} with fees: tick them yourself"
+  },
+  "ebaySeries.relance.compteur": {
+    "one": "{f} / {n} relisted",
+    "other": "{f} / {n} relisted"
+  },
+  "ebaySeries.relance.court": "Same price, same VRM reference.",
+  "ebaySeries.relance.cocher": "Tick a listing",
+  "ebaySeries.relance.termine": "Done",
 };

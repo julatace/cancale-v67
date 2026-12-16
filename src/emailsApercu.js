@@ -74,7 +74,7 @@ export function gestesEmails({ d, quarantaine, preuves }) {
 const FAMILLES = [
   ['bordereau', ['bordereau'], 'bordereau d’envoi ajouté à Colis', 'bordereaux d’envoi ajoutés à Colis'],
   ['colis', ['suivi'], 'nouvelle de colis (code de retrait, livraison)', 'nouvelles de colis (codes de retrait, livraisons)'],
-  ['vente', ['vente', 'finalisation'], 'vente ou versement noté', 'ventes ou versements notés'],
+  ['vente', ['vente', 'finalisation'], 'vente ou argent reçu noté', 'ventes ou argent reçu notés'],
   ['achat', ['achat'], 'reçu d’achat rangé avec ton achat', 'reçus d’achat rangés avec tes achats'],
   ['messages', ['offre', 'message', 'favori'], 'offre, message ou favori', 'offres, messages ou favoris'],
 ];

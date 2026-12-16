@@ -6,6 +6,60 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'fiche-sites-arbres': {
+    en: ['Tap each site’s categories', 'Category, condition, colour: pick from the site’s own list.'],
+    es: ['Categorías de cada sitio, con un toque', 'Categoría, estado, color: se elige en la lista del sitio.'],
+    it: ['Categorie di ogni sito, con un tocco', 'Categoria, condizioni, colore: si sceglie dall’elenco del sito.'],
+    de: ['Kategorien jeder Seite antippen', 'Kategorie, Zustand, Farbe: aus der Liste der Seite wählen.'],
+  },
+  'repub-relie-par': {
+    en: ['The robot says what links the No.', 'Watermark, photo, listing, e-mail or you: said on the listing.'],
+    es: ['El robot dice qué vincula el N.º', 'Marca de agua, foto, anuncio, correo o tú: dicho en el anuncio.'],
+    it: ['Il robot dice cosa collega il N.', 'Filigrana, foto, annuncio, e-mail o tu: detto sull’annuncio.'],
+    de: ['Der Roboter sagt, was die Nr. verknüpft', 'Wasserzeichen, Foto, Anzeige, E-Mail oder du: auf der Anzeige gesagt.'],
+  },
+  'repub-reconnu': {
+    en: ['Relisted: number recognised, old listing flagged', 'VRM tells you if the old listing is still online.'],
+    es: ['Republicado: N.º reconocido, anuncio antiguo avisado', 'VRM te dice si el anuncio antiguo sigue en línea.'],
+    it: ['Ripubblicato: N. riconosciuto, vecchio annuncio segnalato', 'VRM ti dice se il vecchio annuncio è ancora online.'],
+    de: ['Neu eingestellt: Nr. erkannt, alte Anzeige gemeldet', 'VRM sagt dir, ob die alte Anzeige noch online ist.'],
+  },
+  'publier-prepare-robot': {
+    en: ['Get it ready, the robot posts', 'Item ready in VRM or the extension: the robot asks, then posts.'],
+    es: ['Prepáralo, el robot publica', 'Artículo listo en VRM o la extensión: el robot pregunta y publica.'],
+    it: ['Preparalo, il robot pubblica', 'Articolo pronto in VRM o nell’estensione: il robot chiede, poi pubblica.'],
+    de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
+  },
+  'repub-sites': {
+    en: ['Relist on Leboncoin and eBay, every category', 'Criteria read from Leboncoin, no paid eBay relist unless you choose.'],
+    es: ['Republicar en Leboncoin y eBay, todas las categorías', 'Criterios leídos en Leboncoin, ninguna republicación eBay de pago sin elegirla.'],
+    it: ['Ripubblica su Leboncoin ed eBay, ogni categoria', 'Criteri letti su Leboncoin, nessuna ripubblicazione eBay a pagamento senza scelta.'],
+    de: ['Neu einstellen auf Leboncoin und eBay, alle Kategorien', 'Kriterien von Leboncoin gelesen, kein kostenpflichtiges eBay-Angebot ohne Wahl.'],
+  },
+  'repub-main-photos': {
+    en: ['Relist by hand: several items', 'Before / after, photos ready in advance, counter; no white corners.'],
+    es: ['Republicar a mano: varios artículos', 'Antes / después, fotos listas de antemano, contador; sin esquinas blancas.'],
+    it: ['Ripubblica a mano: più articoli', 'Prima / dopo, foto pronte in anticipo, contatore; niente angoli bianchi.'],
+    de: ['Von Hand neu einstellen: mehrere Artikel', 'Vorher / nachher, Fotos vorab bereit, Zähler; keine weißen Ecken.'],
+  },
+  'reprise-partout': {
+    en: ['Reloaded, the app returns where you were', 'Sheet, step, conversation, sub-page: everything reopens.'],
+    es: ['Recargada, la app vuelve donde estabas', 'Hoja, paso, conversación, subpágina: todo se reabre.'],
+    it: ['Ricaricata, l’app torna dov’eri', 'Scheda, passo, conversazione, sottopagina: tutto si riapre.'],
+    de: ['Neu geladen, die App kehrt zurück', 'Blatt, Schritt, Unterhaltung, Unterseite: alles öffnet sich wieder.'],
+  },
+  'argent-recu-mots': {
+    en: ['Sold on, money received on', 'The month counts completed sales, never bank transfers.'],
+    es: ['Vendida el, dinero recibido el', 'El mes cuenta las ventas finalizadas, nunca las transferencias.'],
+    it: ['Venduta il, soldi ricevuti il', 'Il mese conta le vendite concluse, mai i bonifici.'],
+    de: ['Verkauft am, Geld erhalten am', 'Der Monat zählt abgeschlossene Verkäufe, nie Überweisungen.'],
+  },
+  'revue-parfaite-c': {
+    en: ['E-mails, Favourites, Settings: small flaws fixed', 'Texts translated, edges aligned, never “0” when unknown.'],
+    es: ['Correos, Favoritos, Ajustes: pequeños fallos corregidos', 'Textos traducidos, bordes alineados, nunca «0» si no se sabe.'],
+    it: ['E-mail, Preferiti, Impostazioni: piccoli difetti corretti', 'Testi tradotti, bordi allineati, mai «0» se non si sa.'],
+    de: ['E-Mails, Favoriten, Einstellungen: kleine Fehler behoben', 'Texte übersetzt, Ränder bündig, nie „0“, wenn unbekannt.'],
+  },
   'coefficient-moyen': {
     en: ['Your purchases in My day', 'Multiplier estimated by brand, average cost, brands bought and sold.'],
     es: ['Tus compras en Mi día', 'Coeficiente estimado por marca, coste medio, marcas compradas y vendidas.'],
@@ -24,6 +78,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Una spesa dal «+»', 'Importo, data, categoria: conta nell’utile del mese.'],
     de: ['Eine Ausgabe über das „+“', 'Betrag, Datum, Kategorie: im Gewinn des Monats gezählt.'],
   },
+  'vitesse-par-site': {
+    en: ['Time to sell, site by site', 'How many days this model takes to sell, on each site.'],
+    es: ['El tiempo de venta, sitio por sitio', 'Cuántos días tarda este modelo en venderse, en cada sitio.'],
+    it: ['Il tempo di vendita, sito per sito', 'Quanti giorni impiega questo modello a vendersi, su ogni sito.'],
+    de: ['Die Verkaufsdauer, Seite für Seite', 'Wie viele Tage dieses Modell zum Verkauf braucht, auf jeder Seite.'],
+  },
   'relier-en-vente': {
     en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
     es: ['Vincular: primero los artículos en venta', 'Los vendidos van aparte y dicen qué eliminar.'],
@@ -35,6 +95,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Anuncios: los precios ya no se mueven', 'La columna de números guarda su sitio al cargar.'],
     it: ['Annunci: i prezzi non si spostano più', 'La colonna dei numeri resta ferma durante la lettura.'],
     de: ['Anzeigen: die Preise springen nicht mehr', 'Die Nummernspalte behält beim Laden ihren Platz.']
+  },
+  'bilan-dimanche': {
+    en: ['The Sunday summary, with 3 actions', 'Sold, gross profit, what’s not selling, and what to do this week.'],
+    es: ['El balance del domingo, con 3 tareas', 'Vendido, beneficio bruto, lo que no se vende y qué hacer esta semana.'],
+    it: ['Il bilancio della domenica, con 3 cose da fare', 'Venduto, utile lordo, ciò che è fermo e cosa fare questa settimana.'],
+    de: ['Die Sonntagsbilanz, mit 3 Aufgaben', 'Verkauft, Bruttogewinn, was liegt, und was diese Woche zu tun ist.'],
   },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
@@ -59,6 +125,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Retoque en directo, todas las fotos', 'La vista grande sigue tu dedo; todo va a tu galería.'],
     it: ['Ritocco dal vivo, tutte le foto', 'L’anteprima grande segue il dito; tutto va nella galleria.'],
     de: ['Live-Bearbeitung, alle Fotos', 'Die große Vorschau folgt deinem Finger; alles in die Galerie.'],
+  },
+  'republier-modes': {
+    en: ['Relist: draft to confirm, or all automatic', 'By hand, or the extension: a draft, then your “Confirm”.'],
+    es: ['Republicar: borrador por validar o todo automático', 'A mano, o la extensión: borrador y luego tu «Validar».'],
+    it: ['Ripubblica: bozza da convalidare o tutto automatico', 'A mano, o l’estensione: bozza, poi il tuo «Convalida».'],
+    de: ['Neu einstellen: Entwurf bestätigen oder alles automatisch', 'Von Hand oder die Erweiterung: Entwurf, dann dein „Bestätigen“.'],
   },
   'republier-choix-main': {
     en: ['Relist: with the extension or by hand', 'One button, then your choice; watermarked photos in your gallery.'],
