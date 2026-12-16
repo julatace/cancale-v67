@@ -99,7 +99,7 @@ function Courbe({ v }) {
   return (
     <svg className="n-pr-courbe" viewBox={`0 0 ${L} ${h}`} preserveAspectRatio="none" role="img" data-pr-courbe={v.join(',')}
       aria-label={tr('pr.courbeAria', { n: nombre(somme), s: SEMAINES_COURBE })}>
-      {v.map((n, i) => { const hh = n ? Math.max(3, (n / max) * h) : 1.5; return <rect key={i} x={i * (w + ecart)} y={h - hh} width={w} height={hh} rx={n ? 1.5 : 0} className={n ? 'n-pr-courbe-plein' : 'n-pr-courbe-vide'}/>; })}
+      {v.map((n, i) => { const hh = n ? Math.max(3, (n / max) * h) : 1.5; return <rect key={`il-y-a-${v.length - 1 - i}-sem`} x={i * (w + ecart)} y={h - hh} width={w} height={hh} rx={n ? 1.5 : 0} className={n ? 'n-pr-courbe-plein' : 'n-pr-courbe-vide'}/>; })}
       <title>{tr('pr.courbeAria', { n: nombre(somme), s: SEMAINES_COURBE })}</title>
     </svg>
   );
