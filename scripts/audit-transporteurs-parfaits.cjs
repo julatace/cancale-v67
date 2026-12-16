@@ -244,6 +244,20 @@ const bord = (owner, tx, pdfB64, o = {}) => base.set(`${owner}|email_bord_${tx}`
     dit(d && d.etat === 'ok' && d.t === 'mondialrelay' && d.s === '87650011', 'T1 l’étiquette lue sans `Buffer` (comme dans le navigateur) : Mondial Relay + son n°', JSON.stringify(d));
   });
 
+  // (16 déc., relais-photo-achat) « Pickup » seul est Chronopost ; une marque NOMMÉE gagne toujours (« DPD Pickup » écrit par Vinted
+  // devenait Chronopost dans la règle commune, le lien public de suivi et les points de la carte). Les trois lecteurs, une réponse.
+  await essaie('P les marques avant « pickup »', async () => {
+    const tv = await importer('src/transporteursVisuels.js');
+    const T = { 'DPD Pickup': 'dpd', 'dpd_fr_pickup': 'dpd', 'UPS Access Point': 'ups', 'GLS ParcelShop': 'gls', 'Chronopost Pickup': 'chronopost', 'Pickup': 'chronopost', 'Relais Colis': 'relaiscolis', 'Vinted Go': 'vinted', 'InPost': 'mondialrelay', 'BRT-SHOP-IT': 'brt', 'SEUR-SHOP-ES': 'seur' };
+    const faux = Object.entries(T).filter(([k, v]) => tv.cleTransporteur(k) !== v).map(([k, v]) => `${k} ⇒ ${tv.cleTransporteur(k)} (attendu ${v})`);
+    dit(!faux.length, 'P1 la règle commune : chaque marque nommée est la sienne, « Pickup » seul est Chronopost', faux.join(' ; '));
+    const tl = await importer('api/_lib/transporteurs.js');
+    dit(tl.carrierLisible('DPD Pickup', 'XW123456789FR') === null && tl.carrierLisible('Chronopost Pickup', 'XW123456789FR') === 'chronopost', 'P2 lecture chez le transporteur : un n° « DPD Pickup » n’est jamais lu chez Chronopost');
+    const sc = await importer('api/_lib/suivi-commandes.js');
+    const lien = (t) => sc.lienPublic((c) => ({ url: 'lien:' + c, site: true }), t, 'XW123456789FR');
+    dit(!/chronopost/.test(String((lien('DPD Pickup') || {}).url)) && /chronopost/.test(String((lien('Pickup') || {}).url)), 'P3 lien public de suivi : « DPD Pickup » n’ouvre pas Chronopost, « Pickup » oui', JSON.stringify([lien('DPD Pickup'), lien('Pickup')]));
+  });
+
   console.log(`\n${ko ? '❌' : '✅'} ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ audit planté : ' + ((e && e.stack) || e)); process.exit(1); });

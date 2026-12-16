@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'achats-point-relais': {
+    en: ['The pickup point of every purchase', 'Name and address read; otherwise “not known yet”.'],
+    es: ['El punto de recogida de cada compra', 'Nombre y dirección leídos; si no, «aún no conocido».'],
+    it: ['Il punto di ritiro di ogni acquisto', 'Nome e indirizzo letti; altrimenti «non ancora noto».'],
+    de: ['Der Abholpunkt jedes Kaufs', 'Name und Adresse gelesen; sonst „noch nicht bekannt“.'],
+  },
   'publier-prepare-robot': {
     en: ['Get it ready, the robot posts', 'Item ready in VRM or the extension: the robot asks, then posts.'],
     es: ['Prepáralo, el robot publica', 'Artículo listo en VRM o la extensión: el robot pregunta y publica.'],

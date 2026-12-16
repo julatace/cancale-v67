@@ -149,7 +149,7 @@ const relevePR = (sel) => {
         dit(de('rien').cle === 'pas-dit' && de('rien').raison === 'suivi-pas-lu' && /pas encore dit/i.test(de('rien').txt) && de('paye').cle === 'pas-dit' && de('paye').raison === 'pas-expedie', 'C1 « Pas encore dit » et SA raison (suivi pas lu · pas expédié)', [de('rien'), de('paye')]);
         dit(de('chrono').point === 'vinted' && /Relais Banc/.test(de('chrono').pointTxt) && /35000 Rennes/.test(de('chrono').pointTxt), `C1 point d'arrivée écrit par Vinted pour SA commande, avec sa ville : « ${de('chrono').pointTxt} »`, de('chrono'));
         dit(de('mr1').point === 'colis' && /tabac du banc/i.test(de('mr1').pointTxt) && /22100/.test(de('mr1').pointTxt), `C1 point lu chez le transporteur par SON n° (aucun e-mail) : « ${de('mr1').pointTxt} »`, de('mr1'));
-        dit(de('rien').point === 'inconnu' && /pas encore connu/i.test(de('rien').pointTxt) && de('rien').pointTitre.length > 20 && de('brt').point === 'inconnu', `C1 point inconnu ⇒ « ${de('rien').pointTxt} », la raison au survol — jamais deviné`, [de('rien'), de('brt')]);
+        dit(de('rien').point === 'inconnu' && /pas encore connu/i.test(de("rien").pointTxt) && de('rien').pointTitre.length > 20 && de('brt').point === 'inconnu', `C1 point inconnu ⇒ « ${de('rien').pointTxt} », la raison au survol — jamais deviné`, [de('rien'), de('brt')]);
         await pg.evaluate((tx) => { const t = document.querySelector(`[data-av-tt-rangee][data-av-tuile="${tx}"]`); if (t) t.scrollIntoView({ block: 'center' }); }, String(A.mr1.tx));
         await pg.waitForTimeout(400);
         await pg.screenshot({ path: path.join(SHOTS, `tableau-${W}-${th}.png`) });

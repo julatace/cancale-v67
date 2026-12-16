@@ -25,6 +25,7 @@ export default {
   "av.codePasLu": "Code noch nicht gelesen",
   "av.pointRelais": "Abholpunkt",
   "av.pointPasConnu": "Weder Vinted noch der Versanddienst hat den Abholpunkt dieses Pakets schon genannt: Er erscheint, sobald er gelesen ist, nie geraten.",
+  "av.pointPasConnuCourt": "Noch nicht bekannt",
   "av.aVerifier": {"one": "{n} Paket zu prüfen", "other": "{n} Pakete zu prüfen"},
   "av.aVerifier.art": {"one": "{n} Paket zu prüfen", "other": "{n} Pakete zu prüfen"},
   "av.rienIci": "Hier ist gerade nichts.",

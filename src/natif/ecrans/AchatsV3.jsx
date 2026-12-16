@@ -173,7 +173,7 @@ function RangeeTableau({ t, Photo, onToucher }) {
         : <span className="av3-tt-texte">{trPasDit ? <span className="av3-tt-pas-dit">{tr('asc.pasDitCourt')}</span> : null}{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span>}</span>
     <span role="cell" className="av3-tt-c av3-tt-point" data-av-relais={point ? pointSource : pointInconnu ? 'inconnu' : undefined} title={point ? [point, pointAdresse, pointHoraires].filter(Boolean).join(' · ') : pointInconnu ? tr('av.pointPasConnu') : undefined}>
       {point ? <><PointRelaisIc/><span className="av3-tt-texte"><span className="n-v4-relais-nom">{point}</span>{pointAdresse ? <span className="av3-tt-sous" data-av-relais-adresse="">{pointAdresse}</span> : null}</span></>
-        : pointInconnu ? <span className="av3-tt-pas-dit" data-av-relais-inconnu="">{tr('v2.retirer.pointInconnu')}</span> : null}</span>
+        : pointInconnu ? <span className="av3-tt-pas-dit" data-av-relais-inconnu="">{tr('av.pointPasConnuCourt')}</span> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-date">{jourMs(t.t)}</span>
     <span role="cell" className="av3-tt-c av3-tt-etat">{t.etat || ''}</span>
   </>;
