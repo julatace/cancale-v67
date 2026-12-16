@@ -15,6 +15,11 @@
 
 @layer vrm-natif {
 
+  /* (16 déc.) Chiffres alignés (« tnum ») : sur l'élément qui porte le NOMBRE, jamais sur un conteneur de texte. Sous « tnum »,
+     Inter donne au trait d'union, à l'espace, à la virgule la chasse d'un chiffre : « e - mail », « Micro - entreprise »
+     (banc traits-union). Un tableau pose souvent « tnum » sur <table> : sa tête et sa colonne de libellés sont du texte. */
+  :where(th, td:first-child) { font-variant-numeric: normal; }
+
   /* ── outils ─────────────────────────────────────────────────────────────── */
   .n-lu-seul {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;

@@ -166,7 +166,7 @@
    sur le bleu ET sur la porcelaine) ; les cartes deviennent porcelaine posée. */
 :root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) {
   color: var(--sb-encre) !important; font-family: var(--sb-police-texte) !important;
-  font-feature-settings: "tnum", "lnum", "cv11", "kern";
+  font-feature-settings: "lnum", "cv11", "kern";   /* (16 déc.) sans « tnum » : le texte de l'écran (« e - mail ») ; les nombres portent le leur */
 }
 :root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) :is([style*="color: rgb(110, 110, 115)"], [style*="color: rgb(152, 152, 157)"], [style*="color:#6E6E73"]):not(svg *) { color: var(--sb-encre-2) !important; }
 :root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) :is([style*="color: rgb(29, 29, 31)"], [style*="color: rgb(245, 245, 247)"]):not(svg *) { color: var(--sb-encre) !important; }
