@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., annonces-vc-parfait) docs/passation/2026-12-15-annonces-vc-parfait.md : nombres = rangées, « à confirmer » hors En ligne, rangées lisibles.
+  { id: 'annonces-vc-parfait', date: '2026-12-15', titre: 'Annonces : chaque nombre égale sa liste', phrase: 'Les sites comptent ce que le tableau montre ; rangées plus lisibles.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., vitesse-par-site) docs/passation/2026-12-15-vitesse-par-site.md : le délai de vente d'un modèle, site par site (fiche, Publier ailleurs, Argent).
   { id: 'vitesse-par-site', date: '2026-12-15', titre: 'Le délai de vente, site par site', phrase: 'Combien de jours ce modèle met à partir, sur chaque site.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stats-carte="vitesse-sites"]' },
   // (15 déc., relier-en-vente) docs/passation/2026-12-15-relier-en-vente.md : relier propose d'abord les articles en vente ; les vendus, repliés, disent quoi supprimer.
