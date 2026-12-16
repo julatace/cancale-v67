@@ -14,6 +14,7 @@
 //   · Vestiaire : « À toi · Ouvrir Vestiaire ». Pas sûr (peut-être une autre paire) : rien d'automatique, dit.
 // Les états viennent d'UNE règle pure (api/_lib/retrait-guide.js), la même que la notification et l'audit.
 // Mouvement : rien ne bouge au chargement ; une ligne qui passe à « vu » se replie avec sa coche ; mouvement réduit respecté.
+import { MarqueSite } from '../plateformes/MarqueSite.jsx';
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Feuille, Plaque, titreTaille } from '../natif/index.js';
@@ -27,7 +28,7 @@ import { AUTH, SUPABASE_URL, sbAuth, load, save, appelEbay, corpsCompteEbay, onC
 import './retrait.css';
 
 const eur = (c) => (Number.isInteger(c) && c > 0 ? `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', ',')} €` : '');
-const LETTRE = { leboncoin: 'L', ebay: 'e', vestiaire: 'VC', vinted: 'V' };
+// (15 déc., rendu-sites) Le badge du site : la marque unique (src/plateformes/MarqueSite.jsx), plus une lettre.
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
 
 // ── LES LECTURES (projetées, §4.4) : `undefined` en cours · `null` pas su · valeur ──────────────────────────────────────
@@ -130,7 +131,7 @@ function Compte({ l, site = true }) {
   const nom = l.compteNom || NOM_SITE[l.site];
   return (
     <span className="rpg-compte" data-rpg-compte={l.site}>
-      <span className="rpg-avatar" aria-hidden="true">{String(nom).trim().charAt(0).toUpperCase() || '?'}<span className="rpg-avatar-site">{LETTRE[l.site]}</span></span>
+      <span className="rpg-avatar" aria-hidden="true">{String(nom).trim().charAt(0).toUpperCase() || '?'}{l.site ? <span className="rpg-avatar-site" data-rpg-site={l.site}><MarqueSite site={l.site} taille={12}/></span> : null}</span>
       <span className="rpg-compte-txt"><b className="vrm-sensible">{nom}</b>{site ? <small>{NOM_SITE[l.site]}</small> : null}</span>
     </span>
   );

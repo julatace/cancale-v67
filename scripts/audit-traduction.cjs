@@ -370,6 +370,8 @@ async function principal() {
     { prefixe: 'edc.b.', fichiers: ['src/brancher/TableauComptes.jsx'], valeurs: () => ({ vals: valeursDe('src/brancher/tableauComptes.js', 'GESTES_TABLEAU'), ko: [] }), source: 'GESTES_TABLEAU (src/brancher/tableauComptes.js)' },
     // (5 déc., Administration lot 2) les gestes comptés : la liste fermée BOUTONS (src/mesuresTerrain.js).
     { prefixe: 'adm.geste.', fichiers: ['src/composants/AdminComptes.jsx'], valeurs: () => ({ vals: valeursDe('src/mesuresTerrain.js', 'BOUTONS'), ko: [] }), source: 'BOUTONS (src/mesuresTerrain.js)' },
+    // (15 déc., premier-jour) les boutons de « Premiers pas » : la liste fermée BOUTONS_PREMIERS_PAS (src/premiersPas/regle.js).
+    { prefixe: 'pp.b.', fichiers: ['src/premiersPas/PremiersPas.jsx'], valeurs: () => ({ vals: valeursDe('src/premiersPas/regle.js', 'BOUTONS_PREMIERS_PAS'), ko: [] }), source: 'BOUTONS_PREMIERS_PAS (src/premiersPas/regle.js)' },
     { prefixe: 'pn.court.', fichiers: ['src/App.jsx'], valeurs: () => ({ vals: valeursDe('src/parcoursNouveau/regle.js', 'ETAPES_NOUVEAU'), ko: [] }), source: 'ETAPES_NOUVEAU (src/parcoursNouveau/regle.js)' },
     // « baisser » n'a pas de bouton `bc.geste.*` : sa ligne porte « Appliquer » (src/BaissesConseillees.jsx).
     { prefixe: 'bc.geste.', fichiers: ['src/BaissesConseillees.jsx'], valeurs: () => sauf(union(argsDe('src/baisseConseillee.js', 'garder', 2), propDans('src/baisseConseillee.js', null, 'geste')), ['baisser']), source: 'le geste de src/baisseConseillee.js' },

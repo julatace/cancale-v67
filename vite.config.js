@@ -63,6 +63,20 @@ const versionEtat = () => ({
     this.emitFile({ type: 'asset', fileName: 'etat-version.json', source: JSON.stringify({ extension }) });
   },
 });
+// (15 déc., revue-parfaite-a) LES NOUVEAUTÉS DE L'OUVERTURE. Les îles « Nouveau » et la carte de Ma journée ne montrent que
+// les 7 derniers jours (src/nouveautes.js `nouveautesCarte`) : src/nouveautesRecentes.js est remplacé ici par les lignes des
+// RECENTES_JOURS derniers jours au jour du build (+ leurs traductions), en littéral. Avant, CHAQUE écran téléchargeait la liste
+// entière (67 Ko compressés, ~1 700 lignes) à l'ouverture. Garde : scripts/audit-nouveautes-recentes.cjs.
+const nouveautesRecentes = () => ({
+  name: 'vrm-nouveautes-recentes',
+  async load(id) {
+    if (!/[\\/]src[\\/]nouveautesRecentes\.js$/.test(id.split('?')[0])) return null;
+    const { recentesSource } = await import('./src/nouveautesRecentesBuild.js');
+    const { NOUVEAUTES } = await import('./src/nouveautes.js');
+    const { TRADUCTIONS_NOUVEAUTES } = await import('./src/nouveautesLangues.js');
+    return recentesSource(NOUVEAUTES, TRADUCTIONS_NOUVEAUTES, Date.now());
+  },
+});
 // (1er déc., lot nouveautes-publique) LA PAGE PUBLIQUE vrm.center/nouveautes, refaite à CHAQUE build depuis
 // src/nouveautes.js (« Quoi de neuf ») par src/nouveautesPubliques.js : jamais écrite à la main, jamais en retard.
 const nouveautesPubliques = () => ({
@@ -310,7 +324,7 @@ const prechargerApp = () => ({
   },
 });
 export default defineConfig({
-  plugins: [francaisDiffere(), copiePage(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts()],
+  plugins: [francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts()],
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },
