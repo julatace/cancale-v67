@@ -47,6 +47,9 @@ table.n-aj-det.n-aj-det .n-aj-det-l1 > * { padding-top: 12px; }
 table.n-aj-det.n-aj-det .n-aj-det-l1 + .n-aj-det-l2 > * { padding-bottom: 12px; font: 400 12px/16px var(--n-police); color: var(--n-v3-gris); }
 table.n-aj-det.n-aj-det tbody .n-aj-det-l2 + .n-aj-det-l1 > * { border-top: 1px solid var(--n-v3-trait); }
 table.n-aj-det.n-aj-det .n-aj-det-nom { font-weight: 600; }
+table.n-aj-det.n-aj-det .n-aj-det-l0 > th { text-align: left; padding: 12px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+table.n-aj-det.n-aj-det tbody .n-aj-det-l2 + .n-aj-det-l0 > * { border-top: 1px solid var(--n-v3-trait); }
+table.n-aj-det.n-aj-det .n-aj-det-l0 + .n-aj-det-l1 > * { padding-top: 2px; }
 table.n-aj-det.n-aj-det tbody th { white-space: normal; overflow-wrap: anywhere; }
 table.n-aj-det.n-aj-det .n-aj-det-rien { color: var(--n-v3-gris); font-weight: 400; }
 table.n-aj-det.n-aj-det tr.is-sans .n-aj-det-nom { font-weight: 400; color: var(--n-v3-gris); }

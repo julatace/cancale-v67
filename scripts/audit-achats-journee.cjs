@@ -100,6 +100,15 @@ async function main() {
     dit(!!nk && nk.venteMoy === 100 && !!as && as.venteMoy === null && as.ventes === 1, 'A7 un prix pas lu ne fait jamais une vente à 0 € dans la moyenne ; aucune ⇒ « — »', JSON.stringify([nk, as]));
     dit(/partsMarquesReleve\(src, F\.de, F\.a, mesure\)/.test(sec) && /const src = qui === 'ventes' \? lignesV : pub;/.test(sec) && !/marquesVentes|vrm_ventes_marques/.test(sec), 'A7 l’anneau des ventes lit les MÊMES lignes que le tableau (lignes de Statistiques)');
   }
+  // A9 (16 déc., revue) le même nombre dit le même % : 3 Adidas et 3 Nike sur 9 ⇒ 33 % et 33 % (jamais 34/33).
+  {
+    const S = await imp('src/achats/statsAchats.js');
+    const rows = [...Array(3)].map(() => ({ marque: 'Adidas', cent: 1 })).concat([...Array(3)].map(() => ({ marque: 'Nike', cent: 1 })), [{ marque: '', cent: 1 }, { marque: '', cent: 1 }, { marque: 'Salomon', cent: 1 }]);
+    const R = S.repartirMarques(rows, 'n');
+    const p = Object.fromEntries(R.parts.map((g) => [g.k, g.pct]));
+    const memes = R.parts.every((x) => R.parts.every((y) => x.v !== y.v || x.pct === y.pct));
+    dit(memes && p.adidas === 33 && p.nike === 33 && p[S.MARQUE_INCONNUE] === 22 && p.salomon === 11, 'A9 le même nombre dit le même % (3 et 3 sur 9 ⇒ 33 et 33)', JSON.stringify(p));
+  }
   // A8 (16 déc., « fais plus qualitatif ») LE DÉTAIL PAR MARQUE : les ventes de Statistiques (marque LUE par identité, achat RELIÉ),
   // la marge et l'achat moyen sur les ventes reliées seulement (jamais 0), le délai sur les ventes datées, la marque non renseignée à
   // part, le nombre d'achats par le CHAMP marque ; la phrase seulement quand deux marques sont comparables.
@@ -162,6 +171,7 @@ async function main() {
 function prouver() {
   const MUT = [
     ['src/achats/statsAchats.js', 'if (Number.isFinite(depuis) && de < depuis) return null;', ''],
+    ['src/achats/statsAchats.js', 'const ent = parts.map((g) => (total ? Math.round((g.v * 100) / total) : 0));', 'const ent = parts.map((g, i) => (total ? Math.round((g.v * 100) / total) + (i === 0 ? 1 : 0) : 0));'],
     ['src/achats/statsAchats.js', "total: S.nPrix ? S.cent / 100 : (S.n ? null : 0), auMoins", 'total: S.cent / 100, auMoins'],
     ['src/achats/statsAchats.js', 'panier: S.nPrix ? Math.round(S.cent / S.nPrix) / 100 : null', 'panier: S.n ? Math.round(S.cent / S.n) / 100 : null'],
     ['src/achats/statsAchats.js', "if (p === 'semaine') d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));", ''],

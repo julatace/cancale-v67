@@ -363,9 +363,8 @@ export function repartirMarques(rows, mesure = 'n', max = 5) {
   const parts = [...garde, ...(inconnue ? [inconnue] : [])].sort((x, y) => y.v - x.v || y.n - x.n);
   if (reste.length) parts.push({ k: MARQUE_AUTRES, nom: '', v: reste.reduce((t, g) => t + g.v, 0), n: reste.reduce((t, g) => t + g.n, 0), nMarques: reste.length });
   const total = parts.reduce((t, g) => t + g.v, 0);
-  // Les pourcentages arrondis somment à 100 (plus grand reste) : la légende ne dit jamais 99 % ou 101 %.
-  const bruts = parts.map((g) => (total ? (g.v * 100) / total : 0));
-  const ent = bruts.map(Math.floor); let manque = total ? 100 - ent.reduce((t, x) => t + x, 0) : 0;
-  bruts.map((b, i) => [b - ent[i], i]).sort((x, y) => y[0] - x[0]).forEach(([, i]) => { if (manque > 0) { ent[i]++; manque--; } });
+  // Chaque pourcentage s'arrondit SEUL (revue du 16 déc.) : le même nombre dit toujours le même % (3 et 3 ⇒ 33 et 33, jamais 34
+  // et 33) ; la somme peut dire 99 ou 101, jamais deux % différents pour la même part.
+  const ent = parts.map((g) => (total ? Math.round((g.v * 100) / total) : 0));
   return { mesure, total: mesure === 'eur' ? total / 100 : total, sansPrix, parts: parts.map((g, i) => ({ ...g, v: mesure === 'eur' ? g.v / 100 : g.v, pct: ent[i] })) };
 }

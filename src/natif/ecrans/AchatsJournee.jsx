@@ -181,8 +181,10 @@ function DetailMarques({ D }) {
         <tbody>
           {D.lignes.map((l) => (
             <React.Fragment key={l.k}>
+              {/* « Marque non renseignée » : trop long pour la colonne au téléphone ⇒ une rangée pleine largeur à elle (revue du 16 déc.). */}
+              {!l.nom && <tr className="n-aj-det-l0 is-sans"><th scope="colgroup" colSpan={5}><span className="n-aj-det-nom">{tr('aj.m.inconnue')}</span></th></tr>}
               <tr data-aj-det-ligne={l.k} className={'n-aj-det-l1' + (l.nom ? '' : ' is-sans')}>
-                <th scope="row"><span className="n-aj-det-nom">{l.nom || tr('aj.m.inconnue')}</span></th>
+                {l.nom ? <th scope="row"><span className="n-aj-det-nom">{l.nom}</span></th> : <td/>}
                 <td>{v(l.achatMoy, eur)}</td>
                 <td>{v(l.venteMoy, eur)}</td>
                 <td>{l.brutPaire == null ? v(null) : signe(l.brutPaire)}</td>
