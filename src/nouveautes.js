@@ -54,6 +54,8 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (15 déc., repub-main-photos) docs/passation/2026-12-15-repub-main-photos.md : plus de coins blancs, la file des articles, les retouches montrées, avant / après, photos préparées d'avance, compteur, reprise à chaque étape (ext. 5.658.0).
   { id: 'repub-main-photos', date: '2026-12-15', titre: 'Republier à la main : plusieurs articles', phrase: 'Avant / après, photos prêtes d’avance, compteur ; plus de coins blancs.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (15 déc., annonces-vc-parfait) docs/passation/2026-12-15-annonces-vc-parfait.md : nombres = rangées, « à confirmer » hors En ligne, rangées lisibles.
+  { id: 'annonces-vc-parfait', date: '2026-12-15', titre: 'Annonces : chaque nombre égale sa liste', phrase: 'Les sites comptent ce que le tableau montre ; rangées plus lisibles.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., relier-en-vente) docs/passation/2026-12-15-relier-en-vente.md : relier propose d'abord les articles en vente ; les vendus, repliés, disent quoi supprimer.
   { id: 'relier-en-vente', date: '2026-12-15', titre: 'Relier : d’abord les articles en vente', phrase: 'Les vendus sont rangés à part et disent quoi supprimer.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay', 'vestiaire'], cible: '[data-liaison-groupe-ouvrir]' },
   // (15 déc., revue-parfaite-b) docs/passation/2026-12-15-revue-parfaite-b.md : la colonne N° d'Annonces réservée, les prix ne bougent plus.
