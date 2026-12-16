@@ -50,7 +50,7 @@ export default {
   "nc.geste.proPasLu": "Open Vinted on this account: the extension will read their price.",
   "nc.geste.prixPasLu": "Open Sales once: VRM will read their price again.",
   "nc.geste.montant": "Check the amount on the sale’s page.",
-  "nc.geste.fraisEbay": "eBay gives its fees at payout: nothing to do.",
+  "nc.geste.fraisEbay": "eBay gives its fees with each sale: nothing to do.",
   "nc.voir": "See the details ({n})",
   "nc.releve": "statement {x}",
   "nc.pourquoi": "Why?",

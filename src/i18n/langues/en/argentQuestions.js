@@ -8,6 +8,8 @@ export default {
   "arq.t.vendu": "How much did I sell?",
   "arq.t.gagne": "How much did I earn?",
   "arq.t.declare": "How much do I declare?",
+  "arq.declare.pourquoi": "The month counts sales completed this month. Transfers to your bank don’t count.",   // (15 déc., dates-argent) le mois = les ventes finalisées
+  "arq.declare.auMoins": "“At least”: some sales aren’t dated yet.",   // (15 déc., dates-argent) seulement quand le chiffre est un « au moins »
   "arq.t.attends": "How much is on its way?",
   "arq.sixMois": "Month by month",
   "arq.venduEn": "Sold in {mois}, on the day of sale",
@@ -56,7 +58,8 @@ export default {
   "sg.benef.titre": "Profit",
   "sg.benef.couv": "purchase price known {k}/{n}",
   "sg.benef.aucun": "No known purchase price in these months.",
-  "sg.benef.note": "Sales with a known purchase price, by payout month.",
+  "sg.benef.note": "Sales with a known purchase price, in the month the money is received.",
+  "sg.benef.auPlus": {"one": "{v} sale with unconfirmed fees: profit may be lower.", "other": "{v} sales with unconfirmed fees: profit may be lower."},
   "sg.benef.completer": "Add purchase prices",
   "sg.rythme.titre": "This month’s pace",
   "sg.rythme.memesJours": "{mois}, same days",

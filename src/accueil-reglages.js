@@ -38,12 +38,16 @@ export const PRIX_MOIS = '16,99';
 export const PRIX_PRO_MOIS = '19,99';
 // `true` le jour où le paiement Pro est ouvert (prix Stripe posé, `STRIPE_PRIX_PRO`) : la page cesse de dire « bientôt ».
 export const PRO_OUVERT = false;
+// (12 déc., premier-contact) Le compte vendeur de plus en Solo (+3 €/mois, api/_lib/plan-offres.js) : « bientôt » sur la page
+// publique tant que son prix Stripe `vrm_compte_sup` n'est pas créé et le montant confirmé par Julien.
+export const COMPTE_SUP_OUVERT = false;
 
 // (8 nov.) La durée de l'essai gratuit : celle que donne le serveur
-// (api/compte.js `trial_period_days`, api/_lib/relances-essai.js
-// `DUREE_ESSAI_JOURS`) et que disent les CGV (« essai gratuit de 7 jours »).
-// Le banc compare les trois : la page ne peut pas promettre une autre durée.
-export const ESSAI_JOURS = '7';
+// (api/_lib/essai-regle.js `ESSAI_JOURS`, lue par api/compte.js `trial_period_days` et
+// api/_lib/relances-essai.js) et que disent les CGV (« essai gratuit de 3 jours »).
+// (15 déc., décision de Julien) 3 jours, plus 7. Le banc accueil et scripts/audit-essai-trois-jours.cjs
+// comparent : la page ne peut pas promettre une autre durée.
+export const ESSAI_JOURS = '3';
 
 // (1er déc., accueil-public) `true` tant que le programme de parrainage est OUVERT
 // (`vrm_reglages.parrainage` = '1' — MESURÉ le 1er déc. 2026 en lecture seule : '1').

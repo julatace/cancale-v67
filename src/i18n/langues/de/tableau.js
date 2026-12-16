@@ -113,7 +113,7 @@ export default {
   "tableau.chercherAchat": "Einkauf, Nr., Code suchen…",
   "tableau.videAchats": "Noch kein Einkauf hier.",
   "ext.groupe.lies": "Erkannte und verknüpfte Konten",
-  "ext.lies.pied": "Konto trennen: Einstellungen → Meine Konten.",
+  "ext.lies.pied": "Konto trennen: Einstellungen → Plattformen → Meine Konten.",
   "ext.lies.ici": "von diesem Browser gesehen",
   "ext.lies.version": "Erweiterung {v}",
   "ext.lies.lie": "Verknüpft",
@@ -149,7 +149,7 @@ export default {
   "auto.nego.tranchesBientot": "Marge nach Preisspanne und Bündelbonus: noch nicht in der Engine. Nichts wird gespeichert, bis sie es anwenden kann.",
   "auto.baisse.extLbc": "Leboncoin: Erweiterung {v} oder neuer nötig.",
   "tableau.msg.relireEbay": "eBay-Nachrichten neu laden",
-  "auto.titre": "Automatisierungen",
+  "auto.titre": "Automatik",
   "auto.desc": "Nachrichten an Favoriten, Angebote, Senkungen, Neueinstellen",
   "auto.etat.on": "Aktiv",
   "auto.etat.off": "Aus",
@@ -376,7 +376,7 @@ export default {
   "la.lot.sans": "Paket · {k} verknüpft",
   "la.serie.n": "{i} von {n}",
   "la.serie.passer": "Überspringen",
-  "la.serie.fin": "Serie fertig: {n} verknüpft",
+  "la.serie.fin": { one: "Serie fertig: {n} verknüpft", other: "Serie fertig: {n} verknüpft" },
   "la.serie.rien": "Nichts zu verknüpfen: alles hat seinen Einkauf",
   "la.serie.entree": "Nacheinander verknüpfen",
   "la.serie.sansAchat": "{n} ohne Einkauf",
@@ -400,7 +400,8 @@ export default {
   "la.inv.confirmerVente": "Mit diesem Verkauf verknüpfen?",
   "la.inv.confirmerAnnonce": "Mit dieser Anzeige verknüpfen?",
   "la.inv.achete": "Dein Einkauf",
-  "la.inv.lot": "Paket · {k} von {n} verknüpft: wähle den nächsten Artikel",
+  "la.inv.lot": "Paket · verknüpft: {k} von {n} — wähle den nächsten Artikel",
   "la.inv.lotSans": "Paket · {k} verknüpft: wähle den nächsten Artikel",
   "tableau.pilule.tous": "Alle",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
+  "av.arriveA": "Kommt an: {point}",   // (13 déc.) le point relais d'arrivée d'un achat (lecteur d'écran)
 };

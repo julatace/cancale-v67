@@ -160,16 +160,37 @@ const ouvrir = async (pg, id) => {
   await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000);
   await pg.waitForTimeout(800);
   const coche = `[data-tt-ligne*="${id}"] input.n-tt-coche`;
+  // (14 déc.) Le tableau se dessine APRÈS la barre (« Choisir une action ») : on attend la rangée de CET article (ou ses gestes).
+  await pg.waitForSelector(`${g}, ${coche}`, { timeout: 20000 }).catch(() => {});
+  if (process.env.DEBUG_RM) await pg.evaluate(() => { window.__toasts = []; const o = new MutationObserver(() => { for (const x of document.querySelectorAll('[role=status], [role=alert], .vrm-toast')) { const t = x.textContent.trim(); if (t && !window.__toasts.includes(t)) window.__toasts.push(t.slice(0, 160)); } }); o.observe(document.body, { subtree: true, childList: true, characterData: true }); }).catch(() => {});
+  if (process.env.DEBUG_RM) console.log('    ouvrir ' + id + ' : ' + JSON.stringify({ g: !!(await pg.$(g)), coche: !!(await pg.$(coche)), choix: !!(await pg.$('[data-choix-republier]')), ouvre: !!(await pg.$('[data-tt-ouvre="action"]')), lignes: await pg.$$eval('[data-tt-ligne]', (l) => l.map((x) => x.getAttribute('data-tt-ligne')).slice(0, 12)) }));
   if (!(await pg.$(g)) && await pg.$(coche)) {
     // Ordinateur (tableau de travail) : cocher la ligne, puis « Republier à la main » (action directe, ou « Plus d'actions »).
     await pg.locator(coche).first().check({ force: true, timeout: 5000 }).catch(() => {});
     await pg.waitForSelector('[data-tt-barre-sel]', { timeout: 8000 }).catch(() => {});
-    if (!(await pg.$('[data-tt-action-directe="main"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="main"]', { timeout: 6000 }).catch(() => {}); }
-    await clic(pg, '[data-tt-action-directe="main"], [data-tt-action="main"]');
+    // (14 déc., republier-main-cote) « Republier » ouvre le CHOIX ; « À la main » y mène.
+    await pg.waitForSelector('[data-tt-action-directe="recreer"]', { timeout: 8000 }).catch(() => {});   // la barre de la sélection se monte
+    if (!(await pg.$('[data-tt-action-directe="recreer"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="recreer"]', { timeout: 6000 }).catch(() => {}); }
+    // La barre de la sélection glisse en place : un toucher peut tomber à côté ⇒ on retouche une fois (jamais deux choix).
+    for (let essai = 0; essai < 3 && !(await pg.$('[data-choix-republier]')); essai++) {
+      await pg.waitForTimeout(essai ? 600 : 250);
+      const t0 = Date.now();
+      await clic(pg, '[data-tt-action-directe="recreer"], [data-tt-action="recreer"]');
+      await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: process.env.DEBUG_RM ? 32000 : 4000 }).catch(() => {});
+      if (process.env.DEBUG_RM) console.log(`    choix ${id} essai ${essai} : ${(await pg.$('[data-choix-republier]')) ? 'vu' : 'rien'} en ${Date.now() - t0} ms`);
+    }
+    await clic(pg, '[data-choix-republier-option="main"]');
   } else if (await pg.$(g)) {
     await decouvrirGestes(pg, g); await clic(pg, g);
+    // (14 déc.) Le toucher a pu tomber sur la rangée (la fiche s'ouvre) : on repart de la liste, une fois.
+    if (!(await pg.waitForSelector('[data-ad-geste="action:recreer"]', { timeout: 4000 }).catch(() => null))) {
+      await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector(g, { timeout: 30000 }).catch(() => {});
+      await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000); await pg.waitForTimeout(1200);
+      await decouvrirGestes(pg, g); await pg.$eval(g, (x) => x.click()).catch(() => {});
+    }
     if (process.env.DEBUG_RM) { await pg.waitForTimeout(800); console.log('    menu ' + id + ' : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 30))))); }
-    const r = pg.locator('button.n-rangee-corps:visible', { hasText: 'Republier à la main' }).last();
+    // (14 déc., republier-main-cote) « Republier » ouvre le CHOIX ; « À la main » y mène.
+    const r = { waitFor: (o) => pg.waitForSelector('[data-ad-geste="action:recreer"]', o), click: async (o) => { await pg.click('[data-ad-geste="action:recreer"]', o); await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 8000 }); await clic(pg, '[data-choix-republier-option="main"]'); } };
     if (process.env.DEBUG_RM) pg.evaluate(() => { window.__toasts = []; const o = new MutationObserver(() => { for (const x of document.querySelectorAll('[role=status], [role=alert], .vrm-toast')) { const t = x.textContent.trim(); if (t && !window.__toasts.includes(t)) window.__toasts.push(t.slice(0, 160)); } }); o.observe(document.body, { subtree: true, childList: true, characterData: true }); }).catch(() => {});
     await r.waitFor({ timeout: 8000 }).catch(() => {}); await r.click({ timeout: 5000 }).catch(async () => { if (process.env.DEBUG_RM) console.log('    menu : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.map((x) => x.textContent.trim().slice(0, 40))))); });
   } else if (await pg.$('[data-tt-ouvre="action"]')) {
@@ -222,8 +243,10 @@ const ouvrir = async (pg, id) => {
         const enCours = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); if (!p) return null; const e = [...p.querySelectorAll('[data-rgm-tuile]')].map((t) => t.getAttribute('data-rgm-tuile')); return e.some((x) => ['reglage', 'filigrane', 'verification'].includes(x)) ? e : null; }, 20000, F);
         dit(Array.isArray(enCours), `P2 ${T} les miniatures passent par réglage / filigrane / vérification`, enCours);
         await pg.screenshot({ path: cap('2-compte-preparation') });
+        // (16 déc.) Toutes relues ⇒ la ligne dit seulement « Filigrane vérifié » (Republier.jsx, rg3.prep.verifie) ; le compte 6/6
+        //    est jugé sur data-rgm-prep-n et data-rgm-verifiees.
         const fin = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') !== 'encours' ? { etat: p.getAttribute('data-rgm-prep'), n: p.getAttribute('data-rgm-prep-n'), v: p.getAttribute('data-rgm-verifiees'), recap: (p.querySelector('[data-rgm-recap]') || {}).textContent || '', duree: (p.querySelector('[data-rgm-duree]') || { getAttribute: () => null }).getAttribute('data-rgm-duree'), tuiles: [...p.querySelectorAll('[data-rgm-tuile]')].map((t) => t.getAttribute('data-rgm-tuile')) } : null; }, 120000, F);
-        dit(fin && fin.etat === 'pret' && fin.v === '6/6' && fin.tuiles.every((x) => x === 'verifie') && /6 photos prêtes · filigrane vérifié sur 6\/6 · N°127/.test(fin.recap) && fin.duree != null, `P2 ${T} finie : 6/6 vérifiées (marque RELUE), récapitulatif « 6 photos prêtes · filigrane vérifié sur 6/6 · N°127 », durée réelle`, fin);
+        dit(fin && fin.etat === 'pret' && fin.v === '6/6' && fin.tuiles.every((x) => x === 'verifie') && fin.n === '6/6' && (/6 photos prêtes · filigrane vérifié sur 6\/6 · N°127/.test(fin.recap) || /Filigrane vérifié$/.test(fin.recap.trim())) && fin.duree != null, `P2 ${T} finie : 6/6 vérifiées (marque RELUE), récapitulatif (toutes vérifiées : « Filigrane vérifié », rg3.prep.verifie ; sinon « 6 photos prêtes · … · N°127 »), durée réelle`, fin);
         const pleinPret = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rg-pied] [data-main-telecharger]`); return x ? { dis: x.disabled || x.getAttribute('aria-disabled') === 'true', bloque: x.getAttribute('data-rgm-bloque') } : null; }, F);
         dit(pleinPret && !pleinPret.dis && !pleinPret.bloque, `P2 ${T} vérifiées : « Enregistrer » est disponible (bloqué seulement sur un échec de relecture)`, pleinPret);
         await pg.waitForTimeout(900);   // les fondus finis (capture nette)
@@ -231,14 +254,18 @@ const ouvrir = async (pg, id) => {
         // P3 l'ORDRE : à l'étape Supprimer avant d'enregistrer, aucun bouton de suppression.
         await clic(pg, `${F} [data-main-aller="supprimer"]`); await pg.waitForTimeout(300);
         const g0 = await pg.evaluate((f) => ({ garde: !!document.querySelector(`${f} [data-rgm-photos-dabord]`), supp: !!document.querySelector(`${f} [data-rgm-supprimer]`), moi: !!document.querySelector(`${f} [data-rgm-moi]`) }), F);
-        dit(g0.garde && !g0.supp && !g0.moi, `P3 ${T} avant d’enregistrer les photos : AUCUN bouton de suppression, « Enregistrer les photos d’abord »`, g0);
+        // (14 déc., republier-main-cote) Les photos partent SEULES dans la galerie une fois prêtes : déjà enregistrées, la garde
+        // n'a plus lieu d'être (l'ordre est tenu) ; pas encore, elle doit être là.
+        // L'écran a pu montrer « enregistrées » une image avant que le suivi les écrive : on relit le suivi (≤ 3 s).
+        const dejaEnr = !!(await attendre(pg, () => { try { return (JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210'] || {}).photosAt ? 1 : null; } catch (_) { return null; } }, g0.garde ? 300 : 3000));
+        dit(dejaEnr ? !g0.garde : (g0.garde && !g0.supp && !g0.moi), `P3 ${T} avant d’enregistrer les photos : AUCUN bouton de suppression, « Enregistrer les photos d’abord » (ou déjà enregistrées seules)`, { ...g0, dejaEnr });
         await pg.screenshot({ path: cap('4-garde-ordre') });
-        await clic(pg, `${F} [data-rgm-photos-dabord]`); await pg.waitForTimeout(300);
+        if (!dejaEnr) { await clic(pg, `${F} [data-rgm-photos-dabord]`); await pg.waitForTimeout(300); }
         // P4 enregistrer.
         await clic(pg, `${F} [data-main-telecharger]`);
         const enr = await attendre(pg, (f) => { try { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210']; return r && r.photosAt ? r : null; } catch (_) { return null; } }, 10000, F);
         const parts = await pg.evaluate(() => window.__partages);
-        dit(enr && enr.marquees === true && Number(enr.marqueId) > 0 && enr.dest === '222' && (tel ? parts.length === 1 && parts[0].noms.length === 6 && parts[0].types.every((t) => t === 'image/jpeg') : true), `P4 ${T} « Enregistrer les 6 photos » : ${tel ? 'partage de 6 JPEG, ' : ''}le suivi retient photosAt, la marque, le compte de destination`, { enr, parts });
+        dit(enr && enr.marquees === true && Number(enr.marqueId) > 0 && enr.dest === '222' && (tel ? parts.length >= 1 && parts[0].noms.length === 6 && parts[0].types.every((t) => t === 'image/jpeg') : true), `P4 ${T} « Enregistrer les 6 photos » : ${tel ? 'partage de 6 JPEG, ' : ''}le suivi retient photosAt, la marque, le compte de destination`, { enr, parts });
         if (enr) etat.marqueId = Number(enr.marqueId);
         await pg.waitForTimeout(400);
         await pg.screenshot({ path: cap('5-enregistrees') });
@@ -289,7 +316,8 @@ const ouvrir = async (pg, id) => {
           for (const [k, n] of NOMBRES.entries()) {
             const id = 9301 + k; await pg.evaluate(() => { window.__partages = []; });
             const FQ = await ouvrir(pg, id);
-            if (!FQ) { dit(false, `Q ${T} ${n} photo(s) : la feuille s’ouvre`, errs.slice(-2)); await pg.screenshot({ path: cap(`q-${n}-erreur`) }).catch(() => {}); continue; }
+            const dlQ = !tel && n === 20 ? pg.waitForEvent('download', { timeout: 260000 }).catch(() => null) : null;
+            if (!FQ) { if (process.env.DEBUG_RM) console.log('    toasts : ' + JSON.stringify(await pg.evaluate(() => window.__toasts || []))); dit(false, `Q ${T} ${n} photo(s) : la feuille s’ouvre`, errs.slice(-2)); await pg.screenshot({ path: cap(`q-${n}-erreur`) }).catch(() => {}); continue; }
             const finQ = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') !== 'encours' ? { etat: p.getAttribute('data-rgm-prep'), v: p.getAttribute('data-rgm-verifiees'), compte: (p.querySelector('.rgm-prep-compte') || {}).textContent, tuiles: p.querySelectorAll('[data-rgm-tuile]').length } : null; }, 240000, FQ);
             dit(finQ && finQ.etat === 'pret' && finQ.v === `${n}/${n}` && finQ.tuiles === n && finQ.compte === `${n}/${n} photo${n > 1 ? 's' : ''}`, `Q ${T} ${n} photo(s) : toutes réglées, marquées et VÉRIFIÉES (« ${n}/${n} photo${n > 1 ? 's' : ''} »)`, finQ);
             const geom = await pg.evaluate((f) => { const g = document.querySelector(`${f} .rgm-prep-grille`); const fe = document.querySelector(f); const r = g && g.getBoundingClientRect(); const tu = [...g.querySelectorAll('.rgm-tuile')].map((t) => t.getBoundingClientRect()); return { dehors: tu.filter((t) => t.right > r.right + 0.5 || t.left < r.left - 0.5).length, larg: Math.round(Math.min(...tu.map((t) => t.width))), deb: document.documentElement.scrollWidth > innerWidth + 1, feuille: fe ? fe.scrollWidth > fe.clientWidth + 1 : null }; }, FQ);
@@ -297,21 +325,20 @@ const ouvrir = async (pg, id) => {
             await pg.waitForTimeout(700);
             await pg.screenshot({ path: cap(`q-${n}-photos`), fullPage: false });
             if (tel) {
-              await clic(pg, `${FQ} [data-main-telecharger]`); await pg.waitForTimeout(500);
-              const s1 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_repub_main') || '{}'));
-              if (n > 10) {
-                const lib = await pg.evaluate((f) => (document.querySelector(`${f} [data-main-telecharger]`) || {}).textContent || '', FQ);
-                dit(!(s1[String(id)] && s1[String(id)].photosAt) && /11 à /.test(lib), `Q ${T} ${n} photos : un 1er partage de 10, « enregistrées » pas encore (bouton « … 11 à ${n} »)`, { lib, photosAt: s1[String(id)] && s1[String(id)].photosAt });
-                await pg.screenshot({ path: cap(`q-${n}-photos-lot2`) });
-                await clic(pg, `${FQ} [data-main-telecharger]`); await pg.waitForTimeout(500);
-              }
-              const parts = await pg.evaluate(() => window.__partages);
+              // (14 déc., « pas que de 1 à 10 ») TOUTES en UN partage : envoyées seules une fois la pose jouée, sinon un toucher.
+              let parts = await attendre(pg, () => ((window.__partages || []).length ? window.__partages : null), 3000);
+              const lib = await pg.evaluate((f) => (document.querySelector(`${f} [data-main-telecharger]`) || {}).textContent || '', FQ);
+              if (!parts || !parts.length) { await clic(pg, `${FQ} [data-main-telecharger]`); await pg.waitForTimeout(600); parts = await pg.evaluate(() => window.__partages); }
               const noms = parts.flatMap((p) => p.noms);
               const attendus = Array.from({ length: n }, (_, i) => `VRM-${131 + k}-${String(i + 1).padStart(2, '0')}.jpg`);
               const s2 = await attendre(pg, (i) => { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')[i]; return r && r.photosAt ? r : null; }, 5000, String(id));
-              dit(JSON.stringify(noms) === JSON.stringify(attendus) && parts.every((p) => p.noms.length <= 10) && parts.length === Math.ceil(n / 10) && !!s2, `Q ${T} ${n} photo(s) : ${Math.ceil(n / 10)} partage(s) de 10 au plus, TOUTES dans l’ordre (couverture en 1re), puis « enregistrées »`, { parts: parts.map((p) => p.noms.length), premier: noms[0], dernier: noms[noms.length - 1], ok: !!s2 });
+              const lots = await pg.$eval(FQ, (x) => / à 10\b/.test(x.innerText)).catch(() => true);
+              dit(JSON.stringify(noms) === JSON.stringify(attendus) && parts.length === 1 && !!s2 && !lots, `Q ${T} ${n} photo(s) : UN partage de TOUTES, dans l’ordre (couverture en 1re), puis « enregistrées » (jamais « 1 à 10 »)`, { parts: parts.map((p) => p.noms.length), premier: noms[0], dernier: noms[noms.length - 1], ok: !!s2, lib });
+              await pg.screenshot({ path: cap(`q-${n}-photos-galerie`) });
             } else if (n === 20) {
-              const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }).catch(() => null), clic(pg, `${FQ} [data-main-telecharger]`)]);
+              // L'ordinateur : le zip part SEUL une fois la pose jouée (`dlQ`, attendu dès l'ouverture), sinon au toucher.
+              let dl = await dlQ;
+              if (!dl) { [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }).catch(() => null), clic(pg, `${FQ} [data-main-telecharger]`)]); }
               const nom = dl ? dl.suggestedFilename() : '';
               dit(/^VRM-134-photos\.zip$/.test(nom), `Q ${T} 20 photos à l’ordinateur : UN zip`, nom);
             }

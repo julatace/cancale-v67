@@ -55,7 +55,7 @@ export function feuillesExport({ releve = null, urssaf = null, aPayer = null, de
     F.push({ nom: 'depenses', lignes: L });
   } else F.push({ nom: 'depenses', lignes: PAS_SU });
   // URSSAF par mois (ligne publiée) et déclarations
-  F.push({ nom: 'urssaf', lignes: Array.isArray(urssaf) ? [['Mois', 'Ventes', 'CA déclaré, daté au versement (€)', 'À payer (€)'],
+  F.push({ nom: 'urssaf', lignes: Array.isArray(urssaf) ? [['Mois', 'Ventes', 'CA déclaré, daté à l’argent reçu (€)', 'À payer (€)'],
     ...urssaf.slice().sort((a, b) => String(a.ym).localeCompare(String(b.ym)))
       .map((m) => [String(m.ym || ''), m.n == null ? '' : String(m.n), nb(m.ca), typeof aPayer === 'function' ? nb(aPayer(Number(m.ca) || 0)) : ''])] : PAS_SU });
   F.push({ nom: 'declarations', lignes: declarations && typeof declarations === 'object' ? [['Mois', 'Noté le', 'CA déclaré (€)', 'Montant déclaré (€)', 'Payé (€)', 'Règle', 'Ventes'],

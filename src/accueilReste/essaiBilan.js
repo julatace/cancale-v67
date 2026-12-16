@@ -4,9 +4,11 @@
 //
 // ⚠️ Des chiffres PROUVÉS seulement (§5) :
 //   · l'essai : `statut === 'trialing'` et `finEssai` lus du serveur (api/compte.js,
-//     `abonnements` écrit par le webhook Stripe signé). Le début = la fin − 7 jours
-//     (la durée des CGV, `DUREE_ESSAI_JOURS` d'api/_lib/relances-essai.js) ; rien d'autre
-//     n'est deviné. Pas en essai, ou pas su ⇒ la carte n'existe pas ;
+//     `abonnements` écrit par le webhook Stripe signé). (15 déc., essai de 3 jours) Le début = `debutEssai`,
+//     lu chez Stripe (`trial_start` de SON abonnement) : un essai de 7 jours souscrit avant le changement garde
+//     ses 7 jours. Pas lu ⇒ `debutEssaiDeduit` (api/_lib/essai-regle.js) : exact s'il reste plus de 3 jours,
+//     sinon la fenêtre la plus courte (3 jours) et le bilan dit « au moins » ; rien d'autre n'est deviné.
+//     Pas en essai, ou pas su ⇒ la carte n'existe pas ;
 //   · bordereaux imprimés : les dates de `vinted_bords_printed` (posées au geste
 //     « imprimé », par n° de transaction) comprises dans l'essai — une entrée sans date
 //     lisible ne compte pas ;
@@ -18,8 +20,9 @@
 //     5 min). Un nombre pas su n'entre pas dans le total ; il est dit « au moins ».
 // JS pur : scripts/audit-accueil-reste.cjs l'exécute.
 import { GESTES } from '../accueil/tempsGagne.js';
+import { ESSAI_JOURS, debutEssaiDeduit, dureeEssaiLue } from '../../api/_lib/essai-regle.js';
 
-export const DUREE_ESSAI_JOURS = 7;
+export const DUREE_ESSAI_JOURS = ESSAI_JOURS;
 const JOUR_MS = 86400000;
 const geste = (id) => GESTES.find((g) => g.id === id) || { sans: 0, avec: 0 };
 export const SECONDES_PAR = Object.freeze({ bordereau: geste('bordereaux').sans - geste('bordereaux').avec, colis: geste('suivi').sans - geste('suivi').avec });
@@ -29,9 +32,13 @@ export function periodeEssai(abo, maintenant = Date.now()) {
   if (!abo || typeof abo !== 'object' || abo.statut !== 'trialing') return null;
   const fin = Date.parse(abo.finEssai || '');
   if (!Number.isFinite(fin)) return null;
-  const debut = fin - DUREE_ESSAI_JOURS * JOUR_MS;
+  const lu = Date.parse(abo.debutEssai || '');
+  const ded = Number.isFinite(lu) && lu < fin ? null : debutEssaiDeduit(fin, maintenant);
+  const debut = ded ? ded.debut : lu;
   const restants = Math.max(0, Math.ceil((fin - maintenant) / JOUR_MS));
-  return { debut, fin, restants };
+  // `duree` : la durée de CET essai (lue, ou sûre) — sinon null (la jauge ne se dessine pas sur une durée devinée).
+  const duree = ded ? (ded.sur ? dureeEssaiLue(debut, fin) : null) : dureeEssaiLue(debut, fin);
+  return { debut, fin, restants, duree, debutSur: !ded || ded.sur };
 }
 
 // Les bordereaux imprimés dans la période : { tx: iso } → nombre.
@@ -62,5 +69,5 @@ export function bilanEssai({ abo, imprimes, suivis, maintenant = Date.now() } = 
   const bordereaux = bordereauxImprimes(imprimes, fenetre);
   const colis = colisSuivis(suivis, fenetre);
   const s = (Number.isInteger(bordereaux) ? bordereaux * SECONDES_PAR.bordereau : 0) + (Number.isInteger(colis) ? colis * SECONDES_PAR.colis : 0);
-  return { restants: p.restants, fin: p.fin, bordereaux, colis, minutes: arrondiMinutes(s), partiel: !Number.isInteger(bordereaux) || !Number.isInteger(colis) };
+  return { restants: p.restants, fin: p.fin, bordereaux, colis, minutes: arrondiMinutes(s), partiel: !Number.isInteger(bordereaux) || !Number.isInteger(colis) || !p.debutSur };
 }

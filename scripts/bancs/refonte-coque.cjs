@@ -119,7 +119,8 @@ async function regles(nav) {
   // ── H3 : « Mis à jour à … » ne reste pas sur le contenu ──
   {
     // Sans attendre le calme : la pastille vit 2 s, on la guette dès l'ouverture.
-    const o = await ouvrir(nav, { W: 390, sombre: false, b: base(), url: '/?tab=achats' });
+    // (12 déc., une-verite) Au téléphone l'île « Mis à jour » se tait ; la règle « elle ne reste pas » se juge à l'ordinateur.
+    const o = await ouvrir(nav, { W: 1512, sombre: false, b: base(), url: '/?tab=achats' });
     const vu = await o.pg.waitForSelector('[data-temps-reel-neuf]', { timeout: 30000 }).then(() => true).catch(() => false);
     dit(vu, 'H3 la pastille « Mis à jour à … » apparaît bien (la veille a trouvé du neuf)');
     if (vu) {
@@ -167,7 +168,7 @@ async function regles(nav) {
     await toucher(pg, '[data-profil-menu="etat-actions"]');
     await attendre(pg, async () => (await visibles(pg, '[data-etat-panneau]')) >= 1, 5000);
     dit(await visibles(pg, '[data-etat-panneau]') >= 1, 'F « Actions Vinted » ouvre le panneau d\'état de la pastille d\'hier');
-    await toucher(pg, '[data-etat-fermer]'); await pg.waitForTimeout(400);
+    await toucher(pg, '[data-etat-feuille] .n-feuille-croix'); await pg.waitForTimeout(400);
     await neuf();
     await toucher(pg, '[data-profil-tete]'); await pg.waitForSelector('[data-menu-profil] [data-profil-menu="montants"]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(300);
     await toucher(pg, '[data-profil-menu="montants"] input');

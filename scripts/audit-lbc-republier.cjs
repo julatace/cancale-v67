@@ -240,8 +240,9 @@ function banc({ suppr = () => ({ accepte: true, etape: 'fait' }), fiches = { [LB
   // ── G : le panneau ──
   await essaie('G', async () => {
     const s = fs.readFileSync(F.badge, 'utf8');
-    const dem = /function demanderRepubLbc6\(ids\) \{([\s\S]*?)\n  \}/.exec(s);
-    dit(!!dem && /action: 'republierLbcCarte', ids: ids\.slice\(0, 10\), confirme: true \}/.test(dem[1]) && !/sansRetour/.test(dem[1]) && /code === 'sans-retour'/.test(dem[1]),
+    // 5.662 (`lbcgrille`) : la demande porte aussi SES réponses aux critères (facultatives) — toujours SANS « sans retour ».
+    const dem = /function demanderRepubLbc6\(ids(?:, reponses)?\) \{([\s\S]*?)\n  \}/.exec(s);
+    dit(!!dem && /action: 'republierLbcCarte', ids: ids\.slice\(0, 10\), confirme: true(?: \}|, \.\.\.\(rep \? \{ reponses: rep \} : \{\}\) \})/.test(dem[1]) && !/sansRetour/.test(dem[1]) && /code === 'sans-retour'/.test(dem[1]),
       'G le premier envoi du panneau ne porte PAS « sans retour » : le fond rend SA confirmation d’abord', dem && dem[1]);
     dit(/if \(c\.k === 'republier_lbc'\) \{[\s\S]{0,300}action: 'republierLbcCarte', ids: c\.ids\.slice\(0, 10\), confirme: true, sansRetour: true/.test(s), 'G seul « Oui, republier » (la confirmation affichée) renvoie avec « sans retour »');
     dit(/k === 'republier_lbc' && ids\.length <= 10/.test(s) && /site === 'leboncoin' \? \['baisser', 'republier_lbc'/.test(s), 'G « Republier sur Leboncoin » au menu du panneau Leboncoin, 10 au plus');

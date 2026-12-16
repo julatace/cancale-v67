@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { lireVues, ecrireVues, nettoyerVue, restaurerVue } from './vuesVentes.js';
 import './vues-ventes.css';
+import { tr } from './i18n/index.js';
 const periodeLisible = p => p ? [p.from,p.to].map(d=>d?new Date(d).toLocaleDateString('fr-FR'):'…').join(' → ') : '';
 const libelles = { all:'Toutes', pending:'À envoyer', done:'Terminées', cancelled:'Annulées', aexpedier:'À envoyer', transit:'En route', finalisees:'Finalisées', annulees:'Annulées' };
 export default function VuesVentes({ owner, plateforme, valeur, onAppliquer }) {
@@ -31,12 +32,12 @@ export default function VuesVentes({ owner, plateforme, valeur, onAppliquer }) {
   return <div className="vrm-vues" data-vues-plateforme={plateforme}>
     <details ref={details} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();details.current.open=false;bouton.current?.focus();}}}>
       <summary ref={bouton}>Mes vues{vues.length>0 && <span>{vues.length}</span>}</summary>
-      <section aria-label="Vues de ventes enregistrées" className="vrm-vues-panneau">
+      <section aria-label={tr('td.vuesVentesEnregistrees')} className="vrm-vues-panneau">
         <p>Retrouve tes filtres sur ce navigateur. Le compte sélectionné reste inchangé. Les dates enregistrées restent fixes.</p>
         {!owner ? <p>Connecte-toi pour enregistrer tes vues.</p> : <>
           {vues.length ? <ul>{vues.map(v=><li key={v.id}><button type="button" className="vrm-vue-appliquer" onClick={()=>appliquer(v)}><strong>{v.nom}</strong><small>{v.vue.filtre==='done' && plateforme==='ebay'?'Expédiées':libelles[v.vue.filtre]}{v.vue.recherche ? ` · ${v.vue.recherche}`:''}{v.vue.periode ? ` · ${periodeLisible(v.vue.periode)}`:''}</small></button><button type="button" aria-label={`Supprimer la vue ${v.nom}`} onClick={()=>{if(sauver(lireVues(owner,plateforme).filter(x=>x.id!==v.id))){setSupprimee(v);setMessage('Vue supprimée.');}}}>×</button></li>)}</ul> : <p>Aucune vue enregistrée.</p>}
           {supprimee && <button type="button" onClick={()=>{const actuelles=lireVues(owner,plateforme);if(actuelles.length>=12 || actuelles.some(v=>v.id===supprimee.id || v.nom.toLocaleLowerCase('fr')===supprimee.nom.toLocaleLowerCase('fr'))){setMessage('Impossible de restaurer cette vue : vérifie les noms et le nombre de vues.');return;}if(sauver([...actuelles,supprimee])){setSupprimee(null);setMessage('Vue restaurée.');}}}>Annuler la suppression</button>}
-          <form onSubmit={enregistrer}><label htmlFor={id}>Enregistrer les filtres actuels</label><div><input ref={champ} id={id} value={nom} onChange={e=>setNom(e.target.value)} maxLength={40} placeholder="Nom de la vue" autoComplete="off"/><button type="submit">Enregistrer</button></div></form>
+          <form onSubmit={enregistrer}><label htmlFor={id}>Enregistrer les filtres actuels</label><div><input ref={champ} id={id} value={nom} onChange={e=>setNom(e.target.value)} maxLength={40} placeholder={tr('td.nomVue')} autoComplete="off"/><button type="submit">Enregistrer</button></div></form>
         </>}
       </section>
     </details>

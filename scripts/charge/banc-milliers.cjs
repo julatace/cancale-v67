@@ -96,7 +96,12 @@ const cron = (B, m) => appeler(B, 'ship-reminders', { query: CRON[m], headers: {
 // aussi, à 19 h). Chaque régime est donc joué à SON heure, fixée, et jugé par SES seuils : B « avant l'heure »
 // (15 h), A « à l'heure » (20 h 30, gros vendeurs, seuils du soir). Comme scripts/_horloge-notif.cjs.
 function instantParis(h, mn = 0) {
-  const jour = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  // (13 déc., train) Le DIMANCHE soir, le cron ajoute le bilan de la semaine (api/ship-reminders.js) : mesuré 6,9 Mo et 162 requêtes
+  // par gros vendeur, au-dessus des seuils d'un soir ordinaire — le banc était rouge chaque dimanche (main compris). Le jour joué
+  // est donc un jour ORDINAIRE : aujourd'hui, ou la veille si l'on est dimanche à Paris.
+  const fmtJour = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+  const dimanche = (t) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', weekday: 'short' }).format(t) === 'Sun';
+  const jour = fmtJour(dimanche(new Date()) ? new Date(Date.now() - 86400000) : new Date());
   const heureParis = (t) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }).format(t));
   for (const dec of [1, 2]) { const t = Date.parse(`${jour}T${String(h - dec).padStart(2, '0')}:${String(mn).padStart(2, '0')}:00Z`); if (heureParis(t) === h) return t; }
   throw new Error('heure de Paris introuvable');

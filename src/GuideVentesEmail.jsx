@@ -37,9 +37,9 @@ const jour = (t) => { try { return new Date(t).toLocaleDateString(localeCourante
 // Le nom du site est le titre de la rangée : la phrase ne le répète pas (une ligne à 390 px).
 export const texteEtat = (site, v) => (v === undefined ? tr('gve.lecture') : v === null ? tr('gve.pasSu') : v > 0 ? tr('gve.recu', { date: jour(v) }) : tr('gve.aucunCourt'));
 
-export function GuideVentesEmail({ onFermer, ouverte = true }) {
+export function GuideVentesEmail({ onFermer, ouverte = true, onAdresseVrm = null }) {
   const etat = useEtatSitesEmail();
-  const { d } = useAdresseVrm(sbAuth);
+  const { d, lire: relireAdresse } = useAdresseVrm(sbAuth);
   const adresse = d && d.pret ? String(d.adresse || '') : '';
   const [boite, setBoite] = React.useState('icloud');
   const etapes = boite === 'icloud'
@@ -56,8 +56,12 @@ export function GuideVentesEmail({ onFermer, ouverte = true }) {
       </ListeGroupee>
       <div className="n-v4-col n-gve-bloc">
         <p className="n-v4-lab">{tr('gve.adresse')}</p>
-        <p className="n-gve-adresse" data-gve-adresse={adresse ? '' : 'absente'}>{adresse || (d === undefined ? tr('gve.lecture') : tr('gve.sansAdresse'))}</p>
+        {/* (13 déc., constat 33) Trois états, jamais confondus (§5 « pas su ne vaut pas non ») : en lecture · PAS LUE (lecture
+            ratée ⇒ « Réessayer ») · ABSENTE (⇒ le bouton qui ouvre « Mon adresse VRM » quand l'écran sait l'ouvrir). */}
+        <p className="n-gve-adresse" data-gve-adresse={adresse ? '' : d === undefined ? 'lecture' : d === null ? 'pas-lue' : 'absente'}>{adresse || (d === undefined ? tr('gve.lecture') : d === null ? tr('gve.pasLue') : tr('gve.sansAdresse'))}</p>
         {adresse ? <Copier texte={adresse} libelle={tr('relier.copierAdresse')} attrs={{ 'data-gve-copier': 'adresse' }}/> : null}
+        {!adresse && d === null ? <button type="button" className="sb-touche" data-gve-reessayer="" onClick={() => relireAdresse(true)}>{tr('commun.reessayer')}</button> : null}
+        {!adresse && d && !d.pret && onAdresseVrm ? <button type="button" className="sb-touche" data-gve-creer="" onClick={onAdresseVrm}>{tr('gve.creerAdresse')}</button> : null}
       </div>
       <div className="n-v4-col n-gve-bloc">
         <Segmente libelle={tr('gve.boite')} valeur={boite} onChange={setBoite} options={[{ cle: 'icloud', libelle: 'iCloud' }, { cle: 'gmail', libelle: 'Gmail' }]}/>

@@ -37,7 +37,8 @@ const MUTATIONS = {
     "const chiffres = statsPeriodes({ valeur: (id, k) => { const x = valeur(id, P[k] || k); return id === 'vendu' && x && x.valeur != null ? { ...x, valeur: Math.round(x.valeur) } : x; }, periodes: [cle], raisonCourte })[cle];")],
   net_zero: ['modele', (s) => s.replace("const net = { valeur: lu(Nt) ? Nt.valeur : null,", "const net = { valeur: lu(Nt) ? Nt.valeur : 0,")],
   net_du_brut: ['modele', (s) => s.replace("const Nt = valeur('benefice', p) || {};", "const Nt = valeur('brut', p) || {};")],
-  brut_au_moins: ['modele', (s) => s.replace("{ ...brut, partiel: true, couverture: brut.couverture || `${Br.n}/${ventes.valeur}` }", "{ ...brut, partiel: false, couverture: '' }")],
+  // (14 déc.) le brut vient de `beneficeBrutFenetre` (une population, la couverture sur TOUTES les ventes de la période)
+  brut_au_moins: ['modele', (s) => s.replace("return { valeur: T.brut, partiel: manque || !ventesEntier, auMoins: !ventesEntier, couverture: manque ? `${k}/${total}` : ''", "return { valeur: T.brut, partiel: false, auMoins: false, couverture: ''")],
   panier_partiel: ['modele', (s) => s.replace("const entier = (x) => x.valeur != null && !x.partiel;", "const entier = (x) => x.valeur != null;")],
   heure_iso_seule: ['modele', (s) => s.replace("const n = typeof at === 'number' ? at : /^\\d+$/.test(String(at)) ? Number(at) : Date.parse(String(at));", "const n = Date.parse(String(at));")],
   // (reprise) « N sur 3 automatisations » : la règle de Paramètres (src/automatisationsEtat.js), jamais un nombre posé.
@@ -186,8 +187,8 @@ const raisonCourte = (x) => (x && x.valeur == null ? ({ pasSu: 'pas lu', achats:
   const direct = { vendu: vrai('vendu', F7).valeur, ventes: vrai('ventes', F7).valeur };
   dit(SF.chiffres.vendu.valeur === direct.vendu && SF.chiffres.ventes.valeur === direct.ventes && direct.vendu === 235.5,
     'U1 le CA vendu et le nombre de ventes de la fenêtre = ce que rend le propriétaire pour CETTE fenêtre (235,50 € · 4 ventes), sans rien recalculer', { SF: SF.chiffres.vendu, direct });
-  dit(SF.chiffres.panier.valeur === Math.round((235.5 / 4) * 100) / 100 && SF.chiffres.brut.valeur === 33.3 && SF.chiffres.brut.couverture === '1/2',
-    'U2 panier = vendu ÷ ventes (les deux lus en entier) ; bénéfice brut = celui du propriétaire, AVEC sa couverture « 1/2 »', SF.chiffres);
+  dit(SF.chiffres.panier.valeur === Math.round((235.5 / 4) * 100) / 100 && SF.chiffres.brut.valeur === 33.3 && SF.chiffres.brut.couverture === '1/4' && SF.chiffres.brut.partiel === true,
+    'U2 panier = vendu ÷ ventes (les deux lus en entier) ; bénéfice brut = celui du propriétaire, AVEC sa couverture sur TOUTES les ventes de la fenêtre (1 prix connu sur 4 ventes, « 1/4 », 14 déc.)', SF.chiffres);
   dit(SF.ecoulement && SF.ecoulement.pct === 8, 'U3 taux de vente = ventes de la fenêtre ÷ annonces en ligne (4 ÷ 50 = 8 %)', SF.ecoulement);
   dit(SF.plateformes.map((x) => x.cle + ':' + x.v).join() === 'vinted:155.5,ebay:80', 'U4 par site : chaque ligne demandée au propriétaire avec SA sélection (Vinted 155,50 €, eBay 80 €)', SF.plateformes);
   const part = proprietaire(LIGNES, { partiel: true });
@@ -295,7 +296,9 @@ const raisonCourte = (x) => (x && x.valeur == null ? ({ pasSu: 'pas lu', achats:
   dit(/function StatsPilotageApp[\s\S]{0,600}valeurChiffre\(id, \{ id, p \}, S, sel, REGLES_CARTE/.test(app), 'E3 Statistiques demande chaque chiffre à `valeurChiffre` sur les sources de la carte (les mêmes que Ma journée et Argent)');
 
   const autoSrc = fs.readFileSync(path.join(RACINE, 'src/automatisationsEtat.js'), 'utf8');
-  const nTypes = (autoSrc.match(/\bn\+\+/g) || []).length;
+  // (12 déc., une-verite) les types sont la liste rendue par `etatAutomatisations` (une entrée `{ cle: … }` par type) ; avant, un `n++` par type.
+  const corpsEtat = (autoSrc.match(/export function etatAutomatisations\([^)]*\) \{([\s\S]*?)\n\}/) || [])[1] || '';
+  const nTypes = corpsEtat ? (corpsEtat.match(/\{ cle: '/g) || []).length : (autoSrc.match(/\bn\+\+/g) || []).length;
   dit(/function StatsPilotageApp[\s\S]{0,1200}\{ n: automatisationsActives\(load\), sur: AUTOMATISATIONS_COMPTEES \}/.test(app) && /AUTOMATISATIONS_COMPTEES = (\d+)/.test(autoSrc) && Number(autoSrc.match(/AUTOMATISATIONS_COMPTEES = (\d+)/)[1]) === nTypes,
     `E4 « N sur M automatisations » : N = \`automatisationsActives\` (la rangée de Paramètres), M = les ${nTypes} types que cette règle compte`);
   console.log(`\n${ko ? '❌' : '✅'} audit-journee-stats${MUT ? ' [MUTATION=' + MUT + ']' : ''} : ${ok} verts, ${ko} rouge(s)`);

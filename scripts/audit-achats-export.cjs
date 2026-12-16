@@ -255,7 +255,7 @@ const NM = (() => { try { return fs.realpathSync(path.join(R0, 'node_modules'));
   const iCa = L.findIndex((r) => /^CA DÉCLARÉ PAR MOIS/.test(r[0]));
   const tot = L.slice(iCa).find((r) => r[0] === 'Total');
   dit(!!tot && tot[2] === T4.caDeclare.toFixed(2).replace('.', ','), 'E6 · tableur : le total du CA déclaré, virgule décimale, = l’export', tot && tot[2]);
-  const iV = L.findIndex((r) => r[0] === 'Date de vente' && r[1] === 'Date de versement');
+  const iV = L.findIndex((r) => r[0] === 'Date de vente' && r[1] === 'Date de réception');   // (15 déc., dates-argent) « réception », jamais « versement »
   dit(iV > 0 && L[iV].includes('Montant reçu (€)') && L[iV].includes('Plateforme') && L[iV].includes('Compte'), 'E6 · tableur : ventes avec date de vente, date de versement, plateforme, compte, montant reçu');
   dit(/VENTES À DATER/.test(csv) && /ACHATS DE LA PÉRIODE/.test(csv) && L.some((r) => r.includes('Coût saisi (€)')), 'E6 · tableur : « à dater » à part, achats avec « Coût saisi »');
   let pdfT = '', pages = 0; const parPage = [];

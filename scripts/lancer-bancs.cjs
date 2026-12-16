@@ -59,7 +59,12 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'achats-filtres',   // (5 déc., A2) Achats : la rangée Plateformes · Comptes en haut (choix multiples ; vitrine, listes et morceaux suivent sites et comptes)
   'achats-vue',   // (6 déc.) Achats : « Photos · Liste » en haut — on passe d'un affichage à l'autre et on revient, au téléphone comme à l'ordinateur
   'telephone-moins-texte',   // (7 déc.) au téléphone : aucun bloc > 8 mots, aucun libellé sur 3 lignes, aucune phrase d'interface répétée, plafond de mots par écran
-  'barre-onglets'];   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
+  'reglages-13dec',   // (13 déc.) Réglages · extension · comptes · langues : « Qui numérote ? » sans choix, le même nombre de comptes, Kops pas au téléphone, Classement titré, anglais sans français, adresse pas lue, ordinateur allumé → le compte
+  'vestiaire-fiche-compte',   // (12 déc., lot vestiaire) un vendeur Vestiaire : pseudo du compte, fiche en ligne (on_sale) et « à corriger », case Messages
+  'onglets-choix',   // (13 déc., revue navigation) SA barre : Plus = Menu avec la barre, places sans retour, espaces de site allumés sur leurs rubriques (390 et 1512)
+  'stats-achats',   // (13 déc.) Statistiques d'achats : dépensé, par marque/site/compte, « au moins » si prix manquants, annulés et autre devise écartés
+  'barre-onglets',   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
+  'chiffres-une-source'];   // (13 déc., chiffres incohérents n° 15–22) un nom = un montant, une tuile ouvre l'écran de son chiffre, Stock = aExpedier, aucun nombre redit
 const noms = process.argv.slice(2).length ? process.argv.slice(2) : LOT;
 const BASE = Number(process.env.BANCS_PORT_BASE) || 10000;
 const TIMEOUT_MS = (Number(process.env.BANCS_TIMEOUT_S) || 1200) * 1000;
@@ -71,12 +76,17 @@ const SEULS = String(process.env.BANCS_SEULS || '').split(/[\s,]+/).filter(Boole
 // la part 2/3 était annulée avant). Ne servent qu'à l'ORDRE de départ (les plus longs
 // d'abord) ; un banc absent compte pour 120 s. Aucune ne borne ni ne juge un banc.
 const DUREES_CI = {
+  'pannes-balayage': 1000,   // (12 déc.) 16 passages de ~60 s, coupé en 4 morceaux (MODES)
   'budget-vitesse': 1200, 'accessibilite': 1158, 'charge-navigateur': 500, 'ventes-e2': 1710, 'navigation-tache': 754, 'argent-mois': 577,
   'accessibilite-clavier': 370, 'chiffres-coherents': 365, 'defilement-navigation': 311, 'nouveau-vendeur': 294,
   'ventes-ligne-propre': 276, 'imprimer-compte-exact': 233, 'iphone-reprise': 179, 'annonces-actions': 173,
   'vestiaire-tout': 330, 'morceau-perime': 170, 'barre-achats': 141, 'statut-colis': 119, 'journee-coherence': 107, 'garde-ecrans': 59,
   'colis-retirer-propre': 54, 'achats-annules': 48, 'retraits-suivi': 44, 'tout-imprimer': 27, 'connexion-claire': 16, 'feuille-intacte': 600, 'retrait-contenu-code': 70, 'aujourdhui-portes-27nov': 200,
   'barre-depuis-journee': 15,
+  'extension-sobre': 420,   // (14 déc., extension sobre) 8 écrans du panneau + la fenêtre × 390/1512 × sombre/clair — mesuré ici, seul : ~5 min
+  'panneau-simple': 240,   // (12 déc., panneau-simple) 12 écrans du vrai panneau + la connexion — mesuré ici, seul : ~2 min
+  'panneau-reglages-conserves': 90,   // (12 déc., panneau-simple) les réglages des automatisations repris — mesuré ici, seul : ~50 s
+  'accessibilite-contrat': 300,   // (12 déc., accessibilite) fenêtres au clavier, annonce dans une feuille, gestes au clavier (G/H/I), mouvement réduit (J)
   'coherence-donnees': 200, 'argent': 480, 'chiffres-croises': 280,   // (12 déc., chiffres-alignes) mesurés ici par le lanceur, un à la fois, machine chargée : 195 / 483 / 276 s
   'studio-photo': 150,   // (12 déc., studio-ouverture) le studio : fiche → Photos, deux touchers, cadre, détourage local — mesuré ici par le lanceur, seul : 87 s
   'ventes-une-voix': 60,   // (11 déc., urgence ventes) une seule voix sur la fraîcheur d'un compte — mesuré ici, seul : ~40 s
@@ -92,12 +102,22 @@ const DUREES_CI = {
   'registres': 240, 'seuils-prevision': 180, 'statut-fiscal': 150, 'urssaf': 60, 'export-donnees': 60,
   'compta-finitions': 240,
   'vestiaire-messages-comptes': 90,   // (11 déc., vc-messages-banc) mesuré ici, seul
+  'vestiaire-fiche-compte': 200,   // (12 déc., lot vestiaire) mesuré ici, seul : ~3 min (2 thèmes × 5 ouvertures)
+  'chiffres-une-source': 240,   // (13 déc.) estimé ici, seul : 4 vues × 3 visites
   'sans-feuille-seule': 420, 'cloture-portes': 150, 'messages-etat-frais': 200, 'facture-numero': 60, 'attente-levee': 90, 'espace-demo': 150,   // (4 déc., audit-site-3) mesurés ici, seuls   // (28 nov.) mesuré ici, seul : ~4 min (4 modes × Ventes, Aujourd'hui, Argent, rapport, rechargement)
 };
 // (12 déc., ci-sante) Médianes mesurées en CI le 12 déc. (5 runs Chromium, 3 bancs à la fois ; un banc en morceaux : la SOMME de
 // ses morceaux). Sans elles, sans-feuille-seule (486 s), onglets-v3, navigation-tache… comptaient 120 s, partaient en dernier et
 // allongeaient leur part. Toujours l'ORDRE de départ seulement. ventes-ligne-propre et ventes-ligne-etat : après ci-sante (36 et 49 s ici).
 Object.assign(DUREES_CI, {
+  'annulation-email': 120,   // (13 déc., annulation-email) 390 sombre × 3 variantes
+  'vente-mail-annonce-direct': 200,   // (16 déc.) tel + ordi × (photo, sans photo), l'e-mail rangé app ouverte
+  'sans-filigrane': 300,   // (13 déc., sans-filigrane) 4 combinaisons × 2 parcours
+  'journee-indicateurs': 240,   // (13 déc., stats-journee) 4 vues, la lecture tenue
+  'lbc-boite': 120,   // (13 déc., lbc-boite) 4 combinaisons + boîte illisible + « Tous »
+  'tuto-boite': 300,   // (13 déc., tuto-boite) 4 combinaisons + sans voix, iCloud, mouvement réduit
+  'liens-ecrans': 240,   // (13 déc., fix-liens-13dec) 4 combinaisons × 13 liens + Quoi de neuf (~3 min ici)
+  'ligne-transport': 240,   // (13 déc., ligne-transport) Ventes + Achats, 390 clair et sombre
   'sans-feuille-seule': 486, 'accessibilite': 909, 'accessibilite-clavier': 437, 'imprimer-compte-exact': 433, 'navigation-tache': 429,
   'aujourdhui-portes-27nov': 348, 'onglets-v3': 303, 'vrai-benefice': 287, 'iphone-reprise': 268, 'charge-navigateur': 431,
   'statut-fiscal': 221, 'barre-achats': 218, 'declare-urssaf': 217, 'budget-vitesse': 414, 'nouveau-vendeur': 200, 'defilement-navigation': 162,

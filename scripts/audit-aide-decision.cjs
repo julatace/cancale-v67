@@ -151,7 +151,7 @@ function partieE(S) {
   dit(/return lignesArgentDort\(annoncesPresentes\.map\(/.test(app) && /beneficePaire\(null, fusionEntreeVente\(f \|\| \{\}, null, buyByNum\)\)\.achat/.test(app) && /listedAgeDays\(it\)/.test(app), 'E5 Annonces publie l’argent qui dort sur la MÊME base que « Valeur du stock » (paires présentes, prix de la règle du bénéfice, âge lu)');
   dit(/<ArgentDort owner=/.test(stats) && /import ArgentDort from "\.\.\/ArgentDort\.jsx"/.test(stats), 'E6 la carte est dans Statistiques (pas un nouvel onglet)');
   const textes = [S.carte, S.rapporteJsx, S.vitesseJsx].map(sans).join('\n');
-  dit(/tr\('ad\.dort\.titre'\)/.test(textes) && /tr\('ad\.reste\.moyen'/.test(textes) && /tr\('ad\.envoi\.ralenti'/.test(textes), 'E8 les nouveaux textes passent par tr()');
+  dit(/tr\('ad\.dort\.titre'\)/.test(textes) && /tr\('ad\.(reste\.moyen|cr\.reste)'/.test(textes) && /tr\('ad\.envoi\.ralenti'/.test(textes), 'E8 les nouveaux textes passent par tr()');
 }
 
 async function tout(S) {

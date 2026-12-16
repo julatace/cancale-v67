@@ -250,8 +250,10 @@ const ouvrirScanner = async (pg, tel) => {
   if (tel) { await pg.waitForSelector('[data-n-tete-scanner]', { timeout: 30000 }); await pg.waitForTimeout(1500); await pg.click('[data-n-tete-scanner]'); }
   else {
     // À l'ordinateur : l'icône Scanner des outils de la barre latérale (sur chaque écran).
-    await pg.waitForSelector('[data-n-outils] [data-n-tete-scanner]', { timeout: 30000 }); await pg.waitForTimeout(1500);
-    await pg.click('[data-n-outils] [data-n-tete-scanner]');
+    // (14 déc., barre-laterale) À l'ordinateur, « Scanner » est une ligne du menu de la carte du compte.
+    await pg.waitForSelector('[data-n-laterale] [data-nav-compte]', { timeout: 30000 }); await pg.waitForTimeout(1500);
+    await pg.click('[data-n-laterale] [data-nav-compte]'); await pg.waitForSelector('[data-n-menu-compte] [data-n-tete-scanner]', { timeout: 8000 });
+    await pg.click('[data-n-menu-compte] [data-n-tete-scanner]');
   }
   await pg.waitForSelector('[data-scan-r]', { timeout: 10000 });
 };

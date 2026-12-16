@@ -18,7 +18,7 @@ export default {
   "impr.exclu.decoche": "{nom} décoché",
   "impr.exclu.ebay": "{nom} : étiquette dans eBay",
   "impr.exclu.sansNom": "un colis",
-  "impr.exclu.plus": "+ {n} autres",
+  "impr.exclu.plus": {"one": "+ {n} autre", "other": "+ {n} autres"},
   "impr.exclu.choisir": "{liste} · Choisir",
   "impr.choisirTitre": "Choisir ce qui part",
   "impr.papier.titre": "Ton imprimante",
@@ -82,4 +82,15 @@ export default {
   "envoiQr.horsLigne": "Hors ligne · QR gardés ici",
   "envoiQr.qrKo": "QR pas gardé hors ligne : ouvre Leboncoin.",
   "envoiQr.limite": "Avant le {date}",
+  "impr.lim.versLe": "vers le {jour}",
+  "impr.lim.estimeeDepassee": "date estimée dépassée",
+  "impr.lim.retard": "en retard",
+  "impr.lim.avant": "avant {heure}",
+  "impr.lim.aujourdhui": "aujourd’hui",
+  "impr.lim.demain": "demain",
+  "impr.lim.dans": "dans {n} j",
+  // (14 déc., finition-vieux-ecrans) la description d'un papier SANS son nom (déjà écrit au-dessus)
+  "impr.papier.dit.normale": "Une feuille A4 par bordereau, ton N° tamponné dessus.",
+  "impr.papier.dit.planche4": "Quatre bordereaux par feuille A4, à découper sur les pointillés.",
+  "impr.papier.dit.thermique": "Une étiquette 10×15 par bordereau, prête à coller."
 };

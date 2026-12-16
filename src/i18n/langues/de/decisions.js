@@ -47,7 +47,7 @@ export default {
   "dec.annuler": "Rückgängig",
   "dec.annule.ok": "Wieder einblenden angefragt",
   "dec.annule.ko": "Nicht wieder eingeblendet",
-  "dec.reglage.lib": "Mir sagen, was VRM entscheidet",
+  "dec.reglage.lib": "VRM-Entscheidungen",
   "dec.reglage.desc": "Pakete unterwegs, Anzeigen entfernt, Nrn. geändert: einmal.",
   "dec.journal.colis": "Paket unterwegs · aus „Zu versenden“ entfernt",
   "dec.journal.colisVerifier": "Paket vielleicht unterwegs · prüfen",

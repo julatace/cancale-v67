@@ -129,7 +129,8 @@ const achat = (tx, title, t, status = FINI, prix = '35.0', extra = {}) => ({ tra
   // L'app : la règle publiée, passée à chaque feuille, le geste « Je l'ai retiré ».
   dit(/publierChezMoi\((m|chezMoiParTx)\)/.test(APPs) && /etatChezMoi\(o, \{ retireClic: !!\(pickupDone\[tx\]/.test(APPs) && /finiSuivi: !!\(pickupUnion\.txFinis/.test(APPs),
     'C15 l’écran Achats PUBLIE la règle avec SES preuves (toucher « Je l’ai retiré », retrait prouvé par le suivi)');
-  dit(/<LierAchatGrille[\s\S]{0,400}chezMoiDe=\{chezMoiDe\} onRetire=\{markPickupDone\}/.test(APPs) && /<RelierAchatCorps[\s\S]{0,900}chezMoiDe=\{chezMoiDe\} chezMoiCle=\{chezMoiParTx\} onRetire=\{markPickupDone\}/.test(APPs)
+  // (12 déc., relier-simple) la grille est remplacée par la feuille unique : la même règle (`chezMoiDe`) choisit ses achats.
+  dit((/<LierAchatGrille[\s\S]{0,400}chezMoiDe=\{chezMoiDe\} onRetire=\{markPickupDone\}/.test(APPs) || /tousAchatsLibresDetail\(\{ achats: purchasesPick\.items, liens: liensAchats, curTx: cur, chezMoiDe \}\)/.test(APPs)) && /<RelierAchatCorps[\s\S]{0,900}chezMoiDe=\{chezMoiDe\} chezMoiCle=\{chezMoiParTx\} onRetire=\{markPickupDone\}/.test(APPs)
     && /recuDe=\{\(a\)=>chezMoiDe\(a\)\.chez\}/.test(APPs), 'C16 « Lier à un achat », « Relier un achat » et « Relier achats et ventes » reçoivent la règle et « Je l’ai retiré »');
   const G = sansCommentaires(fs.readFileSync(path.join(SRC, 'natif/ecrans/LierAchatGrille.jsx'), 'utf8'));
   dit(/data-la-point=/.test(G) && /onRetire\(a\)/.test(G) && /pointOuvert \?/.test(G), 'C17 la grille : « Pas encore retirés · N » replié, « Je l’ai retiré » par achat, rien de reliable dedans');

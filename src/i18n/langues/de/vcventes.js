@@ -19,7 +19,7 @@ export default {
   "commande.statut.pas_su": "Unbekannt",
   "vcventes.etat.aExpedierAujourdhui": "Heute versenden",
   "vcventes.etat.aExpedierDemain": "Morgen versenden",
-  "vcventes.etat.payee": "Ausgezahlt",
+  "vcventes.etat.payee": "Bezahlt",
   "vcventes.etat.paiement": "Zahlung am {date}",
   "vcventes.etat.valideePaiement": "Bestätigt · Zahlung folgt",
   "vcventes.etat.livreeControle": "Zugestellt · Prüfung",

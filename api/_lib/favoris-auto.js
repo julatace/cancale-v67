@@ -15,7 +15,7 @@
 // vinted.fr de CE compte, qui envoie (comme pour un envoi sur son clic).
 // « Pas su » ne vaut pas « oui » : toute lecture ratée ⇒ rien n'est ajouté.
 import {initialiserFile,vueFile,RefusFavoris,abandonRetient} from './favoris-file.js';
-import {AUTO_ESSAIS,DEMANDES_AUTO,ETATS_DEMANDE,validerAutoFavoris,dansPlageAuto,limiteJourAuto,attenteFavoriMs,AUTO_FAVORI_MAX_MS,AUTO_RECONTACT_MS,AUTO_AVANT_ECRITURE,AUTO_JOUR_MS,AUTO_HEURE_MS,etatDressingAuto,etatAnnonceAuto} from '../../src/favorisAuto.js';
+import {AUTO_ATTENTES,AUTO_CAPTURE_MAX_MS,AUTO_ESSAIS,DEMANDES_AUTO,ETATS_DEMANDE,validerAutoFavoris,dansPlageAuto,limiteJourAuto,attenteFavoriMs,AUTO_FAVORI_MAX_MS,AUTO_RECONTACT_MS,AUTO_AVANT_ECRITURE,AUTO_JOUR_MS,AUTO_HEURE_MS,etatDressingAuto,etatAnnonceAuto} from '../../src/favorisAuto.js';
 import {gardeRefuse} from '../../src/offresGarde.js';
 import {favorisDepuisNotifications} from '../../src/favorisVinted.js';
 
@@ -25,10 +25,43 @@ const ENVOI_FAIT=['envoye','incertain','reserve','verifie','ignore'];
 // (l'extension 5.309 dit `ecrits: 0`), laissent le mode auto le reprendre.
 // (2 nov., 13 h) Jamais de boucle : un favori refusé avant toute écriture n'est
 // repris que tant qu'il lui reste un essai (AUTO_ESSAIS en tout), puis il est traité.
-export const reprenable=j=>j.etat==='annule'||j.etat==='refuse'&&j.ecrits===0&&AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS;
+// (14 déc.) Un refus PASSAGER (`AUTO_ATTENTES` : onglet, compte, session, autorisation, plafond), rien d'écrit, reste toujours
+// reprenable : il n'use aucun essai (le favori expire à 72 h).
+export const reprenable=j=>j.etat==='annule'||j.etat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS);
 export function coupleDejaTraite(d,itemId,recipientId){
   const id=itemId+':'+recipientId;
   return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>j.id===id&&!reprenable(j)));
+}
+// (14 déc., audit des automatismes — FAMINE) Un favori écarté au tour (paire vendue, plus en ligne, personne déjà en
+// conversation) n'allait qu'au journal : au tour suivant il revenait en tête (tri du plus ancien), et 5 écartés de suite
+// cachaient tous les favoris valides derrière eux jusqu'à leurs 72 h. Il est désormais NOTÉ (`g.auto.ecartes[item:personne]`) :
+// définitif pour vendue / fermee / conversation_existante, 45 min pour un état qui peut changer (en pause, réservée, absente
+// d'un dressing lu). Borné à 500, purgé après 72 h (le favori a expiré de toute façon). Rien n'est envoyé de plus : un écarté
+// est seulement sauté sans être relu.
+export const ECARTS_DEFINITIFS=['vendue','fermee','conversation_existante'],ECARTS_PASSAGERS=['en_pause','reservee','annonce_absente'];
+export const ECART_PASSAGER_MS=45*60000,ECARTS_MAX=500;
+export function ecarteAuto(d,itemId,recipientId,maintenant){
+  const id=itemId+':'+recipientId;
+  return Object.values(d?.groupes||{}).some(g=>{const e=g?.auto?.ecartes?.[id];return !!e&&!(Number(e.jusqua)>0&&Number(e.jusqua)<=maintenant);});
+}
+function noterEcarts(g,sauts,maintenant){
+  let change=false;const e=g.auto.ecartes&&typeof g.auto.ecartes==='object'?g.auto.ecartes:{};
+  for(const s of sauts){
+    if(!s?.cible?.itemId||!s.cible.recipientId)continue;
+    const def=ECARTS_DEFINITIFS.includes(s.raison),pas=ECARTS_PASSAGERS.includes(s.raison);if(!def&&!pas)continue;
+    const id=s.cible.itemId+':'+s.cible.recipientId,avant=e[id];
+    if(avant&&!avant.jusqua&&def)continue;
+    e[id]={raison:s.raison,at:maintenant,...(pas?{jusqua:maintenant+ECART_PASSAGER_MS}:{})};change=true;
+  }
+  for(const [k,v] of Object.entries(e))if(!(maintenant-Number(v?.at)<AUTO_FAVORI_MAX_MS)){delete e[k];change=true;}
+  const cles=Object.keys(e);if(cles.length>ECARTS_MAX){for(const k of cles.sort((a,b)=>Number(e[a].at)-Number(e[b].at)).slice(0,cles.length-ECARTS_MAX))delete e[k];change=true;}
+  if(change)g.auto.ecartes=e;
+  return change;
+}
+// (14 déc.) La cloche lue il y a plus de 2 h (la plus fraîche de l'archive et de la capture) ; aucune date lue ⇒ pas su ⇒ faux.
+export function captureAncienneAuto(archive,capture,maintenant){
+  const ts=[archive?.capturedAt,capture?.capturedAt].map(v=>Date.parse(v||'')).filter(Number.isFinite);
+  return ts.length>0&&maintenant-Math.max(...ts)>AUTO_CAPTURE_MAX_MS;
 }
 // LA DEMANDE À JULIEN (2 nov., 13 h) : un geste de sa part débloquerait le mode
 // auto. Posée une fois (`nouvelle` vrai la première fois : la route envoie alors
@@ -120,7 +153,7 @@ export function trierFavorisAuto({lignes,d,owner,maintenant,resoudre}){
     const quand=t+attenteFavoriMs(l.id,a.reglages);
     if(quand>maintenant){prochainFavori=prochainFavori==null?quand:Math.min(prochainFavori,quand);continue;}
     let cible;try{cible=resoudre(l.id);}catch{sauts.push({l,raison:'destinataire_non_prouve'});continue;}
-    if(coupleDejaTraite(d,cible.itemId,cible.recipientId))continue;   // déjà fait : rien à dire de neuf
+    if(coupleDejaTraite(d,cible.itemId,cible.recipientId)||ecarteAuto(d,cible.itemId,cible.recipientId,maintenant))continue;   // déjà fait, ou écarté (14 déc.) : rien à dire de neuf
     if(contacteRecemment(d,cible.recipientId,maintenant)){sauts.push({l,cible,raison:'contacte_30j'});continue;}
     prets.push({l,cible});
   }
@@ -128,7 +161,7 @@ export function trierFavorisAuto({lignes,d,owner,maintenant,resoudre}){
 }
 // Dans le comparer-et-échanger : revérifie sur l'état RELU et pose au plus un
 // message. `choisi` = { l, cible } (ou null), `sauts` = à noter au journal.
-export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variantes=null,offre,prochainFavori=null,extension=null,demande=null}){
+export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variantes=null,offre,prochainFavori=null,extension=null,demande=null,captureAncienne=false,cibles=null}){
   d=initialiserFile(d);const g=d.groupes[owner];
   const e=etatAuto(d,owner,maintenant);
   if(!g?.auto)return {valeur:{...e,vue:vueFile(d,owner)}};
@@ -139,6 +172,7 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
     journal.unshift({at:maintenant,notificationId:s.l.id,...(s.cible?{itemId:s.cible.itemId}:{}),...(s.l.nom?{nom:String(s.l.nom).slice(0,80)}:{}),etat:'saute',raison:s.raison});
   }
   g.auto.journal=journal.slice(0,200);
+  if(noterEcarts(g,sauts,maintenant))change=true;
   let ajoute=false,etat=e.etat,nouvelle=false;
   const pret=e.etat==='libre'&&choisi&&!coupleDejaTraite(d,choisi.cible.itemId,choisi.cible.recipientId)&&!contacteRecemment(d,choisi.cible.recipientId,maintenant);
   // Un message est prêt, mais l'extension ne peut pas l'envoyer (onglet, compte,
@@ -146,11 +180,13 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
   if(pret&&extension&&extension.disponible!==true){etat='extension';nouvelle=noterDemande(g,DEMANDES_AUTO[extension.code]?extension.code:'extension_indisponible',maintenant);change=change||nouvelle;}
   else if(pret){
     const t=choisi.cible,id=t.itemId+':'+t.recipientId,ancien=g.jobs.find(x=>x.id===id);
-    const essais=(ancien&&ancien.etat==='refuse'?Number(ancien.essais)||1:0)+1;
-    g.jobs=[...g.jobs.filter(x=>x.id!==id),{id,notificationId:t.notificationId,itemId:t.itemId,recipientId:t.recipientId,initiator:t.initiator,etat:'attente',auto:true,essais,message,...(Array.isArray(variantes)&&variantes.length?{variantes:[...variantes]}:{}),intervalleMinutes:0,...(offre?{offre}:{}),lot:'auto',...(choisi.l.nom?{nom:String(choisi.l.nom).slice(0,80)}:{})}];
+    // (14 déc.) Un refus passager d'avant (rien d'écrit) n'a pas compté pour un essai.
+    const passager=!!ancien&&ancien.etat==='refuse'&&ancien.ecrits===0&&AUTO_ATTENTES.includes(ancien.raison);
+    const essais=(ancien&&ancien.etat==='refuse'?Number(ancien.essais)||1:0)+(passager?0:1);
+    g.jobs=[...g.jobs.filter(x=>x.id!==id),{id,notificationId:t.notificationId,itemId:t.itemId,recipientId:t.recipientId,initiator:t.initiator,etat:'attente',auto:true,essais,message,...(g.auto.reglages?.lot!==false?{lotAuto:true}:{}),...(Array.isArray(variantes)&&variantes.length?{variantes:[...variantes]}:{}),intervalleMinutes:0,...(offre?{offre}:{}),lot:'auto',...(choisi.l.nom?{nom:String(choisi.l.nom).slice(0,80)}:{})}];
     if(g.jobs.length>500){const sansAuto=g.jobs.filter(x=>!(x.auto&&['annule','refuse'].includes(x.etat)&&x.ecrits===0));if(sansAuto.length>500)throw new RefusFavoris('La file a atteint sa capacité. Aucun historique de dédoublonnage n’a été effacé.');g.jobs=sansAuto;}
     g.active=true;g.raison='';ajoute=true;change=true;etat='pret';
-  }else if(e.etat==='libre')etat=prochainFavori?'attente_favori':'veille';
+  }else if(e.etat==='libre')etat=prochainFavori?'attente_favori':captureAncienne?'capture_ancienne':'veille';
   // La demande : un état de la file qui attend un geste, ou une demande calculée par
   // le tour (identité jamais prouvée) ; sinon, plus rien ne bloque ⇒ elle tombe.
   if(ETATS_DEMANDE.includes(e.etat)){nouvelle=noterDemande(g,e.etat,maintenant)||nouvelle;change=true;}
@@ -160,7 +196,31 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
   if(g.auto.etat!==etat||g.auto.prochain!==prochain){g.auto.etat=etat;g.auto.prochain=prochain;change=true;}
   d.proprietaires=Object.keys(d.groupes);
   if(JSON.stringify(d).length>1500000)throw new RefusFavoris('La file a atteint sa capacité.');
-  return {...(change?{data:d}:{}),valeur:{etat,ajoute,...(nouvelle?{nouvelleDemande:g.auto.demande.code}:{}),vue:vueFile(d,owner)}};
+  // 15 déc. (le robot dit tout) : combien de NOUVEAUX favoris attendent encore leur message — lu sur l'état RELU, les mêmes
+  //    règles que le tri (après l'allumage, moins de 3 jours, identité prouvée, couple jamais traité, pas écarté, personne pas
+  //    contactée ces 30 jours, pas sauté à ce tour). `null` : pas su (aucune cible fournie) — jamais 0 à la place.
+  const aVenir=Array.isArray(cibles)?compterAVenir(d,owner,cibles,sauts,maintenant):null;
+  // (15 déc., revue) QUAND part le prochain message — le robot le dit (« J'envoie le premier maintenant », sinon « dans N min ») : un message posé ⇒ dès
+  //    que l'écart entre deux messages le permet ; sinon l'heure où l'attente du prochain favori finit (`attenteFavoriMs`, la
+  //    même graine que le tri), ou la fin de l'écart en cours. Rien de daté ⇒ absent (« — » chez le robot), jamais deviné.
+  const premierA=ajoute?Math.max(maintenant,Number(g.prochain)||0):Number.isSafeInteger(prochain)&&prochain>0?Math.max(prochain,maintenant):null;
+  return {...(change?{data:d}:{}),valeur:{etat,ajoute,...(aVenir!=null?{aVenir}:{}),...(aVenir&&premierA!=null?{premierA}:{}),...(nouvelle?{nouvelleDemande:g.auto.demande.code}:{}),vue:vueFile(d,owner)}};
+}
+// Les favoris qui attendent encore leur message : `cibles` = [{ id (notification), date, itemId, recipientId }].
+export function compterAVenir(d,owner,cibles,sauts,maintenant){
+  const a=d.groupes[owner]?.auto,allumeLe=Number(a?.allumeLe)||Infinity;
+  const sautes=new Set((sauts||[]).map(x=>String(x?.l?.id||'')));
+  const vus=new Set();let n=0;
+  for(const c of cibles){
+    if(!c||!c.itemId||!c.recipientId||sautes.has(String(c.id)))continue;
+    const t=Date.parse(c.date||'');if(!Number.isFinite(t)||t<allumeLe||maintenant-t>AUTO_FAVORI_MAX_MS)continue;
+    const k=c.itemId+':'+c.recipientId;if(vus.has(k))continue;vus.add(k);
+    const job=(d.groupes[owner]?.jobs||[]).find(x=>x.id===k);
+    if(job&&job.auto&&['attente','reserve'].includes(job.etat)){n++;continue;}   // posé, pas encore parti : il reste à venir
+    if(coupleDejaTraite(d,c.itemId,c.recipientId)||ecarteAuto(d,c.itemId,c.recipientId,maintenant)||contacteRecemment(d,c.recipientId,maintenant))continue;
+    n++;
+  }
+  return n;
 }
 // Un tour arrêté AVANT le comparer-et-échanger final (lecture qui demande un geste :
 // dressing, garde, boîte, capture, réglages) : la demande est posée quand même.

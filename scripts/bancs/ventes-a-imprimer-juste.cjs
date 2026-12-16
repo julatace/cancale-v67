@@ -94,12 +94,15 @@ const sansToasts = async (pg) => { await pg.evaluate(() => { for (const t of doc
           await pg.waitForTimeout(3500); await sansToasts(pg);
           const r = await pg.evaluate(() => {
             const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
-            const rangs = [...document.querySelectorAll('[data-vn-liste="envoyer"] [data-vn-rang]')].filter(vis).map((x) => ({ cle: x.getAttribute('data-vn-rang'), bord: x.getAttribute('data-vn-bordereau') }));
+            // (12 déc., bancs-impression) Ventes v4 range « À envoyer » en groupes (`data-vn-v4-liste` : retard · presses · ensuite) :
+            // seul le premier porte `data-vn-liste`. Le nombre affiché est celui de l'en-tête « À envoyer · N » (`data-vq-envoyer-n`).
+            const rangs = [...document.querySelectorAll('[data-vn-liste="envoyer"] [data-vn-rang], [data-vn-v4-liste] [data-vn-rang]')].filter(vis).map((x) => ({ cle: x.getAttribute('data-vn-rang'), bord: x.getAttribute('data-vn-bordereau') }));
             const uniq = [...new Map(rangs.map((x) => [x.cle, x])).values()];
             const g = document.querySelector('[data-vn-liste="envoyer"][data-vn-affiche]');
             const plein = document.querySelector('[data-vn-plein]');
             const pub = (() => { try { return JSON.parse(localStorage.getItem('vrm_colis_aposter') || 'null'); } catch (_) { return null; } })();
-            return { rangs: uniq, affiche: g ? g.getAttribute('data-vn-affiche') : null, plein: plein ? plein.getAttribute('data-vn-plein') : null,
+            const tete = document.querySelector('[data-vn-v4-section="envoyer"][data-vq-envoyer-n]');
+            return { rangs: uniq, affiche: g ? g.getAttribute('data-vn-affiche') : tete ? tete.getAttribute('data-vq-envoyer-n') : null, plein: plein ? plein.getAttribute('data-vn-plein') : null,
               noteAc: document.querySelector('[data-vn-note-a-confirmer]') ? document.querySelector('[data-vn-note-a-confirmer]').textContent : '',
               pub: pub && { total: pub.total, vinted: pub.vinted }, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, t: document.body.innerText };
           });

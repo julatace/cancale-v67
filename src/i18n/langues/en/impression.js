@@ -18,7 +18,7 @@ export default {
   "impr.exclu.decoche": "{nom} unticked",
   "impr.exclu.ebay": "{nom}: label in eBay",
   "impr.exclu.sansNom": "a parcel",
-  "impr.exclu.plus": "+ {n} more",
+  "impr.exclu.plus": {"one": "+ {n} more", "other": "+ {n} more"},
   "impr.exclu.choisir": "{liste} · Choose",
   "impr.choisirTitre": "Choose what ships",
   "impr.papier.titre": "Your printer",
@@ -82,4 +82,15 @@ export default {
   "envoiQr.horsLigne": "Offline · QR codes kept here",
   "envoiQr.qrKo": "QR not kept offline: open Leboncoin.",
   "envoiQr.limite": "Before {date}",
+  "impr.lim.versLe": "around {jour}",
+  "impr.lim.estimeeDepassee": "estimated date passed",
+  "impr.lim.retard": "late",
+  "impr.lim.avant": "before {heure}",
+  "impr.lim.aujourdhui": "today",
+  "impr.lim.demain": "tomorrow",
+  "impr.lim.dans": "in {n} d",
+  // (14 déc., finition-vieux-ecrans) la description d'un papier SANS son nom (déjà écrit au-dessus)
+  "impr.papier.dit.normale": "One A4 sheet per label, your N° stamped on it.",
+  "impr.papier.dit.planche4": "Four labels per A4 sheet, cut along the dotted lines.",
+  "impr.papier.dit.thermique": "One 10×15 sticker per label, ready to stick."
 };

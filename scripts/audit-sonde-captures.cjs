@@ -33,6 +33,7 @@ const MUTATIONS = {
   'envoi-sans-memo': ['api/_lib/sonde-captures.js', "  if (!(await ecrireEtat(precedent, suite))) return {", "  if (!(await ecrireEtat(precedent, suite)) && false) return {"],
   'un-seul-compte': ['api/_lib/sonde-captures.js', "export const MIN_COMPTES = 2;", "export const MIN_COMPTES = 1;"],
   'objet-juge': ['api/_lib/sonde-captures.js', "&& !/\\{id\\}\\/?$/.test(String(cle || ''))", ""],
+  'rien-ne-manque': ['api/_lib/sonde-captures.js', "for (const a of adresses.slice(0, ADRESSES_MAX)) if (manque(a)) problemes.push(", "for (const a of adresses.slice(0, ADRESSES_MAX)) problemes.push("],
   'type-ignore': ['api/_lib/sonde-captures.js', "(frais.length ? 'ok' : 'panne')", "'ok'"],
   'etat-illisible-ignore': ['api/_lib/sonde-captures.js', "  if (precedent === undefined) return {", "  if (precedent === undefined && false) return {"],
   'public-perime': ['api/_lib/sonde-captures.js', "  if (!perime) for (const type of Object.keys(TYPES)) {", "  for (const type of Object.keys(TYPES)) {"],
@@ -229,11 +230,20 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   remise(); baseType({ commandes: null, my404: false, objet404: true });
   r = await passe(MATIN);
   dit(r && r.fait && !r.envoye && pousses.length === 0, 'S7 un 404 sur …/items/{id} (l’objet est parti) : muet', r);
+  const d7 = sc.capturesProprietaire(base.get(`${NEUTRE}|sonde_captures`), MATIN + H);
+  dit(d7 && !d7.adresses.some((a) => /\{id\}/.test(a.cle)), 'S7 l’adresse d’un objet n’est même pas jugée (absente de « Tout va bien ? »)', d7);
 
-  // S8 — l'adresse morte seule (commandes encore fraîches) : alerte d'adresse.
+  // S8 — (14 déc., Julien : « pourquoi je reçois ça ») l'adresse morte, mais les commandes arrivent ENCORE après
+  // son dernier 404 (lues par un autre chemin) : rien ne manque ⇒ muet. Elle reste visible au propriétaire.
   remise(); baseType({ commandes: null, my404: true });
   r = await passe(MATIN);
-  dit(pousses.length === 1 && /my_orders/.test(String(pousses[0] && pousses[0].notif.body)) && /404/.test(String(pousses[0] && pousses[0].notif.body)), 'S8 une adresse qui répond 404 sur 3 comptes sonne, même avant 24 h', pousses[0] && pousses[0].notif);
+  dit(pousses.length === 0 && mails.length === 0, 'S8 adresse en 404 mais commandes reçues depuis : muet (rien ne manque)', pousses[0] && pousses[0].notif);
+  const d8 = sc.capturesProprietaire(base.get(`${NEUTRE}|sonde_captures`), MATIN + H);
+  dit(d8 && d8.adresses.some((a) => a.cle === 'GET /api/v2/my_orders' && a.st === 404), 'S8 l’adresse en 404 reste visible dans « Tout va bien ? »', d8);
+  // S8b — l'adresse meurt et plus aucune commande n'arrive depuis (encore « ok » : moins de 24 h) : l'alerte précoce sonne.
+  remise(); baseType({ commandes: new Date(MATIN - 5 * H).toISOString(), my404: true });
+  r = await passe(MATIN);
+  dit(pousses.length === 1 && /my_orders/.test(String(pousses[0] && pousses[0].notif.body)) && /404/.test(String(pousses[0] && pousses[0].notif.body)), 'S8b adresse en 404 et plus rien reçu depuis : sonne, même avant 24 h', pousses[0] && pousses[0].notif);
 
   // S9 — l'état n'a pas pu être écrit : rien envoyé (sinon à chaque passage).
   remise(); baseType(); refuserEcriture = true;
@@ -244,7 +254,12 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   remise(); baseType({ commandes: null, my404: false });
   for (const id of ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb']) base.set(`${JULIEN}|ext_appareil_${id}`, { atMs: MATIN - H, diag: { auj: { jour: '2026-12-01', n: { lecture_commandes_absentes_sold: 3 } } } });
   r = await passe(MATIN);
-  dit(pousses.length === 1 && /my_orders/.test(String(pousses[0] && pousses[0].notif.body)), 'S10 « commandes absentes » publié par 2 navigateurs : sonne', pousses[0] && pousses[0].notif);
+  dit(pousses.length === 0, 'S10 « commandes absentes » publié par 2 navigateurs, commandes reçues quand même : muet', pousses[0] && pousses[0].notif);
+  // S10b — le compteur des navigateurs ET les commandes muettes depuis plus de 24 h : sonne.
+  remise(); baseType({ my404: false });
+  for (const id of ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb']) base.set(`${JULIEN}|ext_appareil_${id}`, { atMs: MATIN - H, diag: { auj: { jour: '2026-12-01', n: { lecture_commandes_absentes_sold: 3 } } } });
+  r = await passe(MATIN);
+  dit(pousses.length === 1 && /my_orders/.test(String(pousses[0] && pousses[0].notif.body)), 'S10b « commandes absentes » et ventes muettes : sonne avec l’adresse', pousses[0] && pousses[0].notif);
 
   // S11 — la projection publique (/api/sante) : la panne dite à tous, puis rien quand c'est périmé.
   remise(); baseType(); await passe(MATIN);

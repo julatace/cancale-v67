@@ -125,7 +125,7 @@ async function verifier(mutation) {
   const lig = { aDater: { n: 1, ca: 70 } };
   const r0 = recuAvecADater && recuAvecADater({ valeur: 0, partiel: false, manque: [] }, lig);
   const r1 = recuAvecADater && recuAvecADater({ valeur: 68, partiel: false, manque: [] }, lig);
-  dit(!!r0 && r0.valeur === null && /1 vente sans date de versement/.test(r0.manque.join(',')), 'R « Comparer » : reçu 0 avec des ventes à dater ⇒ « — » et la raison', JSON.stringify(r0));
+  dit(!!r0 && r0.valeur === null && /1 vente sans date de réception/.test(r0.manque.join(',')), 'R « Comparer » : reçu 0 avec des ventes à dater ⇒ « — » et la raison', JSON.stringify(r0));
   dit(!!r1 && r1.valeur === 68 && r1.partiel === true, 'R reçu positif avec des ventes à dater ⇒ « au moins »', JSON.stringify(r1));
   dit(!!recuAvecADater && recuAvecADater({ valeur: 0, partiel: false, manque: [] }, { aDater: { n: 0 } }).valeur === 0, 'R rien à dater ⇒ un 0 lu reste 0 €');
   const fMt = extraire(app, 'const montantARecopier = ', ';\n');

@@ -70,8 +70,8 @@ const titreDe = (x) => {
   if (x.hors) return `${x.def ? x.def.nom : ''} : ${x.hors}`;
   // (5 nov., chantier E1) Des ventes sans date de versement : la phrase entière.
   // (15 nov., 5.390) Plus « à dater » : les dates de versement, l’extension les récupère (aucun geste).
-  if (x.raison === 'a-dater') return `${x.def ? x.def.nom : ''} : pas su — dates de versement en lecture par l’extension, dans aucun mois d’ici là`;
-  if (x.valeur != null && x.aDater > 0) return `${x.def ? x.def.nom : ''} daté au versement — au moins : des dates de versement sont encore en lecture par l’extension`;
+  if (x.raison === 'a-dater') return `${x.def ? x.def.nom : ''} : pas su — dates de réception en lecture par l’extension, dans aucun mois d’ici là`;
+  if (x.valeur != null && x.aDater > 0) return `${x.def ? x.def.nom : ''} daté à l’argent reçu — au moins : des dates de réception sont encore en lecture par l’extension`;
   if (x.raison === 'sansCompte') return `${x.def ? (x.def.nom || x.def.court || '') : ''} : aucun compte relié`;
   if (x.valeur == null && !x.def?.local) return `${x.def ? x.def.nom : ''} : pas su — ${raisonCourte(x)}`;
   if (x.partiel && x.manque && x.manque.length) return `Au moins : ${x.manque.join(', ')} pas lu`;
@@ -115,7 +115,7 @@ export function BilanObjectif({ bilan, fmt, onVu = null, prefixe = 'data-objecti
 // manque (la même phrase que son infobulle, `titreDe`). Rien n'est recalculé ici.
 function FeuilleAide({ page, places, fmt, fermer, FermeAuRetour, surtitre }) {
   return (
-    <SheetShell titre="D’où viennent ces chiffres" sousTitre={surtitre || ''} onClose={fermer} FermeAuRetour={FermeAuRetour}
+    <SheetShell titre={tr('td.t.dOuViennentCes')} sousTitre={surtitre || ''} onClose={fermer} FermeAuRetour={FermeAuRetour}
       z={20000} maxWidth={560} className="vrm-carte-aide-feuille" data-noswipe="" data-carte-aide-feuille={page}>
       <dl className="vrm-carte-aide">
         {places.map((x) => {
@@ -160,7 +160,7 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
   const bilan = page === 'journee' && poserObjectif ? bilanObjectif(objectifBrut, sources, regles) : null;
   const courbe = g.place.id === 'vendu' && !g.hors ? courbeVendu(sources, sel, g.p, regles) : null;
   const modifier = (
-    <button type="button" className="vrm-fu-modifier" style={{ whiteSpace: 'nowrap' }} data-carte-modifier={page} aria-label="Modifier les chiffres de la carte" title="Choisir les chiffres que montre cette carte" onClick={() => setOuvert(true)}>{/* (23 nov., revue UX #9) le mot dit CE qu'il change */}{tr('ru.carte.chiffres') + ' ▾'}</button>
+    <button type="button" className="vrm-fu-modifier" style={{ whiteSpace: 'nowrap' }} data-carte-modifier={page} aria-label={tr('td.modifierChiffresCarte')} title={tr('td.choisirChiffresMontreCarte')} onClick={() => setOuvert(true)}>{/* (23 nov., revue UX #9) le mot dit CE qu'il change */}{tr('ru.carte.chiffres') + ' ▾'}</button>
   );
   return (
     <>
@@ -171,7 +171,7 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
         action={modifier}
         grandAttrs={{ ...attrsDeValeur(g, page), ...(g.attrs || {}), ...(g.def && g.def.local && g.def.attrs ? g.def.attrs : {}), title: titreDe(g), ...(plus(g) || {}) }}
         valeur={affiche(g, fmt, true)}
-        sous={sous || <span className="vrm-fu-sous-nom">{g.def ? (g.def.local ? (g.def.court || g.def.nom) : g.def.court) : ''}{aide ? <button type="button" className="vrm-fu-aide" data-carte-aide={page} aria-label="D’où viennent ces chiffres ?" title="D’où viennent ces chiffres ?" onClick={() => setAideOuverte(true)}><span aria-hidden="true">?</span></button> : null}</span>}
+        sous={sous || <span className="vrm-fu-sous-nom">{g.def ? (g.def.local ? (g.def.court || g.def.nom) : g.def.court) : ''}{aide ? <button type="button" className="vrm-fu-aide" data-carte-aide={page} aria-label={tr('td.ouViennentChiffres')} title={tr('td.ouViennentChiffres')} onClick={() => setAideOuverte(true)}><span aria-hidden="true">?</span></button> : null}</span>}
         courbe={courbe && courbe.length > 1 ? courbe : null}
         pile={extra.pile || null}
         bande={!!extra.bande}
@@ -261,7 +261,7 @@ function FeuilleCarte({ owner = '', page, sel, sources, regles, reglage, poser, 
     <SheetShell titre={(PAGES_CARTE[page] && PAGES_CARTE[page].nom) || 'La carte'} sousTitre="Les chiffres de la carte" onClose={fermer} FermeAuRetour={FermeAuRetour}
       z={20000} maxWidth={560} className="vrm-carte-feuille" data-noswipe="" data-carte-feuille={page}>
         <div className="vrm-carte-feuille-corps">
-          <div className="vrm-carte-places" role="group" aria-label="Place à régler">
+          <div className="vrm-carte-places" role="group" aria-label={tr('td.placeRegler')}>
             {places.map((x, i) => {
               const d = x ? defDe(x.id, locaux) : null;
               return (
@@ -288,12 +288,12 @@ function FeuilleCarte({ owner = '', page, sel, sources, regles, reglage, poser, 
               en contrôle segmenté sur une rangée — plus de rangée qui défile de côté. */}
           {def && !def.local && Array.isArray(def.periodes) && def.periodes.length > 1 && !periodePage ? (PLAGE_IDS.includes(actuelle.id) ? (
             <div className="vrm-carte-periode-cal" data-carte-calendrier={actuelle.id}>
-              <ChoixPeriode owner={owner} value={valeurDePeriode(actuelle.p)} titre="Période du chiffre" vide="Choisir une période"
+              <ChoixPeriode owner={owner} value={valeurDePeriode(actuelle.p)} titre={tr('td.t.periodeDuChiffre')} vide="Choisir une période"
                 libelle={nomPeriode(actuelle.p || periodeDefaut(def))} raccourcis={raccourcisCarte} Retour={FermeAuRetour}
                 onChange={(v) => choisir(actuelle.id, periodeDeValeur(v, def.periodes) || periodeDefaut(def))}/>
             </div>
           ) : (
-            <div className="vrm-carte-periodes vrm-seg" role="group" aria-label="Période">
+            <div className="vrm-carte-periodes vrm-seg" role="group" aria-label={tr('fc.periode')}>
               {def.periodes.map((p) => (
                 <button key={p} type="button" className="vrm-seg-btn" aria-pressed={actuelle.p === p} data-carte-periode={p} onClick={() => choisir(actuelle.id, p)}>{NOM_PERIODE[p]}</button>
               ))}
@@ -365,7 +365,7 @@ export function ObjectifFeuille({ page, objectif, objectifBrut = null, poserObje
       </button>
       {ouvert ? (
         <div className="vrm-carte-objectif-corps">
-          <div className="vrm-carte-objectif-types" role="group" aria-label="Type d’objectif">
+          <div className="vrm-carte-objectif-types" role="group" aria-label={tr('stats.typeObjectif')}>
             {Object.entries(TYPES_OBJECTIF).map(([k, d]) => (
               <button key={k} type="button" aria-pressed={type === k} data-carte-objectif-type={k} onClick={() => setType(k)}>{tr('ac.obj.type.' + k)}</button>
             ))}

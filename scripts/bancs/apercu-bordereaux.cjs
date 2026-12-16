@@ -18,7 +18,7 @@
 //  (2 déc., lot bordereau-format — Julien : « Pourquoi ici j'ai un bordereau d'imprimante thermique alors que j'ai
 //  sélectionné classique ? ») A3 la diapositive montre la FEUILLE ENTIÈRE (ce qui sort de l'imprimante), la pastille
 //  « Classique · A4 » rappelle le papier ; A5 chaque page du PDF est une A4 (595×842) — la Colissimo 10×15 comprise ;
-//  C1 une vente sans identité d'annonce (aucun N°) : sa vignette dit « Attente Vinted » (jamais « — ») ; C2 la pastille
+//  C1 une vente sans identité d'annonce (aucun N°) : sa vignette dit « N° ? » (14 déc. ; « Attente Vinted » avant, jamais « — ») ; C2 la pastille
 //     touchée ⇒ le choix du papier ; « Thermique » ⇒ l'aperçu refait, pastille « Thermique · 10×15 », et le PDF :
 //     chaque page 100×150 mm (283×425 pt).
 //  PARTOUT : aucune erreur d'app, rien ne déborde. SHOTS=dossier : captures ; VIDEO=dossier : vidéo de A (attente puis aperçu).
@@ -46,7 +46,7 @@ const V = [
   { tx: 9502, titre: 'Adidas Handball Spezial marron gomme taille 38 édition limitée collection automne hiver', num: '261' },   // (5 déc.) un titre LONG : jamais coupé (D2)
   { tx: 9503, titre: 'New Balance 550 vert', num: '262' },
   { tx: 9504, titre: 'Asics Gel-Kayano 14 argent', num: '263' },
-  { tx: 9505, titre: 'Salomon XT-6 noire', num: '264' },
+  { tx: 9505, titre: 'Salomon XT-6 noire gomme taille 44 édition collection hiver', num: '264' },   // (14 déc.) sans N° : « <titre coupé> · N° ? »
 ];
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + d : '')); };
@@ -281,7 +281,7 @@ async function scenarioC(b, vue) {
     await attendre(pg, toutPret, null, 60000);
     await pg.waitForTimeout(300);
     const v1 = await pg.evaluate(() => ({ vignettes: [...document.querySelectorAll('[data-impr-apercu-vignette]')].map((e) => e.textContent.trim()), attente: [...document.querySelectorAll('[data-impr-apercu-attente-vinted]')].length }));
-    dit(v1.vignettes.length === 5 && v1.vignettes[4] === 'Attente Vinted' && v1.attente === 1 && !v1.vignettes.includes('—'), `${nom} : C1 la vente sans identité d'annonce : sa vignette dit « Attente Vinted », jamais « — »`, v1.vignettes.join(','));
+    dit(v1.vignettes.length === 5 && v1.vignettes[4] === 'N° ?' && v1.attente === 1 && !v1.vignettes.includes('—') && !v1.vignettes.includes('Attente Vinted'), `${nom} : C1 la vente sans identité d'annonce : sa vignette dit « N° ? », jamais « — » ni « Attente Vinted »`, v1.vignettes.join(','));
     await shot(pg, `${vue}-classique`);
     // La Colissimo (une page 10×15 d'origine) : posée sur sa feuille A4, à taille réelle.
     await toucher(o, '[data-impr-apercu-vignette] >> nth=4');
@@ -312,9 +312,10 @@ async function scenarioC(b, vue) {
 
 // (5 déc., Julien : « reconnaissance par le numéro d'identifiant de l'annonce, jamais par le titre ») SCÉNARIO D, papier
 // CLASSIQUE (le réglage par défaut écrit N° + titre) :
-//  D1 la vente sans identité d'annonce (aucun N°) : son tampon IMPRIMÉ dit « Attente Vinted » et JAMAIS son titre seul ;
+//  D1 (14 déc., Julien : « attente Vinted ça veut rien dire ») la vente sans identité d'annonce (aucun N°) : son tampon IMPRIMÉ
+//     dit « <titre de CETTE vente, coupé à un mot> · N° ? » — jamais « Attente Vinted », jamais le titre seul sans « N° ? » ;
 //  D2 un titre long à côté de son N° est écrit EN ENTIER (deux lignes, police réduite), jamais « … » ;
-//  D3 l'aperçu le dit : « Attente Vinted : le N° viendra… » sous la diapositive de cette vente ;
+//  D3 l'aperçu le dit : « <titre> · N° ? — Le N° se pose dès que VRM lit cette vente. » sous la diapositive de cette vente ;
 //  D4 la poignée du N° reste dans la page montrée.
 async function scenarioD(b, vue) {
   const tactile = vue === '390', nom = `${vue}${SOMBRE ? ' sombre' : ''}`;
@@ -331,7 +332,7 @@ async function scenarioD(b, vue) {
     await attendre(pg, () => { const p = document.querySelector('.vrm-apx-piste'); const it = document.querySelectorAll('[data-impr-apercu-item]')[4]; return p && it && Math.abs(p.getBoundingClientRect().left - it.getBoundingClientRect().left) < 4; }, null, 40000);
     await pg.waitForTimeout(400);
     const note = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-impr-apercu-sans-num] .vrm-apx-note')].find((x) => x.getClientRects().length); return e ? e.textContent.trim() : null; });
-    dit(!!note && /^Attente Vinted/.test(note), `${nom} : D3 l'aperçu de la vente sans N° dit « Attente Vinted … » (jamais le titre seul)`, String(note));
+    dit(!!note && /^Salomon XT-6 noire gomme… · N° \? — /.test(note) && !/Attente Vinted/.test(note), `${nom} : D3 l'aperçu de la vente sans N° dit « <titre coupé> · N° ? — … » (ce que le tampon écrit)`, String(note));
     // D3 (décision du 2 déc., gardée) : une vente VINTED sans N° n'a PAS de bouton « Relier » (le N° vient seul de son identité).
     dit(!(await pg.$('[data-impr-apercu-relier]')), `${nom} : D3 Vinted sans N° : aucun bouton « Relier »`);
     await shot(pg, `${vue}-sans-num`);
@@ -347,7 +348,8 @@ async function scenarioD(b, vue) {
     const b64 = await pdfOuvert(pg);
     const pages = b64 ? await lirePdf(b64) : [];
     const p5 = pages[4] ? String(pages[4]) : '';
-    dit(pages.length === 5 && /Attente Vinted/.test(p5) && !/Salomon XT-6/.test(p5), `${nom} : D1 la vente sans N° : son tampon imprimé dit « Attente Vinted », jamais son titre seul`, p5.slice(0, 200));
+    const p5n = p5.replace(/\s+/g, ' ');
+    dit(pages.length === 5 && /Salomon XT-6 noire gomme… · N° \?/.test(p5n) && !/Attente Vinted/.test(p5n) && !/collection hiver/.test(p5n), `${nom} : D1 la vente sans N° : son tampon imprimé dit « <titre coupé> · N° ? », jamais « Attente Vinted »`, p5n.slice(0, 300));
     const p2 = pages[1] ? String(pages[1]).replace(/\s+/g, ' ') : '';
     dit(/N° 261/.test(p2) && /Adidas Handball Spezial marron/.test(p2) && /hiver/.test(p2) && !/…/.test(p2), `${nom} : D2 le titre long est imprimé EN ENTIER à côté de son N° (jamais « … »)`, p2.slice(Math.max(0, p2.indexOf("N° 261") - 20), p2.indexOf("N° 261") + 200));
     dit(o.errs.length === 0, `${nom} : D aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));

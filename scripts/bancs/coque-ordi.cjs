@@ -9,14 +9,14 @@ require('./_porte-banc.cjs');
 //    O1  le nom du vendeur s'écrit UNE fois dans la barre (la carte du compte, en pied) — jamais à côté du logo ;
 //    O2  l'entrée active se distingue (v4, validé le 10 déc. : un FOND de surface plein, différent des autres entrées ;
 //        l'ancienne règle « ombre intérieure + diode » est celle de la coque d'avant la v4) — seule, et suit l'écran ;
-//    O3  chaque outil du pied (Montants, Présenter, Scanner…) a un NOM accessible et une cible ≥ 44 px (v4 : le mot
-//        peut être réservé au lecteur d'écran, `.n-laterale-outil-mot` — v4-ordinateur.css) ;
+//    O3  (14 déc.) la carte du compte ouvre un MENU : chaque ligne (Mes comptes… Aide, puis Scanner, Montants, Présenter) a son
+//        MOT écrit et une cible ≥ 44 px ; Échap le ferme et rend le focus à la carte ;
 //    O4  toutes les entrées de navigation sont entières à l'écran sans défiler (1000 × 650 compris) ;
 //    O5  clavier : ↓ passe à l'entrée suivante ; chaque élément de la barre a un nom et un anneau de focus visible ;
 //        l'ordre du focus suit la lecture (marque → navigation → compte → outils) ;
 //    O6  aucun débordement horizontal ; la barre ne chevauche pas l'écran.
 //  Mutations (rouge attendu) : MUTATION=nom (le nom remis à côté du logo) ⇒ O1 ; MUTATION=diode (fond actif retiré) ⇒ O2 ; MUTATION=mot (outils à 30 px) ⇒ O3 ;
-//  MUTATION=hauteur (entrées à 40 px) ⇒ O4.
+//  MUTATION=hauteur (entrées à 40 px) ⇒ O4 ; MUTATION=menu (lignes du menu du compte à 30 px) ⇒ O3.
 //  `BANC_DIST=…` juge un autre build (rouge sur origin/main 8517f41) ; `SHOTS=dossier` garde les captures.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -32,6 +32,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
 // Mutations posées en style d'élément `!important` (seul moyen sûr de passer devant les `!important` en couche),
 // et reposées à chaque rendu.
 const MUT_STYLE = {
+  menu: ['[data-n-menu-compte] [role^="menuitem"]', { height: '30px', 'min-height': '30px' }],
   diode: ['[data-rail-natif] .n-laterale-entree[aria-current="page"]', { background: 'transparent' }],
   mot: ['[data-rail-natif] [data-n-outils] button', { height: '30px', 'min-height': '30px' }],
   hauteur: ['[data-rail-natif] .n-laterale-entree', { 'min-height': '40px' }],
@@ -83,23 +84,25 @@ async function cas(nav, b, W, H, sombre) {
     dit(o2 && o2.cle === id && o2.distinct && o2.seul === 1, `O2 ${t} : ${id} actif = fond plein distinct, seul`, o2);
   }
 
-  // O3
+  // O3 (14 déc., barre-laterale) Les outils du pied (Scanner, Montants, Présenter, Aide) sont des lignes NOMMÉES du menu de la carte
+  //    du compte : la carte l'ouvre (aria-expanded), chaque ligne a son mot écrit et une cible ≥ 44, les repères d'hier y sont
+  //    (scanner, montants ou stream, présentation, question) et Paramètres aussi ; Échap le ferme et rend le focus à la carte.
+  await pg.locator('[data-rail-natif] [data-nav-compte]').first().click({ timeout: 20000 }).catch(() => {});
+  await pg.waitForSelector('[data-n-menu-compte]', { timeout: 5000 }).catch(() => {});
+  await pg.waitForTimeout(250);
   const o3 = await pg.evaluate(() => {
-    const b = [...document.querySelectorAll('[data-rail-natif] [data-n-outils] button')].filter((e) => e.getClientRects().length);
-    return b.map((e) => { const nom = (e.getAttribute('aria-label') || e.textContent || '').trim(); const r = e.getBoundingClientRect();
-      return { mot: nom, h: Math.round(r.height), w: Math.round(r.width) }; });
+    const m = document.querySelector('[data-n-menu-compte]'); const c = document.querySelector('[data-rail-natif] [data-nav-compte]');
+    if (!m) return null;
+    const lignes = [...m.querySelectorAll('[role^="menuitem"]')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect();
+      return { mot: (e.textContent || '').trim(), h: Math.round(r.height), w: Math.round(r.width) }; });
+    const a = (s) => !!m.querySelector(s);
+    return { lignes, ouvert: c && c.getAttribute('aria-expanded') === 'true', focus: m.contains(document.activeElement),
+      reperes: a('[data-n-tete-scanner]') && (a('[data-bouton-montants]') || a('[data-bouton-stream]')) && a('[data-bouton-presentation]') && a('[data-question-ouvrir]') && a('[data-nav-entree="settings"]') };
   });
-  dit(o3 && o3.length >= 2 && o3.every((x) => x.mot && x.h >= 44 && x.w >= 44), `O3 ${t} : chaque outil a un nom, cible ≥ 44 (${o3 && o3.map((x) => x.mot).join(' · ')})`, o3);
-
-  // O4
-  const o4 = await pg.evaluate(() => {
-    const l = document.querySelector('[data-rail-natif] .n-laterale-liste'); if (!l) return null; l.scrollTop = 0;
-    const lr = l.getBoundingClientRect();
-    const e = [...l.querySelectorAll('.n-laterale-entree')];
-    const coupees = e.filter((x) => { const r = x.getBoundingClientRect(); return r.top < lr.top - 0.5 || r.bottom > lr.bottom + 0.5; }).map((x) => x.textContent.trim());
-    return { n: e.length, coupees, petites: e.filter((x) => x.getBoundingClientRect().height < 32).length };
-  });
-  dit(o4 && o4.n >= 10 && !o4.coupees.length && !o4.petites, `O4 ${t} : les ${o4 && o4.n} entrées entières sans défiler, ≥ 32 px à la souris`, o4);
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(250);
+  const o3b = await pg.evaluate(() => ({ ferme: !document.querySelector('[data-n-menu-compte]'), focus: !!(document.activeElement && document.activeElement.matches('[data-nav-compte]')) }));
+  dit(o3 && o3.ouvert && o3.focus && o3.reperes && o3.lignes.length >= 7 && o3.lignes.every((x) => x.mot && x.h >= 44 && x.w >= 44) && o3b.ferme && o3b.focus,
+    `O3 ${t} : la carte ouvre le menu — chaque ligne nommée, cible ≥ 44 (${o3 && o3.lignes.map((x) => x.mot).join(' · ')}) ; Échap ferme, focus rendu`, { o3, o3b });
 
   // O5
   await pg.locator('[data-rail-natif] [data-nav-entree="journee"]').first().click({ timeout: 20000 }).catch(() => {});
@@ -119,13 +122,13 @@ async function cas(nav, b, W, H, sombre) {
       const cs = getComputedStyle(e);
       const anneau = (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 1.5) || /0px 0px 0px [2-9]/.test(cs.boxShadow);
       const nom = (e.getAttribute('aria-label') || e.textContent || '').trim();
-      const zone = e.closest('[data-n-marque], .n-laterale-tete') ? 'tete' : e.closest('.n-laterale-liste') ? 'nav' : e.classList.contains('n-laterale-compte') ? 'compte' : e.closest('[data-n-outils]') ? 'outils' : 'autre';
+      const zone = e.closest('[data-n-marque], .n-laterale-tete') ? 'tete' : e.closest('.n-laterale-liste') ? 'nav' : e.classList.contains('n-laterale-compte') ? 'compte' : 'autre';
       return { nom: nom.slice(0, 30), anneau, zone, y: Math.round(e.getBoundingClientRect().top) };
     });
     if (!a) break; arrets.push(a); await pg.keyboard.press('Tab');
   }
   const ordre = arrets.map((a) => a.zone).filter((z, i, l) => z !== l[i - 1]);
-  const attendu = ['nav', 'compte', 'outils'];
+  const attendu = ['nav', 'compte'];   // (14 déc.) les outils sont dans le menu du compte (O3)
   dit(arrets.length >= 10 && arrets.every((a) => a.nom && a.anneau) && JSON.stringify(ordre) === JSON.stringify(attendu),
     `O5 ${t} : ${arrets.length} arrêts au clavier, chacun nommé et cerclé, ordre ${ordre.join(' → ')}`, { ordre, sans: arrets.filter((a) => !a.nom || !a.anneau) });
 

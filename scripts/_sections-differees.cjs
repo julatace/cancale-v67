@@ -50,7 +50,7 @@ const SECTIONS = [
   { nom: 'Bilan', cond: 'showWrapped', feuille: true },
   { nom: 'Sourcing', cond: 'showSourcing', feuille: true },
   { nom: 'Qr', cond: 'qrView', feuille: true },
-  { nom: 'Choix', cond: 'pickerFor', feuille: true },
+  { nom: 'Choix', cond: 'pickerFor&&!pickerFor._plus&&feuillePicker', feuille: true },   // (12 déc., relier-simple) la feuille « Relier » ; « + » (_plus) reste à sa place
   { nom: 'Lot', cond: 'lotOpen', feuille: true },
   { nom: 'Audit', cond: 'auditOpen', feuille: true },
   // (2 déc., budget-demarrage) les autres fenêtres ouvertes d'un geste : ni Aujourd'hui ni Ventes ne les montrent à l'ouverture
@@ -64,7 +64,7 @@ const SECTIONS = [
   { nom: 'Inventaire', cond: 'inventOpen', feuille: true },
   { nom: 'RepubMain', cond: 'repubMainOuvert', feuille: true },
   { nom: 'RelierColis', cond: 'relierColis', feuille: true },
-  { nom: 'RelierDepuis', cond: 'relierDepuis', feuille: true },
+  { nom: 'RelierDepuis', cond: 'relierDepuis&&feuilleDepuis', feuille: true },   // (12 déc., relier-simple)
   { nom: 'Passeport', cond: 'passportFor', feuille: true },
   { nom: 'Courbes', cond: 'showBrandCurves', feuille: true },
   { nom: 'Note', cond: 'noteEdit', feuille: true },

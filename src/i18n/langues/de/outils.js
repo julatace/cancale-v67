@@ -31,7 +31,7 @@ export default {
   "outil.err.onglet": "Tab abgelehnt: „Alles lesen“ neu starten.",
   "outil.err.chemins": "Menü nicht gefunden: öffne die Käufe auf {o}.",
   "outil.err.refuse": "Erlaube {o}: VRM-Panel → Einstellungen.",
-  "outil.aVerifier": "{n} E-Mail(s) prüfen, nichts verknüpft",
+  "outil.aVerifier": { one: "{n} E-Mail zu prüfen, nichts verknüpft", other: "{n} E-Mails zu prüfen, nichts verknüpft" },
   "outil.ouvrir": "{o} öffnen",
   "outil.pourquoi1": "VRM liest {o}, wenn du es öffnest, oder über „Alles lesen“; alle 6 bis 8 Std. liest es von selbst erneut.",
   "outil.pourquoi2": "Jeder Schritt wird abgehakt, wenn die Erweiterung ihn wirklich erledigt hat.",

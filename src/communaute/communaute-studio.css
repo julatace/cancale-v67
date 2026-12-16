@@ -6,7 +6,7 @@
   --cm-bord: rgb(var(--sb-o) / .10); --cm-accent: var(--sb-lien); --cm-accent-fond: var(--sb-creux); 
 }
 :root:root:root:root:root:root body .vrm-communaute .vrm-cm-carton { border: 0 !important; border-radius: var(--sb-r-tuile) !important; background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; box-shadow: none !important; }
-:root:root:root:root:root:root body .vrm-communaute :is(h2, .vrm-cm-entete h2) { font-family: var(--sb-police-affiche) !important; font-weight: 500 !important; letter-spacing: -.02em !important; }
+:root:root:root:root:root:root body .vrm-communaute :is(h2, .vrm-cm-entete h2) { font-family: var(--sb-police-affiche) !important; font-weight: 700 !important; letter-spacing: -.02em !important; }
 /* (b) le bouton de base de l'écran ⇒ la touche ; (a) le primaire ⇒ le plein en barre ; (d) le lien ; (c) la croix ⇒ le rond. */
 :root:root:root:root:root:root body .vrm-communaute button:not(.vrm-cm-primaire):not(.vrm-cm-lien):not(.vrm-cm-x):not(.vrm-cm-onglet):not([class*="leaflet"]):not(.vrm-aide-bouton):not([class*="gp-"]) {   /* (1er déc.) les groupes pro (gp-*) ont leurs quatre boutons : src/communaute/groupes.css */
   border: 0 !important; border-radius: var(--sb-r-touche) !important; background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important;

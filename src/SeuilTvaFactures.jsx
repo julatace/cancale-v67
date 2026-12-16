@@ -35,7 +35,7 @@ export default function SeuilTvaFactures({ deps }) {
   return (
     <section className={`vrm-stva${a.alerte ? ' is-alerte' : ''}`} data-seuil-tva={a.etat} data-seuil-tva-alerte={a.alerte || ''}
       data-seuil-tva-ca={String(a.ca)} data-seuil-tva-partiel={a.partiel ? '1' : ''} data-seuil-tva-regime={a.regimeSu ? (a.regime || 'aucun') : 'passu'}
-      aria-label="Seuil de TVA">
+      aria-label={tr('td.seuilTva')}>
       {/* (2 déc., lot argent-v2 — « pas assez de graphisme ») Un anneau (la part du seuil), le chiffre en grand, ce qui reste ;
           aucune phrase au premier niveau hors alerte. Mêmes données (alerteSeuilTva), mêmes data-*. */}
       <div className="vrm-stva-corps">
@@ -63,7 +63,7 @@ export default function SeuilTvaFactures({ deps }) {
       ) : null}
       <details className="vrm-stva-pourquoi">
         <summary>{tr('natif.pourquoi')}</summary>
-        <p>Le chiffre : ce que tes plateformes t'ont versé en {a.annee}, comme dans Comptabilité.{a.partiel ? ` C'est un minimum : ${a.raisons.join(' · ')}.` : ''}</p>
+        <p>Le chiffre : l'argent reçu de tes plateformes en {a.annee}, comme dans Comptabilité.{a.partiel ? ` C'est un minimum : ${a.raisons.join(' · ')}.` : ''}</p>
         <p>Franchise de TVA, {activite === 'services' ? 'prestations de services' : 'vente de marchandises'} : {eur(a.seuil)}, seuil majoré {eur(a.majore)} (service-public.fr, F21746). Au-dessus de {eur(a.seuil)}, la TVA s'applique au 1er janvier suivant ; au-dessus de {eur(a.majore)}, le jour même.</p>
       </details>
       {ouvrir ? <div className="vrm-stva-fiche" data-seuil-tva-fiche=""><FicheFacturation deps={deps} focus="tva_regime"/></div> : null}

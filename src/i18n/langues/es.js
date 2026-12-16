@@ -1,5 +1,20 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
+import ecran_republier_main_cote from './es/republierMainCote.js';   // (14 déc.) republier : le choix, le filigrane animé, la galerie
+import ecran_vitesse_sites from './es/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
+import ecran_reprise_rechargement from './es/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
+import ecran_telephone_ordinateur from './es/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
+import ecran_comptes_mails from './es/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
+import ecran_compta_estimation from './es/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
+import ecran_agent_favoris_14dec from './es/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
+import ecran_bilan_dimanche from './es/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
+import ecran_robot_favoris_15dec from './es/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
+import ecran_robot_journal from './es/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
+import ecran_une_verite from './es/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
+import ecran_stats_achats from './es/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './es/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_supprimer_compte from './es/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
+import ecran_langues13dec from './es/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
+import ecran_textesEnDur from './es/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './es/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './es/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
 import ecran_revue_lbc from './es/revueLbc.js';   // (7 déc., revue textes/boutons) l'écran Leboncoin
@@ -70,6 +85,7 @@ import ecran_file_actions from './es/fileActions.js';   // (21 nov., ext. 5.433)
 import ecran_a_distance from './es/aDistance.js';
 import ecran_serveur from './es/serveur.js';
 import ecran_etat_comptes from './es/etatComptes.js';   // (5 déc., sante-comptes) « État des comptes »
+import ecran_premiersPas from './es/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
 import ecran_brancher from './es/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './es/agir.js';
 import ecran_favoris_pilote from './es/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
@@ -171,6 +187,7 @@ import ecran_fiche from './es/fiche.js';
 import ecran_ergonomie from './es/ergonomie.js';
 import ecran_tarifs from './es/tarifs.js';
 import ecran_argent_par_site from './es/argentParSite.js';   // (10 déc., argent-benefice) Argent « Par site »
+import ecran_dac7_ecran from './es/dac7Ecran.js';   // (12 déc., argent-ecrans) DAC7 compte par compte
 import ecran_nouveaux from './es/nouveaux.js';
 import ecran_plus from './es/plus.js';
 import ecran_plateformes from './es/plateformes.js';
@@ -204,6 +221,8 @@ import ecran_compteBloque from './es/compteBloque.js';
 import ecran_reglagesDonnees from './es/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
 import ecran_assistant_litige from './es/assistantLitige.js';   // (9 déc.) lot litige-assistant
 import ecran_popupsApp from './es/popupsApp.js';   // (7 déc.) lot fix-popups-app
+import ecran_relierSimple from './es/relierSimple.js';   // (12 déc.) lot relier-simple
+import ecran_vestiaireAnnonces from './es/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
 import ecran_annulees from './es/annulees.js';   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './es/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './es/favorisSites.js';   // (15 nov., lot favoris-sites)
@@ -265,6 +284,7 @@ import ecran_v4Argent from './es/v4Argent.js';
 import ecran_ongletsChoix from './es/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
 import ecran_ebayConnexion from './es/ebayConnexion.js';
 import ecran_fluide from './es/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
+import ecran_rendus_sites from './es/rendusSites.js';   // (15 déc.) la marque unique d'un site, ses états, l'aperçu
 import ecran_coherence from './es/coherence.js';   // (11 déc.) la garde de cohérence des données
 export default {
   ...ecran_decisions,
@@ -306,6 +326,7 @@ export default {
   ...ecran_fraiscarte,
   ...ecran_tarifs,
   ...ecran_argent_par_site,
+  ...ecran_dac7_ecran,
   ...ecran_nouveaux,
   ...ecran_atelier,
   ...ecran_rechliste,
@@ -595,7 +616,7 @@ export default {
   "auth.champ.mdp": "Contraseña",
   "auth.champ.nouveauMdpPlaceholder": "Nueva contraseña (mín. 8 caracteres)",
   "auth.champ.prenom": "Nombre",
-  "auth.champ.prenomPlaceholder": "Tu nombre (opcional)",
+  "auth.champ.prenomPlaceholder": "¿Cómo te llamamos?",
   "auth.confirmer.apres": " con el enlace recibido por e-mail.",
   "auth.confirmer.avant": "Tras registrarte, ",
   "auth.confirmer.gras": "confirma tu dirección",
@@ -639,11 +660,11 @@ export default {
   "auth.info.nouvelEmail": "Nuevo e-mail enviado — usa el más reciente.",
   "auth.inscriptionsBientot": "Registros abiertos pronto",
   "auth.isolation.fermee.1": "Cada vendedor solo ve sus propios datos.",
-  "auth.isolation.fermee.2": "El aislamiento lo aplica la base de datos, no la aplicación.",
-  "auth.isolation.inactive.texte": "Inicia sesión para recuperar tus datos — pero no invites a nadie hasta que se haya hecho la migración.",
-  "auth.isolation.inactive.titre": "Separación de cuentas aún no activada.",
-  "auth.isolation.ouverte.texte": "La clave pública de esta página aún lee los datos. Inicia sesión para recuperar los tuyos — pero no invites a nadie hasta que el bloqueo (RLS) esté puesto.",
-  "auth.isolation.ouverte.titre": "Separación de cuentas aún no bloqueada.",
+  "auth.isolation.fermee.2": "Es el servidor el que separa las cuentas, no la página.",
+  "auth.isolation.inactive.texte": "Puedes iniciar sesión. Espera antes de invitar a alguien.",
+  "auth.isolation.inactive.titre": "Las cuentas aún no están separadas.",
+  "auth.isolation.ouverte.texte": "Puedes iniciar sesión. Espera antes de invitar a alguien.",
+  "auth.isolation.ouverte.titre": "Las cuentas aún no están del todo separadas.",
   "auth.lienAide.1": "Si el enlace del correo muestra «",
   "auth.lienAide.2": "no se puede acceder al sitio",
   "auth.lienAide.3": "»,",
@@ -697,6 +718,8 @@ export default {
   "auth.sous.newpw": "Elige una nueva, seguirás conectado.",
   "auth.sous.pasCloisonne": "Atención: la separación de datos aún no está activada en la base. Una cuenta creada ahora abre la MISMA tienda — resérvala para ti.",
   "auth.sous.reset": "Te enviamos un enlace para elegir una nueva.",
+  "auth.porte.fermee.titre": "Las suscripciones abren pronto.",
+  "auth.porte.fermee.phrase": "Tu cuenta está creada y no se cobra nada. Vuelve un poco más tarde.",
   "auth.titre.newpw": "Nueva contraseña",
   "auth.titre.reset": "Contraseña olvidada",
   "auth.titre.up": "Crea tu cuenta",
@@ -1328,10 +1351,10 @@ export default {
   "vcParcours.etat.avenir": "pendiente",
   "vcParcours.etat.passuMot": "— Vestiaire indica «{mot}»",
   "vcParcours.etat.passu": "— aún no leído",
-  "vcParcours.argent.titre": "Pago",
-  "vcParcours.argent.verse": "pagado el {jour} · en los ingresos de {mois}",
+  "vcParcours.argent.titre": "Dinero recibido",
+  "vcParcours.argent.verse": "recibido el {jour} · en la facturación de {mois}",
   "vcParcours.argent.estime": "Vestiaire estima: {quand} · aún no en ingresos",
-  "vcParcours.argent.passu": "— fecha de pago no leída: en ningún mes",
+  "vcParcours.argent.passu": "— fecha de recepción no leída: en ningún mes de la facturación",
   "vcPhotos.titre": "Fotos de Vestiaire",
   "vcPhotos.resume.manque": {"one": "falta {n}", "other": "faltan {n}"},
   "vcPhotos.resume.rienManque": "no falta nada",
@@ -1456,7 +1479,7 @@ export default {
   "suivi.arreter.non": "Continuar",
   "suivi.arreter.oui": "Detener",
   "suivi.fermer": "Cerrar",
-  "suivi.garde": "El detalle queda en Ajustes → Seguridad de los datos → «Registro: lo que ha hecho VRM».",
+  "suivi.garde": "El detalle queda en Ajustes → Datos → «Registro: lo que ha hecho VRM».",
   "suivi.passes.titre": "Trabajos seguidos en este dispositivo",
   "suivi.reprise.sansEcran": "Vuelve a abrir la pantalla del trabajo para reanudar.",
   // (11 nov., lot sante-comptes) la santé de chaque compte Vinted (src/SanteComptes.jsx)
@@ -1585,7 +1608,7 @@ export default {
   "tvaMarge.aDater": {"one": "{n} venta sin fecha: en ningún periodo.", "other": "{n} ventas sin fecha: en ningún periodo."},
   "tvaMarge.partiel": "Aún no leído: {sources}.",
   "tvaMarge.source.vinted": "una cuenta Vinted",
-  "tvaMarge.source.versements": "fechas de pago de Vinted",
+  "tvaMarge.source.versements": "fechas de recepción de Vinted",
   "tvaMarge.source.achats": "precios de compra Leboncoin, eBay, Vestiaire",
   "tvaMarge.pasPublie": "— Abre Mi día una vez: VRM enlaza allí tus ventas con sus precios de compra.",
   "tvaMarge.calcule": "Calculado a las {heure}",
@@ -1633,12 +1656,12 @@ export default {
   // (11 nov., ebay-complet) eBay : connexion guidée, tous les réglages de publication, questions, fenêtres guidées, erreurs.
   "ebay.cx.titre": "Vincular tu cuenta de eBay",
   "ebay.cx.etape.1": "Se abre eBay: inicia sesión en eBay. Tu contraseña nunca pasa por VRM.",
-  "ebay.cx.etape.2": "Acepta el acceso de VRM: anuncios, ventas, mensajes y pagos.",
+  "ebay.cx.etape.2": "Acepta el acceso de VRM: anuncios, ventas, mensajes y dinero.",
   "ebay.cx.etape.3": "De vuelta aquí, VRM comprueba qué cuenta se vinculó y te la nombra.",
   "ebay.cx.bouton": "Conectar mi cuenta de eBay",
   "ebay.cx.ouverture": "Abriendo eBay…",
   "ebay.cx.plusieurs": "¿Varias cuentas? Vincula la primera y luego «Conectar otra cuenta».",
-  "ebay.cx.passu": "Estado de la cuenta aún no leído (la base no respondió).",
+  "ebay.cx.passu": "Estado de la cuenta aún no cargado.",
   "ebay.cx.retour.ajoute": "Cuenta de eBay «{compte}» añadida.",
   "ebay.cx.retour.relie": "Cuenta de eBay «{compte}» vinculada.",
   "ebay.cx.retour.relieSansNom": "Cuenta de eBay vinculada.",
@@ -1837,7 +1860,7 @@ export default {
   "ebay.err.incertain": "No sé si el anuncio salió.",
   "ebay.err.incertain.geste": "Relee tus anuncios de eBay antes de reintentar.",
   "ebay.err.jeton": "El acceso de esta cuenta de eBay caducó.",
-  "ebay.err.jeton.geste": "Ajustes → Mis plataformas → Cuentas de eBay, y luego «Reconectar».",
+  "ebay.err.jeton.geste": "Ajustes → Plataformas → Cuentas de eBay, y luego «Reconectar».",
   "ebay.err.droit": "Esta cuenta no dio este permiso a VRM.",
   "ebay.err.droit.geste": "Reconéctala: eBay volverá a pedir acceso.",
   "ebay.err.deja": "Este artículo ya está en venta o programado en eBay.",
@@ -1875,8 +1898,8 @@ export default {
   "ebay.remise.poser": {"one": "Aplicar el descuento ({n} anuncio)", "other": "Aplicar el descuento ({n} anuncios)"},
   "ebay.remise.aucune": "Marca al menos un anuncio.",
   "ebay.remise.conf.titre": "¿Aplicar este descuento en eBay?",
-  "ebay.remise.conf.periode": "−{r} % en {n} anuncio(s), mostrado por eBay.",
-  "ebay.remise.conf.quantite": "En {n} anuncio(s): {paliers}.",
+  "ebay.remise.conf.periode": { one: "−{r} % en {n} anuncio, mostrado por eBay.", other: "−{r} % en {n} anuncios, mostrado por eBay." },
+  "ebay.remise.conf.quantite": { one: "En {n} anuncio: {paliers}.", other: "En {n} anuncios: {paliers}." },
   "ebay.remise.conf.fin": "Termina el {date}.",
   "ebay.remise.conf.port": "El envío sigue a cargo del comprador: nunca envío gratis.",
   "ebay.remise.conf.ok": "Sí, aplicar",
@@ -2172,7 +2195,7 @@ export default {
   "registres.nRecettes": {"one": "{n} ingreso", "other": "{n} ingresos"},
   "registres.nAchats": {"one": "{n} compra", "other": "{n} compras"},
   "registres.aucune": "Ninguna línea en el periodo.",
-  "registres.horsRecettes": {"one": "En ningún mes · sin fecha de pago ({n})", "other": "En ningún mes · sin fecha de pago ({n})"},
+  "registres.horsRecettes": { one: "En ningún mes · sin fecha de recepción ({n})", other: "En ningún mes · sin fecha de recepción ({n})" },
   "registres.horsAchats": {"one": "Sin fecha ({n})", "other": "Sin fecha ({n})"},
   "registres.loi": "Lo que dice la ley",
   "registres.aVerifier": "por verificar",
@@ -2186,8 +2209,8 @@ export default {
   "registres.geste.vinted": "Abrir Vinted",
   "registres.geste.fichier": "a escribir en el archivo exportado",
   "registres.mq.pasLu": "No leído: {quoi}",
-  "registres.mq.recettes.a-dater": {"one": "{n} ingreso sin fecha de pago: en ningún mes", "other": "{n} ingresos sin fecha de pago: en ningún mes"},
-  "registres.mq.recettes.date": {"one": "{n} ingreso declarado sin fecha de pago", "other": "{n} ingresos declarados sin fecha de pago"},
+  "registres.mq.recettes.a-dater": { one: "{n} ingreso sin fecha de recepción: en ningún mes", other: "{n} ingresos sin fecha de recepción: en ningún mes" },
+  "registres.mq.recettes.date": { one: "{n} ingreso declarado sin fecha de recepción", other: "{n} ingresos declarados sin fecha de recepción" },
   "registres.mq.recettes.montant": {"one": "{n} ingreso sin importe leído", "other": "{n} ingresos sin importe leído"},
   "registres.mq.recettes.reglement": {"one": "{n} ingreso sin forma de pago", "other": "{n} ingresos sin forma de pago"},
   "registres.mq.recettes.piece": {"one": "{n} ingreso sin justificante", "other": "{n} ingresos sin justificante"},
@@ -2627,6 +2650,7 @@ export default {
   ...ecran_compteBloque,
   ...ecran_relancesVentes,
   ...ecran_annulees,
+  ...ecran_vestiaireAnnonces,
   ...ecran_ceQuiManque,
   ...ecran_favorisSites,
   ...ecran_lbcVcInteresses,
@@ -2681,6 +2705,7 @@ export default {
   ...ecran_a_distance,
   ...ecran_serveur,
   ...ecran_brancher,
+  ...ecran_premiersPas,
   ...ecran_etat_comptes,
   ...ecran_connexions_ext,
   ...tout_supprimer,
@@ -2794,6 +2819,23 @@ export default {
   ...ecran_ongletsChoix,
   ...ecran_ebayConnexion,
   ...ecran_fluide,
+  ...ecran_rendus_sites,
   ...ecran_coherence,
   ...ecran_popupsApp,
+  ...ecran_relierSimple,
+  ...ecran_supprimer_compte,
+  ...ecran_langues13dec,
+  ...ecran_textesEnDur,
+  ...ecran_une_verite,
+  ...ecran_stats_achats,
+  ...ecran_compta_estimation,
+  ...ecran_comptes_mails,
+  ...ecran_agent_favoris_14dec,
+  ...ecran_republier_main_cote,
+  ...ecran_robot_favoris_15dec,
+  ...ecran_robot_journal,
+  ...ecran_bilan_dimanche,
+  ...ecran_reprise_rechargement,
+  ...ecran_telephone_ordinateur,
+  ...ecran_vitesse_sites,
 };

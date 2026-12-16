@@ -629,8 +629,8 @@ libelles.length === 2
       ? nok('les deux rapports ne disent plus « CA encaissé »', libelles.filter(l=>/encaiss/i.test(l)).join(' · '))
       : ok('les deux rapports annoncent « CA des ventes finalisées », pas « encaissé »'))
   : nok('les deux cartes de CA des rapports sont lisibles', libelles.length + ' trouvée(s)');
-/datées au jour où la plateforme t'a <b>versé l'argent<\/b>/.test(SRC)
-  ? ok("le tableau de bord DIT que ses ventes sont datées au jour du versement")
+/datées au jour où la plateforme t'a <b>crédité l'argent<\/b>/.test(SRC)   // (15 déc., dates-argent) « crédité », jamais « versé »
+  ? ok("le tableau de bord DIT que ses ventes sont datées au jour où l'argent est reçu")
   : nok("le tableau de bord dit comment ses ventes sont datées", 'avertissement absent');
 
 // ── 3. Le tableau de bord ne lit plus une archive vide ─────────────────────

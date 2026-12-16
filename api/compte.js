@@ -158,6 +158,7 @@ import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 
 import { routeQrConnexion, depotPostgrest, cleSignature } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
 import { routeLienAide, depotLienAide } from './_lib/lien-aide.js';   // (14 nov., lot 120) lien temporaire pour l'aide
 import { empreinte } from './_lib/empreinte.js';   // (11 nov.) clé d'idempotence avec les paramètres
+import { ESSAI_JOURS, ESSAI_METADONNEE, debutEssaiStripe } from './_lib/essai-regle.js';   // (15 déc.) l'essai de 3 jours, une règle
 
 export const config = { api: { bodyParser: false } };
 
@@ -819,7 +820,7 @@ async function webhook(req, res) {
   // paiement. Idempotent (clé primaire) : un rejeu de webhook ne double rien.
   if (sub.metadata && sub.metadata.essai && (sub.status === 'trialing' || sub.trial_end)) {
     // (11 nov., robustesse) Pas enregistré ⇒ 503 : Stripe rejoue (le statut,
-    // déjà rangé, se réécrit à l'identique) — sinon le même e-mail reprenait 7 jours.
+    // déjà rangé, se réécrit à l'identique) — sinon le même e-mail reprenait un essai.
     const essaiNote = await enregistrerEssai(owner, sub.metadata.essai_email, String(sub.metadata.essai_vinted || '').split(',').filter(Boolean), sub.id);
     if (!essaiNote) return repondre(res, 503, { erreur: 'essai non enregistré', reessayer: true });
   }
@@ -893,7 +894,8 @@ async function abonnement(req, res) {
     ok: true,
     ouverture,
     essaiDispo,
-    essaiJours: 7,
+    // (15 déc., décision de Julien) La durée de l'essai OFFERT à qui n'en a pas encore eu : api/_lib/essai-regle.js.
+    essaiJours: ESSAI_JOURS,
     mentionsCompletes: manque === null ? null : manque.length === 0,
     mentionsManquantes: acc.proprietaire ? (manque === null ? null : manque.map((x) => x.libelle)) : undefined,
     // 23 oct. (revue) : pourquoi « pas su » (l'erreur de lecture du fichier) —
@@ -933,6 +935,9 @@ async function abonnement(req, res) {
     // La fin de l'ESSAI : pendant « trialing », la période en cours EST l'essai
     // (Stripe : current_period_end = trial_end). Rien d'autre n'est deviné.
     finEssai: ligne && ligne.statut === 'trialing' ? (ligne.fin_periode || null) : null,
+    // (15 déc., essai de 3 jours) Le DÉBUT de SON essai, lu chez Stripe (`trial_start` de SON abonnement) : un essai de
+    // 7 jours souscrit avant le changement garde ses 7 jours (jauge, bilan). Pas lu ⇒ null (l'app ne devine rien).
+    debutEssai: ligne && ligne.statut === 'trialing' && sub && sub.status === 'trialing' ? debutEssaiStripe(sub) : null,
     // (16 nov., lot abonnement-clair) Le rappel 3 jours avant chaque prélèvement : actif seulement avec la clé
     // Stripe (sinon rien n'est lu, rien ne part) ; `email` : l'envoi d'e-mails est configuré (sinon notification seule).
     rappelPrelevement: (() => { const c = configurationRappel(); return { actif: c.pret, email: c.pret && c.email, joursAvant: c.joursAvant }; })(),
@@ -967,13 +972,14 @@ async function abonnement(req, res) {
 // 27 octobre : prix 16,99 €, et essai gratuit de 7 jours (une seule fois par
 //   adresse e-mail ET par compte Vinted).
 // 31 octobre : prix 16,99 € (sa décision), essai de 7 jours inchangé.
+// 15 décembre : essai gratuit de 3 jours (décision de Julien) ; un essai commencé garde sa date de fin.
 // 8 novembre : fin de l'essai et rappels, lecture seule à l'expiration,
 //   parrainage (article 2), chemins Paramètres → Abonnement.
 // 9 novembre : deux offres, Solo (un compte vendeur + comptes d'achat) et Pro
 //   (les ventes de tous les comptes, prix à venir) — `CGV_PLANS_DEPUIS`.
 // 10 novembre (20 h, décision de Julien) : Pro = tous les comptes vendeurs, sans limite.
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
-const CGV_VERSION = '2026-12-01';   // (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
+const CGV_VERSION = '2026-12-15';   // (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
 // (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
 const CASE_CGV_STRIPE = {
   fr: (u) => `J'accepte les [conditions générales de vente de VRM](${u}).`,
@@ -1054,7 +1060,8 @@ async function checkout(req, res) {
   // d'aboutir ⇒ refus ; une autre session encore ouverte (autre onglet) ⇒ expirée. Pas su ⇒ rien.
   { const v = await verrouCheckout({ stripe: stripeApi, owner: u.id, client: (ligne && ligne.client_stripe) || '', email: u.email ? normEmail(u.email) : '' });
     if (!v.ok) { const m = MESSAGES_VERROU[v.raison] || MESSAGES_VERROU['pas-su']; return repondre(res, m.status, { erreur: m.erreur, message: m.message }); } }
-  // Essai gratuit 7 jours — UNE seule fois par e-mail ET par compte Vinted.
+  // Essai gratuit de ESSAI_JOURS jours (3 depuis le 15 déc., api/_lib/essai-regle.js) — UNE seule fois par e-mail ET
+  // par compte Vinted. Un essai déjà commencé garde SA fin : elle est posée par Stripe à sa souscription, jamais réécrite.
   // `false` = éligible ; `true` = déjà utilisé ; `null` = pas su ⇒ pas d'essai.
   const idsVinted = await lireVintedIds(u.id);
   const avecEssai = (await essaiDejaUtilise(u.email, idsVinted)) === false;
@@ -1068,8 +1075,8 @@ async function checkout(req, res) {
     metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe },
     subscription_data: {
       metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe,
-        ...(avecEssai ? { essai: '7j', essai_email: normEmail(u.email), essai_vinted: idsVinted.join(',') } : {}) },
-      ...(avecEssai ? { trial_period_days: 7 } : {}),
+        ...(avecEssai ? { essai: ESSAI_METADONNEE, essai_email: normEmail(u.email), essai_vinted: idsVinted.join(',') } : {}) },
+      ...(avecEssai ? { trial_period_days: ESSAI_JOURS } : {}),
     },
     // (7 déc., accueil-parfait) La page de paiement de Stripe dans la langue de VRM (fr, en, es, it, de ; sinon fr).
     locale: langueStripe,
@@ -1384,7 +1391,17 @@ async function changerPlan(req, res) {
     proration_behavior: 'create_prorations',
     metadata: { cgv_version: CGV_VERSION, cgv_acceptees_le: le, vrm_plan: cible, vrm_plan_change_le: le },
   }, `vrm-plan-${u.id}-${cible}-${Math.floor(Date.now() / 60000)}`);
-  if (!r.ok || !r.data) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas changé ton offre : rien n'a changé, rien n'a été prélevé. Réessaie dans un instant." });
+  if (!r.ok || !r.data) {
+    // (12 déc., lot abonnement) DOUBLE TOUCHER : la 2e demande porte la même clé d'idempotence (même minute) mais une autre
+    // date en métadonnées ⇒ Stripe la refuse (`idempotency_error`, ou 409 tant que la 1re est en vol) — alors que la 1re a
+    // CHANGÉ l'offre. Dire « rien n'a changé » serait faux : on RELIT l'abonnement et on dit ce qui est vrai.
+    const sub2 = await abonnementStripeDe(ligne);
+    const lu2 = sub2 ? planDeLAbonnement(sub2, optsPlan()) : null;
+    if (lu2 && lu2.prixId === prix.id) return repondre(res, 200, { ok: true, plan: lu2.plan || cible, dejaFait: true });
+    const doublon = r.status === 409 || (r.data && r.data.error && r.data.error.type === 'idempotency_error');
+    if (doublon || !lu2) return repondre(res, 409, { erreur: 'en-cours', message: "Ton changement d'offre est peut-être déjà en cours : regarde ton offre dans un instant avant de réessayer." });
+    return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas changé ton offre : rien n'a changé, rien n'a été prélevé. Réessaie dans un instant." });
+  }
   const relu = planDeLAbonnement(r.data, optsPlan());
   return repondre(res, 200, { ok: true, plan: relu.plan || cible });
 }

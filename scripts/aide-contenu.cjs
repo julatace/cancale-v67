@@ -9,19 +9,13 @@ const ARTICLES = [
   {
     slug: 'extension', titre: 'Installer l’extension (Chrome, Orion)',
     resume: 'La petite extension qui lit tes pages Vinted et les range dans VRM.',
-    mots: 'chrome edge brave opera orion iphone ipad extension installer zip dossier mode développeur mise à jour recharger',
+    mots: 'chrome edge brave opera orion iphone ipad extension installer ajouter mise à jour recharger',
     chapo: 'VRM ne va rien chercher tout seul sur Vinted. Une petite extension, installée dans ton navigateur, lit tes pages quand tu y passes et range tout dans VRM. Elle ne touche jamais à ton mot de passe Vinted.',
     blocs: [
       { titre: 'Sur ordinateur : Chrome, Edge, Brave ou Opera', id: 'chrome' },
-      { etapes: [
-        'Télécharge l’extension : [VRM-extension.zip](/VRM-extension.zip).',
-        'Ouvre le fichier pour le décompresser : tu obtiens **un dossier** « VRM-extension ». Range-le où il ne bougera plus.',
-        'Ouvre la page des extensions : `chrome://extensions` dans Chrome (`edge://extensions` dans Edge).',
-        'Allume l’interrupteur **Mode développeur**, en haut à droite. C’est normal : l’extension n’est pas sur le magasin.',
-        'Clique **Charger l’extension non empaquetée** et choisis le dossier « VRM-extension ».',
-        'Touche l’icône de l’extension, puis **Compte VRM** : ton e-mail et ton mot de passe **VRM** (jamais ceux de Vinted).',
-        'Ouvre vinted.fr dans ce même navigateur, connecté sur ton compte : la lecture commence.',
-      ] },
+      // (12 déc., Julien : « ne fais pas ces tutos pour installer l'extension ») : UN bouton, aucun pas à pas.
+      '[Ajouter l’extension](@extension)',
+      'Puis touche son icône, connecte-toi avec ton compte **VRM** (jamais celui de Vinted) et ouvre vinted.fr dans ce navigateur.',
       { note: 'Une mise à jour se fait en remplaçant le dossier par le nouveau (même nom, même endroit), puis en touchant ⟳ sur la carte VRM de `chrome://extensions`. Sans ⟳, le navigateur garde l’ancien code.', titreNote: 'Mettre à jour.' },
       { note: 'L’extension agit seulement au nom du compte connecté dans l’onglet, une requête à la fois, et jamais plus de 50 gestes par heure et par compte.', titreNote: 'Ce qu’elle s’interdit.' },
       { titre: 'Sur iPhone et iPad : Orion', id: 'orion' },
@@ -185,9 +179,9 @@ const ARTICLES = [
   },
   {
     slug: 'abonnement', titre: 'L’abonnement',
-    resume: 'Solo 16,99 €, Pro 19,99 € par mois, 7 jours d’essai, sans engagement.',
+    resume: 'Solo 16,99 €, Pro 19,99 € par mois, 3 jours d’essai, sans engagement.',
     mots: 'abonnement prix payer carte stripe essai gratuit résilier facture sans engagement remboursement solo pro flou extrait',
-    chapo: '**Solo : 16,99 € par mois** (un compte vendeur par plateforme, comptes d’achat illimités). **Pro : 19,99 € par mois** (comptes vendeurs illimités). **7 jours d’essai gratuit** la première fois. Sans engagement.',
+    chapo: '**Solo : 16,99 € par mois** (un compte vendeur par plateforme, comptes d’achat illimités). **Pro : 19,99 € par mois** (comptes vendeurs illimités). **3 jours d’essai gratuit** la première fois. Sans engagement.',
     blocs: [
       'Tant que VRM est offert sur ton installation, l’écran **Paramètres → Mon compte → Mon abonnement** le dit : rien à payer.',
       { liste: [
@@ -449,14 +443,14 @@ const ETAPES_ECRANS = {
     'Donne le N° de la paire : son prix devient son coût.',
   ],
   emails: [
-    'Paramètres → Mes plateformes : prends ton adresse VRM.',
+    'Paramètres → Plateformes → Mon adresse VRM : prends-la.',
     'Dans ta messagerie, fais suivre les e-mails de tes plateformes.',
     'Ils arrivent ici rangés : codes, bordereaux, ventes.',
   ],
   compta: [
     'Résumé : vendu, reçu, bénéfice et à déclarer.',
     'Choisis ton régime une fois : rien n’est deviné.',
-    'Déclarer : le montant du mois, daté au versement.',
+    'Déclarer : le montant du mois, daté à l’argent reçu.',
     'Après ta déclaration, touche « J’ai déclaré ce mois ».',
   ],
   dashboard: [

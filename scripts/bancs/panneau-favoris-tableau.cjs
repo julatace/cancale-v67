@@ -234,7 +234,7 @@ const lireV = (pg) => pg.evaluate(() => {
     actions: Object.fromEntries(rangs.map((li) => { const a = li.querySelector(':scope > .tr6 > .act6'); return [li.getAttribute('data-fav-qui'), a ? Array.from(a.querySelectorAll('button')).filter(vis).map((b) => b.hasAttribute('data-fav6-un') ? 'envoyer' : b.hasAttribute('data-fav6-reprendre') ? 'reprendre' : 'autre').join(',') + (a.querySelector('[data-fav6-fait]') ? 'fait' : '') : null]; })),
     boutonsEtat: rangs.reduce((n, li) => n + li.querySelectorAll('.cel6[data-col="etat"] [data-fav6-un]').length, 0),
     // l'action est à DROITE de l'état (ordinateur) ou de l'article (téléphone)
-    aDroite: rangs.filter((li) => li.querySelector('[data-fav6-un]')).every((li) => { const b = li.querySelector('[data-fav6-un]').getBoundingClientRect(), t = li.querySelector('.art6 .ti').getBoundingClientRect(); return b.left >= t.right - 1; }),
+    aDroite: rangs.filter((li) => vis(li.querySelector('[data-fav6-un], [data-fav6-fait]'))).every((li) => { const b = li.querySelector('[data-fav6-un], [data-fav6-fait]').getBoundingClientRect(), t = li.querySelector('.art6 .ti').getBoundingClientRect(); return b.left >= t.right - 1; }),
     pct: Object.fromEntries(rangs.map((li) => { const o = li.querySelector('[data-fav-offre6]'); return [li.getAttribute('data-fav-qui'), o ? (o.getAttribute('data-pct') || '') + '|' + o.textContent.replace(/\s+/g, ' ').trim() : '']; })),
     // une phrase visible, le reste sous « Pourquoi ? »
     pourquoi: pq ? { ouvert: pq.open, phrase: (pq.querySelector('summary') || {}).textContent || '', unique: vis(q('[data-fav6-uniques]')), sur: vis(q('[data-fav6-sur]')), avert: vis(q('[data-fav6-avertissement]')) } : null,
@@ -300,12 +300,12 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       dit(COCHABLES.every((id) => a.cases[a.ids.indexOf(id)]) && a.ids.filter((id, i) => a.cases[i]).length === COCHABLES.length, `${T} : une case seulement sur les favoris pas encore contactés`, '');
       // T3 : 7000 (achat 30 ⇒ plancher 33) offre ; 7001 (mini 46) offre ; 7002 (ni mini ni achat) sans offre ; f3 = 7003 offre 40 < mini 48 ⇒ sans offre.
       dit(a.offres.f0 === 'oui:49.5' && a.offres.f1 === 'oui:54' && a.offres.f2 === 'oui:58.5' && a.offres.f3 === 'remontee:48' && a.offres.f4 === '', `${T} : 5.410.8 : l’offre part toujours ; sans plancher au % réglé (58,50 €) ; sous le prix mini ⇒ REMONTÉE (48 €), jamais dessous`, JSON.stringify([a.offres.f0, a.offres.f1, a.offres.f2, a.offres.f3, a.offres.f4]));
-      dit(a.segs.join(' ') === `tous:22* nouveaux:${COCHABLES.length + 2} envoyes:2 ignores:1` && a.un === COCHABLES.length, `${T} : segments Tous · Pas encore contactés · Envoyés · Vendus/Vinted, avec leurs nombres ; « Envoyer » sur chaque favori à contacter (${a.un})`, a.segs.join(' '));
-      dit(/relit chaque article au moment d’envoyer/.test(a.avert) && a.un > 0, `${T} : 5.455.6 : dressing ancien ⇒ DIT au-dessus de la liste, et la liste reste envoyable`, a.avert);
+      dit(a.segs.join(' ') === `tous:22* nouveaux:${COCHABLES.length + 2} envoyes:2 ignores:1` && a.un === 0 && a.cases.filter(Boolean).length === COCHABLES.length, `${T} : segments Tous · Pas encore contactés · Envoyés · Vendus/Vinted, avec leurs nombres ; une case sur chaque favori à contacter, plus d’« Envoyer » par rangée (12 déc., panneau simple : on coche, puis UN « Envoyer à N »)`, a.segs.join(' '));
+      dit(/relit chaque article au moment d’envoyer/.test(a.avert) && a.cases.some(Boolean), `${T} : 5.455.6 : dressing ancien ⇒ DIT au-dessus de la liste, et la liste reste envoyable`, a.avert);
       dit(!a.debord && !a.petits.length, `${T} : rien ne déborde, cibles ≥ 44 px`, JSON.stringify({ d: a.debord, p: a.petits.slice(0, 6) }));
       { const v = await lireV(t.pg);
-        dit(COCHABLES.every((id) => v.actions[id] === 'envoyer') && ['f4', 'f7'].every((id) => v.actions[id] === 'fait') && v.actions.f12 === '' && v.boutonsEtat === 0 && v.aDroite,
-          `${T} : V1 — UNE action par rangée, dans sa colonne à droite (« Envoyer » à contacter, une coche si envoyé, rien sinon) ; plus de bouton dans l'état`, JSON.stringify({ a: v.actions, e: v.boutonsEtat, d: v.aDroite }));
+        dit(COCHABLES.every((id) => v.actions[id] === '') && ['f4', 'f7'].every((id) => v.actions[id] === 'fait') && v.actions.f12 === '' && v.boutonsEtat === 0 && v.aDroite,
+          `${T} : V1 — UNE action par rangée, dans sa colonne à droite (une coche si envoyé, rien sinon ; plus d’« Envoyer » par rangée depuis le 12 déc.) ; plus de bouton dans l'état`, JSON.stringify({ a: v.actions, e: v.boutonsEtat, d: v.aDroite }));
         dit(/^10\|−10 % offre 49,50 €$/.test(v.pct.f0) && /^10\|−10 % offre 54 €$/.test(v.pct.f1) && /^31\|−31 % offre 48 € prix mini$/.test(v.pct.f3) && v.pct.f4 === '',
           `${T} : V2 — l'offre se lit « −10 % offre 49,50 € » (le % réel sur le prix montré ; remontée ⇒ « prix mini »)`, JSON.stringify([v.pct.f0, v.pct.f1, v.pct.f3, v.pct.f4]));
         dit(v.pourquoi && !v.pourquoi.ouvert && /Écris à ceux qui aiment tes articles/.test(v.pourquoi.phrase) && /Pourquoi \?/.test(v.pourquoi.phrase) && !v.pourquoi.unique && !v.pourquoi.sur && !v.pourquoi.avert && v.notesVisibles === 0,
@@ -343,9 +343,11 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
           await t.pg.evaluate(({ tO, tM }) => { const e = JSON.parse(JSON.stringify(window.__etat || window.__etatBase)); e.site.favoris.faits = { f7: { o: tO, px: 49.5, m: tM, v: 2 } }; window.__etatBase.site.favoris.faits = e.site.favoris.faits; window.__etat = e; for (const l of window.__ecoutes || []) try { l({ vrmFavorisCarte: { newValue: e.site.favoris.file || null } }, 'local'); } catch (_) {} }, { tO, tM });
           await t.pg.waitForTimeout(450); await t.pg.evaluate(() => { const el = document.getElementById('vrm-badge').shadowRoot.querySelector('.fav6'); if (el) el.scrollIntoView({ block: 'start' }); }); }
         const un = COCHABLES[0];
-        await clic(t.pg, `[data-fav6-un="${un}"]`); await t.pg.waitForTimeout(400);
+        // 12 déc. (panneau simple, Julien : « des cases, UN seul Envoyer à N ») : un favori seul = SA case, puis « Envoyer à 1 favori ».
+        await clic(t.pg, `.fav6-table li[data-fav-qui="${un}"] input[data-fav-coche]`); await t.pg.waitForTimeout(200);
+        await clic(t.pg, '[data-fav-envoyer]'); await t.pg.waitForTimeout(400);
         const f = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { feuille: !!r.querySelector('.fav6-feuille[data-fav6-feuille="confirmer"]'), n: (r.querySelector('[data-fav-coches]') || {}).getAttribute ? r.querySelector('[data-fav-coches]').getAttribute('data-fav-coches') : null, partis: window.__envoyes.filter((m) => m.action === 'favorisCarte' && m.quoi === 'lancer').length }; });
-        dit(f.feuille && f.partis === 0, `${T} : « Envoyer » sur une rangée ⇒ la confirmation de CE favori, rien n'est parti avant « Confirmer »`, JSON.stringify(f));
+        dit(f.feuille && f.partis === 0 && f.n === '1', `${T} : SA case puis « Envoyer à 1 favori » ⇒ la confirmation de CE favori, rien n'est parti avant « Confirmer »`, JSON.stringify(f));
         await cap(t.pg, N('1b-envoyer-un'));
         // 5.459.2 (Julien, 29 nov. : « Tout arrêter » posé, « Envoyer » refusé et AUCUN bouton pour reprendre) :
         //    le refus `tout-arrete` met « Reprendre et envoyer » sur SA rangée ; un toucher lève l'arrêt et rouvre l'envoi de CE favori.
@@ -436,48 +438,9 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       dit(!t.erreurs.length && !t2.erreurs.length, `${T} : aucune erreur de page`, JSON.stringify(t.erreurs.concat(t2.erreurs)));
     });
     await t2.ctx.close();
-    // ── C (5.472) : Favoris → Statistiques → « Quel message vend le mieux » ──
-    const t3 = await ouvrir(nav, Object.assign({}, o, { AP: AP2 }));
-    await t3.pg.evaluate((e) => { window.__etatBase = e; }, ETAT);
-    await essaie(T + ' classement', async () => {
-      await t3.pg.evaluate((v) => { window.__ventesFav = v; }, VENTES_CL(true));
-      await montrer(t3.pg, o.mobile); await clic(t3.pg, '.side6 [data-onglet-b="favoris"]'); await t3.pg.waitForTimeout(400);
-      await clic(t3.pg, '[data-fav6-stats]'); await t3.pg.waitForTimeout(500);
-      let c = await lireC(t3.pg);
-      const L = (k) => c.lignes.find((l) => l.cle === k && l.g === 'un') || {};
-      dit(c.lu === 'lu' && c.verdicts[0] === 'meilleure|« Message 1 » vend le mieux', `${T} : C1 — une phrase : « « Message 1 » vend le mieux »`, JSON.stringify(c.verdicts));
-      dit(L('a1').rang === '1' && L('a1').m && L('a1').taux === '25' && L('a1').env === '40' && L('a1').ven === '10' && /Message 1\s*Meilleur/.test(L('a1').t) && /Bonjour \{pseudo\}, une offre/.test(L('a1').t) && /25 %/.test(L('a1').t) && /10 ventes sur 40 envoyés/.test(L('a1').t),
-        `${T} : C2 — « Message 1 » 1er, marqué « Meilleur », son texte, « 25 % » et « 10 ventes sur 40 envoyés »`, JSON.stringify(L('a1')));
-      dit(L('a2').rang === '2' && !L('a2').m && L('a3').rang === '' && L('a3').taux === '' && /pas assez/.test(L('a3').t) && /2 ventes sur 8 envoyés/.test(L('a3').t),
-        `${T} : C2 — « Message 2 » 2e ; « Message 3 » (8 envois) : « pas assez », sans rang, sa couverture dite`, JSON.stringify([L('a2'), L('a3')]));
-      const off = c.lignes.filter((l) => l.g === 'offre'), inc = off.find((l) => l.cle === 'inconnu') || {};
-      dit(c.verdicts[1] === 'meilleure|« −10 % » vend le mieux' && off[0] && off[0].cle === '10' && off[0].m && inc.rang === '' && !inc.m && /% pas noté/.test(inc.t), `${T} : C3 — par réduction : « −10 % » vend le mieux ; « % pas noté » montré sans rang`, JSON.stringify(off));
-      dit(c.pq.length === 2 && c.pq.every((d) => !d.ouvert && !d.regle) && c.pq[0].couv === '88', `${T} : C4 — la règle et la couverture (« sur 88 envoyés ») sous « Pourquoi ? », fermé`, JSON.stringify(c.pq));
-      dit(c.phrases.length === 2 && c.phrases.every((x) => x.split(/\s+/).length <= 8), `${T} : C4 — une phrase visible par bloc, 8 mots au plus`, JSON.stringify(c.phrases));
-      dit(!c.petits.length && !c.debord, `${T} : C — cibles ≥ 44 px, rien ne déborde`, JSON.stringify({ p: c.petits, d: c.debord }));
-      await cap(t3.pg, N('C-classement'));
-      await clic(t3.pg, '[data-fcl-pourquoi="un"] > summary'); c = await lireC(t3.pg);
-      dit(c.pq[0].ouvert && c.pq[0].regle, `${T} : C4 — « Pourquoi ? » ouvert : la règle (identité, 14 j, 20 envois, 3 ventes, test à 95 %) et la couverture`, JSON.stringify(c.pq));
-      await cap(t3.pg, N('C-pourquoi'));
-      await clic(t3.pg, '[data-fcl-pourquoi="un"] > summary');
-      // C5 : « Garder la meilleure » ⇒ SA question, rien n'est parti ; Annuler ⇒ rien ; « Oui, garder » ⇒ UN geste confirmé.
-      dit(c.garder && c.garder.g === 'un' && c.garder.cle === 'a1' && c.garder.vis, `${T} : C5 — « Garder la meilleure » sur le bloc qui a un gagnant`, JSON.stringify(c.garder));
-      await clic(t3.pg, '[data-fcl-garder]'); c = await lireC(t3.pg);
-      dit(/Garder « Message 1 » seul \? Les 2 autres passent en réserve/.test(c.question) && c.envoisGarder.length === 0 && c.pleins === 1, `${T} : C5 — la question d'abord (« Les 2 autres passent en réserve ») ; rien n'est parti`, JSON.stringify({ q: c.question, e: c.envoisGarder.length, p: c.pleins }));
-      await cap(t3.pg, N('C-question'));
-      await clic(t3.pg, '[data-fcl-non]'); c = await lireC(t3.pg);
-      dit(!c.question && c.envoisGarder.length === 0 && c.garder, `${T} : C5 — « Annuler » : la question part, rien n'est envoyé`, JSON.stringify({ q: c.question, e: c.envoisGarder.length }));
-      await clic(t3.pg, '[data-fcl-garder]'); await clic(t3.pg, '[data-fcl-oui]'); await t3.pg.waitForTimeout(300); c = await lireC(t3.pg);
-      dit(c.envoisGarder.length === 1 && c.envoisGarder[0].confirme === true && c.envoisGarder[0].groupe === 'un' && c.envoisGarder[0].cle === 'a1' && c.envoisGarder[0].jours === 30 && c.etat === 'ok',
-        `${T} : C5 — « Oui, garder » : UN geste confirmé (groupe, version, période), « Gardé » dit`, JSON.stringify({ e: c.envoisGarder, etat: c.etat }));
-      // C6 : trop peu ⇒ « Pas assez pour conclure », aucun « Meilleur », aucun bouton.
-      await t3.pg.evaluate((v) => { window.__ventesFav = v; }, VENTES_CL(false));
-      await clic(t3.pg, '[data-fav-st-jours="7"]'); await t3.pg.waitForTimeout(400); c = await lireC(t3.pg);
-      dit(c.verdicts[0] === 'non|Pas assez pour conclure' && c.lignes.every((l) => !l.m && l.rang === '') && !c.garder, `${T} : C6 — 12 et 10 envois : « Pas assez pour conclure », aucun rang, aucun « Meilleur », pas de bouton`, JSON.stringify({ v: c.verdicts, l: c.lignes, g: c.garder }));
-      await cap(t3.pg, N('C-pas-assez'));
-      dit(!t3.erreurs.length, `${T} : C — aucune erreur de page`, JSON.stringify(t3.erreurs));
-    });
-    await t3.ctx.close();
+    // ── C (5.472) « Quel message vend le mieux » : RETIRÉ le 12 déc. (panneau simple, décision de Julien : « retire
+    //    Statistiques » des Favoris). Le bouton `[data-fav6-stats]` n'existe plus, l'écran n'est plus joignable :
+    //    il n'y a plus rien à juger ici. La réserve des versions (C7, ci-dessous) reste, dans les réglages des favoris.
     // ── C7 (5.472) : la RÉSERVE dans Réglages — montrée, « Remettre » la rend au groupe, « Enregistrer » l'écrit ──
     const L7 = JSON.parse(JSON.stringify(LISTES));
     L7.automatisations.bleam.favMessages = { actif: false, v: 1, un: [{ id: 'ua', texte: 'Bonjour {pseudo}, une offre rien que pour toi.' }], lot: [], regles: [], reserve: [{ id: 'zz', texte: 'Salut {pseudo} ! Je te fais un prix.', g: 'un' }] };

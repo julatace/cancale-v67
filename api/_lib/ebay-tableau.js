@@ -354,6 +354,8 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
   // Une lecture ratée : la RAISON d'abord (signature, droit, eBay muet), jamais « vide ».
   const raison = (r, quoi, signer) => {
     if (signer && refusSignature(r)) return { raison: signe() ? 'signature-refusee' : 'signature', erreur: signe() ? `eBay a refusé la signature de VRM pour ${quoi}.` : `eBay exige une signature numérique pour ${quoi} (vendeurs de l'Union européenne) — elle n'est pas encore posée sur VRM.` };
+    // (12 déc., lot ebay) eBay plafonne les appels de VRM : dit (« quota »), jamais « eBay n'a pas rendu… ».
+    if (r.status === 429) return { raison: 'quota', erreur: `eBay limite pour l'instant les demandes de VRM : ${quoi} n'a pas été lu. Réessaie dans une heure.` };
     if (r.status === 401 || r.status === 403) return { raison: 'scope', erreur: `eBay n'a pas autorisé VRM à lire ${quoi}. Reconnecte ton compte eBay pour donner ce droit.` };
     if (r.status === 0) return { raison: 'injoignable', erreur: 'eBay injoignable.' };
     return { raison: 'pas-su', erreur: `eBay n'a pas rendu ${quoi}.` };
@@ -370,7 +372,7 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
     ]);
     const out = { solde: null, versements: null, transactions: null, raison: null, erreur: null };
     if (s.ok) out.solde = soldeEbay(s.data); else Object.assign(out, (() => { const x = raison(s, 'ton solde eBay', true); return { raison: x.raison, erreur: x.erreur }; })());
-    if (p.ok) out.versements = versementsEbay(p.data); else if (!out.raison) { const x = raison(p, 'tes versements eBay', true); out.raison = x.raison; out.erreur = x.erreur; }
+    if (p.ok) out.versements = versementsEbay(p.data); else if (!out.raison) { const x = raison(p, 'tes virements eBay', true); out.raison = x.raison; out.erreur = x.erreur; }
     if (leger || out.raison) return out;
     const tr = [];
     let url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionDate:' + plage)}&limit=200`;
@@ -412,7 +414,7 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
     const solde = s.ok ? soldeEbay(s.data) : null;
     if (!solde) { const x = s.ok ? { raison: 'illisible', erreur: "Réponse d'eBay illisible pour ton solde." } : raison(s, 'ton solde eBay', true); return { status: 200, body: { ok: false, reason: x.raison, error: x.erreur } }; }
     const versements = p.ok ? versementsEbay(p.data) : null;
-    const koVersements = versements ? null : (p.ok ? { raison: 'illisible', erreur: "Réponse d'eBay illisible pour tes versements." } : raison(p, 'tes versements eBay', true));
+    const koVersements = versements ? null : (p.ok ? { raison: 'illisible', erreur: "Réponse d'eBay illisible pour tes virements." } : raison(p, 'tes virements eBay', true));
     let retenues = [], koRetenues = null, url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionStatus:{FUNDS_ON_HOLD}')}&limit=200`;
     for (let page = 0; page < 3 && url; page++) {
       const r = await json(url, a.token, { signer: true });

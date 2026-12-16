@@ -2,11 +2,12 @@
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { avecSuiviDuSujet, sortiParSuivi } from '../../api/_lib/suivi-colis.js';
 import React, { Suspense } from 'react';
-import { texteDuCartouche } from '../impression/tampons.js';
-import { tr as trEq } from '../i18n/index.js';   // (5 déc.) l'état d'un bordereau sans N° (« Sans N° »), jamais le titre seul
+import { texteDuCartouche, etiquetteSansNum } from '../impression/tampons.js';
+import { tr as trEq } from '../i18n/index.js';   // (14 déc.) un bordereau sans N° : « <titre> · N° ? » (etiquetteSansNum)
 import { estAVerifier, GARDE_MAX_J } from '../../api/_lib/retrait-colis.js';
 import { C, CARRIERS, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, LignePanne, Operations, PhotoVinted, SUPABASE_URL, THEMES, TeteEquipe, aExpedier, boiteEquipe, cadreEquipe, cleanLieu, codeRetrait, enTeteSession, etatColisEmail, finsColis, isAtRelayStatus, joursAvant, libererOngletPdf, lirePdfLigne, messagePdfManquant, orderPhoto, ouvrirPdfOnglet, posePrefsImpression, qrImage, reclassifyTrack, sbAuth, tamponPourPage, tamponnerBordereau } from '../App.jsx';
 import { prefixeLike } from '../motifLike.js';
+import { tr } from '../i18n/index.js';
 
 
 // ⟦← App.jsx #1⟧
@@ -62,7 +63,7 @@ async function imprimerBordereauEquipe(vendeur, row, numero, titre) {
     const PL = await import('pdf-lib');
     const pdf = await PL.PDFDocument.load(lu.octets);
     // (16 nov.) Le réglage des tampons (`vrm_tampons`) vaut aussi pour l'aide : contenu, taille, places.
-    const tp = tamponPourPage(PL, pdf, {}), ct = texteDuCartouche(tp.contenu, { numero: numero || '', titre: titre || '', sansNum: trEq('tampons.apx.sansNum') });
+    const tp = tamponPourPage(PL, pdf, {}), ct = texteDuCartouche(tp.contenu, { numero: numero || '', titre: titre || '', sansNum: etiquetteSansNum(titre, { avec: (t) => trEq('tampons.apx.titreNumQ', { titre: t }), seul: trEq('tampons.apx.numQ') }) });
     await tamponnerBordereau(PL, pdf, { numero: ct.numero, titre: ct.titre, choix: tp.choix, tampon: tp.tampon });
     posePrefsImpression(PL, pdf);
     const url = URL.createObjectURL(new Blob([await pdf.save()], { type: 'application/pdf' }));
@@ -157,7 +158,7 @@ function ColisEquipe({ vendeur, de, onPropre }) {
             {code
               ? <div className="vrm-sensible" data-stream-type="code" data-equipe-code={k} style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '.06em', marginTop: 8 }}>{code}</div>
               : <div style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>{d.relais === null ? 'Code pas encore vérifié' : 'Code pas encore lu — il est dans la conversation Vinted de cet achat.'}</div>}
-            {qr && <PhotoVinted src={qr} alt="QR de retrait" style={{ width: 140, height: 140, objectFit: 'contain', marginTop: 8, background: '#fff', borderRadius: 8 }}/>}
+            {qr && <PhotoVinted src={qr} alt={tr('v2.passe.qr')} style={{ width: 140, height: 140, objectFit: 'contain', marginTop: 8, background: '#fff', borderRadius: 8 }}/>}
           </div>
         );
       })}
@@ -172,7 +173,7 @@ function ColisEquipe({ vendeur, de, onPropre }) {
                   la date se lit comme sur l'écran Achats ; illisible ⇒ rien. */}
               {joursAvant(t.limite) != null && <div data-equipe-limite="" style={{ fontSize: 13, color: C.muted, marginTop: 3 }}>à retirer avant le {new Date(String(t.limite) + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</div>}
               {code ? <div className="vrm-sensible" data-stream-type="code" style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '.06em', marginTop: 8 }}>{code}</div> : null}
-              {qr && <PhotoVinted src={qr} alt="QR de retrait" style={{ width: 140, height: 140, objectFit: 'contain', marginTop: 8, background: '#fff', borderRadius: 8 }}/>}
+              {qr && <PhotoVinted src={qr} alt={tr('v2.passe.qr')} style={{ width: 140, height: 140, objectFit: 'contain', marginTop: 8, background: '#fff', borderRadius: 8 }}/>}
             </div>
           );
         })}
@@ -190,7 +191,7 @@ function ColisEquipe({ vendeur, de, onPropre }) {
               <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{(CARRIERS[t.carrier] && CARRIERS[t.carrier].name) || 'Transporteur'}{t.lieu ? ` · ${cleanLieu(t.lieu).nom || t.lieu}` : ''}</div>
               <div style={{ fontSize: 13, color: C.warn, marginTop: 3 }}>{raison}{t.suivi ? ` · n° ${t.suivi}` : ''}</div>
               {code ? <div className="vrm-sensible" data-stream-type="code" style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '.06em', marginTop: 8 }}>{code}</div> : null}
-              {qr && <PhotoVinted src={qr} alt="QR de retrait" style={{ width: 140, height: 140, objectFit: 'contain', marginTop: 8, background: '#fff', borderRadius: 8 }}/>}
+              {qr && <PhotoVinted src={qr} alt={tr('v2.passe.qr')} style={{ width: 140, height: 140, objectFit: 'contain', marginTop: 8, background: '#fff', borderRadius: 8 }}/>}
             </div>
           );
         })}

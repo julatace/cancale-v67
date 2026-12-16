@@ -7,6 +7,7 @@ import { ICON_PATHS } from 'vrm-icones-app';
 import { ajouterSourceApp } from '../../src/i18n/index.js';
 import frNatif from '../../src/i18n/langues/fr/natif.js';
 import frEA from '../../src/i18n/langues/fr/enAttente.js';
+import frATV from '../../src/i18n/langues/fr/atelierVente.js';   // (14 déc., publier-article) « Suivre la publication », l'état d'une publication
 import frClarte from '../../src/i18n/langues/fr/styleClarte.js';   // « Pourquoi ? » (natif.pourquoi), comme dans l'app
 import { poserIcone } from '../../src/natif/index.js';
 import { Groupe, Rangee } from '../../src/natif/index.js';
@@ -17,7 +18,7 @@ import frAvant from '../../src/i18n/langues/fr/avantPublier.js';
 import frParcours from '../../src/i18n/langues/fr/parcoursAttente.js';   // (3 déc., lot photos-parcours) la frise, l'aperçu
 import { poserOutilsAchat } from '../../src/publier/outilsAchat.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frClarte); ajouterSourceApp(frAvant); ajouterSourceApp(frParcours);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frClarte); ajouterSourceApp(frAvant); ajouterSourceApp(frParcours);
 {
   const achats = [...Array.from({ length: 6 }, (_, i) => ({ transaction_id: String(9000000 + i), title: 'Adidas Samba OG noir 40', date: new Date(Date.UTC(2026, 10, 20 - i)).toISOString(), price: { amount: '40.00', currency_code: 'EUR' }, status: 'Commande finalisée' })),
     { transaction_id: '9100001', title: 'Asics Gel-Kayano 14 argent 43', date: '2026-10-28T10:00:00Z', price: { amount: '61.50', currency_code: 'EUR' }, status: 'Commande finalisée' }];

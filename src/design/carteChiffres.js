@@ -86,15 +86,15 @@ export const AIDE_CHIFFRES = {
   vendu: 'Tes ventes de la période, à la date de la vente, sur tous tes sites. Les annulées et les comptes que tu as écartés ne comptent pas.',
   ventes: 'Le nombre de ces mêmes ventes (la règle de « vendu »).',
   panier: 'Le montant moyen de tes ventes des 30 derniers jours.',
-  recu: 'L’argent versé par tes sites, au jour du versement : c’est ce que tu déclares. Une vente finalisée dont la date de versement n’est pas encore lue n’est dans aucun mois — l’extension récupère ces dates toute seule, onglet vinted.fr ouvert.',
+  recu: 'L’argent reçu par tes sites, au jour où l’argent est reçu : c’est ce que tu déclares. Une vente finalisée dont la date de réception n’est pas encore lue n’est dans aucun mois — l’extension récupère ces dates toute seule, onglet vinted.fr ouvert.',
   benefice: 'Tes ventes finalisées moins leurs prix d’achat, les frais, tes dépenses et l’URSSAF : le calcul de Compta.',
   brut: 'Tes ventes finalisées moins leurs prix d’achat — sans dépenses ni URSSAF.',
   declarer: 'Le chiffre d’affaires à déclarer à l’URSSAF : l’argent reçu (le calcul de Compta).',
   urssaf: CHIFFRES.urssaf.titre,
-  finalisees: 'Tes ventes finalisées sur la période (Compta).',
+  finalisees: 'Tes ventes finalisées sur la période : comptées le jour où l’argent est reçu, pas le jour de la vente.',
   aposter: 'Les colis à envoyer (tous tes sites), en tête de Ventes : touche pour les imprimer.',
   retirer: 'Les colis à aller chercher, en tête d’Achats (e-mails des transporteurs et suivis Vinted).',
-  attente: 'L’argent que tes sites te doivent encore : les ventes en cours, pas encore versées.',
+  attente: 'L’argent que tes sites te doivent encore : les ventes en cours, en attente.',
   dispo: 'Le solde disponible de ton porte-monnaie Vinted, relu par l’extension.',
   enligne: 'Tes annonces en ligne, d’après la dernière lecture complète de ton dressing (de moins de 24 h).',
   masquees: CHIFFRES.masquees.titre,
@@ -397,8 +397,15 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
   if (id === 'brut' || id === 'finalisees') {
     const pub = S.joursBenef;
     if (!pub || !pub.jours) return vide(S.etatBenef === 'encours' ? 'encours' : 'publication', { p });
+    // (14 déc., argent-recu-encaissement — Julien : « c'est à chaque fois qu'une vente est finalisée en décembre, pas que la
+    // vente est faite ») « Ventes finalisées » d'une période = celles dont l'argent est VERSÉ dans la période (`versees`, au jour
+    // du versement), jamais celles VENDUES dans la période. Publication sans `versees` ⇒ « — » (pas su), jamais le jour de la vente.
+    if (id === 'finalisees') {
+      if (!pub.versees || typeof pub.versees !== 'object') return vide('publication', { p });
+      const RV = regles.beneficeDesJours(pub.versees, new Date(B.de), new Date(B.a == null ? maintenant + 86400000 : B.a));
+      return { valeur: RV.n, partiel: false, manque: [], hors: '', p, raison: '' };
+    }
     const R = regles.beneficeDesJours(pub.jours, new Date(B.de), new Date(B.a == null ? maintenant + 86400000 : B.a));
-    if (id === 'finalisees') return { valeur: R.n, partiel: false, manque: [], hors: '', p, raison: '' };
     const CB = regles.chiffreBrut(R);
     // (22 nov., bugs-totale) Les ventes EN COURS publiées à part (`pub.encours`, la même règle) : le brut et l'après-frais
     // des ventes FAITES (finalisées + en cours) de la période, pour Ma journée (une vente du jour n'est jamais finalisée le
@@ -505,7 +512,7 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
     if (U && U.hors) return vide('hors', { hors: U.hors });
     if (!U || U.apayer == null) return vide(S.enPreparation && S.enPreparation.urssaf ? 'encours' : 'absente');
     if (U.partiel && !(U.apayer > 0)) return vide('partiel');
-    return { valeur: U.apayer, partiel: !!U.partiel, manque: U.partiel ? ['période pas finie ou dates de versement en lecture'] : [], hors: '', p: null, raison: '', echeance: U.label || '' };
+    return { valeur: U.apayer, partiel: !!U.partiel, manque: U.partiel ? ['période pas finie ou dates de réception en lecture'] : [], hors: '', p: null, raison: '', echeance: U.label || '' };
   }
   if (id === 'dorment') {
     const pub = S.dorment;

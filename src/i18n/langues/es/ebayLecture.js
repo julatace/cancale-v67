@@ -6,7 +6,7 @@ export default {
   "ebc.muet.detail": "{comptes} · última lectura {quand}. Toca para reintentar.",
   "ebc.muet.jamais": "{comptes} · ninguna lectura correcta. Toca para reintentar.",
   "ebc.enCours": "Leyendo eBay…",
-  "ebc.pourquoi": "Mientras eBay rechace la conexión, VRM no ve tus ventas, mensajes ni ofertas de eBay. Ocurre cuando cambia la contraseña de eBay o se retira el acceso de VRM. Reconectar lleva un minuto: Ajustes → Cuentas eBay → «Conectar», con la misma cuenta.",
+  "ebc.pourquoi": "Mientras eBay rechace la conexión, VRM no ve tus ventas, mensajes ni ofertas de eBay. Ocurre cuando cambia la contraseña de eBay o se retira el acceso de VRM. Reconectar lleva un minuto: Ajustes → Plataformas → Cuentas de eBay → «Conectar», con la misma cuenta.",
   "ebf.titre": "Mis favoritos de eBay",
   "ebf.aide": "Los artículos que sigues en eBay, leídos ahora. Desde aquí no se compra nada.",
   "ebf.vide": "Ningún artículo seguido en esta cuenta de eBay.",

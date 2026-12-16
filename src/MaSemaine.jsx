@@ -77,8 +77,38 @@ function Widget({ cle, l, x, t, e = null, large = false, onClick = null, porte =
     : <div {...attrs}>{contenu}</div>;
 }
 
+// (15 déc., « Bilan du dimanche », choix de Julien) LES GESTES DE LA SEMAINE : au plus trois rangées, chacune entière se
+// touche et ouvre l'écran où le faire (src/gestesSemaine.js, la règle de la notification). Aucun geste ⇒ « Rien d'urgent »
+// SEULEMENT si tous les faits sont lus ; sinon rien n'est dit (un fait pas su n'est pas un « rien »). Neutre : pas d'ambre
+// répété, pas de reproche — un nombre en gras, le reste en clair, un chevron.
+const TEXTE_GESTE = { colis: (g) => (g.auMoins ? tr('bdim.colisAuMoins', { n: g.n }) : tr('bdim.colis', { n: g.n })),
+  prix: (g) => tr('bdim.prix', { n: g.n }), dorment: (g) => (g.auMoins ? tr('bdim.dormentAuMoins', { n: g.n }) : tr('bdim.dorment', { n: g.n })) };
+// Les icônes de l'app (`ICON_PATHS` d'App.jsx, rendues par `Icon`, passé en `Icone`) : « euro » pour l'argent, jamais « $ ».
+const ICONE_GESTE = { colis: 'box', prix: 'euro', dorment: 'sleep' };
+export function GestesSemaine({ gestes, onNav, Icone = null }) {
+  if (!gestes || (!gestes.liste.length && !gestes.sus)) return null;
+  return (
+    <section className="vrm-ms-w vrm-ms-gestes is-large" data-ms-gestes={gestes.liste.length} aria-label={tr('bdim.aria')}>
+      <span className="vrm-ms-l">{tr('bdim.titre')}</span>
+      {gestes.liste.length ? (
+        <ol className="vrm-ms-gestes-l">
+          {gestes.liste.map((g) => (
+            <li key={g.id}>
+              <button type="button" className="vrm-ms-geste" data-ms-geste={g.id} data-ms-geste-n={g.n} onClick={onNav ? () => onNav(g.cible) : undefined}>
+                <span className="vrm-ms-geste-i" data-ms-geste-icone={ICONE_GESTE[g.id]} aria-hidden="true">{Icone ? <Icone name={ICONE_GESTE[g.id]} size={20}/> : null}</span>
+                <span className="vrm-ms-geste-t">{TEXTE_GESTE[g.id](g)}</span>
+                <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true" className="vrm-ms-geste-c"><path d="M1.2 1.2 6.8 7l-5.6 5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : <small className="vrm-ms-sous" data-ms-gestes-rien="">{tr('bdim.rien')}</small>}
+    </section>
+  );
+}
+
 // `vitesse` (10 nov., lot BM) : le widget « Vitesse d'envoi » (src/VitesseEnvoi.jsx, 30 jours), passé tel quel.
-export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse = null }) {
+export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse = null, Icone = null }) {
   const { chiffres: c, ecarts: e } = M;
   const max = Math.max(0, ...M.jours.map((j) => (j.valeur > 0 ? j.valeur : 0)));
   const periode = periodeCourte(M.lundi, M.dimanche);
@@ -87,25 +117,25 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
   return (
     <div className="vrm-ms" data-ma-semaine={M.lundi} data-ms-en-cours={M.enCours ? '1' : '0'}>
       {entete}
-      <nav className="vrm-ms-nav" aria-label="Choisir la semaine">
-        <button type="button" className="vrm-ms-nav-b" aria-label="Semaine d’avant" data-ms-prec={M.lundiAvant} disabled={M.premiere} onClick={() => onSemaine && onSemaine(M.lundiAvant)}>
+      <nav className="vrm-ms-nav" aria-label={tr('td.choisirSemaine')}>
+        <button type="button" className="vrm-ms-nav-b" aria-label={tr('td.semaineAvant')} data-ms-prec={M.lundiAvant} disabled={M.premiere} onClick={() => onSemaine && onSemaine(M.lundiAvant)}>
           <svg width="9" height="15" viewBox="0 0 8 14" aria-hidden="true"><path d="M6.8 1.2 1.2 7l5.6 5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
         <div className="vrm-ms-quand">
           <b data-ms-periode={periode}>{M.enCours ? 'Cette semaine' : periode}</b>
           <span>{M.enCours ? periode : M.titre}</span>
         </div>
-        <button type="button" className="vrm-ms-nav-b" aria-label="Semaine d’après" data-ms-suiv={M.lundiApres || ''} disabled={!M.lundiApres} onClick={() => M.lundiApres && onSemaine && onSemaine(M.lundiApres)}>
+        <button type="button" className="vrm-ms-nav-b" aria-label={tr('td.semaineApres')} data-ms-suiv={M.lundiApres || ''} disabled={!M.lundiApres} onClick={() => M.lundiApres && onSemaine && onSemaine(M.lundiApres)}>
           <svg width="9" height="15" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.2 1.2 6.8 7l-5.6 5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
       </nav>
 
-      <section className="vrm-ms-w vrm-ms-hero" data-ms-chiffre="vendu" aria-label="Vendu cette semaine">
+      <section className="vrm-ms-w vrm-ms-hero" data-ms-chiffre="vendu" aria-label={tr('v4.vendu.semaine')}>
         <span className="vrm-ms-l">Vendu</span>
         <Valeur x={c.vendu} t="eur" grand/>
         {sousDe(c.vendu) ? <small className="vrm-ms-sous">{sousDe(c.vendu)}</small> : null}
         <Ecart e={e.vendu} t="eur"/>
-        <ol className="vrm-ms-barres" aria-label="Vendu par jour">
+        <ol className="vrm-ms-barres" aria-label={tr('td.venduJour')}>
           {M.jours.map((j) => (
             <li key={j.iso} className="vrm-ms-jour" data-ms-jour={j.iso} data-futur={j.futur ? '' : undefined} data-auj={j.aujourdhui ? '' : undefined}
               data-ms-jour-valeur={j.valeur == null ? '' : cents(j.valeur)}
@@ -123,10 +153,14 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
           porte={brutPorte ? 'Saisir les prix d’achat' : ''} onClick={onNav ? () => onNav('cat_ventes') : null}/>
         <Widget cle="recu" l="Reçu" x={c.recu} t="eur" e={e.recu} onClick={onNav ? () => onNav(c.recu && c.recu.valeur != null ? 'compta' : 'cat_ventes') : null}/>
         <Widget cle="colis" l="Colis envoyés" x={c.colis} t="n" e={e.colis} onClick={onNav ? () => onNav('cat_bord') : null}/>
-        <Widget cle="dorment" l={`${motsVendeur().Noms} qui dorment`} large t="n"
+        {/* (15 déc., relecture) Le nombre qui dort n'a qu'UNE place : la rangée « N articles qui dorment » de « Pour la
+            semaine » quand elle est là (elle ouvre Annonces), sinon cette tuile (« — », 0, ou une semaine ancienne). */}
+        {M.gestes && M.gestes.liste.some((g) => g.id === 'dorment') ? null : <Widget cle="dorment" l={`${motsVendeur().Noms} qui dorment`} large t="n"
           x={d.etat === 'su' ? { valeur: d.n, partiel: d.auMoins, manque: [] } : { valeur: null, hors: 'ouvre Annonces' }}
           sous="en ligne depuis plus de 30 jours"
-          onClick={onNav ? () => onNav('annonces') : null}/>
+          onClick={onNav ? () => onNav('annonces') : null}/>}
+        {/* (15 déc., « Bilan du dimanche ») vendu, bénéfice brut, ce qui dort… puis les gestes de la semaine. */}
+        <GestesSemaine gestes={M.gestes} onNav={onNav} Icone={Icone}/>
         {M.ebay && M.ebay.etat !== 'rien' ? (
           // (9 déc.) La part eBay : seulement s'il y a des ventes eBay cette semaine (ou si eBay n'a pas été lu).
           <Widget cle="ebay" l={tr('eimp.semaine.titre')} t="eur" large
@@ -148,7 +182,7 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
         {vitesse}
       </div>
       {M.ebay && M.ebay.etat !== 'rien' ? <p className="vrm-ms-pied" data-ms-ebay-hors="">{tr('eimp.semaine.hors')}</p> : null}
-      <p className="vrm-ms-pied">Vendu : jour de la vente. Reçu : jour du versement.</p>
+      <p className="vrm-ms-pied">Vendu : jour de la vente. Reçu : jour où l’argent arrive.</p>
     </div>
   );
 }

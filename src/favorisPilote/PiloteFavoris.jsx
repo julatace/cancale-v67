@@ -26,7 +26,9 @@ import { vuePilote, rebours, heureCourte, PILOTE_MAX } from './pilote.js';
 import './pilote.css';
 import { useOrdinateur } from '../natif/Coque.jsx';
 import FavorisTableau from './FavorisTableau.jsx';
+import RobotAgent from './RobotAgent.jsx';   // (15 déc., `robotfavoris`) la phrase du robot de vinted.fr, dite ici aussi
 import { lazySur } from '../chargementSur.js';
+import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
 // (8 déc., ext. 5.580 `modelestirage`) SES modèles de messages (plusieurs, au hasard ; variables au curseur ; aperçu vrai).
 const ModelesFavoris = lazySur(() => import('./ModelesFavoris.jsx'));   // un morceau qui rate : relancé, jamais un écran blanc (audit-ouverture)
 
@@ -106,6 +108,12 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const [luLe, setLuLe] = React.useState(undefined);
   const [refus, setRefus] = React.useState(null);   // (7 déc., revue n° 53) le dernier geste REFUSÉ : sa raison, dite
   const suivi = useSuiviCommande(cmd);
+  // (15 déc., reprise-partout) Le compte choisi et l'envoi SUIVI reviennent après un rechargement : la commande est RELUE dans la
+  // file (`useSuiviCommande`), jamais redéposée.
+  const listeIds = liste.map((c) => String(c.uid)).join(',');
+  useFeuilleEtat('favoris', uid && (uidChoisi || cmd) ? { uid: String(uid), cmd: cmd || '' } : null, (p) => {
+    if (!listeIds.split(',').includes(p.uid)) return false;
+    setUid(p.uid); if (p.cmd) setCmd(p.cmd); return true; }, { pret: liste.length > 0 });
 
   // ⚠️ (7 déc., lot reglages-donnees) Le compte AFFICHÉ, lu après chaque attente : une réponse arrivée pour l'ANCIEN compte
   //    (il a touché une autre pastille entre-temps) est jetée — jamais les favoris d'un compte sous le nom d'un autre.
@@ -184,7 +192,11 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
         <DuoCases cases={[{ cle: 'semaine', valeur: nSemaine, libelle: tr('v4.fav.semaine'), attrs: { 'data-fp-v4-case': 'semaine' } }, { cle: 'ecrits', valeur: nEcrits, libelle: tr('v4.fav.ecrits'), attrs: { 'data-fp-v4-case': 'ecrits' } }]}/>
         <BoutonBlanc icone={<Icon name="send" size={19}/>} onClick={peutEcrire ? () => lancer(cibles, 'fp.confirmer.envoyer') : null}
           attrs={{ 'data-fp-geste': 'envoyer', 'data-fp-permis': peutEcrire ? 'oui' : 'non', 'data-fp-v4-ecrire': String(cibles.length) }}>{cibles.length ? tr('v4.fav.ecrire', { n: cibles.length }) : tr('fp.envoyer')}</BoutonBlanc>
-        <Lab>{tr('v4.fav.aEcrire')}</Lab>
+        {/* (14 déc., simplifier 2) Un bouton éteint reste FINI (contour, texte lisible : pilote.css) et dit pourquoi, en une ligne courte. */}
+        {!peutEcrire && !p.lecture ? <p className="vfp-v4-raison" data-fp-raison={p.porte || (p.pasSu ? 'passu' : 'personne')}>{p.porte ? tr('fp.raison.' + p.porte) : p.pasSu ? tr('v4.fav.pasLus') : tr('v4.fav.personne')}</p> : null}
+        <RobotAgent presences={presences} uid={uid} Icon={Icon}/>
+        {/* (14 déc., simplifier) Le titre « À écrire » ne se pose que sur une liste (ou pendant sa lecture) : jamais sur du vide. */}
+        {vus.length || p.lecture ? <Lab>{tr('v4.fav.aEcrire')}</Lab> : null}
         {p.lecture && !vus.length ? <ListeGroupee attrs={{ 'data-fp-v4-squelette': '', 'aria-hidden': 'true' }}>{[0, 1, 2].map((i) => <LigneListe key={i} image={<VignetteV4/>} titre={<span className="n-v4-os n-v4-os-sous"/>} sous={<span className="n-v4-os n-v4-os-sous"/>}/>)}</ListeGroupee>
           : vus.length ? <ListeGroupee attrs={{ 'data-fp-liste': '' }}>{vus.map((l) => {
             const num = (nums[l.itemId] && nums[l.itemId].numero) || '';
@@ -203,7 +215,8 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
             </div>
           ) : null}
           <div className="vfp-tete" role="status" aria-live="polite">
-            <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { n: p.fait, total: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
+            {/* (15 déc., revue parfaite C) Favoris pas lus (ou en lecture) : jamais « 0 à contacter » — « rien lu » ne vaut pas « rien » (§5). */}
+            {p.total || !(p.pasSu || p.lecture) ? <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { fait: p.fait, n: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span> : null}
             {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
             {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
             {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
@@ -223,40 +236,56 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
       </section>
     );
   }
+  const comptesNoeud = liste.length > 1 ? (
+    <div className="vfp-comptes" role="group" aria-label={tr('fp.comptes')}>
+      {liste.map((c) => (
+        <button key={c.uid} type="button" className="vfp-compte" aria-pressed={String(c.uid) === uid} data-fp-compte={c.uid} onClick={() => setUid(String(c.uid))}>{c.nom || c.uid}</button>
+      ))}
+    </div>
+  ) : null;
+  // L'état de l'envoi : seulement s'il y en a un (au téléphone d'avant, le compteur vide reste) ; la raison d'un geste éteint, UNE fois.
+  const etatNoeud = (
+    <div className="vfp-tete" role="status" aria-live="polite">
+      {p.total || (!ordinateur && !(p.pasSu || p.lecture)) ? <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { fait: p.fait, n: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span> : null}
+      {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
+      {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
+      {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
+      {suivi && suivi.etat === 'refuse' ? <span className="vfp-pilule" data-fp-commande="refuse">{tr('fp.commande.refuse')}</span> : null}
+      {p.porte ? <span className="vfp-pilule vfp-raison" data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}
+    </div>
+  );
+  const gestesNoeud = <Actions elements={[...actions, { cle: 'modeles', icone: <Icon name="chat" size={18}/>, libelle: tr('fpm.ouvrir'), onClick: () => setModelesOuverts((o) => !o),
+    attrs: { 'data-fpm-ouvrir': '', 'aria-expanded': modelesOuverts ? 'true' : 'false' } }]} className="vfp-actions" attrs={{ 'data-fp-gestes': '' }}/>;
+  const refusNoeud = refus ? <p className="vfp-refus" role="alert" data-fp-refus={refus.raison || 'non'} data-fp-refus-geste={refus.quoi}><Icon name="alert" size={14}/><span>{tr('popups.fp.refus.' + (['envoyer', 'pause', 'reprendre', 'arreter'].includes(refus.quoi) ? refus.quoi : 'envoyer'))} {issueTexte(refus)}</span></p> : null;
+  const modelesNoeud = modelesOuverts ? <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}>
+    <ModelesFavoris uid={uid} favori={premierFavori(apercu)}/>
+  </React.Suspense> : null;
+  const robotNoeud = RobotAgent({ presences, uid, Icon }) ? <RobotAgent presences={presences} uid={uid} Icon={Icon}/> : null;
+  if (ordinateur) {
+    // ⚠️ (14 déc., simplifier 2 — Julien : « corrige absolument tout ce que tu vois ») À l'ordinateur, UNE tête : la rangée des comptes
+    // (l'état de l'envoi et la raison d'un geste éteint au bout, à droite), puis LA barre d'outils du tableau — « Choisir une action »,
+    // la recherche, la période, et les gestes (Envoyer · Pause · Tout arrêter · Messages) à droite, sur la même ligne. Plus de
+    // rangées empilées. Le refus d'un geste et les modèles s'ouvrent sous la tête.
+    return (
+      <section className="vfp vfp-ordi" data-favoris-pilote={uid} data-fp-etat={p.etat} data-fp-porte={p.porte || 'ok'} data-fp-lecture={p.lecture ? 'oui' : 'non'} aria-busy={p.lecture ? 'true' : undefined}>
+        <div className="vfp-ligne-comptes">{comptesNoeud}<span className="vfp-espace"/>{etatNoeud}</div>
+        <FavorisTableau vue={p} choix={choix} onCocher={cocher} onRepondre={(ids) => lancer(ids, 'fp.confirmer.envoyer')} majLe={luLe}
+          onRafraichir={() => { relireFile(); relireApercu(); }} Icon={Icon} outils={gestesNoeud} haut={robotNoeud || refusNoeud || modelesNoeud ? <div className="vfp-sous-tete">{robotNoeud}{refusNoeud}{modelesNoeud}</div> : null}/>
+      </section>
+    );
+  }
   return (
     <section className="vfp" data-favoris-pilote={uid} data-fp-etat={p.etat} data-fp-porte={p.porte || 'ok'} data-fp-lecture={p.lecture ? 'oui' : 'non'} aria-busy={p.lecture ? 'true' : undefined}>
-      {liste.length > 1 ? (
-        <div className="vfp-comptes" role="group" aria-label={tr('fp.comptes')}>
-          {liste.map((c) => (
-            <button key={c.uid} type="button" className="vfp-compte" aria-pressed={String(c.uid) === uid} data-fp-compte={c.uid} onClick={() => setUid(String(c.uid))}>{c.nom || c.uid}</button>
-          ))}
-        </div>
-      ) : null}
-      <div className="vfp-tete" role="status" aria-live="polite">
-        <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { n: p.fait, total: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
-        {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
-        {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
-        {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
-        {suivi && suivi.etat === 'refuse' ? <span className="vfp-pilule vfp-pilule-ambre" data-fp-commande="refuse">{tr('fp.commande.refuse')}</span> : null}
-      </div>
-      <div className="vfp-gestes" data-fp-gestes="">
-        {p.porte ? <span className="vfp-pilule vfp-raison" data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}
-        <Actions elements={actions} className="vfp-actions"/>
-        {refus ? <p className="vfp-refus" role="alert" data-fp-refus={refus.raison || 'non'} data-fp-refus-geste={refus.quoi}><Icon name="alert" size={14}/><span>{tr('popups.fp.refus.' + (['envoyer', 'pause', 'reprendre', 'arreter'].includes(refus.quoi) ? refus.quoi : 'envoyer'))} {issueTexte(refus)}</span></p> : null}
-      </div>
-      <button type="button" className="vfp-compte vfm-ouvrir" aria-expanded={modelesOuverts} aria-pressed={modelesOuverts} data-fpm-ouvrir="" onClick={() => setModelesOuverts((o) => !o)}>
-        <Icon name="chat" size={16}/>{tr('fpm.ouvrir')}
-      </button>
-      {modelesOuverts ? <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}>
-        <ModelesFavoris uid={uid} favori={premierFavori(apercu)}/>
-      </React.Suspense> : null}
-      {ordinateur ? <FavorisTableau vue={p} choix={choix} onCocher={cocher} onRepondre={(ids) => lancer(ids, 'fp.confirmer.envoyer')} majLe={luLe}
-        onRafraichir={() => { relireFile(); relireApercu(); }} Icon={Icon}/> : null}
-      {!ordinateur && p.pasSu && !p.lignes.length ? <div className="vfp-vide" data-fp-vide="passu"><Icon name="cloudOff" size={18}/><span className="vfp-pilule">—</span></div> : null}
-      {!ordinateur && p.lecture && !p.lignes.length ? <ul className="vfp-liste vfp-squelette" aria-hidden="true">{[0, 1, 2].map((i) => <li key={i} className="vfp-rangee"><span className="vfp-rangee-in"/></li>)}</ul> : null}
-      {!ordinateur && !p.lecture && !p.pasSu && !p.lignes.length ? <div className="vfp-vide" data-fp-vide="rien"><Icon name="heart" size={18}/><span className="vfp-pilule">0</span></div> : null}
-      {!ordinateur && lignes.length ? <ul className="vfp-liste" data-fp-liste="">{lignes.map((l) => <Rangee key={l.id} l={l} coche={choix.has(l.id)} onCoche={basculer}/>)}</ul> : null}
-      {!ordinateur && p.lignes.length > montre ? <button type="button" className="vfp-plus" data-fp-plus="" onClick={() => setMontre((m) => m + PAGE)}>{tr('fp.plus', { n: p.lignes.length - montre })}</button> : null}
+      {comptesNoeud}
+      {etatNoeud}
+      {robotNoeud}
+      <div className="vfp-gestes">{gestesNoeud}{refusNoeud}</div>
+      {modelesNoeud}
+      {p.pasSu && !p.lignes.length ? <div className="vfp-vide" data-fp-vide="passu"><Icon name="cloudOff" size={18}/><span className="vfp-pilule">—</span></div> : null}
+      {p.lecture && !p.lignes.length ? <ul className="vfp-liste vfp-squelette" aria-hidden="true">{[0, 1, 2].map((i) => <li key={i} className="vfp-rangee"><span className="vfp-rangee-in"/></li>)}</ul> : null}
+      {!p.lecture && !p.pasSu && !p.lignes.length ? <div className="vfp-vide" data-fp-vide="rien"><Icon name="heart" size={18}/><span className="vfp-pilule">0</span></div> : null}
+      {lignes.length ? <ul className="vfp-liste" data-fp-liste="">{lignes.map((l) => <Rangee key={l.id} l={l} coche={choix.has(l.id)} onCoche={basculer}/>)}</ul> : null}
+      {p.lignes.length > montre ? <button type="button" className="vfp-plus" data-fp-plus="" onClick={() => setMontre((m) => m + PAGE)}>{tr('fp.plus', { n: p.lignes.length - montre })}</button> : null}
     </section>
   );
 }

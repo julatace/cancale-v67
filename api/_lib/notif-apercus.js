@@ -133,7 +133,9 @@ const EX = { compte: 'mon_compte', article: 'Nike Air Max 90 taille 42' };
 const deux = (o) => ({ title: o.title || o.titre, body: o.body || o.corps });
 const DV = notificationDoubleVente([{ numero: '124', plateforme: 'leboncoin', annonces: [{ id: '1' }] }], EX.article, { venduSur: 'vinted' });
 const URSSAF = notificationUrssaf({ today: '2026-11-02', main: { vinted_regime: 'micro', vinted_urssaf_freq: 'mensuel', vinted_urssaf_mois: { at: '2026-11-01T12:00:00Z', mois: [{ ym: '2026-10', ca: 1240 }] } } });
-const BILAN = () => texteBilan({ vendu: { etat: 'su', n: 9, eur: 412 }, recu: { etat: 'su', eur: 380 }, colis: { etat: 'su', n: 2 }, dorment: { etat: 'su', n: 4, auMoins: false } }, { lundi: '2026-10-26', dimanche: '2026-11-01' }, motsVendeur());
+const BILAN = () => texteBilan({ vendu: { etat: 'su', n: 9, eur: 412 }, recu: { etat: 'su', eur: 380 }, colis: { etat: 'su', n: 2 }, dorment: { etat: 'su', n: 4, auMoins: false },
+  // (15 déc.) + le bénéfice brut et les gestes du dimanche (données d'exemple inventées).
+  benefice: { etat: 'partiel', eur: 168, n: 9, nCout: 8 }, gestes: [{ id: 'colis', n: 2 }, { id: 'prix', n: 1 }, { id: 'dorment', n: 4 }] }, { lundi: '2026-10-26', dimanche: '2026-11-01' }, motsVendeur());
 export const APERCUS_NOTIF = {
   // (intégration lot 1) Les familles de api/_lib/notif-textes.js depuis le 5 nov. :
   // la double vente a la sienne, la veille au soir est un « rappel ».
@@ -180,13 +182,17 @@ export const APERCUS_NOTIF = {
     ],
   },
   rappels: {
-    quoi: 'Le soir, ce qu’il y a à faire demain (colis, retraits, offres), la déclaration URSSAF à faire, le bilan de la semaine, un compte Vinted pas relu depuis plus de 24 h. Les pannes ont leur propre ligne.',
+    quoi: 'Le soir, ce qu’il y a à faire demain (colis, retraits, offres), la déclaration URSSAF à faire, un compte Vinted pas relu depuis plus de 24 h. Les pannes et le bilan du dimanche ont leur propre ligne.',
     get exemples() { return [
       { ...texteSoir({ colis: { demain: 2, heure: '12:00', retard: 0, aVerifier: 0, nums: { demain: ['215', '193'] } }, retraits: { n: 1, lieu: 'Tabac des Halles, 8 Rue des Lilas, 44000 Nantes' }, offres: { n: 0 } }), mene: 'Colis · À envoyer (le premier geste de demain)' },
       ...(URSSAF && URSSAF.envoyer ? [{ ...deux(URSSAF), mene: 'Comptabilité · ta déclaration' }] : []),
-      { ...deux(BILAN()), mene: 'Ma journée' },
       { ...texteComptesARelire([{ nom: EX.compte, age: 'il y a 2 j' }]), mene: 'Paramètres · Comptes liés' },
     ]; },
+  },
+  // (15 déc., « Bilan du dimanche ») Sa propre ligne : le vrai texte (`texteBilan`), sur des chiffres d'exemple.
+  bilan: {
+    quoi: 'Le dimanche soir : vendu, bénéfice brut, ce qui dort et 3 gestes pour la semaine.',
+    get exemples() { return [{ ...deux(BILAN()), mene: 'Ma semaine · les gestes de la semaine' }]; },
   },
   // (7 déc., lot notifs-serveur) Les pannes : leur propre ligne (couper « Rappels » ne les coupe plus). Le vrai texte.
   pannes: {

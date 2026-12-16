@@ -17,6 +17,10 @@
 //     messages aux favoris écrits depuis le panneau passent par la règle de l'app (le serveur la reprend à l'envoi) ;
 //   · poserSourceVend (src/profilVendeur.js, 5.455.2) — la copie dit « article » hors Sneakers, comme l'extension ;
 //   · defautsFavorisSansOffre (src/favorisDefauts.js, 5.534) — les versions par défaut SANS offre (page de la demande) ;
+//   · la série du robot des favoris (src/robotFavoris.js, 15 déc. : rfSuivante, rfPhrases, rfLue, rfCodeArret) ;
+//   · le journal du robot (src/robotJournal.js, 16 déc. : rjNoter, rjMaintenant, rjDetails, rjTexte) et ses textes (src/i18n/langues/*/robotJournal.js) ;
+//   · « N° 12 reconnu » et l'ancienne encore en ligne (src/reconnu/ancienne.js, 16 déc. : dossierReconnu, aDire — 5.667) ;
+//   · la fiche préparée et le robot qui demande (src/publier/pretRobot.js, 15 déc., 5.656 : prFicheEffective, prPretsPour, prConfirmer, prSerie…) ;
 // et les pose dans background.js entre `// <gardes-app>` et `// </gardes-app>` (`const GARDES_APP`).
 // `--verifie` : rouge si la copie n'est plus celle de l'app.
 const fs = require('fs'), path = require('path');
@@ -28,18 +32,32 @@ export { problemesAnnonce } from './src/verifAnnonce.js';
 export { photosExigeesVc } from './src/photosVestiaire.js';
 export { confirmationSupprimerLbc } from './src/actionsExtensionGardes.js';
 export { programmesDe, decision, conditionsDepart, prendreDepart, marquerPasPartie, marquerFinie, pairesAuDepart, indexAttentes, LIGNE_PROGRAMME, GESTES_PAR_REPUB, ACTIONS_QUOTA } from './src/repubProgramme.js';
-export { apercuRepub, photoNeutre } from './src/republierReglages.js';   // (1er déc.) la « lettre au hasard » est RETIRÉE
+export { apercuRepub, photoNeutre, reechantillonnerNet } from './src/republierReglages.js';   // (16 déc.) + la rotation et le zoom nets (Lanczos)   // (1er déc.) la « lettre au hasard » est RETIRÉE
 export { validerReglagesFavoris } from './src/reglagesFavoris.js';
 export { validerAutoFavoris } from './src/favorisAuto.js';
 export { ficheArticle, planSite, envoiPour, retenirReponses } from './src/publier/agent.js';
 export { feuilleAussi, relireFormulaire, dejaAussi, friseAussi, lienAnnonce, reponsesAgent, pointureExacte, prixAussi, PCT_AUSSI, NOM_SITE_AUSSI, SITES_AUSSI } from './src/publier/aussi.js';
 export { paireVerif, resumeVerif, lancerPermis, partiraPas, reponsesDe } from './src/repubVerif.js';
 export { phraseBilanFavoris, RAISONS_SAUT } from './src/favorisProgression.js';
-export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos } from './src/depot/regles.js';
+export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos, grilleEtat, tailleOk } from './src/depot/regles.js';
 export { poserSourceVend } from './src/profilVendeur.js';
-export { defautsFavorisSansOffre } from './src/favorisDefauts.js';`;
+export { defautsFavorisSansOffre } from './src/favorisDefauts.js';
+export { rfSuivante, rfPhrases, rfLue, rfCodeArret, rfDans, RF_ECART_MIN, RF_MAINTENANT_MS, RF_PREMIER_S, RF_CODES_ARRET } from './src/robotFavoris.js';
+export { rjNoter, rjLu, rjFait, rjPhrase, rjParle, rjRaisonRefus, rjMaintenant, rjDetails, rjTexte, rjHeure, RJ_VUS, RJ_MAX } from './src/robotJournal.js';
+export { default as RJ_FR } from './src/i18n/langues/fr/robotJournal.js';
+export { default as RJ_EN } from './src/i18n/langues/en/robotJournal.js';
+export { default as RJ_ES } from './src/i18n/langues/es/robotJournal.js';
+export { default as RJ_IT } from './src/i18n/langues/it/robotJournal.js';
+export { default as RJ_DE } from './src/i18n/langues/de/robotJournal.js';
+export { dossierReconnu, aDire as aDireReconnu } from './src/reconnu/ancienne.js';
+export { pourquoiAnnonce, clesPourquoi } from './src/reconnu/pourquoi.js';   // (16 déc.) « N° 117 · relié par … » (5.667)
+export { PR_ORDRE, prEtat, prNPhotos, prDescriptionType, prAvecDescriptionType, prPoserDescriptionType, prProchainDelai, prArreter, PR_ID, PR_CHAMPS, PR_COLIS, prValeur, prLigne, prModifier, prFicheEffective, prEffectives, prAttend, prPretsPour, prConfirmer, prSerie } from './src/publier/pretRobot.js';`;
+// (16 déc., robot-infos) Les textes du robot (`rj.*`) entrent SANS leur préfixe : le français différé de l'app
+// (scripts/_francais-differe.cjs) lit chaque mot de l'extension comme une clé lue au démarrage — avec le préfixe, les
+// 146 clés `rj.*` pèseraient sur le démarrage de l'app (1,9 Ko gz) alors qu'elles ne servent qu'à des écrans à la demande.
+// Le fond les lit par `rjTraduire` (préfixe retiré). Même contenu, mêmes textes.
 const out = esbuild.buildSync({ stdin: { contents: entree, resolveDir: R, loader: 'js' }, bundle: true, format: 'iife', globalName: '__gardesApp', write: false, platform: 'neutral', target: 'es2020', legalComments: 'none', charset: 'utf8' });
-const code = out.outputFiles[0].text.trim();
+const code = out.outputFiles[0].text.trim().replace(/^(\s*)"rj\./gm, '$1"');   // les clés du dictionnaire du robot, sans « rj. »
 // (27 nov., ext. 5.455.2) LE MOT DU VENDEUR. La copie empaquette SA src/profilVendeur.js : sans source posée, elle dit
 // « paire » à tout le monde (`vendCourant` ⇒ 'sneakers'). Dans l'app, App.jsx pose la source ; ici, c'est le vocabulaire
 // de l'extension (`motsExt()`, d'après `vrm_vend_ext` rangé depuis `vrm_je_vends`) — lu à chaque texte, jamais figé.

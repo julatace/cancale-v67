@@ -153,7 +153,7 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
         {...(attrs || {})}
       >
         <div className="n-feuille-tete" onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
-          <button type="button" className="n-feuille-poignee" aria-label={paliers.length > 1 ? tr('natif.feuille.agrandir') : tr('natif.fermer')} onKeyDown={poigneeClavier} onClick={(e) => { if (e.detail === 0) return; }}>
+          <button type="button" className="n-feuille-poignee" aria-label={paliers.length > 1 ? tr('natif.feuille.agrandir') : tr('natif.feuille.poignee')} onKeyDown={poigneeClavier} onClick={(e) => { if (e.detail === 0) return; }}>
             <span className="n-feuille-poignee-trait" aria-hidden="true"/>
           </button>
           <div className="n-feuille-barre">

@@ -38,4 +38,13 @@ export default {
   "ad.dort.horsMeuble": "Pas encore rangés",
   "ad.dort.partielCourt": "une lecture manque",
   "ad.dort.partiel": "Une lecture d’annonces ou de dates manque : les montants sont des minimums.",
+  // (14 déc., ordi-sobre) une ligne courte par rangée, le détail au toucher
+  "ad.cr.vendus": { one: "{n} vendu", other: "{n} vendus" },
+  "ad.cr.moitie": "moitié en moins de {j} j",
+  "ad.cr.moitieJour": "moitié en moins d’un jour",
+  "ad.cr.moyenne": "Moyenne",
+  "ad.cr.marge": "Marge",
+  "ad.cr.reste": "Reste par vente",
+  "ad.cr.enLigne": "En ligne en moyenne",
+  "ad.cr.jours": { one: "{n} jour", other: "{n} jours" },
 };

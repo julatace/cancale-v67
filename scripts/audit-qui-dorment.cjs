@@ -94,12 +94,15 @@ async function audit(src, bavard) {
   // (20 nov., décision de Julien) Le geste se fait dans le PANNEAU de l'extension, CET article pré-choisi.
   // (25 nov., décision de Julien du 24 nov. — CLAUDE.md §3) « Republier » part DEPUIS VRM par la porte (CET article, SON compte,
   // confirmé) ; refusé ⇒ le panneau sur CET article. « Baisser le prix » (modifier) : le panneau, lui-même gardé par la porte.
+  // (14 déc., republier-main-cote — Julien : « quand tu appuies sur publier, tu choisis avec l'extension ou à la main ») « Republier »
+  // ouvre LE CHOIX sur CET article (src/agir/ChoixRepublier.jsx : l'extension par la porte, ou à la main) ; « Baisser le prix » :
+  // le panneau GARDÉ, comme avant.
   { const PORTE = require('./_porte-agir.cjs');
     const panneau = /const panneau = \(\) => ouvrirPanneau\(\{ site: 'vinted', compte: uidIt, page: a\.page, ids: \[String\(it\.id\)\], action: a\.action \}\)/;
-    const r = await PORTE.regle({ code: menu, porte: /if \(act === 'recreer'\) \{ republierAgir\(\[\{ compte: uidIt, id: String\(it\.id\) \}\], panneau\); return; \} panneau\(\);/, repli: panneau });
     const g = PORTE.panneauGarde({ code: menu, appel: panneau });
-    dit(/versRepub\('modifier'\)/.test(menu) && /versRepub\('recreer'\)/.test(menu) && r.ok && g.ok,
-      'Republier part DEPUIS VRM par la porte (sinon le panneau), Baisser le prix ouvre le panneau GARDÉ — CET article, SON compte', [r.detail, g.detail].filter(Boolean).join(' · ')); }
+    const choix = /if \(act === 'recreer'\) \{ const ch = annSelectionnables\.find\(\(x\) => String\(x\.uid\) === uidIt && String\(x\.id\) === String\(it\.id\)\);[^}]*\{ toast\([^}]*\}\s*setChoixRepub\(\[ch\]\); return; \} panneau\(\);/.test(menu);
+    dit(/versRepub\('modifier'\)/.test(menu) && /versRepub\('recreer'\)/.test(menu) && choix && g.ok && !/republierAgir\(/.test(menu),
+      'Republier ouvre LE CHOIX (extension par la porte / à la main) sur CET article, Baisser le prix ouvre le panneau GARDÉ — CET article, SON compte', [choix ? '' : 'choix absent', g.detail].filter(Boolean).join(' · ')); }
   dit(/DEMANDE_LBC_FICHE\.id = String\(it\.id\)/.test(menu) && /onNav\('leboncoin'\)/.test(menu) && /DEMANDE_EBAY_PAIRE\.id = String\(it\.id\)/.test(menu) && /onNav\('ebay_annonces'\)/.test(menu),
     'Leboncoin / eBay : l’écran de préparation existant, désigné par l’identifiant de l’article');
   dit(!/vmrCmd|appelEbay|fetch\(/.test(menu), 'aucune action envoyée depuis la liste : chaque geste ouvre un écran où c’est SON clic qui lance');
