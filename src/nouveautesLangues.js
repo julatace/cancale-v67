@@ -6,6 +6,30 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'revue-parfaite-c': {
+    en: ['E-mails, Favourites, Settings: small flaws fixed', 'Texts translated, edges aligned, never “0” when unknown.'],
+    es: ['Correos, Favoritos, Ajustes: pequeños fallos corregidos', 'Textos traducidos, bordes alineados, nunca «0» si no se sabe.'],
+    it: ['E-mail, Preferiti, Impostazioni: piccoli difetti corretti', 'Testi tradotti, bordi allineati, mai «0» se non si sa.'],
+    de: ['E-Mails, Favoriten, Einstellungen: kleine Fehler behoben', 'Texte übersetzt, Ränder bündig, nie „0“, wenn unbekannt.'],
+  },
+  'coefficient-moyen': {
+    en: ['Your purchases in My day', 'Multiplier estimated by brand, average cost, brands bought and sold.'],
+    es: ['Tus compras en Mi día', 'Coeficiente estimado por marca, coste medio, marcas compradas y vendidas.'],
+    it: ['I tuoi acquisti in La mia giornata', 'Coefficiente stimato per marca, costo medio, marche acquistate e vendute.'],
+    de: ['Deine Einkäufe in Mein Tag', 'Faktor geschätzt nach Marke, Ø Kosten, gekaufte und verkaufte Marken.'],
+  },
+  'achats-rythme': {
+    en: ['Your purchases: pace and timing', 'Per day, week, month; the day and hour you buy.'],
+    es: ['Tus compras: ritmo y momento', 'Por día, semana, mes; el día y la hora en que compras.'],
+    it: ['I tuoi acquisti: ritmo e momento', 'Al giorno, settimana, mese; il giorno e l’ora in cui compri.'],
+    de: ['Deine Einkäufe: Tempo und Zeitpunkt', 'Pro Tag, Woche, Monat; Tag und Uhrzeit deiner Käufe.'],
+  },
+  'depense-plus': {
+    en: ['An expense from the “+”', 'Amount, date, category: counted in the month’s profit.'],
+    es: ['Un gasto desde el «+»', 'Importe, fecha, categoría: cuenta en el beneficio del mes.'],
+    it: ['Una spesa dal «+»', 'Importo, data, categoria: conta nell’utile del mese.'],
+    de: ['Eine Ausgabe über das „+“', 'Betrag, Datum, Kategorie: im Gewinn des Monats gezählt.'],
+  },
   'relier-en-vente': {
     en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
     es: ['Vincular: primero los artículos en venta', 'Los vendidos van aparte y dicen qué eliminar.'],
@@ -42,11 +66,23 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ritocco dal vivo, tutte le foto', 'L’anteprima grande segue il dito; tutto va nella galleria.'],
     de: ['Live-Bearbeitung, alle Fotos', 'Die große Vorschau folgt deinem Finger; alles in die Galerie.'],
   },
+  'republier-modes': {
+    en: ['Relist: draft to confirm, or all automatic', 'By hand, or the extension: a draft, then your “Confirm”.'],
+    es: ['Republicar: borrador por validar o todo automático', 'A mano, o la extensión: borrador y luego tu «Validar».'],
+    it: ['Ripubblica: bozza da convalidare o tutto automatico', 'A mano, o l’estensione: bozza, poi il tuo «Convalida».'],
+    de: ['Neu einstellen: Entwurf bestätigen oder alles automatisch', 'Von Hand oder die Erweiterung: Entwurf, dann dein „Bestätigen“.'],
+  },
   'republier-choix-main': {
     en: ['Relist: with the extension or by hand', 'One button, then your choice; watermarked photos in your gallery.'],
     es: ['Republicar: con la extensión o a mano', 'Un botón y eliges; fotos con marca de agua en tu galería.'],
     it: ['Ripubblica: con l’estensione o a mano', 'Un pulsante, poi scegli; foto con filigrana nella galleria.'],
     de: ['Neu einstellen: mit Erweiterung oder von Hand', 'Ein Knopf, dann deine Wahl; Fotos mit Wasserzeichen in der Galerie.'],
+  },
+  'annonces-vc-parfait': {
+    en: ['Listings: every number matches its list', 'Sites count what the table shows; clearer rows.'],
+    es: ['Anuncios: cada número coincide con su lista', 'Los sitios cuentan lo que muestra la tabla; filas más claras.'],
+    it: ['Annunci: ogni numero corrisponde alla lista', 'I siti contano ciò che mostra la tabella; righe più chiare.'],
+    de: ['Anzeigen: jede Zahl passt zu ihrer Liste', 'Die Seiten zählen, was die Tabelle zeigt; klarere Zeilen.'],
   },
   'favoris-auto-lots': {
     en: ['Favourites: a bundle, and the robot tells you', 'Several items liked: one bundle. The robot says where it’s at.'],

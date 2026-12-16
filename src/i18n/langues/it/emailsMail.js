@@ -1,6 +1,9 @@
 // it · E-mails comme Mail et « Relier ma boîte » accompagné (19 nov., lot emails-mail) : src/BoiteEmails.jsx, src/RelierMaBoite.jsx, src/boiteEmails.js (`enClair`).
 export default {
-  "mail.passu": "{quoi}: non ancora caricato",
+  "mail.passu.email": "Questa e-mail: non ancora caricata",
+  "mail.passu.boite": "La tua casella VRM: non ancora caricata",
+  "mail.passu.suite": "Il resto della tua casella: non ancora caricato",
+  "mail.passu.rattacher": "Email da collegare: non ancora caricate",
   "mail.compris": "Cosa ha capito VRM",
   "mail.colisRetirer": "Pacco da ritirare",
   "mail.codeRetrait": "Codice di ritiro",
@@ -17,7 +20,6 @@ export default {
   "mail.origine.vieux": "L’impaginazione originale si conserva solo 30 giorni: ecco il testo.",
   "mail.pdfRecu": "Il PDF allegato è conservato con la ricevuta d’acquisto.",
   "mail.pdfBordereau": "Il PDF allegato è conservato con l’etichetta di spedizione.",
-  "mail.cetEmail": "Questa e-mail",
   "mail.lecturePasAboutie": "La lettura non è riuscita. Non si perde nulla: resta archiviata.",
   "mail.nonLuPoint": "Non letta. ",
   "mail.pile": {
@@ -33,9 +35,7 @@ export default {
     "other": "{n} e-mail segnate come lette"
   },
   "mail.toutLu": "Tutto è segnato come letto",
-  "mail.taBoite": "La tua casella VRM",
   "mail.rienPerdu": "Non si perde nulla: le tue e-mail restano archiviate.",
-  "mail.laSuite": "Il resto della tua casella",
   "mail.suiteRestent": "Le e-mail qui sopra restano caricate.",
   "mail.fin": {
     "one": "{n} e-mail · è tutto",

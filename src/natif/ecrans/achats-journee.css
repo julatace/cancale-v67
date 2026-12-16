@@ -1,0 +1,13 @@
+/* (15 déc. soir, lot stats-achats) La section « Achats » de Ma journée (AchatsJournee.jsx) et SA place tenue (AchatsJourneePlace.jsx) :
+   les tuiles et le titre de groupe de la page, au rythme de la page — 30 px au-dessus du titre (comme une liste), 10 px sous lui,
+   les trois rangées de tuiles en une grille (12 px, l'écart des tuiles entre elles), 34 px sous la dernière (comme toute rangée).
+   Chargé avec la place (statique) : la section arrivée a exactement la même géométrie, rien ne saute. */
+@layer vrm-v3 {
+  :root:root body .n-sa-journee { display: block !important; margin: 30px 0 0 !important; }
+  :root:root body .n-sa-journee > .n-v4-lab { margin: 0 0 10px !important; }
+  :root:root body .n-sa-journee > .n-v4-lab + .n-v4-rep { margin-top: 0 !important; }
+  :root:root body .n-sa-journee > .n-v4-duo { margin: 0 0 12px !important; }
+  :root:root body .n-sa-journee > .n-v4-duo:last-child { margin-bottom: 34px !important; }
+  /* un nom de marque s'écrit plus petit que les chiffres (une ligne, « … » s'il est long) */
+  :root:root body .n-sa-j-marques .n-v4-case-v { font-size: 20px !important; letter-spacing: -.01em !important; }
+}

@@ -13,8 +13,12 @@
 //    S5 12 mois : 12 cases par mois, bornes justes, l'achat d'il y a 13 mois hors de la période ;
 //    S6 « pas su » : publication absente ⇒ null ; un autre compte VRM ⇒ null ; tous les prix inconnus ⇒ total null ; aucun achat
 //       ⇒ 0 (un fait) ; une ligne abîmée ignorée ;
-//    B  le branchement : Achats publie (la règle de « Dépensé » : `achatAnnule`, `coutAchatNet`), l'écran lit LA règle, les deux
-//       entrées (Achats « ⋯ », Argent → Statistiques) ouvrent la MÊME feuille.
+//    S7 (15 déc. soir) les périodes de Ma journée : Jour (une case), Semaine (du lundi), Mois (du 1er) ; les cases s'arrêtent à
+//       aujourd'hui (l'avenir n'est pas un jour à 0) ; aucune période d'avant ;
+//    B  le branchement : Achats publie (la règle de « Dépensé » : `achatAnnule`, `coutAchatNet`), l'écran lit LA règle ;
+//    J  (15 déc. soir, Julien : « mets les statistiques d'achat dans Ma journée […] pas du tout raccord ») la section « Achats » est
+//       DANS Ma journée (sa place tenue), sur LA période de la page ; PLUS DE FEUILLE À PART : aucune entrée `data-sa-ouvrir`
+//       (Achats « ⋯ », Argent, Statistiques), ni onglets Achats/Coefficient, ni pilules de période dans le détail.
 //  `node scripts/audit-stats-achats.cjs [--racine <arbre>]` · `--prouve` : chaque mutation doit rougir.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -106,6 +110,18 @@ async function main() {
   dit(lirePubStatsAchats('moi', st(pub)) && lirePubStatsAchats('autre', st(pub)) === null && lirePubStatsAchats('', st(pub)) === null, 'S6 la publication d’un AUTRE compte VRM n’est jamais lue');
   dit(ligneStatsAchat({ t: ilYa(1), site: 'ailleurs', eur: 1 }) === null && ligneStatsAchat({ t: ilYa(1), site: 'vinted', eur: -4 })[3] === null && ligneStatsAchat({ t: 'x', site: 'vinted', eur: 1 }) === null, 'S6 site inconnu, date illisible refusés ; prix négatif ⇒ pas su');
 
+  // ── S7 : les périodes de Ma journée ──
+  {
+    const jr = bornesPeriode('jour', MAINT), se = bornesPeriode('semaine', MAINT), mo = bornesPeriode('mois', MAINT);
+    const d0 = new Date(MAINT); d0.setHours(0, 0, 0, 0);
+    const lundi = new Date(d0); lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7));
+    const premier = new Date(d0); premier.setDate(1);
+    const nJoursMois = Math.round((d0.getTime() - premier.getTime()) / 864e5) + 1;
+    dit(jr.de === d0.getTime() && jr.cases.length === 1 && jr.avant === null, 'S7 Jour : aujourd’hui, une case, aucune période d’avant', [jr.de, jr.cases.length]);
+    dit(se.de === lundi.getTime() && new Date(se.de).getDay() === 1 && se.cases.length === Math.round((d0 - lundi) / 864e5) + 1, 'S7 Semaine : du lundi à aujourd’hui (jamais les jours à venir)', [new Date(se.de).getDay(), se.cases.length]);
+    dit(mo.de === premier.getTime() && mo.cases.length === nJoursMois && mo.cases[mo.cases.length - 1].de === d0.getTime() && mo.avant === null, 'S7 Mois : du 1er à aujourd’hui', [mo.cases.length, nJoursMois]);
+  }
+
   // ── B : le branchement ──
   const compta = lire('src/ecrans/Comptabilite.jsx');
   const i = compta.indexOf('save(CLE_STATS_ACHATS');
@@ -115,15 +131,24 @@ async function main() {
   const ecran = lire('src/natif/ecrans/StatsAchats.jsx');
   dit(/statsAchats\(P, \{ periode/.test(ecran) && /lirePubStatsAchats\(owner\)/.test(ecran), 'B l’écran lit LA règle sur LA publication (aucun calcul à lui)');
   const app = lire('src/App.jsx'), argent = lire('src/natif/ecrans/ArgentV4.jsx'), stats = lire('src/ecrans/Stats.jsx');
-  dit(/'data-sa-ouvrir': 'achats'/.test(app) && /window\.addEventListener\(EVT_OUVRIR_STATS_ACHATS/.test(app) && /<StatsAchatsFeuille /.test(app), 'B Achats « ⋯ » ouvre la feuille montée par l’app');
-  dit(/EVT_OUVRIR_STATS_ACHATS/.test(argent) && /'data-sa-ouvrir': 'argent'/.test(argent) && /'data-sa-ouvrir': 'stats'/.test(stats), 'B Argent → Statistiques (téléphone et ordinateur) ouvre la MÊME feuille');
+  const journee = lire('src/natif/ecrans/Aujourdhui.jsx'), section = lire('src/natif/ecrans/AchatsJournee.jsx'), place = lire('src/natif/ecrans/AchatsJourneePlace.jsx');
+  const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  // ── J : dans Ma journée, et nulle part ailleurs ──
+  dit(/lazySur\(\(\) => import\('\.\/AchatsJournee\.jsx'\)/.test(journee) && /<React\.Suspense fallback=\{<PlaceAchats\/>\}><AchatsJournee\/><\/React\.Suspense>/.test(sansCom(journee)), 'J Ma journée monte la section « Achats », sa place tenue pendant le chargement');
+  dit(/CLE_PERIODE_JOURNEE = 'vrm_v4_ind_periode'/.test(place) && /\[data-v4-ind-p\]/.test(section) && /detail: \{ periode \}/.test(section), 'J la section suit LA période de Ma journée (Jour · Semaine · Mois) et l’ouvre dans le détail');
+  dit(/<DuoCases/.test(section) && /<Lab>/.test(section) && !/<Segmente|BoutonBlanc|n-v4-plein|sb-btn-plein/.test(sansCom(section)), 'J le langage de la page : titre de groupe et tuiles, aucun bouton plein, aucun sélecteur à elle');
+  dit(/window\.addEventListener\(EVT_OUVRIR_STATS_ACHATS/.test(app) && /<StatsAchatsFeuille [\s\S]{0,400}?periode=\{statsAchatsOuverte\}/.test(app), 'J le détail est la feuille montée par l’app, sur la période demandée');
+  const ecranSans = sansCom(ecran);
+  const entrees = ['src/App.jsx', 'src/natif/ecrans/ArgentV4.jsx', 'src/ecrans/Stats.jsx', 'src/natif/ecrans/StatsAchats.jsx'].filter((f) => /data-sa-ouvrir(-coef)?['"=]/.test(sansCom(lire(f))));
+  dit(!entrees.length, 'J PLUS DE FEUILLE À PART : aucune entrée « Statistiques d’achats » (Achats « ⋯ », Argent, Statistiques)', entrees);
+  dit(!/VUES_SA|data-sa-vues|data-sa-pilules|data-sa-periode=|PERIODES_ACHATS\.map/.test(ecranSans), 'J le détail n’a ni onglets Achats/Coefficient ni pilules de période');
 }
 
 function prouver() {
   const MUT = [
     ['src/achats/statsAchats.js', 'const vivants = per.filter((l) => !l.annule);', 'const vivants = per;'],
     ['src/achats/statsAchats.js', 'const total = S.nPrix ? S.cent / 100 : (S.n ? null : 0);', 'const total = S.cent / 100;'],
-    ['src/achats/statsAchats.js', "const comptes = vivants.filter((l) => !(l.devise && l.devise !== 'EUR' && l.cent != null));", 'const comptes = vivants;'],
+    ['src/achats/statsAchats.js', 'comptes: vivants.filter((l) => !autreDeviseDe(l)),', 'comptes: vivants,'],
     ['src/achats/statsAchats.js', "  else if (S.sansPrix || A.sansPrix) raisonEvolution = 'prixManquants';\n", ''],
     ['src/achats/statsAchats.js', 'v: !s.n ? 0 : s.nPrix ? s.cent / 100 : null,', 'v: s.cent / 100,'],
     ['src/achats/statsAchats.js', "const parMarque = parMarqueTout.filter((g) => g.k !== '');", 'const parMarque = parMarqueTout;'],
@@ -131,13 +156,21 @@ function prouver() {
     ['src/achats/statsAchats.js', 'v.owner === owner ? v : null', 'v'],
     ['src/achats/statsAchats.js', 'const parCompte = comptesDistincts.size > 1 ?', 'const parCompte = true ?'],
     ['src/achats/statsAchats.js', "for (let k = 11; k >= 0; k--) {", "for (let k = 12; k >= 0; k--) {"],
-    ['src/ecrans/Comptabilite.jsx', 'annule: achatAnnule(o) });', 'annule: false });'],
+    ['src/ecrans/Comptabilite.jsx', 'annule: achatAnnule(o),\n', 'annule: false,\n'],
+    // (15 déc. soir) Ma journée et la feuille à part
+    ['src/achats/statsAchats.js', 'c.getTime() < finCases;', 'c.getTime() < fin.getTime();'],
+    ['src/achats/statsAchats.js', "if (p === 'semaine') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));", ''],
+    ['src/natif/ecrans/Aujourdhui.jsx', '<React.Suspense fallback={<PlaceAchats/>}><AchatsJournee/></React.Suspense>', 'null'],
+    ['src/natif/ecrans/Aujourdhui.jsx', '<React.Suspense fallback={<PlaceAchats/>}>', '<React.Suspense fallback={null}>'],
+    ['src/natif/ecrans/AchatsJournee.jsx', "e.target.closest('[data-v4-ind-p]')", 'null'],
+    ['src/natif/ecrans/ArgentV4.jsx', "<LigneListe titre={tr('stats.boostRentable')}", "<LigneListe titre={tr('sa.titre')} attrs={{ 'data-sa-ouvrir': 'argent' }}/><LigneListe titre={tr('stats.boostRentable')}"],
+    ['src/natif/ecrans/StatsAchats.jsx', "  const coef = <VueCoefficient", "  const pilules = <Segmente options={PERIODES_ACHATS.map((k) => ({ cle: k }))}/>;\n  const coef = <VueCoefficient"],
   ];
   let bon = 0;
   for (const [f, a, b] of MUT) {
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-mut-'));
     for (const d of ['src/achats', 'src/natif/ecrans', 'src/ecrans']) fs.mkdirSync(path.join(t, d), { recursive: true });
-    for (const g of ['src/achats/statsAchats.js', 'src/natif/ecrans/StatsAchats.jsx', 'src/natif/ecrans/ArgentV4.jsx', 'src/ecrans/Comptabilite.jsx', 'src/ecrans/Stats.jsx', 'src/App.jsx']) fs.copyFileSync(path.join(RACINE, g), path.join(t, g));
+    for (const g of ['src/achats/statsAchats.js', 'src/natif/ecrans/StatsAchats.jsx', 'src/natif/ecrans/ArgentV4.jsx', 'src/ecrans/Comptabilite.jsx', 'src/ecrans/Stats.jsx', 'src/App.jsx', 'src/natif/ecrans/Aujourdhui.jsx', 'src/natif/ecrans/AchatsJournee.jsx', 'src/natif/ecrans/AchatsJourneePlace.jsx']) fs.copyFileSync(path.join(RACINE, g), path.join(t, g));
     fs.writeFileSync(path.join(t, 'package.json'), JSON.stringify({ type: 'module' }));
     const p = path.join(t, f), s = fs.readFileSync(p, 'utf8');
     if (!s.includes(a)) { console.log('❌ mutation introuvable : ' + a.slice(0, 80)); fs.rmSync(t, { recursive: true, force: true }); continue; }
