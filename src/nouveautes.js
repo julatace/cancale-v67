@@ -52,10 +52,15 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+<<<<<<< HEAD
   // (16 déc., achats-journee) docs/passation/2026-12-16-achats-journee-litiges.md : les achats dans la forme des indicateurs.
   { id: 'achats-journee', date: '2026-12-16', titre: 'Achats du jour, semaine, mois', phrase: 'Panier moyen, bâtons, marques achetées et vendues, marges.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-aj]' },
   // (16 déc., litiges-cout) un remboursement lu (litige, indemnité) baisse le coût d'achat ; un prix tapé, sur SON toucher.
   { id: 'litiges-cout', date: '2026-12-16', titre: 'Remboursement retiré du coût d’achat', phrase: 'Acheté 20 €, remboursé 5 € : l’achat compte 15 €.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+=======
+  // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.
+  { id: 'fiche-sites-arbres', date: '2026-12-16', titre: 'Catégories de chaque site à toucher', phrase: 'Catégorie, état, couleur : on choisit dans la liste du site.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
+>>>>>>> origin/main
   // (16 déc., repub-reconnu) src/reconnu/pourquoi.js : ce qui a relié l'annonce à son N°, sur la page Vinted (robot) et sur la fiche.
   { id: 'repub-relie-par', date: '2026-12-16', titre: 'Le robot dit ce qui relie le N°', phrase: 'Filigrane, photo, annonce, e-mail ou toi : dit sur l’annonce.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., repub-reconnu) src/reconnu/ancienne.js : « N° X reconnu » et l'ancienne encore en ligne, dans l'app et par le robot (ext. 5.667).
@@ -86,6 +91,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'relier-en-vente', date: '2026-12-15', titre: 'Relier : d’abord les articles en vente', phrase: 'Les vendus sont rangés à part et disent quoi supprimer.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay', 'vestiaire'], cible: '[data-liaison-groupe-ouvrir]' },
   // (15 déc., revue-parfaite-b) docs/passation/2026-12-15-revue-parfaite-b.md : la colonne N° d'Annonces réservée, les prix ne bougent plus.
   { id: 'annonces-prix-immobiles', date: '2026-12-15', titre: 'Annonces : les prix ne bougent plus', phrase: 'La colonne des N° garde sa place pendant la lecture.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., bilan-dimanche) docs/passation/2026-12-15-bilan-dimanche.md : le dimanche soir, vendu, bénéfice brut, ce qui dort, 3 gestes.
+  { id: 'bilan-dimanche', date: '2026-12-15', titre: 'Le bilan du dimanche, avec 3 gestes', phrase: 'Vendu, bénéfice brut, ce qui dort, et quoi faire cette semaine.', tab: 'semaine', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ms-gestes]' },
   // (15 déc., boutons-parfaits) docs/passation/2026-12-15-boutons-parfaits.md : chaque bouton répond au toucher, aucune cible sous une autre.
   { id: 'boutons-parfaits', date: '2026-12-15', titre: 'Chaque bouton répond à ton doigt', phrase: 'Cases, pilules, rangées et barres s’enfoncent ; rien ne se chevauche.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., orion-mini-panneau) docs/passation/2026-12-15-orion-mini-panneau.md : un petit panneau sur l'iPhone, le robot dit les bordereaux (ext. 5.655.0).
