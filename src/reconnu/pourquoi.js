@@ -20,14 +20,12 @@
 const str = (v) => String(v == null ? '' : v).trim();
 const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 
-// Les identités qui posent un N° (§5), dans les mots de Julien.
-export const RAISONS_RELIE = Object.freeze(['filigrane', 'photo', 'annonce', 'reprise', 'toi', 'email', 'reference', 'ecrit', 'neuf']);
+// (16 déc.) La trace, le registre des lectures et la liste des raisons vivent dans ./pourquoiTrace.js : la numérotation
+// (au démarrage) n'importe qu'eux, et les phrases `rel.*` restent avec les écrans (audit-francais-differe).
+import { RAISONS_RELIE, trace, publierLues, lueDe } from './pourquoiTrace.js';
+export { RAISONS_RELIE, trace, publierLues, lueDe };
 export const FRAIS_LECTURE_MS = 24 * 3600 * 1000;
 
-// La trace écrite sur la fiche, au moment où le N° est posé (`at` : maintenant). Rend un objet à fusionner dans la fiche.
-export function trace(par, at = new Date().toISOString()) {
-  return RAISONS_RELIE.includes(par) ? { relie: { par, at: str(at) } } : {};
-}
 
 // La raison d'une fiche : 'filigrane' | … (écrite), 'toi' (posé à la main, trace d'avant), '' (N° d'avant ce lot : pas de
 // raison connue), null (aucun N°).
@@ -63,12 +61,3 @@ export function clesPourquoi(p) {
   return { t0, t1: p.conseil === 'maj' ? 'rel.maj' : p.conseil === 'recharger' ? 'rel.recharger' : '' };
 }
 
-// Les dernières lectures complètes, publiées par l'écran qui les lit (Comptabilite, la liste des annonces) et lues par la
-// fiche du N° : { [uid]: ms }. Rien de publié ⇒ null (« pas su » : aucun conseil).
-let _lues = null;
-export function publierLues(lues) { _lues = lues && typeof lues === 'object' ? { ...lues } : null; }
-export function lueDe(uid) {
-  if (!_lues) return null;
-  const v = Number(_lues[str(uid)]);
-  return Number.isFinite(v) && v > 0 ? v : 0;
-}

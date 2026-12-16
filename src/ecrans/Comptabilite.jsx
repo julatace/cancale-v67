@@ -803,7 +803,7 @@ import { noterDebut as noterDebutRC, noterFin as noterFinRC, tempsDeLaFile as te
 import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivisAvecMarques, compteDestination, attenteRepubMain, marqueDeLaSource, cloreSuiviPrecedent } from '../republierMain.js';
 // (16 déc., repub-reconnu) « N° 12 reconnu » et « l'ancienne annonce est encore en ligne » — une règle pure, la même que l'extension.
 import { aDire as aDireRC, idReconnu as idReconnuRC } from '../reconnu/ancienne.js';
-import { trace as traceRC, publierLues as publierLuesRC } from '../reconnu/pourquoi.js';   // (16 déc.) « N° 117 · relié par … » : la raison écrite où le N° est posé
+import { trace as traceRC, publierLues as publierLuesRC } from '../reconnu/pourquoiTrace.js';   // (16 déc.) « N° 117 · relié par … » : la raison écrite où le N° est posé
 // (2 déc., main-vert) filigraneCle.js (#1619) se charge au moment de tirer un identifiant (budget de vitesse : Ma journée et Ventes
 // le téléchargeaient à l'ouverture) — la même fonction, l'écriture partait déjà au tour suivant (setTimeout).
 import { deposerSuppressionDifferee } from '../agir/porte.js';

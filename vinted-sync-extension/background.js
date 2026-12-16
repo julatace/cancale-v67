@@ -50343,6 +50343,9 @@ ${desc}`);
     };
   }
 
+  // src/reconnu/pourquoiTrace.js
+  var RAISONS_RELIE = Object.freeze(["filigrane", "photo", "annonce", "reprise", "toi", "email", "reference", "ecrit", "neuf"]);
+
   // src/reconnu/pourquoi.js
   var str10 = (v2) => String(v2 == null ? "" : v2).trim();
   var cleDefaut2 = (v2) => {
@@ -50351,7 +50354,6 @@ ${desc}`);
     else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
     return s;
   };
-  var RAISONS_RELIE = Object.freeze(["filigrane", "photo", "annonce", "reprise", "toi", "email", "reference", "ecrit", "neuf"]);
   var FRAIS_LECTURE_MS = 24 * 3600 * 1e3;
   function raisonNumero(fiche) {
     if (!fiche || typeof fiche !== "object" || !str10(fiche.numero)) return null;
