@@ -477,6 +477,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **16 déc. · Annonces des sites : un nombre une fois, rien de coupé (annonces-suite)** : « Relier mes annonces » sans nombre sur l'écran d'un site ; ligne d'état Leboncoin « État · compte » au téléphone ; « À faire » rangée de carte ; recherche en « … » · `2026-12-16-annonces-suite.md` · geste : aucun.
 - **15 déc. · Annonces et Vestiaire : chaque nombre = sa liste (annonces-vc-parfait)** : sites de l'ordinateur = rangées du tableau (statuts) ; « à confirmer » jamais En ligne (`ETATS_FILTRE`) ; rangées Leboncoin lisibles ; gouttières, pilules entières · `2026-12-15-annonces-vc-parfait.md` · geste : aucun.
 - **15 déc. · Relier : d'abord les articles en vente (relier-en-vente)** : en vente seuls par défaut ; « à confirmer » (> 24 h) à part ; vendus (PROUVÉS) repliés, « Vendu sur Vinted — supprime l'annonce Leboncoin », relier un vendu = question, puis SON geste de suppression · `2026-12-15-relier-en-vente.md` · geste : aucun.
 - **15 déc. · Revue parfaite B (Annonces, Stock, sites)** : colonne N° d'Annonces réservée (les prix ne bougent plus, banc en CI) ; capsule de choix dans l'écran au téléphone ; Stock Vinted et Catalogue : N° à lettres triés, « 007 » retirable · `2026-12-15-revue-parfaite-b.md` · geste : aucun.
