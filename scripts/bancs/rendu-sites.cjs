@@ -53,20 +53,20 @@ function base() {
 const ev = (nom, detail) => ({ nom, detail });
 const TOUS = [
   { cle: 'aujourdhui', url: '?tab=journee' },
-  { cle: 'annonces', url: '?tab=annonces' },
-  { cle: 'ventes', url: '?tab=ventes' },
-  { cle: 'achats', url: '?tab=achats' },
-  { cle: 'stock', url: '?tab=garage' },
+  { cle: 'annonces', voit: true, url: '?tab=annonces' },
+  { cle: 'ventes', voit: true, url: '?tab=ventes' },
+  { cle: 'achats', voit: true, url: '?tab=achats' },
+  { cle: 'stock', voit: true, url: '?tab=garage' },
   { cle: 'argent', url: '?tab=dashboard' },
   { cle: 'messages', url: '?tab=messages' },
   { cle: 'emails', url: '?tab=emails' },
-  { cle: 'comptes', url: '?tab=vintedaccounts' },
+  { cle: 'comptes', voit: true, url: '?tab=vintedaccounts' },
   { cle: 'connexions', url: '?tab=connexions' },
   { cle: 'espace-leboncoin', url: '?tab=espace_leboncoin' },
   { cle: 'espace-ebay', url: '?tab=espace_ebay' },
   { cle: 'espace-vestiaire', url: '?tab=espace_vestiaire' },
-  { cle: 'fiche', url: '?tab=annonces', evt: ev('vrm:fiche-paire', '103') },
-  { cle: 'publier-ailleurs', url: '?tab=annonces', evt: ev('vrm:publier-ailleurs', { num: '3267', site: 'leboncoin' }) },
+  { cle: 'fiche', voit: true, url: '?tab=annonces', evt: ev('vrm:fiche-paire', '103') },
+  { cle: 'publier-ailleurs', voit: true, url: '?tab=annonces', evt: ev('vrm:publier-ailleurs', { num: '3267', site: 'leboncoin' }) },
 ];
 const VOULUS = liste('ECRANS', TOUS.map((e) => e.cle).join(','));
 const ECRANS = TOUS.filter((e) => VOULUS.includes(e.cle));
@@ -147,11 +147,15 @@ async function ecran(nav, W, theme, e) {
     o = await P.ouvrir(nav, { W, sombre, b, url: '/' + e.url, api: B.apiVolume, ls: { vrm_design_v2: '1' } });
     await P.pret(o.pg); await o.pg.waitForTimeout(ATTENTE);
     if (e.evt) { await o.pg.evaluate(({ nom, detail }) => window.dispatchEvent(new CustomEvent(nom, { detail })), e.evt); await o.pg.waitForTimeout(ATTENTE); }
+    // M0 (16 déc.) Un écran qui DOIT montrer des marques (liste servie par le banc) attend qu'elles arrivent (20 s au plus) :
+    // un squelette de chargement passerait toutes les règles sans rien mesurer — un banc vide est rouge, pas vert.
+    if (e.voit) await o.pg.waitForSelector('.vrm-marque-site', { timeout: 20000 }).catch(() => {});
     await o.pg.screenshot({ path: path.join(SORTIE, `${e.cle}-${W}-${theme}.png`) }).catch(() => {});
     const m = await o.pg.evaluate(relever);
     rapport.push({ ecran: e.cle, W, theme, ...m });
     console.log(`· ${ou} : ${m.marques.length} marque(s) [${[...new Set(m.marques.map((x) => (x.composant ? 'MarqueSite' : x.classe || x.tag) + '@' + x.h))].join(' ')}], ${m.pastilles.length} pastille(s), ${m.etats.length} état(s)`);
     if (!INVENTAIRE) {
+      if (e.voit) dit(m.marques.length > 0, `M0 ${ou} : l'écran est rendu (au moins une marque de site mesurée)`, { marques: m.marques.length });
       const hors = m.marques.filter((x) => !x.composant);
       dit(!hors.length, `M1 ${ou} : chaque marque de site est le composant MarqueSite`, hors.slice(0, 4));
       const tailles = m.marques.filter((x) => x.composant && !ECHELLE.some((t) => Math.abs(t - x.h) <= 0.6));

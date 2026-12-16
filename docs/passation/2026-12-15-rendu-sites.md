@@ -84,3 +84,9 @@ Le banc les refait : `BANC_DIST=<build> SORTIE=<dossier> node scripts/bancs/rend
 - Un site se dessine par `MarqueSite` / `LogoSite`, jamais autrement (l'audit le refuse : tracés importés ailleurs,
   `/brands/…svg`, `url(${logo})`, couleurs de marque, lettres « V », taille hors échelle).
 - Exceptions nommées : Vinted Go (le TRANSPORTEUR, bordereaux) et le reçu d'achat imprimé gardent leur couleur.
+
+## CI rouge sur #2121 (16 déc.)
+
+- `audit-stockage-sur` : deux `key={i}` dans `MarqueSite.jsx` (tracés du SVG) → `key={e.d}` (tracés uniques par marque, vérifié).
+- Banc `iphone-reprise` O3 (1512×950 zoom 1,25) : dans la ligne « À envoyer » d'Aujourd'hui, la marque était passée de la largeur naturelle (Vinted ≈ 8 px, main) à la largeur commune `seule` (18 px) ; en CI (police de repli) le nom du compte dépassait la colonne de 5 px. La ligne prend `forme="serree"` à 12 : largeur de main, 10 px rendus au nom. En local le banc est vert avant comme après (police différente) : la preuve est l'écart mesuré en CI.
+- Banc `rendu-sites` : M0 — un écran qui doit montrer des marques les attend (20 s) puis est rouge s'il n'en a mesuré aucune (un squelette de chargement passait tout sans rien mesurer).
