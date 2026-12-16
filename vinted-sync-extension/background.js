@@ -12212,7 +12212,8 @@ function borneDeV3(r, g, bl, z) {
 }
 // (16 déc.) Au-delà de PIX_TRAVAIL_V3 pixels (une photo de téléphone : 12 Mpx), la marque est CALCULÉE sur une copie réduite
 // (moyenne par zone) — ses cases sont définies en fractions de la photo, pas en pixels — puis RENDUE à pleine taille (les
-// bornes, les ombres et le PSNR jugés sur la vraie photo). Mesuré : 12 Mpx posés en ≈ 0,9 s au lieu de 1,5 s (la version 2 : 0,55 s).
+// bornes, les ombres et le PSNR jugés sur la vraie photo, à la volée : aucun tableau de bornes à pleine taille). Mesuré (node) :
+// 1200 × 1600 en ≈ 0,22 s (v2 : 0,09 s), 12 Mpx en ≈ 0,8 s (v2 : 0,57 s) ; en parallèle (src/travailPool.js) dans l'app.
 const PIX_TRAVAIL_V3 = 1000000;
 function reduireV3(rgba, w, h, W, H) {
   // (sommes entières, une ligne de sortie à la fois)
