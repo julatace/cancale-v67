@@ -571,6 +571,9 @@ function AuthScreen() {
     <React.Suspense fallback={<div className="vrm-code" data-code-email-charge=""/>}>
       <CodeEmail email={String(email).trim().toLowerCase()} resteAttente={Math.max(resteRenvoi, resteAttente)}
         onValider={confirmerCode} onColler={confirmerCode} onRenvoyer={renvoyerCode} onLien={lienConnexion}
+        /* (16 déc.) « Renvoyer » et le lien de connexion sont des routes protégées (src/captcha.js) : le widget anti-robot
+           vit AUSSI sur cette étape (sinon ils partent sans jeton et GoTrue les refuse), et ils attendent qu'il soit prêt. */
+        antiRobot={captchaActif() ? <CaptchaConnexion etat={captcha}/> : null} antiRobotPret={!captchaActif() || captcha.statut === 'pret'}
         onRetour={() => { setNeedConfirm(false); setVientDeCreer(false); setErr(''); setInfo(''); }}
         onModifier={() => { setNeedConfirm(false); setVientDeCreer(false); setErr(''); setInfo(''); setMode('up'); }}/>
     </React.Suspense>);

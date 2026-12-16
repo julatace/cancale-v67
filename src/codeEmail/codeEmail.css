@@ -112,3 +112,4 @@
 .vrm-code-cases { max-width: 100%; }
 .vrm-code .vrm-code-case { flex: 0 1 48px; min-width: 22px; }
 @media (max-width: 360px) { .vrm-code-cases { gap: 6px; } .vrm-code .vrm-code-case { height: 52px; } }
+.vrm-code-antirobot { margin-top: 14px; display: flex; justify-content: center; }

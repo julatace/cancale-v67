@@ -24,7 +24,7 @@ const Glyphe = ({ d, taille = 20, trait = 2 }) => (
   <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={trait} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 );
 
-export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoyer, onLien, onColler, onRetour, onModifier }) {
+export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoyer, onLien, onColler, onRetour, onModifier, antiRobot = null, antiRobotPret = true }) {
   useLangue();
   const [code, setCode] = React.useState('');
   const [etat, setEtat] = React.useState('saisie');   // saisie · envoi · refuse · bon
@@ -33,6 +33,8 @@ export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoy
   const [focus, setFocus] = React.useState(false);
   const [secousse, setSecousse] = React.useState(0);
   const [lien, setLien] = React.useState('');
+  const [occupe, setOccupe] = React.useState(false);  // un renvoi, un lien ou un collage en cours : un seul à la fois
+  const enCours = React.useRef(false);
   const champ = React.useRef(null);
   const envoye = React.useRef('');
   const vivant = React.useRef(true);
@@ -62,14 +64,22 @@ export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoy
     if (complet(v) && (v.length === LONGUEUR_CODE || v.length - chiffresDe(code).length > 1)) valider(v);
   };
 
-  const renvoyer = async () => {
-    if (resteAttente > 0 || etat === 'envoi') return;
-    setNote('');
-    let r = null; try { r = await onRenvoyer(); } catch (_) { r = null; }
-    if (!vivant.current) return;
-    if (r && r.ok) { setNote(tr('code.nouveau')); setCode(''); setEtat('saisie'); setMessage(''); envoye.current = ''; try { champ.current && champ.current.focus({ preventScroll: true }); } catch (_) {} }
-    else if (r && r.error) setNote(r.error);
+  // Une demande à la fois (un double toucher n'envoie qu'un e-mail) ; un refus se dit comme une erreur (role="alert").
+  const demande = async (fn) => {
+    if (enCours.current) return null;
+    enCours.current = true; setOccupe(true); setNote(''); if (etat !== 'refuse') setMessage('');
+    let r = null; try { r = await fn(); } catch (_) { r = { ok: false, error: tr('auth.err.demande') }; }
+    enCours.current = false; if (vivant.current) setOccupe(false);
+    if (vivant.current && r && !r.ok && r.error) setMessage(r.error);
+    return vivant.current ? r : null;
   };
+  const renvoyer = async () => {
+    if (resteAttente > 0 || etat === 'envoi' || !antiRobotPret) return;
+    const r = await demande(onRenvoyer);
+    if (r && r.ok) { setNote(tr('code.nouveau')); setCode(''); setEtat('saisie'); setMessage(''); envoye.current = ''; try { champ.current && champ.current.focus({ preventScroll: true }); } catch (_) {} }
+  };
+  const lienConnexion = async () => { if (!antiRobotPret) return; const r = await demande(onLien); if (r && r.ok) setNote(tr('auth.info.lienEnvoye')); };
+  const coller = async () => { await demande(() => onColler(lien)); };
 
   const n = nombreCases(code);
   const cases = [];
@@ -111,18 +121,19 @@ export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoy
               {tr('code.rienRecu')}{' '}
               {resteAttente > 0
                 ? <span className="vrm-code-attente" data-code-attente={resteAttente}>{tr('code.renvoyerDans', { t: minutesSecondes(resteAttente) })}</span>
-                : <button type="button" className="vrm-code-lien" data-code-renvoyer="" data-fort={etat === 'refuse' ? '1' : '0'} onClick={renvoyer}>{tr('code.renvoyer')}</button>}
+                : <button type="button" className="vrm-code-lien" data-code-renvoyer="" data-fort={etat === 'refuse' ? '1' : '0'} disabled={occupe || !antiRobotPret} onClick={renvoyer}>{tr('code.renvoyer')}</button>}
             </p>) : null}
+          {!envoi && antiRobot ? <div className="vrm-code-antirobot" data-code-antirobot="">{antiRobot}</div> : null}
           {!envoi && note ? <p className="vrm-code-note" role="status" data-code-note="">{note}</p> : null}
           {!envoi ? (
             <details className="vrm-code-pourquoi" data-code-pourquoi="">
               <summary>{tr('code.pourquoi')}</summary>
               <p>{tr('code.spams')}</p>
-              <p><button type="button" className="vrm-code-lien" data-code-lien-connexion="" disabled={resteAttente > 0} onClick={async () => { const r = await onLien(); if (vivant.current && r) setNote(r.ok ? tr('auth.info.lienEnvoye') : (r.error || '')); }}>{tr('auth.lienConnexion')}</button></p>
+              <p><button type="button" className="vrm-code-lien" data-code-lien-connexion="" disabled={resteAttente > 0 || occupe || !antiRobotPret} onClick={lienConnexion}>{tr('auth.lienConnexion')}</button></p>
               <p>{tr('auth.lienAide.1')}<i>{tr('auth.lienAide.2')}</i>{tr('auth.lienAide.3')}<b>{tr('auth.lienAide.4')}</b>{tr('auth.lienAide.5')}</p>
               <span className="vrm-code-coller">
                 <input value={lien} onChange={(e) => setLien(e.target.value)} placeholder={tr('code.lienPlaceholder')} aria-label={tr('code.lienPlaceholder')} data-code-lien=""/>
-                <button type="button" className="vrm-code-lien" disabled={!lien.trim()} data-code-lien-ok="" onClick={async () => { const r = await onColler(lien); if (vivant.current && r && !r.ok) setNote(r.error || ''); }}>{tr('auth.lienAide.confirmer')}</button>
+                <button type="button" className="vrm-code-lien" disabled={!lien.trim() || occupe} data-code-lien-ok="" onClick={coller}>{tr('auth.lienAide.confirmer')}</button>
               </span>
             </details>) : null}
         </div>
