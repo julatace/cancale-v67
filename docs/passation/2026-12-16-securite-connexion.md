@@ -84,7 +84,7 @@ mutations `connexion8` et `soumission` rouges).
 
 ### Preuves
 
-`node scripts/audit-securite-connexion.cjs` : **51/51** verts.
+`node scripts/audit-securite-connexion.cjs` : **53/53** verts (dont les deux textes restés à « 8 » : l’aide de Réglages et l’indication du champ « Nouveau mot de passe »).
 Sur `origin/main` (`git archive`, audit copié dedans) : **8/22, 14 rouges**, dont deux qui EXÉCUTENT le
 défaut : `authSignOut` n'appelle pas Supabase (`[["locale",null],["vide"]]`), et le lien de connexion
 répond `{"ok":false,"error":"…Signups not allowed for otp"}` à une adresse inconnue au lieu de `{"ok":true}`.

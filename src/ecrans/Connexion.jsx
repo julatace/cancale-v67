@@ -771,7 +771,7 @@ function AuthScreen() {
                 <input id="vrm-cx-password" type={motDePasseVisible?'text':'password'} autoComplete={(mode==='up'||mode==='newpw')?'new-password':'current-password'} required
                   aria-describedby={[(mode==='up'||mode==='newpw')?'vrm-cx-regles':'', err?'vrm-cx-erreur':''].filter(Boolean).join(' ')||undefined}
                   aria-invalid={err ? 'true' : undefined}
-                  placeholder={mode==='newpw'?tr('auth.champ.nouveauMdpPlaceholder'):tr('auth.champ.mdp')}
+                  placeholder={mode==='newpw'?tr('auth.champ.nouveauMdpPlaceholder', { n: MDP_MIN }):tr('auth.champ.mdp')}
                   disabled={busy} value={pw} onChange={e=>{setPw(e.target.value);setErr('');}} style={{...field,paddingRight:88}}/>
                 <button type="button" disabled={busy} aria-label={motDePasseVisible?tr('auth.mdp.masquerLabel'):tr('auth.mdp.afficherLabel')} aria-pressed={motDePasseVisible} onClick={()=>setMotDePasseVisible(v=>!v)}>{motDePasseVisible?tr('commun.masquer'):tr('commun.afficher')}</button>
               </span>

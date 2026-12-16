@@ -130,6 +130,9 @@ function extraire(texte, nom) {
   const changer = (rg.match(/if \(M === 'pw'\) \{[\s\S]*?authSetPassword/) || [''])[0];
   dit(/raisonMotDePasse\(acct\.val/.test(changer), 'Réglages → Changer mon mot de passe passe par raisonMotDePasse');
   dit(!/acct\.val\.length\s*<\s*8/.test(rg), 'Réglages : aucun « 8 » écrit à la main');
+  dit(/data-mdp-aide=\{MDP_MIN\}/.test(rg) && !/>\s*8 caractères/.test(rg), 'Réglages : la phrase d\'aide dit MDP_MIN, plus « 8 caractères »');
+  { const fr = lire('src/i18n/langues/fr.js'); const ph = (fr.match(/"auth\.champ\.nouveauMdpPlaceholder": "([^"]*)"/) || [])[1] || '';
+    dit(ph.includes('{n}') && /nouveauMdpPlaceholder', \{ n: MDP_MIN \}/.test(cx), 'connexion : « Nouveau mot de passe (N caractères min.) » suit MDP_MIN', ph); }
 
   console.log('── C. La page de récupération dit la même chose');
   const Rec = await importer('public/recuperation.js');

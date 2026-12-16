@@ -2321,7 +2321,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       <SheetShell onClose={close} titre={titre} z={10000} data-feuille-compte={M}>
           <div style={{fontSize:13,color:C.muted,marginTop:-6,lineHeight:1.5}}>
             {M==='email' ? <>Un lien de validation t’est envoyé. <b style={{color:C.text}}>Ton adresse actuelle marche tant qu’il n’est pas ouvert.</b></>
-             : M==='pw'  ? <>8 caractères minimum, lettres et chiffres. Tu restes connecté.</>
+             : M==='pw'  ? <span data-mdp-aide={MDP_MIN}>{tr('reglages.mdp.aide', { n: MDP_MIN })}</span>
              : <>Tes données restent dans ton compte. Seul <b style={{color:C.text}}>ce navigateur</b> est vidé.</>}
           </div>
           {M!=='out' && (
