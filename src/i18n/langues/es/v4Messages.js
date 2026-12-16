@@ -19,7 +19,7 @@ export default {
   "v4.msg.contrer": "Contraofertar",
   "v4.ret.anciens": "Antiguos",
   "v4.msg.actualiser": "Actualizar",
-  "v4.em.tous": "Todos",
+  "v4.em.tous": "Todo",
   "v4.em.colis": "Paquetes",
   "v4.em.verifier": "Por revisar",
   "v4.em.boite": "Mi buzón",

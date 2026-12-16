@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Quanto dichiaro? Una pagina da condividere', 'Calcolatore senza account: vrm.center/combien-je-declare.'],
     de: ['Wie viel melde ich? Eine Seite zum Teilen', 'Rechner ohne Konto: vrm.center/combien-je-declare.'],
   },
+  'revue-parfaite-c': {
+    en: ['E-mails, Favourites, Settings: small flaws fixed', 'Texts translated, edges aligned, never “0” when unknown.'],
+    es: ['Correos, Favoritos, Ajustes: pequeños fallos corregidos', 'Textos traducidos, bordes alineados, nunca «0» si no se sabe.'],
+    it: ['E-mail, Preferiti, Impostazioni: piccoli difetti corretti', 'Testi tradotti, bordi allineati, mai «0» se non si sa.'],
+    de: ['E-Mails, Favoriten, Einstellungen: kleine Fehler behoben', 'Texte übersetzt, Ränder bündig, nie „0“, wenn unbekannt.'],
+  },
   'coefficient-moyen': {
     en: ['Your purchases in My day', 'Multiplier estimated by brand, average cost, brands bought and sold.'],
     es: ['Tus compras en Mi día', 'Coeficiente estimado por marca, coste medio, marcas compradas y vendidas.'],
