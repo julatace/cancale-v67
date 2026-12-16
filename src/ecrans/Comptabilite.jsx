@@ -9233,7 +9233,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const brut = p ? Number(String(p.amount ?? p.value ?? '').replace(',', '.')) : NaN;
         mettre({ t: Date.parse(o.date || ''), site: 'vinted', compte: (o._acc && (o._acc.login || o._acc.vinted_user_id)) || '',
           eur: dev !== 'EUR' ? (Number.isFinite(brut) && brut > 0 ? brut : null) : coutAchatNet(o, montantCommandeLu), devise: dev,
-          marque: String(o.brand_title || (typeof o.brand === 'string' ? o.brand : '') || extractBrand(String(o.title || '')) || ''), annule: achatAnnule(o) });
+          marque: String(o.brand_title || (typeof o.brand === 'string' ? o.brand : '') || extractBrand(String(o.title || '')) || ''), annule: achatAnnule(o),
+          marqueLue: !!(o.brand_title || (typeof o.brand === 'string' && o.brand)) });
       }
       for (const o of ((lbcVentes && lbcVentes.achats) || [])) {
         if (!o || o.isSeller !== false || (exclus && exclus('leboncoin', o))) continue;
@@ -9256,7 +9257,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (!b) continue;
         const d = String(b.date || '');
         mettre({ t: /^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(d + 'T12:00:00') : Date.parse(d), site: 'hors', eur: prixAchatHorsNombre(b),
-          marque: String(b.brand || '') || extractBrand(String(b.title || '')) || '' });
+          marque: String(b.brand || '') || extractBrand(String(b.title || '')) || '', marqueLue: !!String(b.brand || '') });
       }
       L.sort((a, b) => b[0] - a[0]);
       const s0 = load(CLE_STATS_ACHATS, null);
