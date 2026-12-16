@@ -79,6 +79,8 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 .vrm-mp-gestes-l > .n-bouton-bloc, .vrm-mp-gestes > .n-bouton-bloc { width: 100%; min-width: 0; margin: 0; }
 .vrm-mp-gestes .n-bouton { width: 100%; min-height: 48px; border-radius: var(--g-r-bouton, 14px); font-size: 16px; font-weight: 600; }
 .vrm-mp-gestes .vrm-agir-issue { text-align: center; padding-top: 4px; }
+/* (16 déc.) « Ouvrir l'extension » sur la carte d'une offre : UNE ligne, jamais coupée (≥ 320 px) */
+[data-mp-panneau="offre"] [data-mp-panneau-ouvrir] { white-space: nowrap; }
 /* (16 déc., repris de #2031) la raison des gestes éteints, sur la carte de l'offre */
 .vrm-mp-offre-raison { margin: 0; display: flex; justify-content: center; color: var(--n-encre-2, #6e6e73); }
 

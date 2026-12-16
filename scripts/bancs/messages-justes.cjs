@@ -216,6 +216,17 @@ const vues = () => [...document.querySelectorAll('[data-msg-vue]')].filter((b) =
       await ouvrirFil(pg2, C1); await attendre(1800);
       const RC = await pg2.evaluate(raisonCarte);
       dit(RC && RC.eteints >= 1 && RC.lignes.length >= 1, `${nom} : extension pas à jour ⇒ la carte de l'offre dit pourquoi (${RC ? RC.lignes.join(' / ') : '—'})`, JSON.stringify(RC));
+      // (16 déc.) « Ouvrir l'extension » sur la carte : une seule ligne de texte (hauteur de ligne × 1,5 au plus), même à 320 px.
+      for (const larg of mobile ? [390, 320] : [1512]) {
+        if (mobile) await pg2.setViewportSize({ width: larg, height: 844 }); await attendre(500);
+        const BL = await pg2.evaluate(() => { const b = document.querySelector('.vrm-chat-panel [data-mp-panneau="offre"] [data-mp-panneau-ouvrir]'); if (!b) return null;
+          const t = [...b.querySelectorAll('*')].concat([b]).find((e) => e.childNodes && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) || b;
+          const r = document.createRange(); r.selectNodeContents(t); const lignes = new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
+          const cs = getComputedStyle(t); const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25; const rb = b.getBoundingClientRect();
+          return { lignes, texte: b.innerText.trim(), deborde: b.scrollWidth > b.clientWidth + 1, droite: Math.round(rb.right), vue: innerWidth, lh }; });
+        dit(BL && BL.lignes === 1 && !BL.deborde && BL.droite <= BL.vue, `${nom} @${larg} : « ${BL ? BL.texte : '—'} » sur la carte tient sur UNE ligne`, JSON.stringify(BL));
+      }
+      if (mobile) await pg2.setViewportSize({ width: 390, height: 844 });
       await photo(pg2, `offre-ancienne-${nom}`);
       await ctx2.close();
     }
