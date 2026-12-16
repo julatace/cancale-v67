@@ -138,3 +138,8 @@ label.vfp-rangee-in { cursor: pointer; }
 .vfp-robot-t b { font-size: 15px; line-height: 20px; font-weight: 600; }
 .vfp-robot-t small { font-size: 13px; line-height: 18px; color: var(--n-encre-2, inherit); }
 @media (max-width: 759px) { :root:root body .vfp.vfp-v4 .vfp-robot { margin: 0 0 28px !important; } }
+
+/* (15 déc., revue parfaite C) La feuille « ⋯ » des Favoris au téléphone : comptes, état, gestes et « Messages » collaient au bord
+   gauche de l'écran (x = 0) quand « Mode automatique » et « Menu » sont à 16 px. Tout prend la même gouttière. */
+[data-fp-v4-feuille] :is(.vfp-comptes, .vfp-tete, .vfp-actions, .vfm-ouvrir, .vfm) { margin-inline: 16px; }
+[data-fp-v4-feuille] .vfm-ouvrir { width: auto; max-width: calc(100% - 32px); }

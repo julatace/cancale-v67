@@ -1171,7 +1171,7 @@ import {publierDepartsVinted,raisonDepartPubliee,douteEnvoiPublie} from './depar
 import {CLE_COMPTES_EXCLUS,SANS_COMPTE_VC,excluAutreDe,estExclu,basculerExclu,compteDeVente,exclusNormes} from '../api/_lib/comptes-exclus.js';
 import {PLATEFORMES_COMPTES,etatCompteLie,ageLecture,comptesLbcLies,comptesVcLies,comptesEbayLies,refDeLigneEbay,nomCompteLie,LIBELLE_ETAT} from './comptesLies.js';
 import { lignesFraicheur, quandRelu } from './fraicheurComptes.js';
-import { FRAICHEUR_ACHATS_J, fraicheurPubliee, suivreFraicheur } from './fraicheur.js';   // (9 nov., lot AG) le seuil des achats vit avec la ligne de fraîcheur unique
+import { FRAICHEUR_ACHATS_J, fraicheurPubliee, suivreFraicheur } from './fraicheurPublie.js';   // (9 nov., lot AG) le seuil des achats vit avec la ligne de fraîcheur unique
 import { ventesEmailFraiches, avecVentesEmail, requeteVentesEmail, gesteVenteEmail, STATUT_VENTE_EMAIL, groupesVentesEmailEnTete, statutVentesEmail } from './venteEmailFraiche.js';
 // ⟦→ ecrans/Impression.js #1⟧
 import { CLE_TAMPONS, TAILLES_TAMPON, avecChoix, reglageTampons, aEcrire, resoudreTampon, placesDeForme, avecPlace, familleDe, texteDuCartouche, etiquetteSansNum, contenuDuMode, repousserHorsInterdits, CIBLES as CIBLES_TAMPON } from './impression/tampons.js';
@@ -19171,7 +19171,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
         { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } },
         ext ? { ...ext, libelle: tr('v4.menu.extension') } : null].filter(Boolean) },
       { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
-        { cle: 'question', libelle: tr('question.titre'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },
+        { cle: 'question', libelle: tr('question.tuile'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },   // (15 déc., revue-parfaite-c) un mot : « Une question ? » passait à la ligne dans la tuile à 390
         dist ? { ...dist, libelle: tr('v4.menu.adistance'), icone: <Icon name="ordi" size={taille}/> } : null,
         vus.has('communaute') || tab === 'communaute' ? { ...tuile('communaute'), icone: <Icon name="users" size={taille}/> } : null].filter(Boolean) },
     ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
@@ -20898,7 +20898,7 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
     // Le geste se fait là où l'extension LIT : ici si elle y répond, sinon sur
     // l'ordinateur où elle est (au téléphone, « ouvre vinted.fr dans ce
     // navigateur » ne relirait rien — revue du 5 nov.).
-    return lignesFraicheur(l, { dans: vmrExtPresent() ? NAV.dans : 'sur l’ordinateur où est l’extension VRM' });
+    return lignesFraicheur(l, { dans: vmrExtPresent() ? NAV.dans : tr('fraiche.l.ordiExt') });
   })();
   // `comptes === null` : la liste des comptes Vinted n'a pas pu être lue — dit,
   // jamais une liste vide présentée comme « aucun compte » (revue du 5 nov.).

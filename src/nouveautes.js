@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., revue-parfaite-c) docs/passation/2026-12-15-revue-parfaite-c.md : Messages, E-mails, Argent, Paramètres, Communauté relus.
+  { id: 'revue-parfaite-c', date: '2026-12-15', titre: 'E-mails, Favoris, Paramètres : petits défauts corrigés', phrase: 'Textes traduits, bords alignés, jamais « 0 » quand on ne sait pas.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., stats-achats-2) docs/passation/2026-12-15-stats-achats.md : le coefficient moyen, estimé après SA confirmation des comptes.
   { id: 'coefficient-moyen', date: '2026-12-15', titre: 'Tes achats dans Ma journée', phrase: 'Coefficient estimé par marque, coût moyen, marques achetées et vendues.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-sa-journee]' },
   { id: 'achats-rythme', date: '2026-12-15', titre: 'Tes achats : rythme et moment', phrase: 'Par jour, semaine, mois ; le jour et l’heure où tu achètes.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
