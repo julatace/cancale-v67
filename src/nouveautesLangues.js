@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'messages-offre-raison': {
+    en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
+    es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],
+    it: ['L’offerta dice perché è grigia', 'Una riga sulla scheda; filtri «Tutte · Non lette».'],
+    de: ['Das Angebot sagt, warum es grau ist', 'Eine Zeile auf der Karte; Filter „Alle · Ungelesen“.'],
+  },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
     es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],
