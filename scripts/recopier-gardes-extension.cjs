@@ -19,6 +19,7 @@
 //   · defautsFavorisSansOffre (src/favorisDefauts.js, 5.534) — les versions par défaut SANS offre (page de la demande) ;
 //   · la série du robot des favoris (src/robotFavoris.js, 15 déc. : rfSuivante, rfPhrases, rfLue, rfCodeArret) ;
 //   · le journal du robot (src/robotJournal.js, 16 déc. : rjNoter, rjMaintenant, rjDetails, rjTexte) et ses textes (src/i18n/langues/*/robotJournal.js) ;
+//   · « N° 12 reconnu » et l'ancienne encore en ligne (src/reconnu/ancienne.js, 16 déc. : dossierReconnu, aDire — 5.667) ;
 //   · la fiche préparée et le robot qui demande (src/publier/pretRobot.js, 15 déc., 5.656 : prFicheEffective, prPretsPour, prConfirmer, prSerie…) ;
 // et les pose dans background.js entre `// <gardes-app>` et `// </gardes-app>` (`const GARDES_APP`).
 // `--verifie` : rouge si la copie n'est plus celle de l'app.
@@ -48,6 +49,8 @@ export { default as RJ_EN } from './src/i18n/langues/en/robotJournal.js';
 export { default as RJ_ES } from './src/i18n/langues/es/robotJournal.js';
 export { default as RJ_IT } from './src/i18n/langues/it/robotJournal.js';
 export { default as RJ_DE } from './src/i18n/langues/de/robotJournal.js';
+export { dossierReconnu, aDire as aDireReconnu } from './src/reconnu/ancienne.js';
+export { pourquoiAnnonce, clesPourquoi } from './src/reconnu/pourquoi.js';   // (16 déc.) « N° 117 · relié par … » (5.667)
 export { PR_ORDRE, prEtat, prNPhotos, prDescriptionType, prAvecDescriptionType, prPoserDescriptionType, prProchainDelai, prArreter, PR_ID, PR_CHAMPS, PR_COLIS, prValeur, prLigne, prModifier, prFicheEffective, prEffectives, prAttend, prPretsPour, prConfirmer, prSerie } from './src/publier/pretRobot.js';`;
 // (16 déc., robot-infos) Les textes du robot (`rj.*`) entrent SANS leur préfixe : le français différé de l'app
 // (scripts/_francais-differe.cjs) lit chaque mot de l'extension comme une clé lue au démarrage — avec le préfixe, les
