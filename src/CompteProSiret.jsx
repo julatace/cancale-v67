@@ -48,7 +48,7 @@ export default function CompteProSiretHote({ deps, retenu = false }) {
 }
 
 function Ligne({ cle, titre, valeur }) {
-  return <Rangee titre={titre} sousTitre={valeur} sousLignes={3} attrs={{ 'data-cps-montre': cle }}/>;
+  return <Rangee titre={titre} sousTitre={valeur} sousLignes={2} attrs={{ 'data-cps-montre': cle }}/>;
 }
 
 export function FeuilleComptePro({ compte, deps, ouverte = true, onFermer }) {
@@ -170,7 +170,7 @@ export function FeuilleComptePro({ compte, deps, ouverte = true, onFermer }) {
             {revue.montre.map((m) => <Ligne key={m.cle} cle={m.cle} titre={tr('cps.champ.' + m.cle)}
               valeur={m.cle === 'forme' ? natureEnMots(m.valeur) : m.cle === 'creation' ? dateFmt(m.valeur + 'T12:00:00', { day: 'numeric', month: 'long', year: 'numeric' })
                 : m.cle === 'etat' ? tr('cps.etat.' + m.valeur) : m.cle === 'ei' ? tr('cps.ei.' + m.valeur) : m.cle === 'siret' ? groupeSiret(m.valeur) : m.valeur}/>)}
-            {revue.tva ? <Rangee titre={tr('cps.champ.tvaCalcule')} sousTitre={`${revue.tva.numero} · ${tr(revue.tva.auRegistre ? 'cps.tva.auRegistre' : 'cps.tva.aConfirmer')}`} sousLignes={3}
+            {revue.tva ? <Rangee titre={tr('cps.champ.tvaCalcule')} sousTitre={`${revue.tva.numero} · ${tr(revue.tva.auRegistre ? 'cps.tva.auRegistre' : 'cps.tva.aConfirmer')}`} sousLignes={2}
               attrs={{ 'data-cps-montre': 'tva', 'data-cps-tva': revue.tva.numero, 'data-cps-tva-registre': revue.tva.auRegistre ? '1' : '0' }}/> : null}
           </Groupe>
         ) : null}

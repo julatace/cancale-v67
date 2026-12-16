@@ -22,3 +22,6 @@
 .vrm-cps-tout[data-cps-ok="1"] .vrm-cps-coche { color: var(--n-accent); }
 .vrm-cps-tout-t { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 15px; color: var(--n-encre); }
 .vrm-cps-tout-t small { font-size: 13px; color: var(--n-encre-2); }
+/* Le texte et les boutons de la feuille, hors des groupes (qui posent leur propre marge) : la même gouttière. */
+.vrm-cps > .vrm-cps-grand, .vrm-cps > .vrm-cps-note, .vrm-cps > .vrm-cps-gestes, .vrm-cps > .vrm-cps-questions, .vrm-cps > .vrm-cps-refus, .vrm-cps > .n-champ { margin-left: 16px; margin-right: 16px; }
+.vrm-cps-questions .vrm-cps-note { margin: 0; }
