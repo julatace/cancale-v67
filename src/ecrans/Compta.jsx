@@ -5382,8 +5382,11 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   // l'écriture viennent de src/depensesRapides.js ; la ligne écrite est `vrm_compta` (la même que ce formulaire, la même
   // règle des charges : `comptaChargesMois`). Le nuage pas arrivé, ou la ligne illisible ⇒ RIEN n'est écrit, c'est dit.
   // La photo du ticket a sa ligne (`ecrireTicket`), rangée sans lecture (§2.9).
-  const [demandeRapide, setDemandeRapide] = React.useState(0);
-  React.useEffect(() => { const f = () => setDemandeRapide(Date.now()); window.addEventListener('vrm:depense-rapide', f); return () => window.removeEventListener('vrm:depense-rapide', f); }, []);
+  // (15 déc., lot stats-achats-2) « Dépense » du « + » (src/App.jsx `ouvrirDepenseDepuisPlus`) : la demande posée il y a moins de 15 s
+  // ouvre la feuille au montage ; prise une fois (le signal qui suit, déjà ouverte, ne change rien).
+  const demandeEnAttente = () => { try { const t = Number(window.__vrmDepenseDemandee) || 0; window.__vrmDepenseDemandee = 0; return t && Date.now() - t < 15000 ? Date.now() : 0; } catch (_) { return 0; } };
+  const [demandeRapide, setDemandeRapide] = React.useState(demandeEnAttente);
+  React.useEffect(() => { const f = () => { demandeEnAttente(); setDemandeRapide(Date.now()); }; window.addEventListener('vrm:depense-rapide', f); return () => window.removeEventListener('vrm:depense-rapide', f); }, []);
   const enregistrerRapide = async ({ id, cat, montant: mt, date, note, photo }) => {
     if (!isCloudReady()) return { ok: false, raison: 'pas-lu' };
     const nid = id || rCompId();

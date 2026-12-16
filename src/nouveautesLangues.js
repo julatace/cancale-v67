@@ -24,6 +24,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Quanto dichiaro? Una pagina da condividere', 'Calcolatore senza account: vrm.center/combien-je-declare.'],
     de: ['Wie viel melde ich? Eine Seite zum Teilen', 'Rechner ohne Konto: vrm.center/combien-je-declare.'],
   },
+  'coefficient-moyen': {
+    en: ['Your purchases in My day', 'Multiplier estimated by brand, average cost, brands bought and sold.'],
+    es: ['Tus compras en Mi día', 'Coeficiente estimado por marca, coste medio, marcas compradas y vendidas.'],
+    it: ['I tuoi acquisti in La mia giornata', 'Coefficiente stimato per marca, costo medio, marche acquistate e vendute.'],
+    de: ['Deine Einkäufe in Mein Tag', 'Faktor geschätzt nach Marke, Ø Kosten, gekaufte und verkaufte Marken.'],
+  },
+  'achats-rythme': {
+    en: ['Your purchases: pace and timing', 'Per day, week, month; the day and hour you buy.'],
+    es: ['Tus compras: ritmo y momento', 'Por día, semana, mes; el día y la hora en que compras.'],
+    it: ['I tuoi acquisti: ritmo e momento', 'Al giorno, settimana, mese; il giorno e l’ora in cui compri.'],
+    de: ['Deine Einkäufe: Tempo und Zeitpunkt', 'Pro Tag, Woche, Monat; Tag und Uhrzeit deiner Käufe.'],
+  },
+  'depense-plus': {
+    en: ['An expense from the “+”', 'Amount, date, category: counted in the month’s profit.'],
+    es: ['Un gasto desde el «+»', 'Importe, fecha, categoría: cuenta en el beneficio del mes.'],
+    it: ['Una spesa dal «+»', 'Importo, data, categoria: conta nell’utile del mese.'],
+    de: ['Eine Ausgabe über das „+“', 'Betrag, Datum, Kategorie: im Gewinn des Monats gezählt.'],
+  },
   'relier-en-vente': {
     en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
     es: ['Vincular: primero los artículos en venta', 'Los vendidos van aparte y dicen qué eliminar.'],
