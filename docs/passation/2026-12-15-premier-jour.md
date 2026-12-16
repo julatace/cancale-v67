@@ -84,7 +84,11 @@ L'aide « Téléphone ou ordi ? » vit sur une branche non fusionnée. `parcours
    Rien de plus ne s'ouvre au démarrage (audit D7).
 7. `audit-robot-conseiller` : `src/mentor/` et `src/premiersPas/` dans ses chemins permis ; vert sur la branche.
 
-Preuve « rouge avant » : le banc (parties D, G, C) lancé sur le build de la tête d'avant la revue (f7c53c4) — G2, G1, D7, D8,
-D9, S8, S9 rouges ; verts sur le build d'après.
+Preuve « rouge avant » : le banc (parties D, G, C, 1512 et 390) lancé sur le build de la tête d'avant la revue (f7c53c4) :
+14 rouges (G1, G2 sur les trois écrans, D7, D8, D9, S8, S9). Build d'après : 390 → 63 OK / 0 KO ; 1512 → tout vert sauf, une
+fois, S1 « rien reçu » en clair (0,0174 : deux rangées requises arrivées après la lecture des sites, machine chargée par deux
+bancs en parallèle ; relancé seul : vert — fragilité de charge, pas de cette revue). Le fond « Maintenant » est un FOND (pas le
+voile ::after de l'appui, posé par-dessus le texte : la rangée avait l'air éteinte) ; à l'ordinateur la règle v4 qui rend les
+rangées transparentes l'effaçait — spécificité relevée, D7 vert aux deux largeurs.
 
 Geste de Julien : aucun.
