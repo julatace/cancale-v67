@@ -66,7 +66,7 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false }) {
   const ic = t.cat === 'route' || t.cat === 'confirmer' ? 'camion' : t.cat === 'relier' ? 'lien' : 'colis';
   const sous = [t.cat === 'route' && lieu ? lieu : t.etat, jourMs(t.t)].filter(Boolean).join(' · ');
   return (
-    <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}
+    <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? <TitreTaille titre={t.titre} taille={t.taille}/> : tr('av.sansTitre')}
       sous={<><IconeV3 nom={ic}/><span>{sous}</span></>} valeur={t.prix || null} onClick={onToucher || null}
       attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '' }}/>
   );

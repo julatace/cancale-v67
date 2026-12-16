@@ -178,6 +178,10 @@ export default function DossierEnAttente({ deps = null, seul = false, onFermerSe
   const sous = enAttenteConf.length ? tr('ea.rangee.aConfirmer', { n: enAttenteConf.length }) : nBloques ? tr('ea.rangee.bloque', { n: nBloques })
     : d['pas-vue'].length ? tr('ea.rangee.pasVues', { n: d['pas-vue'].length }) : total ? tr('ea.rangee.aPoster', { n: d['a-poster'].length }) : '';   // (8 déc., moins-de-phrases) vide ⇒ le titre seul (avant : « Crée l’article, poste-le du téléphone »)
   if (seul) return <Dossier M={M} ouvert={ouvert} onFermer={() => { setOuvert(false); if (onFermerSeul) onFermerSeul(); }} d={d} conf={enAttenteConf} etat={etat} maj={maj}/>;
+  // (12 déc., onglets-justes P20 — « En attente de publication › » au-dessus de « Rien à publier ») Rien en attente, rien à
+  // confirmer, aucun compte bloqué : la rangée ne dit rien et n'ouvre qu'un dossier vide — elle se tait (le nouvel article
+  // se crée par « Publier un article » et le « + »).
+  if (!total && !nBloques && !enAttenteConf.length && !ouvert) return null;
   // (8 déc., maquette v3 de Julien) Au téléphone : UNE ligne d'alerte v3 — « 4 en attente · compte bloqué · Voir › » — à la place de
   // la rangée ; le dossier (la feuille) est le même. L'ordinateur garde la rangée.
   if (!ordiEA) return (

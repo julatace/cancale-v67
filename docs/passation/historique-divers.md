@@ -3460,13 +3460,23 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne(s) de §9 déplacée(s) le 12 déc. (prod-lent-csp-12dec, CLAUDE.md à 60 Ko), telle(s) quelle(s)
 - **12 déc. · Ventes sans trou sous « Imprimer » (ventes-ligne-etat-12dec)** : la ligne d'état (`LigneEtatVentes`) se referme à 0 quand elle n'a rien à dire ; banc `ventes-ligne-etat`. `historique-interface-stock.md`. Geste : aucun.
 - **11 déc. · Colis déduits (colis-deduits)** : e-mail « a reçu sa commande » relié par identité ⇒ hors d'« À envoyer », preuve sûre de « VRM a décidé » ; Vestiaire : frise « envoi en attente » ⇒ à envoyer. `2026-12-11-colis-deduits.md`. Geste : installer 5.618.0.
+### Ligne de CLAUDE.md §9 déplacée le 12 déc. (onglets-justes)
+- **12 déc. · Ventes sans trou sous « Imprimer » (ventes-ligne-etat-12dec)** : la ligne d'état (`LigneEtatVentes`) se referme à 0 quand elle n'a rien à dire ; banc `ventes-ligne-etat`. `historique-interface-stock.md`. Geste : aucun.
+- **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (ci-sante)
+- **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/ci-sante-12dec)
 - **12 déc. · Republier clair (republier-clair-12dec, ext. 5.622.0)** : vérification bornée (45 s fond, 60 s panneau ⇒ « pas vérifié », le bouton s'ouvre ; rien ne part d'incomplet) ; bouton éteint = sa raison sur la ligne d'état ; l'après = `photoReglee` (`atelierApercuPhoto`) ; une carte v4. `2026-12-12-republier-clair.md`. Geste : installer 5.622.0.
+
+### Ligne de CLAUDE.md §9 déplacée le 12 déc. (onglets-justes, fusion de main)
+- **12 déc. · Dates de versement (dates-versement-12dec, ext. 5.624.0)** : mesuré — `forme_releve` = formulaire de virement `payouts/new`, relevé du porte-monnaie VIDE partout ; comptes ouverts datés à 100 %, le manque = comptes rarement ouverts (garde de l'onglet) ; `ext_dates_{uid}` publie l'état, Déclarer dit « Lecture en cours ». `2026-12-12-dates-versement.md`. Geste : installer 5.624.0, ouvrir vinted.fr sur ses comptes peu ouverts.
 ### Ligne de §9 déplacée le 12 déc. (pannes-12dec, CLAUDE.md à 60 Ko), telle quelle
 ### Ligne de §9 déplacée le 12 déc. (isolation-12dec, CLAUDE.md à 60 Ko), telle quelle
 
 
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/accessibilite-12dec)
-- **12 déc. · Dates de versement (dates-versement-12dec, ext. 5.624.0)** : mesuré — `forme_releve` = formulaire de virement `payouts/new`, relevé du porte-monnaie VIDE partout ; comptes ouverts datés à 100 %, le manque = comptes rarement ouverts (garde de l'onglet) ; `ext_dates_{uid}` publie l'état, Déclarer dit « Lecture en cours ». `2026-12-12-dates-versement.md`. Geste : installer 5.624.0, ouvrir vinted.fr sur ses comptes peu ouverts.
 
 ### Lignes de CLAUDE.md §9 déplacées le 12 déc. (fusion claude/bancs-impression-12dec)
 - **12 déc. · CI saine (ci-sante-12dec)** : WebKit `tout-imprimer` vert (vrai « ⋯ » v4) ; `choisirSite` attend l'état (iphone-reprise sous charge) ; attentes mortes v4 retirées (ventes-ligne-propre 400→36 s, ventes-ligne-etat 183→49 s) ; `DUREES_CI` remesurées ; main jamais annulé ; ≈ 160 min-machine par push de PR, 30 % jetés en runs annulés — dépôt privé ⇒ minutes à décider. `2026-12-12-ci-sante.md`. Geste : décider runner/offre si privé.
@@ -3819,3 +3829,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **16 déc. · Vente par e-mail : Annonces écoute le signal et sort SON annonce d'« En ligne » sans rechargement (7 s, 50 identiques, identité photo/marque, jamais le titre), #2126** · `historique-interface-stock.md` · geste : aucun.
 
 - **16 déc. · Vente par e-mail : Annonces écoute le signal et sort SON annonce d'« En ligne » sans rechargement (7 s, 50 identiques, identité photo/marque, jamais le titre), #2126** · `historique-interface-stock.md` · geste : aucun.
+
+(Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
+- **12 déc. · Prod lente + CSP (prod-lent-csp-12dec)** : e-mails gardés filtrés sur `meta` (arrivées, reçues, reclasser), sans-meta borné ; `fetch` hors `connect-src` refusé sans requête ; 058/060 datées appliquées ; `famille` : brouillon 061 ⛔. `2026-12-12-prod-lent-csp.md`. Geste : aucun.

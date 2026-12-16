@@ -137,6 +137,7 @@ jobs:
           # (11 déc., vc-messages-banc) + vestiaire-messages-comptes : Messages · Vestiaire (comptes séparés, pied gardé par peutAgir) et la vente Vestiaire
           # avec le logo de son site dans Ventes (rangée visible) — rouge sur main sans que la CI le voie.
           # (12 déc., studio-ouverture) + studio-photo (part 1) : le studio s'ouvre de la fiche et en deux touchers (Menu → Photos à 390), cadre, détourage local, aucun service payant.
+          # (12 déc., onglets-justes) + ile-mis-a-jour (part 2) : « Mis à jour à … » ne cache jamais le titre ni un contrôle du haut.
           # (12 déc., ventes-ligne-etat) + ventes-ligne-etat (part 2) : la ligne d'état de Ventes se referme quand elle n'a rien à dire (plus de trou sous « Imprimer »).
           # (12 déc., notifs-iphone) + notifs-iphone (part 3) : les pop-up comme une notification d'iPhone (icône VRM, « VRM · maintenant »,
           # titre, une ligne ; part seule, glisser, toucher), aucune tête de robot, aucune place réservée — rouge sur le code d'avant.
@@ -159,7 +160,7 @@ jobs:
           # aucun gris sans raison, connexion une surface) et les réglages des automatisations repris (docs/passation/2026-12-12-panneau-simple.md).
           # (13 déc., ligne-transport) + ligne-transport (part 2, ~3 min) : sous chaque vente son transporteur, sous chaque achat en route
           # son transporteur et SON point d'arrivée, les statuts sur une ligne (docs/passation/2026-12-13-ligne-transport.md).
-            lot: ligne-transport charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne pannes-balayage@MODES=p401,p429 pannes-balayage@MODES=api,coupe argent-ecrans
+            lot: ligne-transport charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net ile-mis-a-jour attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne pannes-balayage@MODES=p401,p429 pannes-balayage@MODES=api,coupe argent-ecrans
           # (13 déc., annulation-email) + annulation-email (part 3, ~2 min) : la vente annulée par e-mail sort d'« à envoyer ».
           # (16 déc., vente-mail-direct) + vente-mail-annonce-direct (part 3, ~3 min) : l'e-mail de vente rangé APP OUVERTE sort SON annonce
           # (la photo exacte, 1 sur 50 identiques) d'« En ligne » sans recharger ; sans identité rien ne sort (rouge sur main : jamais).
