@@ -61,6 +61,7 @@ const etatAnnonces = (pg) => pg.evaluate((T) => {
   const n = seg ? Number(seg.getAttribute('data-eg-segment-n') || (seg.innerText.match(/\d+/) || [])[0]) : NaN;
   const vendues = [...document.querySelectorAll('[data-vm-annonce]')].map((e) => e.getAttribute('data-vm-annonce-num'));
   // Les rangées EN LIGNE de la liste (hors du groupe « vendue · par e-mail ») : le N° 262 et les autres Autry (N° 900 à 949).
+  // Au téléphone la liste est fenêtrée (une dizaine de rangées montées) : là, c'est le compteur « En ligne » qui juge.
   const rangs = [...document.querySelectorAll('[data-eg-numero]')].filter((e) => !e.closest('[data-vm-annonce]')).map((e) => e.getAttribute('data-eg-numero'));
   const autres = new Set(rangs.filter((x) => /^9[0-4]\d$/.test(x))).size;
   return { n: Number.isFinite(n) ? n : null, vendues, r262: rangs.includes('262'), autres, navs: performance.getEntriesByType('navigation').length };
@@ -101,7 +102,7 @@ async function main() {
       console.log(JSON.stringify(p));
       dit(vue, 'avant l’e-mail : aucune annonce « vendue · par e-mail », le N° 262 en ligne', p.avant.vendues.length === 0 && (p.avant.n == null || p.avant.n >= N) && p.avant.r262 && p.avant.autres >= 1, JSON.stringify(p.avant));
       dit(vue, `D1 l’e-mail arrive, app ouverte : SON annonce (N° 262) sort d’« En ligne » sans recharger (< ${MAX_MS / 1000} s)`, p.ms != null && p.ms < MAX_MS && p.apres.vendues.length === 1 && p.apres.vendues[0] === '262' && !p.apres.r262, `${p.ms != null ? (p.ms / 1000).toFixed(1) + ' s' : 'jamais'} · ${JSON.stringify(p.apres.vendues)}`);
-      dit(vue, 'D2 les 49 autres restent en ligne (le compteur baisse de 1, exactement ; les autres rangées Autry restent)', (p.avant.n == null ? p.apres.n == null : p.apres.n === p.avant.n - 1) && p.apres.autres === p.avant.autres && p.apres.autres >= 1, `compteur ${p.avant.n} → ${p.apres.n} · autres rangées ${p.avant.autres} → ${p.apres.autres}`);
+      dit(vue, 'D2 les 49 autres restent en ligne (le compteur baisse de 1, exactement ; sans compteur — 1512, liste entière — les 49 rangées restent)', (p.avant.n != null ? p.apres.n === p.avant.n - 1 : p.apres.n == null && p.apres.autres === p.avant.autres && p.apres.autres === N - 1), `compteur ${p.avant.n} → ${p.apres.n} · autres rangées ${p.avant.autres} → ${p.apres.autres}`);
       dit(vue, 'D3 aucun rechargement de la page', p.apres.navs === p.avant.navs && p.avant.navs >= 1, `${p.avant.navs} → ${p.apres.navs}`);
       const s = await passe(nav, ICI, vue, { photo: false });
       console.log(JSON.stringify(s));
