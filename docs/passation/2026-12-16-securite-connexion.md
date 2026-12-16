@@ -63,7 +63,7 @@ Aucune faille critique (entrer dans le compte d'un autre sans son mot de passe) 
 - `src/ecrans/Reglages.jsx` — « Changer mon mot de passe » par la règle (plus de « 8 » écrit à la main).
 - `public/recuperation.js` / `.html` — copie de la règle (`⟦copie de src/auth/regleMotDePasse.js⟧`),
   `minlength="10" maxlength="72"`, textes à 10 signes, `mdpRefuse` (5 langues).
-- `src/securiteCompte.js` `fermerCetteSession` + `src/App.jsx` `authSignOut`.
+- `src/securiteCompte.js` `fermerCetteSession` + `src/App.jsx` `authSignOut` (après « Se déconnecter partout », `{ sessionDejaFermee: true }` : un seul appel, `scope=global` ; appelé par un clic, l'événement en argument ne compte pas comme ce drapeau).
 - `src/auth/reponsesNeutres.js` (nouveau) `compteInconnuOtp`.
 - `scripts/configurer-auth-production.mjs --securite [--pro]` — les réglages Supabase de la connexion,
   écrits PUIS relus (comme le reste du script) avec le jeton de Julien, jamais dans un chat ;
@@ -84,7 +84,7 @@ mutations `connexion8` et `soumission` rouges).
 
 ### Preuves
 
-`node scripts/audit-securite-connexion.cjs` : **53/53** verts (dont les deux textes restés à « 8 » : l’aide de Réglages et l’indication du champ « Nouveau mot de passe »).
+`node scripts/audit-securite-connexion.cjs` : **56/56** verts (dont les deux textes restés à « 8 » : l’aide de Réglages et l’indication du champ « Nouveau mot de passe »).
 Sur `origin/main` (`git archive`, audit copié dedans) : **8/22, 14 rouges**, dont deux qui EXÉCUTENT le
 défaut : `authSignOut` n'appelle pas Supabase (`[["locale",null],["vide"]]`), et le lien de connexion
 répond `{"ok":false,"error":"…Signups not allowed for otp"}` à une adresse inconnue au lieu de `{"ok":true}`.

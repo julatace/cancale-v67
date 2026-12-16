@@ -61,8 +61,10 @@ const MUTATIONS = {
   courants: ['src/auth/regleMotDePasse.js', "const TROP_COURANTS = new Set([", "const TROP_COURANTS = new Set([]); const _x = (["],
   reglages: ['src/ecrans/Reglages.jsx', "{ const raison = raisonMotDePasse(acct.val, (AUTH.user && AUTH.user.email) || ''); if (raison) { setAcct(a=>({...a,busy:false,err:tr(CLE_RAISON[raison], { n: MDP_MIN })})); return; } }", "if (acct.val.length < 8) { setAcct(a=>({...a,busy:false,err:'8 caractères minimum.'})); return; }"],
   copie: ['public/recuperation.js', 'export const motDePasseValide=(p,email=\'\')=>motDePasseValideRegle(p,email);', "export const motDePasseValide=p=>typeof p==='string'&&p.length>=8&&p.length<=128&&/[\\p{L}]/u.test(p)&&/[\\p{N}]/u.test(p);"],
-  logout: ['src/App.jsx', 'if (jeton) fermerCetteSession({', 'if (false) fermerCetteSession({'],
-  apres: ['src/App.jsx', "  try { const jeton = AUTH.session && AUTH.session.access_token; if (jeton) fermerCetteSession({ fetch: (...a) => fetch(...a), url: SUPABASE_URL, apikey: SUPABASE_KEY, jeton }); } catch (_) {}\n", ''],
+  logout: ['src/App.jsx', 'if (jeton && !dejaFermee) fermerCetteSession({', 'if (false) fermerCetteSession({'],
+  apres: ['src/App.jsx', "  try { const jeton = AUTH.session && AUTH.session.access_token; if (jeton && !dejaFermee) fermerCetteSession({ fetch: (...a) => fetch(...a), url: SUPABASE_URL, apikey: SUPABASE_KEY, jeton }); } catch (_) {}\n", ''],
+  evenement: ['src/App.jsx', 'const dejaFermee = !!(opts && opts.sessionDejaFermee === true);', 'const dejaFermee = !!opts;'],
+  partout2: ['src/ecrans/Reglages.jsx', 'authSignOut({ sessionDejaFermee: true })', 'authSignOut()'],
   lien: ['src/ecrans/Connexion.jsx', 'if (!r.ok && !r.captcha && compteInconnuOtp(r)) return { ok: true };', ''],
   otp1h: ['scripts/configurer-auth-production.mjs', 'mailer_otp_exp: 900,', 'mailer_otp_exp: 3600,'],
   captcha: ['scripts/configurer-auth-production.mjs', "if (!(avant && avant.security_captcha_enabled === true)) { delete r.security_captcha_enabled; delete r.security_captcha_provider; }", ''],
@@ -78,7 +80,7 @@ function lire(rel) {
   if (m && m[0] === rel) {
     if (!t.includes(m[1])) { console.error(`mutation ${MUT} : texte introuvable dans ${rel}`); process.exit(2); }
     t = t.replace(m[1], m[2]);
-    if (MUT === 'apres') t = t.replace('  writeSession(null); wipeLocalData();\n', "  writeSession(null); wipeLocalData();\n  try { const jeton = AUTH.session && AUTH.session.access_token; if (jeton) fermerCetteSession({ fetch: (...a) => fetch(...a), url: SUPABASE_URL, apikey: SUPABASE_KEY, jeton }); } catch (_) {}\n");
+    if (MUT === 'apres') t = t.replace('  writeSession(null); wipeLocalData();\n', "  writeSession(null); wipeLocalData();\n  try { const jeton = AUTH.session && AUTH.session.access_token; if (jeton && !dejaFermee) fermerCetteSession({ fetch: (...a) => fetch(...a), url: SUPABASE_URL, apikey: SUPABASE_KEY, jeton }); } catch (_) {}\n");
   }
   return t;
 }
@@ -188,6 +190,17 @@ function extraire(texte, nom) {
     vm.createContext(c2);
     try { vm.runInContext(corps + '\nauthSignOut();', c2); } catch (e) { j2.push('erreur:' + e.message); }
     dit(j2.includes(null) && j2.includes('vide'), 'Supabase en panne ⇒ déconnecté quand même ici', JSON.stringify(j2));
+    // Appelé en gestionnaire de clic (`onClick={authSignOut}`) : l'argument est un ÉVÉNEMENT ⇒ la session est fermée chez Supabase.
+    const j3 = []; const c3 = { ...ctx, AUTH: { user: { id: 'A' }, session: { access_token: 'jeton-A' } }, fermerCetteSession: (o) => { j3.push('supabase'); return Promise.resolve('ok'); }, writeSession: () => {}, wipeLocalData: () => {} };
+    vm.createContext(c3); vm.runInContext(corps + '\nauthSignOut({ type: "click", target: {} });', c3);
+    dit(j3.length === 1, 'appelé par un clic (un événement en argument) : fermée chez Supabase quand même', JSON.stringify(j3));
+    // Après « Se déconnecter partout » (scope=global, déjà fait) : rien de plus chez Supabase.
+    const j4 = []; const c4 = { ...ctx, AUTH: { user: { id: 'A' }, session: { access_token: 'jeton-A' } }, fermerCetteSession: () => { j4.push('supabase'); return Promise.resolve('ok'); }, writeSession: (x) => j4.push(x), wipeLocalData: () => j4.push('vide') };
+    vm.createContext(c4); vm.runInContext(corps + '\nauthSignOut({ sessionDejaFermee: true });', c4);
+    dit(!j4.includes('supabase') && j4.includes(null), '`sessionDejaFermee` (après « partout ») : aucun second appel, session effacée ici', JSON.stringify(j4));
+  }
+  { const rgP = sansCommentaires(lire('src/ecrans/Reglages.jsx')); const p = (rgP.match(/const seDeconnecterPartout = async[\s\S]*?\n\};/) || [''])[0];
+    dit(/authSignOut\(\{ sessionDejaFermee: true \}\)/.test(p), '« Se déconnecter partout » : UN seul appel à Supabase (scope=global), pas un second scope=local');
   }
 
   console.log('── E. Le lien de connexion ne dit pas si l\'adresse a un compte (vrai authMagicLink, vm)');

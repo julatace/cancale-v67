@@ -3668,7 +3668,7 @@ const seDeconnecterPartout = async () => {
   if (r === 'injoignable') { toast(tr('appareils.injoignable'), 'err'); return; }
   if (r === 'refuse') toast(tr('appareils.partout.refuse'), 'info');
   else toast(tr('appareils.partout.fait'), 'ok');
-  setTimeout(() => { if (AUTH.user?.id !== owner) return; try { authSignOut(); } catch (_) {} location.reload(); }, 1600);
+  setTimeout(() => { if (AUTH.user?.id !== owner) return; try { authSignOut({ sessionDejaFermee: true }); } catch (_) {} location.reload(); }, 1600);   // (16 déc.) déjà fermée par scope=global
 };
 // (11 nov., lot connexions-oauth) Regroupé par appareil + navigateur (src/appareilsGroupes.js) :
 // « Cet appareil » en tête, les autres repliés, le détail par connexion en dépliant ;
