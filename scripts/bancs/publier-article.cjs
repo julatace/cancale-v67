@@ -46,7 +46,7 @@ const MUTATIONS = {   // [fichier, [[avant, après], …]] — chaque remplaceme
   'plus-tard-dit-envoye': ['src/atelier/publier.js', [["code: v.plusTard ? 'plustard' : str(t.raison) ? 'attend' : 'file' }", "code: str(t.raison) ? 'attend' : 'file' }"]]],
   'annuler-sans-ecrire': ['src/atelier/Publier.jsx', [["if (t) { const r = await annulerFileAussi(M, [faCle(site, fiche.numero, cle)]);", 'if (false) { const r = await annulerFileAussi(M, [faCle(site, fiche.numero, cle)]);']]],
   'sans-lien-voir': ['src/atelier/publier.js', [["  const t = tache || {};\n  if (site === 'ebay') {", "  const t = tache || {}; return '';\n  if (site === 'ebay') {"]]],
-  'fiche-incomplete': ['src/atelier/Atelier.jsx', [["{ligne('matiere', tr('atv.champ.matiere'), { facultatif: true })}", '']]],
+  'fiche-incomplete': ['src/atelier/Atelier.jsx', [["{lignePuces('matiere', tr('atv.champ.matiere'), MATIERES_BASE, { facultatif: true })}", '']]],
   'entree-absente': ['src/enAttente/EnAttente.jsx', [["onClick={() => ouvrirPublier(f, 'publier')} attrs={{ 'data-ea-publier': f.numero }}", "onClick={poste} attrs={{ 'data-ea-publier': f.numero }}"]]],
   'precis-tu': ['src/atelier/Publier.jsx', [["{precis ? <small className=\"atvp-raison atvp-precis\" data-atvp-precis=\"\">{precis}</small> : null}", '']]],
 };
@@ -228,8 +228,9 @@ async function passe(nav, L) {
     await ouvrir(page, 'publier', { 'vinted:111': true, 'leboncoin:lbc-1': true, 'ebay:principal': true, 'vestiaire:vc-1': true });
     const ch = await page.evaluate(() => [...document.querySelectorAll('[data-atv-champ]')].map((e) => e.getAttribute('data-atv-champ')));
     dit(['titre', 'categorie', 'marque', 'modele', 'taille', 'etat', 'couleur', 'couleur2', 'matiere', 'colis', 'description'].every((k) => ch.includes(k)), `${nom} A. la fiche complète, comme Vinted (titre, catégorie, 2 couleurs, matière, colis…)`, ch);
-    await page.fill('[data-atv-saisie="matiere"]', 'Cuir').catch(() => {});
-    await page.fill('[data-atv-saisie="couleur2"]', 'Gris').catch(() => {});
+    // (16 déc., fiche-sites) la matière et la 2e couleur se TOUCHENT dans la liste (plus rien à écrire)
+    await toucher(page, tactile, '[data-atv-puce="matiere"][data-atv-valeur="Cuir"]').catch(() => {});
+    await toucher(page, tactile, '[data-atv-puce="couleur2"][data-atv-valeur="Gris"]').catch(() => {});
     await toucher(page, tactile, '[data-atv-colis="grand"]').catch(() => {});
     await page.waitForTimeout(150);
     await shot('A1-fiche');
