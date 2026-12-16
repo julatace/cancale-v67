@@ -40,7 +40,10 @@ Les ventes détectées par e-mail sont côté serveur (`api/email-inbound`) : pa
 
 - **Robot des pages** (vrm-capte.js) : relié, son toucher ouvre la fiche « Maintenant » (bulle noire du robot), « Pourquoi ? »
   déplie les chiffres et les 20 derniers faits avec leur heure ; Échap ou ✕ ferme ; relue toutes les 15 s ouverte.
-- **App** (src/robot/RobotMaintenant.jsx, sous « Ton ordinateur · allumé ») : la présence porte `data.robot` (`robotPourPresence` :
+- **App** (src/robot/RobotMaintenant.jsx) : en tête de « Mes comptes » (écran À distance, toujours visible quand un ordinateur
+  est allumé) et dans la rangée « Ton ordinateur » d'Aujourd'hui ; là, elle ne compte parmi les « choses à régler » que pour un
+  GESTE à faire (« Tout est arrêté : touche Reprendre ») — une pause (rien à faire) n'en fabrique pas (§2.10). Le nom du compte
+  est sous la phrase (jamais devant : l'heure se couperait au téléphone). la présence porte `data.robot` (`robotPourPresence` :
   la phrase générale, une par compte ouvert, 20 faits) ; l'app lit `select=id,robot:data->robot` des présences ALLUMÉES (jamais
   `select=data`), choisit la phrase la plus urgente, « Pourquoi ? » = « Vu à HH:MM », les chiffres par compte, les faits.
   Aucune présence avec robot (extension < 5.670) ⇒ rien ; lecture ratée ⇒ « Ce que je fais : pas su ».
@@ -53,7 +56,10 @@ Les ventes détectées par e-mail sont côté serveur (`api/email-inbound`) : pa
   posée), 403 ⇒ « … VRM attend jusqu'à HH:MM. Relance cette paire ensuite. », captcha ⇒ « Captcha sur Vinted (403) … Résous-le
   dans l'onglet Vinted, puis touche « Reprendre » », 422 inchangé ; rouge sur main (3) et par mutation (`refus-muet`,
   `refus-sans-captcha`). La mutation ancienne `dupliquer-supprime` est introuvable dans le code (déjà sur main) : non réparée ici.
-- `scripts/bancs/robot-maintenant-app.cjs` (l'app rendue, 1512 clair, 390 clair, 390 sombre).
+- `scripts/bancs/robot-maintenant-app.cjs` (l'app rendue, 1512 clair, 390 clair, 390 sombre) : 29 verts ; mutation (phrase
+  inconnue ⇒ « tout va bien ») : rouge. Il a trouvé un vrai défaut : la règle de relecture refusait les clés à chiffres
+  (`m_pause_429`) — la pause n'aurait jamais été dite dans l'app.
+- `scripts/audit-robot-journal.cjs` (vrai fond, sans navigateur, lancé par la CI) : J1–J7, rouge sur main, `--prouve` (4 mutations).
 
 ## 5. Geste de Julien
 

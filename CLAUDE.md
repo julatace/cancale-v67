@@ -464,7 +464,7 @@ sans la fonction.
 
 | capacité | fonction de l'extension | arrivée en | ce que l'app promet |
 |---|---|---|---|
-| `robotjournal` | `robotEtat` | **5.670.0** (16 déc.) | le robot dit ce qu'il fait (« Maintenant »), « Pourquoi ? » (chiffres, 20 derniers faits avec l'heure), les arrêts dits une fois ; l'app : « Maintenant » sous « Ton ordinateur » (`data.robot` de la présence) — `2026-12-16-robot-infos.md` |
+| `robotjournal` | `robotEtat` | **5.670.0** (16 déc.) | le robot dit ce qu'il fait (« Maintenant »), « Pourquoi ? » (chiffres, 20 derniers faits avec l'heure), les arrêts dits une fois ; l'app : « Maintenant » en tête de Mes comptes (`data.robot` de la présence) — `2026-12-16-robot-infos.md` |
 | `bilanlecture` | `poserBilanLecture` | **5.584.0** (8 déc.) | « Ajouté à VRM » après chaque lecture (Kops, V-tools, vinted.fr) : chiffres de l'écriture, « pas su » = —, anomalies ; rangées lues animées sur la page — `2026-12-08-bilan-lecture.md` |
 | `vcveille` | `veilleVentesVc` | **5.590.0** (9 déc.) | toute page Vestiaire : ventes relues par les adresses que la page a demandées, puis la frise (bordereau) des ventes en cours ; budget de lecture, 20 min — `2026-12-09-vestiaire-vente.md` |
 | `robotlu` `vcfavmessages` | `robotLu` · `envoyerVcFav` | **5.627.0** (12 déc.) | robot « Lu, dans VRM : 12 annonces (+2), 3 j’aime (+—) » après chaque écriture ACCEPTÉE (nombres, « pas su » = —, défaut « tout ») ; favoris Vestiaire : refus 400 dit par étape + geste, pseudos locaux — `2026-12-12-ext-vc-favoris-robot.md` |
@@ -475,7 +475,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app sous « Ton ordinateur » ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
+- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
 - **15 déc. · Republier sur Leboncoin et eBay (repub-sites, 5.665.0)** : Leboncoin toutes catégories, critères relus chez Leboncoin AVANT de supprimer (pas sûr ⇒ SA réponse, rien supprimé), ordre, espacement au hasard, compteur, « Reprendre » ; eBay sans frais par défaut, compteur, reprise ; Vestiaire : rien (revue) · `docs/passation/2026-12-15-repub-sites.md` · geste : extension 5.665.0.
 - **15 déc. · Republier à la main : plus de coins blancs, plusieurs articles guidés, retouches montrées (repub-main-photos)** : photo tournée agrandie juste assez (`couvrirRotation`, app = extension 5.658) ; la file des articles gardée au rechargement (identités) et visible « Article 2/3 · N° 13 » ; 5 retouches modérées rendues sur SA photo, filigrane toujours relu ; feuille au langage v4, étapes repliées, avant/après, photos des suivants préparées d'avance, compteur mesuré, kit marqué, reprise à chaque étape · `docs/passation/2026-12-15-repub-main-photos.md` · geste : installer 5.664.0.
 
