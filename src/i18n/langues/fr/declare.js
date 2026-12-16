@@ -86,6 +86,7 @@ export default {
   "cd.inconnu.3": "VRM ne peut pas choisir à ta place : les pages officielles ci-dessous l’expliquent, et un comptable peut trancher.",
   "cd.cta.titre": "Tes ventes, lues pour toi",
   "cd.cta.sous": "Essai gratuit de {jours} jours.",
+  "cd.cta.sousOffert": "Gratuit pour l’instant, sans carte bancaire.",
   "cd.essayer": "Remplir tout seul avec VRM",
   "cd.mention": "Information, pas un conseil fiscal.",
   "cd.mention.pq": "Vérifie sur les pages officielles ou auprès d’un comptable.",

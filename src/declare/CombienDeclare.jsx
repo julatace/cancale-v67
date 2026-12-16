@@ -19,7 +19,7 @@ import { tr, monnaie, nombre, date, ajouterTextes } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import ChoixLangue from '../i18n/ChoixLangue.jsx';
 import { LogoSite } from '../natif/LogoSite.jsx?copie-page';
-import { ESSAI_JOURS } from '../accueil-reglages.js?copie-page';
+import { ESSAI_JOURS, ACCES_OFFERT } from '../accueil-reglages.js?copie-page';
 import { calculDeclare, STATUTS, TAUX_PROPOSES, COMPTES_VINTED, detailTauxStandard, lireTaux, DAC7, SOURCES_FRAIS, SOURCES_OFFICIELLES, SOURCES_SEUILS, SITES } from './regleDeclare.js';
 import fr from '../i18n/langues/fr/declare.js';
 import en from '../i18n/langues/en/declare.js';
@@ -301,7 +301,9 @@ export default function CombienDeclare() {
 
             <section className="cd-cta" aria-labelledby="cd-cta-titre">
               <h2 id="cd-cta-titre" className="cd-cta-titre">{tr('cd.cta.titre')}</h2>
-              <p className="cd-cta-sous">{tr('cd.cta.sous', { jours: ESSAI_JOURS })}</p>
+              {/* (16 déc., testeurs) Tant que l'accès est offert (`abonnement_obligatoire` = '0', ACCES_OFFERT), aucune durée
+                  d'essai ni paiement n'est promis : VRM est gratuit, sans carte. L'essai de 3 jours ne se dit qu'une fois l'abonnement exigé. */}
+              <p className="cd-cta-sous" data-cd-offert={ACCES_OFFERT ? '1' : '0'}>{ACCES_OFFERT ? tr('cd.cta.sousOffert') : tr('cd.cta.sous', { jours: ESSAI_JOURS })}</p>
               <a className="cd-plein" href="/?inscription" data-cta="inscription-declare">{tr('cd.essayer')}</a>
             </section>
           </aside>

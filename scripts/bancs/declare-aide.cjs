@@ -91,6 +91,14 @@ fs.mkdirSync(SHOTS, { recursive: true });
       });
       J.dit(vue, 'aucun champ « reçu / relevé » à remplir', v2.releve === 0, String(v2.releve));
       J.dit(vue, 'UN bouton plein « Remplir tout seul avec VRM » vers l’inscription', v2.pleins.length === 1 && v2.pleins[0][0] === '/?inscription' && /Remplir tout seul avec VRM/.test(v2.pleins[0][1]) && r.essayer === '/?inscription', JSON.stringify(v2.pleins));
+      // (16 déc., testeurs) Tant que l'accès est offert (ACCES_OFFERT, `abonnement_obligatoire` = '0'), la page ne promet
+      // aucun essai ni paiement : « Gratuit pour l'instant, sans carte bancaire. », jamais « Essai gratuit de 3 jours ».
+      {
+        const offert = /export const ACCES_OFFERT = true;/.test(require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'src', 'accueil-reglages.js'), 'utf8'));
+        const cta = await pg.evaluate(() => { const e = document.querySelector('.cd-cta-sous'); return { t: e ? e.innerText : '', o: e ? e.getAttribute('data-cd-offert') : null, essai: /essai|trial/i.test(document.querySelector('.cd-cta') ? document.querySelector('.cd-cta').innerText : '') }; });
+        J.dit(vue, offert ? 'accès offert : « Gratuit pour l’instant », aucun essai ni carte promis sous le bouton' : 'abonnement exigé : l’essai gratuit est dit sous le bouton',
+          offert ? (cta.o === '1' && /Gratuit pour l’instant/.test(cta.t) && !cta.essai) : (cta.o === '0' && cta.essai), JSON.stringify(cta));
+      }
       J.dit(vue, 'un grand chiffre héros (≥ 44 px)', v2.heros >= 44, String(v2.heros));
       J.dit(vue, 'chaque carte de site porte sa marque', v2.logos === 4, String(v2.logos));
       J.dit(vue, 'aucune phrase visible de plus de 8 mots hors « Pourquoi ? »', !v2.longs.length, JSON.stringify(v2.longs.slice(0, 4)));
