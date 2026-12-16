@@ -1,5 +1,6 @@
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
 import { MDP_MIN, raisonMotDePasse, CLE_RAISON } from '../auth/regleMotDePasse.js';
+import { changerMotDePasse, renvoyerCode as renvoyerCodeReauth } from '../auth/reauth.js';   // (16 déc., securite-reauth)
 import { PlateformesSetting } from '../App.jsx';
 import { lazySur, versionChargee } from '../chargementSur.js';
 // (1er déc.) « Tout supprimer » un compte Vinted : la feuille et la règle chargées à la demande.
@@ -90,7 +91,7 @@ import { CLE_AFFICHAGE, CLE_JE_VENDS, motsVendeur, lireReglageAffichage, lireReg
 import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, FORMES as FORMES_ETIQUETTE, QUESTIONS as QUESTIONS_ETIQUETTE, ANNONCE_EXEMPLE, lireReglageEtiquette, etiquetteDe, poserEtiquette, proposition as propositionEtiquette } from '../etiquetteNumero.js';
 import { bilanThermique } from '../App.jsx';   // (11 nov., lot thermique) ce que l'aperçu a fait
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, mesureCoupee as mesureCoupeeLue } from '../mesureDemarrage.js';   // (16 nov., satisfaction-clients)
-import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse } from '../App.jsx';
+import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authEnvoyerCodeReauth, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse } from '../App.jsx';
 
 // (8 nov.) En tête (hors des morceaux recollés) : App.jsx importe déjà ces deux noms ; recollé
 // dans le texte de l'app (`_source-app.cjs`), l'import les déclarait deux fois.
@@ -2289,6 +2290,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // 22 oct. : un changement d'adresse redemandé trop tôt (« after N seconds »)
     // grise « Enregistrer » le temps qui reste, et la phrase le dit en français.
     const resteEmail = useSecondesRestantes((acct && acct.finAttente) || 0);
+    // (16 déc., securite-reauth) « Renvoyer le code » attend la fin de l'intervalle de Supabase (60 s).
+    const resteCode = useSecondesRestantes((acct && acct.finCode) || 0);
     if (!acct) return null;
     const M = acct.mode;
     const titre = M==='email' ? 'Changer mon e-mail' : M==='pw' ? 'Changer mon mot de passe' : 'Se déconnecter';
@@ -2300,9 +2303,17 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       if (M === 'pw') {
         // (16 déc., securite-connexion) LA règle de l'inscription (src/auth/regleMotDePasse.js), plus « 8 » écrit ici.
         { const raison = raisonMotDePasse(acct.val, (AUTH.user && AUTH.user.email) || ''); if (raison) { setAcct(a=>({...a,busy:false,err:tr(CLE_RAISON[raison], { n: MDP_MIN })})); return; } }
-        const r = await authSetPassword(acct.val);
-        if (!r.ok) { setAcct(a=>({...a,busy:false,err:r.error})); return; }
-        close(); toast(tr('td.motPasseChange'));
+        // (16 déc., securite-reauth) Supabase peut demander le code envoyé par e-mail (src/auth/reauth.js) :
+        // la feuille passe alors à l'étape « code », le mot de passe tapé est gardé.
+        const etape = await changerMotDePasse({ put: authSetPassword, envoyerCode: authEnvoyerCodeReauth }, { password: acct.val, code: acct.etape === 'code' ? acct.code : null });
+        if (etape.etape === 'fait') { close(); toast(tr('td.motPasseChange')); return; }
+        if (etape.etape === 'code') {
+          setAcct(a => ({ ...a, busy:false, etape:'code', code: etape.faux ? '' : (a.code || ''),
+            err: etape.faux ? tr('reauth.code.faux') : '',
+            finCode: etape.envoye ? Date.now() + 60000 : etape.attente ? Date.now() + etape.attente * 1000 : (a.finCode || 0) }));
+          return;
+        }
+        setAcct(a=>({...a,busy:false,err:etape.error||tr('rt.mdp.refuse')}));
         return;
       }
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(acct.val.trim())) { setAcct(a=>({...a,busy:false,err:'Adresse e-mail invalide.'})); return; }
@@ -2324,7 +2335,24 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
              : M==='pw'  ? <span data-mdp-aide={MDP_MIN}>{tr('reglages.mdp.aide', { n: MDP_MIN })}</span>
              : <>Tes données restent dans ton compte. Seul <b style={{color:C.text}}>ce navigateur</b> est vidé.</>}
           </div>
-          {M!=='out' && (
+          {M==='pw' && acct.etape==='code' && (
+            <div data-reauth-etape="code" style={{marginTop:12}}>
+              <div style={{fontSize:15,color:C.text,lineHeight:1.45}}>{tr('reauth.code.envoye')}</div>
+              {/* Champ simple, à remplacer par les 6 cases de l'écran du code (lot onboarding) : même attribut. */}
+              <input autoFocus data-code-reauth="" type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" maxLength={6}
+                aria-label={tr('reauth.code.label')} placeholder="123456"
+                value={acct.code||''} onChange={e=>{ const v=e.target.value.replace(/\D/g,'').slice(0,6); setAcct(a=>({...a,code:v,err:''})); }}
+                onKeyDown={e=>{ if(e.key==='Enter') valider(); }}
+                style={{width:'100%',boxSizing:'border-box',marginTop:10,border:`1px solid ${acct.err?C.danger:C.border}`,borderRadius:12,padding:'13px 14px',fontSize:22,letterSpacing:'0.3em',textAlign:'center',minHeight:44,background:C.card,color:C.text,outline:'none',fontFamily:'inherit',fontVariantNumeric:'tabular-nums'}}/>
+              <button type="button" data-reauth-renvoyer={resteCode>0?resteCode:''} disabled={!!acct.busy||resteCode>0}
+                onClick={async()=>{ setAcct(a=>({...a,busy:true,err:''})); const e=await renvoyerCodeReauth({ envoyerCode: authEnvoyerCodeReauth });
+                  setAcct(a=>({...a,busy:false,err:e.etape==='erreur'?(e.error||tr('rt.mdp.refuse')):'',finCode:e.envoye?Date.now()+60000:e.attente?Date.now()+e.attente*1000:a.finCode})); }}
+                style={{minHeight:44,border:0,background:'transparent',font:'inherit',fontSize:15,padding:'0 2px',marginTop:4,color:resteCode>0?C.muted:C.text,cursor:resteCode>0?'default':'pointer'}}>
+                {resteCode>0 ? tr('reauth.code.renvoyerDans', { n: resteCode }) : tr('reauth.code.renvoyer')}
+              </button>
+            </div>
+          )}
+          {M!=='out' && !(M==='pw' && acct.etape==='code') && (
             <input autoFocus type={M==='pw'?'password':'email'} inputMode={M==='email'?'email':undefined}
               autoComplete={M==='pw'?'new-password':'email'} autoCapitalize="none" aria-label={M==='pw'?'Nouveau mot de passe':'Nouvelle adresse e-mail'}
               placeholder={M==='email'?'nouvelle@adresse.com':'Nouveau mot de passe'}
@@ -2336,7 +2364,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
           {M==='email' && resteEmail > 0 && <div role="status" data-auth-attente={resteEmail} style={{fontSize:13,color:C.text,marginTop:8,lineHeight:1.4}}>{tr('cx.mail.delaiBouton')}</div>}
           <div style={{display:'flex',gap:9,marginTop:16}}>
             <Bouton variante="discret" onClick={close} style={{flex:1}}>Annuler</Bouton>
-            <Bouton variante="primaire" onClick={valider} occupe={!!acct.busy} disabled={(M!=='out' && !acct.val.trim()) || (M==='email' && resteEmail > 0)} title={M!=='out' && !acct.val.trim() ? tr(M==='email' ? 'uxr.acct.raisonEmail' : 'uxr.acct.raisonMdp') : undefined}
+            <Bouton variante="primaire" onClick={valider} occupe={!!acct.busy} disabled={(M!=='out' && !acct.val.trim()) || (M==='email' && resteEmail > 0) || (M==='pw' && acct.etape==='code' && !/^\d{6}$/.test(acct.code||''))} title={M!=='out' && !acct.val.trim() ? tr(M==='email' ? 'uxr.acct.raisonEmail' : 'uxr.acct.raisonMdp') : undefined}
               style={{flex:2,opacity:((M!=='out'&&!acct.val.trim())||(M==='email'&&resteEmail>0))?0.5:1}}>
               {acct.busy ? (M==='out' ? 'Déconnexion…' : 'Enregistrement…') : M==='out' ? 'Se déconnecter' : (M==='email' && resteEmail > 0) ? `Réessaie dans ${resteEmail} s` : 'Enregistrer'}
             </Bouton>

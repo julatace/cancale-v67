@@ -26,9 +26,8 @@ export function changementsAuth({sujets,lireModele}){
 //     dans le tableau de bord (anti-robot allumé le 22 nov.) ; on vérifie seulement qu'il reste allumé ;
 //   · `password_hibp_enabled` (mots de passe divulgués) : offre Pro de Supabase seulement ⇒ `--pro` ;
 //   · `sessions_timebox` / `sessions_inactivity_timeout` : offre Pro aussi ⇒ `--pro` ;
-//   · `security_update_password_require_reauthentication` (« Secure password change ») : l'app ne sait pas
-//     encore demander le code de réauthentification (`/reauthenticate` + `nonce`) — l'allumer casserait
-//     « Changer mon mot de passe » de Réglages pour une session de plus de 24 h. Lot à ouvrir avant.
+//   (16 déc., securite-reauth) « Secure password change » est ALLUMÉ ci-dessous : Réglages → « Changer mon mot
+//     de passe » sait demander le code envoyé par e-mail (`/reauthenticate` + `nonce`, src/auth/reauth.js).
 // ⚠️ La longueur doit rester celle de l'écran (src/auth/regleMotDePasse.js, MDP_MIN) : audit-securite-connexion.
 export const REGLAGES_SECURITE = {
   mailer_autoconfirm: false,                       // confirmation d'e-mail obligatoire (rend l'inscription muette sur les adresses déjà prises)
@@ -37,6 +36,7 @@ export const REGLAGES_SECURITE = {
   mailer_otp_exp: 900,                             // code et lien de l'e-mail : 15 min (défaut 1 h)
   mailer_otp_length: 6,                            // les 6 cases de l'écran du code
   mailer_secure_email_change_enabled: true,        // changer d'adresse : confirmer sur l'ancienne ET la nouvelle
+  security_update_password_require_reauthentication: true, // changer le mot de passe (session > 24 h) : code par e-mail
   refresh_token_rotation_enabled: true,            // chaque renouvellement donne un nouveau jeton…
   security_refresh_token_reuse_interval: 10,       // …et un ancien rejoué après 10 s ferme toute la famille (vol)
   security_captcha_enabled: true,                  // anti-robot sur inscription, connexion, code, oubli
