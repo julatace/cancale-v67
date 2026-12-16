@@ -72,15 +72,25 @@ Aucune faille critique (entrer dans le compte d'un autre sans son mot de passe) 
 - Bancs et tests ajustés à 10 signes : `scripts/bancs/inscription-fiable.cjs` (`Secret1234`),
   `scripts/tests/recuperation-auth.test.mjs`.
 
+### Les anciens mots de passe (8 ou 9 signes) se connectent toujours
+
+La règle ne vaut qu'à la CRÉATION ou au CHANGEMENT d'un mot de passe (inscription, nouveau mot de passe,
+Réglages, page de récupération), jamais à la connexion : `authSignIn` envoie le mot de passe tel quel, et
+la soumission ne le juge qu'en `up` / `newpw`. Côté Supabase c'est pareil : « Minimum password length » et
+« Password requirements » ne sont vérifiés qu'à l'inscription et au changement (à la connexion, GoTrue
+connecte et signale au plus `weak_password` dans sa réponse, que l'app ignore). Tenu par
+`audit-securite-connexion.cjs` §H (vrai `authSignIn` exécuté avec « abcd1234 », « abcd12345 » ;
+mutations `connexion8` et `soumission` rouges).
+
 ### Preuves
 
-`node scripts/audit-securite-connexion.cjs` : **46/46** verts.
+`node scripts/audit-securite-connexion.cjs` : **51/51** verts.
 Sur `origin/main` (`git archive`, audit copié dedans) : **8/22, 14 rouges**, dont deux qui EXÉCUTENT le
 défaut : `authSignOut` n'appelle pas Supabase (`[["locale",null],["vide"]]`), et le lien de connexion
 répond `{"ok":false,"error":"…Signups not allowed for otp"}` à une adresse inconnue au lieu de `{"ok":true}`.
 Mutations, toutes ROUGES : `min8` (5 rouges), `courants` (3), `reglages` (3), `copie` (3), `logout` (3),
 `apres` (3 : l'appel part après l'effacement, sans jeton), `lien` (2), `otp1h` (2), `captcha` (2),
-`recover` (2).
+`recover` (2), `connexion8` (3), `soumission` (2).
 Relancés verts : `audit-traduction` 55, `audit-confort-securite` 98, `audit-secrets`,
 `audit-premiere-connexion` 18, `audit-connexion-mfa` 20, `audit-mfa-gratuite` 8, `audit-connexion-simple` 22,
 `audit-connexions-oauth` 55, `audit-securite-comptes` 44, `audit-quoi-de-neuf`, `audit-icones`,

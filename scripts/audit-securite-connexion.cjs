@@ -36,6 +36,13 @@
 //    --mutation=otp1h      le code de l'e-mail revient à 1 h
 //    --mutation=captcha    l'API allume l'anti-robot sans clé posée
 //    --mutation=recover    l'oubli de mot de passe n'est plus protégé par l'anti-robot
+//    --mutation=connexion8 la règle s'applique aussi à la CONNEXION (un ancien mot de passe de 8 signes refusé)
+//    --mutation=soumission la soumission applique la règle quel que soit l'écran
+//
+//  H. (demande du 16 déc.) Un vendeur dont le mot de passe a 8 ou 9 signes (créé avant) se CONNECTE
+//     toujours : la règle ne vaut qu'à la création ou au changement, jamais à la connexion. Le vrai
+//     `authSignIn` est exécuté (vm) avec « abcd1234 » : la demande part telle quelle à Supabase ; et la
+//     soumission de l'écran ne juge le mot de passe qu'en inscription et nouveau mot de passe.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), os = require('os');
@@ -59,6 +66,8 @@ const MUTATIONS = {
   lien: ['src/ecrans/Connexion.jsx', 'if (!r.ok && !r.captcha && compteInconnuOtp(r)) return { ok: true };', ''],
   otp1h: ['scripts/configurer-auth-production.mjs', 'mailer_otp_exp: 900,', 'mailer_otp_exp: 3600,'],
   captcha: ['scripts/configurer-auth-production.mjs', "if (!(avant && avant.security_captcha_enabled === true)) { delete r.security_captcha_enabled; delete r.security_captcha_provider; }", ''],
+  connexion8: ['src/ecrans/Connexion.jsx', "const authSignIn  = async (email, password) => {\n", "const authSignIn  = async (email, password) => {\n  if (raisonMotDePasse(password)) return { ok: false, error: 'court' };\n"],
+  soumission: ['src/ecrans/Connexion.jsx', "if (mode === 'up' || mode === 'newpw') { const raison = raisonMotDePasse(", "if (true) { const raison = raisonMotDePasse("],
   recover: ['src/captcha.js', "['signup', 'otp', 'magiclink', 'recover', 'resend']", "['signup', 'otp', 'magiclink', 'resend']"],
 };
 if (MUT && !MUTATIONS[MUT]) { console.error('mutation inconnue : ' + MUT); process.exit(2); }
@@ -236,6 +245,29 @@ function extraire(texte, nom) {
     dit(manquent.length === 0, 'inscription, mot de passe, code, lien, oubli, renvoi : jeton exigé', manquent.join(', '));
     dit(!c.routeProtegee('token?grant_type=refresh_token') && !c.routeProtegee('verify'), 'renouvellement et vérification : sans jeton (GoTrue ne le demande pas)');
   } else dit(false, 'routeProtegee trouvée');
+
+  console.log('── H. Un ancien mot de passe de 8 ou 9 signes se connecte toujours (vrai authSignIn, vm)');
+  const entree = extraire(cxBrut, 'authSignIn');
+  dit(!!entree, 'authSignIn trouvé');
+  if (entree) {
+    for (const mdp of ['abcd1234', 'abcd12345', 'motdepasse']) {
+      const envoyes = [];
+      const c = {
+        authCall: async (chemin, corps) => { envoyes.push({ chemin, corps }); return { ok: true, status: 200, json: { access_token: 'a.b.c', refresh_token: 'r', user: { id: 'u-1' } } }; },
+        writeSession: () => {}, sessionFrom: (j) => j, tr: (k) => k, erreurAuthLisible: (e) => e,
+        raisonMotDePasse: R ? R.raisonMotDePasse : () => null,
+      };
+      vm.createContext(c);
+      const r = await vm.runInContext(entree + `\nauthSignIn("ancien@exemple.test", ${JSON.stringify(mdp)});`, c);
+      const e = envoyes[0] || {};
+      dit(r && r.ok === true && /^token\?grant_type=password/.test(e.chemin || '') && e.corps && e.corps.password === mdp,
+        `« ${mdp} » (${mdp.length} signes) : la connexion part telle quelle et réussit`, JSON.stringify(r));
+    }
+  }
+  const sub = (sansCommentaires(lire('src/ecrans/Connexion.jsx')).match(/const submit = async[\s\S]*?\n  };/) || [''])[0];
+  const appels = sub.match(/raisonMotDePasse\(/g) || [];
+  const garde = /if \(mode === 'up' \|\| mode === 'newpw'\) \{ const raison = raisonMotDePasse\(/.test(sub);
+  dit(appels.length === 1 && garde, 'la soumission ne juge le mot de passe qu\'en inscription et nouveau mot de passe, jamais en connexion');
 
   console.log(`\n${ko ? '❌' : '✅'} ${n - ko}/${n}${MUT ? ` (mutation ${MUT})` : ''}`);
   process.exit(ko ? 1 : 0);
