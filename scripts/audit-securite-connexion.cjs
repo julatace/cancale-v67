@@ -70,6 +70,7 @@ const MUTATIONS = {
   captcha: ['scripts/configurer-auth-production.mjs', "if (!(avant && avant.security_captcha_enabled === true)) { delete r.security_captcha_enabled; delete r.security_captcha_provider; }", ''],
   connexion8: ['src/ecrans/Connexion.jsx', "const authSignIn  = async (email, password) => {\n", "const authSignIn  = async (email, password) => {\n  if (raisonMotDePasse(password)) return { ok: false, error: 'court' };\n"],
   soumission: ['src/ecrans/Connexion.jsx', "if (mode === 'up' || mode === 'newpw') { const raison = raisonMotDePasse(", "if (true) { const raison = raisonMotDePasse("],
+  casechiffres: ['src/auth/regleMotDePasse.js', "{ id: 'lettres-chiffres', cle: 'auth.regles.lettresChiffres', ok: lettresEtChiffres },", "{ id: 'lettres-chiffres', cle: 'auth.regles.lettresChiffres', ok: (p) => /[\\p{L}]/u.test(p) },"],
   recover: ['src/captcha.js', "['signup', 'otp', 'magiclink', 'recover', 'resend']", "['signup', 'otp', 'magiclink', 'resend']"],
 };
 if (MUT && !MUTATIONS[MUT]) { console.error('mutation inconnue : ' + MUT); process.exit(2); }
@@ -128,7 +129,21 @@ function extraire(texte, nom) {
   const soumission = (cx.match(/const submit = async[\s\S]*?\n  };/) || [''])[0];
   dit(/raisonMotDePasse\(pw,/.test(soumission) && /mode === 'up' \|\| mode === 'newpw'/.test(soumission), 'connexion : inscription et nouveau mot de passe passent par raisonMotDePasse');
   dit(!/pw\.length\s*(<|>=)\s*8\b/.test(cx), 'connexion : aucun « 8 » écrit à la main');
-  dit(/data-valide=\{pw\.length>=MDP_MIN\}/.test(cx), 'connexion : la case « N caractères minimum » suit MDP_MIN');
+  // (16 déc.) Les conditions affichées sous le champ viennent du fichier de la règle (REGLES_AFFICHEES) :
+  // le texte (« N caractères minimum », « Lettres et chiffres ») et la coche ne peuvent pas diverger d'elle.
+  dit(/REGLES_AFFICHEES\.map\(\s*r\s*=>\s*<li[^>]*data-valide=\{r\.ok\(pw\)\}[^>]*>\{tr\(r\.cle, \{ n: MDP_MIN \}\)\}/.test(cx) && !/auth\.regles\.melange/.test(cx),
+    'connexion : les cases affichées sont REGLES_AFFICHEES (texte et coche tirés de la règle)');
+  if (R && Array.isArray(R.REGLES_AFFICHEES)) {
+    const ess = ['abcd12345', 'abcdefghijkl', '123456789012', 'cancale2026', 'a1', 'ç1ç1ç1ç1ç1', 'Abcdefgh1!', '', 'Zz9Zz9Zz9Z', 'chien-chat-42', 'abcdefghi1', 'abcdefghij'];
+    const ecarts = ess.filter((p) => { const toutes = R.REGLES_AFFICHEES.every((r) => r.ok(p)); const rs = R.raisonMotDePasse(p); return toutes === (rs === 'court' || rs === 'melange'); });
+    dit(ecarts.length === 0, 'les cases cochées disent exactement « longueur + lettres et chiffres » de raisonMotDePasse', ecarts.map((p) => JSON.stringify(p)).join(', '));
+    const langues = ['fr', 'en', 'es', 'it', 'de'].map((l) => [l, lire(`src/i18n/langues/${l}.js`)]);
+    const manque = []; for (const r of R.REGLES_AFFICHEES) for (const [l, t] of langues) if (!new RegExp(`"${r.cle.replace(/\./g, '\\.')}": "[^"]+"`).test(t)) manque.push(`${l}:${r.cle}`);
+    dit(manque.length === 0, 'chaque case a son texte dans les 5 langues', manque.join(', '));
+    const frL = (langues[0][1].match(/"auth\.regles\.lettresChiffres": "([^"]*)"/) || [])[1] || '';
+    dit(R.REGLES_AFFICHEES.some((r) => r.cle === 'auth.regles.lettresChiffres') && /lettres/i.test(frL) && /chiffres/i.test(frL) && !langues.some(([, t]) => /"auth\.regles\.melange"/.test(t)),
+      'la 2e case dit « Lettres et chiffres » (plus « Mélange de caractères »)', frL);
+  } else dit(false, 'REGLES_AFFICHEES exportée par la règle');
   const changer = (rg.match(/if \(M === 'pw'\) \{[\s\S]*?authSetPassword/) || [''])[0];
   dit(/raisonMotDePasse\(acct\.val/.test(changer), 'Réglages → Changer mon mot de passe passe par raisonMotDePasse');
   dit(!/acct\.val\.length\s*<\s*8/.test(rg), 'Réglages : aucun « 8 » écrit à la main');

@@ -2319,7 +2319,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // même croix, retour du navigateur) — plus un calque fait main.
     return (
       <SheetShell onClose={close} titre={titre} z={10000} data-feuille-compte={M}>
-          <div style={{fontSize:13,color:C.muted,marginTop:-6,lineHeight:1.5}}>
+          <div data-texte-net="" style={{fontSize:13,color:C.muted,marginTop:-6,lineHeight:1.5,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
             {M==='email' ? <>Un lien de validation t’est envoyé. <b style={{color:C.text}}>Ton adresse actuelle marche tant qu’il n’est pas ouvert.</b></>
              : M==='pw'  ? <span data-mdp-aide={MDP_MIN}>{tr('reglages.mdp.aide', { n: MDP_MIN })}</span>
              : <>Tes données restent dans ton compte. Seul <b style={{color:C.text}}>ce navigateur</b> est vidé.</>}
@@ -2332,7 +2332,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
               onKeyDown={e=>{ if(e.key==='Enter') valider(); }}
               style={{width:'100%',boxSizing:'border-box',marginTop:12,border:`1px solid ${acct.err?C.danger:C.border}`,borderRadius:12,padding:'13px 14px',fontSize:17,minHeight:44,background:C.card,color:C.text,outline:'none',fontFamily:'inherit'}}/>
           )}
-          {acct.err && <div role="alert" style={{fontSize:13,color:C.danger,marginTop:8,lineHeight:1.4}}>{acct.err}</div>}
+          {/* (16 déc.) Texte, pas une colonne de chiffres : sans le « tnum » de toute l'app, qui élargit le trait d'union (« e - mail »). */}
+          {acct.err && <div role="alert" data-texte-net="" style={{fontSize:13,color:C.danger,marginTop:8,lineHeight:1.4,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>{acct.err}</div>}
           {M==='email' && resteEmail > 0 && <div role="status" data-auth-attente={resteEmail} style={{fontSize:13,color:C.text,marginTop:8,lineHeight:1.4}}>{tr('cx.mail.delaiBouton')}</div>}
           <div style={{display:'flex',gap:9,marginTop:16}}>
             <Bouton variante="discret" onClick={close} style={{flex:1}}>Annuler</Bouton>

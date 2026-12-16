@@ -710,7 +710,7 @@ export default {
   "auth.reessaieDans": "Riprova tra {s} s",
   "auth.regles.longueur": "Almeno {n} caratteri",
   "auth.regles.label": "Requisiti della password",
-  "auth.regles.melange": "Caratteri misti",
+  "auth.regles.lettresChiffres": "Lettere e numeri",
   "auth.renvoyerDans": "Invia di nuovo tra {s} s",
   "auth.renvoyerEmail": "Invia di nuovo l’email",
   "auth.sansCompte.creer": "Crea un nuovo account con {nom}",
