@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'publier-prepare-robot': {
+    en: ['Get it ready, the robot posts', 'Item ready in VRM or the extension: the robot asks, then posts.'],
+    es: ['Prepáralo, el robot publica', 'Artículo listo en VRM o la extensión: el robot pregunta y publica.'],
+    it: ['Preparalo, il robot pubblica', 'Articolo pronto in VRM o nell’estensione: il robot chiede, poi pubblica.'],
+    de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
+  },
+  'repub-sites': {
+    en: ['Relist on Leboncoin and eBay, every category', 'Criteria read from Leboncoin, no paid eBay relist unless you choose.'],
+    es: ['Republicar en Leboncoin y eBay, todas las categorías', 'Criterios leídos en Leboncoin, ninguna republicación eBay de pago sin elegirla.'],
+    it: ['Ripubblica su Leboncoin ed eBay, ogni categoria', 'Criteri letti su Leboncoin, nessuna ripubblicazione eBay a pagamento senza scelta.'],
+    de: ['Neu einstellen auf Leboncoin und eBay, alle Kategorien', 'Kriterien von Leboncoin gelesen, kein kostenpflichtiges eBay-Angebot ohne Wahl.'],
+  },
   'essai-trois-jours': {
     en: ['Free trial: three days', 'A trial already started keeps its end date.'],
     es: ['Prueba gratuita: tres días', 'Una prueba ya empezada conserva su fecha de fin.'],

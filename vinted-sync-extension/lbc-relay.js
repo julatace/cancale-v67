@@ -81,7 +81,7 @@
     if(d.kind==='lbcetat'&&typeof d.jeton==='string'){const r=etatsEnAttente.get(d.jeton);if(r){etatsEnAttente.delete(d.jeton);r({moi:/^[a-z0-9_-]{1,64}$/i.test(String(d.moi||''))?String(d.moi):'',conv:/^[\w-]{3,64}$/.test(String(d.conv||''))?String(d.conv):'',convAt:Number(d.convAt)||0,offres:Array.isArray(d.offres)?d.offres.slice(0,50):[]});}return;}
     // 5.370 : l'import de l'historique (modèle vu, résultat d'une page) — canal privé seulement.
     if(d.kind==='lbcimportmodele'&&typeof d.url==='string'){try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcImportModele',url:d.url.slice(0,600),moi:/^[a-z0-9_-]{1,64}$/i.test(String(d.moi||''))?String(d.moi):''});}catch(_){}}
-    else if(d.kind==='lbclectureresultat'&&typeof d.jeton==='string'){const r=lecturesEnAttente.get(d.jeton);if(r){lecturesEnAttente.delete(d.jeton);r({ok:true,statut:Number(d.statut)||0,erreur:/^[a-z-]{1,30}$/.test(String(d.erreur||''))?String(d.erreur):'',quoi:d.quoi==='profil'||d.quoi==='conversations'||d.quoi==='annonce'?d.quoi:'',annonce:d.quoi==='annonce'&&typeof d.annonce==='string'&&d.annonce.length<=300000?d.annonce:undefined,uuid:/^[0-9a-f-]{36}$/i.test(String(d.uuid||''))?String(d.uuid).toLowerCase():'',overall:typeof d.overall==='number'&&isFinite(d.overall)?d.overall:null,n:typeof d.n==='number'&&isFinite(d.n)?d.n:null,forme:(Array.isArray(d.forme)?d.forme:[]).slice(0,60).map(c=>String(c).slice(0,80)),convs:Array.isArray(d.convs)?d.convs.slice(0,60):undefined,moi:/^[a-z0-9_-]{1,64}$/i.test(String(d.moi||''))?String(d.moi):''});}}
+    else if(d.kind==='lbclectureresultat'&&typeof d.jeton==='string'){const r=lecturesEnAttente.get(d.jeton);if(r){lecturesEnAttente.delete(d.jeton);r({ok:true,statut:Number(d.statut)||0,erreur:/^[a-z-]{1,30}$/.test(String(d.erreur||''))?String(d.erreur):'',quoi:d.quoi==='profil'||d.quoi==='conversations'||d.quoi==='annonce'||d.quoi==='grille'?d.quoi:'',annonce:d.quoi==='annonce'&&typeof d.annonce==='string'&&d.annonce.length<=300000?d.annonce:undefined,grille:d.quoi==='grille'&&typeof d.grille==='string'&&d.grille.length<=600000?d.grille:undefined,uuid:/^[0-9a-f-]{36}$/i.test(String(d.uuid||''))?String(d.uuid).toLowerCase():'',overall:typeof d.overall==='number'&&isFinite(d.overall)?d.overall:null,n:typeof d.n==='number'&&isFinite(d.n)?d.n:null,forme:(Array.isArray(d.forme)?d.forme:[]).slice(0,60).map(c=>String(c).slice(0,80)),convs:Array.isArray(d.convs)?d.convs.slice(0,60):undefined,moi:/^[a-z0-9_-]{1,64}$/i.test(String(d.moi||''))?String(d.moi):''});}}
     else if(d.kind==='lbcimportresultat'&&typeof d.jeton==='string'){const r=importsEnAttente.get(d.jeton);if(r){importsEnAttente.delete(d.jeton);r({ ok: true, statut: Number(d.statut) || 0, erreur: String(d.erreur || '').slice(0, 40), url: typeof d.url === 'string' ? d.url.slice(0, 600) : '', corps: typeof d.corps === 'string' ? d.corps.slice(0, 200000) : '', session: typeof d.session === 'string' ? d.session.slice(0, 80) : '', moi: /^[a-z0-9_-]{1,64}$/i.test(String(d.moi || '')) ? String(d.moi) : '' }); } }
   };
   window.addEventListener('message',event=>{
@@ -114,7 +114,7 @@
       }),
     }),configurable:false,writable:false});
   }catch(_){}
-  const diagnostic=(capteur,capteurVersion)=>{try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcTransport',capteur,relaisVersion:'5.664.0',capteurVersion});}catch(_){}};
+  const diagnostic=(capteur,capteurVersion)=>{try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcTransport',capteur,relaisVersion:'5.666.0',capteurVersion});}catch(_){}};
   diagnostic(false);
   // Enregistrer l'identité avant de traiter les annonces arrivées ensuite.
   const file=[];let enCours=false,tailleFile=0,identiteRefusee=false;
@@ -242,7 +242,7 @@
   try{chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
     if(!msg||msg.from!=='vrm-fond'||msg.action!=='lbcLecture')return;
     if(!sender||sender.id!==chrome.runtime.id||window.top!==window)return;
-    if(!(msg.quoi==='profil'||msg.quoi==='conversations'||(msg.quoi==='annonce'&&/^\d{6,12}$/.test(String(msg.uuid||''))))||!/^[a-z0-9_-]{1,64}$/i.test(String(msg.compte||''))){sendResponse({ok:false,code:'invalide'});return;}   // 5.640 : 'annonce' (son identifiant)
+    if(!(msg.quoi==='profil'||msg.quoi==='conversations'||(msg.quoi==='annonce'&&/^\d{6,12}$/.test(String(msg.uuid||'')))||(msg.quoi==='grille'&&/^\d{1,5}$/.test(String(msg.uuid||''))))||!/^[a-z0-9_-]{1,64}$/i.test(String(msg.compte||''))){sendResponse({ok:false,code:'invalide'});return;}   // 5.640 : 'annonce' (son identifiant)
     const jeton=(self.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2,12));
     const t=setTimeout(()=>{if(lecturesEnAttente.delete(jeton))sendResponse({ok:false,code:'muet'});},25000);
     lecturesEnAttente.set(jeton,(r)=>{clearTimeout(t);sendResponse(r);});

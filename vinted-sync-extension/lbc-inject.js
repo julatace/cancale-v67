@@ -59,7 +59,7 @@
   }
   if (window.__vrmLbcInjected) return; window.__vrmLbcInjected = true;
   const TAG = 'CANCALE_LBC';
-  const CAPTEUR_VERSION='5.664.0';
+  const CAPTEUR_VERSION='5.666.0';
   // ⚠️⚠️ 5.362 (revue, moyennes 60 et 63) — UN CANAL PRIVÉ AVEC lbc-relay.js POUR
   //    LES ORDRES. Les ordres du fond (pause, suppression, réponse — leur jeton, le
   //    texte du message) et leurs résultats passaient par `window.postMessage(…,'*')` :
@@ -1527,6 +1527,10 @@
     else if (d.quoi === 'conversations') adresse = 'https://api.leboncoin.fr/api/messaging-items-api/v3/conversations';
     // 5.640 (`lbcrepubseul`) : la PAGE d'UNE de ses annonces (son identifiant seul), pour en prendre la copie avant de la republier.
     else if (d.quoi === 'annonce' && /^\d{6,12}$/.test(String(d.uuid || ''))) adresse = 'https://www.leboncoin.fr/ad/x/' + String(d.uuid);
+    // 5.662 (`lbcgrille`) : la GRILLE du dépôt que Leboncoin sert pour UNE catégorie (son identifiant en chiffres), à l'adresse
+    // que SA page de dépôt appelle (forme mesurée le 15 déc. dans `lbc_catalogue`), au nom du compte de CE document seulement.
+    // Elle dit les critères de la catégorie, lesquels sont obligatoires et leurs options : la copie ne devine rien.
+    else if (d.quoi === 'grille' && /^\d{1,5}$/.test(String(d.uuid || ''))) adresse = 'https://api.leboncoin.fr/api/adsubmit/dynamic-deposit/config?user_id=' + encodeURIComponent(moi) + '&ad_type=sell&account_type=private&category=' + String(d.uuid) + '&user_has_phone=true&user_journey=deposit';
     else return fin({ statut: 0, erreur: 'invalide' });
     if (lectureLbcEnCours) return fin({ statut: 0, erreur: 'en-cours' });
     lectureLbcEnCours = true;
@@ -1535,6 +1539,7 @@
       try { const res = await origFetch.call(window, adresse, { method: 'GET', credentials: 'include', headers: d.quoi === 'annonce' ? { Accept: 'text/html' } : (entetesLbc || { Accept: 'application/json' }) }); statut = Number(res.status) || 0; if (statut >= 200 && statut < 300) texte = String(await res.text()).slice(0, 2000000); } catch (_) { return fin({ statut: 0, erreur: 'reseau' }); }
       if (!(statut >= 200 && statut < 300)) return fin({ statut });
       if (d.quoi === 'annonce') return fin(Object.assign({ statut, quoi: 'annonce', moi }, annonceDePageLbc(texte, String(d.uuid))));
+      if (d.quoi === 'grille') return texte.length <= 600000 ? fin({ statut, quoi: 'grille', grille: texte, moi }) : fin({ statut, erreur: 'trop-long' });
       let o = null; try { o = JSON.parse(texte); } catch (_) { return fin({ statut, erreur: 'format' }); }
       if (d.quoi === 'profil') { const c = carteProfilLbc(o); posterAvatarLbc(String(d.uuid), o && o.profile_picture, moi); return fin({ statut, quoi: 'profil', uuid: String(d.uuid).toLowerCase(), overall: c.overall, n: c.n, forme: c.forme, moi }); }
       const convs = convsLbc(o);
