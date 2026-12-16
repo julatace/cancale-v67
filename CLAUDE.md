@@ -477,7 +477,6 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **15 déc. · Préparer à l'avance, le robot publie (publier-prepare-robot, ext. 5.666.0)** : fiche « Prête / Il manque : … » (une règle `prEtat`, VRM = panneau), le robot ne propose que les prêtes, série 1–3 min au hasard + Pause/Arrêter, « N° 12 en ligne » sur l'iPhone (vu seulement), Réglages → Mise en ligne (brouillon d'abord, sites par défaut, description type) · `docs/passation/2026-12-15-publier-prepare-robot.md` · geste : installer 5.666.0.
 - **16 déc. · Republiée : « N° X reconnu » et « l'ancienne annonce est encore en ligne » (repub-reconnu, ext. 5.667)** : marque lue ⇒ app (île) et robot le disent une fois ; ancienne PROUVÉE en ligne (lecture complète < 24 h) ⇒ « Voir l'ancienne », jamais supprimée seule ; sur l'annonce et la fiche : « N° · relié par … » (`src/reconnu/pourquoi.js`) · `src/reconnu/ancienne.js`, `audit-repub-reconnu` · geste : installer 5.667.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
