@@ -84,6 +84,7 @@ import ecran_file_actions from './it/fileActions.js';   // (21 nov., ext. 5.433)
 import ecran_a_distance from './it/aDistance.js';
 import ecran_serveur from './it/serveur.js';
 import ecran_etat_comptes from './it/etatComptes.js';   // (5 déc., sante-comptes) « État des comptes »
+import ecran_premiersPas from './it/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
 import ecran_brancher from './it/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './it/agir.js';
 import ecran_favoris_pilote from './it/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
@@ -2702,6 +2703,7 @@ export default {
   ...ecran_a_distance,
   ...ecran_serveur,
   ...ecran_brancher,
+  ...ecran_premiersPas,
   ...ecran_etat_comptes,
   ...ecran_connexions_ext,
   ...tout_supprimer,
