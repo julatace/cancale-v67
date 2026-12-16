@@ -1087,7 +1087,15 @@ export function poserMarqueV3(rgba, w, h, { cle, id, cible = CIBLE_PSNR_V3, info
       const st = resoudreTau(t); if (!st) break;
       if (psnr(st.mse) >= vise) { a = { tau: t, s: st }; best = a; } else b = { tau: t, s: st };
     }
-    sol = (best || a).s; hi = (best || a).tau;
+    if (best) { sol = best.s; hi = best.tau; } else {
+      // (mesuré : 1 photo inventée sur 36, un parquet en paysage) Même τ minimal dépasse la cible : le contenu brouille trop
+      // la couche vignette. Elle prend alors TOUT le budget (jusqu'au plancher, la couche fine n'a plus rien) : la solution de
+      // τ maximal ramenée au plancher (retouche et cibles réduites d'autant, une direction déjà juste) se lit mieux qu'un
+      // τ minimal qui ne se lit pas.
+      const r = Math.sqrt(255 * 255 / Math.pow(10, (PSNR_PLANCHER_V3 + 0.2) / 10) / Math.max(1e-9, sol.mse));
+      if (r < 1) sol = { lam: sol.lam.map((v) => v * r), t: sol.t.map((v, d) => p0[d] + r * (v - p0[d])), mse: sol.mse * r * r, p: sol.p };
+      hi = TAU_MAX_V3 * Math.min(1, r);
+    }
   }
   // LA COUCHE FINE : ce qui reste du budget jusqu'au plancher (PSNR_PLANCHER_V3 + 0,2), au plus son amplitude naturelle. Elle
   // est rendue AVEC la couche vignette (un seul arrondi) ; la relecture de la couche vignette la voit donc comme du contenu.
