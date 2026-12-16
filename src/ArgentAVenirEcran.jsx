@@ -21,7 +21,7 @@ import { tr, date as dateLangue } from './i18n/index.js';
 import { montant } from './format.js';
 import { jourParis } from './dateParis.js';   // (16 nov.) le jour PRÉVU à l'heure de Paris
 import { ETAPES_A_VENIR, friseAVenir } from './argentAVenir.js';
-import MarquePlateforme from './plateformes/Marque.jsx';
+import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
 import './styles-avenir.css';
 
 const SITE_ID = { Vinted: 'vinted', eBay: 'ebay', Vestiaire: 'vestiaire', Leboncoin: 'leboncoin' };
@@ -118,7 +118,7 @@ export function Groupe({ id, pastille, titre, date, eur, lignes, numDe, attrs = 
               {num ? <span className="sb-plaque vg-av-plaque"><small>N°</small>{num}</span> : <span className="vg-av-plaque is-vide" aria-hidden="true"/>}
               <span className="vrm-av-vente-txt">
                 <span className="vrm-av-vente-titre">{l.titre || tr('avenir.sansTitre')}</span>
-                <span className="vrm-av-vente-meta"><span className="vg-av-logo" aria-hidden="true"><MarquePlateforme site={SITE_ID[l.plateforme]} taille={11}/></span>{l.compte ? <span className="vrm-sensible">{l.compte}</span> : l.plateforme}{l.prevu != null ? ` · ${jourCourt(l.prevu)}` : ''}{l.estime ? ` · ${tr('avenir.fraisEbay')}` : ''}{l.raison ? ` · ${tr('avenir.raison.' + l.raison)}` : ''}</span>
+                <span className="vrm-av-vente-meta"><span className="vg-av-logo" aria-hidden="true"><MarqueSite site={SITE_ID[l.plateforme]} taille={14}/></span>{l.compte ? <span className="vrm-sensible">{l.compte}</span> : l.plateforme}{l.prevu != null ? ` · ${jourCourt(l.prevu)}` : ''}{l.estime ? ` · ${tr('avenir.fraisEbay')}` : ''}{l.raison ? ` · ${tr('avenir.raison.' + l.raison)}` : ''}</span>
               </span>
               {lignes.length === 1 && !sansMontant ? null : <Somme v={l.eur}/>}
             </li>
@@ -246,7 +246,7 @@ export function ArgentAVenirEcran({ A, porteMonnaie = null, recu = null, Feuille
               return (
                 <li key={s.plateforme} className="vrm-av-rangee" data-av-site={s.plateforme} data-eur={cts(s.eur)} data-n={s.n}>
                   <button type="button" className="vrm-av-rangee-tete" aria-expanded={ouvertS ? 'true' : 'false'} onClick={() => basculer(idS)}>
-                    <span className="vrm-av-gauche vrm-av-marque" aria-hidden="true"><MarquePlateforme site={SITE_ID[s.plateforme]} taille={18} carre/></span>
+                    <span className="vrm-av-gauche vrm-av-marque" aria-hidden="true"><MarqueSite site={SITE_ID[s.plateforme]} taille={14}/></span>
                     <span className="vrm-av-rangee-txt">
                       <span className="vrm-av-rangee-titre">{s.plateforme}</span>
                       <span className="vrm-av-rangee-meta">{tr('avenir.ventes', { n: s.n })} · {tr('avenir.comptes', { n: s.comptes })}</span>

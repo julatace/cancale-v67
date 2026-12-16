@@ -1919,6 +1919,7 @@ import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroTexte, lireNumeroEc
 // ⟦→ ecrans/Comptabilite.jsx #99⟧
 // (6 nov., vitesse 2) PrixPartout : à la demande (sa feuille de style est déjà plus haut).
 import SelecteurSites, { LogoSite } from "./SelecteurSites.jsx";
+import { MarqueSite, SITES_MARQUE } from "./plateformes/MarqueSite.jsx";   // (15 déc., rendu-sites) la marque unique d'un site
 import EtatComptes from "./EtatComptes.jsx";
 // ⟦→ ecrans/PanneauRecherche.jsx #3⟧
 import './natif/logo-site.css'; // (8 nov.) style de ./natif/LogoSite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2134,7 +2135,7 @@ import { useComptesBloques, uidsEnPauseConnus, uidsBloquesConnus } from "./compt
 // (5 déc., ext. 5.553) Vinted a RESTREINT / suspendu un compte : la porte `peutAgir` éteint ce que Vinted interdit (src/compteRestreint.js).
 import { restrictionsEnCours } from "./compteRestreint.js";
 import { CLE_AIDES as CLE_AIDES_PN, noterVisiteVue as noterVisiteVuePN } from "./accueilReste/aides.js";
-import { ACCES_OFFERT as ACCES_OFFERT_PN, PRIX_MOIS as PRIX_MOIS_PN, PRIX_PRO_MOIS as PRIX_PRO_MOIS_PN, PRO_OUVERT as PRO_OUVERT_PN } from "./accueil-reglages.js";
+import { ACCES_OFFERT as ACCES_OFFERT_PN, PRIX_MOIS as PRIX_MOIS_PN, PRIX_PRO_MOIS as PRIX_PRO_MOIS_PN, PRO_OUVERT as PRO_OUVERT_PN, ESSAI_JOURS as ESSAI_JOURS_PN } from "./accueil-reglages.js";
 import { poserForfaitEmballage, coutsVente as coutsVenteFiche } from './beneficePaire.js';
 import { CLE_MARGE as CLE_MARGE_MINI } from './clesDemarrage.js';   // (29 nov., idees-29) SA marge de la calculette du prix mini   // (22 nov., intégration finale)
 import ForfaitEmballage from "./ForfaitEmballage.jsx";   // (21 nov., lot rentabilite ; 22 nov., intégration finale) le forfait de la fiche
@@ -16174,24 +16175,10 @@ const comptesRecherche = (liste) => {
   return new Set(l.map((a) => String(a.vinted_user_id)).filter((u) => !caches.has(u)));
 };
 // ⟦→ ecrans/Comptabilite.jsx #188⟧
-function PlateformeLogo({ p, title }) {
-  const M = {
-    vinted: { bg: '#09B1BA', t: 'Vinted' },
-    lbc:    { bg: LBC_ORANGE, t: 'leboncoin' },
-    ebay:   { bg: '#16181D', t: 'eBay' },
-  };
-  const m = M[p]; if (!m) return null;
-  return (
-    <span title={title || m.t} aria-label={m.t} style={{
-      display:'inline-flex', alignItems:'center', height:16, padding:'0 6px',
-      background:'transparent', color:m.bg, borderRadius:0, fontSize:11, fontWeight:700,
-      lineHeight:1, flexShrink:0, whiteSpace:'nowrap' }}>{m.t}</span>
-  );
-}
+// (15 déc., rendu-sites) Le logo d'une entrée de site : la marque UNIQUE (src/plateformes/MarqueSite.jsx), plus une <img> ni
+// un masque ; `PlateformeLogo` (le mot du site à sa couleur de marque) n'était plus rendu nulle part : retiré.
 function BrandIcon({plateforme,size=24,style}) {
-  const source={vinted:'/brands/vinted.svg',leboncoin:'/brands/leboncoin.svg',ebay:'/brands/ebay.svg'}[plateforme];
-  if(!source)return null;
-  return <img className="vrm-brand-icon" src={source} alt="" aria-hidden="true" width={size} height={size} style={{objectFit:'contain',flexShrink:0,...style}}/>;
+  return <MarqueSite site={plateforme} taille={size>=24?20:16} style={style&&style.opacity!=null?{opacity:style.opacity}:undefined} className="vrm-brand-icon"/>;
 }
 // (5 nov., chantier H — revue 2.32) UNE ICÔNE PAR ENTRÉE : une entrée de SITE
 // (Leboncoin, eBay, Vestiaire) porte le logo du site, monochrome, à la couleur du
@@ -16199,9 +16186,8 @@ function BrandIcon({plateforme,size=24,style}) {
 // de « Prix à baisser », la grille d'Annonces ni le sac des Ventes.
 function NavigationIcon({item,size=20,style}) {
   const marque={plat_vinted:'vinted',plat_leboncoin:'leboncoin',plat_ebay:'ebay'}[item.id];
-  if(marque) return <BrandIcon plateforme={marque} size={size+3} style={style}/>;
-  const logo=item.site?logoPlateforme(item.site):'';
-  if(logo) return <span className="vrm-nav-logo" data-nav-logo={item.site} aria-hidden="true" style={{width:size,height:size,'--vrm-ss-logo':`url("${logo}")`,...(style&&style.opacity!=null?{opacity:style.opacity}:{})}}/>;
+  if(marque) return <BrandIcon plateforme={marque} size={size} style={style}/>;
+  if(item.site&&SITES_MARQUE.includes(item.site)) return <BrandIcon plateforme={item.site} size={size} style={style}/>;
   return <Icon name={item.icon} size={size} style={style}/>;
 }
 function StatBox({label,value,color=C.text,sub=null,subColor=null,onClick=null,title=null,compact=false}) {
@@ -16569,6 +16555,7 @@ const ICON_PATHS = {
   help: <><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></>,
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
   device: <><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></>,
+  telOrdi: <><rect width="10" height="14" x="3" y="8" rx="2"/><path d="M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2.4"/><path d="M8 18h.01"/></>,   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
   lock: <><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
   texte: <><path d="M21 14h-5"/><path d="M16 16v-3.5a2.5 2.5 0 0 1 5 0V16"/><path d="M4.5 13h6"/><path d="m3 16 4.5-9 4.5 9"/></>,
   archive: <><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></>,
@@ -31568,18 +31555,18 @@ function AbonnementRequis({ info }) {
               // il croyait devoir payer. Dit en clair : le compte existe, rien n'est prélevé, revenir plus tard.
               ? tr('auth.porte.fermee.phrase')
               : info && info.essaiDispo
-                ? <><b>{info.essaiJours || 7} jours gratuits</b>, puis {prixLisible(info.prix)}, sans engagement, résiliable à tout moment.</>
+                ? <><b>{info.essaiJours || ESSAI_JOURS_PN} jours gratuits</b>, puis {prixLisible(info.prix)}, sans engagement, résiliable à tout moment.</>
                 : `${prixLisible(info && info.prix)}, sans engagement, résiliable à tout moment.`}
         </div>
-        {/* (1er nov., vendeur neuf) L'essai de 7 jours que promettent les CGV se dit
+        {/* (1er nov., vendeur neuf) L'essai (3 jours depuis le 15 déc.) que promettent les CGV se dit
             AUSSI sur la porte — `essaiDispo` vient du serveur (une règle, la même
             que la carte de Paramètres) : jamais annoncé s'il ne peut pas être tenu. */}
-        {!impaye && !paiementFerme && info && info.essaiDispo && <div data-porte-essai="" style={{ fontSize: 12, color: C.muted, marginTop: 6, lineHeight: 1.5 }}>Essai gratuit <b>une seule fois</b> — par adresse e-mail et par compte Vinted. Ta carte n'est débitée qu'après {info.essaiJours || 7} jours ; tu peux résilier avant sans rien payer.</div>}
+        {!impaye && !paiementFerme && info && info.essaiDispo && <div data-porte-essai="" style={{ fontSize: 12, color: C.muted, marginTop: 6, lineHeight: 1.5 }}>Essai gratuit <b>une seule fois</b> — par adresse e-mail et par compte Vinted. Ta carte n'est débitée qu'après {info.essaiJours || ESSAI_JOURS_PN} jours ; tu peux résilier avant sans rien payer.</div>}
         {!paiementFerme && info && info.modeTest && <div style={{ fontSize: 12, color: C.muted, marginTop: 8 }}>Mode test : aucune vraie carte n'est débitée.</div>}
         {!impaye && !paiementFerme && <CaseCgv cases={cases} onChange={setCases}/>}
         {!paiementFerme && (
           <Bouton variante="primaire" plein disabled={occupe || (!impaye && !cgv)} data-sabonner="" onClick={agir}  style={{ marginTop: 18 }} title={!impaye && !cgv ? 'Coche d’abord les conditions de vente' : undefined}>
-            {occupe ? 'Ouverture du paiement…' : (impaye ? 'Mettre à jour ma carte' : info && info.essaiDispo ? `Commencer l'essai gratuit de ${info.essaiJours || 7} jours` : "S'abonner")}
+            {occupe ? 'Ouverture du paiement…' : (impaye ? 'Mettre à jour ma carte' : info && info.essaiDispo ? `Commencer l'essai gratuit de ${info.essaiJours || ESSAI_JOURS_PN} jours` : "S'abonner")}
           </Bouton>
         )}
         {msg && !paiementFerme && <div style={{ fontSize: 13, color: C.warn, marginTop: 8 }}>{msg}</div>}

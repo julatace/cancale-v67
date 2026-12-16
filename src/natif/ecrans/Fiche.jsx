@@ -21,6 +21,7 @@ import React from 'react';
 import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Photos, Herite, Glyphe, useOrdinateur } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
+import { EtatSite, etatVisuelSite } from '../../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) l'état d'un site dit par un mot et un point
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
 import { SansPhoto } from '../SansPhoto.jsx';   // (14 déc., audit visuel #25) la vignette « sans photo » commune
@@ -273,7 +274,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
                   <span role="cell" className="nf-c-num nf-c-vues" data-nf-vide={Number.isFinite(s.vues) ? undefined : '1'}>{nb(s.vues)}</span>
                   <span role="cell" className="nf-c-num nf-c-fav" data-nf-vide={Number.isFinite(s.favoris) ? undefined : '1'}><span className="nf-coeur" aria-hidden="true">♡</span>{nb(s.favoris)}</span>
                   <span role="cell" className="nf-c-date" data-nf-vide={s.date != null ? undefined : '1'} data-fiche-site-date={s.date != null ? s.dateSorte : undefined}>{s.date != null ? <><span className="nf-date-long">{T.dateSite(s)}</span><span className="nf-date-court">{T.date(s.date)}</span></> : '—'}</span>
-                  <span role="cell" className="nf-c-etat"><span className="nf-etat-ligne"><span className="nf-etat-site" data-nf-ton={s.etat}>{T.etatSite(s)}</span>{s.etat === 'pas-su' ? <span className="nf-raison nf-etat-raison">{T.raisonSite(s)}</span> : null}</span>
+                  <span role="cell" className="nf-c-etat"><span className="nf-etat-ligne"><span className="nf-etat-site" data-nf-ton={s.etat}>{etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s)}</span>{s.etat === 'pas-su' ? <span className="nf-raison nf-etat-raison">{T.raisonSite(s)}</span> : null}</span>
                     {s.publier && publierSur ? <span className="nf-geste"><Bouton variante="teinte" onClick={() => publierSur(s.site)} attrs={{ 'data-fiche-publier-sur': s.site, 'aria-label': T.publierSur(s.site) }}>{T.publier}</Bouton></span> : null}</span>
                 </Tag>;
               })}
@@ -386,81 +387,4 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               // l'ordinateur) ; le titre ne redit plus le nom du site quand le compte est connu (le logo le dit, le lecteur d'écran aussi).
               const lead = <span className="n-v4f-logo" role="img" aria-label={T.site(s.site)}>{rendre.logo(s.site) || <LettreSite site={s.site}/>}</span>;
               return <RangV4 key={s.site + i} av={lead} t={s.compte || T.site(s.site)}
-                val={publier ? <span className="n-v4f-publier">{T.publier}</span> : T.etatSite(s)}
-                onClick={publier ? () => publierSur(s.site) : s.lien ? () => { try { window.open(s.lien, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null}
-                attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;
-            })}
-          </GroupeV4> : null}
-          {blocLigne}
-        </div>
-        <FeuilleV4 ouverte={v4Plus} onFermer={() => setV4Plus(false)} titre={modele || T.sansTitre} attrs={{ 'data-fd-plus': v4Plus ? '1' : '0', 'data-fd-actions': v4Plus ? '1' : '0' }}>
-          {plein || tousGestes.length ? <GroupeV4 attrs={{ 'data-fd-tuiles': tousGestes.map((g) => g.cle).join(',') }}>
-            {plein ? <RangV4 t={plein.libelle} onClick={() => { setV4Plus(false); plein.onClick(); }} attrs={{ 'data-fd-plein': '', ...(plein.attrs || {}) }}/> : null}
-            {tousGestes.map((g) => <RangV4 key={g.cle} t={g.libelle} onClick={() => toucher(g) || setV4Plus(false)} attrs={{ 'data-fd-tuile': g.cle, ...(g.attrs || {}) }}/>)}
-          </GroupeV4> : null}
-          <GroupeV4>
-            {lignesInfos.length || calculMini ? <RangV4 ic="info" t={T.infos} onClick={() => ouvrirV4('infos')} attrs={{ 'data-fd-v4-infos': '' }}/> : null}
-            {histoire ? <RangV4 ic="histoire" t={T.histoire} onClick={() => ouvrirV4('histoire')} attrs={{ 'data-fd-v4-histoire': '' }}/> : null}
-            {aReste ? <RangV4 ic="plus3" t={T.plus} onClick={() => ouvrirV4('reste')} attrs={{ 'data-fd-v4-reste': '' }}/> : null}
-          </GroupeV4>
-        </FeuilleV4>
-        <FeuilleV4 ouverte={v4F === 'infos'} onFermer={() => { setV4F(''); setEdition(null); }} titre={T.infos} attrs={{ 'data-fd-v4-feuille': 'infos' }}>{blocInfos}</FeuilleV4>
-        <FeuilleV4 ouverte={v4F === 'histoire'} onFermer={() => setV4F('')} titre={T.histoire} attrs={{ 'data-fd-v4-feuille': 'histoire' }}>{blocHistoire}</FeuilleV4>
-        <FeuilleV4 ouverte={v4F === 'reste'} onFermer={() => setV4F('')} titre={T.plus} attrs={{ 'data-fd-v4-feuille': 'reste' }}>
-          {ligneSeule ? <p className="nf-situe" data-fd-ligne-action="" {...(ligneSeule.attrs || {})}>{[ligneSeule.titre, ligneSeule.valeur].filter(Boolean).join(' · ')}</p> : null}
-          {blocContexte}{blocReste}
-          {blocs.vendueAilleurs ? <Herite nu attrs={{ 'data-fd-gestes': '' }}>{blocs.vendueAilleurs}</Herite> : null}
-        </FeuilleV4>
-        {feuillesFiche}
-      </PagePoussee>
-    );
-  }
-
-  return (
-    <PagePoussee ouverte titre={titreBarre} libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche" attrs={attrs}>
-      <div className="nf-messages" ref={zone} data-fiche-messages=""/>
-      <div className="nf" data-nf-ordi={ordi ? '1' : undefined} data-nf-titre-long={typeof titre === 'string' && titre.length > 70 ? '1' : undefined}>
-        {A || sans ? galerie : null}
-        <div className="nf-infos">
-          {A || sans ? <header className="nf-tete">
-            <h2 className="nf-titre" title={typeof titre === 'string' ? titre : undefined} data-fd-titre="">{titre}</h2>
-            <div className="nf-etiquettes">
-              {etat ? <span className="nf-etiquette" data-nf-ton={etat.rouge ? 'doublon' : etat.ambre ? 'ambre' : 'neutre'} data-fd-etat={etat.cle} data-fd-ambre={etat.ambre ? '1' : '0'} data-fd-limite={etat.limite ? (etat.limite.jour || '') : undefined}>{T.etat(etat)}</span>
-                : sans && sans.prix ? <span className="nf-etiquette" data-fd-etat="sans">{sans.prix}</span> : null}
-              {quandF && suDe(quandF, quandV) ? <span className="nf-etiquette" {...attrsFait(quandF, true, null)}>{T.libelle(quandF.lib) + ' ' + quandV}{quandF.auMoins ? ' ' + T.auMoins : ''}</span> : null}
-              {tailleF && suDe(tailleF, valeurDe(tailleF)) ? <span className="nf-etiquette" data-nf-taille="" {...attrsFait(tailleF, true, null)}>{T.libelle(tailleF.lib) + ' ' + valeurDe(tailleF)}</span> : null}
-              {suiteEtat}
-              {etat && etat.pourquoi && T.pourquoi ? <Bouton variante="texte" className="nf-pourquoi" onClick={() => setPourquoi((v) => !v)} attrs={{ 'aria-expanded': pourquoi ? 'true' : 'false', 'data-fd-pourquoi': etat.pourquoi }}>{T.pourquoi}</Bouton> : null}
-            </div>
-            {/* (16 déc., <pourquoi-regle>) « N° 117 · relié par le filigrane de la photo » : ce qui a relié l'annonce à son N°. */}
-            {blocs.relie ? <div data-fd-relie-par="">{blocs.relie}</div> : null}
-            {/* (24 nov., vente-mail-annonce) La raison du « pas su », UNE fois, sur demande — gris clair, jamais orange. */}
-            {etat && etat.pourquoi && pourquoi ? <p className="nf-pourquoi-texte" data-fd-pourquoi-texte="">{T.raison(etat.pourquoi)}</p> : null}
-          </header> : null}
-          {prix || pastilles.length ? <div className="nf-prixbloc">
-            {prix}
-            {pastilles.length ? <div className="nf-pastilles" data-fd-faits={faits.map((f) => f.cle).join(',')} data-fd-vue-argent={faits.filter((f) => ['achat', 'benefice', 'si-vendue'].includes(f.cle)).map((f) => f.cle).join(',')}>{pastilles.map(pastille)}</div> : null}
-          </div> : null}
-          {plein || aActions ? <div className="nf-actions" data-nf-un={plein ? undefined : '1'}>
-            {plein ? <Bouton variante="plein" icone={plein.icone ? rendre.icone(plein.icone, 20) : null} onClick={plein.onClick} attrs={{ 'data-fd-plein': '', ...(plein.attrs || {}) }}>{plein.libelle}</Bouton> : null}
-            {aActions ? <button type="button" data-n-famille="second" className="nf-choisir" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label={`${T.actionsCourt} — ${T.choisirAction}`} data-fd-actions-ouvrir="">
-              <span className="nf-choisir-long">{T.choisirAction}</span><span className="nf-choisir-court" aria-hidden="true">{T.actionsCourt}</span><span className="nf-choisir-fleche" aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span></button> : null}
-          </div> : null}
-          {ligneSeule ? <p className="nf-situe" data-nf-ton={ligneSeule.ambre ? 'ambre' : 'neutre'} data-fd-ligne-action="" {...(ligneSeule.attrs || {})}>{[ligneSeule.titre, ligneSeule.valeur].filter(Boolean).join(' · ')}</p> : null}
-          {/* (1er déc., lot frise) LA FRISE, juste sous le titre, le prix et l'action : chaque ligne sa date (ou « date pas sue »), ce qui
-              s'est passé, son montant, sa source. Rien d'inféré : une source pas lue est nommée sous la frise. */}
-          {blocHistoire}
-          {/* (23 nov., revue UX #11) Informations juste sous le prix et les actions : le prix d'achat et le prix mini se voient sans défiler. */}
-          {blocInfos}
-          {blocContexte}
-
-
-          {blocSites}
-          {blocReste}
-        </div>
-      </div>
-
-      {feuillesFiche}
-    </PagePoussee>
-  );
-}
+                val={publier ? <span className="n-v4f-publier">{T.publier}</span> : (etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s))}
