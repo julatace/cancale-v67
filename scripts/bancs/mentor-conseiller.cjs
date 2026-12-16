@@ -218,6 +218,29 @@ async function factures(b, vp, monde, sombre) {
   await attendre(pg, '[data-argent-factures]');
   const vu = await attendre(pg, '[data-mentor="recus"]', monde === 'sans-boite' ? 15000 : 9000);
   await pg.waitForTimeout(1200);
+  // F. L'en-tête de Factures, là où l'aide se pose : le titre, chaque action et les commandes flottantes du haut (loupe,
+  // cloche, île) ne se chevauchent pas, et aucun libellé d'action n'est coupé.
+  const tete = await pg.evaluate(() => {
+    const vis = (e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && c.display !== 'none' && Number(c.opacity) > 0.05; };
+    const page = document.querySelector('[data-argent-factures]'); if (!page) return null;
+    const titre = [...page.querySelectorAll('.vrm-screen-head h1, .vrm-screen-head h2')].find(vis);
+    const actions = [...page.querySelectorAll('.vrm-screen-head .vrm-screen-actions button')].filter(vis);
+    // Les commandes flottantes : tout bouton visible hors de la page, posé (fixe, collant ou absolu : la barre du haut, l'île)
+    // dans le haut de l'écran.
+    const fixe = (e) => { for (let p = e; p && p !== document.body; p = p.parentElement) if (/fixed|sticky|absolute/.test(getComputedStyle(p).position)) return true; return false; };
+    const flottants = [...document.querySelectorAll('button, a')].filter((e) => vis(e) && !page.contains(e) && fixe(e) && e.getBoundingClientRect().top < 140 && e.getBoundingClientRect().left > 260);
+    const R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, n: (e.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 24) }; };
+    const croise = (a, b2) => a.l < b2.r - 1 && b2.l < a.r - 1 && a.t < b2.b - 1 && b2.t < a.b - 1;
+    // Le titre : la boîte de son TEXTE (un h1 qui s'étire sur la ligne n'est pas un chevauchement).
+    let rt = null; if (titre) { const g = document.createRange(); g.selectNodeContents(titre); const q = g.getBoundingClientRect(); rt = { l: q.left, t: q.top, r: q.right, b: q.bottom, n: 'titre « ' + titre.textContent.trim() + ' »' }; }
+    const boites = [...(rt ? [rt] : []), ...actions.map(R), ...flottants.map(R)];
+    const chevauche = []; for (let i = 0; i < boites.length; i++) for (let j = i + 1; j < boites.length; j++) if (croise(boites[i], boites[j])) chevauche.push(boites[i].n + ' × ' + boites[j].n);
+    const coupes = actions.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.textContent.trim());
+    const titreCoupe = !!titre && titre.scrollWidth > titre.clientWidth + 1;
+    const pleins = [...page.querySelectorAll('.sb-btn-plein')].filter(vis).length;
+    return { titre: titre ? titre.textContent.trim() : '', actions: actions.length, flottants: flottants.length, chevauche, coupes, titreCoupe, pleins };
+  });
+  dit(!!tete && !tete.chevauche.length && !tete.coupes.length && !tete.titreCoupe && tete.pleins <= 1, `${T} F l’en-tête de Factures : titre, actions et commandes du haut ne se chevauchent pas, rien de coupé`, JSON.stringify(tete));
   if (process.env.BANC_TRACE) console.log('   [branche] ' + await pg.evaluate(() => [...document.querySelectorAll('[data-argent-factures]')].map((e) => e.className + ' v4=' + e.hasAttribute('data-fac-v4')).join(' ; ')));
   if (monde === 'reliee') {
     dit(!vu, `${T} C boîte reliée : aucun résumé sur Factures (rien ne manque côté connexion)`);
