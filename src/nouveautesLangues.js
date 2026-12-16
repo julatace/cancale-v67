@@ -7,10 +7,10 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'achats-journee': {
-    en: ['Purchases by day, week, month', 'Average basket, bars, share of sales, pie by brand.'],
-    es: ['Compras del día, semana, mes', 'Cesta media, barras, parte de las ventas, tarta por marca.'],
-    it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, quota delle vendite, torta per marca.'],
-    de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, Umsatzanteil, Kreis nach Marke.'],
+    en: ['Purchases by day, week, month', 'Average basket, bars, brands bought and sold, margins.'],
+    es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
+    it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
+    de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
   'litiges-cout': {
     en: ['Refund taken off the purchase cost', 'Bought for €20, €5 refunded: the purchase counts €15.'],

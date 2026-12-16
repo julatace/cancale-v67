@@ -53,7 +53,7 @@ export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
   // (16 déc., achats-journee) docs/passation/2026-12-16-achats-journee-litiges.md : les achats dans la forme des indicateurs.
-  { id: 'achats-journee', date: '2026-12-16', titre: 'Achats du jour, semaine, mois', phrase: 'Panier moyen, bâtons, part du CA, camembert par marque.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-aj]' },
+  { id: 'achats-journee', date: '2026-12-16', titre: 'Achats du jour, semaine, mois', phrase: 'Panier moyen, bâtons, marques achetées et vendues, marges.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-aj]' },
   // (16 déc., litiges-cout) un remboursement lu (litige, indemnité) baisse le coût d'achat ; un prix tapé, sur SON toucher.
   { id: 'litiges-cout', date: '2026-12-16', titre: 'Remboursement retiré du coût d’achat', phrase: 'Acheté 20 €, remboursé 5 € : l’achat compte 15 €.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., repub-reconnu) src/reconnu/pourquoi.js : ce qui a relié l'annonce à son N°, sur la page Vinted (robot) et sur la fiche.

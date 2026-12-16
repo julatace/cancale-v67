@@ -477,7 +477,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **16 déc. · Achats dans Ma journée (jour/semaine/mois, bâtons vs ventes, camembert par marque LUE) ; litige : remboursement lu ⇒ coût net (20 − 5 = 15 €), prix tapé = SON toucher** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+- **16 déc. · Achats dans Ma journée (jour/semaine/mois, bâtons vs ventes, camembert Achats · Ventes par marque LUE + détail marge/délai par marque) ; litige : remboursement lu ⇒ coût net (20 − 5 = 15 €), prix tapé = SON toucher** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
 - **16 déc. · Republiée : « N° X reconnu » et « l'ancienne annonce est encore en ligne » (repub-reconnu, ext. 5.667)** : marque lue ⇒ app (île) et robot le disent une fois ; ancienne PROUVÉE en ligne (lecture complète < 24 h) ⇒ « Voir l'ancienne », jamais supprimée seule ; sur l'annonce et la fiche : « N° · relié par … » (`src/reconnu/pourquoi.js`) · `src/reconnu/ancienne.js`, `audit-repub-reconnu` · geste : installer 5.667.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

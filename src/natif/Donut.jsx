@@ -8,13 +8,13 @@
 import React from 'react';
 import './donut.css';
 
-const R = 42, EP = 14, TOUR = 2 * Math.PI * R;   // viewBox 100 × 100
+const R = 45, EP = 8, TOUR = 2 * Math.PI * R;   // viewBox 100 × 100
 
 export default function Donut({ parts = [], centre = '', sousCentre = '', valeurDe = (p) => String(p.n), libelle = '', attrs = null }) {
   const [choisie, setChoisie] = React.useState(null);
   const total = parts.reduce((t, p) => t + (p.v > 0 ? p.v : 0), 0);
   const vivantes = parts.filter((p) => p.v > 0);
-  const ecart = vivantes.length > 1 ? 2 : 0;
+  const ecart = vivantes.length > 1 ? 1.2 : 0;   // ≈ 2 px à 168 px
   let deja = 0;
   const arcs = total ? vivantes.map((p) => {
     const long = (p.v / total) * TOUR;
@@ -41,7 +41,7 @@ export default function Donut({ parts = [], centre = '', sousCentre = '', valeur
       <ul className="n-donut-legende">
         {parts.map((p) => (
           <li key={p.k}>
-            <button type="button" className="n-donut-ligne" aria-pressed={choisie === p.k ? 'true' : 'false'} data-donut-ligne={p.k}
+            <button type="button" className="n-donut-ligne" aria-pressed={choisie === p.k ? 'true' : 'false'} data-donut-ligne={p.k} data-donut-neutre={p.neutre ? '1' : undefined}
               data-donut-eteinte={choisie && choisie !== p.k ? '1' : undefined} onClick={() => basculer(p.k)}>
               <i className="n-donut-pastille" data-donut-ton={ton(p, rangs.get(p.k) || 0)} aria-hidden="true"/>
               <span className="n-donut-nom">{p.nom}</span>

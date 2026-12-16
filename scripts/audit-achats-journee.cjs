@@ -94,9 +94,29 @@ async function main() {
       'A7 ventes : même titre, deux annonces ⇒ Nike et Jordan ; sans identité (titre « Nike ») ⇒ non renseignée', JSON.stringify([L, R && R.parts]));
     const ac = sansCom(lire('src/ecrans/Comptabilite.jsx'));
     dit(/lignesVentesMarques\(\{ lignes: vendus\.lignes, ordreDe: [^}]*idAnnonce: identiteAnnonce, marqueAnnonce/.test(ac) && !/extractBrand/.test(sansCom(lire('src/ventes/marquesVentes.js'))), 'A7 Ventes publie sur `ventesFaites` par `identiteAnnonce`, sans lire le titre');
-    dit(/partsMarquesVentes\(src, f\.de, f\.a, mesure\)/.test(sec), 'A7 l’anneau des ventes lit LA règle');
+    dit(/partsMarquesVentes\(src, F\.de, F\.a, mesure\)/.test(sec), 'A7 l’anneau des ventes lit LA règle');
   }
-  dit(/partsMarques\(src, f\.de, f\.a, mesure\)/.test(sec) && /<Donut /.test(sec) && /MARQUE_INCONNUE/.test(sec), 'A6 Par marque : LA règle (`partsMarques`) dans l’anneau partagé, la marque non renseignée nommée');
+  // A8 (16 déc., « fais plus qualitatif ») LE DÉTAIL PAR MARQUE : les ventes de Statistiques (marque LUE par identité, achat RELIÉ),
+  // la marge et l'achat moyen sur les ventes reliées seulement (jamais 0), le délai sur les ventes datées, la marque non renseignée à
+  // part, le nombre d'achats par le CHAMP marque ; la phrase seulement quand deux marques sont comparables.
+  {
+    const DM = await imp('src/achats/detailMarques.js'); const S = await imp('src/achats/statsAchats.js');
+    const t0 = Date.now(), J = 864e5;
+    const v = (m, eur, achat, j) => ({ plateforme: 'Vinted', ts: t0 - 3600e3, eur, achat, frais: null, marqueLue: m, enLigne: j == null ? null : t0 - 3600e3 - j * J });
+    const ventes = [v('Nike', 100, 50, 10), v('nike', 120, 60, 10), v('Nike', 110, 40, 10), v('Jordan', 150, 100, 5), v('Jordan', 150, 100, 5), v('Jordan', 150, 100, null), v('Adidas', 80, null, null), v('', 70, 30, null)];
+    const pub = { depuis: 0, L: [S.ligneStatsAchat({ t: t0 - 7200e3, site: 'vinted', eur: 40, marque: 'Nike', marqueLue: true }), S.ligneStatsAchat({ t: t0 - 7200e3, site: 'vinted', eur: 40, marque: 'Nike', marqueLue: true }), S.ligneStatsAchat({ t: t0 - 7200e3, site: 'vinted', eur: 40, marque: 'Jordan', marqueLue: false })] };
+    const D = DM.detailMarques({ ventes, pub, de: t0 - J, a: t0 + 1 });
+    const L = D && Object.fromEntries(D.lignes.map((l) => [l.k || '?', l]));
+    const n = L && L.nike, j = L && L.jordan, ad = L && L.adidas, sans = D && D.lignes[D.lignes.length - 1];
+    dit(!!D && D.n === 8 && D.nCout === 7 && n && n.ventes === 3 && n.achats === 2 && n.achatMoy === 50 && n.venteMoy === 110 && n.brutPaire === 60 && n.coef === 2.2 && n.jours === 10
+      && j && j.achats === 0 && j.coef === 1.5 && j.jours === 5 && j.nDelai === 2 && ad && ad.achatMoy === null && ad.brutPaire === null && ad.coef === null && ad.jours === null && ad.venteMoy === 80
+      && sans && sans.nom === '' && sans.ventes === 1 && sans.achatMoy === 30, 'A8 détail : marge et achat moyen sur les ventes RELIÉES, « — » sans elles, délai daté, non renseignée à part', D);
+    dit(D && D.phrase && D.phrase.type === 'marge' && D.phrase.k === 'nike' && D.phrase.coef === 2.2, 'A8 la phrase : la meilleure marge, seulement entre marques assez reliées', D && D.phrase);
+    const D2 = DM.detailMarques({ ventes: ventes.filter((l) => l.marqueLue !== 'Jordan'), pub, de: t0 - J, a: t0 + 1 });
+    dit(D2 && D2.phrase === null && DM.detailMarques({ ventes: null, pub, de: 0, a: t0 }) === null, 'A8 une seule marque comparable ⇒ aucune phrase ; relevé pas lu ⇒ null (« — »), jamais un tableau vide', D2 && D2.phrase);
+    dit(/detailMarques\(\{ ventes: lignesV, pub, de: F\.de, a: F\.a \}\)/.test(sec) && /lignesReleve\(rel\.l, x, outils\.dateMiseEnLigneMs\)/.test(sec) && !/extractBrand/.test(sec), 'A8 l’écran lit LA règle sur les lignes de Statistiques (jamais le titre)');
+  }
+  dit(/partsMarques\(src, F\.de, F\.a, mesure\)/.test(sec) && /<Donut /.test(sec) && /MARQUE_INCONNUE/.test(sec), 'A6 Par marque : LA règle (`partsMarques`) dans l’anneau partagé, la marque non renseignée nommée');
   dit(/closest\('\[data-v4-ind-p\]'\)/.test(sec) && /CLE_PERIODE_JOURNEE/.test(sec), 'A5 la période est celle du sélecteur du haut');
   dit(/proche\(Number\(y\.de\), b\.de\)/.test(sec) && /n-aj-v/.test(sec) && /n-aj-a/.test(sec), 'A5 deux barres par période : les ventes (le bâton du haut, même début) et les achats');
   dit(/onClick=\{sp > 0 \? ouvrirAchats : ouvrirDetail\}/.test(sec) && /onNav\('cat_achats'\)/.test(sec) && /aj\.sansPrix/.test(sec), 'A5 « N sans prix › » ouvre Achats');
@@ -151,11 +171,14 @@ function prouver() {
     ['src/natif/ecrans/AchatsJournee.jsx', 'proche(Number(y.de), b.de)', 'true'],
     ['src/ecrans/Comptabilite.jsx', "beneficeLigneVente(o.price?.amount, entreeAchatNet(e, centimes), { annulee: st==='cancelled' })", "beneficeLigneVente(o.price?.amount, e, { annulee: st==='cancelled' })"],
     ['src/fichePaire.js', ' m.buyPriceRemb = ov.buyPriceRemb;', ''],
+    ['src/achats/detailMarques.js', 'achatMoy: g.nCout ? r2(g.cout / g.nCout) : null', 'achatMoy: g.n ? r2(g.cout / g.n) : 0'],
+    ['src/achats/detailMarques.js', 'parCoef.length >= 2 && parCoef[0].coef > parCoef[1].coef', 'parCoef.length >= 1'],
+    ['src/achats/detailMarques.js', "const k = l.marqueLue ? cle(l.marque) : '';", 'const k = cle(l.marque);'],
   ];
   let bon = 0;
   for (const [f, a, b] of MUT) {
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'aj-mut-'));
-    const fich = ['src/achats/statsAchats.js', 'src/coutAchatNet.js', 'src/natif/ecrans/AchatsJournee.jsx', 'src/natif/ecrans/Aujourdhui.jsx', 'src/ecrans/Comptabilite.jsx', 'src/fichePaire.js'];
+    const fich = ['src/achats/statsAchats.js', 'src/achats/detailMarques.js', 'src/statsVentes.js', 'src/ventes/marquesVentes.js', 'src/coutAchatNet.js', 'src/natif/ecrans/AchatsJournee.jsx', 'src/natif/ecrans/Aujourdhui.jsx', 'src/ecrans/Comptabilite.jsx', 'src/fichePaire.js'];
     for (const g of fich) { fs.mkdirSync(path.dirname(path.join(t, g)), { recursive: true }); fs.copyFileSync(path.join(RACINE, g), path.join(t, g)); }
     fs.writeFileSync(path.join(t, 'package.json'), JSON.stringify({ type: 'module' }));
     const p = path.join(t, f), s = fs.readFileSync(p, 'utf8');

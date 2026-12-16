@@ -21,7 +21,9 @@ import { Lab, ListeChiffres, useToucheGraphe } from '../v4.jsx';
 import { indicateursAchats, BATONS_ACHATS, EVT_OUVRIR_STATS_ACHATS, PERIODES_JOURNEE, partsMarques, partsMarquesVentes, fenetresAchats, MARQUE_INCONNUE, MARQUE_AUTRES } from '../../achats/statsAchats.js';
 import { lirePubVentesMarques, EVT_VENTES_MARQUES } from '../../ventes/marquesVentes.js';   // (16 déc.) la marque de chaque vente, par identité
 import Donut from '../Donut.jsx';   // (16 déc.) « pareil camembert pour les marques »
-import { ownerAchats } from '../../achats/outilsJournee.js';
+import { detailMarques } from '../../achats/detailMarques.js';   // (16 déc.) « fais plus qualitatif » : le détail par marque
+import { lignesReleve } from '../../aujourdhui/lectures.js';
+import { ownerAchats, outilsAchats } from '../../achats/outilsJournee.js';
 import { usePubStatsAchats } from './StatsAchats.jsx';
 import { PlaceAchats, CLE_PERIODE_JOURNEE } from './AchatsJourneePlace.jsx';
 
@@ -145,42 +147,110 @@ function Choix({ valeurs, valeur, onChoix, libelle, attr }) {
     </div>
   );
 }
-function MarquesAchats({ p, pub }) {
+// (16 déc., « fais plus qualitatif ») LES VENTES DE STATISTIQUES (le relevé de Ventes, `vrm_stats_ventes`) en lignes de Statistiques
+// (`lignesReleve` : la marque LUE de l'annonce reliée par SA transaction, le prix d'achat RELIÉ, la date de mise en ligne lue). Lu une
+// fois pour la section (les trois colonnes de l'ordinateur le partagent). undefined = en lecture ; null = relevé pas publié ici.
+function useLignesVentes() {
+  const outils = outilsAchats();
+  const [x, setX] = React.useState(undefined);
+  const [tic, setTic] = React.useState(0);
+  React.useEffect(() => {
+    if (!outils || typeof outils.lireExtrasRepartition !== 'function') { setX(null); return undefined; }
+    let vivant = true;
+    Promise.resolve(outils.lireExtrasRepartition()).then((v) => { if (vivant) setX(v || null); }, () => { if (vivant) setX(null); });
+    return () => { vivant = false; };
+  }, [outils]);
+  React.useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.k === 'vrm_stats_ventes') setTic((t) => t + 1); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
+  return React.useMemo(() => {
+    if (x === undefined) return undefined;
+    const rel = outils && typeof outils.lireReleveVentes === 'function' ? outils.lireReleveVentes() : null;
+    if (!rel || !Array.isArray(rel.l)) return null;
+    return lignesReleve(rel.l, x, outils.dateMiseEnLigneMs);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [x, outils, tic]);
+}
+
+// LE DÉTAIL PAR MARQUE (src/achats/detailMarques.js, aucune règle ici) : un tableau aligné — marque (vendues · achetées), achat moyen
+// RELIÉ, vente moyenne, marge brute par paire et son coefficient, délai moyen — la couverture dessous, et UNE phrase quand elle est vraie.
+const DUREE_JOURS = (n) => tr('aj.d.jours', { n });
+function DetailMarques({ D }) {
+  if (D === undefined) return null;
+  if (D === null) return <p className="n-aj-det-note" data-aj-det="passu">{tr('aj.d.passu')}</p>;
+  if (!D.n) return null;
+  const v = (x, f) => (x == null ? <span className="n-aj-det-rien">—</span> : f(x));
+  const coef = (c) => '×' + nombre(c, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const phrase = !D.phrase ? '' : D.phrase.type === 'marge' ? tr('aj.d.phraseMarge', { nom: D.phrase.nom, coef: coef(D.phrase.coef) })
+    : tr('aj.d.phraseVite', { nom: D.phrase.nom, n: D.phrase.jours });
+  return (
+    <div className="n-aj-det-bloc" data-aj-det={String(D.lignes.length)} data-aj-det-couv={D.nCout + '/' + D.n}
+      data-aj-det-lignes={JSON.stringify(D.lignes.map((l) => [l.k, l.ventes, l.achats, l.achatMoy, l.venteMoy, l.brutPaire, l.coef, l.jours]))}>
+      {phrase ? <p className="n-aj-det-phrase" data-aj-det-phrase={D.phrase.type + ':' + D.phrase.k}>{phrase}</p> : null}
+      <table className="n-aj-det">
+        <thead><tr>
+          <th scope="col">{tr('aj.d.marque')}</th><th scope="col">{tr('aj.d.achat')}</th><th scope="col">{tr('aj.d.vente')}</th>
+          <th scope="col">{tr('aj.d.marge')}</th><th scope="col">{tr('aj.d.delai')}</th>
+        </tr></thead>
+        <tbody>
+          {D.lignes.map((l) => (
+            <tr key={l.k} data-aj-det-ligne={l.k} className={l.nom ? undefined : 'is-sans'}>
+              <th scope="row">
+                <span className="n-aj-det-nom">{l.nom || tr('aj.m.inconnue')}</span>
+                <span className="n-aj-det-sous">{[tr('aj.d.vendues', { n: l.ventes }), l.achats != null ? tr('aj.d.achetees', { n: l.achats }) : ''].filter(Boolean).join(' · ')}</span>
+              </th>
+              <td>{v(l.achatMoy, eur)}</td>
+              <td>{v(l.venteMoy, eur)}</td>
+              <td>{l.brutPaire == null ? v(null) : <><span>{signe(l.brutPaire)}</span><span className="n-aj-det-sous">{l.coef != null ? coef(l.coef) : ' '}</span></>}</td>
+              <td>{v(l.jours, DUREE_JOURS)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="n-aj-det-note" data-aj-det-note="">{tr('aj.d.couv', { c: D.nCout, n: D.n })}{D.nDelai < D.n ? ' · ' + tr('aj.d.couvDelai', { c: D.nDelai }) : ''}</p>
+    </div>
+  );
+}
+
+function MarquesAchats({ p, pub, lignesV }) {
   const pubV = usePubVentesMarques();
   const [mesure, setMesure] = React.useState(lireMesure);
   const [qui, setQui] = React.useState(lireQui);
-  const garder = (cle, set) => (m) => { set(m); try { localStorage.setItem(cle, m); } catch (_) { /* rien */ } };
+  const choisirQui = (m) => { setQui(m); try { localStorage.setItem(CLE_QUI_MARQUES, m); } catch (_) { /* rien */ } };
+  const choisirMesure = (m) => { setMesure(m); try { localStorage.setItem(CLE_MESURE_MARQUES, m); } catch (_) { /* rien */ } };
   const minute = Math.floor(Date.now() / 60000);
   const src = qui === 'ventes' ? pubV : pub;
+  const F = React.useMemo(() => { const W = fenetresAchats(p, Date.now()); return W[W.length - 1]; }, [p, minute]);
   const M = React.useMemo(() => {
     if (!src) return src;
-    const F = fenetresAchats(p, Date.now()); const f = F[F.length - 1];
-    return qui === 'ventes' ? partsMarquesVentes(src, f.de, f.a, mesure) : partsMarques(src, f.de, f.a, mesure);
-  }, [src, qui, p, mesure, minute]);
+    return qui === 'ventes' ? partsMarquesVentes(src, F.de, F.a, mesure) : partsMarques(src, F.de, F.a, mesure);
+  }, [src, qui, F, mesure]);
+  const D = React.useMemo(() => (lignesV === undefined ? undefined : detailMarques({ ventes: lignesV, pub, de: F.de, a: F.a })), [lignesV, pub, F]);
   if (M === undefined) return null;
   const nomDe = (g) => (g.k === MARQUE_INCONNUE ? tr('aj.m.inconnue') : g.k === MARQUE_AUTRES ? tr('aj.m.autres', { n: g.nMarques || 0 }) : g.nom);
   const parts = M ? M.parts.map((g) => ({ ...g, nom: nomDe(g), neutre: g.k === MARQUE_INCONNUE || g.k === MARQUE_AUTRES })) : [];
   return (
     <div className="n-aj-marques" data-aj-marques={M == null ? 'passu' : String(parts.length)} data-aj-marques-mesure={mesure} data-aj-marques-qui={qui}
       data-aj-marques-parts={M ? JSON.stringify(M.parts.map((g) => [g.k, g.v, g.pct])) : ''} data-aj-marques-sans-prix={M ? String(M.sansPrix) : ''}>
-      <div className="n-v4-ind-tete n-aj-marques-tete">
+      <div className="n-aj-marques-tete">
         <span className="n-v4-ind-titre">{tr("aj.m.titre")}</span>
         <div className="n-aj-marques-choix">
-          <Choix valeurs={[['achats', tr('aj.achats')], ['ventes', tr('aj.ventes')]]} valeur={qui} onChoix={garder(CLE_QUI_MARQUES, setQui)} libelle={tr('aj.m.titre')} attr="data-aj-qui"/>
-          <Choix valeurs={[['n', tr('aj.m.nombre')], ['eur', tr('aj.m.montant')]]} valeur={mesure} onChoix={garder(CLE_MESURE_MARQUES, setMesure)} libelle={tr('aj.m.titre')} attr="data-aj-mesure"/>
+          <Choix valeurs={[['achats', tr('aj.achats')], ['ventes', tr('aj.ventes')]]} valeur={qui} onChoix={choisirQui} libelle={tr('aj.m.titre')} attr="data-aj-qui"/>
+          <Choix valeurs={[['n', tr('aj.m.nombre')], ['eur', tr('aj.m.montant')]]} valeur={mesure} onChoix={choisirMesure} libelle={tr('aj.m.titre')} attr="data-aj-mesure"/>
         </div>
       </div>
-      {M == null ? <p className="n-v4-ind-legende">—</p>
-        : !M.total ? <p className="n-v4-ind-legende" data-aj-marques-vide="">{tr(M.sansPrix ? 'aj.m.queSansPrix' : qui === 'ventes' ? 'aj.m.videV' : 'aj.m.vide', { n: M.sansPrix })}</p>
-        : <Donut key={qui + mesure} parts={parts} libelle={tr('aj.m.titre') + ' · ' + tr(qui === 'ventes' ? 'aj.ventes' : 'aj.achats')} centre={mesure === 'eur' ? eur(M.total) : nombre(M.total)}
-            sousCentre={mesure === 'eur' ? (M.sansPrix ? tr('aj.auMoins') : '') : tr(qui === 'ventes' ? 'aj.m.ventes' : 'aj.m.achats', { n: M.total })}
-            valeurDe={(g) => (mesure === 'eur' ? eur(g.v) : nombre(g.v))}/>}
-      {M && M.total && mesure === 'eur' && M.sansPrix ? <p className="n-v4-ind-legende" data-aj-marques-note="">{tr('aj.m.sansPrix', { n: M.sansPrix })}</p> : null}
+      <div className="n-aj-marques-vue" key={qui + mesure}>
+        {M == null ? <p className="n-v4-ind-legende">—</p>
+          : !M.total ? <p className="n-v4-ind-legende" data-aj-marques-vide="">{tr(M.sansPrix ? 'aj.m.queSansPrix' : qui === 'ventes' ? 'aj.m.videV' : 'aj.m.vide', { n: M.sansPrix })}</p>
+          : <Donut parts={parts} libelle={tr('aj.m.titre') + ' · ' + tr(qui === 'ventes' ? 'aj.ventes' : 'aj.achats')} centre={mesure === 'eur' ? eur(M.total) : nombre(M.total)}
+              sousCentre={mesure === 'eur' ? (M.sansPrix ? tr('aj.auMoins') : '') : tr(qui === 'ventes' ? 'aj.m.ventes' : 'aj.m.achats', { n: M.total })}
+              valeurDe={(g) => (mesure === 'eur' ? eur(g.v) : nombre(g.v))}/>}
+        {M && M.total && mesure === 'eur' && M.sansPrix ? <p className="n-v4-ind-legende" data-aj-marques-note="">{tr('aj.m.sansPrix', { n: M.sansPrix })}</p> : null}
+      </div>
+      <DetailMarques D={D}/>
     </div>
   );
 }
 
-function BlocAchats({ p, A, serieVentes, ouvrirDetail, ouvrirAchats, pub }) {
+function BlocAchats({ p, A, serieVentes, ouvrirDetail, ouvrirAchats, pub, lignesV }) {
   const D = A.depense, N = A.achats, P = A.panier, Pc = A.partCa, E = A.ecartPanier;
   const sp = D ? D.sansPrix : N ? N.sansPrix : 0;
   // Un prix manque : la case le NOMME (« au moins · 2 sans prix › ») et ouvre Achats, où il se complète ; sinon le détail.
@@ -198,7 +268,7 @@ function BlocAchats({ p, A, serieVentes, ouvrirDetail, ouvrirAchats, pub }) {
         <Case cle="ecart" x={E} valeur={E ? signe(E.valeur) : ''} sous={partielCourt(E) || tr('aj.s.ecart')} titre={tr('aj.t.ecart')}/>
       </div>
       <BatonsAchats p={p} serie={A.serie} ventes={serieVentes}/>
-      <MarquesAchats p={p} pub={pub}/>
+      <MarquesAchats p={p} pub={pub} lignesV={lignesV}/>
     </section>
   );
 }
@@ -207,6 +277,7 @@ function BlocAchats({ p, A, serieVentes, ouvrirDetail, ouvrirAchats, pub }) {
 export default function AchatsJournee({ ind = null, series = null, cote = false, onNav = null }) {
   const owner = ownerAchats();
   const P = usePubStatsAchats(owner);
+  const lignesV = useLignesVentes();
   const periode = usePeriodeJournee();
   // L'heure figée à la relecture de la publication (et une fois par minute au plus) : les fenêtres ne bougent pas à chaque rendu.
   const minute = Math.floor(Date.now() / 60000);
@@ -226,7 +297,7 @@ export default function AchatsJournee({ ind = null, series = null, cote = false,
           {PERIODES_JOURNEE.map((q) => (
             <div key={q} className="n-v4-ind-col-periode">
               <Lab>{tr(TITRE_IND[q])}</Lab>
-              <BlocAchats p={q} A={A[q]} serieVentes={S[q]} ouvrirDetail={ouvrirDetail} ouvrirAchats={ouvrirAchats} pub={P}/>
+              <BlocAchats p={q} A={A[q]} serieVentes={S[q]} ouvrirDetail={ouvrirDetail} ouvrirAchats={ouvrirAchats} pub={P} lignesV={lignesV}/>
             </div>
           ))}
         </div>
@@ -238,7 +309,7 @@ export default function AchatsJournee({ ind = null, series = null, cote = false,
     <section className="n-sa-journee n-aj" data-sa-journee="indicateurs" data-aj="" data-aj-choix={periode} data-sa-journee-periode={periode} data-aj-valeurs={valeurs} data-aj-pub={P ? 'lue' : 'passu'}>
       <Lab>{tr('aj.titre')}</Lab>
       <div className="n-v4-ind-tout">
-        <BlocAchats key={periode} p={periode} A={A[periode]} serieVentes={S[periode]} ouvrirDetail={ouvrirDetail} ouvrirAchats={ouvrirAchats} pub={P}/>
+        <BlocAchats key={periode} p={periode} A={A[periode]} serieVentes={S[periode]} ouvrirDetail={ouvrirDetail} ouvrirAchats={ouvrirAchats} pub={P} lignesV={lignesV}/>
       </div>
       {detail}
     </section>

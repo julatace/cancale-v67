@@ -17,10 +17,23 @@ Branche `claude/achats-stats-litiges`. Aucune extension touchée, aucune écritu
   la marque = le CHAMP marque de l'achat (`marqueLue`, [7] = 1), jamais le titre ⇒ sinon « Marque non renseignée », une part à elle ;
   au plus 5 parts + « Autres », triées par taille, midi, 2 px entre deux parts, total au centre, légende nom · valeur · % (somme 100) ;
   Nombre · Montant (un achat sans prix est dit, hors montant) ; toucher une part la met en avant. Couleurs : marches de l'ardoise.
-- **Ventes par marque : pas fait.** Une vente lue n'a pas de champ marque à elle (les commandes Vinted n'en portent pas) ; la
-  déduire du titre est interdit (§5). À faire seulement par identité (vente → SA fiche → sa marque lue).
-- Règle : `indicateursAchats`, `fenetresAchats`, `achatsFenetre`, `partsMarques`. Audit `audit-achats-journee` (+ `--prouve`),
-  banc `scripts/bancs/achats-journee.cjs` (72 verts ; rouge sur main : 0 / 28).
+- **Ventes par marque** (revue du 16 déc. : « fais pour achat et vente le camembert ») : un rail Achats · Ventes au-dessus de
+  Nombre · Montant. La marque d'une vente vient de SON annonce, par identité (`src/ventes/marquesVentes.js` `lignesVentesMarques` :
+  tx → commande → `identiteAnnonce` → l'annonce lue au dressing, sinon le champ `brand_title` de la commande ; jamais le titre) ;
+  publiée par Ventes (`src/ecrans/Comptabilite.jsx`, `vrm_ventes_marques`, sur `ventesFaites`). Leboncoin, eBay, Vestiaire : aucun
+  champ marque lu ⇒ « non renseignée ». Banc J7 : deux ventes au MÊME titre, deux annonces de marques différentes ⇒ deux parts.
+- **Détail par marque** (« fais plus qualitatif », `src/achats/detailMarques.js`, PUR) sous l'anneau : un tableau aligné — marque
+  (vendues · achetées), achat moyen, vente moyenne, marge brute par paire et coefficient (×), délai moyen. Source : les lignes de
+  Statistiques (`lignesReleve` sur `vrm_stats_ventes` : marque LUE de l'annonce reliée par SA transaction, prix d'achat RELIÉ par
+  identité, date de mise en ligne lue) groupées par `margesPar` / `delaisPar` (les règles de Statistiques). Marge et achat moyen sur
+  les ventes reliées seulement (« Achat et marge : N ventes reliées sur M »), « — » sinon, jamais 0 ; « achetées » = le nombre
+  d'achats au CHAMP marque. Une phrase (« Nike : ta meilleure marge, ×2,2 ») seulement si deux marques ont chacune 3 ventes reliées ;
+  sinon la plus rapide (3 ventes datées) ; sinon rien. Relevé jamais publié sur l'appareil ⇒ « ouvre Ventes une fois ».
+- Visuel (skills vrm-design + impeccable) : anneau plus fin (8/100), centre en police système 600, légende en colonnes à chiffres
+  tabulaires, « non renseignée » et « Autres » en gris secondaire (≥ 4,5:1), rails teintés pour se voir sur la carte, grille 4/8,
+  cibles 44 px ; fondu de 220 ms au changement Achats · Ventes / Nombre · Montant, aucun sous « mouvement réduit ».
+- Règle : `indicateursAchats`, `fenetresAchats`, `achatsFenetre`, `partsMarques`. `lignesVentesMarques`, `detailMarques`. Audit `audit-achats-journee`
+  (A7, A8 ; `--prouve` 17/17), banc `scripts/bancs/achats-journee.cjs` (J1–J8 ; rouge sur main).
 
 ## B. Litige ⇒ coût d'achat (`src/coutAchatNet.js` `rembFiche`, `entreeAchatNet` ; `src/natif/RembAchat.jsx`)
 - Le remboursement est PROUVÉ par SON n° de transaction : la ligne `email_rembachat_{tx}` (e-mail « remboursée » de Vinted, montant lu
@@ -32,7 +45,10 @@ Branche `claude/achats-stats-litiges`. Aucune extension touchée, aucune écritu
   de la fiche (`NET_VENTES.detail` et le récap dans `src/ecrans/Comptabilite.jsx`, `src/fichePaire.js`), le bénéfice publié (`coutFicheNet`, déjà depuis le 21 nov.).
   Un remboursement TOTAL reste compté une fois (l'achat compte 0, jamais négatif).
 - Où Julien le voit : la fiche d'une vente (Ventes → Terminées → la vente), le détail d'une vente en cours.
-- Banc `scripts/bancs/litiges-cout.cjs` (40 verts ; rouge sur main : 8 rouges).
+- La case « Achat » de la fiche dit le même prix que la carte (20,00 € ; appliqué : 15,00 € avec « 20,00 € − 5,00 € »).
+- Banc `scripts/bancs/litiges-cout.cjs` (46 verts ; rouge sur main).
+- Vu à la revue : la boîte imbriquée sous « Ses gestes dans Ventes · Vinted » existe déjà sur `main` (`.n-v4f .n-herite[data-fiche-actions]`,
+  src/natif/v4-annonces.css) : pas causée par ce lot, pas touchée.
 - **Pas mesuré sur la vraie base** (aucun accès en lecture depuis cette session) : la passation du 21 nov. (`2026-11-21-relier-retires.md`)
   avait mesuré 4 e-mails de remboursement, tous totaux. Un remboursement PARTIEL dont l'e-mail ne donne pas le montant ne se propose pas.
 

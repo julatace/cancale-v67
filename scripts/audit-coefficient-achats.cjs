@@ -199,7 +199,7 @@ async function main() {
     const saves = [...(ecranC + sec).matchAll(/\.save\(\s*([A-Za-z_'"]+)/g)].map((m) => m[1]);
     dit(saves.length >= 1 && saves.every((k) => k === 'CLE_PARCOURS_COEF'), 'C8 les écrans n’écrivent que SA réponse au parcours (aucun prix, aucun lien)', saves);
     const setItems = [...(ecranC + sec + sansCommentaires(lire('src/natif/ecrans/AchatsJourneePlace.jsx'))).matchAll(/setItem\(\s*([A-Za-z_'"]+)/g)].map((m) => m[1]);
-    dit(setItems.every((k) => ['k', 'CLE_FORME', 'CLE_MESURE_MARQUES'].includes(k)), 'C8 l’appareil ne garde que des commodités (niveau, forme de la section, Nombre · Montant)', setItems);
+    dit(setItems.every((k) => ['k', 'CLE_FORME', 'CLE_MESURE_MARQUES', 'CLE_QUI_MARQUES'].includes(k)), 'C8 l’appareil ne garde que des commodités (niveau, forme de la section, Nombre · Montant, Achats · Ventes)', setItems);
     const coefSrc = sansCommentaires(lire('src/achats/coefficientAchats.js'));
     dit(!/\b(save|setItem|fetch|modifierDonnee|withOwner|dispatchEvent)\s*\(/.test(coefSrc), 'C8 le calcul n’écrit rien (ni base, ni appareil, ni signal)');
     const avantA = JSON.stringify(pubM), avantV = JSON.stringify(ventes);
