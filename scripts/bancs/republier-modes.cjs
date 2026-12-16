@@ -3,7 +3,7 @@ const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 //  BANC — « REPUBLIER » : À LA MAIN, OU AUTOMATIQUE (EN LIGNE → BROUILLON · EN LIGNE → EN LIGNE) — 15 déc. 2026, republier-modes
 //  Julien : « l'application demande si on veut mettre en brouillon et après on valide à la main, ou alors qu'elle fait tout ».
 //  La vraie app construite (dist/), données INVENTÉES (l'infrastructure de republier-choix.cjs). « Connecté » = un ordinateur
-//  allumé (ligne `presence_*`, extension 5.657.0) qui a le compte 111 dans son onglet. 390 tactile et 1512, clair et sombre.
+//  allumé (ligne `presence_*`, extension 5.663.0) qui a le compte 111 dans son onglet. 390 tactile et 1512, clair et sombre.
 //    M1–M3 sans extension : trois chemins, « Automatique » éteint (ligne courte + geste, une fois), un chemin éteint ne lance rien ;
 //    M4–M7 connecté : les trois permis ; « En ligne → brouillon » = UNE commande mode « brouillon », sans confirmation ; le choix
 //          retenu (la feuille revient, coché) ; « En ligne → en ligne » = SA confirmation puis UNE commande sans mode ;
@@ -66,9 +66,9 @@ const lignes = () => {
   // Phase 2 : l'extension a lu la marque sur la nouvelle annonce (compte 222) ; la jumelle porte un AUTRE identifiant.
   if (etat.phase === 2 && etat.marqueId) l.push({ id: 'photo_marque_222', data: { type: 'photo_marques', payload: { version: 1, marques: { 9290: 'k' + etat.marqueId, 9291: 'k' + ((etat.marqueId % 1000000) + 7) } } } });
   // (15 déc., republier-modes) CONNECTÉ : un ordinateur allumé (la forme de `publierPresence`) a le compte 111 dans son onglet,
-  // extension 5.657.0 (`repubmodes`). À VALIDER : le coffre d'une autre annonce (9302, N° 132) porte un brouillon « En ligne →
+  // extension 5.663.0 (`repubmodes`). À VALIDER : le coffre d'une autre annonce (9302, N° 132) porte un brouillon « En ligne →
   // brouillon » prêt, l'ancienne pas retirée — la forme écrite par `recreerParRequetes` (attente, publier faux, fait).
-  if (etat.connecte) l.push({ id: 'presence_aaaaaaaaaaaaaaaa', data: { v: 1, at: new Date().toISOString(), atMs: Date.now(), ver: '5.657.0', code: '5.657.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
+  if (etat.connecte) l.push({ id: 'presence_aaaaaaaaaaaaaaaa', data: { v: 1, at: new Date().toISOString(), atMs: Date.now(), ver: '5.663.0', code: '5.663.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
     comptes: [{ site: 'vinted', id: '111', nom: 'compte_principal' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
   if (etat.attente) l.push({ id: 'coffre_111_9302', data: { id: '9302', uid: '111', title: 'Asics Gel 6 photos taille 41', price: 79, photos: PHOTOS_N(6, 2),
     versBrouillon: { etat: 'fait', attente: true, publier: false, supprime: false, draftId: '88001', titre: 'Asics Gel 6 photos taille 41', prix: 74, num: '132', uid: '111', methode: 'requetes', majAt: new Date(Date.now() - 600000).toISOString() } } });

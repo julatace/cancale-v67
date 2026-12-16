@@ -1,6 +1,6 @@
 # 15 déc. 2026 — « Republier » : à la main, ou automatique (en ligne → brouillon · en ligne → en ligne)
 
-Branche `claude/republier-modes-15dec`. Extension **5.657.0** (capacité `repubmodes`). Geste de Julien : installer 5.657.0.
+Branche `claude/republier-modes-15dec`. Extension **5.663.0** (capacité `repubmodes`). Geste de Julien : installer 5.663.0.
 
 ## La demande (mot pour mot)
 
@@ -21,7 +21,7 @@ Toujours UN bouton « Republier », puis la feuille (ouverte à chaque fois ; le
     délai), avec SA confirmation, exactement comme avant.
 - Extension absente, pas connectée à CE compte, en retard… ⇒ les deux voies « Automatique » ÉTEINTES, la raison dite UNE
   fois sous le groupe (cadenas `PasConnectee` + `texteRaison`, la porte `peutAgir`) ; « À la main » reste permise.
-  « En ligne → brouillon » demande en plus une extension 5.657.0 (`republierBrouillon` → `repubmodes`) : une extension
+  « En ligne → brouillon » demande en plus une extension 5.663.0 (`republierBrouillon` → `repubmodes`) : une extension
   plus ancienne garde « en ligne → en ligne » et éteint la voie brouillon avec SA raison.
 - « Pourquoi ? » : trois phrases (une par voie).
 
@@ -37,7 +37,7 @@ même table que partout), « Brouillon prêt · à valider », prix, et **Valide
 - Il peut aussi valider sur Vinted (il publie le brouillon lui-même) ou par « Publier les brouillons » de l'extension :
   `publierBrouillon` voit que ce brouillon attend une validation et passe par la MÊME validation (voir 3).
 
-### 3. L'extension (5.657.0) — `vinted-sync-extension/background.js`
+### 3. L'extension (5.663.0) — `vinted-sync-extension/background.js`
 - `adistCommande` (copie de `src/aDistance.js`) : `republier` accepte `mode` ∈ {`brouillon`, `valider`}, rien d'autre.
 - `commandeRepubMode` : `brouillon` ⇒ `recreerVinted` avec `attendreValidation` ; `valider` ⇒ `reprendreRepub` avec
   `valider: true` ; sans mode ⇒ la séquence entière (inchangée).

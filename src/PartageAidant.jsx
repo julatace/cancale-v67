@@ -6,6 +6,10 @@ import React from 'react';
 import { tr, date as dateLoc } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 
+// (15 déc., revue-parfaite-c) Une réponse sans liste `liens` (route ancienne, `{ok:true}` seul, panne) n'est PAS une
+// liste vide : « pas su » (null), jamais un plantage de Paramètres (E.liens.length lisait undefined).
+export const lectureAidant = (r) => (r && r.ok && Array.isArray(r.liens) ? r : null);
+
 export function PartageAidant({ appel, vue, Bouton, Segmente }) {
   useLangue();
   const [E, setE] = React.useState(undefined);
@@ -13,13 +17,13 @@ export function PartageAidant({ appel, vue, Bouton, Segmente }) {
   const [heures, setHeures] = React.useState(24);
   const [copie, setCopie] = React.useState('');
   const [erreur, setErreur] = React.useState(false);
-  React.useEffect(() => { let mort = false; appel('GET').then((r) => { if (!mort) setE(r && r.ok ? r : null); }).catch(() => { if (!mort) setE(null); }); return () => { mort = true; }; }, [appel]);
+  React.useEffect(() => { let mort = false; appel('GET').then((r) => { if (!mort) setE(lectureAidant(r)); }).catch(() => { if (!mort) setE(null); }); return () => { mort = true; }; }, [appel]);
   const faire = async (action, extra = {}) => {
     if (occupe) return;
     setOccupe(action + (extra.id || '')); setErreur(false);
     let r = null; try { r = await appel('POST', { action, ...extra }); } catch (_) { r = null; }
     setOccupe('');
-    if (r && r.ok) setE(r); else setErreur(true);
+    if (lectureAidant(r)) setE(r); else setErreur(true);
   };
   const v = vue();
   const n = v && Array.isArray(v.items) ? v.items.length : 0;
