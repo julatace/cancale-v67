@@ -1,6 +1,9 @@
 // fr · E-mails comme Mail et « Relier ma boîte » accompagné (19 nov., lot emails-mail) : src/BoiteEmails.jsx, src/RelierMaBoite.jsx, src/boiteEmails.js (`enClair`).
 export default {
-  "mail.passu": "{quoi} : pas encore chargé",
+  "mail.passu.email": "Cet e-mail : pas encore chargé",
+  "mail.passu.boite": "Ta boîte VRM : pas encore chargée",
+  "mail.passu.suite": "La suite de ta boîte : pas encore chargée",
+  "mail.passu.rattacher": "E-mails à rattacher : pas encore chargés",
   "mail.compris": "Ce que VRM a compris",
   "mail.colisRetirer": "Colis à retirer",
   "mail.codeRetrait": "Code de retrait",
@@ -17,7 +20,6 @@ export default {
   "mail.origine.vieux": "La mise en page d’origine n’est gardée que 30 jours : voici le texte.",
   "mail.pdfRecu": "Le PDF joint est gardé avec le reçu d’achat.",
   "mail.pdfBordereau": "Le PDF joint est gardé avec le bordereau.",
-  "mail.cetEmail": "Cet e-mail",
   "mail.lecturePasAboutie": "La lecture n’a pas abouti. Rien n’est perdu : il reste rangé.",
   "mail.nonLuPoint": "Non lu. ",
   "mail.pile": {
@@ -33,9 +35,7 @@ export default {
     "other": "{n} e-mails marqués lus"
   },
   "mail.toutLu": "Tout est marqué lu",
-  "mail.taBoite": "Ta boîte VRM",
   "mail.rienPerdu": "Rien n’est perdu : tes e-mails restent rangés.",
-  "mail.laSuite": "La suite de ta boîte",
   "mail.suiteRestent": "Les e-mails ci-dessus restent lus.",
   "mail.fin": {
     "one": "{n} e-mail · c’est tout",
