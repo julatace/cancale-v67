@@ -165,7 +165,7 @@ async function verifier(racine, { muet = false } = {}) {
   const ps = A[0].puces.map((p) => p.t).join(' ');
   dit(/Stock/.test(ps) && /Republier/.test(ps) && /plateformes/.test(ps) && /Prix à baisser/.test(ps) && /débute|peu/.test(A[0].pourQui) && /beaucoup|plusieurs comptes/.test(A[1].pourQui), 'A3 Simple dit ce que la règle cache (Stock, Republier, plateformes, « Prix à baisser »)', ps);
   const etA = G.ETAPES_CONFIGURATION.find((e) => e.cle === 'affichage');
-  dit(!/Simple ou complet|à tout moment/.test(etA.titre + etA.sous) && G.CHEMIN_REGLAGE_AFFICHAGE === 'Paramètres → Affichage', 'A4 plus de « Simple ou complet ? Tu pourras changer à tout moment » ; le chemin dit « Paramètres »', etA);
+  dit(!/Simple ou complet|à tout moment/.test(etA.titre + etA.sous) && G.CHEMIN_REGLAGE_AFFICHAGE === 'Paramètres → Apparence → Affichage', 'A4 plus de « Simple ou complet ? Tu pourras changer à tout moment » ; le chemin dit « Paramètres »', etA);
   dit(/\{CHEMIN_REGLAGE_AFFICHAGE\}/.test(lire('src/ConfigurationDepart.jsx')) && /Tu pourras changer dans \{CHEMIN_REGLAGE_AFFICHAGE\}/.test(lire('src/ConfigurationDepart.jsx')), 'A5 l’écran dit « Tu pourras changer dans Paramètres → Affichage »');
 
   // ── S : le relevé statique ──
@@ -232,7 +232,7 @@ async function verifier(racine, { muet = false } = {}) {
   const app = sansCom(sourceApp(racine));
   dit(/placeholder: exemplesActuels\(\)\.note/.test(app) && !/petite tache semelle/.test(app), 'B1 la note d’un article prend l’exemple de ce qu’il vend');
   dit(/aria-label=\{(?:mobile \? '[^'`]*' : )?`Rechercher \$\{motsArticle\(/.test(app) && !/'Rechercher une paire'|"Rechercher une paire"/.test(app), 'B2 la recherche dit « une paire » / « un article » selon ce qu’il vend');
-  dit(/phraseEcranPour\(cle, p\.vend \|\| vendActuel\(\)\)/.test(app) && /garage: 'Où est rangé chaque article/.test(lire('src/phrasesEcran.js')), 'B3 la phrase d’Annonces et de Stock suit ce qu’il vend');
+  dit((/phraseEcranPour\(cle, p\.vend \|\| vendActuel\(\)\)/.test(app) || (/phraseEcranLangue\(cle, p\.vend \|\| vendActuel\(\), langueCourante\(\), tr\)/.test(app) && /: phraseEcranPour\(cle, vend\)\);/.test(lire('src/phrasesEcran.js')))) && /garage: 'Où est rangé chaque article/.test(lire('src/phrasesEcran.js')), 'B3 la phrase d’Annonces et de Stock suit ce qu’il vend');
   dit(/questionVendsAOuvrir\(\{/.test(app) && /setConfigSeule\('vends'\)/.test(app), 'B4 la question « Tu vends quoi ? » s’ouvre seule, une fois');
   const st = sansCom(lire('src/ecrans/Stock.jsx'));
   dit(/StatBox label=\{motsStock\.noms/.test(st) && /exemple=\{exemplesStock\.emballage\}/.test(st) && !/Boîte à chaussures/.test(sansCom(lire('src/EmballagesCarte.jsx'))), 'B5 Stock : « Paires » / « Articles » et l’emballage proposé suivent ce qu’il vend');

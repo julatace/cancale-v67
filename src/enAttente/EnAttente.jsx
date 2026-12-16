@@ -7,6 +7,7 @@
 // « À confirmer » : les annonces / ventes que la numérotation retient faute d'identité (src/enAttente/store.js) — chaque
 // candidate avec sa photo, AUCUNE pré-choisie ; SON toucher relie (« C'est N°217 »), ou « Aucune » (règle normale).
 // Les règles : src/enAttente.js (§5 : jamais le titre, jamais une ressemblance sans SON toucher). Tout texte par tr().
+import { estIOS } from '../navigateurExtension.js';
 import React from 'react';
 import PlaceDossier from './PlaceDossier.jsx';   // (8 déc., cases-fixes) la place de la rangée pendant l'arrivée du module
 import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette, Champ, Vide, useOrdinateur, Actions, Pourquoi, Pastille, EnteteArticle, Glyphe, LigneAlerte, IconeV3 } from '../natif/index.js';
@@ -27,6 +28,7 @@ import { patchDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié
 import { useFileAussi } from './fileAussiApp.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { FA_SITES, faCle } from './fileAussi.js';
+import { resumePublication } from '../atelier/publier.js';   // (14 déc., publier-article) l'état d'une publication lancée, d'un mot
 import { partir, issueTache, NOM_SITE_VOYAGE } from '../natif/voyage.js';   // (3 déc., animations-voyage) l'article voyage vers le site, PROUVÉ seulement
 import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) deux articles qui se relient, après l'écriture
 import './en-attente.css';
@@ -40,6 +42,8 @@ import { Appareil, GrillePhotos, Preparation, cameraPossible } from './Rafale.js
 import { mouvementReduit } from '../natif/outils.js';
 import { lireVignettesStudio } from './vignettes.js';
 import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
+import { prEtat, prNPhotos } from '../publier/pretRobot.js';   // (15 déc.) « Prête » / « Il manque : la taille »
+import { useCategoriesVinted } from '../publier/categoriesVinted.js';   // (15 déc.) la taille jugée sur la grille servie par Vinted
 const PublierAussi = lazySur(() => import('./PublierAussi.jsx'));
 // (2 déc., attente-photos) Les photos du dossier, modifiables dans la fiche : chargées avec la fiche, jamais au démarrage.
 const PhotosArticle = lazySur(() => import('./PhotosArticle.jsx'));
@@ -226,14 +230,30 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
   // (3 déc., lot photos-parcours) Où en est chaque article : cinq pastilles (Photos · N° · Infos · Achat · Publier), src/enAttente/parcours.js.
   const coutsSaisis = M.load('vinted_buyprice_by_num', {}) || {};
   const parcoursDe = (f) => parcoursArticle(ficheAvecSaisie(f, coutsSaisis, etat.cle), { reconnue: f._etat === 'reconnue', nPhotos: vig(f) ? 1 : 0 });
-  const rangeeFiche = (f, sousTitre, ton = 'neutre') => (
+  // (14 déc., publier-article) Une publication lancée (ou enregistrée pour plus tard) se lit sur la rangée : son état d'un mot.
+  const FAd = useFileAussi(M);
+  const resume = (f) => (f && f.atelierPub && f.atelierPub.lance ? resumePublication(f, FAd.taches, etat.cle) : '');
+  // (15 déc., publier-prepare-robot) « FICHE PRÊTE À 100 % » : sur un article pas encore posté, « Prête » ou « Il manque : la taille »
+  // (src/publier/pretRobot.js `prEtat`, la MÊME règle que le panneau et le robot) ; toucher un « Il manque » ouvre la fiche SUR ce champ.
+  // La taille se juge sur la GRILLE servie par Vinted pour SA catégorie (`vinted_tailles_{id}`) : sans taille ⇒ rien à demander,
+  // une grille lue ⇒ une de ses tailles, pas encore lue ⇒ la taille saisie (jamais devinée). La même lecture que le panneau.
+  const CV = useCategoriesVinted(d['a-poster'].map((f) => f && f.categorie).filter(Boolean));
+  const pretDe = (f) => (f._etat === 'a-poster' && !resume(f) ? prEtat(f, prNPhotos(f) || nPh(f), CV.grilleDe(f.categorie) || null) : null);
+  const ouvrirSurChamp = async (f, champ) => { try { const { ouvrirAtelierVente } = await import('../atelier/ouvrir.js'); ouvrirAtelierVente({ ficheId: f.id, vue: champ === 'prix' ? 'ou-vendre' : 'publier', champ }); if (onFermer) onFermer(); } catch (_) { setFiche(f); } };
+  const rangeeFiche = (f, sousTitre0, ton0 = 'neutre') => { const rs = resume(f); const pe = pretDe(f);
+    const sousTitre = rs ? tr('atvp.resume.' + rs + (rs === 'robot' && estIOS() ? 'Tel' : '')) : pe ? (pe.prete ? tr('ea.pret.prete') : tr('ea.pret.manque', { l: tr('ea.pret.champ.' + pe.premier) })) : sousTitre0;
+    const ton = rs === 'geste' ? 'ambre' : rs ? 'neutre' : pe ? (pe.prete ? 'neutre' : 'ambre') : ton0; return (
     <Rangee key={f.id} titre={f.titre || tr('ea.sansTitre')} sousTitre={nPh(f) ? `${sousTitre} · ${tr('ea.raf.nPhotos', { n: nPh(f) })}` : sousTitre} ton={ton} plaque={<Plaque numero={f.numero}/>}
       pastilleSous={<Pastilles parcours={parcoursDe(f)}/>}
-      valeur={f.prix ? eur(f.prix) : null} vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => setFiche(f)} attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '' }}/>
-  );
+      valeur={f.prix ? eur(f.prix) : null} vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => (pe && !pe.prete ? ouvrirSurChamp(f, pe.premier) : setFiche(f))}
+      attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '', 'data-ea-publication': rs || undefined, 'data-ea-pret': pe ? (pe.prete ? '1' : pe.premier) : undefined }}/>
+  ); };
+  const dossierVide = !conf.length && !toutes.length && !bloques.length;
   return (
     <>
-      <Feuille ouverte={ouvert} onFermer={onFermer} titre={tr('ea.titre')} detente="pleine" attrs={{ 'data-ea-feuille': '' }}
+      {/* (14 déc., audit visuel #16) Dossier VIDE : la feuille prend la hauteur de son contenu (« Aucun article en attente » + « Nouvel
+          article »), plus une fenêtre de 600 px vide à l'ordinateur ; pleine dès qu'il y a une fiche (la clé la remonte au bon palier). */}
+      <Feuille key={dossierVide ? 'vide' : 'plein'} ouverte={ouvert} onFermer={onFermer} titre={tr('ea.titre')} detente={dossierVide ? 'auto' : 'pleine'} attrs={{ 'data-ea-feuille': '', 'data-ea-vide': dossierVide ? '' : undefined }}
         pied={<>{dit ? <p className="ea-dit" role="status" key={dit.id} data-ea-dit="">{dit.message}</p> : null}
           <Bouton variante="plein" large icone={<Glyphe nom="plus" taille={20}/>} onClick={() => setCreer(true)} attrs={{ 'data-ea-nouveau': '' }}>{tr('ea.nouveau')}</Bouton></>}>
         {bloques.length ? <>
@@ -262,7 +282,7 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
         {d['a-confirmer'].length ? <Groupe titre={tr('ea.g.proposees')} attrs={{ 'data-ea-g': 'proposees' }}>{d['a-confirmer'].map((f) => rangeeFiche({ ...f, _etat: 'a-confirmer' }, tr('ea.etat.aConfirmerCourt'), 'ambre'))}</Groupe> : null}
         {d['pas-vue'].length ? <Groupe titre={tr('ea.g.pasVues')} attrs={{ 'data-ea-g': 'pas-vue' }}>{d['pas-vue'].map((f) => rangeeFiche({ ...f, _etat: 'pas-vue' }, f.lien && f.lien.itemId ? tr('ea.etat.lienColleCourt') : tr('ea.etat.collerLien'), f.lien && f.lien.itemId ? 'neutre' : 'ambre'))}<Pourquoi>{tr('ea.g.pasVuesPied')}</Pourquoi></Groupe> : null}
         {d.reconnue.length ? <Groupe titre={tr('ea.g.reconnues')} attrs={{ 'data-ea-g': 'reconnue' }}>{d.reconnue.map((f) => rangeeFiche({ ...f, _etat: 'reconnue' }, f._reconnue && PAR_COURT[f._reconnue.par] ? tr(PAR_COURT[f._reconnue.par]) : tr('ea.etat.reconnueCourt')))}</Groupe> : null}
-        {!conf.length && !toutes.length && !bloques.length ? <Vide icone={<Glyphe nom="box" taille={40}/>} phrase={tr('ea.vide')} detail={tr('ea.videDetailCourt')}/> : null}
+        {dossierVide ? <Vide icone={<Glyphe nom="box" taille={40}/>} phrase={tr('ea.vide')} detail={tr('ea.videDetailCourt')}/> : null}
       </Feuille>
       <Creer M={M} ouverte={creer} onFermer={() => setCreer(false)} onCree={(f) => { setCreer(false); maj(); setFiche(f); }}/>
       <Reprendre M={M} uid={reprise} nom={reprise ? nomDe(reprise) : ''} onFermer={() => setReprise('')} onFait={(n) => { setReprise(''); maj(); setDit({ id: Date.now(), message: tr('ea.reprise.fait', { n }) }); }}/>
@@ -583,7 +603,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   if (fait) {
     const premiere = photos.find((p) => p.img);
     return (<>
-      <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.prep.titre')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-fait': String(fait.numero) }}
+      <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-fait': String(fait.numero) }}
         pied={<Bouton variante="plein" large icone={<Glyphe nom="plus" taille={20}/>} onClick={vider} attrs={{ 'data-ea-suivant': '' }}>{tr('ea.prep.suivant')}</Bouton>}>
         <div className="ea-fait-entree">
           <EnteteArticle photo={premiere ? <img src={premiere.img} alt=""/> : null} plaque={<Plaque numero={fait.numero} grand/>} titre={v.titre || tr('ea.sansTitre')}
@@ -610,7 +630,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const resume = e.dossier === 'attente' ? tr('ea.trt.prets', { n: nPretsT, total }) : e.enreg === 'erreur' ? tr('ea.trt.resumeErreur') : mq && typeof mq === 'object' && etatMarque !== 'fait' ? tr('ea.trt.resumeMarque', { n: mq.fait, total: mq.total })
       : e.enreg === 'fait' ? tr('ea.trt.resumeFini', { n: total }) : e.enreg === 'encours' ? tr('ea.trt.resumeEnreg', { n: total }) : tr('ea.trt.resumeDossier');
     return (<>
-      <Feuille ouverte={ouverte} onFermer={onFermer} titre={global ? tr('ea.prep.titre') : tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-ea-trt': phase }}
+      <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-ea-trt': phase }}
         pied={attendMarque ? <Bouton variante="teinte" large onClick={sansMarque} attrs={{ 'data-ea-sans-marque': '' }}>{tr('ea.trt.sansMarque')}</Bouton>
           : e.enreg === 'erreur' ? <Bouton variante="plein" large onClick={continuerSansPhotos} attrs={{ 'data-ea-continuer': '' }}>{tr('ea.trt.continuer')}</Bouton> : null}>
         <Preparation refCarte={refCarte} numero={e.numero} photos={photos} resume={resume} onReessayer={reessayer} attrsGrille={{ 'data-ea-photos': String(total) }} etapes={[
@@ -624,7 +644,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   }
   return (
     <>
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={global ? tr('ea.prep.titre') : tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined }}
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined }}
       pied={<Bouton variante="plein" large onClick={reserver} attrs={{ 'data-ea-reserver': '' }}>{tr('ea.reserver')}</Bouton>}>
       <Groupe titre={tr('ea.photos')} pied={total > 1 ? tr('ea.grille.pied') : ''} attrs={{ 'data-ea-photos': String(nPrets), 'data-ea-photos-total': String(total) }}>
         {total ? <GrillePhotos photos={photos} onDeplacer={deplacer} onRetirer={retirer} onCouverture={couverture} onReessayer={reessayer}/> : null}
@@ -745,6 +765,8 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   };
   const collerLien = async () => { try { const t = await navigator.clipboard.readText(); if (t && t.trim()) { setLien(t); return appliquerLien(t); } } catch (_) {} return tr('ea.collerAMain'); };
   const retirer = () => { modifier({ retireeAt: new Date().toISOString() }); onFermer(); };
+  // (14 déc., publier-article) L'atelier s'ouvre sur CET article (sa fiche, puis « Où vendre » ; ou le suivi) ; le dossier se ferme.
+  const ouvrirPublier = async (x, vue) => { try { const { ouvrirAtelierVente } = await import('../atelier/ouvrir.js'); ouvrirAtelierVente({ ficheId: x.id, vue }); } catch (_) { dire(tr('ea.publierPasOuvert')); return; } if (onFermer) onFermer(); };
   // L'état sur chaque site (src/enAttente.js `etatsSitesFiche`) et les propositions d'ailleurs (photo proche, SON toucher).
   const lu = sites || {};
   const relies = { leboncoin: new Set(Object.keys(M.load('vrm_lbc_liens', {}) || {})), vestiaire: new Set(Object.keys((M.vcCarte ? M.vcCarte('vrm_vc_liens') : M.load('vrm_vc_liens', {})) || {})) };
@@ -817,7 +839,11 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
     <Feuille ouverte onFermer={onFermer} titre={tr('ea.fiche.titre')} detente="pleine" attrs={{ 'data-ea-article': f.numero }}
       pied={<>{msg ? <p className="ea-dit" role="status" key={msg.id} data-ea-dit="">{msg.message}</p> : null}{reconnue ? null : f.posteAt
         ? <Bouton variante="plein" large icone={<Glyphe nom="link" taille={20}/>} onClick={() => setLienOuvert(true)} attrs={{ 'data-ea-lien-ouvrir': '' }}>{tr('ea.collerLien')}</Bouton>
-        : <Bouton variante="plein" large icone={<Glyphe nom="check" taille={20}/>} onClick={poste} attrs={{ 'data-ea-poste': '' }}>{tr('ea.jaiPoste')}</Bouton>}</>}>
+        // (14 déc., publier-article — Julien : « on appuie sur publier, on choisit la plateforme et après on choisit catégorie et tout ») :
+        // LE bouton d'un article pas encore posté est « Publier » (sa fiche complète, puis « Où vendre ») ; lancé ⇒ « Suivre la publication ».
+        : f.atelierPub && f.atelierPub.lance
+          ? <Bouton variante="plein" large icone={<Glyphe nom="send" taille={20}/>} onClick={() => ouvrirPublier(f, 'publication')} attrs={{ 'data-ea-publier-suivre': f.numero }}>{tr('atvp.suivre')}</Bouton>
+          : <Bouton variante="plein" large icone={<Glyphe nom="send" taille={20}/>} onClick={() => ouvrirPublier(f, 'publier')} attrs={{ 'data-ea-publier': f.numero }}>{tr('ea.publier')}</Bouton>}</>}>
       <EnteteArticle photo={(couv != null ? couv : vignette) ? <img src={couv != null ? couv : vignette} alt=""/> : null} plaque={<Plaque numero={f.numero} grand/>} titre={f.titre || tr('ea.sansTitre')}
         etat={geste} ton={reconnue ? 'neutre' : 'ambre'} className="ea-tete" attrs={{ 'data-ea-numero': f.numero }}/>
       <Frise parcours={parcours} onEtape={onEtape} attrs={{ 'data-ea-parcours': f.numero }}/>
@@ -842,6 +868,8 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
       <Pourquoi>{tr('ea.ailleurs.pied')}</Pourquoi></Groupe></> : null}
       <Groupe titre={tr('ea.etapes')}>
         <Actions elements={[
+          // (14 déc.) « J'ai posté » (posté à la main, ailleurs) reste un geste ; « Publier » est le bouton du bas.
+          reconnue || f.posteAt ? null : { cle: 'poste', icone: <Glyphe nom="check" taille={18}/>, libelle: tr('ea.jaiPoste'), onClick: async () => { poste(); return ''; }, attrs: { 'data-ea-poste': '' } },
           { cle: 'photos', icone: <Glyphe nom="save" taille={18}/>, libelle: tr('ea.act.photos'), onClick: enregistrer, attrs: { 'data-ea-enregistrer': '' } },
           { cle: 'copier', icone: <Glyphe nom="copy" taille={18}/>, libelle: tr('ea.act.copier'), onClick: copier, attrs: { 'data-ea-copier': '' } },
           ebayPret ? null : { cle: 'ebay', icone: <Glyphe nom="tag" taille={18}/>, libelle: tr('ea.act.ebay'),
@@ -849,7 +877,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
           { cle: 'aussi', icone: <Glyphe nom="send" taille={18}/>, libelle: tr('fa.act'), onClick: async () => { setAussi(true); return ''; }, attrs: { 'data-ea-aussi': f.numero } },
           // (9 déc., atelier-publier) SA publication sur N sites lancée depuis l'atelier : le suivi se reprend ici (l'app fermée entre-temps).
           f.atelierPub && f.atelierPub.lance ? { cle: 'suivi', icone: <Glyphe nom="check" taille={18}/>, libelle: tr('atvp.suivre'),
-            onClick: async () => { const { ouvrirAtelierVente } = await import('../atelier/ouvrir.js'); ouvrirAtelierVente({ ficheId: f.id, vue: 'publication' }); onFermer && onFermer(); return ''; }, attrs: { 'data-ea-atvp-suivi': f.numero } } : null,
+            onClick: async () => { ouvrirPublier(f, 'publication'); return ''; }, attrs: { 'data-ea-atvp-suivi': f.numero } } : null,
         ]}/>
         {ordinateur ? <Rangee titre="Vinted" icone={<LogoSite site="vinted" taille={22} nom="Vinted"/>} fin={<BoutonExtension action="creerVinted" ids={[String(f.numero)]} attrs={{ 'data-ea-extension': f.numero }}/>} className="ea-ext"/> : null}
       <Pourquoi>{[f.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos'), tr('ea.pq.copier', { ref: texteReference(f.numero) }), f.prix ? tr('ea.pq.ebay', { prix: eur(f.prix), n: f.numero }) : tr('ea.pq.ebaySansPrix'), tr('fa.pq.file')].join(' ')}</Pourquoi></Groupe>

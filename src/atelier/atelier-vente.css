@@ -34,6 +34,7 @@
   .atv-lab { font-size: 13px; color: var(--n-encre-2); margin: 18px 0 8px; }
   .atv-note { font-size: 13px; color: var(--n-encre-2); text-align: center; margin: 18px 0 0; }
   .atv-note-gauche { text-align: left; margin: 0 0 16px; }
+  .atv-taille-sans { min-height: 44px; display: flex; align-items: center; margin: 0; }   /* (15 déc.) « Pas de taille » à la hauteur d'une valeur */
   .atv-dit { font-size: 14px; color: var(--n-encre); margin: 14px 0 0; }
 
   /* Pilules : la claire (le plein, une par écran) et la sombre. */
@@ -128,6 +129,8 @@
   .atv-puce { flex: none; min-height: 44px; min-width: 44px; border: 0; background: transparent; color: var(--n-encre); font: 500 13px/1 var(--n-police); padding: 0 12px; cursor: pointer; position: relative; display: grid; place-items: center; isolation: isolate; }
   .atv-puce::before { content: ""; position: absolute; inset: 8px 0; border-radius: 14px; background: var(--n-carte-2); z-index: -1; }
   .atv-puce.is-statique { min-height: 36px; }
+  .atv-puce.is-choisie { color: var(--n-fond); font-weight: 600; }
+  .atv-puce.is-choisie::before { background: var(--n-encre); }   /* (14 déc.) la taille du colis choisie */
   .atv-mini-bande { display: flex; gap: 6px; margin-bottom: 14px; }
   .atv-mini-bande .atv-vig { width: 32px; height: 32px; border-radius: 8px; }
   .atv-fiche-cols { display: grid; grid-template-columns: minmax(260px, 420px) 1fr; gap: 24px; align-items: start; }
@@ -183,6 +186,7 @@
   .atv-guide .atv-sous { margin: 0; font-size: 13px; }
   .atv-guide .atv-lab { margin: 6px 0 0; }
   .atv-guide .atv-puces { flex-wrap: wrap; }
+  .atv-puces.is-ligne { flex-wrap: wrap; overflow: visible; }   /* (14 déc.) la taille du colis : trois choix toujours visibles */
   .atv-guide-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--n-carte-2); display: grid; place-items: center; }
   .atv-liste-guide { background: var(--n-carte-2); margin: 4px 0 8px; }
 
@@ -224,6 +228,12 @@
   @keyframes atvp-tourne { to { transform: rotate(360deg); } }
   .atvp-geste { flex: none; min-height: 44px; padding: 0 20px; border-radius: 22px; border: 0; background: var(--n-encre); color: var(--n-fond); font: 600 15px/1 var(--n-police); cursor: pointer; }
   .atvp-geste:disabled { opacity: .45; cursor: default; }
+  /* (14 déc., publier-article) « Voir » (un lien) a l'allure du geste ; « Annuler » est discret (contour) ; la raison précise d'un refus. */
+  a.atvp-geste { display: flex; align-items: center; text-decoration: none; }
+  .atvp-geste.is-discret { background: transparent; color: var(--n-encre); box-shadow: inset 0 0 0 1.5px var(--n-bord); }
+  .atvp-site .atvp-precis { color: var(--n-encre); overflow-wrap: anywhere; }
+  .atvp-eteinte { margin-top: 12px; }
+  .atvp-dit-haut { margin: 0 0 4px; font-weight: 600; }
   .atvp-lien { display: block; min-height: 44px; margin: 4px auto 0; padding: 0 12px; border: 0; background: transparent; color: var(--n-encre-2); font: 600 14px/44px var(--n-police); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .atvp-pied-ordi { display: flex; justify-content: flex-end; margin-top: 22px; }
   .atvp-cherche { width: 100%; box-sizing: border-box; min-height: 44px; border-radius: 12px; border: 0; background: var(--n-carte-2); color: var(--n-encre); padding: 0 14px; font: 15px var(--n-police); margin: 8px 0; }
@@ -460,3 +470,60 @@
   }
 }
 /* (12 déc., studio-qualite) Plus aucun guide dans le cadre du studio : le cadre = la photo. */
+/* (14 déc., filigrane-dossiers) « Mes articles » : le filtre à trois, une rangée par dossier, une pastille par site. */
+@layer vrm-natif {
+  .ata-filtres { grid-template-columns: repeat(3, 1fr); margin: 4px 0 14px; }
+  .ata-liste { grid-template-columns: minmax(0, 1fr); }
+  .ata-ligne { align-items: flex-start; padding: 12px 0; min-width: 0; }
+  .ata-ligne > .atv-vig { margin-top: 2px; }
+  .ata-ligne > svg { align-self: center; color: var(--n-encre-2); flex: none; }
+  .ata-ligne .atv-num { margin-right: 8px; }
+  .ata-sites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .ata-site { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 2px 8px 2px 6px; border-radius: 999px; background: var(--n-carte-2); color: var(--n-encre-2); font: 500 12px/1.2 var(--n-police); white-space: nowrap; }
+  .ata-site.is-fort { color: var(--n-encre); font-weight: 600; }
+  .ata-aucun { text-align: center; padding: 24px 0; }
+}
+/* (14 déc., filigrane-dossiers) La ligne « Filigrane » faite : le petit robot à la place de la coche, sans pastille. */
+@layer vrm-natif { .stu-etape-ic[data-stu-robot] { background: transparent !important; overflow: visible; } }
+/* (16 déc., fiche-sites) LA CATÉGORIE ET LES CHAMPS SE CHOISISSENT : la rangée qui ouvre l'arbre du site (src/publier/ChoixArbre.jsx),
+   le fil d'Ariane, la recherche dans l'arbre, « Sur chaque site » (src/publier/FicheSites.jsx). Neutre, l'encre seule pour « Prête ». */
+@layer vrm-natif {
+  .atv-choix { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; border: 0; background: transparent; color: var(--n-encre); font: 500 16px/1.35 var(--n-police); padding: 10px 0; text-align: left; cursor: pointer; }
+  .atv-choix.is-vide { color: var(--n-encre-3); }
+  .atv-choix-val { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .atv-choix > .n-glyphe { flex: none; display: grid; color: var(--n-encre-3); }
+  .atv-choix:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 6px; }
+  .atv-champ-val > .atv-puces + .atv-note, .atv-choix + .atv-puces { margin-top: 4px; }
+  .atv-verifier.atv-verifier-puces { position: static; display: inline-block; margin-top: 4px; }
+  .fs-titre { margin: 26px 4px 0; font: 600 15px/1.3 var(--n-police); color: var(--n-encre); }
+  .fs-sites { margin-top: 8px; }
+  .fs-ligne .atv-ligne-txt small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fs-chemin { color: var(--n-encre-2); }
+  .fs-site, .fs-ligne { min-width: 0; }
+  .fs-site > .atv-ligne-txt { flex: 1 0 auto; }
+  .fs-etat { flex: 0 1 auto; min-width: 0; max-width: 72%; font-size: 13px; line-height: 1.3; color: var(--n-encre-2); text-align: right; overflow-wrap: anywhere; }
+  .fs-etat.is-pret { color: var(--n-encre); font-weight: 600; }
+  .fs-etat-grand { margin: 4px 0 0; font: 600 15px/1.35 var(--n-police); color: var(--n-encre-2); }
+  .fs-etat-grand.is-pret { color: var(--n-encre); }
+  .fs-site > .n-glyphe, .fs-ligne > .n-glyphe { flex: none; display: grid; color: var(--n-encre-3); }
+  .fs-feuille { display: flex; flex-direction: column; }
+  .fs-sous { margin: 2px 0 0; font-size: 13px; }
+  .fs-cherche { position: relative; display: flex; align-items: center; margin-top: 12px; }
+  .fs-cherche > .n-glyphe { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: grid; color: var(--n-encre-3); pointer-events: none; z-index: 1; }
+  .fs-cherche input { width: 100%; box-sizing: border-box; min-height: 44px; border-radius: 12px; border: 0; background: var(--n-carte-2); color: var(--n-encre); padding: 0 14px 0 36px; font: 16px var(--n-police); -webkit-appearance: none; appearance: none; }
+  .fs-cherche input::placeholder { color: var(--n-encre-3); }
+  .fs-cherche input:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }
+  .fs-fil { display: flex; align-items: center; gap: 0; overflow-x: auto; scrollbar-width: none; margin-top: 6px; }
+  .fs-fil::-webkit-scrollbar { display: none; }
+  .fs-fil-cran { flex: none; min-height: 44px; min-width: 44px; border: 0; background: transparent; color: var(--n-encre-2); font: 500 14px/1 var(--n-police); padding: 0 6px; cursor: pointer; white-space: nowrap; }
+  .fs-fil-cran.is-ici { color: var(--n-encre); font-weight: 600; }
+  .fs-fil-cran:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; border-radius: 8px; }
+  .fs-fil-sep { flex: none; color: var(--n-encre-3); font-size: 13px; }
+  .fs-liste { margin-top: 10px; }
+  .fs-ligne .atv-ligne-txt b { white-space: normal; }
+  .fs-vide { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 26px 8px 10px; }
+  .fs-vide-txt { margin: 0; font-size: 15px; color: var(--n-encre); max-width: 32ch; }
+  .fs-note { margin-top: 10px; }
+  .fs-note .atvp-lien { margin-left: 6px; }
+  .fs-vide-txt small { display: block; margin-top: 4px; font-size: 13px; color: var(--n-encre-2); }
+}

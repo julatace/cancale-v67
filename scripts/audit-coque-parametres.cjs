@@ -53,7 +53,8 @@ const MUTATIONS = {
   // Achats reprend le sac des Ventes.
   'icone-achats': ['app', "    {id:'achats',     icon:'cart', label:'Achats'},", "    {id:'achats',     icon:'bag', label:'Achats'},"],
   // Les sites perdent leur logo (Leboncoin redevient l'étiquette de « Prix à baisser »).
-  'logo-sites': ['app', "  if(logo) return <span className=\"vrm-nav-logo\"", "  if(false) return <span className=\"vrm-nav-logo\""],
+  // (15 déc., rendu-sites) L'entrée de site porte la marque UNIQUE (BrandIcon → MarqueSite), plus le masque `.vrm-nav-logo`.
+  'logo-sites': ['app', "  if(item.site&&SITES_MARQUE.includes(item.site)) return <BrandIcon", "  if(false) return <BrandIcon"],
   // Deux lignes de Paramètres avec la même icône (Sécurité reprend l'enveloppe des E-mails).
   'icone-reglage': ['app', "{ id:'securite', type:'panneau', ic:'shield',", "{ id:'securite', type:'panneau', ic:'mail',"],
   // « Organisation » redevient une ligne.
@@ -151,7 +152,7 @@ if (arg.includes('--prouve')) {
   const ic = { ventes: icone(/\{id:'ventes',\s*icon:'(\w+)'/), achats: icone(/\{id:'achats',\s*icon:'(\w+)'/), annonces: icone(/\{id:'annonces',\s*icon:'(\w+)'/) };
   dit(ic.ventes && ic.achats && ic.ventes !== ic.achats, 'Ventes et Achats n’ont pas la même icône', ic);
   const nav = /function NavigationIcon\(\{item,size=20,style\}\) \{([\s\S]*?)\n\}/.exec(A);
-  dit(nav && /item\.site\s*\?\s*logoPlateforme\(item\.site\)/.test(nav[1]) && /if\(logo\) return <span className="vrm-nav-logo"/.test(nav[1]), 'une entrée de site (Leboncoin, eBay, Vestiaire) porte le logo du site (≠ « Prix à baisser », ≠ Annonces, ≠ Ventes)');
+  dit(nav && /if\(item\.site&&SITES_MARQUE\.includes\(item\.site\)\) return <BrandIcon plateforme=\{item\.site\}/.test(nav[1]) && /function BrandIcon[^]*?<MarqueSite site=\{plateforme\}/.test(A), 'une entrée de site (Leboncoin, eBay, Vestiaire) porte le logo du site (≠ « Prix à baisser », ≠ Annonces, ≠ Ventes)');
   // Paramètres : une icône par ligne, dans chaque onglet.
   const bloc = (debut, fin) => { const i = A.indexOf(debut), j = A.indexOf(fin, i + 1); return i >= 0 && j > i ? A.slice(i, j) : ''; };
   for (const [nom, debut, fin] of [['Réglages', 'const GROUPES_REGLAGES = [', 'const GROUPES_COMPTE'], ['Mon compte', 'const GROUPES_COMPTE = ', '  const groupes = [...GROUPES_COMPTE']]) {
@@ -168,8 +169,11 @@ if (arg.includes('--prouve')) {
   dit(!/Régime fiscal/.test(reg) && /lib:L\.statut/.test(reg), 'Paramètres dit « Statut » (jamais « Régime fiscal ») — le mot de `L`');
   // (1er déc., brancher-vrm) « Comptes liés » est fondu dans « Mes comptes » : la rangée porte le titre TRADUIT de l'écran réuni
   // (`adist.titre`, le même que le Menu et l'en-tête), jamais un autre nom.
-  dit(/lib:(tr\('adist\.titre'\)|'Mes comptes')/.test(reg) && !/lib:'Comptes liés'/.test(reg),   // (la lecture texte résout tr() en français)
-    'Paramètres dit « Mes comptes » — le titre de l’écran réuni (adist.titre)');
+  // (12 déc., une-verite) `adist.titre` est devenu « À distance » (?tab=adistance) ; « Mes comptes » = ?tab=vintedaccounts, nommé
+  // `v4.pm.l.mes-comptes`. La rangée qui mène à vintedaccounts porte CE nom, jamais celui d'« À distance ».
+  dit(/id:'liens',[^}]*lib:(tr\('v4\.pm\.l\.mes-comptes'\)|'Mes comptes')[^}]*setTab\('vintedaccounts'\)/.test(reg) && !/lib:'Comptes liés'/.test(reg)
+    && !/lib:tr\('adist\.titre'\)[^}]*setTab\('vintedaccounts'\)/.test(reg),
+    'Paramètres dit « Mes comptes » pour la rangée qui mène à Mes comptes (jamais le nom d’« À distance »)');
   dit(/const d = capsMax > 0 \? \{ at: capsMax,/.test(A) && /data-etat-derniere-source=\{capsMax > 0 \? 'comptes' : 'diagnostic'\}/.test(A), 'la pastille : « Dernière capture » lit la même source que la liste des comptes');
   // La cloche.
   const C = sansCommentaires(src.centre);

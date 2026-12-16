@@ -11,6 +11,7 @@ import React from 'react';
 import { ouvrirVisionneuse } from './visionneuse.js';
 import { compresserPhotoCarton, ecrirePhotoCarton, photoCartonDe, aPhotoCarton, idPhotoCarton, ecouterPhotoCarton } from './photoCarton.js';
 import './styles-photo-carton.css';
+import { tr } from './i18n/index.js';
 
 const quand = (iso) => {
   const t = Date.parse(iso || ''); if (!Number.isFinite(t)) return '';
@@ -68,7 +69,7 @@ export function BoutonPhotoCarton({ vente, ton = 'sombre', compact = false, libe
       <input ref={fichier} type="file" accept="image/*" capture="environment" data-photo-carton-fichier="" onChange={choisir} hidden/>
       {range ? (
         <div className="vrm-pc-range" role="status">
-          <button type="button" className="vrm-pc-vignette" data-photo-carton-voir="" aria-label="Voir la photo du carton" onClick={voir}>
+          <button type="button" className="vrm-pc-vignette" data-photo-carton-voir="" aria-label={tr('td.voirPhotoCarton')} onClick={voir}>
             {apercu ? <img src={apercu} alt=""/> : <IconeAppareil/>}
           </button>
           <span className="vrm-pc-range-txt"><b>Photo du carton rangée ✓</b><small>{etat === 'range' ? 'avec la vente' : quand(deja && deja.at)}</small></span>
@@ -114,7 +115,7 @@ export function PhotoCartonVente({ site = 'vinted', tx, num = '' }) {
           <button type="button" className="vrm-pc-voir" data-photo-carton-vente-voir="" onClick={voir}>Voir</button>
           <small className="vrm-pc-date">{lecture === 'pas lue' ? 'pas lue — réessaie' : quand(etat.at)}</small>
         </> : etat === false ? <BoutonPhotoCarton vente={{ site, tx, num }} ton="clair" compact libelle="Ajouter"/>
-          : etat === null ? <span title="La base n’a pas répondu">—</span> : <span aria-busy="true">…</span>}
+          : etat === null ? <span title={tr('ppc.pasSuDit')}>—</span> : <span aria-busy="true">…</span>}
       </dd>
     </div>
   );

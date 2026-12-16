@@ -31,7 +31,7 @@ const FA_SITES_AUSSI = ['leboncoin', 'vestiaire'];
 // compte est ouvert sur vinted.fr — jamais deux (la même clé site + N°, plus les verrous du dépôt).
 const FA_SITES = ['leboncoin', 'vestiaire', 'vinted'];
 const FA_MAX = 200;
-const FA_ETATS = ['attente', 'a-choisir', 'en-cours', 'fait', 'pas-su', 'arrete', 'annule'];
+const FA_ETATS = ['attente', 'a-choisir', 'en-cours', 'brouillon', 'fait', 'pas-su', 'arrete', 'annule'];
 // Les refus PASSAGERS : la tâche reste en attente (elle repartira à la prochaine ouverture du site).
 const FA_PASSAGERS = /^(onglet|autre-compte|plafond|en-cours|lbc-pause|stockage|lecture|session|canal|tout-arrete|lbc-absent|vc-absent|deux-comptes|secu-[\w-]+|file|pause|onglet-vinted|vinted-absent|vinted-autre|vinted-pause|plafond-bordereaux|depot|atelier)$/;
 const faCle = (site, numero, cleNumF) => String(site) + ':' + cleNumF(numero);
@@ -63,12 +63,18 @@ function faDemande(d, actuelle, maintenant, cleNumF) {
   const pct = Number(x.pct);
   const job = { site: x.site, brouillon: String(x.brouillon), numero: n, compte: typeof x.compte === 'string' ? x.compte.slice(0, 64) : '', reponses: Object.fromEntries(Object.entries(rep).slice(0, 30).map(([k, v]) => [String(k).slice(0, 60), String(v == null ? '' : v).slice(0, 200)])),
     pct: [0, 5, 10, 15, 20].includes(pct) ? pct : 0, etat: 'attente', at: Number(maintenant) || 0, maj: Number(maintenant) || 0 };
+  // (15 déc., publier-prepare-robot, ext. 5.666.0 `publierpret`) Enregistrée « pour plus tard » (l'extension était éteinte) :
+  // elle ATTEND son « Publier » au robot (`confirme`, src/publier/pretRobot.js) — l'extension ne la prend jamais seule.
+  if (x.attendre === true) job.attendre = true;
+  // (15 déc.) « Brouillon d'abord » (SON réglage, Vinted seul) : la fiche part en BROUILLON ; « Mettre en ligne » est SON toucher.
+  if (x.mode === 'brouillon' && x.site === 'vinted') job.mode = 'brouillon';
   return { ok: true, cle, job };
 }
 // La prochaine tâche d'un site (la plus ancienne en attente). `null` : rien à faire.
 function faProchaine(ligne, site) {
   const L = faLigne(ligne);
-  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente').sort((a, b) => Number(a[1].at) - Number(b[1].at));
+  // (15 déc.) Une tâche qui attend SON accord au robot (`attendre` sans `confirme`) n'est jamais prise.
+  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente' && !(j.attendre === true && !(Number(j.confirme) > 0))).sort((a, b) => Number(a[1].at) - Number(b[1].at));
   return l.length ? { cle: l[0][0], job: l[0][1] } : null;
 }
 // VENDUE AILLEURS ? (preuves seulement) `vendusVinted` : Set des annonces Vinted vendues (prouvées) ; `fiches` :
@@ -88,6 +94,8 @@ function faApres(job, r, maintenant) {
   const e = r && typeof r === 'object' ? r : {};
   if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
   if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
+  // (15 déc.) Rangée en BROUILLON sur Vinted (son « Brouillon d'abord ») : jamais « faite » — elle attend SON « Mettre en ligne ».
+  if (e.etat === 'brouillon' && /^\d{4,15}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'brouillon', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
   // Un champ à choisir (rien n'est parti) : SES réponses remplaceront la tâche (faDemande accepte « à choisir »).
   if (e.etat === 'a-choisir') return Object.assign(j, { etat: 'a-choisir', code: 'a-choisir', questions: (Array.isArray(e.questions) ? e.questions : []).slice(0, 10), raison: String(e.raison || '').slice(0, 240) });
   if (e.code === 'deja') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
@@ -106,11 +114,13 @@ function faOptions(options, texte, max) {
 }
 // L'issue du DÉPÔT d'une fiche (la ligne du lot `vrmDepotLot.fiches[id]`, écrite par `depotTick`) ⇒ l'issue pour `faApres`.
 // « Publiée » seulement avec l'identifiant rendu par Vinted APRÈS « Publier » ; une coupure pendant ⇒ « pas su », jamais relancée.
-function faDepotIssue(fi) {
+function faDepotIssue(fi, mode) {
   const x = fi && typeof fi === 'object' ? fi : null;
   if (!x) return { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde ton dressing Vinted' };
   const raison = String(x.raison || '').slice(0, 240);
   if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) return { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+  // (15 déc.) Brouillon demandé (`mode`), rangé et relu par son identifiant : « en brouillon » — jamais « en ligne » (pas vu).
+  if (mode === 'brouillon' && x.etape === 'fait' && x.enLigne !== true && /^\d{4,15}$/.test(String(x.draftId || ''))) return { etat: 'brouillon', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) + '/edit' };
   if (x.etape === 'incertain' || x.etape === 'cours' || x.etape === 'fait') return { etat: 'pas-su', raison };
   if (x.etape === 'attente') return { code: 'depot', raison: 'un autre dépôt tournait : la publication repartira' };
   const q = x.question && typeof x.question === 'object' && x.question.champ ? x.question : null;
@@ -130,4 +140,17 @@ function faEntree(fiche, photos) {
     photos: (Array.isArray(photos) ? photos : []).map((x) => (typeof x === 'string' ? x : x && x.img)).filter((u) => typeof u === 'string' && /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/.test(u)).slice(0, 20) };
 }
 // </file-aussi-regle>
-export { FA_ID, FA_SITES, FA_SITES_AUSSI, faOptions, faDepotIssue, FA_ETATS, FA_PASSAGERS, faCle, faLigne, faDemande, faProchaine, faVendue, faApres, faEntree };
+// (14 déc., lot publier-article — HORS du bloc recopié : l'extension n'annule rien) SON « Annuler » d'une publication pas encore
+// partie : chaque tâche nommée passe « annule » (code 'lui' : c'est lui, pas une vente ailleurs) SEULEMENT si rien n'est parti —
+// en attente, ou un champ à choisir. Prise par l'extension (en cours), faite, pas su ⇒ refus 'trop-tard', rien n'est écrit.
+function faAnnuler(ligne, cles, maintenant) {
+  const L = faLigne(ligne);
+  for (const k of Array.isArray(cles) ? cles : []) {
+    const j = L.jobs[k];
+    if (!j) continue;
+    if (j.etat !== 'attente' && j.etat !== 'a-choisir') return { ok: false, code: 'trop-tard', etat: j.etat };
+    L.jobs[k] = Object.assign({}, j, { etat: 'annule', code: 'lui', raison: '', maj: Number(maintenant) || 0 });
+  }
+  return { ok: true, jobs: L.jobs };
+}
+export { faAnnuler, FA_ID, FA_SITES, FA_SITES_AUSSI, faOptions, faDepotIssue, FA_ETATS, FA_PASSAGERS, faCle, faLigne, faDemande, faProchaine, faVendue, faApres, faEntree };

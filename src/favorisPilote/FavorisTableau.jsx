@@ -12,6 +12,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { TableauTravail } from '../natif/TableauTravail.jsx';
 import { heureCourte, PILOTE_MAX } from './pilote.js';
+import { Bouton } from '../natif/index.js';
 
 const JOUR = 86400000;
 const GROUPE = { envoye: 'traitee', deja: 'traitee', choisir: 'nontraitee', pas: 'nontraitee', cours: 'encours', attente: 'encours', verifier: 'averifier', indispo: 'indispo' };
@@ -33,7 +34,8 @@ export function lignesTableauFavoris(lignes, { periode = 'tout', maintenant = Da
   });
 }
 
-export default function FavorisTableau({ vue: p, choix, onCocher, onRepondre, majLe, onRafraichir, rafraichit = false, Icon = null }) {
+// (14 déc., simplifier 2) `outils` : les gestes de l'envoi, posés à DROITE de la barre d'outils (une seule ligne) ; `haut` : sous la tête.
+export default function FavorisTableau({ vue: p, choix, onCocher, onRepondre, majLe, onRafraichir, rafraichit = false, Icon = null, outils = null, haut = null }) {
   const [periode, setPeriode] = React.useState('tout');
   const lignes = p.lecture && !p.lignes.length ? undefined : p.pasSu && !p.lignes.length ? null : lignesTableauFavoris(p.lignes, { periode });
   const statuts = [
@@ -59,7 +61,8 @@ export default function FavorisTableau({ vue: p, choix, onCocher, onRepondre, ma
   return (
     <TableauTravail id="favoris" compte={null} majLe={majLe} onRafraichir={onRafraichir} rafraichit={rafraichit} lignes={lignes} statuts={statuts} filtres={filtres}
       colonnes={colonnes} actions={actions} actionsSurCoches statutsPilules coches={choix} onCocher={onCocher} onAction={(cle, ls) => { if (cle === 'repondre') onRepondre(ls.map((l) => l.cle)); }}
-      grille={false} unite={(n) => tr('fp.tt.favoris', { n })} uniteSur={(n, total) => tr('fp.tt.favorisSur', { n, total })} placeholder={tr('fp.tt.chercher')}
-      vide={tr('fp.tt.vide')} pasSu={tr('fp.tt.pasSu')} iconeVide="heart" Icon={Icon} attrs={{ 'data-fp-tableau': '' }}/>
+      grille={false} unite={(n) => tr('fp.tt.favoris', { n })} uniteSur={(n, total) => tr('fp.tt.favorisSur', { fait: n, n: total })} placeholder={tr('fp.tt.chercher')}
+      vide={tr('fp.tt.vide')} pasSu={tr('fp.tt.pasSu')} iconeVide="heart" Icon={Icon}
+      actionPasSu={onRafraichir ? <Bouton variante="texte" onClick={() => onRafraichir()} attrs={{ 'data-fp-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null} outilsPlus={outils} haut={haut} attrs={{ 'data-fp-tableau': '' }}/>
   );
 }

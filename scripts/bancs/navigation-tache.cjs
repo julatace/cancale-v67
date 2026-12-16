@@ -298,14 +298,20 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           const col = await pg.evaluate(() => { const s = document.querySelector('[data-n-laterale]'); if (!s) return null; const liste = s.querySelector('.n-laterale-liste');
             return { groupes: [...liste.querySelectorAll('.n-laterale-groupe')].map((g) => ({ titre: !!g.querySelector('.n-laterale-titre'), ids: [...g.querySelectorAll('[data-n-entree]')].map((e) => e.getAttribute('data-n-entree')) })),
               nombres: Object.fromEntries([...liste.querySelectorAll('[data-n-entree]')].map((e) => [e.getAttribute('data-n-entree'), (e.querySelector('.n-pastille') || { textContent: '' }).textContent.trim()]).filter(([, n]) => n !== '')),
-              pied: !!s.querySelector('.n-laterale-pied [data-nav-compte][data-nav-entree="settings"]') };
+              pied: !!s.querySelector('.n-laterale-pied [data-nav-compte]') };
           });
+          // (14 déc., barre-laterale) La carte du compte ouvre un MENU : Paramètres, Mes comptes, Brancher VRM, Communauté, Aide y sont.
+          await pg.locator('[data-n-laterale] [data-nav-compte]').first().click({ timeout: 10000 }).catch(() => {});
+          await pg.waitForSelector('[data-n-menu-compte]', { timeout: 5000 }).catch(() => {});
+          const menuCompte = await pg.evaluate(() => [...document.querySelectorAll('[data-n-menu-compte] [data-nav-entree]')].map((e) => e.getAttribute('data-nav-entree')));
+          await pg.keyboard.press('Escape').catch(() => {});
+          if (col) { col.pied = col.pied && menuCompte.includes('settings'); col.menu = menuCompte; }
           await capture(pg, 'colonne-ordinateur');
           const toutes = col ? col.groupes.flatMap((g) => g.ids) : [];
           dit(!!col && (col.groupes[0] || { ids: [] }).ids.join('|') === 'journee|annonces|ventes|achats|ebay|compta', 'A. la colonne : en tête Aujourd’hui · Annonces · Ventes · Achats · eBay, puis Argent à la suite (les onglets du téléphone, compte eBay relié, 10 déc.)', JSON.stringify(col && col.groupes));
           dit(!!col && col.groupes.slice(1).length >= 2 && col.groupes.slice(1).every((g) => g.titre && g.ids.length > 0) && !col.groupes.slice(1).flatMap((g) => g.ids).some((x) => PLATEFORMES.test(x)) && !(col.groupes[0] || { ids: [] }).ids.filter((x) => x !== 'ebay').some((x) => PLATEFORMES.test(x)), 'A/J. puis des groupes titrés, jamais vides — aucune entrée par plateforme (8 nov., fce3155d1)', JSON.stringify(col && col.groupes));
-          dit(new Set(toutes).size === toutes.length && !toutes.includes('settings') && !!col && col.pied, 'A. aucune entrée deux fois ; Paramètres = la carte du compte, au pied de la colonne', JSON.stringify({ toutes, pied: col && col.pied }));
-          dit(!!col && ['garage', 'messages', 'emails', 'communaute'].every((x) => toutes.includes(x)), 'J. la colonne porte Stock, Messages, E-mails, Communauté', toutes.join('|'));
+          dit(new Set(toutes).size === toutes.length && !toutes.includes('settings') && !!col && col.pied, 'A. aucune entrée deux fois ; Paramètres = dans le menu de la carte du compte, au pied de la colonne', JSON.stringify({ toutes, pied: col && col.pied }));
+          dit(!!col && ['garage', 'messages', 'emails'].every((x) => toutes.includes(x)) && (col.menu || []).includes('communaute'), 'J. la colonne porte Stock, Messages, E-mails ; Communauté est dans le menu du compte (14 déc.)', toutes.join('|') + ' / menu ' + (col && (col.menu || []).join('|')));
           // (21 nov., onglets-menu) UNE source par pastille, la même sur tous les écrans : Ventes = à poster, Achats = à retirer
           // (`badgesStables`) ; Annonces ne porte plus de nombre (pas un geste) ; rien sans nombre publié.
           pub = await lirePub();
@@ -396,13 +402,18 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         // la feuille Filtres (rond du haut, `[data-ad-v4-rond-filtres]`) et l'écran d'un site dans la feuille « ⋯ » : on les ouvre
         // pour lire le MÊME filtre (`data-fsc`, le choix retenu) et joindre le même écran. Les garanties B, G, L sont inchangées.
         await pg.waitForTimeout(800);
-        const v4 = await pg.locator('[data-ad-v4-rond-filtres]:visible').count() > 0;
+        // (14 déc., onglets-sites) La rangée des sites est AUSSI en haut de la page au téléphone (`[data-fsc-haut]`) : elle se touche
+        // là, sans ouvrir la feuille (c'est le geste demandé par Julien) — la feuille, ouverte par-dessus, la couvrirait. Sans elle, la
+        // feuille Filtres comme avant. B, G et L jugent le même choix retenu.
+        const surPage = await pg.locator('[data-fsc-haut] [data-fsc="annonces"]:visible').count() > 0;
+        const v4 = !surPage && await pg.locator('[data-ad-v4-rond-filtres]:visible').count() > 0;
         const ouvrirFiltres = async () => { if (!v4) return; await toucher(pg, tel, '[data-ad-v4-rond-filtres]:visible'); await pg.locator('[data-fsc="annonces"]:visible').first().waitFor({ timeout: 4000 }).catch(() => {}); };
         const fermerFiltres = async () => { if (!v4) return; await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); };
         await ouvrirFiltres();
         let fl = await filtre(pg, 'annonces');
         dit(!!fl && fl.sites.includes('vinted') && fl.sites.includes('vestiaire') && fl.choix === 'toutes', 'B. Annonces : un filtre par site présent (Vinted, Vestiaire), sur « Toutes »', JSON.stringify(fl));
-        if (v4) await toucher(pg, tel, '[data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
+        if (surPage) await toucher(pg, tel, '[data-fsc-haut] [data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
+        else if (v4) await toucher(pg, tel, '[data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
         else await toucher(pg, tel, '[data-fp="annonces"] [data-fp-site="vestiaire"]');
         await fermerFiltres();
         await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="achats"]');
@@ -412,7 +423,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         dit(!!fl && fl.choix === 'vestiaire', 'G. Annonces rouvre sur le dernier filtre choisi (Vestiaire)', JSON.stringify(fl));
         await fermerFiltres();
         // L. Annonces · Vestiaire : l'écran du site (sa clé Photoroom — jamais les Paramètres, décision du 17 oct.) est à deux touchers.
-        if (v4) { await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]:visible'); }
+        if (v4 || surPage) { await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]:visible'); }
         else { await toucher(pg, tel, '[data-eg-actions]');
           await toucher(pg, tel, '[data-eg-avance]').catch(() => {}); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]'); }
         await pg.locator('[data-photoroom-cle]').first().waitFor({ timeout: 10000 }).catch(() => {});
@@ -485,8 +496,11 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       await essaie(`${qui} : colis leboncoin`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, tel, 'plat_leboncoin&section=colis');
         const e = await etat(pg);
-        const rangs = await pg.evaluate(() => [...document.querySelectorAll('[data-vn-rang]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-vn-rang')));
-        dit(e.ecran === 'ventes' && rangs.some((x) => x.startsWith('l:')), 'L. ?tab=plat_leboncoin&section=colis ⇒ Ventes, « À envoyer » montre le colis Leboncoin (sous son identité)', JSON.stringify({ e: e.ecran, rangs }));
+        // (13 déc., revue navigation n° 12) le lien Colis de Leboncoin ouvre Ventes · LEBONCOIN (la liste de ce site, « À envoyer »),
+        // plus la liste de tous les sites : le colis y est sous son identité (n° de transaction Leboncoin).
+        const rangs = await pg.evaluate(() => { const sec = [...document.querySelectorAll('section[data-tache]')].find((x) => x.getClientRects().length);
+          return { site: sec ? sec.getAttribute('data-tache-site') : null, envoyer: !!document.querySelector('[data-lbc-onglet="envoyer"]'), lbc: [...document.querySelectorAll('[data-lbc-vente]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-lbc-vente')) }; });
+        dit(e.ecran === 'ventes' && rangs.site === 'leboncoin' && rangs.envoyer && rangs.lbc.includes('lbc-tx-2'), 'L. ?tab=plat_leboncoin&section=colis ⇒ Ventes · Leboncoin, « À envoyer » montre le colis Leboncoin (sous son identité)', JSON.stringify({ e: e.ecran, rangs }));
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();
       });

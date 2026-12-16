@@ -16,6 +16,7 @@
 // Lectures : les lignes d'appareils (petites, projetées) d'abord ; les comptes
 // seulement sur la page, ou quand un appareil actif porte une preuve.
 // ═══════════════════════════════════════════════════════════════════════════
+import { PublierARegler } from './aRegler.js';   // (12 déc., une-verite) un propriétaire pour « N choses à régler »
 import React from 'react';
 import { GroupeIos, RangeeIos } from './composants/Ios.jsx';
 import { lignesFraicheur, quandRelu } from './fraicheurComptes.js';
@@ -67,11 +68,12 @@ export { useEtatCapture };
 const Pastille = ({ ton }) => <span className="vrm-tvb-pastille" data-ton={ton} aria-hidden="true"/>;
 
 function LigneCompte({ l, panne }) {
-  const ton = panne || l.geste ? 'geste' : l.etat === 'banni' || l.bloque.startsWith('masqué') ? 'neutre' : 'ok';
-  const valeur = panne ? 'Bloqué' : l.geste ? (l.etat === 'jamais' ? 'Jamais relu' : 'À relire') : l.etat === 'banni' ? 'Banni' : l.bloque.startsWith('masqué') ? 'Masqué' : 'À jour';
-  const quand = l.etat === 'ouvert' ? 'ouvert dans ce navigateur' : l.age ? `relu ${l.age.replace(/^il y a /, 'il y a ')}` : 'jamais relu';
+  // (15 déc., revue-parfaite-c) traduit (tvb.l.*, fraiche.*) ; « masqué » se lit sur le drapeau, plus sur le texte.
+  const ton = panne || l.geste ? 'geste' : l.etat === 'banni' || l.masque ? 'neutre' : 'ok';
+  const valeur = panne ? tr('tvb.l.bloque') : l.geste ? (l.etat === 'jamais' ? tr('tvb.l.jamais') : tr('tvb.l.aRelire')) : l.etat === 'banni' ? tr('tvb.l.banni') : l.masque ? tr('tvb.l.masque') : tr('tvb.l.ajour');
+  const quand = l.etat === 'ouvert' ? tr('tvb.l.ouvertIci') : l.age ? tr('fraiche.l.relu', { age: l.age }) : tr('fraiche.jamaisRelu');
   const detail = panne
-    ? <><span className="vrm-tvb-ligne">{quand}{panne.appareil ? ` · ${panne.appareil.nom}` : ''}</span><span className="vrm-tvb-ligne" data-tvb-cause="">{panne.refus ? `Dernier envoi refusé ${quandRelu(panne.refus.at)} — ${panne.cause}` : `Vu ${quandRelu(panne.vuAt)} — ${panne.cause}`}</span></>
+    ? <><span className="vrm-tvb-ligne">{quand}{panne.appareil ? ` · ${panne.appareil.nom}` : ''}</span><span className="vrm-tvb-ligne" data-tvb-cause="">{panne.refus ? tr('tvb.l.refuse', { quand: quandRelu(panne.refus.at), cause: panne.cause }) : tr('tvb.l.vu', { quand: quandRelu(panne.vuAt), cause: panne.cause })}</span></>
     : <span className="vrm-tvb-ligne">{quand}{l.ventesRetard ? ` · ${l.ventesRetard.texte}` : ''}</span>;
   const geste = panne ? panne.geste : l.geste ? l.bloque : '';
   return (
@@ -193,6 +195,7 @@ export function ToutVaBien({ onComptes }) {
   const resume = nTout ? tr('tvb.resume.points', { n: nTout }) : r.etat === 'passu' || bs.passu.length ? tr('tvb.resume.passu') : r.etat === 'savoir' ? tr('fraich.tvb.resume') : bs.lecture ? tr('tvb.verif') : !lignes.length ? tr('tvb.resume.aucun') : tr('tvb.resume.ok');
   return (
     <div className="vrm-tvb" data-tout-va-bien={ton} data-tvb-a-faire={nTout}>
+      <PublierARegler n={nTout}/>{/* (12 déc., une-verite) LE nombre « à régler » de l'app : la rangée d'Aide le lit */}
       <Groupe>
         <Rangee titre={resume} sousTitre={tr('tvb.verifie', { quand: quandRelu(maintenant) })} valeur={tr('tvb.g.relire')} onClick={relire} className="vrm-tvb-point"
           attrs={{ 'data-tvb-resume': '', 'data-tvb-relire': '' }}/>
@@ -260,7 +263,7 @@ function DetailsToutVaBien({ onComptes, etat, relire, formes }) {
           {l.map((x) => <LigneCompte key={x.id} l={x} panne={panneDe.get(`${x.plateforme}:${x.id}`)}/>)}
         </GroupeIos>
       ))}
-      <GroupeIos titre="Où tourne l’extension" data-tvb-appareils={appareils ? appareils.length : 'pas-su'}
+      <GroupeIos titre={tr('td.t.ouTourneLExtension')} data-tvb-appareils={appareils ? appareils.length : 'pas-su'}
         pied={appareils === null ? 'Liste des appareils pas lue — touche « Revérifier ».' : sansAppareil ? `Chaque navigateur s’inscrit ici dès l’extension ${versionCourte(EXT_ATTENDUE)}.` : null}>
         {(appareils || []).map((a) => <LigneAppareil key={a.id} a={a} maintenant={maintenant} ouvert={ouvert === a.id} onOuvrir={() => setOuvert((o) => (o === a.id ? null : a.id))}/>)}
         {ancienInconnu ? (

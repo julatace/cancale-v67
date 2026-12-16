@@ -49,6 +49,8 @@ const TRACES_V3 = {
   horloge: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   externe: '<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/>',
   personne: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+  // (12 déc., lot ebay) une étiquette : un ARTICLE, quel qu'il soit (« ne suppose pas des chaussures »).
+  etiquette: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.4"/>',
   chaussure: '<path d="M3 17.5V12l3.2-1.4 2.6 2.4h3.4l6.6 2.3c.9.3 1.2.9 1.2 1.6v.6H3z"/><path d="M3 20h17"/><path d="M9.5 13l1.2-1.6M12 13l1.2-1.6"/>',
   action: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
   tri: '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>',
@@ -199,7 +201,7 @@ export function ListeGroupee({ titre = '', action = null, plate = false, classNa
 // `attrsCorps` : posés sur la partie qui se touche (le <button>) — un repère de geste (« data-section ») désigne le bouton, pas la rangée.
 // `debut` (11 déc., choisir-bordereaux) : un nœud À GAUCHE, hors de la partie qui se touche (le rond de sélection d'« À envoyer » :
 // son propre bouton, jamais un bouton dans un bouton).
-export function LigneListe({ image = null, icone = null, titre = '', sous = null, valeur = null, fin = null, debut = null, onClick = null, className = '', attrs = null, attrsCorps = null, children }) {
+export function LigneListe({ image = null, icone = null, titre = '', sous = null, sous2 = null, valeur = null, fin = null, debut = null, onClick = null, className = '', attrs = null, attrsCorps = null, children }) {
   const Corps = onClick ? 'button' : 'div';
   return (
     <div className={cx('n-v3-ligne', icone && !image && 'n-v3-ligne-icone', debut && 'n-v3-ligne-debut', className)} role="listitem" {...(attrs || {})}>
@@ -210,6 +212,8 @@ export function LigneListe({ image = null, icone = null, titre = '', sous = null
         <span className="n-v3-ligne-textes">
           <span className="n-v3-ligne-titre">{titre}</span>
           {sous ? <span className="n-v3-ligne-sous">{sous}</span> : null}
+          {/* (13 déc.) une troisième ligne facultative (Ventes : la ligne du transport, comme Kops) */}
+          {sous2 ? <span className="n-v3-ligne-sous2">{sous2}</span> : null}
         </span>
         {valeur != null && valeur !== '' ? <span className="n-v3-ligne-valeur">{valeur}</span> : null}
         {fin === 'chevron' ? <span className="n-v3-gt" aria-hidden="true">›</span> : null}

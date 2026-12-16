@@ -153,6 +153,9 @@ const lireVue = (pg, racine) => pg.evaluate((racine) => {
     h: Math.round(e.getBoundingClientRect().height), coupe: [...e.querySelectorAll('b')].some((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > e.getBoundingClientRect().right + 1), texte: e.innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\n/g, ' | ') }));
   return { sites, comptes, ventes: ventes ? ventes.innerText.replace(/[\u00a0\u202f]/g, ' ') : null, base: !!R.querySelector('[data-arg-base="vente"]'), baseTexte: (R.querySelector('[data-arg-base="vente"]') || {}).textContent || '',
     heros: (R.querySelector('[data-arg-panneau="recu"], [data-arg-panneau="annee"]') || { innerText: '' }).innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\n/g, ' | '),
+    // (14 déc., chiffres-coherents) Reçu = vendu : la rangée « Reçu » est FONDUE dans le total du graphique (un nombre écrit une fois) ;
+    // la marque cachée dit l'égalité, le total du graphique est le chiffre.
+    recuFondu: !!R.querySelector('[data-arg-recu-fondu][data-arg-recu-egal-vendu="1"]'),
     montants, tout, parSite: (R.querySelector('[data-arg-par-site]') || { getAttribute: () => null }).getAttribute('data-arg-par-site'),
     repTop: rep ? Math.round(rep.getBoundingClientRect().top + window.scrollY) : null };
 }, racine);
@@ -197,7 +200,7 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
         const { ctx, pg, errs } = await page(b, T, { main: { ...MAIN0, vinted_dark: !!T.sombre } });
         // L'écran Ventes publie (le vrai chemin), puis Argent.
         await aller(pg, 'cat_ventes');
-        await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) === 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
+        await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) >= 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
         const pub = await pg.evaluate(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p ? { v: p.v, jours: Object.fromEntries(Object.entries(p.jours).map(([k, t]) => [k, t.length])), comptes: p.comptes ? Object.fromEntries(Object.entries(p.comptes).map(([m, o]) => [m, Object.keys(o)])) : null } : null; } catch (_) { return null; } });
         console.log('   publication', JSON.stringify(pub));
         dit(!!pub && Number(pub.v) === 3, 'la publication de Ventes passe en v: 3', JSON.stringify(pub));
@@ -240,7 +243,7 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
           const ventesTxt = V && V.ventes ? V.ventes.replace(/\s+/g, ' ') : '';
           dit(sommeOk(V) && somme === 52480 && /524,80 €|525 €/.test(ventesTxt), 'P1 · la somme des sites = le total écrit du graphique (524,80 €)', `${somme} · ${ventesTxt}`);
           dit(s.Vinted && s.Vinted.porte && s.Vinted.bouton && s.Leboncoin.porte, 'P2 · un site aux prix manquants est la porte de la saisie', s.Vinted && `${s.Vinted.porte} ${s.Leboncoin && s.Leboncoin.porte}`);
-          dit(V && V.base && /finalisées/.test(V.baseTexte) && /^Reçu/.test(V.heros), 'P3 · la base est dite : « Reçu » (au versement), le graphique « Ventes finalisées en … »', V && `${V.heros} / ${V.baseTexte}`);
+          dit(V && V.base && /finalisées/.test(V.baseTexte) && (/^Reçu/.test(V.heros) || V.recuFondu), 'P3 · la base est dite : « Reçu » (au versement) — ou fondu quand reçu = vendu —, le graphique « Ventes finalisées en … »', V && `${V.heros} / ${V.baseTexte}`);
           const dbl = V ? doublons(V.montants) : ['?'];
           dit(V && dbl.length === 0, 'P4 · Mois : aucun montant écrit deux fois', dbl.join(', ') + ' · ' + (V ? V.montants.join(' ; ') : ''));
           dit(V && !/encaiss/i.test(V.tout), 'P4 · jamais « encaissé »');
@@ -337,7 +340,7 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
       try {
         const { ctx, pg, errs } = await page(b, T, { main: { ...main, vinted_dark: true } });
         await aller(pg, 'cat_ventes');
-        await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) === 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
+        await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) >= 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
         await aller(pg, 'compta');
         await pg.waitForSelector('[data-arg-v4] [data-arg-par-site]', { state: 'attached', timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(1200);

@@ -18,6 +18,7 @@ async function lire(pg, ecran) {
 async function toucher(pg, tel, sel) {
   const l = vu(pg, sel);
   if (!(await l.count())) return false;
+  await require('./_ile-ecarter.cjs').ecarterIlesSur(pg, sel);   // (12 déc.) une notification qui couvre la cible : renvoyée d'un glisser
   await (tel ? l.tap({ timeout: 5000 }) : l.click({ timeout: 5000 })).catch(() => {});
   await pg.waitForTimeout(450);
   return true;
@@ -37,13 +38,26 @@ async function choisir(pg, tel, ecran, quoi, attr, tout, cle) {
   return ok;
 }
 // (5 déc., Julien : « en haut de la page […] le logo de chaque plate-forme ») Les sites sont des PUCES de la rangée (plus de feuille).
+// (12 déc., ci-sante) On attend un ÉTAT, jamais un délai (§6.5) : la racine qui porte le choix voulu (`data-fp-choix`), 10 s au plus.
+// Avant : 450 + 500 ms fixes. En CI chargée (3 bancs à la fois, processeur à 88–94 %), le toucher n'était pas encore pris quand le banc
+// relisait l'écran (iphone-reprise R1 : « avant: site toutes », rouge sur 7 PR sans rapport entre le 11 et le 12 déc.). Ce qui n'arrive
+// pas en 10 s est lu tel quel par le banc et rougit comme avant : le jugement ne change pas.
+const attendreChoix = (pg, ecran, v) => pg.waitForFunction(([e, v]) => {
+  const r = [...document.querySelectorAll(`[data-fsc="${e}"]`)].find((x) => x.getClientRects().length && !x.closest('[hidden],[inert]'));
+  return !!r && r.getAttribute('data-fp-choix') === v;
+}, [ecran, v], { timeout: 10000 }).then(() => true).catch(() => false);
 async function choisirSite(pg, tel, ecran, site) {
   const R = `[data-fsc="${ecran}"]`;
   if (!(await vu(pg, R).count())) return false;
   const tout = vu(pg, `${R} [data-fsc-choix="toutes"]`);
-  if ((await tout.getAttribute('aria-pressed').catch(() => null)) !== 'true') await toucher(pg, tel, `${R} [data-fsc-choix="toutes"]`);
+  if ((await tout.getAttribute('aria-pressed').catch(() => null)) !== 'true') { await toucher(pg, tel, `${R} [data-fsc-choix="toutes"]`); await attendreChoix(pg, ecran, 'toutes'); }
   let ok = true;
-  if (site && site !== 'toutes') ok = await toucher(pg, tel, `${R} button[data-fsc-site="${site}"]`);
+  if (site && site !== 'toutes') {
+    // La puce d'un site n'existe qu'une fois ses lignes lues (src/filtrePlateforme.js) : on l'attend avant de la toucher.
+    await vu(pg, `${R} button[data-fsc-site="${site}"]`).waitFor({ timeout: 10000 }).catch(() => {});
+    ok = await toucher(pg, tel, `${R} button[data-fsc-site="${site}"]`);
+    if (ok) await attendreChoix(pg, ecran, site);
+  }
   await pg.waitForTimeout(500);
   return ok;
 }

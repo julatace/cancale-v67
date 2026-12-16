@@ -33,4 +33,7 @@ export default {
   "fsc.annulees.entree": "Stornierte Bestellungen",
   "fsc.annulees.vide": "Keine stornierte Bestellung",
   "fsc.annulees.titre": "Stornierte Bestellungen",
+  "fsc.rangement.lib": "Tabs nach Plattform ordnen",
+  "fsc.rangement.site": "Alle Seiten · Vinted · Leboncoin · eBay · Vestiaire oben in jedem Tab",
+  "fsc.rangement.ensemble": "Alles zusammen: jeder Tab zeigt alle Seiten, das Logo der Seite auf jeder Karte",
 };

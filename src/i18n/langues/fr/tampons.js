@@ -130,8 +130,10 @@ export default {
   "tampons.apx.sansNum": "Sans N°",
   "tampons.apx.streamFlou": "Mode stream : aperçu flouté.",
   "tampons.apx.streamMontrer": "Montrer",
-  "tampons.apx.attenteVintedNote": "Le N° viendra avec la lecture de Vinted.",
-  "tampons.apx.sansNumNote": "Pas de N° : relie l’annonce.",
-  "tampons.apx.sansNumPourquoi": "Le tampon dit « Attente Vinted » ou « Sans N° », jamais le titre seul : un article se reconnaît par l’identifiant de son annonce, jamais par son titre.",
+  "tampons.apx.attenteVintedNote": "Le N° se pose dès que VRM lit cette vente.",
+  "tampons.apx.sansNumNote": "N° pas encore sûr : relie l’annonce.",
+  "tampons.apx.sansNumPourquoi": "Sans N° sûr, le tampon écrit le titre de l’annonce de cette vente, suivi de « N° ? ». Le titre t’aide à trouver l’article ; il ne le désigne pas : un article se reconnaît par l’identifiant de son annonce, jamais par son titre.",
+  "tampons.apx.titreNumQ": "{titre} · N° ?",
+  "tampons.apx.numQ": "N° ?",
   "tampons.apx.relier": "Relier",
 };

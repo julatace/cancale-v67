@@ -113,6 +113,9 @@ async function sain(pg, tag, sel) {
         dit(neutre, `V ${tag} : la ligne du compte qui ralentit est neutre (ni ambre ni orange)`, v && v.couleur);
         const cv = await pg.$('[data-stats-carte="vitesse-envoi"]');
         if (cv) { await cv.scrollIntoViewIfNeeded().catch(() => {}); await cv.screenshot({ path: path.join(SHOTS, `aide-${tag}-3-vitesse.png`) }).catch(() => {}); }
+        // (14 déc., ordi-sobre) le « reste par vente » est dans le détail d'un groupe : une ligne par rangée, le détail au toucher
+        await pg.evaluate(() => { const b = document.querySelector('[data-stats-carte="sv-rapporte"] .vrm-cr-ligne'); if (b) b.click(); });
+        await pg.waitForTimeout(300);
         const r = await pg.evaluate(() => { const c = document.querySelector('[data-stats-carte="sv-rapporte"]'); return c ? { regle: !!c.querySelector('[data-cr-regle-reste]'), lignes: c.querySelectorAll('[data-cr-reste]').length, repl: c.hasAttribute('data-sv-repliee') } : null; });
         dit(r && (r.repl || (r.regle && r.lignes > 0)), `R ${tag} : « Ce qui rapporte le plus » dit « reste … par vente » (ou se replie sans vente finalisée)`, r);
         const cr = await pg.$('[data-stats-carte="sv-rapporte"]');

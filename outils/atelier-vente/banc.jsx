@@ -70,7 +70,8 @@ const M = {
   load: (k, d) => (store[k] === undefined || store[k] === null ? d : store[k]), save: (k, v) => { store[k] = v; }, emettreClesRelues: () => {},
   cleNum: (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/^0+(?=\d)/, ''),
   lireComptesVintedEA: async () => [{ uid: '9100001', nom: 'atelier.nord' }],
-  creerArticleEnAttente: async (c) => {
+  // (14 déc.) `window.__creerReel` (banc atelier-filigrane-reel) : le VRAI `creerArticleEnAttente` d'App.jsx, sur CE magasin.
+  creerArticleEnAttente: async (c) => { if (window.__creerReel) return window.__creerReel(c, store);
     window.__creations.push({ n: (c.photos || []).length, at: Date.now(), atelier: c.atelier || '', numeroSaisi: c.numeroSaisi || '', note: c.description || '' });
     // (11 déc., studio) « Je numérote » : SON N° tapé (refusé s'il est déjà servi), sinon le plus haut servi + 1 (prochainLibre).
     const saisi = String(c.numeroSaisi || '').trim();
@@ -98,6 +99,9 @@ const M = {
   // (12 déc., studio-qualite) LA porte de sortie (galerie, partage) : la VRAIE règle de l'app (src/sortieMarquee.js), comme App.jsx.
   marquerSortiesDossier: (numero, imgs) => marquerSortiesDossier({ imgs, numero, M: { load: (k, d) => (store[k] === undefined || store[k] === null ? d : store[k]), save: (k, v) => { store[k] = v; }, emettre: () => {} },
     cle: () => CLE, marquer: marquerPhotosCle, lire: lireMarqueCleImage, nouvelId }),
+  // (14 déc.) « Mes articles » : la lecture des autres sites et les vignettes posées par le banc (`window.__sitesEA`, `window.__vignettes`).
+  lireSitesEA: async () => (window.__sitesEA === undefined ? null : window.__sitesEA),
+  lireVignettesArticles: async () => window.__vignettes || {},
   modifierArticleEnAttente: (id, ch) => { const t = store.vrm_fiches_neuves; if (!t[id]) return false; window.__modifs.push({ id, ...ch }); store.vrm_fiches_neuves = { ...t, [id]: { ...t[id], ...ch } }; return true; },
 };
 window.__store = store;

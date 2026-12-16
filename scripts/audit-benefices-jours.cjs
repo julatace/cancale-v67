@@ -183,7 +183,7 @@ if (process.argv[2] === '--fuseau') {
     out.moisNov = { n: nov.n, nCout: nov.nCout, brut: nov.brut, net: nov.net };
     // Le bilan du mois envoyé par e-mail : SA fonction (`beneficeDuMois`), sur la publication telle quelle.
     const BM = await imp('api/_lib/bilan-mois.js');
-    if (BM && BM.beneficeDuMois) { const s = BM.beneficeDuMois({ ...pub, at: MAINTENANT }, { ym: '2026-11', fin: Date.parse('2026-11-30T23:00:00Z') }); out.serveurNov = { n: s.n, nCout: s.nCout, brut: s.brut }; }
+    if (BM && BM.beneficeDuMois) { const s = BM.beneficeDuMois({ ...pub, versees: pub.jours, at: MAINTENANT }, { ym: '2026-11', fin: Date.parse('2026-11-30T23:00:00Z') }); out.serveurNov = { n: s.n, nCout: s.nCout, brut: s.brut }; }
     else out.erreurs.push('api/_lib/bilan-mois.js ne se charge pas');
     // ── Statistiques : CA des autres sites, finalisé, par jour ──────────────
     if (CA) {

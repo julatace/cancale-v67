@@ -25,7 +25,9 @@ import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
 import { lazySur } from '../chargementSur.js';
 import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, save, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, lireSuiviTiers, lireAchatsTiersRelies } from '../App.jsx';
-import { KopsResume } from '../kops/KopsResume.jsx';   // (7 déc., ext. 5.577) « Kops : N comptes, N achats lus, N à relier »
+import { KopsResume } from '../kops/KopsResume.jsx';
+import { publierNombreComptes } from './comptesTotal.js';
+import { servirDemandeCompte } from './demandeCompte.js';   // (13 déc., constat 35) « ouvre CE compte » depuis Mode ordinateur allumé   // (13 déc., constat 30) le total de « Mes comptes », un seul propriétaire   // (7 déc., ext. 5.577) « Kops : N comptes, N achats lus, N à relier »
 import { SuiviOutil } from '../kops/SuiviOutil.jsx';   // (7 déc., ext. 5.578 `outilsuivi`) le suivi de connexion de Kops et VTools
 import { OUTILS } from '../outilSuivi.js';
 import { NOTE_SELECT, notesDesLignes, phraseNote } from '../noteCompteLue.js';
@@ -48,6 +50,9 @@ import './aDistance.css';
 // (2 déc., lot ajout-compte) « Ajouter un compte » : la règle (src/comptesAjoutes.js) et sa forme (./AjoutCompte.jsx).
 import { listeComptes, compteurs as compteursComptes, propositions as propositionsCompte, horsOffre as horsOffreCompte } from '../comptesAjoutes.js';
 import { useComptesAjoutes, FeuilleAjout, FeuilleConnecter, EtiquetteAjout, Coche, useGlisse, IllustrationVide } from './AjoutCompte.jsx';
+// (14 déc., lot comptes-par-mails) « Vus dans tes mails · Pas encore connecté » : la règle (src/comptesParMails.js) et sa forme.
+import { useComptesMails, GroupeVusParMails, FeuilleCompteMail, servirDemandeCompteMail } from '../comptesMails/ComptesMails.jsx';
+import { connectesDepuis } from '../comptesParMails.js';
 import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
 import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
@@ -56,6 +61,8 @@ import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comp
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
+// (16 déc., ext. 5.670) « Maintenant » : ce que fait l'extension, en tête de Mes comptes — chargé à la demande.
+const RobotMaintenant = lazySur(() => import('../robot/RobotMaintenant.jsx'));
 const CompteVestiaireLazy = lazySur(() => import('../vestiaire/CompteVestiaire.jsx'));   // (11 déc.) chargé à l'ouverture d'un compte Vestiaire
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 const VIEUX_MS = 48 * 3600000;
@@ -282,7 +289,7 @@ function Fil({ compte, conv, envoyer, demanderAccepter, maintenant, gestes = [],
     <>
       {ici.length ? (
         <Groupe titre={tr('adist.groupe.file')} attrs={{ 'data-adist-fil-gestes': '' }}>
-          {ici.map((c) => { const ph = phraseEtat(c, ordis, maintenant); return <Rangee key={c.id} titre={tr('adist.g.' + c.geste)} sousTitre={ph.texte} sousLignes={2} ton={ph.ton} valeur={heureLoc(c.finiLe || c.prisLe || c.demandeLe)} attrs={{ 'data-adist-fil-geste': c.id, 'data-adist-etat': c.etat }}/>; })}
+          {ici.map((c) => { const ph = phraseEtat(c, ordis, maintenant); return <Rangee key={c.id} titre={tr('adist.g.' + c.geste)} sousTitre={ph.texte} sousLignes={2} ton={ph.ton} valeur={heureLoc(c.finiLe || c.prisLe || c.demandeLe)} attrs={{ 'data-adist-fil-geste': c.id, 'data-adist-etat': c.etat, 'data-adist-geste': c.geste }}/>; })}
         </Groupe>
       ) : null}
       <Groupe titre={f.qui || ''} pied={f.capte ? tr('adist.fil.lu', { age: ilYa(f.capte, maintenant) }) : ''} attrs={{ 'data-adist-fil': conv }}>
@@ -530,8 +537,11 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   // Les comptes, toutes plateformes (un compte retiré n'est pas montré).
   const colis = load('vrm_colis_aposter', null);
   const parCompte = colis && colis.parCompte && typeof colis.parCompte === 'object' ? colis.parCompte : null;
+  // (12 déc., une-verite — mesuré au banc) Sur « Mes comptes », un compte retiré de SES chiffres par son interrupteur reste dans la
+  // liste, interrupteur éteint (il disparaissait : impossible de le remettre d'ici). Ailleurs, un compte écarté n'est pas montré.
+  const garderVinted = (u) => !ecarte(u) || (comptesV4 && masquesTot.has(u));
   const comptes = [
-    ...(Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && !ecarte(String(a.vinted_user_id)))
+    ...(Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && garderVinted(String(a.vinted_user_id)))
       .map((a) => ({ site: 'vinted', id: String(a.vinted_user_id), nom: String(a.login || ''), lu: Math.max(lus ? Number(lus[String(a.vinted_user_id)]) || 0 : 0, Number((br.etat.comptes.find((k) => k.site === 'vinted' && k.id === String(a.vinted_user_id)) || {}).lu) || 0) || null, luSu: !!lus || br.etat.comptes.some((k) => k.site === 'vinted' && k.id === String(a.vinted_user_id) && k.lu),
         aEnvoyer: parCompte ? Number(parCompte[String(a.vinted_user_id)] || 0) : null })),
     ...(Array.isArray(autres && autres.leboncoin) ? autres.leboncoin : []).map((c) => ({ site: 'leboncoin', id: String(c.id), nom: nomCompteLie(c), lu: Number(c.lu) || Date.parse(c.lu) || null, luSu: true, aEnvoyer: null })),
@@ -545,7 +555,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const [ajoutes, gestesAjout] = useComptesAjoutes(() => ({ url: SUPABASE_URL, entetes: () => sbAuth(), avecOwner: (r) => withOwner(r), owner: (AUTH.user && AUTH.user.id) || '', cloisonne: CLOISONNE }));
   const etatExt = br.faits && br.faits.ext ? br.faits.ext.etat : null;
   const extMoi = !!(etatExt && etatExt.vrm && etatExt.vrm.connecte === true && AUTH.user && String(etatExt.vrm.user_id || '') === String(AUTH.user.id));
-  const masques = new Set((Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && ecarte(String(a.vinted_user_id))).map((a) => 'vinted:' + String(a.vinted_user_id)));
+  const masques = new Set((Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && !garderVinted(String(a.vinted_user_id))).map((a) => 'vinted:' + String(a.vinted_user_id)));
   const vusDe = (site) => comptes.filter((c) => c.site === site).map((c) => ({ id: c.id, nom: c.nom, etat: etatDe(c.site, c.id) }));
   const vusVinted = (() => {
     if (comptesVinted === undefined) return undefined;
@@ -587,6 +597,23 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   }, []);
   const toutes = listeComptes({ vus: { vinted: vusVinted, leboncoin: listeDe('leboncoin'), vestiaire: listeDe('vestiaire'), ebay: listeDe('ebay') }, ajoutes: [...(Array.isArray(ajoutes) ? ajoutes : []), ...(Array.isArray(comptesTiers) ? comptesTiers : [])], masques });
   const nComptes = compteursComptes(toutes);
+  // (14 déc., lot comptes-par-mails) LES COMPTES VUS SEULEMENT DANS SES MAILS (l'adresse fait l'identité ; le pseudo n'est qu'un
+  // nom : un nom égal à un compte de cette liste est DIT « à vérifier », jamais relié). Lu sur « Mes comptes » seulement.
+  const mails = useComptesMails({ connus: toutes.filter((r) => r.site === 'vinted' && r.nom).map((r) => ({ id: r.id, nom: r.nom })), actif: comptesV4 });
+  const [compteMail, setCompteMail] = React.useState(null);
+  React.useEffect(() => { if (!Array.isArray(mails.liste)) return; const a = servirDemandeCompteMail(); const c = a ? mails.liste.find((x) => x.adresse === a) : null; if (c) setCompteMail(c); }, [Array.isArray(mails.liste)]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (13 déc., constat 30) LE NOMBRE de la liste « Mes comptes » (vue `comptes`), quelle que soit la vue : la liste garde un
+  // compte Vinted retiré des chiffres (interrupteur éteint) ; « À distance » le cache — il est quand même UNE rangée de la liste.
+  const nListe = toutes.length + (comptesV4 || !Array.isArray(comptesVinted) ? 0 : comptesVinted.filter((a) => {
+    const u = a && a.vinted_user_id != null ? String(a.vinted_user_id) : null;
+    return u && !garderVinted(u) && masquesTot.has(u) && !toutes.some((r) => r.site === 'vinted' && r.id === u);
+  }).length);
+  // Publié seulement quand TOUTES les sources sont lues (pas su ⇒ rien de publié, jamais un total partiel).
+  const toutLu = Array.isArray(comptesVinted) && autres !== undefined && autres != null && ['leboncoin', 'vestiaire', 'ebay'].every((k) => Array.isArray(autres[k])) && Array.isArray(ajoutes) && Array.isArray(comptesTiers);
+  React.useEffect(() => { if (toutLu && AUTH.user) publierNombreComptes(AUTH.user.id, nListe); }, [toutLu, nListe]);
+  // (13 déc., constat 35) Un compte demandé par un autre écran (le chevron d'un compte du Mode ordinateur allumé) : sa page
+  // s'ouvre dès que la liste Vinted est lue ; absent de la liste ⇒ rien, l'écran reste sur sa liste.
+  React.useEffect(() => { const c = servirDemandeCompte(comptes, Array.isArray(comptesVinted)); if (c) setOuvert(c); }, [comptesVinted]);
   // (11 déc., ext. 5.619 `kopsbilan` — Julien : un compte connu SEULEMENT par Kops doit le dire) La source se décide sur
   // les deux listes LUES (`vinted_accounts` et les lignes de l'outil), jamais devinée ; pas su ⇒ aucune étiquette.
   const sourcesKs = sourcesComptes(Array.isArray(comptesVinted) ? comptesVinted : null, Array.isArray(comptesTiers) ? comptesTiers : null);
@@ -630,6 +657,39 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const t = setTimeout(() => setFetes((f) => { const n = new Set(f); for (const k of nouvelles) n.delete(k); return n; }), 1600);
     return () => clearTimeout(t);
   }, [signature]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (14 déc., lot comptes-par-mails) Un compte ajouté DEPUIS ses mails (« à confirmer », par son pseudo) que les e-mails de SON adresse
+  // reconnaissent désormais comme l'un de ses comptes (un seul identifiant, reconnu par l'adresse ou le salut exact de la règle du
+  // serveur) : l'identifiant est posé, la rangée passe « Connecté » et la coche se dessine. L'adresse a relié — jamais le pseudo.
+  const confirmesMail = React.useRef(new Set());
+  React.useEffect(() => {
+    if (!Array.isArray(ajoutes) || !Array.isArray(mails.lignes)) return;
+    for (const x of connectesDepuis({ lignes: mails.lignes, decisions: mails.decisions })) {
+      if (confirmesMail.current.has(x.cle) || !ajoutes.some((e) => e.id == null && `${e.site}:p:${String(e.pseudo).toLowerCase()}` === x.cle)) continue;
+      confirmesMail.current.add(x.cle);
+      gestesAjout.confirmer(x.cle, 'vinted', x.uid).then((r) => {
+        if (r !== 'ok') return;
+        const k = 'vinted:id:' + x.uid;
+        setFetes((f) => new Set([...f, k]));
+        setTimeout(() => setFetes((f) => { const n = new Set(f); n.delete(k); return n; }), 1600);
+      });
+    }
+  }, [ajoutes, mails.lignes, mails.decisions]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // SES choix sur un compte vu dans ses mails. Le site s'ouvre DANS son toucher (avant toute attente : jamais bloqué).
+  const choixMail = async (c, quoi, extra) => {
+    const dire = (k, v) => setToastAjout({ id: Date.now(), message: tr(k, v) });
+    if (quoi === 'plustard' || quoi === 'pasmoi') { mails.gestes.decider(c.adresse, quoi); setCompteMail(null); dire(quoi === 'pasmoi' ? 'cpm.toast.pasmoi' : 'cpm.toast.range'); return; }
+    if (quoi === 'relier') { const v = (Array.isArray(comptesVinted) ? comptesVinted : []).find((a) => String(a.vinted_user_id) === String(extra)); const ok = mails.gestes.relier(c.adresse, extra); setCompteMail(null); dire(ok ? 'cpm.toast.relie' : 'aj.deja', { compte: (v && v.login) || extra }); return; }
+    if ((quoi === 'kops' || quoi === 'vtools') && extra) { try { window.open(extra, '_blank', 'noopener'); } catch (_) {} }
+    const cle = 'vinted:p:' + String(c.nom).toLowerCase();
+    const r = await gestesAjout.ajouter({ ok: true, site: 'vinted', id: null, pseudo: c.nom, lien: null, aConfirmer: true });
+    if (r === 'base') { dire('aj.base'); return; }
+    mails.gestes.decider(c.adresse, 'ajoute', { cle });
+    setCompteMail(null);
+    setSegComptes('tous');
+    dire('cpm.toast.ajoute');
+    // « Connecter avec l'extension » : le parcours existant (l'animation en trois temps, « Ouvrir Vinted ») sur la rangée ajoutée.
+    if (quoi === 'extension') setTimeout(() => setAConnecter({ cle, site: 'vinted', id: null, nom: c.nom, statut: 'attente', etat: null, ajoute: true, aConfirmer: true, lien: null, at: Date.now() }), 320);
+  };
   const ORDRE_STATUT = { connecte: 0, attente: 1, averifier: 2 };
   const visibles = toutes
     .filter((r) => segComptes === 'tous' || r.statut === segComptes || (segComptes === 'attente' && fetes.has(r.cle)))
@@ -694,12 +754,26 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const sous = r.statut !== 'connecte' ? null : achats ? tr('v4.comptes.achats') : r.site === 'vinted' ? (c && c.luSu && c.lu ? tr('adist.miroir.lu', { age: ilYa(c.lu, maintenant) }) : '') : (NOMS_SITES[r.site] || 'eBay');
     const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site}><AvatarCompte compte={{ uid: r.id, login: nom, site: r.site }} taille={28}/></span>;
     const ouvrir = () => (c ? setOuvert(c) : r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r));
-    const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-adist-compte': `${r.site}:${r.id}`, 'data-v4-compte-rangee': '' };
+    // (12 déc., une-verite) La liste unique garde ce que l'ancienne liste d'« À distance » savait : la coche quand l'extension
+    // voit un compte ajouté (`fetes`, `data-aj-fete`).
+    const fete = fetes.has(r.cle);
+    // … et ce que ses rangées disaient d'un compte vu : ouvert sur un ordinateur, relu il y a longtemps, son état de « Brancher
+    // VRM » (« À ouvrir », « À reprendre », « Délié » : DIT sous le nom), sa note de santé.
+    const pOrdi = c ? ordinateurPour(ordis.allumes, c.site, c.id) : null;
+    const vieux = !!(c && c.luSu && (!c.lu || maintenant - c.lu > VIEUX_MS));
+    const nt = c && c.site === 'vinted' && notes ? notes[c.id] : null;
+    const eBr = c ? etatDe(c.site, c.id) : null;
+    const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-fete': fete ? '1' : '0', 'data-adist-compte': `${r.site}:${r.id}`, 'data-v4-compte-rangee': '',
+      ...(c ? { 'data-adist-etat-compte': eBr || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': pOrdi && pOrdi.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' } : {}) };
+    const sousE = r.statut === 'connecte' && ['aouvrir', 'verif', 'delie'].includes(eBr) ? <Etiquette etat={eBr}/> : null;
+    const coche = fete ? <Coche joue taille={22} attrs={{ 'data-aj-coche': r.cle }}/> : null;
     const ks = kopsSeulDe(r);
     if (ks) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousKopsSeul(r, ks)} valeur={etiqKopsSeul(r, ks)} fin="chevron" onClick={ouvrir} attrs={{ ...aj, 'data-kops-seul': ks }}/>;
-    if (r.statut !== 'connecte' || achats) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sous || ''} valeur={r.statut !== 'connecte' ? <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/> : null} fin="chevron" onClick={ouvrir} attrs={aj}/>;
-    return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sous || ''} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
-      interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('v4.comptes.totaux'), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
+    if (r.statut !== 'connecte' || achats || coche) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousE || sous || ''} valeur={coche || (r.statut !== 'connecte' ? <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/> : null)} fin="chevron" onClick={ouvrir} attrs={aj}/>;
+    // (12 déc., décision de Julien) Un toucher de la rangée OUVRE le compte ; l'interrupteur à droite, seul, le compte ou non
+    // « dans mes chiffres » (un toucher de la rangée ne le change jamais). « Ouvrir » reste aussi derrière le balayage.
+    return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousE || sous || ''} onClick={ouvrir} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
+      interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('uv.comptes.totaux', { nom }), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
   };
   const groupesComptesV4 = () => {
     if (comptesVinted === undefined) return <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-v4-comptes': 'vinted' }}><Attente forme="rangees" n={3}/></Groupe>;
@@ -713,9 +787,16 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const sansVinted = !vinted.length && autresS.length > 0 && !achatOutil.length && ajoutes !== null;
     return <>
       {sansVinted ? null : <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vinted' }}>
-        {vinted.length ? vinted.map(ligneCompteV4) : <Rangee titre={tr('aj.vide.titre')}/>}
+        {vinted.length ? vinted.map(ligneCompteV4) : !toutes.length && ajoutes !== null ? (
+          <div className="n-aj-vide" data-adist-comptes-vide="" data-aj-vide="">
+            <IllustrationVide/>
+            <p className="n-aj-vide-titre">{tr('aj.vide.titre')}</p>
+          </div>) : <Rangee titre={tr('aj.vide.titre')}/>}
         {ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
+        {/* (12 déc., une-verite) La légende des étiquettes, sous « Pourquoi ? », comme dans l'ancienne liste d'« À distance ». */}
+        {vinted.length ? <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p>{raisonsKs(vinted)}</Pourquoi> : null}
       </Groupe>}
+      <GroupeVusParMails liste={mails.liste} lignes={mails.lignes} onOuvrir={setCompteMail}/>
       {achatOutil.length ? <Groupe titre={tr('kseul.groupe', { outil: outils.map(nomOutil).join(' · ') })} attrs={{ 'data-v4-comptes': 'achat-outil' }}>
         {achatOutil.map(ligneCompteV4)}
         {pourquoiKopsSeul(achatOutil)}
@@ -726,13 +807,24 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const liste = g[seg] || [];
   const nomCompte = (c) => { const x = comptes.find((k) => k.site === c.site && k.id === c.compte); return (x && x.nom) || c.compte; };
   return (
-    <Page titre={comptesV4 ? tr('v4.pm.l.mes-comptes') : tr('adist.titre')} plein={<Pilule grand icone={<Icon name="plus" size={18}/>} onClick={() => setAjoutOuvert(true)} attrs={{ 'data-aj-ajouter': '' }}>{comptesV4 ? tr('v4.comptes.relier') : tr('aj.ajouter')}</Pilule>}
-      attrs={{ 'data-ecran-adistance': '', 'data-adist-ordis': ordis.niveau, 'data-adist-rt': rt || 'absent' }}>
+    // ⚠️ (12 déc., une-verite — revue extérieure : trois écrans « Mes comptes ») UN écran « Mes comptes » (`vue="comptes"`,
+    // ?tab=vintedaccounts) liste les comptes et porte LE bouton « Ajouter un compte » (un seul verbe partout). L'écran
+    // « À distance » (?tab=adistance) garde ce qui lui est propre (ordinateurs, gestes à distance, outils) et mène à la
+    // liste par UNE rangée : plus deux listes des mêmes comptes. Banc scripts/bancs/une-verite.cjs (A).
+    <Page titre={comptesV4 ? tr('v4.pm.l.mes-comptes') : tr('adist.titre')} plein={comptesV4 ? <Pilule grand icone={<Icon name="plus" size={18}/>} onClick={() => setAjoutOuvert(true)} attrs={{ 'data-aj-ajouter': '' }}>{tr('aj.ajouter')}</Pilule> : null}
+      attrs={{ 'data-ecran-adistance': '', 'data-ecran-comptes': comptesV4 ? 'liste' : 'distance',
+        ...(comptesV4 && comptesVinted !== undefined ? { 'data-aj-tous': String(nComptes.tous), 'data-aj-connectes': String(nComptes.connecte), 'data-aj-attente': String(nComptes.attente), 'data-aj-averifier': String(nComptes.averifier) } : {}), 'data-adist-ordis': ordis.niveau, 'data-adist-rt': rt || 'absent' }}>
+      {/* (16 déc., robot-infos) Ce que fait l'extension de l'ordinateur allumé, dit par elle (src/robot/RobotMaintenant.jsx) :
+          une phrase, « Pourquoi ? » ; rien quand aucune présence ne la porte (extension < 5.670). */}
+      {ordis.niveau === 'allume' ? <Groupe attrs={{ 'data-rj-ecran': 'adistance' }}><React.Suspense fallback={null}><RobotMaintenant presences={ordis.allumes} base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon}/></React.Suspense></Groupe> : null}
       {/* (1er déc., brancher-vrm ; 2 déc. « je ne veux plus de texte ») Une rangée par compte : logo, nom, une étiquette ;
           la phrase commune et la légende sont sous « Pourquoi ? » du groupe. */}
       {/* (2 déc., lot ajout-compte) Des onglets d'état avec leurs compteurs (chaque compte compté UNE fois), puis une rangée
           par compte : vu par l'extension (son étiquette de « Brancher VRM ») ou ajouté à la main (« Pas encore connecté »). */}
-      {comptesV4 ? groupesComptesV4() : <>
+      {comptesV4 ? groupesComptesV4() : onNav ? <Groupe attrs={{ 'data-adist-groupe': 'vers-comptes' }}>
+        <Rangee icone={<Icon name="users" size={22}/>} titre={tr('v4.pm.l.mes-comptes')} valeur={comptesVinted === undefined ? '' : String(nListe)} fin="chevron"
+          onClick={() => { try { onNav('vintedaccounts'); } catch (_) {} }} attrs={{ 'data-adist-vers-comptes': String(nListe) }}/>
+      </Groupe> : <>
       <div className="n-adist-segment n-aj-onglets" data-aj-onglets="">
         <Segmente forme="pilules" libelle={tr('aj.seg.libelle')} valeur={segComptes} onChange={setSegComptes}
           options={['tous', 'connecte', 'attente', 'averifier'].map((k) => ({ cle: k, libelle: tr('aj.seg.' + k), n: comptesVinted === undefined ? undefined : nComptes[k], attrs: { 'data-aj-seg': k, 'data-aj-n': String(nComptes[k]) } }))}/>
@@ -780,11 +872,15 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       <Groupe titre={tr('adist.groupe.ordis')} attrs={{ 'data-adist-groupe': 'ordis' }}>
         {ordis.niveau === 'lecture' ? <Rangee titre={tr('adist.ordi.lecture')}/>
           : ordis.niveau === 'passu' ? <Rangee titre="—" sousTitre={tr('adist.ordi.passu')}/>
-          : ordis.niveau === 'aucun' ? <Rangee icone={<Icon name="ordi" size={22}/>} titre={tr('br.ordi.aucun')} attrs={{ 'data-adist-ordi': 'aucun' }}/>
+          // (14 déc., finition-vieux-ecrans — audit visuel #30) « Aucun ordinateur allumé » juste au-dessus de « Mode ordinateur allumé »
+          // se lisait comme une contradiction : avec la rangée « Mode ordinateur allumé », l'état devient SON sous-titre (une rangée).
+          : ordis.niveau === 'aucun' ? (onNav ? null : <Rangee icone={<Icon name="ordi" size={22}/>} titre={tr('br.ordi.aucun')} attrs={{ 'data-adist-ordi': 'aucun' }}/>)
           : [...ordis.allumes, ...ordis.eteints].slice(0, 6).map(ligneOrdi)}
         {ordis.niveau === 'allume' ? <Rangee titre={rt === 'joint' ? tr('adist.rt.joint') : tr('adist.rt.sondage')} lignes={2} attrs={{ 'data-adist-temps-reel': rt === 'joint' ? 'joint' : 'sondage' }}/> : null}
+        {/* (16 déc.) « Le temps réel ne répond pas » était du jargon : une phrase courte (ce qui se passe), le détail et le geste sous « Pourquoi ? ». */}
+        {ordis.niveau === 'allume' && rt !== 'joint' ? <Pourquoi attrs={{ 'data-adist-temps-reel-pq': '' }}><p>{tr('adist.rt.sondagePq')}</p></Pourquoi> : null}
         {/* (28 nov., ext. 5.469) « Ordinateur serveur » : un compte par profil de navigateur, la veille des messages, l'état de chacun. */}
-        {onNav ? <Rangee icone={<Icon name="ordi" size={22}/>} titre={tr('nav.serveur')} fin="chevron" onClick={() => { try { onNav('serveur'); } catch (_) {} }} attrs={{ 'data-adist-serveur': '' }}/> : null}
+        {onNav ? <Rangee icone={<Icon name="ordi" size={22}/>} titre={tr('nav.serveur')} sousTitre={ordis.niveau === 'aucun' ? tr('br.ordi.aucun') : ''} fin="chevron" onClick={() => { try { onNav('serveur'); } catch (_) {} }} attrs={{ 'data-adist-serveur': '', ...(ordis.niveau === 'aucun' ? { 'data-adist-ordi': 'aucun' } : {}) }}/> : null}
         {/* (1er déc., brancher-vrm) Le détail (versions, veille, réglages de Windows et du Mac) : sous « Pourquoi ? ». */}
         <Pourquoi libelle={tr('adist.guide.titre')} attrs={{ 'data-adist-guide': '' }}>
           {ordis.niveau === 'aucun' ? <p>{tr('br.ordi.aucunPourquoi')}</p> : null}
@@ -794,7 +890,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
 
       <Groupe titre={tr('adist.groupe.file')} attrs={{ 'data-adist-groupe': 'file' }}>
         <div className="n-adist-segment">
-          <Segmente forme="pilules" libelle={tr('adist.groupe.file')} valeur={seg} onChange={setSeg} options={['attente', 'cours', 'fait', 'refuse'].map((k) => ({ cle: k, libelle: tr('adist.file.' + k), n: g[k].length || undefined, attrs: { 'data-adist-seg': k } }))}/>
+          {/* (14 déc.) le segmenté (4 choix à parts égales) au lieu d'une rangée de pilules qui débordait de sa carte (« Refusé » coupé) */}
+          <Segmente libelle={tr('adist.groupe.file')} valeur={seg} onChange={setSeg} options={['attente', 'cours', 'fait', 'refuse'].map((k) => ({ cle: k, libelle: tr('adist.file.' + k), n: g[k].length || undefined, attrs: { 'data-adist-seg': k } }))}/>
         </div>
         {file === undefined ? <Attente forme="rangees" n={2}/> : !liste.length ? <Rangee titre={tr('adist.file.vide')} attrs={{ 'data-adist-file-vide': seg }}/>
           : liste.slice(0, 40).map((c) => {
@@ -823,6 +920,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         pied={<Bouton variante="plein" onClick={() => { const a = aAnnuler; setAAnnuler(null); annuler(a.id); }} attrs={{ 'data-adist-annuler': '' }}>{tr('adist.annulerGeste')}</Bouton>}>
         {aAnnuler ? <Groupe><Rangee titre={phraseEtat(aAnnuler, ordis, maintenant).texte} lignes={2}/></Groupe> : null}
       </Feuille>
+      <FeuilleCompteMail compte={compteMail} comptesVinted={Array.isArray(comptesVinted) ? comptesVinted : []} emails={mails.emails} onFermer={() => setCompteMail(null)} onChoix={choixMail}/>
       <FeuilleAjout ouverte={ajoutOuvert} onFermer={() => setAjoutOuvert(false)} onAjouter={ajouterCompteIci}/>
       <FeuilleConnecter compte={aConnecter} propositions={propositionsCompte(aConnecter, toutes)} horsOffre={aConnecter ? horsOffreDe(aConnecter) : false}
         onFermer={() => setAConnecter(null)} onRetirer={retirerCompteIci} onConfirmer={confirmerCompteIci}/>

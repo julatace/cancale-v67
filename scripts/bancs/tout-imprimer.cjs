@@ -141,7 +141,11 @@ async function scenario(b, nom, vue, LIGNES) {
   await pg.waitForTimeout(800);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `tout-imprimer-${nom}-colis.png`) });
   const natif = await pg.$('[data-vn-plein]');
-  if (natif) { await pg.click('[data-vn-plus]').catch(() => {}); await pg.waitForSelector('[data-lot-ouvrir="1"]', { timeout: 5000 }).catch(() => {}); }
+  // (12 déc., ci-sante) Au téléphone (v4, 9 déc.), le « ⋯ » de Ventes n'est plus dans la rangée des pilules : c'est le rond « ⋯ » de la
+  // barre du haut (`data-n-coque-plus`, il envoie `vrm:v4-plus`, Ventes ouvre SA feuille, avec « Bordereaux » = `data-lot-ouvrir`).
+  // Le banc cliquait un `[data-vn-plus]` absent à 390 (30 s d'attente, puis « A » rouge sous WebKit à chaque PR) : même geste, le vrai bouton.
+  const plus = natif ? ((await pg.$('[data-vn-plus]')) ? '[data-vn-plus]' : '[data-n-coque-plus]') : null;
+  if (natif) { await pg.click(plus, { timeout: 10000 }).catch(() => {}); await pg.waitForSelector('[data-lot-ouvrir="1"]', { timeout: 5000 }).catch(() => {}); }
   const btn = await pg.$(natif ? '[data-lot-ouvrir="1"]' : 'button[data-lot-ouvrir="1"]');
   const vis = natif ? await natif.isVisible() && !!btn : (btn ? await btn.isVisible() : false);
   dit(vis, `${nom} : A « Tout imprimer » est VISIBLE dans À envoyer`);

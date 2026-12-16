@@ -1467,7 +1467,7 @@ function suiviLieuDe(o) {
     if (d) { rue = rue || d.rue; cp = cp || d.cp; ville = ville || d.ville; }
   } else if (typeof adr === 'string') {
     const t = suiviTexteLieu(adr, 160).replace(/[,\s]+(?:France|FR)$/i, '');
-    const m = /^(.*?)[,\s]+(\d{5})\s+([A-Za-zÀ-ÿ'’ -]{2,40})$/.exec(t);
+    const m = /^(.*?)[,\s]+(\d{5})[,\s]+([A-Za-zÀ-ÿ'’ -]{2,40})$/.exec(t);   // 5.645 : « LE PORTAIL, 35350, SAINT MELOIR » (virgule après le code postal)
     if (m) { rue = rue || m[1].replace(/[,\s]+$/, ''); cp = cp || m[2]; ville = ville || m[3].trim(); }
     else if (t && !rue) rue = t;
   }
@@ -1559,10 +1559,16 @@ function nettoyerRelaisSuivi(r) {
   //     rangé par le chemin existant (la conversation), rien de plus.
   // C'est le fond qui décide si la transaction est un ACHAT de CE compte
   // (identité) ; une vente n'y laisse que sa forme.
+  // ⚠️ 5.645 (13 déc., Julien : « l'extension doit pouvoir s'adapter toute seule à tout type de changement ») MESURÉ : la
+  //    page « Détails » d'un achat lit maintenant `api.vinted.fr/escrow-order-fulfilment/app/v1/escrow_orders/{id}/shipment`
+  //    (point dans un objet `pickup_point {name, address}`) ; l'ancienne `/api/v2/escrow_orders/{id}/shipment` rend le point
+  //    à `null` ⇒ 0 point rangé sur 53 achats suivis. Les adresses sont reconnues par leur FIN (quel que soit le préfixe, la
+  //    version ou l'hôte vinted) : une nouvelle adresse de Vinted qui garde ces mots est suivie sans mise à jour, et le point
+  //    est cherché par le SENS des clés (`relaisDestination`), pas par leur nom exact.
   const RE_SUIVI = [
-    [/^\/api\/v\d+\/transactions\/(\d{4,20})\/shipment\/journey_summary\/?$/, 'journey'],
-    [/^\/api\/v\d+\/escrow_orders\/(\d{4,20})\/shipment\/?$/, 'escrow'],
-    [/^\/api\/v\d+\/transactions\/(\d{4,20})\/shipment\/parcel_collection_code\/?$/, 'code'],
+    [/\/transactions\/(\d{4,20})\/shipment\/journey[_-]?summary\/?$/, 'journey'],
+    [/\/escrow[_-]orders\/(\d{4,20})\/shipment(?:[_-]?journey)?\/?$/, 'escrow'],
+    [/\/transactions\/(\d{4,20})\/shipment\/parcel[_-]?collection[_-]?code\/?$/, 'code'],
   ];
   // `transaction_id` à la racine ou un niveau plus bas : une IDENTITÉ lue dans la
   // réponse (l'identifiant d'une commande « escrow » n'est peut-être pas celui de
@@ -1628,6 +1634,9 @@ function nettoyerRelaisSuivi(r) {
         if (typeof j.message_code === 'string' && typeof j.code === 'number' && j.code !== 0) return;   // un refus de Vinted n'est pas une forme
         if (typeof j.code === 'string' && j.code && Object.keys(j).every((k) => /^(code|message|message_code|errors|error|status|details)$/.test(k))) return;   // 5.246 : refus à code texte (« UNAUTHORIZED »)
         const msg = { kind: 'suivi', quoi, id, forme: formeSuivi(j) };
+        // 5.645 : L'ADRESSE que la page vient de lire (hôte + chemin, l'identifiant remplacé par {id} — jamais une valeur) : le
+        //    fond l'APPREND si elle a donné un point, et relit ensuite par la même adresse que la page (`modeleExpedition`).
+        if (quoi === 'escrow') { const ch = U.pathname.replace('/' + id + '/', '/{id}/'); if (ch !== U.pathname && /^\/[A-Za-z0-9_\/{}.-]{1,120}$/.test(ch)) msg.modele = { hote: U.hostname, chemin: ch }; }
         // 5.495 (2 déc., Julien : « l'extension doit capter tout ça ») LE CODE DE RETRAIT que la page reçoit quand il ouvre SA
         // commande (`…/shipment/parcel_collection_code`, forme MESURÉE le 14 nov. : `parcel_collection_code.code` texte et
         // `.image_url` texte). Le code (lettres et chiffres, 3 à 24) et le lien de l'image du QR fournie (https) seulement ;

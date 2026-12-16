@@ -326,6 +326,15 @@
   [data-n-case-attente] > .n-case:disabled + .n-case-dessin { border-style: solid; opacity: 1; }
   .n-case:focus-visible + .n-case-dessin { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .n-rangee-fin { flex: 0 0 auto; display: flex; align-items: center; color: var(--n-encre-3); }
+  /* (12 déc., une-verite — décision de Julien, « Mes comptes ») Rangée qui OUVRE + interrupteur À PART : le bouton couvre tout le corps
+     sauf l'interrupteur, qui a sa propre cible de 44 × 44 (un toucher de la rangée ne le change jamais). */
+  .n-rangee-corps[data-n-a-part] { padding: 0; gap: 0; }
+  .n-rangee-ouvre { appearance: none; -webkit-appearance: none; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; align-self: stretch;
+    min-height: var(--n-cible); margin: 0; padding: 8px 4px 8px 12px; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; }
+  .n-rangee-ouvre:focus-visible { outline: 2px solid var(--n-teinte, currentColor); outline-offset: -2px; }
+  .n-rangee-bascule { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; align-self: stretch; padding: 0 12px 0 4px; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; }
   .n-rangee-fin .n-rangee-chevron { margin-inline-end: -4px; }
   .n-rangee-coche { color: var(--n-accent); }
   .n-rangee-corps[aria-disabled="true"] { cursor: default; }

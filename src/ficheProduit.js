@@ -355,7 +355,10 @@ export function articleFiche(p, o = {}) {
     if (meme) { try { siVendue = o.siVendue(enL[0].prix, achat) || null; } catch (_) { siVendue = null; } }
     else if (enL.every((x) => x.prix != null)) siVendue = { etat: 'prix', prix: null, benefice: null, raison: 'en ligne deux fois, à deux prix' };
   }
-  const q = { ...p, etat: p.etat === 'rien' && sites.length ? 'trouve' : p.etat, titre: p.titre || (premier && premier.titre) || '', photo: p.photo || (premier && premier.photo) || null,
+  // (12 déc., lot vestiaire) Aucune annonce en ligne ni vendue (un article Vestiaire en attente de validation, à corriger, refusé…) :
+  // le titre et la photo de SON annonce encore là (`o.sitesAutres`, même N°, par identité) plutôt que « Sans titre ».
+  const autre = (Array.isArray(o.sitesAutres) ? o.sitesAutres : []).find((x) => x && (x.titre || x.photo)) || null;
+  const q = { ...p, etat: p.etat === 'rien' && sites.length ? 'trouve' : p.etat, titre: p.titre || (premier && premier.titre) || (autre && autre.titre) || '', photo: p.photo || (premier && premier.photo) || (autre && autre.photo) || null,
     resume: { ...r0, achat, siVendue } };
   const action = actionFiche(q, { sites, etat: o.etat || null, ...(o.action || {}) });
   const dispo = { ...(o.dispo || {}), sites, action: action && action.sorte };

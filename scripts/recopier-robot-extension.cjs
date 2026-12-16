@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  LE PETIT ROBOT DE L'EXTENSION DANS L'APP (11 déc., robot-conseiller) — une COPIE refabriquée, jamais à la main.
+//  LE PETIT ROBOT DE L'EXTENSION DANS L'APP (11 déc., robot-conseiller ; rétabli le 14 déc. pour « Reconnu par VRM », filigrane-dossiers) — une COPIE refabriquée.
 //  Julien : « fais un robot qui conseille » — « Oui sur toute l'app » ; le robot DÉJÀ dessiné dans l'extension
 //  (vinted-sync-extension/vrm-capte.js, 5.594 `captevol` : « il est pas mal, il donne plus d'informations »).
 //  La SOURCE est le `<svg class="tete" …>` de vrm-capte.js : ce script en tire le dessin TEL QUEL (mêmes formes,

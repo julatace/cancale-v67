@@ -203,7 +203,7 @@ async function scenarioB(nav, W, theme) {
   const s = await pg.evaluate(() => ({ puces: [...document.querySelectorAll('[data-choix-compte-uid]')].map((x) => x.dataset.choixCompteUid + ':' + x.getAttribute('aria-checked')),
     adresse: (document.querySelector('[data-relier-compte-adresse]') || {}).textContent, verif: (document.querySelector('[data-relier-verif]') || {}).dataset?.relierVerif, roue: document.querySelectorAll('[data-parcours-adresse] .vrm-pv-roue, [data-parcours-adresse] .n-relier-roue').length }));
   dit(s.puces.includes('222:true') && s.adresse === ADR_B, `${T} le compte (puce cochée) et sa boîte, à copier`, JSON.stringify(s));
-  await suivant(pg); await suivant(pg); await suivant(pg); await suivant(pg);   // icloud.1-3 → essai
+  await suivant(pg); await suivant(pg); await suivant(pg); await suivant(pg); await suivant(pg);   // icloud.1-4 → essai (13 déc. : + l'étape des transporteurs)
   await attendre(400);
   const v = await pg.evaluate(() => ({ e: (document.querySelector('[data-parcours-adresse]') || {}).dataset?.ecran, verif: (document.querySelector('[data-relier-verif]') || {}).dataset?.relierVerif, roue: document.querySelectorAll('[data-parcours-adresse] .vrm-pv-roue').length }));
   dit(v.e === 'essai' && v.verif === 'attente' && v.roue === 0, `${T} la vérification du compte, à l'essai : calme, sans roue qui tourne`, JSON.stringify(v));
@@ -326,7 +326,7 @@ async function scenarioD(nav, etat) {
     dit(Object.entries(d).every(([a, x]) => m.messagerieDeDomaine(a) === x) && m.messagerieDetectee(['x@privaterelay.appleid.com', 'y@gmail.com', 'z@orange.fr', 'w@gmail.com']) === 'gmail', 'règle : la messagerie par le DOMAINE seul (jamais par ressemblance)');
     dit(m.FOURNISSEURS.every((f) => f.pas.length <= 3 && f.pas.every((p) => p.t.split(/\s+/).length <= 12)), 'règle : 3 pas au plus par messagerie, 12 mots au plus par pas');
     const R = await import('file://' + path.join(__dirname, '..', '..', 'src', 'relierMaBoite.js'));
-    dit(Object.values(R.ETAPES_MESSAGERIE).every((l) => l.length >= 2 && l.length <= 4 && l.every((e) => e.scene)) && R.ETAPES_MESSAGERIE.icloud.length === 3, 'règle : 2 à 4 étapes par messagerie, chacune avec sa capture dessinée');
+    dit(Object.values(R.ETAPES_MESSAGERIE).every((l) => l.length >= 2 && l.length <= 4 && l.every((e) => e.scene)) && R.ETAPES_MESSAGERIE.icloud.length === 4, 'règle : 2 à 4 étapes par messagerie, chacune avec sa capture dessinée');
   });
   await new Promise((r) => NV.srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined), args: ['--use-angle=swiftshader', '--no-sandbox'] });

@@ -6,7 +6,7 @@
 // Refaite à l'identité EN SERVICE de l'app (src/natif/jetons.css, 26 nov. : CLAIR = monochrome,
 // blanc pur, cartes #F3F3F3, encre noire ; SOMBRE = graphite #22262B, cartes #2E3339, accent vert) :
 //   1. le PREMIER ÉCRAN : pour qui, la phrase, ce qu'elle couvre, UN bouton plein
-//      (« Essayer gratuitement · 7 jours »), « Voir en exemple » (la vraie app, données
+//      (« Essayer gratuitement · 3 jours » — durée : ESSAI_JOURS), « Voir en exemple » (la vraie app, données
 //      inventées, sans compte), le prix, le prérequis — et l'app d'aujourd'hui (mode
 //      exemple) à l'écran, au téléphone comme à l'ordinateur, avec un mouvement léger ;
 //   2. SIX BÉNÉFICES, courts, chacun montré : numéros, bordereaux, retraits, bénéfice réel,
@@ -33,7 +33,7 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRO_OUVERT, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
+import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRO_OUVERT, COMPTE_SUP_OUVERT, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
 // (9 nov.) Deux offres : Solo (un compte vendeur par plateforme + comptes d'achat) et Pro (les ventes de tous les comptes).
 import { OFFRES, prixCompteSupTexte } from '../api/_lib/plan-offres.js';   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
 import { useMoinsDeMouvement, useSansSouris } from './accueil-media.js';
@@ -244,7 +244,9 @@ export default function Accueil({ onEntrer }) {
   const connexion = (extra) => (
     <a href={hrefConnexion} className="av-lien" onPointerEnter={prepare} onFocus={prepare} onClick={entrer('in')} {...extra}>{tr('auth.titre.in')}<span aria-hidden="true">›</span></a>
   );
-  const ligneEssai = tr('accueil.essai', { n: ESSAI_JOURS });
+  // (12 déc., premier-contact — revue externe) « Gratuit pour l'instant » et « N jours d'essai gratuit » côte à côte se
+  // contredisaient : tant que l'accès est offert, l'essai est dit pour ENSUITE.
+  const ligneEssai = ACCES_OFFERT ? tr('accueil.essaiEnsuite', { essai: tr('accueil.essai', { n: ESSAI_JOURS }) }) : tr('accueil.essai', { n: ESSAI_JOURS });
   // La liste des navigateurs : la phrase française de la règle (« … ou Vivaldi ») ; ailleurs, la
   // même liste jointe dans la langue (Intl.ListFormat), les noms jamais traduits.
   const navsOrdi = langue === 'fr' ? NAVS_ORDI : listeDansLaLangue(SERVIS.ordinateur, langue);
@@ -425,7 +427,9 @@ export default function Accueil({ onEntrer }) {
                   <div className="av-montant"><b>{prixLu(prix)}</b><span>{tr('accueil.prix.parMois')}{ouvert ? '' : tr('accueil.offres.bientot')}</span></div>
                   <p data-offre-phrase={cle}>{tr(`accueil.offre.${cle}.court`)}</p>
                   {/* (13 nov., lot 56) Plusieurs comptes Vinted dès Solo : le supplément (une valeur, plan-regle.js). */}
-                  {cle === 'solo' && <p className="av-supplement" data-solo-supplement="">{langue === 'fr' ? OFFRES.solo.supplement : tr('accueil.offre.solo.supplement').replace('{prix}', prixCompteSupTexte())}</p>}
+                  {/* (12 déc., premier-contact — revue externe) Le compte de plus n'est pas encore vendu (prix à confirmer, aucun prix Stripe :
+                      docs/passation/2026-11-13-lot5658.md) : « bientôt », comme Pro — jamais une promesse de ce qui ne s'achète pas. */}
+                  {cle === 'solo' && <p className="av-supplement" data-solo-supplement="">{(langue === 'fr' ? OFFRES.solo.supplement : tr('accueil.offre.solo.supplement').replace('{prix}', prixCompteSupTexte())) + (COMPTE_SUP_OUVERT ? '' : tr('accueil.offres.bientot'))}</p>}
                 </article>
               ))}
             </div>

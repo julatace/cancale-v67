@@ -119,7 +119,7 @@ export default {
   "eimp.pub.refus": "eBay a refusé : {raison}",
   "eimp.pub.lecture": "Envoi pas préparé : réessaie.",
   "eimp.fete.titre": "Ta première vente eBay !",
-  "eimp.fete.recu": "Ce qu'eBay te verse pour cette vente.",
+  "eimp.fete.recu": "Ce que tu reçois d’eBay pour cette vente.",
   "eimp.fete.etiquette": "Imprimer l'étiquette eBay",
   "eimp.fete.plusTard": "Plus tard",
   "eimp.fete.port": "Étiquette fournie par eBay, jamais achetée par VRM.",

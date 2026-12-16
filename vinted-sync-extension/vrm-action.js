@@ -28,6 +28,10 @@
   const U = globalThis.VRM_UI;
   if (!U) return;
   const T = U.T, esc = U.esc;
+  // 5.642 (12 déc., Julien : « comme Vinted ») : le même écran dessine l'envoi aux j'aime sur vestiairecollective.com ;
+  //    son état est rangé à part (`vrmActionVc`, posé par le fond), jamais celui de Vinted.
+  const SUR_VC = /(^|\.)vestiairecollective\.com$/i.test(location.hostname);
+  const CLE_ACTION = SUR_VC ? 'vrmActionVc' : 'vrmActionEnCours';
 
   const hote = document.createElement('div');
   hote.id = 'vrm-action';
@@ -382,12 +386,16 @@
   const NOMS = { favoris: 'a_favoris', republier: 'a_republier', baisse: 'a_baisse', offres: 'a_offres', apresvente: 'a_apresvente', supprimer: 'a_supprimer', masquer: 'm3_a_masquer', deposer: 'a_deposer' };   // 5.410.4 · 5.423 · 5.429 : le dépôt des brouillons préparés
   const QUOI = { ouverture: 'q_ouverture', sorte: 'q_sorte', heure: 'q_heure', jour: 'q_jour', rythme: 'q_rythme', 'autre-compte': 'q_autre', serie: 'q_serie', rodage: 'q_rodage', espace: 'q_espace', calme: 'q_calme' };
   function compte(a) { return a.total > 0 ? T('f_sur', { n: Number(a.fait) || 0, total: Number(a.total) }) : T('a_faites', { n: Number(a.fait) || 0 }); }
-  const vinted = (u) => u && /^https:\/\/[\w.-]*vinted\.net\//.test(String(u));
+  const vinted = (u) => u && (/^https:\/\/[\w.-]*vinted\.net\//.test(String(u)) || (SUR_VC && /^https:\/\/images\.vestiairecollective\.com\//.test(String(u))));
   const photoHtml = (it, n) => `${vinted(it.photo) ? `<img src="${esc(it.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="ph" aria-hidden="true"></span>'}${n ? `<div class="etq">${n}</div>` : ''}`;
   // 5.551 : la progression en segments (un par article, ≤ 30), le fait plein, celui en cours animé — rendu seulement.
   const segsHtml = (a) => (U.segs ? U.segs(a.fait, a.total) : '');   // 5.551 : la progression en segments (vrm-ui.js)
   const suiteHtml = (a) => {
     const prochain = Number(a.prochain) > Date.now() ? Number(a.prochain) : 0;
+    // 5.642 (Julien : « informer que VRM publiera ensuite le brouillon », « pas laisser aller sur Vinted en attendant ») :
+    //    le brouillon attend SA mise en ligne — l'heure dite, le compte à rebours, l'écran reste.
+    if (a.attente === 'publication' && Number(a.prochain) > 0) return `<b data-action-pub="${Number(a.prochain)}">${esc(T('a_pub_attente', { h: hm(Number(a.prochain)) }))}</b>`
+      + (prochain ? ` · <span data-action-dans="${prochain}" data-dans-cle="a_pub_dans">${esc(T('a_pub_dans', { dans: U.duree(prochain - Date.now()) }))}</span>` : ` · ${esc(T('a_pub_maintenant'))}`);
     return a.enCours ? esc(T('a_en_cours')) : prochain ? `<b data-action-dans="${prochain}">${esc(T('a_ensuite', { dans: U.duree(prochain - Date.now()) }))}</b>${QUOI[a.quoi] ? ' · ' + esc(T(QUOI[a.quoi], { n: Number(a.limite) > 0 ? Number(a.limite) : 15 })) : ''}` : esc(T('a_en_cours'));
   };
   const suivantsHtml = (a) => {
@@ -411,7 +419,7 @@
   //    sa dernière preuve, puis la file de VRM passe en pause (« Reprendre » dans le panneau). L'état se lit dans
   //    chrome.storage.local (`vrmFile.pause`), jamais deviné. Et la phrase d'un nouvel essai (page pas prête).
   let filePause = '', pauseEnVol = false;
-  const lireFilePause = () => { try { chrome.storage.local.get('vrmFile', (g) => { void chrome.runtime.lastError; const p = g && g.vrmFile && g.vrmFile.v === 1 ? String(g.vrmFile.pause || '') : ''; if (p !== filePause) { filePause = p; pauseEnVol = false; racine.removeAttribute('data-hb'); if (vue === 'plein') lotVu = ''; if (action) rendre(); } }); } catch (_) {} };
+  const lireFilePause = () => { if (SUR_VC) { filePause = ''; return; } try { chrome.storage.local.get('vrmFile', (g) => { void chrome.runtime.lastError; const p = g && g.vrmFile && g.vrmFile.v === 1 ? String(g.vrmFile.pause || '') : ''; if (p !== filePause) { filePause = p; pauseEnVol = false; racine.removeAttribute('data-hb'); if (vue === 'plein') lotVu = ''; if (action) rendre(); } }); } catch (_) {} };
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmFile) lireFilePause(); }); } catch (_) {}
   const pauseBoutonHtml = () => (filePause ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol ? ' disabled' : ''}>${esc(T('q7_pause_apres'))}</button>`);
   const pauseDitHtml = () => (filePause === 'apres' ? `<div class="dit" role="status" data-pause-dit="apres">${esc(T('q7_pause_attente'))}</div>` : filePause === 'oui' ? `<div class="dit" role="status" data-pause-dit="oui">${esc(T('q7_pause_oui'))}</div>` : '');
@@ -444,7 +452,7 @@
   function tourHorloge() {
     let l = []; try { l = [...racine.querySelectorAll('[data-action-dans]')]; } catch (_) { l = []; }
     let echu = 0;
-    for (const el of l) { const t = Number(el.getAttribute('data-action-dans')); if (!(t > 0)) continue; if (t <= Date.now()) { echu = Math.max(echu, t); continue; } const x = T('a_ensuite', { dans: U.duree(t - Date.now()) }); if (el.textContent !== x) el.textContent = x; }
+    for (const el of l) { const t = Number(el.getAttribute('data-action-dans')); if (!(t > 0)) continue; if (t <= Date.now()) { echu = Math.max(echu, t); continue; } const x = T(el.getAttribute('data-dans-cle') || 'a_ensuite', { dans: U.duree(t - Date.now()) }); if (el.textContent !== x) el.textContent = x; }
     // 5.473 : le compte à rebours de la reprise d'une pause (Vinted, plafond) ; à l'heure, « reprise… » et l'état est relu.
     let lr = []; try { lr = [...racine.querySelectorAll('[data-action-reprise]')]; } catch (_) { lr = []; }
     for (const el of lr) { const t = Number(el.getAttribute('data-action-reprise')); if (!(t > 0)) continue; if (t <= Date.now()) { echu = Math.max(echu, t); const x = T('fp_reprise'); if (el.textContent !== x) el.textContent = x; continue; } const x = T('fp_dans', { dans: U.duree(t - Date.now()) }); if (el.textContent !== x) el.textContent = x; }
@@ -617,7 +625,7 @@
     // ⚠️ 5.520 (Julien, 3 déc. : « pas de bouton redémarrer ») : plus jamais d'attente « Tout arrêter » — le fond FINIT l'envoi,
     //    et son « Envoyer » suivant part toujours. Plus de « Reprendre l’envoi » (5.517).
     const gestes = filePause === 'oui' ? `<button class="vu-btn vu-plein" data-fav-reprendre>${esc(T('a_reprendre'))}</button>`
-      : parAutre ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol || filePause === 'apres' ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>${esc(filePause === 'apres' ? T('fa_pause_apres') : T('fp_mettre_pause'))}</button>`;
+      : parAutre || SUR_VC ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol || filePause === 'apres' ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>${esc(filePause === 'apres' ? T('fa_pause_apres') : T('fp_mettre_pause'))}</button>`;
     return `<div class="voile fav" data-action-plein data-action-fav data-lot="${esc(lotDe(a))}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
       + favCoursHtml(a, it)
       + `${favPauseHtml(a)}<div class="fav-prog">${chiffres}${finEstHtml(a)}${total && U.segs ? U.segs(total - (Number(c.reste) || 0), total) : ''}${total ? U.barre(pc) : ''}</div>${liste}`
@@ -865,6 +873,7 @@
   }
   // Le N° de l'article en cours : la règle des numéros de la page (le compte de l'onglet seul).
   function chercherNum(id) {
+    if (SUR_VC) return;   // 5.642 : la règle des N° de cette fonction est celle de Vinted
     if (!id || numPour === id) return;
     numPour = id; num = '';
     try { chrome.runtime.sendMessage({ action: 'numeros', items: [id] }, (r) => { void chrome.runtime.lastError; const v = r && r.ok && r.items && r.items[id]; num = v ? String(v.numero || v.num || v) : ''; if (num && !/^[\w-]{1,12}$/.test(num)) num = ''; if (action) rendre(); }); } catch (_) {}
@@ -900,12 +909,13 @@
   function relireLocal() {
     if (!action) return;
     try {
-      chrome.storage.local.get('vrmActionEnCours', (g) => {
+      chrome.storage.local.get(CLE_ACTION, (g) => {
         void chrome.runtime.lastError;
-        const a = g && g.vrmActionEnCours;
+        const a = g && g[CLE_ACTION];
         if (!a || a.v !== 1 || String(a.uid) !== String(action.uid)) return;
         // 5.583 : la règle du fond (`actionVivante`) : un geste « en cours » sans pouls depuis 60 s est mort ; sinon 3 min.
-        const frais = Date.now() - Number(a.maj || 0) < (a.enCours === true ? MUET_MS : FRAIS_MS);
+        // 5.642 : le brouillon qui attend SA mise en ligne vit jusqu'à l'heure prévue (+5 min), comme au fond.
+        const frais = a.attente === 'publication' && Number(a.prochain) > 0 ? Date.now() < Number(a.prochain) + 5 * 60000 : Date.now() - Number(a.maj || 0) < (a.enCours === true ? MUET_MS : FRAIS_MS);
         appliquer(Object.assign({}, a, { actif: a.actif === true && frais }), true);
       });
     } catch (_) {}
@@ -920,7 +930,7 @@
       });
     } catch (_) { relireLocal(); }
   }
-  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmActionEnCours) lire(); }); } catch (_) {}
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch[CLE_ACTION]) lire(); }); } catch (_) {}
   // Vinted qui parle se regarde en continu (la présence seulement) ; le document réécrit par Vinted
   // (route SPA, hydratation) ⇒ le MÊME hôte se raccroche, le verrou se repose.
   try {

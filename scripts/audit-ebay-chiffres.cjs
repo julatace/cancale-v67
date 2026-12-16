@@ -77,7 +77,7 @@ async function juger(R, mut, journal = true) {
   const e = (v, c = 'EUR') => ({ value: String(v), currency: c });
   const cmd = (id, o) => ({ orderId: id, orderPaymentStatus: 'PAID', creationDate: '2026-11-05T10:00:00Z', paymentSummary: { totalDueSeller: e('105.00') }, totalMarketplaceFee: e('5.00'), lineItems: [{ legacyItemId: '1100000' + id.slice(-3), title: 'Baskets inventées ' + id }], ...o });
   const ebay = [
-    cmd('E-001', { creationDate: '2026-10-28T10:00:00Z', _versementEbay: '2026-11-02' }),                                    // vendue oct., VERSÉE nov. ⇒ nov.
+    cmd('E-001', { creationDate: '2026-11-28T10:00:00Z', _versementEbay: '2026-12-02' }),                                    // vendue nov., VIRÉE vers la banque en déc. ⇒ nov. (15 déc. : le virement ne date rien)
     cmd('E-002', { paymentSummary: { totalDueSeller: e('60.10') }, totalMarketplaceFee: e('7.33') }),                       // datée à la commande (nov.)
     cmd('E-003', { creationDate: '2026-11-30T23:30:00Z' }),                                                                  // 0 h 30 à Paris : décembre
     cmd('E-004', { orderPaymentStatus: 'PARTIALLY_REFUNDED' }),                                                              // à part, mois pas su
@@ -110,7 +110,7 @@ async function juger(R, mut, journal = true) {
   }
   const Rn = C.releveMoisEbay({ decl: declEbay, ym: '2026-11', finances, publie: C.partPubliee(ligne, '2026-11'), ymDe: ctx.ymDeTs });
   const ids = Rn.lignes.map((l) => l.orderId);
-  dit(ids.includes('E-001') && !ids.includes('E-003') && !ids.includes('E-006') && !ids.includes('E-007') && !ids.includes('E-008'), 'novembre : versée en nov. dedans ; minuit de Paris, annulée, compte écarté, déclarée en déc. dehors', JSON.stringify(ids.filter((x) => !/^E-1/.test(x))));
+  dit(ids.includes('E-001') && !ids.includes('E-003') && !ids.includes('E-006') && !ids.includes('E-007') && !ids.includes('E-008'), 'novembre : vendue en nov. dedans (virée en déc.) ; minuit de Paris, annulée, compte écarté, déclarée en déc. dehors', JSON.stringify(ids.filter((x) => !/^E-1/.test(x))));
   dit(Rn.partiel === true && Rn.aPart.length === 1 && Rn.aPart[0].orderId === 'E-005' && Rn.aPartSansMois === 1, 'autre devise ⇒ à part et NOMMÉE (« au moins ») ; remboursement partiel ⇒ hors de tout mois, dit', JSON.stringify({ p: Rn.partiel, a: Rn.aPart, s: Rn.aPartSansMois }));
   const fraisAtt = Rn.lignes.reduce((t, l) => t + l.cFrais, 0);
   dit(Rn.cFrais === fraisAtt && Rn.cFrais === Math.round(declEbay.lignes.filter((l) => l.plateforme === 'eBay' && l.ym === '2026-11').reduce((t, l) => t + l.frais, 0) * 100), 'frais eBay = les frais LUS que la règle porte sur chaque ligne', String(Rn.cFrais));

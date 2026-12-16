@@ -71,7 +71,7 @@ export function AccueilEbay({ busy = false, onConnecter, passu = false }) {
   return (
     <section className="ecx ecx-accueil" data-ebay-connexion-guidee="" data-ecx="accueil" aria-labelledby="ecx-titre">
       <div className="ecx-heros">
-        <span className="ecx-logo" aria-hidden="true"><LogoSite site="ebay" taille={20}/></span>
+        <span className="ecx-logo" aria-hidden="true"><LogoSite site="ebay" taille={32}/></span>
         <h2 id="ecx-titre" className="ecx-titre">{tr('ecx.titre')}</h2>
         <p className="ecx-phrase">{tr('ecx.phrase')}</p>
       </div>

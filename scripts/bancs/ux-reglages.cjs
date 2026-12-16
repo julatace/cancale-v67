@@ -125,6 +125,16 @@ async function partieP(nav, W, th) {
   dit(vuFait, `${T} P8 puis « Enregistré »`);
   await pg.waitForTimeout(2600);
   dit(await visibles(pg, '[data-statut-reglages]') === 0, `${T} P8 puis plus rien (1,5 s)`);
+  // P9 · (13 déc., vidéo de Julien : à chaque ouverture de Paramètres, « Enregistrement… » apparaissait sans rien toucher et poussait
+  // l'écran de 40 px) une écriture SANS geste de sa part dans l'écran (une écriture de fond : ici le même réglage écrit par un
+  // `.click()` de script, sans toucher ni touche) ne dit RIEN et ne déplace rien ; l'écriture tenue part bien (base.lent).
+  const yAvant = await pg.evaluate(() => { const e = document.querySelector('[data-apparence]'); return e ? Math.round(e.getBoundingClientRect().top) : null; });
+  await pg.evaluate((a) => { const e = document.querySelector(`[data-apparence="${a}"] button, [data-apparence="${a}"]`); if (e) e.click(); }, th);
+  let vuFond = false; const t9 = Date.now();
+  while (Date.now() - t9 < 4000) { if ((await visibles(pg, '[data-statut-reglages="encours"], [data-statut-reglages="enregistre"]')) > 0) { vuFond = true; break; } await pg.waitForTimeout(100); }
+  const yApres = await pg.evaluate(() => { const e = document.querySelector('[data-apparence]'); return e ? Math.round(e.getBoundingClientRect().top) : null; });
+  dit(!vuFond && yAvant != null && yAvant === yApres, `${T} P9 une écriture de fond (aucun geste ici) : rien dit, rien ne bouge`, { vuFond, yAvant, yApres });
+  await pg.waitForTimeout(3000);
   dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close();
 }
@@ -286,8 +296,8 @@ async function partieB(nav, W, th) {
   // animée, « Passer » la fige, « Étape suivante » mène à la suivante pas faite, aucune coche posée par un toucher.
   await o.pg.locator('[data-ux-bd-guider]').first().click().catch(() => {});
   await o.pg.waitForTimeout(900);
-  const acc = await o.pg.evaluate(() => { const f = document.querySelector('[data-acc-feuille]'); const sc = f && f.querySelector('[data-acc-scene]'); return f ? { cle: f.getAttribute('data-acc-feuille'), scene: sc ? sc.getAttribute('data-acc-scene') : '', marches: (f.querySelector('[data-acc-marches]') || {}).childElementCount || 0, geste: !!f.querySelector('[data-acc-geste]') } : null; });
-  dit(!!acc && (acc.cle === 'extension' || acc.cle === 'compte') && !!acc.scene && acc.marches >= 2 && acc.geste, `${T} B6 « Me guider » : la feuille s'ouvre sur l'étape à faire, scène, marches, UN geste`, acc);
+  const acc = await o.pg.evaluate(() => { const f = document.querySelector('[data-acc-feuille]'); const sc = f && f.querySelector('[data-acc-scene]'); return f ? { cle: f.getAttribute('data-acc-feuille'), scene: sc ? sc.getAttribute('data-acc-scene') : '', marches: (f.querySelector('[data-acc-marches]') || {}).childElementCount || 0, geste: !!f.querySelector('[data-acc-geste]'), txt: f.textContent || '' } : null; });
+  dit(!!acc && (acc.cle === 'extension' || acc.cle === 'compte') && !!acc.scene && (acc.cle === 'extension' ? !/Ouvre la boutique|Mode développeur|dézipp|non empaquet/i.test(acc.txt) : acc.marches >= 2) && acc.geste, `${T} B6 « Me guider » : la feuille s'ouvre sur l'étape à faire, scène, marches, UN geste`, acc);
   await capture(o.pg, `b-guide-${W}-${th}`);
   await o.pg.locator('[data-acc-passer]').first().click().catch(() => {});
   await o.pg.waitForTimeout(200);

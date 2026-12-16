@@ -142,7 +142,7 @@ export function identiteEnAttente({ itemId, lecture, codePhoto, ouvertes = [], e
   // l'emporte sur une référence ou un lien qui dirait autre chose : VRM l'a posée lui-même sur CE dossier.
   const parMarqueLue = trouves.find((t) => t.par === 'marque');
   // Seule exception (§5, deux annonces présentes sous un N°) : le N° du dossier déjà porté par une AUTRE annonce présente.
-  if (parMarqueLue) return porteAilleurs(cle(parMarqueLue.fiche.numero)) ? { conflit: true, porte: true } : { fiche: parMarqueLue.fiche, numero: str(parMarqueLue.fiche.numero), par: 'marque' };
+  if (parMarqueLue) return porteAilleurs(cle(parMarqueLue.fiche.numero)) ? { conflit: true, porte: true, fiche: parMarqueLue.fiche } : { fiche: parMarqueLue.fiche, numero: str(parMarqueLue.fiche.numero), par: 'marque' };
   const fiches = new Set(trouves.map((t) => String(t.fiche.id)));
   if (fiches.size > 1) return { conflit: true };
   // Une fiche liée par son LIEN à une AUTRE annonce n'est pas celle-ci, même si sa référence est lue ici.
@@ -213,17 +213,23 @@ export function candidatsEnAttente({ cible = {}, ouvertes = [], prises = new Set
 //   Plus jamais `attendre` (la question « C'est celle-ci ? ») : `candidats` n'est plus lu ici (gardé dans la signature : les
 //   appels existants le passent encore). Une réponse « oui » DÉJÀ donnée avant le 11 déc. reste honorée (son geste passé).
 export const LECTURE_MAX_MS = 72 * 3600e3;   // au-delà, une annonce jamais lue reçoit son N° neuf (dit dans la passation)
-export function attendLecture({ cible = {}, ouvertes = [], lecture, maintenant = Date.now() } = {}) {
+// (14 déc., filigrane-dossiers — src/reconnu/regle.js) `republiables` : Set des id de dossiers marqués dont l'annonce a DISPARU
+// (supprimée, remplacée, pas vendue) — leur republication peut arriver sur N'IMPORTE QUEL compte : ni le compte choisi, ni le
+// lien de l'ancienne annonce ne les écartent (sinon le N° neuf partait avant que l'extension ait lu la marque).
+export function attendLecture({ cible = {}, ouvertes = [], lecture, maintenant = Date.now(), republiables = null } = {}) {
   if (lecture === 'sans') return false;                      // lue en entier, aucun filigrane : un nouvel article
   const t = ms(cible.creeMs);
   if (t == null || maintenant - t > LECTURE_MAX_MS) return false;
+  if (republiables instanceof Set && republiables.size && (ouvertes || []).some((f) => f && republiables.has(String(f.id)) && f.marquees && !f.retireeAt)) return true;
   return (ouvertes || []).some((f) => estEnAttente(f) && f.marquees && !f.retireeAt && !(f.lien && str(f.lien.itemId))
     && (!f.site || f.site === 'vinted') && (!f.compte || !cible.uid || String(f.compte) === String(cible.uid))
     && (ms(f.creeAt) == null || t >= ms(f.creeAt) - AVANCE_POSTE_MS));
 }
 export function decisionEnAttente({ identite, candidats = [], reponse, ouvertes = [], porteAilleurs = () => false, cle = cleDefaut, lire = false } = {}) {
   void candidats;
-  if (identite && identite.conflit) return { action: 'aucune', conflit: true };
+  // (14 déc., filigrane-dossiers) `porte` : la MARQUE désigne un dossier dont le N° est déjà sur une AUTRE annonce présente —
+  // deux annonces actives de la même paire : un conflit à DIRE, jamais un N° neuf (src/reconnu/regle.js).
+  if (identite && identite.conflit) return { action: 'aucune', conflit: true, ...(identite.porte ? { porte: true, fiche: identite.fiche || null } : {}) };
   if (identite && identite.fiche) return { action: 'relier', fiche: identite.fiche, numero: identite.numero, par: identite.par };
   if (reponse && reponse.choix === 'oui' && reponse.fiche) {
     const f = ouvertes.find((x) => String(x.id) === String(reponse.fiche));

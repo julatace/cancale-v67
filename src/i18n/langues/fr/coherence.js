@@ -70,7 +70,7 @@ export default {
     "one": "{n} date impossible",
     "other": "{n} dates impossibles"
   },
-  "coherence.d.dates-impossibles": "Date future, ou versement avant la vente : relis la vente sur Vinted.",
+  "coherence.d.dates-impossibles": "Date future, ou argent reçu avant la vente : relis la vente sur Vinted.",
   "coherence.nom.doublon": "Doublon",
   "coherence.r.doublon": {
     "one": "{n} ligne affichée deux fois",
@@ -111,6 +111,6 @@ export default {
     "one": "{n} incohérence dans tes données",
     "other": "{n} incohérences dans tes données"
   },
-  "fiab.ctl.d.coherence-donnees": "Rien n’a été changé. Ouvre Réglages → Sécurité des données pour le détail.",
+  "fiab.ctl.d.coherence-donnees": "Rien n’a été changé. Ouvre Paramètres → Données → Sécurité des données pour le détail.",
   "fiab.ctl.g.coherence-donnees": "Voir"
 };

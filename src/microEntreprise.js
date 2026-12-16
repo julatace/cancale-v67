@@ -90,7 +90,7 @@ export const caAnnee = (ligne, annee) => {
   if (pasSu.length) raisons.push(`${pasSu.join(' et ')} pas lu${pasSu.length > 1 ? 's' : ''}`);
   if (illisibles) raisons.push(`${illisibles} mois au chiffre illisible`);
   const nAdReste = (ligne.aDater ? Number(ligne.aDater.n) || 0 : 0) - (sur ? sur.n : 0);
-  if (nAdReste > 0) raisons.push(`${nAdReste} vente${nAdReste > 1 ? 's' : ''} sans date de versement`);
+  if (nAdReste > 0) raisons.push(`${nAdReste} vente${nAdReste > 1 ? 's' : ''} sans date de réception`);
   // (1er nov., audits A2/A10) Les ventes dont l'argent ne se lit pas (prix
   // Vinted pas lu, montant Vestiaire pas sûr…) : publiées à part par l'écran
   // Ventes (`nonComptees`), elles font du CA de l'année un MINIMUM, dit.

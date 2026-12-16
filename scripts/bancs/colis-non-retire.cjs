@@ -10,7 +10,8 @@ require('./_porte-banc.cjs');
 //    N2 l'achat que Vinted dit encore « au point relais » mais que le TRANSPORTEUR dit reparti (son n°) : plus « À retirer »,
 //       ni dans le tableau, ni dans les colis à retirer du haut ;
 //    N3 l'achat au point SANS preuve reste à retirer (rien de caché) ;
-//    N4 le bloc « Argent à vérifier » : « remboursement en attente » / « Remboursé » (le remboursé hors du montant) ;
+//    N4 le bloc « Argent à vérifier » : « remboursement en attente » seulement ; (14 déc., Julien : « si c'est marqué remboursé tu
+//       les classes dans achat annulé ») le remboursé PROUVÉ n'y est plus, il est dans « Annulés » (statut de SA ligne au tableau) ;
 //    N5 Autry : le retour REMBOURSÉ (e-mail) quitte « À renvoyer », rangé visible sous « remboursés ou plus anciens ».
 //  `BANC_DIST=<dist d'avant>` pour le juger sur l'ancien build (il DOIT rougir) ; `SHOTS=` les captures.
 // ════════════════════════════════════════════════════════════════════════════
@@ -71,7 +72,8 @@ function baseNR() {
 }
 
 async function monter(nav, W, th, b) {
-  const o = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: W < 600 ? 2 : 1 });
+  // (14 déc.) Achats s'ouvre en « Photos » (v3) : ce banc juge la vue « Liste », celle des captures de Julien.
+  const o = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: W < 600 ? 2 : 1, ls: { vrm_achats_vue: 'tableau', vrm_achats_vue_tel: 'tableau' } });
   await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_tableau_achats'); } catch (_) {} });
   await o.pg.reload({ waitUntil: 'domcontentloaded' });
   await o.pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
@@ -106,31 +108,41 @@ async function monter(nav, W, th, b) {
       }, String(A.autry.tx));
       dit(!RA.dansCartes && RA.anciens >= 1, `N5 Autry remboursé (e-mail du jour) : hors « À renvoyer », rangé sous « remboursés ou plus anciens » (${RA.anciens})`, RA);
       // N4 — « Argent à vérifier » (haut d'Achats) : en attente / remboursé, le remboursé hors du compte.
-      const N = await pg.evaluate(() => ({ etats: [...document.querySelectorAll('[data-non-retire]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-non-retire')),
+      const N = await pg.evaluate(() => ({ txs: [...document.querySelectorAll('[data-reparti-tx]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-reparti-tx')), etats: [...document.querySelectorAll('[data-non-retire]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-non-retire')),
         attente: (document.querySelector('[data-argent-attente]') || {}).textContent || null, total: (document.querySelector('[data-repartis-total]') || { getAttribute: () => null }).getAttribute('data-repartis-total'),
         // Une puce qui chevauche le montant de SA rangée (390 : la phrase entière passait dessus).
         deborde: [...document.querySelectorAll('.vrm-reparti-court')].some((l) => { const m = l.querySelector('.vrm-rpf-montant'); if (!m) return false; const r = m.getBoundingClientRect();
           return [...l.querySelectorAll('.vrm-rpf-puce')].some((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.right > r.left + 1 && q.left < r.right && q.bottom > r.top + 1 && q.top < r.bottom - 1; }); }) }));
-      dit(N.etats.includes('retourne') && N.etats.includes('rembourse'), `N4 « remboursement en attente » et « Remboursé » dits (${N.etats.join(',')})`, N);
-      dit(N.attente === '2' && Number(N.total) === 55, `N4 le remboursé hors du compte et du montant (${N.attente} en attente, ${N.total} €)`, N);
+      dit(N.etats.length > 0 && N.etats.every((e) => e === 'retourne'), `N4 « Argent à vérifier » ne dit que « remboursement en attente », jamais « Remboursé » (${N.etats.join(',')})`, N);
+      dit(N.txs.includes(String(A.transp.tx)) && !N.txs.includes(String(A.remb.tx)) && !N.txs.includes(String(A.nr.tx)),
+        `N4 le reparti en attente y est, le remboursé (e-mail) et l'annulé (\`failed\`) n'y sont plus (${N.txs.join(',')})`, N);
+      dit(N.attente === String(N.txs.length) && Number(N.total) === 24, `N4 le compte et le montant = ce qui attend (${N.attente} en attente, ${N.total} €)`, N);
       dit(!N.deborde, 'N4 aucune puce ne passe sur le montant (390 : la phrase entière passait dessus)', N);
       await pg.screenshot({ path: path.join(SHOTS, `haut-${W}-${th}.png`) });
       if (!tel) {
-        await attendre(pg, (tx) => !!document.querySelector(`[data-achats-tableau] [data-achat-tx="${tx}"]`), 30000, String(A.nr.tx));
-        await pg.waitForTimeout(800);
-        const T = await pg.evaluate((txs) => {
+        const lireT = () => pg.evaluate((txs) => {
           const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
           const o = {};
-          for (const [k, tx] of Object.entries(txs)) { const r = document.querySelector(`[data-achats-tableau] [data-achat-tx="${tx}"]`); o[k] = r && vis(r) ? r.innerText.replace(/\s+/g, ' ').trim() : null; }
+          for (const [k, tx] of Object.entries(txs)) { const r = [...document.querySelectorAll(`[data-tt-ligne="${tx}"], [data-tt-ligne$=":${tx}"], .vrm-buy-row[data-achat-tx="${tx}"]`)].find(vis); o[k] = r ? ((r.getAttribute('data-tt-statut-ligne') || '') + ' · ' + r.innerText.replace(/\s+/g, ' ').trim()) : null; }
           return o;
         }, Object.fromEntries(Object.entries(A).map(([k, x]) => [k, String(x.tx)])));
+        const toutVoir = async () => { for (let i = 0; i < 8 && await pg.evaluate(() => { const v = document.querySelector('[data-tt-voir-plus]'); if (v) v.click(); return !!v; }); i++) await pg.waitForTimeout(500); };
+        await attendre(pg, () => !!document.querySelector('[data-tt-ligne]'), 30000);
+        await toutVoir();
+        await pg.waitForTimeout(800);
+        const T = await lireT();
         dit(T.nr && /Retourn/i.test(T.nr) && !/En route/i.test(T.nr), `N1 « non réclamée » : « Retourné… » (« ${(T.nr || '').slice(0, 110)} »)`, T);
         dit(T.transp && /Retourn/i.test(T.transp) && !/À retirer/i.test(T.transp), `N2 reparti chez le transporteur : « Retourné », plus « À retirer » (« ${(T.transp || '').slice(0, 110)} »)`, T);
         dit(T.point && /À retirer/i.test(T.point), 'N3 au point sans preuve : « À retirer »', T);
+        // N4 — le remboursé PROUVÉ (e-mail, son n°) est dans « Annulés » : la pastille « Annulées », SA ligne au statut « annule ».
+        await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-tt-pilule], button')].find((e) => /^\s*Annul/i.test(e.textContent || '') && e.getClientRects().length); if (b) b.click(); });
+        await pg.waitForTimeout(800); await toutVoir();
+        const TA = await lireT();
+        dit(TA.remb && /^annule\b/.test(TA.remb), `N4 le remboursé est dans « Annulés » (« ${(TA.remb || '').slice(0, 110)} »)`, TA);
         await pg.screenshot({ path: path.join(SHOTS, `tableau-${W}-${th}.png`) });
       } else {
-        const trouve = async (tx) => { for (let i = 0; i < 25; i++) { const okk = await pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"]`); if (e) { e.scrollIntoView({ block: 'center' }); return true; } window.scrollBy(0, 700); document.querySelectorAll('*').forEach((x) => { if (x.scrollHeight > x.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(x).overflowY)) x.scrollTop += 700; }); return false; }, tx); if (okk) return true; await pg.waitForTimeout(250); } return false; };
-        const ligne = (tx) => pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"]`); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }, tx);
+        const trouve = async (tx) => { for (let i = 0; i < 25; i++) { const okk = await pg.evaluate((t) => { const v = document.querySelector('[data-tt-voir-plus]'); if (v) v.click(); const e = document.querySelector(`[data-tt-ligne="${t}"], .vrm-buy-row[data-achat-tx="${t}"]`); if (e) { e.scrollIntoView({ block: 'center' }); return true; } window.scrollBy(0, 700); document.querySelectorAll('*').forEach((x) => { if (x.scrollHeight > x.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(x).overflowY)) x.scrollTop += 700; }); return false; }, tx); if (okk) return true; await pg.waitForTimeout(250); } return false; };
+        const ligne = (tx) => pg.evaluate((t) => { const e = document.querySelector(`[data-tt-ligne="${t}"], .vrm-buy-row[data-achat-tx="${t}"]`); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }, tx);
         await trouve(String(A.nr.tx)); const l1 = await ligne(String(A.nr.tx));
         dit(l1 && /Retourn/i.test(l1) && !/En route/i.test(l1), `N1 tél. : « Retourné… » (« ${(l1 || '').slice(0, 100)} »)`, l1);
         await pg.waitForTimeout(300);

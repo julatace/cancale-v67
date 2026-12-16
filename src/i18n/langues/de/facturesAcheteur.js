@@ -201,7 +201,7 @@ export default {
   "fb.prixPhrase": "Verkaufspreis, ohne Versand.",
   "fb.detailsPourquoi": "Größe und Zustand stammen aus dem Vinted-Verkauf, Marke und Farbe aus deinem Titel. Korrigiere sie bei Bedarf: Ein leeres Feld erscheint nicht auf der Rechnung.",
   "fb.langue.titre": "Sprache der Rechnung",
-  "fb.langue.bi": "Français + {nom}",
+  "fb.langue.bi": "Französisch + {nom}",
   "fb.langue.adresse": "Lieferung: {pays}",
   "fb.langue.vinted": "Käufer auf Vinted: {pays}",
   "fb.langue.vendeur": "Land des Käufers unbekannt: deine Sprache",
@@ -264,5 +264,23 @@ export default {
   "fd.reglage.emailPasSu": "E-Mail dieses Pro-Kontos: vorerst nicht gelesen",
   "fd.reglage.emailPartage": "{a} empfängt auch die Verkäufe von {autre}: VRM rät nicht, es liest das Konto in jeder E-Mail.",
   "fd.reglage.repli": "Solange {quoi} fehlt, wird nichts automatisch gesendet: VRM fragt dich.",
-  "fd.reglage.aucun": "Noch kein Pro-Konto gesehen."
+  "fd.reglage.repliCourt": "Angaben unvollständig: VRM fragt vor dem Senden",
+  "fd.reglage.aucun": "Noch kein Pro-Konto gesehen.",
+  // (14 déc., lot factures-simples) l’état « envoyée le … à … » et le rangement à envoyer / envoyées
+  "fa.etat.envoyeeA": "Gesendet am {date} um {heure}",
+  "fa.rang": "Rechnungen ordnen",
+  "fa.rang.videAEnvoyer": "Keine Rechnung zu senden.",
+  "fa.rang.videEnvoyees": "Noch keine Rechnung gesendet.",
+  "fm.titre": "Die Rechnungs-E-Mail",
+  "fm.intro": "Was der Käufer mit der Rechnung erhält. Leer = der vorgeschlagene Text.",
+  "fm.objet": "Betreff",
+  "fm.texte": "Text",
+  "fm.pasEnregistre": "Nicht gespeichert.",
+  "fm.variables": "Variable einfügen",
+  "fm.defaut": "Vorgeschlagenen Text wiederherstellen",
+  "fm.apercu": "E-Mail-Vorschau",
+  "fm.de": "Von",
+  "fm.pj": "Anhang: {nom}",
+  "fm.modeleRefuse": "Dein gespeicherter Text ist ungültig: Der vorgeschlagene Text wird gesendet.",
+  "fm.apercuAbsent": "Die Vorschau erscheint, sobald dein Profil vollständig ist."
 };

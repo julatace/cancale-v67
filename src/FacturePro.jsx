@@ -30,8 +30,8 @@ import './facture-tva.css';
 import { biL, trad, langueDe, tradDe, paiementDe, morceauxDetails, langueFacture, NOM_LANGUE, LANGUES_FACTURE, marqueDuTitre, couleurDuTitre } from './facturePro/langues.js';   // (1er déc.) la langue par la destination, le détail de l'article
 import { SheetShell } from './composants/SheetShell.jsx';
 import {
-  REGIMES_TVA, FORMES, COULEURS, TAUX_TVA, estSociete, verifierSiret, manquantsVendeur, manquantsVente,
-  contenuFacture, contenuApercu, estTrou, euros, emailValide, LOGO_MAX, MESSAGE_DEFAUT, nomFichier, jourParis,
+  REGIMES_TVA, FORMES, TAUX_TVA, estSociete, verifierSiret, manquantsVendeur, manquantsVente,
+  contenuFacture, contenuApercu, estTrou, euros, emailValide, LOGO_MAX, nomFichier, jourParis,
   adresseVintedLisible, numeroFacture, anneeParis, emailFacture, MENTIONS_OBLIGATOIRES, mentionsManquantes, refusMarge,
 } from './facturePro/regle.js';
 import { preuveAcheteur, phraseRefus, FENETRE_APRES_S, transactionsLues, SELECT_TXN_PREUVE, SELECT_CONV_PREUVE } from './facturePro/rattachement.js';
@@ -44,7 +44,8 @@ import { EnvoiConversation, useVuesLiens, phraseEtat } from './facturePro/EnvoiC
 import { MessageConvReglage, AttenteVentesVinted } from './facturePro/ReglagesConversation.jsx';   // (29 nov., lot factures-acheteur-2)
 import { modeEnvoiCompte, avecModeCompte, remisesAPlusTard, ID_DEMANDES } from './facturePro/modeEnvoi.js';   // (11 déc., lot factures-pro-11dec)
 import ReglageEnvoiComptes from './facturePro/ReglageEnvoiComptes.jsx';
-import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEnvoyer, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES } from './facturePro/envoiAcheteur.js';
+import ReglageEmail from './facturePro/ReglageEmail.jsx';   // (14 déc., lot factures-simples) l'e-mail des factures, à lui
+import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEnvoyer, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES, traceEnvoi, dateHeureEnvoi, rangEnvoi } from './facturePro/envoiAcheteur.js';
 
 // (11 déc., budget-stable) La fiche de facturation partagée (lecture, état, régime de TVA) vit dans ./facturePro/fiche.js :
 // Ma journée lit le régime sans charger ce fichier. Même code, même état (une seule lecture en vol).
@@ -142,7 +143,6 @@ function bloqueEnvoi(cfg, etat) {
 // ── L'APERÇU (le même instantané que le PDF) ────────────────────────────────
 // La facture d'EXEMPLE de « Ma facture » : un acheteur et un article inventés.
 const EXEMPLE = { acheteur: { nom: 'Camille Exemple', adresse: '8 rue des Exemples\n75011 Paris', email: 'camille@exemple.fr' }, designation: 'Nike Air Max 90 — taille 42 (exemple)', centimes: 12950, venteLe: new Date(Date.now() - 2 * 86400000).toISOString(), reference: '0000000000', plateforme: 'Vinted' };
-const initiales = (nom) => String(nom || '').replace(/\b(EI|SARL|SAS|SASU|EURL|SA)\b/g, '').split(/\s+/).filter((m) => /\p{L}/u.test(m)).slice(0, 2).map((m) => m.match(/\p{L}/u)[0].toUpperCase()).join('') || '·';
 const L = (x, k) => (estTrou(x) ? <span key={k} className="vrm-fp-a-trou" data-fp-trou={x.trou}>{x.t}</span> : <span key={k}>{x}</span>);
 export function ApercuFacture({ contenu, provisoire = false, numeroLibelle = '', sensible = false }) {
   if (!contenu) return null;
@@ -154,26 +154,27 @@ export function ApercuFacture({ contenu, provisoire = false, numeroLibelle = '',
   // En-tête de colonne bilingue : le français, puis la traduction dessous (comme le PDF).
   const BH = (fr) => (en && trad(fr, lg) ? <>{fr}<br/><span className="vrm-fp-a-en">{trad(fr, lg)}</span></> : fr);
   return (
-    <div className="vrm-fp-apercu" data-fp-apercu={c.numero} data-fp-trous={trous} data-fp-langue={en ? `fr-${lg}` : 'fr'} style={{ '--fp-accent': c.couleur }}>
-      {/* (1er déc.) Le même dessin que le PDF : bandeau de SA couleur, bloc de marque (logo, sinon ses initiales). */}
-      <div className="vrm-fp-a-bandeau" aria-hidden="true"/>
+    <div className="vrm-fp-apercu" data-fp-apercu={c.numero} data-fp-trous={trous} data-fp-langue={en ? `fr-${lg}` : 'fr'} data-fp-dessin="carre">
+      {/* (14 déc. — Julien : « beaucoup plus carré, beaucoup plus simple ») Le même dessin que le PDF : noir sur blanc, une
+          police, une grille — titre et n° à gauche, les dates en tableau à droite ; vendeur | client ; le tableau entre deux
+          filets ; « PAYÉE » dans un cadre droit ; toutes les mentions. Plus de bandeau, d'initiales ni de cases colorées. */}
       <div className="vrm-fp-a-tete">
-        {c.logo ? <img src={c.logo} alt="" className="vrm-fp-a-logo"/> : <span className="vrm-fp-a-marque"><span className="vrm-fp-a-ini" aria-hidden="true">{initiales(c.vendeur.nom)}</span><b>{estTrou(c.vendeur.nom) ? '' : c.vendeur.nom}</b></span>}
         <div className="vrm-fp-a-titre">
+          {c.logo ? <img src={c.logo} alt="" className="vrm-fp-a-logo"/> : null}
           <b>{B(c.type === 'avoir' ? 'AVOIR' : 'FACTURE')}</b>
           <span className="vrm-fp-a-num" data-fp-a-numero="">{c.numeroTrou ? L(c.numeroTrou, 'n') : provisoire ? (numeroLibelle || 'N° donné à l’émission') : `N° ${c.numero}`}</span>
-          <span>{B('Émise le')} {c.emiseJour}</span>
           {c.origine ? <span>{B('Annule la facture')} {c.origine}</span> : null}
         </div>
+        <dl className="vrm-fp-a-dates">
+          <div><dt>{BH("Date d'émission")}</dt><dd>{c.emiseJour}</dd></div>
+          <div><dt>{BH('Date de la vente')}</dt><dd>{c.venteJour}</dd></div>
+          {c.reference ? <div><dt>{BH('Référence')}</dt><dd>{c.reference}</dd></div> : null}
+          <div><dt>{BH('Nature')}</dt><dd>{en && trad(c.nature, lg) ? `${c.nature} / ${trad(c.nature, lg)}` : c.nature}</dd></div>
+        </dl>
       </div>
       <div className="vrm-fp-a-parties">
-        <div data-fp-a-vendeur=""><small>{B('Vendeur')}</small><b>{estTrou(c.vendeur.nom) ? L(c.vendeur.nom, 'nom') : c.vendeur.nom}</b>{[...c.vendeur.adresse, ...c.vendeur.legal, c.vendeur.email, c.vendeur.telephone].filter((x) => estTrou(x) || x).map((l, i) => L(l, i))}</div>
-        <div data-fp-a-acheteur="" {...S}><small>{B('Facturé à')}</small><b>{c.acheteur.nom}</b>{[...c.acheteur.adresse, c.acheteur.email].filter(Boolean).map((l, i) => <span key={i}>{l}</span>)}</div>
-      </div>
-      <div className="vrm-fp-a-infos vrm-fp-a-cases">
-        <span><small>{B('Date de la vente')}</small><b>{c.venteJour}</b></span>
-        {c.reference ? <span><small>{B('Référence')}</small><b>{c.reference}</b></span> : null}
-        <span><small>{B('Nature')}</small><b>{en && trad(c.nature, lg) ? `${c.nature} / ${trad(c.nature, lg)}` : c.nature}</b></span>
+        <div data-fp-a-vendeur=""><small>{B('VENDEUR')}</small><b>{estTrou(c.vendeur.nom) ? L(c.vendeur.nom, 'nom') : c.vendeur.nom}</b>{[...c.vendeur.adresse, ...c.vendeur.legal, c.vendeur.email, c.vendeur.telephone].filter((x) => estTrou(x) || x).map((l, i) => L(l, i))}</div>
+        <div data-fp-a-acheteur="" {...S}><small>{B(c.type === 'avoir' ? 'CLIENT' : 'FACTURÉ À')}</small><b>{c.acheteur.nom}</b>{[...c.acheteur.adresse, c.acheteur.email].filter(Boolean).map((l, i) => <span key={i}>{l}</span>)}</div>
       </div>
       {/* (12 nov.) Largeurs posées par la facture elle-même : Qté, Prix, Total en largeur fixe,
           « Désignation » prend le reste — jamais une lettre par ligne, quel que soit l'écran. */}
@@ -186,10 +187,13 @@ export function ApercuFacture({ contenu, provisoire = false, numeroLibelle = '',
           : c.regime === 'franchise' ? <><div><dt>{B('Total HT')}</dt><dd>{euros(T.ht)}</dd></div><div><dt>{B('TVA')}</dt><dd>{B('non applicable')}</dd></div><div className="is-fort"><dt>{B(c.type === 'avoir' ? 'Montant à rembourser' : 'Net à payer')}</dt><dd>{euros(T.ttc)}</dd></div></>
           : <div className="is-fort"><dt>{B(c.type === 'avoir' ? 'Montant à rembourser' : 'Total à payer')}</dt><dd>{euros(T.ttc)}</dd></div>}
       </dl></div>
-      <p className="vrm-fp-a-paye">{c.paiement}</p>
-      {en ? <p className="vrm-fp-a-paye" data-fp-a-paye-en="">{paiementDe(c)}</p> : null}
-      {c.mentions.map((m, i) => (estTrou(m) ? <p key={i} className="vrm-fp-a-mention">{L(m, 'm')}</p> : <p key={i} className="vrm-fp-a-mention">{m}{tc && tc.mentions && tc.mentions[i] ? <><br/><span data-fp-a-mention-en="">{tc.mentions[i]}</span></> : null}</p>))}
-      {c.note ? <p className="vrm-fp-a-note">{c.note}</p> : null}
+      <div className="vrm-fp-a-mentions">
+        <p className="vrm-fp-a-paye">{c.paiement}</p>
+        {en ? <p data-fp-a-paye-en="">{paiementDe(c)}</p> : null}
+        {c.mentions.map((m, i) => (estTrou(m) ? <p key={i} className="vrm-fp-a-mention">{L(m, 'm')}</p> : <p key={i} className="vrm-fp-a-mention">{m}{tc && tc.mentions && tc.mentions[i] ? <><br/><span data-fp-a-mention-en="">{tc.mentions[i]}</span></> : null}</p>))}
+        {c.note ? <p className="vrm-fp-a-note">{c.note}</p> : null}
+      </div>
+      <p className="vrm-fp-a-pied">{[estTrou(c.vendeur.nom) ? '' : c.vendeur.nom, ...c.vendeur.legal.filter((x) => !estTrou(x))].filter(Boolean).join(' · ')}</p>
     </div>
   );
 }
@@ -405,7 +409,6 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
       {aide ? <small>{aide}</small> : null}
     </label>
   );
-  const exempleMail = apercu && !manque.length ? emailFacture(cfg, apercu, { via: cfg.envoiPar === 'boite' ? 'boite' : 'vrm' }) : null;
   return (
     <div className="vrm-fp-ma-facture" data-fp-fiche={manque.length ? 'incomplete' : 'prete'}>
       <div className="vrm-fp-fiche">
@@ -422,7 +425,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
           {/* (11 nov., lot DJ1) La recherche part à la VALIDATION : Entrée, sortie du champ, ou « Rechercher ». */}
           <label className="vrm-fp-champ" data-fp-champ="siret" data-fp-manque={champManque.has('siret') ? '1' : undefined}>
             <span>SIRET</span>
-            <input type="text" value={cfg.siret || ''} placeholder="14 chiffres" inputMode="numeric" autoComplete="off" enterKeyHint="search" data-fp-siret=""
+            <input type="text" value={cfg.siret || ''} placeholder={tr('td.14Chiffres')} inputMode="numeric" autoComplete="off" enterKeyHint="search" data-fp-siret=""
               onChange={(e) => upd('siret', e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); recherche.lancer(); } }}
               onBlur={() => recherche.lancerUneFois()}/>
@@ -431,7 +434,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
           <CarteVerifEntreprise recherche={recherche} actuel={cfg} onModifier={allerAuChamp} onEcrire={(patch) => { updPlusieurs(patch); return true; }} data={{ 'data-fp-registre': '' }}/>
           <div className="vrm-fp-champ" data-fp-champ="forme" data-fp-manque={champManque.has('forme') ? '1' : undefined}>
             <span>Forme de l'entreprise</span>
-            <select value={cfg.forme || ''} onChange={(e) => { upd('forme', e.target.value); setFormeVue(e.target.value); }} aria-label="Forme de l'entreprise">
+            <select value={cfg.forme || ''} onChange={(e) => { upd('forme', e.target.value); setFormeVue(e.target.value); }} aria-label={tr('td.formeEntreprise')}>
               <option value="">Choisir…</option>
               {FORMES.map((f) => <option key={f.v} value={f.v}>{f.l}</option>)}
             </select>
@@ -453,7 +456,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
 
         <section className="vrm-fp-section" data-fp-champ="tva_regime" data-fp-manque={champManque.has('tva_regime') ? '1' : undefined}>
           <h3>TVA</h3>
-          <div className="vrm-fp-choix" role="radiogroup" aria-label="Régime de TVA">
+          <div className="vrm-fp-choix" role="radiogroup" aria-label={tr('td.regimeTva')}>
             {REGIMES_TVA.map((r) => (
               <button key={r.v} type="button" role="radio" aria-checked={cfg.tva_regime === r.v} data-fp-regime={r.v} onClick={() => upd('tva_regime', r.v)}>
                 <b>{r.l}</b><span>{r.d}</span>
@@ -463,7 +466,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
           {!cfg.tva_regime ? <p className="vrm-fp-muet">Micro sous le seuil de TVA : en général « Franchise ». Un doute ? Ton comptable.</p> : null}
           {cfg.tva_regime === 'normal' ? <div className="vrm-fp-champ" data-fp-champ="tva_taux" data-fp-manque={champManque.has('tva_taux') ? '1' : undefined}>
             <span>Taux de TVA</span>
-            <select value={cfg.tva_taux || ''} onChange={(e) => upd('tva_taux', Number(e.target.value))} aria-label="Taux de TVA">
+            <select value={cfg.tva_taux || ''} onChange={(e) => upd('tva_taux', Number(e.target.value))} aria-label={tr('ebay.param.tva')}>
               <option value="">Choisir…</option>{TAUX_TVA.map((t) => <option key={t} value={t}>{String(t).replace('.', ',')}&nbsp;%</option>)}
             </select></div> : null}
           {cfg.tva_regime === 'normal' || cfg.tva_regime === 'marge' ? champ({ k: 'tva', label: 'N° de TVA intracommunautaire', placeholder: 'FR12345678901', majuscules: true }) : null}
@@ -487,7 +490,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
         <section className="vrm-fp-section">
           <h3>Ta facture</h3>
           <div className="vrm-fp-logo" data-fp-champ="logo">
-            {cfg.logo ? <img src={cfg.logo} alt="Ton logo"/> : <span className="vrm-fp-logo-vide">Pas de logo (facultatif)</span>}
+            {cfg.logo ? <img src={cfg.logo} alt={tr('td.logo')}/> : <span className="vrm-fp-logo-vide">Pas de logo (facultatif)</span>}
             <label className="vrm-b vrm-b-secondaire">
               <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => {
                 const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -499,15 +502,10 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
             </label>
             {cfg.logo ? <BoutonBase variante="discret"  onClick={() => upd('logo', '')}>Retirer</BoutonBase> : null}
           </div>
-          <div className="vrm-fp-champ" data-fp-champ="couleur">
-            <span>Couleur</span>
-            <div className="vrm-fp-couleurs" role="radiogroup" aria-label="Couleur de la facture">
-              {COULEURS.map((c) => <button key={c} type="button" role="radio" aria-checked={(cfg.couleur || COULEURS[0]) === c} aria-label={`Couleur ${c}`} style={{ background: c }} onClick={() => upd('couleur', c)}/>)}
-            </div>
-          </div>
+          {/* (14 déc., lot factures-simples) Plus de choix de couleur : la facture est noire sur blanc (« plus carré, plus simple »). */}
           {champ({ k: 'mentionPaiement', label: 'Mentions de paiement (facultatif)', placeholder: 'Paiement reçu par Vinted.', large: true, aide: 'Ajouté après « Facture acquittée — payée le … via Vinted ».' })}
           <label className="vrm-fp-champ is-large" data-fp-champ="note"><span>Texte en bas de la facture (facultatif)</span>
-            <textarea rows={2} value={cfg.note || ''} placeholder="Merci pour votre achat !" onChange={(e) => upd('note', e.target.value)}/></label>
+            <textarea rows={2} value={cfg.note || ''} placeholder={tr('td.merciVotreAchat')} onChange={(e) => upd('note', e.target.value)}/></label>
         </section>
 
         <section className="vrm-fp-section" data-fp-numerotation="">
@@ -522,13 +520,8 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
 
         <EnvoiFacture deps={deps} cfg={cfg} upd={upd} updPlusieurs={updPlusieurs} etat={etat}/>
 
-        <section className="vrm-fp-section">
-          <h3>Le message de l'e-mail</h3>
-          <label className="vrm-fp-champ is-large" data-fp-champ="message"><span>Message à l'acheteur</span>
-            <textarea rows={5} value={cfg.message || ''} placeholder={MESSAGE_DEFAUT} onChange={(e) => upd('message', e.target.value)}/>
-            <small>{'{acheteur}, {numero}, {article} et {boutique} sont remplacés. Vide = le texte proposé.'}</small></label>
-          {exempleMail ? <div className="vrm-fp-mail" data-fp-exemple-mail=""><small>Objet</small><b>{exempleMail.sujet}</b><small>De</small><span>{exempleMail.nomExpediteur}</span><small>Message</small><pre>{exempleMail.texte}</pre></div> : null}
-        </section>
+        {/* (14 déc., lot factures-simples) L'e-mail des factures : SON objet, SON texte, des variables simples, l'aperçu. */}
+        <ReglageEmail cfg={cfg} upd={upd} updPlusieurs={updPlusieurs} apercu={apercu && !manque.length ? apercu : null} via={cfg.envoiPar === 'boite' ? 'boite' : 'vrm'}/>
         {/* (29 nov., lot factures-acheteur-2) Le message dans la conversation (et eBay) : réglable, 5 langues ; l'envoi automatique aussi là. */}
         <MessageConvReglage deps={deps} cfg={cfg} upd={upd} updPlusieurs={updPlusieurs}/>
         {statut ? <p className="vrm-fp-statut" role="status">{statut}</p> : null}
@@ -593,7 +586,7 @@ function EnvoiFacture({ deps, cfg, upd, updPlusieurs, etat }) {
   return (
     <section className="vrm-fp-section" data-fp-champ="envoi" data-fp-envoi-par={par}>
       <h3>Envoi à l'acheteur</h3>
-      <div className="vrm-fp-choix" role="radiogroup" aria-label="Qui envoie la facture">
+      <div className="vrm-fp-choix" role="radiogroup" aria-label={tr('td.quiEnvoieFacture')}>
         <button type="button" role="radio" aria-checked={par === 'vrm'} data-fp-par="vrm" onClick={() => upd('envoiPar', 'vrm')}>
           <b>VRM l'envoie pour toi (conseillé)</b>
           <span>« {String(cfg.nom || 'Ta boutique').trim() || 'Ta boutique'} via VRM » ; réponses chez toi, copie pour toi.</span>
@@ -929,7 +922,7 @@ export function FactureCellule({ vente, deps, forme = 'cellule' }) {
     {forme === 'fiche' ? <span className="vrm-fa-fiche-t">{tr('fa.col')}</span> : null}
     {corps}
     {ouverte && emise ? <FeuilleFactureVente vente={venteF} preuve={null} facture={f} avoir={av} deps={deps} fermer={() => setOuverte(false)}/> : null}
-    {fiche ? <Feuille titre="Ma facture" fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
+    {fiche ? <Feuille titre={tr('fd.maFacture')} fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
   </span>;
 }
 
@@ -1052,7 +1045,7 @@ function FeuilleFactureVente({ vente, preuve, facture, avoir, deps, fermer }) {
   const emise = !!(facture && facture.emiseLe) || !!emiseIci;
   const numero = (emiseIci && emiseIci.numero) || (facture && facture.numero) || '';
 
-  if (fiche) return <Feuille titre="Ma facture" fermer={() => { setFiche(false); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={typeof fiche === 'string' ? fiche : null} surPrete={() => setFiche(false)}/></Feuille>;
+  if (fiche) return <Feuille titre={tr('fd.maFacture')} fermer={() => { setFiche(false); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={typeof fiche === 'string' ? fiche : null} surPrete={() => setFiche(false)}/></Feuille>;
 
   const mv = cfg ? manquantsVendeur(cfg) : [];
   const mvt = donnees ? manquantsVente(donnees, { pourEnvoi: true }) : [];
@@ -1302,7 +1295,11 @@ export function FacturesAEnvoyer({ deps }) {
   const liste = React.useMemo(() => listeVentesPro(d, commandesParTx, deps), [d, commandesParTx, deps]);
   const adresses = useAdressesFacture(deps);
   const demandes = useDemandesFacture(deps);
-  if (d === undefined || cfg === undefined) return null;
+  // (14 déc., chiffres-coherents) En lecture : un témoin caché, pour que la page Factures ne pose rien dessous avant lui (argent-v2.css)
+  // — 3 s au plus : une lecture qui traîne ne cache jamais le reste de la page.
+  const [patience, setPatience] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setPatience(true), 3000); return () => clearTimeout(t); }, []);
+  if (d === undefined || cfg === undefined) return patience ? null : <span hidden data-fp-lecture=""/>;
   if (d === null) return <p className="vrm-fp-muet">Tes ventes Pro n'ont pas pu être lues — réessaie dans un instant.</p>;
   // (11 déc., lot factures-pro-11dec) Le réglage par compte, à côté de chaque compte Pro, en tête de la page.
   const reglage = <ReglageEnvoiComptes cfg={cfg} d={d} adresses={adresses} manque={champsManquantsFacture(cfg)} ecrire={(uid, mode) => ecrireChampsFiche(deps, (frais) => ({ envoiComptes: avecModeCompte(frais, 'vinted', uid, mode) }))}/>;
@@ -1428,7 +1425,7 @@ export function FacturesAEnvoyer({ deps }) {
       {verifierL.length || autresL.length ? groupe('verifier', tr('fa.grp.verifier'), verifierL.length + autresL.length, tr('fa.grp.verifierPhrase'), null, [...verifierL, ...autresL]) : null}
       {msg ? <p className={`vrm-fp-retour-msg${msg.ko ? ' is-ko' : ''}`} role="status" data-fp-lot={msg.ko ? 'ko' : 'ok'}>{msg.t}</p> : null}
       {ouverte ? <FeuilleFactureVente vente={venteDe(ouverte)} preuve={ouverte.preuve || preuveDeLigne(ouverte)} facture={d.factures.get(ouverte.tx) || null} avoir={d.avoirs.get(ouverte.tx) || null} deps={deps} fermer={() => setOuverte(null)}/> : null}
-      {fiche ? <Feuille titre="Ma facture" fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
+      {fiche ? <Feuille titre={tr('fd.maFacture')} fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
     </section>
   );
 }
@@ -1477,7 +1474,11 @@ export function useFacturesEmisesV4(deps) {
     return lignesRegistre(d.toutes).slice().reverse().map((l) => {
       const t = Date.parse(l.emiseLe);
       const dt = Number.isFinite(t) ? new Date(t) : null;
-      return { id: l.id, numero: l.numero, acheteur: l.acheteur, avoir: !!l.avoir, ttc: l.ttc,
+      // (14 déc., lot factures-simples) « Envoyée le … à … » : la trace du serveur d'envoi seulement (`traceEnvoi`) ; pas
+      // de trace ⇒ aucun état. `rang` range la page : à envoyer · envoyées.
+      const dh = dateHeureEnvoi(traceEnvoi(l), loc);
+      return { id: l.id, numero: l.numero, acheteur: l.acheteur, avoir: !!l.avoir, ttc: l.ttc, rang: rangEnvoi(l),
+        envoyee: dh ? tr('fa.etat.envoyeeA', { date: dh.date, heure: dh.heure }) : '',
         jour: dt ? dt.toLocaleDateString(loc, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : (l.emiseJour || ''),
         mois: dt ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}` : '' };
     });
@@ -1547,7 +1548,7 @@ export function ListeFacturesPro({ deps }) {
       <AttenteVentesVinted etat={etatEnvoi}/>
       <div className="vrm-fp-tete-ligne">
         <h3>Registre des factures</h3>
-        {tout.length ? <select className="vrm-fp-periode" aria-label="Période" value={p} onChange={(e) => { setPeriode(e.target.value); setMsg(null); }} data-fp-periode="">
+        {tout.length ? <select className="vrm-fp-periode" aria-label={tr('fc.periode')} value={p} onChange={(e) => { setPeriode(e.target.value); setMsg(null); }} data-fp-periode="">
           {per.mois.map((m) => <option key={m} value={m}>{libelleMois(m)}</option>)}
           {per.ans.map((a) => <option key={a} value={a}>Année {a}</option>)}
         </select> : null}
@@ -1576,11 +1577,12 @@ export function ListeFacturesPro({ deps }) {
             const m = txP ? (d.ventesPro.get(String(txP)) || [])[0] : null;
             const photo = (m && /^https:\/\//.test(String(m.photo || '')) ? m.photo : '') || (cs[0] && cs[0].photo) || '';
             const puce = x.avoir ? 'avoir' : PUCE_REGISTRE[e.cle] || 'emise';
+            const dh = dateHeureEnvoi(traceEnvoi(x), localeCourante());   // (14 déc.) « Envoyée le … à … » : la trace seulement
             return <li key={x.id} data-fa-piece={x.id} data-fa-etat={e.cle} title={x.avoir ? undefined : phraseEtat(e)}>
               <Rangee vignette={<Vignette src={photo} alt="" taille={44}/>} titre={x.designation || x.numero} lignes={2}
                 valeur={x.ttc != null ? euros(x.ttc) : '—'} valeurForte
                 pastilleSous={<Pastille ton={puce === 'envoyee' ? 'accent' : 'neutre'}>{tr('fb.puce.' + puce)}</Pastille>}
-                note={<>{x.designation ? `${x.numero} · ` : ''}{x.avoir ? `${tr('fa.avoirDe', { numero: x.origine })} · ` : ''}<span className="vrm-sensible" data-stream-type="acheteur">{x.acheteur || '—'}</span> · {x.emiseJour}</>}
+                note={<>{x.designation ? `${x.numero} · ` : ''}{x.avoir ? `${tr('fa.avoirDe', { numero: x.origine })} · ` : ''}<span className="vrm-sensible" data-stream-type="acheteur">{x.acheteur || '—'}</span> · {x.emiseJour}{dh ? <> · <span className="vrm-fa-envoyee" data-fa-envoyee-le={traceEnvoi(x).at}>{tr('fa.etat.envoyeeA', { date: dh.date, heure: dh.heure })}</span></> : null}</>}
                 fin={aRenvoyer
                   ? <BoutonBase variante="secondaire" taille="petit" data-fa-renvoyer={tx} onClick={() => setEnvoyerTx(tx)}>{e.cle === 'echec' ? tr('fa.renvoyer') : tr('fa.ligne.envoyer')}</BoutonBase>
                   : <BoutonBase variante="secondaire" taille="petit" data-fa-voir={x.id} disabled={occupe === x.id} onClick={() => ouvrir(x)} aria-label={`${tr('fa.ligne.voir')} ${x.numero}`}>{tr('fa.ligne.voir')}</BoutonBase>}

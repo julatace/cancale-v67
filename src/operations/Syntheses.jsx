@@ -1,11 +1,12 @@
 import React from 'react';
 import {passationMissions,reapprovisionnement,csvReappro} from './syntheses.js';
 import { jourParis } from '../dateParis.js';
+import { tr } from '../i18n/index.js';
 export function PassationMissions({missions,maintenant,mode,onMode}) {
  const resume=passationMissions(missions,maintenant);
  return <details className="ops-synthese"><summary>Passation d’équipe · {resume.bloquees.length} blocage{resume.bloquees.length>1?'s':''} · {resume.avalider.length} à valider</summary>
  <p className="ops-note">État actuel des missions enregistrées. Les missions validées ci-dessous concernent les dernières 24 heures.</p>
- <div className="ops-passation" role="group" aria-label="Filtrer la passation">
+ <div className="ops-passation" role="group" aria-label={tr('td.filtrerPassation')}>
  {Object.entries({bloquees:'Blocages',avalider:'À valider',prochaines:'Prochaines actions',validees:'Validées · 24 h'}).map(([k,label])=><button type="button" key={k} aria-pressed={mode===k} onClick={()=>onMode(mode===k?'':k)}><strong>{resume[k].length}</strong><span>{label}</span></button>)}
  </div>{mode && <button type="button" onClick={()=>onMode('')}>Voir toutes les missions</button>}
  </details>;
@@ -22,7 +23,7 @@ export function ListeReappro({consommables}) {
 
 export function ApercuConsommables({consommables,onOuvrir}) {
  const {lignes,inconnus}=reapprovisionnement(consommables);
- return <aside className="ops-materiel" aria-label="Aperçu des consommables"><h3>Stock & matériel</h3>
+ return <aside className="ops-materiel" aria-label={tr('td.apercuConsommables')}><h3>Stock & matériel</h3>
   <p>{lignes.length} à réapprovisionner{inconnus.length?` · ${inconnus.length} à compter`:''}</p>
   {!consommables.length?<p>Aucun consommable renseigné.</p>:<ul>{consommables.slice(0,4).map(x=><li key={x.id}><span>{x.titre}</span><strong>{Number.isSafeInteger(x.stock)&&x.stock>=0?`${x.stock} ${{piece:'pièce',rouleau:'rouleau',metre:'mètre'}[x.unite]||x.unite||''}${x.stock>1?'s':''}`:'À compter'}</strong>{Number.isSafeInteger(x.stock)&&x.stock>=0&&Number.isSafeInteger(x.seuil)&&x.seuil>=0&&x.stock<=x.seuil&&<small>Seuil atteint</small>}</li>)}</ul>}
   <button type="button" onClick={onOuvrir}>Gérer les consommables</button>

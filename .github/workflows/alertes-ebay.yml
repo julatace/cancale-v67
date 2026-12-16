@@ -6,9 +6,13 @@ name: Alertes d'achat eBay (chaque heure)
 # les vendeurs qui ont une alerte allumée, 4 recherches par vendeur et par heure au plus, 60
 # appels à eBay par passage). Sans le secret `CRON_SECRET` dans GitHub (Settings → Secrets and
 # variables → Actions, le même que colis-frais.yml), rien n'est appelé et le journal le dit.
+# ⚠️ (12 déc., crons-supabase) LA CADENCE VIT DANS LA BASE : pg_cron, tâche `vrm-alertes` (41 * * * *, UTC),
+# supabase/migrations/061-crons-supabase.sql — même adresse, même secret. Mesuré le 12 déc. : GitHub ne
+# passait qu'UNE fois par jour, à des heures fausses ; dépôt privé ⇒ chaque passage coûte des minutes.
+# Ce workflow reste en GARDE : un passage par jour (la route ne refait rien de déjà fait), et à la main.
 on:
   schedule:
-    - cron: '41 * * * *'
+    - cron: '41 12 * * *'   # garde quotidienne ; avant : '41 * * * *' (maintenant pg_cron `vrm-alertes`)
   workflow_dispatch:
 permissions:
   contents: read

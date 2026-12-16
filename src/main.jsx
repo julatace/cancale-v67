@@ -23,6 +23,8 @@ import { poserComparaisonsRapides } from './comparaisonsRapides.js';
 poserComparaisonsRapides();
 // (19 nov.) Les drapeaux de racine (à la place des `:has()` portés par html, body, la coque) : posés avant le premier rendu.
 import './drapeauxRacine.js';
+import './natif/clavierMenus.js';   // (12 déc., lot accessibilite) les menus se parcourent aux flèches
+import './natif/fondInerte.js';   // (13 déc., cibles-entete) sous une feuille ou une page modale, la coque est inert + aria-hidden
 import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';
 // (8 nov.) Les 30 dernières requêtes de la page (famille, code, durée — jamais une
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
@@ -148,6 +150,33 @@ function secondaireSur(charger, nom) {
 const PiluleMiseAJour = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.PiluleMiseAJour })), 'PiluleMiseAJour');
 const AideInstallation = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.AideInstallation })), 'AideInstallation');
 const PushInstallee = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.PushInstallee })), 'PushInstallee');   // (1er déc.) installée ⇒ les notifications en un toucher
+// (13 déc., fix-ci-budget) LES CARTES D'INSTALLATION NE SONT TÉLÉCHARGÉES QUE SI ELLES PEUVENT S'AFFICHER. Montées d'office,
+// elles tiraient à chaque ouverture leur morceau, leur feuille et le texte des CINQ langues (≈ 10 Ko compressés, banc
+// budget-vitesse : Ma journée « appareil neuf ») pour, le plus souvent, ne rien montrer. Chacune garde SA règle exacte
+// (src/aideInstallation.js) ; ici, une porte plus large qu'elle, qui ne dit jamais « non » à tort :
+//  · « Mettre à jour » : seulement quand une nouvelle version est annoncée (`vrm:maj-dispo`) ;
+//  · l'aide d'installation : un iPhone/iPod (la règle exacte y ajoute Safari) ou une invite Android reçue, jamais installée ;
+//  · les notifications de l'app installée : seulement installée (`standalone`, `fullscreen`, `minimal-ui` — src/guideIphone.js).
+const installeeIci = () => {
+  try {
+    if (window.navigator && window.navigator.standalone === true) return true;
+    if (typeof window.matchMedia === 'function') for (const m of ['standalone', 'fullscreen', 'minimal-ui']) if (window.matchMedia(`(display-mode: ${m})`).matches) return true;
+  } catch (_) {}
+  return false;
+};
+const iphoneIci = () => { try { return /\b(?:iPhone|iPod)\b/.test(String(navigator.userAgent || '')); } catch (_) { return false; } };
+function PorteInstallation({ children }) {
+  const [maj, setMaj] = React.useState(() => typeof window !== 'undefined' && !!window.__vrmMajDispo);
+  const [invite, setInvite] = React.useState(() => typeof window !== 'undefined' && !!window.__vrmInviteInstallation);
+  React.useEffect(() => {
+    const m = () => setMaj(true), i = () => setInvite(true);
+    window.addEventListener('vrm:maj-dispo', m); window.addEventListener('vrm:invite-installation', i);
+    if (window.__vrmMajDispo) setMaj(true); if (window.__vrmInviteInstallation) setInvite(true);
+    return () => { window.removeEventListener('vrm:maj-dispo', m); window.removeEventListener('vrm:invite-installation', i); };
+  }, []);
+  const installee = installeeIci();
+  return children({ maj, aide: !installee && (iphoneIci() || invite), installee });
+}
 import { decisionMaj, estSaisie, CLE_MAJ_REFUSEE } from './miseAJour.js';
 import { reserverMaVersion } from './reserveMorceaux.js';
 // Android (Chrome, Edge, Samsung) offre l'installation : gardée pour l'aide,
@@ -171,6 +200,10 @@ const Film = lazySur(() => import('./AccueilFilm.jsx'));
 // (ni l'app ni l'accueil ne le téléchargent), ses textes avec lui (src/tarifs/Tarifs.jsx).
 const Tarifs = lazySur(() => import('./tarifs/Tarifs.jsx'));
 const pageTarifs = () => /^\/tarifs\/?$/.test(window.location.pathname || '');
+// (15 déc.) vrm.center/combien-je-declare : la calculette publique « Combien je déclare ? », un morceau à part, sans compte
+// (src/declare/CombienDeclare.jsx ; ses règles sont celles de l'app, importées par src/declare/regleDeclare.js).
+const CombienDeclare = lazySur(() => import('./declare/CombienDeclare.jsx'));
+const pageDeclare = () => /^\/combien-je-declare\/?$/.test(window.location.pathname || '');
 // Les polices : celle du SYSTÈME (SF Pro sur iPhone et Mac, styles-vitrine.css), aucune
 // police téléchargée. (5 nov., chantier A) Inter et Space Grotesk, hébergées ici depuis
 // le 30 sept. pour ne plus appeler Google Fonts, n'étaient plus dessinées nulle part
@@ -271,7 +304,7 @@ const VuePartenaire = lazySur(() => import('./VuePartenaire.jsx'));
 // ses règles vivent dans le morceau à part (rien de plus à télécharger pour la page d'accueil).
 const apercuPossible = (() => {
   try {
-    if (filmDemande || comptableDemande || partenaireDemande || aidantDemande || pageTarifs() || exempleActif()) return false;
+    if (filmDemande || comptableDemande || partenaireDemande || aidantDemande || pageTarifs() || pageDeclare() || exempleActif()) return false;
     const s = JSON.parse(window.localStorage.getItem('vrm_session') || 'null');
     const uid = s && s.user && typeof s.user.id === 'string' ? s.user.id : '';
     // Les traces que la décision exigera (src/ouvertureInstantanee.js) : sans l'une d'elles, aucun morceau
@@ -311,6 +344,7 @@ function Racine() {
   if (aidantDemande) return <React.Suspense fallback={null}><VueAidant /></React.Suspense>;
   if (filmDemande) return <React.Suspense fallback={<FondApp />}><Film /></React.Suspense>;
   if (pageTarifs()) return <React.Suspense fallback={<FondApp />}><Tarifs /></React.Suspense>;
+  if (pageDeclare()) return <React.Suspense fallback={<FondApp />}><CombienDeclare /></React.Suspense>;
   if (vue === 'accueil') {
     return <Accueil onEntrer={(mode) => {
       // (15 nov., lot site-public) La suite de l'adresse (code d'un partenaire, utm…) passe intacte
@@ -322,7 +356,7 @@ function Racine() {
   }
   return <>
     <React.Suspense fallback={<FondApp />}><App /></React.Suspense>
-    <PiluleMiseAJour /><AideInstallation actif={aUneSession()} /><PushInstallee actif={aUneSession()} />
+    <PorteInstallation>{(p) => <>{p.maj ? <PiluleMiseAJour /> : null}{p.aide ? <AideInstallation actif={aUneSession()} /> : null}{p.installee ? <PushInstallee actif={aUneSession()} /> : null}</>}</PorteInstallation>
   </>;
 }
 

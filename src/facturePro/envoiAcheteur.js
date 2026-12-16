@@ -169,3 +169,45 @@ export function filtrerPieces(lignes, filtre, { vues = {} } = {}) {
     return true;
   });
 }
+
+// ── (14 déc., lot factures-simples) « LESQUELLES ONT DÉJÀ ÉTÉ ENVOYÉES ? » ──────────────────────────────────────
+// Julien (14 déc.) : « Il faut qu'on puisse voir lesquels ont déjà été envoyés ». La date et l'heure d'envoi viennent
+// SEULEMENT de la trace écrite par le serveur d'envoi (`envoi.etat === 'envoyee'` posé sur la réponse acceptée du
+// serveur SMTP, ou sur l'identifiant du message rendu par la plateforme pour la conversation) — ou du journal `envois`
+// qu'il allonge au même moment. Pas de trace, ou une date illisible ⇒ null : AUCUN état affiché (jamais deviné, jamais
+// déduit d'un statut, d'un lien copié ou d'une date d'émission).
+export function traceEnvoi(f) {
+  if (!f || typeof f !== 'object') return null;
+  const cands = [];
+  if (f.envoi && typeof f.envoi === 'object' && f.envoi.etat === 'envoyee') cands.push(f.envoi);
+  if (Array.isArray(f.envois)) for (const x of f.envois) if (x && typeof x === 'object' && x.etat === 'envoyee') cands.push(x);
+  let best = null;
+  for (const x of cands) { const t = Date.parse(x.at); if (Number.isFinite(t) && (!best || t > best.t)) best = { t, at: new Date(t).toISOString(), via: txt(x.via), auto: !!x.auto }; }
+  return best;
+}
+// « 12 déc. » et « 14:32 », à l'heure de Paris, dans la langue de l'app (`loc`).
+export function dateHeureEnvoi(trace, loc = 'fr-FR') {
+  if (!trace || !Number.isFinite(trace.t)) return null;
+  const d = new Date(trace.t);
+  try {
+    return { date: d.toLocaleDateString(loc, { day: 'numeric', month: 'short', year: new Date().getFullYear() === d.getFullYear() ? undefined : 'numeric', timeZone: 'Europe/Paris' }),
+      heure: d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) };
+  } catch (_) { return null; }
+}
+// Le rangement de l'écran Factures : 'envoyee' (une trace d'envoi, ou le lien ouvert par l'acheteur — preuve notée par
+// le serveur) · 'a-envoyer' (émise et pas partie : émise, lien prêt, échec, incertaine) · 'autre' (annulée sans envoi,
+// envoi en cours). `vue` : l'ouverture notée du lien, si elle est lue.
+export const RANGS_ENVOI = ['a-envoyer', 'envoyees', 'toutes'];
+export function rangEnvoi(f, { vue = null } = {}) {
+  if (traceEnvoi(f)) return 'envoyee';
+  const e = etatEnvoiFacture(f, { vue }).cle;
+  if (e === 'lien-ouvert' || e === 'envoyee') return 'envoyee';
+  if (e === 'emise' || e === 'lien-pret' || e === 'echec' || e === 'incertaine') return 'a-envoyer';
+  return 'autre';
+}
+export function rangerParEnvoi(lignes, rang, { vues = {} } = {}) {
+  const L = Array.isArray(lignes) ? lignes : [];
+  if (rang === 'a-envoyer') return L.filter((x) => rangEnvoi(x, { vue: vues[x.id] || null }) === 'a-envoyer');
+  if (rang === 'envoyees') return L.filter((x) => rangEnvoi(x, { vue: vues[x.id] || null }) === 'envoyee');
+  return L;
+}

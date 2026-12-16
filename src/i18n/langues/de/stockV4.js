@@ -12,6 +12,7 @@ export default {
   "v4st.crochetX": "{m} · Haken {n}",
   "v4st.caseX": "{m} · Fach {n}",
   "v4st.aRanger": "Einzuräumen",
+  "v4st.aucunRange": "Keiner eingeräumt",
   "v4st.vide.titre": "Noch kein Regal",
   "v4st.vide.ligne": "Leg eins an für deine Artikel.",
   "v4st.vide.creer": "Regal anlegen",
@@ -29,5 +30,8 @@ export default {
   "v4st.rien": "Nichts gefunden",
   "v4st.ranger": "Einräumen",
   "v4st.resultat": "{n} Ergebnis",
-  "v4st.resultats": "{n} Ergebnisse"
+  "v4st.resultats": "{n} Ergebnisse",
+  "v4st.double": "doppelt",
+  "v4st.voisin.ligne": "„{a}“ und „{b}“: zwei Artikel",
+  "v4st.voisin.voir": "Nr. {n} ansehen"
 };

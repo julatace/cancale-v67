@@ -22,6 +22,7 @@
 //   · `ChoixDossier` : la liste des dossiers enregistrés, pour « Publier ».
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import Robot from '../robot/Robot.jsx';   // (14 déc., filigrane-dossiers) la marque posée : le robot la tamponne
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
@@ -213,18 +214,22 @@ export function Viseur({ ouvert, etiquette, depart = null, onPrise = null, onFer
 
 // ── LE PARCOURS DU N° : d'où il vient, quand, comment l'article est reconnu ─────────────────────────────────────────────
 // `numero` : le N° (ou '' avant l'enregistrement) ; `par` : 'vrm' | 'moi' ; `faites`/`total` : le filigrane ; `quand` : ISO.
-export function Parcours({ numero = '', par = 'vrm', faites = 0, total = 0, quand = '' }) {
+// (14 déc., filigrane-dossiers) `filigrane` : 'eteint' (SON réglage « Marquer mes photos » éteint) · 'rate' (allumé, pas posé) ·
+// '' (le compte n/t). Éteint par lui n'est pas un échec : jamais « 0/4 » pour un marquage qu'il a coupé.
+export function Parcours({ numero = '', par = 'vrm', faites = 0, total = 0, quand = '', filigrane = '' }) {
   const heure = (() => { const t = Date.parse(quand); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } })();
   const fait = (k) => (k === 1 ? !!numero : k === 2 ? total > 0 && faites >= total : false);
-  const ligne = (k, ic, titre, sous, attr) => (
-    <li className={'stu-etape' + (fait(k) ? ' is-fait' : '')} data-stu-etape={attr}>
-      <span className="stu-etape-ic" aria-hidden="true"><Glyphe nom={fait(k) ? 'check' : ic} taille={14}/></span>
+  const ligne = (k, ic, titre, sous, attr, plus = null) => (
+    <li className={'stu-etape' + (fait(k) ? ' is-fait' : '')} data-stu-etape={attr} {...(plus || {})}>
+      {/* (14 déc., filigrane-dossiers) La marque posée : le petit robot la tamponne (une fois, 380 ms ; mouvement réduit : immobile). */}
+      <span className="stu-etape-ic" aria-hidden="true" data-stu-robot={k === 2 && fait(k) ? 'pose' : undefined}>{k === 2 && fait(k) ? <Robot attitude="pose" taille={20}/> : <Glyphe nom={fait(k) ? 'check' : ic} taille={14}/>}</span>
       <span className="stu-etape-txt"><b>{titre}</b><small>{sous}</small></span>
     </li>);
   return (
     <ol className="stu-parcours" aria-label={tr('stu.parcours')} data-stu-parcours={par}>
       {ligne(1, 'tag', numero ? tr('stu.numeroN', { n: numero }) : tr('stu.numero'), (par === 'moi' ? tr('stu.parToi') : tr('stu.parVrm')) + ' · ' + (heure || tr('stu.aEnregistrement')), 'numero')}
-      {ligne(2, 'shield', tr('stu.filigrane'), total ? tr('stu.filigraneN', { n: faites, t: total }) : tr('stu.filigraneSous'), 'filigrane')}
+      {ligne(2, 'shield', tr('stu.filigrane'), filigrane === 'eteint' ? tr('stu.filigraneEteint') : filigrane === 'rate' ? tr('stu.filigraneRate') : total ? tr('stu.filigraneN', { n: faites, t: total }) : tr('stu.filigraneSous'), 'filigrane',
+        { 'data-stu-filigrane': filigrane || (total && faites >= total ? 'fait' : total ? 'compte' : 'avant') })}
       {ligne(3, 'eye', tr('stu.reconnu'), tr('stu.reconnuSous'), 'reconnu')}
     </ol>);
 }

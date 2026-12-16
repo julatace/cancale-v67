@@ -13,6 +13,7 @@
 import React, { useEffect, useState } from 'react';
 import { adresseDepuisNom, adresseOk, lienPage, suiviGroupe } from './formateur.js';
 import { NIVEAUX } from './accompagnement.js';
+import { tr } from '../i18n/index.js';
 
 const PAS_SU = "Je n'ai pas pu joindre la base — rien n'a changé.";
 const eurC = (c) => (c == null ? '—' : (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }));
@@ -72,7 +73,7 @@ export function FeuillePage({ api, page, prenom, onFait }) {
     <label className="vrm-cm-champ"><span>Ton nom de formateur</span><input value={nom} maxLength={40} onChange={(e) => { setNom(e.target.value); if (!touche) setAdresse(adresseDepuisNom(e.target.value)); }} data-form-nom required /></label>
     <label className="vrm-cm-champ"><span>Adresse de ta page</span><input value={adresse} maxLength={30} autoCapitalize="none" autoComplete="off" onChange={(e) => { setTouche(true); setAdresse(e.target.value); }} data-form-adresse required />
       <small className="vrm-cm-note">vrm.center/f/{a || '…'}</small></label>
-    <label className="vrm-cm-champ"><span>Présentation <small>(facultatif)</small></span><textarea value={pres} maxLength={600} rows={4} onChange={(e) => setPres(e.target.value)} placeholder="Ce que tu apprends à tes élèves." data-form-presentation /></label>
+    <label className="vrm-cm-champ"><span>Présentation <small>(facultatif)</small></span><textarea value={pres} maxLength={600} rows={4} onChange={(e) => setPres(e.target.value)} placeholder={tr('td.tuApprendsEleves')} data-form-presentation /></label>
     <p className="vrm-cm-note">Aucun chiffre d’élève n’y paraît. Jamais.</p>
     {msg && <p className="vrm-cm-msg" role="alert">{msg}</p>}
     <button type="submit" className="vrm-cm-primaire" disabled={occupe || nom.trim().length < 2 || !adresseOk(a)} data-form-page-valider>{occupe ? 'Un instant…' : 'Enregistrer'}</button>
@@ -87,7 +88,7 @@ export function OutilsFormateur({ api, g, f, pagePubliee, onFait }) {
   const faire = async (corps, ok, apres) => { setOccupe(true); const r = await api(corps); setOccupe(false); if (r.ok && apres) apres(); onFait(r.ok ? ok : (r.message || PAS_SU)); };
   return <div className="vrm-cm-form" data-form-groupe={g.id}>
     <Interrupteur coche={f.vitrine} desactive={occupe} onChange={(oui) => faire({ action: 'form-vitrine', groupe: g.id, montre: oui }, oui ? (pagePubliee ? 'Le groupe est sur ta page.' : 'Le groupe ira sur ta page, une fois en ligne.') : 'Le groupe n’est plus sur ta page.')} data={{ 'data-form-vitrine': f.vitrine ? 'oui' : 'non' }}>Sur ma page publique</Interrupteur>
-    <div className="vrm-cm-onglets vrm-cm-periodes" role="group" aria-label="Outils du formateur">
+    <div className="vrm-cm-onglets vrm-cm-periodes" role="group" aria-label={tr('td.outilsFormateur')}>
       {[['suivi', 'Suivi'], ['programme', 'Programme'], ['annonces', 'Annonces']].map(([k, t]) => <button key={k} type="button" className="vrm-cm-onglet" aria-pressed={onglet === k} onClick={() => setOnglet(k)} data-form-onglet={k}>{t}</button>)}
     </div>
     {onglet === 'suivi' && <div data-form-suivi={s.eleves}>
@@ -110,13 +111,13 @@ export function OutilsFormateur({ api, g, f, pagePubliee, onFait }) {
         : <ol className="vrm-cm-liste vrm-cm-form-etapes">{f.etapes.map((e) => <li key={e.id} data-form-etape={e.id}><span>{e.titre}</span>
           <button type="button" className="vrm-cm-lien" disabled={occupe} onClick={() => faire({ action: 'form-etape-retirer', etape: e.id }, 'Étape retirée.')} data-form-etape-retirer>Retirer</button></li>)}</ol>}
       <form className="vrm-cm-form-ajout" onSubmit={(e) => { e.preventDefault(); faire({ action: 'form-etape', groupe: g.id, titre: titre.trim() }, 'Étape ajoutée.', () => setTitre('')); }}>
-        <input value={titre} maxLength={80} onChange={(e) => setTitre(e.target.value)} placeholder="Ex. : première vente" aria-label="Nouvelle étape" data-form-etape-titre />
+        <input value={titre} maxLength={80} onChange={(e) => setTitre(e.target.value)} placeholder={tr('td.exPremiereVente')} aria-label={tr('td.nouvelleEtape')} data-form-etape-titre />
         <button type="submit" disabled={occupe || titre.trim().length < 2} data-form-etape-ajouter>Ajouter</button>
       </form>
     </div>}
     {onglet === 'annonces' && <div data-form-annonces={f.annonces.length}>
       <form className="vrm-cm-form-ajout vrm-cm-form-annonce" onSubmit={(e) => { e.preventDefault(); faire({ action: 'form-annonce', groupe: g.id, texte: texte.trim() }, 'Annonce envoyée au groupe.', () => setTexte('')); }}>
-        <textarea value={texte} maxLength={1000} rows={3} onChange={(e) => setTexte(e.target.value)} placeholder="Un mot pour tes élèves." aria-label="Nouvelle annonce" data-form-annonce-texte />
+        <textarea value={texte} maxLength={1000} rows={3} onChange={(e) => setTexte(e.target.value)} placeholder={tr('td.motEleves')} aria-label={tr('capte.arrivee.un.annonces')} data-form-annonce-texte />
         <button type="submit" disabled={occupe || !texte.trim()} data-form-annonce-envoyer>Publier</button>
       </form>
       <ul className="vrm-cm-liste">{f.annonces.map((x) => <li key={x.id} data-form-annonce={x.id}>
@@ -164,7 +165,7 @@ export function RejoindrePage({ api, lien, prenom, ChoixPartage, onFait }) {
   };
   return <div data-form-rejoindre={g.id}>
     <div className="vrm-cm-carton vrm-cm-apercu"><b>{g.nom}</b><small> · par {p.nom}</small>{g.description && <p>{g.description}</p>}</div>
-    <label className="vrm-cm-champ"><span>Ton nom dans le groupe</span><input value={nom} maxLength={40} onChange={(e) => setNom(e.target.value)} placeholder="Ton prénom" data-cm-accomp-moi required /></label>
+    <label className="vrm-cm-champ"><span>Ton nom dans le groupe</span><input value={nom} maxLength={40} onChange={(e) => setNom(e.target.value)} placeholder={tr('grp.tonPrenom')} data-cm-accomp-moi required /></label>
     <ChoixPartage valeur={partage} onChange={setPartage} nomCreateur={p.nom} />
     <p className="vrm-cm-note">{p.nom} valide ta demande. Tu changes ce choix quand tu veux.</p>
     {msg && <p className="vrm-cm-msg" role="alert">{msg}</p>}

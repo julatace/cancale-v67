@@ -1,0 +1,26 @@
+// de · « Téléphone ou ordinateur ? » (15 déc. 2026, Paramètres → Aide) — src/aide/telephoneOrdinateur.js
+export default {
+  "reglages.telephone-ordinateur.lib": "Telefon oder Computer?",
+  "reglages.telephone-ordinateur.desc": "Was wo geht",
+  "tlo.titre": "Telefon oder Computer?",
+  "tlo.telephone": "Auf dem iPhone: VRM und Orion",
+  "tlo.ordinateur": "Am Computer: der Browser und die Erweiterung",
+  "tlo.telephone.voir": "Verkäufe, Pakete und Abholcodes sehen",
+  "tlo.telephone.notifs": "Verkaufshinweise erhalten",
+  "tlo.telephone.notifs.sous": "VRM zum Home-Bildschirm hinzugefügt",
+  "tlo.telephone.lire": "Anzeigen und Verkäufe lesen",
+  "tlo.telephone.lire.sous": "Mit Orion, Seite der Website offen",
+  "tlo.telephone.repondre": "Nachrichten beantworten",
+  "tlo.telephone.repondre.sous": "Vinted, Leboncoin, Vestiaire, mit Orion",
+  "tlo.telephone.studio": "Einen Artikel fotografieren",
+  "tlo.telephone.distance": "Aus der Ferne handeln",
+  "tlo.telephone.distance.sous": "Der eingeschaltete Computer erledigt sie",
+  "tlo.ordinateur.publier": "Einen Artikel auf jeder Website einstellen",
+  "tlo.ordinateur.republier": "Serienweise neu einstellen",
+  "tlo.ordinateur.favoris": "Den Favoriten schreiben",
+  "tlo.ordinateur.offres": "Gegenangebote machen",
+  "tlo.ordinateur.modifier": "Mehrere Anzeigen ändern",
+  "tlo.ordinateur.baisse": "Preise per Regel senken",
+  "tlo.ordinateur.retirer": "Verkauften Artikel überall entfernen",
+  "tlo.pourquoi": "Auf dem iPhone stoppt eine verborgene Seite: lange Serien bleiben am Computer."
+};
