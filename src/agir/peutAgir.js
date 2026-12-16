@@ -63,6 +63,11 @@ export const GESTES_AGIR = Object.freeze({
     //    et le suivre en direct (la présence de l'ordinateur) ; une extension plus ancienne ne le promet pas (« Mets l'extension à jour »).
     favorisPilote: { cap: 'favorispilote', dist: 'favorisPilote', distCap: 'favorispilote' },
     republier: { cap: 'republierpage', dist: 'republier' },
+    // 5.657 (`repubmodes`, 15 déc. — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne ») : « En ligne →
+    //    brouillon » (le brouillon seul, l'ancienne reste en ligne) et SA validation (l'ancienne retirée, puis le brouillon en
+    //    ligne) — la commande `republier` avec son `mode` ; une extension plus ancienne ignorerait le mode et SUPPRIMERAIT
+    //    l'ancienne : jamais promis avant la 5.657 (« Mets l'extension à jour »).
+    republierBrouillon: { cap: 'repubmodes', dist: 'republier', distCap: 'repubmodes' },
     supprimer: { cap: 'supprimervinted', dist: 'supprimer', distCap: 'repubmain' },   // 5.483 : l'ancienne d'une republication à la main, SON clic « sans retour »
     baisser: { cap: 'baisseprix', dist: 'prix' },
     prix: { cap: 'baisseprix', dist: null },               // changer / remettre un prix (une hausse ne part jamais par la file)
@@ -91,6 +96,7 @@ export const GESTES_AGIR = Object.freeze({
     pause: { cap: 'lbcinterface', dist: 'pause', distCap: 'agirtout' },
     supprimer: { cap: 'lbcsupprime', dist: 'supprimer', distCap: 'agirtout' },
     republier: { cap: 'lbcrepublier', dist: null },   // 5.539 (4 déc.) : par le panneau seulement — copie gardée avant la suppression, même N°
+    republierseul: { cap: 'lbcrepubseul', dist: null },   // 5.640 (12 déc.) : même geste, article SANS annonce Vinted — copie prise sur l'annonce Leboncoin relue
     publier: { cap: 'publication', dist: 'publier', distCap: 'agirtout' },
     favoris: { cap: 'lbcecrireinteresses', dist: null },
     automatisations: { cap: 'panneaucomplet', dist: null },

@@ -278,7 +278,10 @@ function poser({ sansEmails = false } = {}) {
 
   // ══ §4 L'APP LIT LA MÊME RÈGLE (le banc `a-envoyer-preuves.cjs` le rend) ══
   await essaie('§4 app', async () => {
-    const app = fs.readFileSync(path.join(R, 'src/App.jsx'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    // (14 déc., stock-sortie-auto N° 213) Les arguments de la règle sont posés une fois (`const args = {…}`) et servis à
+    // `ventesPartiesParPreuve(args)` ET à `preuvesDepartStock(args)` : on juge la règle sur l'appel recollé, pas sur son orthographe.
+    const app = fs.readFileSync(path.join(R, 'src/App.jsx'), 'utf8').replace(/^\s*\/\/.*$/gm, '')
+      .replace(/const args = \{([\s\S]*?)\n\s*\};\s*const m = ventesPartiesParPreuve\(args\);/, (_, corps) => 'const m = ventesPartiesParPreuve({' + corps + '\n});');
     dit(/ventesPartiesParPreuve\(\{[\s\S]{0,300}shipDone, bordsShipped, panelBordsDone,[\s\S]{0,200}lignesEmail: Array\.isArray\(tracking\)/.test(app), 'app : `partisVinted` = la règle, avec Colis fait, expédié, panneau, e-mails et départs');
     dit(/const rv = partisVinted\.get\(String\(b\.transaction\)\); if \(rv && rv\.type !== 'colis-fait'\) return true;/.test(app), 'app : `bordShipped` (Colis, Ma journée, la cloche, `toShip`) sort la vente prouvée');
     dit(!/shippedSuivis\.has\(String\(b\.suivi\)\.toUpperCase\(\)\)\) return true; \/\/ colis déjà/.test(app), 'app : plus aucune sortie par le n° SANS la règle (n° partagé, achat) pour une vente reliée');

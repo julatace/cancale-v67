@@ -266,7 +266,7 @@ async function scenarios() {
       const envoyer = async () => { const t = await call('auto'); if (!t.body.ajoute) return t.body; const s = await call('suivant'); await call('consommer', { jeton: s.body.travail.jeton, version: '5.561.0' }); await call('terminer', { jeton: s.body.travail.jeton, resultat: 'envoye', ecrits: 3 }); return { envoye: true }; };
       monde(b, { maintenant: horloge, favoris: favs.map((f) => [f[0], f[1], f[2], 70 * MIN]) });
       const r1 = await envoyer(); const r2 = await envoyer();
-      dit(r1.envoye && r2.etat === 'espacement', 'entre deux messages : un écart tiré au hasard (3 à 12 min)', JSON.stringify(r2));
+      dit(r1.envoye && r2.etat === 'espacement', 'entre deux messages : un écart tiré au hasard (1 à 2 min)', JSON.stringify(r2));
       horloge += 13 * MIN; const r3 = await envoyer(); horloge += 13 * MIN; const r4 = await envoyer();
       dit(r3.envoye && r4.etat === 'quota_heure', 'limite par heure (2 réglés) : le 3e attend', JSON.stringify(r4));
       const f = file(b);
@@ -325,8 +325,15 @@ async function scenarios() {
       horloge += 13 * MIN;
       const t4 = await call('auto', { extension: { disponible: true } }); s = await call('suivant');
       dit(t4.body.ajoute === true && s.body.travail?.recipientId === '201', 'rien n’était parti : le même favori a droit à UN second essai', JSON.stringify(s.body.travail));
+      // (14 déc., audit des automatismes) Un refus PASSAGER (onglet, compte, session, autorisation, plafond) n'use plus d'essai :
+      //    seuls les refus propres à l'article (vendu, annonce indisponible) comptent — deux d'entre eux et le favori est laissé.
       await call('consommer', { jeton: s.body.travail.jeton, version: '5.561.0' });
-      const r2 = await call('terminer', { jeton: s.body.travail.jeton, resultat: 'refuse', raison: 'onglet_vinted', ecrits: 0 });
+      const r2a = await call('terminer', { jeton: s.body.travail.jeton, resultat: 'refuse', raison: 'article_vendu', ecrits: 0 });
+      dit((r2a.body.vue?.auto?.journal || [])[0]?.reprise === true, 'un refus passager avant n’a pas usé d’essai : le 1ᵉʳ refus propre à l’article est encore repris', JSON.stringify((r2a.body.vue?.auto?.journal || [])[0]));
+      horloge += 13 * MIN;
+      await call('auto', { extension: { disponible: true } }); s = await call('suivant');
+      await call('consommer', { jeton: s.body.travail.jeton, version: '5.561.0' });
+      const r2 = await call('terminer', { jeton: s.body.travail.jeton, resultat: 'refuse', raison: 'article_vendu', ecrits: 0 });
       dit((r2.body.vue?.auto?.journal || [])[0]?.raison === 'essais_epuises', 'deuxième échec : le favori est laissé de côté, raison dite (jamais de boucle)', JSON.stringify((r2.body.vue?.auto?.journal || [])[0]));
       horloge += 13 * MIN;
       const t5 = await call('auto', { extension: { disponible: true } }); s = await call('suivant');
@@ -400,7 +407,7 @@ const MUTATIONS = [
   ['api/_lib/favoris-auto.js', "if(!dansPlageAuto(a.reglages,maintenant))return {etat:'hors_horaires'};", '', 'horaires ignorés'],
   ['api/_lib/favoris-auto.js', "if(env.length>=lim)", "if(env.length>=a.reglages.parJour)", 'montée progressive retirée'],
   ['api/_lib/favoris-auto.js', "if(contacteRecemment(d,cible.recipientId,maintenant)){sauts.push({l,cible,raison:'contacte_30j'});continue;}", '', '30 jours ignorés'],
-  ['api/_lib/favoris-auto.js', "if(coupleDejaTraite(d,cible.itemId,cible.recipientId))continue;", '', 'un message par couple oublié (tri)'],
+  ['api/_lib/favoris-auto.js', "if(coupleDejaTraite(d,cible.itemId,cible.recipientId)||ecarteAuto(d,cible.itemId,cible.recipientId,maintenant))continue;", "if(ecarteAuto(d,cible.itemId,cible.recipientId,maintenant))continue;", 'un message par couple oublié (tri)'],
   ['api/_lib/favoris-auto.js', "return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>j.id===id&&", "return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>false&&", 'un message par couple oublié (partout)'],
   ['api/_lib/favoris-auto.js', "if(quand>maintenant){", "if(false){", 'attente après le favori retirée'],
   ['api/_lib/favoris.js', "if(dansBoite.length||fil.length){sauts.push({...pr,raison:'conversation_existante'});continue;}", '', 'conversation existante ignorée'],

@@ -272,8 +272,11 @@ async function main() {
     const wf = path.join(RACINE, '.github/workflows/ebay-veille-rapide.yml');
     const y = fs.existsSync(wf) ? fs.readFileSync(wf, 'utf8') : '';
     const sr = fs.readFileSync(path.join(RACINE, 'api/ship-reminders.js'), 'utf8');
-    dit(/cron: '8,38,53 \* \* \* \*'/.test(y) && /moment=ebayveille/.test(y) && /moment === 'ebayveille'/.test(sr) && /passageVeilleEbay\(\{ rapide: true \}\)/.test(sr),
-      'R. GitHub appelle la relecture rapprochée aux minutes 8, 38, 53 (23 = la veille de l\'heure)');
+    // (12 déc., crons-supabase) La cadence vit dans la base (pg_cron `vrm-ebayveille`, migration 061) ; GitHub en garde.
+    const m061p = path.join(RACINE, 'supabase/migrations/061-crons-supabase.sql');
+    const m061 = fs.existsSync(m061p) ? fs.readFileSync(m061p, 'utf8') : '';
+    dit(/cron\.schedule\('vrm-ebayveille', '8,38,53 \* \* \* \*', \$\$select vrm_cron\.appeler\('\/api\/ship-reminders\?moment=ebayveille'/.test(m061) && /moment=ebayveille/.test(y) && /moment === 'ebayveille'/.test(sr) && /passageVeilleEbay\(\{ rapide: true \}\)/.test(sr),
+      'R. pg_cron appelle la relecture rapprochée aux minutes 8, 38, 53 (23 = la veille de l\'heure) ; GitHub en garde');
   }
 }
 

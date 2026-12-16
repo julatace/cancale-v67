@@ -18,7 +18,7 @@ export default {
   "impr.exclu.decoche": "{nom} abgewählt",
   "impr.exclu.ebay": "{nom}: Etikett bei eBay",
   "impr.exclu.sansNom": "ein Paket",
-  "impr.exclu.plus": "+ {n} weitere",
+  "impr.exclu.plus": {"one": "+ {n} weiteres", "other": "+ {n} weitere"},
   "impr.exclu.choisir": "{liste} · Auswählen",
   "impr.choisirTitre": "Auswählen, was rausgeht",
   "impr.papier.titre": "Dein Drucker",
@@ -82,4 +82,15 @@ export default {
   "envoiQr.horsLigne": "Offline · QR-Codes hier gespeichert",
   "envoiQr.qrKo": "QR offline nicht gespeichert: Leboncoin öffnen.",
   "envoiQr.limite": "Vor dem {date}",
+  "impr.lim.versLe": "etwa am {jour}",
+  "impr.lim.estimeeDepassee": "geschätztes Datum überschritten",
+  "impr.lim.retard": "verspätet",
+  "impr.lim.avant": "vor {heure}",
+  "impr.lim.aujourdhui": "heute",
+  "impr.lim.demain": "morgen",
+  "impr.lim.dans": "in {n} T.",
+  // (14 déc., finition-vieux-ecrans) la description d'un papier SANS son nom (déjà écrit au-dessus)
+  "impr.papier.dit.normale": "Ein A4-Blatt pro Etikett, mit deiner N° gestempelt.",
+  "impr.papier.dit.planche4": "Vier Etiketten pro A4-Blatt, an den Punkten schneiden.",
+  "impr.papier.dit.thermique": "Ein 10×15-Etikett pro Paket, zum Aufkleben."
 };

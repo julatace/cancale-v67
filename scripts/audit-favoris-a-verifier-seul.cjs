@@ -23,7 +23,8 @@ const fs = require('fs'), path = require('path'), os = require('os'), cp = requi
 const { faireFond } = require('./_fond-vm.cjs');
 let BG = process.env.AUDIT_BG || path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
 const MUTATIONS = {
-  'relu-pendant-pause': [["    if (await pauseVinted().catch(() => null)) return null;\n    if ((await toutArreteDepuis(null)) > 0) return null;\n    const actif = await compteConnecte(st.dom", "    if ((await toutArreteDepuis(null)) > 0) return null;\n    const actif = await compteConnecte(st.dom"], ["    if (await gardeLecture(String(st.uid), acc, 'enligne').catch(() => ({ ok: false }))) return null;\n    const avant = memoAVerifier", "    const avant = memoAVerifier"]],
+  // (14 déc.) orthographe d'aujourd'hui (la relecture sert aussi l'agent : `sasFavorisActif` suit la pause) — la règle jugée ne change pas.
+  'relu-pendant-pause': [["    if (await pauseVinted().catch(() => null)) return null;\n    if (await sasFavorisActif()", "    if (await sasFavorisActif()"], ["    if (await gardeLecture(String(st.uid), acc, 'enligne').catch(() => ({ ok: false }))) return null;\n    const avant = memoAVerifier", "    const avant = memoAVerifier"]],
   'trouve-ignore': [["  if (messageFavoriDans(c, uid, texte, idMsg)) return true;\n", ""]],
   'registre-garde': [["      if (/^[1-9]\\d{0,19}$/.test(String(e.item || '')) && /^[1-9]\\d{0,19}$/.test(String(e.qui || ''))) await effacerRegistreFavori(st.uid, e.item, e.qui, 'm');\n    }", "    }"]],
   'conclut-sans-auteur': [["  if (ms.some((m) => !m || typeof m !== 'object' || (estEcritFavori(m) && texteMessageFavori(m).trim() && !auteurMessageFavori(m)))) return { pourquoi: 'auteur' };\n", ""]],

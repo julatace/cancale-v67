@@ -129,7 +129,7 @@ async function feuille(nav, theme, tel, OUTS) {
   const grise = await pg.isDisabled('[data-signaler-envoyer]');
   dit(grise, `${T} — « Envoyer » grisé tant que rien n’est écrit`);
   await pg.fill('[data-signaler-texte]', 'Les bordereaux ne sortent plus. Écris-moi à perso.banc@exemple.test');
-  const ap = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-apercu-ligne]')].map((l) => [l.getAttribute('data-apercu-ligne'), l.querySelector('dd').textContent])));
+  const ap = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-apercu-ligne]')].map((l) => [l.getAttribute('data-apercu-ligne'), (l.querySelector('[data-apercu-ecran]') ? l.querySelector('[data-apercu-ecran]').getAttribute('data-apercu-ecran') : l.querySelector('dd').textContent)])));   // (12 déc., une-verite) l'écran se LIT par son nom, l'identifiant reste dans data-apercu-ecran
   dit(ap['Écran ouvert'] === 'cat_bord' && ap['Écran d’avant'] === 'ventes' && ap['Version de l’app'] === '6 novembre à 14:32' && ap['Version de l’extension'] === '5.322.0' && ap['Navigateur'] === 'Chrome' && /^\d+ × \d+$/.test(ap['Taille d’écran']) && ap['Plantages de cet appareil'] === '2',
     `${T} — l’aperçu dit l’écran, la version, l’extension, le navigateur, la taille, les plantages`, ap);
   dit(/\{email\}/.test(ap['Ton message']) && !/perso\.banc@/.test(ap['Ton message']), `${T} — l’e-mail tapé est masqué DANS l’aperçu (ce qui part)`, ap['Ton message']);

@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "VRM — outil du revendeur",
-  "version": "5.624.0",
+  "version": "5.667.0",
   "description": "Relie tes comptes Vinted, Leboncoin, eBay et Vestiaire à VRM : annonces, ventes, colis et bordereaux, depuis ton navigateur.",
   "homepage_url": "https://vrm.center",
   "minimum_chrome_version": "111",
   "permissions": [
     "cookies",
     "storage",
+    "unlimitedStorage",
     "alarms",
     "scripting",
     "tabs",
@@ -212,6 +213,7 @@
       "js": [
         "vrm-ui.js",
         "vrm-mots.js",
+        "vrm-action.js",
         "vc-depot.js",
         "vc-ecrire.js",
         "vrm-appris.js",
@@ -252,6 +254,7 @@
         "vrm-ui.js",
         "vrm-mots.js",
         "vrm-depot.js",
+        "vrm-publier.js",
         "vrm-accueil.js",
         "vrm-capte.js",
         "vrm-badge.js"

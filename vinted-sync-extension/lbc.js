@@ -964,6 +964,37 @@
     const f = el.closest('div,fieldset,section'); if (f) { const l = f.querySelector('label'); if (l) lbl += ' ' + (l.innerText || ''); }
     return lbl.toLowerCase();
   }
+  // 5.662 (`lbcgrille`) : les libellés d'un menu, CHACUN À PART (aria-label, aria-labelledby, label[for], label du bloc),
+  //    sans « * » ni espaces en trop — pour reconnaître le champ au libellé EXACT de la grille de Leboncoin.
+  function libellesCombobox(el) {
+    const out = [];
+    const pousse = (t) => { const v = String(t || '').replace(/\s*\*\s*$/, '').replace(/\s+/g, ' ').trim().toLowerCase(); if (v && out.indexOf(v) < 0) out.push(v); };
+    pousse(el.getAttribute('aria-label'));
+    const lb = el.getAttribute('aria-labelledby');
+    if (lb) { try { for (const id of lb.split(/\s+/)) { const e = document.getElementById(id); if (e) pousse(e.innerText); } } catch (_) {} }
+    const id = el.getAttribute('id');
+    if (id) { try { const l = document.querySelector('label[for="' + ((window.CSS && CSS.escape) ? CSS.escape(id) : id) + '"]'); if (l) pousse(l.innerText); } catch (_) {} }
+    const f = el.closest('div,fieldset,section'); if (f) { const l = f.querySelector('label'); if (l) pousse(l.innerText); }
+    return out;
+  }
+  // Le menu dont UN libellé est EXACTEMENT `champ`, l'option au libellé EXACT `option` ; un seul menu, une seule option —
+  //    sinon rien (jamais un menu voisin, jamais une option voisine).
+  async function choisirSurChampExact(champ, option) {
+    const n = (t) => String(t || '').replace(/\s*\*\s*$/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const c = n(champ), cible = n(option);
+    if (!c || !cible) return false;
+    const boxes = Array.from(document.querySelectorAll('[role="combobox"]')).filter((el) => !DANS_ENTETE(el) && libellesCombobox(el).indexOf(c) >= 0);
+    if (boxes.length !== 1) return false;
+    const box = boxes[0];
+    const val = String(box.value || box.getAttribute('data-choisi') || box.textContent || '').trim();
+    if (n(val) === cible) return true;
+    try { box.focus(); box.click(); } catch (_) {}
+    await new Promise((r) => setTimeout(r, 160));
+    const opts = Array.from(document.querySelectorAll('[role="option"]')).filter((o) => n(o.textContent) === cible);
+    if (opts.length === 1) { try { opts[0].click(); } catch (_) {} return true; }
+    try { box.blur(); } catch (_) {}
+    return false;
+  }
   async function choisirComposant(motif, valeurExacte) {
     // ⚠️ CORRESPONDANCE EXACTE, une seule valeur — jamais « le premier qui
     //    ressemble » ni un « premier de la liste ». Aucune option exacte ⇒ on
@@ -1062,10 +1093,12 @@
   //   rien (le menu garde ce qu'il avait) et la publication s'arrête (`criteresPasPoses`).
   const criteresPasPoses = (ad) => {
     const cr = ad && ad.criteres && typeof ad.criteres === 'object' ? ad.criteres : null;
-    if (!cr) return [];
+    if (!cr) return grillePasPosee(ad);
     const cle = (q) => String(ad.id) + ':' + q;
-    return [cr.univers && !_composFaits.has(cle('u')) ? 'Univers « ' + cr.univers + ' »' : '', cr.type && !_composFaits.has(cle('t')) ? 'Type « ' + cr.type + ' »' : ''].filter(Boolean);
+    return [cr.univers && !_composFaits.has(cle('u')) ? 'Univers « ' + cr.univers + ' »' : '', cr.type && !_composFaits.has(cle('t')) ? 'Type « ' + cr.type + ' »' : ''].filter(Boolean).concat(grillePasPosee(ad));
   };
+  // 5.662 (`lbcgrille`) : chaque critère de la grille de Leboncoin porté par la copie doit être POSÉ avant « Publier ».
+  const grillePasPosee = (ad) => (ad && Array.isArray(ad.grille) ? ad.grille : []).filter((g) => g && g.champ && g.option && !_composFaits.has(String(ad.id) + ':g:' + g.cle)).map((g) => g.champ + ' « ' + g.option + ' »');
   async function choisirComposantSur(motif, valeurExacte) {
     const cible = String(valeurExacte || '').replace(/\s+/g, ' ').trim();
     if (!cible) return false;
@@ -1093,6 +1126,11 @@
       // UNIVERS et TYPE (capacité `lbccriteres`) : seulement depuis la fiche de VRM.
       if (cr && cr.univers && !_composFaits.has(cle('u')) && await choisirComposantSur(/univers|genre/, cr.univers)) { _composFaits.add(cle('u')); k++; }
       if (cr && cr.type && !_composFaits.has(cle('t')) && await choisirComposantSur(/type de chaussures|type de v[êe]tement|type|produit/, cr.type)) { _composFaits.add(cle('t')); k++; }
+      // 5.662 (`lbcgrille`) : TOUS les critères de SA catégorie, lus dans la grille de Leboncoin (champ et option exacts).
+      for (const g of (Array.isArray(ad.grille) ? ad.grille : []).slice(0, 40)) {
+        if (!g || !g.cle || _composFaits.has(cle('g:' + g.cle))) continue;
+        if (await choisirSurChampExact(g.champ, g.option)) { _composFaits.add(cle('g:' + g.cle)); k++; }
+      }
       // POINTURE : sa taille Vinted (« 40.5 » → « 40,5 » côté Leboncoin) — ou la taille
       // TRADUITE par VRM dans la grille de Leboncoin (« L / 40 / 12 » ⇒ « 40 - L »).
       if (cr && cr.taille && !_composFaits.has(cle('p'))) { if (await choisirComposantSur(/pointure|taille|size/, cr.taille)) { _composFaits.add(cle('p')); k++; } }
@@ -1165,11 +1203,19 @@
     //    Leboncoin la propose (il la devine du titre) et l'utilisateur choisit.
     const cat = normCat(ad.category);
     if (!cat) return false;
+    // (13 déc., lbc-categories) « Famille > Jeux & Jouets » : un nom que deux rubriques portent arrive avec SA
+    // rubrique. On compare alors le libellé ENTIER (« Famille > Jeux & Jouets » ≠ « Loisirs > Jeux & Jouets ») ;
+    // sans rubrique, le dernier segment exact, comme avant. On tape la feuille seule dans la recherche.
+    const parts = cat.split('>').map((x) => x.trim()).filter(Boolean);
+    const feuille = parts.length ? parts[parts.length - 1] : cat;
+    const rubrique = parts.slice(0, -1).join(' > ');
+    const plein = (t) => normCat(t).split('>').map((x) => x.trim()).filter(Boolean).join(' > ');
+    const colle = (t) => dernierSegment(t) === feuille && (!rubrique || plein(t) === rubrique + ' > ' + feuille);
     const radios = Array.from(document.querySelectorAll('input[type="radio"],[role="radio"]')).filter((el) => !el.disabled && !DANS_ENTETE(el));
     for (const rb of radios) {
       let lab = (libelleDe(rb) || '');
       if (!lab) { const c = rb.closest('label,li,div,button'); if (c) { try { lab = (c.innerText || ''); } catch (_) {} } }
-      if (dernierSegment(lab) === cat) {
+      if (colle(lab)) {
         if (rb.checked || rb.getAttribute('aria-checked') === 'true') return false;
         try { rb.click(); } catch (_) {}
         return true;
@@ -1180,12 +1226,12 @@
     const champs = Array.from(document.querySelectorAll('input[type="text"],input[type="search"],input:not([type])')).filter((el) => !el.disabled && !DANS_ENTETE(el) && /cat[ée]gorie/i.test(((libelleDe(el) || '') + ' ' + (el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.name || ''))));
     const ch = champs[0];
     if (!ch) return false;
-    const opts = Array.from(document.querySelectorAll('[role="option"],[role="listbox"] li,[role="menuitem"]')).filter((o) => !DANS_ENTETE(o) && dernierSegment(o.innerText || o.textContent) === cat);
+    const opts = Array.from(document.querySelectorAll('[role="option"],[role="listbox"] li,[role="menuitem"]')).filter((o) => !DANS_ENTETE(o) && colle(o.innerText || o.textContent));
     if (opts.length === 1) { try { opts[0].click(); } catch (_) {} return true; }
     if (opts.length > 1) return false;          // deux options au même nom : on ne tranche pas
-    if (normCat(ch.value) !== cat && Date.now() - _catRecherche > 20000) {
+    if (normCat(ch.value) !== feuille && Date.now() - _catRecherche > 20000) {
       _catRecherche = Date.now();
-      try { ch.focus(); setField(ch, String(ad.category)); } catch (_) {}
+      try { ch.focus(); setField(ch, String(ad.category).split('>').pop().trim()); } catch (_) {}
     }
     return false;
   }
@@ -1380,7 +1426,7 @@
     { const d = ad.descriptionEditee ? poserDescriptionFiche(ad) : poserDescription(ad); if (d.fait || d.ref) n++; }   // jamais d'écrasement hors fiche ; la réf est garantie
     if (ad.prixEdite ? poserPrixFiche(ad.price) : poserPrix(ad.price, true)) n++;   // §11 : le prix a UNE règle, une seule
     poserLocalisation(ad);
-    if (setIfEmpty(findField([/référ|referen|\bref\b|\bsku\b|identifiant|code.?article|numéro.?article/]), ad.ref || ('VRM-' + ad.numero))) n++;
+    if (setIfEmpty(findField([/référ|referen|\bref\b|\bsku\b|identifiant|code.?article|numéro.?article/]), refAd(ad))) n++;
     // ⚠️ « ça ne met pas la catégorie ni le reste » (Julien, 13 septembre). Les
     //    listes déroulantes ne sont pas des `input` : `findField` ne les voyait
     //    même pas. `choisirListe` couvre le cas d'un `<select>` natif (repli),
@@ -1498,11 +1544,14 @@
   //  • champ DÉJÀ REMPLI (Leboncoin ou lui) → on GARDE son texte et on ajoute la
   //    réf à la fin, UNE seule fois (jamais un doublon).
   // Rend { fait, garde, ref } pour que le bandeau dise ce qui s'est passé.
+  // 5.640 (`lbcrepubseul`) : la référence VRM de la fiche — jamais « VRM- » sans N° (une copie Leboncoin peut ne pas en avoir).
+  function refAd(ad) { return String((ad && ad.ref) || (ad && String(ad.numero || '').trim() ? 'VRM-' + String(ad.numero).trim() : '')); }
   function poserDescription(ad) {
     const el = findField([/description|texte|body|détail|detail/]);
     if (!el) return { trouve: false, fait: false, garde: false, ref: false };
-    const ref = ad.ref || ('VRM-' + ad.numero);
+    const ref = refAd(ad);
     const actuel = String(el.value || '');
+    if (!ref) return actuel.trim() ? { trouve: true, fait: false, garde: true, ref: false } : { trouve: true, fait: setField(el, ad.description), garde: false, ref: false };   // 5.640 : une annonce sans N° (copie Leboncoin) — aucune « VRM- » inventée
     if (!actuel.trim()) { const ok = setField(el, ad.description); return { trouve: true, fait: ok, garde: false, ref: /VRM-(?:[A-Z]{1,3})?\d/i.test(ad.description) }; }
     // La réf ENTIÈRE, jamais un morceau : « VRM-12 » n'est pas dans « VRM-125 ».
     const dejaRef = new RegExp(ref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![0-9A-Z])', 'i').test(actuel);
@@ -1606,7 +1655,7 @@
     { const d = ad.descriptionEditee ? poserDescriptionFiche(ad) : poserDescription(ad); if (d.fait || d.ref) n++; }   // même face à « Re-remplir » : on n'écrase pas l'auto-description de Leboncoin (sauf celle corrigée dans la fiche)
     if (poserPrix(ad.price)) n++;   // §11 : la même règle de prix que partout
     _villeFaite = ''; poserLocalisation(ad);
-    if (setField(findField([/référ|referen|\bref\b|\bsku\b|identifiant|code.?article|numéro.?article/]), ad.ref || ('VRM-' + ad.numero))) n++;
+    if (refAd(ad) && setField(findField([/référ|referen|\bref\b|\bsku\b|identifiant|code.?article|numéro.?article/]), refAd(ad))) n++;
     if (choisirCategorie(ad)) n++;
     // « Re-remplir » relance aussi les menus React et l'enchaînement d'étape
     // (on oublie qu'on les a déjà faits, au cas où on serait revenu en arrière).

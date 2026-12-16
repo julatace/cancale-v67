@@ -1,7 +1,7 @@
 // es · «Ordenador servidor»: el modo ordenador encendido (28 nov., ext. 5.469)
 export default {
-  "nav.serveur": "Ordenador servidor",
-  "srv.titre": "Ordenador servidor",
+  "nav.serveur": "Modo ordenador encendido",
+  "srv.titre": "Modo ordenador encendido",
   "srv.g.comptes": "Tus cuentas en el ordenador encendido",
   "srv.pied": "Listas: {n} de {total}",
   "srv.passu": "— · no he podido leer el estado de tu ordenador",
@@ -40,7 +40,7 @@ export default {
   "srv.g.prudence": "Vinted rechazó una petición: durante 24 h esta cuenta ya no lee en segundo plano. Mientras tanto los mensajes llegan por e-mail.",
   "srv.g.budget": "La vigilancia se detiene en {n} lecturas por hora para dejar pasar el dinero, los paquetes y las fotos. Vuelve sola.",
   "srv.g.off": "En este perfil del navegador: panel de la extensión VRM → Ajustes → «Modo ordenador encendido» → Encender.",
-  "srv.g.eteint": "Este perfil no da señales desde hace 3 min: el ordenador duerme, el navegador con la extensión VRM está cerrado o el perfil no está abierto. Ábrelo.",
+  "srv.g.eteint": "Este perfil no se ve desde hace 3 min: ordenador en reposo o navegador cerrado. Ábrelo.",
   "srv.l.modeRapide": "vigilancia rápida",
   "srv.l.modeNormale": "vigilancia normal",
   "srv.v.rapide": "Vigilancia rápida: {moy} de media",
@@ -56,7 +56,7 @@ export default {
   "srv.e.profil": "Crea un perfil de navegador para esta cuenta",
   "srv.e.profilSous": "En tu navegador (Chrome, Edge, Brave u Opera): tu foto de perfil arriba a la derecha → Añadir. Un perfil = una cuenta de Vinted, nunca dos.",
   "srv.e.extension": "Instala la extensión VRM en este perfil",
-  "srv.e.extensionSous": "Descomprime VRM-extension.zip y luego chrome://extensions → Modo desarrollador → Cargar descomprimida.",
+  "srv.e.extensionSous": "Pulsa «Añadir la extensión» en este perfil.",
   "srv.e.connecter": "Conecta la extensión a tu cuenta VRM",
   "srv.e.connecterSous": "La misma cuenta VRM en todos los perfiles. Icono VRM → Conectarme.",
   "srv.e.vinted": "Abre vinted.fr y conecta esta cuenta",

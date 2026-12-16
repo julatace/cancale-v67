@@ -72,8 +72,13 @@ const photoBanc = (u) => {
   let h = 0; for (const c of String(u)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   try { return fs.readFileSync(PHOTOS[h % PHOTOS.length]); } catch (_) { return null; }
 };
-function base() {
-  const b = fabriquer({ comptes: 3 });
+// (12 déc., onglets-justes) LA VRAIE FORME DES N° : `numero` (et `vinted_used_numeros`), les ventes avec la fiche de LEUR annonce
+// et l'e-mail du bordereau à SON N°. Avant, `num` (un nom que l'app ne lit plus) : l'app renumérotait tout à chaque ouverture et le
+// regard extérieur a vu « N°12 » dans Ventes, « N°981 » dans « Choisir ce qui part » — un tirage par capture, pas deux lectures.
+// Par défaut ici, encore la base d'avant (les bancs de la CI) ; `base({ comptes: 3, formeReelle: true, ventesNumerotees: true })`
+// sert la vraie forme (banc numero-partout.cjs). La branche onglets-justes passe la vraie forme par défaut.
+function base(opts = null) {
+  const b = fabriquer(opts || { comptes: 3 });
   const m = b.main[0].data;
   const at = '2026-11-01T10:00:00.000Z';
   m.vrm_bienvenue_vue = { at }; m.vrm_visite_vue = { at };
@@ -96,6 +101,13 @@ async function rest(route, b) {
   const req = route.request(), m = req.method();
   const u = decodeURIComponent(req.url());
   if (/\/rest\/v1\/rpc\//.test(u)) return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
+  // (12 déc., revue d'Argent) `b.garderEcritures` : la ligne `main` GARDE ce que l'app y écrit (PATCH ou POST de `data`), comme la
+  // vraie base. Sans lui, une publication de l'app (`vinted_urssaf_mois`) était effacée à la relecture suivante du nuage (la
+  // fusion à trois voies voit la clé « retirée ailleurs ») : le banc mesurait une base qui oublie. Aucun autre banc ne change.
+  if (b.garderEcritures && (m === 'PATCH' || m === 'POST') && /\/rest\/v1\/app_data/.test(u)) {
+    try { const c = JSON.parse(req.postData() || 'null'); const l = Array.isArray(c) ? c.find((x) => x && x.id === 'main') : (/id=eq\.main\b/.test(u) ? c : null);
+      if (l && l.data && typeof l.data === 'object' && b.main[0]) b.main[0].data = l.data; } catch (_) {}
+  }
   if (m !== 'GET' && m !== 'HEAD') return route.fulfill({ status: m === 'POST' ? 201 : 200, contentType: 'application/json', body: m === 'PATCH' ? '[{"id":"main"}]' : '[]' });
   if (/\/rest\/v1\/vinted_accounts/.test(u)) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.accounts.map((a) => ({ ...a, owner: UID }))) });
   if (!/\/rest\/v1\/app_data/.test(u)) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });

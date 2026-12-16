@@ -25,7 +25,7 @@ const dateCourte = (ms) => { try { const d = new Date(ms); const o = { day: 'num
 export default function AnnoncesTableau({ articles, filtres = [], compte = '', majLe, onRafraichir = null, rafraichit = false, actions = [], onAction, onOuvrir,
   saisir, onNumero = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, plein = null, haut = null, pied = '', euros = (n) => String(n) + ' €',
   depuisTexte = () => '', nomSite = (s) => s, Icon = null, sites = [], onAutomatisations = null, onPublier = null, onEcranSite = null, ecransRelies = [], liaison = null, site = 'tous', Logo = null, dortDe = null, plusVueDe = null, Photo = null,
-  recherche = undefined, onRecherche = null, triVue = undefined, onTriVue = null, actionsPlus = null }) {
+  recherche = undefined, onRecherche = null, triVue = undefined, onTriVue = null, actionsPlus = null, statutsVue = undefined, onStatutsVue = null }) {
   // (20 nov.) La colonne et le filtre « Liaison » : l'état du lien de chaque article (Reliée · À relier · Que sur ce site), lu
   // dans src/liaisonEtat.js par l'écran (`liaison.de`). Un article seulement sur Vinted n'a rien à relier : « — ».
   const [filtreLien, setFiltreLien] = React.useState('tous');
@@ -112,7 +112,8 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     { cle: 'mini', libelle: tr('egalite.saisie.min'), onClick: () => saisir(l.a, 'min') },
     { cle: 'achat', libelle: tr('egalite.saisie.buyPrice'), onClick: () => saisir(l.a, 'buyPrice') },
     ...(l.a.aRelier && onRelier ? [{ cle: 'relier', libelle: tr('egalite.relier.titre'), onClick: () => onRelier(l.a) }] : []),
-    ...(onFiche && l.a.numero ? [{ cle: 'toute', libelle: tr('egalite.touteLaFiche'), onClick: () => onFiche(l.a) }] : []),
+    // (12 déc., lot annonces) Plus de « Toute la fiche » ici : « Ouvrir la fiche » (onOuvrir, Annonces.jsx) ouvre DÉJÀ la fiche
+    // complète quand l'article a son N° — deux entrées pour le même geste, deux mots pour une chose.
   ]);
   // (21 nov.) La GRILLE de l'ordinateur : les mêmes cartes que le téléphone (photo, N°, logos, prix, vues · favoris · jours).
   const carteGrille = (l, { coche, cochable, basculer, ouvrir: ouvrirL, selection, revele = null }) => (
@@ -139,6 +140,8 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
       outilsPlus={onPublier || onAutomatisations || ecranSite ? <>{ecranSite}{onPublier ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-publier="" onClick={onPublier}>{Icon ? <Icon name="plus" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.publier')}</span></button> : null}{onAutomatisations ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-tt-automatisations="" onClick={onAutomatisations}>{Icon ? <Icon name="spark" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('auto.titre')}</span></button> : null}</> : null}
       vide={tr('tableau.videAnnonces')} pasSu={tr('egalite.pasSu')} Icon={Icon} attrs={{ 'data-eg-ecran': '', 'data-eg-vue': 'tableau' }}
       // (4 déc., lot reprise-ecrans-natif) La recherche et le tri sont ceux de l'écran (`annonces-recherche`, `annonces-tri`, retenus pour le compte).
-      recherche={recherche} onRecherche={onRecherche} triVue={triVue} onTriVue={onTriVue}/>
+      recherche={recherche} onRecherche={onRecherche} triVue={triVue} onTriVue={onTriVue}
+      // (15 déc., annonces-vc-parfait) Les statuts cochés sont ceux de l'écran : la rangée des sites compte les MÊMES rangées.
+      statutsVue={onStatutsVue ? statutsVue : undefined} onStatutsVue={onStatutsVue || undefined}/>
   );
 }

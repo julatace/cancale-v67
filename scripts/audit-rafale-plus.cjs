@@ -51,7 +51,9 @@ function verifier(src) {
   // côté du Scan. Les deux chemins sont exigés.
   const iTete = app.indexOf('function TeteNative(');
   const tete = app.slice(iTete, app.indexOf('\nfunction ', iTete + 10));
-  const menuV4 = /const nouveauV4 = \{[^\n]*onChoisir: basculerNouveau/.test(app) && /tuiles: \[ordi \? null : nouveauV4/.test(app);
+  // (14 déc., barre-laterale) `tuiles: [ordi ? null : nouveauV4…]` était dans la branche ORDINATEUR de groupesMenu (le téléphone
+  // rend avant) : du code mort, retiré avec « Dans l'extension ». La tuile reste définie (Menu du téléphone, onglets v4).
+  const menuV4 = /const nouveauV4 = \{[^\n]*onChoisir: basculerNouveau/.test(app);
   const haut = app.slice(app.indexOf('function BoutonNouveauHaut('), app.indexOf('function TeteNative('));
   const plusHaut = /onClick=\{basculerNouveau\}/.test(haut) && /data-nav-plus=""/.test(haut) && /data-n-tete-scanner[^\n]*\/>[\s{}]*<BoutonNouveauHaut\/>/.test(tete) && menuV4 && !/centre=\{\{/.test(barre) && bascule;
   dit(plusHaut, 'P1 le « + » (en haut, à côté du Scan ; onglets v4 : en tête du Menu) ouvre la feuille d\'actions (fermé ⇒ ouvrirNouveau) ; la barre du bas n\'en porte plus');
@@ -60,8 +62,10 @@ function verifier(src) {
   // P2
   // (9 déc., atelier-vente, décision de Julien : « pas de point rouge de caméra ») Photos et Galerie ouvrent l'ATELIER de mise en
   // vente (src/atelier/Atelier.jsx : appareil photo natif, bande, tri, marquage) — mêmes gestes, mêmes arguments ; banc atelier-vente.
-  dit(plus.join() === 'photos,galerie,publier,scanner,relier' && /cle: 'photos', principal: true[^\n]*ouvrirAtelierVente\(\{ appareil: true \}\)/.test(fn) && /cle: 'galerie', fichiers: true[^\n]*ouvrirAtelierVente\(\{ fichiers: l \}\)/.test(fn),
-    'P2 la feuille : Photos (l\'appareil, en grand), Depuis mes photos (la galerie, du geste), Publier, Scanner, Relier', plus);
+  // (14 déc., filigrane-dossiers, Julien : « un dossier où on peut voir les articles qu'on a publiés ») « Mes articles » entre Publier et
+  // Scanner : il ouvre le MÊME atelier (`ouvrirAtelierVente({ articles: true })`), aucun parcours de plus.
+  dit(plus.join() === 'photos,galerie,publier,articles,scanner,relier,depense' && /cle: 'depense'[^\n]*onChoisir: ouvrirDepenseDepuisPlus/.test(fn) && /cle: 'articles'[^\n]*ouvrirAtelierVente\(\{ articles: true \}\)/.test(fn) && /cle: 'photos', principal: true[^\n]*ouvrirAtelierVente\(\{ appareil: true \}\)/.test(fn) && /cle: 'galerie', fichiers: true[^\n]*ouvrirAtelierVente\(\{ fichiers: l \}\)/.test(fn),
+    'P2 la feuille : Photos (l\'appareil, en grand), Depuis mes photos (la galerie, du geste), Publier, Mes articles, Scanner, Relier, Dépense (15 déc. : Argent, « + Dépense »)', plus);
   dit(/onEnAttente=\{ouvrirEnAttente\}/.test(app) && (app.match(/<HoteEnAttente\/>/g) || []).length === 1, 'P2 « Mes N° en attente » : la feuille du « + » ouvre le dossier (monté une fois)');
   dit(/ouvrirRetrouver\('plus'\)/.test(fn) && /relierDepuisPlus/.test(fn), 'P2 Scanner et Relier ouvrent leurs parcours existants');
   // R1

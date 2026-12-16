@@ -181,7 +181,9 @@ async function a1a3() {
   const x = de(a, 'vcaimes')[0];
   const l = x ? x.aimes.map((y) => `${y.acheteur}-${y.produit}`).sort() : [];
   dit(!!x && l.join(',') === [`${P1}-${ART}`, `${P2}-${ART}`, `${P3}-${ART2}`].join(','), 'A1 · trois cartes « j’aime » ⇒ trois personnes (article + identifiant) ; la carte vendue, une autre carte communauté et soi-même : rien', JSON.stringify(x));
-  dit(!!x && !JSON.stringify(x).includes(PSEUDO) && x.aimes.every((y) => Object.keys(y).sort().join() === 'acheteur,at,produit'), 'A1 · ni le pseudo ni le texte de la carte ne sortent de la page', JSON.stringify(x && x.aimes[0]));
+  // 5.621 (12 déc., Julien : « Un acheteur » partout) : le PSEUDO (un libellé validé) va à l'extension, qui le garde dans CE
+  //    navigateur pour le tableau J'aime (jamais dans la base : audit-vc-favoris-messages V13) ; le TEXTE de la carte, jamais.
+  dit(!!x && !JSON.stringify(x).includes('vient d') && x.aimes.every((y) => Object.keys(y).sort().join() === 'acheteur,at,produit,pseudo') && x.aimes.every((y) => y.pseudo === '' || y.pseudo === PSEUDO), 'A1 · le texte de la carte ne sort pas de la page ; seul le pseudo (libellé validé, gardé dans ce navigateur) l’accompagne', JSON.stringify(x && x.aimes[0]));
   // A3 — SA première offre à la main.
   const corps = JSON.stringify({ buyerId: Number(P1), price: { cents: 23700, currency: 'EUR' } });
   const b = await p.appel('POST', URL_NEGO, nego('900000001', P1, [ev('offer', 'seller', 23700)]), 200, corps);
@@ -403,7 +405,15 @@ async function a2a6() {
   const N2 = systeme(); await pret(N2); await apprendre(N2); repondre(N2);
   N2.fond.store.vrmVcAimesFile = { produit: ART, compte: MOI, cents: 23700, reste: [P2], prochain: Date.now() - 11 * 60000, suivi: { produit: ART, at: new Date().toISOString(), cents: 23700, n: 2, faites: 1, incertaines: 0, fin: '', raison: '' }, v: '5.392.0' };
   await N2.fond.ctx.reprendreOffresAimesVc();
-  dit(posts(N2).length === 0 && N2.fond.lignes.vc_aimes.envoi.fin === 'arret' && /trop longtemps/.test(N2.fond.lignes.vc_aimes.envoi.raison), 'A8 · reprise 11 min trop tard : rien ne part, c’est dit', JSON.stringify(N2.fond.lignes.vc_aimes && N2.fond.lignes.vc_aimes.envoi));
+  // (14 déc., ext-fix-favoris) Une coupure pendant l'écart n'arrête plus la série quand RIEN n'était en vol : un écart neuf
+  //    tiré au hasard, puis la suite repart sous les mêmes gardes. L'arrêt « trop longtemps » reste si une offre était EN VOL.
+  dit(posts(N2).length === 1 && N2.fond.lignes.vc_aimes.envoi.fin === 'fini' && N2.fond.lignes.vc_aimes.envoi.faites === 2, 'A8 · reprise 11 min trop tard, rien en vol : un écart neuf, puis la suite part (« 2 sur 2 »)', JSON.stringify(N2.fond.lignes.vc_aimes && N2.fond.lignes.vc_aimes.envoi));
+  const N3 = systeme(); await pret(N3); await apprendre(N3); repondre(N3);
+  const debutN3 = new Date(Date.now() - 20 * 60000).toISOString();
+  N3.fond.store.vrmVcAimesFaits = { [ART + '|' + P1]: { at: new Date(Date.now() - 15 * 60000).toISOString(), cents: 23700, etat: 'envoi' } };
+  N3.fond.store.vrmVcAimesFile = { produit: ART, compte: MOI, cents: 23700, reste: [P2], prochain: Date.now() - 11 * 60000, suivi: { produit: ART, at: debutN3, cents: 23700, n: 2, faites: 1, incertaines: 0, fin: '', raison: '' }, v: '5.392.0' };
+  await N3.fond.ctx.reprendreOffresAimesVc();
+  dit(posts(N3).length === 0 && N3.fond.lignes.vc_aimes.envoi.fin === 'arret' && /trop longtemps/.test(N3.fond.lignes.vc_aimes.envoi.raison), 'A8 · reprise 11 min trop tard avec une offre EN VOL : rien ne part, c’est dit', JSON.stringify(N3.fond.lignes.vc_aimes && N3.fond.lignes.vc_aimes.envoi));
   const srcFond = fs.readFileSync(F.src, 'utf8');
   dit(/lance\('vcaimes', \(\) => reprendreOffresAimesVc\(\)\)/.test(srcFond), 'A8 · le réveil `vrm-offres` (1 min) relance la reprise');
   const etat = await S.fond.envoyer({ from: 'vmr-bridge', action: 'etat' }, { origin: 'https://vrm.center', url: 'https://vrm.center/' });

@@ -162,8 +162,10 @@ console.log('E. Marquer mes photos : le réglage est suivi, « Réessayer » ré
     const deps = {
       numeroEcritActif: () => false, numerotationPermise: () => true, isCloudReady: () => true, assurerVersionNumerotation: async () => true,
       numerosServisLus: async () => ({ cles: new Set(['1']), int: [1] }), cleNum: (x) => String(x), prochainLibre: () => 2, prefixeNumeros: () => '',
-      load: (k, d) => (k in j.store ? j.store[k] : d), save: (k, v) => { j.store[k] = v; }, entreePool: (n) => n, triPool: () => 0, emettreClesRelues: () => {},
+      load: (k, d) => (k in j.store ? j.store[k] : d), chargerPublie: (k, d) => (k in j.store ? j.store[k] : d), save: (k, v) => { j.store[k] = v; }, entreePool: (n) => n, triPool: () => 0, emettreClesRelues: () => {},
       cleMarqueVendeur: () => { j.cle++; return 'cle-vendeur'; }, STUDIO_BASE: {}, window: { dispatchEvent: () => {} }, CustomEvent: class {},
+      // (15 déc., publier-prepare-robot) la description type posée à la création : voisins neutres (aucune description type réglée).
+      CLE_PUBLIER_REGLAGES: 'vrm_publier_reglages', descriptionTypePour: () => '', prPoserDescriptionType: (f) => f,
       __imp: async (m) => m.includes('filigraneCle') ? { nouvelId: () => 4242 }
         : m.includes('photos.js') ? { marquerPhotosCle: async (ph) => { j.marque++; return ph.map((x) => x + '#M'); } }
         : m.includes('studioPhoto') ? { ajouterPhotosDossier: async (_b, _c, _n, l) => { j.ecrit = l.map((x) => x.img); return { ok: ecritOk }; } } : {},
@@ -224,10 +226,12 @@ console.log('G. « Tout réafficher » ne dit pas « réaffichés » quand la ba
     for (const rep of [401, 503, 'coupure']) {
       let j = null; try { j = await jouer(rep); } catch (e) { console.log('    (' + String(e && e.message).slice(0, 160) + ')'); }
       ok(!!j && !j.retires.length && !j.caches.length && !j.ecrits.includes('vinted_accounts_hidden') && !j.ecrits.includes('vinted_accounts_blocked'), `base ${rep} : rien n'est réaffiché`);
-      ok(!!j && !j.toasts.some((t) => /réaffich/i.test(t)) && j.toasts.some((t) => /toutAfficher\.echec/.test(t)), `base ${rep} : l'échec est dit, jamais « réaffichés »`);
+      ok(!!j && !j.toasts.some((t) => /réaffich|tousComptesSontReaffiches/i.test(t)) && j.toasts.some((t) => /toutAfficher\.echec/.test(t)), `base ${rep} : l'échec est dit, jamais « réaffichés »`);
     }
     let j = null; try { j = await jouer(204); } catch (e) { console.log('    (' + String(e && e.message).slice(0, 160) + ')'); }
-    ok(!!j && j.retires.length === 1 && j.caches.length === 1 && j.toasts.some((t) => /réaffich/i.test(t)), 'base 204 : tout est réaffiché, et dit');
+    // (12 déc., langues) le message vient de `tr('td.tousComptesSontReaffiches')` (le banc rend « tr:clé ») ; son français est relu.
+    const frRea = /"td\.tousComptesSontReaffiches":\s*"[^"]*réaffich/i.test(lire('src/i18n/langues/fr/textesEnDur.js') || '');
+    ok(!!j && j.retires.length === 1 && j.caches.length === 1 && j.toasts.some((t) => /réaffich|tr:td\.tousComptesSontReaffiches/i.test(t)) && frRea, 'base 204 : tout est réaffiché, et dit');
     ok(!!j && j.corps && j.corps.updated_at === 'T', 'l’écriture passe par withOwner (updated_at estampillé, §4.3)');
   }
 }

@@ -49,7 +49,7 @@ export const AIDE_ECRANS = {
   ] },
   ventes: { article: 'compta-urssaf', questions: [
     ['Quand une vente est-elle comptée ?', 'Quand la plateforme montre une vraie commande (payée, envoyée, finalisée). Une conversation n’est pas une vente, et une vente annulée sort des totaux.'],
-    ['Pourquoi « vendu » et « reçu » diffèrent ?', 'Vendu suit la date de la vente. Reçu suit la date du versement de l’argent : c’est lui qui compte pour l’URSSAF.'],
+    ['Pourquoi « vendu » et « reçu » diffèrent ?', 'Vendu suit la date de la vente. Reçu suit la date de réception de l’argent : c’est lui qui compte pour l’URSSAF.'],
     ['Puis-je masquer une vente ?', 'Non. Une vente ne se masque pas : tes totaux et ta déclaration restent justes.'],
   ] },
   colis: { article: 'bordereau', questions: [
@@ -73,8 +73,8 @@ export const AIDE_ECRANS = {
     ['Et Yahoo, ou le relais d’Apple ?', 'Yahoo ne fait suivre qu’avec Yahoo Mail Plus. Le relais d’Apple fait suivre vers une boîte déjà reliée à VRM : relie celle-là.'],
   ] },
   compta: { article: 'compta-urssaf', questions: [
-    ['Quel montant déclarer à l’URSSAF ?', 'Celui du mois du versement : une vente compte le mois où l’argent arrive, pas le jour où elle a été faite.'],
-    ['Pourquoi « au moins » devant un total ?', 'Il manque des données (une date de versement, un prix d’achat). VRM additionne ce qu’il sait et nomme ce qui manque.'],
+    ['Quel montant déclarer à l’URSSAF ?', 'Celui du mois où l’argent est reçu : une vente compte le mois où l’argent arrive, pas le jour où elle a été faite.'],
+    ['Pourquoi « au moins » devant un total ?', 'Il manque des données (une date de réception, un prix d’achat). VRM additionne ce qu’il sait et nomme ce qui manque.'],
     ['Quel taux est appliqué ?', '12,4 % par défaut (micro-entreprise, achat-revente). Ton régime n’est jamais deviné : choisis-le dans Compta.'],
   ] },
   dashboard: { article: 'compta-urssaf', questions: [
@@ -88,7 +88,7 @@ export const AIDE_ECRANS = {
     ['Pourquoi du rouge ?', 'Deux paires présentes sous le même numéro : c’est le seul risque d’envoyer le mauvais article. Vérifie les deux là où ils sont rangés.'],
   ] },
   settings: { article: 'extension', questions: [
-    ['Comment installer l’extension ?', 'Télécharge-la et dézippe-la. Dans chrome://extensions, allume « Mode développeur », puis « Charger l’extension non empaquetée » et choisis le dossier.'],
+    ['Comment installer l’extension ?', 'Touche « Ajouter l’extension » : c’est tout. Ensuite, ouvre Vinted dans ce navigateur.'],
     ['Comment relier ma boîte e-mail ?', 'Dans Réglages, partie « Mes e-mails » : VRM te donne ton adresse et la règle à copier dans Gmail, iCloud ou Outlook.'],
     ['Comment résilier ?', 'Dans Réglages, « Mon abonnement » : « Résilier ». Tu gardes VRM jusqu’à la fin du mois payé, et tes données restent intactes.'],
   ] },

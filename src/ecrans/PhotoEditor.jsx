@@ -38,7 +38,10 @@ function PhotoEditor({ refPhoto, refTitle, onClose, toast }) {
       const fw = swap ? ih : iw, fh = swap ? iw : ih;
       const cover = Math.max(W / fw, H / fh);     // remplit tout le cadre
       const s = cover * zoom;
-      ctx.translate(W/2 + off.x*k, H/2 + off.y*k);
+      // (15 déc., repub-main-photos) Le décalage (glisser) est borné : la photo couvre TOUJOURS le cadre, jamais un bord blanc.
+      const mx = Math.max(0, (fw * s - W) / 2), my = Math.max(0, (fh * s - H) / 2);
+      const dx = Math.max(-mx, Math.min(mx, off.x * k)), dy = Math.max(-my, Math.min(my, off.y * k));
+      ctx.translate(W/2 + dx, H/2 + dy);
       ctx.rotate(rot * Math.PI/180);
       ctx.scale(s, s);
       ctx.drawImage(img, -iw/2, -ih/2);
@@ -58,7 +61,7 @@ function PhotoEditor({ refPhoto, refTitle, onClose, toast }) {
     const url = URL.createObjectURL(f);
     const im = new Image();
     im.onload = () => { setImg(im); setZoom(1); setRot(0); setOff({ x:0, y:0 }); setBright(1); setContrast(1); };
-    im.onerror = () => { toast && toast("Cette image n'a pas pu être ouverte."); };
+    im.onerror = () => { toast && toast(tr('td.imageNPasPu')); };
     im.src = url;
   };
 
@@ -70,14 +73,14 @@ function PhotoEditor({ refPhoto, refTitle, onClose, toast }) {
   // Export haute résolution → partage natif (iPhone : envoyer direct vers Vinted
   // / Photos) si dispo, sinon téléchargement du fichier.
   const exportPhoto = async () => {
-    if (!img) { toast && toast("Choisis d'abord une photo."); return; }
+    if (!img) { toast && toast(tr('td.choisisAbordPhoto')); return; }
     setBusy(true);
     try {
       const EW = 1200, EH = Math.round(EW * rh / rw);
       const cv = document.createElement('canvas'); cv.width = EW; cv.height = EH;
       draw(cv.getContext('2d'), EW, EH, EW/DW);
       const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.92));
-      if (!blob) { toast && toast('Export impossible sur cet appareil.'); setBusy(false); return; }
+      if (!blob) { toast && toast(tr('td.exportImpossibleAppareil')); setBusy(false); return; }
       const fname = `vrm-photo-${Date.now()}.jpg`;
       const file = new File([blob], fname, { type:'image/jpeg' });
       if (navigator.share && navigator.canShare && navigator.canShare({ files:[file] })) {
@@ -87,8 +90,8 @@ function PhotoEditor({ refPhoto, refTitle, onClose, toast }) {
       const a = document.createElement('a'); const href = URL.createObjectURL(blob);
       a.href = href; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(href), 5000);
-      toast && toast('Photo enregistrée. Téléverse-la sur Vinted.');
-    } catch (_) { toast && toast('Export impossible.'); }
+      toast && toast(tr('td.photoEnregistreeTeleverseVinted'));
+    } catch (_) { toast && toast(tr('td.exportImpossible')); }
     setBusy(false);
   };
 

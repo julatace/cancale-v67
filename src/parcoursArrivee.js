@@ -48,7 +48,7 @@ export const ETAPES_PARCOURS = [
 //     — preuve : `vc_listings` ou `vc_ventes` ; `vc_session` seul = compte vu
 //     (`vcsession` 5.295, `vcfiche` 5.296) ;
 //   · eBay : compte · « Relie ton compte eBay » — eBay passe par sa connexion
-//     officielle (Paramètres → Comptes eBay), JAMAIS par l'extension : aucune étape
+//     officielle (Paramètres → Plateformes → Comptes eBay), JAMAIS par l'extension : aucune étape
 //     d'extension ne lui est demandée. Preuve : un compte RELIÉ au registre
 //     (`lireComptesEbay`, le compte « implicite » ne prouve rien).
 // Vinted choisi (ou rien choisi) ⇒ les trois étapes d'avant, inchangées. Plusieurs
@@ -263,7 +263,7 @@ export function ligneEtape(e, { ou = 'dans ton navigateur' } = {}) {
   if (e.cle === 'extension') {
     if (e.detail === 'pasconnectee') return 'Installée. Connecte-la à ce compte VRM.';
     if (e.detail === 'autrecompte') return 'Reliée à un autre compte VRM. Reconnecte-la ici.';
-    return `Télécharge-la, puis installe-la ${ou}.`;
+    return tr('nouveaux.parcours.ext.ligne', { ou });
   }
   if (e.cle === 'vinted') return e.etat === 'attente' ? 'Lecture de tes ventes…' : `Ouvre vinted.fr ${ou}, connecté à ton compte.`;
   if (e.cle === 'leboncoin') return e.etat === 'attente' ? tr('nouveaux.parcours.attente') : tr('nouveaux.parcours.lbc.ligne', { ou });

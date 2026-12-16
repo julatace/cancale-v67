@@ -74,7 +74,7 @@ if (arg.includes('--prouve')) {
     if (mut === 'litige-titre') src = src.replace('  const parConv = new Map();', "  const titresProbleme = new Set((Array.isArray(emails) ? emails : []).map((r) => { const e = litigeDEmail(r); return e && e.genre === 'probleme' ? str(e.article).toLowerCase() : ''; }));\n  const parConv = new Map();");
   }
   // La copie (mutée ou non) importe les VRAIES règles voisines par chemin absolu.
-  for (const f of ['litiges.js', 'retoursStock.js', 'ceQuiRapporte.js']) src = src.replace(`'./${f}'`, JSON.stringify(pathToFileURL(path.join(RACINE, 'src', f)).href));
+  for (const f of ['litiges.js', 'retoursStock.js', 'ceQuiRapporte.js', 'i18n/index.js']) src = src.replace(`'./${f}'`, JSON.stringify(pathToFileURL(path.join(RACINE, 'src', f)).href));   // (15 déc.) les raisons passent par tr()
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'litiges-ecran-'));
   const f = path.join(dir, 'litigesEcran.mjs'); fs.writeFileSync(f, src);
   let E, L;

@@ -90,6 +90,10 @@ const COUPLES = {
   'src/notifsBonMoment.js|vrm.center': ['vrm', 'VRM lui-même (base pour lire le lien d’une notification, jamais appelé)'],
   // (22 nov., intégration) ext. 5.428 / 5.424 : des liens ouverts d'un clic.
   'src/parrainage/EcranParrainage.jsx|wa.me': ['lien', LIEN + ' — « WhatsApp » du parrainage : le lien de partage (25 nov.)'],
+  // (14 déc., publier-article) « Voir » : l'annonce EN LIGNE (vue par identité), bâtie de SON identifiant (`lienAnnonce`), ouverte sur SON toucher.
+  'src/atelier/publier.js|www.ebay.fr': ['lien', LIEN + ' — « Voir » l’annonce eBay publiée (14 déc., publier-article)'],
+  'src/atelier/publier.js|www.vinted.fr': ['lien', LIEN + ' — « Voir » l’annonce Vinted publiée (14 déc., publier-article)'],
+  'src/atelier/publier.js|www.leboncoin.fr': ['lien', LIEN + ' — « Voir » l’annonce Leboncoin publiée (14 déc., publier-article)'],
   'src/enAttente/PublierAussi.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],
   'src/vestiaire/CompteVestiaire.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir sur Vestiaire » des réglages du compte Vestiaire, sur SON toucher (11 déc., vestiaire-tout)'],
   'src/enAttente/PublierAussi.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir Vestiaire » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],
@@ -98,6 +102,7 @@ const COUPLES = {
   'src/aDistance/AjoutCompte.jsx|www.vestiairecollective.com': ['lien', LIEN + ' — « Ajouter un compte » : ouvrir le site du compte ajouté pour que l’extension le voie (le nom de l’hôte est aussi écrit en clair sur la maquette), sur SON toucher (2 déc., #1668 ajout-compte)'],
   'src/aDistance/AjoutCompte.jsx|www.ebay.fr': ['lien', LIEN + ' — « Ajouter un compte » : ouvrir le site du compte ajouté pour que l’extension le voie (le nom de l’hôte est aussi écrit en clair sur la maquette), sur SON toucher (2 déc., #1668 ajout-compte)'],
   // (8 déc., onglets v3) des liens ouverts d'un clic : « Ouvrir Vinted » d'un état de lecture, le porte-monnaie, les ventes.
+  'src/reconnu/annoncer.js|www.vinted.fr': ['lien', LIEN + ' — « Voir l’ancienne » : l’ancienne annonce encore en ligne après une republication, ouverte sur SON toucher ; supprimer reste SON clic confirmé (16 déc., repub-reconnu)'],
   'src/EtatLecture.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Vinted » sous « Pourquoi » d’une lecture pas faite (8 déc.)'],
   'src/natif/ecrans/Aujourdhui.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir mon porte-monnaie » quand rien n’est lu (8 déc.)'],
   'src/ventes/NoteVentesPasRelues.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Mes ventes » de la note « Ventes de … lues le … » (11 déc., urgence ventes)'],
@@ -294,6 +299,7 @@ const COUPLES = {
   'src/ecrans/Guide.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir vinted.fr » du guide de démarrage (PremiersPas, sorti d’App.jsx le 27 nov.)'],
   'src/ecrans/Leboncoin.jsx|www.leboncoin.fr': ['lien', LIEN + ' — la transaction Leboncoin (générer le bordereau)'],
   'src/ecrans/Leboncoin.jsx|www.vinted.fr': ['lien', LIEN + ' — l’annonce Vinted d’origine'],
+  'src/ecrans/FilsTous.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » sous les non-lus Leboncoin des Messages (12 déc., leboncoin-suite)'],
   'src/ecrans/MessagesLeboncoin.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Répondre sur Leboncoin ↗ » / « Ouvrir sur Leboncoin ↗ »'],
   'src/ecrans/Reglages.jsx|www.vinted.fr': ['lien', LIEN + ' — Comptes : « Ouvrir » le site du compte (URL_SITE_COMPTE)'],
   'src/ecrans/Reglages.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — Comptes : « Ouvrir » le site du compte'],

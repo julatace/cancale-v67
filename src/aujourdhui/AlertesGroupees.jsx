@@ -16,9 +16,12 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
-import { Groupe, Rangee, Feuille } from '../natif/index.js';
+import { Groupe, Rangee, Feuille, Vide } from '../natif/index.js';
+import { useARegler } from '../aRegler.js';   // (14 déc.) le nombre « à régler » de « Tout va bien ? » (UN propriétaire, src/aRegler.js)
 import { useHorsLigneEtat } from '../horsLigneEtat.js';
+import { useAucunCompte } from '../aucunCompte.js';
 import { LigneHorsLigne } from '../LigneHorsLigne.jsx';   // (9 déc., hors ligne propre) la même ligne que la cloche
+import { useBaseKO } from '../baseJoignable.js';   // (12 déc., lot « pannes ») « Tout va bien » jamais sur une base qui ne répond pas
 
 let conteneur = null, parking = null;
 function hotes() {
@@ -126,14 +129,38 @@ function poserOuverte(v) { if (ouverteG === !!v) return; ouverteG = !!v; for (co
 const sAbonnerF = (f) => { abonnesF.add(f); return () => abonnesF.delete(f); };
 const lireOuverte = () => ouverteG;
 
+// (14 déc., finition-vieux-ecrans — audit visuel #2) « Tout va bien » / « Aucune alerte » ici pendant que l'Aide disait « 1 chose à
+// régler » : deux comptes. La ligne d'ici ne comptait que les CARTES d'alerte d'Aujourd'hui ; « N choses à régler » est le
+// nombre de « Tout va bien ? » (src/aRegler.js, son seul propriétaire). Sans alerte ici, la ligne et la feuille LISENT ce
+// nombre-là (jamais recompté) : « 1 chose à régler › » mène à « Tout va bien ? ». « Tout va bien » n'est dit que si lui aussi
+// dit 0 — ou s'il n'a encore rien publié (comme avant : pas su n'est pas une alerte).
+const aReglerAilleurs = (pub) => (pub && Number.isFinite(pub.n) && pub.n > 0 ? pub.n : 0);
+const ouvrirToutVaBien = () => { poserOuverte(false); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&section=toutvabien' })); } catch (_) {} };
+
 // LA ligne : toujours là, à la même place, la même hauteur.
 export function LigneAlertes({ Icon = null }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
-  const titre = n > 0 ? tr('alertesG.n', { n }) : tr('alertesG.rien');
+  const pub = useARegler();
+  const ailleurs = aReglerAilleurs(pub);
+  // (15 déc., revue-parfaite-c) « Tout va bien ? » n'a pas publié son nombre (jamais ouvert, plus vieux que 24 h) : on NE SAIT PAS
+  // s'il y a quelque chose à régler (l'extension peut n'avoir jamais été vue). « Tout va bien » serait un oui sur un pas su (§5) :
+  // la ligne dit « À vérifier » et mène à « Tout va bien ? », qui vérifie et publie.
+  const inconnu = pub === null;
+  // (12 déc., premier-contact) Un compte NEUF, aucun site relié (prouvé, src/aucunCompte.js) : « Tout va bien » mentait (rien
+  // n'est relu) — la ligne dit « Aucun compte relié », à la même place, de la même hauteur.
+  const aucun = useAucunCompte() === true;
+  // (12 déc., lot « pannes ») La base ne répond pas : « Tout va bien » serait un oui sur un « pas su » (§5). Le bandeau
+  // « Je n'arrive pas à joindre tes données » le dit déjà, une fois : la ligne se tait (banc pannes-balayage).
+  const pasSu = useBaseKO();
+  // (12 déc., revue) …et la ligne se TAIT : l'état vide de l'écran (« Relie ton premier compte ») le dit déjà, une seule fois.
+  if (!n && aucun) return null;
+  if (pasSu && n === 0) return null;
+  const versTvb = !n && !aucun && (ailleurs > 0 || inconnu);
+  const titre = n > 0 ? tr('alertesG.n', { n }) : aucun ? tr('tvb.resume.aucun') : ailleurs > 0 ? tr('tvb.resume.points', { n: ailleurs }) : inconnu ? tr('uv.aVerifier') : tr('alertesG.rien');
   return (
-    <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes' }}>
-      <Rangee icone={Icon ? <Icon name={n > 0 ? 'alert' : 'check'} size={22}/> : null} titre={titre} ton={n > 0 ? 'ambre' : 'neutre'} fin="chevron"
-        onClick={() => poserOuverte(true)} attrs={{ 'data-alertes-ouvrir': '', 'aria-haspopup': 'dialog', 'aria-label': titre + ' · ' + tr('alertesG.voir') }}/>
+    <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes', ...(aucun && !n ? { 'data-alertes-aucun': '' } : {}), ...(versTvb ? { 'data-alertes-tvb': inconnu && !ailleurs ? 'passu' : String(ailleurs) } : {}) }}>
+      <Rangee icone={Icon ? <Icon name={n > 0 || ailleurs > 0 ? 'alert' : inconnu && !aucun ? 'help' : aucun ? 'link' : 'check'} size={22}/> : null} titre={titre} ton={n > 0 || ailleurs > 0 ? 'ambre' : 'neutre'} fin="chevron"
+        onClick={versTvb ? ouvrirToutVaBien : () => poserOuverte(true)} attrs={versTvb ? { 'data-alertes-vers-tvb': '', 'aria-label': titre + ' · ' + tr('parametres.alerte.voir') } : { 'data-alertes-ouvrir': '', 'aria-haspopup': 'dialog', 'aria-label': titre + ' · ' + tr('alertesG.voir') }}/>
     </Groupe>
   );
 }
@@ -145,10 +172,17 @@ export function FeuilleAlertes({ actif = true }) {
   const ouverte = React.useSyncExternalStore(sAbonnerF, lireOuverte, () => false);
   React.useEffect(() => { if (!actif && ouverte) poserOuverte(false); }, [actif, ouverte]);
   const hl = useHorsLigneEtat();
+  const ailleurs = aReglerAilleurs(useARegler());
   return (
     <Feuille ouverte={ouverte && actif} onFermer={() => poserOuverte(false)} titre={tr('alertesG.titre')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-alertes-feuille': String(n) }}>
       {hl ? <LigneHorsLigne/> : null}
-      {n === 0 ? <p className="vrm-alertes-vide" data-alertes-vide="">{tr('alertesG.vide')}</p> : null}
+      {n === 0 && ailleurs > 0 ? (
+        <Groupe attrs={{ 'data-alertes-tvb': String(ailleurs) }}>
+          <Rangee titre={tr('tvb.resume.points', { n: ailleurs })} sousTitre={tr('alertesG.voirTvb')} ton="ambre" fin="chevron" onClick={ouvrirToutVaBien}
+            attrs={{ 'data-alertes-vers-tvb': '' }}/>
+        </Groupe>
+      ) : null}
+      {n === 0 && !ailleurs ? <Vide className="vrm-alertes-vide" phrase={tr('alertesG.vide')}/> : null}
       <HoteFeuille/>
     </Feuille>
   );

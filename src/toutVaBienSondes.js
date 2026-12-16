@@ -55,7 +55,7 @@ export function sondeSite(site, { lignes, pannes = [], passu = [] } = {}) {
   const les = (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.plateforme === site);
   if (!les.length) return null;   // aucun compte sur ce site : pas de rangée
   const enPanne = new Map((pannes || []).filter((p) => p && p.plateforme === site).map((p) => [String(p.id), p]));
-  const actifs = les.filter((l) => !String(l.bloque || '').startsWith('masqué') && l.etat !== 'banni');
+  const actifs = les.filter((l) => !l.masque && l.etat !== 'banni');   // (15 déc.) le drapeau, pas le texte (traduit)
   const regle = L('tvb.s.site.regle', { site: nomSite });
   const detail = les.map((l) => L('tvb.s.site.compte', { compte: l.nom || l.id, quand: l.quand || '' }));
   if (!actifs.length) return { ...base, etat: 'neutre', sous: L('tvb.s.site.aucunActif'), valeur: null, pourquoi: [...detail] };

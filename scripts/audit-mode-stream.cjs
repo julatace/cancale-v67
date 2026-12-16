@@ -98,7 +98,7 @@ async function audit(fichiers, bavard) {
   // sans lui, l'œil des montants revient (stream-photos, audit-stream-photos.cjs).
   dit(/\(reglesStream\.bouton \|\| streamOn\) \? <BoutonStream\/>/.test(app) && (/\(\(!reglesStream\.bouton && !streamOn\) \|\| montantsCaches\)(?: && \(ordi \|\| montantsCaches\))? \? <BoutonMontants\/>/.test(app) && (!/&& \(ordi \|\| montantsCaches\) \? <BoutonMontants/.test(app) || /data-bouton-montants-menu="" checked=\{!!montantsCachesMenu\} onChange=\{\(\) => poserMontants\(!montantsCachesMenu\)\}/.test(app)))  /* (16 nov.) au téléphone, l'œil vit dans le menu du compte (refonte de la coque, 14 nov.) */, '5.1 l\'œil des montants ne revient que sans le bouton « Stream » (6 nov.)');
   dit(!/data-stream-pastille|function PastilleStream/.test(app), '5.2 la pastille ROUGE du stream est retirée (rouge = doublon de N° seulement)');
-  dit((app.match(/<BoutonStream\/>/g) || []).length === 1 && /data-bouton-stream=""/.test(app), '5.3 le bouton « Stream » est RENDU, une fois, dans l\'en-tête');
+  dit((app.match(/<BoutonStream\/>/g) || []).length === 1 && /data-bouton-stream=""|'data-bouton-stream': ''/.test(app), '5.3 le bouton « Stream » est RENDU, une fois, dans l\'en-tête');
   const sync = (/const SYNC_KEYS = \[([\s\S]*?)\];/.exec(app) || ['', ''])[1];
   dit(/'vrm_stream_regles'/.test(sync) && !/'vrm_stream'/.test(sync), '5.4 programme synchronisé, interrupteur propre à l\'appareil', '');
   dit(/new Notification\(textePourStream\(title\), \{ body: textePourStream\(body\)/.test(app), '5.5 la notification affichée passe par la même règle');

@@ -5,6 +5,8 @@ export default {
   "v4.fav.ecrits": "Écrits",
   "v4.fav.ecrire": {"one": "Écrire à {n} personne", "other": "Écrire à {n} personnes"},
   "v4.fav.aEcrire": "À écrire",
+  "v4.fav.personne": "Personne à écrire",
+  "v4.fav.pasLus": "Favoris pas lus",
   "v4.fav.min": "{n} min",
   "v4.fav.h": "{n} h",
   "v4.fav.j": "{n} j",
@@ -17,7 +19,7 @@ export default {
   "v4.msg.contrer": "Contrer",
   "v4.ret.anciens": "Anciens",
   "v4.msg.actualiser": "Actualiser",
-  "v4.em.tous": "Tous",
+  "v4.em.tous": "Tout",   // (15 déc., revue-parfaite-c) le même mot qu’à l’ordinateur (v2.mail.tout)
   "v4.em.colis": "Colis",
   "v4.em.verifier": "À vérifier",
   "v4.em.boite": "Ma boîte e-mail",

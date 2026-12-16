@@ -18,7 +18,8 @@ const P = require('./design-passe.cjs');
 const LANGUES = String(process.env.LANGUES || 'fr,en,es,it,de').split(',');
 function juger() {
   const out = [];
-  for (const m of document.querySelectorAll('.n-laterale-outils .n-laterale-outil-mot, .n-laterale-outils .vrm-hbtn-stream-lib')) {
+  // (14 déc., barre-laterale) Les outils sont des lignes NOMMÉES du menu de la carte du compte : leurs mots s'y lisent en entier.
+  for (const m of document.querySelectorAll('.n-laterale-outils .n-laterale-outil-mot, .n-laterale-outils .vrm-hbtn-stream-lib, [data-n-menu-compte] .n-lat-menu-lib')) {
     const r = m.getBoundingClientRect();
     if (!r.width || getComputedStyle(m).display === 'none') continue;
     const bouton = m.closest('button, a, [role="button"]') || m.parentElement;
@@ -36,6 +37,7 @@ function juger() {
       o = await P.ouvrir(nav, { W: 1512, sombre: true, b: P.base(), url: '/?tab=journee' });
       if (langue !== 'fr') { await o.pg.evaluate((l) => localStorage.setItem('vrm_langue', l), langue); await o.pg.reload({ waitUntil: 'domcontentloaded' }); }
       await P.pret(o.pg); await o.pg.waitForTimeout(1000);
+      if (await o.pg.$('[data-n-laterale] [data-nav-compte]')) { await o.pg.click('[data-n-laterale] [data-nav-compte]').catch(() => {}); await o.pg.waitForSelector('[data-n-menu-compte]', { timeout: 5000 }).catch(() => {}); await o.pg.waitForTimeout(300); }
       const mots = await o.pg.evaluate(juger);
       for (const m of mots) {
         juges++;

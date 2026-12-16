@@ -281,7 +281,8 @@ process.on('exit', () => { if (!fini) { console.log('❌ audit-lot5355 : arrêt�
       jours[kj] = jours[kj] ? BR.cumulerBenefice(BR.cumulerBenefice(BR.beneficeVide(), jours[kj]), acc) : acc;
     }
     const tab = {}; for (const [kj, b] of Object.entries(jours)) tab[kj] = BR.BENEF_CHAMPS.map((c) => b[c] || 0);
-    return { v: 2, jours: tab, at: Date.parse('2026-12-01T06:00:00+01:00') };
+    // (14 déc., argent-recu-encaissement) v4 : le bilan lit `versees` (au jour du versement) — ici versées le jour de la vente.
+    return { v: 4, jours: tab, versees: tab, at: Date.parse('2026-12-01T06:00:00+01:00') };
   };
 
   titre('B — le bilan mensuel par e-mail (le passage du cron, envoi simulé)');

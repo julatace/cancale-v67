@@ -50,6 +50,8 @@ function reset() {
     utilisateurs: new Set([A, B, P]),
     equipe: [{ id: 'e1', vendeur: A, membre: null }, { id: 'e2', vendeur: B, membre: null }],
     communaute: [{ owner: A }, { owner: B }],
+    // (12 déc., lot abonnement) l'agent eBay et le coffre (migration 014) : `vrm_agent_effacer_vendeur` rend le nombre par table.
+    agent: [{ owner: A, table: 'coffre' }, { owner: A, table: 'journal' }, { owner: A, table: 'journal' }, { owner: B, table: 'coffre' }],
     subs: { sub_A: { id: 'sub_A', customer: 'cus_A', status: 'active' }, sub_B: { id: 'sub_B', customer: 'cus_B', status: 'active' } },
   };
   etat.deletes = []; etat.ecritures = []; etat.stripe = []; etat.pannes = new Set(); etat.pannesMotif = []; etat.proprioRpc = null; etat.proprioReglage = P;
@@ -155,6 +157,17 @@ async function faux(url, opts = {}) {
       base[cle] = base[cle].filter((x) => x[champ] !== o && x.membre !== o);
       return rep(avant - base[cle].length);
     }
+  }
+  if (u.includes('/rest/v1/rpc/vrm_agent_effacer_vendeur')) {
+    // La vraie fonction : clé de service seule (revoke public, anon, authenticated), rend un jsonb { table: n, … }.
+    if (!service) return rep({ message: 'permission denied' }, 401);
+    if (etat.pannes.has('agent')) return rep('<html>522</html>', 522);
+    const o = JSON.parse(opts.body || '{}').p_owner;
+    etat.deletes.push('agent:' + o);
+    const r = { file: 0, commandes: 0, journal: 0, coffre: 0, titulaires: 0, vendeurs: 0 };
+    for (const x of base.agent) if (x.owner === o) r[x.table] = (r[x.table] || 0) + 1;
+    base.agent = base.agent.filter((x) => x.owner !== o);
+    return rep(r);
   }
   if (m === 'GET' && u.includes('id=like.favoris_file_*')) return etat.pannes.has('favoris') ? rep({}, 503) : rep([]);
   const mr = /\/rest\/v1\/(app_data|vinted_accounts|detourage_usage)\?(.*)$/.exec(u);

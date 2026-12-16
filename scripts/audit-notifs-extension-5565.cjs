@@ -75,7 +75,9 @@ const notifsGarde = (f) => (f.j.notifs || []).filter((n) => /^vrm-garde-/.test(n
     const f = fond('fr'); const c = f.ctx;
     const o = { oid: 'o1', tx: '900001', item: ITEM, conv: '900001', prix: 40, acheteur: 'acheteur_banc', nArticles: 1 };
     const notes = { gardes: 0, interface: 0 };
-    c.offreAutoReglages = async () => ({ actif: false, paliers: { actif: true, delais: { min: 3, max: 20 }, msgFinale: [], msgContre: [], messages: [], msgAccepte: [] }, mins: { [ITEM]: 55 }, refuses: {}, achats: {} });
+    c.offreAutoReglages = async () => ({ actif: false, paliers: { actif: true, delais: { min: 3, max: 20 }, msgFinale: [], msgContre: [], messages: [], msgAccepte: [] }, mins: { [ITEM]: 55 }, refuses: {}, achats: {},
+      // (14 déc.) la contre-offre automatique passe aussi la garde « vendue ailleurs » (audit-moteur-offres-gardes A) : une garde complète et fraîche qui ne nomme pas l'annonce.
+      garde: { v: 1, at: Date.now(), complet: true, items: [] } });
     c.precieuxBloque = async () => false; c.garde = async () => null; c.lireFreinRepub = async () => null; c.facteurPrudence = async () => 1;
     c.offresEnAttente = async () => [Object.assign({}, o)];
     c.palierContreOffre = () => ({ prix: 55, i: 0, tours: 3, plancher: 55, finale: false, raisons: [] });

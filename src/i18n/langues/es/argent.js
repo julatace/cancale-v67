@@ -78,10 +78,10 @@ export default {
   "ac.obj.reste": "faltan",
   "ac.obj.jours": { one: "día restante", other: "días restantes" },
   "ac.obj.mesure.ca": "Sobre lo vendido: cuenta la fecha de la venta.",
-  "ac.obj.mesure.recu": "Sobre lo recibido: cuenta la fecha del pago.",
+  "ac.obj.mesure.recu": "En lo recibido: cuenta la fecha de recepción.",
   "ac.obj.mesure.benefice": "Sobre el beneficio bruto: solo cuentan las ventas con precio de compra conocido.",
   "ac.obj.mesure.ventes": "Sobre el número de ventas del mes.",
-  "ac.obj.aDater": { one: "{n} venta sin fecha de pago: fuera de lo recibido.", other: "{n} ventas sin fecha de pago: fuera de lo recibido." },
+  "ac.obj.aDater": { one: "{n} venta finalizada sin fecha leída: fuera de lo recibido.", other: "{n} ventas finalizadas sin fecha leída: fuera de lo recibido." },
 
   "ac.dr.titre": "Tu declaración de la renta",
   "ac.dr.titreAnnee": "Tu declaración de la renta {annee}",
@@ -98,7 +98,7 @@ export default {
   "ac.dr.source": { one: "= ventas recibidas en {annee} · {n} venta", other: "= ventas recibidas en {annee} · {n} ventas" },
   "ac.dr.ventes": { one: "{n} venta", other: "{n} ventas" },
   "ac.dr.aDaterSur": "Vendidas y finalizadas este año",
-  "ac.dr.horsADater": { one: "{n} venta sin fecha de pago ({x}): fuera del total", other: "{n} ventas sin fecha de pago ({x}): fuera del total" },
+  "ac.dr.horsADater": { one: "{n} venta finalizada sin fecha leída ({x}): fuera del total", other: "{n} ventas finalizadas sin fecha leída ({x}): fuera del total" },
   "ac.dr.horsPasSu": "{x} sin leer: fuera del total",
   "ac.dr.horsIllisibles": { one: "{n} mes con cifra ilegible: fuera del total", other: "{n} meses con cifra ilegible: fuera del total" },
   "ac.dr.horsNonComptees": { one: "{n} venta cuyo importe no se lee: fuera del total", other: "{n} ventas cuyo importe no se lee: fuera del total" },
@@ -106,6 +106,8 @@ export default {
   "ac.dr.comment": "Cómo se calcula",
   "ac.dr.commentNon": "Régimen micro BIC, venta de mercancías: la cifra de negocio BRUTA, sin deducción (Hacienda aplica ella misma el 71 %). Aviso 2042-C-PRO leído el 29 de octubre de 2026.",
   "ac.dr.commentOui": "Pago liberatorio: la cifra de negocio se declara a título informativo, el impuesto ya está pagado con tus cotizaciones. Aviso 2042-C-PRO leído el 29 de octubre de 2026.",
-  "ac.dr.commentDate": "Una venta cuenta el año de su pago («Pedido finalizado»). Sin fecha de pago no está en ningún mes: se indica aparte, nunca se adivina.",
+  "ac.dr.commentDate": "Una venta cuenta el año en que se recibe el dinero («Pedido finalizado»). Sin fecha leída, no está en ningún mes: se indica aparte, nunca se adivina.",
   "ac.dr.voir": "El importe, la casilla y su origen: «Tu declaración de la renta», más arriba.",
+  // (14 déc., ordi-sobre) une ligne courte par rangée, le détail au toucher
+  "ac.qr.peuCourt": "Aún no hay suficientes ventas vinculadas",
 };

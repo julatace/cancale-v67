@@ -1,5 +1,9 @@
 // en · « Clôturer l'année » simple (1er déc., lot cloture-simple) — src/ClotureVue.jsx
 export default {
+  // (14 déc., chiffres-coherents) Seuils de la micro-entreprise (TVA, plafond) ≠ seuil de déclaration DAC7 de la plateforme.
+  "clo.seuilsMicroOk": "Under the VAT and micro thresholds",
+  "clo.dac7Transmis": "DAC7: {site} reports your sales to the tax office",
+  "clo.dac7Pourquoi": "DAC7 is not a tax threshold: above 30 sales or €2,000 in the year on a platform, it sends a statement of your sales to the tax office. It changes neither your tax regime nor your VAT.",
   "clo.titre": "Close {annee}",
   "clo.progres": {
     "one": "{n} step of {sur} done",
@@ -33,7 +37,7 @@ export default {
   "clo.vVoir": "View",
   "clo.vDeclarer": "Declare",
   "clo.vExporter": "Export",
-  "clo.nAdater": "Payout dates",
+  "clo.nAdater": "Receipt dates",
   "clo.nPrix": "Enter your purchase prices",
   "clo.nInventaire": "Count your stock on the 31st",
   "clo.nCa": "Revenue {annee}",
@@ -45,7 +49,7 @@ export default {
     "one": "{n} sale",
     "other": "{n} sales"
   },
-  "clo.adaterSous": "with no payout month",
+  "clo.adaterSous": "no receipt date",
   "clo.adaterToutes": "All your sales have their date",
   "clo.adaterDont": "Of which {n} sold in {annee}: already counted in your {annee} revenue, with no exact month.",
   "clo.adaterReste": {
@@ -88,13 +92,13 @@ export default {
     "other": "{n} unreadable months"
   },
   "clo.caAvantFin": "year not over",
-  "clo.caGraphe": "Revenue {annee} by month, dated at payout",
+  "clo.caGraphe": "{annee} revenue by month, on the day the money is received",
   "clo.caMoisPasLu": "{mois}: not read yet",
   "clo.caMoisVal": "{mois}: {montant}",
   "clo.caMeilleur": "Best month: {mois}, {montant}",
   "clo.caDouzeMois": "See the 12 months",
-  "clo.caPourquoi": "Dated on the payout day: that is what you declare. A sale without a payout date is in no month.",
-  "clo.caDont": "Including {montant} from {annee} sales paid out in {annee}, with no exact month.",
+  "clo.caPourquoi": "Dated on the day the sale is completed: that is what you declare. A sale with no date read is in no month.",
+  "clo.caDont": "Including {montant} of {annee} sales received in {annee}, with no exact month.",
   "clo.urssafSousMois": "months marked declared",
   "clo.urssafSousTrim": "quarters marked declared",
   "clo.urssafReste": "left ≈ {montant} (estimate)",
@@ -124,6 +128,9 @@ export default {
   "clo.exportSous": "period {annee}",
   "clo.exportPourquoi": "VRM does not know if the export was sent: it is never ticked.",
   "clo.rPublication": "open Sales once",
+  "clo.communPublication": "Open Sales once to calculate everything",
+  "clo.communOuvrir": "Open Sales",
+  "clo.communStatut": "Choose your status to calculate the rest",
   "clo.rAncien": "year too old for VRM",
   "clo.rStatut": "choose your status",
   "clo.rSociete": "Company: URSSAF and taxes, check with your accountant.",

@@ -93,7 +93,9 @@ export function etatLbcHorsVente(ad, { vendue = false, sortie = null } = {}) {
   return sortie === 'pause' || (sortie !== 'plusvue' && /paus/i.test(st)) ? 'pause' : 'retiree';
 }
 // `aLui(ad)` : la règle de l'app `annonceLbcALui` (référence VRM, ou compte prouvé par une vente / une session vue).
-export function annoncesLeboncoin(items, { etatDe, numeroDe, vintedDe = null, pseudoDe = null, propreDe = null, compteDe = null, aLui = null } = {}) {
+// (14 déc.) `vueDe(ad)` : la présence dans la dernière lecture COMPLÈTE de son compte (`vueDansLectureLbc` : true · false · null),
+// rendue en `vue` (absent ⇒ null, « pas su »).
+export function annoncesLeboncoin(items, { etatDe, numeroDe, vintedDe = null, pseudoDe = null, propreDe = null, compteDe = null, aLui = null, vueDe = null } = {}) {
   const out = [];
   for (const ad of Object.values(items && typeof items === 'object' ? items : {})) {
     if (!ad || ad.id == null) continue;
@@ -112,7 +114,8 @@ export function annoncesLeboncoin(items, { etatDe, numeroDe, vintedDe = null, ps
       titre: str(ad.subject || ad.title), photo: photoDe(arr(ad.images)[0]), prix: ad.price, taille: str(ad.taille || ad.size), condition: str(ad.condition),
       depuis: ad.publieeLe || ad.first_publication_date || ad.indexeeLe || ad.index_date || null,
       favoris: nb(s.favoris), vues: nb(s.vues), messages: nb(s.messages), etat: ETAT_LBC[e] || 'retiree', lu: Number.isFinite(Date.parse(s.at || '')) ? Date.parse(s.at) : null,
-      numero: str(typeof numeroDe === 'function' ? numeroDe(ad) : ''), vintedId: str(vintedDe ? vintedDe(ad) : ''), url: str(ad.url), propre: !!(propreDe && propreDe(ad)) });
+      numero: str(typeof numeroDe === 'function' ? numeroDe(ad) : ''), vintedId: str(vintedDe ? vintedDe(ad) : ''), url: str(ad.url), propre: !!(propreDe && propreDe(ad)),
+      vue: typeof vueDe === 'function' ? (vueDe(ad) === true ? true : vueDe(ad) === false ? false : null) : null });
   }
   return out;
 }
@@ -140,14 +143,16 @@ export function annoncesEbay(items, { numeroDe, vintedDe = null, propreDe = null
 const ETAT_VC = { 'en-ligne': 'enligne', 'a-confirmer': 'aconfirmer', vendue: 'vendue', retiree: 'retiree', attente: 'attente', corriger: 'corriger', refusee: 'refusee' };
 // (1er déc., fiabilité — capture de Julien : une annonce Vestiaire « Sans compte ») `compteDe(id, it)` : le compte PAR
 // IDENTITÉ quand la lecture des annonces ne l'a pas su (onglet dont le compte n'était pas encore lu) — `compteVcAnnonce`.
-export function annoncesVestiaire(items, { etatDe, numeroDe, vintedDe = null, vieille = false, compteDe = null } = {}) {
+// (12 déc., lot vestiaire) `pseudoDe(compte)` : le pseudo public LU du compte (`profils_sites.vestiaire`, `profilsVcDe`) — par SON
+// identifiant ; sans lui, le n° du compte comme avant (jamais un nom deviné).
+export function annoncesVestiaire(items, { etatDe, numeroDe, vintedDe = null, vieille = false, compteDe = null, pseudoDe = null } = {}) {
   const out = [];
   for (const [id, it] of Object.entries(items && typeof items === 'object' ? items : {})) {
     if (!it || typeof it !== 'object') continue;
     const e = ETAT_VC[typeof etatDe === 'function' ? str(etatDe(id, it)) : ''] || 'aconfirmer';
     const p = it.prix && typeof it.prix === 'object' ? (it.prix.vente != null ? it.prix.vente : it.prix.valeur != null ? it.prix.valeur : it.prix.amount) : it.prix;
     const compte = str(it.compte) || str(typeof compteDe === 'function' ? compteDe(id, it) : '');
-    out.push({ site: 'vestiaire', id: String(id), compte, pseudo: str(it.pseudo || compte), titre: str(it.titre), photo: photoDe(it.photo),
+    out.push({ site: 'vestiaire', id: String(id), compte, pseudo: str(it.pseudo || (compte && typeof pseudoDe === 'function' ? pseudoDe(compte) : '') || compte), titre: str(it.titre), photo: photoDe(it.photo),
       prix: p, taille: str(it.taille), condition: str(it.etat),
       // (20 nov., ext. 5.410) La date de mise en ligne LUE chez Vestiaire (`misEnLigne`, exacte) — jamais la borne basse
       // `vueDepuis` (« au moins »), qui ne se présente pas comme une date de mise en ligne (src/dateMiseVc.js).

@@ -1,7 +1,7 @@
 // en · Argent simple (1er déc., lot argent-simple) — src/ecrans/Compta.jsx, src/ecrans/PrixMarche.jsx, src/natif/ecrans/StatsPilotage.jsx
 export default {
   "ars.st.vendu": "Sold in {mois}",
-  "ars.gr.gains": "Earnings and payouts",
+  "ars.gr.gains": "Earnings and money received",
   "ars.gr.gainsSous": "Profit, sold and received, delay, wallet",
   "ars.gr.frais": "Expenses and fees",
   "ars.gr.fraisSous": "Expenses, subscriptions, packs",

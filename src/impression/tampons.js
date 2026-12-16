@@ -183,15 +183,16 @@ export const placesDeForme = (reg, cle) => { const f = reg && reg.formes && reg.
 
 // Ce que le cartouche écrit, d'après les cases. `taille` : lue sur la vente (jamais
 // devinée) ; pas répétée si le titre la porte déjà.
-// (5 déc., Julien : « reconnaissance par le numéro d'identifiant de l'annonce, jamais par le titre, j'ai plusieurs fois le même
-// article ») SANS N° PROUVÉ, le cartouche n'écrit JAMAIS le titre seul — un titre seul se lit comme une paire reconnue par son
+// (5 déc., remplacé le 13 déc. — voir plus bas) SANS N° PROUVÉ, le cartouche n'écrivait JAMAIS le titre seul — un titre seul se lit comme une paire reconnue par son
 // titre. Il écrit l'ÉTAT (`sansNum` : « Attente Vinted » pour une vente Vinted, « Sans N° » ailleurs), donné par l'appelant ;
 // sans `sansNum`, rien du titre non plus. Le titre ne paraît qu'À CÔTÉ d'un N° (et seulement si sa case est cochée).
 export function texteDuCartouche(c, { numero = '', titre = '', taille = '', sansNum = '' } = {}) {
   const n = String(numero == null ? '' : numero).trim(), t = String(titre == null ? '' : titre).trim(), tl = String(taille == null ? '' : taille).trim();
   const cc = c || C_A4;
-  // (5 déc.) L'état tient la place du N° : la case N° éteinte, rien ne s'imprime (jamais le titre seul).
-  if (!n) return { numero: '', titre: cc.num ? String(sansNum == null ? '' : sansNum).trim() : '', sansNum: true };
+  // ⚠️ (13 déc., Julien : « quand VRM n'a pas encore de numéro pour le bordereau, tu mets simplement le titre et le numéro
+  // point d'interrogation ») REMPLACE le 5 déc. : sans N° prouvé, le cartouche écrit « N° ? » (le manque se voit sur le colis,
+  // jamais un N° deviné) et le TITRE dessous (cases du réglage). L'état `sansNum` n'est plus imprimé ; `sansNum: true` reste dit.
+  const sansN = !n;
   const tt = cc.titre ? t : '';
   let titreOut = tt;
   if (cc.taille && tl) {
@@ -199,7 +200,31 @@ export function texteDuCartouche(c, { numero = '', titre = '', taille = '', sans
     const dejaLa = !!tt && !!tn && new RegExp(`(^|[^\\d])${tn.replace(/[.,]/g, '[.,]')}([^\\d]|$)`).test(tt);
     if (!dejaLa) titreOut = tt ? `${tt} · T ${tl}` : `T ${tl}`;
   }
+  // (14 déc., numeros-partout — intégration) L'appelant donne l'étiquette « <titre coupé> · N° ? » (`etiquetteSansNum`, plus bas) :
+  // c'est ELLE qui s'écrit, en entier (le « N° ? » jamais coupé). Sans étiquette, la règle du 13 déc. : « ? » à la place du N° et le titre.
+  const etiquetteSans = sansN && cc.num ? String(sansNum == null ? '' : sansNum).trim() : '';
+  if (etiquetteSans) return { numero: '', titre: etiquetteSans, sansNum: true };
+  if (sansN) return { numero: cc.num ? '?' : '', titre: titreOut, sansNum: true };
   return { numero: cc.num ? n : '', titre: titreOut };
+}
+
+// (14 déc., Julien : « attente Vinted ça veut rien dire […] je veux que ce soit le titre de l'annonce Vinted qui soit marqué avec
+// un numéro, point d'interrogation après ») SANS N° PROUVÉ, ce que le tampon écrit à la place du N° : « <titre> · N° ? », sur tous
+// les sites. Le titre est celui de CETTE vente / de CE bordereau (donné par l'appelant), une AIDE pour trouver l'article :
+// jamais une identité, jamais un rapprochement (§5) — le « N° ? » dit que le N° n'est pas su. Pas de titre ⇒ « N° ? » seul.
+// Le titre est coupé à un mot (`MAX_TITRE_SANS_NUM` caractères, « … ») pour que « N° ? » tienne toujours dans le cadre.
+export const MAX_TITRE_SANS_NUM = 30;
+export function titreCourt(titre, max = MAX_TITRE_SANS_NUM) {
+  const t = String(titre == null ? '' : titre).replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const coupe = t.slice(0, max - 1);
+  const mot = coupe.lastIndexOf(' ');
+  return (mot >= Math.floor(max / 2) ? coupe.slice(0, mot) : coupe).replace(/[\s·,;:\-–—]+$/, '') + '…';
+}
+// `avec(titre)` : le libellé traduit « {titre} · N° ? » ; `seul` : « N° ? ».
+export function etiquetteSansNum(titre, { avec, seul, max = MAX_TITRE_SANS_NUM } = {}) {
+  const t = titreCourt(titre, max);
+  return t && typeof avec === 'function' ? avec(t) : String(seul == null ? '' : seul);
 }
 
 // ── ÉCRIRE LE RÉGLAGE (l'onglet) : chaque geste rend un NOUVEAU réglage ─────────

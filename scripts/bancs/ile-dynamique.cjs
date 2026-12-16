@@ -17,6 +17,13 @@
 //    I7 l'extension : `VRM_UI.ile` dessine la même île (noire, en haut au centre), une à la fois.
 //  Captures dans SHOTS ; PLANCHE=<fichier.png> assemble la planche (390 sombre : vente, offre, message, info, extension).
 //  Sur le code d'avant (§6.1) : I1 à I7 rouges (aucune `.n-ile`, aucun `VRM_UI.ile`).
+//  ⚠️ (13 déc., Julien : « c'est des pop-up comme ça. Parfait. Fais ça pour toutes les notifications […] dans la couleur de VRM en
+//  fonction du thème ») L'ÎLE REVIENT et remplace la carte d'iPhone du 12 déc. : I1, I2, I6 jugent une capsule OPAQUE aux couleurs
+//  DU THÈME (fond = --n-carte, texte = --n-encre, montant = --n-vert, lus sur la page), en haut au centre, à la taille de son contenu.
+//  ⚠️ (12 déc., notifs-iphone — Julien : « les pop-up ne sont pas comme ça d'habitude […] comme quand je reçois un message »)
+//  l'île de l'APP devient une notification d'iPhone : I1, I2 (toast), I5, I6 jugent désormais la carte translucide (sombre :
+//  rgba(30,30,33,.96), clair : rgba(242,242,244,.96), flou fort — revue du 12 déc. : rien de dessous ne se lit), en haut sur toute la largeur au téléphone, en haut à droite (380 px)
+//  à l'ordinateur, l'icône de VRM quand rien d'autre (photo, initiale) ne la remplace. L'île de l'EXTENSION (I7) n'est pas touchée.
 // ════════════════════════════════════════════════════════════════════════
 require('./_garde-reseau.cjs');   // (4 déc., erreurs-prod) la garde réseau posée par le banc LUI-MÊME (pas seulement par NODE_OPTIONS) : rien ne joint la vraie base
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
@@ -104,6 +111,7 @@ const COPIES = { '111': {
 const LOT_VENTE = { lot: 'v1', p: 'vinted', compte: '111', nom: 'shop_sophie', relie: false, n: { ventes: 1 }, ids: { ventes: ['91001'] }, at: T0, maj: T0 };
 
 const ile = (pg) => pg.evaluate(() => {
+  const flouDe = (cs) => cs.backdropFilter || cs.webkitBackdropFilter || 'none';
   const z = document.querySelector('.n-ile-zone'); const e = document.querySelector('.n-ile');
   if (!e) return { zone: !!z, n: z ? Number(z.getAttribute('data-n-ile-n')) : 0, vis: false };
   const b = e.getBoundingClientRect(); const cs = getComputedStyle(e);
@@ -111,13 +119,17 @@ const ile = (pg) => pg.evaluate(() => {
   const teintes = new Set(); for (const el of [e, ...e.querySelectorAll('*')]) { const c = getComputedStyle(el); for (const k of ['color', 'backgroundColor']) if (c[k] && c[k] !== 'rgba(0, 0, 0, 0)') teintes.add((el.hasAttribute('data-n-ile-montant') ? 'montant:' : '') + c[k]); }
   const cibles = [...e.querySelectorAll('button')].filter((x) => x.getClientRects().length).map((x) => Math.round(x.getBoundingClientRect().height));
   return { zone: !!z, n: Number(z.getAttribute('data-n-ile-n')), vis: true, phase: e.getAttribute('data-n-ile-phase'), cle: e.getAttribute('data-n-ile-cle'), sorte: e.getAttribute('data-n-ile'),
-    x: b.left, y: b.top, w: b.width, h: b.height, cx: b.left + b.width / 2, fond: cs.backgroundColor, t0: ((e.querySelector('.n-ile-t0') || {}).innerText || '').trim(), t1: ((e.querySelector('.n-ile-t1') || {}).innerText || '').trim(),
+    x: b.left, y: b.top, w: b.width, h: b.height, cx: b.left + b.width / 2, droite: b.right, fond: cs.backgroundColor, flou: flouDe(cs), app: !!e.querySelector('[data-n-ile-app] img'), t0: ((e.querySelector('.n-ile-t0') || {}).innerText || '').trim(), t1: ((e.querySelector('.n-ile-t1') || {}).innerText || '').trim(),
     photo: img ? (img.complete && img.naturalWidth > 0 ? 'ok' : 'pas-chargee') : 'absente', rond: (e.querySelector('[data-n-ile-rond]') || {}).getAttribute && e.querySelector('[data-n-ile-rond]').getAttribute('data-n-ile-rond'),
-    montant: mt ? mt.innerText.trim() : '', vert: mt ? getComputedStyle(mt).color : '', teintes: [...teintes], cibles, toutes: document.querySelectorAll('.n-ile').length };
+    montant: mt ? mt.innerText.trim() : '', vert: mt ? getComputedStyle(mt).color : '', texte: getComputedStyle(e.querySelector('.n-ile-t1') || e).color, theme: (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:-9px;width:1px;height:1px;background:var(--n-carte);color:var(--n-encre);border-top:1px solid var(--n-vert)'; document.body.appendChild(d); const c = getComputedStyle(d); const r = { carte: c.backgroundColor, encre: c.color, vert: c.borderTopColor }; d.remove(); return r; })(), teintes: [...teintes], cibles, toutes: document.querySelectorAll('.n-ile').length };
 });
 const attendre = async (pg, f, ms = 6000) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await ile(pg); if (f(v)) return v; await pg.waitForTimeout(40); } return v; };
 // (4 déc. soir) + les gris foncés de VRM (#2E3339, #383E45, #22262B) : l'île n'est plus noire.
-const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48|46, 51, 57|56, 62, 69|34, 38, 43)(, [0-9.]+)?\)$/.test(s) || s === 'montant:rgb(91, 214, 143)';
+// (12 déc.) + tout GRIS NEUTRE (r, g, b à 6 près : les gris translucides de la notification, l'encre #16181D) ; le vert seulement au montant.
+// (13 déc.) + les gris écrits par color-mix (« color(srgb r g b / a) », de 0 à 1) : l'encre du thème en transparence.
+const gris = (s) => { let m = /rgba?\((\d+), (\d+), (\d+)/.exec(s); let v; if (m) v = [m[1], m[2], m[3]].map(Number); else { m = /color\(srgb ([0-9.]+) ([0-9.]+) ([0-9.]+)/.exec(s); if (!m) return false; v = [m[1], m[2], m[3]].map((x) => Number(x) * 255); } return Math.max(...v) - Math.min(...v) <= 6; };
+const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48|46, 51, 57|56, 62, 69|34, 38, 43)(, [0-9.]+)?\)$/.test(s) || gris(s.replace(/^montant:/, '')) || s === 'montant:rgb(91, 214, 143)' || /^montant:/.test(s) && s.slice(8) === VERT_THEME.v;
+const VERT_THEME = { v: '' };   // (13 déc.) le vert DU THÈME (--n-vert), lu sur la page
 
 (async () => {
   const { out, sansIle } = await construire();
@@ -146,13 +158,16 @@ const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48|4
     let v = await attendre(pg, (x) => x.vis && x.phase === 'ouvert' && x.photo === 'ok', 5000);
     await pg.waitForTimeout(700); v = await ile(pg);
     dit(v.vis && v.phase === 'ouvert', 'I1 une vente captée ⇒ une île ouverte', JSON.stringify(v));
-    dit(v.fond === 'rgb(46, 51, 57)', 'I1 la pilule est gris foncé #2E3339 (4 déc. soir, Julien : « plus de noir, que du gris foncé »)', v.fond);
+    VERT_THEME.v = v.theme.vert;
+    // (13 déc., Julien : « c'est des pop-up comme ça. Parfait […] dans la couleur de VRM en fonction du thème ») L'ÎLE revient :
+    // une pilule OPAQUE (aucun flou) dont le fond est la carte DU THÈME et le texte son encre.
+    dit(v.fond === v.theme.carte && !/blur/.test(v.flou) && v.texte === v.theme.encre, 'I1 (13 déc.) l’île est opaque, aux couleurs du thème (sombre : carte et encre de la nuit)', `${v.fond}/${v.texte} attendu ${v.theme.carte}/${v.theme.encre} ${v.flou}`);
     const centre = W >= 1024 ? 240 + (W - 240) / 2 : W / 2;
     dit(Math.abs(v.cx - centre) <= 2 && v.y >= 8 && v.y <= 16, `I1 en haut au centre (${W >= 1024 ? 'de la zone à droite de la barre latérale' : "de l'écran"})`, `cx ${v.cx} attendu ${centre}, y ${v.y}`);
     dit(v.photo === 'ok', 'I1 la photo de CETTE commande dans le rond', v.photo);
     dit(/Vendu/.test(v.t0) && /Nike Air Max 90 blanche 42/.test(v.t1) && /80/.test(v.montant), 'I1 « Vendu » en petit, le titre, le montant', `${v.t0} | ${v.t1} | ${v.montant}`);
-    dit(v.vert === 'rgb(91, 214, 143)', 'I1 le montant d’une vente est vert #5BD68F', v.vert);
-    dit(v.w >= 232 && v.w <= Math.min(380, W - 24) + 1 && v.h >= 60, 'I1 taille mesurée (≥ 232 px, ≤ 380 px)', `${v.w}×${v.h}`);
+    dit(v.vert === v.theme.vert && v.vert !== v.texte, 'I1 le montant d’une vente est le vert du thème (--n-vert)', `${v.vert} attendu ${v.theme.vert}`);
+    dit(v.w >= 232 && v.w <= Math.min(380, W - 24) + 1 && v.h >= 60 && v.h <= 80, 'I1 (13 déc.) une capsule fine, à la taille de son contenu (232–380 px, ≤ 80 px de haut)', `${v.w}×${v.h}`);
     const mauvaises = v.teintes.filter((t) => !OK_TEINTE(t));
     dit(!mauvaises.length, 'I5 palette : noir, blanc, gris ; vert seulement sur l’argent d’une vente', mauvaises.join(' ; '));
     dit(v.cibles.every((h) => h >= 44), 'I5 cibles ≥ 44 px', v.cibles.join(','));
@@ -175,12 +190,12 @@ const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48|4
     await pg.waitForTimeout(1300);
     v = await ile(pg);
     dit(v.toutes === 1 && v.n >= 3, 'I2 plusieurs ⇒ UNE île à la fois, les autres en file', `îles ${v.toutes}, file ${v.n}`);
-    dit(/Offre/.test(v.t0) && /Nike Air Max 90 T42/.test(v.t1) && /55/.test(v.montant) && v.vert !== 'rgb(91, 214, 143)', 'I2 l’offre : « Offre », le titre, 55 € (pas vert)', `${v.t0} | ${v.t1} | ${v.montant} | ${v.vert}`);
+    dit(/Offre/.test(v.t0) && /Nike Air Max 90 T42/.test(v.t1) && /55/.test(v.montant) && v.vert !== 'rgb(91, 214, 143)' && v.vert !== VERT_THEME.v, 'I2 l’offre : « Offre », le titre, 55 € (pas vert)', `${v.t0} | ${v.t1} | ${v.montant} | ${v.vert}`);
     if (W === 390) await cliche(pg, 'app-390-offre', 'Offre (événement)');
     const premiere = v.cle;
     // I4 balayer vers le haut
     const bx = v.cx, by = v.y + v.h / 2;
-    await pg.mouse.move(bx, by); await pg.mouse.down(); for (let k = 1; k <= 6; k++) { await pg.mouse.move(bx, by - k * 10); await pg.waitForTimeout(16); } await pg.mouse.up();
+    await pg.mouse.move(bx, by); await pg.mouse.down(); for (let k = 1; k <= 6; k++) { await pg.mouse.move(bx, by - k * 10); await pg.waitForTimeout(16); } await pg.mouse.up(); await pg.mouse.move(2, 900);   // (revue du 12 déc.) la souris s’en va : à 1512 la suivante se pose SOUS le pointeur (sous la cloche) et la souris dessus la tient, voulu
     v = await attendre(pg, (x) => x.vis && x.cle !== premiere && x.phase === 'ouvert', 3000);
     dit(v.vis && v.cle !== premiere, 'I4 balayer vers le haut la renvoie ; la suivante s’ouvre', `${premiere} → ${v.cle}`);
     await pg.waitForTimeout(700); v = await ile(pg);
@@ -191,7 +206,7 @@ const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48|4
     v = await attendre(pg, (x) => x.vis && x.cle !== cleMsg && x.phase === 'ouvert', 9000);
     dit(v.vis && v.cle !== cleMsg, 'I3 elle part seule après son temps, la suivante s’ouvre', `${cleMsg} → ${v.cle}`);
     await pg.waitForTimeout(700); v = await ile(pg);
-    dit(v.sorte === 'toast' && /restauration/.test(v.t1) && v.rond === 'icone', 'I2 un message de l’app (toast) : l’icône dans le rond, aucune couleur', `${v.sorte} ${v.t1} ${v.rond}`);
+    dit(v.sorte === 'toast' && /restauration/.test(v.t1) && v.rond === 'icone' && !v.app, 'I2 (13 déc.) un message de l’app (toast) : l’icône dans le rond, aucune couleur', `${v.sorte} ${v.t1} rond ${v.rond} app ${v.app}`);
     if (W === 390) await cliche(pg, 'app-390-info', 'Message de l’app (erreur)');
     // Laisser partir tout le reste
     await attendre(pg, (x) => !x.vis, 16000);
@@ -216,9 +231,10 @@ const OK_TEINTE = (s) => /^(montant:)?rgba?\((0, 0, 0|255, 255, 255|44, 44, 48|4
     await pg.waitForTimeout(80);
     const v = await ile(pg);
     const tr = await pg.evaluate(() => { const e = document.querySelector('.n-ile'); return e ? getComputedStyle(e).transform : ''; });
-    dit(v.vis && v.phase === 'ouvert' && v.w >= 232 && (tr === 'none' || tr === ''), 'I6 mouvement réduit ⇒ ouverte d’emblée, aucune mise à l’échelle', `${v.phase} ${v.w} ${tr}`);
+    dit(v.vis && v.phase === 'ouvert' && v.w >= 150 && (tr === 'none' || tr === ''), 'I6 mouvement réduit ⇒ ouverte d’emblée, aucune mise à l’échelle', `${v.phase} ${v.w} ${tr}`);
     // (4 déc. soir, Julien : « que du gris foncé, arrête de mettre du noir partout ») : la pilule est GRIS FONCÉ (#2E3339), de jour aussi.
-    dit(v.fond === 'rgb(46, 51, 57)', 'I6 de jour aussi, la pilule est gris foncé (plus jamais noire)', v.fond);
+    dit(v.fond === v.theme.carte && v.texte === v.theme.encre && v.theme.carte !== 'rgb(46, 51, 57)' && !/blur/.test(v.flou), 'I6 (13 déc.) de jour, l’île prend la carte et l’encre du thème CLAIR (plus le gris foncé fixe)', `${v.fond}/${v.texte} attendu ${v.theme.carte}/${v.theme.encre}`);
+    await pg.waitForTimeout(300);   // le fondu (0,2 s) fini : la capture montre l'île posée
     await pg.screenshot({ path: path.join(SHOTS, 'app-390-clair-reduit.png'), clip: { x: 0, y: 0, width: 390, height: 150 } });
     await ctx.close();
   }

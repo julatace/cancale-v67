@@ -16,6 +16,8 @@ import './styles-choix.css';   // (24 nov.) la famille de boutons de ces styles 
 import './styleChoix.js';   // (24 nov.) pose `data-style` sur la racine (le choix de cet appareil)
 import './v3.css';   // (8 déc., v3 validée par Julien) le dessin des onglets — couche `vrm-v3`, devant toutes (index.html)
 import './v4.css';   // (9 déc., v4 validée par Julien) les jetons et pièces de la v4 — même couche, un cran plus précise
+import './ordi-sobre.css';   // (14 déc., ordi-sobre) le segmenté en rail partout, la largeur de lecture à l'ordinateur — EN DERNIER
+import './boutons-parfaits.css';   // (15 déc., « version finale ») chaque bouton : retour au toucher, aucune cible sous une autre (scripts/bancs/boutons-parfaits.cjs)
 
 export { poserIcone, iconePosee, Glyphe, GLYPHES } from './icones.jsx';
 export { Bouton, BoutonIcone, useGesteUnique } from './Bouton.jsx';
