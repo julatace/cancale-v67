@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'nouveau-compte-propre': {
+    en: ['Clearer first steps', 'Wrong code said plainly; empty screens: “Link an account”.'],
+    es: ['Primeros pasos más claros', 'Código erróneo dicho tal cual; pantallas vacías: «Vincular una cuenta».'],
+    it: ['Primi passi più chiari', 'Codice errato detto chiaramente; schermate vuote: «Collega un account».'],
+    de: ['Klarere erste Schritte', 'Falscher Code klar benannt; leere Seiten: „Konto verknüpfen“.'],
+  },
   'publier-prepare-robot': {
     en: ['Get it ready, the robot posts', 'Item ready in VRM or the extension: the robot asks, then posts.'],
     es: ['Prepáralo, el robot publica', 'Artículo listo en VRM o la extensión: el robot pregunta y publica.'],

@@ -5,6 +5,10 @@
 //  défauts) : une vendeuse INVENTÉE (sophie@exemple.fr), une base VIDE, aucune
 //  extension, et la base qui dit qu'elle n'est PAS propriétaire de
 //  l'installation. Aucune fixture, aucune donnée réelle, aucun réseau.
+//  (16 déc., onboarding) Sophie est une VRAIE nouvelle : le banc range son propriétaire (`vrm_local_owner`, sinon l'app
+//  vide le stockage à l'ouverture et la date de panne posée partait), ne pose plus « Bienvenue vue » (un compte neuf ne
+//  l'a jamais : c'était l'ancien « Ma configuration » qui s'ouvrait), et touche « Plus tard » sur le parcours d'un
+//  nouveau (src/parcoursNouveau/) : sans ce geste le parcours plein écran couvre chaque écran (6 rouges faux sur main).
 //  Il juge des data-* et des nombres rendus (§6.4), et rapporte (ne meurt pas) :
 //   1. Colis ne dit ni « 0 » ni « Vinted ne te demande aucun envoi » sans
 //      compte relié : « Relie ton compte Vinted pour voir tes colis » + geste ;
@@ -16,7 +20,7 @@
 //      installation (« Extension à installer ») ;
 //   5. aucune consigne d'administrateur (Supabase, Vercel, eBay Developer,
 //      VAPID) ni le nom de Julien/Cancale à l'écran d'un autre vendeur ;
-//      base injoignable ⇒ « VRM est momentanément indisponible » ;
+//      base injoignable ⇒ « VRM est indisponible depuis … Rien à faire de ton côté » ;
 //   6. le réglage « Import des emails · date de début » (qui n'agit que pour
 //      la boîte du propriétaire) n'est pas proposé ;
 //   7. l'assistant IA (clé de Julien, §2.9) n'apparaît pas ;
@@ -55,7 +59,7 @@ const ecouter = () => new Promise((res, rej) => {
 async function rendre(nav, { tab, proprietaire = false, baseKO = false, telephone = false, apres = null }) {
   const ctx = await nav.newContext(telephone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1512, height: 950 } });
   const pg = await ctx.newPage();
-  await pg.addInitScript((s) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_bienvenue_vue', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_base_ko_depuis', new Date(Date.now() - 3 * 3600e3).toISOString()); } catch (_) {} }, SESSION);
+  await pg.addInitScript((s) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id); localStorage.setItem('vrm_base_ko_depuis', new Date(Date.now() - 3 * 3600e3).toISOString()); } catch (_) {} }, SESSION);
   await pg.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user, factors: [] }) }));
   await pg.route('**/rest/v1/**', (r) => {
@@ -71,6 +75,9 @@ async function rendre(nav, { tab, proprietaire = false, baseKO = false, telephon
     if (/mode=confidentialite/.test(u)) return json({ ok: true, uid: SESSION.user.id });
     if (/mode=abonnement/.test(u)) return json({ ok: true, configure: false, obligatoire: false, proprietaire, acces: true, essaiDispo: false });
     if (/\/api\/ebay/.test(u) && r.request().method() === 'GET') return json({ ok: true, ready: false, canConsent: false });
+    // (16 déc.) La vraie forme du serveur pour un vendeur qui n'a jamais relié eBay : une lecture (messages…) répond
+    // 401 « not-connected » (api/_lib/ebay.js, `if (!refresh)`), pas une réponse vide.
+    if (/\/api\/ebay/.test(u) && /"action":"messages"/.test(r.request().postData() || '')) return json({ ok: false, reason: 'not-connected', error: 'Aucun compte eBay relié.' }, 401);
     if (/\/api\/ebay/.test(u)) return json({ ok: true, ready: false, canConsent: false, connected: false });
     if (/\/api\/push\?etat=1/.test(u)) return json({ pret: false, devices: 0 });
     // §2.9 : la route ne dit « prête » qu'au propriétaire (api/ai.js).
@@ -81,6 +88,7 @@ async function rendre(nav, { tab, proprietaire = false, baseKO = false, telephon
   pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(5500);
+  if (await pg.locator('[data-pn-plus-tard]').count()) { await pg.click('[data-pn-plus-tard]').catch(() => {}); await pg.waitForTimeout(1500); }
   if (apres) { try { await apres(pg); } catch (e) { erreurs.push('geste : ' + String(e).slice(0, 160)); } await pg.waitForTimeout(1500); }
   const lu = await pg.evaluate(() => ({
     texte: document.body.innerText,
@@ -90,6 +98,11 @@ async function rendre(nav, { tab, proprietaire = false, baseKO = false, telephon
     filtreVinted: !!document.querySelector('[data-filtre-site] [data-site="vinted"], .vrm-filtre-site [data-site="vinted"]'),
     etatVinted: (document.querySelector('[data-toutes-etat-site="vinted"]') || {}).getAttribute ? document.querySelector('[data-toutes-etat-site="vinted"]').getAttribute('data-etat') : null,
     versComptesEbay: !!document.querySelector('[data-vers-comptes-ebay]'),
+    ttRelier: !!document.querySelector('[data-tt-vide="relier"] [data-tt-relier]'),
+    ttFiltreVide: /Rien ne correspond/.test(document.body.innerText),
+    ventesVide: (document.querySelector('[data-ux-vide-ecran="ventes"] [data-vide-geste]') || { getAttribute: () => null }).getAttribute('data-vide-geste'),
+    filsPasLus: (document.querySelector('[data-fils-pas-lus]') || { getAttribute: () => null }).getAttribute('data-fils-pas-lus'),
+    filsVide: !!document.querySelector('[data-fils-vide]'),
     pastille: ((document.querySelector('.vrm-etat-pastille') || {}).innerText || '').trim(),
     panneVendeur: !!document.querySelector('[data-panne-vendeur]'),
     ebayAdmin: (document.querySelector('[data-ebay-admin]') || { getAttribute: () => null }).getAttribute('data-ebay-admin'),
@@ -122,18 +135,35 @@ const JULIEN = /Julien|Cancale|hopcancale|vanessa5723|angeled92/i;
     dit(!/Vinted ne te demande aucun envoi|Aucun colis à envoyer/.test(c.texte), '« Aucun colis à envoyer » / « Vinted ne te demande aucun envoi » ne sont pas dits à qui n’a rien relié', (c.texte.match(/Aucun colis à envoyer|Vinted ne te demande aucun envoi/) || [''])[0]);
     console.log('— 2. Ventes');
     const v = ecrans.ventes;
-    dit(v.filtreVinted, 'Ventes a un filtre « Vinted » (le site principal), même sans compte');
-    dit(v.etatVinted === 'jamais' && /aucun compte relié/.test(v.texte), 'Ventes dit « Vinted : aucun compte relié » et le geste', `data-etat=${v.etatVinted}`);
+    // (16 déc., onboarding) Décision du 10-12 déc. (Comptabilite.jsx, « UNE ligne courte et UN geste ») : sans aucun compte,
+    // Ventes ne montre ni filtre de site ni « Vinted : aucun compte relié », mais « Aucune vente lue » + « Relier un compte ».
+    dit(v.ventesVide === 'relier' && /Relier un compte/.test(v.texte), 'Ventes sans compte : « Aucune vente lue » et le geste « Relier un compte »', `data-vide-geste=${v.ventesVide}`);
+    dit(!v.filtreVinted, 'Ventes sans compte : pas de filtre de site sur une liste vide');
     console.log('— 3. Annonces · eBay');
     const e = ecrans.ebay_annonces;
     dit(!/section « Compte »/.test(e.texte), 'Annonces · eBay ne renvoie plus vers une section « Compte » disparue');
     // (3 nov.) Le geste est un bouton « Relier eBay » (sans la phrase « Connecte ton compte… » — retirée à la demande de Julien, 3 nov.).
-    dit(e.versComptesEbay && /Relier eBay/.test(e.texte), 'il mène à Paramètres → Comptes eBay (un geste : « Relier eBay »)', JSON.stringify({ geste: e.versComptesEbay }));
+    // (16 déc., onboarding) Annonces · eBay est le tableau commun (TableauTravail) : sans aucun compte il disait
+    // « Rien ne correspond à ta recherche ou à ton filtre » (les 4 statuts par défaut comptaient comme un filtre).
+    const a = ecrans.annonces;
+    dit((e.ttRelier || e.versComptesEbay) && /Relier/.test(e.texte), 'Annonces · eBay sans compte : un geste « Relier »', JSON.stringify({ tt: e.ttRelier, ebay: e.versComptesEbay }));
+    dit(!e.ttFiltreVide && !a.ttFiltreVide, 'Annonces sans compte ne dit pas « Rien ne correspond à ta recherche ou à ton filtre »');
+    dit(a.ttRelier, 'Annonces sans compte : « Aucune annonce ici » + « Relier un compte »');
+    let ecranApres = null;
+    const rAp = await rendre(nav, { tab: 'annonces', apres: async (pg) => { await pg.$eval('[data-tt-relier]', (b) => b.click());   /* la feuille « Ma configuration » du banc couvre l'écran : on juge la navigation */ await pg.waitForTimeout(2500); ecranApres = await pg.evaluate(() => document.body.innerText.slice(0, 600)); } });
+    dit(ecranApres != null && /Comptes|Relier ton compte|Vinted/.test(ecranApres) && !/Aucune annonce ici|Rien à montrer ici/.test(ecranApres), '« Relier un compte » mène aux comptes', (ecranApres || rAp.erreurs.join(' | ')).slice(0, 200).replace(/\s+/g, ' '));
+    console.log('— 3 bis. Messages sans aucun compte');
+    // (16 déc., onboarding) eBay jamais relié n'est pas une lecture ratée : « Je n'ai pas pu lire eBay » était dit à tout nouveau.
+    const m = ecrans.messages;
+    dit(!/ebay/.test(m.filsPasLus || ''), 'Messages : eBay jamais relié n’est pas « pas pu lire »', `data-fils-pas-lus=${m.filsPasLus}`);
+    dit(!m.filsVide, 'Messages : pas de « Aucune conversation lue » en double de la carte « Relie ton premier compte »');
     console.log('— 4. La pastille du haut');
     dit(!/Lecture seule/.test(ecrans.journee.pastille) && /Extension/.test(ecrans.journee.pastille), 'avant toute installation : « Extension à installer », pas « Lecture seule »', `« ${ecrans.journee.pastille} »`);
     console.log('— 5. Base injoignable');
     const p = await rendre(nav, { tab: 'journee', baseKO: true });
-    dit(p.panneVendeur && /momentanément indisponible/.test(p.texte), 'base injoignable : « VRM est momentanément indisponible, réessaie dans quelques minutes »', p.texte.slice(0, 160).replace(/\s+/g, ' '));
+    // (16 déc.) Le texte d'une panne longue a changé le 7 déc. (revue n° 50) : sa durée réelle, « Rien à faire de ton côté ».
+    // Le banc posait la date de panne mais l'app vidait le stockage au changement de propriétaire : il pose aussi vrm_local_owner.
+    dit(p.panneVendeur && /VRM est indisponible depuis/.test(p.texte) && /Rien à faire de ton côté/.test(p.texte), 'base injoignable : « VRM est indisponible depuis 3 h. Rien à faire de ton côté »', p.texte.slice(0, 160).replace(/\s+/g, ' '));
     dit(!ADMIN.test(p.texte), 'aucune consigne Supabase (Restart project, supabase.com) à une vendeuse', (p.texte.match(ADMIN) || [''])[0]);
     const pp = await rendre(nav, { tab: 'journee', baseKO: true, proprietaire: true });
     dit(!pp.panneVendeur && /Restart project/.test(pp.texte), "l'autre sens : le propriétaire garde la consigne Supabase (lui seul peut redémarrer)", pp.texte.slice(0, 120).replace(/\s+/g, ' '));
