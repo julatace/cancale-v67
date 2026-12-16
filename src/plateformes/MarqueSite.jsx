@@ -39,9 +39,9 @@ function Dessin({ m, boiteL, boiteH }) {
   if (w > boiteL) { w = boiteL; h = (w * vh) / vw; }
   return (
     <svg className="vrm-ms-dessin" viewBox={m.vb.join(' ')} width={r1(w)} height={r1(h)} style={{ width: r1(w), height: r1(h) }} aria-hidden="true" focusable="false" shapeRendering="geometricPrecision">
-      {m.elements.map((e, i) => (e.trait
-        ? <path key={i} d={e.d} fill={e.plein ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={e.trait} strokeLinecap="round" strokeLinejoin="round"/>
-        : <path key={i} d={e.d} fill="currentColor"/>))}
+      {m.elements.map((e) => (e.trait
+        ? <path key={e.d} d={e.d} fill={e.plein ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={e.trait} strokeLinecap="round" strokeLinejoin="round"/>
+        : <path key={e.d} d={e.d} fill="currentColor"/>))}
     </svg>
   );
 }
