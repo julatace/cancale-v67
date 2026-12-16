@@ -92,3 +92,10 @@ voile ::after de l'appui, posé par-dessus le texte : la rangée avait l'air ét
 rangées transparentes l'effaçait — spécificité relevée, D7 vert aux deux largeurs.
 
 Geste de Julien : aucun.
+
+## Revue de #2117, dernier point (16 déc.) — « Comptes d'achat » grisée
+Mesuré : la rangée n'était PAS éteinte. Le banc cliquait « Fermer » (feuille de l'app) juste au-dessus d'elle, et la souris restée
+là posait le voile de survol des rangées natives sur la capture. Les deux rangées de « Si tu les utilises » (Comptes d'achat,
+Kops) sont touchables et ont les couleurs d'une étape à faire. Banc : souris hors de la liste avant la mesure et la capture ;
+D9b compare titre, sous-titre, icône, opacité, voile et filtre de chaque rangée de la section à une étape « à faire » ;
+`BANC_MUTATION=grise` (Comptes d'achat à 45 %) ⇒ D9b rouge.

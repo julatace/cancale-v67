@@ -77,7 +77,8 @@ const attendreLu = (pg) => H.attendre(pg, async () => { const s = await sonde(pg
 // selon son contenu (S7 doit rougir) ; `BANC_MUTATION=colle` fixe le bouton du geste à l'écran (S3 doit rougir).
 const MUTATION = process.env.BANC_MUTATION || '';
 const CSS_MUTATION = { hauteur: '.pp-courante,.pp-bulle,.pp-conseil{height:auto!important}.pp-courante{grid-template-rows:auto auto!important}.pp-geste-place{height:0!important}',
-  colle: '.pp-courante .n-actions{position:fixed!important;left:60px!important;bottom:110px!important;z-index:50!important}' }[MUTATION] || '';
+  colle: '.pp-courante .n-actions{position:fixed!important;left:60px!important;bottom:110px!important;z-index:50!important}',
+  grise: '[data-pp-autres] [data-pp-etape="achats"] .n-rangee-corps{opacity:.45!important}' }[MUTATION] || '';
 const instrumenter = (pg) => pg.addInitScript((css) => {
   if (css) { const pose = () => { const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pose); else pose(); }
   window.__pp = { shifts: [], vuPage: null, vuCarte: null, hCarte: [] };
@@ -214,6 +215,8 @@ async function partieD(nav, W, th) {
   dit(!!s && s.etapes.extension === 'fait' && s.etapes.brancher === 'fait', `${T} D4 l'extension à jour, connectée à CE compte ⇒ installer et brancher cochés`, s && s.etapes);
   dit(!!s && s.pleins === 1 && !!s.courante, `${T} D5 l'étape en cours a UN bouton plein`, s && { p: s.pleins, c: s.courante });
   // (16 déc., revue de #2117) L'étape en cours dite UNE fois ; aucune coche d'une autre couleur ; aucune rangée éteinte sans geste.
+  // La souris hors de la liste d'abord : le survol d'une rangée (voile d'appui) n'est pas son état.
+  await o.pg.mouse.move(2, 2); await o.pg.waitForTimeout(400);
   const v = await o.pg.evaluate(() => {
     const p = document.querySelector('[data-premiers-pas]'); if (!p) return null;
     const cour = (document.querySelector('[data-pp-courante]') || {}).getAttribute ? document.querySelector('[data-pp-courante]').getAttribute('data-pp-courante') : '';
@@ -227,13 +230,26 @@ async function partieD(nav, W, th) {
     const fond = m[0] && autre ? getComputedStyle(corps(m[0])).backgroundColor !== getComputedStyle(corps(autre)).backgroundColor
       && getComputedStyle(titre(m[0])).color === getComputedStyle(titre(autre)).color : null;
     const eteintes = [...p.querySelectorAll('[data-pp-etape]')].filter((r) => !r.querySelector('button, a[href], [role="button"]') && r.getAttribute('data-pp-etat') !== 'fait').map((r) => r.getAttribute('data-pp-etape') + ':' + r.getAttribute('data-pp-etat'));
-    return { cour, n: m.length, cle: m[0] && m[0].getAttribute('data-pp-etape'), sous, bulle, couleurs, fond, eteintes, vestiaire: !!p.querySelector('[data-pp-etape="vestiaire"]') };
+    // Chaque rangée de « Si tu les utilises » a l'air d'une rangée vivante : touchable, et titre, sous-titre, icône, opacité et
+    // voile d'appui IDENTIQUES à ceux d'une étape « à faire » de la liste principale (aucune grisée avec un chevron).
+    const air = (r) => { const q = (sel) => r.querySelector(sel); const c = q('.n-rangee-corps');
+      let op = 1; for (let e = q('.n-rangee-titre'); e && e !== p; e = e.parentElement) op *= Number(getComputedStyle(e).opacity);
+      return [getComputedStyle(q('.n-rangee-titre')).color, q('.n-rangee-sous') ? getComputedStyle(q('.n-rangee-sous')).color : '', q('.n-rangee-icone') ? getComputedStyle(q('.n-rangee-icone')).color : '',
+        op.toFixed(2), c ? getComputedStyle(c, '::after').opacity : '', c ? getComputedStyle(c).filter : ''].join(' / '); };
+    const ref = [...p.querySelectorAll('[data-pp-liste] [data-pp-etat="afaire"]')].find((r) => !r.hasAttribute('data-pp-maintenant'));
+    const grises = ref ? [...p.querySelectorAll('[data-pp-autres] [data-pp-etape]')].filter((r) => !r.querySelector('button, a[href], [role="button"]') || air(r) !== air(ref))
+      .map((r) => r.getAttribute('data-pp-etape') + ' « ' + air(r) + ' » ≠ « ' + air(ref) + ' »') : ['pas de rangée de référence'];
+    return { cour, n: m.length, cle: m[0] && m[0].getAttribute('data-pp-etape'), sous, bulle, couleurs, fond, eteintes, grises, nAutres: p.querySelectorAll('[data-pp-autres] [data-pp-etape]').length, vestiaire: !!p.querySelector('[data-pp-etape="vestiaire"]') };
   });
   dit(!!v && v.n === 1 && v.cle === v.cour && !!v.bulle && !v.sous.includes(v.bulle) && v.fond === true, `${T} D7 l'étape en cours : sa phrase dans la bulle SEULEMENT, sa rangée marquée « Maintenant » (fond d'appui)`, v);
   dit(!!v && v.couleurs.length === 1, `${T} D8 toutes les coches de la même encre (aucune verte)`, v && v.couleurs);
   dit(!!v && !v.eteintes.length && !v.vestiaire, `${T} D9 aucune rangée éteinte sans geste (Vestiaire, pas dans ses sites, n'y est pas)`, v && v.eteintes);
+  dit(!!v && v.nAutres > 0 && !v.grises.length, `${T} D9b « Si tu les utilises » : chaque rangée (${v && v.nAutres}) touchable et aux couleurs d'une étape à faire (aucune grisée)`, v && v.grises);
+  // La capture se prend souris hors de la liste (le survol n'est pas un état).
+  await o.pg.mouse.move(2, 2);
   // La feuille « compte_essai est relié à VRM » (de l'app, à l'arrivée d'un compte) se ferme d'abord pour la capture.
   await o.pg.getByRole('button', { name: /^Fermer$/ }).first().click({ timeout: 3000 }).catch(() => {});
+  await o.pg.mouse.move(2, 2);   // le bouton « Fermer » était au-dessus d'une rangée : son survol grisait la capture
   await o.pg.waitForTimeout(600);
   await capture(o.pg, `pp-page-${W}-${th}`);
   // Toucher une étape pas faite OUVRE son geste ; elle ne se coche pas.
