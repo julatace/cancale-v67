@@ -891,6 +891,8 @@ const HotePublierAilleurs = aLaDemande(() => import('./ecrans/Feuilles2.jsx').th
 const AdressesSansCompte = aLaDemandeDiscret(() => import('./ecrans/Adresses.jsx').then((m) => ({ default: m.AdressesSansCompte })));
 const InfosPaireCoque = aLaDemandeDiscret(() => import('./ecrans/FichePaire.jsx').then((m) => ({ default: m.InfosPaireCoque })));
 const OuVendreCoque = aLaDemandeDiscret(() => import('./ecrans/FichePaire.jsx').then((m) => ({ default: m.OuVendreCoque })));
+// (15 déc., lot vitesse-par-site) « Délai de vente de ce modèle », site par site (src/VitesseSites.jsx), dans la fiche d'un article.
+const VitesseModeleCoque = aLaDemandeDiscret(() => import('./VitesseSites.jsx').then((m) => ({ default: m.VitesseModele })));
 const AtelierPaireCoque = aLaDemandeDiscret(() => import('./ecrans/FichePaire.jsx').then((m) => ({ default: m.AtelierPaireCoque })));
 const VentesLeboncoin = aLaDemande(() => import('./ecrans/Plateformes.jsx').then((m) => ({ default: m.VentesLeboncoin })));
 const EbayMessagesVolets = aLaDemande(() => import('./ecrans/Plateformes.jsx').then((m) => ({ default: m.EbayMessagesVolets })));
@@ -36834,7 +36836,7 @@ function AppCoeur() {
             noteLue: <NotePaireCoque numero={p.num} variante="ligne"/>,
             // (15 nov., lot securite-ventes ; rangé dans la fiche D le 16 nov.) « Où vendre cet article ? » avec les infos : une paire
             // déjà VENDUE (une vente lue sous ce N°, jamais réattribué) n'a plus à choisir où se vendre.
-            infos: <><InfosPaireCoque numero={p.num}/>{!(rn.ventes && [rn.ventes.vinted, rn.ventes.lbc, rn.ventes.ebay].some((l) => Array.isArray(l) && l.length)) ? <OuVendreCoque annonces={rn.annonces || []} prixC={p.resume && p.resume.siVendue ? p.resume.siVendue.prix : null} stats={numData && numData.stats ? numData.stats : null} comptes={vintedAccounts} ebay={ebayCommandes} vc={ventesVcCoque}/> : null}</>,
+            infos: <><InfosPaireCoque numero={p.num}/>{!(rn.ventes && [rn.ventes.vinted, rn.ventes.lbc, rn.ventes.ebay].some((l) => Array.isArray(l) && l.length)) ? <OuVendreCoque annonces={rn.annonces || []} prixC={p.resume && p.resume.siVendue ? p.resume.siVendue.prix : null} stats={numData && numData.stats ? numData.stats : null} comptes={vintedAccounts} ebay={ebayCommandes} vc={ventesVcCoque}/> : null}{!(rn.ventes && [rn.ventes.vinted, rn.ventes.lbc, rn.ventes.ebay].some((l) => Array.isArray(l) && l.length)) ? <VitesseModeleCoque titre={(rn.annonces || []).map((x) => x && x.title).find(Boolean) || ''}/> : null}</>,
             atelier: <AtelierPaireCoque num={p.num} idFiche={p.idFiche || ''} itemId={(rn.annonces || []).length === 1 ? String(rn.annonces[0].id || '') : ''}/>,
             repub: <BlocHistoriqueRepub ids={(rn.annonces || []).map((x) => String(x.id))} d={{ numeros, stats: Object.fromEntries((rn.annonces || []).map((x) => [String(x.id), { favoris: Number.isFinite(x.favourites) ? x.favourites : null, vues: Number.isFinite(x.views) ? x.views : null }])) }}/>,
             rappel: <BoutonRappel cible={{ sorte: 'article', num: p.num, item: (rn.annonces || []).length === 1 ? String(rn.annonces[0].id || '') : '' }} libelle={`N°${p.num}`}/>,
