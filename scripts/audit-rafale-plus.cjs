@@ -64,8 +64,8 @@ function verifier(src) {
   // vente (src/atelier/Atelier.jsx : appareil photo natif, bande, tri, marquage) — mêmes gestes, mêmes arguments ; banc atelier-vente.
   // (14 déc., filigrane-dossiers, Julien : « un dossier où on peut voir les articles qu'on a publiés ») « Mes articles » entre Publier et
   // Scanner : il ouvre le MÊME atelier (`ouvrirAtelierVente({ articles: true })`), aucun parcours de plus.
-  dit(plus.join() === 'photos,galerie,publier,articles,scanner,relier' && /cle: 'articles'[^\n]*ouvrirAtelierVente\(\{ articles: true \}\)/.test(fn) && /cle: 'photos', principal: true[^\n]*ouvrirAtelierVente\(\{ appareil: true \}\)/.test(fn) && /cle: 'galerie', fichiers: true[^\n]*ouvrirAtelierVente\(\{ fichiers: l \}\)/.test(fn),
-    'P2 la feuille : Photos (l\'appareil, en grand), Depuis mes photos (la galerie, du geste), Publier, Mes articles, Scanner, Relier', plus);
+  dit(plus.join() === 'photos,galerie,publier,articles,scanner,relier,depense' && /cle: 'depense'[^\n]*onChoisir: ouvrirDepenseDepuisPlus/.test(fn) && /cle: 'articles'[^\n]*ouvrirAtelierVente\(\{ articles: true \}\)/.test(fn) && /cle: 'photos', principal: true[^\n]*ouvrirAtelierVente\(\{ appareil: true \}\)/.test(fn) && /cle: 'galerie', fichiers: true[^\n]*ouvrirAtelierVente\(\{ fichiers: l \}\)/.test(fn),
+    'P2 la feuille : Photos (l\'appareil, en grand), Depuis mes photos (la galerie, du geste), Publier, Mes articles, Scanner, Relier, Dépense (15 déc. : Argent, « + Dépense »)', plus);
   dit(/onEnAttente=\{ouvrirEnAttente\}/.test(app) && (app.match(/<HoteEnAttente\/>/g) || []).length === 1, 'P2 « Mes N° en attente » : la feuille du « + » ouvre le dossier (monté une fois)');
   dit(/ouvrirRetrouver\('plus'\)/.test(fn) && /relierDepuisPlus/.test(fn), 'P2 Scanner et Relier ouvrent leurs parcours existants');
   // R1
