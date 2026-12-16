@@ -41,7 +41,7 @@ const P = require('./design-passe.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
 const SHOTS = process.env.SHOTS || '';
-const PARTIES = String(process.env.PARTIES || 'T,N,O,A,P,V').split(',').filter(Boolean);
+const PARTIES = String(process.env.PARTIES || 'T,N,O,A,P,V,S').split(',').filter(Boolean);
 const THEMES = String(process.env.THEMES || 'sombre,clair').split(',').filter(Boolean);
 const now = Date.now(), iso = (h) => new Date(now - h * 3600e3).toISOString();
 const MODELES = ['Nike Air Max 90 Essential blanc gris loup édition spéciale', 'Adidas Samba OG', 'New Balance 550 vert', 'Asics Gel-Kayano 14 crème argent métallisé rétro 2008', 'Salomon XT-6'];
@@ -329,6 +329,37 @@ if (require.main === module) (async () => {
       await capture(vc.pg, 'panne-vc-390'); await fermer(vc);
     }
     // ── V : Vestiaire ──
+    // ── S (16 déc., annonces-suite) : un nombre une fois par écran, la ligne d'état des rangées entière, « À faire » rangée de carte,
+    //    le texte d'aide de la recherche fini en « … » ──
+    if (PARTIES.includes('S')) for (const theme of THEMES) for (const W of [390, 1512]) {
+      for (const [vue, tab, attendre] of [['leboncoin', 'annonces&site=leboncoin', '[data-lbc-catalog-id]'], ['ebay', 'annonces&site=ebay', '.vrm-eb-carte'], ['vestiaire', 'annonces&site=vestiaire', '[data-vc-annonce]']]) {
+        const o = await ouvrir(nav, { W, sombre: theme === 'sombre', tab });
+        await o.pg.waitForSelector(attendre, { timeout: 30000 }).catch(() => {}); await o.pg.waitForTimeout(1500);
+        const nom = `${W} ${theme} · ${vue}`;
+        const x = await o.pg.evaluate(() => {
+          const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+          const lia = document.querySelector('[data-liaison-ouvrir] .n-liae-texte');
+          const af = [...document.querySelectorAll('.vrm-pf-afaire')].find(vis);
+          let afaire = null;
+          if (af) { const cs = getComputedStyle(af), r = af.getBoundingClientRect(), p = af.parentElement.getBoundingClientRect();
+            afaire = { fond: cs.backgroundColor, h: Math.round(r.height), part: Math.round(100 * r.width / Math.max(1, p.width)) }; }
+          const metas = [...document.querySelectorAll('[data-lbc-catalog-id] .vrm-ui-ligne-sous:not(.vrm-pf-sous-geste)')].filter(vis).slice(0, 12);
+          const rognees = metas.filter((m) => m.scrollWidth > m.clientWidth + 1 || [...m.children].some((c) => c.hasAttribute('data-etat') && c.scrollWidth > c.clientWidth + 1)).map((m) => m.textContent.slice(0, 40));
+          const champ = [...document.querySelectorAll('.vrm-ui-outils-champ > input')].find(vis);
+          let aide = null;
+          if (champ) { const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(champ); c.font = cs.font;
+            const place = champ.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            aide = { long: c.measureText(champ.placeholder).width > place, fin: cs.textOverflow }; }
+          return { lia: lia ? lia.textContent : null, liaN: lia ? lia.closest('[data-n]').getAttribute('data-n') : null, afaire, nMetas: metas.length, rognees, aide };
+        });
+        await capture(o.pg, `suite-${vue}-${W}-${theme}`);
+        if (x.lia != null) dire(!/\d/.test(x.lia) && Number(x.liaN) > 0, `S1 ${nom} : « ${x.lia} » sans nombre (le nombre ${x.liaN} reste dans data-n, la pilule le dit déjà)`);
+        if (x.afaire) dire(!/rgba\(0, 0, 0, 0\)|transparent/.test(x.afaire.fond) && x.afaire.h >= 44 && x.afaire.part >= 90, `S3 ${nom} : « À faire » est une rangée de carte (${JSON.stringify(x.afaire)})`);
+        if (vue === 'leboncoin' && W === 390) dire(x.nMetas > 0 && !x.rognees.length, `S2 ${nom} : la ligne d'état de ${x.nMetas} rangées n'est jamais rognée au milieu${x.rognees.length ? ' — ' + x.rognees.join(' | ') : ''}`);
+        if (x.aide && x.aide.long) dire(x.aide.fin === 'ellipsis', `S4 ${nom} : le texte d'aide trop long de la recherche finit en « … » (${x.aide.fin})`);
+        await fermer(o);
+      }
+    }
     if (PARTIES.includes('V')) {
       const o = await ouvrir(nav, { W: 390, sombre: true, tab: 'annonces&site=vestiaire' });
       await o.pg.waitForSelector('[data-vc-annonce]', { timeout: 30000 }).catch(() => {});

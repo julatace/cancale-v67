@@ -50,7 +50,7 @@ export const PAGES_V4 = {
   ],
   aide: [
     { items: ['toutvabien'] },
-    { items: ['depannage', 'centre-aide', 'support', 'signaler', 'mes-signalements'] },
+    { items: ['depannage', 'telephone-ordinateur', 'centre-aide', 'support', 'signaler', 'mes-signalements'] },
     { items: ['quoi-de-neuf', 'mon-avis', 'version'] },
     { items: ['@aide-revoir', '@aide-admin'] },
   ],

@@ -231,6 +231,9 @@
 :root:root:root:root:root:root body .vrm-ui-outils-champ { height: 44px !important; padding: 0 14px !important; gap: 9px !important; border-radius: var(--sb-r-champ) !important; background: var(--sb-puits) !important; box-shadow: var(--sb-puits-ombre) !important; color: var(--sb-encre-2) !important; }
 :root:root:root:root:root:root body .vrm-ui-outils-champ > input { height: 44px !important; font: 500 16px/1 var(--sb-police-texte) !important; color: var(--sb-encre) !important; }
 :root:root:root:root:root:root body .vrm-ui-outils-champ > input::placeholder { color: var(--sb-encre-2) !important; }
+/* (16 déc., annonces-suite) Un texte d'aide trop long (eBay à 390 : « N°, titre, référenc|») était coupé net au bord : il finit en « … ». */
+:root:root:root:root:root:root body .vrm-ui-outils-champ > input { text-overflow: ellipsis !important; }
+:root:root:root:root:root:root body .vrm-ui-outils-champ > input::placeholder { text-overflow: ellipsis !important; }
 :root:root:root:root:root:root body .vrm-ui-outils-champ:focus-within { box-shadow: var(--sb-puits-ombre), 0 0 0 2px color-mix(in oklab, var(--sb-diode) 45%, transparent) !important; }
 :root:root:root:root:root:root body .vrm-ui-icone { border-radius: 50% !important; background: var(--sb-touche-fond) !important; box-shadow: none !important; color: var(--sb-encre) !important; }
 :root:root:root:root:root:root body .vrm-ui-icone:is(:active, [aria-pressed="true"]) { background: var(--sb-creux) !important; box-shadow: var(--sb-enfonce) !important; transform: translateY(1px) !important; color: var(--sb-encre) !important; }

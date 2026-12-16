@@ -8,6 +8,7 @@ import ecran_republier_main_cote from './fr/republierMainCote.js';   // (14 déc
 import ecran_compte_pro_siret from './fr/compteProSiret.js';   // (16 déc., lot compte-pro-siret) Bravo compte pro → SIRET → registre officiel
 import ecran_vitesse_sites from './fr/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
 import ecran_reprise_rechargement from './fr/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
+import ecran_telephone_ordinateur from './fr/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
 import ecran_comptes_mails from './fr/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './fr/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
 import ecran_agent_favoris_14dec from './fr/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
@@ -90,6 +91,7 @@ import ecran_file_actions from './fr/fileActions.js';   // (21 nov., ext. 5.433)
 import ecran_a_distance from './fr/aDistance.js';
 import ecran_serveur from './fr/serveur.js';
 import ecran_etat_comptes from './fr/etatComptes.js';   // (5 déc., sante-comptes) « État des comptes »
+import ecran_premiersPas from './fr/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
 import ecran_brancher from './fr/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './fr/agir.js';
 import ecran_favoris_pilote from './fr/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
@@ -288,6 +290,7 @@ import ecran_v4Argent from './fr/v4Argent.js';
 import ecran_ongletsChoix from './fr/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
 import ecran_ebayConnexion from './fr/ebayConnexion.js';
 import ecran_fluide from './fr/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
+import ecran_rendus_sites from './fr/rendusSites.js';   // (15 déc.) la marque unique d'un site, ses états, l'aperçu
 import ecran_coherence from './fr/coherence.js';   // (11 déc.) la garde de cohérence des données
 export default {
   ...ecran_decisions,
@@ -2708,6 +2711,7 @@ export default {
   ...ecran_a_distance,
   ...ecran_serveur,
   ...ecran_brancher,
+  ...ecran_premiersPas,
   ...ecran_etat_comptes,
   ...ecran_connexions_ext,
   ...tout_supprimer,
@@ -2821,6 +2825,7 @@ export default {
   ...ecran_ongletsChoix,
   ...ecran_ebayConnexion,
   ...ecran_fluide,
+  ...ecran_rendus_sites,
   ...ecran_coherence,
   ...ecran_popupsApp,
   ...ecran_relierSimple,
@@ -2837,6 +2842,7 @@ export default {
   ...ecran_robot_journal,
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
+  ...ecran_telephone_ordinateur,
   ...ecran_vitesse_sites,
   ...ecran_compte_pro_siret,
 };

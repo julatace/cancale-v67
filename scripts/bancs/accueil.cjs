@@ -320,8 +320,10 @@ async function controlesRendu(nav, nom, opt, S) {
   const prixProCgv = (/Offre Pro : (\d+,\d{2}) € par mois/.exec(cgv) || [])[1] || null;
   let OFFRES = null; try { OFFRES = (await import('file://' + path.join(RACINE, 'api', '_lib', 'plan-regle.js'))).OFFRES; } catch (_) { OFFRES = null; }
   const essaiCgv = (/essai gratuit de (\d+) jours/i.exec(cgv) || [])[1] || null;
-  const essaiStripe = (/trial_period_days:\s*(\d+)/.exec(lire('api/compte.js') || '') || [])[1] || null;
-  const essaiRelances = (/DUREE_ESSAI_JOURS\s*=\s*(\d+)/.exec(lire('api/_lib/relances-essai.js') || '') || [])[1] || null;
+  // (15 déc., essai de 3 jours) La durée vit dans api/_lib/essai-regle.js ; Stripe et les relances la LISENT (vérifié ici).
+  const essaiRegle = (/export const ESSAI_JOURS\s*=\s*(\d+)/.exec(lire('api/_lib/essai-regle.js') || '') || [])[1] || null;
+  const essaiStripe = /trial_period_days:\s*ESSAI_JOURS\b/.test(lire('api/compte.js') || '') ? essaiRegle : ((/trial_period_days:\s*(\d+)/.exec(lire('api/compte.js') || '') || [])[1] || null);
+  const essaiRelances = /DUREE_ESSAI_JOURS\s*=\s*ESSAI_JOURS\b/.test(lire('api/_lib/relances-essai.js') || '') ? essaiRegle : ((/DUREE_ESSAI_JOURS\s*=\s*(\d+)/.exec(lire('api/_lib/relances-essai.js') || '') || [])[1] || null);
   let registre = {}; try { registre = JSON.parse(lire('public/accueil/captures.json')); } catch (_) { registre = {}; }
   const S = { reglages, prixCgv, prixProCgv, essaiCgv, registre };
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-gpu-compositing'] });

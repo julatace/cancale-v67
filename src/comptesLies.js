@@ -76,7 +76,9 @@ export function comptesLbcLies(accounts, lectures, ouvert = '') {
   const lec = {};
   for (const [k, v] of Object.entries(lectures && typeof lectures === 'object' ? lectures : {})) { const id = idLbc(k); if (id && v) lec[id] = plusRecent(lec[id], v.at); }
   const ouv = idLbc(ouvert);
-  return [...par.values()].map((p) => ({ ...p, lu: plusRecent(lec[p.id], p.session), ouvert: !!ouv && ouv === p.id }));
+  // (15 déc., premier-jour) `annoncesLues` : la LECTURE de « Mes annonces » seule (sans la session vue) — la preuve de l'étape
+  // « Leboncoin » de Premiers pas (src/premiersPas/regle.js) : une session vue n'est pas des annonces lues.
+  return [...par.values()].map((p) => ({ ...p, lu: plusRecent(lec[p.id], p.session), annoncesLues: lec[p.id] == null ? null : plusRecent(lec[p.id]), ouvert: !!ouv && ouv === p.id }));
 }
 
 // ── VESTIAIRE ── l'identifiant seul ; « non identifié » quand une capture existe

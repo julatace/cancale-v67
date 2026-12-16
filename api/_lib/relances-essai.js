@@ -49,11 +49,13 @@ import { lireMentions } from './mentions-legales.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { reserverMemo, modifierLigneCas } from './cas.js';   // (11 nov.) réservation par comparer-et-échanger
 import { sitesRelies } from './sites-relies.js';   // (7 déc.) « un site relié », n'importe lequel
+import { ESSAI_JOURS, debutEssaiDeduit } from './essai-regle.js';   // (15 déc.) l'essai de 3 jours
 
 export const SITE = 'https://vrm.center';
 export const ID_ENVOIS = 'relances_essai';
 export const ID_CHOIX = 'relances_essai_choix';
-export const DUREE_ESSAI_JOURS = 7;
+// (15 déc.) La durée de l'essai : api/_lib/essai-regle.js (3 jours ; 7 pour un essai souscrit avant le changement).
+export const DUREE_ESSAI_JOURS = ESSAI_JOURS;
 export const ETAPES = ['j1', 'j3', 'j6'];
 export const MAX_PAR_PASSAGE = 40;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -102,8 +104,11 @@ export const lienDesinscription = (owner, service = SERVICE()) => {
 };
 
 // ── QUEL E-MAIL AUJOURD'HUI (pur) ────────────────────────────────────────────
-// Les jours sont ceux de PARIS. Le début de l'essai = sa fin − 7 jours (Stripe
-// donne la fin : `fin_periode` d'un abonnement en essai).
+// Les jours sont ceux de PARIS. Stripe donne la FIN (`fin_periode` d'un abonnement en essai) ; le début s'en déduit
+// par `debutEssaiDeduit` (api/_lib/essai-regle.js) : un essai à plus de 3 jours de sa fin a été souscrit AVANT le
+// 15 déc. (7 jours) ⇒ début = fin − 7 j, exact. (15 déc.) Un essai de 3 jours n'a ni `j1` ni `j3` du matin : il ne
+// reste jamais plus de 3 jours (`reste <= 3` ci-dessous) — la bienvenue part du webhook à la souscription, le rappel
+// de prélèvement (J-3 → J-1) et la veille de la fin (cycle-mails) suivent : au plus un e-mail par jour.
 const jourParis = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 const ecartJours = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400e3);
 // Une étape est « faite » si elle est partie, peut-être partie, ou en cours
@@ -120,7 +125,8 @@ export function etapeDuJour({ fin, maintenant = Date.now(), envois = {}, annule 
   const tFin = Date.parse(fin || '');
   if (!Number.isFinite(tFin) || tFin <= maintenant) return null;
   const aujourdhui = jourParis(maintenant);
-  const debut = jourParis(tFin - DUREE_ESSAI_JOURS * 86400e3);
+  const d = debutEssaiDeduit(tFin, maintenant);
+  const debut = jourParis(d ? d.debut : tFin - DUREE_ESSAI_JOURS * 86400e3);
   const jour = ecartJours(debut, aujourdhui) + 1;          // 1 = le jour où il a commencé
   const reste = ecartJours(aujourdhui, jourParis(tFin));   // 1 = l'essai finit demain
   // (1er déc., lot mails-cycle) La veille de la fin (J-1) et le J-3 d'un essai résilié sont envoyés par
