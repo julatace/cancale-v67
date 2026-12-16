@@ -3756,3 +3756,5 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/bilan-dimanche-15dec, fusion de main)
 
 - **15 déc. · Bilan du dimanche (bilan-dimanche)** : la notification du dimanche soir (cron du soir existant, AUCUN second cron) dit vendu · bénéfice brut « (2 sur 3) » · colis · « +N gestes » · qui dorment (90 car., par priorité) ; Ma semaine les nomme (`src/gestesSemaine.js` : colis, prix d'achat, qui dorment) ; sa ligne « Bilan du dimanche » dans Notifications · `docs/passation/2026-12-15-bilan-dimanche.md` · geste : aucun.
+
+- **15 déc. · Republier sur Leboncoin et eBay (repub-sites, 5.665.0)** : Leboncoin toutes catégories, critères relus chez Leboncoin AVANT de supprimer (pas sûr ⇒ SA réponse, rien supprimé), ordre, espacement au hasard, compteur, « Reprendre » ; eBay sans frais par défaut, compteur, reprise ; Vestiaire : rien (revue) · `docs/passation/2026-12-15-repub-sites.md` · geste : extension 5.665.0.
