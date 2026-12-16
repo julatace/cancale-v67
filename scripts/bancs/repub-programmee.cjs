@@ -173,7 +173,7 @@ const montrer6 = async (pg, sel) => pg.evaluate((s) => { const e = document.getE
         const c1 = await q6(t.pg, '[data-atelier-prog-confirme]');
         const avant = (await env('atelierProgrammer')).length + (await env('atelierLancer')).length;
         const ceSoir = new Date(soir).toDateString() === new Date().toDateString();
-        dit(c1 && new RegExp(`^(Republier 3 (?:paires|articles) ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 3 à 8 min \\?|Relist 3 pairs ${ceSoir ? 'tonight' : 'tomorrow'} at 20:00, 3 to 8 min apart\\?)`).test(c1.t.replace(/\s+/g, ' ').trim()) && avant === 0, `${T} : la phrase AVANT : « Republier 3 paires ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 3 à 8 min ? » — rien n’est parti`, JSON.stringify([c1, avant]));
+        dit(c1 && new RegExp(`^(Republier 3 (?:paires|articles) ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacée?s de 3 à 8 min \\?|Relist 3 pairs ${ceSoir ? 'tonight' : 'tomorrow'} at 20:00, 3 to 8 min apart\\?)`).test(c1.t.replace(/\s+/g, ' ').trim()) && avant === 0, `${T} : la phrase AVANT : « Republier 3 paires ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 3 à 8 min ? » — rien n’est parti`, JSON.stringify([c1, avant]));
         await montrer6(t.pg, '[data-atelier-prog-confirme]');
         await cap(t.pg, N('atelier-confirmation'));
         const g1 = await vis6(t.pg);
@@ -196,7 +196,7 @@ const montrer6 = async (pg, sel) => pg.evaluate((s) => { const e = document.getE
         const t2 = await ouvrir(nav, { scheme, largeur, hauteur, mobile, orion, L: PROG_ATTENTE });
         await montrer(t2.pg, mobile); await clic(t2.pg, '[data-onglet-b="annonces"]');
         const pa = await q6(t2.pg, '[data-atelier-prog="attente"]');
-        dit(pa && new RegExp(`(6 (?:paires|articles) ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 4 à 8 min, dans ton ordre|6 pairs ${ceSoir ? 'tonight' : 'tomorrow'} at 20:00)`).test(pa.t.replace(/\s+/g, ' ')) && /Annuler la programmation|Cancel the schedule/.test(pa.t), `${T} : « Republication programmée · 6 paires ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 4 à 8 min » + « Annuler la programmation »`, JSON.stringify(pa && pa.t));
+        dit(pa && new RegExp(`(6 (?:paires|articles) ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacée?s de 4 à 8 min, dans ton ordre|6 pairs ${ceSoir ? 'tonight' : 'tomorrow'} at 20:00)`).test(pa.t.replace(/\s+/g, ' ')) && /Annuler la programmation|Cancel the schedule/.test(pa.t), `${T} : « Republication programmée · 6 paires ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 4 à 8 min » + « Annuler la programmation »`, JSON.stringify(pa && pa.t));
         await montrer6(t2.pg, '[data-atelier-prog]');
         await cap(t2.pg, N('programmee'));
         const g2 = await vis6(t2.pg);
