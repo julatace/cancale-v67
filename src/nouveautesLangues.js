@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'repub-main-photos': {
+    en: ['Relist by hand: several items', 'Before / after, photos ready in advance, counter; no white corners.'],
+    es: ['Republicar a mano: varios artículos', 'Antes / después, fotos listas de antemano, contador; sin esquinas blancas.'],
+    it: ['Ripubblica a mano: più articoli', 'Prima / dopo, foto pronte in anticipo, contatore; niente angoli bianchi.'],
+    de: ['Von Hand neu einstellen: mehrere Artikel', 'Vorher / nachher, Fotos vorab bereit, Zähler; keine weißen Ecken.'],
+  },
+  'reprise-partout': {
+    en: ['Reloaded, the app returns where you were', 'Sheet, step, conversation, sub-page: everything reopens.'],
+    es: ['Recargada, la app vuelve donde estabas', 'Hoja, paso, conversación, subpágina: todo se reabre.'],
+    it: ['Ricaricata, l’app torna dov’eri', 'Scheda, passo, conversazione, sottopagina: tutto si riapre.'],
+    de: ['Neu geladen, die App kehrt zurück', 'Blatt, Schritt, Unterhaltung, Unterseite: alles öffnet sich wieder.'],
+  },
+  'argent-recu-mots': {
+    en: ['Sold on, money received on', 'The month counts completed sales, never bank transfers.'],
+    es: ['Vendida el, dinero recibido el', 'El mes cuenta las ventas finalizadas, nunca las transferencias.'],
+    it: ['Venduta il, soldi ricevuti il', 'Il mese conta le vendite concluse, mai i bonifici.'],
+    de: ['Verkauft am, Geld erhalten am', 'Der Monat zählt abgeschlossene Verkäufe, nie Überweisungen.'],
+  },
   'revue-parfaite-c': {
     en: ['E-mails, Favourites, Settings: small flaws fixed', 'Texts translated, edges aligned, never “0” when unknown.'],
     es: ['Correos, Favoritos, Ajustes: pequeños fallos corregidos', 'Textos traducidos, bordes alineados, nunca «0» si no se sabe.'],

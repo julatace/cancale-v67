@@ -9,7 +9,7 @@ export default {
   "d7.comptes": {"one": "{n} account", "other": "{n} account"},
   "d7.exclus": "Non contati, esclusi dai tuoi totali: {liste}",
   "d7.v.atteint": "Sopra la soglia",
-  "d7.v.atteintSi": "Sopra se contano le vendite senza data di versamento",
+  "d7.v.atteintSi": "Sopra se contano le vendite senza data di ricezione",
   "d7.v.sous": "Sotto la soglia",
   "d7.v.pasSur": "Non ancora certo",
   "d7.v.pasLues": "Vendite non lette",

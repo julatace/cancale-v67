@@ -9,7 +9,7 @@ export default {
   "d7.comptes": {"one": "{n} cuenta", "other": "{n} cuentas"},
   "d7.exclus": "No contadas, fuera de tus totales: {liste}",
   "d7.v.atteint": "Por encima del umbral",
-  "d7.v.atteintSi": "Por encima si cuentan las ventas sin fecha de pago",
+  "d7.v.atteintSi": "Por encima si cuentan las ventas sin fecha de recepción",
   "d7.v.sous": "Por debajo del umbral",
   "d7.v.pasSur": "Aún no es seguro",
   "d7.v.pasLues": "Ventas no leídas",

@@ -11,7 +11,7 @@ export default {
   "cest.estimation": "estimation",
   "cest.auMoins": "au moins",
   "cest.pourquoi": "D’où vient l’estimation ?",
-  "cest.pourquoiTexte": "Vinted ne donne la date de versement qu’en ouvrant chaque vente : l’extension les lit une à une, les plus récentes d’abord, quand un onglet vinted.fr est ouvert. En attendant, une vente finalisée est placée au mois où elle a été vendue, marquée « estimation », et passe à sa vraie date dès qu’elle est lue. Le montant à déclarer à l’URSSAF ne compte que les ventes datées.",
+  "cest.pourquoiTexte": "Vinted ne donne la date de finalisation qu’en ouvrant chaque vente : l’extension les lit une à une, les plus récentes d’abord, quand un onglet vinted.fr est ouvert. En attendant, une vente finalisée est placée au mois où elle a été vendue, marquée « estimation », et passe à sa vraie date dès qu’elle est lue. Le montant à déclarer à l’URSSAF ne compte que les ventes datées.",
   "cest.urssafEstime": "Non comptées",
   "cest.plusEstimes": "+ {m} estimés",
   "cest.urssafPourquoi": "Le montant à déclarer ne compte que les ventes datées. Les ventes pas encore datées de la période sont estimées à côté : vérifie-les avant de déclarer.",

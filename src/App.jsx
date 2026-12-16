@@ -549,6 +549,10 @@ function HoteAtelierVente() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false, depart: null, n: 0 });
   React.useEffect(() => { const f = (e) => setEtat((o) => ({ monte: true, ouverte: true, depart: (e && e.detail) || {}, n: o.n + 1 })); window.addEventListener(EVT_ATELIER_VENTE, f); return () => window.removeEventListener(EVT_ATELIER_VENTE, f); }, []);
   const M = React.useMemo(() => ({ load, save, emettreClesRelues, creerArticleEnAttente, modifierArticleEnAttente, cleNum, STUDIO_BASE, SUPABASE_URL, sbAuth }), []);
+  // (15 déc., reprise-partout) L'atelier revient dans SON mode (publier, mes articles, l'atelier) — jamais l'appareil photo rouvert
+  // seul ni des fichiers choisis (ils ne survivent pas au rechargement) : l'atelier, sans eux.
+  const modeAtv = etat.ouverte && etat.depart ? (etat.depart.publier ? 'publier' : etat.depart.articles ? 'articles' : 'atelier') : '';
+  useFeuilleEtat('atelier-vente', modeAtv ? { mode: modeAtv } : null, (p) => { setEtat((o) => ({ monte: true, ouverte: true, depart: p.mode === 'publier' ? { publier: true } : p.mode === 'articles' ? { articles: true } : {}, n: o.n + 1 })); return true; });
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><AtelierVente key={etat.n} M={M} ouverte={etat.ouverte} depart={etat.depart} onFermer={() => { setEtat((o) => ({ ...o, ouverte: false })); try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {} }}/></React.Suspense>;
 }
@@ -565,6 +569,7 @@ const DossierEnAttenteSeul = lazySur(() => import("./enAttente/EnAttente.jsx"));
 function HoteEnAttente() {
   const [etat, setEtat] = React.useState({ monte: false, n: 0 });
   React.useEffect(() => { const f = () => setEtat((o) => ({ monte: true, n: o.n + 1 })); window.addEventListener(EVT_EN_ATTENTE, f); return () => window.removeEventListener(EVT_EN_ATTENTE, f); }, []);
+  useFeuilleEtat('en-attente', etat.monte ? {} : null, () => { setEtat((o) => ({ monte: true, n: o.n + 1 })); return true; });   // (15 déc., reprise-partout)
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><DossierEnAttenteSeul key={etat.n} seul onFermerSeul={() => setEtat((o) => ({ ...o, monte: false }))}/></React.Suspense>;
 }
@@ -1107,7 +1112,7 @@ import Conseils, { ChiffreConseil, useReglageConseils } from "./Conseils.jsx";
 import { LIGNE_ACCOMPAGNEMENT, accompagner, abonnerGestes as abonnerGestesAcc } from "./accompagnement.js";
 // (14 déc., reprise-apres-rechargement) La feuille ouverte et l'action en cours reviennent après un rechargement (src/reprise/).
 import { poserRepriseDeps } from "./reprise/feuilles.js";
-import { useFeuilleReprise, useReprendreFeuille } from "./reprise/useReprise.js";
+import { useFeuilleReprise, useReprendreFeuille, useFeuilleEtat } from "./reprise/useReprise.js";
 import { ecouterActions } from "./reprise/actions.js";
 import RepriseActions from "./reprise/RepriseActions.jsx";
 // (14 nov., lot accompagnement) Les quatre moments d'un geste : avant, pendant, après, échec (src/ui/Accompagne.jsx).
@@ -2155,7 +2160,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.663.0';
+const EXT_ATTENDUE = '5.664.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -7052,6 +7057,9 @@ function HoteAtelier({ comptes }) {
     window.addEventListener('vrm:atelier', f);
     return () => window.removeEventListener('vrm:atelier', f);
   }, []);
+  // (15 déc., reprise-partout) Le studio sur UN article (par SON N°) et la séance photo reviennent après un rechargement.
+  useFeuilleEtat('studio', studioSur ? { num: String(studioSur) } : null, (p) => { setStudioSur(String(p.num)); return true; });
+  useFeuilleEtat('seance', seance ? {} : null, () => { setSeance(true); return true; });
   const relireStudio = React.useCallback(() => { lireEtatStudio().then((m) => setEtatSt(m == null ? null : m)).catch(() => setEtatSt(null)); }, []);
   React.useEffect(() => { if (seance) { setEtatSt(undefined); relireStudio(); } }, [seance, relireStudio]);
   const paires = (studioSur != null || seance) ? (pairesPresentesAtelier() || []) : [];
@@ -10830,7 +10838,7 @@ const lireDeclarations = () => { const v = load('vrm_urssaf_declare', {}); retur
 // Identité = le n° de transaction seulement (jamais un titre, un montant, un jour voisin). La ligne garde ce que disait la
 // liste (`_statutListe`, `_tusListe`) et la date du versement (`_finaliseeAuVersement`). Fonctions PURES, recopiées côté
 // serveur par `audit-bilan-semaine.cjs --recopie` ; contrôlées par `scripts/audit-litige-sans-retour.cjs`.
-const STATUT_FINALISEE_VERSEMENT = 'Commande finalisée - argent versé';
+const STATUT_FINALISEE_VERSEMENT = 'Commande finalisée - argent reçu';
 const ETAT_VENTE_DEFINITIF = /rembours|refund|annul|cancel|refus|[ée]chou|[ée]chec|non\s*r[ée]clam|not\s+sent/i;
 const finaliseeAuVersement = (o, versement) => {
   if (!o || typeof o !== 'object') return false;
@@ -10948,17 +10956,17 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
     // « reçu », le CA déclaré et la carte URSSAF disent « au moins » et la nomment.
     if (recu.eur == null) { if (!vus.has(id)) { vus.add(id); ecartees.push({ id, plateforme: 'eBay', raison: recu.raison, titre: '', manque: true, ts: Date.parse(e.creationDate || '') || null }); } continue; }
     const eur = recu.eur;
-    // (15 nov., eBay complet 2) DATÉE AU VERSEMENT quand eBay l'a dit (Finances API : le versement
-    // ARRIVÉ qui l'a payée, `_versementEbay`, AAAA-MM-JJ) ; sinon comme avant, à la date de la commande.
-    const tVers = /^\d{4}-\d{2}-\d{2}$/.test(String(e._versementEbay || '')) ? Date.parse(e._versementEbay + 'T12:00:00Z') : NaN;
-    const t = Number.isFinite(tVers) ? tVers : Date.parse(e.creationDate || '');
-    // (4 déc., chasse chiffres) `tsVente` : la date de la COMMANDE, pour « Finalisé » (au jour de la vente) — `ts` reste celle du versement.
+    // (15 déc., Julien : « tu ne calcules pas l'argent transféré du porte-monnaie vers un compte bancaire ») Datée à la
+    // COMMANDE payée, toujours. Le versement d'eBay vers SA banque (Finances API, `_versementEbay`) ne date plus rien :
+    // c'est un virement, pas une recette (`audit-argent-recu`).
+    const t = Date.parse(e.creationDate || '');
+    // (4 déc., chasse chiffres) `tsVente` : la date de la COMMANDE, pour « Finalisé ».
     const tsVenteE = Date.parse(e.creationDate || '') || null;
     if (!t) { if (!vus.has(id)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'eBay', eur, titre: '', masquee: false, tsVente: tsVenteE }); } continue; }
     const titre = (Array.isArray(e.lineItems) && e.lineItems[0] && e.lineItems[0].title) || '';
     // (11 nov., export comptable) Les frais eBay LUS (`totalMarketplaceFee`, en euros : `montantRecuEbay` l'a vérifié).
     const frais = Math.round(Number(e.totalMarketplaceFee.value) * 100) / 100;
-    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, frais, titre, masquee: false, dateeAu: Number.isFinite(tVers) ? 'versement' : 'commande', tsVente: tsVenteE };
+    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, frais, titre, masquee: false, dateeAu: 'commande', tsVente: tsVenteE };
     if (garde(l)) lignes.push(place(l));
   }
   // (1er nov., audit A2) VESTIAIRE : une vente compte si son montant REÇU est
@@ -28520,7 +28528,7 @@ const clesVenteStats = (titre, it) => ({
 const recuAvecADater = (r, ligne) => {
   const nAd = ligne && ligne.aDater && Number(ligne.aDater.n) > 0 ? Number(ligne.aDater.n) : 0;
   if (!r || r.valeur == null || !nAd) return r;
-  const manque = [...(r.manque || []), `${nAd} vente${nAd > 1 ? 's' : ''} sans date de versement`];
+  const manque = [...(r.manque || []), `${nAd} vente${nAd > 1 ? 's' : ''} sans date de réception`];
   if (!(r.valeur > 0)) return { valeur: null, partiel: false, manque, raison: 'aDater', nAd };
   return { ...r, partiel: true, manque };
 };
@@ -33232,6 +33240,11 @@ function AppCoeur() {
   useReprendreFeuille('fiche', true, (p) => { setFicheNum(String(p.num)); return true; });
   useFeuilleReprise('publier', pubAil && pubAil.num ? { num: String(pubAil.num), site: pubAil.site || '' } : null);
   useReprendreFeuille('publier', true, (p) => { setPubAil({ num: String(p.num), site: p.site || null }); return true; });
+  // (15 déc., reprise-partout) Les autres feuilles de la coque : notées par leur identité seule, rouvertes une fois (src/reprise/).
+  useFeuilleEtat('prix-partout', prixNum ? { num: String(prixNum) } : null, (p) => { setPrixNum(String(p.num)); return true; });
+  useFeuilleEtat('calculette', calcOuverte ? {} : null, () => { setCalcOuverte(true); return true; });
+  useFeuilleEtat('stats-achats', statsAchatsOuverte ? {} : null, () => { setStatsAchatsOuverte(true); return true; });
+  useFeuilleEtat('sneakers', snkOuverte ? { vue: String(snkOuverte) } : null, (p) => { if (vendReel() !== 'sneakers') return false; setSnkOuverte(p.vue); return true; });
   // (4 déc., chantier A2) La vitrine d'Achats (src/achats/vitrineRetraits.js) : la section « À retirer » se tait derrière elle.
   const [vitrineAchatsCoque,setVitrineAchatsCoque]=useState(vueAchatsVitrine);
   useEffect(()=>{const f=()=>setVitrineAchatsCoque(vueAchatsVitrine());window.addEventListener('vrm:achats-vue',f);return()=>window.removeEventListener('vrm:achats-vue',f);},[]);
@@ -33239,6 +33252,9 @@ function AppCoeur() {
   // (11 nov.) « PUBLIER PARTOUT » : les N° des annonces Vinted (une, ou la sélection d'Annonces).
   const [pubPartout,setPubPartout]=useState(null);
   useEffect(()=>{const ouvrir=e=>{const d=(e&&e.detail)||{}; const l=(Array.isArray(d.nums)?d.nums:[]).map(x=>String(x==null?'':x).trim()).filter(x=>x&&x.length<=64).slice(0,200); if(l.length) setPubPartout({nums:l,at:Date.now()});};window.addEventListener('vrm:publier-partout',ouvrir);return()=>window.removeEventListener('vrm:publier-partout',ouvrir);},[]);
+  // (15 déc., reprise-partout) « Publier partout » revient avec SES N° (après la déclaration de l'état : piège TDZ, §4.6).
+  useFeuilleEtat('publier-partout', pubPartout && Array.isArray(pubPartout.nums) && pubPartout.nums.length ? { nums: pubPartout.nums.slice(0, 200).join(',') } : null,
+    (p) => { setPubPartout({ nums: String(p.nums).split(','), at: Date.now() }); return true; });
   // (11 nov., lot visuels-reseaux) « VISUEL RÉSEAUX » : { items (annonces Vinted de l'app, par identité), lot }.
   const [visuels,setVisuels]=useState(null);
   // (11 déc., demarrage-30ko) La règle (src/visuelsReseaux.js) arrive avec le geste : les mêmes articles, la même clé de réglage,
@@ -35818,6 +35834,9 @@ function AppCoeur() {
   // monte UNE instance à lui (`only="completer"`) — les mêmes lectures et les mêmes écritures que les écrans, où qu'on soit.
   const [completerDemande,setCompleterDemande]=useState(null);
   useEffect(()=>{ const f=(e)=>setCompleterDemande(e&&e.detail?e.detail:{ sujet:'tout', num:'', lot:false }); window.addEventListener(EVT_COMPLETER,f); return ()=>window.removeEventListener(EVT_COMPLETER,f); },[]);
+  // (15 déc., reprise-partout) « Compléter » revient sur SON sujet (et SON article, SA série) — jamais la règle en lot, qui ne repart pas seule.
+  useFeuilleEtat('completer', completerDemande ? { sujet: String(completerDemande.sujet || 'tout'), genre: completerDemande.genre || '', num: completerDemande.num || '' } : null,
+    (p) => { setCompleterDemande({ sujet: p.sujet, num: p.num || '', lot: false, ...(p.genre ? { genre: p.genre } : {}), at: Date.now() }); return true; });
   const [prixTick,setPrixTick]=useState(0);
   const [prixQuart,setPrixQuart]=useState(0);
   const [prixPreuves,setPrixPreuves]=useState(undefined);

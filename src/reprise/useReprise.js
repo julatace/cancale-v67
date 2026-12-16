@@ -34,14 +34,15 @@ export function direFeuillePartie() {
   montrerIle({ cle: 'reprise:feuille', t1, t0: tr('reprise.t0'), icone: 'info', sorte: 'info', duree: dureeIle(t1), attrs: { 'data-reprise-feuille': 'partie' } });
 }
 
-export function useReprendreFeuille(nom, pret, ouvrir) {
+export function useReprendreFeuille(nom, pret, ouvrir, accepte) {
   const ouvrirRef = React.useRef(ouvrir); ouvrirRef.current = ouvrir;
+  const accepteRef = React.useRef(accepte); accepteRef.current = accepte;
   const [nuage, setNuage] = React.useState(false);
   React.useEffect(() => { let vivant = true; const off = repriseDeps().pret(() => { if (vivant) setNuage(true); }); return () => { vivant = false; if (typeof off === 'function') off(); }; }, []);
   const attente = React.useRef(null);
   React.useEffect(() => {
     if (!pret || !nuage) return;
-    const x = attente.current || prendreFeuille(nom);
+    const x = attente.current || prendreFeuille(nom, accepteRef.current ? (p) => accepteRef.current(p) : undefined);
     if (!x) return;
     let r = null; try { r = ouvrirRef.current(x.p, x); } catch (_) { r = null; }
     if (r === true) { attente.current = null; return; }
@@ -50,10 +51,19 @@ export function useReprendreFeuille(nom, pret, ouvrir) {
   }, [nom, pret, nuage]);
 }
 
-export function useEtapeReprise(nom, identite, initiale, valides) {
+// (15 déc., reprise-partout) Le cas le plus courant en UNE ligne : une feuille portée par un état de l'écran.
+//   useFeuilleEtat(nom, identite, ouvrir, { pret, accepte })
+// note `identite` (null = fermée) et, au chargement, rouvre par `ouvrir(p)` (true / false / null comme ci-dessus).
+export function useFeuilleEtat(nom, identite, ouvrir, o = {}) {
+  useFeuilleReprise(nom, identite);
+  useReprendreFeuille(nom, o.pret === undefined ? true : !!o.pret, ouvrir, o.accepte);
+}
+
+export function useEtapeReprise(nom, identite, initiale, valides, plancher) {
   const [e, setE] = React.useState(() => {
     const i = typeof initiale === 'function' ? initiale() : initiale;
-    return etapeAReprendre(prendreEtape(nom, identite), i, valides);
+    const pl = typeof plancher === 'function' ? plancher() : plancher;
+    return etapeAReprendre(prendreEtape(nom, identite), i, valides, pl);
   });
   const cle = JSON.stringify(identiteFeuille(nom, identite) || null);
   React.useEffect(() => { if (cle !== 'null') noterEtapeFeuille(nom, relireCle(cle), e); }, [nom, cle, e]);

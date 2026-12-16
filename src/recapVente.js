@@ -71,7 +71,7 @@ export function phraseVente({ etat = '', aide = '', etapes = [], aExpedier = fal
   if (ETATS_HORS_PARCOURS.includes(etat)) return { gras: `${etat}.`, suite: aide || '' };
   const ici = etapes.find((e) => e.ici);
   const cle = ici ? ici.cle : null;
-  if (cle === 'argent') return { gras: 'Terminée.', suite: "L'acheteur a confirmé : l'argent est versé sur ton porte-monnaie Vinted." };
+  if (cle === 'argent') return { gras: 'Terminée.', suite: "L'acheteur a confirmé : l'argent est reçu sur ton porte-monnaie Vinted." };
   if (cle === 'livree') return { gras: 'Livrée.', suite: "L'argent arrive quand l'acheteur confirme que tout va bien." };
   if (verification && cle === 'deposee') return { gras: 'Vers le centre de vérification.', suite: "Vinted vérifie l'article, puis l'envoie à l'acheteur." };
   if (etat === 'Au relais') return { gras: 'Au point relais.', suite: "L'acheteur doit aller la retirer." };
