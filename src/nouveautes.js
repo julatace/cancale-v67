@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., republier-modes) docs/passation/2026-12-15-republier-modes.md : à la main, ou automatique (en ligne → brouillon à valider, ou en ligne → en ligne) — ext. 5.663.0.
+  { id: 'republier-modes', date: '2026-12-15', titre: 'Republier : brouillon à valider ou tout auto', phrase: 'À la main, ou l’extension : brouillon, puis ton « Valider ».', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  // (15 déc., revue-parfaite-c) docs/passation/2026-12-15-revue-parfaite-c.md : Messages, E-mails, Argent, Paramètres, Communauté relus.
+  { id: 'revue-parfaite-c', date: '2026-12-15', titre: 'E-mails, Favoris, Paramètres : petits défauts corrigés', phrase: 'Textes traduits, bords alignés, jamais « 0 » quand on ne sait pas.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., stats-achats-2) docs/passation/2026-12-15-stats-achats.md : le coefficient moyen, estimé après SA confirmation des comptes.
   { id: 'coefficient-moyen', date: '2026-12-15', titre: 'Tes achats dans Ma journée', phrase: 'Coefficient estimé par marque, coût moyen, marques achetées et vendues.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-sa-journee]' },
   { id: 'achats-rythme', date: '2026-12-15', titre: 'Tes achats : rythme et moment', phrase: 'Par jour, semaine, mois ; le jour et l’heure où tu achètes.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },

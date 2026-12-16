@@ -226,7 +226,9 @@ const lireChoix = async (pg) => {
     const f = [...document.querySelectorAll('[data-choix-republier]')].find((x) => x.getClientRects().length); if (!f) return null;
     const o = (k) => f.querySelector(`[data-choix-republier-option="${k}"]`);
     const t = (x) => ((x && x.innerText) || '').replace(/\s+/g, ' ').trim();
-    return { n: f.getAttribute('data-choix-republier'), ext: o('extension') && o('extension').getAttribute('data-choix-ok'), main: o('main') && o('main').getAttribute('data-choix-ok'), texteExt: t(o('extension')) };
+    // (15 déc., republier-modes) « Automatique » = deux voies ; « en ligne → en ligne » est l'ancienne « Avec l'extension », sa raison dite sous le groupe.
+    const e = o('auto-enligne'), r = f.querySelector('[data-choix-auto-raison]');
+    return { n: f.getAttribute('data-choix-republier'), ext: e && e.getAttribute('data-choix-ok'), main: o('main') && o('main').getAttribute('data-choix-ok'), texteExt: (t(e) + ' ' + t(r)).trim() };
   });
 };
 // Refermer le choix par SA croix (Échap rend la main au retour du navigateur quand il y en a un : FermeAuRetour).
@@ -320,7 +322,7 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
             await geste(pg, tel, '[data-eg-lancer="recreer"]');
             // (15 déc.) le choix d'abord : un compte, en ligne ⇒ « Avec l'extension » allumée ; touchée ⇒ SA confirmation.
             { const ch = await lireChoix(pg); dit(!!ch && ch.ext === '1' && ch.main === '1', `R ${T} le choix : « Avec l'extension » et « À la main » possibles (un compte)`, JSON.stringify(ch)); }
-            await choisir(pg, tel, 'extension');
+            await choisir(pg, tel, 'auto-enligne');
             // (27 nov., CI chargée) attendre que SA confirmation soit affichée (8 s au plus), jamais un délai fixe (§6.5) :
             // à 1512 la feuille arrivait après les 800 ms et le contrôle lisait « » — il reste rouge si elle ne vient pas.
             await pg.waitForFunction(`!!(${dialogueHorsChoix.toString()})()`, null, { timeout: 8000 }).catch(() => {});
@@ -428,7 +430,7 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
             const avant = ecrituresDe(ecrits);
             await geste(pg, tel, '[data-tt-action-directe="recreer"]');
             { const ch = await lireChoix(pg); dit(!!ch && ch.ext === '1', `R ${T} le choix : « Avec l'extension » possible (un compte)`, JSON.stringify(ch)); }
-            await choisir(pg, tel, 'extension');
+            await choisir(pg, tel, 'auto-enligne');
             // même attente que plus haut : SA confirmation affichée (8 s au plus), jamais un délai fixe (§6.5).
             await pg.waitForFunction(`!!(${dialogueHorsChoix.toString()})()`, null, { timeout: 8000 }).catch(() => {});
             await pg.waitForTimeout(300);
