@@ -251,3 +251,8 @@ button.vrm-set-ligne { transition: background-color .12s ease; }
    Et le bouton ne se coupe jamais (banc scripts/bancs/ecrans-restes.cjs, C3). */
 html .vrm-app-shell .vrm-set-tete > .vrm-settings-status, html .vrm-app-shell .vrm-set-nav > .vrm-settings-status { padding-right: 0; }
 .vrm-set-tete > .vrm-settings-status > .vrm-b, .vrm-set-nav > .vrm-settings-status > .vrm-b { flex: none; white-space: nowrap; }
+
+/* (15 déc., revue-parfaite-c) L'état des réglages (« Sur cet appareil seulement »…) passe SOUS le grand titre « Paramètres », sur sa
+   propre ligne, à toutes les largeurs (à l'ordinateur, il flottait en exposant au bout du titre). */
+:root:root:root:root body .vrm-main .vrm-set .vrm-set-tete { flex-wrap: wrap !important; row-gap: 2px !important; }
+:root:root:root:root body .vrm-main .vrm-set .vrm-set-tete > .vrm-settings-status { order: 9 !important; flex: 1 0 100% !important; max-width: 100% !important; margin: 0 !important; min-height: 0 !important; font-size: 13px !important; line-height: 18px !important; white-space: normal !important; }

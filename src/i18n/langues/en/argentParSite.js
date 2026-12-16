@@ -39,6 +39,7 @@ export default {
   "v4ns.partielCourt": "partly read",
   "v4g.beneficeEn": "Profit in {p}",
   "v4g.brutEn": "Gross profit in {p}",
+  "v4g.manqueSous": "Enter them to see your profit.",
   "v4g.raison.rien": "no sales",
   "v4g.raison.achats": "purchase prices missing",
   "v4g.raison.frais": "selling fees not read yet",

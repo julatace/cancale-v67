@@ -39,6 +39,7 @@ export default {
   "v4ns.partielCourt": "letto in parte",
   "v4g.beneficeEn": "Utile a {p}",
   "v4g.brutEn": "Utile lordo a {p}",
+  "v4g.manqueSous": "Inseriscili per vedere il tuo guadagno.",
   "v4g.raison.rien": "nessuna vendita",
   "v4g.raison.achats": "prezzi d’acquisto mancanti",
   "v4g.raison.frais": "commissioni non ancora lette",

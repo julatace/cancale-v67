@@ -128,7 +128,7 @@ import { txVintedParties, mrSansCodePostal, jourCourtParis as jourCourtParisDepa
 import { publierDepartsVinted, publierDoutesEnvoi, douteEnvoi, luVintedDe } from '../departVente.js';
 import { publierDepartsConstates } from '../colisPartis/regle.js';   // (11 déc., decisions-expliquees) les colis vus partir
 import { quandRelu } from '../fraicheurComptes.js';
-import { FRAICHEUR_ACHATS_J } from '../fraicheur.js';
+import { FRAICHEUR_ACHATS_J } from '../fraicheurPublie.js';
 import { venduesParMail, annonceDeVente, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (2 déc.) plus de « Relier à l'annonce » : le lien vente ↔ annonce est AUTOMATIQUE (identité)
 import { ventesPasRelues, publierPasRelues } from '../ventes/ventesPasRelues.js';   // (11 déc., urgence ventes)
 import NoteVentesPasRelues from '../ventes/NoteVentesPasRelues.jsx';
@@ -9232,7 +9232,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const brut = p ? Number(String(p.amount ?? p.value ?? '').replace(',', '.')) : NaN;
         mettre({ t: Date.parse(o.date || ''), site: 'vinted', compte: (o._acc && (o._acc.login || o._acc.vinted_user_id)) || '',
           eur: dev !== 'EUR' ? (Number.isFinite(brut) && brut > 0 ? brut : null) : coutAchatNet(o, montantCommandeLu), devise: dev,
-          marque: String(o.brand_title || (typeof o.brand === 'string' ? o.brand : '') || extractBrand(String(o.title || '')) || ''), annule: achatAnnule(o) });
+          marque: String(o.brand_title || (typeof o.brand === 'string' ? o.brand : '') || extractBrand(String(o.title || '')) || ''), annule: achatAnnule(o),
+          marqueLue: !!(o.brand_title || (typeof o.brand === 'string' && o.brand)) });
       }
       for (const o of ((lbcVentes && lbcVentes.achats) || [])) {
         if (!o || o.isSeller !== false || (exclus && exclus('leboncoin', o))) continue;
@@ -9255,7 +9256,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (!b) continue;
         const d = String(b.date || '');
         mettre({ t: /^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(d + 'T12:00:00') : Date.parse(d), site: 'hors', eur: prixAchatHorsNombre(b),
-          marque: String(b.brand || '') || extractBrand(String(b.title || '')) || '' });
+          marque: String(b.brand || '') || extractBrand(String(b.title || '')) || '', marqueLue: !!String(b.brand || '') });
       }
       L.sort((a, b) => b[0] - a[0]);
       const s0 = load(CLE_STATS_ACHATS, null);
@@ -33675,7 +33676,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 <div style={{fontSize:15,fontWeight:700,color:C.text}}>📚 Registre comptable {annual.year}</div>
                 <div style={{fontSize:11,color:C.muted}}>{libelleRegime(annual.regime)} · <span style={{opacity:0.8}}>le CSV contient le détail ventes + achats ligne par ligne</span></div>
               </div>
-              <button type="button" onClick={()=>setShowAnnual(false)} aria-label={tr('fd.fermer')} aria-label={tr('bd.fermer')} style={{border:'none',background:'transparent',fontSize:20,color:C.muted,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>×</button>
+              <button type="button" onClick={()=>setShowAnnual(false)} aria-label={tr('bd.fermer')} style={{border:'none',background:'transparent',fontSize:20,color:C.muted,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>×</button>
             </div>
             <div style={{flex:1,overflow:'auto',padding:16}}>
               <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:14}}>
@@ -33816,7 +33817,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 <div style={{fontSize:15,fontWeight:700,color:C.text}}>🪄 Aide à la vente</div>
                 <div className="vrm-aide" style={{fontSize:11,color:C.muted}}>Titre & description prêts à coller</div>
               </div>
-              <button type="button" onClick={()=>setShowLister(false)} aria-label={tr('fd.fermer')} aria-label={tr('bd.fermer')} style={{border:'none',background:'transparent',fontSize:20,color:C.muted,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>×</button>
+              <button type="button" onClick={()=>setShowLister(false)} aria-label={tr('bd.fermer')} style={{border:'none',background:'transparent',fontSize:20,color:C.muted,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>×</button>
             </div>
             <div style={{flex:1,overflow:'auto',padding:16}}>
               <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:14}}>
@@ -33910,7 +33911,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 <div style={{fontSize:15,fontWeight:700,color:C.text}}>🎯 Sourcing — quoi racheter</div>
                 <div style={{fontSize:11,color:C.muted}}>{sourcing.total} vente{sourcing.total>1?'s':''} finalisée{sourcing.total>1?'s':''} analysée{sourcing.total>1?'s':''}</div>
               </div>
-              <button type="button" onClick={()=>setShowSourcing(false)} aria-label={tr('fd.fermer')} aria-label={tr('bd.fermer')} style={{border:'none',background:'transparent',fontSize:20,color:C.muted,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>×</button>
+              <button type="button" onClick={()=>setShowSourcing(false)} aria-label={tr('bd.fermer')} style={{border:'none',background:'transparent',fontSize:20,color:C.muted,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>×</button>
             </div>
             <div style={{flex:1,overflow:'auto',padding:16}}>
               {/* Vérificateur d'achat : en friperie, tape le modèle + le prix demandé */}
@@ -34117,7 +34118,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 <div style={{fontSize:15,fontWeight:700,color:C.text,display:'flex',alignItems:'center',gap:8}}><Icon name="doc" size={17}/>Rapport comptable</div>
                 <div style={{fontSize:11,color:C.muted}}>{libelleRegime(report.regime)} · <span style={{opacity:0.8}}>statut modifiable dans Paramètres → Argent → Statut</span></div>
               </div>
-              <button type="button" onClick={()=>setShowReport(false)} aria-label={tr('fd.fermer')} aria-label={tr('bd.fermer')} style={{border:'none',background:'transparent',fontSize:20,color:C.muted,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>×</button>
+              <button type="button" onClick={()=>setShowReport(false)} aria-label={tr('bd.fermer')} style={{border:'none',background:'transparent',fontSize:20,color:C.muted,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>×</button>
             </div>
             <div style={{flex:1,overflow:'auto',padding:16}}>
               {/* ⚠️ N'IMPORTE QUEL MOIS, pas seulement ceux d'une liste : la même

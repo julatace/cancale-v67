@@ -39,6 +39,7 @@ export default {
   "v4ns.partielCourt": "teilweise gelesen",
   "v4g.beneficeEn": "Gewinn im {p}",
   "v4g.brutEn": "Bruttogewinn im {p}",
+  "v4g.manqueSous": "Trag sie ein, um deinen Gewinn zu sehen.",
   "v4g.raison.rien": "kein Verkauf",
   "v4g.raison.achats": "Einkaufspreise fehlen",
   "v4g.raison.frais": "Verkaufsgebühren noch nicht gelesen",

@@ -11,7 +11,7 @@
 import React from 'react';
 import { montant as fmtMontant } from './format.js';
 import { moisBoucle, moisChoisissables, moisParDefaut, NomMois } from './moisBoucle.js';
-import { fraicheurPubliee, suivreFraicheur } from './fraicheur.js';
+import { fraicheurPubliee, suivreFraicheur } from './fraicheurPublie.js';
 import { moisCouvertParPublication } from './beneficeNoms.js';
 import { useLigneSynchro, useLigneUrssaf, lireBeneficeJours, lireDeclarations, montantPeriodeUrssaf, moisDeclare, beneficeDesJours, tauxUrssaf, useRegimeFiscal, DEMANDE_SAISIE_PRIX } from './App.jsx';
 import './styles-mois-boucle.css';

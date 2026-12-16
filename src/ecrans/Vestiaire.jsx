@@ -342,13 +342,13 @@ function AnnoncesVestiaire() {
     window.addEventListener('vrm:ext', f); return () => window.removeEventListener('vrm:ext', f);
   }, [relire]);
   const style = { fontSize: 13, color: C.muted, lineHeight: 1.55 };
-  const geste = <>ouvre <b style={{ color: C.text }}>« Mes articles »</b> sur Vestiaire, avec l'extension</>;
+  const geste = <>{tr('vca.geste')}</>;
   let corps;
-  if (d === undefined) corps = <div data-vc-annonces="charge" style={style}>Lecture de tes annonces Vestiaire…</div>;
-  else if (d === null) corps = <div data-vc-annonces="pas-su" style={style}>Je n'ai pas pu lire tes annonces Vestiaire (rien perdu). <button type="button" className="vrm-lien-action" data-vc-annonces-relire="" onClick={() => { setD(undefined); relire(); }} style={{ background: 'none', border: 'none', color: C.accentTexte, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', minHeight: 44, padding: 0 }}>Réessayer</button></div>;
+  if (d === undefined) corps = <div data-vc-annonces="charge" style={style}>{tr('vca.charge')}</div>;
+  else if (d === null) corps = <div data-vc-annonces="pas-su" style={style}>{tr('vca.pasSu')} <button type="button" className="vrm-lien-action" data-vc-annonces-relire="" onClick={() => { setD(undefined); relire(); }} style={{ background: 'none', border: 'none', color: C.accentTexte, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', minHeight: 44, padding: 0 }}>{tr('vca.reessayer')}</button></div>;
   // (5.299) Vestiaire a répondu, mais dans une forme que l'extension ne sait pas encore lire : on le DIT (jamais « aucune annonce »).
-  else if (d.inconnu && !(d.items && Object.keys(d.items).length)) corps = <div data-vc-annonces="format" style={style}>Réponse de Vestiaire illisible pour l'instant : <b style={{ color: C.text }}>aucune annonce n'est devinée</b>.</div>;
-  else if (!d.items || !d.capturedAt) corps = <div data-vc-annonces="jamais" style={style}>Tes annonces Vestiaire n'ont pas encore été lues : {geste}{extSait('vcfiche') === 'retard' ? <> — mise à jour en <b>{EXT_CAPACITES.vcfiche}</b> d'abord</> : ''}.</div>;
+  else if (d.inconnu && !(d.items && Object.keys(d.items).length)) corps = <div data-vc-annonces="format" style={style}>{tr('vca.format')} <b style={{ color: C.text }}>{tr('vca.formatDevine')}</b>.</div>;
+  else if (!d.items || !d.capturedAt) corps = <div data-vc-annonces="jamais" style={style}>{tr('vca.jamais')} {geste}{extSait('vcfiche') === 'retard' ? <> — {tr('vca.majDabord', { v: EXT_CAPACITES.vcfiche })}</> : ''}.</div>;
   else {
     const liste = Object.entries(d.items).filter(([, it]) => it && typeof it === 'object').map(([id, it]) => {
       const num = numVcAnnonce(id, it, d.liens, vcLoc.auto);
@@ -362,7 +362,7 @@ function AnnoncesVestiaire() {
     const vieille = !(age <= 24 * 3600e3);
     const sansFiche = liste.length > 0 && liste.every(({ it }) => !it.titre && !it.photo && !it.prix && !it.statut);
     const n = liste.length;
-    if (!n) corps = <div data-vc-annonces="vide" style={style}>Aucune annonce Vestiaire à la dernière lecture ({ageCourtVc(d.capturedAt)}). Tu viens d'en publier ? {geste}.</div>;
+    if (!n) corps = <div data-vc-annonces="vide" style={style}>{tr('vca.vide', { age: ageCourtVc(d.capturedAt) })} {geste}.</div>;
     else corps = (
       <div data-vc-annonces="lu" data-vc-annonces-n={n} data-vc-annonces-vieille={vieille ? '1' : '0'}>
         {/* (11 nov., lot vestiaire-plus) Baisser le prix en série, sur SON clic (ext. 5.364) : la feuille dit
@@ -389,7 +389,7 @@ function AnnoncesVestiaire() {
               Vestiaire a lu (favoris, boost, depuis quand) ; à droite UN geste au plus (« Corriger », « Relier à Vinted »).
               Mêmes données, mêmes règles, mêmes data-* qu'avant (identité, « — » pas su) : seule la présentation change.
               Hors des classes `.vrm-pf-rangees` / `.vrm-ui-ligne*` (l'empilement du studio) : `.vrm-vcx-*`, plateformes.css. */}
-          <ul className="vrm-vcx-liste" data-sb-liste="" data-vcx-liste="" aria-label={tr('vcx.liste')} onClick={clicAvantSite}><ListeParCompte enLi unite="annonce" libelle="Compte ouvert sur Vestiaire" lignes={visibles} ouvert={vcOuvert} floute={(l) => vcFloute(vcOuvert, l.it.compte)} compteDe={(l) => String(l.it.compte == null ? '' : l.it.compte).trim()} nomDe={(id) => nomCompteVente('vestiaire', { compte: id }, {})} rendre={({ id, it, num, etat, mod, label, brut, vieille }) => {
+          <ul className="vrm-vcx-liste" data-sb-liste="" data-vcx-liste="" aria-label={tr('vcx.liste')} onClick={clicAvantSite}><ListeParCompte enLi unite="annonce" libelle={tr('vca.compteOuvert')} lignes={visibles} ouvert={vcOuvert} floute={(l) => vcFloute(vcOuvert, l.it.compte)} compteDe={(l) => String(l.it.compte == null ? '' : l.it.compte).trim()} nomDe={(id) => nomCompteVente('vestiaire', { compte: id }, {})} rendre={({ id, it, num, etat, mod, label, brut, vieille }) => {
             const flou = vcFloute(vcOuvert, it.compte);
             const prix = it.prix && isFinite(Number(it.prix.valeur)) ? (it.prix.devise && it.prix.devise !== 'EUR' ? `${Number(it.prix.valeur).toFixed(2).replace('.', ',')} ${it.prix.devise}` : fmt(it.prix.valeur)) : '—';
             // (20 nov., 5.410) Depuis quand : la date LUE chez Vestiaire (« en ligne depuis le … »), sinon la 1re lecture
@@ -440,7 +440,7 @@ function AnnoncesVestiaire() {
                   {metaTxt ? <span className="vrm-vcx-meta" data-vcx-meta="" data-vcx-raison={etat === 'refusee' ? 'pas-dit' : undefined} title={depuisVc && depuisCourt !== depuisVc ? metaTxt.replace(depuisCourt, depuisVc) : metaTxt}>{metaTxt}</span> : null}
                 </div>
                 <div className="vrm-vcx-droite">
-                  <b className="vrm-vcx-prix" data-vcx-prix="" data-vc-annonce-prix={it.prix ? String(it.prix.valeur) : ''} title={prix === '—' ? tr('vcx.prixPasLu') : (it.prix && it.prix.cle ? 'Prix lu sur Vestiaire' : undefined)}>{prix}</b>
+                  <b className="vrm-vcx-prix" data-vcx-prix="" data-vc-annonce-prix={it.prix ? String(it.prix.valeur) : ''} title={prix === '—' ? tr('vcx.prixPasLu') : (it.prix && it.prix.cle ? tr('vca.prixLu') : undefined)}>{prix}</b>
                   {corriger
                     ? <a className="vrm-vcx-geste" data-vcx-geste="corriger" data-vc-corriger={id} href={VC_MES_ARTICLES} target="_blank" rel="noreferrer" aria-label={tr('vcmod.corrigerGeste')} onClick={(e) => e.stopPropagation()}>{tr('vcx.corriger')} ↗</a>
                     : lien ? <DansFiche cle={flVc['data-fiche-ligne']}>{lien}</DansFiche> : null}
@@ -460,18 +460,18 @@ function AnnoncesVestiaire() {
             ambre si la lecture est à refaire ; la phrase d'avant, entière, dans la pop-up. */}
         <InfoPop nom="vc-fraicheur" titre={tr('td.t.tesAnnoncesVestiaire')} ton={vieille || sansFiche ? 'ambre' : 'neutre'}
           attrs={{ 'data-vc-annonces-fraicheur': '' }}
-          puces={[{ texte: `${d.complet ? '' : 'Au moins '}${n} annonce${n > 1 ? 's' : ''}` }, { texte: `Lu ${ageCourtVc(d.capturedAt)}` }, vieille ? { texte: 'Pas revue récemment', ton: 'ambre' } : null, sansFiche ? { texte: 'Fiches à venir', ton: 'ambre' } : null].filter(Boolean)}
-          phrase={vieille ? 'Ouvre « Mes articles » sur Vestiaire pour les relire.' : sansFiche ? 'Mets l’extension à jour pour voir photo, titre et prix.' : `${n} annonce${n > 1 ? 's' : ''} lue${n > 1 ? 's' : ''} sur Vestiaire.`}>
+          puces={[{ texte: tr(d.complet ? 'vca.nAnnonces' : 'vca.auMoinsN', { n }) }, { texte: tr('vca.lu', { age: ageCourtVc(d.capturedAt) }) }, vieille ? { texte: tr('vca.pasRevue'), ton: 'ambre' } : null, sansFiche ? { texte: tr('vca.fichesAVenir'), ton: 'ambre' } : null].filter(Boolean)}
+          phrase={vieille ? tr('vca.phraseVieille') : sansFiche ? tr('vca.phraseSansFiche') : tr('vca.phraseLues', { n })}>
           <p data-vc-annonces-fraicheur-detail="" style={{ margin: 0 }}>
-          {n} annonce{n > 1 ? 's' : ''}{d.complet ? '' : d.total != null ? ` (au moins — Vestiaire en annonce ${d.total})` : ' (au moins)'}, lue{n > 1 ? 's' : ''} sur Vestiaire {ageCourtVc(d.capturedAt)}.
-          {vieille ? <> <b style={{ color: C.warn }}>Pas revue récemment</b> : la lecture a plus de 24 h — {geste} pour la remettre à jour (rien n'est retiré d'ici).</> : null}
-          {sansFiche ? <> Photo, titre et prix arrivent avec l'extension {EXT_CAPACITES.vcfiche}{extSait('vcfiche') === 'ok' ? <> : {geste} une fois</> : <> — mets-la à jour depuis Paramètres → Aide → Tout va bien ? → État des connexions, puis {geste}</>}.</> : null}
+          {tr('vca.detail', { n, age: ageCourtVc(d.capturedAt), plus: d.complet ? '' : d.total != null ? tr('vca.detailAuMoinsTotal', { t: d.total }) : tr('vca.detailAuMoins') })}
+          {vieille ? <> <b style={{ color: C.warn }}>{tr('vca.pasRevue')}</b> : {tr('vca.detailVieille')} {geste} {tr('vca.detailVieilleFin')}</> : null}
+          {sansFiche ? <> {tr('vca.detailFiches', { v: EXT_CAPACITES.vcfiche })}{extSait('vcfiche') === 'ok' ? <> : {geste} {tr('vca.detailFichesUneFois')}</> : <> — {tr('vca.detailFichesMaj')} {geste}</>}.</> : null}
           </p>
         </InfoPop>
         </div>
-        {liste.some((l) => !l.num && l.etat !== 'retiree') ? <div data-vc-annonces-attente="" style={{ ...style, marginTop: 8 }}>« N° en attente » : il arrive dans quelques secondes (connexion nécessaire).</div> : null}
+        {liste.some((l) => !l.num && l.etat !== 'retiree') ? <div data-vc-annonces-attente="" style={{ ...style, marginTop: 8 }}>{tr('vca.numAttente')}</div> : null}
         <div style={{ marginTop: 12 }}><BlocBarrerVc titres={Object.fromEntries(Object.entries(d.items).map(([k, v]) => [k, (v && v.titre) || '']))}/></div>
-        {d.ventesKO ? <div style={{ ...style, marginTop: 4 }}>Ventes Vestiaire pas relues : « vendue » seulement si l'annonce le dit.</div> : null}
+        {d.ventesKO ? <div style={{ ...style, marginTop: 4 }}>{tr('vca.ventesKO')}</div> : null}
       </div>
     );
   }
@@ -479,7 +479,7 @@ function AnnoncesVestiaire() {
   // le titre reste pour un lecteur d'écran ; la liste commence tout de suite.
   return (
     <div className="vrm-pf-vc" data-pf-vc="" data-magasin-source={deLAppareil ? 'appareil' : undefined} style={{ position: 'relative' }}>
-      <h2 className="vrm-sr">Tes annonces Vestiaire</h2>
+      <h2 className="vrm-sr">{tr('vca.titreSr')}</h2>
       {/* La mention flotte (hors du flux) : quand la relecture arrive, elle part sans que rien ne bouge. */}
       {deLAppareil ? <ReluIlYa entree={copieL} style={{ position: 'absolute', top: -18, right: 0, pointerEvents: 'none' }}/> : null}
       <div inert={deLAppareil ? '' : undefined} aria-busy={deLAppareil ? 'true' : undefined}>{corps}</div>
@@ -568,7 +568,7 @@ function PublierVestiaire({ comptes }) {
     const nums = [...boostParNum.entries()].filter(([, v]) => v === true).map(([k]) => 'N°' + k).sort((a, z) => a.localeCompare(z, 'fr', { numeric: true }));
     const sansN = b - items.filter((x, i) => x && x.boost === true && numVcAnnonce(Object.keys(vcAnn.items)[i], x, vcAnn.liens || {}, vcLoc.auto)).length;
 
-    return { code: 'lu', b, texte: `Boost : ${b ? `${b} boostée${b > 1 ? 's' : ''}` : 'aucune boostée'}${nums.length ? ` (${nums.join(', ')}${sansN > 0 ? ` et ${sansN} pas reliée${sansN > 1 ? 's' : ''} à un article` : ''})` : ''}${inc ? ` · ${inc} dont Vestiaire ne dit pas le boost` : ''}` };
+    return { code: 'lu', b, texte: tr('vcp.boost', { liste: `${b ? tr('vcp.boostN', { n: b }) : tr('vcp.boostAucune')}${nums.length ? ` (${nums.join(', ')}${sansN > 0 ? ' ' + tr('vcp.boostSansN', { n: sansN }) : ''})` : ''}${inc ? ' · ' + tr('vcp.boostInc', { n: inc }) : ''}` }) };
   })();
   // 5.295 — LES FAVORIS VESTIAIRE : combien de personnes ont mis chaque annonce
   // en favori (un NOMBRE lu par l'extension, jamais qui). Par identité seulement
@@ -581,10 +581,10 @@ function PublierVestiaire({ comptes }) {
     const liens = vcAnn.liens || {};
     const sus = items.filter(([, it]) => typeof it.favoris === 'number');
     const inc = items.length - sus.length;
-    if (!sus.length) return { code: 'pas-dit', texte: 'Favoris : pas lus' };
+    if (!sus.length) return { code: 'pas-dit', texte: tr('vcp.favPasLus') };
     const total = sus.reduce((t, [, it]) => t + it.favoris, 0);
     const parN = sus.filter(([, it]) => it.favoris > 0).map(([id, it]) => [numVcAnnonce(id, it, liens, vcLoc.auto), it.favoris]).filter(([n]) => n).sort((a, z) => z[1] - a[1]);
-    return { code: 'lu', total, texte: `${total} favori${total > 1 ? 's' : ''} sur ${sus.length} annonce${sus.length > 1 ? 's' : ''}${parN.length ? ` (${parN.slice(0, 8).map(([n, f]) => `N°${n} · ${f}`).join(', ')})` : ''}${inc ? ` · ${inc} dont Vestiaire ne dit pas le nombre` : ''}` };
+    return { code: 'lu', total, texte: `${tr('vcp.favTotal', { n: total, k: tr('vca.nAnnonces', { n: sus.length }) })}${parN.length ? ` (${parN.slice(0, 8).map(([n, f]) => `N°${n} · ${f}`).join(', ')})` : ''}${inc ? ' · ' + tr('vcp.favInc', { n: inc }) : ''}` };
   })();
   const liste = (paires || []).filter((p) => !(publiees && publiees.has(String(p.id))));
   const visibles = tout ? liste : liste.slice(0, 12);
@@ -601,23 +601,23 @@ function PublierVestiaire({ comptes }) {
   // (20 nov., décision de Julien) Publier sur Vestiaire : dans le panneau de l'extension (le bouton plus bas).
   const marquer = async (p) => {
     if (envoi) return;
-    const ok = await askConfirm({ title: `N°${p.num} déjà publiée sur Vestiaire ?`, desc: "Elle sort de cette liste. Rien n'est envoyé à Vestiaire.", ok: 'Oui, elle est en ligne', cancel: 'Annuler' });
+    const ok = await askConfirm({ title: tr('vcp.marquerTitre', { num: p.num }), desc: tr('vcp.marquerDesc'), ok: tr('vcp.marquerOui'), cancel: tr('vcp.annuler') });
     if (!ok) return;
     setEnvoi(p.id);
     const r = await vmrCmd({ cmd: 'vcMarque', id: String(p.id), etat: 'posted' }, 15000);
     setEnvoi('');
-    if (!r || !r.accepte) { setMsg((m) => ({ ...m, [p.id]: (r && r.raison) || "L'extension n'a pas répondu — rien n'est noté." })); return; }
+    if (!r || !r.accepte) { setMsg((m) => ({ ...m, [p.id]: (r && r.raison) || tr('vcp.pasRepondu') })); return; }
     relire();
   };
   const btn = (accent) => ({ display: 'inline-flex', alignItems: 'center', minHeight: 36, borderRadius: 12, fontFamily: 'inherit', fontWeight: 600, fontSize: 13, padding: '7px 11px', cursor: 'pointer',
     border: `1px solid ${accent && !glob ? C.accent : C.border}`, background: accent && !glob ? `${C.accent}14` : 'transparent', color: accent && !glob ? C.accent : C.muted });
   let corps;
-  if (enLigne === undefined || publiees === undefined) corps = <div data-vc-publier="charge" style={{ fontSize: 13, color: C.muted }}>Lecture de tes articles en ligne…</div>;
-  else if (enLigne === null) corps = <div data-vc-publier="pas-su" style={{ fontSize: 13, color: C.muted }}>Je n'ai pas pu lire tes annonces Vinted — rien n'est perdu, réessaie dans un moment.</div>;
-  else if (!liste.length) corps = <div data-vc-publier="vide" style={{ fontSize: 13, color: C.muted }}>{paires.length ? 'Tout est publié' : 'Aucun article numéroté'}</div>;
+  if (enLigne === undefined || publiees === undefined) corps = <div data-vc-publier="charge" style={{ fontSize: 13, color: C.muted }}>{tr('vcp.charge')}</div>;
+  else if (enLigne === null) corps = <div data-vc-publier="pas-su" style={{ fontSize: 13, color: C.muted }}>{tr('vcp.pasSu')}</div>;
+  else if (!liste.length) corps = <div data-vc-publier="vide" style={{ fontSize: 13, color: C.muted }}>{paires.length ? tr('vcp.toutPublie') : tr('vcp.aucunNumero')}</div>;
   else corps = (
     <div data-vc-publier="lu" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {publiees === null && <div style={{ fontSize: 12, color: C.muted }}>Déjà publiées ? Pas lu : l'extension revérifie au clic.</div>}
+      {publiees === null && <div style={{ fontSize: 12, color: C.muted }}>{tr('vcp.publieesPasLu')}</div>}
       {visibles.map((p) => {
         const job = jobs['vc:' + p.id] || null;
         const ouvert = job && job.etape === 'depot' && (Date.now() - Number(job.at || 0) < 30 * 60000);
@@ -627,8 +627,8 @@ function PublierVestiaire({ comptes }) {
             <div style={{ flex: '1 1 160px', minWidth: 0 }}>
               {/* (14 déc., intégration) Le titre passe à la ligne : à 200 % rien n'est rogné sans moyen de le lire (banc accessibilite-clavier Z2). */}
               <div data-vc-paire-titre="" style={{ fontSize: 13, color: C.text, fontWeight: 600, overflowWrap: 'anywhere' }}>N°{p.num} · {p.title || '—'}</div>
-              <div style={{ fontSize: 12, color: C.muted }}>{p.prix != null ? fmt(p.prix) : 'prix —'}{p.photos && p.photos.length ? ` · ${p.photos.length} photo${p.photos.length > 1 ? 's' : ''}` : ''}{job && job.etape === 'fait' ? ' · publiée sur Vestiaire' : ''}</div>
-              {boostParNum.has(cleNum(p.num)) ? <div data-vc-boost={String(boostParNum.get(cleNum(p.num)))} style={{ fontSize: 12, color: C.muted }}>Déjà sur Vestiaire{boostParNum.get(cleNum(p.num)) === true ? ' · boostée' : boostParNum.get(cleNum(p.num)) === false ? ' · pas boostée' : ''}</div> : null}
+              <div style={{ fontSize: 12, color: C.muted }}>{p.prix != null ? fmt(p.prix) : tr('vcp.prixTiret')}{p.photos && p.photos.length ? ' · ' + tr('vcp.nPhotos', { n: p.photos.length }) : ''}{job && job.etape === 'fait' ? ' · ' + tr('vcp.publieeVc') : ''}</div>
+              {boostParNum.has(cleNum(p.num)) ? <div data-vc-boost={String(boostParNum.get(cleNum(p.num)))} style={{ fontSize: 12, color: C.muted }}>{tr('vcp.dejaSurVc')}{boostParNum.get(cleNum(p.num)) === true ? ' · ' + tr('vcp.boostee') : boostParNum.get(cleNum(p.num)) === false ? ' · ' + tr('vcp.pasBoostee') : ''}</div> : null}
               {(() => {
                 const ph = (p.photos || []).filter((u) => clePhotoLbc(u));
                 const k = etiquettes[String(p.id)] || '';
@@ -636,21 +636,21 @@ function PublierVestiaire({ comptes }) {
                 if (ph.length < 2) return null;
                 return (
                   <div data-vc-etiq={k ? (i >= 0 ? 'choisie' : 'introuvable') : 'pas-choisie'} style={{ fontSize: 12, color: C.muted, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    {i >= 0 ? <><PhotoVinted src={ph[i]} alt="" style={{ width: 22, height: 28, objectFit: 'cover', borderRadius: 4 }}/>Étiquette : photo {i + 1}</> : k ? 'Étiquette : la photo choisie n\'est plus là' : 'Étiquette : pas choisie'}
-                    <button type="button" className="vrm-lien-action" data-vc-etiq-ouvrir={p.id} onClick={() => setChoixEtiq(choixEtiq === p.id ? '' : p.id)} style={{ background: 'none', border: 'none', color: C.accentTexte, fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>{i >= 0 ? 'changer' : 'choisir'}</button>
+                    {i >= 0 ? <><PhotoVinted src={ph[i]} alt="" style={{ width: 22, height: 28, objectFit: 'cover', borderRadius: 4 }}/>{tr('vcp.etiqPhoto', { n: i + 1 })}</> : k ? tr('vcp.etiqPlusLa') : tr('vcp.etiqPasChoisie')}
+                    <button type="button" className="vrm-lien-action" data-vc-etiq-ouvrir={p.id} onClick={() => setChoixEtiq(choixEtiq === p.id ? '' : p.id)} style={{ background: 'none', border: 'none', color: C.accentTexte, fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>{i >= 0 ? tr('vcp.changer') : tr('vcp.choisir')}</button>
                   </div>
                 );
               })()}
               <PhotosVestiaire id={p.id} {...photosDe(p)} onEtiquette={(p.photos || []).filter((u) => clePhotoLbc(u)).length >= 2 ? () => setChoixEtiq(p.id) : null}/>
               {choixEtiq === p.id ? (
                 <div data-vc-etiq-choix={p.id} style={{ marginTop: 6 }}>
-                  <div style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>Touche la photo de l'étiquette (2ᵉ sur Vestiaire).</div>
+                  <div style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>{tr('vcp.etiqTouche')}</div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {(p.photos || []).filter((u) => clePhotoLbc(u)).map((u, j) => {
                       const c = clePhotoLbc(u); const on = etiquettes[String(p.id)] === c;
-                      return <button key={c} type="button" data-vc-etiq-photo={j + 1} aria-label={`Photo ${j + 1} : c'est l'étiquette`} aria-pressed={on ? 'true' : 'false'} onClick={() => poserEtiquette(p.id, c)} style={{ padding: 0, border: `2px solid ${on ? C.accent : C.border}`, borderRadius: 6, background: 'transparent', cursor: 'pointer', width: 48, height: 60, overflow: 'hidden' }}><PhotoVinted src={u} alt={`photo ${j + 1}`} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}/></button>;
+                      return <button key={c} type="button" data-vc-etiq-photo={j + 1} aria-label={tr('vcp.etiqAria', { n: j + 1 })} aria-pressed={on ? 'true' : 'false'} onClick={() => poserEtiquette(p.id, c)} style={{ padding: 0, border: `2px solid ${on ? C.accent : C.border}`, borderRadius: 6, background: 'transparent', cursor: 'pointer', width: 48, height: 60, overflow: 'hidden' }}><PhotoVinted src={u} alt={tr('vcp.photoN', { n: j + 1 })} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}/></button>;
                     })}
-                    {etiquettes[String(p.id)] ? <button type="button" data-vc-etiq-retirer={p.id} onClick={() => poserEtiquette(p.id, '')} style={btn(false)}>Aucune</button> : null}
+                    {etiquettes[String(p.id)] ? <button type="button" data-vc-etiq-retirer={p.id} onClick={() => poserEtiquette(p.id, '')} style={btn(false)}>{tr('vcp.aucune')}</button> : null}
                   </div>
                 </div>
               ) : null}
@@ -659,20 +659,21 @@ function PublierVestiaire({ comptes }) {
             <div style={{ display: 'flex', gap: 6 }}>
               {/* (20 nov., décision de Julien) La publication Vestiaire se fait dans le panneau de l'extension, depuis CETTE annonce Vinted. */}
               <BoutonExtension className="vrm-ao-second" action="publier" site="vestiaire" ids={[String(p.id)]} attrs={{ 'data-vc-preparer': p.id }}/>
-              <button type="button" data-vc-marquer={p.id} onClick={() => marquer(p)} style={btn(false)}>Déjà publiée</button>
+              <button type="button" data-vc-marquer={p.id} onClick={() => marquer(p)} style={btn(false)}>{tr('vcp.dejaPubliee')}</button>
             </div>
           </div>
         );
       })}
-      {liste.length > 12 && !tout && <button type="button" className="vrm-lien-action" onClick={() => setTout(true)} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: C.accentTexte, fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>Voir les {liste.length} articles</button>}
+      {liste.length > 12 && !tout && <button type="button" className="vrm-lien-action" onClick={() => setTout(true)} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: C.accentTexte, fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>{tr('vcp.voirN', { n: liste.length })}</button>}
     </div>
   );
   return (
     <Card style={{ padding: 16 }}>
-      <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 4 }}>Mettre en vente</div>
+      <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 4 }}>{tr('vcp.titre')}</div>
       {/* (3 nov., critique #4) Plus de paragraphe « L'extension ouvre Vestiaire… » : le bouton le dit en infobulle. */}
       <div data-vc-auto={auto ? 'oui' : 'non'} style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, marginBottom: 10 }}>
-        {glob ? <div data-vc-raison={glob.code} style={{ color: C.warn, marginTop: 6 }}>{glob.texte}</div> : null}
+        {/* (15 déc., revue B) Une phrase courte (≤ 8 mots) ; la raison entière de la porte sous « Pourquoi ? ». */}
+        {glob ? <div data-vc-raison={glob.code} style={{ color: C.warn, marginTop: 6 }}>{tr('vcp.extCourt')} <Pourquoi>{glob.texte}</Pourquoi></div> : null}
         {resumeBoost ? <div data-vc-boost-resume={resumeBoost.code} style={{ marginTop: 6 }}>{resumeBoost.texte}</div> : null}
         {resumeFavoris ? <div data-vc-favoris-resume={resumeFavoris.code} data-vc-favoris-total={resumeFavoris.total == null ? undefined : String(resumeFavoris.total)} style={{ marginTop: 6 }}>{resumeFavoris.texte}</div> : null}
       </div>

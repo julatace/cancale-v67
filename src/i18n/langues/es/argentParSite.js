@@ -39,6 +39,7 @@ export default {
   "v4ns.partielCourt": "leído en parte",
   "v4g.beneficeEn": "Beneficio en {p}",
   "v4g.brutEn": "Beneficio bruto en {p}",
+  "v4g.manqueSous": "Escríbelos para ver tu beneficio.",
   "v4g.raison.rien": "ninguna venta",
   "v4g.raison.achats": "faltan precios de compra",
   "v4g.raison.frais": "gastos de venta aún no leídos",
