@@ -733,7 +733,7 @@ function catDepuisPubinfoEbay(j, nomForce) {
 // un brouillon de la même paire (même identifiant d'annonce) ⇒ pas de second.
 // p : la paire (`useEbayPaires`) ; { prix, titre } : ce que la feuille a réglé.
 // Rend { accepte, etape: 'brouillon', complet, manque, brouillonId, deja } ou { accepte:false, code, raison }.
-async function preparerBrouillonPartout(p, { prix, titre, categorie } = {}) {
+async function preparerBrouillonPartout(p, { prix, titre, categorie, aspects: aspectsChoisis = null } = {}) {
   const pairId = String((p && p.id) || '');
   const numero = p && p.num ? cleNum(p.num) : '';
   if (!pairId || !numero || !skuEbayDe(numero)) return { accepte: false, code: 'numero', raison: 'pas de N° lisible : aucune identité, rien n’est enregistré' };
@@ -762,6 +762,11 @@ async function preparerBrouillonPartout(p, { prix, titre, categorie } = {}) {
   try { if (p.catalogId != null && p.catalogId !== '') genre = familleArticle({ chemin: await cheminVintedApp(p.catalogId) }).genre || ''; } catch (_) { genre = ''; }
   const aspects = cat ? autoRemplirAttributs(cat.attributs, { titre: p.title || '', marque: p.marque || extractBrand(p.title || '') || '', taille: p.taille || extractSize(p.title || '') || '',
     faits: { marque: p.marque || '', taille: p.tailleVinted || '', genre, couleur: p.couleur || '', type: familleArticle({ titre: p.title || '', taille: p.taille || '', marque: p.marque || '' }).sous } }) : {};
+  // (16 déc., fiche-sites) SES caractéristiques choisies dans la fiche (« Sur chaque site » → eBay), pour CETTE catégorie : elles
+  // passent devant celles remplies d'après le titre. Seulement avec SA catégorie (jamais reportées sur une autre).
+  if (cat && catChoisie && aspectsChoisis && typeof aspectsChoisis === 'object') {
+    for (const [k, v] of Object.entries(aspectsChoisis)) { const n = String(k || '').slice(0, 65), x = String(v == null ? '' : v).trim().slice(0, 65); if (n && x) aspects[n] = x; }
+  }
   const etat = etatEbayDeVinted(p.etat, cat ? cat.conditions : null);
   const id = idBrouillonEbay(), at = Date.now();
   const b = { id, pairId, numero, titre: t, prix: String(px).replace('.', ','), quantite: '1', ...(etat ? { etat } : {}),

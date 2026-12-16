@@ -44,7 +44,7 @@ export const NEUTRE = '00000000-0000-0000-0000-000000000000';
 // Ce que l'extension recapte ou qui est lourd (mesuré le 12 nov., lecture seule :
 // harvest 3 667 lignes dont les PDF de bordereaux · email_bord 240 lignes / 6,4 Mo
 // dont 61 PDF · email_invoice 21 PDF · catalogues 2 à 3,4 Mo chacun).
-export const FAMILLES_ECARTEES = ['harvest_', 'email_bord', 'email_invoice', 'lbc_catalogue', 'vc_catalogue', 'vinted_catalogue', 'lbc_recon', 'vc_brut'];
+export const FAMILLES_ECARTEES = ['harvest_', 'email_bord', 'email_invoice', 'lbc_catalogue', 'vc_catalogue', 'vinted_catalogue', 'lbc_recon', 'vc_brut', 'ebay_categories'];
 export const estEcartee = (id) => FAMILLES_ECARTEES.some((p) => String(id || '').startsWith(p));
 // Les colonnes de `vinted_accounts` copiées — JAMAIS access_token, refresh_token, csrf_token.
 export const COLONNES_COMPTES = ['id', 'vinted_user_id', 'login', 'domain', 'anon_id', 'owner', 'created_at', 'updated_at'];

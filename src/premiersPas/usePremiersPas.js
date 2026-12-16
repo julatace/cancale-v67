@@ -1,0 +1,65 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// « PREMIERS PAS » — LES LECTURES (15 déc. 2026)
+// ═══════════════════════════════════════════════════════════════════════════
+// Une seule façon de lire les preuves, partagée par la page « Premiers pas » et la carte d'Aujourd'hui (la carte et la
+// page disent toujours le même nombre). Aucune écriture. Trois états partout : `undefined` on lit · `null` pas su · lu.
+// Tout passe par les lecteurs de toujours (aucune nouvelle requête lourde, jamais `select=data`) :
+//   · `useBrancher` (src/brancher/useBrancher.js) : l'extension, sa connexion, les dates de lecture des comptes Vinted,
+//     les comptes Leboncoin, Vestiaire et eBay ;
+//   · les lignes de Kops : `select=id` seulement ;
+//   · les adresses prouvées : la route de toujours (`/api/email-rattacher?mode=preuves`) ;
+//   · l'abonnement : la lecture partagée de la coque (`useAbonnementLu`).
+// ═══════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { useBrancher } from '../brancher/useBrancher.js';
+import { load, lireTout, enTeteSession, useAbonnementLu } from '../App.jsx';
+import { etatAbonnement } from '../abonnement/etatAbonnement.js';
+import { CLE_ROLES_COMPTES } from '../rolesComptes.js';
+import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
+import { MOTIF_LIGNES_TIERS } from '../kopsCapte.js';
+import { etapesPremiersPas, etatPremiersPas } from './regle.js';
+
+// Les adresses de réception et leur preuve (la même route que Paramètres → E-mails).
+export async function lirePreuvesPremiersPas() {
+  try {
+    const r = await fetch('/api/email-rattacher?mode=preuves', { headers: { ...enTeteSession() }, cache: 'no-store' });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j && j.ok ? j : null;
+  } catch (_) { return null; }
+}
+function useLu(lire, actif) {
+  const [v, setV] = React.useState(undefined);
+  React.useEffect(() => {
+    if (!actif) return undefined;
+    let mort = false;
+    Promise.resolve().then(lire).then((x) => { if (!mort) setV(x === undefined ? null : x); }, () => { if (!mort) setV(null); });
+    return () => { mort = true; };
+  }, [actif]); // eslint-disable-line react-hooks/exhaustive-deps
+  return v;
+}
+
+export function usePremiersPas({ comptesVinted, ecarte = () => false, actif = true }) {
+  const br = useBrancher({ comptesVinted, ecarte });
+  const kops = useLu(() => lireTout(`id=like.${MOTIF_LIGNES_TIERS}&select=id`).then((l) => (Array.isArray(l) ? l : null)), actif);
+  const emails = useLu(lirePreuvesPremiersPas, actif);
+  const abo = useAbonnementLu();
+  const etapesBr = br.etat && Array.isArray(br.etat.etapes) ? br.etat.etapes : [];
+  const plateformes = lirePlateformes(load(CLE_PLATEFORMES, null));
+  const faits = {
+    brancher: { installer: etapesBr.find((x) => x.cle === 'installer'), connecter: etapesBr.find((x) => x.cle === 'connecter') },
+    telephone: !!(br.faits && br.faits.telephone),
+    plateformes: plateformes ? plateformes.sites : null,
+    vinted: comptesVinted === undefined ? undefined : Array.isArray(comptesVinted) ? comptesVinted.filter((a) => a && !ecarte(String(a.vinted_user_id))) : null,
+    roles: load(CLE_ROLES_COMPTES, {}) || {},
+    lus: br.lus,
+    leboncoin: br.listes ? br.listes.leboncoin : undefined,
+    vestiaire: br.listes ? br.listes.vestiaire : undefined,
+    ebay: br.listes ? br.listes.ebay : undefined,
+    kops,
+    emails,
+    abonnement: etatAbonnement(abo),
+  };
+  const etapes = etapesPremiersPas(faits);
+  return { ...etatPremiersPas(etapes), faits };
+}
