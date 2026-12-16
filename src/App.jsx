@@ -726,6 +726,8 @@ const ClientsEbay = aLaDemande(() => import('./crm/ClientsEbay.jsx'));
 const HoteFicheAcheteur = aLaDemandeDiscret(() => import('./crm/HoteFicheAcheteur.jsx'));
 const PremiereVenteEbayLazy = aLaDemandeDiscret(() => import('./ebay/PremiereVenteEbay.jsx'));
 const AccueilNouveauxCoque = aLaDemandeDiscret(() => import('./accueilNouveaux/AccueilNouveaux.jsx').then((m) => ({ default: m.AccueilNouveauxCoque })));
+// (16 déc., lot compte-pro-siret) « Bravo, ton compte Vinted est un compte pro » → SIRET → registre officiel : chargé à la demande.
+const CompteProSiretHote = aLaDemandeDiscret(() => import('./CompteProSiret.jsx'));
 const LangueDetecteeCarte = aLaDemandeDiscret(() => import('./accueilNouveaux/AccueilNouveaux.jsx').then((m) => ({ default: m.LangueDetecteeCarte })));
 // ⟦→ ecrans/Comptabilite.jsx #39⟧
 // (14 nov., lot messages-achats-plus) L'aide à la réponse (108, 109), les infos à partager d'une
@@ -31155,6 +31157,10 @@ const ecrireReglage = async (id, data, avant) => {
     return ok;
   } catch (_) { return false; }
 };
+// (16 déc., lot compte-pro-siret) « Bravo, ton compte Vinted est un compte pro » (src/CompteProSiret.jsx) : les outils de l'app,
+// jamais une copie — la règle Pro (`typeCompteVinted`), la recherche au registre (`chercherEntreprise`, route serveur), la fiche
+// « Ma facture » par lire-fusionner-réécrire (`lireReglage` / `ecrireReglage`), les réglages URSSAF par `save`.
+const DEPS_COMPTE_PRO = { lireTout, lireReglage, ecrireReglage, chercherEntreprise, typeCompteVinted, load, save, z: Z_CONFIRMATION };
 // (14 nov.) L'ACCUEIL DES NOUVEAUX (src/accueilNouveaux/AccueilNouveaux.jsx) : ce qu'il lit et écrit
 // passe par ici — les règles de l'app (VENDU `bilanLignes`, `aExpedierPourCarte`), jamais une copie.
 const DEPS_ACCUEIL_NOUVEAUX = { load, save, isCloudReady, onCloudReady, exempleActif: () => exempleActif(), enTeteSession, FermeAuRetour,
@@ -37676,6 +37682,7 @@ function AppCoeur() {
       {/* (14 nov., idée 136) La visite d'un écran : la première ouverture de Ma journée, Annonces, Ventes,
           Achats par un compte neuf, ou sur SON geste (« Revoir la visite »). Jamais avec la visite d'arrivée. */}
       {!bienvenue && !pnOuvert && !configOuverte && !parcoursOuvert && !visite ? <GardeEcran nom="visite-ecran"><VisiteEcranHote tab={tab} z={Z_CONFIRMATION}/></GardeEcran> : null}
+      {nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="compte-pro"><CompteProSiretHote deps={{ ...DEPS_COMPTE_PRO, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)}/></GardeEcran> : null}
       {nuagePret && !baseKO && <GardeEcran nom="accueil-nouveaux"><AccueilNouveauxCoque tab={tab} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)} deps={DEPS_ACCUEIL_NOUVEAUX}
         donnees={{ vendu: liveStatsVus ? { lignes: liveStatsVus.venduPasSu ? null : liveStatsVus.venduLignes, pasSu: !!liveStatsVus.venduPasSu, enAttente: !!liveStatsVus.venduEnAttente, manque: liveStatsVus.venduManque || [], nonCompteesAnnee: nonCompteesDe(liveStatsVus.venduNonComptees, new Date(new Date().getFullYear(), 0, 1).getTime()).length } : undefined,
           caParMois: liveStatsVus && liveStatsVus.caParMois, enLigne: widgetBase || undefined, parcours: lirePositionParcours(load(CLE_PARCOURS, null)),

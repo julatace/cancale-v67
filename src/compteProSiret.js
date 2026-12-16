@@ -37,7 +37,7 @@
 //    régime AVEC TVA (classique, marge) dans la même feuille.
 // ════════════════════════════════════════════════════════════════════════════
 
-import { verifierSiret, manquantsVendeur, REGIMES_TVA } from './facturePro/regle.js';
+import { verifierSiret, manquantsVendeur, REGIMES_TVA, emailValide } from './facturePro/regle.js';
 import { cleTvaIntra, etatRecherche, formeDeNature, rueDe, natureEI, natureSociete } from './entrepriseRecherche.js';
 import { tauxMicro } from './profilFiscal.js';
 
@@ -205,6 +205,7 @@ export function ecritureCestMoi(revue, { corrections = {}, reponses = {}, actuel
   }
   const r = reponses || {};
   if (!propre(fiche.tva_regime) && REGIMES_TVA.some((x) => x.v === r.tvaRegime)) patch.tva_regime = r.tvaRegime;
+  if (!propre(fiche.email) && emailValide(r.email)) patch.email = propre(r.email);
   const regimeTva = propre(fiche.tva_regime) || patch.tva_regime || '';
   if (!propre(fiche.tva) && revue.tva && (revue.tva.auRegistre || regimeTva === 'normal' || regimeTva === 'marge')) patch.tva = revue.tva.numero;
   const out = { fiche: patch };
@@ -221,6 +222,8 @@ export function ecritureCestMoi(revue, { corrections = {}, reponses = {}, actuel
 }
 
 // ── 7. « TOUT RENSEIGNER » : ce qui est complet, ce qui manque encore ───────
+// Les gestes de la liste (liste FERMÉE : chacun a son libellé `cps.tout.geste.*`, audit-traduction C6).
+export const GESTES_TOUT = ['facture', 'regime', 'tva', 'email'];
 // fiche : la fiche APRÈS l'écriture prévue ; regime : `vinted_regime` après.
 // → [{ cle, ok, geste }] — geste : 'regime' · 'tva' · 'email' · 'facture' (ouvrir Ma facture)
 export function toutRenseigner(fiche, regime) {
@@ -231,7 +234,7 @@ export function toutRenseigner(fiche, regime) {
   L.push({ cle: 'adresse', ok: !manque.has('adresse') && !manque.has('codePostal') && !manque.has('ville'), geste: 'facture' });
   L.push({ cle: 'tva', ok: !manque.has('tva_regime') && !manque.has('tva_taux') && !manque.has('tva'), geste: manque.has('tva_regime') ? 'tva' : 'facture' });
   L.push({ cle: 'regime', ok: regime === 'micro' || regime === 'societe' || regime === 'marge' || regime === 'particulier', geste: 'regime' });
-  L.push({ cle: 'email', ok: /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(propre(f.email)), geste: 'email' });
+  L.push({ cle: 'email', ok: emailValide(f.email), geste: 'email' });
   return L;
 }
 

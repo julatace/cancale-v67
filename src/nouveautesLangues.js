@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'compte-pro-siret': {
+    en: ['Business account: your invoice filled from your SIRET', 'Official register read, nothing saved without your “Yes, that’s me”.'],
+    es: ['Cuenta pro: tu factura rellenada con tu SIRET', 'Registro oficial leído, nada se guarda sin tu «Sí, soy yo».'],
+    it: ['Account pro: fattura compilata dal tuo SIRET', 'Registro ufficiale letto, nulla salvato senza il tuo «Sì, sono io».'],
+    de: ['Geschäftskonto: Rechnung per SIRET ausgefüllt', 'Amtliches Register gelesen, nichts ohne dein „Ja, das bin ich“.'],
+  },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
     es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],

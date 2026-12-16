@@ -1,0 +1,24 @@
+/* « Bravo, ton compte Vinted est un compte pro » (16 déc.) — src/CompteProSiret.jsx. Jetons --n-* seulement. */
+.vrm-cps { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 8px; min-width: 0; }
+.vrm-cps-grand { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--n-encre); overflow-wrap: anywhere; }
+.vrm-cps-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2); overflow-wrap: anywhere; }
+.vrm-cps-gestes { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.vrm-cps-refus { margin: 0; padding: 12px 14px; border-radius: var(--n-r-carte); background: var(--n-carte-2); border: 1px solid var(--n-bord); color: var(--n-encre); }
+.vrm-cps-refus p { margin: 0 0 6px; }
+.vrm-cps-champ { padding: 6px 14px; }
+.vrm-cps-questions { display: flex; flex-direction: column; gap: 14px; }
+.vrm-cps-q { border: 0; margin: 0; padding: 0; min-width: 0; }
+.vrm-cps-q legend { padding: 0; margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--n-encre); }
+.vrm-cps-choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+.vrm-cps-tuile { min-height: 44px; padding: 10px 12px; border-radius: var(--n-r-bouton); border: 1px solid var(--n-bord-choix, var(--n-bord)); background: var(--n-carte-2); color: var(--n-encre);
+  font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.vrm-cps-tuile[aria-checked="true"] { border-color: var(--n-accent); box-shadow: inset 0 0 0 1px var(--n-accent); font-weight: 600; }
+.vrm-cps-tuile:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+.vrm-cps-suggestion { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 15px; color: var(--n-encre); }
+.vrm-cps-suggestion input { width: 22px; height: 22px; accent-color: var(--n-accent); flex: none; }
+.vrm-cps-tout { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px; }
+.vrm-cps-tout + .vrm-cps-tout { border-top: 1px solid var(--n-bord); }
+.vrm-cps-coche { width: 22px; flex: none; text-align: center; font-weight: 700; color: var(--n-encre-2); }
+.vrm-cps-tout[data-cps-ok="1"] .vrm-cps-coche { color: var(--n-accent); }
+.vrm-cps-tout-t { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 15px; color: var(--n-encre); }
+.vrm-cps-tout-t small { font-size: 13px; color: var(--n-encre-2); }
