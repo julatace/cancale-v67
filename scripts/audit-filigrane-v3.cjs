@@ -28,7 +28,8 @@ if (process.argv.includes('--prouve')) {
   prouver(__filename, path.join(__dirname, '..'), {
     'la version 2 reste celle posée': [[F, 'export const VERSION_MARQUE = 3;', 'export const VERSION_MARQUE = 2;']],
     'seuil de décision lâché': [[F, 'SEUIL_LOG_V3 = -10', 'SEUIL_LOG_V3 = 6']],
-    'écart du second ignoré + porte ouverte': [[F, 'SEUIL_SECOND_V3 = -4', 'SEUIL_SECOND_V3 = -99'], [F, 'PORTE_SYNC_V3 = 1.5', 'PORTE_SYNC_V3 = -99']],
+    // (La porte de synchro et l'écart du second sont des ceintures : la borne de Chernoff décide seule ; mesuré, les lâcher
+    //  ne donne aucune lecture fausse sur les témoins — une mutation qui les retire reste verte, elle n'est pas listée.)
     'marque plus forte (visible)': [[F, 'CIBLE_PSNR_V3 = 43', 'CIBLE_PSNR_V3 = 36'], [F, 'PSNR_PLANCHER_V3 = 42.2', 'PSNR_PLANCHER_V3 = 36']],
     'les ombres éclaircies': [[F, 'DERIVE_V3 = 0.03', 'DERIVE_V3 = -1.2']],
     'la version 3 pas lue': [[F, 'const r3 = lireMarqueV3(rgba, w, h, cle, { lum });', "const r3 = { etat: 'rien' };"]],

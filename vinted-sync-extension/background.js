@@ -11747,7 +11747,7 @@ const K_V3 = 96;                // éléments du mot de code (12 octets)
 const D_V3 = K_V3 + 1;                 // + la synchronisation
 const P_V3 = 128;                      // grille absolue des directions (cases)
 const TAU_MIN_V3 = 0.1, TAU_MAX_V3 = 0.45, TAU_SYNC_V3 = 3;
-const CIBLE_PSNR_V3 = 43;
+const CIBLE_PSNR_V3 = 43.5;
 const PSNR_PLANCHER_V3 = 42.2;  // jamais sous ce PSNR réel (garde : ≥ 42 dB)
 const SOMBRE_V3 = 64, BANDES_V3 = 4, DERIVE_V3 = 0.03, ATT_SOMBRE_V3 = 0.5;  // poids d'une case des ombres  // zone sombre (luminance), dérive moyenne visée (niveaux, vers le sombre)       // la pose vise ce PSNR (garde de Julien : ≥ 42 dB)
 const SEUIL_LOG_V3 = -10;       // borne de fausse lecture par décodage : 10^−10
@@ -11960,7 +11960,7 @@ function jugerV3(f, cs, si, sj) {
 const FIN_V3 = 3;                // cases fines par case de la vignette (par côté)
 const PF_V3 = 256;                      // grille absolue des directions fines
 const AMP_FIN_V3 = 1, SYNC_FIN_V3 = 0.45, CASE_FIN_MIN_V3 = 2.2;
-const PLANCHER_FIN_V3 = 1, DIV_FIN_V3 = 8;
+const PLANCHER_FIN_V3 = 1, DIV_FIN_V3 = 8, RENFORT_FIN_V3 = 2.5;
 const RELECTURE_V3 = true;
 const DECALAGE_FIN_V3 = 30;
 function finV3(f) {
@@ -12050,9 +12050,14 @@ function chercherFinV3(f, L, w, h) {
   return cands.slice(0, 4);
 }
 // POSER la couche fine (avant la couche vignette, qui la compte alors comme du contenu). Rend son MSE (par canal).
-function champFinV3(L, w, h, f, mot, cp) {
+function champFinV3(L, w, h, f, mot, cp, porte = null) {
   const fin = finV3(f), cf = cp / FIN_V3, k = R_V3 / cf;
   if (!(cf >= CASE_FIN_MIN_V3)) return null;
+  // LE RENFORT (comme la version 2) : un fond noir pur ou blanc pur ne porte rien (le noir reste noir) ; la part qui PEUT
+  // porter (l'article) porte d'autant plus, 1/√part, au plus ×RENFORT_FIN_V3 — et toujours dans le budget du PSNR.
+  let part = 1;
+  if (porte) { let c = 0; for (let i = 0; i < w * h; i += 7) if (porte[i] >= 1) c++; part = Math.max(1e-3, c / Math.ceil(w * h / 7)); }
+  const renfort = Math.min(RENFORT_FIN_V3, 1 / Math.sqrt(part));
   const gr = grilleV3(L, w, h, k, k); if (!gr) return null;
   const carte = carteV3(gr.g, gr.W, gr.H);
   // Les valeurs des cases fines (absolues a = −1 … ; rangées en a + 1) : masque × (synchronisation + mot de code).
@@ -12067,17 +12072,17 @@ function champFinV3(L, w, h, f, mot, cp) {
     if (!(m > 0.02)) continue;
     let s = SYNC_FIN_V3 * fin.s1[a] * fin.s2[b]; const o = b * PF_V3 + a;
     for (let q = 0; q < K_V3; q++) s += ch[q] * fin.pat[q * n + o];
-    v[b * NW + a] = AMP_FIN_V3 * m * s;
+    v[b * NW + a] = AMP_FIN_V3 * renfort * m * s;
   }
   const ix = new Int32Array(w), fx = new Float64Array(w), iy = new Int32Array(h), fy = new Float64Array(h);
   for (let x = 0; x < w; x++) { const u = x / cf - ofx + 1; const i = Math.floor(u); ix[x] = i; fx[x] = Math.sin(Math.PI * (u - i) / 2) ** 2; }
   for (let y = 0; y < h; y++) { const u = y / cf - ofy + 1; const i = Math.floor(u); iy[y] = i; fy[y] = Math.sin(Math.PI * (u - i) / 2) ** 2; }
-  // Le champ au pixel (en luminance) et ce qu'il coûterait (MSE par canal, avant les bornes).
+  // Le champ au pixel (en luminance) et ce qu'il coûterait (MSE par canal, bornes comprises).
   const champ = new Float32Array(w * h); let e2 = 0;
   for (let y = 0; y < h; y++) { const b = iy[y], gy = fy[y]; if (b < 0 || b + 1 >= NH) continue;
     for (let x = 0; x < w; x++) { const a = ix[x], gx = fx[x]; if (a < 0 || a + 1 >= NW) continue;
       const o = b * NW + a, d = (v[o] * (1 - gx) + v[o + 1] * gx) * (1 - gy) + (v[o + NW] * (1 - gx) + v[o + NW + 1] * gx) * gy;
-      champ[y * w + x] = d; e2 += d * d; } }
+      champ[y * w + x] = d; const c = porte ? Math.min(d < 0 ? -d : d, porte[y * w + x]) : d; e2 += c * c; } }
   return { champ, mse: e2 / (w * h) * MSE_WC_V3 };
 }
 
@@ -12278,11 +12283,19 @@ function poserMarqueV3(rgba, w, h, { cle, id, cible = CIBLE_PSNR_V3, info = null
       const st = resoudreTau(t); if (!st) break;
       if (psnr(st.mse) >= vise) { a = { tau: t, s: st }; best = a; } else b = { tau: t, s: st };
     }
-    sol = (best || a).s; hi = (best || a).tau;
+    if (best) { sol = best.s; hi = best.tau; } else {
+      // (mesuré : 1 photo inventée sur 36, un parquet en paysage) Même τ minimal dépasse la cible : le contenu brouille trop
+      // la couche vignette. Elle prend alors TOUT le budget (jusqu'au plancher, la couche fine n'a plus rien) : la solution de
+      // τ maximal ramenée au plancher (retouche et cibles réduites d'autant, une direction déjà juste) se lit mieux qu'un
+      // τ minimal qui ne se lit pas.
+      const r = Math.sqrt(255 * 255 / Math.pow(10, (PSNR_PLANCHER_V3 + 0.2) / 10) / Math.max(1e-9, sol.mse));
+      if (r < 1) sol = { lam: sol.lam.map((v) => v * r), t: sol.t.map((v, d) => p0[d] + r * (v - p0[d])), mse: sol.mse * r * r, p: sol.p };
+      hi = TAU_MAX_V3 * Math.min(1, r);
+    }
   }
   // LA COUCHE FINE : ce qui reste du budget jusqu'au plancher (PSNR_PLANCHER_V3 + 0,2), au plus son amplitude naturelle. Elle
   // est rendue AVEC la couche vignette (un seul arrondi) ; la relecture de la couche vignette la voit donc comme du contenu.
-  const fine = champFinV3(orig, w, h, f, mot, cp);
+  const fine = champFinV3(orig, w, h, f, mot, cp, haut);
   if (fine) {
     const permis = Math.max(0, 255 * 255 / Math.pow(10, (PSNR_PLANCHER_V3 + 0.2) / 10) - sol.mse * 1.1);
     const r = Math.min(1, Math.sqrt(permis / Math.max(1e-9, fine.mse)));
