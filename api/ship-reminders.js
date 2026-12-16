@@ -341,9 +341,9 @@ async function lireCommandesEbay() {
 // (16 nov., lot ecrans-restes) + `vrm_ventes_importees` : les ventes passées importées d'un autre outil (Paramètres →
 // Importer) — comptées par le bilan comme dans l'app (`importees`, la même règle refabriquée, api/_lib/ventes-regle.js).
 // (21 nov., lot personnel-compta) + `vrm_roles_comptes` : un compte PERSONNEL sort des totaux du bilan (src/rolesComptes.js).
-const MAIN_BILAN = [MAIN_MOTS, 'vinted_accounts_hidden', 'vrm_roles_comptes', 'vinted_ship_done', 'vinted_bords_shipped', 'vrm_paires_dorment', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vrm_comptes_exclus', 'vrm_ventes_importees', 'vrm_cycle_decisions',
-  // (15 déc., bilan du dimanche) La publication du bénéfice (Ventes, son propriétaire) — une clé PROJETÉE de `main`, jamais `select=data`.
-  'vrm_benefice_jours'];
+// (15 déc., bilan du dimanche) + `vrm_benefice_jours` : la publication du bénéfice (Ventes, son propriétaire) — une clé
+// PROJETÉE de `main`, jamais `select=data`.
+const MAIN_BILAN = [MAIN_MOTS, 'vinted_accounts_hidden', 'vrm_roles_comptes', 'vinted_ship_done', 'vinted_bords_shipped', 'vrm_paires_dorment', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vrm_comptes_exclus', 'vrm_ventes_importees', 'vrm_benefice_jours', 'vrm_cycle_decisions'];
 const ensemble = (v) => new Set(Array.isArray(v) ? v.map(String) : []);
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 

@@ -66,6 +66,9 @@ process.env.VAPID_PRIVATE_KEY = 'YmFuYy1jbGUtcHJpdmVlLWZhY3RpY2UtMzItb2N0ZXQ';
 process.env.SUPABASE_SERVICE_KEY = 'banc-cle-service';
 process.env.CRON_SECRET = 'cle-banc-cron';
 const webpush = require(path.join(RACINE, 'node_modules', 'web-push'));
+// (15 déc., bilan du dimanche) Le corps commence désormais par « Vendu … » (vendu avant les colis) : seule la MAJUSCULE
+// de tête change, la règle jugée (montant, nombre, aucun « au moins ») est la même.
+const minusculeTete = (x, i) => (i === 0 ? x.charAt(0).toLowerCase() + x.slice(1) : x);
 const pushes = [];
 webpush.setVapidDetails = () => {};
 webpush.sendNotification = async (sub, body) => { pushes.push({ endpoint: sub.endpoint, ...JSON.parse(body) }); return { statusCode: 201 }; };
@@ -175,8 +178,8 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
       // (14 déc., fix-mails-bilan-masse) la notification du dimanche est rédigée par `redigerBilanSemaine` (colis en tête,
       // puis « vendu X € (N ventes) · reçu Y € ») : la RÈGLE jugée ne change pas (montant et nombre sans « au moins »).
       const vendu = `vendu ${euros(e.eur)} (${e.n} vente${e.n > 1 ? 's' : ''})`;
-      dit(b.length === 1 && corps.split(' · ').includes(vendu), `${L} — « ${vendu} », sans réserve`, corps || `${b.length} bilan(s)`);
-      dit(corps.split(' · ').includes(`reçu ${euros(e.eur)}`), `${L} — « Reçu : ${euros(e.eur)}. » (CA déclaré, au jour du versement)`, corps);
+      dit(b.length === 1 && corps.split(' · ').map(minusculeTete).includes(vendu), `${L} — « ${vendu} », sans réserve`, corps || `${b.length} bilan(s)`);
+      dit(corps.split(' · ').map(minusculeTete).includes(`reçu ${euros(e.eur)}`), `${L} — « Reçu : ${euros(e.eur)}. » (CA déclaré, au jour du versement)`, corps);
       dit(!/au moins|perso/.test(corps), `${L} — le compte personnel n’est ni compté ni réclamé (« au moins … sans perso »)`, corps);
     }
     const lMain = lus.filter((u) => /\/rest\/v1\/app_data\?.*id=eq\.main/.test(u) && /owner=eq\./.test(u) && /vrm_roles_comptes/.test(u));
