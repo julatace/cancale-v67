@@ -9,7 +9,7 @@
 //   M1  aucun libellé de bouton ne passe à la ligne ni n'est coupé au milieu d'un mot (le « Reli / er » de la capture) ;
 //   M2  les comptes à relier : UNE rangée compacte (≤ 64 px), jamais la même phrase longue répétée par compte ;
 //       la touchée ⇒ une feuille, une rangée par compte (le pseudo, un chiffre court) qui ouvre SON pas-à-pas ;
-//   M3  chaque e-mail d'un site porte la VRAIE marque du site (tuile à la couleur du site, jamais le rond gris) ;
+//   M3  chaque e-mail d'un site porte la VRAIE marque du site (le dessin de la marque unique, 15 déc. ; jamais le rond gris) ;
 //       le nom du site n'est pas répété en texte sur la rangée ; le titre = l'article lu (sinon le sujet) ; la nature
 //       en petite pastille ; l'heure à droite ;
 //   M4  le « ? » du titre est discret (disque ≤ 30 px, sans aplat) — sa cible reste ≥ 44 ;
@@ -146,7 +146,7 @@ const MESURES = () => {
     const st = tuile ? getComputedStyle(tuile) : null;
     const t = (b.innerText || '').split('\n').map((x) => x.trim()).filter(Boolean);
     return { site: (b.querySelector('[data-marque]') || { getAttribute: () => '' }).getAttribute('data-marque'), tuile: tuile ? tuile.getAttribute('data-logo-tuile') : null,
-      fond: st ? st.backgroundColor : null, premiere: t[0] || '', texte: t.join(' | '), type: !!b.querySelector('[data-boite-type]'), h: Math.round(b.getBoundingClientRect().height) };
+      fond: st ? st.backgroundColor : null, marque: !!(tuile && tuile.querySelector('[data-marque-site] svg path')), premiere: t[0] || '', texte: t.join(' | '), type: !!b.querySelector('[data-boite-type]'), h: Math.round(b.getBoundingClientRect().height) };
   });
   // M4 · le « ? » du titre
   const aide = document.querySelector('.vrm-main[data-ecran="emails"] :is([data-v2-mail-titre], .vrm-tache-tete) [data-aide-ouvrir]');
@@ -199,7 +199,9 @@ async function ecranEmails(nav, { W, theme }) {
   dit(m.arH > 0 && m.arH <= 64, `${T} M2 les comptes à relier tiennent en UNE rangée compacte (≤ 64 px)`, String(m.arH));
   dit(m.phrasesLongues === 0, `${T} M2 la phrase longue « aucun e-mail depuis … · … sans leur e-mail » n'est pas répétée sur l'écran`, String(m.phrasesLongues));
   const sites = m.rangs.filter((r) => r.site && r.site !== 'monogramme' && r.site !== 'transporteur');
-  dit(sites.length >= 3 && sites.every((r) => r.tuile && r.fond && !/^rgba?\((\d+), \1, \1/.test(r.fond.replace(/\s/g, '').replace(/rgba?\(/, 'rgb(').replace(/,(\d)/g, ', $1'))), `${T} M3 chaque e-mail d'un site porte la marque du site (tuile à SA couleur, pas un rond gris)`, JSON.stringify(sites.map((r) => [r.site, r.tuile, r.fond])));
+  // (15 déc., rendu-sites — Julien : « sobre et minimaliste ») La tuile n'est plus à la couleur du site : elle porte le DESSIN de
+  // la marque unique (src/plateformes/MarqueSite.jsx), monochrome — jamais un rond gris à lettre.
+  dit(sites.length >= 3 && sites.every((r) => r.tuile && r.marque), `${T} M3 chaque e-mail d'un site porte la marque du site (le dessin de la marque unique, pas un rond gris)`, JSON.stringify(sites.map((r) => [r.site, r.tuile, r.marque])));
   dit(m.rangs.length > 0 && m.rangs.every((r) => !/^(Vinted|Vestiaire Collective|Leboncoin|eBay)$/.test(r.premiere)), `${T} M3 le nom du site n'est pas le titre de la rangée (la marque le dit)`, JSON.stringify(m.rangs.map((r) => r.premiere)));
   dit(m.rangs.some((r) => /^Blouson en jean délavé/.test(r.premiere)) && m.rangs.every((r) => r.type), `${T} M3 le titre = l'article lu ; la nature en pastille sur chaque rangée`, JSON.stringify(m.rangs.map((r) => r.texte)));
   dit(!!m.aideM && m.aideM.disque <= 30 && !m.aideM.aplat && m.aideM.h >= 44, `${T} M4 le « ? » du titre est discret (≤ 30 px dessiné, sans aplat), cible ≥ 44`, JSON.stringify(m.aideM));

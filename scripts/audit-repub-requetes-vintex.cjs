@@ -19,6 +19,9 @@
 //   Q8  la porte (`vintedPageRepub`) refuse toute autre écriture (prix, mise à jour, favoris) : rien ne part
 //   Q9  403 sur une photo ⇒ pause posée, ni brouillon ni suppression ; « Dupliquer » ⇒ jamais de suppression
 //   Q10 `vrmRepubChemin: 'formulaire'` ⇒ le formulaire (réserve), aucune écriture fabriquée par le fond
+//   Q11 (16 déc., 5.670) brouillon refusé en 429, 403 ou par un captcha ⇒ la phrase dit quoi, jusqu'à quand (l'heure de la
+//       pause POSÉE) et le geste (« Captcha sur Vinted … Résous-le dans l'onglet Vinted, puis touche « Reprendre » ») ; un 422
+//       garde sa phrase ; aucune suppression
 //  `AUDIT_BG=<chemin>` juge un autre background.js (le code d'avant : rouge). `--mutation=nom` ; `--prouve` : chaque mutation
 //  doit rendre l'audit rouge. Données inventées.
 // ════════════════════════════════════════════════════════════════════════════
@@ -38,6 +41,8 @@ const MUTATIONS = {
   'coffre-ignore': ["if (okCoffre !== true) { noterDiag('repub_req_coffre_rate');", "if (false) { noterDiag('repub_req_coffre_rate');"],
   'photos-courtes': ['longues.push(photoAssigneeLongue(pid, rp.json));', 'longues.push({ id: pid, orientation: 0 });'],
   'dupliquer-supprime': ["if (!dupliquer) {\n    etapeRepub(id, 'suppression');", "if (true) {\n    etapeRepub(id, 'suppression');"],
+  'refus-muet': ['async function phraseRefusRepub(rb, uid, frein, quoi) {\n  const st = Number(rb && rb.status) || 0;', 'async function phraseRefusRepub(rb, uid, frein, quoi) { return null;\n  const st = Number(rb && rb.status) || 0;'],
+  'refus-sans-captcha': ['  if (captcha) return { code: \'verification\'', '  if (false) return { code: \'verification\''],
   'push-up': ['return { draft: d, parcel: null, push_up: false, upload_session_id: temp };', 'return { draft: d, parcel: null, push_up: true, upload_session_id: temp };'],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -175,6 +180,17 @@ const pauses = (f) => (f.ctx.__vrmPausesVues || []).filter((p) => /^repubpage_/.
   console.log('Q10 · le formulaire en réserve');
   { const g = monter({ chemin: 'formulaire' }); const rr = await republier(g);
     dit(!g.j.vinted.some((v) => /attributes$/.test(v.chemin)) && rr.methode !== 'requetes' && (g.j.etapesPage || []).length > 0, 'Q10 « formulaire » choisi ⇒ le formulaire de la page, aucune écriture fabriquée', `${seq(g)} ${(g.j.etapesPage || []).length}`); }
+  console.log('Q11 · un brouillon refusé dit quoi, jusqu’à quand, quel geste');
+  const heureDe = (g) => { const p = g.store.vrmPauseVinted; const j = p && Number(p.jusqua); if (!(j > Date.now())) return null; const d = new Date(j); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  { const g = monter({ brouillon: { status: 429, body: {} } }); const rr = await republier(g); const h = heureDe(g); const t = String(rr.raison || '');
+    dit(!/S/.test(seq(g)) && rr.etape === 'echec' && !!h && t.startsWith(`Vinted freine (429) : VRM attend jusqu'à ${h}. Relance cet article ensuite.`) && rr.rjCode === 'pause', 'Q11 429 ⇒ « Vinted freine (429) : VRM attend jusqu’à HH:MM » (l’heure de la pause posée) et le geste', `${h} ${t}`); }
+  { const g = monter({ brouillon: { status: 403, body: { code: 106, message: 'refus' } } }); const rr = await republier(g); const t = String(rr.raison || '');
+    const m = /^Vinted a refusé le brouillon \(403\) : VRM attend jusqu'à (\d\d:\d\d)\. Relance cet article ensuite\./.exec(t);
+    dit(!/S/.test(seq(g)) && rr.etape === 'echec' && !!m && rr.rjCode === 'refus-vinted', 'Q11 403 ⇒ « Vinted a refusé le brouillon (403) : VRM attend jusqu’à HH:MM. Relance cet article ensuite. »', t); }
+  { const g = monter({ brouillon: { status: 403, body: { url: 'https://geo.captcha-delivery.com/captcha/?initialCid=banc' } } }); const rr = await republier(g); const t = String(rr.raison || '');
+    dit(!/S/.test(seq(g)) && rr.etape === 'echec' && t.startsWith("Captcha sur Vinted (403) : le brouillon n'est pas parti. Résous-le dans l'onglet Vinted, puis touche « Reprendre ».") && rr.rjCode === 'verification', 'Q11 captcha ⇒ « Captcha sur Vinted (403) … Résous-le dans l’onglet Vinted, puis touche « Reprendre » »', t); }
+  { const g = monter({ brouillon: { status: 422, body: { code: 99, message: 'refus' } } }); const rr = await republier(g); const t = String(rr.raison || '');
+    dit(/^Vinted a refusé le brouillon \(422/.test(t) && !('rjCode' in rr), 'Q11 422 (un champ) ⇒ la phrase du refus, inchangée', t); }
   console.log(ko ? `\n❌ republier comme Vintex : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ republier comme Vintex : ${ok} contrôles`);
   process.exit(ko ? 1 : 0);
 })();

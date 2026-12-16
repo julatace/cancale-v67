@@ -41,6 +41,8 @@ export default {
   "v4a.partager": "Teilen",
   "v4a.prix": "Preis",
   "v4a.achat": "Einkauf",
+  "v4a.sel.tout": "Alle wählen",
+  "v4a.sel.rien": "Keine",
   "v4a.rep.choisies": {"one": "{n} gewählt", "other": "{n} gewählt"},
   "v4a.rep.republierN": "{n} neu einstellen",
   "v4a.rep.aucune": "Kein Treffer.",

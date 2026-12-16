@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'robot-infos': {
+    en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
+    es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],
+    it: ['Il robot dice cosa sta facendo ora', 'Toccalo: pausa e ora, coda, cosa ha fatto.'],
+    de: ['Der Roboter sagt, was er gerade tut', 'Tippe ihn an: Pause und Uhrzeit, Warteschlange, was er tat.'],
+  },
   'fiche-sites-arbres': {
     en: ['Tap each site’s categories', 'Category, condition, colour: pick from the site’s own list.'],
     es: ['Categorías de cada sitio, con un toque', 'Categoría, estado, color: se elige en la lista del sitio.'],
@@ -29,6 +35,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Prepáralo, el robot publica', 'Artículo listo en VRM o la extensión: el robot pregunta y publica.'],
     it: ['Preparalo, il robot pubblica', 'Articolo pronto in VRM o nell’estensione: il robot chiede, poi pubblica.'],
     de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
+  },
+  'premier-jour': {
+    en: ['First steps: capture everything, step by step', 'Each box ticks itself when VRM receives the data.'],
+    es: ['Primeros pasos: capturarlo todo, paso a paso', 'Cada casilla se marca sola cuando VRM recibe el dato.'],
+    it: ['Primi passi: acquisire tutto, passo dopo passo', 'Ogni casella si spunta da sola quando VRM riceve il dato.'],
+    de: ['Erste Schritte: alles erfassen, Schritt für Schritt', 'Jedes Kästchen hakt sich ab, wenn VRM die Daten erhält.'],
   },
   'repub-sites': {
     en: ['Relist on Leboncoin and eBay, every category', 'Criteria read from Leboncoin, no paid eBay relist unless you choose.'],
@@ -84,6 +96,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il tempo di vendita, sito per sito', 'Quanti giorni impiega questo modello a vendersi, su ogni sito.'],
     de: ['Die Verkaufsdauer, Seite für Seite', 'Wie viele Tage dieses Modell zum Verkauf braucht, auf jeder Seite.'],
   },
+  'rendu-sites': {
+    en: ['Sites drawn the same everywhere', 'A sharp logo, the status in one word, the listing as on the site.'],
+    es: ['Los sitios, dibujados igual en todas partes', 'Un logo nítido, el estado en una palabra, el anuncio como en el sitio.'],
+    it: ['I siti, disegnati uguali ovunque', 'Un logo nitido, lo stato in una parola, l’annuncio come sul sito.'],
+    de: ['Die Seiten, überall gleich gezeichnet', 'Ein scharfes Logo, der Status in einem Wort, die Anzeige wie auf der Seite.'],
+  },
   'relier-en-vente': {
     en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
     es: ['Vincular: primero los artículos en venta', 'Los vendidos van aparte y dicen qué eliminar.'],
@@ -114,6 +132,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['iPhone: un pannello piccolissimo', 'L’ora dell’aggiornamento e ciò che è stato letto.'],
     de: ['iPhone: ein ganz kleines Feld', 'Die Uhrzeit der Aktualisierung und was gelesen wurde.'],
   },
+  'revue-a-leboncoin-lu': {
+    en: ['Leboncoin sales: read, and said clearly', 'A Leboncoin sale already read no longer says “not read yet”.'],
+    es: ['Ventas Leboncoin: leídas, y dicho claro', 'Una venta Leboncoin leída ya no dice «aún sin leer».'],
+    it: ['Vendite Leboncoin: lette, e detto chiaro', 'Una vendita Leboncoin letta non dice più «non ancora lette».'],
+    de: ['Leboncoin-Verkäufe: gelesen, klar gesagt', 'Ein gelesener Leboncoin-Verkauf sagt nicht mehr „noch nicht gelesen“.'],
+  },
   'favoris-direct': {
     en: ['Favourites: the first message goes right away', 'First message right away, then one every 1 to 2 min.'],
     es: ['Favoritos: el primer mensaje sale enseguida', 'Primer mensaje enseguida, luego uno cada 1 a 2 min.'],
@@ -137,6 +161,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Republicar: con la extensión o a mano', 'Un botón y eliges; fotos con marca de agua en tu galería.'],
     it: ['Ripubblica: con l’estensione o a mano', 'Un pulsante, poi scegli; foto con filigrana nella galleria.'],
     de: ['Neu einstellen: mit Erweiterung oder von Hand', 'Ein Knopf, dann deine Wahl; Fotos mit Wasserzeichen in der Galerie.'],
+  },
+  'annonces-suite': {
+    en: ['Site listings: nothing cut off', 'Each number once; “To do” in its card.'],
+    es: ['Anuncios por sitio: nada cortado', 'Cada número una vez; «Por hacer» en su tarjeta.'],
+    it: ['Annunci per sito: niente tagliato', 'Ogni numero una volta; «Da fare» nella sua scheda.'],
+    de: ['Anzeigen je Seite: nichts abgeschnitten', 'Jede Zahl einmal; „Zu tun“ in seiner Karte.'],
   },
   'ventes-iphone': {
     en: ['Sales on iPhone: right numbers and counts', 'Each Vinted sale’s No., the date first, nothing cut off.'],
@@ -383,6 +413,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Avisos como las notificaciones del iPhone', 'Icono de VRM, un título, una línea; se van solos.'],
     it: ['Avvisi come le notifiche dell’iPhone', 'Icona VRM, un titolo, una riga; spariscono da soli.'],
     de: ['Hinweise wie iPhone-Mitteilungen', 'VRM-Symbol, ein Titel, eine Zeile; sie verschwinden selbst.'],
+  },
+  'gestes-ligne-annonce': {
+    en: ['An item’s actions in its row', 'Edit, lower, relist: from the row’s “⋯”.'],
+    es: ['Las acciones de un artículo en su fila', 'Editar, bajar, republicar: desde el «⋯» de la fila.'],
+    it: ['Le azioni di un articolo nella sua riga', 'Modifica, ribassa, ripubblica: dal «⋯» della riga.'],
+    de: ['Die Aktionen eines Artikels in seiner Zeile', 'Bearbeiten, senken, neu einstellen: über „⋯“ der Zeile.'],
   },
   'nouvel-article-un-nom': {
     en: ['“New item” at the top of the menu', 'One name, two taps, even from empty Drafts.'],
