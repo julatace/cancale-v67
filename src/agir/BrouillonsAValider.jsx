@@ -15,12 +15,15 @@ import { Groupe, Rangee, Vignette, Plaque, Bouton } from '../natif/index.js';
 import { republierDansApp, useJugerCibles, dire } from './porte.js';
 import { texteRaison } from './Agir.jsx';
 
-export const SELECT_A_VALIDER = 'id,uid:data->>uid,photo:data->photos->>0,titre:data->versBrouillon->>titre,prix:data->versBrouillon->>prix,num:data->versBrouillon->>num,etat:data->versBrouillon->>etat,supprime:data->versBrouillon->>supprime,publier:data->versBrouillon->>publier,draftId:data->versBrouillon->>draftId,nouvelId:data->versBrouillon->>nouvelId,majAt:data->versBrouillon->>majAt';
+export const SELECT_A_VALIDER = 'id,uid:data->>uid,photo:data->photos->>0,titre:data->versBrouillon->>titre,prix:data->versBrouillon->>prix,num:data->versBrouillon->>num,etat:data->versBrouillon->>etat,supprime:data->versBrouillon->>supprime,publier:data->versBrouillon->>publier,draftId:data->versBrouillon->>draftId,nouvelId:data->versBrouillon->>nouvelId,majAt:data->versBrouillon->>majAt,envoi:data->versBrouillon->>envoi';
 // La règle (la même que `etatRepub` de l'extension, état « a-valider ») : brouillon prêt, l'ancienne pas retirée, pas encore en ligne.
 export function brouillonAValider(x) {
   const m = /^coffre_(\d{1,20})_(\d{4,15})$/.exec(String((x && x.id) || ''));
   if (!m) return null;
   if (String(x.etat || '') !== 'fait' || String(x.supprime) === 'true' || String(x.publier) === 'true') return null;
+  // (16 déc.) Un geste PARTI dont la réponse n'est pas lue (`envoi` : brouillon, suppression, mise en ligne) n'attend plus SA
+  // validation : l'extension dit « Reprendre » (`etatRepub`, `enVol`) — l'app ne propose jamais « Valider » à côté.
+  if (/^(brouillon|suppression|mise-en-ligne)$/.test(String(x.envoi || ''))) return null;
   if (!/^\d{4,15}$/.test(String(x.draftId || '')) || /^\d{4,15}$/.test(String(x.nouvelId || ''))) return null;
   const prix = Number(x.prix);
   return { cle: m[0], compte: m[1], id: m[2], draftId: String(x.draftId), num: String(x.num || '').slice(0, 12), titre: String(x.titre || '').trim(), prix: prix > 0 ? prix : null, photo: String(x.photo || ''), at: Date.parse(x.majAt || '') || 0 };

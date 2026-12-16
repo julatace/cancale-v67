@@ -5385,6 +5385,24 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       pourquoiIci(sender && sender.tab && sender.tab.url, sender && sender.tab ? sender.tab.id : null).then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
+    // 5.656 (`publierpret`) : le robot qui demande — ce qui attend SON accord sur le compte de L'ONGLET (jamais celui du message).
+    if (msg && msg.from === 'vrm-capte' && ['publierPrets', 'publierOui', 'publierPlusTard', 'publierSuivre', 'publierPause', 'publierReprendre', 'publierArreter', 'publierEnLigne', 'publierVignette'].includes(msg.action)) {
+      // Seulement un script de CETTE extension dans un onglet ; sinon refusé, et c'est répondu (jamais un silence).
+      if (!(sender && sender.id === chrome.runtime.id && sender.tab)) { sendResponse({ ok: false, code: 'origine' }); return true; }
+      const u = sender.tab.url, tid = sender.tab.id;
+      const p = msg.action === 'publierPrets' ? prRobotEtat(u, tid) : msg.action === 'publierOui' ? prRobotOui(u, tid, Array.isArray(msg.cles) ? msg.cles.slice(0, 30) : [], Array.isArray(msg.ecartes) ? msg.ecartes.slice(0, 30) : []) :
+        msg.action === 'publierVignette' ? prRobotVignette(msg.numero) : msg.action === 'publierPlusTard' ? prRobotPlusTard(u, tid)
+        : msg.action === 'publierPause' ? prRobotPause(u, tid, true) : msg.action === 'publierReprendre' ? prRobotPause(u, tid, false) : msg.action === 'publierArreter' ? prRobotArreter(u, tid)
+        : msg.action === 'publierEnLigne' ? prMettreEnLigne(msg, sender) : prRobotSuivre(u, tid);
+      p.then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    if (msg && msg.from === 'vrm-badge' && ['pretListe', 'pretModifier', 'pretCategories', 'pretPublier', 'pretEnLigne', 'pretGrille'].includes(msg.action)) {
+      if (!(sender && sender.id === chrome.runtime.id)) { sendResponse({ ok: false, code: 'origine' }); return true; }
+      const p = msg.action === 'pretListe' ? prListe(msg, sender) : msg.action === 'pretModifier' ? prModifierFiche(msg) : msg.action === 'pretCategories' ? prCategories(msg) : msg.action === 'pretEnLigne' ? prMettreEnLigne(msg, sender) : msg.action === 'pretGrille' ? prGrille(msg, sender) : prPublierPanneau(msg, sender);
+      p.then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
     // 15 déc. (`robotfavoris`) : la série de l'agent des favoris du compte de L'ONGLET (jamais celui du message), pour le robot.
     if (msg && msg.from === 'vrm-capte' && msg.action === 'capteFavoris') {
       const u = sender && sender.tab && sender.tab.url, tid = sender && sender.tab ? sender.tab.id : null;
@@ -18603,7 +18621,9 @@ async function rangerGrilleTailles(catalogId, json) {
   noterDiag('tailles_lues');
   // 5.569 (`modifannonce`) : la grille de CETTE catégorie (données publiques de Vinted : identifiant et libellé), publiée pour
   //    la feuille « Modifier les annonces » de VRM — le menu « Taille » ne montre que ce que Vinted a servi, jamais deviné.
-  if (garde.length) sansRejet(supabaseUpsert('app_data', [{ id: `vinted_tailles_${cat}`, data: { v: 1, cat: Number(cat), options: garde.filter((o) => o && Number.isSafeInteger(Number(o.id)) && typeof o.t === 'string').map((o) => ({ id: Number(o.id), t: String(o.t).slice(0, 40) })).slice(0, 300), at: new Date().toISOString() } }], 'id'), 'tailles_pub');
+  // 5.656 (publier-prepare-robot, « toutes les catégories ») : une catégorie lue SANS taille (un objet) est publiée aussi
+  //    (`sansTaille: true`, aucune option) — VRM sait alors qu'elle ne demande pas de taille, sans le deviner.
+  if (garde.length || sansTaille) sansRejet(supabaseUpsert('app_data', [{ id: `vinted_tailles_${cat}`, data: { v: 1, cat: Number(cat), ...(sansTaille ? { sansTaille: true } : {}), options: garde.filter((o) => o && Number.isSafeInteger(Number(o.id)) && typeof o.t === 'string').map((o) => ({ id: Number(o.id), t: String(o.t).slice(0, 40) })).slice(0, 300), at: new Date().toISOString() } }], 'id'), 'tailles_pub');
   if (!garde.length && !sansTaille) return { raison: "Vinted n'a rendu aucune taille pour cette catégorie" };
   return { options: garde, requis, sansTaille, codes: tout_codes(r.json), etats: optionsCodeDe(r.json, ['condition', 'status']) || [] };
 }
@@ -22025,6 +22045,9 @@ async function reprendreRepub(msg) {
       // 5.414 (`toutinterface`) : « Supprimer » + la confirmation de Vinted, sur la page de CETTE annonce (son identifiant).
       // 5.657 (`repubmodes`) : SA validation d'un brouillon fait par les requêtes de la page (« comme Vintex ») retire l'ancienne
       //    par la MÊME requête de la page (liste blanche `ECRITURES_REPUB`, « parti » noté avant) ; sinon le clic de toujours.
+      // 5.666 (16 déc., revue « Valider » refusé) : une validation dont la suppression est restée sans réponse claire garde SA
+      //    validation (`publier`, ci-dessous) : « Reprendre » arrive ici, l'ancienne vient d'être RELUE (toujours là ⇒ retirée
+      //    d'abord par le clic de toujours, puis le brouillon ; partie ⇒ le brouillon seul ; pas su ⇒ rien). Jamais deux, jamais zéro.
       const parPage = valider && vb.methode === 'requetes';
       if (parPage && !(await noterEnvoi(uid, id, 'suppression'))) { if (recu.at) await rendreActions(uid, recu.at, 1); return { accepte: false, code: 'envoi-pas-note', raison: "VRM n'a pas pu noter l'étape avant la suppression : rien n'a été supprimé, ton annonce est toujours en ligne, le brouillon attend." }; }
       const rd = parPage
@@ -22032,10 +22055,10 @@ async function reprendreRepub(msg) {
         : await avecVinted(async () => { await pauseRepub('suppression', uid); etapeRepub(id, 'suppression'); return interfaceVinted(acc, 'supprimer', { id }); });
       if (parPage && (pasParti(rd) || (rd && rd.rienParti))) { await majVersBrouillon(uid, id, { envoi: null }); if (recu.at) await rendreActions(uid, recu.at, 1); return { accepte: false, code: rd && rd.sansPage ? 'onglet-vinted' : 'vinted-pause', raison: `${rd && rd.sansPage ? raisonSansPage(rd) : ((rd && rd.raison) || 'Vinted demande de ralentir')} — rien n'a été supprimé, ton annonce est toujours en ligne ; le brouillon attend.` }; }
       if (parPage && rd && rd.ok) await preuveModif(id, 'supprimee');
-      if (rd && rd.incertain) { await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine' }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
+      if (rd && rd.incertain) { await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine', ...valP }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
       if (pasParti(rd)) { if (recu.at) await rendreActions(uid, recu.at, 1); return { accepte: false, code: rd.sansPage ? 'onglet-vinted' : 'vinted-pause', raison: `${rd.sansPage ? raisonSansPage(rd) : (rd.raison || 'Vinted demande de ralentir')} — rien n'a été supprimé.` }; }
-      if (!rd || rd.status === 0 || rd.status >= 500) { await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine' }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
-      if (!rd.ok) { await poserFreinRepub(uid, rd); await majVersBrouillon(uid, id, { cause: `suppression-refusee-${rd.status}` }); return { accepte: true, etape: 'echec', draftId, raison: `Vinted a refusé de retirer l'ancienne annonce (${rd.status}) — elle est toujours en ligne, le brouillon attend.` }; }
+      if (!rd || rd.status === 0 || rd.status >= 500) { await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine', ...valP }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
+      if (!rd.ok) { await poserFreinRepub(uid, rd); await majVersBrouillon(uid, id, { cause: `suppression-refusee-${rd.status}`, envoi: null }); return { accepte: true, etape: 'echec', draftId, raison: `Vinted a refusé de retirer l'ancienne annonce (${rd.status}) — elle est toujours en ligne, le brouillon attend.` }; }
       await noterRepubJour(uid);
       try { await noterSuppressionCompte(uid, id, new Date().toISOString()); } catch (_) {}
       await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: true, supprimeLe: new Date().toISOString(), ...valP });
@@ -24908,6 +24931,8 @@ function modifierDepot(fn) {
 async function fichesDepotLues() {
   const m = await lireMain(['vrm_fiches_neuves']);
   if (m === null) return null;
+  // 5.656 (`publierpret`) : la fiche VUE partout (ce que le panneau a préparé compris) ; pas sue ⇒ rien n'est proposé.
+  { const eff = await fichesEffectivesExt(m.vrm_fiches_neuves || {}); if (eff === null) return null; m.vrm_fiches_neuves = eff; }
   let b; try { b = await sbGet('app_data?id=like.vinted_brouillon_*&select=id,f:data->>ficheId,e:data->>etat,it:data->>itemId'); } catch (_) { b = null; }
   if (!Array.isArray(b)) return null;
   const resa = await lireResa(); if (resa === null) return null;
@@ -31884,7 +31909,7 @@ const FA_SITES_AUSSI = ['leboncoin', 'vestiaire'];
 // compte est ouvert sur vinted.fr — jamais deux (la même clé site + N°, plus les verrous du dépôt).
 const FA_SITES = ['leboncoin', 'vestiaire', 'vinted'];
 const FA_MAX = 200;
-const FA_ETATS = ['attente', 'a-choisir', 'en-cours', 'fait', 'pas-su', 'arrete', 'annule'];
+const FA_ETATS = ['attente', 'a-choisir', 'en-cours', 'brouillon', 'fait', 'pas-su', 'arrete', 'annule'];
 // Les refus PASSAGERS : la tâche reste en attente (elle repartira à la prochaine ouverture du site).
 const FA_PASSAGERS = /^(onglet|autre-compte|plafond|en-cours|lbc-pause|stockage|lecture|session|canal|tout-arrete|lbc-absent|vc-absent|deux-comptes|secu-[\w-]+|file|pause|onglet-vinted|vinted-absent|vinted-autre|vinted-pause|plafond-bordereaux|depot|atelier)$/;
 const faCle = (site, numero, cleNumF) => String(site) + ':' + cleNumF(numero);
@@ -31916,12 +31941,18 @@ function faDemande(d, actuelle, maintenant, cleNumF) {
   const pct = Number(x.pct);
   const job = { site: x.site, brouillon: String(x.brouillon), numero: n, compte: typeof x.compte === 'string' ? x.compte.slice(0, 64) : '', reponses: Object.fromEntries(Object.entries(rep).slice(0, 30).map(([k, v]) => [String(k).slice(0, 60), String(v == null ? '' : v).slice(0, 200)])),
     pct: [0, 5, 10, 15, 20].includes(pct) ? pct : 0, etat: 'attente', at: Number(maintenant) || 0, maj: Number(maintenant) || 0 };
+  // (15 déc., publier-prepare-robot, ext. 5.666.0 `publierpret`) Enregistrée « pour plus tard » (l'extension était éteinte) :
+  // elle ATTEND son « Publier » au robot (`confirme`, src/publier/pretRobot.js) — l'extension ne la prend jamais seule.
+  if (x.attendre === true) job.attendre = true;
+  // (15 déc.) « Brouillon d'abord » (SON réglage, Vinted seul) : la fiche part en BROUILLON ; « Mettre en ligne » est SON toucher.
+  if (x.mode === 'brouillon' && x.site === 'vinted') job.mode = 'brouillon';
   return { ok: true, cle, job };
 }
 // La prochaine tâche d'un site (la plus ancienne en attente). `null` : rien à faire.
 function faProchaine(ligne, site) {
   const L = faLigne(ligne);
-  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente').sort((a, b) => Number(a[1].at) - Number(b[1].at));
+  // (15 déc.) Une tâche qui attend SON accord au robot (`attendre` sans `confirme`) n'est jamais prise.
+  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente' && !(j.attendre === true && !(Number(j.confirme) > 0))).sort((a, b) => Number(a[1].at) - Number(b[1].at));
   return l.length ? { cle: l[0][0], job: l[0][1] } : null;
 }
 // VENDUE AILLEURS ? (preuves seulement) `vendusVinted` : Set des annonces Vinted vendues (prouvées) ; `fiches` :
@@ -31941,6 +31972,8 @@ function faApres(job, r, maintenant) {
   const e = r && typeof r === 'object' ? r : {};
   if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
   if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
+  // (15 déc.) Rangée en BROUILLON sur Vinted (son « Brouillon d'abord ») : jamais « faite » — elle attend SON « Mettre en ligne ».
+  if (e.etat === 'brouillon' && /^\d{4,15}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'brouillon', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
   // Un champ à choisir (rien n'est parti) : SES réponses remplaceront la tâche (faDemande accepte « à choisir »).
   if (e.etat === 'a-choisir') return Object.assign(j, { etat: 'a-choisir', code: 'a-choisir', questions: (Array.isArray(e.questions) ? e.questions : []).slice(0, 10), raison: String(e.raison || '').slice(0, 240) });
   if (e.code === 'deja') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
@@ -31959,11 +31992,13 @@ function faOptions(options, texte, max) {
 }
 // L'issue du DÉPÔT d'une fiche (la ligne du lot `vrmDepotLot.fiches[id]`, écrite par `depotTick`) ⇒ l'issue pour `faApres`.
 // « Publiée » seulement avec l'identifiant rendu par Vinted APRÈS « Publier » ; une coupure pendant ⇒ « pas su », jamais relancée.
-function faDepotIssue(fi) {
+function faDepotIssue(fi, mode) {
   const x = fi && typeof fi === 'object' ? fi : null;
   if (!x) return { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde ton dressing Vinted' };
   const raison = String(x.raison || '').slice(0, 240);
   if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) return { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+  // (15 déc.) Brouillon demandé (`mode`), rangé et relu par son identifiant : « en brouillon » — jamais « en ligne » (pas vu).
+  if (mode === 'brouillon' && x.etape === 'fait' && x.enLigne !== true && /^\d{4,15}$/.test(String(x.draftId || ''))) return { etat: 'brouillon', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) + '/edit' };
   if (x.etape === 'incertain' || x.etape === 'cours' || x.etape === 'fait') return { etat: 'pas-su', raison };
   if (x.etape === 'attente') return { code: 'depot', raison: 'un autre dépôt tournait : la publication repartira' };
   const q = x.question && typeof x.question === 'object' && x.question.champ ? x.question : null;
@@ -32021,7 +32056,7 @@ async function faClorePerdues(ligne, maintenant = Date.now()) {
       issue = a && a.sites && a.sites[j.site] ? a.sites[j.site] : { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde tes annonces sur le site' };
     } else if (j.site === 'vinted' && dep && dep.aussi === cle && Number(dep.lanceLe || 0) >= maj) {
       if (dep.etat === 'cours') continue;                      // le dépôt reprend ici : il finira
-      issue = faDepotIssue(dep.fiches ? dep.fiches[(dep.ids || [])[0]] : null);
+      issue = faDepotIssue(dep.fiches ? dep.fiches[(dep.ids || [])[0]] : null, dep.mode);
     } else if (maintenant - maj > FA_PERDUE_MS) {
       issue = { etat: 'pas-su', code: 'perdue', raison: 'Chrome a arrêté l’extension pendant cette publication : regarde tes annonces sur le site — VRM ne reclique jamais' };
     } else continue;
@@ -32030,6 +32065,39 @@ async function faClorePerdues(ligne, maintenant = Date.now()) {
   }
   if (n) noterDiag('aussi_file_close');
   return n;
+}
+// ══ 5.656 (`publierpret`) « BROUILLON D'ABORD » : SON « Mettre en ligne » touché dans VRM ════════════════════════════════
+// L'app pose `enLigne` (l'heure de SON toucher, porte `peutAgir` ouverte) sur une tâche « brouillon » ; ici, quand le compte
+// de la tâche est celui de l'onglet vinted.fr et qu'aucun dépôt ne tourne : `enLignePris` noté AVANT (jamais deux), puis la
+// mise en ligne existante (`publierBrouillon`, requêtes de la page comme Vintex), dans `avecActionPlein` et ses plafonds.
+// « Faite » seulement avec l'identifiant rendu par Vinted ; un refus est écrit sur la tâche (elle reste « brouillon »), dit.
+// Un toucher de plus de 24 h n'est jamais rejoué.
+async function faEnLigneTick(ligne) {
+  const l = Object.entries(faLigne(ligne).jobs).filter(([, j]) => j.site === 'vinted' && j.etat === 'brouillon' && Number(j.enLigne) > 0 && Number(j.enLigne) > Number(j.enLignePris || 0) && Date.now() - Number(j.enLigne) < 864e5 && /^\d{4,15}$/.test(String(j.id || '')));
+  if (!l.length) return null;
+  const ici = await compteConnecte('www.vinted.fr').catch(() => null);
+  if (!(/^\d{1,20}$/).test(String(ici || ''))) return null;   // aucun compte dans l'onglet : rien
+  const cur = await depotEtat(); if (cur && cur.etat === 'cours') return null;
+  const m = l.find(([, j]) => String(j.compte || '') === String(ici));
+  if (!m) return null;
+  const [cle, j] = m;
+  const pris = await faEcrire(cle, (y) => (y.etat === 'brouillon' && Number(y.enLigne) === Number(j.enLigne) && !(Number(y.enLignePris) >= Number(y.enLigne)) ? Object.assign(y, { enLignePris: Date.now(), raison: '' }) : null));
+  if (pris !== true) return null;
+  let rp = null;
+  _aussiEnVol = true;
+  try { rp = await avecActionPlein('deposer', { uid: String(ici), id: String(j.brouillon), num: j.numero, total: 1 }, () => publierBrouillon({ cmd: 'publierBrouillon', uid: String(ici), draftId: String(j.id), confirme: true, num: j.numero })); }
+  catch (_) { rp = null; } finally { _aussiEnVol = false; }
+  if (rp && rp.accepte === true && rp.etape === 'fait') {
+    const issue = { etat: 'publiee', id: String(rp.itemId || j.id), lien: 'https://www.vinted.fr/items/' + String(rp.itemId || j.id) };
+    try { await noterJournal(String(ici), 'mise_en_ligne', { a: issue.id }); } catch (_) {}
+    await faEcrire(cle, (y) => (y.etat === 'brouillon' ? faApres(y, issue, Date.now()) : null));
+    await prApresTache(Object.assign({}, j, { confirmePar: '' }), issue);
+  } else {
+    const raison = String((rp && rp.raison) || 'Vinted n’a pas répondu clairement : regarde tes brouillons').slice(0, 200);
+    await faEcrire(cle, (y) => (y.etat === 'brouillon' ? Object.assign(y, { raison, maj: Date.now() }) : null));
+  }
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  return { site: 'vinted', enLigne: !!(rp && rp.accepte === true) };
 }
 async function aussiFileTickUn() {
   const moi = await relaisSessionOwner();
@@ -32043,6 +32111,8 @@ async function aussiFileTickUn() {
   await aussiInterrompus();
   const closes = await faClorePerdues(ligne);
   if (closes) { try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {} }
+  // 5.656 : SON « Mettre en ligne » touché dans VRM (extension allumée) sur un brouillon de la file — d'abord, un à la fois.
+  { const e = await faEnLigneTick(ligne); if (e) return e; }
   const attente = Object.values(faLigne(ligne).jobs).filter((j) => j.etat === 'attente');
   if (!attente.length) return closes ? { closes } : { rien: true };
   const jobs0 = await aussiLire(AUSSI_JOBS);
@@ -32051,8 +32121,10 @@ async function aussiFileTickUn() {
   // VENDUE ENTRE-TEMPS ? (preuves seulement : une lecture ratée ⇒ rien ne part, rien n'est annulé)
   const pr = await lireVentesProuvees();
   if (pr.echec) return { saute: 'preuve' };
-  const main = await lireMain(['vrm_fiches_neuves', 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_agent_publier', 'vrm_correspondances', RP_LISTE_CLE]);
+  const main = await lireMain(['vrm_fiches_neuves', 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_agent_publier', 'vrm_correspondances', RP_LISTE_CLE, 'vrm_publier_reglages']);
   if (main === null) return { lu: false };
+  // 5.656 (`publierpret`) : la fiche VUE partout (ce que le panneau a préparé compris) ; pas sue ⇒ rien ne part.
+  { const eff = await fichesEffectivesExt(main.vrm_fiches_neuves || {}); if (eff === null) return { lu: false }; main.vrm_fiches_neuves = eff; }
   let annulees = 0;
   for (const j of attente) {
     const v = faVendue(j, { vendusVinted: pr.vendus, fiches: main.vinted_annonce_numeros || {}, rp: main[RP_LISTE_CLE] }, cleNum);
@@ -32065,6 +32137,7 @@ async function aussiFileTickUn() {
   for (const site of FA_SITES) {
     const p = faProchaine(ligne, site);
     if (!p) continue;
+    if (!(await prTourVenu(p.job))) continue;   // 5.656 : une série accordée au robot, 1 à 3 min au hasard entre deux
     if (site === 'vinted') { const rv = await faVintedTache(p, main); if (rv) return rv; continue; }
     const c = await compteUniqueOnglets(site);
     if (!c.ok) continue;
@@ -32120,6 +32193,7 @@ async function aussiFileTickUn() {
       }
     } finally { _aussiEnVol = false; }
     await faEcrire(p.cle, (x) => faApres(x, r, Date.now()));
+    await prApresTache(p.job, r);
     try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
     return { site, etat: r && r.etat };
   }
@@ -32151,8 +32225,11 @@ async function faVintedTache(p, main) {
   if (l === null) return { lu: false };
   const x = l.find((y) => y.id === String(fiche.id));
   if (!x) return { lu: false };
+  // 5.656 : « Brouillon d'abord » (SON réglage `vrm_publier_reglages.brouillon`, ou la tâche) : la fiche part en BROUILLON.
+  const mode = p.job.mode === 'brouillon' || (main.vrm_publier_reglages && main.vrm_publier_reglages.brouillon === true) ? 'brouillon' : 'publier';
   if (x.depose) {   // déjà sur Vinted (un dépôt d'avant) : jamais un second
-    const r = x.depose === 'en-ligne' && /^\d{4,15}$/.test(String(x.draftId || '')) ? { etat: 'publiee', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) }
+    const r = mode === 'brouillon' && x.depose === 'brouillon' && /^\d{4,15}$/.test(String(x.draftId || '')) ? { etat: 'brouillon', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) + '/edit' }
+      : x.depose === 'en-ligne' && /^\d{4,15}$/.test(String(x.draftId || '')) ? { etat: 'publiee', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) }
       : { code: 'brouillon-arret', raison: 'cette fiche a déjà son brouillon sur Vinted : publie-le depuis tes brouillons — rien n’est reparti' };
     await faEcrire(p.cle, (y) => (y.etat === 'attente' ? faApres(y, r, Date.now()) : null));
     return { site: 'vinted', etat: r.etat || r.code };
@@ -32171,16 +32248,381 @@ async function faVintedTache(p, main) {
   let fi = null;
   try {
     const id = String(fiche.id);
-    const a = { v: 1, uid: String(ici), ids: [id], i: 0, mode: 'publier', etat: 'cours', prochain: Date.now(), lanceLe: Date.now(), aussi: p.cle,
+    const a = { v: 1, uid: String(ici), ids: [id], i: 0, mode, etat: 'cours', prochain: Date.now(), lanceLe: Date.now(), aussi: p.cle,
       reponses: p.job.reponses && typeof p.job.reponses === 'object' ? p.job.reponses : {}, fiches: { [id]: { etape: 'attente', numero: x.numero, titre: x.titre, preuves: {} } } };
     let pose = true; try { await chrome.storage.local.set({ [DEPOT_CLE]: a }); } catch (_) { pose = false; }
     if (!pose) fi = { etape: 'arret', code: 'stockage', raison: RAISON_STOCKAGE };
     else { await depotTick(); try { await _depotChaine; } catch (_) {} const fin = await depotEtat(); fi = fin && fin.aussi === p.cle ? fin.fiches[id] : null; }
   } finally { _aussiEnVol = false; }
-  const r = faDepotIssue(fi);
+  const r = faDepotIssue(fi, mode);
   await faEcrire(p.cle, (y) => faApres(y, r, Date.now()));
+  await prApresTache(p.job, r);
   try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
   return { site: 'vinted', etat: r.etat || r.code };
+}
+// ══ 5.666.0 (`publierpret`, 15 déc. — Julien : « On doit pouvoir sélectionner la catégorie, le prix, absolument tout dans
+// l'extension et dans VRM. Comme ça […] on peut préparer ça à l'avance. Dès qu'on allume l'extension, le robot demande pour
+// publier et on publie. ») ═══ LA FICHE PRÉPARÉE, LE ROBOT QUI DEMANDE ════════════════════════════════════════════════════
+// Règle : src/publier/pretRobot.js (copie empaquetée dans <gardes-app>, jamais réécrite ici).
+//   · UNE FICHE : l'extension n'écrit jamais `main` ; ce que le panneau change entre dans `vrm_fiches_modifs` (comparer-et-
+//     échanger) et la fiche VUE partout — panneau, dépôt Vinted, « Publier aussi », l'app — est `prFicheEffective` (le champ
+//     le plus récent gagne). Une lecture ratée de cette ligne ⇒ rien ne part (jamais une fiche d'avant).
+//   · LE ROBOT DEMANDE : une tâche « pour plus tard » (`attendre`) n'est prise qu'après SON « Publier » au robot, dans l'onglet
+//     du compte voulu ; `prConfirmer` ne touche que les tâches de CE site et CE compte. « Plus tard » ⇒ plus de question
+//     jusqu'à la prochaine ouverture du navigateur (`chrome.storage.session`).
+//   · LA SÉRIE part UNE à la fois, par les chemins existants (dépôt Vinted, « Publier aussi ») et LEURS gardes (compte de
+//     l'onglet, 50/h et SA cadence, une requête à la fois, pause 429/403, arrêt au captcha) ; entre deux, 1 à 3 min au hasard.
+const PR_SERIE = 'vrmRobotPub';
+const PR_PLUS_TARD = 'vrmRobotPubPlusTard';
+// 5.656 (15 déc., Julien : « je vais publier que 1 […] je dis lequel je veux publier ou pas ») : ce qu'il a DÉCOCHÉ dans la
+//   liste du robot reste en attente (rien d'annulé) et n'est pas reproposé avant la prochaine ouverture du navigateur.
+const PR_ECARTES = 'vrmRobotPubEcartes';
+// <robot-ordinateur-regle> 5.656 (Julien : « ça doit être que sur ordi parce que l'extension sur iPhone ne permet pas de
+//   publier ») : le paquet Orion (`__vrmOrionCompat`) ne propose JAMAIS de publier — aucune question, aucune liste, aucun
+//   « Publier » ni « Mettre en ligne » ; un appel quand même est refusé (`telephone`). Le petit panneau (5.655) reste tel quel.
+const prTelephone = () => { try { return globalThis.__vrmOrionCompat === true; } catch (_) { return false; } };
+// </robot-ordinateur-regle>
+const PR_SITES = ['vinted', 'leboncoin', 'vestiaire'];
+async function lireModifsFichesExt() {
+  let r; try { r = await sbGet(`app_data?id=eq.${GARDES_APP.PR_ID}&select=fiches:data->fiches`); } catch (_) { r = null; }
+  if (!Array.isArray(r)) return null;
+  return GARDES_APP.prLigne({ fiches: r[0] && r[0].fiches });
+}
+// Les fiches « En attente » vues à travers ce que le panneau a préparé ; null = pas su (rien ne part).
+async function fichesEffectivesExt(fiches) {
+  const L = await lireModifsFichesExt();
+  return L === null ? null : GARDES_APP.prEffectives(fiches || {}, L);
+}
+async function prSerieLue() { try { const s = (await chrome.storage.local.get(PR_SERIE))[PR_SERIE]; return s && s.v === 1 && Array.isArray(s.cles) ? s : null; } catch (_) { return null; } }
+async function prSeriePoser(s) { try { await chrome.storage.local.set({ [PR_SERIE]: s }); return true; } catch (_) { return false; } }
+// Le tour d'une tâche accordée au robot : jamais deux de suite sans 1 à 3 min au hasard entre elles (sa discrétion).
+async function prTourVenu(job) {
+  if (!job || job.confirmePar !== 'robot') return true;
+  const s = await prSerieLue();
+  if (s && s.pause === true && s.cles.includes(faCle(job.site, job.numero, cleNum))) return false;   // SA pause : rien ne part
+  return !(s && Number(s.prochain) > Date.now());
+}
+// Après chaque tâche de la file : « N° 12 en ligne » sur son iPhone si elle est VUE en ligne (le serveur relit la file :
+// une fois par article et par site), puis, dans une série accordée au robot, le prochain départ AU HASARD par petits groupes
+// (`prProchainDelai` : 60 à 180 s, jamais deux fois le même, une pause de 8 à 15 min après 3 à 5 articles).
+async function prApresTache(job, r) {
+  if (!job) return;
+  if (r && r.etat === 'publiee') prPousserEnLigne(faCle(job.site, job.numero, cleNum));
+  if (job.confirmePar !== 'robot') return;
+  const s = await prSerieLue();
+  if (!s || !s.cles.includes(faCle(job.site, job.numero, cleNum))) return;
+  const d = GARDES_APP.prProchainDelai(s, Math.random);
+  s.prochain = Date.now() + d.ms; s.delais = d.delais; s.groupe = d.groupe; s.dansGroupe = d.dansGroupe; s.long = d.long;
+  s.dernier = { numero: String(job.numero), etat: String((r && (r.etat || r.code)) || ''), at: Date.now() };
+  await prSeriePoser(s);
+}
+function prPousserEnLigne(cle) {
+  (async () => {
+    const t = await authToken().catch(() => null);
+    if (!t || !t.access_token) return;
+    await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${t.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'enligne', cle }), signal: signalDelai(SB_DELAI_ECRITURE_MS) });
+  })().catch(() => {});
+}
+// Le compte de L'ONGLET, vu comme la file le voit (Vinted : l'onglet ; Leboncoin / Vestiaire : le compte ouvert, unique).
+async function prCompteIci(url, tabId) {
+  const p = plateformeDe(url);
+  if (!PR_SITES.includes(p)) return { site: '', compte: '' };
+  if (p === 'vinted') { const o = await compteOngletCapte(url, tabId).catch(() => null); return { site: p, compte: o && /^\d{1,20}$/.test(String(o.id || '')) ? String(o.id) : '' }; }
+  const c = await compteUniqueOnglets(p).catch(() => null);
+  return { site: p, compte: c && c.ok ? String(c.compte) : '' };
+}
+const _prVignettes = new Map();
+async function prVignette(numero) {
+  const k = cleNum(numero);
+  if (!/^[A-Za-z0-9]{1,12}$/.test(k)) return '';
+  if (_prVignettes.has(k)) return _prVignettes.get(k);
+  let r; try { r = await sbGet(`app_data?id=eq.${encodeURIComponent('studio_photos_' + k)}&select=img:data->photos->0->>img`); } catch (_) { r = null; }
+  const img = Array.isArray(r) && r[0] && typeof r[0].img === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(r[0].img) && r[0].img.length < 900000 ? r[0].img : '';
+  if (Array.isArray(r)) { _prVignettes.set(k, img); if (_prVignettes.size > 40) _prVignettes.delete(_prVignettes.keys().next().value); }
+  return img;
+}
+async function prFileLue() {
+  let r; try { r = await sbGet(`app_data?id=eq.${FA_ID}&select=jobs:data->jobs`); } catch (_) { r = null; }
+  return Array.isArray(r) ? faLigne({ jobs: r[0] && r[0].jobs }).jobs : null;
+}
+// LE ROBOT (vrm-capte.js) : ce qui attend SON accord ici, et où en est la série.
+async function prRobotEtat(url, tabId) {
+  const ici = await prCompteIci(url, tabId);
+  if (!ici.site) return { ok: true, site: '', prets: [] };
+  if (prTelephone()) return { ok: true, site: ici.site, compte: ici.compte || '', telephone: true, prets: [], attendent: [], nAttendent: 0, brouillons: [], serie: null };
+  const jobs = await prFileLue();
+  if (jobs === null) return { ok: false, code: 'lecture' };
+  let serie = await prSerieLue();
+  if (serie && (serie.site !== ici.site || String(serie.compte) !== String(ici.compte))) serie = null;
+  const suite = serie ? GARDES_APP.prSerie(jobs, serie.cles) : null;
+  if (serie && suite && (suite.fini || serie.arrete) && Date.now() - Number(serie.finDit || Date.now()) > 10 * 60000) serie = null;
+  if (!ici.compte) return { ok: true, site: ici.site, compte: '', prets: [], serie: null };
+  const l = GARDES_APP.prPretsPour(jobs, ici.site, ici.compte);
+  let plusTard = false; try { const m = (await chrome.storage.session.get(PR_PLUS_TARD))[PR_PLUS_TARD] || {}; plusTard = !!m[ici.site + ':' + ici.compte]; } catch (_) { plusTard = false; }
+  let ecartes = []; try { const m = (await chrome.storage.session.get(PR_ECARTES))[PR_ECARTES] || {}; ecartes = Array.isArray(m[ici.site + ':' + ici.compte]) ? m[ici.site + ':' + ici.compte] : []; } catch (_) { ecartes = []; }
+  let prets = [];
+  // « Fiche prête à 100 % » (`prEtat`) : le robot ne propose QUE les articles « Prête » ; les autres sont comptés et le
+  // premier champ qui manque est nommé (SON geste : le panneau ouvre la fiche sur ce champ).
+  const attendent = [];
+  if (l.length) {
+    const m = await lireMain(['vrm_fiches_neuves']);
+    if (m === null) return { ok: false, code: 'lecture' };
+    const eff = await fichesEffectivesExt(m.vrm_fiches_neuves || {});
+    if (eff === null) return { ok: false, code: 'lecture' };
+    prets = [];
+    for (const { cle, job } of l.slice(0, 30)) {
+      const f = eff[job.brouillon];
+      if (!f || f.retireeAt || cleNum(f.numero) !== cleNum(job.numero)) continue;
+      const e = GARDES_APP.prEtat(f, GARDES_APP.prNPhotos(f), (await prGrillePour(f.categorie)).grille);
+      if (!e.prete) { attendent.push({ id: String(f.id), numero: String(job.numero), premier: e.premier }); continue; }
+      if (ecartes.includes(cle)) continue;   // décoché dans la liste : reste en attente, pas reproposé avant la prochaine ouverture
+      prets.push({ cle, numero: String(job.numero), titre: String(f.titre || '').slice(0, 120), prix: Number(f.prix) > 0 ? Math.round(Number(f.prix) * 100) / 100 : null, photo: prets.length < 3 ? await prVignette(job.numero) : '' });
+    }
+  }
+  // « Brouillon d'abord » : les brouillons rangés sur Vinted pour CE compte, qui attendent SON « Mettre en ligne ».
+  const brouillons = ici.site === 'vinted' ? Object.entries(jobs).filter(([, j]) => j && j.site === 'vinted' && j.etat === 'brouillon' && String(j.compte || '') === String(ici.compte) && /^\d{4,15}$/.test(String(j.id || '')))
+    .slice(0, 20).map(([cle, j]) => ({ cle, numero: String(j.numero), lien: 'https://www.vinted.fr/items/' + String(j.id) + '/edit' })) : [];
+  return { ok: true, site: ici.site, compte: ici.compte, nom: await nomCompteCapte(ici.site, ici.compte).catch(() => ''), prets, attendent: attendent.slice(0, 20), nAttendent: attendent.length, brouillons, plusTard,
+    serie: serie && suite ? { id: serie.id, n: suite.n, enLigne: suite.enLigne, enBrouillon: suite.enBrouillon, enCours: suite.enCours, attente: suite.attente, arretes: suite.arretes, fini: suite.fini, prochain: Number(serie.prochain) || 0, pause: serie.pause === true, arrete: serie.arrete === true, long: serie.long === true } : null };
+}
+// SON « Publier » au robot : les tâches nommées, encore en attente de son accord, pour le compte de l'onglet.
+async function prRobotOui(url, tabId, cles, ecartes) {
+  if (prTelephone()) return { ok: false, code: 'telephone' };
+  const ici = await prCompteIci(url, tabId);
+  if (!ici.site || !ici.compte) return { ok: false, code: 'compte' };
+  const choisies = (Array.isArray(cles) ? cles : []).map(String).filter((c) => /^[\w:.-]{1,80}$/.test(c));
+  if (!choisies.length) return { ok: false, code: 'rien' };
+  let n = 0, voulues = [];
+  const r = await modifierLigneCas(FA_ID, (d) => {
+    const L = faLigne(d);
+    const x = GARDES_APP.prConfirmer(L.jobs, choisies, Date.now(), ici.site, ici.compte);
+    if (!x.ok) { n = 0; return undefined; }
+    n = x.n; voulues = Object.keys(x.jobs).filter((k) => x.jobs[k].confirme && !(L.jobs[k] && L.jobs[k].confirme));
+    return Object.assign({}, d || {}, { v: 1, jobs: x.jobs, at: Date.now() });
+  });
+  if (r !== true || !n) return { ok: false, code: r === null ? 'ecriture' : 'rien' };
+  const id = 'rp' + Date.now().toString(36);
+  await prSeriePoser({ v: 1, id, at: Date.now(), site: ici.site, compte: ici.compte, cles: voulues, prochain: 0 });
+  try { await chrome.storage.session.remove(PR_PLUS_TARD); } catch (_) {}
+  // Les décochées : notées pour CE compte (jamais une choisie), rien d'écrit dans la file — elles restent « en attente ».
+  const dec = (Array.isArray(ecartes) ? ecartes : []).map(String).filter((c) => /^[\w:.-]{1,80}$/.test(c) && !choisies.includes(c));
+  if (dec.length) { try { const m = (await chrome.storage.session.get(PR_ECARTES))[PR_ECARTES] || {}; const k = ici.site + ':' + ici.compte; m[k] = Array.from(new Set([...(Array.isArray(m[k]) ? m[k] : []), ...dec])).slice(-60); await chrome.storage.session.set({ [PR_ECARTES]: m }); } catch (_) {} }
+  try { logActivity(`Robot : « Publier » accordé pour ${n} article${n > 1 ? 's' : ''} sur ${GARDES_APP.NOM_SITE_AUSSI[ici.site] || ici.site}`); } catch (_) {}
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  try { Promise.resolve(aussiFileTick('robot')).catch(() => {}); } catch (_) {}
+  return { ok: true, n, id };
+}
+// La vignette d'UNE ligne de la liste du robot, demandée quand il la déroule (la question n'en porte que 3).
+async function prRobotVignette(numero) {
+  if (prTelephone()) return { ok: false, code: 'telephone' };
+  const n = String(numero || '');
+  if (!/^[A-Za-z0-9]{1,12}$/.test(n)) return { ok: false };
+  return { ok: true, photo: await prVignette(n) };
+}
+async function prRobotPlusTard(url, tabId) {
+  const ici = await prCompteIci(url, tabId);
+  if (!ici.site) return { ok: false };
+  try { const m = (await chrome.storage.session.get(PR_PLUS_TARD))[PR_PLUS_TARD] || {}; m[ici.site + ':' + ici.compte] = Date.now(); await chrome.storage.session.set({ [PR_PLUS_TARD]: m }); } catch (_) { return { ok: false }; }
+  return { ok: true };
+}
+// SA pause / SA reprise / SON arrêt de la série (le robot, le panneau). Pause : rien ne part tant qu'il ne reprend pas.
+// Arrêter : les articles pas encore partis reviennent « en attente de son accord » (rien n'est annulé) ; celui en cours finit.
+async function prRobotPause(url, tabId, pause) {
+  const ici = await prCompteIci(url, tabId);
+  const s = await prSerieLue();
+  if (!s || s.site !== ici.site || String(s.compte) !== String(ici.compte)) return { ok: false, code: 'serie' };
+  s.pause = pause === true;
+  if (!s.pause) { s.prochain = Math.max(Number(s.prochain) || 0, Date.now() + 20000); try { Promise.resolve(aussiFileTick('robot')).catch(() => {}); } catch (_) {} }
+  if (!(await prSeriePoser(s))) return { ok: false, code: 'stockage' };
+  try { logActivity(s.pause ? 'Robot : série en pause (ta demande)' : 'Robot : série reprise (ta demande)'); } catch (_) {}
+  return { ok: true, pause: s.pause };
+}
+async function prRobotArreter(url, tabId) {
+  const ici = await prCompteIci(url, tabId);
+  const s = await prSerieLue();
+  if (!s || s.site !== ici.site || String(s.compte) !== String(ici.compte)) return { ok: false, code: 'serie' };
+  s.pause = true; s.arrete = true;
+  if (!(await prSeriePoser(s))) return { ok: false, code: 'stockage' };
+  let n = 0;
+  const r = await modifierLigneCas(FA_ID, (d) => { const L = faLigne(d); const x = GARDES_APP.prArreter(L.jobs, s.cles, Date.now()); n = x.n; if (!n) return undefined; return Object.assign({}, d || {}, { v: 1, jobs: x.jobs, at: Date.now() }); });
+  if (n && r !== true) return { ok: false, code: 'ecriture' };
+  s.finDit = Date.now(); await prSeriePoser(s);
+  try { logActivity(`Robot : série arrêtée (ta demande) — ${n} article${n > 1 ? 's' : ''} rest${n > 1 ? 'ent' : 'e'} en attente de ton accord`); } catch (_) {}
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  return { ok: true, n };
+}
+// SON « Mettre en ligne » d'un brouillon rangé par la file (« Brouillon d'abord ») : par la mise en ligne existante
+// (`depotPublierUn` : la fiche relue, rien ne manque, son prix mini, `publierBrouillon` par les requêtes de la page comme
+// Vintex), au nom du compte de L'ONGLET. « Faite » seulement avec l'identifiant rendu par Vinted (jamais avant).
+async function prMettreEnLigne(msg, sender) {
+  if (prTelephone()) return { ok: false, code: 'telephone' };
+  const o = ongletCarte(sender);
+  if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
+  if (msg.confirme !== true) return { ok: false, code: 'confirmation' };
+  const ici = await prCompteIci(o.url, sender && sender.tab ? sender.tab.id : null);
+  if (!ici.compte) return { ok: false, code: 'compte' };
+  const jobs = await prFileLue();
+  if (jobs === null) return { ok: false, code: 'lecture' };
+  const cle = String(msg.cle || '');
+  const j = jobs[cle];
+  if (!j || j.site !== 'vinted' || j.etat !== 'brouillon') return { ok: false, code: 'pas-brouillon' };
+  if (String(j.compte || '') !== String(ici.compte)) return { ok: false, code: 'autre-compte' };
+  const r = await depotPublierUn({ id: j.brouillon, confirme: true, sansPrixMini: msg.sansPrixMini === true }, sender && sender.tab ? sender : { tab: { url: o.url } });
+  if (!r || r.ok !== true) return { ok: false, code: String((r && r.code) || 'sans-reponse'), raison: String((r && r.raison) || '').slice(0, 240) };
+  const issue = { etat: 'publiee', id: String(r.itemId), lien: 'https://www.vinted.fr/items/' + String(r.itemId) };
+  await faEcrire(cle, (y) => (y.etat === 'brouillon' ? faApres(y, issue, Date.now()) : null));
+  await prApresTache(Object.assign({}, j, { confirmePar: '' }), issue);
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  return { ok: true, numero: String(j.numero), lien: issue.lien };
+}
+// Le robot suit la série : son tour venu, la suivante part (le tick garde toutes ses portes) ; la fin est notée une fois.
+async function prRobotSuivre(url, tabId) {
+  const e = await prRobotEtat(url, tabId);
+  if (e && e.serie && !e.serie.fini && !(e.serie.prochain > Date.now())) { try { Promise.resolve(aussiFileTick('robot')).catch(() => {}); } catch (_) {} }
+  if (e && e.serie && e.serie.fini) { const s = await prSerieLue(); if (s && s.id === e.serie.id && !s.finDit) { s.finDit = Date.now(); await prSeriePoser(s); } }
+  return e;
+}
+// ── LE PANNEAU : LA MÊME FICHE QUE VRM ─────────────────────────────────────────────────────────────────────────────────
+// Les articles « En attente » (N° donné, pas encore en ligne), vus à travers la ligne des modifs, avec ce qui manque pour
+// Vinted et l'état de leurs tâches. Rien d'inventé : une lecture ratée ⇒ `ok: false` (le panneau dit « pas su »).
+async function prListe(msg, sender) {
+  const o = ongletCarte(sender);
+  const ici = o ? await prCompteIci(o.url, sender && sender.tab ? sender.tab.id : null) : { site: '', compte: '' };
+  const m = await lireMain(['vrm_fiches_neuves']);
+  if (m === null) return { ok: false, code: 'lecture' };
+  const eff = await fichesEffectivesExt(m.vrm_fiches_neuves || {});
+  if (eff === null) return { ok: false, code: 'lecture' };
+  const jobs = await prFileLue();
+  if (jobs === null) return { ok: false, code: 'lecture' };
+  const out = [];
+  for (const f of Object.values(eff)) {
+    if (!f || typeof f !== 'object' || f.retireeAt || !/^[\w-]{1,40}$/.test(String(f.id || '')) || !String(f.numero || '').trim()) continue;
+    if (f.origine && f.origine !== 'en-attente') continue;
+    if (f.vinted && f.vinted.publieAt) continue;
+    const n = f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0;
+    const taches = {};
+    for (const s of PR_SITES) { const j = jobs[faCle(s, f.numero, cleNum)]; if (j && j.etat !== 'annule') taches[s] = { cle: faCle(s, f.numero, cleNum), etat: j.etat, attendre: j.attendre === true, confirme: Number(j.confirme) > 0, raison: String(j.raison || '').slice(0, 200), lien: String(j.lien || '').slice(0, 300), questions: prQuestions(j) }; }
+    if (Object.values(taches).some((t) => t.etat === 'fait')) continue;   // (une tâche « brouillon » reste ici : SON « Mettre en ligne »)
+    const gr = await prGrillePour(f.categorie);   // la grille servie par Vinted pour SA catégorie (pas lue ⇒ null)
+    out.push({ id: String(f.id), numero: String(f.numero).slice(0, 12), nPhotos: n, creeAt: String(f.creeAt || ''),
+      champs: { titre: String(f.titre || ''), description: String(f.description || ''), categorie: String(f.categorie || ''), marque: String(f.marque || ''), modele: String(f.modele || ''), taille: String(f.taille || ''),
+        etat: String(f.etat || ''), couleurs: Array.isArray(f.couleurs) ? f.couleurs.slice(0, 2) : [f.couleur, f.couleur2].filter(Boolean), matieres: Array.isArray(f.matieres) ? f.matieres.slice(0, 1) : [], colis: String(f.colis || ''),
+        prix: Number(f.prix) > 0 ? Number(f.prix) : null, min: String(f.min || '') },
+      manque: GARDES_APP.manquesDepot(f, n, 'publier', gr.grille).manque, etat: GARDES_APP.prEtat(f, n, gr.grille),
+      grille: { cat: gr.cat, etat: gr.cat ? GARDES_APP.grilleEtat(gr.grille) : 'categorie', tailles: gr.grille ? gr.grille.options.map((o) => o.t).slice(0, 300) : [] }, taches });
+  }
+  out.sort((a, b) => String(b.creeAt).localeCompare(String(a.creeAt)));
+  for (const x of out.slice(0, 12)) x.photo = await prVignette(x.numero);
+  return { ok: true, site: ici.site, compte: ici.compte, articles: out.slice(0, 60) };
+}
+// 5.656 (« toutes les catégories, jamais deviné ») : la GRILLE de tailles servie par Vinted pour la catégorie d'une fiche
+//   (le chemin EXACT d'une catégorie finale du catalogue capté ⇒ son identifiant) : la grille apprise sur cet ordinateur,
+//   sinon celle publiée dans VRM (`vinted_tailles_{id}`). Rend { cat, grille } — grille null = pas encore lue (jamais un
+//   mot du chemin) ; cat '' = catégorie absente du catalogue (à choisir dans l'arbre).
+async function prGrillePour(categorie) {
+  const nc = (x) => libFiche(String(x == null ? '' : x).replace(/›/g, '>').replace(/\s*>\s*/g, ' > '));   // « › » = « > » (src/publier/categoriesVinted.js `normCategorie`)
+  const ch = nc(categorie);
+  if (!ch) return { cat: '', grille: null };
+  try { await chargerCataloguesPlateformes(); } catch (_) {}
+  const feuille = feuillesCatalogueVinted(_catVinted).find(([, c]) => nc(c) === ch);
+  if (!feuille) return { cat: '', grille: null };
+  const cat = feuille[0];
+  let st = null; try { st = (await chrome.storage.local.get(TAILLES_VU))[TAILLES_VU] || null; } catch (_) {}
+  const c = st && st[cat];
+  if (c && (c.sansTaille === true || (Array.isArray(c.options) && c.options.length))) return { cat, grille: { options: (c.options || []).map((o) => ({ id: Number(o.id), t: String(o.t) })), sansTaille: c.sansTaille === true } };
+  let r; try { r = await sbGet(`app_data?id=eq.vinted_tailles_${encodeURIComponent(cat)}&select=o:data->options,s:data->sansTaille`); } catch (_) { r = null; }
+  const x = Array.isArray(r) && r[0];
+  if (x && (x.s === true || (Array.isArray(x.o) && x.o.length))) return { cat, grille: { options: (Array.isArray(x.o) ? x.o : []).filter((o) => o && typeof o.t === 'string').map((o) => ({ id: Number(o.id), t: String(o.t) })), sansTaille: x.s === true } };
+  return { cat, grille: null };
+}
+// Le panneau : la grille de la catégorie choisie ; `lire` (SON toucher « Lire les tailles de Vinted ») la fait LIRE par la
+//   page « Vendre » de l'onglet de travail (`grilleTailles` : une lecture, aucune écriture chez Vinted), compte de l'onglet.
+async function prGrille(msg, sender) {
+  if (prTelephone()) return { ok: false, code: 'telephone' };
+  const g0 = await prGrillePour(String((msg && msg.categorie) || '').slice(0, 300));
+  if (!g0.cat) return { ok: true, cat: '', grille: null, etat: 'categorie' };
+  if (g0.grille || msg.lire !== true) return { ok: true, cat: g0.cat, grille: g0.grille, etat: GARDES_APP.grilleEtat(g0.grille) };
+  const o = ongletCarte(sender);
+  if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', etat: 'pas-lue' };
+  const ici = await prCompteIci(o.url, sender && sender.tab ? sender.tab.id : null);
+  if (!ici.compte) return { ok: false, code: 'compte', etat: 'pas-lue' };
+  const acc = await compteDe(ici.compte); if (!acc) return { ok: false, code: 'compte', etat: 'pas-lue' };
+  const g = await grilleTailles(ici.compte, acc, g0.cat, {});
+  if (!g || g.raison) return { ok: false, code: 'lecture', raison: String((g && g.raison) || '').slice(0, 200), etat: 'pas-lue' };
+  const grille = { options: (g.options || []).map((x) => ({ id: Number(x.id), t: String(x.t) })), sansTaille: g.sansTaille === true };
+  return { ok: true, cat: g0.cat, grille, etat: GARDES_APP.grilleEtat(grille) };
+}
+// Les questions d'une tâche « un champ à choisir » que le panneau sait poser : celles qui portent une LISTE de choix servie
+// par le site (catégorie Leboncoin, Vestiaire…). La réponse ne vaut que si elle est dans cette liste (`prReponsesSures`).
+const prCleRep = (q) => (q.site ? q.site + '|' + q.champ : q.champ);
+function prQuestions(j) {
+  if (!j || j.etat !== 'a-choisir' || !Array.isArray(j.questions)) return [];
+  return j.questions.filter((q) => q && q.champ && Array.isArray(q.choix) && q.choix.length && q.raison !== 'marques-vc-pas-lues').slice(0, 5)
+    .map((q) => ({ cle: prCleRep(q), champ: String(q.champ).slice(0, 30), site: String(q.site || '').slice(0, 20), choix: q.choix.filter((c) => typeof c === 'string').slice(0, 80).map((c) => c.slice(0, 120)) }));
+}
+function prReponsesSures(j, rep) {
+  const out = {}; const qs = prQuestions(j);
+  for (const q of qs) { const v = rep && typeof rep === 'object' ? rep[q.cle] : undefined; if (typeof v === 'string' && q.choix.includes(v)) out[q.cle] = v; }
+  return out;
+}
+// SA saisie dans le panneau : un ou plusieurs champs de la fiche (comparer-et-échanger) ; la fiche relue est rendue.
+async function prModifierFiche(msg) {
+  const id = String((msg && msg.id) || '');
+  const m = await lireMain(['vrm_fiches_neuves']);
+  if (m === null) return { ok: false, code: 'lecture' };
+  const f0 = (m.vrm_fiches_neuves || {})[id];
+  if (!f0 || f0.retireeAt) return { ok: false, code: 'fiche' };
+  let refus = '';
+  const r = await modifierLigneCas(GARDES_APP.PR_ID, (d) => { const x = GARDES_APP.prModifier(d, id, msg.champs, Date.now()); if (!x.ok) { refus = x.code + (x.champ ? ':' + x.champ : ''); return undefined; } return Object.assign({}, d || {}, { v: 1, fiches: x.ligne.fiches, at: Date.now() }); });
+  if (refus) return { ok: false, code: refus };
+  if (r !== true) return { ok: false, code: 'ecriture' };
+  try { notifierApp({ type: 'maj', quoi: 'fichemodif' }); } catch (_) {}
+  return { ok: true };
+}
+// La catégorie, dans l'ARBRE SERVI PAR VINTED (`vinted_catalogue`, capté sur ses pages) : les enfants d'un chemin, ou une
+// recherche dans les catégories finales. Catalogue absent ⇒ `ok: false` (le panneau le dit ; rien n'est inventé).
+async function prCategories(msg) {
+  try { await chargerCataloguesPlateformes(); } catch (_) {}
+  const cat = _catVinted;
+  if (!cat || !Array.isArray(cat.catalogs)) return { ok: false, code: 'catalogue' };
+  const q = String((msg && msg.q) || '').trim();
+  if (q.length >= 2) {
+    const mots = libFiche(q).split(' ').filter(Boolean);
+    const l = feuillesCatalogueVinted(cat).filter(([, ch]) => { const c = libFiche(ch); return mots.every((w) => c.includes(w)); }).slice(0, 40);
+    return { ok: true, q, feuilles: l.map(([id, ch]) => ({ id, chemin: ch })) };
+  }
+  const chemin = (Array.isArray(msg && msg.chemin) ? msg.chemin : []).map((x) => String(x)).slice(0, 6);
+  let noeuds = cat.catalogs;
+  for (const t of chemin) { const n = (noeuds || []).find((c) => c && String(c.title || '').replace(/\s+/g, ' ').trim() === t); if (!n || !Array.isArray(n.catalogs)) return { ok: true, chemin: [], noeuds: cat.catalogs.map((c) => ({ titre: String(c.title || '').trim(), feuille: !(Array.isArray(c.catalogs) && c.catalogs.length) })).filter((x) => x.titre) }; noeuds = n.catalogs; }
+  return { ok: true, chemin, noeuds: (noeuds || []).map((c) => ({ titre: String((c && c.title) || '').replace(/\s+/g, ' ').trim(), feuille: !(c && Array.isArray(c.catalogs) && c.catalogs.length) })).filter((x) => x.titre).slice(0, 200) };
+}
+// SON « Publier » dans le panneau (le site et le compte de L'ONGLET) : maintenant (l'extension est allumée : elle part, son
+// toucher) ou « Plus tard » (le robot redemandera). Une tâche active pour ce site et ce N° ⇒ refus (jamais deux).
+async function prPublierPanneau(msg, sender) {
+  if (prTelephone()) return { ok: false, code: 'telephone' };
+  const o = ongletCarte(sender);
+  if (!o || o.fenetre) return { ok: false, code: 'onglet' };
+  const ici = await prCompteIci(o.url, sender && sender.tab ? sender.tab.id : null);
+  if (!ici.site) return { ok: false, code: 'onglet' };
+  if (!ici.compte) return { ok: false, code: 'compte' };
+  if (msg.confirme !== true) return { ok: false, code: 'confirmation' };
+  const id = String(msg.id || '');
+  const m = await lireMain(['vrm_fiches_neuves']);
+  if (m === null) return { ok: false, code: 'lecture' };
+  const eff = await fichesEffectivesExt(m.vrm_fiches_neuves || {});
+  if (eff === null) return { ok: false, code: 'lecture' };
+  const f = eff[id];
+  if (!f || f.retireeAt) return { ok: false, code: 'fiche' };
+  const maintenant = msg.quand === 'maintenant';
+  let refus = '';
+  // « Un champ à choisir » : SES réponses (dans la liste servie par le site seulement) s'ajoutent à celles déjà posées.
+  const r = await modifierLigneCas(FA_ID, (d) => { const L = faLigne(d); const p = L.jobs[faCle(ici.site, f.numero, cleNum)]; const rep = Object.assign({}, (p && p.etat === 'a-choisir' && p.reponses) || {}, prReponsesSures(p, msg.reponses)); const x = faDemande({ site: ici.site, brouillon: id, numero: f.numero, compte: ici.compte, reponses: rep, ...(maintenant ? {} : { attendre: true }) }, L, Date.now(), cleNum); if (!x.ok) { refus = x.code; return undefined; } L.jobs[x.cle] = x.job; return Object.assign({}, d || {}, { v: 1, jobs: L.jobs, at: Date.now() }); });
+  if (refus) return { ok: false, code: refus };
+  if (r !== true) return { ok: false, code: 'ecriture' };
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  if (maintenant) { try { Promise.resolve(aussiFileTick('panneau')).catch(() => {}); } catch (_) {} }
+  return { ok: true, site: ici.site, quand: maintenant ? 'maintenant' : 'robot' };
 }
 async function publierAussiStop() {
   const jobs = await aussiLire(AUSSI_JOBS);
@@ -47260,6 +47702,10 @@ var __gardesApp = (() => {
     LIGNE_PROGRAMME: () => LIGNE_PROGRAMME,
     NOM_SITE_AUSSI: () => NOM_SITE_AUSSI,
     PCT_AUSSI: () => PCT_AUSSI,
+    PR_CHAMPS: () => PR_CHAMPS,
+    PR_COLIS: () => PR_COLIS,
+    PR_ID: () => PR_ID,
+    PR_ORDRE: () => PR_ORDRE,
     RAISONS_SAUT: () => RAISONS_SAUT,
     RF_CODES_ARRET: () => RF_CODES_ARRET,
     RF_ECART_MIN: () => RF_ECART_MIN,
@@ -47280,6 +47726,7 @@ var __gardesApp = (() => {
     feuilleAussi: () => feuilleAussi,
     ficheArticle: () => ficheArticle,
     friseAussi: () => friseAussi,
+    grilleEtat: () => grilleEtat,
     indexAttentes: () => indexAttentes,
     lancerPermis: () => lancerPermis,
     lienAnnonce: () => lienAnnonce,
@@ -47300,6 +47747,22 @@ var __gardesApp = (() => {
     pointureExacte: () => pointureExacte,
     poserSourceVend: () => poserSourceVend,
     pourquoiAnnonce: () => pourquoiAnnonce,
+    prArreter: () => prArreter,
+    prAttend: () => prAttend,
+    prAvecDescriptionType: () => prAvecDescriptionType,
+    prConfirmer: () => prConfirmer,
+    prDescriptionType: () => prDescriptionType,
+    prEffectives: () => prEffectives,
+    prEtat: () => prEtat,
+    prFicheEffective: () => prFicheEffective,
+    prLigne: () => prLigne,
+    prModifier: () => prModifier,
+    prNPhotos: () => prNPhotos,
+    prPoserDescriptionType: () => prPoserDescriptionType,
+    prPretsPour: () => prPretsPour,
+    prProchainDelai: () => prProchainDelai,
+    prSerie: () => prSerie,
+    prValeur: () => prValeur,
     prendreDepart: () => prendreDepart,
     prixAussi: () => prixAussi,
     problemesAnnonce: () => problemesAnnonce,
@@ -47315,6 +47778,7 @@ var __gardesApp = (() => {
     rfLue: () => rfLue,
     rfPhrases: () => rfPhrases,
     rfSuivante: () => rfSuivante,
+    tailleOk: () => tailleOk,
     validerAutoFavoris: () => validerAutoFavoris,
     validerReglagesFavoris: () => validerReglagesFavoris
   });
@@ -47342,10 +47806,10 @@ var __gardesApp = (() => {
 
   // src/numeroEcrit.js
   var cleNumero = (v2) => {
-    let s = String(v2 == null ? "" : v2).trim().toUpperCase().replace(/[\s\-_.]/g, "");
-    if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
-    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
-    return s;
+    let s2 = String(v2 == null ? "" : v2).trim().toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
+    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s2;
   };
   var NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
   var MARQUE = /(?:^|[^0-9A-Za-zÀ-ÿ])(N\s?[°º]|No\.?(?=\s?[:#]?\s?(?:VRM[-\s]?)?[A-Za-z]{0,3}\d)|R[ée]f\.?|#)/gi;
@@ -47570,7 +48034,7 @@ var __gardesApp = (() => {
   var NOMS_SITES = { vinted: "Vinted", leboncoin: "Leboncoin", lbc: "Leboncoin", vestiaire: "Vestiaire", ebay: "eBay" };
   var nomSite = (site) => NOMS_SITES[site] || "Vinted";
   var estLbc = (site) => site === "leboncoin" || site === "lbc";
-  var normaliser = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[‘’ʼ]/g, "'").toLowerCase().replace(/\s+/g, " ");
+  var normaliser = (s2) => String(s2 == null ? "" : s2).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[‘’ʼ]/g, "'").toLowerCase().replace(/\s+/g, " ");
   var NEGATION = /(?:\bpas\b|\bjamais\b|\bsans\b|\bni\b|\baucun(?:e)?\b|\bn'(?:accepte|utilise|ai|est)\b|\bne\b[^.!?,;]{0,20}$)[^.!?,;]{0,22}$/;
   var nie = (t, i) => NEGATION.test(t.slice(Math.max(0, i - 30), i));
   function trouver(t, re, avecNegation = true) {
@@ -47935,7 +48399,7 @@ var __gardesApp = (() => {
     const f = FORMES.find((x) => x.v === forme) || FORMES[0];
     return f.f(n);
   }
-  var esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  var esc = (s2) => String(s2).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   var MOTIFS = {
     numero: (c) => `N\\s?°\\s?${c}`,
     diese: (c) => `#${c}`,
@@ -48334,10 +48798,10 @@ ${lettre[1]}`;
   }
   var PARTS = ["salut", "entree", "corps", "avant", "offre", "detail", "fin", "ponct"];
   function phraseDe(b, idx, langue) {
-    const [s, e, c, a, o, d, f, p0] = PARTS.map((k, i) => b[k][idx[i]]);
+    const [s2, e, c, a, o, d, f, p0] = PARTS.map((k, i) => b[k][idx[i]]);
     const maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
     const fr = langue === "fr", p = !fr && p0 === " !" ? "!" : p0;
-    const tete = p0 === "." ? `${s}, ${e}` : `${s}${fr ? " !" : "!"} ${maj(e)}`;
+    const tete = p0 === "." ? `${s2}, ${e}` : `${s2}${fr ? " !" : "!"} ${maj(e)}`;
     const o2 = langue === "de" || /^I /.test(o) ? o : o.replace(/^./, (x) => x.toLowerCase());
     return `${tete}, ${c}. ${a}, ${o2} ${d}. ${maj(f)}${p}`.replace(/\s+/g, " ").trim();
   }
@@ -48388,11 +48852,11 @@ ${lettre[1]}`;
     const maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
     const out = [], vus = /* @__PURE__ */ new Set();
     for (let essai = 0; out.length < n && essai < n * 20; essai++) {
-      const [s, e, c, a, f, p0] = PARTS_SANS.map((k) => b[k][tirer(b[k].length)]);
+      const [s2, e, c, a, f, p0] = PARTS_SANS.map((k) => b[k][tirer(b[k].length)]);
       let iP = tirer(pl.length);
       for (let k = 0; vus.has(iP) && k < pl.length; k++) iP = (iP + 1) % pl.length;
       const fr = L2 === "fr", p = !fr && p0 === " !" ? "!" : p0;
-      const tete = p0 === "." ? `${s}, ${e}` : `${s}${fr ? " !" : "!"} ${maj(e)}`;
+      const tete = p0 === "." ? `${s2}, ${e}` : `${s2}${fr ? " !" : "!"} ${maj(e)}`;
       const plus = L2 === "de" || /^I /.test(pl[iP]) ? pl[iP] : pl[iP].replace(/^./, (x) => x.toLowerCase());
       const t = `${tete}, ${c}. ${a}, ${plus}. ${maj(f)}${p}`.replace(/\s+/g, " ").trim();
       if (ANNONCE_OFFRE.test(t) || out.includes(t)) continue;
@@ -48464,9 +48928,9 @@ ${lettre[1]}`;
   var AUTO_PREMIER_MS = [2e4, 6e4];
   var AUTO_CAPTURE_MAX_MS = 2 * 36e5;
   var entier = (v2, min, max, msg) => {
-    const s = String(v2 ?? "").trim();
-    if (!/^\d{1,5}$/.test(s) || Number(s) < min || Number(s) > max) throw Error(msg);
-    return Number(s);
+    const s2 = String(v2 ?? "").trim();
+    if (!/^\d{1,5}$/.test(s2) || Number(s2) < min || Number(s2) > max) throw Error(msg);
+    return Number(s2);
   };
   function validerAutoFavoris(a = {}) {
     if (!a || typeof a !== "object" || Array.isArray(a)) throw Error("Réglages du mode automatique invalides.");
@@ -48508,7 +48972,7 @@ ${lettre[1]}`;
     Loisirs: Object.freeze({ id: "24", sous: Object.freeze({ "Livres": "27", "Jeux & Jouets": "41", "Loisirs créatifs": "88", "Sport & Plein air": "29" }) })
   });
   var lbcSousCategories = () => {
-    const l = Object.entries(LBC_RUBRIQUES).flatMap(([r, x]) => Object.keys(x.sous).map((s) => ({ rubrique: r, sous: s, id: x.sous[s] })));
+    const l = Object.entries(LBC_RUBRIQUES).flatMap(([r, x]) => Object.keys(x.sous).map((s2) => ({ rubrique: r, sous: s2, id: x.sous[s2] })));
     return l.map((x) => ({ ...x, cle: l.filter((y) => y.sous === x.sous).length > 1 ? `${x.rubrique} › ${x.sous}` : x.sous, ambigu: l.filter((y) => y.sous === x.sous).length > 1 }));
   };
   var LBC_VALEURS = Object.freeze({
@@ -48834,8 +49298,8 @@ ${lettre[1]}`;
         const c = chercheExact(choixDe("vestiaire", "categorie", ctx), x.vestiaire.categorie);
         if (c) v2.categorie = c;
         ctx.categorie = c || t && t.vc.categorie || "";
-        const s = chercheExact(choixDe("vestiaire", "sous", ctx), x.vestiaire.sous);
-        if (s) v2.sous = s;
+        const s2 = chercheExact(choixDe("vestiaire", "sous", ctx), x.vestiaire.sous);
+        if (s2) v2.sous = s2;
         if (Object.keys(v2).length) e.vestiaire = v2;
       }
       if (x.ebay && typeof x.ebay === "object" && /^\d{1,9}$/.test(str2(x.ebay.id))) e.ebay = { id: str2(x.ebay.id), nom: str2(x.ebay.nom).slice(0, 80), chemin: str2(x.ebay.chemin).slice(0, 200) };
@@ -48995,7 +49459,7 @@ ${lettre[1]}`;
     vcMarques: "vc_catalogue · deposit_brands (28 oct. 2026), vérifiée pour les marques de ton stock"
   });
   var LBC_MARQUES_CHAUSSURES = Object.freeze("A Bathing Ape (BAPE)|Abercrombie & Fitch|Accessoires|Accessorize|AC/DC|Acne Studios|Adidas|Aerosoles|Aigle|Aigner|Airstep|Akira|Aldi|Aldo|Alex|Alexander McQueen|Allsaints|Alma en Pena|Alohas|Alpe|Alpina|Alpinestars|Amazon|Amisu|Anaki|AND1|Andre|Animal|Anna Field|Apart|A.P.C.|Apple|Ara|Arena|Ariane|Arizona|Arket|Armani|Artengo|A.S.98|Ash|Asics|ASOS|Atlas|Atmosphere|Autre|Avenue|Azzaro|Ba&sh|Babolat|Balenciaga|Bally|Balmain|Balzac Paris|Banned|Barbie|Barbour|Barker|Bata|BCBGMAXAZRIA|Belle Women|Bellissima|Belstaff|Ben Sherman|Bench|Benetton|Bensimon|Berluti|Bershka|Bestelle|Betty Barclay|Bexley|Bianca|Bianco|Bikkembergs|Bimba y Lola|Birkenstock|Bisgaard|Björn Borg|Blauer|Blend|Blink|Bloch|Blue Motion|BMW|Bobbies|Bocage|Boden|Bodyflirt|Bogner|Bonita|Bonprix|Bons Baisers de Paname|Boohoo|Bottega Veneta|B.P.C|Brax|Bronx|Brooks|Bruno Banani|Bruno Premi|Buffalo|Bugatti|Bullboxer|Bunker|Burberry|Burton|Butterfly|By Far|C&A|Cafénoir|Calvin Klein|Camel Active|Camp David|Camper|Canda|Caprice|Carel Paris|Caroll|Carrera|Carvela|Casa|Casadei|Castaner|Caterpillar|Catwalk|Cayler & Sons|Céline|Celio|Cesare Paciotti|Champion|Chanel|Charles Jourdan|Chiara Ferragni|Chie Mihara|Chiemsee|Chloé|Christian Louboutin|Church's|Cinque|Clae|Clarks|Claudia Ghizzani|Claudie Pierlot|Clergerie|Clockhouse|Closed|CMP|Coach|Collection|Colloseum|Colmar|Columbia|Comma|Comme des garçons|Comptoir des Cotonniers|Converse|Coolway|Coq Sportif|COS|Cosmoparis|Cox|Crane|Creeks|Crivit|Crocs|Cross|Cube|Cypres|Dainese|Damart|Daniel Hechter|D.A.T.E.|Daytona|DC Shoes|Decathlon|Deerberg|Deichmann|Demonia|Depeche|Derby|Desigual|Diadora|Diamant|Dickies|Diesel|Digel|Dior|Disney|Diverse|DKNY|Dkode|Dockers|Dogo|Dolce Vita|Dolce & Gabbana|Dolomite|Donna|Donna Carolina|Donnay|Doodogs|Dorothee Schumacher|Dorothy Perkins|Dr. Scholl's|Dr. Martens|Dsquared2|Dune|Dunlop|DVS|Ecco|Ed Hardy|edc|Eddie Bauer|Eden|Ego|El Naturalista|Element|Elite|Ella|Ella Cruz|Elle|Ellesse|Eltern|EMP|Emporio Armani|EMU|Engbers|Engelbert Strauss|Eram|Ernstings Family|Escada|Esmara|Espadrilles|Esprit|Etnies|Even&Odd|Evita|Fabiani|Faguo|Faith|Fantasy|Fashion Nova|Fashy|Felmini|Fendi|FILA|Find|Finsbury|Firefly|Fischer|Fitflop|Five|Flamenco|Floris van Bommel|Fly|Fly London|Footjoy|Forever 21|Fornarina|Fratelli Rossetti|Fred|Fred de la Bretoniere|Fred Perry|Freeflex|Free Lance|French Connection|Fresh|Friis & Company|Frye|Furla|Gaastra|Gabor|Gadea|Gaimo|Galliano|Ganni|GANT|Garcia|Geox|Gerry Weber|Gianmarco Lorenzi|Gianni|Gianni Gregori|Gianvito Rossi|Giesswein|Gina|Gina Benotti|Gino Rossi|Gino Ventori|Giorgio|Gios Eppo|Giuseppe Zanotti|Givenchy|Glamorous|Globe|Goby|Gola|Golden Goose|Goodyear|Graceland|Grendha|Görtz|G-Star|Gucci|Gudrun Sjöden|Guess|Haglöfs|Hailys|Haix|Hallhuber|Hanna White|Hanwag|Harley Davidson|Havaianas|Head|Heelys|Heine|Helen Billkrantz|Helly Hansen|Hermès|Hess Natur|Högl|High Colorado|Hilfiger Denim|HIP|Hippie|Hirsch|Hispanitas|Hi-Tec|HKM|H&M|Hogan|Hoka One One|Hollister|Hotic|HUB|Hudson|Hugo|Hugo Boss|Hummel|Hunkemöller|Hunter|Hush|Hush Puppies|Icepeak|Ideal|Ikks|Ilse Jacobsen|Impressionen|Inblu|Indigo|Infinity|Inuikii|Inuovo|Ipanema|IRO|Iron Fist|Irregular Choice|Isabel Marant|Isotoner|Italia|Jack|Jack & Jones|Jack Wolfskin|Jacquemus|Jana|Jane|Jane Klain|Janet D.|Janet & Janet|JB Martin|Jeffrey Campbell|Jennifer|Jennika|Jessica|Jette Joop|Jil Sander|Jimmy Choo|J.M. Weston|Joe Sanchez|John Baner|Jonak|Joop!|Jordan|Josef Seibel|Juicy Couture|Juliet|Jumelles|Jumex|Justfab|K1X|K2|Kalenji|Kamik|Kangaroos|Kanna|Kappa|Karen Millen|Karhu|Karl Kani|Karl Lagerfeld|Karrimor|Kate Spade|Kayla|Kazar|Keds|Keen|Kempa|Kennel & Schmenger|Kenneth Cole|Kenzo|Kiabi|Kickers|Killah|Killstar|Kiomi|Kipsta|Klett|KMB|Konstantin Starke|K-Swiss|Kurt Geiger|L.A. Gear|La Martina|La Sportiva|La Strada|Lacoste|Lands' End|Lanvin|Lascana|Lasocki|L'atelier Tropezien|Laura|Laura Biagiotti|Laura Vita|Laurel|Lavorazione Artigiana|Le Coq Sportif|Lemaitre|Les Tropéziennes|Le Temps Des Cerises|Levi's|Lico|Lidl|Liebeskind|Linea|Liu Jo|Livergy|LK Bennett|Lloyd|Lodi|Loding|Lola|Lola Cruz|Lolita|Look|Lorenzo|Louis Vuitton|Lowa|Lurchi|Madeleine|Magnum|Maison Martin Margiela|Maje|Mammut|Manas|Manfield|Mango|Manguun|Manolo Blahnik|Marc Cain|Marc O´Polo|Marc Jacobs|Marco Tozzi|Maripe|Mark Adam|Marni|Massimo Dutti|Max|Max Mara|Mckinley|MCM|Meindl|Melissa|Mellow Yellow|Melrose|Melvin & Hamilton|Menbur|Mephisto|Merrell|Mexx|Michael Kors|Milano|Millet|Minelli|Minnetonka|Mint&Berry|Miss Sixty|Missoni|Miu Miu|Mizuno|Mjus|Méliné|Moda|Mode|Moncler|Monki|Monoprix|Moon|Moon Boot|More&More|Moschino|Musier|Mustang|NA-KD|Napapijri|Natura|Natural World|Naturalizer|Navy|Navyboot|Nebulus|Neosens|Nero Giardini|Never 2 Hot|New Look|New Rock|New Yorker|New Balance|Newfeel|Next|Nike|Nina|Nina Fiarucci|Nine West|Nitro|Northwave|Nubikk|Oasis|Office|O'Neill|Only|Original Vintage|Orsay|Otto|Otto Kern|Ovyé|Oxford|Oxitaly|Oxypas|Oysho|P448|Pablo|Palladium|Panama Jack|Paraboot|Parfois|Pataugas|Patrick|Paul Green|Paul Smith|Pedro Miralles|Pepe Jeans|Perlato|Peter Hahn|Peter Kaiser|Petrol|Philippe Model|Philipp Plein|Pieces|Pier One|Pierre Cardin|Pikolinos|Pimkie|Pleaser|Poelman|Pollini|Pons Quintana|Prada|Premium|Pretty Ballerinas|Primark|Pro Touch|Progetto|Project|Promod|Public Desire|Pull & Bear|Puma|Pura Lopez|Quechua|Queentina|Quicksilver|Raid|Ralph Lauren|RAS|RAW|Rebel|Red Wing|Redskins|Reebok|Reef|Refresh|Regatta|Remonte|Rene Lezard|Repetto|Replay|Reserved|Reusch|Richmond|Richter|Rick Owens|Ricosta|Rieker|River Island|Roberto Cavalli|Rocket Dog|Rockport|Roger Vivier|Rohde|Roland|Romika|Rossignol|Rouje|Route 66|Roxy|Ruby|Rundholz|Rylko|Sacha|Salamander|Salewa|Salomon|Salvatore Ferragamo|Sam|Sandro|San Marina|Santoni|Saucony|Scapa|Scholl|Scotch & Soda|Scott|Sebago|See by Chloé|Selected|Sendra|Sergio Todzi|Sergio Rossi|Sezane|Sheego|Shimano|Sixtyseven|Skechers|Sketchers|Slazenger|Snipes|Snoopy|Soccx|S.Oliver|Sorel|Sparco|Stella Mccartney|Stephane Kélian|Steve Madden|Stradivarius|Street|Street One|Strellson|Strenesse|Stuart Weitzman|Style|Super Mode|Superdry|Superfit|Superga|Superstar|Supra|Supreme|Swarovski|Tally Weijl|Tamaris|Taylor|Tbs|Tchibo|Tchibo TCM|Tecnica|Ted Baker|Teva|Tex|The Art Company|The North Face|The Kooples|Think!|Tiger|Timberland|Tod's|Tom Tailor|Tom Ford|Tommy Hilfiger|Toms|Toni Pons|Topshop|Tory Burch|Tosca Blu|Trippen|True Religion|Truffle|Trussardi|TUK|Tulipano|Ugg|Ulla Popken|Umbro|Uncle Sam|Under Armour|Undercover|Underground|Unikat|Unisa|United Nude|Unützer|Urban Classics|U.S. Polo Assn.|Uterque|Uvex|Vagabond|Valentino|Valentino Garavani|Valleverde|Vanessa Bruno|Vanessa Wu|Vans|Vanucci|Varese|Vaude|Veja|Venezia|Venice Beach|Venturini|Vera Gomma|Vera Pelle|Vero Cuoio|Vero Moda|Versace|Via|Via Milano|Via Uno|Vibram|Vic Matié|Victoria|Victoria Delef|Victory|Viking|Viktory|Vince|Vince Camuto|Vitaform|Viva|Vivobarefoot|Voltan|VTY|Walbusch|Waldläufer|Walkmaxx|Walter Steiger|Waschbär|Werner Kern|Weston|Wilson|Windsor|Wolky|Wonders|Woody|Woolrich|Wrangler|Y-3|Yeezy|Yellow Cab|Yessica|Yonex|Young Spirit|Yourturn|Yves Saint Laurent|Zadig & Voltaire|Zalando|Zanon & Zago|Zara|Zebra|Zign|Zinda|Zumba".split("|"));
-  var L = (s) => Object.freeze(s.split("|"));
+  var L = (s2) => Object.freeze(s2.split("|"));
   var VC_DEPOT = Object.freeze({
     "Mode femme": Object.freeze({
       "Accessoires": L("Carrés|Ceintures|Chapeaux|Foulards|Gants|Lunettes|Montres|Petite maroquinerie|Portefeuilles"),
@@ -49121,8 +49585,8 @@ ${lettre[1]}`;
     const cat = CAT_VC[c.famille];
     if (v2.univers && cat && VC_DEPOT[v2.univers][cat]) v2.categorie = cat;
     else d.push("categorie");
-    const s = SOUS_VC[c.type];
-    if (v2.categorie && s && chercheExact2(VC_DEPOT[v2.univers][v2.categorie], s)) v2.sous = chercheExact2(VC_DEPOT[v2.univers][v2.categorie], s);
+    const s2 = SOUS_VC[c.type];
+    if (v2.categorie && s2 && chercheExact2(VC_DEPOT[v2.univers][v2.categorie], s2)) v2.sous = chercheExact2(VC_DEPOT[v2.univers][v2.categorie], s2);
     else d.push("sous");
     return { valeurs: v2, demandes: d };
   }
@@ -49166,10 +49630,10 @@ ${lettre[1]}`;
   var PHOTOS_MAX2 = 10;
   var NUM_OK2 = /^[A-Z]{0,3}\d{1,6}$/;
   var cleNumero2 = (v2) => {
-    let s = str5(v2).toUpperCase().replace(/[\s\-_.]/g, "");
-    if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
-    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
-    return s;
+    let s2 = str5(v2).toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
+    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s2;
   };
   var CHAMPS_VINTED = Object.freeze(["size", "condition", "color", "brand"]);
   var idVinted = (v2) => /^\d{1,12}$/.test(str5(v2));
@@ -49210,8 +49674,8 @@ ${lettre[1]}`;
         if (u) v2.univers = u;
         const ca = chercheExact2(choixVc("categorie", { univers: u || vcDepuisVrm(k).valeurs?.univers }), vc.categorie);
         if (ca) v2.categorie = ca;
-        const s = chercheExact2(choixVc("sous", { univers: u || (vcDepuisVrm(k).valeurs || {}).univers, categorie: ca || (vcDepuisVrm(k).valeurs || {}).categorie }), vc.sous);
-        if (s) v2.sous = s;
+        const s2 = chercheExact2(choixVc("sous", { univers: u || (vcDepuisVrm(k).valeurs || {}).univers, categorie: ca || (vcDepuisVrm(k).valeurs || {}).categorie }), vc.sous);
+        if (s2) v2.sous = s2;
         if (Object.keys(v2).length) e.vestiaire = v2;
       }
       const lb = obj(x.leboncoin);
@@ -49264,53 +49728,53 @@ ${lettre[1]}`;
     const lu = { categorie: [], partielle: [], marque: [], pointure: [], taille: [], etat: [], couleurs: [], matieres: [], titre: [], description: [], photos: [] };
     const inconnues = [];
     for (const x of ann) {
-      const s = x.site;
-      const d = s === "vinted" ? obj(L2.vinted[String(x.id)]) : s === "ebay" ? obj(L2.ebay[String(x.id)]) : s === "leboncoin" ? obj(L2.leboncoin[String(x.id)]) : null;
-      if (s === "vinted") {
+      const s2 = x.site;
+      const d = s2 === "vinted" ? obj(L2.vinted[String(x.id)]) : s2 === "ebay" ? obj(L2.ebay[String(x.id)]) : s2 === "leboncoin" ? obj(L2.leboncoin[String(x.id)]) : null;
+      if (s2 === "vinted") {
         const codes = d && obj(d.codes);
         const r = codes ? depuisVinted(codes.catalog_id) : null;
-        if (r && r.cle) lu.categorie.push({ v: r.cle, de: s });
-        else if (r && r.inconnue) inconnues.push(s + ":" + r.inconnue);
-        if (d && str5(d.couleur)) lu.couleurs.push({ v: str5(d.couleur).split(/\s*[/,]\s*/).filter(Boolean), de: s });
+        if (r && r.cle) lu.categorie.push({ v: r.cle, de: s2 });
+        else if (r && r.inconnue) inconnues.push(s2 + ":" + r.inconnue);
+        if (d && str5(d.couleur)) lu.couleurs.push({ v: str5(d.couleur).split(/\s*[/,]\s*/).filter(Boolean), de: s2 });
         else if (codes && Array.isArray(codes.color_ids) && codes.color_ids.length && obj(lectures.couleursVinted)) {
           const noms = codes.color_ids.map((id) => str5(lectures.couleursVinted[String(id)]));
-          if (noms.every(Boolean)) lu.couleurs.push({ v: noms, de: s });
+          if (noms.every(Boolean)) lu.couleurs.push({ v: noms, de: s2 });
         }
-        if (d && str5(d.description)) lu.description.push({ v: str5(d.description), de: s });
-        if (d && arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map((p) => typeof p === "string" ? p : p && p.url).filter((u) => /^https:\/\//.test(str5(u)) || /^brouillon:/.test(str5(article && article.cle)) && /^data:image\/(jpeg|png|webp);base64,/.test(str5(u))), de: s });
+        if (d && str5(d.description)) lu.description.push({ v: str5(d.description), de: s2 });
+        if (d && arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map((p) => typeof p === "string" ? p : p && p.url).filter((u) => /^https:\/\//.test(str5(u)) || /^brouillon:/.test(str5(article && article.cle)) && /^data:image\/(jpeg|png|webp);base64,/.test(str5(u))), de: s2 });
       }
-      if (s === "ebay" && d) {
+      if (s2 === "ebay" && d) {
         const r = depuisEbay(d.categoryName);
-        if (r && r.cle) lu.categorie.push({ v: r.cle, de: s });
+        if (r && r.cle) lu.categorie.push({ v: r.cle, de: s2 });
         else if (r && r.horsTable) inconnues.push("ebay:" + r.horsTable.slice(0, 60));
         const sp = obj(d.specifics) || {};
         const premier = (k) => {
           const v2 = sp[k];
           return str5(Array.isArray(v2) ? v2[0] : v2);
         };
-        if (premier("Marque")) lu.marque.push({ v: premier("Marque"), de: s });
-        if (pointureEU(premier("Pointure EU"))) lu.pointure.push({ v: pointureEU(premier("Pointure EU")), de: s });
-        if (premier("Couleur")) lu.couleurs.push({ v: [premier("Couleur")], de: s });
+        if (premier("Marque")) lu.marque.push({ v: premier("Marque"), de: s2 });
+        if (pointureEU(premier("Pointure EU"))) lu.pointure.push({ v: pointureEU(premier("Pointure EU")), de: s2 });
+        if (premier("Couleur")) lu.couleurs.push({ v: [premier("Couleur")], de: s2 });
         const mat = premier("Matière") || premier("Matière extérieure") || premier("Matière de la tige");
-        if (mat) lu.matieres.push({ v: [mat], de: s });
-        if (etatDepuisEbay(d.condition)) lu.etat.push({ v: etatDepuisEbay(d.condition), de: s });
-        if (str5(d.description)) lu.description.push({ v: str5(d.description), de: s });
-        if (arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map(str5).filter((u) => /^https:\/\//.test(u)), de: s });
+        if (mat) lu.matieres.push({ v: [mat], de: s2 });
+        if (etatDepuisEbay(d.condition)) lu.etat.push({ v: etatDepuisEbay(d.condition), de: s2 });
+        if (str5(d.description)) lu.description.push({ v: str5(d.description), de: s2 });
+        if (arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map(str5).filter((u) => /^https:\/\//.test(u)), de: s2 });
       }
-      if (s === "leboncoin" && d) {
+      if (s2 === "leboncoin" && d) {
         const r = depuisLeboncoin(d.category);
-        if (r && r.candidates) lu.partielle.push({ famille: r.famille, candidates: r.candidates, de: s });
-        if (str5(d.body)) lu.description.push({ v: str5(d.body), de: s });
+        if (r && r.candidates) lu.partielle.push({ famille: r.famille, candidates: r.candidates, de: s2 });
+        if (str5(d.body)) lu.description.push({ v: str5(d.body), de: s2 });
         const im = arr(d.images).map((p) => typeof p === "string" ? p : p && p.url).filter((u) => /^https:\/\//.test(str5(u)));
-        if (im.length) lu.photos.push({ v: im, de: s });
+        if (im.length) lu.photos.push({ v: im, de: s2 });
       }
-      if (str5(x.marque)) lu.marque.push({ v: str5(x.marque), de: s });
+      if (str5(x.marque)) lu.marque.push({ v: str5(x.marque), de: s2 });
       const pt = pointureEU(x.taille);
-      if (pt) lu.pointure.push({ v: pt, de: s });
-      else if (str5(x.taille)) lu.taille.push({ v: str5(x.taille), de: s });
-      if (etatNeutre(x.condition)) lu.etat.push({ v: etatNeutre(x.condition), de: s });
-      if (str5(x.titre)) lu.titre.push({ v: str5(x.titre), de: s });
-      if (str5(x.photo)) lu.photos.push({ v: [str5(x.photo)], de: s + "-vignette" });
+      if (pt) lu.pointure.push({ v: pt, de: s2 });
+      else if (str5(x.taille)) lu.taille.push({ v: str5(x.taille), de: s2 });
+      if (etatNeutre(x.condition)) lu.etat.push({ v: etatNeutre(x.condition), de: s2 });
+      if (str5(x.titre)) lu.titre.push({ v: str5(x.titre), de: s2 });
+      if (str5(x.photo)) lu.photos.push({ v: [str5(x.photo)], de: s2 + "-vignette" });
     }
     const champs = {};
     const conflits = {};
@@ -49569,11 +50033,11 @@ ${lettre[1]}`;
   }
   function titrePour(site, t) {
     const max = TITRE_MAX2[site] || 80;
-    const s = str5(t).replace(/\s+/g, " ");
-    if (s.length <= max) return s;
-    const c = s.slice(0, max + 1);
+    const s2 = str5(t).replace(/\s+/g, " ");
+    if (s2.length <= max) return s2;
+    const c = s2.slice(0, max + 1);
     const i = c.lastIndexOf(" ");
-    return (i > 20 ? c.slice(0, i) : s.slice(0, max)).trim();
+    return (i > 20 ? c.slice(0, i) : s2.slice(0, max)).trim();
   }
   var refVrm = (n) => `Réf. VRM-${n}`;
   function envoiPour(fiche, plan, ctx = {}) {
@@ -49694,17 +50158,17 @@ ${lettre[1]}`;
   var obj2 = (v2) => v2 && typeof v2 === "object" && !Array.isArray(v2) ? v2 : null;
   var NUM_OK3 = /^[A-Z]{0,3}\d{1,6}$/;
   var cleNumero3 = (v2) => {
-    let s = str6(v2).toUpperCase().replace(/[\s\-_.]/g, "");
-    if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
-    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
-    return s;
+    let s2 = str6(v2).toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
+    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s2;
   };
   var SITES_AUSSI = Object.freeze(["leboncoin", "vestiaire"]);
   var PCT_AUSSI = Object.freeze([0, 5, 10, 15, 20]);
   var NOM_SITE_AUSSI = Object.freeze({ leboncoin: "Leboncoin", vestiaire: "Vestiaire Collective", vinted: "Vinted" });
   function pointureExacte(t) {
-    const s = str6(t).replace(/\s+/g, " ");
-    const m = /^(?:EU ?)?(\d{2}(?:[.,]5)?)(?: ?EU)?$/i.exec(s);
+    const s2 = str6(t).replace(/\s+/g, " ");
+    const m = /^(?:EU ?)?(\d{2}(?:[.,]5)?)(?: ?EU)?$/i.exec(s2);
     if (!m) return null;
     const p = pointureEU(m[1]);
     if (!p) return null;
@@ -49756,16 +50220,16 @@ ${lettre[1]}`;
       achat: Number(e.achat) > 0 ? Number(e.achat) : null
     } };
   }
-  function articleDe(s) {
+  function articleDe(s2) {
     return {
       article: {
-        cle: (s.brouillon ? "brouillon:" : "vinted:") + s.id,
-        numero: s.numero,
-        prix: s.prix,
-        prixMini: s.prixMini,
-        annonces: [{ site: "vinted", id: s.id, etat: "enligne", titre: s.titre, photo: "", marque: s.marque, taille: s.pointure || s.taille, condition: s.etat }]
+        cle: (s2.brouillon ? "brouillon:" : "vinted:") + s2.id,
+        numero: s2.numero,
+        prix: s2.prix,
+        prixMini: s2.prixMini,
+        annonces: [{ site: "vinted", id: s2.id, etat: "enligne", titre: s2.titre, photo: "", marque: s2.marque, taille: s2.pointure || s2.taille, condition: s2.etat }]
       },
-      lectures: { vinted: { [s.id]: { codes: s.catalogId ? { catalog_id: s.catalogId } : {}, description: s.description, photos: s.photos.slice(), couleur: s.couleur } } }
+      lectures: { vinted: { [s2.id]: { codes: s2.catalogId ? { catalog_id: s2.catalogId } : {}, description: s2.description, photos: s2.photos.slice(), couleur: s2.couleur } } }
     };
   }
   function reponsesAgent(rep) {
@@ -49779,26 +50243,26 @@ ${lettre[1]}`;
   function feuilleAussi(entree, ctx = {}) {
     const s0 = sourceAussi(entree);
     if (!s0.ok) return { ok: false, code: s0.code, sites: {}, pret: false };
-    const s = s0.source;
+    const s2 = s0.source;
     const sites = arr2(ctx.sites).filter((x) => SITES_AUSSI.includes(x));
-    if (!sites.length) return { ok: false, code: "site", source: s, sites: {}, pret: false };
-    const { article, lectures } = articleDe(s);
+    if (!sites.length) return { ok: false, code: "site", source: s2, sites: {}, pret: false };
+    const { article, lectures } = articleDe(s2);
     let memoire = ctx.memoire || null;
     const f0 = ficheArticle(article, lectures, memoire);
     const repL = reponsesAgent(ctx.reponses);
     if (repL.length) memoire = retenirReponses(memoire, f0, repL);
     const fiche = ficheArticle(article, lectures, memoire);
-    const out = { ok: true, source: s, memoire, sites: {}, pret: true };
-    const pl = obj2(ctx.plancher) && Number(ctx.plancher.valeur) > 0 ? { valeur: Number(ctx.plancher.valeur), de: str6(ctx.plancher.de) } : plancherAussi(s.prixMini, s.achat);
+    const out = { ok: true, source: s2, memoire, sites: {}, pret: true };
+    const pl = obj2(ctx.plancher) && Number(ctx.plancher.valeur) > 0 ? { valeur: Number(ctx.plancher.valeur), de: str6(ctx.plancher.de) } : plancherAussi(s2.prixMini, s2.achat);
     for (const site of sites) {
-      const r = feuilleSite(site, s, fiche, memoire, ctx, pl);
+      const r = feuilleSite(site, s2, fiche, memoire, ctx, pl);
       out.sites[site] = r;
       if (r.etat !== "pret") out.pret = false;
     }
     return out;
   }
-  function feuilleSite(site, s, fiche, memoire, ctx, pl) {
-    const res = { site, etat: "pret", lignes: [], photos: s.photos.slice(0, PHOTOS_MAX2), photosEnTrop: Math.max(0, s.photos.length - PHOTOS_MAX2), prix: null, envoi: null, attendu: null, refus: null };
+  function feuilleSite(site, s2, fiche, memoire, ctx, pl) {
+    const res = { site, etat: "pret", lignes: [], photos: s2.photos.slice(0, PHOTOS_MAX2), photosEnTrop: Math.max(0, s2.photos.length - PHOTOS_MAX2), prix: null, envoi: null, attendu: null, refus: null };
     const deja = obj2(ctx.deja) ? ctx.deja[site] : null;
     if (deja && deja !== true && obj2(deja) && (str6(deja.id) || deja.vu)) {
       res.etat = "deja";
@@ -49817,18 +50281,18 @@ ${lettre[1]}`;
       return res;
     }
     const v2 = plan.valeurs;
-    const questions = arr2(plan.questions).map((q) => ({ ...q, bloque: q.bloque || (q.champ === "marque" && !!s.marque || q.champ === "couleur" && !!s.couleur) }));
-    if (site === "vestiaire" && s.marque && !questions.some((q) => q.champ === "marque")) {
+    const questions = arr2(plan.questions).map((q) => ({ ...q, bloque: q.bloque || (q.champ === "marque" && !!s2.marque || q.champ === "couleur" && !!s2.couleur) }));
+    if (site === "vestiaire" && s2.marque && !questions.some((q) => q.champ === "marque")) {
       const mv = obj2(ctx.marqueVc);
       if (!mv || mv.etat === "pas-su") questions.push({ champ: "marque", site, choix: [], bloque: true, raison: "marques-vc-pas-lues" });
       else if (mv.etat === "listee" && str6(mv.valeur)) v2.marque = str6(mv.valeur);
       else {
         res.etat = "refus";
-        res.refus = { code: "marque-hors-liste", marque: s.marque, bannie: mv.etat === "bannie" };
+        res.refus = { code: "marque-hors-liste", marque: s2.marque, bannie: mv.etat === "bannie" };
         return res;
       }
     }
-    if (site === "vestiaire" && !s.marque) questions.push({ champ: "marque", site, choix: [], bloque: true, raison: "marque-pas-lue" });
+    if (site === "vestiaire" && !s2.marque) questions.push({ champ: "marque", site, choix: [], bloque: true, raison: "marque-pas-lue" });
     const C2 = fiche.champs.categorie ? CATEGORIES_VRM[fiche.champs.categorie.v] : null;
     const chaussure = !C2 || C2.famille === "chaussures";
     const pointureFiche = fiche.champs.pointure ? fiche.champs.pointure.v : null;
@@ -49849,30 +50313,30 @@ ${lettre[1]}`;
       });
     };
     const pct = obj2(ctx.pct) ? Number(ctx.pct[site] || 0) : 0;
-    const px = prixAussi(s.prix, pct, pl);
-    const titre = titrePour(site, s.titre);
-    ligne("titre", s.titre, titre, titre !== s.titre ? { coupe: true } : {});
+    const px = prixAussi(s2.prix, pct, pl);
+    const titre = titrePour(site, s2.titre);
+    ligne("titre", s2.titre, titre, titre !== s2.titre ? { coupe: true } : {});
     const env = envoiPour(fiche, { ...plan, etat: "pret" }, {});
     const description = env && env.msg && env.msg.fiche ? env.msg.fiche.description : "";
-    ligne("description", s.description, description, { ref: refVrm(s.numero) });
+    ligne("description", s2.description, description, { ref: refVrm(s2.numero) });
     const chemin = cheminVinted(fiche.champs.categorie && fiche.champs.categorie.v) || "";
     if (site === "leboncoin") {
       ligne("categorie", chemin, v2.rubrique && v2.sousNom ? `${v2.rubrique} › ${v2.sousNom}` : "");
       if (aChoisir("univers") || v2.univers) ligne("univers", "", v2.univers || "");
       if (aChoisir("type") || v2.type) ligne("type", "", v2.type || "");
-      if (s.marque || aChoisir("marque")) ligne("marque", s.marque, v2.marque || "");
-      ligne("taille", s.taille, v2.taille || "");
-      ligne("etat", s.etat, v2.etat || "");
-      if (s.couleur || aChoisir("couleur")) ligne("couleur", s.couleur, v2.couleur || "");
+      if (s2.marque || aChoisir("marque")) ligne("marque", s2.marque, v2.marque || "");
+      ligne("taille", s2.taille, v2.taille || "");
+      ligne("etat", s2.etat, v2.etat || "");
+      if (s2.couleur || aChoisir("couleur")) ligne("couleur", s2.couleur, v2.couleur || "");
     } else {
       ligne("categorie", chemin, v2.univers && v2.categorie && v2.sous ? `${v2.univers} › ${v2.categorie} › ${v2.sous}` : "");
-      ligne("marque", s.marque, v2.marque || "");
-      ligne("taille", s.taille, v2.taille || "");
-      ligne("etat", s.etat, v2.etat || "");
+      ligne("marque", s2.marque, v2.marque || "");
+      ligne("taille", s2.taille, v2.taille || "");
+      ligne("etat", s2.etat, v2.etat || "");
     }
-    res.prix = { vinted: s.prix, pct: px.ok ? px.pct : pct, site: px.ok ? px.prix : null, arrondi: !!px.arrondi, plancher: pl, code: px.ok ? "" : px.code };
-    res.lignes.push({ champ: "prix", vinted: s.prix == null ? "" : String(s.prix), site: px.ok ? String(px.prix) : "", etat: px.ok ? "ok" : "a-choisir", ...px.ok ? {} : { raison: px.code, ...px.plancher ? { plancher: px.plancher.valeur } : {} } });
-    res.lignes.push({ champ: "photos", vinted: String(s.photos.length), site: String(res.photos.length), etat: res.photos.length ? "ok" : "a-choisir", ...res.photosEnTrop ? { enTrop: res.photosEnTrop } : {} });
+    res.prix = { vinted: s2.prix, pct: px.ok ? px.pct : pct, site: px.ok ? px.prix : null, arrondi: !!px.arrondi, plancher: pl, code: px.ok ? "" : px.code };
+    res.lignes.push({ champ: "prix", vinted: s2.prix == null ? "" : String(s2.prix), site: px.ok ? String(px.prix) : "", etat: px.ok ? "ok" : "a-choisir", ...px.ok ? {} : { raison: px.code, ...px.plancher ? { plancher: px.plancher.valeur } : {} } });
+    res.lignes.push({ champ: "photos", vinted: String(s2.photos.length), site: String(res.photos.length), etat: res.photos.length ? "ok" : "a-choisir", ...res.photosEnTrop ? { enTrop: res.photosEnTrop } : {} });
     res.questions = bloquantes.map((q) => ({ champ: q.champ, site: q.site || "", choix: arr2(q.choix).slice(0, 120), raison: q.raison || "" }));
     if (res.lignes.some((l) => l.etat !== "ok") || bloquantes.length || plan.etat !== "pret" && !(plan.etat === "refus" && site === "vestiaire")) {
       res.etat = "a-choisir";
@@ -50049,7 +50513,7 @@ ${lettre[1]}`;
 
   // src/depot/regles.js
   var str8 = (v2) => String(v2 == null ? "" : v2).trim();
-  var plat = (s) => str8(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
+  var plat = (s2) => str8(s2).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
   var PHOTOS_DEPOT_MAX = 20;
   var DESCRIPTION_DEPOT_MIN = 5;
   var COLIS_DEPOT = Object.freeze({ petit: 1, moyen: 2, grand: 3 });
@@ -50084,7 +50548,15 @@ ${lettre[1]}`;
     }
     return { photos: out, erreur: "" };
   }
-  function manquesDepot(fiche, nPhotos, mode = "publier") {
+  var grilleEtat = (g) => g && g.sansTaille === true ? "sans" : g && Array.isArray(g.options) && g.options.length ? "lue" : "pas-lue";
+  function tailleOk(fiche, grille) {
+    const t = str8(fiche && fiche.taille);
+    const e = grilleEtat(grille);
+    if (e === "sans") return true;
+    if (e === "lue") return !!t && grille.options.some((o) => o && plat(o.t) === plat(t));
+    return !!t;
+  }
+  function manquesDepot(fiche, nPhotos, mode = "publier", grille = null) {
     const f = fiche || {};
     const m = [];
     const desc = String(f.description == null ? "" : f.description).replace(/\r/g, "").trim();
@@ -50096,7 +50568,8 @@ ${desc}`);
       description: desc.length >= DESCRIPTION_DEPOT_MIN && !variablesRestantes(desc).length,
       categorie: !!str8(f.categorie),
       marque: !!str8(f.marque),
-      taille: !!str8(f.taille),
+      taille: tailleOk(f, grille),
+      // (15 déc.) la grille servie par Vinted pour SA catégorie (`grilleEtat`), jamais un mot du chemin
       etat: ETATS_DEPOT.some((e) => plat(e) === plat(f.etat)),
       couleurs: couleursDe(f).length > 0,
       colis: Object.prototype.hasOwnProperty.call(COLIS_DEPOT, str8(f.colis)),
@@ -50156,53 +50629,53 @@ ${desc}`);
     const n = Number(x);
     return Number.isSafeInteger(n) && n > 0 ? n : 0;
   };
-  var rfActive = (s) => !!s && ["annonce", "cours", "arret"].includes(s.etat);
-  function rfLue(s) {
-    if (!s || typeof s !== "object" || s.v !== 1 || !["annonce", "cours", "arret", "fini"].includes(s.etat)) return null;
-    const total = rfEnt(s.total), faits = Math.min(rfEnt(s.faits), Math.max(total, rfEnt(s.faits)));
+  var rfActive = (s2) => !!s2 && ["annonce", "cours", "arret"].includes(s2.etat);
+  function rfLue(s2) {
+    if (!s2 || typeof s2 !== "object" || s2.v !== 1 || !["annonce", "cours", "arret", "fini"].includes(s2.etat)) return null;
+    const total = rfEnt(s2.total), faits = Math.min(rfEnt(s2.faits), Math.max(total, rfEnt(s2.faits)));
     return {
       v: 1,
-      id: String(s.id || "").replace(/[^\w-]/g, "").slice(0, 24),
-      debut: rfEnt(s.debut),
+      id: String(s2.id || "").replace(/[^\w-]/g, "").slice(0, 24),
+      debut: rfEnt(s2.debut),
       total: Math.max(total, faits),
       faits,
-      messages: rfEnt(s.messages),
-      lots: rfEnt(s.lots),
-      lotPour: String(s.lotPour == null ? "" : s.lotPour).replace(/[\u0000-\u001f<>]/g, "").slice(0, 40),
-      sautes: rfEnt(s.sautes),
-      etat: s.etat,
-      code: s.etat === "arret" && RF_CODES_ARRET.includes(s.code) ? s.code : "",
-      jusqua: rfEnt(s.jusqua),
-      premier: rfEnt(s.premier),
-      n: rfEnt(s.n),
-      at: rfEnt(s.at)
+      messages: rfEnt(s2.messages),
+      lots: rfEnt(s2.lots),
+      lotPour: String(s2.lotPour == null ? "" : s2.lotPour).replace(/[\u0000-\u001f<>]/g, "").slice(0, 40),
+      sautes: rfEnt(s2.sautes),
+      etat: s2.etat,
+      code: s2.etat === "arret" && RF_CODES_ARRET.includes(s2.code) ? s2.code : "",
+      jusqua: rfEnt(s2.jusqua),
+      premier: rfEnt(s2.premier),
+      n: rfEnt(s2.n),
+      at: rfEnt(s2.at)
     };
   }
   function rfSuivante(avant, ev, maintenant) {
     const t = Number(maintenant) || 0;
-    let s = rfLue(avant);
-    if (s && (s.etat === "fini" && t - s.at > RF_FINI_GARDE_MS || t - s.at > RF_VIE_MS)) s = null;
+    let s2 = rfLue(avant);
+    if (s2 && (s2.etat === "fini" && t - s2.at > RF_FINI_GARDE_MS || t - s2.at > RF_VIE_MS)) s2 = null;
     const pose = (x) => Object.assign({}, x, { n: (x.n || 0) + 1, at: t });
     const neuve = (total, premier) => ({ v: 1, id: "s" + t.toString(36), debut: t, total, faits: 0, messages: 0, lots: 0, lotPour: "", sautes: 0, etat: "annonce", code: "", jusqua: 0, premier: rfEnt(premier), n: 0, at: t });
     const q = ev && ev.quoi;
     if (q === "tour") {
-      if (ev.aVenir == null || !Number.isSafeInteger(Number(ev.aVenir)) || Number(ev.aVenir) < 0) return s === null && avant ? null : avant;
+      if (ev.aVenir == null || !Number.isSafeInteger(Number(ev.aVenir)) || Number(ev.aVenir) < 0) return s2 === null && avant ? null : avant;
       const a = Number(ev.aVenir);
       const p0 = rfEnt(ev.premierA);
       if (a > 0) {
-        if (!rfActive(s)) return pose(neuve(a, p0));
-        const total = Math.max(s.total, s.faits + s.sautes + a);
-        const etat = s.etat === "arret" ? s.faits ? "cours" : "annonce" : s.etat;
-        const premier = !s.faits && !s.premier && p0 ? p0 : s.premier;
-        if (total === s.total && etat === s.etat && premier === s.premier) return avant;
-        return pose(Object.assign({}, s, { total, etat, premier, code: etat === "arret" ? s.code : "", jusqua: etat === "arret" ? s.jusqua : 0 }));
+        if (!rfActive(s2)) return pose(neuve(a, p0));
+        const total = Math.max(s2.total, s2.faits + s2.sautes + a);
+        const etat = s2.etat === "arret" ? s2.faits ? "cours" : "annonce" : s2.etat;
+        const premier = !s2.faits && !s2.premier && p0 ? p0 : s2.premier;
+        if (total === s2.total && etat === s2.etat && premier === s2.premier) return avant;
+        return pose(Object.assign({}, s2, { total, etat, premier, code: etat === "arret" ? s2.code : "", jusqua: etat === "arret" ? s2.jusqua : 0 }));
       }
-      if (!rfActive(s)) return s === null && avant ? null : avant;
-      return pose(Object.assign({}, s, { etat: "fini", code: "", jusqua: 0, sautes: Math.max(s.sautes, s.total - s.faits) }));
+      if (!rfActive(s2)) return s2 === null && avant ? null : avant;
+      return pose(Object.assign({}, s2, { etat: "fini", code: "", jusqua: 0, sautes: Math.max(s2.sautes, s2.total - s2.faits) }));
     }
     if (q === "envoye") {
       const c = Math.max(1, rfEnt(ev.couverts));
-      const base = rfActive(s) ? s : neuve(c);
+      const base = rfActive(s2) ? s2 : neuve(c);
       const total = Math.max(base.total, base.faits + c);
       const lot = ev.lot && typeof ev.lot === "object";
       return pose(Object.assign({}, base, {
@@ -50217,39 +50690,39 @@ ${desc}`);
       }));
     }
     if (q === "saute") {
-      if (!rfActive(s)) return avant;
-      return pose(Object.assign({}, s, { sautes: Math.min(s.sautes + 1, Math.max(0, s.total - s.faits)), etat: s.faits ? "cours" : s.etat === "arret" ? "annonce" : s.etat, code: "", jusqua: 0 }));
+      if (!rfActive(s2)) return avant;
+      return pose(Object.assign({}, s2, { sautes: Math.min(s2.sautes + 1, Math.max(0, s2.total - s2.faits)), etat: s2.faits ? "cours" : s2.etat === "arret" ? "annonce" : s2.etat, code: "", jusqua: 0 }));
     }
     if (q === "arret") {
-      if (!rfActive(s) || !RF_CODES_ARRET.includes(ev.code)) return avant;
+      if (!rfActive(s2) || !RF_CODES_ARRET.includes(ev.code)) return avant;
       const jusqua = rfEnt(ev.jusqua);
-      if (s.etat === "arret" && s.code === ev.code && s.jusqua === jusqua) return avant;
-      return pose(Object.assign({}, s, { etat: "arret", code: ev.code, jusqua }));
+      if (s2.etat === "arret" && s2.code === ev.code && s2.jusqua === jusqua) return avant;
+      return pose(Object.assign({}, s2, { etat: "arret", code: ev.code, jusqua }));
     }
-    if (q === "eteint") return rfActive(s) ? pose(Object.assign({}, s, { etat: "arret", code: "eteint", jusqua: 0 })) : avant;
+    if (q === "eteint") return rfActive(s2) ? pose(Object.assign({}, s2, { etat: "arret", code: "eteint", jusqua: 0 })) : avant;
     return avant;
   }
   function rfPhrases(serie, maintenant) {
-    const s = rfLue(serie);
-    if (!s) return null;
-    if (s.etat === "annonce") {
-      const d = s.premier ? { d: s.premier } : null;
-      const t = Number(maintenant), tout = d && Number.isFinite(t) && t > 0 && s.premier - t <= RF_MAINTENANT_MS;
-      const v2 = Object.assign({ n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {});
-      if (s.total === 1) return [{ cle: tout ? "annonce_1_maintenant" : d ? "annonce_1" : "annonce_1_0", v: tout ? {} : d || {} }];
-      return [{ cle: tout ? "annonce_maintenant" : d ? "annonce" : "annonce_0", v: tout ? { n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] } : v2 }];
+    const s2 = rfLue(serie);
+    if (!s2) return null;
+    if (s2.etat === "annonce") {
+      const d = s2.premier ? { d: s2.premier } : null;
+      const t = Number(maintenant), tout = d && Number.isFinite(t) && t > 0 && s2.premier - t <= RF_MAINTENANT_MS;
+      const v2 = Object.assign({ n: s2.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {});
+      if (s2.total === 1) return [{ cle: tout ? "annonce_1_maintenant" : d ? "annonce_1" : "annonce_1_0", v: tout ? {} : d || {} }];
+      return [{ cle: tout ? "annonce_maintenant" : d ? "annonce" : "annonce_0", v: tout ? { n: s2.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] } : v2 }];
     }
-    if (s.etat === "cours") return [{ cle: "cours", v: { f: s.faits, n: s.total } }];
-    if (s.etat === "arret") {
-      const c = s.code || "geste", date = ["vinted", "quota", "jour"].includes(c);
-      return [{ cle: "arret_" + c + (date && !s.jusqua ? "_0" : ""), v: date && s.jusqua ? { h: s.jusqua } : {} }, ...s.faits ? [{ cle: "cours", v: { f: s.faits, n: s.total } }] : []];
+    if (s2.etat === "cours") return [{ cle: "cours", v: { f: s2.faits, n: s2.total } }];
+    if (s2.etat === "arret") {
+      const c = s2.code || "geste", date = ["vinted", "quota", "jour"].includes(c);
+      return [{ cle: "arret_" + c + (date && !s2.jusqua ? "_0" : ""), v: date && s2.jusqua ? { h: s2.jusqua } : {} }, ...s2.faits ? [{ cle: "cours", v: { f: s2.faits, n: s2.total } }] : []];
     }
     const l = [];
-    if (!s.messages) l.push({ cle: "fini_rien", v: { s: s.sautes || s.total } });
-    else if (s.lots === 1 && s.lotPour) l.push({ cle: s.messages === 1 ? "fini_lot_seul" : "fini_lot", v: { m: s.messages, p: s.lotPour } });
-    else if (s.lots > 0) l.push({ cle: "fini_lots", v: { m: s.messages, l: s.lots } });
-    else l.push({ cle: s.messages === 1 ? "fini_1" : "fini", v: { m: s.messages } });
-    if (s.messages && s.sautes) l.push({ cle: "sautes", v: { s: s.sautes } });
+    if (!s2.messages) l.push({ cle: "fini_rien", v: { s: s2.sautes || s2.total } });
+    else if (s2.lots === 1 && s2.lotPour) l.push({ cle: s2.messages === 1 ? "fini_lot_seul" : "fini_lot", v: { m: s2.messages, p: s2.lotPour } });
+    else if (s2.lots > 0) l.push({ cle: "fini_lots", v: { m: s2.messages, l: s2.lots } });
+    else l.push({ cle: s2.messages === 1 ? "fini_1" : "fini", v: { m: s2.messages } });
+    if (s2.messages && s2.sautes) l.push({ cle: "sautes", v: { s: s2.sautes } });
     return l;
   }
   function rfDans(d, maintenant) {
@@ -50281,32 +50754,32 @@ ${desc}`);
   // src/reconnu/ancienne.js
   var str9 = (v2) => String(v2 == null ? "" : v2).trim();
   var cleDefaut = (v2) => {
-    let s = str9(v2).toUpperCase().replace(/[\s\-_.]/g, "");
-    if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
-    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
-    return s;
+    let s2 = str9(v2).toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
+    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s2;
   };
   var idMarqueOk = (n) => Number.isInteger(n) && n > 0 && n < 1 << 20;
   var idAnnonceOk = (x) => /^\d{4,15}$/.test(str9(x));
   var uidOk = (x) => /^\d{1,15}$/.test(str9(x));
-  var marqueDe = (s) => {
-    const n = Number(s && s.marqueId);
+  var marqueDe = (s2) => {
+    const n = Number(s2 && s2.marqueId);
     return idMarqueOk(n) ? n : null;
   };
-  var destDe = (s) => s && uidOk(s.dest) ? str9(s.dest) : str9(s && s.uid);
+  var destDe = (s2) => s2 && uidOk(s2.dest) ? str9(s2.dest) : str9(s2 && s2.uid);
   function dossierReconnu({ itemId, uid, code, suivis, fiches, numeros, cle = cleDefaut } = {}) {
     const m = /^k(\d{1,7})$/.exec(str9(code));
     const x = m ? Number(m[1]) : null;
     const id = str9(itemId), u = str9(uid);
     if (!idMarqueOk(x) || !idAnnonceOk(id)) return null;
     const S = suivis && typeof suivis === "object" ? suivis : {}, F = fiches && typeof fiches === "object" ? fiches : {};
-    const ouverts = Object.entries(S).filter(([anc, s]) => s && anc !== id && marqueDe(s) === x && (!str9(s.nouvelId) || str9(s.nouvelId) === id) && !s.annulee && s.marquees && str9(s.num));
+    const ouverts = Object.entries(S).filter(([anc, s2]) => s2 && anc !== id && marqueDe(s2) === x && (!str9(s2.nouvelId) || str9(s2.nouvelId) === id) && !s2.annulee && s2.marquees && str9(s2.num));
     const fichesX = Object.values(F).filter((f2) => f2 && !f2.retireeAt && Number(f2.marqueId) === x && str9(f2.numero));
     if (ouverts.length + fichesX.length !== 1) return null;
     if (ouverts.length) {
-      const [anc, s] = ouverts[0];
-      if (!uidOk(u) || destDe(s) !== u || !idAnnonceOk(anc)) return null;
-      return { par: "repub", numero: str9(s.num), anciens: [str9(anc)], uidAncien: str9(s.uid) };
+      const [anc, s2] = ouverts[0];
+      if (!uidOk(u) || destDe(s2) !== u || !idAnnonceOk(anc)) return null;
+      return { par: "repub", numero: str9(s2.num), anciens: [str9(anc)], uidAncien: str9(s2.uid) };
     }
     const f = fichesX[0], k = cle(f.numero);
     const N = numeros && typeof numeros === "object" ? numeros : {};
@@ -50349,10 +50822,10 @@ ${desc}`);
   // src/reconnu/pourquoi.js
   var str10 = (v2) => String(v2 == null ? "" : v2).trim();
   var cleDefaut2 = (v2) => {
-    let s = str10(v2).toUpperCase().replace(/[\s\-_.]/g, "");
-    if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
-    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
-    return s;
+    let s2 = str10(v2).toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
+    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s2;
   };
   var FRAIS_LECTURE_MS = 24 * 3600 * 1e3;
   function raisonNumero(fiche) {
@@ -50380,6 +50853,234 @@ ${desc}`);
     if (!p || !p.numero) return { t0: "rel.pasRelie", t1: "" };
     const t0 = p.raison ? `rel.${p.raison}` : "rel.numero";
     return { t0, t1: p.conseil === "maj" ? "rel.maj" : p.conseil === "recharger" ? "rel.recharger" : "" };
+  }
+
+  // src/publier/pretRobot.js
+  var PR_ID = "vrm_fiches_modifs";
+  var PR_CHAMPS = ["titre", "description", "categorie", "marque", "modele", "taille", "etat", "couleurs", "matieres", "colis", "prix", "min"];
+  var PR_COLIS = ["petit", "moyen", "grand"];
+  var PR_MAX_FICHES = 300;
+  var s = (v2) => String(v2 == null ? "" : v2).trim();
+  function prValeur(k, v2) {
+    if (!PR_CHAMPS.includes(k)) return null;
+    const max = { titre: 200, description: 5e3, categorie: 300, marque: 60, modele: 80, taille: 30, etat: 40 }[k];
+    if (max) {
+      if (typeof v2 !== "string" && typeof v2 !== "number") return null;
+      const t = k === "description" ? String(v2).replace(/\r/g, "").slice(0, max) : s(v2).replace(/\s+/g, " ").slice(0, max);
+      return { v: t };
+    }
+    if (k === "couleurs" || k === "matieres") {
+      const l = (Array.isArray(v2) ? v2 : [v2]).map((x) => s(x).slice(0, 30)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, k === "couleurs" ? 2 : 1);
+      return { v: l };
+    }
+    if (k === "colis") {
+      const c = s(v2);
+      return c === "" || PR_COLIS.includes(c) ? { v: c } : null;
+    }
+    if (k === "prix" || k === "min") {
+      if (v2 == null || s(v2) === "") return { v: k === "min" ? "" : null };
+      const n = Number(s(v2).replace(",", "."));
+      if (!Number.isFinite(n) || n <= 0 || n >= 1e5) return null;
+      const r = Math.round(n * 100) / 100;
+      return { v: k === "min" ? String(r) : r };
+    }
+    return null;
+  }
+  function prLigne(d) {
+    const o = d && typeof d === "object" && !Array.isArray(d) ? d : {};
+    const src = o.fiches && typeof o.fiches === "object" && !Array.isArray(o.fiches) ? o.fiches : {};
+    const fiches = {};
+    for (const [id, e] of Object.entries(src).slice(0, PR_MAX_FICHES)) {
+      if (!/^[\w-]{1,40}$/.test(id) || !e || typeof e !== "object") continue;
+      const x = {};
+      for (const k of PR_CHAMPS) {
+        const c = e[k];
+        if (c && typeof c === "object" && Number(c.t) > 0 && prValeur(k, c.v)) x[k] = { v: prValeur(k, c.v).v, t: Number(c.t) };
+      }
+      if (Object.keys(x).length) fiches[id] = x;
+    }
+    return { v: 1, fiches };
+  }
+  function prModifier(ligne, ficheId, champs, maintenant) {
+    if (!/^[\w-]{1,40}$/.test(s(ficheId))) return { ok: false, code: "fiche" };
+    const c = champs && typeof champs === "object" && !Array.isArray(champs) ? champs : {};
+    const ks = Object.keys(c);
+    if (!ks.length) return { ok: false, code: "vide" };
+    const t = Number(maintenant) || 0;
+    if (!(t > 0)) return { ok: false, code: "heure" };
+    const L2 = prLigne(ligne);
+    const e = Object.assign({}, L2.fiches[s(ficheId)] || {});
+    for (const k of ks) {
+      const x = prValeur(k, c[k]);
+      if (!x) return { ok: false, code: "champ", champ: k };
+      e[k] = { v: x.v, t };
+    }
+    L2.fiches[s(ficheId)] = e;
+    return { ok: true, ligne: L2 };
+  }
+  var heureChamp = (f, k) => {
+    const m = f && f.majChamps && typeof f.majChamps === "object" ? Number(f.majChamps[k]) : 0;
+    return Number.isFinite(m) ? m : 0;
+  };
+  function prFicheEffective(fiche, entree) {
+    if (!fiche || typeof fiche !== "object") return fiche;
+    return prAvecDescriptionType(prFusion(fiche, entree));
+  }
+  function prFusion(fiche, entree) {
+    const e = entree && typeof entree === "object" ? entree : null;
+    if (!e) return fiche;
+    let f = null;
+    for (const k of PR_CHAMPS) {
+      const c = e[k];
+      if (!c || !(Number(c.t) > heureChamp(fiche, k))) continue;
+      const x = prValeur(k, c.v);
+      if (!x) continue;
+      if (!f) f = Object.assign({}, fiche);
+      f[k] = x.v;
+      if (k === "couleurs") {
+        f.couleur = x.v[0] || "";
+        if ("couleur2" in f || x.v[1]) f.couleur2 = x.v[1] || "";
+      }
+      if (k === "min") f.minAt = new Date(Number(c.t)).toISOString();
+    }
+    return f || fiche;
+  }
+  function prEffectives(fiches, ligne) {
+    const t = fiches && typeof fiches === "object" ? fiches : {};
+    const L2 = prLigne(ligne);
+    const out = {};
+    for (const [id, f] of Object.entries(t)) out[id] = prFicheEffective(f, L2.fiches[id]);
+    return out;
+  }
+  var prAttend = (j) => !!(j && j.etat === "attente" && j.attendre === true && !(Number(j.confirme) > 0));
+  var compteDe = (v2) => s(v2).replace(/^lbc-account:/i, "");
+  var pourCompte = (j, compte) => !s(j.compte) || !!s(compte) && compteDe(j.compte) === compteDe(compte);
+  function prPretsPour(jobs, site, compte) {
+    const J = jobs && typeof jobs === "object" ? jobs : {};
+    return Object.entries(J).filter(([, j]) => j && j.site === site && prAttend(j) && pourCompte(j, compte)).sort((a, b) => Number(a[1].at || 0) - Number(b[1].at || 0)).map(([cle, job]) => ({ cle, job }));
+  }
+  function prConfirmer(jobs, cles, maintenant, site, compte) {
+    const J = Object.assign({}, jobs && typeof jobs === "object" ? jobs : {});
+    const t = Number(maintenant) || 0;
+    if (!(t > 0) || !s(compte)) return { ok: false, code: "compte", n: 0 };
+    const voulues = new Set((Array.isArray(cles) ? cles : []).map(s));
+    let n = 0;
+    for (const { cle, job } of prPretsPour(J, site, compte)) {
+      if (!voulues.has(cle)) continue;
+      J[cle] = Object.assign({}, job, { confirme: t, confirmePar: "robot", compte: s(job.compte) || s(compte), maj: t });
+      n++;
+    }
+    return n ? { ok: true, jobs: J, n } : { ok: false, code: "rien", n: 0 };
+  }
+  function prSerie(jobs, cles) {
+    const J = jobs && typeof jobs === "object" ? jobs : {};
+    const l = (Array.isArray(cles) ? cles : []).map((c) => ({ cle: s(c), j: J[s(c)] || null }));
+    const r = { n: l.length, enLigne: [], enBrouillon: [], enCours: [], attente: [], arretes: [], fini: false };
+    for (const { cle, j } of l) {
+      const num2 = s(j && j.numero) || s(cle.split(":")[1]);
+      if (!j) {
+        r.arretes.push({ numero: num2, code: "absente", raison: "" });
+        continue;
+      }
+      if (j.etat === "fait" && /^[\w-]{1,40}$/.test(s(j.id))) r.enLigne.push({ numero: num2, lien: s(j.lien) });
+      else if (j.etat === "brouillon") r.enBrouillon.push({ numero: num2, lien: s(j.lien), id: s(j.id) });
+      else if (j.etat === "en-cours") r.enCours.push({ numero: num2 });
+      else if (j.etat === "attente") r.attente.push({ numero: num2, raison: s(j.raison) });
+      else r.arretes.push({ numero: num2, code: s(j.code) || s(j.etat), etat: s(j.etat), raison: s(j.raison) });
+    }
+    r.fini = r.n > 0 && !r.enCours.length && !r.attente.length;
+    return r;
+  }
+  var PR_ORDRE = ["photos", "categorie", "prix", "taille", "etat", "marque", "titre", "description", "couleurs", "colis"];
+  function prEtat(fiche, nPhotos, grille = null) {
+    const m = manquesDepot(fiche || {}, Number(nPhotos) || 0, "publier", grille).manque;
+    const manque = PR_ORDRE.filter((k) => m.includes(k)).concat(m.filter((k) => !PR_ORDRE.includes(k)));
+    return { prete: !manque.length, manque, premier: manque[0] || "", grille: grilleEtat(grille) };
+  }
+  var prNPhotos = (f) => f && f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0;
+  var PR_CASES = {
+    marque: "marque",
+    modele: "modele",
+    taille: "taille",
+    etat: "etat",
+    "n°": "numero",
+    no: "numero",
+    num: "numero",
+    brand: "marque",
+    model: "modele",
+    size: "taille",
+    condition: "etat",
+    number: "numero",
+    marca: "marque",
+    modelo: "modele",
+    talla: "taille",
+    estado: "etat",
+    "n.º": "numero",
+    "n.o": "numero",
+    modello: "modele",
+    taglia: "taille",
+    condizione: "etat",
+    n: "numero",
+    marke: "marque",
+    modell: "modele",
+    "große": "taille",
+    grosse: "taille",
+    zustand: "etat",
+    nr: "numero"
+  };
+  var sansAccent = (x) => String(x).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  function prDescriptionType(modele, fiche) {
+    const f = fiche && typeof fiche === "object" ? fiche : {};
+    let n = 0;
+    return String(modele == null ? "" : modele).replace(/\r/g, "").slice(0, 5e3).replace(/\{\s*(N°|N\.º|N\.o|No\.|Nr\.|N\.|[A-Za-zÀ-ÿ_]{2,20})\s*\}/g, (tout, k0) => {
+      const k = PR_CASES[k0 === "N°" ? "n°" : k0 === "N.º" ? "n.º" : sansAccent(k0).replace(/\.$/, "")];
+      if (!k) return tout;
+      if (k === "numero") {
+        n++;
+        if (n > 1) return "";
+        return s(f.numero) || "{N°}";
+      }
+      return s(f[k]) || `{${k}}`;
+    }).replace(/[ \t]+\n/g, "\n").trim();
+  }
+  function prAvecDescriptionType(fiche) {
+    const f = fiche;
+    const d = f && f.descType && typeof f.descType === "object" && typeof f.descType.modele === "string" ? f.descType : null;
+    if (!d) return f;
+    const actuelle = String(f.description == null ? "" : f.description);
+    if (actuelle.trim() && actuelle !== d.rendu) return f;
+    const rendu = prDescriptionType(d.modele, f);
+    if (rendu === actuelle && rendu === d.rendu) return f;
+    return Object.assign({}, f, { description: rendu, descType: { modele: d.modele, rendu } });
+  }
+  function prPoserDescriptionType(fiche, modele) {
+    if (!fiche || typeof fiche !== "object" || !s(modele) || s(fiche.description)) return fiche;
+    return prAvecDescriptionType(Object.assign({}, fiche, { description: "", descType: { modele: String(modele).slice(0, 5e3), rendu: "" } }));
+  }
+  function prProchainDelai(serie, alea = Math.random) {
+    const S = serie && typeof serie === "object" ? serie : {};
+    const deja = new Set((Array.isArray(S.delais) ? S.delais : []).map(Number));
+    const groupe = Number(S.groupe) >= 3 && Number(S.groupe) <= 5 ? Number(S.groupe) : 3 + Math.floor(alea() * 3);
+    const faits = (Number(S.dansGroupe) || 0) + 1;
+    const long = faits >= groupe;
+    const [a, b] = long ? [480, 900] : [60, 180];
+    let sec = a + Math.floor(alea() * (b - a + 1));
+    for (let i = 0; deja.has(sec) && i < 400; i++) sec = sec >= b ? a : sec + 1;
+    return { ms: sec * 1e3, sec, long, delais: [...deja, sec].slice(-60), groupe: long ? 3 + Math.floor(alea() * 3) : groupe, dansGroupe: long ? 0 : faits };
+  }
+  function prArreter(jobs, cles, maintenant) {
+    const J = Object.assign({}, jobs && typeof jobs === "object" ? jobs : {});
+    let n = 0;
+    for (const c of Array.isArray(cles) ? cles : []) {
+      const j = J[s(c)];
+      if (!j || j.etat !== "attente" || !(Number(j.confirme) > 0)) continue;
+      const x = Object.assign({}, j, { attendre: true, maj: Number(maintenant) || 0 });
+      delete x.confirme;
+      delete x.confirmePar;
+      J[s(c)] = x;
+      n++;
+    }
+    return { jobs: J, n };
   }
   return __toCommonJS(stdin_exports);
 })();
@@ -56419,6 +57120,107 @@ async function supprimeLbcDepuisApp(msg) {
     if (ouvert && ouvert.id != null) { try { await chrome.tabs.remove(ouvert.id); } catch (_) {} }
   }
 }
+// <repub-grille-lbc-regle> — LA MÊME RÈGLE DANS L'APP ET L'EXTENSION (15 déc., `lbcgrille`) ; ne pas réécrire à la main d'un côté.
+const GRILLE_LBC_MAX_QUESTIONS = 40;
+const GRILLE_LBC_MAX_CHOIX = 1500;
+const GRILLE_LBC_CLE = /^[a-z][a-z0-9_]{0,59}$/;
+const grilleTexte = (v, max) => { const t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return t && t.length <= max && !/[<>\u0000-\u001f]/.test(t) ? t : ''; };
+// La configuration du dépôt (objet ou texte JSON) ⇒ { questions: [{ cle, libelle, obligatoire, choix: [{ id, label }] }] },
+// ou null (forme inconnue : la grille n'est pas lue, rien ne sera supprimé sur elle).
+function grilleDepotLbc(config) {
+  let o = config;
+  if (typeof o === 'string') { try { o = JSON.parse(o); } catch (_) { return null; } }
+  const items = o && typeof o === 'object' && o.definitions && Array.isArray(o.definitions.items) ? o.definitions.items : null;
+  if (!items) return null;
+  const questions = [];
+  for (const it of items.slice(0, 400)) {
+    if (!it || typeof it !== 'object' || it.type !== 'ITEM_TYPE_QUESTION') continue;
+    const am = it.answer_modelization && typeof it.answer_modelization === 'object' ? it.answer_modelization : {};
+    const rep = am.representation && typeof am.representation === 'object' ? am.representation : {};
+    if (rep.codec_type !== 'CODEC_TYPE_ATTRIBUTES') continue;              // titre, texte, prix, photos : la copie les porte
+    const dec = it.decoration && typeof it.decoration === 'object' ? it.decoration : {};
+    if (!/SELECT/.test(String(dec.visual_representation || ''))) continue; // un menu de Leboncoin ; caché, bascule, don : non
+    const cle = String(rep.associated_key || '');
+    const libelle = grilleTexte(dec.label, 80);
+    const brut = am.multiple_answers && Array.isArray(am.multiple_answers.choices) ? am.multiple_answers.choices : null;
+    if (!GRILLE_LBC_CLE.test(cle) || !libelle || !brut) continue;
+    const choix = [];
+    for (const c of brut.slice(0, GRILLE_LBC_MAX_CHOIX)) {
+      const id = grilleTexte(c && c.identifier, 80), label = grilleTexte(c && c.label, 80);
+      if (id && label && !choix.some((x) => x.id === id)) choix.push({ id, label });
+    }
+    if (!choix.length || questions.some((q) => q.cle === cle)) continue;
+    questions.push({ cle, libelle, obligatoire: !!(it.static_rules && typeof it.static_rules === 'object' && it.static_rules.mandatory), choix });
+    if (questions.length >= GRILLE_LBC_MAX_QUESTIONS) break;
+  }
+  return { questions };
+}
+// La grille + les attributs de l'annonce d'origine + SES réponses ({ [cle]: identifiant }) ⇒
+//   { remplie: [{ cle, champ, option, id }], manque: [{ cle, libelle, obligatoire, choix, raison }] }.
+// `manque` non vide ⇒ rien n'est supprimé (le panneau demande). Une réponse hors grille n'est jamais posée.
+function remplirGrilleLbc(grille, attributs, reponses) {
+  const qs = grille && Array.isArray(grille.questions) ? grille.questions : [];
+  const attrs = (Array.isArray(attributs) ? attributs : []).filter((a) => a && typeof a === 'object' && GRILLE_LBC_CLE.test(String(a.key || '')));
+  const rep = reponses && typeof reponses === 'object' && !Array.isArray(reponses) ? reponses : {};
+  const remplie = [], manque = [];
+  for (const q of qs) {
+    let c = null, raison = '';
+    if (Object.prototype.hasOwnProperty.call(rep, q.cle) && String(rep[q.cle] == null ? '' : rep[q.cle]) !== '') {
+      c = q.choix.find((x) => x.id === String(rep[q.cle])) || null;
+      if (!c) raison = 'reponse';                                            // une réponse qui n'est pas une option : refusée
+    } else {
+      const a = attrs.find((x) => String(x.key) === q.cle);
+      if (a) {
+        const parId = q.choix.find((x) => x.id === String(a.value == null ? '' : a.value));
+        const lib = grilleTexte(a.value_label, 80);
+        const parLib = lib ? q.choix.filter((x) => x.label === lib) : [];
+        c = parId || (parLib.length === 1 ? parLib[0] : null);
+        if (!c) raison = 'inconnue';                                         // la valeur de l'annonce n'est plus une option
+      } else raison = 'absente';
+    }
+    if (c) remplie.push({ cle: q.cle, champ: q.libelle, option: c.label, id: c.id });
+    else if (q.obligatoire || raison === 'reponse') manque.push({ cle: q.cle, libelle: q.libelle, obligatoire: !!q.obligatoire, choix: q.choix, raison });
+  }
+  return { remplie, manque };
+}
+// Les plages d'espacement proposées (secondes), toujours AU HASARD ; 15 s au moins (le plancher du fond).
+const ESPACEMENT_LOT_LBC = { court: [15, 40], moyen: [60, 180], long: [300, 600] };
+// n annonces ⇒ n-1 attentes (ms), au hasard dans la plage, jamais deux fois la même d'affilée. `hasard` : () => [0,1).
+function espacementLotLbc(plage, n, hasard) {
+  const p = ESPACEMENT_LOT_LBC[plage] || ESPACEMENT_LOT_LBC.court;
+  const h = typeof hasard === 'function' ? hasard : Math.random;
+  const out = [];
+  for (let i = 0; i < Math.max(0, Number(n) - 1); i++) {
+    let ms = 0;
+    for (let k = 0; k < 6; k++) { ms = Math.round((p[0] + h() * (p[1] - p[0])) * 1000); if (!out.length || ms !== out[out.length - 1]) break; }
+    if (out.length && ms === out[out.length - 1]) ms = ms + (ms + 1000 <= p[1] * 1000 ? 1000 : -1000);
+    out.push(Math.min(p[1] * 1000, Math.max(p[0] * 1000, ms)));
+  }
+  return out;
+}
+// Où en est le lot : { total, faites, arretees, restantes: [ids jamais touchés], prochaineA } — `etat` = vrmLbcRepub.
+function progressionLotLbc(lot, etat) {
+  const ids = lot && Array.isArray(lot.ids) ? lot.ids.map(String) : [];
+  const e = etat && typeof etat === 'object' ? etat : {};
+  const depuis = Number(lot && lot.at) || 0;
+  const touche = (id) => e[id] && Number(e[id].at || 0) >= depuis;
+  const faites = ids.filter((id) => touche(id) && e[id].etape === 'fait').length;
+  const arretees = ids.filter((id) => touche(id) && ['refuse', 'incertain', 'a-remettre'].includes(e[id].etape)).length;
+  const restantes = ids.filter((id) => !touche(id));
+  return { total: ids.length, faites, arretees, restantes, prochaineA: lot && lot.fini !== true && Number(lot.prochaineA) > 0 ? Number(lot.prochaineA) : null };
+}
+// La copie ⇒ la fiche, aux noms de champs de la fiche « En attente » (un seul modèle d'article) + TOUS les attributs du site.
+function ficheRepubLbc(copie, remplie) {
+  const c = copie && typeof copie === 'object' ? copie : {};
+  const opt = (re) => { const x = (Array.isArray(remplie) ? remplie : []).find((r) => re.test(r.cle)); return x ? x.option : ''; };
+  return {
+    titre: String(c.titre || ''), description: String(c.description || ''), categorie: String(c.categorie || ''),
+    marque: opt(/brand/), taille: opt(/size/), etat: opt(/condition/), couleurs: opt(/colou?r/) ? [opt(/colou?r/)] : [],
+    prix: Number.isFinite(Number(c.prix)) ? Number(c.prix) : null,
+    attributs: (Array.isArray(remplie) ? remplie : []).map((r) => ({ cle: r.cle, champ: r.champ, option: r.option, id: r.id })),
+  };
+}
+// </repub-grille-lbc-regle>
 // ══════════════════════════════════════════════════════════════════════════
 // 5.539 (`lbcrepublier`, 4 déc.) — REPUBLIER SUR LEBONCOIN, SUR SON CLIC
 // ══════════════════════════════════════════════════════════════════════════
@@ -56486,9 +57288,12 @@ const RAISONS_REPUB_LBC = {
   'vendue': "cette annonce est vendue sur Leboncoin — rien n'est supprimé",
   'deux-lbc': "une autre annonce Leboncoin porte ce N° — VRM ne choisit pas, rien n'est supprimé",
   'lecture-lbc': "je n'ai pas pu relire l'annonce sur Leboncoin (garde un onglet leboncoin.fr ouvert sur ce compte) — rien n'est supprimé",
+  // 5.662 (`lbcgrille`) : la grille du dépôt de SA catégorie, lue chez Leboncoin AVANT toute suppression.
+  'grille-lecture': "je n'ai pas pu lire chez Leboncoin les critères de sa catégorie — rien n'est supprimé",
+  'grille': "un critère obligatoire de sa catégorie n'est pas sûr — réponds dans le panneau, rien n'est supprimé",
 };
 // 1. LA COPIE (lecture seule). Rend { ok, copie } ou { ok: false, code, raison, manque? }.
-async function copieRepubLbc(id) {
+async function copieRepubLbc(id, reponses) {
   const rows = await sbGet(`app_data?id=eq.lbc_listings&select=a:data->items->"${id}"`);
   if (rows === null) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est supprimé" };
   const ad = rows[0] && rows[0].a;
@@ -56505,7 +57310,7 @@ async function copieRepubLbc(id) {
   // 5.640 (`lbcrepubseul`) : AUCUNE SOURCE VINTED (« Vinted n'est pas la plateforme principale des autres vendeurs », 19 nov.)
   //    ⇒ la copie se prend sur l'annonce Leboncoin ELLE-MÊME, relue sur Leboncoin. `null` = son N° est connu de Vinted :
   //    la source Vinted existe, le chemin d'avant décide (inchangé).
-  if (!items.length) { const seule = await copieRepubLbcSeule(id, ad, compte, cles[0] || ''); if (seule) return seule; }
+  if (!items.length) { const seule = await copieRepubLbcSeule(id, ad, compte, cles[0] || '', reponses); if (seule) return seule; }
   if (!cles.length) return { ok: false, code: 'sans-numero', raison: RAISONS_REPUB_LBC['sans-numero'] };
   if (items.length !== 1) return { ok: false, code: items.length ? 'plusieurs' : 'pas-sur-vinted', raison: RAISONS_REPUB_LBC[items.length ? 'plusieurs' : 'pas-sur-vinted'] };
   const it = items[0];
@@ -56567,6 +57372,11 @@ function copieDepuisAnnonceLbc(texte, id, compte) {
   const urls = Array.isArray(im.urls_large) && im.urls_large.length ? im.urls_large : (Array.isArray(im.urls) ? im.urls : []);
   const photos = [...new Set(urls.map(String).filter((u) => LBC_HOTE_PHOTO.test(u)))].slice(0, 20);
   const categorie = texteCourtLbc(o.category_name, 80);
+  // 5.662 (`lbcgrille`) : l'identifiant de SA catégorie (la grille se lit dessus) et TOUS ses attributs (clé, identifiant,
+  //    libellé de Leboncoin) — plus seulement six critères : une console, un meuble, un vélo gardent les leurs.
+  const categorieId = /^\d{1,5}$/.test(String(o.category_id == null ? '' : o.category_id)) ? String(o.category_id) : '';
+  const attributs = (Array.isArray(o.attributes) ? o.attributes : []).slice(0, 60).filter((a) => a && typeof a === 'object' && GRILLE_LBC_CLE.test(String(a.key || '')))
+    .map((a) => ({ key: String(a.key), value: texteCourtLbc(a.value, 80), value_label: texteCourtLbc(a.value_label, 80) })).filter((a) => a.value || a.value_label);
   if (!titre) manque.push('titre');
   if (!description.trim()) manque.push('description');
   if (!(Number.isFinite(prix) && prix >= 1)) manque.push('prix');
@@ -56575,7 +57385,7 @@ function copieDepuisAnnonceLbc(texte, id, compte) {
   if (manque.length) return { ok: false, manque };
   const loc = o.location && typeof o.location === 'object' ? o.location : {};
   const ville = texteCourtLbc([loc.city, loc.zipcode].filter(Boolean).join(' '), 80);
-  return { ok: true, titre: titre.slice(0, 200), description: description.slice(0, 8000), prix, photos, categorie, criteres: criteresDepuisAttributsLbc(o.attributes), ville };
+  return { ok: true, titre: titre.slice(0, 200), description: description.slice(0, 8000), prix, photos, categorie, categorieId, attributs, pro: !!(o.owner && o.owner.type === 'pro'), criteres: criteresDepuisAttributsLbc(o.attributes), ville };
 }
 // Les clés d'IDENTITÉ d'une annonce Leboncoin (sans le titre) : `adRefKeys` moins le « n°… » / « VRM-… » du titre.
 function clesIdentiteLbc(ad, liens, mk) {
@@ -56588,7 +57398,7 @@ function clesIdentiteLbc(ad, liens, mk) {
   return keys;
 }
 // `null` : le N° est connu d'une fiche Vinted — la source Vinted existe, le chemin d'avant décide (inchangé).
-async function copieRepubLbcSeule(id, ad, compte, cle) {
+async function copieRepubLbcSeule(id, ad, compte, cle, reponses) {
   const main = await lireMain(['vinted_annonce_numeros', 'vinted_pairs_lost', 'vrm_ville', 'vrm_lbc_liens', 'vrm_numerotation']);
   if (main === null) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est supprimé" };
   const numeros = main.vinted_annonce_numeros || {};
@@ -56614,11 +57424,26 @@ async function copieRepubLbcSeule(id, ad, compte, cle) {
   if (!l || !l.ok) return { ok: false, code: 'lecture-lbc', raison: `${RAISONS_REPUB_LBC['lecture-lbc']} (${String((l && l.code) || 'muet').slice(0, 30)})` };
   const c = copieDepuisAnnonceLbc(l.annonce, id, compte);
   if (!c.ok) return { ok: false, code: 'copie-incomplete', manque: c.manque, raison: `${RAISONS_REPUB_LBC['copie-incomplete']} (manque : ${c.manque.join(', ')})` };
+  // 5.662 (`lbcgrille`) : LA GRILLE DE SA CATÉGORIE, lue chez Leboncoin (jamais devinée), AVANT toute suppression. Chaque
+  //    critère prend l'option de l'annonce d'origine (son identifiant) ou SA réponse ; un critère obligatoire pas sûr ⇒ rien
+  //    n'est supprimé, la question part au panneau avec les options de Leboncoin. Compte pro : la grille pro n'est pas
+  //    mesurée ⇒ le dépôt dit le champ qui manque, comme en 5.640.
+  let grille = null;
+  if (!c.pro) {
+    if (!c.categorieId) return { ok: false, code: 'copie-incomplete', manque: ['categorie'], raison: `${RAISONS_REPUB_LBC['copie-incomplete']} (manque : categorie)` };
+    const lg = await lbcLecture(compte, 'grille', c.categorieId);
+    const g = lg && lg.ok ? grilleDepotLbc(lg.grille) : null;
+    if (!g) return { ok: false, code: 'grille-lecture', raison: `${RAISONS_REPUB_LBC['grille-lecture']} (${String((lg && (lg.code || (lg.ok ? 'forme' : ''))) || 'muet').slice(0, 30)})` };
+    const r = remplirGrilleLbc(g, c.attributs, reponses);
+    if (r.manque.length) return { ok: false, code: 'grille', raison: `${RAISONS_REPUB_LBC.grille} (${r.manque.map((q) => q.libelle).join(', ')})`, titre: c.titre, questions: r.manque.slice(0, 8).map((q) => ({ cle: q.cle, libelle: q.libelle, choix: q.choix.slice(0, GRILLE_LBC_MAX_CHOIX) })) };
+    grille = r.remplie;
+  }
   const numero = cle || '';
   const images = (Array.isArray(ad.images) ? ad.images : []).map(String).filter((u) => /^https:\/\//i.test(u)).slice(0, 20);
   return { ok: true, copie: {
     lbcId: String(id), compte, source: 'lbc', vintedId: '', numero, ref: numero ? 'VRM-' + numero : '',
     titre: c.titre, description: c.description, prix: c.prix, photos: c.photos, categorie: c.categorie, criteres: c.criteres,
+    ...(grille ? { categorieId: c.categorieId, grille, fiche: ficheRepubLbc(c, grille) } : {}),
     ville: String(main.vrm_ville || '').trim() || c.ville,
     lbc: { titre: String(ad.subject || ad.title || '').slice(0, 200), prix: ad.price != null && Number.isFinite(Number(ad.price)) ? Number(ad.price) : null, images, url: /^https:\/\/(?:www\.)?leboncoin\.fr\//i.test(String(ad.url || '')) ? String(ad.url) : '' },
     at: new Date().toISOString(),
@@ -56646,6 +57471,9 @@ async function deposerCopieLbc(copie) {
     category: copie.categorie, marque: cr.marque || '', taille: cr.taille || '', etat: cr.etat || '', couleur: cr.couleur || '', photos: copie.photos.slice(0, 20),
     aDescription: true, ville: copie.ville || '', source: 'lbc', publier: true };
   if (copie.criteres) ad.criteres = Object.assign({}, copie.criteres);
+  // 5.662 (`lbcgrille`) : chaque critère de la grille, au libellé EXACT du champ et de l'option de Leboncoin (lbc.js les pose
+  //    et ne publie pas tant qu'un seul manque).
+  if (Array.isArray(copie.grille) && copie.grille.length) ad.grille = copie.grille.slice(0, GRILLE_LBC_MAX_QUESTIONS).map((g) => ({ cle: g.cle, champ: g.champ, option: g.option }));
   try { await chrome.storage.local.set({ vrmPendingAd: { ad, at: Date.now() } }); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   let tab = null;
   try { tab = await chrome.tabs.create({ url: 'https://www.leboncoin.fr/deposer-une-annonce', active: true }); } catch (_) { tab = null; }
@@ -56672,6 +57500,18 @@ async function republierLbcLot(msg) {
   const ids = [...new Set((Array.isArray(msg && msg.ids) ? msg.ids : []).map(String))].filter((x) => /^\d{6,12}$/.test(x));
   if (!ids.length) return { accepte: false, code: 'invalide', raison: 'aucune annonce choisie' };
   if (ids.length > LBC_REPUB_MAX_TOUCHER) return { accepte: false, code: 'trop', raison: `${LBC_REPUB_MAX_TOUCHER} annonces au plus par toucher (le plafond des suppressions de l'heure)` };
+  // 5.662 (`lbcgrille`) : SON espacement (une plage, toujours au hasard) et SES réponses aux critères demandés
+  //    ({ [id]: { [clé]: identifiant d'option } } — revérifiées contre la grille relue, jamais posées telles quelles).
+  const espacement = Object.prototype.hasOwnProperty.call(ESPACEMENT_LOT_LBC, String(msg && msg.espacement)) ? String(msg.espacement) : 'court';
+  const reponses = {};
+  if (msg && msg.reponses && typeof msg.reponses === 'object' && !Array.isArray(msg.reponses)) {
+    for (const id of ids) {
+      const r = msg.reponses[id];
+      if (!r || typeof r !== 'object' || Array.isArray(r)) continue;
+      const x = {}; for (const [k, v] of Object.entries(r).slice(0, GRILLE_LBC_MAX_QUESTIONS)) if (GRILLE_LBC_CLE.test(k) && /^[^<>\u0000-\u001f]{1,80}$/.test(String(v == null ? '' : v))) x[k] = String(v);
+      if (Object.keys(x).length) reponses[id] = x;
+    }
+  }
   if (!msg || msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: "la republication n'a pas été confirmée — rien n'est parti" };
   if (LBC_REPUB_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une republication Leboncoin est déjà en cours — une à la fois' };
   LBC_REPUB_EN_VOL = true;
@@ -56689,11 +57529,12 @@ async function republierLbcLot(msg) {
       const items = (rows && rows[0] && rows[0].items) || {};
       return { accepte: false, code: 'sans-retour', confirmation: confirmationRepubLbc(ids.map((id) => ({ id, titre: String((items[id] && (items[id].subject || items[id].title)) || '').slice(0, 80), numero: '' }))), raison: 'Republier supprime l’annonce : confirme d’abord — rien n’est parti.' };
     }
-    try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: Date.now(), ids, fini: false } }); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+    const lotAt = Date.now();
+    try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: lotAt, ids, fini: false, espacement } }); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
     lance = true;
-    const run = republierLbcSuite(ids).finally(async () => {
+    const run = republierLbcSuite(ids, { espacement, reponses, lotAt }).finally(async () => {
       LBC_REPUB_EN_VOL = false;
-      try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: Date.now(), ids, fini: true } }); } catch (_) {}
+      try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: lotAt, ids, fini: true, espacement } }); } catch (_) {}
       try { notifierApp({ type: 'maj', quoi: 'lbc' }); } catch (_) {}
     });
     if (msg.attendre === true) return await run;
@@ -56701,22 +57542,30 @@ async function republierLbcLot(msg) {
     return { accepte: true, etape: 'lance', ids };
   } finally { if (!lance) LBC_REPUB_EN_VOL = false; }
 }
-async function republierLbcSuite(ids) {
+async function republierLbcSuite(ids, opts) {
+  const o = opts || {};
   const resultats = [];
+  // SON ordre (celui des ids, l'ordre où il les a cochées), et un espacement AU HASARD dans SA plage (jamais deux fois le même).
+  const attentes = espacementLotLbc(o.espacement || 'court', ids.length);
   for (let i = 0; i < ids.length; i++) {
     let r;
-    try { r = await republierUneLbc(ids[i]); } catch (_) { r = { id: ids[i], etape: 'incertain', raison: "la republication a été coupée — regarde l'annonce sur Leboncoin" }; await majRepubLbc(ids[i], { etape: 'incertain', raison: r.raison }).catch(() => {}); }
+    try { r = await republierUneLbc(ids[i], (o.reponses || {})[ids[i]]); } catch (_) { r = { id: ids[i], etape: 'incertain', raison: "la republication a été coupée — regarde l'annonce sur Leboncoin" }; await majRepubLbc(ids[i], { etape: 'incertain', raison: r.raison }).catch(() => {}); }
     resultats.push(r);
     // Tout ce qui n'est pas « fait » arrête le lot : la suivante n'est pas touchée (plafond, compte, contrôle… elle échouerait pareil).
     if (r.etape !== 'fait') break;
-    if (i < ids.length - 1) await lbcRepubPause(LBC_REPUB_PAUSE_MS[0] + Math.floor(Math.random() * (LBC_REPUB_PAUSE_MS[1] - LBC_REPUB_PAUSE_MS[0])));
+    if (i < ids.length - 1) {
+      // Le compteur du panneau dit l'heure de la prochaine (« prochaine vers 14:32 ») : rangée avec le lot.
+      try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: o.lotAt || Date.now(), ids, fini: false, espacement: o.espacement || 'court', prochaineA: Date.now() + attentes[i] } }); } catch (_) {}
+      await lbcRepubPause(attentes[i]);
+    }
   }
   return { accepte: true, etape: resultats.length === ids.length && resultats.every((x) => x.etape === 'fait') ? 'fait' : 'arret', resultats };
 }
-async function republierUneLbc(id) {
+async function republierUneLbc(id, reponses) {
   // 1. LA COPIE, D'ABORD — sans elle, rien n'est supprimé.
-  const c = await copieRepubLbc(id);
-  if (!c.ok) { await majRepubLbc(id, { etape: 'refuse', code: c.code, raison: c.raison }); return { id, etape: 'refuse', code: c.code, raison: c.raison }; }
+  const c = await copieRepubLbc(id, reponses);
+  // 5.662 : une question de la grille (critère obligatoire pas sûr) reste avec l'annonce pour le panneau.
+  if (!c.ok) { await majRepubLbc(id, { etape: 'refuse', code: c.code, raison: c.raison, questions: c.code === 'grille' && Array.isArray(c.questions) ? c.questions : null, titreQ: c.code === 'grille' ? String(c.titre || '').slice(0, 120) : null }); return { id, etape: 'refuse', code: c.code, raison: c.raison, ...(c.questions ? { questions: c.questions } : {}) }; }
   const copie = c.copie;
   // 2. Deux places dans l'heure du compte (la suppression et la remise), essayées sans rien prendre.
   const pl = await compterAction('lbc:' + copie.compte, ACTIONS_MAX_HEURE, 2, true);
@@ -56725,7 +57574,7 @@ async function republierUneLbc(id) {
     await majRepubLbc(id, { etape: 'refuse', code: 'plafond', raison }); return { id, etape: 'refuse', code: 'plafond', raison };
   }
   // LA COPIE EST RANGÉE AVANT LA SUPPRESSION, puis RELUE (un worker tué juste après la suppression la retrouve : « à remettre »).
-  try { await majRepubLbc(id, { etape: 'copie', copie, code: null, raison: null }); } catch (_) { return { id, etape: 'refuse', code: 'stockage', raison: RAISON_STOCKAGE }; }
+  try { await majRepubLbc(id, { etape: 'copie', copie, code: null, raison: null, questions: null }); } catch (_) { return { id, etape: 'refuse', code: 'stockage', raison: RAISON_STOCKAGE }; }
   const rel = await lireRepubLbc();
   if (!rel || !rel[id] || !rel[id].copie || rel[id].copie.numero !== copie.numero) { await majRepubLbc(id, null).catch(() => {}); return { id, etape: 'refuse', code: 'stockage', raison: RAISON_STOCKAGE }; }
   await majRepubLbc(id, { etape: 'suppression' });
@@ -56833,7 +57682,13 @@ async function remettreCopieSeuleLbc(id, copie, aRemettre) {
 async function etatRepubLbc() {
   const x = await lireRepubLbc();
   if (x === null) return { ok: false };
-  return { ok: true, enCours: LBC_REPUB_EN_VOL, annonces: Object.entries(x).map(([id, e]) => ({ id, etape: e.etape, numero: e.copie ? e.copie.numero : '', titre: e.copie ? (e.copie.lbc.titre || e.copie.titre) : '', raison: e.raison || '', at: e.at })).sort((a, b) => b.at - a.at).slice(0, 20) };
+  // 5.662 : le COMPTEUR du lot (faites / total, prochaine vers…) et les annonces jamais touchées (« Reprendre », SON toucher :
+  //    rien n'est relancé tout seul après un réveil du service).
+  let lot = null; try { lot = (await chrome.storage.local.get(LBC_REPUB_LOT))[LBC_REPUB_LOT] || null; } catch (_) { lot = null; }
+  const prog = lot && Array.isArray(lot.ids) ? progressionLotLbc(lot, x) : null;
+  const coupe = !!(prog && lot.fini !== true && !LBC_REPUB_EN_VOL);
+  return { ok: true, enCours: LBC_REPUB_EN_VOL, lot: prog ? { total: prog.total, faites: prog.faites, arretees: prog.arretees, restantes: prog.restantes, prochaineA: LBC_REPUB_EN_VOL ? prog.prochaineA : null, coupe, espacement: lot.espacement || 'court', at: Number(lot.at) || 0 } : null,
+    annonces: Object.entries(x).map(([id, e]) => ({ id, etape: e.etape, code: e.code || '', numero: e.copie ? e.copie.numero : '', titre: e.copie ? (e.copie.lbc.titre || e.copie.titre) : (e.titreQ || ''), raison: e.raison || '', at: e.at, ...(e.code === 'grille' && Array.isArray(e.questions) ? { questions: e.questions } : {}) })).sort((a, b) => b.at - a.at).slice(0, 20) };
 }
 async function remettreLbcCarte(msg, sender) {
   const o = ongletCarte(sender);
