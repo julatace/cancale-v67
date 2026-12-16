@@ -3805,3 +3805,5 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/bilan-dimanche-15dec, fusion de main)
 
 - **16 déc. · Vente par e-mail : Annonces écoute le signal et sort SON annonce d'« En ligne » sans rechargement (7 s, 50 identiques, identité photo/marque, jamais le titre), #2126** · `historique-interface-stock.md` · geste : aucun.
+
+- **16 déc. · Vente par e-mail : Annonces écoute le signal et sort SON annonce d'« En ligne » sans rechargement (7 s, 50 identiques, identité photo/marque, jamais le titre), #2126** · `historique-interface-stock.md` · geste : aucun.
