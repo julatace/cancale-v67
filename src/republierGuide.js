@@ -206,11 +206,11 @@ export const lotApresRefus = (n) => Math.max(1, Math.ceil((Number(n) || 1) / 2))
 //   creer    : 'fait' quand la nouvelle est désignée ou relue ; 'ouvert' Vinted ouvert ou un champ copié ;
 //   nouvelle : 'fait' N° relu sur la nouvelle · 'lie' désignée, N° pas encore relu · 'attente' (en attente de lecture,
 //              seulement une fois créée sur Vinted ou ouverte) · 'a-faire'.
-export function suiviPublication(mode, { etats = {}, envoyees = 0, pretes = 0, supp = '', nouvelle = 'attente' } = {}) {
+export function suiviPublication(mode, { etats = {}, envoyees = 0, pretes = 0, supp = '', nouvelle = 'attente', lecture = false } = {}) {
   const m = modeGuide(mode);
   const out = [{ k: 'photos', etat: etats.photos === 'sans' ? 'sans' : etats.photos === 'fait' ? 'fait' : (Number(envoyees) > 0 ? 'ouvert' : 'a-faire'), n: Number(envoyees) || 0, m: Number(pretes) || 0 }];
   if (m === 'republier') out.push({ k: 'ancienne', etat: etats.supprimer === 'fait' || supp === 'faite' || supp === 'moi' ? 'fait' : supp === 'attente' || etats.supprimer === 'ouvert' ? 'ouvert' : 'a-faire' });
   out.push({ k: 'creer', etat: etats.creer === 'fait' ? 'fait' : etats.creer === 'ouvert' ? 'ouvert' : 'a-faire' });
-  out.push({ k: 'nouvelle', etat: nouvelle === 'fait' || nouvelle === 'vue' ? 'fait' : nouvelle === 'lie' ? 'lie' : etats.creer === 'ouvert' || etats.creer === 'fait' ? 'attente' : 'a-faire' });
+  out.push({ k: 'nouvelle', etat: nouvelle === 'fait' || nouvelle === 'vue' ? 'fait' : nouvelle === 'lie' ? 'lie' : lecture === true ? 'lecture' : etats.creer === 'ouvert' || etats.creer === 'fait' ? 'attente' : 'a-faire' });
   return out;
 }

@@ -37,7 +37,7 @@ import { numeroACopier, texteKit, couvertureKit } from '../republierKit.js';
 // (1er déc.) Republier à la main sans extension : l'ordre, la suppression, l'identité par la marque à clé (src/republierMain.js).
 import { photosChezLui, etatSuppression } from '../republierMain.js';
 import { poserMarqueCle, lireMarqueCle } from '../enAttente/filigraneCle.js';
-import { usePeutAgir, useSuiviCommande } from '../agir/porte.js';
+import { usePeutAgir, useSuiviCommande, useCompteAgir } from '../agir/porte.js';
 import { voieSuppression } from '../republierMain.js';
 import { annoncerFicheAPublier, ACTIONS_REPUB, AUTH, Avancement, Bouton, C, ChipsModeles, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, FermeAuRetour, Icon, NAV, PhotoVinted, Pourquoi, SUPABASE_URL, Segmente, SheetShell, askConfirm, chargerPhotoBoite, demanderQuestionRepub, ecrireJournalRepub, extSait, ilYaBr, load, onCloudReady, poserRepubVivant, prixCourt, questionRepubOk, save, sbAuth, toast, verifierAvantPublication } from '../App.jsx';
 
@@ -983,16 +983,22 @@ function EtapesGuide({ mode, etape, etats, aller }) {
   const fait = (k) => etats[k] === 'fait' || etats[k] === 'sans';
   const faites = l.filter((k) => k !== etape && fait(k));
   const reste = l.filter((k) => k !== etape && !fait(k));
+  // (16 déc., revue de la capture « Étape 4 sur 4 · Fini » avec 3 cases ouvertes) LA BARRE SUIT LA LISTE DE SUIVI : un trait
+  // n'est plein que si son étape ET toutes celles d'avant sont prouvées (dans l'ordre) ; l'étape où l'on est, pas prouvée,
+  // est à mi-teinte. Et le titre dit l'état VRAI : « Fini » seulement quand la nouvelle annonce est relue avec son N°.
+  const k0 = l.findIndex((k) => !fait(k));
+  const prouvees = k0 < 0 ? l.length : k0;
+  const nom = etape === 'fini' && !fait('fini') ? tr(etats.creer === 'fait' ? 'rgm.titre.attente' : 'rgm.titre.creer') : tr(`rg.mot.${etape}`);
   return (
     <nav className="rg2-progres rg3-etapes" aria-label={tr('rg.etape.surN', { i: i + 1, n: l.length })} data-main-fait={nFaites(mode, etats)} data-rg-etapes={l.join(',')}>
       <div className="rg3-traits" data-rg3-faites={faites.join(',')} data-rg3-reste={reste.join(',')}>
         {l.map((k, j) => (
           <BoutonN key={k} variante="texte" bloc="contenu" className="rg2-seg rg3-seg" onClick={() => aller(k)}
             attrs={{ 'data-main-aller': k, 'data-main-etape-fait': fait(k) ? '1' : undefined, 'data-rg-etat': etats[k], 'data-rg-seg': j < i ? 'avant' : j === i ? 'ici' : 'apres', 'aria-current': etape === k ? 'step' : undefined, 'aria-label': tr(`rg.mot.${k}`) }}>
-            <span className="rg2-trait" data-rg-trait={fait(k) ? 'fait' : j === i ? 'ici' : 'apres'}/>
+            <span className="rg2-trait" data-rg-trait={j < prouvees ? 'fait' : j === i ? 'ici' : 'apres'}/>
           </BoutonN>))}
       </div>
-      <div className="rg3-ici"><span className="rg3-ici-rang">{tr('rg3.etape', { i: i + 1, n: l.length })}</span><span className="rg3-ici-nom" data-rg3-ici={etape}>{tr(`rg.mot.${etape}`)}</span></div>
+      <div className="rg3-ici"><span className="rg3-ici-rang">{tr('rg3.etape', { i: i + 1, n: l.length })}</span><span className="rg3-ici-nom" data-rg3-ici={etape} data-rg3-prouve={fait(etape) ? '1' : undefined}>{nom}</span></div>
     </nav>
   );
 }
@@ -1343,6 +1349,7 @@ function PrepFond({ paire, reglage, marque }) {
 // dans la galerie → ancienne annonce → nouvelle sur Vinted → relue par VRM. Chaque pas sur SA preuve (`suiviPublication`,
 // src/republierGuide.js) : fait (coche), en cours (point qui respire), à faire (rond vide). « En attente de lecture » se dit tel
 // quel : VRM ne dit jamais « publiée » avant d'avoir RELU la nouvelle annonce. Mouvement réduit : le point ne respire pas.
+const RELECTURES_AUTO_MAX = 20, RELECTURE_AUTO_MS = 45000;
 function SuiviPublication({ lignes, numero = '', compte = '' }) {
   return (
     <ol className="rgm-suivi" data-rgm-suivi="" aria-label={tr('rgm.suivi.aria')}>
@@ -1501,7 +1508,23 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const numVu = paire.numero || paire.numAffiche || '';
   const derniere = !rang || rang.i >= rang.n - 1;
   const fin = resultatFin(mode, { etatSuivi: nouvelle === 'fait' ? 'fait' : nouvelle, numero: paire.numero, nCandidats: Array.isArray(candidats) ? candidats.length : null });
-  const lignesSuivi = suiviPublication(mode, { etats, envoyees: ph && ph.envoyees ? Math.min(ph.envoyees, ph.fichiers.length) : 0, pretes: ph && ph.fichiers ? ph.fichiers.length : nPh, supp: etatSupp, nouvelle });
+  // (16 déc., revue) LA NOUVELLE ANNONCE RELUE SEULE : à l'étape Fini, tant qu'elle n'est pas lue et que l'extension est
+  // connectée à CE compte (elle relit son dressing dans SON budget de lecture, à sa visite de Vinted), VRM relit ce qu'elle a
+  // rangé — une LECTURE de ses données, aucune requête à Vinted — tout de suite puis toutes les 45 s, 20 fois au plus
+  // (~15 min). La rangée dit « Lecture en cours » ; « Relire » reste le geste à la main quand rien ne relit.
+  const porteLire = useCompteAgir('vinted', String(dest || paire.uid || ''));
+  const extLit = !!(porteLire && porteLire.lecture === false);
+  const [relectures, setRelectures] = useState(0);
+  const lectureAuto = etape === 'fini' && nouvelle === 'attente' && extLit && relectures < RELECTURES_AUTO_MAX;
+  useEffect(() => {
+    if (!lectureAuto) return undefined;
+    const t = setTimeout(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') { if (typeof relireRef.current === 'function') relireRef.current(); }
+      setRelectures((n) => n + 1);
+    }, relectures === 0 ? 1500 : RELECTURE_AUTO_MS);
+    return () => clearTimeout(t);
+  }, [lectureAuto, relectures]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lignesSuivi = suiviPublication(mode, { etats, envoyees: ph && ph.envoyees ? Math.min(ph.envoyees, ph.fichiers.length) : 0, pretes: ph && ph.fichiers ? ph.fichiers.length : nPh, supp: etatSupp, nouvelle, lecture: lectureAuto });
   // UNE étape à la fois : son titre, UNE ligne courte, son contenu ; le détail sous « Pourquoi ? » (23 nov.).
   const section = (k, enfants) => <section className="vrm-rm-section rg2-section" data-main-section={k} hidden={etape !== k} aria-labelledby={`vrm-rm-t-${k}`}><h3 className="rg2-titre" id={`vrm-rm-t-${k}`}>{tr(`rg.titre.${k}.${mode}`)}</h3>{enfants}</section>;
   // La retouche, repliée : « Retouche · Aucune / Retouchée » ; un réglage pour toutes (aucun « Varier », aucun réglage par annonce).
@@ -1672,7 +1695,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
         <SuiviPublication lignes={lignesSuivi} numero={paire.numero || ''} compte={(compteDest && compteDest.nom) || paire.compte || ''}/>
         <div data-rg-fin={fin.etat} data-rg-fin-cle={fin.cle}>
           {nouvelle === 'fait' ? <AccApres geste="republier.main" ensuite={null} texte={tr(`rg2.${fin.cle.slice(3)}`, { num: paire.numero || '' })}/>
-            : <p className="rg2-ligne">{tr(`rg2.${fin.cle.slice(3)}`, { num: paire.numero || '', compte: paire.compte || '' })}</p>}
+            : null /* (16 déc., revue) pas encore lue : la rangée « Relue par VRM » le dit, UNE fois */}
         </div>
         {nouvelle === 'fait' ? <p className="rg2-muet" data-rg-journal="">{tr('rg2.fini.journal')}</p> : null}
         {paire.annulee && !paire.numero && nouvelle !== 'fait' ? <p className="rg2-muet" data-main-num-neuf={paire.archive ? 'archive' : 'sans'}>{paire.archive ? tr('rg.num.archive', { num: paire.numAffiche || '' }) : tr('rg.num.venteSans')}</p> : null}
@@ -1689,8 +1712,8 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
                   <span className="vrm-sel-centre"><span className="vrm-sel-nom">{c.titre || tr('rg.sansTitre')}</span><span className="vrm-sel-sous">{c.prix != null ? montant(c.prix) : tr('rg.sansPrix')}{c.numero ? ` · ${tr('rg.numAuto', { num: c.numero })}` : ''}</span></span>
                   <Bouton variante="secondaire" icone="link" data-main-lier={c.id} onClick={() => onLier(c)}>{tr('rg.fini.cestElle')}</Bouton>
                 </div></li>))}</ul>
-                : <p className="rg2-muet" data-main-aucun-candidat="">{tr('rg2.fini.aucune')}</p>}
-              <div className="rg2-rangee"><Bouton variante="discret" icone="sync" data-main-relire="" onClick={onRelire}>{tr('rg2.relire')}</Bouton></div>
+                : null}
+              {!lectureAuto ? <div className="rg2-rangee"><Bouton variante="discret" icone="sync" data-main-relire="" onClick={() => { setRelectures(0); if (typeof onRelire === 'function') onRelire(); }}>{tr('rg2.relire')}</Bouton></div> : null}
             </> : null}
         <Pourquoi ecrit label={tr('rg2.pourquoi')}>{tr(fin.cle, { num: paire.numero || '', compte: paire.compte || '' })} {nouvelle === 'lie' ? (paire.annulee ? tr('rg.fini.passeLecture', { num: paire.numero || '' }) : tr('rg.fini.passeQuand', { num: paire.numero || '' })) : ''} {nouvelle === 'fait' ? tr('rg.fini.journal') : ''}</Pourquoi>
       </>)}
@@ -1779,11 +1802,15 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
   const revele = etat === 'pret' && verif > 0;
   const anim = animPose(n);
   const nums = ph.etapes.map((e, i) => (e === 'echec' ? i + 1 : 0)).filter(Boolean);
+  const toutesVerifiees = !encours && n > 0 && verif === n && nF === n;
+  // Le titre ne porte « filigrane vérifié » que tant qu'il ne dit pas l'envoi (galerie, téléchargées, lots) : sinon la ligne du bas le dit.
+  const verifEnTete = toutesVerifiees && !['echec', 'partage', 'telecharge', 'lots', 'erreur'].includes(gal);
   const titre = encours ? tr(n === 1 ? 'rgm.prep.compteUne' : 'rgm.prep.compte', { n: finies, m: n })
     : gal === 'echec' ? (nums.length === 1 ? tr('rgm.etat.echecUne', { i: nums[0] }) : tr('rgm.etat.echecs', { l: nums.join(', ') }))
     : gal === 'partage' ? trN('rgm.etat.galerie', nF)
     : gal === 'telecharge' ? trN('rgm.etat.telechargees', nF)
     : gal === 'lots' ? tr('rgm.etat.partiel', { e: env, n: nF })
+    : nF && verifEnTete ? trN('rgm.etat.pretesVerif', nF)   // (16 déc., revue) « 6 photos · filigrane vérifié » : UNE ligne, en tête
     : nF ? trN('rgm.etat.pretes', nF) : tr(n === 1 ? 'rgm.prep.compteUne' : 'rgm.prep.compte', { n: finies, m: n });
   const sous = encours ? tr('rgm.prep.encours', { s: duree })
     : gal === 'ouvert' ? trN('rgm.galerie.ouvert', Math.min(lot || nF, nF - env) || nF)
@@ -1826,13 +1853,16 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
                 {ap ? <img className="rgm-tuile-apres" src={ap} alt="" decoding="async" data-rgm-photo-produite=""/> : null}
                 {revele && ap && e0 === 'verifie' ? <><span className="rgm-scan" aria-hidden="true"/><span className="rgm-sceau" data-rgm-sceau={i}><Icon name="lock" size={11}/>{tr('rgm.anim.sceau')}</span></> : null}
                 {e0 === 'echec' || e0 === 'retiree' ? <span className="rgm-tuile-num" aria-hidden="true">{i + 1}</span> : null}</span>
-              <span className="rgm-tuile-etat">{ETAPE_PREP_ICONE[e] ? <Icon name={ETAPE_PREP_ICONE[e]} size={12}/> : null}{tr(`rgm.prep.e.${e}`)}</span>
+              {/* (16 déc., revue : « Filigrane » + « Vérifiée » sous chaque photo = 12 étiquettes pour 6 photos) L'état d'une
+                  photo s'écrit PENDANT la préparation, puis seulement sur une photo qui a raté ; « Filigrane vérifié » est dit
+                  UNE fois sous la grille, le sceau de la pose s'efface. */}
+              {encours || e0 === 'echec' || e0 === 'rate' || e0 === 'retiree' ? <span className="rgm-tuile-etat">{ETAPE_PREP_ICONE[e] ? <Icon name={ETAPE_PREP_ICONE[e]} size={12}/> : null}{tr(`rgm.prep.e.${e}`)}</span> : null}
               {e0 === 'echec' && onRetirer ? <button type="button" className="rgm-tuile-retirer" data-rgm-retirer={i} onClick={() => onRetirer(u)}>{tr('rgm.prep.retirer')}</button> : null}
             </li>); })}
       </ol>
       {!encours ? (etat === 'pret'
         // (15 déc., revue) Toutes vérifiées : chaque vignette le dit déjà, la ligne ne recompte pas (« Filigrane vérifié », sans nombre).
-        ? <p className="rg2-muet rgm-recap" data-rgm-recap="">{verif ? <span className="vrm-sr">{trN('rgm.anim.annonce', verif) + ' '}</span> : null}{verif === n && ph.fichiers.length === n ? tr('rg3.prep.verifie') : tr(ph.fichiers.length === 1 ? (numero ? 'rgm.prep.recapUneNum' : 'rgm.prep.recapUne') : (numero ? 'rgm.prep.recapNum' : 'rgm.prep.recap'), { n: ph.fichiers.length, v: verif, m: n, num: numero })}{gal === 'erreur' && onTelecharger ? <> · <button type="button" className="rgm-lien" data-rgm-telecharger="" onClick={onTelecharger}>{tr('rgm.galerie.telechargerPlutot')}</button></> : null}</p>
+        ? <p className={verifEnTete ? 'rg2-muet rgm-recap vrm-sr' : 'rg2-muet rgm-recap'} data-rgm-recap="" data-rgm-recap-tete={verifEnTete ? '1' : undefined}>{verif ? <span className="vrm-sr">{trN('rgm.anim.annonce', verif) + ' '}</span> : null}{verif === n && ph.fichiers.length === n ? tr('rg3.prep.verifie') : tr(ph.fichiers.length === 1 ? (numero ? 'rgm.prep.recapUneNum' : 'rgm.prep.recapUne') : (numero ? 'rgm.prep.recapNum' : 'rgm.prep.recap'), { n: ph.fichiers.length, v: verif, m: n, num: numero })}{gal === 'erreur' && onTelecharger ? <> · <button type="button" className="rgm-lien" data-rgm-telecharger="" onClick={onTelecharger}>{tr('rgm.galerie.telechargerPlutot')}</button></> : null}</p>
         // (16 déc.) Une photo sans filigrane relu : LAQUELLE (son numéro sur la miniature), et deux issues — le plein du pied
         // « Enregistrer sans la photo 3 » (les autres, vérifiées) ou « Réessayer » ici (tout est refait). Jamais bloqué sans issue.
         : <div className="rgm-recap-ko" data-rgm-recap-ko={echecs} data-rgm-echecs-nums={nums.join(',') || undefined}>

@@ -263,7 +263,7 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
       console.log('── ' + T + (estWebkit ? ' (WebKit)' : ' (Chromium)'));
       const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
       if (sc === 'g2') await pg.addInitScript(() => { window.__iosMax = 4; });
-      if (sc === 'g3') await pg.addInitScript(() => { window.__rateesVerif = [3, 4]; });   // la 3e photo : sa relecture ET la reprise ratées
+      if (sc === 'g3') await pg.addInitScript(() => { window.__rateesVerif = [3, 4]; });   // le 3e appel et sa reprise ratés : UNE photo (laquelle dépend de l'ordre des relectures, lu ci-dessous)
       try {
         const F = await ouvrir(pg, 9210);
         if (!F) throw new Error('feuille absente');
@@ -273,6 +273,13 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
         const avant = { prep: await etatPrep(pg, F), plein: await plein(pg, F), gal: await galerie(pg, F), refus: await pg.evaluate(() => window.__refus.slice()), parts: await pg.evaluate(() => window.__partages.length) };
         if (sc === 'g1') {
           dit(avant.parts === 0 && avant.plein && !avant.plein.dis && avant.gal.some((g) => /toucher|pret/.test(g.k) && g.t.length > 8), `G1 ${T} prêtes d'avance : l'écran DIT le toucher qui les met dans Photos (aucun second toucher caché)`, avant);
+          // R1 (16 déc., revue) une ligne « Filigrane vérifié » sous la grille, aucune étiquette sur une photo vérifiée, le sceau de la pose effacé.
+          const r1 = await pg.evaluate((f) => { const g = document.querySelector(`${f} [data-rgm-prep]`); if (!g) return null;
+            const ok = [...g.querySelectorAll('.rgm-tuile[data-rgm-tuile="verifie"]')];
+            return { verifiees: ok.length, etiquettes: ok.filter((t) => t.querySelector('.rgm-tuile-etat')).length,
+              sceauxVus: [...g.querySelectorAll('.rgm-sceau')].filter((x) => Number(getComputedStyle(x).opacity) > 0.05).length,
+              recap: (g.querySelector('[data-rgm-recap]') || {}).textContent || '' }; }, F);
+          dit(r1 && r1.verifiees === 6 && r1.etiquettes === 0 && r1.sceauxVus === 0 && /filigrane/i.test(r1.recap), `R1 ${T} 6 photos vérifiées : aucune étiquette par photo, le sceau effacé, « filigrane vérifié » dit une fois`, r1);
           await pg.screenshot({ path: cap('1-pretes') });
           await toucher(pg, F);
           const parts = await pg.evaluate(() => window.__partages.slice());
@@ -291,6 +298,20 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
           const pas = (k) => (sv || []).find((x) => x.k === k) || {};
           dit(!!sv && sv.length >= 3 && pas('photos').e === 'fait' && /6/.test(pas('photos').t || '') && ['attente', 'a-faire'].includes(pas('nouvelle').e) && (pas('nouvelle').t || '').length > 10 && ['a-faire', 'ouvert'].includes(pas('ancienne').e), `G4 ${T} le suivi : photos faites (6), l’ancienne et la nouvelle annonce dites honnêtement (à faire / en attente de lecture, jamais « publiée » sans preuve)`, sv);
           dit((await pleinsVus(pg, F)).length <= 1, `G5 ${T} un seul plein au suivi`, await pleinsVus(pg, F));
+          // R2 (16 déc., revue de « Étape 4 sur 4 · Fini » avec 3 cases ouvertes) la barre suit la liste (pleine dans l'ordre, sur
+          // preuve), le titre dit l'état vrai (jamais « Fini » sans la nouvelle annonce relue), « pas encore lue » dit UNE fois.
+          const r2 = await pg.evaluate((f) => { const x = document.querySelector(f); if (!x) return null;
+            const traits = [...x.querySelectorAll('.rg3-traits [data-rg-trait]')].map((t) => t.getAttribute('data-rg-trait'));
+            const nom = x.querySelector('[data-rg3-ici]');
+            const fin = x.querySelector('[data-rg-fin]');
+            const txt = x.innerText;
+            return { traits, titre: nom ? nom.textContent.trim() : null, prouve: nom ? nom.getAttribute('data-rg3-prouve') : null,
+              finTexte: fin ? fin.textContent.trim() : null, aucune: !!x.querySelector('[data-main-aucun-candidat]'),
+              pasEncore: (txt.match(/pas encore (?:lue|vue)|aucune nouvelle annonce/gi) || []).length }; }, F);
+          const pleins = r2 ? r2.traits.filter((t) => t === 'fait').length : -1;
+          dit(r2 && pleins === 1 && r2.traits[0] === 'fait' && r2.traits[r2.traits.length - 1] !== 'fait' && r2.titre && !/^fini$/i.test(r2.titre) && !r2.prouve,
+            `R2 ${T} la barre : 1 trait plein (photos prouvées), le titre « ${r2 && r2.titre} » (pas « Fini »)`, r2);
+          dit(r2 && !r2.finTexte && !r2.aucune && r2.pasEncore === 1, `R2 ${T} « pas encore lue » dit une fois, sur la rangée du suivi`, r2);
           await pg.waitForTimeout(500);
           await pg.screenshot({ path: cap('3-suivi') });
           // Il ouvre Vinted pour créer la nouvelle : le suivi passe à « en attente de lecture » (honnête : pas encore relue).
@@ -299,7 +320,7 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
           await clic(pg, `${F} [data-main-ouvrir-vinted]`); await pg.waitForTimeout(600);
           await clic(pg, `${F} [data-main-aller="fini"]`); await pg.waitForTimeout(500);
           const sv2 = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-suivi]`); return x ? Object.fromEntries([...x.querySelectorAll('[data-rgm-suivi-pas]')].map((p) => [p.getAttribute('data-rgm-suivi-pas'), { e: p.getAttribute('data-rgm-suivi-etat'), t: p.textContent.trim() }])) : null; }, F);
-          dit(sv2 && sv2.creer && sv2.creer.e === 'ouvert' && sv2.nouvelle && sv2.nouvelle.e === 'attente' && /attente/i.test(sv2.nouvelle.t), `G4 ${T} Vinted ouvert : « Nouvelle annonce · à publier », « En attente de lecture de ta nouvelle annonce »`, sv2);
+          dit(sv2 && sv2.creer && sv2.creer.e === 'ouvert' && sv2.nouvelle && sv2.nouvelle.e === 'attente' && /pas encore lue/i.test(sv2.nouvelle.t), `G4 ${T} Vinted ouvert : « Nouvelle annonce · à publier », la nouvelle « pas encore lue »`, sv2);
           await pg.screenshot({ path: cap('4-attente') });
         } else if (sc === 'g2') {
           let n = 0; const vus = [];
@@ -320,13 +341,16 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
           await pg.screenshot({ path: cap('2-fini') });
         } else if (sc === 'g3') {
           const ko = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-recap-ko]`); const tt = document.querySelector(`${f} [data-rgm-prep] [data-rgm-titre]`); return x ? { titre: tt ? tt.textContent.trim() : '', refaire: !!x.querySelector('[data-rgm-refaire]'), laquelle: x.getAttribute('data-rgm-echecs-nums') } : null; }, F);
-          dit(avant.prep && avant.prep.etat === 'probleme' && avant.prep.tuiles[2] === 'echec', `G3 ${T} la 3e photo signalée (filigrane pas relu)`, avant.prep);
-          dit(!!ko && ko.laquelle === '3' && /\b3\b/.test(ko.titre) && ko.refaire, `G3 ${T} l'écran dit LAQUELLE et propose « Réessayer »`, ko);
+          const kE = avant.prep && Array.isArray(avant.prep.tuiles) ? avant.prep.tuiles.indexOf('echec') : -1, nE = kE + 1;
+          dit(avant.prep && avant.prep.etat === 'probleme' && kE > -1 && avant.prep.tuiles.filter((x) => x === 'echec').length === 1, `G3 ${T} UNE photo signalée (filigrane pas relu) : la ${nE}e`, avant.prep);
+          dit(!!ko && ko.laquelle === String(nE) && new RegExp(`\\b${nE}\\b`).test(ko.titre) && ko.refaire, `G3 ${T} l'écran dit LAQUELLE et propose « Réessayer »`, ko);
           dit(avant.plein && !avant.plein.dis && /sans/i.test(avant.plein.txt), `G3 ${T} le plein n'est pas éteint sans issue : « Enregistrer sans elle »`, avant.plein);
+          const r3 = await pg.evaluate((f) => [...document.querySelectorAll(`${f} [data-rgm-tuile]`)].map((t) => (t.querySelector('.rgm-tuile-etat') ? t.getAttribute('data-rgm-tuile') : '')), F);
+          dit(r3.filter(Boolean).length === 1 && r3[kE] === 'echec', `R3 ${T} seule la photo ratée porte une étiquette, sur elle`, r3);
           await pg.screenshot({ path: cap('1-echec') });
           if (avant.plein && !avant.plein.dis) await toucher(pg, F);
           const parts = await pg.evaluate(() => window.__partages.slice());
-          dit(parts.length === 1 && parts[0].n === 5 && !parts[0].noms.includes('VRM-127-03.jpg') && parts[0].enregistrable, `G3 ${T} un toucher ⇒ les 5 vérifiées dans Photos (jamais la photo sans marque)`, parts);
+          dit(parts.length === 1 && parts[0].n === 5 && !parts[0].noms.includes(`VRM-127-0${nE}.jpg`) && parts[0].enregistrable, `G3 ${T} un toucher ⇒ les 5 vérifiées dans Photos (jamais la photo sans marque)`, parts);
           const s3 = await attendre(pg, () => { try { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210']; return r && r.photosAt ? r : null; } catch (_) { return null; } }, 5000);
           dit(!!(s3 && s3.marquees), `G3 ${T} le suivi retient les photos enregistrées, marquées`, s3 && { photosAt: !!s3.photosAt, marquees: s3.marquees });
           await pg.waitForTimeout(400);

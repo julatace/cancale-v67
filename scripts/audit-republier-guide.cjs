@@ -138,6 +138,9 @@ async function auditer(src) {
       dit(Object.keys(s0).join(',') === 'photos,ancienne,creer,nouvelle' && s0.nouvelle === 'a-faire' && s1b.photos === 'fait' && s1b.ancienne === 'ouvert' && s1b.nouvelle === 'attente' && s2b.nouvelle === 'lie' && s3b.nouvelle === 'fait'
         && G.suiviPublication('publier', {}).map((x) => x.k).join(',') === 'photos,creer,nouvelle',
         'A12 le suivi : photos → ancienne → nouvelle → relue ; « relue » seulement sur la lecture (désignée ≠ relue), « en attente de lecture » seulement une fois Vinted ouvert', JSON.stringify({ s0, s1b, s2b, s3b }));
+      const sL = S({ etats: { photos: 'fait', supprimer: 'fait', creer: 'fait' }, nouvelle: 'attente', lecture: true }), sLf = S({ etats: { photos: 'fait', supprimer: 'fait', creer: 'fait' }, nouvelle: 'fait', lecture: true });
+      dit(sL.nouvelle === 'lecture' && sLf.nouvelle === 'fait' && S({ etats: { creer: 'fait' }, nouvelle: 'lie', lecture: true }).nouvelle === 'lie',
+        'A12b relue seule par VRM : « lecture en cours » tant que rien n’est lu, jamais à la place de « relue » ni de « désignée »', JSON.stringify({ sL, sLf }));
     } else dit(false, 'A11 le partage vers Photos et le suivi de la publication sont des règles de src/republierGuide.js');
     const c1 = E({ copies: 5, vintedOuvert: true }), c2 = E({ nouvelle: 'lie' }), c3 = E({ nouvelle: 'fait' });
     dit(c1.creer === 'ouvert' && c1.fini === 'a-faire' && c2.creer === 'fait' && c2.fini === 'ouvert' && c3.fini === 'fait', 'A5 « Créer » cochée quand la nouvelle est désignée par SON clic ; « Fini » quand le N° est relu dessus — des copies ne suffisent pas', JSON.stringify([c1, c2, c3]));
