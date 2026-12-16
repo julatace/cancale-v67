@@ -66,3 +66,13 @@ export function groupesAutomatismes(load, bleamDe) {
     return { cle: g.cle, actif, n };
   });
 }
+
+// (15 déc., revue parfaite C) LE compte des automatismes allumés, la règle de l'écran « Automatismes » : les groupes du panneau
+// allumés ; aucun allumé mais un groupe PAS SU ⇒ null (jamais « 0 »). Paramètres → Extension disait « 0 automatisme actif » quand
+// l'écran « Automatismes » disait « pas encore lu par l'extension » : deux règles pour une notion. Une seule, ici.
+export function automatismesAllumes(load, bleamDe) {
+  let liste = null; try { liste = groupesAutomatismes(load, bleamDe); } catch (_) { liste = null; }
+  if (!Array.isArray(liste)) return null;
+  const on = liste.filter((a) => a.actif === true).length;
+  return on > 0 || liste.every((a) => a.actif === false) ? on : null;
+}

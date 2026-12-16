@@ -5,7 +5,7 @@
 import React from 'react';
 import { Page, Groupe, Rangee, Vide } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
-import { groupesAutomatismes } from '../automatisationsEtat.js';
+import { groupesAutomatismes, automatismesAllumes } from '../automatisationsEtat.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
 import './automatismes.css';
@@ -21,8 +21,7 @@ export function EcranAutomatismes({ load }) {
     return () => { window.removeEventListener('vrm:nuage-relu', f); window.removeEventListener('vrm:save', f); }; }, []);
   let liste = null; try { liste = groupesAutomatismes(load, bleamDe); } catch (_) { liste = null; }
   // Groupes allumés ; aucun allumé mais un groupe pas su ⇒ « pas su » (jamais « 0 »).
-  const on = Array.isArray(liste) ? liste.filter((a) => a.actif === true).length : 0;
-  const n = !Array.isArray(liste) ? null : on > 0 || liste.every((a) => a.actif === false) ? on : null;
+  const n = automatismesAllumes(load, bleamDe);   // (15 déc.) la même règle que Paramètres → Extension
   // (14 déc., simplifier-reglages — revue visuelle #29) Quatre « — » alignés ne disaient rien : un groupe pas su n'a plus de valeur
   // à droite, et « — : pas encore lu par l'extension » est dit UNE fois sous le groupe. Le geste n'est plus un gros bouton gris
   // pleine largeur : un bouton à la taille de son texte. À l'ordinateur, la colonne garde la largeur d'une liste (720).

@@ -1194,7 +1194,10 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
     </div>
   );
   if (designV2 && argentNav) return (
-    <div data-espace="argent" data-argent-factures="" className="v2-fac" style={{padding:16}}>
+    <div data-espace="argent" data-argent-factures="" className="v2-fac" style={{padding:ordiFac?'6px 0 0':16}}>
+      {/* (15 déc., revue parfaite C) À l'ordinateur, « Argent » et ses onglets restent à LEUR place en passant de « Mois » à
+          « Factures » (avant : +16 px à droite et +10 px en bas, le titre sautait ; les cartes du dessous restaient, elles, au bord). Les 6 px du haut
+          sont l'air de la tête de « Mois » (ScreenHead) : banc revue-parfaite-c C8. */}
       <header className="v2-tete-tache v2-tete-argent" data-v2-factures-tete="">
         {/* (1er déc., lot argent-simple) Le plein « Nouvelle facture » seulement s'il y a une vente Pro (`SiVentePro`) ; sinon le
             geste vit dans l'état vide et dans « ⋯ ». */}

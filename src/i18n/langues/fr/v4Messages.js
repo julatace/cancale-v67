@@ -19,7 +19,7 @@ export default {
   "v4.msg.contrer": "Contrer",
   "v4.ret.anciens": "Anciens",
   "v4.msg.actualiser": "Actualiser",
-  "v4.em.tous": "Tous",
+  "v4.em.tous": "Tout",   // (15 déc., revue-parfaite-c) le même mot qu’à l’ordinateur (v2.mail.tout)
   "v4.em.colis": "Colis",
   "v4.em.verifier": "À vérifier",
   "v4.em.boite": "Ma boîte e-mail",
