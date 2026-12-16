@@ -6,12 +6,13 @@
 //  Le VRAI vrm-badge.js + vrm-action.js + vrm-ui.js dans une FAUSSE page vinted.fr (faux `chrome`, tout inventé) ;
 //  pendant une action (messages aux favoris), une iframe `captcha-delivery` est injectée PLEIN ÉCRAN, SOUS le
 //  z-index de VRM (le pire cas : si VRM restait, il la couvrirait). On exige :
-//   · le grand panneau se replie seul en une pastille en haut, qui dit « fais-la sur la page, puis touche Reprendre » ;
+//   · le grand panneau se replie seul en une pastille en haut ; la phrase « fais-la sur la page, VRM reprend seul » ;
 //   · aucun élément VRM ne recouvre la vérification : `elementFromPoint` au centre (et en 5 points) = l'iframe ;
 //   · l'écran plein d'action s'est écarté (pas de voile) ;
 //   · rien ne repart seul (aucun « reprendre », « lancer », « arreter » envoyé) ;
-//   · la vérification retirée : « Vérification faite — Reprendre ? », toujours rien de relancé ; la pastille rouvre
-//     le panneau.
+//   · la vérification retirée : « Vérification faite : VRM reprend. » (décision du 3 déc., 9a29895294 : la vérification
+//     passée reprend SEULE, par le fond — a_verif_page, sa_g_attendre), le panneau n’envoie rien lui-même ; la pastille
+//     rouvre le panneau. (16 déc. : le banc disait encore « puis touche Reprendre », l'ancien geste.)
 //  Captures dans `captures/captcha-visible` (exemple inventé). `BANC_EXT=<arbre d'avant>/vinted-sync-extension` ⇒
 //  rouge attendu ; `--prouve` : mutations ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════
@@ -24,10 +25,11 @@ const os = require('os');
 
 const RACINE = path.join(__dirname, '..', '..');
 const args = process.argv.slice(2);
+// (16 déc.) Motifs remis sur le code d'aujourd'hui (regarderV : `la && act`, « faite » seulement pendant une action).
 const MUTATIONS = {
-  'sans-repli': { f: 'vrm-badge.js', a: "if (la) { if (!ouvertMalgre && etatV !== 'page') poserV('page');", b: "if (la) { if (false) poserV('page');" },
+  'sans-repli': { f: 'vrm-badge.js', a: "if (la && act) { if (!ouvertMalgre && etatV !== 'page') poserV('page');", b: "if (la && act) { if (false) poserV('page');" },
   'repli-sans-cacher': { f: 'vrm-badge.js', a: ':host([data-verif-replie]) .carte, :host([data-verif-replie]) .btn,', b: ':host([data-verif-replie]) .btn,' },
-  'faite-muette': { f: 'vrm-badge.js', a: "else if (etatV === 'page') poserV('faite');", b: "else if (etatV === 'page') {}" },
+  'faite-muette': { f: 'vrm-badge.js', a: "if (act) { poserV('faite'); setTimeout(", b: "if (false) { poserV('faite'); setTimeout(" },
 };
 if (args.includes('--prouve')) {
   let rates = 0;
@@ -127,7 +129,7 @@ const etatPanneau = (pg) => pg.evaluate(() => {
       e = await etatPanneau(pg);
       await cap(pg, `verification-${T}`);
       dit(e.replie === 'page' && !e.carteVue, `${T} : la vérification apparaît ⇒ le panneau se replie seul`, JSON.stringify(e));
-      dit(e.pastille && e.pastille.y < 260 && e.pastille.h >= 44 && /fais-la sur la page, puis touche Reprendre/.test(e.cote + ' ' + e.pastille.t) && !(/fais-la/.test(e.cote) && /fais-la/.test(e.pastille.t)), `${T} : une petite pastille en HAUT (44 px), et la phrase « fais-la sur la page, puis touche Reprendre » dite UNE fois`, JSON.stringify({ p: e.pastille, cote: e.cote }));
+      dit(e.pastille && e.pastille.y < 260 && e.pastille.h >= 44 && /fais-la sur la page, VRM reprend seul/.test(e.cote + ' ' + e.pastille.t) && !(/fais-la/.test(e.cote) && /fais-la/.test(e.pastille.t)), `${T} : une petite pastille en HAUT (44 px), et la phrase « fais-la sur la page, VRM reprend seul » dite UNE fois`, JSON.stringify({ p: e.pastille, cote: e.cote }));
       // La pastille et le bandeau ne se chevauchent pas.
       const chev = await pg.evaluate(() => { const a = document.getElementById('vrm-action'); return Number(a && a.getAttribute('data-cote-bas')) || 0; });
       dit(!!e.pastille && (!chev || largeur >= 900 || e.pastille.y >= chev), `${T} : la pastille se pose sous le bandeau de l’écran d’action (jamais dessus)`, JSON.stringify({ bas: chev, p: e.pastille }));
@@ -143,7 +145,7 @@ const etatPanneau = (pg) => pg.evaluate(() => {
       await pg.waitForTimeout(1200);
       e = await etatPanneau(pg);
       await cap(pg, `faite-${T}`);
-      dit(/Vérification faite/.test(e.cote) && e.replie === 'faite' && e.pastille && /Vérification faite — Reprendre/.test(e.pastille.t) && e.envoyes.length === 0, `${T} : vérification disparue ⇒ « Vérification faite — Reprendre ? », rien de relancé`, JSON.stringify(e));
+      dit(/Vérification faite/.test(e.cote) && e.replie === 'faite' && e.pastille && /Vérification faite : VRM reprend/.test(e.pastille.t) && e.envoyes.length === 0, `${T} : vérification disparue ⇒ « Vérification faite : VRM reprend. », le panneau n’envoie rien lui-même`, JSON.stringify(e));
       // SON toucher sur la pastille : le panneau revient.
       await pg.evaluate(() => document.getElementById('vrm-badge').shadowRoot.querySelector('[data-verif-pastille]').click());
       await pg.waitForTimeout(500);
