@@ -1046,3 +1046,39 @@ La page ne demande plus la liste « à expédier » (dernière lecture le 28 nov
 `ACTION_NEEDED` lue sur « Mes ventes », avec son bordereau rangé, restait donc sous « Autres en cours », sans photo, et elle était
 dite « Pas su · Vendue ». La règle lit maintenant l'état (`attendEnvoiLuVc`), la rangée est celle de Vinted, et le bordereau est
 imprimable. Récit, mesure et preuves : `docs/passation/2026-12-11-vestiaire-a-expedier.md`.
+
+## 16 déc. · « Le mail de confirmation d'envoi n'a pas mis à jour VRM » — ext. 5.675.0 (branche `claude/vestiaire-suivi-16dec`)
+
+**La demande** (Julien, 16 déc.) : sur une vente Vestiaire, « le bordereau a bien été capté, l'annonce a bien été envoyée, mais
+ça n'a pas dû prendre en compte le numéro de suivi, et lorsque le mail de confirmation d'envoi est arrivé, ça n'a pas mis à jour
+dans VRM comme quoi ça a bien été expédié ». Aucune lecture de sa base ni de sa boîte dans cette session : relecture du code, sur
+les formes MESURÉES le 11 déc. (`etat: 'ACTION_NEEDED'`, `sources: ['ventes']`, `aExpedier: false`, `bordereau: { id, at }`).
+
+**Trois défauts prouvés (vrai code exécuté, `scripts/audit-vestiaire-expedition.cjs`, 16 rouges sur `origin/main`) :**
+1. **Le n° d'une vente à envoyer n'était JAMAIS lu chez le transporteur** (`api/_lib/depart-colis.js` `sortantsDuVendeur`) : le
+   serveur ne choisissait que `aExpedier === true` (posé par la liste « articles à expédier », que la page ne demande plus depuis
+   le 28 nov.) ou un mot « envoyée / en contrôle ». Une vente `ACTION_NEEDED` avec son n° Chronopost restait « à envoyer » même
+   déposée. Maintenant : la règle `aExpedierVc`, et une vente dont l'envoi est prouvé se suit jusqu'à la livraison.
+2. **L'e-mail d'expédition de Vestiaire n'avait aucune forme apprise** : il tombait dans le chemin des ACHATS (« achat vestiaire à
+   vérifier : aucun n° de commande lisible »), rien n'était rangé sur la vente. Nouveau `api/_lib/vestiaire-expedition.js` : sujet
+   qui CONSTATE l'envoi (FR/EN ; jamais « expédiez », « il vous reste », « avant le », annulé, livré, remboursé…), identité = la réf
+   « #N » / « Réf » (deux réf ⇒ rien) ou le n° de suivi EXACT rangé sur UNE vente ; réf d'une vente et n° d'une autre ⇒ rien ;
+   vente annulée ⇒ rien. Relié ⇒ `expedieEmail: { at }` sur la vente (`modifierCas`), le n° Chronopost (forme propre) complété
+   s'il manquait, jamais remplacé. `expeditionVc` lit cette preuve. Pas relié ⇒ gardé ENTIER « à vérifier » avec la raison (un
+   sujet « commande / order » passe d'abord par le chemin des achats). ⚠️ La forme RÉELLE de cet e-mail n'a jamais été vue : la
+   lecture ne suppose aucune mise en page ; si un vrai e-mail reste « à vérifier », lire sa raison dans le journal.
+3. **Le n° manquant n'était lu nulle part ailleurs que sur la frise** : le serveur le lit maintenant sur LE bordereau rangé de
+   CETTE vente (`vc_label_{pid}`, `transporteurDuPdf`, la règle des étiquettes Vinted), une vente par passage, décision notée
+   (`vc_etiquette_lue_{pid}`, liée à l'heure du bordereau : jamais relu), écrit seulement s'il manque encore.
+4. (extension 5.675.0) la relecture de « Mes ventes » (`rangerVcVentesMaintenant`) rebâtissait chaque vente champ par champ et
+   EFFAÇAIT ce que d'autres avaient appris : `expedieEmail`, `suiviDe`, et aussi `acheteurId` (5.610) et `retourVc` (5.435).
+   Gardés.
+
+**Preuves** : `node scripts/audit-vestiaire-expedition.cjs` 31 verts (S1-S3, P1-P6, E0-E8, I1-I6, R1-R4, X1-X2) dont « 50 ventes au
+même titre : seule celle de la réf sort » ; sur `origin/main` (git archive) 16 rouges ; `--prouve` 11/11 mutations tuées. Voisins
+verts : vestiaire-email, vestiaire-emails-autres, ventes-email-plateformes, colis-sortants, vestiaire-a-expedier, capture-vc-lbc,
+vc-ventes-lecture, vestiaire-partout, coherence, extension-zip, fonctions-api, mr-cp-acheteur, suivi-ventes-mr, quoi-de-neuf.
+**Geste de Julien** : installer la 5.675.0 ; pour la vente déjà coincée, ouvrir sur vestiairecollective.com « Mes ventes » puis
+CETTE vente (sa page de suivi) : la frise relue dit « envoi fait » et la vente passe envoyée ; sinon, ouvrir VRM : le passage du
+serveur lit son n° chez Chronopost (au plus toutes les 2 h). Si l'e-mail d'expédition apparaît « à vérifier » dans le journal des
+e-mails, envoyer à la session son sujet et la ligne où Vestiaire écrit la réf ou le n° de suivi.

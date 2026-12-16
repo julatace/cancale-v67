@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vestiaire-expediee': {
+    en: ['Vestiaire: shipped sale now marked sent', 'Chronopost tracking, label or Vestiaire e-mail: the sale turns sent.'],
+    es: ['Vestiaire: venta enviada, por fin marcada', 'Seguimiento Chronopost, etiqueta o e-mail de Vestiaire: la venta pasa a enviada.'],
+    it: ['Vestiaire: vendita spedita, finalmente inviata', 'Tracciamento Chronopost, etichetta o e-mail di Vestiaire: la vendita risulta inviata.'],
+    de: ['Vestiaire: versandter Verkauf endlich verschickt', 'Chronopost-Sendung, Etikett oder Vestiaire-E-Mail: der Verkauf gilt als verschickt.'],
+  },
   'fiche-sites-arbres': {
     en: ['Tap each site’s categories', 'Category, condition, colour: pick from the site’s own list.'],
     es: ['Categorías de cada sitio, con un toque', 'Categoría, estado, color: se elige en la lista del sitio.'],
