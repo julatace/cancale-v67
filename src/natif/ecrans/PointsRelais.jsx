@@ -71,6 +71,9 @@ export default function PointsRelais({ lignes, depuisStats = false, enTete = tru
   }, [lignes, per, tra, cpt]);
   const titre = tr('pr.titre');
   if (!S) {
+    // (16 déc.) Sous la rangée d'Achats (`enTete` false), « Ouvre Achats pour compter tes colis » était absurde : on Y EST, la
+    // publication arrive à la lecture des achats. Rien tant qu'elle n'est pas là ; la phrase reste pour Statistiques.
+    if (!enTete) return null;
     const dit = lignes === undefined ? tr('v2.jour.lecture') : tr('pr.passu');
     return <Carte className="n-pr" titre={enTete ? titre : ''} sousTitre={enTete ? dit : ''} attrs={{ 'data-pr': lignes === undefined ? 'encours' : 'passu' }}>{enTete ? null : <p className="n-pr-note">{dit}</p>}</Carte>;
   }
