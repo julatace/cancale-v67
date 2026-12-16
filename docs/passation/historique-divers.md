@@ -3670,5 +3670,15 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **15 déc. · Boutons parfaits (boutons-parfaits)** : chaque touchable répond à l'appui (cases, pilules, barres 0,97 ; rangées, cellules gris d'appui), aucune cible sous une autre (poignée des feuilles, Stock, fiche), gestes de la fiche sans ardoise au clair ; banc `boutons-parfaits.cjs` · `docs/passation/2026-12-15-boutons-parfaits.md` · geste : aucun.
 
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, bilan-dimanche)
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, revue-parfaite-c, cinquième merge)
 
 - **15 déc. · Revue parfaite B (Annonces, Stock, sites)** : colonne N° d'Annonces réservée (les prix ne bougent plus, banc en CI) ; capsule de choix dans l'écran au téléphone ; Stock Vinted et Catalogue : N° à lettres triés, « 007 » retirable · `2026-12-15-revue-parfaite-b.md` · geste : aucun.
+
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, bilan-dimanche, fusion)
+
+- **15 déc. · Relier : d'abord les articles en vente (relier-en-vente)** : en vente seuls par défaut ; « à confirmer » (> 24 h) à part ; vendus (PROUVÉS) repliés, « Vendu sur Vinted — supprime l'annonce Leboncoin », relier un vendu = question, puis SON geste de suppression · `2026-12-15-relier-en-vente.md` · geste : aucun.
+
+- **15 déc. · Annonces et Vestiaire : chaque nombre = sa liste (annonces-vc-parfait)** : sites de l'ordinateur = rangées du tableau (statuts) ; « à confirmer » jamais En ligne (`ETATS_FILTRE`) ; rangées Leboncoin lisibles ; gouttières, pilules entières · `2026-12-15-annonces-vc-parfait.md` · geste : aucun.
+
+- **15 déc. · Achats dans Ma journée (stats-achats-2)** : section « Achats » (tuiles, période de la page), plus de feuille à part ; coefficient ESTIMÉ par marque LUE par défaut (repli < 5 dit), jamais le prix d'un article ; parcours avant le calcul (relier ? comptes ?) ; « Dépense » dans le « + » · `docs/passation/2026-12-15-stats-achats.md` · geste : aucun.

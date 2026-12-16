@@ -212,3 +212,7 @@
   html:root:root:root:root:root:root body [data-fils-tous] .vrm-ms-fsc .n-fsc { align-items: flex-start; }
   html:root:root:root:root:root:root body [data-fils-tous] .vrm-ms-fsc .n-fsc-defile { flex-wrap: wrap !important; overflow: visible !important; row-gap: 0 !important; min-width: 0; }
 }
+
+/* (15 déc., revue parfaite C) La feuille « ⋯ » de Messages au téléphone : la ligne « Extension pas joignable » collait au bord gauche
+   (son point à x = 0) sous les filtres posés à 16 px. Elle prend la gouttière de la feuille. */
+[data-msg-v4-feuille] .n-msg-statut { margin-inline: 16px !important; }
