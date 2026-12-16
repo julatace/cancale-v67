@@ -124,3 +124,8 @@ Julien : « quand on fait le studio photo […] je veux que l'application attrib
 
 Aucun. Sur l'iPhone : Menu → Photos ⇒ l'appareil photo de VRM (point vert du
 système attendu). Dire si le rouge revient, et ce qu'il y a d'autre d'ouvert.
+
+
+## 16 déc. — fusion (tri des PR ouvertes)
+
+« Pas encore en ligne » sous le studio est **retiré** (décision du 16 déc. : « Mes articles » de l'atelier, arrivé le 14 déc. sur main, reste la SEULE liste des articles pas encore publiés). L'appareil photo est gardé tel quel. Le banc `studio-qualite` vérifie maintenant que la liste n'apparaît plus sous le studio.

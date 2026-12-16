@@ -385,13 +385,11 @@ async function passePel(nav, { largeur, hauteur, tactile }) {
   const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${largeur}-${n}.png`) }); };
   await page.evaluate(() => window.__ouvrir({}));
   await page.waitForSelector('[data-atv-ecran="photos"]', { timeout: 15000 });
-  let l = true; try { await page.waitForSelector('[data-stu-pas-en-ligne]', { timeout: 6000 }); } catch (_) { l = false; }
-  await page.waitForTimeout(700);
-  const liste = await page.evaluate(() => [...document.querySelectorAll('[data-stu-pel]')].map((e) => ({ n: e.getAttribute('data-stu-pel'), photos: e.getAttribute('data-stu-pel-n'), couv: !!e.querySelector('[data-stu-pel-couv]'), txt: e.textContent })));
-  const nums = liste.map((x) => x.n).sort().join(',');
-  dit(l && nums === '228,231', `${nom} P les articles PAS en ligne, par leur N° : 228 et 231 (jamais 232 en ligne, 233 retiré, 240 hors studio)`, liste);
-  dit(liste.length > 0 && liste.every((x) => x.couv && x.txt.includes(x.n)), `${nom} P chaque N° montre SA couverture (sa 1re photo, lue par projection)`, liste);
-  dit(!lus.some((q) => /select=data(&|$)/.test(q)), `${nom} P aucune lecture de ligne entière (select=data)`, lus.filter((q) => /select=data(&|$)/.test(q)));
+  // (16 déc., décision : « Mes articles » de l'atelier reste la SEULE liste des articles pas encore publiés) Plus de
+  // « Pas encore en ligne » sous le studio, même avec des articles en attente (228 et 231 dans la base du banc).
+  await page.waitForTimeout(1500);
+  const pel = await page.evaluate(() => document.querySelectorAll('[data-stu-pas-en-ligne], [data-stu-pel]').length);
+  dit(pel === 0, `${nom} P aucune liste « Pas encore en ligne » sous le studio (« Mes articles » est la seule)`, pel);
   const s0 = await page.evaluate(CHAUSSURES, '[data-atv]');
   dit(!s0.length, `${nom} S l’écran du studio : aucun mot de chaussure, aucune vue imposée`, s0);
   const c1 = await page.evaluate(CIBLES, '[data-atv]'); dit(!c1.length, `${nom} + studio : cibles ≥ 44`, c1);
@@ -404,22 +402,7 @@ async function passePel(nav, { largeur, hauteur, tactile }) {
     const pastille = ecran.querySelector('[data-stu-article-tete]');
     return { camera: new Set(cam).size, galerie: gal.length, pastilleAction: !!(pastille && (pastille.closest('button, a, label, [role="button"]') || pastille.onclick)) }; });
   dit(entrees.camera === 1 && entrees.galerie === 1 && !entrees.pastilleAction, `${nom} + une seule entrée vers l’appareil photo, une seule vers la galerie (${entrees.camera} / ${entrees.galerie})`, entrees);
-  await shot('05-studio-pas-en-ligne');
-  if (l && liste.length) {
-    await toucher(page, tactile, '[data-stu-pel="228"]');
-    let ok = true; try { await page.waitForFunction(() => { const g = document.querySelector('[data-eap]'); return g && g.getAttribute('data-eap') === '3'; }, null, { timeout: 10000 }); } catch (_) { ok = false; }
-    await page.waitForTimeout(500);
-    const f = await page.evaluate(() => ({ eap: (document.querySelector('[data-eap]') || {}).getAttribute ? document.querySelector('[data-eap]').getAttribute('data-eap') : null, partager: !!document.querySelector('[data-stu-pel-partager]'), publier: !!document.querySelector('[data-stu-pel-publier]') }));
-    dit(ok && f.partager && f.publier, `${nom} P toucher le N° 228 ⇒ SES 3 photos (ajouter, retirer, ranger), « Partager » et « Publier »`, f);
-    await shot('06-dossier-228');
-    await toucher(page, tactile, '[data-stu-pel-partager]');
-    // (12 déc.) Chaque photo partagée porte la marque de SA fiche (N° 228), relue sur le fichier (src/sortieMarquee.js).
-    await page.waitForFunction(() => (window.__partages || []).length > 0 || document.querySelector('[data-stu-pel-dit]'), null, { timeout: 15000 }).catch(() => {});
-    const parts = await page.evaluate(async () => { const l = (window.__partages || [])[0] || []; const lus = []; for (let j = 0; j < l.length; j++) lus.push(await window.__lireMarque(0, j));
-      const f = window.__store.vrm_fiches_neuves.e228 || {}; return { n: (window.__partages || []).length, noms: l.map((x) => x.name), lus, id: f.marqueId, marquees: !!f.marquees, dit: (document.querySelector('[data-stu-pel-dit]') || {}).textContent || '' }; });
-    dit(parts.n === 1 && parts.noms.length === 3 && parts.noms.every((n) => /^N228-/.test(n)) && parts.id && parts.lus.every((x) => x && x.etat === 'lu' && Number(x.id) === Number(parts.id)) && parts.marquees,
-      `${nom} P « Partager » : les 3 photos du N° 228 vont à la feuille de partage, chacune porte la marque de SA fiche (relue)`, parts);
-  }
+  await shot('05-studio-vide');
   dit(!erreurs.length, `${nom} aucune erreur de page`, erreurs);
   await ctx.close();
 }

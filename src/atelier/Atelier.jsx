@@ -34,7 +34,7 @@ import { regrouper, signatureCouleurs, heureExif, deplacerPhoto, separerPhoto, r
 import PublierAtelier from './Publier.jsx';
 import { useFeuilleReprise } from '../reprise/useReprise.js';   // (15 déc.) l'article en préparation revient après un rechargement
 // (11 déc., studio-photo-11dec) LE STUDIO : le viseur, l'enregistrement du dossier, la gravure du filigrane, le choix d'un dossier.
-import { Viseur, FeuilleEnregistrer, Gravure, Parcours, ChoixDossier, PasEnLigne, aPoster, cameraPossible } from './Studio.jsx';
+import { Viseur, FeuilleEnregistrer, Gravure, Parcours, ChoixDossier, cameraPossible } from './Studio.jsx';
 const MesArticles = lazySur(() => import('./Articles.jsx'));   // (14 déc.) « Mes articles », chargé à la demande
 import { garderPrises, lirePrises, effacerPrises } from './reprise.js';
 import './atelier-vente.css';
@@ -681,8 +681,6 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
     setFicheOuverte({ fiche: { ...f, vignettes: finales }, photo: finales[0] || '', retour: 'fin' }); setEtape('fiche');
   };
   if (etape === 'photos') {
-    // (12 déc.) Des articles pas encore en ligne : la grande case vide se fait courte, leur liste monte dans l'écran.
-    const nPel = !n ? aPoster(M.load).length : 0;
     const nPretes = photos.filter((p) => p.etat === 'pret').length;
     const sous = !n ? tr('stu.videSous') : nPretes < n && photos.some((p) => p.etat === 'file') ? tr('atv.prete', { n: nPretes, t: n }) : n === 1 ? tr('atv.uneSous') : tr('atv.plusieursSous', { n });
     const appareilBouton = (plein) => (cameraPossible()
@@ -704,7 +702,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
               <input type="file" accept="image/*" multiple className="atv-fichier" onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; ajouter(l); }}/>
             </label>
           ) : (
-            <div className={'atv-grande' + (!vue && nPel ? ' stu-grande-courte' : '')} data-atv-grande="" data-atv-grande-etat={vue ? vue.etat : 'vide'}>
+            <div className="atv-grande" data-atv-grande="" data-atv-grande-etat={vue ? vue.etat : 'vide'}>
               {vue ? <img src={vue.img || vue.apercu} alt=""/> : (
                 <button type="button" className="atv-grande-vide stu-grande-vide" onClick={ouvrirViseur} data-atv-vide="" disabled={!cameraPossible()}>
                   <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
@@ -730,7 +728,6 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
               plus={<button type="button" className="atv-bande-plus" onClick={() => setImporter(true)} aria-label={tr('atv.ajouter')} data-atv-plus=""><Glyphe nom="plus" taille={18}/></button>}/>) : null}
           {raison ? <p className="atv-dit" role="status">{raison}</p> : null}
           {/* (12 déc., studio-qualite) Les photos DÉJÀ prises, par N°, des articles pas encore en ligne. */}
-          {!n ? <PasEnLigne M={M} onPublier={choisirDossier}/> : null}
         </div>
         {!ordinateur || n < 1 ? (
           <div className={'atv-pied stu-pied' + (n ? '' : ' stu-pied-seul')}>

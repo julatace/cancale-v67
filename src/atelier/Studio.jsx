@@ -25,13 +25,9 @@ import React from 'react';
 import Robot from '../robot/Robot.jsx';   // (14 déc., filigrane-dossiers) la marque posée : le robot la tamponne
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
-import { lazySur } from '../chargementSur.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { portailNatif, mouvementReduit, focusables } from '../natif/outils.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
-import { Feuille } from '../natif/Feuille.jsx';
-import { dossierEnAttente } from '../enAttente.js';
-import { lireEtatEnAttente } from '../enAttente/etat.js';
 import { CONTRAINTES_CAMERA, RATIO_STUDIO, cameraDirectPossible, cameraNative, ouvrirFlux, arreterFlux, capturerZone, eclairageDe } from './camera.js';
 
 export const DUREE_GRAVURE = 860;   // ms : pose 0–340, balayage 120–560, code 140–460, N° 400–720 (ressort), éclat 680–860 (fourchette 600–900)
@@ -343,75 +339,4 @@ export function ChoixDossier({ M, onChoisir, onAutreSite }) {
           <span className="atv-ligne-ic"><Glyphe nom="shop" taille={16}/></span><span className="atv-ligne-txt"><b>{tr('stu.autreSite')}</b><small>{tr('stu.autreSiteSous')}</small></span><Glyphe nom="chevron" taille={16}/>
         </button>) : null}
     </>);
-}
-
-// ── PAS ENCORE EN LIGNE (12 déc., lot studio-qualite-12dec) ─────────────────────────────────────────────────────────────
-// Julien : « accéder aux photos déjà prises, par les numéros des articles qui ne sont toujours pas postés ». Les dossiers du
-// studio (fiches `vrm_fiches_neuves` en attente, photos dans `studio_photos_{N°}`) dont le N° n'est porté par AUCUNE annonce ni
-// vente (la règle d'« En attente », src/enAttente/etat.js : par identité, jamais un titre). Chaque rangée : SON N° (celui de la
-// fiche, jamais deviné), sa couverture ; toucher ⇒ toutes ses photos (src/enAttente/PhotosArticle.jsx : ajouter, retirer,
-// couverture, ranger, ouvrir), « Partager » (la feuille de partage), « Publier » (sa fiche). Lecture : la 1re photo seulement
-// par rangée (projection, §4.4) ; les photos d'un dossier ne sont lues qu'à son ouverture.
-const PhotosArticle = lazySur(() => import('../enAttente/PhotosArticle.jsx'));   // (16 déc., fusion) jamais un React.lazy nu (audit-ouverture)
-export function aPoster(load) {
-  let e = null; try { e = lireEtatEnAttente(load); } catch (_) { e = null; }
-  if (!e) return [];
-  const d = dossierEnAttente(e.neuves, { portes: e.portes, reconnues: e.reconnues, cle: e.cle });
-  return [...d['a-confirmer'], ...d['a-poster'], ...d['pas-vue']]
-    .sort((a, b) => String(b.creeAt || '').localeCompare(String(a.creeAt || '')));
-}
-export function PasEnLigne({ M, onPublier = null }) {
-  const [rev, setRev] = React.useState(0);
-  const fiches = React.useMemo(() => aPoster(M.load), [M, rev]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [vig, setVig] = React.useState(undefined);         // undefined lecture · null pas su · { cleN: dataURL }
-  const [ouverte, setOuverte] = React.useState(null);
-  const [partage, setPartage] = React.useState('');
-  const cleVig = fiches.map((f) => f.numero).join(',');
-  React.useEffect(() => {
-    if (!fiches.length) return undefined;
-    let vivant = true;
-    import('../enAttente/vignettes.js').then((m) => m.lireVignettesStudio(M.STUDIO_BASE, M.cleNum, fiches.map((f) => f.numero))).then((x) => { if (vivant) setVig(x || null); }, () => { if (vivant) setVig(null); });
-    return () => { vivant = false; };
-  }, [M, cleVig]); // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => { const f = (e) => { const d = e && e.detail; if (d && d.cle) setVig((o) => ({ ...(o || {}), [d.cle]: d.img || '' })); };
-    window.addEventListener('vrm:ea-couverture', f); return () => window.removeEventListener('vrm:ea-couverture', f); }, []);
-  if (!fiches.length) return null;
-  const nPhotos = (f) => (f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0);
-  const partager = async (f) => {
-    setPartage('');
-    let imgs = [];
-    try { const { lireStudioTout } = await import('../studioPhoto.js'); const x = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = x && Array.isArray(x.photos) ? x.photos.map((p) => p && p.img).filter((u) => typeof u === 'string') : null; } catch (_) { imgs = null; }
-    if (!imgs) { setPartage('lecture'); return; }
-    if (!imgs.length) { setPartage('vide'); return; }
-    // (12 déc., studio-qualite) Chaque photo partagée porte la marque de SA fiche, relue (src/sortieMarquee.js) ; ratée ⇒ rien, dit.
-    const { sortirPhotosMarquees } = await import('../enAttente/photos.js');
-    const r = await sortirPhotosMarquees(M, imgs, f.numero, 'N' + f.numero);
-    setPartage(r.sortie === 'sansMarque' ? 'sansMarque' : (r.sortie || 'rate'));
-  };
-  return (
-    <section className="stu-pas-en-ligne" aria-labelledby="stu-pel-t" data-stu-pas-en-ligne={String(fiches.length)}>
-      <h3 id="stu-pel-t" className="stu-pel-titre">{tr('stu.pasEnLigne')}</h3>
-      <div className="atv-carte atv-liste">
-        {fiches.map((f) => {
-          const u = vig && vig[M.cleNum(f.numero)], n = nPhotos(f);
-          return (
-            <button key={f.id} type="button" className="atv-ligne atv-ligne-bouton stu-pel-ligne" onClick={() => { setPartage(''); setOuverte(f); }} data-stu-pel={f.numero} data-stu-pel-n={String(n)}>
-              <span className="atv-vig stu-pel-vig">{u ? <img src={u} alt="" draggable="false" data-stu-pel-couv=""/> : <Glyphe nom="image" taille={18}/>}</span>
-              <span className="atv-ligne-txt"><b><span className="atv-num">{tr('stu.numeroN', { n: f.numero })}</span></b>
-                <small>{tr('atv.nPhotos', { n })}</small></span>
-              <Glyphe nom="chevron" taille={16}/>
-            </button>);
-        })}
-      </div>
-      <Feuille ouverte={!!ouverte} onFermer={() => { setOuverte(null); setRev((x) => x + 1); }} titre={ouverte ? tr('stu.numeroN', { n: ouverte.numero }) : ''} detente="pleine" z={19400}
-        attrs={{ 'data-stu-pel-feuille': ouverte ? ouverte.numero : '' }}
-        pied={ouverte ? (
-          <div className="stu-pel-pied">
-            <button type="button" className="atv-pilule" onClick={() => partager(ouverte)} data-stu-pel-partager=""><Glyphe nom="sortir" taille={16}/>{tr('stu.partager')}</button>
-            {onPublier ? <button type="button" className="atv-pilule atv-pilule-plein" onClick={() => { const f = ouverte; setOuverte(null); onPublier(f); }} data-stu-pel-publier=""><Glyphe nom="shop" taille={16}/>{tr('stu.publier')}</button> : null}
-          </div>) : null}>
-        {ouverte ? <React.Suspense fallback={null}><PhotosArticle M={M} f={ouverte}/></React.Suspense> : null}
-        {partage && partage !== 'partage' && partage !== 'telecharge' && partage !== 'annule' ? <p className="atv-dit" role="status" data-stu-pel-dit={partage}>{tr(partage === 'vide' ? 'stu.pel.vide' : partage === 'lecture' ? 'stu.pel.lecture' : partage === 'sansMarque' ? 'stu.sortie.sansMarque' : 'ea.photosPasSorties')}</p> : null}
-      </Feuille>
-    </section>);
 }

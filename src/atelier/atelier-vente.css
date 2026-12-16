@@ -363,14 +363,6 @@
   .stu-pilule { position: relative; }
   .stu-viseur .atv-fichier { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .stu-fente, .stu-revoir { animation: none; } }
-  /* « Pas encore en ligne » (sous l'écran vide du studio) */
-  .stu-pas-en-ligne { margin-top: 22px; display: grid; gap: 8px; }
-  .atv-grande.stu-grande-courte { aspect-ratio: auto; height: 200px; }
-  [data-atv-ordi="1"] .atv-grande.stu-grande-courte { aspect-ratio: auto; height: 220px; }
-  .stu-pel-titre { margin: 0 4px; font: 600 13px var(--n-police); letter-spacing: .04em; text-transform: uppercase; color: var(--n-encre-2); }
-  .stu-pel-vig { width: 52px; height: 52px; flex: none; }
-  .stu-pel-pied { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
   /* L'écran Studio de l'atelier */
   .stu-puce-article { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px var(--n-police); padding: 6px 12px; border-radius: 14px; background: var(--n-carte); color: var(--n-encre-2); }
   .atv-haut:has(.stu-puce-article) { grid-template-columns: 44px 1fr auto; }

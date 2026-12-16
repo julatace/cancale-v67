@@ -499,10 +499,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Ein Knopf: Erweiterung hinzufügen', 'Keine Schritt-für-Schritt-Anleitung mehr; klarere leere Seiten.'],
   },
   'studio-qualite': {
-    en: ['Studio: a real camera', 'What you see = the photo; your items not online yet.'],
-    es: ['Estudio: una cámara de verdad', 'Lo que ves = la foto; tus artículos aún no publicados.'],
-    it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto; i tuoi articoli non ancora online.'],
-    de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto; deine Artikel noch nicht online.'],
+    en: ['Studio: a real camera', 'What you see = the photo, in full quality.'],
+    es: ['Estudio: una cámara de verdad', 'Lo que ves = la foto, en calidad completa.'],
+    it: ['Studio: una vera fotocamera', 'Ciò che vedi = la foto, in piena qualità.'],
+    de: ['Studio: eine echte Kamera', 'Was du siehst = das Foto, in voller Qualität.'],
   },
   'studio-menu-photos': {
     en: ['Menu → Photos opens the studio', 'The viewfinder in two taps, on the phone too.'],
