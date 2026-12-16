@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Primi passi: acquisire tutto, passo dopo passo', 'Ogni casella si spunta da sola quando VRM riceve il dato.'],
     de: ['Erste Schritte: alles erfassen, Schritt für Schritt', 'Jedes Kästchen hakt sich ab, wenn VRM die Daten erhält.'],
   },
+  'relier-en-vente': {
+    en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
+    es: ['Vincular: primero los artículos en venta', 'Los vendidos van aparte y dicen qué eliminar.'],
+    it: ['Collegare: prima gli articoli in vendita', 'I venduti stanno a parte e dicono cosa eliminare.'],
+    de: ['Verknüpfen: zuerst Artikel im Verkauf', 'Verkaufte stehen getrennt und sagen, was zu löschen ist.'],
+  },
+  'annonces-prix-immobiles': {
+    en: ['Listings: prices no longer jump', 'The number column keeps its place while loading.'],
+    es: ['Anuncios: los precios ya no se mueven', 'La columna de números guarda su sitio al cargar.'],
+    it: ['Annunci: i prezzi non si spostano più', 'La colonna dei numeri resta ferma durante la lettura.'],
+    de: ['Anzeigen: die Preise springen nicht mehr', 'Die Nummernspalte behält beim Laden ihren Platz.']
+  },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
     es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],
