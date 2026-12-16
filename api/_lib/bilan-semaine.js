@@ -56,6 +56,12 @@ import { ventesEmailFraiches, avecVentesEmail, preuveVenteEmail } from '../../sr
 // (9 déc., lot ebay-import-reussite) LA PART eBAY du bilan : un TRI des lignes de `ventesFaites` (plateforme eBay, la
 // fenêtre) — src/ebay/recapSemaine.js, importé tel quel ; aucune règle refaite. Une ligne de plus DANS cette notification.
 import { partEbaySemaine, ligneEbaySemaine } from '../../src/ebay/recapSemaine.js';
+// (15 déc., bilan du dimanche) LE BÉNÉFICE BRUT de la semaine : la publication de l'écran Ventes (`vrm_benefice_jours`,
+// son propriétaire) cumulée par `beneficeDesJours` (la copie refabriquée, ./benefice-regle.js) et dite par `chiffreBrut`
+// (src/beneficeNoms.js, la règle de « Ma semaine ») ; les GESTES : src/gestesSemaine.js, la règle de l'écran.
+import { beneficeDesJours } from './benefice-regle.js';
+import { chiffreBrut } from '../../src/beneficeNoms.js';
+import { gestesSemaine } from '../../src/gestesSemaine.js';
 
 const JOUR = 86400000;
 const PARIS = 'Europe/Paris';
@@ -308,6 +314,43 @@ export function dormentDe(d, maintenant = Date.now()) {
   return { etat: 'pas-su', n: null, auMoins: false };
 }
 
+// ── (15 déc., « Bilan du dimanche », choix de Julien) LE BÉNÉFICE BRUT DE LA SEMAINE ─────────────────────────────────
+// La MÊME notion que la tuile « Bénéfice brut » de Ma semaine (src/journalSemaine.js) : `beneficeDesJours` sur `pub.jours`
+// (jour de la VENTE, la semaine de « Vendu »), puis `chiffreBrut` — vente − prix d'achat, sur les SEULES ventes au prix
+// d'achat connu, avec sa couverture (« 4 sur 5 »), ⚠️ JAMAIS « au moins » (src/beneficeNoms.js : une vente au prix
+// d'achat inconnu peut être à perte, ce n'est pas un plancher).
+//   pub      `vrm_benefice_jours` · `null` (jamais publiée) · `undefined` (lecture ratée)
+//   sem      { lundi, dimanche } (AAAA-MM-JJ) — la semaine du bilan
+//   vendu    `calculerBilan(...).vendu` — sert la couverture : la publication date de jeudi et la semaine a vendu 5 fois,
+//            elle n'en compte que 4 ⇒ « sur 5 » (le manque se dit, jamais un total présenté complet, §5)
+// Rend { etat: 'su'|'partiel'|'pas-su', eur, n, nCout, prix (ventes de la publication sans prix d'achat), raison }.
+// Les bornes sont des dates de CALENDRIER (`new Date(a, m, j)`, le fuseau du processus) : `jourClef` lit ses composants
+// locaux, comme `beneficeDuMois` (api/_lib/bilan-mois.js, 30 nov.) — jamais un minuit de Paris en UTC (un jour décalé).
+const dateCal = (ymd) => { const [y, m, d] = String(ymd).split('-').map(Number); return new Date(y, m - 1, d); };
+export function beneficeSemaine(pub, sem, vendu = null) {
+  if (pub === undefined) return { etat: 'pas-su', raison: 'illisible', prix: null };
+  if (!pub || typeof pub !== 'object' || !pub.jours || typeof pub.jours !== 'object' || Array.isArray(pub.jours)) return { etat: 'pas-su', raison: 'publication', prix: null };
+  if (!sem || !/^\d{4}-\d{2}-\d{2}$/.test(String(sem.lundi)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(sem.dimanche))) return { etat: 'pas-su', raison: 'semaine', prix: null };
+  const R = beneficeDesJours(pub.jours, dateCal(sem.lundi), dateCal(plusJours(sem.dimanche, 1)));
+  const CB = chiffreBrut(R);
+  const vSu = !!vendu && vendu.etat === 'su' && Number.isInteger(vendu.n);
+  // (13 déc., la règle de Ma semaine) AUCUNE vente comptée par la publication alors que la semaine a vendu (ou que ses
+  // ventes ne sont pas toutes lues) : ce n'est pas un bénéfice de 0 € — « pas su ».
+  const aVendu = !vSu || vendu.n > 0;
+  if (CB.n === 0 && aVendu) return { etat: 'pas-su', raison: 'publication', prix: null };
+  const prix = Math.max(0, (CB.n || 0) - (CB.nCout || 0));
+  if (CB.valeur == null) return { etat: 'pas-su', raison: 'achats', n: CB.n, nCout: 0, prix };
+  const n = vSu && vendu.n > CB.n ? vendu.n : CB.n;
+  return { etat: CB.nCout < n ? 'partiel' : 'su', eur: Math.round(CB.valeur * 100) / 100, n, nCout: CB.nCout, prix };
+}
+
+// Les trois gestes du dimanche, tirés des faits DU BILAN (jamais relus ailleurs) : la règle de l'écran (src/gestesSemaine.js).
+export function gestesDuBilan(b) {
+  if (!b) return [];
+  const c = b.colis && (b.colis.etat === 'su' || b.colis.etat === 'partiel') && Number.isInteger(b.colis.n) ? { n: b.colis.n, auMoins: b.colis.etat === 'partiel' } : null;
+  return gestesSemaine({ colis: c, prix: b.benefice ? b.benefice.prix : null, dorment: b.dorment });
+}
+
 // Le bilan part s'il a quelque chose à dire : au moins un des deux chiffres
 // d'argent est lisible. Tout illisible ⇒ on se tait et on réessaie demain.
 // (7 déc., fix-mails-bilan-masse) « AUCUN COMPTE LIÉ » : aucune source ne PORTE une vente — aucun compte Vinted lié ET
@@ -328,6 +371,14 @@ const euros = (x) => `${Number(x).toLocaleString('fr-FR', { minimumFractionDigit
 const jourMois = (ymd) => new Date(minuitParis(ymd) + 12 * 3600000).toLocaleDateString('fr-FR', { timeZone: PARIS, day: 'numeric', month: 'short' });
 const liste = (xs, max = 2) => xs.length <= max ? xs.join(', ') : `${xs.slice(0, max).join(', ')} et ${xs.length - max} autre${xs.length - max > 1 ? 's' : ''}`;
 
+// (15 déc.) Un geste du dimanche, en français (le repli ; la notification le dit dans sa langue, api/_lib/argent-notif.js).
+const phraseGeste = (g, mots) => {
+  const am = g.auMoins ? 'au moins ' : '';
+  if (g.id === 'colis') return `envoyer ${am}${g.n} colis`;
+  if (g.id === 'prix') return `noter ${g.n} prix d’achat`;
+  if (g.id === 'dorment') return `revoir ${am}${g.n} ${g.n > 1 ? mots.noms : mots.nom} qui dor${g.n > 1 ? 'ment' : 't'}`;
+  return '';
+};
 // (11 nov., lot vocabulaire-article) `mots` : « paire » / « article » du vendeur (api/_lib/mots-vendeur.js) ;
 // absent ⇒ les mots de Sneakers, le texte d'avant mot pour mot.
 export function texteBilan(b, sem, mots = motsArticle('autre')) {
@@ -356,5 +407,12 @@ export function texteBilan(b, sem, mots = motsArticle('autre')) {
       ? `${b.dorment.auMoins ? 'Au moins ' : ''}${b.dorment.n} ${b.dorment.n > 1 ? mots.noms : mots.nom} en ligne depuis plus de 30 jours.`
       : `${mots.Aucune} ne dort.`);
   }
+  // (15 déc., bilan du dimanche) Le bénéfice brut (jamais « au moins » : sa couverture) et les gestes de la semaine — seulement
+  // quand ils sont là (un appelant d'avant, le bilan du mois, n'en passe pas : son texte ne change pas).
+  const be = b.benefice;
+  if (be && (be.etat === 'su' || be.etat === 'partiel') && v.etat !== 'pas-su' && v.n > 0) {
+    l.push(`Bénéfice brut : ${euros(be.eur)}${be.etat === 'partiel' ? ` (${be.nCout} sur ${be.n} prix d’achat)` : ''}.`);
+  }
+  if (Array.isArray(b.gestes) && b.gestes.length) l.push(`Cette semaine : ${b.gestes.map((g) => phraseGeste(g, mots)).join(' · ')}.`);
   return { titre, corps: l.join('\n') };
 }

@@ -10,6 +10,7 @@ import ecran_reprise_rechargement from './fr/repriseRechargement.js';   // (14 d
 import ecran_comptes_mails from './fr/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './fr/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
 import ecran_agent_favoris_14dec from './fr/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
+import ecran_bilan_dimanche from './fr/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './fr/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './fr/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_une_verite from './fr/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
@@ -2833,6 +2834,7 @@ export default {
   ...ecran_republier_main_cote,
   ...ecran_robot_favoris_15dec,
   ...ecran_robot_journal,
+  ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_vitesse_sites,
 };

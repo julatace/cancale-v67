@@ -53,7 +53,9 @@ import './bilanSynchronisation.css'; // (8 nov.) style de ./VendusAilleurs.jsx, 
 import { RetirerAilleursBloc } from './RetirerAilleurs.jsx';
 import { planRetirerAilleurs, texteConfirmation, executerRetraits, avecRelecture, issueLbc, issueEbay, enListe } from './retirerAilleurs.js';
 // (15 nov., retrait-ailleurs) « À retirer ailleurs » : un endroit, un geste par site (src/aRetirerAilleurs.js).
-import ARetirerAilleurs from './ARetirerAilleurs.jsx';
+// (16 déc.) « À retirer ailleurs » À LA DEMANDE : ses textes quittent la part du démarrage (audit-francais-differe, 86 Ko).
+const ARetirerAilleursDiff = lazySur(() => import('./ARetirerAilleurs.jsx'));
+const ARetirerAilleurs = (p) => <Suspense fallback={null}><ARetirerAilleursDiff {...p}/></Suspense>;
 import { listeARetirer, fusionPlan, veutOnglet, aReprendre, alerteCouverte } from './aRetirerAilleurs.js';
 // ⟦→ ecrans/Feuilles.jsx #1⟧
 import { automatisationsActives, AUTOMATISATIONS_COMPTEES } from './automatisationsEtat.js';   // (21 nov., lot journee-stats) « N sur 3 » dans Statistiques ; (onglets-menu) « N actives » sur la tuile du Menu
