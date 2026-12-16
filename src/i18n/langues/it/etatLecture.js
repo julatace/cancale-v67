@@ -9,7 +9,7 @@ export default {
   "lecture.panne.achats": "Acquisti non letti dal {date}. Apri «I miei ordini» su Vinted.",
   "lecture.panne.argent": "Lettura del portafoglio non disponibile dal {date}. Ce ne occupiamo.",
   "lecture.panne.favoris": "Lettura dei preferiti non disponibile dal {date}. Ce ne occupiamo.",
-  "lecture.panne.boite": "Lettura dei messaggi non disponibile dal {date}. Ce ne occupiamo.",
+  "lecture.panne.boite": "Messaggi non letti dal {date}. Apri i tuoi messaggi su vinted.fr una volta.",
   "lecture.comptesN": "i tuoi {n} account",
   "lecture.pro.titre": "Letture di Vinted",
   "lecture.pro.pied": "Controllato mattina e sera su tutti gli account attivi.",
