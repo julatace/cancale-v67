@@ -41,6 +41,8 @@ export default {
   "v4a.partager": "Share",
   "v4a.prix": "Price",
   "v4a.achat": "Cost",
+  "v4a.sel.tout": "Check all",
+  "v4a.sel.rien": "Uncheck all",
   "v4a.rep.choisies": {"one": "{n} selected", "other": "{n} selected"},
   "v4a.rep.republierN": "Relist {n}",
   "v4a.rep.aucune": "No match.",
