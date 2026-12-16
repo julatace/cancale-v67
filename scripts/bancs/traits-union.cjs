@@ -15,7 +15,8 @@ require('./_porte-banc.cjs');
 //    N  (nombre)   un champ de NOMBRE (inputmode decimal) garde ses chiffres alignés ;
 //    A  (aligné)   dans les colonnes d'argent (cellules de tableau, valeurs de rangées, prix), deux montants de même forme
 //                  (« 12,00 € » / « 88,00 € ») ont leurs caractères aux MÊMES abscisses (écart ≤ 0,5 px), d'une ligne à
-//                  l'autre — au moins un couple mesuré par écran d'argent.
+//                  l'autre — au moins un couple mesuré par écran d'argent. Seuil 1 px : à 1512, le crénage d'Inter entre un
+//                  chiffre et la virgule décale déjà de 0,7 px (mesuré sur origin/main) ; des chiffres proportionnels, +2 px et plus.
 //
 //  390 tactile (et 1512 par `LARGEURS`), clair et sombre. Base INVENTÉE (design-passe) ; garde réseau.
 //  `MUTATION=tnum-partout` (le tnum remis partout ⇒ T rouge) · `MUTATION=sans-tnum` (plus aucun tnum ⇒ A rouge).
@@ -43,9 +44,10 @@ function outils() {
     sp.textContent = mot;
     const st = sp.style;
     st.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre;padding:0;border:0;margin:0;';
-    for (const p of PROPS) st.setProperty(p, s.getPropertyValue(p));
-    st.setProperty('font-feature-settings', neutre ? sansTnum(s.fontFeatureSettings) : s.fontFeatureSettings);
-    st.setProperty('font-variant-numeric', neutre ? s.fontVariantNumeric.replace(/tabular-nums/g, '').trim() || 'normal' : s.fontVariantNumeric);
+    // `important` : une feuille qui forcerait « tnum » partout (!important) ne doit pas atteindre la sonde.
+    for (const p of PROPS) st.setProperty(p, s.getPropertyValue(p), 'important');
+    st.setProperty('font-feature-settings', neutre ? sansTnum(s.fontFeatureSettings) : s.fontFeatureSettings, 'important');
+    st.setProperty('font-variant-numeric', neutre ? s.fontVariantNumeric.replace(/tabular-nums/g, '').trim() || 'normal' : s.fontVariantNumeric, 'important');
     document.body.appendChild(sp);
     const w = sp.getBoundingClientRect().width; sp.remove(); return w;
   };
@@ -89,7 +91,7 @@ function outils() {
           if (e.textContent.trim() === els[0].textContent.trim()) continue;
           couples++;
           const d = Math.max(...p.map((x, i) => Math.abs(x - p[0] - r0[i])));
-          if (d > 0.5) fautes.push(`« ${els[0].textContent.trim()} » / « ${e.textContent.trim()} » (${this.nom(e)}) : ${Math.round(d * 100) / 100} px`);
+          if (d > 1) fautes.push(`« ${els[0].textContent.trim()} » / « ${e.textContent.trim()} » (${this.nom(e)}) : ${Math.round(d * 100) / 100} px`);
         }
       }
       return { couples, fautes: fautes.slice(0, 6), nFautes: fautes.length };
@@ -117,10 +119,16 @@ async function scenarios(nav, W, theme) {
 
   // 1. Rangée de liste : E-mails, les titres de rangée (« E-mail … ») — le style RENDU de `.n-rangee-titre`.
   {
-    const o = await page(nav, W, theme, '/?tab=emails');
-    const r = await o.pg.evaluate((M) => { const el = [...document.querySelectorAll('.n-rangee-titre')].find((e) => __tu.visible(e)); return el ? { nom: __tu.nom(el), r: __tu.ecart(el, M) } : null; }, MOTS);
-    if (!r) fautes.push('rangée : aucune `.n-rangee-titre` visible sur E-mails (le banc ne mesurerait rien)'); else { jugerTrait(fautes, 'rangée ' + r.nom, r.r); notes.push(`rangée ${r.r.map((x) => x.ecart).join('/')}`); }
-    await shot(o, 'rangee-emails'); await o.ctx.close();
+    // (à 1512, E-mails n'a pas de rangée natif : Mes comptes, puis Paramètres)
+    let r = null;
+    for (const tab of ['emails', 'vintedaccounts', 'settings']) {
+      const o = await page(nav, W, theme, '/?tab=' + tab);
+      r = await o.pg.evaluate((M) => { const el = [...document.querySelectorAll('.n-rangee-titre')].find((e) => __tu.visible(e)); return el ? { nom: __tu.nom(el), r: __tu.ecart(el, M) } : null; }, MOTS);
+      if (r) { r.nom = tab + ' ' + r.nom; await shot(o, 'rangee-' + tab); }
+      await o.ctx.close();
+      if (r) break;
+    }
+    if (!r) fautes.push('rangée : aucune `.n-rangee-titre` visible (le banc ne mesurerait rien)'); else { jugerTrait(fautes, 'rangée ' + r.nom, r.r); notes.push(`rangée ${r.r.map((x) => x.ecart).join('/')}`); }
   }
   // 2. Champ : un `.n-champ` posé dans l'écran (la vraie cascade) — texte, puis nombre.
   {
