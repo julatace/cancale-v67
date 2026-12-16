@@ -122,7 +122,7 @@ export default {
   "ap.vc.rien": "Aucune période n’a encore été partagée.",
   "ap.vc.sous": "Établi le {date} par VRM · lecture seule",
   "ap.vc.periodes": "Périodes",
-  "ap.vc.caDeclare": "CA déclaré, au jour où l’argent est reçu",
+  "ap.vc.caDeclare": "CA déclaré, au jour de l’argent reçu",
   "ap.vc.urssaf": "URSSAF {m} ({t} %)",
   "ap.vc.parMois": "Par mois",
   "ap.vc.mois": "Mois",

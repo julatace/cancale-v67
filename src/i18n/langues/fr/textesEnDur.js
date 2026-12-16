@@ -580,7 +580,7 @@ export default {
   "td.achat.dejaRelie": "N°{num} est déjà relié à un achat",
   "td.prixAchatPoses": {"one":"{n} prix d’achat posé","other":"{n} prix d’achat posés"},
   "td.aucunPrixChange": "Aucun prix changé",
-  "td.urssaf.retirerDeclQ": "Retirer la déclaration de {mois} ? Ses ventes redeviennent comptées au jour où l’argent est reçu.",
+  "td.urssaf.retirerDeclQ": "Retirer la déclaration de {mois} ? Ses ventes redeviennent comptées au jour de l’argent reçu.",
   "td.baseSansReponse": "La base n’a pas répondu — réessaie dans un instant.",
   "td.recuSansPdf": "Ce reçu n’a plus son PDF.",
   "td.colisPostes": {"one":"{n} colis marqué posté.","other":"{n} colis marqués postés."},
