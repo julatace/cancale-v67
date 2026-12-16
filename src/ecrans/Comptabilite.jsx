@@ -9251,7 +9251,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const dev = p && p.currency_code ? String(p.currency_code).toUpperCase() : 'EUR';
         const brut = p ? Number(String(p.amount ?? p.value ?? '').replace(',', '.')) : NaN;
         mettre({ t: Date.parse(o.date || ''), site: 'vinted', compte: (o._acc && (o._acc.login || o._acc.vinted_user_id)) || '',
-          eur: dev !== 'EUR' ? (Number.isFinite(brut) && brut > 0 ? brut : null) : coutAchatNet(o, montantCommandeLu), devise: dev,
+          eur: dev !== 'EUR' ? (Number.isFinite(brut) && brut > 0 ? brut : null) : coutAchatLu(o), devise: dev,
           marque: String(o.brand_title || (typeof o.brand === 'string' ? o.brand : '') || extractBrand(String(o.title || '')) || ''), annule: achatAnnule(o),
           marqueLue: !!(o.brand_title || (typeof o.brand === 'string' && o.brand)) });
       }
