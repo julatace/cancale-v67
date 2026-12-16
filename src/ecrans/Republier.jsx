@@ -2114,9 +2114,9 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
     : pretes ? trN('rg.photos.telecharger', nPretes)
     : tel ? trN('rg.photos.preparer', nPh)
     : trN('rg.photos.telecharger', nPh);
-  // (16 déc.) Le libellé du plein, SANS recompter (le nombre est dans le bloc) : « Préparation 3/6 » · « Enregistrer dans
+  // (16 déc.) Le libellé du plein, SANS recompter (le nombre est dans le bloc) : « Préparation… » · « Enregistrer dans
   // Photos » · « Enregistrer 4 à 6 » · « Enregistrer sans la photo 3 » · « Télécharger ».
-  const bouton = ph && ph.encours ? tr('rgm.bouton.prep', { i: Math.min(ph.total, ph.fait + ph.rate + 1), n: ph.total })
+  const bouton = ph && ph.encours ? tr('rg3.prep.bouton')   // (15 déc., revue) l'avancement est dit UNE fois, dans le bloc
     : envoiOuvert ? tr('rgm.bouton.ouvert')
     : pretesSans || parLots && (ph.envoyees || 0) < nPretes ? libelle
     : pretes && ph.envoyees >= nPretes ? tr('rg.photos.encore.un')

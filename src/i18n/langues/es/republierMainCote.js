@@ -35,7 +35,6 @@ export default {
   "aValider.confirmer.oui": "Validar",
   "aValider.envoiBrouillon": "Borrador pedido: tu anuncio sigue en línea.",
   // (16 déc., republier-galerie) les photos dans la galerie de l’iPhone, l’état de chaque envoi, le suivi de la publication
-  "rgm.bouton.prep": "Preparando {i}/{n}",
   "rgm.bouton.ouvert": "Compartir abierto…",
   "rgm.bouton.photos": "Guardar en Fotos",
   "rgm.bouton.preparer": "Preparar las fotos",

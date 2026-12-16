@@ -35,7 +35,6 @@ export default {
   "aValider.confirmer.oui": "Bestätigen",
   "aValider.envoiBrouillon": "Entwurf angefordert: deine Anzeige bleibt online.",
   // (16 déc., republier-galerie) les photos dans la galerie de l’iPhone, l’état de chaque envoi, le suivi de la publication
-  "rgm.bouton.prep": "Vorbereitung {i}/{n}",
   "rgm.bouton.ouvert": "Teilen geöffnet…",
   "rgm.bouton.photos": "In Fotos sichern",
   "rgm.bouton.preparer": "Fotos vorbereiten",

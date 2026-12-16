@@ -35,7 +35,6 @@ export default {
   "aValider.confirmer.oui": "Confirm",
   "aValider.envoiBrouillon": "Draft requested: your listing stays live.",
   // (16 déc., republier-galerie) les photos dans la galerie de l’iPhone, l’état de chaque envoi, le suivi de la publication
-  "rgm.bouton.prep": "Preparing {i}/{n}",
   "rgm.bouton.ouvert": "Share open…",
   "rgm.bouton.photos": "Save to Photos",
   "rgm.bouton.preparer": "Prepare the photos",
