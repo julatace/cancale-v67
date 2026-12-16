@@ -75,6 +75,9 @@ import { photoACacherSelon, poserReglesStream, normaliserRegles, masquerTexteStr
 import { noterTicketDiscord } from '../communaute/discordAttente.js';
 import { CLE_MODELES } from '../modelesDescription.js';
 import { MesModeles } from '../ModelesDescription.jsx';
+import { CLE_PUBLIER_REGLAGES } from '../publier/reglagesPublier.js';   // (15 déc., publier-prepare-robot) Réglages → Mise en ligne
+import { useFaitsAgir } from '../agir/porte.js';
+const ReglagesPublier = lazySur(() => import('../publier/ReglagesPublier.jsx'));
 import EtiquetageReglage from '../etiquetage/EtiquetageReglage.jsx';   // (19 nov., lot stock-etiquetage) la méthode d'étiquetage
 import { CLE_ETIQUETAGE, CLE_PREFIXE, CLE_QUI, CLES_METHODE, methodeDe } from '../etiquetage/methode.js';
 import { appareilSansExtension } from '../appareilExtension.js';   // (13 déc., constat 29)
@@ -310,6 +313,22 @@ function ModelesSetting() {
     return false;
   };
   return <MesModeles modeles={modeles} onChange={poser} confirmer={aLaCorbeille}/>;
+}
+// (15 déc., publier-prepare-robot) « Mise en ligne » : description type, sites habituels, brouillon d'abord — une ligne
+// synchronisée (`vrm_publier_reglages`), écrite sur SON toucher seulement ; les comptes Leboncoin / Vestiaire sont ceux que
+// l'extension a vus dans ses onglets (la porte connaît leurs noms), comme « Où vendre ».
+function PublierReglagesSetting({ comptes }) {
+  const [v, setV] = useStateCle(CLE_PUBLIER_REGLAGES, () => load(CLE_PUBLIER_REGLAGES, null));
+  React.useEffect(() => onCloudReady(() => setV((x) => x || load(CLE_PUBLIER_REGLAGES, null))), []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const faits = useFaitsAgir();
+  const l = (comptes || []).filter((a) => a && a.vinted_user_id).map((a) => ({ site: 'vinted', uid: String(a.vinted_user_id), login: a.label || a.login || '' }));
+  for (const site of ['leboncoin', 'vestiaire']) {
+    const noms = (faits && faits.noms && faits.noms[site]) || {};
+    const ids = new Set(Object.keys(noms));
+    for (const p of Array.isArray(faits && faits.presences) ? faits.presences : []) for (const c of (p && p.comptes) || []) if (c && c.site === site && c.id) ids.add(String(c.id).replace(/^(lbc-account|vc):/i, ''));
+    for (const id of ids) l.push({ site, uid: id, login: noms[id] || '' });
+  }
+  return <React.Suspense fallback={null}><ReglagesPublier valeur={v} comptes={l} onChange={(x) => { setV(x); save(CLE_PUBLIER_REGLAGES, x); }}/></React.Suspense>;
 }
 // ⟦← App.jsx #22⟧
 
@@ -1995,6 +2014,13 @@ function PushPrefsSetting({ comptes, onMuets }) {
                 <span className="vrm-np-lib">{nom}<small>{tr('notifFam.court.baisse')}</small><PourquoiNatif attrs={{ 'data-notif-pourquoi': 'baisse' }}>{tr('baisseProp.notif.desc')}</PourquoiNatif></span>
                 <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.baisse = false; else delete suite.baisse; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'baisseProp.notif.on' : 'baisseProp.notif.off', { quoi: nom })}/>
               </div>); })()}
+            {/* (15 déc., publier-prepare-robot) « N° 12 en ligne sur Vinted » : un article préparé VU en ligne, ALLUMÉE par défaut (seul
+                `push_prefs.enligne === false` l'éteint), une fois par article et par site — décidé par le serveur (api/_lib/enligne-notif.js). */}
+            {(() => { const on = !(prefs && prefs.enligne === false); const nom = tr('pubr.notif.titre'); return (
+              <div className="vrm-np-ligne" data-np-enligne={on ? 'on' : 'off'}>
+                <span className="vrm-np-lib">{nom}<small>{tr('pubr.notif.desc')}</small></span>
+                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.enligne = false; else delete suite.enligne; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
+              </div>); })()}
           </div>
         </section>
       </div>
@@ -2646,6 +2672,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'offres-auto-sites', type:'panneau', nu:true, ic:'offreAuto',   /* (6 déc.) 'prixmarche' n'est pas dans ICON_PATHS : rien n'était dessiné */ lib:tr('oas.lib'), desc:tr('oas.desc'), data:{ 'data-reglage-offres-auto':'' },
         el:<React.Suspense fallback={null}><OffresAutoUnEcran load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} confirm={askConfirm} headers={enTeteSession} toast={toast}
           useComptes={useComptesAutresSites} extOk={extSait('offresautosites') === 'ok' ? true : extSait('offresautosites') === 'absente' ? null : false}/></React.Suspense> },
+      { id:'publier-reglages', type:'panneau', ic:'publier', lib:tr('pubr.lib'), desc:tr('pubr.desc'), data:{ 'data-reglage-publier':'' }, el:<PublierReglagesSetting comptes={comptes||[]}/> },
       { id:'modeles', type:'panneau', nu:true, ic:'gabarit', lib:tr('reglages.modeles.lib'), desc:tr('reglages.modeles.desc'), val:String(lireModelesRanges().length || ''), data:{ 'data-reglage-modeles':'' }, el:<ModelesSetting/> },
     ]},
     { id:'impression', titre:tr('reglages.groupe.impression'), items:[

@@ -4656,3 +4656,32 @@ que ce soit pareil que l'iPhone ». Trois tours, validés par lui. Tout est dans
 - **Argent, graphique sans vente** : la zone garde sa hauteur (la resserrer quand « rien » arrive après la 1re image faisait remonter l'écran de 262 px — onglets-v3 V1, reproduit au ralenti ×6).
 - **Ventes, Annonces** : « Comptes » au bout de la ligne des sites (collé au dernier site, un site lu plus tard le poussait de 143 px — onglets-v3 V1) ; banc ordi-sobre W suit.
 - **Barre latérale** : titres de groupe sur 16 px de ligne (à 900 px de haut la colonne défilait de 8 px — navigation-tache J).
+
+## 16 déc. — La vente par e-mail retire SON annonce d'« En ligne » sans recharger (lot vente-mail-direct)
+
+Julien : « comment l'app sait, sans que je recharge, que quand je fais une vente par mail c'est le bon article, et qu'il le retire
+des annonces en ligne ? Il peut y avoir plusieurs annonces similaires. » Puis : « il n'y a pas le N° de l'annonce dans le mail » et
+« l'extension n'a rien capté ».
+
+- **Ce que porte un e-mail de vente Vinted** (`parseSaleEmail`, api/email-inbound.js) : pseudo, titre, prix, la PHOTO de l'article
+  (`images1.vinted.net/t/{dossier}/150x210/{fichier}.jpeg`), un N° seulement s'il est écrit « N°xx » dans le titre, le n° de
+  transaction seulement pour une vente Pro (pièce jointe). Aucun identifiant d'annonce.
+- **Comment l'annonce est désignée (rien de neuf, vérifié)** : (1) la photo EXACTE — même dossier + même fichier que l'image de
+  l'annonce lue dans le dressing (`cleImageVinted`, src/venteMailAnnonce.js) : chaque annonce a SES fichiers, donc 1 sur 50
+  identiques ; deux annonces à la même image ⇒ rien ; (2) la marque invisible lue dans la vignette (api/_lib/vente-marque-email.js,
+  report de #1666 du 11 déc.) ⇒ le N° de SON dossier, pour les photos marquées par VRM ; (3) sinon rien : la vente reste « à
+  confirmer », jamais le titre (audit-identite, audit-vente-email-fraiche F8/F10, audit-double-vente-ailleurs E4c).
+- **Marque sur la vignette** : audit-vente-email-marque M10 (16 déc.) JPEG 90 8/8, 85 8/8, 80 7/8, 0 lecture fausse, 0/16 témoins ;
+  mesure du 2 déc. (36 vignettes) 31/36 · 26/36 · 20/36 (JPEG 90/80/70), 0 fausse sur 216. Une vignette illisible ne relie rien.
+- **Le défaut trouvé** : l'écran Annonces n'appliquait la règle qu'à son montage. Un e-mail rangé PENDANT que l'écran est ouvert
+  faisait bien signe (`ventesmail`, src/tempsReel.js — Ventes et la coque relisaient), mais Annonces ne l'écoutait pas : l'annonce
+  restait « en ligne » jusqu'à un changement d'écran ou un rechargement. Correctif : Annonces écoute `vrm:neuf` · `ventesmail`,
+  relit les e-mails de vente sans la garde de 60 s (`lireVentesEmail(0)`) puis se relit.
+- **Banc** `scripts/bancs/vente-mail-annonce-direct.cjs` (CI part 3) : 50 annonces Autry identiques en ligne, Annonces ouvert, puis
+  la ligne `email_sale_*` écrite dans la base inventée sans aucun signal dans la page. Main : jamais (rien ne bouge en 35 s) ;
+  après : le N° 262 sort d'« En ligne » en 7,4 s (390 et 1512), les 49 autres restent (compteur 134 → 133), aucune navigation ;
+  un e-mail sans photo (titre seul) ne sort rien.
+- **Autre site** (Leboncoin, Vestiaire, eBay) : le masquage sur Vinted (`masquerAilleursTick`) ne vise que la liste
+  `vinted_masquer_ailleurs` (vente PROUVÉE par identité) du compte de l'onglet ; audit-regles-auto P6–P8/M3–M8 et
+  audit-double-vente-ailleurs E4c (même titre que 50 annonces ⇒ rien) verts.
+- PR #1666 : obsolète (reportée sur main le 11 déc.), à fermer.
