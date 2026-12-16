@@ -275,7 +275,9 @@
   .n-mail-reglages-corps { margin-top: 12px; }
 
   @media (min-width: 1024px) {
-    .n-mail { padding: 0 24px 32px; }
+    /* (15 déc., revue parfaite C) Le titre « E-mails » est posé au bord de la colonne (272 px à 1512, comme Connexions, Automatismes,
+       À distance) : la boîte s'y aligne — avant, 24 px de marge en plus décalaient la recherche, les filtres et les cartes sous le titre. */
+    .n-mail { padding: 0 0 32px; }
   }
   /* Au téléphone : la rangée garde l'essentiel — le compte se choisit dans « ⋯ », le code reste copiable mais compact. */
   @media (max-width: 599px) {

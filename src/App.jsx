@@ -1169,7 +1169,7 @@ import {publierDepartsVinted,raisonDepartPubliee,douteEnvoiPublie} from './depar
 import {CLE_COMPTES_EXCLUS,SANS_COMPTE_VC,excluAutreDe,estExclu,basculerExclu,compteDeVente,exclusNormes} from '../api/_lib/comptes-exclus.js';
 import {PLATEFORMES_COMPTES,etatCompteLie,ageLecture,comptesLbcLies,comptesVcLies,comptesEbayLies,refDeLigneEbay,nomCompteLie,LIBELLE_ETAT} from './comptesLies.js';
 import { lignesFraicheur, quandRelu } from './fraicheurComptes.js';
-import { FRAICHEUR_ACHATS_J, fraicheurPubliee, suivreFraicheur } from './fraicheur.js';   // (9 nov., lot AG) le seuil des achats vit avec la ligne de fraîcheur unique
+import { FRAICHEUR_ACHATS_J, fraicheurPubliee, suivreFraicheur } from './fraicheurPublie.js';   // (9 nov., lot AG) le seuil des achats vit avec la ligne de fraîcheur unique
 import { ventesEmailFraiches, avecVentesEmail, requeteVentesEmail, gesteVenteEmail, STATUT_VENTE_EMAIL, groupesVentesEmailEnTete, statutVentesEmail } from './venteEmailFraiche.js';
 // ⟦→ ecrans/Impression.js #1⟧
 import { CLE_TAMPONS, TAILLES_TAMPON, avecChoix, reglageTampons, aEcrire, resoudreTampon, placesDeForme, avecPlace, familleDe, texteDuCartouche, etiquetteSansNum, contenuDuMode, repousserHorsInterdits, CIBLES as CIBLES_TAMPON } from './impression/tampons.js';
@@ -18526,6 +18526,15 @@ function MemoireDefilement({ ecran }) {
     // l'écran d'avant ; seule une position plus BASSE vient de l'écran qui s'ouvre (un lien « aller à cet élément »).
     if(cible===0 && haut!==0 && (MemoireDefilement.sortie==null || haut<=MemoireDefilement.sortie+2)){ main.scrollTop=0; haut=0; }
     let position=cible, restauration=cible>0, arrete=false, pose=false;   // rien à tenir à 0 ; `pose` : la cible a été tenue une fois
+    // (16 déc., banc iphone-reprise R3 rouge en CI : 600 → 662) PENDANT QU'ON TIENT LA CIBLE, LE NAVIGATEUR NE « SUIT » PAS LE
+    // CONTENU. Mesuré (390, CPU ×4) : Annonces rouverte, la cible 600 posée, puis la ligne « Affiché avec · Recherche » (52 px +
+    // marges = 62 px, `RepriseRetenue`) arrive EN TÊTE ; l'ancrage du défilement de Chrome (`overflow-anchor`) poussait la position
+    // à 662, et la règle « plus bas que la cible tenue = un aller à » arrêtait la reprise. Le résultat dépendait donc de l'ORDRE
+    // d'arrivée (ligne avant la cible : 600 ; après : 662) — une course, pas une règle. La règle est la position rangée : l'ancrage
+    // est coupé le temps de la tenue, puis rendu (sa valeur d'avant) ; un « aller à » de l'écran pose scrollTop lui-même, inchangé.
+    const ancrageAvant=main.style.overflowAnchor;
+    const rendreAncrage=()=>{ try{ main.style.overflowAnchor=ancrageAvant; }catch(_){} };
+    if(restauration){ try{ main.style.overflowAnchor='none'; }catch(_){} }
     // On ne s'arrête pas au premier succès : l'écran peut se raccourcir le temps
     // d'un chargement (le navigateur ramène alors la position à 0). On tient la
     // position 2,5 s, sauf si la personne fait défiler elle-même.
@@ -18561,7 +18570,7 @@ function MemoireDefilement({ ecran }) {
     // porte plusieurs enfants (un bandeau de 74 px en tête), observer le premier
     // ne voyait jamais l'écran grandir, et la position retombait à 0.
     let image=0;
-    const boucle=()=>{ restaurer(); if(!arrete&&restauration) image=requestAnimationFrame(boucle); };
+    const boucle=()=>{ restaurer(); if(!arrete&&restauration) image=requestAnimationFrame(boucle); else rendreAncrage(); };
     boucle();
     // Au premier écran après une ouverture, les données arrivent du nuage : on
     // tient la position plus longtemps (6 s), sauf geste de la personne.
@@ -18570,10 +18579,10 @@ function MemoireDefilement({ ecran }) {
     // rendu d'un écran remonté peut prendre plus que ce temps : la position n'était pas encore atteignable (écran trop court)
     // quand on cessait de la tenir. Tant qu'elle n'est pas atteinte, on la tient encore (par pas de 0,5 s, 8 s au plus).
     const debutTenue=Date.now();
-    const finirTenue=()=>{ if(!arrete&&restauration&&Math.abs(main.scrollTop-cible)>=2&&Date.now()-debutTenue<8000){ delai=setTimeout(finirTenue,500); return; } restauration=false;position=haut;cancelAnimationFrame(image); };
+    const finirTenue=()=>{ if(!arrete&&restauration&&Math.abs(main.scrollTop-cible)>=2&&Date.now()-debutTenue<8000){ delai=setTimeout(finirTenue,500); return; } restauration=false;position=haut;cancelAnimationFrame(image);rendreAncrage(); };
     let delai=setTimeout(finirTenue,tenir);
     return ()=>{
-      arrete=true;clearTimeout(delai);cancelAnimationFrame(image);window.removeEventListener('pagehide',garderPosition);document.removeEventListener('visibilitychange',auMasquage);
+      arrete=true;clearTimeout(delai);cancelAnimationFrame(image);rendreAncrage();window.removeEventListener('pagehide',garderPosition);document.removeEventListener('visibilitychange',auMasquage);
       positions.current.set(owner+':'+ecran,position);
       MemoireDefilement.sortie=haut;
       try{if(st&&(AUTH.user?.id||'')===owner)garderParcours(st,owner,'position:'+ecran,position);}catch(_){}
@@ -19155,7 +19164,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
         { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } },
         ext ? { ...ext, libelle: tr('v4.menu.extension') } : null].filter(Boolean) },
       { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
-        { cle: 'question', libelle: tr('question.titre'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },
+        { cle: 'question', libelle: tr('question.tuile'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },   // (15 déc., revue-parfaite-c) un mot : « Une question ? » passait à la ligne dans la tuile à 390
         dist ? { ...dist, libelle: tr('v4.menu.adistance'), icone: <Icon name="ordi" size={taille}/> } : null,
         vus.has('communaute') || tab === 'communaute' ? { ...tuile('communaute'), icone: <Icon name="users" size={taille}/> } : null].filter(Boolean) },
     ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
@@ -20882,7 +20891,7 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
     // Le geste se fait là où l'extension LIT : ici si elle y répond, sinon sur
     // l'ordinateur où elle est (au téléphone, « ouvre vinted.fr dans ce
     // navigateur » ne relirait rien — revue du 5 nov.).
-    return lignesFraicheur(l, { dans: vmrExtPresent() ? NAV.dans : 'sur l’ordinateur où est l’extension VRM' });
+    return lignesFraicheur(l, { dans: vmrExtPresent() ? NAV.dans : tr('fraiche.l.ordiExt') });
   })();
   // `comptes === null` : la liste des comptes Vinted n'a pas pu être lue — dit,
   // jamais une liste vide présentée comme « aucun compte » (revue du 5 nov.).

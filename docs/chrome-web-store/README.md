@@ -1,5 +1,9 @@
 # Chrome Web Store — publier l'extension VRM 5.409.0 (20 novembre 2026)
 
+> ⚠️ **15 déc. 2026 : remplacé par `docs/web-store/LISEZMOI.md`** (paquet `public/VRM-extension-webstore.zip`, 5.655.0,
+> 10 autorisations, textes `docs/web-store/fiche-fr.md` / `fiche-en.md`, audit `audit-web-store.cjs`). Ce qui suit est
+> gardé tel quel pour l'historique.
+
 > Mis à jour le 20 nov. 2026 pour la **5.409.0** (paquet, autorisations, politique, captures au style
 > « VRM natif »). Les textes français AUDITÉS (fiche, autorisations, hôtes, données) sont dans
 > `docs/boutiques/chrome-web-store.md` ; leur traduction anglaise dans `fiche-en.md`.

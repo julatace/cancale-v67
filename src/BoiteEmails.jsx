@@ -272,7 +272,7 @@ function Lecture({ id, entetes, delies, onFermer, onAller, onNum, plein, FermeAu
         </span>
       </div>
       {m === undefined ? <div className="n-mail-lecture-attente" role="status"><span className="n-mail-sr">{tr('emails.ouvertureEMail')}</span><Attente forme="texte" n={6}/></div> : null}
-      {m === null ? <div className="n-mail-etat" role="alert" data-boite-lecture-etat="pas-su"><Vide phrase={tr('mail.passu', { quoi: tr('mail.cetEmail') })} detail={tr('mail.lecturePasAboutie')} action={<Bouton onClick={() => setEssai((n) => n + 1)}>{tr('commun.reessayer')}</Bouton>}/></div> : null}
+      {m === null ? <div className="n-mail-etat" role="alert" data-boite-lecture-etat="pas-su"><Vide phrase={tr('mail.passu.email')} detail={tr('mail.lecturePasAboutie')} action={<Bouton onClick={() => setEssai((n) => n + 1)}>{tr('commun.reessayer')}</Bouton>}/></div> : null}
       {m && !e ? <div className="n-mail-etat" data-boite-lecture-etat="absent"><Vide phrase={tr('emails.eMailPlus')}/></div> : null}
       {e ? <>
         <header className="n-mail-entete">
@@ -470,7 +470,7 @@ function Quarantaine({ q }) {
   const [confirmer, setConfirmer] = useState('');
   const [max, setMax] = useState(5);
   if (q.emails === undefined) return null;
-  if (q.emails === null) return <section className="n-mail-quarantaine n-mail-etat" data-v2-mail-quarantaine="pas-su"><Vide phrase={tr('mail.passu', { quoi: tr('v2.mail.q.titre') })} detail={tr('v2.mail.q.passu')} action={<Bouton onClick={q.relire}>{tr('commun.reessayer')}</Bouton>}/></section>;
+  if (q.emails === null) return <section className="n-mail-quarantaine n-mail-etat" data-v2-mail-quarantaine="pas-su"><Vide phrase={tr('mail.passu.rattacher')} detail={tr('v2.mail.q.passu')} action={<Bouton onClick={q.relire}>{tr('commun.reessayer')}</Bouton>}/></section>;
   if (!q.emails.length) return null;
   return (
     <section className="n-mail-quarantaine" data-v2-mail-quarantaine={q.emails.length} aria-label={tr('v2.mail.q.titre')}>
@@ -776,7 +776,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
       <div className="n-mail-corps" data-boite-corps-ecran="">
         <div className="n-mail-liste-col" data-boite-liste-col="">
           {pages === undefined ? <div className="n-mail-attente" data-boite-chargement="" role="status" aria-busy="true"><span className="n-mail-sr">{tr('emails.lectureBoite')}</span><Attente forme="rangees" n={7} vignette={44} titre/></div> : null}
-          {pages === null ? <div className="n-mail-etat" role="alert" data-boite-etat="panne" data-boite="pas-su"><Vide icone={<Glyphe nom="mail" taille={40}/>} phrase={tr('mail.passu', { quoi: tr('mail.taBoite') })} detail={`${panne || tr('mail.panne.lecture')} ${tr('mail.rienPerdu')}`} action={<Bouton onClick={() => charger(0)} chargement={lecture} attrs={{ 'data-boite-reessayer': '' }}>{tr('commun.reessayer')}</Bouton>}/></div> : null}
+          {pages === null ? <div className="n-mail-etat" role="alert" data-boite-etat="panne" data-boite="pas-su"><Vide icone={<Glyphe nom="mail" taille={40}/>} phrase={tr('mail.passu.boite')} detail={`${panne || tr('mail.panne.lecture')} ${tr('mail.rienPerdu')}`} action={<Bouton onClick={() => { charger(0); if (quarantaine && quarantaine.emails === null && quarantaine.relire) quarantaine.relire(); }} chargement={lecture} attrs={{ 'data-boite-reessayer': '' }}>{tr('commun.reessayer')}</Bouton>}/></div> : null}
           {vide ? <div className="n-mail-etat" data-boite-etat={cherche ? 'recherche-vide' : nonLus ? 'nonlus-vide' : aVerif ? 'rien-a-verifier' : adresse ? 'compte-vide' : rubrique ? 'rubrique-vide' : 'vide'} data-boite={cherche ? undefined : 'vide'}>
             {cherche ? <Vide icone={<Glyphe nom="search" taille={40}/>} phrase={tr('emails.aucunEMail', { cherche: String(cherche) })} detail={tr('mail.vide.rechercheDetail')} action={<Bouton onClick={() => { setSaisie(''); setCherche(''); }} attrs={{ 'data-boite-etat-geste': 'effacer' }}>{tr('mail.vide.effacer')}</Bouton>}/>
               : nonLus ? <Vide icone={Ic.lu} phrase={tr('emails.toutLu')} action={<Bouton onClick={() => setNonLus(false)} attrs={{ 'data-boite-etat-geste': 'tout' }}>{tr('mail.vide.voirTout')}</Bouton>}/>
@@ -801,12 +801,13 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
           </div> : null}
           {/* (11 déc., bugs-ordi) Les e-mails à rattacher se posent APRÈS la liste lue (ou pas sue) : posés pendant sa lecture, la liste
               arrivait au-dessus et les poussait hors de l'écran (CLS 0,2 ; banc ordi-bugs-10dec X2). */}
-          {quarantaine && pages !== undefined ? <Quarantaine q={quarantaine}/> : null}
+          {/* (15 déc., revue-parfaite-c) La boîte en panne ET les e-mails à rattacher pas lus : UNE carte, UN « Réessayer » (il relit les deux). */}
+          {quarantaine && pages !== undefined && !(pages === null && quarantaine.emails === null) ? <Quarantaine q={quarantaine}/> : null}
           {!large ? <div className="n-mail-v4-boite" data-mail-v4-boite={relieeV4 == null ? 'pas-su' : relieeV4 ? 'reliee' : 'a-relier'}>
             <Groupe><Rangee titre={tr('v4.em.boite')} icone={<Glyphe nom="link" taille={18}/>} valeur={relieeV4 == null ? '—' : relieeV4 ? tr('v4.em.reliee') : tr('v4.em.aRelier')} fin="chevron" onClick={onRelier} attrs={{ 'data-mail-v4-relier': '' }}/></Groupe>
           </div> : null}
           <div ref={sentinelle} className="n-mail-sentinelle" aria-hidden="true"/>
-          {pages && pages.suiteKO ? <div className="n-mail-etat" role="alert" data-boite-suite="pas-su"><Vide phrase={tr('mail.passu', { quoi: tr('mail.laSuite') })} detail={tr('mail.suiteRestent')} action={<Bouton onClick={() => charger((pages.page || 0) + 1)}>{tr('commun.reessayer')}</Bouton>}/></div> : null}
+          {pages && pages.suiteKO ? <div className="n-mail-etat" role="alert" data-boite-suite="pas-su"><Vide phrase={tr('mail.passu.suite')} detail={tr('mail.suiteRestent')} action={<Bouton onClick={() => charger((pages.page || 0) + 1)}>{tr('commun.reessayer')}</Bouton>}/></div> : null}
           {pages && pages.suite && !pages.suiteKO ? <div className="n-mail-plus"><Bouton variante="texte" chargement={lecture} onClick={() => charger((pages.page || 0) + 1)} attrs={{ 'data-boite-plus': '' }}>{tr('achats.voirPlus')}</Bouton></div> : null}
           {pages && !pages.suite && pages.emails.length > 0 ? <p className="n-mail-fin" data-boite-fin="">{tr('mail.fin', { n: pages.emails.length })}</p> : null}
         </div>
