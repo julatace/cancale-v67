@@ -64,7 +64,7 @@ export default {
   "grp.vue.moitieVentesLui": "Ventes pas encore publiées depuis son VRM : « — », jamais 0.",
   "grp.vue.moitieAchatsMoi": "Achats pas encore publiés depuis ton VRM : « — », jamais 0.",
   "grp.vue.moitieAchatsLui": "Achats pas encore publiés depuis son VRM : « — », jamais 0.",
-  "grp.vue.horsVc": {"one": "Sans {n} vente Vestiaire : son montant versé n’est pas encore connu, elle n’est comptée ni dans les ventes ni dans le vendu.", "other": "Sans {n} ventes Vestiaire : leur montant versé n’est pas encore connu, elles ne sont comptées ni dans les ventes ni dans le vendu."},
+  "grp.vue.horsVc": { one: "Sans {n} vente Vestiaire : son montant reçu n’est pas encore connu, elle n’est comptée ni dans les ventes ni dans le vendu.", other: "Sans {n} ventes Vestiaire : leur montant reçu n’est pas encore connu, elles ne sont comptées ni dans les ventes ni dans le vendu." },
   "grp.vue.publieLe": "Publié le {quand}.",
   "grp.vue.pourquoi": "Ventes finalisées, toutes plateformes, datées au jour de la vente ; achats Vinted hors annulés.",
   "grp.vue.venteRecente": "Ventes · la plus récente",

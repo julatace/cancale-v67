@@ -334,7 +334,7 @@ const familiesDeCompte = (uid, id, scopes) => {
   const r = id.slice(hp.length);
   if (/^(listings$|enligne$|item_)/.test(r)) return scopes.annonces;   // `enligne` : la relecture publique (5.170)
   if (/^label/.test(r)) return scopes.bordereaux;          // les bordereaux captés (PDF) — séparés des ventes (26 oct.)
-  if (/^releve_/.test(r)) return scopes.releves;           // les relevés de versement — séparés des ventes
+  if (/^releve_/.test(r)) return scopes.releves;           // les relevés du porte-monnaie — séparés des ventes
   if (/^(orders_sold$|txn_|billing$)/.test(r)) return scopes.ventes;
   if (/^(orders_purchased$)/.test(r)) return scopes.achats;
   if (/^(conv_)/.test(r)) return scopes.messages;
@@ -1510,7 +1510,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
               <Case k="annonces" titre={tr('fpx.src.cat_annonces')} sous="Le dressing capté, les photos et descriptions, le coffre."/>
               <Case k="ventes" titre={tr('fpx.src.ventes')} sous="Les ventes, transactions et porte-monnaie. La compta (CA, URSSAF) se recalcule dessus : la retirer la met à jour."/>
               <Case k="bordereaux" titre={tr('tsc.bordereaux')} sous="Les étiquettes d'envoi (PDF) captées sur ce compte. Les ventes et la compta ne bougent pas."/>
-              <Case k="releves" titre={tr('td.t.releves')} sous="Les relevés de versement captés sur ce compte. Les ventes et la compta ne bougent pas."/>
+              <Case k="releves" titre={tr('td.t.releves')} sous="Les relevés du porte-monnaie captés sur ce compte. Les ventes et la compta ne bougent pas."/>
               <Case k="achats" titre={tr('fpx.src.achats')} sous="Les commandes achetées sur ce compte."/>
               <Case k="messages" titre={tr('jp.carte.messages')} sous="Les conversations captées de ce compte."/>
               <Case k="compte" titre={tr('td.t.leCompteEtSes')} sous="Retire le compte de la liste. Tu le récupères en reconnectant l'extension dessus sur Vinted."/>

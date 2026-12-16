@@ -62,8 +62,8 @@ export default {
   "vb.aucune": "Keine Verkäufe",
   "vb.sansAchat": {"one": "{n} ohne Einkaufspreis", "other": "{n} ohne Einkaufspreis"},
   "vb.fraisPasConfirmes": {"one": "{n} mit unbestätigten Kosten", "other": "{n} mit unbestätigten Kosten"},
-  "vb.aDater": {"one": "{n} Verkauf noch nicht ausgezahlt: in keinem Monat", "other": "{n} Verkäufe noch nicht ausgezahlt: in keinem Monat"},
+  "vb.aDater": { one: "{n} Verkauf ausstehend", other: "{n} Verkäufe ausstehend" },
   "vb.auPlusMot": "höchstens",
   "vb.portRecu": "Versand des Einkaufs inklusive (Beleg)",
-  "vb.pourquoi": "Echter Gewinn = Verkaufspreis (eBay, Vestiaire: das erhaltene Geld) − Einkaufspreis − Plattformgebühren − Boosts und notierte Kosten. Der beim Einkauf bezahlte Versand steckt im Einkaufspreis: der Vinted-Beleg enthält ihn immer; von Hand eingegeben, rechne ihn ein. „Höchstens“: die Kosten eines Verkaufs sind nicht bestätigt, ein Boost kann fehlen. Ein Monat folgt dem Auszahlungsdatum, wie dein Export für die Buchhaltung: beide zeigen dieselbe Zahl. Nur deine ausgewählten Konten zählen.",
+  "vb.pourquoi": "Der echte Gewinn = Verkaufspreis (eBay, Vestiaire: das erhaltene Geld) − Einkaufspreis − Plattformgebühren − Boosts und notierte Kosten. Der beim Kauf bezahlte Versand ist im Einkaufspreis: Der vom Vinted-Beleg enthält ihn immer; von Hand eingegeben, rechne ihn mit ein. „Höchstens“: Die Gebühren eines Verkaufs sind nicht bestätigt, ein Boost kann fehlen. Ein Monat folgt dem Tag des Geldeingangs, wie dein Buchhaltungsexport: Beide nennen dieselbe Zahl. Nur deine ausgewählten Konten zählen.",
 };

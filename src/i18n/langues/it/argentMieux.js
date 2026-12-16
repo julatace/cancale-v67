@@ -50,7 +50,7 @@ export default {
   "nc.geste.proPasLu": "Apri Vinted su questo account: l’estensione leggerà il prezzo.",
   "nc.geste.prixPasLu": "Apri Vendite una volta: VRM rileggerà il prezzo.",
   "nc.geste.montant": "Controlla l’importo sulla pagina della vendita.",
-  "nc.geste.fraisEbay": "eBay comunica le commissioni al pagamento: niente da fare.",
+  "nc.geste.fraisEbay": "eBay indica le sue commissioni con ogni vendita: niente da fare.",
   "nc.voir": "Vedi il dettaglio ({n})",
   "nc.releve": "estratto {x}",
   "nc.pourquoi": "Perché?",
