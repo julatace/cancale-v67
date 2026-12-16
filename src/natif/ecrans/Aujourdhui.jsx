@@ -1028,7 +1028,10 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
               rangée, dans le flux, à sa place : plus de `dock` (la rangée posée en `position: fixed` couvrait le contenu). */}
           <ActionsRondes libelle={tr('pil.a.libelle')} elements={[
             // (1er déc., lot debutant-1) Le plein est LE geste du jour, en tête ; ce rond n'est plus plein et n'en reporte plus le repère.
-            { cle: 'imprimer', libelle: tr('pil.a.imprimer'), icone: <Icon name="printer" size={22}/>, n: plein ? plein.n : 0, plein: false, onClick: plein ? plein.faire : null, attrs: plein ? { 'data-v2-imprimer-rond': String(plein.n) } : { 'data-v2-imprimer-rien': '' } },
+            // (15 déc., revue A — banc boutons-parfaits, règle « aucun doublon ») Quand LE plein « Imprimer N bordereaux » est posé en
+            // tête (`geste === true`), ce disque faisait EXACTEMENT le même geste : il se retire. Sans plein (rien de prêt, lecture),
+            // le disque reste (son état « rien » se voit). Aucun accès perdu : le plein imprime, « Ce matin » ouvre la liste.
+            geste === true ? null : { cle: 'imprimer', libelle: tr('pil.a.imprimer'), icone: <Icon name="printer" size={22}/>, n: plein ? plein.n : 0, plein: false, onClick: plein ? plein.faire : null, attrs: plein ? { 'data-v2-imprimer-rond': String(plein.n) } : { 'data-v2-imprimer-rien': '' } },
             onScanner ? { cle: 'scanner', libelle: tr('pil.a.scanner'), icone: <Icon name="scan" size={22}/>, onClick: onScanner, attrs: { 'data-v2-scanner': '' } } : null,
             // (23 nov., maquettes de Julien) Relier (la feuille d'Achats) ; sans lui, Statistiques comme avant.
             // ⚠️ (1er déc., rafale-plus — Julien : « Je n'aime pas trop le bouton + pour publier. Enlève-le de Ma journée. Fusionne

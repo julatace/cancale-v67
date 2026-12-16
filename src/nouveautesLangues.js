@@ -126,6 +126,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['iPhone: un pannello piccolissimo', 'L’ora dell’aggiornamento e ciò che è stato letto.'],
     de: ['iPhone: ein ganz kleines Feld', 'Die Uhrzeit der Aktualisierung und was gelesen wurde.'],
   },
+  'revue-a-leboncoin-lu': {
+    en: ['Leboncoin sales: read, and said clearly', 'A Leboncoin sale already read no longer says “not read yet”.'],
+    es: ['Ventas Leboncoin: leídas, y dicho claro', 'Una venta Leboncoin leída ya no dice «aún sin leer».'],
+    it: ['Vendite Leboncoin: lette, e detto chiaro', 'Una vendita Leboncoin letta non dice più «non ancora lette».'],
+    de: ['Leboncoin-Verkäufe: gelesen, klar gesagt', 'Ein gelesener Leboncoin-Verkauf sagt nicht mehr „noch nicht gelesen“.'],
+  },
   'favoris-direct': {
     en: ['Favourites: the first message goes right away', 'First message right away, then one every 1 to 2 min.'],
     es: ['Favoritos: el primer mensaje sale enseguida', 'Primer mensaje enseguida, luego uno cada 1 a 2 min.'],

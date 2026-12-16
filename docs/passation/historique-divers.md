@@ -3678,12 +3678,15 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **15 déc. · Boutons parfaits (boutons-parfaits)** : chaque touchable répond à l'appui (cases, pilules, barres 0,97 ; rangées, cellules gris d'appui), aucune cible sous une autre (poignée des feuilles, Stock, fiche), gestes de la fiche sans ardoise au clair ; banc `boutons-parfaits.cjs` · `docs/passation/2026-12-15-boutons-parfaits.md` · geste : aucun.
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, revue-a)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, premier-jour)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, bilan-dimanche)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, import-vitesse)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, revue-parfaite-c, cinquième merge)
 
 - **15 déc. · Revue parfaite B (Annonces, Stock, sites)** : colonne N° d'Annonces réservée (les prix ne bougent plus, banc en CI) ; capsule de choix dans l'écran au téléphone ; Stock Vinted et Catalogue : N° à lettres triés, « 007 » retirable · `2026-12-15-revue-parfaite-b.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, revue-parfaite-c, cinquième merge)
+
 
 
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
@@ -3717,6 +3720,12 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, republier-modes)
 
 
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
+
+- **15 déc. · Revue parfaite C (revue-parfaite-c)** : Paramètres → Abonnement ne plante plus (aidant sans `liens` ⇒ pas su) ; « pas su » jamais « 0 » ni « Tout va bien » ; fraîcheur traduite (`src/fraicheurTextes.js`, `masque` = drapeau, `ageLecture` serveur intact) ; E-mails, Favoris, Argent, Paramètres, Parrainage, Menu · `2026-12-15-revue-parfaite-c.md` · geste : aucun.
+
+- **15 déc. · Chrome Web Store « non répertoriée » (chrome-web-store)** : paquet `public/VRM-extension-webstore.zip` (manifeste à la racine, même code que le zip, refait par `zip-extension.cjs`), aucun changement de l'extension ; fiches FR/EN, images, lien boutique validé (`EXTENSION_STORE_URL` vide ⇒ zip) ; pas de `key` (l'identifiant s'apprend par le pont) ; `audit-web-store` · `docs/web-store/LISEZMOI.md` · geste : publier.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, dates-argent, fusion 3)
 
 
@@ -3726,6 +3735,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **15 déc. · Republier : « À la main » ou « Automatique » (republier-modes, 5.663.0)** : Automatique = en ligne → brouillon (coffre + brouillon, l'ancienne RESTE ; « Brouillons à valider » → « Valider » supprime PUIS met en ligne) ou en ligne → en ligne (la séquence entière) ; extension absente ⇒ éteint + geste · `2026-12-15-republier-modes.md` · geste : installer 5.663.0.
 
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, repub-main-photos-3)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
 
 - **15 déc. · Argent reçu, pas « versement » (dates-argent)** : textes en 5 langues « Vendue le · Argent reçu le · en attente » (virement = la banque, « versement libératoire » gardé) ; eBay daté à la commande payée, jamais au virement vers la banque ; « Pourquoi ? » de Combien je déclare ; `audit-argent-recu` · `docs/passation/2026-12-15-dates-argent.md` · geste : aucun.
@@ -3733,7 +3743,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 
 
-## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
 
 - **15 déc. · Reprise partout (reprise-partout)** : rechargée, l'app rouvre 32 feuilles et parcours (conversation, scanner, séries Relier, Modifier les articles, Paramètres, Stock, Organisation, Favoris…) par identité, lieu, 30 min, rien rejoué · `docs/passation/2026-12-15-reprise-partout.md` · geste : aucun.
 
@@ -3757,6 +3766,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **15 déc. · Délai de vente par site (vitesse-par-site)** : par MODÈLE (statistique, jamais une identité), médiane mise en ligne → vente de SES ventes, Vinted · Leboncoin · eBay · Vestiaire, « sur N », « — » sous 3, « pas lu » ≠ 0, aucun prix ; fiche, Publier ailleurs, Argent → Statistiques (`src/vitesseSites.js`) · `2026-12-15-vitesse-par-site.md` · geste : aucun.
 
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/revue-parfaite-a-15dec, fusion de main)
+
+- **15 déc. · Revue A (Aujourd'hui, Ventes, Colis, Achats)** : Leboncoin « lu » quand une vente est lue ; l'île jamais pilule vide ; `?tab=inventory` → Stock ; « Photos · Liste » dans sa capsule ; îles = nouveautés récentes (−36 Ko). ⚠️ banc de REGARD : `BANC_DESIGN_V2=defaut` · `2026-12-15-revue-parfaite-a.md` · geste : aucun.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/premier-jour-15dec, fusion de main)
 
 - **15 déc. · Premier jour guidé (premier-jour-15dec)** : page « Premiers pas » (menu du compte) + carte discrète sur Aujourd'hui (× pour de bon) ; 10 étapes, chaque case cochée seulement sur une donnée REÇUE (« pas su » ≠ fait), un bouton mène au geste ; la fin de `parcoursNouveau` y mène (un accueil) ; la coque n'a plus de bandeau sous l'île · `docs/passation/2026-12-15-premier-jour.md` · geste : aucun.
