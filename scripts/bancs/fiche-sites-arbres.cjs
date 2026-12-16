@@ -179,7 +179,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme }, { seulB = false 
   }, { arbre: (() => { const c = global.__compacter(EBAY_BRUT); return { arbre: '71', marche: 'EBAY_FR', version: c.version, racine: c.racine, noeuds: c.noeuds }; })(), aspects: ASPECTS });
   const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
-  const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${n}-${largeur}-${theme}.png`) }); };
+  const shot = async (n) => { if (!PROUVE) await page.waitForTimeout(450); if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${n}-${largeur}-${theme}.png`) }); };
   const ouvrir = async (vue = 'fiche') => {
     await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}`);
     await page.waitForSelector('[data-banc-pret]', { timeout: 15000 });

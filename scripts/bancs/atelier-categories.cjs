@@ -82,7 +82,7 @@ function rest(u) {
 }
 const servir = () => new Promise((ok) => { const s = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url);
-  if (u.startsWith('/rest/v1/app_data')) { const r = rest(u); if (!r) { res.writeHead(400); res.end('[]'); return; } res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(r)); return; }
+  if (u.startsWith('/rest/v1/app_data')) { const r = rest(u.replace('select=at:data->>at,c:data->>corps', 'select=c:data->>corps')); if (r && /select=at:data->>at,c:data->>corps/.test(u)) r[0].at = AT; if (!r) { res.writeHead(400); res.end('[]'); return; } res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(r)); return; }
   if (u.startsWith('/rest/')) { res.writeHead(503); res.end(); return; }
   const p = u.split('?')[0];
   const f = path.join(DOSSIER, p === '/' ? 'index.html' : p.replace(/^\/+/, ''));
@@ -147,12 +147,15 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
 
     // K2 · le vase : la recherche dans TOUT le catalogue ; sans taille.
     await ouvrir('e302');
-    await page.fill('#atv-categorie', 'vase');
-    x = await attendre(page, (e) => e.pucesCat.includes('Maison > Décoration > Vases'));
-    dit(x.pucesCat.includes('Maison > Décoration > Vases') && !x.pucesCat.some((p) => /Baskets/.test(p)), `${nom} K2 « vase » tapé : la feuille « Maison > Décoration > Vases » trouvée dans tout le catalogue de Vinted`, x);
-    await page.evaluate(() => { const e = document.querySelector('[data-atv-champ="categorie"]'); if (e) e.scrollIntoView({ block: 'center' }); });
+    // (16 déc., fiche-sites) la catégorie se CHOISIT dans l'arbre de Vinted : « vase » cherché dans la feuille
+    await toucher(page, tactile, '[data-atv-choisir="categorie"]');
+    await page.waitForSelector('[data-fs-feuille="arbre:vinted"] [data-fs-cherche]', { timeout: 8000 });
+    await page.fill('[data-fs-feuille="arbre:vinted"] [data-fs-cherche]', 'vase');
+    await page.waitForSelector('[data-fs-feuille-id]', { timeout: 6000 }).catch(() => {});
+    const res = await page.evaluate(() => [...document.querySelectorAll('[data-fs-feuille-id]')].map((e) => e.getAttribute('data-fs-feuille-id')));
+    dit(res.join() === '1934', `${nom} K2 « vase » cherché : la feuille « Maison > Décoration > Vases » trouvée dans tout le catalogue de Vinted`, res);
     await shot('K2-vase-recherche');
-    await toucher(page, tactile, '[data-atv-puce="categorie"]');
+    await toucher(page, tactile, '[data-fs-feuille-id="1934"]');
     x = await attendre(page, (e) => e.etat === 'sans');
     dit(x.cat === 'exacte' && x.etat === 'sans' && /Pas de taille pour cette catégorie/.test(x.texte) && !x.saisie, `${nom} K2 la feuille touchée : « Pas de taille pour cette catégorie », aucune saisie de taille`, x);
     await shot('K2b-vase-sans-taille');
@@ -170,7 +173,10 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
     await shot('K3-jupe-pas-lue');
 
     // K4 · « Robes » seul : pas une catégorie de Vinted.
-    await page.fill('#atv-categorie', 'Robes');
+    // (16 déc.) une ancienne fiche dont la catégorie a été ÉCRITE « Robes » (plus possible aujourd'hui)
+    await page.evaluate(() => { window.__store.vrm_fiches_neuves = { ...window.__store.vrm_fiches_neuves, e304: { id: 'e304', numero: '304', origine: 'en-attente', titre: 'Robe', marque: '', taille: '', etat: 'Bon état', categorie: 'Robes', couleurs: ['Noir'], creeAt: '2026-12-15T09:03:00Z' } }; });
+    await page.evaluate(() => window.__ouvrir({ ficheId: 'e304' }));
+    await page.waitForTimeout(400);
     x = await attendre(page, (e) => e.cat === 'hors');
     dit(x.cat === 'hors' && /Pas une catégorie de Vinted/.test(x.catTexte) && x.pucesCat.includes('Femmes > Vêtements > Robes') && x.etat === 'categorie' && !x.pucesTaille.length, `${nom} K4 « Robes » seul : « Pas une catégorie de Vinted : choisis-en une », la feuille proposée, la taille attend la catégorie (aucune pointure proposée)`, x);
     await page.evaluate(() => { const e = document.querySelector('[data-atv-champ="categorie"]'); if (e) e.scrollIntoView({ block: 'center' }); });
