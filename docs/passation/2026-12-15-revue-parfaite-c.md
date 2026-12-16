@@ -70,3 +70,21 @@ Banc `revue-parfaite-c` : C1–C19 et C15b, 4 vues — sur origin/main 2 verts /
   carte du compte — ses propres données, pas une fuite).
 
 Captures : avant / après dans le dossier de travail de la session (non versionnées).
+
+## Suite (16 déc., branche `claude/suppression-gras-15dec`)
+
+1. **Le gras de la phrase de suppression revient** : « 30 jours » (`sup.grace` + `{duree}`, nouvelle clé plurielle
+   `sup.graceDuree`) et « SUPPRIMER » (`sup.taper`, `sup.taperMaj`) passent par `trj()` (un morceau React dans la
+   phrase traduite), dans les 5 langues. En `<strong>` à 600 et non en `<b>` : la règle sobre
+   `.vrm-set b { font-weight: 400 !important }` (`src/styles-systeme.css`) aplatit tout `<b>` des Réglages — le
+   « gras » d'avant #2108 ne se voyait donc déjà pas (mesuré : 400).
+2. **Les 8 rouges de `supprimer-compte` sur main étaient des contrôles périmés, pas des défauts** :
+   - « DERNIER groupe » (×4) cherchait l'ancien groupe `supprimer` et un sélecteur d'onglets qui n'existe plus ;
+     depuis la disposition v4 (9 déc.) la ligne est dans `v4-compte-3`, le dernier groupe de Mon compte (et à
+     l'ordinateur toutes les catégories défilent sur la même page). Le contrôle juge maintenant le groupe QUI PORTE
+     la ligne : dernier des `v4-compte-*`, la ligne en dernier dedans.
+   - « bouton éteint » (×4) lisait `button.disabled` ; `BoutonBase` → bouton natif dit « éteint » par
+     `aria-disabled="true"` et refuse le toucher (les contrôles « encore éteint » / « s'allume », lus par
+     Playwright, étaient verts). Le contrôle lit les deux.
+   Preuves : head de #2108 ⇒ 50 OK / 8 KO (les deux contrôles de gras) ; branche ⇒ 58 OK / 0 ; mutation (ligne
+   remontée dans `v4-compte-0`, `disabled` retiré du bouton) ⇒ 12 KO.
