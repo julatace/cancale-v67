@@ -30,7 +30,14 @@
 }
 .mentor-phrase { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: -.005em; }
 .mentor-pied { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; }
-.mentor-pied .n-pourquoi { margin: 0; }
+/* « Pourquoi ? » aligné sur la phrase et la touche : ni le retrait ni le pied (0 14px 10px) du composant natif — sa cible
+   reste de 44 px (min-height du summary). Le texte ouvert garde un souffle sous lui. */
+.mentor-pied .n-pourquoi { margin: 0; padding: 0; }
+.mentor-pied .n-pourquoi > summary { padding: 0; margin: 0; }
+.mentor-pied .n-pourquoi[open] { flex-basis: 100%; padding-bottom: 4px; }
+/* Dans une carte (la place « contexte » de la fiche, .n-herite, déjà blanche) : UNE seule surface — la bulle perd son fond
+   et son retrait, le robot et la phrase se posent directement dans la carte (padding haut = padding bas, ceux de la carte). */
+.n-herite .mentor-bulle { background: transparent; border-radius: 0; padding: 0; }
 .mentor-touche { flex: none; min-height: 44px; }
 /* La touche se voit sur toute surface (la bulle est grise le jour, ardoise ou noire la nuit selon l'écran) : son contour fin
    de contrôle (--n-bord-controle, ≥ 3:1), jamais un second plein (« Un seul plein par écran »). Un CONTOUR (outline) : le

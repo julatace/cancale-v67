@@ -186,6 +186,7 @@ async function achats(b, vp, monde, sombre) {
           stable = (k === der && !anim) ? stable + 1 : 0; der = k; if (stable >= 3 || performance.now() - t0 > 4000) ok(); else requestAnimationFrame(pas); }; requestAnimationFrame(pas); }));
       await pg.evaluate(() => { const t = document.querySelector('[data-mentor="recu"] [data-mentor-touche]'); if (t) t.scrollIntoView({ block: 'center' }); });
       await pg.waitForTimeout(350);
+      if (process.env.BANC_TRACE === 'cadre') console.log('   [cadres] ' + await pg.evaluate(() => { const out = []; let e = document.querySelector('[data-mentor="recu"]'); for (let i = 0; e && i < 10; i++, e = e.parentElement) { const c = getComputedStyle(e); out.push((e.className || e.tagName).toString().slice(0, 60) + ' bg=' + c.backgroundColor + ' pad=' + c.padding + ' sh=' + c.boxShadow.slice(0, 30) + ' r=' + c.borderRadius); } const p = document.querySelector('[data-mentor-pourquoi]'); const pc = p && getComputedStyle(p); out.push('pourquoi ' + (p && p.tagName + '.' + p.className) + ' pad=' + (pc && pc.padding) + ' marg=' + (pc && pc.margin) + ' x=' + (p && Math.round(p.getBoundingClientRect().left)) + ' phrase x=' + Math.round(document.querySelector('.mentor-phrase').getBoundingClientRect().left)); const b = document.querySelector('.mentor-bulle'); out.push('bulle ' + JSON.stringify(b.getBoundingClientRect()) + ' pied ' + JSON.stringify(document.querySelector('.mentor-pied').getBoundingClientRect()) + ' pq ' + (p && JSON.stringify(p.getBoundingClientRect()))); return out.join('\n      '); }));
       if (process.env.BANC_TRACE) console.log('   [mise en page] ' + await pg.evaluate(() => { const m = document.querySelector('[data-mentor="recu"]'); const cs = getComputedStyle(m); return [m.tagName, m.parentElement.className, cs.display, cs.flexDirection, cs.flexWrap, JSON.stringify(m.querySelector('.mentor-tete').getBoundingClientRect()), JSON.stringify(m.querySelector('.mentor-bulle').getBoundingClientRect())].join(' | '); }));
       const f = await pg.evaluate(() => {
         const m = document.querySelector('[data-mentor="recu"]'); const t = m.querySelector('[data-mentor-touche]'); const r = t ? t.getBoundingClientRect() : null;
@@ -194,6 +195,26 @@ async function achats(b, vp, monde, sombre) {
       });
       const mots = f.phrase.trim().split(/\s+/).length;
       dit(mots <= 8 && f.robot && f.pourquoi && f.cote, `${T} B la bulle : le robot À CÔTÉ, une phrase de ${mots} mots, « Pourquoi ? »`, JSON.stringify(f));
+      // (16 déc., revue) UNE surface : de la bulle jusqu'au corps de la fiche, au plus un fond plein (pas de carte qui contient
+      // une bulle) ; le vide sous le dernier geste = le vide au-dessus de la phrase (± 2 px) ; « Pourquoi ? » commence au même
+      // x que la phrase et que la touche (± 1 px, mesuré sur le TEXTE, pas sur la boîte).
+      const s = await pg.evaluate(() => {
+        const m = document.querySelector('[data-mentor="recu"]'); const bulle = m.querySelector('[data-mentor-bulle]');
+        const plein = (e) => { const c = getComputedStyle(e).backgroundColor; return !/rgba\(0, 0, 0, 0\)|transparent/.test(c); };
+        const surfaces = []; for (let e = bulle; e && !e.matches('.n-fiche, .n-v4f-corps, main') && e !== document.body; e = e.parentElement) if (plein(e)) surfaces.push(e);
+        const surf = surfaces[0] || bulle; const S = surf.getBoundingClientRect();   // la surface la plus proche du texte
+        const ph = m.querySelector('[data-mentor-phrase]'); const rg = document.createRange(); rg.selectNodeContents(ph); const P = rg.getClientRects()[0];
+        const pied = m.querySelector('.mentor-pied').getBoundingClientRect();
+        const sum = m.querySelector('[data-mentor-pourquoi] summary') || m.querySelector('[data-mentor-pourquoi]');
+        const tn = [...sum.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()) || sum; const r2 = document.createRange(); r2.selectNodeContents(tn); const Q = r2.getClientRects()[0] || sum.getBoundingClientRect();
+        const T = m.querySelector('[data-mentor-touche]').getBoundingClientRect();
+        const pq = m.querySelector('[data-mentor-pourquoi]').getBoundingClientRect(); const enDessous = pq.top >= T.bottom - 1;
+        const bas = Math.max(T.bottom, sum.getBoundingClientRect().bottom);   // le dernier geste (sa cible de 44 px)
+        return { surfaces: surfaces.length, haut: Math.round(ph.getBoundingClientRect().top - S.top), bas: Math.round(S.bottom - bas), pied: Math.round(pied.bottom), xPhrase: Math.round(P.left), xPourquoi: Math.round(Q.left), xTouche: Math.round(T.left), enDessous };
+      });
+      dit(s.surfaces <= 1, `${T} B une seule surface (pas de carte qui contient une bulle)`, JSON.stringify(s));
+      dit(Math.abs(s.haut - s.bas) <= 3, `${T} B le vide sous le dernier geste = le vide au-dessus de la phrase`, JSON.stringify(s));
+      dit(!s.enDessous || (Math.abs(s.xPourquoi - s.xPhrase) <= 1 && Math.abs(s.xPourquoi - s.xTouche) <= 1), `${T} B « Pourquoi ? » (sous la touche) aligné sur la phrase et la touche`, JSON.stringify(s));
       if (monde === 'sans-boite') {
         dit(f.touche === 'Recevoir mes reçus' && f.h >= 44 && f.libre && f.contour, `${T} B « Recevoir mes reçus » : 44 px, son contour se voit, rien par-dessus`, JSON.stringify(f));
         await pg.screenshot({ path: path.join(CAPT, `mentor-fiche-${nom(vp, monde, sombre)}.png`) });
