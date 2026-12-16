@@ -75,4 +75,12 @@ export default {
   "pr.dernier": "Último paquete",
   "pr.transporteurs": "Transportistas",
   "pr.trAutre": "Otro",
+  "pr.surMoy": "de {n} · media {j} d",
+  "pr.achMedian": "Envío mediano",
+  "pr.retMedian": "Recogida mediana",
+  "pr.sur": "de {n}",
+  "pr.tousTransporteurs": "Todos los transportistas",
+  "pr.tousComptes": "Todas las cuentas",
+  "pr.tousPoints": "Todos los puntos",
+  "pr.pasLuPourquoi": "El transportista aún no ha dicho adónde llegan estos paquetes.",
 };

@@ -75,4 +75,12 @@ export default {
   "pr.dernier": "Last parcel",
   "pr.transporteurs": "Carriers",
   "pr.trAutre": "Other",
+  "pr.surMoy": "of {n} · avg {j} d",
+  "pr.achMedian": "Median transit",
+  "pr.retMedian": "Median pickup",
+  "pr.sur": "of {n}",
+  "pr.tousTransporteurs": "All carriers",
+  "pr.tousComptes": "All accounts",
+  "pr.tousPoints": "All points",
+  "pr.pasLuPourquoi": "The carrier hasn’t said yet where these parcels arrive.",
 };

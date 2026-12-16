@@ -75,4 +75,12 @@ export default {
   "pr.dernier": "Dernier colis",
   "pr.transporteurs": "Transporteurs",
   "pr.trAutre": "Autre",
+  "pr.surMoy": "sur {n} · moy. {j} j",
+  "pr.achMedian": "Acheminement médian",
+  "pr.retMedian": "Retrait médian",
+  "pr.sur": "sur {n}",
+  "pr.tousTransporteurs": "Tous les transporteurs",
+  "pr.tousComptes": "Tous les comptes",
+  "pr.tousPoints": "Tous les points",
+  "pr.pasLuPourquoi": "Le transporteur n’a pas encore dit où ces colis arrivent.",
 };

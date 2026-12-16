@@ -75,4 +75,12 @@ export default {
   "pr.dernier": "Letztes Paket",
   "pr.transporteurs": "Versender",
   "pr.trAutre": "Andere",
+  "pr.surMoy": "von {n} · Ø {j} T.",
+  "pr.achMedian": "Laufzeit (Median)",
+  "pr.retMedian": "Abholung (Median)",
+  "pr.sur": "von {n}",
+  "pr.tousTransporteurs": "Alle Versender",
+  "pr.tousComptes": "Alle Konten",
+  "pr.tousPoints": "Alle Punkte",
+  "pr.pasLuPourquoi": "Der Versender hat noch nicht gesagt, wo diese Pakete ankommen.",
 };

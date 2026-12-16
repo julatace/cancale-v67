@@ -75,4 +75,12 @@ export default {
   "pr.dernier": "Ultimo pacco",
   "pr.transporteurs": "Corrieri",
   "pr.trAutre": "Altro",
+  "pr.surMoy": "su {n} · media {j} g",
+  "pr.achMedian": "Consegna mediana",
+  "pr.retMedian": "Ritiro mediano",
+  "pr.sur": "su {n}",
+  "pr.tousTransporteurs": "Tutti i corrieri",
+  "pr.tousComptes": "Tutti gli account",
+  "pr.tousPoints": "Tutti i punti",
+  "pr.pasLuPourquoi": "Il corriere non ha ancora detto dove arrivano questi pacchi.",
 };

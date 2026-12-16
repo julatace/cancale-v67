@@ -193,6 +193,10 @@ const relevePR = (sel) => {
       const S = await pg.evaluate(relevePR, '[data-achats-pr] [data-pr]');
       dit(vuP && S && S.total === '13' && S.pasLu === '7', `P1 Points relais : 13 colis, 7 sans point lu (dit) — ${S && S.total}/${S && S.pasLu}`, S);
       dit(S && S.pts.map((x) => x.n).join(',') === '3,2,1' && S.pts.map((x) => x.part).join(',') === '23.1,15.4,7.7', `P1 classement 3 · 2 · 1, parts 23,1 · 15,4 · 7,7 (${S && S.pts.map((x) => x.n + ':' + x.part).join(' ')})`, S && S.pts);
+      // (16 déc., revue) le même nombre n'est écrit qu'UNE fois : « 13 colis » nulle part (13 au centre du donut seul), la part
+      // de A (23,1 %) une seule fois tant qu'aucun point n'est ouvert.
+      const TX1 = await pg.evaluate(() => { const s = document.querySelector('[data-achats-pr]'); return s ? s.innerText.replace(/\s+/g, ' ') : ''; });
+      dit(!/\b13 colis\b/.test(TX1) && (TX1.match(/23,1/g) || []).length === 1, `P1 chaque nombre une fois (« 13 colis » ${/\b13 colis\b/.test(TX1) ? 'écrit' : 'absent'}, 23,1 × ${(TX1.match(/23,1/g) || []).length})`);
       dit(S && S.histo === '0,1,1,1,0,0,0', `P1 répartition des temps d'acheminement (${S && S.histo})`, S);
       await pg.click('[data-achats-pr] [data-pr-point="id:vinted:107232"] .n-pr-rang').catch(() => {});
       await pg.waitForTimeout(300);
@@ -208,7 +212,7 @@ const relevePR = (sel) => {
         const r = d.querySelector('svg').getBoundingClientRect();
         return { parts: d.getAttribute('data-pr-donut'), chemins: [...d.querySelectorAll('[data-pr-part]')].map((e) => e.getAttribute('data-pr-part') + ':' + e.getAttribute('data-pr-part-n')).join(','),
           total: (d.querySelector('[data-pr-donut-total]') || { getAttribute: () => '' }).getAttribute('data-pr-donut-total'),
-          leg: [...d.querySelectorAll('[data-pr-leg]')].map((e) => e.getAttribute('data-pr-leg') + '|' + e.innerText.replace(/\s+/g, ' ').trim()), w: r.width, h: r.height,
+          leg: [...document.querySelectorAll('[data-achats-pr] [data-pr-leg]')].map((e) => e.getAttribute('data-pr-leg') + '|' + e.innerText.replace(/\s+/g, ' ').trim()), w: r.width, h: r.height,
           remplis: [...d.querySelectorAll('[data-pr-part]')].map((e) => getComputedStyle(e).fill) }; });
       dit(DN && DN.chemins.split(',')[0] === 'id:vinted:107232:3' && /:2$/.test(DN.chemins.split(',')[1]) && /:1$/.test(DN.chemins.split(',')[2]) && /^pas-lu:7$/.test(DN.chemins.split(',')[3]) && DN.total === '13' && DN.w >= 140,
         `P3 donut : ${DN && DN.chemins}, total ${DN && DN.total} au centre (${DN && Math.round(DN.w)} px)`, DN);
