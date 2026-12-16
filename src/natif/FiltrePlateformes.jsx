@@ -298,7 +298,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   React.useLayoutEffect(() => suivreBords(refDefile.current), []);
   // (15 déc., ventes-iphone) « Tous » = la somme des sites : une ligne qu'aucun site ne porte (site pas lu sur la ligne) n'est jamais
   // un écart muet — elle a sa note « Sans site N » (non choisissable), comme « — pas lu ».
-  const sommeSites = sites.reduce((a, o) => a + (o && !o.pasLu && Number.isFinite(o.n) ? o.n : 0), 0);
+  // (16 déc., fusion) `sommeSites` est celle de main, plus haut (la même somme des sites lus).
   const sansSite = ecran === 'ventes' && nT != null && sites.length && !sites.some((o) => o.pasLu) && nT > sommeSites ? nT - sommeSites : 0;
   return (
     <>
