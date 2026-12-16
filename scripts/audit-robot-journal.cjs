@@ -1,0 +1,113 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// AUDIT : LE ROBOT DIT CE QUE FAIT VRM, DE LA MÊME SOURCE QUE LE FAIT (16 déc., ext. 5.670 `robotjournal`)
+//         node scripts/audit-robot-journal.cjs [--prouve] [--src <background.js>]
+// ═══════════════════════════════════════════════════════════════════════════
+// Julien (16 déc.) : « on doit avoir beaucoup plus d'informations avec le robot. On doit tout comprendre parfaitement. »
+// Cet audit EXÉCUTE le vrai background.js (scripts/_fond-vm.cjs), sans navigateur (le rendu : scripts/bancs/robot-journal.cjs) :
+//   J1  Vinted répond 429 (`poserPauseVinted`) ⇒ UN fait `pause` dont l'heure EST celle de la pause posée ; la même pause
+//       reposée ne fait pas un second fait (×2, même id) ;
+//   J2  « Maintenant » (`robotEtat`) ⇒ « En pause jusqu'à HH:MM · trop de requêtes » (l'heure de la pause) ; à dire une fois ;
+//   J3  une action de la file refusée par la limite (`dansFile`) ⇒ fait `action` {refusee, N°, plafond} ; jamais à dire ;
+//   J4  santé illisible ⇒ « Ce que je fais : pas su » et « Actions cette heure : pas su » (jamais « tout va bien », jamais 0) ;
+//   J5  journal illisible ⇒ journal `null` (« Journal : pas su »), aucun fait inventé ;
+//   J6  la présence (`robotPourPresence`) se relit par la règle de l'app (`rjPresenceLue`) SANS rien perdre : la phrase du
+//       compte en pause (clé à chiffres « m_pause_429 ») et ses chiffres ;
+//   J7  « Tout arrêter » ⇒ fait `arret` à dire, et « Tout est arrêté : touche Reprendre ».
+// `--prouve` : chaque mutation doit rendre l'audit ROUGE.
+'use strict';
+const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
+const { faireFond } = require('./_fond-vm.cjs');
+const arg = (n) => { const i = process.argv.indexOf('--' + n); return i >= 0 ? process.argv[i + 1] : null; };
+let BG = arg('src') || process.env.AUDIT_BG || path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
+const MUTATIONS = {
+  'pause-muette': ["sansRejet(noterRobot('pause',", "if (false) sansRejet(noterRobot('pause',"],
+  'tout-va-bien': ['if (!fi || x.relie == null || x.ta == null || x.site === "vinted" && (s === null || s === void 0 || x.pause === void 0)) return { cle: "m_passu", v: {}, ton: "passu" };', 'if (!fi) return { cle: "m_passu", v: {}, ton: "passu" };'],
+  'parle-tout': ['var rjParle = (e) => !!e && RJ_PARLE.includes(e.k);', 'var rjParle = (e) => !!e;'],
+  // La règle de l'APP (src/robotJournal.js, celle qui relit la présence) : une clé à chiffres (« m_pause_429 ») refusée.
+  'cle-sans-chiffre': ["/^[a-z][a-z0-9_]{1,40}$/.test(String(p.cle || ''))", "/^[a-z_]{2,40}$/.test(String(p.cle || ''))", 'src'],
+};
+if (process.argv.includes('--prouve')) {
+  let rate = 0;
+  for (const m of Object.keys(MUTATIONS)) {
+    const r = cp.spawnSync(process.execPath, [__filename, '--mutation', m, ...(arg('src') ? ['--src', arg('src')] : [])], { encoding: 'utf8' });
+    const rouge = r.status === 1 && /❌ J\d/.test(r.stdout || '');
+    console.log(`${rouge ? '✅' : '❌'} mutation « ${m} » ⇒ ${rouge ? 'rouge' : 'PAS rouge'}`);
+    if (!rouge) rate++;
+  }
+  process.exit(rate ? 1 : 0);
+}
+const mut = arg('mutation');
+let REGLE = path.join(__dirname, '..', 'src', 'robotJournal.js');
+if (mut && MUTATIONS[mut] && MUTATIONS[mut][2] === 'src') {
+  const M = MUTATIONS[mut]; const s = fs.readFileSync(REGLE, 'utf8');
+  if (!s.includes(M[0])) { console.log('mutation introuvable : ' + mut); process.exit(2); }
+  const dest = path.join(os.tmpdir(), `regle-robot-journal-${mut}-${process.pid}.mjs`); fs.writeFileSync(dest, s.split(M[0]).join(M[1])); REGLE = dest;
+  process.on('exit', () => { try { fs.unlinkSync(dest); } catch (_) {} });
+} else if (mut) {
+  const M = MUTATIONS[mut]; const s = fs.readFileSync(BG, 'utf8');
+  if (!M || !s.includes(M[0])) { console.log('mutation introuvable : ' + mut); process.exit(2); }
+  const dest = path.join(os.tmpdir(), `bg-robot-journal-${mut}-${process.pid}.js`); fs.writeFileSync(dest, s.split(M[0]).join(M[1])); BG = dest;
+  process.on('exit', () => { try { fs.unlinkSync(dest); } catch (_) {} });
+}
+let ok = 0, ko = 0;
+const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? '  → ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 500) : '')); } };
+const UID = '4242';
+const hm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+function monter() {
+  const T0 = Date.now();
+  const f = faireFond({ src: BG, lignes: { main: {} }, store: { vrmChoixComptes: { [UID]: { choix: 'oui', login: 'banc_sophie', at: T0 } }, vrmCaptureComplete: { [UID]: T0 - 25 * 60000 } } });
+  // L'onglet : un compte Vinted, relié (le lien et le compte de l'onglet sont jugés ailleurs : audit-robot-relie).
+  f.ctx.compteOngletCapte = async () => ({ p: 'vinted', id: UID });
+  f.ctx.lienVrmRobot = async () => ({ relie: true });
+  return f;
+}
+const journal = async (f) => { for (let i = 0; i < 30; i++) { const j = await f.ctx.lireJournalRobot(); if (Array.isArray(j) && j.length) return j; await attendre(20); } return f.ctx.lireJournalRobot(); };
+
+(async () => {
+  if (typeof monter().ctx.robotEtat !== 'function') { dit(false, 'J0 `robotEtat` existe dans l’extension (capacité robotjournal)'); console.log(`\n❌ robot-journal : ${ko} rouge(s)`); process.exit(1); }
+  console.log('J1–J3 · une pause, une action refusée');
+  { const f = monter();
+    await f.ctx.poserPauseVinted(429, 'api');
+    const p = (await f.ctx.chrome.storage.local.get('vrmPauseVinted')).vrmPauseVinted || {};
+    const j = await journal(f);
+    const e = (j || []).filter((x) => x.k === 'pause');
+    dit(e.length === 1 && e[0].v.st === 429 && Number(e[0].v.h) === Number(p.jusqua), 'J1 429 ⇒ UN fait « pause », son heure = celle de la pause posée', { e, jusqua: p.jusqua });
+    await f.ctx.poserPauseVinted(429, 'api');
+    await attendre(80);
+    const j2 = (await f.ctx.lireJournalRobot()).filter((x) => x.k === 'pause');
+    dit(j2.length === 1 && j2[0].id === (e[0] || {}).id, 'J1 la même pause reposée ⇒ même fait (même id : jamais redit)', j2);
+    const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
+    const pp = await f.ctx.pauseVinted();
+    dit(r && r.maintenant && r.maintenant.texte === `En pause jusqu’à ${hm(pp.jusqua)} · trop de requêtes`, 'J2 « Maintenant » ⇒ « En pause jusqu’à HH:MM · trop de requêtes » (l’heure de la pause)', r && r.maintenant);
+    dit(r && r.aDire.length === 1 && r.aDire[0].texte === `Vinted : trop de requêtes · pause jusqu’à ${hm(Number(e[0] && e[0].v.h))}`, 'J2 la pause est à dire, une fois', r && r.aDire);
+    await f.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: UID, num: 'B12' }, async () => ({ ok: false, code: 'plafond', error: 'limite' }));
+    const j3 = await f.ctx.lireJournalRobot();
+    const a = j3.find((x) => x.k === 'action');
+    dit(!!a && a.v.s === 'republier' && a.v.i === 'refusee' && a.v.n === 'B12' && a.v.r === 'plafond', 'J3 action refusée ⇒ fait « action » {republier, refusee, B12, plafond}', a);
+    const r3 = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
+    dit(!!r3 && !r3.aDire.some((x) => x.k === 'action') && r3.journal.some((x) => x.texte === 'Refusé : Republier · N° B12 · limite de l’heure'), 'J3 jamais à dire, mais dans « Ce qu’il a fait »', r3 && { aDire: r3.aDire, journal: r3.journal.map((x) => x.texte) });
+    // J6 la présence relue par la règle de l'app.
+    const pres = await f.ctx.robotPourPresence([{ site: 'vinted', id: UID, nom: 'banc_sophie' }]);
+    const { rjPresenceLue } = await import(REGLE);
+    const lu = rjPresenceLue(JSON.parse(JSON.stringify(pres)), Date.now());
+    const c = lu && lu.comptes[0];
+    dit(!!c && c.m.cle === 'm_pause_429' && c.d.some((d) => d.cle === 'd_pause_429') && lu.j.length >= 2, 'J6 la présence se relit dans l’app sans rien perdre (m_pause_429, d_pause_429, faits)', { pres: pres && pres.comptes, lu }); }
+  console.log('J4–J5 · pas su');
+  { const f = monter(); f.ctx.santeComptes = async () => null;
+    const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
+    dit(r && r.maintenant.cle === 'm_passu' && r.maintenant.texte === 'Ce que je fais : pas su', 'J4 santé illisible ⇒ « Ce que je fais : pas su »', r && r.maintenant);
+    dit(r && r.details.some((d) => d.texte === 'Actions cette heure : pas su') && !r.details.some((d) => /0\/50/.test(d.texte)), 'J4 « Actions cette heure : pas su » (jamais 0/50)', r && r.details); }
+  { const f = monter(); const g0 = f.ctx.chrome.storage.local.get;
+    f.ctx.chrome.storage.local.get = (k, cb) => { if ([].concat(k).includes('vrmRobotJournal') && typeof cb !== 'function') return Promise.reject(new Error('stockage')); return g0(k, cb); };
+    const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
+    dit(r && r.journal === null && r.aDire.length === 0, 'J5 journal illisible ⇒ null (« Journal : pas su »), rien à dire', r && { journal: r.journal, aDire: r.aDire }); }
+  console.log('J7 · Tout arrêter');
+  { const f = monter();
+    await f.ctx.poserToutArrete(true);
+    await journal(f);
+    const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
+    dit(r && r.maintenant.texte === 'Tout est arrêté : touche Reprendre' && r.aDire.some((x) => x.k === 'arret' && x.texte === 'Tout arrêté (ton choix)'), 'J7 « Tout arrêté (ton choix) » dit ; « Tout est arrêté : touche Reprendre »', r && { m: r.maintenant, aDire: r.aDire }); }
+  console.log(ko ? `\n❌ robot-journal : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ robot-journal : ${ok} contrôles`);
+  process.exit(ko ? 1 : 0);
+})().catch((e) => { console.log('❌ J? ' + (e && e.stack || e)); process.exit(1); });
