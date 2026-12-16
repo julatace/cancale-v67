@@ -477,7 +477,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **16 déc. · Filigrane v3 : irrégulier (aucune tuile ni grille), lu sur la vignette d'e-mail 36/35/35 sur 36 (JPEG 90/80/70 ; v2 : 31/26/20), 0 lecture fausse sur 1 138 témoins, accord des photos d'une annonce, ext. 5.668.0** · `2026-12-16-filigrane-irregulier.md` · geste : installer 5.668.0.
+- **16 déc. · Filigrane v3 : sans tuile, vignette d'e-mail 36/35/35 sur 36 (v2 : 31/26/20), 0 faux sur 1 138, Workers en parallèle, ext. 5.668.0** · `2026-12-16-filigrane-irregulier.md` · geste : installer 5.668.0.
 - **16 déc. · Republiée : « N° X reconnu » et « l'ancienne annonce est encore en ligne » (repub-reconnu, ext. 5.667)** : marque lue ⇒ app (île) et robot le disent une fois ; ancienne PROUVÉE en ligne (lecture complète < 24 h) ⇒ « Voir l'ancienne », jamais supprimée seule ; sur l'annonce et la fiche : « N° · relié par … » (`src/reconnu/pourquoi.js`) · `src/reconnu/ancienne.js`, `audit-repub-reconnu` · geste : installer 5.667.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
