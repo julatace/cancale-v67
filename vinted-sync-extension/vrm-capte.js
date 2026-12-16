@@ -43,6 +43,22 @@
     reconnu_num: { fr: 'N° {num} reconnu', en: 'No. {num} recognised', es: 'N.º {num} reconocido', it: 'N. {num} riconosciuto', de: 'Nr. {num} erkannt' },
     ancienne_en_ligne: { fr: 'N° {num} : l’ancienne annonce est encore en ligne — supprime-la', en: 'No. {num}: the old listing is still online — delete it', es: 'N.º {num}: el anuncio antiguo sigue en línea — elimínalo', it: 'N. {num}: il vecchio annuncio è ancora online — eliminalo', de: 'Nr. {num}: die alte Anzeige ist noch online — lösche sie' },
     fermer_b: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
+    // 5.667 (16 déc., <pourquoi-regle> de l'app, src/reconnu/pourquoi.js) : CE QUI A RELIÉ l'annonce de la page à son N° ; le conseil
+    //    seulement quand il est vrai. Les mêmes mots que l'app (src/i18n/langues/*/atelierVente.js, rel.*).
+    rel_filigrane: { fr: "N° {num} · relié par le filigrane de la photo", en: "No. {num} · linked by the photo watermark", es: "N.º {num} · vinculado por la marca de agua de la foto", it: "N. {num} · collegato dalla filigrana della foto", de: "Nr. {num} · verknüpft durch das Foto-Wasserzeichen" },
+    rel_photo: { fr: "N° {num} · relié par la photo identique", en: "No. {num} · linked by the identical photo", es: "N.º {num} · vinculado por la foto idéntica", it: "N. {num} · collegato dalla foto identica", de: "Nr. {num} · verknüpft durch das gleiche Foto" },
+    rel_annonce: { fr: "N° {num} · relié par l'annonce Vinted", en: "No. {num} · linked by the Vinted listing", es: "N.º {num} · vinculado por el anuncio de Vinted", it: "N. {num} · collegato dall'annuncio Vinted", de: "Nr. {num} · verknüpft durch die Vinted-Anzeige" },
+    rel_reprise: { fr: "N° {num} · relié par la reprise du numéro", en: "No. {num} · linked by the number carried over", es: "N.º {num} · vinculado al conservar el número", it: "N. {num} · collegato riprendendo il numero", de: "Nr. {num} · verknüpft durch die übernommene Nummer" },
+    rel_toi: { fr: "N° {num} · relié par toi", en: "No. {num} · linked by you", es: "N.º {num} · vinculado por ti", it: "N. {num} · collegato da te", de: "Nr. {num} · von dir verknüpft" },
+    rel_email: { fr: "N° {num} · relié par l'e-mail de vente", en: "No. {num} · linked by the sale e-mail", es: "N.º {num} · vinculado por el correo de venta", it: "N. {num} · collegato dall'e-mail di vendita", de: "Nr. {num} · verknüpft durch die Verkaufs-E-Mail" },
+    rel_reference: { fr: "N° {num} · relié par la référence VRM", en: "No. {num} · linked by the VRM reference", es: "N.º {num} · vinculado por la referencia VRM", it: "N. {num} · collegato dal riferimento VRM", de: "Nr. {num} · verknüpft durch die VRM-Referenz" },
+    rel_ecrit: { fr: "N° {num} · relié par le N° écrit dans l'annonce", en: "No. {num} · linked by the No. written in the listing", es: "N.º {num} · vinculado por el N.º escrito en el anuncio", it: "N. {num} · collegato dal N. scritto nell'annuncio", de: "Nr. {num} · verknüpft durch die Nr. in der Anzeige" },
+    rel_neuf: { fr: "N° {num} · nouveau numéro", en: "No. {num} · new number", es: "N.º {num} · número nuevo", it: "N. {num} · numero nuovo", de: "Nr. {num} · neue Nummer" },
+    rel_numero: { fr: "N° {num}", en: "No. {num}", es: "N.º {num}", it: "N. {num}", de: "Nr. {num}" },
+    rel_pasRelie: { fr: "N° pas encore relié", en: "No. not linked yet", es: "N.º aún no vinculado", it: "N. non ancora collegato", de: "Nr. noch nicht verknüpft" },
+    rel_recharger: { fr: "Recharge la page pour confirmer", en: "Reload the page to confirm", es: "Recarga la página para confirmar", it: "Ricarica la pagina per confermare", de: "Lade die Seite neu, um zu bestätigen" },
+    rel_maj: { fr: "Mets l'extension à jour", en: "Update the extension", es: "Actualiza la extensión", it: "Aggiorna l'estensione", de: "Aktualisiere die Erweiterung" },
+    recharger_b: { fr: 'Recharger', en: 'Reload', es: 'Recargar', it: 'Ricarica', de: 'Neu laden' },
     ancienne_b: { fr: 'Voir l’ancienne', en: 'See the old one', es: 'Ver el antiguo', it: 'Vedi il vecchio', de: 'Alte ansehen' },
     bord_garde: { fr: 'Bordereau pas encore envoyé · je réessaie seul', en: 'Label not sent yet · retrying on my own', es: 'Etiqueta aún no enviada · reintento solo', it: 'Etichetta non ancora inviata · riprovo da solo', de: 'Etikett noch nicht gesendet · ich versuche es selbst' },
     bord_garde_num: { fr: 'Bordereau pas encore envoyé · N° {num} · je réessaie seul', en: 'Label not sent yet · No. {num} · retrying on my own', es: 'Etiqueta aún no enviada · N.º {num} · reintento solo', it: 'Etichetta non ancora inviata · N. {num} · riprovo da solo', de: 'Etikett noch nicht gesendet · Nr. {num} · ich versuche es selbst' },
@@ -368,6 +384,7 @@
     lireDits(null);
     lireLus(null);
     setTimeout(lireBords, 1300);
+    setTimeout(direRelie, 2600);   // 5.667 : « N° 117 · relié par … » sur la page d'une annonce
     gardeAvant = Number.isFinite(r.garde) ? r.garde : null;
     if (r.coupe === true || !r.premier) { setTimeout(() => lireFavorisRobot(false), 1500); return; }
     if (r.relie !== true && r.relie !== false) {
@@ -397,6 +414,29 @@
     coin.removeAttribute('data-reveil');
     lireFavorisRobot(true);
   }
+  // 5.667 (<pourquoi-regle> de l'app, `capteRelie` du fond) : sur la page d'UNE annonce du compte de l'onglet, « N° 117 · relié par
+  //   le filigrane de la photo » (la raison ÉCRITE par l'app, jamais devinée ici), ou « N° pas encore relié » ; puis, seulement
+  //   quand c'est vrai, « Recharge la page pour confirmer » (avec « Recharger ») ou « Mets l'extension à jour ». Une fois par
+  //   annonce (le fond tient la liste) ; la page change sans se recharger (Vinted) : l'adresse est relue.
+  let relieUrl = '';
+  const cleMot = (x) => String(x || '').replace('.', '_');
+  async function direRelie() {
+    if (!ici || ici.site !== 'vinted' || ici.outil || reglage === 'non' || document.visibilityState !== 'visible') return;
+    const u = location.href;
+    if (u === relieUrl || !/\/items\/\d{4,15}(?:[-/?#]|$)/.test(location.pathname + '/')) return;
+    relieUrl = u;
+    const r = await envoyer('capteRelie');
+    if (!r || !r.ok || !r.dire || !r.t0 || !MOTS[cleMot(r.t0)]) return;
+    const num = /^[A-Za-z]{0,3}\d{1,7}$/.test(String(r.num || '')) ? String(r.num) : '';
+    if (r.t0 !== 'rel.pasRelie' && !num) return;
+    coin.setAttribute('data-relie', r.raison == null ? 'aucun' : (r.raison || 'avant'));
+    if (r.t1) coin.setAttribute('data-relie-conseil', String(r.conseil || '')); else coin.removeAttribute('data-relie-conseil');
+    const etapes = [{ texte: T(cleMot(r.t0), { num }), coche: !!num, humeur: num ? 'content' : 'doute', ms: 3400 }];
+    if (r.t1 && MOTS[cleMot(r.t1)]) etapes.push({ texte: T(cleMot(r.t1)), humeur: 'doute', ms: 6000, fermable: true,
+      ...(r.conseil === 'recharger' ? { actes: [bouton(T('recharger_b'), () => { try { location.reload(); } catch (_) {} })] } : {}) });
+    dire(etapes);
+  }
+  setInterval(() => { if (ici && ici.site === 'vinted' && location.href !== relieUrl) direRelie(); }, 1500);
   // Son toucher : le lien est RELU (jamais la réponse du bonjour, qui peut dater).
   bot.addEventListener('click', async () => {
     if (coin.hasAttribute('data-parle')) { survol = false; taire(); return; }

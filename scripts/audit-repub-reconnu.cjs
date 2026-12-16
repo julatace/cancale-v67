@@ -13,6 +13,10 @@
 //      (« ancienne » seulement pour la vraie, PROUVÉE par la lecture complète < 24 h de son compte) ; lecture vieille de 30 h ⇒
 //      aucun avertissement ; deux dossiers sous la même marque ⇒ rien ; l'ancienne lue elle-même ⇒ rien ; une fois par annonce ;
 //      un autre compte de destination ; `main` illisible ⇒ rien ; rien n'est jamais supprimé (aucune écriture vers Vinted).
+//   P  « N° 117 · relié par … » (src/reconnu/pourquoi.js <pourquoi-regle>) : chaque identité SA raison ; la VRAIE numérotation
+//      l'ÉCRIT sur la fiche où elle pose le N° (marque ⇒ filigrane, vente ⇒ annonce, rien ⇒ nouveau numéro) ; « Recharge la page
+//      pour confirmer » seulement si la lecture complète a > 24 h ou si le lien ne vient QUE de l'e-mail ; E10 : le robot de la
+//      page (`pourquoiIci`) une fois par annonce, jamais pour l'annonce d'un autre vendeur.
 //   R  la copie de l'extension EST celle de l'app (`recopier-gardes-extension.cjs --verifie`).
 //  `--src <arbre>` : le code d'avant (rouge). `--mutation=toutes` : chaque règle affaiblie ROUGIT l'audit.
 // ════════════════════════════════════════════════════════════════════════════
@@ -35,6 +39,16 @@ const MUTATIONS = {
   unefois: ['vinted-sync-extension/background.js', 'if (vus[dit.id]) return false;                                         // une fois par annonce', ''],
   // le compte de destination oublié.
   compte: ['src/reconnu/ancienne.js', "if (!uidOk(u) || destDe(s) !== u || !idAnnonceOk(anc)) return null;", 'if (!idAnnonceOk(anc)) return null;'],
+  // (relié par) le conseil sur chaque page, même quand tout est frais.
+  conseilPartout: ['src/reconnu/pourquoi.js', 'if (vieille || emailSeul) conseil = \'recharger\';', "conseil = 'recharger';"],
+  // (relié par) l'e-mail jamais confirmé par une lecture.
+  emailOublie: ['src/reconnu/pourquoi.js', 'if (vieille || emailSeul) conseil = \'recharger\';', "if (vieille) conseil = 'recharger';"],
+  // (relié par) la raison re-devinée au lieu d'être écrite : tout devient « photo ».
+  raisonDevinee: ['src/ecrans/Comptabilite.jsx', "const tRC = (par) => (typeof traceRC === 'function' && par ? traceRC(par) : {});", "const tRC = (par) => (typeof traceRC === 'function' && par ? traceRC('photo') : {});"],
+  // (relié par) une fois par annonce oublié côté extension.
+  pourquoiUneFois: ['vinted-sync-extension/background.js', 'if (dits[p.id]) return { ok: true, dire: false, id: p.id };', ''],
+  // (relié par) l'annonce d'un autre vendeur.
+  pourquoiSienne: ['vinted-sync-extension/background.js', 'if (!sienne) return { ok: true, dire: false };', ''],
 };
 if (MUT) {
   const noms = MUT === 'toutes' ? Object.keys(MUTATIONS) : [MUT];
@@ -49,7 +63,7 @@ if (MUT) {
     if (!src.includes(m[1])) { console.log(`❌ mutation ${nom} : ancre introuvable dans ${m[0]}`); fs.rmSync(t, { recursive: true, force: true }); continue; }
     fs.writeFileSync(p, src.replace(m[1], m[2]));
     // La règle de l'app est recopiée dans l'extension : la mutation de la règle vaut des deux côtés.
-    if (m[0] === 'src/reconnu/ancienne.js') spawnSync(process.execPath, [path.join(t, 'scripts', 'recopier-gardes-extension.cjs')], { encoding: 'utf8' });
+    if (m[0] === 'src/reconnu/ancienne.js' || m[0] === 'src/reconnu/pourquoi.js') spawnSync(process.execPath, [path.join(t, 'scripts', 'recopier-gardes-extension.cjs')], { encoding: 'utf8' });
     const r = spawnSync(process.execPath, [__filename, '--src', t], { encoding: 'utf8', maxBuffer: 1 << 26 });
     fs.rmSync(t, { recursive: true, force: true });
     const rouge = r.status !== 0;
@@ -72,6 +86,7 @@ function constante(app, nom) {
   const out = []; for (const l of lignes) { out.push(l); if (l === '};') break; } return out.join('\n');
 }
 const MAINTENANT = Date.now();
+const iso0 = (t) => new Date(t).toISOString();
 const N = 50, VRAIE = 17;                 // la N° 117 : la seule dont l'ancienne est encore en ligne
 const ANC = (i) => String(20000 + i), NV = (i) => String(30000 + i), MID = (i) => 400000 + i * 131, NUM = (i) => String(100 + i);
 const TITRE = 'Nike Air Max 90 blanche 42';
@@ -82,7 +97,7 @@ const TITRE = 'Nike Air Max 90 blanche 42';
   const RM = await imp('src/republierMain.js'), AA = await imp('src/annoncesActions.js'), R = await imp('src/repriseNumero.js');
   const EA = await imp('src/enAttente.js'), NN = await imp('src/numerosNouvelles.js'), E = await imp('src/numeroEcrit.js'), C = await imp('src/accueilReste/cartonsNumeros.js');
   const RT = await imp('src/republieTelephone.js'), RP = await imp('src/enAttente/reprise.js'), RG = await imp('src/reconnu/regle.js'), P = await imp('src/numeroPartout.js');
-  const RC = await imp('src/reconnu/ancienne.js');
+  const RC = await imp('src/reconnu/ancienne.js'), PQ = await imp('src/reconnu/pourquoi.js');
   const APP = lire('src/App.jsx'), COMPTA = lire('src/ecrans/Comptabilite.jsx');
   const fin = COMPTA.indexOf('// </numerotation-passage>');
   let debut = COMPTA.lastIndexOf('const reconnuRefus = ', fin); if (debut < 0) debut = COMPTA.lastIndexOf('const decisionAnnonceEA = ', fin);
@@ -92,7 +107,7 @@ const TITRE = 'Nike Air Max 90 blanche 42';
   const aCtx = vm.createContext({}); vm.runInContext(aidesN.map(([, t]) => t).join('\n') + '\n;globalThis.__a = { cleNum, entreePool, prochainLibre, photoKey, ficheEcrite };', aCtx);
   const A = aCtx.__a;
   const reprenable = (n) => { const s = String(n == null ? '' : n).trim(); return s && !/^B\d/i.test(s) ? s : null; };
-  const passage = ({ items, presentes, fiches = {}, pool = [], complets, marques = {}, suivis = {} }) => {
+  const passage = ({ items, presentes, fiches = {}, pool = [], complets, marques = {}, suivis = {}, plus = {} }) => {
     const uidDe = new Map(items.map((it) => [String(it.id), String(it._acc.vinted_user_id)]));
     const lM = RM.liensParMarque(suivis, { marques, compteDe: (id) => uidDe.get(String(id)) || '', fiches: {} });
     const eff = RM.suivisAvecMarques(suivis, lM);
@@ -119,6 +134,8 @@ const TITRE = 'Nike Air Max 90 blanche 42';
       ...(P ? { questionEchue: (t) => P.questionEchue(t, MAINTENANT) } : {}),
       ...(RM.attenteRepubMain ? { attenteRepubMain: (o) => RM.attenteRepubMain({ ...o, maintenant: MAINTENANT }) } : {}),
       ...(RC ? { aDireRC: RC.aDire, idReconnuRC: RC.idReconnu } : {}),
+      ...(PQ ? { traceRC: PQ.trace } : {}),
+      ...plus,
     };
     vm.createContext(ctx);
     try { return vm.runInContext(`(() => { with (this) { ${corps}\n return { nextNum, dits: typeof repubReconnus !== 'undefined' ? repubReconnus : null }; } }).call(this)`, ctx); }
@@ -160,6 +177,53 @@ const TITRE = 'Nike Air Max 90 blanche 42';
     const h3 = RG.ajouterHistorique(h1.liste, (r3.dits || []).map(ev));
     dit(h1.neufs.length === N && h2.neufs.length === 0 && !h3.neufs.some((x) => x.item === NV(VRAIE)), 'A4 · une fois : redonné ⇒ rien ; « reconnu » après l’avertissement ⇒ rien de plus', { a: h1.neufs.length, b: h2.neufs.length, c: h3.neufs.map((x) => x.id) });
   }
+
+  // ══ P · « N° 117 · RELIÉ PAR … » (<pourquoi-regle>) ═══════════════════════
+  console.log('— P · ce qui a relié l’annonce à son N° : écrit où le N° est posé, dit tel quel');
+  dit(!!(PQ && PQ.pourquoiAnnonce && PQ.clesPourquoi && PQ.trace), 'P · la règle src/reconnu/pourquoi.js existe');
+  if (PQ) {
+    const H = 3600e3, F = (par, o = {}) => ({ numero: '117', accountId: '111', numberedAt: iso0(MAINTENANT - 72 * H), ...(par ? { relie: { par, at: iso0(MAINTENANT - 72 * H) } } : {}), ...o });
+    // P1 · chaque identité : SA phrase ; lecture complète fraîche ⇒ aucun conseil.
+    const raisons = ['filigrane', 'photo', 'annonce', 'reprise', 'toi', 'email', 'reference', 'ecrit', 'neuf'];
+    const p1 = raisons.map((r) => [r, PQ.pourquoiAnnonce({ item: '30017', fiche: F(r), lueMs: MAINTENANT - 600e3, maintenant: MAINTENANT })]);
+    dit(p1.every(([r, x]) => x.raison === r && x.numero === '117' && x.conseil === null && PQ.clesPourquoi(x).t0 === 'rel.' + r && PQ.clesPourquoi(x).t1 === ''),
+      'P1 · chaque identité dit SA raison (filigrane, photo, annonce, reprise, toi, e-mail, référence, N° écrit, neuf) ; lecture fraîche ⇒ aucun conseil', p1.map(([r, x]) => [r, x.raison, x.conseil]));
+    // P2 · N° d'avant (aucune trace) : le N° seul ; posé à la main (manuelAt) : « par toi » ; sans N° : « pas encore relié », rien d'autre.
+    const av = PQ.pourquoiAnnonce({ item: '1', fiche: F(null), lueMs: MAINTENANT - 600e3, maintenant: MAINTENANT });
+    const ma = PQ.pourquoiAnnonce({ item: '1', fiche: F(null, { manuelAt: iso0(MAINTENANT - H) }), lueMs: MAINTENANT - 600e3, maintenant: MAINTENANT });
+    const sans = PQ.pourquoiAnnonce({ item: '1', fiche: null, lueMs: 0, maintenant: MAINTENANT, majDue: true });
+    dit(av.raison === '' && PQ.clesPourquoi(av).t0 === 'rel.numero' && ma.raison === 'toi' && sans.numero === '' && sans.conseil === null && PQ.clesPourquoi(sans).t0 === 'rel.pasRelie' && PQ.clesPourquoi(sans).t1 === '',
+      'P2 · N° d’avant : le N° seul (aucune raison inventée) ; à la main : « par toi » ; sans N° : « N° pas encore relié » et rien d’autre', { av, ma, sans });
+    // P3 · le conseil : lecture de 30 h ⇒ recharger (toutes les raisons) ; jamais lue (0) ⇒ recharger ; pas sue (null) ⇒ rien ;
+    //      e-mail SEUL sans lecture après ⇒ recharger, confirmé par une lecture faite après ⇒ rien ; extension en retard ⇒ « à jour ».
+    const vieux = raisons.map((r) => PQ.pourquoiAnnonce({ item: '1', fiche: F(r), lueMs: MAINTENANT - 30 * H, maintenant: MAINTENANT }).conseil);
+    const jamais = PQ.pourquoiAnnonce({ item: '1', fiche: F('photo'), lueMs: 0, maintenant: MAINTENANT }).conseil;
+    const pasSu = PQ.pourquoiAnnonce({ item: '1', fiche: F('photo'), lueMs: null, maintenant: MAINTENANT }).conseil;
+    const emSeul = PQ.pourquoiAnnonce({ item: '1', fiche: F('email', { relie: { par: 'email', at: iso0(MAINTENANT - 60e3) } }), lueMs: MAINTENANT - 600e3, maintenant: MAINTENANT }).conseil;
+    const emConf = PQ.pourquoiAnnonce({ item: '1', fiche: F('email', { relie: { par: 'email', at: iso0(MAINTENANT - H) } }), lueMs: MAINTENANT - 600e3, maintenant: MAINTENANT }).conseil;
+    const maj = PQ.pourquoiAnnonce({ item: '1', fiche: F('photo'), lueMs: MAINTENANT - 600e3, maintenant: MAINTENANT, majDue: true });
+    dit(vieux.every((c) => c === 'recharger') && jamais === 'recharger' && pasSu === null && emSeul === 'recharger' && emConf === null && maj.conseil === 'maj' && PQ.clesPourquoi(maj).t1 === 'rel.maj',
+      'P3 · « Recharge la page » seulement si la lecture a > 24 h, n’a jamais eu lieu, ou si le lien ne vient QUE de l’e-mail ; pas su ⇒ rien ; retard ⇒ « Mets l’extension à jour »', { vieux, jamais, pasSu, emSeul, emConf, maj: maj.conseil });
+    // P4 · une fois par annonce : l'identifiant change avec le N° ou la raison, pas avec la lecture.
+    const i1 = PQ.pourquoiAnnonce({ item: '9', fiche: F('photo'), lueMs: MAINTENANT - 30 * H, maintenant: MAINTENANT }).id;
+    const i2 = PQ.pourquoiAnnonce({ item: '9', fiche: F('photo'), lueMs: MAINTENANT - 600e3, maintenant: MAINTENANT }).id;
+    const i3 = PQ.pourquoiAnnonce({ item: '9', fiche: F('filigrane'), lueMs: MAINTENANT - 600e3, maintenant: MAINTENANT }).id;
+    dit(i1 === i2 && i1 !== i3, 'P4 · une fois par annonce (l’identifiant = annonce, N°, raison)', { i1, i2, i3 });
+  }
+  // P5 · la VRAIE numérotation ÉCRIT la raison sur la fiche, par l'identité qui a posé le N° (A1 : la marque de chaque paire ; A3 aussi).
+  { const parDe = (nn, id) => nn && nn[id] && nn[id].relie && nn[id].relie.par;
+    const fil = Array.from({ length: N }, (_, i) => i).filter((i) => i !== VRAIE).map((i) => parDe(r1.nextNum, NV(i)));
+    dit(fil.length === N - 1 && fil.every((p) => p === 'filigrane') && parDe(r3.nextNum, NV(VRAIE)) === 'filigrane',
+      `P5 · la numérotation écrit « relié par le filigrane » sur les ${N - 1} paires reprises par LEUR marque (et la N° 117 une fois l’ancienne partie)`, fil.slice(0, 4).concat([parDe(r3.nextNum, NV(VRAIE))]));
+    // Une annonce SANS identité (autre photo, aucune marque, aucune fiche) reçoit un N° neuf : « nouveau numéro ».
+    const seule = annonce('39999', '111', { photo: 'https://images1.vinted.net/t/01_x/f800/autre.jpeg' });
+    const r5 = passage({ items: [seule], presentes: ['39999'], fiches: {}, pool, complets: { 111: true }, marques: {}, suivis: {} });
+    const f5 = r5.nextNum && r5.nextNum['39999'];
+    dit(!r5.erreur && f5 && String(f5.numero || '') && parDe(r5.nextNum, '39999') === 'neuf', 'P5 · une annonce sans aucune identité : N° neuf, « nouveau numéro » écrit sur sa fiche', r5.erreur || f5);
+    // Le N° d'une VENTE relié par son annonce (identifiant de la transaction) : « par l'annonce Vinted ».
+    const ctxV = { numVentesParIdentite: { parItem: { 39998: '233' }, parPhoto: {}, parItemPar: { 39998: 'annonce' }, parPhotoPar: {} } };
+    const r6 = passage({ items: [annonce('39998', '111', { photo: 'https://images1.vinted.net/t/01_x/f800/vente.jpeg' })], presentes: ['39998'], fiches: {}, pool, complets: { 111: true }, marques: {}, suivis: {}, plus: ctxV });
+    dit(!r6.erreur && r6.nextNum['39998'] && r6.nextNum['39998'].numero === '233' && parDe(r6.nextNum, '39998') === 'annonce', 'P5 · le N° d’une vente repris par l’identifiant de son annonce : « relié par l’annonce Vinted »', r6.erreur || r6.nextNum['39998']); }
 
   // ══ E · L'EXTENSION ═══════════════════════════════════════════════════════
   console.log('— E · l’extension : le VRAI background.js');
@@ -223,9 +287,34 @@ const TITRE = 'Nike Air Max 90 blanche 42';
     dit(/d\.quoi === 'reconnu'/.test(capte) && /T\('ancienne_en_ligne'/.test(capte) && /location\.origin \+ '\/items\/' \+ anc/.test(capte) && !/supprimer\w*\(|sbDelete|method: 'DELETE'/.test(((capte.match(/if \(reconnu\) \{[\s\S]*?continue;\n        \}/) || [''])[0]).replace(/\/\/[^\n]*/g, '')),
       'E9 · la page dit « N° X reconnu », l’avertissement, et son bouton OUVRE l’ancienne (aucune suppression dans ce geste)'); }
 
+  // E10 · « N° 117 · relié par … » sur la page de l'annonce (`pourquoiIci`, action `capteRelie`) : la raison ÉCRITE par l'app,
+  //       le conseil seulement s'il est vrai, une fois par annonce, jamais pour l'annonce d'un autre vendeur ; `main` illisible ⇒ rien.
+  { const fichesP = { ...fiches };
+    for (let i = 0; i < N; i++) fichesP[NV(i)] = { numero: NUM(i), auto: true, accountId: '111', numberedAt: iso(MAINTENANT - 72 * 3600e3), relie: { par: i === 5 ? 'email' : 'filigrane', at: iso(i === 5 ? MAINTENANT - 60e3 : MAINTENANT - 72 * 3600e3) } };
+    fichesP['88888'] = { numero: '900', auto: true, accountId: '222', relie: { par: 'photo', at: iso(MAINTENANT - 3600e3) } };
+    const lignesP = (cap) => { const l = lignesDe({ cap }); l.main = { ...l.main, vinted_annonce_numeros: fichesP }; return l; };
+    const ici = async (f, id) => (typeof f.ctx.pourquoiIci === 'function' ? f.ctx.pourquoiIci(`https://www.vinted.fr/items/${id}-nike-air-max`, 7) : null);
+    const avec = (l, ko) => { const f = faireFond({ src: BG, lignes: l, ...(ko ? { lectureKO: ko } : {}) }); f.ctx.compteConnecte = async () => '111'; return f; };
+    { const f = avec(lignesP(MAINTENANT - 600e3));
+      const a = await ici(f, NV(VRAIE)), b = await ici(f, NV(VRAIE)), e = await ici(f, NV(5)), x = await ici(f, '88888'), s0 = await ici(f, ANC(VRAIE));
+      dit(a && a.dire && a.num === NUM(VRAIE) && a.raison === 'filigrane' && a.t0 === 'rel.filigrane' && a.t1 === '', 'E10 · lecture fraîche : « N° 117 · relié par le filigrane de la photo », aucun conseil', a);
+      dit(b && b.dire === false, 'E10 · la même annonce rouverte : rien de redit (une fois par annonce)', b);
+      dit(e && e.dire && e.raison === 'email' && e.t1 === 'rel.recharger', 'E10 · lien venu de l’e-mail SEUL, aucune lecture depuis : « Recharge la page pour confirmer »', e);
+      dit(x && x.dire === false, 'E10 · l’annonce d’un autre vendeur : rien', x);
+      dit(s0 && s0.dire && s0.t0 === 'rel.numero' && s0.t1 === '', 'E10 · une fiche d’avant ce lot (aucune raison écrite) : le N° seul, aucune raison inventée', s0); }
+    { const f = avec(lignesP(MAINTENANT - 30 * 3600e3)); const a = await ici(f, NV(VRAIE));
+      dit(a && a.dire && a.t0 === 'rel.filigrane' && a.t1 === 'rel.recharger', 'E10 · lecture de son compte vieille de 30 h : la raison, puis « Recharge la page pour confirmer »', a); }
+    { const l = lignesP(MAINTENANT - 600e3); l.harvest_111_listings.payload.items.push({ id: 77777, title: TITRE, is_closed: false });
+      const f = avec(l); const a = await ici(f, '77777');
+      dit(a && a.dire && a.t0 === 'rel.pasRelie' && a.t1 === '', 'E10 · une annonce de SON dressing sans N° : « N° pas encore relié », rien d’autre', a); }
+    { const f = avec(lignesP(MAINTENANT - 600e3), (u) => /id=eq\.main|main/.test(String(u))); const a = await ici(f, NV(VRAIE));
+      dit(typeof f.ctx.pourquoiIci === 'function' && a && a.dire === false, '`main` illisible ⇒ rien n’est dit (pas su)', a); }
+    const capte = lire('vinted-sync-extension/vrm-capte.js');
+    dit(/envoyer\('capteRelie'\)/.test(capte) && /location\.reload\(\)/.test(capte) && /action === 'capteRelie'/.test(lire('vinted-sync-extension/background.js')), 'E10 · la page demande `capteRelie` et son bouton « Recharger » recharge la page'); }
+
   // ══ R · LA COPIE ══════════════════════════════════════════════════════════
   const v = spawnSync(process.execPath, [path.join(RACINE, 'scripts', 'recopier-gardes-extension.cjs'), '--verifie'], { encoding: 'utf8', cwd: RACINE });
-  dit(v.status === 0 && /dossierReconnu/.test(lire('vinted-sync-extension/background.js')), 'R · la règle de l’extension est la copie de celle de l’app', (v.stdout || '') + (v.stderr || ''));
+  dit(v.status === 0 && /dossierReconnu/.test(lire('vinted-sync-extension/background.js')) && /pourquoiAnnonce/.test(lire('vinted-sync-extension/background.js')), 'R · la règle de l’extension est la copie de celle de l’app', (v.stdout || '') + (v.stderr || ''));
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

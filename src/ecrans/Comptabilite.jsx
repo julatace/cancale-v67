@@ -799,6 +799,7 @@ import { republiables as republiablesRC, reprenableParMarque as reprenableParMar
 import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivisAvecMarques, compteDestination, attenteRepubMain, marqueDeLaSource, cloreSuiviPrecedent } from '../republierMain.js';
 // (16 déc., repub-reconnu) « N° 12 reconnu » et « l'ancienne annonce est encore en ligne » — une règle pure, la même que l'extension.
 import { aDire as aDireRC, idReconnu as idReconnuRC } from '../reconnu/ancienne.js';
+import { trace as traceRC, publierLues as publierLuesRC } from '../reconnu/pourquoi.js';   // (16 déc.) « N° 117 · relié par … » : la raison écrite où le N° est posé
 // (2 déc., main-vert) filigraneCle.js (#1619) se charge au moment de tirer un identifiant (budget de vitesse : Ma journée et Ventes
 // le téléchargeaient à l'ouverture) — la même fonction, l'écriture partait déjà au tour suivant (setTimeout).
 import { deposerSuppressionDifferee } from '../agir/porte.js';
@@ -11198,6 +11199,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     [enLigneDeux, photosComptes, infoDeuxParId, refusDeux, choixDeux]);
   // La dernière lecture COMPLÈTE d'un compte (la preuve de « retirée ✓ relu » et de « encore en ligne »).
   const luCompletDe = React.useCallback((uid) => (listings.complets && listings.complets[uid] && Number(listings.lues && listings.lues[uid])) || null, [listings.complets, listings.lues]);
+  // (16 déc., <pourquoi-regle>) Les dernières lectures COMPLÈTES, publiées pour la fiche du N° (« Recharge la page pour confirmer »
+  // seulement quand c'est vrai) : une lecture partielle compte comme aucune (0) ; rien de lu encore ⇒ rien de publié (pas su).
+  useEffect(() => {
+    if (!listings.lues) return;
+    publierLuesRC(Object.fromEntries(Object.keys(listings.lues).map((u) => [u, listings.complets && listings.complets[u] ? Number(listings.lues[u]) || 0 : 0])));
+  }, [listings.lues, listings.complets]);
   const deuxComptesRegles = useMemo(() => retraitsRegles(marquesDeux, { enLigne: (id) => onlineAnnonceIds.has(String(id)), luDe: luCompletDe }), [marquesDeux, onlineAnnonceIds, luCompletDe]);
   const ouvrirRetraitDeux = React.useCallback((a, g) => {
     // SON clic ouvre l'annonce sur vinted.fr (le lien lui-même) ; on note l'heure pour dire ensuite ce que la lecture voit.
@@ -16176,18 +16183,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // tranche jamais sur une ambiguïté (§24).
   const numVentesParIdentite = useMemo(() => {
     const parItem = {}, parPhoto = {}, litige = new Set();
+    // (16 déc., <pourquoi-regle>) la raison de CE N° de vente : 'email' quand il ne vient QUE de la marque lue sur la photo de
+    // son e-mail (le serveur l'a écrite : `_numeroMarque`) ; sinon l'annonce de la vente (identifiant) ou sa photo.
+    const parItemPar = {}, parPhotoPar = {};
     for (const o of (sales.items || [])) {
       const tid = o && o.transaction_id != null ? String(o.transaction_id) : null;
       if (!tid) continue;
       const n = String(((saleOv[tid] || {}).numero) || '').trim();
       if (!n) continue;
       const item = txnItem[tid];
-      if (item) parItem[String(item)] = n;
+      if (item) { parItem[String(item)] = n; parItemPar[String(item)] = 'annonce'; }
       const pk = photoKey(orderPhoto(o));
-      if (pk) { if (parPhoto[pk] && parPhoto[pk] !== n) litige.add(pk); else parPhoto[pk] = n; }
+      const parMarqueEmail = !!(o._venteEmail && o._numeroMarque && cleNum(o._numeroMarque) === cleNum(n));
+      if (pk) { if (parPhoto[pk] && parPhoto[pk] !== n) litige.add(pk); else { parPhoto[pk] = n; parPhotoPar[pk] = parMarqueEmail ? 'email' : 'photo'; } }
     }
-    litige.forEach(k => delete parPhoto[k]);
-    return { parItem, parPhoto };
+    litige.forEach(k => { delete parPhoto[k]; delete parPhotoPar[k]; });
+    return { parItem, parPhoto, parItemPar, parPhotoPar };
   }, [sales.items, saleOv, txnItem]);
 
   // (15 nov., src/republieTelephone.js) LES EMPREINTES DES PHOTOS VINTED (`photo_emprunte_{uid}`, extension
@@ -16346,6 +16357,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // ligne » : true seulement si la lecture COMPLÈTE de son compte (<enligne-regle>, < 24 h) la montre ; false si cette lecture
     // prouve qu'elle n'y est plus ; null « pas su ».
     const repubReconnus = [];
+    // (16 déc., src/reconnu/pourquoi.js <pourquoi-regle>) CE QUI A RELIÉ L'ANNONCE À SON N° : écrit sur sa fiche (`relie`), ICI, par
+    // l'identité qui pose le N° — jamais re-devinée ensuite (le robot de la page et la fiche du N° la disent telle quelle).
+    const tRC = (par) => (typeof traceRC === 'function' && par ? traceRC(par) : {});
+    const parEA = (p) => (p === 'marque' ? 'filigrane' : p === 'lien' ? 'annonce' : p === 'reference' ? 'reference' : p === 'toucher' ? 'toi' : '');
     const enLigneRC = (id) => {
       const x = (listings.items || []).find((y) => y && String(y.id) === String(id));
       if (x) return lectureCompleteAnnonce(x, listings) ? true : null;
@@ -16386,7 +16401,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         numeroVente: (nid) => { const n = nextNum[nid] && nextNum[nid].numero; return !!numVentesParIdentite.parItem[String(nid)] || (n != null && Object.values(saleOv).some((o) => o && cleNum(o.numero) === cleNum(n))); },
       });
       for (const nid of Object.keys(reprises)) {
-        nextNum[nid] = reprises[nid]; changed = true;
+        { const sv0 = typeof repubMainEff !== 'undefined' && repubMainEff && recreesEff[nid] != null ? repubMainEff[String(recreesEff[nid])] : null;
+          nextNum[nid] = { ...reprises[nid], ...tRC(sv0 && sv0.par === 'marque' ? 'filigrane' : 'reprise') }; }
+        changed = true;
         // (16 déc., repub-reconnu) La nouvelle d'une republication à la main reliée PAR SA MARQUE reprend SON N° : « N° 12 reconnu »
         // (une fois ; l'ancienne n'est plus là, sinon la reprise n'aurait pas eu lieu — rien à avertir).
         if (typeof idReconnuRC === 'function' && typeof repubMainEff !== 'undefined' && repubMainEff) {
@@ -16442,7 +16459,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           if (c2.enAttente && c2.enAttente.par === 'marque' && typeof refuseePourRC === 'function' && refuseePourRC(reconnuRefus, it.id, c2.enAttente.fiche) && !vendu(cleNum(c2.numero))) {
             const n2 = prochainLibre(taken, takenK, prefNum); const at = new Date().toISOString();
             const { enAttente: _ea, ...reste } = c2; void _ea;
-            nextNum[it.id] = marquerNouveau({ ...reste, numero: String(n2), auto: true, numberedAt: at, lienDefait: { de: String(c2.numero), fiche: String(c2.enAttente.fiche), at } });
+            nextNum[it.id] = marquerNouveau({ ...reste, numero: String(n2), auto: true, numberedAt: at, lienDefait: { de: String(c2.numero), fiche: String(c2.enAttente.fiche), at }, ...tRC('neuf') });
             nouveauxNum.push({ id: String(it.id), numero: String(n2), title: it.title || '', uid: String(it._acc?.vinted_user_id ?? '') });
             { const ep = entreePool(n2); if (ep != null) nextUsed.add(ep); }
             changed = true;
@@ -16451,7 +16468,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             if (d2 && d2.action === 'relier' && d2.par === 'marque' && cleNum(d2.numero) !== cleNum(c2.numero)) {
               const at = new Date().toISOString();
               const { nouveau: _n, ...reste } = c2; void _n;
-              nextNum[it.id] = { ...reste, numero: String(d2.numero), auto: false, enAttente: { fiche: String(d2.fiche.id), par: 'marque', at }, numeroRendu: { de: String(c2.numero), at } };
+              nextNum[it.id] = { ...reste, numero: String(d2.numero), auto: false, enAttente: { fiche: String(d2.fiche.id), par: 'marque', at }, numeroRendu: { de: String(c2.numero), at }, ...tRC('filigrane') };
               eaReconnues.push({ cible: cibleAnnonceEA(it.id), sorte: 'annonce', numero: String(d2.numero), par: 'marque', titre: it.title || '', at, id: String(it.id), uid: String(it._acc?.vinted_user_id ?? ''), photo: it.photo || null, fiche: String(d2.fiche.id) });
               { const ep = entreePool(d2.numero); if (ep != null) nextUsed.add(ep); }
               changed = true;
@@ -16476,6 +16493,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let num = numeroReprenable(numVentesParIdentite.parItem[String(it.id)])
              || numeroReprenable(pk && numVentesParIdentite.parPhoto[pk])
              || null;
+      // La raison du N° de la VENTE : son annonce (identifiant), ou la photo — et l'e-mail quand la vente ne tient son N° QUE
+      // de la marque lue sur la photo de son e-mail (`parItemPar` / `parPhotoPar`, posés avec la vente).
+      let numPar = !num ? '' : numeroReprenable(numVentesParIdentite.parItem[String(it.id)])
+        ? ((numVentesParIdentite.parItemPar || {})[String(it.id)] || 'annonce') : ((numVentesParIdentite.parPhotoPar || {})[pk] || 'photo');
       if (ecritOn) {
         const dec = decisionEcrite({ lecture: lectureEcriteVinted(it), ident: num || numeroReprenable(pk && byPhoto[pk]) || '', reprenable: (k) => !!numeroReprenable(k) });
         if (!dec) continue;
@@ -16486,7 +16507,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const disparuesIds = autresN.length ? new Set(disparuesDe(String(it._acc?.vinted_user_id ?? '')).map((d) => d.id)) : null;
         const republieeEcrite = autresN.length > 0 && autresN.every((k) => disparuesIds.has(String(k)));
         if (dec.ecrit && (ecritsEnDouble.has(cleNum(n)) || (autresN.length && !republieeEcrite))) continue;
-        nextNum[it.id] = republieeEcrite ? { ...ficheEcrite(cur, it, pk, dec), recreeDe: String(autresN[0]), recreeAt: new Date().toISOString(), recreeOrigine: 'numero-ecrit' } : ficheEcrite(cur, it, pk, dec);
+        nextNum[it.id] = { ...(republieeEcrite ? { ...ficheEcrite(cur, it, pk, dec), recreeDe: String(autresN[0]), recreeAt: new Date().toISOString(), recreeOrigine: 'numero-ecrit' } : ficheEcrite(cur, it, pk, dec)),
+          ...tRC(dec.ecrit ? 'ecrit' : (numPar || 'photo')) };
         { const ep = entreePool(n); if (ep != null) nextUsed.add(ep); }
         if (pk && !byPhoto[pk] && !byPhotoDup.has(pk)) byPhoto[pk] = n;
         changed = true;
@@ -16495,7 +16517,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // Le numéro AFFICHÉ À CÔTÉ DU BOUTON « Publier » de Vinted pour CETTE
       // annonce (réservé puis lié par l'extension, par son identifiant) : il
       // l'a écrit sur le carton. Seulement s'il n'est pas déjà sur une autre fiche.
-      if (!num) { const r = reservesNum.parItem[String(it.id)]; if (r && !Object.keys(nextNum).some((k) => k !== String(it.id) && nextNum[k] && cleNum(nextNum[k].numero) === cleNum(r))) num = r; }
+      if (!num) { const r = reservesNum.parItem[String(it.id)]; if (r && !Object.keys(nextNum).some((k) => k !== String(it.id) && nextNum[k] && cleNum(nextNum[k].numero) === cleNum(r))) { num = r; numPar = 'annonce'; } }
       // (29 nov., src/enAttente.js) <en-attente-annonce> L'ARTICLE EN ATTENTE : son LIEN (l'identifiant de CETTE annonce,
       // collé après « J'ai posté »), la RÉFÉRENCE « Réf. VRM-N » lue à la fin de SA description, ou la MARQUE lue sur SA
       // photo ⇒ le N° réservé de la fiche (identités). Sans identité : une fiche « postée » plausible (compte, heure,
@@ -16503,9 +16525,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let eaDec = null;
       if (!num && typeof decisionAnnonceEA === 'function') {
         eaDec = decisionAnnonceEA(it, nextNum, presentsRep);
-        if (eaDec.action === 'relier') num = eaDec.numero;
+        if (eaDec.action === 'relier') { num = eaDec.numero; numPar = parEA(eaDec.par); }
       }
-      if (!num) num = numeroReprenable(pk && byPhoto[pk]); // réutilisation par PHOTO (jamais un numéro d'archive)
+      if (!num) { num = numeroReprenable(pk && byPhoto[pk]); if (num) numPar = 'photo'; } // réutilisation par PHOTO (jamais un numéro d'archive)
       if (!num && pk && byPhotoDup.has(pk) && !(eaDec && eaDec.action === 'attendre') && !echuQ(it)) continue;   // (4 déc.) photo ambiguë : aucun des deux N° ; (14 déc.) un N° neuf après 24 h
       if (!num && eaDec && eaDec.action === 'lire' && !echuQ(it)) continue;   // (11 déc.) filigrane pas encore lu : ni N° neuf, ni question (24 h au plus)
       // (14 déc.) Marque d'un dossier déjà sur une AUTRE annonce présente : ni son N°, ni un neuf — un conflit DIT (src/reconnu/).
@@ -16551,6 +16573,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (dr.action === 'reprendre') {
           const at = new Date().toISOString();
           nextNum[it.id] = { ...(cur || {}), numero: String(dr.numero), title: it.title, photo: it.photo || null, photoK: pk || (cur && cur.photoK) || null, price: it.price ?? null, size: it.size ?? (cur && cur.size) ?? null, accountId: it._acc?.vinted_user_id, numberedAt: at, auto: true, recreeDe: String(dr.source), recreeAt: at, recreeOrigine: 'photo-vrm' };
+          nextNum[it.id] = { ...nextNum[it.id], ...tRC('photo') };   // la photo que VRM a fabriquée pour ce N° (registre)
           reconnusNum.push({ id: String(it.id), numero: String(dr.numero), title: it.title || '', photo: it.photo || null });
           { const ep = entreePool(dr.numero); if (ep != null) nextUsed.add(ep); }
           changed = true;
@@ -16574,6 +16597,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         ...(eaDec.fiche.reprise && eaDec.fiche.reprise.itemId ? { recreeDe: String(eaDec.fiche.reprise.itemId) } : {}) }; eaReconnues.push({ cible: cibleAnnonceEA(it.id), sorte: 'annonce', numero: String(num), par: eaDec.par, titre: it.title || '', at, id: String(it.id), uid: String(it._acc?.vinted_user_id ?? ''), photo: it.photo || null, fiche: String(eaDec.fiche.id) }); }
       // Un N° NEUF est « à écrire sur son carton » jusqu'à « C'est écrit » ; l'appareil qui l'a donné le dit.
       if (choisiSF) nextNum[it.id] = { ...nextNum[it.id], auto: false, manuelAt: new Date().toISOString(), sansFiligrane: true };
+      nextNum[it.id] = { ...nextNum[it.id], ...tRC(choisiSF ? 'toi' : neuf ? 'neuf' : numPar) };
       if (neuf && !choisiSF) { nextNum[it.id] = marquerNouveau(nextNum[it.id]); nouveauxNum.push({ id: String(it.id), numero: String(num), title: it.title || '', uid: String(it._acc?.vinted_user_id ?? '') }); }
       { const ep = entreePool(num); if (ep != null) nextUsed.add(ep); }
       if (pk && !byPhoto[pk] && !byPhotoDup.has(pk)) byPhoto[pk] = String(num);

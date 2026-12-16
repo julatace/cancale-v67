@@ -5380,6 +5380,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       p.then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
+    // 5.667 (<pourquoi-regle>) : « N° 117 · relié par … » — l'annonce et le compte de L'ONGLET (sender.tab), jamais du message.
+    if (msg && msg.from === 'vrm-capte' && msg.action === 'capteRelie') {
+      pourquoiIci(sender && sender.tab && sender.tab.url, sender && sender.tab ? sender.tab.id : null).then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
     // 15 déc. (`robotfavoris`) : la série de l'agent des favoris du compte de L'ONGLET (jamais celui du message), pour le robot.
     if (msg && msg.from === 'vrm-capte' && msg.action === 'capteFavoris') {
       const u = sender && sender.tab && sender.tab.url, tid = sender && sender.tab ? sender.tab.id : null;
@@ -12149,6 +12154,51 @@ async function enLigneProuveDe(u) {
   const r = enLigneDesLignes(rowL, rowP === null ? null : rowP, supp, Date.now()).parCompte.get(String(u));
   if (!r || !isFinite(r.lu) || !(Date.now() - r.lu <= ENLIGNE_FRAIS_MS) || (r.aConfirmer && r.aConfirmer.length) || r.pubPasSu) return null;
   return new Set(r.enLigne.map((it) => String(it && it.id)));
+}
+// 5.667 (16 déc., <pourquoi-regle> de l'app — src/reconnu/pourquoi.js, par GARDES_APP) « N° 117 · RELIÉ PAR … » sur la page d'UNE
+//    annonce Vinted du compte de L'ONGLET : la raison ÉCRITE par l'app sur la fiche de l'annonce (`vinted_annonce_numeros`,
+//    `relie`), jamais re-devinée ici. Le conseil seulement quand il est vrai : la dernière lecture COMPLÈTE du compte a plus de
+//    24 h (ou le lien ne vient que de l'e-mail de vente, pas encore confirmé par une lecture) ⇒ « Recharge la page pour
+//    confirmer » ; l'extension PROUVÉE en retard (version servie plus récente, hors boutique) ⇒ « Mets l'extension à jour ».
+//    Une annonce qui n'est pas la sienne (ni sa fiche, ni son dressing lu) : rien. UNE fois par annonce (`vrmPourquoiDits`).
+const POURQUOI_DITS = 'vrmPourquoiDits';
+async function lectureCompleteDuCompte(u) {
+  if (!/^\d{1,15}$/.test(String(u || ''))) return null;
+  const rowL = await sbGet(`app_data?id=eq.harvest_${u}_listings&select=id,data`);
+  if (!Array.isArray(rowL)) return null;
+  if (!rowL.length) return { lu: 0, ids: new Set() };
+  const rowP = await sbGet(`app_data?id=eq.harvest_${u}_enligne&select=${SELECT_ENLIGNE}`);
+  const supp = await lireSupprimeesTous();
+  if (supp === null) return null;
+  const r = enLigneDesLignes(rowL, rowP === null ? null : rowP, supp, Date.now()).parCompte.get(String(u));
+  if (!r || !isFinite(r.lu)) return { lu: 0, ids: new Set() };
+  const complet = !r.pubPasSu && !(r.aConfirmer && r.aConfirmer.length);
+  const ids = new Set([...(r.enLigne || []), ...(r.aConfirmer || [])].map((it) => String(it && it.id)));
+  return { lu: complet ? Number(r.lu) : 0, ids };
+}
+async function pourquoiIci(url, tabId) {
+  const mi = /\/items\/(\d{4,15})(?:[-/?#]|$)/.exec(String(url || ''));
+  if (!mi) return { ok: true, dire: false };
+  const item = mi[1];
+  const o = await compteOngletCapte(url, tabId).catch(() => null);
+  if (!o || o.p !== 'vinted' || !/^\d{1,15}$/.test(String(o.id || ''))) return { ok: true, dire: false };
+  const uid = String(o.id);
+  const dits = await new Promise((ok) => { try { chrome.storage.local.get(POURQUOI_DITS, (g) => { void chrome.runtime.lastError; ok(g && g[POURQUOI_DITS] && typeof g[POURQUOI_DITS] === 'object' ? g[POURQUOI_DITS] : {}); }); } catch (_) { ok({}); } });
+  const m = await lireMain(['vinted_annonce_numeros']);
+  if (m === null) return { ok: true, dire: false };   // pas su : rien n'est dit
+  const fiche = m.vinted_annonce_numeros && typeof m.vinted_annonce_numeros === 'object' ? m.vinted_annonce_numeros[item] || null : null;
+  const lec = await lectureCompleteDuCompte(uid).catch(() => null);
+  const sienne = (fiche && String(fiche.accountId || '') === uid) || !!(lec && lec.ids.has(item));
+  if (!sienne) return { ok: true, dire: false };
+  const fUid = fiche && String(fiche.accountId || '') === uid ? fiche : null;
+  let majDue = false;
+  try { const mj = await etatMiseAJour({ attendre: false }); majDue = !!(mj && mj.nouvelle === true && mj.origine !== 'boutique'); } catch (_) {}
+  const p = GARDES_APP.pourquoiAnnonce({ item, fiche: fUid, lueMs: lec ? lec.lu : null, majDue, cle: cleNum });
+  if (dits[p.id]) return { ok: true, dire: false, id: p.id };
+  const garde = Object.entries({ ...dits, [p.id]: Date.now() }).sort((a, b) => b[1] - a[1]).slice(0, 300);
+  try { chrome.storage.local.set({ [POURQUOI_DITS]: Object.fromEntries(garde) }); } catch (_) {}
+  const k = GARDES_APP.clesPourquoi(p);
+  return { ok: true, dire: true, id: p.id, item, num: p.numero, raison: p.raison, conseil: p.conseil, t0: k.t0, t1: k.t1, maj: majDue };
 }
 async function reconnuApresMarque({ id, uid, code } = {}) {
   if (!/^k\d{1,7}$/.test(String(code || '')) || !/^\d{4,15}$/.test(String(id || ''))) return false;
@@ -47131,6 +47181,7 @@ var __gardesApp = (() => {
     aDireReconnu: () => aDire,
     apercuRepub: () => apercuRepub,
     avisAcceptationManuelle: () => avisAcceptationManuelle,
+    clesPourquoi: () => clesPourquoi,
     conditionsDepart: () => conditionsDepart,
     confirmationSupprimerLbc: () => confirmationSupprimerLbc,
     decision: () => decision,
@@ -47160,6 +47211,7 @@ var __gardesApp = (() => {
     planSite: () => planSite,
     pointureExacte: () => pointureExacte,
     poserSourceVend: () => poserSourceVend,
+    pourquoiAnnonce: () => pourquoiAnnonce,
     prendreDepart: () => prendreDepart,
     prixAussi: () => prixAussi,
     problemesAnnonce: () => problemesAnnonce,
@@ -50116,6 +50168,43 @@ ${desc}`);
       id: ancien ? idAncienne(itemId, d.numero, cle) : idReconnu(itemId, d.numero, cle),
       idReconnu: idReconnu(itemId, d.numero, cle)
     };
+  }
+
+  // src/reconnu/pourquoi.js
+  var str10 = (v2) => String(v2 == null ? "" : v2).trim();
+  var cleDefaut2 = (v2) => {
+    let s = str10(v2).toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s;
+  };
+  var RAISONS_RELIE = Object.freeze(["filigrane", "photo", "annonce", "reprise", "toi", "email", "reference", "ecrit", "neuf"]);
+  var FRAIS_LECTURE_MS = 24 * 3600 * 1e3;
+  function raisonNumero(fiche) {
+    if (!fiche || typeof fiche !== "object" || !str10(fiche.numero)) return null;
+    const r = fiche.relie && typeof fiche.relie === "object" ? str10(fiche.relie.par) : "";
+    if (RAISONS_RELIE.includes(r)) return r;
+    if (fiche.manuelAt) return "toi";
+    return "";
+  }
+  function pourquoiAnnonce({ item, fiche, lueMs = null, maintenant = Date.now(), majDue = false, cle = cleDefaut2 } = {}) {
+    const numero = fiche && typeof fiche === "object" ? str10(fiche.numero) : "";
+    const raison = raisonNumero(fiche);
+    let conseil = null;
+    if (numero && majDue === true) conseil = "maj";
+    else if (numero && lueMs !== null && lueMs !== void 0 && Number.isFinite(Number(lueMs))) {
+      const lu = Number(lueMs);
+      const at = Date.parse(fiche.relie && fiche.relie.at || fiche.numberedAt || "") || 0;
+      const vieille = !(lu > 0) || maintenant - lu > FRAIS_LECTURE_MS;
+      const emailSeul = raison === "email" && !(lu > 0 && at > 0 && lu >= at);
+      if (vieille || emailSeul) conseil = "recharger";
+    }
+    return { item: str10(item), numero, raison, conseil, id: `pourquoi:${str10(item)}:${numero ? cle(numero) : "-"}:${raison == null ? "aucun" : raison || "avant"}` };
+  }
+  function clesPourquoi(p) {
+    if (!p || !p.numero) return { t0: "rel.pasRelie", t1: "" };
+    const t0 = p.raison ? `rel.${p.raison}` : "rel.numero";
+    return { t0, t1: p.conseil === "maj" ? "rel.maj" : p.conseil === "recharger" ? "rel.recharger" : "" };
   }
   return __toCommonJS(stdin_exports);
 })();
