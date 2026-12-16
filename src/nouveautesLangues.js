@@ -36,6 +36,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preparalo, il robot pubblica', 'Articolo pronto in VRM o nell’estensione: il robot chiede, poi pubblica.'],
     de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
   },
+  'premier-jour': {
+    en: ['First steps: capture everything, step by step', 'Each box ticks itself when VRM receives the data.'],
+    es: ['Primeros pasos: capturarlo todo, paso a paso', 'Cada casilla se marca sola cuando VRM recibe el dato.'],
+    it: ['Primi passi: acquisire tutto, passo dopo passo', 'Ogni casella si spunta da sola quando VRM riceve il dato.'],
+    de: ['Erste Schritte: alles erfassen, Schritt für Schritt', 'Jedes Kästchen hakt sich ab, wenn VRM die Daten erhält.'],
+  },
   'repub-sites': {
     en: ['Relist on Leboncoin and eBay, every category', 'Criteria read from Leboncoin, no paid eBay relist unless you choose.'],
     es: ['Republicar en Leboncoin y eBay, todas las categorías', 'Criterios leídos en Leboncoin, ninguna republicación eBay de pago sin elegirla.'],

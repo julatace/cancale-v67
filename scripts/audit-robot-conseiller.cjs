@@ -174,7 +174,9 @@ function tetesDeRobot(ajout = {}) {
   const RE = /robot\/Robot(\.jsx)?['"]|<Robot[\s/>]|ROBOT_CORPS|\bvrm-robot\b|data-robot-attitude/;
   // (14 déc., filigrane-dossiers — Julien : « avec de vraies animations, avec le robot ») Le robot revient pour UN usage : la marque
   // invisible (« Reconnu par VRM »). Seuls ces fichiers le portent ; partout ailleurs (les conseils d'abord) il reste refusé.
-  const PERMIS = /^src\/(robot\/|reconnu\/|natif\/Ile\.jsx$|natif\/ile\.css$|atelier\/Studio\.jsx$|atelier\/Articles\.jsx$|atelier\/atelier-vente\.css$)/;
+  // (15 déc., premier-jour et mentor — Julien : « le petit robot de l'extension devient le conseiller et la mascotte de VRM »)
+  // Le composant du conseiller (src/mentor/) et les Premiers pas le portent aussi.
+  const PERMIS = /^src\/(robot\/|reconnu\/|mentor\/|premiersPas\/|natif\/Ile\.jsx$|natif\/ile\.css$|atelier\/Studio\.jsx$|atelier\/Articles\.jsx$|atelier\/atelier-vente\.css$)/;
   for (const [f, t] of Object.entries(fichiers)) { if (PERMIS.test(f) && !(f in ajout)) continue; const sans = t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1'); if (RE.test(sans)) out.push(f); }
   return out;
 }

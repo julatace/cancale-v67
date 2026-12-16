@@ -3678,6 +3678,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **15 déc. · Boutons parfaits (boutons-parfaits)** : chaque touchable répond à l'appui (cases, pilules, barres 0,97 ; rangées, cellules gris d'appui), aucune cible sous une autre (poignée des feuilles, Stock, fiche), gestes de la fiche sans ardoise au clair ; banc `boutons-parfaits.cjs` · `docs/passation/2026-12-15-boutons-parfaits.md` · geste : aucun.
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, premier-jour)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, bilan-dimanche)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, import-vitesse)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, revue-parfaite-c, cinquième merge)
@@ -3685,6 +3686,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **15 déc. · Revue parfaite B (Annonces, Stock, sites)** : colonne N° d'Annonces réservée (les prix ne bougent plus, banc en CI) ; capsule de choix dans l'écran au téléphone ; Stock Vinted et Catalogue : N° à lettres triés, « 007 » retirable · `2026-12-15-revue-parfaite-b.md` · geste : aucun.
 
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, bilan-dimanche, fusion)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, vitesse-par-site, fusion)
 
@@ -3714,14 +3716,12 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, republier-modes)
 
-- **15 déc. · Achats dans Ma journée (stats-achats-2)** : section « Achats » (tuiles, période de la page), plus de feuille à part ; coefficient ESTIMÉ par marque LUE par défaut (repli < 5 dit), jamais le prix d'un article ; parcours avant le calcul (relier ? comptes ?) ; « Dépense » dans le « + » · `docs/passation/2026-12-15-stats-achats.md` · geste : aucun.
 
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, dates-argent, fusion 3)
 
 
 
 
-## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
 
 - **15 déc. · Republier : « À la main » ou « Automatique » (republier-modes, 5.663.0)** : Automatique = en ligne → brouillon (coffre + brouillon, l'ancienne RESTE ; « Brouillons à valider » → « Valider » supprime PUIS met en ligne) ou en ligne → en ligne (la séquence entière) ; extension absente ⇒ éteint + geste · `2026-12-15-republier-modes.md` · geste : installer 5.663.0.
 
@@ -3737,14 +3737,18 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **15 déc. · Reprise partout (reprise-partout)** : rechargée, l'app rouvre 32 feuilles et parcours (conversation, scanner, séries Relier, Modifier les articles, Paramètres, Stock, Organisation, Favoris…) par identité, lieu, 30 min, rien rejoué · `docs/passation/2026-12-15-reprise-partout.md` · geste : aucun.
 
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
+
 - **15 déc. · Republier à la main : plus de coins blancs, plusieurs articles guidés, retouches montrées (repub-main-photos)** : photo tournée agrandie juste assez (`couvrirRotation`, app = extension 5.658) ; la file des articles gardée au rechargement (identités) et visible « Article 2/3 · N° 13 » ; 5 retouches modérées rendues sur SA photo, filigrane toujours relu ; feuille au langage v4, étapes repliées, avant/après, photos des suivants préparées d'avance, compteur mesuré, kit marqué, reprise à chaque étape · `docs/passation/2026-12-15-repub-main-photos.md` · geste : installer 5.664.0.
+
+- **15 déc. · Republier sur Leboncoin et eBay (repub-sites, 5.665.0)** : Leboncoin toutes catégories, critères relus chez Leboncoin AVANT de supprimer (pas sûr ⇒ SA réponse, rien supprimé), ordre, espacement au hasard, compteur, « Reprendre » ; eBay sans frais par défaut, compteur, reprise ; Vestiaire : rien (revue) · `docs/passation/2026-12-15-repub-sites.md` · geste : extension 5.665.0.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, repub-sites-3)
 
 
 
 
 
-- **15 déc. · Republier sur Leboncoin et eBay (repub-sites, 5.665.0)** : Leboncoin toutes catégories, critères relus chez Leboncoin AVANT de supprimer (pas sûr ⇒ SA réponse, rien supprimé), ordre, espacement au hasard, compteur, « Reprendre » ; eBay sans frais par défaut, compteur, reprise ; Vestiaire : rien (revue) · `docs/passation/2026-12-15-repub-sites.md` · geste : extension 5.665.0.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, publier-prepare-robot-4)
 
 
@@ -3753,6 +3757,10 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **15 déc. · Délai de vente par site (vitesse-par-site)** : par MODÈLE (statistique, jamais une identité), médiane mise en ligne → vente de SES ventes, Vinted · Leboncoin · eBay · Vestiaire, « sur N », « — » sous 3, « pas lu » ≠ 0, aucun prix ; fiche, Publier ailleurs, Argent → Statistiques (`src/vitesseSites.js`) · `2026-12-15-vitesse-par-site.md` · geste : aucun.
 
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/premier-jour-15dec, fusion de main)
+
+- **15 déc. · Premier jour guidé (premier-jour-15dec)** : page « Premiers pas » (menu du compte) + carte discrète sur Aujourd'hui (× pour de bon) ; 10 étapes, chaque case cochée seulement sur une donnée REÇUE (« pas su » ≠ fait), un bouton mène au geste ; la fin de `parcoursNouveau` y mène (un accueil) ; la coque n'a plus de bandeau sous l'île · `docs/passation/2026-12-15-premier-jour.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, repub-reconnu-3)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/bilan-dimanche-15dec, fusion de main)
 
 - **15 déc. · Bilan du dimanche (bilan-dimanche)** : la notification du dimanche soir (cron du soir existant, AUCUN second cron) dit vendu · bénéfice brut « (2 sur 3) » · colis · « +N gestes » · qui dorment (90 car., par priorité) ; Ma semaine les nomme (`src/gestesSemaine.js` : colis, prix d'achat, qui dorment) ; sa ligne « Bilan du dimanche » dans Notifications · `docs/passation/2026-12-15-bilan-dimanche.md` · geste : aucun.
@@ -3765,5 +3773,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/bilan-dimanche-15dec, fusion de main)
+
+- **16 déc. · Vente par e-mail : Annonces écoute le signal et sort SON annonce d'« En ligne » sans rechargement (7 s, 50 identiques, identité photo/marque, jamais le titre), #2126** · `historique-interface-stock.md` · geste : aucun.
 
 - **16 déc. · Vente par e-mail : Annonces écoute le signal et sort SON annonce d'« En ligne » sans rechargement (7 s, 50 identiques, identité photo/marque, jamais le titre), #2126** · `historique-interface-stock.md` · geste : aucun.
