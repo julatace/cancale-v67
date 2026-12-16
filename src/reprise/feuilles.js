@@ -50,6 +50,9 @@ export const FEUILLES_REPRENABLES = Object.freeze({
   'repub-main': { uid: [true, RE_COMPTE], id: [true, RE_ID_VINTED], file: [false, RE_FILE] },
   // « Publier à la main » d'une fiche « À publier » (src/ecrans/Comptabilite.jsx `FichesNeuves`) : la fiche par SON id.
   'publier-main': { id: [true, RE_FICHE] },
+  // (15 déc., publier-prepare-robot) L'article en préparation dans l'atelier (src/atelier/Atelier.jsx, l'écran « fiche ») :
+  //   par SON id ; rouvert sur « Publier » (App.jsx `HoteAtelierVente`). Ses photos et leur ordre vivent dans le studio.
+  'atelier-article': { id: [true, RE_FICHE] },
   // La fiche d'un article (App.jsx `ficheNum`) : par SON N°.
   fiche: { num: [true, RE_NUM] },
   // « Publier ailleurs » (App.jsx `pubAil`) : le N°, et le site s'il était choisi.
