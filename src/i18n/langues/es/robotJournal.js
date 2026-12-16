@@ -135,6 +135,8 @@ export default {
   "rj.r.secu_robot": "verificación de Vinted",
   "rj.r.compte": "otra cuenta en la pestaña",
   "rj.r.onglet": "ninguna pestaña de la cuenta",
+  "rj.r.restreint": "cuenta limitada por Vinted",
+  "rj.r.refus_vinted": "rechazado por Vinted",
   "rj.r.passu": "motivo desconocido",
   "rj.ui.titre": "El robot de VRM",
   "rj.ui.maintenant": "Ahora",

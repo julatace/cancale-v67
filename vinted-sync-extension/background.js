@@ -18710,6 +18710,24 @@ async function poserFreinRepub(uid, rc) {
   if (restreint) { try { await noterCompteModeration(uid, 'restreint', { raison: raisonRefusVinted(rc), jusqua: f.jusqua }); } catch (_) {} }
   return f;
 }
+// 5.670 (16 déc., `robotjournal` — la vérification indépendante de la republication) : un brouillon refusé en 403, 429 ou par un
+//    captcha disait seulement « Vinted a refusé le brouillon (403) » : ni « captcha », ni l'heure de reprise, ni le geste. La phrase
+//    dit maintenant CE QUI S'EST PASSÉ, JUSQU'À QUAND et QUOI FAIRE ; l'heure est celle de la pause POSÉE (`pauseVinted`, la même
+//    que le robot et la fenêtre des favoris) ou du frein des republications (`poserFreinRepub`), jamais devinée — inconnue ⇒ dite
+//    « pas sue ». `code` (rendu en `rjCode`, jamais `code` : d'autres boucles lisent `code`) : la raison pour le journal du robot (`RJ_RAISONS`), jamais le texte. Un autre refus (400, 422…) ⇒ null.
+async function phraseRefusRepub(rb, uid, frein, quoi) {
+  const st = Number(rb && rb.status) || 0;
+  if (st !== 403 && st !== 429) return null;
+  const h = (ms) => GARDES_APP.rjHeure(Number(ms), 'fr-FR', Date.now());
+  let captcha = estCaptchaVinted(rb);
+  if (!captcha) { try { const e = ((await chrome.storage.local.get('vrmCaptcha')).vrmCaptcha || {})[String(uid)]; captcha = !!(e && Number(e.depuis) > 0 && e.quoi === 'captcha'); } catch (_) {} }
+  if (captcha) return { code: 'verification', texte: `Captcha sur Vinted (${st}) : ${quoi} n'est pas parti. Résous-le dans l'onglet Vinted, puis touche « Reprendre ».` };
+  if (frein && frein.restreint) return { code: 'restreint', texte: `Vinted limite les mises en ligne de ce compte (${st}) : plus aucune republication jusqu'à ${h(frein.jusqua)}. Rien à faire d'ici là.` };
+  let p; try { p = await pauseVinted(); } catch (_) { p = undefined; }
+  const fin = Math.max(Number(p && p.jusqua) || 0, Number(frein && frein.jusqua) || 0);
+  if (st === 429) return { code: 'pause', texte: fin > Date.now() ? `Vinted freine (429) : VRM attend jusqu'à ${h(fin)}. Relance cette paire ensuite.` : `Vinted freine (429) : heure de reprise pas sue. Relance cette paire plus tard.` };
+  return { code: 'refus-vinted', texte: fin > Date.now() ? `Vinted a refusé ${quoi} (403) : VRM attend jusqu'à ${h(fin)}. Relance cette paire ensuite.` : `Vinted a refusé ${quoi} (403) : heure de reprise pas sue. Relance cette paire plus tard.` };
+}
 function phraseFreinRepub(f) {
   const h = new Date(Number(f.jusqua)).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   return f.restreint
@@ -23617,10 +23635,11 @@ async function recreerParRequetes(c) {
   if (!rb.ok) {
     noterDiag(`repub_req_brouillon_refuse_${rb.status}`);
     const msgB = raisonRefusVinted(rb);
-    await retenirRefus('r' + id, brouillonV, rb); await poserFreinRepub(uid, rb);
+    await retenirRefus('r' + id, brouillonV, rb); const freinB = await poserFreinRepub(uid, rb);
     await intacte(`brouillon-refuse-${rb.status}`);
     const qB = await questionRepub(uid, brouillonV, codesDuRefus(rb), { id, num: msg.num });
-    return fin({ accepte: true, etape: 'echec', question: qB ? { ...qB, num } : undefined, raison: `Vinted a refusé le brouillon (${rb.status}${msgB ? ' : ' + String(msgB).slice(0, 200) : ''}) — rien n'a été supprimé, ton annonce est toujours en ligne.${gesteRefus(rb, corpsBV)}` });
+    const phB = await phraseRefusRepub(rb, uid, freinB, 'le brouillon');   // 5.670 : quoi, jusqu'à quand, quel geste
+    return fin({ accepte: true, etape: 'echec', ...(phB ? { rjCode: phB.code } : {}), question: qB ? { ...qB, num } : undefined, raison: phB ? `${phB.texte} Rien n'a été supprimé, ton annonce est toujours en ligne.` : `Vinted a refusé le brouillon (${rb.status}${msgB ? ' : ' + String(msgB).slice(0, 200) : ''}) — rien n'a été supprimé, ton annonce est toujours en ligne.${gesteRefus(rb, corpsBV)}` });
   }
   const draftId = idDeBrouillon(rb.json);
   if (!draftId) {
@@ -23790,8 +23809,10 @@ async function recreerParFormulaire(c) {
   await leverVerrouRecreer('r' + id);
   envoyes++;
   if (!rb.ok) {
-    await poserFreinRepub(uid, { status: rb.status, json: rb.json });
+    const freinB = await poserFreinRepub(uid, { status: rb.status, json: rb.json });
     await intacte(`brouillon-refuse-${rb.status}`);
+    const phB = await phraseRefusRepub(rb, uid, freinB, 'le brouillon');   // 5.670 : quoi, jusqu'à quand, quel geste
+    if (phB) return fin({ accepte: true, etape: 'echec', rjCode: phB.code, raison: `${phB.texte} Rien n'a été supprimé, ton annonce est toujours en ligne.` });
     return fin({ accepte: true, etape: 'echec', raison: `Vinted a refusé le brouillon (${rb.status}${raisonRefusVinted({ json: rb.json }) ? ' : ' + String(raisonRefusVinted({ json: rb.json })).slice(0, 200) : ''}) — rien n'a été supprimé, ton annonce est toujours en ligne.` });
   }
   const draftId = idDeBrouillon(rb.json);
@@ -24762,7 +24783,9 @@ async function creerVintedFiche(msg, suivi) {
       await poserVerrouFiche(ficheId, null);
       noterDiag(`fiche_brouillon_refuse_${rb.status}`);
       const m = raisonRefusVinted(rb);
-      await retenirRefus('f' + ficheId, sig, rb); await poserFreinRepub(uid, rb);
+      await retenirRefus('f' + ficheId, sig, rb); const freinF = await poserFreinRepub(uid, rb);
+      const phF = await phraseRefusRepub(rb, uid, freinF, 'le brouillon');   // 5.670 : quoi, jusqu'à quand, quel geste
+      if (phF) return { accepte: true, etape: 'echec', rjCode: phF.code, champs: codesDuRefus(rb), raison: `${phF.texte} Rien n’a été créé.` };
       return { accepte: true, etape: 'echec', champs: codesDuRefus(rb), raison: `Vinted a refusé le brouillon (${rb.status}${m ? ' : ' + String(m).slice(0, 200) : ''}) — rien n’a été créé.` };
     }
     const draftId = idDeBrouillon(rb.json);
@@ -30238,7 +30261,7 @@ async function finirEntreeFile(id, e0, r, err) {
     f.entrees = f.entrees.filter((x) => x.id !== id);
     f.faites.push(Object.assign(resumeEntree(e), { fin: Date.now(), issue: issueFile(r, err), raison: String((r && (r.raison || r.error)) || '').slice(0, 200), ...(e.essai ? { essai: e.essai } : {}) }));
     // 5.670 (`robotjournal`) : l'issue de CETTE action, telle que la file l'a jugée, et le CODE de sa raison (jamais son texte).
-    const iss = issueFile(r, err), code = r && typeof r.code === 'string' ? r.code : r && typeof r.file === 'string' ? r.file : '';
+    const iss = issueFile(r, err), code = r && typeof r.rjCode === 'string' ? r.rjCode : r && typeof r.code === 'string' ? r.code : r && typeof r.file === 'string' ? r.file : '';
     sansRejet(noterRobot('action', { s: e.sorte, i: iss, n: e.num || '', ...(iss !== 'faite' ? { r: code || '?' } : {}) }, e.site, e.uid || ''), 'robot_journal');
     // « Pause après celle-ci » : l'action vient de finir jusqu'à sa dernière preuve ⇒ la file passe en pause.
     if (f.pause === 'apres') { f.pause = 'oui'; f.pauseAt = Date.now(); }
@@ -50391,7 +50414,9 @@ ${desc}`);
     "occupee",
     "secu-robot",
     "compte",
-    "onglet"
+    "onglet",
+    "restreint",
+    "refus-vinted"
   ];
   var RJ_PARLE = ["pause", "prudence", "verification", "moderation", "deconnecte", "verif_passee", "arret", "reprise", "restreint", "plafond", "plafond_jour"];
   var rjEnt = (x) => {
@@ -50744,6 +50769,8 @@ ${desc}`);
     "rj.r.secu_robot": "vérification Vinted",
     "rj.r.compte": "autre compte dans l’onglet",
     "rj.r.onglet": "aucun onglet du compte",
+    "rj.r.restreint": "compte limité par Vinted",
+    "rj.r.refus_vinted": "refusé par Vinted",
     "rj.r.passu": "raison pas sue",
     "rj.ui.titre": "Le robot VRM",
     "rj.ui.maintenant": "Maintenant",
@@ -50893,6 +50920,8 @@ ${desc}`);
     "rj.r.secu_robot": "Vinted check",
     "rj.r.compte": "another account in the tab",
     "rj.r.onglet": "no tab for the account",
+    "rj.r.restreint": "account limited by Vinted",
+    "rj.r.refus_vinted": "rejected by Vinted",
     "rj.r.passu": "reason unknown",
     "rj.ui.titre": "The VRM robot",
     "rj.ui.maintenant": "Now",
@@ -51042,6 +51071,8 @@ ${desc}`);
     "rj.r.secu_robot": "verificación de Vinted",
     "rj.r.compte": "otra cuenta en la pestaña",
     "rj.r.onglet": "ninguna pestaña de la cuenta",
+    "rj.r.restreint": "cuenta limitada por Vinted",
+    "rj.r.refus_vinted": "rechazado por Vinted",
     "rj.r.passu": "motivo desconocido",
     "rj.ui.titre": "El robot de VRM",
     "rj.ui.maintenant": "Ahora",
@@ -51191,6 +51222,8 @@ ${desc}`);
     "rj.r.secu_robot": "verifica Vinted",
     "rj.r.compte": "altro account nella scheda",
     "rj.r.onglet": "nessuna scheda dell’account",
+    "rj.r.restreint": "account limitato da Vinted",
+    "rj.r.refus_vinted": "rifiutato da Vinted",
     "rj.r.passu": "motivo sconosciuto",
     "rj.ui.titre": "Il robot VRM",
     "rj.ui.maintenant": "Adesso",
@@ -51340,6 +51373,8 @@ ${desc}`);
     "rj.r.secu_robot": "Vinted-Prüfung",
     "rj.r.compte": "anderes Konto im Tab",
     "rj.r.onglet": "kein Tab des Kontos",
+    "rj.r.restreint": "Konto von Vinted eingeschränkt",
+    "rj.r.refus_vinted": "von Vinted abgelehnt",
     "rj.r.passu": "Grund unbekannt",
     "rj.ui.titre": "Der VRM-Roboter",
     "rj.ui.maintenant": "Jetzt",

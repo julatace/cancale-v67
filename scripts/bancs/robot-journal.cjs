@@ -50,23 +50,27 @@ async function attendre(pg, cond, max = 9000) {
 }
 async function ecouter(pg, ms) {
   const vus = new Set(); const fin = Date.now() + ms;
-  while (Date.now() < fin) { const e = await pg.evaluate(LIRE).catch(() => null); if (e && e.dit) vus.add(e.dit); await pg.waitForTimeout(80); }
+  while (Date.now() < fin) { const e = await pg.evaluate(LIRE).catch(() => null); if (e && e.parle && e.dit) vus.add(e.dit); await pg.waitForTimeout(80); }
   return [...vus];
 }
 const photo = async (pg, n) => { fs.mkdirSync(SORTIE, { recursive: true }); await pg.screenshot({ path: path.join(SORTIE, n + '.png') }); };
 const toucherRobot = (pg) => pg.evaluate(() => { const r = document.querySelector('vrm-robot').shadowRoot; r.querySelector('[data-bot]').click(); });
 const toucher = (pg, sel) => pg.evaluate((s) => { const r = document.querySelector('vrm-robot').shadowRoot; const b = r.querySelector(s); if (b) b.click(); return !!b; }, sel);
+let VERSION = '';
 const hm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 
 async function monde({ store = {}, ecritureKO } = {}) {
   const T0 = Date.now();
   const st = Object.assign({ vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: T0 - P.J } }, vrmSession: { access_token: 'jeton.banc', refresh_token: 'r', user_id: P.OWNER, email: 'banc@vrm.test', expires_at: T0 + 3600e3 },
-    vrmCapteAllume: { vinted: T0, leboncoin: T0, vestiaire: T0, ebay: T0 }, vrmCaptureComplete: { [P.UID]: T0 - 25 * 60000 }, vrmVersionServie: { v: '5.670.0', at: T0 } }, store);
+    vrmCapteAllume: { vinted: T0, leboncoin: T0, vestiaire: T0, ebay: T0 }, vrmCaptureComplete: { [P.UID]: T0 - 25 * 60000 } }, store);
   const m = await P.monde({ url: 'https://www.vinted.fr/member/111', store: st });
+  // La version servie = celle de l'arbre essayé (le banc ne juge pas la mise à jour, sauf là où il la pose).
+  VERSION = String(m.f.ctx.chrome.runtime.getManifest().version || '');
+  await m.f.ctx.chrome.storage.local.set({ vrmVersionServie: { v: VERSION, at: T0 } });
   const fe = m.f.ctx.fetch;
   m.f.ctx.fetch = (u, o) => {
     if (/\/auth\/v1\/token/.test(String(u))) return Promise.resolve({ ok: true, status: 200, headers: { get: () => 'application/json' }, text: async () => '{}', json: async () => ({ access_token: 'jeton.neuf', refresh_token: 'r2', expires_in: 3600, user: { id: P.OWNER } }) });
-    if (/extension-version\.json/.test(String(u))) return Promise.resolve({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => ({ version: '5.670.0' }) });
+    if (/extension-version\.json/.test(String(u))) return Promise.resolve({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => ({ version: VERSION }) });
     if (ecritureKO && /\/rest\/v1\/app_data/.test(String(u)) && o && o.method === 'POST' && ecritureKO(String(o.body || ''))) return Promise.resolve({ ok: false, status: 503, headers: { get: () => 'application/json' }, text: async () => '{}', json: async () => ({}) });
     return fe(u, o);
   };
@@ -94,7 +98,7 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
           const d = e2 ? e2.details : [];
           dit(d.includes('Actions cette heure : 0/50'), `R1 ${V.nom} : « Pourquoi ? » ⇒ « Actions cette heure : 0/50 »`, JSON.stringify(d));
           dit(d.some((x) => /^Dressing lu en entier : \d\d:\d\d$/.test(x)), `R1 ${V.nom} : « Dressing lu en entier : HH:MM » (l'heure rangée)`, JSON.stringify(d));
-          dit(d.includes('File d’actions : vide') && d.includes('Version 5.670.0 · à jour'), `R1 ${V.nom} : file vide, version à jour`, JSON.stringify(d));
+          dit(d.includes('File d’actions : vide') && d.includes(`Version ${VERSION} · à jour`), `R1 ${V.nom} : file vide, version à jour`, JSON.stringify(d));
           dit(e2 && e2.journalEtat === 'vide', `R1 ${V.nom} : journal vide ⇒ « Rien noté depuis 48 h »`, e2 && e2.journalEtat);
           await t.pg.waitForTimeout(250); await photo(t.pg, `r1-${V.nom}-pourquoi`);
           dit(t.erreurs.length === 0, `R1 ${V.nom} : aucune erreur de page`, t.erreurs.join(' | '));
@@ -180,7 +184,7 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
       try {
         await t.pg.waitForTimeout(1500);
         await m.f.ctx.noterDernierLu('vinted', P.UID, 'ventes', ['1', '2', '3'], 3);
-        const j = await m.f.ctx.lireJournalRobot();
+        let j = null; for (let i = 0; i < 40; i++) { j = await (typeof m.f.ctx.lireJournalRobot === "function" ? m.f.ctx.lireJournalRobot() : null); if (Array.isArray(j) && j.length) break; await t.pg.waitForTimeout(50); }
         dit(Array.isArray(j) && j.some((x) => x.k === 'envoi' && x.v.s === 'ventes' && x.v.q === 3), 'R7 écriture acceptée ⇒ le fait « envoi » (ventes, 3)', JSON.stringify(j));
         await toucherRobot(t.pg); await attendre(t.pg, (x) => x.fiche, 8000); await toucher(t.pg, '[data-rj-pourquoi]');
         const e = await attendre(t.pg, (x) => x.journal.some((y) => /Envoyé à VRM · Ventes : 3/.test(y)), 4000);
@@ -191,7 +195,8 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
       const g0 = m.f.ctx.chrome.storage.local.get;
       m.f.ctx.chrome.storage.local.get = (k, cb) => { const ks = [].concat(k); if (ks.includes('vrmDerniersLus') && typeof cb !== 'function') return Promise.reject(new Error('stockage')); return g0(k, cb); };
       await m.f.ctx.noterDernierLu('vinted', P.UID, 'ventes', ['1'], 1);
-      const j = await m.f.ctx.lireJournalRobot();
+      await new Promise((r) => setTimeout(r, 600));
+      const j = await (typeof m.f.ctx.lireJournalRobot === "function" ? m.f.ctx.lireJournalRobot() : null);
       dit(Array.isArray(j) && !j.some((x) => x.k === 'envoi'), 'R7 écriture pas faite (stockage illisible) ⇒ rien noté', JSON.stringify(j)); }
     // ── R8 anglais
     { const m = await monde(); const t = await P.ouvrir(nav, m, Object.assign({}, CFG, { langue: 'en' }));

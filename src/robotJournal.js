@@ -30,7 +30,7 @@ export const RJ_LUS = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 
 export const RJ_ISSUES = ['faite', 'refusee', 'pas-partie', 'incertaine', 'retiree', 'erreur'];
 // Les raisons d'un refus que la règle sait dire (le `code` posé par la porte) ; une autre ⇒ « raison pas sue ».
 export const RJ_RAISONS = ['plafond', 'plafond-jour', 'plafond-bordereaux', 'prudence', 'tour', 'file-pause', 'retiree', 'verification', 'tout-arrete',
-  'pause', 'stockage', 'hors-file', 'occupee', 'secu-robot', 'compte', 'onglet'];
+  'pause', 'stockage', 'hors-file', 'occupee', 'secu-robot', 'compte', 'onglet', 'restreint', 'refus-vinted'];
 // Ce que le robot dit à voix haute (les arrêts et leurs levées).
 export const RJ_PARLE = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint', 'plafond', 'plafond_jour'];
 const rjEnt = (x) => { const n = Number(x); return Number.isSafeInteger(n) && n >= 0 ? n : null; };

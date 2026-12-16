@@ -135,6 +135,8 @@ export default {
   "rj.r.secu_robot": "Vinted check",
   "rj.r.compte": "another account in the tab",
   "rj.r.onglet": "no tab for the account",
+  "rj.r.restreint": "account limited by Vinted",
+  "rj.r.refus_vinted": "rejected by Vinted",
   "rj.r.passu": "reason unknown",
   "rj.ui.titre": "The VRM robot",
   "rj.ui.maintenant": "Now",

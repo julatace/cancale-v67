@@ -135,6 +135,8 @@ export default {
   "rj.r.secu_robot": "Vinted-Prüfung",
   "rj.r.compte": "anderes Konto im Tab",
   "rj.r.onglet": "kein Tab des Kontos",
+  "rj.r.restreint": "Konto von Vinted eingeschränkt",
+  "rj.r.refus_vinted": "von Vinted abgelehnt",
   "rj.r.passu": "Grund unbekannt",
   "rj.ui.titre": "Der VRM-Roboter",
   "rj.ui.maintenant": "Jetzt",
