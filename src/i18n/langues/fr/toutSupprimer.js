@@ -15,7 +15,7 @@ export default {
   "tsc.bordereaux": "Bordereaux",
   "tsc.ventes": "Ventes",
   "tsc.achats": "Achats",
-  "tsc.versements": "Relevés de versement",
+  "tsc.versements": "Relevés d’argent reçu",
   "tsc.reglages": "Jetons, réglages et historique",
   "tsc.lignes": "{n} éléments en tout",
   "tsc.numeros": "Tes N° et tes fiches",

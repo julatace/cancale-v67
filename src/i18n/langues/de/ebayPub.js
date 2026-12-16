@@ -5,7 +5,7 @@ export default {
   "epub.panne": "Ich konnte deine eBay-Werbung nicht lesen",
   "epub.scope": "eBay hat den Zugriff nicht erlaubt: eBay neu verbinden",
   "epub.reessayer": "Erneut versuchen",
-  "epub.pied": "Letzte 90 Tage, Gebühren aus deinen Auszahlungen",
+  "epub.pied": "Letzte 90 Tage, Gebühren bei eBay gelesen",
   "epub.pied.partiel": "Letzte 90 Tage · über 600 Buchungen: mindestens",
   "epub.aumoins": "mindestens",
   "epub.ventes": "Verkäufe durch Werbung",
@@ -37,5 +37,5 @@ export default {
   "epub.arrete.fait": "Kampagne gestoppt, bei eBay geprüft.",
   "epub.arrete.envoye": "Stopp gesendet; eBay zeigt ihn noch nicht. Gleich aktualisieren.",
   "epub.erreur": "Das hat nicht geklappt — nichts geändert. Erneut versuchen.",
-  "epub.pourquoi": "eBay berechnet einen beworbenen Verkauf nur, wenn die Werbung ihn gebracht hat: jede Werbegebühr in deinen Auszahlungen belegt einen Verkauf, Bestellung für Bestellung. Gewinn = erhaltenes Geld − Werbegebühren − Einkaufspreis DIESES Artikels (nach seiner Nr.). Ein erstatteter Verkauf, ein Warenkorb mit mehreren Angeboten oder ein fehlender Einkaufspreis werden nicht gezählt: sie werden genannt."
+  "epub.pourquoi": "eBay berechnet einen gesponserten Verkauf nur, wenn die Anzeige ihn gebracht hat: Jede bei eBay gelesene Werbegebühr belegt einen Verkauf, Bestellung für Bestellung. Gewinn = aus dem Verkauf erhaltenes Geld − Werbegebühren − Einkaufspreis DIESES Artikels (nach seiner Nr.). Ein erstatteter Verkauf, ein Warenkorb mit mehreren Angeboten oder ein nicht eingegebener Einkaufspreis werden nicht gezählt: Sie werden genannt."
 };
