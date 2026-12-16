@@ -6,7 +6,8 @@ import { ecouterSauvegarde } from './ecouteCles.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
 import { signalDelai } from './compatSafari.js';
-import { EVT_OUVRIR_STATS_ACHATS } from './achats/statsAchats.js';   // (13 déc., lot stats-achats) le signal qui ouvre la feuille
+import { EVT_OUVRIR_STATS_ACHATS, PERIODES_JOURNEE } from './achats/statsAchats.js';   // (13 déc., lot stats-achats) le signal qui ouvre la feuille
+import { poserOutilsAchats } from './achats/outilsJournee.js';   // (15 déc. soir) les outils de la section « Achats » de Ma journée
 // ⟦→ ecrans/ReglagesPanneaux.jsx #1⟧
 import './styles-choix-plateformes.css'; // (8 nov.) style de ./ChoixPlateformes.jsx, gardé à sa place (son écran est chargé à la demande)
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : ConfigurationDepart (était importé en statique)
@@ -525,6 +526,11 @@ function HotePreparerPhotos() {
 // d'actions (src/enAttente/Nouveau.jsx), chargée au 1er toucher. Publier = le geste qu'avait Ma journée (retiré de Ma journée).
 const Nouveau = lazySur(() => import("./enAttente/Nouveau.jsx"));
 const relierDepuisPlus = () => { try { window.__vrmRelierCible = { cible: '', retour: '', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} };
+// (15 déc., lot stats-achats-2 — Julien : « on doit pouvoir ajouter des notes de frais à chaque fois ») « Dépense » du « + » : Argent
+// (Résumé, la carte « Dépenses du mois ») s'ouvre et SA feuille « + Dépense » aussi, le montant prêt à taper (src/natif/ecrans/
+// DepensesMois.jsx, la même écriture `vrm_compta`). La demande est posée en mémoire (15 s) : Argent pas encore monté la prend à son
+// montage ; déjà monté, le signal l'ouvre.
+const ouvrirDepenseDepuisPlus = () => { try { window.__vrmDepenseDemandee = Date.now(); window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=argent' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:depense-rapide')); } catch (_) {} }, 350); } catch (_) {} };
 function actionsNouveau() {
   return [
     // (9 déc., atelier-vente) Photos et Galerie ouvrent L'ATELIER DE MISE EN VENTE (src/atelier/Atelier.jsx) : l'appareil photo NATIF
@@ -535,6 +541,7 @@ function actionsNouveau() {
     { cle: 'articles', libelle: tr('nv.articles'), sous: tr('nv.articlesSous'), icone: <Icon name="grid" size={24}/>, onChoisir: () => ouvrirAtelierVente({ articles: true }), attrs: { 'data-ata-ouvrir': '' } },   // (14 déc., filigrane-dossiers) les dossiers du studio, par article : où chacun est publié
     { cle: 'scanner', libelle: tr('nv.scanner'), sous: tr('nv.scannerSous'), icone: <Icon name="scan" size={24}/>, onChoisir: () => ouvrirRetrouver('plus') },
     { cle: 'relier', libelle: tr('nv.relier'), sous: tr('nv.relierSous'), icone: <Icon name="link" size={24}/>, onChoisir: relierDepuisPlus },
+    { cle: 'depense', libelle: tr('nv.depense'), sous: tr('nv.depenseSous'), icone: <Icon name="euro" size={24}/>, onChoisir: ouvrirDepenseDepuisPlus, attrs: { 'data-nv-depense': '' } },
   ];
 }
 // (9 déc., atelier-vente) L'ATELIER DE MISE EN VENTE, monté à la demande (le « + »), au-dessus de l'écran courant.
@@ -4852,6 +4859,9 @@ const SYNC_KEYS = [
   'vrm_ebay_marketing_actif',
   // (9 déc., onglets-au-choix) La barre d'onglets du bas qu'il a choisie ({ v, barre, rev, at }, src/ongletsChoix.js `CLE_ONGLETS`) : absente = la barre d'aujourd'hui.
   'vrm_onglets_barre',
+  // (15 déc., lot stats-achats-2) Le parcours du coefficient moyen : SA réponse (« relier moi-même » / « estimer », « tous mes comptes
+  // d'achat sont connectés » + les comptes vus à ce moment) — src/achats/parcoursCoef.js ; écrite seulement par SES touchers.
+  'vrm_coef_parcours',
 ];
 // Réponses rapides par défaut aux messages Vinted (copiables en 1 clic, éditables).
 const DEFAULT_QUICK_REPLIES = [
@@ -29158,7 +29168,8 @@ function useSourcesCarte(liveStats) {
 const OUTILS_ONGLETS = { load, save, onCloudReady, cle: CLE_ONGLETS };
 const OUTILS_AUJOURDHUI = { load, save, onCloudReady, lireTout, entete: () => enTeteSession(), uid: () => AUTH.user?.id || '', extras: lireExtrasRepartition, enLigne: dateMiseEnLigneMs, vue: demanderVue, aVenir: ouvrirArgentAVenir, cle: CLE_CARTES_AUJOURDHUI };
 // (13 déc., lot stats-achats) Ce que lit la marge par marque des Statistiques d'achats (le relevé des ventes et ses annonces).
-const OUTILS_STATS_ACHATS = { lireReleveVentes, lireExtrasRepartition, dateMiseEnLigneMs };
+const OUTILS_STATS_ACHATS = { lireReleveVentes, lireExtrasRepartition, dateMiseEnLigneMs, extractBrand, load, save, fetchVintedAccounts, lireComptesTiers, relier: relierDepuisPlus };   // (15 déc., parcours) + sa réponse synchronisée, ses comptes d'achat (Vinted, Kops, V-Tools), « relier »   // (15 déc.) + la marque écrite dans le titre d'une vente (coefficient par marque)
+poserOutilsAchats({ ...OUTILS_STATS_ACHATS, owner: () => AUTH.user?.id || '' });   // (15 déc. soir) la section « Achats » de Ma journée
 // ⟦→ ecrans/Comptabilite.jsx #249⟧
 // (21 nov., lot journee-stats) STATISTIQUES · PILOTAGE ET FINANCES — la question au propriétaire (`valeurChiffre` sur les
 // sources de la carte des chiffres : les MÊMES que Ma journée et Argent), les ventes de la coque et les outils de lecture ;
@@ -33191,9 +33202,10 @@ function AppCoeur() {
   // (10 nov., lot L) LA CALCULETTE D'ACHAT : ouverte par Achats (`vrm:calculette`) ou ⌘K ; elle n'écrit rien.
   const [calcOuverte,setCalcOuverte]=useState(false);
   useEffect(()=>{const ouvrir=()=>setCalcOuverte(true);window.addEventListener('vrm:calculette',ouvrir);return()=>window.removeEventListener('vrm:calculette',ouvrir);},[]);
-  // (13 déc., lot stats-achats) Statistiques d'achats (Achats → « ⋯ », Argent → Statistiques) : une feuille, une source (src/achats/statsAchats.js).
+  // (13 déc., lot stats-achats ; 15 déc. soir : dans Ma journée) Le détail des achats : ouvert par une tuile de la section « Achats » de Ma journée seulement.
   const [statsAchatsOuverte,setStatsAchatsOuverte]=useState(false);
-  useEffect(()=>{const ouvrir=()=>setStatsAchatsOuverte(true);window.addEventListener(EVT_OUVRIR_STATS_ACHATS,ouvrir);return()=>window.removeEventListener(EVT_OUVRIR_STATS_ACHATS,ouvrir);},[]);
+  // `detail.periode` : la période de Ma journée (Jour · Semaine · Mois), la même dans le détail.
+  useEffect(()=>{const ouvrir=(e)=>{const p=e&&e.detail&&e.detail.periode;setStatsAchatsOuverte(PERIODES_JOURNEE.includes(p)?p:'mois');};window.addEventListener(EVT_OUVRIR_STATS_ACHATS,ouvrir);return()=>window.removeEventListener(EVT_OUVRIR_STATS_ACHATS,ouvrir);},[]);
   // (28 nov., lot sneakers-cote) « Sneakers » : `vrm:sneakers` (detail : la vue — valeur · entonnoir · tags · masse).
   const [snkOuverte,setSnkOuverte]=useState(null);
   useEffect(()=>{const ouvrir=(e)=>{ if (vendReel() !== 'sneakers') return; setSnkOuverte(e&&typeof e.detail==='string'&&e.detail?e.detail:'valeur'); };   /* (28 nov., main-vert) la feuille Sneakers : un vendeur de Sneakers seulement */window.addEventListener('vrm:sneakers',ouvrir);return()=>window.removeEventListener('vrm:sneakers',ouvrir);},[]);
@@ -36157,8 +36169,6 @@ function AppCoeur() {
                         {vitrineAchatsCoque ? null : relierA}
                         {/* (8 déc., Achats v3) « Points relais » (délais, % retirés) : la barre à part n'est plus posée sur Achats, elle s'ouvre d'ici. */}
                         {vitrineAchatsCoque ? gesteA('points', 'pin', tr('pr.titre'), () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }, { 'data-av3-points-ouvrir': '' }) : null}
-                        {/* (13 déc., lot stats-achats) « Statistiques d'achats » : la feuille montée plus bas (`statsAchatsOuverte`), la même qu'Argent → Statistiques. */}
-                        {gesteA('stats', 'chart', tr('sa.titre'), () => { try { window.dispatchEvent(new Event(EVT_OUVRIR_STATS_ACHATS)); } catch (_) {} }, { 'data-sa-ouvrir': 'achats' })}
                       </Natif.Groupe>
                       {/* ⚠️ (9 déc., maquette v4 49 VALIDÉE) Au téléphone : Ajouter · Retrouver · Arrivée · Points relais, puis Calculette · Relier achats
                           et ventes · Compte ; le reste des outils suit, dans des groupes à part (rien ne disparaît). */}
@@ -36188,8 +36198,10 @@ function AppCoeur() {
             /* (17 nov., nouveau design) Annonces : la liste d'abord — le geste plein est COMPACT, en haut à droite de la ligne du
                titre (« Publier » : le geste du disque d'hier, `vrm:publier-ailleurs`), jamais posé sur la liste. */
             /* (13 déc., revue navigation n° 7) La coque porte déjà le grand titre d'Annonces (écran natif) : un seul titre par écran. */
-            ? <div className="v2-titre-ligne" data-ann-titre-ligne="">{titreDansCoque ? null : <h1>{TITRES_TACHE[t]}</h1>}<BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} attrs={{ 'data-v2-principal': 'publier' }}
-                onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}>{tr('v2.ann.publierCourt')}</BoutonV2></div>
+            /* (15 déc., annonces-vc-parfait, revue B : « deux boutons + ») Sur la vue Leboncoin ou Vestiaire, la barre de SA liste porte
+               déjà le « + » qui publie SUR CE SITE (`data-pa-entree`) : le « Publier » de la ligne du titre se tait, un seul « + » par écran. */
+            ? <div className="v2-titre-ligne" data-ann-titre-ligne="">{titreDansCoque ? null : <h1>{TITRES_TACHE[t]}</h1>}{site === 'leboncoin' || site === 'vestiaire' ? null : <BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} attrs={{ 'data-v2-principal': 'publier' }}
+                onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}>{tr('v2.ann.publierCourt')}</BoutonV2>}</div>
             /* (8 déc., v3) Au téléphone, le titre de Messages est DANS la barre du haut (la tête v3) : la ligne de titre d'avant se tait. */
             : designV2App && t === 'messages' ? <div className="v2-titre-ligne" data-v2-msg-titre="" data-msg-titre-v3={ordi ? undefined : ''}><TitreMessages titre={TITRES_TACHE[t]}/></div>
             : designV2App && t === 'ventes' && v2VentesColis && !baseKO
@@ -36398,7 +36410,7 @@ function AppCoeur() {
               non : pendant une panne il disait sa lecture ratée en quatre
               messages, plus « ouvre leboncoin.fr » — le mauvais geste (§7). */}
           {/* (14 nov.) « Publier sur Leboncoin » : le « + » de la barre de la liste (Leboncoin.jsx), plus une carte en tête. */}
-          {sec==='annonces'&&(baseKO?<div style={{padding:16}}><LignePanne>Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui a échoué.</LignePanne></div>:<><LigneLiaison site="Leboncoin"/><LeboncoinScreen/></>)}
+          {sec==='annonces'&&(baseKO?<div style={{padding:16}}><LignePanne>Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui a échoué.</LignePanne></div>:<><div className="vrm-liae-gouttiere"><LigneLiaison site="Leboncoin"/></div><LeboncoinScreen/></>)}
           {/* (27 oct.) Le diagnostic est une aide en cas de souci : en bas de
               l'espace, plus une ligne en tête de chaque section. */}
           {sec==='annonces'||sec==='colis' ? <div data-diag-lbc="" style={{padding:'0 16px'}}><DiagnosticLeboncoin key={AUTH.user?.id||'sans-session'} lire={q=>lireBaseRelue(`${SUPABASE_URL}/rest/v1/${q}`)} couleurs={C}/></div> : null}
@@ -36488,7 +36500,7 @@ function AppCoeur() {
           {sec==='retours'&&<div className="vrm-ebay-panneau" style={{padding:16}}>
             <Natif.Groupe><Natif.Rangee titre={tr('ebe.litiges')} fin="chevron" onClick={()=>{ setSiteLitiges('ebay'); setTab('litiges'); }} attrs={{ 'data-ebe-litiges': '' }}/></Natif.Groupe>
             <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayRetours key={'rt-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref} onReconnecter={allerComptesEbay}/>}</EbayActionCompte></div>}
-          {sec==='annonces'&&!baseKO&&(!opts.partie||opts.partie==='enligne')&&<LigneLiaison site="eBay"/>}
+          {sec==='annonces'&&!baseKO&&(!opts.partie||opts.partie==='enligne')&&<div className="vrm-liae-gouttiere"><LigneLiaison site="eBay"/></div>}
           {sec==='annonces'&&<EbayAnnonces baseKO={baseKO} comptes={vintedAccounts} vue={ebayVueEff} comptesEbay={comptesEbay} partie={opts.partie||''} pilules={opts.pilules||null}/>}
         </section>); };
   // Compte eBay : un panneau des Paramètres (« Comptes eBay »), dans le skin eBay.
@@ -37133,7 +37145,7 @@ function AppCoeur() {
             ouvrirNumero={(n)=>{ setRpOuvert(false); try{ window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:String(n)})); }catch(_){} }}
             ouvrirAnnonces={()=>{ setRpOuvert(false); setTab('cat_annonces'); }} onClose={()=>setRpOuvert(false)}/>
         </React.Suspense>}
-        {statsAchatsOuverte && <GardeEcran nom="stats-achats" feuille onFermer={()=>setStatsAchatsOuverte(false)}><StatsAchatsFeuille Feuille={SheetShell} onClose={()=>setStatsAchatsOuverte(false)} owner={AUTH.user?.id||''} outils={OUTILS_STATS_ACHATS}/></GardeEcran>}
+        {statsAchatsOuverte && <GardeEcran nom="stats-achats" feuille onFermer={()=>setStatsAchatsOuverte(false)}><StatsAchatsFeuille Feuille={SheetShell} onClose={()=>setStatsAchatsOuverte(false)} owner={AUTH.user?.id||''} outils={OUTILS_STATS_ACHATS} periode={statsAchatsOuverte}/></GardeEcran>}
         {calcOuverte && <GardeEcran nom="calculette" feuille onFermer={()=>setCalcOuverte(false)}><CalculetteAchat Feuille={SheetShell} onClose={()=>setCalcOuverte(false)} contexte={ctxCalculette} emballages={load(CLE_EMBALLAGES, null)} load={load}/></GardeEcran>}
         {snkOuverte && <GardeEcran nom="sneakers" feuille onFermer={()=>setSnkOuverte(null)}><FeuilleSneakers ouverte vue={snkOuverte} onFermer={()=>setSnkOuverte(null)} load={load} save={save}
           confirmer={({n})=>askConfirm({ title: tr('snk.masse.appliquer',{n}), desc: tr('snk.masse.notePrix'), ok: tr('snk.masse.appliquer',{n}) })}/></GardeEcran>}
