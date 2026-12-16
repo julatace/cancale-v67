@@ -46,7 +46,7 @@ MFA ; CSP), `2026-11-29-connexion-panneau.md`.
 | R2 | moyenne (réglage) | Longueur minimale et caractères exigés par Supabase : inconnus (pas lisibles sans le tableau de bord). Sans eux, un appel direct à l'API contourne la règle de l'écran. | `password_min_length` 10, « lettres et chiffres » (geste 2) | **à poser par Julien** |
 | R3 | basse (réglage, offre Pro) | Protection « mots de passe divulgués » (HaveIBeenPwned) : **offre Pro de Supabase seulement** (25 $/mois). | `--pro` du script, ou case dans le tableau de bord | décision de Julien |
 | R4 | basse (réglage) | Rotation des jetons de renouvellement et détection de réutilisation : allumée par défaut chez Supabase, pas vérifiable d'ici. | posée explicitement par le script (geste 2) | à vérifier |
-| O1 | basse | « Changer mon mot de passe » ne redemande pas l'ancien (une session volée peut le changer). Supabase a « Secure password change » (code par e-mail) — l'app ne sait pas encore demander ce code : l'allumer CASSERAIT le changement de mot de passe des sessions de plus de 24 h. | lot à ouvrir (écran : demander le code de `/reauthenticate`) | **ouvert** — NE PAS allumer avant |
+| O1 | basse | « Changer mon mot de passe » ne redemande pas l'ancien (une session volée peut le changer). Supabase a « Secure password change » (code par e-mail), que l'app ne savait pas demander. | PR 2 : la feuille demande le code de `/reauthenticate` (§3 bis) | **corrigé** (PR 2) — allumer le réglage (geste 2) |
 | O2 | basse | Connexion par QR : l'ordinateur donne lui-même le nom d'appareil affiché au téléphone (B1 du 10 déc.) | nom déduit par le serveur | ouvert |
 | O3 | info | La session (dont le jeton de renouvellement) est dans le `localStorage`, comme toute app Supabase ; ce qui la protège est la CSP stricte (aucun script injecté) et C1 | — | accepté |
 
@@ -97,6 +97,37 @@ Relancés verts : `audit-traduction` 55, `audit-confort-securite` 98, `audit-sec
 `recuperation-auth.test.mjs` 6/6 ; bancs (vrai `dist/`) `inscription-fiable` (320/390/1512),
 `recuperation-auth` (16 cas). `npm run build` vert.
 
+## 3 bis. PR 2 — le code par e-mail pour changer de mot de passe (O1)
+
+Quand « Secure password change » est allumé, Supabase refuse `PUT /auth/v1/user { password }` d'une
+session de plus de 24 h (`reauthentication_needed`). La feuille Réglages → Connexion et sécurité →
+« Changer mon mot de passe » sait maintenant répondre :
+
+1. elle vérifie la règle (10 signes, lettres et chiffres…) — rien ne part sinon ;
+2. elle envoie le mot de passe ; si Supabase demande le code, elle appelle UNE fois
+   `GET /auth/v1/reauthenticate` (le code part à l'adresse du compte) et montre un champ à 6 chiffres
+   (`data-code-reauth`, `autocomplete=one-time-code`), « Renvoyer » grisé 60 s (ou le délai que
+   Supabase impose) ;
+3. un code faux ou expiré : on reste sur le code, un message, **aucun nouvel envoi automatique**
+   (pas de boucle qui inonde sa boîte) ; le bon code : `PUT { password, nonce }`, la feuille se ferme.
+Réglage éteint, ou session de moins de 24 h : rien ne change, le mot de passe passe du premier coup.
+
+Fichiers : `src/auth/reauth.js` (le déroulé, pur), `authSetPassword(password, nonce)` et
+`authEnvoyerCodeReauth` (`src/App.jsx`), la feuille (`src/ecrans/Reglages.jsx`), textes `reauth.code.*`
+en 5 langues, `security_update_password_require_reauthentication: true` dans
+`scripts/configurer-auth-production.mjs --securite` (l'audit de la PR 1 exige que ce réglage ne soit
+allumé que si l'app sait demander le code). Le champ simple est à remplacer par les 6 cases de l'écran du
+code du lot « onboarding » quand il sera fusionné (même attribut `data-code-reauth`).
+
+Preuves :
+- `scripts/audit-securite-reauth.cjs` 25/25 (déroulé contre un faux GoTrue, vraies fonctions de l'app en
+  vm, feuille, script) ; sur l'arbre d'avant 1/7 ; mutations `sansnonce` 24/25, `boucle` 24/25,
+  `classe` 23/25, `feuille` 24/25.
+- Banc `scripts/bancs/reauth-mdp.cjs` (vrai `dist/`, 390 tactile et 1512, clair et sombre, 24 verts ;
+  dans `reprise-chantiers.yml`) ; sur le `dist/` de la PR 1 : 4 rouges (R2 à R4, aucun code demandé).
+  Captures regardées : la règle n'est plus redite à l'étape du code (elle était rognée sous le titre).
+- `audit-securite-connexion` 56/56 inchangé.
+
 ## 4. Gestes de Julien (dans l'ordre, en clair)
 
 1. **Ne rien éteindre** : Supabase → Authentication → Sign In / Providers → Email → « Confirm email »
@@ -104,7 +135,9 @@ Relancés verts : `audit-traduction` 55, `audit-confort-securite` 98, `audit-sec
 2. **Supabase → Authentication** (projet `lgonxzrzjcqthjtbdpzo`) :
    - Providers → Email → **Minimum password length : 10** ; **Password Requirements : « Letters and
      digits »** ; **Email OTP Expiration : 900** (secondes) ; **Email OTP Length : 6** ;
-     **Secure email change : allumé** ; « Secure password change » : **laisser ÉTEINT** pour l'instant (O1).
+     **Secure email change : allumé** ; **Secure password change : allumé** (l'app demande le code depuis la PR 2 ;
+     à allumer SEULEMENT une fois la PR 2 en production, sinon le changement de mot de passe d'une session
+     de plus de 24 h est refusé sans moyen de donner le code).
    - Rate Limits → **Token verifications : 30** (par 5 min et par IP) ; **Sign-ups and sign-ins : 30** ;
      **Token refreshes : 150** ; « Emails sent » : selon le SMTP (Brevo : 300/jour).
    - Sessions → **Detect and revoke potentially compromised refresh tokens : allumé**, **Refresh token

@@ -2330,11 +2330,12 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // même croix, retour du navigateur) — plus un calque fait main.
     return (
       <SheetShell onClose={close} titre={titre} z={10000} data-feuille-compte={M}>
-          <div style={{fontSize:13,color:C.muted,marginTop:-6,lineHeight:1.5}}>
+          {/* (16 déc.) À l'étape du code, le mot de passe est déjà accepté : la règle ne se redit pas. */}
+          {!(M==='pw' && acct.etape==='code') && <div style={{fontSize:13,color:C.muted,marginTop:-6,lineHeight:1.5}}>
             {M==='email' ? <>Un lien de validation t’est envoyé. <b style={{color:C.text}}>Ton adresse actuelle marche tant qu’il n’est pas ouvert.</b></>
              : M==='pw'  ? <span data-mdp-aide={MDP_MIN}>{tr('reglages.mdp.aide', { n: MDP_MIN })}</span>
              : <>Tes données restent dans ton compte. Seul <b style={{color:C.text}}>ce navigateur</b> est vidé.</>}
-          </div>
+          </div>}
           {M==='pw' && acct.etape==='code' && (
             <div data-reauth-etape="code" style={{marginTop:12}}>
               <div style={{fontSize:15,color:C.text,lineHeight:1.45}}>{tr('reauth.code.envoye')}</div>
