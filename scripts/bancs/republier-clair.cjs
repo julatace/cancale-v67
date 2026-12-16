@@ -36,7 +36,8 @@ function extraire(nom, debut) {
   for (; k < BG.length; k++) { if (BG[k] === '{') n++; else if (BG[k] === '}') { n--; if (!n) break; } }
   return BG.slice(i, k + 1) + '\n';
 }
-const RENDU = ['const RECREER_DEF', 'const RAPPORTS_RECADRAGE', 'const CADRE_PART', 'function reglagesPhotoSurs(', 'function reglagesNeutres(', 'function zoneRecadrage(', 'async function photoReglee('].map((d) => extraire(d, d)).join('');
+// (16 déc.) + `couvrirRotation` : photoReglee l'appelle depuis la 5.664 (photo tournée sans coins blancs, #2110).
+const RENDU = ['const RECREER_DEF', 'const RAPPORTS_RECADRAGE', 'const CADRE_PART', 'function reglagesPhotoSurs(', 'function reglagesNeutres(', 'function zoneRecadrage(', 'function couvrirRotation(', 'async function photoReglee('].map((d) => extraire(d, d)).join('');
 const T0 = Date.now();
 const PHOTO = 'https://images1.vinted.net/t/test/f800/175.webp';
 const ANN = [{ id: '91750', titre: 'Baskets test cuir blanc 42', prix: 49, num: '175', statut: 'en_vente', photo: PHOTO, depuis: T0 - 12 * 864e5 }];
