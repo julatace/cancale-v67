@@ -162,6 +162,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica: con l’estensione o a mano', 'Un pulsante, poi scegli; foto con filigrana nella galleria.'],
     de: ['Neu einstellen: mit Erweiterung oder von Hand', 'Ein Knopf, dann deine Wahl; Fotos mit Wasserzeichen in der Galerie.'],
   },
+  'annonces-suite': {
+    en: ['Site listings: nothing cut off', 'Each number once; “To do” in its card.'],
+    es: ['Anuncios por sitio: nada cortado', 'Cada número una vez; «Por hacer» en su tarjeta.'],
+    it: ['Annunci per sito: niente tagliato', 'Ogni numero una volta; «Da fare» nella sua scheda.'],
+    de: ['Anzeigen je Seite: nichts abgeschnitten', 'Jede Zahl einmal; „Zu tun“ in seiner Karte.'],
+  },
   'annonces-vc-parfait': {
     en: ['Listings: every number matches its list', 'Sites count what the table shows; clearer rows.'],
     es: ['Anuncios: cada número coincide con su lista', 'Los sitios cuentan lo que muestra la tabla; filas más claras.'],

@@ -3678,6 +3678,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **15 déc. · Boutons parfaits (boutons-parfaits)** : chaque touchable répond à l'appui (cases, pilules, barres 0,97 ; rangées, cellules gris d'appui), aucune cible sous une autre (poignée des feuilles, Stock, fiche), gestes de la fiche sans ardoise au clair ; banc `boutons-parfaits.cjs` · `docs/passation/2026-12-15-boutons-parfaits.md` · geste : aucun.
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, annonces-suite)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, rendu-sites)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, revue-a)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, premier-jour)
@@ -3687,6 +3688,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **15 déc. · Revue parfaite B (Annonces, Stock, sites)** : colonne N° d'Annonces réservée (les prix ne bougent plus, banc en CI) ; capsule de choix dans l'écran au téléphone ; Stock Vinted et Catalogue : N° à lettres triés, « 007 » retirable · `2026-12-15-revue-parfaite-b.md` · geste : aucun.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, revue-parfaite-c, cinquième merge)
+
 
 
 
@@ -3775,6 +3777,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **15 déc. · Délai de vente par site (vitesse-par-site)** : par MODÈLE (statistique, jamais une identité), médiane mise en ligne → vente de SES ventes, Vinted · Leboncoin · eBay · Vestiaire, « sur N », « — » sous 3, « pas lu » ≠ 0, aucun prix ; fiche, Publier ailleurs, Argent → Statistiques (`src/vitesseSites.js`) · `2026-12-15-vitesse-par-site.md` · geste : aucun.
 
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/annonces-suite-16dec, fusion de main)
+
+- **16 déc. · Annonces des sites : un nombre une fois, rien de coupé (annonces-suite)** : « Relier mes annonces » sans nombre sur l'écran d'un site ; ligne d'état Leboncoin « État · compte » au téléphone ; « À faire » rangée de carte ; recherche en « … » · `2026-12-16-annonces-suite.md` · geste : aucun.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/rendu-sites-15dec, fusion de main)
 
 - **15 déc. · Rendu des sites (rendu-sites)** : UNE marque par site (`src/plateformes/MarqueSite.jsx` : SVG monochrome, échelle 12–32, même largeur pour les quatre) + pastille, état en un mot (en ligne, brouillon, en pause, vendu, pas publié, à confirmer), aperçu d'annonce à la manière du site ; plus de lettres « V/L/e/VC », masques `/brands` ni tuiles de couleur ; `audit-marque-site-unique` · `2026-12-15-rendu-sites.md` · geste : aucun.
