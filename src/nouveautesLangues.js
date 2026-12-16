@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'repub-reconnu': {
+    en: ['Relisted: number recognised, old listing flagged', 'VRM tells you if the old listing is still online.'],
+    es: ['Republicado: N.º reconocido, anuncio antiguo avisado', 'VRM te dice si el anuncio antiguo sigue en línea.'],
+    it: ['Ripubblicato: N. riconosciuto, vecchio annuncio segnalato', 'VRM ti dice se il vecchio annuncio è ancora online.'],
+    de: ['Neu eingestellt: Nr. erkannt, alte Anzeige gemeldet', 'VRM sagt dir, ob die alte Anzeige noch online ist.'],
+  },
   'revue-parfaite-c': {
     en: ['E-mails, Favourites, Settings: small flaws fixed', 'Texts translated, edges aligned, never “0” when unknown.'],
     es: ['Correos, Favoritos, Ajustes: pequeños fallos corregidos', 'Textos traducidos, bordes alineados, nunca «0» si no se sabe.'],

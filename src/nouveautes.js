@@ -53,6 +53,8 @@ export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
   // (15 déc., revue-parfaite-c) docs/passation/2026-12-15-revue-parfaite-c.md : Messages, E-mails, Argent, Paramètres, Communauté relus.
+  // (16 déc., repub-reconnu) src/reconnu/ancienne.js : « N° X reconnu » et l'ancienne encore en ligne, dans l'app et par le robot (ext. 5.667).
+  { id: 'repub-reconnu', date: '2026-12-16', titre: 'Republiée : N° reconnu, ancienne signalée', phrase: 'VRM te dit si l’ancienne annonce est encore en ligne.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'revue-parfaite-c', date: '2026-12-15', titre: 'E-mails, Favoris, Paramètres : petits défauts corrigés', phrase: 'Textes traduits, bords alignés, jamais « 0 » quand on ne sait pas.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., stats-achats-2) docs/passation/2026-12-15-stats-achats.md : le coefficient moyen, estimé après SA confirmation des comptes.
   { id: 'coefficient-moyen', date: '2026-12-15', titre: 'Tes achats dans Ma journée', phrase: 'Coefficient estimé par marque, coût moyen, marques achetées et vendues.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-sa-journee]' },
