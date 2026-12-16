@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'relier-en-vente': {
+    en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
+    es: ['Vincular: primero los artículos en venta', 'Los vendidos van aparte y dicen qué eliminar.'],
+    it: ['Collegare: prima gli articoli in vendita', 'I venduti stanno a parte e dicono cosa eliminare.'],
+    de: ['Verknüpfen: zuerst Artikel im Verkauf', 'Verkaufte stehen getrennt und sagen, was zu löschen ist.'],
+  },
+  'annonces-prix-immobiles': {
+    en: ['Listings: prices no longer jump', 'The number column keeps its place while loading.'],
+    es: ['Anuncios: los precios ya no se mueven', 'La columna de números guarda su sitio al cargar.'],
+    it: ['Annunci: i prezzi non si spostano più', 'La colonna dei numeri resta ferma durante la lettura.'],
+    de: ['Anzeigen: die Preise springen nicht mehr', 'Die Nummernspalte behält beim Laden ihren Platz.']
+  },
   'bilan-dimanche': {
     en: ['The Sunday summary, with 3 actions', 'Sold, gross profit, what’s not selling, and what to do this week.'],
     es: ['El balance del domingo, con 3 tareas', 'Vendido, beneficio bruto, lo que no se vende y qué hacer esta semana.'],
