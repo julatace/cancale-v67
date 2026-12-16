@@ -96,6 +96,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il tempo di vendita, sito per sito', 'Quanti giorni impiega questo modello a vendersi, su ogni sito.'],
     de: ['Die Verkaufsdauer, Seite für Seite', 'Wie viele Tage dieses Modell zum Verkauf braucht, auf jeder Seite.'],
   },
+  'rendu-sites': {
+    en: ['Sites drawn the same everywhere', 'A sharp logo, the status in one word, the listing as on the site.'],
+    es: ['Los sitios, dibujados igual en todas partes', 'Un logo nítido, el estado en una palabra, el anuncio como en el sitio.'],
+    it: ['I siti, disegnati uguali ovunque', 'Un logo nitido, lo stato in una parola, l’annuncio come sul sito.'],
+    de: ['Die Seiten, überall gleich gezeichnet', 'Ein scharfes Logo, der Status in einem Wort, die Anzeige wie auf der Seite.'],
+  },
   'relier-en-vente': {
     en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
     es: ['Vincular: primero los artículos en venta', 'Los vendidos van aparte y dicen qué eliminar.'],
