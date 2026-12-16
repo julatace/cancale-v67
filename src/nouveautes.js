@@ -54,6 +54,10 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (15 déc., republier-modes) docs/passation/2026-12-15-republier-modes.md : à la main, ou automatique (en ligne → brouillon à valider, ou en ligne → en ligne) — ext. 5.657.0.
   { id: 'republier-modes', date: '2026-12-15', titre: 'Republier : brouillon à valider ou tout auto', phrase: 'À la main, ou l’extension : brouillon, puis ton « Valider ».', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  // (15 déc., stats-achats-2) docs/passation/2026-12-15-stats-achats.md : le coefficient moyen, estimé après SA confirmation des comptes.
+  { id: 'coefficient-moyen', date: '2026-12-15', titre: 'Tes achats dans Ma journée', phrase: 'Coefficient estimé par marque, coût moyen, marques achetées et vendues.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-sa-journee]' },
+  { id: 'achats-rythme', date: '2026-12-15', titre: 'Tes achats : rythme et moment', phrase: 'Par jour, semaine, mois ; le jour et l’heure où tu achètes.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'depense-plus', date: '2026-12-15', titre: 'Une dépense depuis le « + »', phrase: 'Montant, date, catégorie : comptée dans le bénéfice du mois.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., annonces-vc-parfait) docs/passation/2026-12-15-annonces-vc-parfait.md : nombres = rangées, « à confirmer » hors En ligne, rangées lisibles.
   { id: 'annonces-vc-parfait', date: '2026-12-15', titre: 'Annonces : chaque nombre égale sa liste', phrase: 'Les sites comptent ce que le tableau montre ; rangées plus lisibles.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., relier-en-vente) docs/passation/2026-12-15-relier-en-vente.md : relier propose d'abord les articles en vente ; les vendus, repliés, disent quoi supprimer.
@@ -104,7 +108,7 @@ export const NOUVEAUTES = Object.freeze([
   // (13 déc., sortir-parametres) docs/passation/2026-12-13-sortir-parametres.md : la croix du Menu ne ramène plus dans Paramètres.
   { id: 'sortir-parametres', date: '2026-12-13', titre: 'Sortir de Paramètres ramène à l’accueil', phrase: 'Un seul nom partout, plus d’« Enregistrement… » pour rien.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (13 déc., stats-achats) docs/passation/2026-12-13-stats-achats.md : Achats → « ⋯ » et Argent → Statistiques.
-  { id: 'stats-achats', date: '2026-12-13', titre: 'Tes achats en chiffres', phrase: 'Par jour, par marque, par site : où part ton argent.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-sa-ouvrir]' },
+  { id: 'stats-achats', date: '2026-12-13', titre: 'Tes achats en chiffres', phrase: 'Par jour, par marque, par site : où part ton argent.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-sa-journee]' },
   // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.
   // (13 déc., lbc-boite-categories) docs/passation/2026-12-13-lbc-boite-categories.md : extension 5.643.
   // (13 déc., compta-estimation) docs/passation/2026-12-13-compta-estimation.md : chaque année, la lecture des dates et l'estimation.

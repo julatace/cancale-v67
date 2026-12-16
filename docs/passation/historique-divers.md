@@ -3665,8 +3665,10 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, republier-modes, 2)
 
-- **15 déc. · Boutons parfaits (boutons-parfaits)** : chaque touchable répond à l'appui (cases, pilules, barres 0,97 ; rangées, cellules gris d'appui), aucune cible sous une autre (poignée des feuilles, Stock, fiche), gestes de la fiche sans ardoise au clair ; banc `boutons-parfaits.cjs` · `docs/passation/2026-12-15-boutons-parfaits.md` · geste : aucun.
+- **15 déc. · Revue parfaite B (Annonces, Stock, sites)** : colonne N° d'Annonces réservée (les prix ne bougent plus, banc en CI) ; capsule de choix dans l'écran au téléphone ; Stock Vinted et Catalogue : N° à lettres triés, « 007 » retirable · `2026-12-15-revue-parfaite-b.md` · geste : aucun.
 
 ## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, annonces-vc-parfait, 3e fusion)
 
 - **15 déc. · iPhone : un tout petit panneau ; le robot dit les bordereaux (orion-mini-panneau, 5.655.0)** : iPhone ⇒ plus de grand panneau, « Mis à jour à HH:MM · N annonces · N ventes · N bordereaux » (écritures acceptées, « pas su » = —, jetons du panneau) ; ordinateur : « Lu, dans VRM : 1 bordereau » ; coffre Orion des pages assemblées réparé · `docs/passation/2026-12-15-orion-mini-panneau.md` · geste : installer 5.655.0.
+
+- **15 déc. · Boutons parfaits (boutons-parfaits)** : chaque touchable répond à l'appui (cases, pilules, barres 0,97 ; rangées, cellules gris d'appui), aucune cible sous une autre (poignée des feuilles, Stock, fiche), gestes de la fiche sans ardoise au clair ; banc `boutons-parfaits.cjs` · `docs/passation/2026-12-15-boutons-parfaits.md` · geste : aucun.
