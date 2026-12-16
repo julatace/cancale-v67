@@ -52,7 +52,7 @@ const base = ({ ba = { id: 77 }, fiche = null } = {}) => ({ comptes: [{ ...NV.JE
 
 const capture = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
 const ligne = (b, id) => { const r = b.lignes.find((x) => x.id === id); return r ? r.data : null; };
-const vis = async (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length), sel);
+const vis = async (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length), sel).catch(() => false);
 
 async function ouvrir(nav, W, sombre, b, cessee) {
   const S = await import(pathToFileURL(path.join(__dirname, '..', '..', 'api', '_lib', 'entreprise.js')).href);
@@ -73,7 +73,7 @@ async function jusquaRevue(o) {
   await o.pg.fill('[data-cps-siret]', SIRET).catch(() => {});
   await o.pg.click('[data-cps-chercher]', { timeout: 8000 }).catch(() => {});
   await o.pg.waitForSelector('[data-cps-etape="revue"]', { timeout: 12000 }).catch(() => {});
-  await o.pg.waitForTimeout(800);
+  await o.pg.waitForTimeout(800).catch(() => {});
 }
 
 (async () => {
@@ -82,24 +82,24 @@ async function jusquaRevue(o) {
   try {
     for (const W of LARGEURS) for (const theme of THEMES) {
       const sombre = theme === 'sombre'; const T = (s) => `[${W} ${theme} ${s}]`;
-      if (SCENARIOS.includes('remplir')) {
+      if (SCENARIOS.includes('remplir')) try {
         const b = base(); const o = await ouvrir(nav, W, sombre, b, false);
         await o.pg.waitForSelector('[data-cps-feuille]', { timeout: 20000 }).catch(() => {});
         dit(await vis(o.pg, '[data-cps-etape="bravo"]'), `${T('remplir')} K1 compte Vinted PROUVÉ Pro ⇒ la feuille « Bravo »`);
-        await o.pg.waitForTimeout(600); await capture(o.pg, `${W}-${theme}-1-bravo`);
+        await o.pg.waitForTimeout(600).catch(() => {}); await capture(o.pg, `${W}-${theme}-1-bravo`);
         await o.pg.click('[data-cps-renseigner]', { timeout: 8000 }).catch(() => {});
         await o.pg.waitForSelector('[data-cps-siret]', { timeout: 8000 }).catch(() => {});
         await o.pg.fill('[data-cps-siret]', FAUX).catch(() => {});
-        await o.pg.waitForTimeout(300);
+        await o.pg.waitForTimeout(300).catch(() => {});
         const etatFaux = await o.pg.getAttribute('[data-cps-siret-etat]', 'data-cps-siret-etat').catch(() => null);
         await o.pg.click('[data-cps-chercher]', { timeout: 1500, force: true }).catch(() => {});
-        await o.pg.waitForTimeout(600);
+        await o.pg.waitForTimeout(600).catch(() => {});
         dit(etatFaux === 'cle' && o.appels.length === 0, `${T('remplir')} K2 SIRET à la clé fausse : dit, aucune requête`, { etatFaux, appels: o.appels });
         await capture(o.pg, `${W}-${theme}-2-siret-faux`);
         await o.pg.fill('[data-cps-siret]', SIRET).catch(() => {});
         await o.pg.click('[data-cps-chercher]', { timeout: 8000 }).catch(() => {});
         await o.pg.waitForSelector('[data-cps-etape="revue"]', { timeout: 12000 }).catch(() => {});
-        await o.pg.waitForTimeout(900);
+        await o.pg.waitForTimeout(900).catch(() => {});
         const montre = await o.pg.evaluate(() => [...document.querySelectorAll('[data-cps-montre]')].map((e) => [e.getAttribute('data-cps-montre'), e.textContent.replace(/\s+/g, ' ').trim()]));
         const m = Object.fromEntries(montre);
         dit(o.appels.length === 1 && o.sortants && o.sortants.length === 1 && new URL(o.sortants[0]).host === 'recherche-entreprises.api.gouv.fr', `${T('remplir')} K3 une requête, au seul registre officiel`, { appels: o.appels, sortants: o.sortants });
@@ -111,11 +111,11 @@ async function jusquaRevue(o) {
         await o.pg.click('[data-cps-regime="micro"]').catch(() => {});
         await o.pg.click('[data-cps-tvaregime="franchise"]').catch(() => {});
         await o.pg.fill('[data-cps-champ="email"] input', 'factures@exemple.fr').catch(() => {});
-        await o.pg.waitForTimeout(300);
+        await o.pg.waitForTimeout(300).catch(() => {});
         await capture(o.pg, `${W}-${theme}-4-questions`);
         await o.pg.click('[data-cps-cestmoi]', { timeout: 8000 }).catch(() => {});
         await o.pg.waitForSelector('[data-cps-etape="fait"]', { timeout: 12000 }).catch(() => {});
-        await o.pg.waitForTimeout(1500);
+        await o.pg.waitForTimeout(1500).catch(() => {});
         const f = ligne(b, 'vrm_pro_facture') || {};
         dit(f.siret === SIRET && f.nom === 'ATELIER EXEMPLE SNEAKERS' && f.adresse === '8 RUE DE L’EXEMPLE' && f.codePostal === '35000' && f.ville === 'RENNES' && f.forme === 'EI' && f.tva_regime === 'franchise' && f.email === 'factures@exemple.fr' && !f.tva,
           `${T('remplir')} K4 « C'est bien moi » : Ma facture remplie (franchise ⇒ aucun n° de TVA)`, f);
@@ -123,9 +123,9 @@ async function jusquaRevue(o) {
         dit(/micro/.test(ls.regime || '') && /12\.4/.test(ls.taux || '') && /vente/.test(ls.opts || '') && /111/.test(ls.vu || ''), `${T('remplir')} K4 statut micro, 12,4 % (activité achat-revente) posés sur SES réponses ; compte noté vu`, ls);
         await capture(o.pg, `${W}-${theme}-5-fait`);
         dit(!o.journal.erreurs.length, `${T('remplir')} aucune erreur JS`, o.journal.erreurs.join(' | '));
-        await o.ctx.close();
-      }
-      if (SCENARIOS.includes('saisie')) {
+        await o.ctx.close().catch(() => {});
+      } catch (e) { dit(false, `[${W} ${theme}] le scénario va au bout (un banc ne meurt pas)`, e.message); }
+      if (SCENARIOS.includes('saisie')) try {
         const b = base({ fiche: { nom: 'Mon nom à moi', ville: 'Saint-Malo', tva_regime: 'marge' } }); const o = await ouvrir(nav, W, sombre, b, false);
         await o.pg.waitForSelector('[data-cps-feuille]', { timeout: 20000 }).catch(() => {});
         await jusquaRevue(o);
@@ -135,14 +135,14 @@ async function jusquaRevue(o) {
         await capture(o.pg, `${W}-${theme}-6-saisie`);
         await o.pg.click('[data-cps-cestmoi]', { timeout: 8000 }).catch(() => {});
         await o.pg.waitForSelector('[data-cps-etape="fait"]', { timeout: 12000 }).catch(() => {});
-        await o.pg.waitForTimeout(1200);
+        await o.pg.waitForTimeout(1200).catch(() => {});
         const f = ligne(b, 'vrm_pro_facture') || {};
         dit(f.nom === 'Mon nom à moi' && f.ville === 'Saint-Malo' && f.adresse === '8 RUE DE L’EXEMPLE' && f.tva_regime === 'marge' && /^FR\d{2}912345/.test(f.tva || ''),
           `${T('saisie')} K5 sa saisie reste, les champs vides sont remplis (marge ⇒ n° de TVA écrit)`, f);
         dit(!o.journal.erreurs.length, `${T('saisie')} aucune erreur JS`, o.journal.erreurs.join(' | '));
-        await o.ctx.close();
-      }
-      if (SCENARIOS.includes('cessee')) {
+        await o.ctx.close().catch(() => {});
+      } catch (e) { dit(false, `[${W} ${theme}] le scénario va au bout (un banc ne meurt pas)`, e.message); }
+      if (SCENARIOS.includes('cessee')) try {
         const b = base(); const o = await ouvrir(nav, W, sombre, b, true);
         await o.pg.waitForSelector('[data-cps-feuille]', { timeout: 20000 }).catch(() => {});
         await jusquaRevue(o);
@@ -150,9 +150,9 @@ async function jusquaRevue(o) {
         dit(etat === 'ferme' && await vis(o.pg, '[data-cps-refus="ferme"]') && !(await vis(o.pg, '[data-cps-cestmoi]')), `${T('cessee')} K6 entreprise cessée : dite, aucun « C'est bien moi »`, etat);
         await capture(o.pg, `${W}-${theme}-7-cessee`);
         dit(ligne(b, 'vrm_pro_facture') === null, `${T('cessee')} K6 rien écrit`);
-        await o.ctx.close();
-      }
-      if (SCENARIOS.includes('nom')) {
+        await o.ctx.close().catch(() => {});
+      } catch (e) { dit(false, `[${W} ${theme}] le scénario va au bout (un banc ne meurt pas)`, e.message); }
+      if (SCENARIOS.includes('nom')) try {
         const b = base({ ba: { id: 77, legal_name: 'Boutique Tout Autre' } }); const o = await ouvrir(nav, W, sombre, b, false);
         await o.pg.waitForSelector('[data-cps-feuille]', { timeout: 20000 }).catch(() => {});
         await jusquaRevue(o);
@@ -160,19 +160,19 @@ async function jusquaRevue(o) {
         dit(etat === 'nom-different' && !(await vis(o.pg, '[data-cps-cestmoi]')), `${T('nom')} K7 nom différent du compte Vinted Pro : dit, rien à valider`, etat);
         await capture(o.pg, `${W}-${theme}-8-nom-different`);
         dit(ligne(b, 'vrm_pro_facture') === null, `${T('nom')} K7 rien écrit`);
-        await o.ctx.close();
-      }
-      if (SCENARIOS.includes('plustard')) {
+        await o.ctx.close().catch(() => {});
+      } catch (e) { dit(false, `[${W} ${theme}] le scénario va au bout (un banc ne meurt pas)`, e.message); }
+      if (SCENARIOS.includes('plustard')) try {
         const b = base(); const o = await ouvrir(nav, W, sombre, b, false);
         await o.pg.waitForSelector('[data-cps-feuille]', { timeout: 20000 }).catch(() => {});
         await o.pg.click('[data-cps-plus-tard]', { timeout: 8000 }).catch(() => {});
-        await o.pg.waitForTimeout(1500);
+        await o.pg.waitForTimeout(1500).catch(() => {});
         const vu = await o.pg.evaluate(() => localStorage.getItem('vrm_pro_bravo_vu'));
         dit(/111/.test(vu || '') && !(await vis(o.pg, '[data-cps-etape]')) && ligne(b, 'vrm_pro_facture') === null, `${T('plustard')} K1 « Plus tard » : fermée, compte noté vu, rien d'autre écrit`, vu);
-        await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7000);
+        await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7000).catch(() => {});
         dit(!(await vis(o.pg, '[data-cps-feuille]')), `${T('plustard')} K1 une fois : rechargée, la feuille ne revient pas`);
-        await o.ctx.close();
-      }
+        await o.ctx.close().catch(() => {});
+      } catch (e) { dit(false, `[${W} ${theme}] le scénario va au bout (un banc ne meurt pas)`, e.message); }
     }
   } finally { await nav.close().catch(() => {}); NV.srv.close(); }
   console.log(`\n${ok} OK · ${ko} KO`);

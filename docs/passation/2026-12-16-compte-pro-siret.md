@@ -1,0 +1,49 @@
+# 16 déc. 2026 — Compte Vinted Pro ⇒ « Bravo » ⇒ SIRET ⇒ registre officiel ⇒ Ma facture + URSSAF
+
+**Demande de Julien** (dictée ; « LinkedIn » = Vinted, « numéro de tirette » = SIRET) : « quand tu connectes le compte
+pro sur Vinted, ça dit bravo, j'ai vu que tu avais un compte professionnel, puis ça regarde le numéro de SIRET rattaché,
+puis ça va directement chercher sur le site du gouvernement toutes les informations pour faire la facture, pour tout
+renseigner, pour l'URSSAF ».
+
+## Ce qui existait déjà (réutilisé, rien recopié)
+- `typeCompteVinted` (App = extension) : Pro PROUVÉ par le profil `users/current` (`harvest_{uid}_profile`).
+- La route `/api/compte?mode=entreprise` (`api/_lib/entreprise.js`, 17 oct.) : l'API publique et gratuite « Recherche
+  d'entreprises » de l'État, SANS clé, SIREN exact seulement ; `src/entrepriseRecherche.js` (clé de TVA, forme INSEE).
+- `verifierSiret` (Luhn, La Poste à part), `manquantsVendeur` (src/facturePro/regle.js), `tauxMicro` (src/profilFiscal.js).
+
+## Ce qui est neuf
+- `src/compteProSiret.js` (pur) : `siretSaisi` (14 chiffres), `siretDuProfilVinted` / `nomsDuProfilVinted` (parcourt les
+  VALEURS de `business_account`, aucun nom de champ inventé), `nomCorrespond`, `nafEnMots` (sections NAF + quelques codes
+  du commerce de détail), `activiteDeNaf` (section G / 45–47 ⇒ « vente »), `revueRegistre`, `ecritureCestMoi`,
+  `toutRenseigner`, `comptesProAFeliciter`, `marquerVu`.
+- `src/CompteProSiret.jsx` (chargé à la demande par App.jsx, 4 s après l'ouverture, jamais en mode exemple) : feuille
+  Bravo → SIRET → revue (« Voici ce que le registre officiel dit… », « Source : registre officiel (INSEE/SIRENE), lu le
+  … à … ») → questions (statut URSSAF, TVA, « Je ne sais pas » qui dit où le trouver) → « Tout renseigner » → « C'est bien moi ».
+- Serveur : la réponse rend aussi `section` (section NAF) et `dateCreation` ; un seul hôte (`urlRegistre`,
+  `HOTE_REGISTRE`) ; débit par vendeur `entreprise` (6/min, 40/h, `api/_lib/debit-vendeur.js`). 12 fonctions inchangées.
+- Clé synchronisée posée sur SON toucher : `vrm_pro_bravo_vu` ({ uids }) — « Plus tard » ou « C'est bien moi ».
+
+## Règles tenues
+- Rien écrit sans son toucher ; la fiche est RELUE juste avant (lecture ratée ⇒ rien) ; seuls les champs VIDES reçoivent
+  la valeur du registre, modifiable dans la feuille ; un champ qu'il a écrit reste le sien.
+- Cessée / établissement fermé / nom du registre ≠ nom du profil Vinted Pro ⇒ dit, aucun remplissage.
+- Régime jamais deviné : `vinted_regime` (micro / société) et `tva_regime` seulement sur SA réponse ; 12,4 % est une
+  SUGGESTION (case cochée visible), posée seulement en micro, sans taux déjà enregistré, activité commerce.
+- N° de TVA : calculé, montré « à confirmer » ; écrit si le registre le porte, ou s'il choisit TVA classique / marge.
+- impots.gouv n'est jamais appelé (pas d'API publique) : la feuille le dit.
+
+## Vinted expose-t-il le SIRET ?
+**Pas mesuré.** La base de production n'était pas joignable depuis la session (le seul projet Supabase connecté n'est pas
+celui de VRM). L'historique dit : tous ses profils lus portaient `business_account: null` ; l'extension ne garde que
+`business_account.id` dans son résumé (`PROFIL_CHAMPS`), mais `harvest_{uid}_profile` range `users/current` entier.
+Donc : un SIRET n'est LU que s'il apparaît comme UNE valeur valide (Luhn) dans `business_account` ; sinon il le tape une
+fois. À mesurer sur un vrai compte Pro : `select jsonb_object_keys(data->'payload'->'user'->'business_account')`.
+L'extension n'a pas été touchée.
+
+## Preuves
+- `scripts/audit-compte-pro-siret.cjs` : 34 contrôles ; rouge sur origin/main (modules absents) ; `--prouve` 9/9
+  mutations tuées (Luhn, champs vides, refus cessée, nom différent, régime deviné, taux sans case, SIRET ambigu, clé de
+  TVA, hôte). T1 contrôle FR27552032534, le n° que le registre réel porte pour un SIREN public.
+- `scripts/bancs/compte-pro-siret.cjs` : l'app entière, la VRAIE route serveur nourrie d'une réponse à la forme réelle
+  du registre (valeurs inventées) ; 390 tactile et 1512, clair et sombre ; scénarios remplir, saisie, cessee, nom,
+  plustard (`SCENARIOS`, `LARGEURS`, `THEMES`, `SHOTS`).
