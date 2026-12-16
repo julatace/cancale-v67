@@ -90,6 +90,31 @@ export async function marquerPhotos(imgs, { numero }) {
 
 // (1er déc., etagere-a-poster) Pose la marque À CLÉ (src/enAttente/filigraneCle.js) : la clé du vendeur, l'identifiant opaque
 // du dossier. Rend les nouvelles photos (JPEG du même encodeur, même qualité que les photos non marquées) ou null.
+// (16 déc., filigrane-irregulier) La pose (version 3, ~0,2 s par photo, ~1 s sur un téléphone lent) part dans un Web Worker
+// (src/republierMainTravail.js, son geste 'marquer', inchangé) : l'écran ne gèle jamais ; sans Worker, la même règle ici,
+// entre deux photos (l'écran respire).
+let _travailCle = null; let _travailCleN = 0; const _attentesCle = new Map();
+function travailCle() {
+  if (_travailCle !== null) return _travailCle;
+  try {
+    if (typeof Worker !== 'function' || typeof OffscreenCanvas === 'undefined') { _travailCle = false; return _travailCle; }
+    _travailCle = new Worker(new URL('../republierMainTravail.js', import.meta.url), { type: 'module' });
+    _travailCle.onmessage = (e) => { const r = e.data || {}; const f = _attentesCle.get(r.n); if (f) { _attentesCle.delete(r.n); f(r); } };
+    _travailCle.onerror = () => { for (const f of _attentesCle.values()) f({ ok: false, erreur: 'worker' }); _attentesCle.clear(); _travailCle = false; };
+  } catch (_) { _travailCle = false; }
+  return _travailCle;
+}
+async function poserCleHorsEcran(data, w, h, cle, id) {
+  const t = travailCle();
+  if (t) {
+    const r = await new Promise((ok) => { const n = ++_travailCleN; _attentesCle.set(n, ok);
+      try { t.postMessage({ op: 'marquer', rgba: data.buffer.slice(0), w, h, cle, id, n }); } catch (_) { _attentesCle.delete(n); ok(null); } });
+    if (r && r.ok && r.rgba) { data.set(new Uint8ClampedArray(r.rgba)); return true; }
+    if (r && r.ok === false && r.erreur !== 'worker') return false;
+  }
+  await new Promise((r) => setTimeout(r, 0));
+  return poserMarqueCle(data, w, h, { cle, id });
+}
 export async function marquerPhotosCle(imgs, { cle, id }) {
   if (!cleValide(cle) || !idValide(Number(id))) return null;
   const out = [];
@@ -98,7 +123,7 @@ export async function marquerPhotosCle(imgs, { cle, id }) {
     const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, cv.width, cv.height);
-    if (!poserMarqueCle(d.data, cv.width, cv.height, { cle, id: Number(id) })) return null;
+    if (!await poserCleHorsEcran(d.data, cv.width, cv.height, cle, Number(id))) return null;
     g.putImageData(d, 0, 0);
     out.push(cv.toDataURL('image/jpeg', QUALITE));
   }

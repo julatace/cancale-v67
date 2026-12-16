@@ -726,9 +726,13 @@ export function borneLogV3(y, t, bits = 32) {
   return (v + bits * Math.LN2) / Math.LN10;
 }
 // Le meilleur identifiant (et le second) pour les 96 coefficients `y` : score = Σ_octets |Σ c·y|.
-export function decoderV3(f, y) {
-  const T = new Float64Array(12 * 256);
-  for (let t = 0; t < 12; t++) for (let b = 0; b < 256; b++) { let s = 0; for (let j = 0; j < 8; j++) s += ((b >>> j) & 1 ? 1 : -1) * y[8 * t + j]; T[t * 256 + b] = s < 0 ? -s : s; }
+// La table d'un octet : |Σ ± y| pour chacune des 256 valeurs (le signe de l'octet est choisi à la pose, photo par photo).
+function tableV3(y, T = new Float64Array(12 * 256)) {
+  for (let t = 0; t < 12; t++) for (let b = 0; b < 256; b++) { let s = 0; for (let j = 0; j < 8; j++) s += ((b >>> j) & 1 ? 1 : -1) * y[8 * t + j]; T[t * 256 + b] += s < 0 ? -s : s; }
+  return T;
+}
+export function decoderV3(f, y) { return decoderTableV3(f, tableV3(y)); }
+function decoderTableV3(f, T) {
   const [c0, c1, c2, c3] = f.code, lim = 1 << BITS_ID;
   let best = -1, best2 = -1, bid = 0;
   for (let id = 1; id < lim; id++) {
@@ -894,13 +898,14 @@ export function lireMarqueV3(rgba, w, h, cle, { lum = null, recadrage = true, ro
   const f = formeV3(cle);
   if (!f || !rgba || !(w > 0) || !(h > 0)) return { etat: 'rien', version: 3 };
   const L = lum || luminance(rgba, w, h);
-  let meilleur = { etat: 'rien', borne: 0, version: 3 }, n = 0;
+  let meilleur = { etat: 'rien', borne: 0, version: 3 }, n = 0, soft3 = null;
   const garder = (r) => { if (r && r.etat !== 'lu' && r.borne < meilleur.borne) meilleur = r; };
   const entiere = (g, gw, gh, extra) => {
     const cp = caseV3(gw, gh);
     for (const [ax, ay] of [[1, 1], [1, 1 - 0.5 / gh], [1, 1 + 0.5 / gh], [1 - 0.5 / gw, 1], [1 + 0.5 / gw, 1]]) {
       const gr = grilleV3(g, gw, gh, R_V3 / cp * ax, R_V3 / cp * ay); if (!gr) continue;
       const cs = casesV3(carteV3(gr.g, gr.W, gr.H), f.ox, f.oy); if (!cs) continue;
+      if (!soft3) soft3 = softV3(f, cs);
       const r = jugerV3(f, cs, 0, 0); n++;
       if (r.etat === 'lu') return { ...r, ...extra };
       garder(r);
@@ -922,7 +927,30 @@ export function lireMarqueV3(rgba, w, h, cle, { lum = null, recadrage = true, ro
     if (rr.etat === 'lu') return { ...rr, geometrie: 'recadree', echelle: k.e };
     garder(rr);
   }
-  return { ...meilleur, essais: n };
+  return { ...meilleur, essais: n, soft3 };
+}
+// Les coefficients de la géométrie nominale (photo entière, sans tour), en unités de bruit (synchro + 96) : l'ACCORD de
+// plusieurs photos d'une même annonce les additionne (`accordMarques`) quand aucune ne se lit seule.
+function softV3(f, cs) {
+  let S = 0; for (let q = 0; q < cs.c.length; q++) S += cs.c[q] * cs.c[q];
+  const p = projectionsV3(f, cs), k = S > 0 ? 1 / Math.sqrt(S) : 0;
+  return Array.from(p, (v) => Math.round(v * k * 1000) / 1000);
+}
+// L'accord (version 3) : la somme des coefficients de n photos divisée par √n reste du bruit centré réduit sans marque, la
+// marque s'y ajoute n fois ; jugée par la MÊME décision qu'une photo seule (porte de synchro, borne, écart du second).
+export function accordV3(softs, cle) {
+  const f = formeV3(cle), l = (Array.isArray(softs) ? softs : []).filter((p) => Array.isArray(p) && p.length === D_V3 && p.every(Number.isFinite));
+  if (!f || l.length < 2) return null;
+  // La synchro (signe fixe) s'additionne : Σ / √n. Les 12 octets, eux, ont des signes choisis photo par photo : on additionne
+  // les tables |Σ ± y| (combinaison non cohérente). La borne est alors celle des n × 96 coefficients mis bout à bout, avec
+  // 2^20 identifiants × 2^(12 n) choix de signes (`bits`).
+  let s0 = 0; for (const p of l) s0 += p[0]; s0 /= Math.sqrt(l.length);
+  if (!(s0 >= PORTE_SYNC_V3)) return null;
+  const T = new Float64Array(12 * 256), z = new Float64Array((D_V3 - 1) * l.length);
+  l.forEach((p, i) => { tableV3(p.slice(1), T); for (let k = 1; k < D_V3; k++) z[i * (D_V3 - 1) + k - 1] = p[k]; });
+  const d = decoderTableV3(f, T), bits = BITS_ID + 12 * l.length;
+  const lb = borneLogV3(z, d.t, bits), lb2 = borneLogV3(z, d.t2, bits);
+  return idValide(d.id) && lb <= SEUIL_LOG_V3 && lb2 > SEUIL_SECOND_V3 ? d.id : null;
 }
 
 // ── POSER ─────────────────────────────────────────────────────────────────────
@@ -1148,7 +1176,7 @@ export function lireMarqueCle(rgba, w, h, cle) {
   if (r2.etat === 'lu') return r2;
   const r1 = lireMarqueCleV1(rgba, w, h, cle);
   if (r1.etat === 'lu') return r1;
-  return { ...r2, proj: r1.proj || null, scoreV1: r1.score, borneV3: r3.borne };
+  return { ...r2, proj: r1.proj || null, scoreV1: r1.score, borneV3: r3.borne, soft3: r3.soft3 || null };
 }
 
 // ── L'API DE L'ATELIER (9 déc. 2026) ──────────────────────────────────────────
@@ -1184,6 +1212,9 @@ export function accordMarques(lectures, cle) {
   const distincts = [...new Set(lus)];
   if (distincts.length > 1) return { id: null, raison: 'contradiction' };
   if (distincts.length === 1) return { id: distincts[0], par: lus.length >= 2 ? 'deux' : 'une' };
+  // (16 déc., version 3) D'abord les coefficients de la version 3 (photo entière), additionnés.
+  const id3 = accordV3(l.map((x) => x.soft3), cle);
+  if (id3 != null) return { id: id3, par: 'combinee' };
   // (9 déc., version 2) Les coefficients de chaque photo sont en unités de bruit : leur somme divisée par √n reste du bruit
   // centré réduit sans marque, et la marque s'y ajoute n fois. Décodée et jugée par la MÊME décision (seuil ET écart).
   const f2 = formeV2(cle);

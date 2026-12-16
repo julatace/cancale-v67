@@ -11427,7 +11427,7 @@ function lireMarqueCleV1(rgba, w, h, cle) {
 // (banc : spectre moyen, corrélation croisée, statistiques DCT de photos de deux vendeurs).
 // §3 : c'est une marque d'IDENTIFICATION de ses propres photos ; elle ne rend aucune photo « différente » pour Vinted.
 
-const VERSION_MARQUE = 2;
+const VERSION_MARQUE = 3; // (16 déc. : la version 3, plus bas ; la 2 reste posable et lisible)
 const CHIPS_V2 = 64;
 const CASE_LUE_V2 = 4;
 const POIDS_SYNC_V2 = 4;
@@ -11697,21 +11697,677 @@ function lireMarqueV2(rgba, w, h, cle, { lum = null, rotations = true } = {}) {
   return { ...dernier, soft: premier && premier.soft ? premier.soft : null };
 }
 
-// ── POSER ET LIRE : LES DEUX VERSIONS ──────────────────────────────────────────
-// Pose : la version 2 (celle qui part depuis le 9 déc.) ; `version: 1` pose l'ancienne (bancs de compatibilité).
+// ══════════════════════════════════════════════════════════════════════════════
+//  LA MARQUE, VERSION 3 (16 déc. 2026, lot filigrane-irregulier — Julien : « trouve une solution parfaite irrégulière pour
+//  le filigrane », « tu es sûr que tu vas pouvoir reconnaître dans tous les cas »)
+// ══════════════════════════════════════════════════════════════════════════════
+// À QUOI ELLE SERT — ET À QUOI ELLE NE SERT PAS (§3 de CLAUDE.md) : c'est la marque d'IDENTIFICATION que VRM pose sur les
+// photos de SES paires pour les RECONNAÎTRE lui-même (vente reçue par e-mail, annonce en ligne) — rien d'autre. Elle ne
+// cherche pas à faire voir à Vinted (ni à aucun site) une photo « différente » : elle ne change ni le cadrage, ni les
+// couleurs, ni la netteté, elle ne déjoue AUCUNE détection de doublon, et la même photo marquée deux fois du même article
+// porte la même marque. Tout maquillage anti-doublon reste refusé.
+//
+// CE QUI NE VA PAS AVEC LA VERSION 2 (mesuré le 16 déc.) :
+//   · elle est PÉRIODIQUE : une tuile de G × G cases répétée sur toute la photo — son spectre (FFT du résidu) montre une
+//     grille de pics, et un œil attentif peut y voir une texture répétée ;
+//   · sur la vignette de l'e-mail de vente (150 × 210 px, JPEG), sa case (≈ 1,3 px de la vignette) est en grande partie
+//     effacée : 31/36 lues en JPEG 90, 20/36 en JPEG 70.
+//
+// LA MÉTHODE (étalement de spectre « informé », classique ; JS pur, sans IA ni clé payante — §2.9) :
+//   · UNE BANDE QUI SURVIT À LA VIGNETTE : la photo est vue comme une grille de cases dont la taille est fixée par la boîte
+//     de la vignette de Vinted (150 × 210) : case = max(largeur / 50, hauteur / 70), soit 3 px de la vignette. Chaque case
+//     porte une bosse douce (cos², aucun bord), sans motif qui se répète : la valeur de CHAQUE case est tirée de SA clé et de
+//     sa position (jamais une tuile) — le spectre n'a aucun pic, la texture ne se répète nulle part ;
+//   · 97 DIRECTIONS tirées de la clé (± 1 par case, sur TOUTE la photo) : une de synchronisation, 96 pour le mot de code ;
+//   · LE MOT DE CODE de l'identifiant (96 éléments ± 1, tiré de la clé et de l'identifiant), en 12 octets dont VRM choisit le
+//     SIGNE de chacun, photo par photo, pour s'accorder au contenu (moins d'énergie à poser) — la lecture le sait ;
+//   · LA POSE « INFORMÉE » : VRM lit la photo comme la lira la vignette (même chaîne de lecture), puis choisit la plus petite
+//     retouche qui amène chaque direction au bon signe avec une marge (le contenu de la photo ne brouille plus la lecture :
+//     on le compense au lieu de le combattre) — système linéaire résolu, vérifié par une vraie relecture ;
+//   · LE MASQUE PERCEPTUEL : la retouche va là où la photo a du grain (texture, matière), presque rien sur les aplats (fond
+//     de studio, ciel) ; le noir reste noir, le blanc reste blanc ; la retouche est répartie sur R, V, B selon leur poids dans
+//     la luminance (le plus petit changement des pixels pour un changement de luminosité donné) ;
+//   · L'AMPLITUDE s'adapte : la plus forte qui garde le PSNR ≥ CIBLE_PSNR_V3 dB (jamais plus que τ max) ;
+//   · LIRE : la photo ramenée à la grille (3 px par case), passe-haut, filtre adapté à la bosse, blanchiment (laplacien),
+//     normalisation locale (une arête franche n'emporte rien), projections, décodage au maximum de vraisemblance sur les 2^20
+//     identifiants × 2^12 signes. LA DÉCISION est une BORNE, pas une estimation : sans marque, les signes des 96 projections
+//     sont des pile-ou-face indépendants de leurs amplitudes (les directions sont tirées de la clé, pas de la photo) ; la borne
+//     de Chernoff 2^32 · inf_λ e^{−λt} Π cosh(λ|y_k|) majore la probabilité qu'un mot quelconque atteigne le score t. Lue
+//     seulement si cette borne est ≤ 10^−10 ET si le second identifiant n'est pas lui-même significatif (≥ 10^−4 : sinon
+//     deux marques mêlées ⇒ « pas su »). Une synchronisation trop faible n'est même pas décodée.
+//   · GÉOMÉTRIE : photo entière (et les arrondis de la vignette, ± ½ px par axe), quarts de tour, miroir ; puis recadrages
+//     (0 à 12 %, et un carré pris dans une photo 3:4) retrouvés par la synchronisation.
+// La version 3 est lue d'abord ; sans lecture, la version 2 puis la version 1 (les photos déjà marquées restent lisibles).
+// Mesures : scripts/audit-filigrane-v3.cjs (spectre, vignette JPEG 90/80/70, témoins, invisibilité, compatibilité).
+
+const NC_V3 = 50;               // cases sur la largeur de la boîte de la vignette (150 px ⇒ 3 px par case)
+const BOITE_V3 = 1.4;           // 210 / 150
+const R_V3 = 3;                 // px de lecture par case
+const K_V3 = 96;                // éléments du mot de code (12 octets)
+const D_V3 = K_V3 + 1;                 // + la synchronisation
+const P_V3 = 128;                      // grille absolue des directions (cases)
+const TAU_MIN_V3 = 0.1, TAU_MAX_V3 = 0.45, TAU_SYNC_V3 = 3;
+const CIBLE_PSNR_V3 = 43;
+const PSNR_PLANCHER_V3 = 42.2;  // jamais sous ce PSNR réel (garde : ≥ 42 dB)
+const SOMBRE_V3 = 64, BANDES_V3 = 4, DERIVE_V3 = 0.03, ATT_SOMBRE_V3 = 0.5;  // poids d'une case des ombres  // zone sombre (luminance), dérive moyenne visée (niveaux, vers le sombre)       // la pose vise ce PSNR (garde de Julien : ≥ 42 dB)
+const SEUIL_LOG_V3 = -10;       // borne de fausse lecture par décodage : 10^−10
+const SEUIL_SECOND_V3 = -4;     // le second identifiant ne doit pas être significatif
+const PORTE_SYNC_V3 = 1.5;      // synchronisation (en écarts-types) sous laquelle on ne décode pas
+const WC_V3 = [0.669, 1.313, 0.255];   // ΔR, ΔV, ΔB pour ΔY = 1 (poids de la luminance / leur norme²)
+const MSE_WC_V3 = (WC_V3[0] * WC_V3[0] + WC_V3[1] * WC_V3[1] + WC_V3[2] * WC_V3[2]) / 3;
+
+const _formesV3 = new Map();
+function formeV3(cle) {
+  if (!cleValide(cle)) return null;
+  if (_formesV3.has(cle)) return _formesV3.get(cle);
+  const r = hasard(motsCle(cle, 'forme-v3'));
+  const ox = r(), oy = r();
+  const s = motsCle(cle, 'directions-v3');
+  // Les 97 directions sur la grille absolue P × P (± 1, une par case) : un mélange de la clé, de la direction et de la case.
+  const pat = new Int8Array(D_V3 * P_V3 * P_V3);
+  for (let d = 0; d < D_V3; d++) {
+    const hd = fmix((s[d & 3] ^ Math.imul(d + 1, 0x9E3779B1)) >>> 0);
+    for (let j = 0; j < P_V3; j++) {
+      const hj = fmix((hd ^ Math.imul(j + 1, 0x85EBCA77)) >>> 0);
+      for (let i = 0; i < P_V3; i += 32) {
+        const h = fmix((hj ^ Math.imul(i + 1, 0xC2B2AE3D) ^ s[(d + 1) & 3]) >>> 0);
+        for (let b = 0; b < 32; b++) pat[(d * P_V3 + j) * P_V3 + i + b] = (h >>> b) & 1 ? 1 : -1;
+      }
+    }
+  }
+  const f = { version: 3, ox, oy, pat, code: motsCle(cle, 'code-v3') };
+  if (_formesV3.size > 4) _formesV3.clear();
+  _formesV3.set(cle, f);
+  return f;
+}
+// Le mot de code (96 éléments, trois mots de 32 bits) d'un identifiant.
+function motsV3(c, id) {
+  const a = fmix((fmix((id ^ c[0]) >>> 0) + c[1]) >>> 0);
+  const b = fmix(((a + c[2]) ^ Math.imul(id, 0x9E3779B1)) >>> 0);
+  const d = fmix(((b ^ c[3]) + Math.imul(id, 0x85EBCA77)) >>> 0);
+  return [a, b, d];
+}
+const bitV3 = (m, k) => ((m[k >> 5] >>> (k & 31)) & 1 ? 1 : -1);
+
+// ── LA CHAÎNE DE LECTURE (la MÊME pour poser et pour lire) ─────────────────────
+// Taille d'une case (px de l'image) d'une photo entière.
+const caseV3 = (w, h) => Math.max(w / NC_V3, h / (BOITE_V3 * NC_V3));
+// Rééchantillonnage À ÉCHELLE EXACTE (aucun étirement par arrondi) : moyenne de surface en réduction, bilinéaire sinon.
+function axeV3(n, k) {
+  const N = Math.floor(n * k + 1e-9), idx = [], wts = [];
+  if (k < 1) {
+    const pas = 1 / k;
+    for (let X = 0; X < N; X++) {
+      const a = X * pas, b = a + pas, i0 = Math.floor(a), i1 = Math.min(n, Math.ceil(b)), ii = [], ww = [];
+      for (let i = i0; i < i1; i++) { const p = Math.min(b, i + 1) - Math.max(a, i); if (p > 0) { ii.push(Math.min(n - 1, i)); ww.push(p / pas); } }
+      idx.push(ii); wts.push(ww);
+    }
+  } else {
+    for (let X = 0; X < N; X++) {
+      let s = (X + 0.5) / k - 0.5; if (s < 0) s = 0; if (s > n - 1) s = n - 1;
+      const i0 = Math.floor(s), i1 = Math.min(n - 1, i0 + 1), f = s - i0;
+      idx.push([i0, i1]); wts.push([1 - f, f]);
+    }
+  }
+  return { N, idx, wts };
+}
+function grilleV3(L, w, h, kx, ky) {
+  const ax = axeV3(w, kx), ay = axeV3(h, ky), W = ax.N, H = ay.N;
+  if (W < 8 || H < 8) return null;
+  const t = new Float32Array(h * W);
+  for (let y = 0; y < h; y++) { const o = y * w, oo = y * W;
+    for (let X = 0; X < W; X++) { const ii = ax.idx[X], ww = ax.wts[X]; let s = 0; for (let q = 0; q < ii.length; q++) s += L[o + ii[q]] * ww[q]; t[oo + X] = s; } }
+  const g = new Float32Array(H * W);
+  for (let Y = 0; Y < H; Y++) { const ii = ay.idx[Y], ww = ay.wts[Y], oo = Y * W;
+    for (let q = 0; q < ii.length; q++) { const o = ii[q] * W, p = ww[q]; for (let X = 0; X < W; X++) g[oo + X] += t[o + X] * p; } }
+  return { g, W, H };
+}
+// Boîte de rayon r, bords répliqués, sur un axe.
+function boiteV3(a, W, H, r, axe) {
+  const out = new Float32Array(W * H), d = 2 * r + 1;
+  if (!axe) {
+    for (let y = 0; y < H; y++) { const o = y * W; let s = 0;
+      for (let i = -r; i <= r; i++) s += a[o + (i < 0 ? 0 : i >= W ? W - 1 : i)];
+      for (let x = 0; x < W; x++) { out[o + x] = s / d; const p = x + r + 1, q = x - r; s += a[o + (p >= W ? W - 1 : p)] - a[o + (q < 0 ? 0 : q)]; } }
+  } else {
+    const s = new Float64Array(W);
+    for (let i = -r; i <= r; i++) { const o = (i < 0 ? 0 : i >= H ? H - 1 : i) * W; for (let x = 0; x < W; x++) s[x] += a[o + x]; }
+    for (let y = 0; y < H; y++) { const o = y * W, p = (y + r + 1 >= H ? H - 1 : y + r + 1) * W, q = (y - r < 0 ? 0 : y - r) * W;
+      for (let x = 0; x < W; x++) { out[o + x] = s[x] / d; s[x] += a[p + x] - a[q + x]; } }
+  }
+  return out;
+}
+const flou3V3 = (a, W, H, r) => { for (let k = 0; k < 3; k++) a = boiteV3(boiteV3(a, W, H, r, 0), W, H, r, 1); return a; };
+// Passe-haut, filtre adapté à la bosse, énergie locale. Rend { M, loc }.
+function carteV3(g, W, H) {
+  const R = R_V3, b = flou3V3(g, W, H, Math.round(1.5 * R - 0.01)), hp = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) { let v = g[i] - b[i]; hp[i] = v > 40 ? 40 : v < -40 ? -40 : v; }
+  const k = []; let ks = 0; for (let t = -R + 1; t < R; t++) { const v = Math.cos(Math.PI * t / R / 2) ** 2; k.push(v); ks += v; }
+  for (let i = 0; i < k.length; i++) k[i] /= ks;
+  const c = R - 1, t1 = new Float32Array(W * H), M = new Float32Array(W * H);
+  const nk = k.length;
+  for (let y = 0; y < H; y++) { const o = y * W;
+    for (let x = 0; x < W; x++) { let s = 0;
+      if (x >= c && x + nk - c <= W) { const b0 = o + x - c; for (let q = 0; q < nk; q++) s += hp[b0 + q] * k[q]; }
+      else for (let q = 0; q < nk; q++) { const xx = x + q - c; if (xx >= 0 && xx < W) s += hp[o + xx] * k[q]; }
+      t1[o + x] = s; } }
+  for (let y = 0; y < H; y++) { const o = y * W;
+    if (y >= c && y + nk - c <= H) { for (let x = 0; x < W; x++) { let s = 0, b0 = (y - c) * W + x; for (let q = 0; q < nk; q++, b0 += W) s += t1[b0] * k[q]; M[o + x] = s; } }
+    else for (let x = 0; x < W; x++) { let s = 0; for (let q = 0; q < nk; q++) { const yy = y + q - c; if (yy >= 0 && yy < H) s += t1[yy * W + x] * k[q]; } M[o + x] = s; } }
+  const e = new Float32Array(W * H); for (let i = 0; i < W * H; i++) e[i] = hp[i] * hp[i];
+  const l = flou3V3(e, W, H, R); for (let i = 0; i < W * H; i++) l[i] = Math.sqrt(Math.max(0, l[i]));
+  return { M, loc: l, W, H };
+}
+function bilinV3(a, W, H, y, x) {
+  let y0 = Math.floor(y), x0 = Math.floor(x); if (y0 < 0) y0 = 0; if (y0 > H - 2) y0 = H - 2; if (x0 < 0) x0 = 0; if (x0 > W - 2) x0 = W - 2;
+  let fy = y - y0, fx = x - x0; fy = fy < 0 ? 0 : fy > 1 ? 1 : fy; fx = fx < 0 ? 0 : fx > 1 ? 1 : fx;
+  const o = y0 * W + x0;
+  return a[o] * (1 - fx) * (1 - fy) + a[o + 1] * fx * (1 - fy) + a[o + W] * (1 - fx) * fy + a[o + W + 1] * fx * fy;
+}
+// Les valeurs des cases à la phase (phx, phy) (en cases) : blanchies, normalisées. Rend { c, om, mm, nw, nh }.
+function casesV3(carte, phx, phy) {
+  const { M, loc, W, H } = carte, R = R_V3;
+  const nw = Math.floor(W / R - phx) - 2, nh = Math.floor(H / R - phy) - 2;
+  if (nw < 8 || nh < 8) return null;
+  const n = nw * nh, c0 = new Float64Array(n), mm = new Float64Array(n);
+  for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) {
+    const y = (j + 1 + phy) * R, x = (i + 1 + phx) * R;
+    c0[j * nw + i] = bilinV3(M, W, H, y, x);
+    const l = bilinV3(loc, W, H, y, x) / 6; mm[j * nw + i] = Math.min(1.5, Math.sqrt(Math.max(0, l)));
+  }
+  const c = new Float64Array(n);
+  for (let j = 0; j < nh; j++) { const jm = (j > 0 ? j - 1 : 0) * nw, jp = (j < nh - 1 ? j + 1 : nh - 1) * nw, o = j * nw;
+    for (let i = 0; i < nw; i++) { const im = i > 0 ? i - 1 : 0, ip = i < nw - 1 ? i + 1 : nw - 1;
+      c[o + i] = c0[o + i] - 0.25 * (c0[jm + i] + c0[jp + i] + c0[o + im] + c0[o + ip]); } }
+  let g = 0; for (let q = 0; q < n; q++) g += c[q] * c[q]; g = Math.sqrt(g / n);
+  const plancher = Math.max(0.3 * g, 2), om = new Float64Array(n), c2 = new Float64Array(n);
+  for (let q = 0; q < n; q++) c2[q] = c[q] * c[q];
+  for (let j = 0; j < nh; j++) { const r0 = (j > 0 ? j - 1 : 0) * nw, r2 = (j < nh - 1 ? j + 1 : nh - 1) * nw, r1 = j * nw;
+    for (let i = 0; i < nw; i++) { const a0 = i > 0 ? i - 1 : 0, a2 = i < nw - 1 ? i + 1 : nw - 1;
+      const e = c2[r0 + a0] + c2[r0 + i] + c2[r0 + a2] + c2[r1 + a0] + c2[r1 + i] + c2[r1 + a2] + c2[r2 + a0] + c2[r2 + i] + c2[r2 + a2];
+      om[r1 + i] = mm[r1 + i] / (Math.sqrt(e / 9) + plancher); } }
+  for (let q = 0; q < n; q++) c[q] *= om[q];
+  return { c, om, mm, nw, nh };
+}
+// Les 97 projections des cases, la case locale (i, j) étant la case absolue (i + 1 + si, j + 1 + sj).
+function projectionsV3(f, cs, si = 0, sj = 0, d0 = 0, d1 = D_V3) {
+  const { c, nw, nh } = cs, out = new Float64Array(D_V3);
+  for (let d = d0; d < d1; d++) {
+    let s = 0;
+    for (let j = 0; j < nh; j++) {
+      const aj = j + 1 + sj; if (aj < 0 || aj >= P_V3) continue;
+      const o = (d * P_V3 + aj) * P_V3 + 1 + si;
+      for (let i = 0; i < nw; i++) { const ai = i + 1 + si; if (ai >= 0 && ai < P_V3) s += f.pat[o + i] * c[j * nw + i]; }
+    }
+    out[d] = s;
+  }
+  return out;
+}
+
+// ── DÉCIDER ───────────────────────────────────────────────────────────────────
+// log10 de la borne 2^32 · inf_λ e^{−λt} Π cosh(λ|y_k|) (signes de pile-ou-face sans marque).
+function borneLogV3(y, t, bits = 32) {
+  if (!(t > 0)) return 0;
+  const a = Array.from(y, Math.abs); let m = 0; for (const v of a) m += v; m /= a.length || 1;
+  if (!(m > 0)) return 0;
+  const f = (lam) => { let s = -lam * t; for (const v of a) { const x = lam * v; s += x + Math.log1p(Math.exp(-2 * x)) - Math.LN2; } return s; };
+  let lo = Math.log(1e-3 / m), hi = Math.log(1e4 / m);
+  for (let it = 0; it < 60; it++) { const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if (f(Math.exp(m1)) < f(Math.exp(m2))) hi = m2; else lo = m1; }
+  const v = Math.min(0, f(Math.exp((lo + hi) / 2)));
+  return (v + bits * Math.LN2) / Math.LN10;
+}
+// Le meilleur identifiant (et le second) pour les 96 coefficients `y` : score = Σ_octets |Σ c·y|.
+// La table d'un octet : |Σ ± y| pour chacune des 256 valeurs (le signe de l'octet est choisi à la pose, photo par photo).
+function tableV3(y, T = new Float64Array(12 * 256)) {
+  for (let t = 0; t < 12; t++) for (let b = 0; b < 256; b++) { let s = 0; for (let j = 0; j < 8; j++) s += ((b >>> j) & 1 ? 1 : -1) * y[8 * t + j]; T[t * 256 + b] += s < 0 ? -s : s; }
+  return T;
+}
+function decoderV3(f, y) { return decoderTableV3(f, tableV3(y)); }
+function decoderTableV3(f, T) {
+  const [c0, c1, c2, c3] = f.code, lim = 1 << BITS_ID;
+  let best = -1, best2 = -1, bid = 0;
+  for (let id = 1; id < lim; id++) {
+    const a = fmix((fmix((id ^ c0) >>> 0) + c1) >>> 0);
+    const b = fmix(((a + c2) ^ Math.imul(id, 0x9E3779B1)) >>> 0);
+    const d = fmix(((b ^ c3) + Math.imul(id, 0x85EBCA77)) >>> 0);
+    const s = T[a & 255] + T[256 + ((a >>> 8) & 255)] + T[512 + ((a >>> 16) & 255)] + T[768 + (a >>> 24)]
+      + T[1024 + (b & 255)] + T[1280 + ((b >>> 8) & 255)] + T[1536 + ((b >>> 16) & 255)] + T[1792 + (b >>> 24)]
+      + T[2048 + (d & 255)] + T[2304 + ((d >>> 8) & 255)] + T[2560 + ((d >>> 16) & 255)] + T[2816 + (d >>> 24)];
+    if (s > best) { best2 = best; best = s; bid = id; } else if (s > best2) best2 = s;
+  }
+  return { id: bid, t: best, t2: best2 };
+}
+// Juge une géométrie : rend null (porte fermée) ou { etat, id?, borne, second, sync }.
+function jugerV3(f, cs, si, sj) {
+  const p0 = projectionsV3(f, cs, si, sj, 0, 1)[0];
+  let S = 0; for (let q = 0; q < cs.c.length; q++) S += cs.c[q] * cs.c[q];
+  const sync = S > 0 ? p0 / Math.sqrt(S) : 0;
+  if (!(sync >= PORTE_SYNC_V3)) return { etat: 'rien', sync, borne: 0 };
+  const p = projectionsV3(f, cs, si, sj, 1, D_V3), y = p.subarray(1);
+  const d = decoderV3(f, y), lb = borneLogV3(y, d.t), lb2 = borneLogV3(y, d.t2);
+  const r = { sync: Math.round(sync * 100) / 100, borne: Math.round(lb * 10) / 10, second: Math.round(lb2 * 10) / 10, version: 3 };
+  return idValide(d.id) && lb <= SEUIL_LOG_V3 && lb2 > SEUIL_SECOND_V3 ? { etat: 'lu', id: d.id, ...r } : { etat: 'rien', ...r };
+}
+
+// ── LA COUCHE FINE (pleine taille : recadrages) ───────────────────────────────
+// La couche « vignette » (ci-dessus) est posée en compensant le contenu de la photo ENTIÈRE : recadrée, une partie de ce
+// contenu revient et la brouille (mesuré : recadrage de 2 % lu 4 fois sur 8, de 5 % 1 fois sur 8). Une seconde couche, trois
+// fois plus fine (une case = ⅓ case de la vignette, sur la MÊME grille), porte le même mot de code SANS compensation : elle
+// disparaît dans la vignette (rien n'y gêne), mais à pleine taille elle compte neuf fois plus de cases et se lit sur
+// n'importe quelle partie de la photo. Ses directions sont, elles aussi, tirées de la clé case par case (aucune tuile) ; sa
+// synchronisation est le produit de deux suites de la clé (une par axe) : le décalage d'un recadrage se cherche alors axe par
+// axe (rapide), son spectre reste plat. Son amplitude suit le grain (masque perceptuel), presque rien sur les aplats.
+const FIN_V3 = 3;                // cases fines par case de la vignette (par côté)
+const PF_V3 = 256;                      // grille absolue des directions fines
+const AMP_FIN_V3 = 1, SYNC_FIN_V3 = 0.45, CASE_FIN_MIN_V3 = 2.2;
+const PLANCHER_FIN_V3 = 1, DIV_FIN_V3 = 8;
+const RELECTURE_V3 = true;
+const DECALAGE_FIN_V3 = 30;
+function finV3(f) {
+  if (f.fin) return f.fin;
+  const s = f.mots || f.code, n = PF_V3 * PF_V3, pat = new Int8Array(K_V3 * n), s1 = new Int8Array(PF_V3), s2 = new Int8Array(PF_V3);
+  for (let d = 0; d < K_V3; d++) {
+    const hd = fmix((s[d & 3] ^ Math.imul(d + 7, 0x27D4EB2F) ^ 0x5F1A) >>> 0);
+    for (let j = 0; j < PF_V3; j++) {
+      const hj = fmix((hd ^ Math.imul(j + 1, 0x165667B1)) >>> 0);
+      for (let i = 0; i < PF_V3; i += 32) { const h = fmix((hj ^ Math.imul(i + 1, 0xD3A2646C) ^ s[(d + 2) & 3]) >>> 0); for (let b = 0; b < 32; b++) pat[d * n + j * PF_V3 + i + b] = (h >>> b) & 1 ? 1 : -1; }
+    }
+  }
+  for (let i = 0; i < PF_V3; i += 32) { const a = fmix((s[1] ^ Math.imul(i + 3, 0x9E3779B1) ^ 0xA11CE) >>> 0), b = fmix((s[2] ^ Math.imul(i + 5, 0x85EBCA77) ^ 0xB0B) >>> 0);
+    for (let q = 0; q < 32; q++) { s1[i + q] = (a >>> q) & 1 ? 1 : -1; s2[i + q] = (b >>> q) & 1 ? 1 : -1; } }
+  f.fin = { pat, s1, s2 };
+  return f.fin;
+}
+// Les 97 projections fines ; la case locale (i, j) est la case absolue (i + 1 + si, j + 1 + sj), rangée en (i + 2 + si).
+function projectionsFinV3(fin, cs, si, sj, avecDonnees = true) {
+  const { c, nw, nh } = cs, n = PF_V3 * PF_V3, out = new Float64Array(D_V3);
+  let s0 = 0;
+  for (let j = 0; j < nh; j++) { const aj = j + 2 + sj; if (aj < 0 || aj >= PF_V3) continue; const b = fin.s2[aj]; let r = 0;
+    for (let i = 0; i < nw; i++) { const ai = i + 2 + si; if (ai >= 0 && ai < PF_V3) r += fin.s1[ai] * c[j * nw + i]; } s0 += b * r; }
+  out[0] = s0;
+  if (avecDonnees) for (let d = 0; d < K_V3; d++) { let s = 0; const od = d * n;
+    for (let j = 0; j < nh; j++) { const aj = j + 2 + sj; if (aj < 0 || aj >= PF_V3) continue; const o = od + aj * PF_V3 + 2 + si;
+      for (let i = 0; i < nw; i++) { const ai = i + 2 + si; if (ai >= 0 && ai < PF_V3) s += fin.pat[o + i] * c[j * nw + i]; } }
+    out[1 + d] = s; }
+  return out;
+}
+// Le décodeur de la couche fine : ses signes ne sont pas choisis à la pose (aucune compensation), le score est donc la somme
+// SIGNÉE Σ c·y — 2^20 mots possibles (et non 2^32).
+function decoderFinV3(f, y) {
+  const T = new Float64Array(12 * 256);
+  for (let t = 0; t < 12; t++) for (let b = 0; b < 256; b++) { let s = 0; for (let j = 0; j < 8; j++) s += ((b >>> j) & 1 ? 1 : -1) * y[8 * t + j]; T[t * 256 + b] = s; }
+  const [c0, c1, c2, c3] = f.code, lim = 1 << BITS_ID;
+  let best = -Infinity, best2 = -Infinity, bid = 0;
+  for (let id = 1; id < lim; id++) {
+    const a = fmix((fmix((id ^ c0) >>> 0) + c1) >>> 0);
+    const b = fmix(((a + c2) ^ Math.imul(id, 0x9E3779B1)) >>> 0);
+    const d = fmix(((b ^ c3) + Math.imul(id, 0x85EBCA77)) >>> 0);
+    const s = T[a & 255] + T[256 + ((a >>> 8) & 255)] + T[512 + ((a >>> 16) & 255)] + T[768 + (a >>> 24)]
+      + T[1024 + (b & 255)] + T[1280 + ((b >>> 8) & 255)] + T[1536 + ((b >>> 16) & 255)] + T[1792 + (b >>> 24)]
+      + T[2048 + (d & 255)] + T[2304 + ((d >>> 8) & 255)] + T[2560 + ((d >>> 16) & 255)] + T[2816 + (d >>> 24)];
+    if (s > best) { best2 = best; best = s; bid = id; } else if (s > best2) best2 = s;
+  }
+  return { id: bid, t: best, t2: best2 };
+}
+function jugerFinV3(f, cs, si, sj) {
+  const fin = finV3(f), p = projectionsFinV3(fin, cs, si, sj);
+  let S = 0; for (let q = 0; q < cs.c.length; q++) S += cs.c[q] * cs.c[q];
+  const sync = S > 0 ? p[0] / Math.sqrt(S) : 0;
+  if (!(sync >= PORTE_SYNC_V3)) return { etat: 'rien', sync, borne: 0, couche: 'fine' };
+  const y = p.subarray(1), d = decoderFinV3(f, y), lb = borneLogV3(y, d.t, BITS_ID), lb2 = borneLogV3(y, d.t2, BITS_ID);
+  const r = { sync: Math.round(sync * 100) / 100, borne: Math.round(lb * 10) / 10, second: Math.round(lb2 * 10) / 10, version: 3, couche: 'fine' };
+  return idValide(d.id) && lb <= SEUIL_LOG_V3 && lb2 > SEUIL_SECOND_V3 ? { etat: 'lu', id: d.id, ...r } : { etat: 'rien', ...r };
+}
+// Lire la couche fine d'une luminance entière (géométrie connue : case fine `cf` px, phase de la clé).
+function lireFinEntiereV3(f, L, w, h, cf) {
+  if (!(cf >= CASE_FIN_MIN_V3)) return null;
+  const gr = grilleV3(L, w, h, R_V3 / cf, R_V3 / cf); if (!gr) return null;
+  const cs = casesV3(carteV3(gr.g, gr.W, gr.H), FIN_V3 * f.ox, FIN_V3 * f.oy); if (!cs) return null;
+  return jugerFinV3(f, cs, 0, 0);
+}
+// Chercher un recadrage par la couche fine : échelles × phases × décalages (la synchronisation, axe par axe).
+function chercherFinV3(f, L, w, h) {
+  // La case d'une photo recadrée (bords rognés, ou un carré pris dans le portrait) suit le côté qui la bornait : `caseV3`.
+  const fin = finV3(f), refs = [caseV3(w, h)], cands = [];
+  const D = DECALAGE_FIN_V3, nd = D + 2;
+  for (const e of ECHELLES_V3) for (const ref of refs) {
+    const cf = ref * e / FIN_V3; if (!(cf >= CASE_FIN_MIN_V3)) continue;
+    const gr = grilleV3(L, w, h, R_V3 / cf, R_V3 / cf); if (!gr) continue;
+    const carte = carteV3(gr.g, gr.W, gr.H);
+    for (let py = 0; py < R_V3; py++) for (let px = 0; px < R_V3; px++) {
+      const cs = casesV3(carte, px / R_V3, py / R_V3); if (!cs) continue;
+      const { c, nw, nh } = cs; let S = 0; for (let q = 0; q < c.length; q++) S += c[q] * c[q]; const sS = Math.sqrt(S) || 1;
+      // R[dx][j] = Σ_i c(i, j) · s1(i + 2 + dx), puis C(dx, dy) = Σ_j s2(j + 2 + dy) · R[dx][j].
+      const Rr = new Float64Array(nd * nh);
+      for (let dx = -1; dx <= D; dx++) for (let j = 0; j < nh; j++) { let r = 0; const o = j * nw;
+        for (let i = 0; i < nw; i++) { const ai = i + 2 + dx; if (ai < PF_V3) r += fin.s1[ai] * c[o + i]; } Rr[(dx + 1) * nh + j] = r; }
+      for (let dx = -1; dx <= D; dx++) for (let dy = -1; dy <= D; dy++) { let s = 0; const o = (dx + 1) * nh;
+        for (let j = 0; j < nh; j++) { const aj = j + 2 + dy; if (aj < PF_V3) s += fin.s2[aj] * Rr[o + j]; }
+        const z = s / sS; if (z >= 4.5) cands.push({ z, cs, si: dx, sj: dy, e }); }
+    }
+  }
+  cands.sort((a, b) => b.z - a.z);
+  return cands.slice(0, 4);
+}
+// POSER la couche fine (avant la couche vignette, qui la compte alors comme du contenu). Rend son MSE (par canal).
+function champFinV3(L, w, h, f, mot, cp) {
+  const fin = finV3(f), cf = cp / FIN_V3, k = R_V3 / cf;
+  if (!(cf >= CASE_FIN_MIN_V3)) return null;
+  const gr = grilleV3(L, w, h, k, k); if (!gr) return null;
+  const carte = carteV3(gr.g, gr.W, gr.H);
+  // Les valeurs des cases fines (absolues a = −1 … ; rangées en a + 1) : masque × (synchronisation + mot de code).
+  const NW = Math.ceil(w / cf) + 4, NH = Math.ceil(h / cf) + 4, v = new Float64Array(NW * NH), n = PF_V3 * PF_V3;
+  const ch = []; for (let q = 0; q < K_V3; q++) ch.push(bitV3(mot, q) / Math.sqrt(K_V3));
+  const ofx = FIN_V3 * f.ox, ofy = FIN_V3 * f.oy;
+  for (let b = 0; b < NH && b + 1 < PF_V3; b++) for (let a = 0; a < NW && a + 1 < PF_V3; a++) {
+    // centre de la case absolue (a − 1, b − 1) sur la grille de lecture
+    const X = (a - 1 + ofx) * R_V3, Y = (b - 1 + ofy) * R_V3;
+    const loc = X >= 0 && Y >= 0 && X < gr.W && Y < gr.H ? bilinV3(carte.loc, gr.W, gr.H, Y, X) : 0;
+    const m = Math.min(1.5, PLANCHER_FIN_V3 + loc / DIV_FIN_V3);
+    if (!(m > 0.02)) continue;
+    let s = SYNC_FIN_V3 * fin.s1[a] * fin.s2[b]; const o = b * PF_V3 + a;
+    for (let q = 0; q < K_V3; q++) s += ch[q] * fin.pat[q * n + o];
+    v[b * NW + a] = AMP_FIN_V3 * m * s;
+  }
+  const ix = new Int32Array(w), fx = new Float64Array(w), iy = new Int32Array(h), fy = new Float64Array(h);
+  for (let x = 0; x < w; x++) { const u = x / cf - ofx + 1; const i = Math.floor(u); ix[x] = i; fx[x] = Math.sin(Math.PI * (u - i) / 2) ** 2; }
+  for (let y = 0; y < h; y++) { const u = y / cf - ofy + 1; const i = Math.floor(u); iy[y] = i; fy[y] = Math.sin(Math.PI * (u - i) / 2) ** 2; }
+  // Le champ au pixel (en luminance) et ce qu'il coûterait (MSE par canal, avant les bornes).
+  const champ = new Float32Array(w * h); let e2 = 0;
+  for (let y = 0; y < h; y++) { const b = iy[y], gy = fy[y]; if (b < 0 || b + 1 >= NH) continue;
+    for (let x = 0; x < w; x++) { const a = ix[x], gx = fx[x]; if (a < 0 || a + 1 >= NW) continue;
+      const o = b * NW + a, d = (v[o] * (1 - gx) + v[o + 1] * gx) * (1 - gy) + (v[o + NW] * (1 - gx) + v[o + NW + 1] * gx) * gy;
+      champ[y * w + x] = d; e2 += d * d; } }
+  return { champ, mse: e2 / (w * h) * MSE_WC_V3 };
+}
+
+// ── LIRE ──────────────────────────────────────────────────────────────────────
+const ECHELLES_V3 = Array.from({ length: 17 }, (_, i) => 1 / (1 - i * 0.0075));
+const DECALAGE_MAX_V3 = 24;
+// `opts.recadrage` : chercher aussi les recadrages (par défaut oui) ; `opts.rotations` : quarts de tour et miroir.
+function lireMarqueV3(rgba, w, h, cle, { lum = null, recadrage = true, rotations = true } = {}) {
+  const f = formeV3(cle);
+  if (!f || !rgba || !(w > 0) || !(h > 0)) return { etat: 'rien', version: 3 };
+  const L = lum || luminance(rgba, w, h);
+  let meilleur = { etat: 'rien', borne: 0, version: 3 }, n = 0, soft3 = null;
+  const garder = (r) => { if (r && r.etat !== 'lu' && r.borne < meilleur.borne) meilleur = r; };
+  const entiere = (g, gw, gh, extra) => {
+    const cp = caseV3(gw, gh);
+    for (const [ax, ay] of [[1, 1], [1, 1 - 0.5 / gh], [1, 1 + 0.5 / gh], [1 - 0.5 / gw, 1], [1 + 0.5 / gw, 1]]) {
+      const gr = grilleV3(g, gw, gh, R_V3 / cp * ax, R_V3 / cp * ay); if (!gr) continue;
+      const cs = casesV3(carteV3(gr.g, gr.W, gr.H), f.ox, f.oy); if (!cs) continue;
+      if (!soft3) soft3 = softV3(f, cs);
+      const r = jugerV3(f, cs, 0, 0); n++;
+      if (r.etat === 'lu') return { ...r, ...extra };
+      garder(r);
+    }
+    return null;
+  };
+  let r = entiere(L, w, h, { geometrie: 'entiere' }); if (r) return r;
+  if (rotations) for (const [q, mir] of [[1, false], [2, false], [3, false], [0, true]]) {
+    const t = tourner(L, w, h, q, mir);
+    r = entiere(t.gris, t.w, t.h, { geometrie: 'entiere', tour: q, miroir: mir }); if (r) return r;
+  }
+  // La couche fine, photo entière (à pleine taille), puis les recadrages.
+  const cf = caseV3(w, h) / FIN_V3;
+  r = lireFinEntiereV3(f, L, w, h, cf); n++;
+  if (r && r.etat === 'lu') return { ...r, geometrie: 'entiere' };
+  garder(r);
+  if (recadrage) for (const k of chercherFinV3(f, L, w, h)) {
+    const rr = jugerFinV3(f, k.cs, k.si, k.sj); n++;
+    if (rr.etat === 'lu') return { ...rr, geometrie: 'recadree', echelle: k.e };
+    garder(rr);
+  }
+  return { ...meilleur, essais: n, soft3 };
+}
+// Les coefficients de la géométrie nominale (photo entière, sans tour), en unités de bruit (synchro + 96) : l'ACCORD de
+// plusieurs photos d'une même annonce les additionne (`accordMarques`) quand aucune ne se lit seule.
+function softV3(f, cs) {
+  let S = 0; for (let q = 0; q < cs.c.length; q++) S += cs.c[q] * cs.c[q];
+  const p = projectionsV3(f, cs), k = S > 0 ? 1 / Math.sqrt(S) : 0;
+  return Array.from(p, (v) => Math.round(v * k * 1000) / 1000);
+}
+// L'accord (version 3) : la somme des coefficients de n photos divisée par √n reste du bruit centré réduit sans marque, la
+// marque s'y ajoute n fois ; jugée par la MÊME décision qu'une photo seule (porte de synchro, borne, écart du second).
+function accordV3(softs, cle) {
+  const f = formeV3(cle), l = (Array.isArray(softs) ? softs : []).filter((p) => Array.isArray(p) && p.length === D_V3 && p.every(Number.isFinite));
+  if (!f || l.length < 2) return null;
+  // La synchro (signe fixe) s'additionne : Σ / √n. Les 12 octets, eux, ont des signes choisis photo par photo : on additionne
+  // les tables |Σ ± y| (combinaison non cohérente). La borne est alors celle des n × 96 coefficients mis bout à bout, avec
+  // 2^20 identifiants × 2^(12 n) choix de signes (`bits`).
+  let s0 = 0; for (const p of l) s0 += p[0]; s0 /= Math.sqrt(l.length);
+  if (!(s0 >= PORTE_SYNC_V3)) return null;
+  const T = new Float64Array(12 * 256), z = new Float64Array((D_V3 - 1) * l.length);
+  l.forEach((p, i) => { tableV3(p.slice(1), T); for (let k = 1; k < D_V3; k++) z[i * (D_V3 - 1) + k - 1] = p[k]; });
+  const d = decoderTableV3(f, T), bits = BITS_ID + 12 * l.length;
+  const lb = borneLogV3(z, d.t, bits), lb2 = borneLogV3(z, d.t2, bits);
+  return idValide(d.id) && lb <= SEUIL_LOG_V3 && lb2 > SEUIL_SECOND_V3 ? d.id : null;
+}
+
+// ── POSER ─────────────────────────────────────────────────────────────────────
+// Résout A x = b (Gauss avec pivot partiel), A n × n (Float64Array), modifiés.
+function resoudreV3(A, b, n) {
+  for (let k = 0; k < n; k++) {
+    let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(A[i * n + k]) > Math.abs(A[p * n + k])) p = i;
+    if (p !== k) { for (let j = 0; j < n; j++) { const t = A[k * n + j]; A[k * n + j] = A[p * n + j]; A[p * n + j] = t; } const t = b[k]; b[k] = b[p]; b[p] = t; }
+    const piv = A[k * n + k] || 1e-12;
+    for (let i = k + 1; i < n; i++) { const m = A[i * n + k] / piv; if (!m) continue; for (let j = k; j < n; j++) A[i * n + j] -= m * A[k * n + j]; b[i] -= m * b[k]; }
+  }
+  const x = new Float64Array(n);
+  for (let k = n - 1; k >= 0; k--) { let s = b[k]; for (let j = k + 1; j < n; j++) s -= A[k * n + j] * x[j]; x[k] = s / (A[k * n + k] || 1e-12); }
+  return x;
+}
+// POSER (version 3) : `rgba` modifié EN PLACE. Rend true si la marque est posée (et `info` si demandé).
+function poserMarqueV3(rgba, w, h, { cle, id, cible = CIBLE_PSNR_V3, info = null } = {}) {
+  const f = formeV3(cle);
+  if (!f || !idValide(id) || !(w > 0) || !(h > 0) || !rgba || rgba.length < w * h * 4) return false;
+  const cp = caseV3(w, h), k = R_V3 / cp;
+  // La borne « le noir reste noir, le blanc reste blanc » (par pixel, en luminance), sur la photo d'ORIGINE.
+  const borne = new Float32Array(w * h), i0 = 1 / WC_V3[0], i1 = 1 / WC_V3[1], i2 = 1 / WC_V3[2];
+  for (let i = 0, o = 0; i < w * h; i++, o += 4) {
+    const r = rgba[o], g = rgba[o + 1], bl = rgba[o + 2];
+    let b = (r < 255 - r ? r : 255 - r) * i0; const bg = (g < 255 - g ? g : 255 - g) * i1, bb = (bl < 255 - bl ? bl : 255 - bl) * i2;
+    if (bg < b) b = bg; if (bb < b) b = bb; borne[i] = b; }
+  // Les ombres : la zone des blocs 8 × 8 dont la luminance moyenne est sous SOMBRE_V3 ; la marque y est atténuée (rampe) et sa
+  // moyenne y est ramenée sous zéro, comme sur le reste de la photo (voir `off` plus bas).
+  const orig = luminance(rgba, w, h), zone = new Uint8Array(w * h), haut = new Float32Array(w * h);
+  for (let by = 0; by < h; by += 8) for (let bx = 0; bx < w; bx += 8) {
+    let s = 0, nb = 0; for (let y = by; y < Math.min(h, by + 8); y++) for (let x = bx; x < Math.min(w, bx + 8); x++) { s += orig[y * w + x]; nb++; }
+    const z = s / nb < SOMBRE_V3 ? 1 + Math.floor(s / nb / (SOMBRE_V3 / BANDES_V3)) : 0;
+    if (z) for (let y = by; y < Math.min(h, by + 8); y++) for (let x = bx; x < Math.min(w, bx + 8); x++) zone[y * w + x] = z;
+  }
+  const att = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (zone[i]) { const g = orig[i] <= 8 ? 0 : orig[i] >= 56 ? 1 : (orig[i] - 8) / 48; borne[i] *= g; att[i] = ATT_SOMBRE_V3 * g; } else att[i] = 1;
+    haut[i] = borne[i]; }
+  const mot = motsV3(f.code, id), avant = Uint8ClampedArray.from(rgba.subarray ? rgba.subarray(0, w * h * 4) : rgba.slice(0, w * h * 4));
+  const L = orig;
+  const gr = grilleV3(L, w, h, k, k); if (!gr) return false;
+  const lire = (g) => casesV3(carteV3(g, gr.W, gr.H), f.ox, f.oy);
+  const cs = lire(gr.g); if (!cs) return false;
+  const { nw, nh } = cs, n = nw * nh;
+  let S = 0; for (let q = 0; q < n; q++) S += cs.c[q] * cs.c[q]; const sS = Math.sqrt(S) || 1;
+  const p0 = projectionsV3(f, cs);
+  // Les directions vues par les cases de la photo, et le poids de chaque case (masque perceptuel × normalisation).
+  const pat = new Int8Array(D_V3 * n);
+  for (let d = 0; d < D_V3; d++) for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) pat[d * n + j * nw + i] = f.pat[(d * P_V3 + j + 1) * P_V3 + i + 1];
+  let om = 0; for (let q = 0; q < n; q++) om += cs.om[q]; om = om / n || 1;
+  const m = new Float64Array(n), gm = new Float64Array(n);
+  // Dans les ombres la retouche est plafonnée : la case y porte d'autant moins (sinon le système compenserait ailleurs).
+  const ga = grilleV3(att, w, h, k, k);
+  for (let q = 0; q < n; q++) {
+    const a = bilinV3(ga.g, ga.W, ga.H, (Math.floor(q / nw) + 1 + f.oy) * R_V3, (q % nw + 1 + f.ox) * R_V3);
+    const o = cs.om[q] / om; m[q] = cs.mm[q] * o * a; gm[q] = m[q] * o;
+  }
+  const Gm = new Float64Array(D_V3 * D_V3);
+  { // Gram pondéré : chaque direction en flottants (signe × poids), puis des produits scalaires simples.
+    const pf = new Float64Array(D_V3 * n), pw = new Float64Array(n);
+    for (let i = 0; i < D_V3 * n; i++) pf[i] = pat[i];
+    for (let a = 0; a < D_V3; a++) { const oa = a * n; for (let q = 0; q < n; q++) pw[q] = pf[oa + q] * gm[q];
+      for (let b = a; b < D_V3; b++) { let s = 0; const ob = b * n; for (let q = 0; q < n; q++) s += pw[q] * pf[ob + q]; Gm[a * D_V3 + b] = s; Gm[b * D_V3 + a] = s; } } }
+  const resoudre = (e) => resoudreV3(Float64Array.from(Gm), Float64Array.from(e), D_V3);
+  // Le champ de la retouche (en luminance), case par case, puis à un point quelconque (bosses cos², aucun bord).
+  const champ = (lam) => {
+    const wg = new Float64Array((nh + 4) * (nw + 4)), W4 = nw + 4;
+    for (let q = 0; q < n; q++) { let s = 0; for (let d = 0; d < D_V3; d++) s += lam[d] * pat[d * n + q]; wg[(Math.floor(q / nw) + 2) * W4 + (q % nw) + 2] = m[q] * s; }
+    return wg;
+  };
+  // Les poids d'un axe : position (en cases, relative à la case absolue 0) → deux cases et leur part.
+  const axe = (N, toCase) => { const i0 = new Int32Array(N), fr = new Float64Array(N);
+    for (let x = 0; x < N; x++) { const u = toCase(x), iu = Math.floor(u); i0[x] = iu; fr[x] = Math.sin(Math.PI * (u - iu) / 2) ** 2; } return { i0, fr }; };
+  const W4 = nw + 4, H4 = nh + 4;
+  const val = (wg, ax, ay, x, y) => {
+    // case absolue a ⇒ indice a + 1 dans wg (la case locale 0 est la case absolue 1, rangée en 2).
+    let a = ax.i0[x] + 1, b = ay.i0[y] + 1; const fx = ax.fr[x], fy = ay.fr[y];
+    if (a < 0 || b < 0 || a >= W4 - 1 || b >= H4 - 1) return 0;
+    const o = b * W4 + a;
+    return (wg[o] * (1 - fx) + wg[o + 1] * fx) * (1 - fy) + (wg[o + W4] * (1 - fx) + wg[o + W4 + 1] * fx) * fy;
+  };
+  // Sur la GRILLE (rapide) : le champ échantillonné au centre de chaque px de grille, borné par la borne moyenne.
+  const gax = axe(gr.W, (X) => (X + 0.5) / k / cp - f.ox), gay = axe(gr.H, (Y) => (Y + 0.5) / k / cp - f.oy);
+  const bg = grilleV3(borne, w, h, k, k).g;
+  const surGrille = (lam) => { const wg = champ(lam), g = Float32Array.from(gr.g); let e = 0;
+    for (let Y = 0; Y < gr.H; Y++) for (let X = 0; X < gr.W; X++) { let d = val(wg, gax, gay, X, Y); const b = bg[Y * gr.W + X]; d = d > b ? b : d < -b ? -b : d; g[Y * gr.W + X] += d; e += d * d; }
+    const c2 = lire(g); return { p: c2 ? projectionsV3(f, c2) : null, mse: e / (gr.W * gr.H) * MSE_WC_V3 }; };
+  // Les cibles pour un τ : signe de chaque octet du mot choisi pour s'accorder au contenu, puis « au moins τ·√S ».
+  const cibles = (tau) => {
+    const T = tau * sS, cc = new Float64Array(K_V3);
+    for (let g = 0; g < 12; g++) { let a = 0, b = 0;
+      for (let j = 0; j < 8; j++) { const k2 = 8 * g + j, c = bitV3(mot, k2), p = p0[1 + k2]; a += Math.max(0, T - c * p) ** 2; b += Math.max(0, T + c * p) ** 2; }
+      const s = b < a ? -1 : 1; for (let j = 0; j < 8; j++) cc[8 * g + j] = s * bitV3(mot, 8 * g + j); }
+    const t = new Float64Array(D_V3); t[0] = Math.max(TAU_SYNC_V3 * sS, p0[0]);
+    for (let q = 0; q < K_V3; q++) t[1 + q] = cc[q] * Math.max(T, cc[q] * p0[1 + q]);
+    return t;
+  };
+  // Résolution itérative sur la grille (gain mesuré, puis corrections).
+  let gam = null;
+  const resoudreTau = (tau) => {
+    const t = cibles(tau); let lam = new Float64Array(D_V3), p = p0, mse = 0;
+    for (let it = 0; it < 4; it++) {
+      const e = new Float64Array(D_V3); for (let d = 0; d < D_V3; d++) e[d] = t[d] - p[d];
+      let dl = resoudre(e);
+      if (gam == null) { // premier pas : une retouche d'essai de ≈ 2 niveaux, pour mesurer le gain de la chaîne
+        const wg = champ(dl); let r2 = 0; for (const v of wg) r2 += v * v; const rms = Math.sqrt(r2 / (n || 1)) || 1;
+        dl = dl.map((v) => v * 2 / rms);
+        const s = surGrille(dl); if (!s.p) return null;
+        const Gd = new Float64Array(D_V3); for (let a = 0; a < D_V3; a++) { let v = 0; for (let b = 0; b < D_V3; b++) v += Gm[a * D_V3 + b] * dl[b]; Gd[a] = v; }
+        let num = 0, den = 0; for (let d = 0; d < D_V3; d++) { num += (s.p[d] - p0[d]) * Gd[d]; den += Gd[d] * Gd[d]; }
+        gam = den > 0 && num > 0 ? num / den : 1;
+        continue;
+      }
+      for (let d = 0; d < D_V3; d++) dl[d] /= gam;
+      lam = lam.map((v, d) => v + dl[d]);
+      const s = surGrille(lam); if (!s.p) return null; p = s.p; mse = s.mse;
+    }
+    return { lam, p, mse, t };
+  };
+  const psnr = (mse) => (mse > 0 ? 10 * Math.log10(255 * 255 / mse) : 99);
+  // L'amplitude : le plus grand τ dont le PSNR prévu tient la cible (bissection sur la grille).
+  // (log du MSE à peu près linéaire en τ : sécante, au plus 4 résolutions)
+  let hi = TAU_MAX_V3, sol = resoudreTau(hi);
+  if (!sol) return false;
+  const vise = cible + 0.3;
+  if (psnr(sol.mse) < vise) {
+    let a = { tau: TAU_MIN_V3, s: resoudreTau(TAU_MIN_V3) }, b = { tau: TAU_MAX_V3, s: sol };
+    if (!a.s) return false;
+    let best = psnr(a.s.mse) >= vise ? a : null;
+    for (let it = 0; it < 2 && best; it++) {
+      const pa = psnr(a.s.mse), pb = psnr(b.s.mse);
+      let t = pa === pb ? (a.tau + b.tau) / 2 : a.tau + (pa - vise) * (b.tau - a.tau) / (pa - pb);
+      t = Math.min(b.tau - 0.01, Math.max(a.tau + 0.01, t - 0.005));
+      const st = resoudreTau(t); if (!st) break;
+      if (psnr(st.mse) >= vise) { a = { tau: t, s: st }; best = a; } else b = { tau: t, s: st };
+    }
+    sol = (best || a).s; hi = (best || a).tau;
+  }
+  // LA COUCHE FINE : ce qui reste du budget jusqu'au plancher (PSNR_PLANCHER_V3 + 0,2), au plus son amplitude naturelle. Elle
+  // est rendue AVEC la couche vignette (un seul arrondi) ; la relecture de la couche vignette la voit donc comme du contenu.
+  const fine = champFinV3(orig, w, h, f, mot, cp);
+  if (fine) {
+    const permis = Math.max(0, 255 * 255 / Math.pow(10, (PSNR_PLANCHER_V3 + 0.2) / 10) - sol.mse * 1.1);
+    const r = Math.min(1, Math.sqrt(permis / Math.max(1e-9, fine.mse)));
+    for (let i = 0; i < w * h; i++) fine.champ[i] *= r;
+  }
+  let gFin = 1;
+  // À PLEINE TAILLE : le champ rendu au pixel (réparti sur R, V, B), relu par la vraie chaîne, une correction.
+  const pax = axe(w, (x) => x / cp - f.ox), pay = axe(h, (y) => y / cp - f.oy);
+  const src = Uint8ClampedArray.from(rgba.subarray ? rgba.subarray(0, w * h * 4) : rgba.slice(0, w * h * 4));
+  // `off` : un décalage uniforme par zone (sombre / le reste) qui garde la luminance moyenne de chaque zone au plus à
+  // −DERIVE_V3 (la marque n'éclaircit JAMAIS, ni partout ni dans les ombres ; un décalage uniforme est hors de la bande lue).
+  // Le rendu : le champ des deux couches au pixel (flottant), les décalages par zone calculés SUR CE CHAMP (bornes comprises,
+  // sans réécrire l'image), puis UNE écriture arrondie.
+  const NZ = BANDES_V3 + 1, off = new Float64Array(NZ), dch = new Float32Array(w * h);
+  const champPixels = (lam) => {
+    const wg = champ(lam);
+    for (let y = 0; y < h; y++) { const b0 = pay.i0[y] + 1, fy = pay.fr[y];
+      for (let x = 0; x < w; x++) { const i = y * w + x; let d = fine ? gFin * fine.champ[i] : 0;
+        const a0 = pax.i0[x] + 1; if (a0 >= 0 && b0 >= 0 && a0 < W4 - 1 && b0 < H4 - 1) { const fx = pax.fr[x], o = b0 * W4 + a0;
+          d += (wg[o] * (1 - fx) + wg[o + 1] * fx) * (1 - fy) + (wg[o + W4] * (1 - fx) + wg[o + W4 + 1] * fx) * fy; }
+        dch[i] = d; } }
+  };
+  const borneD = (i, d) => { const b = borne[i], hh = haut[i]; return d > hh ? hh : d < -b ? -b : d; };
+  // (hors des ombres, sur un point sur 9 : la moyenne du reste n'a pas besoin de tous ses points)
+  const decaler = () => {
+    const s0 = new Float64Array(NZ), nn = new Float64Array(NZ), pts = [];
+    for (let i = 0; i < w * h; i++) if (zone[i] || (i % w) % 3 === 1 && Math.floor(i / w) % 3 === 1) { pts.push(i); nn[zone[i]]++; }
+    for (let it = 0; it < 5; it++) {
+      s0.fill(0); for (const i of pts) s0[zone[i]] += borneD(i, dch[i] + off[zone[i]]);
+      let fini = true;
+      for (let z = 0; z < NZ; z++) { const m = nn[z] ? s0[z] / nn[z] : -DERIVE_V3; if (Math.abs(m + DERIVE_V3) > DERIVE_V3 / 4) { fini = false; off[z] -= m + DERIVE_V3; } }
+      if (fini) break;
+    }
+  };
+  let mseEcrit = 0;
+  const ecrire = () => { let e = 0;
+    for (let i = 0; i < w * h; i++) { const o = i * 4, d = borneD(i, dch[i] + off[zone[i]]);
+      for (let c = 0; c < 3; c++) { const z = src[o + c] + d * WC_V3[c], v = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); rgba[o + c] = v; e += (v - src[o + c]) * (v - src[o + c]); } }
+    mseEcrit = e / (w * h * 3);
+  };
+  const finir = (lam) => { champPixels(lam); decaler(); ecrire(); };
+  const mseReel = () => mseEcrit;
+  let lam = sol.lam;
+  // Une relecture du champ rendu (sur la grille de lecture, sans réécrire l'image) puis une correction : le modèle de la
+  // grille et le rendu au pixel diffèrent un peu (bornes, arrondis).
+  if (RELECTURE_V3) {
+    champPixels(lam); decaler();
+    const Lr = new Float32Array(w * h); for (let i = 0; i < w * h; i++) Lr[i] = orig[i] + borneD(i, dch[i] + off[zone[i]]);
+    const c2 = lire(grilleV3(Lr, w, h, k, k).g);
+    if (c2) { const p = projectionsV3(f, c2), e = new Float64Array(D_V3); for (let d = 0; d < D_V3; d++) e[d] = sol.t[d] - p[d];
+      const dl = resoudre(e); lam = lam.map((v, d) => v + dl[d] / gam); }
+  }
+  finir(lam);
+  // Garde d'invisibilité : le PSNR RÉEL (les deux couches) ne descend jamais sous la cible ; sinon la retouche est réduite
+  // (la marque sera plus faible sur cette photo : sa lecture le dira, jamais une image visiblement retouchée).
+  let mse = mseReel();
+  const msePlancher = 255 * 255 / Math.pow(10, (PSNR_PLANCHER_V3 + 0.1) / 10);
+  for (let it = 0; it < 3 && psnr(mse) < PSNR_PLANCHER_V3; it++) {
+    const r = Math.sqrt(Math.max(0.05, Math.min(1, msePlancher / mse)) * 0.95);
+    lam = lam.map((v) => v * r); gFin *= r; finir(lam); mse = mseReel();
+  }
+  if (info) Object.assign(info, { tau: Math.round(hi * 1000) / 1000, psnr: Math.round(psnr(mse) * 100) / 100, cases: n });
+  return true;
+}
+
+// ── POSER ET LIRE : LES TROIS VERSIONS ─────────────────────────────────────────
+// Pose : la version 3 (celle qui part depuis le 16 déc.) ; `version: 2` ou `version: 1` posent les anciennes (bancs de
+// compatibilité).
 function poserMarqueCle(rgba, w, h, { cle, id, amplitude, version = VERSION_MARQUE } = {}) {
   if (version === 1) return poserMarqueCleV1(rgba, w, h, { cle, id, ...(amplitude != null ? { amplitude } : {}) });
+  if (version === 3) return poserMarqueV3(rgba, w, h, { cle, id });
   return poserMarqueV2(rgba, w, h, { cle, id, ...(amplitude != null ? { amplitude } : {}) });
 }
-// Lecture : la version 2, puis — sans lecture — la version 1 (les photos marquées avant le 9 déc.). Rend la lecture de la
+// Lecture : la version 3, puis — sans lecture — la version 2 (9 au 16 déc.), puis la version 1 (avant le 9 déc.). Rend la lecture de la
 // version qui a lu, ou celle de la version 2 (« rien », avec `soft`) enrichie du `proj` de la version 1 pour l'accord.
 function lireMarqueCle(rgba, w, h, cle) {
   if (!cleValide(cle) || !rgba || !(w > 0) || !(h > 0)) return { etat: 'rien', score: 0 };
-  const r2 = lireMarqueV2(rgba, w, h, cle);
+  const lum = luminance(rgba, w, h);
+  const r3 = lireMarqueV3(rgba, w, h, cle, { lum });
+  if (r3.etat === 'lu') return r3;
+  const r2 = lireMarqueV2(rgba, w, h, cle, { lum });
   if (r2.etat === 'lu') return r2;
   const r1 = lireMarqueCleV1(rgba, w, h, cle);
   if (r1.etat === 'lu') return r1;
-  return { ...r2, proj: r1.proj || null, scoreV1: r1.score };
+  return { ...r2, proj: r1.proj || null, scoreV1: r1.score, borneV3: r3.borne, soft3: r3.soft3 || null };
 }
 
 // ── L'API DE L'ATELIER (9 déc. 2026) ──────────────────────────────────────────
@@ -11729,7 +12385,7 @@ function poserMarque(image, identite) {
 function lireMarque(image, { cle } = {}) {
   if (!image || !image.data || !cleValide(cle)) return null;
   const r = lireMarqueCle(image.data, image.width, image.height, cle);
-  return r && r.etat === 'lu' && idValide(r.id) ? { identite: { id: r.id, version: r.version || 1 }, confiance: r.version === 2 ? r.confiance : r.score } : null;
+  return r && r.etat === 'lu' && idValide(r.id) ? { identite: { id: r.id, version: r.version || 1 }, confiance: r.version === 3 ? -r.borne : r.version === 2 ? r.confiance : r.score } : null;
 }
 
 // ── L'ACCORD DE PLUSIEURS PHOTOS D'UNE MÊME ANNONCE (1er déc. 2026, republier-main — décision de Julien) ─────────────
@@ -11747,6 +12403,9 @@ function accordMarques(lectures, cle) {
   const distincts = [...new Set(lus)];
   if (distincts.length > 1) return { id: null, raison: 'contradiction' };
   if (distincts.length === 1) return { id: distincts[0], par: lus.length >= 2 ? 'deux' : 'une' };
+  // (16 déc., version 3) D'abord les coefficients de la version 3 (photo entière), additionnés.
+  const id3 = accordV3(l.map((x) => x.soft3), cle);
+  if (id3 != null) return { id: id3, par: 'combinee' };
   // (9 déc., version 2) Les coefficients de chaque photo sont en unités de bruit : leur somme divisée par √n reste du bruit
   // centré réduit sans marque, et la marque s'y ajoute n fois. Décodée et jugée par la MÊME décision (seuil ET écart).
   const f2 = formeV2(cle);
@@ -11970,7 +12629,7 @@ async function marqueDeBlob(blob, cle) {
     if (FILIGRANE_CLE.cleValide(cle)) {
       // 5.584 (`marquev2`) : la version 2 d'abord (mot de code, confiance chiffrée), puis la version 1 ; `soft` sert l'accord.
       const k = FILIGRANE_CLE.lireMarqueCle(px, w, h, cle);
-      lecture = k ? { etat: k.etat, id: k.etat === 'lu' ? k.id : null, proj: Array.isArray(k.proj) ? k.proj : null, soft: Array.isArray(k.soft) ? k.soft : null, v: k.version || null } : null;
+      lecture = k ? { etat: k.etat, id: k.etat === 'lu' ? k.id : null, proj: Array.isArray(k.proj) ? k.proj : null, soft: Array.isArray(k.soft) ? k.soft : null, soft3: Array.isArray(k.soft3) ? k.soft3 : null, v: k.version || null } : null;
       if (k && k.etat === 'lu') return { code: '', lecture };
     }
     const r = lireFiligraneImage(px, w, h);
@@ -12093,7 +12752,7 @@ async function marquesUnTour() {
     let acc = {}; try { acc = (await chrome.storage.local.get(MARQUES_ACCORD))[MARQUES_ACCORD] || {}; } catch (_) { return 0; }
     const ent = acc[cleAnnonce] && Array.isArray(acc[cleAnnonce].l) ? acc[cleAnnonce] : { nb: 0, l: [], at: Date.now() };
     ent.nb = Math.max(1, Math.min(MARQUES_PAR_ANNONCE, Number(cible.nb) || 1));
-    if (!ent.l.some((x) => x.k === cible.k)) ent.l.push({ k: cible.k, i: Number(cible.i) || 0, etat: lu.lecture.etat, id: lu.lecture.id, proj: lu.lecture.proj, soft: lu.lecture.soft || null });
+    if (!ent.l.some((x) => x.k === cible.k)) ent.l.push({ k: cible.k, i: Number(cible.i) || 0, etat: lu.lecture.etat, id: lu.lecture.id, proj: lu.lecture.proj, soft: lu.lecture.soft || null, soft3: lu.lecture.soft3 || null });
     // 5.603 (`marquetoutes`) : la 1re photo filigranée (ordre de l'annonce) décide, dès que toutes celles d'avant sont lues
     // sans rien porter — jamais un vote, jamais une ressemblance (src/atelier/reconnaissance.js, la même règle).
     const premiere = marquePremiere(ent.l);
