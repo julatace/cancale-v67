@@ -27,10 +27,38 @@ mesurerait l'horloge. Les bancs à fixtures passent donc leurs dressings par
 y a une minute », les écarts entre comptes sont gardés (un compte figé dans la
 copie reste « à confirmer »), en mémoire, et rien d'autre ne bouge.
 
+## ⚠️ Toute capture montrée à Julien : le réglage « comme Julien »
+
+17 déc., Julien (capture de SON iPhone) : les captures des agents avaient toutes la même mise en page générique (barre du bas
+« … Achats · Argent », carrés gris en guise de photos) au lieu de ce qu'il a vraiment. **Une capture qu'on lui montre part de
+`_comme-julien.cjs`**, sauf si le banc juge exprès une autre configuration. Il reproduit SA configuration, sans aucune donnée
+réelle (le dépôt est public) :
+
+| quoi | comment |
+|---|---|
+| la barre du bas **Aujourd'hui · Annonces · Ventes · Vinted · Plus** | `vrm_onglets_barre` dans `main` (`{ v, barre, rev, at }`, src/ongletsChoix.js) |
+| mode **sombre** | `sombre: true` (design-passe pose `vinted_dark`) |
+| **trois comptes Vinted**, porte-monnaie à la VRAIE forme | `harvest_{uid}_billing` : `balance` / `pending_balance` `{ amount, currency_code }` (forme mesurée le 17 déc.) |
+| Vinted + Leboncoin + eBay, 12 conversations non lues, une vente Vinted encore en ligne sur Leboncoin | `vrm_plateformes_affichees`, `harvest_*_inbox`, `vrm_retirer_partout` |
+| **photos de baskets dessinées** (semelle, tige, bandes, lacets, fond béton gris) | `J.vignette`, passée à `P.ouvrir(..., { vignette })` — jamais un carré gris, jamais une vraie photo |
+| iPhone : 390 tactile, échelle 2, agent utilisateur d'iPhone | `J.contexte(390)` |
+
+Ventes, bordereaux et achats : la base de démonstration v4 (`_base-demo-v4.cjs`), l'app calcule tout. Toujours avec
+`BANC_DESIGN_V2=defaut`.
+
+```js
+const P = require('./design-passe.cjs'), J = require('./_comme-julien.cjs');
+const o = await J.ouvrir(P, nav, { W: 390 });                                  // ou W: 1512
+const o2 = await J.ouvrir(P, nav, { W: 390, ls: { vrm_montants_caches: '1' } }); // « Cacher les montants » allumé
+```
+
+Exemple complet : `aujourdhui-reel.cjs` (`SHOTS=<dossier>` écrit les captures 390 et 1512 sombre).
+
 ## Ce que chacun protège
 
 | banc | ce qu'il rend, et le défaut qu'il a attrapé |
 |---|---|
+| `aujourdhui-reel.cjs` | **Aujourd'hui comme chez Julien** (17 déc., sa capture d'iPhone ; réglage « comme Julien », données inventées, vrai `dist/`, 390 tactile échelle 2 et 1512, sombre ; `LARGEURS`, `SHOTS`, `BANC_DIST`) — M3 « Vendu cette semaine » porte son € et les cases En attente · Disponible (vraie forme `balance`/`pending_balance`, trois comptes) disent un montant en € en moins de 15 s ; R1 la carte « Vendue sur Vinted » dit OÙ l'article est encore en ligne (« Encore sur · Leboncoin »), jamais « 0 sur 1 » ; M1 « Cacher les montants » allumé, après une mutation de la page : ni le grand chiffre ni les cases ne se lisent (vert avec la PR #2210). Rouge sur origin/main (R1, M1) |
 | `traits-union.cjs` | **Le trait d'union ne s'élargit plus** (16 déc. ; « e - mail », « Micro - entreprise » : sous « tnum », Inter donne au trait d'union la chasse d'un chiffre ; base inventée de design-passe, vrai `dist/`, 390 tactile, clair et sombre, `LARGEURS`, `THEMES`, `SHOTS`, `BANC_DIST`) — T mot à trait d'union = sonde de même police sans « tnum » (≤ 0,5 px) sur une rangée (E-mails), un champ `.n-champ-saisie`, une feuille (Ventes › Comptes), un tableau (Argent, Statistiques), le texte courant (Achats) ; N un champ de nombre garde ses chiffres alignés ; A colonnes d'argent : deux montants de même forme aux mêmes abscisses. Rouge sur origin/main (+2 à +3,5 px) ; `MUTATION=tnum-partout` ⇒ T rouge, `MUTATION=sans-tnum` ⇒ A et N rouges |
 | `rendu-sites.cjs` | **Le rendu des sites** (15 déc., Julien : « tu peux faire beaucoup mieux partout » ; base inventée, quatre sites remplis, vrai `dist/`, 390 tactile et 1512, clair et sombre ; Aujourd'hui, Annonces, Ventes, Achats, Stock, Argent, Messages, E-mails, Mes comptes, Connexions, espaces Leboncoin / eBay / Vestiaire, fiche, Publier ailleurs) — chaque marque de site visible : M1 rendue par `MarqueSite` (`[data-marque-site]`), M2 sur l'échelle 12–32, M3 monochrome (aucune lettre en tuile de couleur), M4 pastilles marque + nombre aligné, M5 états dits par un mot (aucun logo pâli sans mot), M6 rien ne déborde. `INVENTAIRE=1` (relève sans juger), `ECRANS`, `LARGEURS`, `THEMES`, `SORTIE`, `BANC_DIST`. Rouge sur origin/main (`docs/passation/2026-12-15-rendu-sites.md`) |
 | `coefficient-achats.cjs` | **Coefficient moyen : le parcours** (15 déc., lot stats-achats-2 ; base inventée `_base-volume` + achats et relevé de ventes inventés, vrai `dist/`, 390 tactile et 1512, clair et sombre ; `SHOTS`) — tout capté ⇒ « relier toi-même ? » avec l'exemple, « tous tes comptes d'achat ? », « il en manque » ⇒ on attend (Kops guidé), « c'est bon » ⇒ le coefficient et SA réponse écrite, « Revoir », ventes pas lues ⇒ « lecture » ; aucun chiffre estimé avant la fin du parcours. |
