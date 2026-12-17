@@ -98,6 +98,8 @@ const ETAT = () => {
       }
       const t0 = Date.now();
       console.log(`  · ${nom} : écran Achats ouvert ${tEcran} ms après sa tête (achats lus : ${achatsLus})`);
+      // Au téléphone, la feuille s'ouvre à mi-hauteur : la rangée est plus bas, on la fait défiler jusqu'à elle (le geste du doigt).
+      if (tactile) await pg.locator('[data-fsc="achats"] [data-fsc-ouvrir="comptes"]').first().scrollIntoViewIfNeeded({ timeout: 1000 }).catch(() => {});
       // T1 · prêt en moins d'1 s (l'état, sondé à chaque image).
       const prets = await pg.waitForFunction((src) => (new Function('return ' + src)())().pret, ETAT.toString(), { timeout: 1000, polling: 'raf' }).then(() => true).catch(() => false);
       const dt = Date.now() - t0;
