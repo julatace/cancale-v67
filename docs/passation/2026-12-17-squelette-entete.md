@@ -45,3 +45,33 @@ Julien : « Pourquoi tu mets pas les choses qui sont là d'office ? » Avant ce 
 - `scripts/bancs/ouverture-apres-mise-en-ligne.cjs` : T1 (« le titre est sur la première image, à sa place finale,
   ± 1 px ») joué aussi dans le parcours SANS copie (`autre`) ; `BANC_LARGEUR=1512` pour l'ordinateur.
   Résultats et bandes : voir la PR.
+
+## Suite du 17 déc. — chaque bloc gris à la place de son vrai bloc, les parties fixes touchables
+
+Coordination : le squelette de Ventes dessinait une grille 2 × 2 et un bouton de 0,6 à 1,5 s, puis l'écran vrai arrivait
+avec une autre forme (pilules des sites, rangée d'onglets d'état, « Imprimer », liste) — un saut. Et l'attente commune
+(`src/AttenteEcran.jsx`, `.vrm-attente-cache`) cachait tout l'écran vrai jusqu'à ~2,5 s : « Comptes » n'était même pas touchable.
+
+- **Formes remesurées** (390, sombre, vrai design) : `src/Squelette.jsx` `V4.ventes` / `V4.achats` / `V4.annonces` (et
+  `V4.journee` : le choix Jour · Semaine · Mois sous les photos, plus deux cases), la MÊME table dans index.html
+  (`.bs-v4-*`). Une rangée de liste = sa boîte (`data-sq-repere="rangee"`, transparente), sa vignette 50, deux traits ;
+  le fond pâle de la liste sans repère (sa hauteur suit les données).
+- **Les noms des onglets d'état sont écrits** (« En cours · Terminées · Annulées · Retours et litiges », « En cours ·
+  Finalisés · Annulés · Retours », « En ligne · Brouillons · Toutes ») avec les classes de l'écran (`n-v3-tuile`,
+  `n-segmente`) : même largeur dans chaque langue ; leurs nombres restent gris. Le dictionnaire de l'app arrive APRÈS le
+  squelette : les noms viennent de `public/demarrage-titres.js` (`window.__vrmTextesEtats`, même langue), sinon de
+  `tr` si la clé est déjà là (`connu`, src/i18n/index.js) — jamais une clé. Dans la forme d'avant l'app, la rangée reste
+  invisible tant que ses noms ne sont pas écrits (`data-vrm-boot-etats`).
+- **CLS 0 au démarrage** : `public/demarrage-theme.js` pose `data-vrm-boot-ecran` dans `<head>` ; la place du titre est
+  réservée dès la première image (le titre écrit ensuite ne pousse plus le corps : 0,031 mesuré à 1512 avant).
+- **Parties fixes touchables** : pendant l'attente, `.n-fsc-colle` (Sites · Comptes) et tout `[data-attente-tot]` (les
+  onglets d'état de Ventes, Achats, Annonces) sont montrés et touchables à leur place (src/styles-attente.css), leurs
+  nombres transparents ; l'hôte n'est plus `aria-hidden` alors ; l'attente coupe ce qui dépasse (`overflow-y: clip`).
+- ⚠️ PR #2214 (en-tête de Ventes et Annonces refait : une rangée d'état, sites et comptes dans un rond de la tête) : si
+  elle arrive sur `main`, remesurer `V4.ventes` / `V4.annonces` (et index.html) ; le banc `squelette-a-sa-place` le dit.
+  Marquer sa rangée d'état `data-attente-tot`.
+
+Bancs : `scripts/bancs/squelette-a-sa-place.cjs` (S1 à 0,8 s, S2 toute image, S3 forme requise ; ± 4 px ; rouge avant :
+11 défauts) et `scripts/bancs/parties-fixes-touchables.cjs` (P1 « Comptes » touchable < 1 s après `load`, P2 la feuille
+s'ouvre pendant la lecture, P3 même place + CLS 0 ; rouge avant : 5/5 jamais touchable avant l'écran prêt). P1 mesuré
+1,1 à 1,6 s sur la machine partagée (le temps du morceau de l'écran) : voir la PR.
