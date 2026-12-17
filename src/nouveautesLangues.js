@@ -342,6 +342,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica su Leboncoin, anche senza Vinted', 'La copia viene dal tuo annuncio Leboncoin, riletto prima di eliminare.'],
     de: ['Auf Leboncoin neu einstellen, auch ohne Vinted', 'Die Kopie kommt aus deiner Leboncoin-Anzeige, vor dem Löschen neu gelesen.'],
   },
+  'automatismes-tableau': {
+    en: ['Automations: everything on one screen', 'On or off, its last action, why it stops.'],
+    es: ['Automatismos: todo en una pantalla', 'Encendido o no, su última acción, por qué se detiene.'],
+    it: ['Automazioni: tutto in una schermata', 'Accesa o no, la sua ultima azione, perché si ferma.'],
+    de: ['Automatik: alles auf einem Bildschirm', 'An oder aus, letzte Aktion, warum sie stoppt.'],
+  },
   'ile-retour': {
     en: ['Island pop-ups are back', 'Slim, rounded, in your theme colours.'],
     es: ['Vuelven los avisos en isla', 'Finos, redondeados, con los colores de tu tema.'],
