@@ -262,7 +262,7 @@ function extraire(texte, nom) {
     dit(!('security_captcha_enabled' in sans) && avec.security_captcha_enabled === true, 'anti-robot jamais allumé par l\'API sans sa clé déjà posée (sinon plus personne ne se connecte)');
     const tout = JSON.stringify({ ...S, ...(C.REGLAGES_SECURITE_PRO || {}) });
     dit(!/secret|0x4AAAA/i.test(Object.keys({ ...S, ...(C.REGLAGES_SECURITE_PRO || {}) }).join(',')) && !/sb_secret_|service_role/.test(tout), 'aucune clé secrète dans le dépôt public');
-    dit(!('security_update_password_require_reauthentication' in S), 'réauthentification au changement de mot de passe NON allumée (l\'app ne sait pas encore la demander)');
+    dit(S.security_update_password_require_reauthentication === true, 'réauthentification au changement de mot de passe allumée (Réglages demande le code : audit-securite-reauth)');
   }
 
   console.log('── G. L\'anti-robot couvre les six portes de GoTrue (routeProtegee exécutée)');
