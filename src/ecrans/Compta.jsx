@@ -4214,14 +4214,14 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
 // Rien n'est recalculé ; aucun chiffre n'est écrit deux fois sur l'écran.
 // (17 déc., recap-pdf-17dec) La carte de « Rapports à partager » : un bouton ouvre la feuille (chargée au toucher).
 const RecapPdfFeuilleL = lazySur(() => import('../natif/ecrans/RecapPdfFeuille.jsx'), { raison: 'fond' });
-function RecapPeriodeCarte({ liveStats }) {
+function RecapPeriodeCarte({ liveStats, accounts = null, panelOff = null }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const S = useSourcesCarte(liveStats || liveCoque);
   const [ouvert, setOuvert] = React.useState(false);
   return (
     <div className="vrm-recap-periode" data-rcp-carte="">
       <Bouton variante="secondaire" icone="doc" data-rcp-entree-rapports="" onClick={() => setOuvert(true)} style={{ width: '100%' }}>{tr('rcp.choisir')}</Bouton>
-      {ouvert ? <React.Suspense fallback={null}><RecapPdfFeuilleL recap={{ donnees: (periode) => donneesRecapArgent(periode, S) }} onFermer={() => setOuvert(false)}/></React.Suspense> : null}
+      {ouvert ? <React.Suspense fallback={null}><RecapPdfFeuilleL recap={{ donnees: (periode) => donneesRecapArgent(periode, S, comptesRecapNommes(accounts, panelOff)) }} onFermer={() => setOuvert(false)}/></React.Suspense> : null}
     </div>
   );
 }
@@ -4230,7 +4230,14 @@ function RecapPeriodeCarte({ liveStats }) {
 // les comptes choisis, chaque site), la liste = les lignes de `ventesFaites`, le reçu et la base URSSAF = la ligne publiée par Ventes,
 // le coût d'achat = `beneficeDesJours` de la période, les cotisations = `aPayerUrssaf` au taux réglé (micro seulement), son nom =
 // « Ma facture » (`vrm_pro_facture`). Lu au toucher de « Télécharger le PDF », jamais avant.
-async function donneesRecapArgent(periode, S) {
+// Sans fiche « Ma facture », l'en-tête nomme SES comptes vendeurs (même règle que le Rapport du mois) ; un compte écarté par SON
+// choix n'est nommé nulle part (§5).
+function comptesRecapNommes(accounts, panelOff) {
+  const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+  const c = [...new Set((accounts || []).filter((x) => x && !compteEcarteChoix(x.vinted_user_id, hAcc, panelOff || {})).map((x) => x.login || '').filter(Boolean))];
+  return c.length ? c.slice(0, 3).join(' · ') + (c.length > 3 ? ` +${c.length - 3}` : '') : '';
+}
+async function donneesRecapArgent(periode, S, comptes = '') {
   const valeur = (id, sel) => sansCompteSur(valeurChiffre(id, { id, p: { de: periode.de, a: periode.a, label: '' } }, S, sel, REGLES_CARTE), S);
   const jours = S && S.joursBenef && S.joursBenef.jours;
   const achats = jours ? REGLES_CARTE.beneficeDesJours(jours, new Date(periode.de), new Date(periode.a)) : null;
@@ -4239,7 +4246,7 @@ async function donneesRecapArgent(periode, S) {
   let ent = null; try { ent = await lireReglage('vrm_pro_facture'); } catch (_) { ent = null; }
   return donneesRecapPeriode({ periode, valeur, lignes: S && S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null, ligneUrssaf: S ? S.ligneUrssaf : null,
     achats, releve: rel && Array.isArray(rel.l) ? rel.l : null, cotis: micro ? (ca) => aPayerUrssaf(ca, tauxUrssaf()) : null, taux: micro ? tauxUrssaf() : null,
-    vendeur: ent && String(ent.nom || '').trim() ? { nom: String(ent.nom).trim(), siret: String(ent.siret || '').trim() } : null });
+    vendeur: ent && String(ent.nom || '').trim() ? { nom: String(ent.nom).trim(), siret: String(ent.siret || '').trim() } : comptes ? { nom: comptes, siret: '' } : null });
 }
 function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = true, depenses = null, aRegler = null, sansCompte = null }) {
   const liveCoque = React.useContext(LiveStatsCarte);
@@ -4573,7 +4580,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}
-    recap={{ donnees: (periode) => donneesRecapArgent(periode, S) }}
+    recap={{ donnees: (periode) => donneesRecapArgent(periode, S, comptesRecapNommes(accounts, panelOff)) }}
     aVenirA={aV} aRevenirP={aRevenir} ouvrirAVenir={ouvrirArgentAVenir} ouvrirARevenir={onNav ? () => onNav('achats') : null} Icon={Icon}
     allerGains={() => { const part = document.querySelector('[data-argent-vue="resume"]'); if (part) part.removeAttribute('data-arg-q-v3'); ouvrirRepliCompta('compta-groupe-gains'); }}
     // (9 déc., v4) Ventes · Achats · Frais du mois : le cumul du bénéfice (`resumeBenefice`, déjà calculé pour la case Bénéfice).
@@ -5797,7 +5804,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           {/* (17 déc., recap-pdf-17dec) Le récap comptable d'une période (mois, trimestre, année), en PDF : la même feuille que le « ⋯ »
               d'Argent — ici aussi, parce qu'Argent ouvert depuis le Menu (barre avec eBay) n'a pas ce « ⋯ ». */}
           <ComptaRepli id="compta-recap-periode" titre={tr('rcp.entree')} resume={tr('rcp.resume')}>
-            <RecapPeriodeCarte liveStats={liveStats}/>
+            <RecapPeriodeCarte liveStats={liveStats} accounts={accounts} panelOff={panelOff}/>
           </ComptaRepli>
           {/* (11 nov., lot rapport-mois) Le rapport du mois en PDF, à partager. */}
           <ComptaRepli id="compta-rapport" titre={tr('compta.rapportMois')} resume="Un PDF de 2 à 4 pages, à partager">

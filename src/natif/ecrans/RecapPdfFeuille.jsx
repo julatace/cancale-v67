@@ -54,8 +54,8 @@ export default function RecapPdfFeuille({ recap, onFermer }) {
       <Segmente libelle={tr('rcp.periode')} valeur={type} onChange={changerType}
         options={TYPES_PERIODE.map((t) => ({ cle: t, libelle: tr('rcp.type.' + t), attrs: { 'data-rcp-type': t } }))}/>
       <Groupe pied={etat === 'erreur' ? tr('rcp.erreur') : etat === 'fait' ? tr('rcp.fait') : tr('rcp.pied')}>
-        {liste.map((p) => <Rangee key={p.cle} titre={nomPeriode(p)} fin={p.cle === choisie.cle ? 'coche' : null} onClick={() => { setCle(p.cle); setEtat(''); }}
-          attrs={{ 'data-rcp-choix': p.cle, 'aria-current': p.cle === choisie.cle ? 'true' : undefined }}/>)}
+        {liste.map((p) => <Rangee key={p.cle} titre={nomPeriode(p)} fin={p.cle === choisie.cle ? 'coche' : null} selectionnee={p.cle === choisie.cle} onClick={() => { setCle(p.cle); setEtat(''); }}
+          attrs={{ 'data-rcp-choix': p.cle }}/>)}
       </Groupe>
     </Feuille>
   );

@@ -112,7 +112,7 @@ const rendrePng = (f, prefixe) => {
         await pg.waitForTimeout(500);
         const F = await pg.evaluate(() => {
           const f = document.querySelector('[data-rcp-feuille]'); const r = f.getBoundingClientRect();
-          const choisi = f.querySelector('[data-rcp-choix][aria-current="true"]');
+          const choisi = [...f.querySelectorAll('[data-rcp-choix]')].find((e) => e.matches('[aria-current="true"]') || e.querySelector('[aria-current="true"]'));
           const bt = f.querySelector('[data-rcp-telecharger]'); const rb = bt ? (bt.matches('button') ? bt : bt.querySelector('button') || bt).getBoundingClientRect() : null;
           return { choisi: choisi && choisi.getAttribute('data-rcp-choix'), n: f.querySelectorAll('[data-rcp-choix]').length, pleins: document.querySelectorAll('[data-rcp-feuille] .n-bouton-plein, [data-rcp-feuille] [data-variante="plein"]').length,
             hBouton: rb ? Math.round(rb.height) : 0, deborde: f.scrollWidth > f.clientWidth + 1 || r.right > innerWidth + 1, texte: f.innerText };
@@ -134,6 +134,7 @@ const rendrePng = (f, prefixe) => {
         const PS = parSite(pages[0]);
         const sommeSites = Object.values(PS).reduce((t, l) => t + (enCents(l[1]) || 0), 0);
         dit(Object.keys(PS).length === 4 && sommeSites === vPdf, 'P2 le détail par site (quatre sites) somme au vendu', `${sommeSites} · ${JSON.stringify(PS)}`);
+        dit(/atelier_sneak/.test(pages[0]) && /paris_kicks/.test(pages[0]), 'P2 en-tête : sans « Ma facture », ses comptes vendeurs (le compte exclu jamais nommé)');
         dit(!/9 999,99/.test(tout) && !/compte_exclu/.test(tout) && !/81004|500,00 €/.test(tout), 'P2 ni le compte exclu ni la vente annulée');
         dit(pages.every((p) => /pas un document comptable officiel/.test(p.join(' '))), 'P2 la mention sur CHAQUE page');
         dit(!/encaiss/i.test(tout), 'P2 jamais « encaissé »');
@@ -150,7 +151,7 @@ const rendrePng = (f, prefixe) => {
           dit(v2 === att2.c, `P3 ${type} : VENDU = la somme des quatre sites sur la période`, `${v2} · ${att2.c}`);
           if (type === 'annee') rendrePng(f2, `recap-pdf-annee-${nomCap}`);
         }
-        dit(opts.ecrits.filter((x) => x === 'main').length === 0, 'P1–P3 aucun réglage écrit par le récap');
+        dit(opts.ecrits.slice(avant).filter((x) => x === 'main').length === 0, 'P1–P3 aucun réglage écrit par le récap', opts.ecrits.slice(avant).join(','));
         dit(errs.length === 0, 'P1–P3 aucune erreur d’app', errs.join(' | ').slice(0, 160));
         await ctx.close();
       } catch (e) { dit(false, 'P1–P3 ' + T.nom, String(e.message || e).slice(0, 220)); }

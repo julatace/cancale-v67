@@ -9,7 +9,7 @@
 //   R5 « à dater » et sites pas lus NOMMÉS dans la méthode ; coût d'achat avec sa couverture « k / n » ; rien deviné ;
 //   R6 le PDF : se fabrique, dit les mêmes nombres (lu par pdf.js), jamais « encaissé », la mention « pas un document comptable
 //      officiel » sur CHAQUE page, aucune vente vide.
-// `--mutation` : la règle affaiblie (le vendu re-sommé depuis la liste, la mention retirée) doit rendre l'audit ROUGE.
+// `--mutation` : la règle affaiblie (le vendu re-sommé depuis la liste, la mention retirée, la méthode coupée) doit rendre l'audit ROUGE.
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
 const RACINE = path.join(__dirname, '..');
@@ -19,6 +19,7 @@ async function charger(mutation) {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'recap-periode-'));
   let src = fs.readFileSync(path.join(RACINE, 'src', 'recapPeriode.js'), 'utf8');
   if (mutation === 'resomme') src = src.replace("c: V && V.valeur != null ? c(V.valeur) : null,", "c: Array.isArray(lignes) ? lignes.reduce((t, l) => t + c(l.eur), 0) : null,");
+  if (mutation === 'methode') src = src.replace('if (hMethode <= H - M - BAS) place(hMethode);', '');
   if (mutation === 'mention') src = src.replace(/p\.drawText\(m, \{/, 'void (m, {');
   if (mutation && src === fs.readFileSync(path.join(RACINE, 'src', 'recapPeriode.js'), 'utf8')) throw new Error('mutation sans effet : ' + mutation);
   // Le module importe ses propriétaires (registres, exportComptable, dateParis…) : esbuild les assemble tels quels (stdin = la source,
@@ -39,7 +40,7 @@ const lirePdf = async (octets) => {
 
 (async () => {
   const mutation = process.argv.includes('--mutation');
-  const lots = mutation ? ['resomme', 'mention'] : [null];
+  const lots = mutation ? ['resomme', 'mention', 'methode'] : [null];
   let rougesMut = 0;
   for (const m of lots) {
     const koAvant = ko;
@@ -103,6 +104,15 @@ const lirePdf = async (octets) => {
     const beaucoup = Array.from({ length: 140 }, (_, i) => ({ plateforme: ['Vinted', 'eBay', 'Leboncoin', 'Vestiaire'][i % 4], ts: t(1 + (i % 16)), eur: 10 + i, tx: 'x' + i }));
     const dB = R.donneesRecapPeriode({ periode: per, valeur, lignes: beaucoup, ligneUrssaf, achats, releve: null, maintenant: NOW });
     const pagesB = await lirePdf(await R.pdfRecapPeriode(dB, { PDFLib: require(path.join(RACINE, 'node_modules', 'pdf-lib')) }));
+    // La méthode d'un seul tenant : jamais deux lignes seules en haut d'une page (vu le 17 déc. sur 6 ventes). De 0 à 45 ventes,
+    // le titre « Méthode » est sur la DERNIÈRE page (elle est la dernière section et tient sur une page).
+    const coupees = [];
+    for (let n = 0; n <= 45; n++) {
+      const dn = R.donneesRecapPeriode({ periode: per, valeur, lignes: beaucoup.slice(0, n), ligneUrssaf, achats, releve: null, maintenant: NOW });
+      const pn = await lirePdf(await R.pdfRecapPeriode(dn, { PDFLib: require(path.join(RACINE, 'node_modules', 'pdf-lib')) }));
+      if (!/Méthode/.test(pn[pn.length - 1])) coupees.push(n);
+    }
+    dit(coupees.length === 0, 'R6 la méthode n’est jamais coupée entre deux pages (0 à 45 ventes)', coupees.join(','));
     dit(pagesB.length >= 3 && pagesB.every((p) => /pas un document comptable officiel/.test(p.replace(/\s+/g, ' '))) && pagesB.every((p, i) => p.includes(`${i + 1} / ${pagesB.length}`)), 'R6 140 ventes : plusieurs pages, mention et numéro sur chacune', pagesB.length + ' pages');
     if (m) { const r = ko - koAvant; rougesMut += r ? 1 : 0; console.log(r ? `  ⇒ mutation « ${m} » : ${r} rouge(s) ✔` : `  ⇒ mutation « ${m} » : AUCUN rouge ✘`); ko = koAvant; }
   }

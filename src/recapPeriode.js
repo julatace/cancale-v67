@@ -212,10 +212,13 @@ export async function pdfRecapPeriode(d, { PDFLib } = {}) {
     txt(v.titre || '—', cV[2], y, { t: 8.5, max: cV[3] - 70 - cV[2], c: v.titre ? ENCRE : GRIS }); txt(eurosC(v.c), cV[3], y, { t: 8.5, droite: true }); y -= 13;
   }
   if (d.ventes && d.ventes.length) { y -= 1; filet(y + 8); txt('Total', cV[2], y - 4, { font: fb, t: 8.5 }); txt(eurosC(d.ventes.reduce((t, v) => t + (v.c || 0), 0)), cV[3], y - 4, { font: fb, t: 8.5, droite: true }); y -= 22; }
-  // ── La méthode ──
-  titreSection('Méthode');
+  // ── La méthode ── (d'un seul tenant : coupée, elle laissait deux lignes seules sur une page, vu le 17 déc.)
   const mots = (s, max, t) => { const out = []; let l = ''; for (const w of texte(s).split(' ')) { const e = l ? l + ' ' + w : w; if (f.widthOfTextAtSize(e, t) > max && l) { out.push(l); l = w; } else l = e; } if (l) out.push(l); return out; };
-  for (const n of d.notes) { const L = mots(n, W - 2 * M - 12, 9); place(L.length * 12 + 6); txt('·', M, y, { t: 9, c: GRIS }); for (const l of L) { txt(l, M + 12, y, { t: 9 }); y -= 12; } y -= 4; }
+  const notes = d.notes.map((n) => mots(n, W - 2 * M - 12, 9));
+  const hMethode = 34 + notes.reduce((t, L) => t + L.length * 12 + 4, 0);
+  if (hMethode <= H - M - BAS) place(hMethode);
+  titreSection('Méthode');
+  for (const L of notes) { place(L.length * 12 + 6); txt('·', M, y, { t: 9, c: GRIS }); for (const l of L) { txt(l, M + 12, y, { t: 9 }); y -= 12; } y -= 4; }
   // ── Pied de chaque page : la mention, la page ──
   pages.forEach((p, i) => {
     p.drawLine({ start: { x: M, y: 44 }, end: { x: W - M, y: 44 }, thickness: 0.5, color: FILET });
