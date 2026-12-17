@@ -21,8 +21,10 @@
    page ne s'allonge pas d'un écran invisible. */
 .vrm-attente[data-attente-tot] { overflow-y: clip; }
 /* L'hôte montré se place sur l'attente : elle reste le repère, même quand un écran la met en `static` (src/design/studio-paires.css,
-   Annonces à l'ordinateur, dès que « À faire » est monté — la rangée remontait de 79 px, banc parties-fixes-touchables P3). */
-:root:root:root:root:root:root body .vrm-attente.vrm-attente[data-attente-tot] { position: relative !important; }
+   Annonces à l'ordinateur, dès que « À faire » est monté — la rangée remontait de 79 px, banc parties-fixes-touchables P3).
+   Dans la MÊME couche (`vrm-premium`) : un `!important` d'une couche passe devant tout `!important` hors couche, quelle que soit
+   sa force — c'est la force du sélecteur qui tranche ensuite. */
+@layer vrm-premium { :root:root:root:root:root:root body .vrm-attente.vrm-attente[data-attente-tot] { position: relative !important; } }
 .vrm-attente[data-attente-tot] > .vrm-attente-cache { height: auto; overflow: visible; }
 /* les onglets d'état vrais sont montrés : ceux du squelette, dessous, se taisent (leurs pilules vides ne transparaissent pas) */
 .vrm-attente[data-attente-tot] > [data-squelette] [data-sq-onglets] { visibility: hidden; }
