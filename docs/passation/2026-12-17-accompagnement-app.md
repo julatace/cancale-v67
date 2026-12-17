@@ -129,6 +129,16 @@ fusionné : les gestes pointent sur les écrans existants (Colis, Paramètres �
 - Harnais des bancs (`scripts/bancs/_ux-harnais.cjs`) : un PATCH s'applique à la ligne de son URL (`id=eq.main`), comme
   Supabase ; avant, l'écriture de l'app était « acceptée » sans être gardée, et un rechargement la perdait (B3, I2, A4).
 
+## Après la 3ᵉ revue
+- UN « N sur M » : la page Premiers pas et la carte d'Aujourd'hui reçoivent les mêmes comptes écartés (`ecartePremiersPas`,
+  src/App.jsx ; `panel_accounts_off` relu par la coque). Audit D4g, banc C4.
+- Carte : robot, titre entier, phrase courte (`pp.c.*`, une ligne à 390), chevron ; la carte ENTIÈRE ouvre Premiers pas
+  (« Me guider » retiré, il coupait le titre). Sans compte, la carte suit la gouttière de l'écran (22 px), comme le bandeau
+  d'essai sur Aujourd'hui (téléphone). Banc C1–C3.
+- Bandeau d'essai : UNE rangée (la phrase, la pilule « Gérer », le ×) ; le détail (jours, prix, « sauf si tu résilies ») est
+  dans la feuille de « Gérer », avec « Voir mon abonnement ». Banc abonnement-propre suivi.
+- Le bouton du robot n'a une flèche (`sortir`) que quand le geste ouvre un autre site. Banc C5.
+
 ## Preuves
 - `node scripts/audit-premiers-pas.cjs` : vert ; `--prouve` 12/12 (4 mutations neuves : prix sans prix, bordereau à poster,
   URSSAF deviné, nuage KO ⇒ fait).
