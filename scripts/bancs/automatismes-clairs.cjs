@@ -137,6 +137,10 @@ const toucherSwitch = (pg, cle) => pg.evaluate((c) => { const s = document.query
       dit(a7 && !a7.coupes.length && a7.titres.includes('Baisse') && a7.titres.includes('Après') && a7.titres.includes('Garde-fous')
         && (a7.favEtat !== 'passu' || (a7.favVal === '—' && !/Pas encore lu/.test(a7.favTxt))),
         `[${nom}] A7 feuille : phrases entières, « Baisse » et « Après » nommés, « Garde-fous » ; messages auto pas lus ⇒ « — »`, a7);
+      // A8 (revue du 17 déc.) UN interrupteur : celui de src/natif/Interrupteur.jsx (`n-switch`, #2150), sur l'écran et dans la feuille.
+      const a8 = await o.pg.evaluate(() => { const tous = [...document.querySelectorAll(':is([data-ecran-automatismes], [data-auto-feuille]) [role="switch"]')];
+        return { n: tous.length, autres: tous.filter((x) => !x.classList.contains('n-switch')).map((x) => x.className), comptes: [...document.querySelectorAll('[data-auto-feuille] [data-auto-compte]')].map((x) => x.classList.contains('n-switch')) }; }).catch(() => null);
+      dit(a8 && a8.n >= 10 && !a8.autres.length && a8.comptes.length >= 1 && a8.comptes.every(Boolean), `[${nom}] A8 un seul interrupteur, celui de l’app (n-switch), comptes compris`, a8);
       dit(ap && (ap.apercu === 'passu' || (ap.apercu === 'ok' && ap.sous === '0')) && ap.pct === 3 && ap.jours === 3 && ap.comptes >= 1,
         `[${nom}] A4 la baisse : l’aperçu lu (0 sous le plancher), −5/−10/−15 %, 7/14/30 j, les comptes`, ap);
       await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(500);
