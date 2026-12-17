@@ -199,7 +199,7 @@ const cocher = (pg, id) => pg.evaluate((id) => { const c = document.querySelecto
         const cartes = rangs.map((r) => { const c = r.closest('.n-groupe-carte') || r; const b = c.getBoundingClientRect(); return { g: Math.round(b.left), d: Math.round(b.right) }; });
         const pil = [...document.querySelectorAll('.vfp-tete > .vfp-pilule')].map((x) => x.innerText.replace(/\u00a0/g, ' ').trim());
         const photos = rangs.filter((r) => r.getBoundingClientRect().top < innerHeight).map((r) => { const i = r.querySelector('img.n-vignette, .n-vignette img'); return !!(i && i.complete && i.naturalWidth >= 100); });
-        const f = document.querySelector('[data-fc-chercher]'); const ch = f && f.querySelector('input');
+        const ch = document.querySelector('input[data-fc-chercher]'); const f = ch && ch.closest('form, .n-recherche');
         const fondDe = (el) => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') return c; } return ''; };
         const recherche = ch ? { champ: getComputedStyle(ch).backgroundColor, vu: fondDe(ch), pilule: fondDe(f) } : null;
         const switchs = [...document.querySelectorAll(':is([data-favoris-pilote], [data-fc-feuille-ecrire], [data-fp-v4-feuille], [data-fc-feuille-filtres]) [role="switch"]')].filter((x) => !x.classList.contains('n-switch')).length;

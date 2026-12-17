@@ -219,7 +219,7 @@ label.vfp-rangee-in { cursor: pointer; }
 /* Dans la couche nommée la PREMIÈRE (index.html) : un `!important` d'une couche plus tôt gagne sur tout le reste (CSS Cascade 5). */
 @layer vrm-v3 {
   /* (17 déc., revue) La recherche : le champ prend la couleur de sa pilule (aucune seconde boîte après la loupe). */
-  html:root:root:root:root:root:root:root body [data-fc-chercher].n-recherche .n-recherche-champ.n-recherche-champ { background: transparent !important; background-image: none !important; box-shadow: none !important; border: 0 !important; }
+  html:root:root:root:root:root:root:root body .n-recherche .n-recherche-champ.n-recherche-champ[data-fc-chercher] { -webkit-appearance: none !important; appearance: none !important; background: transparent !important; background-image: none !important; box-shadow: none !important; border: 0 !important; }
   html:root:root:root:root:root:root:root body .vfc-prix-champ.vfc-prix-champ input[data-fc-prix] { -webkit-appearance: none !important; appearance: none !important; flex: 1 1 0 !important; min-width: 0 !important; max-width: none !important; width: 100% !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
   border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--n-encre, inherit) !important; font: inherit !important; font-size: 16px !important; outline: none !important; }
 }
