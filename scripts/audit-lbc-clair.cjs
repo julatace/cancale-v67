@@ -82,7 +82,8 @@ function fairePage(fond, { tabId = 9, comptes = [{ id: MOI, nom: 'Totomondu' }],
     w.top = w; w.self = w;
     w.location = { origin: 'https://www.leboncoin.fr', pathname: '/compte/part/mes-annonces', href: url, hostname: 'www.leboncoin.fr' };
     w.addEventListener = (type, fn) => { if (type === 'message') bus.push({ win: w, fn }); };
-    w.postMessage = (data) => { if (process.env.LBC_DEBUG) console.log('  [bus]', estPage ? 'page' : 'iso', JSON.stringify(data).slice(0, 120)); const copie = JSON.parse(JSON.stringify(data)); setTimeout(() => { for (const b of bus.slice()) { try { b.fn({ source: b.win.__g || b.win, data: JSON.parse(JSON.stringify(copie)) }); } catch (_) {} } }, 1); };
+    // 17 déc. (5.677) : le bus porte aussi les PORTS et l'origine (le capteur remet son port privé au relais par `window`).
+    w.postMessage = (data, _o, ports) => { if (process.env.LBC_DEBUG) console.log('  [bus]', estPage ? 'page' : 'iso', JSON.stringify(data).slice(0, 120)); const copie = JSON.parse(JSON.stringify(data)); setTimeout(() => { for (const b of bus.slice()) { try { b.fn({ source: b.win.__g || b.win, origin: 'https://www.leboncoin.fr', data: JSON.parse(JSON.stringify(copie)), ports: ports || [] }); } catch (_) {} } }, 1); };
     return w;
   };
   // Le faux Leboncoin (côté page).
@@ -103,7 +104,8 @@ function fairePage(fond, { tabId = 9, comptes = [{ id: MOI, nom: 'Totomondu' }],
   const ls = {};
   const ctxPage = { window: page, document: { readyState: 'complete', currentScript: {}, getElementById: () => null, addEventListener() {} }, location: page.location,
     localStorage: { getItem: (k) => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }, removeItem: (k) => { delete ls[k]; } },
-    setTimeout: lent(setTimeout), clearTimeout, setInterval: lent(setInterval), clearInterval, URL, Headers, TextEncoder, TextDecoder, JSON, Promise, console: { log() {}, warn() {}, error() {} } };
+    setTimeout: lent(setTimeout), clearTimeout, setInterval: lent(setInterval), clearInterval, URL, Headers, TextEncoder, TextDecoder, JSON, Promise, console: { log() {}, warn() {}, error() {} },
+    MessageChannel: require('./_canal-banc.cjs').MessageChannelBanc };   // 17 déc. : le canal privé du capteur
   Object.setPrototypeOf(page, ctxPage);
   vm.createContext(page);
   page.__g = vm.runInContext('globalThis', page);   // dans un vm, `window` est le global du contexte

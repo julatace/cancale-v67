@@ -167,7 +167,11 @@ const MESSAGES = [
     //    `ECRITURES_MODIF`) passent par LA file des gestes (`auPassageFile`) — retirées du compte SEULEMENT si leur
     //    `requeteVinted` est bien dans la file (sinon elles comptent : rouge).
     const dansFile = (s, nom) => { const i = s.indexOf('async function ' + nom + '('); if (i < 0) return false; const k = s.indexOf('\nasync function ', i + 10); return /return auPassageFile\(\{[^]*?\}, \(\) => requeteVinted\(/.test(s.slice(i, k < 0 ? s.length : k)); };
-    const sansGestes = (s) => { const t = ote(ote(s, 'interfaceVinted'), 'vintedPageFavori'); return dansFile(t, 'vintedPageModif') ? ote(t, 'vintedPageModif') : t; };
+    // 17 déc. (5.677, audit extension constat 5) : la relecture d'un PDF téléchargé (`capterTelechargement`) partait DÉJÀ, mais
+    //    par un `fetch` direct hors file ; elle passe maintenant par `requeteVinted` (pause, une à la fois) — pas une requête de
+    //    plus : retirée du compte seulement si elle n'a toujours qu'UN `fetch(` (la même relecture).
+    const unSeulFetch = (s, nom) => { const i = s.indexOf('async function ' + nom + '('); if (i < 0) return false; const k = s.indexOf('\nasync function ', i + 10); return (sansCommentaires(s.slice(i, k < 0 ? s.length : k)).match(/\bfetch\s*\(/g) || []).length === 1; };
+    const sansGestes = (s) => { let t = ote(ote(s, 'interfaceVinted'), 'vintedPageFavori'); if (unSeulFetch(t, 'capterTelechargement')) t = ote(t, 'capterTelechargement'); return dansFile(t, 'vintedPageModif') ? ote(t, 'vintedPageModif') : t; };
     if (base != null) dit(compter(sansGestes(bg)) <= compter(sansGestes(base)), `111 · appels de requeteVinted dans background.js : ${compter(sansGestes(bg))} hors file des gestes (origin/main : ${compter(sansGestes(base))}) — aucun ajouté`);
     // Le chemin de l'encart, EXÉCUTÉ dans le vrai fond (`_fond-vm.cjs`) : la page d'une
     // annonce d'un AUTRE vendeur, sa liste de recherche et ses achats dans la base VRM.

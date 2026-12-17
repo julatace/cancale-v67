@@ -91,7 +91,9 @@ const URL_PAUSE = `${API}/pintad/v1/public/manual/pause/ads`;
 function page({ reseau = () => null, top = true, hote = 'www.leboncoin.fr', fond = null } = {}) {
   const ecouteurs = [], posts = [], appels = [], envoyes = [], onMsg = [];
   const win = {};
-  win.postMessage = (m) => { const d = JSON.parse(JSON.stringify(m)); posts.push(d); setTimeout(() => { for (const f of ecouteurs.slice()) { try { f({ source: win, data: d }); } catch (_) {} } }, 0); };
+  // 17 déc. (5.677) : le capteur remet son PORT PRIVÉ au relais par `window` ; ce qui passe ensuite sur ce port est aussi noté
+  // dans `posts` (ce que le capteur envoie), et l'événement porte l'origine et les ports (le relais l'exige).
+  win.postMessage = (m, _o, ports) => { const d = JSON.parse(JSON.stringify(m)); posts.push(d); for (const pt of (ports || [])) { try { pt.on('message', (x) => posts.push(JSON.parse(JSON.stringify(x)))); } catch (_) {} } setTimeout(() => { for (const f of ecouteurs.slice()) { try { f({ source: win, origin: 'https://' + hote, data: d, ports: ports || [] }); } catch (_) {} } }, 0); };
   win.addEventListener = (t, f) => { if (t === 'message') ecouteurs.push(f); };
   win.fetch = async (u, init) => {
     const url = typeof u === 'string' ? u : u.url;
@@ -114,6 +116,7 @@ function page({ reseau = () => null, top = true, hote = 'www.leboncoin.fr', fond
     localStorage: { getItem: (k) => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }, removeItem: (k) => { delete ls[k]; } },
     URL, FormData: class {}, TextEncoder, console: silence, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {},
     Headers: class { constructor(o) { this.o = o || {}; } entries() { return Object.entries(this.o); } },
+    MessageChannel: require('./_canal-banc.cjs').MessageChannelBanc,   // 17 déc. : le canal privé du capteur
   });
   const ctxI = commun(); vm.createContext(ctxI); vm.runInContext(INJ, ctxI, { filename: 'lbc-inject.js' });
   const chromeR = { runtime: { id: 'ext', lastError: null,

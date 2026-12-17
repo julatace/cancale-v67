@@ -27,7 +27,20 @@ function pontPage(tag) {
 class MessageChannelBanc {
   constructor() {
     const m = new MessageChannel();
-    try { m.port1.unref(); m.port2.unref(); } catch (_) {}
+    // `onmessage = …` sur un port de Node le « réfère » (le processus attend pour toujours) : on le pose par `on('message')`
+    // en gardant le port non référé ; le gestionnaire reçoit un événement `{ data, target }` comme dans un navigateur.
+    for (const p of [m.port1, m.port2]) {
+      let h = null, w = null;
+      Object.defineProperty(p, 'onmessage', { configurable: true, get() { return h; }, set(fn) {
+        if (w) { try { p.off('message', w); } catch (_) {} w = null; }
+        h = typeof fn === 'function' ? fn : null;
+        if (h) { w = (d) => h({ data: d, target: p, currentTarget: p }); p.on('message', w); }
+        try { p.unref(); } catch (_) {}
+      } });
+      const on0 = p.on.bind(p);
+      p.on = (ev, fn) => { const r = on0(ev, fn); try { p.unref(); } catch (_) {} return r; };
+      try { p.unref(); } catch (_) {}
+    }
     this.port1 = m.port1; this.port2 = m.port2;
   }
 }
