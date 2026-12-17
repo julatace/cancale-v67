@@ -124,7 +124,7 @@ const nomEtat = (k) => { try { const b = window.__vrmTextesEtats; if (b && typeo
 const ongletsEtat = (cles, achats) => <div aria-hidden="true" className={achats ? 'av3-tel' : 'vq-cases-tel'} data-sq-onglets=""
   style={{ position: 'absolute', top: (achats ? 94 : 112) - SQ_HAUT, left: 0, right: 0, margin: 0, padding: 0, pointerEvents: 'none' }}>
   <div className={achats ? 'n-v3-tuiles av3-tuiles n-cases4 vq-une-ligne' : 'n-v3-tuiles vq-tuiles n-cases4 vq-une-ligne'} data-v3-colonnes="4" style={{ marginBottom: 0 }}>
-    {cles.map((c) => <div key={c} className="n-v3-tuile" data-sq-repere="tuile" style={{ display: 'flex', alignItems: 'center' }}>{/* centré comme le bouton vrai */}<span className="n-v3-tuile-corps">
+    {cles.map((c) => <div key={c} className="n-v3-tuile" data-sq-repere="tuile">{/* Ventes : un bouton vrai centre son corps (36 px dans 44, +4) ; la tuile de la forme, un bloc, le pose à la main. Achats : un bloc des deux côtés. */}<span className="n-v3-tuile-corps" style={achats ? undefined : { marginTop: 4 }}>
       <span className="n-v3-tuile-libelle">{nomEtat(c)}</span>
       <b className="n-v3-tuile-valeur"><span className="n-os" style={{ display: 'inline-block', verticalAlign: 'middle', width: achats ? 22 : 16, height: achats ? 14 : 12, borderRadius: 6, margin: 0 }}/></b>
     </span></div>)}
