@@ -298,7 +298,7 @@ export async function chargerSur(charger, { relance = 450, verifier = verifierMo
   // (jamais un préchargement de fond). Gardé par la même règle que tout rechargement (`rechargementPermis` : une fois par
   // version et par onglet en 10 min, 3 au plus ; sessionStorage illisible ⇒ aucun rechargement, jamais une boucle). Raté
   // encore après ce rechargement ⇒ la carte, comme avant.
-  if (version !== 'horsligne' && raison === 'morceau' && await relireUneFois(recharger)) {
+  if ((version === 'meme' || version == null) && raison === 'morceau' && await relireUneFois(recharger)) {   // 'nouvelle' a déjà eu SON rechargement (`verifier`)
     return new Promise((_, ko) => { setTimeout(() => ko(marquer(err, vide, version)), ATTENTE_RECHARGEMENT_MS); });
   }
   throw marquer(err, vide, version);

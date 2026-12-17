@@ -2708,6 +2708,17 @@ export default async function handler(req, res) {
   if (corsExtension(req, res)) return;   // (8 nov.) Orion : préalable CORS des appels de l'extension
   const mode = String((req.query && req.query.mode) || 'sante');
   const m = req.method;
+  // (17 déc., urgence-ecran) UN FICHIER DU BUILD QUI N'EXISTE PAS (vercel.json : la réécriture `/assets/(.*)` ne s'applique
+  // QUE si aucun fichier ne correspond). Avant, Vercel répondait son 404 avec l'en-tête de la règle `/assets/(.*)` —
+  // `public, max-age=31536000, immutable` : un navigateur pouvait garder ce 404 un an (mise en ligne en cours de propagation,
+  // l'iPhone de Julien à 20 h 41). Ici : 404, rien gardé nulle part (`no-store` d'une fonction l'emporte sur vercel.json).
+  if (mode === 'asset-absent') {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.setHeader('CDN-Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.status(404);
+    return res.end('NOT_FOUND\n');
+  }
   if(mode==='profil-avatar')return routeProfilAvatar(req,res);
   if(mode==='avatar-public')return routeAvatarPublic(req,res);
   if(mode==='configuration-auth'){
