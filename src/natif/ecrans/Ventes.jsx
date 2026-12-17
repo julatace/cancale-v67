@@ -838,11 +838,17 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     ...(m.onglet === 'toutes' ? [{ cle: 'toutes', libelle: tr('vq.toutes'), n: comptesPrets && nToutesV > 0 && !auMoinsV ? nToutesV : undefined,
       attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined } }] : []),
   ];
-  const segStatut = <Segmente forme="pilules" className="n-seg-statut" libelle={tr('vv.seg.label')} valeur={caseActive === 'cours' ? 'envoyer' : m.onglet} onChange={(o) => g.onglet && g.onglet(o)} options={optionsStatut}/>;
+  // (17 déc. soir, revue 1512 : sous « En cours », une 2e rangée « À envoyer · En route ») À l'ordinateur, un tableau à la fois : « En
+  // cours » s'ouvre en SES deux tableaux DANS la même rangée (À envoyer · En route · Terminées · Annulées) — plus de seconde rangée.
+  // Les repères d'avant restent (`data-vq-case="cours"` + `data-vq-sous` sur « À envoyer », `data-vq-sous="envoyes"` sur « En route »).
+  const optionsStatutOrdi = optionsStatut.flatMap((x) => (x.cle !== 'envoyer' ? [x] : [
+    { ...x, libelle: tr('vv.seg.expedier'), n: comptesPrets && nEnvMontre > 0 ? nEnvMontre : undefined, attrs: { ...x.attrs, 'data-vq-sous': 'envoyer', 'data-vq-sous-n': nEnvMontre != null ? String(nEnvMontre) : '', 'data-vq-envoyer-n': nEnvP != null ? String(nEnvP) : '', 'data-fp-filtre': filtreP ? effP : undefined } },
+    { cle: 'envoyes', libelle: tr('vv.seg.route'), n: comptesPrets && nRouteMontre > 0 ? nRouteMontre : undefined, attrs: { 'data-vq-sous': 'envoyes', 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } }]));
+  const segStatut = <Segmente forme="pilules" className="n-seg-statut" libelle={tr('vv.seg.label')} valeur={ordinateur ? m.onglet : caseActive === 'cours' ? 'envoyer' : m.onglet} onChange={(o) => g.onglet && g.onglet(o)} options={ordinateur ? optionsStatutOrdi : optionsStatut}/>;
   const segment = <>
     {segStatut}
     {comptesPrets && auMoinsV ? <span className="vq-au-moins" data-vq-au-moins-ligne=""><span className="vq-au-moins-mot">{tr('vq.toutes') + ' · ' + tr('vq.auMoinsN', { n: nToutesV.toLocaleString() })}</span>{pourquoiManque}</span> : null}
-    {caseActive === 'cours' ? <Segmente forme="pilules" libelle={tr('vq.cours')} valeur={m.onglet} onChange={g.onglet}
+    {caseActive === 'cours' && !ordinateur ? <Segmente forme="pilules" libelle={tr('vq.cours')} valeur={m.onglet} onChange={g.onglet}
       options={[{ cle: 'envoyer', libelle: tr('vv.seg.expedier'), n: nEnvMontre || undefined, attrs: { 'data-vq-sous': 'envoyer', 'data-vq-sous-n': nEnvMontre != null ? String(nEnvMontre) : '', 'data-vq-envoyer-n': nEnvP != null ? String(nEnvP) : '', 'data-fp-filtre': filtreP ? effP : undefined } },
         { cle: 'envoyes', libelle: tr('vv.seg.route'), n: nRouteMontre || undefined, attrs: { 'data-vq-sous': 'envoyes', 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } }]}/> : null}
   </>;

@@ -17,8 +17,10 @@
 //       « Vinted × » au logo lisible (jamais un bloc) ; la toucher retire le filtre ;
 //    P  photo chargée ou silhouette, jamais un carré vide ;  A  « Litiges et retours » au bord de la liste ;
 //    J  la date se lit en entier, « Vendue » n'est pas redit sous Terminées ;  R  rangées larges ;  $  prix à droite ;
+//    L  (revue du soir) le titre d'une rangée tient sur UNE ligne, la taille entière ; jamais « Transporteur inconnu », ligne du transport entière ;
 //    O  après 600 px, les statuts restent entiers sous la barre du titre, rien ne les traverse ;
-//    B  la barre du bas : l'onglet d'un site, allumé ou éteint, montre son logo (≥ 3:1, jamais un bloc).
+//    B  la barre du bas : l'onglet d'un site, allumé ou éteint, montre son logo (≥ 3:1, jamais un bloc) ;
+//    B2 la barre de côté (ordinateur), Vinted ouvert : son logo se voit (≥ 3:1).
 //  SHOTS=<dossier> : les captures.  BANC_DIST=<dist d'avant> : doit être ROUGE.  DUMP=1 : ce que le banc a lu.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -174,6 +176,15 @@ const RANGEES = () => {
     const t = v ? (v.textContent || '').replace(/[\s\u00a0\u202f]+/g, ' ').trim() : '';
     return { id: r.getAttribute('data-vt-rang') || r.getAttribute('data-vn-rang') || r.getAttribute('data-vn-route'), w: Math.round(b.width), prix: t,
       prixOk: !!vb && vb.width > 4 && (/\d,\d{2}\s*€/.test(t) || t === '—'), droite: vb ? Math.round(vb.right) : null, contenuDroite: Math.round(b.right - (parseFloat(cs.paddingRight) || 0)),
+      ...(() => { // L : le titre sur UNE ligne, la taille entière à sa fin ; jamais « Transporteur inconnu » sur la rangée
+        const ti = r.querySelector('.n-v3-ligne-titre'); if (!ti || !vis(ti)) return { titre: null };
+        const lh = parseFloat(getComputedStyle(ti).lineHeight) || 20; const tb = ti.getBoundingClientRect();
+        const ta = ti.querySelector('.n-titre-1l-t'); const tab = ta ? ta.getBoundingClientRect() : null;
+        const tr3 = r.querySelector('.n-v4-transport'); const t3b = tr3 && vis(tr3) ? tr3 : null;
+        return { titre: (ti.textContent || '').trim(), titreLignes: Math.round(tb.height / lh * 10) / 10, taille: ta ? (ta.textContent || '').trim() : '',
+          tailleEntiere: !ta || (tab.width > 4 && tab.right <= tb.right + 1), inconnu: /Transporteur inconnu/i.test(r.innerText || '') || !!r.querySelector('.n-v4-transport-inconnu'),
+          transportCoupe: !!t3b && [...t3b.querySelectorAll('.n-v4-choix-mot, .n-v4-transport-nom')].some((x) => x.scrollWidth > x.clientWidth + 1) };
+      })(),
       ...(() => { // la ligne sous le titre : jamais coupée (date entière) ; le mot d'état VU ou pas
         const st = r.querySelector('.n-v3-sous-texte'); if (!st || !vis(st)) return { sous: null };
         const sb = st.getBoundingClientRect(); const j = st.querySelector('[data-vt-jour]'); const jb = j ? j.getBoundingClientRect() : null;
@@ -297,7 +308,9 @@ const TETE = () => {
         // M — le même composant : les statuts en segmenté `n-seg-statut`, le rond « Filtrer » dans la barre du titre
         if (!(ecran === 'annonces' && !tel)) J.dit(nom, 'M les statuts : le contrôle segmenté partagé (`n-seg-statut`)', !!T.statut && /\bn-seg-statut\b/.test(T.statut.classe), JSON.stringify(T.statut));
         if (!(ecran === 'annonces' && !tel)) J.dit(nom, 'K le rail des statuts commence au bord du titre (± 1 px)', !!T.statut && T.titreG != null && Math.abs(T.statut.gauche - T.titreG) <= 1, JSON.stringify({ s: T.statut, t: T.titreG }));
-        if (ecran === 'annonces' || plusieurs) J.dit(nom, 'M le rond « Filtrer » est dans la barre du titre', !!T.rond && (T.rond.dansBarre || (!tel && ecran === 'annonces')), JSON.stringify(T.rond));
+        // (À l'ordinateur, Annonces est un TABLEAU : son « Filtrer » vit dans SA barre d'outils, la seule rangée — dit tel quel.)
+        if (ecran === 'annonces' && !tel) J.dit(nom, 'M (tableau) « Filtrer » est dans la barre d’outils du tableau, pas dans une rangée de plus', !!T.rond && !T.rond.dansBarre && T.rangs.length <= 1, JSON.stringify(T.rond));
+        else if (ecran === 'annonces' || plusieurs) J.dit(nom, 'M le rond « Filtrer » est dans la barre du titre', !!T.rond && T.rond.dansBarre, JSON.stringify(T.rond));
         // C — aucun contour (statuts, puces, rond)
         if (!(ecran === 'annonces' && !tel)) {
         const C0 = await pg.evaluate(BORDS);
@@ -330,6 +343,15 @@ const TETE = () => {
         if (ecran === 'ventes') {
           const L = await pg.evaluate(LISTE);
           if (!tel) J.dit(nom, 'A « Litiges et retours » et le tableau : même bord gauche, même largeur (± 1 px)', !!L.litiges && !!L.liste && Math.abs(L.litiges.left - L.liste.left) <= 1 && Math.abs(L.litiges.w - L.liste.w) <= 1, JSON.stringify({ litiges: L.litiges, liste: L.liste }));
+          if (!tel) {   // H à l'ordinateur sous « En cours » : À envoyer · En route sont DANS la rangée des statuts (plus de seconde rangée)
+            const e = pg.locator('[data-vq-sous="envoyer"]').filter({ visible: true }).first();
+            if (await e.count()) { await e.click().catch(() => {}); await pg.waitForTimeout(3500); }
+            const T4 = await pg.evaluate(TETE);
+            const memeRail = await pg.evaluate(() => { const a = document.querySelector('[data-vq-sous="envoyer"]'), b = document.querySelector('[data-vq-sous="envoyes"]'); return !!a && !!b && a.closest('.n-segmente') === b.closest('.n-segmente') && !!a.closest('.n-seg-statut'); });
+            if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${vue}-${cas}-ventes-envoyer.png`) });
+            J.dit(nom + ' [À envoyer]', 'H sous le titre, au plus UNE rangée de contrôles ; À envoyer et En route dans le rail des statuts', T4.rangs.length <= 1 && memeRail, JSON.stringify({ rangs: T4.rangs, memeRail }));
+            J.dit(nom + ' [À envoyer]', 'Z aucun contrôle de l’en-tête ne dit « 0 »', T4.zeros.length === 0, JSON.stringify(T4.zeros));
+          }
           if (tel) {
             const avec = L.rangs.filter((r) => r.img); const sans = L.rangs.filter((r) => !r.img || !r.img.w);
             J.dit(nom, 'P les rangées avec photo montrent une image chargée (naturalWidth > 0)', avec.length > 0 && avec.filter((r) => r.img.w > 0).length >= Math.min(3, L.rangs.length - 2), JSON.stringify(L.rangs.slice(0, 6)));
@@ -347,6 +369,9 @@ const TETE = () => {
               const avecSous = Rg.rangs.filter((r) => r.sous);
               J.dit(sous, 'J la ligne sous le titre n’est jamais coupée (la date se lit en entier)', avecSous.length > 0 && avecSous.every((r) => !r.coupe), JSON.stringify(avecSous.filter((r) => r.coupe).slice(0, 4).map((r) => r.sous)));
               if (ong === 'terminees') J.dit(sous, 'J sous Terminées, aucune rangée ne redit « Vendue » (l’onglet le dit)', Rg.rangs.length > 0 && Rg.rangs.every((r) => !/^vendu/i.test(r.motVu || '')), JSON.stringify(Rg.rangs.map((r) => r.motVu).slice(0, 6)));
+              const avecTitre = Rg.rangs.filter((r) => r.titre);
+              J.dit(sous, 'L le titre de chaque rangée tient sur UNE ligne, la taille entière à sa fin', avecTitre.length > 0 && avecTitre.every((r) => r.titreLignes <= 1.3 && r.tailleEntiere), JSON.stringify(avecTitre.filter((r) => !(r.titreLignes <= 1.3 && r.tailleEntiere)).slice(0, 4).map((r) => [r.titre, r.titreLignes, r.taille])));
+              J.dit(sous, 'L aucune rangée ne dit « Transporteur inconnu » ; la ligne du transport n’est jamais coupée', avecTitre.length > 0 && avecTitre.every((r) => !r.inconnu && !r.transportCoupe), JSON.stringify(avecTitre.filter((r) => r.inconnu || r.transportCoupe).slice(0, 4).map((r) => r.titre)));
               J.dit(sous, 'R chaque rangée fait au moins la largeur de l’écran − 32 px', Rg.rangs.length > 0 && Rg.rangs.every((r) => r.w >= Rg.vw - 32 - 1), JSON.stringify({ vw: Rg.vw, w: Rg.rangs.map((r) => r.w).slice(0, 6) }));
               const dr = Rg.rangs.map((r) => r.droite).filter((x) => x != null);
               J.dit(sous, '$ chaque rangée montre son prix (montant ou « — »), aligné à droite', Rg.rangs.length > 0 && Rg.rangs.every((r) => r.prixOk) && dr.length === Rg.rangs.length && Math.max(...dr) - Math.min(...dr) <= 1 && Rg.rangs.every((r) => Math.abs(r.droite - r.contenuDroite) <= 2),
@@ -365,6 +390,22 @@ const TETE = () => {
       } catch (e) { J.dit(nom, 'le banc a levé', false, String(e && e.message || e)); }
       await ctx.close().catch(() => {});
     }
+  }
+  // B2 — (revue du soir) la barre de côté de l'ordinateur, onglet Vinted OUVERT : son logo se voit (jamais noir sur noir).
+  for (const vue of VUES.filter((v) => /ordi/.test(v))) {
+    const nom = `${vue} barre de côté`;
+    const { pg, ctx } = await B.ouvrir(nav, vue, base('deux'));
+    try {
+      await pg.addInitScript(OUTILS);
+      await B.demarrer(pg, ICI, 'espace_vinted'); await pg.waitForTimeout(2500);
+      const x = await pg.evaluate(() => { const { vis, logo } = window.__ve;
+        const e = [...document.querySelectorAll('[aria-current="page"]')].filter(vis).find((a) => a.querySelector('.vrm-marque-site, .vrm-nav-logo'));
+        if (!e) return null; const m = e.querySelector('.vrm-marque-site') || e.querySelector('.vrm-nav-logo');
+        return { site: m.getAttribute('data-marque-site') || m.getAttribute('data-nav-logo'), logo: logo(m, e) }; });
+      if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${vue}-barre-cote-vinted.png`), clip: { x: 0, y: 0, width: 260, height: 420 } });
+      J.dit(nom, 'B2 l’entrée Vinted ouverte : son logo se voit (≥ 3:1 sur l’entrée, jamais un bloc)', !!x && x.site === 'vinted' && !!x.logo && !x.logo.blocPeint && x.logo.contraste >= 3, JSON.stringify(x));
+    } catch (e) { J.dit(nom, 'le banc a levé', false, String(e && e.message || e)); }
+    await ctx.close().catch(() => {});
   }
   // B — la barre d'onglets du bas (téléphone), avec les onglets des quatre sites (son choix, `vrm_onglets_barre`) : chacun ALLUMÉ
   // tour à tour, puis éteint, son logo se voit.
