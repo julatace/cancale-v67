@@ -35,6 +35,13 @@ par la session suivante **avant toute chose**, avec CLAUDE.md. État pris le 17 
   branche : travailler dans un worktree à soi (`git worktree add`), ne jamais committer le
   travail d'un autre agent, ne jamais `pkill` ce qu'on n'a pas lancé.
 
+## 0 bis. Agents encore au travail au moment de cette passation
+
+La session d'orchestration s'est arrêtée à la demande de Julien, mais ses agents en arrière-plan
+peuvent encore pousser ou fusionner leurs PR (branches ci-dessous). **Avant de reprendre une PR,
+relire son dernier commit et sa CI** pour ne pas refaire ou écraser leur travail. S'ils se sont
+arrêtés (limite d'utilisation, conteneur redémarré), reprendre la ligne du tableau §2 telle quelle.
+
 ## 1. Ce qui est en ligne (fusionné le 16–17 déc.)
 
 #2117 premier jour guidé · #2109 revue A · #2121 rendu des sites · #2122 annonces suite ·
@@ -48,11 +55,11 @@ fois par panne + « c'est reparti »). Zips 5.676.0 envoyés à Julien.
 
 | PR | sujet | état / reste à faire | agent |
 |---|---|---|---|
-| #2144 | contrôles de l'heure de pause à minuit | **PRIORITAIRE** : audit-robot-journal J2, audit-vc-accepter-offre, republier-vintex Q11 rougissent après minuit Paris (« jeu. 00:06 » au lieu de HH:MM). Prouver à 23:55 et 00:05 faux. Fusionner vert | robot (a7835085) |
+| #2144 | contrôles de l'heure de pause à minuit | **PRIORITAIRE**, faite et prouvée (horloge truquée 23:55/00:05 : rouge avant, vert après ; `scripts/_heure-attendue.cjs`, `_faux-temps.cjs`), scripts/ seulement, CI en file. Fusionner au vert. Ensuite : **audit-vc-accepter-offre V1/V1b** échoue 1 fois sur 3 en journée (course de minuterie) : petite PR, attendre l'événement et pas un délai, 20 passes vertes d'affilée + une mutation | robot (a7835085) |
 | #2143 | traits d'union : `tnum` retiré du texte | « e - mail » partout. Banc `traits-union`. Garder l'alignement des montants. Fusionner vert | tnum (a7aeb39f) |
 | #2138 | Vestiaire : vente expédiée ⇒ « envoyée » | extension (5.675 → au-dessus de 5.676 au moment de fusionner, zips). **Envoyer les zips à Julien** + geste : installer, ouvrir la vente dans Mes ventes sur vestiairecollective.com (sinon Chronopost vérifié sous 2 h). Point ouvert : la forme de l'e-mail « expédié » de Vestiaire (capture demandée à Julien, pas reçue) | a0f3f0d5 |
-| #2127 | filigrane v3 | extension **5.677.0**, CI en file. Revérifier la version de main avant fusion. Zips à Julien | adfa3220 |
-| #2139 | restriction/suspension redites sur l'Accueil du panneau | extension (5.671 → au-dessus de main). Contient aussi la coquille « espacés ». Puis la branche de bancs `claude/repub-bancs-a-jour` (PR à ouvrir). Zips | robot (a7835085) |
+| #2127 | filigrane v3 | extension **5.677.0**, CI en file. ⚠️ **#2139 porte AUSSI 5.677.0** : la seconde à fusionner relit la version de main juste avant et passe en **5.678.0** (zips régénérés, CI de nouveau verte). Zips à Julien | adfa3220 |
+| #2139 | restriction/suspension redites sur l'Accueil du panneau | extension **5.677.0** (même numéro que #2127 : voir la ligne #2127). Contient aussi la coquille « espacés ». Puis la branche de bancs `claude/repub-bancs-a-jour` (PR à ouvrir). Zips | robot (a7835085) |
 | #2140 | compte Vinted Pro → SIRET → registre officiel | captures vues et envoyées à Julien ; corrigé (traits d'union, double cadre, question visible). Amener main (tnum), fusionner vert. Jamais deviner le régime, jamais écraser une saisie | a021161f |
 | #2136 | sécurité connexion | mot de passe ≥ 10, lettres+chiffres. **Texte d'aide « Lettres et chiffres »** (pas « Mélange de caractères »). Puis PR O1 (code de réauthentification pour changer le mot de passe). B3 (resserrer `*.amazonaws.com` ; Vinted = svc-shipping-labels.s3.eu-central-1.amazonaws.com, Vestiaire pas mesuré) après la file d'extensions | aeb7476b |
 | #2134 | nouveau compte + écran du code | fusion au vert ; ensuite **banc « nouveau vendeur » : 6 rouges sur main** (Ventes sans filtre Vinted ni « aucun compte relié » sans compte, étape « Relier eBay » absente, 2 contrôles « base injoignable ») ⇒ corriger, captures 390 à montrer avant fusion, ajouter le banc à la CI | ad248cb4 |
@@ -112,6 +119,10 @@ au pool de numéros, ni aux ventes, ni aux autres comptes ; idempotent ; annulat
   démarrage doit se charger à la demande.
 - CLAUDE.md frôle 60 000 octets : à chaque ligne ajoutée en §9, déplacer la plus ancienne telle
   quelle vers `historique-divers.md`.
+
+## 5 bis. CI au 17 déc. ~07 h UTC
+
+Aucune des 24 PR ouvertes n'avait d'échec bloquant ; toutes avaient des vérifications en cours ou en file (~57 exécutions en file). #2146 = ce dossier (docs seulement), à fusionner au vert.
 
 ## 6. Plus tard
 
