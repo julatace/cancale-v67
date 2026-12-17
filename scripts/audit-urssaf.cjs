@@ -48,8 +48,8 @@ const bloc = (() => {
   return fin ? SRC.slice(i, fin) : null;
 })();
 
-if (!bloc || !/caUrssafParMois/.test(bloc)) {
-  nok('la règle du CA déclaré existe au niveau module', 'caUrssafParMois introuvable');
+if (!bloc || !/const ventesDeclarables\b/.test(bloc) || !/const caDeclarableParMois\b/.test(bloc)) {
+  nok('la règle du CA déclaré existe au niveau module', 'ventesDeclarables / caDeclarableParMois introuvables');
 } else {
   const ctx = {
     console, Date, Number, String, isFinite, parseFloat,
@@ -63,7 +63,9 @@ if (!bloc || !/caUrssafParMois/.test(bloc)) {
       const n = Number(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n;
     },
   };
-  const EXPORTE = "\n;Object.assign(this, { tauxUrssaf, moisDeVente, venteFinalisee, caUrssafParMois });";
+  // (17 déc.) L'enveloppe Vinted seule (`caUrssafParMois`) a quitté l'app (aucun appelant) : l'audit la compose ici
+  // avec les VRAIES règles (`ventesDeclarables` → `caDeclarableParMois`), comme elle le faisait.
+  const EXPORTE = "\n;const caUrssafParMois = (ventes, masquee, versements) => caDeclarableParMois(ventesDeclarables({ vinted: ventes, masquee, versements }).lignes);\n;Object.assign(this, { tauxUrssaf, moisDeVente, venteFinalisee, caUrssafParMois });";
   vm.createContext(ctx); vm.runInContext((/const montantCommandeLu = /.test(bloc) ? '' : (ENGAGEE_SRC.match(/const montantCommandeLu = [\s\S]*?\n\};\n/) || [''])[0]) + bloc + EXPORTE, ctx);
 
   // Les statuts RÉELLEMENT présents en base (relevé du 2 septembre).
@@ -137,7 +139,7 @@ if (!bloc || !/caUrssafParMois/.test(bloc)) {
   let r = null;
   try {
     vm.createContext(ctxP);
-    vm.runInContext(lbcSrc + '\n' + bloc + "\n;Object.assign(this, { ventesDeclarables, caDeclarableParMois, caUrssafParMois });", ctxP);
+    vm.runInContext(lbcSrc + '\n' + bloc + "\n;const caUrssafParMois = (ventes, masquee, versements) => caDeclarableParMois(ventesDeclarables({ vinted: ventes, masquee, versements }).lignes);\n;Object.assign(this, { ventesDeclarables, caDeclarableParMois, caUrssafParMois });", ctxP);
     const VINTED = [
       { transaction_id: 1, date: '2026-09-10T12:00:00+02:00', price: { amount: '80.0' }, status: 'Commande finalisée' },
       { transaction_id: 2, date: '2026-09-11T12:00:00+02:00', price: { amount: '45.0' }, status: 'Paiement validé' },
