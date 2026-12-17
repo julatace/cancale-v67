@@ -53,7 +53,7 @@ La colonne « VRM » porte, entre accents graves, un extrait EXACT de `backgroun
 | GET www.vinted.fr/api/v2/wardrobe/{id}/items?page&per_page | `'/api/v2/wardrobe/' + pid + '/items?page=' + pg + '&per_page=100'` | oui | mêmes clés ; la valeur de per_page de Vintex n'est pas connue (masquée) |
 | GET www.vinted.fr/api/v2/my_orders?type&page&per_page (404 chez Vintex aussi) | `'/api/v2/my_orders?type=' + type + '&page=' + pg + '&per_page=100'` | oui | 404 ⇒ pause de 24 h, puis la liste de « Mes commandes » |
 | GET api.vinted.fr/escrow-orders/api/v2/current-user/escrow-orders?page&per_page&type (« Toutes ») | `CH_CMD = '/escrow-orders/api/v2/current-user/escrow-orders'` | oui | hôte api.vinted.fr (corrigé le 8 déc. : www répondait 404) |
-| GET www.vinted.fr/api/v2/inbox?page&per_page | `'/api/v2/inbox?page=1&per_page=30'` | oui | |
+| GET www.vinted.fr/api/v2/inbox?page&per_page | `/api/v2/inbox?page=${page}&per_page=${parPage}` | oui | 16 déc. (5.676) : 404 depuis le 14 déc. ⇒ VRM lit l'adresse APPRISE des requêtes de la page (`adresseBoite`), jamais devinée ; la boîte vue chez Vintex (`api.vinted.fr/messaging/main/inbox`) est de celles qu'elle peut apprendre — `2026-12-16-boite-404.md` |
 | GET www.vinted.fr/api/v2/wallet/invoices/current | `/api/v2/wallet/invoices/current` | oui | |
 | GET www.vinted.fr/api/v2/user_feedbacks/summary?user_id | `user_feedbacks/summary` | oui | |
 | GET core.vinted.fr/api/v2/escrow_orders/{tx}/shipment (page de Vinted) | `/api/v2/escrow_orders/${encodeURIComponent(oid)}/shipment` | non | VRM lit sur www.vinted.fr, qui répond (diag `suivi_vu_escrow`, `suivi_forme_escrow_reconnue`) ; pas changé sans une panne mesurée |
