@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'partager-mois': {
+    en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
+    es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],
+    it: ['Condividi il mio mese in un’immagine', 'Importi o percentuali, senza nomi né utenti.'],
+    de: ['Meinen Monat als Bild teilen', 'Beträge oder Prozente, ohne Namen.'],
+  },
   'widget-nouvelle-cle': {
     en: ['iPhone widget: new key', 'The old address stops; paste the new one.'],
     es: ['Widget de iPhone: nueva clave', 'La dirección antigua deja de funcionar; pega la nueva.'],
@@ -29,6 +35,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
+  },
+  'manque-nomme': {
+    en: ['What is missing, said plainly', 'The known total, and below: 3 sales without an amount.'],
+    es: ['Lo que falta, dicho claro', 'La suma conocida y, debajo: 3 ventas sin importe.'],
+    it: ['Ciò che manca, detto chiaro', 'La somma nota e, sotto: 3 vendite senza importo.'],
+    de: ['Was fehlt, klar gesagt', 'Die bekannte Summe, darunter: 3 Verkäufe ohne Betrag.'],
   },
   'litiges-cout': {
     en: ['Refund taken off the purchase cost', 'Bought for €20, €5 refunded: the purchase counts €15.'],
