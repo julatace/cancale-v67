@@ -216,8 +216,11 @@ label.vfp-rangee-in { cursor: pointer; }
 :root:root body .vfc-liste .n-rangee[data-fc-sans-case]:not([data-n-case]) > .n-rangee-corps { padding-inline-start: 52px !important; }
 :root:root body .vfc-liste .n-rangee[data-fc-sans-case]:not([data-n-case]) { --n-retrait: 104px; }
 /* Le champ de prix : le texte seul dans son cadre (aucun style d'un champ global dedans). */
-html:root:root:root:root:root:root:root body .vfc-prix-champ.vfc-prix-champ input[data-fc-prix] { -webkit-appearance: none !important; appearance: none !important; flex: 1 1 0 !important; min-width: 0 !important; max-width: none !important; width: 100% !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
+/* Dans la couche nommée la PREMIÈRE (index.html) : un `!important` d'une couche plus tôt gagne sur tout le reste (CSS Cascade 5). */
+@layer vrm-v3 {
+  html:root:root:root:root:root:root:root body .vfc-prix-champ.vfc-prix-champ input[data-fc-prix] { -webkit-appearance: none !important; appearance: none !important; flex: 1 1 0 !important; min-width: 0 !important; max-width: none !important; width: 100% !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
   border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--n-encre, inherit) !important; font: inherit !important; font-size: 16px !important; outline: none !important; }
+}
 /* La liste dans la colonne de la page : la même largeur que la recherche et les filtres au-dessus (v4.css posait 22 px de plus
    de chaque côté, dans une colonne déjà en retrait). */
 :root:root body .vrm-main .vfc-liste .n-groupe.n-groupe { margin-left: 0 !important; margin-right: 0 !important; }
