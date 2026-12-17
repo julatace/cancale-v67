@@ -50,7 +50,10 @@
   /* (17 déc., articles-dorment) le tri et « Choisir » sur une ligne ; le logo du site sur la 2e ligne de la rangée ;
      la barre de la sélection collée en bas de la feuille (fond de carte, filet, jamais d'ombre lourde). */
   .n-pdo-outils { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 calc(var(--n-marge) - 8px) 8px var(--n-marge); }
-  .n-pdo-outils .n-bouton { min-height: var(--n-cible); }
+  .n-pdo-outils .n-bouton { min-height: var(--n-cible); flex: none; white-space: nowrap; }
+  /* (17 déc.) Quatre gestes : toujours 2 × 2, même à l'ordinateur (la feuille est étroite : « Baisser à 61 € » jamais coupé). */
+  .n-pdo-actions.n-actions[data-n-actions="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .n-pdo-outils > :first-child { flex: 1 1 auto; min-width: 0; }
   .n-pdo-tout { display: flex; align-items: center; gap: 8px; padding: 0 var(--n-marge) 8px calc(var(--n-marge) - 8px); }
   .n-pdo-tout .n-bouton { min-height: var(--n-cible); }
   .n-pdo-tout-n { font: var(--n-t-legende); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
@@ -59,7 +62,8 @@
   .n-pdo-serie .n-actions { padding: 10px var(--n-marge); }
   .n-pdo-serie .n-bouton { min-height: var(--n-cible); }
   @media (max-width: 560px) {
-    .n-pdo-serie .n-actions[data-n-actions="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .n-pdo-serie .n-actions[data-n-actions="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .n-pdo-serie .n-actions[data-n-actions="3"] > :nth-child(3) { grid-column: 1 / -1; }
   }
 }
 

@@ -58,7 +58,7 @@ const euros = (x) => (Math.round(x * 100) / 100).toLocaleString('fr-FR', { minim
 // La courbe LUE de la paire 10001 (compte 111) : son dernier jour lu dit 140 vues · 1 favori ; une courbe d'un AUTRE compte au même identifiant est ignorée.
 const jour = (t) => { const d = new Date(t); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5); };
 const ids = M.articles.flatMap((a) => a.annonces.filter((x) => x.site === 'vinted').map((x) => x.id));
-const sel = selectCourbesPlan(ids);
+const sel = selectCourbesPlan(ids) || { alias: { 10001: 'p0' } };   // (17 déc.) ?vide=1 : aucune annonce, aucune lecture de courbe
 const COURBES = { alias: sel.alias, rows: [
   { id: 'courbes_annonces_111_chrome', [sel.alias['10001']]: [[jour(NOW - 3 * J), 130, 0, 6000, 600], [jour(NOW - J), 140, 1, 6000, 610]] },
   { id: 'courbes_annonces_444_chrome', [sel.alias['10001']]: [[jour(NOW), 999, 99, 6000, 700]] },
