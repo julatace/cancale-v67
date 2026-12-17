@@ -110,6 +110,9 @@ export function statsPeriodes({ valeur, precedente = null, raisonCourte = () => 
   for (const p of periodes) {
     const V = valeur('vendu', p) || {}, N = valeur('ventes', p) || {};
     const vendu = { valeur: lu(V) ? V.valeur : null, partiel: lu(V) && !!V.partiel, note: lu(V) ? '' : (raisonCourte(V) || '') };
+    // (17 déc., finitions) Un vendu partiel garde CE QUI MANQUE (comptes pas lus, ventes sans montant, lecture en cours) : le héros
+    // le nomme sous la somme connue, au lieu de « pas tout lu ».
+    if (vendu.partiel) vendu.manque = { pasLus: Array.isArray(V.pasLus) ? V.pasLus : [], sansMontant: Number(V.sansMontant) || 0, attente: !!V.attente };
     const ventes = { valeur: lu(N) ? N.valeur : null, partiel: lu(N) && !!N.partiel, note: lu(N) ? '' : (raisonCourte(N) || '') };
     const entier = (x) => x.valeur != null && !x.partiel;
     // (7 déc., jour-ventes) Les ventes comptées par la publication (`k`) couvrent-elles les ventes de la période ? Lues en
