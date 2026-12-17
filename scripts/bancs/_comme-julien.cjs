@@ -55,15 +55,15 @@ function vignette(graine) {
 <linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient></defs>
 <rect width="400" height="400" fill="url(#f)"/>
 <g${sens}><g transform="translate(0 ${dy})">
-<ellipse cx="205" cy="283" rx="150" ry="14" fill="#000" opacity=".22"/>
-<path d="M52 258 C52 238 66 228 88 224 L150 214 C178 196 196 168 214 150 C226 138 246 136 258 146 L286 168 C306 182 330 190 346 204 C360 216 360 238 352 252 L352 262 L52 262 Z" fill="${tige}"/>
-<path d="M52 258 C52 238 66 228 88 224 L150 214 C178 196 196 168 214 150 C226 138 246 136 258 146 L286 168 C306 182 330 190 346 204 C360 216 360 238 352 252 L352 262 L52 262 Z" fill="url(#t)"/>
-<path d="M52 250 C52 236 64 228 84 225 L132 218 C122 232 118 244 118 256 L52 258 Z" fill="${bande}" opacity=".9"/>
-<g stroke="${bande}" stroke-width="10" stroke-linecap="round" opacity=".95"><path d="M196 238 L232 168"/><path d="M220 240 L254 176"/><path d="M244 242 L276 186"/></g>
-<g stroke="${bande}" stroke-width="4" stroke-linecap="round" opacity=".8"><path d="M226 158 L250 172"/><path d="M214 172 L240 186"/><path d="M202 186 L228 200"/></g>
-<path d="M300 176 C318 168 334 172 340 186 L346 204 C330 196 314 188 300 176 Z" fill="${bande}" opacity=".55"/>
-<path d="M44 258 L360 258 C362 270 356 280 344 282 L62 282 C50 282 42 272 44 258 Z" fill="${sem}"/>
-<path d="M46 266 L358 266" stroke="#000" stroke-opacity=".14" stroke-width="2"/>
+<ellipse cx="208" cy="290" rx="160" ry="13" fill="#000" opacity=".22"/>
+<path d="M58 262 L58 172 C58 156 70 148 86 148 L118 148 C132 148 140 158 148 168 L168 172 C198 168 226 180 252 196 C288 214 332 220 352 234 C364 243 366 256 362 262 Z" fill="${tige}"/>
+<path d="M58 262 L58 172 C58 156 70 148 86 148 L118 148 C132 148 140 158 148 168 L168 172 C198 168 226 180 252 196 C288 214 332 220 352 234 C364 243 366 256 362 262 Z" fill="url(#t)"/>
+<path d="M58 176 C58 160 68 152 84 152 L98 152 L98 210 C82 214 68 222 58 232 Z" fill="${bande}" opacity=".85"/>
+<path d="M290 214 C318 220 340 226 352 236 C362 244 364 254 362 262 L300 262 C300 246 296 228 290 214 Z" fill="${bande}" opacity=".35"/>
+<g stroke="${bande}" stroke-width="11" stroke-linecap="round"><path d="M170 252 L198 180"/><path d="M198 254 L226 188"/><path d="M226 256 L254 200"/></g>
+<g stroke="${bande}" stroke-width="4" stroke-linecap="round" opacity=".85"><path d="M176 170 L200 184"/><path d="M200 178 L224 192"/><path d="M224 188 L246 202"/></g>
+<path d="M50 258 L368 258 C370 272 362 286 348 286 L66 286 C54 286 48 274 50 258 Z" fill="${sem}"/>
+<path d="M52 268 L366 268" stroke="#000" stroke-opacity=".14" stroke-width="2"/>
 </g></g></svg>`;
 }
 

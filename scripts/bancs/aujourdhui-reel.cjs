@@ -60,8 +60,6 @@ const chiffre = /\d/;
         dire(e.cases.length === 2 && e.cases.every((c) => !c.os && /\d.*€/.test(c.txt)), `${v} · M3 En attente · Disponible : un montant en € (${JSON.stringify(e.cases)})`);
         const rc = await o.pg.evaluate(() => { const c = document.querySelector('[data-rpg-carte-num]'); if (!c) return null; const p = c.querySelector('[data-rpg-carte-progres]'); return { txt: c.innerText.replace(/\s+/g, ' ').trim(), droite: p ? p.innerText.replace(/\s+/g, ' ').trim() : '' }; });
         dire(!!rc && /Encore sur/.test(rc.droite) && /Leboncoin/.test(rc.droite) && !/\d+ sur \d+/.test(rc.txt), `${v} · R1 carte « Vendue sur Vinted » : où l'article est encore en ligne (${JSON.stringify(rc)})`);
-        const barre = await o.pg.evaluate(() => [...document.querySelectorAll('.n-barre-onglets [role="tab"], .n-barre-onglets button, nav [data-onglet]')].map((b) => b.innerText.trim()).filter(Boolean));
-        if (tel) console.log(`   barre du bas : ${barre.join(' · ')}`);
         await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o, `${W}-sombre-aujourdhui`);
         if (tel) { await o.pg.evaluate(() => window.scrollTo(0, 700)); await o.pg.waitForTimeout(500); await cap(o, `${W}-sombre-aujourdhui-bas`); }
         if (o.erreurs.length) dire(false, `${v} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
