@@ -481,7 +481,7 @@ import { VOIX, ecouter, annulerVoix, arreterVoix, ecouteEnCours } from "./dictee
 import { useEtatVoix, LigneVoix, phraseVoix, alignerLangueVoix } from "./composants/voix.jsx";   // (1er déc.) phrases traduites, langue de l'app
 import { lireDemandeAchat, lireRechercheLien, poserDemandeAchat } from "./raccourcisSiri.js";
 import RaccourcisClavier from "./RaccourcisClavier.jsx";
-import { MQ_ORDINATEUR, MQ_TABLETTE_LARGE, MQ_TABLETTE_ETROITE, dispositionTablette } from "./coque.js";
+import { MQ_ORDINATEUR, MQ_TELEPHONE, MQ_TABLETTE_LARGE, MQ_TABLETTE_ETROITE, dispositionTablette } from "./coque.js";
 // ⟦→ ecrans/Comptabilite.jsx #33⟧
 import { beneficeSiVendue, gesteDormante, classerDormantes } from "./dormantes.js";   // (13 nov., points 14-15) « si vendue » et UN geste par paire qui dort
 // ⟦→ ecrans/Vestiaire.jsx #2⟧
@@ -33055,7 +33055,7 @@ function AppCoeur() {
       const m = document.querySelector('meta[name="theme-color"]');
       // (15 nov., chantier « ouverture ») Tant que l'écran de démarrage couvre l'app (`data-vrm-boot`), la barre
       // d'état garde le haut de SON dégradé (public/demarrage-theme.js) : elle prend celle de l'app à sa sortie.
-      const poser = () => { let tel = false; try { tel = window.matchMedia('(max-width: 759px)').matches; } catch (_) {} if (m) m.setAttribute('content', tel ? (dark ? '#18181B' : '#F2F2F5') : dark ? '#000000' : '#F2F2F7'); };   // (8 déc., onglets v3) au téléphone : la page v3 (src/natif/v3.css)   // (19 nov., « VRM natif ») la barre d'état prend le fond de la page (`--n-fond`), jour et nuit
+      const poser = () => { let tel = false; try { tel = window.matchMedia(MQ_TELEPHONE).matches; } catch (_) {} if (m) m.setAttribute('content', tel ? (dark ? '#18181B' : '#F2F2F5') : dark ? '#000000' : '#F2F2F7'); };   // (8 déc., onglets v3) au téléphone : la page v3 (src/natif/v3.css)   // (19 nov., « VRM natif ») la barre d'état prend le fond de la page (`--n-fond`), jour et nuit
       if (document.documentElement.hasAttribute('data-vrm-boot')) window.addEventListener('vrm:demarrage-fin', poser, { once: true }); else poser();
     } catch (_) { /* un navigateur sans <head> accessible ne doit rien casser */ }
   }, [dark]);
@@ -33546,8 +33546,18 @@ function AppCoeur() {
   // que la coque dit aux pages (`ContexteCoque`). Un écran d'avant : pas de détail, le contexte reste figé (aucun rendu de plus).
   const [fenteDetail, setFenteDetail] = React.useState(null);
   // (19 nov. soir) La barre latérale réduite aux icônes : un confort de CET appareil (jamais synchronisé).
-  const [lateraleReduite, setLateraleReduite] = React.useState(() => { try { return localStorage.getItem('vrm_laterale_reduite') === '1'; } catch (_) { return false; } });
-  const poserLateraleReduite = (v) => { setLateraleReduite(!!v); try { localStorage.setItem('vrm_laterale_reduite', v ? '1' : '0'); } catch (_) {} };
+  // (17 déc., audit tablette T7) Sans choix posé sur cet appareil, l'iPad en PORTRAIT (`tablette === 'etroite'`, 744–1023 px au doigt)
+  // ouvre la barre réduite — icône et libellé court, 88 px (v4-ordinateur.css) : la barre de 240 px prenait 31 % de 768 px. Un choix
+  // posé (« Réduire » / « Déplier ») gagne toujours.
+  const [lateraleReduiteChoix, setLateraleReduiteChoix] = React.useState(() => { try { const v = localStorage.getItem('vrm_laterale_reduite'); return v === '1' ? true : v === '0' ? false : null; } catch (_) { return null; } });
+  const lateraleReduite = lateraleReduiteChoix == null ? tablette === 'etroite' : lateraleReduiteChoix;
+  const poserLateraleReduite = (v) => { setLateraleReduiteChoix(!!v); try { localStorage.setItem('vrm_laterale_reduite', v ? '1' : '0'); } catch (_) {} };
+  // La largeur de la barre sur la RACINE (`data-n-lat`) : la fiche et l'île, posées dans le portail hors de la coque, se placent à sa
+  // droite (`--n-l-laterale`). Posé seulement quand la largeur change, jamais au changement d'onglet.
+  const largeurLaterale = ordi && lateraleReduite ? (tablette === 'etroite' ? '88' : '72') : '';
+  React.useEffect(() => {
+    try { const h = document.documentElement; if (largeurLaterale) h.setAttribute('data-n-lat', largeurLaterale); else h.removeAttribute('data-n-lat'); } catch (_) {}
+  }, [largeurLaterale]);
   // Ventes · Terminées garde la liste d'avant (sa fiche s'ouvre ailleurs) : deux volets, pas de détail vide à droite.
   const troisVolets = !!(ordi && ECRANS_NATIFS.has(tab) && !ECRANS_TABLEAU.has(tab) && !(tab === 'ventes' && estListeVentes(ongletColis)));
   // (1er déc., lot debutant-1) À l'ordinateur, la coque ne pose pas de tête native hors ECRANS_NATIFS : un écran dont la coque

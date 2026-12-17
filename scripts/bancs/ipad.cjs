@@ -20,7 +20,10 @@ require('./_porte-banc.cjs');
 //    R  Argent · Mois (T5) : aucun montant ne sort de sa carte ;
 //    T  tableau « Sur les sites » de la fiche (T9) : rien ne dépasse à droite de la fiche ;
 //    X  partout : aucun débordement de page, aucune erreur JS, aucun mot de 6 lettres ou plus coupé en deux
-//       lignes dans les écrans jugés.
+//       lignes dans les écrans jugés ;
+//    (17 déc., suite) T7 en portrait la barre latérale ≤ 104 px avec ses libellés ; T9 aucun bouton de la conversation hors de son
+//       volet ; T10 les commandes d'ordinateur gardent 44 px au doigt ; T11 avec une barre d'accueil de 20 px (posée par le banc sur
+//       `--n-bas-sur`), le bas de la barre latérale reste au-dessus.
 //  Témoins : 390 au doigt (coque téléphone) et 1512 à la souris (coque ordinateur, sans règle tablette) — rien
 //  ne doit y changer.
 //
@@ -58,7 +61,7 @@ const CONFIGS = [
   { id: 'iphone-390', w: 390, h: 844, telephone: true },
   { id: 'souris-1512', w: 1512, h: 950, souris: true },
 ].filter((c) => !process.env.ONLY || process.env.ONLY.split(',').includes(c.id));
-const ECRANS = liste('ECRANS', 'settings,messages,fiche,stats,argent');
+const ECRANS = liste('ECRANS', 'settings,messages,fiche,stats,argent,achats');
 
 let ok = 0, ko = 0;
 const dit = (c, l, d) => { if (c) { ok++; console.log('  ✅ ' + l); } else { ko++; console.log('  ❌ ' + l + (d ? ' — ' + d : '')); } };
@@ -91,6 +94,13 @@ const COQUE = () => {
     tablette: (racine && racine.getAttribute('data-tablette')) || '',
     volets: !!(racine && racine.hasAttribute('data-n-volets')),
     laterale: vis(lat), lateraleDroite: lat && vis(lat) ? Math.round(lat.getBoundingClientRect().right) : 0,
+    // T7 : chaque entrée de la barre montre son libellé (une vraie boîte de texte, pas le texte caché au lecteur d'écran)
+    libelles: lat ? [...lat.querySelectorAll('.n-laterale-entree')].filter(vis).every((e) => { const l = e.querySelector('.n-laterale-libelle'); if (!l) return false; const r = l.getBoundingClientRect(); return r.width > 20 && r.height >= 10; }) : false,
+    // T10 : les commandes de l'ordinateur au doigt (barre d'outils d'Achats, période de Stats, prix et tri des tableaux)
+    petites: [...document.querySelectorAll('.vrm-main :is(.av3-cherche, .av3-tri, .av3-outils .n-v3-pilule, .n-ps-fenetre select, .n-eg-cellule, .n-tt-tri)')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.bottom > 0 && r.top < innerHeight && (r.height < 43.5 || r.width < 43.5); }).map((e) => e.className.toString().split(' ')[0] + ' ' + Math.round(e.getBoundingClientRect().width) + '×' + Math.round(e.getBoundingClientRect().height)),
+    // T11 : avec une barre d'accueil de 20 px (posée par le banc), le bas de la barre latérale reste au-dessus d'elle
+    basLaterale: lat && vis(lat) ? (() => { const d = [...lat.querySelectorAll('button, a')].filter(vis).map((b) => b.getBoundingClientRect().bottom); return d.length ? Math.round(Math.max(...d)) : 0; })() : 0,
+    vh: innerHeight,
     onglets: vis(document.querySelector('.n-onglets')),
     coarse: matchMedia('(pointer: coarse)').matches,
     mort: /n'a pas pu s'afficher|Cannot access|is not defined/.test(document.body.innerText || ''),
@@ -113,9 +123,11 @@ const MESSAGES = () => {
   const r = chat ? chat.getBoundingClientRect() : null;
   const hors = [...document.querySelectorAll('.vrm-main button, .vrm-main a[href]')].filter((b) => { const q = b.getBoundingClientRect(); return q.width > 2 && q.height > 2 && getComputedStyle(b).visibility !== 'hidden' && q.right > innerWidth + 1 && q.left < innerWidth; })
     .map((b) => (b.getAttribute('aria-label') || b.innerText || b.className).toString().trim().slice(0, 24) + ' → ' + Math.round(b.getBoundingClientRect().right));
+  // T9 : aucun bouton ou lien de la conversation ne dépasse le bord droit de son volet (« Ouvrir Vinte… » à 1024 en paysage)
+  const horsVolet = chat ? [...chat.querySelectorAll('button, a[href]')].filter((b) => { const q = b.getBoundingClientRect(); return q.width > 2 && q.height > 2 && getComputedStyle(b).visibility !== 'hidden' && q.right > r.right + 1; }).map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 20) + ' → ' + Math.round(b.getBoundingClientRect().right) + '/' + Math.round(r.right)) : [];
   const esp = document.querySelector('.vrm-main .vrm-message-workspace');
   const ouverte = !!(chat && (chat.getAttribute('data-conv-ouverte') || (esp && esp.hasAttribute('data-fil-ouvert')) || (chat.firstElementChild && !chat.querySelector(':scope > .vrm-chat-empty'))));
-  return { trouve: !!chat, ouverte, largeur: r ? Math.round(r.width) : 0, gauche: r ? Math.round(r.left) : 0, hors };
+  return { trouve: !!chat, ouverte, largeur: r ? Math.round(r.width) : 0, gauche: r ? Math.round(r.left) : 0, hors, horsVolet };
 };
 
 const FICHE = () => {
@@ -160,6 +172,9 @@ async function vue(nav, cf, sombre, url) {
   const contexte = cf.souris ? { viewport: { width: cf.w, height: cf.h } }
     : { viewport: { width: cf.w, height: cf.h }, isMobile: true, hasTouch: true, userAgent: cf.telephone ? UA_IPHONE : UA_IPAD };
   const o = await P.ouvrir(nav, { W: cf.telephone ? 390 : 1512, sombre, b: P.base(), url, contexte });
+  // T11 : Chromium ne connaît pas `env(safe-area-inset-bottom)` (0) : la tablette reçoit la barre d'accueil d'un iPad installé (20 px)
+  // par le jeton qui la porte (`--n-bas-sur`, src/natif/jetons.css).
+  if (!cf.telephone && !cf.souris) await o.pg.addStyleTag({ content: ':root:root:root { --n-bas-sur: 20px !important; }' }).catch(() => {});
   await P.pret(o.pg);
   return o;
 }
@@ -174,7 +189,7 @@ const capture = async (pg, nom) => { if (SHOTS) { try { await pg.screenshot({ pa
     const tab = !cf.telephone && !cf.souris;
     console.log(`\n── ${cf.id} ${cf.w}×${cf.h} (${cf.souris ? 'souris' : 'doigt'}) · ${theme}`);
     for (const e of ECRANS) {
-      const url = { settings: '/?tab=settings', messages: '/?tab=messages', fiche: '/?tab=annonces', stats: '/?tab=stats', argent: '/?tab=argent' }[e];
+      const url = { settings: '/?tab=settings', messages: '/?tab=messages', fiche: '/?tab=annonces', stats: '/?tab=stats', argent: '/?tab=argent', achats: '/?tab=achats' }[e];
       if (!url) continue;
       let o;
       try { o = await vue(nav, cf, sombre, url); } catch (x) { dit(false, `${cf.id} ${e} : la vue s'ouvre`, String(x.message).slice(0, 120)); continue; }
@@ -189,6 +204,9 @@ const capture = async (pg, nom) => { if (SHOTS) { try { await pg.screenshot({ pa
         dit(k.docSw <= k.vw + 1, `${nom} : aucun débordement de la page`, `${k.docSw}/${k.vw}`);
         if (tab) {
           dit(k.coarse && k.laterale && !k.onglets && k.tablette === cf.tablette, `${nom} : coque tablette (barre latérale, pas de barre du bas, « ${cf.tablette} »)`, `doigt ${k.coarse} · latérale ${k.laterale} · onglets ${k.onglets} · data-tablette « ${k.tablette} »`);
+          if (cf.tablette === 'etroite') dit(k.lateraleDroite > 0 && k.lateraleDroite <= 104 && k.libelles, `${nom} : en portrait, barre latérale étroite (≤ 104 px) et chaque entrée montre son libellé (T7)`, `${k.lateraleDroite} px · libellés ${k.libelles}`);
+          dit(k.petites.length === 0, `${nom} : les commandes d'ordinateur gardent 44 px au doigt (T10)`, k.petites.slice(0, 5).join(' | '));
+          if (e === 'settings') dit(k.basLaterale > 0 && k.basLaterale <= k.vh - 20, `${nom} : avec une barre d'accueil de 20 px, le bas de la barre latérale reste au-dessus (T11)`, `dernier bouton jusqu'à ${k.basLaterale} sur ${k.vh}`);
         } else if (cf.telephone) {
           dit(!k.laterale && k.onglets && !k.tablette, `${nom} : coque téléphone, sans règle tablette`, `latérale ${k.laterale} · onglets ${k.onglets} · « ${k.tablette} »`);
         } else {
@@ -209,7 +227,8 @@ const capture = async (pg, nom) => { if (SHOTS) { try { await pg.screenshot({ pa
           dit(r.trouve && r.ouverte, `${nom} : une conversation s'ouvre au toucher`, `trouvée ${r.trouve} · ouverte ${r.ouverte}`);
           if (r.trouve) {
             dit(r.largeur >= Math.min(320, cf.w - 32), `${nom} : la conversation ouverte ≥ 320 px (T2)`, `${r.largeur} px`);
-            dit(r.hors.length === 0, `${nom} : aucun bouton hors de la vue (T2, T10)`, r.hors.slice(0, 4).join(' | '));
+            dit(r.hors.length === 0, `${nom} : aucun bouton hors de la vue (T2)`, r.hors.slice(0, 4).join(' | '));
+            dit(r.horsVolet.length === 0, `${nom} : aucun bouton de la conversation hors de son volet (T9)`, r.horsVolet.slice(0, 4).join(' | '));
           }
         }
         if (e === 'fiche') {

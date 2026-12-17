@@ -161,10 +161,13 @@ function evalue(q, env) {
   for (const f of js) {
     if (f === path.join('src', 'coque.js')) continue;
     const src = sansCommentaires(lire(f) || '');
-    for (const m of src.matchAll(/matchMedia\(\s*['"`]\(min-width: ?1024px\)['"`]\s*\)|const q = ['"`]\(min-width: ?1024px\)['"`]/g)) enDur.push(`${f}:${src.slice(0, m.index).split('\n').length}`);
+    for (const m of src.matchAll(/matchMedia\(\s*['"`]\(min-width: ?(?:1024|760)px\)['"`]\s*\)|const q = ['"`]\(min-width: ?(?:1024|760)px\)['"`]/g)) enDur.push(`${f}:${src.slice(0, m.index).split('\n').length}`);
   }
-  dit(enDur.length === 0, 'aucun « (min-width: 1024px) » en dur dans un matchMedia des écrans', enDur.slice(0, 6).join(' | '));
+  dit(enDur.length === 0, 'aucun « (min-width: 1024px) » ni « 760px » en dur dans un matchMedia des écrans', enDur.slice(0, 6).join(' | '));
   if (C) dit(C.MQ_CONTENU_LARGE === '(min-width: 1024px)', 'le contenu large (deux colonnes dans la coque d\'ordinateur) est défini dans src/coque.js', String(C.MQ_CONTENU_LARGE));
+  // (17 déc., audit tablette T12) Les feuilles v3/v4 de la coque n'ont plus de seuil « 760 / 759 » à elles.
+  const seuils760 = ['src/natif/v3.css', 'src/natif/v4-ordinateur.css', 'src/natif/v4-argent.css'].flatMap((f) => [...(lire(f) || '').matchAll(/@media[^{]*\((?:min-width: 760px|max-width: 759px)\)/g)].map((m) => `${f}:${(lire(f) || '').slice(0, m.index).split('\n').length}`));
+  dit(seuils760.length === 0, 'v3.css, v4-ordinateur.css, v4-argent.css : aucun seuil 760/759 hors de la règle de coque', seuils760.slice(0, 5).join(' | '));
   const reg = lire('src/ecrans/Reglages.jsx') || '';
   dit(/MQ_CONTENU_LARGE/.test(reg) && !/const q = '\(max-width: 767px\)';/.test(reg), 'Paramètres : sommaire et page côte à côte seulement dans le contenu large');
 
