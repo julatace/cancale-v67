@@ -117,6 +117,7 @@ const lire = (pg) => pg.evaluate(() => {
     // (15 déc., Julien) la date qui compte est celle où l'argent est REÇU : aucun « versement » dans le guide (16 déc. : ni « versement libératoire »).
     versement: /\bvers(ement|é|ée|és|ées)\b/i.test(g.textContent || ''), ventesEnCours: !!q('[data-dg-ventes]'), plusStatut: !!q('[data-dg-plus-ligne="statut"]'),
     couverture: (q('[data-arg-couverture]') || {}).textContent || '',
+    confTete: !!q('[data-dg-confirme-tete]'), nConfirme: [...g.querySelectorAll('[data-dg-confirme]')].filter(vu).length,
     couvVers: q('[data-dg-couv-vers]') ? q('[data-dg-couv-vers]').getAttribute('data-dg-couv-vers') : null,
     replieTxt: (q('[data-dg-sites-ouvrir]') || {}).textContent || '',
     // (17 déc., revue du coordinateur) une seule rangée de navigation dit « Déclarer » ; à l'ordinateur, le guide est dans la colonne des onglets.
@@ -177,6 +178,7 @@ const lire = (pg) => pg.evaluate(() => {
         }
         if (A.confirme) {
           dit(L.confirme === A.confirme, `${tag} : la confirmation calme du mois déclaré`, L.confirme);
+          dit(L.confTete && L.nConfirme === 1, `${tag} : période en cours ⇒ la confirmation en tête, écrite une fois`, { tete: L.confTete, n: L.nConfirme });
           dit(L.historique >= 1, `${tag} : l'historique des déclarations`, L.historique);
           dit(L.declare !== YM, `${tag} : pas de second « J'ai déclaré » pour le même mois`, L.declare);
         }
@@ -206,7 +208,7 @@ const lire = (pg) => pg.evaluate(() => {
         if (sombre && cle === 'partiel') {
           for (const e of ['montant', 'manque', 'cotis', 'ou', 'declarer']) { const el = await pg.$(`[data-dg-etape="${e}"]`); if (el) await el.screenshot({ path: path.join(SHOTS, `etape-${e}-${W}.png`) }).catch(() => {}); }
         }
-        if (sombre && cle === 'declare') { const el = await pg.$('[data-dg-etape="declarer"]'); if (el) await el.screenshot({ path: path.join(SHOTS, `etape-declare-confirme-${W}.png`) }).catch(() => {}); }
+        if (sombre && cle === 'declare') { const el = await pg.$('[data-dg-periode]'); if (el) await el.screenshot({ path: path.join(SHOTS, `etape-declare-confirme-${W}.png`) }).catch(() => {}); }
       } finally { await ctx.close(); }
     }
   } finally { await nav.close(); P.srv.close(); }

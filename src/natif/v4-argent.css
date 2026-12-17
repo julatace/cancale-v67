@@ -579,6 +579,7 @@
   :root:root body .n-dg-taux { font: 600 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; }
   :root:root body .n-dg-regime { font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .n-dg-lien svg { color: var(--n-v3-gris) !important; }
+  :root:root body .n-dg-confirme-tete { margin: 10px 0 0 !important; }
   :root:root body .n-dg-confirme { display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 0 6px !important; font: 600 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
   :root:root body .n-dg-geste .n-v4-plein { margin: 0 0 4px !important; }
   :root:root body .n-dg-hist { margin-top: 6px !important; }

@@ -88,6 +88,7 @@ export default function DeclarerGuide({ D, montant }) {
   if (D.question) return <Question D={D}/>;
 
   const enCours = D.etat === 'encours';
+  const confTete = enCours && !!D.confirme;
   const manque = Array.isArray(D.manque) ? D.manque : [];
   const sites = Array.isArray(D.sites) ? D.sites : [];
   const copier = async () => { if (D.copier && (await D.copier.faire())) setCopie(true); };
@@ -99,6 +100,8 @@ export default function DeclarerGuide({ D, montant }) {
       <header className="n-dg-periode" data-dg-periode={D.yms ? D.yms.join(',') : ''}>
         <p className="n-dg-periode-nom">{D.periodeTitre}</p>
         <p className="n-dg-periode-quand" data-dg-echeance={D.joursRestants == null ? '' : String(D.joursRestants)}>{D.quand}</p>
+        {/* La période d'avant vient d'être notée et celle-ci est en cours : la confirmation calme EN TÊTE (une fois, pas à l'étape 5). */}
+        {confTete ? <p className="n-dg-confirme n-dg-confirme-tete" data-dg-confirme={D.confirme.ym} data-dg-confirme-tete=""><IconeV3 nom="coche" taille={16}/><span>{D.confirme.texte}</span></p> : null}
       </header>
 
       {/* 1 · LE MONTANT À DÉCLARER */}
@@ -170,9 +173,9 @@ export default function DeclarerGuide({ D, montant }) {
       </Etape>
 
       {/* 5 · J'AI DÉCLARÉ */}
-      <Etape n={num()} cle="declarer" titre={tr('dg.e5.titre')} fait={!!D.confirme && !D.declarer}
-        phrase={D.declarer ? tr('dg.e5.phrase') : D.confirme ? tr('dg.e5.phraseFait') : D.ouvreLe ? tr('dg.e5.pasEncore', { date: D.ouvreLe }) : ''} pourquoi={tr('dg.e5.pq')}>
-        {D.confirme ? <p className="n-dg-confirme" data-dg-confirme={D.confirme.ym}><IconeV3 nom="coche" taille={16}/><span>{D.confirme.texte}</span></p> : null}
+      <Etape n={num()} cle="declarer" titre={tr('dg.e5.titre')} fait={!!D.confirme && !D.declarer && !confTete}
+        phrase={D.declarer ? tr('dg.e5.phrase') : D.confirme && !confTete ? tr('dg.e5.phraseFait') : D.ouvreLe ? tr('dg.e5.pasEncore', { date: D.ouvreLe }) : ''} pourquoi={tr('dg.e5.pq')}>
+        {D.confirme && !confTete ? <p className="n-dg-confirme" data-dg-confirme={D.confirme.ym}><IconeV3 nom="coche" taille={16}/><span>{D.confirme.texte}</span></p> : null}
         {D.declarer ? <div className="n-dg-geste"><BoutonBlanc icone={<IconeV3 nom="coche" taille={18}/>} onClick={D.declarer.onClick}
           attrs={{ 'data-dg-declare': D.declarer.ym, 'data-urssaf-cest-declare': D.declarer.ym, 'data-fu-geste': '' }}>{D.declarer.libelle}</BoutonBlanc></div> : null}
         {Array.isArray(D.historique) && D.historique.length ? <ul className="n-dg-hist" data-dg-historique={String(D.historique.length)}>
