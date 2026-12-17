@@ -2441,20 +2441,25 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // part dans document.body, au-dessus de tout.
     // (5 nov., chantier H) LA feuille de l'app (`SheetShell` : portail, poignée, la
     // même croix, retour du navigateur) — plus un calque fait main.
+    // (17 déc., feuille du mot de passe) La phrase d'aide est le SOUS-TITRE de la feuille : dans sa tête, qui ne défile
+    // jamais. Dans le corps (qui défile), remontée de 6 px, elle était rognée à moitié sous le titre. Banc feuille-mot-de-passe P1.
+    // Le champ du code n'espace que les chiffres tapés : vide, son invite garde la taille et l'interlettrage d'une invite (P3).
+    // Les champs : un fond calme sans bordure (`.vrm-fs-champ`, styles-composants.css), un fond un peu plus marqué au focus ;
+    // un anneau fin seulement au clavier (accessibilite.css). Banc feuille-mot-de-passe P5.
     return (
-      <SheetShell onClose={close} titre={titre} z={10000} data-feuille-compte={M}>
-          <div data-texte-net="" style={{fontSize:13,color:C.muted,marginTop:-6,lineHeight:1.5,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
+      <SheetShell onClose={close} titre={titre} z={10000} data-feuille-compte={M}
+        sousTitre={<span data-texte-net="" style={{color:C.muted,lineHeight:1.5,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
             {M==='email' ? <>Un lien de validation t’est envoyé. <b style={{color:C.text}}>Ton adresse actuelle marche tant qu’il n’est pas ouvert.</b></>
              : M==='pw'  ? <span data-mdp-aide={MDP_MIN}>{tr('reglages.mdp.aide', { n: MDP_MIN })}</span>
              : <>Tes données restent dans ton compte. Seul <b style={{color:C.text}}>ce navigateur</b> est vidé.</>}
-          </div>
+        </span>}>
           {M!=='out' && (
             <input autoFocus type={M==='pw'?'password':'email'} inputMode={M==='email'?'email':undefined}
               autoComplete={M==='pw'?'new-password':'email'} autoCapitalize="none" aria-label={M==='pw'?'Nouveau mot de passe':'Nouvelle adresse e-mail'}
               placeholder={M==='email'?'nouvelle@adresse.com':'Nouveau mot de passe'}
               value={acct.val} onChange={e=>setAcct(a=>({...a,val:e.target.value,err:''}))}
-              onKeyDown={e=>{ if(e.key==='Enter') valider(); }}
-              style={{width:'100%',boxSizing:'border-box',marginTop:12,border:`1px solid ${acct.err?C.danger:C.border}`,borderRadius:12,padding:'13px 14px',fontSize:17,minHeight:44,background:C.card,color:C.text,outline:'none',fontFamily:'inherit'}}/>
+              onKeyDown={e=>{ if(e.key==='Enter') valider(); }} className="vrm-fs-champ"
+              style={{width:'100%',boxSizing:'border-box',marginTop:12,padding:'13px 14px',fontSize:17,minHeight:44,color:C.text,fontFamily:'inherit'}}/>
           )}
           {M==='pw' && acct.codeEnvoye && (
             <div data-mdp-code="">
@@ -2462,8 +2467,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
               <input autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={10} aria-label={tr('reglages.mdp.codeChamp')}
                 placeholder={tr('reglages.mdp.codeChamp')} value={acct.code || ''}
                 onChange={e=>setAcct(a=>({...a,code:e.target.value.replace(/[^0-9]/g,''),err:''}))}
-                onKeyDown={e=>{ if(e.key==='Enter') valider(); }}
-                style={{width:'100%',boxSizing:'border-box',marginTop:8,border:`1px solid ${acct.err?C.danger:C.border}`,borderRadius:12,padding:'13px 14px',fontSize:20,letterSpacing:4,minHeight:44,background:C.card,color:C.text,outline:'none',fontFamily:'inherit'}}/>
+                onKeyDown={e=>{ if(e.key==='Enter') valider(); }} className="vrm-fs-champ"
+                style={{width:'100%',boxSizing:'border-box',marginTop:8,padding:'13px 14px',fontSize:acct.code?20:17,lineHeight:'24px',letterSpacing:acct.code?4:'normal',minHeight:44,color:C.text,fontFamily:'inherit'}}/>
             </div>
           )}
           {/* (16 déc.) Texte, pas une colonne de chiffres : sans le « tnum » de toute l'app, qui élargit le trait d'union (« e - mail »). */}
