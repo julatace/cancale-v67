@@ -266,6 +266,8 @@ async function mode(b, vp, sombre) {
     await essaie(`${nom} R rapport`, async () => {
       // (9 déc., maquette v4 14) au téléphone, le récap du mois est dans la feuille « Détail » de Déclarer (ouverte en J) : la même rangée.
       const sel = ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-recap-rapport]';
+      // (17 déc., urssaf-accompagne) J ne l'ouvre plus (le montant est dans le guide) : « Documents, suivi, DAC7 » du guide l'ouvre, comme Julien.
+      if (tel && await pg.locator('[data-dg-detail]:visible').count() && !(await pg.locator('[data-arg-v4-dec-detail]:visible').count())) { await pg.locator('[data-dg-detail]:visible').first().click(); await pg.waitForSelector('[data-arg-v4-dec-detail]', { state: 'visible', timeout: 10000 }).catch(() => {}); }
       await pg.waitForSelector(sel, { timeout: 20000 });
       const r = await pg.evaluate((sel) => { const e = document.querySelector(sel); const b = e.getBoundingClientRect(); return { vis: e.checkVisibility(), h: Math.round(b.height), ym: e.getAttribute('data-recap-rapport'), t: e.innerText.trim() }; }, sel);
       check(r.vis && /Rapport comptable/.test(r.t) && (!tel || r.h >= 44), `${nom} — R « Rapport comptable » est une rangée atteignable dans Déclarer (${r.h} px)`, r);

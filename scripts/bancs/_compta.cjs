@@ -51,7 +51,8 @@ async function allerSegment(pg, seg, { attendre = 15000, electronique = false } 
   const sel = `[data-argent-nav] [data-section="${seg}"]`;
   try { await pg.waitForSelector(`${sel}, ${V4_PILULES}`, { state: 'attached', timeout: Math.min(attendre, 6000) }); } catch (_) { return false; }
   // (9 déc.) La page v4 : une feuille ouverte (le détail de Déclarer) couvre la page — elle se ferme d'abord, comme Julien.
-  if (await pg.locator(V4_PILULES).count()) await fermerFeuillesV4(pg);
+  // (17 déc., urssaf-accompagne) Déclarer n'a plus ses pilules (une seule rangée de navigation) : la feuille se ferme quand même.
+  await fermerFeuillesV4(pg);
   if (!(await pg.$(sel)) && await pg.locator(`${V4_PILULES}:visible`).count()) return allerSegmentV4(pg, seg, { electronique });
   if (!(await pg.$(sel))) return false;
   const deja = await pg.evaluate((sel) => { const b = document.querySelector(sel); return !!(b && b.getAttribute('aria-current') === 'page'); }, sel);
@@ -103,6 +104,9 @@ async function ouvrirCarte(pg, sel, { attendre = 15000 } = {}) {
   const seg = await pg.evaluate((sel) => { const e = document.querySelector(sel); const v = e && e.closest('[data-argent-vue]'); return v ? v.getAttribute('data-argent-vue') : ''; }, sel);
   if (seg) await allerSegment(pg, seg, { attendre, electronique: true });
   await pg.waitForSelector(sel, { state: 'attached', timeout: attendre }).catch(() => {});   // (v4) la feuille ouverte remonte la carte
+  // (17 déc., urssaf-accompagne) Au téléphone, une carte du GUIDE de Déclarer (montant, rythme…) est à l'avant de la page, pas dans la
+  // feuille du détail : la feuille ouverte par le segment la couvrirait — elle se ferme, comme Julien.
+  if (seg === 'declarer' && await pg.evaluate((sel) => { const e = document.querySelector(sel); return !!(e && e.closest('[data-arg-v4dec]')); }, sel)) await fermerFeuillesV4(pg);
   for (let i = 0; i < 4; i++) {
     const id = await pg.evaluate((sel) => { const e = document.querySelector(sel); let d = e && e.parentElement && e.parentElement.closest('details:not([open])'); if (!d) return ''; if (!d.id) d.id = 'banc-repli-' + Math.random().toString(36).slice(2, 8); return d.id; }, sel);
     if (!id) break;
