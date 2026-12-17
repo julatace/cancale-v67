@@ -24758,7 +24758,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // forme courte (le nombre ; la limite du plus pressé en trois mots, `limiteCourte`), la phrase entière reste dans
             // l'infobulle et le nom du bouton (`plein`). Même source, aucun mot inventé.
             // (14 déc., audit #23) « 63 colis pressés · Date limite inconnue » se contredisait : sans date LUE, ils sont « à vérifier », pas pressés.
-            const courtL = presses.length===1 ? '1 colis' : verif && !luSansDepot && !fraisV ? `${presses.length} colis à vérifier` : `${presses.length} colis pressés`;
+            const courtL = presses.length===1 ? tr('fin17.colis.un') : verif && !luSansDepot && !fraisV ? tr('fin17.colis.verifier', { n: presses.length }) : tr('fin17.colis.presses', { n: presses.length });
             const quandC = luSansDepot ? tr('journee.pasDeposeCourt') : fraisV ? tr('envois.aConfirmerCourt') : verif ? tr('journee.limiteInconnueCourt') : limiteCourte(quand);
             jobs.push({ id:'colis-limite', n:presses.length, icon:'truck', color:C.warn, urgent:!!p.depasse,
               title: titreL, sub: subL, court: courtL, detail: quandC ? quandC.charAt(0).toUpperCase() + quandC.slice(1) : '', plein: `${titreL} — ${subL}`,

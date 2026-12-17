@@ -10,9 +10,8 @@
 //  M  les MODULES .js purs qui fabriquent des phrases (`smsColis.js`, `tesDonnees.js`, `plateformes.js`…) : chaque
 //     chaîne ou morceau de gabarit qui est une phrase française ;
 //  (les FORMATS — `'fr-FR'`, `undefined` — sont gardés par audit-traduction-formats.)
-// Un texte est FRANÇAIS s'il porte au moins un mot que l'anglais du dictionnaire n'emploie jamais (lexique DÉDUIT de
-// src/i18n/langues : mots des valeurs françaises, 4 lettres au moins, absents des valeurs anglaises) et deux mots au
-// moins (ou un seul mot accentué). Les journaux (`console.*`), les erreurs levées (`throw new Error`), les clés
+// Un texte est FRANÇAIS s'il porte au moins un mot d'une liste FIXE de mots propres au français (`MOTS_FR`) et deux mots
+// au moins (ou un seul mot accentué). Les journaux (`console.*`), les erreurs levées (`throw new Error`), les clés
 // d'objet, les imports et les appels `tr()`/`t()` ne comptent pas.
 //
 // Le compte, fichier par fichier, ne peut que BAISSER : plafonds dans scripts/traduction-restes-plafonds.json. Un
@@ -33,14 +32,17 @@ const HORS_MODULES = [/^src\/i18n\//, /^src\/nouveautes(Langues)?\.js$/, /^src\/
 const norm = (s) => String(s).replace(/[\u00a0\u202f]/g, ' ').replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
 const mots = (s) => (norm(s).toLowerCase().match(/[a-zà-ÿœæ]+(?:'[a-zà-ÿœæ]+)?/g) || []);
 
-async function lexique() {
-  const imp = async (n) => (await import(pathToFileURL(path.join(R, 'src/i18n/langues', n)).href)).default || {};
-  const fr = { ...(await imp('fr-accueil.js')), ...(await imp('fr.js')) };
-  const en = { ...(await imp('en-accueil.js')), ...(await imp('en.js')) };
-  const vals = (d) => Object.values(d).flatMap((v) => (v && typeof v === 'object' ? Object.values(v) : [v])).filter((x) => typeof x === 'string');
-  const motsEn = new Set(vals(en).flatMap(mots));
-  return new Set(vals(fr).flatMap(mots).filter((m) => m.length >= 4 && !motsEn.has(m)));
-}
+// (17 déc.) Le lexique est FIXE (une liste de mots propres au français, 4 lettres au moins), pas déduit des dictionnaires :
+// sinon chaque traduction ajoutée (de nouveaux mots français dans fr.js) ferait MONTER les comptes et le cliquet mentirait.
+const MOTS_FR = `aucun aucune aussi autre autres avant avec avoir bientôt bonne cela celle celui cette ceux chaque chez choisis choisir
+combien comme compte comptes dans demain depuis derniers dernier dernière déjà donc dont elle elles encore enregistrer ensuite
+entre être était fait faire faut fois ici jamais jour jours leur leurs lire lues lus mais même mois moins notre nous ouvre ouvrir
+parce pendant personne peut peux plus pour pourquoi première prix puis quand quel quelle quelque rien rangé reçu relié reliée
+semaine sans selon sera seront seul seule seulement sont sous suivant suivre tant toujours tous tout toute toutes très trop vendu
+vendue vendues ventes vers votre vous colis annonce annonces achat achats envoi envoyé envoyée bordereau bordereaux livraison
+réessaie réessayer modifier supprimer ajouter fermer annuler valider télécharger vérifier vérifié lecture lu pas encore cet ton tes
+ta ses leurs aujourd'hui hier semaine mois année l'extension l'app l'annonce n'est n'a d'achat d'un d'une qu'il c'est j'ai`.split(/\s+/).filter((m) => m.length >= 4 || m.includes("'"));
+async function lexique() { return new Set(MOTS_FR); }
 function francais(s, LEX) {
   const n = norm(s);
   if (n.length < 4 || /^[a-z0-9_.-]+$/i.test(n) || /^(https?:|\/|#|\.|data:|[@[{(<])/.test(n) || /[{};]\s*$|=>|\$\{/.test(n)) return false;

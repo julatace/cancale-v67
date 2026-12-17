@@ -4,6 +4,7 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
+import ecran_fin17 from './fr/fin17.js';   // (17 déc., traductions-17dec) derniers restes : Pourquoi, photo de profil, colis, annonces d’exemple
 import ecran_pages17 from './fr/pages17.js';   // (17 déc., traductions-17dec) SMS de colis, N°, import, tes données, agenda, rappels
 import ecran_divers17 from './fr/divers17.js';   // (17 déc., traductions-17dec) Vestiaire, sites, sources d’achat, imprimante
 import ecran_periodes17 from './fr/periodes17.js';   // (17 déc., traductions-17dec) périodes, calendrier, Argent
@@ -2844,6 +2845,7 @@ export default {
   ...ecran_comptes_mails,
   ...ecran_agent_favoris_14dec,
   ...ecran_republier_main_cote,
+  ...ecran_fin17,
   ...ecran_pages17,
   ...ecran_divers17,
   ...ecran_periodes17,

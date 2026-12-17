@@ -1,4 +1,5 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
+import ecran_fin17 from './it/fin17.js';   // (17 déc., traductions-17dec) derniers restes : Pourquoi, photo de profil, colis, annonces d’exemple
 import ecran_pages17 from './it/pages17.js';   // (17 déc., traductions-17dec) SMS de colis, N°, import, tes données, agenda, rappels
 import ecran_divers17 from './it/divers17.js';   // (17 déc., traductions-17dec) Vestiaire, sites, sources d’achat, imprimante
 import ecran_periodes17 from './it/periodes17.js';   // (17 déc., traductions-17dec) périodes, calendrier, Argent
@@ -2839,6 +2840,7 @@ export default {
   ...ecran_comptes_mails,
   ...ecran_agent_favoris_14dec,
   ...ecran_republier_main_cote,
+  ...ecran_fin17,
   ...ecran_pages17,
   ...ecran_divers17,
   ...ecran_periodes17,

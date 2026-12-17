@@ -21814,7 +21814,7 @@ function FraicheurDonnees({ jours, compte, comptes = null, siAJour = true }) {
 // reste dans le <details> (caché) : `open` dit qu'il est montré, `textContent` le porte.
 // (14 déc., finition-vieux-ecrans) Dans une feuille posée à Z_CONFIRMATION (État des actions), le « ⓘ » s'ouvre AU-DESSUS d'elle.
 function PourquoiFeuille(props) { return <Pourquoi {...props} z={Z_CONFIRMATION + 1}/>; }
-function Pourquoi({ children, label = 'Pourquoi ?', ecrit = false, titre = '', z = 12000 }) {
+function Pourquoi({ children, label = tr('fin17.pourquoi'), ecrit = false, titre = '', z = 12000 }) {
   const [ouvert, setOuvert] = useState(false);
   const ouvrir = (e) => { e.preventDefault(); e.stopPropagation(); setOuvert(true); };
   const tete = titre || (label && !/^pourquoi ?\??$/i.test(label) ? label : 'En savoir plus');
@@ -36405,7 +36405,7 @@ function AppCoeur() {
       </section>
     );
   };
-  const rendreVinted=(sec,filTous)=>{ const achats=sec==='achats'; return (<section className="vrm-market-space" aria-label={filTous?'Tous les sites':'Vinted'}>
+  const rendreVinted=(sec,filTous)=>{ const achats=sec==='achats'; return (<section className="vrm-market-space" aria-label={filTous?tr('fsc.toutes'):'Vinted'}>
           {/* Résumé CA/argent TOUJOURS visible en haut, puis la liste (ventes par
               défaut) directement — plus d'écran « Aperçu » intermédiaire. Les
               sections restent les mêmes écrans (§11), juste à un tap. */}

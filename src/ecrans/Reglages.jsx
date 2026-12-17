@@ -213,10 +213,18 @@ import { ligneEmailsCompte } from "../emailsCompteLie.js";
 // deux copies finiraient par diverger, et c'est le genre de texte qu'on colle
 // dans une base de production sans le relire.
 // (11 nov., lot traduction) Les textes de Paramètres passent par `tr()` (src/i18n/index.js).
+import { exemplesVendeur, CATEGORIES_AVEC_EXEMPLES, EXEMPLES_NEUTRES } from '../vocabulaireVendeur.js';
 import { tr, trOu, monnaie, LANGUES, NOMS_LANGUES, langueCourante, choisirLangue, date as dateI18n, heure as heureI18n, localeCourante } from '../i18n/index.js';
 // (17 déc.) Les textes de src/etiquetteNumero.js (module partagé avec l'extension : il reste en français) traduits AU RENDU.
 const CLE_POURQUOI_NUM = { aucune: 'vrm', 'titre_fin|parentheses': 'listeDiscret', 'titre_fin|numero': 'liste', 'desc_fin|ref': 'annonceDiscret', 'desc_debut|numero': 'annonce' };
 const placeNum = (p, c) => (p ? trOu(`pp17.num.${p.v}.${c}`, p[c]) : '');
+// (17 déc.) L'annonce INVENTÉE de l'aperçu du N° (src/vocabulaireVendeur.js, partagé et audité : il reste en français) traduite
+// au rendu : sa catégorie est retrouvée par IDENTITÉ de l'objet (jamais par son texte).
+const annonceExempleTraduite = (a) => {
+  if (!a) return a;
+  const cle = a === EXEMPLES_NEUTRES.annonce ? 'neutre' : CATEGORIES_AVEC_EXEMPLES.find((k) => exemplesVendeur({ categories: [k] }).annonce === a);
+  return cle ? { ...a, titre: trOu(`fin17.ex.${cle}.titre`, a.titre), description: trOu(`fin17.ex.${cle}.desc`, a.description) } : a;
+};
 const pourquoiNum = (prop) => { const k = CLE_POURQUOI_NUM[prop.place === 'aucune' ? 'aucune' : prop.place + '|' + prop.forme]; return k ? trOu('pp17.num.p.' + k, prop.pourquoi) : prop.pourquoi; };
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., audit a11y O1) les fenêtres faites main
 import { useLangue, trj } from '../i18n/react.js';
@@ -5227,7 +5235,7 @@ function PuceChoix({ actif, onClick, children, data }) {
     style={{minHeight:44,padding:'0 14px',borderRadius:999,border:`1px solid ${actif?C.accent:C.border}`,background:actif?`${C.accent}14`:C.card,color:C.text,fontSize:15,fontWeight:actif?700:500,cursor:'pointer',fontFamily:'inherit',fontVariantNumeric:'tabular-nums'}}>{children}</button>;
 }
 function NumeroSurVinted() {
-  const ANNONCE_EXEMPLE = useExemplesVendeur().annonce;   // (11 nov., lot DJ2) l'annonce d'exemple suit ce qu'il vend
+  const ANNONCE_EXEMPLE = annonceExempleTraduite(useExemplesVendeur().annonce);   // (11 nov., lot DJ2) l'annonce d'exemple suit ce qu'il vend ; (17 déc.) dans la langue de l'app
   const lire = () => lireReglageEtiquette(load(CLE_REGLAGE_ETIQUETTE, null));
   const [r, setR] = React.useState(lire);
   const touche = React.useRef(false);
