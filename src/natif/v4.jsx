@@ -22,13 +22,15 @@ import { vendReel } from '../profilVendeur.js';   // (12 déc., lot stock) la si
 import './v4.css';
 
 // LE GRAND CHIFFRE. `valeur` undefined = en lecture (squelette), null = pas su (« — »), sinon le texte du montant (sans l'unité).
-export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecart = null, attrs = null }) {
+// (17 déc.) `coin` : un élément posé à DROITE de la rangée du chiffre, en position absolue (la pastille « Montants cachés ») — rien ne bouge.
+export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecart = null, attrs = null, coin = null }) {
   const lecture = valeur === undefined;
   return (
     <section className="n-v4-heros" aria-busy={lecture ? 'true' : undefined} {...(attrs || {})}>
       <p className="n-v4-lab">{libelle}</p>
       <div className="n-v4-gros" data-v4-gros="">
         {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? <span className="n-v4-inconnu" data-v4-inconnu="">—</span> : valeur}{valeur != null && unite ? <small>{unite}</small> : null}</>}
+        {coin ? <span className="n-v4-heros-coin">{coin}</span> : null}
       </div>
       <div className="n-v4-sous">
         {lecture ? <span className="n-v4-os n-v4-os-sous" aria-hidden="true"/> : <>{sous}{sous && ecart ? ' · ' : ''}{ecart ? <><b className={ecart.bon ? 'n-v4-bon' : undefined}>{ecart.texte}</b>{ecart.suite ? <span className="n-v4-sous-suite"> {ecart.suite}</span> : null}</> : null}{!sous && !ecart ? ' ' : null}</>}
