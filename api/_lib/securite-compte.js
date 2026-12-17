@@ -23,6 +23,7 @@
 import { createHash } from 'node:crypto';
 import { evenementsJournalModeration, SELECT_MODERATION } from '../../src/moderationVinted.js';   // (11 nov., 5.350)
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { cleAutoValide, raisonAutoValide, CLE_MOTEUR_EBAY, CLES_AUTO, TOUS_AUTO } from '../../src/automatisations/cles.js';   // (13 déc., automatismes-clairs) la liste fermée
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -143,6 +144,17 @@ export const TYPES_JOURNAL = {
   moderation_disparue: 'Annonce disparue · peut-être retirée par Vinted',
   moderation_banni: 'Compte fermé par Vinted',
   moderation_restreint: 'Compte limité par Vinted',
+  // (13 déc., automatismes-clairs) les gestes des automatismes eBay du serveur (`ebay_tokens_automatismes.journal`) et
+  // l'arrêt d'un automatisme noté par l'extension (`auto_arret` : captcha, plafond, pause 403/429, compte restreint…).
+  ebay_auto: 'Automatisme eBay',
+  auto_arret: 'Automatisme arrêté',
+  message_acheteur: 'Message à un acheteur',
+  evaluation: 'Évaluation laissée',
+  stock_auto: 'Stock remis à jour',
+  mise_en_ligne: 'Brouillon mis en ligne',
+  relance_offre: 'Offre relancée',
+  auto_refus: 'Geste automatique refusé',
+  repub_lancee: 'Republication programmée lancée',
 };
 // (8 nov.) LA PREUVE de chaque ligne : la ligne de SA base qui la note. Une
 // source absente d'ici ⇒ l'événement n'est pas rendu (audit-confiance).
@@ -158,6 +170,9 @@ export const PREUVES_JOURNAL = {
   prix_attente: 'Résultat écrit par l’extension dans la baisse de prix en attente',
   // (11 nov., 5.350) Ce que VINTED a fait, constaté par l'extension (jamais un geste de VRM).
   moderation: 'Constaté par l’extension en relisant ton dressing ou ton profil Vinted',
+  // (13 déc., automatismes-clairs)
+  ebay_automatismes: 'Noté par le serveur dans le journal des automatismes eBay',
+  oas: 'Noté par l’extension dans le journal des offres Leboncoin et Vestiaire',
 };
 // Ce qu'aucune ligne de la base ne note — dit tel quel à l'écran.
 export const NON_JOURNALISE = [
@@ -167,7 +182,6 @@ export const NON_JOURNALISE = [
   ['messages', 'Réponses aux acheteurs Vinted envoyées depuis l’ordinateur avec une extension avant 5.337 : pas notées en base.'],
   ['lbc', 'Suppressions et réponses Leboncoin : pas notées en base.'],
   ['vestiaire', 'Réponses et offres Vestiaire : pas notées en base.'],
-  ['relance', 'Remises en vente eBay : pas notées en base.'],
   ['republications', 'Republications : notées depuis le 28 oct. seulement.'],
 ];
 
@@ -197,6 +211,11 @@ export function evenementsJournal(sources) {
     if (!at && resultat !== 'en_cours') continue;
     const ev = { at, type: j.offre || j.pourcentage ? 'favori_offre' : 'favori', site: 'vinted', compte: f.compte || null, cle: { item: j.itemId ? String(j.itemId) : null }, resultat, source: 'favoris' };
     if (Number.isInteger(j.variante) && j.variante >= 1 && j.variante <= 5) ev.variante = j.variante;   // (5.369) n° de version, jamais le texte
+    // (13 déc., automatismes-clairs) Un favori envoyé par le MODE AUTOMATIQUE de la file (`job.auto`) : sa clé ; la raison
+    // d'un refus en code (jamais un texte). Un favori de SON clic n'est pas un automatisme : rien de plus.
+    if (j.auto === true) { ev.auto = true; ev.cleAuto = 'favoris_messages'; }
+    const rf = raisonFavori(j.raison);
+    if (rf && resultat !== 'ok') ev.raison = rf;
     out.push(ev);
   }
   for (const b of s.brouillons || []) {
@@ -208,7 +227,7 @@ export function evenementsJournal(sources) {
   }
   for (const g of s.ebayRetraits || []) for (const x of (g && Array.isArray(g.items) ? g.items : [])) {
     const at = ms(x && x.at); if (!at) continue;
-    out.push({ at, type: 'ebay_retrait', site: 'ebay', compte: g.compte || null, cle: { sku: x.sku ? String(x.sku) : null, item: null }, resultat: 'ok', source: 'ebay_retraits_auto' });
+    out.push({ at, type: 'ebay_retrait', site: 'ebay', compte: g.compte || null, cle: { sku: x.sku ? String(x.sku) : null, item: null }, resultat: 'ok', source: 'ebay_retraits_auto', auto: true, cleAuto: 'ebay_retrait' });
   }
   for (const g of s.ebayAgent || []) for (const x of (g && Array.isArray(g.items) ? g.items : [])) {
     const at = ms(x && x.at); if (!at) continue;
@@ -239,9 +258,96 @@ export function evenementsJournal(sources) {
   }
   // (11 nov., 5.350) Ce que Vinted a masqué, fait disparaître ou limité (`moderation_vinted_{uid}`).
   for (const ev of evenementsJournalModeration(s.moderation)) out.push(ev);
+  // (13 déc., automatismes-clairs) Les gestes des automatismes eBay du serveur, et ce qu'ils ont SAUTÉ (avec la raison).
+  for (const ev of evenementsEbayAuto(s.ebayAuto)) out.push(ev);
+  // (13 déc.) Les offres automatiques de Leboncoin et Vestiaire (`oas_journal_{nav}`, écrit par l'extension).
+  for (const ev of evenementsOffresSites(s.oas)) out.push(ev);
   // La preuve, posée ici pour TOUS : une source sans preuve connue ne sort pas.
   return out.filter((e) => PREUVES_JOURNAL[e.source]).map((e) => ({ ...e, preuve: PREUVES_JOURNAL[e.source] }))
     .sort((a, b) => (b.at || Infinity) - (a.at || Infinity));
+}
+
+// ── Les automatismes : clé et raison (13 déc., automatismes-clairs) ─────────────────
+// La raison d'un geste sauté ou d'un arrêt, ramenée à UN code de la liste fermée (`RAISONS_AUTO`, src/automatisations/
+// cles.js). Les sources écrivent leurs propres mots (« sans-plancher », « vinted_robot ») : traduits ici ; un mot que
+// la table ne connaît pas devient `autre` (dit « autre raison ») — jamais une raison inventée.
+const SYNONYMES_RAISON = {
+  'sans-identite': 'sans_identite', 'sans-plancher': 'sans_plancher', 'sous-plancher': 'sous_plancher', 'prix-change': 'prix_change',
+  'pas-relue': 'pas_relue', 'pas-relu': 'pas_relue', 'sans-reponse': 'sans_reponse', 'deja-en-ligne': 'deja_en_ligne', 'pas-prouvee': 'pas_prouvee',
+  ebay: 'refus_site', refus: 'refus_site', vinted_refus: 'refus_site', vinted_robot: 'captcha', vinted_frein: 'pause_429', pause_vinted: 'pause_429',
+  onglet_vinted: 'onglet_absent', quota_extension: 'plafond_heure', article_vendu: 'article_vendu', jeton: 'jeton', scope: 'scope', frais: 'frais', exclu: 'exclu',
+  auto_suspendu: 'eteint', eteint: 'eteint', 'deja-sur-ebay': 'deja_en_ligne',
+};
+export function raisonAuto(r) {
+  if (r == null || r === '') return null;
+  const s = String(r).slice(0, 60);
+  if (raisonAutoValide(s)) return s;
+  if (/^plancher-/.test(s)) return 'sans_plancher';
+  const m = SYNONYMES_RAISON[s] || SYNONYMES_RAISON[s.replace(/_/g, '-')];
+  return m && raisonAutoValide(m) ? m : 'autre';
+}
+const raisonFavori = (r) => (r && r !== 'envoye' ? raisonAuto(r) : null);
+const RESULTAT_EBAY = { fait: 'ok', refuse: 'refuse', incertain: 'verifier', 'en-cours': 'en_cours', saute: 'saute' };
+const cents = (c) => (Number.isInteger(c) && c > 0 && c < 1e8 ? Math.round(c) / 100 : null);
+// Le journal des automatismes eBay (`ebay_tokens_automatismes.journal`, rangé par le serveur seul) : un geste = une ligne
+// { at, moteur, itemId, num, avantC, apresC, plancherC, etat, raison, compte }. Le réglage (« allumé / éteint ») est
+// SON clic, pas un geste automatique : il n'entre pas. Rien de personnel (jamais l'acheteur, jamais un titre).
+export function evenementsEbayAuto(lignes) {
+  const out = [];
+  for (const e of Array.isArray(lignes) ? lignes : []) {
+    if (!e || typeof e !== 'object') continue;
+    const cleAuto = CLE_MOTEUR_EBAY[e.moteur] || null;
+    const resultat = RESULTAT_EBAY[e.etat] || null;
+    const at = ms(e.at);
+    if (!cleAuto || !resultat || !at) continue;
+    const ev = { at, type: 'ebay_auto', site: 'ebay', compte: typeof e.compte === 'string' && /^[\w-]{1,40}$/.test(e.compte) ? e.compte : 'principal',
+      cle: { item: /^\d{9,15}$/.test(String(e.itemId || '')) ? String(e.itemId) : null }, resultat, source: 'ebay_automatismes', auto: true, cleAuto, moteur: String(e.moteur) };
+    if (typeof e.num === 'string' && /^[A-Z]{0,3}\d{1,6}$/i.test(e.num)) ev.num = e.num;
+    const de = cents(e.avantC), vers = cents(e.apresC);
+    if (de != null && vers != null && de !== vers) ev.prix = { de, vers };
+    else if (vers != null) ev.prix = { p: vers };
+    const pl = cents(e.plancherC); if (pl != null) ev.plancher = pl;
+    const r = raisonAuto(e.raison);
+    if (r && resultat !== 'ok') ev.raison = r;
+    out.push(ev);
+  }
+  return out;
+}
+// Les offres automatiques de Leboncoin et Vestiaire (`oas_journal_{nav}` : { e: [{ t, site, compte, quoi, etat, p?, vers?, raison?,
+// titre? }] }). Le TITRE n'est jamais rendu (§5 : un article ne se nomme pas par son titre) ; « noté » (prévu) n'est pas un geste.
+const QUOI_OAS = { accepter: 'offre_acceptee', refuser: 'offre_refusee', contrer: 'offre_faite', message: 'message_envoye', relance: 'relance_offre' };
+const ETAT_OAS = { fait: 'ok', incertain: 'verifier', ecarte: 'saute', 'pas-appris': 'saute', 'pas-parti': 'saute', refuse: 'refuse' };
+export function evenementsOffresSites(lignes) {
+  const out = [], vus = new Set();
+  for (const l of Array.isArray(lignes) ? lignes : []) {
+    if (!/^oas_journal_[0-9a-f]{16}$/.test(String((l && l.id) || ''))) continue;
+    for (const e of (Array.isArray(l.e) ? l.e : [])) {
+      if (!e || !['leboncoin', 'vestiaire'].includes(e.site)) continue;
+      const type = QUOI_OAS[e.quoi], resultat = ETAT_OAS[e.etat], at = ms(e.t);
+      if (!type || !resultat || !at) continue;
+      const compte = /^[\w.@-]{1,80}$/.test(String(e.compte || '')) ? (e.site === 'leboncoin' ? 'lbc:' : 'vc:') + String(e.compte) : null;
+      const k = [at, e.site, compte, type, e.etat].join('|');
+      if (vus.has(k)) continue; vus.add(k);
+      const ev = { at, type, site: e.site, compte, cle: {}, resultat, source: 'oas', auto: true, cleAuto: 'offres_sites' };
+      const p = cents(e.p), vers = cents(e.vers);
+      if (p != null && vers != null) ev.prix = { de: p, vers }; else if (p != null) ev.prix = { p };
+      const r = raisonAuto(e.raison || (e.etat === 'pas-appris' ? 'autre' : null)); if (r && resultat !== 'ok') ev.raison = r;
+      out.push(ev);
+    }
+  }
+  return out;
+}
+// L'état allumé / éteint LU côté serveur (jamais deviné) : `true` · `false` · `null` (pas lu). Les moteurs eBay (réglages de
+// chaque compte eBay) et le mode automatique des messages aux favoris (la file). Une source pas lue ⇒ `null` pour ses clés.
+export function etatsAutoServeur({ ebay, favoris } = {}) {
+  const etats = {};
+  for (const a of CLES_AUTO) if (a.lit && (a.lit.ebay || a.lit.serveur)) etats[a.cle] = null;
+  if (ebay !== null && ebay !== undefined) {
+    const comptes = ebay && typeof ebay === 'object' ? Object.values(ebay) : [];
+    for (const a of CLES_AUTO) if (a.lit && a.lit.ebay) etats[a.cle] = comptes.some((c) => c && c.reglages && c.reglages[a.lit.ebay] && c.reglages[a.lit.ebay].actif === true);
+  }
+  if (Array.isArray(favoris)) etats.favoris_messages = favoris.some((g) => g && g.auto && g.auto.reglages && g.auto.reglages.actif === true);
+  return etats;
 }
 
 // ── Les gestes notés par l'extension (10 nov., lot G, extension 5.337) ──────────
@@ -252,14 +358,19 @@ export function evenementsJournal(sources) {
 // (file des favoris) et le bordereau (rangé dans la base) ont déjà leur preuve.
 // Le compte vient de l'IDENTIFIANT de la ligne, jamais d'un champ libre.
 // (11 nov., extension 5.340) Le mode vacances posé / retiré : aucune autre ligne ne le note.
-const SORTES_EXTENSION = { offre_acceptee: 'offre_acceptee', offre_refusee: 'offre_refusee', contre_offre: 'offre_faite', reponse: 'message_envoye', baisse_prix: 'baisse_prix', modifiee: 'annonce_modifiee', vacances_on: 'vacances_pose', vacances_off: 'vacances_retire', masquee: 'annonce_masquee', demasquee: 'annonce_demasquee' };   // (19 nov., 5.409) vendue ailleurs ⇒ masquée / vente annulée ⇒ démasquée, relu
+const SORTES_EXTENSION = { auto_arret: 'auto_arret', auto_refus: 'auto_refus', lancee: 'repub_lancee', retiree: 'lbc_pause_auto', message_acheteur: 'message_acheteur', evaluation: 'evaluation', stock_auto: 'stock_auto', mise_en_ligne: 'mise_en_ligne', relance_offre: 'relance_offre', offre_acceptee: 'offre_acceptee', offre_refusee: 'offre_refusee', contre_offre: 'offre_faite', reponse: 'message_envoye', baisse_prix: 'baisse_prix', modifiee: 'annonce_modifiee', vacances_on: 'vacances_pose', vacances_off: 'vacances_retire', masquee: 'annonce_masquee', demasquee: 'annonce_demasquee' };   // (19 nov., 5.409) vendue ailleurs ⇒ masquée / vente annulée ⇒ démasquée, relu
 const numeroOk = (v) => (v != null && /^\d{1,20}$/.test(String(v)) ? String(v) : null);
 const prixOk = (v) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) / 100 : null; };
 export function evenementsExtension(lignes) {
   const out = [], vus = new Set();
   for (const l of Array.isArray(lignes) ? lignes : []) {
-    const m = /^journal_vrm_(\d{1,20})_[0-9a-f]{16}$/.exec(String((l && l.id) || ''));
+    // (13 déc., automatismes-clairs) + Vestiaire : `journal_vc_{compte}_{nav}` (le compte reste la clé de la ligne, préfixé `vc:`).
+    const id = String((l && l.id) || '');
+    // + Leboncoin (13 déc., extension de N3) : `journal_lbc_{compte}_{nav}`.
+    const mv = /^journal_vrm_(\d{1,20})_[0-9a-f]{16}$/.exec(id), mc = mv ? null : /^journal_vc_([\w-]{1,40})_[0-9a-f]{16}$/.exec(id), ml = mv || mc ? null : /^journal_lbc_([\w-]{1,40})_[0-9a-f]{16}$/.exec(id);
+    const m = mv ? mv : mc ? [mc[0], 'vc:' + mc[1]] : ml ? [ml[0], 'lbc:' + ml[1]] : null;
     if (!m) continue;
+    const site = mv ? 'vinted' : mc ? 'vestiaire' : 'leboncoin';
     for (const e of (Array.isArray(l.e) ? l.e : [])) {
       const type = e && Object.prototype.hasOwnProperty.call(SORTES_EXTENSION, e.s) ? SORTES_EXTENSION[e.s] : null;
       const at = e ? ms(e.t) : null;
@@ -268,8 +379,12 @@ export function evenementsExtension(lignes) {
       const k = [m[1], at, type, cle.item || '', cle.tx || ''].join('|');
       if (vus.has(k)) continue;
       vus.add(k);
-      const ev = { at, type, site: 'vinted', compte: m[1], cle, resultat: 'ok', source: 'extension' };
-      if (e.auto === true) ev.auto = true;
+      const ev = { at, type, site, compte: m[1], cle, resultat: type === 'auto_arret' ? 'pause' : type === 'auto_refus' ? 'refuse' : 'ok', source: 'extension' };
+      // (13 déc.) `auto` : `true` (extension d'avant) ou la CLÉ de l'automatisme (liste fermée ; inconnue ⇒ auto sans clé).
+      if (e.auto === true || typeof e.auto === 'string') ev.auto = true;
+      const ca = cleAutoValide(e.auto) || (type === 'auto_arret' && e.auto === TOUS_AUTO ? TOUS_AUTO : null); if (ca) ev.cleAuto = ca;
+      const ra = raisonAuto(e.raison); if (ra) ev.raison = ra;
+      if (type === 'auto_arret' && !ev.cleAuto) continue;   // un arrêt sans automatisme nommé ne dit rien de vérifiable
       // (5.369) Le n° de la version du message envoyée (1 à 5), jamais le texte.
       if (Number.isInteger(e.v) && e.v >= 1 && e.v <= 5) ev.variante = e.v;
       const de = prixOk(e.de), vers = prixOk(e.vers), p = prixOk(e.p);
@@ -342,7 +457,9 @@ export async function lireJournal({ userId, lireVendeur, lireService, neutre }) 
   // Favoris
   if (lireService && neutre) {
     const rows = await lireService(`app_data?owner=eq.${neutre}&id=like.favoris_file_*&data->proprietaires=cs.${encodeURIComponent(JSON.stringify([userId]))}&select=id,groupe:data->groupes->${encodeURIComponent('"' + userId + '"')}&limit=100`);
-    if (Array.isArray(rows)) sources.favoris = rows.filter((r) => /^favoris_file_[a-f0-9]{64}$/.test(String(r && r.id || ''))).map((r) => ({ compte: parHache.get(String(r.id).slice(13)) || null, jobs: r.groupe && Array.isArray(r.groupe.jobs) ? r.groupe.jobs.map((j) => ({ etat: j.etat, envoyeLe: j.envoyeLe, traiteLe: j.traiteLe, itemId: j.itemId, offre: j.offre ? true : undefined, pourcentage: j.pourcentage, variante: j.variante })) : [] }));
+    if (Array.isArray(rows)) sources.favoris = rows.filter((r) => /^favoris_file_[a-f0-9]{64}$/.test(String(r && r.id || ''))).map((r) => ({ compte: parHache.get(String(r.id).slice(13)) || null, jobs: r.groupe && Array.isArray(r.groupe.jobs) ? r.groupe.jobs.map((j) => ({ etat: j.etat, envoyeLe: j.envoyeLe, traiteLe: j.traiteLe, itemId: j.itemId, offre: j.offre ? true : undefined, pourcentage: j.pourcentage, variante: j.variante, auto: j.auto === true ? true : undefined, raison: typeof j.raison === 'string' ? j.raison.slice(0, 60) : undefined })) : [],
+      // (13 déc., automatismes-clairs) le mode automatique : allumé ou non (lu), jamais ses textes.
+      auto: r.groupe && r.groupe.auto && r.groupe.auto.reglages ? { reglages: { actif: r.groupe.auto.reglages.actif === true } } : null }));
     else { sources.favoris = null; pasLu.push('favoris'); }
   } else { sources.favoris = null; pasLu.push('favoris'); }
   const lignes = async (nom, chemin, map) => {
@@ -368,7 +485,31 @@ export async function lireJournal({ userId, lireVendeur, lireService, neutre }) 
   await lignes('prixAttente', 'app_data?id=like.cmd_prix_*&select=site:data->>site,etat:data->>etat,demandeLe:data->>demandeLe,finiLe:data->>finiLe,uid:data->args->>uid,id:data->args->>id,prix:data->>prix,prixAvant:data->>prixAvant,prixVu:data->>prixVu&order=id.desc&limit=200', (r) => r);
   // (10 nov., lot G) Les gestes notés par l'extension 5.337 : `e` seulement (jamais `data`).
   await lignes('extension', 'app_data?id=like.journal_vrm_*&select=id,e:data->e&order=meta->>at.desc.nullslast,id.asc&limit=200', (r) => r);
+  // (13 déc., automatismes-clairs) Les gestes de l'extension sur Vestiaire (`journal_vc_{compte}_{nav}`) : `e` seulement.
+  const vc = await lireVendeur(`app_data?owner=eq.${userId}&id=like.journal_vc_*&select=id,e:data->e&order=meta->>at.desc.nullslast,id.asc&limit=100`);
+  if (Array.isArray(vc) && Array.isArray(sources.extension)) sources.extension = [...sources.extension, ...vc];
+  else if (!Array.isArray(vc)) pasLu.push('vestiaire');
+  // (13 déc., automatismes-clairs) Le journal des automatismes eBay du serveur. La ligne `ebay_tokens_automatismes` est
+  // invisible à SA session (migration 058 : rien de `ebay_tokens*` n'est rendu à un navigateur) ⇒ lue par la clé de
+  // service, filtrée sur SON identifiant (jeton vérifié), et PROJETÉE : le journal et les seuls interrupteurs des moteurs.
+  let ebayComptes = null;
+  if (lireService) {
+    const r = await lireService(`app_data?owner=eq.${userId}&id=eq.ebay_tokens_automatismes&select=journal:data->journal,comptes:data->comptes&limit=1`);
+    if (Array.isArray(r)) {
+      const l = r[0] || null;
+      sources.ebayAuto = l && Array.isArray(l.journal) ? l.journal : [];
+      ebayComptes = {};
+      const cs = l && l.comptes && typeof l.comptes === 'object' ? l.comptes : {};
+      for (const [ref, c] of Object.entries(cs)) {
+        const rg = c && c.reglages && typeof c.reglages === 'object' ? c.reglages : {};
+        ebayComptes[ref] = { reglages: Object.fromEntries(Object.entries(rg).map(([m, v]) => [m, { actif: !!(v && v.actif === true) }])) };
+      }
+    } else { sources.ebayAuto = null; pasLu.push('ebayAuto'); }
+  } else { sources.ebayAuto = null; pasLu.push('ebayAuto'); }
+  // (13 déc.) Les offres automatiques Leboncoin / Vestiaire : `e` seulement (le titre y est, jamais rendu).
+  await lignes('oas', 'app_data?id=like.oas_journal_*&select=id,e:data->e&order=id.asc&limit=20', (r) => r);
   // (11 nov., 5.350) Les alertes de modération : `e` seulement.
   await lignes('moderation', `app_data?id=like.moderation_vinted_*&select=${SELECT_MODERATION}&order=id.asc&limit=100`, (r) => r);
-  return { evenements: evenementsJournal(sources), pasLu, nonJournalise: NON_JOURNALISE.map(([id, texte]) => ({ id, texte })) };
+  return { evenements: evenementsJournal(sources), pasLu, nonJournalise: NON_JOURNALISE.map(([id, texte]) => ({ id, texte })),
+    etatsAuto: etatsAutoServeur({ ebay: ebayComptes, favoris: sources.favoris }) };
 }
