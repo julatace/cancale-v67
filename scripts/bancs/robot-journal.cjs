@@ -19,7 +19,9 @@
 //       va bien », jamais « 0/50 ») ; le journal illisible ⇒ « Journal : pas su » ;
 //   R6  « Seulement les ventes » ⇒ il se tait (la fiche reste) ;
 //   R7  une écriture ACCEPTÉE par VRM ⇒ « Envoyé à VRM · Ventes : 3 » ; une écriture refusée ⇒ rien noté ;
-//   R8  la langue de la page (anglais) ⇒ la fiche en anglais.
+//   R8  la langue de la page (anglais) ⇒ la fiche en anglais ;
+//   R10 (5.671) compte restreint par Vinted ⇒ « Compte restreint par Vinted jusqu'au jj/mm/aaaa · rien d'automatique, répondre
+//       reste possible » (la date de fin, jamais une heure).
 //  Images : --sortie=<dossier> (défaut scripts/bancs/captures/robot-journal) — 1512 clair, 390 Orion, 390 sombre.
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : le code d'avant (rouge).
 // ════════════════════════════════════════════════════════════════════════════
@@ -178,6 +180,20 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
         await toucherRobot(t.pg); await attendre(t.pg, (x) => x.fiche, 8000); await toucher(t.pg, '[data-rj-pourquoi]');
         const e = await attendre(t.pg, (x) => x.journalEtat === 'passu', 4000);
         dit(!!e && e.journalEtat === 'passu', 'R5 journal illisible ⇒ « Journal : pas su » (jamais « Rien noté »)', e && e.journalEtat);
+      } finally { await t.fermer(); } }
+    // ── R10 (5.671) compte RESTREINT par Vinted (la règle `santeCompte` du fond) ⇒ « Maintenant » dit la date de fin et ce que ça fait
+    { const m = await monde(); const fin = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+      m.f.ctx.santeComptes = async () => ({ ok: true, comptes: [{ uid: P.UID, nom: 'shop_sophie', h: 0, maxH: 50, j: 0, maxJ: 200, complet: true,
+        sante: { etat: 'pause', raison: 'restreint', geste: 'restreint', date: fin } }] });
+      const t = await P.ouvrir(nav, m, Object.assign({}, CFG));
+      try {
+        await attendre(t.pg, (x) => !!x.dit, 9000); await attendre(t.pg, (x) => !x.parle, 9000);
+        await toucher(t.pg, '[data-bot]');
+        const e = await attendre(t.pg, (x) => x.fiche && !!x.maintenant, 8000);
+        const jj = `${fin.slice(8, 10)}/${fin.slice(5, 7)}/${fin.slice(0, 4)}`;
+        const att = `Compte restreint par Vinted jusqu’au ${jj} · rien d’automatique, répondre reste possible`;
+        dit(!!e && e.maintenant === att && e.cle === 'm_restreint', `R10 compte restreint ⇒ « ${att} »`, e && JSON.stringify([e.maintenant, e.cle]));
+        await photo(t.pg, 'r10-1512-restreint');
       } finally { await t.fermer(); } }
     // ── R3b hors pause, le compteur VRAIMENT plein ⇒ « limite de l'heure » et « 50/50 » ; R9 l'anneau au clavier seulement
     { const m = await monde(); const t = await P.ouvrir(nav, m, Object.assign({}, CFG));

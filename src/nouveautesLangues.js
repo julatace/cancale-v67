@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'sante-accueil': {
+    en: ['Restricted account: shown on Home', 'Until when, and what VRM does meanwhile.'],
+    es: ['Cuenta restringida: dicho en Inicio', 'Hasta cuándo, y qué hace VRM mientras.'],
+    it: ['Account limitato: detto nella Home', 'Fino a quando, e cosa fa VRM nel frattempo.'],
+    de: ['Eingeschränktes Konto: auf der Startseite', 'Bis wann, und was VRM in der Zeit tut.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
