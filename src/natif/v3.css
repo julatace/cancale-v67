@@ -913,7 +913,9 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
    du site est posé sur une petite tuile claire (jetons --n-v3-logo-*) : il se repère d'un coup d'œil sur le noir. La tuile est
    peinte par une ombre pleine (aucune place prise : la colonne reste alignée) ; dans un bouton choisi le logo garde l'encre du bouton. */
 @layer vrm-v3 {
-  :root body .vrm-main :is(.n-rangee, .n-ar-meta, .n-vr-meta) .n-logo-site[data-ms-forme="seule"]:not(:is([aria-pressed="true"], [aria-selected="true"], .is-actif) *) {
+  :root body .vrm-main :is(.n-rangee, .n-ar-meta, .n-vr-meta, .n-v3-ligne-textes) .n-logo-site[data-ms-forme="seule"]:not(:is([aria-pressed="true"], [aria-selected="true"], .is-actif) *) {
     background: var(--n-v3-logo-fond) !important; color: var(--n-v3-logo-encre) !important; border-radius: 4px !important;
     box-shadow: 0 0 0 3px var(--n-v3-logo-fond) !important; margin-inline: 3px 9px !important; }
+  /* Les NOMS (un compte, une personne) en 600, comme les noms des listes de Ma journée et de Ventes : Mes comptes. */
+  :root:root:root body .vrm-main [data-v4-compte-rangee] .n-rangee-titre { font-weight: 600 !important; color: var(--n-v3-encre) !important; }
 }
