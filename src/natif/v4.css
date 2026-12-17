@@ -15,6 +15,10 @@
 :root:root body .n-v4-heros { margin: 0 0 28px !important; padding: 0 !important; background: none !important; }
 :root:root body .n-v4-gros { display: flex !important; align-items: baseline !important; height: 64px !important; margin: 0 !important;
   font: 700 64px/64px var(--n-police) !important; letter-spacing: -.04em !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; }
+/* (17 déc., règle des prix) Le grand chiffre garde ses centimes comme les listes (« 8 147,46 € ») : il rapetisse avec sa colonne au lieu
+   d'être coupé (banc argent-graphiques « six chiffres ») — jamais plus grand que 64 px, la hauteur de la pièce ne change pas. */
+:root:root body .n-v4-heros { container-type: inline-size !important; }
+:root:root body .n-v4-heros > .n-v4-gros { font-size: min(64px, 18.5cqi) !important; }   /* 64 px dès 346 px de large (le téléphone) */
 /* (11 déc., décision de Julien) Un chiffre pas su est un « — » d'encre grise à la taille du texte, jamais une grande barre blanche
    (le tiret à 64 px gras se lisait comme un trait plein) ; la hauteur de la pièce ne change pas. */
 :root:root body .n-v4a-gr-total b[data-v4-inconnu] { font-weight: 400 !important; color: var(--n-v3-gris) !important; }

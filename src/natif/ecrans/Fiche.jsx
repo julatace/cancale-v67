@@ -422,7 +422,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               {etat && etat.pourquoi && T.pourquoi ? <Bouton variante="texte" className="nf-pourquoi" onClick={() => setPourquoi((v) => !v)} attrs={{ 'aria-expanded': pourquoi ? 'true' : 'false', 'data-fd-pourquoi': etat.pourquoi }}>{T.pourquoi}</Bouton> : null}
             </div>
             {/* (16 déc., <pourquoi-regle>) « N° 117 · relié par le filigrane de la photo » : ce qui a relié l'annonce à son N°. */}
-            {blocs.relie ? <div data-fd-relie-par="">{blocs.relie}</div> : null}
+            {/* (17 déc.) Sur la photo, la plaque dit déjà le N° : la ligne ne le redit pas seule (`plaqueVisible`, comme la fiche v4). */}
+            {blocs.relie ? <div data-fd-relie-par="">{A && React.isValidElement(blocs.relie) ? React.cloneElement(blocs.relie, { plaqueVisible: true }) : blocs.relie}</div> : null}
             {/* (24 nov., vente-mail-annonce) La raison du « pas su », UNE fois, sur demande — gris clair, jamais orange. */}
             {etat && etat.pourquoi && pourquoi ? <p className="nf-pourquoi-texte" data-fd-pourquoi-texte="">{T.raison(etat.pourquoi)}</p> : null}
           </header> : null}
