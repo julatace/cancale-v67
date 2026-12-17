@@ -36,6 +36,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Niente contorno sui pulsanti toccati', 'Il pulsante si abbassa; quello scelto è pieno.'],
     de: ['Kein Rahmen mehr auf getippten Tasten', 'Die Taste gibt nach; die gewählte ist gefüllt.'],
   },
+  'envoi-en-ligne-montants': {
+    en: ['Amounts hidden whole, sending shown right', 'Online: “Sending”, tap for details.'],
+    es: ['Importes ocultos enteros, envío bien dicho', 'En línea: «Enviando», toca para ver el detalle.'],
+    it: ['Importi nascosti interi, invio ben detto', 'Online: «Invio in corso», tocca per i dettagli.'],
+    de: ['Beträge ganz verborgen, Senden klar gesagt', 'Online: „Wird gesendet“, tippen für Details.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
