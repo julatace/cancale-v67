@@ -14,7 +14,7 @@
   color: var(--vrm-muted, #6E6E73); text-align: left; cursor: pointer;
   -webkit-tap-highlight-color: transparent; transition: color 120ms ease-out, background-color 120ms ease-out;
 }
-:root body .vrm-pop-resume { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+:root body .vrm-pop-resume { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root body .vrm-pop-resume b { color: var(--vrm-ink, #1D1D1F); font-weight: 600; }
 :root body .vrm-pop-i { flex: 0 0 auto; display: inline-flex; color: var(--vrm-muted, #6E6E73); opacity: .75; }
 :root body .vrm-pop-ligne.is-ambre .vrm-pop-declencheur,
