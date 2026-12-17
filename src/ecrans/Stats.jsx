@@ -1,6 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov., phase 2)
+import { MQ_TELEPHONE } from '../coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
 import { BoutonV2 } from '../designV2/BoutonV2.jsx';
 import { motsVendeur } from '../profilVendeur.js';
@@ -146,11 +147,11 @@ const TOTAL_SLOTS = LAYOUT.reduce((s,z)=>s+z.cols.reduce((ss,b)=>ss+b,0),0);
 function CourbeMois({ mois, presentation = 'barres', valeur = (m) => m.eur, format = (v) => `${Math.round(v).toLocaleString('fr-FR')}\u00a0€`, hauteur = 176, choisi = null, onChoisir = null, attr = 'data-courbe-mois', legende = true }) {
   const ref=React.useRef(null);
   const [W,setW]=React.useState(340);
-  const [compact,setCompact]=React.useState(()=>window.matchMedia('(max-width:767px)').matches);
+  const [compact,setCompact]=React.useState(()=>window.matchMedia(MQ_TELEPHONE).matches);
   const [lecture,setLecture]=React.useState(null);
   React.useLayoutEffect(()=>{
     const el=ref.current;if(!el)return;
-    const mesure=()=>{setCompact(window.matchMedia('(max-width:767px)').matches);if(el.clientWidth>0)setW(el.clientWidth);};
+    const mesure=()=>{setCompact(window.matchMedia(MQ_TELEPHONE).matches);if(el.clientWidth>0)setW(el.clientWidth);};
     mesure();const ro=new ResizeObserver(mesure);ro.observe(el);return()=>ro.disconnect();
   },[]);
   const uid=React.useId().replace(/:/g,'');

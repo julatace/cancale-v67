@@ -1,4 +1,4 @@
-import { MQ_CONTENU_LARGE } from '../coque.js';
+import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
 import { MDP_MIN, raisonMotDePasse, CLE_RAISON } from '../auth/regleMotDePasse.js';
 import { PlateformesSetting } from '../App.jsx';
@@ -5571,9 +5571,9 @@ function TailleTexteSetting() {
 }
 function ZoomSetting({ nu = false }) {
   const [z, setZ] = React.useState(readZoom);
-  const [telephone, setTelephone] = React.useState(() => window.matchMedia('(max-width: 767px)').matches);
+  const [telephone, setTelephone] = React.useState(() => window.matchMedia(MQ_TELEPHONE).matches);
   React.useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
+    const mq = window.matchMedia(MQ_TELEPHONE);
     const maj = () => setTelephone(mq.matches);
     mq.addEventListener('change', maj);
     return () => mq.removeEventListener('change', maj);

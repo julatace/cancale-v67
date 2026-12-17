@@ -15,6 +15,7 @@
 // est encore) ; « Ce mois » et « Cette année » vont jusqu'au bout du mois / de
 // l'année, comme avant.
 import React from 'react';
+import { MQ_TELEPHONE } from './coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import {lireParcours,garderParcours,periodeReutilisable} from './parcoursQuotidien.js';
 import { createPortal } from 'react-dom';
 import './choix-periode.css';
@@ -36,7 +37,7 @@ const normaliser = (v) => (v ? { ...v, from: versDate(v.from), to: versDate(v.to
 export const libelleValeur = (brut, vide = 'Toute la période') => { const v = normaliser(brut); return (!v || (!v.from && !v.to)) ? vide : majuscule(libellePeriodeAffichee(v)); };
 
 function useEtroit() {
-  const q = '(max-width: 767px)';
+  const q = MQ_TELEPHONE;
   const lire = () => { try { return window.matchMedia(q).matches; } catch (_) { return false; } };
   const [e, setE] = React.useState(lire);
   React.useEffect(() => {

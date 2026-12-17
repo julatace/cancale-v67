@@ -22007,8 +22007,8 @@ function ArgentNav({ seg, setTab, comptes = null, panelOff = null }) {
 // la liste (ventes par défaut) est juste en dessous. Consomme liveStats (§11).
 // Sur téléphone, les chiffres laissent la première place aux articles.
 function ResumePlateforme({children,title='Chiffres de la plateforme',className=''}) {
-  const [open,setOpen]=useState(()=>window.matchMedia('(min-width:768px)').matches);
-  useEffect(()=>{const mq=window.matchMedia('(min-width:768px)');const change=()=>setOpen(mq.matches);mq.addEventListener('change',change);return()=>mq.removeEventListener('change',change);},[]);
+  const [open,setOpen]=useState(()=>window.matchMedia(MQ_ORDINATEUR).matches);
+  useEffect(()=>{const mq=window.matchMedia(MQ_ORDINATEUR);const change=()=>setOpen(mq.matches);mq.addEventListener('change',change);return()=>mq.removeEventListener('change',change);},[]);
   return <details className={`vrm-platform-summary ${className}`} open={open} onToggle={e=>setOpen(e.currentTarget.open)}><summary>{title==='Chiffres de la plateforme'?<><span className="vrm-summary-short">Chiffres</span><span className="vrm-summary-accessible"> de la plateforme</span></>:title}</summary>{children}</details>;
 }
 // ⟦→ ecrans/Comptabilite.jsx #216⟧
@@ -22374,7 +22374,7 @@ function LigneVenteCompacte({ photo, photoNoeud = null, titre: titreNom, numTitr
     let posee=false;
     const raf=requestAnimationFrame(()=>{
       try{
-        if(!window.matchMedia('(max-width: 767px)').matches)return;
+        if(!window.matchMedia(MQ_TELEPHONE).matches)return;
         const tiroir=document.getElementById(panneau);const ligne=declencheur.current&&declencheur.current.closest('[data-ligne-ouverte]');
         if(!tiroir||!ligne)return;
         const haut=tiroir.getBoundingClientRect().top,r=ligne.getBoundingClientRect();
@@ -31143,7 +31143,7 @@ const applyZoom = (z) => {
     let f = parseFloat(z) || 1;
     // Un téléphone garde sa largeur réelle et des commandes lisibles, même
     // lorsqu'un ancien réglage « Minus » est encore enregistré sur l'appareil.
-    const telephone = window.matchMedia('(max-width: 767px)').matches;
+    const telephone = window.matchMedia(MQ_TELEPHONE).matches;
     if (telephone && f < 1) f = 1;
     f = Math.round(f * g * 100) / 100;
     if (f && f !== 1) {

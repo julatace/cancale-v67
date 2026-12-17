@@ -171,6 +171,55 @@ function evalue(q, env) {
   const reg = lire('src/ecrans/Reglages.jsx') || '';
   dit(/MQ_CONTENU_LARGE/.test(reg) && !/const q = '\(max-width: 767px\)';/.test(reg), 'Paramètres : sommaire et page côte à côte seulement dans le contenu large');
 
+  // (17 déc., audit tablette, suite) LE CLIQUET des seuils « téléphone / ordinateur » écrits à la main (759 · 760 · 767 · 768 px) :
+  // dans une requête média ou un matchMedia, hors des recopies mot pour mot de la règle de coque. Chaque fichier a son plafond (ce
+  // qui reste aujourd'hui, hors du parcours de la tablette) : un seuil de PLUS, ou un fichier nouveau, est rouge. Pour en retirer,
+  // baisser le plafond. Hors de la coque : l'accueil public et la page des tarifs (src/main.jsx les monte sans l'app).
+  console.log('\n── 6. Aucun nouveau seuil 759 / 760 / 767 / 768 px en dur');
+  if (C) {
+    const normQ = (q) => q.replace(/\s+/g, ' ').replace(/\s*:\s*/g, ': ').replace(/\s*,\s*/g, ', ').trim();
+    const copies = new Set([C.MQ_ORDINATEUR, C.MQ_TELEPHONE, C.MQ_TABLETTE_ETROITE].map(normQ));
+    const SEUIL = /\((?:min|max)-width: ?(?:759|760|767|768)px\)/g;
+    const HORS = /^src[\\/](?:accueil|tarifs)[\\/]|^src[\\/]styles-accueil/;
+    const comptes = {};
+    const tous = [];
+    const parcourirTout = (d) => { for (const e of fs.readdirSync(path.join(R, d), { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) parcourirTout(p); else if (/\.(css|jsx?|mjs)$/.test(e.name)) tous.push(p); } };
+    parcourirTout('src');
+    for (const f of tous) {
+      if (HORS.test(f) || f === path.join('src', 'coque.js')) continue;
+      const src = lire(f) || ''; let n = 0;
+      for (const m of src.matchAll(/@media\s*([^{]+)\{/g)) { if (copies.has(normQ(m[1]))) continue; n += (normQ(m[1]).match(SEUIL) || []).length; }
+      if (/\.(jsx?|mjs)$/.test(f)) for (const m of src.matchAll(/(['"`])(\((?:min|max)-width: ?(?:759|760|767|768)px\)[^'"`]*)\1/g)) { if (!copies.has(normQ(m[2]))) n += (m[2].match(SEUIL) || []).length; }
+      if (n) comptes[f.split(path.sep).join('/')] = n;
+    }
+    if (process.env.PLAFONDS_SORTIE) console.log(JSON.stringify(comptes));   // pour (re)poser les plafonds, à la main, en les BAISSANT
+    const PLAFONDS = {
+      'src/abonnement/plans.css': 2, 'src/annonces-leboncoin.css': 1, 'src/annonces-selection.css': 1, 'src/boite-emails.css': 1, 'src/communaute/communaute.css': 2,
+      'src/design/carte-pages.css': 4, 'src/design/fusion.css': 12, 'src/design/jetons.css': 4, 'src/design/mode-stream.css': 1, 'src/design/scanner.css': 1, 'src/design/studio-finition.css': 1,
+      'src/design/studio-paires.css': 13, 'src/design/studio-verre.css': 3, 'src/design/studio.css': 1, 'src/design/verre-annonces.css': 6, 'src/design/verre-ecrans.css': 2,
+      'src/design/verre-restes.css': 1, 'src/design/verre-ventes.css': 3, 'src/designV2/design-v2.css': 1, 'src/ebay-interface.css': 2, 'src/ebay/chiffres-ebay.css': 1,
+      'src/ebay/espace-ebay.css': 3, 'src/emails-mail.css': 1, 'src/favorisPilote/pilote.css': 3, 'src/kops/suivi-outil.css': 1, 'src/natif/complements.css': 1,
+      'src/natif/natif.css': 1, 'src/natif/v4-conversation.css': 1, 'src/natif/v4-graphe.css': 1, 'src/natif/v4-messages.css': 1, 'src/natif/v4-parametres.css': 1,
+      'src/operations/operations.css': 2, 'src/plateformes/plateformes.css': 2, 'src/reception-emails.css': 1, 'src/recus-email.css': 2, 'src/republier-main.css': 1,
+      'src/stats-vitrine.css': 1, 'src/stockV2/stock-v2.css': 1, 'src/styles-a-trancher.css': 1, 'src/styles-annonces-coherence.css': 8, 'src/styles-annonces-fiche.css': 3,
+      'src/styles-annonces-grille.css': 8, 'src/styles-annonces-ventes.css': 4, 'src/styles-argent.css': 2, 'src/styles-atelier.css': 1, 'src/styles-avenir.css': 2,
+      'src/styles-boutons.css': 6, 'src/styles-captures.css': 4, 'src/styles-colis-colonnes.css': 4, 'src/styles-composants.css': 5, 'src/styles-confort.css': 2,
+      'src/styles-coque.css': 6, 'src/styles-creer-vinted.css': 1, 'src/styles-design-2026.css': 2, 'src/styles-deux-comptes.css': 1, 'src/styles-disposition.css': 2,
+      'src/styles-epure.css': 9, 'src/styles-etageres.css': 2, 'src/styles-fiche-paire.css': 2, 'src/styles-finition.css': 2, 'src/styles-gestion.css': 11, 'src/styles-iphone.css': 11,
+      'src/styles-journee-chiffres.css': 3, 'src/styles-journee-mieux.css': 4, 'src/styles-listes.css': 7, 'src/styles-litiges.css': 2, 'src/styles-meilleures-sources.css': 1,
+      'src/styles-messages.css': 1, 'src/styles-mineral.css': 44, 'src/styles-mobile-studio.css': 25, 'src/styles-parcours-clairs.css': 2, 'src/styles-plateformes.css': 1,
+      'src/styles-popups.css': 1, 'src/styles-premium.css': 10, 'src/styles-rappels.css': 1, 'src/styles-recap-vente.css': 1, 'src/styles-recherche.css': 1, 'src/styles-reglages.css': 4,
+      'src/styles-retraits-clairs.css': 1, 'src/styles-stock-2d.css': 1, 'src/styles-systeme.css': 2, 'src/styles-tablette.css': 2, 'src/styles-telephone.css': 4,
+      'src/styles-temps-reel.css': 2, 'src/styles-tournee.css': 1, 'src/styles-ventes-ligne.css': 2, 'src/styles-visuel-2.css': 5, 'src/styles-visuel.css': 1,
+      'src/styles-vitrine.css': 5, 'src/styles-widgets-ios.css': 5, 'src/styles-widgets.css': 3, 'src/ui/ui.css': 4, 'src/vues-ventes.css': 1,
+    };
+    const depasse = Object.entries(comptes).filter(([f, n]) => n > (PLAFONDS[f] || 0)).map(([f, n]) => `${f} ${n} > ${PLAFONDS[f] || 0}`);
+    dit(depasse.length === 0, `aucun seuil 759/760/767/768 en dur de plus que son plafond (${Object.values(comptes).reduce((a, b) => a + b, 0)} restants, ${Object.keys(comptes).length} fichiers)`, depasse.slice(0, 8).join(' | '));
+    const parcours = ['src/natif/v3.css', 'src/natif/v4.css', 'src/natif/v4-ordinateur.css', 'src/natif/v4-argent.css', 'src/natif/v4-annonces.css', 'src/natif/ecrans/achats-v3.css', 'src/natif/ordi-sobre.css', 'src/natif/BarreLaterale.jsx', 'src/ui/AFaire.jsx', 'src/paires/PaireAvant.jsx', 'src/UneLigne.jsx', 'src/FichePaire.jsx', 'src/achats/vitrineRetraits.js', 'src/App.jsx', 'src/ChatPortal.jsx', 'src/conversationFocus.js', 'src/ecrans/Reglages.jsx', 'src/ecrans/Stats.jsx', 'src/ecrans/Comptabilite.jsx'];
+    const restes = parcours.filter((f) => comptes[f]).map((f) => `${f} ${comptes[f]}`);
+    dit(restes.length === 0, 'le parcours de la tablette (v3, v4, Argent, Annonces, Achats, ordinateur sobre, la barre latérale, Messages, Paramètres, Stats…) n\'a plus aucun seuil en dur', restes.join(' | '));
+  }
+
   console.log(`\n${ok} conformes · ${ko} non conformes`);
   process.exit(ko ? 1 : 0);
 })();
