@@ -70,6 +70,7 @@ export default {
   "v4.ventes": {"one": "{n} sale", "other": "{n} sales"},
   "v4.imprimer": "Print labels",
   "v4.rienImprimer": "No label to print",
+  "v4.ebayExpedier": {"one": "{n} order to ship", "other": "{n} orders to ship"},
   "v4.courbe": "Sold per day, last 7 days",
   "v4.menu": "Menu",
   "v4.chercher": "Search",

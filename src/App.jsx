@@ -30040,7 +30040,7 @@ async function lireEbayEnLigne() {
     // compte lue il y a moins de 24 h (<enligne-regle>, pour dire « en ligne » sur la case — rien d'autre ne change).
     const luDe = new Map((lu.lignes || []).map(({ compte, ligne }) => [compte && compte.ref, ligne && ligne.capturedAt ? (Number(ligne.capturedAt) || Date.parse(ligne.capturedAt)) : NaN]));
     for (const x of lu.items) { const c = numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis); if (c) nums.add(cleNum(c)); if (x && x.itemId != null && /^\d{6,15}$/.test(String(x.itemId))) ids.add(String(x.itemId)); const t = luDe.get(x && x._compte);
-      liste.push({ numero: c || '', title: (x && x.title) || '', photo: (x && x.photo) || null, pseudo: (x && x._pseudo) || '', prix: x && (x.price != null ? x.price : x.prix), depuis: x && x.depuis, frais: Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < 24 * 3600 * 1000 }); }
+      liste.push({ numero: c || '', title: (x && x.title) || '', photo: (x && x.photo) || null, itemId: x && x.itemId != null ? String(x.itemId) : '', compte: (x && x._compte) || '', pseudo: (x && x._pseudo) || '', prix: x && (x.price != null ? x.price : x.prix), depuis: x && x.depuis, frais: Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < 24 * 3600 * 1000 }); }
     // (11 nov., lot pas-en-ligne) La date de lecture de CHAQUE compte (`capturedAt` de sa ligne ;
     // ligne absente ⇒ jamais lu) : « pas en ligne » ne se prouve qu'avec des lectures fraîches. Le compte
     // « principal » IMPLICITE (aucun registre eBay) sans ligne n'est pas un compte : pas d'eBay chez lui.

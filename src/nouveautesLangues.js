@@ -186,6 +186,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Rimborso tolto dal costo d’acquisto', 'Comprato a 20 €, rimborsati 5 €: l’acquisto conta 15 €.'],
     de: ['Erstattung vom Einkaufspreis abgezogen', 'Für 20 € gekauft, 5 € erstattet: der Einkauf zählt 15 €.'],
   },
+  'ebay-seul-journee': {
+    en: ['eBay orders to ship on Today', 'eBay provides the label: the button opens your orders.'],
+    es: ['Pedidos de eBay por enviar en Hoy', 'eBay da la etiqueta: el botón abre tus pedidos.'],
+    it: ['Ordini eBay da spedire su Oggi', 'eBay fornisce l’etichetta: il pulsante apre i tuoi ordini.'],
+    de: ['eBay-Bestellungen zu versenden auf Heute', 'eBay liefert das Etikett: der Knopf öffnet deine Bestellungen.'],
+  },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
     es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],

@@ -4256,6 +4256,11 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   const S = useSourcesCarte(liveStats || liveCoque);
   const { P } = usePrevisionUrssaf();
   const profil = useProfilFiscal();
+  // (17 déc., ebay-seul — « Annulées et retours · hors chiffre d'affaires · Vinted » chez un vendeur eBay seul) « Annulées et
+  // retours » ne compte QUE les ventes Vinted annulées (src/ventesJours.js) : un vendeur sans Vinted (ses sites, aucun compte Vinted)
+  // n'a pas cette rangée — elle lui parlait d'un site qu'il n'a pas, avec « 0 vente ».
+  const profilSites = useProfilVendeur();
+  const sansVintedArg = Array.isArray(profilSites.plateformes) && !profilSites.plateformes.includes('vinted') && !(Array.isArray(accounts) && accounts.length);
   // (20 nov. soir) Plus de sélecteur de plateforme : Argent porte sur tous les sites (la sélection « toutes » de la carte).
   const sel = { site: 'toutes', compte: null, periode: null };
   const v = (id) => sansCompteSur(valeurChiffre(id, { id, p: 'mois' }, S, sel, REGLES_CARTE), S);
@@ -4562,7 +4567,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       recu: { ...recuM, libelle: tr('v4.recu', { mois: pM }) },
       graphe: pubV ? { points: serieJours(pubV.jours, ymSel, auj), total: BS ? BS.ca : null, n: BS ? BS.n : null } : (pubG || pubPret) && etatS !== 'encours' ? { points: serieJours(null, ymSel, auj), total: null, n: null, pasPublie: true } : undefined,   // jamais publié : « — » et le geste, jamais un squelette sans fin
       R: RS, sorties: sorties(BS), aVenir: aVenirL,
-      annulees: pubG ? (annuleesPeriode(pubG.annulees, [ymSel]) || { passu: true }) : undefined };
+      annulees: sansVintedArg ? null : pubG ? (annuleesPeriode(pubG.annulees, [ymSel]) || { passu: true }) : undefined };
     // ANNÉE (l'année civile en cours) : les douze mois vendus, et la petite courbe du bénéfice de chaque mois (la notion du héros ;
     // un « brut » ou un « — » coupe la courbe, jamais un point inventé).
     const BA2 = annee.B;
@@ -4576,7 +4581,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       recu: { libelle: tr('v4.recuAnnee', { annee: String(yNow) }), valeur: annee.lu ? annee.recu : undefined, partiel: !!annee.partiel, couverture: annee.recu != null && annee.partiel ? (annee.couverture || tr('v4ns.partiel')) : '', vs: annee.vs },
       graphe: pubV ? { points: serieMois(pubV.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null } : (pubG || pubPret) && annee.etatB !== 'encours' ? { points: serieMois(null, yNow, auj), courbe: null, total: null, n: null, pasPublie: true } : undefined,
       R: annee.repartition, sorties: sorties(BA2), aVenir: aVenirL,
-      annulees: pubG ? (annuleesPeriode(pubG.annulees, Array.from({ length: d0.getMonth() + 1 }, (_, i) => `${yNow}-${String(i + 1).padStart(2, '0')}`)) || { passu: true }) : undefined };
+      annulees: sansVintedArg ? null : pubG ? (annuleesPeriode(pubG.annulees, Array.from({ length: d0.getMonth() + 1 }, (_, i) => `${yNow}-${String(i + 1).padStart(2, '0')}`)) || { passu: true }) : undefined };
     return { mois, annee: an };
   })();
   return <ArgentMoisV2Vue vsMois={vsMois} aRegler={aRegler} sansCompte={sansCompte} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}

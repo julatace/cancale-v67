@@ -27,6 +27,14 @@ const { ecranPret } = require('./_ecran-pret.cjs');
 //   E7  Argent : un chiffre d'affaires lu des ventes eBay (jamais « — » seul ni 0 €) — (10 déc.) en euros ronds aussi (« 378 € », Argent v4) ;
 //   E8  Messages montre la question eBay ;
 //   Q   aucun NaN/undefined/null, rien ne déborde, cibles 44 px au doigt, aucune erreur JS.
+//  (17 déc., ebay-seul-aujourdhui) `SITE=leboncoin` / `SITE=vestiaire` : le MÊME vendeur, mais Leboncoin seul ou Vestiaire seul
+//  (leurs lignes rangées par l'extension : `lbc_accounts/listings/ventes`, `vc_session/listings/ventes`) ; E1, E2, E10-E12 et S
+//  valent pour les trois, E3-E8 sont propres à eBay. Pour les trois sites :
+//   S1  Aujourd'hui : pas de cases « En attente / Disponible » (le porte-monnaie VINTED) chez un vendeur sans Vinted ;
+//   S2  Aujourd'hui : une tuile de « Dernières ventes » sans photo porte la marque du site (un dessin), jamais une lettre seule ;
+//   S3  Argent : pas de « hors chiffre d'affaires · Vinted » (cette rangée ne compte que les annulations Vinted) ;
+//   S4  Argent : le vendu du mois n'est pas écrit deux fois (« Vendu en … » et le total du graphique, quand ils sont égaux) ;
+//   S5  (eBay) Aujourd'hui : pas de « Aucun bordereau à imprimer » quand des commandes eBay attendent ; LE bouton les dit et ouvre « À envoyer ».
 //  `ECRANS=journee,ventes` / `LARGEURS=390` / `THEMES=clair` restreignent.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -40,6 +48,7 @@ const PORT = Number(process.env.BANC_PORT) || 4991;
 const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
+const SITE = ['leboncoin', 'vestiaire'].includes(process.env.SITE) ? process.env.SITE : 'ebay';   // (17 déc.) le site du vendeur seul
 const THEMES = liste('THEMES', 'clair');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
 const UID = '7a1e0c55-2b1d-4c3e-9f00-0000000000eb';
@@ -102,7 +111,23 @@ const MESSAGES = [
 ];
 const OFFRES = [{ id: '5110000001', itemId: ANNONCES[1].itemId, titre: ANNONCES[1].title, buyer: 'nico_r', price: '65.00', currency: 'EUR', quantity: 1, status: 'Pending', expiresAt: iso(now + 40 * H), message: 'Je peux payer tout de suite' }];
 
-const LIGNES = () => [
+// (17 déc.) Leboncoin seul / Vestiaire seul : leurs lignes à la forme que l'extension les range (comme lbc-comme-vinted.cjs et
+// annonces-vc-parfait.cjs) — 3 annonces, 3 ventes (une à envoyer, deux finies), aucune photo de vente (la marque du site, S2).
+const LBC = 'faf3bbbb-0000-4000-8000-0000000000a1', VCC = '37000777';
+const LIGNES_LBC = () => [
+  { id: 'main', data: { vrm_bienvenue_vue: { at: iso(now) }, vrm_visite_vue: { at: iso(now) } } },
+  { id: 'lbc_accounts', data: { accounts: { [LBC]: { id: LBC, name: 'Boutique_lyon', type: 'particulier', seenAt: iso(now - H), sessionAt: iso(now - H) } } } },
+  { id: 'lbc_listings', data: { items: Object.fromEntries(ANNONCES.slice(0, 3).map((a, i) => [String(3290000100 + i), { id: String(3290000100 + i), subject: a.title, price: Number(a.price), account: LBC, accountName: 'Boutique_lyon', platform: 'leboncoin', status: 'active', seenAt: iso(now - H), publieeLe: a.depuis, images: [] }])), lectures: { [LBC]: { at: iso(now - H), total: 3, n: 3 } } } },
+  { id: 'lbc_ventes', data: { ventes: Object.fromEntries(VENDUS.slice(0, 3).map((t, k) => ['T' + k, { txId: 'T' + k, itemId: String(3290000200 + k), isSeller: true, title: t, price: (90 + k * 20) * 100, stepStatus: k ? 'closed' : 'paid', stepLabel: k ? 'Vente finalisée' : 'Paiement effectué', parcelColor: k ? 'finished' : undefined, dateVente: iso(now - (k * 3 + 1) * J), at: iso(now - (k * 3 + 1) * J), account: LBC }])) } },
+];
+const LIGNES_VC = () => [
+  { id: 'main', data: { vrm_bienvenue_vue: { at: iso(now) }, vrm_visite_vue: { at: iso(now) } } },
+  { id: 'vc_session', data: { id: VCC, at: iso(now - H), comptes: { [VCC]: iso(now - H) } } },
+  { id: 'vc_listings', data: { capturedAt: iso(now - H), complet: true, total: 3, liens: {}, items: Object.fromEntries(ANNONCES.slice(0, 3).map((a, i) => [String(72000100 + i), { titre: a.title, prix: { valeur: Number(a.price), devise: 'EUR', cle: 'price' }, statut: 'ON_SALE', compte: VCC, vuAt: iso(now - H), misEnLigne: a.depuis, photo: '', favoris: i, ref: '' }])) } },
+  { id: 'vc_ventes', data: { lectures: { ventes: { at: iso(now - H), complet: true } }, ventes: Object.fromEntries(VENDUS.slice(0, 3).map((t, k) => ['VV' + k, { productId: String(72000200 + k), etat: k ? 'COMPLETED' : 'IN_PROGRESS', date: iso(now - (k * 3 + 1) * J), prixVente: { valeur: 90 + k * 20, devise: 'EUR', cle: 'sellerPrice' }, montant: { valeur: 76 + k * 17, devise: 'EUR', cle: 'sellerEarning' }, compte: VCC, titre: t, vuAt: iso(now - H) }])) } },
+];
+const LIGNES = () => SITE === 'leboncoin' ? LIGNES_LBC() : SITE === 'vestiaire' ? LIGNES_VC() : LIGNES_EBAY();
+const LIGNES_EBAY = () => [
   { id: 'main', data: { vrm_bienvenue_vue: { at: iso(now) }, vrm_visite_vue: { at: iso(now) } } },
   { id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: CLE, pseudo: PSEUDO, type: 'particulier', site: 'FR' }] } },
   { id: 'ebay_listings', data: { items: ANNONCES, ack: 'Success', status: 200, complet: true, capturedAt: now - 10 * 60e3 } },
@@ -193,6 +218,7 @@ async function ouvrir(nav, { W, sombre, base }) {
     let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch (_) {}
     journal.ebay.push(b.action);
     const a = b.action;
+    if (a === 'status' && SITE !== 'ebay') return j({ ok: true, connected: false, comptes: [] });   // (17 déc.) Leboncoin / Vestiaire seul : aucun compte eBay
     if (a === 'status') return j({ ok: true, connected: true, comptes: [{ cle: CLE, pseudo: PSEUDO, principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' }, jeton: null, lecture: { okA: now - 10 * 60e3, essaiA: now - 10 * 60e3, raison: null, echecs: 0, depuis: null } }] });
     if (a === 'messages') return j({ ok: true, messages: MESSAGES, page: 1, totalPages: 1 });
     if (a === 'offresrecues') return j({ ok: true, offres: OFFRES, page: 1, totalPages: 1 });
@@ -233,7 +259,7 @@ async function tournee(nav, { W, sombre }) {
   const T = `[${W}px ${sombre ? 'sombre' : 'clair'}]`;
   const base = JSON.parse(JSON.stringify(LIGNES()));
   const o = await ouvrir(nav, { W, sombre, base });
-  const vu = {};
+  const vu = {}, sondes = {};
   let vuVentesAEnvoyer = '';
   for (const tab of ECRANS) {
     await o.pg.evaluate((t) => { window.scrollTo(0, 0); window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + t })); }, tab);
@@ -251,6 +277,17 @@ async function tournee(nav, { W, sombre }) {
     const r = await INSPECTE(o.pg, o.tel);
     const tx = await textes(o.pg);
     vu[tab] = tx;
+    // (17 déc.) S1-S5 : ce que l'écran RENDU porte (attributs et dessins), pas un libellé.
+    if (tab === 'journee' || tab === 'compta') sondes[tab] = await o.pg.evaluate(() => {
+      const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+      const pm = [...document.querySelectorAll('[data-pm-case]')].filter(vis).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim());
+      const replis = [...document.querySelectorAll('.n-v4-repli[data-v4-repli="site"]')].filter(vis).map((e) => ({ svg: !!e.querySelector('svg'), txt: (e.textContent || '').trim() }));
+      const geste = [...document.querySelectorAll('[data-v2-geste-jour]')].filter(vis).map((e) => ({ g: e.getAttribute('data-v2-geste-jour'), n: e.getAttribute('data-v2-ebay-expedier') || '', actif: !e.disabled, txt: (e.innerText || '').trim() }));
+      const vendu = document.querySelector('[data-arg-panneau="vendu"][data-arg-vendu]');
+      const gr = document.querySelector('[data-arg-graphe-total]');
+      const grB = gr ? gr.querySelector('.n-v4a-gr-total b') : null;
+      return { pm, replis, geste, vendu: vendu && vis(vendu) ? vendu.getAttribute('data-arg-vendu') : '', grTotal: gr ? gr.getAttribute('data-arg-graphe-total') : '', grEcrit: !!(grB && vis(grB)) };
+    }).catch((e) => ({ err: String(e) }));
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${W}-${sombre ? 'sombre' : 'clair'}-${tab}.png`), fullPage: true }).catch(() => {}); }
     const nom = `${T} ${tab}${tx.ecran && tx.ecran !== tab ? ' (→ ' + tx.ecran + ')' : ''}`;
     dit(!r.mauvais.length, `${nom} : aucun NaN / undefined / null à l'écran`, r.mauvais.join(' ¦ '));
@@ -266,13 +303,26 @@ async function tournee(nav, { W, sombre }) {
     }
   }
   const t = (k) => (vu[k] ? vu[k].tout : '');
+  const sj = sondes.journee, sc = sondes.compta;
+  if (sj) {
+    dit(sj.pm && !sj.pm.length, `${T} S1 Aujourd'hui : pas de porte-monnaie Vinted chez un vendeur ${SITE} seul`, JSON.stringify(sj.pm || sj));
+    dit(sj.replis && sj.replis.every((r) => r.svg && !/^[A-Za-z·]$/.test(r.txt)), `${T} S2 Aujourd'hui : la marque du site sur une vente sans photo (${(sj.replis || []).length} tuile(s))`, JSON.stringify(sj.replis || sj));
+    if (SITE === 'ebay') {
+      const g = (sj.geste || [])[0] || {};
+      dit(g.g === 'ebay-expedier' && g.n === '2' && g.actif && !/Aucun bordereau/i.test(g.txt), `${T} S5 Aujourd'hui : « 2 commandes à expédier », pas « Aucun bordereau »`, JSON.stringify(sj.geste));
+    }
+  }
+  if (sc && vu.compta) {
+    dit(!/hors chiffre d[’']affaires\s*·\s*Vinted/i.test(t('compta')), `${T} S3 Argent : pas de « hors chiffre d'affaires · Vinted »`, (t('compta').match(/.{0,40}hors chiffre.{0,30}/i) || [''])[0]);
+    dit(!(sc.vendu && sc.vendu === sc.grTotal && sc.grEcrit), `${T} S4 Argent : le vendu du mois écrit une fois`, JSON.stringify(sc));
+  }
   const titresCmd = COMMANDES.map((c) => c.lineItems[0].title);
   // (les titres d'eBay passent tels quels ; l'écran peut les couper : on cherche leurs 24 premiers caractères)
-  if (vu.journee) dit(/\b2\b[^\n]{0,40}(exp[ée]di|envoyer|poster)|(exp[ée]di|envoyer|poster)[^\n]{0,40}\b2\b/i.test(t('journee')) || titresCmd.slice(0, 2).every((x) => t('journee').includes(x.slice(0, 24))), `${T} E3 Aujourd'hui : les 2 commandes eBay à expédier`, t('journee').slice(0, 300).replace(/\s+/g, ' '));
+  if (SITE === 'ebay' && vu.journee) dit(/\b2\b[^\n]{0,40}(exp[ée]di|envoyer|poster)|(exp[ée]di|envoyer|poster)[^\n]{0,40}\b2\b/i.test(t('journee')) || titresCmd.slice(0, 2).every((x) => t('journee').includes(x.slice(0, 24))), `${T} E3 Aujourd'hui : les 2 commandes eBay à expédier`, t('journee').slice(0, 300).replace(/\s+/g, ' '));
   // (10 déc. soir) La v4 écrit « Modèle · taille » (titreTaille) : on cherche le MODÈLE (le titre sans « taille N »), coupé à 18.
-  if (vu.ventes) { const manque = titresCmd.filter((x) => !t('ventes').includes(x.replace(/\s+taille\s+\S+$/i, '').slice(0, 18))); dit(!manque.length, `${T} E4 Ventes : chaque vente eBay`, manque.join(' ¦ ')); }
-  if (vu.annonces) { const n = ANNONCES.filter((a) => t('annonces').includes(a.title.slice(0, 24))).length; dit(n >= 6, `${T} E5 Annonces : les annonces eBay (${n}/12 titres vus)`, t('annonces').slice(0, 200).replace(/\s+/g, ' ')); }
-  if (vu.garage) dit(ANNONCES.slice(0, 8).some((a) => t('garage').includes(a.title)) || /\b8\b[^\n]{0,30}(paires?|articles?)/.test(t('garage')), `${T} E6 Stock : les N° des SKU VRM-{n°} des annonces eBay`, t('garage').slice(0, 300).replace(/\s+/g, ' '));
+  if (SITE === 'ebay' && vu.ventes) { const manque = titresCmd.filter((x) => !t('ventes').includes(x.replace(/\s+taille\s+\S+$/i, '').slice(0, 18))); dit(!manque.length, `${T} E4 Ventes : chaque vente eBay`, manque.join(' ¦ ')); }
+  if (SITE === 'ebay' && vu.annonces) { const n = ANNONCES.filter((a) => t('annonces').includes(a.title.slice(0, 24))).length; dit(n >= 6, `${T} E5 Annonces : les annonces eBay (${n}/12 titres vus)`, t('annonces').slice(0, 200).replace(/\s+/g, ' ')); }
+  if (SITE === 'ebay' && vu.garage) dit(ANNONCES.slice(0, 8).some((a) => t('garage').includes(a.title)) || /\b8\b[^\n]{0,30}(paires?|articles?)/.test(t('garage')), `${T} E6 Stock : les N° des SKU VRM-{n°} des annonces eBay`, t('garage').slice(0, 300).replace(/\s+/g, ' '));
   if (vu.compta) { const s = t('compta'); dit(/[1-9][\d\s  ]*(?:,\d\d)?\s*€/.test(s) && !/\b0,00\s*€\s*\n?\s*(?:vendu|chiffre)/i.test(s), `${T} E7 Argent : un chiffre lu des ventes eBay`, s.slice(0, 300).replace(/\s+/g, ' ')); }
   // Les corrections du 9 déc. (chacune rouge sur le code d'avant) :
   //   (E3 ci-dessus : Aujourd'hui n'est plus l'écran vide du « premier jour » d'un compte neuf)
@@ -284,8 +334,8 @@ async function tournee(nav, { W, sombre }) {
   if (vu.messages) dit(!/Aucun compte|Extension pas joignable/i.test(t('messages')), `${T} E12 Messages : ni « Aucun compte » ni l'extension`, (t('messages').match(/.{0,40}(?:Aucun compte|Extension pas joignable).{0,40}/i) || [''])[0]);
   // (10 déc.) Les listes v4 écrivent « Modèle · taille » (`titreTaille`) : on cherche le MODÈLE (le titre sans « taille N »).
   const modele = (x) => x.replace(/\s+taille\s+\d+.*$/i, '').slice(0, 24);
-  if (vu.ventes) dit(titresCmd.slice(0, 2).every((x) => vuVentesAEnvoyer.includes(modele(x))), `${T} E4b Ventes · À envoyer : les 2 commandes eBay`, vuVentesAEnvoyer.slice(0, 200).replace(/\s+/g, ' '));
-  if (vu.messages) dit(MESSAGES.some((m) => t('messages').includes(m.body) || t('messages').includes(m.sender)), `${T} E8 Messages : la question eBay`, t('messages').slice(0, 300).replace(/\s+/g, ' '));
+  if (SITE === 'ebay' && vu.ventes) dit(titresCmd.slice(0, 2).every((x) => vuVentesAEnvoyer.includes(modele(x))), `${T} E4b Ventes · À envoyer : les 2 commandes eBay`, vuVentesAEnvoyer.slice(0, 200).replace(/\s+/g, ' '));
+  if (SITE === 'ebay' && vu.messages) dit(MESSAGES.some((m) => t('messages').includes(m.body) || t('messages').includes(m.sender)), `${T} E8 Messages : la question eBay`, t('messages').slice(0, 300).replace(/\s+/g, ' '));
   dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.slice(0, 4).join(' ¦ '));
   await o.ctx.close();
 }
@@ -298,7 +348,7 @@ if (require.main === module) (async () => {
     for (const W of LARGEURS) for (const theme of THEMES) await tournee(nav, { W, sombre: theme === 'sombre' });
   } catch (e) { dit(false, 'le banc a pu aller au bout', String(e && e.stack).slice(0, 400)); }
   await nav.close(); srv.close();
-  console.log(ko ? `\n❌ vendeur eBay seul : ${ko} défaut(s)` : '\n✅ vendeur eBay seul : rien à signaler');
+  console.log(ko ? `\n❌ vendeur ${SITE} seul : ${ko} défaut(s)` : `\n✅ vendeur ${SITE} seul : rien à signaler`);
   process.exit(ko ? 1 : 0);
 })();
 module.exports = { LIGNES, ANNONCES, COMMANDES, MESSAGES, ouvrir, srv, PORT, textes };

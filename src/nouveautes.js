@@ -53,6 +53,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'sans-moderation', date: '2026-12-17', titre: 'Plus d’alerte « compte modéré »', phrase: 'Ni message, ni notification, le robot ne s’arrête plus pour ça.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., prod-1449) Le robot dit TOUT ce qu'il capte : chaque envoi, refus, lecture sautée, « rien de neuf » (ext. 5.684.0).
   { id: 'robot-dit-tout-envois', date: '2026-12-17', titre: 'Le robot dit tout ce qu’il envoie', phrase: 'Chaque envoi à VRM, refus ou lecture sautée, avec l’heure.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (17 déc., ebay-seul) Aujourd'hui et Argent d'un vendeur sans Vinted : commandes eBay à expédier, marque du site, un nombre une fois.
+  { id: 'ebay-seul-journee', date: '2026-12-17', titre: 'Commandes eBay à expédier sur Aujourd’hui', phrase: 'eBay fournit l’étiquette : le bouton ouvre tes commandes.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'achats-comptes-tot', date: '2026-12-17', titre: 'Achats : « Comptes » tout de suite', phrase: 'Le filtre des comptes se touche dès l’ouverture.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., retours-litiges) src/retoursLitigesCas.js, src/natif/ecrans/CasRetours.jsx : un cas par vente, tous sites, « À vérifier » visible
