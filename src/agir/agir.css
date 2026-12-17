@@ -167,8 +167,12 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 :root body .vrm-ag-barre .vrm-ag-gestes > * { flex: 1 1 0; min-width: 0; }
 /* (17 déc.) le verbe sur UNE ligne, jamais coupé au milieu (« Baisse / r » à 390 px) : la taille du libellé de la barre du bas, posée
    aussi sur ses enfants (le libellé de Bouton porte sa propre taille). */
-:root body .vrm-ag-barre .vrm-ag-geste, :root body .vrm-ag-barre .vrm-ag-geste * { font-size: 12px; line-height: 1.15; white-space: nowrap; overflow-wrap: normal; word-break: keep-all; }
-:root body .vrm-ag-barre .vrm-ag-geste { overflow: hidden; }
+/*  La taille des boutons de v3 (15 px, !important) l'emportait : la règle de la barre est posée au même rang, sur le bouton ET son libellé ;
+    le bouton remplit sa part de la barre (le bloc qui l'entoure s'étire). */
+:root:root body .vrm-ag-barre .vrm-ag-gestes > .n-bouton-bloc { display: flex !important; min-width: 0 !important; }
+:root:root body .vrm-ag-barre .n-bouton.vrm-ag-geste[data-n-variante], :root:root body .vrm-ag-barre .n-bouton.vrm-ag-geste[data-n-variante] * {
+  font-size: 12px !important; line-height: 1.15 !important; white-space: nowrap !important; overflow-wrap: normal !important; word-break: keep-all !important; }
+:root:root body .vrm-ag-barre .n-bouton.vrm-ag-geste[data-n-variante] { width: 100% !important; min-width: 0 !important; padding: 4px 2px !important; overflow: hidden; }
 :root body .vrm-ag-barre .vrm-ag-geste { flex-direction: column; gap: 2px; min-width: 60px; min-height: 52px; padding: 4px 6px; font-size: 11px; font-weight: 600; line-height: 1.1; color: var(--n-encre, #1d1d1f); }
 :root body .vrm-ag-barre .vrm-ag-geste[aria-disabled="true"] { color: var(--n-encre-3, #8e8e93); }
 .vrm-ag-dit { margin: 0 auto 6px; max-width: 760px; font-size: 13px; color: var(--n-encre-2, #555); text-align: center; }
