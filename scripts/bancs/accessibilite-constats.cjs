@@ -243,7 +243,10 @@ const CONTRASTE = () => {
         const bloc = [...document.querySelectorAll('.n-v4-ind-tout')].find((e) => e.getClientRects().length);
         if (!bloc) return null;
         const t = document.createElement('i'); t.style.cssText = 'position:absolute;width:4px;height:4px;background:var(--n-v4-ind-ca)'; bloc.appendChild(t);
-        const ca = window.__rgba(getComputedStyle(t).backgroundColor); const fond = window.__fond(bloc); t.remove();
+        // La couleur calculée d'un color-mix() se lit `color(srgb r g b / a)` : un canevas la rend en octets RGBA.
+        const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d');
+        cx.fillStyle = getComputedStyle(t).backgroundColor; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data;
+        const ca = d[3] ? { r: d[0], g: d[1], b: d[2], a: d[3] / 255 } : null; const fond = window.__fond(bloc); t.remove();
         return ca ? { ratio: window.__ratio(window.__melange(ca, fond), fond), ca, fond } : { ratio: 0 };
       });
       ok('F15', r && r.ratio >= 3, `(${W} ${sombre ? 'sombre' : 'clair'}) bâtons du CA contre leur fond : ${r ? r.ratio + ':1' : '— bloc des indicateurs introuvable'}`);

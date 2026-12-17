@@ -61,7 +61,18 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
     avant.current = document.activeElement;
     const el = ref.current;
     if (el) { try { el.focus({ preventScroll: true }); } catch (_) {} }
+    // (17 déc., accessibilite-17dec) Le contenu change SOUS le focus (une carte remplacée quand ses données arrivent) : le navigateur
+    // posait le focus sur <body>, derrière le voile (accessibilite-clavier K4 ; SheetShell le fait depuis le 1er déc.). La feuille du
+    // dessus le reprend.
+    const dessus = () => { const m = document.querySelectorAll('[role="dialog"][aria-modal="true"]'); return m[m.length - 1] === el; };
+    const perdu = () => { const a = document.activeElement; return !a || a === document.body || a === document.documentElement || !a.isConnected; };
+    let obs = null;
+    try {
+      obs = new MutationObserver(() => { if (!el || !el.isConnected || !dessus() || !perdu()) return; try { el.focus({ preventScroll: true }); } catch (_) {} });
+      if (el) obs.observe(el, { childList: true, subtree: true });
+    } catch (_) { obs = null; }
     return () => {
+      if (obs) obs.disconnect();
       const a = avant.current; avant.current = null;
       if (a && a.isConnected && typeof a.focus === 'function') { try { a.focus({ preventScroll: true }); } catch (_) {} }
     };
