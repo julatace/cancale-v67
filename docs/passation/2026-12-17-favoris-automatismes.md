@@ -84,4 +84,4 @@ Preuves :
 
 ## 4. Lot B — automatismes clairs
 
-(voir la section ajoutée par le lot B)
+Livré à part : PR #2157 (`claude/automatismes-clairs-17dec`), récit `docs/passation/2026-12-17-automatismes-clairs.md`.
