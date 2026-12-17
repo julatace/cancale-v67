@@ -641,6 +641,7 @@ import { deposerTotal } from '../coherence/totaux.js';   // (11 déc., lot coher
 // (14 nov., Studio bleu clair) Ma journée en grille Bento : la tête, l'affiche, les tuiles et ce qu'elles déplient —
 // portée par `.sj-journee` seulement, EN DERNIER (docs/passation/2026-11-14-studio-journee.md).
 import { BentoJournee, placerTuiles, RangeeJ, LienJ, MontantAffiche, Plaque as PlaqueJ } from "../JourneeStudio.jsx";
+import { poserDemandeAchat, demandeAchatEnAttente, EVT_ACHAT_LIEN } from '../raccourcisSiri.js';   // (17 déc.) « Ajouter un achat » au téléphone ouvre la feuille du formulaire
 import { ordreDeSortie, emplacementDe } from "../paireASortir.js";
 import { MarqueSite } from "../plateformes/MarqueSite.jsx";   // (15 déc.) la marque unique
 // ⟦← App.jsx #110⟧
@@ -9136,6 +9137,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // NB : offOpen existe déjà plus bas pour le FORMULAIRE d'ajout — d'où un nom
   // distinct ici, qui pilote la SECTION entière.
   const [offSecOpen, setOffSecOpen] = useState(() => !!load('vinted_off_open', false));
+  // (17 déc., accessibilite-17dec) AU TÉLÉPHONE (Achats v3/v4), le bloc « hors plateforme » — et son formulaire d'ajout — vit dans une
+  // FEUILLE fermée (`secV3`) : « ⋯ › Ajouter un achat » (`vrm:v2-ajouter-achat`) et le raccourci Siri / la touche N (`?achat=1`)
+  // n'ouvraient RIEN (aucun formulaire monté pour les entendre ; mesuré sur origin/main, banc accessibilite C « Nouvel achat »).
+  // La demande est posée (src/raccourcisSiri.js), la feuille s'ouvre dépliée, et le formulaire la prend en se montant (Achats.jsx).
+  useEffect(() => {
+    const enFeuille = () => only === 'achats' && vitrineAchats && !modeRetraits && !ordiAchats;
+    const ouvrir = () => { if (!enFeuille()) return; setOffSecOpen(true); setAchatsSecV3('hors'); };
+    const bouton = () => { if (enFeuille() && achatsSecV3 !== 'hors') { poserDemandeAchat({}); ouvrir(); } };
+    if (demandeAchatEnAttente()) ouvrir();
+    window.addEventListener('vrm:v2-ajouter-achat', bouton); window.addEventListener(EVT_ACHAT_LIEN, ouvrir);
+    return () => { window.removeEventListener('vrm:v2-ajouter-achat', bouton); window.removeEventListener(EVT_ACHAT_LIEN, ouvrir); };
+  }, [only, vitrineAchats, modeRetraits, ordiAchats, achatsSecV3]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { save('vinted_off_open', offSecOpen); }, [offSecOpen]);
   // Listes AUTOMATIQUES (statut Vinted, pas les emails) : à retirer / à expédier.
   // « à retirer » exclut ce que tu as déjà coché récupéré à la main.

@@ -33,7 +33,7 @@
   flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important; height: 100% !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
   background: transparent !important; box-shadow: none !important; outline: none !important; color: var(--n-v3-encre) !important; font: 400 16px/20px var(--n-police) !important; }
 :root body .av3-cherche input::placeholder { color: var(--n-v3-gris) !important; opacity: 1 !important; }
-:root body .av3-cherche:focus-within { border-color: var(--n-v3-encre) !important; box-shadow: inset 0 0 0 1px var(--n-v3-encre) !important; }   /* (17 déc., accessibilite-17dec A-16) un anneau de 2 px (le bord de 1 px seul ne se voyait pas : accessibilite E4) */
+:root body .av3-cherche:focus-within { border-color: var(--n-v3-encre) !important; outline: 2px solid var(--n-v3-encre) !important; outline-offset: 1px !important; }   /* (17 déc., accessibilite-17dec A-16) un anneau de 2 px autour de la pilule (le bord de 1 px qui fonçait ne se voyait pas : accessibilite E4) ; la zone de saisie n'en a pas (un seul contour) */
 /* (8 déc., CI) le rond de 40 dessiné dans une cible de 44 MESURÉE : 2 px transparents autour, le trait en dedans */
 :root body .av3-outils .n-v3-pilule.n-v3-rond { width: 44px !important; height: 44px !important; min-height: 44px !important; margin: -2px !important; border: 2px solid transparent !important; background-clip: padding-box !important; box-shadow: inset 0 0 0 1px var(--n-v3-bord) !important; color: var(--n-v3-icone) !important; }
 :root body .av3-outils .n-v3-pilule.n-v3-rond::after { content: none !important; }

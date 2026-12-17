@@ -83,6 +83,16 @@ async function main() {
               const p = (await A.petitesCibles(pg, '[role="dialog"]'));
               dit(p.length === 0, `${T} ${C.nom} · chaque bouton de la feuille offre 44 × 44 px au doigt`, `${p.length} : ` + p.slice(0, 5).join(' ║ '));
             }
+            // (17 déc., accessibilite-17dec A-20) Le sous-écran Imprimante aussi : ses choix S / L (texte du tampon) faisaient 40 et 38 px.
+            if (ouverte && tel && !sombre && C.id === 'parametres-reglage') {
+              // Mesuré en haut, puis la section du tampon amenée à l'écran (à ~2 500 px, hors de la zone que petitesCibles regarde).
+              const racine = '[data-sous-ecran-ouvert]:not([data-sous-ecran-ouvert=""])';
+              const p1 = await A.petitesCibles(pg, racine);
+              await pg.evaluate(() => { const e = document.querySelector('[data-tampons-texte]'); if (e) e.scrollIntoView({ block: 'center' }); });
+              await dormir(400);
+              const p = [...new Set([...p1, ...(await A.petitesCibles(pg, racine))])];
+              dit(p.length === 0, `${T} ${C.nom} · chaque bouton du sous-écran offre 44 × 44 px au doigt`, `${p.length} : ` + p.slice(0, 5).join(' ║ '));
+            }
             dit(errs.length === 0, `${T} ${C.nom} · aucune erreur de page`, errs.slice(0, 2).join(' | '));
           } finally { await ctx.close(); }
         });

@@ -20,7 +20,8 @@
 //      différents ; F12 segmenté au clavier (→ choisit le suivant, y met le focus, un seul arrêt de Tab) ; F13 la limite
 //      des champs de connexion ≥ 3:1 contre la carte (clair et sombre).
 //   (17 déc., accessibilite-17dec) F14 les gris faibles du v4 (`--n-v3-faible` texte ≥ 4,5:1, `--n-v3-gt` et `--n-bord-controle` ≥ 3:1)
-//      contre la carte et la page ; F2/F4 retrouvent leur cible du v4 (la loupe de Ventes, la rangée de choix).
+//      contre la carte et la page ; F2/F4 retrouvent leur cible du v4 (la loupe de Ventes, la rangée de choix) ; F15 les bâtons du CA
+//      de Ma journée ≥ 3:1 contre leur fond (clair et sombre).
 //  `BANC_DIST=…` juge un autre build (avant : origin/main) ; F7–F9 lisent `SRC=<dossier src>` (défaut : src/ du dépôt).
 //  `BANC_PORT`, `SORTIE` (captures). Rouge (sortie 1) au premier constat qui revient.
 // ════════════════════════════════════════════════════════════════════════════
@@ -229,6 +230,23 @@ const CONTRASTE = () => {
       });
       const rouges = Object.entries(r).filter(([, x]) => x.manque || x.carte < x.min || x.page < x.min);
       ok('F14', rouges.length === 0, `(${W} ${sombre ? 'sombre' : 'clair'}) gris faibles du v4 contre carte et page : ${JSON.stringify(r)}`);
+      await o.ctx.close();
+    }
+    // ── F15 (17 déc., accessibilite-17dec, audit clair) les bâtons du CA de Ma journée (« 7 derniers jours ») se voient : un graphique
+    //    ≥ 3:1 (WCAG 1.4.11) contre le fond qui les porte, en clair et en sombre (l'encre à 24 % : ≈ 1,7:1). La variable est lue et
+    //    résolue sur le bloc lui-même (color-mix posé sur un fond), indépendamment de la hauteur des bâtons du jour.
+    for (const [W, sombre] of [[1512, false], [1512, true], [390, false], [390, true]]) {
+      const o = await ouvrir(nav, W, sombre, '/?tab=journee');
+      await o.pg.waitForSelector('.n-v4-ind-tout', { timeout: 15000 }).catch(() => {});
+      await o.pg.evaluate(CONTRASTE);
+      const r = await o.pg.evaluate(() => {
+        const bloc = [...document.querySelectorAll('.n-v4-ind-tout')].find((e) => e.getClientRects().length);
+        if (!bloc) return null;
+        const t = document.createElement('i'); t.style.cssText = 'position:absolute;width:4px;height:4px;background:var(--n-v4-ind-ca)'; bloc.appendChild(t);
+        const ca = window.__rgba(getComputedStyle(t).backgroundColor); const fond = window.__fond(bloc); t.remove();
+        return ca ? { ratio: window.__ratio(window.__melange(ca, fond), fond), ca, fond } : { ratio: 0 };
+      });
+      ok('F15', r && r.ratio >= 3, `(${W} ${sombre ? 'sombre' : 'clair'}) bâtons du CA contre leur fond : ${r ? r.ratio + ':1' : '— bloc des indicateurs introuvable'}`);
       await o.ctx.close();
     }
   } finally { await nav.close(); P.srv.close(); }

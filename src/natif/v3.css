@@ -283,6 +283,9 @@
 /* (17 déc., accessibilite-17dec A-15) « Contenu pas encore lu » (Achats, 1512) était rogné net, sans « … » : la phrase qui explique un
    « — » finit par « … » et se lit entière au survol (title). */
 :root body .n-v3-ligne-sous [data-av-pas-lu-texte] { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+/* (17 déc., accessibilite-17dec A-20) Paramètres › Imprimante : les choix S / M / L du texte du tampon font 44 px de large au moins
+   (S 40 px, L 38 px : la règle des pilules met `min-width: 0`). Dans la couche vrm-v3, qui l'emporte sur un !important hors couche. */
+html:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[data-tampons-texte] { min-width: 44px !important; }
 /* (8 déc.) Une plaque de 3 chiffres au moins : les textes qui la suivent s’alignent d’une rangée à l’autre, et un N° relu au chargement (« 3 » puis « 10 ») ne pousse plus rien. */
 :root body .n-v3-n { display: inline-block !important; box-sizing: border-box !important; min-width: calc(3ch + 10px) !important; text-align: left !important; }
 :root body .n-v3-a-poser { flex: none !important; font-weight: 600 !important; color: var(--n-v3-encre) !important; }
