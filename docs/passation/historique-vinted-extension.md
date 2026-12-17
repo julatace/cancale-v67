@@ -1684,3 +1684,39 @@ au 5xx l'ancienne pouvait être partie sans que le brouillon parte. Corrigé :
   réponse ⇒ rien ne part, la raison est dite. Jamais deux annonces en ligne pour une paire, jamais zéro.
 - l'app (`src/agir/BrouillonsAValider.jsx`) : un geste en vol (`envoi`) n'est plus « à valider » — la même règle que `etatRepub`.
 Preuve : `scripts/audit-repub-valider-refus.cjs` (10/10 ; 9 rouges sur `main` à a686f1e073 ; trois mutations attrapées).
+
+## 16 déc. 2026 — Republier à la main : les photos arrivent VRAIMENT dans Photos (iPhone), et le suivi (branche `claude/republier-galerie-16dec`)
+
+Julien : « La republication à la main ne marche pas, ça n'envoie pas les photos dans la galerie […] l'animation, le suivi de la
+publication n'est pas top. » Aucune extension touchée (rien à installer).
+
+**Reproduit d'abord** (banc `scripts/bancs/republier-main-galerie.cjs`, WebKit = moteur de Safari, 390 tactile ; le partage
+y est servi comme iOS : permis seulement ~1 s après un VRAI toucher et consommé, refusé au-delà de `__iosMax` fichiers,
+et « pas enregistrable » quand un titre ou un texte accompagne les images). Sur origin/main : 11 rouges.
+1. **La cause principale** : chaque partage portait `title: 'N°127'` avec les fichiers. Sur iPhone, une feuille de partage
+   dont les éléments ne sont pas TOUS des images n'offre pas « Enregistrer N images » (comportement d'iOS rapporté de
+   longue date ; modélisé dans le banc) ⇒ il touchait « Enregistrer », la feuille s'ouvrait, et rien ne pouvait aller dans
+   Photos. Désormais `navigator.share({ files })` seulement (`partagerVersPhotos`) ; le N° est dans le nom de chaque fichier.
+2. **L'envoi « tout seul »** (`envoyerAuto`) ne peut presque jamais passer sur iPhone : la préparation (filigrane + relecture)
+   dure plus que l'activation du toucher. Hors geste, VRM n'essaie plus un partage voué au refus : la tête du bloc dit
+   « 6 photos prêtes · Touche « Enregistrer dans Photos » » (`auto: 'pret'`) — UN toucher, annoncé, jamais un second caché.
+3. **Refusé dans SON toucher** (trop de fichiers pour CE téléphone, NotAllowedError sans raison) : avant, au-delà de 10 seulement,
+   sinon « touche de nouveau » qui renvoyait le même paquet sans fin. Maintenant `issuePartage(e, dansGeste)` : dans le geste,
+   un refus = le paquet ⇒ la moitié au toucher suivant (`lotApresRefus` : 20 → 10 → 5 → 3 → 2 → 1), dit (« Ton téléphone en
+   prend 3 à la fois : touche encore »), le bouton dit « Enregistrer les photos 1 à 3 » puis « 4 à 6 ». Refusé même à 1 :
+   « Télécharger plutôt ».
+4. **Une photo dont le filigrane ne se relit pas** : avant, plein éteint (« Préparer les 6 photos ») et « enregistrement bloqué ».
+   Maintenant la tête dit LAQUELLE (« Photo 3 : filigrane pas relu », son numéro sur la miniature), le plein devient
+   « Enregistrer sans la photo 3 » (SON toucher, les 5 vérifiées seulement — la ratée n'est jamais enregistrée) et
+   « Réessayer » refait tout. Le filigrane reste obligatoire (§3) : aucune photo sans marque relue ne part.
+5. **Le suivi** : la tête du bloc Photos dit l'état d'envoi en une ligne (`data-rgm-galerie` : prep · pret · ouvert
+   (« Choisis « Enregistrer 6 images » ») · lots · ferme · partage · telecharge · erreur · echec) ; chaque miniature passe à
+   « Dans ta galerie » (coche posée l'une après l'autre) ; à l'étape Fini, `SuiviPublication` : Photos → Ancienne annonce →
+   Nouvelle annonce → Relue par VRM, chacun sur SA preuve (`suiviPublication`, src/republierGuide.js) — « En attente de
+   lecture de ta nouvelle annonce » seulement une fois Vinted ouvert, « Republiée, relue » seulement relue (désignée ≠ relue).
+   Encre seulement (pas de vert = hausse, pas d'orange), un seul plein, mouvement réduit respecté.
+
+Preuves : banc WebKit vert clair + sombre (g1 un toucher, g2 refus à 6, g3 photo ratée, G4 suivi) ; mutations sur le build
+(titre remis ⇒ G1 rouge ; lot jamais plus petit ⇒ G2 rouge) ; `audit-republier-guide` A11–A12 exécutés + 3 mutations ;
+`audit-republier-choix` G4/G7/G8. Ce qu'on ne sait pas : le nombre exact de fichiers qu'un iPhone accepte d'un coup (non
+documenté) — d'où la moitié, dite, plutôt qu'un plafond deviné.
