@@ -49,19 +49,24 @@ const mesureAnneaux = (pg, sel) => pg.evaluate((sel) => {
   const sonde = document.createElement('span'); sonde.style.color = 'var(--n-accent)'; document.body.appendChild(sonde); const couleurAccent = getComputedStyle(sonde).color; sonde.remove();
   const out = [...document.querySelectorAll(sel)].filter(vis).map((a) => {
     const r = a.getBoundingClientRect();
-    const rangee = a.closest('[data-av-rangee], [data-vn-num], [data-vn-rang], .n-rangee, li') || a.parentElement;
+    const rangee = a.closest('[data-av-rangee], [data-vn-num], [data-vn-rang], .n-rangee, tr, li') || a.parentElement;
     const rr = rangee.getBoundingClientRect();
-    const clip = []; for (let p = a.parentElement; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.overflowX !== 'visible' || c.overflowY !== 'visible') { const b = p.getBoundingClientRect(); if ((c.overflowX !== 'visible') && (r.left < b.left - 0.5 || r.right > b.right + 0.5)) clip.push(p.className || p.tagName); } }
+    // Une garde d'écran en `display: contents` n'a pas de boîte (rect 0×0) : elle ne coupe rien, ses enfants coupent.
+    const clip = []; for (let p = a.parentElement; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.display !== 'contents' && (c.overflowX !== 'visible' || c.overflowY !== 'visible')) { const b = p.getBoundingClientRect(); if ((c.overflowX !== 'visible') && (r.left < b.left - 0.5 || r.right > b.right + 0.5)) clip.push(p.className || p.tagName); } }
+    // L'accent se lit LÀ OÙ est l'anneau : la coque redéfinit `--n-accent` (sombre du téléphone : l'encre claire), une sonde
+    // posée sur <body> lirait la valeur de la racine, pas celle que l'anneau reçoit.
+    const sondeIci = document.createElement('span'); sondeIci.style.color = 'var(--n-accent)'; a.parentElement.appendChild(sondeIci); const accentIci = getComputedStyle(sondeIci).color; sondeIci.remove();
     const texte = (a.querySelector('.n-delai-texte') || {}).textContent || '';
     const nom = a.getAttribute('aria-label') || '';
     const dates = (nom.match(/\d{1,2}\s[^\s,]+\.?/g) || []);
+    // La date ÉCRITE au plus une fois dans la rangée (l'anneau la porte dans son nom accessible, pas à l'écran).
     const txtRangee = (rangee.innerText || '').replace(texte, '');
     const reste = a.querySelector('.n-delai-reste'), piste = a.querySelector('.n-delai-piste');
     return { jours: a.getAttribute('data-anneau-jours'), source: a.getAttribute('data-anneau-source'), sorte: a.getAttribute('data-anneau-sorte'), presse: a.classList.contains('is-presse'),
       texte, nom, couleur: getComputedStyle(a).color, gras: Number(getComputedStyle(a.querySelector('.n-delai-texte') || a).fontWeight), teinte: teinte(getComputedStyle(a).color),
       pointilles: !!(piste && piste.getAttribute('stroke-dasharray') && reste && reste.getAttribute('stroke-dasharray') === piste.getAttribute('stroke-dasharray')),
       coupe: clip.slice(0, 3), dansEcran: r.left >= -0.5 && r.right <= innerWidth + 0.5, dansRangee: r.left >= rr.left - 0.5 && r.right <= rr.right + 0.5,
-      dateDeux: dates.some((d) => txtRangee.includes(d.replace(/\.$/, ''))), cle: a.getAttribute('data-av-anneau') || '', w: Math.round(r.width), h: Math.round(r.height) };
+      dateDeux: dates.some((d) => txtRangee.split(d.replace(/\.$/, '')).length - 1 >= 2), cle: a.getAttribute('data-av-anneau') || '', accentIci, w: Math.round(r.width), h: Math.round(r.height) };
   });
   return { anneaux: out, accent, couleurAccent, deborde: document.documentElement.scrollWidth > innerWidth + 1 };
 }, sel);
@@ -88,8 +93,8 @@ const mesureAnneaux = (pg, sel) => pg.evaluate((sel) => {
         const est = A.filter((x) => x.source === 'estimee');
         dit(est.length > 0 && est.every((x) => x.pointilles && /^≈/.test(x.texte.trim())), `${T} A2 l'estimée : pointillés et « ≈ »`, JSON.stringify(est));
         const p = A.filter((x) => Number(x.jours) <= 1), np = A.filter((x) => Number(x.jours) > 1);
-        dit(p.length > 0 && p.every((x) => x.presse && x.gras >= 700 && x.couleur === m.couleurAccent && !(x.teinte && x.teinte.orange)) && np.every((x) => !x.presse && x.couleur !== m.couleurAccent),
-          `${T} A3 à 1 jour ou moins : l'accent (${m.couleurAccent}) et le gras ; au-delà, gris ; jamais d'orange`, JSON.stringify({ p, np: np.map((x) => [x.jours, x.couleur, x.presse]) }));
+        dit(p.length > 0 && p.every((x) => x.presse && x.gras >= 700 && x.couleur === x.accentIci && !(x.teinte && x.teinte.orange)) && np.every((x) => !x.presse && x.couleur !== x.accentIci),
+          `${T} A3 à 1 jour ou moins : l'accent (${(A.find((x) => x.accentIci) || {}).accentIci || m.couleurAccent}) et le gras ; au-delà, gris ; jamais d'orange`, JSON.stringify({ p, np: np.map((x) => [x.jours, x.couleur, x.presse]) }));
         dit(A.length > 0 && A.every((x) => x.nom && !/—/.test(x.nom) && !x.dateDeux), `${T} A4 la date n'est pas écrite deux fois ; le nom accessible la porte`, JSON.stringify(A.map((x) => [x.nom, x.dateDeux])));
         // Le colis à la date DÉPASSÉE est « à vérifier » (replié sous « 1 colis à vérifier ») : ni sa rangée ni aucun anneau ne le porte.
         const verif = rangees.filter((r) => r.code === '310004');
