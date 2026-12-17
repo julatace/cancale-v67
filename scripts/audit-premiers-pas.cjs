@@ -100,8 +100,10 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   if (mut && MUTATIONS_TUTO[mut]) { const m = MUTATIONS_TUTO[mut]; if (!srcTuto.includes(m[0])) { console.log('❌ ancre de mutation introuvable : ' + mut); process.exit(1); } srcTuto = srcTuto.replace(m[0], m[1]); }
   fs.writeFileSync(path.join(dir, 'tuto.mjs'), srcTuto.replace("'../navigateurIci.js'", "'./navigateurIci.mjs'"));
   fs.writeFileSync(path.join(dir, 'navigateurIci.mjs'), lire('src/navigateurIci.js') || '');
-  let R, TU = null;
-  try { R = await import(pathToFileURL(path.join(dir, 'regle.mjs')).href); try { TU = srcTuto ? await import(pathToFileURL(path.join(dir, 'tuto.mjs')).href) : null; } catch (_) { TU = null; } }
+  // Les aides du compte (src/accueilReste/aides.js, pur) : là où « offert » est rangé.
+  fs.writeFileSync(path.join(dir, 'aides.mjs'), lire('src/accueilReste/aides.js') || '');
+  let R, TU = null, AI = null;
+  try { R = await import(pathToFileURL(path.join(dir, 'regle.mjs')).href); try { TU = srcTuto ? await import(pathToFileURL(path.join(dir, 'tuto.mjs')).href) : null; } catch (_) { TU = null; } try { AI = await import(pathToFileURL(path.join(dir, 'aides.mjs')).href); } catch (_) { AI = null; } }
   finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} }
 
   const T = Date.UTC(2026, 11, 15, 10);
@@ -202,6 +204,11 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
       dit(['iphone-autre', 'android', 'android-invite', 'installee', null].every((c) => o({ cas: c }) === false), 'I15 seulement iPhone/iPad dans Safari, pas encore installée (ailleurs : l’étape de Premiers pas suffit)');
       dit(o({ deja: true }) === false && o({ creeLe: vieux }) === false && o({ creeLe: '' }) === false, 'I16 déjà offert, compte d’avant, date pas sue ⇒ jamais');
       dit(o({ proprietaire: true }) === false && o({ proprietaire: undefined }) === false && o({ exemple: true }) === false && o({ astucesCoupees: true }) === false, 'I17 propriétaire (ou pas su), exemple, astuces coupées ⇒ jamais');
+      // « Offert » doit SURVIVRE à la relecture des aides (chaque autre geste d'aide réécrit la clé par lireAides) : sinon le tuto
+      // revenait au geste d'aide suivant (17 déc. : 'tuto-installer' était écarté par le filtre des noms d'astuces).
+      { const vu = AI ? AI.noterAstuceVue(null, TU.VUE_TUTO_INSCRIPTION, '2026-12-17T10:00:00Z') : null;
+        const apres = AI && vu ? AI.noterVisiteVue(vu, 'journee') : null;
+        dit(!!apres && AI.astuceVue(apres, TU.VUE_TUTO_INSCRIPTION) && AI.astuceVue(AI.lireAides(apres), TU.VUE_TUTO_INSCRIPTION), 'I19 « offert » rangé dans les aides survit à leur relecture (un autre geste d’aide ne le perd pas)'); }
       const A0 = sansCommentaires(lire('src/App.jsx') || '');
       dit(/tutoAOffrirInscription\(\{ cas: lireInstallerIci\(\)\.cas/.test(A0) && /if \(offrir\) \{ save\(CLE_AIDES, noterAstuceVueTI\(aides, VUE_TUTO_INSCRIPTION\)\); t = setTimeout\(ouvrirTutoInstaller/.test(A0)
         && /if \(!pret \|\| bloque \|\| proprio !== false\) return undefined;/.test(A0) && /<OffreTutoInscriptionApp bloque=\{pnOuvert && /.test(A0),

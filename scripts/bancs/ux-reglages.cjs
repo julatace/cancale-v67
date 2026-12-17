@@ -338,10 +338,13 @@ async function partieB(nav, W, th) {
   // 2. « × » : la carte part, et rechargée elle ne revient pas.
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'journee', creeLe: new Date().toISOString() });
   await H.attendre(o.pg, async () => !!(await sondePP(o.pg)).carte, 15000);
+  const nEcr = o.journal.ecritures.length;
   await o.pg.locator('[data-pp-masquer]').first().click().catch(() => {});
   await o.pg.waitForTimeout(800);
   dit(!(await sondePP(o.pg)).carte, `${T} B3 « × » : la carte part`);
-  await o.pg.waitForTimeout(3000);   // l'écriture synchronisée est différée (save) : on la laisse partir avant de recharger
+  // L'écriture synchronisée est différée (save 500 ms, nuage 800 ms) : on attend qu'elle soit PARTIE avant de recharger.
+  await H.attendre(o.pg, async () => o.journal.ecritures.slice(nEcr).some((x) => /app_data/.test(x)), 10000);
+  await o.pg.waitForTimeout(800);
   await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7000);
   dit(!(await sondePP(o.pg)).carte, `${T} B3 rechargée : elle ne revient pas`);
   await o.ctx.close();

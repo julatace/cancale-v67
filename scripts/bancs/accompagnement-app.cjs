@@ -130,7 +130,8 @@ async function partieF(nav, W, th) {
     // « Premiers pas » les coupe toutes les deux.
     // Le témoin garde UN geste à faire (aucun prix posé) : sinon tout est prouvé et la carte s'en va pour de bon (fini).
     const o = await ouvrirH(nav, W, th, { lignes: [main({ ...fait, ...(coupe ? {} : { vinted_buyprice_by_num: {} }), vrm_aides_accueil: AIDES_OFF(coupe ? { premiersPas: true, astuces: true } : {}) })], comptes: H.COMPTE, panne: null }, 'journee');
-    await o.pg.waitForTimeout(9000);
+    // Aujourd'hui tient ses cartes tant que ses lectures ne concluent pas (au plus 10 s, src/natif/ecrans/Aujourdhui.jsx) : 13 s.
+    await o.pg.waitForTimeout(13000);
     const n = await o.pg.evaluate(() => document.querySelectorAll('[data-pp-carte], [data-pp-carte-place], [data-ux-bien-demarrer]').length);
     if (coupe) { dit(n === 0, `F2 ${v} « Premiers pas » éteint (Paramètres → Aide) : rien sur Aujourd'hui`, n); await capture(o.pg, `F-aujourdhui-eteint-${v}`); }
     else dit(n >= 1, `F2b ${v} (témoin) allumé, compte neuf pas fini : la carte est là`, n);
@@ -142,8 +143,9 @@ async function partieF(nav, W, th) {
     const r = await o.pg.evaluate(() => ['astuces', 'premiersPas'].map((a) => { const el = document.querySelector(`[data-aide-bascule="${a}"]`); return el ? { a, role: el.getAttribute('role'), classe: el.className, on: el.checked } : { a, absent: true }; }));
     dit(r.every((x) => !x.absent && x.role === 'switch' && /n-(interrupteur|switch)/.test(x.classe)), `F3 ${v} Paramètres → Aide : « Astuces des gestes » et « Premiers pas », à l'interrupteur partagé`, r);
     if (!r[1].absent) {
+      await o.pg.waitForTimeout(2000);   // le nuage relu d'abord (un réglage lu au montage remplace l'écran une fois)
       await o.pg.evaluate(() => { const b = document.querySelector('[data-aide-bascule="premiersPas"]'); if (b) b.click(); });   // l'entrée est cachée sous le dessin de l'interrupteur
-      await o.pg.waitForTimeout(500);
+      await attendre(o.pg, () => o.pg.evaluate(() => { const r = document.querySelector('[data-aide-reglage="premiersPas"]'); return !!r && r.getAttribute('data-on') === '0'; }), 3000);
       const off = await o.pg.evaluate(() => { const r = document.querySelector('[data-aide-reglage="premiersPas"]'), b = document.querySelector('[data-aide-bascule="premiersPas"]'); return { on: r && r.getAttribute('data-on'), coche: b && b.checked }; });
       dit(off.on === '0' && off.coche === false, `F4 ${v} toucher l'interrupteur « Premiers pas » l'éteint`, off);
     }
@@ -230,6 +232,9 @@ async function partieI(nav, W, th) {
     await capture(o.pg, `I-inscription-tuto-${v}`);
     await o.pg.evaluate(() => { const b = document.querySelector('[data-tuto-installer] [aria-label]'); const x = [...document.querySelectorAll('[data-tuto-installer] button')].find((y) => /fermer|close/i.test(y.getAttribute('aria-label') || '')); (x || b) && (x || b).click(); });
     await o.pg.waitForTimeout(800);
+    // « Vu » est rangé AVANT d'ouvrir, par l'écriture synchronisée différée : on attend qu'elle soit partie au nuage.
+    await attendre(o.pg, async () => o.journal.ecritures.some((x) => /app_data/.test(x)), 10000);
+    await o.pg.waitForTimeout(800);
     await o.pg.reload({ waitUntil: 'domcontentloaded' });
     await o.pg.waitForTimeout(9000);
     dit(!(await ouvert(o.pg)), `I2 ${v} rechargée : il ne revient pas (offert une fois, rangé dans le compte)`);
@@ -245,7 +250,8 @@ async function partieI(nav, W, th) {
 
 async function partieT(nav, W, th) {
   const v = `${W}-${th}`;
-  const base = () => ({ lignes: [main()], comptes: [], panne: null });
+  // Le tuto a déjà été OFFERT à l'inscription (partie I) : ici, l'étape de Premiers pas seule, rien ne s'ouvre de soi-même.
+  const base = () => ({ lignes: [main({ vrm_aides_accueil: { ...AIDES_OFF(), astucesVues: { tuto_installer: iso(0) } } })], comptes: [], panne: null });
   if (W >= 600) {
     const o = await ouvrirH(nav, W, th, base(), 'premierspas');
     await gestesLus(o.pg);

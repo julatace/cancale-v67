@@ -98,7 +98,7 @@ Déjà faits (banc `etats-vides.cjs`, « pas su » ≠ « rien » sur Annonces v
 - **Tuto** : marges de 16 px de la feuille ; l'étape 3 montre l'icône de VRM elle-même (`public/vrm-apple-touch-icon-v5-152.png`,
   coins arrondis), plus un « V » qui se lisait comme Vinted.
 - **Offert à l'inscription** : `tutoAOffrirInscription` (src/installer/tuto.js, pur) — iPhone/iPad dans Safari, pas installée,
-  compte de moins de 2 jours, jamais déjà offert (rangé « vu » dans `vrm_aides_accueil.astucesVues['tuto-installer']`, AVANT
+  compte de moins de 2 jours, jamais déjà offert (rangé « vu » dans `vrm_aides_accueil.astucesVues.tuto_installer`, AVANT
   d'ouvrir), astuces pas coupées, ni exemple ni propriétaire (« pas su » ne vaut pas « non »). C'est la coque qui
   l'offre (src/App.jsx, `OffreTutoInscriptionApp`, monté à côté du parcours d'un nouveau) dès que la base est prête et le
   propriétaire SU « non » : au premier écran après l'inscription, quel qu'il soit (le parcours plein écran n'est pas toujours
