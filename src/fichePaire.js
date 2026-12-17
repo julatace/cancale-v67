@@ -17,7 +17,8 @@ import { beneficeSiVendue, RAISON_SI_VENDUE } from './dormantes.js';
 // (15 nov., lot argent-plus) Le bénéfice réel de l'article vendu, frais du site inclus : la règle
 // qui ASSEMBLE celles du site (versé) et `beneficePaire` (achat, frais saisis) — src/beneficeArticle.js.
 import { beneficeArticle } from './beneficeArticle.js';
-import { entreeAchatNet } from './coutAchatNet.js';   // (16 déc., lot litiges-cout) le coût NET d'une indemnisation prouvée
+import { entreeAchatNet } from './coutAchatNet.js';
+import { cleNum } from '../api/_lib/numerotation.js';   // (17 déc., D6) l'identité d'un N° (« b125 » = « B125 », « 007 » = « 7 »)   // (16 déc., lot litiges-cout) le coût NET d'une indemnisation prouvée
 const RAISON_ARTICLE = { achat: 'prix d’achat pas saisi', prix: 'prix de vente illisible', illisible: 'frais illisibles', plateforme: '' };
 
 const str = (v) => String(v == null ? '' : v).trim();
@@ -26,11 +27,39 @@ const str = (v) => String(v == null ? '' : v).trim();
 // été posé SUR LA VENTE (`vinted_sale_overrides`), puis le prix d'achat retrouvé
 // par N° (`vinted_buyprice_by_num`). C'est la fusion d'`effEntry` (écran Ventes) :
 // l'écran l'appelle aussi — une seule règle.
+// (17 déc., constat D6) Le prix d'achat posé PAR N° (`vinted_buyprice_by_num`), lu par l'identité du N° (`cleNum`) DES DEUX
+// côtés : « b125 » retrouve « B125 », « 007 » le « 7 ». Deux clés de la même identité à des prix DIFFÉRENTS ⇒ `null`
+// (mieux vaut un blanc qu'un faux prix, §5). Rend la valeur telle qu'elle est rangée, ou `null`.
+// L'index par identité est bâti une fois par objet (WeakMap) : la règle est appelée pour chaque vente.
+const _indexPrixNum = new WeakMap();
+function indexPrixNum(buyByNum) {
+  let ix = _indexPrixNum.get(buyByNum);
+  if (ix) return ix;
+  ix = new Map();
+  for (const k of Object.keys(buyByNum)) {
+    const v = buyByNum[k];
+    if (v == null || String(v).trim() === '') continue;
+    const c = cleNum(k);
+    if (!c) continue;
+    const a = ix.get(c);
+    if (a === undefined) ix.set(c, v);
+    else if (a !== null && String(a).trim() !== String(v).trim()) ix.set(c, null);   // deux prix pour un N° : pas su
+  }
+  _indexPrixNum.set(buyByNum, ix);
+  return ix;
+}
+export function prixAchatParNum(buyByNum, numero) {
+  if (!buyByNum || typeof buyByNum !== 'object' || numero == null) return null;
+  const c = cleNum(numero);
+  if (!c) return null;
+  const v = indexPrixNum(buyByNum).get(c);
+  return v === undefined ? null : v;
+}
 export function fusionEntreeVente(base, ov, buyByNum) {
   const avecPrixParNum = (e) => {
     if (!e || e.numero == null) return e;
     if (e.buyPrice != null && String(e.buyPrice).trim() !== '') return e;
-    const bn = buyByNum ? buyByNum[String(e.numero).trim()] : null;
+    const bn = prixAchatParNum(buyByNum, e.numero);
     return (bn != null && String(bn).trim() !== '') ? { ...e, buyPrice: bn } : e;
   };
   if (!ov) return avecPrixParNum(base);

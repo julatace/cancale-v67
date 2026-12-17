@@ -523,7 +523,7 @@ import { etapesTournee, arretsTournee, gestesDepuis } from "../tournee.js";
 // ⟦← App.jsx #80⟧   // (5 nov., chantier C) Annonces : barre, carte, feuille Actions
 import { colonnesColis, SITES_COLIS } from "../colisColonnes.js";
 import { chiffresRetirer, siteDuColisSorti } from "../retirerSite.js";
-import { fusionEntreeVente, parcoursPaire } from "../fichePaire.js";
+import { fusionEntreeVente, parcoursPaire, prixAchatParNum } from "../fichePaire.js";
 // ⟦← App.jsx #81⟧
 import { PaireAvantHote, clicAvant, ouvrirFicheDe } from '../paires/PaireAvant.jsx';
 import { cascadeVente, valeurStock, publierValeurStock } from "../coutVente.js";
@@ -11847,7 +11847,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!e || e.numero == null) return e;
     const has = e.buyPrice != null && String(e.buyPrice).trim() !== '';
     if (has) return e;
-    const bn = buyByNum[String(e.numero).trim()];
+    const bn = prixAchatParNum(buyByNum, e.numero);   // (17 déc., D6) par l'identité du N° (`cleNum`), la règle de src/fichePaire.js
     return (bn != null && String(bn).trim() !== '') ? { ...e, buyPrice: bn } : e;
   };
   // (1er nov.) La fusion (fiche ← correction posée sur la vente ← prix par N°)
