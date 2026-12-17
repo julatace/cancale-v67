@@ -162,6 +162,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Monitoraggio dei lotti acquistati', '160 € recuperati su 300 €, articolo per articolo, casella per casella.'],
     de: ['Deine gekauften Lots verfolgen', '160 € von 300 € zurück, Artikel für Artikel, Feld für Feld.'],
   },
+  'articles-dorment': {
+    en: ['Sleeping items: act in one tap', 'Repost, lower to the floor, list elsewhere, one or several.'],
+    es: ['Artículos dormidos: actúa con un toque', 'Republicar, bajar al mínimo, publicar en otro sitio, uno o varios.'],
+    it: ['Articoli che dormono: agisci con un tocco', 'Ripubblica, abbassa al minimo, pubblica altrove, uno o più.'],
+    de: ['Schlafende Artikel: mit einem Tipp handeln', 'Neu einstellen, auf den Boden senken, woanders einstellen, einzeln oder mehrere.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
