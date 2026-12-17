@@ -36,6 +36,8 @@
 //    SHOTS=<dossier> · CPU_MESURE=4 (×4 brut) · SCENARIOS=meme,deploie,renomme,autre
 //  Données inventées (_base-volume.cjs) ; rien ne sort de la machine (garde réseau des bancs).
 // ════════════════════════════════════════════════════════════════════════════
+// (17 déc.) Le VRAI design (celui du vendeur) : sans lui, _garde-reseau sert le DOM d'avant le 17 nov. (double titre « Messages »).
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 require('./_porte-banc.cjs');
 const path = require('path'), fs = require('fs'), http = require('http'), zlib = require('zlib'), os = require('os');
 const RACINE = path.join(__dirname, '..', '..');
