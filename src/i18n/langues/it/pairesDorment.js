@@ -54,4 +54,14 @@ export default {
   "pdo.serieBaisse.titre": {"one": "Abbassare {n} articolo?", "other": "Abbassare {n} articoli?"},
   "pdo.serieBaisse.desc": "Ognuno al suo minimo (prezzo minimo, altrimenti acquisto + 10 %).",
   "pdo.serieBaisse.garde": {"one": "{n} grande ribasso: controlla.", "other": "{n} grandi ribassi: controlla."},
+  // (17 déc., fiche de l’article : les gestes hors de la liste)
+  "pdo.favorisOffre.long": "Offerta ai preferiti",
+  "pdo.raison.porte": "Serve l’estensione",
+  "pdo.detail.achat": "acquisto",
+  "pdo.detail.gestes": "Cosa fare?",
+  "pdo.detail.vide": "Tocca un articolo per agire",
+  "pdo.detail.titre": "Articolo",
+  "pdo.detail.titreN": "N. {n}",
+  "pdo.couverture.court": "{k} su {n} noti",
+  "pdo.serie.aussi.court": "Pubblica {n}",
 };

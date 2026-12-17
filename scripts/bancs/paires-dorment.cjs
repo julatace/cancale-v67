@@ -95,8 +95,13 @@ const MESURE = () => {
   r.lignes = [...document.querySelectorAll('[data-pdo-ligne]')].map((e) => ({ cle: e.getAttribute('data-pdo-ligne'), id: e.getAttribute('data-pdo-id'), compte: e.getAttribute('data-pdo-compte'),
     site: e.getAttribute('data-pdo-site'), logo: !!e.querySelector('[data-pdo-logo] .n-logo-site'), case: !!e.querySelector('[data-pdo-case]'),
     jours: e.getAttribute('data-pdo-jours'), achat: e.getAttribute('data-pdo-achat'), vues: e.getAttribute('data-pdo-vues'), favoris: e.getAttribute('data-pdo-favoris'), source: e.getAttribute('data-pdo-source'),
-    saisir: !!e.querySelector('[data-pdo-saisir]'), lecture: (e.querySelector('[data-pdo-lecture]') || { getAttribute: () => '' }).getAttribute('data-pdo-lecture'),
-    gestes: [...e.querySelectorAll('[data-pdo-geste]')].map((g) => ({ k: g.getAttribute('data-pdo-geste'), ok: g.getAttribute('data-pdo-ok'), raison: g.getAttribute('data-pdo-raison') || '', vers: g.getAttribute('data-pdo-vers') || '', dis: g.getAttribute('aria-disabled') === 'true' })) }));
+    boutons: e.querySelectorAll('button, [role="button"]').length, gestesDansListe: e.querySelectorAll('[data-pdo-geste], [data-pdo-saisir], [data-pdo-lecture]').length }));
+  // (17 déc.) La raison de la porte : UNE fois par raison, en tête, jamais sous chaque rangée.
+  r.raisonsTete = [...document.querySelectorAll('[data-pdo] > .n-pdo-gauche > [data-pdo-lecture], [data-pdo] > [data-pdo-lecture]')].map((e) => e.getAttribute('data-pdo-lecture'));
+  const T = document.querySelector('[data-pdo-total]'); r.total = T ? T.textContent.trim() : '';
+  r.volets = F ? F.getAttribute('data-pdo-volets') : '';
+  // Un libellé de la barre de série coupé (« Publier aus… ») : le texte déborde de son bouton.
+  r.serieCoupee = [...document.querySelectorAll('[data-pdo-serie-geste]')].filter((b) => [b, ...b.querySelectorAll('*')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible' || x.getBoundingClientRect().right > b.getBoundingClientRect().right + 1)).map((b) => b.textContent.trim());
   r.gestes = (window.__gestes || []).slice();
   r.tri = F ? F.getAttribute('data-pdo-tri') : '';
   r.serie = [...document.querySelectorAll('[data-pdo-serie-geste]')].map((b) => ({ k: b.getAttribute('data-pdo-serie-geste'), ok: Number(b.getAttribute('data-pdo-serie-ok')), dis: b.getAttribute('aria-disabled') === 'true' }));
@@ -112,6 +117,26 @@ async function ouvrir(nav, opts, q) {
   if (opts.isMobile) await pg.addStyleTag({ content: ':root{--n-zone-haut:47px;--n-zone-bas:34px}' });
   await pg.waitForTimeout(700); return { ctx, pg, erreurs };
 }
+// (17 déc.) La FICHE d'un article : les gestes vivent là (le toucher de la rangée l'ouvre ; feuille au téléphone, volet à l'ordinateur).
+const FICHE = () => { const d = document.querySelector('[data-pdo-detail]'); if (!d) return null;
+  return { cle: d.getAttribute('data-pdo-detail'), saisir: !!d.querySelector('[data-pdo-saisir]'), lecture: (d.querySelector('[data-pdo-lecture]') || { getAttribute: () => '' }).getAttribute('data-pdo-lecture'),
+    gestes: [...d.querySelectorAll('[data-pdo-geste]')].map((g) => ({ k: g.getAttribute('data-pdo-geste'), ok: g.getAttribute('data-pdo-ok'), raison: g.getAttribute('data-pdo-raison') || '', vers: g.getAttribute('data-pdo-vers') || '',
+      dis: g.getAttribute('aria-disabled') === 'true' || g.getAttribute('data-n-indisponible') === '1' || !g.matches('button, [role="button"], a') && !g.querySelector('button, [role="button"]'), dit: (g.textContent || '').trim() })) }; };
+async function ouvrirFiche(pg, cle) {
+  await pg.evaluate((c) => { const e = document.querySelector(`[data-pdo-ligne="${c}"] [data-pdo-rangee]`); if (!e) return; e.scrollIntoView({ block: 'center' }); (e.matches('button,[role="button"]') ? e : e.querySelector('button,[role="button"]') || e).click(); }, cle);
+  try { await pg.waitForFunction((c) => { const d = document.querySelector('[data-pdo-detail]'); return d && d.getAttribute('data-pdo-detail') === c; }, cle, { timeout: 3000 }); } catch (_) {}
+  await pg.waitForTimeout(350);
+  return pg.evaluate(FICHE);
+}
+async function fermerFiche(pg) {
+  if (await pg.evaluate(() => (document.querySelector('[data-pdo]') || { getAttribute: () => '' }).getAttribute('data-pdo-volets') === '2')) return;
+  // La fiche a pu se fermer seule (un geste parti) : Échap fermerait alors la feuille du PLAN — on ne l'envoie qu'à une fiche ouverte.
+  await pg.waitForTimeout(400);
+  if (!(await pg.evaluate(() => !!document.querySelector('[data-pdo-detail]')))) return;
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(450);
+}
+async function fiches(pg, cles) { const o = {}; for (const c of cles) { o[c] = await ouvrirFiche(pg, c); await fermerFiche(pg); } return o; }
+const toucherFiche = async (pg, cle, k) => { await ouvrirFiche(pg, cle); await toucher(pg, `[data-pdo-detail] [data-pdo-geste="${k}"] button`); await fermerFiche(pg); };
 const toucher = async (pg, sel) => { const ok = await pg.evaluate((s) => { const e = document.querySelector(s); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.click(); return true; }, sel); await pg.waitForTimeout(250); return ok; };
 
 (async () => {
@@ -143,6 +168,14 @@ const toucher = async (pg, sel) => { const ok = await pg.evaluate((s) => { const
         const sitesVus = [...new Set(r.lignes.map((l) => l.site))].sort().join(',');
         dit(sitesVus === 'ebay,leboncoin,vestiaire,vinted' && r.lignes.every((l) => l.logo), `S ${ou} : les quatre sites dans le plan, le logo de SON site sur chaque rangée`, { sitesVus, sansLogo: r.lignes.filter((l) => !l.logo).map((l) => l.id) });
         dit(!r.lignes.some((l) => l.id === '7702'), `S ${ou} : une annonce « à confirmer » (lecture de plus de 24 h) n'est JAMAIS dans le plan`);
+        // ── P : la rangée PROPRE (retour du coordinateur, 17 déc.) : aucun geste dans la liste, la raison de la porte UNE fois ──
+        dit(r.lignes.every((l) => l.gestesDansListe === 0 && l.boutons <= 1), `P ${ou} : chaque rangée est propre — photo, titre, N°, site, jours, UNE fin ; aucun bouton de geste ni raison dans la liste`, r.lignes.filter((l) => l.gestesDansListe || l.boutons > 1).map((l) => ({ id: l.id, b: l.boutons, g: l.gestesDansListe })));
+        dit(r.raisonsTete.length === 1 && r.raisonsTete[0] === 'pas-ouvert', `P ${ou} : le compte pas connecté (3 articles) ⇒ sa raison dite UNE fois en tête, pas sur chaque rangée`, r.raisonsTete);
+        dit(r.total && !/au moins|≥|at least/i.test(r.total), `P ${ou} : l'en-tête dit le montant CONNU, la couverture dessous (jamais « au moins »)`, r.total);
+        dit(V === ORDI ? r.volets === '2' : r.volets === '1', `P ${ou} : ${V === ORDI ? 'deux volets à l\'ordinateur (liste · fiche)' : 'la fiche en feuille au téléphone'}`, r.volets);
+        const FX = await fiches(pg, r.lignes.map((l) => l.cle));
+        for (const l of r.lignes) { const f = FX[l.cle]; l.gestes = f ? f.gestes : []; l.saisir = !!(f && f.saisir); l.lecture = f ? f.lecture : ''; l.ficheOk = !!(f && f.cle === l.cle); }
+        dit(r.lignes.every((l) => l.ficheOk), `P ${ou} : toucher une rangée ouvre la fiche de CET article`, r.lignes.filter((l) => !l.ficheOk).map((l) => l.id));
         const eb = r.lignes.find((l) => l.site === 'ebay');
         dit(eb && eb.gestes.find((g) => g.k === 'baisser').raison === 'site' && eb.gestes.find((g) => g.k === 'aussi').ok === '1', `S ${ou} : eBay — « Baisser » éteint et dit, « Publier aussi » allumé`, eb && eb.gestes);
         const x2 = regle.lignes.find((l) => l.id === '10002');
@@ -153,7 +186,7 @@ const toucher = async (pg, sel) => { const ok = await pg.evaluate((s) => { const
         const parId = Object.fromEntries(regle.lignes.map((l) => [l.cle, l]));
         dit(r.lignes.every((l) => { const x = parId[l.cle]; return x && String(x.jours) === l.jours && (x.achatC == null ? l.achat === '' : String(x.achatC) === l.achat) && (x.vues == null ? l.vues === '' : String(x.vues) === l.vues); }),
           `L ${ou} : chaque ligne porte SES jours, SON achat, SES vues (la règle, data-*)`);
-        dit(r.lignes.filter((l) => l.achat === '').every((l) => l.saisir) && r.lignes.filter((l) => l.achat !== '').every((l) => !l.saisir), `L ${ou} : achat inconnu ⇒ « — » et « Saisir l'achat » (et seulement là)`);
+        dit(r.lignes.filter((l) => l.achat === '').every((l) => l.saisir) && r.lignes.filter((l) => l.achat !== '').every((l) => !l.saisir), `L ${ou} : achat inconnu ⇒ « Saisir l'achat », une rangée de la fiche (et seulement là)`);
         const l1 = r.lignes.find((l) => l.id === '10001');
         dit(l1 && l1.vues === '140' && l1.favoris === '1' && l1.source === 'courbe', `L ${ou} : vues et favoris = le dernier jour LU de la courbe de SON compte (140 · 1 — pas 999 d'un autre compte)`, l1);
         const meme = r.lignes.filter((l) => l.site === 'vinted' && l.id !== '10021');
@@ -162,17 +195,17 @@ const toucher = async (pg, sel) => { const ok = await pg.evaluate((s) => { const
         dit((await pg.evaluate(() => window.__gestes.length)) === 0, `G ${ou} : RIEN ne part sans son toucher (à l'arrivée et 2 s après)`);
         const A = r.lignes.filter((l) => l.compte === '111'), B = r.lignes.filter((l) => l.compte === '444');
         dit(A.every((l) => l.gestes.map((g) => g.k).join(',') === 'republier,baisser,favoris,aussi') && A.every((l) => l.gestes.find((g) => g.k === 'republier').ok === '1'), `G ${ou} : compte connecté — Republier allumé sur chaque paire`, A.map((l) => l.gestes));
-        dit(B.length === 3 && B.every((l) => l.gestes.filter((g) => g.k !== 'aussi').every((g) => g.ok === '0' && g.dis)) && B.every((l) => l.lecture === 'pas-ouvert'), `G ${ou} : compte pas connecté — tout éteint, la raison sur SA ligne`, B.map((l) => ({ g: l.gestes, r: l.lecture })));
+        dit(B.length === 3 && B.every((l) => l.gestes.filter((g) => g.k !== 'aussi').every((g) => g.ok === '0' && g.dis)) && B.every((l) => l.lecture === 'pas-ouvert'), `G ${ou} : compte pas connecté — tout éteint dans la fiche, la raison dite dans la fiche`, B.map((l) => ({ g: l.gestes, r: l.lecture })));
         // Les gestes de CETTE ligne.
         const cible = regle.lignes.find((l) => l.compte === '111' && l.baisseC != null);
-        await toucher(pg, `[data-pdo-ligne="${cible.cle}"] [data-pdo-geste="republier"]`);
-        await toucher(pg, `[data-pdo-ligne="${cible.cle}"] [data-pdo-geste="baisser"]`);
+        await toucherFiche(pg, cible.cle, 'republier');
+        await toucherFiche(pg, cible.cle, 'baisser');
         const f1 = regle.lignes.find((l) => l.compte === '111' && l.favoris > 0);
-        await toucher(pg, `[data-pdo-ligne="${f1.cle}"] [data-pdo-geste="favoris"]`);
-        await toucher(pg, `[data-pdo-ligne="${B[0].cle}"] [data-pdo-geste="republier"]`);
-        await toucher(pg, `[data-pdo-ligne="${B[0].cle}"] [data-pdo-geste="baisser"]`);
+        await toucherFiche(pg, f1.cle, 'favoris');
+        await toucherFiche(pg, B[0].cle, 'republier');
+        await toucherFiche(pg, B[0].cle, 'baisser');
         const lb = regle.lignes.find((l) => l.site === 'leboncoin');
-        await toucher(pg, `[data-pdo-ligne="${lb.cle}"] [data-pdo-geste="aussi"]`);
+        await toucherFiche(pg, lb.cle, 'aussi');
         const g = await pg.evaluate(() => window.__gestes.slice());
         dit(JSON.stringify(g) === JSON.stringify([['republier', cible.cle, null], ['baisser', cible.cle, cible.baisseC], ['favoris', f1.cle, null], ['aussi', lb.cle, null]]),
           `G ${ou} : Republier, « Baisser à ${cible.baisseC / 100} € » (SON plancher) et Favoris appellent le geste de CETTE ligne ; un bouton éteint ne fait rien`, g);
@@ -185,7 +218,17 @@ const toucher = async (pg, sel) => { const ok = await pg.evaluate((s) => { const
         dit(rD.couleurs.length === 0 && rD.debord <= 0, `D ${ou} : ni rouge ni orange, aucun débordement`, { c: rD.couleurs.slice(0, 4), d: rD.debord });
         await pg.evaluate(() => { const f = document.querySelector('[data-pdo]'); if (f) f.scrollIntoView({ block: 'start' }); });
         await pg.waitForTimeout(200);
-        await pg.screenshot({ path: path.join(SHOTS, `plan-${nomV}${sombre ? '-sombre' : ''}.png`) });
+        if (V !== ORDI) await pg.screenshot({ path: path.join(SHOTS, `plan-${nomV}${sombre ? '-sombre' : ''}.png`) });
+        // La fiche : un article sans achat, compte connecté (Republier · Baisser · Favoris · Publier aussi, « Saisir l'achat »).
+        const sansAchat = regle.lignes.find((l) => l.compte === '111' && l.achatC == null) || regle.lignes[0];
+        await ouvrirFiche(pg, sansAchat.cle);
+        const rF = await pg.evaluate(MESURE);
+        dit(rF.cibles.length === 0 && rF.contrastes.length === 0 && rF.debord <= 0, `D ${ou} : la fiche — cibles ≥ 44, contrastes, aucun débordement`, { c: rF.cibles.slice(0, 6), k: rF.contrastes.slice(0, 4), d: rF.debord });
+        await pg.screenshot({ path: path.join(SHOTS, `${V === ORDI ? 'plan' : 'fiche'}-${nomV}${sombre ? '-sombre' : ''}.png`) });
+        const fB = await ouvrirFiche(pg, B[0].cle) || { gestes: [] };
+        await pg.screenshot({ path: path.join(SHOTS, `fiche-fermee-${nomV}${sombre ? '-sombre' : ''}.png`) });
+        dit(fB.lecture === 'pas-ouvert' && fB.gestes.filter((x) => x.k !== 'aussi').every((x) => x.dis), `G ${ou} : la fiche d'un compte fermé dit SA raison et éteint ses gestes`, fB);
+        await fermerFiche(pg);
         // ── T : « Argent » au toucher ──
         await toucher(pg, '[data-pdo-tri-choix="argent"]');
         const rT = await pg.evaluate(MESURE);
@@ -199,6 +242,7 @@ const toucher = async (pg, sel) => { const ok = await pg.evaluate((s) => { const
         for (const c of [c1, c2, c3]) await toucher(pg, `[data-pdo-case="${c.cle}"]`);
         const rC = await pg.evaluate(MESURE);
         const so = Object.fromEntries(rC.serie.map((x) => [x.k, x.ok]));
+        dit(rC.serieCoupee.length === 0, `C ${ou} : la barre de série — aucun libellé coupé (icône + verbe court, 3 colonnes)`, rC.serieCoupee);
         dit(so.republier === 1 && so.baisser === 1 && so.aussi === 3, `C ${ou} : 3 cochées (connecté avec plancher · compte fermé · eBay) ⇒ Republier 1 · Baisser 1 · Publier aussi 3`, rC.serie);
         dit((await pg.evaluate(() => window.__gestes.length)) === 0, `C ${ou} : cocher n'envoie rien`);
         await pg.screenshot({ path: path.join(SHOTS, `choisir-${nomV}${sombre ? '-sombre' : ''}.png`) });
@@ -218,10 +262,12 @@ const toucher = async (pg, sel) => { const ok = await pg.evaluate((s) => { const
       // ── R : aucune extension connectée ──
       { const { ctx, pg } = await ouvrir(nav, V, `?ouvert=1&porte=non${sombre ? '&theme=dark' : ''}`);
         const r = await pg.evaluate(MESURE);
-        dit(r.feuille && r.feuille.lectureSeule === 'pas-ouvert' && r.lignes.length === 11 && r.lignes.every((l) => l.gestes.filter((x) => x.k !== 'aussi').every((x) => x.ok === '0')) && r.lignes.every((l) => !l.lecture),
+        const FR = await fiches(pg, r.lignes.map((l) => l.cle));
+        for (const l of r.lignes) { const f = FR[l.cle]; l.gestes = f ? f.gestes : []; }
+        dit(r.feuille && r.feuille.lectureSeule === 'pas-ouvert' && r.lignes.length === 11 && r.lignes.every((l) => l.gestes.length && l.gestes.filter((x) => x.k !== 'aussi').every((x) => x.ok === '0')) && r.lignes.every((l) => l.gestesDansListe === 0) && r.raisonsTete.length === 1,
           `R ${ou} : aucune extension connectée ⇒ UNE raison en tête, les 11 articles visibles, tous les gestes de l'extension éteints (la raison pas répétée)`, { f: r.feuille, l: r.lignes.map((l) => l.lecture) });
-        await toucher(pg, '[data-pdo-geste="republier"]');
-        dit((await pg.evaluate(() => window.__gestes.length)) === 0, `R ${ou} : toucher un bouton éteint n'envoie rien`);
+        await toucherFiche(pg, r.lignes[0].cle, 'republier');
+        dit((await pg.evaluate(() => window.__gestes.length)) === 0, `R ${ou} : toucher un geste éteint n'envoie rien`);
         dit(r.contrastes.length === 0 && r.longs.length === 0, `D ${ou} : lecture seule — contrastes, 8 mots`, { k: r.contrastes.slice(0, 4), l: r.longs.slice(0, 4) });
         await pg.screenshot({ path: path.join(SHOTS, `lecture-seule-${nomV}${sombre ? '-sombre' : ''}.png`) });
         await ctx.close(); }

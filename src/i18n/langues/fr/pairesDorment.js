@@ -54,4 +54,14 @@ export default {
   "pdo.serieBaisse.titre": {"one": "Baisser {n} article ?", "other": "Baisser {n} articles ?"},
   "pdo.serieBaisse.desc": "Chacun à son plancher (prix mini, sinon achat + 10 %).",
   "pdo.serieBaisse.garde": {"one": "{n} grosse baisse : vérifie.", "other": "{n} grosses baisses : vérifie."},
+  // (17 déc., fiche de l’article : les gestes hors de la liste)
+  "pdo.favorisOffre.long": "Offre aux favoris",
+  "pdo.raison.porte": "Extension requise",
+  "pdo.detail.achat": "achat",
+  "pdo.detail.gestes": "Que faire ?",
+  "pdo.detail.vide": "Touche un article pour agir",
+  "pdo.detail.titre": "Article",
+  "pdo.detail.titreN": "N° {n}",
+  "pdo.couverture.court": "{k} sur {n} connus",
+  "pdo.serie.aussi.court": "Publier {n}",
 };

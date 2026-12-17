@@ -54,4 +54,14 @@ export default {
   "pdo.serieBaisse.titre": {"one": "Lower {n} item?", "other": "Lower {n} items?"},
   "pdo.serieBaisse.desc": "Each to its floor (minimum price, else purchase + 10%).",
   "pdo.serieBaisse.garde": {"one": "{n} big drop: check it.", "other": "{n} big drops: check them."},
+  // (17 déc., fiche de l’article : les gestes hors de la liste)
+  "pdo.favorisOffre.long": "Offer to favourites",
+  "pdo.raison.porte": "Extension needed",
+  "pdo.detail.achat": "cost",
+  "pdo.detail.gestes": "What to do?",
+  "pdo.detail.vide": "Tap an item to act",
+  "pdo.detail.titre": "Item",
+  "pdo.detail.titreN": "No. {n}",
+  "pdo.couverture.court": "{k} of {n} known",
+  "pdo.serie.aussi.court": "List {n}",
 };

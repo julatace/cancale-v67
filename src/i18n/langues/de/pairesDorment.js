@@ -54,4 +54,14 @@ export default {
   "pdo.serieBaisse.titre": {"one": "{n} Artikel senken?", "other": "{n} Artikel senken?"},
   "pdo.serieBaisse.desc": "Jeder auf seinen Boden (Mindestpreis, sonst Einkauf + 10 %).",
   "pdo.serieBaisse.garde": {"one": "{n} große Senkung: prüfen.", "other": "{n} große Senkungen: prüfen."},
+  // (17 déc., fiche de l’article : les gestes hors de la liste)
+  "pdo.favorisOffre.long": "Angebot an Favoriten",
+  "pdo.raison.porte": "Erweiterung nötig",
+  "pdo.detail.achat": "Einkauf",
+  "pdo.detail.gestes": "Was tun?",
+  "pdo.detail.vide": "Tippe auf einen Artikel",
+  "pdo.detail.titre": "Artikel",
+  "pdo.detail.titreN": "Nr. {n}",
+  "pdo.couverture.court": "{k} von {n} bekannt",
+  "pdo.serie.aussi.court": "Einstellen {n}",
 };
