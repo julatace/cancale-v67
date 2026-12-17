@@ -57,6 +57,23 @@ simples, sans trop de mots. » Puis : « tout doit être parfait, un design de n
   que par `data-rs-confirmer-ok`, R2), `audit-republier-modes` (M8), `audit-agir-boutons` (porte, inventaire 12),
   `audit-repub-main-file` (C3 : filtres dessinés dans l'éditeur), `audit-republier-guide` (D7 : règles de l'éditeur).
 
+## Retouches demandées après la revue (17 déc.)
+
+- Filigrane : « Voir le filigrane », sous-ligne « Invisible sur la photo publiée » ; l'interrupteur n'est qu'un aperçu
+  (la marque est toujours posée, invisible). Carte : « Filigrane invisible sur la photo publiée ».
+- La grille des tiers n'apparaît plus que sur Recadrer (S7 le vérifie sur Filtres).
+- « Enregistrer à nouveau » ⇒ « Réenregistrer les photos » (il remet les photos réglées dans la galerie ; ce n'est pas
+  « Suivant », qui passe à l'étape d'après).
+- « Modifier » sur la carte : la forme `.sb-touche` (fond un cran plus marqué que la carte, 44 px). Le fond « teinte »
+  vient d'une couche `!important` (vrm-v3) : le jeton `--n-v3-surface-2` est redéfini sur le bouton.
+- Bancs : `republier-main-file` (filtres et avant/après dans l'éditeur) et `republier-retouche` (glisser la règle,
+  maintenir pour comparer, préparation relancée après « OK ») réécrits sur l'éditeur, verts. Retirés, périmés (ils
+  ouvraient l'ancien atelier de curseurs et étaient déjà rouges sur `main`) : `republier-feuille` (remplacé par
+  `republier-simple` pour la carte et l'éditeur, `republier-main-parcours` et `republier-main-galerie` pour les étapes et
+  la galerie, `republier-priorite` pour l'annonce masquée), `republier-main` (remplacé par `republier-simple`,
+  `republier-main-file` pour la série et `republier-kit` pour le texte copié), `republier-guide` (remplacé par
+  `republier-main-parcours`, `republier-main-galerie` et `republier-simple` ; l'audit `audit-republier-guide` reste).
+
 ## Ce qui reste / pas fait exprès
 
 - **L'atelier automatique de l'extension** (panneau `vrm-ui.js`, options « comme Vintex ») n'est pas redessiné : l'extension
@@ -66,5 +83,6 @@ simples, sans trop de mots. » Puis : « tout doit être parfait, un design de n
 - `ChoixRetouche` et `CurseursPresentation` (Republier.jsx) ne sont plus rendus ; gardés le temps que #2127 fusionne
   (audits `audit-photos-vinted`, `audit-republier-choix` les lisent encore). À retirer ensuite.
 - Prix et titre (« à la main ») restent sous leur repli actuel.
-- Bancs `republier-feuille` et `republier-main` : toujours périmés (ils ouvrent l'ancien atelier), remplacés pour ce
-  parcours par `republier-simple` ; à réécrire ou retirer.
+- `republier-main-parcours` P6 (annonce reconnue par SA marque) est rouge, **le même rouge sur origin/main** (arbre de
+  `main`, dist de `main`) : pas lié à ce lot.
+- WebKit absent de ce conteneur : `republier-main-galerie` (WebKit par défaut) n'a pas pu tourner ici ; la CI le joue.

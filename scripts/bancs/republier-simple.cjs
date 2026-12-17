@@ -8,8 +8,9 @@ const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 //    S3 un seul plein, cibles 44 px, une phrase de 8 mots au plus ;
 //    S4 confirmé : UNE commande, la feuille passe au suivi ;
 //    S5 le suivi par article ne dit « Fait » que quand la COMMANDE le dit (attente → pris → fait servis), « Fermer » ne renvoie rien ;
-//    S6–S7 à la main : la photo en grand + « Modifier » ; l'éditeur plein écran (un plein, 44 px), redresser ⇒ aucun coin blanc,
-//       filtre, « Montrer le filigrane » le dessine (il ne s'enlève pas), « OK » garde le réglage ;
+//    S6–S7 à la main : la photo en grand + « Modifier » (une touche) ; maintenir-glisser une photo en couverture ; l'éditeur plein écran (un plein, 44 px), redresser ⇒ aucun coin blanc,
+//       filtre, « Voir le filigrane » le dessine (aperçu seul : il ne s'enlève pas), la grille des tiers seulement sur
+//       Recadrer, « OK » garde le réglage ;
 //    S8–S9 rien ne déborde, aucune erreur de page.
 //  Captures (SHOTS) : republier-simple-{390|1512}-{clair|sombre}-{1-choix,2-confirmer,3-suivi-file,4-suivi-encours,5-suivi-fait,
 //    6-main-photo,7-editeur-ajuster,8-editeur-recadrer,9-editeur-filtres-filigrane,10-main-apres}.png.
@@ -270,6 +271,33 @@ const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySe
           await pg.waitForTimeout(2500);
           await pg.evaluate((f) => { const c = document.querySelector(`${f} [data-rsp]`); if (c) c.scrollIntoView({ block: 'center' }); }, F);
           await pg.waitForTimeout(600); await pg.screenshot({ path: cap('6-main-photo') });
+          // « Modifier » se lit comme un bouton : une touche dont le fond se distingue de la carte, 44 px
+          const mod = await pg.evaluate((f) => { const c = document.querySelector(`${f} [data-rsp]`), m = c && c.querySelector('[data-rsp-modifier]'); if (!m) return null; const r = m.getBoundingClientRect(); return { fond: getComputedStyle(m).backgroundColor, carte: getComputedStyle(c).backgroundColor, h: Math.round(r.height), touche: m.classList.contains('sb-touche') }; }, F);
+          dit(mod && mod.touche && mod.h >= 44 && mod.fond !== mod.carte && !/rgba\(0, 0, 0, 0\)|transparent/.test(mod.fond), `S6 ${T} « Modifier » : une touche (fond distinct de la carte, 44 px)`, mod);
+          // (repris de republier-feuille, retiré) maintenir puis glisser : la 4e photo passe en couverture, aucune retirée
+          const tel = vp.width < 600;
+          const ordre0 = await pg.evaluate((f) => { const g = document.querySelector(`${f} [data-rg-ordre]`); return g ? { o: g.getAttribute('data-rg-ordre').split(','), n: g.getAttribute('data-rg-photos-choisies') } : null; }, F);
+          const boite = (i) => pg.evaluate(([f, k]) => { const x = document.querySelectorAll(`${f} [data-rg-photo]`)[k]; if (!x) return null; const r = x.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, [F, i]);
+          await pg.evaluate((f) => { const x = document.querySelectorAll(`${f} [data-rg-photo]`)[3]; if (x) x.scrollIntoView({ block: 'center' }); }, F); await pg.waitForTimeout(250);
+          const a3 = await boite(3), a0 = await boite(0);
+          if (a3 && a0) {
+            if (tel) {
+              const cdp = await ctx.newCDPSession(pg);
+              await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a3.x, y: a3.y }] });
+              await pg.waitForTimeout(450);
+              for (let k = 1; k <= 6; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a3.x + (a0.x - a3.x) * k / 6, y: a3.y + (a0.y - a3.y) * k / 6 }] }); await pg.waitForTimeout(40); }
+              await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            } else {
+              await pg.mouse.move(a3.x, a3.y); await pg.mouse.down();
+              for (let k = 1; k <= 8; k++) { await pg.mouse.move(a3.x + (a0.x - a3.x) * k / 8, a3.y + (a0.y - a3.y) * k / 8); await pg.waitForTimeout(30); }
+              await pg.mouse.up();
+            }
+            await pg.waitForTimeout(400);
+          }
+          const ordre1 = await pg.evaluate((f) => { const g = document.querySelector(`${f} [data-rg-ordre]`); return g ? { o: g.getAttribute('data-rg-ordre').split(','), n: g.getAttribute('data-rg-photos-choisies') } : null; }, F);
+          const attendu = ordre0 && ordre0.o.length >= 4 ? [ordre0.o[3], ...ordre0.o.slice(0, 3), ...ordre0.o.slice(4)].join(',') : '?';
+          dit(ordre1 && ordre1.o.join(',') === attendu && ordre1.n === ordre0.n, `S6 ${T} ${tel ? 'maintenir puis glisser' : 'glisser'} : la 4e photo passe en couverture, aucune retirée`, { avant: ordre0, apres: ordre1 });
+          await pg.evaluate((f) => { const c = document.querySelector(`${f} [data-rsp]`); if (c) c.scrollIntoView({ block: 'center' }); }, F); await pg.waitForTimeout(300);
           await clic(pg, `${F} [data-rsp-modifier]`);
           const ed = await attendre(pg, () => (document.querySelector('[data-ed] [data-ed-photo]') ? 1 : null), 15000);
           dit(!!ed, `S7 ${T} « Modifier » ouvre l’éditeur plein écran`);
@@ -290,10 +318,12 @@ const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySe
           await pg.screenshot({ path: cap('8-editeur-recadrer') });
           await clic(pg, '[data-ed-mode="filtres"]'); await pg.waitForTimeout(250);
           await clic(pg, '[data-ed] [data-rg-retouche="lumineuse"]'); await pg.waitForTimeout(250);
+          const tiers = await pg.evaluate(() => [...document.querySelectorAll('[data-ed] .vrm-ed-tiers')].filter((x) => x.getBoundingClientRect().width > 0).length);
+          dit(tiers === 0, `S7 ${T} Filtres : la grille des tiers n'est pas sur la photo (Recadrer seulement)`, tiers);
           // Le filigrane : il SE MONTRE, il ne s'enlève pas
           await clic(pg, '[data-ed-voir-marque]'); await pg.waitForTimeout(300);
           const fil = await pg.evaluate(() => !!document.querySelector('[data-ed-marque-vue]'));
-          dit(fil, `S7 ${T} « Montrer le filigrane » le dessine sur la photo`);
+          dit(fil, `S7 ${T} « Voir le filigrane » le dessine sur la photo`);
           await pg.screenshot({ path: cap('9-editeur-filtres-filigrane') });
           await clic(pg, '[data-ed-ok]'); await pg.waitForTimeout(600);
           const apres = await pg.evaluate((f) => { const c = document.querySelector(`${f} [data-rsp]`); return { ed: !!document.querySelector('[data-ed]'), ret: c && (c.querySelector('[data-rsp-retouche]') || {}).getAttribute && c.querySelector('[data-rsp-retouche]').getAttribute('data-rsp-retouche') }; }, F);

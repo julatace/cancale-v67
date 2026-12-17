@@ -531,5 +531,9 @@ html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px s
 .vrm-ed-filtre:first-child { margin-left: auto; }
 .vrm-ed-filtre:last-child { margin-right: auto; }
 /* « Modifier » : une TOUCHE (.sb-touche) bien lisible comme bouton, dans les deux apparences — un fond distinct de la carte */
-:root:root body .vrm-rsp .n-bouton.vrm-rsp-modifier { min-height: 44px !important; border-radius: 12px !important; background: var(--n-gris-fond, #ececef) !important; box-shadow: inset 0 0 0 1px var(--n-gris-bord, #d9d9de) !important; color: var(--n-encre, #16181d) !important; font-weight: 600 !important; }
+/* « Modifier » : une touche (.sb-touche) qui se voit sur la carte. Le fond des boutons « teinte » vient d'une couche
+   (vrm-v3, !important) qui l'emporte sur toute règle hors couche : on redonne donc son JETON au bouton, un cran plus
+   marqué que la carte (même méthode que --n-v3-encre dans l'éditeur). */
+.vrm-rsp .n-bouton.vrm-rsp-modifier { --n-v3-surface-2: #E4E4E9; --n-carte-2: #E4E4E9; border-radius: 12px; font-weight: 600; }
+:root[data-theme="dark"] .vrm-rsp .n-bouton.vrm-rsp-modifier { --n-v3-surface-2: #2E2E34; --n-carte-2: #2E2E34; }
 :root:root body .vrm-rsp .n-bouton.vrm-rsp-modifier:active { transform: translateY(1px); }
