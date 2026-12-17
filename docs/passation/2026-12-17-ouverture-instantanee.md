@@ -78,6 +78,17 @@ dans les mêmes conditions (machine chargée, file `lourd.sh`) : comparer les co
 | CLS jusqu'à l'écran vrai + 2 s | 0 | 0 | 0 | 0 |
 | repères qui bougent (> 1 px) | 0 | 0 | 0 | 0 |
 
+**Même version, mesurée 3 fois de plus par build** (coordinateur : « 1213 → 1519 ms, régression ? ») — contenu à l'écran (copie), ms :
+
+| build | essai 1 | essai 2 | essai 3 | médiane |
+|---|---|---|---|---|
+| origin/main | 1910 | 1398 | 1314 | **1398** |
+| cette branche | 1775 | 1367 | 1322 | **1367** |
+
+C'est du bruit de machine (±300 ms d'un essai à l'autre sur la même version ; la première image bouge d'autant, avant même
+que le code changé ne tourne). Sur la même version, le chemin ajouté est un test de build qui rend aussitôt (`feuillesIci`) ;
+le coût réel est index.html +1,7 Ko compressé (la liste des noms) et +0,3 Ko dans le morceau `etatAbonnement`.
+
 Avant la base : rien n'est demandé à la base pour peindre la copie (elle vient d'IndexedDB et de l'index du
 `localStorage`) ; la base est tenue pendant toute la mesure et le contenu arrive avant sa première réponse.
 
