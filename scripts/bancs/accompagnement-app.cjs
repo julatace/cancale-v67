@@ -116,13 +116,20 @@ async function partieC(nav, W, th) {
     const b = document.querySelector('[data-bandeau-abonnement]'), rb = b ? b.getBoundingClientRect() : null;
     const t = document.querySelector('[data-v3-tete] h1, .n-page-titre, h1'), rt = t ? t.getBoundingClientRect() : null;
     const coupes = [...c.querySelectorAll('.n-rangee-titre, .n-rangee-sous, .pp-carte-titre')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent);
-    return { carte: c.getAttribute('data-pp-carte'), coupes, points: /…/.test(c.innerText), guider: /Me guider/.test(c.innerText),
+    // La pilule « Gérer » sur UNE ligne (son texte ne passe pas à la ligne : « Gére / r »).
+    const gp = document.querySelector('[data-bandeau-abo-gerer]'); let lignesG = null;
+    if (gp) { const rg = document.createRange(); rg.selectNodeContents(gp); const tops = new Set([...rg.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))); lignesG = tops.size; }
+    const robot = c.querySelector('.n-rangee-icone'), titre = c.querySelector('.pp-carte-titre');
+    const ecartGauche = robot && titre ? Math.round(titre.getBoundingClientRect().left - robot.getBoundingClientRect().left) : null;
+    return { carte: c.getAttribute('data-pp-carte'), coupes, lignesG, ecartGauche, points: /…/.test(c.innerText), guider: /Me guider/.test(c.innerText),
       c: [Math.round(rc.left), Math.round(rc.right)], b: rb ? [Math.round(rb.left), Math.round(rb.right), Math.round(rb.height)] : null, t: rt ? Math.round(rt.left) : null };
   });
   dit(!!m && !m.coupes.length && !m.points && !m.guider, `C1 ${v} la carte : titre et phrase entiers, aucun « … », pas de « Me guider »`, m);
   dit(!!m && !!m.b && Math.abs(m.c[0] - m.b[0]) <= 1 && Math.abs(m.c[1] - m.b[1]) <= 1, `C2 ${v} la carte et le bandeau d'essai : les mêmes bords`, m);
   dit(!!m && m.t != null && Math.abs(m.c[0] - m.t) <= 2, `C2b ${v} … et le même bord gauche que le titre de l'écran`, m);
   dit(!!m && !!m.b && m.b[2] <= 56, `C3 ${v} le bandeau d'essai tient sur UNE rangée`, m);
+  dit(!!m && m.lignesG === 1, `C3b ${v} « Gérer » sur une ligne`, m);
+  dit(!!m && m.ecartGauche != null && Math.abs(m.ecartGauche) <= 3, `C3c ${v} le titre de la carte aligné sur le robot`, m);
   await capture(o.pg, `C-carte-${v}`);
   // Un toucher HORS de la rangée (sur la barre de progression) : la carte entière ouvre Premiers pas.
   await o.pg.evaluate(() => { const p = document.querySelector('[data-pp-carte] .n-progres') || document.querySelector('[data-pp-carte] .pp-carte-titre'); if (p) p.click(); });
