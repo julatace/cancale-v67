@@ -59,8 +59,9 @@ export default {
   "v4.vendu.semaine": "Venduto questa settimana",
   // (17 déc., finitions) ce qui manque à un total partiel, nommé sous la somme connue
   "v4.manque.sansMontant": {"one": "+{n} senza importo", "other": "+{n} senza importo"},
-  "v4.manque.sitesPasLus": {"one": "{n} sito non letto", "other": "{n} siti non letti"},
-  "v4.manque.pasLus": {"one": "{n} account non letto", "other": "{n} account non letti"},
+  "v4.manque.sitesPasLus": {"one": "manca {n} sito", "other": "mancano {n} siti"},
+  "v4.manque.pasLus": {"one": "manca {n} account", "other": "mancano {n} account"},
+  "v4.manque.pourquoi": "Questo totale non ha ancora le vendite di: {noms}. Apri il sito su ciascuno di questi account, con l’estensione: le loro vendite si aggiungono da sole.",
   "v4.manque.lecture": "lettura in corso",
   "v4.vide.compte.titre": "Collega il tuo primo account",
   "v4.vide.compte.ligne": "Vendite e incassi arriveranno qui.",

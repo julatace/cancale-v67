@@ -1,14 +1,21 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // L'ESPACE D'UN SITE (13 déc., Julien : « on peut mettre Vinted dans l'onglet et il y a que les ventes, c'est débile »).
 // L'onglet Vinted, Leboncoin ou Vestiaire de la barre au choix (src/ongletsChoix.js) ouvrait la seule tâche Ventes filtrée
-// sur le site. Il ouvre désormais SON espace, comme l'onglet eBay : le grand titre du site, puis une liste (icône + un mot + ›)
-// de tout ce que VRM sait faire sur ce site. Chaque rangée ouvre l'écran QUI EXISTE déjà, filtré sur le site (la même
-// navigation que les liens `?tab=plat_<site>&section=…`, src/navigationTache.js) : cet écran ne refait aucune règle.
+// sur le site. Il ouvre désormais SON espace, comme l'onglet eBay : le grand titre du site, puis tout ce que VRM sait faire
+// sur ce site. Chaque case ouvre l'écran QUI EXISTE déjà, filtré sur le site (la même navigation que les liens
+// `?tab=plat_<site>&section=…`, src/navigationTache.js) : cet écran ne refait aucune règle.
+// ⚠️ (17 déc., revue — « une liste nue de 6 liens, icônes de 16 px, deux tiers d'écran vides ») Les rubriques sont des TUILES,
+// celles de l'onglet « Plus » (GrilleMenu, classes `n-menu-v4` : trois par rangée, icône 22 au-dessus du nom), et chaque case
+// porte SON nombre quand une source le publie déjà pour CE site (`compteurs`, posé par l'app : `valeurChiffre` de la carte des
+// chiffres et la part Vinted des non-lus) — « — » quand la source existe mais n'a pas répondu, rien quand aucune source ne
+// compte cette rubrique sur ce site (jamais un 0 inventé, CLAUDE.md §5). À l'ordinateur le titre est posé par la page
+// (`ECRANS_TITRE_PAGE_ORDI`, App.jsx) : l'île de la loupe et de la cloche s'aligne sur lui, plus sur la première rangée.
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, nombre } from '../i18n/index.js';
 import { Page } from '../natif/index.js';
-import { IconeV3, ListeGroupee, LigneListe } from '../natif/v3.jsx';
+import { GrilleMenu } from '../natif/GrilleMenu.jsx';
+import { IconeV3 } from '../natif/v3.jsx';
 
 // Les rubriques de chaque site : [clé, icône v3, où mener]. `section` : la tâche filtrée sur le site ; `vue` : un écran à part.
 export const RUBRIQUES_SITE = Object.freeze({
@@ -19,16 +26,29 @@ export const RUBRIQUES_SITE = Object.freeze({
 });
 export const SITES_ESPACE = Object.freeze(Object.keys(RUBRIQUES_SITE));
 
-export default function EspaceSite({ site, onAller }) {
+// Le texte d'un compteur : un nombre lu ⇒ « 12 » (« 12+ » s'il est partiel, comme la carte des colis) ; `null` (la source
+// existe, rien de lu) ⇒ « — » ; `undefined` (aucune source pour cette rubrique sur ce site) ⇒ rien.
+export function texteCompteur(c) {
+  if (c === undefined) return '';
+  if (c === null || !Number.isFinite(Number(c && typeof c === 'object' ? c.n : c))) return '—';
+  const n = Number(typeof c === 'object' ? c.n : c);
+  return nombre(n) + (typeof c === 'object' && c.partiel ? '+' : '');
+}
+
+export default function EspaceSite({ site, onAller, compteurs = null }) {
   const l = RUBRIQUES_SITE[site] || [];
+  const tuiles = l.map(([cle, icone, ou]) => {
+    const c = compteurs ? compteurs[cle] : undefined;
+    const valeur = texteCompteur(c);
+    return { cle, libelle: tr('onglets.espace.' + cle), icone: <IconeV3 nom={icone} taille={22}/>, valeur,
+      onChoisir: () => onAller && onAller(ou),
+      attrs: { 'data-espace-site-rubrique': cle, 'data-espace-compteur': c === undefined ? undefined : valeur, 'aria-label': valeur ? `${tr('onglets.espace.' + cle)} · ${valeur}` : undefined } };
+  });
   return (
     <Page titre={tr('onglets.site.' + site)} attrs={{ 'data-espace-site': site }}>
-      <ListeGroupee attrs={{ 'data-espace-site-rubriques': site }}>
-        {l.map(([cle, icone, ou]) => (
-          <LigneListe key={cle} icone={<IconeV3 nom={icone}/>} titre={tr('onglets.espace.' + cle)} fin="chevron"
-            onClick={() => onAller && onAller(ou)} attrsCorps={{ 'data-espace-site-rubrique': cle }}/>
-        ))}
-      </ListeGroupee>
+      <div className="n-menu n-menu-v4 n-espace-site" data-espace-site-rubriques={site}>
+        <GrilleMenu tuiles={tuiles} attrs={{ 'data-espace-site-grille': site }}/>
+      </div>
     </Page>
   );
 }

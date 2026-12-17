@@ -24,6 +24,9 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
     const L = comptes.semaine.filter((r) => r && r.site === site && r.n != null);
     return { site, cle, n: L.length ? L.reduce((t, r) => t + r.n, 0) : 0 };
   }).filter((s) => s.n > 0) : [];
+  // (17 déc., revue) Un seul site a vendu : la case redisait « 18 ventes » du héros juste au-dessus. « Par site » ne paraît qu'à
+  // partir de DEUX sites (une comparaison) ; un seul ⇒ rien.
+  const parSiteUtile = parSite.length >= 2 ? parSite : [];
   const versVentesSite = (cle) => { try { choisirPlateformeDe('ventes', cle); } catch (_) {} if (onVentes) onVentes(); };
   const enLigne = stats2 && stats2.stock ? stats2.stock.enLigne : undefined;
   const ic = (nom) => <span className="n-v4-r-ic"><Icon name={nom} size={18}/></span>;
@@ -33,14 +36,14 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
     n == null || n > 0 ? ligne('expedier', 'box', 'v4.aj.expedier', n, onColis) : null,
     nRet == null || nRet > 0 ? ligne('retirer', 'pin', 'v4.aj.retirer', nRet, onRetraits) : null,
     offresSR && offresSR.n > 0 ? ligne('offres', 'tag', 'v4.aj.offres', offresSR.n, offresSR.ouvrir) : null,
-    ligne('enligne', 'heart', 'v4.aj.enLigne', enLigne == null ? null : enLigne, onNav ? () => onNav('cat_annonces') : null),
+    ligne('enligne', 'vitrine', 'v4.aj.enLigne', enLigne == null ? null : enLigne, onNav ? () => onNav('cat_annonces') : null),
   ].filter(Boolean);
   return (
     <>
       {/* (13 déc.) Les indicateurs par période remplacent « Ce mois · Bénéfice semaine » (les mêmes chiffres, dedans). */}
       <IndicateursPeriodes ind={ind} series={series} montant={montant} barreMois={barreObj} onNav={onNav}/>
-      {parSite.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSite.map((s) => s.cle + ':' + s.n).join(',') }}
-        sites={parSite.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + tr('v4.ventes', { n: s.n }), icone: <LogoSite site={s.cle} taille={18}/>, texte: nombre(s.n) }))}/></> : null}
+      {parSiteUtile.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSiteUtile.map((s) => s.cle + ':' + s.n).join(',') }}
+        sites={parSiteUtile.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + tr('v4.ventes', { n: s.n }), icone: <LogoSite site={s.cle} taille={18}/>, texte: nombre(s.n) }))}/></> : null}
       {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}
     </>
   );

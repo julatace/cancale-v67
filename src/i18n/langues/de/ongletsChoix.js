@@ -1,7 +1,7 @@
 // de · la barre d'onglets au choix (9 déc., src/ongletsChoix.js, src/onglets/ModifierBarre.jsx).
 export default {
   "onglets.plus": "Mehr",
-  "onglets.plus.groupe": "Mehr",
+  "onglets.plus.groupe": "Weitere Bildschirme",
   "onglets.modifier": "Bearbeiten",
   "onglets.modifier.titre": "Tabs der Leiste",
   "onglets.termine": "Fertig",

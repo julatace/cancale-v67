@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'espace-vinted-tuiles': {
+    en: ['The Vinted tab, in tiles', 'Listings, sales, messages: each with its number.'],
+    es: ['La pestaña Vinted, en mosaicos', 'Anuncios, ventas, mensajes: cada uno con su número.'],
+    it: ['La scheda Vinted, a riquadri', 'Annunci, vendite, messaggi: ognuno con il suo numero.'],
+    de: ['Der Vinted-Tab, in Kacheln', 'Anzeigen, Verkäufe, Nachrichten: jeweils mit ihrer Zahl.'],
+  },
   'manque-nomme': {
     en: ['What is missing, said plainly', 'The known total, and below: 3 sales without an amount.'],
     es: ['Lo que falta, dicho claro', 'La suma conocida y, debajo: 3 ventas sin importe.'],
