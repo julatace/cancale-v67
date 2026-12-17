@@ -108,6 +108,8 @@ const lireFiltre = (pg, liste) => pg.evaluate((liste) => {
     resume: menu ? menu.querySelector('summary').innerText.replace(/\s+/g, ' ').trim() : '',
     lignes: liste === 'annonces' ? Array.from(r.querySelectorAll('.table6 [data-annonce]')).map((x) => x.getAttribute('data-annonce')) : Array.from(r.querySelectorAll('[data-vente]')).map((x) => x.getAttribute('data-vente')),
     ranges: window.__ranges.filter((o) => o.vrmFiltresStatut).map((o) => o.vrmFiltresStatut),
+    resumeBrut: menu ? menu.querySelector('summary').innerText.trim() : '',
+    compte: (() => { const n = r.querySelector('[data-ann-n]'); return n ? n.innerText.trim() : ''; })(),
   };
 }, liste);
 const texteCarte = (pg) => pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('.carte'); return c ? c.innerText : ''; });
@@ -165,6 +167,9 @@ const majLue = (pg) => pg.evaluate(() => { const r = document.getElementById('vr
         f = await lireFiltre(t.pg, 'annonces');
         await cap(t.pg, `filtres-${site}-2-en-vente`);
         dit(f.coches.join() === 'en_vente' && f.lignes.length === enVente.length && f.lignes.every((id) => enVente.includes(id)) && f.tout === false, `${site} : « En vente » touché ⇒ seulement les ${enVente.length} en vente`, JSON.stringify(f));
+        // (17 déc., revue) « Statut · En vente » : une espace de chaque côté du point, telle que l'écran la MONTRE (innerText brut).
+        dit(/\S\s·\s\S/.test(f.resumeBrut), `${site} : le menu dit « Statut · En vente » (espaces autour du point)`, JSON.stringify(f.resumeBrut));
+        if (f.compte) dit(!/\(s\)|\/i\b/.test(f.compte) && new RegExp('^' + enVente.length + ' ').test(f.compte), `${site} : « ${enVente.length} articles », un vrai pluriel (jamais « article(s) »)`, JSON.stringify(f.compte));
         if (brouillons.length) {
           await cocher(t.pg, '[data-ann-statut="brouillon"]');
           f = await lireFiltre(t.pg, 'annonces');

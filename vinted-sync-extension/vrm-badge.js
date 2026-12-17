@@ -4523,7 +4523,7 @@ function vrmVerifVisible(sel) {
   function fsMenu(liste, etats, libelle, compteur, ouvert, attrMenu, attrStatut) {
     const actifs = fsActifs(liste, etats);
     const resume = actifs.size === 0 ? TU('fs_tout') : actifs.size === 1 ? libelle([...actifs][0]) : String(actifs.size);
-    return `<details class="cols5 statut6" ${attrMenu} data-fs-liste="${esc(liste)}" data-fs-choix="${esc([...actifs].join(','))}"${ouvert ? ' open' : ''}><summary>${esc(TU('a_statut'))} · <span data-fs-resume>${esc(resume)}</span></summary><div class="cols5-l">`
+    return `<details class="cols5 statut6" ${attrMenu} data-fs-liste="${esc(liste)}" data-fs-choix="${esc([...actifs].join(','))}"${ouvert ? ' open' : ''}><summary>${esc(TU('a_statut'))}\u00a0·\u00a0<span data-fs-resume>${esc(resume)}</span></summary><div class="cols5-l">`
       + `<label data-fs-tout-l><input type="checkbox" data-fs-tout="${esc(liste)}"${actifs.size === 0 ? ' checked' : ''}> <span>${esc(TU('fs_tout'))}</span><b></b></label>`
       + etats.map((k) => `<label><input type="checkbox" ${attrStatut}="${esc(k)}" data-fs-statut="${esc(k)}" data-fs-de="${esc(liste)}"${actifs.has(k) ? ' checked' : ''}> <span>${esc(libelle(k))}</span><b data-fs-n="${esc(k)}">${compteur(k)}</b></label>`).join('')
       + '</div></details>';
@@ -4753,7 +4753,7 @@ function vrmVerifVisible(sel) {
     return `<tr data-aussi-ligne="${esc(l.champ)}" data-etat="${esc(l.etat)}"><th scope="row">${champ}</th><td>${vinted}</td><td>${apres}</td></tr>`;
   }
   function aussiHtml6(g, de, etat, fermer) {
-    const titreH = `<h3>${esc(TU('pa_titre'))} — ${esc(TU('pa_n', { n: g.ids.length }))}</h3>`;
+    const titreH = `<h3>${esc(TU('pa_titre'))} — ${esc(TU(g.ids.length === 1 ? 'pa_n_1' : 'pa_n', { n: g.ids.length }))}</h3>`;
     if (g.job) {
       const j = g.job;
       const arts = (j.articles || []).map((a) => `<div class="au6-art" data-aussi-suivi="${esc(a.id)}"><p><b>${a.numero ? plaque(a.numero) + ' ' : ''}${esc(a.titre || a.id)}</b></p>`
@@ -5619,7 +5619,7 @@ function vrmVerifVisible(sel) {
       + (tronque6 ? `<p class="note5" data-ann-sur="${toutes.length}" data-ann-tous="${Number(a.nTous)}">${esc(TU('ann_sur', { n: toutes.length.toLocaleString('fr-FR'), m: Number(a.nTous).toLocaleString('fr-FR') }))}</p>` : '');
     const outils = `<div class="barre5 barre6"><input type="search" class="cherche5" data-ann-cherche placeholder="${esc(TU('a_chercher'))}" aria-label="${esc(TU('a_chercher'))}" value="${esc(annCherche)}">${statutMenu}</div>`
       + (st ? '' : `<div class="val gris" data-statuts-pas-su>${esc(TU('a_statuts_pas_su'))}</div>`) + noteRevue5(a);
-    const ligneN = `<div class="n6"><span data-ann-n="${vus.length}">${esc(TU('a_n_articles', { n: vus.length }))}</span><span class="n6-d"><span class="vu-seg vue5" role="group" aria-label="${esc(TU('a_vue'))}"><button type="button" data-ann-vue="liste" aria-pressed="${annVue === 'liste'}" aria-label="${esc(TU('a_liste'))}">☰</button><button type="button" data-ann-vue="grille" aria-pressed="${annVue === 'grille'}" aria-label="${esc(TU('a_grille'))}">▦</button></span>`
+    const ligneN = `<div class="n6"><span data-ann-n="${vus.length}">${esc(TU(vus.length === 1 ? 'a_n_articles_1' : 'a_n_articles', { n: vus.length }))}</span><span class="n6-d"><span class="vu-seg vue5" role="group" aria-label="${esc(TU('a_vue'))}"><button type="button" data-ann-vue="liste" aria-pressed="${annVue === 'liste'}" aria-label="${esc(TU('a_liste'))}">☰</button><button type="button" data-ann-vue="grille" aria-pressed="${annVue === 'grille'}" aria-label="${esc(TU('a_grille'))}">▦</button></span>`
       + `<details class="cols5" data-ann-cols${annColsOuvert ? ' open' : ''}><summary>${esc(TU('a_colonnes'))}</summary><div class="cols5-l">${COLS6.map((c) => `<label><input type="checkbox" data-ann-col="${c}"${annCols.has(c) ? ' checked' : ''}> ${esc(TU('c5_' + c))}</label>`).join('')}</div></details></span></div>`;
     // 5.410 : supprimer sur Leboncoin — LA confirmation de l'app (recopiée dans le fond : titre, l'annonce, ce qui reste,
     //    « sans retour »), rendue par le fond lui-même ; « Oui, supprimer de Leboncoin » renvoie avec `sansRetour`.
@@ -7085,7 +7085,7 @@ function vrmVerifVisible(sel) {
       let corpsR = '';
       if (autoChoisie === 'offres') {
         const t = b0.refus != null ? b0.refus : (o && o.refusTexte) || '';
-        corpsR = section('au6_regle', ligne('au_minis', o ? TU('au_minis_n', { n: o.minis }) : null, 'au6_minis_note'))
+        corpsR = section('au6_regle', ligne('au_minis', o ? TU(Number(o.minis) === 1 ? 'au_minis_n_1' : 'au_minis_n', { n: o.minis }) : null, 'au6_minis_note'))
           + section('au6_messages', `<label class="champ6"><b>${esc(TU('ra_refus_msg'))}</b><small>${esc(TU('ra_refus_note'))}</small><textarea data-ra-champ="refus" maxlength="1000" rows="3">${esc(t)}</textarea></label>`)
           + section('au6_delais', ligne('au_attente', TU('au6_offres_delai'))) + noteReglageHtml();
       } else if (autoChoisie === 'paliers') {
