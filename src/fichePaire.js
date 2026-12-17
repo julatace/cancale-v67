@@ -222,7 +222,7 @@ export function parcoursPaire(rn, d = {}, o = {}) {
       venteC = Math.round(r.eur * 100);
       if (detailBenef.benefice != null) { benefice = detailBenef.benefice; benefPartiel = detailBenef.etat === 'partiel'; }
       else raisonBenef = RAISON_ARTICLE[detailBenef.etat] || 'frais illisibles';
-      etapes.push({ cle: 'argent', etat: vcArgentVerse(venteC1) ? 'fait' : 'absent', titre: vcArgentVerse(venteC1) ? 'Argent versé par Vestiaire' : 'Argent', detail: 'commission Vestiaire déduite' });
+      etapes.push({ cle: 'argent', etat: vcArgentVerse(venteC1) ? 'fait' : 'absent', titre: vcArgentVerse(venteC1) ? 'Argent reçu de Vestiaire' : 'Argent', detail: 'commission Vestiaire déduite' });
     } else { raisonBenef = r.raison; etapes.push({ cle: 'argent', etat: 'passu', titre: 'Argent', detail: r.raison }); }
   } else if (ventesInconnues) { raisonBenef = 'ventes pas lues'; etapes.push({ cle: 'argent', etat: 'passu', titre: 'Argent', detail: 'tes ventes pas toutes lues' }); }
   else etapes.push({ cle: 'argent', etat: 'absent', titre: 'Argent', detail: 'rien de vendu' });
