@@ -235,7 +235,10 @@
    arrivant, remontait tout l'écran (layout-shift). */
 :root body .vrm-achats[data-achats-v3] > .vrm-skeleton:first-child { margin-top: 0 !important; }
 :root body .vrm-achats[data-achats-v3] { display: flow-root !important; }
-:root body .n-fsc[data-fsc-attente] > * { visibility: hidden !important; }
+/* (17 déc., achats-comptes — Julien : « les choses qui sont là d'office ») Pendant la lecture, seuls les SITES (leurs nombres) attendent
+   à leur place ; « Comptes », fixe à droite et de largeur fixe, est montré et touchable dès la première image (sa feuille dit
+   « Lecture en cours » tant que les comptes ne sont pas lus). Avant : toute la rangée cachée jusqu'à 20 s. */
+:root body .n-fsc[data-fsc-attente] > :not(.n-fsc-b) { visibility: hidden !important; }
 }
 
 @layer vrm-v3 {
