@@ -2987,3 +2987,16 @@ Installer 5.583.0 (remplacer le dossier, ⟳ dans CHAQUE Chrome).
 - **Pas fait** : les écrans Ventes et Achats de l'APP ne lisent pas encore `src/commandeEtat.js` (la règle y est, audité
   identique, mais App.jsx garde ses états) ; aucune route `api/` ne l'appelle encore ; les champs `escrow-orders`,
   envoi escrow et factures du porte-monnaie ne sont pas lus (formes jamais capturées) ; les achats ne passent pas par ce cycle.
+
+## 16 déc. — Messages : la raison sur la carte d'offre, « Toutes · Non lues » (branche `claude/messages-restes-16dec`)
+
+Repris de #2031 (fermée) ce qui manquait encore à `main` (la bulle lisible et les pluriels des favoris y étaient déjà, `afa6719558`) :
+- **Carte d'une offre Vinted** (`src/agir/Agir.jsx`, `GestesOffreVinted`) : quand la porte éteint Accepter / Refuser (extension pas à
+  jour, pas connectée…), UNE ligne sur la carte dit pourquoi (`data-agir-offre-raison`, `PasConnectee`) — avant, la raison n'était
+  qu'en bas de l'écran, sous le champ de réponse.
+- **Filtres de Messages** (`src/ecrans/FilsTous.jsx`) : « Toutes · Offres · Non lues » au téléphone ET à l'ordinateur (décision du
+  16 déc. : ce sont des conversations) ; clés `verre2.msg.toutes` / `verre2.msg.nonLues` (5 langues), `v4.msg.tous`/`nonLus` retirées.
+- Banc `messages-justes` : + « extension pas à jour ⇒ la carte de l'offre dit pourquoi » (390 et 1512, clair et sombre) — 22 verts.
+- Le bloc « Cet envoi » de #2031 et l'air sous la ligne du robot ne sont PAS repris : `main` a refait Favoris depuis
+  (RobotAgent, simplifier 2) et la ligne du robot n'existe plus (notifs-iphone).
+
