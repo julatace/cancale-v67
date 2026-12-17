@@ -277,6 +277,10 @@
 @media (min-width: 1024px) {
   html:root:root:root:root:root body .vrm-main .n-v4a-barre > .n-v3-pilules { padding-bottom: 0 !important; align-self: center !important; }
   html:root:root:root:root:root body .vrm-main .n-v4a-barre > .n-v3-pilules > .n-segmente { margin-block: 0 !important; padding-bottom: 0 !important; }
+  /* (17 déc., revue « les onglets sautent ») Statistiques · Déclarer · Factures posent la rangée dans la TÊTE (App.jsx `v2-argent-nav`),
+     Mois et Année dans la page, 40 px plus bas : la rangée de la tête descend d'autant ⇒ les pilules ne bougent plus d'une vue à l'autre
+     (banc argent-fiche-achats A1). */
+  html:root:root:root:root:root body .vrm-main .n-arg-nav[data-v2-argent-nav]:not([data-v2-argent-nav="resume"]) { padding-top: 40px !important; }
 }
 }
 

@@ -6,7 +6,7 @@
 //   R1 le N°3102 (relié par le filigrane, lecture fraîche) : « N° 3102 · relié par le filigrane de la photo », aucun conseil ;
 //   R2 le N°3103 (relié par l'e-mail de vente APRÈS la dernière lecture complète) : la raison + « À confirmer : ouvre ton dressing Vinted » (dans l'app, recharger VRM ne confirmerait rien) ;
 //   la ligne est SOUS LE TITRE, au premier écran (390 comme 1512), jamais derrière « ⋯ » ;
-//   R3 le N°3104 (numéroté avant ce lot, aucune raison écrite) : le N° seul, jamais une raison inventée.
+//   R3 le N°3104 (numéroté avant ce lot, aucune raison écrite) : le N° une fois (la plaque de la fiche v4, sinon la ligne), jamais une raison inventée.
 //  Base INVENTÉE (`baseDirecte()` du banc fiche-directe). 390 tactile et 1512, clair et sombre. `BANC_DIST=<dist>` : l'arbre
 //  d'avant (ROUGE). Captures : `SHOTS=<dossier>` (défaut : /tmp/banc-fiche-relie).
 // ════════════════════════════════════════════════════════════════════════════
@@ -73,9 +73,12 @@ const lire = (n) => {
         await o.pg.keyboard.press('Escape'); await o.pg.waitForTimeout(500);
         await ouvrirParNum(o.pg, '3104');
         const c = await o.pg.evaluate(lire, '3104');
-        dit(c && c.length === 1 && c[0].raison === 'avant' && /^N° 3104$/.test(c[0].txt), `R3 ${suf} : N°3104 numéroté avant ce lot : le N° seul, aucune raison inventée`, c);
+        // (17 déc., revue « N° écrit deux fois ») La fiche v4 montre déjà la PLAQUE du N° en tête : la ligne « N° 3104 » sans raison n'y
+        // est plus redite. Ailleurs (pas de plaque), la ligne reste le N° seul. Jamais une raison inventée.
+        const plaque3104 = await o.pg.evaluate(() => { const p = document.querySelector('[data-fiche-paire="3104"] [data-fiche-grand-num]'); return !!(p && p.getClientRects().length && /3104/.test(p.textContent)); });
+        dit(c && (c.length === 0 ? plaque3104 : c.length === 1 && c[0].raison === 'avant' && /^N° 3104$/.test(c[0].txt) && !plaque3104), `R3 ${suf} : N°3104 numéroté avant ce lot : le N° une seule fois (plaque ou ligne), aucune raison inventée`, { c, plaque3104 });
         const d = await o.pg.evaluate(() => document.scrollingElement.scrollWidth - innerWidth);
-        dit([a, b, c].every((x) => x && x.length && x.every((y) => y.r.vu)), `${suf} : la ligne est au premier écran, sous le titre`, [a, b, c].map((x) => x && x.map((y) => y.r)));
+        dit([a, b].every((x) => x && x.length && x.every((y) => y.r.vu)) && !!c && c.every((y) => y.r.vu), `${suf} : la ligne est au premier écran, sous le titre`, [a, b, c].map((x) => x && x.map((y) => y.r)));
         dit(d <= 0 && [a, b, c].every((x) => !x || x.every((y) => y.r.l >= 0 && y.r.r <= W)), `${suf} : rien ne déborde`, d);
         dit(o.erreurs.length === 0, `${suf} : aucune erreur de page`, o.erreurs.slice(0, 2).join(' | '));
       } catch (e) { dit(false, `${suf} : ouverture`, String(e.message || e).slice(0, 200)); }

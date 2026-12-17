@@ -658,7 +658,9 @@
    (≥ 44 au doigt) ; plus rien de coupé au bord, plus rien à faire glisser. */
 @layer vrm-v3 { @media (max-width: 759px) {
   :root:root body .av3-tel .n-v3-tuiles.n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; overflow: visible !important; margin: 0 22px 20px !important; padding: 0 !important; }   /* (14 déc., intégration) à la gouttière de 22 des rangées dessous (banc onglets-v3 V4/V10) */
-  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile { width: auto !important; min-width: 0 !important; height: 48px !important; padding: 0 10px !important; border-radius: 16px !important; justify-content: flex-start !important; }
+  /* (17 déc., revue « Améliore tout ») la même FORME que les pilules de Ventes (rondes, 22 de rayon, la choisie cerclée d'encre) : les
+     quatre restent dans la largeur (13 déc.), le nombre au-dessus du nom ; plus de rectangle cerclé à part. */
+  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile { width: auto !important; min-width: 0 !important; height: 48px !important; padding: 0 14px !important; border-radius: 24px !important; justify-content: flex-start !important; }
   :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-corps { flex-direction: column-reverse !important; align-items: flex-start !important; justify-content: center !important; gap: 1px !important; width: 100% !important; }
   :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-libelle { font: 500 12px/15px var(--n-police) !important; max-width: 100% !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
   /* (14 déc., intégration) le nombre et le nom partent du BORD GAUCHE de la case : un nombre qui arrive (« 12 » → « 123 ») grandit vers la
