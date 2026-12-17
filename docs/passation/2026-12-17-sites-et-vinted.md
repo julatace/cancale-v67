@@ -33,8 +33,12 @@ Deux lots, deux branches, deux PR (aucune fusionnée par la session).
   (123 456 / 987 654), passu (14 h), vide (0 compte), arrive (publication posée page ouverte), lbc ; contrôles
   K1 ordre, K2 même taille, K2b colonnes, K3 aucun mouvement de la première image à « prêt » (suivi image par
   image + CLS), K4 nombres des propriétaires, K4b « — », K5 rien ne déborde, K5b marge de l'écran, K6 cibles,
-  K6b nombre dit au lecteur d'écran. Mutations `BANC_MUTATION=hauteur|coupe`.
-- La 1re capture avait les cases collées aux bords de l'écran : corrigé (K5b ajouté, rouge avant).
+  K6b nombre dit au lecteur d'écran, K8 le nom du site en titre visible (ordinateur compris). Mutations
+  `BANC_MUTATION=hauteur|coupe`. Lancé avec `BANC_DESIGN_V2=defaut`.
+- Corrigé grâce aux captures : cases collées aux bords (K5b, rouge avant) ; la boîte du chiffre rétrécissait
+  quand « — » arrivait (K3, `flex: 1 1 0`) ; aucun titre à l'ordinateur (K8, `espace_*` dans
+  `ECRANS_TITRE_PAGE_ORDI`). Un contrôle « K7 » (aucun squelette restant) a été retiré : le squelette de
+  `liveStats` est légitime tant que la coque lit.
 
 **Limites connues**
 - Messages et Annonces de Vinted restent en squelette tant que la lecture de la coque (`liveStats`) n'a pas fini —
@@ -63,10 +67,12 @@ Deux lots, deux branches, deux PR (aucune fusionnée par la session).
   (S1.4) ; parcours, étape Extension : « Elle lit tes sites » nomme les sites cochés qui en ont besoin, et « Plus
   tard » au lieu de « Passer cette étape » quand Leboncoin ou Vestiaire est coché (S1.1).
 
-**Preuves** : `node scripts/audit-mes-sites.cjs` 50 verts, `--prouve` 8/8 mutations, rouge sur origin/main ;
-banc `scripts/bancs/mes-sites.cjs` (S1–S7, voir l'en-tête).
+**Preuves** : `node scripts/audit-mes-sites.cjs` 51 verts, `--prouve` 9/9 mutations, rouge sur origin/main ;
+banc `scripts/bancs/mes-sites.cjs` (S1–S7, voir l'en-tête ; `BANC_DESIGN_V2=defaut`). Corrigé grâce au banc : le verbe
+de droite était collé en haut (S1f, centré comme le chevron) ; le titre de la carte d'Aujourd'hui décalé de la
+marque (S5e) ; extension « pas su » ⇒ le geste reste « l'extension », jamais « Ouvrir » (règle).
 
-**Pas fait (laissé, à reprendre)** — de l'audit UX : Mes comptes groupé par site (S1.5 : Leboncoin « Moi », eBay et
+**Pas fait ici — repris par la pile `claude/sites-suite-17dec` (session distante, posée sur cette branche)** — de l'audit UX : Mes comptes groupé par site (S1.5 : Leboncoin « Moi », eBay et
 Vestiaire absents, interrupteur sans libellé) ; espaces Leboncoin/Vestiaire au gabarit d'eBay (S1.6 : le lot B leur
 donne des cases à nombres ; « Mes sites » sert d'entrée de navigation) ; les quatre noms du même lieu (S2 : « Brancher
 VRM », « Extension », « Connexions de l'extension », « Plateformes ») — « Mes sites » est ajouté, les autres ne sont
