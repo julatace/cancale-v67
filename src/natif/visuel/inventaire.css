@@ -127,8 +127,9 @@
   /* (3 déc., lot gestes-partout) Le filtre par site PASSE À LA LIGNE : à 390 px la cinquième puce (« Leboncoin — pas lu »)
      était coupée au bord sans rien qui dise que la rangée défile. Tous les sites restent visibles. */
   .n-ad-puces.n-fp { flex-wrap: wrap; overflow-x: visible; row-gap: 0; }
-  /* Le logo à l'encre (Vestiaire) sur la puce choisie (fond plein) prend la couleur du texte de la puce : visible en clair et en sombre. */
-  .n-ad-puce[aria-pressed="true"] .n-logo-site[data-site="vestiaire"] { background: currentColor; }
+  /* Le logo sur la puce choisie (fond plein) prend la couleur du texte de la puce : visible en clair et en sombre.
+     (17 déc.) Par `color`, jamais par un fond : le fond « currentColor » de l'ancien masque peignait un rectangle noir. */
+  .n-ad-puce[aria-pressed="true"] .n-logo-site { color: currentColor; }
   .n-ad-puce { appearance: none; border: 0; background: none; padding: 0; margin: 0; flex: none; min-height: var(--n-cible); display: inline-flex; align-items: center; cursor: pointer; color: var(--n-encre); font: inherit; touch-action: manipulation; }
   .n-ad-puce-pilule { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--n-carte); box-shadow: inset 0 0 0 .5px var(--n-trait);
     font: 500 14px/1 var(--n-police); white-space: nowrap; }
@@ -151,8 +152,6 @@
   .n-fsc[data-fsc-serre] .n-fsc-nom { display: none; }
   .n-fsc[data-fsc-deborde="milieu"] > .n-fsc-defile { -webkit-mask-image: linear-gradient(to right, #000 var(--n-fsc-fondu, calc(100% - 28px)), transparent); mask-image: linear-gradient(to right, #000 var(--n-fsc-fondu, calc(100% - 28px)), transparent); }   /* (14 déc.) le fondu commence après la pilule choisie */
   .n-fsc-b .n-fsc-ic { flex: none; }
-  /* eBay : un logo-mot ; à la hauteur des autres, il lui faut sa largeur (sinon « ebay » de 4 px). */
-  .n-fsc .n-logo-site[data-site="ebay"] { width: 40px; height: 18px; -webkit-mask-size: 40px 40px; mask-size: 40px 40px; }   /* le logo-mot occupe le milieu d'un carré 24 × 24 : agrandi à la largeur */
   /* Ventes au téléphone : la rangée est collée en haut, le segmenté se colle SOUS elle. */
   [data-vn-fsc] .n-vn-colle { top: calc(var(--n-h-barre) + var(--n-haut-sur) + var(--n-fsc-h, 50px)); }
   /* (5 déc.) La rangée tout en haut de l'écran, collée au défilement (sous la barre de titre). */
@@ -201,10 +200,8 @@ html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour { min-width: 44px !imp
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif) .n-ad-puce-n { opacity: 1 !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif) { background: transparent !important; box-shadow: none !important; color: var(--n-encre-2, var(--n-v3-pilule-texte)) !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour .n-ad-puce-n { font-size: 13px !important; min-width: 0 !important; }
-html:root:root body .n-fsc-sec .n-logo-site[data-site="ebay"] { width: 34px !important; -webkit-mask-size: 34px 34px !important; mask-size: 34px 34px !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif)::before { border-color: transparent !important; }
 html:root:root body .n-fsc-sec .n-ad-puce-n.n-fsc-n-site, html:root:root body .n-fsc-sec .n-ad-puce-n.n-fsc-n-toutes { min-width: 0 !important; }
-html:root:root body .n-fsc-sec .n-fsc-defile .n-logo-site { opacity: .9; }
 html:root:root body .n-fsc-sec > .n-fsc-b { padding: 0 9px !important; }
 /* « Tous » sans son nombre : c'est la somme des sites montrés juste à côté (dit dans `aria-label`, jamais deux fois à l'écran, §7). */
 html:root:root body .n-fsc-sec .n-fsc-n-toutes { display: none !important; }
@@ -215,7 +212,11 @@ html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu .n-fsc-nom { display: none 
    (« Vinted »), jamais une pastille d'encre muette ; le logo d'une pilule choisie prend l'encre de son texte (gris sur noir, il ne se
    voyait pas — mode-clair N). */
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour[data-fsc-seul] .n-fsc-nom { display: inline !important; }
-html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) .n-logo-site { background: currentColor !important; opacity: 1 !important; }
+/* (17 déc., places-fixes — Julien : « pour les icônes, pour les comptes, c'est pas beau ») La marque d'une pilule choisie prend l'encre
+   de son texte par `color` : le dessin est un SVG en ligne (src/plateformes/MarqueSite.jsx). Le fond « currentColor » d'avant (le réglage
+   du masque CSS) gagnait sur la protection de la marque (couche vrm-v3, la première déclarée) et peignait un RECTANGLE NOIR à la place
+   du logo sur chaque pilule choisie (Ventes, Annonces). Banc places-fixes P1. */
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) .n-logo-site { color: currentColor !important; opacity: 1 !important; }
 html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule { box-shadow: none !important; border-color: transparent !important; outline: 0 !important; }
 html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule::before, html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu::before { border-color: transparent !important; box-shadow: none !important; }
 }

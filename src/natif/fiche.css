@@ -269,7 +269,7 @@
   .gp-ligne-nom { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gp-puces { flex: none; display: flex; gap: 4px; }
   .gp-puce { position: relative; display: flex; align-items: center; justify-content: center; width: 34px; height: 28px; border-radius: 14px; background: rgb(255 255 255 / .16); box-sizing: border-box; }
-  .gp-puce .n-logo-site[data-site="vestiaire"] { background: #fff; }
+  .gp-puce .n-logo-site { color: #fff; }
   .gp-puce.is-eteint { background: rgb(255 255 255 / .06); }
   .gp-puce.is-eteint .n-logo-site { opacity: .4; filter: grayscale(1); }
   .gp-puce.is-pas-sur { background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22); }

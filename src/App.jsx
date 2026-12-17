@@ -16173,7 +16173,9 @@ const comptesRecherche = (liste) => {
 // (15 déc., rendu-sites) Le logo d'une entrée de site : la marque UNIQUE (src/plateformes/MarqueSite.jsx), plus une <img> ni
 // un masque ; `PlateformeLogo` (le mot du site à sa couleur de marque) n'était plus rendu nulle part : retiré.
 function BrandIcon({plateforme,size=24,style}) {
-  return <MarqueSite site={plateforme} taille={size>=24?20:16} style={style&&style.opacity!=null?{opacity:style.opacity}:undefined} className="vrm-brand-icon"/>;
+  // (17 déc., places-fixes) Une icône de navigation (Menu, barre, profil) : la marque prend l'encre de SES voisines (`ton="herite"`),
+  // jamais le gris secondaire d'une méta (« ebay » à peine lisible dans la tuile du Menu, vidéo de Julien du 17 déc.).
+  return <MarqueSite site={plateforme} taille={size>=24?20:16} ton="herite" style={style&&style.opacity!=null?{opacity:style.opacity}:undefined} className="vrm-brand-icon"/>;
 }
 // (5 nov., chantier H — revue 2.32) UNE ICÔNE PAR ENTRÉE : une entrée de SITE
 // (Leboncoin, eBay, Vestiaire) porte le logo du site, monochrome, à la couleur du
