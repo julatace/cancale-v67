@@ -1,3 +1,6 @@
+/* (17 déc., tablette) Les « 767 / 768 px » de ce fichier sont LA règle de coque (src/coque.js MQ_TELEPHONE / MQ_ORDINATEUR, mot pour
+   mot) : l'iPad mini en portrait (744 px, coque d'ordinateur) ne reçoit plus la conversation PLEIN ÉCRAN du téléphone par-dessus la
+   barre latérale. */
 /* Direction claire Minéral. Chargée après la feuille historique.
    La classe de bouton est opt-in : aucune modification du display des rails,
    mini-actions, chiffres cliquables ou menus historiques. */
@@ -41,7 +44,7 @@
   .vrm-main .vrm-rangee > button { flex-shrink:0; }
   .vrm-main .vrm-tete-row { gap:10px !important; }
 }
-@media (max-width: 767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-sale-overview { display:grid !important; grid-template-columns:88px minmax(0,1fr); gap:10px 12px !important; }
   .vrm-sale-price {
     grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:baseline;
@@ -57,7 +60,7 @@
 .vrm-sale-details > summary { cursor:pointer; font-size:11px; padding:6px 0; min-height:28px; }
 .vrm-sale-details[open] > summary { margin-bottom:8px; }
 .vrm-day-task-note { font-size:11px !important; }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-main .vrm-summary-strip { padding-block:4px 12px !important; }
   .vrm-sale-overview { grid-template-columns:64px minmax(0,1fr); gap:4px 10px !important; }
   .vrm-sale-info { grid-column:2; }
@@ -73,11 +76,11 @@
 }
 .vrm-ebay-settings { margin-top:10px; }
 .vrm-ebay-settings > summary { cursor:pointer; padding:8px 0; font-size:12px; }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-main .vrm-sale-invoice button { min-height:36px !important; }
 }
 .vrm-sale-details > summary { box-sizing:border-box; }
-@media(max-width:767px) { .vrm-sale-details > summary { padding:6px 0; } }
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) { .vrm-sale-details > summary { padding:6px 0; } }
 .vrm-sale-footer .vrm-sale-details { margin-top:0; }
 .vrm-sale-footer .vrm-sale-details[open] { flex-basis:100%; }
 
@@ -112,7 +115,7 @@
   .vrm-app-shell[data-n-volets] .vrm-message-workspace[data-fils-espace]:not([data-fil-ouvert]) > .vrm-chat-column,
   .vrm-app-shell[data-n-volets] .vrm-message-workspace[data-fils-espace][data-fil-ouvert] > .vrm-inbox-column { display:none; }
 }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-message-workspace { display:block; }
   .vrm-chat-empty { display:none; }
   .vrm-chat-inline { position:fixed !important; inset:0 !important; z-index:1000 !important; background:var(--vrm-bg) !important; }
@@ -125,7 +128,7 @@
 .vrm-ann-stock-tools > summary { padding:10px 0; font-size:12px; color:var(--vrm-muted); cursor:pointer; }
 .vrm-ann-stock-tools { margin-bottom:10px; }
 .vrm-ann-actions > summary { min-height:32px; display:flex; align-items:center; }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-ann-grid { gap:10px !important; }
   .vrm-ann-actions { padding:3px 12px !important; }
 }
@@ -155,7 +158,7 @@
 .vrm-ann-actions[open] .vrm-action-chevron { transform:rotate(180deg); }
 .vrm-ebay-order-actions { margin:0 14px 10px; font-size:12px; }
 .vrm-ebay-order-actions > summary { padding:8px 0; cursor:pointer; color:var(--vrm-muted); }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
  .vrm-market-space { padding-top:0; }
  .vrm-market-heading { gap:9px; padding:12px 16px 10px; }
  .vrm-market-heading h1 { font-size:20px; letter-spacing:-.5px; }
@@ -170,7 +173,7 @@
 }
 .vrm-ann-toolbar { align-items:center; }
 .vrm-ann-toolbar > select { max-width:100%; }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
  /* Revue du 16 octobre : la barre tenait sur DEUX rangées (recherche, puis
     tri · micro · Outils), et ~560 px de commandes passaient avant la première
     annonce. UNE rangée : recherche · micro · tri (icône, la liste native
@@ -207,7 +210,7 @@
 @media(hover:hover) and (pointer:fine) {
  .vrm-ann-overview > a:hover img { transform:scale(1.04); }
 }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
  .vrm-ann-grid { gap:10px !important; }
  .vrm-ann-card .vrm-ann-overview { padding:10px !important; gap:10px !important; }
  .vrm-ann-card .vrm-ann-overview > a { width:76px !important; height:104px !important; }
@@ -227,7 +230,7 @@
 /* (11 nov., clics-directs) Plus de loupe : ni icône, ni curseur « zoom » — toucher ouvre la photo en grand. */
 .vrm-photo-open { position:relative; display:block; width:100%; height:100%; padding:0; border:0; background:transparent; cursor:pointer; overflow:hidden; }
 .vrm-photo-open > img { width:100% !important; height:100% !important; object-fit:cover; }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
    .vrm-main .vrm-photo-open { min-height:0 !important; }
  .vrm-filter-recap { gap:10px; }
 }
@@ -262,14 +265,14 @@
  .vrm-chat-inline .vrm-chat-panel { border:0; border-radius:0 !important; }
  .vrm-chat-empty { border:0; }
 }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
  .vrm-workbar { padding:9px; margin-bottom:10px; }
  .vrm-ann-grid { gap:0 !important; border:1px solid var(--vrm-line); border-radius:12px; overflow:hidden; }
  .vrm-ann-actions { border-top:0; }
  .vrm-main .vrm-day-task { padding:10px 12px !important; }
  .vrm-day-task-note { -webkit-line-clamp:1; }
 }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
  .vrm-sales-workbar > .vrm-period { grid-column:2; grid-row:1; margin-bottom:0 !important; }
  .vrm-sales-workbar > .vrm-period > .vrm-rangee { gap:0 !important; }
  .vrm-sales-workbar > .vrm-period > .vrm-rangee > button:first-child { width:100%; padding-inline:7px !important; justify-content:center; font-size:11px !important; white-space:normal !important; line-height:1.25; }
@@ -277,7 +280,7 @@
  .vrm-sales-workbar[data-vrm-d92] > .vrm-period { margin-top:8px; }
  .vrm-sales-workbar .vrm-filter-recap { flex-wrap:wrap; }
 }
-@media(min-width:768px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
  .vrm-sales-workbar > .vrm-period { grid-column:2; grid-row:1; margin:0 !important; }
  .vrm-sales-workbar[data-vrm-d92] > .vrm-period { margin-top:10px !important; }
 }
@@ -291,7 +294,7 @@
  .vrm-app-shell button:not(:disabled):hover { filter:brightness(.97); }
 }
 .vrm-app-shell button:not(:disabled):active { filter:brightness(.92); }
-@media(max-width:767px) { .vrm-main .vrm-icon-control { min-width:44px; min-height:44px !important; } }
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) { .vrm-main .vrm-icon-control { min-width:44px; min-height:44px !important; } }
 
 /* Retraits : la paire et son code, sans les notices en permanence. */
 .vrm-pickup-board { border:0 !important; background:transparent !important; padding:0 !important; }
@@ -300,7 +303,7 @@
 .vrm-pickup-help > summary { cursor:pointer; padding:8px 0; }
 .vrm-pickup-method > summary { cursor:pointer; padding:9px 12px; }
 .vrm-pickup-details > summary { cursor:pointer; padding:5px 0; }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
  .vrm-pickup-help { margin-top:2px; }
 }
 .vrm-pickup-method { position:absolute; right:8px; top:5px; z-index:4; border:0 !important; }
@@ -314,7 +317,7 @@
 .vrm-pickup-location-label { display:none; }
 /* (16 oct.) « J'ai retiré » n'est plus posé en absolu dans le coin : il
    recouvrait le code de retrait. Il suit le code, sur la même ligne. */
-@media(max-width:767px) { .vrm-main .vrm-pickup-collect { min-height:40px !important; } }
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) { .vrm-main .vrm-pickup-collect { min-height:40px !important; } }
 .vrm-main button[aria-label^="Couleur de"] { min-width:44px; min-height:44px; }
 
 /* Les conversations mobiles sont rendues hors de main : leur recherche garde
@@ -341,7 +344,7 @@
 .vrm-day-hero-n { font-size:44px; font-weight:700; letter-spacing:-.035em; line-height:1; margin-top:12px; font-variant-numeric:tabular-nums; }
 .vrm-day-note { font-size:12px; line-height:1.45; margin-top:3px; }
 .vrm-day-wallet-n { font-size:22px; font-weight:700; line-height:1.1; margin-top:8px; font-variant-numeric:tabular-nums; white-space:nowrap; }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-day-hero-n { font-size:38px; }
 }
 @media(min-width:1024px) {
@@ -388,7 +391,7 @@
 .vrm-ann-stock-tools { margin-bottom:12px; }
 [data-ann-resume] { font-variant-numeric:tabular-nums; }
 [data-places-wrap] > summary { min-height:48px; box-sizing:border-box; border-radius:12px !important; }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
  /* Au doigt : une LISTE dense et alignée, comme une app native —
     vignette · titre et méta · prix à droite. Les réglages passent derrière
     « ⋯ » (une cible de 44 px dans le coin de la ligne). */
@@ -423,7 +426,7 @@
 .vrm-plat-intro { font-size:13px !important; line-height:1.45; }
 .vrm-plat-note { font-size:12px !important; line-height:1.5 !important; padding:8px 0 8px 12px; border-left:2px solid var(--vrm-line); margin:0 0 12px !important; }
 .vrm-ebay-liste { border-radius:12px !important; box-shadow:0 1px 2px #0000000a; }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
  .vrm-market-space[aria-label="eBay"] :is(button, select, input:not([type=checkbox]):not([type=radio]), summary) { min-height:44px !important; }
  .vrm-market-space[aria-label="eBay"] summary { display:flex; align-items:center; }
  .vrm-market-space[aria-label="eBay"] a[href][style*="border"] { min-height:44px; display:inline-flex !important; align-items:center; justify-content:center; box-sizing:border-box; }
@@ -439,7 +442,7 @@
 /* Ventes Leboncoin / eBay au téléphone : la ligne d'une app native —
    vignette · titre et état · montant aligné à droite. (Les ventes Vinted ont
    leur propre mise en page : rien n'est touché hors de ces deux espaces.) */
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
  .vrm-market-space:is([aria-label="Leboncoin"],[aria-label="eBay"]) .vrm-sale-overview { grid-template-columns:52px minmax(0,1fr) auto !important; column-gap:12px !important; row-gap:2px !important; align-items:start; }
  .vrm-market-space:is([aria-label="Leboncoin"],[aria-label="eBay"]) .vrm-sale-info { grid-column:2; grid-row:1; }
  .vrm-market-space:is([aria-label="Leboncoin"],[aria-label="eBay"]) .vrm-sale-title { font-size:15px !important; font-weight:600 !important; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
@@ -472,7 +475,7 @@
 .vrm-seg { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:2px; padding:3px; border-radius:12px; margin:0 0 16px; }
 .vrm-seg > button { min-height:38px; border:0 !important; border-radius:12px !important; padding:0 6px !important; font:600 13px/1.2 Inter,system-ui,sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; box-shadow:none; }
 .vrm-seg > button[aria-pressed="true"] { box-shadow:0 1px 2px rgba(0,0,0,.10), 0 0 0 .5px rgba(0,0,0,.06); } /* .6 : 4,1:1 au clair, 3,3:1 au sombre (finition 6 nov.) */
-@media(max-width:767px){ .vrm-main .vrm-seg > button { min-height:44px !important; } }
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) { .vrm-main .vrm-seg > button { min-height:44px !important; } }
 
 /* Recherche : un champ, une loupe. */
 .vrm-achats .vrm-reception-sum { min-height:44px; box-sizing:border-box; padding:0 !important; font-size:12px !important; }
@@ -484,7 +487,7 @@
 .vrm-achats-kpi-k { font-size:11px; font-weight:600; letter-spacing: normal; text-transform: none; line-height:1.3; }
 .vrm-achats-kpi-v { font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.15; margin-top:6px; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .vrm-achats-kpi-s { font-size:12px; line-height:1.35; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-@media(max-width:767px){
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-achats-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .vrm-achats-kpi { padding:12px 14px; border-left-width:0; border-top-width:1px; }
   .vrm-achats-kpi:nth-child(-n+2) { border-top-width:0; }
@@ -522,7 +525,7 @@
 .vrm-buy-facture + .vrm-buy-retour { margin-top:14px; }
 .vrm-buy-menu { position:absolute; top:calc(100% + 4px); right:0; z-index:41; min-width:240px; border-radius:12px; overflow:hidden; padding:4px 0; }
 .vrm-buy-menu-tel { display:none !important; }
-@media(max-width:767px){
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-buy-meta { font-size:12px; }
   .vrm-buy-price { font-size:15px; align-self:start; padding-top:1px; }
   .vrm-buy-act { align-self:start; margin-top:-6px; }
@@ -536,7 +539,7 @@
    achats gagnés (4 colonnes, la dernière de 44 px) laissait 84 px au contenu
    (titre coupé, prix sur 3 lignes, ~260 px par ligne). Le lien passe sous le
    prix, le contenu prend toute la largeur. */
-@media(max-width:767px){
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-buy-row.vrm-ebay-res { grid-template-columns:60px minmax(0,1fr); }
   .vrm-buy-row.vrm-ebay-res > .vrm-buy-act { grid-column:2; margin-top:0; }
   .vrm-buy-row.vrm-ebay-res > .vrm-buy-act > a { padding-left:0 !important; }
@@ -563,12 +566,12 @@
 /* Le ticket du code : le libellé et « Copier » sur une ligne, le code dessous,
    en grand, jamais coupé. */
 .vrm-pickup-foot { font-size:12px; line-height:1.45; margin:0 2px 16px; }
-@media(max-width:767px){
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-achats-bloc-ligne > a { flex-basis:100%; }
   .vrm-main .vrm-achats .vrm-pickup-collect { min-height:56px !important; }
   .vrm-pickup-dest { padding:12px 60px 12px 14px; }
 }
-@media(min-width:768px){
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   .vrm-seg { max-width:520px; }
 }
 
@@ -598,7 +601,7 @@
 .vrm-msg-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
 .vrm-msg-more { display:block; width:100%; min-height:44px; margin:8px 0 0; border:0; border-radius:12px; background:transparent; font:600 13px Inter,system-ui,sans-serif; cursor:pointer; }
 .vrm-inbox-row.is-current { box-shadow:inset 3px 0 var(--vrm-focus,#16181D) !important; }
-@media(max-width:767px){
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-msg-list { border-radius:0 !important; border-left:0 !important; border-right:0 !important; margin:0 -14px; }
   .vrm-main .vrm-msg-bar > .vrm-inbox-filters button { min-height:44px !important; }
 }
@@ -638,7 +641,7 @@
 .vrm-chat-compose > textarea { flex:1; resize:none; max-height:120px; min-height:40px; border-radius:20px; padding:9px 16px; font:400 15px/1.4 Inter,system-ui,sans-serif; outline:none; box-sizing:border-box; }
 .vrm-chat-send { flex-shrink:0; min-height:40px; padding:0 18px; border:0; border-radius:20px; font:600 15px Inter,system-ui,sans-serif; cursor:pointer; }
 .vrm-chat-vinted { display:flex; align-items:center; justify-content:center; min-height:48px; border-radius:12px; font:600 15px Inter,system-ui,sans-serif; text-decoration:none; }
-@media(max-width:767px){
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-chat-panel .vrm-chat-btn, .vrm-chat-panel .vrm-chat-send, .vrm-chat-panel .vrm-chat-rapides > button { min-height:44px !important; }
   .vrm-chat-panel .vrm-chat-compose > textarea { min-height:44px; border-radius:20px; padding:11px 16px; }
   .vrm-chat-panel .vrm-chat-send { border-radius:20px; }
@@ -683,7 +686,7 @@
 @media(prefers-reduced-motion:reduce) { .vrm-ventes-liste .vrm-sale-details > summary::after { transition:none; } }
 
 /* Ventes — téléphone : une ligne de liste */
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-ventes-liste .vrm-sale-overview { display:grid !important; grid-template-columns:56px minmax(0,1fr) auto !important; gap:2px 12px !important; align-items:start; }
   .vrm-ventes-liste .vrm-sale-info { grid-column:2; grid-row:1 / span 2; }
   .vrm-ventes-liste .vrm-sale-title { font-size:15px !important; }
@@ -711,7 +714,7 @@
 .vrm-colis-carte .vrm-colis-primaire { background:transparent !important; color:var(--vrm-ink) !important; border:1px solid var(--vrm-line) !important; }
 
 /* Colis — téléphone : une liste groupée (iOS), plus des cartes empilées */
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-colis-recap { padding:16px !important; }
   .vrm-colis-recap-tete > :not(:first-child) { flex:1 1 100%; }
   .vrm-colis-recap-tete > :not(:first-child) > button, .vrm-colis-recap-tete > button { width:100%; justify-content:center; }
@@ -728,10 +731,10 @@
 
 /* La barre de travail des ventes : pas de boîte autour, des filtres à l'encre
    (l'accent reste au bordereau). */
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-main .vrm-sales-workbar { background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important; }
 }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-colis-carte .vrm-colis-actions > .vrm-colis-ter { border-color:transparent !important; background:color-mix(in srgb, var(--vrm-muted) 11%, transparent) !important; min-height:44px; }
   .vrm-colis-carte .vrm-colis-actions { row-gap:6px !important; }
 }
@@ -742,7 +745,7 @@
 .vrm-compta-groupe .vrm-set-lib > small { font-size:13px; }
 /* (16 oct.) Feuille « Prix d'achat à compléter » : feuille du bas sur téléphone,
    fenêtre centrée à partir de 768 px (elle restait collée en bas, étroite). */
-@media(min-width:768px){
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   .vrm-feuille-fond { align-items:center !important; padding:24px; }
   .vrm-feuille { border-radius:12px !important; max-height:min(80vh, 760px) !important; box-shadow:0 24px 64px rgba(0,0,0,.28); }
 }
@@ -755,7 +758,7 @@
 /* Mobile : contenu à 80 %, navigation indépendante à sa taille native.
    Le zoom ne touche ni le viewport ni la barre : ses cibles restent à 44 px.
    Les champs compensent le zoom pour garder 16 px affichés sur iOS. */
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-main { zoom:.8; width:100% !important; max-width:none !important; }
   .vrm-main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   .vrm-main textarea, .vrm-main select { font-size:20px !important; }
@@ -767,7 +770,7 @@
 }
 
 /* Composition mobile : chiffres côte à côte, courbe lisible en pleine largeur. */
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-day-head { gap:8px; }
   .vrm-day-money .vrm-day-head .vrm-day-lien { font-size:11px; }
   .vrm-day-hero-n { margin-top:8px; }
@@ -785,7 +788,7 @@
   .vrm-day-stock-links { gap:0 8px; margin-top:8px; padding-top:4px; }
 }
 /* Dernières finitions mobile : sections, filtres et lignes de vente. */
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-main .vrm-sales-workbar > .vrm-rangee,
   .vrm-main .vrm-shared-workbar > .vrm-sales-filters {
     flex-wrap:wrap !important; gap:6px !important; overflow:visible; margin-inline:0; padding-inline:0;
@@ -805,7 +808,7 @@
 
 /* Même identité de plateforme que le rail ordinateur, sur fond ardoise. */
 /* Statistiques au même niveau de densité que Ma journée. */
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-finance-page { gap:12px !important; padding:12px !important; }
   .vrm-finance-page [data-stats-carte] { padding:14px !important; border-radius:12px !important; }
   .vrm-finance-page .vrm-stats-volets { padding:0 14px !important; }
@@ -817,7 +820,7 @@
 .vrm-chart-caption strong { color:var(--vrm-ink); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; max-width:100%; }
 .vrm-chart-month { cursor:pointer; }
 .vrm-chart-month:focus-visible { outline:2px solid var(--vrm-accent); outline-offset:-2px; }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-day-hero-n { font-size:clamp(22px,6vw,30px); overflow-wrap:anywhere; }
   .vrm-day-wallet-n,.vrm-day-stock-total strong { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
   .vrm-day-k,.vrm-day-note { overflow-wrap:anywhere; }
@@ -835,7 +838,7 @@
 .vrm-shared-sale .vrm-sale-price .vrm-display { overflow-wrap:anywhere; white-space:normal; }
 .vrm-skeleton { contain:layout; }
 @media(prefers-reduced-motion:reduce) { .vrm-skeleton * { animation:none !important; } }
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   .vrm-chat-shortcuts button { min-height:44px; }
   .vrm-msg-article { font-size:12px; }
 }
@@ -849,7 +852,7 @@
    bancs `coque-mobile`, `plateformes-premium`, `reglages-premium`,
    `ventes-colis-premium`. Ici on ne change PAS la densité voulue : on garde
    seulement 44 px AFFICHÉS (55 × 0,8) à tout ce qui se touche. */
-@media(max-width:767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   :root body .vrm-main :is(button, summary, select, [role="tab"]):not([role="switch"]),
   :root body .vrm-main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]) {
     min-height:55px !important;
@@ -888,7 +891,7 @@
    barres larges et fines au lieu de trois par ligne »). Ordinateur seulement ;
    le téléphone garde sa liste groupée. Les styles en ligne gagnent sur une
    classe : d'où les !important. */
-@media(min-width:768px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   .vrm-colis-grille[data-colis-lignes] .vrm-colis-carte .vrm-colis-actions { margin-top:0 !important; flex:0 0 470px !important; flex-wrap:wrap !important; justify-content:flex-start !important; row-gap:2px !important; }
   /* Chaque geste a SA place : même largeur sur toutes les lignes, donc « Imprimer » est au même endroit partout. */
   .vrm-colis-grille[data-colis-lignes] .vrm-colis-carte .vrm-colis-actions > :is(button, [data-bouton-bord], a) { flex:0 0 108px !important; width:108px !important; max-width:108px !important; min-width:0 !important; justify-content:center !important; padding-left:6px !important; padding-right:6px !important; }
@@ -903,11 +906,11 @@
    ligne. Sur téléphone le groupe prend sa propre ligne, toujours. */
 .vrm-oublie-gestes { display:flex; align-items:center; gap:8px; margin-left:auto; flex-wrap:nowrap; }
 /* (revue du 24 oct.) À 390 px, une rangée qui ne revient pas à la ligne poussait le code de retrait hors de l'écran : elle revient à la ligne, rien ne rétrécit. */
-@media(max-width:767px) { .vrm-oublie-gestes { flex-basis:100%; justify-content:flex-end; flex-wrap:wrap; row-gap:6px; } }
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) { .vrm-oublie-gestes { flex-basis:100%; justify-content:flex-end; flex-wrap:wrap; row-gap:6px; } }
 /* (19 oct.) Colis en lignes : chaque geste a SA colonne (Imprimer · Imprimé ? ·
    Colis fait · Suivre). En flex, un geste absent faisait glisser les suivants :
    « Colis fait » passait de la 3e à la 2e place d'une ligne à l'autre. */
-@media(min-width:768px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   .vrm-colis-grille[data-colis-lignes] .vrm-colis-carte .vrm-colis-actions { display:grid !important; grid-template-columns:repeat(4, 108px); column-gap:8px; row-gap:2px; align-items:center; }
   .vrm-colis-grille[data-colis-lignes] .vrm-colis-carte .vrm-colis-actions > [data-geste="imprime"] { grid-column:2; grid-row:1; }
   .vrm-colis-grille[data-colis-lignes] .vrm-colis-carte .vrm-colis-actions > [data-geste="fait"] { grid-column:3; grid-row:1; }
