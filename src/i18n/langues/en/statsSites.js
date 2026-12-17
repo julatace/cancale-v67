@@ -5,4 +5,5 @@ export default {
   "sts.pasFourni": "not provided by {site}",
   "sts.vues.sur": {"one": "on {n} listing", "other": "on {n} listings"},
   "sts.cv.offresVinted": "Offers: read on Vinted only.",
+  "sts.marqueNonFournie": "Brand not provided by {sites}",
 };

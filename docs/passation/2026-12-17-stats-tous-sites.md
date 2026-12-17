@@ -62,6 +62,20 @@ passaient déjà les quatre sites partout (l'audit le prouve aussi sur `origin/m
 - **« Tes comptes, tous sites »** (`src/comptesVinted.js`) : un compte Leboncoin, eBay ou Vestiaire = une ligne
   (`plateforme:compte`, la marque du site devant le nom) ; offres « pas fournies » (lues sur Vinted seulement, dit une
   fois) ; un site pas lu ⇒ une ligne « — ». Ventes importées, par e-mail ou « ailleurs » : pas de compte, hors tableau.
+- **La marque lue, tous sites (demande du coordinateur, 17 déc.)** : la marque d'une vente vient du CHAMP structuré du
+  site, jamais du titre. eBay : la caractéristique « Marque »/« Brand » (`GetItem`, `detail.specifics`) ; les deux
+  synchros rangent une carte `{ n° d'annonce → marque }` dans une ligne à elle, `ebay_marques{suffixe}`
+  (`api/_lib/marque-lue.js` `fusionMarquesEbay`, comparer-et-échanger : une lecture ratée n'écrit rien ; la marque
+  survit à la vente). Ventes pose `_marqueEbay` sur la commande par SES `legacyItemId` (`marqueCommandeEbay`) et la
+  range en [13] du relevé (`releveVentes`, `marqueDe`). `src/marqueLue.js` : `marqueLueReleve` (Vinted : l'annonce ;
+  autres : [13]) pour Aujourd'hui ET Statistiques — **`marque` n'a plus de repli sur le titre** (les marges par marque
+  de Statistiques mettent une vente sans marque lue dans « sans marque lue ») ; `marquesNonFournies` nomme le site
+  sans aucune marque lue ⇒ Aujourd'hui, carte Marques : « Marque non fournie par Leboncoin, Vestiaire ». « Ce qui part
+  vite sur eBay » lit aussi la carte.
+  ⚠️ **Leboncoin et Vestiaire** : leur marque existe chez eux (attribut `brand` d'une annonce Leboncoin quand la
+  catégorie en a un ; `brandName` des ventes Vestiaire, que l'extension colle aujourd'hui DEVANT le titre) mais
+  l'extension ne la range pas à part : ils sont dits « non fournie ». Les ranger à part (`marque` sur la vente) est un
+  changement d'extension (version à monter, zip) ; l'app lit [13] dès que Ventes le remplit pour eux.
 
 ## 3. Preuves
 
@@ -79,5 +93,5 @@ passaient déjà les quatre sites partout (l'audit le prouve aussi sur `origin/m
 - `chiffres-croises` sur main : voir la ligne ajoutée en fin de lot (mesure sur le build de main).
 - Délai de vente eBay dans le relevé : la date de mise en ligne eBay n'y est pas (le délai par site de
   `vitesseSites.js` la lit, lui) — couverture dite « k/n ».
-- Top marque et « Par catégorie » : marque et catégorie LUES de Vinted seulement (Leboncoin, eBay, Vestiaire ne les
-  rangent pas aujourd'hui) — « — » et jamais la marque d'un titre.
+- Top marque : Vinted + eBay (champ lu) ; Leboncoin et Vestiaire « non fournie » tant que l'extension ne range pas leur
+  champ marque à part (voir §2). « Par catégorie » : `catalog_id` de Vinted seulement.

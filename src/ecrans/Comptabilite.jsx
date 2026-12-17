@@ -124,6 +124,7 @@ import * as photosVinted from '../photosVinted.js';
 import { MINERAL } from '../themeMineral.js';
 import { motsInsecables } from '../motsInsecables.jsx';
 import { colisEbay, delaiEnvoiEbay, texteDelaiEbay } from '../../api/_lib/ebay-a-expedier.js';
+import { marqueCommandeEbay } from '../../api/_lib/marque-lue.js';   // (17 déc., stats-tous-sites) la marque LUE d'une vente eBay (champ de SON annonce)
 import { etatAnnonceVcBrut, stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, dateVersementVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
 import { acheteurVenteVc } from '../vestiaire/acheteurVc.js';   // (11 déc., vestiaire-egalite) l'acheteur d'une vente Vestiaire PAR SON IDENTIFIANT
 import { txsEnvoiRecents, lireEnvoisVinted, detailVenteFrais } from '../expedieesVinted.js';
@@ -7246,7 +7247,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // les étiquettes reçues par e-mail (`email_bordebay_{n° de commande}`, projetées : le PDF n'est lu qu'à l'impression)
     // sont posés sur la commande (`_suivisEbay`, `_etiquetteEbay`) — par SON n° de commande, jamais par le titre.
     // Une ligne illisible ⇒ rien n'est posé (la commande reste comme avant : « pas su » n'est pas « aucun suivi »).
-    let suivisE = {}, etiqE = {};
+    let suivisE = {}, etiqE = {}, marquesE = {};
     if (r && !r.illisibles.length) {
       try { const rs = await lireEbayParCompte('ebay_suivis', 'p:data->parCommande', r.comptes);
         for (const { compte, ligne } of ((rs && rs.lignes) || [])) { const pc = ligne && ligne.p && typeof ligne.p === 'object' ? ligne.p : null; if (pc) for (const [k, v] of Object.entries(pc)) if (v && Array.isArray(v.suivis)) suivisE[compte.ref + ':' + k] = v.suivis; }
@@ -7254,11 +7255,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (4 déc., F3 bordereau-ebay) Les DEUX sources : l'e-mail (`email_bordebay_`) puis l'extension (`ebay_label_`, ext. 5.538),
       // par le seul n° de commande ; l'e-mail gagne (src/etiquetteEbay.js).
       try { const le = await lireTout(REQUETE_ETIQUETTES_EBAY, { strict: true }); etiqE = etiquettesEbayDesLignes(le) || {}; } catch (_) { etiqE = {}; }
+      // (17 déc., stats-tous-sites) La marque LUE de chaque annonce (caractéristique « Marque » de eBay, gardée après la
+      // vente : `ebay_marques{suffixe}`, api/_lib/marque-lue.js), posée sur la commande par SES n° d'annonce — jamais le titre.
+      try { const rm = await lireEbayParCompte('ebay_marques', 'm:data->marques', r.comptes);
+        if (rm && Array.isArray(rm.lignes)) for (const { ligne } of rm.lignes) if (ligne && ligne.m && typeof ligne.m === 'object') Object.assign(marquesE, ligne.m);
+      } catch (_) { marquesE = {}; }
     }
     setEbayCmd((!r || r.illisibles.length) ? null : r.items.map((o) => {
       if (!o || !o.orderId) return o;
-      const su = suivisE[(o._compte || 'principal') + ':' + o.orderId], et = etiqE[String(o.orderId)];
-      return (datesV[o.orderId] || su || et) ? { ...o, ...(datesV[o.orderId] ? { _versementEbay: datesV[o.orderId] } : {}), ...(su ? { _suivisEbay: su } : {}), ...(et ? { _etiquetteEbay: et } : {}) } : o;
+      const su = suivisE[(o._compte || 'principal') + ':' + o.orderId], et = etiqE[String(o.orderId)], mq = marqueCommandeEbay(o, marquesE);
+      return (datesV[o.orderId] || su || et || mq) ? { ...o, ...(datesV[o.orderId] ? { _versementEbay: datesV[o.orderId] } : {}), ...(su ? { _suivisEbay: su } : {}), ...(et ? { _etiquetteEbay: et } : {}), ...(mq ? { _marqueEbay: mq } : {}) } : o;
     }));
     if (r && !r.illisibles.length) {
       const ts = r.lignes.filter((x) => x.ligne).map((x) => Number(x.ligne.capturedAt) || Date.parse(x.ligne.capturedAt || '')).filter((t) => Number.isFinite(t) && t > 0);
@@ -17448,13 +17454,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const titreDe = {};
       for (const v of ((lbcVentes && lbcVentes.ventes) || [])) if (v && v.txId) titreDe['lbc:' + v.txId] = v.title || '';
       for (const c of (ebayCmd || [])) if (c && c.orderId) titreDe['ebay:' + c.orderId] = (Array.isArray(c.lineItems) && c.lineItems[0] && c.lineItems[0].title) || '';
+      // (17 déc., stats-tous-sites) La marque LUE d'une vente eBay : le champ « Marque » de SON annonce (`_marqueEbay`,
+      // relié par le n° d'annonce) — rangée en [13] du relevé ; jamais devinée du titre (Statistiques, Aujourd'hui).
+      const marqueDe = {};
+      for (const c of (ebayCmd || [])) if (c && c.orderId && c._marqueEbay) marqueDe['ebay:' + c.orderId] = String(c._marqueEbay);
       const releve = releveVentes({ vinted: sales.items, estMasquee: horsTotauxOf, estFinalisee: (o) => classifyOrderStatus(o.status) === 'completed', an0,
         montant: montantCommandeLu, achat: (o) => achatDe(entreeVenteLot(o, effEntry(o))), frais: (o) => chargesVente(effEntry(o)),
         fraisDetail: (o) => detailFraisFiche(effEntry(o)),   // (11 nov.) [11] : boost, port, commission (src/coutPlateformes.js)
         drapeaux: (o) => drapeauxFiche(entreeVenteLot(o, effEntry(o))),   // (27 nov.) [12] : frais confirmés, prix du reçu (src/vraiBenefice.js)
         // (11 nov., lot ventes-lot) Les articles d'un lot, chacun à SA part du prix (src/venteLot.js).
         articles: (o) => { const l = lotDeVente(o); return l && l.lu ? l.articles.map((a) => [a.titre, a.num || '', a.part, a.achat, a.item || '']) : null; },
-        compte: (o) => (o._acc && (o._acc.login || o._acc.vinted_user_id)) || '', autres: autresBenefice, titreDe,
+        compte: (o) => (o._acc && (o._acc.login || o._acc.vinted_user_id)) || '', autres: autresBenefice, titreDe, marqueDe,
         numero: (o) => { const e = effEntry(o); return (e && e.numero) || ''; },
         versement: (o) => (versements && o.transaction_id != null ? (versements[String(o.transaction_id)] || '') : '') });
       // (13 nov., source unique) Les dates de versement EN COURS de lecture (`undefined`) : rien n'est publié, la

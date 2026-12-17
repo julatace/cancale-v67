@@ -5,4 +5,5 @@ export default {
   "sts.pasFourni": "non fornito da {site}",
   "sts.vues.sur": {"one": "su {n} annuncio", "other": "su {n} annunci"},
   "sts.cv.offresVinted": "Offerte: lette solo su Vinted.",
+  "sts.marqueNonFournie": "Marca non fornita da {sites}",
 };

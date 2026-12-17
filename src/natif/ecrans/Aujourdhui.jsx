@@ -724,6 +724,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           {L.length ? L.map((x) => <Rangee key={x.k} titre={x.k} sousTitre={tr('v2.comptes.ventes', { n: x.n })} valeur={montant(x.ca)} valeurForte onClick={onNav ? () => onNav('stats') : null}/>)
             : <Rangee titre={!P ? tr('v2.st.raison.releve') : tr('v2.st.marques.aucune')}/>}
           {Q && Q.sansMarque ? <Rangee titre={tr('v2.st.marques.sans', { n: Q.sansMarque })}/> : null}
+          {Q && Array.isArray(Q.nonFournie) && Q.nonFournie.length ? <div data-v2-marques-non-fournie={Q.nonFournie.join(',')}><Rangee titre={tr('sts.marqueNonFournie', { sites: Q.nonFournie.join(', ') })}/></div> : null}
         </Carte>
       );
     },

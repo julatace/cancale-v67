@@ -205,6 +205,31 @@ async function comptes(CV) {
   dit(!!lb && lb.pasLu === true && lb.n === null, 'Leboncoin pas lu : une ligne « pas lu » (—), jamais absente ni 0', lb);
 }
 
+// ── B · LA MARQUE LUE, TOUS SITES (champ structuré, jamais le titre) ────────
+async function marques(ML, MA, CQ) {
+  console.log('B · la marque lue, tous sites');
+  dit(ML.marqueDesSpecifics({ Brand: 'Nike', Modèle: 'Dunk' }) === 'Nike' && ML.marqueDesSpecifics({ Marque: ' Asics ' }) === 'Asics', 'eBay : la caractéristique « Marque »/« Brand » de l’annonce');
+  dit(ML.marqueDesSpecifics({ Marque: 'Sans marque' }) === '' && ML.marqueDesSpecifics(null) === '', 'eBay : « Sans marque » ou rien ⇒ pas de marque');
+  const m1 = ML.fusionMarquesEbay({ '110000000001': 'Nike' }, [{ itemId: '110000000002', detail: { specifics: { Brand: 'Adidas' } } }, { itemId: '110000000003', title: 'Nike Air Max' }]);
+  dit(m1['110000000001'] === 'Nike' && m1['110000000002'] === 'Adidas' && !m1['110000000003'], 'eBay : la carte garde la marque d’une annonce vendue, n’en devine aucune d’un titre', m1);
+  dit(Object.keys(ML.fusionMarquesEbay({ '110000000001': 'A', '110000000002': 'B' }, [], 1)).join() === '110000000002', 'eBay : carte bornée aux plus récentes');
+  const cmd = { orderId: 'O1', lineItems: [{ legacyItemId: '110000000002', title: 'Nike Dunk Low' }] };
+  dit(ML.marqueCommandeEbay(cmd, m1) === 'Adidas', 'eBay : la marque d’une vente = celle de SON annonce (n° d’annonce), pas « Nike » du titre');
+  dit(ML.marqueCommandeEbay({ orderId: 'O3', lineItems: [{ legacyItemId: '110000000003', title: 'Nike Air Max' }] }, m1) === '', 'eBay : annonce sans marque lue ⇒ pas de marque (jamais « Nike » du titre)');
+  dit(ML.marqueCommandeEbay({ orderId: 'O2', lineItems: [{ legacyItemId: '110000000002' }, { legacyItemId: '110000000001' }] }, m1) === '', 'eBay : deux marques dans une commande ⇒ pas de marque');
+  const rel = CQ.releveVentes({ vinted: [], an0: 2025, autres: [{ plateforme: 'eBay', id: 'ebay:O1', ts: Date.UTC(2026, 11, 3), eur: 100, achat: null, frais: null }, { plateforme: 'Leboncoin', id: 'lbc:9', ts: Date.UTC(2026, 11, 4), eur: 40, achat: null, frais: null }],
+    titreDe: { 'ebay:O1': 'Nike Dunk Low', 'lbc:9': 'Nike Air Force 1' }, marqueDe: { 'ebay:O1': 'Adidas' } });
+  dit(rel[0][13] === 'Adidas' && rel[1].length < 14, 'relevé : [13] = la marque lue, absente quand rien n’est lu', rel);
+  dit(MA.marqueLueReleve(rel[0], null) === 'Adidas' && MA.marqueLueReleve(rel[1], null) === '' && MA.marqueLueReleve(rel[1], { brand: 'Puma' }) === 'Puma', 'ligne : la marque lue (Vinted : l’annonce ; autres : [13]), jamais le titre');
+  const L = [{ plateforme: 'Vinted', marqueLue: 'Nike' }, { plateforme: 'eBay', marqueLue: 'Adidas' }, { plateforme: 'eBay', marqueLue: '' }, { plateforme: 'Leboncoin', marqueLue: '' }, { plateforme: 'Vestiaire', marqueLue: '' }];
+  dit(MA.marquesNonFournies(L).join() === 'Leboncoin,Vestiaire', '« marque non fournie par Leboncoin, Vestiaire » ; eBay partiel compte dans « sans marque lue »', MA.marquesNonFournies(L));
+  const lr = lire('src/lignesReleve.js'), le = lire('src/aujourdhui/lectures.js'), mo = lire('src/aujourdhui/modele.js'), au = lire('src/natif/ecrans/Aujourdhui.jsx'), co = lire('src/ecrans/Comptabilite.jsx'), eb = lire('api/ebay.js');
+  dit(/marque: mq, marqueLue: mq/.test(lr) && /marque: mq2, marqueLue: mq2/.test(lr) && /marqueLue: mq, modele: modeleSur\(mq/.test(le), 'Statistiques et Aujourd’hui : la marque = la marque lue (plus de repli sur le titre)');
+  dit(/nonFournie: marquesNonFournies\(L\)/.test(mo) && /sts\.marqueNonFournie/.test(au), 'Aujourd’hui : « Marque non fournie par … » sous les marques');
+  dit(/marqueCommandeEbay\(o, marquesE\)/.test(co) && /titreDe, marqueDe,/.test(co), 'Ventes : la marque eBay posée par n° d’annonce, rangée au relevé');
+  dit((eb.match(/await rangerMarquesEbay\(ctx, /g) || []).length === 2, 'synchro eBay : la carte des marques rangée par les deux synchros');
+}
+
 // ── W · LE WIDGET ───────────────────────────────────────────────────────────
 function widget() {
   console.log('W · le widget');
@@ -227,6 +252,7 @@ async function main() {
   await section('E', enLigne, ['src/enLigneSites.js', 'src/design/carteChiffres.js']);
   await section('F', vues, ['src/vuesFavoris.js', 'src/articles/modele.js']);
   await section('C', comptes, ['src/comptesVinted.js']);
+  await section('B', marques, ['api/_lib/marque-lue.js', 'src/marqueLue.js', 'src/ceQuiRapporte.js']);
   widget();
   console.log(`\n${ok} verts, ${ko} rouges`);
   if (PROUVE) prouver();
@@ -249,6 +275,10 @@ function prouver() {
     ['vues sans part par site', 'src/vuesFavoris.js', "      if (ps) { ps.n += 1;", "      if (false) { ps.n += 1;"],
     ['Vestiaire « fournit » des vues', 'src/vuesFavoris.js', 'vestiaire: false });', 'vestiaire: true });'],
     ['Tes comptes : Vinted seul', 'src/comptesVinted.js', "    if (!SITES_AUTRES.includes(l.plateforme)) continue;", "    continue;"],
+    ['eBay : marque du titre', 'api/_lib/marque-lue.js', "    if (!v) return '';\n    if (b &&", "    if (!v) return String((li && li.title) || '').split(' ')[0];\n    if (b &&"],
+    ['la carte eBay oublie les vendues', 'api/_lib/marque-lue.js', "  const m = new Map();\n  if (avant", "  const m = new Map();\n  if (false && avant"],
+    ['relevé sans [13]', 'src/ceQuiRapporte.js', "    if (mq) { while (l.length < 13) l.push(null); l.push(mq); }", ''],
+    ['« non fournie » muet', 'src/marqueLue.js', "return Object.keys(n).filter((s) => !lues[s])", "return Object.keys(n).filter(() => false)"],
     ['widget : repli e-mails complet', 'api/widget.js', "moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails'", 'moneyAuMoins: moneyNonComptees > 0'],
   ];
   let rouges = 0;
