@@ -409,7 +409,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
     <div style={{ padding: enSection ? '0 16px 16px' : 16 }}>
       {/* (12 nov., finitions) En section de Ventes, l'intertitre « À expédier » suffit : « Colis Leboncoin »
           en grand juste dessous faisait deux titres l'un sur l'autre. */}
-      {enSection ? null : <ScreenHead icon="box" title={tr('td.colisLeboncoin')} desc="Génère tes bordereaux, poste tes colis — comme sur Vinted" />}
+      {enSection ? null : <ScreenHead icon="box" title={tr('td.colisLeboncoin')} desc={tr('ta17.lbcColisDesc')} />}
       {/* (10 déc.) Aucun e-mail Leboncoin jamais reçu : le guide pour les faire suivre, proposé une fois. */}
       <React.Suspense fallback={null}><ProposerGuideVentesEmail site="leboncoin"/></React.Suspense>
       {colis.length === 0 ? (

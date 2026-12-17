@@ -1389,7 +1389,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     <InfoPop nom="stock-pas-verifiees" titre={`${motsStock.Noms} rangé${motsStock.e}s pas vérifié${motsStock.e}s`} ton="neutre" style={{ margin: 0 }}
       attrs={{ 'data-stock-rangees-passu': rangeesPasSu.length }}
       puces={[{ texte: tr('stock.verifiees', { n: String(rangeesPasSu.length) }) }]}
-      phrase="Une lecture manque : ni « en ligne », ni « partie » n'est dit.">
+      phrase={tr('ta17.d.stockPasSu')}>
       {/* (6 nov., onglets B) La lecture qui manque est déjà NOMMÉE en tête (« pas lu : … ») : elle ne se redit
           pas ici (§7, une phrase une fois — mesuré sur sa base : « Vestiaire (jamais lu : ouvre… ») deux fois). */}
       <p data-stock-rangees-passu-detail="">{rangeesPasSu.length} {rangeesPasSu.length > 1 ? motsStock.noms : motsStock.nom} {tr('stock.range3')}{motsStock.e}{rangeesPasSu.length > 1 ? 's' : ''} {tr('stock.verifie')}{motsStock.e}{rangeesPasSu.length > 1 ? 's' : ''} ({rangeesPasSu.slice(0, 6).map((f) => 'N°' + f.numero).join(', ')}{rangeesPasSu.length > 6 ? '…' : ''}) : {aa.manque.length > 0 && manqueTxt ? tr('stock.lectureManqueTout') : (manqueTxt || tr('stock.lectureCompteManque'))}{tr('stock.lignePartieSu')}</p>
@@ -2396,7 +2396,7 @@ function Garage({catalog,garageGrid,setGarageGrid,blockedCells,setBlockedCells,e
   );
   return (
     <div className="vrm-ms-stock" data-refonte-ms="stock" style={{padding:16,display:'flex',flexDirection:'column',gap:14}}>
-      <ScreenHead icon="home" title={tr('nav.garage')} phrase="garage" desc="Tes étagères en 2D : chaque article dans sa case. Cherche un numéro, il te dit le meuble et la case."
+      <ScreenHead icon="home" title={tr('nav.garage')} phrase="garage" desc={tr('ta17.stockDesc')}
         right={<div className="vrm-ms-tete-outils">
           {/* (14 nov., refonte — AJOUT 3) Deux outils en ICÔNES nettes à côté du titre (plus deux capsules grises
               pleine largeur) ; leur nom complet est dit au lecteur d'écran et au survol. */}

@@ -8,7 +8,7 @@ export default {
   "cx.lien.vide": "Pega el enlace recibido por correo.",
   "cx.lien.niLienNiCode": "No es ni un enlace ni un código de 6 cifras.",
   "cx.lien.recuperation": "Este enlace sirve para cambiar tu contraseña: ábrelo desde el correo, en este dispositivo. Si no, pide otro correo abajo.",
-  "cx.lien.sansJeton": "Este enlace no contiene token de confirmación.",
+  "cx.lien.sansJeton": "Este enlace está incompleto. Cópialo entero.",
   "cx.lien.expire": "Enlace caducado o ya usado. Pide otro correo y pega el MÁS RECIENTE.",
   "cx.lien.codeFaux": "Código incorrecto o caducado. Revisa las cifras.",
   "cx.lien.pasVerifiee": "No se pudo verificar la confirmación. Reintenta con el enlace más reciente.",

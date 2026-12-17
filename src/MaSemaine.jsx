@@ -157,7 +157,7 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
             semaine » quand elle est là (elle ouvre Annonces), sinon cette tuile (« — », 0, ou une semaine ancienne). */}
         {M.gestes && M.gestes.liste.some((g) => g.id === 'dorment') ? null : <Widget cle="dorment" l={`${motsVendeur().Noms} qui dorment`} large t="n"
           x={d.etat === 'su' ? { valeur: d.n, partiel: d.auMoins, manque: [] } : { valeur: null, hors: 'ouvre Annonces' }}
-          sous="en ligne depuis plus de 30 jours"
+          sous={tr('ta17.d.enLigne30')}
           onClick={onNav ? () => onNav('annonces') : null}/>}
         {/* (15 déc., « Bilan du dimanche ») vendu, bénéfice brut, ce qui dort… puis les gestes de la semaine. */}
         <GestesSemaine gestes={M.gestes} onNav={onNav} Icone={Icone}/>

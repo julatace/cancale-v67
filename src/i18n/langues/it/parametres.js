@@ -47,7 +47,7 @@ export default {
   "pm6.lib.automatisations-ext": "Automatismi dell’estensione",
   "pm6.lib.securite-comptes": "Ritmo degli account",
   "pm6.lib.apparence": "Tema",
-  "pm6.lib.ma-journee": "Schede della Mia giornata",
+  "pm6.lib.ma-journee": "Schede di «Oggi»",
   "pm6.lib.configuration": "Rifare la configurazione",
   "pm6.lib.modeles": "I miei modelli di descrizione",
   "pm6.d.abonnement": "Piano, carta, fatture, disdetta",

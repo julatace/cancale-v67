@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Password: un codice per e-mail', 'Per cambiarla, VRM ti invia prima un codice.'],
     de: ['Passwort: ein Code per E-Mail', 'Zum Ändern schickt dir VRM zuerst einen Code.'],
   },
+  'textes-clairs': {
+    en: ['Clearer, shorter messages', 'Outages, sales not up to date, saving: said simply.'],
+    es: ['Mensajes más claros y cortos', 'Fallos, ventas no actualizadas, guardado: dicho sencillo.'],
+    it: ['Messaggi più chiari e brevi', 'Guasti, vendite non aggiornate, salvataggio: detto semplice.'],
+    de: ['Klarere, kürzere Meldungen', 'Störungen, veraltete Verkäufe, Speichern: einfach gesagt.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],

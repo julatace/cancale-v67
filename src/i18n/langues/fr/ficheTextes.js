@@ -24,5 +24,5 @@ export default {
   "fpx.lisHistoire": "Je lis l’histoire de cette paire…",
   "fpx.lisHistoire.art": "Je lis l’histoire de cet article…",
   "fpx.pasUnNumero": "Le N°{num} n’est pas un numéro.",
-  "fpx.lectureEnCours": "Lecture en cours…",
+  "fpx.lectureEnCours": "Chargement…",
 };

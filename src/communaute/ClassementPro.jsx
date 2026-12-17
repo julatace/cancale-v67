@@ -46,7 +46,7 @@ function Podium({ marches, metrique }) {
       data-gp-marche={x.rang} data-gp-valeur={String(x.valeur)}>
       <Pastille nom={x.nom} moi={x.moi} />
       <b className="gp-marche-nom">{x.nom}{x.moi ? <span className="gp-toi"> · {tr('gp.toi')}</span> : null}</b>
-      <span className="gp-marche-valeur">{x.partiel ? <span className="gp-aumoins" title={tr('gp.cl.auMoinsAide')}>≥ </span> : null}{formatValeur(metrique, x.valeur)}</span>
+      <span className="gp-marche-valeur">{x.partiel ? <span className="gp-aumoins" title={tr('gp.cl.auMoinsAide')}>{tr('ta17.auMoins')}</span> : null}{formatValeur(metrique, x.valeur)}</span>
       <span className="gp-socle" aria-hidden="true"><span className="gp-plaque">{x.rang}</span></span>
       <span className="gp-sr">{tr('gp.cl.rangSr', { rang: x.rang })}</span>
     </li>)}
@@ -162,7 +162,7 @@ export function ClassementGroupe({ api, groupe, role, maintenant: mFixe }) {
     <span className="gp-ligne-nom"><b>{x.nom}</b>{x.moi ? <span className="gp-toi">{tr('gp.toi')}</span> : x.role === 'coach' ? <span className="gp-puce-role coach">{tr('gp.role.coach')}</span> : null}
       {x.couverture && metrique === 'benefice' && x.couverture.sur != null && x.couverture.connues < x.couverture.sur ? <small data-gp-couverture>{tr('gp.cl.surVentes', { n: x.couverture.connues, sur: x.couverture.sur })}</small> : null}
       {x.couverture && metrique === 'vitesse' ? <small>{tr('gp.cl.ventesDatees', { n: x.couverture.connues })}</small> : null}</span>
-    <span className="gp-ligne-valeur">{x.partiel ? <span className="gp-aumoins" title={tr('gp.cl.auMoinsAide')}>≥ </span> : null}{formatValeur(metrique, x.valeur)}</span>
+    <span className="gp-ligne-valeur">{x.partiel ? <span className="gp-aumoins" title={tr('gp.cl.auMoinsAide')}>{tr('ta17.auMoins')}</span> : null}{formatValeur(metrique, x.valeur)}</span>
   </li>;
   const options = C.classes.slice(0, 100);
   return <div className="gp-classement" data-gp-classement="lu" data-gp-metrique={metrique} data-gp-periode={periode}>

@@ -8,7 +8,7 @@ export default {
   "cx.lien.vide": "Incolla il link ricevuto per e-mail.",
   "cx.lien.niLienNiCode": "Non è né un link né un codice a 6 cifre.",
   "cx.lien.recuperation": "Questo link serve a cambiare la password: aprilo dall’e-mail, su questo dispositivo. Altrimenti richiedi un’altra e-mail qui sotto.",
-  "cx.lien.sansJeton": "Questo link non contiene un token di conferma.",
+  "cx.lien.sansJeton": "Questo link è incompleto. Copialo per intero.",
   "cx.lien.expire": "Link scaduto o già usato. Richiedi un’altra e-mail e incolla la PIÙ RECENTE.",
   "cx.lien.codeFaux": "Codice errato o scaduto. Controlla le cifre.",
   "cx.lien.pasVerifiee": "Non è stato possibile verificare la conferma. Riprova con il link più recente.",

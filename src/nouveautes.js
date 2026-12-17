@@ -47,6 +47,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'moderation-ventes', date: '2026-12-17', titre: 'Plus de fausse alerte « compte modéré »', phrase: 'Une annonce absente est peut-être vendue : VRM attend tes ventes.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., securite-reauth) docs/passation/2026-12-17-securite.md : un code reçu par e-mail avant de changer de mot de passe.
   { id: 'mdp-code-email', date: '2026-12-17', titre: 'Mot de passe : un code par e-mail', phrase: 'Pour le changer, VRM t’envoie d’abord un code.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., textes-audit) docs/audits/2026-12-17-textes.md : les textes qui disaient « pas su », « lecture », « à dater » parlent clair.
+  { id: 'textes-clairs', date: '2026-12-17', titre: 'Des messages plus clairs, plus courts', phrase: 'Pannes, ventes pas à jour, sauvegarde : dit simplement.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., finitions) Un total incomplet : la somme connue, et ce qui manque nommé dessous (plus « au moins » ni « pas tout lu »).
   { id: 'manque-nomme', date: '2026-12-17', titre: 'Ce qui manque, dit en clair', phrase: 'La somme connue, et dessous : 3 ventes sans montant.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., onglet-vinted-carre) docs/passation/2026-12-17-sites-et-vinted.md : l'onglet d'un site en cases carrées, un nombre vivant chacune.

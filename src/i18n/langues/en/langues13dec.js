@@ -281,7 +281,7 @@ export default {
   "l13.ps.coupees": "Notifications off on this device.",
   "l13.ps.testEnvoye": {"one": "✅ Test sent to {n} device — the notification should appear.", "other": "✅ Test sent to {n} devices — the notification should appear."},
   "l13.ps.aboInactif": "Subscription inactive: notifications paused until it resumes.",
-  "l13.ps.poseCle": "⚠ No notification goes out: set VAPID_PRIVATE_KEY on Vercel.",
+  "l13.ps.poseCle": "Notifications off: server setting missing (VAPID key on Vercel).",
   "l13.ps.pasActivees": "Notifications aren't enabled on VRM yet: none can go out for now. You have nothing to do.",
   "l13.ps.aucunAbonne": "⚠ No device subscribed. Turn on notifications on this device first.",
   "l13.ps.perimes": {"one": "⚠ {n} device on an old key, removed: reopen the app on it, then test again.", "other": "⚠ {n} devices on an old key, removed: reopen the app on them, then test again."},

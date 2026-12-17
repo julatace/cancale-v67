@@ -124,9 +124,9 @@ export default {
   "v4.ind.batons.jour": "Últimos 7 días",
   "v4.ind.batons.semaine": "Últimas 8 semanas",
   "v4.ind.batons.mois": "Últimos 6 meses",
-  "v4.ind.passu": "desconocido",
-  "v4.ind.hachure": "rayado: leído en parte",
-  "v4.ind.vides": {"one": "{n} barra desconocida", "other": "{n} barras desconocidas"},
+  "v4.ind.passu": "—",
+  "v4.ind.hachure": "rayado: incompleto",
+  "v4.ind.vides": { one: "{n} barra sin datos", other: "{n} barras sin datos" },
   "v4.ind.semaineDu": "sem. del {date}",
   "v4.aj.benefice": "Beneficio · semana",
   "v4.aj.beneficeSur": "Beneficio · {k} de {n}",
@@ -153,10 +153,10 @@ export default {
   "av3.ar.pRetours": "Los paquetes no recogidos o devueltos, de vuelta al vendedor. Se reembolsan a su llegada (correo «… ha sido reembolsado»). Reembolsada ⇒ pasa a «Cancelados».",
   "a3.aRelier": "{n} por vincular a una venta",
   "a3.aRetirer": "Por recoger · {n}",
-  "vpr.ligne": "{nom} · ventas leídas el {date}",
+  "vpr.ligne": "{nom} · sin actualizar ({date})",
   "vpr.autres": {"one": "y {n} cuenta más", "other": "y {n} cuentas más"},
-  "vpr.titre": "Lista de ventas sin releer",
-  "vpr.texte": "La lista de ventas de {nom} se leyó por última vez el {date}. Las ventas posteriores solo se conocen por sus correos: «Últimas ventas» y «Por enviar» pueden estar incompletos.",
+  "vpr.titre": "Tus ventas no están al día",
+  "vpr.texte": "{nom}: última actualización el {date}. Pueden faltar las ventas posteriores.",
   "vpr.email": {"one": "{n} venta recibida por correo desde entonces.", "other": "{n} ventas recibidas por correo desde entonces."},
-  "vpr.geste": "En el navegador donde está abierta esta cuenta de Vinted: instala la extensión VRM actualizada (una versión antigua ya no puede leer las ventas desde el 23 de nov.), luego abre una vez Vinted › Mis pedidos › Vendidos. VRM la relee sola después."
+  "vpr.geste": "Abre tus ventas en Vinted, con la extensión VRM al día. VRM las recupera solo."
 };

@@ -69,7 +69,7 @@ function FilLeboncoin({ conv, nom, compte = '', envoi, annonce = false, apercuBo
   let corps;
   if (fil === undefined) corps = <div data-lbc-fil-etat="charge" style={style}>…</div>;
   // (12 nov.) Lecture ratée ≠ vide : la raison et « Réessayer ».
-  else if (fil === null) corps = <FilIllisible attrs={{ 'data-lbc-fil-etat': 'pas-su' }} texte="Conversation illisible pour l'instant." onRelire={() => { setFil(undefined); relire(); }}/>;
+  else if (fil === null) corps = <FilIllisible attrs={{ 'data-lbc-fil-etat': 'pas-su' }} texte={tr('ta17.lbcFilKo')} onRelire={() => { setFil(undefined); relire(); }}/>;
   // (12 nov.) Un fil vide que la liste annonce : « pas encore lu · Relire », jamais « aucun message ».
   // (13 déc., 5.643) Une conversation de la BOÎTE jamais ouverte : son dernier message (celui que la liste Leboncoin
   // donne, « de qui » pas su) et le geste qui fait lire le fil entier — l'ouvrir une fois sur leboncoin.fr.
