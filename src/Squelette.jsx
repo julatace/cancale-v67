@@ -125,7 +125,7 @@ const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS :
       qu'elle ne soit pas une dalle vide. Posées PAR-DESSUS le bloc, sans repère : la place du bloc reste celle de l'écran. */}
   {f.blocs.filter((b) => b[6]).map(([repere, top, left, width, height, , n]) => <span key={'l' + repere} aria-hidden="true" data-sq-lignes={repere}
     style={{ position: 'absolute', top: top + d, left, width, height, pointerEvents: 'none' }}>
-    {Array.from({ length: n }, (_, k) => <React.Fragment key={k}>
+    {Array.from({ length: n }, (_, k) => <React.Fragment key={repere + ':' + k}>
       <span style={{ position: 'absolute', top: k * (height / n) + (height / n - 28) / 2, left: 15, width: 28, height: 28, borderRadius: 8, background: 'var(--n-v3-plaque, rgb(127 127 127 / .14))' }}/>
       <span style={{ position: 'absolute', top: k * (height / n) + (height / n - 12) / 2, left: 58, width: [96, 78, 112, 64, 104, 92, 84, 52][k % 8], height: 12, borderRadius: 6, background: 'var(--n-v3-plaque, rgb(127 127 127 / .14))' }}/>
       {k ? <span style={{ position: 'absolute', top: k * (height / n), left: 58, right: 14, height: 1, background: 'var(--n-v3-trait, rgb(127 127 127 / .18))' }}/> : null}
