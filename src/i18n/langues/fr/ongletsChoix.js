@@ -28,5 +28,7 @@ export default {
   "onglets.espace.achats": "Achats",
   "onglets.espace.messages": "Messages",
   "onglets.espace.favoris": "Favoris",
-  "onglets.espace.republier": "Republier"
+  "onglets.espace.republier": "Republier",
+  "onglets.espace.comptes": "Mes comptes · en ligne",
+  "onglets.espace.comptesEnLigne": "{n} en ligne"
 };

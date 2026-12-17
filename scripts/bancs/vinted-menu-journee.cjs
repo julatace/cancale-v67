@@ -12,15 +12,18 @@ require('./_porte-banc.cjs');
 //       plus une liste nue sur toute la largeur aux icônes de 16 px ;
 //    V3 chaque tuile qu'une source compte porte son nombre : Messages = la pastille de la tête (12), Ventes et Annonces = un
 //       nombre ou « — » (jamais « 0 » inventé, jamais vide) ;
+//    V4 sous les tuiles, « Mes comptes » : une rangée par compte Vinted (en ligne : nombre ou « — »), l'écran n'est plus vide ;
 //    P1 SA barre porte « Plus » : aucun rond ⊞ (`data-v4-grille-menu`) en tête d'Aujourd'hui, d'Annonces, de Ventes ;
 //    P2 la page de l'onglet « Plus » s'appelle « Plus » (plus « Menu ») et aucune de ses sections ne s'appelle aussi « Plus » ;
 //    P3 la barre d'origine (sans « Plus ») garde le ⊞ : c'est sa seule porte du Menu ; à 1512 la colonne de gauche est là ;
 //    J1 un seul site a vendu : pas de case « Ventes de la semaine par site » (elle redisait « 18 ventes ») ;
 //    J2 « En ligne » ne porte pas l'icône du cœur (celle des favoris) ;
 //    J3 ce qui manque au total se dit en 6 mots au plus, sans « pas lu », le détail sous « Pourquoi ? » ;
-//    J4 (1512) « Retraits à jour » : la case d'image n'est pas vide ;
+//    J4 rien à retirer : « Retraits à jour » est UNE ligne discrète (coche + texte), pas une carte : fond transparent,
+//       ≤ 40 px de haut, une icône dedans (revue 2 : une carte pleine largeur pour « rien à faire » pesait trop) ;
 //    J5 (1512) la barre « 1 alerte » a la largeur de la colonne du contenu (même bord gauche, même bord droit) ;
-//    J6 (1512) sous « Dernières ventes », pas de grand vide : le bas des photos rejoint le bas du bouton Imprimer (≤ 24 px).
+//    J6 (1512) colonne de droite sans bande vide : le titre « Dernières ventes » commence ≤ 32 px sous les cases du
+//       porte-monnaie (revue 2 : la colonne étirée laissait un grand vide entre les cases et les photos).
 //  `BANC_DIST=…` (avant/après), `LARGEURS=390,1512`, `SHOTS=<dossier>` (captures « comme Julien »).
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path');
@@ -75,6 +78,16 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
       const n = Object.fromEntries(tl.map((t) => [t.cle, t.n]));
       const nombreOuTiret = (x) => typeof x === 'string' && /^(\d[\d\s\u202f\u00a0]*\+?|—)$/.test(x);
       dire(n.messages === '12' && nombreOuTiret(n.ventes) && nombreOuTiret(n.annonces), `${v} · V3 Messages = 12, Ventes et Annonces : un nombre ou « — »`, n);
+      // V4 (revue 2) sous les tuiles, « Mes comptes » : une rangée par compte Vinted (les 3 du préréglage), son « en ligne » en
+      //    nombre ou « — » ; au téléphone l'écran n'est plus vide aux deux tiers (le bas du contenu passe la moitié de l'écran).
+      const c4 = await o.pg.evaluate(() => {
+        const g = document.querySelector('[data-espace-site-comptes]'); const grille = document.querySelector('[data-espace-site-grille]');
+        const rangs = g ? [...g.querySelectorAll('[data-espace-compte]')] : [];
+        return { n: rangs.length, v: rangs.map((x) => x.getAttribute('data-espace-compte-enligne')), sousGrille: !!(g && grille && g.getBoundingClientRect().top >= grille.getBoundingClientRect().bottom - 1),
+          bas: g ? Math.round(g.getBoundingClientRect().bottom) : (grille ? Math.round(grille.getBoundingClientRect().bottom) : 0), h: innerHeight,
+          cibles: rangs.map((x) => Math.round(x.getBoundingClientRect().height)) };
+      });
+      dire(c4.n === 3 && c4.v.every(nombreOuTiret) && c4.sousGrille && c4.cibles.every((h) => h >= 44) && (!tel || c4.bas >= c4.h * 0.5), `${v} · V4 « Mes comptes » sous les tuiles : 3 comptes, « en ligne » en nombre ou « — », plus de grand vide`, c4);
       await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o, `${W}-sombre-vinted`);
 
       // ── PLUS ──
@@ -98,7 +111,7 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
       await o.pg.waitForSelector('[data-v4-journee] [data-v4-gros]', { timeout: 25000 }).catch(() => {});
       await o.pg.waitForSelector('[data-v4-info="enligne"]', { timeout: 20000 }).catch(() => {});
       await o.pg.waitForTimeout(2500);
-      if (!tel) await o.pg.waitForSelector('[data-rpg-ajour], [data-rpg-carte-num]', { timeout: 15000 }).catch(() => {});
+      await o.pg.waitForSelector('[data-rpg-ajour], [data-rpg-carte-num]', { timeout: 15000 }).catch(() => {});
       const a = await o.pg.evaluate(({ coeur }) => {
         const r = (x) => { if (!x) return null; const q = x.getBoundingClientRect(); return { l: Math.round(q.left), r: Math.round(q.right), t: Math.round(q.top + scrollY), b: Math.round(q.bottom + scrollY) }; };
         const sites = document.querySelector('[data-v4-sites]');
@@ -106,28 +119,30 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
         const traces = el ? [...el.querySelectorAll('path')].map((p) => (p.getAttribute('d') || '').trim()) : null;
         const manque = (document.querySelector('[data-v4-manque]') || { getAttribute: () => '' }).getAttribute('data-v4-manque') || '';
         const pq = document.querySelector('[data-v4-manque-pourquoi]');
-        const aj = document.querySelector('[data-rpg-ajour] .rpg-photo');
-        const ajContenu = aj ? [...aj.querySelectorAll('*')].some((x) => { const q = x.getBoundingClientRect(); return q.width > 4 && q.height > 4; }) : null;
+        const aj = document.querySelector('[data-rpg-ajour]');
+        const ajLigne = aj ? (() => { const cs = getComputedStyle(aj); const q = aj.getBoundingClientRect(); const fond = /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) && cs.backgroundImage === 'none';
+          return { fond, h: Math.round(q.height), icone: !!aj.querySelector('svg'), carte: !!aj.closest('.rpg-carte') || aj.classList.contains('rpg-carte') }; })() : null;
         // l'alerte : la boîte qui se voit (son fond) — le premier descendant de [data-tb=alertes] qui a une largeur
         const al = document.querySelector('[data-tb="alertes"]');
         let barre = null; if (al) { for (const x of [al, ...al.querySelectorAll('*')]) { const cs = getComputedStyle(x); const q = x.getBoundingClientRect(); if (q.width > 40 && q.height > 20 && cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) { barre = x; break; } } }
         const g = document.querySelector('.n-v4-j-gauche'), d = document.querySelector('.n-v4-j-droite');
         const contenu = (c) => { if (!c) return null; const k = [...c.children].filter((x) => x.getBoundingClientRect().height > 0); return k.length ? Math.round(Math.max(...k.map((x) => x.getBoundingClientRect().bottom)) + scrollY) : null; };
-        return { sites: sites ? sites.getAttribute('data-v4-sites') : null, traces, coeur: traces ? traces.includes(coeur) : null, manque, pourquoi: !!pq, ajour: aj ? ajContenu : 'absente',
+        return { sites: sites ? sites.getAttribute('data-v4-sites') : null, traces, coeur: traces ? traces.includes(coeur) : null, manque, pourquoi: !!pq, ajour: ajLigne || 'absente',
           barre: r(barre), gros: r(document.querySelector('[data-v4-journee] [data-v4-gros]')), duo: r(document.querySelector('.n-v4-journee .n-v4-duo')), carte: r(document.querySelector('.n-v4-journee .rpg-carte')),
-          finG: (() => { const x = document.querySelector('.n-v4-j-gauche [data-v2-geste-jour]'); return x ? Math.round(x.getBoundingClientRect().bottom + scrollY) : contenu(g); })(), finD: (() => { const x = document.querySelector('.n-v4-j-droite [data-v2-bloc="ventes"]'); return x ? Math.round(x.getBoundingClientRect().bottom + scrollY) : contenu(d); })(), deuxCol: !!(g && d && getComputedStyle(g).display !== 'contents' && getComputedStyle(d).display !== 'contents') };
+          finG: (() => { const x = document.querySelector('.n-v4-j-gauche [data-v2-geste-jour]'); return x ? Math.round(x.getBoundingClientRect().bottom + scrollY) : contenu(g); })(), duoD: (() => { const x = document.querySelector('.n-v4-j-droite > .n-v4-duo'); return x ? Math.round(x.getBoundingClientRect().bottom + scrollY) : null; })(), labD: (() => { const x = document.querySelector('.n-v4-j-droite > .n-v4-lab-section'); return x ? Math.round(x.getBoundingClientRect().top + scrollY) : null; })(), deuxCol: !!(g && d && getComputedStyle(g).display !== 'contents' && getComputedStyle(d).display !== 'contents') };
       }, { coeur: COEUR });
       const nSites = a.sites ? a.sites.split(',').filter(Boolean).length : 0;
       dire(a.sites === null || nSites >= 2, `${v} · J1 « Ventes par site » seulement à partir de deux sites`, a.sites);
       dire(Array.isArray(a.traces) && a.traces.length > 0 && a.coeur === false, `${v} · J2 « En ligne » sans l'icône du cœur`, { coeur: a.coeur, n: a.traces && a.traces.length });
       const mots = a.manque ? a.manque.split(' · ').map((x) => x.trim().split(/\s+/).length) : [];
       dire(!a.manque || (!/pas lus?\b/i.test(a.manque) && mots.every((x) => x <= 6) && a.pourquoi), `${v} · J3 ce qui manque en 6 mots au plus, sans « pas lu », détail sous « Pourquoi ? »`, { manque: a.manque, pourquoi: a.pourquoi });
+      const j4 = a.ajour === 'absente' || (a.ajour.fond && a.ajour.h > 0 && a.ajour.h <= 40 && a.ajour.icone && !a.ajour.carte);
+      dire(j4, `${v} · J4 rien à retirer : « Retraits à jour » en une ligne discrète (coche + texte), pas une carte`, a.ajour);
+      if (a.ajour === 'absente') console.log('   (J4 : une vente à retirer occupe la carte — pas de « à jour » à juger ici)');
       if (!tel) {
-        dire(a.ajour === true || a.ajour === 'absente', `${v} · J4 « Retraits à jour » : la case d'image n'est pas vide`, a.ajour);
-        if (a.ajour === 'absente') console.log('   (J4 : une vente à retirer occupe la carte — pas de « à jour » à juger ici)');
         const bordD = a.duo ? a.duo.r : (a.carte ? a.carte.r : null), bordG = a.gros ? a.gros.l : (a.carte ? a.carte.l : null);
         dire(!!a.barre && bordG != null && bordD != null && Math.abs(a.barre.l - bordG) <= 2 && Math.abs(a.barre.r - bordD) <= 2, `${v} · J5 la barre d'alerte a les bords de la colonne du contenu`, { barre: a.barre, gauche: bordG, droite: bordD });
-        dire(a.deuxCol && a.finG != null && a.finD != null && Math.abs(a.finG - a.finD) <= 24, `${v} · J6 le bas des photos et le bas du bouton Imprimer alignés (≤ 24 px)`, { gauche: a.finG, droite: a.finD });
+        dire(a.deuxCol && a.duoD != null && a.labD != null && a.labD - a.duoD >= 0 && a.labD - a.duoD <= 32, `${v} · J6 « Dernières ventes » juste sous les cases du porte-monnaie (≤ 32 px, pas de bande vide)`, { cases: a.duoD, titre: a.labD, ecart: a.labD != null && a.duoD != null ? a.labD - a.duoD : null });
       }
       await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o, `${W}-sombre-aujourdhui`);
       await o.pg.evaluate((y) => window.scrollTo(0, y), tel ? 1100 : 700); await o.pg.waitForTimeout(500); await cap(o, `${W}-sombre-aujourdhui-bas`);
@@ -143,6 +158,16 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
         dire(g.grille === 1 && g.plus === 0, `${v} · P3 barre d'origine (sans « Plus ») : le ⊞ reste`, g);
         await o2.ctx.close().catch(() => {});
       }
+    }
+    // Captures en CLAIR (390) quand SHOTS est posé : le même préréglage, `vinted_dark` à false — rien n'y est jugé.
+    if (process.env.SHOTS && LARGEURS.includes(390)) {
+      const B = require('./_base-messages-stock.cjs');
+      const o3 = await P.ouvrir(nav, { W: 390, sombre: false, dsf: 2, b: J.base(), url: '/manifest.webmanifest', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(390) });
+      await aller(o3, 'espace_vinted', 4000); await cap(o3, '390-clair-vinted');
+      await aller(o3, 'journee', 5000); await o3.pg.waitForSelector('[data-rpg-ajour], [data-rpg-carte-num]', { timeout: 15000 }).catch(() => {});
+      await cap(o3, '390-clair-aujourdhui');
+      await o3.pg.evaluate(() => window.scrollTo(0, 1100)); await o3.pg.waitForTimeout(500); await cap(o3, '390-clair-aujourdhui-bas');
+      await o3.ctx.close().catch(() => {});
     }
   } finally {
     await nav.close().catch(() => {});

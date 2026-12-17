@@ -29249,7 +29249,7 @@ function useSourcesCarte(liveStats) {
 // chiffres (`valeurChiffre`, sources `useSourcesCarte`), posée pour CE site — « À envoyer » (Ventes) et « Annonces en ligne »
 // (Vinted seul) — et la part Vinted des non-lus de la coque (`msgVinted`, la même que la pastille). Une rubrique qu'aucune
 // source ne compte pour ce site reste sans nombre ; une source qui n'a pas répondu ⇒ `null` (« — »). Aucune règle neuve.
-function EspaceSiteApp({ site, onAller, msgVinted = null }) {
+function EspaceSiteApp({ site, onAller, msgVinted = null, comptesVinted = null, ecarte = null, onComptes = null }) {
   const live = React.useContext(LiveStatsCarte);
   const S = useSourcesCarte(live);
   const compteurs = React.useMemo(() => {
@@ -29263,7 +29263,17 @@ function EspaceSiteApp({ site, onAller, msgVinted = null }) {
     if (site === 'vinted') out.messages = Number.isFinite(msgVinted) ? msgVinted : null;
     return out;
   }, [S, site, msgVinted]);
-  return <EspaceSite site={site} onAller={onAller} compteurs={compteurs}/>;
+  // (17 déc., revue 2) « Mes comptes » sous les tuiles : les comptes Vinted des totaux, leurs articles en ligne déjà lus par la
+  // coque (`annEnLigne`, la source de la carte « En ligne ») ; un compte pas encore lu ⇒ null ⇒ « — ». Aucune lecture neuve.
+  const comptes = React.useMemo(() => {
+    if (site !== 'vinted' || !Array.isArray(comptesVinted)) return undefined;
+    const enL = (live && live.annEnLigne) || {};
+    const noms = load('vinted_account_labels', {}) || {};
+    return comptesVinted.filter((a) => a && a.vinted_user_id != null && !(ecarte && ecarte(String(a.vinted_user_id))))
+      .map((a) => { const uid = String(a.vinted_user_id); const n = enL[uid];
+        return { uid, nom: noms[uid] || a.login || `#${uid}`, n: Number.isFinite(n) ? n : null }; });
+  }, [site, comptesVinted, ecarte, live]);
+  return <EspaceSite site={site} onAller={onAller} compteurs={compteurs} comptes={comptes} onComptes={onComptes}/>;
 }
 // (9 déc., onglets-au-choix) Les outils du choix de la barre (src/ongletsChoix.js) : le chemin des réglages synchronisés.
 const OUTILS_ONGLETS = { load, save, onCloudReady, cle: CLE_ONGLETS };
@@ -37709,7 +37719,7 @@ function AppCoeur() {
         {tab==='stockvinted'&&<GardeEcran nom="stockvinted"><StockVinted stockVinted={stockVinted} setStockVinted={setStockVinted} garageGrid={garageGrid} invoices={invoices}/></GardeEcran>}
         {/* (9 déc., onglets-au-choix) L'onglet « eBay » de la barre au choix : l'espace eBay s'il existe (branche claude/espace-ebay),
             sinon il retombe sur Ventes · eBay (l'ancien chemin plat_ebay) — jamais un écran blanc (src/onglets/EspaceEbayChoix.jsx). */}
-        {/^espace_(vinted|leboncoin|vestiaire)$/.test(tab)&&<GardeEcran nom={tab}><Suspense fallback={<Squelette ecran="ventes"/>}><EspaceSiteApp site={tab.slice(7)} msgVinted={vintedMsgVivant} onAller={(ou)=>{ annoncerSiteEnCours(tab.slice(7)); if(ou.vue) setTab(ou.vue); else allerSection('plat_'+tab.slice(7), ou.section); }}/></Suspense></GardeEcran>}
+        {/^espace_(vinted|leboncoin|vestiaire)$/.test(tab)&&<GardeEcran nom={tab}><Suspense fallback={<Squelette ecran="ventes"/>}><EspaceSiteApp site={tab.slice(7)} msgVinted={vintedMsgVivant} comptesVinted={accountsLoaded && !baseKO ? vintedAccounts : null} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onComptes={() => setTab('vintedaccounts')} onAller={(ou)=>{ annoncerSiteEnCours(tab.slice(7)); if(ou.vue) setTab(ou.vue); else allerSection('plat_'+tab.slice(7), ou.section); }}/></Suspense></GardeEcran>}
         {tab==='espace_ebay'&&<GardeEcran nom="espace_ebay"><EspaceEbayChoix repli={repliEspaceEbay} attente={<Squelette ecran="ventes"/>} setTab={setTab} onNav={setTab} headers={enTeteSession} ordi={ordi}/></GardeEcran>}
         {tab==='communaute'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="communaute"><Suspense fallback={<Squelette ecran="communaute"/>}><Communaute sombre={C===THEMES.dark} headers={enTeteSession} prenom={String(load('vrm_prenom','')||'').trim()} FermeAuRetour={FermeAuRetour} aide={ordi?null:<PhraseEcran cle="communaute"/>}/></Suspense></GardeEcran></div>}
         {/* (5 nov.) E-mails : les liens « Voir dans VRM » passent par `vrm:aller` (un chemin `?tab=…&cible=…`, src/cibleNotif.js). */}

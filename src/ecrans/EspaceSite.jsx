@@ -10,10 +10,14 @@
 // chiffres et la part Vinted des non-lus) — « — » quand la source existe mais n'a pas répondu, rien quand aucune source ne
 // compte cette rubrique sur ce site (jamais un 0 inventé, CLAUDE.md §5). À l'ordinateur le titre est posé par la page
 // (`ECRANS_TITRE_PAGE_ORDI`, App.jsx) : l'île de la loupe et de la cloche s'aligne sur lui, plus sur la première rangée.
+// (17 déc., revue 2 — « deux tiers d'écran vides sous les tuiles ») Sous les tuiles, « Mes comptes » : une rangée par compte
+// du site (ceux des totaux, les comptes écartés n'y sont pas), avec ses articles en ligne lus par la coque (`annEnLigne`, la
+// MÊME source que la carte « En ligne ») — « — » quand ce compte n'a pas encore été lu. Aucune lecture neuve chez le site.
+// Toucher une rangée ouvre « Mes comptes ». `comptes` : undefined ⇒ rien (site sans comptes connus de VRM).
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, nombre } from '../i18n/index.js';
-import { Page } from '../natif/index.js';
+import { Page, Groupe, Rangee } from '../natif/index.js';
 import { GrilleMenu } from '../natif/GrilleMenu.jsx';
 import { IconeV3 } from '../natif/v3.jsx';
 import '../natif/v4-menu.css';   // les tuiles de « Plus » (chargée avec ce morceau, à la demande : rien au démarrage)
@@ -36,7 +40,7 @@ export function texteCompteur(c) {
   return nombre(n) + (typeof c === 'object' && c.partiel ? '+' : '');
 }
 
-export default function EspaceSite({ site, onAller, compteurs = null }) {
+export default function EspaceSite({ site, onAller, compteurs = null, comptes = undefined, onComptes = null }) {
   const l = RUBRIQUES_SITE[site] || [];
   const tuiles = l.map(([cle, icone, ou]) => {
     const c = compteurs ? compteurs[cle] : undefined;
@@ -50,6 +54,15 @@ export default function EspaceSite({ site, onAller, compteurs = null }) {
       <div className="n-menu n-menu-v4 n-espace-site" data-espace-site-rubriques={site}>
         <GrilleMenu tuiles={tuiles} attrs={{ 'data-espace-site-grille': site }}/>
       </div>
+      {Array.isArray(comptes) && comptes.length ? (
+        <Groupe titre={tr('onglets.espace.comptes')} attrs={{ 'data-espace-site-comptes': site }}>
+          {comptes.map((c) => {
+            const v = texteCompteur(c.n);
+            return <Rangee key={c.uid} titre={c.nom} valeur={v} onClick={onComptes || null}
+              attrs={{ 'data-espace-compte': c.uid, 'data-espace-compte-enligne': v, 'aria-label': `${c.nom} · ${tr('onglets.espace.comptesEnLigne', { n: v })}` }}/>;
+          })}
+        </Groupe>
+      ) : null}
     </Page>
   );
 }

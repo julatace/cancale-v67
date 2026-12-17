@@ -28,5 +28,7 @@ export default {
   "onglets.espace.achats": "Acquisti",
   "onglets.espace.messages": "Messaggi",
   "onglets.espace.favoris": "Preferiti",
-  "onglets.espace.republier": "Ripubblica"
+  "onglets.espace.republier": "Ripubblica",
+  "onglets.espace.comptes": "I miei account · online",
+  "onglets.espace.comptesEnLigne": "{n} online"
 };
