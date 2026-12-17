@@ -123,5 +123,15 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   dit(/espace_\(vinted\|leboncoin\|vestiaire\)[^\n]*<SiteARelier/.test(app) && /tab==='espace_ebay'[^\n]*<SiteARelier site="ebay"/.test(app), 'M5f l’onglet d’un site pas relié montre « Relier » (les 4 sites)');
   dit(/\/api\/ebay/.test(ms) && /authurl/.test(ms), 'M5g eBay « Relier » ouvre la connexion officielle (comme Réglages)');
   dit(!/role="switch"/.test(ms), 'M5h aucun interrupteur écrit à la main');
+  // ── M6. UN seul endroit pour relier (audit UX du 17 déc. : « Relier un compte » menait à Mes comptes, Vinted d'abord)
+  const vides = { 'src/natif/TableauTravail.jsx': /data-tt-relier/, 'src/natif/ecrans/Aujourdhui.jsx': /'data-v4-vide': 'sans-compte'/, 'src/ecrans/Compta.jsx': /'data-v4-vide': 'sans-compte'/, 'src/ecrans/Comptabilite.jsx': /data-colis-relier/, 'src/ecrans/Stock.jsx': /commun\.relierCompte/ };
+  const malVides = Object.entries(vides).filter(([f, re]) => { const t = sansCommentaires(lire(f)); return t.split('\n').filter((l) => re.test(l) || /relierCompte/.test(l)).some((l) => /vintedaccounts/.test(l)) || !/messites/.test(t); }).map(([f]) => f);
+  dit(!malVides.length, 'M6 « Relier un compte » des écrans vides ouvre « Mes sites » (plus Mes comptes Vinted)', malVides);
+  const reg = sansCommentaires(lire('src/ecrans/Reglages.jsx')); const cat = sansCommentaires(lire('src/parametres/categories.js'));
+  dit(/id:'messites'[^\n]*setTab\('messites'\)/.test(reg) && /items: \['messites'/.test(cat), 'M6b Réglages : « Mes sites » en tête de « Plateformes et comptes »');
+  const eb = sansCommentaires(lire('src/brancher/etatBrancher.js'));
+  dit(/f\.sites/.test(eb) && /'aucun-' \+ site/.test(eb), 'M6c Extension : « aucun compte » nomme SES sites (jamais « Ouvre Vinted » à qui ne vend pas sur Vinted)');
+  const dm = lire('src/parcoursNouveau/Demarrage.jsx') || '';   // (un « /* » dans une adresse fausse la coupe des commentaires de ce fichier)
+  dit(/data-dm-ext-besoin/.test(dm) && /SITES_AVEC_EXTENSION = \['vinted', 'leboncoin', 'vestiaire'\]/.test(dm), 'M6d parcours : l’étape Extension nomme les sites cochés qui en ont besoin');
   fin();
 })().catch((e) => { dit(false, 'l’audit a pu tourner', e && e.stack || e); fin(); });

@@ -41,7 +41,7 @@ export const CATEGORIES = [
     { id: 'supprimer', items: ['fermer'] },
   ] },
   { id: 'plateformes', ic: 'grid', groupes: [
-    { id: 'comptes', items: ['liens', 'mes-plateformes', 'ebay', 'historique'] },
+    { id: 'comptes', items: ['messites', 'liens', 'mes-plateformes', 'ebay', 'historique'] },   // (17 déc.) « Mes sites » en tête
     { id: 'lectures', titre: 'parametres.g.lectures', items: ['adresse-vrm', 'ventes-email', 'adresses', 'sms-colis', 'import'] },
   ] },
   { id: 'extension', ic: 'spark', groupes: [

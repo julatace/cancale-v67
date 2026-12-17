@@ -1284,7 +1284,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
         {lecture === undefined && <div className="vrm-s2d-resume-l" data-stock-resume-attente="" style={{ minHeight: 'calc(3 * 1.45em)' }}>{tr('stock.jeLisAnnonces')}</div>}
         {/* (11 nov., états vides) Aucun compte Vinted relié (liste LUE et vide) : le geste qui remplit le Stock. */}
         {comptesLus && Array.isArray(accounts) && accounts.length === 0 && lecture !== undefined && !(sitesStock && !sitesStock.includes('vinted')) && <div data-stock-sans-compte="" style={{ marginTop: 10 }}>
-          <Bouton variante="primaire" icone="link" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }}>{tr('commun.relierCompte')}</Bouton>
+          <Bouton variante="primaire" icone="link" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=messites' })); } catch (_) {} }}>{tr('commun.relierCompte')}</Bouton>
         </div>}
         {lecture && !aa.su && <div className="vrm-s2d-resume-l" data-stock-passu="">{tr('stock.annoncesLues')}{manqueTxt ? ` (${manqueTxt})` : ''}{tr('stock.rienPerduOuvre')} {NAV.dans}.</div>}
         {/* (9 nov., lot AI — Julien : « ça fait très moche ») UNE ligne courte (rangées · à ranger, et le

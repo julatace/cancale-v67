@@ -2577,6 +2577,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // dit en UNE phrase ce que fait le réglage. Les `id` et les attributs `data-*` ne bougent
     // pas (bancs, recherche) ; seuls les titres, l'ordre et les phrases changent.
     { id:'comptes', titre:tr('reglages.groupe.comptes'), items:[
+      // (17 déc., brancher-sites) « Mes sites » EN TÊTE : chaque site, son état, SON geste — le même endroit que le Menu, les premiers pas et les écrans vides.
+      { id:'messites', type:'nav', ic:'sites', lib:tr('ms.titre'), desc:tr('ms.pp'), data:{ 'data-reglage-mes-sites':'', 'data-ms-entree':'reglages' }, onClick:()=>setTab('messites') },
       // (8 nov.) « Tout va bien ? » EN HAUT : chaque compte relu ou bloqué, chaque appareil et sa version (src/ToutVaBien.jsx).
       { id:'toutvabien', type:'panneau', ic:'heart', lib:tr('reglages.toutvabien.lib'), desc:tr('reglages.toutvabien.desc'), data:{ 'data-reglage-toutvabien':'' }, el:<><ARegler onglet="sante" Icon={Icon}/><ToutVaBien onComptes={()=>setTab('vintedaccounts')}/><VeilleJournee/></> },
       // (11 nov., lot sante-donnees) Tout ce qui cloche dans tes données, le plus grave d'abord, un bouton par ligne (src/SanteDonnees.jsx).

@@ -853,7 +853,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           {/* (12 déc., premier-contact — revue) Avec « Bien démarrer » au-dessus, le titre et la ligne de l'état vide redisaient
               « Relie ton premier compte » : il ne reste que LE plein. Sans la liste (fermée par sa croix), l'état vide entier. */}
           <VideV4 titre={haut ? null : tr('v4.vide.compte.titre')} ligne={haut ? '' : tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
-            onClick={onNav ? () => onNav('vintedaccounts') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
+            onClick={onNav ? () => onNav('messites') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
         </div>
       </Page>
     );
@@ -973,7 +973,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           {haut ? <Colonne pleine>{haut}</Colonne> : null}
           <Colonne pleine>
             <VideV4 titre={haut ? null : tr('v4.vide.compte.titre')} ligne={haut ? '' : tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
-              onClick={onNav ? () => onNav('vintedaccounts') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
+              onClick={onNav ? () => onNav('messites') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
           </Colonne>
         </Colonnes>
       </Page>

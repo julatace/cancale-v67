@@ -84,7 +84,8 @@ export function faireGesteSite(x, g, relire) {
   if (g.geste === 'relier-ebay') return relierEbay();
   if (g.geste === 'ouvrir') { try { window.open(LIENS_MES_SITES[x.site], '_blank', 'noopener'); } catch (_) {} return undefined; }
   if (g.geste === 'extension') return aller('?tab=extension');
-  if (g.geste === 'comptes') return aller(x.site === 'ebay' ? '?tab=settings&reglage=ebay' : '?tab=vintedaccounts');
+  // Relié : l'ESPACE du site (ses cases : ventes, messages, annonces…) — l'entrée de navigation de chaque site, Leboncoin et Vestiaire compris.
+  if (g.geste === 'comptes') return aller('?tab=espace_' + x.site);
   if (g.geste === 'relire') return relire && relire();
   return undefined;
 }
