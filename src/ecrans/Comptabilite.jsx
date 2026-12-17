@@ -22794,7 +22794,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (only !== 'achats') return undefined;   // Achats seul (le budget des autres écrans ne la charge pas)
     try { Promise.resolve(MeilleuresSources.precharger ? MeilleuresSources.precharger() : null).then(f, f); } catch (_) { f(); }
     return () => { vivant = false; }; }, [only]);
-  const apresListePretIci = baseKO || achatsVidePur || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && ((msPublie && (msCharge || only !== 'achats')) || !dansPlateforme) && (!vitrineAchats || modeRetraits || vitrineMontee || (vitrineArrivee && retraitsVitrineLus)));   // (8 déc.) la vitrine v3 posée (`vitrineMontee`) ; sinon cases-fixes : `vitrineArrivee`
+  const apresListePretIci = baseKO || achatsVidePur || !!(buys && buys.error) || (!!buys && Array.isArray(buys.items) && ((msPublie && (msCharge || only !== 'achats')) || !dansPlateforme) && (!vitrineAchats || modeRetraits || vitrineMontee));   // (8 déc.) la vitrine v3 posée (`vitrineMontee`)
+  // (17 déc., chiffres-alignes — onglets-v3 achats 1512, CLS 0,12 en CI) Plus de « vitrine arrivée + colis à retirer lus » à la place
+  // de « vitrine POSÉE » : en vitrine, la liste est montée dès que les achats sont lus (`lignesP`), donc ce second chemin passait
+  // TOUJOURS avant elle. Sous charge (CI, 3 bancs à la fois) les colis à retirer tombaient sur leur filet de 8 s : les blocs d'après
+  // la liste arrivaient sous une vitrine encore en attente (582 px), puis sa grille posée (2 664 px) les poussait hors de l'écran —
+  // mesuré par un ResizeObserver sur `.vrm-achats` (5 rouges sur 7, sur main comme sur la branche). La vitrine se dit posée quand sa
+  // grille est à sa hauteur finale, au plus 15 s (src/natif/ecrans/AchatsVitrine.jsx) : les blocs ne restent jamais absents.
   // (9 déc.) Une RELECTURE des achats (buys repassé « en cours ») n'est pas un « pas su » : ce qui était posé sous la liste reste,
   // le temps de CET écran monté (avant : les blocs d'après la liste tombaient à 0 vers 11 s à l'ordinateur, layout-shift 0,54,
   // banc onglets-v3 achats 1512). Un nouvel écran repart de « pas prêt ».
