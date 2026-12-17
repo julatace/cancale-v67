@@ -38,9 +38,14 @@ function logo(ctx, site, x, y, t, couleur) {
   }
   ctx.restore(); return w;
 }
+// (17 déc., retour du coordinateur : « 1124,50 € » sans espace) L'app groupe les milliers par une espace FINE (U+202F,
+// src/format.js) : dans le canvas elle ne se voit plus à 64 px. Sur l'image, chaque espace fine devient une espace
+// insécable PLEINE (U+00A0) : même texte, même règle, l'espace se voit (« 1 124,50 € », « 56 % »).
+export const pourImage = (t) => String(t == null ? '' : t).replace(/[\u202f\u2009]/g, '\u00a0');
 function texte(ctx, t, x, y, { taille = 32, poids = 500, couleur, align = 'left', max = 0 } = {}) {
   ctx.font = `${poids} ${taille}px ${POLICE}`; ctx.fillStyle = couleur; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
-  let s = String(t || '');
+  let s = pourImage(t);
+  if (ctx.__vrmTextes) ctx.__vrmTextes.push(s);
   if (max > 0) while (s.length > 1 && ctx.measureText(s).width > max) s = s.slice(0, -2) + '…';
   ctx.fillText(s, x, y); return ctx.measureText(s).width;
 }
@@ -51,6 +56,7 @@ export function dessinerPartage(canvas, D, T, fmt, { sombre = false } = {}) {
   const P = sombre ? PALETTES.sombre : PALETTES.clair;
   canvas.width = LARGEUR; canvas.height = HAUTEUR;
   const ctx = canvas.getContext('2d');
+  ctx.__vrmTextes = [];
   ctx.fillStyle = P.fond; ctx.fillRect(0, 0, LARGEUR, HAUTEUR);
   const M = 72, W = LARGEUR - 2 * M;
   rond(ctx, M - 24, M - 24, W + 48, HAUTEUR - 2 * M + 48, 44); ctx.fillStyle = P.carte; ctx.fill();
@@ -106,6 +112,7 @@ export function dessinerPartage(canvas, D, T, fmt, { sombre = false } = {}) {
   }
   // Le pied : le site de VRM, rien d'autre (aucun pseudo, aucun compte).
   texte(ctx, T.pied, LARGEUR / 2, HAUTEUR - M - 16, { taille: 26, poids: 600, couleur: P.encre2, align: 'center' });
+  canvas.textesDessines = ctx.__vrmTextes.slice();   // ce qui est ÉCRIT sur l'image (le banc le lit)
   return canvas;
 }
 

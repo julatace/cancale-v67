@@ -78,6 +78,7 @@ const MESURE = () => {
   const F = document.querySelector('[data-partage]');
   r.etat = F ? F.getAttribute('data-partage') : '';
   const Z = document.querySelector('.n-partage');
+  try { r.textes = Z ? JSON.parse(Z.getAttribute('data-partage-textes') || 'null') : null; } catch (_) { r.textes = null; }
   r.d = Z ? { mode: Z.getAttribute('data-partage-mode'), vendu: Z.getAttribute('data-partage-vendu'), n: Z.getAttribute('data-partage-n'), benef: Z.getAttribute('data-partage-benef'), sites: Z.getAttribute('data-partage-sites') } : null;
   const I = document.querySelector('[data-partage-image]');
   r.image = I ? { w: I.naturalWidth, h: I.naturalHeight, ok: I.complete } : null;
@@ -93,6 +94,16 @@ const PIXELS = async () => {
     if (mx - mn > 40) { colores++; if (r > 150 && r - b > 60 && g < r) chauds++; } if (mx < 60 || mn > 230) encre++; }
   return { chauds, colores, encre, png: c.toDataURL('image/png') };
 };
+// (17 déc., retour du coordinateur : « 1124,50 € » sans espace) Ce qui est ÉCRIT sur l'image : chaque montant et chaque
+// pourcentage par la fonction de l'app (milliers groupés), l'espace VISIBLE (U+00A0 ; l'espace fine U+202F disparaît à 64 px).
+const NB = '\u00a0';
+function chiffresImage(r, ou, quoi, attendus) {
+  const t = Array.isArray(r.textes) ? r.textes : null;
+  const nombres = t ? t.filter((x) => /[€%]/.test(x)) : [];
+  const fautes = nombres.filter((x) => /\d{4}/.test(x) || /[\u202f\u2009]/.test(x) || /\d \d{3}(?!\d)/.test(x));
+  const manquent = t ? attendus.filter((a) => !t.some((x) => x.includes(a))) : attendus;
+  dit(t && nombres.length > 0 && fautes.length === 0 && manquent.length === 0, `F ${ou} : ${quoi} — chaque nombre de l’image formaté par l’app, milliers groupés par une espace visible`, { fautes: fautes.slice(0, 4), manquent, vus: nombres.slice(0, 6) });
+}
 const TEL = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
 const ORDI = { viewport: { width: 1512, height: 900 } };
 async function ouvrir(nav, opts, q) {
@@ -129,6 +140,7 @@ const design = (r, ou, quoi) => {
         const px = await pg.evaluate(PIXELS);
         dit(px && px.chauds === 0, `I ${ou} : l'image — aucune couleur chaude (ni orange ni rouge)`, px && { chauds: px.chauds, colores: px.colores });
         enregistrer(px && px.png, `image-montants-${suf}.png`);
+        chiffresImage(r, ou, 'montants', ['4' + NB + '230,00' + NB + '€', '1' + NB + '124,50' + NB + '€', '2' + NB + '200,00' + NB + '€', '56' + NB + '%']);
         design(r, ou, 'la feuille');
         await pg.screenshot({ path: path.join(SHOTS, `feuille-${suf}.png`) });
         await toucher(pg, '[data-partage-choix="pourcents"]');
@@ -139,6 +151,7 @@ const design = (r, ou, quoi) => {
         const pxP = await pg.evaluate(PIXELS);
         dit(pxP && px && pxP.png !== px.png, `P ${ou} : l'image change avec le choix`);
         enregistrer(pxP && pxP.png, `image-pourcents-${suf}.png`);
+        chiffresImage(rP, ou, 'pourcentages', ['29' + NB + '%', '56' + NB + '%']);
         await pg.screenshot({ path: path.join(SHOTS, `feuille-pourcents-${suf}.png`) });
         await toucher(pg, '[data-partage-envoyer]');
         const parts = await pg.evaluate(() => window.__partages.slice());
@@ -155,6 +168,7 @@ const design = (r, ou, quoi) => {
         const r = await pg.evaluate(MESURE);
         dit(r.d && r.d.benef === '' && r.d.sites === '' && r.d.vendu === '128499990', `X ${ou} : pire cas — bénéfice pas su ⇒ « — » ; un site pas lu ⇒ aucune part ; gros montant entier`, r.d);
         const px = await pg.evaluate(PIXELS); enregistrer(px && px.png, `image-pire-${suf}.png`);
+        chiffresImage(r, ou, 'pire cas', ['1' + NB + '284' + NB + '999,90' + NB + '€']);
         dit(px && px.chauds === 0, `X ${ou} : pire cas — l'image reste neutre`);
         design(r, ou, 'pire cas');
         await ctx.close(); }
