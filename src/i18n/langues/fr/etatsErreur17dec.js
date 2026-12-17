@@ -12,4 +12,7 @@ export default {
   "ee.liste.pasLue": "Liste pas lue pour l’instant (voir plus haut).",
   "ee.delai.pasLu": "Délai de paiement : — · pas lu",
   "v4g.raison.base": "pas lu : la base ne répond pas",
+  "ee.panne.titre": "Données injoignables",
+  "ee.panne.rienPerdu": "Rien n’est perdu.",
+  "ee.panne.reprise": "Ça reprend seul à {h}.",
 };

@@ -205,7 +205,7 @@ export const ETATS_VERSION = ['nouvelle', 'meme', 'horsligne'];
 export function messageMaj(etat, horsLigne) {
   // (17 déc., etats-erreur — audit F13) Hors ligne, aucune nouvelle version n'est en cause : « Pas de connexion », jamais
   // « Mettre à jour VRM » (ce titre n'est dit que pour 'nouvelle'). Le bouton relit la page quand le réseau revient.
-  if (horsLigne || etat === 'horsligne') return { etat: 'horsligne', titre: 'maj.horsLigne.titre', texte: 'maj.texteHorsLigne', bouton: 'maj.horsLigne.bouton' };
+  if (horsLigne || etat === 'horsligne') return { etat: 'horsligne', titre: 'maj.horsLigne.titre', texte: 'maj.horsLigne.court', pourquoi: 'maj.texteHorsLigne', bouton: 'maj.horsLigne.bouton' };
   if (etat === 'nouvelle') return { etat, titre: 'maj.titre', texte: 'maj.texte', bouton: 'maj.bouton' };
   return { etat: etat === 'meme' ? 'meme' : 'inconnu', titre: 'maj.ecran.titre', texte: etat === 'meme' ? 'maj.ecran.texteMeme' : 'maj.ecran.texte', bouton: 'maj.ecran.bouton' };
 }

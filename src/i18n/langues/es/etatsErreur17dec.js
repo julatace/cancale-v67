@@ -12,4 +12,7 @@ export default {
   "ee.liste.pasLue": "Lista sin leer por ahora (ver arriba).",
   "ee.delai.pasLu": "Plazo de pago: — · sin leer",
   "v4g.raison.base": "sin leer: la base no responde",
+  "ee.panne.titre": "Datos inaccesibles",
+  "ee.panne.rienPerdu": "No se ha perdido nada.",
+  "ee.panne.reprise": "Se reanuda solo a las {h}.",
 };

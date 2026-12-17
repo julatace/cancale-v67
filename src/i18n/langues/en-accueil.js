@@ -18,6 +18,8 @@ export default {
   "maj.texteHorsLigne": "This part of the app isn’t on this phone yet. Reconnect to the Internet, then tap “Try again”.",
   "maj.horsLigne.titre": "No connection",   // (17 déc., audit F13) hors ligne : jamais « Mettre à jour VRM »
   "maj.horsLigne.bouton": "Try again",
+  "maj.horsLigne.court": "Reconnect, then try again.",   // (17 déc.) une phrase visible (§7) ; le détail sous « Pourquoi ? »
+  "maj.pourquoi": "Why?",
   "maj.bouton": "Update",
   "maj.ecran.titre": "This screen didn’t load",
   "maj.ecran.texteMeme": "Your VRM is up to date. Reload to open it; your data stays as it is.",

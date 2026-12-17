@@ -18,6 +18,8 @@ export default {
   "maj.texteHorsLigne": "Questa parte dell’app non è ancora su questo telefono. Ricollegati a Internet, poi tocca «Riprova».",
   "maj.horsLigne.titre": "Nessuna connessione",   // (17 déc., audit F13) hors ligne : jamais « Mettre à jour VRM »
   "maj.horsLigne.bouton": "Riprova",
+  "maj.horsLigne.court": "Ricollegati, poi riprova.",   // (17 déc.) une phrase visible (§7) ; le détail sous « Pourquoi ? »
+  "maj.pourquoi": "Perché?",
   "maj.bouton": "Aggiorna",
   "maj.ecran.titre": "Questa schermata non si è caricata",
   "maj.ecran.texteMeme": "Il tuo VRM è aggiornato. Ricarica per aprirla; i tuoi dati restano come sono.",

@@ -12,4 +12,7 @@ export default {
   "ee.liste.pasLue": "Elenco non letto per ora (vedi sopra).",
   "ee.delai.pasLu": "Tempo di pagamento: — · non letto",
   "v4g.raison.base": "non letto: il database non risponde",
+  "ee.panne.titre": "Dati irraggiungibili",
+  "ee.panne.rienPerdu": "Non si è perso nulla.",
+  "ee.panne.reprise": "Riprende da solo alle {h}.",
 };

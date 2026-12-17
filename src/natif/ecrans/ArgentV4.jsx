@@ -155,7 +155,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
           </div>
           <div className="n-v4a-b-graphe" data-arg-graphe-rien={G && (G.pasPublie || G.n === 0) ? '' : undefined}>
             {recuFondu && recuLigneR ? <span hidden {...recuLigneR.attrs} aria-label={undefined} data-arg-recu-fondu=""/> : null}
-            {baseKO && !(G && G.points) ? <div className={cx('n-v4a-gr', 'is-' + (V ? V.mode : 'mois'))} data-arg-graphe-base=""><div className="n-v4a-gr-tete"><p className="n-v4-lab">{V ? tr('v4g.venduEn', { p: V.periode }) : ''}</p></div><p className="n-v4-lab" style={{ margin: '12px 0 0' }}><b aria-hidden="true">—</b>{' '}{tr('ee.liste.pasLue')}</p></div> :
+            {baseKO && !(G && G.points) ? <div data-arg-graphe-base=""><p className="n-v4-lab">{V ? tr('v4g.venduEn', { p: V.periode }) : ''}</p><p className="n-v4-lab" style={{ margin: '6px 0 0' }}><b aria-hidden="true">—</b>{' '}{tr('ee.liste.pasLue')}</p></div> :
             <GrapheLazy mode={V ? V.mode : 'mois'} titre={V ? tr('v4g.venduEn', { p: V.periode }) : ''} points={G ? G.points : null} courbe={G ? G.courbe : null}
               suite={vsFondu} total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.pasPublie ? tr('v4g.pasPublie') : G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>}
           </div>

@@ -12,4 +12,7 @@ export default {
   "ee.liste.pasLue": "List not read for now (see above).",
   "ee.delai.pasLu": "Payment delay: — · not read",
   "v4g.raison.base": "not read: the database isn’t answering",
+  "ee.panne.titre": "Data unreachable",
+  "ee.panne.rienPerdu": "Nothing is lost.",
+  "ee.panne.reprise": "It resumes on its own at {h}.",
 };

@@ -144,11 +144,13 @@ const sonde = (pg) => pg.evaluate(() => {
   const gestes = [...main.querySelectorAll('button, a[href], [role="button"]')].filter((e) => vis(e) && horsNav(e) && (e.innerText || e.getAttribute('aria-label') || '').trim().length > 1);
   const panne = [...document.querySelectorAll('div')].filter((d) => vis(d) && /^Je n'arrive pas à joindre tes données/.test((d.innerText || '').trim()) && d.children.length === 0 || (vis(d) && d.style && /^Je n'arrive pas à joindre tes données/.test(d.textContent || '') && d.childElementCount === 0)).length;
   const blocsPanne = [...document.querySelectorAll('div')].filter((d) => d.firstChild && d.firstChild.nodeType === 3 && /^Je n'arrive pas à joindre tes données/.test(d.textContent || '') && vis(d)).length;
+  // (17 déc., etats-erreur) Le bloc de panne jugé sur son repère (§6.4), plus sur son titre (devenu « Données injoignables »).
+  const blocsRepere = [...document.querySelectorAll('[data-base-injoignable]')].filter((d) => vis(d) && !(d.parentElement && d.parentElement.closest('[data-base-injoignable]'))).length;
   return {
     texte: texte.slice(0, 4000), long: texte.length,
     gestes: gestes.length, gestesNoms: gestes.slice(0, 6).map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 30)),
     garde: !!document.querySelector('[data-garde-ecran]'),
-    blocsPanne: Math.max(panne, blocsPanne),
+    blocsPanne: Math.max(panne, blocsPanne, blocsRepere),
     copie: [...document.querySelectorAll('[data-copie-pas-relu]')].filter(vis).map((e) => e.textContent.trim()),
     // (17 déc., etats-erreur — audit F13) La ligne du hors-ligne, jugée sur ses `data-*` (§6.4), pas sur son mot : la ligne
     // d'un écran dédié (`data-hors-ligne-ligne`), celle de la coque (« Hors ligne · vu à », `data-gestes-hl="hors"`), ou la

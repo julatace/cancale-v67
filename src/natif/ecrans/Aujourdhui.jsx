@@ -488,7 +488,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   const proprio = (() => { try { return localStorage.getItem('vrm_local_owner') || ''; } catch (_) { return ''; } })();
   if (lignesVLues.length) LIGNES_V_VUES = { proprio, lignes: lignesVLues };
   const lignesV = lignesVLues.length ? lignesVLues : tenirPlace && LIGNES_V_VUES && LIGNES_V_VUES.proprio === proprio ? LIGNES_V_VUES.lignes : [];
-  const ventesAttente = tenirPlace && !lignesV.length && (!ventes || ventes.etat === 'encours' || ventes.etat === undefined);
+  // (17 déc., etats-erreur) Base injoignable : les dernières ventes ne viendront pas — pas de quatre cases d'attente pour toujours.
+  const ventesAttente = !baseKOJ && tenirPlace && !lignesV.length && (!ventes || ventes.etat === 'encours' || ventes.etat === undefined);
   const ventesArrivent = useArrive(lignesV.length > 0, 'journee-ventes');   // (24 nov., « sans latence ») déjà connues au montage ⇒ là d'un coup
   // « Argent à venir » : seulement s'il est lu ET qu'il y en a (« 0 € à venir » n'apprend rien).
   const aVenirLu = !!aVenir && aVenir.valeur != null && aVenir.valeur > 0;
@@ -931,7 +932,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           <GrandChiffre libelle={V && V.partiel ? tr('v4.vendu.semaineMoins') : tr('v4.vendu.semaine')} valeur={valeurV} unite={uV}
             sous={nbV != null ? tr('v4.ventes', { n: nbV }) : ''} ecart={ecart}
             attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': 'semaine', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '' }}/>
-          <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>
+          {/* (17 déc., etats-erreur) Base injoignable et rien de lu : pas de graphique vide (un grand trou noir sous « — »). */}
+          {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>}
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
             attrs={{ 'data-v2-geste-jour': 'qr', 'data-v2-qr': String(envoisQr.length), 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': '1', 'aria-label': tr('envoiQr.montrer') + ' · ' + tr('envoiQr.rien', { n: envoisQr.length }) }}>
@@ -947,14 +949,14 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
             { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
           ]}/>
-          <Lab>{tr('v2.dv.titre')}</Lab>
+          {baseKOJ && !v4.length ? null : <><Lab>{tr('v2.dv.titre')}</Lab>
           <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>
             {v4.map((l, k) => (
               <CaseInventaire key={l.cle} i={k} arrive={false} onClick={l.ouvrir || onVentes || undefined} attrs={{ className: 'n-inventaire-case n-v4-ph', 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,
                 'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>
                 <VignetteVenteV4 l={l} Photo={Photo}/>
               </CaseInventaire>))}
-          </PhotosQuatre>
+          </PhotosQuatre></>}
           </div>
           {ventes && Array.isArray(ventes.pasRelues) && ventes.pasRelues.length ? <React.Suspense fallback={null}><NoteVentesPasRelues liste={ventes.pasRelues} lieu="journee"/></React.Suspense> : null}
           {/* (11 déc., lot ebay-apres-vente) Au téléphone « Ce matin » n'est plus sur Aujourd'hui (maquette v3) : ses deux lignes eBay

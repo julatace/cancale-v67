@@ -200,6 +200,13 @@ const lireEcran = (pg) => pg.evaluate(() => {
       if (!n) await ouvrir(pg, ecran); else await aller(pg, ecran);
       n++; await attendre(mode === 'lent' ? 2500 : 700);
       // `lent` : pendant l'attente, l'écran n'est jamais blanc.
+      // (17 déc., etats-erreur — règle des trois états, §5) PENDANT la lecture lente, Argent : « Vendu » et « Reçu » ont la forme
+      // de chargement ; « — » (pas su) seulement quand la lecture a échoué. Avant : « Reçu en décembre — » pendant la lecture.
+      if (mode === 'lent' && ecran === 'compta') {
+        const rangs = await pg.evaluate(() => [...document.querySelectorAll('[data-arg-recu-liste] .n-v4-r')].filter((r) => r.getClientRects().length).map((r) => ({ lib: ((r.querySelector('span') || {}).textContent || '').trim().slice(0, 24), tiret: ((r.querySelector('b') || {}).textContent || '').trim() === '—', brique: !!r.querySelector('.n-v4-os') }))).catch(() => []);
+        const faux = rangs.filter((r) => r.tiret);
+        if (faux.length) noter({ ...base, ecran, sorte: '« — » (pas su) pendant la lecture', detail: JSON.stringify(faux) }); else ok(`lent/${taille}/compta : en cours ≠ « — » (${rangs.length} rangée(s))`);
+      }
       if (mode === 'lent') { const e0 = await lireEcran(pg); if (!e0.erreur && (!e0.coque || (e0.texte < 12 && e0.images < 1))) noter({ ...base, ecran, sorte: 'écran blanc pendant la lecture lente', detail: JSON.stringify(e0) }); else ok(`${mode}/${taille}/${ecran} : pas blanc pendant l'attente`); }
       await calme();
       if (process.env.CALME_PLUS) await attendre(+process.env.CALME_PLUS);

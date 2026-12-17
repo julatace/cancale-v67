@@ -20118,17 +20118,25 @@ function BaseInjoignable() {
     ? tr('popups.panne.depuisH', { n: Math.max(1, Math.round(h)) })
     : tr('popups.panne.depuisJ', { n: Math.round(h / 24) });
   return (
-    cause.sorte === 'trop' || cause.sorte === 'quota' ? (
-    <div style={{padding:'20px 16px 8px'}} data-base-injoignable={cause.sorte} data-panne-cause={cause.sorte}>
-      <div style={{borderRadius:12,border:`1px solid ${C.border}`,background:C.card,padding:'20px 18px'}}>
-        <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:6}}>{tr('popups.panne.titre')}</div>
-        <div style={{fontSize:13,color:C.text,lineHeight:1.55}}>
+    // (17 déc., etats-erreur — revue des captures) UNE phrase visible (§7), le reste sous « Pourquoi ? » ; « Recharger » est une
+    // touche (`.sb-touche`) : l'écran garde son seul plein (« Imprimer les bordereaux » de Ma journée). Carte neutre, sans ambre.
+    cause.sorte === 'trop' || cause.sorte === 'quota' || !longue ? (
+    <div style={{padding:'20px 16px 8px'}} data-base-injoignable={cause.sorte === 'trop' || cause.sorte === 'quota' ? cause.sorte : 'courte'} data-panne-cause={cause.sorte}>
+      <div style={{borderRadius:12,border:`1px solid ${C.border}`,background:C.card,padding:'16px 18px'}}>
+        <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:4}}>{tr('ee.panne.titre')}</div>
+        <div style={{fontSize:14,color:C.text,lineHeight:1.5}} data-panne-ligne="">
           {cause.sorte === 'trop'
-            ? <span data-panne-reprise={cause.reprise ? String(cause.reprise) : ''}>{tr('ee.panne.trop', { h: new Date(cause.reprise || Date.now() + 60000).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) })}</span>
-            : proprio ? <>{tr('ee.panne.quotaProprio')}{ref ? <>{' '}<a href={`https://supabase.com/dashboard/project/${ref}/usage`} target="_blank" rel="noreferrer" data-panne-usage="" style={{color:C.accentTexte,fontWeight:600}}>{tr('ee.panne.ouvrirUsage')}</a></> : null}</>
-            : <>{tr('ee.panne.quotaVendeur')}{' '}<a href="/statut" target="_blank" rel="noreferrer" data-panne-statut="" style={{color:C.accentTexte,fontWeight:600}}>{tr('popups.statut.voir')}</a></>}
-          <br/><br/><b>{tr('popups.panne.rienPerdu')}</b>{tr('popups.panne.lecture')}
+            ? <span data-panne-reprise={cause.reprise ? String(cause.reprise) : ''}>{tr('ee.panne.reprise', { h: new Date(cause.reprise || Date.now() + 60000).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) })}</span>
+            : tr('ee.panne.rienPerdu')}
         </div>
+        <Natif.Pourquoi attrs={{ 'data-panne-pourquoi': cause.sorte, style: { padding: 0, margin: '2px 0 0' } }}>
+          {cause.sorte === 'trop' ? <>{tr('ee.panne.trop', { h: new Date(cause.reprise || Date.now() + 60000).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) })} {tr('popups.panne.rienPerdu')}{tr('popups.panne.lecture')}</>
+            : cause.sorte === 'quota' ? (proprio ? <>{tr('ee.panne.quotaProprio')}{ref ? <>{' '}<a href={`https://supabase.com/dashboard/project/${ref}/usage`} target="_blank" rel="noreferrer" data-panne-usage="" style={{color:C.accentTexte,fontWeight:600}}>{tr('ee.panne.ouvrirUsage')}</a></> : null}</>
+              : <>{tr('ee.panne.quotaVendeur')}{' '}<a href="/statut" target="_blank" rel="noreferrer" data-panne-statut="" style={{color:C.accentTexte,fontWeight:600}}>{tr('popups.statut.voir')}</a></>)
+            : <>{tr('popups.panne.serveur')} {tr('popups.panne.courte')}</>}
+        </Natif.Pourquoi>
+        {cause.sorte === 'trop' || cause.sorte === 'quota' ? null
+          : <button type="button" className="sb-touche" data-panne-recharger="" onClick={()=>window.location.reload()} style={{marginTop:4,minHeight:44,display:'flex',alignItems:'center',gap:8}}><Icon name="sync" size={16}/>{tr('popups.panne.recharger')}</button>}
       </div>
       <BlocCodesHorsLigne/>
     </div>
@@ -20136,7 +20144,7 @@ function BaseInjoignable() {
     <div style={{padding:'20px 16px 8px'}} data-base-injoignable={longue ? (proprio ? 'proprio' : 'vendeur') : 'courte'}>
       <div style={{borderRadius:12,border:`1px solid ${C.warn}55`,background:`${C.warn}12`,padding:'20px 18px'}}>
         <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:6}}>
-          {tr('popups.panne.titre')}{longue ? ` — ${depuis}` : ''}
+          {tr('ee.panne.titre')}{longue ? ` — ${depuis}` : ''}
         </div>
         <div style={{fontSize:13,color:C.text,lineHeight:1.55}}>
           {tr('popups.panne.serveur')}

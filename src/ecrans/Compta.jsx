@@ -4502,7 +4502,9 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const BS = courant ? Bn : beneficeDuMoisPub({ pub: pubG, compta: comptaG, ligneUrssaf: S.ligneUrssaf, regime }, ymSel);
     const etatS = courant ? (vb ? vb.etat : undefined) : (pubG ? 'lu' : 'encours');
     const bS = courant ? null : barreDe(new Date(ys, ms - 1, 1), (yNow - ys) * 12 + d0.getMonth() - (ms - 1));
-    const recuLu = S.ligneUrssaf !== undefined || qR.valeur != null;
+    // (17 déc., etats-erreur — règle des trois états, §5) La publication absente mais EN PRÉPARATION (`qR.raison` 'encours')
+    // n'est pas lue : la ligne « Reçu » garde sa brique, comme « Vendu » — « — » seulement quand la lecture a échoué (pas su).
+    const recuLu = qR.valeur != null || (S.ligneUrssaf !== undefined && qR.raison !== 'encours');
     const recuM = courant ? { valeur: recuLu ? qR.valeur : undefined, partiel: !!qR.partiel, couverture: qR.valeur != null && qR.partiel ? (qR.note || tr('v4ns.partiel')) : '', vs: vsMois }
       : { valeur: recuLu ? bS.v : undefined, partiel: !!bS.partiel, couverture: bS.v != null && bS.partiel ? (bS.aDater > 0 ? tr('v4ns.aDater', { n: bS.aDater }) : tr('v4ns.partiel')) : '', vs: null };
     const options = [];

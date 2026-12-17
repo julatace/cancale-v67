@@ -12,4 +12,7 @@ export default {
   "ee.liste.pasLue": "Liste vorerst nicht gelesen (siehe oben).",
   "ee.delai.pasLu": "Auszahlungsdauer: — · nicht gelesen",
   "v4g.raison.base": "nicht gelesen: die Datenbank antwortet nicht",
+  "ee.panne.titre": "Daten nicht erreichbar",
+  "ee.panne.rienPerdu": "Nichts ist verloren.",
+  "ee.panne.reprise": "Es geht um {h} von selbst weiter.",
 };
