@@ -48,3 +48,22 @@ puis les puces des filtres et le tri : 3 à 4 rangées de boutons de formes diff
 | Annonces : Filtrer, tri | le rond de la barre ouvre LA feuille « Filtrer » de #2156 (plateforme, compte, marque, taille, couleur, tri) ; le tri n'est plus sous le titre | `Annonces.jsx` (`feuilleExterne`), banc `annonces-facettes` suivi |
 
 Achats, Messages et Stock gardent la rangée (`forme` par défaut) : hors du lot.
+
+## Revue du coordinateur, 17 déc. au soir (captures `revue-tout`)
+
+| défaut vu | cause | correction |
+|---|---|---|
+| 390, Ventes : « Asics / Gel-1130 · 42 » sur deux lignes | `v4.css` (ce lot) bornait le titre à `line-clamp: 2` ; le rond, la photo et le prix ne laissent que ~140 px | `titreUneLigne` (`src/natif/v4.jsx`) : le modèle se raccourcit (…), la taille reste entière au bout ; Ventes (rangées) et VentesToutes |
+| « Transporteur inconnu » sur chaque rangée | la ligne du transport était toujours écrite, même vide (régularité des rangées, onglets-v3 V11) | plus jamais ce mot : la ligne dit le transporteur, « Mondial Relay · En attente », « Bordereau en attente » / « Étiquette sur eBay », ou reste VIDE (hauteur gardée) ; vide dans toute la liste ⇒ elle se replie (`.is-vide`, `v4.css`) |
+| « vers le 23 déc. · En … » coupé | la raison sans rond (« En attente ») suivait la date sur la 2e ligne | la raison passe sur la ligne du transport ; la date limite est seule et entière |
+| 1512, détail ouvert : prix collé au logo, « Prix » et « Transporteur » l'un dans l'autre | `ventes-lisibles.css` : `padding-inline: 3px` sous 860 px de tableau | 8 px (16 entre deux colonnes) ; le titre (≥ 180 px, …) cède |
+| « Date limite · 4 avant demain » sur deux lignes | le titre long de la colonne, tableau étroit | détail ouvert : « Date limite » seul (les dates proches restent en gras sur leur ligne) |
+| 1512, Annonces : « 214 sur 309 annonces » sous « 262 annonces » | le groupe disait ses lignes affichées SUR ses lignes d'avant le filtre Statut (vendues, retirées comprises) ; l'en-tête, les lignes affichées de tous les groupes (262 = 214 + les autres comptes) | une règle, un propriétaire : `TableauTravail` compte les lignes affichées ; le groupe dit « 214 annonces », la somme des groupes = l'en-tête (banc revue-ux C22) |
+| « taille 42 » dans le titre ET « T. 42 » dessous | le titre brut + `egalite.taille` dans la ligne du dessous | `titreTaille` : « Asics Gel-1130 · 42 », la ligne du dessous garde l'état |
+| la croix de la feuille Ventes : double rond | `v4-argent.css` peint le bouton (rond plein) ET la croix native garde son disque `::before` (inset 7 px) | le disque intérieur tu pour cette feuille |
+| 1512 : sous « En cours », une 2e rangée « À envoyer · En route » | à l'ordinateur un tableau à la fois, choisi par un 2e segmenté | « En cours » s'ouvre en ses deux tableaux DANS la rangée des statuts (À envoyer · En route · Terminées · Annulées) |
+| logo Vinted noir sur noir (barre du bas allumée, barre de côté 1512) | le filtre `--vrm-brand-filter` (invert la nuit) et une règle `vrm-v3` qui peignait la boîte (corrigé plus haut dans ce lot, `marque-site.css`, `styles-mineral.css`) | vérifié : blanc dans les deux (banc B et nouveau B2) |
+
+Banc `ventes-entete` : L (titre sur une ligne, taille entière ; jamais « Transporteur inconnu »), H à l'ordinateur sous À envoyer,
+B2 (barre de côté, Vinted ouvert). À l'ordinateur, Annonces reste un tableau : sa barre d'outils (Statut, Ancienneté, Liaison,
+Filtrer) est sa seule rangée — le banc le dit tel quel (M « tableau »).
