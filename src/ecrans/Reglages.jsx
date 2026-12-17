@@ -7,7 +7,9 @@ const regleToutSupprimer = () => import('../compteToutSupprimer.js');
 import { CLE_SUPPRIMES } from '../comptesSupprimes.js';
 import { jourParis } from '../dateParis.js';
 // (5 déc.) La version de CET appareil : date de compilation · code court du fichier principal (`/assets/index-<code>.js`).
-const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8).replace(/[-_]+$/, '') : ''; /* (15 déc.) jamais « Df66Axq- » : le code court ne finit pas par un tiret */ return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: BUILD_ID, code }) : BUILD_ID; };
+// (17 déc., traductions) la date du build dans la langue de l'app (BUILD_ID d'App.jsx est figé au chargement) ; le français inchangé.
+const buildLisible = () => { if (BUILD_ID === 'inconnue' || langueCourante() === 'fr') return BUILD_ID; try { const d = new Date(typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : ''); return isNaN(d.getTime()) ? BUILD_ID : tr('rg17.ver.le', { d: dateI18n(d, { day: 'numeric', month: 'long' }), h: heureI18n(d) }); } catch (_) { return BUILD_ID; } };
+const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8).replace(/[-_]+$/, '') : ''; /* (15 déc.) jamais « Df66Axq- » : le code court ne finit pas par un tiret */ return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: buildLisible(), code }) : buildLisible(); };
 const EspaceDemoParesseux = lazySur(() => import('../natif/EspaceDemo.jsx'));   // (5 déc., audit-site-3) l'espace démo du propriétaire
 const OffresAutoUnEcran = lazySur(() => import('../offres/OffresAutoUnEcran.jsx'));   // (4 déc., chantier F1) « Offres acceptées seules »
 const VacancesPartout = lazySur(() => import('../vacances/VacancesPartout.jsx'));   // (9 déc., lot mode-vacances) partout en un geste ; remplace `VacancesAgir` (24 nov.)
@@ -211,7 +213,19 @@ import { ligneEmailsCompte } from "../emailsCompteLie.js";
 // deux copies finiraient par diverger, et c'est le genre de texte qu'on colle
 // dans une base de production sans le relire.
 // (11 nov., lot traduction) Les textes de Paramètres passent par `tr()` (src/i18n/index.js).
-import { tr, monnaie, LANGUES, NOMS_LANGUES, langueCourante, choisirLangue, date as dateI18n, localeCourante } from '../i18n/index.js';
+import { exemplesVendeur, CATEGORIES_AVEC_EXEMPLES, EXEMPLES_NEUTRES } from '../vocabulaireVendeur.js';
+import { tr, trOu, monnaie, LANGUES, NOMS_LANGUES, langueCourante, choisirLangue, date as dateI18n, heure as heureI18n, localeCourante } from '../i18n/index.js';
+// (17 déc.) Les textes de src/etiquetteNumero.js (module partagé avec l'extension : il reste en français) traduits AU RENDU.
+const CLE_POURQUOI_NUM = { aucune: 'vrm', 'titre_fin|parentheses': 'listeDiscret', 'titre_fin|numero': 'liste', 'desc_fin|ref': 'annonceDiscret', 'desc_debut|numero': 'annonce' };
+const placeNum = (p, c) => (p ? trOu(`pp17.num.${p.v}.${c}`, p[c]) : '');
+// (17 déc.) L'annonce INVENTÉE de l'aperçu du N° (src/vocabulaireVendeur.js, partagé et audité : il reste en français) traduite
+// au rendu : sa catégorie est retrouvée par IDENTITÉ de l'objet (jamais par son texte).
+const annonceExempleTraduite = (a) => {
+  if (!a) return a;
+  const cle = a === EXEMPLES_NEUTRES.annonce ? 'neutre' : CATEGORIES_AVEC_EXEMPLES.find((k) => exemplesVendeur({ categories: [k] }).annonce === a);
+  return cle ? { ...a, titre: trOu(`fin17.ex.${cle}.titre`, a.titre), description: trOu(`fin17.ex.${cle}.desc`, a.description) } : a;
+};
+const pourquoiNum = (prop) => { const k = CLE_POURQUOI_NUM[prop.place === 'aucune' ? 'aucune' : prop.place + '|' + prop.forme]; return k ? trOu('pp17.num.p.' + k, prop.pourquoi) : prop.pourquoi; };
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., audit a11y O1) les fenêtres faites main
 import { useLangue, trj } from '../i18n/react.js';
 import { ReglagesAidesAccueil } from '../accueilReste/AccueilReste.jsx';   // (14 nov., idées 136 139 140 147)
@@ -729,14 +743,14 @@ const ImprimanteSetting = ({ nu = false }) => {
   const vus = ap && ap.etat === 'lu' ? new Set(ap.types.map((e) => e.type)) : new Set();
   return (
     <div data-imprimante-reglage={mode} style={nu ? {} : {padding:'13px 16px',borderRadius:12,border:`1px solid ${C.border}`,background:C.card,marginBottom:8}}>
-      {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text}}>Imprimante et bordereaux</div>}
+      {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('rg17.imp2.titre')}</div>}
       <Segmente forme="pilules" label={tr('v4v.imprimante')} plein value={mode} onChange={choisir} style={{marginTop:nu?0:10}}
         options={IMPR_MODES.map((v) => ({ v, l: v === 'thermique' ? tr('reglages.imprimante.thermique', { papier: nomPapier(papier) }) : v === 'planche4' ? tr('cp.planche.choix') : tr('reglages.imprimante.normale'), data: { 'data-imprimante-choix': v } }))}/>
-      <div className="vrm-setting-applique" role="status" style={{color:erreurMode?C.warn:C.text}}>{erreurMode||(mode==='planche4'?tr('cp.planche.applique'):`Format appliqué sur cet appareil : ${mode==='thermique'?`étiquettes ${nomPapier(papier)}`:'papier A4'}.`)}</div>
+      <div className="vrm-setting-applique" role="status" style={{color:erreurMode?C.warn:C.text}}>{erreurMode||(mode==='planche4'?tr('cp.planche.applique'):tr('rg17.imp2.applique', { f: mode==='thermique' ? tr('rg17.imp2.etiquettes', { p: nomPapier(papier) }) : tr('rg17.imp2.a4') }))}</div>
       <GuideReglage titre={tr('td.t.avantDImprimer')} etapes={[
-        ['Choisis le papier', 'A4 en classique, celui de ton rouleau en thermique.'],
-        ['Vérifie un aperçu', 'Codes lisibles, N° et titre hors des codes.'],
-        ['À l’impression', 'Vérifie le papier et l’échelle : ton imprimante décide.']
+        [tr('rg17.imp2.g1'), tr('rg17.imp2.g1d')],
+        [tr('rg17.imp2.g2'), tr('rg17.imp2.g2d')],
+        [tr('rg17.imp2.g3'), tr('rg17.imp2.g3d')]
       ]}/>
       <div data-imprimante-phrase style={{fontSize:13,color:C.muted,marginTop:10,lineHeight:1.5}}>
         {mode === 'planche4'
@@ -2444,7 +2458,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
 
   // ── Les valeurs dites à droite des lignes : lues dans LEUR réglage, jamais
   //    recalculées (§11). Relues à chaque rendu (fermer un sous-écran en est un).
-  const valNumeros = (() => { const p = prefixeNumeros(); return p ? `Série ${p}` : 'Chiffres'; })();
+  const valNumeros = (() => { const p = prefixeNumeros(); return p ? tr('rg17.num.serie', { p }) : tr('rg17.num.chiffres'); })();
   const lireMethodeBrute = () => ({ numeroEcrit: load(CLE_QUI, null), prefixe: load(CLE_PREFIXE, ''), etiquetage: load(CLE_ETIQUETAGE, null) });
   const valEtiquetage = (() => { const m = methodeDe(lireMethodeBrute()); if (!m.qui) return tr('etq.val.aChoisir'); return tr(m.qui === 'moi' ? 'etq.resume.moi' : m.serie === 'lettre' ? 'etq.resume.lettre' : 'etq.resume.chiffres', { l: m.lettre }); })();
   // Les écritures de la méthode : la lettre passe par la copie locale (lue tout de suite par les champs N°, comme
@@ -3833,7 +3847,7 @@ function JournalVrm() {
   const nomCompte = (uid) => labels[uid] || (comptesV.find((a) => String(a && a.vinted_user_id) === String(uid)) || {}).login || null;
   const numeroDeItem = (id) => (fiches[id] && fiches[id].numero) || null;
   if (etat === undefined) return <div className="vrm-sec-liste"><div className="vrm-sec-vide">…</div></div>;
-  if (etat.erreur) return <><TravauxPasses/><div className="vrm-sec-liste" data-journal="pas-su"><div className="vrm-sec-ligne"><div className="vrm-sec-corps"><span className="vrm-sec-sous" style={{ whiteSpace: 'normal' }}>Je n'ai pas pu lire le journal — réessaie dans un instant.</span></div><button type="button" className="vrm-sec-bouton" onClick={() => { setEtat(undefined); lire(); }}>Réessayer</button></div></div></>;
+  if (etat.erreur) return <><TravauxPasses/><div className="vrm-sec-liste" data-journal="pas-su"><div className="vrm-sec-ligne"><div className="vrm-sec-corps"><span className="vrm-sec-sous" style={{ whiteSpace: 'normal' }}>{tr('rg17.journal.pasLu')}</span></div><button type="button" className="vrm-sec-bouton" onClick={() => { setEtat(undefined); lire(); }}>{tr('rg17.reessayer')}</button></div></div></>;
   const tousEv = fusionnerJournal(etat.evenements, plus.factures, plus.numeros, plus.emails, plus.colis, plus.retraits);
   const comptesJ = comptesDuJournal(tousEv);
   const vus = filtrerPeriode(filtrerJournal(tousEv, { compte, type }), periodeJ);
@@ -4313,8 +4327,8 @@ function MonAbonnement() {
   const rappel = rp && typeof rp.actif === 'boolean'
     ? <div className="vrm-ios-groupe-pied" data-rappel-prelevement={rp.actif ? (rp.email ? 'notif-email' : 'notif') : 'eteint'} style={{ margin: '8px 16px 0' }}>{tr(rp.actif ? (rp.email ? 'abonnement.rappel.notifEmail' : 'abonnement.rappel.notif') : 'abonnement.rappel.eteint', { n: rp.joursAvant || 3 })}</div>
     : null;
-  if (e === undefined) return <div data-abonnement="chargement" data-abonnement-etat="chargement"><Tete etat="Ton abonnement" phrase="Je regarde…"/></div>;
-  if (e === null) return <div data-abonnement="pas-su" data-abonnement-etat="pas-su"><Tete etat="Ton abonnement" phrase="Abonnement pas lu. Rouvre cet écran dans un instant — rien n'a changé."/></div>;
+  if (e === undefined) return <div data-abonnement="chargement" data-abonnement-etat="chargement"><Tete etat={tr('rg17.abo.ton')} phrase={tr('rg17.abo.regarde')}/></div>;
+  if (e === null) return <div data-abonnement="pas-su" data-abonnement-etat="pas-su"><Tete etat={tr('rg17.abo.ton')} phrase={tr('rg17.abo.pasLu')}/></div>;
   // ⚠️ LE PRIX CHEZ STRIPE ≠ CELUI DES CGV (11 octobre) : dit au SEUL
   //    propriétaire, avec le texte du SERVEUR (`prixStripe.texte` : montant,
   //    devise, rythme), jamais reformaté ici.
@@ -4336,7 +4350,7 @@ function MonAbonnement() {
     ].filter(Boolean);
     return (<>
       <div data-abonnement="proprietaire" data-abonnement-etat="proprietaire">
-        <Tete etat="Ton abonnement" titre={tr('td.t.compteProprietaire')} phrase="Compte propriétaire de VRM : gratuit, aucun abonnement."/>
+        <Tete etat={tr('rg17.abo.ton')} titre={tr('td.t.compteProprietaire')} phrase={tr('rg17.abo.proprio')}/>
       </div>
       {etapes.length ? (
         <div className="vrm-pf-proprio" data-proprio-paiement={etapes.length}>
@@ -4379,7 +4393,7 @@ function MonAbonnement() {
     </>);
   }
   // Stripe pas branché (`STRIPE_SECRET_KEY` absente) : dit calmement, aucun bouton.
-  if (!e.configure && !et.lectureSeule) return <div data-abonnement="non-branche" data-abonnement-etat="non-branche"><Tete etat="Ton abonnement" titre={tr('td.t.paiementPasEncoreOuvert')} phrase="Le paiement n'est pas encore ouvert : VRM reste gratuit pour l'instant. Rien ne t'est demandé."/>{rappel}</div>;
+  if (!e.configure && !et.lectureSeule) return <div data-abonnement="non-branche" data-abonnement-etat="non-branche"><Tete etat={tr('rg17.abo.ton')} titre={tr('td.t.paiementPasEncoreOuvert')} phrase={tr('rg17.abo.nonBranche')}/>{rappel}</div>;
   const test = e.modeTest ? <div data-mode-test="" className="vrm-ios-groupe-pied" style={{ margin: '8px 16px 0' }}>Paiement en <b style={{ color: C.text }}>mode test</b> : aucune vraie carte n'est débitée. <Pourquoi label={tr('td.carteEssai')}>Carte d'essai 4242 4242 4242 4242.</Pourquoi></div> : null;
   const cb = fx && fx.carte;
   const texteCarte = cb ? `${cb.marque ? cb.marque.charAt(0).toUpperCase() + cb.marque.slice(1) : 'Carte'} •••• ${cb.fin}${cb.mois && cb.annee ? ` · expire ${String(cb.mois).padStart(2, '0')}/${String(cb.annee).slice(-2)}` : ''}` : (fx === undefined && e.peutGerer ? 'Je regarde…' : null);
@@ -4674,10 +4688,10 @@ function EquipeSetting() {
     try { window.dispatchEvent(new Event('vrm-equipe')); } catch (_) {}
   };
   const ligne = { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 0', borderTop: `1px solid ${C.border}` };
-  if (lu === undefined) return <div data-equipe-reglage="chargement" style={{ fontSize: 13, color: C.muted }}>Lecture de ton équipe…</div>;
+  if (lu === undefined) return <div data-equipe-reglage="chargement" style={{ fontSize: 13, color: C.muted }}>{tr('rg17.eq.lecture')}</div>;
   if (lu === null) return (
     <div data-equipe-reglage="pas-su" style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}>
-      Je n'ai pas pu lire ton équipe — la base n'a pas répondu. <Bouton variante="secondaire" onClick={relire}  style={{ marginLeft: 6 }}>Réessayer</Bouton>
+      {tr('rg17.eq.pasLu')} <Bouton variante="secondaire" onClick={relire}  style={{ marginLeft: 6 }}>{tr('rg17.reessayer')}</Bouton>
     </div>
   );
   // (8 nov.) Tant que la 016 n'est pas appliquée : la phrase (la même que l'écran de
@@ -4768,7 +4782,7 @@ function PrenomSetting() {
   return (
     <label className="vrm-set-ligne" data-reglage-prenom="">
       <IconeReglage name="pencil"/>
-      <span className="vrm-set-lib"><b style={{color:C.text}}>Prénom</b></span>
+      <span className="vrm-set-lib"><b style={{color:C.text}}>{tr('rg17.prenom')}</b></span>
       <input className="vrm-set-champ" value={v} onChange={(e)=>ecrire(e.target.value)} placeholder={tr('br.e.facultatif')} autoComplete="given-name" aria-label={tr('grp.tonPrenom')}
         style={{color:C.text}}/>
     </label>
@@ -4793,10 +4807,10 @@ function resumeApercu(a) {
 // jamais pour le propriétaire de l'installation) et le dit en une phrase.
 function phraseAffichageAuto(p) {
   const c = (p && p.contexte) || {};
-  if (c.proprietaire === true) return 'Automatique : Complet (ta boutique).';
-  if (p.mode === 'simple') return `Automatique : Simple — un compte Vinted, ${c.nVentes30j} vente${c.nVentes30j > 1 ? 's' : ''} sur ${JOURS_VENTES_SIMPLE} jours.`;
-  if (c.nComptesVinted == null || c.nVentes30j == null || c.proprietaire == null) return 'Automatique : Complet tant que VRM n’a pas tout lu.';
-  return c.nComptesVinted > 1 ? `Automatique : Complet — ${c.nComptesVinted} comptes Vinted.` : `Automatique : Complet — ${SEUIL_VENTES_SIMPLE} ventes ou plus sur ${JOURS_VENTES_SIMPLE} jours.`;
+  if (c.proprietaire === true) return tr('rg17.aff.autoProprio');
+  if (p.mode === 'simple') return tr('rg17.aff.autoSimple', { n: c.nVentes30j, j: String(JOURS_VENTES_SIMPLE) });
+  if (c.nComptesVinted == null || c.nVentes30j == null || c.proprietaire == null) return tr('rg17.aff.autoPasLu');
+  return c.nComptesVinted > 1 ? tr('rg17.aff.autoComptes', { n: String(c.nComptesVinted) }) : tr('rg17.aff.autoSeuil', { s: String(SEUIL_VENTES_SIMPLE), j: String(JOURS_VENTES_SIMPLE) });
 }
 function AffichageSetting() {
   const p = useProfilVendeur();
@@ -4812,10 +4826,10 @@ function AffichageSetting() {
   return (
     <div data-reglage-affichage-mode={p.mode} data-reglage-affichage-choix={r.choix}>
       <Segmente forme="pilules" label={tr('la.vue')} plein value={r.choix} onChange={choisir}
-        options={[['auto', 'Automatique'], ['simple', 'Simple'], ['complet', 'Complet']].map(([v, l]) => ({ v, l, data: { 'data-affichage-choix': v } }))}/>
-      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{r.choix === 'auto' ? phraseAffichageAuto(p) : r.choix === 'simple' ? 'Simple, choisi par toi.' : 'Complet, choisi par toi.'}</div>
+        options={[['auto', tr('rg17.aff.automatique')], ['simple', tr('rg17.aff.simple')], ['complet', tr('rg17.aff.complet')]].map(([v, l]) => ({ v, l, data: { 'data-affichage-choix': v } }))}/>
+      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{r.choix === 'auto' ? phraseAffichageAuto(p) : r.choix === 'simple' ? tr('rg17.aff.simpleChoisi') : tr('rg17.aff.completChoisi')}</div>
       <div style={{ fontSize: 13, color: C.muted, marginTop: 10, lineHeight: 1.5 }}>
-        Simple cache ce qui ne sert pas encore ; Ma journée garde tout. <Pourquoi label={tr('td.rienNPerdu')}>Aucun écran supprimé, aucun total changé. L’entrée revient dès que tu t’en sers.</Pourquoi>
+        {tr('rg17.aff.simpleCache')} <Pourquoi label={tr('td.rienNPerdu')}>{tr('rg17.aff.rienPerdu')}</Pourquoi>
       </div>
     </div>
   );
@@ -4830,21 +4844,21 @@ function ObjectifMoisSetting() {
   const eur = type !== 'ventes';
   const [saisie, setSaisie] = React.useState(() => (obj ? String(obj.valeur).replace('.', ',') : ''));
   const lu = lireSaisieObjectif(type, saisie);
-  const actuel = obj ? (type === 'ventes' ? `${obj.valeur} ventes par mois` : `${obj.valeur.toLocaleString(localeCourante())} € ${type === 'benefice' ? 'de bénéfice' : 'de vendu'} par mois`) : 'Aucun objectif';
+  const actuel = obj ? (type === 'ventes' ? tr('rg17.obj.ventesMois', { n: obj.valeur }) : tr(type === 'benefice' ? 'rg17.obj.beneficeMois' : 'rg17.obj.venduMois', { v: obj.valeur.toLocaleString(localeCourante()) })) : tr('rg17.obj.aucun');
   const enregistrer = () => { if (lu == null) return; const n = objectifAEnregistrer(brut, { type, valeur: lu }); if (n) { poser(n); toast(tr('td.objectifMoisEnregistre')); } };
   return (
     <div data-reglage-objectif-mois={obj ? obj.type : ''}>
       <div className="vrm-setting-applique" role="status" style={{ color: C.text }} data-objectif-actuel="">{actuel}</div>
-      <label style={{ display: 'block', fontSize: 13, color: C.muted, margin: '12px 0 6px' }} htmlFor="vrm-objectif-mois-saisie">{type === 'ventes' ? 'Ventes à viser ce mois-ci' : type === 'benefice' ? 'Bénéfice à viser ce mois-ci, en euros' : 'Vendu à viser ce mois-ci, en euros'}</label>
+      <label style={{ display: 'block', fontSize: 13, color: C.muted, margin: '12px 0 6px' }} htmlFor="vrm-objectif-mois-saisie">{type === 'ventes' ? tr('rg17.obj.viserVentes') : type === 'benefice' ? tr('rg17.obj.viserBenef') : tr('rg17.obj.viserVendu')}</label>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <input id="vrm-objectif-mois-saisie" type="text" inputMode={eur ? 'decimal' : 'numeric'} placeholder={eur ? '2 000' : '40'} value={saisie} data-reglage-objectif-saisie=""
           onChange={(e) => setSaisie(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') enregistrer(); }}
           style={{ flex: '1 1 auto', minWidth: 0, minHeight: 44, boxSizing: 'border-box', padding: '0 12px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.card, color: C.text, font: 'inherit', fontSize: 15, fontVariantNumeric: 'tabular-nums' }}/>
-        <span aria-hidden="true" style={{ color: C.muted }}>{eur ? '€' : 'ventes'}</span>
-        <Bouton variante="primaire" disabled={lu == null} onClick={enregistrer} data-reglage-objectif-ok="" style={{ flex: "none", whiteSpace: "nowrap" }}>Enregistrer</Bouton>
+        <span aria-hidden="true" style={{ color: C.muted }}>{eur ? '€' : tr('rg17.obj.unite')}</span>
+        <Bouton variante="primaire" disabled={lu == null} onClick={enregistrer} data-reglage-objectif-ok="" style={{ flex: "none", whiteSpace: "nowrap" }}>{tr('rg17.obj.enregistrer')}</Bouton>
       </div>
-      {obj ? <div style={{ marginTop: 10 }}><Bouton variante="discret" onClick={() => { poser(objectifAEnregistrer(brut, null)); setSaisie(''); toast(tr('td.objectifMoisRetire')); }} data-reglage-objectif-retirer="">Retirer l’objectif</Bouton></div> : null}
-      <div style={{ fontSize: 13, color: C.muted, marginTop: 10, lineHeight: 1.5 }}>Vendu, bénéfice ou ventes : choisis-le dans la carte de Ma journée.</div>
+      {obj ? <div style={{ marginTop: 10 }}><Bouton variante="discret" onClick={() => { poser(objectifAEnregistrer(brut, null)); setSaisie(''); toast(tr('td.objectifMoisRetire')); }} data-reglage-objectif-retirer="">{tr('rg17.obj.retirer')}</Bouton></div> : null}
+      <div style={{ fontSize: 13, color: C.muted, marginTop: 10, lineHeight: 1.5 }}>{tr('rg17.obj.carte')}</div>
     </div>
   );
 }
@@ -4865,11 +4879,11 @@ function JeVendsSetting() {
   return (
     <div data-reglage-je-vends={vend} data-reglage-je-vends-choix={r.choix}>
       <Segmente forme="pilules" label={tr('reglages.je-vends.lib')} plein value={r.choix} onChange={choisir}
-        options={[['auto', 'Automatique'], ['sneakers', 'Sneakers'], ['autre', 'Autre']].map(([v, l]) => ({ v, l, data: { 'data-je-vends-choix': v } }))}/>
-      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{vend === 'sneakers' ? 'Sneakers : VRM vérifie taille et marque avant de publier.' : 'Autre : VRM parle d’« articles » ; taille et marque sont facultatives.'}</div>
-      {cats.length ? <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.45 }} data-reglage-je-vends-categories={cats.length}>Tu as dit vendre : {cats.join(', ')}.</div> : null}
+        options={[['auto', tr('rg17.aff.automatique')], ['sneakers', 'Sneakers'], ['autre', tr('rg17.jv.autre')]].map(([v, l]) => ({ v, l, data: { 'data-je-vends-choix': v } }))}/>
+      <div className="vrm-setting-applique" role="status" style={{ color: C.text }}>{vend === 'sneakers' ? tr('rg17.jv.sneakersD') : tr('rg17.jv.autreD')}</div>
+      {cats.length ? <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.45 }} data-reglage-je-vends-categories={cats.length}>{tr('rg17.jv.tuAsDit', { cats: cats.join(', ') })}</div> : null}
       {/* (11 nov., lot DJ2) Les tuiles « Tu vends quoi ? », seules (la même question que la configuration). */}
-      <Bouton variante="secondaire" data-reglage-je-vends-tuiles="" style={{ marginTop: 10, minHeight: 44 }} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:configuration', { detail: { seule: 'vends' } })); } catch (_) {} }}>Choisir dans la liste</Bouton>
+      <Bouton variante="secondaire" data-reglage-je-vends-tuiles="" style={{ marginTop: 10, minHeight: 44 }} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:configuration', { detail: { seule: 'vends' } })); } catch (_) {} }}>{tr('rg17.jv.choisir')}</Bouton>
     </div>
   );
 }
@@ -5221,7 +5235,7 @@ function PuceChoix({ actif, onClick, children, data }) {
     style={{minHeight:44,padding:'0 14px',borderRadius:999,border:`1px solid ${actif?C.accent:C.border}`,background:actif?`${C.accent}14`:C.card,color:C.text,fontSize:15,fontWeight:actif?700:500,cursor:'pointer',fontFamily:'inherit',fontVariantNumeric:'tabular-nums'}}>{children}</button>;
 }
 function NumeroSurVinted() {
-  const ANNONCE_EXEMPLE = useExemplesVendeur().annonce;   // (11 nov., lot DJ2) l'annonce d'exemple suit ce qu'il vend
+  const ANNONCE_EXEMPLE = annonceExempleTraduite(useExemplesVendeur().annonce);   // (11 nov., lot DJ2) l'annonce d'exemple suit ce qu'il vend ; (17 déc.) dans la langue de l'app
   const lire = () => lireReglageEtiquette(load(CLE_REGLAGE_ETIQUETTE, null));
   const [r, setR] = React.useState(lire);
   const touche = React.useRef(false);
@@ -5239,79 +5253,79 @@ function NumeroSurVinted() {
   const lib = {fontSize:13,fontWeight:600,color:C.text,margin:'14px 0 8px'};
   return (
     <section data-num-vinted={r.place} data-num-vinted-forme={r.forme} aria-label={tr('td.nAnnoncesVinted')} style={{marginTop:16,paddingTop:14,borderTop:`1px solid ${C.border}`}}>
-      <div style={{fontSize:15,fontWeight:700,color:C.text}}>Le N° sur tes annonces Vinted</div>
-      <div style={{fontSize:13,color:C.muted,marginTop:3,lineHeight:1.5}}>Où l'écrire dans le texte de l'annonce, et sous quelle forme. Ton numéro ne change pas.</div>
+      <div style={{fontSize:15,fontWeight:700,color:C.text}}>{tr('rg17.num.titre')}</div>
+      <div style={{fontSize:13,color:C.muted,marginTop:3,lineHeight:1.5}}>{tr('rg17.num.sous')}</div>
 
       {/* L'ACCOMPAGNEMENT : deux questions → une proposition, prise sur SON clic. */}
       <div data-num-vinted-guide="" style={{marginTop:12,padding:'12px 14px',borderRadius:12,background:C.bg,border:`1px solid ${C.border}`}}>
-        <div style={{fontSize:13,fontWeight:700,color:C.text}}>Je t'aide à choisir</div>
+        <div style={{fontSize:13,fontWeight:700,color:C.text}}>{tr('rg17.num.aide')}</div>
         {QUESTIONS_ETIQUETTE.map((q) => (q.id === 'vu' && rep.ou === 'vrm') ? null : (
           <div key={q.id} data-num-vinted-question={q.id}>
-            <div style={{fontSize:13,color:C.text,margin:'10px 0 6px'}}>{q.q}</div>
+            <div style={{fontSize:13,color:C.text,margin:'10px 0 6px'}}>{trOu('pp17.num.q.' + q.id, q.q)}</div>
             <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
-              {q.r.map((o) => <PuceChoix key={o.v} actif={rep[q.id] === o.v} onClick={() => setRep((x) => ({ ...x, [q.id]: o.v }))} data={{'data-num-vinted-reponse': q.id + ':' + o.v}}>{o.l}</PuceChoix>)}
+              {q.r.map((o) => <PuceChoix key={o.v} actif={rep[q.id] === o.v} onClick={() => setRep((x) => ({ ...x, [q.id]: o.v }))} data={{'data-num-vinted-reponse': q.id + ':' + o.v}}>{trOu(`pp17.num.q.${q.id}.${o.v}`, o.l)}</PuceChoix>)}
             </div>
           </div>))}
         {prop && (
           <div data-num-vinted-proposition={prop.place + ':' + prop.forme} style={{marginTop:12,fontSize:13,color:C.text,lineHeight:1.5}}>
-            <b>{(PLACES_ETIQUETTE.find((p) => p.v === prop.place) || {}).l}{prop.place !== 'aucune' ? `, en « ${etiquetteDe(numEx, prop.forme)} »` : ''}.</b> {prop.pourquoi}
+            <b>{placeNum(PLACES_ETIQUETTE.find((p) => p.v === prop.place), 'l')}{prop.place !== 'aucune' ? tr('rg17.num.enForme', { e: etiquetteDe(numEx, prop.forme) }) : ''}.</b> {pourquoiNum(prop)}
             <div style={{marginTop:8}}>
               {dejaPris
-                ? <span data-num-vinted-pris="" style={{fontSize:13,color:C.muted}}>C'est ton réglage.</span>
-                : <Bouton variante="secondaire" data-num-vinted-prendre="" onClick={() => poser({ place: prop.place, forme: prop.forme })}>Prendre ce choix</Bouton>}
+                ? <span data-num-vinted-pris="" style={{fontSize:13,color:C.muted}}>{tr('rg17.num.cestTon')}</span>
+                : <Bouton variante="secondaire" data-num-vinted-prendre="" onClick={() => poser({ place: prop.place, forme: prop.forme })}>{tr('rg17.num.prendre')}</Bouton>}
             </div>
           </div>)}
       </div>
 
-      <div style={lib}>Où l'écrire</div>
+      <div style={lib}>{tr('rg17.num.ou')}</div>
       <div role="radiogroup" aria-label={tr('td.ouEcrireN')} style={{display:'flex',flexDirection:'column',gap:6}}>
         {PLACES_ETIQUETTE.map((p) => { const on = r.place === p.v; return (
           <button key={p.v} type="button" role="radio" aria-checked={on} data-num-vinted-place={p.v} onClick={() => poser({ place: p.v })}
             style={{display:'flex',alignItems:'flex-start',gap:10,textAlign:'left',minHeight:44,padding:'10px 12px',borderRadius:12,border:`1px solid ${on?C.accent:C.border}`,background:on?`${C.accent}0F`:C.card,color:C.text,cursor:'pointer',fontFamily:'inherit'}}>
             <span aria-hidden="true" style={{flexShrink:0,width:18,height:18,marginTop:1,borderRadius:999,border:`2px solid ${on?C.accent:C.border}`,boxSizing:'border-box',display:'flex',alignItems:'center',justifyContent:'center'}}>{on && <span style={{width:8,height:8,borderRadius:999,background:C.accent}}/>}</span>
-            <span style={{minWidth:0}}><b style={{display:'block',fontSize:15}}>{p.l}</b><span style={{display:'block',fontSize:12,color:C.muted,lineHeight:1.45,marginTop:2}}>{p.d}</span></span>
+            <span style={{minWidth:0}}><b style={{display:'block',fontSize:15}}>{placeNum(p, 'l')}</b><span style={{display:'block',fontSize:12,color:C.muted,lineHeight:1.45,marginTop:2}}>{placeNum(p, 'd')}</span></span>
           </button>); })}
       </div>
 
       {r.place !== 'aucune' && <>
-        <div style={lib}>Sous quelle forme</div>
+        <div style={lib}>{tr('rg17.num.forme')}</div>
         <div role="group" aria-label={tr('td.formeEtiquette')} style={{display:'flex',flexWrap:'wrap',gap:6}}>
           {FORMES_ETIQUETTE.map((f) => <PuceChoix key={f.v} actif={r.forme === f.v} onClick={() => poser({ forme: f.v })} data={{'data-num-vinted-forme-choix': f.v}}>{etiquetteDe(numEx, f.v)}</PuceChoix>)}
         </div>
       </>}
 
       {/* L'APERÇU EN DIRECT, sur une annonce INVENTÉE (§2.3 : aucune donnée réelle). */}
-      <div style={lib}>Aperçu <span style={{fontWeight:400,color:C.muted}}>· annonce inventée</span></div>
+      <div style={lib}>{tr('rg17.num.apercu')} <span style={{fontWeight:400,color:C.muted}}>{tr('rg17.num.inventee')}</span></div>
       <div data-num-vinted-apercu={ap.pose ? 'pose' : (ap.refus ? 'refus' : 'rien')} style={{border:`1px solid ${C.border}`,borderRadius:12,background:C.card,overflow:'hidden'}}>
         <div style={{display:'flex',gap:12,padding:12}}>
           <div aria-hidden="true" style={{width:72,height:90,flexShrink:0,borderRadius:8,background:C.bg,display:'flex',alignItems:'center',justifyContent:'center',color:C.muted}}><Icon name="image" size={22}/></div>
           <div style={{minWidth:0,flex:1}}>
             <div style={{fontSize:17,fontWeight:700,color:C.text,fontVariantNumeric:'tabular-nums'}}>{ANNONCE_EXEMPLE.prix}</div>
             <div data-apercu-titre={ap.titre} style={{fontSize:15,color:C.text,lineHeight:1.4,marginTop:2,overflowWrap:'anywhere'}}>{enTitre ? surligneEtiquette(ap.titre, etiq, aLaFin) : ap.titre}</div>
-            <div style={{fontSize:12,color:C.muted,marginTop:2}}>42 · Très bon état</div>
+            <div style={{fontSize:12,color:C.muted,marginTop:2}}>{tr('rg17.num.exEtat')}</div>
           </div>
         </div>
         <div style={{borderTop:`1px solid ${C.border}`,padding:'10px 12px'}}>
-          <div style={{fontSize:11,color:C.muted,fontWeight:600,marginBottom:4}}>Description</div>
+          <div style={{fontSize:11,color:C.muted,fontWeight:600,marginBottom:4}}>{tr('rg17.num.desc')}</div>
           <div data-apercu-desc={ap.description} style={{fontSize:13,color:C.text,whiteSpace:'pre-wrap',lineHeight:1.5}}>{!enTitre ? surligneEtiquette(ap.description, etiq, aLaFin) : ap.description}</div>
         </div>
         {/* Une liste étroite (ventes, messages) coupe le titre : on le montre. */}
         <div style={{borderTop:`1px solid ${C.border}`,padding:'10px 12px'}}>
-          <div style={{fontSize:11,color:C.muted,fontWeight:600,marginBottom:4}}>Dans une liste étroite (ventes, messages)</div>
+          <div style={{fontSize:11,color:C.muted,fontWeight:600,marginBottom:4}}>{tr('rg17.num.liste')}</div>
           <div data-apercu-liste="" style={{maxWidth:240,fontSize:13,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{enTitre ? surligneEtiquette(ap.titre, etiq, aLaFin) : ap.titre}</div>
-          {enTitre && aLaFin && <div style={{fontSize:12,color:C.muted,marginTop:4,lineHeight:1.45}}>En fin de titre, le N° peut être coupé : titres courts.</div>}
+          {enTitre && aLaFin && <div style={{fontSize:12,color:C.muted,marginTop:4,lineHeight:1.45}}>{tr('rg17.num.coupe')}</div>}
         </div>
       </div>
       {ap.refus && <div data-num-vinted-refus="" style={{fontSize:12,color:C.text,marginTop:6}}>{ap.refus}.</div>}
 
       {r.place !== 'aucune' && (
         <div data-num-vinted-portee="" style={{fontSize:12,color:C.muted,marginTop:10,lineHeight:1.5}}>
-          VRM écrit « {etiquetteDe(numEx, r.forme)} » {place.ou} dans « Rédiger une annonce ». Annonces en ligne inchangées.
+          {tr('rg17.num.portee', { e: etiquetteDe(numEx, r.forme), ou: placeNum(place, 'ou') })}
         </div>)}
       <GuideReglage titre={tr('td.t.bienPlacerTonN')} etapes={[
-        ['Pense au moment où tu le cherches', 'Mets le N° là où ton œil va en premier.'],
-        ['Choisis une forme que tu reconnais', 'N°12, #12, Réf 12, (12)… la même partout.'],
-        ['Si tu changes un N°', 'VRM remplace l’ancien ; en ligne, change-le toi-même.'],
+        [tr('rg17.num.g1'), tr('rg17.num.g1d')],
+        [tr('rg17.num.g2'), tr('rg17.num.g2d')],
+        [tr('rg17.num.g3'), tr('rg17.num.g3d')],
       ]}/>
     </section>
   );
@@ -5662,29 +5676,29 @@ function EmailStartSetting({ nu = false }) {
 
   return (
     <div style={nu ? {} : {border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'12px 14px'}}>
-      {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:4}}>Import des e-mails</div>}
+      {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:4}}>{tr('rg17.imp.titre')}</div>}
       <div style={{fontSize:13,color:C.muted,marginBottom:12,lineHeight:1.45}}>
-        Les e-mails Vinted sont pris en compte à partir de cette date (appliqué en 5 min au plus).
+        {tr('rg17.imp.d')}
       </div>
       {/* (1er nov.) Ce qui est VRAI : le script collectif (BOITE_PARTAGEE) ne lit pas
           cette date — il reçoit pour tous les vendeurs ; sa date de départ est la
           propriété VRM_START_DATE du script. Réservé au propriétaire (Paramètres). */}
       <div data-import-collectif="" style={{fontSize:12,color:C.muted,margin:'-6px 0 12px',lineHeight:1.45}}>
-        Boîte collective : cette date ne s’applique pas.{' '}
-        <Pourquoi>Avec la boîte collective, le script utilise sa propriété <code>VRM_START_DATE</code> (Apps Script → Paramètres du projet → Propriétés du script).</Pourquoi>
+        {tr('rg17.imp.collectif')}{' '}
+        <Pourquoi>{tr('rg17.imp.collectifP')}<code>VRM_START_DATE</code>{tr('rg17.imp.collectifP2')}</Pourquoi>
       </div>
       {reprise&&<p role="status" className="vrm-settings-draft" style={{color:C.warn}}>Une modification non enregistrée a été reprise. En ligne : {base?base.split('-').reverse().join('/'):'non définie'} tant que tu ne valides pas.</p>}
       <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
-        <span style={{fontSize:12,fontWeight:400,color:C.text}}>À partir du</span>
+        <span style={{fontSize:12,fontWeight:400,color:C.text}}>{tr('rg17.imp.aPartir')}</span>
         <input type="date" value={date} onChange={e=>{setDate(e.target.value);setStatus('modifie');}} disabled={status==='load'||status==='pasLu'||status==='saving'}
           style={{border:`1px solid ${C.border}`,borderRadius:12,padding:'6px 10px',fontSize:13,fontFamily:'inherit',background:C.bg,color:C.text,outline:'none',opacity:status==='pasLu'?0.45:1}}/>
         <span style={{fontSize:11,color:status==='err'?C.danger:C.muted}}>
-          {status==='load'?'chargement…':status==='saving'?'enregistrement…':status==='err'?'⚠ échec — réessaie':status==='pasLu'?'':status==='modifie'?'Modification non enregistrée':status==='saved'?'✓ enregistré':date?'Date actuelle':'Aucune date définie'}
+          {status==='load'?tr('rg17.imp.chargement'):status==='saving'?tr('rg17.imp.enregistrement'):status==='err'?tr('rg17.imp.echec'):status==='pasLu'?'':status==='modifie'?tr('rg17.imp.modifie'):status==='saved'?tr('rg17.imp.enregistre'):date?tr('rg17.imp.actuelle'):tr('rg17.imp.aucune')}
         </span>
       </div>
-      {(status==='modifie'||status==='err'||status==='saving') && <Bouton variante="primaire" disabled={!dateImportValide(date)||status==='saving'} onClick={()=>saveDate(date)} style={{marginTop:10}}>{status==='saving'?'Enregistrement…':status==='err'?'Réessayer l’enregistrement':'Enregistrer la date'}</Bouton>}
-      {['modifie','err'].includes(status)&&<Bouton variante="discret" onClick={annuler} style={{margin:'10px 0 0 12px'}}>Annuler</Bouton>}
-      {date&&!dateImportValide(date)&&<p role="alert" style={{color:C.warn,fontSize:12}}>Choisis une date valide avant d’enregistrer.</p>}
+      {(status==='modifie'||status==='err'||status==='saving') && <Bouton variante="primaire" disabled={!dateImportValide(date)||status==='saving'} onClick={()=>saveDate(date)} style={{marginTop:10}}>{status==='saving'?tr('rg17.imp.btnEnreg'):status==='err'?tr('rg17.imp.btnReessayer'):tr('rg17.imp.btnDate')}</Bouton>}
+      {['modifie','err'].includes(status)&&<Bouton variante="discret" onClick={annuler} style={{margin:'10px 0 0 12px'}}>{tr('rg17.imp.annuler')}</Bouton>}
+      {date&&!dateImportValide(date)&&<p role="alert" style={{color:C.warn,fontSize:12}}>{tr('rg17.imp.invalide')}</p>}
       {status==='pasLu' && <div style={{marginTop:9}}><span style={{display:'inline-block',fontSize:11,fontWeight:600,color:C.muted,background:C.bg,border:`1px solid ${C.border}`,borderRadius:999,padding:'2px 9px'}}>{REGLAGE_PAS_LU}</span></div>}
     </div>
   );
@@ -5973,7 +5987,7 @@ function SecuriteSetting() {
     try { await navigator.clipboard.writeText(txt); setCopie(quoi); setTimeout(()=>setCopie(''), 2200); } catch (_) {}
   };
   // Ce qu'on écrit quand la sonde n'a pas répondu : jamais un diagnostic.
-  const PAS_SU = "Le sondage n'a pas abouti (réseau, ou base injoignable). Rouvre cet écran pour réessayer.";
+  const PAS_SU = tr('rg17.sec.pasSu');
   // Un état « OK » s'écrit à l'encre, sans couleur (§7) : INV_STATUS.online.color est le vert
   // #0F8A6A de l'ancienne palette menthe (banc formes-communes, 22 oct.).
   const Ligne = ({ t, ok, etat, d, action }) => (
@@ -6002,21 +6016,21 @@ function SecuriteSetting() {
       <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:2}}>
         {/* Le titre du sous-écran (téléphone) le dit déjà : caché là par CSS (§7) ;
             le verdict à côté reste. Sur ordinateur, c'est le seul titre du panneau. */}
-        <div className="vrm-titre-panneau" style={{fontSize:13,fontWeight:600,color:C.text}}>Sécurité des données</div>
+        <div className="vrm-titre-panneau" style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('rg17.sec.titre')}</div>
         <span style={{fontSize:11,fontWeight:600,color:sondeInconnue?C.muted:proteges?C.text:C.warn,background:(sondeInconnue?C.muted:proteges?C.text:C.warn)+'18',borderRadius:12,padding:'1px 8px'}}>
-          {st === null ? 'vérification…' : sondeInconnue ? 'pas encore vérifié' : proteges ? 'cloisonnées' : 'partagées'}
+          {st === null ? tr('rg17.sec.verif') : sondeInconnue ? tr('rg17.sec.pasVerifie') : proteges ? tr('rg17.sec.cloisonnees') : tr('rg17.sec.partagees')}
         </span>
       </div>
       <div style={{fontSize:12,color:C.muted,marginBottom:4,lineHeight:1.45}}>
-        Vérifié en direct sur ta base, à chaque ouverture.
+        {tr('rg17.sec.direct')}
       </div>
-      <Ligne t="Propriétaire des lignes" ok={s.colonne}
-        etat={s.colonne == null ? 'pas encore vérifié' : s.colonne ? 'colonne présente' : 'colonne absente'}
-        d={s.colonne == null ? PAS_SU : s.colonne ? "Chaque ligne peut être attribuée à un vendeur."
-          : "Sans elle, un deuxième compte ouvrirait TA boutique. À corriger par la migration SQL (Supabase → SQL Editor)."}
+      <Ligne t={tr('rg17.sec.prop')} ok={s.colonne}
+        etat={s.colonne == null ? tr('rg17.sec.pasVerifie') : s.colonne ? tr('rg17.sec.colPresente') : tr('rg17.sec.colAbsente')}
+        d={s.colonne == null ? PAS_SU : s.colonne ? tr('rg17.sec.colOui')
+          : tr('rg17.sec.colNon')}
         action={s.colonne === false && (
           <Bouton variante="secondaire" icone={copie==='sql' ? undefined : 'doc'} className="vrm-b-petit" onClick={()=>copier(MIGRATION_SQL, 'sql')} style={{marginTop:7}}>
-            {copie==='sql' ? '✓ Copié — colle-le dans Supabase → SQL Editor' : 'Copier la migration SQL'}
+            {copie==='sql' ? tr('rg17.sec.copie') : tr('rg17.sec.copierSql')}
           </Bouton>)}/>
       {/* ⚠️ UNE CAUSE, UNE LIGNE (§7). Lire, écrire et les jetons Vinted, c'est
           le MÊME verrou manquant (RLS) : trois lignes d'alerte pour un seul
@@ -6029,31 +6043,31 @@ function SecuriteSetting() {
         const su = [s.lisibleSansCompte, s.ecritureSansCompte, s.jetonsLisibles];
         const inconnu = su.some((v) => v == null);
         const ouverts = [
-          s.lisibleSansCompte === true ? 'tout lire' : null,
-          s.ecritureSansCompte === true ? 'tout écrire et effacer' : null,
-          s.jetonsLisibles === true ? 'lire les jetons de tes comptes Vinted' : null,
+          s.lisibleSansCompte === true ? tr('rg17.sec.toutLire') : null,
+          s.ecritureSansCompte === true ? tr('rg17.sec.toutEcrire') : null,
+          s.jetonsLisibles === true ? tr('rg17.sec.jetons') : null,
         ].filter(Boolean);
         // Ce qui n'a pas pu être mesuré est nommé, jamais compté comme fermé.
         const pasSus = [
-          s.lisibleSansCompte == null ? 'la lecture' : null,
-          s.ecritureSansCompte == null ? 'l’écriture' : null,
-          s.jetonsLisibles == null ? 'les jetons Vinted' : null,
+          s.lisibleSansCompte == null ? tr('rg17.sec.laLecture') : null,
+          s.ecritureSansCompte == null ? tr('rg17.sec.lEcriture') : null,
+          s.jetonsLisibles == null ? tr('rg17.sec.lesJetons') : null,
         ].filter(Boolean);
         return (
-          <Ligne t="Accès sans compte"
+          <Ligne t={tr('rg17.sec.acces')}
             ok={inconnu ? null : ouverts.length === 0}
-            etat={inconnu ? 'pas encore vérifié' : ouverts.length === 0 ? 'fermé' : ouverts.length === 3 ? 'tout est ouvert' : 'partiellement ouvert'}
+            etat={inconnu ? tr('rg17.sec.pasVerifie') : ouverts.length === 0 ? tr('rg17.sec.ferme') : ouverts.length === 3 ? tr('rg17.sec.toutOuvert') : tr('rg17.sec.partiel')}
             d={inconnu
               ? `${PAS_SU} (${pasSus.join(' · ')})`
               : ouverts.length === 0
-                ? "La clé publique ne ramène plus rien et n'écrit plus rien : seule une session identifiée touche tes données."
-                : <>La clé publique — celle qui est <b>visible dans le code de la page</b> — permet encore de <b>{ouverts.join(', ')}</b>. Le verrou qui manque : RLS.{s.jetonsLisibles === true ? <> Un jeton Vinted vaut le compte lui-même.</> : null}</>}/>
+                ? tr('rg17.sec.fermeD')
+                : <>{tr('rg17.sec.ouvertA')}<b>{tr('rg17.sec.ouvertB')}</b>{tr('rg17.sec.ouvertC')}<b>{ouverts.join(', ')}</b>.{tr('rg17.sec.ouvertD')}{s.jetonsLisibles === true ? <>{tr('rg17.sec.ouvertE')}</> : null}</>}/>
         );
       })()}
-      <Ligne t="Création de compte" ok={s.mailAuto == null ? null : s.mailAuto === true}
-        etat={s.mailAuto == null ? 'pas encore vérifié' : s.mailAuto ? 'immédiate' : 'e-mail de confirmation exigé'}
-        d={s.mailAuto == null ? PAS_SU : s.mailAuto ? "Un nouveau compte est utilisable tout de suite."
-          : "Lien de confirmation exigé. Pas reçu ? Vérifie les indésirables, puis redemande-le depuis la connexion."}/>
+      <Ligne t={tr('rg17.sec.creation')} ok={s.mailAuto == null ? null : s.mailAuto === true}
+        etat={s.mailAuto == null ? tr('rg17.sec.pasVerifie') : s.mailAuto ? tr('rg17.sec.immediate') : tr('rg17.sec.mailExige')}
+        d={s.mailAuto == null ? PAS_SU : s.mailAuto ? tr('rg17.sec.creationOui')
+          : tr('rg17.sec.creationNon')}/>
       {/* ⚠️ LA MOITIÉ SERVEUR DU CLOISONNEMENT. Les emails, les rappels
           d'expédition et les notifications sont écrits par des routes qui
           tournent SANS vendeur connecté : sans clé de service elles ne
@@ -6061,17 +6075,17 @@ function SecuriteSetting() {
           leurs lignes n'appartiendront à personne (email reçu la nuit =
           silencieusement perdu). C'est le vrai blocage à lever AVANT la
           migration, et il ne se voit nulle part ailleurs. */}
-      <Ligne t="Routes serveur (e-mails, rappels)" ok={srv === null ? null : !!(srv.serviceKey && srv.owner)}
-        etat={srv == null ? 'pas encore vérifié' : srv.serviceKey && srv.owner ? 'prêtes' : srv.serviceKey ? 'propriétaire manquant' : 'clé de service manquante'}
+      <Ligne t={tr('rg17.sec.routes')} ok={srv === null ? null : !!(srv.serviceKey && srv.owner)}
+        etat={srv == null ? tr('rg17.sec.pasVerifie') : srv.serviceKey && srv.owner ? tr('rg17.sec.pretes') : srv.serviceKey ? tr('rg17.sec.propManque') : tr('rg17.sec.cleManque')}
         d={srv == null ? PAS_SU : srv.serviceKey && srv.owner
-          ? "Elles écriront sous ton compte une fois la base cloisonnée."
-          : !proprio ? "Pas encore activé sur VRM : c'est réglé de notre côté, tu n'as rien à faire."
-          : "AVANT la migration, dans Vercel → Settings → Environment Variables : SUPABASE_SERVICE_KEY (Supabase → Settings → API → service_role) et VRM_OWNER_UID. Sans ça, e-mails et rappels ne seront plus enregistrés."}/>
-      <Ligne t="Extension identifiée" ok={ext === undefined ? null : !!(ext && ext.connecte)}
-        etat={ext === undefined ? '…' : !ext ? 'extension absente ici' : ext.connecte ? (ext.email || 'connectée') : 'pas connectée'}
-        d={!ext ? "Normal sur téléphone. Sur l'ordinateur, ouvre l'app dans le navigateur de l'extension."
-          : ext.connecte ? "Elle écrira sous ce compte."
-          : `Icône de l'extension ${NAV.dansNu} → Compte VRM → ton e-mail et ton mot de passe.`}/>
+          ? tr('rg17.sec.routesOui')
+          : !proprio ? tr('rg17.sec.routesPasProprio')
+          : tr('rg17.sec.routesNon')}/>
+      <Ligne t={tr('rg17.sec.ext')} ok={ext === undefined ? null : !!(ext && ext.connecte)}
+        etat={ext === undefined ? '…' : !ext ? tr('rg17.sec.extAbsente') : ext.connecte ? (ext.email || tr('rg17.sec.connectee')) : tr('rg17.sec.pasConnectee')}
+        d={!ext ? tr('rg17.sec.extTel')
+          : ext.connecte ? tr('rg17.sec.extOui')
+          : tr('rg17.sec.extNon', { nav: NAV.dansNu })}/>
       {/* (15 nov., lot argent-plus) « Télécharger toutes mes données » : un zip fait ICI, depuis SES lignes (src/SauvegardeDonnees.jsx). */}
       <SauvegardeDonnees Bouton={Bouton} lireTout={lireTout} lirePdf={lecteurPdfBordereau({ fetcher: (u, o) => fetch(u, o), url: SUPABASE_URL, auth: () => sbAuth(), owner: (AUTH.user && AUTH.user.id) || '' })} owner={(AUTH.user && AUTH.user.id) || ''} sources={sourcesExportDonnees}
         telecharger={telechargerFichier} nomCompte={(uid) => { try { return (load('vinted_account_labels', {}) || {})[uid] || uid; } catch (_) { return uid; } }}/>
@@ -6724,7 +6738,7 @@ function ConnexionsSetting({comptes=[],onComptes,onPlateforme}) {
       {Array.isArray(drift)&&drift.length>0&&<p>Le format de certaines réponses est à vérifier : {[...new Set(drift.map(x=>nomFamille(x.type)))].join(', ')}.</p>}
       {Array.isArray(plantages)&&plantages.length>0&&<p data-plantages={plantages.length}>{plantages.length} incident(s) observé(s) ces 7 derniers jours. Dernier : {plantages[0].message} · {dateLisible(plantages[0].at)}.</p>}
     </details>}
-    <details className="vrm-connexion-source" style={{borderColor:C.border}}><summary>Version de l’application</summary><p>{BUILD_ID==='inconnue'?'Version non vérifiée.':`Compilation du ${BUILD_ID}.`}</p><Bouton variante="secondaire" onClick={()=>{if(window.__vrmForceUpdate)window.__vrmForceUpdate();else window.location.reload();}}>Recharger la dernière version</Bouton></details>
+    <details className="vrm-connexion-source" style={{borderColor:C.border}}><summary>{tr('rg17.ver.summary')}</summary><p>{BUILD_ID==='inconnue'?tr('rg17.ver.nonVerif'):tr('rg17.ver.compil', { d: buildLisible() })}</p><Bouton variante="secondaire" onClick={()=>{if(window.__vrmForceUpdate)window.__vrmForceUpdate();else window.location.reload();}}>{tr('rg17.ver.recharger')}</Bouton></details>
   </div>;
 }
 // ⟦← App.jsx #47⟧

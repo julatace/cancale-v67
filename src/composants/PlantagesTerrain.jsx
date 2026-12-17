@@ -8,7 +8,7 @@
 // garde-fou, et si la notification groupée l'a déjà dit. Anonyme : aucun vendeur.
 // Trois états (§5) : en cours · pas su (la panne et « Réessayer ») · lu.
 import React from 'react';
-import { localeCourante } from '../i18n/index.js';
+import { localeCourante, tr } from '../i18n/index.js';
 
 const S = { muet: { color: 'var(--vrm-muted)', fontSize: 13, lineHeight: 1.45 } };
 const jourLisible = (j) => { try { return new Date(j + 'T12:00:00').toLocaleDateString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { return j; } };
@@ -31,7 +31,7 @@ function ParComptes({ entetes, fetcher }) {
     return () => { vivant = false; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const tete = <p style={{ ...S.muet, margin: '12px 0 6px' }}>Tous les comptes · 7 jours · du plus fréquent au plus rare</p>;
-  if (types === undefined) return <div data-plantages-comptes="lecture">{tete}<p style={S.muet}>Lecture…</p></div>;
+  if (types === undefined) return <div data-plantages-comptes="lecture">{tete}<p style={S.muet}>{tr('rg17.mt.lecture')}</p></div>;
   if (types === null) return <div data-plantages-comptes="pas-su">{tete}<p style={S.muet}>— La liste n’a pas pu être lue.</p></div>;
   if (!types.length) return <div data-plantages-comptes="0">{tete}<p style={S.muet}>Aucun plantage noté ces 7 derniers jours.</p></div>;
   return (
@@ -62,22 +62,22 @@ export function PlantagesTerrain({ entetes, fetcher = (typeof fetch === 'functio
       const r = await fetcher('/api/compte?mode=mesures&quoi=plantages', { headers: entetes ? entetes() : {} });
       const j = await r.json().catch(() => null);
       if (r.ok && j && j.ok === true && Array.isArray(j.jours)) { setJours(j.jours); return; }
-      setRaison(r.status === 403 ? 'Réservé au propriétaire de l’installation.' : 'Le serveur n’a pas rendu les alertes.');
-    } catch (_) { setRaison('Pas de connexion.'); }
+      setRaison(r.status === 403 ? tr('rg17.mt.reserve') : tr('rg17.mt.alertesKo'));
+    } catch (_) { setRaison(tr('rg17.mt.pasCo')); }
     setJours(null);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { lire(); }, [lire]);
-  const tete = <h3 style={{ fontSize: 17, fontWeight: 600, margin: '24px 0 4px', color: 'var(--vrm-ink)' }}>Plantages chez les vendeurs</h3>;
-  const pied = <p style={{ ...S.muet, margin: '4px 0 10px' }}>Un écran tombé ou une erreur répétée trois fois, sans rien du vendeur. Une notification seulement quand un même plantage touche 3 personnes ou bloque l’ouverture (une par heure au plus).</p>;
-  if (jours === undefined) return <div data-plantages-terrain="lecture">{tete}<p style={S.muet}>Lecture…</p></div>;
-  if (jours === null) return <div data-plantages-terrain="pas-su">{tete}{PanneEl ? <PanneEl quoi="Les alertes de plantage" raison={raison} onReessayer={lire}/> : <p style={S.muet}>Pas su pour l’instant. {raison} <button type="button" className="vrm-lien-action" onClick={lire}>Réessayer</button></p>}</div>;
+  const tete = <h3 style={{ fontSize: 17, fontWeight: 600, margin: '24px 0 4px', color: 'var(--vrm-ink)' }}>{tr('rg17.mt.plantTitre')}</h3>;
+  const pied = <p style={{ ...S.muet, margin: '4px 0 10px' }}>{tr('rg17.mt.plantPied')}</p>;
+  if (jours === undefined) return <div data-plantages-terrain="lecture">{tete}<p style={S.muet}>{tr('rg17.mt.lecture')}</p></div>;
+  if (jours === null) return <div data-plantages-terrain="pas-su">{tete}{PanneEl ? <PanneEl quoi={tr('rg17.mt.plantQuoi')} raison={raison} onReessayer={lire}/> : <p style={S.muet}>{tr('rg17.mt.pasSuInstant')} {raison} <button type="button" className="vrm-lien-action" onClick={lire}>{tr('rg17.mt.reessayer')}</button></p>}</div>;
   const avec = jours.filter((j) => j.types && j.types.length);
   return (
     <div data-plantages-terrain={avec.reduce((a, j) => a + j.types.length, 0)}>
       {tete}{pied}
       <ParComptes entetes={entetes} fetcher={fetcher}/>
-      {avec.length ? <p style={{ ...S.muet, margin: '16px 0 0' }}>Alertes, jour par jour</p> : null}
-      {!avec.length ? <p style={S.muet}>Aucun plantage remonté ces 7 derniers jours.</p> : avec.map((j) => (
+      {avec.length ? <p style={{ ...S.muet, margin: '16px 0 0' }}>{tr('rg17.mt.alertesJour')}</p> : null}
+      {!avec.length ? <p style={S.muet}>{tr('rg17.mt.aucunPlantage')}</p> : avec.map((j) => (
         <section key={j.jour} style={{ marginTop: 12 }} data-plantages-jour={j.jour}>
           <p style={{ ...S.muet, margin: '0 0 6px', textTransform: 'capitalize' }}>{jourLisible(j.jour)}{j.notifieA ? ` · prévenu à ${heure(j.notifieA)}` : ''}</p>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, background: 'var(--vrm-surface)', borderRadius: 14, boxShadow: '0 0 0 .5px var(--vrm-line)' }}>

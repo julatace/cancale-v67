@@ -18,7 +18,7 @@
 //  Règle pure : ni React, ni réseau, ni stockage (scripts/audit-ordre-messages.cjs).
 // ════════════════════════════════════════════════════════════════════════════
 import { msDe, ordreRecent, nbSansDate } from './ordreRecent.js';
-import { localeCourante } from './i18n/index.js';
+import { localeCourante, langueCourante, dateRelative } from './i18n/index.js';
 
 export const instantLu = msDe;
 
@@ -62,7 +62,7 @@ export function heureListe(t, maintenant = Date.now()) {
   const jour = (y) => `${y.getFullYear()}-${y.getMonth()}-${y.getDate()}`;
   if (jour(d) === jour(auj)) return d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' });
   const hier = new Date(auj); hier.setDate(auj.getDate() - 1);
-  if (jour(d) === jour(hier)) return 'hier';
+  if (jour(d) === jour(hier)) return langueCourante() === 'fr' ? 'hier' : dateRelative(-1, 'day');   // (17 déc.) « yesterday », « gestern »…
   const o = { day: 'numeric', month: 'short' };
   if (d.getFullYear() !== auj.getFullYear()) o.year = 'numeric';
   return d.toLocaleDateString(localeCourante(), o);

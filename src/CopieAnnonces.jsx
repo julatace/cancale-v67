@@ -6,6 +6,7 @@ import { Bouton, C, fetchHarvest, load, telechargerFichier } from './App.jsx';
 import { zipStocke } from './exportDonnees.js';
 import { partagerOuTelecharger } from './exportComptableZip.js';
 import { annoncesDuCompte, fichiersCopie, nomZipCopie } from './copieAnnonces.js';
+import { tr } from './i18n/index.js';
 
 const PARALLELE = 4;
 async function lirePhoto(url) {
@@ -45,12 +46,12 @@ function LigneCompte({ compte }) {
     const r = await partagerOuTelecharger(octets, nomZipCopie(nom, quand), { telecharger: telechargerFichier });
     setEtat(r === 'annule' ? { t: 'pret' } : { t: 'fini', resume });
   };
-  const dit = etat.t === 'lecture' ? 'Lecture des annonces…'
-    : etat.t === 'photos' ? `Photos ${etat.fait}/${etat.total}…`
-    : etat.t === 'zip' ? 'Préparation du zip…'
-    : etat.t === 'passu' ? 'Annonces pas lues : ouvre ce dressing sur Vinted.'
-    : etat.t === 'vide' ? 'Aucune annonce lue sur ce compte.'
-    : etat.t === 'fini' ? `${etat.resume.annonces} annonces · ${etat.resume.photos} photos${etat.resume.photosManquees ? ` · ${etat.resume.photosManquees} pas lisibles` : ''}`
+  const dit = etat.t === 'lecture' ? tr('pp17.cp.lecture')
+    : etat.t === 'photos' ? tr('pp17.cp.photos', { fait: etat.fait, total: etat.total })
+    : etat.t === 'zip' ? tr('pp17.cp.zip')
+    : etat.t === 'passu' ? tr('pp17.cp.passu')
+    : etat.t === 'vide' ? tr('pp17.cp.vide')
+    : etat.t === 'fini' ? tr('pp17.cp.fini', { a: etat.resume.annonces, p: etat.resume.photos }) + (etat.resume.photosManquees ? tr('pp17.cp.manquees', { n: etat.resume.photosManquees }) : '')
     : '';
   return (
     <div data-copie-compte={uid} data-copie-etat={etat.t} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: `1px solid ${C.border}` }}>
@@ -58,7 +59,7 @@ function LigneCompte({ compte }) {
         <div style={{ fontSize: 15, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nom}</div>
         {dit ? <div role="status" style={{ fontSize: 13, color: etat.t === 'passu' ? C.warn : C.muted }}>{dit}</div> : null}
       </div>
-      <Bouton variante="secondaire" occupe={enCours} disabled={enCours} onClick={lancer} data-copie-telecharger={uid} style={{ minHeight: 44 }}>Télécharger</Bouton>
+      <Bouton variante="secondaire" occupe={enCours} disabled={enCours} onClick={lancer} data-copie-telecharger={uid} style={{ minHeight: 44 }}>{tr('pp17.cp.telecharger')}</Bouton>
     </div>
   );
 }
@@ -67,8 +68,8 @@ export default function CopieAnnonces({ comptes = [] }) {
   const liste = (Array.isArray(comptes) ? comptes : []).filter((c) => c && /^\d{1,20}$/.test(String(c.vinted_user_id || '')));
   return (
     <div data-copie-annonces={liste.length}>
-      <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.45, color: C.muted }}>Un zip par compte : titres, descriptions, prix, N° et photos. Fait sur cet appareil, envoyé nulle part.</p>
-      {liste.length ? liste.map((c) => <LigneCompte key={c.vinted_user_id} compte={c}/>) : <p style={{ fontSize: 13, color: C.muted }}>Aucun compte Vinted relié.</p>}
+      <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.45, color: C.muted }}>{tr('pp17.cp.intro')}</p>
+      {liste.length ? liste.map((c) => <LigneCompte key={c.vinted_user_id} compte={c}/>) : <p style={{ fontSize: 13, color: C.muted }}>{tr('pp17.cp.aucunCompte')}</p>}
     </div>
   );
 }

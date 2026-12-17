@@ -38,7 +38,7 @@ export default function RaccourcisSiri({ toast = () => {}, origine = ORIGINE_VRM
         );
       })}
       <details className="vrm-sc-detail" data-raccourcis-pourquoi="">
-        <summary>Pourquoi ?</summary>
+        <summary>{tr('fin17.pourquoi')}</summary>
         <p className="vrm-sc-sous">Le lien s’ouvre dans Safari : connecte-toi une fois à VRM dans Safari. Le lien ne contient que ce que tu dis à Siri ; VRM l’efface dès qu’il l’a lu.</p>
       </details>
     </div>
