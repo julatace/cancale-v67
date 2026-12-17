@@ -22,7 +22,6 @@ const depuisTexte = (t, maintenant) => {
   return m < 60 ? tr('v4.fav.min', { n: m }) : m < 1440 ? tr('v4.fav.h', { n: Math.round(m / 60) }) : tr('v4.fav.j', { n: Math.round(m / 1440) });
 };
 
-// L'état du message d'UNE personne, en mots courts (une ligne) — et son ton (neutre, ou « fait » vert pour un envoyé relu).
 // Le geste conseillé, une clé par geste (liste fermée : GESTES de centre.js).
 function gesteTexte(g) {
   const t = { onglet: tr('fc.geste.onglet'), extension: tr('fc.geste.extension'), texte: tr('fc.geste.texte'), attendre: tr('fc.geste.attendre'),
@@ -31,6 +30,7 @@ function gesteTexte(g) {
   return t[g] || t.regarder;
 }
 
+// L'état du message d'UNE personne, en mots courts (une ligne) — et son ton (neutre, ou « fait » vert pour un envoyé relu).
 export function etatMessage(x, maintenant) {
   if (!x) return { texte: '', ton: 'neutre' };
   if (x.etat === 'envoye') return { texte: tr('fc.msg.envoye', { heure: heureCourte(x.heure) || '—' }), ton: 'fait' };
