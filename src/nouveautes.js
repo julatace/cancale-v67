@@ -106,6 +106,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'espace-carre', date: '2026-12-17', titre: 'L’onglet Vinted en cases carrées', phrase: 'À envoyer, non lus, à retirer, en ligne : d’un coup d’œil.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire'], cible: '[data-espace-site]' },
   // (17 déc., accueil-perso) docs/passation/2026-12-17-notifications-accueil.md : Aujourd'hui met d'abord le site qui vend le plus.
   { id: 'accueil-sites', date: '2026-12-17', titre: 'Ton site qui vend le plus, d’abord', phrase: 'Aujourd’hui range tes sites selon tes ventes ; à la main aussi.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-sites]' },
+  // (17 déc., accompagnement-app) le tuto « VRM sur l'écran d'accueil » (iPhone Safari, Android), étape de Premiers pas.
+  { id: 'tuto-ecran-accueil', date: '2026-12-17', titre: 'VRM sur ton écran d’accueil', phrase: 'Trois gestes dessinés, cochés seuls une fois faits.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pp-gestes]' },
+  // (17 déc., accompagnement-app) docs/passation/2026-12-17-accompagnement-app.md : premiers gestes cochés seuls, astuces une fois, tout coupable.
+  { id: 'accompagnement-app', date: '2026-12-17', titre: 'Premiers pas : prix, bordereau, URSSAF', phrase: 'Chaque geste se coche seul ; tout se coupe dans Aide.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pp-gestes]' },
   // (17 déc., partager-mois) src/partageMois.js, src/natif/partageMoisImage.js, src/natif/ecrans/PartagerMois.jsx : l'image du mois
   { id: 'partager-mois', date: '2026-12-17', titre: 'Partager mon mois en une image', phrase: 'Montants ou pourcentages, sans nom ni pseudo.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
   // (17 déc., boutons-propres) scripts/bancs/boutons-sans-anneau.cjs : aucun contour au doigt, le choisi plein, l'anneau seulement au clavier.

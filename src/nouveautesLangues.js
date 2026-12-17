@@ -312,6 +312,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['La scheda Vinted a riquadri', 'Da spedire, non letti, da ritirare, online: a colpo d’occhio.'],
     de: ['Der Vinted-Tab in quadratischen Kacheln', 'Zu versenden, ungelesen, abzuholen, online: auf einen Blick.'],
   },
+  'tuto-ecran-accueil': {
+    en: ['VRM on your Home Screen', 'Three drawn taps, ticked once done.'],
+    es: ['VRM en tu pantalla de inicio', 'Tres toques dibujados, marcados al hacerlos.'],
+    it: ['VRM nella tua schermata Home', 'Tre tocchi disegnati, spuntati una volta fatti.'],
+    de: ['VRM auf deinem Home-Bildschirm', 'Drei gezeichnete Schritte, abgehakt, sobald erledigt.'],
+  },
+  'accompagnement-app': {
+    en: ['First steps: price, label, tax status', 'Each move ticks itself; switch it all off in Help.'],
+    es: ['Primeros pasos: precio, etiqueta, estatus fiscal', 'Cada gesto se marca solo; todo se apaga en Ayuda.'],
+    it: ['Primi passi: prezzo, etichetta, regime fiscale', 'Ogni gesto si spunta da solo; tutto si spegne in Aiuto.'],
+    de: ['Erste Schritte: Preis, Etikett, Steuerstatus', 'Jeder Schritt hakt sich ab; alles abschaltbar unter Hilfe.'],
+  },
   'premier-jour': {
     en: ['First steps: capture everything, step by step', 'Each box ticks itself when VRM receives the data.'],
     es: ['Primeros pasos: capturarlo todo, paso a paso', 'Cada casilla se marca sola cuando VRM recibe el dato.'],

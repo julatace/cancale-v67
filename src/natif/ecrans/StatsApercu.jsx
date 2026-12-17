@@ -10,7 +10,7 @@
 import React from 'react';
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
 import { detailMarge } from './margeCouverture.js';   // (13 déc., n° 20) la couverture lue sur le total des ventes
-import { Colonne, Carte, Vide, Bouton, Faits, Fait } from '../index.js';
+import { Colonne, Carte, Vide, Bouton, Faits, Fait, BoutonBlanc } from '../index.js';
 import { ColonnesMois, CourbeRythme, ComptesPart, bulleCa, useLarge } from './StatsGraphes.jsx';
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
@@ -43,7 +43,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
   // Rien de lu : UNE phrase et le geste qui l'obtient (jamais trois cartes de « — »).
   if (!lecture && (etats.ventes === 'passu' || apercu === null)) {
     return <Colonne pleine><div className="n-sa-vide" data-sa-vide="ventes"><Vide phrase={tr('sa.vide.phrase')} detail={tr('sa.vide.detail')}
-      action={onNav ? <Bouton variante="teinte" icone={Icon ? <Icon name="link" size={20}/> : null} attrs={{ 'data-sa-geste': 'relier' }} onClick={() => onNav('vintedaccounts')}>{tr('sa.vide.geste')}</Bouton> : null}/></div></Colonne>;
+      action={onNav ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc attrs={{ 'data-sa-geste': 'relier' }} onClick={() => onNav('vintedaccounts')}>{tr('sa.vide.geste')}</BoutonBlanc></div> : null}/></div></Colonne>;
   }
   const M6 = apercu && Array.isArray(apercu.mois6) ? apercu.mois6 : [];
   // Au-dessus d'une barre : le montant entier, sans centimes (« 3 864 € », la même mise en forme que le reste d'Argent).

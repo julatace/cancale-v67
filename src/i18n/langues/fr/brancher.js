@@ -58,6 +58,7 @@ export default {
   "br.e.passu": "Pas su",
   "br.e.lecture": "Je vérifie",
   "br.e.attente": "Ensuite",
+  "br.e.maj": "À mettre à jour",
   "br.e.facultatif": "Facultatif",
   "br.e.branche": "Branché",
   "br.e.aouvrir": "À ouvrir",

@@ -26,6 +26,7 @@
 import { ChoixCompte } from '../ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { Astuce } from '../../accueilReste/Astuce.jsx';   // (17 déc., accompagnement-app) l'astuce d'un geste caché
 import { ouvrirCompleter, useCompteursCompleter } from '../../completer/porte.js';   // (8 déc.) « Prix mini · N à poser » : le compteur de l'atelier (src/prixMiniManquants.js, en ligne et invendues)
 import { Pourquoi } from '../Actions.jsx';   // (8 déc.) « Pourquoi › » des prix mini « à confirmer »
 import { rangerActions } from '../menuActionsAnnonces.js';   // (1er déc., lot debutant-1) Actions en 6 entrées au plus
@@ -778,7 +779,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
             : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')}/>
             : (!liste.length || !listeVue.length) && nFacettes ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={tr('v4a.f.vide')} action={<Bouton variante="teinte" onClick={() => facettes.onChoix({})} attrs={{ 'data-af-vide-effacer': '' }}>{tr('v4a.f.toutEffacer')}</Bouton>} attrs={{ 'data-af-vide': '' }}/>
             : !liste.length || !listeVue.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + (filtre.etat === 'toutes' ? 'enligne' : filtre.etat))} action={!recherche ? videGeste : null}/>
-            : listeV4}
+            : <>{/* (17 déc., accompagnement-app) l'astuce du glisser, une fois, posée AVEC la liste (rien ne la pousse après coup) */}<Astuce ecran="annonces" colonne="n-v4a-col"/>{listeV4}</>}
         </>}
       {!enPrio && Array.isArray(articles) && manque ? <Groupe nu pied={manque} attrs={{ 'data-eg-pied': '' }}/> : null}
     </Page>

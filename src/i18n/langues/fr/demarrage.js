@@ -52,6 +52,7 @@ export default {
   "dm.ext.ajouter": "Ajouter l’extension",
   "dm.ext.fichierOrion": "Installer dans Orion",
   "dm.ext.installerOrion": "Installer Orion",
+  "dm.ext.orionQuoi": "Orion : un navigateur gratuit pour iPhone, qui accepte l’extension.",
   "dm.comptes.titre": "Ouvre tes sites",
   "dm.comptes.phrase": "Ouvre chaque site une fois, connecté à ton compte vendeur. VRM le reconnaît tout seul.",
   "dm.comptes.groupe": "Tes comptes vendeur",

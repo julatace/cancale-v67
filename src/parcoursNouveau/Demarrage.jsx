@@ -17,6 +17,9 @@ import { Groupe, Rangee, Bouton, Pastille, Progression } from '../natif/index.js
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
 import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree } from './regle.js';
 import './demarrage.css';
+// (17 déc., accompagnement-app — audit UX n° 2) Sur iPhone : ce qu'est Orion, en une ligne, et le tuto « écran d'accueil ».
+import { lireInstallerIci } from '../installer/tuto.js';
+import { HoteTutoInstaller, ouvrirTutoInstaller } from '../installer/Hote.jsx';
 
 // Des noms propres, jamais traduits.
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
@@ -96,7 +99,12 @@ function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEb
   // (12 déc., décision « pas de tutos ») Sur iPhone, le plein (Orion) dit le geste : la phrase « Laisse VRM ouvert sur
   // l'ordinateur » se tait (elle le contredisait).
   const pasMontres = (inst.mode === 'orion' || inst.mode === 'orion-app') && ext.etat !== 'fait' && ext.etat !== 'inutile' && !(navExt && navExt.geste === 'brancher');
-  const phrase = navExt && navExt.cle && !pasMontres ? tr(navExt.cle, navExt.vars || {}) : '';
+  // (17 déc., audit UX n° 2) Le plein dit « Installer Orion » : une ligne dit ce qu'est Orion (jamais un mot inconnu sans phrase).
+  const phrase = navExt && navExt.cle && !pasMontres ? tr(navExt.cle, navExt.vars || {}) : pasMontres ? tr('dm.ext.orionQuoi') : '';
+  // (17 déc., Julien : « un tuto pour mettre l'application sur l'écran d'accueil ») Au téléphone pas encore installé : la rangée
+  // du tuto (chargé au toucher). Lue une fois : l'appareil ne change pas pendant le parcours.
+  const [ici] = React.useState(lireInstallerIci);
+  const tuto = ici.cas && ici.cas !== 'installee';
   const besoin = SITES_AVEC_EXTENSION.filter((x) => (sites || []).includes(x));
   return (
     <>
@@ -113,6 +121,12 @@ function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEb
         </Groupe>
       ) : null}
       {ext.etat !== 'fait' ? <SansExtension onEbay={onEbay} onImporter={onImporter}/> : null}
+      {tuto ? (
+        <Groupe attrs={{ 'data-dm-tuto-installer': ici.cas }}>
+          <Rangee titre={tr('pp.t.installer')} sousTitre={tr('pp.s.installer.afaire')} fin="chevron" onClick={ouvrirTutoInstaller} attrs={{ 'data-dm-tuto': '' }}/>
+        </Groupe>
+      ) : null}
+      {tuto ? <HoteTutoInstaller/> : null}
     </>
   );
 }

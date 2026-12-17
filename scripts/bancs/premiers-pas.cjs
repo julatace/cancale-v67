@@ -67,6 +67,8 @@ const sonde = (pg) => pg.evaluate(() => {
   const p = document.querySelector('[data-premiers-pas]');
   if (!p) return null;
   const etapes = Object.fromEntries([...p.querySelectorAll('[data-pp-etape]')].map((r) => [r.getAttribute('data-pp-etape'), r.getAttribute('data-pp-etat')]));
+  // (revue 4 de #2158) La rangée que dit le robot n'est pas dans la liste : son état est porté par le bloc du robot.
+  const tq = document.querySelector('[data-pp-tue]'); if (tq && tq.getAttribute('data-pp-tue') && !(tq.getAttribute('data-pp-tue') in etapes)) etapes[tq.getAttribute('data-pp-tue')] = tq.getAttribute('data-pp-tue-etat');
   const pleins = [...p.querySelectorAll('[data-n-variante="plein"], .sb-btn-plein')].filter((b) => b.getBoundingClientRect().height > 0).length;
   return { n: p.getAttribute('data-premiers-pas'), fini: p.getAttribute('data-pp-fini'), etapes, courante: (document.querySelector('[data-pp-courante]') || {}).getAttribute ? document.querySelector('[data-pp-courante]').getAttribute('data-pp-courante') : null, pleins,
     texte: (p.innerText || '').slice(0, 1200) };
@@ -78,7 +80,7 @@ const attendreLu = (pg) => H.attendre(pg, async () => { const s = await sonde(pg
 // `BANC_MUTATION=ecart` pousse la carte d'Aujourd'hui de 60 px (S9 doit rougir).
 const MUTATION = process.env.BANC_MUTATION || '';
 const CSS_MUTATION = { hauteur: '.pp-courante,.pp-bulle,.pp-conseil{height:auto!important}.pp-courante{grid-template-rows:auto auto!important}.pp-geste-place{height:0!important}',
-  colle: '.pp-courante .n-actions{position:fixed!important;left:60px!important;bottom:110px!important;z-index:50!important}',
+  colle: '.pp-courante .pp-geste{position:fixed!important;left:60px!important;bottom:110px!important;z-index:50!important}',
   grise: '[data-pp-autres] [data-pp-etape="achats"] .n-rangee-corps{opacity:.45!important}',
   ecart: ':root:root body .vrm-main .n-v4-journee > .n-v4-pp{margin-top:100px!important}' }[MUTATION] || '';
 const instrumenter = (pg) => pg.addInitScript((css) => {
@@ -238,12 +240,14 @@ async function partieD(nav, W, th) {
       let op = 1; for (let e = q('.n-rangee-titre'); e && e !== p; e = e.parentElement) op *= Number(getComputedStyle(e).opacity);
       return [getComputedStyle(q('.n-rangee-titre')).color, q('.n-rangee-sous') ? getComputedStyle(q('.n-rangee-sous')).color : '', q('.n-rangee-icone') ? getComputedStyle(q('.n-rangee-icone')).color : '',
         op.toFixed(2), c ? getComputedStyle(c, '::after').opacity : '', c ? getComputedStyle(c).filter : ''].join(' / '); };
-    const ref = [...p.querySelectorAll('[data-pp-liste] [data-pp-etat="afaire"]')].find((r) => !r.hasAttribute('data-pp-maintenant'));
+    const ref = [...p.querySelectorAll(':is([data-pp-liste], [data-pp-sites], [data-pp-gestes]) [data-pp-etat="afaire"]')].find((r) => !r.hasAttribute('data-pp-maintenant'));
     const grises = ref ? [...p.querySelectorAll('[data-pp-autres] [data-pp-etape]')].filter((r) => !r.querySelector('button, a[href], [role="button"]') || air(r) !== air(ref))
       .map((r) => r.getAttribute('data-pp-etape') + ' « ' + air(r) + ' » ≠ « ' + air(ref) + ' »') : ['pas de rangée de référence'];
-    return { cour, n: m.length, cle: m[0] && m[0].getAttribute('data-pp-etape'), sous, bulle, couleurs, fond, eteintes, grises, nAutres: p.querySelectorAll('[data-pp-autres] [data-pp-etape]').length, vestiaire: !!p.querySelector('[data-pp-etape="vestiaire"]') };
+    const listee = !!(cour && p.querySelector(`[data-pp-etape="${cour}"]`));
+    return { cour, listee, n: m.length, cle: m[0] && m[0].getAttribute('data-pp-etape'), sous, bulle, couleurs, fond, eteintes, grises, nAutres: p.querySelectorAll('[data-pp-autres] [data-pp-etape]').length, vestiaire: !!p.querySelector('[data-pp-etape="vestiaire"]') };
   });
-  dit(!!v && v.n === 1 && v.cle === v.cour && !!v.bulle && !v.sous.includes(v.bulle) && v.fond === true, `${T} D7 l'étape en cours : sa phrase dans la bulle SEULEMENT, sa rangée marquée « Maintenant » (fond d'appui)`, v);
+  // (revue de #2158) L'étape en cours est dite UNE fois, par le robot : sa rangée n'est plus dans la liste.
+  dit(!!v && v.n === 0 && !!v.cour && !!v.bulle && !v.listee, `${T} D7 l'étape en cours dite UNE fois (le robot), pas répétée dans la liste`, v);
   dit(!!v && v.couleurs.length === 1, `${T} D8 toutes les coches de la même encre (aucune verte)`, v && v.couleurs);
   dit(!!v && !v.eteintes.length && !v.vestiaire, `${T} D9 aucune rangée éteinte sans geste (Vestiaire, pas dans ses sites, n'y est pas)`, v && v.eteintes);
   dit(!!v && v.nAutres > 0 && !v.grises.length, `${T} D9b « Si tu les utilises » : chaque rangée (${v && v.nAutres}) touchable et aux couleurs d'une étape à faire (aucune grisée)`, v && v.grises);
@@ -363,7 +367,7 @@ async function partieC(nav, W, th) {
     const n = blocs.length, d1 = n ? S.top - blocs[n - 1].bottom : null;
     let d0 = null;
     for (let i = n - 1; i > 0 && d0 == null; i--) if (!titreEntre(blocs[i - 1].bottom, blocs[i].top)) d0 = blocs[i].top - blocs[i - 1].bottom;
-    return { titreDans: dans(x.querySelector('.pp-carte-titre')), croixDans: dans(x.querySelector('[data-pp-masquer]')), ecart: d1 == null ? null : Math.round(d1), ecartAvant: d0 == null ? null : Math.round(d0) };
+    return { titreDans: dans(x.querySelector('.pp-carte-titre')), croixDans: dans(x.querySelector('[data-pp-masquer]')), ecart: d1 == null ? null : Math.round(d1), ecartAvant: d0 == null ? null : Math.round(d0), dernier: n ? String(blocs[n - 1].e.className).slice(0, 80) : null, horsSurface: Math.round(S.top - x.getBoundingClientRect().top) };
   });
   dit(!!g && g.titreDans && g.croixDans, `${T} S8 le titre « Premiers pas · n sur N » et son « × » sont DANS la carte`, g);
   dit(!!g && g.ecart != null && g.ecartAvant != null && Math.abs(g.ecart - g.ecartAvant) <= 2, `${T} S9 l'écart au bloc d'avant = celui de la page (${g && g.ecart} px / ${g && g.ecartAvant} px)`, g);

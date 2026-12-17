@@ -15,7 +15,7 @@
 //      V3 il mène quelque part de réel (l'écran change : Mes comptes) ;
 //      V4 aucun mot de la liste du jargon (hors la carte « Bien démarrer », qui NOMME ses étapes) ;
 //      V5 Aujourd'hui ne dit pas « Tout va bien » quand rien n'est relié.
-//   C  la liste « Bien démarrer » : là pour un compte neuf (3 étapes), partie d'elle-même une fois tout prouvé (jamais un reproche).
+//   C  (17 déc.) la liste de guidage, « Premiers pas » SEULE (« Bien démarrer » retiré) : là pour un compte neuf, ses sites = ceux qu’il a choisis.
 //  `SHOTS=<dossier>` ; `LARGEURS=390,1512` ; `PARTIES=X,V,C` ; `BANC_DIST=<dist>` pour juger un autre arbre.
 //  Rouge sur origin/main 073bcac172 (docs/passation/2026-12-12-premier-contact.md).
 // ════════════════════════════════════════════════════════════════════════════
@@ -50,7 +50,7 @@ const JARGON = /\bN°|\bcaptur\w*|\bcapt[ée]e?s?\b|\bonglet\w*|\bgarde\b|\bmois
 const SONDE = (pg) => pg.evaluate(() => {
   const zone = document.querySelector('.vrm-main') || document.body;
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && r.bottom > 0 && r.top < innerHeight && !e.closest('[inert], [aria-hidden="true"]'); };
-  const hors = (el) => !!el.closest('nav, [role="tablist"], [role="navigation"], [data-ux-bien-demarrer], .n-barre, .vrm-ile');
+  const hors = (el) => !!el.closest('nav, [role="tablist"], [role="navigation"], [data-ux-bien-demarrer], [data-pp-carte], [data-pp-carte-place], .n-barre, .vrm-ile');   // (17 déc.) la carte de guidage, « Premiers pas » désormais, nomme ses étapes : hors liste
   const w = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
   let t = '';
   for (let x = w.nextNode(); x; x = w.nextNode()) { const el = x.parentElement; if (!el || hors(el) || !vis(el)) continue; t += ' ' + x.textContent; }
@@ -62,7 +62,7 @@ const SONDE = (pg) => pg.evaluate(() => {
   const filets = [...zone.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return vis(e) && !hors(e) && r.width >= lz * 0.85 && r.height <= 3 && !e.children.length; }).map((e) => (e.className || e.tagName) + '@' + Math.round(e.getBoundingClientRect().top));
   const visTout = (sel) => [...document.querySelectorAll(sel)].some((e) => vis(e) && (e.textContent || '').trim() !== '' || (vis(e) && e.tagName === 'BUTTON'));
   const redits = { aucunRelie: visTout('[data-alertes-aucun]'), misAJour: [...document.querySelectorAll('[data-tete-lu]')].some((e) => e !== document.documentElement && vis(e) && !e.hasAttribute('data-tete-lu-place')), scanner: visTout('[data-n-tete-scanner]'),
-    titreEnDouble: [...document.querySelectorAll('[data-ux-bien-demarrer]')].some(vis) && /Relie ton premier compte/.test(t) };
+    titreEnDouble: [...document.querySelectorAll('[data-ux-bien-demarrer], [data-pp-carte]')].some(vis) && /Relie ton premier compte/.test(t) };
   return { texte: t.replace(/\s+/g, ' ').trim(), filets, redits, pleins: pleins.map((p) => p.textContent.trim()), squelettes: zone.querySelectorAll('.n-squelette, .vrm-skel, [data-squelette]').length,
     ecran: (document.querySelector('[data-v2-ecran]') || {}).getAttribute ? document.querySelector('[data-v2-ecran]').getAttribute('data-v2-ecran') : '', etat: JSON.stringify(history.state && history.state.vrmTab || ''), url: location.search };
 });
@@ -144,24 +144,23 @@ async function partieV(nav, W) {
   }
 }
 
-// ── C. LA LISTE « BIEN DÉMARRER » ────────────────────────────────────────────
-const sondeBD = (pg) => pg.evaluate(() => { const c = document.querySelector('[data-ux-bien-demarrer]'); return c ? { n: c.getAttribute('data-ux-bien-demarrer'), etapes: [...c.querySelectorAll('[data-ux-bd-etape]')].map((e) => e.getAttribute('data-ux-bd-etape')) } : null; });
+// ── C. LA LISTE DE GUIDAGE : « PREMIERS PAS », SEULE ─────────────────────────
+// (17 déc., décision du coordinateur — audit UX n° 8/10) « Bien démarrer » (3 étapes) est RETIRÉ : la carte « Premiers
+// pas » est la seule liste, ses sites sont CEUX qu'il a choisis (« Relier tes sites », une rangée chacun). La règle de ce
+// banc change parce que le produit change (avant : « Bien démarrer 0/3 », puis sa disparition une fois tout prouvé).
+const sondeC = (pg) => pg.evaluate(() => { const c = document.querySelector('[data-pp-carte]'); return { carte: c ? c.getAttribute('data-pp-carte') : null, bd: !!document.querySelector('[data-ux-bien-demarrer]') }; });
 async function partieC(nav, W) {
   const T = `[C ${W}]`;
-  let o = await H.ouvrir(nav, { PORT, W, sombre: true, base: { lignes: [MAIN({ ...SITES, ...FINI })], comptes: [], panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
-  await H.attendre(o.pg, async () => !!(await sondeBD(o.pg)), 15000);
-  const s = await sondeBD(o.pg);
-  dit(!!s && s.n === '0/3' && s.etapes.join() === 'extension,compte,lecture', `${T} C1 compte neuf : la liste, 3 étapes (extension, compte, premiers chiffres)`, s);
+  let o = await H.ouvrir(nav, { PORT, W, sombre: true, base: { lignes: [MAIN({ ...SITES, ...FINI })], comptes: [], panne: null }, tab: 'journee', creeLe: new Date().toISOString(), api: API_NOUVEAU });
+  await H.attendre(o.pg, async () => !!(await sondeC(o.pg)).carte, 15000);
+  const s = await sondeC(o.pg);
+  dit(!!s.carte && !s.bd && /^0\//.test(s.carte), `${T} C1 compte neuf : UNE liste (« Premiers pas », 0/…), plus de « Bien démarrer »`, s);
   await capture(o.pg, `c-${W}-liste`);
-  await o.ctx.close();
-  const cap = new Date(Date.now() - 600e3).toISOString();
-  const RELIES = { id: 'vrm_comptes_relies', data: { v: 1, bases: { vinted: Date.now() - 864e5 }, connus: { 'vinted:9001': { at: Date.now() - 864e5, accueilli: Date.now() - 864e5, notifie: Date.now() - 864e5 } } } };
-  const DRESSING = { id: 'harvest_9001_listings', data: { type: 'listings', uid: '9001', capturedAt: cap, nItems: 1, complete: true, payload: { items: [{ id: 70001, title: 'Article essai A', price: { amount: '45.00', currency_code: 'EUR' }, photos: [], is_hidden: false }] } }, meta: { capturedAt: cap } };
-  o = await H.ouvrir(nav, { PORT, W, sombre: true, base: { lignes: [MAIN({ ...SITES, ...FINI, vrm_annonce_numeros: {} }), RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
-  // La liste peut se montrer « 3/3 » un instant avant de partir : on attend son départ (20 s au plus), jamais un délai fixe.
-  await H.attendre(o.pg, async () => !(await sondeBD(o.pg)), 20000);
-  dit(!(await sondeBD(o.pg)), `${T} C2 tout prouvé ⇒ la liste part d'elle-même (jamais un rappel)`, await sondeBD(o.pg));
-  await capture(o.pg, `c-${W}-fini`);
+  await o.pg.locator('[data-pp-guider]').first().click().catch(() => {});
+  await H.attendre(o.pg, () => o.pg.evaluate(() => !!document.querySelector('[data-pp-sites]')), 15000);
+  const sites = await o.pg.evaluate(() => { const g = document.querySelector('[data-pp-sites]'); return g ? { liste: g.getAttribute('data-pp-sites'), rangees: [...g.querySelectorAll('[data-pp-etape]')].map((r) => r.getAttribute('data-pp-etape')) } : null; });
+  dit(!!sites && sites.rangees.slice().sort().join() === 'ebay,leboncoin,vestiaire,vinted', `${T} C2 « Relier tes sites » : une rangée par site choisi (Vinted, Leboncoin, Vestiaire, eBay), chacune son geste`, sites);
+  await capture(o.pg, `c-${W}-sites`);
   await o.ctx.close();
 }
 

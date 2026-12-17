@@ -153,4 +153,12 @@ export default {
   "aides.revoirEcran": "Volver a ver la visita de esta pantalla",
   "reglages.aidesAccueil.lib": "Visita, palabras explicadas, consejo del día",
   "reglages.aidesAccueil.desc": "La ayuda de los primeros días, para activar o desactivar.",
+  "aides.astuces": "Trucos de gestos",
+  "aides.astuces.desc": "Un gesto oculto explicado, una vez por pantalla.",
+  "aides.premiersPas": "Primeros pasos",
+  "aides.premiersPas.desc": "La lista de pasos, en Hoy.",
+  "astuce.annonces": "Desliza un anuncio a la izquierda: sus acciones",
+  "astuce.ventes": "Desliza una venta a la izquierda: imprimir",
+  "astuce.achats": "Desliza un paquete a la izquierda: recogido",
+  "astuce.ok": "OK",
 };

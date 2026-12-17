@@ -715,10 +715,22 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .vrm-bandeau-abo { display: flex; align-items: center; gap: var(--d-e-3); margin: var(--d-e-3) var(--d-e-4) 0; padding: 10px 6px 10px var(--d-e-4); min-height: 44px; box-sizing: border-box; border-radius: var(--d-r-case); background: var(--d-carte); box-shadow: var(--d-ombre-carte); color: var(--d-encre); font-size: var(--d-t-13); line-height: 1.38; }
 .vrm-bandeau-abo-point { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 999px; background: var(--d-point-ambre); }
 .vrm-bandeau-abo-texte { flex: 1 1 auto; min-width: 0; }
+/* (17 déc., accompagnement-app) UNE phrase, puis « Pourquoi ? » sur la même ligne quand elle tient (la phrase entière dessous, repliée). */
 .vrm-bandeau-abo-texte b { font-weight: 600; }
 .vrm-bandeau-abo-geste { flex: 0 0 auto; min-height: 44px; padding: 0 10px; white-space: nowrap; font-weight: 600; color: var(--d-accent-texte); background: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .vrm-bandeau-abo-fermer { flex: 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--d-gris); cursor: pointer; border-radius: var(--d-r-ctrl); }
 @media (max-width: 600px) { .vrm-bandeau-abo { flex-wrap: wrap; row-gap: 0; padding-bottom: 0; } .vrm-bandeau-abo-texte { flex-basis: calc(100% - 24px); } .vrm-bandeau-abo-geste { padding-left: 0; } .vrm-bandeau-abo-point + .vrm-bandeau-abo-texte ~ .vrm-bandeau-abo-geste { margin-left: 20px; } .vrm-bandeau-abo-fermer { margin-left: auto; } }
+/* (17 déc., revue de #2158) Le bandeau d'essai tient sur UNE rangée, au téléphone aussi : la phrase, la touche « Gérer » (`.sb-touche`,
+   sa taille standard), le ×. Le détail est dans la feuille de « Gérer ». */
+.vrm-bandeau-abo[data-bandeau-abonnement="essai"] { flex-wrap: nowrap; padding-top: 0; padding-bottom: 0; gap: 4px; }
+.vrm-bandeau-abo[data-bandeau-abonnement="essai"] .vrm-bandeau-abo-texte { flex: 1 1 auto; min-width: 0; }
+.vrm-bandeau-abo[data-bandeau-abonnement="essai"] .vrm-bandeau-abo-fermer { margin-left: 0; }
+/* (revue 4 de #2158) « Gérer » en `.sb-lien` : le texte seul, centré dans la rangée de 44 px (l'air vient de la rangée), 8 px de
+   cible en plus de chaque côté ; le × garde ses 44 px. */
+.vrm-bandeau-abo .vrm-bandeau-abo-gerer { flex: 0 0 auto; padding: 0 8px; }
+/* Sur Aujourd'hui (téléphone), la gouttière de l'écran est 22 px (src/natif/v4.css) : le bandeau suit le titre et les cartes. */
+@media (max-width: 1023px) { .vrm-main[data-ecran="journee"] .vrm-bandeau-abo[data-bandeau-abonnement="essai"] { margin-left: 22px; margin-right: 22px; } }
+.vrm-bandeau-abo-detail { margin: 0 var(--d-e-4) var(--d-e-3); color: var(--d-encre); font-size: var(--d-t-15); line-height: 1.45; }
 .vrm-abo-tete { padding: var(--d-e-5) var(--d-e-4) var(--d-e-4); border-radius: var(--d-r-carte); background: var(--d-carte); box-shadow: var(--d-ombre-carte); }
 .vrm-abo-etat { font-size: var(--d-t-13); font-weight: 600; color: var(--d-gris); }
 .vrm-abo-titre { margin-top: 4px; font-size: var(--d-t-22); font-weight: 700; letter-spacing: -0.022em; line-height: 1.2; color: var(--d-encre); }

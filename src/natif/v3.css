@@ -964,3 +964,8 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   html:root:root:root:root body .n-v4-gros { font-weight: var(--n-v3-heros-graisse) !important; letter-spacing: var(--n-v3-heros-serre) !important; color: var(--n-v3-encre) !important; }
 }
 
+/* (17 déc., accompagnement-app) Le « ? » de l'écran, juste après le grand titre : une place fixe, une cible de 44 px, le gris
+   du texte secondaire (l'accent reste rare) ; le titre garde sa priorité (il se resserre avant que le « ? » ne parte). */
+.n-v3-tete .n-v3-aide { display: flex; align-items: center; flex: 0 0 auto; margin-left: -2px; }
+.n-v3-tete .n-v3-aide .vrm-aide-bouton { width: 44px; height: 44px; min-width: 44px; min-height: 44px; color: var(--n-encre-2); background: none; box-shadow: none; }
+.n-v3-tete .n-v3-aide .vrm-aide-bouton svg { width: 20px; height: 20px; }

@@ -210,7 +210,9 @@ function useTitreReduit(refBarre, refTitre) {
 // (8 déc., Julien : un titre coupé « Param… », « Mes c… » est inacceptable) `titreDessous` : la barre garde le rond de retour et TOUS
 // les boutons d'hier ; le titre ENTIER passe sur sa propre ligne, sous la barre, grand titre v3 de 32 px qui ne se resserre (28, 24,
 // 21) que s'il ne tient pas, puis passe à la ligne : jamais coupé (pages de Paramètres au téléphone).
-export function TetePage({ titre = '', grandTitre = true, gauche = null, actions = null, recherche = null, attrs = null, v3 = false, titreDessous = false }) {
+// (17 déc., accompagnement-app) `aide` : le « ? » de l'écran (src/composants/AideEcran.jsx, sa feuille chargée à la demande), posé
+// JUSTE APRÈS le grand titre, à sa place fixe — jamais un rond de plus dans la barre (la maquette v4 en garde deux).
+export function TetePage({ titre = '', grandTitre = true, gauche = null, actions = null, recherche = null, attrs = null, v3 = false, titreDessous = false, aide = null }) {
   const refBarre = React.useRef(null), refTitre = React.useRef(null);
   useTitreReduit(refBarre, v3 ? refBarre : refTitre);
   // (8 déc., CI WebKit) Le titre de la v3 qui ne tient pas (une autre police, « Aujourd’hui » à côté de quatre ronds) se resserre
@@ -231,7 +233,7 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
   if (v3) {
     const barre = (
       <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" data-v3-titre-dessous={titreDessous ? '' : undefined} {...(attrs || {})}>
-        <div className="n-barre-gauche">{gauche}{titreDessous ? null : <h1 className="n-v3-titre" ref={refH1}>{titreInsecable(titre)}</h1>}</div>
+        <div className="n-barre-gauche">{gauche}{titreDessous ? null : <h1 className="n-v3-titre" ref={refH1}>{titreInsecable(titre)}</h1>}{!titreDessous && aide ? <span className="n-v3-aide" data-v3-aide="">{aide}</span> : null}</div>
         <div className="n-barre-droite">{actions}</div>
       </header>
     );

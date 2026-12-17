@@ -8,6 +8,9 @@
 // une ligne courte au plus, le détail replié ; un seul bouton plein par carte ;
 // ambre = un geste, ROUGE = deux paires sous un N° seulement ; montants à l'encre.
 // Tout texte par `tr()` (5 langues, src/i18n/langues/*/accueilReste.js).
+// (17 déc.) « Installer l'app » : le tuto « VRM sur l'écran d'accueil » (src/installer/), chargé au premier toucher.
+import { lireInstallerIci } from '../installer/tuto.js';
+import { HoteTutoInstaller, ouvrirTutoInstaller } from '../installer/Hote.jsx';
 import React from 'react';
 import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { createPortal } from 'react-dom';
@@ -26,9 +29,13 @@ import { CLE_NUMERO_ECRIT } from '../numeroEcrit.js';
 import VisiteBulles from '../VisiteBulles.jsx';
 import { lireImportDepart } from '../importDepart.js';
 import './accueil-reste.css';
-import { BoutonBase } from '../composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { BoutonBase } from '../composants/Bouton.jsx';
+import { CLE_BIEN_DEMARRER } from '../bienDemarrer/regle.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const FEUILLES = '[aria-modal="true"], .vrm-visite, .vrm-bienvenue, .vrm-menu-voile, .vrm-garde-feuille, .vrm-conseil-bulle, [data-parcours], [data-configuration-ouverte]';
+// (17 déc., audit UX n° 8) Les cartes de démarrage : tant que l'une est à l'écran, la visite ne part pas seule (une couche à la fois).
+const SEL_GUIDAGE = '[data-pn-carte], [data-ux-bien-demarrer], [data-pp-carte], [data-pp-carte-place], [data-guide-sites]';
+const guidageVisible = () => { try { return !!document.querySelector(SEL_GUIDAGE); } catch (_) { return false; } };
 const feuilleOuverte = () => { try { return !!document.querySelector(FEUILLES); } catch (_) { return false; } };
 const Chevron = () => <svg className="vrm-ar-chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" /></svg>;
 const Croix = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>;
@@ -100,7 +107,7 @@ export function VisiteEcranHote({ tab, z = 20000, arrivee = false }) {
     // Laisser l'écran se poser (ses données, ses boutons), puis revérifier : aucune
     // feuille, aucun geste urgent, au moins un bouton présent.
     const t = setTimeout(() => {
-      if (!visiteAuto(lireAides(OUTILS.load('vrm_aides_accueil', null)), ecran, { ...ctx, feuilleOuverte: feuilleOuverte(), urgent: gesteUrgent() })) return;
+      if (!visiteAuto(lireAides(OUTILS.load('vrm_aides_accueil', null)), ecran, { ...ctx, feuilleOuverte: feuilleOuverte(), urgent: gesteUrgent(), guidage: guidageVisible() })) return;
       setEnCours({ ecran, etapes: etapesVisite(ecran, tr), cle: Date.now() });
     }, 2200);
     return () => clearTimeout(t);
@@ -301,15 +308,25 @@ export function ReglagesAidesAccueil({ proprietaire = false }) {
   const [aides, ecrire] = useAides();
   const r = lireAides(aides);
   const lienRange = useCle(CLE_APPEL, null);
+  const bienDemarrer = useCle(CLE_BIEN_DEMARRER, null);
   const [lien, setLien] = React.useState(() => lireAppel(lienRange));
   const [dit, setDit] = React.useState('');
   const { appel } = useEssai();
+  const [installer] = React.useState(lireInstallerIci);
+  // (17 déc., accompagnement-app — Julien : « de beaux interrupteurs », « pouvoir tout contrôler soi-même ») L'interrupteur
+  // PARTAGÉ de l'app (src/natif/Rangee.jsx), le même que partout ; toute la rangée reste lisible, l'interrupteur bascule.
+  // « Premiers pas » : allumé = la carte d'Aujourd'hui peut revenir (son « × » est levé) ; éteint = elle se tait pour de bon.
+  const bdMasque = !!(bienDemarrer && typeof bienDemarrer === 'object' && bienDemarrer.masque);
   const Interrupteur = ({ a }) => {
-    const on = !r.off[a];
+    const on = a === 'premiersPas' ? !r.off[a] && !bdMasque : !r.off[a];
+    const basculer = (v) => {
+      ecrire((x) => basculerAide(x, a, v));
+      if (a === 'premiersPas' && v && bdMasque) { try { OUTILS.save(CLE_BIEN_DEMARRER, null); } catch (_) {} }
+    };
     return (
       <div className="vrm-ar-reglage" data-aide-reglage={a} data-on={on ? '1' : '0'}>
         <span className="vrm-ar-rang-texte"><b>{tr(`aides.${a}`)}</b><small>{tr(`aides.${a}.desc`)}</small></span>
-        <InterrupteurVRM element="bouton" on={on} className="vrm-ar-switch" attrs={{ 'data-aide-bascule': a }} label={tr(`aides.${a}`)} onClick={() => ecrire((x) => basculerAide(x, a, !on))}/>
+        <InterrupteurVRM element="bouton" on={on} className="vrm-ar-switch" attrs={{ 'data-aide-bascule': a }} label={tr(`aides.${a}`)} onClick={() => basculer(!on)}/>
       </div>
     );
   };
@@ -323,6 +340,19 @@ export function ReglagesAidesAccueil({ proprietaire = false }) {
       <Interrupteur a="visite" />
       <Interrupteur a="glossaire" />
       <Interrupteur a="conseil" />
+      <Interrupteur a="astuces" />
+      <Interrupteur a="premiersPas" />
+      {installer.cas && installer.cas !== 'installee' ? (
+        <div className="vrm-ar-reglage" data-aide-installer={installer.cas}>
+          <span className="vrm-ar-rang-texte"><b>{tr('pp.inst.reglage')}</b><small>{tr('pp.s.installer.afaire')}</small></span>
+          <BoutonBase variante="secondaire" data-aide-installer-voir="" onClick={ouvrirTutoInstaller}>{tr('pp.b.installer')}</BoutonBase>
+        </div>
+      ) : !installer.cas ? (
+        <div className="vrm-ar-reglage" data-aide-installer="ordinateur">
+          <span className="vrm-ar-rang-texte"><b>{tr('pp.inst.reglage')}</b><small>{tr('pp.inst.ordinateur')}</small></span>
+        </div>
+      ) : null}
+      <HoteTutoInstaller />
       <div className="vrm-ar-reglage">
         <span className="vrm-ar-rang-texte"><b>{tr('aides.revoir')}</b><small>{tr('aides.revoir.desc')}</small></span>
         <BoutonBase variante="secondaire"  data-aide-revoir-visites="" onClick={() => { ecrire((x) => oublierVisites(x)); setDit(tr('aides.revoir.ok')); }}>{tr('aides.revoir.geste')}</BoutonBase>

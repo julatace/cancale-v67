@@ -18,6 +18,7 @@
 // vérifier » restent dits (une ligne, ils se déplient dans leur point) ; « ⋯ » porte Ajouter, Retrouver, Arrivée, Points relais,
 // le compte et l'aide.
 import React from 'react';
+import { Astuce } from '../../accueilReste/Astuce.jsx';   // (17 déc., accompagnement-app)
 import { arriveePrevue } from '../../relaisPrevision.js';   // (9 déc., v4 10) « Arrivent demain » : l'arrivée LUE seulement
 import { tr, date as dateLangue, localeCourante } from '../../i18n/index.js';
 import { Pilule, PiluleMenu, IconeV3, ListeGroupee, LigneListe, LigneAlerte, Compteurs, Tuiles, Tuile } from '../v3.jsx';
@@ -298,6 +299,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // était peint à 44 px du bord puis la liste arrivait à 22 (le bloc bougeait au chargement).
   const contenuCours = attente ? <div data-av-attente="" aria-busy="true"><Attente forme="rangees" n={6} vignette={50} titre/></div> : (<>
     {nRetirerVu ? lab(tr('a3.aRetirer', { n: nb(nRetirerVu) }), { 'data-av4-groupe': 'retirer' }) : null}
+    {/* (17 déc., accompagnement-app) l'astuce du glisser « Retiré », une fois, AVEC la liste (au doigt seulement) */}
+    {nRetirerVu && retirer && !ordi ? <Astuce ecran="achats" colonne="n-v4-col"/> : null}
     {blocPoints}
     {ligneVerif}
     {enRoute.length ? (bientot.length ? <>

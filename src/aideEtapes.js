@@ -8,7 +8,7 @@ export const ETAPES_ECRANS = {
     "« — » veut dire pas lu : la raison est à côté."
   ],
   "annonces": [
-    "Passe sur Vinted avec l’extension : tes annonces arrivent ici.",
+    "Relie tes sites : les annonces de chacun arrivent ici.",
     "Chaque article reçoit son N° tout seul.",
     "Saisis le prix d’achat sur la carte de l’annonce.",
     "Touche une photo pour la voir en grand."
@@ -30,7 +30,7 @@ export const ETAPES_ECRANS = {
     "Chaque message part sur ton clic, depuis ton navigateur."
   ],
   "achats": [
-    "Tes achats Vinted arrivent seuls avec l’extension.",
+    "Tes achats arrivent seuls, de chaque site relié.",
     "« + Ajouter » : un achat de brocante ou de magasin.",
     "« Importer un tableur » : tout ton historique d’un coup.",
     "Donne le N° de la paire : son prix devient son coût."
