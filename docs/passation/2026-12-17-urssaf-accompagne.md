@@ -61,8 +61,10 @@ Style : v4 sombre, une carte par étape, rond numéroté, une phrase par étape 
 chiffres tabulaires, rien qui bouge ; aucun orange ni violet ; un seul plein (« J'ai déclaré ») ; cibles 44 px.
 
 ### Corrections après la première capture (revue du coordinateur, même jour)
-- Au téléphone, la rangée de pilules « Mois · Année · Déclarer » doublait la tête d'Argent (Résumé · Statistiques · Déclarer ·
-  Factures) : retirée de Déclarer, une seule rangée de navigation.
+- Au téléphone, une seule rangée de navigation. ⚠️ Avec le design que Julien voit (designV2, le défaut), la tête d'Argent se tait
+  au téléphone : les pilules « Mois · Année · Déclarer » sont LA navigation et restent. Sans designV2 (le DOM d'avant le 17 nov.,
+  que gardent beaucoup de bancs), la tête (Résumé · Statistiques · Déclarer · Factures) est là et les pilules la doublaient :
+  elles n'y sont plus rendues (`useDesignV2`). Le banc `declarer-guide` juge le design de Julien (`BANC_DESIGN_V2=defaut`).
 - « 2 ventes pas encore comptées » sous le montant redisait le nombre de l'étape 2 : sous le montant, « Au moins ce montant : voir
   « Ce qui manque » » (un lien de 44 px vers l'étape ; « au moins » gardé, §5), le nombre une seule fois.
 - Période d'avant déjà notée : la confirmation calme (« ✓ Novembre déclaré le 17 décembre ») monte sous le titre de la période en

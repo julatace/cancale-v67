@@ -15,6 +15,9 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');
+// Le design que Julien VOIT (designV2 allumé, le défaut de l'app) — pas le DOM d'avant le 17 nov. que gardent d'autres bancs :
+// au téléphone, la tête d'Argent s'y tait et les pilules « Mois · Année · Déclarer » sont la seule rangée de navigation.
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 const path = require('path'), fs = require('fs');
 const P = require('./design-passe.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
