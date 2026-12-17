@@ -184,6 +184,15 @@ const ETATS = [
         dit(page && page.retours === 1 && page.retourTexte === '' && page.titre === 'Affichage', `${theme} ${V.nom} · R UN retour (chevron, sans mot redit) + le titre « Affichage »`, JSON.stringify(page && [page.retours, page.retourTexte, page.titre]));
         dit(page && page.segs.length === 4 && page.segs.every((x) => !x.coupe && x.h <= 48), `${theme} ${V.nom} · R « Le robot parle » sur une ligne, aucun libellé coupé ni sur deux lignes`, JSON.stringify(page && page.segs));
         dit(page && page.pq.length >= 2 && page.pq.every(Boolean) && page.rayon.every((x) => x === '22px'), `${theme} ${V.nom} · R « Pourquoi ? » sous son groupe ; groupes arrondis 22 (comme l’Accueil)`, JSON.stringify(page && [page.pq, page.rayon]));
+        // L'en-tête (titre, compte, « Mis à jour ») ne recouvre jamais la page qui défile : sous lui, rien ne passe.
+        const tete = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const h = r.querySelector('.tete6'), pa = r.querySelector('[data-par-affichage]'); if (!h || !pa) return null;
+          let sc = pa.parentElement; while (sc && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight)) sc = sc.parentElement;
+          if (sc) sc.scrollTop = 140;
+          const hb = h.getBoundingClientRect(), maj = r.querySelector('.tete6 .maj6'), mb = maj ? maj.getBoundingClientRect() : null;
+          const x = Math.round(hb.left + 40), dessous = [hb.bottom - 3, mb ? mb.top + mb.height / 2 : hb.bottom - 3].map((y) => { const el = r.elementFromPoint(x, y); return el ? !!el.closest('.tete6') : null; });
+          const fond = getComputedStyle(h).backgroundColor;
+          return { haut: Math.round(hb.bottom), majDedans: !mb || (mb.bottom <= hb.bottom + 0.5 && mb.top >= hb.top - 0.5), dessous, fond, opaque: !/rgba\(0, 0, 0, 0\)|transparent/.test(fond) && !/, 0\)$/.test(fond) }; });
+        dit(tete && tete.majDedans && tete.dessous.every((v) => v === true) && tete.opaque, `${theme} ${V.nom} · R l’en-tête (« Mis à jour » compris) est opaque et rien ne passe dessous en défilant`, JSON.stringify(tete));
         const seg = await t.pg.evaluate(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-robot-reglage] .seg6 button')].map((b) => [b.getAttribute('aria-pressed'), getComputedStyle(b).backgroundColor]));
         const choisie = seg.filter((x) => x[0] === 'true'), autres = seg.filter((x) => x[0] !== 'true');
         dit(choisie.length === 1 && autres.length === 3 && autres.every((x) => x[1] !== choisie[0][1]), `${theme} ${V.nom} · R « Le robot parle » : la case choisie se VOIT (fond différent des 3 autres)`, JSON.stringify(seg));
@@ -198,6 +207,32 @@ const ETATS = [
         dit(t.erreurs.length === 0, `${theme} ${V.nom} · R aucune erreur de page`, t.erreurs.join(' | '));
         await t.fermer();
       }
+    }
+    // ── G chaque segment du panneau montre sa case choisie (une règle « .corps6 .vu-btn » de vrm-ui.js l'effaçait partout)
+    for (const theme of !PARTIES.includes('segments') ? [] : (process.env.BANC_THEMES || 'sombre,clair').split(',')) {
+      const scheme = theme === 'sombre' ? 'dark' : 'light';
+      const T0 = Date.now(); const m = await monde(T0, theme, false);
+      const t = await P.ouvrir(nav, m, { largeur: 1512, hauteur: 900, scheme });
+      await t.montrer(); await t.pg.waitForTimeout(500);
+      const clic = (sel) => t.pg.evaluate((q) => { const r = document.getElementById('vrm-badge').shadowRoot; const b = [...r.querySelectorAll(q)].find((x) => x.getClientRects().length); if (b) b.click(); return !!b; }, sel);
+      const liste = (sel) => t.pg.evaluate((q) => [...new Set([...document.getElementById('vrm-badge').shadowRoot.querySelectorAll(q)].map((x) => x.getAttribute(q.slice(1, -1))))], sel);
+      const LIRE = (ou) => t.pg.evaluate((o) => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('.seg6, .vu-seg')].filter((g) => g.getClientRects().length).map((g) => {
+        const bs = [...g.querySelectorAll(':scope > button')].filter((b) => b.getClientRects().length);
+        const ch = bs.filter((b) => b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-selected') === 'true');
+        const fond = (b) => getComputedStyle(b).backgroundColor + '|' + getComputedStyle(b).color;
+        return { ou: o, nom: (g.getAttribute('aria-label') || bs.map((b) => b.textContent.trim()).join('/')).slice(0, 50), corps6: !!g.closest('.corps6'), n: bs.length, choisies: ch.length, voit: ch.length === 1 && bs.filter((b) => b !== ch[0]).every((b) => fond(b) !== fond(ch[0])) };
+      }).filter((x) => x.choisies === 1), ou);
+      const vus = [];
+      const ONGLETS = ['accueil', 'messages', 'annonces', 'favoris', 'ventes', 'parametres'];
+      for (const o of ONGLETS) { if (await clic(`[data-onglet-b="${o}"]`)) { await t.pg.waitForTimeout(600); vus.push(...await LIRE(o)); } }
+      await clic('[data-onglet-b="parametres"]'); await t.pg.waitForTimeout(500);
+      for (const g of await liste('[data-auto-groupe]')) { await clic('[data-onglet-b="parametres"]'); await t.pg.waitForTimeout(300); if (await clic(`[data-auto-groupe="${g}"]`)) { await t.pg.waitForTimeout(500); vus.push(...await LIRE('auto:' + g)); } }
+      await clic('[data-onglet-b="parametres"]'); await t.pg.waitForTimeout(400);
+      for (const k of await liste('[data-par-sous-b]')) { await clic('[data-onglet-b="parametres"]'); await t.pg.waitForTimeout(300); if (await clic('[data-par-retour]')) await t.pg.waitForTimeout(300); if (await clic(`[data-par-sous-b="${k}"]`)) { await t.pg.waitForTimeout(500); vus.push(...await LIRE('par:' + k)); } }
+      const caches = vus.filter((x) => !x.voit);
+      dit(vus.length >= 3 && vus.some((x) => x.corps6) && !caches.length, `${theme} 1512 · G chaque segment du panneau montre sa case choisie (${vus.length} segments vus, dont ${vus.filter((x) => x.corps6).length} sous .corps6)`, JSON.stringify(caches.length ? caches : vus.map((x) => x.ou + ':' + x.nom)));
+      dit(t.erreurs.length === 0, `${theme} 1512 · G aucune erreur de page`, t.erreurs.join(' | '));
+      await t.fermer();
     }
     // ── P le robot des pages : vérification Vinted et limite du jour (fiche « Maintenant » + « Ensuite »)
     const LIREF = () => { const h = document.querySelector('vrm-robot'); const r = h && h.shadowRoot; if (!r) return null; const f = r.querySelector('[data-rj]');

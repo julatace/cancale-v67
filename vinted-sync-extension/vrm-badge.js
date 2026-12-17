@@ -2180,7 +2180,7 @@ function vrmVerifVisible(sel) {
     transition: transform 90ms ease-out, background-color 120ms ease-out; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .carte[data-grand] .vx6 .vu-btn:hover:not(:disabled), .carte[data-grand] .vx6 .imp6:hover:not(:disabled), .carte[data-grand] .vx6 .maj6:hover { background-color: var(--n-gris-bord, var(--n-trait)); }
   .carte[data-grand] .vx6 .vu-btn:active:not(:disabled), .carte[data-grand] .vx6 .imp6:active:not(:disabled), .carte[data-grand] .vx6 .maj6:active,
-  .carte[data-grand] .vx6 .vu-seg button:active, .carte[data-grand] .vx6 .seg6 button:active, .carte[data-grand] .vx6 .sw7:active { transform: scale(.97); }
+  .carte[data-grand] .vx6 .vu-seg button:active, .carte[data-grand] .vx6 .seg6 button:active { transform: scale(.97); }
   .rep10 { margin: 4px 16px 12px; padding: 16px 18px; border-radius: 22px; background: var(--n-carte); display: flex; flex-direction: column; gap: 6px; }
   .rep10 b { font-size: 16px; font-weight: 600; color: var(--n-encre); }
   .rep10 p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--n-encre); }
@@ -2224,11 +2224,16 @@ function vrmVerifVisible(sel) {
   .carte[data-grand].carte .vx6 [data-par-affichage] [data-robot-reglage].grp5 .seg6 button.vu-btn { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 44px; margin: 0; padding: 0 4px !important; border: 0 !important; border-radius: 999px !important; background: var(--n-carte-2) !important; box-shadow: none !important; color: var(--n-encre-2) !important; font: 600 13px/16px var(--n-police) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .carte[data-grand].carte .vx6 [data-par-affichage] [data-robot-reglage].grp5 .seg6 button.vu-btn[aria-pressed="true"] { background: var(--n-plein, var(--n-encre)) !important; color: var(--n-sur-plein, var(--n-carte)) !important; }
   /* L'interrupteur : la forme de l'app (51 × 31 dans une cible de 44). Allumé = l'encre ; éteint = le creux. */
-  .carte[data-grand] .sw7 { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 51px !important; height: 31px !important; margin: 6px 0; padding: 0; border: 0; border-radius: 16px;
-    background: var(--n-gris-bord, var(--n-trait)); cursor: pointer; transition: background-color 160ms ease-out, transform 90ms ease-out; }
-  .carte[data-grand] .sw7::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform 180ms cubic-bezier(.23, 1, .32, 1); }
-  .carte[data-grand] .sw7:checked, .carte[data-grand] .sw7[aria-checked="true"] { background: var(--vu-plein, var(--n-encre)); }
-  .carte[data-grand] .sw7:checked::after, .carte[data-grand] .sw7[aria-checked="true"]::after { transform: translateX(20px); background: var(--vu-plein-encre, var(--n-carte)); }
+  /* L'interrupteur = celui de l'app (#2150, « n-switch ») : piste 51 × 31, éteinte grise (gris 34 % sur la surface), allumée à l'encre ;
+     pouce 27 ombré, contrasté (blanc le jour ; la nuit clair éteint, noir allumé), glisse avec un léger ressort, s'étire à l'appui. */
+  .carte[data-grand] .sw7 { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 51px !important; height: 31px !important; margin: 6px 0; padding: 0; border: 0; border-radius: 15.5px;
+    background: var(--n-sw-piste, var(--n-gris-bord, var(--n-trait))); cursor: pointer; transition: background-color 240ms ease, transform 90ms ease-out; -webkit-tap-highlight-color: transparent; }
+  .carte[data-grand] .sw7::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 13.5px; background: var(--n-sw-pouce, #FFFFFF);
+    box-shadow: 0 3px 8px rgb(0 0 0 / .15), 0 3px 1px rgb(0 0 0 / .06), 0 0 0 .5px rgb(0 0 0 / .04); transition: transform 320ms cubic-bezier(.34, 1.32, .52, 1), width 180ms ease, background-color 240ms ease; }
+  .carte[data-grand] .sw7:checked, .carte[data-grand] .sw7[aria-checked="true"] { background: var(--n-sw-piste-on, var(--n-encre)); }
+  .carte[data-grand] .sw7:checked::after, .carte[data-grand] .sw7[aria-checked="true"]::after { transform: translateX(20px); background: var(--n-sw-pouce-on, var(--n-carte)); }
+  .carte[data-grand] .sw7:active::after { width: 33px; }
+  .carte[data-grand] .sw7:is(:checked, [aria-checked="true"]):active::after { transform: translateX(14px); }
   .carte[data-grand] .sw7.sw7-b { box-sizing: content-box; width: 51px !important; height: 31px !important; margin: 0; border: 7px solid transparent !important; background-clip: padding-box !important; border-radius: 23px; }
   .carte[data-grand] .sw7-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; }
   .carte[data-grand] .sw7-l > span { min-width: 0; display: flex; flex-direction: column; }

@@ -3094,13 +3094,13 @@
   const APP_CLAIR = { 'n-fond': '#F2F2F4', 'n-carte': '#FFFFFF', 'n-carte-2': '#EDEDF0', 'n-bord': '#E4E4E8', 'n-trait': '#E6E6EA',
     'n-encre': '#16181D', 'n-texte': '#16181D', 'n-encre-2': '#6B6B73', 'n-encre-3': '#6E6E76', 'n-appui': '#EDEDF0',
     'n-ambre': '#16181D', 'n-ambre-fond': '#EDEDF0', 'n-ambre-bord': '#E6E6EA', 'n-gris': '#3A3A42', 'n-gris-fond': '#EDEDF0', 'n-gris-bord': '#E6E6EA',
-    'n-inverse': '#16181D', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
+    'n-inverse': '#16181D', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21', 'n-sw-piste': '#CDCDD0', 'n-sw-piste-on': '#16181D', 'n-sw-pouce': '#FFFFFF', 'n-sw-pouce-on': '#FFFFFF',
     'n-accent': '#16181D', 'n-plein': '#16181D', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(22 24 29 / .06)', 'n-neutre': '#EDEDF0', 'n-filet': '#E6E6EA',
     'n-vert': '#16181D', 'n-vert-fond': '#EDEDF0', 'n-vert-bord': '#E6E6EA', 'n-teal': '#3A3A42', 'n-teal-fond': '#EDEDF0', 'n-teal-bord': '#E6E6EA', 'n-perle-1': '#16181D', 'n-perle-2': '#16181D', 'n-sur-perle': '#FFFFFF', 'n-laterale': '#F2F2F4' };
   const APP_SOMBRE = { 'n-fond': '#0B0B0D', 'n-carte': '#17171A', 'n-carte-2': '#202024', 'n-bord': '#26262B', 'n-trait': '#26262B',
     'n-encre': '#F5F5F7', 'n-texte': '#F5F5F7', 'n-encre-2': '#8E8E95', 'n-encre-3': '#5C5C63', 'n-appui': '#202024',
     'n-ambre': '#F5F5F7', 'n-ambre-fond': '#202024', 'n-ambre-bord': '#26262B', 'n-gris': '#C9C9CF', 'n-gris-fond': '#202024', 'n-gris-bord': '#26262B',
-    'n-inverse': '#F5F5F7', 'n-sur-inverse': '#000000', 'n-doublon': '#FF7A6E',
+    'n-inverse': '#F5F5F7', 'n-sur-inverse': '#000000', 'n-doublon': '#FF7A6E', 'n-sw-piste': '#404044', 'n-sw-piste-on': '#F5F5F7', 'n-sw-pouce': '#F5F5F7', 'n-sw-pouce-on': '#0B0B0D',
     'n-accent': '#F5F5F7', 'n-plein': '#F5F5F7', 'n-sur-plein': '#000000', 'n-teinte': 'rgb(245 245 247 / .08)', 'n-neutre': '#202024', 'n-filet': '#26262B',
     'n-vert': '#F5F5F7', 'n-vert-fond': '#202024', 'n-vert-bord': '#26262B', 'n-teal': '#C9C9CF', 'n-teal-fond': '#202024', 'n-teal-bord': '#26262B', 'n-perle-1': '#F5F5F7', 'n-perle-2': '#F5F5F7', 'n-sur-perle': '#000000', 'n-laterale': '#0B0B0D' };
   // Les jetons de l'extension (`--vu-*`, et ceux de la petite carte) tirés des mêmes valeurs.
@@ -3146,6 +3146,10 @@
   .carte[data-grand].carte .vx6 .filtre5, .carte[data-grand].carte .vx6 details.cols5 > summary, .carte[data-grand].carte .vx6 .pu6, .carte[data-grand].carte .vx6 .fl-puce,
   .carte[data-grand].carte .principal[data-fav="encours"] [data-fav-arreter].vu-arret {
     background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; box-shadow: none !important; border-color: transparent !important; border-radius: 999px !important; }
+  /* 17 déc. (robot-accompagne) : la règle ci-dessus (0,7,0 !important) passait AVANT « la choisie à l'encre » (0,6,1) : sous
+     « .corps6 », chaque segment montrait ses cases au même gris, la choisie invisible. La case choisie d'un segment reprend l'encre. */
+  .carte[data-grand].carte .vx6 .corps6 :is(.seg6, .vu-seg) > button.vu-btn:is([aria-pressed="true"], [aria-selected="true"]):not(.vu-plein) {
+    background-color: var(--n-plein) !important; color: var(--n-sur-plein) !important; box-shadow: none !important; }
   .carte[data-grand].carte .vx6 .vu-btn.vu-lien, .carte[data-grand].carte .vx6 .vu-lien { background-color: transparent !important; }
   .carte[data-grand].carte .tete6 .vu-btn:not(.vu-plein), .carte[data-grand].carte .ext6 .vu-btn:not(.vu-plein) { box-shadow: none !important; border-radius: 999px !important; }
   .carte[data-grand].carte .vx6 .ext6 .vu-btn:not(.vu-plein):not(.vu-lien), .carte[data-grand].carte .vx6 .corps6 .ext6 .vu-btn:not(.vu-plein):not(.vu-lien) { background-color: transparent !important; }
