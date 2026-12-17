@@ -159,6 +159,9 @@ const lsNum = (pg) => ls(pg, 'vinted_annonce_numeros').then((x) => (x && x[9400]
         if (vrai) {
           await attendre(pg, () => Object.keys(localStorage).some((k) => k.startsWith('vrm_a_regler_v1') && /"sans-filigrane"/.test(localStorage.getItem(k) || '')), 30000);
           await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=annonces' })));
+          // « À régler » est replié quand rien ne presse : le vendeur le touche pour l'ouvrir — le banc fait CE toucher.
+          await attendre(pg, () => !!document.querySelector('[data-v2-regler="annonces"]'), 20000);
+          if (await pg.$('[data-v2-regler="annonces"][data-v2-regler-ouvert="0"]')) await clic(pg, '[data-v2-regler="annonces"] .n-groupe-repli');
           job = await attendre(pg, () => !!document.querySelector('[data-v2-regler-groupe="sans-filigrane"]'), 20000);
         } else job = await pg.evaluate(() => !!document.querySelector('[data-job="sans-filigrane"]'));
         dit(!!job, `${nom} ${parcours} : S2 ${vrai ? 'Annonces · À régler' : 'Ma journée'} dit « Publiée sans filigrane : un N° ? »`);
