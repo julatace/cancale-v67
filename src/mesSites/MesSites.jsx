@@ -106,8 +106,8 @@ function RangeeSite({ x, ext, telephone, maintenant, relire }) {
     <Rangee icone={<MarqueSite site={x.site} taille={32} forme="tuile" ton="encre"/>} titre={nomMarqueSite(x.site)}
       sousTitre={<span className="ms-etat" data-ms-etat-mot={x.etat}><span className="ms-point" aria-hidden="true"/>{libelleEtat(x)}</span>}
       note={phrase || '\u00a0'}
-      valeur={v ? <span className="ms-verbe">{v}{g.geste === 'ouvrir' ? <span aria-hidden="true">{' ↗'}</span> : null}</span> : undefined}
-      fin={g.geste === 'comptes' ? 'chevron' : undefined}
+      // Le verbe à droite, centré dans la hauteur comme le chevron (la place de « fin ») : une colonne d'actions alignée.
+      fin={g.geste === 'comptes' ? 'chevron' : v ? <span className="ms-verbe">{v}{g.geste === 'ouvrir' ? <span aria-hidden="true">{' ↗'}</span> : null}</span> : undefined}
       onClick={g.geste ? () => faireGesteSite(x, g, relire) : undefined}
       className="ms-rangee"
       attrs={{ 'data-ms-site': x.site, 'data-ms-etat': x.etat, 'data-ms-geste': g.geste || '', 'data-ms-n': x.n == null ? '' : String(x.n) }}/>

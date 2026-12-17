@@ -21,5 +21,8 @@
   :root:root body .vrm-main:not([data-espace="autres"]) [data-ms-carte] .n-rangee-icone { flex: 0 0 auto !important; width: auto !important; min-width: 24px !important; height: 24px !important; }
   :root:root body .vrm-main:not([data-espace="autres"]) .ms-rangee .n-rangee-icone { flex: 0 0 32px !important; width: 32px !important; height: 32px !important; }
   :root:root body .vrm-main:not([data-espace="autres"]) .ms-rangee .n-rangee-note { color: var(--n-v3-gris, var(--n-encre-2)) !important; }
-  :root:root body .vrm-main:not([data-espace="autres"]) .ms-verbe { color: var(--n-v3-encre, var(--n-encre)) !important; }
+  :root:root body .vrm-main:not([data-espace="autres"]) .ms-verbe { color: var(--n-v3-encre, var(--n-encre)) !important; font-size: 15px !important; line-height: 20px !important; }
+  /* Le titre de l'entrée d'Aujourd'hui sur la même verticale que la marque de sa rangée (16 px du bord de la carte). */
+  :root:root body .vrm-main [data-ms-carte] .ms-carte-tete { padding: 4px 4px 0 16px !important; }
+  :root:root body .vrm-main [data-ms-carte] .ms-carte-titre { margin: 0 !important; padding: 0 !important; }
 }

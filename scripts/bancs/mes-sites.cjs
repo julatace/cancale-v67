@@ -64,7 +64,7 @@ const SUIVI = () => {
 
 const SC = {
   absente: { tab: 'messites', sites: ['vinted', 'leboncoin', 'vestiaire'], lignes: [], ext: '', attendu: { vinted: 'relie', leboncoin: 'pasrelie', vestiaire: 'pasrelie', ebay: 'pasrelie' }, geste: { leboncoin: 'extension', ebay: 'relier-ebay' } },
-  ajour: { tab: 'messites', sites: TOUS, lignes: [], ext: '5.676.0', attendu: { leboncoin: 'pasrelie', vestiaire: 'pasrelie' }, geste: { leboncoin: 'ouvrir', vestiaire: 'ouvrir', ebay: 'relier-ebay' }, gesteTel: { leboncoin: 'extension' } },
+  ajour: { tab: 'messites', sites: TOUS, lignes: [], ext: '5.676.0', attendu: { leboncoin: 'pasrelie', vestiaire: 'pasrelie' }, geste: { leboncoin: 'ouvrir', vestiaire: 'ouvrir', ebay: 'relier-ebay' }, gesteTel: { leboncoin: 'extension', vestiaire: 'extension' } },
   ancienne: { tab: 'messites', sites: TOUS, lignes: [], ext: '5.600.0', attendu: { leboncoin: 'pasrelie' }, geste: { leboncoin: 'extension' } },
   sept: { tab: 'messites', sites: TOUS, lignes: [lbc(7, 2 * HEURE), vcVieux, ebayDelie], ext: '5.676.0', attendu: { leboncoin: 'relie', vestiaire: 'arouvrir', ebay: 'arelier' }, n: { leboncoin: '7' }, geste: { leboncoin: 'comptes', ebay: 'relier-ebay' } },
   zero: { tab: 'messites', sites: TOUS, comptes: [], lignes: [], ext: '', attendu: { vinted: 'pasrelie', leboncoin: 'pasrelie' } },
@@ -109,6 +109,8 @@ async function scenario(nav, nom, W, th) {
     dit(R.every((r) => !r.deb.length && !r.sort), `${T0} S1c rien ne déborde`, R.filter((r) => r.deb.length || r.sort).map((r) => r.site + ':' + r.deb.join('|')));
     dit(R.filter((r) => r.groupe === 'siens').map((r) => r.site).join() === ['vinted', 'leboncoin', 'vestiaire', 'ebay'].filter((k) => s.sites.includes(k)).join(), `${T0} S1d ses sites d'abord`, R.map((r) => r.site + ':' + r.groupe));
     dit(R.every((r) => r.boutons <= 1) && x.pleins === 0, `${T0} S1e un seul geste par rangée, aucun bouton plein`, { pleins: x.pleins, b: R.map((r) => r.boutons) });
+    const centres = await pg.evaluate(() => [...document.querySelectorAll('[data-mes-sites] [data-ms-site]')].map((r) => { const f = r.querySelector('.n-rangee-fin'); if (!f) return null; const a = r.getBoundingClientRect(), b = f.getBoundingClientRect(); return Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)); }).filter((x) => x != null));
+    dit(centres.length && centres.every((d) => d <= 3), `${T0} S1f le verbe ou le chevron est centré dans la hauteur de sa rangée`, centres);
     const malEtat = Object.entries(s.attendu).filter(([k, e]) => (R.find((r) => r.site === k) || {}).etat !== e);
     dit(!malEtat.length, `${T0} S2 états lus ${JSON.stringify(s.attendu)}`, R.map((r) => r.site + '=' + r.etat));
     for (const [k, n] of Object.entries(s.n || {})) dit((R.find((r) => r.site === k) || {}).n === n, `${T0} S2b ${k} : ${n} comptes`, R.find((r) => r.site === k));
@@ -132,6 +134,8 @@ async function scenario(nav, nom, W, th) {
     if (vu) {
       const c = await pg.evaluate(() => { const e = document.querySelector('[data-ms-carte]'); const z = e.getBoundingClientRect(); return { sites: e.getAttribute('data-ms-carte'), w: z.width, x: z.left, vw: innerWidth }; });
       dit(c.sites === 'leboncoin' && c.x >= 8 && c.x + c.w <= c.vw - 8, `${T0} S5b elle nomme Leboncoin et garde la marge`, c);
+      const al = await pg.evaluate(() => { const t = document.querySelector('[data-ms-carte] .ms-carte-titre'), i = document.querySelector('[data-ms-carte] .n-rangee-icone'); return t && i ? { titre: Math.round(t.getBoundingClientRect().left), marque: Math.round(i.getBoundingClientRect().left) } : null; });
+      dit(!!al && Math.abs(al.titre - al.marque) <= 2, `${T0} S5e son titre est sur la verticale de la marque`, al);
       await pg.evaluate(() => document.querySelector('[data-ms-carte]').scrollIntoView({ block: 'center' }));
       await pg.waitForTimeout(300);
       await capture(pg, `ms-jour-${W}-${th}`);
