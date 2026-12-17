@@ -14,6 +14,7 @@
 // Deux conversations sans identité commune ne sont JAMAIS fusionnées : VRM
 // demande (« Peut-être la même paire ? »), SON clic relie, « Délier » défait.
 import React from 'react';
+import { useBaseKO } from '../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : la coque le dit, une fois
 import { motsVendeur } from '../profilVendeur.js';
 import { BarreHautSlot, AUTH, C, Icon, PhotoVinted, LigneConv, CadreFil, TeteFil, BulleConv, PiedSansEnvoi, Bouton, SUPABASE_URL, lireBaseRelue, lireProfilsVestiaire, load, save, onCloudReady, cleNum, urlPhotoVc, appelEbay, corpsCompteEbay, lireComptesEbay, lireEbayTous, numEbayLu, askConfirm, verifierMessageAvantEnvoi, useCompteVcOuvert } from '../App.jsx';
 import { risquesMessage, phraseRisqueMessage } from '../messageSur.js';
@@ -298,6 +299,7 @@ function FilEbay({ x, onFerme, onEnvoye }) {
 
 // L'initiale d'un compte (sans le « @ » ni la ponctuation de tête).
 export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null }) {
+  const baseKOFils = useBaseKO();   // (17 déc., etats-erreur — audit F4) « pas pu lire » se tait sous le bloc de panne
   React.useEffect(() => { chargerCssConversationV4(); }, []);   // (10 déc.) la feuille d'une conversation, demandée d'avance
   const autres = useAutresSites();
   const [ebayTous, relireEbay] = useEbayTous();
@@ -735,7 +737,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           {/* (22 nov.) Dit sous la liste une fois la liste là : posé pendant la lecture, il était poussé hors de la fenêtre.
               (10 déc., bugs-ordi) Avec la marge des rangées (16) : il était collé au bord gauche du volet (banc ordi-bugs-10dec M1). */}
           {fils.length && lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : null}
-          {pasLus.length && !(chargement && !fils.length) ? <p data-fils-pas-lus={pasLus.join(',')} style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{trj('messages.puLireRien', { x: pasLus.map((p) => NOM_SITE[p]).join(', ') })}</p> : null}
+          {pasLus.length && !baseKOFils && !(chargement && !fils.length) ? <p data-fils-pas-lus={pasLus.join(',')} style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{trj('messages.puLireRien', { x: pasLus.map((p) => NOM_SITE[p]).join(', ') })}</p> : null}
           {ebayTous === undefined ? <p data-fils-ebay="charge" style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{tr('ebay.fil.lecture')}</p> : null}
           </div>
         </div>

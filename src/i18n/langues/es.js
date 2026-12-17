@@ -26,6 +26,7 @@ import ecran_bilan_dimanche from './es/bilanDimanche.js';   // (15 déc.) « Bil
 import ecran_robot_favoris_15dec from './es/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './es/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_automatismes_clairs from './es/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
+import ecran_etats_erreur_17dec from './es/etatsErreur17dec.js';   // (17 déc., etats-erreur) panne dite une fois, la bonne cause
 import ecran_une_verite from './es/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_lots_achetes from './es/lotsAchetes.js';   // (17 déc., lots-achetes) le suivi des lots achetés
 import ecran_stats_achats from './es/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
@@ -2925,6 +2926,7 @@ export default {
   ...ecran_republier_simple,
   ...ecran_robot_favoris_15dec,
   ...ecran_robot_journal,
+  ...ecran_etats_erreur_17dec,
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_telephone_ordinateur,

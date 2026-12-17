@@ -42,7 +42,10 @@ export const enPreparation = (cle) => (actifs.get(cle) || 0) > 0;
 // à recalculer) et chaque début / fin re-rendait tous les lecteurs (`Comptabilite` compris : 32 rendus par retour sur Achats,
 // banc `_sonde-style.cjs QUI2=Comptabilite`). Une préparation par MONTAGE : finie (publiée, bornée, ou l'écran caché), elle ne
 // recommence plus pour cette clé — l'écran revenu publie s'il a quelque chose à publier ; une clé qui change en relance une.
-export function usePreparation(cle, actif, lu) {
+// (17 déc., etats-erreur) `rate` : la lecture principale a ÉCHOUÉ — l'écran ne publiera rien (une lecture ratée n'écrit
+// rien, §5) ; la préparation finit TOUT DE SUITE, sans attendre la borne. Avant : « versé : lecture… » restait affiché
+// jusqu'à 8 s (et au-delà quand l'écran se re-rendait) après un échec certain (audit F3, banc etats-vides P).
+export function usePreparation(cle, actif, lu, rate = false) {
   const fin = React.useRef(null);
   const terminee = React.useRef('');
   React.useLayoutEffect(() => {
@@ -54,6 +57,9 @@ export function usePreparation(cle, actif, lu) {
     window.addEventListener('vrm:save', publie);
     return () => { window.removeEventListener('vrm:save', publie); f(); fin.current = null; };
   }, [cle, actif]);
+  React.useEffect(() => {
+    if (actif && rate && fin.current) fin.current();
+  }, [cle, actif, rate]);
   React.useEffect(() => {
     if (!actif || !lu) return undefined;
     const t = setTimeout(() => { if (fin.current) fin.current(); }, BORNE_MS);

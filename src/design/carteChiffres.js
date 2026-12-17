@@ -331,9 +331,19 @@ export const publicationColisFraiche = (pub, maintenant = Date.now()) => !!pub &
 // (11 nov., états vides) Aucun compte relié, PROUVÉ par la coque (`sources.sansCompte`) : un chiffre
 // qu'on attend ou qu'on n'a pas lu ne le sera jamais ⇒ « aucun compte relié », pas « lecture… ».
 // Toujours « — » (jamais 0) ; une valeur connue (saisie à la main) reste telle quelle.
-export const sansCompteSur = (v, sources) => (sources && sources.sansCompte && v && v.valeur == null && !v.hors
+const sansCompteSur0 = (v, sources) => (sources && sources.sansCompte && v && v.valeur == null && !v.hors
   && (v.raison === 'encours' || v.raison === 'pasSu' || v.raison === 'publication' || v.raison === 'colis' || v.raison === 'ventesPasLues')
   ? { ...v, raison: 'sansCompte' } : v);
+// (17 déc., etats-erreur — audit F2) Base injoignable (`sources.baseKO`, la vérité de la coque) : une valeur « en cours » ne
+// viendra pas — « — · pas lu », jamais un squelette pour toujours (Argent › Résumé restait en attente sous une panne 503).
+export const sansCompteSur = (v, sources) => {
+  const x = sansCompteSur0(v, sources);
+  return sources && sources.baseKO && x && x.valeur == null && x.raison === 'encours' ? { ...x, raison: 'pasSu' } : x;
+};
+// (17 déc., etats-erreur — audit F6) Aucun compte relié, PROUVÉ : le « 0 » d'une somme sur une liste vide n'est pas un fait
+// (« 0,00 € vendu en décembre · 0 vente » sur un compte neuf) — « — » et « aucun compte relié ». Un 0 n'est montré que s'il est SU.
+export const zeroSansCompte = (v, sources) => (sources && sources.sansCompte && v && v.valeur === 0 && !v.partiel && !v.hors
+  ? { ...v, valeur: null, raison: 'sansCompte' } : v);
 export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date.now()) => {
   const S = sources || {};
   const locaux = S.locaux || null;

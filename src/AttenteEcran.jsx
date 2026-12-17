@@ -36,6 +36,7 @@ const SEL_TOT = '.n-fsc-colle, [data-attente-tot]';
 import { rafraichirDrapeaux } from './drapeauxRacine.js';
 import { MUTATION_COPIE } from './copieEcran.js';
 import { noterEcranPret } from './lecturesEcran.js';
+import { useBaseKO } from './baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : on n'attend plus ce qui ne viendra pas
 
 export const PLAFOND_ATTENTE_MS = 2500;
 // Avec un instantané à montrer, l'écran vrai attend ses données jusqu'à ce plafond.
@@ -222,7 +223,10 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   // RESTE (« Pas à jour · Réessayer », src/CopieEcran.jsx) au lieu d'un écran vide qui dirait sa panne.
   const garde = !!instantane && !!garderInstantane && !ouvert && MUTATION_COPIE !== 'panne';
   const [hotePlein, setHotePlein] = React.useState(false);
-  const visible = !garde && enfants && (ouvert || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein));
+  // (17 déc., etats-erreur — audit F2) Base injoignable : rien n'arrivera (« nuage », « sites »… ne seront jamais lus).
+  // L'écran vrai se montre tout de suite et dit « — » avec sa raison, sous le bloc de panne ; plus de squelette (« ça arrive »).
+  const baseKO = useBaseKO();
+  const visible = !garde && enfants && (ouvert || (baseKO && !instantane) || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein));
   // Une fois ouvert, il le reste.
   React.useLayoutEffect(() => { if (visible && !ouvert) setOuvert(true); }, [visible, ouvert]);
   // (17 déc., squelette-entete — coordination : « les parties fixes doivent être TOUCHABLES, pas seulement dessinées ») Pendant

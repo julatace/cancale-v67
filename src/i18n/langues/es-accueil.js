@@ -15,7 +15,11 @@ export default {
   // ── maj (15 nov., ouverture) : un morceau introuvable, l'écran de démarrage
   "maj.titre": "Actualizar VRM",
   "maj.texte": "Hay una nueva versión de VRM en línea. Esta parte de la app viene de ella: toca «Actualizar» para cargarla. Tus datos no cambian.",
-  "maj.texteHorsLigne": "Esta parte de la app aún no está en este teléfono. Vuelve a conectarte a Internet y toca «Actualizar».",
+  "maj.texteHorsLigne": "Esta parte de la app aún no está en este teléfono. Vuelve a conectarte a Internet y toca «Reintentar».",
+  "maj.horsLigne.titre": "Sin conexión",   // (17 déc., audit F13) hors ligne : jamais « Mettre à jour VRM »
+  "maj.horsLigne.bouton": "Reintentar",
+  "maj.horsLigne.court": "Vuelve a conectarte y reintenta.",   // (17 déc.) une phrase visible (§7) ; le détail sous « Pourquoi ? »
+  "maj.pourquoi": "¿Por qué?",
   "maj.bouton": "Actualizar",
   "maj.ecran.titre": "Esta pantalla no se ha cargado",
   "maj.ecran.texteMeme": "Tu VRM está al día. Recarga para abrirla; tus datos no cambian.",

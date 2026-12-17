@@ -277,3 +277,9 @@
   :root:root body .n-lan-indice { display: block; margin-top: 4px; font-size: 13px; line-height: 1.35; font-weight: 400; color: var(--n-v3-gris); white-space: normal; }
   .n-lan-cand { display: grid; gap: 8px; margin-block: 8px 12px; }
 }
+
+/* (17 déc., etats-erreur — audit F2) Base injoignable : « — » et la raison à la place de la liste (jamais un squelette sans fin). */
+@layer vrm-natif {
+  .n-vt-pas-su { margin: 12px 16px; padding: 14px 16px; font-size: 15px; line-height: 1.4; color: var(--n-encre-2); }
+  .n-vt-pas-su > b { color: var(--n-encre); font-weight: 700; }
+}

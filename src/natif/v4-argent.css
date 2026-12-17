@@ -35,6 +35,9 @@
 
   /* Les squelettes des listes : la taille du texte qu'ils attendent. */
   :root:root body .n-v4a-os-val { width: 34px !important; height: 16px !important; }
+  /* (17 déc., etats-erreur) Dans une liste de chiffres (sur la carte), la brique prend l'encre légère : de la couleur de la carte, elle
+     ne se voyait pas — « Vendu en décembre » paraissait vide pendant la lecture. */
+  :root:root body .n-v4-rep .n-v4-os { background: color-mix(in srgb, var(--n-v3-encre) 14%, transparent) !important; }
   :root:root body .n-v4a-os-titre { width: 140px !important; height: 16px !important; }
   :root:root body .n-v4a-os-sous { width: 100px !important; height: 12px !important; border-radius: 6px !important; }
 

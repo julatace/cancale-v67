@@ -234,6 +234,7 @@ import { Pilule as PiluleV3, IconeV3 } from '../natif/v3.jsx';   // (8 déc., Ac
 import { enregistrerGaleries } from '../visionneuse.js';
 import { useVivant, estCache, useEcranGardeMontre } from '../ecransGardes.jsx';
 import { tr, tr as trTexte, localeCourante, langueCourante, monnaie } from '../i18n/index.js';   // trTexte : là où `tr` est le transporteur (suivi ajouté)
+import { useBaseKO } from '../baseJoignable.js';   // (17 déc., etats-erreur) Ma journée : base injoignable ⇒ « — », jamais « lecture… »
 import { poserRetraitsVitrine, vueAchatsVitrine, poserVueAchats, useVitrineMontee, lireRetraitsVitrine, abonnerRetraitsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
 const ModeRelais = aLaDemandeFeuille(() => import('../ModeRelais.jsx'));   // (11 déc., demarrage-30ko) chargé au toucher « Au comptoir »
 const AchatsVitrine = aLaDemande(() => import('../natif/ecrans/AchatsVitrine.jsx'));   // chargée quand Achats l'affiche
@@ -5928,6 +5929,7 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
   const [vcF] = useLigneSynchro('vrm_vc_colis_done', lireVcDone);
   const ligneUrssaf = useLigneUrssaf();
   const prepVerse = useEnPreparation(CLES_VERSE_JOURNEE);
+  const baseKOJ = useBaseKO();
   const vendu = venduEtat(liveStats) !== 'lu' ? (venduEtat(liveStats) === 'pasSu' ? null : undefined)
     : { lignes: liveStats.venduLignes, manque: [...(liveStats.venduManque || []), ...(liveStats.venduEnAttente ? ['lecture en cours'] : [])], nonComptees: liveStats.venduNonComptees || [] };
   const colisFaits = pret ? { vinted: ship, lbc: lbcF, vc: vcF } : {};
@@ -5967,7 +5969,9 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
   // Les faits de la période, chacun avec son état (§5 : « — » dit sa raison, jamais un 0 inventé).
   const faitVentes = J.ventes.valeur == null ? (J.ventes.raison === 'encours' ? 'ventes : lecture…' : 'ventes pas lues')
     : J.ventes.valeur === 0 ? 'aucune vente' : `${auMoins(J.ventes)}${pl(J.ventes.valeur, 'vente')}`;
-  const faitVerse = verse.valeur == null ? (verse.raison === 'encours' ? 'versé : lecture…' : `versé : ${raisonCourte({ valeur: null, raison: verse.raison }) || 'pas lu'}`)
+  // (17 déc., etats-erreur) Base injoignable ⇒ plus rien n'arrivera : « — » et la raison, jamais « lecture… » (audit F3).
+  const verseEnCours = verse.raison === 'encours' && !baseKOJ;
+  const faitVerse = verse.valeur == null ? (verseEnCours ? tr('ee.journee.verseLecture') : tr('ee.journee.versePasSu', { raison: (verse.raison === 'encours' ? tr('ee.journee.baseKO') : raisonCourte({ valeur: null, raison: verse.raison })) || tr('ee.journee.pasLu') }))
     : verse.valeur === 0 ? 'rien de reçu' : `${auMoins(verse)}${montant(verse.valeur)} reçu${verse.valeur >= 2 ? 's' : ''}`;
   const faitColis = J.colis.valeur == null ? (J.colis.raison === 'nonNotes' ? 'envois pas notés' : J.colis.raison === 'encours' ? 'colis : lecture…' : 'colis pas sus')
     : J.colis.valeur === 0 ? 'aucun colis envoyé' : `${auMoins(J.colis)}${J.colis.valeur.toLocaleString(localeCourante())} colis envoyé${J.colis.valeur > 1 ? 's' : ''}`;
@@ -6023,7 +6027,7 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
               {!semaine && vSel != null && vSel > 0 ? <span className="vrm-jv2-quoi" data-jv2-quoi="">{(sel === 0 ? tr('journee.venduAuj') : sel === 1 ? tr('journee.venduHier') : tr('journee.venduLe', { quand: dateJourFr(jSel.d) })) + ' · '}</span> : null}
               <span data-journal-case="ventes" data-valeur={J.ventes.valeur == null ? '' : String(J.ventes.valeur)} data-partiel={J.ventes.partiel ? '1' : undefined} {...(attrsAttente(J.ventes.valeur == null && J.ventes.raison === 'encours', 'valeur') || {})}>{noteAttente(J.ventes.valeur == null && J.ventes.raison === 'encours', faitVentes)}</span>
               {' '}
-              <span data-jv2-verse={verse.valeur == null ? '' : String(Math.round(verse.valeur * 100))} data-partiel={verse.partiel ? '1' : undefined} {...(attrsAttente(verse.valeur == null && verse.raison === 'encours', 'valeur') || {})} title={verse.partiel && verse.manque && verse.manque.length ? tr('journee.moinsSans', { x: String(verse.manque.join(', ')) }) : tr('journee.argentVerseSites')}>{noteAttente(verse.valeur == null && verse.raison === 'encours', faitVerse)}</span>
+              <span data-jv2-verse={verse.valeur == null ? '' : String(Math.round(verse.valeur * 100))} data-partiel={verse.partiel ? '1' : undefined} {...(attrsAttente(verse.valeur == null && verseEnCours, 'valeur') || {})} title={verse.partiel && verse.manque && verse.manque.length ? tr('journee.moinsSans', { x: String(verse.manque.join(', ')) }) : tr('journee.argentVerseSites')}>{noteAttente(verse.valeur == null && verseEnCours, faitVerse)}</span>
               {' '}
               <span data-journal-case="colis" data-valeur={J.colis.valeur == null ? '' : String(J.colis.valeur)} data-partiel={J.colis.partiel ? '1' : undefined} {...(attrsAttente(J.colis.valeur == null && J.colis.raison === 'encours', 'valeur') || {})} title={J.colis.partiel && J.colis.manque && J.colis.manque.length ? tr('journee.moinsSans', { x: String(J.colis.manque.join(', ')) }) : tr('journee.colisAsNotes')}>{noteAttente(J.colis.valeur == null && J.colis.raison === 'encours', faitColis)}</span>
             </p>
@@ -15405,8 +15409,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (qui lit les achats sans publier les colis à retirer), la préparation annoncée ne finissait qu'à sa borne de 8 s — la carte
   // des chiffres restait « en lecture » et l'écran ne s'ouvrait qu'au PLAFOND de 2,5 s, 1,7 s après ses données. Banc attente-levee.
   usePreparation('vrm_colis_retirer', litRetraits && accounts.length > 0, repondue(buys));
-  usePreparation('vrm_benefice_jours', accounts.length > 0, repondue(sales));
-  usePreparation('vinted_urssaf_mois', accounts.length > 0, repondue(sales));
+  usePreparation('vrm_benefice_jours', accounts.length > 0, repondue(sales), !!(sales && sales.error) || !!baseKO);
+  usePreparation('vinted_urssaf_mois', accounts.length > 0, repondue(sales), !!(sales && sales.error) || !!baseKO);
   const prepCompta = useEnPreparation(CLES_PREPAREES);
   // Les résumés : seulement sur Messages, relus quand la liste change, au plus une
   // fois par minute (une lecture de ~1 400 lignes, en scalaires).
@@ -23942,8 +23946,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const NoAcc = () => !noAcc ? null : (vintedHorsProfil || !plateformesAffichees(load(CLE_PLATEFORMES, null), {}).includes('vinted'))
     // Achats d'un vendeur sans Vinted et sans rien lu : une phrase des autres sites (jamais un squelette sans fin).
     ? (curSub === 'achats' && !baseKO ? <div className="vrm-noacc" data-vide-sans-vinted="achats" style={{marginBottom:12}}><EmptyState icon="bag" title={tr('vide.achatsSites.titre')} vide="achatsSites"/></div> : null)
+    // (17 déc., etats-erreur — audit F4/F5) Base injoignable OU session refusée : le bloc de la coque (`BaseInjoignable`) le dit
+    // UNE fois, avec la bonne cause ; une seconde ligne « tes comptes Vinted » répétait la panne — et accusait Vinted à tort
+    // quand c'est la session qui a expiré. Rien ici.
     : (baseKO
-    ? <LignePanne>{tr('commun.jeAiPu')}</LignePanne>
+    ? null
     // (12 déc., premier-contact) Un compte NEUF, aucun site relié (prouvé, src/aucunCompte.js) : plus de « Aucun compte Vinted
     // lié · installe l'extension, puis ouvre vinted.fr connecté » (des mots qu'un nouveau ne connaît pas) — UNE ligne et LE plein
     // blanc « Relier un site », comme Ventes.
@@ -27308,8 +27315,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 retirer » — avec 14 colis à expédier et 6 à retirer. Il ouvre
                 l'app le matin, lit ça, et ne poste pas ses colis.
                 « Rien à faire » ne se dit QUE si on a pu regarder. */}
+            {/* (17 déc., etats-erreur — audit F4) Base injoignable : le bloc de la coque le dit UNE fois ; ici, rien (jamais la fête). */}
             {!loading && jobs.length===0 && (baseKO
-              ? <LignePanne>{tr('journee.donneesLuesInstant')}</LignePanne>
+              ? null
               /* ⚠️⚠️ LA FÊTE SUR UNE BOUTIQUE QUI N'EXISTE PAS ENCORE. Mesuré au
                  rendu le 16 septembre, sur une installation neuve : « 🎉 Tout
                  est à jour ! Rien à expédier, rien à retirer » — à quelqu'un
