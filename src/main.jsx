@@ -45,7 +45,7 @@ import { suivreDemarrage, etapeDemarrage } from './demarrage.js';
 // rechargement PROPRE vers la nouvelle version, sinon « Mettre à jour VRM » — jamais un écran tombé ni
 // `undefined … default` (src/chargementSur.js).
 import { lazySur, verifierMorceauPerime, rechargerVersNouvelle, estErreurMorceau, relancerFeuilles } from './chargementSur.js';
-import MettreAJourVRM from './composants/MettreAJourVRM.jsx';
+import MettreAJourVRM, { useCarteUnique } from './composants/MettreAJourVRM.jsx';
 // (16 nov., lot vitesse-lectures) Le journal lui-même (src/plantages.js) arrive après l'accueil ; un tampon
 // minuscule écoute dès maintenant et lui rend tout (src/plantagesTampon.js).
 import { poserTamponPlantages } from './plantagesTampon.js';
@@ -218,6 +218,8 @@ if (typeof document !== 'undefined') { if (document.body) suivreRangeesDefilante
 // garde-fou d'écran soit monté), on ne laisse jamais une page blanche. Une page
 // blanche ne dit rien, ne propose rien, et donne l'impression que tout est
 // perdu — alors que les données sont intactes dans le nuage.
+// (17 déc., urgence-ecran) Le dernier filet porte LA carte de la page (plein écran, devant celles des écrans).
+function CarteFilet({ err }) { useCarteUnique(true); return <MettreAJourVRM pleinEcran err={err}/>; }
 class DernierFilet extends React.Component {
   constructor(p) { super(p); this.state = { err: null }; }
   static getDerivedStateFromError(err) { return { err }; }
@@ -225,7 +227,7 @@ class DernierFilet extends React.Component {
   render() {
     if (!this.state.err) return this.props.children;
     // (15 nov.) Un morceau introuvable : « Mettre à jour VRM », un bouton — pas « l'application n'a pas pu démarrer ».
-    if (estErreurMorceau(this.state.err)) return <MettreAJourVRM pleinEcran err={this.state.err}/>;
+    if (estErreurMorceau(this.state.err)) return <CarteFilet err={this.state.err}/>;
     const msg = String((this.state.err && this.state.err.message) || this.state.err);
     const btn = { border: '1px solid #E5E5EA', background: 'transparent', borderRadius: 12, padding: '10px 15px',
       fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' };

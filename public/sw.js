@@ -688,7 +688,11 @@ self.addEventListener('fetch', event => {
     const hit = await cache.match(req);
     if (hit && immuable) { const copie = await copieSure(hit.clone()); if (copie) return copie; }
     try {
-      const res = await fetch(req);
+      let res = await fetch(req);
+      // (17 déc., urgence-ecran) Un fichier du build en 404 : vercel.json pose `immutable` sur TOUTE adresse /assets/, 404
+      // compris — le navigateur pouvait garder ce 404 un an (une mise en ligne en cours de propagation à 20 h 41) et chaque
+      // relance retombait dessus. Relu UNE fois au réseau, sans le cache HTTP ; toujours 404 ⇒ rendu tel quel.
+      if (immuable && res && res.status === 404) { try { res = await fetch(req, { cache: 'reload' }); } catch (_) {} }
       // ⚠️ Une adresse AVEC paramètres n'entre pas dans le cache : la vérification
       // de version (`/?_v=<horodatage>`, main.jsx, chaque minute) y laissait une
       // copie de la page à chaque fois, jamais relue ni purgée.
