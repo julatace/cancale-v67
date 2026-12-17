@@ -239,7 +239,7 @@
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree {
     min-height: var(--lat-h) !important; height: var(--lat-h) !important; margin: 0 0 var(--lat-entre) !important; padding: 0 12px !important; gap: 12px !important;
     border-radius: 10px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important;
-    font: 500 15px/20px var(--n-police) !important; letter-spacing: -.1px !important; font-variant-numeric: tabular-nums !important;
+    font: 500 15px/20px var(--n-police) !important; letter-spacing: -.1px !important;
     transition: background-color 120ms ease-out !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree::before { display: none !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree .n-laterale-icone { flex: 0 0 20px !important; width: 20px !important; height: 20px !important; color: var(--n-v3-gris) !important; }
