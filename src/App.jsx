@@ -43,9 +43,7 @@ import { GrilleMenu, CarteCompte } from './natif/GrilleMenu.jsx';   // (21 nov.,
 import { AvecCssConversationV4 } from './messages/v4Messages.js';   // (10 déc., budget de vitesse) la feuille d'une conversation, à son ouverture
 import { chargerCssArgentV4, chargerCssMenuV4, cssMenuV4Pret } from './natif/cssArgentV4.js';   // (9 déc.) la feuille v4 du « ⋯ » d'Achats, à la demande (budget de vitesse)
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from './BoutonExtension.jsx';
-// (16 déc., automatismes-clairs fusionné) à la demande : son tableau et ses textes ne pèsent plus sur le démarrage (audit-francais-differe).
-const EcranAutomatismes = aLaDemande(() => import('./automatisations/EcranAutomatismes.jsx').then((m) => ({ default: m.EcranAutomatismes })));
-import { evenementsRetraitsPartout as evenementsRetraitsPartoutJ } from './journalVrmPlus.js';   // (13 déc., automatismes-clairs)   // (12 déc., une-verite) l'écran Automatismes
+import { evenementsRetraitsPartout as evenementsRetraitsPartoutJ } from './journalVrmPlus.js';   // (13 déc., automatismes-clairs) les pauses Leboncoin du journal tracé
 // ⟦→ ecrans/Comptabilite.jsx #3⟧
 import {lienAnnonceLeboncoin,etatAnnonceLeboncoin} from './etatAnnonceLeboncoin.js';
 // ⟦→ ecrans/Comptabilite.jsx #4⟧
@@ -330,6 +328,7 @@ import './styles-groupes-comptes.css'; // (8 nov.) style de ./GroupesComptes.jsx
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : DiagnosticLeboncoin (était importé en statique)
 const DiagnosticLeboncoin = aLaDemandeDiscret(() => import('./DiagnosticLeboncoin.jsx'));
 const AchatsSiteLazy = aLaDemande(() => import('./achats/AchatsSite.jsx'));
+const EcranAutomatismes = aLaDemande(() => import('./automatisations/EcranAutomatismes.jsx'));   // (17 déc., automatismes-clairs) l'écran Automatismes, chargé à la demande
 const CompteVestiaireLazy = aLaDemande(() => import('./vestiaire/CompteVestiaire.jsx'));   // (11 déc., vestiaire-tout) le compte Vestiaire en entier
 // ⟦→ ecrans/Plateformes.jsx #3⟧   // (14 nov., refonte des sites) la bande de chiffres des listes
 import './plateformes/plateformes.css';   // (14 nov., refonte visible) Leboncoin, eBay, Vestiaire, Paramètres, connexion
@@ -625,6 +624,30 @@ function MorceauAttente({ feuille = false, ecran = null }) {
     // `FORMES`) l'attend aussi pendant que son morceau arrive : la même attente que celle de `AttenteEcran` juste avant, au
     // lieu de trois rangées génériques — UNE attente, à la forme de l'écran, rien ne saute entre les deux.
     : ecran ? <Squelette ecran={ecran} ordi={(() => { try { return window.matchMedia(MQ_ORDINATEUR).matches; } catch (_) { return false; } })()}/> : <SqueletteChargement count={3}/>;
+}
+// (17 déc., automatismes-clairs) Les LECTURES de l'écran « Automatismes » (et un geste : éteindre le mode automatique des favoris).
+//   · le journal du robot de chaque navigateur (`presence_*`, projection `robot:data->robot` — jamais `select=data`) ;
+//   · le dressing lu par l'extension (la moisson seule, jamais Vinted par le serveur), remis à la forme de Vinted pour l'aperçu ;
+//   · le mode automatique des favoris d'un compte (la file du serveur : `vue.auto.reglages.actif`) ; l'éteindre = `auto_stop`.
+// Une lecture ratée rend `null` (« pas su »), jamais `[]` ni `false`.
+async function lireJournalAutomatismes() {
+  try { const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.presence_*&select=id,robot:data->robot&limit=12`, { headers: sbAuth(), cache: 'no-store' });
+    if (!r.ok) return null; const x = await r.json(); return Array.isArray(x) ? x : null; } catch (_) { return null; }
+}
+async function lireDressingAutomatismes(comptes, uid) {
+  const acc = (Array.isArray(comptes) ? comptes : []).find((c) => String(c && c.vinted_user_id) === String(uid));
+  if (!acc) return null;
+  try { const r = await fetchVintedListings(acc, 1, { moissonSeule: true }); if (!r || !r.ok || !Array.isArray(r.items)) return null;
+    return r.items.map((it) => ({ id: it.id, price: { amount: it.price, currency_code: it.currency || 'EUR' }, created_at_ts: it.createdTs }));   // déjà les annonces EN LIGNE (isOnlineListing)
+  } catch (_) { return null; }
+}
+async function lireFavorisAutoCompte(uid) {
+  try { const r = await requeteJsonBornee(`/api/compte?mode=favoris&uid=${encodeURIComponent(uid)}`, { headers: sbAuth(), cache: 'no-store' }, 12000);
+    const a = r && r.ok && r.json && r.json.vue ? r.json.vue.auto : undefined; if (a === undefined) return null; return !!(a && a.reglages && a.reglages.actif === true); } catch (_) { return null; }
+}
+async function eteindreFavorisAutoCompte(uid) {
+  try { const r = await requeteJsonBornee(`/api/compte?mode=favoris&uid=${encodeURIComponent(uid)}`, { method: 'POST', headers: { ...sbAuth(), 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify({ action: 'auto_stop' }) }, 12000);
+    const ok = !!(r && r.ok && r.json && r.json.ok); if (ok) { try { window.dispatchEvent(new CustomEvent('vrm:favoris-auto', { detail: {} })); } catch (_) {} } return ok; } catch (_) { return false; }
 }
 function aLaDemande(charger, feuille = false, ecran = null) {
   const Paresseux = lazySur(charger);
@@ -31083,7 +31106,7 @@ const DEPS_DECISIONS = { load, save, lireTout, lireJournal: lireJournalDecisions
 // (13 déc., automatismes-clairs) L'écran « Automatismes » : la réponse ENTIÈRE du journal (gestes, sources pas lues, états lus
 // par le serveur) + les pauses Leboncoin « vendue ailleurs » (`vrm_retraits_partout`, le même registre que Réglages → Journal).
 // `null` = pas lu (l'écran dit « — »), jamais une liste vide.
-const lireJournalAutomatismes = async () => {
+const lireTraceAutomatismes = async () => {   // (17 déc., fusion #2066 + #2157) renommée : `lireJournalAutomatismes` est le journal du robot (#2157)
   const controle = new AbortController(), delai = setTimeout(() => controle.abort(), 20000);
   try {
     const r = await fetch('/api/compte?mode=journal', { headers: enTeteSession(), signal: controle.signal });
@@ -37576,7 +37599,7 @@ function AppCoeur() {
         {tab==='masques' &&<GardeEcran nom="masques"><EcranMasques comptes={vintedAccounts} ordi={ordi}/></GardeEcran>}
         {/* (20 nov., précision de Julien) L'écran Automatisations de l'app est RETIRÉ : les automatisations se règlent dans le
             panneau de l'extension (Paramètres → « Automatisations · dans l'extension »). Un ancien lien `?tab=automatisations` y mène. */}
-        {tab==='automatisations' && <GardeEcran nom="automatisations"><EcranAutomatismes load={load} lireJournal={lireJournalAutomatismes} ouvrirReglage={(sous) => { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} setTab('settings'); }}/></GardeEcran>}
+        {tab==='automatisations' && <GardeEcran nom="automatisations"><EcranAutomatismes load={load} save={save} comptes={vintedAccounts} labels={accountLabels} Icon={Icon} lireJournal={lireJournalAutomatismes} lireDressing={(uid)=>lireDressingAutomatismes(vintedAccounts, uid)} lireFavorisAuto={lireFavorisAutoCompte} eteindreFavorisAuto={eteindreFavorisAutoCompte} lireTrace={lireTraceAutomatismes} ouvrirReglage={(sous) => { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} setTab('settings'); }}/></GardeEcran>}
         {tab==='semaine'&&<GardeEcran nom="semaine"><EcranMaSemaine liveStats={liveStatsVus} onNav={setTab} entete={<ScreenHead icon="chart" title={tr('ecran.semaine')}/>}/></GardeEcran>}
         {/* (11 nov., lot DJ4) Plus d'écran « À trancher » : `?tab=trancher` ouvre Ma journée, la carte ouverte (VUES_DEPLACEES). */}
         {tab==='compta'&&platSub==='factures'&&<GardeEcran nom="compta:factures"><Invoices  invoices={invoices} setInvoices={setInvoices} catalog={catalog} sales={sales} invoiceSettings={invoiceSettings} setInvoiceSettings={setInvoiceSettings} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} ouvrirAbonnement={() => { DEMANDE_REGLAGE_SOUS.id = 'abonnement'; setTab('settings'); }} argentNav={<ArgentNav seg="factures" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>}/></GardeEcran>}

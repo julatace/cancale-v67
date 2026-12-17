@@ -28,7 +28,7 @@ import ecran_agent_favoris_14dec from './fr/agentFavoris14dec.js';   // (14 déc
 import ecran_bilan_dimanche from './fr/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './fr/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './fr/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
-import ecran_automatismes_clairs from './fr/automatismesClairs.js';   // (13 déc., automatismes-clairs) l'écran Automatismes
+import ecran_automatismes_clairs from './fr/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ecran_une_verite from './fr/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_lots_achetes from './fr/lotsAchetes.js';   // (17 déc., lots-achetes) le suivi des lots achetés
 import ecran_stats_achats from './fr/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
@@ -2896,6 +2896,7 @@ export default {
   ...ecran_textesEnDur,
   ...ecran_une_verite,
   ...ecran_lots_achetes,
+  ...ecran_automatismes_clairs,
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
@@ -2920,6 +2921,5 @@ export default {
   ...ecran_espace_carre,
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
-  ...ecran_automatismes_clairs,
   ...ecran_mes_sites,
 };

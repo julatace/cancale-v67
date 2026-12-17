@@ -73,6 +73,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vente-annulee-vinted', date: '2026-12-17', titre: 'Vente annulée sur Vinted ? Un toucher', phrase: 'Elle sort des envois et du chiffre d’affaires, réversible.', tab: 'cat_ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., tablette) docs/passation/2026-12-17-tablette.md : l'iPad en portrait, écrans et coque d'accord.
   { id: 'tablette-portrait', date: '2026-12-17', titre: 'iPad en portrait : tout tient', phrase: 'Fiche, Paramètres, Messages et Argent à la bonne largeur.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'automatismes-clairs', date: '2026-12-17', titre: 'Automatismes : un interrupteur, une explication', phrase: 'Ce qu’il ferait maintenant, ses gardes, puis Allumer.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-auto-groupe]' },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'achats-comptes-tot', date: '2026-12-17', titre: 'Achats : « Comptes » tout de suite', phrase: 'Le filtre des comptes se touche dès l’ouverture.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., retours-litiges) src/retoursLitigesCas.js, src/natif/ecrans/CasRetours.jsx : un cas par vente, tous sites, « À vérifier » visible

@@ -186,6 +186,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['iPad in verticale: tutto ci sta', 'Scheda, Impostazioni, Messaggi e Soldi alla larghezza giusta.'],
     de: ['iPad hochkant: alles passt', 'Artikel, Einstellungen, Nachrichten und Geld in richtiger Breite.'],
   },
+  'automatismes-clairs': {
+    en: ['Automations: one switch, one explanation', 'What it would do now, its safeguards, then Turn on.'],
+    es: ['Automatismos: un interruptor, una explicación', 'Lo que haría ahora, sus protecciones, luego Activar.'],
+    it: ['Automatismi: un interruttore, una spiegazione', 'Cosa farebbe ora, le sue protezioni, poi Accendi.'],
+    de: ['Automatiken: ein Schalter, eine Erklärung', 'Was sie jetzt täte, ihre Schutzregeln, dann Einschalten.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
