@@ -19,6 +19,28 @@
     for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, presence, { capture: true, passive: true });
   } catch (_) {}
   // 5.295 : les envois en attente de leur réponse (jeton → réponse au fond).
+  // ⚠️⚠️ 17 déc. (audit extension, constat 3) — LE CANAL PRIVÉ AVEC vc-inject.js. vc-inject.js (monde MAIN, document_start,
+  //    AVANT tout script de la page) crée un `MessageChannel` et nous remet son second port UNE fois. On ne croit que CE
+  //    port, le premier reçu (même fenêtre, même origine) : un script de la page qui imite `{__tag:'CANCALE_VC', …}` sur
+  //    `window` n'est plus relayé (ni faux « envoyé », ni fausses annonces, ni faux `moi`), et ne lit plus les ordres
+  //    (texte du message, offre, jeton). Pas de canal ⇒ rien ne part (l'ordre répond `canal`).
+  //    Les autres scripts isolés de Vestiaire (vc-ecrire, vc-offre-ui, vc-suppr-ui : même monde isolé, que la page ne
+  //    voit pas) passent par `__vrmCanalVc` (écouter, envoyer), posé ici une fois, non modifiable.
+  let canalVc = null;
+  const ecoutesVc = [];
+  const ecouterVc = (fn) => { if (typeof fn === 'function' && ecoutesVc.length < 32) ecoutesVc.push(fn); };
+  const versPageVc = (m) => { if (!canalVc || !m || m.__tag !== 'CANCALE_VC_ORDRE') return false; try { canalVc.postMessage(m); return true; } catch (_) { return false; } };
+  window.addEventListener('message', (event) => {
+    try {
+      if (canalVc || event.source !== window || event.origin !== location.origin) return;
+      const d = event.data;
+      if (!d || d.__tag !== 'CANCALE_VC_CANAL' || !event.ports || !event.ports[0]) return;
+      canalVc = event.ports[0];
+      // Chaque écoute reçoit `{ source: window, data }` (la forme d'avant) : seul ce port en apporte.
+      canalVc.onmessage = (e) => { const m = e && e.data; if (!m || typeof m !== 'object' || Array.isArray(m) || m.__tag !== 'CANCALE_VC') return; const ev = { source: window, data: m }; for (const f of ecoutesVc.slice()) { try { f(ev); } catch (_) {} } };
+    } catch (_) {}
+  }, false);
+  try { Object.defineProperty(globalThis, '__vrmCanalVc', { value: Object.freeze({ ecouter: ecouterVc, envoyer: versPageVc, pret: () => !!canalVc }), configurable: false, writable: false }); } catch (_) {}
   const envoisEnAttente = new Map();
   const vivant = () => { try { return !!(chrome && chrome.runtime && chrome.runtime.id); } catch (_) { return false; } };
   // 5.299 : ce qui accompagne chaque liste — le compte que la PAGE a lu sur
@@ -77,7 +99,7 @@
       at: /^\d{4}-\d{2}-\d{2}T[\d:.]{2,15}(Z|[+-]\d{2}:?\d{2})?$/.test(String((x && x.at) || '')) ? String(x.at) : '', pseudo: PSEUDO_VC.test(String((x && x.pseudo) || '')) ? String(x.pseudo) : '',
       photo: /^https:\/\/images\.vestiairecollective\.com\/produit\/[\w.-]{1,80}$/.test(String((x && x.photo) || '')) ? String(x.photo) : '' });
     const offreNette = (o) => (o && typeof o === 'object' && Number.isInteger(o.cents) && o.cents > 0 ? { cents: o.cents, confirme: o.confirme === true } : null);
-    window.addEventListener('message', (event) => {
+    ecouterVc((event) => {
       try {
         if (event.source !== window) return;
         const d = event.data;
@@ -99,16 +121,16 @@
       const t = setTimeout(() => { if (favEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 120000);
       favEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
       const o = msg.offre && typeof msg.offre === 'object' ? { prixCents: Number(msg.offre.prixCents), voulueCents: Number(msg.offre.voulueCents), plancherCents: msg.offre.plancherCents == null ? null : Number(msg.offre.plancherCents), avant: msg.offre.avant === true } : null;
-      window.postMessage(msg.quoi === 'lire'
+      if (!versPageVc(msg.quoi === 'lire'
         ? { __tag: 'CANCALE_VC_ORDRE', kind: 'vcfav', quoi: 'lire', jeton, compte: String(msg.compte), pages: Number(msg.pages) || 5 }
-        : { __tag: 'CANCALE_VC_ORDRE', kind: 'vcfav', quoi: 'envoi', jeton, compte: String(msg.compte), produit: String(msg.produit || ''), acheteur: String(msg.acheteur || ''), texte: String(msg.texte || '').slice(0, 2000), offre: o, delaiMessageMs: Number(msg.delaiMessageMs) || 0, delaiOffreMs: Number(msg.delaiOffreMs) || 0 }, location.origin);
+        : { __tag: 'CANCALE_VC_ORDRE', kind: 'vcfav', quoi: 'envoi', jeton, compte: String(msg.compte), produit: String(msg.produit || ''), acheteur: String(msg.acheteur || ''), texte: String(msg.texte || '').slice(0, 2000), offre: o, delaiMessageMs: Number(msg.delaiMessageMs) || 0, delaiOffreMs: Number(msg.delaiOffreMs) || 0 })) { favEnAttente.delete(jeton); clearTimeout(t); sendResponse({ ok: false, code: 'canal' }); return; }   // 17 déc. : canal privé, sinon rien
       return true;
     });
   } catch (_) {}
   // 5.537 (parité) : UNE lecture commandée par le fond (tes messages, ton profil vendeur) — liste blanche au retour.
   try {
     const lectEnAttente = new Map();
-    window.addEventListener('message', (event) => {
+    ecouterVc((event) => {
       try {
         if (event.source !== window) return;
         const d = event.data;
@@ -131,13 +153,13 @@
       const jeton = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
       const t = setTimeout(() => { if (lectEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 30000);
       lectEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
-      window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'vclecture', quoi: msg.quoi, jeton, compte: String(msg.compte) }, location.origin);
+      if (!versPageVc({ __tag: 'CANCALE_VC_ORDRE', kind: 'vclecture', quoi: msg.quoi, jeton, compte: String(msg.compte) })) { lectEnAttente.delete(jeton); clearTimeout(t); sendResponse({ ok: false, code: 'canal' }); return; }   // 17 déc. : canal privé, sinon rien
       return true;
     });
   } catch (_) {}
   const importsEnAttente = new Map();
   const veillesEnAttente = new Map();   // 5.590 : la veille des ventes (ordre du fond, réponse de la page)
-  window.addEventListener('message', (event) => {
+  ecouterVc((event) => {
     try {
       if (event.source !== window) return;
       const d = event.data;
@@ -389,7 +411,7 @@
       const jeton = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
       const t = setTimeout(() => { if (importsEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 25000);
       importsEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
-      window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'importpage', jeton, quoi: msg.quoi, url: msg.url.slice(0, 600), compte: String(msg.compte) }, location.origin);
+      if (!versPageVc({ __tag: 'CANCALE_VC_ORDRE', kind: 'importpage', jeton, quoi: msg.quoi, url: msg.url.slice(0, 600), compte: String(msg.compte) })) { importsEnAttente.delete(jeton); clearTimeout(t); sendResponse({ ok: false, code: 'canal' }); return; }   // 17 déc. : canal privé, sinon rien
       return true;
     });
   } catch (_) {}
@@ -402,7 +424,7 @@
       const jeton = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
       const t = setTimeout(() => { if (veillesEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 25000);
       veillesEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
-      window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'veillepage', jeton, quoi: msg.quoi, url: msg.url.slice(0, 600), compte: String(msg.compte) }, location.origin);
+      if (!versPageVc({ __tag: 'CANCALE_VC_ORDRE', kind: 'veillepage', jeton, quoi: msg.quoi, url: msg.url.slice(0, 600), compte: String(msg.compte) })) { veillesEnAttente.delete(jeton); clearTimeout(t); sendResponse({ ok: false, code: 'canal' }); return; }   // 17 déc. : canal privé, sinon rien
       return true;
     });
   } catch (_) {}
@@ -416,7 +438,7 @@
       const jeton = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
       const t = setTimeout(() => { if (envoisEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 25000);
       envoisEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
-      window.postMessage(Object.assign({ __tag: 'CANCALE_VC_ORDRE', kind: 'prix', jeton, produit, avantCents: avant, apresCents: apres, recette: msg.recette }, /^[\w-]{1,40}$/.test(String(msg.compte || '')) ? { compte: String(msg.compte) } : {}), '*');
+      if (!versPageVc(Object.assign({ __tag: 'CANCALE_VC_ORDRE', kind: 'prix', jeton, produit, avantCents: avant, apresCents: apres, recette: msg.recette }, /^[\w-]{1,40}$/.test(String(msg.compte || '')) ? { compte: String(msg.compte) } : {}))) { envoisEnAttente.delete(jeton); clearTimeout(t); sendResponse({ ok: false, code: 'canal' }); return; }   // 17 déc. : canal privé, sinon rien
       return true;
     });
   } catch (_) {}
@@ -431,8 +453,8 @@
       const jeton = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
       const t = setTimeout(() => { if (envoisEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 20000);
       envoisEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
-      window.postMessage(Object.assign({ __tag: 'CANCALE_VC_ORDRE', kind: 'offre', jeton, nego, geste, prixCents: Number(msg.prixCents) || 0, recette: msg.recette },
-        favori ? { produit: String(msg.produit), acheteur: String(msg.acheteur) } : {}, /^[\w-]{1,40}$/.test(String(msg.compte || '')) ? { compte: String(msg.compte) } : {}), '*');
+      if (!versPageVc(Object.assign({ __tag: 'CANCALE_VC_ORDRE', kind: 'offre', jeton, nego, geste, prixCents: Number(msg.prixCents) || 0, recette: msg.recette },
+        favori ? { produit: String(msg.produit), acheteur: String(msg.acheteur) } : {}, /^[\w-]{1,40}$/.test(String(msg.compte || '')) ? { compte: String(msg.compte) } : {}))) { envoisEnAttente.delete(jeton); clearTimeout(t); sendResponse({ ok: false, code: 'canal' }); return; }   // 17 déc. : canal privé, sinon rien
       return true;
     });
   } catch (_) {}
