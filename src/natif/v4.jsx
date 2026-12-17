@@ -158,7 +158,7 @@ export function BoutonBlanc({ icone = null, onClick = null, attrs = null, childr
 export function VideV4({ titre, ligne = '', bouton = '', icone = null, onClick = null, attrs = null }) {
   return (
     <div className="n-v4-vide" {...(attrs || {})}>
-      {titre ? <p className="n-v4-vide-titre">{titre}</p> : null}
+      {titre ? <h2 className="n-v4-vide-titre">{titre}</h2> : null}{/* (17 déc., accessibilite-17dec A-19) un vrai titre, plus un <p> habillé en titre */}
       {ligne ? <p className="n-v4-vide-ligne">{ligne}</p> : null}
       {bouton ? <BoutonBlanc icone={icone} onClick={onClick} attrs={{ 'data-v4-vide-geste': '' }}>{bouton}</BoutonBlanc> : null}
     </div>
@@ -210,7 +210,7 @@ export function PhotosQuatre({ children, attrs = null, attente = false, pied = n
   const enfants = React.Children.toArray(children).slice(0, 4);
   return (
     <>
-      <div className="n-v4-photos" role="list" {...(attrs || {})}>
+      <div className="n-v4-photos" role="group" {...(attrs || {})}>   {/* (17 déc., A-18) un groupe de boutons, pas une liste d'« éléments de liste » */}
         {[0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className={cx('n-v4-ph', 'n-v4-ph-vide', !attente && 'n-v4-ph-rien')} aria-hidden="true"/>)}
       </div>
       {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{[0, 1, 2, 3].map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
@@ -332,8 +332,8 @@ export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attr
 // (9 déc., Aujourd'hui v4) « Par site » : une pastille par site (logo + nombre), chacune se touche (Ventes filtré sur ce site).
 export function RangeeSites({ sites = [], libelle = '', onChoisir = null, attrs = null }) {
   return (
-    <div className="n-v4-sites" role="list" aria-label={libelle} {...(attrs || {})}>
-      {sites.map((s) => <button key={s.cle} type="button" role="listitem" className="n-v4-site" onClick={() => onChoisir && onChoisir(s.cle)} aria-label={s.libelle} data-v4-site={s.cle}>{s.icone}{s.texte}</button>)}
+    <div className="n-v4-sites" role="group" aria-label={libelle} {...(attrs || {})}>   {/* (17 déc., accessibilite-17dec A-18) des boutons, plus des « éléments de liste » */}
+      {sites.map((s) => <button key={s.cle} type="button" className="n-v4-site" onClick={() => onChoisir && onChoisir(s.cle)} aria-label={s.libelle} data-v4-site={s.cle}>{s.icone}{s.texte}</button>)}
     </div>
   );
 }

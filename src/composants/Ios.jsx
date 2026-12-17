@@ -19,6 +19,7 @@
 // et ses textes. Un composant de forme, pas de règle.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { tr } from '../i18n/index.js';
 
 export function GroupeIos({ titre, pied, children, className = '', ...rest }) {
   return (
@@ -30,11 +31,14 @@ export function GroupeIos({ titre, pied, children, className = '', ...rest }) {
   );
 }
 
+// (17 déc., accessibilite-17dec A-8) « pas su » ne vaut pas « non » (§5) : tant que l'état n'est pas lu, le lecteur d'écran
+// entend « … : pas encore lu » et l'interrupteur est indisponible (`aria-disabled`) — avant, seulement « désactivé ». (ARIA ne
+// connaît pas « mixed » pour un interrupteur : il serait lu « non ».)
 export function Interrupteur({ on, onChange, disabled = false, label, attrs = {} }) {
   return (
-    <button type="button" role="switch" aria-checked={on === true} aria-label={label} disabled={disabled}
+    <button type="button" role="switch" aria-checked={on === true} aria-label={on === true || on === false || !label ? label : tr('a11y.interrupteur.pasSu', { label })} aria-disabled={on === true || on === false ? undefined : 'true'} disabled={disabled}
       className="vrm-ios-switch" data-on={on === true ? '1' : on === false ? '0' : 'pas-su'}
-      onClick={(e) => { e.stopPropagation(); if (!disabled && onChange) onChange(!on); }} {...attrs}>
+      onClick={(e) => { e.stopPropagation(); if (!disabled && (on === true || on === false) && onChange) onChange(!on); }} {...attrs}>
       <span className="vrm-ios-switch-pouce" aria-hidden="true" />
     </button>
   );

@@ -96,29 +96,39 @@ const ECRANS = [
   { id: 'journee-a-trancher', groupe: 'Aujourd’hui', etapes: [{ aller: '?tab=trancher' }], preuve: '.vrm-main' },
   // ── Annonces ──
   // (19 nov., intégration) Annonces est l'écran natif « à égalité » (src/natif/ecrans/Annonces.jsx, `data-eg-*`) ; l'ancien reste en repli.
-  { id: 'annonces', groupe: 'Annonces', etapes: [{ aller: '?tab=annonces&site=vinted' }], preuve: '[data-eg-liste], [data-eg-tableau], [data-v2l], .vrm-fiche-photo, [data-fiche-photo]' },
+  // (17 déc., accessibilite-17dec A-12) Première ouverture d'Annonces (base légère, 390) : la liste arrive après les 7 s de la preuve
+  // (formes d'attente `data-ad-attente`) — on l'attend aussi longtemps que les autres étapes ; la preuve, elle, ne change pas.
+  { id: 'annonces', groupe: 'Annonces', etapes: [{ aller: '?tab=annonces&site=vinted' }, { attendre: '[data-eg-liste], [data-eg-tableau], [data-v2l]' }], preuve: '[data-eg-liste], [data-eg-tableau], [data-v2l], .vrm-fiche-photo, [data-fiche-photo]' },
   { id: 'annonces-detaille', groupe: 'Annonces', si: (c) => c.v2, etapes: [{ ls: ['vrm_annonces_affichage', '"C"'] }, { aller: '?tab=journee' }, { aller: '?tab=annonces&site=vinted' }], preuve: '[data-eg-liste], [data-eg-tableau], [data-v2l], .vrm-fiche-photo, [data-fiche-photo]', apres: [{ ls: ['vrm_annonces_affichage', '"A"'] }] },
-  { id: 'annonces-dorment', groupe: 'Annonces', si: (c) => c.v2, etapes: [{ aller: '?tab=annonces&site=vinted' }, { clic: '[data-eg-tete] .n-segmente-choix:nth-of-type(3), [data-v2-seg="sleeping"]' }], preuve: '[data-eg-etat="dorment"], [data-v2-seg="sleeping"][aria-selected="true"]' },
+  // (17 déc., accessibilite-17dec A-12) Au téléphone (v4), « Dorment » n'est plus un segment : Filtres › Ancienneté › « Dorment depuis N j » (src/natif/ecrans/AnnoncesV4.jsx) ;
+  // la 3e pilule du v4 (`data-ad-v4-pilules`) est « Toutes » : l'ancien sélecteur l'aurait touchée, il l'écarte.
+  { id: 'annonces-dorment', groupe: 'Annonces', si: (c) => c.v2, etapes: [{ aller: '?tab=annonces&site=vinted' }, { clic: '[data-eg-tete]:not([data-ad-v4-pilules]) .n-segmente-choix:nth-of-type(3), [data-v2-seg="sleeping"]', ou: [{ clic: '[data-ad-v4-rond-filtres]' }, { clic: '[data-ad-v4-filtres] [data-ad-v4-r="anciennete"]' }, { clic: '[data-ad-v4-choix="anciennete"] [data-ad-v4-choix-cle="dorment"]' }, { clic: '[data-ad-v4-filtres] [data-ad-v4-voir]' }] }], preuve: '[data-eg-etat="dorment"], [data-v2-seg="sleeping"][aria-selected="true"]' },
   { id: 'annonces-a-publier', groupe: 'Annonces', si: (c) => c.v2, etapes: [{ aller: '?tab=annonces&site=vinted' }, { clic: '[data-eg-tete] .n-segmente-choix:nth-of-type(2), [data-v2-seg="brouillons"]' }], preuve: '[data-eg-etat="apublier"], [data-v2-seg="brouillons"][aria-selected="true"]' },
-  { id: 'annonces-menu', groupe: 'Annonces', etapes: [{ aller: '?tab=annonces&site=vinted' }, { clic: '[data-eg-actions], .vrm-annbar-bouton[aria-expanded]' }], preuve: '[data-eg-menu-actions], .vrm-annbar-bouton[aria-expanded="true"], [role="dialog"], .vrm-fs' },
-  { id: 'annonces-selection', groupe: 'Annonces', etapes: [{ aller: '?tab=annonces&site=vinted' }, { clic: '[data-eg-actions], [data-vue-selection]' }, { clic: '[data-eg-action]', facultatif: true }], preuve: '[data-eg-selection], .vrm-sel, [data-sel-consigne], [data-vue-selection][aria-pressed="true"]' },
+  // (17 déc., accessibilite-17dec A-12) Au téléphone (v4), le menu est la feuille « ⋯ » (04) ouverte par le rond de la tête (`data-n-coque-plus` ⇒ `vrm:v4-plus`).
+  { id: 'annonces-menu', groupe: 'Annonces', etapes: [{ aller: '?tab=annonces&site=vinted' }, { clic: '[data-eg-actions], .vrm-annbar-bouton[aria-expanded]', ou: [{ clic: '.vrm-main [data-n-coque-plus]' }] }], preuve: '[data-eg-menu-actions], .vrm-annbar-bouton[aria-expanded="true"], [data-ad-v4-plus-feuille], [role="dialog"], .vrm-fs' },
+  // (17 déc., accessibilite-17dec A-12) Au téléphone (v4), « Sélectionner » (`data-eg-actions`) est dans la feuille « ⋯ ».
+  { id: 'annonces-selection', groupe: 'Annonces', etapes: [{ aller: '?tab=annonces&site=vinted' }, { clic: '[data-eg-actions], [data-vue-selection]', ou: [{ clic: '.vrm-main [data-n-coque-plus]' }, { clic: '[data-ad-v4-plus-feuille] [data-eg-actions]' }] }, { clic: '[data-eg-action]', facultatif: true }], preuve: '[data-eg-selection], .vrm-sel, [data-sel-consigne], [data-vue-selection][aria-pressed="true"]' },
   { id: 'annonces-plateformes', groupe: 'Annonces', si: (c) => c.v2, etapes: [{ aller: '?tab=annonces&site=vinted' }, { clic: '[data-eg-filtre], [data-v2-menu="annonces"]' }], preuve: '[data-eg-menu-sites], [data-v2-menu="annonces"][aria-expanded="true"], [role="dialog"]' },
   { id: 'annonces-republier', groupe: 'Annonces', etapes: [{ aller: '?tab=annonces&vue=republier' }], preuve: '.vrm-main' },
   { id: 'annonces-leboncoin', groupe: 'Annonces', etapes: [{ aller: '?tab=annonces&site=leboncoin' }], preuve: '.vrm-main' },
   { id: 'annonces-ebay', groupe: 'Annonces', etapes: [{ aller: '?tab=annonces&site=ebay' }], preuve: '.vrm-main' },
   { id: 'annonces-vestiaire', groupe: 'Annonces', etapes: [{ aller: '?tab=annonces&site=vestiaire' }], preuve: '.vrm-main' },
   // ── Ventes (un autre chantier : ouvert, listé à part) ──
-  { id: 'ventes', groupe: 'Ventes', etapes: [{ aller: '?tab=ventes' }], preuve: '[data-v2v-seg], [data-ventes-seg-choix]' },
-  { id: 'ventes-en-route', groupe: 'Ventes', etapes: [{ aller: '?tab=ventes' }, { clic: '[data-v2v-seg="envoyes"], [data-ventes-seg-choix="envoyes"]' }], preuve: '[data-v2v-seg="envoyes"][aria-selected="true"], [data-ventes-seg-choix="envoyes"][aria-pressed="true"]' },
-  { id: 'ventes-toutes', groupe: 'Ventes', etapes: [{ aller: '?tab=ventes' }, { clic: '[data-v2v-seg="toutes"], [data-ventes-seg-choix="toutes"]' }], preuve: '[data-v2v-seg="toutes"][aria-selected="true"], [data-ventes-seg-choix="toutes"][aria-pressed="true"]' },
+  // (17 déc., accessibilite-17dec A-12) Ventes v4 : les cases `data-vq-case` (repères `data-colis-onglet-choix`) ; au téléphone, « En cours » montre À envoyer PUIS
+  // la liste « En route » (`data-vn-liste="route-cours"`, plus de sous-segment ; amenée à l'écran par son titre) ; « Toutes » est le lien sous les cases (`data-vq-toutes`).
+  { id: 'ventes', groupe: 'Ventes', etapes: [{ aller: '?tab=ventes' }], preuve: '[data-v2v-seg], [data-ventes-seg-choix], [data-vq-case="cours"][aria-pressed="true"]' },
+  { id: 'ventes-en-route', groupe: 'Ventes', etapes: [{ aller: '?tab=ventes' }, { clic: '[data-v2v-seg="envoyes"], [data-ventes-seg-choix="envoyes"], [data-vq-sous="envoyes"]', ou: [{ clic: '[data-vq-case="cours"]' }, { clic: '[data-vn-v4-section="route"]', facultatif: true }] }], preuve: '[data-v2v-seg="envoyes"][aria-selected="true"], [data-ventes-seg-choix="envoyes"][aria-pressed="true"], [data-vq-sous="envoyes"][aria-checked="true"], .vrm-main [data-vn-liste="route-cours"], .vrm-main [data-vn-liste="route"]' },
+  { id: 'ventes-toutes', groupe: 'Ventes', etapes: [{ aller: '?tab=ventes' }, { clic: '[data-v2v-seg="toutes"], [data-ventes-seg-choix="toutes"], [data-colis-onglet-choix="toutes"]' }], preuve: '[data-v2v-seg="toutes"][aria-selected="true"], [data-ventes-seg-choix="toutes"][aria-pressed="true"], [data-colis-onglet-choix="toutes"][aria-pressed="true"], [data-colis-onglet-choix="toutes"][aria-checked="true"]' },
   { id: 'ventes-litiges', groupe: 'Ventes', etapes: [{ aller: '?tab=litiges' }], preuve: '.vrm-main' },
   // ── Achats ──
   { id: 'achats', groupe: 'Achats', etapes: [{ aller: '?tab=achats' }], preuve: '.vrm-main' },
   { id: 'achats-retirer-detail', groupe: 'Achats', etapes: [{ aller: '?tab=achats&vue=retraits' }, { clic: '.vrm-achats-retirer-ligne[aria-expanded="false"]', facultatif: true }], preuve: '.vrm-main' },
   { id: 'achats-en-route', groupe: 'Achats', etapes: [{ aller: '?tab=achats' }, { clic: '[data-achats-onglet="route"]', facultatif: true }], preuve: '.vrm-main' },
   { id: 'achats-tous', groupe: 'Achats', etapes: [{ aller: '?tab=achats&vue=achats' }, { clic: '[data-achats-onglet="all"], [data-v2-achats-tous]', facultatif: true }], preuve: '.vrm-main' },
-  { id: 'achats-menu', groupe: 'Achats', etapes: [{ aller: '?tab=achats&vue=achats' }, { clic: '[data-achats-plus]' }], preuve: '[data-achats-plus="ouvert"], [data-achats-plus][aria-expanded="true"], [role="dialog"]' },
-  { id: 'achats-plateformes', groupe: 'Achats', si: (c) => c.v2, etapes: [{ aller: '?tab=achats' }, { clic: '[data-v2-menu="achats"]' }], preuve: '[data-v2-menu="achats"][aria-expanded="true"], [role="dialog"]' },
+  // (17 déc., accessibilite-17dec A-12) Achats v4 au téléphone : le « ⋯ » est le rond de la tête (`data-n-coque-plus`), il ouvre la feuille « Achats » ; les
+  // sites et comptes y sont (`data-fsc-*`), « Comptes › » ouvre le choix des comptes.
+  { id: 'achats-menu', groupe: 'Achats', etapes: [{ aller: '?tab=achats&vue=achats' }, { clic: '[data-achats-plus]', ou: [{ clic: '.vrm-main [data-n-coque-plus]' }] }], preuve: '[data-achats-plus="ouvert"], [data-achats-plus][aria-expanded="true"], [role="dialog"]' },
+  { id: 'achats-plateformes', groupe: 'Achats', si: (c) => c.v2, etapes: [{ aller: '?tab=achats' }, { clic: '[data-v2-menu="achats"]', ou: [{ clic: '.vrm-main [data-n-coque-plus]' }, { clic: '[role="dialog"] [data-fsc-ouvrir="comptes"]' }] }], preuve: '[data-v2-menu="achats"][aria-expanded="true"], [role="dialog"]' },
   { id: 'achats-factures', groupe: 'Achats', etapes: [{ aller: '?tab=invoices' }], preuve: '.vrm-main' },
   // ── Stock ──
   { id: 'stock', groupe: 'Stock', etapes: [{ aller: '?tab=garage' }], preuve: '.vrm-main' },
@@ -129,8 +139,9 @@ const ECRANS = [
   // ── Messages ──
   { id: 'messages', groupe: 'Messages', etapes: [{ aller: '?tab=messages' }], preuve: '[data-fil], .vrm-msg-list' },
   { id: 'messages-conversation', groupe: 'Messages', etapes: [{ aller: '?tab=messages' }, { clic: '[data-fil]' }], preuve: '.vrm-chat-panel, .vrm-chat-history' },
-  { id: 'messages-offre', groupe: 'Messages', etapes: [{ aller: '?tab=messages' }, { clic: '[data-fil-offre]' }], preuve: '.vrm-chat-panel, .vrm-chat-history' },
-  { id: 'messages-non-lues', groupe: 'Messages', etapes: [{ aller: '?tab=messages' }, { clic: '[data-msg-vue="nonlues"]' }], preuve: '[data-msg-vue="nonlues"][aria-pressed="true"]' },
+  // (17 déc., accessibilite-17dec A-12) Messages v4 : plus de marque `data-fil-offre` sur la rangée — le choix « Offres » (`data-msg-vue="offres"`), puis un fil.
+  { id: 'messages-offre', groupe: 'Messages', etapes: [{ aller: '?tab=messages' }, { clic: '[data-fil-offre]', ou: [{ clic: '[data-msg-vue="offres"]' }, { clic: '[data-fil]' }] }], preuve: '.vrm-chat-panel, .vrm-chat-history' },
+  { id: 'messages-non-lues', groupe: 'Messages', etapes: [{ aller: '?tab=messages' }, { clic: '[data-msg-vue="nonlues"]' }], preuve: '[data-msg-vue="nonlues"][aria-pressed="true"], [data-msg-vue="nonlues"][aria-checked="true"]' },   // (17 déc., accessibilite-17dec A-12) le choix v4 est un radio (aria-checked)
   { id: 'messages-favoris', groupe: 'Messages', etapes: [{ aller: '?tab=messages&vue=favoris' }], preuve: '.vrm-main' },
   // ── E-mails ──
   { id: 'emails', groupe: 'E-mails', etapes: [{ aller: '?tab=emails' }], preuve: '[data-boite-email]' },
@@ -140,7 +151,9 @@ const ECRANS = [
   { id: 'argent', groupe: 'Argent', etapes: [{ aller: '?tab=argent' }], preuve: '[data-argent-ecran], .vrm-main' },
   { id: 'argent-statistiques', groupe: 'Argent', etapes: [{ aller: '?tab=stats' }], preuve: '.vrm-main' },
   { id: 'argent-declarer', groupe: 'Argent', etapes: [{ aller: '?tab=argent_declarer' }], preuve: '.vrm-main' },
-  { id: 'argent-factures', groupe: 'Argent', etapes: [{ aller: '?tab=argent' }, { clic: '[data-section="factures"]' }], preuve: '.vrm-main' },
+  // (17 déc., accessibilite-17dec A-12) Au téléphone (< 760 px), « Factures » n'est plus une pilule (`data-section`) mais une rangée de la feuille « ⋯ » : on y va
+  // par le même geste qu'elle (`vrm:argent-vue` ⇒ `allerVue('factures')`, src/ecrans/Compta.jsx), et la preuve est l'écran Factures.
+  { id: 'argent-factures', groupe: 'Argent', etapes: [{ aller: '?tab=argent' }, { clic: '[data-section="factures"]', ou: [{ evt: ['vrm:argent-vue', 'factures'] }] }], preuve: '[data-argent-ecran="factures"], .vrm-main' },
   { id: 'argent-a-venir', groupe: 'Argent', etapes: [{ aller: '?tab=argent' }, { evt: ['vrm:argent-a-venir'] }], preuve: '[data-argent-a-venir-ecran]' },
   { id: 'argent-prix-marche', groupe: 'Argent', etapes: [{ aller: '?tab=prixmarche' }], preuve: '.vrm-main' },
   { id: 'argent-masques', groupe: 'Argent', etapes: [{ aller: '?tab=masques' }], preuve: '.vrm-main' },
@@ -156,9 +169,12 @@ const ECRANS = [
   { id: 'coque-cloche', groupe: 'Coque', etapes: [{ aller: '?tab=journee' }, { evt: ['vrm:centre-notifs'] }], preuve: '[data-centre-notifs], [data-centre-notifs-panneau], .vrm-cn-panneau, [role="dialog"]' },
   { id: 'coque-loupe', groupe: 'Coque', etapes: [{ aller: '?tab=achats' }, { loupe: '5' }], preuve: '[data-recherche-champ], [data-recherche-panneau]' },
   { id: 'coque-loupe-numero', groupe: 'Coque', etapes: [{ aller: '?tab=achats' }, { loupe: '3102' }], preuve: '[data-recherche-champ], [data-recherche-panneau]' },
-  { id: 'coque-profil', groupe: 'Coque', etapes: [{ aller: '?tab=achats' }, { clic: '[data-profil-tete], [data-nav-compte]', ou: [{ clic: '[data-n-coque-plus]' }, { clic: '[data-profil-tete]' }] }], preuve: '[role="dialog"], [role="menu"], .vrm-profil-menu, [data-profil-menu]' },
+  // (17 déc., accessibilite-17dec A-12) Au téléphone v4, le menu du profil est l'écran Menu (rond « grille » de la tête) : « Mon compte · Paramètres » en tête
+  // (`data-profil-tete`, entrée `settings`) ; la preuve v4 est cette entrée DANS l'écran Menu (`data-n-menu-fermer` à côté).
+  { id: 'coque-profil', groupe: 'Coque', etapes: [{ aller: '?tab=achats' }, { clic: '[data-profil-tete], [data-nav-compte]', ou: [{ clic: '[data-v4-grille-menu]' }] }], preuve: '[role="dialog"], [role="menu"], .vrm-profil-menu, [data-profil-menu], .vrm-main:has([data-n-menu-fermer]) [data-profil-tete][data-n-plus-entree="settings"]' },
   { id: 'coque-etat-extension', groupe: 'Coque', si: (c) => !c.tel, etapes: [{ aller: '?tab=achats' }, { clic: '[data-etat-actions]' }], preuve: '[data-etat-actions][aria-expanded="true"]' },
-  { id: 'coque-aide', groupe: 'Coque', etapes: [{ aller: '?tab=achats' }, { clic: '[data-aide-ouvrir]' }], preuve: '[role="dialog"], .vrm-aide-feuille, [data-aide-feuille]' },
+  // (17 déc., accessibilite-17dec A-12) Au téléphone v4, Achats n'a plus le « ? » d'écran (PhraseEcran) : l'aide de l'écran s'ouvre par `vrm:aide` { ecran } (CentreAide).
+  { id: 'coque-aide', groupe: 'Coque', etapes: [{ aller: '?tab=achats' }, { clic: '[data-aide-ouvrir]', ou: [{ evt: ['vrm:aide', { ecran: 'achats' }] }] }], preuve: '[role="dialog"], .vrm-aide-feuille, [data-aide-feuille]' },
   // ── La fiche d'un article (un autre chantier : ouverte, listée à part) ──
   { id: 'fiche-article', groupe: 'Fiche', etapes: [{ aller: '?tab=journee' }, { evt: ['vrm:fiche-paire', '3119'] }], preuve: '[data-fiche-paire]' },
 ];
@@ -486,7 +502,9 @@ async function jouer(o, etapes) {
     else if (e.ls) { await pg.evaluate(([k, v]) => { try { localStorage.setItem(k, v); window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k } })); } catch (_) {} }, e.ls); }
     else if (e.reglage) { for (let i = 0; i < 6; i++) { const r = await pg.evaluate(pasVersReglage, e.reglage).catch(() => 'rien'); if (r !== 'retour' && r !== 'categorie') break; await pg.waitForTimeout(280); } await calme(pg, 250, 2500); }
     else if (e.loupe) {
-      if (o.tel) { if (!(await toucher(o, 'button[data-recherche-loupe], input[data-recherche-loupe]'))) return false; } else { await pg.mouse.click(700, 500).catch(() => {}); await pg.keyboard.press('Control+K'); }
+      // (17 déc., accessibilite-17dec A-12) Au téléphone v4, la tête d'Achats n'a plus de loupe : la recherche de la coque s'ouvre par l'événement que les
+      // ronds « Chercher » des têtes v4 émettent (`vrm:recherche-ouvrir`, src/aujourdhui/TeteDroite.jsx) ; la preuve reste le champ.
+      if (o.tel) { if (!(await toucher(o, 'button[data-recherche-loupe], input[data-recherche-loupe]', 3000))) await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:recherche-ouvrir'))); } else { await pg.mouse.click(700, 500).catch(() => {}); await pg.keyboard.press('Control+K'); }
       await pg.waitForSelector('[data-recherche-champ]', { timeout: 5000 }).catch(() => {});
       await pg.evaluate((v) => { const el = document.querySelector('[data-recherche-champ]'); if (!el) return; const poser = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; poser.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); }, e.loupe);
       await pg.waitForTimeout(900); await calme(pg, 300, 3000);
@@ -628,7 +646,9 @@ async function genererParametres(o) {
                 const tj = Date.now(); const ok = await jouer(o, ecran.etapes);
                 const la = ok && (!ecran.preuve || await o.pg.locator(ecran.preuve).locator('visible=true').first().waitFor({ state: 'visible', timeout: 7000 }).then(() => true, () => false));
                 if (jeton.abandonne) return;
-                if (!la) { injoignables.push({ ecran: ecran.id, hab, W, th, note: ok ? 'preuve absente : ' + ecran.preuve : 'une étape n’a pas pu se jouer' }); console.log(`⚠️  ${ecran.id} · ${hab} · ${W} · ${th} : pas joignable (${ok ? 'preuve absente' : 'étape'})`); }
+                if (!la) { injoignables.push({ ecran: ecran.id, hab, W, th, note: ok ? 'preuve absente : ' + ecran.preuve : 'une étape n’a pas pu se jouer' }); console.log(`⚠️  ${ecran.id} · ${hab} · ${W} · ${th} : pas joignable (${ok ? 'preuve absente' : 'étape'})`);
+                  // (17 déc., accessibilite-17dec A-12) La capture de ce qu'on voyait à la place : un « pas joignable » se répare sur pièce.
+                  if (CAPTURES !== 'non') { try { const d = path.join(SHOTS, 'injoignables'); fs.mkdirSync(d, { recursive: true }); await o.pg.screenshot({ path: path.join(d, `${ecran.id}-${W}-${th}.png`) }); } catch (_) {} } }
                 else { const tm = Date.now(); await mesurerEtat(o, ecran, jeton); if (process.env.TEMPS) console.log(`     (jeu ${tm - tj} ms · mesure ${Date.now() - tm} ms)`); }
                 if (ecran.apres) await jouer(o, ecran.apres);
                 await remettre(o).catch(() => {});

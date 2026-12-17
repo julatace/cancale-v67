@@ -49,7 +49,7 @@
   --n-v3-split-3: #C4C4CB;
   --n-v3-puits: #FFFFFF;             /* les compteurs d'Achats : des cases-cartes */
   --n-v3-code: #EDEDF0;              /* la plaque du code de retrait */
-  --n-v3-vert: #1E8A52;              /* un écart positif, un bénéfice — SEULEMENT */
+  --n-v3-vert: #17784A;              /* un écart positif, un bénéfice — SEULEMENT. (17 déc., accessibilite-17dec A-11) 4,9:1 sur la page #F2F2F4 (#1E8A52 = 3,9:1 : « +5 % vs nov. » d’Argent) */
 }
 :root[data-theme="dark"] {
   --n-v3-fond: #0B0B0D;
@@ -65,8 +65,8 @@
   --n-v3-pilule-texte: #C9C9CF;
   --n-v3-gris: #8E8E95;
   --n-v3-gris-2: #C9C9CF;
-  --n-v3-gt: #5C5C63;
-  --n-v3-faible: #5C5C63;
+  --n-v3-gt: #6E6E76;                /* (17 déc., accessibilite-17dec A-4) chevrons : 3,5:1 sur une carte #17171A (#5C5C63 = 2,7:1) */
+  --n-v3-faible: #86868D;            /* (17 déc., A-4) texte faible : 4,95:1 sur une carte #17171A, 5,4:1 sur la page (#5C5C63 = 2,7:1 : jours de Ma journée, indices des champs, compteurs) */
   --n-v3-icone: #F5F5F7;
   --n-v3-actif: #F5F5F7;
   --n-v3-sur-actif: #000000;
@@ -280,6 +280,12 @@
 /* La plaque du N° dans une ligne (v3 `.n`) */
 :root body .n-v3-n { font: 700 11.5px/14px ui-monospace, "SF Mono", Menlo, monospace !important; color: var(--n-v3-sur-plaque) !important; background: var(--n-v3-plaque) !important; border-radius: 5px !important; padding: 2px 5px !important; letter-spacing: .3px !important; }
 :root body .n-v3-ligne-sous > .n-v3-n { flex: none !important; }
+/* (17 déc., accessibilite-17dec A-15) « Contenu pas encore lu » (Achats, 1512) était rogné net, sans « … » : la phrase qui explique un
+   « — » finit par « … » et se lit entière au survol (title). */
+:root body .n-v3-ligne-sous [data-av-pas-lu-texte] { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+/* (17 déc., accessibilite-17dec A-20) Paramètres › Imprimante : les choix S / M / L du texte du tampon font 44 px de large au moins
+   (S 40 px, L 38 px : la règle des pilules met `min-width: 0`). Dans la couche vrm-v3, qui l'emporte sur un !important hors couche. */
+html:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[data-tampons-texte] { min-width: 44px !important; }
 /* (8 déc.) Une plaque de 3 chiffres au moins : les textes qui la suivent s’alignent d’une rangée à l’autre, et un N° relu au chargement (« 3 » puis « 10 ») ne pousse plus rien. */
 :root body .n-v3-n { display: inline-block !important; box-sizing: border-box !important; min-width: calc(3ch + 10px) !important; text-align: left !important; }
 :root body .n-v3-a-poser { flex: none !important; font-weight: 600 !important; color: var(--n-v3-encre) !important; }

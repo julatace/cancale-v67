@@ -19,6 +19,9 @@
 //      main sans role=dialog, aucune croix « × » / « ✕ » sans nom ; F11 les <nav> d'Argent (1512) ont chacune un nom, tous
 //      différents ; F12 segmenté au clavier (→ choisit le suivant, y met le focus, un seul arrêt de Tab) ; F13 la limite
 //      des champs de connexion ≥ 3:1 contre la carte (clair et sombre).
+//   (17 déc., accessibilite-17dec) F14 les gris faibles du v4 (`--n-v3-faible` texte ≥ 4,5:1, `--n-v3-gt` et `--n-bord-controle` ≥ 3:1)
+//      contre la carte et la page ; F2/F4 retrouvent leur cible du v4 (la loupe de Ventes, la rangée de choix) ; F15 les bâtons du CA
+//      de Ma journée ≥ 3:1 contre leur fond (clair et sombre).
 //  `BANC_DIST=…` juge un autre build (avant : origin/main) ; F7–F9 lisent `SRC=<dossier src>` (défaut : src/ du dépôt).
 //  `BANC_PORT`, `SORTIE` (captures). Rouge (sortie 1) au premier constat qui revient.
 // ════════════════════════════════════════════════════════════════════════════
@@ -72,19 +75,31 @@ const CONTRASTE = () => {
       const th = sombre ? 'sombre' : 'clair';
       // ── F2 champ de recherche, F4 segmenté (Ventes 390) ──
       const o = await ouvrir(nav, 390, sombre, '/?tab=ventes');
+      // (17 déc., accessibilite-17dec A-12) Depuis le v4, Ventes au téléphone range sa recherche derrière la loupe de la tête :
+      // `.n-recherche` n'était plus dans la page, F2 mesurait `null` (rouge muet, cible perdue). La loupe l'ouvre d'abord.
+      if (!(await o.pg.locator('.n-recherche').filter({ visible: true }).count())) {
+        await o.pg.locator('.vrm-main button[aria-label="Chercher"]').filter({ visible: true }).first().click({ timeout: 5000 }).catch(() => {});
+        await o.pg.waitForTimeout(900);
+      }
       await o.pg.evaluate(CONTRASTE);
       const m = await o.pg.evaluate(() => {
-        const r = document.querySelector('.n-recherche');
-        const champ = r ? { filet: window.__filet(getComputedStyle(r).boxShadow), fond: window.__fond(r.parentElement || r) } : null;
-        const cur = document.querySelector('.n-segmente-curseur');
-        const seg = cur ? { filet: window.__filet(getComputedStyle(cur).boxShadow), rail: window.__fond(cur.parentElement) } : null;
+        const vis = (e) => e && e.getClientRects().length;
+        const r = [...document.querySelectorAll('.n-recherche')].find(vis);
+        // La limite du champ : un filet `inset 0 0 0 Npx` OU une bordure (comme F13).
+        const limite = (el) => { const cs = getComputedStyle(el); return window.__filet(cs.boxShadow) || (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none' ? window.__rgba(cs.borderTopColor) : null); };
+        const champ = r ? { filet: limite(r), fond: window.__fond(r.parentElement || r), trouve: true } : null;
+        // F4 : le choix actif. L'ancien segmenté (`.n-segmente-curseur`) ou, depuis le v4, la rangée de choix de Ventes
+        // (`.n-v3-tuile[aria-pressed="true"]`, son filet `inset 0 0 0 2px`) contre le fond qui la porte.
+        const cur = [...document.querySelectorAll('.n-segmente-curseur, .n-v3-tuile[aria-pressed="true"], [role="radiogroup"] [role="radio"][aria-checked="true"]')].find(vis);
+        const seg = cur ? { filet: limite(cur), rail: window.__fond(cur.parentElement) } : null;
         return {
           champ: champ && champ.filet ? window.__ratio(window.__melange(champ.filet, champ.fond), champ.fond) : null,
+          champTrouve: !!champ, segTrouve: !!seg,
           seg: seg && seg.filet ? window.__ratio(window.__melange(seg.filet, seg.rail), seg.rail) : null,
         };
       });
-      ok('F2', m.champ != null && m.champ >= 3, `(${th}) filet du champ de recherche contre son fond : ${m.champ}:1`);
-      ok('F4', m.seg != null && m.seg >= 3, `(${th}) filet du choix actif du segmenté contre le rail : ${m.seg}:1`);
+      ok('F2', m.champ != null && m.champ >= 3, `(${th}) filet du champ de recherche contre son fond : ${m.champTrouve ? (m.champ == null ? 'aucun filet' : m.champ + ':1') : '— champ introuvable'}`);
+      ok('F4', m.seg != null && m.seg >= 3, `(${th}) filet du choix actif du segmenté contre le rail : ${m.segTrouve ? (m.seg == null ? 'aucun filet' : m.seg + ':1') : '— choix actif introuvable'}`);
       await o.pg.screenshot({ path: path.join(SORTIE, `ventes-390-${th}.png`) }).catch(() => {});
       await o.ctx.close();
       // ── F3 interrupteur « non » (Paramètres, la 1re page qui en porte) ──
@@ -193,6 +208,48 @@ const CONTRASTE = () => {
         return { type: x.type, r: Math.max(rLim, rFond) };
       }));
       ok('F13', r.length >= 1 && r.every((x) => x.r >= 3), `(${sombre ? 'sombre' : 'clair'}) limite des champs de connexion : ${JSON.stringify(r)}`);
+      await o.ctx.close();
+    }
+    // ── F14 (17 déc., accessibilite-17dec A-4) le gris « faible » du v4 se LIT : texte ≥ 4,5:1, chevron et limite d'un contrôle
+    //    ≥ 3:1, contre la carte ET la page, en sombre (390 et 1512) et en clair. `--n-v3-faible` valait #5C5C63 en sombre (2,70:1
+    //    sur la carte) : jours de la semaine de Ma journée, indices des champs de recherche, compteurs des segments.
+    for (const [W, sombre] of [[390, true], [1512, true], [390, false]]) {
+      const o = await ouvrir(nav, W, sombre, '/?tab=journee');
+      await o.pg.evaluate(CONTRASTE);
+      const r = await o.pg.evaluate(() => {
+        const hote = document.querySelector('.vrm-main') || document.body;
+        const resoudre = (v) => { const t = document.createElement('span'); t.style.color = `var(${v})`; hote.appendChild(t); const c = window.__rgba(getComputedStyle(t).color); t.remove(); return c; };
+        const brut = (v) => getComputedStyle(hote).getPropertyValue(v).trim();
+        const carte = resoudre('--n-v3-surface'), page = resoudre('--n-v3-fond');
+        const out = {};
+        for (const [v, min] of [['--n-v3-faible', 4.5], ['--n-v3-gt', 3], ['--n-bord-controle', 3]]) {
+          const c = resoudre(v); if (!brut(v) || !c) { out[v] = { manque: true, min }; continue; }
+          out[v] = { val: brut(v), min, carte: window.__ratio(c, carte), page: window.__ratio(c, page) };
+        }
+        return out;
+      });
+      const rouges = Object.entries(r).filter(([, x]) => x.manque || x.carte < x.min || x.page < x.min);
+      ok('F14', rouges.length === 0, `(${W} ${sombre ? 'sombre' : 'clair'}) gris faibles du v4 contre carte et page : ${JSON.stringify(r)}`);
+      await o.ctx.close();
+    }
+    // ── F15 (17 déc., accessibilite-17dec, audit clair) les bâtons du CA de Ma journée (« 7 derniers jours ») se voient : un graphique
+    //    ≥ 3:1 (WCAG 1.4.11) contre le fond qui les porte, en clair et en sombre (l'encre à 24 % : ≈ 1,7:1). La variable est lue et
+    //    résolue sur le bloc lui-même (color-mix posé sur un fond), indépendamment de la hauteur des bâtons du jour.
+    for (const [W, sombre] of [[1512, false], [1512, true], [390, false], [390, true]]) {
+      const o = await ouvrir(nav, W, sombre, '/?tab=journee');
+      await o.pg.waitForSelector('.n-v4-ind-tout', { timeout: 15000 }).catch(() => {});
+      await o.pg.evaluate(CONTRASTE);
+      const r = await o.pg.evaluate(() => {
+        const bloc = [...document.querySelectorAll('.n-v4-ind-tout')].find((e) => e.getClientRects().length);
+        if (!bloc) return null;
+        const t = document.createElement('i'); t.style.cssText = 'position:absolute;width:4px;height:4px;background:var(--n-v4-ind-ca)'; bloc.appendChild(t);
+        // La couleur calculée d'un color-mix() se lit `color(srgb r g b / a)` : un canevas la rend en octets RGBA.
+        const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d');
+        cx.fillStyle = getComputedStyle(t).backgroundColor; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data;
+        const ca = d[3] ? { r: d[0], g: d[1], b: d[2], a: d[3] / 255 } : null; const fond = window.__fond(bloc); t.remove();
+        return ca ? { ratio: window.__ratio(window.__melange(ca, fond), fond), ca, fond } : { ratio: 0 };
+      });
+      ok('F15', r && r.ratio >= 3, `(${W} ${sombre ? 'sombre' : 'clair'}) bâtons du CA contre leur fond : ${r ? r.ratio + ':1' : '— bloc des indicateurs introuvable'}`);
       await o.ctx.close();
     }
   } finally { await nav.close(); P.srv.close(); }

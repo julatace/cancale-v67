@@ -1727,7 +1727,7 @@ function RelancesEssaiSetting({ signaler } = {}) {
       <div className="vrm-np-ligne" data-relances-abonne={r.abonne === null ? 'passu' : r.abonne ? 'on' : 'off'}>
         <span className="vrm-np-lib">{tr('mcy.conseils.lib')}<small>{!r.configure ? tr('mcy.conseils.nonConfigure') : tr('mcy.conseils.liste')}</small></span>
         {r.abonne === null ? (signaler ? null : <span className="vrm-np-relance">—</span>)
-          : <Interrupteur on={!!r.abonne} onClick={basculer} disabled={busy} label={tr(r.abonne ? 'mcy.conseils.on' : 'mcy.conseils.off')}/>}
+          : <Interrupteur on={!!r.abonne} onClick={basculer} disabled={busy} label={tr('mcy.conseils.titre')}/>}
       </div>
     </div>
   );
@@ -1778,7 +1778,7 @@ function BilanMoisSetting({ signaler } = {}) {
           : !r.configure ? tr('reglages.bilanMois.nonConfigure')
           : [tr('reglages.bilanMois.sous'), dernier ? tr('reglages.bilanMois.dernier', { mois: dernier }) : ''].filter(Boolean).join(' ')}</small>}</span>
         {etat === 'passu' ? (signaler ? null : <span className="vrm-np-relance">—</span>)
-          : <Interrupteur on={!!r.actif} onClick={basculer} disabled={busy} label={tr(r.actif ? 'reglages.bilanMois.on' : 'reglages.bilanMois.off')}/>}
+          : <Interrupteur on={!!r.actif} onClick={basculer} disabled={busy} label={tr('reglages.bilanMois.titre')}/>}
       </div>
     </div>
   );
@@ -1821,7 +1821,7 @@ function SemaineMailSetting({ signaler } = {}) {
           : !r.configure ? tr('reglages.bilanSemaine.nonConfigure')
           : [tr('reglages.bilanSemaine.sous'), dernier ? tr('reglages.bilanSemaine.dernier', { semaine: dernier }) : ''].filter(Boolean).join(' ')}</small>}</span>
         {etat === 'passu' ? (signaler ? null : <span className="vrm-np-relance">—</span>)
-          : <Interrupteur on={!!r.actif} onClick={basculer} disabled={busy} label={tr(r.actif ? 'reglages.bilanSemaine.on' : 'reglages.bilanSemaine.off')}/>}
+          : <Interrupteur on={!!r.actif} onClick={basculer} disabled={busy} label={tr('reglages.bilanSemaine.titre')}/>}
       </div>
     </div>
   );

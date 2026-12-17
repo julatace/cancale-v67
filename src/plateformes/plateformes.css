@@ -372,6 +372,19 @@
 .vrm-vcx-titre { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 /* (15 déc., revue B « titre tronqué ») À l'ordinateur, la place est là : TROIS lignes, le titre entier dans les cas réels ; au doigt deux, le titre entier dans la fiche. */
 @media (min-width: 768px) { .vrm-vcx-titre { -webkit-line-clamp: 3; line-clamp: 3; } }
+/* (17 déc., accessibilite-17dec A-2/A-3) LE TITRE D'UNE ANNONCE LEBONCOIN / VESTIAIRE EST UN BOUTON : au clavier, Tab s'y arrête
+   et Entrée ouvre LA fiche (`data-fiche-ligne-ouvre` : le même chemin que le toucher de la rangée, src/ficheLigne.js). Avant, la
+   rangée ne s'ouvrait qu'au toucher (WCAG 2.1.1). Il garde l'allure du titre ; sa zone de toucher fait 44 px de haut. */
+:root:root:root:root:root:root body .vrm-pf-titre-ouvrir {
+  position: relative !important; display: flex !important; align-items: center !important; flex: 1 1 auto !important; min-width: 44px !important; min-height: 0 !important; height: auto !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 4px !important; background: none !important; box-shadow: none !important;
+  color: inherit !important; font: inherit !important; letter-spacing: inherit !important; text-align: left !important; cursor: pointer !important; filter: none !important; transform: none !important;
+}
+:root:root:root:root:root:root body .vrm-pf-titre-ouvrir::after { content: "" !important; position: absolute !important; inset: -12px 0 !important; }
+:root:root:root:root:root:root body .vrm-pf-titre-ouvrir > span { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+.vrm-vcx-titre.vrm-vcx-titre { display: block; overflow: visible; -webkit-line-clamp: unset; line-clamp: none; }
+:root:root:root:root:root:root body .vrm-vcx-titre .vrm-pf-titre-ouvrir > span { display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; line-clamp: 2 !important; white-space: normal !important; overflow-wrap: anywhere !important; text-overflow: clip !important; }
+@media (min-width: 768px) { :root:root:root:root:root:root body .vrm-vcx-titre .vrm-pf-titre-ouvrir > span { -webkit-line-clamp: 3 !important; line-clamp: 3 !important; } }
 .vrm-vcx-ligne { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .vrm-vcx-ligne > .n-plaque { flex: none; }
 .vrm-vcx-num-attente { flex: none; font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; }

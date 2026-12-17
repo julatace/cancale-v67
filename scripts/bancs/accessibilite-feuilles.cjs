@@ -44,7 +44,9 @@ const CIBLES = [
   { id: 'parametres-reglage', nom: 'Paramètres · sous-écran « Imprimante et bordereaux »', tab: 'settings', ctx: '.vrm-main',
     ouvrir: async (pg, tel) => {
       if (tel) { await toucher(pg, '[data-categorie-ouvrir="ventes"]', tel); await pg.waitForSelector('[data-categorie-ouverte]:not([data-categorie-ouverte=""])', { timeout: 10000 }); }
-      const b = pg.locator('.vrm-main button, .vrm-main [role="button"]').filter({ hasText: /Imprimante et bordereaux/ }).filter({ visible: true }).first();
+      // (17 déc., accessibilite-17dec A-12) Le v4 nomme la rangée « Imprimante » : le texte « Imprimante et bordereaux » ne
+      // trouvait plus rien (fin du délai, sous-écran jamais mesuré). Sa clé `data-sous-ouvrir="imprimante"` d'abord, le texte en repli.
+      const b = pg.locator('.vrm-main [data-sous-ouvrir="imprimante"], .vrm-main button:has-text("Imprimante et bordereaux")').filter({ visible: true }).first();
       await b.scrollIntoViewIfNeeded().catch(() => {}); if (tel) await b.tap(); else await b.click();
       await pg.waitForSelector('[data-sous-ecran-ouvert]:not([data-sous-ecran-ouvert=""])', { timeout: 10000 });
     },
@@ -80,6 +82,16 @@ async function main() {
             if (ouverte && tel && !sombre && C.ctx === '[role="dialog"]') {
               const p = (await A.petitesCibles(pg, '[role="dialog"]'));
               dit(p.length === 0, `${T} ${C.nom} · chaque bouton de la feuille offre 44 × 44 px au doigt`, `${p.length} : ` + p.slice(0, 5).join(' ║ '));
+            }
+            // (17 déc., accessibilite-17dec A-20) Le sous-écran Imprimante aussi : ses choix S / L (texte du tampon) faisaient 40 et 38 px.
+            if (ouverte && tel && !sombre && C.id === 'parametres-reglage') {
+              // Mesuré en haut, puis la section du tampon amenée à l'écran (à ~2 500 px, hors de la zone que petitesCibles regarde).
+              const racine = '[data-sous-ecran-ouvert]:not([data-sous-ecran-ouvert=""])';
+              const p1 = await A.petitesCibles(pg, racine);
+              await pg.evaluate(() => { const e = document.querySelector('[data-tampons-texte]'); if (e) e.scrollIntoView({ block: 'center' }); });
+              await dormir(400);
+              const p = [...new Set([...p1, ...(await A.petitesCibles(pg, racine))])];
+              dit(p.length === 0, `${T} ${C.nom} · chaque bouton du sous-écran offre 44 × 44 px au doigt`, `${p.length} : ` + p.slice(0, 5).join(' ║ '));
             }
             dit(errs.length === 0, `${T} ${C.nom} · aucune erreur de page`, errs.slice(0, 2).join(' | '));
           } finally { await ctx.close(); }
