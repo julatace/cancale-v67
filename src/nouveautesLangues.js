@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Messaggi più chiari e brevi', 'Guasti, vendite non aggiornate, salvataggio: detto semplice.'],
     de: ['Klarere, kürzere Meldungen', 'Störungen, veraltete Verkäufe, Speichern: einfach gesagt.'],
   },
+  'messages-offre-raison': {
+    en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
+    es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],
+    it: ['L’offerta dice perché è grigia', 'Una riga sulla scheda; filtri «Tutte · Non lette».'],
+    de: ['Das Angebot sagt, warum es grau ist', 'Eine Zeile auf der Karte; Filter „Alle · Ungelesen“.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
