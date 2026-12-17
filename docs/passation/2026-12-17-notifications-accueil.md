@@ -43,18 +43,22 @@ transporteur (site inconnu). Ces cases sont **absentes** de l'écran et une lign
 - Une notification sans `evt` (rappels, annulations, demande de prix d'achat, retours…) n'est jamais touchée.
 - Toujours 12 fonctions `api/` : rien d'ajouté, la règle vit dans `api/_lib/`.
 
-### L'écran
+### L'écran (revu le 17 déc. : « comme l'iPhone »)
 
-Paramètres → Notifications → « Par site » (repli comme « Heures calmes ») : « 11 sur 11 allumées » ; déplié, un groupe par
-événement, une rangée par site (logo, nom, interrupteur iOS partagé `Interrupteur`, `role=switch`). Une ligne par rangée, la
-phrase d'explication sous « Pourquoi ? ». Écriture par `ecrireDifference` (comparer-et-échanger, comme le reste de la ligne).
+Paramètres → Notifications → « Par site » : une liste groupée posée sur la page (aucune carte autour), **une rangée par
+événement** — son interrupteur, et dessous une ligne grise : « Tous les sites », « Vinted, eBay », « Aucun site » (ou « Vinted »
+quand seul Vinted a une source). L'interrupteur d'un événement coupe tous ses sites (`basculerEvt` : `false` sur chacun) et le
+rallume (le réglage de l'événement retiré). Toucher la rangée ouvre une **feuille** (`src/natif/Feuille.jsx`) : un interrupteur
+par site (`basculerSite`) et, là seulement, « Autres sites : pas encore possible ». La règle du serveur ne change pas.
+Écriture par `ecrireDifference` (comparer-et-échanger, comme le reste de la ligne).
 
 ### Preuves
 
 - `scripts/bancs/notif-sites-push.cjs` — EXÉCUTE `api/push.js` (retrait, capte), `api/email-inbound.js` (e-mail Mondial
   Relay) et `sendPushToAll` contre une fausse base : 20 contrôles verts ; rouge copié dans origin/main (7 rouges) ; mutations
   `porte`, `capte`, `retirer` : rouges.
-- `scripts/bancs/notif-sites-ecran.cjs` — l'écran, 390 tactile et 1512, clair et sombre ; `BANC_DIST` d'origin/main : rouge.
+- `scripts/bancs/notif-sites-ecran.cjs` — l'écran, 390 tactile et 1512, clair et sombre (S1–S7 : un seul niveau de fond, une
+  rangée par événement, lignes grises, feuille de la vente et du colis à retirer, écritures) ; `BANC_DIST` d'origin/main : rouge.
 - Note : `colis-relais-push.cjs` a 1 rouge (« le code arrivé plus tard… ») déjà sur origin/main, sans lien.
 
 Geste de Julien : aucun.
