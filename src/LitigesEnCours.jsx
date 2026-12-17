@@ -219,7 +219,7 @@ export default function LitigesEnCours({ r, bi, ra = null, Photo = null, entete 
         {vueV4 === 'anciens' && r.anciennes.length ? <ListeGroupee attrs={{ 'data-litiges-v4-liste': 'anciens' }}>{r.anciennes.map((c) => <LigneV4 key={c.cle} c={c} onPasAPas={onPasAPas}/>)}</ListeGroupee> : null}
       </div>; })() : null}
       {r.etat === 'encours' && !v4 && !cas ? <p className="vrm-lit-note" role="status">{tr('stats.lectureVentes')}</p> : null}
-      {r.etat === 'passu' ? <p className="vrm-lit-note" data-litiges-passu="">{tr('ventes.ventesOntPu2')}</p> : null}
+      {r.etat === 'passu' && !cas ? <p className="vrm-lit-note" data-litiges-passu="">{tr('ventes.ventesOntPu2')}</p> : null}
       {/* (23 nov., lot litiges-retours) UN nombre : avec l'assemblage tous sites, le total ventes + retours d'achat (« au moins »
           dès qu'un site ou un sens n'est pas lu) ; jamais deux fois sur l'écran (§7). */}
       {!v4 && !cas && r.etat === 'lu' && (ra ? total > 0 : n > 0) ? (
