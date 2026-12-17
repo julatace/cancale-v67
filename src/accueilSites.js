@@ -5,8 +5,8 @@
 // Sans vente : ses sites reliés, dans l'ordre habituel. Un ordre choisi à la main (Réglages → « Ordre des sites ») gagne.
 //
 // RIEN NE SAUTE : l'ordre est décidé AVANT le premier rendu — le dernier ordre calculé est gardé sur l'appareil
-// (`vrm_ordre_sites_cache`) et lu au montage ; il ne change ensuite que si le calcul frais le contredit. Les cases d'Aujourd'hui
-// ont des places fixes (une par site de l'ordre), leur valeur arrive dedans.
+// (`vrm_ordre_sites_cache`) et lu au montage ; les cases montrées restent à leur place jusqu'à la prochaine ouverture (le calcul
+// frais, gardé, sert alors). Les cases d'Aujourd'hui ont des places fixes (une par site de l'ordre), leur valeur arrive dedans.
 //
 // Trois états partout (§5) : `undefined` pas encore publié · `null` pas su (une lecture ratée) · valeur. « Pas su » ne change
 // JAMAIS l'ordre gardé (une lecture ratée n'est pas « aucune vente »).
@@ -93,8 +93,20 @@ function etatCourant() {
   // Les CASES d'Aujourd'hui : les sites de l'ordre où il vend ou a un compte (le calcul, sinon l'ordre gardé) ; un choix à la
   // main garde SON ordre mais ne fait pas paraître un site sans compte ni vente.
   const pertinents = calcule ? calcule.ordre : cache && Array.isArray(cache.ordre) ? propre(cache.ordre) : null;
-  const cases = m.source === 'choix' && pertinents && pertinents.length ? m.ordre.filter((x) => pertinents.includes(x)) : m.ordre;
+  // Un choix à la main avant de savoir où il a un compte ou vend : aucune case encore (jamais un site qui disparaîtrait ensuite).
+  const cases = m.source === 'choix' ? (pertinents && pertinents.length ? m.ordre.filter((x) => pertinents.includes(x)) : []) : m.ordre;
   return { compte, calcule, ...m, cases };
+}
+// RIEN NE SAUTE pendant la vie de la page : les premières cases montrées (l'ordre gardé, ou le premier calcul) restent à leur
+// place jusqu'à la prochaine ouverture — le calcul frais est gardé sur l'appareil (`garder`) et sert à la prochaine ouverture.
+// Seul un nouveau choix à la main (son geste) les range tout de suite.
+let casesFigees = null, choixFige = null;
+function affiche() {
+  const e = etatCourant();
+  const cleChoix = JSON.stringify(choixManuel(lireChoix()));
+  if (e.source === 'defaut' || !e.cases.length) return e;
+  if (!casesFigees || cleChoix !== choixFige) { casesFigees = e.cases; choixFige = cleChoix; }
+  return { ...e, cases: casesFigees, casesFraiches: e.cases };
 }
 // Garder le calcul frais sur l'appareil (jamais « pas su » : il ne remplace pas l'ordre gardé).
 function garder() {
@@ -122,7 +134,7 @@ export function poserOrdreSites(ordre) {
   choixVu = JSON.stringify(lireChoix() || null);
   prevenir();
 }
-export const ordreSitesCourant = () => etatCourant();
+export const ordreSitesCourant = () => affiche();
 // Un choix posé sur un autre appareil (reçu du nuage) ou un autre onglet : relu à chaque écriture de l'app (`vrm:save`) et du
 // navigateur (`storage`) ; on ne prévient que si le choix a vraiment changé.
 let choixVu = null, ecoute = false;
@@ -136,7 +148,7 @@ function ecouterChoix() {
 export function useOrdreSites() {
   ecouterChoix();
   const v = React.useSyncExternalStore((f) => { abonnes.add(f); return () => abonnes.delete(f); }, () => version, () => version);
-  return React.useMemo(() => etatCourant(), [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  return React.useMemo(() => affiche(), [v]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 // Bancs : instance froide.
-export const __oublierAccueil = () => { lignesPubliees = undefined; reliesPublies = undefined; instant = null; version++; };
+export const __oublierAccueil = () => { lignesPubliees = undefined; reliesPublies = undefined; instant = null; casesFigees = null; choixFige = null; version++; };
