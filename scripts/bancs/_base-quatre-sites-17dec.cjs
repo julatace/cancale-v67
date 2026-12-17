@@ -1,0 +1,141 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// BASE INVENTÉE « QUATRE SITES » (17 déc., objectif-mois-17dec et recap-pdf-17dec)
+// ═══════════════════════════════════════════════════════════════════════════
+// Le dépôt est PUBLIC : aucun pseudo, montant ou article réel. Des DONNÉES (ventes, transactions, commandes) que l'app lit et
+// calcule par ses propres règles — les bancs comparent ce que l'app écrit à l'écran, dans l'anneau et dans le PDF.
+//   Vinted : deux comptes (111, 222) + un compte EXCLU (333, 9 999,99 € qui ne doit entrer dans AUCUN total) + une vente ANNULÉE ;
+//   eBay : deux commandes (frais lus) ; Leboncoin : une vente finalisée ; Vestiaire : une vente au montant sûr.
+//   `partiel` : + une vente Vinted au prix ILLISIBLE (comptée nulle part, nommée : le total devient partiel).
+//   `vide` : aucune vente nulle part (les quatre sites lus) — « 0 », jamais « — ».
+// Les ventes du mois sont posées du 1er à aujourd'hui (jamais dans le futur) ; deux ventes du mois d'avant pour le trimestre/l'année.
+'use strict';
+const path = require('path'), fs = require('fs'), http = require('http');
+const { metaVersData } = require('./_meta.cjs');
+
+process.env.TZ = 'Europe/Paris';
+const maintenant = new Date();
+const ceMois = (j, h = 12) => { const d = new Date(maintenant.getFullYear(), maintenant.getMonth(), Math.min(j, maintenant.getDate()), h); return d > maintenant ? new Date(Math.max(new Date(maintenant.getFullYear(), maintenant.getMonth(), 1).getTime(), maintenant.getTime() - 3600000)) : d; };
+const avant = (m, j, h = 12) => new Date(maintenant.getFullYear(), maintenant.getMonth() - m, j, h);
+const iso = (d) => new Date(d).toISOString();
+const money = (v) => ({ value: v.toFixed(2), currency: 'EUR' });
+const accounts = [
+  { id: 1, vinted_user_id: '111', login: 'atelier_sneak', domain: 'www.vinted.fr', updated_at: iso(maintenant), created_at: iso(avant(8, 1)), owner: null },
+  { id: 2, vinted_user_id: '222', login: 'paris_kicks', domain: 'www.vinted.fr', updated_at: iso(maintenant), created_at: iso(avant(8, 1)), owner: null },
+  { id: 3, vinted_user_id: '333', login: 'compte_exclu', domain: 'www.vinted.fr', updated_at: iso(maintenant), created_at: iso(avant(8, 1)), owner: null },
+];
+// [compte, tx, prix, date de vente, état, date de versement]
+function ventesVinted(cas) {
+  if (cas === 'vide') return [];
+  const L = [
+    ['111', '81001', 120, ceMois(1, 10), 'fin', ceMois(2, 9)],
+    ['111', '81002', 85, ceMois(1, 15), 'fin', ceMois(3, 9)],
+    ['222', '81003', 64, ceMois(2, 11), 'fin', null],          // finalisée, versement pas encore lu : « à dater »
+    ['222', '81004', 500, ceMois(2, 14), 'annulee', null],     // annulée : nulle part
+    ['333', '81005', 9999.99, ceMois(1, 16), 'fin', ceMois(2, 10)],   // compte EXCLU : nulle part
+    ['111', '81006', 47.5, avant(1, 12), 'fin', avant(1, 20)],  // le mois d'avant
+  ];
+  if (cas === 'partiel') L.push(['222', '81007', null, ceMois(1, 17), 'fin', null]);   // prix illisible
+  return L;
+}
+const venteV = (v) => ({ transaction_id: Number(v[1]), id: Number(v[1]), item_id: Number(v[1]) + 500000, title: 'Baskets inventées ' + v[1],
+  price: { amount: v[2] == null ? '' : String(v[2]), currency_code: 'EUR' }, status: v[4] === 'annulee' ? 'Commande annulée' : 'Commande finalisée', date: iso(v[3]) });
+
+function lignes(cas = 'complet') {
+  const V = ventesVinted(cas);
+  const rows = [];
+  for (const a of accounts) {
+    const uid = a.vinted_user_id;
+    rows.push({ id: `harvest_${uid}_orders_sold`, data: { capturedAt: iso(maintenant), payload: { my_orders: V.filter((v) => v[0] === uid).map(venteV) } } });
+    rows.push({ id: `harvest_${uid}_listings`, data: { capturedAt: iso(new Date(maintenant.getTime() - 60000)), payload: { items: [] } } });
+    rows.push({ id: `harvest_${uid}_orders_purchased`, data: { capturedAt: iso(maintenant), payload: { my_orders: [] } } });
+  }
+  for (const v of V) rows.push({ id: `harvest_${v[0]}_txn_${v[1]}`, data: { capturedAt: iso(maintenant), payload: { transaction: { id: Number(v[1]), item_id: Number(v[1]) + 500000,
+    status: v[4] === 'annulee' ? 310 : v[5] ? 450 : 400, status_title: v[4] === 'annulee' ? 'Commande annulée' : v[5] ? 'Commande finalisée' : 'Colis livré', status_updated_at: iso(v[5] || v[3]) } } } });
+  const EBAY = cas === 'vide' ? [] : [[150, ceMois(3, 9), '34'], [90, avant(1, 18), '35']].map(([du, d, n], i) => ({ orderId: `27-5000${i}-6000${i}`, creationDate: iso(d), orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'FULFILLED',
+    paymentSummary: { totalDueSeller: money(du) }, totalMarketplaceFee: money(Math.round(du * 13) / 100), pricingSummary: { priceSubtotal: money(du), total: money(du + 7.9), deliveryCost: money(7.9) },
+    lineItems: [{ title: 'Paire inventée eBay ' + n, sku: 'VRM-' + n, legacyItemId: '77' + n }] }));
+  rows.push({ id: 'ebay_comptes', data: { rev: 1, comptes: [{ cle: 'aaaaaaaaaaaaaaa1', pseudo: 'ma_boutique_ebay', principal: true, deconnecteLe: null }] } });
+  rows.push({ id: 'ebay_orders', data: { rev: 1, orders: EBAY, total: EBAY.length, complet: true, capturedAt: iso(new Date(maintenant.getTime() - 60000)) } });
+  rows.push({ id: 'lbc_ventes', data: { ventes: cas === 'vide' ? {} : { L71: { txId: 'L71', itemId: '701', isSeller: true, title: 'Paire inventée Leboncoin', price: 4700, parcelColor: 'finished', dateVente: iso(ceMois(2, 16)) } }, capturedAt: iso(maintenant) } });
+  rows.push({ id: 'vc_ventes', data: { capturedAt: iso(maintenant), ventes: cas === 'vide' ? {} : { 72900001: { productId: '72900001', etat: 'COMPLETED', date: iso(ceMois(1, 13)), titre: 'Paire inventée Vestiaire',
+    montant: { cle: 'sellerEarning', devise: 'EUR', valeur: 203.23 }, etapesVc: { sellerPayment: 'done' }, compte: '' } } } });
+  return rows;
+}
+const FICHES = {
+  '581001': { numero: '31', title: 'Baskets inventées 81001', buyPrice: '45' },
+  '581002': { numero: '32', title: 'Baskets inventées 81002', buyPrice: '40' },
+  e34: { numero: '34', title: 'Paire inventée eBay 34', buyPrice: '60' },
+};
+const MAIN0 = { vinted_regime: 'micro', vinted_accounts_hidden: ['333'], vinted_annonce_numeros: FICHES, vrm_visite_vue: true };
+
+function projette(row, select) {
+  if (!select || select === '*') return row;
+  const out = {};
+  for (const part of select.split(',')) {
+    const m = /^(?:([^:]+):)?(.+)$/.exec(part.trim()); if (!m) continue;
+    const alias = m[1] || m[2].split('->').pop().replace(/^>/, ''); const src = m[2];
+    if (src === 'id' || src === 'updated_at') { out[alias] = row[src]; continue; }
+    if (src === 'data') { out[alias] = row.data; continue; }
+    if (/^data(->|->>)/.test(src)) { const reste = src.replace(/^data(->>|->)/, ''); let v = row.data;
+      for (const seg of reste.split(/->>|->/)) v = (v == null ? null : v[seg]); out[alias] = (v == null) ? null : (/->>[^>]*$/.test(src) && typeof v === 'object' ? JSON.stringify(v) : v); continue; }
+    out[alias] = row[src];
+  }
+  return out;
+}
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.onnx': 'application/octet-stream', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
+function serveur(DIST, PORT) {
+  const srv = http.createServer((q, r) => { let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
+    const p = path.join(DIST, f); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); }
+    r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p)); });
+  srv.on('error', (e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.code + ') — relance avec BANC_PORT=…'); process.exit(1); });
+  srv.listen(PORT);
+  return srv;
+}
+// Une page servie par la base inventée. `opts.main` est GARDÉ à chaque écriture de `main` (un réglage posé revient, §6.3) ;
+// `opts.ecrits` reçoit chaque ligne écrite.
+async function page(b, T, rows, opts = {}) {
+  const ctx = await b.newContext({ viewport: T.vp, isMobile: !!T.isMobile, hasTouch: !!T.hasTouch, timezoneId: 'Europe/Paris', colorScheme: T.sombre ? 'dark' : 'light', deviceScaleFactor: T.isMobile ? 2 : 1, acceptDownloads: true });
+  const pg = await ctx.newPage();
+  const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_design_v2', '1'); } catch (_) {} });
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
+  await pg.route('**/rest/v1/**', (route) => {
+    const u = decodeURIComponent(metaVersData(route.request().url()));
+    const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) });
+    if (route.request().method() !== 'GET') {
+      try { const corps = JSON.parse(route.request().postData() || 'null'); for (const x of [].concat(corps || [])) { if (x && x.id === 'main' && x.data && typeof x.data === 'object') opts.main = x.data; if (x && x.id && opts.ecrits) opts.ecrits.push(x.id); } } catch (_) {}
+      return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
+    }
+    if (/select=owner/.test(u)) return j([{ owner: '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b' }]);
+    const S = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
+    if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(accounts);
+    const eq = /id=eq\.([^&]*)/.exec(u);
+    if (eq && eq[1] === 'main') return j([projette({ id: 'main', data: opts.main || {} }, S)]);
+    if (eq) return j(rows.filter((r) => r.id === eq[1]).map((r) => projette(r, S)));
+    const inn = /id=in\.\(([^)]*)\)/.exec(u); if (inn) { const ids = inn[1].split(','); return j(rows.filter((r) => ids.includes(r.id)).map((r) => projette(r, S))); }
+    const lk = /id=like\.([^&]*)/.exec(u); if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map((r) => projette(r, S))); }
+    return j([]);
+  });
+  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));
+  return { ctx, pg, errs };
+}
+const MODES = [
+  { nom: '390 sombre', vp: { width: 390, height: 844 }, isMobile: true, hasTouch: true, sombre: true },
+  { nom: '390 clair', vp: { width: 390, height: 844 }, isMobile: true, hasTouch: true, sombre: false },
+  { nom: '1512 sombre', vp: { width: 1512, height: 950 }, sombre: true },
+  { nom: '1512 clair', vp: { width: 1512, height: 950 }, sombre: false },
+];
+// Ce que les règles de l'app doivent trouver, calculé ICI à partir des mêmes données (centimes) : le VENDU du mois (date de
+// vente, les quatre sites, les comptes choisis, sans l'annulée ni le compte exclu).
+function venduAttendu(cas, de, a) {
+  const dans = (d) => d >= de && d < a;
+  let c = 0, n = 0;
+  for (const v of ventesVinted(cas)) if (v[0] !== '333' && v[4] !== 'annulee' && v[2] != null && dans(v[3])) { c += Math.round(v[2] * 100); n++; }
+  if (cas !== 'vide') {
+    for (const [du, d] of [[150, ceMois(3, 9)], [90, avant(1, 18)]]) if (dans(d)) { c += Math.round(du * 100) - Math.round(du * 13); n++; }
+    if (dans(ceMois(2, 16))) { c += 4700; n++; }
+    if (dans(ceMois(1, 13))) { c += 20323; n++; }
+  }
+  return { c, n };
+}
+module.exports = { maintenant, ceMois, avant, iso, accounts, lignes, MAIN0, FICHES, page, serveur, MODES, venduAttendu, ventesVinted };

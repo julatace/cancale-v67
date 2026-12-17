@@ -9,6 +9,9 @@ import { Lab, ListeChiffres, RangeeSites } from '../v4.jsx';
 import { choisirPlateformeDe } from '../FiltrePlateformes.jsx';   // « Par site » ouvre Ventes filtré
 import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
 import IndicateursPeriodes from './IndicateursJournee.jsx';
+import { lazySur } from '../../chargementSur.js';
+// (17 déc., objectif-mois-17dec) L'anneau de l'objectif du mois : SON morceau, chargé seulement quand un objectif est posé.
+const ObjectifMoisAnneau = lazySur(() => import('./ObjectifMoisAnneau.jsx'), { raison: 'fond' });
 
 const SITES_V4 = [['Vinted', 'vinted'], ['Leboncoin', 'leboncoin'], ['eBay', 'ebay'], ['Vestiaire', 'vestiaire']];
 
@@ -37,6 +40,10 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   ].filter(Boolean);
   return (
     <>
+      {/* (17 déc., objectif-mois-17dec) L'OBJECTIF DU MOIS, une tuile à taille fixe (120 px, sa place tenue pendant le chargement) —
+          seulement quand il est posé ; sans objectif, rien (l'entrée est dans Réglages et Argent, §2.10). */}
+      {objectif && objectif.etat && objectif.etat !== 'aucun' && objectif.cible != null
+        ? <React.Suspense fallback={<div className="n-oma-place" aria-hidden="true" style={{ height: 120, marginBottom: 34 }}/>}><ObjectifMoisAnneau objectif={objectif} montant={montant}/></React.Suspense> : null}
       {/* (13 déc.) Les indicateurs par période remplacent « Ce mois · Bénéfice semaine » (les mêmes chiffres, dedans). */}
       <IndicateursPeriodes ind={ind} series={series} montant={montant} barreMois={barreObj} onNav={onNav}/>
       {parSite.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSite.map((s) => s.cle + ':' + s.n).join(',') }}
