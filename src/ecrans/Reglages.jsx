@@ -1,4 +1,5 @@
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
+import { MDP_MIN, raisonMotDePasse, CLE_RAISON } from '../auth/regleMotDePasse.js';
 import { PlateformesSetting } from '../App.jsx';
 import { lazySur, versionChargee } from '../chargementSur.js';
 // (1er déc.) « Tout supprimer » un compte Vinted : la feuille et la règle chargées à la demande.
@@ -2299,8 +2300,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // Un temps pour que le message à l'extension parte avant le rechargement.
       if (M === 'out') { if (!(await seDeconnecter({ question: false }))) setAcct(a => (a ? { ...a, busy: false } : a)); return; }
       if (M === 'pw') {
-        if (acct.val.length < 8) { setAcct(a=>({...a,busy:false,err:'8 caractères minimum.'})); return; }
-        if (/^(\d+|[a-zA-Z]+)$/.test(acct.val)) { setAcct(a=>({...a,busy:false,err:'Mélange lettres et chiffres — ce mot de passe protège ta compta.'})); return; }
+        // (16 déc., securite-connexion) LA règle de l'inscription (src/auth/regleMotDePasse.js), plus « 8 » écrit ici.
+        { const raison = raisonMotDePasse(acct.val, (AUTH.user && AUTH.user.email) || ''); if (raison) { setAcct(a=>({...a,busy:false,err:tr(CLE_RAISON[raison], { n: MDP_MIN })})); return; } }
         const r = await authSetPassword(acct.val);
         if (!r.ok) { setAcct(a=>({...a,busy:false,err:r.error})); return; }
         close(); toast(tr('td.motPasseChange'));
@@ -2320,9 +2321,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // même croix, retour du navigateur) — plus un calque fait main.
     return (
       <SheetShell onClose={close} titre={titre} z={10000} data-feuille-compte={M}>
-          <div style={{fontSize:13,color:C.muted,marginTop:-6,lineHeight:1.5}}>
+          <div data-texte-net="" style={{fontSize:13,color:C.muted,marginTop:-6,lineHeight:1.5,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
             {M==='email' ? <>Un lien de validation t’est envoyé. <b style={{color:C.text}}>Ton adresse actuelle marche tant qu’il n’est pas ouvert.</b></>
-             : M==='pw'  ? <>8 caractères minimum, lettres et chiffres. Tu restes connecté.</>
+             : M==='pw'  ? <span data-mdp-aide={MDP_MIN}>{tr('reglages.mdp.aide', { n: MDP_MIN })}</span>
              : <>Tes données restent dans ton compte. Seul <b style={{color:C.text}}>ce navigateur</b> est vidé.</>}
           </div>
           {M!=='out' && (
@@ -2333,7 +2334,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
               onKeyDown={e=>{ if(e.key==='Enter') valider(); }}
               style={{width:'100%',boxSizing:'border-box',marginTop:12,border:`1px solid ${acct.err?C.danger:C.border}`,borderRadius:12,padding:'13px 14px',fontSize:17,minHeight:44,background:C.card,color:C.text,outline:'none',fontFamily:'inherit'}}/>
           )}
-          {acct.err && <div role="alert" style={{fontSize:13,color:C.danger,marginTop:8,lineHeight:1.4}}>{acct.err}</div>}
+          {/* (16 déc.) Texte, pas une colonne de chiffres : sans le « tnum » de toute l'app, qui élargit le trait d'union (« e - mail »). */}
+          {acct.err && <div role="alert" data-texte-net="" style={{fontSize:13,color:C.danger,marginTop:8,lineHeight:1.4,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>{acct.err}</div>}
           {M==='email' && resteEmail > 0 && <div role="status" data-auth-attente={resteEmail} style={{fontSize:13,color:C.text,marginTop:8,lineHeight:1.4}}>{tr('cx.mail.delaiBouton')}</div>}
           <div style={{display:'flex',gap:9,marginTop:16}}>
             <Bouton variante="discret" onClick={close} style={{flex:1}}>Annuler</Bouton>
@@ -3670,7 +3672,7 @@ const seDeconnecterPartout = async () => {
   if (r === 'injoignable') { toast(tr('appareils.injoignable'), 'err'); return; }
   if (r === 'refuse') toast(tr('appareils.partout.refuse'), 'info');
   else toast(tr('appareils.partout.fait'), 'ok');
-  setTimeout(() => { if (AUTH.user?.id !== owner) return; try { authSignOut(); } catch (_) {} location.reload(); }, 1600);
+  setTimeout(() => { if (AUTH.user?.id !== owner) return; try { authSignOut({ sessionDejaFermee: true }); } catch (_) {} location.reload(); }, 1600);   // (16 déc.) déjà fermée par scope=global
 };
 // (11 nov., lot connexions-oauth) Regroupé par appareil + navigateur (src/appareilsGroupes.js) :
 // « Cet appareil » en tête, les autres repliés, le détail par connexion en dépliant ;
@@ -3802,7 +3804,9 @@ function AppareilsConnectes() {
 function PuceJournal({ actif, attrs, onClick, children }) {
   return <button type="button" role="radio" aria-checked={actif} className={'vrm-compte-puce' + (actif ? ' is-actif' : '')} {...attrs} onClick={onClick}>{children}</button>;
 }
-function JournalVrm() {
+// (13 déc., automatismes-clairs) `auto` : la clé d'UN automatisme (src/automatisations/cles.js) — l'écran « Automatismes »
+// ouvre CE journal filtré sur lui (pas de second journal) : seuls ses gestes, la période, rien d'autre au-dessus.
+export function JournalVrm({ auto = null } = {}) {
   const [etat, setEtat] = React.useState(undefined);
   const [compte, setCompte] = React.useState('*');
   const [type, setType] = React.useState('tous');
@@ -3836,8 +3840,9 @@ function JournalVrm() {
   if (etat.erreur) return <><TravauxPasses/><div className="vrm-sec-liste" data-journal="pas-su"><div className="vrm-sec-ligne"><div className="vrm-sec-corps"><span className="vrm-sec-sous" style={{ whiteSpace: 'normal' }}>Je n'ai pas pu lire le journal — réessaie dans un instant.</span></div><button type="button" className="vrm-sec-bouton" onClick={() => { setEtat(undefined); lire(); }}>Réessayer</button></div></div></>;
   const tousEv = fusionnerJournal(etat.evenements, plus.factures, plus.numeros, plus.emails, plus.colis, plus.retraits);
   const comptesJ = comptesDuJournal(tousEv);
-  const vus = filtrerPeriode(filtrerJournal(tousEv, { compte, type }), periodeJ);
-  const titreJ = (e, L) => (e.type === 'facture_envoyee' ? tr('journalPlus.facture') + (e.auto ? ' (auto)' : '') : e.type === 'numero_reattribue' ? tr('journalPlus.numero') : e.type === 'ranges_emails' ? tr('journalPlus.emails', { n: e.n || 0 }) : e.type === 'colis_parti' ? tr('dec.journal.colis') : e.type === 'colis_a_verifier' ? tr('dec.journal.colisVerifier') : e.type === 'lbc_pause_auto' ? tr('dec.journal.lbcPause') : L.titre);
+  const vus = filtrerPeriode(filtrerJournal(tousEv, { compte, type, auto }), periodeJ);
+  // (13 déc., automatismes-clairs) un geste d'automatisme : SON nom (liste fermée) + ce qu'il a fait ; un sauté ou un arrêt dit SA raison.
+  const titreJ = (e, L) => (e.cleAuto && (e.type === 'ebay_auto' || e.type === 'auto_arret') ? tr('autoCle.' + e.cleAuto) + ' · ' + tr(e.type === 'auto_arret' ? 'autoJ.arret' : 'autoJ.m.' + e.moteur) + (e.raison ? ' · ' + tr('autoRaison.' + e.raison) : '') : e.type === 'facture_envoyee' ? tr('journalPlus.facture') + (e.auto ? ' (auto)' : '') : e.type === 'numero_reattribue' ? tr('journalPlus.numero') : e.type === 'ranges_emails' ? tr('journalPlus.emails', { n: e.n || 0 }) : e.type === 'colis_parti' ? tr('dec.journal.colis') : e.type === 'colis_a_verifier' ? tr('dec.journal.colisVerifier') : e.type === 'lbc_pause_auto' ? tr('dec.journal.lbcPause') : L.titre);
   const preuveJ = (e, L) => (e.source === 'factures' ? tr('journalPlus.preuve.facture') : e.source === 'numeros' ? tr('journalPlus.preuve.numero') : e.source === 'emails' ? tr('journalPlus.preuve.emails') : e.source === 'depart' ? tr('dec.journal.preuveColis') : e.source === 'retraits' ? tr('dec.journal.preuveRetraits') : L.preuve);
   const pasLuPlus = ['factures', 'numeros', 'emails', 'colis', 'retraits'].filter((k) => plus[k] === null);
   const jours = [];
@@ -3847,20 +3852,22 @@ function JournalVrm() {
     jours[jours.length - 1].l.push(e);
   }
   return (
-    <div data-journal={String(vus.length)}>
+    <div data-journal={String(vus.length)} data-journal-auto={auto || undefined}>
+      {auto ? null : <>
       {/* (10 nov., lot G) La jauge des 50 actions/h de chaque compte Vinted, en tête (src/JaugeActions.jsx). */}
       <JaugesComptes uids={comptesV.map((a) => String((a && a.vinted_user_id) || '')).filter(Boolean)} nomCompte={nomCompte}/>
       <HistoriqueModifications owner={AUTH.user?.id||''}/>
       {/* (11 nov., lot suivi-travail) Les travaux longs suivis par la feuille « VRM travaille », gardés sur cet appareil. */}
       <TravauxPasses/>
+      </>}
       <div className="vrm-sec-filtres vrm-compte-puces" role="radiogroup" aria-label={tr('journalPlus.periode')} data-journal-periodes="">
         {PERIODES_JOURNAL.map((id) => <PuceJournal key={id} actif={periodeJ === id} attrs={{ 'data-journal-periode': id }} onClick={() => setPeriodeJ(id)}>{tr('journalPlus.periode.' + id)}</PuceJournal>)}
       </div>
-      <div className="vrm-sec-filtres vrm-compte-puces" role="radiogroup" aria-label={tr('emails.type')}>
+      {auto ? null : <div className="vrm-sec-filtres vrm-compte-puces" role="radiogroup" aria-label={tr('emails.type')}>
         {[...FILTRES_TYPE, ['factures', tr('journalPlus.filtre.factures')], ['numeros', tr('journalPlus.filtre.numeros')], ['emails', tr('journalPlus.filtre.emails')], ['colis', tr('dec.journal.filtreColis')]].map(([id, lib]) => <PuceJournal key={id} actif={type === id} attrs={{ 'data-journal-type': id }} onClick={() => setType(id)}>{lib}</PuceJournal>)}
-      </div>
+      </div>}
       {comptesJ.length >= 2 && <ListeComptes id="vrm-journal-compte" valeur={compte} onChange={setCompte} options={comptesJ.map((c) => ({ val: c, site: /^\d+$/.test(c) ? 'vinted' : c === 'principal' ? 'ebay' : 'autre', nom: nomCompte(c) || (c === 'principal' ? 'eBay principal' : c) }))}/>}   {/* (4 déc.) le site : l'identifiant Vinted est numérique, « principal » est la référence eBay */}
-      {!vus.length && <div className="vrm-sec-liste"><div className="vrm-sec-vide" data-journal-vide="">Rien pour l’instant.</div></div>}
+      {!vus.length && <div className="vrm-sec-liste"><div className="vrm-sec-vide" data-journal-vide="">{auto ? tr('autoJ.rien') : 'Rien pour l’instant.'}</div></div>}
       {jours.map((g) => (
         <div key={g.j}>
           <div className="vrm-sec-jour">{g.j}</div>
@@ -3881,9 +3888,9 @@ function JournalVrm() {
       ))}
       {vus.length > n && <div style={{ marginTop: 12 }}><Bouton variante="secondaire" onClick={() => setN((x) => x + 100)} style={{ width: '100%' }}>Voir plus</Bouton></div>}
       <div className="vrm-sec-trous" data-journal-trous="">
-        {(etat.pasLu || []).length ? <p data-journal-pas-lu={etat.pasLu.join(',')}>Pas pu lire : {etat.pasLu.map((x) => ({ favoris: 'favoris', ebayAgent: 'actions eBay', ebayRetraits: 'retraits eBay', brouillons: 'republications', bordereaux: 'bordereaux', relais: 'commandes du téléphone', extension: 'gestes de l’extension', moderation: 'ce que Vinted a masqué ou limité' }[x] || x)).join(', ')}.</p> : null}
+        {(etat.pasLu || []).length ? <p data-journal-pas-lu={etat.pasLu.join(',')}>Pas pu lire : {etat.pasLu.map((x) => ({ favoris: 'favoris', ebayAgent: 'actions eBay', ebayRetraits: 'retraits eBay', brouillons: 'republications', bordereaux: 'bordereaux', relais: 'commandes du téléphone', extension: 'gestes de l’extension', moderation: 'ce que Vinted a masqué ou limité', ebayAuto: tr('autoJ.pasLu.ebayAuto'), vestiaire: tr('autoJ.pasLu.vestiaire') }[x] || x)).join(', ')}.</p> : null}
         {pasLuPlus.length ? <p data-journal-pas-lu-plus={pasLuPlus.join(',')}>{tr('journalPlus.pasLu', { liste: pasLuPlus.map((k) => tr(k === 'retraits' ? 'dec.journal.filtreRetraits' : k === 'colis' ? 'dec.journal.filtreColis' : 'journalPlus.filtre.' + k)).join(', ') })}</p> : null}
-        {(etat.nonJournalise || []).map((x) => <p key={x.id} data-journal-non={x.id}>{x.texte}</p>)}
+        {auto ? null : (etat.nonJournalise || []).map((x) => <p key={x.id} data-journal-non={x.id}>{x.texte}</p>)}
       </div>
     </div>
   );
