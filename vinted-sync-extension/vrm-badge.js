@@ -7235,12 +7235,12 @@ function vrmVerifVisible(sel) {
     lireServeur(false);
     if (!srvMinuteur) srvMinuteur = setInterval(() => { if (document.querySelector('[data-serveur-panneau]')) { const el = document.querySelector('[data-os-prochain]'); const t = Number(el && el.getAttribute('data-os-t')); if (el && t) el.textContent = TU('os_prochain', { dans: srvDuree(t - Date.now()) }); } }, 1000);
     const v = srvVue, s0 = v && v.serveur ? v.serveur : null, on = !!(s0 && s0.on);
-    const code = s0 ? (s0.deconnecte ? 'deconnecte' : s0.captcha ? 'captcha' : s0.pause ? 'pause' : s0.prudence ? 'prudence' : s0.budget ? 'budget' : 'pret') : '';
+    const code = s0 ? (s0.deconnecte ? 'deconnecte' : s0.captcha ? 'captcha' : s0.pause ? 'pause' : s0.prudence ? 'prudence' : s0.budget ? 'budget' : s0.boite ? 'boite' : 'pret') : '';
     const etat = !v ? `<p class="note5" role="status">${esc(TU('os_lecture'))}</p>`
       : !on ? `<p class="note5" data-os-etat="off">${esc(TU('os_off'))}</p>`
       : `<div class="rg6" data-os-etat="${esc(code)}"><span><b>${esc(TU('os_c_' + code, { nom: s0.nom || s0.uid || '—' }))}</b><small>${s0.lu ? esc(TU('os_lu', { age: srvDuree(Date.now() - s0.lu) })) : esc(TU('os_pas_lu'))}${s0.prochain && code === 'pret' ? ` · <span data-os-prochain data-os-t="${Number(s0.prochain)}">${esc(TU('os_prochain', { dans: srvDuree(s0.prochain - Date.now()) }))}</span>` : ''}${s0.actions != null && s0.cap ? ' · ' + esc(TU('os_actions', { n: s0.actions, cap: s0.cap })) : ''}</small></span></div>`;
     const autres = v && Array.isArray(v.autres) ? v.autres.filter((l) => l && l.code !== 'eteint' || (l && l.compte)) : [];
-    const lignesAutres = autres.length ? `<ul class="rangs" data-os-autres="${autres.length}">${autres.slice(0, 8).map((l) => `<li class="rg6" data-os-autre="${esc(l.code)}"><span><b>${esc(TU('os_c_' + (['pret', 'deconnecte', 'captcha', 'pause', 'prudence', 'budget', 'off', 'eteint'].includes(l.code) ? l.code : 'eteint'), { nom: l.nom || l.compte || '—' }))}</b></span></li>`).join('')}</ul>` : '';
+    const lignesAutres = autres.length ? `<ul class="rangs" data-os-autres="${autres.length}">${autres.slice(0, 8).map((l) => `<li class="rg6" data-os-autre="${esc(l.code)}"><span><b>${esc(TU('os_c_' + (['pret', 'deconnecte', 'captcha', 'pause', 'prudence', 'budget', 'boite', 'off', 'eteint'].includes(l.code) ? l.code : 'eteint'), { nom: l.nom || l.compte || '—' }))}</b></span></li>`).join('')}</ul>` : '';
     const etapes = ['profil', 'extension', 'connecter', 'vinted', 'allumer', 'garder'];
     return `<section class="grp5" data-serveur-panneau data-os-on="${on ? '1' : '0'}"><h3>${esc(TU('os_titre'))}</h3>${pq7(`<p>${esc(TU('os_note'))}</p>`)}
       ${etat}
