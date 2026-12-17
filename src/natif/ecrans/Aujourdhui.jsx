@@ -35,6 +35,8 @@ import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';
 import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, VideV4 } from '../v4.jsx';
 import { AvertAnnulation } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule)
+// (17 déc., lot-annule) « Vendu cette semaine » part du lundi 0 h (la règle `debutPeriode` d'App.jsx) : l'avertissement aussi.
+const debutSemaineLocale = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
 import IndicateursPeriodes from './IndicateursJournee.jsx';   // (13 déc.) jour · semaine · mois, à l'ordinateur aussi
 import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
 import { useAucunCompte } from '../../aucunCompte.js';
@@ -911,7 +913,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             sous={nbV != null ? tr('v4.ventes', { n: nbV }) : ''} ecart={ecart}
             attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': 'semaine', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '' }}/>
           {/* (17 déc., lot-annule) « Peut-être faux » sous le vendu de la semaine : le chiffre ne change pas, la ligne le dit. */}
-          <AvertAnnulation debut={Date.now() - 7 * 864e5} lieu="journee"/>
+          <AvertAnnulation debut={debutSemaineLocale()} lieu="journee"/>
           <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}

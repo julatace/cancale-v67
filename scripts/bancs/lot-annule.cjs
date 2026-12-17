@@ -3,7 +3,7 @@
 //  Récit : docs/passation/2026-12-17-lot-annule.md ; règles : src/venteAnnuleeLui.js, src/annulationNonReliee.js ;
 //  audit : scripts/audit-lot-annule.cjs. Données INVENTÉES (le dépôt est public), à la FORME du cas de Julien : le jeu
 //  du banc `nouveau-vendeur`, plus un LOT (« 3 Lot 3 articles », 150 €, transaction 62009 du compte 111, à envoyer, son
-//  bordereau reçu par e-mail), la liste des ventes du compte relue il y a 5 jours, et un e-mail d'annulation que le
+//  bordereau reçu par e-mail), sa liste relue il y a 30 min, puis un e-mail d'annulation que le
 //  serveur n'a pas su relier (`email_inconnu_*`, raison « annulation : aucune-vente », il nomme UN article).
 //  Il MESURE (data-*, jamais un libellé) :
 //   L1 la rangée du lot porte la ligne d'indice, l'autre vente à envoyer (autre marque) non ;
@@ -11,7 +11,7 @@
 //   L3 la feuille « ⋯ » (téléphone) / le volet (ordinateur) porte « Vente annulée sur Vinted ? » ;
 //   L4 confirmée : la ligne d'indice part, la décision est rangée dans `main` (par transaction) ;
 //   L5 Aujourd'hui APRÈS : Imprimer N − 1, vendu − 150 €, plus d'avertissement ;
-//   L6 Mes comptes : « Ventes de vendeuse_a pas relues depuis 5 j ».
+//   L6 Mes comptes : « Ventes de vendeuse_b pas relues depuis 5 j » (l'autre compte, liste lue il y a 5 jours).
 //  Réglages : `BANC_PORT` (9791), `BANC_DIST`, `LARGEURS=390,1512`, `THEMES=sombre`, `SHOTS=<dossier>` (captures à REGARDER).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -34,15 +34,18 @@ const now = Date.now(), iso = (j) => new Date(now - j * 86400000).toISOString();
 const TX = '62009', ADRESSE = 'vendeuse.a@exemple.test';
 const jeu = () => {
   const l = JSON.parse(JSON.stringify(NV.JEU_LIGNES));
+  // Le compte 111 : sa liste relue il y a 30 min, le lot vendu juste avant, l'e-mail d'annulation APRÈS la lecture (pas relié).
+  // Les minutes plutôt que des jours : « Vendu cette semaine » part du lundi 0 h, le lot doit tomber dans la semaine.
   const v = l.find((x) => x.id === 'harvest_111_orders_sold');
-  v.data.capturedAt = iso(5);   // la liste du compte n'est plus relue (le cas de Julien)
-  // chaque vente du compte est plus vieille que sa liste (lue il y a 5 j) : une vente datée après sa propre lecture serait une fiction
-  v.data.payload.my_orders = v.data.payload.my_orders.map((o) => ({ ...o, date: Date.parse(o.date) > now - 5.3 * 86400000 ? iso(5.3) : o.date }));
-  v.data.payload.my_orders.push({ transaction_id: Number(TX), title: '3 Lot 3 articles', price: { amount: '150', currency_code: 'EUR' }, status: 'Bordereau envoyé au vendeur', transaction_user_status: 'needs_action', date: iso(5.2), photo: null });
+  v.data.capturedAt = iso(0.02);
+  v.data.payload.my_orders = v.data.payload.my_orders.map((o) => (o.transaction_user_status === 'needs_action' ? { ...o, date: iso(0.04) } : o));
+  v.data.payload.my_orders.push({ transaction_id: Number(TX), title: '3 Lot 3 articles', price: { amount: '150', currency_code: 'EUR' }, status: 'Bordereau envoyé au vendeur', transaction_user_status: 'needs_action', date: iso(0.03), photo: null });
+  // Le compte 222 : sa liste n'est plus relue depuis 5 jours (« Ventes de vendeuse_b pas relues depuis 5 j »).
+  l.find((x) => x.id === 'harvest_222_orders_sold').data.capturedAt = iso(5);
   const m = l.find((x) => x.id === 'main');
   m.data.vinted_account_emails = { 111: ADRESSE };
-  l.push({ id: 'email_bord_' + TX, data: { transaction: TX, filename: 'bordereau-' + TX + '.pdf', pdfB64: 'JVBERi0x', modele: '3 Lot 3 articles', account: 'vendeuse_a', receivedAt: iso(5.1), dateLimite: new Date(now + 2 * 86400000).toLocaleDateString('fr-FR') + ' 10 h 00', type: 'vinted' } });
-  l.push({ id: 'email_inconnu_banc_annul', data: { type: 'inconnu', raison: 'connu, sans action · annulation : aucune-vente', famille: 'annulation', subject: 'Commande mise à jour pour Nike Air Max 90 blanche taille 42', to: ADRESSE, from: '"Vinted" <no-reply@vinted.fr>', receivedAt: iso(1) } });
+  l.push({ id: 'email_bord_' + TX, data: { transaction: TX, filename: 'bordereau-' + TX + '.pdf', pdfB64: 'JVBERi0x', modele: '3 Lot 3 articles', account: 'vendeuse_a', receivedAt: iso(0.025), dateLimite: new Date(now + 2 * 86400000).toLocaleDateString('fr-FR') + ' 10 h 00', type: 'vinted' } });
+  l.push({ id: 'email_inconnu_banc_annul', data: { type: 'inconnu', raison: 'connu, sans action · annulation : aucune-vente', famille: 'annulation', subject: 'Commande mise à jour pour Nike Air Max 90 blanche taille 42', to: ADRESSE, from: '"Vinted" <no-reply@vinted.fr>', receivedAt: iso(0.01) } });
   return l;
 };
 const MESURE = () => {
