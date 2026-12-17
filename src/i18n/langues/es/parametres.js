@@ -158,7 +158,12 @@ export default {
   "abo.rappel.resilie": "Tu prueba gratuita termina {quand}. No se cobrará nada: la cancelaste.",
   "abo.rappel.prix": "Tu prueba gratuita termina {quand}{fin}: después {prix}, salvo si cancelas antes.",
   "abo.rappel.sansPrix": "Tu prueba gratuita termina {quand}{fin}: después empieza la suscripción, salvo si cancelas antes.",
+  "abo.rappel.court": "Prueba hasta el {date}",
+  "abo.rappel.court.sans": "Prueba gratuita: termina {quand}",
+  "abo.rappel.court.resilie": "Prueba cancelada: no se cobrará nada",
   "abo.rappel.gerer": "Gestionar",
+  "abo.rappel.feuille": "Tu prueba",
+  "abo.rappel.voir": "Ver mi suscripción",
   "abo.rappel.masquer": "Ocultar por hoy",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
   "auto.ext.desc": "Vinted, Leboncoin, Vestiaire: se ajustan en la extensión",

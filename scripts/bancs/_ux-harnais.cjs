@@ -74,7 +74,10 @@ async function ouvrir(nav, { PORT, W, sombre = false, base, tab, local = {}, ten
       if (base.lent) await new Promise((res) => setTimeout(res, base.lent));
       try {
         const b = JSON.parse(req.postData() || 'null');
-        const rows = Array.isArray(b) ? b : b && b.id ? [b] : [];
+        // Un PATCH désigne sa ligne dans l'URL (`id=eq.main`), son corps ne porte que `data` : il s'applique à CETTE ligne
+        // (sinon une écriture de l'app « acceptée » par le banc ne survivait pas à un rechargement).
+        const idUrl = m === 'PATCH' ? ((/[?&]id=eq\.([^&]+)/.exec(u) || [])[1] || '') : '';
+        const rows = Array.isArray(b) ? b : b && b.id ? [b] : b && idUrl && b.data ? [{ ...b, id: decodeURIComponent(idUrl) }] : [];
         for (const r of rows) { if (!r || !r.id) continue; const i = base.lignes.findIndex((x) => x.id === r.id); const l = { id: r.id, owner: UID, updated_at: iso(0), data: r.data }; if (i >= 0) base.lignes[i] = { ...base.lignes[i], ...l }; else base.lignes.push(l); }
       } catch (_) {}
       return json(m === 'PATCH' ? [{ id: 'main' }] : (() => { try { const b = JSON.parse(req.postData() || 'null'); return Array.isArray(b) ? b : [b]; } catch (_) { return []; } })(), m === 'POST' ? 201 : 200);

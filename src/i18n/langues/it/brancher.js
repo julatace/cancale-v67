@@ -51,6 +51,7 @@ export default {
   "br.e.passu": "Non si sa",
   "br.e.lecture": "Verifico",
   "br.e.attente": "Dopo",
+  "br.e.maj": "Da aggiornare",
   "br.e.facultatif": "Facoltativo",
   "br.e.branche": "Collegato",
   "br.e.aouvrir": "Da aprire",

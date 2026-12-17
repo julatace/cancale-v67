@@ -41,7 +41,9 @@ import PlaceDossier from '../enAttente/PlaceDossier.jsx';   // (8 déc., cases-f
 import { planPairesDorment, selectCourbesPlan } from '../pairesDorment.js';
 import { EntreePairesDorment, FeuillePairesDorment } from '../natif/ecrans/PairesDorment.jsx';
 import { issueTexte as issueTexteAgir } from '../agir/Agir.jsx';
-import { Bouton as BoutonNatifAE } from '../natif/Bouton.jsx';   // (21 nov., ux-reglages) le geste de l'état vide
+import { Bouton as BoutonNatifAE } from '../natif/Bouton.jsx';
+// (17 déc., audit UX n° 20) Le geste de l'état vide : la MÊME pilule blanche v4 que Ventes, Argent et Statistiques.
+import { BoutonBlanc as BoutonBlancAE } from '../natif/v4.jsx';   // (21 nov., ux-reglages) le geste de l'état vide
 import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp) le logo du site dans l'en-tête de chaque compte : le MÊME V que sur Ventes (couleur de marque, 20 px) — l'ancien (SelecteurSites, à l'encre) sortait noir
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
 import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES, STATUTS_EN_LIGNE } from '../articles/modele.js';
@@ -855,7 +857,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   };
   return (
     <>
-    <VueAnnonces dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <BoutonNatifAE variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('uxr.vide.relier')}</BoutonNatifAE> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
+    <VueAnnonces dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlancAE onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlancAE></div> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
       onCompleter={(sujet) => { try { window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet, num: '', lot: false, at: Date.now() } })); } catch (_) {} }} liaison={liaison} travail={tableau} articles={liste} comptes={comptes} filtre={filtre} onFiltre={setFiltre} barreSites={barreSC} sites={sites} recherche={q} onRecherche={setQ}
       triTel={triAnnoncesVersTel(triVue)} onTriTel={(t) => setTriVue(triTelVersAnnonces(t))} triTableau={triAnnoncesVersColonne(triVue)} onTriTableau={(t) => setTriVue(triColonneVersAnnonces(t))}
       actions={actions} onAction={onAction} onFait={onFait}

@@ -158,7 +158,12 @@ export default {
   "abo.rappel.resilie": "Ton essai gratuit se termine {quand}. Rien ne sera prélevé : tu l’as résilié.",
   "abo.rappel.prix": "Ton essai gratuit se termine {quand}{fin} : ensuite {prix}, sauf si tu résilies avant.",
   "abo.rappel.sansPrix": "Ton essai gratuit se termine {quand}{fin} : ensuite l’abonnement démarre, sauf si tu résilies avant.",
+  "abo.rappel.court": "Essai jusqu’au {date}",
+  "abo.rappel.court.sans": "Essai gratuit : fin {quand}",
+  "abo.rappel.court.resilie": "Essai résilié : rien ne sera prélevé",
   "abo.rappel.gerer": "Gérer",
+  "abo.rappel.feuille": "Ton essai",
+  "abo.rappel.voir": "Voir mon abonnement",
   "abo.rappel.masquer": "Masquer pour aujourd’hui",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
   "auto.ext.desc": "Vinted, Leboncoin, Vestiaire : se règlent dans l’extension",

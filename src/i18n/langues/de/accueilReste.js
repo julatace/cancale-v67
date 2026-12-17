@@ -153,4 +153,12 @@ export default {
   "aides.revoirEcran": "Tour dieses Bildschirms erneut zeigen",
   "reglages.aidesAccueil.lib": "Touren, erklärte Wörter, Tipp des Tages",
   "reglages.aidesAccueil.desc": "Die Hilfe der ersten Tage, ein- oder ausschalten.",
+  "aides.astuces": "Gesten-Tipps",
+  "aides.astuces.desc": "Eine versteckte Geste erklärt, einmal pro Bildschirm.",
+  "aides.premiersPas": "Erste Schritte",
+  "aides.premiersPas.desc": "Die Liste der Schritte, auf Heute.",
+  "astuce.annonces": "Anzeige nach links wischen: ihre Aktionen",
+  "astuce.ventes": "Verkauf nach links wischen: drucken",
+  "astuce.achats": "Paket nach links wischen: abgeholt",
+  "astuce.ok": "OK",
 };

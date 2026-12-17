@@ -27,7 +27,22 @@
 //   'inutile'    il ne vend pas sur ce site — hors du compte.
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const ETAPES_PREMIERS_PAS = Object.freeze(['extension', 'brancher', 'vinted', 'achats', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement']);
+export const ETAPES_PREMIERS_PAS = Object.freeze(['extension', 'brancher', 'vinted', 'achats', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement', 'installer', 'prix', 'bordereau', 'urssaf']);
+// (17 déc., accompagnement-app — Julien : « que tout soit beaucoup plus accompagné ») LES PREMIERS GESTES : après les sites,
+// trois gestes de tous les jours, cochés SEULS sur la donnée synchronisée (la ligne `main`, lue du nuage) :
+//   · `prix`      un prix d'achat posé sur un article (`vinted_buyprice_by_num` ou le prix de la fiche) ; aucun article ⇒ `attend` ;
+//   · `bordereau` un bordereau imprimé (`vinted_bords_printed`, `vrm_vc_imprimes`) ; aucun colis à poster ⇒ `attend` ;
+//   · `urssaf`    un statut fiscal CHOISI (`vinted_regime`, jamais deviné — src/profilFiscal.js).
+// Le nuage pas encore lu ⇒ `lecture` ; sa lecture ratée ⇒ `passu` (jamais « fait », jamais « à faire » inventé).
+export const ETAPES_GESTES = Object.freeze(['prix', 'bordereau', 'urssaf']);
+// (17 déc., revue du coordinateur — « les vendeurs Leboncoin, eBay, Vestiaire ») « RELIER TES SITES » : une rangée par site
+// CHOISI, chacune son geste (eBay : la connexion officielle ; Leboncoin, Vestiaire, Vinted : ouvrir le site avec l'extension).
+export const ETAPES_SITES = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
+// (17 déc., Julien : « un tuto pour mettre l'application sur l'écran d'accueil, c'est souvent sur Safari sur iPhone »)
+// METTRE VRM SUR L'ÉCRAN D'ACCUEIL : une étape de CET appareil (src/installer/tuto.js), seulement au téléphone ou à la
+// tablette (`cas` null = ordinateur ⇒ pas d'étape). Ouverte depuis l'écran d'accueil ⇒ « fait », seule. Rangée en tête
+// des premiers gestes.
+export const ETAPES_APPAREIL = Object.freeze(['installer']);
 export const ETATS_PREMIERS_PAS = Object.freeze(['fait', 'afaire', 'attend', 'lecture', 'passu', 'facultatif', 'inutile']);
 export const HORS_COMPTE = Object.freeze(['facultatif', 'inutile']);
 // La carte d'Aujourd'hui partage le « × » de « Bien démarrer » (src/bienDemarrer/regle.js) : fermée une fois, pour de bon.
@@ -44,12 +59,13 @@ export const LIENS_PREMIERS_PAS = Object.freeze({
 });
 // Le geste de chaque étape (un bouton chacun, `pp.b.<geste>`).
 export const GESTES_PREMIERS_PAS = Object.freeze({
-  extension: 'brancher', brancher: 'brancher', vinted: 'vinted', achats: 'comptes', leboncoin: 'leboncoin',
+  extension: 'extension', brancher: 'brancher', vinted: 'vinted', achats: 'comptes', leboncoin: 'leboncoin',
   vestiaire: 'vestiaire', ebay: 'ebay', kops: 'kops', emails: 'emails', abonnement: 'abonnement',
+  installer: 'installer', prix: 'prix', bordereau: 'bordereau', urssaf: 'urssaf',
 });
 
 // La liste fermée des boutons (`pp.b.<geste>`, déclarée dans scripts/audit-traduction.cjs).
-export const BOUTONS_PREMIERS_PAS = Object.freeze(['brancher', 'vinted', 'comptes', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement']);
+export const BOUTONS_PREMIERS_PAS = Object.freeze(['extension', 'brancher', 'vinted', 'comptes', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement', 'installer', 'prix', 'bordereau', 'urssaf']);
 
 const e = (cle, etat, x = {}) => ({ cle, etat, geste: GESTES_PREMIERS_PAS[cle], raison: '', ...x });
 const nb = (v) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
@@ -59,6 +75,9 @@ const vendSur = (plateformes, site) => (Array.isArray(plateformes) ? plateformes
 // Une étape de src/brancher/etatBrancher.js traduite (mêmes preuves, mêmes états).
 function depuisBrancher(cle, b, x = {}) {
   if (!b || typeof b !== 'object' || b.etat === 'lecture') return e(cle, 'lecture', x);
+  // (17 déc., audit UX n° 3 — « pas su » ou dépassée ne s'affiche jamais « Fait ») Une extension qui répond mais n'est pas à la
+  // version attendue (`maj`, la même règle que la fenêtre « Mets ton extension à jour » de l'ordinateur) : à mettre à jour.
+  if (b.etat === 'fait' && b.raison === 'maj') return e(cle, 'afaire', { ...x, raison: 'maj' });
   if (b.etat === 'fait') return e(cle, 'fait', { ...x, raison: b.raison || '' });
   if (b.etat === 'passu') return e(cle, 'passu', { ...x, raison: b.raison || '' });
   if (b.attend || b.raison === 'attend') return e(cle, 'attend', x);
@@ -91,6 +110,9 @@ function comptesLus(cle, liste, lus, { requis = true, siVide = 'afaire', attend 
 //   kops: lignes `harvest_*_achats_tiers_*` projetées | undefined | null ;
 //   emails: réponse de `mode=preuves` | undefined | null ;
 //   abonnement: etatAbonnement(x) (`chargement` · `pas-su` · …) ;
+//   gestes: { prix, articles, imprimes, aPoster, regime } | undefined (nuage pas lu) | null (lecture ratée) ;
+//     prix : articles qui portent un prix d'achat · articles : fiches · imprimes : bordereaux imprimés ·
+//     aPoster : colis à poster publiés par Ventes (`vrm_colis_aposter.total`, null = pas su) · regime : statut choisi ou null.
 // }
 export function etapesPremiersPas(f = {}) {
   const b = f.brancher || {};
@@ -153,7 +175,30 @@ export function etapesPremiersPas(f = {}) {
     else if (a === 'non-branche') etAbo = e('abonnement', 'inutile');
     else etAbo = e('abonnement', 'afaire', { raison: a }); }
 
-  return [ext, br, etVinted, etAchats, etLbc, etVc, etEbay, etKops, etMails, etAbo];
+  return [ext, br, etVinted, etAchats, etLbc, etVc, etEbay, etKops, etMails, etAbo, ...etapesInstaller(f.installer), ...etapesGestes(f.gestes)];
+}
+
+// Mettre VRM sur l'écran d'accueil (17 déc.) : `i` = { cas } lu ici (src/installer/tuto.js `lireInstallerIci`).
+export function etapesInstaller(i) {
+  if (!i || typeof i !== 'object' || !i.cas) return [];
+  if (i.cas === 'installee') return [e('installer', 'fait')];
+  return [e('installer', 'afaire', { raison: i.cas })];
+}
+
+// Les trois premiers gestes (17 déc.). Une case ne se coche que sur la donnée LUE du nuage.
+export function etapesGestes(g) {
+  if (g === undefined) return ETAPES_GESTES.map((cle) => e(cle, 'lecture'));
+  if (!g || typeof g !== 'object') return ETAPES_GESTES.map((cle) => e(cle, 'passu', { raison: 'nuage' }));
+  const n = (v) => { const t = nb(v); return t != null && t > 0 ? t : 0; };
+  const prix = n(g.prix) ? e('prix', 'fait', { n: n(g.prix) })
+    : nb(g.articles) === 0 ? e('prix', 'attend', { raison: 'article' })
+    : nb(g.articles) == null ? e('prix', 'passu', { raison: 'articles' })
+    : e('prix', 'afaire', { n: 0, total: n(g.articles) });
+  const bord = n(g.imprimes) ? e('bordereau', 'fait', { n: n(g.imprimes) })
+    : n(g.aPoster) ? e('bordereau', 'afaire', { n: n(g.aPoster) })
+    : e('bordereau', 'attend', { raison: 'vente' });
+  const urssaf = typeof g.regime === 'string' && g.regime ? e('urssaf', 'fait', { raison: g.regime }) : e('urssaf', 'afaire');
+  return [prix, bord, urssaf];
 }
 
 // Une étape COMPTE (requise) : ni facultative, ni inutile.
@@ -166,8 +211,18 @@ export function etatPremiersPas(etapes) {
   const req = L.filter(requise);
   const faites = req.filter((x) => x.etat === 'fait').length;
   const enLecture = req.some((x) => x.etat === 'lecture');
-  const courante = (req.find((x) => x.etat === 'afaire' || x.etat === 'passu') || req.find((x) => x.etat !== 'fait') || {}).cle || null;
-  return { etapes: L, faites, total: req.length, courante, enLecture, fini: req.length > 0 && faites === req.length && !enLecture };
+  // (17 déc.) Dans l'ORDRE : la première requise ni faite ni en attente. Si elle se lit encore, rien n'est désigné (« Je
+  // vérifie… ») : le robot ne montre pas une étape plus loin pour sauter en arrière quand la lecture conclut (rien ne bouge).
+  // (revue 4 de #2158) Le robot suit l'ORDRE DE L'ÉCRAN : « Étapes », puis « Relier tes sites », puis « Tes premiers gestes ».
+  // Ainsi l'étape suivante est la rangée d'en dessous, dans le même groupe tant qu'il en reste : rien ne saute (CLS 0).
+  const rang = (x) => (ETAPES_GESTES.includes(x.cle) || ETAPES_APPAREIL.includes(x.cle) ? 2 : ETAPES_SITES.includes(x.cle) ? 1 : 0);
+  const ordre = req.map((x, i) => [x, i]).sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).map((p) => p[0]);
+  const prem = ordre.find((x) => x.etat !== 'fait' && x.etat !== 'attend');
+  const courante = prem ? (prem.etat === 'lecture' ? null : prem.cle) : ((ordre.find((x) => x.etat !== 'fait') || {}).cle || null);
+  // (revue 4 de #2158) `place` : la rangée que le robot dit, même pendant sa lecture. La liste la tait du montage à la fin :
+  // aucune rangée ne réapparaît le temps d'une lecture pour repartir ensuite (CLS 0).
+  const place = prem ? prem.cle : courante;
+  return { etapes: L, faites, total: req.length, courante, place, enLecture, fini: req.length > 0 && faites === req.length && !enLecture };
 }
 
 // La carte discrète d'Aujourd'hui : un compte NOUVEAU (jamais le propriétaire, ni « pas su »), hors exemple, pas fermée
@@ -176,8 +231,9 @@ export function etatPremiersPas(etapes) {
 // `parcours` : le parcours plein écran d'un nouveau (src/parcoursNouveau/, tel que `lireParcoursNouveau` le rend). UN accueil à la
 // fois (revue de #2117) : tant qu'il est commencé et pas fini (ni mis de côté), c'est LUI l'accueil — la carte se tait ; à sa
 // fin il mène à la page « Premiers pas » (App.jsx, `fermerParcoursNouveau`), puis la carte prend le relais.
-export function carteAMontrer({ etat, reglage = null, proprietaire, inscritLe = '', exemple = false, bienDemarrer = false, parcours = null, debut = DEBUT_PREMIERS_PAS } = {}) {
-  if (exemple || proprietaire !== false || bienDemarrer) return false;
+// `coupe` (17 déc.) : Paramètres → Aide → « Premiers pas » éteint (`vrm_aides_accueil.off.premiersPas`) ⇒ jamais.
+export function carteAMontrer({ etat, reglage = null, proprietaire, inscritLe = '', exemple = false, bienDemarrer = false, parcours = null, coupe = false, debut = DEBUT_PREMIERS_PAS } = {}) {
+  if (coupe || exemple || proprietaire !== false || bienDemarrer) return false;
   if (parcours && typeof parcours === 'object' && parcours.fini !== true && !parcours.plusTard) return false;
   const j = (/^(\d{4}-\d{2}-\d{2})/.exec(String(inscritLe || '')) || [])[1] || '';
   if (!j || j < debut) return false;
@@ -191,10 +247,11 @@ export function clePhrase(x) {
   if (!x) return 'pp.s.lecture';
   if (x.etat === 'fait') return x.cle === 'abonnement' && /^essai/.test(x.raison) ? 'pp.s.abonnement.essai' : x.cle === 'extension' && x.telephone ? 'pp.s.extension.telephone' : 'pp.s.fait';
   if (x.etat === 'afaire') {
-    if (x.raison === 'aucun' || x.raison === 'aucune' || x.raison === 'aprouver' || x.raison === 'delie') return `pp.s.${x.cle}.${x.raison}`;
+    if (x.raison === 'aucun' || x.raison === 'aucune' || x.raison === 'aprouver' || x.raison === 'delie' || x.raison === 'maj') return `pp.s.${x.cle}.${x.raison}`;
     if (x.raison === 'manque' || x.raison === 'jamais') return x.compte ? 'pp.s.compte' : 'pp.s.compteSans';
     return `pp.s.${x.cle}.afaire`;
   }
+  if (x.etat === 'attend' && (x.raison === 'article' || x.raison === 'vente')) return `pp.s.${x.cle}.attend`;
   if (x.etat === 'facultatif' && x.cle === 'kops') return x.passu ? 'pp.s.passu' : 'pp.s.kops.facultatif';
   if (x.etat === 'facultatif') return `pp.s.${x.cle}.facultatif`;
   return `pp.s.${x.etat}`;

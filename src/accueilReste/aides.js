@@ -15,7 +15,10 @@
 // JS pur, sans React : scripts/audit-accueil-reste.cjs l'exécute.
 
 export const CLE_AIDES = 'vrm_aides_accueil';
-export const AIDES = Object.freeze(['visite', 'glossaire', 'conseil']);
+// (17 déc., accompagnement-app — Julien : « pouvoir tout contrôler soi-même ») + deux interrupteurs :
+//   · `astuces`     — UNE astuce par écran pour un geste qui ne se voit pas (glisser une rangée à gauche), montrée une fois ;
+//   · `premiersPas` — la carte « Premiers pas » d'Aujourd'hui (la page reste dans le menu du compte).
+export const AIDES = Object.freeze(['visite', 'glossaire', 'conseil', 'astuces', 'premiersPas']);
 export const JOURS_NEUF = 30;
 const JOUR_MS = 86400000;
 
@@ -27,7 +30,9 @@ export function lireAides(brut) {
   if (o.vues && typeof o.vues === 'object') for (const [k, v] of Object.entries(o.vues)) if (typeof v === 'string' && /^[a-z_]{2,20}$/.test(k)) vues[k] = v;
   const c = o.conseil && typeof o.conseil === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(o.conseil.jour || '')) ? { jour: o.conseil.jour, ferme: o.conseil.ferme === true } : null;
   const trouveVu = typeof o.trouveVu === 'string' && o.trouveVu ? o.trouveVu : null;
-  return { v: 1, off, vues, conseil: c, trouveVu };
+  const astucesVues = {};
+  if (o.astucesVues && typeof o.astucesVues === 'object') for (const [k, v] of Object.entries(o.astucesVues)) if (typeof v === 'string' && /^[a-z_]{2,20}$/.test(k)) astucesVues[k] = v;
+  return { v: 1, off, vues, conseil: c, trouveVu, astucesVues };
 }
 
 // Le nombre de jours depuis la création du compte VRM (1 = le jour même), ou null
@@ -44,8 +49,8 @@ export const compteNeuf = (creeLe, maintenant = Date.now()) => { const j = jourD
 export function aideActive(reglage, aide, { creeLe, maintenant = Date.now(), exemple = false } = {}) {
   const r = lireAides(reglage);
   if (!AIDES.includes(aide) || r.off[aide]) return false;
-  if (aide === 'glossaire') return true;
-  if (exemple) return aide === 'visite';
+  if (aide === 'glossaire' || aide === 'premiersPas') return true;   // premiersPas : la carte a ses propres règles (compte neuf, src/premiersPas/regle.js)
+  if (exemple) return aide === 'visite' || aide === 'astuces';
   return compteNeuf(creeLe, maintenant);
 }
 
@@ -57,6 +62,9 @@ export function basculerAide(reglage, aide, allumer) {
   if (allumer) delete off[aide]; else off[aide] = true;
   return { ...r, off };
 }
+// (17 déc.) Une astuce vue (une fois, pour de bon) : `astucesVues: { [ecran]: iso }`.
+export const astuceVue = (reglage, ecran) => { const o = reglage && typeof reglage === 'object' && reglage.astucesVues && typeof reglage.astucesVues === 'object' ? reglage.astucesVues : {}; return typeof o[ecran] === 'string' && !!o[ecran]; };
+export const noterAstuceVue = (reglage, ecran, at = new Date().toISOString()) => { const r = lireAides(reglage); return { ...r, astucesVues: { ...r.astucesVues, [ecran]: at } }; };
 export const noterVisiteVue = (reglage, ecran, at = new Date().toISOString()) => { const r = lireAides(reglage); return { ...r, vues: { ...r.vues, [ecran]: at } }; };
 export const oublierVisites = (reglage) => ({ ...lireAides(reglage), vues: {} });
 export const noterTrouveVu = (reglage, at = new Date().toISOString()) => ({ ...lireAides(reglage), trouveVu: at });

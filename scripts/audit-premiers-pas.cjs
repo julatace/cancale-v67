@@ -38,9 +38,29 @@ const MUTATIONS = {
   'abonnement-sans': ["else etAbo = e('abonnement', 'afaire'", "else etAbo = e('abonnement', 'fait'"],
   'ebay-implicite': ['else if (L.some((c) => c && !c.delie && !c.implicite))', 'else if (L.length)'],
   'achat-vaut-vente': ["vinted.filter((c) => c.role !== 'achats')", 'vinted'],
+  // (17 déc., accompagnement-app) les premiers gestes
+  'prix-sans-prix': ["const prix = n(g.prix) ? e('prix', 'fait'", "const prix = (n(g.prix) || n(g.articles)) ? e('prix', 'fait'"],
+  'bordereau-a-poster': ["const bord = n(g.imprimes) ? e('bordereau', 'fait'", "const bord = (n(g.imprimes) || n(g.aPoster)) ? e('bordereau', 'fait'"],
+  'urssaf-devine': ["const urssaf = typeof g.regime === 'string' && g.regime ?", "const urssaf = true ?"],
+  'nuage-ko-fait': ["if (!g || typeof g !== 'object') return ETAPES_GESTES.map((cle) => e(cle, 'passu'", "if (!g || typeof g !== 'object') return ETAPES_GESTES.map((cle) => e(cle, 'fait'"],
+  'maj-vaut-fait': ["if (b.etat === 'fait' && b.raison === 'maj') return e(cle, 'afaire'", "if (b.etat === 'fait' && b.raison === 'maj') return e(cle, 'fait'"],
+  'installee-pas-faite': ["if (i.cas === 'installee') return [e('installer', 'fait')];", "if (i.cas === 'installee') return [e('installer', 'afaire')];"],
+  'installer-ordinateur': ["if (!i || typeof i !== 'object' || !i.cas) return [];", "if (!i || typeof i !== 'object') return [];"],
   'carte-proprio': ['if (exemple || proprietaire !== false || bienDemarrer) return false;', 'if (exemple || proprietaire === true) return false;'],
 };
 
+// (17 déc.) les mutations de src/installer/tuto.js (le cas de l'appareil).
+const MUTATIONS_TUTO = {
+  'safari-dans-une-app': ["if (DANS_UNE_APP.test(u)) return 'iphone-autre';", ''],
+  'ipad-oublie': ["return /\\bMacintosh\\b/.test(u) && Number(pointsTactiles) > 1;", 'return false;'],
+  'menu-devine': ["if (!m) return 'les-deux';", "if (!m) return 'points';"],
+  'installee-ignoree': ["if (installee) return 'installee';", ''],
+  'inscription-partout': ["if (cas !== 'iphone-safari' || deja ||", "if (!cas || deja ||"],
+  'inscription-deux-fois': ["if (cas !== 'iphone-safari' || deja || astucesCoupees", "if (cas !== 'iphone-safari' || astucesCoupees"],
+  'inscription-vieux': ['return age >= -60e3 && age <= DUREE_TUTO_INSCRIPTION;', 'return true;'],
+  'inscription-proprio': ["|| exemple || proprietaire !== false) return false;", "|| exemple || proprietaire === true) return false;"],
+};
+Object.assign(MUTATIONS, Object.fromEntries(Object.keys(MUTATIONS_TUTO).map((k) => [k, MUTATIONS_TUTO[k]])));
 const arg = process.argv.slice(2);
 const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
 const arbre = path.resolve((arg.find((a) => a.startsWith('--arbre=')) || '').split('=')[1] || path.join(__dirname, '..'));
@@ -66,7 +86,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   let src = lire('src/premiersPas/regle.js');
   dit(!!src, 'la règle existe : src/premiersPas/regle.js (chaque étape cochée sur une preuve)');
   if (!src) { dit(false, 'sans la règle, aucune case ne peut se juger'); fin(); }
-  if (mut) {
+  if (mut && !MUTATIONS_TUTO[mut]) {
     const m = MUTATIONS[mut]; if (!m) { console.log('mutation inconnue : ' + mut); process.exit(2); }
     if (!src.includes(m[0])) { console.log('❌ ancre de mutation introuvable : ' + mut); process.exit(1); }
     src = src.replace(m[0], m[1]);
@@ -75,8 +95,15 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   fs.writeFileSync(path.join(dir, 'regle.mjs'), src);
   // (16 déc.) la date de début vit dans debut.js (hors du morceau App) : copiée à côté, la règle l'importe.
   fs.writeFileSync(path.join(dir, 'debut.js'), lire('src/premiersPas/debut.js') || '');
-  let R;
-  try { R = await import(pathToFileURL(path.join(dir, 'regle.mjs')).href); }
+  // (17 déc.) le tuto « écran d'accueil » : src/installer/tuto.js (et le navigateur qu'il lit), copiés à côté.
+  let srcTuto = lire('src/installer/tuto.js') || '';
+  if (mut && MUTATIONS_TUTO[mut]) { const m = MUTATIONS_TUTO[mut]; if (!srcTuto.includes(m[0])) { console.log('❌ ancre de mutation introuvable : ' + mut); process.exit(1); } srcTuto = srcTuto.replace(m[0], m[1]); }
+  fs.writeFileSync(path.join(dir, 'tuto.mjs'), srcTuto.replace("'../navigateurIci.js'", "'./navigateurIci.mjs'"));
+  fs.writeFileSync(path.join(dir, 'navigateurIci.mjs'), lire('src/navigateurIci.js') || '');
+  // Les aides du compte (src/accueilReste/aides.js, pur) : là où « offert » est rangé.
+  fs.writeFileSync(path.join(dir, 'aides.mjs'), lire('src/accueilReste/aides.js') || '');
+  let R, TU = null, AI = null;
+  try { R = await import(pathToFileURL(path.join(dir, 'regle.mjs')).href); try { TU = srcTuto ? await import(pathToFileURL(path.join(dir, 'tuto.mjs')).href) : null; } catch (_) { TU = null; } try { AI = await import(pathToFileURL(path.join(dir, 'aides.mjs')).href); } catch (_) { AI = null; } }
   finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} }
 
   const T = Date.UTC(2026, 11, 15, 10);
@@ -88,18 +115,30 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     lus: { [A]: T, [B]: T },
     leboncoin: [{ id: 'l1', nom: 'lbc', lu: T, annoncesLues: T }], vestiaire: [{ id: 'v1', nom: 'vc', lu: T }],
     ebay: [{ id: 'principal', nom: 'eb', delie: false }], kops: [], emails: { ok: true, cloisonnee: true, adresses: { 'a@exemple.fr': { etat: 'prouvee' } } },
-    abonnement: { etat: 'essai', jours: 3 }, ...o,
+    abonnement: { etat: 'essai', jours: 3 }, gestes: { prix: 1, articles: 3, imprimes: 1, aPoster: 0, regime: 'micro' }, ...o,
   });
   const et = (f) => R.etapesPremiersPas(f);
   const de = (f, cle) => et(f).find((x) => x.cle === cle) || {};
 
   // ── A. Chaque étape ─────────────────────────────────────────────────────────
   { const s = R.etatPremiersPas(et(tout()));
-    dit(s.fini === true && s.faites === s.total && s.total === 8, 'A1 tout reçu ⇒ « Tout est capté » (8 requises : Kops et comptes d’achat facultatifs)', JSON.stringify(s.etapes.map((x) => x.cle + ':' + x.etat))); }
+    dit(s.fini === true && s.faites === s.total && s.total === 11, 'A1 tout reçu ⇒ « Tout est capté » (11 requises : 8 sites + 3 premiers gestes ; Kops et comptes d’achat facultatifs)', JSON.stringify(s.etapes.map((x) => x.cle + ':' + x.etat))); }
   { const L = et({});
     dit(!L.some((x) => x.etat === 'fait'), 'A2 rien lu ⇒ aucune case cochée', JSON.stringify(L.map((x) => x.cle + ':' + x.etat)));
     dit(R.etatPremiersPas(L).fini === false, 'A2b rien lu ⇒ jamais « fini »'); }
-  { const nul = { brancher: { installer: { etat: 'passu' }, connecter: { etat: 'passu' } }, vinted: null, lus: null, leboncoin: null, vestiaire: null, ebay: null, kops: null, emails: null, abonnement: { etat: 'pas-su' }, plateformes: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] };
+  // (17 déc.) Le robot ne désigne pas une étape plus loin pendant qu'une étape d'AVANT se lit : sinon il saute en arrière.
+  { const E = (cle, etat) => ({ cle, etat });
+    const c1 = R.etatPremiersPas([E('extension', 'lecture'), E('emails', 'afaire'), E('abonnement', 'fait')]).courante;
+    const c2 = R.etatPremiersPas([E('extension', 'fait'), E('brancher', 'attend'), E('emails', 'afaire')]).courante;
+    const c3 = R.etatPremiersPas([E('extension', 'afaire'), E('emails', 'lecture')]).courante;
+    dit(c1 === null && c2 === 'emails' && c3 === 'extension', 'A2c étape courante dans l’ordre : une étape d’avant en lecture ⇒ aucune (« Je vérifie… »), une en attente est passée', JSON.stringify([c1, c2, c3])); 
+    const p1 = R.etatPremiersPas([E('extension', 'fait'), E('vinted', 'lecture'), E('leboncoin', 'afaire')]);
+    const p2 = R.etatPremiersPas([E('extension', 'fait'), E('brancher', 'attend'), E('emails', 'afaire')]);
+    dit(p1.courante === null && p1.place === 'vinted' && p2.place === 'emails', 'A2d la place de l’étape dite par le robot est tenue pendant sa lecture (aucune rangée qui revient puis repart)', JSON.stringify([p1.place, p2.place]));
+    const o1 = R.etatPremiersPas([E('extension', 'fait'), E('vinted', 'afaire'), E('emails', 'afaire'), E('prix', 'afaire')]);
+    const o2 = R.etatPremiersPas([E('extension', 'fait'), E('prix', 'afaire'), E('vinted', 'afaire'), E('emails', 'fait')]);
+    dit(o1.courante === 'emails' && o2.courante === 'vinted', 'A2e le robot suit l’ordre de l’écran (Étapes, puis sites, puis gestes) : l’étape suivante est la rangée d’en dessous', JSON.stringify([o1.courante, o2.courante])); }
+  { const nul = { brancher: { installer: { etat: 'passu' }, connecter: { etat: 'passu' } }, vinted: null, lus: null, leboncoin: null, vestiaire: null, ebay: null, kops: null, emails: null, abonnement: { etat: 'pas-su' }, gestes: null, plateformes: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] };
     const L = et(nul);
     dit(!L.some((x) => x.etat === 'fait'), 'A3 « pas su » partout ⇒ aucune case cochée', JSON.stringify(L.map((x) => x.cle + ':' + x.etat)));
     dit(L.filter((x) => R.requise(x)).every((x) => x.etat === 'passu'), 'A3b « pas su » se dit « pas su » (jamais « à faire » inventé)', JSON.stringify(L.map((x) => x.cle + ':' + x.etat))); }
@@ -128,6 +167,66 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   dit(de(tout({ kops: [{ id: 'harvest_1_achats_tiers_t3' }] }), 'kops').etat === 'fait' && R.etatPremiersPas(et(tout())).total === R.etatPremiersPas(et(tout({ kops: [{ id: 'x' }] }))).total, 'A12 Kops lu ⇒ coché, sans changer le total (facultatif)');
   dit(de(tout({ kops: null }), 'kops').etat !== 'fait', 'A12b Kops pas su ⇒ pas coché');
 
+  // ── G. Les premiers gestes (17 déc.) ───────────────────────────────────────
+  { const g = (x) => tout({ gestes: { prix: 0, articles: 3, imprimes: 0, aPoster: 0, regime: null, ...x } });
+    dit(['prix', 'bordereau', 'urssaf'].every((c) => de(tout({ gestes: undefined }), c).etat === 'lecture'), 'G1 nuage pas encore lu ⇒ les trois gestes « Je vérifie », pas cochés');
+    dit(['prix', 'bordereau', 'urssaf'].every((c) => de(tout({ gestes: null }), c).etat === 'passu'), 'G2 lecture du nuage ratée ⇒ « pas su » (jamais « fait », jamais « à faire »)');
+    dit(de(g({}), 'prix').etat === 'afaire' && de(g({ prix: 2 }), 'prix').etat === 'fait', 'G3 des articles sans prix d’achat ⇒ à faire ; un prix posé ⇒ coché');
+    dit(de(g({ articles: 0 }), 'prix').etat === 'attend' && de(g({ articles: null }), 'prix').etat === 'passu', 'G3b aucun article ⇒ « dès ton premier article » ; articles pas sus ⇒ « pas su »');
+    dit(de(g({ aPoster: 2 }), 'bordereau').etat === 'afaire' && de(g({ aPoster: 2 }), 'bordereau').n === 2, 'G4 des colis à poster, rien imprimé ⇒ à faire, avec leur nombre');
+    dit(de(g({ aPoster: 0 }), 'bordereau').etat === 'attend' && de(g({ aPoster: null }), 'bordereau').etat === 'attend', 'G4b aucun colis à poster (ou pas su) ⇒ « dès ta première vente », jamais coché');
+    dit(de(g({ imprimes: 1 }), 'bordereau').etat === 'fait', 'G4c un bordereau imprimé ⇒ coché');
+    dit(de(g({}), 'urssaf').etat === 'afaire' && de(g({ regime: 'micro' }), 'urssaf').etat === 'fait' && de(g({ regime: '' }), 'urssaf').etat === 'afaire', 'G5 statut pas choisi ⇒ à faire (jamais deviné) ; choisi ⇒ coché');
+    const s = R.etatPremiersPas(et(g({})));
+    dit(!s.fini && s.courante === 'prix', 'G6 sites faits, gestes pas faits ⇒ pas fini, l’étape en cours = le prix d’achat', JSON.stringify(s.courante)); }
+
+  // (17 déc., audit UX n° 3) Une extension dépassée ne s'affiche jamais « Fait ».
+  dit(de(tout({ brancher: { installer: { etat: 'fait', raison: 'maj' }, connecter: ok } }), 'extension').etat === 'afaire' && R.clePhrase(de(tout({ brancher: { installer: { etat: 'fait', raison: 'maj' }, connecter: ok } }), 'extension')) === 'pp.s.extension.maj', 'A13 extension pas à la version attendue ⇒ « À mettre à jour », jamais cochée');
+
+  // ── I. Mettre VRM sur l'écran d'accueil (17 déc.) ───────────────────────────
+  { dit(et(tout()).every((x) => x.cle !== 'installer') && et(tout({ installer: { cas: null } })).every((x) => x.cle !== 'installer'), 'I1 ordinateur (ou appareil pas lu) ⇒ pas d’étape « écran d’accueil »');
+    dit(de(tout({ installer: { cas: 'installee' } }), 'installer').etat === 'fait', 'I2 ouverte depuis l’écran d’accueil ⇒ cochée seule');
+    dit(['iphone-safari', 'iphone-autre', 'android', 'android-invite'].every((c) => de(tout({ installer: { cas: c } }), 'installer').etat === 'afaire'), 'I3 téléphone pas installé ⇒ à faire');
+    const s = R.etatPremiersPas(et(tout({ installer: { cas: 'iphone-safari' } })));
+    dit(!s.fini && s.courante === 'installer', 'I4 tout le reste fait ⇒ l’étape en cours = l’écran d’accueil', JSON.stringify(s.courante));
+    dit(!!TU, 'I5 la règle du tuto se charge (src/installer/tuto.js)');
+    if (TU) {
+      const IOS18 = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+      const IOS26 = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+      const CRIOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1';
+      const INSTA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari/604.1 Instagram 350.0.0.0.0';
+      const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15';
+      const ANDR = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+      const MAC = IPAD, WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+      dit(TU.casInstallation({ ua: IOS18 }) === 'iphone-safari' && TU.casInstallation({ ua: IPAD, pointsTactiles: 5 }) === 'iphone-safari', 'I6 iPhone ou iPad dans Safari ⇒ les trois gestes');
+      dit(TU.casInstallation({ ua: CRIOS }) === 'iphone-autre' && TU.casInstallation({ ua: INSTA }) === 'iphone-autre', 'I7 Chrome sur iPhone, Instagram (navigateur d’une app) ⇒ « Ouvre vrm.center dans Safari »');
+      dit(TU.casInstallation({ ua: ANDR, invite: true }) === 'android-invite' && TU.casInstallation({ ua: ANDR }) === 'android', 'I8 Android : le bouton « Installer » du navigateur s’il l’offre, sinon « ⋮ puis Installer »');
+      dit(TU.casInstallation({ ua: MAC, pointsTactiles: 0 }) === null && TU.casInstallation({ ua: WIN }) === null, 'I9 ordinateur ⇒ rien');
+      dit(TU.casInstallation({ ua: IOS18, installee: true }) === 'installee' && TU.casInstallation({ ua: ANDR, installee: true, invite: true }) === 'installee', 'I10 déjà sur l’écran d’accueil ⇒ « installée », partout');
+      dit(TU.menuSafari(IOS26) === 'points' && TU.menuSafari(IOS18) === 'partager' && TU.menuSafari('Mozilla/5.0 (iPhone)') === 'les-deux', 'I11 Safari 26 : « ⋯ puis Partager » ; plus ancien : Partager ; pas su : les deux, dits');
+      dit(TU.etapesTuto('iphone-safari', IOS18).map((x) => x.cle).join() === 'partager,accueil,ajouter' && TU.etapesTuto('iphone-safari', IOS26)[0].cle === 'points', 'I12 trois étapes sur iPhone (Partager, « Sur l’écran d’accueil », « Ajouter »)');
+      const dicos = {}; for (const l of ['fr', 'en', 'es', 'it', 'de']) dicos[l] = new Set([...(lire(`src/i18n/langues/${l}/premiersPas.js`) || '').matchAll(/^\s*"([^"]+)":/gm)].map((m) => m[1]));
+      const cles = new Set(); for (const c of TU.CAS_INSTALLER) for (const x of TU.etapesTuto(c, IOS18).concat(TU.etapesTuto(c, IOS26), TU.etapesTuto(c, 'iPhone'))) cles.add('pp.inst.e.' + x.cle);
+      const manque = []; for (const c of cles) for (const l of Object.keys(dicos)) if (!dicos[l].has(c)) manque.push(`${l}:${c}`);
+      dit(!manque.length, 'I13 chaque étape du tuto a sa ligne dans les cinq langues', manque.join(', '));
+      // (17 déc., Julien : « quand la personne crée son compte, un tuto… ») OFFERT UNE FOIS À L'INSCRIPTION.
+      const H0 = Date.UTC(2026, 11, 17, 10), neuf = new Date(H0 - 3600e3).toISOString(), vieux = new Date(H0 - 5 * 864e5).toISOString();
+      const o = (x) => TU.tutoAOffrirInscription({ cas: 'iphone-safari', creeLe: neuf, maintenant: H0, proprietaire: false, ...x });
+      dit(typeof TU.tutoAOffrirInscription === 'function' && o({}) === true, 'I14 iPhone Safari, compte créé il y a une heure, jamais offert ⇒ le tuto s’ouvre UNE fois');
+      dit(['iphone-autre', 'android', 'android-invite', 'installee', null].every((c) => o({ cas: c }) === false), 'I15 seulement iPhone/iPad dans Safari, pas encore installée (ailleurs : l’étape de Premiers pas suffit)');
+      dit(o({ deja: true }) === false && o({ creeLe: vieux }) === false && o({ creeLe: '' }) === false, 'I16 déjà offert, compte d’avant, date pas sue ⇒ jamais');
+      dit(o({ proprietaire: true }) === false && o({ proprietaire: undefined }) === false && o({ exemple: true }) === false && o({ astucesCoupees: true }) === false, 'I17 propriétaire (ou pas su), exemple, astuces coupées ⇒ jamais');
+      // « Offert » doit SURVIVRE à la relecture des aides (chaque autre geste d'aide réécrit la clé par lireAides) : sinon le tuto
+      // revenait au geste d'aide suivant (17 déc. : 'tuto-installer' était écarté par le filtre des noms d'astuces).
+      { const vu = AI ? AI.noterAstuceVue(null, TU.VUE_TUTO_INSCRIPTION, '2026-12-17T10:00:00Z') : null;
+        const apres = AI && vu ? AI.noterVisiteVue(vu, 'journee') : null;
+        dit(!!apres && AI.astuceVue(apres, TU.VUE_TUTO_INSCRIPTION) && AI.astuceVue(AI.lireAides(apres), TU.VUE_TUTO_INSCRIPTION), 'I19 « offert » rangé dans les aides survit à leur relecture (un autre geste d’aide ne le perd pas)'); }
+      const A0 = sansCommentaires(lire('src/App.jsx') || '');
+      dit(/tutoAOffrirInscription\(\{ cas: lireInstallerIci\(\)\.cas/.test(A0) && /if \(offrir\) \{ save\(CLE_AIDES, noterAstuceVueTI\(aides, VUE_TUTO_INSCRIPTION\)\); t = setTimeout\(ouvrirTutoInstaller/.test(A0)
+        && /if \(!pret \|\| bloque \|\| proprio !== false\) return undefined;/.test(A0) && /<OffreTutoInscriptionApp bloque=\{pnOuvert && /.test(A0),
+        'I18 la coque l’offre juste après l’inscription (jamais sur une étape reprise du parcours, jamais si le serveur n’a pas dit « pas propriétaire »), rangé « vu » AVANT d’ouvrir');
+    } }
+
   // ── B. L'invariant, au hasard ───────────────────────────────────────────────
   { let graine = 20261215;
     const hasard = () => { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; };
@@ -146,6 +245,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
         kops: un(undefined, null, [], [{ id: 'k' }]),
         emails: un(undefined, null, { cloisonnee: true, adresses: {} }, { cloisonnee: true, adresses: { x: { etat: 'envoye' } } }, { cloisonnee: true, adresses: { x: { etat: 'prouvee' } } }),
         abonnement: { etat: un(undefined, 'chargement', 'pas-su', 'sans', 'expire', 'essai', 'actif') },
+        gestes: un(undefined, null, {}, { prix: 0, articles: 0, imprimes: 0, aPoster: null, regime: null }, { prix: 1, articles: 2, imprimes: 0, aPoster: 3, regime: 'micro' }, { prix: 0, articles: 5, imprimes: 2, aPoster: 0, regime: '' }),
       };
       const L = et(f), s = R.etatPremiersPas(L);
       const recu = {
@@ -159,6 +259,9 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
         kops: () => Array.isArray(f.kops) && f.kops.length > 0,
         emails: () => f.emails && Object.values(f.emails.adresses || {}).some((a) => a.etat === 'prouvee'),
         abonnement: () => ['essai', 'actif'].includes(f.abonnement.etat),
+        prix: () => f.gestes && Number(f.gestes.prix) > 0,
+        bordereau: () => f.gestes && Number(f.gestes.imprimes) > 0,
+        urssaf: () => f.gestes && typeof f.gestes.regime === 'string' && f.gestes.regime !== '',
       };
       for (const x of L) if (x.etat === 'fait' && !recu[x.cle]()) fautes.push(`${x.cle} coché sans donnée : ${JSON.stringify(f).slice(0, 300)}`);
       if (s.fini && L.some((x) => R.requise(x) && x.etat !== 'fait')) fautes.push('fini avec une étape requise pas faite');
@@ -188,7 +291,21 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   dit(/tab==='premierspas'&&<GardeEcran nom="premierspas">/.test(app), 'D1 la page est MONTÉE (`tab===\'premierspas\'`)');
   dit(/const ONGLETS_LIENS=\[[^\]]*'premierspas'/.test(app), 'D2 un lien `?tab=premierspas` l’ouvre (et la reprise après rechargement)');
   dit((app.match(/data-pp-menu/g) || []).length >= 2, 'D3 joignable depuis le menu du compte (ordinateur ET téléphone)');
-  dit(/<CartePremiersPas\b/.test(app) && /function BienDemarrerApp[\s\S]{0,4000}<CartePremiersPas/.test(app), 'D4 la carte est rendue par « Bien démarrer » (une carte à la fois)');
+  dit(/<CartePremiersPas\b/.test(app) && /function BienDemarrerApp[\s\S]{0,600}<CartePremiersPas/.test(app), 'D4 Aujourd’hui pose la carte « Premiers pas »');
+  // (17 déc., décision du coordinateur — audit UX n° 8/10) UNE couche de guidage : « Bien démarrer » (3 étapes) est retiré,
+  // Premiers pas est la seule liste ; « Me guider » l'ouvre. La règle change parce que le produit change.
+  { const fnBD = (/function BienDemarrerApp[\s\S]*?\n\}/.exec(app) || [''])[0];
+    dit(!!fnBD && !/<BienDemarrer\b|<Accompagnement\b/.test(app) && !/etapesBienDemarrer\(/.test(fnBD), 'D4c UNE couche de guidage : « Bien démarrer » n’est plus rendu nulle part (Premiers pas seul)', fnBD.slice(0, 160));
+    // (revue de #2158) Ni « Me guider » à droite (il coupait le titre) : la rangée entière, et la carte entière, ouvrent Premiers pas.
+    dit(!/pp\.guider/.test(jsxCode) && /sousTitre=\{cour \? phraseCourte\(cour\) : '\\u00a0'\} fin="chevron"\s*onClick=\{\(\) => aller\('\?tab=premierspas'\)\} attrs=\{\{ 'data-pp-guider': ''/.test(jsxCode)
+      && /closest\('\[data-pp-masquer\], \[data-pp-guider\]'\)\)\) aller\('\?tab=premierspas'\)/.test(jsxCode), 'D4d la carte entière (sauf « × ») ouvre Premiers pas, une phrase courte, pas de « Me guider » qui coupe le titre');
+    // UN propriétaire du « N sur M » : la page et la carte reçoivent les MÊMES comptes écartés.
+    { const A1 = sansCommentaires(lire('src/App.jsx') || '');
+      dit(/<EcranPremiersPas comptesVinted=\{[^}]*\} ecarte=\{ecartePremiersPas\}/.test(A1) && /function CartePremiersPasApp[\s\S]{0,200}ecarte=\{ecartePremiersPas\}/.test(A1) && /function BienDemarrerApp[\s\S]{0,200}ecarte=\{ecartePremiersPas\}/.test(A1)
+        && /const etat = usePremiersPas\(\{ comptesVinted, ecarte \}\);[\s\S]{0,4000}function CarteLue/.test(jsxCode) === true && /function CarteLue[\s\S]{0,400}usePremiersPas\(\{ comptesVinted, ecarte \}\)/.test(jsxCode), 'D4g la page et la carte comptent avec les mêmes entrées (même « N sur M »)'); } }
+  { const sitesG = /const sites = etat\.etapes\.filter\(\(x\) => requise\(x\) && deSite\(x\)\);/.test(jsxCode) && /<Groupe titre=\{tr\('pp\.g\.sites'\)\} attrs=\{\{ 'data-pp-sites'/.test(jsxCode) && /&& !deSite\(x\)\);/.test(jsxCode);
+    dit(sitesG && R.ETAPES_SITES && R.ETAPES_SITES.join() === 'vinted,leboncoin,vestiaire,ebay', 'D4e « Relier tes sites » : une rangée par site choisi, chacune son geste (Vinted n’est qu’un site parmi d’autres)');
+    dit(R.GESTES_PREMIERS_PAS.extension === 'extension' && /ICONES = \{ extension: 'puzzle'/.test(jsxCode), 'D4f « Installer l’extension » : son bouton dit le même verbe (« Installer »), son icône est une pièce d’extension'); }
   { const ecritures = (jsxCode.match(/\bsave\(([^,)]*)/g) || []).map((x) => x.slice(5).trim());
     dit(ecritures.length >= 1 && ecritures.every((k) => k === 'CLE_BIEN_DEMARRER'), 'D5 l’écran n’écrit QUE son « × » (aucun « c’est fait »)', ecritures.join(', ')); }
   { const auj = lire('src/natif/ecrans/Aujourdhui.jsx') || '', compta = lire('src/ecrans/Comptabilite.jsx') || '';
@@ -214,7 +331,8 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
       tout({ emails: { cloisonnee: true, adresses: {} } }), tout({ emails: { cloisonnee: true, adresses: { x: { etat: 'envoye' } } } }), tout({ abonnement: { etat: 'sans' } }),
       tout({ brancher: { installer: { etat: 'afaire', raison: 'pas-ici' }, connecter: { etat: 'afaire', attend: true } }, leboncoin: [], vestiaire: [] }), tout({ telephone: true }),
       tout({ brancher: { installer: ok, connecter: { etat: 'afaire', raison: 'vrm' } } }), tout({ kops: null }), tout({ vinted: [{ vinted_user_id: A }], lus: {} }), tout({ plateformes: ['vinted'], leboncoin: [], vestiaire: [], ebay: [] }),
-      tout({ abonnement: { etat: 'actif' } }), tout({ abonnement: { etat: 'non-branche' } }), tout({ emails: null })];
+      tout({ abonnement: { etat: 'actif' } }), tout({ abonnement: { etat: 'non-branche' } }), tout({ emails: null }),
+      tout({ gestes: undefined }), tout({ gestes: null }), tout({ gestes: { prix: 0, articles: 0, imprimes: 0, aPoster: 0, regime: null } }), tout({ gestes: { prix: 0, articles: 4, imprimes: 0, aPoster: 2, regime: null } }), tout({ gestes: { articles: null } })];
     for (const f of fs2) for (const x of et(f)) cles.add(R.clePhrase(x));
     const manque = [];
     for (const c of cles) for (const l of Object.keys(dicos)) if (!dicos[l].has(c)) manque.push(`${l}:${c}`);
@@ -226,7 +344,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
 
   // ── F. Le visuel ────────────────────────────────────────────────────────────
   { const css = sansCommentaires(lire('src/premiersPas/premiers-pas.css') || '');
-    dit((jsxCode.match(/plein: true|variante="plein"/g) || []).length === 1, 'F1 un seul bouton plein (le geste de l’étape en cours)');
+    dit((jsxCode.match(/plein: true|variante="plein"|className="sb-btn-plein/g) || []).length === 1, 'F1 un seul bouton plein (le geste de l’étape en cours)');
     dit(/@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*\.pp-bulle[^}]*animation: none/.test(css) && !/animation[^;]*cligne/.test(css), 'F2 mouvement réduit ⇒ la bulle et les coches sont posées ; le robot ne cligne jamais');
     // (exigence de Julien) Le robot de VRM : le MÊME dessin que celui de l'extension (le crâne, les yeux, le sourire).
     const robot = lire('src/mentor/Robot.jsx') || '', ext = lire('vinted-sync-extension/vrm-capte.js') || '';
@@ -241,7 +359,8 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     // (16 déc., revue de #2117) Le vert est réservé à une hausse : une coche est à l'encre, comme les autres.
     dit(!/--n-vert|#0F6B4C|\bvert\b|green/i.test(css + jsxCode), 'F7 aucune coche verte (le vert = une hausse seulement)');
     // L'étape en cours est dite UNE fois (la bulle) : sa rangée est marquée « Maintenant », sans sa phrase.
-    dit(/sousTitre=\{maintenant \? tr\('pp\.maintenant'\) : phrase\(x\)\}/.test(jsxCode) && /\.pp-maintenant > \.n-rangee-corps\s*\{[^}]*background/.test(css), 'F8 la rangée de l’étape en cours : « Maintenant » et un fond d’appui, pas sa phrase redite');
+    // (revue de #2158) Le robot la dit ; sa rangée n'est plus répétée dans la liste.
+    dit(/const tue = fige != null \? fige : etat\.place;/.test(jsxCode) && /if \(fige == null && !etat\.enLecture && etat\.place\) setFige\(etat\.place\)/.test(jsxCode) && /if \(!etat\.fini && tue === x\.cle\) return null;/.test(jsxCode), 'F8 l’étape en cours est dite UNE fois (le robot), sa rangée n’est pas répétée dans la liste');
     // Une rangée éteinte sans geste est un défaut : un site qu'il n'a pas choisi n'est pas dans la liste.
     dit(/const autres = etat\.etapes\.filter\(\(x\) => !requise\(x\) && x\.etat !== 'inutile'\)/.test(jsxCode), 'F9 « Si tu les utilises » : pas de rangée éteinte (un site pas choisi n’y est pas)');
     // La carte d'Aujourd'hui : son titre et son « × » DANS la carte (pas un en-tête de groupe au-dessus d'elle).

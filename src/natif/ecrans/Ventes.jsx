@@ -9,6 +9,7 @@
 // (src/ventes/modeleVentes.js range, scripts/audit-ventes-modele.cjs juge) ; `g` porte les gestes, les fonctions d'avant.
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
 import React from 'react';
+import { Astuce } from '../../accueilReste/Astuce.jsx';   // (17 déc., accompagnement-app)
 import { tr, localeCourante, date as dateLangue } from '../../i18n/index.js';
 import { nomFormatImpression } from '../../impression/nomFormat.js';   // (9 déc., lot thermique-imprimante) le VRAI papier
 import { AlerteFeuille, ListeGroupee, LigneListe, IconeV3, Tuiles, Tuile } from '../v3.jsx';
@@ -950,6 +951,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                   action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
               : !E.rangs.length ? (nEmailSites ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={tr('v2v.vide.envoyer')}/>)
               : <>
+                {/* (17 déc., accompagnement-app) l'astuce du glisser « Imprimer », une fois, AVEC la liste (au doigt seulement) */}
+                <Astuce ecran="ventes" colonne="n-v4-col"/>
                 {/* (9 déc., envois sans impression) « À présenter au dépôt · QR » : arrive AVEC la liste (même lecture), au-dessus d'elle ;
                     le bouton blanc n'en compte aucun (`resumeLot`). Le toucher ouvre le QR en grand (src/natif/GuichetDepot.jsx). */}
                 {qrE.length ? <ListeGroupee attrs={{ 'data-vn-qr': String(qrE.length) }}>

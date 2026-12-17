@@ -23631,7 +23631,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     ? <div className="vrm-noacc" data-ux-vide-ecran={curSub || 'compte'} data-vide-premier-site="" style={{marginBottom:12}}><EmptyState icon="link" title={tr('v4.vide.compte.titre')} desc={tr(curSub === 'messages' ? 'pc.vide.messages' : curSub === 'achats' ? 'pc.vide.achats' : 'pc.vide.tout')}
         action={onNav ? <div className="vrm-vide-plein" data-vide-geste="relier"><Natif.BoutonBlanc attrs={{ 'data-colis-relier': '' }} onClick={() => onNav('vintedaccounts')}>{tr('commun.relierCompte')}</Natif.BoutonBlanc></div> : null}/></div>
     : <div className="vrm-noacc" style={{marginBottom:12}}>{/* (2 nov.) la carte touchait le sélecteur posé dessous (Messages, Achats) */}<EmptyState icon="link" title={tr('commun.aucunCompteVinted')} vide="comptes"
-        action={onNav && <Bouton variante="secondaire" icone="link" onClick={()=>onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton>}/></div>
+        action={onNav ? <div className="vrm-vide-plein" data-vide-geste="relier"><Natif.BoutonBlanc attrs={{ 'data-colis-relier': '' }} onClick={() => onNav('vintedaccounts')}>{tr('commun.relierCompte')}</Natif.BoutonBlanc></div> : null}/></div>
   );
   // ── MESSAGES : LE COMPTE DE L'EXTENSION D'ABORD (16 octobre) ─────────────
   // L'extension n'agit qu'au nom du compte connecté dans l'onglet Vinted de ce

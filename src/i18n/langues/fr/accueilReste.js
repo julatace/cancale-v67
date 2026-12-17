@@ -154,4 +154,12 @@ export default {
   "aides.revoirEcran": "Revoir la visite de cet écran",
   "reglages.aidesAccueil.lib": "Visite, mots expliqués, conseil du jour",
   "reglages.aidesAccueil.desc": "Les aides des premiers jours, à allumer ou couper.",
+  "aides.astuces": "Astuces des gestes",
+  "aides.astuces.desc": "Un geste caché expliqué, une fois par écran.",
+  "aides.premiersPas": "Premiers pas",
+  "aides.premiersPas.desc": "La liste des étapes, sur Aujourd’hui.",
+  "astuce.annonces": "Glisse une annonce à gauche : ses gestes",
+  "astuce.ventes": "Glisse une vente à gauche : imprimer",
+  "astuce.achats": "Glisse un colis à gauche : retiré",
+  "astuce.ok": "OK",
 };

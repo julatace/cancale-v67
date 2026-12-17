@@ -17,6 +17,7 @@
 //   E  145 — chiffres prouvés, période d'essai lue, estimation dite avec SA règle ;
 //   A  147 — lien https seulement, la même règle côté serveur, Pro seulement, projeté ;
 //   O  143 — Apple prêt, ÉTEINT tant que Supabase ne l'active pas ;
+//   U  astuces des gestes (compte neuf, une fois, coupables) et l’interrupteur « Premiers pas » (17 déc.) ;
 //   S  les clés par compte dans SYNC_KEYS.
 //  `--prouve` : chaque mutation doit rendre l'audit ROUGE.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -201,6 +202,14 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   dit(/\['google','discord','apple'\]\.some\(id=>j\.external\[id\]!==undefined&&typeof j\.external\[id\]!=='boolean'\)/.test(appC), 'O4 un réglage Apple illisible chez Supabase fait refuser la réponse (rien proposé sur un doute)');
   dit(/provider==='apple'\?\['appleid\.apple\.com'\]/.test(lire('src/auth/liaisonOAuth.js')), 'O5 « Relier Apple » ne suit qu’un retour vers appleid.apple.com');
 
+  // ── U : astuces des gestes et « Premiers pas » (17 déc., accompagnement-app) ──
+  { const vu = A.noterAstuceVue(null, 'annonces', '2026-12-17T10:00:00Z');
+    dit(A.aideActive(null, 'astuces', { creeLe: neuf, maintenant: MAINT }) === true && A.aideActive(null, 'astuces', { creeLe: vieux, maintenant: MAINT }) === false && A.aideActive(null, 'astuces', { creeLe: '', maintenant: MAINT }) === false, 'U1 astuces : compte neuf seulement (installé ou date pas sue ⇒ jamais)');
+    dit(A.aideActive({ off: { astuces: true } }, 'astuces', { creeLe: neuf, maintenant: MAINT }) === false, 'U2 astuces coupées (Paramètres → Aide) ⇒ jamais');
+    dit(A.astuceVue(vu, 'annonces') === true && A.astuceVue(vu, 'ventes') === false && A.astuceVue(A.lireAides(vu), 'annonces') === true, 'U3 une astuce vue l’est pour de bon (relue des aides du compte), écran par écran');
+    dit(A.aideActive(null, 'premiersPas', { creeLe: vieux, maintenant: MAINT }) === true && A.aideActive({ off: { premiersPas: true } }, 'premiersPas', { creeLe: neuf, maintenant: MAINT }) === false, 'U4 « Premiers pas » : sa carte a ses règles, l’interrupteur la coupe');
+    dit(['astuces', 'premiersPas'].every((a) => FR['aides.' + a] && FR['aides.' + a + '.desc']) && ['annonces', 'ventes', 'achats'].every((e) => FR['astuce.' + e] && nbMots(FR['astuce.' + e]) <= 8), 'U5 chaque interrupteur a son nom et sa ligne ; chaque astuce ≤ 8 mots'); }
+
   // ── S : par compte ──────────────────────────────────────────────────────
   const mSync = /const SYNC_KEYS = \[([\s\S]*?)\n\];/.exec(appC);
   dit(mSync && /CLE_AIDES, CLE_APPEL,/.test(mSync[1]) && A.CLE_AIDES === 'vrm_aides_accueil' && P.CLE_APPEL === 'vrm_appel_bienvenue', 'S1 les aides (et le lien de l’appel) sont rangées PAR COMPTE, synchronisées');
@@ -228,6 +237,8 @@ const MUTATIONS = [
   { nom: 'le lien rendu à tout le monde', fichier: 'src/accueilReste/appelBienvenue.js', de: "abo.plan !== 'pro'", vers: 'false' },
   { nom: 'Apple montré sans être activé', fichier: 'src/App.jsx', de: 'OAUTH_PROVIDERS.filter(p => providerEnabled(p.id))', vers: 'OAUTH_PROVIDERS.filter(p => true)' },
   { nom: 'les aides ne sont plus par compte', fichier: 'src/App.jsx', de: '  CLE_AIDES, CLE_APPEL,', vers: '' },
+  { nom: 'une astuce vue n’est pas retenue', fichier: 'src/accueilReste/aides.js', de: "return typeof o[ecran] === 'string' && !!o[ecran];", vers: 'return false;' },
+  { nom: 'les astuces chez un vendeur installé', fichier: 'src/accueilReste/aides.js', de: "if (aide === 'glossaire' || aide === 'premiersPas') return true;", vers: "if (aide === 'glossaire' || aide === 'premiersPas' || aide === 'astuces') return true;" },
   { nom: 'le glossaire ne se coupe plus', fichier: 'src/accueilReste/aides.js', de: "if (!AIDES.includes(aide) || r.off[aide]) return false;", vers: 'if (!AIDES.includes(aide)) return false;' },
 ];
 

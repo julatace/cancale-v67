@@ -125,11 +125,15 @@ const lirePage = (pg) => pg.evaluate(() => {
   return {
     etat: w && w.getAttribute('data-abonnement'), fin: w && w.getAttribute('data-abonnement-etat'), jours: w && w.getAttribute('data-essai-jours'),
     texte: w ? w.innerText : '', boutons: w ? [...w.querySelectorAll('button')].map((x) => x.innerText.trim()) : [],
-    bandeau: b ? { type: b.getAttribute('data-bandeau-abonnement'), seuil: b.getAttribute('data-seuil'), t: b.innerText } : null,
+    // (17 déc., accompagnement-app — revue de #2158) Le bandeau dit UNE phrase sur UNE rangée (« Essai gratuit jusqu'au 20 décembre »,
+    // « Gérer », ×) ; le reste (jours, prix, « sauf si tu résilies avant ») est dans la FEUILLE de « Gérer » : `t` = la phrase + ce
+    // détail quand la feuille est ouverte (`ouvrirDetail`), `court` = la phrase seule, `h` = la hauteur de la rangée.
+    bandeau: b ? { type: b.getAttribute('data-bandeau-abonnement'), seuil: b.getAttribute('data-seuil'), t: b.textContent + ' ' + ((document.querySelector('[data-bandeau-abo-detail]') || {}).textContent || ''), court: ((b.querySelector('[data-bandeau-abo-court]') || {}).textContent || ''), h: Math.round(b.getBoundingClientRect().height) } : null,
     porte: !!document.querySelector('[data-abonnement-requis]'), coque: !!document.querySelector('.vrm-app-shell'),
     deborde: document.documentElement.scrollWidth - window.innerWidth,
   };
 });
+const ouvrirDetail = async (pg) => { await pg.locator('[data-bandeau-abo-gerer]').first().click().catch(() => {}); await pg.waitForSelector('[data-bandeau-abo-detail]', { timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(400); };
 const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.png'), fullPage: false }).catch(() => {});
 
 (async () => {
@@ -151,12 +155,16 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       await essaie(nom, async () => {
         const { ctx, pg } = await ouvrir(nav, { abo: ETATS[nom], tab: 'dashboard', vue: 'reglages', largeur: 390 });
         const p = await lirePage(pg);
-        dit(p.bandeau && p.bandeau.type === 'essai' && p.bandeau.seuil === seuil && re.test(p.bandeau.t) && /16,99/.test(p.bandeau.t), `J-${j} : une ligne discrète dans la coque (« ${re.source} »)`, JSON.stringify(p.bandeau));
+        dit(p.bandeau && p.bandeau.type === 'essai' && p.bandeau.seuil === seuil && /^Essai jusqu’au \d+ \S+$/.test(p.bandeau.court.trim()) && p.bandeau.h <= 56, `J-${j} : une ligne discrète dans la coque, sur UNE rangée (« Essai jusqu’au 20 déc. », « Gérer », ×)`, JSON.stringify(p.bandeau));
         dit(p.deborde <= 0, `  390 px : rien ne déborde`, String(p.deborde));
         await capture(pg, `essai-j${j}-390`);
-        await pg.locator('[data-bandeau-abonnement] button', { hasText: 'Gérer' }).first().click(); await pg.waitForTimeout(1500);
+        await ouvrirDetail(pg);
+        const d = await lirePage(pg);
+        dit(d.bandeau && re.test(d.bandeau.t) && /16,99/.test(d.bandeau.t), `  « Gérer » : la feuille dit le détail (« ${re.source} », le prix)`, JSON.stringify(d.bandeau));
+        await capture(pg, `essai-j${j}-390-gerer`);
+        await pg.locator('[data-bandeau-abo-voir]').first().click(); await pg.waitForTimeout(1500);
         const q = await lirePage(pg);
-        dit(q.etat === 'actif' && q.fin === 'essai', '  « Gérer » ouvre la page Abonnement', `${q.etat} · ${q.fin}`);
+        dit(q.etat === 'actif' && q.fin === 'essai', '  « Gérer » → « Voir mon abonnement » ouvre la page Abonnement', `${q.etat} · ${q.fin}`);
         await pg.locator('[data-bandeau-abonnement] [aria-label^="Masquer"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
         dit(!(await lirePage(pg)).bandeau, '  ×  la masque pour la journée');
         await ctx.close();
@@ -166,6 +174,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     await essaie('essai3 en', async () => {
       const { ctx, pg } = await ouvrir(nav, { abo: ETATS.essai3, tab: 'dashboard', vue: 'reglages', largeur: 390 });
       await pg.evaluate(() => { try { localStorage.setItem('vrm_langue', 'en'); } catch (_) {} }); await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(4500);
+      await ouvrirDetail(pg);
       const p = await lirePage(pg);
       const b = await pg.evaluate(() => { const x = document.querySelector('[data-bandeau-abonnement]'); return x ? { boutons: [...x.querySelectorAll('button')].map((y) => (y.innerText || '').trim() || y.getAttribute('aria-label')) } : null; });
       dit(p.bandeau && /free trial/i.test(p.bandeau.t) && /in 3 days/.test(p.bandeau.t) && !/essai|Gérer/.test(p.bandeau.t) && b && b.boutons.includes('Manage') && b.boutons.includes('Hide for today'), '  en anglais : le bandeau, « Manage » et « Hide for today » traduits', JSON.stringify({ t: p.bandeau && p.bandeau.t, b }));
@@ -177,6 +186,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     await essaie('essai3 en sombre', async () => {
       const { ctx, pg } = await ouvrir(nav, { abo: ETATS.essai3, tab: 'dashboard', vue: 'reglages', largeur: 390, sombre: true });
       await pg.evaluate(() => { try { localStorage.setItem('vrm_langue', 'en'); } catch (_) {} }); await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(4500);
+      await ouvrirDetail(pg);
       const p = await lirePage(pg);
       dit(p.bandeau && /€16\.99 per month/.test(p.bandeau.t) && p.deborde <= 0, '  en anglais, sombre : la même phrase, rien ne déborde', p.bandeau && p.bandeau.t);
       await capture(pg, 'essai-j3-390-en-sombre');
@@ -186,7 +196,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const { ctx, pg } = await ouvrir(nav, { abo: ETATS.essai1Resilie });
       const p = await lirePage(pg);
       dit(p.fin === 'essai-resilie' && /rien ne sera prélevé/i.test(p.texte) && p.boutons.some((x) => /Reprendre/.test(x)) && !p.boutons.includes('Résilier'), 'essai résilié : « rien ne sera prélevé », et « Reprendre »', p.texte.replace(/\n/g, ' ').slice(0, 160));
-      dit(p.bandeau && /Rien ne sera prélevé/.test(p.bandeau.t), '  la coque le redit à J-1', JSON.stringify(p.bandeau));
+      dit(p.bandeau && /rien ne sera prélevé/i.test(p.bandeau.court), '  la coque le redit à J-1', JSON.stringify(p.bandeau));
       await ctx.close();
     });
 
@@ -303,6 +313,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     for (const largeur of [390, 1512]) {
       await essaie('compte neuf ' + largeur, async () => {
         const { ctx, pg, appels } = await ouvrir(nav, { abo: { ...base, essaiDispo: true }, largeur, nouveau: true });
+        // Le parcours d'arrivée s'attend (il vient après la lecture du compte), jamais compté à l'aveugle au premier rendu.
+        await pg.locator('[data-configuration-plus-tard]').first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
         const cfg = await pg.locator('[data-configuration-plus-tard]').count();
         dit(cfg > 0, `${largeur} px : compte neuf ⇒ « Tu vends quoi ? » d’abord (le parcours d’arrivée n’est pas cassé)`);
         if (cfg) { await pg.locator('[data-configuration-plus-tard]').first().click(); await pg.locator('.vrm-cfg').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {}); }

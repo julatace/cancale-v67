@@ -81,8 +81,11 @@ async function verifier(S) {
   dit(!/ambre|orange|#F59E0B|#D97706|#FF9|#E8590C|--n-doublon|rouge|text-transform:\s*uppercase/i.test(sansCommentaires(C)), 'G7 ni ambre, ni orange, ni rouge, ni capitales');
   // G8 branchement + textes
   const App = sansCommentaires(S.app), BD = sansCommentaires(S.bd);
-  dit(/nouveauCompte = proprio === false && String\(\(AUTH\.user && AUTH\.user\.created_at\) \|\| ''\)\.slice\(0, 10\) >= DEBUT_BIEN_DEMARRER/.test(App) && /useComptesAutresSites\(nouveauCompte\)/.test(App) && /comptes: comptesLus \? nComptes > 0 : null, autres,/.test(App), 'G8 Aujourd’hui passe les comptes des autres sites (jamais lus pour le propriétaire)');
-  dit(/onGuider=\{setGuide\}/.test(App) && /<Accompagnement ouverte Icon=\{Icon\} etapes=\{etapes\}/.test(App), 'G8b toucher une étape ouvre l’accompagnement');
+  // (17 déc., décision du coordinateur — audit UX n° 8/10 : UNE couche de guidage) « Bien démarrer » n'est plus posé sur
+  // Aujourd'hui : Premiers pas (src/premiersPas/) est la seule liste, et lit lui-même les sites de tous les comptes ; la règle
+  // change parce que le produit change. Ce module (règle, accompagnement, textes) reste vérifié ci-dessus et dessous.
+  dit(/function BienDemarrerApp\(\{ comptes, comptesLus \}\) \{\s*useLangue\(\);\s*return <CartePremiersPas comptesVinted=\{comptesLus \? comptes : undefined\} ecarte=\{ecartePremiersPas\}\/>;/.test(App), 'G8 Aujourd’hui pose Premiers pas, la seule liste (« Bien démarrer » retiré)');
+  dit(!/<BienDemarrer\b|<Accompagnement ouverte/.test(App), 'G8b plus de seconde liste ni de seconde feuille de guidage par-dessus Premiers pas');
   dit(/onGuider\(courante\)/.test(BD), 'G8c « Reprendre où tu t’es arrêté » ouvre la 1re étape pas faite');
   const cles = ['acc.rang', 'acc.continuer', 'acc.commencer', 'acc.suivante', 'acc.passer', 'acc.revoir', 'acc.dejaFait'];
   for (const c of Rg.ETAPES_BIEN_DEMARRER) { cles.push(`acc.${c}.titre`, `acc.${c}.phrase`); if (c !== 'extension') cles.push(`acc.${c}.1`, `acc.${c}.2`, `acc.geste.${c}`); }
@@ -110,7 +113,7 @@ async function verifier(S) {
     && px({ present: true, etat: null, uid: 'u1' }) === null
     && px({ present: false, etat: { vrm: { connecte: true, user_id: 'u1' } }, uid: 'u1' }) === null, 'G10b extension cochée seulement installée ET connectée au même compte VRM (autre compte ⇒ non, muette ⇒ pas su)');
   dit(etat({ extension: false }, 'extension') === 'afaire' && etat({ extension: null }, 'extension') === 'passu' && etat({ extension: false, comptes: true }, 'extension') === 'fait', 'G10c pas connectée ⇒ à faire ; un compte relié la prouve');
-  dit(/extension: extConnectee,/.test(App) && /preuveExtensionConnectee\(\{ present: ext\.present, etat: ext\.etat, uid: AUTH\.user && AUTH\.user\.id \}\)/.test(App) && !/extension: ext\.present \? true/.test(App), 'G10d Aujourd’hui passe la preuve « connectée », jamais « répond » seul');
+  dit(!/extension: ext\.present \? true/.test(App), 'G10d nulle part l’extension n’est cochée parce qu’elle répond seule (Premiers pas : src/premiersPas/regle.js)');
   const CB = sansCommentaires(C);
   const mc = /\[data-ux-bd-neuf\] \.n-rangee-coche \{[^}]*animation: bd-coche (\d+)ms/.exec(CB);
   dit(!!mc && +mc[1] <= 420 && /data-ux-bd-neuf/.test(BD), 'G10e la coche prouvée sous ses yeux entre en ≤ 420 ms');
@@ -137,7 +140,7 @@ async function verifier(S) {
     ['geste sur une étape faite', 'jsx', '{!p.fait ? <Bouton variante="plein"', '{true ? <Bouton variante="plein"'],
     ['cinq étapes', 'regle', "Object.freeze(['extension', 'compte', 'lecture'])", "Object.freeze(['extension', 'compte', 'lecture', 'numeros', 'fiscal'])"],
     ['autre compte VRM accepté', 'regle', "String(v.user_id || '') === String(uid) ? true : false", 'true'],
-    ['extension qui répond suffit', 'app', 'extension: extConnectee,', 'extension: ext.present ? true : null,'],
+    // (17 déc.) « extension qui répond suffit » sur Aujourd'hui : retirée avec « Bien démarrer » (Premiers pas a ses propres mutations, audit-premiers-pas).
     ['coche animée en mouvement réduit', 'css', '[data-ux-bd-neuf] .n-rangee-coche, .bd-fini-coche { animation: none; }', '.bd-fini-coche { animation: none; }'],
   ];
   let rouges = 0;
