@@ -48,8 +48,15 @@ gris 13 décalé de 4, groupe arrondi 22, rangées de 56 avec un filet décalé.
 va sous le groupe. « Le robot parle » est un segment sur une ligne : Tout · Essentiel · Ventes · Non, la case choisie à
 l'encre. En tête de chaque page de Paramètres, il y a UN retour (rond, chevron) et le titre de la page ; le premier titre
 de la page n'est plus redit. Défaut trouvé au passage : la règle `.corps6 .vu-btn` de vrm-ui.js (spécificité 0,7,0,
-!important) efface la case choisie de TOUS les segments sous `.corps6`. Elle n'est corrigée ici que pour « Le robot
-parle » ; les autres segments du panneau sont à vérifier.
+!important) effaçait la case choisie de TOUS les segments sous `.corps6`. Corrigé pour tous dans vrm-ui.js
+(`.corps6 :is(.seg6, .vu-seg) > button.vu-btn[aria-pressed|aria-selected=true]` ⇒ fond `--n-plein`, texte
+`--n-sur-plein`) ; le banc (partie `segments`) parcourt les onglets et pages du panneau et exige que chaque segment
+visible montre sa case choisie.
+L'interrupteur `sw7` est dessiné comme le `n-switch` de l'app (#2150) : jetons `--n-sw-piste` (#CDCDD0 / nuit #404044),
+`--n-sw-piste-on` (#16181D / #F5F5F7), `--n-sw-pouce`, `--n-sw-pouce-on` (blanc / nuit #F5F5F7 et #0B0B0D) ajoutés à
+APP_CLAIR / APP_SOMBRE, ressort `cubic-bezier(.34,1.32,.52,1)` 320 ms, pouce étiré à l'appui.
+Au téléphone (≤ 760 px), « Mis à jour » est une ligne grise DANS l'en-tête (44 px, sans fond) : il ne déborde plus sur
+la page qui défile (banc : en-tête opaque, « Mis à jour » dedans, rien dessous au défilement).
 
 ## Preuves
 
