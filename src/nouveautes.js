@@ -57,6 +57,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'envoi-en-ligne-montants', date: '2026-12-17', titre: 'Montants masqués en entier, envoi bien dit', phrase: 'En ligne : « Envoi en cours », touche pour le détail.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., finitions) src/natif/Interrupteur.jsx : un seul interrupteur, le dessin d'iOS, partout.
   { id: 'interrupteurs-ios', date: '2026-12-17', titre: 'De beaux interrupteurs, les mêmes partout', phrase: 'Le dessin de l’iPhone, qui glisse en douceur.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (16 déc., onboarding) Un nouveau compte : code de l'e-mail tapé faux dit comme tel, Annonces et Messages sans compte ne disent plus « rien ne correspond » ni « eBay : pas pu lire ».
+  { id: 'nouveau-compte-propre', date: '2026-12-16', titre: 'Premiers pas plus clairs', phrase: 'Le code de l’e-mail en six cases, validé tout seul.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'repub-main-galerie', date: '2026-12-16', titre: 'Photos dans ta galerie, en un toucher', phrase: 'Republier à la main : l’iPhone les enregistre, le suivi dit tout.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).

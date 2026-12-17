@@ -187,7 +187,10 @@ async function controles() {
   await essaie('M26', async () => {
     const cx = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src/ecrans/Connexion.jsx'), 'utf8'));
     const fr = (await imp('src/i18n/langues/fr.js')).default;
-    dit(/<details className="vrm-cx-aide-confirmation" open>/.test(cx), 'M26 le champ du code est visible sans ouvrir de volet');
+    // (16 déc., onboarding) Le code a son étape (src/codeEmail/CodeEmail.jsx) : le champ est posé AVANT tout volet <details>.
+    const ce = (() => { try { return sansCommentaires(fs.readFileSync(path.join(RACINE, 'src/codeEmail/CodeEmail.jsx'), 'utf8')); } catch (_) { return ''; } })();
+    const avantVolet = ce.split('<details')[0];
+    dit(/<details className="vrm-cx-aide-confirmation" open>/.test(cx) || (/<CodeEmail[\s\S]{0,400}onValider=\{confirmerCode\}/.test(cx) && /data-code-champ/.test(avantVolet)), 'M26 le champ du code est visible sans ouvrir de volet');
     dit(/replace\(\/\\D\/g, ''\)/.test(cx.split('const authConfirmFromLink')[1] || ''), 'M26 « 123 456 » ou « 123-456 » est accepté (chiffres seuls)');
     dit(/6/.test(fr['auth.lienAide.label'] || '') && /code/i.test(fr['auth.lienAide.placeholder'] || ''), 'M26 le libellé parle du code à 6 chiffres', fr['auth.lienAide.label']);
   });
@@ -249,7 +252,8 @@ const MUTATIONS = [
   ['M29 relier Vinted', 'api/_lib/mail-textes.js', "'relier.compte': \"Ton compte de vente : installe l’extension, ouvre le site où tu vends.\",", "'relier.compte': \"Ton compte Vinted : installe l’extension, ouvre Vinted.\","],
   ['M30 avoir comme facture', 'src/facturePro/regle.js', "  const baseFr = avoir ? MESSAGE_DEFAUT_AVOIR_L.fr : MESSAGE_DEFAUT;", '  const baseFr = MESSAGE_DEFAUT;'],
   ['M31 total à payer', 'src/facturePro/regle.js', "export const MESSAGE_DEFAUT = 'Bonjour {prenom},\\nVoici votre facture {numero} de {montant}, en pièce jointe.", "export const MESSAGE_DEFAUT = 'Bonjour {prenom},\\nTotal à payer : {montant}."],
-  ['M26 volet fermé', 'src/ecrans/Connexion.jsx', '<details className="vrm-cx-aide-confirmation" open>', '<details className="vrm-cx-aide-confirmation">'],
+  // (16 déc., onboarding) le code a son étape (CodeEmail) : la mutation la retire de l'écran de connexion.
+  ['M26 étape du code retirée', 'src/ecrans/Connexion.jsx', 'onValider={confirmerCode}', 'onValider={undefined}'],
 ];
 
 (async () => {

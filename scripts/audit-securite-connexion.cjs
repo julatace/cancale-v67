@@ -252,7 +252,11 @@ function extraire(texte, nom) {
     dit(S.password_min_length === R.MDP_MIN, `longueur Supabase = longueur de l'écran (${S.password_min_length} / ${R.MDP_MIN})`);
     dit(/0123456789/.test(S.password_required_characters || '') && /[a-z]{26}/.test(S.password_required_characters || '') && (S.password_required_characters || '').includes(':'), 'lettres ET chiffres exigés aussi par Supabase');
     dit(S.mailer_otp_exp > 0 && S.mailer_otp_exp <= 1800, `code et lien de l'e-mail : ${S.mailer_otp_exp} s (≤ 30 min)`);
-    dit(S.mailer_otp_length === 6 && /\^\\d\{6\}\$/.test(cxBrut), 'code à 6 chiffres : celui que l\'écran attend');
+    // (17 déc., onboarding) L'étape du code vit dans src/codeEmail/ (CodeEmail.jsx, monté par Connexion.jsx) : la longueur
+    // attendue y est `LONGUEUR_CODE` de ./regle.js. L'ancien test `^\d{6}$` dans Connexion.jsx reste accepté.
+    const codeRegle = lire('src/codeEmail/regle.js') || '', codeEcran = lire('src/codeEmail/CodeEmail.jsx') || '';
+    const sixDansRegle = /export const LONGUEUR_CODE = 6;/.test(codeRegle) && /LONGUEUR_CODE[^\n]*from '\.\/regle\.js'/.test(codeEcran) && /import\('\.\.\/codeEmail\/CodeEmail\.jsx'\)/.test(cxBrut);
+    dit(S.mailer_otp_length === 6 && (/\^\\d\{6\}\$/.test(cxBrut) || sixDansRegle), 'code à 6 chiffres : celui que l\'écran attend');
     dit(S.mailer_autoconfirm === false, 'confirmation de l\'e-mail obligatoire');
     dit(S.refresh_token_rotation_enabled === true && S.security_refresh_token_reuse_interval > 0 && S.security_refresh_token_reuse_interval <= 10, 'rotation des jetons + détection de réutilisation');
     dit(S.rate_limit_verify > 0 && S.rate_limit_verify <= 30, `vérifications de code limitées (${S.rate_limit_verify} / 5 min / IP)`);
