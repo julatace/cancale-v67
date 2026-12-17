@@ -91,6 +91,7 @@ import { produitDeVinted } from '../lienVestiaire.js';
 import { liensParAchat, lotDe, ecritureLot, tailleDuTitre } from '../suggestionsAchat.js';
 import { affecterPropositions, propositionsArticle, publierAffectation, seriePropositions, aValider, morceauxPourquoi, couleursTexte, lectureAchat, cleArticleAnnonce, cleArticleVente, cleRefusLiaison } from '../liaisonAchat.js';
 import { articlesParAchat, delaisMiseEnLigne, dateReception, estLot as estLotAchat, nombreLot, totalARepartir, ecrituresRepartition, annulationRepartition, ecritureLienAchat, prixAchatCentimes, achatSansCout } from '../achatsSourcing.js';
+import { estLotSuivi, suiviLot, ecritureAjoutLot } from '../lotsAchetes.js';   // (17 déc., lot lots-achetes) le suivi des lots achetés
 import { requeteDeLaVoix } from '../rechercheVocale.js';
 import { ouvrirCompleter, poserCompteurs as poserCompteursCpl, abonnerCompteurs as abonnerCompteursCpl, lireCompteurs as lireCompteursCpl } from '../completer/porte.js';
 import { MQ_ORDINATEUR } from '../coque.js';
@@ -780,6 +781,7 @@ const LitigesEnCours = aLaDemande(() => import('../LitigesEnCours.jsx'));
 const AnnulerCommandeEbayLazy = aLaDemandeDiscret(() => import('../ebay/GestesApresVenteEbay.jsx').then((m) => ({ default: m.AnnulerCommandeEbay })));
 const ebayGestesDeRang = (r) => (r && r.ebayCommande && r.ebayCommande.orderId ? <AnnulerCommandeEbayLazy compte={r.ebayCommande.compte || 'principal'} orderId={r.ebayCommande.orderId} headers={enTeteSession} confirm={askConfirm}/> : null);
 const DiviserAchat = aLaDemande(() => import('../natif/ecrans/DiviserAchat.jsx'));   // (22 nov., lot achats-lot)
+const LotAchete = aLaDemande(() => import('../natif/ecrans/LotAchete.jsx'));   // (17 déc., lot lots-achetes) « Suivi du lot », chargée à son ouverture
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : QuiDorment (était importé en statique)
 const QuiDorment = aLaDemandeDiscret(() => import('../design/QuiDorment.jsx'));
 // (11 nov., lot quoi-republier) « Quelles annonces republier ? » : la règle (sur `articlesQuiDorment`) et sa carte.
@@ -19865,6 +19867,102 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return true;
   };
   const asoDeclarerLot = (tx, oui) => setLotsDeclares((prev) => { const u = { ...prev }; if (oui) u[String(tx)] = true; else delete u[String(tx)]; save('vrm_lots_declares', u); return u; });
+  // ── (17 déc., lot lots-achetes) SUIVI DES LOTS ACHETÉS — la règle : src/lotsAchetes.js ; la feuille : src/natif/ecrans/LotAchete.jsx ──
+  // Julien : « Suivi des lots achetés » — un lot payé 300 € : « 210 € récupérés sur 300 € ». Le prix du lot n'est JAMAIS divisé.
+  // LES VENTES DE CHAQUE ACHAT, par IDENTITÉ seulement : l'entrée de la vente (fiche ou correction, `effEntry` pour Vinted ; la fiche
+  // UNIQUE de son N° pour Leboncoin, eBay, Vestiaire, vendu ailleurs — les règles de l'app) porte `buyFromId` = le n° de l'achat.
+  // L'argent REÇU vient des règles propriétaires (`ventesDeclarables` : versé, au montant lu ; `ventesAutresBenefice`) — aucune
+  // règle neuve. undefined = lecture en cours · null = pas su (rien n'est compté, dit).
+  const ventesParAchat = useMemo(() => {
+    if (curSub !== 'achats') return undefined;
+    if (!ventesComptees || declarables === undefined || autresBenefice === undefined) return undefined;
+    if (!Array.isArray(autresBenefice)) return lbcLu === undefined || ebayCmd === undefined ? undefined : null;
+    const m = new Map();
+    const ajouter = (tx, v) => { const t = String(tx || '').trim(); if (!/^\d{4,20}$/.test(t)) return; if (!m.has(t)) m.set(t, []); m.get(t).push(v); };
+    // L'argent reçu de chaque vente, par SON identité (`vinted:<tx>`, `ebay:<id>`…) : les lignes datées ET « à dater » (versées).
+    const recu = new Map(), sansMontant = new Set();
+    if (declarables) {
+      for (const l of [...(declarables.lignes || []), ...(declarables.aDater || [])]) if (l && l.id && Number.isFinite(Number(l.eur))) recu.set(l.id, Math.round(Number(l.eur) * 100));
+      for (const l of (declarables.ecartees || [])) if (l && l.id && l.manque) sansMontant.add(l.id);
+    }
+    for (const o of ventesComptees) {
+      if (!o || o.transaction_id == null || classifyOrderStatus(o.status) === 'cancelled') continue;
+      const e = effEntry(o); if (!e || e.buyFromId == null) continue;
+      const id = 'vinted:' + o.transaction_id;
+      // Dates de versement illisibles (`declarables === null`) : l'argent n'est pas su ⇒ « sans montant », jamais 0.
+      const etat = recu.has(id) ? 'recu' : !declarables || sansMontant.has(id) || venteFinalisee(o) ? 'sansMontant' : 'attente';
+      ajouter(e.buyFromId, { id, etat, recuC: etat === 'recu' ? recu.get(id) : null, saleTx: String(o.transaction_id), itemId: o.item_id != null ? String(o.item_id) : '', numero: e.numero != null ? String(e.numero) : '' });
+    }
+    const ficheDuNum = (num) => { if (!num || /\+/.test(num)) return null; const f = ficheUniqueDuNumero(numeros, cleNum(num)); if (!f) return null; const k = Object.keys(numeros || {}).find((x) => numeros[x] === f); return k ? { k, f } : null; };
+    for (const x of autresBenefice) {
+      const r = x && ficheDuNum(x.num); if (!r || r.f.buyFromId == null) continue;
+      const c = recu.has(x.id) ? recu.get(x.id) : Number.isFinite(Number(x.eur)) ? Math.round(Number(x.eur) * 100) : null;
+      ajouter(r.f.buyFromId, { id: String(x.id), etat: c != null ? 'recu' : 'sansMontant', recuC: c, cleFiche: 'f:' + r.k, numero: String(r.f.numero || '') });
+    }
+    for (const x of (Array.isArray(autresEnCoursBenefice) ? autresEnCoursBenefice : [])) {
+      const r = x && ficheDuNum(x.num); if (!r || r.f.buyFromId == null) continue;
+      ajouter(r.f.buyFromId, { id: String(x.id), etat: 'attente', recuC: null, cleFiche: 'f:' + r.k, numero: String(r.f.numero || '') });
+    }
+    return m;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [curSub, ventesComptees, declarables, autresBenefice, autresEnCoursBenefice, lbcLu, ebayCmd, numeros, saleOv, buyByNum]);
+  // Le prix PAYÉ du lot : le reçu juste au centime (`totalARepartir(…, 'paye', …)`), sinon le prix de la commande — dit lequel.
+  const prixDuLot = (a) => { const tx = String(a.transaction_id || ''); const p = totalARepartir(a, 'paye', ventilationDeTx(tx)); if (Number.isSafeInteger(p)) return { prixC: p, source: 'recu' }; const c = prixAchatCentimes(a); return Number.isSafeInteger(c) ? { prixC: c, source: 'commande' } : { prixC: null, source: null }; };
+  // Le suivi d'UN achat, ou null s'il n'est pas un lot (la règle `estLotSuivi`).
+  const suiviDuLot = (a) => {
+    const tx = String((a && a.transaction_id) || ''); if (!tx || achatSansCout(a)) return null;
+    const liens = articlesAchats.get(tx) || [];
+    const marque = liens.some((x) => { const e = x.cle.startsWith('f:') ? numeros[x.cle.slice(2)] : saleOv[x.cle.slice(2)]; return !!(e && e.buyFrom && e.buyFrom.lot === true); });
+    if (!estLotSuivi({ achatEstLot: estLotApp(a), articles: liens, marqueLot: marque })) return null;
+    const lus = articlesLus(tx);
+    // L'état de chaque article : vendu (vente lue), en ligne (dressing lu), pas en ligne ; annonces pas lues ⇒ null (« pas su »).
+    const articles = lus.map((x) => ({ cle: x.cle, numero: x.numero, titre: ((x.cle.startsWith('f:') ? numeros[x.cle.slice(2)] : saleOv[x.cle.slice(2)]) || {}).title || '', etat: x.vendu ? 'vendu' : x.enLigne === true ? 'enLigne' : x.enLigne === false ? 'pasEnLigne' : null }));
+    // La vente → SON article : la correction posée sur CETTE vente, la fiche de SON annonce, la fiche de SON N° (identités) ; sinon '' (pas su lequel).
+    const cles = new Set(articles.map((x) => x.cle));
+    const parNum = new Map(); for (const x of articles) if (x.numero) parNum.set(cleNum(x.numero), parNum.has(cleNum(x.numero)) ? '' : x.cle);
+    const vs = ventesParAchat === undefined ? undefined : ventesParAchat === null ? null : (ventesParAchat.get(tx) || []).map((v) => {
+      const c = v.cleFiche && cles.has(v.cleFiche) ? v.cleFiche : v.saleTx && cles.has('v:' + v.saleTx) ? 'v:' + v.saleTx : v.itemId && cles.has('f:' + v.itemId) ? 'f:' + v.itemId : (v.numero && parNum.get(cleNum(v.numero))) || '';
+      return { id: v.id, cle: c, etat: v.etat, recuC: v.recuC };
+    });
+    const p = prixDuLot(a);
+    return { tx, prixSource: p.source, suivi: suiviLot({ prixC: p.prixC, articles, ventes: vs }) };
+  };
+  // Les suivis des lots de la liste, calculés UNE fois (la pastille de chaque rangée, la feuille).
+  const suivisLots = useMemo(() => {
+    const m = new Map(); if (curSub !== 'achats' || !Array.isArray(buys.items)) return m;
+    for (const a of buysBase) { try { const r = suiviDuLot(a); if (r) m.set(r.tx, r); } catch (_) {} }
+    return m;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [curSub, buys.items, buysBase, articlesAchats, ventesParAchat, numeros, saleOv, listings.items, listings.ko, presentesAnnonceIds, annoncesVendues, lotsDeclares, nArticlesTx, indexRecusAchat]);
+  const [lotSuiviTx, setLotSuiviTx] = useState(null);
+  // (17 déc.) « Voir le lot » depuis la fiche d'un article (src/App.jsx) : la demande attend que la liste des achats soit lue.
+  useEffect(() => {
+    const ouvrir = (e) => { const t = String((e && e.detail) || '').trim(); try { window.__vrmLotAOuvrir = null; } catch (_) {} if (/^\d{4,20}$/.test(t)) setLotSuiviTx(t); };
+    try { const t = window.__vrmLotAOuvrir; if (t) { window.__vrmLotAOuvrir = null; ouvrir({ detail: t }); } } catch (_) {}
+    window.addEventListener('vrm:lot-ouvrir', ouvrir);
+    return () => window.removeEventListener('vrm:lot-ouvrir', ouvrir);
+  }, []);
+  // « Ajouter » (SON toucher) : le lien vers CET achat, sans aucun prix (`ecritureAjoutLot`), un geste annulable 5 s ; l'achat est
+  // déclaré lot (`vrm_lots_declares`) : le reçu entier n'est plus jamais posé seul sur un de ses articles (src/prixAchatRecu.js).
+  const ajouterAuLot = (tx, f) => {
+    const a = buysBase.find((o) => String(o.transaction_id) === String(tx)); if (!a || !f) return;
+    const avantE = numeros[f.cle] || {};
+    const patch = ecritureAjoutLot(avantE, a, { confirme: true, accNom: a._acc ? accNameOf(a._acc) : '', photo: orderPhoto(a) || '' });
+    if (!patch) { toast(tr('lotsuivi.dejaAilleurs')); return; }
+    if (!lotsDeclares[String(tx)]) asoDeclarerLot(tx, true);
+    if (numeros[f.cle]) gesteVrm(tr('lotsuivi.ajoute', { num: f.numero }), [{ k: 'vinted_annonce_numeros', type: 'champs', id: f.cle, apres: patch, avant: champsAvant(numeros[f.cle], patch) }], { vinted_annonce_numeros: setNumeros });
+    else { poserPatchAchat('f:' + f.cle, patch); toast(tr('lotsuivi.ajoute', { num: f.numero })); }
+  };
+  const fichesLibresLot = useMemo(() => {
+    if (!lotSuiviTx) return [];
+    const out = [];
+    const horsNums = new Set((offBuys || []).map((b) => (b && b.numero != null ? cleNum(b.numero) : '')).filter(Boolean));
+    for (const [k, e] of Object.entries(numeros || {})) {
+      if (!e || !String(e.numero || '').trim() || e.buyFromId || (e.buyGros && e.buyGros.id) || horsNums.has(cleNum(e.numero))) continue;
+      out.push({ cle: k, numero: String(e.numero).trim(), titre: e.title || '', photo: e.photo || '' });
+    }
+    return out.sort((x, y) => (Number(String(y.numero).replace(/\D/g, '')) || 0) - (Number(String(x.numero).replace(/\D/g, '')) || 0)).slice(0, 200);
+  }, [lotSuiviTx, numeros, offBuys]);
   // ── (22 nov., lot achats-lot) DIVISER UN ACHAT — la règle : src/achatDivise.js ; la feuille : src/natif/ecrans/DiviserAchat.jsx ──
   // Julien : « quand je fais un achat en lot, l'app comprend que c'est un lot, divise l'achat et propose de répartir le prix ;
   // pareil pour un achat simple ». Rien ne s'écrit sans SON toucher : la coque REJOUE la répartition sur ce qu'elle relit
@@ -28073,6 +28171,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             return res.some((r) => !r || !r.ok) ? null : res.flatMap((r) => (Array.isArray(r.items) ? r.items : [])); }}
           captes={Array.isArray(buys.items) && !buys.error ? buys.items.filter((o) => o && !o._importe) : null} ecrire={ecrireAchatsImportes} Retour={FermeAuRetour}/>}
         {!retraitsOutils && <NoAcc/>}
+        {/* (17 déc., lot lots-achetes) La feuille « Suivi du lot » (src/natif/ecrans/LotAchete.jsx), chargée à son ouverture. */}
+        {lotSuiviTx ? (()=>{ const a = buysBase.find((x) => String(x.transaction_id) === String(lotSuiviTx)); if (!a) return null;
+          const r = suivisLots.get(String(lotSuiviTx)) || { suivi: { etat: Array.isArray(buys.items) ? 'passu' : 'encours' }, prixSource: null };
+          return <LotAchete key={lotSuiviTx} ouverte onFermer={() => setLotSuiviTx(null)} Icon={Icon} suivi={r.suivi} prixSource={r.prixSource} fichesLibres={fichesLibresLot}
+            lot={{ tx: String(lotSuiviTx), titre: a.title || '', photo: orderPhoto(a) || (photosTxAchats[String(lotSuiviTx)] && photosTxAchats[String(lotSuiviTx)].photo) || '', date: a.date ? dateFr(a.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '', compte: a._acc ? accNameOf(a._acc) : '' }}
+            onAjouter={(f) => ajouterAuLot(lotSuiviTx, f)} onDiviser={() => { const t = String(lotSuiviTx); setLotSuiviTx(null); setDiviserTx(t); }}
+            onFiche={(n) => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(n) })); } catch (_) {} }}/>; })() : null}
         {/* (22 nov., lot achats-lot) La feuille « Diviser cet achat » (src/natif/ecrans/DiviserAchat.jsx). */}
         {diviserTx && achatDiviser ? (()=>{ const a = achatDiviser, tx = String(a.transaction_id); const dv = divisionActive(divisionsAchats, tx);
           return <DiviserAchat key={tx + (dv ? ':d' + dv.at : ':n')} ouverte onFermer={() => setDiviserTx(null)} Icon={Icon}
@@ -29518,7 +29623,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               onRafraichir={() => { try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} onOuvrir={ouvrirA} onCode={(l) => { if (l.tk) openQrView(l.tk); }} Icon={Icon}
               peutRelier={peutRelierA} lireFrise={lireFriseA} onExporter={exporterA}
               onRelier={(l) => setRelierDepuis({ tx: String(l.o.transaction_id) })}
-              lotDe={(l) => texteLotRangee(l.o)} libelleDiviser={(l) => libelleDiviser(l.o)} onDiviser={(l) => setDiviserTx(String(l.o.transaction_id))}/></>;
+              lotDe={(l) => texteLotRangee(l.o)} libelleDiviser={(l) => libelleDiviser(l.o)} onDiviser={(l) => setDiviserTx(String(l.o.transaction_id))}
+              suiviLotDe={(l) => { const r = l.o && suivisLots.get(String(l.o.transaction_id)); if (!r) return ''; const sv = r.suivi; return sv.etat !== 'lu' || !Number.isSafeInteger(sv.prixC) ? tr('lotsuivi.chipSuivi') : sv.rembourse ? tr('lotsuivi.chipRembourse') : tr('lotsuivi.chip', { recu: montant(sv.recupereC / 100), prix: montant(sv.prixC / 100) }); }} onSuiviLot={(l) => setLotSuiviTx(String(l.o.transaction_id))}/></>;
           }
           const tranche = achatsGroupees ? achatsGroupees.entrees : achatsAffiches.slice(0, achatsMax);
           const cptes = achatsGroupees ? [] : [...new Set(tranche.map(({o})=>o._acc?String(o._acc.vinted_user_id):'').filter(Boolean))];
@@ -29579,7 +29685,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     la ligne — il n'était que dans le menu ⋯. Son contenu (et un
                     PDF joint) ne se lit qu'au clic. */}
                 {/* (26 nov.) La rangée des pastilles n'existe que si elle porte quelque chose (lot, reçu, facture). */}
-                {((!cancelled && texteLotRangee(o)) || rc || (facturesAchat.factures && facturesAchat.factures[cleFacture('tx', o.transaction_id)])) ? <div className="vrm-buy-pastilles">
+                {((!cancelled && (texteLotRangee(o) || suivisLots.has(String(o.transaction_id)))) || rc || (facturesAchat.factures && facturesAchat.factures[cleFacture('tx', o.transaction_id)])) ? <div className="vrm-buy-pastilles">
                   {/* (22 nov., lot achats-lot) Un lot PROUVÉ par SA transaction, peut-être un lot (le titre), ou un achat DIVISÉ (ses N°) :
                       l'étiquette se touche et ouvre « Diviser cet achat » (un toucher). Jamais affirmé par le titre seul. */}
                   {!cancelled && (()=>{ const tl = texteLotRangee(o); if (!tl) return null; const l = lotDeRangee(o);
@@ -29587,6 +29693,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     const court = l.etat === 'divise' ? tr('lotachat.chipDivise', { n: l.n }) : l.etat === 'prouve' ? tr('lotachat.chipLot', { n: l.n }) : tr('lotachat.chipPeutEtre');
                     return <button type="button" className="vrm-lien-action vrm-buy-chip" data-achat-lot={l.etat} data-achat-lot-n={l.n != null ? String(l.n) : ''}
                       onClick={(e)=>{ e.stopPropagation(); setDiviserTx(String(o.transaction_id)); }} title={tl + ' · ' + libelleDiviser(o)} aria-label={tl + ' · ' + libelleDiviser(o)}>{court}</button>; })()}
+                  {/* (17 déc., lot lots-achetes) « Suivi du lot » : ce que ses articles ont rapporté sur le prix payé (src/lotsAchetes.js) ;
+                      la pastille se touche et ouvre la feuille du lot (un toucher). Le prix du lot n'est jamais divisé. */}
+                  {!cancelled && (()=>{ const r = suivisLots.get(String(o.transaction_id)); if (!r) return null; const sv = r.suivi;
+                    const court = sv.etat !== 'lu' || !Number.isSafeInteger(sv.prixC) ? tr('lotsuivi.chipSuivi') : sv.rembourse ? tr('lotsuivi.chipRembourse') : tr('lotsuivi.chip', { recu: montant(sv.recupereC / 100), prix: montant(sv.prixC / 100) });
+                    return <button type="button" className="vrm-lien-action vrm-buy-chip" data-achat-lot-suivi={sv.etat} data-lot-recupere={sv.etat === 'lu' ? String(sv.recupereC) : ''} data-lot-rembourse={sv.etat === 'lu' && sv.rembourse != null ? (sv.rembourse ? '1' : '0') : ''}
+                      onClick={(e)=>{ e.stopPropagation(); setLotSuiviTx(String(o.transaction_id)); }} aria-label={tr('lotsuivi.titre') + ' · ' + court}>{court}</button>; })()}
                   {rc && (
                     <span className="vrm-buy-facture">
                       <button type="button" className="vrm-lien-action vrm-buy-chip" data-achat-facture={rc._pdf || rc.pdfB64 ? 'pdf' : 'email'} data-achat-facture-tx={String(txRecuAchat(rc))}

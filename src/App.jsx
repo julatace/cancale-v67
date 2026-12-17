@@ -470,6 +470,7 @@ import './styles-reprise-ecrans.css'; // (11 nov.) le bandeau « Affiché avec �
 import './styles-achats-outils.css';
 import './styles-relier-tout.css';
 // ⟦→ ecrans/Comptabilite.jsx #31⟧
+import { lotDeLArticle } from "./lotsAchetes.js";   // (17 déc., lot lots-achetes) « Fait partie du lot … » dans la fiche
 import { articlesParAchat, delaisMiseEnLigne, dateReception, estLot as estLotAchat, nombreLot, totalARepartir, ecrituresRepartition, annulationRepartition, ecritureLienAchat, prixAchatCentimes, achatSansCout } from "./achatsSourcing.js";
 // ⟦→ ecrans/Comptabilite.jsx #32⟧
 // ⟦→ ecrans/Stats.jsx #4⟧
@@ -37024,7 +37025,14 @@ function AppCoeur() {
               if (c === 'autre') { fermer(); setGsOpen(false); poserCible({ type: 'vente', tx: String(pf.tx), depuisFiche: true }, redirigerOnglet('ventes', null, ONGLETS_DEPLACES).tab); setTab('ventes'); }
             } } : null;
           const lienF = p ? lienAchatDe(numF) : null;
-          const achatRelieFiche = lienF ? { tx: lienF.tx, recu: recuFicheDispo && recuFicheDispo.tx === lienF.tx ? !recuFicheDispo.aucun : undefined, onRecu: ouvrirRecuFiche, onDelier: () => delierAchatFiche(lienF) } : null;
+          // (17 déc., lot lots-achetes) Le LOT de l'achat relié (identité seulement : les articles reliés au même n° d'achat, l'achat déclaré lot,
+          // un titre « Lot … » de l'achat, le lien marqué lot) — « Fait partie du lot … », « Voir le lot » ouvre son suivi dans Achats.
+          const lotF = lienF ? (() => { try { const ach = lienF.e.buyFrom || {}; const decl = load('vrm_lots_declares', {}) || {};
+            const l = lotDeLArticle(lienF.e, { fiches: load('vinted_annonce_numeros', {}) || {}, saleOv: load('vinted_sale_overrides', {}) || {}, achatEstLot: !!decl[lienF.tx] || /^lot\b/i.test(String(ach.title || '').trim()) });
+            if (!l) return null;
+            return { tx: l.tx, texte: l.titre ? tr('lotsuivi.fiche.partie', { titre: l.titre.slice(0, 48) }) : tr('lotsuivi.fiche.partieSansTitre', { n: l.n }), voir: tr('lotsuivi.fiche.voir'),
+              onVoir: () => { try { window.__vrmLotAOuvrir = l.tx; } catch (_) {} fermer(); setTab('achats'); setTimeout(() => { try { window.dispatchEvent(new CustomEvent('vrm:lot-ouvrir', { detail: l.tx })); } catch (_) {} }, 400); } }; } catch (_) { return null; } })() : null;
+          const achatRelieFiche = lienF ? { tx: lienF.tx, recu: recuFicheDispo && recuFicheDispo.tx === lienF.tx ? !recuFicheDispo.aucun : undefined, onRecu: ouvrirRecuFiche, onDelier: () => delierAchatFiche(lienF), lot: lotF } : null;
           // (3 déc., lot gestes-partout) « Partout » : les annonces de CE N° (par identité) ; pas encore lu (`ex`) ⇒ les sites sont « pas lus ».
           // `enCours` : les lectures en plus pas encore arrivées (`ex`) ⇒ rien n'est dit « pas lu » (en cours n'est pas raté).
           const partoutFiche = p && rn && !p.double && !p.ancienNumero ? (() => { try { const r = partoutDe(numF, rn, ex); return { ...r, enCours: !ex }; } catch (_) { return null; } })() : null;

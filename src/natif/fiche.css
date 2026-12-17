@@ -295,3 +295,7 @@
   .gp-pourquoi { margin: -4px var(--n-marge) 12px; }
   .gp-pourquoi .n-pourquoi-texte p { margin: 0 0 6px; font: var(--n-t-second); color: var(--n-encre-2); }
 }
+/* (17 déc., lot lots-achetes) « Fait partie du lot … » sous l'achat relié : une phrase grise, « Voir le lot » à côté. */
+@layer vrm-natif {
+  .nf-lot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 0; font: var(--n-t-second); color: var(--n-encre-2); }
+}
