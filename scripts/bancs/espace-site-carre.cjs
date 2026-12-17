@@ -15,7 +15,7 @@
 //   K7 aucune attente qui reste : à « prêt », plus aucune case en lecture (une barre grise éternelle est un défaut) ;
 //   K9 chaque « — » dit sa raison sous « Pourquoi ? » (et rien quand tout est lu) ; K10 Favoris = le cœur du menu.
 //   (17 déc. soir, Ma journée pour modèle) K11 chiffre ≥ 40 px gras et net, libellé et unité plus petits en gris clair ≥ 4,5:1 ;
-//   K12 la même tuile d'icône de 28 px ; K13 une case à geste au plus ; K14 la ligne utile seulement quand elle est sue ;
+//   K12 la même tuile d'icône de 28 px ; K13 une case à geste au plus (plus claire, chiffre plus gras), K13b aucun contour ; K14 la ligne utile seulement quand elle est sue ;
 //   K15 la phrase du compte (« compte_essai · lu à 13:27 »).
 //  Scénarios : lu · grand (six chiffres) · passu (publications vieilles) · vide (aucun compte) · arrive (publication posée
 //  page ouverte) · lbc (l'espace Leboncoin).
@@ -109,7 +109,7 @@ const sonde = (pg) => pg.evaluate(() => {
       styles: (() => { const lum = (c) => { const m = String(c).match(/[\d.]+/g); const [r, gg, bb] = m.slice(0, 3).map((v) => { v = +v / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * gg + 0.0722 * bb; };
         const ratio = (a, c) => { const x1 = lum(a), y1 = lum(c); return Math.round(((Math.max(x1, y1) + 0.05) / (Math.min(x1, y1) + 0.05)) * 10) / 10; };
         const fond = getComputedStyle(b).backgroundColor, sn = getComputedStyle(n), sl = getComputedStyle(b.querySelector('.vrm-esc-libelle')), su = getComputedStyle(b.querySelector('.vrm-esc-unite'));
-        return { nT: parseFloat(sn.fontSize), nP: +sn.fontWeight, nR: ratio(sn.color, fond), lT: parseFloat(sl.fontSize), lR: ratio(sl.color, fond), uT: parseFloat(su.fontSize), uR: ratio(su.color, fond) }; })() }; });
+        const sb = getComputedStyle(b); return { contour: (sb.boxShadow !== 'none' ? sb.boxShadow : '') + (parseFloat(sb.borderTopWidth) || parseFloat(sb.borderLeftWidth) ? ' bord' : '') + (sb.outlineStyle !== 'none' && parseFloat(sb.outlineWidth) ? ' trait' : ''), fond, nT: parseFloat(sn.fontSize), nP: +sn.fontWeight, nR: ratio(sn.color, fond), lT: parseFloat(sl.fontSize), lR: ratio(sl.color, fond), uT: parseFloat(su.fontSize), uR: ratio(su.color, fond) }; })() }; });
   const lc = g.querySelector('[data-esc-compte]');
   const E = window.__esc || {};
   const cls = (E.shifts || []).filter((x) => !x.input && x.dans && E.vu != null && x.t >= E.vu - 1).reduce((a, x) => a + x.v, 0);
@@ -168,7 +168,10 @@ async function scenario(nav, nom, W, th) {
     `${T} K11 chiffre gros, gras et net ; libellé et unité plus petits, gris clair ≥ 4,5:1`, C.map((c) => c.cle + ':' + JSON.stringify(c.styles)));
   dit(C.every((c) => c.ic && c.ic[0] === 28 && c.ic[1] === 28), `${T} K12 la même tuile d’icône de 28 px partout`, C.map((c) => c.cle + ':' + c.ic));
   const actions = C.filter((c) => c.action).map((c) => c.cle);
-  dit(actions.length <= 1 && (s.action === undefined || actions[0] === s.action), `${T} K13 une case à geste au plus (${actions.join(',') || 'aucune'})`, actions);
+  const ca = C.find((c) => c.action), autres = C.filter((c) => !c.action);
+  dit(actions.length <= 1 && (s.action === undefined || actions[0] === s.action) && (!ca || (autres.every((c) => c.styles.fond !== ca.styles.fond) && ca.styles.nP > Math.max(...autres.map((c) => c.styles.nP)))),
+    `${T} K13 une case à geste au plus (${actions.join(',') || 'aucune'}), plus claire et son chiffre plus gras`, C.map((c) => c.cle + ':' + c.styles.fond + '/' + c.styles.nP));
+  dit(C.every((c) => !c.styles.contour), `${T} K13b aucun contour sur aucune case (« les contours moches »)`, C.filter((c) => c.styles.contour).map((c) => c.cle + ':' + c.styles.contour));
   const infos = Object.fromEntries(C.filter((c) => c.info).map((c) => [c.cle, c.info]));
   dit(JSON.stringify(infos) === JSON.stringify(s.info || {}), `${T} K14 la petite ligne utile, seulement quand elle est sue ${JSON.stringify(s.info || {})}`, infos);
   if (s.site === 'vinted') dit(!!x.compte && (s.compte ? x.compte.etat === 'un' && x.compte.texte.startsWith(s.compte) && /\d\d:\d\d$/.test(x.compte.texte) : x.compte.etat !== 'lecture'), `${T} K15 la phrase du compte « ${x.compte && x.compte.texte} »`, x.compte);
