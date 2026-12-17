@@ -3738,7 +3738,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 14 déc. : 5.649 = 5.648 + 5.646 + point des achats appris ; 5.648 = 5.647 + Orion lit toutes les annonces ; 5.646 = 5.645 + panneau sobre ; 5.645 = 5.643 + point des achats appris ; 5.647 = 5.643 + automatismes réparés (favoris, republication, offres, baisses, cadence, coupures, captures) ; 13 déc. : 5.643 = 5.642 + boîte Leboncoin, catégories par chemin ; 12 déc. : 5.642 = 5.635 + Leboncoin republié sans Vinted, « J'aime » Vestiaire dans la fenêtre de Vinted (refus 400 repris), brouillon qui attend sa mise en ligne sous l'écran (5.627 et 5.640 jamais servies) ; 5.635 = 5.634 + abonnement fini ⇒ plus d’action (5.628 jamais servie) ; 5.634 = 5.633 + écritures identiques sautées (données propres) ; 5.633 = 5.631 + panneau simple (`panneausimple`) ; 5.631 = 5.625 + moteur robuste (5.626 jamais servie) ; 5.625 = 5.624 + gris faible du panneau en clair = celui de l’app (#6E6E76, mode-clair) ; 5.624 = 5.622 + état des dates de versement (`datesetat`) ; 5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610) 
 ### Lignes de CLAUDE.md §9 déplacées le 17 déc. (dorment-retours-partage, CLAUDE.md > 60 Ko)
 
-- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/textes-audit-17dec)
 
 - **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
@@ -3822,3 +3821,13 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/favoris-app-17dec)
 
 - **17 déc. · Favoris dans l'app : tout voir (état, offre, 4 sites), filtres, « Tout sélectionner », feuille « Écrire » (offre jamais sous le plancher) ; 3 volets / feuille ; bornes inchangées** · `2026-12-17-favoris-automatismes.md` · geste : aucun.
+- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/sans-moderation-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/sans-moderation-17dec)
+
+- **17 déc. · Alerte « Vinted a modéré ce compte » RETIRÉE (`ALERTE_MODERATION=false`)** : ni ligne, ni notification, ni arrêt ; l'arrêt déjà posé se lève seul ; ext. 5.683 · `2026-12-17-sans-moderation.md` · geste : installer 5.683.0.
+- **17 déc. · Accueil personnalisé : Aujourd'hui range ses sites selon SES ventes des 90 jours (`ventesFaites`, comptes sélectionnés), sinon ses sites reliés ; ordre gardé sur l'appareil, lu avant le 1er rendu ; « Ordre des sites » à la main dans Réglages** (`src/accueilSites.js`) · `docs/passation/2026-12-17-accueil-perso.md` · geste : aucun.
+- **17 déc. · Notifications au choix : un interrupteur par événement ET par site (vente, offre ; colis à retirer, bordereau, paiement : Vinted seul, les autres sites « pas encore possible »), `push_prefs.sites` respecté par `sendPushToAll` (`api/_lib/notif-sites.js`)** · `docs/passation/2026-12-17-notifications-accueil.md` · geste : aucun.
+- **16 déc. · Compte Vinted Pro ⇒ « Bravo » ⇒ SIRET ⇒ registre officiel (API Recherche d'entreprises, sans clé) ⇒ Ma facture + URSSAF sur SON « C'est bien moi »** : champs vides seulement, régime jamais deviné (question + « Je ne sais pas »), 12,4 % suggéré (NAF commerce), cessée / nom différent ⇒ rien ; Vinted n'expose aucun SIRET mesuré (lu seulement s'il apparaît) · `2026-12-16-compte-pro-siret.md` · geste : aucun.

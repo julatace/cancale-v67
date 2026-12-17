@@ -24,7 +24,7 @@ import { Feuille, Bouton } from './natif/index.js';
 import { Pourquoi } from './natif/Actions.jsx';
 import { poserComptesFeuille } from './moderationFeuille.js';
 import { ArretModerationCompte } from './Discretion.jsx';
-import { SELECT_MODERATION, LIGNE_MODERATION_VU, alertesActives, evenementsDesLignes } from './moderationVinted.js';
+import { ALERTE_MODERATION, SELECT_MODERATION, LIGNE_MODERATION_VU, alertesActives, evenementsDesLignes } from './moderationVinted.js';
 import { tr, date as dateLoc, localeCourante, monnaie } from './i18n/index.js';
 import { republieeCandidates, lienRepubliee, numeroAReecrire, CLE_LIENS, CLE_REFUS } from './republieeDisparue.js';
 import { prefixeLike } from './motifLike.js';
@@ -87,7 +87,12 @@ const photoDeFiche = (f) => (f && (typeof f.photo === 'string' ? f.photo : (f.ph
 const insecable = (t) => String(t || '').replace(/ · /g, '\u00a0·\u00a0');
 const PHOTOS_VISIBLES = 6;
 
-export default function AlerteModeration({ comptes = [] }) {
+// 17 déc. (Julien : « Arrête la modération ça me soule ») : `ALERTE_MODERATION` faux ⇒ aucune carte, aucune lecture.
+export default function AlerteModeration(props) {
+  if (!ALERTE_MODERATION) return null;
+  return <AlerteModerationCarte {...props}/>;
+}
+function AlerteModerationCarte({ comptes = [] }) {
   const [rows, setRows] = React.useState(undefined);
   const [vu, setVu] = React.useState(() => load(LIGNE_MODERATION_VU, {}) || {});
   const [vendues, setVendues] = React.useState(null);

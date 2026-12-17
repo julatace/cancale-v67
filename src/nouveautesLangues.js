@@ -114,6 +114,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Venduta: vedi dove resta', 'La scheda dice il sito dove l’articolo è ancora online.'],
     de: ['Verkauft: du siehst, wo es bleibt', 'Die Karte nennt die Seite, auf der der Artikel noch online ist.'],
   },
+  'sans-moderation': {
+    en: ['No more “account moderated” alert', 'No message, no notification, the robot no longer stops for it.'],
+    es: ['Se acabó la alerta «cuenta moderada»', 'Ni mensaje ni notificación, el robot ya no se detiene por eso.'],
+    it: ['Basta avviso «account moderato»', 'Né messaggio né notifica, il robot non si ferma più per questo.'],
+    de: ['Kein Hinweis „Konto moderiert“ mehr', 'Keine Nachricht, keine Mitteilung, der Roboter hält dafür nicht mehr an.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.677.0';
+const CODE_VERSION = '5.683.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -8278,6 +8278,12 @@ function noterRestriction(uid, vu, maintenant = Date.now()) {
 // prix, offres automatiques — tout ce qui lit `lireFreinRepub`).
 // Exécuté par scripts/audit-alerte-moderation.cjs (le vrai fichier, dans un vm).
 // <moderation-regle>
+// ⚠️ 17 déc. (Julien : « Arrête la modération ça me soule c'est quoi ça ») : l'ALERTE « Vinted a modéré ce compte » est
+// RETIRÉE — ni événement rangé, ni ligne du robot, ni notification, ni arrêt des gestes ; un arrêt « moderation » déjà
+// posé est levé au démarrage de l'extension. Une annonce `is_hidden` reste l'état discret « masquée par Vinted » (comptée
+// chez lui, `annoncesPresentes`) ; captcha, pause 403/429, prudence et garde ne sont PAS de la modération : inchangés.
+// La règle ci-dessous reste (dormante) ; `audit-sans-moderation.cjs` exige `false`.
+const ALERTE_MODERATION = false;
 const MODERATION_LIGNE = 'moderation_vinted_';
 const MODERATION_MAX = 200;
 const MODERATION_JOURS = 90;
@@ -8497,10 +8503,11 @@ async function rangerModeration(uid, nouveaux, opts) {
     noterDiag(f.ajoutes.length ? 'moderation_alerte_rangee' : 'moderation_fermee');
     try { notifierApp({ type: 'maj', quoi: 'moderation', uid: String(uid) }); } catch (_) {}
   }
-  if (f.ajoutes.length) await signalerModeration(true);
+  // 17 déc. (Julien : « Arrête la modération ») : `ALERTE_MODERATION` faux ⇒ ni notification, ni arrêt.
+  if (ALERTE_MODERATION && f.ajoutes.length) await signalerModeration(true);
   // (12 nov., ajout validé) Une modération NEUVE lue sur ce compte ⇒ ses gestes automatiques
   // s'arrêtent jusqu'à SON « Reprendre » (le même arrêt que la vérification).
-  if (f.ajoutes.length) await poserArret(String(uid), 'moderation', 0);
+  if (ALERTE_MODERATION && f.ajoutes.length) await poserArret(String(uid), 'moderation', 0);
   return { ajoutes: f.ajoutes, ouverts: f.liste.filter((e) => !e.f && e.a).map((e) => e.a) };
 }
 // Le frein de 24 h posé sans refus (compte fermé par Vinted) : mêmes gestes arrêtés.
@@ -8527,6 +8534,9 @@ async function ventesReluesDepuis(uid, t) {
 function guetterDressing(uid, items, at) {
   const u = String(uid || '');
   if (!/^\d{1,20}$/.test(u)) return Promise.resolve(null);
+  // 17 déc. : l'alerte de modération est retirée — aucune comparaison, aucun événement rangé (l'annonce `is_hidden`
+  // reste « masquée par Vinted », état discret lu du dressing lui-même).
+  if (!ALERTE_MODERATION) return Promise.resolve(0);
   return unModerationALaFois(async () => {
     try {
       const etats = etatsDressingModeration(items);
@@ -8786,6 +8796,7 @@ async function masquesConnusJournalBase(uid, depuis) {
 }
 // Les annonces masquées PAR VINTED, encore masquées, du compte de L'ONGLET — pour l'Accueil du panneau (lecture VRM seule).
 async function moderationCarte(sender) {
+  if (!ALERTE_MODERATION) return { ok: true, uid: '', liste: [], revenues: [], retiree: true };   // 17 déc. : alerte retirée
   const o = await compteVintedDeLOnglet(sender);
   if (!o) return { ok: true, uid: '', liste: [], hors: true };
   const rows = await sbGet(`app_data?id=eq.${MODERATION_LIGNE}${o.uid}&select=e:data->e`);
@@ -8803,6 +8814,9 @@ function noterCompteModeration(uid, sorte, { raison = '', jusqua = null } = {}) 
   if (!/^\d{1,20}$/.test(u)) return Promise.resolve(null);
   return unModerationALaFois(async () => {
     try {
+      // 17 déc. : alerte retirée — aucun événement ; un compte FERMÉ par Vinted garde seulement le frein de 24 h
+      // (republication, baisses, offres auto : un compte fermé ne peut rien faire de toute façon).
+      if (!ALERTE_MODERATION) { if (sorte === 'banni') { await poserFreinCompte(u); } return null; }
       if (sorte === 'actif') return await rangerModeration(u, [], { compte: 'actif', at: Date.now() });
       const e = evenementCompteModeration(sorte, Date.now(), { raison, jusqua });
       if (!e) return null;
@@ -8815,6 +8829,7 @@ function noterCompteModeration(uid, sorte, { raison = '', jusqua = null } = {}) 
 // locale tient l'envoi tant qu'il n'a pas abouti (réessayé au prochain passage).
 async function signalerModeration(neuf) {
   try {
+    if (!ALERTE_MODERATION) { await chrome.storage.local.remove(MODERATION_A_SIGNALER); return false; }   // 17 déc. : plus aucune notification
     if (neuf) await chrome.storage.local.set({ [MODERATION_A_SIGNALER]: Date.now() });
     const en = Number((await chrome.storage.local.get(MODERATION_A_SIGNALER))[MODERATION_A_SIGNALER] || 0);
     if (!en) return false;
@@ -27112,6 +27127,7 @@ function poserArret(qui, quoi, statut) {
   return surDiscretion(async () => {
     const uid = await uidDeQui(qui);
     if (!ARRETS.includes(quoi)) return;
+    if (quoi === 'moderation' && !ALERTE_MODERATION) return;   // 17 déc. (Julien : « Arrête la modération ») : jamais d'arrêt « moderation »
     if (!uid || !/^\d{1,20}$/.test(String(uid))) { noterDiag('arret_compte_pas_su'); return; }
     const m = await lireLocal('vrmCaptcha');
     if (m[uid] && Number(m[uid].depuis) > 0) return;          // déjà arrêté : la première cause fait foi
@@ -27173,6 +27189,27 @@ function phraseArret(quoi) {
   if (quoi === 'tout') return 'Tout est arrêté : touche « Reprendre » dans VRM pour que les gestes automatiques repartent. Rien n’est parti.';
   return PHRASE_CAPTCHA;
 }
+// 17 déc. (Julien : « Arrête la modération ça me soule ») : un arrêt « moderation » posé par une version d'avant est LEVÉ
+// au démarrage du service worker — il n'a pas à toucher « Reprendre ». Seule cette cause est levée : captcha et
+// déconnexion restent posés (leurs propres levées).
+function leverArretsModeration() {
+  if (ALERTE_MODERATION) return Promise.resolve(0);
+  return surDiscretion(async () => {
+    const m = await lireLocal('vrmCaptcha');
+    const uids = Object.keys(m).filter((u) => m[u] && m[u].quoi === 'moderation');
+    if (!uids.length) return 0;
+    for (const u of uids) delete m[u];
+    try { await chrome.storage.local.set({ vrmCaptcha: m }); } catch (_) { return 0; }
+    noterDiag('arret_moderation_leve');
+    for (const u of uids) {
+      Promise.resolve().then(() => publierJaugeMaintenant(String(u))).catch(() => {});
+      try { notifierApp({ type: 'maj', quoi: 'discretion', uid: String(u), arret: null }); } catch (_) {}
+    }
+    try { await chrome.storage.local.remove(MODERATION_A_SIGNALER); } catch (_) {}
+    return uids.length;
+  });
+}
+try { leverArretsModeration().catch(() => {}); } catch (_) {}
 // 4. « TOUT ARRÊTER » (ajout validé) : un interrupteur pour TOUS les comptes. Trois sources,
 //    la plus RÉCENTE gagne : ce Chrome (`vrmToutArrete`, posé depuis l'app ou la carte du logo),
 //    les autres Chrome (champ `ta` de leurs lignes), et l'app (`vinted_discretion.tout`).
@@ -35130,8 +35167,8 @@ async function noteCompteDe(uid, { frais = false } = {}) {
   const c = memo[u];
   if (!frais && c && t >= Number(c.at) && t - Number(c.at) < NOTE_CACHE_MS && c.v) return c.v;
   let ev = null; try { ev = await carnetDe(u); } catch (_) { ev = null; }
-  let masquees = null;
-  try { const rows = await sbGet(`app_data?id=eq.${MODERATION_LIGNE}${u}&select=e:data->e`); if (Array.isArray(rows)) masquees = ((rows[0] && rows[0].e) || []).map(nettoyerModeration).filter((e) => e && e.s === 'masquee').map((e) => Number(e.t)); } catch (_) { masquees = null; }
+  let masquees = ALERTE_MODERATION ? null : [];   // 17 déc. : alerte de modération retirée ⇒ la note ne compte plus de « masquée par Vinted »
+  if (ALERTE_MODERATION) try { const rows = await sbGet(`app_data?id=eq.${MODERATION_LIGNE}${u}&select=e:data->e`); if (Array.isArray(rows)) masquees = ((rows[0] && rows[0].e) || []).map(nettoyerModeration).filter((e) => e && e.s === 'masquee').map((e) => Number(e.t)); } catch (_) { masquees = null; }
   let vues = null; try { const m = (await chrome.storage.local.get(COURBES_STORE))[COURBES_STORE] || {}; vues = snVuesTendance(m[u] && m[u].a, jourCourbe(t)); } catch (_) { vues = null; }
   const v = Object.assign(snNote({ ev, masquees, vues }, t), { at: t, vues: vues && vues.lu ? { avant: vues.avant, apres: vues.apres, n: vues.n } : null });
   memo[u] = { at: t, v };

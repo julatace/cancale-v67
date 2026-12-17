@@ -49,6 +49,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'montants-caches-pastille', date: '2026-12-17', titre: 'Montants cachés : c’est dit à l’écran', phrase: 'Les « ••• » ne sont plus pris pour un chargement ; un toucher les remontre.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pastille-montants]' },
   // (17 déc., aujourdhui-reel) La carte « Vendue sur » en tête d'Aujourd'hui dit où l'article est encore en ligne (avant : « 0 sur 1 »).
   { id: 'retrait-carte-ou', date: '2026-12-17', titre: 'Vendue : on voit où elle reste', phrase: 'La carte dit le site où l’article est encore en ligne.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-rpg-carte-reste]' },
+  // (17 déc., sans-moderation) docs/passation/2026-12-17-sans-moderation.md : l'alerte « Vinted a modéré ce compte » retirée (ext. 5.683.0).
+  { id: 'sans-moderation', date: '2026-12-17', titre: 'Plus d’alerte « compte modéré »', phrase: 'Ni message, ni notification, le robot ne s’arrête plus pour ça.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'achats-comptes-tot', date: '2026-12-17', titre: 'Achats : « Comptes » tout de suite', phrase: 'Le filtre des comptes se touche dès l’ouverture.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., retours-litiges) src/retoursLitigesCas.js, src/natif/ecrans/CasRetours.jsx : un cas par vente, tous sites, « À vérifier » visible

@@ -146,7 +146,10 @@ async function regle(R) {
 
 // ── E. LE VRAI background.js ─────────────────────────────────────────────────
 async function extension(src) {
-  if (!process.env.AUDIT_MUET) console.log('\nE · le vrai background.js (vm)');
+  // 17 déc. (Julien : « Arrête la modération ») : `ALERTE_MODERATION` est faux — audit-sans-moderation.cjs exige que rien
+  // ne parte. La mécanique, dormante, est jugée ici sur une copie où le drapeau est remis à vrai.
+  src = require('./_moderation-dormante.cjs').avecAlerteModeration(src);
+  if (!process.env.AUDIT_MUET) console.log('\nE · le vrai background.js (vm, drapeau remis à vrai)');
   const { faireFond } = require('./_fond-vm.cjs');
   const UID = '111';
   const dressing = (items) => ({ items, pagination: { total_entries: items.length, total_pages: 1, current_page: 1 } });
@@ -238,8 +241,8 @@ async function extension(src) {
 }
 
 // ── S. LA VRAIE ROUTE /api/push ───────────────────────────────────────────────
-async function serveur() {
-  if (!process.env.AUDIT_MUET) console.log('\nS · la route /api/push, action « moderation », exécutée');
+async function serveur(alerte = true) {
+  if (!process.env.AUDIT_MUET) console.log('\nS · la route /api/push, action « moderation », exécutée' + (alerte ? '' : ' — alerte retirée le 17 déc.'));
   const OWNER = '11111111-2222-3333-4444-555555555555';
   process.env.SUPABASE_URL = 'https://banc.supabase.test';
   process.env.SUPABASE_SERVICE_KEY = 'banc-cle-service';
@@ -281,6 +284,15 @@ async function serveur() {
     const SUB = ligne('push_subs', { subs: [{ endpoint: 'https://fcm.googleapis.com/fcm/send/banc', keys: { p256dh: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM', auth: 'tBHItJI5svbpez7KI4CCXg' } }], rev: 1 });
     const t = Date.now() - H;
     const MOD = ligne('moderation_vinted_111', { uid: '111', e: [{ k: `masquee:1000001:${t}`, s: 'masquee', t, a: '1000001', av: t - H }, { k: `disparue:1000002:${t}`, s: 'disparue', t, a: '1000002', av: t - H }] });
+    // 17 déc. (Julien : « Arrête la modération ») : drapeau faux ⇒ la route n'envoie RIEN (détail : audit-sans-moderation.cjs).
+    if (!alerte) {
+      await essaie('S0', async () => {
+        remettre([SUB, MOD], [compte(111, 'shop_a')]);
+        const r = await appel();
+        dit(r.st === 200 && pushes.length === 0 && !tables.app_data.lignes.some((x) => x.id === 'vrm_moderation_notifie'), 'S0 alerte retirée (17 déc.) : deux événements ⇒ aucune notification, rien réservé', JSON.stringify([r, pushes]));
+      });
+      return;
+    }
     await essaie('S1', async () => {
       remettre([SUB, MOD], [compte(111, 'shop_a')]);
       const r = await appel();
@@ -354,7 +366,7 @@ async function tout({ regleFichier = REGLE, src = BG, serveurAussi = true } = {}
   await regle(R);
   await extension(src);
   copie(src);
-  if (serveurAussi) { await serveur(); await journal(); }
+  if (serveurAussi) { await serveur(R.ALERTE_MODERATION !== false); await journal(); }
 }
 
 // ── --prouve : mutations + code d'avant ─────────────────────────────────────
