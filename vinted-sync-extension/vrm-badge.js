@@ -2198,6 +2198,13 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .vx6 .vu-seg button, .carte[data-grand] .vx6 .seg6 button { min-height: 44px; border: 0 !important; border-radius: 10px; background-color: transparent; box-shadow: none; color: var(--n-encre-2); font: 600 13px/18px var(--n-police); transition: transform 90ms ease-out; }
   .carte[data-grand] .vx6 .vu-seg button[aria-pressed="true"], .carte[data-grand] .vx6 .vu-seg button[aria-selected="true"], .carte[data-grand] .vx6 .seg6 button[aria-pressed="true"], .carte[data-grand] .vx6 .seg6 button[aria-selected="true"] {
     background-color: var(--n-carte) !important; color: var(--n-encre) !important; box-shadow: 0 1px 2px rgb(0 0 0 / .25) !important; }
+  /* 17 déc. (robot-accompagne) : « Le robot parle » = le segment de la maison (puces, la choisie à l'encre), 4 cases égales,
+     2 × 2 au téléphone ; puis les deux interrupteurs. Sélecteur plus fort que « .corps6 .vu-btn » (vrm-ui.js), qui effaçait la
+     choisie (les 4 cases au même gris). */
+  .carte[data-grand].carte .vx6 [data-robot-reglage].grp5 .seg6 { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px !important; padding: 0 !important; margin: 4px 0 8px; background: transparent !important; box-shadow: none !important; }
+  .carte[data-grand].carte .vx6 [data-robot-reglage].grp5 .seg6 button.vu-btn { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; margin: 0; padding: 0 10px !important; border: 0 !important; border-radius: 999px !important; background: var(--n-carte-2) !important; box-shadow: none !important; color: var(--n-encre-2) !important; font: 600 13px/16px var(--n-police) !important; }
+  .carte[data-grand].carte .vx6 [data-robot-reglage].grp5 .seg6 button.vu-btn[aria-pressed="true"] { background: var(--n-plein, var(--n-encre)) !important; color: var(--n-sur-plein, var(--n-carte)) !important; }
+  @media (max-width: 560px) { .carte[data-grand].carte .vx6 [data-robot-reglage].grp5 .seg6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   /* L'interrupteur : la forme de l'app (51 × 31 dans une cible de 44). Allumé = l'encre ; éteint = le creux. */
   .carte[data-grand] .sw7 { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 51px !important; height: 31px !important; margin: 6px 0; padding: 0; border: 0; border-radius: 16px;
     background: var(--n-gris-bord, var(--n-trait)); cursor: pointer; transition: background-color 160ms ease-out, transform 90ms ease-out; }

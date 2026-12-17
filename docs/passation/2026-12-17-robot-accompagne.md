@@ -1,0 +1,68 @@
+# 17 déc. 2026 — Le robot accompagne (extension 5.680.0)
+
+Branche `claude/robot-accompagne-17dec`. Demande de Julien : « Je veux que le robot parle plus, qu'il
+donne un peu plus d'infos, que tout soit beaucoup plus accompagné pour l'utilisateur », puis « de beaux
+interrupteurs… pas trop de texte, pouvoir tout contrôler soi-même ». Des mots et de l'interface
+seulement : **aucune requête Vinted nouvelle, aucun garde-fou touché** (plafonds, pauses, compte de
+l'onglet, une requête à la fois).
+
+## Inventaire : ce que le robot disait, et où il se taisait
+
+| moment | avant (5.676) | maintenant (5.680) |
+|---|---|---|
+| premier jour | rien dans l'extension (le guide vivait dans l'app) | Accueil : « Premiers pas », 4 étapes **LUES** (relié, site ouvert, une écriture acceptée ; la 4ᵉ = lien vers VRM), « × » pour de bon |
+| pas relié | « Pas relié à VRM : touche… » (une phrase longue) | « Pas relié à VRM » · Ensuite « Touche l’icône VRM, puis « Se connecter » » |
+| pause 429/403 | phrase de 11 mots, fait + geste mêlés | « En pause jusqu’à 14:05 · trop de requêtes » · Ensuite « Rien à faire : ça reprend seul » |
+| pause dans l'Accueil | **« tout va bien »** pendant une pause (la pause n'était lue que pour l'onglet vinted) | la pause est lue aussi pour l'Accueil (`site === ''`) |
+| captcha / vérification | dit | + Ensuite « Fais-la dans l’onglet vinted.fr, puis reviens » |
+| limite de l'heure / du jour | dit | + Ensuite « ça reprend seul » / « je reprends demain » |
+| favori en file | « Prochaine action : Message à un favori à 07:26 » (9 mots) | « Prochaine : Message à un favori à 07:26 » · Ensuite « Laisse le navigateur ouvert, je m’en occupe » |
+| tout arrêté | « Tout est arrêté : touche Reprendre » | « Tout est arrêté (ton choix) » · Ensuite « Touche « Reprendre » dans le panneau VRM » |
+| abonnement fini | **jamais dit** dans « Maintenant » | « Abonnement VRM fini : je n’agis plus » · Ensuite « Reprends-le : VRM → Paramètres → Abonnement » (lu dans la DERNIÈRE réponse de la base pour CE compte VRM, < 1 h ; sinon rien n'est dit) |
+| nouvelle version | bulle + bouton | + « Nouvelle version de l’extension prête » · Ensuite « Installe-la : VRM → Extension » |
+| pas su | « Ce que je fais : pas su » | + Ensuite « Ouvre l’onglet du site pour que je vérifie » ; Accueil sans réponse du fond ⇒ « pas su » + « Rouvre cette fenêtre dans un instant » (jamais « tout va bien ») |
+| tout va bien | « Rien en cours » | + Ensuite « Rien à faire : je veille sur tes onglets » |
+| déjà couvert, inchangé | onglet absent (« Pas ouvert » + Ouvrir), Leboncoin/Vestiaire pas lus (« Reste à capter »), limite du jour | — |
+
+## La règle
+
+- `src/robotJournal.js` : `rjGeste(m)` — chaque clé `m_*` de « Maintenant » a sa suite `g_*` (une table
+  `RJ_GESTES`) ; une clé inconnue ⇒ `null` (rien d'inventé). Recopiée dans `background.js`
+  (`GARDES_APP`, `node scripts/recopier-gardes-extension.cjs`), la même dans l'app.
+- Phrase ET suite ≤ 8 mots, variables remplies avec la sorte la plus longue, aucun mot vague
+  (bientôt, quelques, peut-être…), 5 langues (`src/i18n/langues/*/robotJournal.js`).
+- Où on la voit : la fiche du robot des pages (« Ensuite »), sa salutation, après un arrêt dit ;
+  l'Accueil (fenêtre et panneau) commence par le robot ; l'app (Mes comptes, `RobotMaintenant`) :
+  sous-titre « compte · suite ».
+
+## Les interrupteurs (Paramètres → Affichage → « Le robot parle »)
+
+Le choix Tout / Ventes, achats, messages / Seulement les ventes / Non reste ; dessous, deux
+interrupteurs iOS (`sw7`, le composant partagé du panneau) :
+- **Me dire quoi faire ensuite** (allumé par défaut, `vrmRobotSuite`) : après une pause, un arrêt, une limite.
+- **Me dire chaque action** (éteint par défaut, `vrmRobotActions`) : « Refusé : Republier · N° B7 »… —
+  le fond donne `aDireActions`, la page ne les dit que si l'interrupteur est allumé.
+Le segment « Le robot parle » est devenu un vrai segment iOS (creux, choisie en relief ; 2 × 2 au téléphone).
+
+## Preuves
+
+- `node scripts/audit-robot-journal.cjs` : 31 contrôles (J8 suites et longueur, J9 abonnement,
+  J10 Accueil, J11 premiers pas lus, J12 interrupteurs) ; `--prouve` : 10 mutations rouges ;
+  rouge sur origin/main (J2, J7, `rjGeste` absent).
+- Banc `scripts/bancs/robot-accompagne.cjs` (fenêtre 390, panneau 1512, robot des pages, réglages ;
+  sombre et clair ; `BANC_PARTIES`, `BANC_THEMES` pour le couper en morceaux) ; `robot-journal.cjs`
+  (R10 : la suite) ; `robot-maintenant-app.cjs` (A8 : sous-titre « compte · suite »).
+
+## Ce qui manque encore (dit honnêtement)
+
+- La progression d'une lecture (« encore N à lire ») : le fond ne la connaît pas, rien n'est inventé.
+- Les sous-étapes d'une republication dans le robot (elles restent dans la file d'actions).
+- Un « mauvais compte » explicite dans « Maintenant » : il reste dit par les refus
+  (« autre compte dans l’onglet », « aucun onglet du compte ») et « Deux comptes ouverts ».
+- Le lien « Ajoute tes autres sites » pointe sur `https://vrm.center/?tab=premierspas` (`LIEN_MES_SITES`,
+  `vrm-accueil.js`) en attendant « Mes sites » (branche `claude/brancher-sites-17dec`) : à changer
+  quand elle arrive.
+
+## Geste de Julien
+
+Installer l’extension **5.680.0** (remplacer le dossier, ⟳ dans chaque Chrome).

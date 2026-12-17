@@ -157,6 +157,33 @@ const ETATS = [
         await t.fermer();
       }
     }
+    // ── R les interrupteurs du robot (Paramètres → Affichage) : « Me dire quoi faire ensuite » (allumé), « Me dire chaque action » (éteint)
+    for (const theme of !PARTIES.includes('reglages') ? [] : (process.env.BANC_THEMES || 'sombre,clair').split(',')) {
+      const scheme = theme === 'sombre' ? 'dark' : 'light';
+      for (const V of [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390', largeur: 390, hauteur: 844, mobile: true }]) {
+        const T0 = Date.now(); const m = await monde(T0, theme, false);
+        const t = await P.ouvrir(nav, m, { largeur: V.largeur, hauteur: V.hauteur, mobile: !!V.mobile, scheme });
+        await t.montrer(); await t.pg.waitForTimeout(500);
+        const clic = (sel) => t.pg.evaluate((q) => { const r = document.getElementById('vrm-badge').shadowRoot; const b = [...r.querySelectorAll(q)].find((x) => x.getClientRects().length) || r.querySelector(q); if (b) b.click(); return !!b; }, sel);
+        await clic('[data-onglet-b="parametres"]'); await t.pg.waitForTimeout(500);
+        await clic('[data-par-sous-b="affichage"]'); await t.pg.waitForTimeout(500);
+        const lire = () => t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const sec = r.querySelector('[data-robot-reglage]'); if (!sec) return null; sec.scrollIntoView({ block: 'center' });
+          return [...sec.querySelectorAll('[data-robot-sw]')].map((b) => { const z = b.getBoundingClientRect(), l = b.closest('[data-robot-int]').getBoundingClientRect(); return { k: b.getAttribute('data-robot-sw'), on: b.getAttribute('aria-checked'), role: b.getAttribute('role'), nom: b.getAttribute('aria-label'), h: Math.round(l.height), w: Math.round(z.width), bh: Math.round(z.height) }; }); });
+        const a = await lire();
+        const seg = await t.pg.evaluate(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-robot-reglage] .seg6 button')].map((b) => [b.getAttribute('aria-pressed'), getComputedStyle(b).backgroundColor]));
+        const choisie = seg.filter((x) => x[0] === 'true'), autres = seg.filter((x) => x[0] !== 'true');
+        dit(choisie.length === 1 && autres.length === 3 && autres.every((x) => x[1] !== choisie[0][1]), `${theme} ${V.nom} · R « Le robot parle » : la case choisie se VOIT (fond différent des 3 autres)`, JSON.stringify(seg));
+        dit(Array.isArray(a) && a.length === 2 && a[0].k === 'vrmRobotSuite' && a[0].on === 'true' && a[1].k === 'vrmRobotActions' && a[1].on === 'false' && a.every((x) => x.role === 'switch' && x.nom && x.h >= 44), `${theme} ${V.nom} · R deux interrupteurs : « Me dire quoi faire ensuite » allumé, « Me dire chaque action » éteint, rangées ≥ 44 px`, JSON.stringify(a));
+        await t.pg.waitForTimeout(250); await photo(t.pg, `${V.nom}-${theme}-reglages-robot`, false);
+        await clic('[data-robot-sw="vrmRobotActions"]'); await t.pg.waitForTimeout(400);
+        const st = await m.f.ctx.chrome.storage.local.get('vrmRobotActions');
+        const b = await lire();
+        dit(st.vrmRobotActions === true && b && b[1].on === 'true', `${theme} ${V.nom} · R toucher « Me dire chaque action » ⇒ allumé, rangé (vrmRobotActions = true)`, JSON.stringify([st, b && b[1]]));
+        await photo(t.pg, `${V.nom}-${theme}-reglages-robot-actions`, false);
+        dit(t.erreurs.length === 0, `${theme} ${V.nom} · R aucune erreur de page`, t.erreurs.join(' | '));
+        await t.fermer();
+      }
+    }
     // ── P le robot des pages : vérification Vinted et limite du jour (fiche « Maintenant » + « Ensuite »)
     const LIREF = () => { const h = document.querySelector('vrm-robot'); const r = h && h.shadowRoot; if (!r) return null; const f = r.querySelector('[data-rj]');
       return { fiche: !!f && !f.hidden, cle: f ? f.getAttribute('data-rj-cle') : '', m: (r.querySelector('[data-rj-maintenant]') || {}).textContent || '', g: (r.querySelector('[data-rj-geste] span:last-child') || {}).textContent || '', parle: r.querySelector('[data-coin]').hasAttribute('data-parle') }; };

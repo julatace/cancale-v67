@@ -41,6 +41,7 @@ const MUTATIONS = {
   'geste-muet': ['const g = RJ_GESTES.find(([re]) => re.test(c));', 'const g = null;'],
   'abo-devine': ["return Date.now() - Number(lu.at || 0) < ABO_COUPE_GARDE_MS ? lu.v : null;", 'return true;'],
   'abo-autre-compte': ['lu.owner !== String(s.user_id) ||', ''],
+  'actions-muettes': ["aDireActions: ici === null ? [] : ici.filter((e) => e.k === 'action' &&", "aDireActions: ici === null ? [] : ici.filter((e) => false &&"],
   'premiers-sans-preuve': ["const lu = d && Number(d.total) > 0 ? true :", 'const lu = true ? true :', 'accueil'],
   'cle-sans-chiffre': ["/^[a-z][a-z0-9_]{1,40}$/.test(String(p.cle || ''))", "/^[a-z_]{2,40}$/.test(String(p.cle || ''))", 'src'],
 };
@@ -194,6 +195,17 @@ const journal = async (f) => { for (let i = 0; i < 30; i++) { const j = await f.
     dit(!/data-ac-premiers/.test(A.html(Object.assign({}, passu, { premiers: { vu: true } }), null, null)) && !/data-ac-premiers/.test(A.html(Object.assign({}, passu, { premiers: null }), null, null)), 'J11 rangé par « × » ou illisible ⇒ rien');
     const sansRobot = A.html(Object.assign({}, fait, { robot: null }), null, null);
     dit(/data-ac-robot="passu"/.test(sansRobot) && /Ce que je fais : pas su/.test(sansRobot) && !/tout va bien/.test(sansRobot), 'J11 robot pas lu ⇒ « Ce que je fais : pas su » (jamais « tout va bien »)'); }
+  console.log('J12 · « Me dire chaque action » : la liste vient du fond, la page décide (éteint par défaut)');
+  { const f = monter();
+    await f.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: UID, num: 'B7' }, async () => ({ ok: false, code: 'plafond', error: 'limite' }));
+    await journal(f);
+    const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
+    dit(r && Array.isArray(r.aDireActions) && r.aDireActions.length === 1 && /^Refusé : Republier · N° B7/.test(r.aDireActions[0].texte) && !r.aDire.some((x) => x.k === 'action'), 'J12 action finie ⇒ dans aDireActions (pour l’interrupteur), jamais dans aDire', r && { a: r.aDireActions, d: r.aDire });
+    const cap = fs.readFileSync(path.join(__dirname, '..', 'vinted-sync-extension', 'vrm-capte.js'), 'utf8');
+    dit(/let ditSuite = true, ditActions = false;/.test(cap) && /ditActions && Array\.isArray\(e\.aDireActions\)/.test(cap) && /vrmRobotActions === true/.test(cap), 'J12 la page ne dit les actions que si « Me dire chaque action » est allumé (éteint par défaut)');
+    const badge = fs.readFileSync(path.join(__dirname, '..', 'vinted-sync-extension', 'vrm-badge.js'), 'utf8');
+    dit(/data-robot-sw="\$\{k\}"|data-robot-sw=/.test(badge) && /class="sw7 sw7-b"[^`]*data-robot-sw/.test(badge) && /role="switch"[^`]*data-robot-sw|data-robot-sw[^`]*role="switch"/.test(badge), 'J12 deux interrupteurs iOS (sw7, role=switch) dans le panneau');
+  }
   console.log(ko ? `\n❌ robot-journal : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ robot-journal : ${ok} contrôles`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ J? ' + (e && e.stack || e)); process.exit(1); });
