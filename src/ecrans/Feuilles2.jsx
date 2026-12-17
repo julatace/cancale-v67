@@ -7,7 +7,7 @@ import { champsFacultatifs } from '../profilVendeur.js';
 import React from 'react';
 import { jourParis } from '../dateParis.js';
 // (28 nov.) « Relier à un achat » et « Prix minimum accepté » avant « Publier aussi sur… » (src/publier/AvantPublierHote.jsx).
-import { gesteVrm as gesteVrmAvant, emettreClesRelues as emettreAvant } from '../App.jsx';
+import { gesteVrm as gesteVrmAvant, emettreClesRelues as emettreAvant, save as saveApp, AUTH as AUTH_APP, withOwner as withOwnerApp, appelEbay as appelEbayApp, STUDIO_BASE as STUDIO_BASE_APP } from '../App.jsx';
 import { bleamDe as bleamDeAvant } from '../reglagesAutoLigne.js';
 const AvantPublierAnnonce = aLaDemande(() => import('../publier/AvantPublierHote.jsx'));
 import { Btn, C, DEMANDE_EBAY_PAIRE, signalerDemandeSite, FermeAuRetour, Icon, PhotoVinted, SUPABASE_URL, aLaDemande, askConfirm, cleNum, descriptionDeFaits, descriptionLbcDe, ebayTitre, familleArticle, lbcTitre, load, mpChoisi, prixAchatDe, sbAuth, toast, useEbayPaires, useExtVivante, vendActuel } from '../App.jsx';
@@ -19,6 +19,7 @@ import { tr } from '../i18n/index.js';
 
 // ⟦← App.jsx #1⟧   // (22 nov., ext. 5.436 `adistance`) « Mes comptes » : tes comptes à distance, ton ordinateur exécute   // (19 nov., demande H) LE seul endroit « Extension »   // (11 nov., ext. 5.350) « Vinted a masqué / fait disparaître / limite »
 const PublierAilleurs = aLaDemande(() => import('../PublierAilleurs.jsx'), true);
+const VendrePartout = aLaDemande(() => import('../vendrePartout/VendrePartout.jsx'), true);   // (17 déc.) « Vendre partout, 1 fiche » : chargée à la demande
 // ⟦← App.jsx #3⟧
 // ⟦→ ecrans/Feuilles.jsx #16⟧
 // ══════════════════════════════════════════════════════════════════════════════
@@ -94,6 +95,54 @@ function HotePublierAilleurs({ comptes, num, site, sitesVus, manquesLecture, lec
     onPublier={publier} onFermer={onFermer} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy"/>} Retour={FermeAuRetour}
     avant={paire ? <AvantPublierAnnonce itemId={String(paire.id)} prixC={(() => { const n = Number(paire.prix); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; })()}
       app={{ load, gesteVrm: gesteVrmAvant, askConfirm, emettreClesRelues: emettreAvant, bleamDe: bleamDeAvant }}/> : null}/>;
+}
+// ══════════════════════════════════════════════════════════════════════════════
+// « VENDRE PARTOUT, 1 FICHE » — L'HÔTE (17 déc., lot vendre-partout ; la feuille : src/vendrePartout/VendrePartout.jsx)
+// ══════════════════════════════════════════════════════════════════════════════
+// L'article de CE N° (source partagée `useEbayPaires`, par identité — jamais par ressemblance) devient la source de la fiche
+// « partout » : titre, description, marque, taille, état, prix (celui VU sur Vinted), prix mini, achat (`prixAchatDe`), photos.
+// `sur` : les sites qui portent DÉJÀ l'article (par identité, `sitesPrixDe`) ; un site pas relu ⇒ null (« pas su », rien ne part).
+// eBay : un brouillon de CE N° existe déjà ⇒ « en file » (le chemin eBay le refuserait de toute façon : un N°, un brouillon).
+function HoteVendrePartout({ comptes, num, sitesVus, manquesLecture, onUneAUne, onFermer }) {
+  const { paires, pret } = useEbayPaires(comptes);
+  const k = num ? cleNum(num) : '';
+  const paire = k && pret && Array.isArray(paires) ? (paires.find((p) => cleNum(p.num) === k) || null) : null;
+  const [ebayBr, setEbayBr] = React.useState(null);
+  React.useEffect(() => {
+    let vivant = true;
+    (async () => {
+      let v = null;
+      try { const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.ebay_brouillons&select=items:data->items`, { headers: sbAuth() });
+        if (r.ok) { const j = await r.json(); const it = Array.isArray(j) && j[0] ? j[0].items : null; const l = Array.isArray(it) ? it : Object.values(it || {});
+          v = l.some((b) => b && b.numero != null && cleNum(b.numero) === k && !(b.programme && b.programme.itemId) && !b.itemId); } } catch (_) { v = null; }
+      if (vivant) setEbayBr(v);
+    })();
+    return () => { vivant = false; };
+  }, [k]);
+  const sur = React.useMemo(() => {
+    const o = {};
+    // `sitesPrixDe` (src/prixPartout.js `sitesDuNumero`) : `sites` = [{ site, id }] EN LIGNE par identité ; `manques` = les sources
+    // non lues, par leur NOM (« Leboncoin », « Vestiaire », « eBay ») — un site non lu est « pas su », jamais « pas en ligne ».
+    const NOM = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
+    for (const s of ['leboncoin', 'vestiaire', 'ebay']) {
+      if (!Array.isArray(sitesVus) || (Array.isArray(manquesLecture) && manquesLecture.includes(NOM[s]))) { o[s] = null; continue; }
+      o[s] = sitesVus.some((x) => x && x.site === s);
+    }
+    return o;
+  }, [sitesVus, manquesLecture]);
+  const source = React.useMemo(() => {
+    if (!paire) return null;
+    const fiche = (load('vinted_annonce_numeros', {}) || {})[String(paire.id)] || {};
+    let achat = null; try { achat = prixAchatDe(fiche, load('vinted_buyprice_by_num', {}) || {}); } catch (_) { achat = null; }
+    const vv = Array.isArray(sitesVus) ? sitesVus.find((x) => x && x.site === 'vinted' && String(x.id) === String(paire.id) && Number(x.prix) > 0) : null;   // le prix VU sur CETTE annonce
+    const vu = vv ? Number(vv.prix) : Number(paire.prix);
+    return { numero: paire.num, titre: paire.title, description: paire.desc, marque: paire.marque, taille: paire.taille, etat: paire.etat,
+      prix: Number.isFinite(vu) && vu > 0 ? vu : null, min: paire.min, achat, photos: paire.photos, vinted: { id: paire.id, compte: paire.uid } };
+  }, [paire, sitesVus]);
+  const M = React.useMemo(() => ({ load, save: saveApp, emettreClesRelues: emettreAvant, cleNum, SUPABASE_URL, sbAuth, AUTH: AUTH_APP, withOwner: withOwnerApp, appelEbay: appelEbayApp, STUDIO_BASE: STUDIO_BASE_APP }), []);
+  if (!pret) return null;
+  if (!paire) return <VendrePartout M={M} source={{ numero: num }} sur={sur} onFermer={onFermer} onUneAUne={onUneAUne}/>;
+  return <VendrePartout key={String(paire.id)} M={M} source={source} sur={sur} ebayBrouillon={ebayBr} onFermer={onFermer} onUneAUne={onUneAUne}/>;
 }
 // ⟦← App.jsx #4⟧
 // ⟦→ ecrans/Stock.jsx #8⟧
@@ -188,4 +237,4 @@ function BackupModal({catalog,sales,garageGrid,blockedCells,onClose,onImport}) {
     </ModaleAccessible>
   );
 }
-export { BackupModal, HotePublierAilleurs };
+export { BackupModal, HotePublierAilleurs, HoteVendrePartout };

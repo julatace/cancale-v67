@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.688.0';
+const CODE_VERSION = '5.689.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -33262,6 +33262,19 @@ async function faEnLigneTick(ligne) {
   try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
   return { site: 'vinted', enLigne: !!(rp && rp.accepte === true) };
 }
+// 5.689.0 (`partoutfiche`, 17 déc., lot vendre-partout) : la fiche d'une tâche de la file « publier aussi » est celle d'un article
+// EN ATTENTE (`vrm_fiches_neuves`), ou — nouveau — la fiche « partout » d'un article DÉJÀ en ligne (`vrm_partout_fiches`, écrite
+// sur SON toucher depuis la fiche de l'article : src/vendrePartout/regle.js). Une fiche « partout » n'est prise que sous SON
+// identifiant (`vp…`), avec son origine, jamais retirée ; le reste du chemin est inchangé (N° comparé, vendue ⇒ annulée, plancher,
+// compte de l'onglet, une à la fois, « en ligne » seulement VU).
+function fichePourFile(main, id) {
+  const k = String(id || '');
+  const a = main && main.vrm_fiches_neuves && main.vrm_fiches_neuves[k];
+  if (a) return a;
+  if (!/^vp[a-z0-9]{4,30}$/.test(k)) return null;
+  const b = main && main.vrm_partout_fiches && main.vrm_partout_fiches[k];
+  return b && typeof b === 'object' && b.origine === 'partout' && !b.retireeAt ? b : null;
+}
 async function aussiFileTickUn() {
   const moi = await relaisSessionOwner();
   if (!moi) return { saute: 'session' };
@@ -33284,7 +33297,7 @@ async function aussiFileTickUn() {
   // VENDUE ENTRE-TEMPS ? (preuves seulement : une lecture ratée ⇒ rien ne part, rien n'est annulé)
   const pr = await lireVentesProuvees();
   if (pr.echec) return { saute: 'preuve' };
-  const main = await lireMain(['vrm_fiches_neuves', 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_agent_publier', 'vrm_correspondances', RP_LISTE_CLE, 'vrm_publier_reglages']);
+  const main = await lireMain(['vrm_fiches_neuves', 'vrm_partout_fiches', 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_agent_publier', 'vrm_correspondances', RP_LISTE_CLE, 'vrm_publier_reglages']);
   if (main === null) return { lu: false };
   // 5.656 (`publierpret`) : la fiche VUE partout (ce que le panneau a préparé compris) ; pas sue ⇒ rien ne part.
   { const eff = await fichesEffectivesExt(main.vrm_fiches_neuves || {}); if (eff === null) return { lu: false }; main.vrm_fiches_neuves = eff; }
@@ -33305,7 +33318,7 @@ async function aussiFileTickUn() {
     const c = await compteUniqueOnglets(site);
     if (!c.ok) continue;
     if (p.job.compte && String(p.job.compte) !== String(c.compte)) continue;
-    const fiche = (main.vrm_fiches_neuves || {})[p.job.brouillon];
+    const fiche = fichePourFile(main, p.job.brouillon);
     if (!fiche || fiche.retireeAt || cleNum(fiche.numero) !== cleNum(p.job.numero)) {
       await faEcrire(p.cle, (x) => Object.assign(x, { etat: 'arrete', code: 'brouillon', raison: 'l’article n’est plus « en attente » (ou son N° a changé) — rien n’est parti', maj: Date.now() }));
       continue;

@@ -240,6 +240,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Account limitato: detto nella Home', 'Fino a quando, e cosa fa VRM nel frattempo.'],
     de: ['Eingeschränktes Konto: auf der Startseite', 'Bis wann, und was VRM in der Zeit tut.'],
   },
+  'vendre-partout': {
+    en: ['Sell everywhere from the item sheet', 'Leboncoin, Vestiaire, eBay: what’s missing, then one tap.'],
+    es: ['Vender en todas partes desde la ficha', 'Leboncoin, Vestiaire, eBay: lo que falta, luego un toque.'],
+    it: ['Vendi ovunque dalla scheda', 'Leboncoin, Vestiaire, eBay: cosa manca, poi un tocco.'],
+    de: ['Überall verkaufen aus dem Artikelblatt', 'Leboncoin, Vestiaire, eBay: was fehlt, dann ein Tippen.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
