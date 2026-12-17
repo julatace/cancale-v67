@@ -151,6 +151,7 @@ const clic = async (pg, sel) => { const l = pg.locator(sel).first(); await l.scr
 const ls = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }, k);
 const pleinsVus = (pg, F) => pg.$$eval(`${F} [data-n-variante="plein"], ${F} .vrm-b-primaire`, (l) => l.filter((x) => !x.closest('[hidden]') && !x.closest('details:not([open])') && x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 40)));
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+let compris = false;
 const ouvrir = async (pg, id) => {
   await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
   const g = `[data-ad-gestes="vinted#${id}"]`;
@@ -159,6 +160,11 @@ const ouvrir = async (pg, id) => {
   // La copie gardée de l'écran s'affiche d'abord (« Dernière copie de cet écran… ») : on attend la lecture fraîche.
   await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000);
   await pg.waitForTimeout(800);
+  if (compris) for (let k = 0; k < 12; k++) {   // l'explication « Ton N° te suit » s'ouvre une fois, un peu après l'écran
+    const c = pg.locator('button', { hasText: /^\s*Compris\s*$/ }).filter({ visible: true }).first();
+    if (await c.count()) { await c.click().catch(() => {}); await pg.waitForTimeout(700); break; }
+    await pg.waitForTimeout(500);
+  }
   const coche = `[data-tt-ligne*="${id}"] input.n-tt-coche`;
   // (14 déc.) Le tableau se dessine APRÈS la barre (« Choisir une action ») : on attend la rangée de CET article (ou ses gestes).
   await pg.waitForSelector(`${g}, ${coche}`, { timeout: 20000 }).catch(() => {});
@@ -224,7 +230,7 @@ const ouvrir = async (pg, id) => {
       if (process.env.VUES && !process.env.VUES.split(',').includes(T.replace(' ', '-'))) continue;
       const tel = vp.width < 600, video = tel && !sombre ? path.join(SHOTS, 'video') : null;
       const cap = (x) => path.join(SHOTS, `republier-main-${vp.width}-${sombre ? 'sombre' : 'clair'}-${x}.png`);
-      etat.phase = 1; etat.ecrites = new Map(); etat.marqueId = null; etat.posts = [];
+      etat.phase = 1; etat.ecrites = new Map(); etat.marqueId = null; etat.posts = []; compris = false;
       console.log('── ' + T);
       const { ctx, pg, errs } = await contexte(b, vp, sombre, video);
       try {
@@ -295,7 +301,11 @@ const ouvrir = async (pg, id) => {
         // L'ancienne est encore en ligne (la suppression attend l'extension) : la feuille se rouvre depuis Annonces.
         // Une NOUVELLE visite (la mémoire de session des lectures est vidée, comme à la prochaine ouverture de l'app).
         await pg.evaluate(() => { try { sessionStorage.clear(); } catch (_) {} });
+        // (17 déc.) La nouvelle reconnue par sa marque, VRM l'explique UNE fois (« Ton N° te suit », src/reconnu/Explication.jsx,
+        // feuille par-dessus l'écran) : comme lui, « Compris » d'abord — sinon le toucher sur la rangée tombe sur la feuille.
+        compris = true;
         const F2 = await ouvrir(pg, 9210);
+        dit(!!F2, `P6 ${T} la feuille se rouvre sur l’article (après « Compris » de l’explication)`);
         const lien = F2 ? await attendre(pg, (f) => { const fin = document.querySelector(`${f} [data-main-aller="fini"]`); if (fin && document.querySelector(f).getAttribute('data-main-etape') !== 'fini') fin.click(); const x = document.querySelector(`${f} [data-rgm-par-marque]`); return x ? x.getAttribute('data-rgm-par-marque') : null; }, 20000, F2) : null;
         const s2 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210']);
         if (process.env.DEBUG_RM) console.log('    DBG ' + JSON.stringify(await pg.evaluate(() => window.__rmDebug || null)).slice(0, 600));
