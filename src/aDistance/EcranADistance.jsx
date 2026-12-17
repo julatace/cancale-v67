@@ -57,6 +57,9 @@ import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
 import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
 import { sourcesComptes, kopsSeul, infosOutil, etiquetteOutil, lignesOutilPosees } from '../comptesKopsSeul.js';   // (11 déc., ext. 5.619) « Kops · achats »
+import { groupesParSite, sousCompte } from './comptesParSite.js';   // (17 déc., sites-suite) un groupe par site
+import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
+import { nomMarqueSite } from '../plateformes/MarqueSite.jsx';
 import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comptes-exclus.js';   // (9 déc., v4 30) « dans les totaux » des autres sites
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
@@ -610,7 +613,9 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   }).length);
   // Publié seulement quand TOUTES les sources sont lues (pas su ⇒ rien de publié, jamais un total partiel).
   const toutLu = Array.isArray(comptesVinted) && autres !== undefined && autres != null && ['leboncoin', 'vestiaire', 'ebay'].every((k) => Array.isArray(autres[k])) && Array.isArray(ajoutes) && Array.isArray(comptesTiers);
-  React.useEffect(() => { if (toutLu && AUTH.user) publierNombreComptes(AUTH.user.id, nListe); }, [toutLu, nListe]);
+  // (17 déc., sites-suite) + le nombre de SITES qui portent ces comptes (la barre latérale : « 5 comptes · 3 sites »).
+  const nSitesListe = new Set(toutes.map((r) => r.site).filter((x) => ['vinted', 'leboncoin', 'ebay', 'vestiaire'].includes(x))).size;
+  React.useEffect(() => { if (toutLu && AUTH.user) publierNombreComptes(AUTH.user.id, nListe, undefined, nSitesListe); }, [toutLu, nListe, nSitesListe]);
   // (13 déc., constat 35) Un compte demandé par un autre écran (le chevron d'un compte du Mode ordinateur allumé) : sa page
   // s'ouvre dès que la liste Vinted est lue ; absent de la liste ⇒ rien, l'écran reste sur sa liste.
   React.useEffect(() => { const c = servirDemandeCompte(comptes, Array.isArray(comptesVinted)); if (c) setOuvert(c); }, [comptesVinted]);
@@ -751,7 +756,10 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
     const nom = (c && (c.nom || c.id)) || r.nom || r.id || '—';
     const achats = r.site === 'vinted' && roleCompte(load(CLE_ROLES_COMPTES, {}), r.id) === 'achats';
-    const sous = r.statut !== 'connecte' ? null : achats ? tr('v4.comptes.achats') : r.site === 'vinted' ? (c && c.luSu && c.lu ? tr('adist.miroir.lu', { age: ilYa(c.lu, maintenant) }) : '') : (NOMS_SITES[r.site] || 'eBay');
+    // (17 déc., sites-suite) Sous le pseudo : son état en une ligne (lu il y a…, ou « connexion eBay ») — plus le nom du site, que
+    // le titre du groupe dit déjà (src/aDistance/comptesParSite.js `sousCompte`).
+    const sc = r.statut !== 'connecte' ? '' : sousCompte({ site: r.site, lu: c && c.luSu ? c.lu : null, achats });
+    const sous = r.statut !== 'connecte' ? null : sc === 'achats' ? tr('v4.comptes.achats') : sc === 'lu' ? tr('adist.miroir.lu', { age: ilYa(c.lu, maintenant) }) : sc === 'ebay' ? tr('mc.ebay') : '';
     const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site}><AvatarCompte compte={{ uid: r.id, login: nom, site: r.site }} taille={28}/></span>;
     const ouvrir = () => (c ? setOuvert(c) : r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r));
     // (12 déc., une-verite) La liste unique garde ce que l'ancienne liste d'« À distance » savait : la coche quand l'extension
@@ -773,37 +781,41 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     // (12 déc., décision de Julien) Un toucher de la rangée OUVRE le compte ; l'interrupteur à droite, seul, le compte ou non
     // « dans mes chiffres » (un toucher de la rangée ne le change jamais). « Ouvrir » reste aussi derrière le balayage.
     return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousE || sous || ''} onClick={ouvrir} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
-      interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('uv.comptes.totaux', { nom }), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
+      interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('mc.totaux.aria', { nom }), etiquette: tr('mc.totaux'), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
   };
+  // ⚠️ (17 déc., sites-suite — audit S1.5) UN GROUPE PAR SITE, ordre fixe (Vinted, Leboncoin, eBay, Vestiaire) : le titre du groupe est
+  // le site, chaque compte son pseudo, son état et l'interrupteur « Dans les totaux » (src/aDistance/comptesParSite.js). Un site choisi
+  // (« Où vends-tu ? ») sans compte garde sa place : « Pas relié · Relier » (vers Mes sites). Les comptes d'achat vus seulement par un
+  // outil (Kops, VTools) et ceux vus dans les mails gardent leurs groupes à eux, dessous.
   const groupesComptesV4 = () => {
-    if (comptesVinted === undefined) return <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-v4-comptes': 'vinted' }}><Attente forme="rangees" n={3}/></Groupe>;
-    const tousVinted = toutes.filter((r) => r.site === 'vinted'), autresS = toutes.filter((r) => r.site !== 'vinted');
-    // (11 déc., revue) Un compte d'achat vu SEULEMENT par Kops n'est pas un compte de vente : son propre groupe, hors
-    // « Vinted · dans les totaux » (il n'est pas dans `vinted_accounts`, donc dans aucun total ; aucun interrupteur).
-    const achatOutil = tousVinted.filter((r) => kopsSeulDe(r)), vinted = tousVinted.filter((r) => !kopsSeulDe(r));
+    if (comptesVinted === undefined) return <Groupe titre={nomMarqueSite('vinted')} attrs={{ 'data-v4-comptes': 'vinted' }}><Attente forme="rangees" n={3}/></Groupe>;
+    const achatOutil = toutes.filter((r) => r.site === 'vinted' && kopsSeulDe(r));
+    const vente = toutes.filter((r) => !(r.site === 'vinted' && kopsSeulDe(r)));
     const outils = outilsDe(achatOutil);
-    // (10 déc., VRM eBay seul — banc ebay-seul E1) Aucun compte Vinted, des comptes d'autres sites, tout LU : pas de groupe « Vinted ·
-    // dans les totaux » vide (on ne parle pas de Vinted à un vendeur eBay seul) ; « + Relier un compte » reste en haut.
-    const sansVinted = !vinted.length && autresS.length > 0 && !achatOutil.length && ajoutes !== null;
+    const plateformes = (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null;
+    const groupes = groupesParSite(vente, plateformes);
+    const allerMesSites = () => { if (onNav) { try { onNav('messites'); } catch (_) {} } };
     return <>
-      {/* (16 déc., onboarding) AUCUN compte du tout : « Vinted · dans les totaux » ne veut rien dire à qui n'a rien relié —
-          le vide parle seul, sans titre de groupe. */}
-      {sansVinted ? null : <Groupe titre={!toutes.length && ajoutes !== null ? undefined : tr('v4.comptes.vinted')} attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vinted' }}>
-        {vinted.length ? vinted.map(ligneCompteV4) : !toutes.length && ajoutes !== null ? (
-          <div className="n-aj-vide" data-adist-comptes-vide="" data-aj-vide="">
-            <IllustrationVide/>
-            <p className="n-aj-vide-titre">{tr('aj.vide.titre')}</p>
-          </div>) : <Rangee titre={tr('aj.vide.titre')}/>}
-        {ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
-        {/* (12 déc., une-verite) La légende des étiquettes, sous « Pourquoi ? », comme dans l'ancienne liste d'« À distance ». */}
-        {vinted.length ? <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p>{raisonsKs(vinted)}</Pourquoi> : null}
-      </Groupe>}
+      {/* (16 déc., onboarding) AUCUN compte du tout : le vide parle seul, sans titre de groupe. */}
+      {!toutes.length && ajoutes !== null ? <Groupe attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vide' }}>
+        <div className="n-aj-vide" data-adist-comptes-vide="" data-aj-vide="">
+          <IllustrationVide/>
+          <p className="n-aj-vide-titre">{tr('aj.vide.titre')}</p>
+        </div>
+        {groupes.filter((x) => x.vide).length ? <Rangee titre={tr('ms.titre')} sousTitre={tr('ms.vide.tous')} fin="chevron" onClick={allerMesSites} attrs={{ 'data-mc-vers-mes-sites': '' }}/> : null}
+      </Groupe> : groupes.map((x, k) => (
+        <Groupe key={x.site} titre={x.site === 'autre' ? tr('v4.comptes.autres') : nomMarqueSite(x.site)} attrs={{ 'data-adist-groupe': k === 0 ? 'comptes' : undefined, 'data-v4-comptes': x.site, 'data-mc-site': x.site, 'data-mc-n': String(x.lignes.length) }}>
+          {x.vide ? <Rangee titre={tr('ms.e.pasrelie')} valeur={tr('ms.g.relier')} fin="chevron" onClick={allerMesSites} attrs={{ 'data-mc-vide': x.site }}/> : x.lignes.map(ligneCompteV4)}
+          {k === 0 && ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
+        </Groupe>
+      ))}
+      {/* La légende des étiquettes et la raison de l'interrupteur : UNE fois, sous les groupes. */}
+      {vente.length ? <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('mc.totaux.pourquoi')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p>{raisonsKs(vente)}</Pourquoi> : null}
       <GroupeVusParMails liste={mails.liste} lignes={mails.lignes} onOuvrir={setCompteMail}/>
       {achatOutil.length ? <Groupe titre={tr('kseul.groupe', { outil: outils.map(nomOutil).join(' · ') })} attrs={{ 'data-v4-comptes': 'achat-outil' }}>
         {achatOutil.map(ligneCompteV4)}
         {pourquoiKopsSeul(achatOutil)}
       </Groupe> : null}
-      {autresS.length ? <Groupe titre={tr('v4.comptes.autres')} attrs={{ 'data-v4-comptes': 'autres' }}>{autresS.map(ligneCompteV4)}</Groupe> : null}
     </>;
   };
   const liste = g[seg] || [];

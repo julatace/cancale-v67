@@ -1,6 +1,6 @@
 // fr · « Brancher VRM » : un seul parcours, un seul état (1er déc., lot brancher-vrm) — src/brancher/, docs/passation/2026-12-01-brancher-vrm.md
 export default {
-  "br.titre": "Brancher VRM",
+  "br.titre": "Extension",
   "br.details": "Détails",
   "br.e.pret": "Prêt",
   "br.pas.installer": "Extension",

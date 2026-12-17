@@ -6,7 +6,7 @@ export default {
   "ebc.muet.detail": "{comptes} · last read {quand}. Tap to retry.",
   "ebc.muet.jamais": "{comptes} · no successful read. Tap to retry.",
   "ebc.enCours": "Reading eBay…",
-  "ebc.pourquoi": "While eBay refuses the connection, VRM sees none of your eBay sales, messages or offers. It happens when the eBay password changes or VRM's access is removed. Reconnecting takes a minute: Settings → Platforms → eBay accounts → \"Connect\", with the same account.",
+  "ebc.pourquoi": "While eBay refuses the connection, VRM sees none of your eBay sales, messages or offers. It happens when the eBay password changes or VRM's access is removed. Reconnecting takes a minute: Settings → My sites → eBay accounts → \"Connect\", with the same account.",
   "ebf.titre": "My eBay watchlist",
   "ebf.aide": "The items you watch on eBay, read just now. Nothing is bought from here.",
   "ebf.vide": "No watched item on this eBay account.",

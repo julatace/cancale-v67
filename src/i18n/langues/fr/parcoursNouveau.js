@@ -30,7 +30,7 @@ export default {
   "pn.bienvenue.compte": "Ton compte est créé : ce que VRM range est à toi seul.",
 
   "pn.plateformes.titre": "Où vends-tu ?",
-  "pn.plateformes.phrase": "VRM ne montre que tes sites. Tu pourras changer dans Paramètres → Plateformes → Sites affichés.",
+  "pn.plateformes.phrase": "VRM ne montre que tes sites. Tu pourras changer dans Paramètres → Mes sites → Sites affichés.",
   "pn.plateformes.aucun": "Choisis au moins un site.",
   "pn.plateformes.pasEcrit": "Pas enregistré : réessaie dans un instant.",
 
@@ -56,7 +56,7 @@ export default {
   "pn.comptes.phrase": "Ouvre chaque site une fois, connecté, avec l’extension : VRM lit tes annonces et tes ventes.",
   "pn.comptes.ouvrir": "Ouvrir {site}",
   "pn.comptes.ebay": "Relier eBay",
-  "pn.comptes.ebayChemin": "Paramètres → Plateformes → Comptes eBay",
+  "pn.comptes.ebayChemin": "Paramètres → Mes sites → Comptes eBay",
   "pn.comptes.fait": "Lu ✓",
   "pn.comptes.afaire": "Pas encore lu",
   "pn.comptes.vu": "Compte vu, lecture en cours",

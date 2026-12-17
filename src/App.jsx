@@ -505,6 +505,7 @@ import "./stats-vitrine.css";
 import {appelerFavorisDirect} from './favorisTransport.js';
 // ⟦→ ecrans/Comptabilite.jsx #37⟧
 import React, { useState, useMemo, useEffect, useRef, Suspense } from "react";
+import { lireTotalComptes, phraseComptesLaterale, EVT_COMPTES_TOTAL } from './aDistance/comptesTotal.js';   // (17 déc., sites-suite) « 5 comptes · 3 sites »
 import { poseEgale } from "./poseEgale.js";
 // (15 nov., chantier « ouverture ») JAMAIS `React.lazy` nu : un morceau qui rate (une mise en ligne entre-temps)
 // rendait « Cet écran a un souci » ou `undefined … default`. `lazySur` le relance, puis recharge proprement vers la
@@ -18849,7 +18850,11 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   useProfilVendeur(); useEcransVusTick();
   const abo = useAbonnementLu();
   // (22 nov. soir, maquettes de Julien) Sous le nom : « 3 comptes Vinted · Pro » — le nombre LU de comptes Vinted, l'offre lue ; pas su ⇒ « Paramètres ».
-  const sousCompte = [Number.isInteger(nComptes) && nComptes > 0 ? tr('lat.comptes', { n: nComptes }) : '', abo && abo.plan === 'pro' ? 'Pro' : abo && abo.plan === 'solo' ? 'Solo' : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
+  // (17 déc., sites-suite) Tous ses sites : « 5 comptes · 3 sites », le total publié par « Mes comptes » (src/aDistance/comptesTotal.js) ;
+  // pas encore publié sur cet appareil ⇒ le nombre de comptes Vinted lu, dit comme tel.
+  const [totalComptes, setTotalComptes] = React.useState(() => lireTotalComptes(AUTH.user && AUTH.user.id));
+  React.useEffect(() => { const f = () => setTotalComptes(lireTotalComptes(AUTH.user && AUTH.user.id)); window.addEventListener(EVT_COMPTES_TOTAL, f); window.addEventListener('storage', f); return () => { window.removeEventListener(EVT_COMPTES_TOTAL, f); window.removeEventListener('storage', f); }; }, []);
+  const sousCompte = [phraseComptesLaterale(totalComptes, nComptes, tr), abo && abo.plan === 'pro' ? 'Pro' : abo && abo.plan === 'solo' ? 'Solo' : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
   const uid = (AUTH.user && AUTH.user.id) || '';
   const mail = String((AUTH.user && AUTH.user.email) || '').trim();
   // (13 déc., vidéo de Julien : le Menu disait le nom de la FACTURE — la raison sociale — et Paramètres « Julien ») Un seul nom de

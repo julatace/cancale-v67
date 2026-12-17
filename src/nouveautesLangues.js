@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'comptes-par-site': {
+    en: ['My accounts, sorted by site', 'Leboncoin and Vestiaire get their figures, like eBay.'],
+    es: ['Mis cuentas, por sitio', 'Leboncoin y Vestiaire tienen sus cifras, como eBay.'],
+    it: ['I miei account, per sito', 'Leboncoin e Vestiaire hanno le loro cifre, come eBay.'],
+    de: ['Meine Konten, nach Seite', 'Leboncoin und Vestiaire mit eigenen Zahlen, wie eBay.'],
+  },
   'mes-sites': {
     en: ['My sites: connect each one', 'One site, one status, one step.'],
     es: ['Mis sitios: conecta cada uno', 'Un sitio, un estado, un gesto.'],

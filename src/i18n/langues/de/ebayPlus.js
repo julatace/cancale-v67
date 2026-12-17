@@ -5,7 +5,7 @@ export default {
   "eplus.reessayer": "Erneut versuchen",
   "eplus.envoi": "Wird an eBay gesendet…",
   "eplus.scope.titre": "eBay neu verbinden",
-  "eplus.scope.sous": "Einstellungen → Plattformen → eBay-Konten → Neu verbinden: eBay fragt nach dieser Berechtigung.",
+  "eplus.scope.sous": "Einstellungen → Meine Seiten → eBay-Konten → Neu verbinden: eBay fragt nach dieser Berechtigung.",
   "eplus.scope.court": "Nach dem Neuverbinden von eBay.",
   "eplus.ventes.titre": "Verkaufte Artikel · 90 Tage",
   "eplus.ventes.modele": "Modell",

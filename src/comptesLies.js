@@ -59,6 +59,12 @@ export function ageLecture(lu, maintenant = Date.now()) {
   return `il y a ${Math.round(h / 24)} j`;
 }
 
+// (17 déc., sites-suite — audit S1.5 : le compte Leboncoin s'appelait « Moi ») Un libellé de MENU lu à la place du pseudo
+// (« Moi », « Mon compte », « Profil »…) n'est pas un nom : il est écarté, et le compte retombe sur son identifiant
+// (`nomCompteLie`) — jamais un pseudo deviné. `audit-mes-comptes-sites.cjs` le vérifie.
+const NOMS_MENU = /^(moi|me|mon compte|mon profil|profil|compte|my account|account|profile|mi cuenta|perfil|io|il mio account|ich|mein konto|profil)$/i;
+export const nomLu = (x) => { const t = typeof x === 'string' ? x.trim() : ''; return t && !NOMS_MENU.test(t) ? t.slice(0, 64) : ''; };
+
 // ── LEBONCOIN ── un compte par identité ; le nom tel que Leboncoin l'a donné.
 export function comptesLbcLies(accounts, lectures, ouvert = '') {
   const par = new Map();
@@ -67,7 +73,7 @@ export function comptesLbcLies(accounts, lectures, ouvert = '') {
     const id = idLbc(a.id || cle);
     if (!id) continue;
     const p = par.get(id) || { plateforme: 'leboncoin', id, nom: '', type: '', session: null, vu: null };
-    if (!p.nom && typeof a.name === 'string' && a.name.trim()) p.nom = a.name.trim().slice(0, 64);
+    if (!p.nom && nomLu(a.name)) p.nom = nomLu(a.name);
     if (!p.type && (a.type === 'pro' || a.type === 'particulier')) p.type = a.type;
     p.session = plusRecent(p.session, a.sessionAt);
     p.vu = plusRecent(p.vu, a.seenAt);
@@ -120,7 +126,7 @@ export const refDeLigneEbay = (id) => { const m = String(id || '').match(/^ebay_
 // Le nom affiché : celui LU ; sinon l'identifiant (jamais un nom deviné).
 export function nomCompteLie(c) {
   if (!c) return '';
-  if (c.nom) return c.nom;
+  if (nomLu(c.nom)) return nomLu(c.nom);
   if (c.plateforme === 'vestiaire') return c.nonIdentifie ? 'Compte non identifié' : `n° ${c.id}`;
   if (c.plateforme === 'ebay') return c.principal ? 'Compte principal' : `n° ${String(c.id).slice(0, 8)}`;
   return `n° ${String(c.id).slice(0, 8)}`;

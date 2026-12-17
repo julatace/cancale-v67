@@ -229,5 +229,5 @@ export default {
   "ebe.pasrelie.ventes": "Verkäufe und Prepaid-Etiketten",
   "ebe.pasrelie.echanges": "Angebote und Nachrichten an einem Ort",
   "ebe.pasrelie.chiffres": "Erhaltenes Geld, Gebühren abgezogen",
-  "ebe.pasrelie.pourquoi": "Du meldest dich auf der Website von eBay an: VRM sieht nie dein Passwort. eBay stellt das vorbezahlte Etikett, das der Käufer bezahlt. Du kannst dein Konto jederzeit unter Einstellungen → Plattformen → eBay-Konten trennen.",
+  "ebe.pasrelie.pourquoi": "Du meldest dich auf der Website von eBay an: VRM sieht nie dein Passwort. eBay stellt das vorbezahlte Etikett, das der Käufer bezahlt. Du kannst dein Konto jederzeit unter Einstellungen → Meine Seiten → eBay-Konten trennen.",
 };

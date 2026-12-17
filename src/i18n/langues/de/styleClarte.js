@@ -47,9 +47,9 @@ export default {
   "ec.geste.vinted": "vinted.fr mit diesem Konto öffnen",
   "ec.geste.leboncoin": "„Meine Anzeigen“ auf leboncoin.fr öffnen",
   "ec.geste.vestiaire": "Vestiaire mit diesem Konto öffnen",
-  "ec.geste.ebay": "In Einstellungen › Plattformen › Meine Konten neu einlesen",
+  "ec.geste.ebay": "In Einstellungen › Meine Seiten › Meine Konten neu einlesen",
   "ec.geste.ventes": "Vinted › Meine Bestellungen mit diesem Konto öffnen",
-  "ec.geste.delie": "In Einstellungen › Plattformen › Meine Konten verbinden",
+  "ec.geste.delie": "In Einstellungen › Meine Seiten › Meine Konten verbinden",
   "ec.sous.banni": "Vinted hat dieses Konto gesperrt",
   "ec.sous.masque": "In VRM ausgeblendet (deine Wahl)",
   "ec.sous.ouvert": "Bei jedem Besuch auf Vinted neu gelesen",
@@ -95,8 +95,8 @@ export default {
   "ext.maj.retard": "Diese Version ist zu alt, um aus VRM zu handeln.",
   "ext.maj.bouton": "Aktualisieren ({de} → {a})",
   "majext.titre": "Aktualisiere deine Erweiterung",
-  "majext.texte": "Du hast {de}, {a} ist bereit. Dauert 2 Minuten.",
-  "majext.texteSans": "{a} ist bereit. Dauert 2 Minuten.",
+  "majext.texte": "Eine neue Version ist bereit. Dauert 2 Minuten.",
+  "majext.texteSans": "Eine neue Version ist bereit. Dauert 2 Minuten.",
   "majext.maj": "Aktualisieren",
   "majext.plusTard": "Später",
   "majext.etapesTitre": "{a} installieren",
@@ -199,5 +199,7 @@ export default {
   "vieux.sv.stockVide": "Räum deine Artikel ins Lager: Abweichungen erscheinen hier.",
   "vieux.sv.aucun": "Noch keine Nr.",
   "vieux.sv.n": {"one": "{n} Online-Nr.", "other": "{n} Online-Nr."},
-  "vieux.sv.retirer": "Nr. {n} entfernen"
+  "vieux.sv.retirer": "Nr. {n} entfernen",
+  "lat.comptesTous": {"one": "{n} Konto", "other": "{n} Konten"},
+  "lat.sites": {"one": "{n} Seite", "other": "{n} Seiten"}
 };

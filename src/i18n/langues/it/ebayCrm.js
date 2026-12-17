@@ -124,7 +124,7 @@ export default {
   "crm.litiges.pied": "La scadenza più vicina per prima. Ogni azione parte al tuo tocco, dopo conferma.",
   "crm.litiges.vide": "Nessun reso né caso.",
   "crm.litiges.manque": "Non letto: {quoi}. Non vuol dire «nessuno».",
-  "crm.litiges.scope": "Per leggere le contestazioni di pagamento, ricollega il tuo account eBay (Impostazioni → Piattaforme → Account eBay).",
+  "crm.litiges.scope": "Per leggere le contestazioni di pagamento, ricollega il tuo account eBay (Impostazioni → I miei siti → Account eBay).",
   "crm.litiges.avant": "Rispondi entro il {date}",
   "crm.litiges.sansDate": "Scadenza non letta",
   "crm.litiges.clos": "Chiuso",

@@ -229,5 +229,5 @@ export default {
   "ebe.pasrelie.ventes": "Vendite ed etichette prepagate",
   "ebe.pasrelie.echanges": "Offerte e messaggi in un posto",
   "ebe.pasrelie.chiffres": "Soldi ricevuti, commissioni dedotte",
-  "ebe.pasrelie.pourquoi": "Accedi sul sito di eBay: VRM non vede mai la tua password. eBay fornisce l'etichetta prepagata, pagata dall'acquirente. Puoi scollegare il tuo account in qualsiasi momento in Impostazioni → Piattaforme → Account eBay.",
+  "ebe.pasrelie.pourquoi": "Accedi sul sito di eBay: VRM non vede mai la tua password. eBay fornisce l'etichetta prepagata, pagata dall'acquirente. Puoi scollegare il tuo account in qualsiasi momento in Impostazioni → I miei siti → Account eBay.",
 };

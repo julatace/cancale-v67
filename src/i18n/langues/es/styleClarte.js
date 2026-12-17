@@ -47,9 +47,9 @@ export default {
   "ec.geste.vinted": "Abrir vinted.fr con esta cuenta",
   "ec.geste.leboncoin": "Abrir «Mis anuncios» en leboncoin.fr",
   "ec.geste.vestiaire": "Abrir Vestiaire con esta cuenta",
-  "ec.geste.ebay": "Releer en Ajustes › Plataformas › Mis cuentas",
+  "ec.geste.ebay": "Releer en Ajustes › Mis sitios › Mis cuentas",
   "ec.geste.ventes": "Abrir Vinted › Mis pedidos con esta cuenta",
-  "ec.geste.delie": "Vincularla en Ajustes › Plataformas › Mis cuentas",
+  "ec.geste.delie": "Vincularla en Ajustes › Mis sitios › Mis cuentas",
   "ec.sous.banni": "Vinted ha bloqueado esta cuenta",
   "ec.sous.masque": "Oculta en VRM (tu elección)",
   "ec.sous.ouvert": "Se relee cada vez que pasas por Vinted",
@@ -95,8 +95,8 @@ export default {
   "ext.maj.retard": "Esta versión es demasiado antigua para actuar desde VRM.",
   "ext.maj.bouton": "Actualizar ({de} → {a})",
   "majext.titre": "Actualiza tu extensión",
-  "majext.texte": "Tienes la {de}, la {a} está lista. Son 2 minutos.",
-  "majext.texteSans": "La {a} está lista. Son 2 minutos.",
+  "majext.texte": "Hay una versión nueva lista. Son 2 minutos.",
+  "majext.texteSans": "Hay una versión nueva lista. Son 2 minutos.",
   "majext.maj": "Actualizar",
   "majext.plusTard": "Más tarde",
   "majext.etapesTitre": "Instalar la {a}",
@@ -199,5 +199,7 @@ export default {
   "vieux.sv.stockVide": "Guarda tus artículos en el Stock: las diferencias aparecerán aquí.",
   "vieux.sv.aucun": "Ningún N.º por ahora.",
   "vieux.sv.n": {"one": "{n} N.º en línea", "other": "{n} N.º en línea"},
-  "vieux.sv.retirer": "Quitar el N.º {n}"
+  "vieux.sv.retirer": "Quitar el N.º {n}",
+  "lat.comptesTous": {"one": "{n} cuenta", "other": "{n} cuentas"},
+  "lat.sites": {"one": "{n} sitio", "other": "{n} sitios"}
 };

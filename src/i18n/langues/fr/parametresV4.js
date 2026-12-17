@@ -1,7 +1,7 @@
 // fr · Paramètres et Menu au dessin v4 (9 déc., maquettes 23 et 25–45 validées) — src/ecrans/Reglages.jsx, src/App.jsx
 export default {
   "v4.pm.cat.compte": "Mon compte",
-  "v4.pm.cat.plateformes": "Plateformes",
+  "v4.pm.cat.plateformes": "Mes sites",
   "v4.pm.cat.extension": "Extension",
   "v4.pm.cat.ventes": "Ventes et colis",
   "v4.pm.cat.argent": "Argent",
@@ -31,7 +31,7 @@ export default {
   "v4.pm.l.motdepasse": "Mot de passe",
   "v4.pm.l.mes-plateformes": "Sites affichés",
   "v4.pm.l.adresses": "Ma boîte e-mail",
-  "v4.pm.l.connexionsext": "Connexions",
+  "v4.pm.l.connexionsext": "Navigateurs",
   "v4.pm.l.capte": "Montrer ce que l’extension lit",
   "v4.pm.l.automatisations-ext": "De l’extension",
   "v4.pm.l.ebay-automatismes": "eBay",

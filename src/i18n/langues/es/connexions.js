@@ -1,7 +1,7 @@
 // es · Conexiones de la extensión (24 nov.)
 export default {
-  "cnx.titre": "Conexiones de la extensión",
-  "cnx.reglages.lib": "Conexiones de la extensión",
+  "cnx.titre": "Navegadores",
+  "cnx.reglages.lib": "Navegadores",
   "cnx.reglages.desc": "Cada navegador, cada cuenta y qué hacer.",
   "cnx.groupe.navigateurs": "Tus navegadores",
   "cnx.groupe.comptes": "Tus cuentas de vendedor",
@@ -23,7 +23,7 @@ export default {
   "cnx.vrm.aucun": "no vinculado a VRM",
   "cnx.version.aJour": "Actualizada",
   "cnx.version.fleche": "{ver} → {installer}",
-  "cnx.version.ancienne": "Versión antigua {ver}: instala la {installer}",
+  "cnx.version.ancienne": "Versión antigua: actualiza la extensión",
   "cnx.lit.vinted": "Vinted: {comptes}",
   "cnx.lit.site": "{site} leído {age}",
   "cnx.lit.rien": "Ninguna cuenta leída",
@@ -57,7 +57,7 @@ export default {
   "cnx.jauge": "{n}/{max}",
   "cnx.jauge.heure": "esta hora",
   "cnx.prudence": "prudencia 24 h",
-  "cnx.alerte.version": "Extensión antigua {ver}: instala la {installer}",
+  "cnx.alerte.version": "Extensión por actualizar",
   "cnx.journee.maj": "Actualizar la extensión",
   "cnx.journee.majPourquoi": "Tu versión: {ver}. La última: {installer}. Una extensión antigua no lo puede hacer todo.",
   "cnx.alerte.relu": "{compte} sin leer desde {age}",
@@ -66,5 +66,11 @@ export default {
   "cnx.pourquoi.lignes": "Cada extensión VRM publica su estado unos minutos después de cada visita. Un navegador «sin ver» está cerrado, apagado o vinculado a otra cuenta VRM.",
   "cnx.pourquoi.jauge": "El límite de 50 acciones por hora es de la cuenta, sumando todos los navegadores: se muestra en la cuenta, no en un navegador.",
   "cnx.pourquoi.anciens": "Cada instalación nueva tiene su propio número. Las que no aparecen desde hace 3 días se guardan aparte: no se borra nada.",
-  "cnx.pourquoi.sante": "La última parada y el estado de cada sitio solo se indican desde la extensión {v}. Antes, VRM no lo sabe: no muestra nada en lugar de «ok»."
+  "cnx.pourquoi.sante": "La última parada y el estado de cada sitio solo se indican desde la extensión {v}. Antes, VRM no lo sabe: no muestra nada en lugar de «ok».",
+  "cnx.version.aMettre": "Por actualizar",
+  "cnx.version.ancienneMot": "Antigua",
+  "cnx.ici.titre": "Este navegador",
+  "cnx.ici.bientot": "La extensión está aquí. Aparecerá en VRM en unos minutos.",
+  "cnx.ici.relier": "La extensión está aquí. Vincúlala a tu cuenta VRM.",
+  "cnx.lecture.pourquoi": "Un candado: VRM lee esta cuenta sin actuar por ella. Para actuar, abre esta cuenta en el sitio, en un navegador con la extensión actualizada y vinculada a VRM."
 };

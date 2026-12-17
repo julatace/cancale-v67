@@ -47,9 +47,9 @@ export default {
   "ec.geste.vinted": "Apri vinted.fr con questo account",
   "ec.geste.leboncoin": "Apri «I miei annunci» su leboncoin.fr",
   "ec.geste.vestiaire": "Apri Vestiaire con questo account",
-  "ec.geste.ebay": "Rileggi in Impostazioni › Piattaforme › I miei account",
+  "ec.geste.ebay": "Rileggi in Impostazioni › I miei siti › I miei account",
   "ec.geste.ventes": "Apri Vinted › I miei ordini con questo account",
-  "ec.geste.delie": "Collegalo in Impostazioni › Piattaforme › I miei account",
+  "ec.geste.delie": "Collegalo in Impostazioni › I miei siti › I miei account",
   "ec.sous.banni": "Vinted ha bannato questo account",
   "ec.sous.masque": "Nascosto in VRM (tua scelta)",
   "ec.sous.ouvert": "Riletto a ogni passaggio su Vinted",
@@ -95,8 +95,8 @@ export default {
   "ext.maj.retard": "Questa versione è troppo vecchia per agire da VRM.",
   "ext.maj.bouton": "Aggiorna ({de} → {a})",
   "majext.titre": "Aggiorna la tua estensione",
-  "majext.texte": "Hai la {de}, la {a} è pronta. Bastano 2 minuti.",
-  "majext.texteSans": "La {a} è pronta. Bastano 2 minuti.",
+  "majext.texte": "Una nuova versione è pronta. Bastano 2 minuti.",
+  "majext.texteSans": "Una nuova versione è pronta. Bastano 2 minuti.",
   "majext.maj": "Aggiorna",
   "majext.plusTard": "Più tardi",
   "majext.etapesTitre": "Installa la {a}",
@@ -199,5 +199,7 @@ export default {
   "vieux.sv.stockVide": "Sistema i tuoi articoli nello Stock: le differenze appariranno qui.",
   "vieux.sv.aucun": "Nessun N° per ora.",
   "vieux.sv.n": {"one": "{n} N° online", "other": "{n} N° online"},
-  "vieux.sv.retirer": "Togli il N° {n}"
+  "vieux.sv.retirer": "Togli il N° {n}",
+  "lat.comptesTous": {"one": "{n} account", "other": "{n} account"},
+  "lat.sites": {"one": "{n} sito", "other": "{n} siti"}
 };

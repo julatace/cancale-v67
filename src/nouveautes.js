@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., sites-suite) docs/passation/2026-12-17-sites-suite.md : Mes comptes par site, Leboncoin et Vestiaire comme eBay.
+  { id: 'comptes-par-site', date: '2026-12-17', titre: 'Mes comptes, rangés par site', phrase: 'Leboncoin et Vestiaire ont leurs chiffres, comme eBay.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., brancher-sites) docs/passation/2026-12-17-sites-et-vinted.md : un endroit dit quel site est relié et le geste de chacun.
   { id: 'mes-sites', date: '2026-12-17', titre: 'Mes sites : relier chaque site', phrase: 'Un site, un état, un geste.', tab: 'messites', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (16 déc., onboarding) Un nouveau compte : code de l'e-mail tapé faux dit comme tel, Annonces et Messages sans compte ne disent plus « rien ne correspond » ni « eBay : pas pu lire ».

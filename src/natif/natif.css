@@ -335,6 +335,8 @@
   .n-rangee-ouvre:focus-visible { outline: 2px solid var(--n-teinte, currentColor); outline-offset: -2px; }
   .n-rangee-bascule { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; align-self: stretch; padding: 0 12px 0 4px; cursor: pointer;
     -webkit-tap-highlight-color: transparent; }
+  /* (17 déc., sites-suite) Le mot d'un interrupteur à part (« Dans les totaux ») : petit, gris, sur une ligne ; il fait partie de la cible. */
+  .n-rangee-bascule-lib { margin-inline-end: 8px; font-size: 12px; line-height: 16px; color: var(--n-encre-2); white-space: nowrap; }
   .n-rangee-fin .n-rangee-chevron { margin-inline-end: -4px; }
   .n-rangee-coche { color: var(--n-accent); }
   .n-rangee-corps[aria-disabled="true"] { cursor: default; }

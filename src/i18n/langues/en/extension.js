@@ -1,12 +1,12 @@
 // en · The "Extension" page (19 Nov., request H): one sentence + one action per state, no technical words.
 export default {
   "ext.titre": "Extension",
-  "nav.extension": "Connect VRM",
+  "nav.extension": "Extension",
   "ext.plus.libelle": "Extension and accounts",
   "ext.groupe.navigateur": "This browser",
   "ext.groupe.autres": "Your other browsers",
   "ext.groupe.peut": "What VRM can do now",
-  "ext.groupe.premier": "Connect VRM, step by step",
+  "ext.groupe.premier": "The extension, step by step",
   "ext.groupe.site": "{site}",
   "ext.pourquoi": "Why?",
   "ext.peut.n": { "one": "{n} action out of {total}", "other": "{n} actions out of {total}" },

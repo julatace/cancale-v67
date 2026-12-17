@@ -1,7 +1,7 @@
 // fr · « Connexions de l'extension » (24 nov.) — docs/passation/2026-11-24-connexions-extension.md
 export default {
-  "cnx.titre": "Connexions de l'extension",
-  "cnx.reglages.lib": "Connexions de l'extension",
+  "cnx.titre": "Navigateurs",
+  "cnx.reglages.lib": "Navigateurs",
   "cnx.reglages.desc": "Chaque navigateur, chaque compte, et quoi faire.",
   "cnx.groupe.navigateurs": "Tes navigateurs",
   "cnx.groupe.comptes": "Tes comptes vendeur",
@@ -23,7 +23,7 @@ export default {
   "cnx.vrm.aucun": "pas relié à VRM",
   "cnx.version.aJour": "À jour",
   "cnx.version.fleche": "{ver} → {installer}",
-  "cnx.version.ancienne": "Ancienne version {ver} : installe la {installer}",
+  "cnx.version.ancienne": "Version ancienne : mets l’extension à jour",
   "cnx.lit.vinted": "Vinted : {comptes}",
   "cnx.lit.site": "{site} relu {age}",
   "cnx.lit.rien": "Aucun compte lu",
@@ -57,7 +57,7 @@ export default {
   "cnx.jauge": "{n}/{max}",
   "cnx.jauge.heure": "cette heure",
   "cnx.prudence": "prudence 24 h",
-  "cnx.alerte.version": "Extension ancienne {ver} : installe la {installer}",
+  "cnx.alerte.version": "Extension à mettre à jour",
   "cnx.journee.maj": "Mettre à jour l’extension",
   "cnx.journee.majPourquoi": "Ta version : {ver}. La dernière : {installer}. Une extension ancienne ne sait pas tout faire.",
   "cnx.alerte.relu": "{compte} pas relu depuis {age}",
@@ -66,5 +66,11 @@ export default {
   "cnx.pourquoi.lignes": "Chaque extension VRM publie son état quelques minutes après chaque visite. Un navigateur « pas vu » est fermé, éteint, ou relié à un autre compte VRM.",
   "cnx.pourquoi.jauge": "Le plafond de 50 actions par heure est celui du compte, tous navigateurs additionnés : il s'affiche sur le compte, pas sur un navigateur.",
   "cnx.pourquoi.anciens": "Chaque nouvelle installation a son propre numéro. Celles qui ne se sont plus montrées depuis 3 jours sont rangées à part : rien n'est effacé.",
-  "cnx.pourquoi.sante": "Le dernier arrêt et la santé de chaque site ne sont dits qu'à partir de l'extension {v}. Avant, VRM ne le sait pas : il n'affiche rien plutôt que « ok »."
+  "cnx.pourquoi.sante": "Le dernier arrêt et la santé de chaque site ne sont dits qu'à partir de l'extension {v}. Avant, VRM ne le sait pas : il n'affiche rien plutôt que « ok ».",
+  "cnx.version.aMettre": "À mettre à jour",
+  "cnx.version.ancienneMot": "Ancienne",
+  "cnx.ici.titre": "Ce navigateur",
+  "cnx.ici.bientot": "L’extension est là. Elle se montre à VRM d’ici quelques minutes.",
+  "cnx.ici.relier": "L’extension est là. Relie-la à ton compte VRM.",
+  "cnx.lecture.pourquoi": "Un cadenas : VRM lit ce compte, sans agir pour lui. Pour agir, ouvre ce compte sur le site, dans un navigateur où l’extension est à jour et reliée à VRM."
 };

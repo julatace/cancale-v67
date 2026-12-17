@@ -9,7 +9,7 @@ export default {
   "pp.maintenant": "Jetzt",
   "pp.pourquoi": "Jedes Kästchen hakt sich selbst ab, wenn VRM die Daten erhält: Anzeigen gelesen, Konto verknüpft, Adresse bestätigt. Ein Tippen hakt nichts ab. Konnte VRM nicht prüfen, bleibt das Kästchen leer und sagt es. Auf dem iPhone läuft die Erweiterung mit Orion, nur lesend: Aktionen erfolgen am Computer.",
   "pp.t.extension": "Erweiterung installieren",
-  "pp.t.brancher": "VRM verbinden",
+  "pp.t.brancher": "Erweiterung verbinden",
   "pp.t.vinted": "Ein vinted.fr-Tab pro Konto",
   "pp.t.achats": "Einkaufskonten",
   "pp.t.leboncoin": "Leboncoin · Meine Anzeigen",

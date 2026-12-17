@@ -124,7 +124,7 @@ export default {
   "crm.litiges.pied": "El plazo más cercano primero. Cada acción sale con tu toque, tras confirmar.",
   "crm.litiges.vide": "Ninguna devolución ni caso.",
   "crm.litiges.manque": "No leído: {quoi}. No significa «ninguno».",
-  "crm.litiges.scope": "Para leer las disputas de pago, vuelve a conectar tu cuenta de eBay (Ajustes → Plataformas → Cuentas de eBay).",
+  "crm.litiges.scope": "Para leer las disputas de pago, vuelve a conectar tu cuenta de eBay (Ajustes → Mis sitios → Cuentas de eBay).",
   "crm.litiges.avant": "Responder antes del {date}",
   "crm.litiges.sansDate": "Plazo no leído",
   "crm.litiges.clos": "Cerrado",

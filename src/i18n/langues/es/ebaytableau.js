@@ -41,9 +41,9 @@ export default {
   "ebt.panne.abonnement": "Tu suscripción a VRM ya no está activa.",
   "ebt.panne.abonnement.geste": "Reactívala en Ajustes → Mi cuenta → Suscripción.",
   "ebt.panne.not-connected": "Ninguna cuenta de eBay vinculada.",
-  "ebt.panne.not-connected.geste": "Vincula tu cuenta en Ajustes → Plataformas → Cuentas de eBay.",
+  "ebt.panne.not-connected.geste": "Vincula tu cuenta en Ajustes → Mis sitios → Cuentas de eBay.",
   "ebt.panne.reconnecter": "eBay ha rechazado la conexión de esta cuenta.",
-  "ebt.panne.reconnecter.geste": "Vuelve a conectarla en Ajustes → Plataformas → Cuentas de eBay.",
+  "ebt.panne.reconnecter.geste": "Vuelve a conectarla en Ajustes → Mis sitios → Cuentas de eBay.",
 
   "ebt.afaire.expedier": { "one": "{n} paquete por enviar", "other": "{n} paquetes por enviar" },
   "ebt.afaire.expedier.geste": "La etiqueta prepagada está en eBay (la paga el comprador).",

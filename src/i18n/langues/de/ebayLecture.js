@@ -6,7 +6,7 @@ export default {
   "ebc.muet.detail": "{comptes} · zuletzt gelesen {quand}. Tippe für einen neuen Versuch.",
   "ebc.muet.jamais": "{comptes} · noch nie erfolgreich gelesen. Tippe für einen neuen Versuch.",
   "ebc.enCours": "eBay wird gelesen…",
-  "ebc.pourquoi": "Solange eBay die Verbindung ablehnt, sieht VRM weder deine eBay-Verkäufe noch Nachrichten oder Angebote. Das passiert, wenn sich das eBay-Passwort ändert oder der Zugriff von VRM entzogen wird. Neu verbinden dauert eine Minute: Einstellungen → Plattformen → eBay-Konten → „Verbinden“, mit demselben Konto.",
+  "ebc.pourquoi": "Solange eBay die Verbindung ablehnt, sieht VRM weder deine eBay-Verkäufe noch Nachrichten oder Angebote. Das passiert, wenn sich das eBay-Passwort ändert oder der Zugriff von VRM entzogen wird. Neu verbinden dauert eine Minute: Einstellungen → Meine Seiten → eBay-Konten → „Verbinden“, mit demselben Konto.",
   "ebf.titre": "Meine eBay-Beobachtungsliste",
   "ebf.aide": "Die Artikel, die du auf eBay beobachtest, gerade gelesen. Hier wird nichts gekauft.",
   "ebf.vide": "Kein beobachteter Artikel auf diesem eBay-Konto.",

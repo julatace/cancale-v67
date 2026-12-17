@@ -47,9 +47,9 @@ export default {
   "ec.geste.vinted": "Open vinted.fr on this account",
   "ec.geste.leboncoin": "Open “My ads” on leboncoin.fr",
   "ec.geste.vestiaire": "Open Vestiaire on this account",
-  "ec.geste.ebay": "Refresh in Settings › Platforms › My accounts",
+  "ec.geste.ebay": "Refresh in Settings › My sites › My accounts",
   "ec.geste.ventes": "Open Vinted › My orders on this account",
-  "ec.geste.delie": "Link it in Settings › Platforms › My accounts",
+  "ec.geste.delie": "Link it in Settings › My sites › My accounts",
   "ec.sous.banni": "Vinted banned this account",
   "ec.sous.masque": "Hidden in VRM (your choice)",
   "ec.sous.ouvert": "Refreshed each time you visit Vinted",
@@ -95,8 +95,8 @@ export default {
   "ext.maj.retard": "This version is too old to act from VRM.",
   "ext.maj.bouton": "Update ({de} → {a})",
   "majext.titre": "Update your extension",
-  "majext.texte": "You have {de}, {a} is ready. It takes 2 minutes.",
-  "majext.texteSans": "{a} is ready. It takes 2 minutes.",
+  "majext.texte": "A new version is ready. It takes 2 minutes.",
+  "majext.texteSans": "A new version is ready. It takes 2 minutes.",
   "majext.maj": "Update",
   "majext.plusTard": "Later",
   "majext.etapesTitre": "Install {a}",
@@ -199,5 +199,7 @@ export default {
   "vieux.sv.stockVide": "Put your items in Stock: differences will show here.",
   "vieux.sv.aucun": "No N° yet.",
   "vieux.sv.n": {"one": "{n} listed N°", "other": "{n} listed N°"},
-  "vieux.sv.retirer": "Remove N° {n}"
+  "vieux.sv.retirer": "Remove N° {n}",
+  "lat.comptesTous": {"one": "{n} account", "other": "{n} accounts"},
+  "lat.sites": {"one": "{n} site", "other": "{n} sites"}
 };

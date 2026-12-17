@@ -41,9 +41,9 @@ export default {
   "ebt.panne.abonnement": "Your VRM subscription is no longer active.",
   "ebt.panne.abonnement.geste": "Reactivate it in Settings → My account → Subscription.",
   "ebt.panne.not-connected": "No eBay account linked.",
-  "ebt.panne.not-connected.geste": "Link your account in Settings → Platforms → eBay accounts.",
+  "ebt.panne.not-connected.geste": "Link your account in Settings → My sites → eBay accounts.",
   "ebt.panne.reconnecter": "eBay refused this account’s connection.",
-  "ebt.panne.reconnecter.geste": "Reconnect it in Settings → Platforms → eBay accounts.",
+  "ebt.panne.reconnecter.geste": "Reconnect it in Settings → My sites → eBay accounts.",
 
   "ebt.afaire.expedier": { "one": "{n} parcel to ship", "other": "{n} parcels to ship" },
   "ebt.afaire.expedier.geste": "The prepaid label is in eBay (paid by the buyer).",

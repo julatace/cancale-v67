@@ -697,6 +697,6 @@ export default {
   "td.t.bienPlacerTonN": "Deine N° gut platzieren",
   "td.t.tesAnnoncesVestiaire": "Deine Vestiaire-Anzeigen",
   // (13 déc., fix-liens-13dec) src/ChoixPlateformes.jsx
-  "cp.note.ou": "Weitere kannst du unter Einstellungen → Plattformen → Angezeigte Seiten hinzufügen.",
+  "cp.note.ou": "Weitere kannst du unter Einstellungen → Meine Seiten → Angezeigte Seiten hinzufügen.",
   "cp.note.reste": "Ein mit der Erweiterung verbundenes Konto wird auch automatisch angezeigt. Eine Plattform auszublenden löscht keine Daten und ändert keine Summe.",
 };

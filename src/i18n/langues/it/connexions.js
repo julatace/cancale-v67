@@ -1,7 +1,7 @@
 // it · Connessioni dell'estensione (24 nov.)
 export default {
-  "cnx.titre": "Connessioni dell'estensione",
-  "cnx.reglages.lib": "Connessioni dell'estensione",
+  "cnx.titre": "Browser",
+  "cnx.reglages.lib": "Browser",
   "cnx.reglages.desc": "Ogni browser, ogni account e cosa fare.",
   "cnx.groupe.navigateurs": "I tuoi browser",
   "cnx.groupe.comptes": "I tuoi account venditore",
@@ -23,7 +23,7 @@ export default {
   "cnx.vrm.aucun": "non collegato a VRM",
   "cnx.version.aJour": "Aggiornata",
   "cnx.version.fleche": "{ver} → {installer}",
-  "cnx.version.ancienne": "Versione vecchia {ver}: installa la {installer}",
+  "cnx.version.ancienne": "Versione vecchia: aggiorna l’estensione",
   "cnx.lit.vinted": "Vinted: {comptes}",
   "cnx.lit.site": "{site} letto {age}",
   "cnx.lit.rien": "Nessun account letto",
@@ -57,7 +57,7 @@ export default {
   "cnx.jauge": "{n}/{max}",
   "cnx.jauge.heure": "quest'ora",
   "cnx.prudence": "prudenza 24 h",
-  "cnx.alerte.version": "Estensione vecchia {ver}: installa la {installer}",
+  "cnx.alerte.version": "Estensione da aggiornare",
   "cnx.journee.maj": "Aggiorna l’estensione",
   "cnx.journee.majPourquoi": "La tua versione: {ver}. L’ultima: {installer}. Un’estensione vecchia non sa fare tutto.",
   "cnx.alerte.relu": "{compte} non letto da {age}",
@@ -66,5 +66,11 @@ export default {
   "cnx.pourquoi.lignes": "Ogni estensione VRM pubblica il suo stato pochi minuti dopo ogni visita. Un browser «non visto» è chiuso, spento o collegato a un altro account VRM.",
   "cnx.pourquoi.jauge": "Il limite di 50 azioni all'ora è dell'account, sommando tutti i browser: si vede sull'account, non su un browser.",
   "cnx.pourquoi.anciens": "Ogni nuova installazione ha il suo numero. Quelle non viste da 3 giorni sono messe da parte: nulla viene cancellato.",
-  "cnx.pourquoi.sante": "L'ultimo arresto e lo stato di ogni sito sono indicati solo dall'estensione {v}. Prima, VRM non lo sa: non mostra nulla invece di «ok»."
+  "cnx.pourquoi.sante": "L'ultimo arresto e lo stato di ogni sito sono indicati solo dall'estensione {v}. Prima, VRM non lo sa: non mostra nulla invece di «ok».",
+  "cnx.version.aMettre": "Da aggiornare",
+  "cnx.version.ancienneMot": "Vecchia",
+  "cnx.ici.titre": "Questo browser",
+  "cnx.ici.bientot": "L’estensione c’è. Apparirà in VRM tra qualche minuto.",
+  "cnx.ici.relier": "L’estensione c’è. Collegala al tuo account VRM.",
+  "cnx.lecture.pourquoi": "Un lucchetto: VRM legge questo account senza agire per lui. Per agire, apri questo account sul sito, in un browser con l’estensione aggiornata e collegata a VRM."
 };

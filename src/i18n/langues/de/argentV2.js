@@ -46,7 +46,7 @@ export default {
   "v2.reg.pdf": "PDF",
   "v2.st.prix": "Preise, die laufen ›",
   "v2.st.mesVentes": "‹ Meine Verkäufe",
-  "v2.pm.cat.plateformes": "Plattformen und Konten",
+  "v2.pm.cat.plateformes": "Meine Seiten",
   "v2.pm.cat.argent": "Geld und Buchhaltung",
   "v2.pm.cat.securite": "Sicherheit und Daten",
   "v2.pm.cat.aide": "Hilfe und Status",

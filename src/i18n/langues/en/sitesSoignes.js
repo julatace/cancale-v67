@@ -54,7 +54,7 @@ export default {
   "ss.manque.ouvrir": "Open {site}",
   "ss.manque.note": "Nothing read doesn’t mean nothing: VRM is waiting for the first read.",
   "ss.manque.relierEbay": "Link my eBay account",
-  "ss.manque.ebay.note": "Several eBay accounts? Link the first one, then the others from Settings › Platforms › eBay accounts.",
+  "ss.manque.ebay.note": "Several eBay accounts? Link the first one, then the others from Settings › My sites › eBay accounts.",
   "ss.msg.jamais.titre": "Your {site} messages arrive here",
   "ss.msg.lbc.etape.1": "Open your inbox on leboncoin.fr, in the browser where the extension is installed.",
   "ss.msg.vc.etape.1": "Open the Vestiaire Collective inbox, in the browser where the extension is installed.",

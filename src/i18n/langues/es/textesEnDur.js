@@ -697,6 +697,6 @@ export default {
   "td.t.bienPlacerTonN": "Colocar bien tu N°",
   "td.t.tesAnnoncesVestiaire": "Tus anuncios de Vestiaire",
   // (13 déc., fix-liens-13dec) src/ChoixPlateformes.jsx
-  "cp.note.ou": "Podrás añadir más en Ajustes → Plataformas → Sitios mostrados.",
+  "cp.note.ou": "Podrás añadir más en Ajustes → Mis sitios → Sitios mostrados.",
   "cp.note.reste": "Conectar una cuenta con la extensión también la muestra automáticamente. Ocultar una plataforma no borra ningún dato ni cambia ningún total.",
 };

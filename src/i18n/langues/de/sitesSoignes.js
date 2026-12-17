@@ -54,7 +54,7 @@ export default {
   "ss.manque.ouvrir": "{site} öffnen",
   "ss.manque.note": "Nichts gelesen heißt nicht nichts: VRM wartet auf das erste Lesen.",
   "ss.manque.relierEbay": "Mein eBay-Konto verknüpfen",
-  "ss.manque.ebay.note": "Mehrere eBay-Konten? Verknüpfe das erste, dann die anderen unter Einstellungen › Plattformen › eBay-Konten.",
+  "ss.manque.ebay.note": "Mehrere eBay-Konten? Verknüpfe das erste, dann die anderen unter Einstellungen › Meine Seiten › eBay-Konten.",
   "ss.msg.jamais.titre": "Deine {site}-Nachrichten kommen hier an",
   "ss.msg.lbc.etape.1": "Öffne dein Postfach auf leboncoin.fr, im Browser mit der installierten Erweiterung.",
   "ss.msg.vc.etape.1": "Öffne das Postfach von Vestiaire Collective, im Browser mit der installierten Erweiterung.",

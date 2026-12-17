@@ -1,7 +1,7 @@
 // de · Verbindungen der Erweiterung (24. Nov.)
 export default {
-  "cnx.titre": "Verbindungen der Erweiterung",
-  "cnx.reglages.lib": "Verbindungen der Erweiterung",
+  "cnx.titre": "Browser",
+  "cnx.reglages.lib": "Browser",
   "cnx.reglages.desc": "Jeder Browser, jedes Konto und was zu tun ist.",
   "cnx.groupe.navigateurs": "Deine Browser",
   "cnx.groupe.comptes": "Deine Verkäuferkonten",
@@ -23,7 +23,7 @@ export default {
   "cnx.vrm.aucun": "nicht mit VRM verbunden",
   "cnx.version.aJour": "Aktuell",
   "cnx.version.fleche": "{ver} → {installer}",
-  "cnx.version.ancienne": "Alte Version {ver}: installiere {installer}",
+  "cnx.version.ancienne": "Alte Version: aktualisiere die Erweiterung",
   "cnx.lit.vinted": "Vinted: {comptes}",
   "cnx.lit.site": "{site} gelesen {age}",
   "cnx.lit.rien": "Kein Konto gelesen",
@@ -57,7 +57,7 @@ export default {
   "cnx.jauge": "{n}/{max}",
   "cnx.jauge.heure": "diese Stunde",
   "cnx.prudence": "Vorsicht 24 Std.",
-  "cnx.alerte.version": "Alte Erweiterung {ver}: installiere {installer}",
+  "cnx.alerte.version": "Erweiterung braucht ein Update",
   "cnx.journee.maj": "Erweiterung aktualisieren",
   "cnx.journee.majPourquoi": "Deine Version: {ver}. Die neueste: {installer}. Eine alte Erweiterung kann nicht alles.",
   "cnx.alerte.relu": "{compte} nicht gelesen seit {age}",
@@ -66,5 +66,11 @@ export default {
   "cnx.pourquoi.lignes": "Jede VRM-Erweiterung meldet ihren Zustand wenige Minuten nach jedem Besuch. Ein „nicht gesehener“ Browser ist geschlossen, aus oder mit einem anderen VRM-Konto verbunden.",
   "cnx.pourquoi.jauge": "Das Limit von 50 Aktionen pro Stunde gilt für das Konto, alle Browser zusammen: es steht beim Konto, nicht beim Browser.",
   "cnx.pourquoi.anciens": "Jede neue Installation hat eine eigene Nummer. Seit 3 Tagen nicht gesehene werden separat gelistet: nichts wird gelöscht.",
-  "cnx.pourquoi.sante": "Der letzte Stopp und der Zustand jeder Seite werden erst ab Erweiterung {v} gemeldet. Davor weiß VRM es nicht: es zeigt nichts statt „ok“."
+  "cnx.pourquoi.sante": "Der letzte Stopp und der Zustand jeder Seite werden erst ab Erweiterung {v} gemeldet. Davor weiß VRM es nicht: es zeigt nichts statt „ok“.",
+  "cnx.version.aMettre": "Update nötig",
+  "cnx.version.ancienneMot": "Alt",
+  "cnx.ici.titre": "Dieser Browser",
+  "cnx.ici.bientot": "Die Erweiterung ist da. Sie erscheint in VRM in wenigen Minuten.",
+  "cnx.ici.relier": "Die Erweiterung ist da. Verbinde sie mit deinem VRM-Konto.",
+  "cnx.lecture.pourquoi": "Ein Schloss: VRM liest dieses Konto, ohne dafür zu handeln. Zum Handeln öffne das Konto auf der Seite, in einem Browser mit aktueller, mit VRM verbundener Erweiterung."
 };

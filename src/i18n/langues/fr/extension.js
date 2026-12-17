@@ -2,12 +2,12 @@
 // Les codes viennent de src/extension/peutFaire.js ; l'audit `audit-extension-claire` vérifie que chaque code a sa phrase.
 export default {
   "ext.titre": "Extension",
-  "nav.extension": "Brancher VRM",
+  "nav.extension": "Extension",
   "ext.plus.libelle": "Extension et comptes",
   "ext.groupe.navigateur": "Ce navigateur",
   "ext.groupe.autres": "Tes autres navigateurs",
   "ext.groupe.peut": "Ce que VRM peut faire maintenant",
-  "ext.groupe.premier": "Brancher VRM, pas à pas",
+  "ext.groupe.premier": "L’extension, pas à pas",
   "ext.groupe.site": "{site}",
   "ext.pourquoi": "Pourquoi ?",
   "ext.peut.n": { "one": "{n} geste sur {total}", "other": "{n} gestes sur {total}" },
