@@ -42,6 +42,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (17 déc., boutons-propres) scripts/bancs/boutons-sans-anneau.cjs : aucun contour au doigt, le choisi plein, l'anneau seulement au clavier.
+  { id: 'noir-vivant', date: '2026-12-17', titre: 'Le noir, plus vivant', phrase: 'Texte blanc, gris lisibles, logos sur tuile claire.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'boutons-sans-contour', date: '2026-12-17', titre: 'Plus de contour sur les boutons touchés', phrase: 'Le bouton s’enfonce ; le choisi est plein.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   // (16 déc., messages-restes) repris de #2031 : la raison sur la carte d'offre, « Toutes · Non lues » partout.

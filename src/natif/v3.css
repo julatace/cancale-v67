@@ -50,6 +50,8 @@
   --n-v3-puits: #FFFFFF;             /* les compteurs d'Achats : des cases-cartes */
   --n-v3-code: #EDEDF0;              /* la plaque du code de retrait */
   --n-v3-vert: #1E8A52;              /* un écart positif, un bénéfice — SEULEMENT */
+  --n-v3-logo-fond: #EDEDF0;         /* (17 déc., noir-vivant) la petite tuile du logo d'un site dans une liste */
+  --n-v3-logo-encre: #16181D;
 }
 :root[data-theme="dark"] {
   --n-v3-fond: #0B0B0D;
@@ -61,20 +63,22 @@
   --n-v3-bord: #26262B;
   --n-v3-bord-pilule: transparent;
   --n-v3-trait: #26262B;
-  --n-v3-encre: #F5F5F7;
-  --n-v3-pilule-texte: #C9C9CF;
-  --n-v3-gris: #8E8E95;
-  --n-v3-gris-2: #C9C9CF;
-  --n-v3-gt: #5C5C63;
-  --n-v3-faible: #5C5C63;
-  --n-v3-icone: #F5F5F7;
+  /* (17 déc., noir-vivant — Julien : « garder le noir, plus vivant ») le noir reste ; le texte principal est BLANC pur, le gris
+     secondaire plus clair (6,4:1 sur la carte #17171A), le texte faible lisible (5,2:1 sur la carte, il tenait 2,7:1). */
+  --n-v3-encre: #FFFFFF;
+  --n-v3-pilule-texte: #D4D4D9;
+  --n-v3-gris: #9A9AA1;
+  --n-v3-gris-2: #D4D4D9;
+  --n-v3-gt: #6E6E76;                /* chevrons « › » : 3,6:1 sur la carte (2,7:1 avant) */
+  --n-v3-faible: #8A8A91;
+  --n-v3-icone: #FFFFFF;
   --n-v3-actif: #F5F5F7;
   --n-v3-sur-actif: #000000;
   --n-v3-plaque: #202024;
   --n-v3-sur-plaque: #F5F5F7;
   --n-v3-onglets: rgb(11 11 13 / .92);
   --n-v3-onglets-bord: #18181B;
-  --n-v3-onglet: #8E8E95;            /* (9 déc.) libellés des onglets ≥ 4,5:1 sur #0B0B0D (accessibilite@390 : #5C5C63 = 2,96:1) */
+  --n-v3-onglet: #9A9AA1;            /* (9 déc.) libellés des onglets ≥ 4,5:1 sur #0B0B0D (accessibilite@390 : #5C5C63 = 2,96:1) */
   --n-v3-onglet-actif: transparent;
   --n-v3-barre-trace: #2A2A30;
   --n-v3-split-2: #8E8E95;
@@ -82,6 +86,8 @@
   --n-v3-puits: #17171A;
   --n-v3-code: #202024;
   --n-v3-vert: #5BD68F;
+  --n-v3-logo-fond: #ECECEF;         /* (17 déc., noir-vivant) la nuit, une tuile CLAIRE : le logo se lit d'un coup d'œil */
+  --n-v3-logo-encre: #0B0B0D;
 }
 
 /* ── (8 déc., « aucun ancien design » — Julien : « sur ta capture les couleurs sont pas les mêmes ») LES COULEURS DE LA v3 PARTOUT AU
@@ -97,6 +103,7 @@
   html:root:root[data-theme="dark"] body .vrm-main.vrm-main, html:root:root[data-theme="dark"] body .n-coque-detail.n-coque-detail {
     --n-fond-degrade: none; --n-laterale: #17171A; --n-trait: #26262B; --g-champ-fond: #202024; --n-curseur: #26262B; --c3-capsule: rgb(23 23 26 / .94);
     --d-case: #202024; --p-fond: #0B0B0D; --p-carte: #17171A; --p-case: #202024;
+    --n-encre: #FFFFFF; --n-texte: #F5F5F7; --n-encre-2: #9A9AA1; --n-encre-3: #8A8A91; --n-ic-encre: #FFFFFF;   /* (17 déc., noir-vivant) plus le gris verdâtre #A8B1AC de jetons.css */
     --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-appui: #202024; --n-inactif: #202024; --n-barre: rgb(11 11 13 / .92); --n-sur-plein: #0B0B0D; --n-gris-fond: #202024; --n-gris-bord: #26262B; --n-ic-tuile: #202024; --n-heros: #17171A; --n-heros-2: #17171A; --n-graphe-barre: #202024; --ap-fond: #0B0B0D; --ap-carte: #17171A; --ap-carte-2: #202024; --ap-sur-plein: #0B0B0D; --d-fond: #0B0B0D; --d-fond-atelier: #0B0B0D; --vrm-bg: #0B0B0D; --fu-fond: #0B0B0D; --w-fond: #0B0B0D; --bx-sol: #0B0B0D; --sb-haut: #0B0B0D; --d-carte: #17171A; --fu-carte: #17171A; --w-carte: #17171A; --vrm-surface: #17171A; --sb-touche-fond: #17171A; --sv-haut: #0B0B0D; --sv-milieu: #0B0B0D; --sv-bas: #0B0B0D; --sv-colle: #0B0B0D; --sv-brume: #0B0B0D; --sv-feuille: #0B0B0D; --sb-aplat: #0B0B0D; --sb-bas: #0B0B0D; --sb-socle: #0B0B0D; --sv-verre: #17171A; --sv-verre-2: #17171A; --sv-porcelaine: #17171A; --sv-porcelaine-2: #17171A; --sb-porcelaine: #17171A; --sb-porcelaine-2: #17171A; --sb-plein-encre: #0B0B0D; --v2-plein-texte: #0B0B0D; --pr-surface: #17171A;
   }
   html:root:root:not([data-theme="dark"]), html:root:root:not([data-theme="dark"]) [data-style]:not([data-style=""]) {
@@ -685,10 +692,12 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
    une rangée, un bouton dessinés sur `--n-carte` ou `--p-carte` prennent la surface v3 sans règle par écran. Banc onglets-v3 V13. */
 @media (max-width: 759px) {
   :root[data-theme="dark"] body .vrm-main, :root[data-theme="dark"] body .n-onglets, :root[data-theme="dark"] body .n-feuille {
-    --n-carte: #232327 !important; --n-carte-2: #2C2C2F !important; --n-bord: #343437 !important; --n-trait: #2E2E31 !important;
-    --p-carte: #232327 !important; --p-case: #2C2C2F !important; --fu-carte: #232327 !important; --fu-case: #2C2C2F !important;
-    --g-champ-fond: #2C2C2F !important; --n-curseur: #3A3A3E !important; --c3-capsule: rgb(35 35 39 / .94) !important;
-    --pr-surface: #232327 !important; --v2-carte: #232327 !important; }
+    /* (17 déc., noir-vivant — « Ma journée est la mieux réussie ») les cartes de tous les écrans = celles de Ma journée (v4 : #17171A
+       sur la page #0B0B0D, surface 2 #202024) ; plus le #232327 d'avant la v4 (Messages, Mes comptes, Réglages). */
+    --n-carte: #17171A !important; --n-carte-2: #202024 !important; --n-bord: #26262B !important; --n-trait: #26262B !important;
+    --p-carte: #17171A !important; --p-case: #202024 !important; --fu-carte: #17171A !important; --fu-case: #202024 !important;
+    --g-champ-fond: #202024 !important; --n-curseur: #2E2E33 !important; --c3-capsule: rgb(23 23 26 / .94) !important;
+    --pr-surface: #17171A !important; --v2-carte: #17171A !important; }
   /* Les gestes rapides d'une rangée d'Annonces (glissée vers la gauche) : les deux pans sur les plaques grises de la v3, plus l'ardoise. */
   :root[data-theme="dark"] body .vrm-main .n-ar-rapide { background: #3A3A3E !important; color: var(--n-v3-sur-plaque) !important; }   /* gris neutres (B − R < 6, V13) */
   :root[data-theme="dark"] body .vrm-main .n-ar-rapide + .n-ar-rapide { background: #2E2E31 !important; }
@@ -899,3 +908,12 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 /* … et posé au bord DROIT de l'en-tête : le nombre d'« À envoyer · 30 » qui arrive (« — » → 30) le décalait de 4 px ; à droite, il ne
    dépend plus que de lui-même. Le « · » qui les séparait reste pour le lecteur d'écran seulement. */
 @layer vrm-v3 { :root:root body [data-vn-v4-section="envoyer"] .n-v4-lab:has(.n-vn-a-verifier-n) { display: flex !important; justify-content: space-between !important; align-items: baseline !important; gap: 12px !important; font-variant-numeric: tabular-nums !important; } }
+
+/* (17 déc., noir-vivant — Julien : « garder le noir, plus vivant ») Dans une LISTE (rangée, méta d'Annonces, de Ventes), le logo
+   du site est posé sur une petite tuile claire (jetons --n-v3-logo-*) : il se repère d'un coup d'œil sur le noir. La tuile est
+   peinte par une ombre pleine (aucune place prise : la colonne reste alignée) ; dans un bouton choisi le logo garde l'encre du bouton. */
+@layer vrm-v3 {
+  :root body .vrm-main :is(.n-rangee, .n-ar-meta, .n-vr-meta) .n-logo-site[data-ms-forme="seule"]:not(:is([aria-pressed="true"], [aria-selected="true"], .is-actif) *) {
+    background: var(--n-v3-logo-fond) !important; color: var(--n-v3-logo-encre) !important; border-radius: 4px !important;
+    box-shadow: 0 0 0 3px var(--n-v3-logo-fond) !important; margin-inline: 3px 9px !important; }
+}

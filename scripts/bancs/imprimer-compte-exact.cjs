@@ -296,8 +296,8 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
         await j.pg.waitForTimeout(2500);
         const vig = await j.pg.evaluate(() => [...document.querySelectorAll('[data-v4-journee] [data-v3-photos] [data-v2-vente]')].map((c) => {
           const im = [...c.querySelectorAll('img')].find((x) => x.getClientRects().length && x.complete && x.naturalWidth > 0);
-          const re = c.querySelector('.n-v4-repli'); return { cle: c.getAttribute('data-v2-vente'), photo: !!im, repli: re ? re.textContent.trim() : '' }; }));
-        dit(vig.length === 4 && vig.every((v) => v.photo || v.repli), `${nom} : C7 « Dernières ventes » : aucune vignette vide (photo chargée, sinon N° ou initiale)`, JSON.stringify(vig));
+          const re = c.querySelector('.n-v4-repli'); const sil = re ? re.querySelector('.n-v4-silhouette') : null; return { cle: c.getAttribute('data-v2-vente'), photo: !!im, sil: !!(sil && sil.getClientRects().length), repli: re ? re.textContent.trim() : '' }; }));
+        dit(vig.length === 4 && vig.every((v) => v.photo || v.sil), `${nom} : C7 « Dernières ventes » : aucune vignette vide (photo chargée, sinon la silhouette — 17 déc., plus de lettre)`, JSON.stringify(vig));
         dit(vig.some((v) => /^N° 41$/.test(v.repli)), `${nom} : C7 la vente à la photo absente porte SON N° (41)`, JSON.stringify(vig));
         }
         await shot(v4.pg, `${nom}-v4-sombre`);
