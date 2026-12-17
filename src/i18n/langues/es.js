@@ -7,6 +7,7 @@ import ecran_mentor from './es/mentor.js';   // (15 déc.) le conseiller : le ro
 import ecran_comptes_mails from './es/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './es/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
 import ecran_agent_favoris_14dec from './es/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
+import ecran_vendre_partout_17dec from './es/vendrePartout.js';   // (17 déc.) « Vendre partout, 1 fiche »
 import ecran_bilan_dimanche from './es/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './es/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './es/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
@@ -2832,6 +2833,7 @@ export default {
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
   ...ecran_agent_favoris_14dec,
+  ...ecran_vendre_partout_17dec,
   ...ecran_republier_main_cote,
   ...ecran_robot_favoris_15dec,
   ...ecran_robot_journal,

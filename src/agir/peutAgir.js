@@ -101,6 +101,9 @@ export const GESTES_AGIR = Object.freeze({
     favoris: { cap: 'lbcecrireinteresses', dist: null },
     automatisations: { cap: 'panneaucomplet', dist: null },
     publierfile: { cap: 'aussifile', dist: null, distCap: 'aussifile', fileSite: true },   // 9 déc. : la file par site (5.472)
+    // 17 déc. (« Vendre partout, 1 fiche », ext. 5.677.0 `partoutfiche`) : la même file, pour la fiche « partout » d'un article déjà en ligne
+    //   (`vrm_partout_fiches`) — une extension plus ancienne ne la retrouverait pas (la tâche s'arrêterait, rien ne part) : elle n'est pas promise.
+    publierpartout: { cap: 'partoutfiche', dist: null, distCap: 'partoutfiche', fileSite: true },
   }),
   vestiaire: Object.freeze({
     repondre: { cap: 'vcrepondre', dist: 'repondre' },
@@ -116,6 +119,9 @@ export const GESTES_AGIR = Object.freeze({
     favoris: { cap: 'vcaimes', dist: 'aimes', distCap: 'agirtout' },
     automatisations: { cap: 'panneaucomplet', dist: null },
     publierfile: { cap: 'aussifile', dist: null, distCap: 'aussifile', fileSite: true },   // 9 déc. : la file par site (5.472)
+    // 17 déc. (« Vendre partout, 1 fiche », ext. 5.677.0 `partoutfiche`) : la même file, pour la fiche « partout » d'un article déjà en ligne
+    //   (`vrm_partout_fiches`) — une extension plus ancienne ne la retrouverait pas (la tâche s'arrêterait, rien ne part) : elle n'est pas promise.
+    publierpartout: { cap: 'partoutfiche', dist: null, distCap: 'partoutfiche', fileSite: true },
   }),
 });
 
