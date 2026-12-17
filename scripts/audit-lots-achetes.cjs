@@ -20,9 +20,15 @@ const R = path.join(__dirname, '..');
 const MUTS = {
   'titre-ressemble': ["          : (str(v.numero) && parNum.get(cleNum(v.numero))) || '';", "          : (str(v.numero) && parNum.get(cleNum(v.numero))) || ((Array.isArray(articles) ? articles : []).find((a) => a && v.titre && str(a.titre) === str(v.titre)) || {}).cle || '';"],
   'lot-par-titre': ["  for (const [k, e] of Object.entries(fiches)) if (estObjet(e) && txDe(e.buyFromId) === t)", "  const tt = (Object.values(fiches).find((e) => estObjet(e) && txDe(e.buyFromId) === t) || {}).title;\n  for (const [k, e] of Object.entries(fiches)) if (estObjet(e) && (txDe(e.buyFromId) === t || (tt && e.title === tt)))"],
-  'prix-divise': ["    lignes.push({ cle: str(a.cle), numero: str(a.numero), titre: str(a.titre), etat,", "    lignes.push({ partC: prix != null ? Math.round(prix / articles.length) : null, cle: str(a.cle), numero: str(a.numero), titre: str(a.titre), etat,"],
-  'sans-montant-zero': ["      else sansMontant++;\n    }\n  };", "      else {}\n    }\n  };"],
-  'vendu-sans-vente-oublie': ["      if (!l.length) sansMontant++; else compterVentes(l);", "      if (l.length) compterVentes(l);"],
+  'prix-divise': ["    lignes.push({ cle: str(a.cle), numero: str(a.numero), titre: str(a.titre), photo: str(a.photo), etat,", "    lignes.push({ partC: prix != null ? Math.round(prix / arts.length) : null, cle: str(a.cle), numero: str(a.numero), titre: str(a.titre), photo: str(a.photo), etat,"],
+  'sans-montant-zero': ["else if (v.etat === 'attente') attente++; else sansMontant++; }", "else if (v.etat === 'attente') attente++; else {} }"],
+  'vendu-sans-vente-oublie': ["      if (!l.length) sansMontant++;\n", "\n"],
+  'ensemble-compte-double': ["  for (const v of vs) { if (v.etat === 'recu') { nRecus++; recupereC += v.recuC; }", "  for (const v of vs) { if (v.etat === 'recu') { nRecus += Math.max(1, v.cles.length); recupereC += v.recuC * Math.max(1, v.cles.length); }"],
+  'case-ecrasee': ["if (Number.isInteger(k) && k >= 1 && k <= 999 && !prises.has(k)", "if (false && Number.isInteger(k) && k >= 1 && k <= 999 && !prises.has(k)"],
+  'photo-ambigue': ["  return [...parFichier.values()].filter((l) => l.length === 1).map((l) => ({ ...l[0], sur: true }));", "  return [...parFichier.values()].map((l) => ({ ...l[0], sur: true }));"],
+  'photo-ressemble': ["    if (!k || !fichiers.has(k)) continue;", "    if (!k) continue;"],
+  'recherche-pas-recente': ["  }).sort((a, b) => (Date.parse(b.at || '') || 0) - (Date.parse(a.at || '') || 0) || num(b.numero) - num(a.numero));", "  });"],
+  'cases-sans-nombre': ["  const total = Math.max(Number.isInteger(nCases) && nCases > 0 ? Math.min(nCases, 999) : 0, maxPrise, arts.length + orphelines.length);", "  const total = Math.max(maxPrise, arts.length + orphelines.length);"],
   'rien-lu-zero': ["  if (!Array.isArray(articles) || !Array.isArray(ventes)) return { etat: 'passu', prixC: prix };", "  if (!Array.isArray(ventes)) ventes = []; if (!Array.isArray(articles)) articles = [];"],
   'rembourse-trop-tot': ["  const rembourse = prix == null || prix <= 0 ? null : recupereC >= prix;", "  const rembourse = prix == null || prix <= 0 ? null : recupereC * 2 >= prix;"],
   'benefice-incomplet': ["  const beneficeC = prix != null && toutVendu && complet && attente === 0 ? recupereC - prix : null;", "  const beneficeC = prix != null && toutVendu && attente === 0 ? recupereC - prix : null;"],
@@ -148,6 +154,38 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     const l = L.lotDeLArticle({ buyFromId: LOT, buyFrom: { title: 'Lot 3 paires Adidas', lot: true } }, { fiches: { a: { buyFromId: LOT } }, saleOv: {} });
     dit(l && l.tx === LOT && l.n === 1 && l.titre === 'Lot 3 paires Adidas', 'G4 la fiche : « Fait partie du lot … » (lien marqué lot)');
     dit(L.lotDeLArticle({ buyFromId: AUTRE }, { fiches: { a: { buyFromId: AUTRE } }, saleOv: {} }) === null, 'G5 un achat simple (un article, rien de déclaré) : pas de « lot » dans la fiche');
+  }
+
+  console.log('\n── K. Les cases (maquette : « un lot de 4 = 4 cases »)');
+  {
+    const A = [{ cle: 'f:a', numero: '1', lotCase: 3, etat: 'enLigne', afficheC: 9500 }, { cle: 'f:b', numero: '2', etat: 'vendu' }, { cle: 'f:c', numero: '3', etat: 'vendu' }];
+    const c = L.casesDesArticles(A);
+    dit(c.get('f:a') === 3 && c.get('f:b') === 1 && c.get('f:c') === 2 && L.caseLibre(A) === 4, 'K1 la case posée par lui est gardée (N°1 en case 3) ; les autres prennent les premières libres ; la suivante libre est la 4');
+    const s = L.suiviLot({ prixC: 30000, nCases: 4, articles: A, ventes: [{ id: 'vinted:9', cles: ['f:b', 'f:c'], etat: 'recu', recuC: 16000 }] });
+    const types = s.tuiles.map((t) => t.type + ':' + t.cases.join('+'));
+    dit(types.join(',') === 'ensemble:1+2,article:3,vide:4', 'K2 4 cases : une vente de 2 articles = UNE tuile (cases 1 et 2), l’article en case 3, la case 4 vide', types);
+    dit(s.recupereC === 16000 && s.nRecus === 1 && s.vendus === 2, 'K3 la vente groupée compte UNE fois (160 €, une vente), ses deux articles sont vendus', { r: s.recupereC, n: s.nRecus, v: s.vendus });
+    dit(s.nCases === 4 && s.remplies === 3, 'K4 « 3 cases sur 4 »', { n: s.nCases, r: s.remplies });
+    const s2 = L.suiviLot({ prixC: 30000, nCases: 2, articles: A, ventes: [] });
+    dit(s2.nCases === 3 && !s2.tuiles.some((t) => t.type === 'vide'), 'K5 jamais moins de cases que d’articles reliés (2 cases demandées, 3 articles ⇒ 3)');
+    const s3 = L.suiviLot({ prixC: 30000, nCases: 4, articles: A.map((a) => ({ ...a, etat: 'vendu' })), ventes: [{ id: 'x', cles: ['f:a', 'f:b', 'f:c'], etat: 'recu', recuC: 40000 }] });
+    dit(s3.beneficeC === null && s3.rembourse === true, 'K6 une case encore vide : pas de bénéfice (tout n’est pas vendu), même remboursé');
+    const w = L.ecritureAjoutLot({ numero: '48' }, { transaction_id: '7700000001', title: 'Lot' }, { confirme: true, caseK: 4, at: '2026-12-17T10:00:00Z' });
+    dit(w && w.buyFrom.lotCase === 4 && w.buyFrom.lieLe && !('buyPrice' in w), '« Relier la case 4 » : la case écrite sur le lien, aucun prix');
+    const r = L.rattacherVentes([{ id: 'v:1', clesFiches: ['f:b', 'f:z'], etat: 'recu', recuC: 1 }], A, cleNum);
+    dit(r[0].cles.join(',') === 'f:b', 'K7 une vente de plusieurs articles : seuls ceux du lot sont rangés (identité donnée par la coque)', r);
+  }
+
+  console.log('\n── S. « Relier la case N » : chercher, le même achat');
+  {
+    const libres = [{ cle: 'a', numero: '12', titre: 'Nike Air Max 90 blanc', taille: '42', at: '2026-12-01' }, { cle: 'b', numero: '48', titre: 'Nike Air Max 90 blanc', taille: '43', at: '2026-12-15' }, { cle: 'c', numero: '7', titre: 'Adidas Samba', taille: '42', at: '2026-12-10' }];
+    dit(L.filtrerLibres(libres, '').map((x) => x.cle).join(',') === 'b,c,a', 'S1 sans recherche : les plus récents d’abord');
+    dit(L.filtrerLibres(libres, 'air max 43').map((x) => x.cle).join(',') === 'b' && L.filtrerLibres(libres, 'N° 7').map((x) => x.cle).join(',') === 'c', 'S2 recherche par modèle + taille, ou par N°');
+    const ph = [{ cle: 'a', photo: 'https://i/x/f1.jpg?s=1' }, { cle: 'b', photo: 'https://i/x/f2.jpg' }, { cle: 'c', photo: 'https://i/x/f2.jpg?s=9' }, { cle: 'd', photo: 'https://i/x/f3.jpg' }];
+    const cp = (u) => String(u).split('?')[0];
+    const k = L.candidatsMemeAchat(ph, ['https://i/x/f1.jpg', 'https://i/x/f2.jpg'], cp);
+    dit(k.length === 1 && k[0].cle === 'a' && k[0].sur === true, 'S3 « Du même achat » : la photo EXACTE d’un fichier de l’achat ; un fichier porté par deux articles n’en désigne aucun', k);
+    dit(L.candidatsMemeAchat(ph, [], cp).length === 0, 'S4 aucune photo d’achat lue : aucun candidat (jamais une ressemblance)');
   }
 
   console.log('\n── C. La coque');
