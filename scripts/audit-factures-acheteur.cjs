@@ -178,6 +178,22 @@ const CFG = { nom: 'Atelier Exemple', forme: 'EI', siret: SIRET, adresse: '1 rue
     const relus = requetes.filter((q) => q.methode === 'GET' && /email_invoice_tx7300000001/.test(q.url) && /select=data(&|$)/.test(q.url) && q.owner === A).length;
     const sert = requetes.filter((q) => q.methode === 'GET' && /select=contenu:data->contenu/.test(q.url)).length;
     dit(sert >= 1, 'C5 le service lit la pièce PROJETÉE (jamais le formulaire de retour en base64)', String(relus));
+    // (17 déc., securite-serveur, S3-10) une ouverture notée par heure au plus, et le même frein que les autres liens publics.
+    const ecritVues = () => requetes.filter((q) => q.methode !== 'GET' && /vrm_facture_liens/.test(q.url)).length;
+    const ev0 = ecritVues();
+    const s1b = await voir(j1);
+    const vb = ((base.get(`${A}|vrm_facture_liens`) || {}).v || {}).email_invoice_tx7300000001 || {};
+    dit(s1b.code === 200 && ecritVues() === ev0 && vb.n === 1, 'C5b rouvert dans l’heure ⇒ servi, AUCUNE écriture de vue', `${s1b.code} écritures +${ecritVues() - ev0} n=${vb.n}`);
+    const s1c = await voir(j1, Date.now() + 61 * 60000);
+    const vc = ((base.get(`${A}|vrm_facture_liens`) || {}).v || {}).email_invoice_tx7300000001 || {};
+    dit(s1c.code === 200 && vc.n === 2, 'C5c rouvert plus d’une heure après ⇒ la vue est notée', `n=${vc.n}`);
+    const codes = [];
+    for (let k = 0; k < 25; k++) codes.push((await voir(j1)).code);
+    const servis = 3 + codes.filter((c) => c === 200).length, premier429 = codes.indexOf(429);
+    const r429 = faireRes(); await L.servirLienFacture({ method: 'GET', query: { j: j1 } }, r429, { env: process.env });
+    dit(premier429 >= 0 && servis <= 20 && codes.slice(premier429).every((c) => c === 429) && r429.code === 429 && Number(r429.entetes['retry-after']) > 0,
+      'C5d le lien martelé ⇒ 429 avec Retry-After (au plus 20 PDF par minute et par jeton)', `servis ${servis}, 1er 429 à ${premier429}`);
+    const DV = await imp('api/_lib/debit-vendeur.js'); DV._viderDebits();
     const faux = j1.slice(0, -2) + (j1.endsWith('AA') ? 'BB' : 'AA');
     dit((await voir(faux)).code === 404 && (await voir('nimporte-quoi')).code === 404, 'C6 un jeton retouché ou inventé ⇒ 404');
     dit((await voir(j1, Date.now() + 91 * 86400000)).code === 404, 'C7 un jeton expiré ⇒ 404');
@@ -424,6 +440,8 @@ const CFG = { nom: 'Atelier Exemple', forme: 'EI', siret: SIRET, adresse: '1 rue
     ['api/_lib/facture-lien.js', 'lien expiré encore servi', "if (!Number.isFinite(exp) || exp <= maintenant) return", "if (!Number.isFinite(exp)) return"],
     ['api/_lib/facture-lien.js', 'brouillon servi par un lien', "const estPiece = (d) => !!(d && d.contenu && d.emiseLe && (d.type === 'facture_pro' || d.type === 'avoir_pro'));", 'const estPiece = (d) => !!d;'],
     ['api/_lib/facture-autres.js', 'avoir en doublon (même clé pour deux pièces)', "cle: `av${cleNumeroAutre(plateforme, ref)}`", "cle: 'avlbc'"],
+    ['api/_lib/facture-lien.js', 'lien de facture sans frein (S3-10)', "  { const d = prendreDebitPublic('facture', req, jeton); if (!d.ok) return refuserTropVite(res, d); }", ''],
+    ['api/_lib/facture-lien.js', 'une vue écrite à chaque ouverture (S3-10)', "    if (x.derniere && maintenant - Date.parse(x.derniere) < VUE_ESPACE_MS) return true;", ''],
     ['api/_lib/facture-lien.js', 'ouverture pas notée', "  await noterVue(String(ix.o), String(ix.i), maintenant);\n", ''],
     // (29 nov., lot factures-acheteur-2)
     ['src/facturePro/registre.js', 'attente de preuve verrouillée à 48 h', "const attend = !!(essai && essai.issue === 'pas-prouvee');", 'const attend = false;'],
