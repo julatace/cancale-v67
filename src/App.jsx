@@ -28208,13 +28208,31 @@ try {
       if (t && t.getAttribute('data-n-onglet') === 'paires' && t.getAttribute('aria-current') !== 'page' && AUTH.user?.id) lireExtrasRepartition().catch(() => {}); } catch (_) {}
   }, { capture: true, passive: true });
 } catch (_) {}
+// (17 déc., demarrage-leger — audit perf, constat 8) LES ARTICLES DE TOUS LES DRESSINGS, REVALIDÉS PAR LEUR VERSION. Mesuré (vrai
+// design, Ma journée, 2ᵉ ouverture) : 208 Ko relus à CHAQUE ouverture sans que rien n'ait changé (`_memoExtras` ne vit que dans
+// la page). La même règle que les dressings de la moisson (src/copieLignes.js `lireAvecCopie`) : la VERSION de chaque dressing
+// d'abord (scalaires `SEL_VERSION`, §4.2), puis seuls les dressings changés sont relus ; la copie n'est rendue que confirmée par
+// la version lue à l'instant — octet pour octet la ligne du serveur. Même projection qu'avant (jamais `select=data`, §4.4).
+// Versions pas lues, id inattendu, relecture ratée ou incohérente ⇒ l'ancienne lecture, telle quelle. Hors ligne : pas de copie
+// rendue (`horsLigne` non passé) — la lecture rate comme avant (« pas su »).
+const SEL_ITEMS_DRESSING = 'id,items:data->payload->items';
+const lireItemsDressings = async (owner) => {
+  const direct = () => lireTout('id=like.harvest_%25_listings&select=' + SEL_ITEMS_DRESSING);
+  if (!owner || AUTH.user?.id !== owner) return direct();
+  const vers = await lireTout('id=like.harvest_%25_listings&select=' + SEL_VERSION).catch(() => null);
+  if (!Array.isArray(vers) || !vers.length || vers.some((v) => !v || !/^[A-Za-z0-9_]{1,80}$/.test(String(v.id)))) return direct();
+  const ids = vers.map((v) => String(v.id));
+  const lire = async (l) => { try { const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=in.(${l.join(',')})&select=${SEL_ITEMS_DRESSING}`, { headers: sbAuth(), cache: 'no-store' }); if (!res.ok) return null; const j = await res.json(); return Array.isArray(j) ? j : null; } catch (_) { return null; } };
+  const r = await lireAvecCopie({ uid: owner, famille: 'listings-items', ids, stockage: stockageApp(), local: null, lireVersions: async () => vers, lireLignes: lire }).catch(() => null);
+  return r && r.ok && AUTH.user?.id === owner ? r.rows : direct();
+};
 const lireExtrasRepartitionNeuve = async (owner) => {
   const [pays, items, dates, txnItems] = await Promise.all([
     // Le pays n'est pas dans `meta` : cette lecture décompresse le détail de
     // transaction — partagée avec les analyses de l’accueil, une fois
     // par dix minutes (§4.4 : jamais `select=data`, on projette le seul champ).
     lireTout('id=like.harvest_%25_txn_%25&select=tx:meta->>id,cc:data->payload->transaction->buyer->>country_code,by:data->payload->transaction->buyer->>id').catch(() => null),   // (21 nov., ext. 5.420) `by` : l'acheteur (identité, « même acheteur » des ventes obtenues par les favoris)
-    lireTout('id=like.harvest_%25_listings&select=id,items:data->payload->items').catch(() => null),   // (21 nov., 5.429) `id` : le compte de chaque annonce (Boosts du mois)
+    lireItemsDressings(owner).catch(() => null),   // (21 nov., 5.429) `id` : le compte de chaque annonce (Boosts du mois) ; (17 déc.) gardés sur l'appareil
     fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_listing_dates&select=data`, { headers: sbAuth() })
       .then((r) => (r.ok ? r.json() : null)).then((j) => (Array.isArray(j) ? ((j[0] && j[0].data) || {}) : null)).catch(() => null),
     lireTxnMeta().catch(() => null),
