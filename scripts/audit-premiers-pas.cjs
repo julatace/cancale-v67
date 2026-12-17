@@ -126,6 +126,12 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   { const L = et({});
     dit(!L.some((x) => x.etat === 'fait'), 'A2 rien lu ⇒ aucune case cochée', JSON.stringify(L.map((x) => x.cle + ':' + x.etat)));
     dit(R.etatPremiersPas(L).fini === false, 'A2b rien lu ⇒ jamais « fini »'); }
+  // (17 déc.) Le robot ne désigne pas une étape plus loin pendant qu'une étape d'AVANT se lit : sinon il saute en arrière.
+  { const E = (cle, etat) => ({ cle, etat });
+    const c1 = R.etatPremiersPas([E('extension', 'lecture'), E('emails', 'afaire'), E('abonnement', 'fait')]).courante;
+    const c2 = R.etatPremiersPas([E('extension', 'fait'), E('brancher', 'attend'), E('emails', 'afaire')]).courante;
+    const c3 = R.etatPremiersPas([E('extension', 'afaire'), E('emails', 'lecture')]).courante;
+    dit(c1 === null && c2 === 'emails' && c3 === 'extension', 'A2c étape courante dans l’ordre : une étape d’avant en lecture ⇒ aucune (« Je vérifie… »), une en attente est passée', JSON.stringify([c1, c2, c3])); }
   { const nul = { brancher: { installer: { etat: 'passu' }, connecter: { etat: 'passu' } }, vinted: null, lus: null, leboncoin: null, vestiaire: null, ebay: null, kops: null, emails: null, abonnement: { etat: 'pas-su' }, gestes: null, plateformes: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] };
     const L = et(nul);
     dit(!L.some((x) => x.etat === 'fait'), 'A3 « pas su » partout ⇒ aucune case cochée', JSON.stringify(L.map((x) => x.cle + ':' + x.etat)));

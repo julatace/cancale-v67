@@ -211,7 +211,10 @@ export function etatPremiersPas(etapes) {
   const req = L.filter(requise);
   const faites = req.filter((x) => x.etat === 'fait').length;
   const enLecture = req.some((x) => x.etat === 'lecture');
-  const courante = (req.find((x) => x.etat === 'afaire' || x.etat === 'passu') || req.find((x) => x.etat !== 'fait') || {}).cle || null;
+  // (17 déc.) Dans l'ORDRE : la première requise ni faite ni en attente. Si elle se lit encore, rien n'est désigné (« Je
+  // vérifie… ») : le robot ne montre pas une étape plus loin pour sauter en arrière quand la lecture conclut (rien ne bouge).
+  const prem = req.find((x) => x.etat !== 'fait' && x.etat !== 'attend');
+  const courante = prem ? (prem.etat === 'lecture' ? null : prem.cle) : ((req.find((x) => x.etat !== 'fait') || {}).cle || null);
   return { etapes: L, faites, total: req.length, courante, enLecture, fini: req.length > 0 && faites === req.length && !enLecture };
 }
 
