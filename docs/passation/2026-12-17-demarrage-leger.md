@@ -59,9 +59,25 @@ L'audit visait −400 Ko de JS et −250 Ko de CSS. Mesuré ici, ce n'est pas at
   1512, clair et sombre — 12 écrans identiques, 30 572 éléments, toutes propriétés calculées. Sonde
   `MUTATION_CSS` sur `[class*=n-ad-],[class*=n-eg-]` ⇒ rouge (69 éléments à 390, 914 à 1512) : la comparaison voit
   bien ces éléments.
-- Voir la PR pour : `styles-identiques` sur les 8 écrans (build de `main` contre la branche), `vitesse.cjs` (chaque
-  écran s'affiche sans erreur à 390 et 1512), `budget-vitesse`, la mesure 4G lente ×4, les 1 284 audits comparés à
-  `main`, le compte des écrans montés (`tab===` : 116 dans App.jsx, 122 avec `src/ecrans/`, avant comme après).
+- `styles-identiques` sur les 8 écrans par défaut (journee, annonces, ventes, achats, compta, messages, garage,
+  settings), 390 et 1512, clair et sombre, build de `main` (`e5c80b40`) contre la branche : 64 547 éléments, toutes
+  propriétés calculées identiques ; une seule alerte de pixels (Achats 1512 sombre, 34 à 51 px) qui revient aussi en
+  comparant la branche **à elle-même** (1 fois sur 3) : bruit du banc.
+- `vitesse.cjs` (`BANC_DESIGN_V2=defaut`) : les 20 « l'écran s'affiche, sans erreur » verts à 390 et 1512 ; ses 60
+  rouges (plafonds fixes d'octobre : « au plus 62 lectures »…) sont **exactement les mêmes** sur le build de `main`.
+- `budget-vitesse` (sans `BANC_DESIGN_V2` : son prédicat de Ma journée, `[data-vendu-mois]`, vise l'ancien DOM ; avec
+  la variable, Ma journée n'est « jamais affichée », sur `main` aussi) : 112 contrôles dans le budget, 0 rouge.
+  JS + CSS, appareil neuf : 1 558 → 1 544 Ko sur les 7 autres écrans ; Ma journée 2 070 → 2 059 Ko (plafond 2 060 :
+  `main` du 17 déc. le **dépasse**, la branche repasse dessous). La mesure est bimodale (un morceau d'environ 500 Ko
+  entre dans la fenêtre de 25 s ou non) : la procédure `BUDGET_RELEVER=1` donne 1 961 à 2 051 Ko au plus haut, donc
+  max + 10 % au-dessus des plafonds : **aucun plafond baissé, aucun relevé** (le .json n'est pas touché).
+- 4G lente (150 ms, 1,6 Mbit/s), processeur ×4, appareil neuf, 3 passages alternés (`VITESSE_PREMIER=1
+  VITESSE_RESEAU=4g`) : premier écran utile `main` 16,0 / 14,0 / 14,0 s, branche 15,2 / 14,3 / 14,2 s — dans le
+  bruit (14 Ko ≈ 70 ms à ce débit).
+- Les 1 284 audits, branche contre `main` : même ensemble d'échecs (historique git superficiel, validateurs
+  Factur-X absents, délais), plus les 4 audits retouchés au commit 4, verts une fois relancés.
+- Écrans montés (`tab===`) : 116 dans App.jsx, 122 avec `src/ecrans/` — avant, après, et sur `main` du 17 déc.
+- `npm run build` (`NODE_OPTIONS=--max-old-space-size=4096`) vert à chaque commit ; `audit-variables`, `audit-tdz` verts.
 
 ## Pour la suite
 
