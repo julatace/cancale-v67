@@ -43,13 +43,13 @@ export default {
   "lotsuivi.etat.enLigneSeul": "Online",
   "lotsuivi.etat.recu": "Venduto · {montant} ricevuti",
   "lotsuivi.etat.recuSeul": "{montant} ricevuti",
-  "lotsuivi.etat.attente": "Venduto · non ancora versato",
+  "lotsuivi.etat.attente": "Venduto · non ancora ricevuto",
   "lotsuivi.etat.sansMontant": "Venduto · importo non letto",
   "lotsuivi.etat.pasEnLigne": "Non online",
   "lotsuivi.etat.pasSu": "Stato non letto",
   "lotsuivi.lecture": "Lettura in corso…",
   "lotsuivi.passu": "Vendite non lette: nulla è contato.",
-  "lotsuivi.pourquoi": "Il prezzo del lotto non viene mai ripartito per articolo. VRM somma il denaro ricevuto per gli articoli venduti del lotto (versato, all’importo letto dalla regola di ogni sito) e lo confronta con il prezzo pagato. Una vendita di più articoli conta una volta. Un articolo occupa una casella solo se è collegato a questo acquisto: con la stessa foto dell’acquisto o con il tuo tocco.",
+  "lotsuivi.pourquoi": "Il prezzo del lotto non viene mai ripartito per articolo. VRM somma il denaro ricevuto per gli articoli venduti del lotto (ricevuto, all’importo letto dalla regola di ogni sito) e lo confronta con il prezzo pagato. Una vendita di più articoli conta una volta. Un articolo occupa una casella solo se è collegato a questo acquisto: con la stessa foto dell’acquisto o con il tuo tocco.",
   "lotsuivi.pourquoiBenefice": "L’utile appare quando ogni casella è venduta e ogni importo è noto.",
   "lotsuivi.fiche.prixAchat": "Prezzo d’acquisto",
   "lotsuivi.fiche.compte": "contato nel lotto",
@@ -67,7 +67,7 @@ export default {
     "other": "{n} vendite senza importo"
   },
   "lotsuivi.attente": {
-    "one": "{n} vendita non ancora versata",
-    "other": "{n} vendite non ancora versate"
+    "one": "{n} vendita non ancora ricevuta",
+    "other": "{n} vendite non ancora ricevute"
   }
 };

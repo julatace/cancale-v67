@@ -43,13 +43,13 @@ export default {
   "lotsuivi.etat.enLigneSeul": "Listed",
   "lotsuivi.etat.recu": "Sold · {montant} received",
   "lotsuivi.etat.recuSeul": "{montant} received",
-  "lotsuivi.etat.attente": "Sold · not paid out yet",
+  "lotsuivi.etat.attente": "Sold · not received yet",
   "lotsuivi.etat.sansMontant": "Sold · amount not read",
   "lotsuivi.etat.pasEnLigne": "Not listed",
   "lotsuivi.etat.pasSu": "State not read",
   "lotsuivi.lecture": "Reading…",
   "lotsuivi.passu": "Sales not read: nothing is counted.",
-  "lotsuivi.pourquoi": "The lot price is never split per item. VRM adds up the money received for the lot’s sold items (paid out, at the amount read by each site’s rule) and compares it with the price paid. A sale of several items counts once. An item fills a slot only if it is linked to this purchase: by the same photo as the purchase, or by your tap.",
+  "lotsuivi.pourquoi": "The lot price is never split per item. VRM adds up the money received for the lot’s sold items (received, at the amount read by each site’s rule) and compares it with the price paid. A sale of several items counts once. An item fills a slot only if it is linked to this purchase: by the same photo as the purchase, or by your tap.",
   "lotsuivi.pourquoiBenefice": "The profit shows once every slot is sold and every amount is known.",
   "lotsuivi.fiche.prixAchat": "Purchase price",
   "lotsuivi.fiche.compte": "counted in the lot",
@@ -67,7 +67,7 @@ export default {
     "other": "{n} sales without amount"
   },
   "lotsuivi.attente": {
-    "one": "{n} sale not paid out yet",
-    "other": "{n} sales not paid out yet"
+    "one": "{n} sale not received yet",
+    "other": "{n} sales not received yet"
   }
 };

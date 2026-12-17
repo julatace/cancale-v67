@@ -43,13 +43,13 @@ export default {
   "lotsuivi.etat.enLigneSeul": "En ligne",
   "lotsuivi.etat.recu": "Vendu · {montant} reçus",
   "lotsuivi.etat.recuSeul": "{montant} reçus",
-  "lotsuivi.etat.attente": "Vendu · pas encore versé",
+  "lotsuivi.etat.attente": "Vendu · pas encore reçu",
   "lotsuivi.etat.sansMontant": "Vendu · montant pas lu",
   "lotsuivi.etat.pasEnLigne": "Pas en ligne",
   "lotsuivi.etat.pasSu": "État pas lu",
   "lotsuivi.lecture": "Lecture en cours…",
   "lotsuivi.passu": "Les ventes ne sont pas lues : rien n’est compté.",
-  "lotsuivi.pourquoi": "Le prix du lot n’est jamais réparti par article. VRM additionne l’argent reçu pour les articles vendus du lot (versé, au montant lu par la règle de chaque site) et le compare au prix payé. Une vente de plusieurs articles compte une fois. Un article entre dans une case seulement s’il est relié à cet achat : par la même photo que l’achat, ou par ton toucher.",
+  "lotsuivi.pourquoi": "Le prix du lot n’est jamais réparti par article. VRM additionne l’argent reçu pour les articles vendus du lot (reçu, au montant lu par la règle de chaque site) et le compare au prix payé. Une vente de plusieurs articles compte une fois. Un article entre dans une case seulement s’il est relié à cet achat : par la même photo que l’achat, ou par ton toucher.",
   "lotsuivi.pourquoiBenefice": "Le bénéfice s’affiche quand chaque case est vendue et que chaque montant est connu.",
   "lotsuivi.fiche.prixAchat": "Prix d’achat",
   "lotsuivi.fiche.compte": "compté dans le lot",
@@ -67,7 +67,7 @@ export default {
     "other": "{n} ventes sans montant"
   },
   "lotsuivi.attente": {
-    "one": "{n} vente pas encore versée",
-    "other": "{n} ventes pas encore versées"
+    "one": "{n} vente pas encore reçue",
+    "other": "{n} ventes pas encore reçues"
   }
 };

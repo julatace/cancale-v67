@@ -43,13 +43,13 @@ export default {
   "lotsuivi.etat.enLigneSeul": "Online",
   "lotsuivi.etat.recu": "Verkauft · {montant} erhalten",
   "lotsuivi.etat.recuSeul": "{montant} erhalten",
-  "lotsuivi.etat.attente": "Verkauft · noch nicht ausgezahlt",
+  "lotsuivi.etat.attente": "Verkauft · noch nicht erhalten",
   "lotsuivi.etat.sansMontant": "Verkauft · Betrag nicht gelesen",
   "lotsuivi.etat.pasEnLigne": "Nicht online",
   "lotsuivi.etat.pasSu": "Status nicht gelesen",
   "lotsuivi.lecture": "Wird gelesen…",
   "lotsuivi.passu": "Verkäufe nicht gelesen: nichts wird gezählt.",
-  "lotsuivi.pourquoi": "Der Lot-Preis wird nie auf Artikel verteilt. VRM addiert das erhaltene Geld der verkauften Artikel des Lots (ausgezahlt, zum Betrag nach der Regel jeder Plattform) und vergleicht es mit dem bezahlten Preis. Ein Verkauf mehrerer Artikel zählt einmal. Ein Artikel belegt ein Feld nur, wenn er mit diesem Kauf verknüpft ist: durch dasselbe Foto wie der Kauf oder durch dein Tippen.",
+  "lotsuivi.pourquoi": "Der Lot-Preis wird nie auf Artikel verteilt. VRM addiert das erhaltene Geld der verkauften Artikel des Lots (erhalten, zum Betrag nach der Regel jeder Plattform) und vergleicht es mit dem bezahlten Preis. Ein Verkauf mehrerer Artikel zählt einmal. Ein Artikel belegt ein Feld nur, wenn er mit diesem Kauf verknüpft ist: durch dasselbe Foto wie der Kauf oder durch dein Tippen.",
   "lotsuivi.pourquoiBenefice": "Der Gewinn erscheint, wenn jedes Feld verkauft und jeder Betrag bekannt ist.",
   "lotsuivi.fiche.prixAchat": "Kaufpreis",
   "lotsuivi.fiche.compte": "im Lot gezählt",
@@ -67,7 +67,7 @@ export default {
     "other": "{n} Verkäufe ohne Betrag"
   },
   "lotsuivi.attente": {
-    "one": "{n} Verkauf noch nicht ausgezahlt",
-    "other": "{n} Verkäufe noch nicht ausgezahlt"
+    "one": "{n} Verkauf noch nicht erhalten",
+    "other": "{n} Verkäufe noch nicht erhalten"
   }
 };
