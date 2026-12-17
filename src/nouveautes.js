@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., Julien : « N° posé tout seul ») src/sansFiligrane.js : plus de question, le N° neuf se lit dans la fiche (remplace « sans-filigrane-numero », 13 déc.).
+  { id: 'sans-filigrane-seul', date: '2026-12-17', titre: 'Sans filigrane : le N° se pose seul', phrase: 'Plus de question ; tu le changes dans la fiche.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'repub-main-galerie', date: '2026-12-16', titre: 'Photos dans ta galerie, en un toucher', phrase: 'Republier à la main : l’iPhone les enregistre, le suivi dit tout.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
@@ -158,7 +160,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'achats-liste-ordi', date: '2026-12-13', titre: 'Achats à l’ordinateur : une liste nette', phrase: 'Une rangée par achat, rien ne colle en haut.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-rangees="liste"]' },
   { id: 'lbc-boite-entiere', date: '2026-12-13', titre: 'Leboncoin : toutes tes conversations', phrase: 'Même celles jamais ouvertes, avec le non-lu.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   { id: 'lbc-categories-chemin', date: '2026-12-13', titre: 'Leboncoin : la bonne catégorie, partout', phrase: 'Jouets, maison, high-tech : rubrique comprise.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
-  { id: 'sans-filigrane-numero', date: '2026-12-13', titre: 'Publiée sans filigrane : VRM propose un N°', phrase: 'Tu dis oui, ou tu choisis le tien.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'tampon-n-inconnu', date: '2026-12-13', titre: 'Bordereau sans N° : « N° ? » et le titre', phrase: 'Le numéro manquant se voit sur le colis.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'ligne-transport', date: '2026-12-13', titre: 'Le transporteur sous chaque colis', phrase: 'Et le point relais où arrive ton achat.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-transport]' },
   { id: 'tuto-boite-voix', date: '2026-12-13', titre: 'Relier ta boîte mail : un tuto avec voix', phrase: 'Une minute, animée et lue à voix haute, pour ta messagerie.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-tuto-ouvrir]' },

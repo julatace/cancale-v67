@@ -1,20 +1,18 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// UNE ANNONCE PUBLIÉE SANS LE FILIGRANE VRM : VRM le DIT et PROPOSE un N° (13 déc., lot sans-filigrane)
+// UNE ANNONCE PUBLIÉE SANS LE FILIGRANE VRM : SON N° EST POSÉ TOUT SEUL (17 déc. ; avant : 13 déc., lot sans-filigrane)
 // ══════════════════════════════════════════════════════════════════════════════
-// Julien, 13 déc. : « quand VRM reconnaît qu'on a publié une annonce sans qu'elle passe par le filigrane VRM, je veux
-// qu'elle le dise et qu'elle propose un numéro attribué pour l'annonce. La personne dit oui ou non. Et après, du coup,
-// elle peut attribuer. Si par exemple elle met un numéro, par exemple 280, et qu'il est déjà pris, VRM lui dit et lui
-// propose autre chose. »
-//
-// ⚠️ Remplace, pour CE cas seulement, le N° neuf posé sans rien demander (11 déc., studio-photo : « aucune photo
-//    filigranée ⇒ un nouveau N° ») et la règle « aucun N° proposé » du 11 déc. : c'est SA nouvelle décision.
-// ⚠️ « Sans filigrane » se PROUVE : l'extension a lu TOUTES les photos de l'annonce (`photo_marque_{uid}.payload.sans`,
-//    src/enAttente/marquesLues.js `lireAnnoncesSansMarque`) et aucune ne porte SA marque. Pas lu ⇒ on attend, rien dit.
-// ⚠️ Une identité (vente de la même annonce, même photo, référence, N° écrit, republication) passe AVANT : la question
-//    ne vient que là où VRM aurait donné un N° NEUF.
-// ⚠️ Un N° n'est JAMAIS réattribué (§5) : le N° choisi doit être libre (ni au pool, ni sur une fiche, une vente, le
-//    garage, une réservation) et pas un N° d'archive (« B… », ni un ancien N° de la coupure).
-// Ce fichier ne lit RIEN et n'écrit RIEN : il dit la règle (l'écran Annonces l'applique, la feuille la montre).
+// ⚠️⚠️ 17 déc., décision de Julien, mot pour mot : « N° posé tout seul ». Elle remplace celle du 13 déc. (« VRM le dit et
+//    propose un numéro ; la personne dit oui ou non ») et suit sa règle du 11 déc. (aucune invitation à écrire un N°) :
+//    plus de question, plus de feuille « VRM propose le N° 281 / Oui / Non, je choisis ». L'annonce sans N° reçoit le
+//    prochain N° libre (`prochainLibre` : du plus haut, jamais un trou — CLAUDE.md §5, règle (a)), comme toute annonce
+//    neuve ; il se lit dans la fiche de l'article, où il le change à la main s'il veut.
+// ⚠️ « Sans filigrane » se PROUVE (l'extension a lu TOUTES ses photos, `photo_marque_{uid}.payload.sans`) ; « pas su »
+//    ne change rien au N° neuf : il vaut pour l'identité seulement (jamais deviner QUELLE annonce), et une identité
+//    (vente, même photo, référence, N° écrit, republication) passe toujours AVANT un N° neuf.
+// ⚠️ Un N° déjà posé ne change jamais ; un N° n'est JAMAIS réattribué (§5).
+// ⚠️ Une réponse qu'il avait déjà donnée à l'ancienne question (« oui, le 300 ») reste SA saisie : posée si ce N° est encore
+//    libre (jamais écrasée), sinon le N° neuf.
+// Ce fichier ne lit RIEN et n'écrit RIEN : il dit la règle (l'écran Annonces l'applique).
 // ══════════════════════════════════════════════════════════════════════════════
 
 // Ses réponses, synchronisées (SYNC_KEYS) : { [idAnnonce]: { choix: 'oui', numero: '281', at } }.
@@ -40,17 +38,15 @@ export function verifierNumeroChoisi(brut, { pris = () => false, reprenable = ()
 
 // Au passage de la numérotation, pour UNE annonce qui aurait reçu un N° NEUF :
 //   sans      l'annonce est lue SANS filigrane (prouvé)
-//   reponse   SA réponse (CLE_SANS_FILIGRANE[id]) ou rien
-// ⇒ { action: 'neuf' }             pas « sans filigrane » : le chemin d'avant, inchangé
-//   { action: 'poser', numero }    il a dit oui (au N° proposé ou au sien) et ce N° est encore libre
-//   { action: 'demander', refuse } on lui pose la question ; `refuse` = le N° qu'il avait dit, pris entre-temps
+//   reponse   SA réponse d'avant le 17 déc. (CLE_SANS_FILIGRANE[id]) ou rien
+// ⇒ { action: 'neuf' }             le N° neuf, posé tout seul (avec ou sans filigrane)
+//   { action: 'poser', numero }    il avait dit oui à un N° (le proposé ou le sien) et ce N° est encore libre
 export function decisionSansFiligrane({ sans = false, reponse = null, pris = () => false, reprenable = () => true, cle = (x) => str(x).toUpperCase() } = {}) {
   if (!sans) return { action: 'neuf' };
   const n = reponse && reponse.choix === 'oui' ? str(reponse.numero) : '';
-  if (!n) return { action: 'demander', refuse: '' };
+  if (!n) return { action: 'neuf' };
   const v = verifierNumeroChoisi(n, { pris, reprenable, cle });
-  if (v.ok) return { action: 'poser', numero: v.numero };
-  return { action: 'demander', refuse: v.numero || n };
+  return v.ok ? { action: 'poser', numero: v.numero } : { action: 'neuf' };
 }
 
 // La réponse rangée (jamais d'autre forme).
