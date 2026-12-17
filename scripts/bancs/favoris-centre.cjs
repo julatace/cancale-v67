@@ -199,11 +199,17 @@ const cocher = (pg, id) => pg.evaluate((id) => { const c = document.querySelecto
         const cartes = rangs.map((r) => { const c = r.closest('.n-groupe-carte') || r; const b = c.getBoundingClientRect(); return { g: Math.round(b.left), d: Math.round(b.right) }; });
         const pil = [...document.querySelectorAll('.vfp-tete > .vfp-pilule')].map((x) => x.innerText.replace(/\u00a0/g, ' ').trim());
         const photos = rangs.filter((r) => r.getBoundingClientRect().top < innerHeight).map((r) => { const i = r.querySelector('img.n-vignette, .n-vignette img'); return !!(i && i.complete && i.naturalWidth >= 100); });
-        return { xs, o: o ? { g: Math.round(o.left), d: Math.round(o.right) } : null, cartes, pil, photos };
+        const f = document.querySelector('[data-fc-chercher]'); const ch = f && f.querySelector('input');
+        const fondDe = (el) => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') return c; } return ''; };
+        const recherche = ch ? { champ: getComputedStyle(ch).backgroundColor, vu: fondDe(ch), pilule: fondDe(f) } : null;
+        const switchs = [...document.querySelectorAll(':is([data-favoris-pilote], [data-fc-feuille-ecrire], [data-fp-v4-feuille], [data-fc-feuille-filtres]) [role="switch"]')].filter((x) => !x.classList.contains('n-switch')).length;
+        return { xs, o: o ? { g: Math.round(o.left), d: Math.round(o.right) } : null, cartes, pil, photos, recherche, switchs };
       }).catch(() => null);
       dit(g5 && g5.xs.length === 8 && g5.xs.every((x) => x != null && Math.abs(x - g5.xs[0]) <= 1), 'C5 photos alignées : la place de la case sur chaque rangée', JSON.stringify(g5 && g5.xs));
       dit(g5 && g5.o && g5.cartes.length && g5.cartes.every((c) => Math.abs(c.g - g5.o.g) <= 2 && Math.abs(c.d - g5.o.d) <= 2), 'C5 la liste dans la colonne : mêmes bords que la recherche', JSON.stringify(g5 && { o: g5.o, c: g5.cartes[0] }));
       dit(g5 && g5.pil.length === 2 && g5.pil[0] === '1 sur 3 envoyés' && /^Prochain dans \d+:\d\d$/.test(g5.pil[1]), 'C6 l’envoi en DEUX pilules : « 1 sur 3 envoyés », « Prochain dans m:ss »', JSON.stringify(g5 && g5.pil));
+      dit(g5 && g5.recherche && /rgba\(0, 0, 0, 0\)|transparent/.test(g5.recherche.champ) && g5.recherche.vu === g5.recherche.pilule, 'C9 la recherche : le champ a la couleur de SA pilule (une seule boîte)', JSON.stringify(g5 && g5.recherche));
+      dit(g5 && g5.switchs === 0, 'C10 aucun interrupteur hors du composant partagé (`n-switch`)', JSON.stringify(g5 && g5.switchs));
       dit(g5 && g5.photos.length >= 4 && g5.photos.every(Boolean), 'C7 chaque rangée visible montre la photo de SON article', JSON.stringify(g5 && g5.photos));
       if (!mobile) {
         const p8 = await pg.evaluate(() => [...document.querySelectorAll('[data-fc-prix]')].map((i) => { const c = getComputedStyle(i); const l = i.closest('.vfc-prix-champ').getBoundingClientRect(), b = i.getBoundingClientRect();
