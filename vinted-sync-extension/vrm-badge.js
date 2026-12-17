@@ -2179,6 +2179,12 @@ function vrmVerifVisible(sel) {
     background-color: var(--n-carte-2); box-shadow: none; color: var(--n-encre); font: 600 14px/20px var(--n-police);
     transition: transform 90ms ease-out, background-color 120ms ease-out; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .carte[data-grand] .vx6 .vu-btn:hover:not(:disabled), .carte[data-grand] .vx6 .imp6:hover:not(:disabled), .carte[data-grand] .vx6 .maj6:hover { background-color: var(--n-gris-bord, var(--n-trait)); }
+  /* 17 déc. (robot-accompagne) : au téléphone, « ⟳ Mis à jour » est une ligne grise DANS l'en-tête (la règle ci-dessus, plus tardive,
+     lui rendait le gras 14 et une marge basse négative : il débordait sur la page qui défile). Cible 44, rien ne dépasse. */
+  @media (max-width: 760px) {
+    .carte[data-grand] .vx6 .tete6 .maj6 { margin: -8px 0 2px -10px; padding: 0 10px; min-height: 44px; background: transparent !important; color: var(--n-encre-2); font: 500 13px/18px var(--n-police); }
+    .carte[data-grand] .vx6 .tete6 .maj6:hover { background: var(--n-carte-2) !important; }
+  }
   .carte[data-grand] .vx6 .vu-btn:active:not(:disabled), .carte[data-grand] .vx6 .imp6:active:not(:disabled), .carte[data-grand] .vx6 .maj6:active,
   .carte[data-grand] .vx6 .vu-seg button:active, .carte[data-grand] .vx6 .seg6 button:active { transform: scale(.97); }
   .rep10 { margin: 4px 16px 12px; padding: 16px 18px; border-radius: 22px; background: var(--n-carte); display: flex; flex-direction: column; gap: 6px; }
