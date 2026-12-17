@@ -7801,7 +7801,7 @@ async function storeLabel(domain, url, b64) {
     // L'adresse porte le n° d'EXPÉDITION (`/shipments/{id}/…`) : la transaction rangée qui porte CE n° (une seule), sinon rien.
     const shipUrl = !txUrl ? shipDeLAdresseBordereau(url) : '';
     if (shipUrl) {
-      const tr = await sbGet(`app_data?id=like.harvest_${uid}_txn_*&data->payload->transaction->shipment->>id=eq.${shipUrl}&select=id`);
+      const tr = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&data->payload->transaction->shipment->>id=eq.${shipUrl}&select=id`);   // §4.5 : une famille se lit paginée
       if (tr === null) { await noterDiag('label_expedition_pas_su'); logActivity('⚠️ Bordereau lu, mais sa vente n\'a pas pu être retrouvée (base muette) : rien n\'est rangé (réessaie)'); return false; }
       const ids = (tr || []).map((r) => /_txn_(\d{4,20})$/.exec(String((r && r.id) || ''))).filter(Boolean).map((m) => m[1]);
       if (ids.length === 1) txUrl = ids[0];
@@ -48263,7 +48263,7 @@ var __gardesApp = (() => {
     validerReglagesFavoris: () => validerReglagesFavoris
   });
 
-  // src/offresGarde.js
+  // ../src/offresGarde.js
   var GARDE_OFFRES_VERSION = 1;
   var GARDE_OFFRES_MAX_AGE_MS = 48 * 3600 * 1e3;
   function gardeRefuse(garde, item, maintenant = Date.now()) {
@@ -48284,7 +48284,7 @@ var __gardesApp = (() => {
     return { pasSu: true, texte: "VRM n'a pas pu vérifier tes autres sites : vérifie qu'elle n'y est pas vendue." };
   }
 
-  // src/numeroEcrit.js
+  // ../src/numeroEcrit.js
   var cleNumero = (v2) => {
     let s2 = String(v2 == null ? "" : v2).trim().toUpperCase().replace(/[\s\-_.]/g, "");
     if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
@@ -48368,7 +48368,7 @@ var __gardesApp = (() => {
     return { actif: o.actif === true, depuis: typeof o.depuis === "string" ? o.depuis : null, ou: ou.length ? ou : OU_NUMERO.slice() };
   }
 
-  // src/profilVendeur.js
+  // ../src/profilVendeur.js
   var CATEGORIES_VENDS = [
     { v: "sneakers", titre: "Sneakers" },
     { v: "vetements", titre: "Vêtements" },
@@ -48510,7 +48510,7 @@ var __gardesApp = (() => {
   };
   var motsVendeur = () => motsArticle(vendCourant());
 
-  // src/messageSur.js
+  // ../src/messageSur.js
   var NOMS_SITES = { vinted: "Vinted", leboncoin: "Leboncoin", lbc: "Leboncoin", vestiaire: "Vestiaire", ebay: "eBay" };
   var nomSite = (site) => NOMS_SITES[site] || "Vinted";
   var estLbc = (site) => site === "leboncoin" || site === "lbc";
@@ -48602,7 +48602,7 @@ var __gardesApp = (() => {
     return r.length ? `${r[0].texte}. ${TEXTE_AUTO_REFUSE}` : "";
   }
 
-  // src/verifAnnonce.js
+  // ../src/verifAnnonce.js
   var TITRE_MAX = { lbc: 50, ebay: 80, vinted: 100 };
   var PHOTOS_MIN = 3;
   var SANS_TAILLE = /* @__PURE__ */ new Set(["sacs", "accessoires", "bijoux"]);
@@ -48680,7 +48680,7 @@ var __gardesApp = (() => {
     return out;
   }
 
-  // src/photosVestiaire.js
+  // ../src/photosVestiaire.js
   var VUES_VC = {
     chaussures: [
       { k: "entiere", source: "guide", exige: false },
@@ -48719,7 +48719,7 @@ var __gardesApp = (() => {
     return { vues, manque, conseille, famille: f, liste: f === "chaussures" ? "faq" : f === "sacs" ? "guide" : "pas-relue" };
   }
 
-  // src/actionsExtensionGardes.js
+  // ../src/actionsExtensionGardes.js
   function confirmationSupprimerLbc(liste) {
     const l = (Array.isArray(liste) ? liste : []).filter((r) => r && r.id);
     if (!l.length) return null;
@@ -48728,7 +48728,7 @@ var __gardesApp = (() => {
     return { titre, lignes, reste: "L’article reste dans ton stock, avec son N°.", sansRetour: "C’est sans retour : Leboncoin ne rend pas une annonce supprimée.", ok: "Oui, supprimer de Leboncoin", irreversible: true };
   }
 
-  // src/repubProgramme.js
+  // ../src/repubProgramme.js
   var LIGNE_PROGRAMME = "vrm_repub_programme";
   var FENETRE_DEPART_MS = 10 * 6e4;
   var ATTENTE_AUTRE_APPAREIL_MS = 9e4;
@@ -48848,7 +48848,7 @@ var __gardesApp = (() => {
     return { attentes, prochaineFin: fin == null ? null : new Date(fin).toISOString() };
   }
 
-  // src/etiquetteNumero.js
+  // ../src/etiquetteNumero.js
   var TITRE_MAX_VINTED = 100;
   var PLACES = [
     { v: "aucune", ou: "nulle part", l: "Nulle part", court: "Nulle part", d: "Le texte de l’annonce ne change pas. Le N° reste là où l’article est rangé, dans VRM et sur la pastille de l’extension (dans ton navigateur seulement)." },
@@ -48985,7 +48985,7 @@ ${lettre[1]}`;
     prix: "45,00 €"
   });
 
-  // src/republierReglages.js
+  // ../src/republierReglages.js
   var TITRE_VINTED_MAX = 100;
   var PHOTO_NEUTRE = Object.freeze({ rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1 });
   var CURSEURS_PHOTO = Object.freeze([
@@ -49171,7 +49171,7 @@ ${lettre[1]}`;
     return { titre, prix, plancher: !!(np && np.sousPlancher), tropLong: !!(titre && titre.length > TITRE_VINTED_MAX), invalide: !!(changeT && !nt) };
   }
 
-  // src/favorisMessage.js
+  // ../src/favorisMessage.js
   var VARIABLES_FAVORI = ["username", "pseudo", "article", "prix"];
   function erreurVariablesFavori(modele) {
     const texte = String(modele || "");
@@ -49187,7 +49187,7 @@ ${lettre[1]}`;
     return "";
   }
 
-  // src/favorisVinted.js
+  // ../src/favorisVinted.js
   function preparerMessageFavori(message, pourcentage = "") {
     const base = typeof message === "string" ? message.trim() : "";
     const brut = String(pourcentage ?? "").trim();
@@ -49201,14 +49201,14 @@ ${lettre[1]}`;
     return { message: base, pourcentage: p, erreur: "" };
   }
 
-  // src/variantesMessage.js
+  // ../src/variantesMessage.js
   var VARIANTES_MAX = 5;
   function variantesARanger(autres) {
     const l = (Array.isArray(autres) ? autres : []).filter((t) => typeof t === "string").map((t) => t.slice(0, 2e3));
     return l.filter((t) => t.trim()).slice(0, VARIANTES_MAX - 1);
   }
 
-  // src/favorisDefauts.js
+  // ../src/favorisDefauts.js
   var BANQUE = {
     fr: {
       avant: ["Du coup", "Alors", "Bonne nouvelle", "Petite info", "Au fait", "Pour info", "D’ailleurs", "Et puis", "Ah et", "En plus", "En tout cas", "Petit plus"],
@@ -49346,7 +49346,7 @@ ${lettre[1]}`;
     return out;
   }
 
-  // src/reglagesFavoris.js
+  // ../src/reglagesFavoris.js
   var RYTHMES_REGLAGE = Object.freeze(["normal", "prudent", "perso"]);
   var MESSAGE_PAR_DEFAUT = "Bonjour ! Tu as mis cet article en favori : je te propose une offre dessus.";
   var MONTANT = /^\d{1,5}(?:[.,]\d{1,2})?$/;
@@ -49397,7 +49397,7 @@ ${lettre[1]}`;
     return { version: 1, message: texte.trim(), ...autres.length ? { variantes: autres.map((v2) => v2.trim()) } : {}, ...o, intervalleMinutes: Number(intervalle), intervalleMaxMinutes: max, rythme, envoisActifs: false };
   }
 
-  // src/favorisAuto.js
+  // ../src/favorisAuto.js
   var AUTO_DEFAUT = Object.freeze({ actif: false, attenteMin: 10, attenteMax: 60, heureDebut: 0, heureFin: 24, jours: [1, 2, 3, 4, 5, 6, 7], parJour: 30, parHeure: 12, lot: true });
   var AUTO_JOUR_MS = 24 * 3600 * 1e3;
   var AUTO_HEURE_MS = 3600 * 1e3;
@@ -49437,7 +49437,7 @@ ${lettre[1]}`;
   })();
   var AUTO_DRESSING_MAX_MS = 24 * 3600 * 1e3;
 
-  // src/correspondances.js
+  // ../src/correspondances.js
   var str2 = (v2) => String(v2 == null ? "" : v2).trim();
   var norm = (v2) => str2(v2).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
   var SOURCES = Object.freeze({
@@ -49890,7 +49890,7 @@ ${lettre[1]}`;
     return { categorie: fiche && fiche.ambigu ? "" : str2(v2.sousNom || v2.sous) || "", criteres: crit };
   }
 
-  // src/annonceVinted.js
+  // ../src/annonceVinted.js
   var str3 = (v2) => String(v2 == null ? "" : v2).trim();
   var PHOTOS_MAX = 20;
   function texteAnnonceVinted(fiche, { etiquette = null, numeroEcrit = null } = {}) {
@@ -49932,7 +49932,7 @@ ${lettre[1]}`;
     return out;
   }
 
-  // src/publier/listes.js
+  // ../src/publier/listes.js
   var LISTES_LUES = Object.freeze({
     lbcMarques: "lbc_catalogue · fdata v7 · shoe_brand_a (19 nov. 2026)",
     vcDepot: "vc_catalogue · deposit_catalog (28 oct. 2026)",
@@ -49970,7 +49970,7 @@ ${lettre[1]}`;
     absentes: L("Nike SB|On Cloud|no marque|Nike x sacai x UNDERCOVER|Nike x Sacai|Nike x Patta|Nike x Sacai x Fragment Design|J.M. Weston|adidas Stan Smith")
   });
 
-  // src/publier/tables.js
+  // ../src/publier/tables.js
   var str4 = (v2) => String(v2 == null ? "" : v2).trim();
   var norm2 = (v2) => str4(v2).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
   var chercheExact2 = (liste, v2) => {
@@ -50101,7 +50101,7 @@ ${lettre[1]}`;
     return c && TABLE_VINTED[c.vinted] ? TABLE_VINTED[c.vinted].chemin : "";
   };
 
-  // src/publier/agent.js
+  // ../src/publier/agent.js
   var str5 = (v2) => String(v2 == null ? "" : v2).trim();
   var arr = (a) => Array.isArray(a) ? a : [];
   var obj = (v2) => v2 && typeof v2 === "object" && !Array.isArray(v2) ? v2 : null;
@@ -50632,7 +50632,7 @@ ${lettre[1]}`;
     }
   }
 
-  // src/publier/aussi.js
+  // ../src/publier/aussi.js
   var str6 = (v2) => String(v2 == null ? "" : v2).trim();
   var arr2 = (a) => Array.isArray(a) ? a : [];
   var obj2 = (v2) => v2 && typeof v2 === "object" && !Array.isArray(v2) ? v2 : null;
@@ -50915,7 +50915,7 @@ ${lettre[1]}`;
     return ETAPES_AUSSI.map((k, j) => ({ k, etat: e[k] ? "fait" : j === i ? "en-cours" : "a-venir", at: e[k] || null }));
   }
 
-  // src/repubVerif.js
+  // ../src/repubVerif.js
   var ETATS_VERIF = Object.freeze(["ok", "corrige", "a-corriger", "absente", "pas-verifie"]);
   var str7 = (v2) => String(v2 == null ? "" : v2);
   var champOk = (c) => /^[a-z_]{1,40}$/.test(str7(c));
@@ -50971,7 +50971,7 @@ ${lettre[1]}`;
     return Object.keys(o).length ? o : void 0;
   }
 
-  // src/favorisProgression.js
+  // ../src/favorisProgression.js
   var RAISONS_LOCALES = Object.freeze(["notification_pas_trouvee", "element_introuvable", "offre_annonce_demande", "identite_non_confirmee", "historique_non_verifie", "destinataire_different", "article_different", "variable_manquante", "offre_prix_inconnu"]);
   var SAUTS_SUSPECTS = Object.freeze(["fil_non_relu", "historique_non_verifie"]);
   var RAISONS_SAUT = Object.freeze(["acheteur_a_repondu", "favori_trop_ancien", "annonce_indisponible", "article_vendu", "conversation_deja_contactee", "conversation_existante", "offre_sous_plancher", "conversation_refusee"]);
@@ -50991,7 +50991,7 @@ ${lettre[1]}`;
     return p.join(" · ");
   }
 
-  // src/depot/regles.js
+  // ../src/depot/regles.js
   var str8 = (v2) => String(v2 == null ? "" : v2).trim();
   var plat = (s2) => str8(s2).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
   var PHOTOS_DEPOT_MAX = 20;
@@ -51098,7 +51098,7 @@ ${desc}`);
   }
   var VARIABLES_MODELE = Object.freeze(["marque", "modele", "taille", "pointure_eu", "etat", "couleur", "couleurs", "colis", "prix", "N°", "numero"]);
 
-  // src/robotFavoris.js
+  // ../src/robotFavoris.js
   var RF_ECART_MIN = [Math.round(AUTO_ECART_MS[0] / 6e4), Math.round(AUTO_ECART_MS[1] / 6e4)];
   var RF_MAINTENANT_MS = AUTO_ECART_MS[1];
   var RF_PREMIER_S = [Math.round(AUTO_PREMIER_MS[0] / 1e3), Math.round(AUTO_PREMIER_MS[1] / 1e3)];
@@ -51231,7 +51231,7 @@ ${desc}`);
     }[String(etat || "")] || "";
   }
 
-  // src/robotJournal.js
+  // ../src/robotJournal.js
   var RJ_MAX = 30;
   var RJ_VUS = 20;
   var RJ_FUSION_MS = 10 * 6e4;
@@ -51519,7 +51519,7 @@ ${desc}`);
     return t;
   }
 
-  // src/i18n/langues/fr/robotJournal.js
+  // ../src/i18n/langues/fr/robotJournal.js
   var robotJournal_default = {
     "e_pause_429": "Vinted : trop de requêtes · pause jusqu’à {h} · rien à faire, ça reprend seul",
     "e_pause_403": "Vinted a refusé (403) · pause jusqu’à {h} · rien à faire, ça reprend seul",
@@ -51669,7 +51669,7 @@ ${desc}`);
     "ui.vu": "Vu à {h}"
   };
 
-  // src/i18n/langues/en/robotJournal.js
+  // ../src/i18n/langues/en/robotJournal.js
   var robotJournal_default2 = {
     "e_pause_429": "Vinted: too many requests · paused until {h} · nothing to do, it resumes by itself",
     "e_pause_403": "Vinted refused (403) · paused until {h} · nothing to do, it resumes by itself",
@@ -51819,7 +51819,7 @@ ${desc}`);
     "ui.vu": "Seen at {h}"
   };
 
-  // src/i18n/langues/es/robotJournal.js
+  // ../src/i18n/langues/es/robotJournal.js
   var robotJournal_default3 = {
     "e_pause_429": "Vinted: demasiadas solicitudes · pausa hasta las {h} · nada que hacer, se reanuda solo",
     "e_pause_403": "Vinted rechazó (403) · pausa hasta las {h} · nada que hacer, se reanuda solo",
@@ -51969,7 +51969,7 @@ ${desc}`);
     "ui.vu": "Visto a las {h}"
   };
 
-  // src/i18n/langues/it/robotJournal.js
+  // ../src/i18n/langues/it/robotJournal.js
   var robotJournal_default4 = {
     "e_pause_429": "Vinted: troppe richieste · pausa fino alle {h} · niente da fare, riprende da solo",
     "e_pause_403": "Vinted ha rifiutato (403) · pausa fino alle {h} · niente da fare, riprende da solo",
@@ -52119,7 +52119,7 @@ ${desc}`);
     "ui.vu": "Visto alle {h}"
   };
 
-  // src/i18n/langues/de/robotJournal.js
+  // ../src/i18n/langues/de/robotJournal.js
   var robotJournal_default5 = {
     "e_pause_429": "Vinted: zu viele Anfragen · Pause bis {h} · nichts zu tun, es geht von selbst weiter",
     "e_pause_403": "Vinted hat abgelehnt (403) · Pause bis {h} · nichts zu tun, es geht von selbst weiter",
@@ -52269,7 +52269,7 @@ ${desc}`);
     "ui.vu": "Gesehen um {h}"
   };
 
-  // src/reconnu/ancienne.js
+  // ../src/reconnu/ancienne.js
   var str9 = (v2) => String(v2 == null ? "" : v2).trim();
   var cleDefaut = (v2) => {
     let s2 = str9(v2).toUpperCase().replace(/[\s\-_.]/g, "");
@@ -52334,10 +52334,10 @@ ${desc}`);
     };
   }
 
-  // src/reconnu/pourquoiTrace.js
+  // ../src/reconnu/pourquoiTrace.js
   var RAISONS_RELIE = Object.freeze(["filigrane", "photo", "annonce", "reprise", "toi", "email", "reference", "ecrit", "neuf"]);
 
-  // src/reconnu/pourquoi.js
+  // ../src/reconnu/pourquoi.js
   var str10 = (v2) => String(v2 == null ? "" : v2).trim();
   var cleDefaut2 = (v2) => {
     let s2 = str10(v2).toUpperCase().replace(/[\s\-_.]/g, "");
@@ -52373,7 +52373,7 @@ ${desc}`);
     return { t0, t1: p.conseil === "maj" ? "rel.maj" : p.conseil === "recharger" ? "rel.recharger" : "" };
   }
 
-  // src/publier/pretRobot.js
+  // ../src/publier/pretRobot.js
   var PR_ID = "vrm_fiches_modifs";
   var PR_CHAMPS = ["titre", "description", "categorie", "marque", "modele", "taille", "etat", "couleurs", "matieres", "colis", "prix", "min"];
   var PR_COLIS = ["petit", "moyen", "grand"];
