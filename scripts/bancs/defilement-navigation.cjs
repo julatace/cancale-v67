@@ -52,7 +52,16 @@ const attendre = (pg, ms = 1200) => pg.waitForTimeout(ms);
 // Le geste « pause » : la mémoire du défilement range la position à la sortie ; on laisse le temps au tenir (2,5 s) de finir.
 const poser = async (pg) => { await pg.mouse.move(5, 300).catch(() => {}); await attendre(pg, 2800); };
 const barre = async (pg, id) => { await pg.locator(`nav[data-n-onglets] [data-nav-entree="${id}"]`).first().tap(); await attendre(pg, 1800); };
+// (17 déc., ci-vrai-design) Le VRAI Argent (v4) a les segments Mois · Année · Déclarer (`[role=radio][data-section]` :
+// resume · annee · declarer) ; « Statistiques » et « Factures » n'y sont plus des segments. Mêmes règles, ses segments.
+// Décidé UNE fois (le premier passage sur Argent), d'après le DOM monté : le vrai design (pas d'échafaudage `vrm_banc_dom_ancien`).
+let VRAI_ARGENT = null;
+const vraiArgent = async (pg) => { if (VRAI_ARGENT === null) VRAI_ARGENT = await pg.evaluate(() => localStorage.getItem('vrm_banc_dom_ancien') !== '1' && !!document.querySelector('.vrm-main [role="radio"][data-section="annee"]')); return VRAI_ARGENT; };
+const SEG_VRAI = { Résumé: 'resume', Statistiques: 'annee', Déclarer: 'declarer' };
 const segment = async (pg, libelle) => {
+  if (await vraiArgent(pg)) { const cle = SEG_VRAI[libelle] || libelle; const l = pg.locator(`.vrm-main [role="radio"][data-section="${cle}"]`).filter({ visible: true }).first();
+    await l.tap({ timeout: 5000 }).catch(() => l.evaluate((x) => x.click()));   // le doigt, sinon le même bouton (un voile de défilement le couvre parfois)
+    await attendre(pg, 1800); return; }
   const l = pg.locator('.vrm-main').getByRole('button', { name: new RegExp('^' + libelle + '$') }).first();
   if (await l.count()) await l.tap(); else await pg.locator(`.vrm-main :text-is("${libelle}")`).first().tap();
   await attendre(pg, 1800);
@@ -101,7 +110,8 @@ const segment = async (pg, libelle) => {
     await essaie('N1', async () => {
       await barre(pg, 'compta');
       // Deux tours : au second, chaque segment a déjà une position d'une visite d'avant — un geste l'ouvre quand même en haut.
-      for (const s of ['Statistiques', 'Déclarer', 'Factures', 'Résumé', 'Déclarer', 'Statistiques', 'Résumé']) {
+      const tour = (await vraiArgent(pg)) ? ['annee', 'declarer', 'resume', 'declarer', 'annee', 'resume'] : ['Statistiques', 'Déclarer', 'Factures', 'Résumé', 'Déclarer', 'Statistiques', 'Résumé'];
+      for (const s of tour) {
         const y = await defiler(pg, 900); await poser(pg);
         await segment(pg, s);
         const e = await etat(pg);
@@ -122,16 +132,19 @@ const segment = async (pg, libelle) => {
     await essaie('N3', async () => {
       for (const dest of ['ventes', 'achats']) { await barre(pg, dest); await defiler(pg, 800); await poser(pg); }
       await barre(pg, 'journee');
-      await pg.waitForSelector('.vrm-main [data-tuile]', { timeout: 15000 }).catch(() => {});
-      const cartes = await pg.evaluate(() => [...document.querySelectorAll('.vrm-main [data-tuile], .vrm-main [data-sj-lien]')].filter((x) => x.getClientRects().length).map((x, i) => { x.setAttribute('data-banc-carte', String(i)); return { i, t: (x.innerText || '').split('\n')[0].slice(0, 30) }; }));
+      // (17 déc., ci-vrai-design) + les cartes du VRAI Aujourd'hui qui mènent à un écran (src/natif/ecrans/Aujourdhui.jsx :
+      // À expédier · À retirer · En ligne `data-v4-info`, le porte-monnaie `data-pm-ouvre`).
+      const CARTES = '.vrm-main [data-tuile], .vrm-main [data-sj-lien], .vrm-main [data-v4-info], .vrm-main [data-pm-ouvre]';
+      await pg.waitForSelector('.vrm-main [data-tuile], .vrm-main [data-v4-info]', { timeout: 15000 }).catch(() => {});
+      const cartes = await pg.evaluate((C) => [...document.querySelectorAll(C)].filter((x) => x.getClientRects().length).map((x, i) => { x.setAttribute('data-banc-carte', String(i)); return { i, t: (x.innerText || '').split('\n')[0].slice(0, 30), vise: x.getAttribute('data-pm-ouvre') || '' }; }), CARTES);
       console.log(`   (N3 : ${cartes.length} cartes : ${cartes.map((c) => c.t).join(' | ')})`);
       let vues = 0;
       for (const c of cartes) {
         // Chaque carte depuis une Ma journée fraîche (une carte qui ouvre une feuille ne gêne pas la suivante).
         await pg.goto(`http://localhost:${NV.PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
-        await pg.waitForSelector('.vrm-main [data-tuile]', { timeout: 20000 }).catch(() => {});
+        await pg.waitForSelector('.vrm-main [data-tuile], .vrm-main [data-v4-info]', { timeout: 20000 }).catch(() => {});
         await attendre(pg, 1500);
-        await pg.evaluate(() => [...document.querySelectorAll('.vrm-main [data-tuile], .vrm-main [data-sj-lien]')].filter((x) => x.getClientRects().length).forEach((x, i) => x.setAttribute('data-banc-carte', String(i))));
+        await pg.evaluate((C) => [...document.querySelectorAll(C)].filter((x) => x.getClientRects().length).forEach((x, i) => x.setAttribute('data-banc-carte', String(i))), CARTES);
         const l = pg.locator(`[data-banc-carte="${c.i}"]`);
         const avant = await etat(pg);
         await l.first().tap({ timeout: 4000 }).catch((e) => console.log(`   (N3 « ${c.t} » : toucher impossible : ${String(e.message).split('\n')[0]})`));
@@ -142,7 +155,10 @@ const segment = async (pg, libelle) => {
         vues++;
         // En haut — ou sur l'élément que la carte vise (« À envoyer » mène à la section des colis, près du haut) ; jamais la
         // position d'une visite d'avant (800 px posés plus haut).
-        dit(e.top < 300, `N3 Ma journée → carte « ${c.t} » ouvre ${e.ecran} en haut (ou sur ce qu’elle vise), pas à la position d’avant`, JSON.stringify(e));
+        // (17 déc., ci-vrai-design) Une carte qui VISE une carte d'Argent (le porte-monnaie, `data-pm-ouvre` = son id) : la carte visée
+        // est à l'écran (src/argentRepli.js) — jamais la position d'avant.
+        const vu = c.vise ? await pg.evaluate((id) => { const d = document.getElementById(id); if (!d) return false; const r = d.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }, c.vise) : false;
+        dit(e.top < 300 || vu, `N3 Ma journée → carte « ${c.t} » ouvre ${e.ecran} en haut (ou sur ce qu’elle vise), pas à la position d’avant`, JSON.stringify({ ...e, vise: c.vise, vu }));
         dit(e.actif === ATTENDU[e.ecran] || !ATTENDU[e.ecran], `N6 carte « ${c.t} » : l’onglet allumé (${e.actif}) est celui de ${e.ecran}`, JSON.stringify(e));
       }
       dit(vues >= 1, `N3 au moins une carte de Ma journée mène à un écran (${vues} ; les autres ouvrent une feuille)`);

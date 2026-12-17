@@ -20,6 +20,7 @@ catch (_) { PW = require('playwright'); }
 // (6 nov., filet 6) `NAVIGATEUR=webkit` : le moteur de Safari (_navigateur.cjs).
 const { lancer, estWebkit } = require('./_navigateur.cjs');
 const { metaVersData } = require('./_meta.cjs');
+const { vraiDesign } = require('./_vrai-design.cjs');
 const fs = require('fs'), http = require('http');
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');   // (24 nov.) BANC_DIST : un autre dist/ (preuve avant/après)
 const PORT = Number(process.env.BANC_PORT || 4421);
@@ -123,6 +124,7 @@ const ouvrir = async (b, vp, sombre) => {
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.clock.install({ time: maintenant });
+  if (process.env.BANC_DESIGN_V2 !== 'ancien') await vraiDesign(pg);   // (17 déc., ci-vrai-design) le vrai design ; `ancien` : le DOM d'avant (preuve)
   await pg.addInitScript((s) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', JSON.stringify(s)); localStorage.setItem('vrm_visite_vue', JSON.stringify(true)); } catch (_) {} }, !!sombre);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => {
     const u = r.request().url();
@@ -157,6 +159,54 @@ const ouvrir = async (b, vp, sombre) => {
   return { ctx, pg, errs };
 };
 
+// (17 déc., ci-vrai-design) Les règles de ce banc, jugées sur le VRAI « À retirer » (src/natif/ecrans/AchatsV3.jsx).
+async function jugerVrai(pg, nom, vp) {
+  // On attend l'ÉTAT : autant de rangées comptées que le nombre publié (§6.5).
+  await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); return !!p && Number.isFinite(p.total) && document.querySelectorAll('[data-av-point] [data-av-rangee][data-av-compte="1"]').length === p.total; } catch (_) { return false; } }, null, { timeout: 25000 }).catch(() => {});
+  await pg.waitForFunction(() => { const p = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); if (!p || !Number(p.total)) return true; const e = document.querySelector('[data-nav-entree="achats"] .vrm-nav-badge-n, [data-nav-entree="achats"] .n-pastille'); return !!(e && (e.textContent || '').replace(/\D/g, '')); }, null, { timeout: 8000 }).catch(() => {});
+  const lire = () => pg.evaluate(() => {
+    const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    const sec = document.querySelector('[data-av]');
+    const rangs = [...document.querySelectorAll('[data-av-point] [data-av-rangee]')].filter(vis);
+    const route = [...document.querySelectorAll('[data-av4-groupe="route"]')].map((x) => (/·\s*(\d+)/.exec(x.textContent) || [])[1]).filter(Boolean)[0] || null;
+    return {
+      pub: JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'),
+      ecran: sec ? sec.getAttribute('data-av-retirer') : null,
+      carte: ((document.querySelector('[data-nav-entree="achats"] .vrm-nav-badge-n, [data-nav-entree="achats"] .n-pastille') || {}).textContent || '').replace(/\D/g, '') || null,
+      rangs: rangs.map((r) => ({ id: r.getAttribute('data-av-rangee'), compte: r.getAttribute('data-av-compte') === '1', code: r.getAttribute('data-av-rangee-code'), point: r.closest('[data-av-point]').getAttribute('data-av-point') })),
+      points: [...document.querySelectorAll('[data-av-point]')].filter(vis).map((p) => p.getAttribute('data-av-point-nom') || ''),
+      verifN: (document.querySelector('[data-av-verif]') || { getAttribute: () => null }).getAttribute('data-av-verif'),
+      route, texte: (document.querySelector('.vrm-main') || document.body).innerText, deb: document.documentElement.scrollWidth - window.innerWidth,
+      petits: [...document.querySelectorAll('[data-av-point] button, [data-av-point] [role="button"], [data-av-verif] button')].filter(vis).map((b) => Math.round(b.getBoundingClientRect().height)).filter((h) => h < 44),
+    };
+  });
+  const m = await lire();
+  const N = m.pub && Number.isFinite(m.pub.total) ? m.pub.total : null;
+  const comptes = m.rangs.filter((r) => r.compte);
+  dit(N === NB_ATTENDU, `[vrai design] le nombre publié (vrm_colis_retirer) = ${NB_ATTENDU} colis du jeu`, JSON.stringify(m.pub));
+  dit(m.ecran === String(N), '[vrai design] « À retirer · N » de l’écran = vrm_colis_retirer', `${m.ecran} / ${N}`);
+  if (N) dit(m.carte === String(N), '[vrai design] la pastille d’Achats dit le même N', `${m.carte} / ${N}`);
+  dit(comptes.length === N, '[vrai design] autant de rangées comptées sous les points que N (chaque colis une fois)', `${comptes.length} / ${N}`);
+  dit(new Set(m.rangs.map((r) => r.id)).size === m.rangs.length, '[vrai design] chaque colis UNE fois à l’écran', m.rangs.map((r) => r.id).join(','));
+  dit(!INTERDITS.filter((re) => re.test(m.texte)).length, '[vrai design] aucune des phrases retirées ne s’affiche', INTERDITS.filter((re) => re.test(m.texte)).map(String).join(' | '));
+  dit(m.deb <= 1, '[vrai design] rien ne déborde', `${m.deb}px`);
+  dit(!m.petits.length, '[vrai design] boutons des rangées ≥ 44 px', m.petits.join(','));
+  if (JEU === 'base') {
+    const by = (k) => m.rangs.find((r) => r.id.includes(k)) || {};
+    dit(by('9301').code === '012345' && by('9301').compte, '[vrai design] code connu ⇒ écrit sur la rangée (achat 9301, 012345)', JSON.stringify(by('9301')));
+    dit(!comptes.some((r) => /90000021|cmd01/.test(r.id)), '[vrai design] code pas encore lu ⇒ jamais compté « à retirer » (règle du 14 nov.)', comptes.map((r) => r.id).join(','));
+    dit(m.points.filter((n) => /point presse/i.test(n)).length === 2, '[vrai design] même nom de relais dans deux villes : deux groupes', JSON.stringify(m.points));
+    dit(m.route === '13', '[vrai design] « En route · 13 » (les achats sans point)', String(m.route));
+    // « Un colis caché est un colis perdu » (CLAUDE.md §5) : les deux colis arrivés SANS code (90000021, « Ton achat t'attend »
+    // cmd01) vont dans « À vérifier », visibles — avec les 3 douteux : 5.
+    await pg.evaluate(() => { const v = document.querySelector('[data-av-verif]'); if (v && v.getAttribute('aria-expanded') !== 'true') (v.querySelector('button') || v).click(); });
+    await pg.waitForFunction(() => document.querySelectorAll('[data-av-verif-colis]').length > 0, null, { timeout: 8000 }).catch(() => {});
+    const v = await pg.evaluate(() => [...document.querySelectorAll('[data-av-verif-colis]')].map((x) => x.getAttribute('data-av-verif-colis')));
+    dit(m.verifN === '5' && v.some((k) => /90000021/.test(k)) && v.some((k) => /cmd01/.test(k)), '[vrai design] « À vérifier · 5 » : les 3 douteux ET les 2 sans code (90000021, « Ton achat t’attend ») — aucun colis caché', JSON.stringify({ n: m.verifN, v }));
+  }
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `retirer-vrai-${nom}${JEU === 'base' ? '' : '-' + JEU}.png`), fullPage: vp.width < 600 });
+}
+
 (async () => {
   const b = await lancer(PW, { executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] }).catch((e) => { if (estWebkit) throw e; return chromium.launch(); });
   try {
@@ -167,7 +217,13 @@ const ouvrir = async (b, vp, sombre) => {
       await essaie('retirer', async () => {
         await pg.locator('[data-colis-section]').first().waitFor({ timeout: 30000 });
         await pg.waitForFunction(() => { try { return !!JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); } catch (_) { return false; } }, null, { timeout: 20000 }).catch(() => {});
-        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' }))); /* (11 nov., lot DJ3) « À retirer » est en tête d'Achats */ await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 });
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' }))); /* (11 nov., lot DJ3) « À retirer » est en tête d'Achats */ await pg.locator('[data-colis-section="achats"]').first().waitFor({ state: 'attached', timeout: 30000 });
+        // (17 déc., ci-vrai-design) Dans le VRAI design, « À retirer » est le bloc des POINTS de la vitrine d'Achats
+        // (src/natif/ecrans/AchatsV3.jsx : `[data-av-point]`, `[data-av-rangee]`, `[data-av-verif]`), plus la section d'avant
+        // (`.vrm-rpf`, échafaudage `vrm_banc_dom_ancien`) : on y juge les MÊMES règles, puis on s'arrête (les règles qui n'ont pas
+        // d'équivalent dans le vrai écran sont listées dans docs/passation/2026-12-17-ci-vrai-design.md).
+        await pg.waitForFunction(() => document.querySelector('[data-av-point], .vrm-rpf, [data-av][data-av-retirer="0"]'), null, { timeout: 25000 }).catch(() => {});
+        if (await pg.evaluate(() => !document.querySelector('.vrm-rpf') && !!document.querySelector('[data-av]'))) { await jugerVrai(pg, nom, vp); return; }
         // (11 nov., webkit-fiable + lot DJ3) Plus de délai fixe (§6.5) : on attend l'ÉTAT — autant de lignes comptées que le nombre publié.
         await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); return !!p && Number.isFinite(p.total) && document.querySelectorAll('.vrm-rpf [data-cc-carte]:not([data-hors-compte])').length === p.total && !!document.querySelector('[data-rp-section]'); } catch (_) { return false; } }, null, { timeout: 25000 }).catch(() => {});
         if (process.env.JR_DBG) console.log(await pg.evaluate(() => [document.querySelector('[data-colis-retraits="outils"]'), document.querySelector('[data-colis-retraits="outils"] .vrm-achats'), ...document.querySelectorAll('[data-colis-retraits="outils"] .vrm-achats > *'), document.querySelector('.vrm-rpf-verifier'), document.querySelector('.vrm-rpf')].filter((e) => e && e.getBoundingClientRect().height > 0).map((e) => `${Math.round(e.getBoundingClientRect().top)}/${Math.round(e.getBoundingClientRect().height)} mt${getComputedStyle(e).marginTop} pt${getComputedStyle(e).paddingTop} ${e.tagName}.${String(e.className).slice(0, 30)} ${[...e.attributes].filter((a) => a.name.startsWith('data-')).map((a) => a.name).join(' ')} :: ${e.innerText.slice(0, 90).replace(/\n/g, ' ')}`).join('\n')));
