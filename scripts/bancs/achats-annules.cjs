@@ -40,6 +40,20 @@ const mesure = (pg) => pg.evaluate((T) => {
   const tx = [...document.querySelectorAll('[data-achat-tx]')].filter(vis).map((e) => e.getAttribute('data-achat-tx'));
   return { annuleVu: tx.includes('73999') && t.includes(T), autresVus: tx.some((x) => x !== '73999'), tx, ong, chiffres };
 }, TITRE_ANNULE);
+// (17 déc., ci-vrai-design) Dans le VRAI design, Achats s'ouvre sur la vitrine (src/natif/ecrans/AchatsV3.jsx) : ses CASES
+// En cours · Finalisés · Annulés · Retours (`[data-av-pastille]`, nombre `data-av-n`) et ses rangées (`[data-av-tuile]` = la
+// transaction). La règle est la même : l'annulé n'est montré que sous « Annulés », dont le nombre est écrit ; choisir une case ne
+// change aucun nombre.
+const VRAI = process.env.BANC_DESIGN_V2 !== 'ancien';
+const mesureVrai = (pg) => pg.evaluate((T) => {
+  const vis = (e) => e.getClientRects().length > 0;
+  const sec = document.querySelector('[data-av]');
+  const ong = Object.fromEntries([...document.querySelectorAll('[data-av-pastille]')].filter(vis).map((b) => [b.getAttribute('data-av-pastille'), b.getAttribute('data-av-n')]));
+  // + le bloc « Remboursements » de la case Annulés (src/natif/ecrans/AnnulesRetours.jsx, `data-ar-tx`).
+  const tx = [...document.querySelectorAll('[data-av-tuile], [data-ar-tx]')].filter(vis).map((e) => String(e.getAttribute('data-av-tuile') || e.getAttribute('data-ar-tx')));
+  const t = (document.querySelector('.vrm-main') || document.body).innerText;
+  return { vue: sec ? sec.getAttribute('data-av3') : null, attente: !!document.querySelector('[data-attente="attente"]'), annuleVu: tx.includes('73999') && t.includes(T), autresVus: tx.some((x) => x !== '73999'), tx, ong, chiffres: '' };
+}, TITRE_ANNULE);
 const toucher = async (pg, sel, tel) => { const l = pg.locator(sel).filter({ visible: true }).first(); if (!(await l.count())) return false; if (tel) await l.tap(); else await l.click(); await pg.waitForTimeout(1500); return true; };
 
 (async () => {
@@ -47,8 +61,29 @@ const toucher = async (pg, sel, tel) => { const l = pg.locator(sel).filter({ vis
   const nav = await lancer(PW, { executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
     for (const W of [390, 1512]) {
-      const o = await NV.ouvrir(nav, { W, sombre: false, base: base(), tab: 'achats' });
+      const o = await NV.ouvrir(nav, { W, sombre: false, base: base(), tab: 'achats', vrai: VRAI });
       const { pg, journal, tel } = o;
+      if (VRAI) {
+        await pg.waitForFunction(() => { const s = document.querySelector('[data-av]'); return s && s.getAttribute('data-av-annules') && document.querySelectorAll('[data-av-tuile]').length > 0; }, null, { timeout: 30000 }).catch(() => {});
+        await pg.waitForTimeout(1500);
+        const a = await mesureVrai(pg);
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-annules-vrai-${W}-cours.png`) });
+        dit(a.vue === 'cours', `[${W}] [vrai design] A0 Achats s'ouvre sur « En cours »`, a.vue);
+        dit(!a.annuleVu && a.autresVus, `[${W}] [vrai design] A1 sous « En cours », l’achat annulé n’est pas montré (les autres oui)`, JSON.stringify(a));
+        dit(a.ong.annules === '1', `[${W}] [vrai design] A2 « Annulés » porte son nombre (1)`, JSON.stringify(a.ong));
+        // La case se touche par SON bouton (au téléphone la tuile, à l'ordinateur le compteur qui porte les attributs).
+        const la = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-av-pastille="annules"]')].find((x) => x.getClientRects().length); if (!e) return false; (e.closest('button') || e.querySelector('button') || e).click(); return true; });
+        await pg.waitForFunction(() => (document.querySelector('[data-av]') || { getAttribute: () => '' }).getAttribute('data-av3') === 'annules', null, { timeout: 8000 }).catch(() => {});
+        // L'état, pas un délai : la case montrée a ses rangées et plus aucun squelette d'attente devant elle (15 s au plus).
+        await pg.waitForFunction(() => !document.querySelector('[data-attente="attente"]') && document.querySelectorAll('[data-av-tuile], [data-ar-tx]').length > 0, null, { timeout: 15000 }).catch(() => {});
+        const b = await mesureVrai(pg);
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-annules-vrai-${W}-annules.png`) });
+        dit(la && b.vue === 'annules' && b.annuleVu && !b.autresVus, `[${W}] [vrai design] A3 « Annulés » choisi : l’achat annulé seul`, JSON.stringify(b));
+        dit(Object.keys(a.ong).length > 1 && JSON.stringify(a.ong) === JSON.stringify(b.ong), `[${W}] [vrai design] A4 les nombres des cases ne bougent pas (affichage seulement)`, JSON.stringify({ a: a.ong, b: b.ong }));
+        dit(!journal.erreurs.filter((x) => !/access control checks|lgonxzrzjcqthjtbdpzo\.supabase\.co/.test(x)).length, `[${W}] A5 aucune erreur de page`, journal.erreurs.join(' | '));
+        await o.ctx.close();
+        continue;
+      }
       await pg.waitForSelector('[data-ak-onglet]', { timeout: 30000 }).catch(() => {});
       await pg.waitForTimeout(2500);
       const parDefaut = await pg.evaluate(() => { const b = document.querySelector('[data-ak-onglet][aria-selected="true"]'); return b ? b.getAttribute('data-ak-onglet') : null; });
