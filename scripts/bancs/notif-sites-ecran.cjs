@@ -74,7 +74,7 @@ const fermer = async (pg) => { await pg.keyboard.press('Escape').catch(() => {})
   try {
     for (const vue of VUESL) {
       { const o = await ouvrirNotifs(nav, ICI, vue, null); const pg = o.pg;
-        await pg.evaluate(() => { const d = [...document.querySelectorAll('[data-notif-sites]')].find((e) => e.getClientRects().length); if (d) d.scrollIntoView({ block: 'start' }); }).catch(() => {});
+        await pg.evaluate(() => { const d = [...document.querySelectorAll('[data-notif-sites]')].find((e) => e.getClientRects().length); if (d) d.scrollIntoView({ block: 'center' }); }).catch(() => {});
         await pg.waitForTimeout(500);
         const r = await lire(pg);
         J.dit(vue, 'S1 « Par site » posé sur la page (aucune carte autour) ; rien posé ⇒ 5 événements sur 5', r && r.n === '5' && !r.carteAutour, JSON.stringify(r && { n: r.n, carteAutour: r.carteAutour }));
@@ -90,6 +90,8 @@ const fermer = async (pg) => { await pg.keyboard.press('Escape').catch(() => {})
         await pg.waitForTimeout(700);
         const f = await feuille(pg);
         J.dit(vue, 'S5 toucher la rangée « Vente faite » ouvre sa feuille : 4 sites, chacun son interrupteur', f && f.id === 'vente' && f.sites.length === 4 && f.sites.every((x) => x.sw && x.etat === 'on') && !f.absent, JSON.stringify(f));
+        const coul = await pg.evaluate(() => { const c = (e) => e ? getComputedStyle(e, '::before').backgroundColor : null; const page = [...document.querySelectorAll('[data-notif-sites] [data-notif-site-evt] [role="switch"][aria-checked="true"]')].find((e) => e.getClientRects().length); const f = document.querySelector('[data-np-feuille="vente"] [role="switch"][aria-checked="true"]'); return { page: c(page), feuille: c(f) }; }).catch(() => null);
+        J.dit(vue, 'S5 dans la feuille, l’interrupteur allumé a la couleur de la page', coul && coul.page && coul.page === coul.feuille, JSON.stringify(coul));
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `notif-sites-feuille-vente-${vue}.png`) }).catch(() => {});
         await pg.locator('[data-np-feuille="vente"] [data-np-site="vente:ebay"] [role="switch"]').first().click({ timeout: 4000 }).catch(() => {});
         await pg.waitForTimeout(1500);

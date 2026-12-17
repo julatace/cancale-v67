@@ -93,3 +93,8 @@
 .vrm-np-site > .vrm-np-lib { font-weight: 500; font-size: 15px; }
 .vrm-np-site-absent { margin: 10px 4px 0; font: 400 13px/1.4 var(--vrm-police); color: var(--fu-gris2); }
 .vrm-np-feuille-pourquoi { margin: 10px 4px 0; font-size: 13px; }
+/* La feuille d'un événement : marges de la feuille, et l'interrupteur allumé à l'encre comme sur la page (pas le bleu des
+   anciennes boîtes de dialogue). */
+.vrm-np-feuille { padding: 0 16px 8px; }
+:root:root body .vrm-np-feuille .vrm-switch[aria-checked="true"]::before { background: var(--n-encre, #16181D) !important; }
+:root:root body .vrm-np-feuille .vrm-switch[aria-checked="true"]::after { background: var(--n-carte, #FFFFFF) !important; }
