@@ -12,7 +12,7 @@ export default {
   "dg.e1.titre": "Der zu meldende Betrag",
   "dg.e1.phrase": "Trag ihn in dieses Feld ein.",
   "dg.e1.phraseEnCours": "Die Summe bisher. Noch nichts einzutragen.",
-  "dg.e1.couvVoir": "Unvollständig (mindestens dieser Betrag): siehe „Was fehlt“.",
+  "dg.e1.couvVoir": "Mindestens dieser Betrag: siehe „Was fehlt“.",
   "dg.e1.pasEncore": "Für diesen Zeitraum noch kein Verkauf gelesen.",
   "dg.e1.pq": "Das Geld, das während {periode} eingegangen ist, alle Plattformen, auf den gewählten Konten. Ein Verkauf zählt am Tag, an dem das Geld eingeht: Vinted bei abgeschlossener Bestellung, Leboncoin am Verkaufsdatum, eBay mit dem, was du nach Gebühren erhältst. Ein Verkauf, bei dem VRM nicht sicher ist, wird nie gezählt: er steht unter „Was fehlt“.",
   "dg.e1.pqEnCours": "Der Zeitraum {periode} ist nicht vorbei: Diese Summe wächst bis zu seinem letzten Tag. Du trägst sie ein, sobald er abgeschlossen ist.",

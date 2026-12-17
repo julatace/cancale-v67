@@ -63,8 +63,10 @@ chiffres tabulaires, rien qui bouge ; aucun orange ni violet ; un seul plein («
 ### Corrections après la première capture (revue du coordinateur, même jour)
 - Au téléphone, la rangée de pilules « Mois · Année · Déclarer » doublait la tête d'Argent (Résumé · Statistiques · Déclarer ·
   Factures) : retirée de Déclarer, une seule rangée de navigation.
-- « 2 ventes pas encore comptées » sous le montant redisait le nombre de l'étape 2 : sous le montant, « Incomplet : voir « Ce qui
-  manque » » (un lien vers l'étape), le nombre une seule fois.
+- « 2 ventes pas encore comptées » sous le montant redisait le nombre de l'étape 2 : sous le montant, « Au moins ce montant : voir
+  « Ce qui manque » » (un lien de 44 px vers l'étape ; « au moins » gardé, §5), le nombre une seule fois.
+- Période d'avant déjà notée : la confirmation calme (« ✓ Novembre déclaré le 17 décembre ») monte sous le titre de la période en
+  cours, une seule fois.
 - « Par site 1 › » : un seul site ⇒ sa ligne tout de suite (logo, « Vinted », montant) ; plusieurs ⇒ replié, avec leurs logos.
 - Le guide commence dans la colonne des onglets à l'ordinateur (plus centré).
 - Plus aucun « versement » (la date qui compte est celle où l'argent est reçu, décision du 15 déc.), « impôt libératoire ».

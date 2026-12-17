@@ -84,7 +84,12 @@ async function ouvrirCas(nav, W, sombre, cle) {
 
 const lire = (pg) => pg.evaluate(() => {
   const vu = (x) => !!(x && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
-  const navDeclarer = () => [...document.querySelectorAll('button, a, [role="tab"]')].filter(vu).filter((b) => !b.closest('[data-dg]') && b.textContent.trim() === 'Déclarer');
+  // peint : aucun ancêtre transparent, caché, aria-hidden ou inerte, et dans la largeur de l'écran (une copie hors champ ne compte pas).
+  const peint = (b) => { const r = b.getBoundingClientRect(); if (r.right <= 0 || r.left >= innerWidth) return false;
+    for (let e = b; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.opacity === '0' || cs.visibility === 'hidden' || e.getAttribute('aria-hidden') === 'true' || e.inert) return false; } return true; };
+  const navDeclarer = () => [...document.querySelectorAll('button, a, [role="tab"]')].filter(vu).filter(peint).filter((b) => !b.closest('[data-dg]') && b.textContent.trim() === 'Déclarer');
+  // une rangée = une hauteur (deux boutons « Déclarer » à la même hauteur sont la même rangée dessinée deux fois)
+  const rangeesNav = () => new Set(navDeclarer().map((b) => Math.round(b.getBoundingClientRect().top / 8))).size;
   const g = [...document.querySelectorAll('[data-dg]')].find(vu);
   if (!g) return null;
   const q = (s) => [...g.querySelectorAll(s)].find(vu) || null;
@@ -124,7 +129,7 @@ const lire = (pg) => pg.evaluate(() => {
     // (17 déc., revue du coordinateur) une seule rangée de navigation dit « Déclarer » ; à l'ordinateur, le guide est dans la colonne des onglets.
     // (un hôte `display: contents` n'a pas de boîte : il compte s'il a un enfant visible)
     // une rangée de navigation = UN bouton visible qui dit exactement « Déclarer » (hors du guide) : la forme de la rangée (segment, pilules, hôte sans boîte) ne compte pas.
-    navs: navDeclarer().length,
+    navs: rangeesNav(), navsVus: navDeclarer().map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), String(b.parentElement.className).slice(0, 40)]; }),
     gaucheGuide: Math.round(g.getBoundingClientRect().left),
     gaucheNav: (() => { const b = navDeclarer()[0]; return b ? Math.round(b.parentElement.getBoundingClientRect().left) : null; })(),
     encaisse: /encaiss/i.test(txt), superieur: /≥/.test(txt), interdites: interdites.slice(0, 4), pleins, deborde, pourquoi, cibles,
@@ -150,7 +155,7 @@ const lire = (pg) => pg.evaluate(() => {
         if (!L) continue;
         dit(L.etat === A.etat, `${tag} : état ${A.etat}`, L.etat);
         dit(!L.encaisse && !L.superieur, `${tag} : jamais « encaissé » ni « ≥ »`, L);
-        dit(L.navs === 1, `${tag} : une seule rangée de navigation dit « Déclarer »`, L.navs);
+        dit(L.navs === 1, `${tag} : une seule rangée de navigation dit « Déclarer »`, { n: L.navs, vus: L.navsVus });
         if (W >= 760) dit(L.gaucheNav != null && Math.abs(L.gaucheGuide - L.gaucheNav) <= 2, `${tag} : le guide commence dans la colonne des onglets`, { g: L.gaucheGuide, n: L.gaucheNav });
         dit(!L.versement, `${tag} : jamais « versement » (l'argent est REÇU), même sous « Pourquoi ? »`);
         dit(!L.interdites.length, `${tag} : ni orange ni violet`, L.interdites);
