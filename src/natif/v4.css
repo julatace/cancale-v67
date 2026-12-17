@@ -764,6 +764,9 @@
     /* Annonces : la ligne des puces posées suit les statuts au rythme de 12–16 px vus (le bas de l'en-tête des pilules en gardait 28). */
     html:root:root:root body [data-ad-v4] .n-fsc-colle:has(> .n-fsc-puces:not([data-fsc-puces="0"])) { margin-top: -14px !important; }
     html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] { width: 100% !important; }
+    /* (17 déc. nuit, banc onglets-v3 V1 : « Terminées 90 » / « En ligne 262 » arrivaient avec les lectures et décalaient les voisins)
+       Au téléphone, des segments ÉGAUX (comme un segmenté d'iPhone) : leur largeur ne dépend plus du nombre qui arrive. */
+    html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] > .n-segmente-choix { flex: 1 1 0 !important; min-width: 0 !important; padding: 0 6px !important; }
   }
   /* Les puces des filtres posés (« Vinted × ») : petites, calmes, 44 px au doigt ; la ligne n'a aucune hauteur sans puce. */
   html:root:root:root body .n-fsc-puces { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 0; margin: 0; padding: 0; }
