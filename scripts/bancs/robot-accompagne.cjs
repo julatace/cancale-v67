@@ -67,8 +67,8 @@ const JOURNAL = (T0) => [1, 2].map((i) => ({ p: 'vinted', c: P.UID, s: 'ventes',
 // Un vendeur relié, onglet vinted.fr ouvert, la version servie = la sienne. `neuf` : rien encore rangé (premier jour).
 const STORE = (T0, theme, neuf, extra) => Object.assign({ vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: T0 - 864e5 } }, vrmApparence: theme },
   neuf ? {} : { vrmAccueilVu: { precedent: T0 - 26 * H, courant: T0 - 2 * H }, vrmCapteJournal: JOURNAL(T0), vrmFlux: { vinted: { okAt: T0 - 4 * MIN } } }, extra || {});
-async function monde(T0, theme, neuf, extra, servie) {
-  const m = await P.monde({ store: STORE(T0, theme, neuf, extra) });
+async function monde(T0, theme, neuf, extra, servie, url) {
+  const m = await P.monde(Object.assign({ store: STORE(T0, theme, neuf, extra) }, url ? { url } : {}));
   const v = String(m.f.ctx.chrome.runtime.getManifest().version || '');
   await m.f.ctx.chrome.storage.local.set({ vrmVersionServie: { v: servie || v, at: Date.now() } });
   const fe = m.f.ctx.fetch;
@@ -189,11 +189,12 @@ const ETATS = [
       return { fiche: !!f && !f.hidden, cle: f ? f.getAttribute('data-rj-cle') : '', m: (r.querySelector('[data-rj-maintenant]') || {}).textContent || '', g: (r.querySelector('[data-rj-geste] span:last-child') || {}).textContent || '', parle: r.querySelector('[data-coin]').hasAttribute('data-parle') }; };
     for (const V of !PARTIES.includes('page') ? [] : [{ nom: '1512', largeur: 1512, hauteur: 900, scheme: 'light' }, { nom: '390-sombre', largeur: 390, hauteur: 844, mobile: true, scheme: 'dark' }]) {
       for (const [raison, cle, mt, g] of [['captcha', 'm_verification', 'Vinted demande une vérification', 'Fais-la dans l’onglet vinted.fr, puis reviens'], ['plafond_jour', 'm_plafond_jour', 'Limite du jour atteinte', 'Rien à faire : je reprends demain']]) {
-        const T0 = Date.now(); const m = await monde(T0, V.scheme === 'dark' ? 'sombre' : 'clair', false, { vrmCapteAllume: { vinted: T0, leboncoin: T0, vestiaire: T0, ebay: T0 } });
+        const T0 = Date.now(); const m = await monde(T0, V.scheme === 'dark' ? 'sombre' : 'clair', false, { vrmCapteAllume: { vinted: T0, leboncoin: T0, vestiaire: T0, ebay: T0 }, vrmCaptureComplete: { [P.UID]: T0 - 25 * 60000 } }, null, 'https://www.vinted.fr/member/111');
         m.f.ctx.santeComptes = async () => ({ comptes: [{ uid: P.UID, sante: { etat: 'stop', raison }, h: 12, maxH: 50, j: raison === 'plafond_jour' ? 300 : 40, maxJ: 300, complet: true }] });
         const t = await P.ouvrir(nav, m, Object.assign({ robot: true, url: 'https://www.vinted.fr/member/111' }, V));
-        let e = null; const fin = Date.now() + 12000;
-        while (Date.now() < fin) { e = await t.pg.evaluate(LIREF).catch(() => null); if (e && !e.parle) break; await t.pg.waitForTimeout(100); }
+        let e = null; const fin = Date.now() + 15000; let vu = false;
+        // comme robot-journal : attendre que le robot ait parlé (salutation), puis qu'il se taise
+        while (Date.now() < fin) { e = await t.pg.evaluate(LIREF).catch(() => null); if (e && e.parle) vu = true; if (e && vu && !e.parle) break; await t.pg.waitForTimeout(100); }
         await t.pg.waitForTimeout(400);
         await t.pg.evaluate(() => document.querySelector('vrm-robot').shadowRoot.querySelector('[data-bot]').click());
         const fin2 = Date.now() + 8000;
