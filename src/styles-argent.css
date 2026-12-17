@@ -81,3 +81,14 @@
    En CLAIR seulement, un cran plus sombre (#5E5E63 : 5,0:1) ; le sombre passe déjà. */
 /* (14 nov., passe design) La tuile est BLANCHE depuis le 13 nov. (styles-systeme.css §2.2) : LE gris y tient 5,1:1 —
    plus de gris écrit à la main. */
+
+/* (16 déc., mentor — revue de l'écran où pose l'aide « N achats sans reçu ») Factures à l'ordinateur : le titre et les cinq
+   actions ne tenaient plus sur une ligne depuis que la barre du haut (loupe, cloche) et l'île flottent à droite — « + Nouvelle
+   facture » recouvrait « Argent » et « Réglages des factures » passait sous la loupe (mesuré au banc mentor-conseiller, F).
+   Les actions passent sur LEUR ligne, sous le titre, alignées à gauche : rien ne se chevauche, aucun libellé n'est coupé ;
+   les cinq gestes restent visibles à l'ordinateur (décision C4 du 11 nov.). */
+@media (min-width: 768px) {
+  html:root:root:root:root:root:root:root:root:root:root body [data-argent-factures] .vrm-screen-head .vrm-tete-row { flex-wrap: wrap !important; row-gap: 12px !important; }
+  html:root:root:root:root:root:root:root:root:root:root body [data-argent-factures] .vrm-screen-head .vrm-tete-row > .vrm-screen-head-titre { flex: 1 1 100% !important; min-width: 0 !important; }
+  html:root:root:root:root:root:root:root:root:root:root body [data-argent-factures] .vrm-screen-head .vrm-tete-row > .vrm-screen-actions { flex: 1 1 100% !important; max-width: 100% !important; justify-content: flex-start !important; }
+}
