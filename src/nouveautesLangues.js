@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'annonces-filtres': {
+    en: ['Filter by brand, size and colour', 'Listings → Filter; sort by price, account or platform.'],
+    es: ['Filtrar por marca, talla y color', 'Anuncios → Filtrar; ordenar por precio, cuenta o plataforma.'],
+    it: ['Filtra per marca, taglia e colore', 'Annunci → Filtra; ordina per prezzo, account o piattaforma.'],
+    de: ['Nach Marke, Größe und Farbe filtern', 'Anzeigen → Filtern; nach Preis, Konto oder Plattform sortieren.'],
+  },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
     es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],

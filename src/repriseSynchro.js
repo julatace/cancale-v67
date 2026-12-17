@@ -116,8 +116,8 @@ export function filtreSiteReprise(carte, ecran) {
 // · `annonces-tri` : 'oldest' est le DÉFAUT de la vue (le moteur d'avant le monte avec ce défaut) ⇒ l'ordre par défaut de
 //   chaque écran (« Ordre de l'écran » au tableau, « Plus récentes » au téléphone). Les tris d'avant gardent leur mot ; un
 //   tri de colonne sans mot d'avant s'écrit « colonne:sens » (le tableau seul sait le montrer, le téléphone garde son défaut).
-const TRI_COLONNE = { recent: ['date', 'desc'], price_desc: ['prix', 'desc'], price_asc: ['prix', 'asc'], favs: ['favoris', 'desc'], views: ['vues', 'desc'] };
-const TRI_TEL = { recent: 'recent', price_desc: 'prixHaut', price_asc: 'prixBas', views: 'vues', favs: 'favoris', 'date:asc': 'anciennes' };
+const TRI_COLONNE = { platform: ['site', 'asc'], recent: ['date', 'desc'], price_desc: ['prix', 'desc'], price_asc: ['prix', 'asc'], favs: ['favoris', 'desc'], views: ['vues', 'desc'] };
+const TRI_TEL = { recent: 'recent', price_desc: 'prixHaut', price_asc: 'prixBas', views: 'vues', favs: 'favoris', 'date:asc': 'anciennes', account: 'compte', platform: 'plateforme' };
 const COL_TRI_OK = /^([a-zA-Z]{1,20}):(asc|desc)$/;
 export const TRI_ANNONCES_DEFAUT = 'oldest';
 export function triAnnoncesVersColonne(v) {
@@ -251,7 +251,7 @@ const NOMS_VALEUR = {
 // Le tri d'Annonces garde les MOTS de sa liste (« Ordre Vinted »…), pas ceux des filtres.
 const TRI_ANNONCES = {
   oldest: 'Les plus anciennes', recent: 'Ordre Vinted', price_desc: 'Prix décroissant', price_asc: 'Prix croissant', favs: 'Plus de favoris',
-  views: 'Plus de vues', boost: 'Vues sans favoris', sleeping: 'En ligne depuis longtemps', nonum: 'Sans numéro',
+  views: 'Plus de vues', account: 'Par compte', platform: 'Par plateforme', boost: 'Vues sans favoris', sleeping: 'En ligne depuis longtemps', nonum: 'Sans numéro',
 };
 const COLONNES_TRI = { date: 'Date', prix: 'Prix', prixMini: 'Prix mini', achat: 'Achat', benefice: 'Bénéfice', numero: 'N°', vues: 'Vues', favoris: 'Favoris', place: 'Place', liaison: 'Liaison', statut: 'Statut', site: 'Site' };
 const STATUTS_MOTS = { envoyer: 'À envoyer', route: 'En route', terminee: 'Terminées', annulee: 'Annulées', litige: 'Litiges', encours: 'En cours' };

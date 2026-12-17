@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., annonces-filtres) docs/passation/2026-12-17-annonces-filtres.md : Filtrer par marque, taille, couleur, compte, plateforme ; trier par prix.
+  { id: 'annonces-filtres', date: '2026-12-17', titre: 'Filtrer par marque, taille et couleur', phrase: 'Annonces → Filtrer ; trier par prix, compte ou plateforme.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-af-filtrer]' },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.

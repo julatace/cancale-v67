@@ -13445,6 +13445,8 @@ const mapWardrobeItem = (it) => (enregistrerGaleries([it]), ({
   brand: it.brand_title || (typeof it.brand === 'string' ? it.brand : (it.brand && it.brand.title)) || null,
   size: it.size_title || (typeof it.size === 'string' ? it.size : (it.size && it.size.title)) || null,
   condition: it.status || null,
+  // (17 déc., annonces-filtres) Les couleurs écrites par Vinted sur l'annonce (`color1`/`color2`, texte ou `{ title }`) : le filtre Couleur.
+  colors: [it.color1, it.color2].map((c) => (typeof c === 'string' ? c.trim() : (c && typeof c.title === 'string' ? c.title.trim() : ''))).filter(Boolean),
   // (10 nov., lot U) Le champ a-t-il été LU dans le dressing ? Un champ lu vide est un manque
   // (« À compléter », src/annoncesACompleter.js) ; un champ jamais vu est « pas su ».
   champsLus: { photos: Number.isFinite(it.nPhotos), marque: ['brand', 'brand_title'].some((k) => k in it), taille: ['size', 'size_title'].some((k) => k in it), etat: 'status' in it },
