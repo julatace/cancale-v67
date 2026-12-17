@@ -15,7 +15,7 @@ export default {
   "rt.lbc.annonces": "Leboncoin listings",
   "rt.lbc.mesAnnoncesLbc": "My Leboncoin listings",
   "rt.lbc.mesAnnonces": "My listings",
-  "rt.lbc.lectureKO": "Listings not up to date. Open Leboncoin.",
+  "rt.lbc.lectureKO": "Listings kept, not up to date. Open Leboncoin.",
   "rt.lbc.rechercher": "Search a Leboncoin listing",
   "rt.lbc.etats": "Leboncoin listing status",
   "rt.lbc.aucuneSelection": "No listing in this selection.",

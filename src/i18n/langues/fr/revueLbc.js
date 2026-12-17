@@ -15,7 +15,7 @@ export default {
   "rt.lbc.annonces": "Annonces Leboncoin",
   "rt.lbc.mesAnnoncesLbc": "Mes annonces Leboncoin",
   "rt.lbc.mesAnnonces": "Mes annonces",
-  "rt.lbc.lectureKO": "Annonces pas à jour. Ouvre Leboncoin.",
+  "rt.lbc.lectureKO": "Annonces conservées, pas à jour. Ouvre Leboncoin.",
   "rt.lbc.rechercher": "Rechercher une annonce Leboncoin",
   "rt.lbc.etats": "État des annonces Leboncoin",
   "rt.lbc.aucuneSelection": "Aucune annonce dans cette sélection.",
