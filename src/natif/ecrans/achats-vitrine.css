@@ -157,15 +157,17 @@ html[data-theme="dark"] .achv {
 .achv .achv-pastille { flex: 0 0 auto; }
 .achv-tri select { max-width: 46vw; }
 
-/* (17 déc., maquette des cases) La rangée d'un LOT : vignettes empilées, « Lot de 4 · Nike », la barre fine, « 160 € récupérés · 3 cases sur 4 ». */
-:root:root body .n-v4-lot-pile { position: relative; display: block; width: 56px; height: 56px; flex: none; }
-:root:root body .n-v4-lot-pile > span { position: absolute; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 2px var(--n-v3-fond, var(--n-fond)); background: var(--n-carte); }
+/* (17 déc., maquette des cases) La rangée d'un LOT : vignettes empilées DANS la case de la vignette (50 px), « Lot de 4 · Nike », la
+   barre fine, « 160 € récupérés · 4/4 » sur UNE ligne ; le prix entier à droite. */
+:root:root body .av3-ligne-lot .n-v3-vignette { background: transparent !important; overflow: visible !important; border-radius: 0 !important; }
+:root:root body .n-v4-lot-pile { position: relative; display: block; width: 50px; height: 50px; flex: none; }
+:root:root body .n-v4-lot-pile > span { position: absolute; width: 38px; height: 38px; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 2px var(--n-v3-surface, var(--n-fond)); background: var(--n-carte); }
 :root:root body .n-v4-lot-pile > span:nth-child(1) { left: 0; top: 0; z-index: 3; }
-:root:root body .n-v4-lot-pile > span:nth-child(2) { left: 7px; top: 7px; z-index: 2; }
+:root:root body .n-v4-lot-pile > span:nth-child(2) { left: 6px; top: 6px; z-index: 2; }
 :root:root body .n-v4-lot-pile > span:nth-child(3) { left: 12px; top: 12px; z-index: 1; }
 :root:root body .n-v4-lot-pile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+:root:root body .n-v3-ligne-sous > .n-v4-lot-ligne { flex: 1 1 auto; display: block; min-width: 0; }
 :root:root body .n-v4-lot-barre { display: block; height: 4px; margin: 6px 0 4px; border-radius: 2px; background: var(--n-trait); overflow: hidden; }
 :root:root body .n-v4-lot-barre > span { display: block; height: 100%; border-radius: 2px; background: var(--n-encre); }
-:root:root body .n-v4-lot-ligne { display: block; min-width: 0; }
-:root:root body .n-v4-lot-suivi { display: block; min-width: 0; font: 500 13px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); white-space: normal; }
-:root:root body .n-v3-ligne-sous > .n-v4-lot-ligne { flex: 1 1 auto; }
+:root:root body .n-v4-lot-suivi { display: block; min-width: 0; font: 500 13px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:root body .av3-ligne-lot .n-v3-ligne-valeur { flex: none !important; white-space: nowrap !important; }

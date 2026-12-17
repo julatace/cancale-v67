@@ -112,10 +112,17 @@ const fermerFeuille = async (pg) => { await pg.keyboard.press('Escape').catch(()
       await attendre(pg, () => !!document.querySelector('[data-av-pastille="finalises"]'), 45000);
       dit(await montrerFinalises(pg), 'Achats (Finalisés) montre le lot');
       // R — la rangée.
-      await attendre(pg, (tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); return !!r && r.getAttribute('data-achat-lot-suivi') === 'lu' && /4 cases sur 4/.test(r.textContent || ''); }, 40000, TX_A);
+      await attendre(pg, (tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); return !!r && r.getAttribute('data-achat-lot-suivi') === 'lu' && /4\/4/.test(r.textContent || ''); }, 40000, TX_A);
       const rg = await pg.evaluate(([a, s]) => { const r = document.querySelector(`[data-av-tuile="${a}"]`), q = document.querySelector(`[data-av-tuile="${s}"]`);
         return { t: r ? (r.textContent || '').replace(/\s+/g, ' ') : '', pct: r ? r.getAttribute('data-achat-lot-pct') : '', simple: !!(q && q.hasAttribute('data-achat-lot-suivi')) }; }, [TX_A, TX_SIMPLE]);
-      dit(/Lot de 4 · Nike/.test(rg.t) && /160 € récupérés · 4 cases sur 4/.test(rg.t) && !/Reçu attendu/.test(rg.t) && !/paire/i.test(rg.t), 'R « Lot de 4 · Nike », « 160 € récupérés · 4 cases sur 4 », sans « Reçu attendu » ni « paire »', rg.t.slice(0, 200));
+      dit(/Lot de 4 · Nike/.test(rg.t) && /160 € récupérés · 4\/4/.test(rg.t) && !/Reçu attendu/.test(rg.t) && !/paire/i.test(rg.t), 'R « Lot de 4 · Nike », « 160 € récupérés · 4/4 », sans « Reçu attendu » ni « paire »', rg.t.slice(0, 200));
+      // R — rien ne déborde : la pile dans la case de la vignette, le prix entier, la ligne sur UNE ligne.
+      const geo = await pg.evaluate((tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); if (!r) return null; const b = r.getBoundingClientRect();
+        const v = r.querySelector('.n-v3-ligne-valeur'), p = r.querySelector('.n-v4-lot-pile'), l = r.querySelector('.n-v4-lot-suivi');
+        const bv = v && v.getBoundingClientRect(), bp = p && p.getBoundingClientRect();
+        return { droite: bv ? Math.round(bv.right - b.right) : null, gauche: bp ? Math.round(b.left - bp.left) : null, valeurCoupee: v ? v.scrollWidth > v.clientWidth + 1 : null,
+          lignes: l ? Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight)) : null, coupe: l ? l.scrollWidth > l.clientWidth + 1 : null, page: document.documentElement.scrollWidth - innerWidth }; }, TX_A);
+      dit(geo && geo.droite <= 0 && geo.gauche <= 0 && !geo.valeurCoupee && geo.lignes === 1 && !geo.coupe && geo.page <= 0, 'R aucun débordement : prix entier, vignettes dans leur case, la ligne sur une ligne', geo);
       dit(rg.pct === '53', 'R la barre : 160 / 300 = 53 %', rg.pct);
       dit(!rg.simple, 'R l’achat simple : aucun suivi');
       await pg.locator(`[data-av-tuile="${TX_A}"]`).first().screenshot({ path: nom('rangee') }).catch(() => {});
@@ -123,6 +130,8 @@ const fermerFeuille = async (pg) => { await pg.keyboard.press('Escape').catch(()
       dit(await ouvrirLot(pg, TX_A), 'F toucher la rangée ouvre le suivi du lot');
       await pg.waitForTimeout(900);
       let m = await pg.evaluate(mesure);
+      const heros = await pg.evaluate(() => { const g = document.querySelector('[data-lot-grand]'); if (!g) return null; const r = g.getBoundingClientRect(); return { haut: Math.round(r.top), bas: Math.round(r.bottom), h: innerHeight }; });
+      dit(heros && heros.haut >= 0 && heros.bas <= heros.h, 'F le grand chiffre est dans la fenêtre à l’ouverture', heros);
       const types = m ? m.tuiles.map((t) => t.type + ':' + t.cases).join(',') : '';
       dit(types === 'ensemble:1+2,article:3,article:4', 'F la grille : « Cases 1 et 2 » en UNE tuile, case 3, case 4', types);
       dit(m && m.recupere === '16000' && m.prix === '30000' && /160 €/.test(m.grand) && /sur 300 €/.test(m.texte) && /Encore 140 € pour rembourser le lot/.test(m.texte), 'F « 160 € », « sur 300 € », « Encore 140 € pour rembourser le lot » (la vente groupée comptée UNE fois)', m && { r: m.recupere, g: m.grand });
@@ -154,6 +163,10 @@ const fermerFeuille = async (pg) => { await pg.keyboard.press('Escape').catch(()
         ok: (document.querySelector('[data-lot-relier-ok]') || { getAttribute: () => 'x' }).getAttribute('data-lot-relier-ok') }));
       dit(rel && l1.sur.join(',') === '6990000099', 'L « Du même achat » : l’article à la photo exacte de l’achat, badge « Sûr »', l1);
       dit(Number(l1.n) >= 50 && l1.ok === '', 'L « Tes articles sans lot » listés, « Relier » attend un choix', l1);
+      const avantChoix = await pg.evaluate(() => { const f = document.querySelector('[data-lot-relier]'); return f ? (f.textContent.match(/Choisis un article/g) || []).length : -1; });
+      dit(avantChoix === 1, 'L « Choisis un article » écrit UNE fois (le bouton seul)', avantChoix);
+      const doublons = await pg.evaluate(() => [...document.querySelectorAll('[data-lot-sans-lot] [data-lot-libre]')].slice(0, 12).filter((e) => { const t = (e.textContent || ''); const m = /taille (\S+)/.exec(t); return m && t.split(m[1]).length > 2; }).length);
+      dit(doublons === 0, 'L la taille n’est pas répétée à côté du N° quand le titre la dit', doublons);
       await pg.screenshot({ path: nom('relier') });
       await pg.locator('[data-lot-chercher]').fill('9207').catch(() => {});
       await pg.waitForTimeout(300);

@@ -12,6 +12,7 @@ export default {
   "lotsuivi.prixPasSu": "Prix du lot pas lu",
   "lotsuivi.prixRecu": "Prix payé : ton reçu",
   "lotsuivi.prixCommande": "Prix payé : la commande",
+  "lotsuivi.casesCourt": "{n}/{total}",
   "lotsuivi.modifier": "Modifier",
   "lotsuivi.casesTitre": "Combien de cases ?",
   "lotsuivi.casesAide": "Une case par article du lot.",

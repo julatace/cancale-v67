@@ -12,6 +12,7 @@ export default {
   "lotsuivi.prixPasSu": "Precio del lote no leído",
   "lotsuivi.prixRecu": "Precio pagado: tu recibo",
   "lotsuivi.prixCommande": "Precio pagado: el pedido",
+  "lotsuivi.casesCourt": "{n}/{total}",
   "lotsuivi.modifier": "Editar",
   "lotsuivi.casesTitre": "¿Cuántas casillas?",
   "lotsuivi.casesAide": "Una casilla por artículo del lote.",

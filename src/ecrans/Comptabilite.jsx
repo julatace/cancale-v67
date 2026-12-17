@@ -19964,10 +19964,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const eurosRonds = (c, sens) => (Number.isSafeInteger(c) ? monnaie((sens === 'haut' ? Math.ceil(c / 100) : Math.floor(c / 100)), 'EUR', { maximumFractionDigits: 0, minimumFractionDigits: 0 }) : '—');
   // Le nom d'un lot : « Lot de 4 · Nike » (le nombre de cases, la marque lue dans le titre ; jamais le mot « paire »).
   const nomLot = (r) => { const sv = r && r.suivi; const n = sv && sv.etat === 'lu' ? sv.nCases : null; return [n ? tr('lotsuivi.nom', { n }) : tr('lotsuivi.nomSansN'), r && r.marque ? r.marque : ''].filter(Boolean).join(' · '); };
-  // La ligne d'un lot (rangée d'Achats, tableau, pastille) : « 160 € récupérés · 3 cases sur 4 ».
+  // La ligne d'un lot (rangée d'Achats, tableau, pastille), sur UNE ligne : « 160 € récupérés · 3/4 ».
   const ligneLot = (r) => { const sv = r && r.suivi; if (!sv || sv.etat !== 'lu') return { texte: tr('lotsuivi.lecture'), pct: null };
     const pct = Number.isSafeInteger(sv.prixC) && sv.prixC > 0 ? Math.max(0, Math.min(100, Math.floor(sv.recupereC * 100 / sv.prixC))) : null;
-    return { texte: [sv.rembourse ? tr('lotsuivi.rembourse') : tr('lotsuivi.recupereCourt', { recu: eurosRonds(sv.recupereC, 'bas') }), tr('lotsuivi.casesSur', { n: sv.remplies, total: sv.nCases })].join(' · '), pct, rembourse: sv.rembourse === true }; };
+    return { texte: [sv.rembourse ? tr('lotsuivi.rembourse') : tr('lotsuivi.recupereCourt', { recu: eurosRonds(sv.recupereC, 'bas') }), tr('lotsuivi.casesCourt', { n: sv.remplies, total: sv.nCases })].join(' · '), pct, rembourse: sv.rembourse === true }; };
   const texteSuiviLot = (r) => (r ? ligneLot(r).texte : '');
   const ouvrirAchatRef = useRef(null);   // « Détails » de la feuille du lot : la fiche de l'achat (la rangée d'avant)
   // (17 déc.) « Voir le lot » depuis la fiche d'un article (src/App.jsx) : la demande attend que la liste des achats soit lue.

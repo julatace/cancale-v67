@@ -12,6 +12,7 @@ export default {
   "lotsuivi.prixPasSu": "Lot price not read",
   "lotsuivi.prixRecu": "Price paid: your receipt",
   "lotsuivi.prixCommande": "Price paid: the order",
+  "lotsuivi.casesCourt": "{n}/{total}",
   "lotsuivi.modifier": "Edit",
   "lotsuivi.casesTitre": "How many slots?",
   "lotsuivi.casesAide": "One slot per item in the lot.",

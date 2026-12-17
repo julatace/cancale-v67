@@ -23,6 +23,8 @@ const eur = (c) => (Number.isSafeInteger(c) ? monnaie(c / 100) : '—');
 const rond = (c, sens = 'bas') => (Number.isSafeInteger(c) ? monnaie(sens === 'haut' ? Math.ceil(c / 100) : Math.floor(c / 100), 'EUR', { maximumFractionDigits: 0, minimumFractionDigits: 0 }) : '—');
 const signe = (c) => (Number.isSafeInteger(c) ? (c > 0 ? '+' : c < 0 ? '−' : '') + rond(Math.abs(c), 'bas') : '—');
 const LIMITE_LISTE = 60;
+// La taille à côté du N° seulement si le titre ne la dit pas déjà (« … taille 36 » puis « 36 » : une fois suffit).
+const tailleEnPlus = (f) => { const t = String((f && f.taille) || '').trim(); if (!t) return ''; const titre = String((f && f.titre) || '').toLowerCase(); return new RegExp('(^|[^0-9a-z])' + t.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^0-9a-z]|$)').test(titre) ? '' : t; };
 
 function etatArticle(l) {
   if (l.etat === 'vendu') return l.argent === 'recu' ? tr('lotsuivi.etat.recu', { montant: eur(l.recuC) }) : l.argent === 'attente' ? tr('lotsuivi.etat.attente') : tr('lotsuivi.etat.sansMontant');
@@ -86,12 +88,12 @@ function Relier({ k, ouverte, onFermer, fichesLibres, candidats, onRelier, Photo
   const liste = filtrerLibres((fichesLibres || []).filter((f) => !clesSurs.has(f.cle)), q);
   const choisi = [...surs, ...(fichesLibres || [])].find((f) => f.cle === choix) || null;
   const ligne = (f, sur) => <Rangee key={f.cle} vignette={f.photo && Photo ? <span className="n-lot-vignette">{Photo(f.photo)}</span> : <Vignette src={f.photo || ''} alt="" taille={44}/>}
-    titre={f.titre || '—'} sousTitre={f.taille ? f.taille : ''} plaque={f.numero ? <Plaque numero={f.numero}/> : null}
+    titre={f.titre || '—'} sousTitre={tailleEnPlus(f)} plaque={f.numero ? <Plaque numero={f.numero}/> : null}
     pastille={sur ? <Pastille ton="neutre">{tr('lotsuivi.sur.badge')}</Pastille> : null} fin={choix === f.cle ? 'coche' : null} selectionnee={choix === f.cle}
     onClick={() => setChoix(choix === f.cle ? '' : f.cle)} attrs={{ 'data-lot-libre': f.cle, 'data-lot-libre-sur': sur ? '1' : undefined, 'aria-pressed': choix === f.cle ? 'true' : 'false' }}/>;
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('lotsuivi.relierTitre', { k })} detente="pleine" attrs={{ 'data-lot-relier': String(k) }}
-      pied={<Bouton variante="plein" large indisponible={!choisi} raison={tr('lotsuivi.choisis')} onClick={() => { if (choisi) { onRelier(choisi, k); onFermer(); } }} attrs={{ 'data-lot-relier-ok': choisi ? choisi.cle : '' }}>
+      pied={<Bouton variante="plein" large indisponible={!choisi} onClick={() => { if (choisi) { onRelier(choisi, k); onFermer(); } }} attrs={{ 'data-lot-relier-ok': choisi ? choisi.cle : '' }}>
         {choisi ? tr('lotsuivi.relierNum', { num: choisi.numero }) : tr('lotsuivi.choisis')}</Bouton>}>
       <div className="n-lot-chercher"><input type="search" className="n-lot-chercher-champ" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('lotsuivi.chercher')} aria-label={tr('lotsuivi.chercher')} autoComplete="off" data-lot-chercher=""/></div>
       {surs.length ? <Groupe titre={tr('lotsuivi.memeAchat')} attrs={{ 'data-lot-meme-achat': String(surs.length) }}>{surs.map((f) => ligne(f, true))}</Groupe> : null}

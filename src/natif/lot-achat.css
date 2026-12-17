@@ -19,7 +19,7 @@
    la barre fine, puis la grille des cases (2 colonnes, tuiles CARRÉES ; une vente de plusieurs articles = une tuile large ; une case
    vide en pointillé). « Relier la case N » : le champ de recherche en tête. Jetons `--n-*` seulement. */
 @layer vrm-natif {
-  .n-lot-heros { padding: 8px var(--n-marge, 16px) 18px; }
+  .n-lot-heros { padding: 4px var(--n-marge, 16px) 14px; }
   .n-lot-grand { margin: 0; font: var(--n-t-affiche); color: var(--n-encre); font-variant-numeric: tabular-nums; }
   .n-lot-sur { margin: 2px 0 10px; font: var(--n-t-second); color: var(--n-encre-2); }
   .n-lot-barre { padding: 0; }
@@ -34,14 +34,14 @@
   button.n-lot-tuile { cursor: pointer; touch-action: manipulation; }
   button.n-lot-tuile:active { background: var(--n-appui); }
   button.n-lot-tuile:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
-  .n-lot-tuile-photo { position: absolute; inset: 0 0 auto 0; height: 62%; overflow: hidden; }
+  .n-lot-tuile-photo { position: absolute; inset: 0 0 auto 0; height: calc(100% - 66px); overflow: hidden; }
   .n-lot-tuile-photo img, .n-lot-tuile-photo .n-vignette { width: 100%; height: 100%; object-fit: cover; border-radius: 0; display: block; }
   .n-lot-tuile-bas { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
   .n-lot-tuile-etat { min-width: 0; max-width: 100%; color: var(--n-encre-2); font: var(--n-t-second); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-lot-tuile-titre { font: var(--n-t-second-fort, var(--n-t-second)); color: var(--n-encre); }
-  .n-lot-tuile-large { grid-column: 1 / -1; aspect-ratio: auto; min-height: 120px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
+  .n-lot-tuile-large { grid-column: 1 / -1; aspect-ratio: auto; min-height: 88px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
   .n-lot-photos { display: flex; flex: 0 0 auto; }
-  .n-lot-photos .n-lot-tuile-photo { position: relative; inset: auto; width: 64px; height: 64px; border-radius: 12px; box-shadow: 0 0 0 2px var(--n-fond); }
+  .n-lot-photos .n-lot-tuile-photo { position: relative; inset: auto; width: 56px; height: 56px; border-radius: 12px; box-shadow: 0 0 0 2px var(--n-fond); }
   .n-lot-photos .n-lot-tuile-photo + .n-lot-tuile-photo { margin-left: -22px; }
   .n-lot-tuile-corps { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .n-lot-plaques { display: flex; flex-wrap: wrap; gap: 4px; }

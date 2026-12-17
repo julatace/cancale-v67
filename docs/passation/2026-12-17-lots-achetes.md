@@ -11,7 +11,7 @@ vendus, en stock ou pas encore en ligne. **Le prix du lot n'est jamais divisé p
 > « Diviser » est RETIRÉ de la feuille du lot (un lot n'est jamais divisé) et le mot « paire » n'apparaît plus (« Lot de 4 · Nike »).
 
 - **Achats** (liste par défaut) : la rangée d'un lot = vignettes empilées (ses articles reliés), « Lot de 4 · Nike », le prix à
-  droite, une barre fine, « 160 € récupérés · 3 cases sur 4 » (ou « Remboursé ✓ · … »). « Reçu attendu » n'y est plus.
+  droite, une barre fine, « 160 € récupérés · 3/4 » sur une ligne (ou « Remboursé ✓ · … »). « Reçu attendu » n'y est plus.
   Toucher la rangée ouvre la feuille du lot. Tableau et ancienne rangée : la même ligne.
 - **La feuille du lot** (`src/natif/ecrans/LotAchete.jsx`, chargée à la demande) :
   1. « 160 € » en grand (euros ronds : récupéré arrondi vers le bas), « sur 300 € », la barre, « Encore 140 € pour rembourser
@@ -88,7 +88,7 @@ SON toucher « Ajouter » (ou de « Diviser », ou de « Relier »). C'est pour 
   photo ambiguë ou qui ressemble, recherche pas récente, nombre de cases ignoré). Contient **50 articles identiques** : seul celui relié
   entre dans le lot, une vente au même titre ne se range sur aucun article. Sur l'arbre d'`origin/main` : rouge.
 - Banc `scripts/bancs/lots-achetes.cjs` (`BANC_DESIGN_V2=defaut` posé par le banc) : 390 clair, 390 sombre, 1512 —
-  **63 ✅**. Base inventée : « Lot de 4 Nike » 300 € (cases 1+2 vendues ensemble 160 €, case 3 en ligne, case 4 pas en ligne,
+  **75 ✅** (après la relecture des captures : grand chiffre visible à l'ouverture, rangée sans débordement, « Choisis un article » écrit une fois, taille pas répétée, tuiles plus compactes). Base inventée : « Lot de 4 Nike » 300 € (cases 1+2 vendues ensemble 160 €, case 3 en ligne, case 4 pas en ligne,
   un article libre à la photo de l'achat), « Lot de 2 Adidas » 50 € (35 + 40 € reçus ⇒ Remboursé ✓, Bénéfice +25 €), 50 fiches
   au même titre, un achat simple. Joue : la rangée, la feuille, « Modifier » ⇒ 5 cases, « Relier la case 5 » (recherche
   « 9207 » ⇒ un seul résultat parmi 50 identiques ; « Sûr » ; lien sans prix, case 5 écrite), la fiche (« Case 3 »).
