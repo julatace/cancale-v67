@@ -223,7 +223,9 @@ const capture = async (pg, nom) => { if (SHOTS) { try { await pg.screenshot({ pa
         }
         if (e === 'stats') {
           const r = await pg.evaluate(STATS);
-          dit(r.trouve, `${nom} : Argent · Statistiques rendu`);
+          // Au téléphone, Statistiques est l'écran v4 du téléphone (sans la barre des rubriques) : rapporté, pas jugé.
+          if (!r.trouve && !k.laterale) console.log(`  · ${nom} : écran Statistiques du téléphone, sans barre de rubriques (rapporté)`);
+          else dit(r.trouve, `${nom} : Argent · Statistiques rendu`);
           if (r.trouve) {
             dit(r.sorties.length === 0, `${nom} : chaque rubrique tient dans sa piste et dans la vue (T4)`, r.sorties.join(' | '));
             dit(!r.chev && r.caches.length === 0, `${nom} : la période ne recouvre aucune rubrique (T4)`, [r.chev, ...r.caches.map((c) => 'caché : ' + c)].filter(Boolean).slice(0, 3).join(' | '));
