@@ -789,7 +789,7 @@ function cadreAutorise() {
 // ── 5.371 : « NOUVELLE VERSION DISPONIBLE » DANS LA FENÊTRE ───────────────────
 // Installée À LA MAIN et plus ancienne que celle que sert vrm.center ⇒ « Télécharger »
 // + 3 étapes ; venue d'une BOUTIQUE ⇒ rien (elle se met à jour seule).
-const LIENS_PAQUET_FENETRE = ['https://vrm.center/VRM-extension.zip', 'https://vrm.center/VRM-Orion.xpi'];
+const LIENS_PAQUET_FENETRE = ['https://vrm.center/VRM-extension.zip', 'https://vrm.center/VRM-Orion.xpi', 'https://vrm.center/VRM-Orion-dossier.zip'];
 function montrerMiseAJour() {
   try {
     chrome.runtime.sendMessage({ from: 'cancale-popup', action: 'miseAJour' }, (m) => {
@@ -797,7 +797,7 @@ function montrerMiseAJour() {
       // 5.613 : aussi quand la configuration distante dit CETTE version trop ancienne pour une capacité (`depassees`).
       const depassee = Array.isArray(m && m.depassees) && m.depassees.length > 0;
       if (!m || !m.ok || !(m.nouvelle === true || depassee) || m.origine === 'boutique' || !LIENS_PAQUET_FENETRE.includes(String(m.lien || ''))) return;
-      const orion = m.moteur === 'firefox';
+      const orion = m.paquet === 'orion';   // 5.686 (`etatunique`) : le PAQUET dit par le fond — un ordinateur n'a jamais le pas à pas d'Orion
       const bloc = document.createElement('section');
       bloc.className = 'maj';
       bloc.setAttribute('data-maj', String(m.servie || ''));
@@ -807,7 +807,7 @@ function montrerMiseAJour() {
       a.href = m.lien; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('download', ''); a.setAttribute('data-maj-telecharger', '');
       a.textContent = 'Mettre à jour';   // 5.613 : le mot du bouton (il télécharge le paquet servi)
       const ol = document.createElement('ol');
-      for (const x of (orion ? ['Touche « Télécharger ».', 'Orion → Extensions → + → ce fichier.', 'Rouvre cette fenêtre.'] : ['Ouvre le fichier téléchargé : il se dézippe.', 'Remplace l’ancien dossier VRM par le nouveau.', 'chrome://extensions → ⟳ sur VRM.'])) { const li = document.createElement('li'); li.textContent = x; ol.appendChild(li); }
+      for (const x of (orion ? ['Touche « Télécharger ».', 'Fichiers : touche le zip, puis Orion → Extensions → + → le dossier VRM-Orion.', 'Rouvre cette fenêtre.'] : ['Ouvre le fichier téléchargé : il se dézippe.', 'Remplace l’ancien dossier VRM par le nouveau.', 'chrome://extensions → ⟳ sur VRM.'])) { const li = document.createElement('li'); li.textContent = x; ol.appendChild(li); }
       bloc.append(t, a, ol);
       const tete = document.getElementById('tete');
       if (tete && tete.parentNode) tete.parentNode.insertBefore(bloc, tete.nextSibling); else document.body.prepend(bloc);

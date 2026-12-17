@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.676.0';
+const CODE_VERSION = '5.686.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -56,6 +56,25 @@ const SUPABASE_URL = 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxnb254enJ6amNxdGhqdGJkcHpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1ODIyMjYsImV4cCI6MjA5NTE1ODIyNn0.QJQSKILJLEpbDvBP4w7xD-olxoUjX1H2rxrYdo63GWQ';
 
 const VINTED_DOMAINS = ['www.vinted.fr', 'www.vinted.com', 'www.vinted.it', 'www.vinted.de'];
+
+// ══ 5.686 (17 déc., `etatunique`) — LE PAQUET INSTALLÉ : MESURÉ PAR LE PAQUET, JAMAIS PAR `typeof browser` ══════════════
+// Julien (17 déc., Chrome sur ordinateur) : « ça me met nouvelle version disponible et quand je télécharge, ça me met le
+// téléchargement pour Orion. Je suis sur ordinateur, pourquoi ça me donne Orion ? ». CAUSE : `MOTEUR_FIREFOX` se lisait
+// `typeof browser !== 'undefined'` — Chrome expose maintenant lui aussi l'espace `browser` aux extensions : sur SON Chrome,
+// le fond se croyait Firefox/Orion ⇒ lien `VRM-Orion.xpi`, pas à pas « Orion → Extensions », pont réinjecté avec un
+// `compat-firefox.js` absent du paquet Chrome (l'injection entière échouait). Le paquet se lit sur ce que le PAQUET porte :
+//   'orion'    : le paquet Orion pose `__vrmOrionCompat` (compat-orion.js, avant tout script) — iPhone, iPad ;
+//   'firefox'  : manifeste `browser_specific_settings.gecko` sans `__vrmOrionCompat` ;
+//   'chromium' : tout le reste (Chrome, Edge, Brave, Opera, Orion sur Mac avec le paquet Chrome).
+// <paquet-regle>
+const PAQUET_EXT = (() => {
+  try { if (globalThis.__vrmOrionCompat === true) return 'orion'; } catch (_) {}
+  try { const m = chrome.runtime.getManifest(); if (m && m.browser_specific_settings && m.browser_specific_settings.gecko) return 'firefox'; } catch (_) {}
+  return 'chromium';
+})();
+// Le paquet servi pour CE paquet (jamais une adresse reçue) : un ordinateur reçoit TOUJOURS le zip Chrome.
+const LIEN_PAQUET_EXT = { chromium: 'https://vrm.center/VRM-extension.zip', orion: 'https://vrm.center/VRM-Orion-dossier.zip', firefox: 'https://vrm.center/VRM-Orion.xpi' };
+// </paquet-regle>
 
 // ══════════════════════════════════════════════════════════════════════════
 // CE QUE CE NAVIGATEUR SAIT FAIRE — MESURÉ, JAMAIS DEVINÉ (20 octobre, Orion)
@@ -955,7 +974,9 @@ async function compteVintedIci() {
   } catch (_) { return null; }
 }
 async function etatConnexion() {
-  const e = await authEtatRapide(1500, 0);
+  // 5.686 (`etatunique`) : la MÊME lecture que le robot et la carte du logo (<lien-unique-regle>).
+  const lu = await lienVrm();
+  const e = lu.auth || { connecte: lu.relie, expiree: false, email: '', user_id: null };
   const l = (await lireLiaison()) || {};
   const rv = await lireRenouv();
   let voulue = 0; try { voulue = Number((await chrome.storage.local.get(DECONNEXION_VOULUE))[DECONNEXION_VOULUE]) || 0; } catch (_) {}
@@ -963,11 +984,11 @@ async function etatConnexion() {
   const age = l.demandeAt ? maintenant - Number(l.demandeAt) : Infinity;
   const enAttente = age >= 0 && age < LIAISON_DEMANDE_MS;
   let etat = 'deconnecte';
-  if (e.connecte === true) etat = 'connecte';
-  else if (e.connecte === null) etat = e.renouvellement === 'pause' ? 'pause' : 'renouvellement';
+  if (lu.relie === true) etat = 'connecte';
+  else if (lu.relie === null) etat = lu.raison === 'pause' ? 'pause' : 'renouvellement';
   else if (enAttente) etat = 'attente';
-  else if (e.mort || e.expiree) etat = 'expiree';
-  const out = { ok: true, etat, email: e.email || '', user_id: e.user_id || null, code: CODE_VERSION };
+  else if (lu.raison === 'serveur' || lu.raison === 'expiree') etat = 'expiree';
+  const out = { ok: true, etat, email: e.email || '', user_id: e.user_id || null, code: CODE_VERSION, appareil: appareilExt() };
   if (etat === 'pause') out.pauseJusqua = Number(rv.prochainAt) > maintenant ? Number(rv.prochainAt) : 0;
   if (etat === 'attente') out.attenteJusqua = Number(l.demandeAt) + LIAISON_DEMANDE_MS;
   if (etat === 'deconnecte' && age >= LIAISON_DEMANDE_MS && age < 3600e3) out.attenteExpiree = true;
@@ -5209,7 +5230,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     }
     // « Se connecter avec VRM » : ouvre l'app, qui connecte l'extension.
     // Le logo des sites (vrm-badge) aussi : il ouvre VRM à chaque fois (11 octobre).
-    if (msg && (msg.from === 'cancale-popup' || msg.from === 'vrm-badge') && msg.action === 'lierAvecVRM') {
+    // 5.686 (`etatunique`) : le robot (vrm-capte) aussi — son « Se connecter avec VRM » est LE MÊME geste que celui du panneau.
+    if (msg && (msg.from === 'cancale-popup' || msg.from === 'vrm-badge' || msg.from === 'vrm-capte') && msg.action === 'lierAvecVRM') {
       const connexion = msg.from === 'cancale-popup' && FOURNISSEURS_CONNEXION.includes(String(msg.connexion || '')) ? String(msg.connexion) : '';
       // 5.415 : l'onglet où revenir — celui de la carte (sender.tab), sinon celui que la
       // fenêtre nomme (l'onglet actif sous l'icône, ou `depuis` du menu) ; revérifié par `lierAvecVRM`.
@@ -5516,6 +5538,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteListes') {
       carteListes(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    // 5.686 (`etatunique`) : L'ÉTAT UNIQUE (lien avec VRM, appareil) — le panneau, la fenêtre et le robot le lisent.
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup' || msg.from === 'vrm-capte') && msg.action === 'etatExtension') {
+      etatExtension().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
     // 5.594 (`accueiletat`) : l'Accueil en un coup d'œil (fenêtre de l'icône et grand panneau) ; la visite déplacée.
@@ -16218,7 +16245,8 @@ function raisonReinjecte(details) {
 }
 // Firefox (5.188) : le paquet Firefox pose `compat-firefox.js` devant chaque
 // script — un pont réinjecté en a besoin aussi. Chrome n'a pas ce fichier.
-const FICHIERS_PONT = (() => { try { return (typeof browser !== 'undefined' && browser && browser.runtime) ? ['compat-firefox.js', 'bridge.js'] : ['bridge.js']; } catch (_) { return ['bridge.js']; } })();
+// 5.686 : par le PAQUET (Chrome expose aussi `browser` : il réinjectait un compat-firefox.js absent ⇒ aucun pont).
+const FICHIERS_PONT = PAQUET_EXT === 'firefox' ? ['compat-firefox.js', 'bridge.js'] : ['bridge.js'];
 async function reinjecterPont() {
   try {
     const tabs = await chrome.tabs.query({ url: APP_URLS });
@@ -34610,9 +34638,8 @@ const PLATEFORMES_APPAREIL = ['vinted', 'leboncoin', 'vestiaire'];
 function decrireAppareil() {
   let ua = ''; try { ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || ''); } catch (_) {}
   let man = {}; try { man = chrome.runtime.getManifest() || {}; } catch (_) {}
-  let orion = false; try { orion = !!globalThis.__vrmOrionCompat; } catch (_) {}
-  const gecko = !orion && !!(man.browser_specific_settings && man.browser_specific_settings.gecko);
-  const paquet = orion ? 'orion' : gecko ? 'firefox' : 'chromium';
+  const orion = PAQUET_EXT === 'orion', gecko = PAQUET_EXT === 'firefox', paquet = PAQUET_EXT;   // 5.686 : <paquet-regle>
+  void man;
   const nav = orion ? 'orion' : gecko ? 'firefox' : /\bEdg\//.test(ua) ? 'edge' : /\bOPR\//.test(ua) ? 'opera'
     : (!/Chrome\//.test(ua) && /Safari\//.test(ua)) ? 'orion' : 'chrome';
   const systeme = /iPhone/.test(ua) ? 'iphone' : /iPad/.test(ua) ? 'ipad' : /Android/.test(ua) ? 'android' : /CrOS/.test(ua) ? 'chromeos'
@@ -34944,7 +34971,8 @@ function origineInstallation() {
   try { const m = chrome.runtime.getManifest(); if (m && typeof m.update_url === 'string' && /^https:\/\//.test(m.update_url)) return 'boutique'; } catch (_) {}
   return 'main';
 }
-const MOTEUR_FIREFOX = (() => { try { return typeof browser !== 'undefined' && !!(browser && browser.runtime); } catch (_) { return false; } })();
+// 5.686 (`etatunique`) : le moteur vient du PAQUET (<paquet-regle>), jamais de `typeof browser` (Chrome l'a aussi).
+const MOTEUR_FIREFOX = PAQUET_EXT !== 'chromium';
 let _verifBoutiqueAt = 0;
 async function etatMiseAJour({ attendre = false } = {}) {
   recetteVinted().catch(() => null);   // 5.541 (`recettes`) : la recette de lecture relue en même temps (au plus toutes les 6 h)
@@ -34964,8 +34992,8 @@ async function etatMiseAJour({ attendre = false } = {}) {
     // 5.613 : les capacités pour lesquelles CETTE version est trop ancienne (configuration distante) — jamais rien d'allumé.
     depassees: capacitesDepassees(cfg || _config, VERSION_RE.test(installee) ? installee : CODE_VERSION),
     // Le paquet servi de CE moteur (jamais une adresse reçue) : le zip Chromium, ou le fichier Orion.
-    lien: MOTEUR_FIREFOX ? 'https://vrm.center/VRM-Orion.xpi' : 'https://vrm.center/VRM-extension.zip',
-    moteur: MOTEUR_FIREFOX ? 'firefox' : 'chromium',
+    // 5.686 : `paquet` dit lequel (les écrans montrent le pas à pas d'Orion SEULEMENT pour 'orion').
+    lien: LIEN_PAQUET_EXT[PAQUET_EXT], moteur: MOTEUR_FIREFOX ? 'firefox' : 'chromium', paquet: PAQUET_EXT,
   };
 }
 
@@ -35895,8 +35923,9 @@ async function etatSite(url,tabId) {
   let version = ''; try { version = chrome.runtime.getManifest().version; } catch (_) {}
   // La carte sait dire « pas su pour l'instant » (`vrm: null`) : elle lit l'état
   // SANS RÉSEAU, et un renouvellement en cours n'y devient pas « pas connecté ».
-  const brut = await authEtatRapide(1500).catch(() => null);
-  const vrm = brut && brut.connecte !== null ? brut : null;
+  // 5.686 (`etatunique`) : la MÊME lecture que le robot, la fenêtre et l'Accueil (<lien-unique-regle>) — pas su ⇒ `null`.
+  const lu = await lienVrm().catch(() => ({ relie: null, raison: 'pas-su', auth: null }));
+  const vrm = lu.relie === null ? null : Object.assign({ ok: true, expiree: false, email: '', user_id: null }, lu.auth || {}, { connecte: lu.relie });
   let local = {};
   try { local = await chrome.storage.local.get(['vrmFlux', 'vrmBascule', 'vrmLbcCompte','vrmLbcTransport','vrmVcCapte','vrmLbcLecture']); } catch (_) {}
   // Le compte du SITE : sur Vinted le cookie le dit (une identité) ; sur
@@ -35967,7 +35996,7 @@ async function etatSite(url,tabId) {
   if (plateforme === 'vinted' && site && site.id && vrm && vrm.connecte === true && site.choix !== 'non') site.favoris = await favorisPourCarte(String(site.id), true).catch(() => null);
   // 5.377 : le réglage « Dire ce que l'extension capte » (true · false · null = pas su).
   const capteCoupeEtat = await capteCoupe();
-  return { ok: true, plateforme, capte, mesure, version, code: CODE_VERSION, vrm, site, flux, bascule,transport, vcCapte, aRetirer, lbc, mois, oauthFenetre: false, oauthRevenu, toutArrete, maj, aReparer, enAttenteReseau, secu, liens, capture, capteCoupe: capteCoupeEtat };
+  return { ok: true, plateforme, capte, mesure, version, code: CODE_VERSION, appareil: appareilExt(), lien: { relie: lu.relie, raison: lu.raison }, vrm, site, flux, bascule,transport, vcCapte, aRetirer, lbc, mois, oauthFenetre: false, oauthRevenu, toutArrete, maj, aReparer, enAttenteReseau, secu, liens, capture, capteCoupe: capteCoupeEtat };
 }
 // ══ 5.376 — « PLUS SIMPLE POUR TOUT LE MONDE » : CE QUI MANQUE, EN UNE PHRASE ══
 // Julien : « que ce soit beaucoup mieux et beaucoup plus simple pour tout le
@@ -37879,7 +37908,7 @@ async function accueilEtat() {
   const t = Date.now();
   let local = null; try { local = await chrome.storage.local.get(['vrmLbcCompte', 'vrmLbcLecture', 'vrmVcCapte', VC_ONGLETS, DIST_RETENUES, 'vrmToutArrete', 'vrmAvatarsSites']); } catch (_) { local = null; }
   const [cx, flux, fileC, fileR, ici, depuis] = await Promise.all([
-    avecDelai(etatConnexion(), 3000, null).catch(() => null),
+    avecDelai(etatConnexion(), 3600, null).catch(() => null),   // 5.686 : au-delà de `lienVrm` (2,5 s + 0,6 s), jamais un « pas su » de plus que le robot
     lireLocal('vrmFlux'),
     avecDelai(lireFileCaptures(), 400, null).catch(() => null),
     avecDelai(lireFileReseau(), 400, null).catch(() => null),
@@ -37920,7 +37949,7 @@ async function accueilEtat() {
     reste = [...rv, ...rl, ...rc];
   }
   const retenues = Array.isArray(l[DIST_RETENUES]) ? l[DIST_RETENUES].length : 0;
-  return { ok: true, v: 1, t, code: CODE_VERSION, lien, sites, depuis, reste, vrm: { enCours: !!_distEnCours, retenues } };
+  return { ok: true, v: 1, t, code: CODE_VERSION, appareil: appareilExt(), lien, sites, depuis, reste, vrm: { enCours: !!_distEnCours, retenues } };
 }
 // ══ 5.594 (10 déc., `captevol`) — « VRM EST ALLUMÉ ICI » ET LE VOL VERS VRM, SUR LES TROIS SITES ══════════════════════
 // Julien, 10 déc. : « Quand je connecte l'extension à Vestiaire Collective, ça me dit “l'extension est allumée sur Vestiaire
@@ -37957,18 +37986,54 @@ async function gardeIciPour(p) {
 //   relie: null  : pas su (renouvellement en cours ou en pause, délai, stockage muet) : le robot ne dit RIEN, ou « Je vérifie… ».
 //   Rien n'est gardé en variable de module (§4.9) : chaque question relit le stockage (`vrmSession`).
 // </robot-lien-regle>
-async function lienVrmRobot(attenteMs = 3000) {
+// ══ 5.686 (17 déc., `etatunique`) — LE LIEN AVEC VRM : UN PROPRIÉTAIRE, UNE VÉRITÉ, POUR TOUTES LES SURFACES ══════════
+// Julien (17 déc.) : « sur Vinted ça me dit de me connecter […] quand je clique sur le robot, ça met me connecter. Et quand
+// je clique sur l'onglet VRM, ça m'ouvre bien le bon compte […] il n'y a rien qui est cohérent ». CAUSES MESURÉES : quatre
+// lectures du même état — le robot (`lienVrmRobot`, 3 s d'attente), la carte du logo (`etatSite`, 1,5 s), la fenêtre et
+// l'Accueil (`etatConnexion`, 1,5 s, ses propres règles) — pendant un renouvellement de jeton l'une disait « relié » et
+// l'autre « pas su » ; et le geste « Me connecter » du robot ouvrait vrm.center SANS demander la liaison (aucune demande
+// posée ⇒ l'app, connectée au bon compte, ne rendait pas sa session à une extension déconnectée par son geste).
+// <lien-unique-regle>
+//   `lienVrm()` est la SEULE lecture ; robot, carte du logo, fenêtre, Accueil, « Maintenant » en dérivent :
+//   relie: true  : le jeton de la session est valide ;
+//   relie: false : PROUVÉ : aucune session rangée (le stockage LU ne porte rien), le serveur l'a refusée (`mort`), ou
+//                  périmée sans jeton de renouvellement ; `raison` le dit, le geste est « Se connecter avec VRM » ;
+//   relie: null  : pas su (renouvellement en cours ou en pause, délai, stockage muet) — jamais « connecte-toi ».
+//   Rien n'est gardé en variable de module (§4.9) : chaque question relit le stockage (`vrmSession`).
+// </lien-unique-regle>
+const LIEN_ATTENTE_MS = 2500;
+function lienDepuisAuth(e, brute) {
+  const auth = e || null;
+  if (!e) return { relie: null, raison: 'delai', auth };
+  if (e.connecte === true) return { relie: true, raison: 'jeton', auth };
+  if (e.connecte === null) return { relie: null, raison: e.renouvellement === 'pause' ? 'pause' : 'renouvellement', auth };
+  if (e.mort) return { relie: false, raison: 'serveur', auth };
+  if (e.expiree && !(brute && brute.refresh_token)) return { relie: false, raison: 'expiree', auth };
+  // `connecte: false, expiree: false` sans identité : `authEtatRapide` n'a trouvé AUCUNE session (relue).
+  if (e.expiree === false && !e.email && !e.user_id) return { relie: false, raison: 'aucune-session', auth };
+  return { relie: null, raison: 'pas-su', auth };
+}
+async function lienVrm(attenteMs = LIEN_ATTENTE_MS) {
   let brute;
-  try { const g = await chrome.storage.local.get(SESSION_STORE); brute = g ? g[SESSION_STORE] : undefined; } catch (_) { return { relie: null, preuve: 'stockage' }; }
-  if (!brute) return { relie: false, preuve: 'aucune-session' };
+  try { const g = await chrome.storage.local.get(SESSION_STORE); brute = g ? g[SESSION_STORE] : undefined; } catch (_) { return { relie: null, raison: 'stockage', auth: null }; }
+  if (!brute) return { relie: false, raison: 'aucune-session', auth: null };
   const e = await avecDelai(authEtatRapide(attenteMs), attenteMs + 600, null).catch(() => null);
-  if (!e) return { relie: null, preuve: 'delai' };
-  if (e.connecte === true) return { relie: true, preuve: 'jeton' };
-  if (e.connecte === null) return { relie: null, preuve: e.renouvellement === 'pause' ? 'pause' : 'renouvellement' };
-  if (e.mort) return { relie: false, preuve: 'serveur' };
-  if (e.expiree && !brute.refresh_token) return { relie: false, preuve: 'expiree' };
-  // `connecte: false` sans session relue (déconnecté entre-temps) : le stockage relu le dira à la question suivante.
-  return { relie: null, preuve: 'pas-su' };
+  return lienDepuisAuth(e, brute);
+}
+// <robot-lien-regle> (5.619, gardée) : le robot lit `lienVrm` — la même vérité que toutes les autres surfaces.
+async function lienVrmRobot(attenteMs = LIEN_ATTENTE_MS) { const l = await lienVrm(attenteMs); return { relie: l.relie, preuve: l.raison }; }
+// Ce que CE navigateur EST (le paquet, jamais `typeof browser`) — pour que l'ordinateur ne parle jamais d'Orion.
+function appareilExt() {
+  let d = {}; try { d = decrireAppareil(); } catch (_) { d = {}; }
+  return { paquet: PAQUET_EXT, nav: d.nav || '', systeme: d.systeme || '', telephone: PAQUET_EXT === 'orion', lienMaj: LIEN_PAQUET_EXT[PAQUET_EXT], moteur: PAQUET_EXT === 'chromium' ? 'chromium' : 'firefox' };
+}
+// L'ÉTAT UNIQUE (`etatExtension`) : le lien avec VRM, le compte VRM, l'appareil — ce que chaque surface affiche.
+//   `geste` : 'aucun' (relié) · 'lier' (pas relié, PROUVÉ : « Se connecter avec VRM ») · 'attendre' (pas su : « — » et la raison).
+async function etatExtension() {
+  const l = await lienVrm();
+  const a = l.auth || {};
+  const etat = l.relie === true ? 'relie' : l.relie === false ? 'non' : 'pas-su';
+  return { ok: true, v: 1, lien: { etat, relie: l.relie, raison: l.raison, email: l.relie === true ? String(a.email || '') : '', geste: etat === 'relie' ? 'aucun' : etat === 'non' ? 'lier' : 'attendre' }, appareil: appareilExt(), code: CODE_VERSION };
 }
 // 5.608 (11 déc.) `essai` : la page n'a pas encore dit son compte (Vestiaire : `vcmoi` arrive après le chargement) ⇒ le robot
 // redemande (3 essais, 2 s) SANS consommer le bonjour des 4 h — avant, le premier appel prenait le bonjour sans compte.

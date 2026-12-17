@@ -231,7 +231,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         a = await lire(t.pg);
         await cap(t.pg, N('articles'));
         dit(a.vx.titre === 'Annonces' && a.vx.courant === 'annonces', `${T} : « Annonces » dans l’en-tête et la barre`, JSON.stringify(a.vx));
-        dit(a.statutsMenu.join('|') === 'en_vente:5|brouillon:2|masque:1|reserve:1|vendu:1' && a.lignesAnn === 10 && a.nArticles === 10, `${T} : « Statut ▾ » à compteurs (En vente 5 · Brouillon 2 · Masqué 1 · Réservé 1 · Vendu 1), « 10 article(s) »`, JSON.stringify({ m: a.statutsMenu, n: a.lignesAnn }));
+        dit(a.statutsMenu.join('|') === 'en_vente:5-|brouillon:2-|masque:1-|reserve:1-|vendu:1-' && a.lignesAnn === 10 && a.nArticles === 10, `${T} : « Statut ▾ » à compteurs (En vente 5 · Brouillon 2 · Masqué 1 · Réservé 1 · Vendu 1), « 10 article(s) »`, JSON.stringify({ m: a.statutsMenu, n: a.lignesAnn }));
         if (!mobile) dit(a.entetes.join('|') === 'Article|Prix|En ligne|Vues|Favoris|Statut', `${T} : colonnes Article · Prix · En ligne (date) · Vues · Favoris · Statut`, JSON.stringify(a.entetes));
         dit(a.etiquettes.filter((x) => /^brouillon:ambre$/.test(x)).length === 2 && a.etiquettes.filter((x) => /^en_vente:$/.test(x)).length === 5, `${T} : statut en étiquette douce (brouillon en ambre, le reste neutre)`, JSON.stringify(a.etiquettes));
         // (1er déc.) 5.470/5.471 (`supprimervinted`, docs/passation/2026-11-29-en-attente.md PR 5) : « Supprimer de Vinted » est dans
@@ -239,11 +239,12 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         //    elle est là, est ÉTEINTE tant que la sélection n'est pas d'exactement une annonce (jugé aussi à 2 cochées, plus bas).
         const supprSerieEteinte = (x) => !!x && (!x.options.includes('supprimer') || x.eteintes.includes('supprimer'));
         dit(a.action && a.action.off && supprSerieEteinte(a.action), `${T} : « Choisir une action ▾ » grisé sans sélection, aucune suppression en série`, JSON.stringify(a.action));
-        await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-ann-statut="en_vente"]'); c.checked = false; c.dispatchEvent(new Event('change')); });
+        // 5.686 (<filtre-statut-regle>, Julien le 17 déc.) : rien de coché d'office ; cocher « En vente » ⇒ SEULEMENT les 5 en vente.
+        await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-ann-statut="en_vente"]'); c.checked = true; c.dispatchEvent(new Event('change')); });
         await t.pg.waitForTimeout(200);
         a = await lire(t.pg);
-        dit(a.lignesAnn === 5 && !a.ordreAnn.some((id) => ['7000', '7001', '7004', '7007', '7008'].includes(id)), `${T} : décocher « En vente » retire les 5 annonces en vente`, JSON.stringify({ n: a.lignesAnn, o: a.ordreAnn }));
-        await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-ann-statut="en_vente"]'); c.checked = true; c.dispatchEvent(new Event('change')); });
+        dit(a.lignesAnn === 5 && a.ordreAnn.every((id) => ['7000', '7001', '7004', '7007', '7008'].includes(id)), `${T} : cocher « En vente » montre seulement les 5 annonces en vente`, JSON.stringify({ n: a.lignesAnn, o: a.ordreAnn }));
+        await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-fs-tout="annonces"]'); c.checked = true; c.dispatchEvent(new Event('change')); });
         await t.pg.waitForTimeout(200);
         if (!mobile) {
           await clic(t.pg, '[data-ann-tri="prix"]');
