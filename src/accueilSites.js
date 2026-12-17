@@ -49,12 +49,12 @@ export function ventesParSite(lignes, maintenant = Date.now(), jours = JOURS_ORD
 // L'ordre calculé : { ordre, source } — 'ventes' (au moins une vente sur 90 j : les sites qui vendent, du plus au moins, puis
 // les autres sites reliés), 'relies' (aucune vente : les sites reliés, dans l'ordre habituel), ou null (rien de su).
 // `relies` : la liste des sites où un compte est relié, ou undefined (pas su).
+// Ventes « pas su » ⇒ null, même si les sites reliés sont connus : une lecture ratée n'est pas « aucune vente ».
 export function ordreCalcule({ compte = null, relies } = {}) {
   const rel = Array.isArray(relies) ? propre(relies) : null;
-  if (compte && typeof compte === 'object') {
-    const vendent = SITES_ACCUEIL.filter((s) => compte[s] > 0).sort((a, b) => (compte[b] - compte[a]) || (SITES_ACCUEIL.indexOf(a) - SITES_ACCUEIL.indexOf(b)));
-    if (vendent.length) return { ordre: [...vendent, ...(rel || []).filter((s) => !vendent.includes(s))], source: 'ventes' };
-  }
+  if (!compte || typeof compte !== 'object') return null;
+  const vendent = SITES_ACCUEIL.filter((s) => compte[s] > 0).sort((a, b) => (compte[b] - compte[a]) || (SITES_ACCUEIL.indexOf(a) - SITES_ACCUEIL.indexOf(b)));
+  if (vendent.length) return { ordre: [...vendent, ...(rel || []).filter((s) => !vendent.includes(s))], source: 'ventes' };
   if (rel && rel.length) return { ordre: SITES_ACCUEIL.filter((s) => rel.includes(s)), source: 'relies' };
   return null;
 }

@@ -5,7 +5,7 @@
 //   R1 la règle : 90 jours, du plus au moins ; égalité ⇒ l'ordre habituel ; aucune vente ⇒ les sites reliés ; pas su ⇒ rien ;
 //      le choix à la main gagne ; « pas su » ne remplace jamais l'ordre gardé ;
 //   A1 Aujourd'hui (390) : les cases « Par site » suivent l'ordre calculé (le vendeur inventé ne vend que sur Vinted) ;
-//   A2 un ordre GARDÉ sur l'appareil (eBay d'abord) est celui du PREMIER rendu des cases (avant tout calcul) ;
+//   A2 un ordre GARDÉ périmé (eBay d'abord) : les ventes lues avant le premier rendu, le calcul frais d'emblée, sans saut, gardé ;
 //   A3 un ordre choisi à la main (Vestiaire, eBay, Vinted, Leboncoin) gagne, et ne fait paraître aucun site sans compte ni vente ;
 //   A4 les cases ne changent jamais d'ordre pendant le chargement (observées de leur apparition à 8 s) ;
 //   O1 Réglages → « Ordre des sites » : « Automatique » allumé par défaut ; éteint ⇒ « Monter » écrit `vrm_ordre_sites`.
@@ -30,6 +30,9 @@ async function regle() {
   J.dit('regle', 'R1 aucune vente ⇒ les sites reliés, dans l’ordre habituel', r && r.ordre.join(',') === 'leboncoin,vestiaire' && r.source === 'relies', JSON.stringify(r));
   J.dit('regle', 'R1 rien de su ⇒ aucun ordre calculé', m.ordreCalcule({ compte: null, relies: undefined }) === null);
   J.dit('regle', 'R1 un choix à la main gagne', m.ordreMontre({ choix: { ordre: ['vestiaire', 'vinted'] }, calcule: o }).ordre.join(',') === 'vestiaire,vinted');
+  m.__oublierAccueil(); global.localStorage._ = { vrm_ordre_sites_cache: JSON.stringify({ ordre: ['vestiaire', 'ebay'], source: 'ventes', at: 1 }) };
+  m.publierSitesRelies(['vinted', 'ebay']);
+  J.dit('regle', 'R1 avant toute vente lue, l’ordre gardé sur l’appareil est montré (rien de calculé)', m.ordreSitesCourant().ordre.join(',') === 'vestiaire,ebay' && m.ordreSitesCourant().source === 'cache', JSON.stringify(m.ordreSitesCourant()));
   m.__oublierAccueil(); global.localStorage._ = {};
   m.publierVentesAccueil(L, now); m.publierSitesRelies(['vinted', 'ebay']);
   const garde = JSON.parse(global.localStorage._.vrm_ordre_sites_cache || 'null');
@@ -64,7 +67,10 @@ async function journee(nav, ICI, vue, init) {
           if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `accueil-sites-calcule-${vue}.png`) }).catch(() => {}); }
           await o.ctx.close(); }
         { const { o, r } = await journee(nav, ICI, vue, { vrm_ordre_sites_cache: { ordre: ['ebay', 'vinted'], source: 'ventes', at: 1 } });
-          J.dit(vue, 'A2 l’ordre gardé (eBay d’abord) est celui du premier rendu des cases', r && r.ordres.length >= 1 && r.ordres[0].startsWith('ebay,vinted'), JSON.stringify(r && r.ordres));
+          // Ici les ventes sont lues AVANT le premier rendu des cases : le calcul frais (Vinted seul) gagne d'emblée, sans saut,
+          // et remplace l'ordre gardé sur l'appareil. (L'ordre gardé montré tant que rien n'est lu : R1.)
+          const cache = await o.pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_ordre_sites_cache') || 'null'); } catch (_) { return null; } }).catch(() => null);
+          J.dit(vue, 'A2 un ordre gardé périmé : le calcul frais d’emblée, un seul ordre vu, gardé à sa place', r && r.ordres.length === 1 && r.ordres[0] === 'vinted' && cache && cache.ordre && cache.ordre.join(',') === 'vinted', JSON.stringify({ ordres: r && r.ordres, cache }));
           await o.ctx.close(); }
         { const { o, r } = await journee(nav, ICI, vue, { vrm_ordre_sites: { v: 1, ordre: ['vestiaire', 'ebay', 'vinted', 'leboncoin'], at: 1 } });
           J.dit(vue, 'A3 le choix à la main gagne (aucun site sans compte ni vente ajouté)', r && r.source === 'choix' && r.cases && r.cases[0] !== 'leboncoin' && r.cases.indexOf('vinted') >= 0 && r.ordres.length === 1, JSON.stringify(r));
@@ -74,6 +80,9 @@ async function journee(nav, ICI, vue, init) {
       // O1 — Réglages → « Ordre des sites »
       { const o = await B.ouvrir(nav, vue, B.fabriquer());
         await B.demarrer(o.pg, ICI, 'settings');
+        await o.pg.waitForSelector('[data-categorie-contient*=" ordre-sites "]', { timeout: 20000 }).catch(() => {});
+        await o.pg.locator('[data-categorie-contient*=" ordre-sites "]:visible').first().click({ timeout: 4000 }).catch(() => {});
+        await o.pg.waitForTimeout(600);
         await o.pg.evaluate(() => { const l = [...document.querySelectorAll('[data-reglage-ordre-sites]')].find((e) => e.getClientRects().length); if (l) { l.scrollIntoView({ block: 'center' }); l.click(); } }).catch(() => {});
         await o.pg.waitForSelector('[data-ordre-sites]', { timeout: 10000 }).catch(() => {});
         await o.pg.evaluate(() => { const e = document.querySelector('[data-ordre-sites]'); if (e) e.scrollIntoView({ block: 'center' }); }).catch(() => {});
