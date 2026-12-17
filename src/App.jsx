@@ -10570,7 +10570,7 @@ const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, ta
   const proche = due.daysLeft <= 7;
   if (!(now.getDate() <= 3 || proche)) return null;
   const { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligne, taux);
-  const date = due.dueDate.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' });
+  const date = due.dueDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });   /* format-fr : règle recopiée côté serveur (api/_lib/urssaf-regle.js, notification) */
   const quand = due.daysLeft <= 0 ? "aujourd'hui" : due.daysLeft === 1 ? 'demain' : `dans ${due.daysLeft} jours`;
   const text = proche
     ? `Déclaration URSSAF ${due.label} à faire avant le ${date} (${quand})`

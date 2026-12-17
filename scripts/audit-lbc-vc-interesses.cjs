@@ -223,7 +223,7 @@ async function r1r3() {
 // ── L'APP : la phrase de la date, la règle des intéressés ──────────────────────────────────────────────────────────────
 async function importer(fichier) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-lvi-'));
-  try { fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}'); fs.writeFileSync(path.join(dir, 'm.js'), fs.readFileSync(fichier, 'utf8')); fs.mkdirSync(path.join(dir, 'i18n')); fs.writeFileSync(path.join(dir, 'i18n', 'index.js'), "export const localeCourante = () => 'fr-FR';\n");   // (17 déc.) la langue de l'app : le français ici return await import(pathToFileURL(path.join(dir, 'm.js')).href); }
+  try { fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}'); fs.writeFileSync(path.join(dir, 'm.js'), fs.readFileSync(fichier, 'utf8')); fs.mkdirSync(path.join(dir, 'i18n')); fs.writeFileSync(path.join(dir, 'i18n', 'index.js'), "export const localeCourante = () => 'fr-FR';\n"); /* (17 déc.) la langue de l'app : le français ici */ return await import(pathToFileURL(path.join(dir, 'm.js')).href); }
   finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} }
 }
 async function a1() {
