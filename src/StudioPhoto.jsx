@@ -27,6 +27,7 @@
 // photo du téléphone (champ fichier), recadré au même format, et on le DIT.
 import { ModaleAccessible } from './natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ouvrirFlux, arreterFlux, cameraNative } from './atelier/camera.js';
 import { RATIO_CADRE, PHOTOS_MAX_PAR_PAIRE, recadrer, recadrerFichier, lireStudio, modifierStudio, detourerLocal } from './studioPhoto.js';
 import { motsVendeur } from './profilVendeur.js';
 // (23 nov., lot photos-un-geste) lumière, recadrage, fond uniforme — dans la page, sans IA ni envoi (src/ameliorerPhoto.js).
@@ -49,22 +50,18 @@ import AvisPhoto from './AvisPhoto.jsx';
 const damier = 'repeating-conic-gradient(#d9dde3 0% 25%, #ffffff 0% 50%) 50% / 16px 16px';
 
 function Cadre({ C }) {
-  // Le gabarit : bord, marges, ligne de sol à 74 %, axe central. En SVG au-dessus
-  // de la vidéo ; il ne capte aucun clic.
-  const trait = 'rgba(255,255,255,.92)', doux = 'rgba(255,255,255,.55)';
+  // Le bord du cadre (la zone exacte de la photo). En SVG au-dessus de la vidéo ; il ne capte aucun clic.
+  const trait = 'rgba(255,255,255,.92)';
   return (
     <svg data-studio-cadre viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
       <rect x="18" y="18" width="264" height="364" rx="10" fill="none" stroke={trait} strokeWidth="2" />
-      <line x1="30" y1="296" x2="270" y2="296" stroke={trait} strokeWidth="2" strokeDasharray="7 6" />
-      <line x1="150" y1="40" x2="150" y2="360" stroke={doux} strokeWidth="1" strokeDasharray="3 7" />
-      <path d="M58 296 C 70 250, 110 236, 150 240 C 190 236, 232 246, 246 296" fill="none" stroke={doux} strokeWidth="1.5" />
-      <text x="150" y="322" textAnchor="middle" fill={trait} fontSize="12" fontFamily="inherit">{tv('sp.cadre')}</text>
+      {/* (12 déc., studio-qualite) Ni silhouette, ni « ligne de sol », ni consigne : le cadre seul (= la photo), pour tout article. */}
     </svg>
   );
 }
 
-export default function StudioPhoto({ C, paires, base, onClose, initiale = null, onRange = null, z = 130 }) {
+export default function StudioPhoto({ C, paires, base, onClose, initiale = null, onRange = null, z = 130, marquerSortie = null }) {
   const [q, setQ] = useState('');
   // (14 nov., proposition 103) Ouvert depuis la séance photo ou la fiche : directement sur CETTE paire (par son N°).
   const [sel, setSel] = useState(() => (initiale != null ? (paires || []).find((p) => String(p.cle) === String(initiale) || String(p.num) === String(initiale)) || null : null)); // { num, cle, titre }
@@ -98,12 +95,24 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     setMsg(tv('sp.m.autre', { num: p.num, texte }));
   };
 
+  // « Télécharger » : la photo marquée pour CET article (src/studioMarque.js, par l'écran qui ouvre le studio), puis le fichier.
+  const telecharger = async (ph, i) => {
+    const p = sel; if (!p) return;
+    if (typeof marquerSortie !== 'function') { setMsg(tr('sp.marque.rate')); return; }
+    setOccupe('marque:' + ph.id); setMsg('');
+    let r = null; try { r = await marquerSortie({ num: p.num, cle: p.cle, titre: p.titre || '' }, ph.detoure || ph.ameliore || ph.img); } catch (_) { r = null; }
+    setOccupe('');
+    if (!r || !r.ok || typeof r.img !== 'string') { appliquer(p, null, tr('sp.marque.rate')); return; }
+    try { const a = document.createElement('a'); a.href = r.img; a.download = `VRM-${p.cle}-${i + 1}.jpg`; a.setAttribute('data-studio-fichier', r.marquee ? String(r.marqueId) : 'sans'); document.body.appendChild(a); a.click(); a.remove(); } catch (_) {}
+    appliquer(p, null, tr(r.marquee ? 'sp.marque.ok' : 'sp.marque.sans'));
+  };
+
   const liste = useMemo(() => {
     const t = q.trim().toLowerCase();
     return (paires || []).filter((p) => !t || String(p.num).toLowerCase().includes(t) || String(p.titre || '').toLowerCase().includes(t)).slice(0, 60);
   }, [paires, q]);
 
-  const couper = () => { const f = fluxRef.current; fluxRef.current = null; if (f) try { f.getTracks().forEach((t) => t.stop()); } catch (_) {} };
+  const couper = () => { const f = fluxRef.current; fluxRef.current = null; arreterFlux(f); };
   useEffect(() => couper, []);
 
   useEffect(() => {
@@ -114,10 +123,12 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
 
   const ouvrirCamera = async () => {
     setMsg(''); setCamRaison('');
+    // (12 déc. soir) Téléphone ou tablette : l'appareil photo DU TÉLÉPHONE (`<input capture>`), jamais de flux (src/atelier/camera.js).
+    if (cameraNative()) { if (fichierRef.current) fichierRef.current.click(); return; }
     const md = typeof navigator !== 'undefined' && navigator.mediaDevices;
     if (!md || !md.getUserMedia) { setCamRaison('absente'); setMode('fichier'); return; }
     try {
-      const f = await md.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
+      const f = await ouvrirFlux();   // (12 déc., studio-qualite) sans micro, la plus haute définition (src/atelier/camera.js)
       fluxRef.current = f; setMode('camera');
     } catch (e) {
       setCamRaison(e && e.name === 'NotAllowedError' ? 'refusee' : 'absente'); setMode('fichier');
@@ -315,7 +326,9 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
                     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>
                       {!ph.detoure && <button type="button" data-studio-detourer={ph.id} className={B.sp} disabled={!!occupe} onClick={() => detourer(ph)}>{occupe === 'detour:' + ph.id ? tr('sp.detourage') : tr('sp.detourer')}</button>}
                       {!ph.detoure && avecPhotoroom && <button type="button" data-studio-photoroom={ph.id} className={B.sp} disabled={!!occupe} onClick={() => detourerPhotoroom(ph)}>{occupe === 'photoroom:' + ph.id ? tr('sp.photoroomEnCours') : tr('sp.photoroom')}</button>}
-                      <a href={ph.detoure || ph.ameliore || ph.img} download={`VRM-${sel.cle}-${i + 1}${ph.detoure ? (/^data:image\/jpe?g/.test(ph.detoure) ? '.jpg' : /webp/.test(ph.detoure.slice(0, 20)) ? '.webp' : '.png') : '.jpg'}`} className={B.sp}>{tr('sp.telecharger')}</a>
+                      {/* (12 déc., republier-main) La photo qui SORT porte la marque à clé de CET article, relue sur le fichier
+                          (src/studioMarque.js) ; une marque ratée ⇒ rien ne sort, et c'est dit. Jamais un fichier sans marque en silence. */}
+                      <button type="button" data-studio-telecharger={ph.id} className={B.sp} disabled={!!occupe} onClick={() => telecharger(ph, i)}>{occupe === 'marque:' + ph.id ? tr('sp.marque.en') : tr('sp.telecharger')}</button>
                       <button type="button" className={B.d} disabled={!!occupe} onClick={() => retirer(ph)}>{tr('sp.retirer')}</button>
                     </div>
                   </div>

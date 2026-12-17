@@ -89,6 +89,7 @@ const DUREES_CI = {
   'panneau-reglages-conserves': 90,   // (12 déc., panneau-simple) les réglages des automatisations repris — mesuré ici, seul : ~50 s
   'accessibilite-contrat': 300,   // (12 déc., accessibilite) fenêtres au clavier, annonce dans une feuille, gestes au clavier (G/H/I), mouvement réduit (J)
   'studio-photo': 150,   // (12 déc., studio-ouverture) le studio : fiche → Photos, deux touchers, cadre, détourage local — mesuré ici par le lanceur, seul : 87 s
+  'studio-qualite': 90,   // (12 déc., studio-qualite) le viseur sur le modèle de Julien, la mire de couleurs, « Pas en ligne » — mesuré ici, seul : 33 s
   'ventes-une-voix': 60,   // (11 déc., urgence ventes) une seule voix sur la fraîcheur d'un compte — mesuré ici, seul : ~40 s
   'prix-mini-en-ligne': 180,   // (8 déc.) 390 et 1512 px, clair et sombre : ~80 s par largeur
   'ecran-pret-une-fois': 80,   // (26 nov.) mesuré ici, seul : 77 s

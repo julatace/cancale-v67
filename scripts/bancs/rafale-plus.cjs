@@ -54,7 +54,7 @@ const NGAL = 25;   // (fusion étagère) le dossier n'a plus de plafond : 25 pho
 
 // La caméra : celle, simulée, de Chromium (`--use-fake-device-for-media-stream` : une mire animée, inventée, aucune vraie image) ;
 // `refus` : getUserMedia rejette comme un refus d'autorisation (NotAllowedError).
-const CAMERA = (refus) => (refus ? `(() => { const md = navigator.mediaDevices; if (md) md.getUserMedia = async () => { const e = new Error('refusé'); e.name = 'NotAllowedError'; throw e; }; })();` : '');
+const CAMERA = (refus) => (refus ? `(() => { const md = navigator.mediaDevices; if (md) md.getUserMedia = async () => { window.__gum = (window.__gum || 0) + 1; const e = new Error('refusé'); e.name = 'NotAllowedError'; throw e; }; })();` : '');
 
 function construire(mutation) {
   const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
@@ -162,13 +162,25 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   // A · Photos ⇒ l'appareil ; 15 prises
   await page.evaluate(() => window.dispatchEvent(new Event('vrm:nouveau'))); await page.waitForTimeout(380);
   await toucher(page, tactile, '[data-nv-action="photos"]');
+  if (tactile) {
+    // (12 déc. soir — Julien, iPhone : la pastille rouge) au téléphone, l'appareil = l'appareil photo DU TÉLÉPHONE : aucun flux,
+    // le déclencheur est `<input capture="environment">`, une photo par ouverture, on reste dans l'appareil.
+    await page.waitForSelector('[data-ea-rafale][data-etat="natif"]', { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(600);
+    const etatCam = await page.evaluate(() => { const r = document.querySelector('[data-ea-rafale]'); const i = r && r.querySelector('[data-ea-raf-declencheur] input[type="file"]');
+      return { etat: r && r.getAttribute('data-etat'), video: !!(r && r.querySelector('video')), capture: i ? i.getAttribute('capture') : null, accept: i ? i.getAttribute('accept') : null }; });
+    dit(etatCam.etat === 'natif' && !etatCam.video && etatCam.capture === 'environment' && /^image\//.test(etatCam.accept || ''), `${nom} A. « Photos » ouvre l'appareil DANS VRM, déclencheur = l'appareil photo du téléphone (aucun flux)`, etatCam);
+    await page.evaluate(() => { window.__portes = []; window.__tenir = () => new Promise((ok) => window.__portes.push(ok)); });
+    for (let i = 0; i < 15; i++) { await page.setInputFiles('[data-ea-raf-declencheur] input[type="file"]', fichier(60 + i)); await page.waitForTimeout(60); }
+  } else {
   await page.waitForSelector('[data-ea-rafale][data-etat="pret"]', { timeout: 15000 }).catch(() => {});
   await page.waitForFunction(() => { const v = document.querySelector('[data-ea-rafale] video'); return v && v.videoWidth > 0; }, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(300);
   const etatCam = await page.evaluate(() => { const r = document.querySelector('[data-ea-rafale]'); const v = r && r.querySelector('video'); return { etat: r && r.getAttribute('data-etat'), w: v ? v.videoWidth : 0 }; });
   dit(etatCam.etat === 'pret' && etatCam.w > 0, `${nom} A. « Photos » ouvre l'appareil DANS VRM (le flux de la caméra arrière)`, etatCam);
   await page.evaluate(() => { window.__portes = []; window.__tenir = () => new Promise((ok) => window.__portes.push(ok)); });
-  for (let i = 0; i < 15; i++) { await (tactile ? page.tap('[data-ea-raf-declencheur]', { force: true }) : page.click('[data-ea-raf-declencheur]', { force: true })); await page.waitForTimeout(110); }
+  for (let i = 0; i < 15; i++) { await page.click('[data-ea-raf-declencheur]', { force: true }); await page.waitForTimeout(110); }
+  }
   await page.waitForFunction(() => document.querySelectorAll('[data-ea-raf-vignette]').length >= 15, null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(250);
   const cam = await page.evaluate(() => ({ vignettes: document.querySelectorAll('[data-ea-raf-vignette]').length, prises: document.querySelector('[data-ea-rafale]').getAttribute('data-ea-prises'),
@@ -290,12 +302,16 @@ async function passeRefus(nav, theme) {
   await page.keyboard.press('Escape').catch(() => {}); await page.evaluate(() => { const b = document.querySelector('[data-n-feuille-couche] .n-voile'); if (b) b.click(); }); await page.waitForTimeout(450);
   await page.tap('[data-nv-ouvrir]'); await page.waitForTimeout(450);
   await page.tap('[data-nv-action="photos"]');
+  // (12 déc. soir) au téléphone, jamais de flux (donc jamais « refusé ») : l'appareil photo du téléphone, et « Importer »
+  // (plusieurs, sans capture) qui ajoute les photos à la bande ; « Terminer » les rend.
   await page.waitForSelector('[data-ea-raf-repli]', { timeout: 6000 }).catch(() => {});
   await page.waitForTimeout(300);
-  const r = await page.evaluate(() => { const i = document.querySelector('input[data-ea-raf-fichiers]'); return { repli: (document.querySelector('[data-ea-raf-repli]') || {}).getAttribute ? document.querySelector('[data-ea-raf-repli]').getAttribute('data-ea-raf-repli') : '', multiple: i ? i.multiple : false, capture: i ? i.getAttribute('capture') : 'x' }; });
-  if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `refus-390-${theme}.png`) });
-  dit(r.repli === 'refus' && r.multiple && r.capture === null, `390-${theme} R. appareil refusé : dit, et « Choisir dans mes photos » (plusieurs, sans capture)`, r);
-  await page.setInputFiles('input[data-ea-raf-fichiers]', [fichier(3), fichier(4), fichier(5)]);
+  const r = await page.evaluate(() => { const i = document.querySelector('input[data-ea-raf-importer-input]'); return { repli: (document.querySelector('[data-ea-raf-repli]') || {}).getAttribute ? document.querySelector('[data-ea-raf-repli]').getAttribute('data-ea-raf-repli') : '', multiple: i ? i.multiple : false, capture: i ? i.getAttribute('capture') : 'x', gum: window.__gum || 0 }; });
+  if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `natif-390-${theme}.png`) });
+  dit(r.repli === 'natif' && r.multiple && r.capture === null && r.gum === 0, `390-${theme} R. au téléphone : l'appareil photo du téléphone, aucun flux demandé, « Importer » (plusieurs, sans capture)`, r);
+  await page.setInputFiles('input[data-ea-raf-importer-input]', [fichier(3), fichier(4), fichier(5)]);
+  await page.waitForFunction(() => document.querySelector('[data-ea-rafale]') && document.querySelector('[data-ea-rafale]').getAttribute('data-ea-prises') === '3', null, { timeout: 8000 }).catch(() => {});
+  await page.tap('[data-ea-raf-terminer]', { force: true });
   await page.waitForFunction(() => document.querySelector('[data-ea-compte-photos]') && document.querySelector('[data-ea-compte-photos]').getAttribute('data-ea-prets') === '3', null, { timeout: 10000 }).catch(() => {});
   const g = await page.evaluate(GRILLE);
   dit(g.n === 3 && g.prets === 3, `390-${theme} R. 3 choisies ⇒ 3 photos prêtes dans le dossier`, g);

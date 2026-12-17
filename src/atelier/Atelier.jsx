@@ -37,8 +37,7 @@ import { useFeuilleReprise } from '../reprise/useReprise.js';   // (15 déc.) l'
 import { Viseur, FeuilleEnregistrer, Gravure, Parcours, ChoixDossier, cameraPossible } from './Studio.jsx';
 const MesArticles = lazySur(() => import('./Articles.jsx'));   // (14 déc.) « Mes articles », chargé à la demande
 import { garderPrises, lirePrises, effacerPrises } from './reprise.js';
-import { vuesPour } from '../photosGuidees.js';
-import { CLE_JE_VENDS, lireReglageJeVends, vendReel } from '../profilVendeur.js';
+import { vendReel } from '../profilVendeur.js';   // ce qu'il vend : les catégories et tailles proposées d'abord
 import './atelier-vente.css';
 
 const CLE_MARQUER = 'vrm_marquer_photos';
@@ -53,7 +52,6 @@ const categoriesBase = () => (vendReel() === 'sneakers' ? ['Hommes › Chaussure
 const MATIERES_BASE = ['Cuir', 'Daim', 'Toile', 'Synthétique', 'Mesh', 'Nubuck', 'Caoutchouc'];
 const ETAPES_UNE = ['photos', 'marquage', 'marquees', 'fiche', 'fin'];
 
-const vuesDuVendeur = () => { let r = null; try { r = JSON.parse(localStorage.getItem(CLE_JE_VENDS) || 'null'); } catch (_) { r = null; } return vuesPour({ vend: vendReel(), categories: lireReglageJeVends(r).categories }); };
 const CLE_NUMERO_ECRIT = 'vrm_numero_ecrit';
 const modeNumero = (M) => { try { const r = M.load(CLE_NUMERO_ECRIT, null); return r && typeof r === 'object' && r.actif === true ? 'moi' : 'vrm'; } catch (_) { return 'vrm'; } };
 const marquerActif = (M) => { try { const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; } catch (_) { return true; } };
@@ -487,7 +485,6 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   const [raisonEnr, setRaisonEnr] = React.useState('');
   const [poses, setPoses] = React.useState([]);
   const [repris, setRepris] = React.useState(0);             // le nombre de photos reprises de la dernière séance (app fermée)
-  const guide = React.useMemo(() => vuesDuVendeur(), []);
   const urls = React.useRef(new Set());
   const file = React.useRef([]); const tourne = React.useRef(false); const finAnalyse = React.useRef(null);
   const refBoite = React.useRef(null);
@@ -629,8 +626,11 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   };
   const enregistrerGalerie = async () => {
     if (!cree) return;
-    const { sortirPhotos } = await import('../enAttente/photos.js');
-    const x = await sortirPhotos(cree.finales, 'N' + cree.numero);
+    // (12 déc., studio-qualite) Chaque photo qui sort porte la marque de SA fiche, relue (src/sortieMarquee.js) ; ratée ⇒ rien ne sort, dit.
+    const { sortirPhotosMarquees } = await import('../enAttente/photos.js');
+    const r = await sortirPhotosMarquees(M, cree.finales, cree.numero, 'N' + cree.numero);
+    if (r.sortie === 'sansMarque') { setSortie('sansMarque'); return; }
+    const x = r.sortie;
     setSortie(x || 'rate');
     if (x === 'partage' || x === 'telecharge') setEtape('galerie');
   };
@@ -673,6 +673,14 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   // L'ARTICLE en haut de chaque écran du studio : son N° (ou « N° à l'enregistrement »), et ce qu'il deviendra.
   const etiquette = cree && cree.numero ? tr('stu.numeroN', { n: cree.numero }) : tr('stu.nouvel');
   const ouvrirViseur = () => { if (cameraPossible()) setViseur(true); };
+  // Un dossier enregistré ⇒ SA fiche (« Publier »).
+  const choisirDossier = async (f) => {
+    setRaison('');
+    let finales = [];
+    try { const { lireStudioTout } = await import('../studioPhoto.js'); const x = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); finales = x && Array.isArray(x.photos) ? x.photos.map((p) => p && p.img).filter((u) => typeof u === 'string') : []; } catch (_) { finales = []; }
+    setCree({ fiche: f, numero: f.numero, finales, marquees: !!f.marquees, photosOk: true });
+    setFicheOuverte({ fiche: { ...f, vignettes: finales }, photo: finales[0] || '', retour: 'fin' }); setEtape('fiche');
+  };
   if (etape === 'photos') {
     const nPretes = photos.filter((p) => p.etat === 'pret').length;
     const sous = !n ? tr('stu.videSous') : nPretes < n && photos.some((p) => p.etat === 'file') ? tr('atv.prete', { n: nPretes, t: n }) : n === 1 ? tr('atv.uneSous') : tr('atv.plusieursSous', { n });
@@ -700,7 +708,6 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
                 <button type="button" className="atv-grande-vide stu-grande-vide" onClick={ouvrirViseur} data-atv-vide="" disabled={!cameraPossible()}>
                   <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
                   <b>{tr('stu.videTitre')}</b>
-                  <span className="stu-vues-apercu" aria-hidden="true">{guide.filter((v) => !v.facultative).map((v) => <i key={v.id}>{tr('pg.vue.' + v.id)}</i>)}</span>
                 </button>)}
               {vue && vue.etat === 'erreur' ? (
                 <button type="button" className="atv-grande-rate" onClick={() => reessayer(vue.cle)} data-atv-reessayer={vue.cle}>
@@ -723,10 +730,13 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
           {raison ? <p className="atv-dit" role="status">{raison}</p> : null}
         </div>
         {!ordinateur || n < 1 ? (
-          <div className={'atv-pied stu-pied' + (n ? '' : ' atv-pied-duo')}>
+          <div className={'atv-pied stu-pied' + (n ? '' : ' stu-pied-seul')}>
+            {/* (12 déc., revue) UNE entrée vers l'appareil photo, UNE vers la galerie : à vide, au téléphone la grande case EST
+                l'appareil (le pied garde la galerie) ; à l'ordinateur le dépôt EST la galerie (le pied garde l'appareil). */}
             {n ? <>
               {cameraPossible() ? <button type="button" className="atv-rond stu-pied-rond" onClick={ouvrirViseur} aria-label={tr('stu.appareil')} data-stu-pied-appareil=""><Glyphe nom="camera" taille={18}/></button> : null}
-              {enregistrer}</> : <>{appareilBouton(true)}<BoutonFichier onFichiers={ajouter} attrs={{ 'data-atv-galerie-bouton': '' }}><Glyphe nom="image" taille={16}/>{tr('atv.galerie')}</BoutonFichier></>}
+              {enregistrer}</> : ordinateur ? appareilBouton(true)
+              : <BoutonFichier onFichiers={ajouter} attrs={{ 'data-atv-galerie-bouton': '' }}><Glyphe nom="image" taille={16}/>{tr('atv.galerie')}</BoutonFichier>}
           </div>) : null}
       </div>);
   } else if (etape === 'marquage') {
@@ -763,6 +773,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
           {cree && !cree.marquees ? <p className="atv-dit" role="status" data-atv-sans-marque="">{tr('atv.sansMarque')}</p> : null}
           {cree && cree.photosOk === false ? <p className="atv-dit" role="status" data-stu-photos-pas-ecrites="">{tr('stu.photosPasEcrites')}</p> : null}
           {sortie === 'rate' ? <p className="atv-dit" role="status">{tr('ea.photosPasSorties')}</p> : null}
+          {sortie === 'sansMarque' ? <p className="atv-dit" role="status" data-atv-sortie-sans-marque="">{tr('stu.sortie.sansMarque')}</p> : null}
         </div>
         <div className="atv-pied stu-pied">
           <Pilule onClick={enregistrerGalerie} icone={<Glyphe nom="image" taille={16}/>} attrs={{ 'data-atv-enregistrer': '' }}>{tr('stu.galerie')}</Pilule>
@@ -770,13 +781,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
         </div>
       </div>);
   } else if (etape === 'dossiers') {
-    const choisir = async (f) => {
-      setRaison('');
-      let finales = [];
-      try { const { lireStudioTout } = await import('../studioPhoto.js'); const x = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); finales = x && Array.isArray(x.photos) ? x.photos.map((p) => p && p.img).filter((u) => typeof u === 'string') : []; } catch (_) { finales = []; }
-      setCree({ fiche: f, numero: f.numero, finales, marquees: !!f.marquees, photosOk: true });
-      setFicheOuverte({ fiche: { ...f, vignettes: finales }, photo: finales[0] || '', retour: 'fin' }); setEtape('fiche');
-    };
+    const choisir = choisirDossier;
     corps = (
       <div className="atv-ecran stu-ecran" data-atv-ecran="dossiers">
         <div className="atv-defile">
@@ -944,7 +949,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
       </div>
       <Importer ouverte={importer} onFermer={() => setImporter(false)} onFichiers={ajouter}/>
       <FeuilleEnregistrer ouverte={feuilleEnr} nPhotos={photos.length} modeInitial={modeNumero(M)} raison={raisonEnr} onFermer={() => setFeuilleEnr(false)} onEnregistrer={enregistrerDossier}/>
-      {viseur ? <Viseur ouvert={viseur} guide={guide} etiquette={etiquette} onFermer={() => setViseur(false)}
+      {viseur ? <Viseur ouvert={viseur} etiquette={etiquette} onFermer={() => setViseur(false)}
         onPrise={(l) => garderPrises([...refPhotos.current.map((p) => ({ cle: p.cle, blob: p.source })), ...l])}
         onTerminer={(l) => { setViseur(false); if (l && l.length) ajouter(l.map((x) => x.blob), { unArticle: true }); }}/> : null}
     </div>,
