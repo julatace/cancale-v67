@@ -188,10 +188,12 @@ const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', {
 // UNE rangée par compte : le pseudo, l'étiquette (En forme / À surveiller), la raison en une ligne grise ; « Pourquoi ? »
 // est le TOUCHER DE LA RANGÉE (chevron), qui déplie les indicateurs juste dessous (rangées sobres : le nom à gauche, la
 // valeur à droite, le seuil en une ligne grise) et le geste « Voir » en bouton texte. Les mêmes règles, les mêmes data-sc-*.
+// (17 déc., train 2) Avec une tendance, la source reste dite (une ligne courte, `sante.srcc.*`) : un chiffre sans sa source ne se
+// vérifie pas (§2.7) ; avant, la tendance la remplaçait (banc sante-comptes rouge depuis le 20 nov.).
 function Indicateur({ i }) {
   const t = texteTendance(i);
   return (
-    <Rangee titre={tr('sante.i.' + i.k)} valeur={valeur(i)} sousTitre={!i.lu ? raisonPasSu(i) : t ? t.texte : `${seuil(i.k)} ${tr('sante.src.' + i.k)}`} sousLignes={2}
+    <Rangee titre={tr('sante.i.' + i.k)} valeur={valeur(i)} sousTitre={!i.lu ? raisonPasSu(i) : t ? `${t.texte} · ${tr('sante.srcc.' + i.k)}` : `${seuil(i.k)} ${tr('sante.src.' + i.k)}`} sousLignes={2}
       ton={i.alerte ? 'ambre' : 'neutre'}
       attrs={{ 'data-sc-ind': i.k, 'data-sc-lu': i.lu ? '1' : '0', 'data-sc-alerte': i.alerte ? '1' : '0', 'data-sc-valeur': i.lu && i.valeur != null ? String(i.valeur) : '',
         'data-sc-tendance': t ? t.sens : '', 'data-sc-raison': i.lu ? '' : i.raison }}/>

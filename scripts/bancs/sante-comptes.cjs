@@ -173,10 +173,12 @@ const publier = async (pg) => {
           });
           dit(s.a === 'forme', 'Stats : compte_a « En forme »', JSON.stringify(s));
           dit(s.b === 'surveiller' && s.k === 'retards' && /2 colis envoyés après la date limite/.test(s.r || '') && /annulees/.test(s.al || ''), 'Stats : compte_b « À surveiller » — LA raison : 2 colis envoyés après la date limite (les annulations aussi, dites « +1 »)', JSON.stringify(s));
-          dit(s.geste === '?tab=ventes' && s.gh >= 44 && s.ph >= 44, 'Stats : « Voir » mène à Ventes ; « Voir » et « Pourquoi ? » font 44 px', JSON.stringify(s));
           dit(/1 à surveiller/.test(s.entete || ''), 'Stats : l’en-tête dit « 1 à surveiller »', s.entete);
           await pg.click('[data-sc-compte="222"] [data-sc-pourquoi]');
           await pg.waitForTimeout(300);
+          // (17 déc., train 2) « Voir » vit dans la rangée DÉPLIÉE (rangées du 20 nov.) : il est lu après « Pourquoi ? », la même exigence.
+          const v = await pg.evaluate(() => { const g = document.querySelector('[data-sc-compte="222"] [data-sc-geste]'); const gr = g && g.getBoundingClientRect(); return { geste: g && g.getAttribute('data-sc-geste'), gh: gr && gr.height }; });
+          dit(v.geste === '?tab=ventes' && v.gh >= 44 && s.ph >= 44, 'Stats : « Voir » mène à Ventes ; « Voir » et « Pourquoi ? » font 44 px', JSON.stringify({ ...v, ph: s.ph }));
           const i = await pg.evaluate(() => [...document.querySelectorAll('[data-sc-compte="222"] [data-sc-ind]')].map((x) => ({ k: x.getAttribute('data-sc-ind'), lu: x.getAttribute('data-sc-lu'), al: x.getAttribute('data-sc-alerte'), t: x.innerText })));
           dit(i.length === 8 && i.some((x) => x.k === 'freins'), 'Pourquoi ? : les 7 points + les freins de Vinted (5.370) se lisent', String(i.length));
           const r = i.find((x) => x.k === 'retards') || {}, an = i.find((x) => x.k === 'annulees') || {}, av = i.find((x) => x.k === 'avisBas') || {}, no = i.find((x) => x.k === 'note') || {};
