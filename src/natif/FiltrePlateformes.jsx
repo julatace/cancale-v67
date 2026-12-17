@@ -229,7 +229,9 @@ function FiltreRond({ ecran, sites = [], choixSites = [], onSites, comptes = [],
   const sommeSites = sites.reduce((n, o) => n + (!o.pasLu && Number.isFinite(Number(o.n)) ? Number(o.n) : 0), 0);
   const plusieurs = typeof plusieursFixe === 'boolean' && !ensemble ? plusieursFixe : Number.isFinite(nT) && sitesLus.length > 1 && sommeSites > nT;
   const nPoses = choixSitesVus.length + choixComptes.length + (Number(nAutres) || 0);
-  const aFiltrer = feuilleExterne || sitesLus.length > 1 || comptes.length > 1 || nPoses > 0;
+  // (17 déc. soir, banc onglets-v3 V1) Le rond se décide sur les sites PROPOSÉS (lus ou pas encore), connus dès l'ouverture : attendre
+  // les lectures le faisait arriver 10 s plus tard et pousser la loupe. Un seul site et un seul compte : pas de rond.
+  const aFiltrer = feuilleExterne || sites.length > 1 || sitesLus.length > 1 || comptes.length > 1 || nPoses > 0;
   // L'écran est-il MONTRÉ ? (Ventes garde une liste montée mais cachée : sa barre ne pose aucun rond.) La place du rond se relit à
   // chaque rendu (elle naît avec la barre du titre, et change avec la largeur).
   const [place, setPlace] = React.useState(null);
@@ -238,10 +240,8 @@ function FiltreRond({ ecran, sites = [], choixSites = [], onSites, comptes = [],
     const vu = !!el && el.getClientRects().length > 0 && !el.closest('[hidden], [inert]');
     let p = null;
     if (vu && !sansRond) {
-      // La place est un repère dans la barre du titre : le rond va DANS la barre (ses voisins sont des boutons enfants directs, les
-      // règles des ronds les visent ainsi) ; son rang (après la loupe, avant « ⋯ ») est posé par `order` (v4.css).
-      const repere = document.querySelector(`[data-fsc-tete-place="${ecran}"]`);
-      p = repere && repere.parentElement ? repere.parentElement : null;
+      // La place est posée par la barre du titre entre la loupe et « ⋯ » (`display: contents`) : le rond y naît, à son rang dans le DOM.
+      p = document.querySelector(`[data-fsc-tete-place="${ecran}"]`);
       // (l'île de l'ordinateur est cachée tant qu'elle est vide : `:empty` ⇒ on n'y lit pas sa taille)
       if (!p) { const ile = document.querySelector('.vrm-barre-haut-droite'); if (ile && ile.isConnected) p = ile; }
     }

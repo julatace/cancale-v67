@@ -201,12 +201,12 @@
   :root:root body .n-v3-tete .n-v3-titre[data-v3-serre="1"] { font-size: 28px !important; letter-spacing: -.6px !important; }
   :root:root body .n-v3-tete .n-v3-titre[data-v3-serre="2"] { font-size: 22px !important; letter-spacing: -.4px !important; }
   :root:root body .n-v3-tete .n-barre-droite { gap: 4px !important; margin: 0 -3px 0 0 !important; }
-  :root:root body .n-v3-tete .n-barre-droite > button::before { inset: 3px !important; border: 0 !important; background: var(--n-v3-surface) !important; }
-  :root:root body .n-v3-tete .n-barre-droite > button > .n-bouton-icone { position: relative !important; z-index: 1 !important; }
-  :root:root body .n-v3-tete .n-barre-droite > button svg { width: 18px !important; height: 18px !important; }
-  :root:root body .n-v3-tete .n-barre-droite > button .n-coin-pastille { top: 0 !important; right: 0 !important; z-index: 2 !important; min-width: 17px !important; height: 17px !important; padding: 0 4px !important; border: 0 !important;
+  :root:root body .n-v3-tete .n-barre-droite > button::before, :root:root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button::before { inset: 3px !important; border: 0 !important; background: var(--n-v3-surface) !important; }
+  :root:root body .n-v3-tete .n-barre-droite > button > .n-bouton-icone, :root:root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button > .n-bouton-icone { position: relative !important; z-index: 1 !important; }
+  :root:root body .n-v3-tete .n-barre-droite > button svg, :root:root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button svg { width: 18px !important; height: 18px !important; }
+  :root:root body .n-v3-tete .n-barre-droite > button .n-coin-pastille, :root:root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button .n-coin-pastille { top: 0 !important; right: 0 !important; z-index: 2 !important; min-width: 17px !important; height: 17px !important; padding: 0 4px !important; border: 0 !important;
     display: grid !important; place-items: center !important; box-sizing: border-box !important; background: var(--n-v3-encre) !important; color: var(--n-v3-sur-actif) !important; font: 700 11px/17px var(--n-police) !important; }
-  :root:root body .n-v3-tete .n-barre-droite > button .n-coin-point { z-index: 2 !important; top: 3px !important; right: 3px !important; }
+  :root:root body .n-v3-tete .n-barre-droite > button .n-coin-point, :root:root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button .n-coin-point { z-index: 2 !important; top: 3px !important; right: 3px !important; }
   /* (9 déc., hors ligne propre) le point GRIS du hors ligne, en bas à droite du rond (la pastille du nombre garde le haut). */
   :root:root body .n-coin-hl { position: absolute !important; right: 3px !important; bottom: 3px !important; z-index: 2 !important; width: 9px !important; height: 9px !important; border-radius: 50% !important; background: var(--n-v3-gris, #8E8E95) !important; box-shadow: 0 0 0 2px var(--n-v3-fond, #0B0B0D) !important; pointer-events: none !important; }
   /* le rond de retour (Paramètres) et le « ? » de Paramètres : fond carte, sans contour */
@@ -726,10 +726,10 @@
    dessus et dessous). Les sites et les comptes : le rond « Filtrer » de la barre du titre (src/natif/FiltrePlateformes.jsx, forme
    « rond ») ; un filtre posé = une petite puce retirable sous le titre, rien sinon. */
 @layer vrm-v3 {
-  .n-fsc-tete-place { display: none; }
-  /* Le rond « Filtrer » va dans la barre du titre, entre la loupe et « ⋯ » (enfant direct : il prend le dessin des autres ronds). */
-  html:root:root body .n-barre-droite:has(> .n-fsc-tete-place) > :is([data-v4-rond="menu"], [data-v4-rond="grille"]) { order: 2; }
-  html:root:root body .n-barre-droite:has(> .n-fsc-tete-place) > [data-fsc-rond] { order: 1; }
+  /* Le rond « Filtrer » naît DANS sa place, entre la loupe et « ⋯ » : la place ne fait pas de boîte (`contents`), le rond est un
+     rond de la barre comme les autres (règles `.n-barre-droite > .n-fsc-tete-place > button`, v3.css / v4.css) ; l'ordre du DOM est
+     l'ordre vu (Tab, lecteur d'écran, banc onglets-v3 V8 : le Menu reste le dernier). */
+  .n-fsc-tete-place { display: contents; }
   html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] {
     display: flex !important; align-items: stretch !important; gap: 0 !important; width: max-content !important; max-width: 100% !important; box-sizing: border-box !important;
     height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 3px !important; border: 0 !important; border-radius: 12px !important;
