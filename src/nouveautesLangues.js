@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'articles-dorment': {
+    en: ['Sleeping items: act in one tap', 'Repost, lower to the floor, list elsewhere, one or several.'],
+    es: ['Artículos dormidos: actúa con un toque', 'Republicar, bajar al mínimo, publicar en otro sitio, uno o varios.'],
+    it: ['Articoli che dormono: agisci con un tocco', 'Ripubblica, abbassa al minimo, pubblica altrove, uno o più.'],
+    de: ['Schlafende Artikel: mit einem Tipp handeln', 'Neu einstellen, auf den Boden senken, woanders einstellen, einzeln oder mehrere.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],

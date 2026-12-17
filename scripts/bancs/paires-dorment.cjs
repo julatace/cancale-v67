@@ -15,6 +15,10 @@
 //      est éteint, ne fait rien, et la raison est dite sur sa ligne ;
 //   R  aucune extension connectée ⇒ UNE raison en tête (lecture seule), tous les boutons éteints, les données visibles ;
 //   D  design : cibles ≥ 44, contrastes ≥ 4,5:1, au plus 8 mots par bloc visible, aucun débordement, aucun rouge ni orange.
+//   (17 déc., articles-dorment) S les QUATRE sites (logo de chaque rangée ; Leboncoin, eBay, Vestiaire dans le plan ; une
+//      Vestiaire « à confirmer » JAMAIS) ; T le tri « Plus anciens » par défaut, « Argent » au toucher ; P « Publier aussi »
+//      appelle le geste de CETTE ligne ; C « Choisir » : une case par rangée, la barre compte pour chaque geste les cochées
+//      où il est allumé (porte + plancher), la série part au toucher seulement ; V l'état vide.
 //  Sur l'arbre d'avant (git archive) il ROUGIT : la vue n'existe pas (la construction échoue).
 //  SHOTS : le dossier des captures. BANC_PORT (4797 par défaut).
 // ═══════════════════════════════════════════════════════════
@@ -74,6 +78,7 @@ const MESURE = () => {
   for (const el of zone.querySelectorAll('*')) {
     if (el.children.length && [...el.children].some((c) => c.textContent.trim())) continue;
     const t = (el.textContent || '').trim(); if (!t || el.closest('[aria-hidden="true"],[hidden]')) continue;
+    if (el.closest('.n-rangee-titre')) continue;   // (17 déc.) le titre d'une annonce est une DONNÉE (pire cas : 17 mots chez eBay), pas un texte de l'app
     const b = el.getBoundingClientRect(); if (!(b.width > 0 && b.height > 0)) continue;
     const mots = t.split(/\s+/).filter((m) => /[\p{L}\d]/u.test(m)).length; if (mots > 8) r.longs.push({ t: t.slice(0, 60), mots });
   }
@@ -88,13 +93,16 @@ const MESURE = () => {
   const F = document.querySelector('[data-pdo]');
   r.feuille = F ? { etat: F.getAttribute('data-pdo'), n: F.getAttribute('data-pdo-n'), argent: F.getAttribute('data-pdo-argent'), lectureSeule: F.getAttribute('data-pdo-lecture-seule') || '' } : null;
   r.lignes = [...document.querySelectorAll('[data-pdo-ligne]')].map((e) => ({ cle: e.getAttribute('data-pdo-ligne'), id: e.getAttribute('data-pdo-id'), compte: e.getAttribute('data-pdo-compte'),
+    site: e.getAttribute('data-pdo-site'), logo: !!e.querySelector('[data-pdo-logo] .n-logo-site'), case: !!e.querySelector('[data-pdo-case]'),
     jours: e.getAttribute('data-pdo-jours'), achat: e.getAttribute('data-pdo-achat'), vues: e.getAttribute('data-pdo-vues'), favoris: e.getAttribute('data-pdo-favoris'), source: e.getAttribute('data-pdo-source'),
     saisir: !!e.querySelector('[data-pdo-saisir]'), lecture: (e.querySelector('[data-pdo-lecture]') || { getAttribute: () => '' }).getAttribute('data-pdo-lecture'),
     gestes: [...e.querySelectorAll('[data-pdo-geste]')].map((g) => ({ k: g.getAttribute('data-pdo-geste'), ok: g.getAttribute('data-pdo-ok'), raison: g.getAttribute('data-pdo-raison') || '', vers: g.getAttribute('data-pdo-vers') || '', dis: g.getAttribute('aria-disabled') === 'true' })) }));
   r.gestes = (window.__gestes || []).slice();
+  r.tri = F ? F.getAttribute('data-pdo-tri') : '';
+  r.serie = [...document.querySelectorAll('[data-pdo-serie-geste]')].map((b) => ({ k: b.getAttribute('data-pdo-serie-geste'), ok: Number(b.getAttribute('data-pdo-serie-ok')), dis: b.getAttribute('aria-disabled') === 'true' }));
   return r;
 };
-const TEL = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true };
+const TEL = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };   // (17 déc.) DPR 2 : à 3, la capture de la feuille plus longue (11 articles) échouait faute de mémoire
 const ORDI = { viewport: { width: 1512, height: 900 } };
 async function ouvrir(nav, opts, q) {
   const ctx = await nav.newContext(opts); const pg = await ctx.newPage();
@@ -128,7 +136,17 @@ const toucher = async (pg, sel) => { const ok = await pg.evaluate((s) => { const
       // ── L, I, G, D : la feuille, porte mixte ──
       { const { ctx, pg } = await ouvrir(nav, V, `?ouvert=1&porte=mix${sombre ? '&theme=dark' : ''}`);
         const r = await pg.evaluate(MESURE); const regle = await pg.evaluate(() => window.__banc.plan);
-        dit(r.lignes.map((l) => l.cle).join('|') === regle.cles.join('|') && regle.n === 8, `L ${ou} : ${r.lignes.length} lignes, celles de la règle et dans SON ordre (22 j entre ; 21 j pile et 5 j absentes)`, { vu: r.lignes.map((l) => l.id), regle: regle.lignes.map((l) => l.id) });
+        dit(r.tri === 'jours' && r.lignes.map((l) => l.cle).join('|') === regle.clesJours.join('|') && regle.n === 11, `L/T ${ou} : ${r.lignes.length} lignes, celles de la règle, « Plus anciens » d'abord (22 j entre ; 21 j pile et 5 j absentes)`, { vu: r.lignes.map((l) => l.id + ':' + l.jours), regle: regle.clesJours });
+        const js = r.lignes.map((l) => Number(l.jours));
+        dit(js.every((x, i) => i === 0 || x <= js[i - 1]), `T ${ou} : trié par jours en ligne, du plus long au plus court`, js);
+        // ── S : les quatre sites ──
+        const sitesVus = [...new Set(r.lignes.map((l) => l.site))].sort().join(',');
+        dit(sitesVus === 'ebay,leboncoin,vestiaire,vinted' && r.lignes.every((l) => l.logo), `S ${ou} : les quatre sites dans le plan, le logo de SON site sur chaque rangée`, { sitesVus, sansLogo: r.lignes.filter((l) => !l.logo).map((l) => l.id) });
+        dit(!r.lignes.some((l) => l.id === '7702'), `S ${ou} : une annonce « à confirmer » (lecture de plus de 24 h) n'est JAMAIS dans le plan`);
+        const eb = r.lignes.find((l) => l.site === 'ebay');
+        dit(eb && eb.gestes.find((g) => g.k === 'baisser').raison === 'site' && eb.gestes.find((g) => g.k === 'aussi').ok === '1', `S ${ou} : eBay — « Baisser » éteint et dit, « Publier aussi » allumé`, eb && eb.gestes);
+        const x2 = regle.lignes.find((l) => l.id === '10002');
+        dit(x2 && !x2.ailleurs.includes('leboncoin') && x2.ailleurs.includes('ebay'), `S ${ou} : en pause sur Leboncoin = présente — « Publier aussi » ne vise pas Leboncoin`, x2 && x2.ailleurs);
         const achats = regle.lignes.map((l) => l.achatC);
         const k = achats.findIndex((x) => x == null);
         dit(k > 0 && achats.slice(0, k).every((x, i) => i === 0 || x <= achats[i - 1]) && achats.slice(k).every((x) => x == null), `L ${ou} : l'argent qui dort d'abord (achat connu, du plus grand au plus petit), achats inconnus à la fin`, achats);
@@ -138,13 +156,13 @@ const toucher = async (pg, sel) => { const ok = await pg.evaluate((s) => { const
         dit(r.lignes.filter((l) => l.achat === '').every((l) => l.saisir) && r.lignes.filter((l) => l.achat !== '').every((l) => !l.saisir), `L ${ou} : achat inconnu ⇒ « — » et « Saisir l'achat » (et seulement là)`);
         const l1 = r.lignes.find((l) => l.id === '10001');
         dit(l1 && l1.vues === '140' && l1.favoris === '1' && l1.source === 'courbe', `L ${ou} : vues et favoris = le dernier jour LU de la courbe de SON compte (140 · 1 — pas 999 d'un autre compte)`, l1);
-        const meme = r.lignes.filter((l) => l.id !== '10021');
+        const meme = r.lignes.filter((l) => l.site === 'vinted' && l.id !== '10021');
         dit(meme.length === 7 && new Set(meme.map((l) => l.cle)).size === 7 && new Set(meme.map((l) => l.achat + '/' + l.jours)).size === 7, `I ${ou} : sept paires au MÊME titre (deux comptes) ⇒ sept lignes, sept clés, chacune SES chiffres`, meme.map((l) => l.cle));
         await pg.waitForTimeout(2000);
         dit((await pg.evaluate(() => window.__gestes.length)) === 0, `G ${ou} : RIEN ne part sans son toucher (à l'arrivée et 2 s après)`);
         const A = r.lignes.filter((l) => l.compte === '111'), B = r.lignes.filter((l) => l.compte === '444');
-        dit(A.every((l) => l.gestes.map((g) => g.k).join(',') === 'republier,baisser,favoris') && A.every((l) => l.gestes.find((g) => g.k === 'republier').ok === '1'), `G ${ou} : compte connecté — Republier allumé sur chaque paire`, A.map((l) => l.gestes));
-        dit(B.length === 3 && B.every((l) => l.gestes.every((g) => g.ok === '0' && g.dis)) && B.every((l) => l.lecture === 'pas-ouvert'), `G ${ou} : compte pas connecté — tout éteint, la raison sur SA ligne`, B.map((l) => ({ g: l.gestes, r: l.lecture })));
+        dit(A.every((l) => l.gestes.map((g) => g.k).join(',') === 'republier,baisser,favoris,aussi') && A.every((l) => l.gestes.find((g) => g.k === 'republier').ok === '1'), `G ${ou} : compte connecté — Republier allumé sur chaque paire`, A.map((l) => l.gestes));
+        dit(B.length === 3 && B.every((l) => l.gestes.filter((g) => g.k !== 'aussi').every((g) => g.ok === '0' && g.dis)) && B.every((l) => l.lecture === 'pas-ouvert'), `G ${ou} : compte pas connecté — tout éteint, la raison sur SA ligne`, B.map((l) => ({ g: l.gestes, r: l.lecture })));
         // Les gestes de CETTE ligne.
         const cible = regle.lignes.find((l) => l.compte === '111' && l.baisseC != null);
         await toucher(pg, `[data-pdo-ligne="${cible.cle}"] [data-pdo-geste="republier"]`);
@@ -153,8 +171,10 @@ const toucher = async (pg, sel) => { const ok = await pg.evaluate((s) => { const
         await toucher(pg, `[data-pdo-ligne="${f1.cle}"] [data-pdo-geste="favoris"]`);
         await toucher(pg, `[data-pdo-ligne="${B[0].cle}"] [data-pdo-geste="republier"]`);
         await toucher(pg, `[data-pdo-ligne="${B[0].cle}"] [data-pdo-geste="baisser"]`);
+        const lb = regle.lignes.find((l) => l.site === 'leboncoin');
+        await toucher(pg, `[data-pdo-ligne="${lb.cle}"] [data-pdo-geste="aussi"]`);
         const g = await pg.evaluate(() => window.__gestes.slice());
-        dit(JSON.stringify(g) === JSON.stringify([['republier', cible.cle, null], ['baisser', cible.cle, cible.baisseC], ['favoris', f1.cle, null]]),
+        dit(JSON.stringify(g) === JSON.stringify([['republier', cible.cle, null], ['baisser', cible.cle, cible.baisseC], ['favoris', f1.cle, null], ['aussi', lb.cle, null]]),
           `G ${ou} : Republier, « Baisser à ${cible.baisseC / 100} € » (SON plancher) et Favoris appellent le geste de CETTE ligne ; un bouton éteint ne fait rien`, g);
         const noFav = r.lignes.find((l) => l.favoris === '0');
         dit(noFav && noFav.gestes.find((x) => x.k === 'favoris').raison === 'sans-favori', `G ${ou} : 0 favori lu ⇒ « Favoris » éteint (« Aucun favori »)`, noFav && noFav.gestes);
@@ -166,12 +186,40 @@ const toucher = async (pg, sel) => { const ok = await pg.evaluate((s) => { const
         await pg.evaluate(() => { const f = document.querySelector('[data-pdo]'); if (f) f.scrollIntoView({ block: 'start' }); });
         await pg.waitForTimeout(200);
         await pg.screenshot({ path: path.join(SHOTS, `plan-${nomV}${sombre ? '-sombre' : ''}.png`) });
+        // ── T : « Argent » au toucher ──
+        await toucher(pg, '[data-pdo-tri-choix="argent"]');
+        const rT = await pg.evaluate(MESURE);
+        dit(rT.tri === 'argent' && rT.lignes.map((l) => l.cle).join('|') === regle.cles.join('|'), `T ${ou} : « Argent » ⇒ l'ordre du plan (achat connu, du plus grand au plus petit)`, rT.lignes.map((l) => l.id));
+        // ── C : « Choisir », une sélection, la série ──
+        await pg.evaluate(() => { window.__gestes.length = 0; });
+        await toucher(pg, '[data-pdo-choisir-bouton]');
+        const rC0 = await pg.evaluate(MESURE);
+        dit(rC0.lignes.length === 11 && rC0.lignes.every((l) => l.case) && rC0.serie.length === 0, `C ${ou} : « Choisir » ⇒ une case par rangée, aucune barre tant que rien n'est coché`, { cases: rC0.lignes.filter((l) => l.case).length, s: rC0.serie });
+        const c1 = regle.lignes.find((l) => l.compte === '111' && l.baisseC != null), c2 = regle.lignes.find((l) => l.compte === '444'), c3 = regle.lignes.find((l) => l.site === 'ebay');
+        for (const c of [c1, c2, c3]) await toucher(pg, `[data-pdo-case="${c.cle}"]`);
+        const rC = await pg.evaluate(MESURE);
+        const so = Object.fromEntries(rC.serie.map((x) => [x.k, x.ok]));
+        dit(so.republier === 1 && so.baisser === 1 && so.aussi === 3, `C ${ou} : 3 cochées (connecté avec plancher · compte fermé · eBay) ⇒ Republier 1 · Baisser 1 · Publier aussi 3`, rC.serie);
+        dit((await pg.evaluate(() => window.__gestes.length)) === 0, `C ${ou} : cocher n'envoie rien`);
+        await pg.screenshot({ path: path.join(SHOTS, `choisir-${nomV}${sombre ? '-sombre' : ''}.png`) });
+        await toucher(pg, '[data-pdo-serie-geste="baisser"]');
+        const gC = await pg.evaluate(() => window.__gestes.slice());
+        dit(JSON.stringify(gC) === JSON.stringify([['serie-baisser', c1.cle, null]]), `C ${ou} : « Baisser 1 » ⇒ la série de CETTE seule ligne (jamais le compte fermé, jamais eBay)`, gC);
+        const rCD = await pg.evaluate(MESURE);
+        dit(rCD.cibles.length === 0 && rCD.contrastes.length === 0 && rCD.debord <= 0, `D ${ou} : « Choisir » — cibles ≥ 44, contrastes, aucun débordement`, { c: rCD.cibles.slice(0, 6), k: rCD.contrastes.slice(0, 4), d: rCD.debord });
+        await ctx.close(); }
+      // ── V : l'état vide ──
+      { const { ctx, pg } = await ouvrir(nav, V, `?ouvert=1&vide=1${sombre ? '&theme=dark' : ''}`);
+        await pg.waitForTimeout(300);
+        const etat = await pg.evaluate(() => (document.querySelector('[data-pdo]') || { getAttribute: () => '' }).getAttribute('data-pdo'));
+        dit(etat === 'vide' || etat === 'passu', `V ${ou} : aucune annonce ⇒ l'état vide dit, jamais une liste vide muette`, etat);
+        await pg.screenshot({ path: path.join(SHOTS, `vide-${nomV}${sombre ? '-sombre' : ''}.png`) });
         await ctx.close(); }
       // ── R : aucune extension connectée ──
       { const { ctx, pg } = await ouvrir(nav, V, `?ouvert=1&porte=non${sombre ? '&theme=dark' : ''}`);
         const r = await pg.evaluate(MESURE);
-        dit(r.feuille && r.feuille.lectureSeule === 'pas-ouvert' && r.lignes.length === 8 && r.lignes.every((l) => l.gestes.every((x) => x.ok === '0')) && r.lignes.every((l) => !l.lecture),
-          `R ${ou} : aucune extension connectée ⇒ UNE raison en tête, les 8 paires visibles, tous les boutons éteints (la raison pas répétée)`, { f: r.feuille, l: r.lignes.map((l) => l.lecture) });
+        dit(r.feuille && r.feuille.lectureSeule === 'pas-ouvert' && r.lignes.length === 11 && r.lignes.every((l) => l.gestes.filter((x) => x.k !== 'aussi').every((x) => x.ok === '0')) && r.lignes.every((l) => !l.lecture),
+          `R ${ou} : aucune extension connectée ⇒ UNE raison en tête, les 11 articles visibles, tous les gestes de l'extension éteints (la raison pas répétée)`, { f: r.feuille, l: r.lignes.map((l) => l.lecture) });
         await toucher(pg, '[data-pdo-geste="republier"]');
         dit((await pg.evaluate(() => window.__gestes.length)) === 0, `R ${ou} : toucher un bouton éteint n'envoie rien`);
         dit(r.contrastes.length === 0 && r.longs.length === 0, `D ${ou} : lecture seule — contrastes, 8 mots`, { k: r.contrastes.slice(0, 4), l: r.longs.slice(0, 4) });

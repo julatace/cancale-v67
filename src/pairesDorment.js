@@ -27,6 +27,10 @@
 import { gardePlancher, gardePrixRegle } from './gardePrix.js';
 
 export const SEUIL_PLAN_JOURS = 21;
+// (17 déc., articles-dorment) Les quatre sites (§2.11) : « Publier aussi » vise ceux où l'article n'a AUCUNE annonce présente.
+export const SITES_PLAN = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
+// Une annonce « présente » sur un site (en ligne, masquée, en pause, à confirmer) : l'article y est déjà, rien à y publier.
+const PRESENTE = new Set(['enligne', 'masquee', 'pause', 'aconfirmer']);
 const JOUR_MS = 24 * 3600 * 1000;
 const RE_ID_COURBE = /^\d{4,15}$/;
 const str = (v) => String(v == null ? '' : v).trim();
@@ -98,8 +102,11 @@ export function planPairesDorment(articles, { seuil = SEUIL_PLAN_JOURS, maintena
     const pt = annonce.site === 'vinted' && courbes && Array.isArray(courbes.rows) ? dernierPointLu(courbes.rows, { uid: annonce.compte, id: annonce.id, alias: courbes.alias }) : null;
     if (pt) { vues = pt.vues; favoris = pt.favoris; source = 'courbe'; }
     if (vues == null && favoris == null) { vues = entier(annonce.vues); favoris = entier(annonce.favoris); source = vues != null || favoris != null ? 'lecture' : ''; }
+    // (17 déc.) Les sites où l'article n'est PAS (aucune annonce présente) : la cible de « Publier aussi ».
+    const presents = new Set(a.annonces.filter((x) => x && PRESENTE.has(x.etat)).map((x) => str(x.site)));
+    const ailleurs = SITES_PLAN.filter((x) => !presents.has(x));
     lignes.push({ cle, article: a, annonce, site: annonce.site, compte: str(annonce.compte), id: str(annonce.id), numero: str(a.numero), titre: str(a.titre),
-      jours, achatC, prixC, plancher, baisseC, aConfirmer: !!(garde && !garde.ok), vues, favoris, source, verif: !!str(annonce.verif) });
+      jours, achatC, prixC, plancher, baisseC, aConfirmer: !!(garde && !garde.ok), vues, favoris, source, verif: !!str(annonce.verif), ailleurs });
   }
   lignes.sort((x, y) => {
     if (x.achatC != null && y.achatC == null) return -1;
@@ -126,11 +133,46 @@ export function gestesLignePlan(l, juger) {
     const r = !l.plancher ? 'sans-plancher' : l.baisseC == null ? 'au-plancher' : l.verif ? 'verif' : '';
     g('baisser', r, r ? null : porte(l.site, 'baisser', 'file'), { versC: l.baisseC, aConfirmer: !!l.aConfirmer });
   }
+  else if (l.site === 'ebay') g('baisser', 'site', null, { versC: null, aConfirmer: false });   // (17 déc.) eBay : aucune baisse par la file de l'app (dit, jamais caché)
   if (l.site === 'vinted') {
     const r = l.favoris == null ? 'favoris-pas-lus' : l.favoris === 0 ? 'sans-favori' : l.verif ? 'verif' : '';
     g('favoris', r, r ? null : porte('vinted', 'favoris', 'panneau'));
   }
+  // (17 déc., articles-dorment) « Publier aussi » : passe la main à l'atelier « Publier sur un autre site » (par le N°, l'identité
+  // de l'article, `vrm:publier-partout`) — c'est LUI qui choisit le site et passe la porte site par site. Rien ne part d'ici.
+  // Sans N° ⇒ éteint (l'atelier part du N°) ; déjà sur les quatre sites ⇒ éteint.
+  const ail = Array.isArray(l.ailleurs) ? l.ailleurs : [];
+  g('aussi', !str(l.numero) ? 'sans-numero' : !ail.length ? 'partout-deja' : l.verif ? 'verif' : '', null, { sites: ail });
   return out;
+}
+
+// ── (17 déc., articles-dorment) LE TRI ─────────────────────────────────────────────────────────────────────────────
+// 'jours' (par défaut à l'écran : le plus longtemps en ligne d'abord, puis la clé, stable) · 'argent' (l'ordre du plan :
+// l'achat connu du plus grand au plus petit). Rend une NOUVELLE liste ; l'identité des lignes ne change pas.
+export const TRIS_PLAN = ['jours', 'argent'];
+export function trierPlan(lignes, tri = 'jours') {
+  const l = Array.isArray(lignes) ? lignes.slice() : [];
+  if (tri !== 'jours') return l;
+  return l.sort((x, y) => y.jours - x.jours || (x.cle < y.cle ? -1 : x.cle > y.cle ? 1 : 0));
+}
+
+// ── (17 déc., articles-dorment) LA SÉLECTION ──────────────────────────────────────────────────────────────────────
+// `cles` : les clés cochées (Set ou liste). Rend, geste par geste, les lignes cochées pour lesquelles CE geste est allumé
+// (la même règle que la rangée : `gestesLignePlan`, donc LA porte et le plancher), et combien restent éteintes. Une clé
+// inconnue (ligne partie depuis) n'est jamais devinée : ignorée.
+export function selectionPlan(lignes, cles, juger) {
+  const set = cles instanceof Set ? cles : new Set(Array.isArray(cles) ? cles.map(str) : []);
+  const choisies = (Array.isArray(lignes) ? lignes : []).filter((l) => l && set.has(l.cle));
+  const par = { republier: [], baisser: [], aussi: [] };
+  const eteintes = { republier: 0, baisser: 0, aussi: 0 };
+  for (const l of choisies) {
+    const gs = gestesLignePlan(l, juger);
+    for (const k of Object.keys(par)) {
+      const g = gs.find((x) => x.k === k);
+      if (g && g.ok) par[k].push(l); else eteintes[k]++;
+    }
+  }
+  return { n: choisies.length, par, eteintes };
 }
 // Aucun compte du plan ne peut agir (la porte dit non partout) ⇒ le verdict à dire UNE fois, en tête ; sinon null.
 export function lectureSeulePlan(lignes, juger) {
@@ -138,7 +180,8 @@ export function lectureSeulePlan(lignes, juger) {
   if (!l.length) return null;
   let premier = null;
   for (const x of l) {
-    const gs = gestesLignePlan(x, juger);
+    // (17 déc.) « Publier aussi » ne passe pas par l'extension ici (l'atelier juge site par site) : il ne lève pas la lecture seule.
+    const gs = gestesLignePlan(x, juger).filter((y) => y.k !== 'aussi');
     if (gs.some((y) => y.ok)) return null;
     const v = gs.find((y) => y.verdict);
     if (v && !premier) premier = v.verdict;

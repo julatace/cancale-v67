@@ -832,6 +832,28 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const r = await envoyerGeste({ site: l.site, compte: l.compte, geste: 'baisser', distGeste: 'prix', args: { id: l.id, prix: versC / 100, prixAvant: l.prixC / 100 }, num: l.numero || '', avant: l.prixC / 100 });
     dire(issueTexteAgir(r)); })(); };
   const favorisPlan = (l) => ouvrirPanneau({ site: 'vinted', compte: l.compte, page: 'favoris', ids: [l.id], action: 'envoyer' });
+  // (17 déc., articles-dorment) « Publier aussi » : l'atelier « Publier sur un autre site » existant, par le N° (l'identité de
+  // l'article) — c'est lui qui choisit le site et passe la porte site par site. Rien ne part d'ici.
+  const aussiPlan = (ls) => { const nums = [...new Set((Array.isArray(ls) ? ls : [ls]).map((l) => String((l && l.numero) || '')).filter(Boolean))];
+    if (!nums.length) return; setPlanOuvert(false); try { window.dispatchEvent(new CustomEvent('vrm:publier-partout', { detail: { nums } })); } catch (_) {} };
+  // (17 déc.) La SÉRIE d'une sélection : les lignes arrivent déjà triées par `selectionPlan` (LA porte et le plancher de CHAQUE
+  // ligne). Republier : LE CHOIX existant (extension / à la main) sur ces annonces Vinted. Baisser : UNE confirmation (avec la
+  // garde du prix), puis la file `prix` de chaque annonce à SON plancher, au nom de SON compte (`envoyerSerie` repasse la porte).
+  const seriePlan = (k, ls) => {
+    if (!Array.isArray(ls) || !ls.length) return;
+    if (k === 'republier') { setPlanOuvert(false); demanderActionAnnonces('republier', ls.filter((l) => l.site === 'vinted').map((l) => ({ uid: String(l.compte || ''), id: String(l.id) }))); return; }
+    if (k === 'aussi') { aussiPlan(ls); return; }
+    if (k !== 'baisser') return;
+    const partent = ls.filter((l) => l.plancher && l.baisseC > 0 && l.prixC > l.baisseC && l.baisseC >= l.plancher.c);
+    if (!partent.length) return;
+    (async () => {
+      const gros = partent.filter((l) => l.aConfirmer).length;
+      const oui = await askConfirm({ title: tr('pdo.serieBaisse.titre', { n: partent.length }), desc: tr('pdo.serieBaisse.desc') + (gros ? ' ' + tr('pdo.serieBaisse.garde', { n: gros }) : ''), ok: tr('pdo.baisse.oui') });
+      if (!oui) return;
+      const r = await envoyerSerie('baisser', 'prix', partent.map((l) => ({ site: l.site, compte: l.compte, id: l.id, num: l.numero || '', avant: l.prixC / 100, args: { id: l.id, prix: l.baisseC / 100, prixAvant: l.prixC / 100 } })));
+      dire(r && r.n ? tr('agir.baisse.parti', { n: r.n }) : issueTexteAgir(r));
+    })();
+  };
   const entreeDorment = filtre.etat === 'dorment' || filtreT0.dort === 'dorment'
     ? <EntreePairesDorment plan={plan} euros={(n) => fmt(n)} onOuvrir={() => setPlanOuvert(true)}/> : null;
   // (20 nov.) RELIER DEPUIS LA LISTE — Julien : « on ne peut pas relier des annonces comme ça, on est obligé d'appuyer dessus,
@@ -889,7 +911,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       euros={(n) => fmt(n)} depuisTexte={(ms) => tr('egalite.jours', { n: Math.max(0, Math.floor((Date.now() - ms) / JOUR)) })} nomSite={nomSite} Icon={Icon}/>
     <FeuillePairesDorment ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteCourt}
       Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
-      onRepublier={republierPlan} onBaisser={baisserPlan} onFavoris={favorisPlan} onAchat={(l) => { setPlanOuvert(false); setSaisiePlan({ article: l.article, champ: 'buyPrice' }); }}/>
+      onRepublier={republierPlan} onBaisser={baisserPlan} onFavoris={favorisPlan} onAussi={(l) => aussiPlan([l])} onSerie={seriePlan} onAchat={(l) => { setPlanOuvert(false); setSaisiePlan({ article: l.article, champ: 'buyPrice' }); }}/>
     <FeuilleFait cible={saisiePlan} euros={(n) => fmt(n)} onFait={onFait} onFermer={() => { setSaisiePlan(null); setPlanOuvert(true); }}/>
     {agent ? <React.Suspense fallback={null}><PublierAgent ouverte articles={agent} onRetour={() => setAgent(null)}/></React.Suspense> : null}
     </>
