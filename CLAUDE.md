@@ -476,9 +476,8 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **17 déc. · Forme d'attente : le vrai titre, ses ronds et la barre d'onglets dès la première image (`public/demarrage-titres.js`, fabriqué par `audit-demarrage-titres`) ; lignes et chiffres restent gris ; banc ouverture T1 (± 1 px) ; formes remesurées (squelette-a-sa-place ± 4 px), Sites · Comptes et onglets d'état touchables pendant l'attente** · `2026-12-17-squelette-entete.md` · geste : aucun.
-- **17 déc. · Messages : la ligne d'état prend la place que la copie lui garde ; elle ne périme plus la copie à chaque visite (copie à 1,1 s, CLS 0,108 → 0)** · `2026-12-17-ouverture-instantanee.md` §6 · geste : aucun.
 - **17 déc. · Ouverture instantanée après une mise en ligne : la copie d'un écran prise par la version d'avant se montre si chacune de ses feuilles existe ici sous le même nom de morceau (`data-css-noms`) et même table de drapeaux — posées d'ici ; sinon l'attente** · `2026-12-17-ouverture-instantanee.md` · geste : aucun.
-- **16 déc. · Traits d'union : « tnum » retiré de `body` et des conteneurs de texte** (« e - mail ») ; gardé sur les nombres · `historique-interface-stock.md` · banc `traits-union` · geste : aucun.
+- **17 déc. · Articles qui dorment (4 sites, liste propre, gestes dans la fiche, série au plancher) · Retours et litiges (un cas par vente, « À vérifier » visible, stock sous SON N°) · Partager mon mois (image canvas, montants ou %, sans nom)** · `docs/passation/2026-12-17-dorment-retours-partage.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
