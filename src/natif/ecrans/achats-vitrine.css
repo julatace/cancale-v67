@@ -157,3 +157,5 @@ html[data-theme="dark"] .achv {
 .achv .achv-pastille { flex: 0 0 auto; }
 .achv-tri select { max-width: 46vw; }
 
+/* (17 déc., lot lots-achetes) Sous un achat EN LOT : « 210 € sur 300 € » sur SA ligne (jamais coupé au bout de la rangée). */
+:root:root body .n-v4-lot-suivi { display: block; min-width: 0; font: 600 13px/18px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); }

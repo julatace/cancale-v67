@@ -76,7 +76,7 @@ async function montrerFinalises(pg) {
   return attendre(pg, (tx) => !!document.querySelector(`[data-av-tuile="${tx}"]`), 20000, TX_LOT);
 }
 async function ouvrirFeuille(pg) {
-  await pg.evaluate((tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); if (r) { r.scrollIntoView({ block: 'center' }); r.click(); } }, TX_LOT);
+  await pg.evaluate((tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); const b = r && (r.querySelector('button') || r); if (b) { b.scrollIntoView({ block: 'center' }); b.click(); } }, TX_LOT);
   return attendre(pg, () => { const f = document.querySelector('[data-lot-suivi]'); return !!f && f.getAttribute('data-lot-suivi') === 'lu'; }, 30000);
 }
 
@@ -98,9 +98,11 @@ async function ouvrirFeuille(pg) {
         return { lot: r ? (r.textContent || '').replace(/\s+/g, ' ') : '', simple: !!(s && (s.hasAttribute('data-achat-lot-suivi') || s.querySelector('[data-achat-lot-suivi]'))) }; }, [TX_LOT, TX_SIMPLE]);
       dit(pas && /sur\s?300,00/.test(p.lot), 'P la rangée du lot : « … sur 300,00 € »', p.lot.slice(0, 200));
       dit(!p.simple, 'P l’achat simple : aucun suivi de lot');
+      await pg.locator(`[data-av-tuile="${TX_LOT}"]`).first().scrollIntoViewIfNeeded().catch(() => {});
       await pg.evaluate((tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); if (r) r.scrollIntoView({ block: 'center' }); }, TX_LOT);
       await pg.waitForTimeout(600);
       await pg.screenshot({ path: path.join(SHOTS, `lots-achetes-${W}-${theme}-liste.png`) });
+      await pg.locator(`[data-av-tuile="${TX_LOT}"]`).first().screenshot({ path: path.join(SHOTS, `lots-achetes-${W}-${theme}-rangee.png`) }).catch(() => {});
       // F — la feuille.
       const ouverte = await ouvrirFeuille(pg);
       dit(ouverte, 'F la feuille « Suivi du lot » s’ouvre (un toucher sur la rangée de l’achat)');
@@ -126,7 +128,7 @@ async function ouvrirFeuille(pg) {
         await pg.waitForTimeout(500);
         await pg.screenshot({ path: path.join(SHOTS, `lots-achetes-${W}-${theme}-ajouter.png`) });
         dit(l, 'A « Ajouter » : la liste de ses articles numérotés sans achat');
-        const cle = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-lot-ajouter-fiche]')].find((x) => /^699000100/.test(x.getAttribute('data-lot-ajouter-fiche'))); if (!e) return ''; e.click(); return e.getAttribute('data-lot-ajouter-fiche'); });
+        const cle = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-lot-ajouter-fiche]')].find((x) => /^699000100/.test(x.getAttribute('data-lot-ajouter-fiche'))); if (!e) return ''; (e.querySelector('button') || e).click(); return e.getAttribute('data-lot-ajouter-fiche'); });
         const pose = await attendre(pg, ([k, tx]) => { try { const f = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); return !!(f[k] && String(f[k].buyFromId) === tx); } catch (_) { return false; } }, 10000, [cle, TX_LOT]);
         const f = ((await lire(pg, 'vinted_annonce_numeros')) || {})[cle] || {};
         const decl = ((await lire(pg, 'vrm_lots_declares')) || {})[TX_LOT];

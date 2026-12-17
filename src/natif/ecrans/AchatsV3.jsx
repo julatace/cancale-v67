@@ -62,7 +62,8 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false }) {
       {point ? <span className="n-v4-relais" data-av-relais="" aria-label={tr('av.arriveA', { point: [point, pointLieu].filter(Boolean).join(', ') })}><PointRelaisIc/><span className="n-v4-relais-nom">{point}</span></span> : null}
     </span>;
     return <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}
-      sous={[t.prix, mention, l && l.lotSuivi ? l.lotSuivi : ''].filter(Boolean).join(' · ') || null} sous2={transport} onClick={onToucher || null} className="av3-ligne-transport"
+      // (17 déc.) « 210 € sur 300 € » d'un lot : sur la ligne du transport (sous2), à la même place qu'elle — jamais coupé au bout de la rangée.
+      sous={[t.prix, mention].filter(Boolean).join(' · ') || null} sous2={l && l.lotSuivi ? <>{transport}<span className="n-v4-lot-suivi" data-achat-lot-suivi-texte="">{l.lotSuivi}</span></> : transport} onClick={onToucher || null} className="av3-ligne-transport"
       attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-av-etat': t.etat || undefined, 'data-mentor-mention': mention ? l.recuEtat : undefined, 'data-achat-lot-suivi': l && l.lotSuivi ? (l.lotSuiviEtat || 'lu') : undefined }}/>;
   }
   const ic = t.cat === 'route' || t.cat === 'confirmer' ? 'camion' : t.cat === 'relier' ? 'lien' : 'colis';

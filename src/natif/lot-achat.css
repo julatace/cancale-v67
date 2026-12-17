@@ -18,7 +18,8 @@
 /* (17 déc., lot lots-achetes) « Suivi du lot » (src/natif/ecrans/LotAchete.jsx) : la barre « récupéré sur le prix » en tête,
    le chiffre en grand ; la phrase des ventes sans montant juste dessous, en gris. Jetons `--n-*` seulement. */
 @layer vrm-natif {
-  .n-lot-heros .n-progres-texte { font: var(--n-t-section); color: var(--n-encre); }
+  .n-lot-heros .n-progres-ligne { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .n-lot-heros .n-progres-texte { font: var(--n-t-section); color: var(--n-encre); white-space: normal; overflow: visible; }
   .n-lot-heros .n-progres-detail { color: var(--n-encre-2); }
   .n-lot-manques { margin: 0; padding: 0 16px 12px; font: var(--n-t-second); color: var(--n-encre-2); }
 }
