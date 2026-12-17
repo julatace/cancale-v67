@@ -119,3 +119,33 @@ deux builds — le chemin sans copie, hors du sujet de ce lot.
 ## 5. Geste de Julien
 
 Aucun.
+
+## 6. Messages : la copie enfin prise, plus de saut (branche claude/messages-copie-17dec)
+
+Audit de performance du 17 déc. §4 : Messages n'avait jamais de copie, et la ligne « … en cours de lecture »
+(`.vrm-etat-lecture`) faisait sauter l'écran (CLS 0,075). La cause n'était pas `useAttenteComplete`, c'était
+`src/EtatLecture.jsx` :
+- à l'OUVERTURE de l'app, son morceau arrive toujours après le premier rendu (`tard`) ;
+- une ligne gardée de la visite d'avant y était alors mise en flottant **et** envoyait `vrm:copie-perimee`, ce qui
+  effaçait la copie de Messages et interdisait d'en reprendre une pendant toute la visite ;
+- comme c'était le cas à chaque visite, Messages n'avait jamais de copie.
+
+Changement :
+- la ligne gardée prend la place que la copie MONTRÉE lui a gardée (`ligneDeLaCopie` : en tête, flottante ou absente).
+  Elle ne pousse donc jamais la copie, et la copie et l'écran vrai ont la même forme ;
+- plus de copie périmée au montage, ni à l'arrivée tardive d'une ligne : la copie reprise pendant la visite porte la ligne
+  là où elle est ;
+- seule une ligne montrée EN TÊTE qui s'en va périme la copie, car la copie qui la porte n'a plus la forme de l'écran.
+
+Mesure : banc `ouverture-apres-mise-en-ligne` avec `ONGLET=messages SCENARIOS=meme` (même profil : 390 px, ×4, base
+tenue).
+
+| Messages | origin/main | branche |
+|---|---|---|
+| copie rangée après une visite | **non** | oui |
+| contenu à l'écran | 12 668 ms (écran vrai) | **1 095 ms (copie)** |
+| CLS jusqu'à l'écran vrai + 2 s | **0,1079** (`div.vrm-etat-lecture` y711→0) | **0** |
+| contrôles du banc | 3 verts, 5 rouges | 8 verts, 0 rouge |
+
+Journaux : `/tmp/claude-0/s/042132025297/scratchpad/ouverture/msg-avant.log`, `/tmp/claude-0/s/042132025297/scratchpad/ouverture/msg-apres.log`. Bandes : `/tmp/claude-0/s/042132025297/scratchpad/ouverture/msg-avant/meme-bande.png` (squelette
+jusqu'à 8 s), `/tmp/claude-0/s/042132025297/scratchpad/ouverture/msg-apres/meme-bande.png` (copie à 1,1 s, rien ne bouge).
