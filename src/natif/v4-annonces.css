@@ -355,11 +355,15 @@
 :root:root body .n-af-pastille-n { display: inline-grid !important; place-items: center !important; box-sizing: border-box !important; min-width: 18px !important; height: 18px !important; padding: 0 5px !important; border-radius: 9px !important;
   background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font: 700 11px/1 var(--n-police) !important; font-variant-numeric: tabular-nums !important; letter-spacing: 0 !important; }
 :root:root body .n-af-filtrer .n-af-pastille-n { position: absolute !important; z-index: 2 !important; top: -1px !important; right: -1px !important; box-shadow: 0 0 0 2px var(--n-v3-fond) !important; background: var(--n-v3-encre) !important; color: var(--n-v3-fond) !important; }
-:root:root body .n-af-barre { box-sizing: border-box !important; display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 0 4px !important; margin: -12px 0 4px !important; padding: 0 22px !important; }
+:root:root body .n-af-barre { box-sizing: border-box !important; display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 0 4px !important; margin: -8px 0 4px !important; padding: 0 22px !important; }
 /* (revue 2) une seule rangée qui passe à la ligne : les puces, « × » en dernière, puis le tri poussé à droite. Il tient à droite
    de la dernière puce quand il y a la place ; sinon il descend, seul, à droite. Toutes les puces restent visibles. */
 :root:root body .n-af-ligne-tri { display: flex !important; flex: none !important; justify-content: flex-end !important; align-items: center !important; height: 44px !important; margin-left: auto !important; }
 :root:root body .n-af-actifs { display: contents !important; }
+/* Des puces posées : le tri se resserre en un rond de 44 (son nom reste dit au lecteur d'écran et dans sa feuille) pour tenir
+   à droite des puces au lieu de descendre seul. Sans puce, il garde son nom. */
+:root:root body .n-af-barre:not([data-af-actifs="0"]) .n-af-tri { width: 44px !important; justify-content: center !important; padding: 0 !important; }
+:root:root body .n-af-barre:not([data-af-actifs="0"]) .n-af-tri-t { display: none !important; }
 :root:root body .n-af-actif { appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important; display: flex !important; align-items: center !important; gap: 4px !important; height: 44px !important; margin: 0 !important; padding: 6px 6px 6px 11px !important;
   border: 0 !important; background: none !important; color: var(--n-v3-encre) !important; font: 600 14px/18px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
 :root:root body .n-af-actif::before { content: "" !important; position: absolute !important; inset: 6px 0 !important; border-radius: 16px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; transition: transform .09s ease !important; }

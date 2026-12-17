@@ -232,7 +232,8 @@ async function principal() {
           // (revue 2) le tri à droite de la rangée des puces quand il y tient (trois puces courtes : oui), collé au bord droit ;
           // et l'écart pilules → rangée suit le rythme de 16 (12 à 16 px), plus de trou de 70 px.
           const yP = e.actifs.length ? Math.min(...e.actifs.map((a) => a.y)) : null;
-          dit(e.tri && yP != null && Math.abs(e.tri.y + e.tri.h / 2 - (yP + 22)) <= 4 && e.barre && Math.abs((e.tri.x + e.tri.w) - (e.barre.x + e.barre.w - 22)) <= 6, `F5 ${ou} : le tri est à droite de la rangée des puces, sur la même ligne (tri y ${e.tri && e.tri.y}, puces y ${yP})`, { tri: e.tri, yP, barre: e.barre });
+          const yDerniere = e.actifs.length ? Math.max(...e.actifs.map((a) => a.y)) : null;   // le tri suit la DERNIÈRE ligne de puces
+          dit(e.tri && yDerniere != null && Math.abs(e.tri.y + e.tri.h / 2 - (yDerniere + 22)) <= 4 && e.barre && Math.abs((e.tri.x + e.tri.w) - (e.barre.x + e.barre.w - 22)) <= 6, `F5 ${ou} : le tri est à droite de la rangée des puces, sur la même ligne (tri y ${e.tri && e.tri.y}, puces y ${yP})`, { tri: e.tri, yP, barre: e.barre });
           // écart VU : bas des pilules → haut DESSINÉ de la première puce (la zone de 44 déborde de 6 px au-dessus du dessin)
           const ecart = e.pilules && yP != null ? (yP + 6) - (e.pilules.y + e.pilules.h) : null;
           dit(ecart != null && ecart >= 12 && ecart <= 16, `F5 ${ou} : pilules → puces : ${ecart} px vus (rythme 12–16)`, { pilules: e.pilules, yP });
