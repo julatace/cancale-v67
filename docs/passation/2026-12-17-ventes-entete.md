@@ -67,3 +67,15 @@ Achats, Messages et Stock gardent la rangée (`forme` par défaut) : hors du lot
 Banc `ventes-entete` : L (titre sur une ligne, taille entière ; jamais « Transporteur inconnu »), H à l'ordinateur sous À envoyer,
 B2 (barre de côté, Vinted ouvert). À l'ordinateur, Annonces reste un tableau : sa barre d'outils (Statut, Ancienneté, Liaison,
 Filtrer) est sa seule rangée — le banc le dit tel quel (M « tableau »).
+
+## Annonces au téléphone, capture iPhone de Julien (17 déc., nuit)
+
+| défaut vu | cause | correction |
+|---|---|---|
+| deux rangées de puces (« Tous · ■ 71 · LBC 9 · VC 4 · ebay · 3 comptes ⌄ », puis les statuts) | la prod n'a pas encore ce lot | la refonte de Ventes : une rangée (statuts), sites et comptes dans le rond « Filtrer » (feuille de #2156) |
+| « Toutes 60 » à côté de « 71 » | « Toutes » portait son propre total (une autre base que le nombre du site) | « Toutes » sans nombre (`pilV4`, `Annonces.jsx`) : un nombre par notion |
+| le rond ⊞ à côté de « ⋯ » | le rond Menu (10 déc.) doublait « Plus » de la barre du bas | retiré sur Ventes et Annonces (`TeteNative`, `App.jsx`) ; onglets-v3 V8 l'exige absent là |
+| « … taille 36,5 · 36.5 » | `titreTaille` cherchait la taille au caractère près (« 36.5 » ≠ « 36,5 ») | la taille se compare en nombre (`,` = `.`) ; une taille nue à la fin du titre est retirée aussi (`src/natif/v4.jsx`) |
+| « … · 47 » coupé au milieu | `line-clamp: 2` sur `.n-ar-titre` | `titreUneLigne` dans la rangée v4 d'Annonces : le modèle se raccourcit, la taille reste entière |
+| le rond « Filtrer » arrivait 6–10 s après la barre (onglets-v3 V1) | il naissait dans un portail de l'écran, après les lectures | la barre le pose dès le premier dessin (`RondFiltrer`, `App.jsx`) ; l'écran y écrit son nombre et son nom (`FiltrePlateformes.jsx`, mode « statique ») |
+| 1512 : le nombre du segment choisi à 2,3:1 | 55 % d'encre sur le gris relevé | l'encre pleine dans le segment choisi (`v4.css`) |
