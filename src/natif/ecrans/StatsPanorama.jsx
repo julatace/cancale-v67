@@ -150,7 +150,7 @@ export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide,
                 <span key={x.debut} className="vrm-pano-col" aria-hidden="true" data-choisie={i === i0 ? '1' : undefined} data-pano-col={i}>
                   <span className="vrm-pano-b is-vendu" style={{ bottom: `${zero}%`, height: `${hBarre(x.vendu)}%` }} aria-hidden="true"/>
                   {x.recu == null
-                    ? <span className="vrm-pano-b is-recu is-passu" style={{ bottom: `${zero}%`, height: `${100 - zero}%` }} aria-hidden="true"/>
+                    ? <span className="vrm-pano-b is-recu is-passu" data-pano-passu="" style={{ bottom: `${zero}%`, height: 0 }} aria-hidden="true"/>
                     : <span className="vrm-pano-b is-recu" style={{ bottom: `${zero}%`, height: `${hBarre(x.recu)}%` }} aria-hidden="true"/>}
                   {x.brut != null && (x.n > 0 || i === i0) ? <span className="vrm-pano-point" style={{ bottom: `${pctY(x.brut)}%` }} aria-hidden="true"/> : null}
                 </span>

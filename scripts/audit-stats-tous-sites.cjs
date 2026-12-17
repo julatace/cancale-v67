@@ -279,6 +279,28 @@ async function graphique(SP, SV) {
   }
 }
 
+// ── K · LES COULEURS DES GRAPHIQUES À ≥ 3:1, CLAIR ET SOMBRE (audit du mode clair du 17 déc., S2-1 à S2-3) ──
+function contrastes() {
+  console.log('K · graphiques lisibles en clair et en sombre (≥ 3:1), « pas su » = un trou');
+  const lum = (h) => { const x = h.replace('#', ''); return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0); };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const CLAIR = ['#FFFFFF', '#F2F2F4'], SOMBRE = ['#17171A', '#2A2A2F', '#0B0B0D'];
+  const pano = lire('src/natif/ecrans/stats-panorama.css'), anc = lire('src/natif/anciens-ecrans.css');
+  const m1 = /\.vrm-pano \{ --pano-vendu: (#[0-9A-F]{6}); --pano-recu: (#[0-9A-F]{6}); \}/i.exec(pano);
+  const m2 = /:root\[data-theme="dark"\] \.vrm-pano \{ --pano-vendu: (#[0-9A-F]{6}); --pano-recu: (#[0-9A-F]{6}); \}/i.exec(pano);
+  const ok3 = (c, fonds) => !!c && fonds.every((f) => ratio(c, f) >= 3);
+  dit(!!m1 && ok3(m1[1], CLAIR) && ok3(m1[2], CLAIR), 'Évolution, clair : vendu et reçu ≥ 3:1 sur la carte et la page', m1 && [m1[1], m1[2]].map((c) => CLAIR.map((f) => ratio(c, f).toFixed(2))));
+  dit(!!m2 && ok3(m2[1], SOMBRE) && ok3(m2[2], SOMBRE), 'Évolution, sombre : vendu et reçu ≥ 3:1 sur chaque fond sombre', m2 && [m2[1], m2[2]].map((c) => SOMBRE.map((f) => ratio(c, f).toFixed(2))));
+  dit(!!m1 && !!m2 && ratio(m1[1], m1[2]) >= 2 && ratio(m2[1], m2[2]) >= 2, 'Évolution : vendu et reçu se distinguent entre eux (≥ 2:1), la légende les nomme');
+  dit(/\.vrm-pano-b\.is-vendu \{[^}]*background: var\(--pano-vendu\)/.test(pano) && /\.vrm-pano-b\.is-recu \{[^}]*background: var\(--pano-recu\)/.test(pano), 'les barres portent ces deux couleurs (plus le repli #BDBDBD)');
+  const pj = lire('src/natif/ecrans/StatsPanorama.jsx');
+  dit(/is-recu is-passu" data-pano-passu="" style=\{\{ bottom: `\$\{zero\}%`, height: 0 \}\}/.test(pj) && !/is-passu[^\n]*height: `\$\{100 - zero\}%`/.test(pj), 'Évolution : un reçu « pas su » n’a AUCUNE hauteur (jamais « 2 000 € reçus »)');
+  const b1 = /html body \.sj-journee \.vrm-jv2-barre \{ background: (#[0-9A-F]{6}) !important; \}/i.exec(anc), b2 = /html\[data-theme="dark"\] body \.sj-journee \.vrm-jv2-barre \{ background: (#[0-9A-F]{6}) !important; \}/i.exec(anc);
+  dit(!!b1 && ok3(b1[1], CLAIR), 'semaine d’Aujourd’hui, clair : barres ≥ 3:1', b1 && CLAIR.map((f) => ratio(b1[1], f).toFixed(2)));
+  dit(!!b2 && ok3(b2[1], SOMBRE), 'semaine d’Aujourd’hui, sombre : barres ≥ 3:1', b2 && SOMBRE.map((f) => ratio(b2[1], f).toFixed(2)));
+  dit(/\.vg-carte:is\(\[role="button"\], button\):not\([^{]*\{ background-color: var\(--sv-verre, var\(--n-carte\)\) !important; \}/.test(lire('src/natif/finitions.css')), 'Argent : la tuile-bouton « Reçu » garde sa carte (comme « Bénéfice »)');
+}
+
 // ── W · LE WIDGET ───────────────────────────────────────────────────────────
 function widget() {
   console.log('W · le widget');
@@ -306,6 +328,7 @@ async function main() {
   await section('D', trous, ['src/fichePaire.js']);
   await section('B', marques, ['api/_lib/marque-lue.js', 'src/marqueLue.js', 'src/ceQuiRapporte.js']);
   await section('G', graphique, ['src/statsPanorama.js', 'src/statsVentes.js']);
+  contrastes();
   widget();
   console.log(`\n${ok} verts, ${ko} rouges`);
   if (PROUVE) prouver();
@@ -341,6 +364,10 @@ function prouver() {
     ['courbe : un site oublié', 'src/statsPanorama.js', "    if (!l || !Number.isFinite(ts)", "    if (!l || l.plateforme === 'Vestiaire' || !Number.isFinite(ts)"],
     ['courbe dessinée sur un total partiel', 'src/ecrans/Stats.jsx', 'courbeVendu && !partielVendu ? <div className="vrm-sv-tuile-courbe"', 'courbeVendu ? <div className="vrm-sv-tuile-courbe"'],
     ['« 12 mois » sans bornes', 'src/statsVentes.js', '/^j(7|30|90|365)$/', '/^j(7|30|90)$/'],
+    ['Évolution : reçu pas su en pleine hauteur', 'src/natif/ecrans/StatsPanorama.jsx', 'data-pano-passu="" style={{ bottom: `${zero}%`, height: 0 }}', 'data-pano-passu="" style={{ bottom: `${zero}%`, height: `${100 - zero}%` }}'],
+    ['Évolution : reçu gris pâle en clair', 'src/natif/ecrans/stats-panorama.css', '--pano-recu: #86868B;', '--pano-recu: #BDBDBD;'],
+    ['semaine : barres #D1D1D6', 'src/natif/anciens-ecrans.css', 'vrm-jv2-barre { background: #86868B !important; }', 'vrm-jv2-barre { background: #D1D1D6 !important; }'],
+    ['Argent : tuile Reçu sans carte', 'src/natif/finitions.css', '{ background-color: var(--sv-verre, var(--n-carte)) !important; }', '{ }'],
     ['widget : repli e-mails complet', 'api/widget.js', "moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails'", 'moneyAuMoins: moneyNonComptees > 0'],
   ];
   let rouges = 0;
