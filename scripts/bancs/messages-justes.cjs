@@ -5,7 +5,7 @@
 //  du 12 déc. ont montré :
 //    1. SA bulle (« moi ») se LIT : contraste réel texte / fond ≥ 4,5 (opacités des parents comprises), à 390 tactile et
 //       1512, clair et sombre — en clair elle sortait gris pâle, texte blanc (≈ 1,2:1) ;
-//    2. les filtres de la liste disent LA MÊME CHOSE au téléphone et à l'ordinateur (« Tous · Offres · Non lus » à 390
+//    2. les filtres de la liste disent LA MÊME CHOSE au téléphone et à l'ordinateur (« Toutes · Offres · Non lues » à 390
 //       contre « Toutes · Offres · Non lues » à 1512).
 //  Jugé sur les data-* et les couleurs CALCULÉES, jamais sur un libellé attendu.
 //    node scripts/bancs/messages-justes.cjs            (après npm run build ; BANC_DIST=… pour un autre build)
@@ -165,6 +165,12 @@ function contrasteBulles() {
     return { ratio: Math.round(ratio * 100) / 100, opacite: Math.round(o * 100) / 100, texte: cs.webkitTextFillColor || cs.color, fond: getComputedStyle(bulle).backgroundColor };
   });
 }
+// (16 déc., repris de #2031) La carte d'une offre : ses gestes éteints par la porte DISENT pourquoi SUR la carte (une ligne visible, non vide).
+const raisonCarte = () => { const c = document.querySelector('.vrm-chat-panel [data-agir-offre]'); if (!c) return null;
+  const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.3; };
+  const eteints = [...c.querySelectorAll('[data-agir="lecture"]')].filter(vis).length;
+  const lignes = [...c.querySelectorAll('[data-agir-offre-raison] .vrm-agir-pc')].filter((e) => vis(e) && (e.querySelector('.vrm-agir-pc-t') || e).innerText.trim()).map((e) => e.innerText.trim());
+  return { eteints, lignes }; };
 const vues = () => [...document.querySelectorAll('[data-msg-vue]')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => ({ k: b.getAttribute('data-msg-vue'), t: (b.innerText || '').replace(/\d+/g, '').replace(/\s+/g, ' ').trim() }));
 
 (async () => {
@@ -201,6 +207,28 @@ const vues = () => [...document.querySelectorAll('[data-msg-vue]')].filter((b) =
       await photo(pg, `fil-${nom}`);
       dit(erreurs.length === 0, `${nom} : aucune erreur de page`, erreurs.join(' | '));
       await ctx.close();
+      // Extension pas à jour (5.430) : la carte de l'offre dit pourquoi ses gestes sont éteints.
+      semer();
+      const ctx2 = await contexte(nav, { mobile, sombre, ext: 'ancienne' }); const pg2 = await ctx2.newPage();
+      await pg2.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' });
+      await attendreQue(pg2, () => document.querySelectorAll('[data-fils-tous] button[data-fil]').length >= 4 ? true : null);
+      await attendreQue(pg2, () => { const s = document.querySelector('[data-msg-statut]'); return s && s.getAttribute('data-msg-statut') === 'ecart' ? true : null; }, null, 25000);
+      await ouvrirFil(pg2, C1); await attendre(1800);
+      const RC = await pg2.evaluate(raisonCarte);
+      dit(RC && RC.eteints >= 1 && RC.lignes.length >= 1, `${nom} : extension pas à jour ⇒ la carte de l'offre dit pourquoi (${RC ? RC.lignes.join(' / ') : '—'})`, JSON.stringify(RC));
+      // (16 déc.) « Ouvrir l'extension » sur la carte : une seule ligne de texte (hauteur de ligne × 1,5 au plus), même à 320 px.
+      for (const larg of mobile ? [390, 320] : [1512]) {
+        if (mobile) await pg2.setViewportSize({ width: larg, height: 844 }); await attendre(500);
+        const BL = await pg2.evaluate(() => { const b = document.querySelector('.vrm-chat-panel [data-mp-panneau="offre"] [data-mp-panneau-ouvrir]'); if (!b) return null;
+          const t = [...b.querySelectorAll('*')].concat([b]).find((e) => e.childNodes && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) || b;
+          const r = document.createRange(); r.selectNodeContents(t); const lignes = new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
+          const cs = getComputedStyle(t); const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25; const rb = b.getBoundingClientRect();
+          return { lignes, texte: b.innerText.trim(), deborde: b.scrollWidth > b.clientWidth + 1, droite: Math.round(rb.right), vue: innerWidth, lh }; });
+        dit(BL && BL.lignes === 1 && !BL.deborde && BL.droite <= BL.vue, `${nom} @${larg} : « ${BL ? BL.texte : '—'} » sur la carte tient sur UNE ligne`, JSON.stringify(BL));
+      }
+      if (mobile) await pg2.setViewportSize({ width: 390, height: 844 });
+      await photo(pg2, `offre-ancienne-${nom}`);
+      await ctx2.close();
     }
     // Les filtres : même phrase au téléphone et à l'ordinateur, dans chaque apparence.
     for (const s of ['clair', 'sombre']) {
