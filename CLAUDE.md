@@ -475,7 +475,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **17 déc. · Revue de sécurité : rien de critique, aucun secret dans l'historique ; changer son mot de passe demande un code par e-mail (#2148, après #2136) ; aucune capture du compte connecté en pièce jointe publique (#2149)** · `2026-12-17-securite.md` · geste : « Secure password change » allumé après #2148.
+- **17 déc. · Revue de sécurité : rien de critique, aucun secret dans l'historique ; changer son mot de passe demande un code par e-mail (#2148, après #2136) ; aucune capture du compte connecté en pièce jointe publique (#2149) ; serveur #2166, #2168** · `2026-12-17-securite.md` · geste : « Secure password change » allumé après #2148.
 - **16 déc. · Messages Vinted : `/api/v2/inbox` en 404 depuis le 14 déc. ⇒ la boîte APPRISE de SA page (rien deviné, l'ancienne plus redemandée 24 h, forme inconnue ⇒ `null`), ext. 5.676 `boiteapprise` ; l'alerte « Lectures de Vinted » part UNE fois par incident (plus par jour) puis « c'est reparti »** · `docs/passation/2026-12-16-boite-404.md` · geste : installer 5.676.0, puis ouvrir ses messages sur vinted.fr une fois sur chaque compte.
 - **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
 
