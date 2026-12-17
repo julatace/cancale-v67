@@ -21,7 +21,7 @@
 //  page ouverte) · lbc (l'espace Leboncoin).
 //  `BANC_DIST`, `LARGEURS=390,1512`, `THEMES=clair,sombre`, `SHOTS=<dossier>`, `SCENARIOS=…`.
 //  Mutation : `BANC_MUTATION=hauteur` (cases à hauteur libre) ⇒ K2/K3 rouges ; `BANC_MUTATION=coupe` (chiffre sans réduction,
-//  case étroite) ⇒ K5 rouge. Un banc ne meurt pas : il rapporte.
+//  case étroite) ⇒ K5 rouge ; `BANC_MUTATION=contour` (le filet d'encre d'avant sur la case à geste) ⇒ K13b rouge. Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // le design par défaut de l'app (consigne du 17 déc.)
@@ -37,7 +37,8 @@ const THEMES = liste('THEMES', 'clair,sombre');
 const SCENARIOS = liste('SCENARIOS', 'lu,grand,passu,vide,arrive,lbc');
 const MUTATION = process.env.BANC_MUTATION || '';
 const CSS_MUT = { hauteur: ':root:root:root body .vrm-esc-case{aspect-ratio:auto!important;height:auto!important}:root:root:root body .vrm-esc-attente{height:40px!important;display:block!important}',
-  coupe: ':root:root:root body .vrm-esc-n-long{font-size:52px!important}' }[MUTATION] || '';
+  coupe: ':root:root:root body .vrm-esc-n-long{font-size:52px!important}',
+  contour: ':root:root:root body .vrm-esc-case[data-esc-action]{box-shadow:inset 0 0 0 1.5px currentColor!important}' }[MUTATION] || '';
 let ko = 0, ok = 0; const rouges = [];
 const dit = (bon, quoi, det) => { if (bon) ok++; else { ko++; rouges.push(quoi); } console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 500) : ''}`); };
 const capture = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
