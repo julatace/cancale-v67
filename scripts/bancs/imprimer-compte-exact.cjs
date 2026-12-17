@@ -275,10 +275,15 @@ const nombreDe = (s) => { const m = /(\d+)/.exec(String(s || '')); return m ? Nu
       await o.ctx.close();
       // C5 Ma journée (même base, le même nombre).
       const j = await ouvrir(b, { vp, ROWS, tab: 'journee' });
-      await j.pg.waitForSelector('[data-sj-imprimer]', { timeout: 30000 }).catch(() => {});
+      // (17 déc., ci-vrai-design) Le bouton d'Aujourd'hui : dans le vrai design `[data-v2-geste-jour="imprimer"]` (son nombre en
+      // `data-v2-principal`), dans le DOM d'avant le 17 nov. `[data-sj-imprimer]` — le premier rendu des deux est jugé, la RÈGLE
+      // est la même : le nombre de Ventes (4 = 3 ventes + 1 retour) ET le retour dit à côté (src/lotSelection.js, 17 nov.).
+      const SEL_J = '[data-v2-geste-jour="imprimer"], [data-sj-imprimer]';
+      await j.pg.waitForSelector(SEL_J, { timeout: 30000 }).catch(() => {});
       await j.pg.waitForTimeout(1500);
-      const tj = await j.pg.evaluate(() => { const e = [...document.querySelectorAll('[data-sj-imprimer]')].find((x) => x.getClientRects().length); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; });
-      dit(nombreDe(tj) === 4 && /dont 1 retour/.test(tj || ''), `${nom} : C5 Ma journée dit le même nombre (« Imprimer les 4 bordereaux · dont 1 retour »)`, JSON.stringify(tj));
+      const tj = await j.pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); return e ? { t: e.innerText.replace(/\s+/g, ' ').trim(), n: e.getAttribute('data-v2-principal') || e.getAttribute('data-impr-total'), v2: e.hasAttribute('data-v2-geste-jour') } : null; }, SEL_J);
+      dit(!!tj && nombreDe(tj.t) === 4 && (tj.n == null || tj.n === '4'), `${nom} : C5 Ma journée dit le même nombre que Ventes (4 bordereaux)`, JSON.stringify(tj));
+      dit(!!tj && /dont 1 retour/.test(tj.t || ''), `${nom} : C5 Ma journée dit que l'un d'eux est un retour (« · dont 1 retour »)`, JSON.stringify(tj));
       await shot(j.pg, `${nom}-journee`);
       await j.ctx.close();
       {
