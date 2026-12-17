@@ -120,6 +120,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Lo stesso pulsante principale ovunque', 'Rotondo, con l’inchiostro del tema, su ogni schermata.'],
     de: ['Überall derselbe Hauptknopf', 'Rund, in der Farbe des Designs, auf jedem Bildschirm.'],
   },
+  'recap-pdf-periode': {
+    en: ['Your accounting summary as a PDF', 'Money, ⋯: a month, a quarter or a year.'],
+    es: ['Tu resumen contable en PDF', 'Dinero, ⋯: un mes, un trimestre o un año.'],
+    it: ['Il tuo riepilogo contabile in PDF', 'Soldi, ⋯: un mese, un trimestre o un anno.'],
+    de: ['Deine Buchhaltungsübersicht als PDF', 'Geld, ⋯: ein Monat, ein Quartal oder ein Jahr.'],
+  },
   'manque-nomme': {
     en: ['What is missing, said plainly', 'The known total, and below: 3 sales without an amount.'],
     es: ['Lo que falta, dicho claro', 'La suma conocida y, debajo: 3 ventas sin importe.'],

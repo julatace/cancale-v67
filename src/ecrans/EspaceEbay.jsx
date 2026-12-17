@@ -306,7 +306,16 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   const ecran = publier ? 'publier' : rub ? rub.cle : 'jour';
   const aides = relie === true && !baseKO ? aideAMontrer(reglages, ecran, pret) : [];
   const [bullesPretes, setBullesPretes] = React.useState(false);
-  React.useEffect(() => { setBullesPretes(false); if (!aides.length) return undefined; const t = setTimeout(() => setBullesPretes(true), 900); return () => clearTimeout(t); }, [ecran, aides.length]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (17 déc., clavier) Une bulle prend le focus (fenêtre modale) : elle n'arrive JAMAIS pendant que le clavier est posé sur un
+  // contrôle hors de l'écran (colonne de navigation, barre du haut, « Aller au contenu ») — sinon l'Entrée que l'utilisateur
+  // destinait à « Argent » partait dans la bulle (banc accessibilite-clavier K1). Elle attend que le focus soit libre.
+  React.useEffect(() => {
+    setBullesPretes(false); if (!aides.length) return undefined;
+    // Seul le focus du CLAVIER compte (`:focus-visible`) : un clic de souris sur « eBay » laisse le focus sur le bouton, la bulle vient.
+    const focusLibre = () => { const el = document.activeElement; if (!el || el === document.body || el === document.documentElement || (el.closest && el.closest('main'))) return true; try { return !el.matches(':focus-visible'); } catch (_) { return true; } };
+    let t = 0; const essayer = () => { if (focusLibre()) setBullesPretes(true); else t = setTimeout(essayer, 900); };
+    t = setTimeout(essayer, 900); return () => clearTimeout(t);
+  }, [ecran, aides.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   const bulles = aides.length && bullesPretes ? <BullesAide key={ecran} aides={aides} onFini={() => ecrire(marquerVue(reglages, ecran))}/> : null;
 
   let corps;
