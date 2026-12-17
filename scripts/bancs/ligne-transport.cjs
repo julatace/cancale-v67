@@ -10,7 +10,7 @@
 //         (`transporteurPdf` de SA ligne `email_bord_{tx}`) ; AUCUN point relais sur une vente ;
 //    T2 · Achats en route : chaque rangée porte sa ligne ; le point montré est celui du suivi de SA transaction
 //         (`harvest_{uid}_suivi_{tx}`.relaisNom), jamais celui d'une autre ; sans point relevé, rien (aucun « — ») ;
-//    T3 · Ventes et Achats : les quatre statuts sur UNE ligne (même haut, ordre gauche → droite), pilules de 44 au moins.
+//    T3 · Ventes et Achats : les statuts sur UNE ligne (même haut, ordre gauche → droite), 44 au moins (Ventes : le segmenté `n-seg-statut`, 17 déc.).
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -29,8 +29,11 @@ const cleTr = (n) => { const s = String(n || '').toLowerCase(); return /mondial/
 const txDe = (cle) => { const m = String(cle || '').match(/(\d{6,20})/g); return m ? m[m.length - 1] : ''; };
 
 const deroulerTout = async (pg) => pg.evaluate(async () => { for (let i = 0; i < 30; i++) { document.scrollingElement.scrollBy(0, 700); document.querySelectorAll('.vrm-main, .n-page').forEach((x) => { x.scrollTop += 700; }); await new Promise((r) => setTimeout(r, 100)); } });
-const pilules = (pg) => pg.evaluate(() => { const l = document.querySelector('.n-cases4.vq-une-ligne'); if (!l) return null;
-  return [...l.children].map((c) => { const r = c.getBoundingClientRect(); return { y: Math.round(r.top), x: Math.round(r.left + l.scrollLeft), h: Math.round(r.height) }; }); });
+const pilules = (pg, sel = '.n-cases4.vq-une-ligne') => pg.evaluate((sel) => { const l = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length); if (!l) return null;
+  const enfants = l.matches('.n-segmente') ? [...l.querySelectorAll('[role="radio"]')] : [...l.children];
+  return enfants.map((c) => { const r = c.getBoundingClientRect(); return { y: Math.round(r.top), x: Math.round(r.left + l.scrollLeft), h: Math.round(r.height) }; }); }, sel);
+// (17 déc., ventes-entete) Ventes : les statuts sont le segmenté partagé avec Annonces (`n-seg-statut`) — En cours · Terminées · Annulées.
+const SEL_VENTES = '.n-segmente.n-seg-statut';
 
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
@@ -49,9 +52,9 @@ const pilules = (pg) => pg.evaluate(() => { const l = document.querySelector('.n
       // ── Ventes
       await o.pg.goto(`${base}/?tab=ventes`, { waitUntil: 'domcontentloaded' }).catch(() => {});
       await P.pret(o.pg); await o.pg.waitForTimeout(2500);
-      const pv = await pilules(o.pg);
-      dire(!!pv && pv.length === 4 && new Set(pv.map((x) => x.y)).size === 1 && pv.every((x, i) => i === 0 || x.x > pv[i - 1].x) && pv.every((x) => x.h >= 44),
-        `${vue} · T3 Ventes : quatre statuts sur une ligne (${pv ? pv.map((x) => x.y + '/' + x.h).join(' ') : 'absente'})`);
+      const pv = await pilules(o.pg, SEL_VENTES);
+      dire(!!pv && pv.length >= 3 && new Set(pv.map((x) => x.y)).size === 1 && pv.every((x, i) => i === 0 || x.x > pv[i - 1].x) && pv.every((x) => x.h >= 44),
+        `${vue} · T3 Ventes : les statuts (segmenté partagé) sur une ligne (${pv ? pv.map((x) => x.y + '/' + x.h).join(' ') : 'absente'})`);
       if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `transport-ventes-${vue}.png`) }).catch(() => {}); }
       await deroulerTout(o.pg); await o.pg.waitForTimeout(600);
       const V = await o.pg.evaluate(() => [...document.querySelectorAll('[data-vn-rang], [data-vn-route]')].map((el) => { const t = el.querySelector('[data-vr-transport]');

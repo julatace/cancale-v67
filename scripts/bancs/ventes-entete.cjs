@@ -396,6 +396,8 @@ const TETE = () => {
     const nom = `${vue} barre de côté`;
     const { pg, ctx } = await B.ouvrir(nav, vue, base('deux'));
     try {
+      // Sa barre (Aujourd'hui · Annonces · Ventes · Vinted) : la barre de côté de l'ordinateur suit le même choix.
+      await pg.addInitScript(() => { try { localStorage.setItem('vrm_onglets_barre', JSON.stringify({ v: 1, barre: ['journee', 'paires', 'ventes', 'vinted'], rev: 1, at: new Date().toISOString() })); } catch (_) {} });
       await pg.addInitScript(OUTILS);
       await B.demarrer(pg, ICI, 'espace_vinted'); await pg.waitForTimeout(2500);
       const x = await pg.evaluate(() => { const { vis, logo } = window.__ve;
