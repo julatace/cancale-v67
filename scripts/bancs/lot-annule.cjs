@@ -11,6 +11,7 @@
 //   L3 la feuille « ⋯ » (téléphone) / le volet (ordinateur) porte « Vente annulée sur Vinted ? » ;
 //   L4 confirmée : la ligne d'indice part, la décision est rangée dans `main` (par transaction) ;
 //   L5 Aujourd'hui APRÈS : Imprimer N − 1, vendu − 150 €, plus d'avertissement ;
+//   L7 téléphone, 5 langues : la pilule « 1 vente peut-être annulée › » jamais coupée, à la marge gauche du chiffre ;
 //   L6 Mes comptes : « Ventes de vendeuse_b pas relues depuis 5 j » (l'autre compte, liste lue il y a 5 jours).
 //  Réglages : `BANC_PORT` (9791), `BANC_DIST`, `LARGEURS=390,1512`, `THEMES=sombre`, `SHOTS=<dossier>` (captures à REGARDER).
 // ════════════════════════════════════════════════════════════════════════════
@@ -83,6 +84,18 @@ async function ventes(o) {
     dit(av.avert === '1' && Number(av.imprimer) >= 2 && Number(av.vendu) > 0 && !av.debord, 'L2', `${T} Aujourd’hui avant : « Peut-être faux » sous le vendu, le lot compté`, JSON.stringify(av));
     await o.pg.evaluate(() => { const a = document.querySelector('[data-lan-avert]'); if (a) a.scrollIntoView({ block: 'center' }); });
     await capture(o.pg, `lot-annule-1-journee-avant-${W}-${theme}`);
+    // L7 (revue du coordinateur) la pilule n'est JAMAIS coupée et part de la marge du chiffre, dans les cinq langues (téléphone).
+    if (tel) for (const lg of ['fr', 'en', 'es', 'it', 'de']) {
+      await o.pg.evaluate((x) => { try { localStorage.setItem('vrm_langue', JSON.stringify(x)); } catch (_) {} }, lg);
+      await journee(o);
+      const m = await o.pg.evaluate(() => {
+        const a = document.querySelector('[data-lan-avert]'), t = a && a.querySelector('.n-v3-alerte-texte'), h = document.querySelector('[data-v4-vendu] .n-v4-lab');
+        return a && t && h ? { texte: t.textContent, sw: t.scrollWidth, cw: t.clientWidth, xa: Math.round(a.getBoundingClientRect().left), xh: Math.round(h.getBoundingClientRect().left) } : null;
+      });
+      dit(!!m && m.sw <= m.cw && Math.abs(m.xa - m.xh) <= 1, 'L7', `${T} [${lg}] la pilule entière (« ${m ? m.texte : '?'} ») et à la marge du chiffre`, JSON.stringify(m));
+      await capture(o.pg, `lot-annule-7-pilule-${lg}-${W}-${theme}`);
+    }
+    if (tel) { await o.pg.evaluate(() => { try { localStorage.setItem('vrm_langue', JSON.stringify('fr')); } catch (_) {} }); }
     const r = await ventes(o);
     dit(r.lot && r.indiceLot && r.autre && !r.indiceAutre, 'L1', `${T} la rangée du lot porte l’indice, l’autre vente (autre marque) non`, JSON.stringify(r));
     await o.pg.evaluate((tx) => { const x = document.querySelector(`[data-vn-rang="v:${tx}"]`); if (x) x.scrollIntoView({ block: 'center' }); }, TX);

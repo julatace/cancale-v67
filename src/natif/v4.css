@@ -668,3 +668,11 @@
 /* (13 déc.) À retirer : le logo du transporteur devant « Mondial Relay · 17 déc. » (AchatsV3.jsx `RangeeCode`). */
 .av3-sous-logo { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .av3-sous-logo > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* (17 déc., lot-annule — revue du coordinateur) « 1 vente peut-être annulée › » : une pilule COMPACTE, alignée sur la marge
+   du chiffre qu'elle commente (« 3 ventes » au-dessus), jamais centrée, jamais coupée (texte court, la phrase entière sous
+   « Pourquoi ? »). La ligne d'alerte v3 garde sa forme ; seules sa largeur et sa marge changent ici. */
+@layer vrm-v3 {
+  :root:root body .n-v3-alerte[data-lan-avert] { width: fit-content !important; max-width: 100% !important; margin: 6px 0 12px !important; }
+  :root:root body .n-v3-alerte[data-lan-avert] .n-v3-alerte-texte { flex: 0 1 auto !important; }
+}

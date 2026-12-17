@@ -16,9 +16,15 @@ export function AvertAnnulation({ mois = null, debut = null, fin = null, lieu = 
   const { avert } = useAnnulationsPub();
   const a = avertissementPour(avert, { mois, debut, fin });
   if (!a) return null;
-  const ligne = a.annulees && a.demandes ? tr('lan.avert.deux', { n: a.n }) : a.annulees ? tr('lan.avert.annulee', { n: a.annulees }) : tr('lan.avert.demande', { n: a.demandes });
+  // (17 déc., revue du coordinateur) À l'écran, la ligne COURTE (« 1 vente peut-être annulée › », jamais coupée au téléphone) ;
+  // la phrase entière (« Peut-être faux : 1 vente annulée non reliée ») ouvre « Pourquoi ? ».
+  const cle = a.annulees && a.demandes ? 'deux' : a.annulees ? 'annulee' : 'demande';
+  const n = cle === 'deux' ? a.n : cle === 'annulee' ? a.annulees : a.demandes;
+  const ligne = tr('lan.avert.' + cle, { n });
+  const longue = tr('lan.avert.' + cle + '.long', { n });
   return <AlerteFeuille texte={ligne} titre={tr('lan.avert.titre')}
     attrs={{ 'data-lan-avert': String(a.n), 'data-lan-avert-annulees': String(a.annulees), 'data-lan-avert-demandes': String(a.demandes), 'data-lan-avert-lieu': lieu || undefined }}>
+    <p data-lan-avert-longue=""><b>{longue}</b></p>
     <p>{tr('lan.avert.chiffre')}</p>
     {a.emails.map((e) => <div key={e.id} data-lan-avert-email={e.sorte}>
       <p><b>{e.sorte === 'annulee' ? tr('lan.email.annulee', { date: jourCourt(e.at) }) : tr('lan.email.demande', { date: jourCourt(e.at) })}</b>{e.article ? ' · ' + e.article : ' · ' + tr('lan.email.sansArticle')}</p>
