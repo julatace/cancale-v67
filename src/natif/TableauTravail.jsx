@@ -647,6 +647,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (24 nov., lot visuel-annonces) En grille d'inventaire, le squelette a la FORME des cartes (rien ne saute à l'arrivée).
   const corps = lignes === undefined ? (ordinateur && vue === 'grille' && carteGrille && carteCorps
       ? <GrilleInventaire items={undefined} attente={12} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}/>
+      : baseKOTT ? <p className="n-tt-pas-su" data-tt-pas-su="base"><b aria-hidden="true">—</b>{' '}{tr('ee.liste.pasLue')}</p>   /* (17 déc., audit F2) rien n'arrivera */
       : <Attente forme="rangees" n={6} vignette={ordinateur ? 0 : 56} titre/>)
     : lignes === null ? <Vide icone={ic('cloudOff', 40)} phrase={pasSu || tr('tableau.pasSu')} action={actionPasSu}/>
     : !affichees.length ? <Vide icone={ic(q || nStatuts ? 'search' : iconeVide, 40)} phrase={q || nStatuts ? (videRecherche || tr('tableau.videRecherche')) : (vide || tr('tableau.vide'))}

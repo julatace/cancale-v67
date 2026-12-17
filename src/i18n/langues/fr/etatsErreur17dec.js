@@ -9,4 +9,6 @@ export default {
   "ee.panne.quotaProprio": "Le quota de la base est atteint : recharger n’y change rien.",
   "ee.panne.ouvrirUsage": "Ouvrir Supabase › Usage",
   "ee.panne.quotaVendeur": "VRM est indisponible pour l’instant. Rien à faire de ton côté.",
+  "ee.liste.pasLue": "Liste pas lue pour l’instant (voir plus haut).",
+  "ee.delai.pasLu": "Délai de paiement : — · pas lu",
 };

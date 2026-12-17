@@ -9,4 +9,6 @@ export default {
   "ee.panne.quotaProprio": "La quota del database è raggiunta: ricaricare non serve.",
   "ee.panne.ouvrirUsage": "Apri Supabase › Usage",
   "ee.panne.quotaVendeur": "VRM non è disponibile per ora. Non devi fare nulla.",
+  "ee.liste.pasLue": "Elenco non letto per ora (vedi sopra).",
+  "ee.delai.pasLu": "Tempo di pagamento: — · non letto",
 };

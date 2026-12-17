@@ -9,4 +9,6 @@ export default {
   "ee.panne.quotaProprio": "Das Datenbank-Kontingent ist erreicht: Neuladen hilft nicht.",
   "ee.panne.ouvrirUsage": "Supabase › Usage öffnen",
   "ee.panne.quotaVendeur": "VRM ist vorerst nicht verfügbar. Du musst nichts tun.",
+  "ee.liste.pasLue": "Liste vorerst nicht gelesen (siehe oben).",
+  "ee.delai.pasLu": "Auszahlungsdauer: — · nicht gelesen",
 };

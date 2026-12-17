@@ -75,6 +75,7 @@ import { lireValeurStock } from '../coutVente.js';
 import { bornesPeriode as bornesPeriodeExport, raisonUrssaf } from '../exportComptable.js';
 import { CLE_JE_VENDS, lireReglageJeVends } from '../profilVendeur.js';
 import { valeurChiffre, raisonCourte, sansCompteSur, zeroSansCompte } from '../design/carteChiffres.js';
+import { useBaseKO } from '../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : « — », jamais « Lecture en cours… »
 import { questionsArgent } from '../argent.js';
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) le nouveau design, en essai
 import { useAucunCompte } from '../aucunCompte.js';   // (10 déc., bugs iPhone)
@@ -4102,6 +4103,9 @@ function AVenirVerre({ A }) {
     </section>
   );
 }
+// (17 déc., etats-erreur — audit F2) Base injoignable : une réponse « en lecture » (l'URSSAF, la prévision) ne viendra pas —
+// « — · pas lu », jamais une brique de chargement pour toujours sous le bloc de panne.
+const sousPanneQ = (Q, S) => (S && S.baseKO ? Q.map((q) => (q && q.valeur == null && !q.texte && q.raison === 'encours' ? { ...q, raison: 'pasSu', note: raisonCourte({ valeur: null, raison: 'pasSu' }) } : q)) : Q);
 function ArgentQuestions({ liveStats, onNav, allerVue }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const S = useSourcesCarte(liveStats || liveCoque);
@@ -4112,7 +4116,7 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
   const v = (id) => zeroSansCompte(sansCompteSur(valeurChiffre(id, { id, p: 'mois' }, S, sel, REGLES_CARTE), S), S);   // (17 déc.) aucun compte relié : un 0 pas su ⇒ « — » (audit F6)
   const mois = new Date().toLocaleDateString('fr-FR', { month: 'short' });   // « nov. » : le libellé tient sur une ligne au téléphone
   const moisLong = new Date().toLocaleDateString(localeCourante(), { month: 'long' });
-  const Q = questionsArgent({ vendu: v('vendu'), recu: v('recu'), benefice: v('benefice'), prevision: P, profil, raisonCourte, mois, dateCourte: dateArgentCourte });
+  const Q = sousPanneQ(questionsArgent({ vendu: v('vendu'), recu: v('recu'), benefice: v('benefice'), prevision: P, profil, raisonCourte, mois, dateCourte: dateArgentCourte }), S);
   const aller = (q) => {
     if (q.aller === 'stats') { if (onNav) onNav('dashboard'); return; }
     if (q.aller === 'declarer') { if (allerVue) allerVue('declarer'); try { window.scrollTo({ top: 0 }); } catch (_) {} return; }
@@ -4221,7 +4225,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   const v = (id) => zeroSansCompte(sansCompteSur(valeurChiffre(id, { id, p: 'mois' }, S, sel, REGLES_CARTE), S), S);   // (17 déc.) aucun compte relié : un 0 pas su ⇒ « — » (audit F6)
   const mois = new Date().toLocaleDateString('fr-FR', { month: 'short' });
   const moisLong = new Date().toLocaleDateString(localeCourante(), { month: 'long' });
-  const Q = questionsArgent({ vendu: v('vendu'), recu: v('recu'), benefice: v('benefice'), prevision: P, profil, raisonCourte, mois, dateCourte: dateArgentCourte });
+  const Q = sousPanneQ(questionsArgent({ vendu: v('vendu'), recu: v('recu'), benefice: v('benefice'), prevision: P, profil, raisonCourte, mois, dateCourte: dateArgentCourte }), S);
   const qR = Q.find((x) => x.id === 'recu'), qB = Q.find((x) => x.id === 'benefice'), qV = Q.find((x) => x.id === 'vendu');
   const somme = (x) => (Math.abs(Number(x)) < 1000 ? montant(x) : montant(x, { centimes: 'jamais' }));
   // La phrase de l'affiche : la note de la MÊME règle (le manque, les ventes à dater), sinon « au jour du versement ».
@@ -5145,12 +5149,15 @@ function RapportMoisCarte({ liveStats, compta, panelOff, accounts }) {
 function DelaiPaiementCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts }) {
   const { calc } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts });
   const ventesVcER = useVentesVestiaire();
+  const baseKOD = useBaseKO();
   const R = React.useMemo(() => {
     if (calc.etat !== 'lu') return calc.etat === 'passu' ? null : undefined;
     const venteVc = new Map((ventesVcER || []).filter((v) => v && v.id).map((v) => ['vestiaire:' + v.id, dateVenteVc(v) || null]));
     const dateVenteDe = (l) => (l.plateforme === 'Vinted' ? (Date.parse((l.o && l.o.date) || l.dateVente || '') || null) : l.plateforme === 'Vestiaire' ? venteVc.get(String(l.id)) || null : null);
     return delaisPaiement({ lignes: calc.decl.lignes, dateVenteDe });
   }, [calc, ventesVcER]);
+  // (17 déc., etats-erreur — audit F2) Base injoignable : rien n'arrivera — « — » et la raison, jamais « Lecture en cours… » pour toujours.
+  if (R === undefined && baseKOD) return <p className="vrm-compta-phrase" data-delai-etat="base" style={{ margin: 0 }}>{tr('ee.delai.pasLu')}</p>;
   if (R === undefined) return <p className="vrm-compta-phrase" data-delai-etat="encours" style={{ margin: 0 }}><span {...attrsAttente(true, 'valeur')}>{PAS_SU.enCours}</span></p>;
   if (R === null) return <EtatPanne quoi="Le délai de paiement" raison="Tes ventes n’ont pas pu être lues." compact />;
   if (!R.sites.length) return <p className="vrm-compta-phrase" data-delai-etat="vide" style={{ margin: 0 }}>{tr('compta.aucuneVenteRecue')}</p>;

@@ -162,9 +162,9 @@ const lireEcran = (pg) => pg.evaluate(() => {
   // (17 déc., etats-erreur) Ce que le bloc de panne COUVRE déjà (audit F4/F5) : une seconde ligne « pas pu être lus »,
   // « Données pas lues pour l'instant », « tes comptes Vinted » — en plus du bloc, c'est la panne dite deux fois.
   const enPlus = [...m.querySelectorAll('[data-retours-achat="passu"]')].filter(vis).map(() => 'retours d’achat pas lus')
-    .concat((texte.match(/Je n'ai pas pu lire tes comptes Vinted|Données pas lues pour l’instant|n['’]ont pas pu être lus/g) || []));
+    .concat((texte.match(/Je n'ai pas pu lire tes (comptes Vinted|données)|Données pas lues pour l’instant|n['’]ont pas pu être lus|: pas pu lire\./g) || []));
   // (17 déc., audit F2) L'attente : un squelette (`.n-os`, `[aria-busy=true]`) visible dans l'écran, hors du bloc de panne.
-  const enAttente = [...m.querySelectorAll('[aria-busy="true"], .n-os')].filter((x) => vis(x) && !x.closest('[data-base-injoignable]') && !x.closest('[inert], [aria-hidden="true"]'));
+  const enAttente = [...m.querySelectorAll('[aria-busy="true"], .n-os, .vrm-sq-barre, [data-chiffre-attente="valeur"]')].filter((x) => vis(x) && !x.closest('[data-base-injoignable]') && !x.closest('[inert], [aria-hidden="true"]'));
   const attente = enAttente.length;
   const attenteQui = [...new Set(enAttente.map((x) => { const p = x.closest('[class]:not(.n-os)'); return (p ? String(p.className).split(' ')[0] : '') + '>' + String(x.className || x.tagName).split(' ')[0]; }))].slice(0, 5).join(', ');
   const bloc = document.querySelector('[data-base-injoignable]');
@@ -217,7 +217,7 @@ const lireEcran = (pg) => pg.evaluate(() => {
         // (17 déc., etats-erreur — audit F4/F5) La panne dite UNE fois : sous le bloc, aucun message local de lecture ratée.
         if (e.bandeau && e.enPlus.length) noter({ ...base, ecran, sorte: 'panne dite deux fois (bloc + message local)', detail: [...new Set(e.enPlus)].join(' | ') }); else ok(`${mode}/${taille}/${ecran} : panne dite une fois`);
         // (audit F2) Ventes et Argent : plus aucun squelette quand rien n'arrivera (« — » et la raison).
-        if (['ventes', 'compta'].includes(ecran)) { if (e.attente) noter({ ...base, ecran, sorte: 'squelette pour toujours sous une panne', detail: e.attente + ' élément(s) en attente : ' + e.attenteQui }); else ok(`${mode}/${taille}/${ecran} : aucune attente sans fin`); }
+        if (['ventes', 'compta', 'achats', 'messages', 'annonces'].includes(ecran)) { if (e.attente) noter({ ...base, ecran, sorte: 'squelette pour toujours sous une panne', detail: e.attente + ' élément(s) en attente : ' + e.attenteQui }); else ok(`${mode}/${taille}/${ecran} : aucune attente sans fin`); }
         // (audit F7) La bonne cause : 429 ⇒ « ça reprend seul à HH:MM » sans « Recharger » ; quota ⇒ jamais « vérifie ta connexion ».
         if (mode === 'p429') { if (e.cause !== 'trop' || !e.reprise || e.recharger || /Vérifie ta connexion/.test(e.texteBloc)) noter({ ...base, ecran, sorte: '429 dit comme une coupure réseau', detail: e.cause + ' · ' + e.texteBloc }); else ok(`p429/${taille}/${ecran} : « ça reprend seul à … »`); }
         if (mode === 'quota') { if (e.cause !== 'quota' || /Vérifie ta connexion/.test(e.texteBloc)) noter({ ...base, ecran, sorte: 'quota dit comme une coupure réseau', detail: e.cause + ' · ' + e.texteBloc }); else ok(`quota/${taille}/${ecran} : la vraie cause`); }
