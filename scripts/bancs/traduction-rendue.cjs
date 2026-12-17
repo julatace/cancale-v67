@@ -14,14 +14,15 @@
 //      des valeurs françaises absents des valeurs de la langue cible et de l'anglais) ;
 //    · les DONNÉES inventées de la base (titres, pseudos, états Vinted, objets d'e-mails) sont écartées.
 //  Le compte de textes français distincts, écran par écran, ne peut que BAISSER : plafonds dans
-//  `scripts/bancs/traduction-rendue.json` (un écran qui monte ⇒ rouge ; `TRAD_RELEVER=1` réécrit les plafonds au
-//  niveau mesuré, à faire seulement quand un lot fait BAISSER le compte). Un écran pas joignable est dit, jamais
+//  `scripts/traduction-rendue-plafonds.json` (un écran qui monte ⇒ rouge ; `TRAD_RELEVER=1` réécrit les plafonds :
+//  chaque écran garde le PLUS PETIT de l'ancien plafond et de la mesure — le cliquet ne fait que descendre ; un écran sans
+//  plafond vaut 0). Un écran pas joignable est dit, jamais
 //  compté vert.
 //
 //  Réglages : `LANGUES=en,es,it,de` · `LARGEURS=390` (1512 : les écrans marqués `ordi`) · `ECRANS=journee,param*` ·
 //  `SOUSPAGES=non` · `SHOTS=<dossier>` (une capture par écran, à REGARDER) · `BANC_DIST=<dist>` (juger un autre arbre :
 //  celui d'avant doit être ROUGE) · `TRAD_DETAIL=n` (exemples par écran) · `TRAD_JSON=<fichier>` (les textes relevés).
-//  Mutation : `MUTATION=titre` remet « Achats » en dur dans le titre de l'écran Achats (hors barre latérale) ⇒ rouge.
+//  Mutation : `MUTATION=titre` pose un titre « Achats » en français dans l'écran ⇒ rouge.
 //  Base INVENTÉE (dépôt public) : la base légère de design-passe (3 comptes, ~40 annonces). Garde réseau : rien ne sort.
 //  `BANC_DESIGN_V2=defaut` est posé ici (le DOM d'aujourd'hui, pas celui d'avant le 17 nov.).
 // ════════════════════════════════════════════════════════════════════════════
@@ -42,7 +43,7 @@ const SHOTS = process.env.SHOTS || '';
 const DETAIL = Number(process.env.TRAD_DETAIL || 4);
 const MUT = process.env.MUTATION || '';
 const RELEVER = process.env.TRAD_RELEVER === '1';
-const PLAFONDS_F = path.join(__dirname, 'traduction-rendue.json');
+const PLAFONDS_F = path.join(__dirname, '..', 'traduction-rendue-plafonds.json');   // hors de scripts/bancs/ (aucun .json n'y est commité : audit-bancs)
 const RACINE = path.join(__dirname, '..', '..');
 
 const ECRANS = [
@@ -79,6 +80,10 @@ async function preparer() {
     const exacts = new Set(); const gabarits = [];
     const motsCible = new Set();
     for (const v of Object.values(d)) for (const s of valeurs(v)) for (const m of mots(s)) motsCible.add(m);
+    // les mots que la langue cible emploie VRAIMENT (5 fois au moins dans ses valeurs : « mails » en espagnol, pas « achats »
+    // cité deux fois comme nom d'écran français)
+    const freq = new Map(); for (const v of Object.values(d)) for (const s of valeurs(v)) for (const m of mots(s)) freq.set(m, (freq.get(m) || 0) + 1);
+    const motsLangue = new Set([...freq].filter(([, n]) => n >= 5).map(([m]) => m));
     for (const v of Object.values(en)) for (const s of valeurs(v)) for (const m of mots(s)) motsCible.add(m);
     const motsFr = new Map();
     for (const [k, v] of Object.entries(fr)) {
@@ -97,17 +102,25 @@ async function preparer() {
     // Ce que la langue cible écrit elle-même (« Messages · 9 » est aussi de l'anglais) : jamais compté français.
     const cibleExacts = new Set(), cibleGabarits = [];
     for (const v of Object.values(d)) for (const s of valeurs(v)) { const n = norm(s); if (/\{\w+\}/.test(n)) { const m = n.split(/\{\w+\}/); if (m.join('').replace(/[^a-zà-ÿ]/gi, '').length >= 3) cibleGabarits.push(new RegExp('^' + m.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.{1,40}?') + '$', 'i')); } else cibleExacts.add(n); }
-    par[l] = { exacts, gabarits, lexique, cibleExacts, cibleGabarits };
+    par[l] = { exacts, gabarits, lexique, cibleExacts, cibleGabarits, motsLangue };
   }
   return par;
 }
-const NOMS_LANGUES = new Set(['Français', 'English', 'Español', 'Italiano', 'Deutsch']);
+// LA LISTE BLANCHE : ce qui reste en français À DESSEIN, chacun avec sa raison. Rien d'autre n'est écarté (les données
+// inventées de la base mises à part). Un texte ajouté ici se justifie : nom propre, texte légal, nom d'une langue.
+const LISTE_BLANCHE = {
+  'Français': 'le sélecteur de langue nomme chaque langue DANS sa langue (pour qui ne lit pas la langue courante)',
+  'English': 'idem', 'Español': 'idem', 'Italiano': 'idem', 'Deutsch': 'idem',
+};
+const NOMS_LANGUES = new Set(Object.keys(LISTE_BLANCHE));
 function francais(texte, D, donnees) {
   const n = norm(texte);
   if (n.length < 3 || !/[a-zà-ÿ]{3}/i.test(n)) return false;
   if (donnees.has(n) || donnees.has(n.toLowerCase())) return false;
-  if (NOMS_LANGUES.has(n)) return false;   // le sélecteur de langue nomme chaque langue DANS sa langue
+  if (NOMS_LANGUES.has(n)) return false;   // LISTE_BLANCHE (raison écrite à côté de chaque texte)
   if (D.cibleExacts.has(n)) return false;
+  // un texte dont chaque mot est un mot que la langue cible écrit elle-même (« e-mails » en espagnol) n'est pas du français
+  { const ms = mots(n); if (ms.length && ms.length <= 3 && ms.every((m) => D.motsLangue.has(m))) return false; }
   if (D.exacts.has(n)) return true;
   const court = n.length <= 160;
   // un gabarit dont les mots fixes sont tous des mots des DONNÉES (« {titre} taille {taille} ») ne juge rien
@@ -136,6 +149,11 @@ function textesDonnees(b) {
 }
 
 // ── Dans la page ─────────────────────────────────────────────────────────────
+// MUTATION=titre : un titre français (« Achats », le défaut de S1-1) posé dans l'écran, juste avant la lecture ⇒ rouge.
+function muterTitre() {
+  const h = document.createElement('h2'); h.textContent = 'Achats'; h.setAttribute('data-banc-mutation', '');
+  (document.querySelector('.vrm-main') || document.body).prepend(h);
+}
 function collecter() {
   const out = new Set();
   const vis = (e) => { if (!e || !e.getClientRects().length) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05; };
@@ -182,7 +200,9 @@ const voulu = (id) => !VOULUS.length || VOULUS.some((v) => (v.endsWith('*') ? id
 
 (async () => {
   const D = await preparer();
-  const plafonds = (() => { try { return JSON.parse(fs.readFileSync(PLAFONDS_F, 'utf8')); } catch (_) { return {}; } })();
+  // Sans le fichier des plafonds, le banc est ROUGE (jamais un vert faute de mesure) ; un écran sans plafond vaut 0 (le cliquet tend vers 0).
+  const plafonds = (() => { try { return JSON.parse(fs.readFileSync(PLAFONDS_F, 'utf8')); } catch (_) { return null; } })();
+  if (!plafonds && !RELEVER) { console.log('❌ ' + path.relative(RACINE, PLAFONDS_F) + ' illisible : aucun plafond, rien n\'est jugé'); process.exit(1); }
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   const mesures = {}; const releves = {};
@@ -197,7 +217,6 @@ const voulu = (id) => !VOULUS.length || VOULUS.some((v) => (v.endsWith('*') ? id
       await o.pg.evaluate(() => { try { sessionStorage.setItem('banc_defaut_v2', '1'); localStorage.removeItem('vrm_design_v2'); localStorage.removeItem('vrm_style'); } catch (_) {} });
       await o.pg.goto(`http://localhost:${P.PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
       await P.pret(o.pg);
-      if (MUT === 'titre') await o.pg.evaluate(() => { const re = /^(Purchases|Compras|Acquisti|Einkäufe)$/; setInterval(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (re.test(n.nodeValue.trim()) && n.parentElement && !n.parentElement.closest('nav, aside, [role="navigation"], .n-laterale, .n-onglets')) n.nodeValue = 'Achats'; }, 100); });
     };
     await ouvrir();
     let ecrans = ECRANS.filter((e) => (tel || e.ordi));
@@ -208,14 +227,14 @@ const voulu = (id) => !VOULUS.length || VOULUS.some((v) => (v.endsWith('*') ? id
       // Un écran figé (une page tuée faute de mémoire) ne fige pas le banc : passé 60 s, « pas joignable », page rouverte.
       const delai = (p) => { let t; return Promise.race([p, new Promise((r) => { t = setTimeout(() => r(null), 60000); })]).finally(() => clearTimeout(t)); };
       let lu = null;
-      try { lu = await delai((async () => { if (!(await jouer(o, e.etapes))) return null; return { lang: await o.pg.evaluate(() => document.documentElement.lang).catch(() => ''), textes: await o.pg.evaluate(collecter).catch(() => []) }; })()); } catch (_) { lu = null; }
+      try { lu = await delai((async () => { if (!(await jouer(o, e.etapes))) return null; return { lang: await o.pg.evaluate(() => document.documentElement.lang).catch(() => ''), textes: await (MUT === 'titre' ? o.pg.evaluate(muterTitre).catch(() => {}) : Promise.resolve()).then(() => o.pg.evaluate(collecter)).catch(() => []) }; })()); } catch (_) { lu = null; }
       if (!lu) { console.log(`   ${cle} ${e.id} : pas joignable (dit, pas compté)`); await ouvrir(); continue; }
       const { lang, textes } = lu;
       const fr = [...new Set(textes.filter((t) => francais(t, D[l], donnees)).map(norm))];
       mesures[cle][e.id] = fr.length; releves[cle][e.id] = fr;
-      const pl = plafonds[cle] && plafonds[cle][e.id];
-      const bon = lang === l && (pl == null ? true : fr.length <= pl);
-      console.log(`${bon ? '✅' : '❌'} ${cle} ${e.id} — ${fr.length} texte(s) français${pl != null ? ` (plafond ${pl})` : ' (pas de plafond)'}${lang !== l ? ` · <html lang="${lang}">` : ''}${fr.length ? ' : « ' + fr.slice(0, DETAIL).join(' » · « ').slice(0, 400) + ' »' : ''}`);
+      const pl = plafonds && plafonds[cle] && plafonds[cle][e.id] != null ? plafonds[cle][e.id] : 0;
+      const bon = lang === l && fr.length <= pl;
+      console.log(`${bon ? '✅' : '❌'} ${cle} ${e.id} — ${fr.length} texte(s) français${pl != null ? ` (plafond ${pl})` : ''}${lang !== l ? ` · <html lang="${lang}">` : ''}${fr.length ? ' : « ' + fr.slice(0, DETAIL).join(' » · « ').slice(0, 400) + ' »' : ''}`);
       if (!RELEVER) { if (bon) ok++; else ko++; }
       if (SHOTS) { const dos = path.join(SHOTS, cle); fs.mkdirSync(dos, { recursive: true }); await o.pg.screenshot({ path: path.join(dos, e.id + '.jpg'), type: 'jpeg', quality: 70 }).catch(() => {}); }
     }
@@ -227,8 +246,10 @@ const voulu = (id) => !VOULUS.length || VOULUS.some((v) => (v.endsWith('*') ? id
   for (const c of Object.keys(mesures)) console.log(`  ${c} : ${total(c)} sur ${Object.keys(mesures[c]).length} écrans`);
   if (process.env.TRAD_JSON) fs.writeFileSync(process.env.TRAD_JSON, JSON.stringify({ mesures, releves }, null, 1));
   if (RELEVER) {
-    for (const c of Object.keys(mesures)) plafonds[c] = { ...(plafonds[c] || {}), ...mesures[c] };
-    fs.writeFileSync(PLAFONDS_F, JSON.stringify(plafonds, null, 1) + '\n');
+    // Le cliquet ne fait que DESCENDRE : un écran garde le plus petit des deux (TRAD_FORCER=1 pour vouloir monter, dit dans le commit).
+    const P0 = plafonds || {}; const force = process.env.TRAD_FORCER === '1';
+    for (const c of Object.keys(mesures)) { P0[c] = { ...(P0[c] || {}) }; for (const [id, n] of Object.entries(mesures[c])) P0[c][id] = force || P0[c][id] == null ? n : Math.min(P0[c][id], n); }
+    fs.writeFileSync(PLAFONDS_F, JSON.stringify(P0, null, 1) + '\n');
     console.log('plafonds réécrits : ' + path.relative(RACINE, PLAFONDS_F));
     process.exit(0);
   }
