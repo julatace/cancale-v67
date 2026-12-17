@@ -52,6 +52,24 @@ const coupe = (t) => { const m = /^(.*?)[\s  ]*€$/.exec(String(t)); return 
 // d'écran (CLAUDE.md §5 : un total incomplet DIT qu'il est incomplet — le signe le dit, sans couper le chiffre à 390 px).
 export const auMoinsCourt = (texte) => <><span aria-hidden="true">{'≥ '}</span><span className="n-lu-seul">{tr('journee.moins') + ' '}</span>{texte}</>;
 // « il y a 3 h » dans la langue (Intl) ; pas de date ⇒ rien.
+
+// (17 déc., etats-erreur) « Bien démarrer » (`haut`) DESSINE-t-il quelque chose ? Un fragment peut ne rien rendre (liste
+// fermée par sa croix, rien à reprendre) : mesuré dans le DOM, relu quand son contenu change. `vide` = rien de dessiné.
+function AvecHaut({ haut, rendre }) {
+  const ref = React.useRef(null);
+  const [vide, setVide] = React.useState(!haut);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) { setVide(true); return undefined; }
+    const voir = () => setVide(!(el.textContent || '').trim());   // un bloc vide (une enveloppe sans texte) ne compte pas
+    voir();
+    if (typeof MutationObserver === 'undefined') return undefined;
+    const obs = new MutationObserver(voir); obs.observe(el, { childList: true, subtree: true, characterData: true });
+    return () => obs.disconnect();
+  }, [haut]);
+  return rendre(haut ? <div ref={ref} data-v4-haut="" style={{ display: 'contents' }}>{haut}</div> : null, !haut || vide);
+}
+
 export function ilYaCourt(ts, maintenant = Date.now()) {
   if (!Number.isFinite(Number(ts))) return '';
   const min = Math.max(0, Math.round((maintenant - Number(ts)) / 60000));
@@ -849,11 +867,13 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     return (
       <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v4-sans-compte': '' }}>
         <div className="n-v4-journee">
-          {haut || null}
           {/* (12 déc., premier-contact — revue) Avec « Bien démarrer » au-dessus, le titre et la ligne de l'état vide redisaient
-              « Relie ton premier compte » : il ne reste que LE plein. Sans la liste (fermée par sa croix), l'état vide entier. */}
-          <VideV4 titre={haut ? null : tr('v4.vide.compte.titre')} ligne={haut ? '' : tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
-            onClick={onNav ? () => onNav('vintedaccounts') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
+              « Relie ton premier compte » : il ne reste que LE plein. Sans la liste (fermée par sa croix), l'état vide entier.
+              (17 déc., etats-erreur) « Sans la liste » se MESURE : `haut` est toujours un fragment, même quand rien n'y est dessiné
+              (liste fermée, rien à reprendre) — il ne restait alors qu'un bouton seul, sans phrase (banc etats-vides V, 390). */}
+          <AvecHaut haut={haut} rendre={(bloc, vide) => <>{bloc}
+            <VideV4 titre={vide ? tr('v4.vide.compte.titre') : null} ligne={vide ? tr('v4.vide.compte.ligne') : ''} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
+              onClick={onNav ? () => onNav('vintedaccounts') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/></>}/>
         </div>
       </Page>
     );
@@ -970,11 +990,11 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         {/* (12 déc., revue) Ni « Aucun compte relié » (la liste le dit), ni « Mis à jour à l'instant » (rien n'est lu). */}
         <header className="n-tb-tete"><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1><span className="n-tb-date">{dateLongue()}</span></div>{React.isValidElement(teteDroite) ? React.cloneElement(teteDroite, { sansCompte: true }) : teteDroite}</header>
         <Colonnes className="n-colonnes-tb">
-          {haut ? <Colonne pleine>{haut}</Colonne> : null}
+          <AvecHaut haut={haut} rendre={(bloc, vide) => <>{haut ? <Colonne pleine>{bloc}</Colonne> : null}
           <Colonne pleine>
-            <VideV4 titre={haut ? null : tr('v4.vide.compte.titre')} ligne={haut ? '' : tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
+            <VideV4 titre={vide ? tr('v4.vide.compte.titre') : null} ligne={vide ? tr('v4.vide.compte.ligne') : ''} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
               onClick={onNav ? () => onNav('vintedaccounts') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
-          </Colonne>
+          </Colonne></>}/>
         </Colonnes>
       </Page>
     );

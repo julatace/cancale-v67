@@ -206,7 +206,10 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       // nettes — c'est tout l'extrait. Avant : floutée en entier (« En cours · 3 », les 3 ventes floutées). On compte, sur le
       // rendu, les listes déclarées dont les lignes visibles sont TOUTES floutées alors qu'elles sont 3 ou moins.
       const floutee = (e) => e.hasAttribute('data-apercu-floute') || !!(e.parentElement && e.parentElement.closest('[data-apercu-floute]'));
-      const courtes = [...r.querySelectorAll('ul, ol, tbody, [role="list"], .n-groupe-carte')].filter((e) => e.children.length >= 1 && e.children.length <= 3 && (e.innerText || '').trim().length > 0 && !e.querySelector('ul, ol, [role="list"]'));
+      // Une liste courte DANS une ligne déjà floutée d'une liste plus longue (la 4e carte d'une rangée de 6, et sa légende) est
+      // floutée à bon droit : elle fait partie de ce qui dépasse l'extrait. Seules comptent les autres.
+      const dansLigneFloutee = (e) => { const f = e.parentElement && e.parentElement.closest('[data-apercu-floute]'); return !!(f && f.parentElement && f.parentElement.hasAttribute('data-apercu-liste')); };
+      const courtes = [...r.querySelectorAll('ul, ol, tbody, [role="list"], .n-groupe-carte')].filter((e) => e.children.length >= 1 && e.children.length <= 3 && (e.innerText || '').trim().length > 0 && !e.querySelector('ul, ol, [role="list"]') && !dansLigneFloutee(e));
       const nette = (c) => !floutee(c) && !c.querySelector('[data-apercu-floute]');   // la ligne ET tout son contenu lisibles
       const courtesFloutees = courtes.filter((e) => [...e.children].every((c) => !nette(c))).map((e) => (e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 50));
       const courtesNettes = courtes.filter((e) => [...e.children].every(nette)).length;
@@ -254,7 +257,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         let clicRefuse = '';
         if (nb) await b.click({ timeout: 3000 }).catch((x) => { clicRefuse = String(x).split('\n')[0].slice(0, 120); });
         await pg.waitForTimeout(700);
-        const apres = await pg.evaluate(() => ({ signe: (document.querySelector('[data-carte-apercu]') || {}).getAttribute ? document.querySelector('[data-carte-apercu]').getAttribute('data-signe') : null, feuille: !!document.querySelector('[role="dialog"]:not([data-carte-apercu])') }));
+        const apres = await pg.evaluate(() => ({ signe: (document.querySelector('[data-carte-apercu]') || {}).getAttribute ? document.querySelector('[data-carte-apercu]').getAttribute('data-signe') : null, feuille: [...document.querySelectorAll('[role="dialog"]:not([data-carte-apercu])')].some((d) => d.getClientRects().length > 0 && !d.closest('[hidden]')) }));   // (17 déc.) une feuille VISIBLE : celle du « ⋯ » reste montée, cachée (hidden)
         dit(nb > 0 && !clicRefuse && apres.signe && !apres.feuille && pg.url() === avant.url, '  aucune action : un bouton net de l’écran ne fait rien d’autre que montrer la carte', JSON.stringify({ boutons: nb, clicRefuse, ...apres }));
         // Les actions de la ligne de titre (« Tout imprimer », « Publier »…), où qu'elles soient rendues.
         const actions = pg.locator('.vrm-main button:visible', { hasText: /imprimer|publier|répondre|exporter|scanner|générer/i });
@@ -263,7 +266,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         for (let i = 0; i < Math.min(na, 4); i++) {
           const t = (await actions.nth(i).innerText().catch(() => '')).trim();
           await actions.nth(i).click({ timeout: 2000 }).catch(() => {}); await pg.waitForTimeout(400);
-          if (await pg.evaluate(() => !!document.querySelector('[role="dialog"]:not([data-carte-apercu]), .vrm-sheet, [data-feuille]'))) { fuite = t; break; }
+          if (await pg.evaluate(() => [...document.querySelectorAll('[role="dialog"]:not([data-carte-apercu]), .vrm-sheet, [data-feuille]')].some((d) => d.getClientRects().length > 0 && !d.closest('[hidden]')))) { fuite = t; break; }
         }
         dit(!fuite, `  aucune action de la ligne de titre ne s’ouvre (${na} essayée(s))`, fuite);
         // Aucune écriture : celles que l'app tente sont refusées AVANT le réseau.

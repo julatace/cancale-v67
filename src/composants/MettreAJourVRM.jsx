@@ -27,8 +27,20 @@ export default function MettreAJourVRM({ pleinEcran = false, err = null }) {
     etatVersions().then((e) => { if (vivant && e) setEtat(e); }, () => {});
     return () => { vivant = false; };
   }, [porte]);
-  const horsLigne = typeof navigator !== 'undefined' && navigator.onLine === false;
-  const m = messageMaj(etat, horsLigne);
+  // (17 déc., etats-erreur — audit F13) Le réseau SUIVI : « Pas de connexion » tant qu'il est coupé ; revenu, la version est
+  // relue et la carte dit ce qui est vrai (« cet écran ne s'est pas chargé · Recharger », ou une nouvelle version) — avant, la
+  // phrase du hors-ligne restait affichée après le retour du réseau (banc etats-vides H, « retour en ligne »).
+  const [horsLigne, setHorsLigne] = React.useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
+  React.useEffect(() => {
+    const maj = () => {
+      const h = typeof navigator !== 'undefined' && navigator.onLine === false;
+      setHorsLigne(h);
+      if (!h) etatVersions().then((e) => setEtat(e && e !== 'horsligne' ? e : null), () => setEtat(null));
+    };
+    window.addEventListener('online', maj); window.addEventListener('offline', maj);
+    return () => { window.removeEventListener('online', maj); window.removeEventListener('offline', maj); };
+  }, []);
+  const m = messageMaj(!horsLigne && etat === 'horsligne' ? null : etat, horsLigne);
   const go = () => { setEnCours(true); rechargerVersNouvelle({ raison: 'bouton', force: true }).then((ok) => { if (!ok) setEnCours(false); }); };
   const carte = (
     <div role="alert" data-mettre-a-jour-vrm={m.etat} style={{ maxWidth: 420, width: '100%', margin: '0 auto', boxSizing: 'border-box', padding: '22px 20px',
