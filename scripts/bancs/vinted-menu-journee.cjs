@@ -22,6 +22,7 @@ require('./_porte-banc.cjs');
 //    J4 rien à retirer : « Retraits à jour » est UNE ligne discrète (coche + texte), pas une carte : fond transparent,
 //       ≤ 40 px de haut, une icône dedans (revue 2 : une carte pleine largeur pour « rien à faire » pesait trop) ;
 //    J5 (1512) la barre « 1 alerte » a la largeur de la colonne du contenu (même bord gauche, même bord droit) ;
+//    J7 la courbe : chaque lettre de jour sous SON point (±4 px) ; J8 un CA « — » dit pourquoi, un 0 lu s’écrit 0 ;
 //    J6 (1512) colonne de droite sans bande vide : le titre « Dernières ventes » commence ≤ 32 px sous les cases du
 //       porte-monnaie (revue 2 : la colonne étirée laissait un grand vide entre les cases et les photos).
 //  `BANC_DIST=…` (avant/après), `LARGEURS=390,1512`, `SHOTS=<dossier>` (captures « comme Julien »).
@@ -146,6 +147,25 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
         dire(!!a.barre && bordG != null && bordD != null && Math.abs(a.barre.l - bordG) <= 2 && Math.abs(a.barre.r - bordD) <= 2, `${v} · J5 la barre d'alerte a les bords de la colonne du contenu`, { barre: a.barre, gauche: bordG, droite: bordD });
         dire(a.deuxCol && a.duoD != null && a.labD != null && a.labD - a.duoD >= 0 && a.labD - a.duoD <= 32, `${v} · J6 « Dernières ventes » juste sous les cases du porte-monnaie (≤ 32 px, pas de bande vide)`, { cases: a.duoD, titre: a.labD, ecart: a.labD != null && a.duoD != null ? a.labD - a.duoD : null });
       }
+      // J7 (revue 3) la courbe « Vendu cette semaine » : chaque lettre de jour centrée sous SON point (±4 px), les 7 jours ; le dernier
+      //    point lu est bien le bout du tracé (le repère dit la vérité du dessin) ; un jour pas su a un repère, jamais un point à 0.
+      // J8 (revue 3) le CA « — » de la case (pas su) dit POURQUOI sous lui ; un CA lu à 0 s'écrit 0, jamais « — ».
+      const c7 = await o.pg.evaluate(() => {
+        const fig = document.querySelector('[data-v4-journee] figure[data-v4-courbe]'); if (!fig) return null;
+        const cx = (e) => { const q = e.getBoundingClientRect(); return Math.round((q.left + q.width / 2) * 10) / 10; };
+        const jours = [...fig.querySelectorAll('[data-v4-jour]')].map(cx), pts = [...fig.querySelectorAll('[data-v4-point]')];
+        const px = pts.map(cx), etats = pts.map((e) => e.getAttribute('data-v4-point-etat'));
+        const svg = fig.querySelector('svg'), path = svg && svg.querySelector('path[fill="none"]');
+        let bout = null; if (path) { const n = (path.getAttribute('d').match(/-?[\d.]+,-?[\d.]+/g) || []).pop(); if (n) { const q = svg.getBoundingClientRect(); bout = Math.round((q.left + (parseFloat(n) / 346) * q.width) * 10) / 10; } }
+        let dernierLu = -1; etats.forEach((e, i) => { if (e === 'lu') dernierLu = i; });
+        const ca = document.querySelector('[data-v4-journee] [data-v4-ind-cle="ca"]');
+        return { jours, px, etats, bout, xDernierLu: dernierLu >= 0 ? px[dernierLu] : null, valeurs: fig.getAttribute('data-v4-courbe'),
+          ca: ca ? { etat: ca.getAttribute('data-v4-ind-etat'), v: ca.getAttribute('data-v4-ind-v'), txt: (ca.querySelector('.n-v4-ind-v') || {}).textContent, sous: ((ca.querySelector('.n-v4-ind-s') || {}).textContent || '').replace(/\u00a0/g, ' ').trim() } : null };
+      });
+      dire(!!c7 && c7.jours.length === 7 && c7.px.length === 7 && c7.jours.every((xj, i) => Math.abs(xj - c7.px[i]) <= 4) && c7.bout != null && c7.xDernierLu != null && Math.abs(c7.bout - c7.xDernierLu) <= 4,
+        `${v} · J7 chaque lettre de la courbe sous SON point (±4 px), 7 jours, le dernier point lu au bout du tracé`, c7 && { jours: c7.jours, points: c7.px, etats: c7.etats, bout: c7.bout, valeurs: c7.valeurs });
+      const ca = c7 && c7.ca;
+      dire(!!ca && (ca.etat !== 'passu' || ca.sous.length > 0) && !(ca.v === '0' && ca.txt === '—'), `${v} · J8 CA « — » dit pourquoi dessous ; un 0 lu s'écrit 0`, ca);
       await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o, `${W}-sombre-aujourdhui`);
       await o.pg.evaluate((y) => window.scrollTo(0, y), tel ? 1100 : 700); await o.pg.waitForTimeout(500); await cap(o, `${W}-sombre-aujourdhui-bas`);
       if (o.erreurs.length) dire(false, `${v} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);

@@ -101,8 +101,14 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null }) {
       </svg>
       <EmplacementValeur valeur={tVal} date={tDate}/>
       {tj ? <span className="n-v4-touche-trait" aria-hidden="true" style={{ left: (x(ti) / W) * 100 + '%' }}>{vals[ti] != null ? <i style={{ top: y(vals[ti]) + 'px' }}/> : null}</span> : null}
+      {/* (17 déc., revue) Chaque jour a SA place, sous SON point : un repère par jour à x(i) ; un jour pas su (`null`, p. ex.
+          aujourd'hui quand des comptes manquent) n'est jamais tracé à 0 (§5) — un petit trait sur la ligne de base dit « pas su »,
+          sous sa lettre, au lieu d'une lettre seule au bout de la courbe. */}
+      {L.map((j, i) => <span key={'p' + (j ? j.de : i)} className={cx('n-v4-point', vals[i] == null && 'is-passu')} aria-hidden="true" data-v4-point={i} data-v4-point-etat={vals[i] == null ? 'passu' : 'lu'}
+        style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: ((vals[i] == null ? bas : y(vals[i])) / H) * 90 + 'px' }}/>)}
       <div className="n-v4-jours" aria-hidden="true">
-        {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={j ? 'j' + j.de : 'case' + i} className={i === T.length - 1 ? 'on' : undefined}>{j ? jourLettre(j) : ' '}</span>)}
+        {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={j ? 'j' + j.de : 'case' + i} className={i === T.length - 1 ? 'on' : undefined} data-v4-jour={i}
+          style={{ left: (T.length > 1 ? (i / (T.length - 1)) * 100 : 0) + '%' }}>{j ? jourLettre(j) : ' '}</span>)}
       </div>
     </figure>
   );
