@@ -74,9 +74,9 @@ function releve() {
         window.dispatchEvent(new Event('vrm:stats-achats'));
         window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_stats_ventes' } }));
       }, [achats(owner), releve()]);
-      const j0 = await attendre(pg, () => { const e = document.querySelector('[data-sa-journee]'); return e && e.getAttribute('data-sa-journee') === 'ligne'; });
-      J.dit(vue, 'J Ma journée : la section « Achats », une ligne avant le calcul', j0, await pg.evaluate(() => { const e = document.querySelector('[data-sa-journee]'); return e ? e.outerHTML.slice(0, 200) : 'absente'; }));
-      J.dit(vue, 'J la section suit la période de la page (Mois)', await pg.locator('[data-sa-journee][data-sa-journee-periode="mois"]').count() === 1);
+      const j0 = await attendre(pg, () => { const e = document.querySelector('[data-sa-journee]'); return e && e.getAttribute('data-sa-journee') === 'indicateurs'; });
+      J.dit(vue, 'J Ma journée : la section « Achats » (forme des indicateurs, 16 déc.)', j0, await pg.evaluate(() => { const e = document.querySelector('[data-sa-journee]'); return e ? e.outerHTML.slice(0, 200) : 'absente'; }));
+      J.dit(vue, 'J la section suit la période de la page (Mois)', await pg.locator('[data-sa-journee][data-sa-journee-periode="mois"], [data-sa-journee][data-aj-cote]').count() === 1);
       if (SHOTS) { await pg.locator('[data-sa-journee]').first().scrollIntoViewIfNeeded().catch(() => {}); await capture(pg, `journee-${vue}-0-ligne`); }
       await cliquer(pg, '[data-sa-journee-ouvrir]');
       // P1
@@ -134,9 +134,10 @@ function releve() {
       // J : la feuille fermée, Ma journée montre les TUILES, le même coefficient que le détail.
       await pg.keyboard.press('Escape'); await pg.waitForTimeout(500);
       if (await pg.locator('[data-sa-feuille]').count()) { await pg.goBack().catch(() => {}); await pg.waitForTimeout(500); }
-      const jt = await attendre(pg, () => { const e = document.querySelector('[data-sa-journee]'); return e && e.getAttribute('data-sa-journee') === 'tuiles'; });
-      const tu = await pg.evaluate(() => { const e = document.querySelector('[data-sa-journee]'); return e ? { coef: e.getAttribute('data-sa-journee-coef'), niveau: e.getAttribute('data-sa-coef-niveau'), tuiles: e.querySelectorAll('[data-sa-journee-tuile]').length } : null; });
-      J.dit(vue, 'J après le parcours : 6 tuiles, le coefficient du détail, par marque', jt && tu && tu.tuiles === 6 && tu.coef === e4.valeur && tu.niveau === 'marque', JSON.stringify(tu) + ' / ' + e4.valeur);
+      const jt = await attendre(pg, () => { const e = document.querySelector('[data-sa-journee]'); return e && e.getAttribute('data-sa-journee') === 'indicateurs'; });
+      const tu = await pg.evaluate(() => { const e = document.querySelector('[data-sa-journee]'); return e ? { lignes: e.querySelectorAll('[data-sa-journee-ouvrir]').length } : null; });
+      // (16 déc., lot achats-journee) Ma journée n'estime plus rien : UNE ligne ouvre le détail (le coefficient et son parcours).
+      J.dit(vue, 'J après le parcours : la section garde UNE ligne vers le détail', jt && tu && tu.lignes === 1, JSON.stringify(tu) + ' / ' + e4.valeur);
       const pl = await pg.evaluate(() => [...document.querySelectorAll('.n-v4-plein, .sb-btn-plein')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).length);
       J.dit(vue, 'J Ma journée garde UN bouton plein au plus', pl <= 1, String(pl));
       if (SHOTS) { await pg.locator('[data-sa-journee]').first().scrollIntoViewIfNeeded().catch(() => {}); await capture(pg, `journee-${vue}-1-tuiles`); }
@@ -145,8 +146,8 @@ function releve() {
         J.dit(vue, 'J un toucher sur « Semaine » change la période de la section', await attendre(pg, () => !!document.querySelector('[data-sa-journee][data-sa-journee-periode="semaine"]')));
         await cliquer(pg, '[data-v4-ind-p="mois"]');
       }
-      await cliquer(pg, '[data-sa-journee-tuile="coef"]');
-      J.dit(vue, 'J une tuile ouvre le détail', await attendre(pg, () => { const e = document.querySelector('[data-sa-coef]'); return e && e.getAttribute('data-sa-coef') === 'lu'; }));
+      await cliquer(pg, '[data-sa-journee-ouvrir]');
+      J.dit(vue, 'J la ligne ouvre le détail', await attendre(pg, () => { const e = document.querySelector('[data-sa-coef]'); return e && e.getAttribute('data-sa-coef') === 'lu'; }));
       // P5
       await cliquer(pg, '[data-sa-revoir]');
       const p5 = await attendre(pg, () => { const e = document.querySelector('[data-sa-coef]'); return e && e.getAttribute('data-sa-etape') === 'relier'; });

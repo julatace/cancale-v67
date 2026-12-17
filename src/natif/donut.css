@@ -1,0 +1,32 @@
+/* (16 déc., lot achats-journee) L'anneau partagé : les marches de l'ardoise, du plus foncé (la plus grosse part) au plus clair ;
+   « Autres » et « non renseignée » en gris neutre. Le trait entre deux parts est le fond de la carte (2 px). */
+:root { --n-donut-1: #2E3A47; --n-donut-2: #4F6072; --n-donut-3: #73859A; --n-donut-4: #9AAABB; --n-donut-5: #C3CEDA; --n-donut-n: #B9BBC0; --n-donut-fond: transparent; }
+:root[data-theme="dark"] { --n-donut-1: #E6ECF2; --n-donut-2: #B4C2D0; --n-donut-3: #8799AC; --n-donut-4: #607286; --n-donut-5: #445262; --n-donut-n: #5E6066; --n-donut-fond: transparent; }
+.n-donut { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; min-width: 0; }
+.n-donut-anneau { position: relative; width: 168px; height: 168px; flex: none; }
+.n-donut-anneau svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.n-donut-fond { fill: none; stroke: var(--n-donut-fond); }
+.n-donut-part { fill: none; cursor: pointer; stroke-linecap: butt; transition: opacity .2s cubic-bezier(.2, .8, .2, 1); }
+.n-donut-part[data-donut-ton="1"], .n-donut-pastille[data-donut-ton="1"] { stroke: var(--n-donut-1); background: var(--n-donut-1); }
+.n-donut-part[data-donut-ton="2"], .n-donut-pastille[data-donut-ton="2"] { stroke: var(--n-donut-2); background: var(--n-donut-2); }
+.n-donut-part[data-donut-ton="3"], .n-donut-pastille[data-donut-ton="3"] { stroke: var(--n-donut-3); background: var(--n-donut-3); }
+.n-donut-part[data-donut-ton="4"], .n-donut-pastille[data-donut-ton="4"] { stroke: var(--n-donut-4); background: var(--n-donut-4); }
+.n-donut-part[data-donut-ton="5"], .n-donut-pastille[data-donut-ton="5"] { stroke: var(--n-donut-5); background: var(--n-donut-5); }
+.n-donut-part[data-donut-ton="n"], .n-donut-pastille[data-donut-ton="n"] { stroke: var(--n-donut-n); background: repeating-linear-gradient(45deg, var(--n-donut-n) 0 2px, transparent 2px 4px); }
+.n-donut-part[data-donut-eteinte], .n-donut-ligne[data-donut-eteinte] { opacity: .35; }
+.n-donut-centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; padding: 0 30px; }
+.n-donut-centre b { font: 600 24px/28px var(--n-police); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--n-v3-encre, var(--n-encre)); white-space: nowrap; }
+.n-donut-centre span { margin-top: 2px; font: 400 12px/16px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); }
+.n-donut-legende { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; }
+.n-donut-ligne { all: unset; box-sizing: border-box; width: 100%; min-height: 44px; display: grid; grid-template-columns: 10px minmax(0, 1fr) minmax(56px, auto) 48px; align-items: center; gap: 12px; cursor: pointer; padding: 0; border-radius: 8px; transition: opacity .2s cubic-bezier(.2, .8, .2, 1); }
+.n-donut-legende li + li .n-donut-ligne { border-top: 1px solid var(--n-v3-trait, var(--n-trait)); border-radius: 0; }
+.n-donut-ligne:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; border-radius: 8px; }
+.n-donut-pastille { width: 10px; height: 10px; border-radius: 3px; display: block; }
+.n-donut-nom { font: 500 14px/20px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n-donut-val { font: 600 14px/20px var(--n-police); font-variant-numeric: tabular-nums; color: var(--n-v3-encre, var(--n-encre)); text-align: right; white-space: nowrap; }
+.n-donut-pct { font: 400 13px/20px var(--n-police); font-variant-numeric: tabular-nums; color: var(--n-v3-gris, var(--n-encre-2)); text-align: right; }
+/* « Marque non renseignée » et « Autres » : plus calmes (graisse 400, le gris du texte secondaire, contraste ≥ 4,5:1), jamais effacés. */
+.n-donut-ligne[data-donut-neutre] .n-donut-nom, .n-donut-ligne[data-donut-neutre] .n-donut-val { font-weight: 400; color: var(--n-v3-gris, var(--n-encre-2)); }
+@media (prefers-reduced-motion: reduce) { .n-donut-part, .n-donut-ligne { transition: none; } }
+/* Assez de place (le conteneur de l'appelant, `container-type: inline-size`), la légende à côté de l'anneau (une ligne de 1 100 px ne se lit pas). */
+@container (min-width: 560px) { .n-donut { flex-direction: row; justify-content: flex-start; gap: 40px; } .n-donut-legende { max-width: 400px; } }
