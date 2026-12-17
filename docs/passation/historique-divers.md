@@ -3865,6 +3865,12 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/retours-litiges-17dec)
 
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/squelette-entete-17dec)
+
+- **17 déc. · Messages : la ligne d'état prend la place que la copie lui garde ; elle ne périme plus la copie à chaque visite (copie à 1,1 s, CLS 0,108 → 0)** · `2026-12-17-ouverture-instantanee.md` §6 · geste : aucun.
+- **16 déc. · Traits d'union : « tnum » retiré de `body` et des conteneurs de texte** (« e - mail ») ; gardé sur les nombres · `historique-interface-stock.md` · banc `traits-union` · geste : aucun.
+- **16 déc. · Messages Vinted : `/api/v2/inbox` en 404 depuis le 14 déc. ⇒ la boîte APPRISE de SA page (rien deviné, l'ancienne plus redemandée 24 h, forme inconnue ⇒ `null`), ext. 5.676 `boiteapprise` ; l'alerte « Lectures de Vinted » part UNE fois par incident (plus par jour) puis « c'est reparti »** · `docs/passation/2026-12-16-boite-404.md` · geste : installer 5.676.0, puis ouvrir ses messages sur vinted.fr une fois sur chaque compte.
+
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/partager-mois-17dec)
 
 
@@ -3988,3 +3994,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/messages-copie-17dec)
 
 - **17 déc. · Messages : la ligne d'état prend la place que la copie lui garde ; elle ne périme plus la copie à chaque visite (copie à 1,1 s, CLS 0,108 → 0)** · `2026-12-17-ouverture-instantanee.md` §6 · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/squelette-entete-17dec)
+
+- **17 déc. · Forme d'attente : le vrai titre, ses ronds et SA barre du bas (notée sur l'appareil, `vrm_barre_dessin`) dès la première image (`public/demarrage-titres.js`, fabriqué par `audit-demarrage-titres`) ; lignes et chiffres restent gris ; banc ouverture T1 (± 1 px) ; formes remesurées (squelette-a-sa-place ± 4 px), Sites · Comptes et onglets d'état touchables pendant l'attente** · `2026-12-17-squelette-entete.md` · geste : aucun.

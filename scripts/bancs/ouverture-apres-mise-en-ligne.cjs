@@ -48,6 +48,8 @@ const PORT = Number(process.env.BANC_PORT || (20000 + Math.floor(Math.random() *
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-ouverture-apres-mise-en-ligne');
 // (17 déc.) `ONGLET=messages` : le même parcours sur un autre écran (la copie de Messages n'était jamais prise : audit §4).
 const ONGLET = String(process.env.ONGLET || 'journee');
+// (17 déc., squelette-entete) `BANC_LARGEUR=1512` : l'ordinateur (barre latérale) ; 390 par défaut (téléphone).
+const LARGEUR = Number(process.env.BANC_LARGEUR || 390);
 const VISITE_MS = Number(process.env.VISITE_MS || (ONGLET === 'journee' ? 9000 : 20000));
 const SCENARIOS = String(process.env.SCENARIOS || 'meme,deploie,renomme,autre').split(',').filter(Boolean);
 try { fs.mkdirSync(SHOTS, { recursive: true }); } catch (_) {}
@@ -158,6 +160,20 @@ const SONDE = ([uid, onglet]) => {
   const opac = (e) => { let op = 1; for (let q = e; q && q !== document.documentElement; q = q.parentElement) { op *= parseFloat(getComputedStyle(q).opacity); if (op < 0.05) return 0; } return op; };
   const visible = (e) => { if (!e || !e.getClientRects().length || e.closest('[hidden],.vrm-attente-cache,.n-feuille,[role="dialog"],[aria-hidden="true"],.n-onglets,.vrm-ce-mention,[data-etat-lecture-flottante]')) return false; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight - 90) return false; return opac(e) > 0.05; };
   const propre = (e) => { let t = ''; for (const n of e.childNodes) if (n.nodeType === 3) t += n.nodeValue; return t.replace(/[\d\s.,:€%–—+−-]+/g, ' ').trim().slice(0, 30); };
+  // Les textes visibles du haut de l'écran (220 px), chacun avec la boîte de ses glyphes.
+  const textesDuHaut = () => {
+    const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n && out.length < 80; n = w.nextNode()) {
+      const s = (n.nodeValue || '').trim(); if (!/[A-Za-zÀ-ÿ]{2}/.test(s)) continue;
+      const e = n.parentElement; if (!e || e.closest('[hidden],[aria-hidden="true"] .vrm-sr,.vrm-attente-cache')) continue;
+      const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || r.top > 220 || r.bottom < 0) continue;
+      out.push({ txt: s.slice(0, 40), x: Math.round(r.left * 10) / 10, y: Math.round(r.top * 10) / 10, h: Math.round(r.height) });
+    }
+    return out;
+  };
+  window.__oaTextes = textesDuHaut;
   const tour = () => {
     const t = Math.round(performance.now() - t0);
     try {
@@ -189,6 +205,14 @@ const SONDE = ([uid, onglet]) => {
         }
       }
       S.apercu = String(window.__vrmApercuCopie || '');
+      // T1 · (17 déc., Julien : « pourquoi tu mets pas les choses qui sont là d'office ? ») la PREMIÈRE image peinte (le squelette
+      // de démarrage, une copie ou l'app) : ses textes du haut de l'écran, à leur place (le titre doit y être, à sa place finale).
+      // Une forme encore invisible (à moitié écrite par l'analyseur, index.html `data-vrm-boot-attend`) n'est pas une image peinte.
+      if (!S.premiere) {
+        const sq = document.querySelector('#vrm-demarrage .vrm-boot-sq');
+        const peint = (sq && sq.getClientRects().length && getComputedStyle(sq).display !== 'none' && getComputedStyle(sq).visibility !== 'hidden') || document.querySelector('[data-copie-ecran], [data-squelette], [data-attente-ecran]');
+        if (peint) S.premiere = { t, textes: textesDuHaut() };
+      }
     } catch (_) {}
     if (t < 30000) requestAnimationFrame(tour);
   };
@@ -237,7 +261,14 @@ async function ouvrir(ctx, nom, { tenir = true, cpu = null } = {}) {
   if (etat.tenir) { relache = Date.now() - t0; relacher(); }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await cdp.send('Page.stopScreencast').catch(() => {});
+  // Le titre de l'écran vrai, à la fin (hors démarrage et hors copie) : son texte et la boîte de ses glyphes.
+  const titreFinal = await pg.evaluate(() => {
+    const e = [...document.querySelectorAll('.n-v3-titre, h1')].find((x) => x.getClientRects().length && (x.textContent || '').trim() && !x.closest('#vrm-demarrage, [data-copie-ecran], .vrm-attente-cache, [hidden]') && x.getBoundingClientRect().top < 220);
+    if (!e) return null; const rg = document.createRange(); rg.selectNodeContents(e); const r = rg.getBoundingClientRect();
+    return { txt: e.textContent.trim(), x: Math.round(r.left * 10) / 10, y: Math.round(r.top * 10) / 10 };
+  }).catch(() => null);
   const m = await pg.evaluate(() => { const fcp = (performance.getEntriesByName('first-contentful-paint')[0] || {}).startTime; return { ...window.__oa, vus: undefined, comptes: undefined, fcp: fcp == null ? null : Math.round(fcp) }; }).catch(() => ({}));
+  m.titreFinal = titreFinal;
   m.relache = relache; m.taux = taux; m.enc = enc; m.erreurs = erreurs;
   m.premiereReponse = etat.premiereReponse == null ? null : etat.premiereReponse - t0;
   await bande(images, t0, nom);
@@ -280,7 +311,7 @@ async function bande(images, t0, nom) {
   const mesures = {};
   // Un appareil par scénario : une visite sur A (la copie se range), puis l'ouverture mesurée.
   const appareil = async () => {
-    const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: 'dark', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
+    const ctx = await nav.newContext({ viewport: LARGEUR < 760 ? { width: LARGEUR, height: 844 } : { width: LARGEUR, height: 982 }, isMobile: LARGEUR < 760, hasTouch: LARGEUR < 760, deviceScaleFactor: LARGEUR < 760 ? 2 : 1, colorScheme: 'dark', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
     await ctx.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
     await ctx.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); localStorage.setItem('vinted_dark', 'true'); } catch (_) {} });
     etat.dist = DIST_A;
@@ -293,6 +324,14 @@ async function bande(images, t0, nom) {
     return { ctx, s };
   };
   try {
+    // T1, dans chaque parcours où la forme d'attente ou la copie est la première image (meme, deploie, autre).
+    const t1 = (sc, m) => {
+      const f = m.titreFinal; const p = m.premiere;
+      const vu = f && p && p.textes.find((x) => x.txt === f.txt);
+      const ok = !!(vu && Math.abs(vu.x - f.x) <= 1 && Math.abs(vu.y - f.y) <= 1);
+      dit(ok, `${sc} · T1 le titre « ${f ? f.txt : '?'} » est sur la première image, à sa place finale (± 1 px)`, !f ? 'titre final introuvable' : !p ? 'aucune première image' : !vu ? `absent de la première image (${p.t} ms : ${p.textes.slice(0, 5).map((x) => x.txt).join(' · ') || 'aucun texte'})` : `première ${vu.x},${vu.y} · finale ${f.x},${f.y}`);
+      if ((sc === 'meme' || sc === 'autre') && p) console.log(`   T1 ${sc} : première image ${p.t} ms — ${p.textes.slice(0, 8).map((x) => `${x.txt}@${x.x},${x.y}`).join(' | ')} · titre final ${f ? `${f.txt}@${f.x},${f.y}` : '—'}`);
+    };
     for (const sc of SCENARIOS) {
       await essaie(sc, async () => {
         const { ctx, s } = await appareil();
@@ -321,9 +360,11 @@ async function bande(images, t0, nom) {
           dit(m.copieVue && x4(m.copie) != null && x4(m.copie) < 2000, `${sc} · O1 la copie de la dernière visite est montrée tôt (< 2 s à ×4)`, m.copieVue ? `${x4(m.copie)} ms` : `jamais montrée (décision « ${m.apercu || '—'} »)`);
           dit((m.cls || 0) === 0, `${sc} · O2 aucun layout-shift jusqu'à l'écran vrai relu`, m.cls ? `${m.cls.toFixed(4)} (${(m.shifts || []).join(' | ')})` : '');
           dit(!(m.bouges || []).length, `${sc} · O3 aucun repère ne bouge quand les données fraîches arrivent`, (m.bouges || []).slice(0, 4).join(' ; '));
+          t1(sc, m);
           dit(m.vrai != null, `${sc} · l'écran vrai prend la place une fois la base relâchée`, m.vrai == null ? 'jamais' : '');
         }
         if (sc === 'renomme') dit(!m.copieVue, 'renomme · O4 une feuille disparue sous son nom : la copie n\'est jamais montrée', m.copieVue ? `montrée à ${m.copie} ms` : `décision « ${m.apercu || '—'} »`);
+        if (sc === 'autre') t1(sc, m);
         if (sc === 'autre') dit(!m.copieVue, 'autre · O5 un autre compte : aucune copie du premier, même un instant', m.copieVue ? `copie montrée à ${m.copie} ms` : '');
         const s2 = await stockage(pg);
         const fuite = [...s.jetons, ...s2.jetons].filter((j) => s.idb.includes(j) || s.ls.includes(j) || s2.idb.includes(j) || s2.ls.includes(j));

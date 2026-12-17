@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., squelette-entete) docs/passation/2026-12-17-squelette-entete.md : le vrai titre et la barre d'onglets dès la première image.
+  { id: 'titre-des-l-ouverture', date: '2026-12-17', titre: 'Le titre et les onglets tout de suite', phrase: 'Pendant le chargement, seules les données restent grises.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., messages-copie) docs/passation/2026-12-17-ouverture-instantanee.md §6 : Messages a enfin sa copie, rien ne bouge.
   { id: 'messages-tout-de-suite', date: '2026-12-17', titre: 'Messages s’ouvre tout de suite', phrase: 'Tes conversations s’affichent aussitôt, sans saut.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., ouverture instantanée) docs/passation/2026-12-17-ouverture-instantanee.md : la dernière copie reste montrée après une mise en ligne.
@@ -84,6 +86,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'actions-groupees', date: '2026-12-17', titre: 'Sélectionner plusieurs articles d’un coup', phrase: 'Baisser, republier, masquer, modifier : jamais sous le plancher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire'], cible: '[data-ag-selectionner]' },
   // (17 déc., urssaf-accompagne) docs/passation/2026-12-17-urssaf-accompagne.md : Argent → Déclarer en cinq étapes, une seule place.
   { id: 'declarer-guide', date: '2026-12-17', titre: 'Déclarer : un guide pas à pas', phrase: 'Le montant, ce qui manque, les cotisations, où, « J’ai déclaré ».', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['tous'], cible: '[data-dg]' },
+  // (17 déc., finitions) Un total incomplet : la somme connue, et ce qui manque nommé dessous (plus « au moins » ni « pas tout lu »).
+  { id: 'manque-nomme', date: '2026-12-17', titre: 'Ce qui manque, dit en clair', phrase: 'La somme connue, et dessous : 3 ventes sans montant.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., partager-mois) src/partageMois.js, src/natif/partageMoisImage.js, src/natif/ecrans/PartagerMois.jsx : l'image du mois
+  { id: 'partager-mois', date: '2026-12-17', titre: 'Partager mon mois en une image', phrase: 'Montants ou pourcentages, sans nom ni pseudo.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'achats-comptes-tot', date: '2026-12-17', titre: 'Achats : « Comptes » tout de suite', phrase: 'Le filtre des comptes se touche dès l’ouverture.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., retours-litiges) src/retoursLitigesCas.js, src/natif/ecrans/CasRetours.jsx : un cas par vente, tous sites, « À vérifier » visible
@@ -106,8 +112,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'favoris-centre', date: '2026-12-17', titre: 'Tous tes favoris, et à qui écrire', phrase: 'Filtre, coche, écris : offre et rythme dits avant l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'vestiaire', 'leboncoin', 'ebay'], cible: '[data-fc-ecrire]' },
   // (17 déc., traductions-17dec) docs/audits/2026-12-17-traductions.md : montants, dates et titres dans la langue choisie (l'euro reste l'euro).
   { id: 'traductions-17dec', date: '2026-12-17', titre: 'Montants et dates dans ta langue', phrase: 'En anglais « €183.00 », en allemand « 1.680,50 € ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (17 déc., finitions) Un total incomplet : la somme connue, et ce qui manque nommé dessous (plus « au moins » ni « pas tout lu »).
-  { id: 'manque-nomme', date: '2026-12-17', titre: 'Ce qui manque, dit en clair', phrase: 'La somme connue, et dessous : 3 ventes sans montant.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., onglet-vinted-carre) docs/passation/2026-12-17-sites-et-vinted.md : l'onglet d'un site en cases carrées, un nombre vivant chacune.
   { id: 'espace-carre', date: '2026-12-17', titre: 'L’onglet Vinted en cases carrées', phrase: 'À envoyer, non lus, à retirer, en ligne : d’un coup d’œil.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire'], cible: '[data-espace-site]' },
   // (17 déc., accueil-perso) docs/passation/2026-12-17-notifications-accueil.md : Aujourd'hui met d'abord le site qui vend le plus.
@@ -116,8 +120,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'tuto-ecran-accueil', date: '2026-12-17', titre: 'VRM sur ton écran d’accueil', phrase: 'Trois gestes dessinés, cochés seuls une fois faits.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pp-gestes]' },
   // (17 déc., accompagnement-app) docs/passation/2026-12-17-accompagnement-app.md : premiers gestes cochés seuls, astuces une fois, tout coupable.
   { id: 'accompagnement-app', date: '2026-12-17', titre: 'Premiers pas : prix, bordereau, URSSAF', phrase: 'Chaque geste se coche seul ; tout se coupe dans Aide.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pp-gestes]' },
-  // (17 déc., partager-mois) src/partageMois.js, src/natif/partageMoisImage.js, src/natif/ecrans/PartagerMois.jsx : l'image du mois
-  { id: 'partager-mois', date: '2026-12-17', titre: 'Partager mon mois en une image', phrase: 'Montants ou pourcentages, sans nom ni pseudo.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
   // (17 déc., boutons-propres) scripts/bancs/boutons-sans-anneau.cjs : aucun contour au doigt, le choisi plein, l'anneau seulement au clavier.
   { id: 'plus-vivant', date: '2026-12-17', titre: 'Chiffres plus forts, le vert pour un gain', phrase: 'Annonces : photos un peu plus grandes, 7 rangées gardées.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'noir-vivant', date: '2026-12-17', titre: 'Le noir, plus vivant', phrase: 'Texte blanc, gris lisibles, logos sur tuile claire.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },

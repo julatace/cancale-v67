@@ -294,6 +294,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ordini eBay da spedire su Oggi', 'eBay fornisce l’etichetta: il pulsante apre i tuoi ordini.'],
     de: ['eBay-Bestellungen zu versenden auf Heute', 'eBay liefert das Etikett: der Knopf öffnet deine Bestellungen.'],
   },
+  'titre-des-l-ouverture': {
+    en: ['Title and tabs right away', 'While loading, only your data stays grey.'],
+    es: ['El título y las pestañas al instante', 'Mientras carga, solo tus datos quedan en gris.'],
+    it: ['Titolo e schede subito', 'Durante il caricamento, solo i tuoi dati restano grigi.'],
+    de: ['Titel und Tabs sofort', 'Beim Laden bleiben nur deine Daten grau.'],
+  },
   'messages-tout-de-suite': {
     en: ['Messages opens instantly', 'Your conversations show right away, with no jump.'],
     es: ['Mensajes se abre al instante', 'Tus conversaciones aparecen enseguida, sin saltos.'],

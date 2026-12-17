@@ -31,6 +31,8 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { Squelette } from './Squelette.jsx';
+// Les parties fixes d'un écran, montrées et touchables pendant son attente (la règle est dans src/styles-attente.css).
+const SEL_TOT = '.n-fsc-colle, [data-attente-tot]';
 import { rafraichirDrapeaux } from './drapeauxRacine.js';
 import { MUTATION_COPIE } from './copieEcran.js';
 import { noterEcranPret } from './lecturesEcran.js';
@@ -223,6 +225,21 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   const visible = !garde && enfants && (ouvert || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein));
   // Une fois ouvert, il le reste.
   React.useLayoutEffect(() => { if (visible && !ouvert) setOuvert(true); }, [visible, ouvert]);
+  // (17 déc., squelette-entete — coordination : « les parties fixes doivent être TOUCHABLES, pas seulement dessinées ») Pendant
+  // l'attente, ce qui ne dépend d'aucune donnée et que l'écran vrai a DÉJÀ monté — la rangée Sites · Comptes (`.n-fsc-colle`), ou
+  // tout bloc marqué `data-attente-tot` — est montré et touchable À SA PLACE (src/styles-attente.css) ; seule la zone des données
+  // attend. L'hôte n'est plus `aria-hidden` alors (`visibility` cache le reste aux lecteurs d'écran ; un bouton montré sous
+  // `aria-hidden` serait muet). Banc scripts/bancs/parties-fixes-touchables.cjs.
+  const [tot, setTot] = React.useState(false);
+  React.useLayoutEffect(() => {
+    if (visible) return undefined;
+    const el = hoteVrai.current; if (!el) return undefined;
+    let image = 0, obs = null;
+    const voir = () => { image = 0; const a = !!el.querySelector(SEL_TOT); setTot((v) => (v === a ? v : a)); };
+    voir();
+    try { obs = new MutationObserver(() => { if (!image) { try { image = requestAnimationFrame(voir); } catch (_) { voir(); } } }); obs.observe(el, { subtree: true, childList: true }); } catch (_) {}
+    return () => { try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} };
+  }, [visible]);
   // (10 déc., chargement-rapide) Montré : les lectures des autres écrans, retenues jusque-là, partent au prochain repos.
   React.useEffect(() => { if (visible) noterEcranPret(ecran); }, [visible, ecran]);
   // Ouvert par ses données (pas par le plafond) : la prochaine fois, il revient sans squelette.
@@ -299,14 +316,14 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   }, [ouvert, hotePlein, plafond, enfants]);
   const ctx = React.useMemo(() => ({ signaler, oublier, signalerLecture, plafond, tout }), [signaler, oublier, signalerLecture, plafond, tout]);
   const manquent = visible ? [] : attendus.filter((n) => !la(n));
-  return <div className="vrm-attente" data-attente={visible ? (tout ? 'pret' : 'plafond') : (avecInstantane ? 'instantane' : 'attente')} data-attente-ecran={ecran} data-attente-manque={manquent.join(' ') || undefined} data-attente-instantane={vuInstantane.current ? '1' : undefined}>
+  return <div className="vrm-attente" data-attente-tot={!visible && tot ? '' : undefined} data-attente={visible ? (tout ? 'pret' : 'plafond') : (avecInstantane ? 'instantane' : 'attente')} data-attente-ecran={ecran} data-attente-manque={manquent.join(' ') || undefined} data-attente-instantane={vuInstantane.current ? '1' : undefined}>
     <DrapeauxAvantMesure/>
     {/* L'instantané prend le cadre de l'écran prêt (`vrm-attente-pret` : mêmes marges), sans fondu. */}
     {/* (20 nov.) La COPIE d'un écran (src/CopieEcran.jsx, `sansCadre`) se pose APRÈS l'écran vrai caché : ses `id` copiés
         ne passent jamais devant ceux de l'écran vrai (`getElementById` rend l'élément vrai dès qu'il est monté). */}
     {!visible && !(avecInstantane && instantane.type && instantane.type.sansCadre) && (avecInstantane ? <div className="vrm-attente-pret vrm-attente-sans-fondu" data-attente-instantane-cadre="">{instantane}</div> : <Squelette ecran={ecran} ordi={ordi} data-demarrage-attente={tout && enLecture ? undefined : ''} data-attente-lecture={tout && enLecture ? '' : undefined}/>)}
     {/* Remplacé EN PLACE : après un instantané, l'écran vrai arrive sans fondu (rien ne « réapparaît »). */}
-    <div ref={hoteVrai} className={visible ? (vuInstantane.current ? 'vrm-attente-pret vrm-attente-sans-fondu' : aAttendu.current ? 'vrm-attente-pret' : undefined) : 'vrm-attente-cache'} aria-hidden={visible ? undefined : 'true'}>
+    <div ref={hoteVrai} className={visible ? (vuInstantane.current ? 'vrm-attente-pret vrm-attente-sans-fondu' : aAttendu.current ? 'vrm-attente-pret' : undefined) : 'vrm-attente-cache'} aria-hidden={visible || tot ? undefined : 'true'}>
       <Ctx.Provider value={ctx}><VisibleCtx.Provider value={visible}>{enfants ? children : null}</VisibleCtx.Provider></Ctx.Provider>
     </div>
     {!visible && avecInstantane && instantane.type && instantane.type.sansCadre ? instantane : null}
