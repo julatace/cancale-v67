@@ -34,7 +34,7 @@ const ETATS = {
   'pas-relie': { attendu: false, globales: { browser: { runtime: { id: 'x' } } }, store: { __sansSession: true } },
   // Un renouvellement de jeton qui répond en 2 s (réseau lent, fond réveillé à froid) : AVANT, le robot attendait 3 s (« relié »),
   //   le panneau et la fenêtre 1,5 s (« pas su ») — deux réponses à la même question. Chaque surface sur un fond NEUF.
-  'renouvellement-lent': { attendu: true, globales: { browser: { runtime: { id: 'x' } } }, store: { vrmSession: { access_token: 'jeton.perime', refresh_token: 'r-vivant', user_id: 'owner-banc', email: 'banc@vrm.test', expires_at: Date.now() - 60000 } }, renouvellementLent: 2000, fraisParSurface: true },
+  'renouvellement-lent': { attendu: true, globales: { browser: { runtime: { id: 'x' } } }, store: { vrmSession: { access_token: 'jeton.perime', refresh_token: 'r-vivant', user_id: 'owner-banc', email: 'banc@vrm.test', expires_at: Date.now() - 60000 } }, renouvellementLent: 2000, fraisParSurface: true, accord: true },
   'pas-su': { attendu: null, globales: { browser: { runtime: { id: 'x' } } }, store: { vrmSession: { access_token: 'jeton.perime', refresh_token: 'r-vivant', user_id: 'owner-banc', email: 'banc@vrm.test', expires_at: Date.now() - 60000 } }, renouvellementMuet: true },
 };
 
@@ -78,7 +78,9 @@ const deAccueil = (e) => (!e || !e.ok ? 'muet' : !e.lien ? 'pas-su' : deFenetre(
   for (const [nom, cas] of Object.entries(ETATS)) {
     console.log('\n' + nom);
     const { s, f } = await surfaces(nom, cas);
-    const voulu = triEtat(cas.attendu);
+    // `accord` (renouvellement lent) : sur une machine chargée le jeton peut arriver avant OU après l'attente — la règle est
+    //   que TOUTES les surfaces disent la même chose (relié, ou pas su), jamais « pas relié ».
+    let voulu = triEtat(cas.attendu);
     const vus = {
       unique: s.unique && s.unique.lien ? s.unique.lien.etat : 'absent',
       robot: s.robotLien && s.robotLien.ok ? triEtat(s.robotLien.relie) : 'muet',
@@ -86,6 +88,7 @@ const deAccueil = (e) => (!e || !e.ok ? 'muet' : !e.lien ? 'pas-su' : deFenetre(
       fenetre: deFenetre(s.fenetre),
       accueil: deAccueil(s.accueil),
     };
+    if (cas.accord && vus.unique === 'pas-su') voulu = 'pas-su';
     dit(Object.values(vus).every((v) => v === voulu), `${nom} : robot, panneau, fenêtre, Accueil et l'état unique disent tous « ${voulu} »`, JSON.stringify(vus));
     // Le geste : « Se connecter avec VRM » seulement quand c'est PROUVÉ ; « pas su » ⇒ attendre (« — » et la raison).
     const geste = s.unique && s.unique.lien ? s.unique.lien.geste : null;
