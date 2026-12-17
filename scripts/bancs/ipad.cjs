@@ -16,8 +16,8 @@ require('./_porte-banc.cjs');
 //    M  Messages (T2) : la conversation ouverte ≥ 320 px de large, aucun bouton hors de la vue ;
 //    F  fiche d'une annonce (T3) : à droite de la barre latérale (jamais par-dessus), son contenu ≥ 12 px
 //       du bord gauche de la fiche, et un seul « retour » ;
-//    S  Argent · Statistiques (T4) : le choix de période ne recouvre aucun onglet d'Argent ;
-//    R  Argent · Résumé (T5) : chaque case des quatre chiffres ≥ 110 px ;
+//    S  Argent · Statistiques (T4) : chaque rubrique tient dans sa piste, la période « 30 j » n'en recouvre aucune ;
+//    R  Argent · Mois (T5) : aucun montant ne sort de sa carte ;
 //    T  tableau « Sur les sites » de la fiche (T9) : rien ne dépasse à droite de la fiche ;
 //    X  partout : aucun débordement de page, aucune erreur JS, aucun mot de 6 lettres ou plus coupé en deux
 //       lignes dans les écrans jugés.
@@ -113,7 +113,9 @@ const MESSAGES = () => {
   const r = chat ? chat.getBoundingClientRect() : null;
   const hors = [...document.querySelectorAll('.vrm-main button, .vrm-main a[href]')].filter((b) => { const q = b.getBoundingClientRect(); return q.width > 2 && q.height > 2 && getComputedStyle(b).visibility !== 'hidden' && q.right > innerWidth + 1 && q.left < innerWidth; })
     .map((b) => (b.getAttribute('aria-label') || b.innerText || b.className).toString().trim().slice(0, 24) + ' → ' + Math.round(b.getBoundingClientRect().right));
-  return { trouve: !!chat, ouverte: !!(chat && chat.getAttribute('data-conv-ouverte')), largeur: r ? Math.round(r.width) : 0, gauche: r ? Math.round(r.left) : 0, hors };
+  const esp = document.querySelector('.vrm-main .vrm-message-workspace');
+  const ouverte = !!(chat && (chat.getAttribute('data-conv-ouverte') || (esp && esp.hasAttribute('data-fil-ouvert')) || (chat.firstElementChild && !chat.querySelector(':scope > .vrm-chat-empty'))));
+  return { trouve: !!chat, ouverte, largeur: r ? Math.round(r.width) : 0, gauche: r ? Math.round(r.left) : 0, hors };
 };
 
 const FICHE = () => {
@@ -130,25 +132,28 @@ const FICHE = () => {
   return { trouve: true, gauche: Math.round(r.left), largeur: Math.round(r.width), texteG: Number.isFinite(minG) ? Math.round(minG - r.left) : -1, retours, sites: !!sites, sitesScroll: sites ? sites.scrollWidth - sites.clientWidth : 0, deborde };
 };
 
+// Argent · Statistiques : la barre « Aperçu · Pilotage · Finances · Gains · Livreurs » et sa période (« 30 j »). Aucun choix ne sort
+// de sa piste ni de la vue, et la période ne se pose sur aucune rubrique (le centre de chaque rubrique reçoit SON toucher).
 const STATS = () => {
-  const nav = document.querySelector('.vrm-main .vrm-argent-nav');
-  const seg = [...document.querySelectorAll('.vrm-main .vrm-screen-actions, .vrm-main [data-stats-periode]')].filter((e) => e.getBoundingClientRect().width > 2);
-  if (!nav) return { trouve: false };
-  const a = nav.getBoundingClientRect();
-  const chev = seg.map((e) => e.getBoundingClientRect()).filter((b) => b.left < a.right - 1 && a.left < b.right - 1 && b.top < a.bottom - 1 && a.top < b.bottom - 1)
-    .map((b) => `${Math.round(b.left)}–${Math.round(b.right)}×${Math.round(b.top)}–${Math.round(b.bottom)} sur ${Math.round(a.left)}–${Math.round(a.right)}×${Math.round(a.top)}–${Math.round(a.bottom)}`);
-  // Et au toucher : le centre de chaque onglet d'Argent reçoit bien SON toucher.
-  const caches = [...nav.querySelectorAll('button, a, [role="tab"]')].filter((o) => { const q = o.getBoundingClientRect(); if (q.width < 2) return false; const x = q.left + q.width / 2, y = q.top + q.height / 2; if (x < 0 || x > innerWidth) return false; const e = document.elementFromPoint(x, y); return e && !o.contains(e) && !e.contains(o); }).map((o) => (o.innerText || '').trim().slice(0, 14));
-  return { trouve: true, chev, caches };
+  const barre = document.querySelector('.vrm-main .n-ps-barre');
+  if (!barre) return { trouve: false };
+  const seg = barre.querySelector('.n-segmente'); const per = barre.querySelector('.n-ps-fenetre');
+  const s = seg ? seg.getBoundingClientRect() : null;
+  const choix = seg ? [...seg.querySelectorAll('.n-segmente-choix')] : [];
+  const sorties = choix.filter((c) => { const q = c.getBoundingClientRect(); return q.right > s.right + 1 || q.right > innerWidth + 1; }).map((c) => (c.innerText || '').trim() + ' → ' + Math.round(c.getBoundingClientRect().right));
+  const caches = choix.filter((c) => { const q = c.getBoundingClientRect(); const x = q.left + q.width / 2, y = q.top + q.height / 2; if (x < 0 || x > innerWidth) return true; const e = document.elementFromPoint(x, y); return !e || !(c.contains(e) || e.contains(c)) && !(seg.contains(e) && !per.contains(e)); }).map((c) => (c.innerText || '').trim());
+  const p = per ? per.getBoundingClientRect() : null;
+  const chev = p && s && p.left < s.right - 1 && s.left < p.right - 1 && p.top < s.bottom - 1 && s.top < p.bottom - 1 ? `période ${Math.round(p.left)}–${Math.round(p.right)} sur rubriques ${Math.round(s.left)}–${Math.round(s.right)}` : '';
+  return { trouve: true, sorties, caches, chev };
 };
 
-const RESUME = () => {
-  const q = document.querySelector('.vrm-main .vrm-argent-q');
-  if (!q) return { trouve: false };
-  const cases = [...q.children].filter((e) => e.getBoundingClientRect().width > 2 && getComputedStyle(e).display !== 'none');
-  const cs = getComputedStyle(q);
-  const cols = cs.display === 'grid' ? cs.gridTemplateColumns.split(/\s+/).map(parseFloat).filter((n) => n > 0).map(Math.round) : [];
-  return { trouve: true, cols, min: cases.length ? Math.round(Math.min(...cases.map((e) => e.getBoundingClientRect().width))) : 0 };
+// Argent · Mois : aucun montant ne sort de sa carte (« Vendu en décembre 1 680 € » serré dans 212 px).
+const MOIS = () => {
+  const cartes = [...document.querySelectorAll('.vrm-main .n-v4-rep, .vrm-main .n-v4a-tete2 > *')].filter((e) => e.getBoundingClientRect().width > 2);
+  if (!cartes.length) return { trouve: false };
+  const sortent = [];
+  for (const c of cartes) { const r = c.getBoundingClientRect(); for (const e of c.querySelectorAll('*')) { if (e.children.length) continue; const q = e.getBoundingClientRect(); if (q.width > 1 && (q.right > r.right + 1 || q.left < r.left - 1)) sortent.push((e.textContent || '').trim().slice(0, 20) + ' → ' + Math.round(q.right) + '/' + Math.round(r.right)); } }
+  return { trouve: true, sortent, min: Math.round(Math.min(...cartes.map((e) => e.getBoundingClientRect().width))) };
 };
 
 async function vue(nav, cf, sombre, url) {
@@ -176,8 +181,8 @@ const capture = async (pg, nom) => { if (SHOTS) { try { await pg.screenshot({ pa
       const { ctx, pg, erreurs } = o;
       const nom = `${cf.id} ${e}`;
       try {
-        if (e === 'messages') { await toucher(pg, '.vrm-main button.vrm-inbox-row[data-conv], .vrm-main [data-conv]'); await pg.waitForTimeout(1500); }
-        if (e === 'fiche') { await toucher(pg, '.vrm-main .n-ar-corps'); await pg.waitForTimeout(1800); }
+        if (e === 'messages') { await toucher(pg, '.vrm-main .vrm-inbox-column button.vg-fil, .vrm-main button.vrm-inbox-row[data-conv]'); await pg.waitForTimeout(1500); }
+        if (e === 'fiche') { await toucher(pg, '.vrm-main tr[data-tt-ligne] .n-tt-article-titre, .vrm-main .n-ar-corps'); await pg.waitForTimeout(1800); }
         const k = await pg.evaluate(COQUE);
         await capture(pg, `${cf.id}-${e}-${theme}`);
         dit(!k.mort && erreurs.length === 0, `${nom} : l'écran s'affiche sans erreur`, erreurs.slice(0, 2).join(' | '));
@@ -219,12 +224,15 @@ const capture = async (pg, nom) => { if (SHOTS) { try { await pg.screenshot({ pa
         if (e === 'stats') {
           const r = await pg.evaluate(STATS);
           dit(r.trouve, `${nom} : Argent · Statistiques rendu`);
-          if (r.trouve) dit(r.chev.length === 0 && r.caches.length === 0, `${nom} : le choix de période ne recouvre aucun onglet d'Argent (T4)`, [...r.chev, ...r.caches.map((c) => 'caché : ' + c)].slice(0, 3).join(' | '));
+          if (r.trouve) {
+            dit(r.sorties.length === 0, `${nom} : chaque rubrique tient dans sa piste et dans la vue (T4)`, r.sorties.join(' | '));
+            dit(!r.chev && r.caches.length === 0, `${nom} : la période ne recouvre aucune rubrique (T4)`, [r.chev, ...r.caches.map((c) => 'caché : ' + c)].filter(Boolean).slice(0, 3).join(' | '));
+          }
         }
         if (e === 'argent') {
-          const r = await pg.evaluate(RESUME);
-          if (r.trouve) dit(r.min >= 110, `${nom} : chaque case des chiffres d'Argent ≥ 110 px (T5)`, `colonnes ${r.cols.join(' / ')} · plus étroite ${r.min} px`);
-          else console.log(`  · ${nom} : pas de chiffres d'Argent dans cette vue (rapporté)`);
+          const r = await pg.evaluate(MOIS);
+          dit(r.trouve, `${nom} : Argent · Mois rendu`);
+          if (r.trouve) dit(r.sortent.length === 0, `${nom} : aucun montant ne sort de sa carte (T5)`, `carte la plus étroite ${r.min} px · ${r.sortent.slice(0, 3).join(' | ')}`);
         }
       } catch (x) { dit(false, `${nom} : mesuré`, String(x.message).slice(0, 160)); }
       await ctx.close();

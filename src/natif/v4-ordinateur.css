@@ -65,6 +65,12 @@
      coupés à 1920 px. Chaque choix part de la largeur de son mot (banc ordi-bugs-10dec S1). */
   html:root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix { flex: 1 1 auto !important; }
   html:root body .n-ps-barre .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix { padding-inline: 10px !important; }
+  /* (17 déc., audit tablette T4) Dans la coque d'ordinateur étroite (iPad en portrait), les cinq rubriques tiennent dans la colonne :
+     moins d'air autour de chaque mot (« Livreurs » sortait de sa piste, à droite de l'écran). */
+  @media (max-width: 1023px) {
+    html:root:root:root:root body .vrm-app-shell[data-n-volets] .n-ps-barre .n-segmente[data-v3-forme="capsule"] { grid-auto-columns: minmax(max-content, 1fr) !important; }
+    html:root body .vrm-app-shell[data-n-volets] .n-ps-barre .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix { padding-inline: 4px !important; min-width: 0 !important; }
+  }
   html:root body nav.n-laterale { background: var(--n-v3-fond) !important; background-image: none !important; border-right: 1px solid var(--n-v3-trait) !important; box-shadow: none !important; }
   /* Les ardoises d'avant posées EN LIGNE par le thème `C` (src/themeMineral.js) : la même correspondance qu'au téléphone. */
   html:root[data-theme="dark"] body [style*="background: rgb(34, 38, 43)"], html:root[data-theme="dark"] body [style*="background-color: rgb(34, 38, 43)"] { background-color: #0B0B0D !important; }

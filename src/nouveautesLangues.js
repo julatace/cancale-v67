@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'tablette-portrait': {
+    en: ['iPad in portrait: everything fits', 'Item page, Settings, Messages and Money at the right width.'],
+    es: ['iPad en vertical: todo cabe', 'Ficha, Ajustes, Mensajes y Dinero con el ancho correcto.'],
+    it: ['iPad in verticale: tutto ci sta', 'Scheda, Impostazioni, Messaggi e Soldi alla larghezza giusta.'],
+    de: ['iPad hochkant: alles passt', 'Artikel, Einstellungen, Nachrichten und Geld in richtiger Breite.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],

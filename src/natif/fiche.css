@@ -253,6 +253,10 @@
 }
 @layer vrm-natif {
   @media (min-width: 1024px) { .nf[data-nf-ordi] .nf-defile { max-height: none; } }
+  /* (17 déc., audit tablette T9) De 1024 à 1279 px (iPad Pro en portrait, 784 px à droite de la barre latérale) : à 45/55, le tableau
+     « Sur les sites » (Site · Prix · Vues · Favoris · Date · État) perdait sa colonne d'état (« En… », « Pub… »). La galerie prend
+     un tiers, les informations deux. */
+  @media (min-width: 1024px) and (max-width: 1279px) { .nf[data-nf-ordi] { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 24px; } }
 }
 
 /* ── (3 déc., lot gestes-partout) « PARTOUT », au style de l'ÎLE DYNAMIQUE (src/natif/ile.css, choix de Julien) ─────────────

@@ -516,3 +516,21 @@
   :root:root body [data-arg-v4-dec-corps] .vrm-compta-repli[open] > summary::after { transform: translateY(-2px) rotate(45deg) !important; }
   @media (prefers-reduced-motion: reduce) { :root:root body [data-arg-v4-dec-corps] .vrm-compta-repli > summary::after { transition: none !important; } }
 }
+/* (17 déc., audit tablette T5) Dans la coque d'ORDINATEUR étroite (iPad en portrait : 468 à 594 px à droite de la barre latérale,
+   `data-n-volets` posé par la coque), les deux colonnes de « dès 760 px » serraient « Vendu en décembre 1 680 € » dans 212 px (le
+   montant sortait de sa carte). La colonne unique du téléphone, dans le même ordre. Le téléphone (sans `data-n-volets`) ne change pas. */
+@layer vrm-v3 {
+@media (max-width: 1023px) {
+  :root:root body .vrm-app-shell[data-n-volets] .n-v4a-haut { display: flex !important; flex-direction: column !important; align-items: stretch !important; }
+  :root:root body .vrm-app-shell[data-n-volets] :is(.n-v4a-haut-g, .n-v4a-haut-d, .n-v4a-tete2) { display: contents !important; }
+  :root:root body .vrm-app-shell[data-n-volets] .n-v4a-tete2 > [data-arg-heros] { order: 1 !important; }
+  :root:root body .vrm-app-shell[data-n-volets] .n-v4a-tete2 > [data-arg-recu-liste] { order: 2 !important; margin: 0 0 30px !important; }
+  :root:root body .vrm-app-shell[data-n-volets] .n-v4a-b-graphe { order: 3 !important; }
+  :root:root body .vrm-app-shell[data-n-volets] .n-v4a-b-site { order: 4 !important; }
+  :root:root body .vrm-app-shell[data-n-volets] .n-v4a-b-sorties { order: 5 !important; }
+  :root:root body .vrm-app-shell[data-n-volets] .n-v4a-b-avenir { order: 6 !important; }
+  :root:root body .vrm-app-shell[data-n-volets] .n-v4a-b-annulees { order: 7 !important; }
+  :root:root body .vrm-app-shell[data-n-volets] .n-v4a-haut-d > :not([class^="n-v4a-b-"]) { order: 8 !important; }
+  :root:root body .vrm-app-shell[data-n-volets] .n-v4a-haut :is(.n-v4a-b-site, .n-v4a-b-sorties, .n-v4a-b-avenir, .n-v4a-b-annulees) { grid-column: auto !important; grid-row: auto !important; }
+}
+}

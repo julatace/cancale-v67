@@ -150,9 +150,12 @@
 }
 
 /* ── 05 Fiche v4 au téléphone (Fiche.jsx, rendu `!ordi`, `.n-v4f`) : la barre en ronds 44 (retour · partager, « ⋯ »), la photo 230
-   rayon 24, « Modèle » 28/700 et « Marque · taille · âge » 15 gris, la plaque 30 mono à droite, les cases Prix / Achat, les sites. ── */
+   rayon 24, « Modèle » 28/700 et « Marque · taille · âge » 15 gris, la plaque 30 mono à droite, les cases Prix / Achat, les sites.
+   (17 déc., audit tablette T3) La règle suit le RENDU : Fiche.jsx rend `.n-v4f` hors du contenu large (src/coque.js MQ_CONTENU_LARGE,
+   < 1024 px) ; sous « 759 » seule, de 760 à 1023 px (iPad en portrait) la fiche n'avait aucune de ces règles — contenu collé au
+   bord, à 0 px. ── */
 @layer vrm-v3 {
-@media (max-width: 759px) {
+@media (max-width: 1023px) {
   :root:root body .n-poussee.n-v4f { background: var(--n-v3-fond) !important; color: var(--n-v3-encre) !important; }
   :root:root body .n-v4f .n-barre-titre { display: flex !important; justify-content: space-between !important; align-items: center !important; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: calc(var(--n-haut-sur) + 8px) 22px 14px !important; min-height: calc(var(--n-haut-sur) + 66px) !important; }
   :root:root body .n-v4f .n-barre-titre::before { background: var(--n-v3-fond) !important; border-bottom-color: transparent !important; }
