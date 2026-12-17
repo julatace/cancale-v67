@@ -420,7 +420,8 @@ import { etatAnnonceVinted, enVerificationVinted, raisonPasSelectionnable, actio
 // ⟦→ ecrans/Comptabilite.jsx #23⟧
 import { CLE_A_TRANCHER, publierSource as publierSourceTrancher, lirePublications as lirePubsTrancher, lignesATrancher, comptesARelireDe, badgeATrancher, phraseJournee as phraseATrancher, appliquerTranches, photosJournee as photosATrancher, typesJournee as typesATrancher, BINAIRES as BINAIRES_TRANCHER, sansSourcesDites as sansSourcesDitesTrancher, sourcesDitesPar as sourcesDitesParTrancher } from "./aTrancher.js";
 // ⟦→ ecrans/Comptabilite.jsx #24⟧   // (11 nov., lot sante-donnees)
-import ATrancher, { QuestionChezToi } from "./ATrancher.jsx";
+// (17 déc., demarrage-leger) La question « L'enlever du stock ? » ne vit que dans la fiche : chargée quand la fiche la montre.
+const QuestionChezToi = aLaDemandeDiscret(() => import("./ATrancher.jsx").then((m) => ({ default: m.QuestionChezToi })));
 // ⟦→ ecrans/MaSemaine.jsx #1⟧
 // ⟦→ ecrans/Comptabilite.jsx #25⟧
 const EntreeLitiges = aLaDemandeDiscret(() => import('./LitigesEnCours.jsx').then((m) => ({ default: m.EntreeLitiges })));
@@ -1107,7 +1108,8 @@ import { L, Lbas, VERBES, PAS_SU } from "./libelles.js";
 import { etatStatsNouveau } from "./statsNouveau.js";   // (22 nov.) Statistiques d'un compte neuf
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : Bienvenue (était importé en statique)
 const Bienvenue = aLaDemandeFeuille(() => import('./Bienvenue.jsx'));
-import VisiteBulles from "./VisiteBulles.jsx";
+// (17 déc., demarrage-leger) La visite en bulles (après Bienvenue, une fois) : chargée quand elle s'ouvre.
+const VisiteBulles = aLaDemandeFeuille(() => import("./VisiteBulles.jsx"));
 // (14 nov., accueil des nouveaux, le reste : idées 133 134 136 139 140 145 147) — src/accueilReste/.
 import { poserOutilsAccueil } from "./accueilReste/deps.js";
 // (24 nov., francais-demarrage) La visite des écrans (bulles, 2,2 s après l'arrivée sur un écran) : à la demande, hors
