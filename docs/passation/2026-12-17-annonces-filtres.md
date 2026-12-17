@@ -53,7 +53,16 @@ lecteurs (`marqueLue`, `couleursLues`) : le jour où un champ y apparaît, il es
 
 - `node scripts/audit-annonces-facettes.cjs` : 24 verts ; `--prouve` : 5 mutations (titre lu, OU→ET, casse, prix absent
   en tête, objet non lu) rougissent toutes. 2 000 articles / 150 marques en ~110 ms.
-- `scripts/bancs/annonces-facettes.cjs` (390 et 1512, sombre et clair ; mixte, 2 000 annonces, 0 annonce) : F1–F8.
+- `scripts/bancs/annonces-facettes.cjs` (390 et 1512, sombre et clair ; mixte, 2 000 annonces, 0 annonce) : F1–F8, 139 verts
+  sur le lot complet ; le seul rouge (F7, 2 000 annonces à 390 : le toucher « Tout effacer » attendu 4 s sur une machine
+  saturée) est repassé vert avec une attente de la liste (appliqué en 572 ms). « Rouge avant » : origin/main n'a aucun
+  `[data-af-filtrer]` (F1 rougit d'entrée).
+- Pas lancés (machine saturée, file d'attente d'une heure par banc) : `budget-vitesse`, `annonces-filtres`, `annonces-actions`,
+  `navigation-tache`, `choix-compte` — aucun plafond touché ; à lancer par la CI.
+- Le rond « Filtres » du haut est remplacé par « Filtrer » à côté de la recherche (même `data-ad-v4-rond-filtres`) ; la ligne
+  « un article sur deux sites » se décide sur les nombres SANS facettes (`plusieursFixe`, `BarreSitesComptes`) pour que la liste
+  ne bouge pas ; à l'ordinateur le pied de la feuille dit « Voir les annonces » (le tableau compte des RANGÉES par compte, un
+  nombre d'articles le contredirait).
 - Audits verts : boutons, couleurs-anciens-écrans, style-vintex, violet, rouge-doublon, traduction, identite,
   quoi-de-neuf, icones, article-pas-paire, has-non-sujet.
 

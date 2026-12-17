@@ -210,8 +210,11 @@ async function principal() {
         e = await etat(o.pg);
         dit(e.actifs.length === 3, `F7 ${ou} : après un rechargement, les trois filtres sont là`, e.actifs);
         await capture(o.pg, nom + '-6-recharge');
+        const tE = Date.now();
         await toucher(o.pg, tel, '[data-af-effacer]');
-        await o.pg.waitForFunction(() => !document.querySelector('[data-af-actif]'), null, { timeout: 4000 }).catch(() => {});
+        // (machine partagée : 2 000 annonces se re-rendent en plusieurs secondes sous charge) on attend la liste, on dit le temps.
+        await o.pg.waitForFunction(() => !document.querySelector('[data-af-actif]'), null, { timeout: 20000 }).catch(() => {});
+        console.log(`     (« Tout effacer » appliqué en ${Date.now() - tE} ms)`);
         await o.pg.waitForTimeout(1200);
         e = await etat(o.pg);
         await capture(o.pg, nom + '-7-efface');
