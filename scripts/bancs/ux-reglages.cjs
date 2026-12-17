@@ -301,6 +301,8 @@ async function partieB(nav, W, th) {
   dit(s.guider, `${T} B6a la carte porte « Me guider »`, s);
   await o.pg.locator('[data-pp-guider]').first().click().catch(() => {});
   await H.attendre(o.pg, () => o.pg.evaluate(() => !!document.querySelector('[data-premiers-pas]')), 15000);
+  // L'étape « extension » se LIT d'abord (la page ne conclut rien pendant ce temps) : on attend sa conclusion.
+  await H.attendre(o.pg, () => o.pg.evaluate(() => { const c = document.querySelector('[data-pp-courante]'); return !!c && c.getAttribute('data-pp-courante') === 'extension'; }), 15000);
   const page = await o.pg.evaluate(() => ({ courante: (document.querySelector('[data-pp-courante]') || { getAttribute: () => '' }).getAttribute('data-pp-courante'), geste: (document.querySelector('[data-pp-geste]') || { getAttribute: () => '' }).getAttribute('data-pp-geste'), n: (document.querySelector('[data-premiers-pas]') || { getAttribute: () => '' }).getAttribute('data-premiers-pas') }));
   dit(page.courante === 'extension' && page.geste === 'extension', `${T} B6 « Me guider » ouvre Premiers pas sur l'étape à faire, UN geste`, page);
   await capture(o.pg, `b-guide-${W}-${th}`);
@@ -312,7 +314,8 @@ async function partieB(nav, W, th) {
   const n1 = await o.pg.evaluate(() => (document.querySelector('[data-premiers-pas]') || { getAttribute: () => '' }).getAttribute('data-premiers-pas'));
   dit(!!n0 && n1 === n0, `${T} B9 aucune coche posée par un toucher`, [n0, n1]);
   await o.ctx.close();
-  // 1 bis. L'extension RÉPOND sans être connectée ⇒ « à faire » ; connectée à CE compte (à jour) ⇒ cochée.
+  // 1 bis. L'extension RÉPOND sans être connectée ⇒ « Brancher VRM » à faire ; connectée à CE compte (à jour) ⇒ cochée.
+  // (L'étape « extension » = installée : elle est cochée dès que l'extension répond ; c'est « brancher » qui prouve le lien.)
   for (const connecte of [false, true]) {
     o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'premierspas', creeLe: new Date().toISOString() });
     await o.pg.addInitScript(([uid, connecte, v]) => {
@@ -325,10 +328,10 @@ async function partieB(nav, W, th) {
       post({ __vmr: 'ready', version: v });
     }, [H.UID, connecte, EXT_ATTENDUE_B]);
     await o.pg.reload({ waitUntil: 'domcontentloaded' });
-    await H.attendre(o.pg, async () => { const x = await etapePage(o.pg, 'extension'); return connecte ? x === 'fait' : !!x && x !== 'lecture'; }, 15000);
-    const e = await etapePage(o.pg, 'extension');
-    if (connecte) dit(e === 'fait', `${T} B10b extension connectée à CE compte VRM, à jour ⇒ cochée`, e);
-    else dit(!!e && e !== 'fait', `${T} B10a extension qui répond sans être connectée ⇒ jamais cochée`, e);
+    await H.attendre(o.pg, async () => { const x = await etapePage(o.pg, 'brancher'); return connecte ? x === 'fait' : !!x && x !== 'lecture'; }, 15000);
+    const e = await etapePage(o.pg, 'brancher');
+    if (connecte) dit(e === 'fait', `${T} B10b extension connectée à CE compte VRM, à jour ⇒ « Brancher VRM » coché`, e);
+    else dit(!!e && e !== 'fait', `${T} B10a extension qui répond sans être connectée ⇒ « Brancher VRM » jamais coché`, e);
     if (connecte) await capture(o.pg, `b-ext-connectee-${W}-${th}`);
     await o.ctx.close();
   }
@@ -338,6 +341,7 @@ async function partieB(nav, W, th) {
   await o.pg.locator('[data-pp-masquer]').first().click().catch(() => {});
   await o.pg.waitForTimeout(800);
   dit(!(await sondePP(o.pg)).carte, `${T} B3 « × » : la carte part`);
+  await o.pg.waitForTimeout(3000);   // l'écriture synchronisée est différée (save) : on la laisse partir avant de recharger
   await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7000);
   dit(!(await sondePP(o.pg)).carte, `${T} B3 rechargée : elle ne revient pas`);
   await o.ctx.close();

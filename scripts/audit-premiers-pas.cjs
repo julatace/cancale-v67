@@ -202,9 +202,10 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
       dit(['iphone-autre', 'android', 'android-invite', 'installee', null].every((c) => o({ cas: c }) === false), 'I15 seulement iPhone/iPad dans Safari, pas encore installée (ailleurs : l’étape de Premiers pas suffit)');
       dit(o({ deja: true }) === false && o({ creeLe: vieux }) === false && o({ creeLe: '' }) === false, 'I16 déjà offert, compte d’avant, date pas sue ⇒ jamais');
       dit(o({ proprietaire: true }) === false && o({ proprietaire: undefined }) === false && o({ exemple: true }) === false && o({ astucesCoupees: true }) === false, 'I17 propriétaire (ou pas su), exemple, astuces coupées ⇒ jamais');
-      const F = sansCommentaires(lire('src/ecrans/Feuilles.jsx') || '');
-      dit(/tutoAOffrirInscription\(\{ cas: lireInstallerIci\(\)\.cas/.test(F) && /if \(offrir\) \{ save\(CLE_AIDES_PN, noterAstuceVuePN\(aides, VUE_TUTO_INSCRIPTION\)\); t = setTimeout\(ouvrirTutoInstaller/.test(F) && /ici !== null\) return undefined;/.test(F) && /<HoteTutoInstaller\/>/.test(F),
-        'I18 le parcours d’un nouveau l’offre à son sommaire (premier écran après l’inscription), rangé « vu » AVANT d’ouvrir');
+      const A0 = sansCommentaires(lire('src/App.jsx') || '');
+      dit(/tutoAOffrirInscription\(\{ cas: lireInstallerIci\(\)\.cas/.test(A0) && /if \(offrir\) \{ save\(CLE_AIDES, noterAstuceVueTI\(aides, VUE_TUTO_INSCRIPTION\)\); t = setTimeout\(ouvrirTutoInstaller/.test(A0)
+        && /if \(!pret \|\| bloque \|\| proprio !== false\) return undefined;/.test(A0) && /<OffreTutoInscriptionApp bloque=\{pnOuvert && /.test(A0),
+        'I18 la coque l’offre juste après l’inscription (jamais sur une étape reprise du parcours, jamais si le serveur n’a pas dit « pas propriétaire »), rangé « vu » AVANT d’ouvrir');
     } }
 
   // ── B. L'invariant, au hasard ───────────────────────────────────────────────

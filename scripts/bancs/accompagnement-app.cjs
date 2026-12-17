@@ -128,7 +128,8 @@ async function partieF(nav, W, th) {
   for (const coupe of [false, true]) {
     // UNE carte de guidage à la fois (« Bien démarrer » tant qu'il n'est pas fini, puis Premiers pas) : l'interrupteur
     // « Premiers pas » les coupe toutes les deux.
-    const o = await ouvrirH(nav, W, th, { lignes: [main({ ...fait, vrm_aides_accueil: AIDES_OFF(coupe ? { premiersPas: true, astuces: true } : {}) })], comptes: H.COMPTE, panne: null }, 'journee');
+    // Le témoin garde UN geste à faire (aucun prix posé) : sinon tout est prouvé et la carte s'en va pour de bon (fini).
+    const o = await ouvrirH(nav, W, th, { lignes: [main({ ...fait, ...(coupe ? {} : { vinted_buyprice_by_num: {} }), vrm_aides_accueil: AIDES_OFF(coupe ? { premiersPas: true, astuces: true } : {}) })], comptes: H.COMPTE, panne: null }, 'journee');
     await o.pg.waitForTimeout(9000);
     const n = await o.pg.evaluate(() => document.querySelectorAll('[data-pp-carte], [data-pp-carte-place], [data-ux-bien-demarrer]').length);
     if (coupe) { dit(n === 0, `F2 ${v} « Premiers pas » éteint (Paramètres → Aide) : rien sur Aujourd'hui`, n); await capture(o.pg, `F-aujourdhui-eteint-${v}`); }

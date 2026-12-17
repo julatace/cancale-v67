@@ -1118,6 +1118,10 @@ import { ajouterAuRegistre, decisionRepublie, disparuesDuCompte, empreintesDe, m
 import { numeroNeufPermis, lectureCompleteAnnonce, annoncesANumeroter, reserveEnDesaccord, marquerNouveau, marquerEcrit, listeNumeros, demandesNumero, modeNumerotation } from "./numerosNouvelles.js";
 // ⟦→ ecrans/Comptabilite.jsx #52⟧
 import { CLE_AIDES } from "./accueilReste/aides.js";
+// (17 déc., accompagnement-app) Le tuto « VRM sur l'écran d'accueil » offert UNE fois à l'inscription (iPhone, Safari).
+import { lireAides as lireAidesTI, astuceVue as astuceVueTI, noterAstuceVue as noterAstuceVueTI } from "./accueilReste/aides.js";
+import { lireInstallerIci, tutoAOffrirInscription, VUE_TUTO_INSCRIPTION } from "./installer/tuto.js";
+import { HoteTutoInstaller, ouvrirTutoInstaller } from "./installer/Hote.jsx";
 import { CLE_APPEL } from "./accueilReste/appelBienvenue.js";
 import { CLE_VISITE } from "./visiteBulles.js";
 // (6 nov.) L'ACCOMPAGNEMENT : une bulle, au plus, sur le vrai bouton d'un geste utile,
@@ -21258,6 +21262,29 @@ function CartePremiersPasApp({ comptes, comptesLus }) {
 // d'étapes ») « Bien démarrer » (3 étapes) est RETIRÉ : Premiers pas est la seule liste (le même « × » pour de bon,
 // `CLE_BIEN_DEMARRER`, et l'interrupteur « Premiers pas » de Paramètres → Aide). « Me guider » ouvre Premiers pas
 // (src/premiersPas/PremiersPas.jsx, `data-pp-guider`). La carte ne lit rien pour Julien, un compte d'avant ou une carte fermée.
+// (17 déc., Julien : « QUAND LA PERSONNE CRÉE SON COMPTE, un tuto pour mettre l'application sur l'écran d'accueil, c'est
+// souvent sur Safari sur iPhone ») Offert UNE fois, juste après l'inscription, sur un iPhone dans Safari où VRM n'est pas
+// encore sur l'écran d'accueil (`tutoAOffrirInscription`, src/installer/tuto.js) : rangé « vu » dans les aides du compte
+// AVANT d'ouvrir (jamais deux fois, même sur un autre appareil). Jamais par-dessus une étape reprise du parcours d'un
+// nouveau (`bloque`), jamais pour le propriétaire — ni « pas su » : il faut que le serveur ait dit « non ».
+function OffreTutoInscriptionApp({ bloque }) {
+  const [pret, setPret] = useState(() => isCloudReady());
+  useEffect(() => { const off = onCloudReady(() => setPret(true)); return typeof off === 'function' ? off : undefined; }, []);
+  const [proprio, setProprio] = useState(undefined);
+  useEffect(() => { let mort = false; lireProprietaire().then((x) => { if (!mort) setProprio(typeof x === 'boolean' ? x : null); }).catch(() => { if (!mort) setProprio(null); }); return () => { mort = true; }; }, []);
+  useEffect(() => {
+    if (!pret || bloque || proprio !== false) return undefined;
+    let t = null;
+    try {
+      const aides = load(CLE_AIDES, null);
+      const offrir = tutoAOffrirInscription({ cas: lireInstallerIci().cas, deja: astuceVueTI(aides, VUE_TUTO_INSCRIPTION), astucesCoupees: !!lireAidesTI(aides).off.astuces,
+        creeLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), proprietaire: proprio });
+      if (offrir) { save(CLE_AIDES, noterAstuceVueTI(aides, VUE_TUTO_INSCRIPTION)); t = setTimeout(ouvrirTutoInstaller, 700); }
+    } catch (_) {}
+    return () => { if (t) clearTimeout(t); };
+  }, [pret, bloque, proprio]);
+  return <HoteTutoInstaller/>;
+}
 function BienDemarrerApp({ comptes, comptesLus }) {
   useLangue();
   return <CartePremiersPas comptesVinted={comptesLus ? comptes : undefined}/>;
@@ -37682,6 +37709,7 @@ function AppCoeur() {
       {/* (19 nov., « VRM natif ») Le TROISIÈME volet, à l'ordinateur, pour un écran natif : sa `<PagePoussee>` s'y pose
           (`ContexteCoque.voletDetail`). Un écran d'avant n'en a pas : il garde liste + reste. */}
       {troisVolets ? <aside className="n-coque-detail" data-n-coque-detail="" aria-label={tr('natif.detail.nom')}><div className="n-coque-fente" ref={setFenteDetail}/></aside> : null}
+      <OffreTutoInscriptionApp bloque={pnOuvert && !!((lireParcoursNouveau(load(CLE_PARCOURS_NOUVEAU,null)) || {}).vues || []).length}/>
       {pnOuvert && <GardeEcran nom="parcours-nouveau" feuille onFermer={()=>fermerParcoursNouveau('plusTard')}><ParcoursNouveauApp comptes={vintedAccounts} etapeForcee={pnEtape} onFermer={fermerParcoursNouveau}/></GardeEcran>}
       {bienvenue && <GardeEcran nom="bienvenue" feuille onFermer={()=>{ save('vrm_bienvenue_vue',{at:new Date().toISOString()}); setBienvenue(false); }}><Bienvenue prenom={String(load('vrm_prenom','')||'').trim()} dark={!!dark} vend={vendActuel()} ouInstaller={ouExtensionIci()}
         onTheme={(d)=>{ if(!!d!==!!dark) toggleDark(); }}

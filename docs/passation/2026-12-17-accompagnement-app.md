@@ -99,9 +99,10 @@ Déjà faits (banc `etats-vides.cjs`, « pas su » ≠ « rien » sur Annonces v
   coins arrondis), plus un « V » qui se lisait comme Vinted.
 - **Offert à l'inscription** : `tutoAOffrirInscription` (src/installer/tuto.js, pur) — iPhone/iPad dans Safari, pas installée,
   compte de moins de 2 jours, jamais déjà offert (rangé « vu » dans `vrm_aides_accueil.astucesVues['tuto-installer']`, AVANT
-  d'ouvrir), astuces pas coupées, ni exemple ni propriétaire (« pas su » ne vaut pas « non »). Le parcours d'un nouveau
-  (src/ecrans/Feuilles.jsx, `ParcoursNouveauApp`) l'ouvre à son SOMMAIRE (le premier écran après l'inscription), jamais par-dessus
-  une étape reprise ni depuis Paramètres. Un seul hôte ouvre la feuille (le dernier monté, src/installer/Hote.jsx). Audit
+  d'ouvrir), astuces pas coupées, ni exemple ni propriétaire (« pas su » ne vaut pas « non »). C'est la coque qui
+  l'offre (src/App.jsx, `OffreTutoInscriptionApp`, monté à côté du parcours d'un nouveau) dès que la base est prête et le
+  propriétaire SU « non » : au premier écran après l'inscription, quel qu'il soit (le parcours plein écran n'est pas toujours
+  ouvert), jamais par-dessus une étape reprise du parcours (`bloque`) ni depuis Paramètres. Un seul hôte ouvre la feuille (le dernier monté, src/installer/Hote.jsx). Audit
   I14–I18 + 4 mutations ; banc partie I (iPhone Safari : s'ouvre une fois, rechargé plus jamais ; Chrome iPhone, Android,
   ordinateur : jamais).
 - **Premiers pas** : l'étape « Installer l'extension » a le bouton « Installer » (geste `extension`) et l'icône `puzzle`
