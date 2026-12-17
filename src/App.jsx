@@ -20268,16 +20268,27 @@ function useHorsLigneTout() {
   React.useEffect(() => suivreHorsLigne(() => setPorte(horsLigneActif())), []);
   return nav || porte;
 }
+// (17 déc., hors-ligne-pareil) Le badge « Hors ligne » est-il montré ? UNE règle, lue par le badge et par la place qu'on lui garde.
+// Une coupure courte de la base (< 1 h, pas une session refusée) se dit comme le hors ligne : le même badge, rien d'autre. Plus
+// d'une heure : la carte de la panne longue (`BaseInjoignable`) dit le vrai geste.
+function useBadgeHorsLigne() {
+  const horsLigneMesure = useHorsLigneTout();
+  const baseKOIci = useBaseKO(), sessionKOIci = useSessionRefusee();
+  const hPanne = baseKOIci ? dureePanne() : null;
+  return horsLigneMesure || (baseKOIci && !sessionKOIci && !(hPanne != null && hPanne >= 1));
+}
+// (17 déc., revue — le badge flottant recouvrait la carte « À retirer ») La page garde en bas la hauteur du badge (52 px + son
+// écart) : défilée jusqu'en bas, rien d'important ne reste dessous. Posée APRÈS les écrans, dans le flux de la page.
+const RESERVE_BADGE_HL_PX = 64;
+function ReserveBadgeHorsLigne() {
+  const montre = useBadgeHorsLigne();
+  return montre ? <div aria-hidden="true" data-hors-ligne-reserve="" style={{ height: RESERVE_BADGE_HL_PX, flex: 'none', pointerEvents: 'none' }}/> : null;
+}
 // ⟦→ ecrans/Feuilles.jsx #13⟧
 function GestesHorsLigneCoque({ tab, ongletDedie }) {
   const [, maj] = React.useReducer((x) => x + 1, 0);
   const [ouvert, setOuvert] = React.useState(false);
-  const horsLigneMesure = useHorsLigneTout();
-  // (17 déc., hors-ligne-pareil) Une coupure courte de la base (< 1 h, pas une session refusée) se dit comme le hors ligne : le
-  // même badge, rien d'autre. Plus d'une heure : la carte de la panne longue (`BaseInjoignable`) dit le vrai geste.
-  const baseKOIci = useBaseKO(), sessionKOIci = useSessionRefusee();
-  const hPanne = baseKOIci ? dureePanne() : null;
-  const horsLigne = horsLigneMesure || (baseKOIci && !sessionKOIci && !(hPanne != null && hPanne >= 1));
+  const horsLigne = useBadgeHorsLigne();
   React.useEffect(() => {
     const f = () => maj();
     window.addEventListener('vrm:gestes-hl', f); window.addEventListener('online', f); window.addEventListener('offline', f);
@@ -37776,6 +37787,7 @@ function AppCoeur() {
         {tab==='vintedaccounts'&&<GardeEcran nom="vintedaccounts"><Suspense fallback={<Squelette ecran="adistance"/>}><EcranADistance comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} setComptesVinted={setVintedAccounts} baseKO={baseKO} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onNav={(x, quoi) => { setTab(x); if (x === 'ventes' && quoi) choisirOngletColis(quoi); }} vue="comptes"/></Suspense></GardeEcran>}
         </AttenteEcran>
         </EcransGardes>
+        <ReserveBadgeHorsLigne/>
         </>)}
         </GardeEcran>
         </BarreHautSlot.Provider>

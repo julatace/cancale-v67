@@ -1,3 +1,5 @@
+// (17 déc., revue) Le design que voit le vendeur (v4) : sans cette ligne, _garde-reseau.cjs sert le DOM d'avant le 17 nov.
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC « HORS LIGNE, LA MÊME APP » (17 déc. 2026, lot hors-ligne-pareil) — harnais repris de hors-ligne.cjs
@@ -176,6 +178,26 @@ async function main() {
   await new Promise((res, rej) => { srv.once('error', (e) => rej(e.code === 'EADDRINUSE' ? new Error(`le port ${PORT} est pris — relance ce banc seul`) : e)); srv.listen(PORT, res); });
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const SHOTS = process.env.SHOTS || require('os').tmpdir();
+  // (17 déc., revue) Le badge flottant ne cache rien d'important : défilé tout en bas, aucun texte, bouton ou image de l'écran
+  // n'a de rectangle commun avec lui (la page lui garde sa hauteur en bas).
+  const sousBadge = async (pg) => {
+    await pg.evaluate(() => { window.scrollTo(0, 1e7); for (const e of document.querySelectorAll('.vrm-main, .vrm-main *')) { if (e.scrollHeight > e.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)) e.scrollTop = 1e7; } });
+    await pg.waitForTimeout(600);
+    return pg.evaluate(() => {
+      const b = document.querySelector('[data-hors-ligne-badge]'); if (!b) return { badge: false, sous: [] };
+      const a = b.getBoundingClientRect();
+      const main = document.querySelector('.vrm-main') || document.body;
+      const dessine = (e) => { const n = e.localName; if (['div', 'span', 'p', 'h1', 'h2', 'h3', 'b', 'small', 'strong', 'li', 'td'].includes(n)) return [...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim()); return ['button', 'a', 'img', 'svg', 'input'].includes(n); };
+      const sous = [];
+      for (const e of main.querySelectorAll('*')) {
+        if (!dessine(e) || e.closest('[data-hors-ligne-badge]') || e.closest('.vrm-attente-cache') || e.closest('[aria-hidden="true"]')) continue;
+        const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+        const c = getComputedStyle(e); if (c.visibility === 'hidden' || c.opacity === '0') continue;
+        if (r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top) sous.push((e.textContent || e.localName).trim().slice(0, 30) + '@' + Math.round(r.top));
+      }
+      return { badge: true, haut: Math.round(a.top), sous: sous.slice(0, 6) };
+    });
+  };
   const coque = (pg) => pg.evaluate(() => {
     const vis = (e) => !!e && e.getClientRects().length > 0;
     return {
@@ -239,6 +261,10 @@ async function main() {
         dit(p1.badge && p1.recharger, `${T} P1 le badge « Hors ligne » (Wi-Fi barré) et « Recharger »`);
         dit(p1.pastilles === 1 && !p1.bandeau && !p1.carte && !p1.panneTexte, `${T} P1 rien d'autre : une seule pastille, ni bandeau, ni carte de panne`, JSON.stringify({ pastilles: p1.pastilles, bandeau: p1.bandeau, carte: p1.carte }));
         dit(!p1.debordement, `${T} P1 aucun débordement`);
+        const p7 = await sousBadge(pg);
+        await pg.screenshot({ path: path.join(SHOTS, `hlp-5-bas-aujourdhui-${vp.width}.png`) }).catch(() => {});
+        dit(p7.badge && p7.sous.length === 0, `${T} P7 Aujourd'hui défilé en bas : rien sous le badge « Hors ligne » (la page lui garde sa hauteur)`, JSON.stringify(p7));
+        await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('.vrm-main, .vrm-main *')) if (e.scrollTop) e.scrollTop = 0; });
 
         // P2 — Annonces hors ligne : ses rangées, lues de l'appareil.
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=annonces' })));
@@ -301,7 +327,7 @@ async function main() {
         const os = await pg.evaluate(() => {
           const vis = (e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.opacity !== '0'; };
           const main = document.querySelector('.vrm-main') || document.body;
-          const sq = [...main.querySelectorAll('.n-os, .vrm-sq-barre, [data-demarrage-attente], [data-squelette]')].filter(vis);
+          const sq = [...main.querySelectorAll('.n-os, .n-v4-os, .vrm-sq-barre, [data-demarrage-attente], [data-squelette], [data-v2-bloc-attente]')].filter(vis);
           return { n: sq.length, classes: [...new Set(sq.map((e) => String(e.className).slice(0, 40)))].slice(0, 6),
             attente: [...main.querySelectorAll('[data-attente]')].map((x) => x.getAttribute('data-attente') + ':' + (x.getAttribute('data-attente-manque') || '') + ':' + (x.getAttribute('data-attente-ecran') || '')).slice(0, 6) };
         }).catch((e) => ({ n: -1, err: String(e) }));
