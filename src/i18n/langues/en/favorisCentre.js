@@ -132,4 +132,6 @@ export default {
   "fc.e.pq.deux": "The time between two messages is random, never the same twice. You set it in the extension’s Settings.",
   "fc.e.pq.trois": "An offer is never below your minimum price (else purchase + 10 %): it is raised, or nothing is sent to that person.",
   "fc.e.pq.sansPlancher": {"one": "{n} item with no minimum or purchase price: the offer goes at the chosen %.", "other": "{n} items with no minimum or purchase price: the offer goes at the chosen %."},
+  "fc.compteurSur": {"one": "{fait} of {n} sent", "other": "{fait} of {n} sent"},
+  "fc.prochainDans": "Next in",
 };

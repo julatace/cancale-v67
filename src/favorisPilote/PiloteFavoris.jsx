@@ -230,9 +230,10 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const enCours = !!(p.total || p.actif);
   const etatNoeud = (
     <div className="vfp-tete" role="status" aria-live="polite" data-fp-etat-envoi={p.etat}>
-      {p.total ? <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{tr('fp.compteur', { fait: p.fait, n: p.total })}</span> : null}
-      {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
-      {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
+      {/* (17 déc., revue) Deux pilules pour un fait : « 1 sur 3 envoyés » et « Prochain dans 0:44 » (le compte à rebours DANS sa pilule). */}
+      {p.total ? <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{tr('fc.compteurSur', { fait: p.fait, n: p.total })}</span> : null}
+      {p.etat === 'prochain' && p.jusqua > maintenant ? <span className="vfp-pilule" data-fp-tete={p.etat}><Icon name="clock" size={15}/>{tr('fc.prochainDans')}{'\u00a0'}<span className="vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span></span>
+        : etatTexte || p.jusqua > maintenant ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}{etatTexte && p.jusqua > maintenant ? ' · ' : null}{p.jusqua > maintenant ? <span className="vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}</span> : null}
       {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
       {suivi && suivi.etat === 'refuse' ? <span className="vfp-pilule" data-fp-commande="refuse">{tr('fp.commande.refuse')}</span> : null}
       {p.porte ? <span className="vfp-pilule vfp-raison" data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}

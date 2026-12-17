@@ -136,7 +136,7 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
 const attendreQue = async (pg, f, a, ms = 40000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { presenceFraiche(); const v = await pg.evaluate(f, a).catch(() => null); if (v) return v; await attendre(500); } return null; };
 const LIRE = () => {
   const r = document.querySelector('[data-favoris-pilote]'); if (!r) return null;
-  const g = {}; for (const b of r.querySelectorAll('[data-fp-geste]')) g[b.getAttribute('data-fp-geste')] = b.getAttribute('data-fp-permis');
+  const g = {}; for (const b of document.querySelectorAll('[data-favoris-pilote] [data-fp-geste], [data-fp-v4-feuille] [data-fp-geste]')) g[b.getAttribute('data-fp-geste')] = b.getAttribute('data-fp-permis');
   const rangees = {}; for (const x of r.querySelectorAll('[data-fp-rangee]')) rangees[x.getAttribute('data-fp-rangee')] = { etat: x.getAttribute('data-fp-etat'), cases: x.querySelectorAll('input[type=checkbox]').length, pastille: (x.querySelector('[data-fp-pastille], .n-rangee-valeur') || {}).innerText || '' };
   return { porte: r.getAttribute('data-fp-porte'), lecture: r.getAttribute('data-fp-lecture'), etat: r.getAttribute('data-fp-etat'), g, rangees,
     raison: (r.querySelector('[data-fp-raison]') || {}).innerText || '', tete: (r.querySelector('[data-fp-tete]') || {}).innerText || '', rebours: (r.querySelector('[data-fp-rebours]') || {}).innerText || '',
@@ -150,6 +150,15 @@ const TEXTES = () => {
   return mal;
 };
 async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.querySelector(s); if (b) b.click(); }, sel).catch(() => {}); }
+// (17 déc.) Au téléphone (v4 du 9 déc.), Pause, Tout arrêter, Reprendre et Relancer sont dans la feuille du « ⋯ » : le banc la
+//    touche (le VRAI bouton de la barre du haut, `data-v4-plus="messages"`) avant de lire ou de toucher un geste.
+async function feuillePlus(pg, mobile) {
+  if (!mobile) return;
+  if (await pg.$('[data-fp-v4-feuille] [data-fp-geste]')) return;
+  await toucher(pg, '[data-v4-plus="messages"]');
+  const t0 = Date.now(); while (Date.now() - t0 < 6000) { if (await pg.$('[data-fp-v4-feuille] [data-fp-geste]')) break; await new Promise((r) => setTimeout(r, 200)); }
+  await new Promise((r) => setTimeout(r, 400));
+}
 
 (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
@@ -176,7 +185,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       await attendre(900);
       let v = await pg.evaluate(LIRE).catch(() => null);
       await photo(pg, `en-cours-pause-vinted-${nom}`);
-      dit(v && v.porte === 'ok' && v.compteur === '1/4 envoyés', 'P1 connecté : « 1/4 envoyés »', JSON.stringify(v && { porte: v.porte, compteur: v.compteur }));
+      dit(v && v.porte === 'ok' && v.compteur === '1 sur 4 envoyés', 'P1 connecté : « 1 sur 4 envoyés »', JSON.stringify(v && { porte: v.porte, compteur: v.compteur }));
       dit(v && v.etat === 'vinted' && /Vinted · reprise \d\d:\d\d/.test(v.tete) && /^1[34]:\d\d$/.test(v.rebours), 'P1 « ⏸ Vinted · reprise hh:mm » et son compte à rebours', JSON.stringify(v && { etat: v.etat, tete: v.tete, rebours: v.rebours }));
       const R = v ? v.rangees : {};
       dit(R.n1 && R.n1.etat === 'envoye' && /Envoyé\s*· \d\d:\d\d/.test(R.n1.pastille) && R.n3 && R.n3.etat === 'cours' && R.n7 && R.n7.etat === 'attente' && R.n4 && R.n4.etat === 'pas' && R.n6 && R.n6.etat === 'choisir',
@@ -188,6 +197,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth).catch(() => null);
       dit(deb != null && deb <= 0, 'T aucun débordement horizontal', deb);
       // P2 : les gestes ⇒ UNE commande chacun
+      await feuillePlus(pg, mobile);
       await toucher(pg, '[data-fp-geste="pause"]');
       await attendreQue(pg, () => true, null, 1000); await attendre(1500);
       dit(commandes().filter((c) => c.geste === 'favorisPilote' && c.args && c.args.quoi === 'pause' && c.compte === A).length === 1, 'P2 Pause ⇒ UNE commande `favorisPilote` pause, au nom du compte', JSON.stringify(commandes()));
@@ -205,6 +215,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       const fav = commandes().filter((c) => c.geste === 'favoris');
       dit(conf && conf.n === '1' && conf.nQui === '1' && /@/.test(conf.qui) && fav.length === 1 && fav[0].confirme === true && JSON.stringify(fav[0].args.ids) === '["n6"]', 'P2 une case + Écrire + Envoyer dans SA feuille ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ conf, fav }));
       await pg.keyboard.press('Escape').catch(() => {}); await attendre(400);
+      await feuillePlus(pg, mobile);
       await toucher(pg, '[data-fp-geste="relancer"]');
       await attendreQue(pg, () => (document.querySelector('.vrm-confirmation') ? true : null), null, 8000);
       await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
@@ -272,6 +283,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       semer({ presence: 'ok', vinted: false, pause: 'oui' });
       ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
       await pret(pg, 'ok'); await attendre(900);
+      await feuillePlus(pg, mobile);
       v = await pg.evaluate(LIRE).catch(() => null);
       await photo(pg, `sa-pause-${nom}`);
       dit(v && v.etat === 'pause' && /Pause/.test(v.tete) && v.g.reprendre === 'oui' && !('pause' in v.g), 'P3 SA pause : « ⏸ Pause », Reprendre à la place de Pause', JSON.stringify(v && { etat: v.etat, g: v.g }));
@@ -285,6 +297,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       await pg.route(/\/rest\/v1\//, (r) => { const q = r.request(); const corps = q.postData() || ''; if (q.method() !== 'GET' && /cmd_dist_/.test(corps + q.url())) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"banc : base indisponible"}' }); return r.fallback(); });
       await pret(pg, 'ok'); await attendre(900);
       const avantP6 = commandes().filter((c) => c.args && c.args.quoi === 'reprendre').length;
+      await feuillePlus(pg, mobile);
       await toucher(pg, '[data-fp-geste="reprendre"]');
       const refus = await attendreQue(pg, () => { const e = document.querySelector('[data-fp-refus]'); return e ? { geste: e.getAttribute('data-fp-refus-geste'), raison: e.getAttribute('data-fp-refus'), texte: e.innerText, h: e.getBoundingClientRect().height } : null; }, null, 15000);
       await photo(pg, `refus-${nom}`);
@@ -296,6 +309,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
         semer({ presence: '' });
         ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
         await pret(pg, 'connexion'); await attendre(900);
+        await feuillePlus(pg, mobile);
         v = await pg.evaluate(LIRE).catch(() => null);
         await photo(pg, `pas-connectee-${nom}`);
         dit(v && v.porte === 'connexion' && v.raison === 'Extension pas connectée' && Object.values(v.g).length >= 3 && Object.values(v.g).every((x) => x === 'non'), 'P4 pas connectée : gestes visibles, tous éteints, « Extension pas connectée »', JSON.stringify(v && { porte: v.porte, raison: v.raison, g: v.g }));
@@ -308,6 +322,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
         semer({ presence: 'vieille' });
         ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
         await pret(pg, 'maj'); await attendre(900);
+        await feuillePlus(pg, mobile);
         v = await pg.evaluate(LIRE).catch(() => null);
         await photo(pg, `mettre-a-jour-${nom}`);
         dit(v && v.porte === 'maj' && v.raison === 'Mets l\'extension à jour' && Object.values(v.g).every((x) => x === 'non'), 'P5 extension 5.551 : « Mets l’extension à jour », gestes éteints', JSON.stringify(v && { porte: v.porte, raison: v.raison, g: v.g }));

@@ -125,7 +125,10 @@ async function contexte(nav, { mobile, sombre }) {
       localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_apparence', JSON.stringify(sombre ? 'sombre' : 'clair'));
       if (!localStorage.getItem('__banc_pose')) { localStorage.setItem('__banc_pose', '1'); localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vinted_annonce_numeros', JSON.stringify(fiches)); } } catch (_) {}
   }, { s: { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user: s.user }, uid: U.id, sombre, fiches: FICHES });
-  await ctx.route('https://images1.vinted.net/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="#9aa0a8"/></svg>' }));
+  // (17 déc., revue) Une PHOTO d'article servie (une chaussure dessinée, une couleur par article), jamais un carré gris.
+  await ctx.route('https://images1.vinted.net/**', (r) => { const n = Number((/fc(\d+)/.exec(r.request().url()) || [])[1] || 0); const teintes = ['#c8553d', '#2d6a4f', '#3d5a80', '#9c6644', '#6d597a', '#bc4749', '#1d3557', '#e09f3e', '#457b9d'];
+    const c = teintes[n % teintes.length];
+    r.fulfill({ status: 200, contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" fill="#eef0f2"/><path d="M14 78c8-2 18-10 26-22 4-6 10-6 14 0 6 8 14 12 26 14 14 2 26 6 28 14v6H14z" fill="${c}"/><rect x="12" y="84" width="98" height="8" rx="4" fill="#f8f8f8" stroke="#ccc"/><path d="M44 62l6 6M52 58l6 6M60 60l6 6" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>` }); });
   await ctx.route(/https:\/\/vrm\.center\/api\/compte\?mode=favoris.*/, async (r) => {
     const req = r.request(); let corps = null; try { corps = req.postDataJSON(); } catch (_) {}
     const t = Date.now();
@@ -186,6 +189,27 @@ const cocher = (pg, id) => pg.evaluate((id) => { const c = document.querySelecto
         'C1 états : envoyé relu (vert), en file, pas parti, déjà contacté (sans case), jamais écrit (case)', JSON.stringify(E));
       dit(v && v.autres.vestiaire === '8' && v.autres.ebay && v.autres.leboncoin, 'C1 Vestiaire en nombres (8 j’aime), eBay et Leboncoin dits (nombre lu ou « — »)', JSON.stringify(v && v.autres));
       dit(v && v.deb <= 0, 'C1 aucun débordement horizontal', v && v.deb);
+      // C5–C8 (revue du 17 déc.) : les photos alignées (la place de la case gardée sur chaque rangée), la liste dans la colonne
+      //    (même largeur que la recherche), deux pilules pour l'envoi (« 1 sur 3 envoyés », « Prochain dans 0:44 »), de vraies
+      //    photos, et le champ de prix sans pilule dedans.
+      const g5 = await pg.evaluate(() => {
+        const rangs = [...document.querySelectorAll('[data-fc-liste] [data-fc-personne]')];
+        const xs = rangs.map((r) => { const v = r.querySelector('.n-vignette'); return v ? Math.round(v.getBoundingClientRect().left) : null; });
+        const out = document.querySelector('[data-fc-outils]'); const o = out && out.getBoundingClientRect();
+        const cartes = rangs.map((r) => { const c = r.closest('.n-groupe-carte') || r; const b = c.getBoundingClientRect(); return { g: Math.round(b.left), d: Math.round(b.right) }; });
+        const pil = [...document.querySelectorAll('.vfp-tete > .vfp-pilule')].map((x) => x.innerText.replace(/\u00a0/g, ' ').trim());
+        const photos = rangs.map((r) => { const i = r.querySelector('img.n-vignette'); return !!(i && i.complete && i.naturalWidth > 0); });
+        return { xs, o: o ? { g: Math.round(o.left), d: Math.round(o.right) } : null, cartes, pil, photos };
+      }).catch(() => null);
+      dit(g5 && g5.xs.length === 8 && g5.xs.every((x) => x != null && Math.abs(x - g5.xs[0]) <= 1), 'C5 photos alignées : la place de la case sur chaque rangée', JSON.stringify(g5 && g5.xs));
+      dit(g5 && g5.o && g5.cartes.length && g5.cartes.every((c) => Math.abs(c.g - g5.o.g) <= 2 && Math.abs(c.d - g5.o.d) <= 2), 'C5 la liste dans la colonne : mêmes bords que la recherche', JSON.stringify(g5 && { o: g5.o, c: g5.cartes[0] }));
+      dit(g5 && g5.pil.length === 2 && g5.pil[0] === '1 sur 3 envoyés' && /^Prochain dans \d+:\d\d$/.test(g5.pil[1]), 'C6 l’envoi en DEUX pilules : « 1 sur 3 envoyés », « Prochain dans m:ss »', JSON.stringify(g5 && g5.pil));
+      dit(g5 && g5.photos.length === 8 && g5.photos.every(Boolean), 'C7 chaque rangée montre la photo de SON article', JSON.stringify(g5 && g5.photos));
+      if (!mobile) {
+        const p8 = await pg.evaluate(() => [...document.querySelectorAll('[data-fc-prix]')].map((i) => { const c = getComputedStyle(i); const l = i.closest('.vfc-prix-champ').getBoundingClientRect(), b = i.getBoundingClientRect();
+          return { fond: c.backgroundColor, bord: c.borderTopWidth, ombre: c.boxShadow, h: Math.round(b.height), lh: Math.round(l.height), w: Math.round(b.width) }; })).catch(() => null);
+        dit(p8 && p8.length === 2 && p8.every((x) => /rgba\(0, 0, 0, 0\)|transparent/.test(x.fond) && x.bord === '0px' && x.ombre === 'none' && x.w >= 24), 'C8 le champ de prix : le texte seul dans son cadre (aucune pilule dedans)', JSON.stringify(p8));
+      }
       if (!mobile) {
         const vol = await pg.evaluate(() => [...document.querySelectorAll('.vfc-ordi > .vfc-volet')].map((e) => { const b = e.getBoundingClientRect(); return { x: Math.round(b.x), w: Math.round(b.width), h: Math.round(b.height) }; })).catch(() => []);
         dit(vol.length === 3 && vol[0].x < vol[1].x && vol[1].x < vol[2].x && vol.every((b) => b.w >= 200 && b.h > 100) && vol[2].x + vol[2].w <= 1512, 'C1 1512 : filtres | liste | détail, côte à côte', JSON.stringify(vol));

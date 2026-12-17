@@ -132,4 +132,6 @@ export default {
   "fc.e.pq.deux": "El tiempo entre dos mensajes es aleatorio, nunca dos veces igual. Se ajusta en los Ajustes de la extensión.",
   "fc.e.pq.trois": "Una oferta nunca está por debajo de tu precio mínimo (si no, compra + 10 %): se sube o no se envía nada a esa persona.",
   "fc.e.pq.sansPlancher": {"one": "{n} artículo sin precio mínimo ni de compra: la oferta sale al % elegido.", "other": "{n} artículos sin precio mínimo ni de compra: la oferta sale al % elegido."},
+  "fc.compteurSur": {"one": "{fait} de {n} enviado", "other": "{fait} de {n} enviados"},
+  "fc.prochainDans": "Siguiente en",
 };

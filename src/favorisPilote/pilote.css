@@ -210,3 +210,14 @@ label.vfp-rangee-in { cursor: pointer; }
 .vfc-e-refus { margin: 0; font-size: 13px; font-weight: 600; color: var(--n-encre, inherit); }
 [data-fc-ton="fait"] .n-rangee-valeur { color: var(--n-vert, inherit); }
 @media (max-width: 1099px) { .vfc-ordi { grid-template-columns: 220px minmax(0, 1fr); } .vfc-volet-detail { grid-column: 1 / -1; position: static; max-height: none; } }
+
+/* (17 déc., revue) Chaque rangée garde la place de la case (une case absente = « déjà écrit », « en file »…) : les photos s'alignent.
+   La case fait 48 px et le corps qui la suit commence à 4 px (natif.css) ⇒ 52 px. Le séparateur suit le même retrait. */
+:root:root body .vfc-liste .n-rangee[data-fc-sans-case]:not([data-n-case]) > .n-rangee-corps { padding-inline-start: 52px !important; }
+:root:root body .vfc-liste .n-rangee[data-fc-sans-case]:not([data-n-case]) { --n-retrait: 104px; }
+/* Le champ de prix : le texte seul dans son cadre (aucun style d'un champ global dedans). */
+:root:root body .vfc-prix-champ input { flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
+  border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--n-encre, inherit) !important; font: inherit !important; font-size: 16px !important; outline: none !important; }
+/* La liste dans la colonne de la page : la même largeur que la recherche et les filtres au-dessus (v4.css posait 22 px de plus
+   de chaque côté, dans une colonne déjà en retrait). */
+:root:root body .vrm-main .vfc-liste .n-groupe.n-groupe { margin-left: 0 !important; margin-right: 0 !important; }

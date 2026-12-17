@@ -72,7 +72,7 @@ function Filtres({ f, poser, comptesNoeud, articles, compte, Icon }) {
       {articles.length > 1 ? (
         <Groupe titre={tr('fc.f.article')}>
           <Rangee titre={tr('fc.f.tousArticles')} fin={!f.article ? 'coche' : null} onClick={() => poser({ article: '' })} attrs={{ 'data-fc-filtre-article': '' }}/>
-          {articles.slice(0, 12).map((a) => <Rangee key={a.cle} titre={a.titre || '—'} vignette={<Vignette src={a.photo} taille={44}/>} valeur={nombre(a.favoris)} fin={f.article === a.cle ? 'coche' : null}
+          {articles.slice(0, 12).map((a) => <Rangee key={a.cle} titre={a.titre || '—'} vignette={<Vignette src={a.photo} taille={44} icone={<LogoSite site={a.site || 'vinted'} taille={20}/>}/>} valeur={nombre(a.favoris)} fin={f.article === a.cle ? 'coche' : null}
             onClick={() => poser({ article: f.article === a.cle ? '' : a.cle })} attrs={{ 'data-fc-filtre-article': a.cle }}/>)}
         </Groupe>
       ) : null}
@@ -90,7 +90,7 @@ function DetailPersonne({ x, maintenant, Icon, coche, onCoche, porte }) {
   return (
     <div className="vfc-detail" data-fc-detail={x.cle} data-fc-detail-etat={x.etat}>
       <div className="vfc-detail-tete">
-        <Vignette src={x.photo} taille={64}/>
+        <Vignette src={x.photo} taille={64} icone={<LogoSite site={x.site || 'vinted'} taille={24}/>}/>
         <div className="vfc-detail-noms"><p className="vfc-detail-titre">{x.titre || '—'}</p><p className="vfc-detail-sous">{[x.num ? 'N° ' + x.num : '', euros(x.prix)].filter(Boolean).join(' · ')}</p></div>
       </div>
       <Groupe>
@@ -119,7 +119,7 @@ function DetailArticle({ a, maintenant, Icon, choix, onCoche, onChoisirArticle, 
   return (
     <div className="vfc-detail" data-fc-detail={a.cle} data-fc-detail-site={a.site}>
       <div className="vfc-detail-tete">
-        <Vignette src={a.photo} taille={64}/>
+        <Vignette src={a.photo} taille={64} icone={<LogoSite site={a.site || 'vinted'} taille={24}/>}/>
         <div className="vfc-detail-noms"><p className="vfc-detail-titre">{a.titre || '—'}</p><p className="vfc-detail-sous">{[NOM_SITE[a.site], a.num ? 'N° ' + a.num : '', euros(a.prix)].filter(Boolean).join(' · ')}</p></div>
       </div>
       <Groupe>
@@ -186,14 +186,14 @@ export default function Centre({ personnes, autres, lecture = false, pasSu = fal
 
   const ligneP = (x) => {
     const m = etatMessage(x, maintenant); const c = choix.has(x.cle);
-    return <Rangee key={x.cle} vignette={<Vignette src={x.photo} taille={44}/>} titre={x.pseudo ? '@' + x.pseudo : (x.titre || '—')} sousTitre={[x.titre && x.pseudo ? x.titre : '', depuisTexte(x.recu, maintenant)].filter(Boolean).join(' · ')}
+    return <Rangee key={x.cle} vignette={<Vignette src={x.photo} taille={44} icone={<LogoSite site={x.site || 'vinted'} taille={20}/>}/>} titre={x.pseudo ? '@' + x.pseudo : (x.titre || '—')} sousTitre={[x.titre && x.pseudo ? x.titre : '', depuisTexte(x.recu, maintenant)].filter(Boolean).join(' · ')}
       valeur={m.texte} detailValeur={euros(x.prix)} selectionnee={ouvert === x.cle} onClick={() => setOuvert(x.cle)}
       selection={x.cochable ? { cochee: c, onChange: () => coche(x), libelle: tr('fc.l.choisirPersonne', { qui: x.pseudo || x.id }), indisponible: !!porte } : null}
-      attrs={{ 'data-fc-personne': x.cle, 'data-fc-etat': x.etat, 'data-fc-coche': x.cochable ? (c ? 'oui' : 'non') : undefined, 'data-fc-ton': m.ton,
+      attrs={{ 'data-fc-personne': x.cle, 'data-fc-etat': x.etat, 'data-fc-coche': x.cochable ? (c ? 'oui' : 'non') : undefined, 'data-fc-sans-case': x.cochable ? undefined : '', 'data-fc-ton': m.ton,
         'data-fp-rangee': x.id, 'data-fp-etat': x.etat, 'data-fp-coche': x.cochable ? (c ? 'oui' : 'non') : undefined }}/>;
   };
   const ligneA = (a) => (
-    <Rangee key={a.cle} vignette={<Vignette src={a.photo} taille={44}/>} titre={a.titre || '—'} lignes={1}
+    <Rangee key={a.cle} vignette={<Vignette src={a.photo} taille={44} icone={<LogoSite site={a.site || 'vinted'} taille={20}/>}/>} titre={a.titre || '—'} lignes={1}
       sousTitre={[NOM_SITE[a.site], a.site === 'vinted' ? tr('fc.l.aEcrire', { n: a.aEcrire }) : (a.qui === 'navigateur' ? tr('fc.qui.court.navigateur') : tr('fc.qui.court.pasFourni'))].filter(Boolean).join(' · ')}
       valeur={tr('fc.l.favoris', { n: a.favoris })} selectionnee={ouvert === a.cle} onClick={() => setOuvert(a.cle)} fin="chevron"
       attrs={{ 'data-fc-article': a.cle, 'data-fc-site': a.site, 'data-fc-favoris': String(a.favoris) }}/>

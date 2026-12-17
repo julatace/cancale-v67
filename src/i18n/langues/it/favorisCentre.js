@@ -132,4 +132,6 @@ export default {
   "fc.e.pq.deux": "Il tempo tra due messaggi è casuale, mai due volte uguale. Lo imposti nelle Impostazioni dell’estensione.",
   "fc.e.pq.trois": "Un’offerta non è mai sotto il tuo prezzo minimo (altrimenti acquisto + 10 %): viene alzata, o non parte nulla per quella persona.",
   "fc.e.pq.sansPlancher": {"one": "{n} articolo senza prezzo minimo né d’acquisto: l’offerta parte alla % scelta.", "other": "{n} articoli senza prezzo minimo né d’acquisto: l’offerta parte alla % scelta."},
+  "fc.compteurSur": {"one": "{fait} su {n} inviato", "other": "{fait} su {n} inviati"},
+  "fc.prochainDans": "Prossimo tra",
 };

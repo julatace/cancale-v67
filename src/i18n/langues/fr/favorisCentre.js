@@ -132,4 +132,6 @@ export default {
   "fc.e.pq.deux": "Le temps entre deux messages est tiré au hasard, jamais deux fois le même. Tu le règles dans Paramètres de l’extension.",
   "fc.e.pq.trois": "Une offre n’est jamais sous ton prix mini (sinon l’achat + 10 %) : elle est remontée, ou rien ne part pour cette personne.",
   "fc.e.pq.sansPlancher": {"one": "{n} article sans prix mini ni achat : l’offre part au % choisi.", "other": "{n} articles sans prix mini ni achat : l’offre part au % choisi."},
+  "fc.compteurSur": {"one": "{fait} sur {n} envoyé", "other": "{fait} sur {n} envoyés"},
+  "fc.prochainDans": "Prochain dans",
 };

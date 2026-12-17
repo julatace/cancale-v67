@@ -132,4 +132,6 @@ export default {
   "fc.e.pq.deux": "Die Zeit zwischen zwei Nachrichten ist zufällig, nie zweimal gleich. Du stellst sie in den Einstellungen der Erweiterung ein.",
   "fc.e.pq.trois": "Ein Angebot liegt nie unter deinem Mindestpreis (sonst Einkauf + 10 %): es wird angehoben, oder diese Person bekommt nichts.",
   "fc.e.pq.sansPlancher": {"one": "{n} Artikel ohne Mindest- oder Einkaufspreis: das Angebot geht mit dem gewählten %.", "other": "{n} Artikel ohne Mindest- oder Einkaufspreis: das Angebot geht mit dem gewählten %."},
+  "fc.compteurSur": {"one": "{fait} von {n} gesendet", "other": "{fait} von {n} gesendet"},
+  "fc.prochainDans": "Nächster in",
 };
