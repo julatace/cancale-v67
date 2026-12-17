@@ -42,7 +42,14 @@ interrupteurs iOS (`sw7`, le composant partagé du panneau) :
 - **Me dire quoi faire ensuite** (allumé par défaut, `vrmRobotSuite`) : après une pause, un arrêt, une limite.
 - **Me dire chaque action** (éteint par défaut, `vrmRobotActions`) : « Refusé : Republier · N° B7 »… —
   le fond donne `aDireActions`, la page ne les dit que si l'interrupteur est allumé.
-Le segment « Le robot parle » est devenu un vrai segment iOS (creux, choisie en relief ; 2 × 2 au téléphone).
+La page **Affichage** du panneau est refaite en liste groupée, sur la grille de l'Accueil : sections à 28 px, titre
+gris 13 décalé de 4, groupe arrondi 22, rangées de 56 avec un filet décalé. Chaque oui/non est un interrupteur
+(« Logo réduit », « Dire ce que VRM capte »), chaque geste une rangée (« Remettre le logo en place »), et « Pourquoi ? »
+va sous le groupe. « Le robot parle » est un segment sur une ligne : Tout · Essentiel · Ventes · Non, la case choisie à
+l'encre. En tête de chaque page de Paramètres, il y a UN retour (rond, chevron) et le titre de la page ; le premier titre
+de la page n'est plus redit. Défaut trouvé au passage : la règle `.corps6 .vu-btn` de vrm-ui.js (spécificité 0,7,0,
+!important) efface la case choisie de TOUS les segments sous `.corps6`. Elle n'est corrigée ici que pour « Le robot
+parle » ; les autres segments du panneau sont à vérifier.
 
 ## Preuves
 
@@ -54,6 +61,10 @@ Le segment « Le robot parle » est devenu un vrai segment iOS (creux, choisie e
   (R10 : la suite) ; `robot-maintenant-app.cjs` (A8 : sous-titre « compte · suite »).
 
 ## Ce qui manque encore (dit honnêtement)
+
+- Bancs rouges qui ne viennent pas de cette branche : `extension-accueil` A5 et `popup` (6), qui attendent l'ancienne
+  phrase de connexion (« Envoie tes ventes… ») alors que main dit « Connecte l’extension à ton compte VRM. » ;
+  `audit-coherence` (« versions publiées illisibles » : le clone de la session est superficiel).
 
 - La progression d'une lecture (« encore N à lire ») : le fond ne la connaît pas, rien n'est inventé.
 - Les sous-étapes d'une republication dans le robot (elles restent dans la file d'actions).
