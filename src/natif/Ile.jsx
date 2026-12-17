@@ -113,6 +113,7 @@ const HAUT_BOUTONS = '.n-feuille-croix, [role="dialog"] button, [data-n-poussee]
 // (14 déc., ordi-sobre — coordinateur : « l'île ne couvre jamais le titre ») Le GRAND TITRE de l'écran compte aussi : on prend la
 // boîte de ses LETTRES (pas celle du bloc, qui court sur toute la largeur). L'île s'arrête 16 px avant lui ; s'il ne lui laisse pas
 // sa largeur minimale (titre long, ou sous le centre), elle descend juste sous le titre (`bas`) au lieu de se poser dessus.
+const EVITER = '.vrm-main [data-v2-bloc="alertes"], .vrm-main [data-ile-eviter]';
 function lettres(h) {
   try { const rg = document.createRange(); rg.selectNodeContents(h); const r = rg.getBoundingClientRect(); return r.width > 0 ? r : null; } catch (_) { return null; }
 }
@@ -132,6 +133,13 @@ function libre(el, haut, mini) {
         const d = r.left >= cx ? r.left - cx : r.right <= cx ? cx - r.right : 0;
         if (d - 16 >= (mini || 0) / 2) demi = Math.min(demi, d - 16);
         else dessous = Math.max(dessous, Math.ceil(r.bottom - q.top + 8));
+      }
+      // (17 déc., finitions — audit UX #26) Une BANDE de l'écran posée dans la bande de l'île (la ligne « 1 alerte » d'Aujourd'hui,
+      // en tête de page à l'ordinateur) : l'île la couvrait en plein milieu (« Mis à jour à 09:32 » sur « 1 alerte »). Elle court sur
+      // toute la largeur — aucun côté libre — ⇒ l'île descend juste sous elle, comme sous un titre. Même règle au téléphone.
+      for (const b of document.querySelectorAll(EVITER)) {
+        const r = b.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.top > bas || r.bottom < q.top) continue;
+        if (r.left < cx && r.right > cx) dessous = Math.max(dessous, Math.ceil(r.bottom - q.top + 8));
       }
     }
     return { l: demi === Infinity ? 380 : Math.max(200, Math.floor(demi * 2)), bas: dessous };
