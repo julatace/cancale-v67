@@ -51,9 +51,9 @@ const parSite = (items) => { const out = {}; for (const s of ['Vinted', 'eBay', 
 const enCents = (s) => { const m = /^(-?)([\d ]+),(\d\d) €$/.exec(String(s || '').trim()); return m ? (m[1] ? -1 : 1) * (Number(m[2].replace(/ /g, '')) * 100 + Number(m[3])) : null; };
 
 const allerArgent = async (pg) => {
-  await pg.goto(`http://localhost:${PORT}/?tab=argent`, { waitUntil: 'domcontentloaded' });
+  await B.demarrer(pg, PORT, 'argent');
   await pg.waitForSelector('[data-arg-v4]', { timeout: 30000 }).catch(() => {});
-  await pg.waitForFunction(() => { const v = document.querySelector('[data-arg-vendu]'); return v && v.getAttribute('data-arg-vendu') !== ''; }, null, { timeout: 30000 }).catch(() => {});
+  await pg.waitForFunction(() => { const v = document.querySelector('[data-arg-vendu]'); return (v && v.getAttribute('data-arg-vendu') !== '') || document.getElementById('compta-groupe-rapports'); }, null, { timeout: 30000 }).catch(() => {});
   await pg.waitForTimeout(2500);
 };
 const ouvrirPlus = async (pg) => {
@@ -61,6 +61,17 @@ const ouvrirPlus = async (pg) => {
   if (rond) await rond.click();
   await pg.waitForSelector('[data-arg-v4-feuille] [data-rcp-entree]', { state: 'visible', timeout: 6000 }).catch(() => {});
 };
+// L'autre chemin (Argent ouvert depuis le Menu : la barre d'un vendeur eBay n'a pas Argent, donc pas le « ⋯ » d'Argent) :
+// Argent → « Rapports à partager » → « Récap comptable (PDF) » → « Choisir la période ».
+const ouvrirParRapports = async (pg) => {
+  await pg.evaluate(() => { for (const id of ['compta-groupe-rapports', 'compta-recap-periode']) { const d = document.getElementById(id); if (d) d.open = true; } });
+  const b = pg.locator('[data-rcp-entree-rapports]').first();
+  await b.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(300);
+  await b.click();
+  await pg.waitForSelector('[data-rcp-feuille] [data-rcp-choix]', { state: 'visible', timeout: 15000 });
+};
+// Argent dans la barre (choix posé) : le « ⋯ » d'Argent v4.
+const BARRE_ARGENT = { v: 1, rev: 1, barre: ['journee', 'paires', 'ventes', 'achats', 'compta'] };
 const telecharger = async (pg, nom) => {
   const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 30000 }), pg.click('[data-rcp-telecharger] button, button[data-rcp-telecharger], [data-rcp-telecharger]')]);
   const f = path.join(TMP, nom); await dl.saveAs(f);
@@ -83,9 +94,10 @@ const rendrePng = (f, prefixe) => {
       const nomCap = T.nom.replace(' ', '-');
       // ── P1 · P2 · P3 : la base complète ──
       try {
-        const opts = { main: { ...B.MAIN0, vinted_dark: !!T.sombre }, ecrits: [] };
+        const opts = { main: { ...B.MAIN0, vinted_dark: !!T.sombre, vrm_onglets_barre: BARRE_ARGENT }, ecrits: [] };
         const { ctx, pg, errs } = await B.page(b, T, B.lignes('complet'), opts);
         await allerArgent(pg);
+        if (CAP) await pg.screenshot({ path: path.join(CAP, `recap-argent-${nomCap}.png`) });
         const ecran = await pg.evaluate(() => ({ vendu: (document.querySelector('[data-arg-vendu]') || {}).getAttribute?.('data-arg-vendu') ?? null,
           recu: (document.querySelector('[data-arg-recu]') || {}).getAttribute?.('data-arg-recu') ?? null }));
         const att = B.venduAttendu('complet', mois0, mois1);
@@ -146,7 +158,9 @@ const rendrePng = (f, prefixe) => {
       // ── P4 · partiel ──
       try {
         const { ctx, pg, errs } = await B.page(b, T, B.lignes('partiel'), { main: { ...B.MAIN0, vinted_dark: !!T.sombre } });
-        await allerArgent(pg); await ouvrirPlus(pg); await pg.click('[data-rcp-entree]'); await pg.waitForSelector('[data-rcp-feuille] [data-rcp-choix]', { timeout: 10000 });
+        await allerArgent(pg); await ouvrirParRapports(pg);
+        if (CAP) await pg.screenshot({ path: path.join(CAP, `recap-feuille-rapports-${nomCap}.png`) });
+        dit(true, 'P4 Argent depuis le Menu (barre eBay) : « Rapports à partager » → « Récap comptable » ouvre la feuille');
         const { f } = await telecharger(pg, `partiel-${nomCap}.pdf`);
         const tout = (await lirePdf(f)).flat().join(' ');
         dit(/total partiel/.test(tout), 'P4 partiel : « total partiel » sous le vendu');
@@ -159,7 +173,7 @@ const rendrePng = (f, prefixe) => {
       // ── P5 · aucune vente ──
       try {
         const { ctx, pg, errs } = await B.page(b, T, B.lignes('vide'), { main: { ...B.MAIN0, vinted_dark: !!T.sombre } });
-        await allerArgent(pg); await ouvrirPlus(pg); await pg.click('[data-rcp-entree]'); await pg.waitForSelector('[data-rcp-feuille] [data-rcp-choix]', { timeout: 10000 });
+        await allerArgent(pg); await ouvrirParRapports(pg);
         const { f } = await telecharger(pg, `vide-${nomCap}.pdf`);
         const items = (await lirePdf(f)).flat();
         dit(apres(items, 'Vendu (date de la vente)') === '0,00 €', 'P5 aucune vente : « 0,00 € » (su), jamais « — »', apres(items, 'Vendu (date de la vente)'));

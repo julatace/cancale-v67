@@ -4212,6 +4212,19 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
 //   · disponible et en attente : `valeurChiffre('dispo' | 'attente')` (le porte-monnaie lu, l'argent à venir) ;
 //   · les versements du mois : le livre des recettes (`recettesDe`, la lecture de « Registres »), daté au versement.
 // Rien n'est recalculé ; aucun chiffre n'est écrit deux fois sur l'écran.
+// (17 déc., recap-pdf-17dec) La carte de « Rapports à partager » : un bouton ouvre la feuille (chargée au toucher).
+const RecapPdfFeuilleL = lazySur(() => import('../natif/ecrans/RecapPdfFeuille.jsx'), { raison: 'fond' });
+function RecapPeriodeCarte({ liveStats }) {
+  const liveCoque = React.useContext(LiveStatsCarte);
+  const S = useSourcesCarte(liveStats || liveCoque);
+  const [ouvert, setOuvert] = React.useState(false);
+  return (
+    <div className="vrm-recap-periode" data-rcp-carte="">
+      <Bouton variante="secondaire" icone="doc" data-rcp-entree-rapports="" onClick={() => setOuvert(true)} style={{ width: '100%' }}>{tr('rcp.choisir')}</Bouton>
+      {ouvert ? <React.Suspense fallback={null}><RecapPdfFeuilleL recap={{ donnees: (periode) => donneesRecapArgent(periode, S) }} onFermer={() => setOuvert(false)}/></React.Suspense> : null}
+    </div>
+  );
+}
 // (17 déc., recap-pdf-17dec) « Récap comptable » d'Argent : les données d'une période, prises chez LEURS propriétaires (aucune règle
 // ici — src/recapPeriode.js range) : le vendu et le nombre de ventes par `valeurChiffre` sur la période (le chiffre de Ma journée,
 // les comptes choisis, chaque site), la liste = les lignes de `ventesFaites`, le reçu et la base URSSAF = la ligne publiée par Ventes,
@@ -5780,6 +5793,11 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           {/* (5 nov., chantier F) Le bilan du mois en une page, et le délai de paiement par site. */}
           <ComptaRepli id="compta-bilan" titre={tr('compta.bilanMois')} resume="Vendu, reçu, dépensé, bénéfice, meilleur compte — en PDF">
             <BilanMoisCarte liveStats={liveStats} compta={data} />
+          </ComptaRepli>
+          {/* (17 déc., recap-pdf-17dec) Le récap comptable d'une période (mois, trimestre, année), en PDF : la même feuille que le « ⋯ »
+              d'Argent — ici aussi, parce qu'Argent ouvert depuis le Menu (barre avec eBay) n'a pas ce « ⋯ ». */}
+          <ComptaRepli id="compta-recap-periode" titre={tr('rcp.entree')} resume={tr('rcp.resume')}>
+            <RecapPeriodeCarte liveStats={liveStats}/>
           </ComptaRepli>
           {/* (11 nov., lot rapport-mois) Le rapport du mois en PDF, à partager. */}
           <ComptaRepli id="compta-rapport" titre={tr('compta.rapportMois')} resume="Un PDF de 2 à 4 pages, à partager">
