@@ -186,6 +186,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Rimborso tolto dal costo d’acquisto', 'Comprato a 20 €, rimborsati 5 €: l’acquisto conta 15 €.'],
     de: ['Erstattung vom Einkaufspreis abgezogen', 'Für 20 € gekauft, 5 € erstattet: der Einkauf zählt 15 €.'],
   },
+  'argent-finalisees-passu': {
+    en: ['Unreadable amount: « — », no more €0', 'Money never counts an amount it could not read.'],
+    es: ['Importe ilegible: « — », ya no 0 €', 'Dinero nunca cuenta un importe no leído.'],
+    it: ['Importo illeggibile: « — », non più 0 €', 'Soldi non conta mai un importo non letto.'],
+    de: ['Unlesbarer Betrag: « — », nicht mehr 0 €', 'Geld zählt nie einen Betrag, der nicht gelesen wurde.'],
+  },
   'ebay-seul-journee': {
     en: ['eBay orders to ship on Today', 'eBay provides the label: the button opens your orders.'],
     es: ['Pedidos de eBay por enviar en Hoy', 'eBay da la etiqueta: el botón abre tus pedidos.'],
