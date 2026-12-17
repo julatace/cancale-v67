@@ -90,7 +90,7 @@ export function faireGesteSite(x, g, relire) {
   return undefined;
 }
 const verbe = (g, ext, telephone) => {
-  if (g.geste === 'extension') return tr(telephone ? 'ms.g.voir' : ext === 'retard' ? 'ms.g.maj' : 'ms.g.installer');
+  if (g.geste === 'extension') return tr(telephone || (ext !== 'retard' && ext !== 'absente') ? 'ms.g.voir' : ext === 'retard' ? 'ms.g.maj' : 'ms.g.installer');
   if (g.geste === 'relier-ebay') return tr('ms.g.relier');
   if (g.geste === 'ouvrir') return tr('ms.g.ouvrir');
   if (g.geste === 'relire') return tr('ms.g.relire');

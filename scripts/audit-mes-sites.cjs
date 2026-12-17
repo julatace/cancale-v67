@@ -19,6 +19,7 @@ const MUTATIONS = {
   'lecture-montre': ["if (!etats || SITES_MES_SITES.some((s) => !etats[s] || etats[s].etat === 'lecture')) return false;", 'if (!etats) return false;'],
   'avec-premiers-pas': ['if (exemple || premiersPas) return false;', 'if (exemple) return false;'],
   'ext-ancienne-ok': ["return !e.version || cmp(e.version, faits.attendue) < 0 ? 'retard' : 'ok';", "return !e.version ? 'retard' : 'ok';"],
+  'extension-passu-ouvrir': ["  if (ext !== 'ok') return { geste: 'extension', phrase: 'ms.p.extPasSu' };\n", ''],
   'telephone-ouvrir': ["if (telephone) return { geste: 'extension', phrase: 'ms.p.ordinateur' };", ''],
 };
 const arg = process.argv.slice(2);
@@ -93,6 +94,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   dit(g({ site: 'vestiaire', etat: 'pasrelie' }, { ext: 'absente' }) === 'extension', 'M3d extension absente ⇒ l’installer d’abord');
   dit(g({ site: 'vestiaire', etat: 'arouvrir' }, { ext: 'retard' }) === 'extension', 'M3e extension ancienne ⇒ la mettre à jour d’abord');
   dit(g({ site: 'leboncoin', etat: 'pasrelie' }, { ext: 'ok', telephone: true }) === 'extension', 'M3f au téléphone ⇒ « depuis l’ordinateur » (jamais « Ouvrir » qui ne relierait rien)');
+  dit(g({ site: 'leboncoin', etat: 'pasrelie' }, {}) === 'extension', 'M3k extension pas encore entendue ⇒ jamais « Ouvrir » promis (pas su ≠ oui)');
   dit(g({ site: 'leboncoin', etat: 'lecture' }, { ext: 'ok' }) === null, 'M3g pendant la lecture ⇒ aucun geste');
   dit(g({ site: 'leboncoin', etat: 'passu' }, { ext: 'ok' }) === 'relire', 'M3h pas su ⇒ « Relire », jamais « Relier »');
   dit(g({ site: 'vinted', etat: 'relie', lu: T }, { ext: 'ok' }) === 'comptes', 'M3i relié ⇒ le détail (Mes comptes)');
