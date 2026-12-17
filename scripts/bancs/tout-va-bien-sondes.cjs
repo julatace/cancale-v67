@@ -199,7 +199,14 @@ async function scenario(b, scen, largeur, sombre) {
     const ligne = pg.locator('[data-cnx-journee]');
     await ligne.first().waitFor({ state: 'attached', timeout: 25000 }).catch(() => {});
     // (30 nov., décision de Julien « ok fais tout ») La ligne vit dans la feuille « N choses à régler » d'Aujourd'hui : on la touche.
-    await pg.locator('[data-alertes-ouvrir]').first().click({ timeout: 10000 }).catch(() => {});
+    // (17 déc., ci-vrai-design) Au TÉLÉPHONE, dans le vrai design, la ligne des alertes ne vit plus sur Aujourd'hui : elle est
+    // en tête de Messages (App.jsx, `tab==='messages' && designV2App && !ordi`), et Aujourd'hui pose un point sur son rond
+    // Messages (`data-n-coque-messages`). Le vendeur touche ce rond, puis la ligne : le même chemin que lui, la même feuille.
+    if (!(await pg.locator('[data-alertes-ouvrir]:visible').count()) && (await pg.locator('[data-n-coque-messages]:visible').count())) {
+      await pg.locator('[data-n-coque-messages]:visible').first().click({ timeout: 10000 }).catch(() => {});
+      await pg.locator('[data-alertes-ouvrir]:visible').first().waitFor({ timeout: 15000 }).catch(() => {});
+    }
+    await pg.locator('[data-alertes-ouvrir]:visible').first().click({ timeout: 10000 }).catch(() => {});
     await ligne.first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
     const t = (await ligne.count()) ? await ligne.first().innerText() : '';
     dit((await ligne.count()) === 1 && (await ligne.first().getAttribute('data-cnx-journee')) === 'relu' && /second_compte/.test(t), `${nom} : Aujourd'hui dit « second_compte pas relu depuis… »`, t);
