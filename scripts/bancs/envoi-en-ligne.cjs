@@ -51,6 +51,11 @@ async function ouvrirPrenom(pg, url) {
   await H.attendre(async () => (await pg.locator('[data-vue="compte"]:visible').count()) > 0 || (await pg.locator('text="Mon compte" >> visible=true').count()) > 0, 15000);
   const seg = pg.locator('[data-vue="compte"]:visible');
   if (await seg.count()) await seg.first().click().catch(() => {}); else await pg.locator('text="Mon compte" >> visible=true').first().click().catch(() => {});
+  // v4 (déc.) : le prénom vit sous « Photo et prénom » (`data-sous-ouvrir="mon-profil"`) dans « Mon compte ».
+  if (!(await H.attendre(async () => (await pg.locator('[data-reglage-prenom] input').count()) > 0, 2500))) {
+    const moi = pg.locator('[data-sous-ouvrir="mon-profil"]:visible');
+    if (await H.attendre(async () => (await moi.count()) > 0, 5000)) await moi.first().click().catch(() => {});
+  }
   const ok = await H.attendre(async () => (await pg.locator('[data-reglage-prenom] input').count()) > 0, 8000);
   if (!ok) await pg.screenshot({ path: path.join(CAPT, 'echec-ouvrir-prenom.png') }).catch(() => {});
   return ok;
