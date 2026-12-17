@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., moderation-ventes) une annonce absente n'est plus « modérée » tant que les ventes du compte ne sont pas relues (ext. 5.677.0).
+  { id: 'moderation-ventes', date: '2026-12-17', titre: 'Plus de fausse alerte « compte modéré »', phrase: 'Une annonce absente est peut-être vendue : VRM attend tes ventes.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   // (16 déc., messages-restes) repris de #2031 : la raison sur la carte d'offre, « Toutes · Non lues » partout.
   { id: 'messages-offre-raison', date: '2026-12-16', titre: 'L’offre dit pourquoi elle est grisée', phrase: 'Une ligne sur la carte ; filtres « Toutes · Non lues ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },

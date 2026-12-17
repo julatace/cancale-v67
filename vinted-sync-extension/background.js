@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.676.0';
+const CODE_VERSION = '5.677.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -8348,8 +8348,13 @@ function detailsMasqueesModeration(items) {
 // vinted.fr dans ce Chrome) ont masquées depuis la lecture d'avant : ce n'est pas Vinted ⇒ aucune alerte. `null` = pas
 // su (journal illisible) ⇒ aucune « masquée » (jamais d'alerte sur « pas su ») ; absent = rien de connu.
 // `details` (5.428) : { [id]: { ti, ta, r } } posés sur l'événement (affichage, raison).
-function evenementsDressingModeration({ avant, apres, supprimees, vacances, masquesConnus, details } = {}) {
-  const rien = (raison) => ({ evenements: [], raison });
+// `ventesRelues` (17 déc., ext. 5.677) : true SEULEMENT si la liste des ventes de CE compte a été relue APRÈS la lecture
+// `apres`. Une annonce qui n'est plus dans le dressing peut être VENDUE (un lot de 4 sorti d'un coup, mesuré le 14 déc. :
+// ventes du compte pas relues depuis le 21 nov. ⇒ 4 « disparues » ⇒ « Vinted a modéré ce compte » et VRM arrêté, à
+// tort). « Jamais déduit d'une ABSENCE » (CLAUDE.md §5) vaut pour « modéré » comme pour « vendue » : sans ventes
+// relues après, aucune « disparue » n'est rangée — elles sont REPORTÉES (`reportees`), rejugées à la lecture suivante.
+function evenementsDressingModeration({ avant, apres, supprimees, vacances, masquesConnus, details, ventesRelues } = {}) {
+  const rien = (raison) => ({ evenements: [], raison, reportees: [] });
   if (!apres || !apres.etats || typeof apres.etats !== 'object' || !Number.isFinite(Number(apres.at))) return rien('lecture');
   if (!avant || !avant.etats || typeof avant.etats !== 'object' || !Number.isFinite(Number(avant.at))) return rien('premiere-lecture');
   const at = Number(apres.at), av = Number(avant.at);
@@ -8370,6 +8375,8 @@ function evenementsDressingModeration({ avant, apres, supprimees, vacances, masq
   else disparues = disparues.filter((id) => !(supprimees[id] != null && supprimees[id] !== ''));
   const restants = Object.keys(B).filter((id) => B[id] === 'o' || B[id] === 'h' || B[id] === 'r');
   if (disparues.length >= 3 && !restants.length) { disparues = []; raisons.push('tout-disparu'); }
+  let reportees = [];
+  if (disparues.length && ventesRelues !== true) { reportees = disparues.sort(); disparues = []; raisons.push('ventes-pas-relues'); }
   const evenements = [];
   for (const id of masquees.sort()) {
     const d = details && typeof details === 'object' && details[id] ? details[id] : null;
@@ -8380,7 +8387,7 @@ function evenementsDressingModeration({ avant, apres, supprimees, vacances, masq
     evenements.push(e);
   }
   for (const id of disparues.sort()) evenements.push({ k: `disparue:${id}:${at}`, s: 'disparue', t: at, a: id, av });
-  return { evenements, raison: raisons.join(',') };
+  return { evenements, raison: raisons.join(','), reportees };
 }
 // Un événement du COMPTE (banni, restreint) — `null` si la sorte est inconnue.
 function evenementCompteModeration(sorte, at, { raison = '', jusqua = null } = {}) {
@@ -8505,6 +8512,17 @@ async function poserFreinCompte(uid) {
     if (!(cur && Number(cur.jusqua) > f.jusqua)) { m[String(uid)] = f; await chrome.storage.local.set({ [FREIN_REPUB]: m }); }
   } catch (_) {}
 }
+// (17 déc., 5.677) La liste des VENTES de `uid` a-t-elle été relue au moment `t` ou après ? true · false · null (pas su).
+// Deux témoins : ce Chrome (`vrmCmdConnus`, posé à chaque lecture écrite OU inchangée) et la ligne rangée (`capturedAt`).
+async function ventesReluesDepuis(uid, t) {
+  let local = 0;
+  try { const m = (await chrome.storage.local.get(CMD_CONNUS))[CMD_CONNUS] || {}; const e = m[`${uid}_orders_sold`]; local = e && Number.isFinite(Number(e.at)) ? Number(e.at) : 0; } catch (_) {}
+  if (local >= Number(t)) return true;
+  const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=c:data->>capturedAt`);
+  if (rows === null || !Array.isArray(rows)) return null;
+  const c = rows[0] ? Date.parse(String(rows[0].c || '')) : NaN;
+  return Number.isFinite(c) && c >= Number(t);
+}
 // Une lecture COMPLÈTE du dressing de `uid` vient d'être rangée.
 function guetterDressing(uid, items, at) {
   const u = String(uid || '');
@@ -8530,7 +8548,10 @@ function guetterDressing(uid, items, at) {
         r = evenementsDressingModeration({ avant, apres: { at: t, etats }, supprimees: {}, vacances, masquesConnus: connus, details });
       }
       // Les suppressions ne se lisent QUE s'il y a une disparue à juger (égress).
-      if (r.evenements.some((e) => e.s === 'disparue')) r = evenementsDressingModeration({ avant, apres: { at: t, etats }, supprimees: await suppressionsModeration(u), vacances, masquesConnus: connus, details });
+      // (17 déc., 5.677) Et une disparue ne compte que si les VENTES de ce compte ont été relues APRÈS cette lecture du
+      // dressing (sinon elle est peut-être vendue : reportée, rejugée à la lecture suivante, jamais « modéré »).
+      const sonde = evenementsDressingModeration({ avant, apres: { at: t, etats }, supprimees: {}, vacances, masquesConnus: connus, details, ventesRelues: true });
+      if (sonde.evenements.some((e) => e.s === 'disparue')) r = evenementsDressingModeration({ avant, apres: { at: t, etats }, supprimees: await suppressionsModeration(u), vacances, masquesConnus: connus, details, ventesRelues: await ventesReluesDepuis(u, t) });
       if (r.raison) noterDiag(`moderation_rien_${r.raison.split(',')[0]}`);
       const ouverts = (avant && Array.isArray(avant.ouverts)) ? avant.ouverts : [];
       const aFermer = ouverts.some((a) => etats[a] && etats[a] !== 'h');
@@ -8541,7 +8562,10 @@ function guetterDressing(uid, items, at) {
         ouvertsApres = rg.ouverts;
       }
       const m2 = (await chrome.storage.local.get(MODERATION_VU))[MODERATION_VU] || {};
-      m2[u] = { at: t, etats, ouverts: ouvertsApres.slice(-MODERATION_MAX) };
+      // Les disparues REPORTÉES gardent leur état d'avant : la lecture suivante les rejuge (ventes relues entre-temps).
+      const etatsGardes = Object.assign({}, etats);
+      for (const id of (Array.isArray(r.reportees) ? r.reportees : [])) if (avant && avant.etats && avant.etats[id]) etatsGardes[id] = avant.etats[id];
+      m2[u] = { at: t, etats: etatsGardes, ouverts: ouvertsApres.slice(-MODERATION_MAX) };
       await chrome.storage.local.set({ [MODERATION_VU]: m2 });
       return r.evenements.length;
     } catch (_) { return null; }

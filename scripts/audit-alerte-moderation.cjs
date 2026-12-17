@@ -63,11 +63,29 @@ async function regle(R) {
   dit(E(lect(t0, { 1000001: 'o', 1000002: 'o' }), lect(t1, { 1000001: 'h', 1000002: 'o' }), { vacances: true }).evenements.length === 0, 'R3 mode vacances lu ⇒ rien');
   dit(E(lect(t0, { 1: 'x', 1000001: 'o', 1000002: 'o', 1000003: 'o' }), lect(t1, { 1000001: 'h', 1000002: 'h', 1000003: 'h' })).evenements.length === 0, 'R4 toutes les annonces masquées d’un coup ⇒ rien par annonce');
   dit(E(lect(t0, { 1000001: 'o', 1000002: 'o' }), lect(t1, { 1000001: 'h', 1000002: 'h' })).evenements.length === 2, 'R4b deux sur deux (< 3) ⇒ deux alertes');
-  const r5 = E(lect(t0, { 1000001: 'o', 1000002: 'o' }), lect(t1, { 1000002: 'o' }));
-  dit(r5.evenements.length === 1 && r5.evenements[0].s === 'disparue', 'R5 disparue d’une lecture complète, sans suppression ⇒ « disparue »', JSON.stringify(r5));
+  const r5 = E(lect(t0, { 1000001: 'o', 1000002: 'o' }), lect(t1, { 1000002: 'o' }), { ventesRelues: true });
+  dit(r5.evenements.length === 1 && r5.evenements[0].s === 'disparue', 'R5 disparue d’une lecture complète, sans suppression, ventes relues après ⇒ « disparue »', JSON.stringify(r5));
+  // (17 déc., 5.677) « Jamais déduit d'une ABSENCE » : sans ventes relues APRÈS la lecture, une annonce absente est
+  // peut-être VENDUE (le lot de 4 du 14 déc., ventes du compte pas relues depuis le 21 nov.) ⇒ aucune « disparue »,
+  // donc ni « Vinted a modéré ce compte » ni arrêt ; elle est REPORTÉE (rejugée à la lecture suivante).
+  for (const [v, nom] of [[undefined, 'pas dit'], [false, 'pas relues'], [null, 'pas su']]) {
+    const r = E(lect(t0, { 1000001: 'o', 1000002: 'o' }), lect(t1, { 1000002: 'o' }), { ventesRelues: v });
+    dit(r.evenements.length === 0 && JSON.stringify(r.reportees) === '["1000001"]' && /ventes-pas-relues/.test(r.raison), `R5e ventes ${nom} ⇒ aucune « disparue », reportée`, JSON.stringify(r));
+  }
+  const lot4 = E(lect(t0, { 1000011: 'o', 1000012: 'o', 1000013: 'o', 1000014: 'o', 1000015: 'o' }), lect(t1, { 1000015: 'o' }));
+  dit(lot4.evenements.length === 0 && lot4.reportees.length === 4, 'R5f un lot de 4 sorti d’un coup, ventes pas relues ⇒ rien (le cas du 14 déc.)', JSON.stringify(lot4));
+  const masqueeEtLot = E(lect(t0, { 1000021: 'o', 1000022: 'o', 1000023: 'o' }), lect(t1, { 1000021: 'h', 1000023: 'o' }));
+  dit(masqueeEtLot.evenements.length === 1 && masqueeEtLot.evenements[0].s === 'masquee' && masqueeEtLot.reportees.length === 1, 'R5g une masquée (vue, `is_hidden`) reste une alerte ; seule la disparue attend', JSON.stringify(masqueeEtLot));
+  { // 50 articles identiques : 4 sortent, chacun désigné par SON identifiant, seulement ventes relues après.
+    const a = {}, b = {};
+    for (let i = 0; i < 50; i++) { a[4000000 + i] = 'o'; if (![3, 17, 29, 41].includes(i)) b[4000000 + i] = 'o'; }
+    const sans = E(lect(t0, a), lect(t1, b)), avec = E(lect(t0, a), lect(t1, b), { ventesRelues: true });
+    dit(sans.evenements.length === 0 && sans.reportees.join() === '4000003,4000017,4000029,4000041', 'R5h 50 articles identiques, ventes pas relues ⇒ aucune alerte, les 4 bons identifiants reportés', JSON.stringify(sans));
+    dit(avec.evenements.map((e) => e.a).join() === '4000003,4000017,4000029,4000041', 'R5i 50 articles identiques, ventes relues ⇒ les 4 « disparues » par identifiant', JSON.stringify(avec.evenements.map((e) => e.a)));
+  }
   dit(E(lect(t0, { 1000001: 'o', 1000002: 'o' }), lect(t1, { 1000002: 'o' }), { supprimees: { 1000001: new Date(t0).toISOString() } }).evenements.length === 0, 'R5b supprimée par lui (ou par VRM) ⇒ rien');
   dit(E(lect(t0, { 1000001: 'o', 1000002: 'o' }), lect(t1, { 1000002: 'o' }), { supprimees: null }).evenements.length === 0, 'R5c suppressions pas sues ⇒ rien (jamais d’alerte sur « pas su »)');
-  dit(E(lect(t0, { 1000001: 'h', 1000002: 'o' }), lect(t1, { 1000002: 'o' })).evenements.length === 1, 'R5d masquée puis disparue ⇒ « disparue »');
+  dit(E(lect(t0, { 1000001: 'h', 1000002: 'o' }), lect(t1, { 1000002: 'o' }), { ventesRelues: true }).evenements.length === 1, 'R5d masquée puis disparue (ventes relues après) ⇒ « disparue »');
   dit(E(lect(t0, { 1000001: 'o', 1000002: 'o' }), lect(t1, { 1000001: 's', 1000002: 'o' })).evenements.length === 0, 'R6 vendue (fermée « sold ») ⇒ rien');
   dit(E(lect(t0, { 1000001: 'r', 1000002: 'o' }), lect(t1, { 1000002: 'o' })).evenements.length === 0, 'R6b réservée qui disparaît ⇒ rien (vente en cours)');
   dit(E(lect(t0, { 1000001: 's', 1000003: 'c', 1000004: 'd', 1000002: 'o' }), lect(t1, { 1000002: 'o' })).evenements.length === 0, 'R6c vendue, fermée, brouillon qui disparaissent ⇒ rien');
@@ -163,9 +181,26 @@ async function extension(src) {
     await ranger(f, [it(1000001), it(1000002), it(1000003)]);
     await ranger(f, [it(1000001), it(1000003)]);
     dit(ligne(f) === null, 'E4 disparue mais supprimée par lui ⇒ rien');
+    // (17 déc., 5.677) Les ventes de ce compte n'ont pas été relues depuis : la disparue est REPORTÉE.
+    await ranger(f, [it(1000003)]);
+    const arret = () => ((f.store.vrmCaptcha || {})[UID] || null);
+    dit(ligne(f) === null && pushs(f.j).length === 0 && arret() === null, 'E4b disparue, ventes PAS relues après ⇒ rien rangé, aucune notification, aucun arrêt « modéré »', JSON.stringify({ l: ligne(f), a: arret() }));
+    // Une vieille liste des ventes (lue AVANT la disparition) ne suffit pas.
+    f.lignes[`harvest_${UID}_orders_sold`] = { capturedAt: new Date(Date.now() - 30 * J).toISOString(), payload: { my_orders: [] } };
+    await ranger(f, [it(1000003)]);
+    dit(ligne(f) === null && arret() === null, 'E4c ventes lues il y a 30 jours ⇒ toujours rien (jamais déduit d’une absence)');
+    // Les ventes relues APRÈS : la lecture suivante rejuge la reportée ⇒ « disparue » (rien n'a été perdu).
+    f.lignes[`harvest_${UID}_orders_sold`] = { capturedAt: new Date(Date.now() + H).toISOString(), payload: { my_orders: [] } };
     await ranger(f, [it(1000003)]);
     const l = ligne(f) || [];
-    dit(l.length === 1 && l[0].s === 'disparue' && l[0].a === '1000001', 'E4b disparue sans suppression ni vente ⇒ « disparue »', JSON.stringify(l));
+    dit(l.length === 1 && l[0].s === 'disparue' && l[0].a === '1000001', 'E4d ventes relues après ⇒ la reportée devient « disparue », par son identifiant', JSON.stringify(l));
+  });
+  await essaie('E4e', async () => {
+    // Base illisible pour la liste des ventes ⇒ « pas su » ⇒ rien.
+    const f = monter({ lectureKO: (u) => /orders_sold/.test(String(u)) });
+    await ranger(f, [it(1000001), it(1000002)]);
+    await ranger(f, [it(1000002)]);
+    dit(ligne(f) === null && !((f.store.vrmCaptcha || {})[UID]), 'E4e liste des ventes illisible (pas su) ⇒ aucune « disparue », aucun arrêt');
   });
   await essaie('E5', async () => {
     let casse = true;
