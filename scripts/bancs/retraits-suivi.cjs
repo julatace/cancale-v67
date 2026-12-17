@@ -23,6 +23,7 @@ catch (_) { ({ chromium } = require('playwright')); }
 const { lancer, estWebkit } = require('./_navigateur.cjs');
 const PW_NAV = { chromium, webkit: (() => { try { return require(path.join(__dirname, '..', '..', 'node_modules', 'playwright')).webkit; } catch (_) { return require('playwright').webkit; } })() };
 const { metaVersData } = require('./_meta.cjs');
+const { vraiDesign } = require('./_vrai-design.cjs');
 const fs = require('fs'), http = require('http');
 const DIST = process.env.DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 12151);
@@ -104,6 +105,7 @@ const ouvrir = async (b, vp, sombre, tab) => {
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.clock.install({ time: maintenant });
+  if (process.env.BANC_DESIGN_V2 !== 'ancien') await vraiDesign(pg);   // (17 déc., ci-vrai-design) le vrai design ; `ancien` : le DOM d'avant (preuve)
   await pg.addInitScript((s) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', JSON.stringify(s)); localStorage.setItem('vrm_visite_vue', JSON.stringify(true));
     // (4 déc., A2) Achats s'ouvre sur sa vitrine ; la section « À retirer » jugée ici vit dans « Tableau détaillé ».
     localStorage.setItem('vrm_achats_vue', 'tableau'); localStorage.setItem('vrm_achats_vue_tel', 'tableau'); } catch (_) {} }, !!sombre);
@@ -144,6 +146,18 @@ const ouvrir = async (b, vp, sombre, tab) => {
 const lireEcran = (pg) => pg.evaluate(() => {
   for (const d of document.querySelectorAll('details[data-rp-section]')) d.open = true;
   const pub = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null');
+  // (17 déc., ci-vrai-design) + les lignes du VRAI design : « Liste détaillée » au téléphone (`[data-rp-longue-ligne]`,
+  // src/designV2/PassesRetrait.jsx) et les points de la vitrine (`[data-av-point] [data-av-rangee]`, src/natif/ecrans/AchatsV3.jsx).
+  const vrai = !document.querySelector('.vrm-rpf');
+  const vis = (e) => e.getClientRects().length > 0;
+  if (vrai) {
+    const lv = [...document.querySelectorAll('[data-rp-longue-ligne], [data-av-point] [data-av-rangee]')].filter(vis).map((l) => ({ cle: l.getAttribute('data-rp-colis') || l.getAttribute('data-av-rangee') || '', section: 'prets', point: l.getAttribute('data-rp-longue-point') || (l.closest('[data-av-point]') || { getAttribute: () => '' }).getAttribute('data-av-point'), hors: l.getAttribute('data-av-compte') === '0' }));
+    return { vrai, pub, lignes: lv, noms: {}, repartis: [], doubleExpl: '', deb: document.documentElement.scrollWidth - window.innerWidth,
+      // Un colis sorti n'est DIT que s'il se VOIT (la section montée mais cachée ne dit rien au vendeur).
+      sortisN: (([...document.querySelectorAll('[data-retraits-sortis]')].filter(vis)[0]) || { getAttribute: () => null }).getAttribute('data-retraits-sortis'),
+      sortis: [...document.querySelectorAll('[data-sorti]')].filter(vis).map((e) => ({ cle: e.getAttribute('data-sorti'), source: e.getAttribute('data-sorti-source'), etat: e.getAttribute('data-sorti-etat'), at: e.getAttribute('data-sorti-at'), texte: ((e.querySelector('[data-sorti-texte]') || {}).textContent || '').trim() })),
+      nonLu: [...document.querySelectorAll('[data-transp-non-lu]')].filter(vis).map((e) => e.getAttribute('data-transp-non-lu')).join(',') };
+  }
   const lignes = [...document.querySelectorAll('.vrm-rpf [data-cc-carte]')].map((l) => {
     const pt = l.closest('[data-relais-point],[data-relais-point-suite]');
     return { cle: l.getAttribute('data-cc-carte'), section: (l.closest('[data-rp-section]') || { getAttribute: () => '' }).getAttribute('data-rp-section'),
@@ -156,7 +170,22 @@ const lireEcran = (pg) => pg.evaluate(() => {
     sortisN: (document.querySelector('[data-retraits-sortis]') || { getAttribute: () => null }).getAttribute('data-retraits-sortis'),
     sortis: [...document.querySelectorAll('[data-sorti]')].map((e) => ({ cle: e.getAttribute('data-sorti'), source: e.getAttribute('data-sorti-source'), etat: e.getAttribute('data-sorti-etat'), at: e.getAttribute('data-sorti-at'), texte: ((e.querySelector('[data-sorti-texte]') || {}).textContent || '').trim() })) };
 });
+// (17 déc., ci-vrai-design) Le détail d'un colis dans le VRAI design : son code ouvre le comptoir, « Détails » ouvre SA fiche
+// (openQrView). On y lit ce que l'ancien détail disait (le transporteur lu, « pas encore lu », « VRM ne le relit plus »).
+const detailVrai = async (pg, sousCle) => {
+  const ok = await pg.evaluate((k) => { const r = document.querySelector(`[data-rp-longue-ligne*="${k}"] [data-rp-longue-code], [data-av-rangee*="${k}"] > .n-v3-ligne-corps`); if (r) r.click(); return !!r; }, sousCle);
+  if (!ok) return null;
+  await pg.waitForFunction(() => [...document.querySelectorAll('[role=dialog]')].some((x) => x.getClientRects().length), null, { timeout: 8000 }).catch(() => {});
+  await pg.evaluate((k) => { const fin = k.slice(-4); for (const b of [...document.querySelectorAll('[role=dialog] button')].filter((x) => /Détails/.test(x.textContent) && x.getClientRects().length)) { let e = b; for (let i = 0; i < 6 && e; i++, e = e.parentElement) if (e.innerText && e.innerText.includes('n°…' + fin) && (e.innerText.match(/n°…/g) || []).length === 1) { b.click(); return; } } }, sousCle);
+  await pg.waitForTimeout(1200);
+  const r = await pg.evaluate((k) => { const d = [...document.querySelectorAll('[role=dialog]')].filter((x) => x.getClientRects().length && x.innerText.includes(k)).pop(); if (!d) return null;
+    const tr = d.querySelector('[data-transp]'), pl = d.querySelector('[data-transp-pas-lu]');
+    return { transp: tr ? tr.getAttribute('data-transp') : null, transpEtat: tr ? tr.getAttribute('data-transp-etat') : null, transpTexte: tr ? tr.textContent : '', pasLu: pl ? pl.getAttribute('data-transp-pas-lu') : null, pasLuTexte: pl ? pl.textContent : '', texte: d.innerText.replace(/\s+/g, ' ').slice(0, 400) }; }, sousCle);
+  for (let i = 0; i < 3; i++) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(300); }
+  return r;
+};
 const detail = async (pg, sousCle) => {
+  if (!(await pg.evaluate(() => !!document.querySelector('.vrm-rpf')))) return detailVrai(pg, sousCle);
   const l = pg.locator(`.vrm-rpf [data-cc-carte*="${sousCle}"]`).first();
   if (!(await l.count())) return null;
   const ouvert = await l.getAttribute('data-ouvert');
@@ -190,8 +219,10 @@ const detail = async (pg, sousCle) => {
         await pg.locator('[data-colis-section]').first().waitFor({ timeout: 40000 });
         await pg.waitForFunction(() => { try { return !!JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); } catch (_) { return false; } }, null, { timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(1500);
-        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' }))); /* (11 nov., lot DJ3) « À retirer » est en tête d'Achats */ await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 });
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' }))); /* (11 nov., lot DJ3) « À retirer » est en tête d'Achats */ await pg.locator('[data-colis-section="achats"]').first().waitFor({ state: 'attached', timeout: 30000 });   /* (17 déc.) vrai design : une ancre vide */
         await pg.waitForTimeout(2500);
+        // (17 déc., ci-vrai-design) l'ÉTAT, pas un délai : autant de lignes que le nombre publié (vieux ou vrai DOM).
+        await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); return !!p && document.querySelectorAll('.vrm-rpf [data-cc-carte]:not([data-hors-compte]), [data-rp-longue-ligne], [data-av-point] [data-av-rangee][data-av-compte="1"]').length >= p.total; } catch (_) { return false; } }, null, { timeout: 20000 }).catch(() => {});
         await pg.evaluate(() => { for (const d of document.querySelectorAll('details[data-retraits-sortis]')) d.open = true; });
         await pg.waitForTimeout(200);
         const m = await lireEcran(pg);
@@ -213,10 +244,12 @@ const detail = async (pg, sousCle) => {
         // Le nombre : R5 R6 R7 R8 = 4.
         dit(m.pub && m.pub.total === 4, 'vrm_colis_retirer.total = 4 (ni les sortis, ni SON bordereau)', J(m.pub && { total: m.pub.total }));
         dit(m.deb <= 1, 'rien ne déborde', `${m.deb}px`);
+        if (m.vrai) dit(m.lignes.filter((l) => !l.hors).length === 4, '[vrai design] « À retirer » montre les 4 colis comptés (chacun une fois)', J(m.lignes.map((l) => l.cle)));
         if (SHOTS) { await pg.screenshot({ path: path.join(SHOTS, `retraits-suivi-${nom}.png`) });
           await pg.evaluate(() => { const e = document.querySelector('[data-retraits-sortis]'); if (e) e.scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(300);
           await pg.screenshot({ path: path.join(SHOTS, `retraits-suivi-sortis-${nom}.png`) }); }
-        { const d = await detail(pg, '6A20000000005'); dit(!!d && d.pasLu === 'non-lu' && /Colissimo/.test(d.pasLuTexte) && /site/.test(d.pasLuTexte), 'R5 Colissimo ⇒ « suivi lu par Vinted et les e-mails » + le geste', J(d && { pasLu: d.pasLu, t: d.pasLuTexte })); }
+        if (m.vrai) dit(/Colissimo/.test(m.nonLu || ''), '[vrai design] R5 Colissimo ⇒ l’écran dit que VRM ne lit pas son suivi (« regarde ses e-mails »)', String(m.nonLu));
+        else { const d = await detail(pg, '6A20000000005'); dit(!!d && d.pasLu === 'non-lu' && /Colissimo/.test(d.pasLuTexte) && /site/.test(d.pasLuTexte), 'R5 Colissimo ⇒ « suivi lu par Vinted et les e-mails » + le geste', J(d && { pasLu: d.pasLu, t: d.pasLuTexte })); }
         { const d = await detail(pg, '82000006'); // (12 nov., finitions) « pas encore lu — VRM le lit tant que l'app est ouverte » ne demande rien à Julien : la ligne ne
         // l'écrit plus (seules les raisons qui ont un geste restent, `RaisonPasLu`).
         dit(!!d && d.pasLu == null, 'R6 n° de 8 chiffres d’un e-mail « vinted » : « pas encore lu » (rien à faire) n’est plus écrit sur la ligne', J(d && { pasLu: d.pasLu, t: d.pasLuTexte, tr: d.transp }));
