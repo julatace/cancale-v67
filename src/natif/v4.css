@@ -668,3 +668,54 @@
 /* (13 déc.) À retirer : le logo du transporteur devant « Mondial Relay · 17 déc. » (AchatsV3.jsx `RangeeCode`). */
 .av3-sous-logo { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .av3-sous-logo > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ═══ (17 déc., Julien, iPhone : « augmenter la largeur des annonces pour mettre le prix », « change moi ces boutons de merde ») ═══
+   L'EN-TÊTE ET LES RANGÉES DE VENTES AU TÉLÉPHONE. Banc : scripts/bancs/ventes-entete.cjs (R, P$, C, O, A).
+   · La liste groupée prend toute la largeur moins 16 px de chaque côté (la liste « inset grouped » d'iOS) ; la rangée elle-même fait
+     cette largeur, son contenu en retrait de 14 px (les filets aussi). « Litiges et retours » suit le même bord (16) et la même largeur.
+   · Photo : le jeton `--n-v3-photo-liste` (lot plus-vivant, v3.css ; 56 tant qu'il n'est pas posé), 4 px de moins à côté du rond d'« À envoyer » ; le titre sur 2 lignes au plus ; le prix à droite de la 1re ligne, 600, chiffres
+     tabulaires (le montant de la vente ; « — » s'il n'est pas su).
+   · L'en-tête collé est UN bloc opaque, sous la barre du titre : la rangée des sites et les onglets ensemble, au fond de la page ; rien
+     ne défile au travers ni ne chevauche (avant : la rangée des sites seule collait et passait sur les onglets).
+     À envoyer · En route : `.vq-tete-colle` ; Terminées · Annulées · Retours · Toutes : la section qui porte `.vv-tete` (la liste de
+     VentesToutes est sa voisine, la section seule est assez longue pour coller). Sous « Retours et litiges », le bloc des retours vit
+     DANS cette section (il ferait un en-tête plus haut que l'écran) : rien n'y colle.
+   · « Toutes » est un onglet de plus au bout de la rangée, sans nombre (la somme des cases, jamais redite). */
+@layer vrm-v3 { @media (max-width: 759px) {
+  html:root:root:root body .vrm-main[data-ecran="ventes"] :is(.n-page-contenu, .vrm-toutes-liste) > .n-v3-liste { margin-left: 16px !important; margin-right: 16px !important; padding: 0 !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] :is(.n-page-contenu, .vrm-toutes-liste) > .n-v3-liste > .n-v3-ligne { padding-left: 14px !important; padding-right: 14px !important; box-sizing: border-box !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] :is(.n-page-contenu, .vrm-toutes-liste) > .n-v3-liste > .n-v3-ligne + .n-v3-ligne::before { left: 14px !important; right: 14px !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .vrm-entree-litiges-hote { padding-inline: 16px !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .n-vt-rang.n-v3-ligne > .n-v3-ligne-corps > .n-v3-vignette { width: var(--n-v3-photo-liste, 56px) !important; height: var(--n-v3-photo-liste, 56px) !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .n-vt-rang.n-v3-ligne.n-v3-ligne-debut > .n-v3-ligne-corps > .n-v3-vignette { width: calc(var(--n-v3-photo-liste, 56px) - 4px) !important; height: calc(var(--n-v3-photo-liste, 56px) - 4px) !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .n-vt-rang.n-v3-ligne .n-v3-ligne-titre { display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; line-clamp: 2 !important; white-space: normal !important; overflow: hidden !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .n-vt-rang.n-v3-ligne .n-v3-ligne-valeur { display: block !important; flex: none !important; align-self: flex-start !important; justify-self: end !important; margin-left: 8px !important; text-align: right !important; white-space: nowrap !important; font-weight: 600 !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) .n-v3-ligne-valeur { align-self: start !important; }
+  /* (17 déc., revue : « vendeur_1 · 1… ») La date d'une vente se lit EN ENTIER : c'est le nom du compte qui se raccourcit avant elle.
+     Sous Terminées · Annulées · Retours, l'état (« Vendue ») est celui de l'onglet : dit au lecteur d'écran seulement. */
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .n-vt-rang .n-v3-sous-texte.n-vt-sous-ligne { display: flex !important; align-items: baseline !important; flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; white-space: nowrap !important; text-overflow: clip !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .n-vt-sous-ligne > .n-vt-compte { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .n-vt-sous-ligne > :is(.n-vt-sep, .n-vt-jour, .n-vr-etat) { flex: none !important; white-space: pre !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .n-vt-sous-ligne > .n-vr-etat.n-lu-seul { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; }
+
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .vq-tete-colle,
+  html:root:root:root body .vrm-main[data-ecran="ventes"] section.vrm-colis-section:has(.vv-tete):not(:has(.vq-retours-bloc)) { position: sticky !important; top: calc(var(--n-h-barre, 0px) + var(--n-haut-sur, 0px)) !important; z-index: 26 !important; background: var(--n-v3-fond) !important; background-image: none !important; isolation: isolate !important; padding-top: 6px !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] :is(.vq-tete-colle, .vv-tete) .n-fsc-colle { position: static !important; top: auto !important; background: transparent !important; box-shadow: none !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] :is(.vq-tete-colle, .vv-tete) .vq-cases-tel { padding-top: 8px !important; padding-bottom: 0 !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] :is(.vq-tete-colle, .vv-tete) .vq-cases-tel > .n-v3-tuiles.n-cases4 { margin-top: 0 !important; margin-bottom: 12px !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .n-cases4.vq-une-ligne .n-v3-tuile.vq-tuile-toutes { padding: 0 16px !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .n-cases4.vq-une-ligne .n-v3-tuile.vq-tuile-toutes .n-v3-tuile-valeur { display: none !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .vq-au-moins-ligne { display: flex !important; align-items: center !important; gap: 8px !important; margin: -4px 22px 10px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+} }
+/* (17 déc., banc ventes-entete T/A à 1512) À l'ordinateur, sous Terminées · Annulées · Retours · Toutes : l'en-tête (rangée des
+   sites, onglets) et « Litiges et retours » étaient poussés de 16 px de plus que le titre et le tableau (288) — « Tous » commençait
+   à 304, les onglets à 320. Ils prennent le bord du titre et la largeur du tableau. */
+@layer vrm-v3 {
+  /* (et au téléphone : la rangée des onglets y commençait à 44 px — 16 de l'hôte, 6 de marge, 22 de retrait — et se coupait à 368 :
+     elle va de bord à bord, son premier onglet au bord du titre, comme sous En cours.) */
+  html:root:root:root body .vrm-main[data-ecran="ventes"] section.vrm-colis-section:has(.vv-tete) > div { padding-left: 0 !important; padding-right: 0 !important; }
+  @media (max-width: 759px) { html:root:root:root body .vrm-main[data-ecran="ventes"] .vv-tete .n-vt-segment.vq-cases-tel > .n-v3-tuiles.n-cases4 { margin-left: 0 !important; margin-right: 0 !important; } }
+  @media (min-width: 760px) {
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .vv-tete > .n-vt-segment.n-vt-segment-seul { padding-left: 0 !important; }
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .vrm-entree-litiges-hote { padding-inline: 0 !important; }
+} }

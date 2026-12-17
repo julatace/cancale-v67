@@ -228,7 +228,15 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     if (!plusieurs || !ref.current) return;
     try { const r = getComputedStyle(ref.current).paddingLeft; if (r !== retrait) setRetrait(r); } catch (_) { /* rien */ }
   });
-  const unSeul = sites.length === 1 && !sites[0].pasLu && (seulSansToutes || !choixSites.length || choixSites[0] === sites[0].cle);
+  // (17 déc., capture iPhone de Julien sur Ventes : « Tous » gris, puis la pilule Vinted allumée et son « 2 172 » que l'onglet
+  // « Terminées 2 172 » redisait ; puis : « En haut le Tous est moche, je sais pas ce qu'il vient faire ici ») UN SEUL SITE LU (les
+  // autres n'ont aucune ligne, ou leur lecture a manqué) : ni « Tous » ni pilule de site — il n'y a rien à choisir, les onglets de
+  // l'écran disent déjà les nombres. Un site PAS LU garde sa note « — » (la lecture ratée se dit, §5) ; « Comptes » reste. Un choix
+  // resté posé sur un site qui n'est plus là (rare : un autre appareil) garde la rangée, pour qu'on puisse le défaire.
+  // Remplace le « sa pilule seule, allumée » du 8 déc. (et `seulSansToutes` / `seulSansNombre`, sans objet depuis).
+  const sitesLus = sites.filter((o) => !o.pasLu);
+  const unSeul = sitesLus.length <= 1 && choixSites.every((c) => sitesLus.some((o) => o.cle === c));
+  void seulSansToutes; void seulSansNombre;
   // (8 déc., onglets v3 — « rien ne bouge ») Achats : tant que les nombres ne sont pas lus, la rangée garde sa place mais ne se montre pas
   // (« Toutes » puis la pilule seule, le nombre qui arrive : « Comptes » glissait de côté).
   // Aucun site encore lu (« Toutes 0 » puis la pilule du site : 37 px de glissement) compte aussi comme l'attente ; au plus 4 s
@@ -247,6 +255,32 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   // dans `aria-label` et `title` — le logo d'eBay est déjà le mot « ebay », « eBay 2 » le disait deux fois), « Tous » court. Le
   // mode serré n'est plus un repli : c'est la forme de la rangée (`n-fsc-sec`, src/natif/visuel/inventaire.css).
   const refDefile = React.useRef(null);
+  // (17 déc., Julien : « le Tous est moche ») La PREMIÈRE pilule commence au bord gauche du titre de l'écran (« Ventes »,
+  // « Annonces »…) : chaque écran pose la rangée dans un hôte à lui (16, 22, 0 px…), une marge fixe ne tombait juste nulle part
+  // (« Tous » à 32 px sous un titre à 22). Mesuré avant de peindre, relu quand la fenêtre change ; dans une feuille, rien ne bouge.
+  React.useLayoutEffect(() => {
+    const el = ref.current; const d = refDefile.current;
+    if (!el || !d || el.closest('.n-feuille, [data-n-feuille], [role="dialog"]')) return undefined;
+    const aligner = () => {
+      try {
+        const t = [...document.querySelectorAll('h1')].find((h) => h.getClientRects().length && !h.closest('[hidden], [inert], .n-feuille, [data-n-feuille], [role="dialog"]'));
+        const premier = d.firstElementChild;
+        if (!t || !premier) return;
+        // Une rangée posée APRÈS autre chose sur sa ligne (Achats : derrière ses pilules) n'est pas au bord : on n'y touche pas.
+        const g = document.createRange(); g.selectNodeContents(t);
+        const lt = [...g.getClientRects()].find((x) => x.width > 0);
+        const xt = lt ? lt.left : t.getBoundingClientRect().left;
+        const actuel = parseFloat(getComputedStyle(el).paddingLeft) || 0;
+        const ecart = xt - (premier.getBoundingClientRect().left + d.scrollLeft);
+        const v = Math.round((actuel + ecart) * 2) / 2;
+        if (el.getBoundingClientRect().left > xt + 0.5) return;
+        if (Math.abs(ecart) >= 0.5 && v >= 0 && v <= 64) el.style.setProperty('padding-left', v + 'px', 'important');
+      } catch (_) { /* rien : la marge de la feuille de styles reste */ }
+    };
+    aligner();
+    window.addEventListener('resize', aligner);
+    return () => window.removeEventListener('resize', aligner);
+  }, [sites.length, unSeul]);   // eslint-disable-line react-hooks/exhaustive-deps
   const serre = true; const setSerre = () => {};
   const [deborde, setDeborde] = React.useState('');   // '' · 'milieu' (encore à droite) · 'fin'
   const largeurPleine = React.useRef(0);
@@ -303,17 +337,20 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
         </Puce>
         </>}
         {sites.map((o) => {
+          if (unSeul && !o.pasLu) return null;
           if (o.pasLu) return (
             <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fsc-site={o.cle} data-fsc-paslu="1" data-fp-site={o.cle} data-fp-paslu="1" role="note" aria-label={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}>
               <span className="n-ad-puce-pilule" title={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}><LogoSite site={o.cle} taille={16} serree/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{' '}<span className="n-ad-puce-n">—</span></span>
             </span>
           );
-          const on = choixSites.includes(o.cle) || (unSeul && !choixSites.length);
+          const on = choixSites.includes(o.cle);
+          // (17 déc.) Un SEUL site choisi : les onglets de l'écran comptent déjà ses lignes (ils suivent le filtre) — sa pilule ne
+          // redit pas ce nombre (§7). Les autres pilules gardent le leur (ce que le choix laisse de côté).
+          const sansN = on && choixSites.length === 1;
           return (
             <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => onSites(basculer(choixSites, o.cle))}
-              attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + nFr(o.n), title: nomPlateforme(o.cle), 'data-fsc-seul': unSeul && seulSansNombre ? '' : undefined }}>
-              {/* (13 déc., chiffres incohérents n° 22) `seulSansNombre` : un SEUL site, sa pilule ne redit pas le total que l'écran écrit déjà. */}
-              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16} serree/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{unSeul && seulSansNombre ? null : <>{' '}<span className="n-ad-puce-n n-fsc-n-site">{nFr(o.n)}</span></>}</span>
+              attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + nFr(o.n), title: nomPlateforme(o.cle), 'data-fsc-sans-n': sansN ? '' : undefined }}>
+              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16} serree/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{sansN ? null : <>{' '}<span className="n-ad-puce-n n-fsc-n-site">{nFr(o.n)}</span></>}</span>
             </Puce>
           );
         })}

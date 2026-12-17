@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Rimborso tolto dal costo d’acquisto', 'Comprato a 20 €, rimborsati 5 €: l’acquisto conta 15 €.'],
     de: ['Erstattung vom Einkaufspreis abgezogen', 'Für 20 € gekauft, 5 € erstattet: der Einkauf zählt 15 €.'],
   },
+  'ventes-entete-sites': {
+    en: ['Sales: wider, price visible', 'The price on every sale, a fixed header, buttons without outlines.'],
+    es: ['Ventas: más ancho, precio visible', 'El precio en cada venta, una cabecera fija, botones sin contorno.'],
+    it: ['Vendite: più larghe, prezzo visibile', 'Il prezzo su ogni vendita, un’intestazione fissa, pulsanti senza contorno.'],
+    de: ['Verkäufe: breiter, Preis sichtbar', 'Der Preis bei jedem Verkauf, ein fester Kopf, Knöpfe ohne Rahmen.'],
+  },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
     es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],
