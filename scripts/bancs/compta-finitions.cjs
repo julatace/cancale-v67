@@ -249,7 +249,8 @@ async function mode(b, vp, sombre) {
     await essaie(`${nom} J Déclarer`, async () => {
       await segment(pg, 'declarer');
       // (9 déc., maquette v4 14) au téléphone, le parcours d'hier est dans la feuille « Détail » de Déclarer : le « ⋯ » l'ouvre.
-      if (await pg.$('[data-arg-v4dec]') && await pg.locator('[data-v4-rond="menu"]:visible').count()) { await pg.locator('[data-v4-rond="menu"]:visible').first().click(); await pg.waitForSelector('[data-arg-v4-dec-detail]', { timeout: 10000 }).catch(() => {}); }
+      // (17 déc., urssaf-accompagne) le montant et les cotisations sont dans le guide, À L'AVANT du segment : la feuille ne s'ouvre plus.
+      if (await pg.$('[data-arg-v4dec]') && !(await pg.$('[data-argent-vue="declarer"] [data-dg]')) && await pg.locator('[data-v4-rond="menu"]:visible').count()) { await pg.locator('[data-v4-rond="menu"]:visible').first().click(); await pg.waitForSelector('[data-arg-v4-dec-detail]', { timeout: 10000 }).catch(() => {}); }
       await pg.waitForSelector('[data-urssaf-parcours]', { timeout: 30000 });
       await pg.waitForTimeout(800);
       await captures(pg, vp, `argent-declarer-${nom}`);
@@ -265,6 +266,8 @@ async function mode(b, vp, sombre) {
     await essaie(`${nom} R rapport`, async () => {
       // (9 déc., maquette v4 14) au téléphone, le récap du mois est dans la feuille « Détail » de Déclarer (ouverte en J) : la même rangée.
       const sel = ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-recap-rapport]';
+      // (17 déc., urssaf-accompagne) J ne l'ouvre plus (le montant est dans le guide) : « Documents, suivi, DAC7 » du guide l'ouvre, comme Julien.
+      if (tel && await pg.locator('[data-dg-detail]:visible').count() && !(await pg.locator('[data-arg-v4-dec-detail]:visible').count())) { await pg.locator('[data-dg-detail]:visible').first().click(); await pg.waitForSelector('[data-arg-v4-dec-detail]', { state: 'visible', timeout: 10000 }).catch(() => {}); }
       await pg.waitForSelector(sel, { timeout: 20000 });
       const r = await pg.evaluate((sel) => { const e = document.querySelector(sel); const b = e.getBoundingClientRect(); return { vis: e.checkVisibility(), h: Math.round(b.height), ym: e.getAttribute('data-recap-rapport'), t: e.innerText.trim() }; }, sel);
       check(r.vis && /Rapport comptable/.test(r.t) && (!tel || r.h >= 44), `${nom} — R « Rapport comptable » est une rangée atteignable dans Déclarer (${r.h} px)`, r);

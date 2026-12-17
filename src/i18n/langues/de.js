@@ -283,6 +283,7 @@ import ecran_annoncesV4 from './de/annoncesV4.js';   // (9 déc.) Annonces v4 au
 import ecran_stockV4 from './de/stockV4.js';
 import ecran_parametresV4 from './de/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './de/v4Argent.js';
+import ecran_declarerGuide from './de/declarerGuide.js';   // (17 déc., urssaf-accompagne) Argent → Déclarer, pas à pas
 import ecran_ongletsChoix from './de/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
 import ecran_ebayConnexion from './de/ebayConnexion.js';
 import ecran_fluide from './de/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
@@ -2822,6 +2823,7 @@ export default {
   ...ecran_stockV4,
   ...ecran_parametresV4,
   ...ecran_v4Argent,
+  ...ecran_declarerGuide,
   ...ecran_ongletsChoix,
   ...ecran_ebayConnexion,
   ...ecran_fluide,

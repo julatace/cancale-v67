@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'declarer-guide': {
+    en: ['Declare: a step-by-step guide', 'The amount, what’s missing, contributions, where, “I’ve declared”.'],
+    es: ['Declarar: una guía paso a paso', 'El importe, lo que falta, las cotizaciones, dónde, «He declarado».'],
+    it: ['Dichiarare: una guida passo passo', 'L’importo, cosa manca, i contributi, dove, «Ho dichiarato».'],
+    de: ['Melden: Schritt für Schritt', 'Der Betrag, was fehlt, die Beiträge, wo, „Ich habe gemeldet“.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
