@@ -21,10 +21,12 @@
    page ne s'allonge pas d'un écran invisible. */
 .vrm-attente[data-attente-tot] { overflow-y: clip; }
 .vrm-attente[data-attente-tot] > .vrm-attente-cache { height: auto; overflow: visible; }
+/* les onglets d'état vrais sont montrés : ceux du squelette, dessous, se taisent (leurs pilules vides ne transparaissent pas) */
+.vrm-attente[data-attente-tot] > [data-squelette] [data-sq-onglets] { visibility: hidden; }
 .vrm-attente[data-attente-tot] > .vrm-attente-cache :is(.n-fsc-colle, [data-attente-tot]) { visibility: visible; pointer-events: auto; }
 .vrm-attente[data-attente-tot] > .vrm-attente-cache [data-attente-tot]:not(.n-fsc-colle) { position: relative; z-index: 1; }
 /* Leurs NOMBRES attendent encore (un « — » pendant la lecture dirait « pas su ») : la pastille vide, comme dans le squelette. */
-.vrm-attente[data-attente-tot] > .vrm-attente-cache [data-attente-tot] :is(.n-v3-tuile-valeur, .n-segmente-n) { color: transparent; }
+.vrm-attente[data-attente-tot] > .vrm-attente-cache [data-attente-tot] :is(.n-v3-tuile-valeur, .n-segmente-n) { color: transparent !important; }
 /* Il arrive d'UN bloc, en fondu (opacité seule : un transform décalerait les
    feuilles en position fixe). `backwards`, jamais `both` (index.html). */
 /* (25 nov., chargement propre) 140 ms (≤ 150 ms) : une section entière apparaît d'un coup, jamais élément par élément ;

@@ -101,12 +101,12 @@ const CAS = String(process.env.CAS || 'achats:1512,ventes:390,ventes:1512,annonc
       await pg.waitForSelector(`[data-attente-ecran="${ecran}"]:is([data-attente="pret"], [data-attente="plafond"])`, { state: 'attached', timeout: LENTE + 30000 }).catch(() => {});
       await pg.waitForTimeout(600);
       const e2 = await pg.evaluate(([src, e]) => (new Function('return ' + src)())(e), [ETAT.toString(), ecran]);
-      const cls = await pg.evaluate(() => ({ v: Math.round((window.__cls || 0) * 10000) / 10000, d: window.__decalages }));
+      const cls = await pg.evaluate(() => ({ trace: window.__trace, v: Math.round((window.__cls || 0) * 10000) / 10000, d: window.__decalages }));
       dit(e2.la && e2.x === e1.x && e2.y === e1.y && e2.w === e1.w && e2.h === e1.h, `P3 ${nom} : « Comptes » à la même place, de la même taille, l'écran prêt`, { avant: e1, apres: e2 });
       dit(cls.v === 0, `P3 ${nom} : CLS de la page ${cls.v} (= 0)`, cls.d);
       dit(!erreurs.length, `${nom} : aucune erreur JavaScript`, erreurs.slice(0, 2).join(' | '));
     } catch (e) { dit(false, `${nom} : le banc a tourné`, String(e && e.message || e).slice(0, 240)); }
-    finally { await ctx.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close().catch(() => {}); }
+    finally { await ctx.close().catch(() => {}); }
   }
   await nav.close(); srv.close();
   console.log(`\n${ko ? '❌' : '✅'} parties-fixes-touchables : ${ok} vert(s), ${ko} rouge(s) — captures : ${CAPT}`);

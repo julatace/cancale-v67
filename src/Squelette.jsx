@@ -124,7 +124,7 @@ const nomEtat = (k) => { try { const b = window.__vrmTextesEtats; if (b && typeo
 const ongletsEtat = (cles, achats) => <div aria-hidden="true" className={achats ? 'av3-tel' : 'vq-cases-tel'} data-sq-onglets=""
   style={{ position: 'absolute', top: (achats ? 94 : 112) - SQ_HAUT, left: 0, right: 0, margin: 0, padding: 0, pointerEvents: 'none' }}>
   <div className={achats ? 'n-v3-tuiles av3-tuiles n-cases4 vq-une-ligne' : 'n-v3-tuiles vq-tuiles n-cases4 vq-une-ligne'} data-v3-colonnes="4" style={{ marginBottom: 0 }}>
-    {cles.map((c) => <div key={c} className="n-v3-tuile" data-sq-repere="tuile"><span className="n-v3-tuile-corps">
+    {cles.map((c) => <div key={c} className="n-v3-tuile" data-sq-repere="tuile" style={{ display: 'flex', alignItems: 'center' }}>{/* centré comme le bouton vrai */}<span className="n-v3-tuile-corps">
       <span className="n-v3-tuile-libelle">{nomEtat(c)}</span>
       <b className="n-v3-tuile-valeur"><span className="n-os" style={{ display: 'inline-block', verticalAlign: 'middle', width: achats ? 22 : 16, height: achats ? 14 : 12, borderRadius: 6, margin: 0 }}/></b>
     </span></div>)}
@@ -134,9 +134,10 @@ const ongletsEtat = (cles, achats) => <div aria-hidden="true" className={achats 
 const etatsAnnonces = <div aria-hidden="true" className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete-v3="" data-sq-onglets=""
   style={{ position: 'absolute', top: 184 - SQ_HAUT, left: 0, right: 0, margin: 0, pointerEvents: 'none' }}>
   <div className="n-segmente" data-v3-forme="pilules" data-n-rangee-pilules="" data-sq-repere="segment">
-    {['egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes'].map((c, k) => <span key={c} className="n-segmente-choix">
+    {['egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes'].map((c) => <span key={c} className="n-segmente-choix">
       <span className="n-segmente-libelle">{nomEtat(c)}</span>{' '}
-      <span className={k ? 'n-segmente-n' : 'n-segmente-n n-segmente-n-place'}><span className="n-os" style={{ display: 'inline-block', verticalAlign: 'middle', width: 18, height: 12, borderRadius: 6, margin: 0 }}/></span>
+      {/* le nombre gris, plus étroit que tout nombre lu : la rangée ne dépasse jamais la vraie (banc reperes-fixes R3) */}
+      <span className="n-segmente-n" style={{ minWidth: 0 }}><span className="n-os" style={{ display: 'inline-block', verticalAlign: 'middle', width: 12, height: 12, borderRadius: 6, margin: 0 }}/></span>
     </span>)}
   </div>
 </div>;
