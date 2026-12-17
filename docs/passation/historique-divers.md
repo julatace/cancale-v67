@@ -3842,6 +3842,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
 
 ### Ligne de CLAUDE.md §9 du 16 déc. — robot-infos (déplacée telle quelle le 17 déc.)
+### Extension servie — déplacé de CLAUDE.md §9 le 17 déc. (tel quel)
+15 déc. : 5.663 = 5.655 + republier en brouillon à valider ; 5.655 = 5.653 + iPhone : tout petit panneau, robot des bordereaux ; 5.653 = 5.652 + favoris : premier message tout de suite, puis 1 à 2 min ; 5.652 = 5.651 + N° qui suit l’article ; 5.651 = 5.650 + favoris : lot de l'agent, robot des favoris ; 5.650 = 5.649 + observateur des recettes (lecture seule ; 5.647–5.649 de sa branche jamais servies) ; 14 déc. : 5.649 = 5.648 + 5.646 + point des achats appris ; 5.648 = 5.647 + Orion lit toutes les annonces ; 5.646 = 5.645 + panneau sobre ; 5.645 = 5.643 + point des achats appris ; 5.647 = 5.643 + automatismes réparés (favoris, republication, offres, baisses, cadence, coupures, captures) ; 13 déc. : 5.643 = 5.642 + boîte Leboncoin, catégories par chemin ; 12 déc. : 5.642 = 5.635 + Leboncoin republié sans Vinted, « J'aime » Vestiaire dans la fenêtre de Vinted (refus 400 repris), brouillon qui attend sa mise en ligne sous l'écran (5.627 et 5.640 jamais servies) ; 5.635 = 5.634 + abonnement fini ⇒ plus d’action (5.628 jamais servie) ; 5.634 = 5.633 + écritures identiques sautées (données propres) ; 5.633 = 5.631 + panneau simple (`panneausimple`) ; 5.631 = 5.625 + moteur robuste (5.626 jamais servie) ; 5.625 = 5.624 + gris faible du panneau en clair = celui de l’app (#6E6E76, mode-clair) ; 5.624 = 5.622 + état des dates de versement (`datesetat`) ; 5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610) 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/mise-en-ligne-17dec)
 
 - **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
@@ -3958,3 +3960,11 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/sante-accueil-5671)
 
 - **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
+
+## Installer l'extension — déplacé de CLAUDE.md §9 « Gestes » le 17 déc. 2026 (tel quel, train 2), suite
+
+… 15 déc. : brouillon à valider ; iPhone tout petit panneau, robot des bordereaux ; favoris tout de suite, puis 1 à 2 min ; N° qui suit l’article ; favoris en lot, le robot dit tout ; observateur des recettes ; …
+
+## Installer l'extension — déplacé de CLAUDE.md §9 « Gestes » le 17 déc. 2026 (tel quel, train 2), le 16 déc. (à placer avant le 15 déc. ci-dessus)
+
+… 16 déc. : N° reconnu, ancienne annonce signalée, « relié par … » ; publier préparé, « Valider » refusé ne coince plus ; republier sur Leboncoin et eBay ; republier à la main sans coins blancs, photos nettes ; …

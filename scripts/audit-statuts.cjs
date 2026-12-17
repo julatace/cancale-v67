@@ -119,7 +119,13 @@ const appComp = charge('src/App.jsx', ['etapeVente', 'phaseAchat', 'etapeAchat',
   tr: (k) => k,
 }));
 const ext = charge('vinted-sync-extension/background.js', ['AWAITING_SHIP', 'AT_RELAY', 'PAS_UN_ENVOI', 'COLIS_DEJA_BOUGE', 'besoinBordereauTexte', 'A_EXPEDIER', 'resumeCommandes'], {}, { sourceType: 'script', plugins: [] });
-const wid = charge('api/widget.js', ['awaitingShip', 'PAS_UN_ENVOI', 'besoinBordereauTexte', 'COLIS_DEJA_BOUGE', 'aExpedier'], {});
+// (17 déc., D4) Le widget n'a plus de copie à la main : il importe api/_lib/statuts-regle.js (copie refabriquée de l'app,
+// scripts/_recopie-statuts-serveur.cjs). On exécute CETTE copie — sans table des transactions, comme le widget sans repli.
+const wid = (() => {
+  if (!/from\s*'\.\/_lib\/statuts-regle\.js'/.test(fs.readFileSync(path.join(R, 'api', 'widget.js'), 'utf8'))) return charge('api/widget.js', ['awaitingShip', 'PAS_UN_ENVOI', 'besoinBordereauTexte', 'COLIS_DEJA_BOUGE', 'aExpedier'], {});
+  const c = charge('api/_lib/statuts-regle.js', ['isAwaitingShipStatus', 'needsBordereau', 'PAS_UN_ENVOI', 'tusDe', 'COLIS_DEJA_BOUGE', 'SS_EXPEDIE', 'reglesColis'], {}, { sourceType: 'module', plugins: [] });
+  return { awaitingShip: c.isAwaitingShipStatus, aExpedier: c.reglesColis ? (o) => c.reglesColis().aExpedier(o) : undefined };
+})();
 
 // La réponse « à expédier ? » de chacun. Sur le code d'avant, la règle unique
 // n'existe pas : on mesure alors ce que chaque écran faisait vraiment.

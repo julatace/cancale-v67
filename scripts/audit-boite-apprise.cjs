@@ -42,6 +42,8 @@ const MUTATIONS = {
   // les notifications pourraient être apprises comme la boîte
   notif: [[` || segs.some((s) => /notification/i.test(s))) return null;`, `) return null;`]],
   // la route apprise ne serait jamais oubliée sur un 404
+  // 5.688 (revue F4) : un objet numéroté quelconque (modèles de messages) redeviendrait une conversation de la boîte
+  conv: [[`return !!idConvBoite(c) && personneBoite(c) && ['updated_at', 'unread', 'description', 'last_message'].some((k) => c[k] !== undefined);`, `return !!idConvBoite(c);`]],
   oubli: [[`    if (adr.appris) { await oublierRouteBoite(); noterDiag('lecture_boite_apprise_' + st); }`, `    if (adr.appris) { noterDiag('lecture_boite_apprise_' + st); }`]],
 };
 function sourceAJuger() {
@@ -191,6 +193,19 @@ const PHRASE = /Ouvre tes messages sur vinted\.fr une fois/;
     dit(!!(R(NOUVELLE) && R(NOUVELLE).chemin === '/messagerie-banc/v9/fils'), 'A8. l’adresse que la page a demandée, oui', JSON.stringify(R(NOUVELLE)));
   });
 
+  console.log('\n── A9. (5.688, revue F4) Des objets numérotés qui ne sont PAS des conversations');
+  await essaie('A9', async () => {
+    const m9 = monter({});
+    const modeles = { message_templates: [{ id: 5, title: 'Merci', body: 'Merci pour ton achat !' }, { id: 6, title: 'Envoi', body: 'Envoyé demain' }] };
+    let n = 'pas appelé'; try { n = m9.f.ctx.boiteNormalisee(modeles); } catch (e) { n = String(e); }
+    dit(n === null, 'A9. des modèles de messages (n°, sans personne en face) ne sont pas la boîte : `null`', JSON.stringify(n));
+    let n2 = 'pas appelé'; try { n2 = m9.f.ctx.boiteNormalisee([{ id: 7, opposite_user: { id: 3 } }]); } catch (e) { n2 = String(e); }
+    dit(n2 === null, 'A9. un objet avec une personne mais aucun champ de fil (ni date, ni « lu », ni description) : `null`', JSON.stringify(n2));
+    const avant = m9.ids();
+    await m9.f.ctx.storeHarvest('www.vinted.fr', 'inbox', null, JSON.stringify(modeles), 'https://www.vinted.fr/api/v2/message_templates', 7, 'GET', 200);
+    dit(!m9.f.store.vrmRouteBoite && m9.ids() === avant, 'A9. rien n’est appris ni rangé (la boîte d’avant reste entière)', JSON.stringify(m9.f.store.vrmRouteBoite || null));
+  });
+
   if (!process.argv.includes('--sans-navigateur') && !mutation) await essaie('B', async () => {
     console.log('\n── B. inject.js + content.js : la boîte que la page reçoit part au fond');
     const { chromium } = require(path.join(__dirname, '..', 'node_modules', 'playwright'));
@@ -202,6 +217,7 @@ const PHRASE = /Ouvre tes messages sur vinted\.fr une fois/;
         const ctx = await nav.newContext(); const pg = await ctx.newPage();
         await pg.route('**/*', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>page</body></html>' }));
         await pg.route('**/messagerie-banc/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ resultat: { fils: [neuve(U1, 4001, AVANT)] } }) }));
+        await pg.route('**/api/v2/message_templates**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message_templates: [{ id: 5, title: 'Merci', body: 'Merci pour ton achat !' }] }) }));
         await pg.route('**/inbox-notifications/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ notifications: [{ id: 99, body: 'x' }] }) }));
         await pg.goto('https://www.vinted.fr' + pagePath, { waitUntil: 'domcontentloaded' });
         await pg.evaluate(() => { window.__recu = []; window.chrome = { runtime: { getURL: (f) => 'about:blank#' + f, sendMessage: (m) => { window.__recu.push(m); }, id: 'banc' } }; });
@@ -210,6 +226,7 @@ const PHRASE = /Ouvre tes messages sur vinted\.fr une fois/;
         await pg.evaluate(async () => {
           try { await (await fetch('/messagerie-banc/v9/fils?page=1&limit=20')).text(); } catch (_) {}
           try { await (await fetch('/inbox-notifications/v1/notifications?page=1')).text(); } catch (_) {}
+          try { await (await fetch('/api/v2/message_templates')).text(); } catch (_) {}
           await new Promise((res) => { const x = new XMLHttpRequest(); x.open('GET', '/messagerie-banc/v9/fils?page=2&limit=20'); x.onloadend = res; x.send(); });
         });
         await pg.waitForTimeout(600);
@@ -222,6 +239,7 @@ const PHRASE = /Ouvre tes messages sur vinted\.fr une fois/;
       dit(boites.length >= 2, 'B. sur la page de SES messages, la boîte part au fond comme la boîte (fetch ET XHR)', JSON.stringify(surInbox.map((m) => [m.type, m.url])));
       dit(!!(boites[0] && boites[0].from === 'cancale-content' && boites[0].httpStatus === 200 && boites[0].method === 'GET'), 'B. elle traverse content.js, avec son statut et sa méthode', JSON.stringify(boites[0] ? { from: boites[0].from, st: boites[0].httpStatus, m: boites[0].method } : null));
       dit(!surInbox.some((m) => m.type === 'inbox' && /notification/.test(m.url)), 'B. les notifications ne partent pas comme la boîte');
+      dit(!surInbox.some((m) => m.type === 'inbox' && /message_templates/.test(m.url)), 'B. (5.688, revue F4) des modèles de messages ne partent pas comme la boîte', JSON.stringify(surInbox.map((m) => [m.type, m.url])));
       const ailleurs = await essai('/member/' + PID);
       dit(!ailleurs.some((m) => m.type === 'inbox'), 'B. hors de la page des messages, rien n’est pris pour la boîte', JSON.stringify(ailleurs.map((m) => [m.type, m.url])));
     } finally { await nav.close(); }
