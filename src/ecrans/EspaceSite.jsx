@@ -53,7 +53,7 @@ export default function EspaceSite({ site, onAller, compteurs = null, comptes = 
     <Page titre={tr('onglets.site.' + site)} attrs={{ 'data-espace-site': site }}>
       <div className="n-menu n-menu-v4 n-espace-site" data-espace-site-rubriques={site}>
         <GrilleMenu tuiles={tuiles} attrs={{ 'data-espace-site-grille': site }}/>
-      </div>
+      {/* dans la feuille du Menu v4 : la carte de « Plus » (aplat, rayon 22, aucun contour), alignée sur les tuiles */}
       {Array.isArray(comptes) && comptes.length ? (
         <Groupe titre={tr('onglets.espace.comptes')} attrs={{ 'data-espace-site-comptes': site }}>
           {comptes.map((c) => {
@@ -63,6 +63,7 @@ export default function EspaceSite({ site, onAller, compteurs = null, comptes = 
           })}
         </Groupe>
       ) : null}
+      </div>
     </Page>
   );
 }

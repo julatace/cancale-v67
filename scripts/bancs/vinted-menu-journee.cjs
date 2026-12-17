@@ -85,9 +85,11 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
         const rangs = g ? [...g.querySelectorAll('[data-espace-compte]')] : [];
         return { n: rangs.length, v: rangs.map((x) => x.getAttribute('data-espace-compte-enligne')), sousGrille: !!(g && grille && g.getBoundingClientRect().top >= grille.getBoundingClientRect().bottom - 1),
           bas: g ? Math.round(g.getBoundingClientRect().bottom) : (grille ? Math.round(grille.getBoundingClientRect().bottom) : 0), h: innerHeight,
-          cibles: rangs.map((x) => Math.round(x.getBoundingClientRect().height)) };
+          cibles: rangs.map((x) => Math.round(x.getBoundingClientRect().height)),
+          contour: (() => { const k = g && g.querySelector('.n-groupe-carte'); if (!k) return null; const cs = getComputedStyle(k); return ['Top', 'Right', 'Bottom', 'Left'].some((c) => parseFloat(cs['border' + c + 'Width']) > 0 && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs['border' + c + 'Color'])) || (cs.boxShadow && cs.boxShadow !== 'none'); })(),
+          bords: (() => { const k = g && g.querySelector('.n-groupe-carte'); if (!k || !grille) return null; const a = k.getBoundingClientRect(), b = grille.getBoundingClientRect(); return [Math.round(a.left - b.left), Math.round(a.right - b.right)]; })() };
       });
-      dire(c4.n === 3 && c4.v.every(nombreOuTiret) && c4.sousGrille && c4.cibles.every((h) => h >= 44) && (!tel || c4.bas >= c4.h * 0.5), `${v} · V4 « Mes comptes » sous les tuiles : 3 comptes, « en ligne » en nombre ou « — », plus de grand vide`, c4);
+      dire(c4.n === 3 && c4.v.every(nombreOuTiret) && c4.sousGrille && c4.cibles.every((h) => h >= 44) && c4.contour === false && !!c4.bords && c4.bords.every((x) => Math.abs(x) <= 2) && (!tel || c4.bas >= c4.h * 0.5), `${v} · V4 « Mes comptes » sous les tuiles : 3 comptes, « en ligne » en nombre ou « — », carte sans contour aux bords des tuiles, plus de grand vide`, c4);
       await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o, `${W}-sombre-vinted`);
 
       // ── PLUS ──
