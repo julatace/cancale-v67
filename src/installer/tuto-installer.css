@@ -3,7 +3,7 @@
    Neutre : les jetons --n-* (clair et sombre suivent seuls). L'encre seulement sur LE bouton du geste.
    Mouvement doux (le halo respire, la flèche descend) ; mouvement réduit ⇒ tout est posé.
    ═══════════════════════════════════════════════════════════════════════════ */
-.ti-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ti-etapes { list-style: none; margin: 0 16px; padding: 0; display: grid; gap: 10px; }
 .ti-etape { display: grid; grid-template-columns: 96px 24px 1fr; align-items: center; gap: 10px; min-height: 76px;
   padding: 6px 12px 6px 6px; background: var(--n-carte-2); border-radius: var(--n-r-carte, 12px); }
 .ti-dessin { width: 96px; height: 72px; display: block; }
@@ -31,10 +31,10 @@
 .ti-bas { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 2px; color: var(--n-encre-2); font-size: 13px; }
 .ti-fleche { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; animation: ti-descend 1.6s ease-in-out infinite; }
 
-.ti-fait { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px 12px; min-height: 52px; font-size: 15px; font-weight: 600;
+.ti-fait { display: flex; align-items: center; gap: 10px; margin: 0 16px; padding: 14px 12px; min-height: 52px; font-size: 15px; font-weight: 600;
   color: var(--n-encre); background: var(--n-carte-2); border-radius: var(--n-r-carte, 12px); }
 .ti-fait svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
-.ti-ordinateur { margin: 0; font-size: 15px; color: var(--n-encre-2); }
+.ti-ordinateur { margin: 0 16px; font-size: 15px; color: var(--n-encre-2); }
 
 @keyframes ti-respire { 0%, 100% { opacity: .10; transform: scale(1); } 50% { opacity: .22; transform: scale(1.12); } }
 @keyframes ti-descend { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
