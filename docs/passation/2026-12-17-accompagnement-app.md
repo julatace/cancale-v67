@@ -73,6 +73,25 @@ iPhone ». Bâti sur l'existant (`src/aideInstallation.js`, `src/guideIphone.js`
 ### 6. États vides
 Déjà faits (banc `etats-vides.cjs`, « pas su » ≠ « rien » sur Annonces v4, Ventes, Achats). Rien de plus ici.
 
+## Audit UX du 17 déc. (`audits/ux.md`) — ce qui est traité ici
+
+- **n° 2 (S1.2)** : sur iPhone, le parcours (`src/parcoursNouveau/Demarrage.jsx`, page Extension en mode Orion) dit en une ligne
+  ce qu'est Orion (`dm.ext.orionQuoi`) et propose « VRM sur l'écran d'accueil » (`data-dm-tuto-installer`) qui ouvre le tuto.
+- **n° 3 (S1.3)** : une extension en retard (`etatBrancher` : installer `fait` + raison `maj`) n'est plus jamais « Fait » :
+  Premiers pas la remet « à faire » (`pp.s.extension.maj`, `depuisBrancher`, audit A13 + mutation `maj-vaut-fait`) et le pas
+  à pas de Brancher l'affiche « À mettre à jour » (`data-br-vue="maj"`, `br.e.maj`).
+- **n° 9 (S2)** : la bulle de visite (`visiteAuto`) ne part plus tant qu'une carte de guidage est à l'écran
+  (`SEL_GUIDAGE` dans `AccueilReste.jsx`) ; « Relier un site » (GuideDemarrageApp) est une liste de rangées-boutons
+  (`data-guide-sites`, `data-guide-site`), plus des chemins en texte.
+- **n° 20** : les états vides « Relier un compte » (Annonces, Statistiques ×2, Argent) prennent le motif de Ventes :
+  `div.vrm-vide-plein[data-vide-geste="relier"]` + `BoutonBlanc` + `commun.relierCompte` (attributs `data-*` gardés).
+- **n° 27** : à ≥ 1024 px le pied du parcours suit le contenu (`.dm-corps { flex: 0 1 auto }`), il ne colle plus au bas de la fenêtre.
+- **n° 8/10 (UNE couche, UN compte) : PAS fait, décision demandée.** « Bien démarrer » (3 étapes) et Premiers pas visent la même
+  population ; retirer « Bien démarrer » casse les bancs `ux-reglages` §B et `premier-contact` §C et enlève « Me guider ».
+  Proposition : Premiers pas seul (il montre déjà l'installation, les sites, l'extension), « Bien démarrer » retiré avec ses bancs
+  réécrits — à trancher par le coordinateur / Julien.
+- n° 1, 5, 6 : agent « Mes sites » (`claude/brancher-sites-17dec`).
+
 ## Mots partagés (avec les agents « brancher les sites » et « robot accompagne »)
 « Premiers pas », « Mes sites », « Maintenant », « Fait », « Pas su ». Le nom de l'onglet « Mes sites » n'était pas encore
 fusionné : les gestes pointent sur les écrans existants (Colis, Paramètres → régime, saisie des prix).
