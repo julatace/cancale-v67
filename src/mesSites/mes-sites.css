@@ -25,6 +25,6 @@
   :root:root body .vrm-main [data-ms-carte] .ms-carte-tete .n-rangee-corps { min-height: 44px !important; padding-top: 4px !important; padding-bottom: 0 !important; }
   :root:root body .vrm-main [data-ms-carte] .ms-carte-titre { margin: 0 !important; padding: 0 !important; font: 600 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
   :root:root body .vrm-main [data-ms-carte] .ms-carte-tete + .n-rangee, :root:root body .vrm-main [data-ms-carte] .ms-carte-tete + * .n-rangee-corps { border-top: 0 !important; box-shadow: none !important; }
-  /* À l'ordinateur le grand titre est plus près du haut : 24 px d'air sous lui avant le premier groupe (comme au téléphone). */
-  @media (min-width: 700px) { :root:root body .vrm-main [data-ms-groupe="siens"] { margin-top: 24px !important; } }
+  /* 24 px d'air sous le grand titre avant le premier groupe (il n'a plus d'en-tête : « Tes sites » répétait « Mes sites »). */
+  :root:root body .vrm-main [data-ms-groupe="siens"] { margin-top: 24px !important; }
 }

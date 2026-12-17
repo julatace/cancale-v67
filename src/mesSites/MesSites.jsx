@@ -126,7 +126,8 @@ export function EcranMesSites({ comptesVinted, ecarte }) {
   const rangee = (k) => <RangeeSite key={k} x={s.etats[k]} ext={s.ext} telephone={s.telephone} maintenant={s.maintenant} relire={s.relire}/>;
   return (
     <Page titre={tr('ms.titre')} attrs={{ 'data-mes-sites': String(relies), 'data-ms-ext': s.ext || '' }}>
-      <Groupe titre={tr('ms.g.tes')} attrs={{ 'data-ms-groupe': 'siens' }}>{siens.map(rangee)}</Groupe>
+      {/* Pas d'en-tête « Tes sites » : il répétait le grand titre « Mes sites ». */}
+      <Groupe attrs={{ 'data-ms-groupe': 'siens' }}>{siens.map(rangee)}</Groupe>
       {autres.length ? <Groupe titre={tr('ms.g.autres')} attrs={{ 'data-ms-groupe': 'autres' }}>{autres.map(rangee)}</Groupe> : null}
       <Pourquoi>{tr('ms.pourquoi')}</Pourquoi>
     </Page>

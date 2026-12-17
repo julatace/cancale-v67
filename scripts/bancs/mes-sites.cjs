@@ -3,7 +3,7 @@
 // Le vrai build, la vraie FORME des lignes (lbc_accounts, lbc_listings, vc_session, ebay_comptes) et le vrai pont de
 // l'extension (window.postMessage `__vmr`). À 390 tactile et 1512, clair et sombre :
 //   S1 « Mes sites » : une rangée par site, même hauteur, ≥ 44, rien ne déborde, ses sites d'abord, UN geste par rangée, S1g 20 px
-//      d'air sous le grand titre (ordinateur compris),
+//      d'air sous le grand titre (ordinateur compris), S1h aucune ligne coupée par « … » (390 compris),
 //      aucun bouton plein ;
 //   S2 l'état vient des lectures : pas relié · relié · 7 comptes · à rouvrir (> 24 h) · eBay délié « à relier » ;
 //   S3 le geste suit l'extension : absente ⇒ l'installer · ancienne ⇒ la mettre à jour · à jour ⇒ « Ouvrir » (ordinateur) ;
@@ -79,8 +79,9 @@ const sonde = (pg) => pg.evaluate(() => {
   const p = document.querySelector('[data-mes-sites]'); if (!p) return null;
   const rangs = [...p.querySelectorAll('[data-ms-site]')].map((r) => { const z = r.getBoundingClientRect();
     const deb = [...r.querySelectorAll('*')].filter((e) => e.children.length === 0 && e.textContent.trim() && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis').map((e) => e.textContent.slice(0, 40));
+    const coupe = [...r.querySelectorAll('*')].filter((e) => getComputedStyle(e).textOverflow === 'ellipsis' && e.textContent.trim() && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.slice(0, 50));
     const sort = [...r.querySelectorAll('*')].some((e) => { const y = e.getBoundingClientRect(); return y.width && (y.right > z.right + 0.5 || y.left < z.left - 0.5); });
-    return { site: r.getAttribute('data-ms-site'), etat: r.getAttribute('data-ms-etat'), geste: r.getAttribute('data-ms-geste'), n: r.getAttribute('data-ms-n'), h: Math.round(z.height), w: Math.round(z.width), groupe: (r.closest('[data-ms-groupe]') || {}).getAttribute ? r.closest('[data-ms-groupe]').getAttribute('data-ms-groupe') : '', boutons: r.querySelectorAll('button').length + (r.matches('button,a,[role=button]') ? 1 : 0), nom: r.getAttribute('aria-label') || r.textContent.trim().slice(0, 60), deb, sort }; });
+    return { coupe, site: r.getAttribute('data-ms-site'), etat: r.getAttribute('data-ms-etat'), geste: r.getAttribute('data-ms-geste'), n: r.getAttribute('data-ms-n'), h: Math.round(z.height), w: Math.round(z.width), groupe: (r.closest('[data-ms-groupe]') || {}).getAttribute ? r.closest('[data-ms-groupe]').getAttribute('data-ms-groupe') : '', boutons: r.querySelectorAll('button').length + (r.matches('button,a,[role=button]') ? 1 : 0), nom: r.getAttribute('aria-label') || r.textContent.trim().slice(0, 60), deb, sort }; });
   const pleins = [...document.querySelectorAll('.vrm-main .sb-btn-plein, .vrm-main [data-n-variante="plein"]')].filter((b) => b.getBoundingClientRect().width > 0).length;
   return { rangs, pleins, ext: p.getAttribute('data-ms-ext'), largeur: innerWidth };
 });
@@ -107,6 +108,7 @@ async function scenario(nav, nom, W, th) {
     const R = x.rangs;
     dit(R.length === 4 && new Set(R.map((r) => r.site)).size === 4, `${T0} S1 une rangée par site (4)`, R.map((r) => r.site));
     dit(new Set(R.map((r) => r.h)).size === 1 && R[0].h >= 44, `${T0} S1b même hauteur, ≥ 44 (${[...new Set(R.map((r) => r.h))]})`, R.map((r) => r.h));
+    dit(R.every((r) => !r.coupe.length), `${T0} S1h aucune ligne de rangée coupée par « … »`, R.filter((r) => r.coupe.length).map((r) => r.site + ':' + r.coupe.join('|')));
     dit(R.every((r) => !r.deb.length && !r.sort), `${T0} S1c rien ne déborde`, R.filter((r) => r.deb.length || r.sort).map((r) => r.site + ':' + r.deb.join('|')));
     dit(R.filter((r) => r.groupe === 'siens').map((r) => r.site).join() === ['vinted', 'leboncoin', 'vestiaire', 'ebay'].filter((k) => s.sites.includes(k)).join(), `${T0} S1d ses sites d'abord`, R.map((r) => r.site + ':' + r.groupe));
     dit(R.every((r) => r.boutons <= 1) && x.pleins === 0, `${T0} S1e un seul geste par rangée, aucun bouton plein`, { pleins: x.pleins, b: R.map((r) => r.boutons) });
