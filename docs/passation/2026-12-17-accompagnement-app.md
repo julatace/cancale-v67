@@ -121,6 +121,14 @@ Déjà faits (banc `etats-vides.cjs`, « pas su » ≠ « rien » sur Annonces v
 « Premiers pas », « Mes sites », « Maintenant », « Fait », « Pas su ». Le nom de l'onglet « Mes sites » n'était pas encore
 fusionné : les gestes pointent sur les écrans existants (Colis, Paramètres → régime, saisie des prix).
 
+## Après la 2ᵉ revue (17 déc., fin d'après-midi)
+- « Offert » est rangé sous `astucesVues.tuto_installer` : l'ancien nom `tuto-installer` était ÉCARTÉ par le filtre des noms
+  d'astuces de `lireAides` (`/^[a-z_]{2,20}$/`), donc effacé au geste d'aide suivant ⇒ le tuto pouvait revenir. Audit I19.
+- Étape courante de Premiers pas prise DANS L'ORDRE : une étape d'avant encore en lecture ⇒ aucune (« Je vérifie… ») ; avant,
+  le robot montrait « Adresse e-mail » puis sautait en arrière sur « Installer l'extension ». Audit A2c.
+- Harnais des bancs (`scripts/bancs/_ux-harnais.cjs`) : un PATCH s'applique à la ligne de son URL (`id=eq.main`), comme
+  Supabase ; avant, l'écriture de l'app était « acceptée » sans être gardée, et un rechargement la perdait (B3, I2, A4).
+
 ## Preuves
 - `node scripts/audit-premiers-pas.cjs` : vert ; `--prouve` 12/12 (4 mutations neuves : prix sans prix, bordereau à poster,
   URSSAF deviné, nuage KO ⇒ fait).
