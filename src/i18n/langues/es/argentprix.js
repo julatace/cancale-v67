@@ -66,7 +66,7 @@ export default {
   "ap.rev.versement": "fechas de recepción",
   "ap.rev.relier": "sin vincular",
   "ap.rev.m.achat": "precio de compra",
-  "ap.rev.m.versement": "fecha de pago desconocida",
+  "ap.rev.m.versement": "fecha de recepción desconocida",
   "ap.rev.m.relier": "sin vincular",
   "ap.rev.plus": "+ {n}",
   "ap.rev.comment": "Las ventas finalizadas del mes, por su fecha de venta. Precio de compra: no introducido. Fecha de recepción: no leída, la venta no está en ningún mes declarado. No vinculada: sin N.º, así que ningún precio de compra posible. Cada línea abre la introducción habitual.",

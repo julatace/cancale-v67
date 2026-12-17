@@ -119,7 +119,7 @@ export default {
   "journee.recu": "Recibido en",
   "journee.lu": "no leído",
   "journee.mettreCote": "Para apartar",
-  "journee.dater": "{x} sin fecha de pago",
+  "journee.dater": "{x} sin fecha de recepción",
   "journee.nonComptees": "no contadas",
   "journee.semaine": "Esta semana",
   "journee.moinsSans2": "Al menos — sin {x}",
