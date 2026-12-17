@@ -37,6 +37,7 @@ const A_LA_DEMANDE = [
   // lit (src/securiteSession.js, src/achats/statsAchatsLigne.js, api/_lib/semaine-paris.js, api/_lib/transporteur-relu.js) ;
   // le journal des retraits se charge dans `lireJournalAutomatismes`.
   'src/securiteCompte.js', 'src/achats/statsAchats.js', 'api/_lib/bilan-semaine.js', 'api/_lib/transporteur-anciens.js', 'src/journalVrmPlus.js',
+  'src/moderationVinted.js',   // (17 déc.) l'historique de modération : chargé par `lireExtraFiche` (la fiche d'un article)
 ];
 
 const EXTS = ['', '.js', '.jsx', '.mjs', '/index.js', '/index.jsx'];

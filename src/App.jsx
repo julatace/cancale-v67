@@ -447,7 +447,7 @@ import {cibleEbay, bilanCommandeEbay} from "./ebayParcours.js";
 // ⟦→ ecrans/Comptabilite.jsx #28⟧
 import {argentAVenir,aVenirPour,texteDatePrevue} from './argentAVenir.js';
 import { parcoursVenteVc } from './parcoursVestiaire.js';   // (15 nov.) l'étape d'une vente Vestiaire à venir (une règle)
-import { ArgentAVenirEcran, resumeEtapes, couvertureAVenir, ouvrirArgentAVenir } from './ArgentAVenirEcran.jsx';   // (15 nov.) l'écran « Argent à venir »
+import { resumeEtapes, couvertureAVenir, ouvrirArgentAVenir } from './argentAVenirResume.js';   // (15 nov.) l'écran « Argent à venir » : son résumé ici ; l'écran (`ArgentAVenirEcran`) à son ouverture (17 déc., budget-ventes)
 import { motEtatVente, lignesAVenir, comptesQuiAnnulent, fenetreAnnulations, bandeauPrixAchat, categorieVente } from './ventesEcran.js';
 import './ventes-e2.css';
 // ⟦→ ecrans/Stats.jsx #2⟧
@@ -648,6 +648,9 @@ function aLaDemandeDiscret(charger) {
 // (9 déc., fluide) Tirer vers le bas pour actualiser (lectures existantes seulement) : chargé à part, au doigt seulement (hors du
 // démarrage : budget de vitesse). Au clavier et à la souris, il ne sert pas (la feuille de styles le cache aussi ≥ 760 px).
 const TirerActualiser = aLaDemandeDiscret(() => import('./TirerActualiser.jsx'));
+// (17 déc., budget-ventes) L'écran « Argent à venir » (src/ArgentAVenirEcran.jsx) : une feuille montée sur `vrm:argent-a-venir`,
+// chargée à son ouverture (pastille « Ouverture… ») — hors du JS de chaque ouverture de Ventes et de Ma journée.
+const ArgentAVenirEcran = aLaDemandeFeuille(() => import('./ArgentAVenirEcran.jsx').then((m) => ({ default: m.ArgentAVenirEcran })));
 // (10 déc., budget de vitesse : Ventes 1992 Ko pour 1991, CI) « Tirer pour actualiser » arrive au PREMIER toucher de l'écran, plus
 // pendant l'ouverture : son morceau ne pèse plus sur la première image. Le geste se fait toujours en haut d'une liste déjà touchée.
 function TirerApresPremierToucher() {
@@ -1880,7 +1883,8 @@ import { champsSource, dupliquerFiche, fichesAPublier, texteAColler } from "./du
 // ⟦→ ecrans/Comptabilite.jsx #90⟧
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : CreerSurVinted (était importé en statique)   // (11 nov., lot annonce-vinted) « Créer sur Vinted » depuis une fiche (extension 5.367)
 import { etatFicheVinted } from './annonceVinted.js';
-import { evenementsDesLignes } from './moderationVinted.js';   // (15 nov.) l'historique complet : masquée / disparue, par annonce
+// (15 nov.) l'historique complet : masquée / disparue, par annonce — `evenementsDesLignes` (src/moderationVinted.js), chargé à la
+// demande par `lireExtraFiche` (17 déc., budget-ventes : seule la fiche d'un article le lit).
 import { histoireArticle, offresDeConversation, colisDesVentes } from "./histoireArticle.js";
 import { etatArticle } from "./etatArticle.js";
 // ⟦→ ecrans/Stock.jsx #1⟧
@@ -17343,7 +17347,8 @@ async function lireExtraFiche(rn) {
   const vcProfils = Array.isArray(vcProf) && vcProf[0] ? profilsVcDe(vcProf[0].v) : {};
   const colisVente = await lireColisDesVentes(rn);
   const modRows = await modP;
-  const moderation = modRows == null ? null : evenementsDesLignes(modRows);
+  const modM = modRows == null ? null : await import('./moderationVinted.js').catch(() => null);   // un morceau qui n'arrive pas ⇒ « pas lu »
+  const moderation = modRows == null || !modM ? null : modM.evenementsDesLignes(modRows);
   const [jouRows, repRows] = await Promise.all([jouP, repP]);
   const gestes = jouRows == null ? null : jouRows.filter((r) => /^journal_vrm_\d{1,20}_[A-Za-z0-9-]{1,64}$/.test(String((r && r.id) || ''))).flatMap((r) => (Array.isArray(r.e) ? r.e : []));
   const repubs = repRows == null ? null : entreesRepubJournal(((repRows || [])[0]) || {});
