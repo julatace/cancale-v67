@@ -11,7 +11,6 @@
   .ms-rangee .n-rangee-sous, .ms-rangee .n-rangee-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ms-pile { display: inline-flex; align-items: center; }
   .ms-pile > .vrm-marque-site + .vrm-marque-site { margin-left: -8px; box-shadow: 0 0 0 2px var(--n-carte, var(--n-surface)); border-radius: 8px; }
-  .ms-carte-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 4px 4px 0 16px; box-sizing: content-box; }
   .ms-carte-titre { margin: 0; min-width: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   [data-ms-carte] .n-rangee-sous { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
@@ -22,7 +21,8 @@
   :root:root body .vrm-main:not([data-espace="autres"]) .ms-rangee .n-rangee-icone { flex: 0 0 32px !important; width: 32px !important; height: 32px !important; }
   :root:root body .vrm-main:not([data-espace="autres"]) .ms-rangee .n-rangee-note { color: var(--n-v3-gris, var(--n-encre-2)) !important; }
   :root:root body .vrm-main:not([data-espace="autres"]) .ms-verbe { color: var(--n-v3-encre, var(--n-encre)) !important; font-size: 15px !important; line-height: 20px !important; }
-  /* Le titre de l'entrée d'Aujourd'hui sur la même verticale que la marque de sa rangée (16 px du bord de la carte). */
-  :root:root body .vrm-main [data-ms-carte] .ms-carte-tete { padding: 4px 4px 0 16px !important; }
-  :root:root body .vrm-main [data-ms-carte] .ms-carte-titre { margin: 0 !important; padding: 0 !important; }
+  /* L'en-tête (une rangée sans icône, src/mesSites/MesSites.jsx) : petit titre gris, sans trait sous lui. */
+  :root:root body .vrm-main [data-ms-carte] .ms-carte-tete .n-rangee-corps { min-height: 44px !important; padding-top: 4px !important; padding-bottom: 0 !important; }
+  :root:root body .vrm-main [data-ms-carte] .ms-carte-titre { margin: 0 !important; padding: 0 !important; font: 600 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+  :root:root body .vrm-main [data-ms-carte] .ms-carte-tete + .n-rangee, :root:root body .vrm-main [data-ms-carte] .ms-carte-tete + * .n-rangee-corps { border-top: 0 !important; box-shadow: none !important; }
 }

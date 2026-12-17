@@ -143,10 +143,10 @@ function CarteLue({ comptesVinted, onMasquer }) {
   const noms = manque.map(nomMarqueSite);
   return (
     <Groupe className="ms-carte" attrs={{ 'data-ms-carte': manque.join(',') }}>
-      <div className="ms-carte-tete">
-        <h2 className="ms-carte-titre">{tr('ms.carte.titre')}</h2>
-        <BoutonIcone libelle={tr('ms.carte.masquer')} icone={<Glyphe nom="close" taille={16}/>} onClick={onMasquer} attrs={{ 'data-ms-masquer': '' }}/>
-      </div>
+      {/* L'en-tête est une RANGÉE (sans icône) : son titre part de la même verticale que la marque de la rangée du dessous, quel
+          que soit le dessin (v3, v4, ordinateur) — banc mes-sites S5e. */}
+      <Rangee className="ms-carte-tete" titre={<span className="ms-carte-titre" role="heading" aria-level={2}>{tr('ms.carte.titre')}</span>}
+        fin={<BoutonIcone libelle={tr('ms.carte.masquer')} icone={<Glyphe nom="close" taille={16}/>} onClick={onMasquer} attrs={{ 'data-ms-masquer': '' }}/>}/>
       <Rangee icone={<span className="ms-pile" aria-hidden="true">{manque.slice(0, 3).map((x) => <MarqueSite key={x} site={x} taille={24} forme="tuile" ton="encre"/>)}</span>}
         titre={noms.length > 2 ? tr('ms.carte.plusieurs', { premier: noms[0], n: noms.length - 1 }) : noms.join(', ')}
         sousTitre={tr('ms.carte.sous', { n: manque.length })} fin="chevron" onClick={() => aller('?tab=messites')} attrs={{ 'data-ms-carte-ouvrir': '' }}/>
