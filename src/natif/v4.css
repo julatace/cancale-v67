@@ -719,3 +719,51 @@
   html:root:root:root body .vrm-main[data-ecran="ventes"] .vv-tete > .n-vt-segment.n-vt-segment-seul { padding-left: 0 !important; }
   html:root:root:root body .vrm-main[data-ecran="ventes"] .vrm-entree-litiges-hote { padding-inline: 0 !important; }
 } }
+
+/* ── (17 déc., Julien : « les boutons de merde en haut de Ventes et Annonces ») L'EN-TÊTE DE VENTES ET D'ANNONCES ─────────────────────
+   Sous le titre : UNE rangée, les statuts, en contrôle segmenté (le même composant sur les deux écrans : `Segmente` + `n-seg-statut`) —
+   un rail calme, le choix en gris relevé, aucun contour, aucun anneau, aucune ombre ; 44 px au doigt (38 peints, 3 px transparents
+   dessus et dessous). Les sites et les comptes : le rond « Filtrer » de la barre du titre (src/natif/FiltrePlateformes.jsx, forme
+   « rond ») ; un filtre posé = une petite puce retirable sous le titre, rien sinon. */
+@layer vrm-v3 {
+  .n-fsc-tete-place { display: none; }
+  /* Le rond « Filtrer » va dans la barre du titre, entre la loupe et « ⋯ » (enfant direct : il prend le dessin des autres ronds). */
+  html:root:root body .n-barre-droite:has(> .n-fsc-tete-place) > :is([data-v4-rond="menu"], [data-v4-rond="grille"]) { order: 2; }
+  html:root:root body .n-barre-droite:has(> .n-fsc-tete-place) > [data-fsc-rond] { order: 1; }
+  html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] {
+    display: flex !important; align-items: stretch !important; gap: 0 !important; width: max-content !important; max-width: 100% !important; box-sizing: border-box !important;
+    height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 3px !important; border: 0 !important; border-radius: 12px !important;
+    background: var(--n-v3-surface) !important; box-shadow: none !important; overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none !important; }
+  html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme]::-webkit-scrollbar { display: none !important; }
+  html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] > .n-segmente-curseur { display: none !important; }
+  html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] > .n-segmente-choix {
+    flex: 1 0 auto !important; display: flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important;
+    height: 44px !important; min-height: 44px !important; min-width: 0 !important; margin: 0 !important; padding: 0 14px !important; box-sizing: border-box !important;
+    border: 3px solid transparent !important; border-width: 3px 0 !important; border-radius: 12px !important; background: transparent !important; background-clip: padding-box !important;
+    box-shadow: none !important; outline: 0; color: color-mix(in srgb, var(--n-v3-encre) 70%, transparent) !important;
+    font: 500 15px/20px var(--n-police) !important; letter-spacing: -.2px !important; white-space: nowrap !important; transform: none !important; }
+  html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] > .n-segmente-choix::after { content: none !important; }
+  html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] > .n-segmente-choix[aria-checked="true"] {
+    background: color-mix(in srgb, var(--n-v3-encre) 22%, var(--n-v3-surface)) !important; background-clip: padding-box !important; box-shadow: none !important;
+    color: var(--n-v3-encre) !important; font-weight: 600 !important; }
+  html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] > .n-segmente-choix:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; }
+  html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] .n-segmente-n {
+    min-width: 0 !important; opacity: 1 !important; color: color-mix(in srgb, var(--n-v3-encre) 55%, transparent) !important; font-size: 14px !important; font-weight: 500 !important; background: none !important; padding: 0 !important; }
+  html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] .n-segmente-n.n-segmente-n-place:empty { display: none !important; }
+  /* Au téléphone, le rail prend la largeur (les segments se partagent la place, comme un segmenté d'iPhone). */
+  @media (max-width: 759px) {
+    /* Ventes pose ses statuts dans un en-tête de bord à bord : le rail reprend le bord du titre (22) et laisse 12 sous lui. */
+    html:root:root:root:root:root:root:root body .vrm-main[data-ecran="ventes"] .vq-cases-tel > .n-segmente.n-seg-statut[data-v3-forme] { width: auto !important; margin: 0 22px 12px !important; }
+    html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] { width: 100% !important; }
+  }
+  /* Les puces des filtres posés (« Vinted × ») : petites, calmes, 44 px au doigt ; la ligne n'a aucune hauteur sans puce. */
+  html:root:root:root body .n-fsc-puces { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 0; margin: 0; padding: 0; }
+  html:root:root:root body .n-fsc-puces[data-fsc-puces="0"] { height: 0; overflow: hidden; }
+  html:root:root:root body .n-fsc-colle:has(> .n-fsc-puces[data-fsc-puces="0"]) { padding: 0 !important; margin: 0 !important; position: static !important; min-height: 0 !important; }
+  html:root:root:root body .n-fsc-puce { appearance: none; display: block; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--n-v3-encre); cursor: pointer; font: inherit; }
+  html:root:root:root body .n-fsc-puce:focus-visible { outline: 2px solid var(--n-v3-encre); outline-offset: 2px; border-radius: 999px; }
+  html:root:root:root body .n-fsc-puce-forme { display: flex; align-items: center; gap: 6px; height: 30px; margin: 7px 0; padding: 0 10px; border-radius: 999px; background: var(--n-v3-surface); font: 500 13px/16px var(--n-police); white-space: nowrap; }
+  html:root:root:root body .n-fsc-puce-x { opacity: .6; }
+  html:root:root:root body .n-fsc-puce-tout .n-fsc-puce-forme { background: transparent; color: color-mix(in srgb, var(--n-v3-encre) 70%, transparent); }
+  html:root:root:root body .n-fsc-rond-n { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--n-v3-encre); color: var(--n-v3-fond); font: 600 10px/16px var(--n-police); text-align: center; }
+}

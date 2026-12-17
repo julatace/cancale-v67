@@ -36,4 +36,11 @@ export default {
   "fsc.rangement.lib": "Ranger les onglets par site",
   "fsc.rangement.site": "Tous les sites · Vinted · Leboncoin · eBay · Vestiaire en haut de chaque onglet",
   "fsc.rangement.ensemble": "Tout ensemble : chaque onglet montre tous tes sites, la pastille du site sur chaque carte",
+  // (17 déc., en-tête de Ventes et Annonces) le rond « Filtrer » de la barre du titre et ses puces retirables
+  "fsc.filtrer": "Filtrer",
+  "fsc.filtrerN": {"one": "Filtrer · {n} filtre posé", "other": "Filtrer · {n} filtres posés"},
+  "fsc.retirer": "Retirer le filtre {v}",
+  "fsc.toutEffacer": "Tout effacer",
+  "fsc.sites": "Sites",
+  "fsc.pourquoiSites": "Pourquoi les nombres des sites dépassent le total ?",
 };

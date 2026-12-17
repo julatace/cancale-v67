@@ -19115,6 +19115,11 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {/* (17 déc., annonces-filtres) Le rond Filtres d'Annonces n'est plus ici : « Filtrer » vit à côté de la recherche de l'écran (sa pastille
         dit combien de filtres sont posés ; src/natif/ecrans/Annonces.jsx). Ici restent « ⋯ » et le Menu. */}
     {ongletV4 === 'garage' && !(titreStock && titreStock.sansLoupe) ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-chercher', { detail: { tab: 'garage' } })); } catch (_) {} }} attrs={{ 'data-v4-rond': 'chercher', 'data-v4st-loupe': '' }}/> : null}
+    {/* (17 déc., Julien : « les boutons de merde en haut de Ventes et Annonces ») Annonces : la loupe dans la barre du titre (comme Ventes) —
+        la recherche s'ouvre sous le titre ; puis, sur les deux écrans, LA PLACE du rond « Filtrer » (sites et comptes : une feuille),
+        rendu par l'écran (src/natif/FiltrePlateformes.jsx, forme « rond ») : sous le titre, une seule rangée, celle des statuts. */}
+    {ongletV4 === 'annonces' ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-chercher', { detail: { tab: 'annonces' } })); } catch (_) {} }} attrs={{ 'data-v4-rond': 'chercher', 'data-ad-v4-loupe': '' }}/> : null}
+    {ongletV4 === 'ventes' || ongletV4 === 'annonces' ? <span className="n-fsc-tete-place" data-fsc-tete-place={ongletV4}/> : null}
     {ongletV4 !== 'journee' && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus) ? rondMenu : null}
     {/* (10 déc., Julien : « en haut, je n'ai plus l'onglet pour pouvoir voir tous les derniers onglets ») LE MENU, en haut à droite
         de chaque grand titre de la barre du bas : un rond « grille » qui ouvre le Menu (Stock, Messages, E-mails, Paramètres, eBay,

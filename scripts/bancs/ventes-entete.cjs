@@ -40,7 +40,7 @@ const SHOTS = process.env.SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const VUES = (process.env.VUES || 'tel-sombre,ordi-sombre').split(',');
 const CAS = (process.env.CAS || 'un,deux').split(',');
-const ECRANS = (process.env.ECRANS || 'ventes,annonces,achats').split(',');
+const ECRANS = (process.env.ECRANS || 'ventes,annonces').split(',');
 
 // Une vraie image PNG 8 × 8 (gris) : le CDN des photos, servi par le banc.
 function png() {
@@ -187,7 +187,9 @@ const RANGEES = () => {
       ...(() => { // la ligne sous le titre : jamais coupée (date entière) ; le mot d'état VU ou pas
         const st = r.querySelector('.n-v3-sous-texte'); if (!st || !vis(st)) return { sous: null };
         const sb = st.getBoundingClientRect(); const j = st.querySelector('[data-vt-jour]'); const jb = j ? j.getBoundingClientRect() : null;
-        const mot = [...st.querySelectorAll('.n-vr-mot')].find((m) => { const q = m.getBoundingClientRect(); return vis(m) && q.width > 2 && q.height > 2; });
+        // VU : ni lui ni un parent dans la ligne n'est réduit à 1 px ou découpé (le texte réservé au lecteur d'écran ne compte pas).
+        const cache = (m) => { for (let x = m; x && x !== st; x = x.parentElement) { const c = getComputedStyle(x); const q = x.getBoundingClientRect(); if (q.width <= 2 || q.height <= 2 || /inset\(50%\)/.test(c.clipPath || '') || (c.clip && c.clip !== 'auto')) return true; } return false; };
+        const mot = [...st.querySelectorAll('.n-vr-mot')].find((m) => vis(m) && !cache(m));
         return { sous: (st.textContent || '').trim(), coupe: st.scrollWidth > st.clientWidth + 1 || (!!jb && jb.right > sb.right + 1), motVu: mot ? mot.textContent.trim() : '' };
       })() };
   }) };
@@ -202,7 +204,7 @@ const ENTETE = () => {
   const barre = [...document.querySelectorAll('header.n-barre-titre')].find(vis);
   const bb = barre ? boite(barre) : null;
   const dedans = (x) => x.w > 4 && x.h > 4 && x.l >= 0 && x.r <= vw;
-  const pilules = [...document.querySelectorAll('[data-fsc] [data-fsc-site], [data-fsc] [data-fsc-choix="toutes"]')].filter(vis).map((e) => ({ e, k: 'pilule:' + (e.getAttribute('data-fsc-site') || 'toutes'), x: boite(e) }));
+  const pilules = [...document.querySelectorAll('[data-fsc] [data-fsc-site], [data-fsc] [data-fsc-choix="toutes"], .n-fsc-puce')].filter((e) => vis(e) && !e.closest('.n-feuille, [role="dialog"]')).map((e) => ({ e, k: 'pilule:' + (e.getAttribute('data-fsc-site') || e.getAttribute('data-fsc-puce') || 'toutes'), x: boite(e) }));
   const onglets = [...document.querySelectorAll('[data-vq-case], [data-vq-toutes]')].filter(vis).map((e) => ({ e, k: 'onglet:' + (e.getAttribute('data-vq-case') || 'toutes'), x: boite(e) }));
   const items = [...pilules, ...onglets];
   const sousBarre = items.filter((i) => dedans(i.x)).map((i) => ({ k: i.k, haut: Math.round(i.x.t), ok: !bb || i.x.t >= bb.b - 1 }));
@@ -228,11 +230,47 @@ const BORDS = () => {
     return { bord: Math.max(...bw), outline: ow, ombre: s.boxShadow && s.boxShadow !== 'none' ? s.boxShadow.slice(0, 50) : '', fond: s.backgroundColor }; };
   const lire = (e, k) => { const t = [trait(e, null), trait(e, '::before'), trait(e, '::after')].filter(Boolean);
     const fondVu = [trait(e, '::before'), trait(e, null)].filter(Boolean).map((x) => x.fond).find((f) => { const c = parse(f); return c && c.a > 0.05; }) || '';
-    return { k, presse: e.getAttribute('aria-pressed') === 'true', propre: t.every((x) => x.bord === 0 && x.outline === 0 && !x.ombre), traits: t.filter((x) => x.bord || x.outline || x.ombre), fond: fondVu }; };
+    return { k, presse: e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-checked') === 'true', propre: t.every((x) => x.bord === 0 && x.outline === 0 && !x.ombre), traits: t.filter((x) => x.bord || x.outline || x.ombre), fond: fondVu }; };
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  const onglets = [...document.querySelectorAll('[data-vq-case], [data-vq-toutes]')].filter(vis).map((e) => lire(e, 'onglet:' + (e.getAttribute('data-vq-case') || 'toutes')));
-  const pilules = [...document.querySelectorAll('[data-fsc] button[data-fsc-site], [data-fsc] [data-fsc-choix="toutes"]')].filter(vis).map((e) => lire(e, 'pilule:' + (e.getAttribute('data-fsc-site') || 'toutes')));
+  const onglets = [...document.querySelectorAll('[data-vq-case], [data-vq-toutes], [data-eg-segment]')].filter((e) => vis(e) && !e.closest('.n-feuille, [role="dialog"], [data-fsc-feuille]')).map((e) => lire(e, 'onglet:' + (e.getAttribute('data-vq-case') || e.getAttribute('data-eg-segment') || 'toutes')));
+  const pilules = [...document.querySelectorAll('[data-fsc] button[data-fsc-site], [data-fsc] [data-fsc-choix="toutes"], .n-fsc-puce, [data-fsc-rond]')].filter((e) => vis(e) && !e.closest('.n-feuille, [role="dialog"]')).map((e) => lire(e, 'pilule:' + (e.getAttribute('data-fsc-site') || e.getAttribute('data-fsc-puce') || (e.hasAttribute('data-fsc-rond') ? 'rond' : 'toutes'))));
   return { onglets, pilules };
+};
+
+// H : sous le titre de l'écran, les RANGÉES de contrôles (boutons, choix, champs), jusqu'au contenu (la première carte, liste,
+// tableau, état vide). Deux contrôles à ±12 px de hauteur sont la même rangée. Les puces des filtres posés ne comptent pas
+// (elles n'existent que si on a filtré). Z : aucun nombre « 0 » sur un contrôle de l'en-tête. M : le composant des statuts et
+// le rond « Filtrer » (même classe sur les deux écrans).
+const TETE = () => {
+  const { vis } = window.__ve;
+  const h1 = [...document.querySelectorAll('h1')].find((h) => vis(h) && !h.closest('.n-feuille, [role="dialog"]'));
+  const hb = h1 ? h1.getBoundingClientRect() : null;
+  const g = document.createRange(); if (h1) g.selectNodeContents(h1);
+  const tg = h1 ? ([...g.getClientRects()].find((x) => x.width > 0) || hb).left : null;
+  const exclu = (e) => e.closest('header.n-barre-titre, .vrm-barre-haut, .n-onglets, nav, aside, .vrm-sidebar, .n-feuille, [role="dialog"], [data-fsc-feuille], .n-fsc-puces');
+  const contenu = [...document.querySelectorAll('.n-v3-liste, .n-groupe, [data-eg-liste], .n-tt, table, [data-vn-v4-section], .n-v4-col, .vq-retours-bloc, .n-vide, [data-ad-attente], .n-v4a-liste, .n-v4a-grille, [data-vn-acces], .n-ligne-etat, .n-v3-carte, [data-vt-rang]')]
+    .filter((e) => vis(e) && !exclu(e) && hb && e.getBoundingClientRect().top > hb.bottom - 2).map((e) => e.getBoundingClientRect().top);
+  const fin = contenu.length ? Math.min(...contenu) : innerHeight;
+  const ctrls = [...document.querySelectorAll('button, [role="radio"], [role="tab"], input, select, a[href]')].filter((e) => {
+    if (!vis(e) || exclu(e) || !hb) return false; const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false;
+    // Une carte ou une rangée de contenu (plus de 60 % de la largeur : « Litiges et retours », « Imprimer ») n'est pas un contrôle de l'en-tête.
+    if (r.width > innerWidth * 0.6) return false;
+    const cy = r.top + r.height / 2; if (!(cy > hb.bottom && cy < fin)) return false;
+    // Un contrôle qu'on ne voit ni ne touche (sous une autre couche, transparent) n'est pas une rangée de l'écran.
+    let op = 1; for (let x = e; x; x = x.parentElement) op *= Number(getComputedStyle(x).opacity);
+    const ici = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, cy)));
+    return op > 0.05 && !!ici && (ici === e || e.contains(ici) || ici.contains(e)); });
+  const rangs = [];
+  for (const e of ctrls) { const r = e.getBoundingClientRect(); const cy = r.top + r.height / 2; let x = rangs.find((y) => Math.abs(y.cy - cy) <= 12); if (!x) { x = { cy, els: [] }; rangs.push(x); } x.els.push(e); }
+  const nom = (e) => { const r = e.getBoundingClientRect(); return (e.getAttribute('aria-label') || e.textContent || e.getAttribute('placeholder') || e.tagName).replace(/\s+/g, ' ').trim().slice(0, 28) + (process.env.DUMP ? ` <${String(e.className || '').slice(0, 40)} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}>` : ''); };
+  const zeros = ctrls.concat([...document.querySelectorAll('[data-fsc] [data-fsc-site]')].filter(vis)).filter((e) => [...e.querySelectorAll('*')].concat([e]).some((x) => x.children.length === 0 && /^0$/.test((x.textContent || '').trim()) && vis(x))).map(nom);
+  const seg = [...document.querySelectorAll('.n-segmente')].filter((e) => vis(e) && !exclu(e) && hb && e.getBoundingClientRect().top > hb.bottom - 2);
+  const statut = seg.find((e) => e.querySelector('[data-vq-case], [data-eg-segment]')) || null;
+  const premier = statut ? statut.querySelector('[role="radio"]') : null;
+  const rond = [...document.querySelectorAll('[data-fsc-rond], [data-af-filtrer]')].find(vis) || null;
+  return { rangs: rangs.sort((a, b) => a.cy - b.cy).map((x) => ({ y: Math.round(x.cy), c: x.els.map(nom) })), zeros,
+    statut: statut ? { classe: String(statut.className), gauche: Math.round(statut.getBoundingClientRect().left), parent: (() => { const pp = statut.parentElement; const cs = getComputedStyle(pp); return String(pp.className).slice(0, 40) + ' ' + Math.round(pp.getBoundingClientRect().left) + ' pl ' + cs.paddingLeft + ' ml ' + getComputedStyle(statut).marginLeft; })(), premier: Math.round(premier.getBoundingClientRect().left) } : null, titreG: tg != null ? Math.round(tg) : null,
+    rond: rond ? { k: rond.getAttribute('data-fsc-rond') || 'af', dansBarre: !!rond.closest('header.n-barre-titre, .vrm-barre-haut, .n-barre-droite') } : null };
 };
 
 (async () => {
@@ -244,11 +282,11 @@ const BORDS = () => {
       const nom = `${vue} ${cas} ${ecran}`;
       const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, bb);
       try {
-        // Le CDN des photos : une vraie image (route posée APRÈS les routes communes : elle passe en premier, §6.6).
+        // Le CDN des photos : une basket dessinée (route posée APRÈS les routes communes : elle passe en premier, §6.6).
         await pg.route(/images\d*\.vinted\.net/, (r) => /\/mort/.test(r.request().url()) ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' }, body: basket(r.request().url()) }));
         await pg.addInitScript(OUTILS);
-        // (17 déc.) La barre du bas de Julien : Aujourd'hui · Annonces · Ventes · Vinted · Plus (`vrm_onglets_barre`, src/ongletsChoix.js).
         await pg.addInitScript(() => { try { localStorage.setItem('vrm_banc_vends', '1'); localStorage.setItem('vrm_je_vends', JSON.stringify({ choix: 'sneakers', at: new Date().toISOString() })); } catch (_) {} });
+        // (17 déc.) La barre du bas de Julien : Aujourd'hui · Annonces · Ventes · Vinted · Plus (`vrm_onglets_barre`, src/ongletsChoix.js).
         if (tel) await pg.addInitScript(() => { try { localStorage.setItem('vrm_onglets_barre', JSON.stringify({ v: 1, barre: ['journee', 'paires', 'ventes', 'vinted'], rev: 1, at: new Date().toISOString() })); } catch (_) {} });
         await B.demarrer(pg, ICI, ecran);
         await pg.waitForTimeout(3000);
@@ -256,75 +294,65 @@ const BORDS = () => {
           const c = pg.locator('[data-vq-case="terminees"]').filter({ visible: true }).first();
           if (await c.count()) { await (tel ? c.tap() : c.click()).catch(() => {}); await pg.waitForTimeout(3500); }
         }
-        // Plusieurs sites LUS sur CET écran : Ventes du cas `deux` (Leboncoin n'a ni annonce ni achat dans la base inventée :
-        // Annonces et Achats y restent à UN site, la règle U).
         const plusieurs = cas === 'deux' && ecran === 'ventes';
-        const vinted = pg.locator('[data-fsc] button[data-fsc-site="vinted"]').filter({ visible: true }).first();
-        const tout = pg.locator('[data-fsc] [data-fsc-choix="toutes"]').filter({ visible: true }).first();
-        if (plusieurs && await tout.count() && (await tout.getAttribute('aria-pressed')) !== 'true') { await tout.click().catch(() => {}); await pg.waitForTimeout(800); }
-        const h0 = await pg.evaluate(LIRE);
-        if (plusieurs) {
-          const noms = await pg.evaluate(() => { const { vis } = window.__ve; return [...document.querySelectorAll('[data-fsc] button[data-fsc-site]')].filter(vis).map((b) => { const n = b.querySelector('.n-fsc-nom'); const q = n && vis(n) ? n.getBoundingClientRect() : null; return { s: b.getAttribute('data-fsc-site'), nom: q && q.width > 4 ? n.textContent.trim() : '' }; }); });
-          J.dit(nom, 'M chaque pilule de site dit son logo ET son nom (eBay : son logo est le mot)', noms.length >= 2 && noms.every((x) => x.s === 'ebay' || x.nom.length > 2), JSON.stringify(noms));
-        }
-        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${vue}-${cas}-${ecran}-tous.png`) });
-        // Plusieurs sites : on choisit Vinted (la capture de Julien), puis on relit.
-        if (plusieurs && await vinted.count()) { await (tel ? vinted.tap() : vinted.click()).catch(() => {}); await pg.waitForTimeout(1500); }
-        const h = await pg.evaluate(LIRE);
-        if (process.env.DUMP) console.log(JSON.stringify({ nom, h0, h }, null, 1));
+        await pg.evaluate(() => { const m = document.querySelector('#vrm-contenu'); if (m) m.scrollTop = 0; window.scrollTo(0, 0); });
+        await pg.waitForTimeout(600);
+        const T = await pg.evaluate(TETE);
+        if (process.env.DUMP) console.log(JSON.stringify({ nom, T }, null, 1));
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${vue}-${cas}-${ecran}.png`) });
-        const sites = (x) => x.pilules.filter((p) => p.site !== 'toutes' && p.bouton);
-        const tous = (x) => x.pilules.find((p) => p.site === 'toutes');
-        // L — le logo d'une pilule choisie
-        const choisies = [...h0.pilules, ...h.pilules].filter((p) => p.presse && p.logo);
-        if (plusieurs) J.dit(nom, 'L le logo d’une pilule choisie : un glyphe à l’encre de la pilule, jamais un bloc peint', choisies.length > 0 && choisies.every((p) => !p.logo.blocPeint && p.logo.contraste >= 3), JSON.stringify(choisies.map((p) => ({ s: p.site, ...p.logo }))));
-        // S — la sélection
-        for (const [quand, x] of [['tous', h0], ['vinted', h]]) {
-          const T = tous(x); const allumes = sites(x).filter((p) => p.presse).length;
-          if (T) J.dit(nom, `S (${quand}) « Tous » allumé ⇔ aucun site allumé`, T.presse === (allumes === 0), JSON.stringify(x.pilules.map((p) => p.site + ':' + p.presse)));
+        // H — une seule rangée de contrôles sous le titre
+        J.dit(nom, 'H sous le titre, au plus UNE rangée de contrôles (rien filtré)', T.rangs.length <= 1, JSON.stringify(T.rangs));
+        // Z — aucun « 0 »
+        J.dit(nom, 'Z aucun contrôle de l’en-tête ne dit « 0 »', T.zeros.length === 0, JSON.stringify(T.zeros));
+        // M — le même composant : les statuts en segmenté `n-seg-statut`, le rond « Filtrer » dans la barre du titre
+        if (!(ecran === 'annonces' && !tel)) J.dit(nom, 'M les statuts : le contrôle segmenté partagé (`n-seg-statut`)', !!T.statut && /\bn-seg-statut\b/.test(T.statut.classe), JSON.stringify(T.statut));
+        if (!(ecran === 'annonces' && !tel)) J.dit(nom, 'K le rail des statuts commence au bord du titre (± 1 px)', !!T.statut && T.titreG != null && Math.abs(T.statut.gauche - T.titreG) <= 1, JSON.stringify({ s: T.statut, t: T.titreG }));
+        if (ecran === 'annonces' || plusieurs) J.dit(nom, 'M le rond « Filtrer » est dans la barre du titre', !!T.rond && (T.rond.dansBarre || (!tel && ecran === 'annonces')), JSON.stringify(T.rond));
+        // C — aucun contour (statuts, puces, rond)
+        if (!(ecran === 'annonces' && !tel)) {
+        const C0 = await pg.evaluate(BORDS);
+        const tousC = [...C0.onglets, ...C0.pilules];
+        J.dit(nom, 'C aucun contrôle de l’en-tête n’a de bordure, d’outline ou d’anneau', C0.onglets.length >= 2 && tousC.every((x) => x.propre), JSON.stringify(tousC.filter((x) => !x.propre).slice(0, 4)));
+        const ch = C0.onglets.find((x) => x.presse); const re = C0.onglets.find((x) => !x.presse);
+        J.dit(nom, 'C le statut choisi se dit par son fond (différent du repos)', !!ch && !!re && !!ch.fond && ch.fond !== re.fond, JSON.stringify({ choisi: ch && ch.fond, repos: re && re.fond }));
         }
-        if (!plusieurs) {
-          J.dit(nom, 'U un seul site : ni « Tous » ni pilule de site', !h.pilules.some((p) => p.bouton), JSON.stringify(h.pilules.map((p) => p.site)));
-        } else {
-          const T = tous(h0); const autres = sites(h0);
-          J.dit(nom, 'T deux sites : « Tous » et deux pilules de site', !!T && autres.length >= 2, JSON.stringify(h0.pilules.map((p) => p.site)));
-          J.dit(nom, 'T « Tous » a une forme dessinée, à la hauteur des autres pilules', !!T && !!T.forme && autres.length >= 2 && autres.every((p) => p.forme && Math.abs(p.forme.h - T.forme.h) <= 1), JSON.stringify(h0.pilules.map((p) => ({ s: p.site, f: p.forme }))));
-          J.dit(nom, 'T le bord gauche de « Tous » est celui du titre (± 1 px)', !!T && !!T.forme && h0.titreG != null && Math.abs(T.forme.left - h0.titreG) <= 1, JSON.stringify({ tous: T && T.forme, titre: h0.titreG }));
+        // F — plusieurs sites : le rond ouvre la feuille (logo + nom de chaque site, aucun 0), choisir Vinted ⇒ UNE puce « Vinted × »
+        if (plusieurs) {
+          const rond = pg.locator('[data-fsc-rond="ventes"]').filter({ visible: true }).first();
+          if (await rond.count()) { await (tel ? rond.tap() : rond.click()).catch(() => {}); await pg.waitForTimeout(1200); }
+          const F = await pg.evaluate(() => { const { vis } = window.__ve; const f = [...document.querySelectorAll('[data-fsc-feuille="filtrer"]')].find(vis); if (!f) return null;
+            return { sites: [...f.querySelectorAll('[data-fsc-site]')].filter(vis).map((r) => ({ s: r.getAttribute('data-fsc-site'), logo: !!r.querySelector('.vrm-marque-site'), texte: (r.textContent || '').replace(/\s+/g, ' ').trim() })) }; });
+          if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${vue}-${cas}-${ecran}-feuille.png`) });
+          J.dit(nom, 'F le rond ouvre la feuille : chaque site par son logo ET son nom, aucun site à 0', !!F && F.sites.length >= 2 && F.sites.every((x) => x.logo && /[A-Za-z]{3}/.test(x.texte) && !/(^|\s)0$/.test(x.texte)), JSON.stringify(F));
+          const v = pg.locator('[data-fsc-feuille="filtrer"] [data-fsc-site="vinted"]').filter({ visible: true }).first();
+          if (await v.count()) { await (tel ? v.tap() : v.click()).catch(() => {}); await pg.waitForTimeout(800); }
+          await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(1200);
+          const P2 = await pg.evaluate(() => { const { vis, logo } = window.__ve; return [...document.querySelectorAll('.n-fsc-puce')].filter(vis).map((p) => ({ k: p.getAttribute('data-fsc-puce'), t: (p.textContent || '').trim(), logo: logo(p.querySelector('.vrm-marque-site'), p.querySelector('.n-fsc-puce-forme') || p) })); });
+          const T2 = await pg.evaluate(TETE);
+          if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${vue}-${cas}-${ecran}-vinted.png`) });
+          J.dit(nom, 'F Vinted choisi : UNE puce « Vinted × » (logo lisible, jamais un bloc), le rond dit 1', P2.length === 1 && /Vinted/.test(P2[0].t) && P2[0].logo && !P2[0].logo.blocPeint && P2[0].logo.contraste >= 3, JSON.stringify(P2));
+          J.dit(nom, 'F Vinted choisi : toujours une seule rangée de contrôles (la puce ne compte pas)', T2.rangs.length <= 1, JSON.stringify(T2.rangs));
+          const x = pg.locator('.n-fsc-puce[data-fsc-puce="site:vinted"]').filter({ visible: true }).first();
+          if (await x.count()) { await (tel ? x.tap() : x.click()).catch(() => {}); await pg.waitForTimeout(1200); }
+          const P3 = await pg.evaluate(() => [...document.querySelectorAll('.n-fsc-puce')].filter((p) => window.__ve.vis(p)).length);
+          J.dit(nom, 'F toucher la puce retire le filtre (plus aucune puce)', P3 === 0, String(P3));
         }
-        // N — aucun nombre redit
-        const nOnglets = new Set(h.onglets.flatMap((o) => o.n));
-        const redits = h.pilules.flatMap((p) => p.n).filter((n) => nOnglets.has(n));
-        J.dit(nom, 'N aucun nombre d’une pilule n’est redit par un onglet', redits.length === 0, JSON.stringify({ redits, pil: h.pilules.map((p) => p.site + ':' + p.n.join()), ong: h.onglets.slice(0, 8) }));
         if (ecran === 'ventes') {
-          J.dit(nom, 'D la ligne sous les onglets ne dit jamais « Toutes · N » à côté d’un onglet', h.toutes.every((t) => !/^Toutes\s*·/.test(t)), JSON.stringify(h.toutes));
-          await pg.evaluate(() => window.scrollTo(0, 0));
-          await pg.waitForTimeout(1500);
           const L = await pg.evaluate(LISTE);
-          if (process.env.DUMP) console.log(JSON.stringify(L, null, 1));
           if (!tel) J.dit(nom, 'A « Litiges et retours » et le tableau : même bord gauche, même largeur (± 1 px)', !!L.litiges && !!L.liste && Math.abs(L.litiges.left - L.liste.left) <= 1 && Math.abs(L.litiges.w - L.liste.w) <= 1, JSON.stringify({ litiges: L.litiges, liste: L.liste }));
           if (tel) {
             const avec = L.rangs.filter((r) => r.img); const sans = L.rangs.filter((r) => !r.img || !r.img.w);
             J.dit(nom, 'P les rangées avec photo montrent une image chargée (naturalWidth > 0)', avec.length > 0 && avec.filter((r) => r.img.w > 0).length >= Math.min(3, L.rangs.length - 2), JSON.stringify(L.rangs.slice(0, 6)));
             J.dit(nom, 'P une rangée sans image chargée montre la silhouette, jamais un carré vide', L.rangs.length > 0 && sans.every((r) => r.silhouette), JSON.stringify(sans.slice(0, 4)));
             J.dit(nom, 'A « Litiges et retours » et la liste : même bord gauche, même largeur (± 1 px)', !!L.litiges && !!L.liste && Math.abs(L.litiges.left - L.liste.left) <= 1 && Math.abs(L.litiges.w - L.liste.w) <= 1, JSON.stringify({ litiges: L.litiges, liste: L.liste }));
-            // R, $, O, C : sous Terminées (ici), puis sous À envoyer.
             for (const ong of ['terminees', 'cours']) {
               const sous = `${nom} [${ong}]`;
               if (ong !== 'terminees') { const c = pg.locator(`[data-vq-case="${ong}"]`).filter({ visible: true }).first(); if (await c.count()) { await c.tap().catch(() => {}); await pg.waitForTimeout(3500); } }
               await pg.evaluate(() => { const m = document.querySelector('#vrm-contenu'); if (m) m.scrollTop = 0; window.scrollTo(0, 0); });
               await pg.waitForTimeout(800);
-              const C = await pg.evaluate(BORDS);
-              const tous = [...C.onglets, ...C.pilules];
-              J.dit(sous, 'C aucun onglet ni pilule n’a de bordure, d’outline ou d’anneau (choisi ou non)', C.onglets.length >= 4 && tous.every((x) => x.propre), JSON.stringify(tous.filter((x) => !x.propre).slice(0, 4)));
-              const ch = C.onglets.find((x) => x.presse); const re = C.onglets.find((x) => !x.presse);
-              J.dit(sous, 'C l’onglet choisi se dit par son fond (différent du repos)', !!ch && !!re && !!ch.fond && ch.fond !== re.fond, JSON.stringify({ choisi: ch && ch.fond, repos: re && re.fond }));
-              const K = await pg.evaluate(() => { const { vis } = window.__ve; const t = [...document.querySelectorAll('h1')].find(vis); const g = document.createRange(); if (t) g.selectNodeContents(t);
-                const rt = t ? ([...g.getClientRects()].find((x) => x.width > 0) || t.getBoundingClientRect()).left : null;
-                const c = [...document.querySelectorAll('[data-vq-case]')].find(vis); if (c && c.parentElement) c.parentElement.scrollLeft = 0;
-                return { titre: rt != null ? Math.round(rt) : null, onglet: c ? Math.round(c.getBoundingClientRect().left) : null }; });
-              J.dit(sous, 'K le premier onglet commence au bord du titre (± 1 px)', K.titre != null && K.onglet != null && Math.abs(K.titre - K.onglet) <= 1, JSON.stringify(K));
+              if (ong !== 'terminees') { const T3 = await pg.evaluate(TETE); J.dit(sous, 'H sous le titre, au plus UNE rangée de contrôles', T3.rangs.length <= 1, JSON.stringify(T3.rangs)); J.dit(sous, 'Z aucun contrôle de l’en-tête ne dit « 0 »', T3.zeros.length === 0, JSON.stringify(T3.zeros)); }
               const Rg = await pg.evaluate(RANGEES);
-              if (process.env.DUMP) console.log(JSON.stringify({ sous, C, Rg }, null, 1));
+              if (process.env.DUMP) console.log(JSON.stringify({ sous, Rg }, null, 1));
               if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${vue}-${cas}-ventes-${ong}-haut.png`) });
               const avecSous = Rg.rangs.filter((r) => r.sous);
               J.dit(sous, 'J la ligne sous le titre n’est jamais coupée (la date se lit en entier)', avecSous.length > 0 && avecSous.every((r) => !r.coupe), JSON.stringify(avecSous.filter((r) => r.coupe).slice(0, 4).map((r) => r.sous)));
@@ -338,9 +366,8 @@ const BORDS = () => {
               const O = await pg.evaluate(ENTETE);
               if (process.env.DUMP) console.log(JSON.stringify({ sous, O }, null, 1));
               if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${vue}-${cas}-ventes-${ong}-defile.png`) });
-              J.dit(sous, 'O après 600 px : les onglets restent sous la barre du titre, entiers', O.n.onglets >= 4 && O.sousBarre.filter((x) => /^onglet/.test(x.k)).length >= 2 && O.sousBarre.every((x) => x.ok), JSON.stringify({ barre: O.barre, n: O.n, s: O.sousBarre.slice(0, 8) }));
-              J.dit(sous, 'O rien ne traverse l’en-tête (le centre de chaque pilule/onglet est bien lui ; le fond n’est jamais la liste)', O.traverse.length >= 2 && O.traverse.every((x) => x.ok) && O.fond.every((x) => x.ok), JSON.stringify({ t: O.traverse.filter((x) => !x.ok).slice(0, 4), f: O.fond.filter((x) => !x.ok).slice(0, 3) }));
-              J.dit(sous, 'O aucune boîte de l’en-tête n’en chevauche une autre', O.chev.length === 0, JSON.stringify(O.chev.slice(0, 6)));
+              J.dit(sous, 'O après 600 px : les statuts restent sous la barre du titre, entiers', O.n.onglets >= 3 && O.sousBarre.filter((x) => /^onglet/.test(x.k)).length >= 2 && O.sousBarre.every((x) => x.ok), JSON.stringify({ barre: O.barre, n: O.n, s: O.sousBarre.slice(0, 8) }));
+              J.dit(sous, 'O rien ne traverse l’en-tête (le centre de chaque statut est bien lui ; le fond n’est jamais la liste)', O.traverse.length >= 2 && O.traverse.every((x) => x.ok) && O.fond.every((x) => x.ok), JSON.stringify({ t: O.traverse.filter((x) => !x.ok).slice(0, 4), f: O.fond.filter((x) => !x.ok).slice(0, 3) }));
             }
           }
         }

@@ -8,6 +8,7 @@
 // `useFiltrePlateforme(ecran)` : [choix, choisir] — le choix de CET appareil pour CET écran, partagé entre les morceaux d'un
 // même écran (Ventes : À envoyer, En route, Terminées), relu au retour sur l'écran ; il ne touche à aucune donnée.
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { Puce } from './Puce.jsx';
 import { LogoSite } from './LogoSite.jsx';
@@ -16,6 +17,8 @@ import { TOUTES, lireChoixPlateforme, ecrireChoixPlateforme, lireChoixCompte, ec
 import { Feuille } from './Feuille.jsx';
 import { Groupe } from './Groupe.jsx';
 import { Rangee } from './Rangee.jsx';
+import { BoutonIcone } from './Bouton.jsx';
+import { Pourquoi } from './Actions.jsx';
 import './visuel/inventaire.css';
 
 const EVT = 'vrm:filtre-plateforme';
@@ -202,7 +205,112 @@ const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !=
 // (15 déc., rendu-sites) Les nombres de la rangée s'écrivent comme ceux des segments (« En ligne 1 073 ») : séparateur des
 // milliers français (espace fine insécable). Les `data-*` gardent le nombre brut.
 const nFr = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString('fr-FR') : String(n));
-export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false, plusieursFixe = null }) {
+// ── (17 déc., Julien : « les boutons de merde en haut de Ventes et Annonces ») LA FORME « ROND » ─────────────────────────────────
+// Ventes et Annonces n'ont plus de rangée de pilules de sites sous le titre : UN rond « Filtrer » dans la barre du titre (posé par
+// portail dans la place que la coque lui garde : `[data-fsc-tete-place="<écran>"]` au téléphone, l'île du titre à l'ordinateur),
+// sa pastille dit combien de filtres sont posés. Il ouvre UNE feuille : les sites (logo + nom + nombre ; un site à 0 n'y est pas,
+// un site PAS LU y dit « — », §5) puis les comptes. Un choix posé se dit par UNE petite puce retirable (« Vinted × ») sous le
+// titre ; rien choisi ⇒ rien sous le titre. La phrase « un article sur deux sites… » est sous « Pourquoi ? », dans la feuille.
+// `feuilleExterne` : l'écran a SA feuille (Annonces : « Filtrer » avec marque, taille, couleur) — le rond l'ouvre par l'événement
+// `vrm:fsc-ouvrir` (quoi: 'filtrer'). `puces` : les autres filtres posés de l'écran ({ cle, lib, onRetirer }), sur la MÊME ligne.
+// `nAutres` : ces filtres-là, comptés dans la pastille. `sansRond` : l'écran a déjà son bouton Filtrer à cet endroit (ordinateur).
+function FiltreRond({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', plusieursFixe = null,
+  feuilleExterne = false, puces = [], nAutres = 0, sansRond = false, attrsRond = null, attrsPuces = null, attrsEffacer = null, onEffacerAutres = null }) {
+  const [ouverte, setOuverte] = React.useState(false);
+  const ref = React.useRef(null);
+  const rangement = useRangement();
+  const ensemble = rangement === 'ensemble';
+  if (ensemble) { sites = []; choixSites = []; }
+  const sitesLus = sites.filter((o) => !o.pasLu);
+  // Un site à 0 n'est jamais proposé (rien à filtrer) ; un site PAS LU reste dit (« — »), jamais un faux 0.
+  const sitesMontres = sites.filter((o) => o.pasLu || choixSites.includes(o.cle) || !(Number.isFinite(Number(o.n)) && Number(o.n) <= 0));
+  const choixSitesVus = choixSites;
+  const nT = Number.isFinite(total) ? total : null;
+  const sommeSites = sites.reduce((n, o) => n + (!o.pasLu && Number.isFinite(Number(o.n)) ? Number(o.n) : 0), 0);
+  const plusieurs = typeof plusieursFixe === 'boolean' && !ensemble ? plusieursFixe : Number.isFinite(nT) && sitesLus.length > 1 && sommeSites > nT;
+  const nPoses = choixSitesVus.length + choixComptes.length + (Number(nAutres) || 0);
+  const aFiltrer = feuilleExterne || sitesLus.length > 1 || comptes.length > 1 || nPoses > 0;
+  // L'écran est-il MONTRÉ ? (Ventes garde une liste montée mais cachée : sa barre ne pose aucun rond.) La place du rond se relit à
+  // chaque rendu (elle naît avec la barre du titre, et change avec la largeur).
+  const [place, setPlace] = React.useState(null);
+  React.useEffect(() => {
+    const el = ref.current;
+    const vu = !!el && el.getClientRects().length > 0 && !el.closest('[hidden], [inert]');
+    let p = null;
+    if (vu && !sansRond) {
+      // La place est un repère dans la barre du titre : le rond va DANS la barre (ses voisins sont des boutons enfants directs, les
+      // règles des ronds les visent ainsi) ; son rang (après la loupe, avant « ⋯ ») est posé par `order` (v4.css).
+      const repere = document.querySelector(`[data-fsc-tete-place="${ecran}"]`);
+      p = repere && repere.parentElement ? repere.parentElement : null;
+      if (!p) { const ile = document.querySelector('.vrm-barre-haut-droite'); if (ile && ile.isConnected && ile.getClientRects().length) p = ile; }
+    }
+    if (p !== place) setPlace(p && p.isConnected ? p : null);
+  });
+  // La barre du titre peut naître APRÈS l'écran (coque chargée à la demande) : tant que la place n'est pas trouvée, on la recherche
+  // quelques secondes (rien d'autre ne ferait rendre l'écran à nouveau).
+  const [essai, setEssai] = React.useState(0);
+  React.useEffect(() => {
+    if (place || sansRond || essai >= 20) return undefined;
+    const t = setTimeout(() => setEssai((n) => n + 1), 300);
+    return () => clearTimeout(t);
+  }, [place, sansRond, essai]);
+  React.useEffect(() => {
+    const f = (e) => { const d = e && e.detail; const el = ref.current; if (!feuilleExterne && d && d.ecran === ecran && (d.quoi === 'comptes' || d.quoi === 'filtrer') && el && el.getClientRects().length) setOuverte(true); };
+    window.addEventListener(EVT_O, f);
+    return () => window.removeEventListener(EVT_O, f);
+  }, [ecran, feuilleExterne]);
+  const ouvrir = () => { if (feuilleExterne) ouvrirFiltreSitesComptes(ecran, 'filtrer'); else setOuverte(true); };
+  const libCompte = (c) => (((comptes || []).find((x) => x.cle === c) || {}).libelle || c);
+  const toutes = [
+    ...choixSitesVus.map((c) => ({ cle: 'site:' + c, lib: nomPlateforme(c), logo: c, onRetirer: () => onSites(choixSites.filter((x) => x !== c)), attrs: { 'data-fsc-puce-site': c } })),
+    ...choixComptes.map((c) => ({ cle: 'compte:' + c, lib: libCompte(c), logo: ((comptes || []).find((x) => x.cle === c) || {}).site || null, onRetirer: () => onComptes(choixComptes.filter((x) => x !== c)), attrs: { 'data-fsc-puce-compte': c } })),
+    ...(puces || []),
+  ];
+  // `onEffacerAutres` : l'écran efface SES filtres d'un coup (retirer puce après puce partirait d'un état périmé à chaque fois).
+  const effacerTout = () => { if (choixSites.length) onSites([]); if (choixComptes.length) onComptes([]); if ((puces || []).length && onEffacerAutres) onEffacerAutres(); };
+  const rond = aFiltrer && place ? createPortal(
+    <BoutonIcone className="n-fsc-rond" libelle={nPoses ? tr('fsc.filtrerN', { n: nPoses }) : tr('fsc.filtrer')} actif={nPoses > 0} onClick={ouvrir}
+      icone={<svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M7 12h10M10 17h4"/></svg>}
+      pastille={nPoses ? <span className="n-fsc-rond-n" aria-hidden="true">{nFr(nPoses)}</span> : null}
+      attrs={{ 'data-fsc-rond': ecran, 'data-fsc-rond-n': String(nPoses), 'data-v4-rond': 'filtrer', 'aria-haspopup': 'dialog', ...(attrsRond || {}) }}/>, place) : null;
+  return (
+    <>
+      <div ref={ref} className={'n-fsc-puces' + (className ? ' ' + className : '')} data-fsc={ecran} data-fp={ecran} data-fsc-forme="rond" data-fp-choix={choixDesSites(choixSites)}
+        data-fsc-options={['toutes:' + (nT == null ? '' : nT), ...sites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|')}
+        data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')} data-fsc-puces={String(toutes.length)}
+        role={toutes.length ? 'group' : undefined} aria-label={toutes.length ? tr('fsc.filtrerN', { n: toutes.length }) : undefined} {...(attrsPuces || {})}>
+        {toutes.map((p) => <button key={p.cle} type="button" className="n-fsc-puce" onClick={p.onRetirer} aria-label={tr('fsc.retirer', { v: p.lib })} data-fsc-puce={p.cle} {...(p.attrs || {})}>
+          <span className="n-fsc-puce-forme">{p.logo ? <LogoSite site={p.logo} taille={14} serree/> : null}<span className="n-fsc-puce-t">{p.lib}</span>
+            <svg className="n-fsc-puce-x" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7 7 17"/></svg></span>
+        </button>)}
+        {toutes.length >= 2 ? <button type="button" className="n-fsc-puce n-fsc-puce-tout" onClick={effacerTout} data-fsc-tout-effacer="" {...(attrsEffacer || {})}><span className="n-fsc-puce-forme"><span className="n-fsc-puce-t">{tr('fsc.toutEffacer')}</span></span></button> : null}
+      </div>
+      {rond}
+      {feuilleExterne ? null : <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre={tr('fsc.filtrer')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'filtrer' }}>
+        {sitesLus.length > 1 || choixSites.length || sites.some((o) => o.pasLu) ? <Groupe titre={tr('fsc.sites')} attrs={{ 'data-fsc-groupe': 'sites' }}
+          pied={plusieurs ? <Pourquoi attrs={{ 'data-fsc-plusieurs': String(sommeSites - nT) }}>{tr('site.plusieurs')}</Pourquoi> : null}>
+          <Rangee titre={tr('fsc.toutes')} valeur={nT != null ? nFr(nT) : null} fin={!choixSites.length ? 'coche' : null} onClick={() => onSites([])} attrs={{ 'data-fsc-choix': 'toutes', 'aria-pressed': !choixSites.length ? 'true' : 'false' }}/>
+          {sitesMontres.map((o) => o.pasLu
+            ? <Rangee key={o.cle} icone={<LogoSite site={o.cle} taille={22}/>} titre={nomPlateforme(o.cle)} valeur="—" sousTitre={tr('fp.pasLu')} indisponible attrs={{ 'data-fsc-site': o.cle, 'data-fsc-paslu': '1' }}/>
+            : <Rangee key={o.cle} icone={<LogoSite site={o.cle} taille={22}/>} titre={nomPlateforme(o.cle)} valeur={nFr(o.n)} fin={choixSites.includes(o.cle) ? 'coche' : null}
+                onClick={() => onSites(basculer(choixSites, o.cle))} attrs={{ 'data-fsc-site': o.cle, 'data-fsc-n': String(o.n), 'aria-pressed': choixSites.includes(o.cle) ? 'true' : 'false' }}/>)}
+        </Groupe> : null}
+        <Groupe titre={tr('fsc.comptes')} attrs={{ 'data-fsc-groupe': 'comptes' }}>
+          <Rangee titre={tr('fsc.tousComptes')} fin={!choixComptes.length ? 'coche' : null} onClick={() => onComptes([])} attrs={{ 'data-fsc-choix': 'tous', 'aria-pressed': !choixComptes.length ? 'true' : 'false' }}/>
+          {comptes.map((c) => <Rangee key={c.cle} icone={c.site ? <LogoSite site={c.site} taille={22}/> : null} titre={c.libelle} valeur={nFr(c.n)} fin={choixComptes.includes(c.cle) ? 'coche' : null}
+            onClick={() => onComptes(basculer(choixComptes, c.cle))} attrs={{ 'data-fsc-compte': c.cle, 'data-fsc-n': String(c.n), 'aria-pressed': choixComptes.includes(c.cle) ? 'true' : 'false' }}/>)}
+          {!comptes.length ? <Rangee titre={tr('fsc.aucunCompte')} indisponible attrs={{ 'data-fsc-aucun': '' }}/> : null}
+        </Groupe>
+      </Feuille>}
+    </>
+  );
+}
+
+// `forme` : 'rangee' (la rangée de pilules, Achats · Messages · Stock) ou 'rond' (Ventes et Annonces, 17 déc. : ci-dessus).
+export function BarreSitesComptes(props) {
+  return props.forme === 'rond' ? <FiltreRond {...props}/> : <BarreRangee {...props}/>;
+}
+function BarreRangee({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false, plusieursFixe = null }) {
   // (5 déc., Julien : « je veux que ça soit en haut de la page à chaque fois, vu qu'on voit bien le logo de chaque plate-forme »)
   // UNE rangée de puces : « Toutes », puis le LOGO de chaque site (son nombre ; plusieurs se cochent), puis « Comptes » à droite
   // (un menu à cases). Elle défile de côté si elle déborde ; l'écran la pose tout en haut, collée au défilement.

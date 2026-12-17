@@ -692,8 +692,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const sitesL = BL ? sitesEffectifs(choixS.join(','), BL.sites || []) : [];
   const comptesL = BL ? comptesEffectifs(choixC, BL.tousComptes || []) : [];
   const barre = surListe
-    ? (BL ? <BarreSitesComptes ecran="ventes" total={BL.total} sites={BL.sites || []} choixSites={sitesL} onSites={poserSites} comptes={BL.comptes || []} choixComptes={comptesL} onComptes={poserComptes}/> : null)
-    : <BarreSitesComptes ecran="ventes" total={Array.isArray(baseP) ? baseP.length : null} sites={optionsS} choixSites={sitesP} onSites={poserSites} comptes={optionsC} choixComptes={comptesP} onComptes={poserComptes}/>;
+    ? (BL ? <BarreSitesComptes forme="rond" ecran="ventes" total={BL.total} sites={BL.sites || []} choixSites={sitesL} onSites={poserSites} comptes={BL.comptes || []} choixComptes={comptesL} onComptes={poserComptes}/> : null)
+    : <BarreSitesComptes forme="rond" ecran="ventes" total={Array.isArray(baseP) ? baseP.length : null} sites={optionsS} choixSites={sitesP} onSites={poserSites} comptes={optionsC} choixComptes={comptesP} onComptes={poserComptes}/>;
   // La rangée est collée en haut ; le segmenté se colle SOUS elle, à SA hauteur mesurée (texte « très grand », autre moteur :
   // une hauteur fixe le faisait passer dessous — banc ventes-ligne-propre sous WebKit, 5 déc.).
   // (5 déc., vitesse-ouverture) Mesurée quand l'élément CHANGE (ref par état), puis par le ResizeObserver : l'effet sans liste
@@ -823,11 +823,19 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const pilulesAttente = (cl) => <div className={cl} data-v3-comptes-attente="" aria-busy="true">{[104, 98, 84, 100].map((l) => <span key={"os" + l} className="n-os n-v3-os-pilule" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}</div>;
   // (10 déc. après-midi) LES QUATRE CASES (le segmenté de l'ordinateur) ; sous « En cours », le choix À envoyer · En route (un
   // tableau à la fois à l'ordinateur), les mêmes onglets qu'avant (`envoyer`, `envoyes`).
+  // ── (17 déc., Julien : « les boutons de merde en haut de Ventes et Annonces ») LES STATUTS : UN contrôle segmenté, le même au
+  // téléphone et à l'ordinateur, le même qu'Annonces (`Segmente`, classe `n-seg-statut`, src/natif/v4.css) : En cours · Terminées ·
+  // Annulées ; un nombre seulement s'il vaut plus que 0 (« Annulées » sans « 0 »). « Retours et litiges » et « Toutes les ventes »
+  // sont dans « ⋯ » ; choisis, ils ont LEUR segment au bout tant qu'ils sont ouverts (on voit où on est, on revient d'un toucher).
+  const optStatut = (c, o, lib, n) => ({ cle: o, libelle: lib, n: comptesPrets && n > 0 ? n : undefined, attrs: attrsCaseV(c, o, n) });
+  const optionsStatut = [
+    ...CASES_V.filter(([c]) => c !== 'retours' || m.onglet === 'retours').map(([c, o, lib, n]) => optStatut(c, o, lib, n)),
+    ...(m.onglet === 'toutes' ? [{ cle: 'toutes', libelle: tr('vq.toutes'), n: comptesPrets && nToutesV > 0 && !auMoinsV ? nToutesV : undefined,
+      attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined } }] : []),
+  ];
+  const segStatut = <Segmente forme="pilules" className="n-seg-statut" libelle={tr('vv.seg.label')} valeur={caseActive === 'cours' ? 'envoyer' : m.onglet} onChange={(o) => g.onglet && g.onglet(o)} options={optionsStatut}/>;
   const segment = <>
-    <Segmente forme="pilules" libelle={tr('vv.seg.label')} valeur={caseActive === 'cours' ? 'envoyer' : m.onglet} onChange={g.onglet}
-      options={[...CASES_V.map(([c, o, lib, n]) => ({ cle: o, libelle: lib, n: comptesPrets && n ? n : undefined, attrs: attrsCaseV(c, o, n) })),
-        // « Toutes » : la somme des quatre (la liste entière, son tableau) — après les cases, jamais une case de plus.
-        { cle: 'toutes', libelle: tr('vq.toutes'), n: comptesPrets && nToutesV && !auMoinsV ? nToutesV : undefined,   /* « au moins N » : dit une fois, sur la ligne dessous (§7) */ attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined } }]}/>
+    {segStatut}
     {comptesPrets && auMoinsV ? <span className="vq-au-moins" data-vq-au-moins-ligne=""><span className="vq-au-moins-mot">{tr('vq.toutes') + ' · ' + tr('vq.auMoinsN', { n: nToutesV.toLocaleString() })}</span>{pourquoiManque}</span> : null}
     {caseActive === 'cours' ? <Segmente forme="pilules" libelle={tr('vq.cours')} valeur={m.onglet} onChange={g.onglet}
       options={[{ cle: 'envoyer', libelle: tr('vv.seg.expedier'), n: nEnvMontre || undefined, attrs: { 'data-vq-sous': 'envoyer', 'data-vq-sous-n': nEnvMontre != null ? String(nEnvMontre) : '', 'data-vq-envoyer-n': nEnvP != null ? String(nEnvP) : '', 'data-fp-filtre': filtreP ? effP : undefined } },
@@ -837,14 +845,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // (13 déc., Julien : « en route, litige, annulé, essaye de faire ça sur une seule ligne ») UNE ligne de pilules (le nom entier et
   // son nombre dans une pastille, comme les onglets de Kops) qui défile de côté si la langue est longue ; les mêmes boutons, les mêmes repères.
   const tuilesCases = <>
-    <Tuiles colonnes={4} className="vq-tuiles n-cases4 vq-une-ligne">
-      {CASES_V.map(([c, o, lib, n]) => <Tuile key={c} libelle={lib} valeur={n != null ? n.toLocaleString() : null} onClick={() => g.onglet && g.onglet(o)} actif={caseActive === c} attrs={attrsCaseV(c, o, n)}/>)}
-      {/* (17 déc., Julien : « Toutes · 2 501 » sous « Terminées 2 172 », puis « change moi ces boutons ») « Toutes » est UN onglet de
-          plus, au bout de la rangée, sans nombre : c'est la somme des cases juste à côté (le même nombre jamais deux fois, §7). La ligne
-          d'avant sous les cases (et ses 60 px vides) est retirée ; un total partiel reste dit « au moins N » avec son « Pourquoi ? » (§5). */}
-      <Tuile key="toutes" libelle={tr('vq.toutes')} valeur={null} onClick={() => g.onglet && g.onglet('toutes')} actif={m.onglet === 'toutes'} className="vq-tuile-toutes"
-        attrs={{ 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}/>
-    </Tuiles>
+    {segStatut}
     {auMoinsV && plancherV(nToutesV) != null ? <div className="vq-au-moins-ligne" data-vq-au-moins-ligne=""><span className="vq-toutes-n">{tr('vq.toutes') + ' · ' + tr('vq.auMoinsN', { n: nToutesV.toLocaleString() })}</span>{pourquoiManque}</div> : null}
   </>;
   // (24 nov., main-vert) Les repères d'avant (`data-colis-onglet-choix`, `data-colis-onglet-n`, VentesVerre) remis sur le segmenté
@@ -858,6 +859,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     <Groupe attrs={{ 'data-vn-outils': '' }}>
         {/* (10 déc. après-midi) « Toutes les ventes » (la somme des quatre cases) : ici, plus une pilule. */}
         <Rangee icone={<Icon name="box" size={22}/>} titre={tr('v4v.toutes')} fin="chevron" onClick={fg(() => g.onglet && g.onglet('toutes'))} attrs={{ 'data-vn-toutes-ouvrir': '' }}/>
+        {/* (17 déc.) « Retours et litiges » : plus un segment sous le titre (une seule rangée, les statuts) — ici, d'un toucher. */}
+        <Rangee icone={<Icon name="undo" size={22}/>} titre={tr('vq.retours')} valeur={NL.retours > 0 ? NL.retours.toLocaleString() : null} fin="chevron" onClick={fg(() => g.onglet && g.onglet('retours'))} attrs={{ 'data-vn-retours-ouvrir': '' }}/>
         <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('vv.format')} valeur={nomFormatImpression(E.format)} fin="chevron" onClick={fg(g.format)} attrs={{ 'data-impr-format': E.format }}/>
         <Rangee icone={<Icon name="check" size={22}/>} titre={E.exclus ? tr('impr.exclu.choisir', { liste: E.exclus }) : E.autres > 0 ? tr('impr.choisirAutres', { n: E.autres }) : tr('vv.choisir')} fin="chevron" onClick={fg(g.choisir)} attrs={{ 'data-lot-ouvrir': '1', 'data-impr-autres': String(E.autres || 0) }}/>
         <Rangee icone={<Icon name="scan" size={22}/>} titre={tr('sv.scanner.envoi')} fin="chevron" onClick={fg(g.scanner)} attrs={{ 'data-vn-outil': 'scanner' }}/>
