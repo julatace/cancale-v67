@@ -79,7 +79,7 @@ export function DetailPlan({ l, juger, euros, Photo, onRepublier, onBaisser, onF
   if (!l) return null;
   const gs = gestesLignePlan(l, juger);
   const porteNon = gs.find((g) => g.verdict);
-  const faire = (g) => (g.k === 'republier' ? () => onRepublier && onRepublier(l) : g.k === 'baisser' ? () => onBaisser && onBaisser(l, g.versC)
+  const geste = (g) => (g.k === 'republier' ? () => onRepublier && onRepublier(l) : g.k === 'baisser' ? () => onBaisser && onBaisser(l, g.versC)
     : g.k === 'aussi' ? () => onAussi && onAussi(l) : () => onFavoris && onFavoris(l));
   const libelle = (g) => (g.k === 'republier' ? tr('pdo.republier') : g.k === 'baisser' ? (g.versC != null ? tr('pdo.baisserA', { m: eurosC(euros, g.versC) }) : tr('pdo.baisser'))
     : g.k === 'aussi' ? tr('pdo.aussi') : tr('pdo.favorisOffre.long'));
@@ -95,12 +95,15 @@ export function DetailPlan({ l, juger, euros, Photo, onRepublier, onBaisser, onF
       </Groupe>
       {porteNon ? <p className="n-pdo-raison" role="status" data-pdo-lecture={porteNon.verdict.raison}><Glyphe nom="lock" taille={14}/><span>{texteRaison(porteNon.verdict)}</span></p> : null}
       <Groupe titre={tr('pdo.detail.gestes')} attrs={{ 'data-pdo-gestes': String(gs.length) }}>
-        {gs.map((g) => (
-          <Rangee key={g.k} titre={libelle(g)} icone={<Glyphe nom={ICONE_GESTE[g.k] || 'link'} taille={20}/>} fin={g.ok ? 'chevron' : null}
-            onClick={g.ok ? () => { apres(); faire(g)(); } : null} indisponible={!g.ok} raison={raison(g)}
+        {gs.map((g) => {
+          // LA PORTE (peutAgir, par `juger`) éteint d'avance : bouton visible, éteint, SA raison ; rien n'est envoyé.
+          const faire = () => { apres(); geste(g)(); };
+          const porte = { onClick: g.ok ? faire : undefined, indisponible: !g.ok, raison: raison(g) };
+          return <Rangee key={g.k} titre={libelle(g)} icone={<Glyphe nom={ICONE_GESTE[g.k] || 'link'} taille={20}/>} fin={g.ok ? 'chevron' : null}
+            {...porte}
             attrs={{ 'data-pdo-geste': g.k, 'data-pdo-ok': g.ok ? '1' : '0', 'data-pdo-raison': g.ok ? undefined : (g.raison || (g.verdict && g.verdict.raison) || ''),
-              'data-pdo-vers': g.versC == null ? undefined : String(g.versC), ...(g.verdict ? { 'data-agir': 'lecture', 'data-agir-raison': g.verdict.raison || '' } : {}) }}/>
-        ))}
+              'data-pdo-vers': g.versC == null ? undefined : String(g.versC), ...(g.verdict ? { 'data-agir': 'lecture', 'data-agir-raison': g.verdict.raison || '' } : {}) }}/>;
+        })}
       </Groupe>
       {l.achatC == null && onAchat ? (
         <Groupe>

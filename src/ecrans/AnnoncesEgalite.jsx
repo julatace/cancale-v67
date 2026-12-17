@@ -844,7 +844,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     if (k === 'republier') { setPlanOuvert(false); demanderActionAnnonces('republier', ls.filter((l) => l.site === 'vinted').map((l) => ({ uid: String(l.compte || ''), id: String(l.id) }))); return; }
     if (k === 'aussi') { aussiPlan(ls); return; }
     if (k !== 'baisser') return;
-    const partent = ls.filter((l) => l.plancher && l.baisseC > 0 && l.prixC > l.baisseC && l.baisseC >= l.plancher.c);
+    // LA PORTE, ligne par ligne (peutAgir) : une ligne que la porte refuse ne part pas, même si la barre l'a laissée passer.
+    const partent = ls.filter((l) => l.plancher && l.baisseC > 0 && l.prixC > l.baisseC && l.baisseC >= l.plancher.c).filter((l) => jugerPlan(l.site, l.compte, 'baisser', 'file').ok);
     if (!partent.length) return;
     (async () => {
       const gros = partent.filter((l) => l.aConfirmer).length;
