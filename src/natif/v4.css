@@ -668,3 +668,17 @@
 /* (13 déc.) À retirer : le logo du transporteur devant « Mondial Relay · 17 déc. » (AchatsV3.jsx `RangeeCode`). */
 .av3-sous-logo { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .av3-sous-logo > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* (17 déc., anneau-delai) LE DÉLAI EN ANNEAU (src/natif/AnneauDelai.jsx) : gris ; à 1 jour ou moins, l'accent ardoise et le gras
+   (choix de Julien : jamais d'orange, le rouge reste aux doublons de N°). Estimé : pointillés et « ≈ ». Hors couche (la rangée pose
+   ses `span` en bloc) : l'anneau et ses jours restent côte à côte, sur la ligne du transporteur. */
+:root body .n-anneau { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 4px; vertical-align: middle; white-space: nowrap; color: var(--n-encre-2); font-variant-numeric: tabular-nums; line-height: 1; }
+:root body .n-anneau svg { flex: none; display: block; width: 15px; height: 15px; }
+:root body .n-anneau .n-anneau-piste { stroke: currentColor; opacity: 0.25; }
+:root body .n-anneau .n-anneau-reste { stroke: currentColor; }
+:root body .n-anneau .n-anneau-texte { display: inline !important; font-weight: 600; white-space: nowrap; }
+:root body .n-anneau.is-presse { color: var(--n-accent); }
+:root body .n-anneau.is-presse .n-anneau-texte { font-weight: 700; }
+/* l'anneau sur la ligne du transporteur : il ne rétrécit jamais, le nom du transporteur se coupe avant lui. */
+:root body .av3-sous-logo > span:not(.av3-sous-anneau) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root body .av3-sous-logo > .av3-sous-anneau { display: inline-flex !important; flex: none; overflow: visible; margin-left: 6px; }

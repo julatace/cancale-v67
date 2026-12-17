@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'anneau-delai': {
+    en: ['The deadline at a glance', 'A small ring and “4 d”: to pick up, to send.'],
+    es: ['El plazo de un vistazo', 'Un pequeño anillo y «4 d»: por recoger, por enviar.'],
+    it: ['La scadenza a colpo d’occhio', 'Un piccolo anello e «4 g»: da ritirare, da spedire.'],
+    de: ['Die Frist auf einen Blick', 'Ein kleiner Ring und „4 T“: abholen, versenden.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
