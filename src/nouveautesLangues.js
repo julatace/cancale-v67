@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'boutons-sans-contour': {
+    en: ['No more outline on tapped buttons', 'The button presses in; the selected one is filled.'],
+    es: ['Sin contorno en los botones tocados', 'El botón se hunde; el elegido está relleno.'],
+    it: ['Niente contorno sui pulsanti toccati', 'Il pulsante si abbassa; quello scelto è pieno.'],
+    de: ['Kein Rahmen mehr auf getippten Tasten', 'Die Taste gibt nach; die gewählte ist gefüllt.'],
+  },
   'messages-offre-raison': {
     en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
     es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],

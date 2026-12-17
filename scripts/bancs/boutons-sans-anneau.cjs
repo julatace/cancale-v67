@@ -38,7 +38,8 @@ const SANS_TRANSITION = () => { const st = document.createElement('style'); st.t
 const MUTER = (m) => {
   const st = document.createElement('style');
   if (m === 'anneau') st.textContent = 'button:focus,[role="tab"]:focus,[role="button"]:focus{box-shadow:0 0 0 3px #fff!important}';
-  if (m === 'clavier') st.textContent = '*:focus,*:focus-visible{outline:none!important;box-shadow:none!important}';
+  // Dans la couche déclarée la PREMIÈRE (vrm-v3) : un !important hors couche perdrait contre celui d'accessibilite.css.
+  if (m === 'clavier') st.textContent = '@layer vrm-v3{*:focus,*:focus-visible{outline:none!important;box-shadow:none!important}}';
   document.head.appendChild(st);
 };
 // Les candidats : visibles, dans le contenu, hors fenêtres par-dessus ; les onglets et pilules d'abord. Rien qui imprime,
