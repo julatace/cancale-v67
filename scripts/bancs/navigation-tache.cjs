@@ -489,6 +489,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           lbc: document.querySelectorAll('[data-achats-morceau="leboncoin"] [data-lbc-achat], [data-achats-morceau="leboncoin"] [data-lbc-achats-vide], [data-av-tuile-site="leboncoin"]').length,
           rangees: [...document.querySelectorAll('.av3-tt-rangee')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-av-tuile') || (x.querySelector('[data-av-tuile]') || { getAttribute: () => '' }).getAttribute('data-av-tuile') || 'v'),
           section: (document.querySelector('[data-colis-section]') || { getAttribute: () => '' }).getAttribute('data-colis-section'),
+          colisTx: [...document.querySelectorAll('[data-av-rangee-tx]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-av-rangee-tx')).filter(Boolean),
           anciens: document.querySelectorAll('[data-achats-onglet]').length,
           onglets: [...document.querySelectorAll('[data-ak-onglet]')].map((x) => x.getAttribute('data-ak-onglet')) }));
         dit(a.ecran === 'achats' && a.section === 'achats', 'K. ?tab=achats ouvre Achats, « À retirer » en tête', JSON.stringify(a));
@@ -500,7 +501,10 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         if (vraiDesign && !tel) {
           // (17 déc., ci-vrai-design) Ordinateur, vrai design : « Liste » = les rangées des cases (13 déc.), une rangée par achat lu
           // (l'achat Vinted 8002 et l'achat Leboncoin servis, chacun sous SON identité), et toujours aucun ancien onglet.
-          dit(['8002', 'leboncoin:lbc-tx-3'].every((k) => a.rangees.includes(k)) && a.anciens === 0, 'K. la liste d’Achats (ordinateur) : « Liste » range chaque achat en rangée, sans les anciens onglets', JSON.stringify({ rangees: a.rangees, anciens: a.anciens }));
+          // Un achat dont le colis est au point est montré PAR SON COLIS (src/achats/troisEtats.js, « chaque achat une fois ») : sa
+          // rangée est alors celle du colis (`data-av-rangee-tx`), jamais une tuile en plus.
+          const montre = (k) => a.rangees.includes(k) || a.colisTx.includes(k);
+          dit(['8002', 'leboncoin:lbc-tx-3'].every(montre) && a.anciens === 0, 'K. la liste d’Achats (ordinateur) : « Liste » range chaque achat en rangée, sans les anciens onglets', JSON.stringify({ rangees: a.rangees, colisTx: a.colisTx, anciens: a.anciens }));
         } else dit(await pg.evaluate(() => !!document.querySelector('[data-achats-tableau]')) && ['toutes', 'livraison', 'retirer', 'terminees', 'annulees'].every((x) => a.onglets.includes(x)) && a.onglets[0] === 'toutes' && a.anciens === 0,
           `K. la liste d’Achats${tel ? '' : ' (ordinateur)'} : le tableau de travail, onglets Toutes · … · En livraison · À retirer · Terminées · Annulées, sans les anciens onglets`, a.onglets.join('|') + ' · anciens ' + a.anciens);
         dit(['vinted', 'leboncoin', 'ebay', 'vestiaire'].every((x) => a.morceaux.includes(x)), 'L. Achats : les achats de chaque site (Vinted · Leboncoin · eBay · Vestiaire) ont leur place', JSON.stringify(a.morceaux));
