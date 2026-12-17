@@ -499,14 +499,14 @@ html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px s
 .vrm-ed-aiguille { position: absolute; left: var(--ed-pct); top: 8px; width: 2px; height: 28px; margin-left: -1px; border-radius: 1px; background: #f4f4f5; box-shadow: 0 0 0 1px rgb(0 0 0 / .4); }
 .vrm-ed-natif { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
 .vrm-ed-natif:focus-visible + * , .vrm-ed-regle:focus-within .vrm-ed-aiguille { box-shadow: 0 0 0 3px rgb(255 255 255 / .35); }
-.vrm-ed-filtres { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.vrm-ed-filtres { display: flex; gap: 10px; overflow-x: auto; padding: 6px 5px; scrollbar-width: none; scroll-snap-type: x proximity; }
 .vrm-ed-filtres::-webkit-scrollbar { display: none; }
 .vrm-ed-filtre { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; scroll-snap-align: center; }
 .vrm-ed-filtre-img { position: relative; width: 64px; height: 80px; border-radius: 8px; overflow: hidden; background: #141416; box-shadow: 0 0 0 1px #2c2c30; }
 .vrm-ed-filtre-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.vrm-ed-filtre[aria-checked="true"] .vrm-ed-filtre-img { box-shadow: 0 0 0 2px #f4f4f5; }
+.vrm-ed-filtre[aria-checked="true"] .vrm-ed-filtre-img { box-shadow: 0 0 0 2px #0b0b0d, 0 0 0 4px #f4f4f5; }
 .vrm-ed-filtre-nom { font-size: 11px; line-height: 14px; font-weight: 600; color: #a1a1a8; }
-.vrm-ed-filtre[aria-checked="true"] .vrm-ed-filtre-nom { color: #f4f4f5; }
+.vrm-ed-filtre[aria-checked="true"] .vrm-ed-filtre-nom { color: #f4f4f5; font-weight: 700; }
 .vrm-ed-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; min-height: 64px; padding: 4px 12px 8px; border-top: 1px solid #1c1c1f; }
 .vrm-ed-mode { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; color: #8e8e95; font-size: 11px; line-height: 14px; font-weight: 600; }
 .vrm-ed-mode[aria-selected="true"] { color: #f4f4f5; }

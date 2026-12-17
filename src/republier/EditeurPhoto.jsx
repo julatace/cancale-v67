@@ -28,6 +28,11 @@ const pasDe = (c) => (c.cle === 'rot' ? PAS_REDRESSER : c.pas);
 const curseur = (cle) => CURSEURS_PHOTO.find((c) => c.cle === cle);
 // Un filtre pose SES couleurs ; un cadrage déjà fait (redressé, zoomé) reste, comme dans Photos — sinon le léger
 // redressement du préréglage vient avec lui (le préréglage exact reste reconnu par `retoucheDe`).
+export function filtreDesCouleurs(b) {
+  const x = bornerPhoto(b || PHOTO_NEUTRE);
+  const t = RETOUCHES_PHOTO.find((p) => ['bright', 'contrast', 'sat'].every((k) => Math.abs(x[k] - p.r[k]) < 1e-6));
+  return t ? t.cle : '';
+}
 export function appliquerFiltre(b, r) {
   const x = bornerPhoto(b || PHOTO_NEUTRE);
   const cadre = Math.abs(x.rot - PHOTO_NEUTRE.rot) > 1e-6 && !RETOUCHES_PHOTO.some((t) => Math.abs(t.r.rot - x.rot) < 1e-6) || Math.abs(x.zoom - PHOTO_NEUTRE.zoom) > 1e-6;
@@ -120,7 +125,9 @@ export function EditeurPhoto({ photo = '', reglage = null, numero = '', filigran
   const c = cle ? curseur(cle) : null;
   const poser = (k, v) => setBrouillon((b) => bornerPhoto({ ...b, [k]: v }));
   const change = Object.keys(PHOTO_NEUTRE).some((k) => Math.abs(brouillon[k] - PHOTO_NEUTRE[k]) > 1e-6);
-  const filtreActuel = retoucheDe(brouillon);
+  // Le filtre choisi se lit sur les COULEURS seules : un filtre garde le cadrage déjà fait (appliquerFiltre), donc un
+  // redressé à 8° + « Lumineuse » reste « Lumineuse » (la tuile entourée, comme dans Photos).
+  const filtreActuel = retoucheDe(brouillon) || filtreDesCouleurs(brouillon);
   const rendus = useRendusFiltres(outil === 'filtres' || rendusVus.current ? photo : '', lirePhoto);
   const motif = numero ? `N° ${numero}` : 'VRM';
   if (typeof document === 'undefined') return null;
@@ -155,7 +162,7 @@ export function EditeurPhoto({ photo = '', reglage = null, numero = '', filigran
             {RETOUCHES_PHOTO.map((t) => {
               const choisi = filtreActuel === t.cle;
               return (
-                <button key={t.cle} type="button" role="radio" aria-checked={choisi} className="vrm-ed-filtre" data-rg-retouche={t.cle} onClick={() => setBrouillon(appliquerFiltre(brouillon, t.r))}>
+                <button key={t.cle} type="button" role="radio" aria-checked={choisi} className="vrm-ed-filtre" data-rg-retouche={t.cle} data-ed-filtre-choisi={choisi ? '1' : undefined} onClick={() => setBrouillon(appliquerFiltre(brouillon, t.r))}>
                   <span className="vrm-ed-filtre-img" data-ed-filtre-rendu={rendus && rendus[t.cle] ? 'dessin' : rendus ? 'css' : 'attente'}>{rendus && rendus[t.cle] ? <img src={rendus[t.cle]} alt="" draggable={false}/> : photo && rendus ? <img src={photo} alt="" draggable={false} referrerPolicy="no-referrer" style={cssApercuPhoto(t.r)}/> : null}</span>
                   <span className="vrm-ed-filtre-nom">{tr(`rg2.ret.${t.cle}`)}</span>
                 </button>);

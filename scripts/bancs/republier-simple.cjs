@@ -320,6 +320,9 @@ const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySe
           await clic(pg, '[data-ed] [data-rg-retouche="lumineuse"]'); await pg.waitForTimeout(250);
           const tiers = await pg.evaluate(() => [...document.querySelectorAll('[data-ed] .vrm-ed-tiers')].filter((x) => x.getBoundingClientRect().width > 0).length);
           dit(tiers === 0, `S7 ${T} Filtres : la grille des tiers n'est pas sur la photo (Recadrer seulement)`, tiers);
+          // Le filtre choisi se VOIT (comme Photos) : une seule tuile entourée, son nom en gras — même sur une photo redressée
+          const choix = await pg.evaluate(() => [...document.querySelectorAll('[data-ed] [data-rg-retouche]')].filter((x) => x.getAttribute('aria-checked') === 'true').map((x) => { const img = x.querySelector('.vrm-ed-filtre-img'), nom = x.querySelector('.vrm-ed-filtre-nom'); return { cle: x.getAttribute('data-rg-retouche'), anneau: getComputedStyle(img).boxShadow, gras: Number(getComputedStyle(nom).fontWeight) }; }));
+          dit(choix.length === 1 && choix[0].cle === 'lumineuse' && /4px/.test(choix[0].anneau) && choix[0].gras >= 700, `S7 ${T} Filtres : la tuile choisie (Lumineuse) a un anneau net et son nom en gras, une seule`, choix);
           // Le filigrane : il SE MONTRE, il ne s'enlève pas
           await clic(pg, '[data-ed-voir-marque]'); await pg.waitForTimeout(300);
           const fil = await pg.evaluate(() => !!document.querySelector('[data-ed-marque-vue]'));
