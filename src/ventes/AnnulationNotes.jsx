@@ -4,13 +4,13 @@
 //   · <NoteVentesVieilles> : « Ventes de shop pas relues depuis 26 j » là où les ventes d'un compte font un total ;
 //   · <NoteAnnuleesParToi> : « 1 vente annulée par toi » (Ventes) — « Elle n'est pas annulée » pour défaire.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { AlerteFeuille } from '../natif/v3.jsx';
 import { Bouton } from '../natif/index.js';
 import { avertissementPour } from '../annulationNonReliee.js';
 import { useAnnulationsPub, annulerVente, defaireVenteAnnulee } from './annulationsPub.js';
 
-const jourCourt = (ms) => { try { return Number.isFinite(ms) ? new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''; } catch (_) { return ''; } };
+const jourCourt = (ms) => { try { return Number.isFinite(ms) ? new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''; } catch (_) { return ''; } };
 
 export function AvertAnnulation({ mois = null, debut = null, fin = null, lieu = '' }) {
   const { avert } = useAnnulationsPub();
@@ -46,7 +46,8 @@ export function NoteVentesVieilles({ lieu = '' }) {
 
 export function NoteAnnuleesParToi({ lieu = '' }) {
   const { decidees } = useAnnulationsPub();
-  const l = decidees instanceof Map ? [...decidees.entries()].sort((a, b) => b[1].at - a[1].at) : [];
+  // les 60 derniers jours (au-delà, la décision reste rangée et appliquée, la ligne se tait)
+  const l = decidees instanceof Map ? [...decidees.entries()].filter(([, d]) => d && Date.now() - d.at < 60 * 864e5).sort((a, b) => b[1].at - a[1].at) : [];
   if (!l.length) return null;
   return <AlerteFeuille texte={tr('lan.parToi.ligne', { n: l.length })} titre={tr('lan.parToi.titre')} attrs={{ 'data-lan-par-toi': String(l.length), 'data-lan-par-toi-lieu': lieu || undefined }}>
     <p>{tr('lan.parToi.pourquoi')}</p>

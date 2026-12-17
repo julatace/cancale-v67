@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vente-annulee-vinted': {
+    en: ['Sale cancelled on Vinted? One tap', 'It leaves shipments and revenue, and can be undone.'],
+    es: ['¿Venta cancelada en Vinted? Un toque', 'Sale de los envíos y de la facturación, reversible.'],
+    it: ['Vendita annullata su Vinted? Un tocco', 'Esce dalle spedizioni e dal fatturato, reversibile.'],
+    de: ['Verkauf auf Vinted storniert? Ein Tipp', 'Er verlässt Versand und Umsatz, umkehrbar.'],
+  },
   'messages-offre-raison': {
     en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
     es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],

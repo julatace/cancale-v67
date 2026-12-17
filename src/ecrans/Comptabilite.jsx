@@ -835,6 +835,7 @@ import { useFeuilleReprise, useReprendreFeuille, useFeuilleEtat } from '../repri
 import { fileDepuisIdentites } from '../reprise/feuilles.js';   // (15 déc., repub-main-photos) la file de « Republier à la main » revient aussi
 import { useBoiteRecus } from '../mentor/useBoite.js';   // (15 déc., mentor) la boîte e-mail est-elle reliée ? (le reçu d'un achat)
 import { etatRecuAchat } from '../mentor/regle.js';
+import { useAnnulationsPub, annulerVente } from '../ventes/annulationsPub.js';   // (17 déc., lot-annule) « Vente annulée sur Vinted ? »
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const MentorRecuFicheParesseux = lazySur(() => import('../mentor/RecuAchat.jsx').then((m) => ({ default: m.MentorRecuFiche })));
@@ -6910,6 +6911,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // d'une lecture, minuterie) part en transition (`useStateVague`) : React regroupe les mises à jour arrivées avant son
   // rendu et rend par tranches (le fil n'est plus pris d'un bloc). Un geste (clic, frappe : `window.event`) reste immédiat.
   const useState = useStateVague;
+  // (17 déc., lot-annule) les e-mails d'annulation non reliés, publiés par le propriétaire (AppCoeur) : un indice par ligne.
+  const { suggestions: suggAnnul } = useAnnulationsPub();
   // (15 déc., reprise-partout) LE LIEU de cette instance : Comptabilite est montée plusieurs fois (Colis sous Ventes et sous Achats,
   // Compléter…) ; une feuille notée ici ne se rouvre que dans l'instance du même lieu (src/reprise/).
   const lieuReprise = String(only || 'tout').toLowerCase().replace(/[^a-z0-9_.]/g, '_').slice(0, 20) + (colisDans ? '.' + String(colisDans).toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 10) : '');
@@ -23340,10 +23343,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           relier: (!num && b) || lit ? () => { setLinkPickFor(b); setLinkSearch(''); } : null,
           poserNum: !num && !b && o && o.transaction_id != null ? async () => { const v = (await askText({ numeric: clavierNum() === 'numeric', desc: `Quel numéro porte cet article ? « ${titre} »`, value: '' }) || '').trim(); if (v) setSaleOverride(o.transaction_id, { numero: v }); } : null,
           masquer: b ? () => hideBord(b) : null,
+          // (17 déc., lot-annule) « Vente annulée sur Vinted ? » : SA décision, par le n° de transaction de CETTE vente (identité),
+          // confirmée, réversible ; toute la transaction sort des envois, des bordereaux et du chiffre d'affaires.
+          annulee: e.txn ? () => annulerVente({ tx: String(e.txn), uid: String((acc && acc.vinted_user_id) || ''), titre: String(titre || '') }) : null,
           suivre: b && b.suivi ? trackUrl((trV && trV.cle) || '', b.suivi) : null,
           sortir: num && ouE ? () => sortirPartisDuStock([{ cle: cleNum(num), num: String(num), titre }]) : null,
         },
         // (2 déc.) L'annonce de CETTE vente : « reliée » (identité automatique) ou « en attente » de Vinted — aucun geste.
+        // (17 déc., lot-annule) un e-mail d'annulation NON RELIÉ pourrait être celui de cette vente : une SUGGESTION (rien retiré).
+        annulEmail: e.txn && suggAnnul ? (suggAnnul.get(String(e.txn)) || null) : null,
         annonce: o ? annonceVenteDe(o) : (num ? 'reliee' : 'attente') });
     });
   };

@@ -171,7 +171,8 @@ export function avertissementAnnulation({ emails, ventes, lectures = {}, comptes
 export function avertissementPour(av, { mois = null, debut = null, fin = null } = {}) {
   if (!av || !av.n) return null;
   const garde = av.emails.filter((e) => {
-    if (mois) return e.mois.includes(mois);
+    // un mois 'AAAA-MM', ou une année 'AAAA' (la vue Année d'Argent)
+    if (mois) return e.mois.some((m) => m === mois || (String(mois).length === 4 && String(m).startsWith(mois + '-')));
     const ts = e.candidats.length ? e.candidats.map((c) => c.ts) : [e.at];
     return ts.some((t) => Number.isFinite(t) && (debut == null || t >= debut) && (fin == null || t <= fin));
   });

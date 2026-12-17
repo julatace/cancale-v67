@@ -154,6 +154,7 @@ import { notifierAlertesChiffres } from './_lib/veille-chiffres.js';
 import { CAT_VEILLE } from '../src/veilleChiffres.js';
 import { stripeApi, stripePret } from './_lib/stripe.js';
 import { prefixeLike } from '../src/motifLike.js';
+import { CLE_ANNULEES_LUI, indexDecisions, annuleeParDecision, appliquerDecisions } from '../src/venteAnnuleeLui.js';   // (17 déc., lot-annule) SA décision « annulée sur Vinted », la règle de l'app (un seul fichier)
 import { requeteVentesEmailSites, ventesEmailSites, pourVendu, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail
 // (7 nov.) Les e-mails de l'essai passent AVANT les vendeurs : après 60 s, aucun
 // ne COMMENCE (le reste part le lendemain ; les vendeurs gardent leur temps).
@@ -343,7 +344,7 @@ async function lireCommandesEbay() {
 // (21 nov., lot personnel-compta) + `vrm_roles_comptes` : un compte PERSONNEL sort des totaux du bilan (src/rolesComptes.js).
 // (15 déc., bilan du dimanche) + `vrm_benefice_jours` : la publication du bénéfice (Ventes, son propriétaire) — une clé
 // PROJETÉE de `main`, jamais `select=data`.
-const MAIN_BILAN = [MAIN_MOTS, 'vinted_accounts_hidden', 'vrm_roles_comptes', 'vinted_ship_done', 'vinted_bords_shipped', 'vrm_paires_dorment', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vrm_comptes_exclus', 'vrm_ventes_importees', 'vrm_benefice_jours', 'vrm_cycle_decisions'];
+const MAIN_BILAN = [MAIN_MOTS, 'vinted_accounts_hidden', 'vrm_roles_comptes', 'vinted_ship_done', 'vinted_bords_shipped', 'vrm_paires_dorment', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vrm_comptes_exclus', 'vrm_ventes_importees', 'vrm_benefice_jours', 'vrm_cycle_decisions', CLE_ANNULEES_LUI];
 const ensemble = (v) => new Set(Array.isArray(v) ? v.map(String) : []);
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
@@ -403,6 +404,8 @@ async function lireDonneesBilan() {
     await Promise.all(Object.entries(commandes).map(async ([u, c]) => { c.orders = await ventesAvecPrixPro(u, c.orders, lireP); }));
   }
   const mm = m === undefined ? null : objet(m);
+  // (17 déc., lot-annule) une vente qu'IL a dite « annulée sur Vinted » est « Commande annulée » pour le bilan, comme dans l'app.
+  if (commandes && mm) { const idx = indexDecisions(mm[CLE_ANNULEES_LUI]); if (idx.size) for (const [u, c] of Object.entries(commandes)) c.orders = appliquerDecisions(c.orders, idx, u, c.cap); }
   return {
     comptes, commandes,
     masquesTx: mm ? new Set() : null,   // (29 oct.) une vente ne se masque plus
@@ -452,6 +455,9 @@ function txsAExpedier(d) {
   const vivants = new Set(d.comptes.map((c) => c.uid));
   const shipDone = objet(d.main.vinted_ship_done), bordsShipped = objet(d.main.vinted_bords_shipped);
   const masquees = new Set();   // (29 oct.) une vente ne se masque plus
+  // (17 déc., lot-annule) une vente qu'IL a dite « annulée sur Vinted » (par SON n° de transaction) n'est plus à envoyer.
+  const decisionsLui = indexDecisions(d.main[CLE_ANNULEES_LUI]);
+  for (const t of decisionsLui.keys()) if (annuleeParDecision(decisionsLui, t)) masquees.add(String(t));
   // (8 nov.) + parti d'après le transporteur (le n° du bordereau de CETTE
   // transaction pris en charge, api/_lib/depart-colis.js — la règle de Colis).
   // (8 nov., « à envoyer » prouvé) LA RÈGLE DE COLIS (api/_lib/depart-vente.js) : + l'e-mail
@@ -485,7 +491,7 @@ function txsAExpedier(d) {
   const autres = resumeColisSites({ lbc: d.lbcVentes, vc: d.vc, fait: d.main.vrm_lbc_colis_done });
   const vinted = new Set(txs.map(String).filter(pasPartie));
   // (8 nov.) + les ventes vues par e-mail dont le bordereau est là — le nombre de Ma journée et du widget.
-  for (const t of ventesEmailColis(d).txs) vinted.add(String(t));
+  for (const t of ventesEmailColis(d).txs) if (!masquees.has(String(t))) vinted.add(String(t));
   // (10 déc.) + les colis Leboncoin / eBay connus PAR E-MAIL seulement (sûres, ni reçues, ni versées) ; pas su ⇒ rien ajouté.
   return { vinted, ebay: eb, leboncoin: autres.leboncoin, vestiaire: autres.vestiaire, email: colisEmailAEnvoyer(d.ventesEmail) };
 }
@@ -1477,7 +1483,7 @@ export function texteMatin(d) { return redigerColisMatin(d || {}, 'fr'); }
 // projeté, §4.4), ventes moissonnées (liste + résumé), commandes eBay, et les
 // bordereaux reçus par email (leur date limite, AVEC l'heure). Chaque source
 // vaut `null` quand sa lecture a échoué (« rien lu » ne vaut pas « rien »).
-const MAIN_COLIS = ['vinted_ship_done', 'vinted_bords_shipped', 'vinted_bords_hidden', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vinted_accounts_hidden'];
+const MAIN_COLIS = [CLE_ANNULEES_LUI, 'vinted_ship_done', 'vinted_bords_shipped', 'vinted_bords_hidden', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vinted_accounts_hidden'];
 // (9 nov.) Les bordereaux + ce qui a été RELU dans le texte de l'e-mail des anciens
 // (transporteur, n° Mondial Relay — api/_lib/transporteur-anciens.js), seulement là où
 // le bordereau n'a rien : la même fusion que le widget et l'app. Ligne illisible ⇒ rien fusionné.
