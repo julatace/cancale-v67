@@ -3739,6 +3739,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/messages-restes-16dec)
 
 
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (demarrage-leger)
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec)
 
 
@@ -3758,3 +3759,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Lignes de CLAUDE.md §9 déplacées le 17 déc. (sans-filigrane-seul)
 
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/demarrage-leger-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/demarrage-leger-17dec)
+
+- **17 déc. · Démarrage léger (constat 1 de l'audit perf) : −14 Ko gz avant le 1er écran (App.js −11,8, App.css −2,9), rien de visible ne change ; le gros gain = sortir les feuilles d'`AppCoeur`, cascade CSS en couches par écran** · `2026-12-17-demarrage-leger.md` · geste : aucun.
