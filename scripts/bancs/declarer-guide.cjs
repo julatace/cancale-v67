@@ -138,8 +138,9 @@ const lire = (pg) => pg.evaluate(() => {
     // (17 déc., revue du coordinateur) ni « au moins » ni « ≥ » (textContent : même ce qui est replié sous « Pourquoi ? »).
     encaisse: /encaiss/i.test(txt), superieur: /≥|au moins/i.test(g.textContent || ''),
     manqueN: [...g.querySelectorAll('[data-dg-etape="manque"] [data-dg-adater]')].reduce((a, e) => a + Number(e.getAttribute('data-dg-adater')), 0) + [...g.querySelectorAll('[data-dg-etape="manque"] [data-dg-nc-n]')].reduce((a, e) => a + Number(e.getAttribute('data-dg-nc-n')), 0),
-    // les touches du guide (Copier, Ouvrir…, les choix) : un fond calme, AUCUN contour (ni bordure, ni ombre en trait)
-    touchesContour: [...g.querySelectorAll('.n-dg-touche')].filter(vu).filter((b) => { const cs = getComputedStyle(b); return parseFloat(cs.borderTopWidth) > 0 || (cs.boxShadow && cs.boxShadow !== 'none') || /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor); }).map((b) => { const cs = getComputedStyle(b); return `${b.textContent.trim().slice(0, 16)} | ${cs.boxShadow} | ${cs.borderTopWidth} ${cs.borderTopStyle} | ${cs.backgroundColor}`; }),
+    // les touches du guide (Copier, Ouvrir…, les choix) : un fond calme, AUCUN contour (ni bordure visible, ni ombre en trait).
+    // À l'ordinateur, la pilule de la maison porte 4 px TRANSPARENTS (36 dessinés dans 44, v4-ordinateur.css) : ce n'est pas un contour.
+    touchesContour: [...g.querySelectorAll('.n-dg-touche')].filter(vu).filter((b) => { const cs = getComputedStyle(b); return (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none' && !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(cs.borderTopColor)) || (cs.boxShadow && cs.boxShadow !== 'none') || /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor); }).map((b) => { const cs = getComputedStyle(b); return `${b.textContent.trim().slice(0, 16)} | ${cs.boxShadow} | ${cs.borderTopWidth} ${cs.borderTopStyle} ${cs.borderTopColor} | ${cs.backgroundColor}`; }),
     manqueSites: g.querySelectorAll('[data-dg-etape="manque"] [data-dg-paslu]').length,
     valsSites: [...g.querySelectorAll('[data-dg-site] .n-dg-site-val')].filter(vu).map((e) => e.textContent),
     // le logo de chaque site sur sa tuile : contraste couleur du dessin / fond de la tuile (WCAG 1.4.11, ≥ 3:1)
