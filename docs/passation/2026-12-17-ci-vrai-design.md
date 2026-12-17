@@ -40,7 +40,12 @@ ce conteneur) — à jouer en CI sur la PR.
 | statut-fiscal | le rappel URSSAF vit dans « À régler » d'Argent ; A et B passaient sans rien juger | **réparé** (+ mutations) |
 | declare-urssaf | « C'est déclaré » sur la carte URSSAF d'Argent → Déclarer | **réparé** (9 rouges → 53/53) |
 | imprimer-compte-exact (C5) | le bouton d'Aujourd'hui `[data-v2-geste-jour="imprimer"]` | **réparé** ; « · dont 1 retour » rouge = défaut **D5** |
-| colis-retirer-propre, achats-annules, retraits-suivi, choix-compte, defilement-navigation, statut-colis | voir §4 (agent « colis ») | voir §4 |
+| colis-retirer-propre | le bloc « À retirer » vit dans la vitrine d'Achats | **réparé** (vrai design 39/3 ; DOM d'avant 45/0) ; 3 rouges = défaut **D7** |
+| retraits-suivi | lignes lues dans « Liste détaillée » (390) / la vitrine (1512), détail par code → comptoir → « Détails » | **réparé** (DOM d'avant 26/0) ; R7/R8 et 1512 = défaut **D8** |
+| achats-annules | les vraies cases (« Annulés », bloc « Remboursements ») | **réparé** (2/10 → 12/0) |
+| choix-compte | le choix du compte dans la feuille « ⋯ » (Achats, Stock) | **réparé** (4 rouges → 28/0) |
+| defilement-navigation | segments Mois · Année · Déclarer, cartes du vrai Aujourd'hui | **réparé** (15/3 → 39/0) |
+| statut-colis | lit l'ancienne section `.vrm-rpf` ; les données réelles sont là (`[data-av-point] [data-av-rangee]`) | **à porter** (3/3 sur un port sûr ; la section « double » semble absente, peut-être D7) |
 | accessibilite@BANC_LARGEUR=390, accessibilite@BANC_LARGEUR=1512, accessibilite-clavier | constats axe et clavier du vrai design | chantier de `claude/accessibilite-17dec` (pas dupliqué) |
 | journee-coherence | juge l'ANCIENNE Ma journée (`.vrm-fu-journee` : « À faire », cartes, « Modifier », surtitres) que le v4 ne rend plus | **à réécrire** contre le v4 (E0, E7, E12 transposables ; E1-E2, E5-E6, E8-E10 visent un écran refusé par Julien) |
 | compta-claire | juge l'ancien écran Argent (`ArgentQuestions`), monté mais caché (`v2-cache-ancienne`) : ses verts lisaient une page cachée | **à porter** sur Argent v4 ; candidat défaut **D6** |
@@ -51,9 +56,12 @@ ce conteneur) — à jouer en CI sur la PR.
 `statut-colis` : son rouge d'inventaire était `ERR_UNSAFE_PORT` (port 10080, un artefact du lot unique de ce conteneur, pas
 de la CI qui le lance sur un autre port) — rejoué par l'agent « colis » (§4).
 
-## 4. Agent « colis » (colis-retirer-propre, achats-annules, retraits-suivi, choix-compte, defilement-navigation, statut-colis)
+## 4. Méthode des réparations
 
-(complété à la fin du lot)
+Chaque réparation : rouge avec l'ancien sélecteur sur le vrai design (inventaire), vert après, et une mutation (la règle
+réaffaiblie, ou le geste du vendeur retiré) qui rougit ; le DOM d'avant reste vert (`BANC_DESIGN_V2=ancien`) quand le banc
+n'épingle pas le vrai design. Les règles d'un écran que le vrai design n'a plus (sélecteur de ville, ordre des sections de
+l'ancien « À retirer », geste « copier ») ne sont pas jugées sur lui : c'est écrit dans chaque banc.
 
 ## 5. Défauts du PRODUIT trouvés (vrai design) — ne pas les « réparer » en affaiblissant un banc
 
@@ -76,6 +84,14 @@ de la CI qui le lance sur un autre port) — rejoué par l'agent « colis » (§
   est vert. Banc : sans-filigrane S1.
 - **D5 — « Imprimer 4 bordereaux » sans « · dont 1 retour ».** Le bouton d'Aujourd'hui ne dit pas qu'un des bordereaux est un
   retour (règle du 17 nov., `src/lotSelection.js`). Banc : imprimer-compte-exact C5 (2 lignes).
+- **D7 — Un colis arrivé SANS code disparaît d'Achats.** Deux colis au point relais sans code lu (`90000021` à Phone Cash ;
+  « Ton achat t'attend », `cmd01`) ne sont nulle part dans la vitrine ; « À vérifier » dit 3 quand `vrm_colis_retirer.aVerifier`
+  en publie 5 — contraire à « un colis caché est un colis perdu ». Piste : la part `verif` des données de `poserRetraitsVitrine`.
+  Banc : colis-retirer-propre (390 et 1512).
+- **D8 — Le suivi du transporteur n'est plus dit.** À 1512, « Sortis de « à retirer » » est monté mais jamais visible et la note
+  « VRM ne lit pas le suivi de Colissimo » manque ; aux deux tailles, la feuille d'un colis ne dit ni l'état Chronopost lu (R7) ni
+  « VRM ne le relit plus » (R8). Incohérence : `6A20000000005` est « À retirer » (code 800005) et sa feuille dit « La Poste livre
+  à ton adresse : rien à retirer au comptoir ». Banc : retraits-suivi.
 - **D6 (candidat) — Argent → Mois, téléphone : le même montant deux fois** (« Vendu en octobre 60,00 € » et « Ventes
   finalisées en octobre 60,00 € », et « 0,00 € » deux fois) — §7 « le même nombre ne s'écrit jamais deux fois ».
 - **Risque — « À régler » muet tant qu'une lecture manque.** Aujourd'hui ne publie rien (rappel URSSAF, question sans
@@ -89,7 +105,7 @@ de la CI qui le lance sur un autre port) — rejoué par l'agent « colis » (§
 
 Le basculement ne peut fusionner que quand chaque banc qu'il rougit est réparé ou que son défaut est corrigé (aucune
 exception n'a été posée : les rouges de défauts restent ROUGES). Restent :
-1. corriger D1 à D5 (ou décider, avec Julien, qu'une règle a changé — jamais affaiblir le banc seul) ;
-2. réécrire journee-coherence, compta-claire, urssaf contre le v4 ; regarder suivi-urssaf, argent-mois, argent-ecrans ;
+1. corriger D1 à D5, D7, D8 (ou décider, avec Julien, qu'une règle a changé — jamais affaiblir le banc seul) ;
+2. réécrire journee-coherence, compta-claire, urssaf, statut-colis contre le v4 ; regarder suivi-urssaf, argent-mois, argent-ecrans ;
 3. fusionner `claude/accessibilite-17dec` et le budget de `claude/demarrage-leger-17dec` ;
 4. jouer les bancs WebKit en CI sur la PR.
