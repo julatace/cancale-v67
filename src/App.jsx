@@ -611,7 +611,7 @@ const BoiteEmails = lazySur(() => import("./BoiteEmails.jsx"));
 let _dernierGesteMs = 0;
 try { if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => { _dernierGesteMs = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
 const gesteRecent = () => Date.now() - _dernierGesteMs < 3000;
-function MorceauAttente({ feuille = false }) {
+function MorceauAttente({ feuille = false, ecran = null }) {
   // (29 nov., vitesse-4) Un morceau d'écran encore en route : l'écran est EN LECTURE — derrière sa copie, il ne prend pas
   // sa place avec ce squelette (src/AttenteEcran.jsx, `useLectureEcran` ; sans copie : sans effet).
   useLectureEcran(!feuille);
@@ -622,12 +622,15 @@ function MorceauAttente({ feuille = false }) {
     // (30 nov., chargements) Dite dans la langue choisie, aux couleurs du thème (l'encre inversée de VRM natif, clair ET sombre),
     // une petite roue immobile si « réduire les animations » (src/styles-chargement.css `.vrm-morceau-pastille`).
     ? <div role="status" aria-live="polite" aria-busy="true" data-morceau-attente="" className="vrm-morceau-pastille"><span className="vrm-morceau-roue" aria-hidden="true"/>{tr('attente.feuille')}</div>
-    : <SqueletteChargement count={3}/>;
+    // (17 déc., finitions — audit perf « trois squelettes à l'ouverture », UX #21) Un écran qui a SA forme (src/Squelette.jsx
+    // `FORMES`) l'attend aussi pendant que son morceau arrive : la même attente que celle de `AttenteEcran` juste avant, au
+    // lieu de trois rangées génériques — UNE attente, à la forme de l'écran, rien ne saute entre les deux.
+    : ecran ? <Squelette ecran={ecran} ordi={(() => { try { return window.matchMedia(MQ_ORDINATEUR).matches; } catch (_) { return false; } })()}/> : <SqueletteChargement count={3}/>;
 }
-function aLaDemande(charger, feuille = false) {
+function aLaDemande(charger, feuille = false, ecran = null) {
   const Paresseux = lazySur(charger);
   const MorceauALaDemande = function MorceauALaDemande(props) {
-    return <Suspense fallback={<MorceauAttente feuille={feuille}/>}><Paresseux {...props}/></Suspense>;
+    return <Suspense fallback={<MorceauAttente feuille={feuille} ecran={ecran}/>}><Paresseux {...props}/></Suspense>;
   };
   MorceauALaDemande.precharger = Paresseux.precharger; MorceauALaDemande.prechargerSansStyle = Paresseux.prechargerSansStyle;
   return MorceauALaDemande;
@@ -975,7 +978,7 @@ function prechargerOnglets(apresGeste) {
   const suivant = (i) => { if (i >= liste.length) return; const c = liste[i]; const p = c && c.prechargerSansStyle ? c.prechargerSansStyle() : c && c.precharger ? c.precharger() : null;  /* (10 déc.) feuille téléchargée, appliquée au premier rendu (src/chargementSur.js) */ Promise.resolve(p).then(() => repos(() => suivant(i + 1)), () => repos(() => suivant(i + 1))); };
   repos(() => suivant(0));
 }
-const SettingsScreen = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.SettingsScreen })));
+const SettingsScreen = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.SettingsScreen })), false, 'settings');
 const EmailsSetting = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.EmailsSetting })));
 const LeboncoinScreen = aLaDemande(() => import('./ecrans/Leboncoin.jsx').then((m) => ({ default: m.LeboncoinScreen })));
 const LeboncoinColis = aLaDemande(() => import('./ecrans/Leboncoin.jsx').then((m) => ({ default: m.LeboncoinColis })));
