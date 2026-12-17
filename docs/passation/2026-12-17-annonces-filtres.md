@@ -69,3 +69,16 @@ lecteurs (`marqueLue`, `couleursLues`) : le jour où un champ y apparaît, il es
 ## Geste de Julien
 
 Aucun.
+
+## Revue du coordinateur (17 déc., après-midi)
+
+- 390 : le tri a SA ligne fixe (44 px, à droite) ; les filtres posés passent à la ligne, tous visibles, « × Tout effacer » en
+  dernière puce (la liste descend d'une ligne quand on pose un filtre : choix assumé, les puces cachées derrière un fondu étaient pires).
+- 1512 / 1280 : les puces posées vivent sous la barre d'outils (`apresOutils` de `TableauTravail`) ; la barre d'Annonces passe à la
+  ligne à toute largeur d'ordinateur (avant : seulement sous 1400) — « Nouvel article » n'est plus coupé à 1512.
+- « Filtrer » de l'ordinateur : plus d'`aria-pressed`, l'état = la pastille seule (le nombre dit au lecteur d'écran) ; le banc ôte le
+  focus clavier avant ses captures.
+- Banc : 196 verts (390, 1512, 1280 ; sombre et clair). Nouveaux contrôles : chaque puce posée entière à l'écran, « × » dernière, rien
+  de coupé au bord droit de la barre d'outils, le tri garde sa place. Juste après un rechargement, le premier toucher sur « × » peut
+  tomber pendant l'arrivée de la liste (le banc le dit et retouche) ; une sonde (`SONDE=1`) montre qu'une fois la page posée, les
+  filtres tiennent et un seul toucher suffit (586 ms).
