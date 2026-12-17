@@ -349,7 +349,7 @@ import PorteSansCompte from './auth/PorteSansCompte.jsx';
 import MenuProfil,{PastilleProfil,useNomCoque} from './profil/MenuProfil.jsx';
 import {poserLecteurFiche} from './profil/AvatarPersonnel.jsx';
 import { SqueletteChargement } from "./Chargement.jsx";
-import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre, useLectureEcran } from './AttenteEcran.jsx';
+import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre, useLectureEcran, PLAFOND_ATTENTE_MS } from './AttenteEcran.jsx';
 import { PlaceGardee } from './natif/PlaceGardee.jsx';   // (25 nov., chargement propre) la place d'un bloc qui arrive tard
 // (9 nov.) Ma journée tout de suite : les derniers chiffres rendus sur CET appareil (src/journeeInstantanee.js).
 import { JourneeInstantanee } from './JourneeInstantanee.jsx';
@@ -20294,6 +20294,8 @@ function GestesHorsLigneCoque({ tab, ongletDedie }) {
   // les gestes attendent sur l'appareil et repartent seuls au retour (src/gestesHorsLigne.js). Seul un conflit (une action à
   // faire) garde son bouton.
   if (horsLigne) {
+    // Le « pourquoi » du badge : l'heure des dernières informations captées (au survol, au lecteur d'écran) — rien d'écrit en plus.
+    const heureVu = heureVuHorsLigne();
     return (
       <>
         {/* (17 déc., Julien : « avec un bouton pour recharger l'application pour voir si les données se captent à nouveau, comme sur
@@ -20301,7 +20303,7 @@ function GestesHorsLigneCoque({ tab, ongletDedie }) {
             réseau, et tout se relit si la connexion est revenue. */}
         <PastilleEtat icone={<Icon name="wifiOff" size={16}/>} texte={tr('horsligne.badge')}
           action={{ libelle: tr('popups.panne.recharger'), onClick: () => { try { window.location.reload(); } catch (_) {} }, attrs: { 'data-hors-ligne-recharger': '' } }}
-          attrs={{ 'data-hors-ligne-badge': '', 'data-gestes-hl': 'hors', 'data-gestes-attente': attente, 'data-gestes-atrancher': atrancher }}/>
+          attrs={{ 'data-hors-ligne-badge': '', 'data-gestes-hl': 'hors', 'data-gestes-attente': attente, 'data-gestes-atrancher': atrancher, ...(heureVu ? { title: tr('horsligne.badge.vuA', { heure: heureVu }), 'aria-label': tr('horsligne.badge') + ' · ' + tr('horsligne.badge.vuA', { heure: heureVu }), 'data-hors-ligne-vu': heureVu } : {}) }}/>
         {atrancher ? <div className="vrm-gestes-hl" style={{ display: 'flex', marginBottom: 12 }}><button type="button" data-gestes-hl-trancher={atrancher} onClick={() => setOuvert(true)}
           style={{ minHeight: 44, fontSize: 13, fontWeight: 600, color: C.text, border: `1px solid ${C.border}`, background: C.card, borderRadius: 999, padding: '0 14px', cursor: 'pointer', fontFamily: 'inherit' }}>
           {tr('horsligne.coque.atrancher', { n: atrancher })} · {tr('horsligne.coque.voir')}</button></div> : null}
@@ -35952,7 +35954,7 @@ function AppCoeur() {
   // planche « colis » 4,3 → 5,4 s). Le démarrage reste devant (le squelette), la copie arrive d'un bloc.
   const copieEnRoute = !copieIci && !copieAutreCase && copiesPretes === 0 && instantaneAuMoinsPermis && ECRANS_COPIE.includes(tab)
     && copieAnnoncee(uidInstantane, tab, { largeur: Math.round(window.innerWidth || 0) });
-  const instantaneEcranIci = copieIci ? <VueCopie copie={copieIci} etat={copieEnPanne ? 'pas-a-jour' : 'maj'} onReessayer={() => { try { window.location.reload(); } catch (_) {} }}/>
+  const instantaneEcranIci = copieIci ? <VueCopie copie={copieIci} horsLigne={horsLigne} etat={copieEnPanne ? 'pas-a-jour' : 'maj'} onReessayer={() => { try { window.location.reload(); } catch (_) {} }}/>
     : !instantanePermis || copieEnRoute ? null
     : tab === 'journee' && snapJournee ? <JourneeInstantanee snap={snapJournee} ScreenHead={ScreenHead} Icon={Icon} fmt={REGLES_CARTE.fmt}/>
     // (23 nov., latence-2) Annonces : plus d'instantané à part (il relisait les vignettes de l'écran d'hier, caché et sans
@@ -37425,7 +37427,7 @@ function AppCoeur() {
         {/* (17 nov., lot stock-rangement) Nouveau design : Stock se joint par Annonces → « ⋯ » (comme Annonces), sans la bande Annonces | Stock. */}
         {!ordi && estPaires(tab) && tab!=='annonces' && !(designV2App && tab==='garage') && <SelecteurPaires tab={tab} setTab={setTab} badges={badgesNav} sites={sitesPresents}/>}
         <EcransGardes ecran={tab} cle={(authState.user && authState.user.id) || ''} pret={subPose===tab}>
-        <AttenteEcran key={tab} ecran={tab} memoire={((authState.user && authState.user.id) || '') + ':' + tab} ordi={ordi} attendus={ESSENTIELS_ECRAN[tab] || []} donnees={essentielsCoque} instantane={instantaneEcranIci} garderInstantane={copieEnPanne}>
+        <AttenteEcran key={tab} ecran={tab} memoire={((authState.user && authState.user.id) || '') + ':' + tab} ordi={ordi} attendus={ESSENTIELS_ECRAN[tab] || []} donnees={essentielsCoque} instantane={instantaneEcranIci} garderInstantane={copieEnPanne} plafondInstantaneMs={horsLigne ? PLAFOND_ATTENTE_MS : undefined}>
         {ECRANS_COPIE.includes(tab)&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-copie"><CaptureCopie uid={uidInstantane} ecran={tab}/></GardeEcran>}
         {/* (14 nov., ouverture instantanée) Jamais de capture pendant une panne ou hors ligne : un écran lu à moitié
             (« — » partout) remplacerait le dernier instantané COMPLET (§4.2). */}

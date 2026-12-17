@@ -2050,6 +2050,7 @@ export default {
   "horsligne.coque.attente": { one: "Offline · {n} Aktion ausstehend", other: "Offline · {n} Aktionen ausstehend" },
   "horsligne.coque.vu": "Offline · Stand {heure}",
   "horsligne.badge": "Offline",
+  "horsligne.badge.vuA": "Zuletzt erfasste Daten um {heure}",
   "horsligne.coque.vuInconnu": "Offline · letzter Stand auf diesem Gerät",
   "horsligne.coque.envoi": { one: "{n} Aktion wird gesendet…", other: "{n} Aktionen werden gesendet…" },
   "horsligne.coque.envoyes": "Gesendet ✓",

@@ -242,6 +242,15 @@ async function main() {
 
         // P2 — Annonces hors ligne : ses rangées, lues de l'appareil.
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=annonces' })));
+        // (17 déc., revue — « Vu à 17:14 » à moitié sous les pastilles d'Annonces, 390) Pendant 9 s, à chaque image : la mention de la
+        // copie (`.vrm-ce-mention`) ne recouvre AUCUN texte, bouton, icône ou pastille de l'écran (rectangles comparés).
+        await pg.evaluate(() => { window.__vu = []; const t0 = Date.now(); const dessine = (e) => { const n = e.localName; if (['div', 'span', 'p', 'h1', 'h2', 'h3', 'b', 'small', 'strong'].includes(n)) return [...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim()); return true; };
+          const iv = setInterval(() => { for (const m of document.querySelectorAll('.vrm-ce-mention')) { const a = m.getBoundingClientRect(); if (!a.width || !a.height || getComputedStyle(m).opacity === '0') continue;
+            const zone = m.closest('.vrm-main') || document.body;
+            for (const e of zone.querySelectorAll('button, svg, img, a, input, span, b, small, strong, p, h1, h2, h3, div')) { if (e.closest('.vrm-ce-mention') || !dessine(e)) continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+              let dr = r.right; if (e.childNodes.length === 1 && e.firstChild.nodeType === 3) { try { const rg = document.createRange(); rg.selectNodeContents(e); dr = rg.getBoundingClientRect().right; } catch (_) {} }
+              if (r.left < a.right - 0.5 && dr > a.left + 0.5 && r.top < a.bottom - 0.5 && r.bottom > a.top + 0.5) { const k = (m.textContent || '').slice(0, 20) + '|' + (e.textContent || e.localName).slice(0, 20); if (!window.__vu.some((x) => x.k === k)) window.__vu.push({ k, t: Date.now() - t0, m: [a.x, a.y, a.width, a.height].map(Math.round), e: [r.x, r.y, r.width, r.height].map(Math.round), dans: m.getAttribute('data-copie-mention'), quoi: e.localName + (e.closest('[data-copie-contenu]') ? ' copie' : ' hors-copie') + (e.closest('.vrm-main') ? ' main' : ' hors-main') + (m.parentElement && m.parentElement.className ? ' mpar=' + String(m.parentElement.className).slice(0, 30) : '') }); } } } }, 120);
+          setTimeout(() => clearInterval(iv), 9000); });
         await pg.waitForTimeout(4000);
         await pg.waitForFunction(() => /Asics Gel Kayano banc/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(1500);
@@ -253,8 +262,10 @@ async function main() {
             annonces: ['Asics Gel Kayano banc', 'New Balance 550 banc'].filter((t) => main.innerText.includes(t)).length,
             photos: imgs.length, photosVues: imgs.filter((i) => i.complete && i.naturalWidth > 0).length, pasLu: /pas pu lire tes annonces/.test(main.innerText) };
         });
+        const vuChevauche = await pg.evaluate(() => window.__vu || []).catch(() => []);
         p2.vues = await pg.evaluate(async () => { try { return (await (await caches.open('vrm-hl-vues')).keys()).map((r) => r.url.slice(0, 90)); } catch (e) { return String(e); } }); p2.photosServies = etat.photos || 0;
         await pg.screenshot({ path: path.join(SHOTS, `hlp-3-annonces-hors-ligne-${vp.width}.png`) }).catch(() => {});
+        dit(vuChevauche.length === 0, `${T} P2 « Vu à … » de la copie ne recouvre rien (aucun rectangle commun avec un texte, un bouton, une icône)`, JSON.stringify(vuChevauche.slice(0, 4)));
         dit(p2.ecran === 'annonces' && p2.badge && p2.annonces === 2 && !p2.pasLu, `${T} P2 Annonces hors ligne : les deux annonces, comme en ligne`, JSON.stringify(p2));
         dit(p2.photos > 0 && p2.photosVues === p2.photos, `${T} P2 leurs photos s'affichent sans réseau (gardées par le service worker)`, JSON.stringify(p2));
 
@@ -284,9 +295,19 @@ async function main() {
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })));
         await pg.evaluate(() => window.dispatchEvent(new Event('vrm:sonde-reseau')));
         await pg.waitForFunction(() => document.querySelector('[data-hors-ligne-badge]'), null, { timeout: 20000 }).catch(() => {});
-        await pg.waitForTimeout(1500);
+        // (17 déc., revue) 5 s après le passage hors ligne, Aujourd'hui ne garde AUCUN squelette : chaque lecture rend la copie de
+        // l'appareil, ou « — » là où il n'y en a pas — jamais un chargement sans fin.
+        await pg.waitForTimeout(5000);
+        const os = await pg.evaluate(() => {
+          const vis = (e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.opacity !== '0'; };
+          const main = document.querySelector('.vrm-main') || document.body;
+          const sq = [...main.querySelectorAll('.n-os, .vrm-sq-barre, [data-demarrage-attente], [data-squelette]')].filter(vis);
+          return { n: sq.length, classes: [...new Set(sq.map((e) => String(e.className).slice(0, 40)))].slice(0, 6),
+            attente: [...main.querySelectorAll('[data-attente]')].map((x) => x.getAttribute('data-attente') + ':' + (x.getAttribute('data-attente-manque') || '') + ':' + (x.getAttribute('data-attente-ecran') || '')).slice(0, 6) };
+        }).catch((e) => ({ n: -1, err: String(e) }));
         const p3 = await coque(pg);
         await pg.screenshot({ path: path.join(SHOTS, `hlp-4-connexion-morte-${vp.width}.png`) }).catch(() => {});
+        dit(os.n === 0, `${T} P6 hors ligne depuis 5 s : aucun squelette sur Aujourd'hui (la copie de l'appareil, sinon « — »)`, JSON.stringify(os));
         dit(p3.badge && !p3.carte && !p3.panneTexte && p3.vraiAujourdhui, `${T} P3 connexion morte (onLine vrai) : la sonde bascule hors ligne — badge, vrai écran, aucune carte`, JSON.stringify(p3));
         dit(erreurs.length === 0, `${T} aucune erreur d'app`, erreurs.join(' | '));
         await ctx.close();

@@ -2050,6 +2050,7 @@ export default {
   "horsligne.coque.attente": { one: "Sin conexión · {n} acción pendiente", other: "Sin conexión · {n} acciones pendientes" },
   "horsligne.coque.vu": "Sin conexión · visto a las {heure}",
   "horsligne.badge": "Sin conexión",
+  "horsligne.badge.vuA": "Últimos datos captados a las {heure}",
   "horsligne.coque.vuInconnu": "Sin conexión · último estado guardado en este dispositivo",
   "horsligne.coque.envoi": { one: "Enviando {n} acción…", other: "Enviando {n} acciones…" },
   "horsligne.coque.envoyes": "Enviados ✓",

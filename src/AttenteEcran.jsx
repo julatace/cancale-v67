@@ -38,6 +38,9 @@ import { noterEcranPret } from './lecturesEcran.js';
 export const PLAFOND_ATTENTE_MS = 2500;
 // Avec un instantané à montrer, l'écran vrai attend ses données jusqu'à ce plafond.
 export const PLAFOND_INSTANTANE_MS = 20000;
+// (17 déc., hors-ligne-pareil) HORS LIGNE, rien ne viendra de plus : la coque passe `plafondInstantaneMs = PLAFOND_ATTENTE_MS`,
+// l'écran vrai s'ouvre au plafond court avec la copie de l'appareil (lignes gardées, `memoireLectures`) — jamais 20 s de
+// squelette ou d'instantané figé. Le changement en cours d'attente relance le plafond (dépendance de l'effet).
 // (21 nov., fluidité) Données là, l'écran vrai attend encore que son PREMIER ÉCRAN soit rempli (aucun squelette natif
 // dedans) — au plus ce temps-là, une copie montrée (elle tient la place, rien ne presse), ou un squelette.
 export const PLAFOND_PEINT_COPIE_MS = 6000;
@@ -285,7 +288,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     const t2 = setTimeout(() => setPlafondLong(true), (avecInstantane ? Math.max(plafondMs, plafondInstantaneMs) : plafondMs) + PLAFOND_LECTURE_MS);
     return () => { clearTimeout(t); clearTimeout(t2); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ouvert, avecInstantane]);
+  }, [ouvert, avecInstantane, plafondInstantaneMs]);
   // Au plafond : l'hôte a-t-il quelque chose à montrer ? (sinon ce qui est montré — copie, os — reste, borné)
   React.useEffect(() => {
     if (ouvert || hotePlein || !plafond || !enfants) return undefined;
