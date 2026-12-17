@@ -7,4 +7,5 @@ export default {
   "sts.cv.offresVinted": "Offres : lues sur Vinted seulement.",
   "sts.marqueNonFournie": "Marque non fournie par {sites}",
   "sts.netDeFrais": "{sites} : net de frais",
+  "sts.auMoins": "au moins",
 };

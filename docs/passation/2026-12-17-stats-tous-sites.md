@@ -53,6 +53,12 @@ passaient déjà les quatre sites partout (l'audit le prouve aussi sur `origin/m
   la même lecture que « premier jour ») n'est jamais manquant ; rien su ⇒ « — ».
 - **Carte des chiffres** `enligne` : proposée sur les cinq sélections ; « Tous les sites » = la règle ; un site = sa part.
   Aujourd'hui « En ligne » et l'écoulement 30 j lisent cette case ⇒ le même dénominateur que le numérateur.
+- **Statistiques, tuile « En ligne »** (`src/ecrans/Stats.jsx` `texteEnLigneSites`) : la même règle (elle lisait le
+  dressing Vinted seul) ; site pas lu ⇒ « au moins N ».
+- **Décision « le mieux » (coordinateur, 17 déc.)** : VENDU eBay et Vestiaire reste net des frais du site (comme Vinted,
+  où le vendeur reçoit le prix) ; Argent « Par site » le dit UNE fois sous le groupe (« eBay, Vestiaire : net de frais »).
+  Le REÇU eBay reste daté à la commande payée (règle du 15 déc.). À venir : « argent de N ventes à envoyer » (l'argent
+  des ventes au montant connu) se distingue des colis « À envoyer » (tous les colis, `aExpedier`).
 - **Widget** : `online` = la règle de tous les sites, seulement complet ; un site pas su ⇒ `online: null` + la raison
   (« Leboncoin pas lu »), jamais Vinted seul ; `onlineParSite` publié à côté. Repli sur les e-mails (Vinted seul) ⇒
   `moneyAuMoins: true`, `moneyManque: ['Leboncoin', 'eBay', 'Vestiaire']`.

@@ -254,6 +254,8 @@ async function trous(FP) {
 function widget() {
   console.log('W · le widget');
   const app = lire('src/App.jsx');
+  const sv = lire('src/ecrans/Stats.jsx');
+  dit(/const E = enLigneTousSites\(\{ vinted, pub, sitesRelies: liveStats\.sitesRelies \|\| null \}\);/.test(sv) && /const ELs = texteEnLigneSites\(liveStats, annoncesSitesSv\);/.test(sv), 'Statistiques : la tuile « En ligne » = la règle de tous les sites (plus Vinted seul)');
   dit(/enLigneTousSites\(\{ vinted: base0\.online, pub: annoncesSitesW, sitesRelies: liveStatsVus\.sitesRelies \}\)/.test(app), 'widget : « en ligne » = la règle de tous les sites (src/enLigneSites.js)');
   dit(/if \(E\.valeur != null && !E\.partiel\) base0\.online = E\.valeur;\s*else \{ base0\.online = null;/.test(app), 'widget : un site pas su ⇒ aucun nombre (« — »), jamais Vinted seul');
   const w = lire('api/widget.js');
@@ -304,6 +306,7 @@ function prouver() {
     ['D2 : la fiche oublie Vestiaire', 'src/fichePaire.js', "  const { vinted = [], lbc = [], ebay = [], vc = [] } = rn.ventes || {};", "  const { vinted = [], lbc = [], ebay = [] } = rn.ventes || {}; const vc = [];"],
     ['Argent par site : « net de frais » muet', 'src/natif/ecrans/ArgentParSite.jsx', "filter((k) => k === 'eBay' || k === 'Vestiaire')", "filter(() => false)"],
     ['Ventes : Vestiaire sans marque', 'src/ecrans/Comptabilite.jsx', "marqueDe['vestiaire:' + v.id] = v.marque.trim();", "void 0;"],
+    ['Statistiques : En ligne = Vinted seul', 'src/ecrans/Stats.jsx', '  const ELs = texteEnLigneSites(liveStats, annoncesSitesSv);', '  const ELs = { txt: texteEnLigne(liveStats), n: liveStats && liveStats.online };'],
     ['widget : repli e-mails complet', 'api/widget.js', "moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails'", 'moneyAuMoins: moneyNonComptees > 0'],
   ];
   let rouges = 0;
