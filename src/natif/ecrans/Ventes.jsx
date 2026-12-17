@@ -48,6 +48,7 @@ import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la f
 import { BoutonBlanc, Lab, useGlisseAction, titreTailleColle, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
 import { rondSelection, motChoix } from '../../ventes/choixBordereaux.js';   // (11 déc.) le rond de sélection d'« À envoyer » au téléphone
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
+import RembAchat from '../RembAchat.jsx';   // (16 déc., lot litiges-cout) « 20 € − 5 € remboursés = 15 € »
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
 
 export const joint = (...x) => x.filter(Boolean).join(' · ');
@@ -400,6 +401,7 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
         {/* (25 nov., ventes-rangee) Le prix d'achat qui manque : le champ, ici (il n'est plus posé sur chaque rangée de la liste). */}
         {r.achat && r.achat.saisir && !r.achat.relie && !r.achat.prix ? <Rangee icone={<Icon name="tag" size={22}/>} titre={tr('vt.prixAchatChamp')}
           fin={<GestesAchat a={{ ...r.achat, ouvrir: null, titre: r.achat.titre || r.titre }} Icon={Icon} court/>} attrs={{ 'data-vn-geste': 'prix-achat' }}/> : null}
+        {r.achat && r.achat.remb ? <RembAchat remb={r.achat.remb}/> : null}
         {G.imprimer ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr(G.facture ? 'vn.g.imprimerFacture' : 'vn.g.imprimer')} onClick={(ev) => G.imprimer(ev)} attrs={{ 'data-vn-geste': 'imprimer' }}/> : null}
         {G.recupererEbay ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('eb9.bouton')} onClick={(ev) => G.recupererEbay(ev)} attrs={{ 'data-vn-geste': 'recuperer-ebay' }}/> : null}
         {G.lien ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('vn.g.lien.' + G.lien.sorte)} href={G.lien.url} fin="chevron" attrs={{ 'data-vn-geste': 'lien' }}/> : null}
@@ -556,6 +558,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
         {r.achat && (r.achat.relie === true ? (r.achat.voir || r.achat.ouvrir) : r.achat.ouvrir)
           ? <LigneListe titre={tr(r.achat.relie === true ? 'vl.achat' : 'vl.relierAchat')} valeur={r.achat.relie === true ? (r.achat.prix || tr('vl.reliee')) : null} fin="chevron"
               onClick={r.achat.relie === true ? (r.achat.voir || r.achat.ouvrir) : r.achat.ouvrir} attrs={{ 'data-vn-v4-achat': r.achat.relie === true ? 'relie' : 'arelier' }}/> : null}
+        {r.achat && r.achat.remb ? <RembAchat remb={r.achat.remb}/> : null}
         {/* (11 déc., revue de la fiche Vestiaire) Aucune date limite lue ni estimée : la rangée se tait (jamais « — » seul). */}
         {!route && r.echeance ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.code === 'date' && r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
         {/* (9 déc., lot ebay-heure-delai) eBay : le temps qui reste avant SA date limite lue ; pas lue ⇒ « — ». */}
