@@ -2,7 +2,7 @@
 // L'ASTUCE D'UN GESTE QUI NE SE VOIT PAS (17 déc., accompagnement-app)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (17 déc.) : « que tout soit beaucoup plus accompagné », « pas trop de texte », « pouvoir tout contrôler soi-même ».
-// UNE astuce par écran, pour un geste qu'aucun bouton ne montre (glisser une annonce, appui long sur une vente) :
+// UNE astuce par écran, pour un geste qu'aucun bouton ne montre (glisser une annonce, une vente à envoyer, un colis à retirer) :
 //   · un petit dessin du geste + UNE phrase (≤ 8 mots) + « OK » ;
 //   · montrée UNE fois, pour de bon : vue notée à l'affichage dans les aides du COMPTE (`vrm_aides_accueil.astucesVues`,
 //     synchronisée — jamais revue sur un autre appareil), « OK » la range ;
@@ -11,7 +11,8 @@
 //     pas sue : un vendeur installé n'est jamais interrompu, src/accueilReste/aides.js) ;
 //   · RIEN NE BOUGE : la décision est prise UNE fois, au montage, quand le nuage est déjà lu (sinon rien, jamais une astuce
 //     qui arrive après coup et pousse la liste) ; seul SON « OK » la retire.
-// La règle (quand la montrer) est pure : `astuceAMontrer`, exécutée par scripts/audit-accompagnement-app.cjs.
+// La règle (quand la montrer) : `aideActive`/`astuceVue` exécutées par scripts/audit-accueil-reste.cjs (§U), le rendu par le banc
+// scripts/bancs/accompagnement-app.cjs (§A).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
@@ -31,7 +32,7 @@ export function astuceAMontrer(ecran, { reglage, creeLe, exemple = false, doigt 
 const auDoigt = () => { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (_) { return false; } };
 const nuageLu = () => { try { return globalThis.__vrmNuagePret === true; } catch (_) { return false; } };
 
-// Le dessin du geste : une rangée, et le doigt qui la glisse ou qui appuie (trait fin, couleur du texte).
+// Le dessin du geste : une rangée, et la flèche qui la glisse à gauche (trait fin, couleur du texte).
 function Dessin({ geste }) {
   return (
     <svg width="44" height="32" viewBox="0 0 44 32" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

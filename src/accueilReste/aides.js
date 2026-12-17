@@ -16,7 +16,7 @@
 
 export const CLE_AIDES = 'vrm_aides_accueil';
 // (17 déc., accompagnement-app — Julien : « pouvoir tout contrôler soi-même ») + deux interrupteurs :
-//   · `astuces`     — UNE astuce par écran pour un geste qui ne se voit pas (appui long, le disque « + »), montrée une fois ;
+//   · `astuces`     — UNE astuce par écran pour un geste qui ne se voit pas (glisser une rangée à gauche), montrée une fois ;
 //   · `premiersPas` — la carte « Premiers pas » d'Aujourd'hui (la page reste dans le menu du compte).
 export const AIDES = Object.freeze(['visite', 'glossaire', 'conseil', 'astuces', 'premiersPas']);
 export const JOURS_NEUF = 30;
@@ -62,7 +62,7 @@ export function basculerAide(reglage, aide, allumer) {
   if (allumer) delete off[aide]; else off[aide] = true;
   return { ...r, off };
 }
-// (17 déc.) Une astuce vue (une fois, pour de bon) : `astuces: { [ecran]: iso }`.
+// (17 déc.) Une astuce vue (une fois, pour de bon) : `astucesVues: { [ecran]: iso }`.
 export const astuceVue = (reglage, ecran) => { const o = reglage && typeof reglage === 'object' && reglage.astucesVues && typeof reglage.astucesVues === 'object' ? reglage.astucesVues : {}; return typeof o[ecran] === 'string' && !!o[ecran]; };
 export const noterAstuceVue = (reglage, ecran, at = new Date().toISOString()) => { const r = lireAides(reglage); return { ...r, astucesVues: { ...r.astucesVues, [ecran]: at } }; };
 export const noterVisiteVue = (reglage, ecran, at = new Date().toISOString()) => { const r = lireAides(reglage); return { ...r, vues: { ...r.vues, [ecran]: at } }; };
