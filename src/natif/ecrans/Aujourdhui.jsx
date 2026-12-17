@@ -81,11 +81,15 @@ let LIGNES_V_VUES = null;
 // (9 déc., capture iPhone de Julien : 2 des 4 « Dernières ventes » en carrés gris vides) LA VIGNETTE D'UNE VENTE, v4 : la photo
 // trouvée par identité (Comptabilite.jsx `dernieresJ`) ; sans photo, ou photo qui ne vient pas (cassée, perdue, en attente de
 // l'extension), une vignette sobre : le N° de la paire, sinon l'initiale de sa marque, sinon celle du site — jamais un carré vide.
+const SITE_DE_PLATEFORME = { vinted: 'vinted', ebay: 'ebay', leboncoin: 'leboncoin', vestiaire: 'vestiaire', 'vestiaire collective': 'vestiaire' };
 function VignetteVenteV4({ l, Photo = null }) {
   const [ko, setKo] = React.useState(false);
   React.useEffect(() => { setKo(false); }, [l.photo]);
   const sorte = l.num ? 'num' : l.marque ? 'marque' : 'site';
-  const repli = <span className="n-v4-repli" data-v4-repli={sorte}>{l.num ? 'N° ' + l.num : String(l.marque || l.site || '·').trim().charAt(0).toUpperCase()}</span>;
+  // (17 déc., ebay-seul — un « E » à la place de la photo) Sans N° ni marque, la MARQUE DU SITE (le dessin unique de
+  // src/plateformes/MarqueSite.jsx), jamais l'initiale de son nom.
+  const idSite = SITE_DE_PLATEFORME[String(l.site || '').toLowerCase()] || '';
+  const repli = <span className="n-v4-repli" data-v4-repli={sorte} data-v4-repli-site={sorte === 'site' && idSite ? idSite : undefined}>{l.num ? 'N° ' + l.num : l.marque ? String(l.marque).trim().charAt(0).toUpperCase() : idSite ? <LogoSite site={idSite} taille={24}/> : '·'}</span>;
   if (!l.photo || ko) return repli;
   return Photo
     ? <Photo className="n-vignette" src={l.photo} alt="" loading="lazy" decoding="async" repli={repli} onError={() => setKo(true)}/>
@@ -893,8 +897,16 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     // (9 déc., envois sans impression) Rien à imprimer mais des envois au QR : LE bouton blanc devient « Montrer le QR » (le geste
     // du jour), sans bloc en plus — la maquette v4 reste la même. Des PDF à imprimer : le bouton imprime, les QR restent dans Ventes.
     const qrSeul = !peutImprimer && Array.isArray(envoisQr) && envoisQr.length > 0;
+    // (17 déc., ebay-seul — « Aucun bordereau à imprimer » alors que 2 commandes eBay attendaient) eBay fournit SON étiquette : VRM
+    // n'invente aucune impression (§2.8). Rien à imprimer ici mais des commandes eBay à expédier (les colis d'« À envoyer », la MÊME
+    // règle — `colisEbay`, site 'ebay' — rien de recompté) : LE bouton blanc dit « N commandes à expédier », la marque eBay devant,
+    // et ouvre « À envoyer » où elles sont.
+    const nEbayExp = Array.isArray(colis) ? colis.filter((c) => c && c.site === 'ebay').length : 0;
+    const versEbay = typeof allerBordereaux === 'function' ? allerBordereaux : typeof onColis === 'function' ? onColis : null;
+    const ebayExp = !peutImprimer && !qrSeul && pret && nEbayExp > 0;
+    const sansPm = porteMonnaie === false;   // (17 déc., ebay-seul) aucun Vinted chez ce vendeur : pas de porte-monnaie Vinted
     return (
-      <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v2-affiche': !pret || n == null ? '' : String(n), 'data-v2-attente': pret ? undefined : '1', 'data-v2-cartes': 'chiffres,geste,portemonnaie,ventes' }}>
+      <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v2-affiche': !pret || n == null ? '' : String(n), 'data-v2-attente': pret ? undefined : '1', 'data-v2-cartes': sansPm ? 'chiffres,geste,ventes' : 'chiffres,geste,portemonnaie,ventes' }}>
         <div className="n-v4-journee">
           {coqueOrdi ? <header className="n-tb-tete" data-tb-tete-tablette=""><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1></div>{teteDroite}</header> : null}
           {coqueOrdi ? <PlaceRobot ecran="journee" marge={{ marginLeft: 16, marginRight: 16 }}/> : null}
@@ -915,16 +927,20 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             attrs={{ 'data-v2-geste-jour': 'qr', 'data-v2-qr': String(envoisQr.length), 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': '1', 'aria-label': tr('envoiQr.montrer') + ' · ' + tr('envoiQr.rien', { n: envoisQr.length }) }}>
             {tr('envoiQr.montrer')}
           </BoutonBlanc>
+          : ebayExp ? <BoutonBlanc icone={<LogoSite site="ebay" taille={20}/>} onClick={versEbay}
+            attrs={{ 'data-v2-geste-jour': 'ebay-expedier', 'data-v2-ebay-expedier': String(nEbayExp) }}>
+            {tr('v4.ebayExpedier', { n: nEbayExp })}
+          </BoutonBlanc>
           : <BoutonBlanc icone={<Icon name="printer" size={19}/>} onClick={peutImprimer ? plein.faire : versBordereaux}
             attrs={{ 'data-v2-geste-jour': peutImprimer ? 'imprimer' : rienSu ? 'rien' : versBordereaux ? 'passu' : 'lecture', 'data-v2-principal': peutImprimer ? String(plein.n) : undefined, 'data-v2-principal-exact': peutImprimer ? (plein.exact === false ? '0' : '1') : undefined }}>
             {peutImprimer ? tr('v2.imprimer', { n: plein.n }) : rienSu ? tr('v4.rienImprimer') : tr('v4.imprimer')}
           </BoutonBlanc>}
           </div>
           <div className="n-v4-j-droite">
-          <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
+          {sansPm ? null : <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
             { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
             { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
-          ]}/>
+          ]}/>}
           <Lab>{tr('v2.dv.titre')}</Lab>
           <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>
             {v4.map((l, k) => (

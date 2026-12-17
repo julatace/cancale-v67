@@ -6052,6 +6052,7 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, ...reste }) {
   const S = useSourcesCarte(live);
   const maintenant = Date.now();
   const [objectifMois, poserObjectif, objectifBrut] = useObjectifMois();
+  const profilPm = useProfilVendeur();   // (17 déc., ebay-seul) les sites du vendeur : sans Vinted, pas de porte-monnaie Vinted
   // Le modèle (src/aujourdhui/modele.js, reçu en `Mo`) : chaque valeur est DEMANDÉE à `valeurChiffre`, rien n'est calculé ici.
   const calculer = (Mo) => {
   const M = Mo.chiffresAujourdhui({ valeur: (id, p) => sansCompteSur(valeurChiffre(id, { id, p }, S, SEL_TOUT_V2, REGLES_CARTE, maintenant), S),
@@ -6081,7 +6082,9 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, ...reste }) {
     // pas la carte « Porte-monnaie Vinted » : elle lui demandait d'« ouvrir son porte-monnaie Vinted » (§2.11 : Vinted n'est pas
     // le pivot). `false` = pas de carte (≠ `undefined` en lecture, ≠ `null` pas su).
     const relieV = !!(live && Array.isArray(live.comptesCa) && live.comptesCa.length) || !!(live && Array.isArray(live.walletParCompte) && live.walletParCompte.length);
-    if (!relieV && !plateformesAffichees(load(CLE_PLATEFORMES, null), {}).includes('vinted')) return false;
+    // (17 déc., ebay-seul — « En attente — / Disponible — » chez un vendeur eBay seul) Le profil (`useProfilVendeur` : SES sites
+    // réglés, sinon les sites RELIÉS prouvés — eBay relié, aucun compte Vinted) dit aussi « pas de Vinted » : pas de cases.
+    if (!relieV && (!plateformesAffichees(load(CLE_PLATEFORMES, null), {}).includes('vinted') || (Array.isArray(profilPm.plateformes) && !profilPm.plateformes.includes('vinted')))) return false;
     if (!live) return undefined;
     const pc = Array.isArray(live.walletParCompte) ? live.walletParCompte : null;
     if (!pc || !pc.length) return null;
@@ -26560,7 +26563,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 // vente sur quatre : les MÊMES sources que la liste de Ventes (`photosVenteVintedCandidates` : l'annonce de CETTE
                 // transaction, la transaction rangée, le coffre, la fiche N° — par identité), puis celle publiée par Ventes.
                 let srcV = null; if (o) { try { srcV = photosVenteVintedCandidates(o, an ? [an] : (listings.items || []), item, photosVentesArchivees, photosVentesTransactions, fiche)[0] || null; } catch (_) { srcV = null; } }
-                const photo = (o ? orderPhoto(o) : null) || (o && o.transaction_id != null ? photoVenteParTx.get(String(o.transaction_id)) : null) || srcV
+                // (17 déc., ebay-seul) Une vente eBay : SA commande par son n° (`tx` = orderId, l'identité), sa photo, sinon celle de
+                // SON annonce (legacyItemId, même compte, une seule) — jamais par le titre. Rien ⇒ la marque eBay sur la tuile.
+                const photoEb = x.plateforme === 'eBay' && x.tx ? (() => { try {
+                  const oe = (Array.isArray(ebayCmd) ? ebayCmd : []).find((c) => c && String(c.orderId || '') === String(x.tx)); if (!oe) return null;
+                  const direct = photoCommande(oe); if (direct) return direct;
+                  const id = String(((oe.lineItems || [])[0] || {}).legacyItemId || ''); if (!id) return null;
+                  const memes = (Array.isArray(ebayStock) ? ebayStock : []).filter((a) => a && a.itemId === id && !(oe._compte && a.compte && String(a.compte) !== String(oe._compte)));
+                  return memes.length === 1 ? memes[0].photo || null : null;
+                } catch (_) { return null; } })() : null;
+                const photo = photoEb || (o ? orderPhoto(o) : null) || (o && o.transaction_id != null ? photoVenteParTx.get(String(o.transaction_id)) : null) || srcV
                   || (x.plateforme === 'Vinted' && x.tx ? photoVentePubliee(String(x.tx)) : null) || (an ? orderPhoto(an) : null) || (fiche && fiche.photo) || null;
                 // (9 déc., Aujourd'hui v4 — capture de Julien : deux carrés gris vides) La marque de CETTE vente (sa commande, son annonce,
                 // sa fiche : par identité) : sans photo, la vignette porte le N°, sinon l'initiale de la marque — jamais un carré vide.

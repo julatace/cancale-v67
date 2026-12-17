@@ -64,6 +64,7 @@ export default {
   "v4.ventes": {"one": "{n} Verkauf", "other": "{n} Verkäufe"},
   "v4.imprimer": "Etiketten drucken",
   "v4.rienImprimer": "Kein Etikett zu drucken",
+  "v4.ebayExpedier": {"one": "{n} Bestellung zu versenden", "other": "{n} Bestellungen zu versenden"},
   "v4.courbe": "Verkauft pro Tag, letzte 7 Tage",
   "v4.menu": "Menü",
   "v4.chercher": "Suchen",
