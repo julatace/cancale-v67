@@ -87,7 +87,7 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
   }
   // Le code de l'écran
   const REG = sansCommentaires(fs.readFileSync(path.join(R, 'src/ecrans/Reglages.jsx'), 'utf8'));
-  const jv = (REG.match(/function JournalVrm\(\) \{[\s\S]*?\n\}\n/) || [''])[0];
+  const jv = (REG.match(/function JournalVrm\([^)]*\) \{[\s\S]*?\n\}\n/) || [''])[0];
   const lectures = jv.match(/lireTout\(`[^`]*`/g) || [];
   dit(lectures.length === 2 && lectures.every((q) => !/select=(id,)?data(&|`|,|$)/.test(q) && /select=[a-z]+:data->/.test(q)), 'écran : factures et e-mails lus PROJETÉS (jamais select=data, jamais le PDF)', lectures.join(' | '));
   dit(/email_reception_\*&data->>at=gte\.\$\{encodeURIComponent\(depuisSeptJours\(\)\)\}/.test(jv), 'écran : les e-mails bornés aux 7 derniers jours');
