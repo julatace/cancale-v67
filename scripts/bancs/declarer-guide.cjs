@@ -138,6 +138,8 @@ const lire = (pg) => pg.evaluate(() => {
     // (17 déc., revue du coordinateur) ni « au moins » ni « ≥ » (textContent : même ce qui est replié sous « Pourquoi ? »).
     encaisse: /encaiss/i.test(txt), superieur: /≥|au moins/i.test(g.textContent || ''),
     manqueN: [...g.querySelectorAll('[data-dg-etape="manque"] [data-dg-adater]')].reduce((a, e) => a + Number(e.getAttribute('data-dg-adater')), 0) + [...g.querySelectorAll('[data-dg-etape="manque"] [data-dg-nc-n]')].reduce((a, e) => a + Number(e.getAttribute('data-dg-nc-n')), 0),
+    // les touches du guide (Copier, Ouvrir…, les choix) : un fond calme, AUCUN contour (ni bordure, ni ombre en trait)
+    touchesContour: [...g.querySelectorAll('.n-dg-touche')].filter(vu).filter((b) => { const cs = getComputedStyle(b); return parseFloat(cs.borderTopWidth) > 0 || (cs.boxShadow && cs.boxShadow !== 'none') || /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor); }).map((b) => b.textContent.trim().slice(0, 20)),
     manqueSites: g.querySelectorAll('[data-dg-etape="manque"] [data-dg-paslu]').length,
     valsSites: [...g.querySelectorAll('[data-dg-site] .n-dg-site-val')].filter(vu).map((e) => e.textContent),
     // le logo de chaque site sur sa tuile : contraste couleur du dessin / fond de la tuile (WCAG 1.4.11, ≥ 3:1)
@@ -173,6 +175,7 @@ const lire = (pg) => pg.evaluate(() => {
         if (W >= 760) dit(L.gaucheNav != null && Math.abs(L.gaucheGuide - L.gaucheNav) <= 2, `${tag} : le guide commence dans la colonne des onglets`, { g: L.gaucheGuide, n: L.gaucheNav });
         dit(!L.versement, `${tag} : jamais « versement » (l'argent est REÇU), même sous « Pourquoi ? »`);
         dit(!L.interdites.length, `${tag} : ni orange ni violet`, L.interdites);
+        dit(!L.touchesContour.length, `${tag} : les touches du guide ont un fond calme, sans contour`, L.touchesContour);
         dit(L.pleins <= 1, `${tag} : un seul bouton plein à l'écran`, L.pleins);
         dit(!L.deborde.length, `${tag} : rien ne déborde du guide`, L.deborde);
         dit(!L.doublons.length, `${tag} : aucun ancien bloc URSSAF montré en double`, L.doublons);
