@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'favoris-toujours': {
+    en: ['Favourites always open, even without the extension', 'Read-only; “Retry” says why, once.'],
+    es: ['Favoritos se abre siempre, incluso sin la extensión', 'Solo lectura; «Reintentar» dice por qué, una vez.'],
+    it: ['Preferiti si apre sempre, anche senza l’estensione', 'Sola lettura; «Riprova» dice perché, una volta.'],
+    de: ['Favoriten öffnet immer, auch ohne Erweiterung', 'Nur lesen; „Erneut“ sagt einmal, warum.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],

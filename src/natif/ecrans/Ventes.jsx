@@ -560,7 +560,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
               onClick={r.achat.relie === true ? (r.achat.voir || r.achat.ouvrir) : r.achat.ouvrir} attrs={{ 'data-vn-v4-achat': r.achat.relie === true ? 'relie' : 'arelier' }}/> : null}
         {r.achat && r.achat.remb ? <RembAchat remb={r.achat.remb}/> : null}
         {/* (11 déc., revue de la fiche Vestiaire) Aucune date limite lue ni estimée : la rangée se tait (jamais « — » seul). */}
-        {!route && r.echeance ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
+        {!route && r.echeance ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.code === 'date' && r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
         {/* (9 déc., lot ebay-heure-delai) eBay : le temps qui reste avant SA date limite lue ; pas lue ⇒ « — ». */}
         {!route && r.delai ? <LigneListe titre={tr('ebd.titre')} valeur={r.delai.lu ? r.delai.texte : '—'} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
         <LigneListe titre={tr('ac.filtre.transporteur')} valeur={r.transporteur || '—'} fin="chevron" onClick={ouvrirPlus}/>
@@ -1028,8 +1028,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             {g.exporter ? <LigneListe fin="chevron" icone={<IconeV3 nom="externe" taille={18}/>} titre={tr('v4v.exporter')} onClick={fg(g.exporter)} attrs={{ 'data-vn-v4-exporter': '' }}/> : null}
           </ListeGroupee> : null}
           <ListeGroupee className="n-v4a-liste n-vn-v4-plus" attrs={{ 'data-vn-v3-outils': '', 'data-vn-outils': '' }}>
-            <LigneListe fin="chevron" icone={<IconeV3 nom="loupe" taille={18}/>} titre={tr('v2v.rechercher')} onClick={() => { setFeuilleGestes(false); setCherche(true); }} attrs={{ 'data-vn-v3-chercher': '' }}/>
-            <LigneListe fin="chevron" icone={<IconeV3 nom="retour" taille={18}/>} titre={tr('vv.seg.annulees')} valeur={NL.annulees ? NL.annulees.toLocaleString() : ''} onClick={() => { setFeuilleGestes(false); g.onglet('annulees'); }} attrs={{ 'data-vn-v4-annulees': '' }}/>
+            {/* (12 déc., onglets-justes P20 — « le ⋯ de Ventes redit les boutons de l'écran ») « Rechercher » (la loupe en haut, toujours là) et
+                « Annulées » (sa tuile sur l'écran) ne sont plus redits ici. */}
             {surEnvoyer && filtreSans ? <LigneListe fin="chevron" icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('vt.sansTout')} onClick={() => { setFeuilleGestes(false); setSeulSans(false); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '1' }}/> : null}
             {surEnvoyer && nSansP > 0 && !filtreSans ? <LigneListe fin="chevron" icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('vt.sansCourt', { n: nSansP })}
               onClick={() => { setFeuilleGestes(false); setSeulSans(true); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '0', 'data-vn-sans-plus': '' }}/> : null}
@@ -1038,7 +1038,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             {g.serieRelier ? <LigneListe fin="chevron" icone={<IconeV3 nom="lien" taille={18}/>} titre={tr('la.serie.entree')} valeur={g.serieRelier.n.toLocaleString()} onClick={fg(g.serieRelier.ouvrir)} attrs={{ 'data-vn-serie-relier': String(g.serieRelier.n) }}/> : null}
             {g.bordsFaits ? <LigneListe fin="chevron" icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('vn.o.bordsFaits', { n: g.bordsFaits.n })} valeur={tr(g.bordsFaits.ouvert ? 'vn.o.masquer' : 'vn.o.voir')} onClick={fg(g.bordsFaits.basculer)}
               attrs={{ 'data-bords-faits': String(g.bordsFaits.n), 'data-bords-faits-voir': '', 'aria-expanded': g.bordsFaits.ouvert ? 'true' : 'false' }}/> : null}
-            <LigneListe fin="chevron" icone={<IconeV3 nom="points" taille={18}/>} titre={tr('v4.menu')} onClick={() => { setFeuilleGestes(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-v4-vers-menu': '', 'data-vn-v4-menu': '' }}/>
+            {/* (12 déc., onglets-justes P20) plus de rangée « Menu » : la grille en haut à droite y mène déjà. */}
           </ListeGroupee>
         </Feuille>
         {g.sections ? <Feuille ouverte={feuilleEbay && cssV4} onFermer={() => setFeuilleEbay(false)} titre={Logo && Logo.nom ? Logo.nom('ebay') : 'eBay'} detente="moitie">

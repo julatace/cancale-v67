@@ -64,7 +64,12 @@ const STATS2 = { stock: { enLigne: 142, raisonEnLigne: '', achat: 4380, achatPar
     mois: { n: 30, vitesse: { mediane: 11.5, nDelai: 24, n: 30 }, marge: { pct: 36.9, brut: 187, nCout: 12, n: 30 }, marques: { top: [{ k: 'Nike', n: 12, ca: 512 }, { k: 'Adidas', n: 8, ca: 301 }, { k: 'Asics', n: 4, ca: 1462 }, { k: 'New Balance', n: 3, ca: 141 }, { k: 'Salomon', n: 2, ca: 134 }], sansMarque: 2 } } },
   ecoulement: { pct: 18, ventes: 26, enLigne: 142 }, prevision: { etat: 'ok', centre: 310000, bas: 260000, haut: 360000, cumul: 196800, jours: 18, joursMois: 30, partiel: false },
   dorment: { valeur: 37, partiel: false, raison: '' }, avenir: { valeur: 952, partiel: false, raison: '' } };
-const PLUS = { stats2: STATS2, courbe: { jours: C30 }, comptes: { jour: TABLE(1).slice(0, 2), semaine: TABLE(1), mois: TABLE(3) }, capte: { favoris: null, offres: 4, messages: 7, ventes: 2 },
+// (12 déc., P12) Les fenêtres du graphique (la forme de `courbe.fenetres`, src/aujourdhui/Branche.jsx), inventées : 7 j et 30 j = les
+// sommes des barres ci-dessus, le mois = 968 € (la tuile du mois). Le banc une-frise U3 juge qu'aucun de ces nombres n'est écrit deux fois.
+const somme = (L, k) => L.reduce((t, x) => t + x[k], 0);
+const FEN = (L, brut, ecart) => ({ vendu: somme(L, 'v'), ventes: somme(L, 'n'), brut, brutCouv: '', partiel: false, ecart, prixManquants: 0 });
+const FENETRES = { 7: FEN(C30.slice(-7), 141, -12), 30: FEN(C30, 512, 8), mois: { vendu: 968, ventes: 21, brut: 187, brutCouv: '', partiel: false, ecart: 4, prixManquants: 0 } };
+const PLUS = { stats2: STATS2, courbe: { jours: C30, fenetres: FENETRES, joursMois: 12 }, comptes: { jour: TABLE(1).slice(0, 2), semaine: TABLE(1), mois: TABLE(3) }, capte: { favoris: null, offres: 4, messages: 7, ventes: 2 },
   vrm: [{ cle: 'baisses', n: 3 }, { cle: 'favoris', n: 12 }, { cle: 'offres', n: 1 }], objectif: { etat: 'lu', type: 'ca', cible: 3000, valeur: 1840, pct: 61, partiel: false, atteint: false, jours: 11, enregistrer: () => true, retirer: () => {},
     // (23 nov., lot objectif-mois) ce qui reste : 1 160 €, ≈ 10 ventes moyennes (116 € la vente, 16 ventes du mois inventées).
     reste: 1160, resteAuPlus: false, ventesRestantes: 10, ventesAuPlus: false, sansPrix: 0 } };

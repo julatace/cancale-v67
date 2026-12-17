@@ -423,6 +423,8 @@ export default {
   "v2.stats.beneficeBrut": "Beneficio bruto",
   "v2.stats.ventes": "Ventas",
   "v2.stats.panier": "Precio medio por venta",
+  "v2.stats.parJour": "Por día",
+  "v2.stats.titreFen": "Cifras · {fen}",
   "v2.stats.auMoinsSur": "al menos · compras {c}",
   "v2.stats.aucune": "ninguna venta",
   "v2.stats.pasTout": "no todo leído",
