@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
+  { id: 'achats-comptes-tot', date: '2026-12-17', titre: 'Achats : « Comptes » tout de suite', phrase: 'Le filtre des comptes se touche dès l’ouverture.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., retours-litiges) src/retoursLitigesCas.js, src/natif/ecrans/CasRetours.jsx : un cas par vente, tous sites, « À vérifier » visible
   { id: 'retours-litiges', date: '2026-12-17', titre: 'Retours et litiges : un cas par vente', phrase: 'Le prochain pas, la date limite lue, retour en stock.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay', 'leboncoin', 'vestiaire'] },
   // (16 déc., messages-restes) repris de #2031 : la raison sur la carte d'offre, « Toutes · Non lues » partout.
@@ -71,8 +73,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'interrupteurs-ios', date: '2026-12-17', titre: 'De beaux interrupteurs, les mêmes partout', phrase: 'Le dessin de l’iPhone, qui glisse en douceur.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (16 déc., onboarding) Un nouveau compte : code de l'e-mail tapé faux dit comme tel, Annonces et Messages sans compte ne disent plus « rien ne correspond » ni « eBay : pas pu lire ».
   { id: 'nouveau-compte-propre', date: '2026-12-16', titre: 'Premiers pas plus clairs', phrase: 'Le code de l’e-mail en six cases, validé tout seul.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
-  { id: 'achats-comptes-tot', date: '2026-12-17', titre: 'Achats : « Comptes » tout de suite', phrase: 'Le filtre des comptes se touche dès l’ouverture.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'repub-main-galerie', date: '2026-12-16', titre: 'Photos dans ta galerie, en un toucher', phrase: 'Republier à la main : l’iPhone les enregistre, le suivi dit tout.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   { id: 'messages-offre-raison', date: '2026-12-16', titre: 'L’offre dit pourquoi elle est grisée', phrase: 'Une ligne sur la carte ; filtres « Toutes · Non lues ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
