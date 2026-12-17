@@ -42,6 +42,17 @@
 //        sur Argent (case « Vendu »), Statistiques (tuile « Vendu ») et Comptabilité (CA par période) ; le
 //        BÉNÉFICE sur Statistiques (tuile « Bénéfice », même calcul publié) et Comptabilité, chacun contre l'ATTENDU
 //        calculé ici. Ventes reste le propriétaire : il est ouvert d'abord (il publie).
+//   (17 déc., chiffres-alignes après #2072) LE BÉNÉFICE D'UN MOIS SE COMPTE AU JOUR DU VERSEMENT (décision de Julien du
+//      14 déc., docs/passation/2026-12-14-argent-recu.md, `joursAuVersement`) : les attendus de E se calculent sur les
+//      ventes FINALISÉES VERSÉES ce mois (91001, vendue le mois dernier, versée ce mois, en est ; 91004, sans date de
+//      versement, n'est dans aucun mois). Avant, l'attendu comptait au jour de la vente : « Vinted 2/3 » rougissait sur
+//      le banc, pas sur la règle (Statistiques et Comptabilité disaient la même chose). « Tout connu » pose donc aussi le
+//      prix d'achat de 91001.
+//      Sous `BANC_DESIGN_V2=defaut` (le DOM servi aux vendeurs), Statistiques n'a plus de vitrine « mois » (l'Aperçu est
+//      en 7 · 30 · 90 j, `data-sv-periode="j30"`, aucune tuile) : le VENDU du mois se lit dans le CA mois par mois de
+//      l'Aperçu (`data-sa-mois6`, dernier = mois en cours, centimes) et la COUVERTURE du bénéfice du mois sous sa colonne
+//      (`data-sa-benef-couv`, k/n). Le brut de la tuile n'existe pas dans ce DOM : il n'est jugé que dans l'autre
+//      (sans la variable, comme la CI). Aucun des deux DOM trouvé ⇒ `null` ⇒ rouge (jamais un vert sans lecture).
 const path=require('path');
 let chromium;
 try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
@@ -86,6 +97,8 @@ rows.push({ id:'ebay_orders', data:{ orders:[] } });
 // Attendus calculés ICI, jamais lus dans l'app.
 const memeMois=(d)=>d.getFullYear()===maintenant.getFullYear()&&d.getMonth()===maintenant.getMonth();
 const cents=(x)=>Math.round(x*100);
+// (17 déc., #2072) Le bénéfice d'un mois : les ventes FINALISÉES dont le VERSEMENT tombe ce mois (`joursAuVersement`).
+const verseesCeMois=()=>VENTES.filter(v=>/finalis/i.test(v[3])&&v[5]&&memeMois(v[5]));
 const venduMois=cents(VENTES.filter(v=>!/annul/i.test(v[3])&&memeMois(v[4])).reduce((s,v)=>s+v[2],0));
 const recuMois=cents(VENTES.filter(v=>v[5]&&memeMois(v[5])).reduce((s,v)=>s+v[2],0));
 
@@ -169,10 +182,25 @@ const publier=async(pg)=>{
 const allerDeclarer=async(pg)=>{ await allerSegment(pg,'declarer',{attendre:25000}).catch(()=>{}); await pg.waitForSelector('[data-echeance-ca]',{state:'attached',timeout:20000}).catch(()=>{}); await pg.waitForTimeout(800); };
 // Statistiques (v4) : la vitrine du MOIS, ses tuiles lues sur leurs data-* (jamais un libellé).
 const allerStatsMois=async(pg)=>{
-  await aller(pg,'dashboard','[data-sv-tuile]',1000);
+  await aller(pg,'dashboard','[data-sv-tuile], [data-sa-bloc="mois"]',1000);
+  const apercu=await pg.evaluate(()=>!document.querySelector('[data-sv-tuile]') && !!document.querySelector('[data-sa-bloc]'));
+  if(apercu){   // (17 déc.) DOM d'aujourd'hui : l'Aperçu (CA et bénéfice mois par mois), plus aucune tuile.
+    await pg.waitForFunction(()=>{ const m=document.querySelector('[data-sa-bloc="mois"]'); return m && m.getAttribute('aria-busy')!=='true' && (m.getAttribute('data-sa-mois6')||'').split(',').pop()!==''; },null,{timeout:25000}).catch(()=>{});
+    return;
+  }
   await pg.waitForFunction(()=>{ const v=document.querySelector('.vrm-stats-vitrine'); return !!v && v.getAttribute('data-sv-periode')==='mois'; },null,{timeout:8000}).catch(()=>{});
   await pg.waitForFunction(()=>{ const e=document.querySelector('[data-sv-tuile="vendu"]'); return e&&e.getAttribute('data-sv-etat')!=='encours'; },null,{timeout:25000}).catch(()=>{});
 };
+// Le VENDU du mois sur Statistiques (centimes), dans l'un ou l'autre DOM ; aucun ⇒ null.
+const lireStatsVenduMois=(pg)=>pg.evaluate(()=>{
+  const v=document.querySelector('.vrm-stats-vitrine'); const e=document.querySelector('[data-sv-tuile="vendu"]');
+  if(e&&v) return v.getAttribute('data-sv-periode')==='mois'&&e.getAttribute('data-sv-eur')?Number(e.getAttribute('data-sv-eur')):null;
+  const m=document.querySelector('[data-sa-bloc="mois"]'); if(!m) return null;
+  const d=new Date(); const ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  const vus=(m.getAttribute('data-sa-mois-vus')||'').split(','); const six=(m.getAttribute('data-sa-mois6')||'').split(',');
+  const dernier=six[six.length-1];
+  return vus[vus.length-1]===ym && dernier!=='' && dernier!=null ? Number(dernier) : null;
+});
 const lireEcheance=(pg)=>pg.evaluate(()=>{
   const e=document.querySelector('[data-echeance-ca]');
   if(e) return { attr:true, ca:e.getAttribute('data-echeance-ca'), apayer:(document.querySelector('[data-echeance-apayer]')||{getAttribute:()=>null}).getAttribute('data-echeance-apayer'), de:e.getAttribute('data-echeance-de'), a:e.getAttribute('data-echeance-a') };
@@ -240,7 +268,7 @@ const lireEcheance=(pg)=>pg.evaluate(()=>{
       dit(!!carte && !/\bsur \d+ vendue/.test(carte.sous),'les finalisées (au versement) ne sont pas écrites « sur N vendues ce mois-ci »',JSON.stringify(carte));
       // (12 déc., v4) Statistiques : la tuile « Vendu » de la vitrine du mois (`data-sv-eur`, centimes).
       await allerStatsMois(pg);
-      const dashMois=await pg.evaluate(()=>{ const v=document.querySelector('.vrm-stats-vitrine'); const e=document.querySelector('[data-sv-tuile="vendu"]'); return e&&v&&v.getAttribute('data-sv-periode')==='mois'&&e.getAttribute('data-sv-eur')?Number(e.getAttribute('data-sv-eur')):null; });
+      const dashMois=await lireStatsVenduMois(pg);
       // (2 nov., 22 h) « Vendu en … », « Reçu » et « CA de l'année » ne sont plus sur Ma journée — retiré à la demande de Julien, 2 nov. 22 h (maquette FusionJournee).
       // Le VENDU du mois est jugé sur la carte du mois de Ventes (même règle, `bilanVentes`).
       // (12 déc., v4) L'écran Ventes n'a plus de carte du mois : le VENDU d'Argent (case « Vendu », la même règle que
@@ -315,8 +343,18 @@ const lireEcheance=(pg)=>pg.evaluate(()=>{
       await aller(pg,'cat_ventes',null,600);
       await pg.waitForFunction(()=>{ try{ return !!JSON.parse(localStorage.getItem('vrm_benefice_jours')||'null'); }catch(_){ return false; } },null,{timeout:attendre}).catch(()=>{});
       await allerStatsMois(pg);
-      await pg.waitForFunction(()=>{ const e=document.querySelector('[data-sv-tuile="benefice"]'); return e&&e.getAttribute('data-sv-etat')!=='encours'; },null,{timeout:Math.max(6000,attendre)}).catch(()=>{});
-      return pg.evaluate(()=>{ const v=document.querySelector('.vrm-stats-vitrine'); const e=document.querySelector('[data-sv-tuile="benefice"]'); if(!e||!v||v.getAttribute('data-sv-periode')!=='mois') return null;
+      await pg.waitForFunction(()=>{ const e=document.querySelector('[data-sv-tuile="benefice"]'); if(!e&&document.querySelector('[data-sa-bloc]')) return true; return e&&e.getAttribute('data-sv-etat')!=='encours'; },null,{timeout:Math.max(6000,attendre)}).catch(()=>{});
+      return pg.evaluate(()=>{
+        // (17 déc.) DOM d'aujourd'hui (Aperçu) : la couverture du mois en cours sous sa colonne de « Bénéfice ». Pas de tuile brute :
+        // `apercu:true`, brut/net non lus (null), jugés seulement dans l'autre DOM.
+        if(!document.querySelector('[data-sv-tuile]') && document.querySelector('[data-sa-bloc]')){
+          const d=new Date(); const ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+          const blocB=document.querySelector('[data-sa-bloc="benefice"]'); if(!blocB) return { apercu:true, etat:'absent', n:null, ncout:null, brut:null, net:null, pourquoi:null };
+          const col=blocB.querySelector(`[data-sg-mois="${ym}"]`); const couv=col?(col.querySelector('[data-sa-benef-couv]')||(col.parentElement&&col.parentElement.querySelector('[data-sa-benef-couv]'))):null;
+          const kn=couv?/^(\d+)\/(\d+)$/.exec(couv.getAttribute('data-sa-benef-couv')||''):null;
+          return { apercu:true, etat:kn?'lu':'pasSu', n:kn?kn[2]:null, ncout:kn?kn[1]:null, brut:null, net:null, pourquoi:null };
+        }
+        const v=document.querySelector('.vrm-stats-vitrine'); const e=document.querySelector('[data-sv-tuile="benefice"]'); if(!e||!v||v.getAttribute('data-sv-periode')!=='mois') return null;
         const eu=(c)=>(c==null||c==='')?'':String(Math.round(Number(c))/100);
         return { etat:e.getAttribute('data-sv-etat'), n:e.getAttribute('data-sv-n'), ncout:e.getAttribute('data-sv-ncout'), brut:eu(e.getAttribute('data-sv-brut')), net:eu(e.getAttribute('data-benef-valeur')), pourquoi:e.getAttribute('data-benef-pourquoi') }; });
     };
@@ -332,29 +370,31 @@ const lireEcheance=(pg)=>pg.evaluate(()=>{
       const v=await lireVentesBenef(pg);
       const c=await lireComptaBenef(pg);
       console.log(`   rendu : Ventes ${JSON.stringify(v)} · Compta ${JSON.stringify(c)}`);
-      const fin=VENTES.filter(x=>/finalis/i.test(x[3])&&memeMois(x[4]));
+      const fin=verseesCeMois();
       const conn=fin.filter(x=>OV1[x[1]]);
       const brutAtt=conn.reduce((s,x)=>s+cents(x[2])-cents(OV1[x[1]].buyPrice),0)/100;
       const netAtt=conn.reduce((s,x)=>s+cents(x[2])-cents(OV1[x[1]].buyPrice)-cents(OV1[x[1]].fees||0),0)/100;
-      dit(!!v && Number(v.ncout)===conn.length && Number(v.n)===fin.length && Math.abs(Number(v.brut)-brutAtt)<0.005,'Statistiques (ce mois) : brut sur les ventes au prix connu = attendu',`${v&&v.brut} (${v&&v.ncout}/${v&&v.n}) · attendu ${brutAtt} (${conn.length}/${fin.length})`);
+      dit(!!v && Number(v.ncout)===conn.length && Number(v.n)===fin.length && (v.apercu || Math.abs(Number(v.brut)-brutAtt)<0.005),v&&v.apercu?'Statistiques (Aperçu, mois en cours) : couverture du bénéfice = attendu (ventes versées ce mois)':'Statistiques (ce mois) : brut sur les ventes au prix connu = attendu',`${v&&v.brut} (${v&&v.ncout}/${v&&v.n}) · attendu ${brutAtt} (${conn.length}/${fin.length})`);
+      dit(Math.abs(Number(c.brut)-brutAtt)<0.005 && Number(c.ncout)===conn.length && Number(c.n)===fin.length,'Comptabilité (mois) : brut et couverture = attendu, au jour du versement',`${c.brut} (${c.ncout}/${c.n}) · attendu ${brutAtt} (${conn.length}/${fin.length})`);
       dit(c.etat==='lu' && c.periode==='mois','Comptabilité lit le bénéfice publié par Ventes (mois)',JSON.stringify({etat:c.etat,periode:c.periode}));
-      dit(!!v && c.brut!=null && Number(c.brut)===Number(v.brut) && c.net===v.net,'le BRUT et le NET final de Comptabilité = ceux de Statistiques',`Compta ${c.brut} / ${c.net} · Stats ${v&&v.brut} / ${v&&v.net}`);
+      if(!(v&&v.apercu)) dit(!!v && c.brut!=null && Number(c.brut)===Number(v.brut) && c.net===v.net,'le BRUT et le NET final de Comptabilité = ceux de Statistiques',`Compta ${c.brut} / ${c.net} · Stats ${v&&v.brut} / ${v&&v.net}`);
       dit(!!v && c.n===v.n && c.ncout===v.ncout,'et la même couverture (prix d’achat connus pour X ventes sur Y)',`${c.ncout}/${c.n}`);
       dit(c['ventes-net']!=null && Math.abs(Number(c['ventes-net'])-netAtt)<0.005,'NET des ventes = attendu (brut − frais des mêmes ventes)',`${c['ventes-net']} · attendu ${netAtt}`);
-      dit(c.net==='' && c.raison==='achats' && !!v && v.net==='' && v.pourquoi==='achats','un prix d’achat manque ⇒ net final « — », raison « achats » (Comptabilité et Statistiques)',`${c.net} · ${c.raison} · Stats ${v&&v.net} · ${v&&v.pourquoi}`);
+      dit(c.net==='' && c.raison==='achats' && !!v && (v.apercu ? Number(v.ncout)<Number(v.n) : (v.net==='' && v.pourquoi==='achats')),'un prix d’achat manque ⇒ net final « — », raison « achats » (Comptabilité et Statistiques)',`${c.net} · ${c.raison} · Stats ${v&&v.net} · ${v&&v.pourquoi} (${v&&v.ncout}/${v&&v.n})`);
       dit(await pg.locator('[data-benef-porte]').count()>0,'et la porte « Compléter les prix d’achat » est là');
       dit(!c.phrase,'la phrase « pas encore ton bénéfice net » a disparu');
       dit(errs.length===0,'aucune erreur d’app',errs.join(' | ').slice(0,160));
       await ctx.close();
     });
     await essaie('E2',async()=>{
-      const OV2={ ...OV1, '91004':{ buyPrice:'30' } };
+      const OV2={ ...OV1, '91001':{ buyPrice:'22' }, '91004':{ buyPrice:'30' } };   // (17 déc.) 91001 est versée ce mois : son prix compte
       const { ctx, pg, errs }=await page(b,{ main:{ vinted_sale_overrides:OV2 } });
       await publier(pg);
       const v=await lireVentesBenef(pg);
       const c=await lireComptaBenef(pg);
       console.log(`   rendu : Ventes ${JSON.stringify(v)} · Compta ${JSON.stringify(c)}`);
-      dit(!!v && c.brut!=null && Number(c.brut)===Number(v.brut) && !!c.net && Number(c.net)===Number(v.net) && c.n===v.n && c.ncout===c.n && v.ncout===v.n,'tout est connu : Comptabilité = Statistiques (brut, net final), couverture complète',`Compta ${c.brut} / ${c.net} · Stats ${v&&v.brut} / ${v&&v.net}`);
+      const fin2=verseesCeMois(), brut2=fin2.reduce((t,x)=>t+cents(x[2])-cents(OV2[x[1]].buyPrice),0)/100;
+      dit(!!v && c.brut!=null && (v.apercu || (Number(c.brut)===Number(v.brut) && Number(c.net)===Number(v.net))) && !!c.net && c.n===v.n && c.ncout===c.n && v.ncout===v.n && Number(c.n)===fin2.length && Math.abs(Number(c.brut)-brut2)<0.005,'tout est connu : Comptabilité = Statistiques (brut, net final), couverture complète',`Compta ${c.brut} / ${c.net} (${c.ncout}/${c.n}) · Stats ${v&&v.brut} / ${v&&v.net} (${v&&v.ncout}/${v&&v.n}) · attendu ${brut2} (${fin2.length}/${fin2.length})`);
       if(process.env.BANC_CAPTURE){ for(const w of [1512,390]){ await pg.setViewportSize({width:w,height:950}); await pg.waitForTimeout(300); await pg.locator('[data-benef-etat]').screenshot({path:path.join(process.env.BANC_CAPTURE,`benefice-${w}.png`)}); } }
       const netCalc=Math.round((Number(c['ventes-net'])-Number(c.charges)-Number(c.cotis))*100)/100;
       dit(!!c.net && !!c.cotis && Math.abs(Number(c.net)-netCalc)<0.005,'NET final = net des ventes − charges − cotisations (au centime)',`${c.net} · ${netCalc}`);
@@ -362,13 +402,13 @@ const lireEcheance=(pg)=>pg.evaluate(()=>{
       await ctx.close();
     });
     // ── E3-E5 : Leboncoin et eBay reliés PAR IDENTITÉ (19 oct., suite) ──
-    const OV3={ ...OV1, '91004':{ buyPrice:'30' } };
+    const OV3={ ...OV1, '91001':{ buyPrice:'22' }, '91004':{ buyPrice:'30' } };
     const FICHES={ ann7:{ numero:'7', buyPrice:'25', title:'Samba inventée' }, ann12:{ numero:'12', buyPrice:'30', title:'Air Max inventée' }, ann9:{ numero:'9', buyPrice:'18', title:'XT-6 inventée' } };
     const venteLbc={ txId:'L1', itemId:'501', isSeller:true, price:6000, stepStatus:'done', dateVente:iso(ceMois(1,14)), title:'Samba inventée' };
     const cmdEbay=(orderId,sku,titre,frais)=>({ orderId, orderPaymentStatus:'PAID', creationDate:iso(ceMois(1,15)), pricingSummary:{ total:{ value:'86.50', currency:'EUR' } }, paymentSummary:{ totalDueSeller:{ value:'80.00', currency:'EUR' } }, lineItems:[{ sku, legacyItemId:'9'+orderId.replace(/\D/g,''), title:titre }], ...(frais!=null?{ totalMarketplaceFee:{ value:String(frais), currency:'EUR' } }:{}) });
     const lignesE=(cmds)=>({ lbc_ventes:{ ventes:{ L1:venteLbc } }, lbc_listings:{ items:{ '501':{ id:'501', subject:'Samba inventée', customRef:'VRM-7' } } }, ebay_orders:{ orders:cmds } });
-    const vintedBrut=VENTES.filter(x=>/finalis/i.test(x[3])&&memeMois(x[4])).reduce((t,x)=>t+cents(x[2])-cents(OV3[x[1]].buyPrice),0);
-    const vintedFrais=VENTES.filter(x=>/finalis/i.test(x[3])&&memeMois(x[4])).reduce((t,x)=>t+cents(OV3[x[1]].fees||0),0);
+    const vintedBrut=verseesCeMois().reduce((t,x)=>t+cents(x[2])-cents(OV3[x[1]].buyPrice),0);
+    const vintedFrais=verseesCeMois().reduce((t,x)=>t+cents(OV3[x[1]].fees||0),0);
     await essaie('E3',async()=>{
       const { ctx, pg, errs }=await page(b,{ main:{ vinted_sale_overrides:OV3, vinted_annonce_numeros:FICHES }, lignes:lignesE([cmdEbay('E1','VRM-12','Air Max inventée',9.6)]) });
       await publier(pg);
@@ -378,9 +418,9 @@ const lireEcheance=(pg)=>pg.evaluate(()=>{
       // (20 oct.) eBay compte l'argent REÇU : 80 dû − 9,60 de frais (le port de l'acheteur, 6,50, n'est pas compté).
       const brutAtt=(vintedBrut+cents(60)-cents(25)+cents(80)-cents(9.6)-cents(30))/100;
       const netAtt=(vintedBrut-vintedFrais+cents(60)-cents(25)+cents(80)-cents(9.6)-cents(30))/100;
-      dit(!!v && Math.abs(Number(v.brut)-brutAtt)<0.005 && Number(v.n)===5 && Number(v.ncout)===5,'Statistiques : la vente Leboncoin (réf VRM-7) et la commande eBay (SKU VRM-12) entrent dans le bénéfice, au prix d’achat de LEUR fiche',`${v&&v.brut} (${v&&v.ncout}/${v&&v.n}) · attendu ${brutAtt} (5/5)`);
+      dit(!!v && (v.apercu || Math.abs(Number(v.brut)-brutAtt)<0.005) && Math.abs(Number(c.brut)-brutAtt)<0.005 && Number(v.n)===5 && Number(v.ncout)===5,'Statistiques : la vente Leboncoin (réf VRM-7) et la commande eBay (SKU VRM-12) entrent dans le bénéfice, au prix d’achat de LEUR fiche',`Stats ${v&&v.brut} (${v&&v.ncout}/${v&&v.n}) · Compta ${c.brut} · attendu ${brutAtt} (5/5)`);
       dit(c['ventes-net']!=null && Math.abs(Number(c['ventes-net'])-netAtt)<0.005,'Comptabilité : le net des ventes ne retire pas une seconde fois les frais eBay (déjà retirés de l’argent reçu)',`${c['ventes-net']} · attendu ${netAtt}`);
-      dit(!!v && Number(c.brut)===Number(v.brut) && c.net===v.net && c.n===v.n && c.ncout===v.ncout,'Comptabilité = Statistiques (brut, net final, couverture)',`Compta ${c.brut} / ${c.net} (${c.ncout}/${c.n}) · Stats ${v&&v.brut} / ${v&&v.net} (${v&&v.ncout}/${v&&v.n})`);
+      dit(!!v && (v.apercu || (Number(c.brut)===Number(v.brut) && c.net===v.net)) && c.n===v.n && c.ncout===v.ncout,v&&v.apercu?'Comptabilité = Statistiques (couverture ; le brut n’a pas de tuile dans l’Aperçu)':'Comptabilité = Statistiques (brut, net final, couverture)',`Compta ${c.brut} / ${c.net} (${c.ncout}/${c.n}) · Stats ${v&&v.brut} / ${v&&v.net} (${v&&v.ncout}/${v&&v.n})`);
       dit(/Leboncoin 1\/1/.test(c.couverture||'') && /eBay 1\/1/.test(c.couverture||'') && c.plateformes==='toutes','la couverture se dit par plateforme dans Comptabilité',`${c.couverture} · ${c.plateformes}`);
       const txt=await pg.evaluate(()=>{ const e=document.querySelector('[data-benef-etat]'); return e?e.innerText:''; });
       dit(!/Leboncoin et eBay n.ont pas de prix d.achat reliés/.test(txt),'la phrase « Leboncoin et eBay n’ont pas de prix d’achat reliés » a disparu');
@@ -403,7 +443,8 @@ const lireEcheance=(pg)=>pg.evaluate(()=>{
       const { ctx, pg, errs }=await page(b,{ main:{ vinted_sale_overrides:OV3, vinted_annonce_numeros:FICHES }, lignes:lignesE([]), ebayKO:true });
       const v=await lireVentesBenef(pg,6000);
       const pub=await pg.evaluate(()=>localStorage.getItem('vrm_benefice_jours'));
-      dit(!!v && v.net==='' && v.brut==='' && v.pourquoi==='publication','eBay illisible : aucun bénéfice partiel affiché (Statistiques dit « — », rien de publié)',JSON.stringify(v));
+      // (17 déc.) Aperçu : aucune colonne « Bénéfice » du mois en cours (graphe absent ou mois sans couverture) = rien de partiel montré.
+      dit(!!v && (v.apercu ? (v.etat==='absent'||v.etat==='pasSu') : (v.net==='' && v.brut==='' && v.pourquoi==='publication')),'eBay illisible : aucun bénéfice partiel affiché (Statistiques dit « — », rien de publié)',JSON.stringify(v));
       dit(pub==null,'et ne publie AUCUN bénéfice partiel pour Comptabilité',String(pub).slice(0,80));
       dit(errs.length===0,'aucune erreur d’app',errs.join(' | ').slice(0,160));
       await ctx.close();
