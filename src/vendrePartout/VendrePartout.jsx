@@ -115,8 +115,11 @@ export default function VendrePartout({ M, source, sur = {}, ebayBrouillon = nul
             const r = issue && issue[site];
             return (
               <Rangee key={site} titre={NOMS[site]} icone={<LogoSite site={site} taille={22}/>}
-                sousTitre={r ? tr(r.cle) : ditPorte || (peut && m === 'plustard' ? tr('vp.plusTard', { site: NOMS[site] }) : '')}
-                valeur={phraseSite(e)} valeurForte={!!(e && e.etat === 'manque')}
+                // (17 déc.) « Il manque : … » en SOUS-TITRE (toute la largeur) : à droite, à 390 px, il était coupé (« la catég… »). Après
+                // « Publier », l'issue seule, en sous-titre ; plus d'état à droite (« Prête » d'un site déjà parti se contredisait).
+                sousTitre={r ? tr(r.cle) : e && e.etat === 'manque' ? phraseSite(e) : ditPorte || (peut && m === 'plustard' ? tr('vp.plusTard', { site: NOMS[site] }) : '')}
+                sousLignes={2}
+                valeur={r || (e && e.etat === 'manque') ? '' : phraseSite(e)}
                 onClick={e && (e.etat === 'deja' || e.etat === 'en-file') ? null : () => setOuvert(site)}
                 interrupteur={e && e.etat !== 'deja' && e.etat !== 'en-file' && !issue ? { actif: coche, libelle: tr('vp.cocher', { site: NOMS[site] }),
                   onChange: (on) => setCoches((l) => (on ? [...new Set([...l, site])] : l.filter((x) => x !== site))), attrs: { 'data-vp-coche': site } } : null}

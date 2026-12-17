@@ -112,6 +112,9 @@ const CIBLES = () => { const out = []; const box = document.querySelector('[data
   return out; };
 const DEBORD = () => Math.max(document.scrollingElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('[role="dialog"]')].map((f) => f.scrollWidth - f.clientWidth),
   ...[...document.querySelectorAll('[data-vp-site]')].map((r) => { const rb = r.getBoundingClientRect(); return Math.max(0, ...[...r.querySelectorAll('*')].map((c) => c.getBoundingClientRect().right - rb.right)); }));
+// (17 déc.) Le texte COUPÉ d'une rangée de site (« Il manque : la catég… ») : un élément de texte (feuille de l'arbre DOM) plus large que sa boîte.
+const COUPES = () => [...document.querySelectorAll('[data-vp-site]')].flatMap((r) => [...r.querySelectorAll('span, div, p')].filter((x) => !x.children.length && x.textContent.trim() && x.scrollWidth > x.clientWidth + 1)
+  .map((x) => r.getAttribute('data-vp-site') + ': ' + x.textContent.trim()));
 const ETAT = () => {
   const sites = Object.fromEntries([...document.querySelectorAll('[data-vp-site]')].map((e) => [e.getAttribute('data-vp-site'), { etat: e.getAttribute('data-vp-etat'), manque: e.getAttribute('data-vp-manque'), mode: e.getAttribute('data-vp-mode'),
     issue: e.getAttribute('data-vp-issue'), coche: !!e.querySelector('[role="switch"]:checked'), inter: !!e.querySelector('[role="switch"]'), texte: e.textContent.replace(/\s+/g, ' ').trim() }]));
@@ -146,7 +149,7 @@ async function passe(nav, faitsBase, { largeur, hauteur, tactile, theme }, { cou
     await page.waitForSelector('[data-banc-pret]', { timeout: 15000 });
     await page.waitForSelector('[data-vp-feuille]', { timeout: 15000 });
   };
-  const visuel = async (quoi) => { const c = await lire(page, CIBLES), d = await lire(page, DEBORD); dit(!c.length, `${nom} ${quoi} : cibles ≥ 44`, c); dit(d <= 1, `${nom} ${quoi} : aucun débordement`, d); };
+  const visuel = async (quoi) => { const c = await lire(page, CIBLES), d = await lire(page, DEBORD), k = await lire(page, COUPES); dit(!c.length, `${nom} ${quoi} : cibles ≥ 44`, c); dit(d <= 1, `${nom} ${quoi} : aucun débordement`, d); dit(!k.length, `${nom} ${quoi} : aucun texte de site coupé (le nom, « Il manque : … », l'issue)`, k); };
   const dans = (feuille, s) => toucher(page, tactile, `[data-fs-feuille="${feuille}"] ${s}`);
   try {
     // Les faits sont posés AVANT le montage (addInitScript lit window.__faits par sessionStorage) : on les passe par l'URL de la page.
