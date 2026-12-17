@@ -124,7 +124,7 @@ const LIGNES_VC = () => [
   { id: 'main', data: { vrm_bienvenue_vue: { at: iso(now) }, vrm_visite_vue: { at: iso(now) } } },
   { id: 'vc_session', data: { id: VCC, at: iso(now - H), comptes: { [VCC]: iso(now - H) } } },
   { id: 'vc_listings', data: { capturedAt: iso(now - H), complet: true, total: 3, liens: {}, items: Object.fromEntries(ANNONCES.slice(0, 3).map((a, i) => [String(72000100 + i), { titre: a.title, prix: { valeur: Number(a.price), devise: 'EUR', cle: 'price' }, statut: 'ON_SALE', compte: VCC, vuAt: iso(now - H), misEnLigne: a.depuis, photo: '', favoris: i, ref: '' }])) } },
-  { id: 'vc_ventes', data: { lectures: { ventes: { at: iso(now - H), complet: true } }, ventes: Object.fromEntries(VENDUS.slice(0, 3).map((t, k) => ['VV' + k, { productId: String(72000200 + k), etat: k ? 'COMPLETED' : 'IN_PROGRESS', date: iso(now - (k * 3 + 1) * J), prixVente: { valeur: 90 + k * 20, devise: 'EUR', cle: 'sellerPrice' }, compte: VCC, titre: t, vuAt: iso(now - H) }])) } },
+  { id: 'vc_ventes', data: { lectures: { ventes: { at: iso(now - H), complet: true } }, ventes: Object.fromEntries(VENDUS.slice(0, 3).map((t, k) => ['VV' + k, { productId: String(72000200 + k), etat: k ? 'COMPLETED' : 'IN_PROGRESS', date: iso(now - (k * 3 + 1) * J), prixVente: { valeur: 90 + k * 20, devise: 'EUR', cle: 'sellerPrice' }, montant: { valeur: 76 + k * 17, devise: 'EUR', cle: 'sellerEarning' }, compte: VCC, titre: t, vuAt: iso(now - H) }])) } },
 ];
 const LIGNES = () => SITE === 'leboncoin' ? LIGNES_LBC() : SITE === 'vestiaire' ? LIGNES_VC() : LIGNES_EBAY();
 const LIGNES_EBAY = () => [
