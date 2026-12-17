@@ -62,3 +62,14 @@
 :root:root body .n-menu-v4 .n-interrupteur:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
 
 }
+
+/* (17 déc., places-fixes — revue UX n° 29 : « Extension » seule sur la 2e ligne d'« Outils ») Plus de tuile orpheline : la grille compte
+   six colonnes, une tuile en prend deux ; une dernière ligne de DEUX tuiles les partage moitié-moitié, une tuile SEULE prend la ligne.
+   Chaque ligne est pleine, quel que soit le nombre de tuiles (3, 4, 5, 7…). */
+@layer vrm-v3 {
+  :root:root:root body .n-menu-v4 .n-grille-menu-tuiles { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  :root:root:root body .n-menu-v4 .n-grille-menu-tuiles > * { grid-column: span 2 !important; }
+  :root:root:root body .n-menu-v4 .n-grille-menu-tuiles > :last-child:nth-child(3n + 1) { grid-column: 1 / -1 !important; }
+  :root:root:root body .n-menu-v4 .n-grille-menu-tuiles > :last-child:nth-child(3n + 2),
+  :root:root:root body .n-menu-v4 .n-grille-menu-tuiles > :nth-last-child(2):nth-child(3n + 1) { grid-column: span 3 !important; }
+}
