@@ -159,7 +159,7 @@ import { useExemplesVendeur, vendActuel } from '../App.jsx';   // (11 nov., lot 
 import {FAMILLES as FAMILLES_NOTIF,familleActive as familleNotifActive,reglageCalme,heureValide,reglageSoir,HEURES_SOIR,resumeSoirActif,reglageJours,JOURS_SEMAINE,jourCalme,CAPTE_TYPES,capteActif} from '../../api/_lib/notif-textes.js';
 import {reglageSeuilAvis,SEUILS_AVIS,SEUIL_AVIS_DEFAUT,avisTousAllume} from '../avisNegatif.js';   // (11 nov.) le seuil « avis négatif » (push_prefs.avisSeuil)
 import { useOrdreSites, poserOrdreSites, SITES_ACCUEIL } from '../accueilSites.js';   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
-import { LogoSite as LogoSiteOrdre } from '../natif/LogoSite.jsx';
+import { MarqueSite as MarqueSiteOrdre } from '../plateformes/MarqueSite.jsx';   // (17 déc.) « Ordre des sites » : la tuile claire, comme Mes sites et Déclarer
 import {apercuFamille as apercuFamilleNotif} from '../../api/_lib/notif-apercus.js';
 import {embellir as embellirNotif,ICONE_FAMILLE as ICONE_FAMILLE_NOTIF} from '../../api/_lib/notif-belle.js';
 import {fenetreGroupe,FENETRES as FENETRES_GROUPE} from '../../api/_lib/notif-groupe.js';
@@ -2160,7 +2160,7 @@ function OrdreSitesSetting() {
       <div className="vrm-os-liste" data-ordre-glisse={glisse ? '1' : '0'}>
         {liste.map((s, i) => (
           <div key={s} className={'vrm-np-ligne vrm-os-site' + (glisse && glisse.de === i ? ' is-glisse' : '')} data-ordre-site={s} data-ordre-rang={i + 1} style={glisse ? { transform: `translateY(${decal(i)}px)` } : undefined}>
-            <span className="vrm-os-logo" aria-hidden="true"><LogoSiteOrdre site={s} taille={20}/></span>
+            <span className="vrm-os-logo" aria-hidden="true"><MarqueSiteOrdre site={s} taille={32} forme="tuile" attrs={{ 'data-ordre-tuile': s }}/></span>
             <span className="vrm-np-lib">{nom(s)}</span>
             {i > 0 ? <button type="button" className="sb-touche vrm-os-cle" aria-label={tr('ordreSites.monter', { site: nom(s) })} data-ordre-monter={s} onClick={() => deplacer(i, i - 1)}><Icon name="chevronHaut" size={16}/></button> : null}
             {i < liste.length - 1 ? <button type="button" className="sb-touche vrm-os-cle" aria-label={tr('ordreSites.descendre', { site: nom(s) })} data-ordre-descendre={s} onClick={() => deplacer(i, i + 1)}><Icon name="chevronBas" size={16}/></button> : null}

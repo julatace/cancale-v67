@@ -67,7 +67,9 @@ button.n-qn-option[aria-checked="true"] .n-qn-rond::after { content: ''; width: 
 .vrm-os-site { flex-wrap: nowrap; position: relative; background: inherit; }
 .vrm-os-liste[data-ordre-glisse="1"] .vrm-os-site:not(.is-glisse) { transition: transform 160ms cubic-bezier(.2,.8,.2,1); }
 .vrm-os-site.is-glisse { z-index: 2; box-shadow: 0 6px 18px rgb(0 0 0 / .18); border-radius: 10px; }
-.vrm-os-logo { display: inline-flex; width: 40px; justify-content: center; flex: 0 0 auto; color: var(--fu-encre, currentColor); }
+.vrm-os-logo { display: inline-flex; width: 36px; justify-content: center; flex: 0 0 auto; margin-right: 4px; }
+/* La tuile claire de la marque à 36 px, comme Mes sites et Déclarer (l'échelle de MarqueSite s'arrête à 32). */
+html:root:root body .vrm-os-logo .vrm-marque-site.vrm-marque-site[data-ms-forme="tuile"] { width: 36px !important; height: 36px !important; }
 .vrm-os-site > .vrm-np-lib { font-weight: 500; font-size: 15px; }
 .vrm-os-poignee { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: 0 0 auto; margin-left: auto; color: var(--fu-gris2); touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
 .vrm-os-site.is-glisse .vrm-os-poignee { cursor: grabbing; }
