@@ -17,7 +17,7 @@ export default {
   "mparf.statut.verifie": "verificato alle {h}",
   "mparf.statut.revoir": "Verifica di nuovo",
   "mparf.panneau.repondre": "Rispondi nell’estensione",
-  "mparf.panneau.offre": "Rispondi all’offerta nell’estensione",
+  "mparf.panneau.offre": "Apri l’estensione",
   "mparf.panneau.ouvert": "La conversazione si apre nel pannello dell’estensione, su vinted.fr: fallo lì.",
   "mparf.contre.autre": "Altro prezzo…",
   "mparf.contre.champ": "Il tuo prezzo",

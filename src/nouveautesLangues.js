@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'messages-offre-raison': {
+    en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
+    es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],
+    it: ['L’offerta dice perché è grigia', 'Una riga sulla scheda; filtri «Tutte · Non lette».'],
+    de: ['Das Angebot sagt, warum es grau ist', 'Eine Zeile auf der Karte; Filter „Alle · Ungelesen“.'],
+  },
   'recap-pdf-periode': {
     en: ['Your accounting summary as a PDF', 'Money, ⋯: a month, a quarter or a year.'],
     es: ['Tu resumen contable en PDF', 'Dinero, ⋯: un mes, un trimestre o un año.'],
