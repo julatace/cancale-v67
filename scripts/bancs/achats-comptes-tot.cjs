@@ -6,12 +6,13 @@
 //  nombres des sites attendent, à leur place, et rien ne bouge quand ils arrivent.
 //  Base inventée au volume (9 comptes Vinted), achats lus en RETARD (`LECTURE_LENTE` ms, 15 000 par défaut : un runner chargé).
 //  À 1512 (sombre) et à 390 tactile (sombre, la rangée est dans la feuille du « ⋯ » de la tête) :
-//    T1 · « Comptes » montré et touchable (visible, pointer-events, au-dessus à son centre) moins d'1 s après l'écran ;
+//    T1 · « Comptes » montré et touchable (visible, pointer-events, au-dessus à son centre) moins d'1 s après l'OUVERTURE de l'écran
+//         (1512) ou de la feuille du « ⋯ » (390), achats encore en lecture (avant : caché jusqu'à la fin de la lecture, 20 s au plus) ;
 //    T2 · le toucher ouvre sa feuille pendant la lecture : « Tous les comptes », et « Lecture en cours » (jamais « aucun compte ») ;
 //    T3 · les achats arrivent : la feuille liste les comptes ;
 //    T4 · « Comptes » n'a pas bougé d'un pixel entre l'attente et l'arrivée ; CLS de la page < 0,02 (rien ne bouge).
 //  Rouge sur origin/main (T1 : la rangée reste cachée tant que la lecture n'est pas finie). `BANC_DIST=…` pour un autre build ;
-//  captures à t = 0,5 s dans CAPTURE_DIR.
+//  captures 0,5 s après l'ouverture dans CAPTURE_DIR.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');
@@ -79,22 +80,29 @@ const ETAT = () => {
       const pg = await ctx.newPage(); pg.setDefaultTimeout(10000);
       const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
       await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
-      // t0 : l'écran Achats est là (sa tête montée).
+      // L'écran (sa tête) est là ; puis l'écran Achats OUVERT (l'attente d'écran, src/AttenteEcran.jsx, tient son squelette au plus
+      // ~2,5 s : c'est la règle commune à tous les écrans, hors de ce lot). t0 = l'écran ouvert (1512) ou la feuille du « ⋯ » ouverte (390).
       await pg.waitForSelector('.vrm-main', { timeout: 30000 });
-      const t0 = Date.now();
-      // Au téléphone, la rangée est dans la feuille du « ⋯ » de la tête (partie fixe, elle aussi) : on l'ouvre dès qu'il est touchable.
+      const tMain = Date.now();
+      await pg.waitForTimeout(500); await pg.screenshot({ path: path.join(CAPT, `achats-${w}-sombre-page-t05.png`) });
+      await pg.waitForSelector('[data-attente-ecran="achats"]:is([data-attente="pret"], [data-attente="plafond"])', { state: 'attached', timeout: 30000 }).catch(() => {});
+      const tEcran = Date.now() - tMain;
+      // Au téléphone, la rangée est dans la feuille du « ⋯ » de la tête (partie fixe, elle aussi) : on l'ouvre.
       if (tactile) {
         const plus = pg.locator('[data-n-coque-plus]:visible').first();
         await plus.waitFor({ state: 'visible', timeout: 10000 });
         await plus.click();
+        await pg.waitForSelector('[data-ach-plus-feuille]', { state: 'visible', timeout: 10000 }).catch(() => {});
       }
+      const t0 = Date.now();
+      console.log(`  · ${nom} : écran Achats ouvert ${tEcran} ms après sa tête (achats lus : ${achatsLus})`);
       // T1 · prêt en moins d'1 s (l'état, sondé à chaque image).
       const prets = await pg.waitForFunction((src) => (new Function('return ' + src)())().pret, ETAT.toString(), { timeout: 1000, polling: 'raf' }).then(() => true).catch(() => false);
       const dt = Date.now() - t0;
       const e1 = await pg.evaluate((src) => (new Function('return ' + src)())(), ETAT.toString());
       // Capture à t = 0,5 s (ou tout de suite si on y est déjà).
       const reste = 500 - (Date.now() - t0); if (reste > 0) await pg.waitForTimeout(reste);
-      await pg.screenshot({ path: path.join(CAPT, `achats-${w}-sombre-t05.png`) });
+      await pg.screenshot({ path: path.join(CAPT, `achats-${w}-sombre-ouvert-t05.png`) });
       dit(prets && achatsLus === 0, `T1 ${nom} : « Comptes » montré et touchable ${prets ? 'en ' + dt + ' ms' : 'pas avant 1 s'}, achats pas encore lus`, { e1, achatsLus });
       if (!prets) { await pg.screenshot({ path: path.join(CAPT, `sans-${w}.png`) }); continue; }
       // T2 · toucher pendant la lecture.
