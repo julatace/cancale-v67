@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'favoris-centre': {
+    en: ['All your favourites, and who to message', 'Filter, tick, write: offer and pace shown before sending.'],
+    es: ['Todos tus favoritos, y a quién escribir', 'Filtra, marca, escribe: oferta y ritmo antes del envío.'],
+    it: ['Tutti i tuoi preferiti, e a chi scrivere', 'Filtra, seleziona, scrivi: offerta e ritmo prima dell’invio.'],
+    de: ['Alle deine Favoriten, und wem schreiben', 'Filtern, ankreuzen, schreiben: Angebot und Tempo vorab.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
