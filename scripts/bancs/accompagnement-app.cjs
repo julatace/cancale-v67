@@ -183,6 +183,7 @@ async function partieA(nav, W, th) {
     await capture(o.pg, `A-annonces-astuce-${v}`);
     if (r.vis) { await o.pg.click('[data-astuce-ok]'); await o.pg.waitForTimeout(400); }
     dit(!(await lire()).vis, `A3 ${v} « OK » la range`);
+    await o.pg.waitForTimeout(3000);   // l'écriture synchronisée (save) est différée : on la laisse partir
     await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(8000);
     dit(!(await lire()).vis, `A4 ${v} rechargée : elle ne revient pas (vue, une fois pour de bon)`);
   } else dit(!r.vis, `A5 ${v} à la souris : jamais d'astuce de glisser`, r);
