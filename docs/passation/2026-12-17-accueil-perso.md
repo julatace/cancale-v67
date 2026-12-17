@@ -16,11 +16,16 @@ site » (`Aujourdhui.jsx` `ParSite`) est une répartition déjà rangée par mon
 - **Aucune vente** : les sites où un compte est relié (`CompteRelie.jsx` publie `presents`, comptes écartés exclus), dans
   l'ordre habituel.
 - **À la main** : Réglages → Apparence → Écrans → « Ordre des sites » (`src/parametres/categories.js`) (`vrm_ordre_sites`, SYNC_KEYS : un réglage du compte). « Automatique »
-  allumé par défaut ; éteint, « Monter » range. Un choix à la main ne fait paraître aucun site sans compte ni vente.
+  allumé par défaut ; une poignée « ≡ » par rangée qu'on fait glisser (iOS) — déplacer éteint « Automatique » ; au clavier,
+  « Monter » / « Descendre » derrière la poignée (cachés, visibles au focus, nommés ; pas de « Monter » en tête ni de
+  « Descendre » en bas). Un choix à la main ne fait paraître aucun site sans compte ni vente.
 - **Rien ne saute** : le dernier ordre calculé est gardé sur l'appareil (`vrm_ordre_sites_cache`, localStorage direct, lu au
   premier rendu) ; « pas su » (lecture ratée) ne le remplace jamais — ni par l'ordre des sites reliés : ventes pas sues ⇒ aucun ordre calculé ; rien de su du tout ⇒ aucune case (jamais un ordre deviné
   qui changerait). Les cases montrées restent à leur place pendant toute la vie de la page (le calcul frais, gardé, sert à la prochaine ouverture ; seul un nouveau choix à la main range tout de suite). Les cases ont des places fixes : la valeur de la semaine arrive DANS sa case (« — » tant qu'elle n'est pas lue,
   « 0 » si lue et nulle).
+
+## Aussi
+- Aujourd'hui → « En ligne » : l'icône d'Annonces (`vitrine`, celle du menu) au lieu du cœur (le cœur = les favoris).
 
 ## Coordination
 - `claude/onglet-vinted-carre-17dec` touche `EspaceSite.jsx` (pas Aujourd'hui) ; `claude/brancher-sites-17dec` et
