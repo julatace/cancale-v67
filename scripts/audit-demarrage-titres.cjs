@@ -20,7 +20,8 @@
 //   E5 · langue choisie (`vrm_langue` = "de") ⇒ le titre allemand ; langue notée (`vrm_langue_detectee`) ⇒ la sienne ;
 //   E6 · une barre CHOISIE (`vrm_onglets_barre`) ou un compte eBay gardé (`vrm_barre_ebay:*` = 1) ⇒ la barre reste grise ;
 //   E7 · un écran inconnu (?tab=settings : pas de forme) ⇒ rien ; ?tab=messages ⇒ le titre sous la barre (forme « d ») ;
-//   E8 · index.html charge le script APRÈS la forme d'attente et avant l'app ; il ne lit jamais le contenu de la session ;
+//   E8 · index.html charge le script dans <head> (après le thème) ; il pose la forme dès que l'analyseur l'a écrite (observateur,
+//        avant toute peinture : une page peinte à moitié n'a jamais la forme sans son titre) ; il ne lit jamais la session ;
 //   E9 · les noms des onglets d'état (Ventes, Achats, Annonces) sont écrits dans la langue de l'app, au téléphone seulement.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -179,15 +180,31 @@ function fabriquer(D) {
   var TRACES = ${JSON.stringify(TRACES)};
   var ORDI = ${JSON.stringify(ORDI)};
   var ONGLETS_ETAT = ${JSON.stringify(ONGLETS_ETAT)};
-  try {
+  var poser = function () {
 ${src}
-  } catch (e) { /* la forme grise reste : jamais une erreur au démarrage */ }
+  };
+  // Chargé dans <head> : la forme d'attente n'existe pas encore. Une page dont l'analyse s'arrête (script à télécharger, réseau
+  // lent) peut être PEINTE à moitié : la forme est posée dès que l'analyseur l'a écrite (sa dernière pièce, la barre du bas),
+  // par un observateur dont l'appel passe avant toute peinture — jamais une forme grise sans son titre à l'écran.
+  var fait = false;
+  var essai = function () {
+    if (fait) return true;
+    if (!document.querySelector('#vrm-demarrage .bs-onglets')) return false;
+    fait = true;
+    try { poser(); } catch (e) { /* la forme grise reste : jamais une erreur au démarrage */ }
+    return true;
+  };
+  if (!essai() && window.MutationObserver) {
+    var mo = new window.MutationObserver(function () { if (essai()) mo.disconnect(); });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', function () { essai(); mo.disconnect(); });
+  }
 })();
 `;
 }
 
 // ── Bac à sable : un faux document qui suffit au script ──
-function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, nav = ['fr-FR'] } = {}) {
+function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, nav = ['fr-FR'], tard = false } = {}) {
   const attrs = forme ? { 'data-vrm-boot-forme': forme } : {};
   const fait = (tag) => ({ tag, style: {}, attrs: {}, enfants: [], className: '', _html: '', textContent: '', setAttribute(k, v) { this.attrs[k] = String(v); }, appendChild(e) { this.enfants.push(e); return e; }, get lastChild() { return this._dernier; }, set innerHTML(v) { this._html = v; this._dernier = { textContent: '' }; }, get innerHTML() { return this._html; } });
   const cases = [0, 1, 2, 3, 4].map(() => fait('span'));
@@ -197,16 +214,22 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   const stockage = { getItem: (k) => (k in store ? store[k] : null), key: (i) => Object.keys(store)[i] || null, get length() { return Object.keys(store).length; } };
   const doc = {
     documentElement: { hasAttribute: (k) => k in attrs, setAttribute: (k, v) => { attrs[k] = String(v); }, clientWidth: largeur },
-    querySelector: (s) => (s === '#vrm-demarrage .vrm-boot-sq' ? sq : null),
+    querySelector: (s) => (!ecrite ? null : s === '#vrm-demarrage .vrm-boot-sq' ? sq : s === '#vrm-demarrage .bs-onglets' ? {} : null),
     createElement: fait,
+    addEventListener: () => {},
   };
-  const win = { localStorage: stockage, innerWidth: largeur, matchMedia: (m) => ({ matches: m === '(max-width: 759px)' ? largeur < 760 : largeur >= 1024 }) };
+  // `tard` : le script part avant que l'analyseur ait écrit la forme (il est dans <head>) ; l'observateur la pose ensuite.
+  let ecrite = !tard; const obs = [];
+  const win = { localStorage: stockage, innerWidth: largeur, matchMedia: (m) => ({ matches: m === '(max-width: 759px)' ? largeur < 760 : largeur >= 1024 }),
+    MutationObserver: function (f) { this.observe = () => obs.push(f); this.disconnect = () => { obs.length = 0; }; } };
   vm.runInNewContext(code, { window: win, document: doc, location: { search }, navigator: { languages: nav, language: nav[0] }, URLSearchParams, JSON, String, Math, Array });
+  const avantForme = sq.enfants.length;
+  if (tard) { ecrite = true; for (const f of obs.slice()) f([]); }
   const tete = sq.enfants[0] || null;
   const titre = tete ? tete.enfants.find((e) => e.className === 'bs-t') : null;
   const etats = textes.map((e) => e.textContent);
   const pourApp = win.__vrmTextesEtats || null;
-  return { pourApp, etats, attrs, tete, titre: titre ? titre.textContent : null, top: titre ? titre.style.top : null, left: titre ? titre.style.left : null, ronds: tete ? (tete._html.match(/class="bs-rond"/g) || []).length : 0, cases: cases.map((c) => ({ txt: c._dernier ? c._dernier.textContent : '', actif: 'data-bs-actif' in c.attrs })) };
+  return { avantForme, pourApp, etats, attrs, tete, titre: titre ? titre.textContent : null, top: titre ? titre.style.top : null, left: titre ? titre.style.left : null, ronds: tete ? (tete._html.match(/class="bs-rond"/g) || []).length : 0, cases: cases.map((c) => ({ txt: c._dernier ? c._dernier.textContent : '', actif: 'data-bs-actif' in c.attrs })) };
 }
 
 (async () => {
@@ -247,9 +270,11 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   dit('data-vrm-boot-etats' in v.attrs && !('data-vrm-boot-etats' in ordi.attrs) && v.etats.join('|') === attenduEt('fr') && de.etats.join('|') === attenduEt('de') && !ordi.etats.some(Boolean) && de.pourApp && de.pourApp['vq.cours'] === D.de['vq.cours'] && Object.keys(de.pourApp).length === 11,
     'E9 les noms des onglets d’état sont écrits dans la langue de l’app (téléphone) ; leurs nombres restent gris', { fr: v.etats, de: de.etats });
   const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
-  const iSq = html.indexOf('data-boot-squelette'), iT = html.indexOf('src="/demarrage-titres.js"'), iApp = html.indexOf('src="/src/main.jsx"');
-  dit(iSq > 0 && iT > iSq && iT < iApp && !/getItem\('vrm_session'\)\s*\)\s*\./.test(code) && !/JSON\.parse\(lire\('vrm_session'/.test(code),
-    'E8 index.html charge le script après la forme d’attente, avant l’app ; la session n’est jamais lue', { iSq, iT, iApp });
+  const iTh = html.indexOf('src="/demarrage-theme.js"'), iT = html.indexOf('src="/demarrage-titres.js"'), iBody = html.indexOf('<body'), iSq = html.indexOf('data-boot-squelette');
+  const tard = executer(code, { ls: session, search: '?tab=ventes', tard: true });
+  dit(iTh > 0 && iT > iTh && iT < iBody && iBody < iSq && tard.avantForme === 0 && tard.titre === D.fr['nav.ventes'] && 'data-vrm-boot-etats' in tard.attrs
+    && !/getItem\('vrm_session'\)\s*\)\s*\./.test(code) && !/JSON\.parse\(lire\('vrm_session'/.test(code),
+    'E8 index.html charge le script dans <head>, après le thème : la forme est posée dès que l’analyseur l’écrit (jamais peinte sans son titre) ; la session n’est jamais lue', { iTh, iT, iBody, iSq, tard: { avant: tard.avantForme, titre: tard.titre } });
   console.log(`\n${verts} vert(s), ${rouges} rouge(s)`);
   process.exit(rouges ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

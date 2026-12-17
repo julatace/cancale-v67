@@ -9,7 +9,7 @@
   var TRACES = {"retour":"<path d=\"M15 5l-7 7 7 7\"/>","loupe":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-4-4\"/>","points":"<circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/>","scan":"<path d=\"M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M12 9v6M16 9v6\"/>","message":"<path d=\"M4 5h16v11H9l-5 4z\"/>","filtre":"<path d=\"M4 7h16M7 12h10M10 17h4\"/>","grille":"<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>","soleilLevant":"<path d=\"M12 2v8\"/><path d=\"m4.93 10.93 1.41 1.41\"/><path d=\"M2 18h2\"/><path d=\"M20 18h2\"/><path d=\"m19.07 10.93-1.41 1.41\"/><path d=\"M22 22H2\"/><path d=\"m8 6 4-4 4 4\"/><path d=\"M16 18a4 4 0 0 0-8 0\"/>","box":"<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><path d=\"m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7\"/><path d=\"m7.5 4.27 9 5.15\"/>","bag":"<path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/>","cart":"<circle cx=\"8\" cy=\"21\" r=\"1\"/><circle cx=\"19\" cy=\"21\" r=\"1\"/><path d=\"M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12\"/>","euro":"<path d=\"M4 10h12\"/><path d=\"M4 14h9\"/><path d=\"M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2\"/>"};
   var ORDI = "(min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none)";
   var ONGLETS_ETAT = ["vq.cours","vq.terminees","vq.annulees","vq.retours","a3.cours","a3.finalises","a3.annules","a3.retoursCourt","egalite.etat.enligne","v4a.brouillons","v4a.toutes"];
-  try {
+  var poser = function () {
   var h = document.documentElement;
   if (!h.hasAttribute('data-vrm-boot-forme')) return;
   var sq = document.querySelector('#vrm-demarrage .vrm-boot-sq');
@@ -81,5 +81,21 @@
     sq.appendChild(tete);
     h.setAttribute('data-vrm-boot-entete', 'ordi');
   }
-  } catch (e) { /* la forme grise reste : jamais une erreur au démarrage */ }
+  };
+  // Chargé dans <head> : la forme d'attente n'existe pas encore. Une page dont l'analyse s'arrête (script à télécharger, réseau
+  // lent) peut être PEINTE à moitié : la forme est posée dès que l'analyseur l'a écrite (sa dernière pièce, la barre du bas),
+  // par un observateur dont l'appel passe avant toute peinture — jamais une forme grise sans son titre à l'écran.
+  var fait = false;
+  var essai = function () {
+    if (fait) return true;
+    if (!document.querySelector('#vrm-demarrage .bs-onglets')) return false;
+    fait = true;
+    try { poser(); } catch (e) { /* la forme grise reste : jamais une erreur au démarrage */ }
+    return true;
+  };
+  if (!essai() && window.MutationObserver) {
+    var mo = new window.MutationObserver(function () { if (essai()) mo.disconnect(); });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', function () { essai(); mo.disconnect(); });
+  }
 })();
