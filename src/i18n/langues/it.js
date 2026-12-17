@@ -1,4 +1,10 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
+import ecran_pages17 from './it/pages17.js';   // (17 déc., traductions-17dec) SMS de colis, N°, import, tes données, agenda, rappels
+import ecran_divers17 from './it/divers17.js';   // (17 déc., traductions-17dec) Vestiaire, sites, sources d’achat, imprimante
+import ecran_periodes17 from './it/periodes17.js';   // (17 déc., traductions-17dec) périodes, calendrier, Argent
+import ecran_reglages17 from './it/reglages17.js';   // (17 déc., traductions-17dec) Paramètres : sous-pages
+import ecran_libelles17 from './it/libelles17.js';   // (17 déc., traductions-17dec) les mots de l’app (src/libelles.js : notions et verbes)
+import ecran_maSemaine17 from './it/maSemaine17.js';   // (17 déc., traductions-17dec) Ma semaine, raisons courtes des chiffres, vitesse d’envoi
 import ecran_republier_main_cote from './it/republierMainCote.js';   // (14 déc.) republier : le choix, le filigrane animé, la galerie
 import ecran_vitesse_sites from './it/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
 import ecran_reprise_rechargement from './it/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
@@ -2833,6 +2839,12 @@ export default {
   ...ecran_comptes_mails,
   ...ecran_agent_favoris_14dec,
   ...ecran_republier_main_cote,
+  ...ecran_pages17,
+  ...ecran_divers17,
+  ...ecran_periodes17,
+  ...ecran_reglages17,
+  ...ecran_libelles17,
+  ...ecran_maSemaine17,
   ...ecran_robot_favoris_15dec,
   ...ecran_robot_journal,
   ...ecran_bilan_dimanche,

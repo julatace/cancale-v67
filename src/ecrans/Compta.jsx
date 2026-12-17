@@ -1223,7 +1223,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
           glissaient SOUS l'île d'actions flottante : « ⚙ Réglages » était
           invisible (vu en capture). Le slot `right` existe pour ça. */}
       <div>
-        <ScreenHead icon={argentNav?"euro":"receipt"} title={argentNav?L.argent:tr('compta.factures')} desc="Les justificatifs de tes ventes, importés depuis tes e-mails Vinted."
+        <ScreenHead icon={argentNav?"euro":"receipt"} title={argentNav?L.argent:tr('compta.factures')} desc={tr('per.factures.desc')}
           right={<>
           {/* (11 nov., décision C4 — Julien : « tranche ») Au téléphone, les cinq boutons tassaient la
               ligne du titre : le geste principal reste visible, les quatre autres passent dans « … »
@@ -1659,7 +1659,7 @@ const caParPeriodes = (series, p, n = 6, maintenant = Date.now()) => {
 // Les sources sont celles que la COQUE lit déjà (ventes de tous les comptes,
 // Leboncoin, eBay) : aucune lecture de plus, sauf les dates de versement.
 // Trois états partout : `undefined` lecture en cours · `null` pas su · lu.
-const PERIODES_CA = [['semaine', 'Semaine'], ['mois', 'Mois'], ['trimestre', 'Trimestre'], ['annee', 'Année']];
+const PERIODES_CA = [['semaine', 'Semaine'], ['mois', 'Mois'], ['trimestre', 'Trimestre'], ['annee', 'Année']];   // (17 déc.) l'id fait foi ; le mot affiché : tr('per.ca.<id>')
 // (15 nov., extension 5.390) « Dater une vente Leboncoin à la main » (29 oct.) est RETIRÉ de
 // l'écran : Julien ne date plus rien lui-même. MESURÉ (base de prod, lecture seule) : aucun
 // compte n'a jamais écrit `vrm_lbc_dates` (clé absente de toutes les lignes `main`). La clé
@@ -1667,7 +1667,7 @@ const PERIODES_CA = [['semaine', 'Semaine'], ['mois', 'Mois'], ['trimestre', 'Tr
 // une date relevée par l'extension gagne toujours).
 // (29 oct.) Le nom de la carte, UNE source : son titre, le sommaire de
 // Comptabilité et les phrases qui y renvoient (la carte URSSAF du mois) le lisent.
-const TITRE_CARTE_CA = 'Vendu et reçu';
+const TITRE_CARTE_CA = 'Vendu et reçu';   // (17 déc.) le titre affiché : tr('per.ca.titre')
 function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, dansRepli = false }) {
   const excluAutre = useExcluAutre();
   const { ventes, ko } = useVentesCoque();
@@ -1752,7 +1752,7 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
             {/* (29 oct., revue) Deux cartes, deux périodes : la phrase dit que ce
                 choix ne vaut que pour CETTE carte (le bénéfice a le sien).
                 (2 nov.) Dans « Le détail », le repli porte le titre. */}
-            {!dansRepli && <div data-titre-carte-ca="" style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{TITRE_CARTE_CA}</div>}
+            {!dansRepli && <div data-titre-carte-ca="" style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{tr('per.ca.titre')}</div>}
             <div data-ca-sa-periode="" style={{ fontSize: dansRepli ? 13 : 11, color: C.muted, marginTop: 1, lineHeight: 1.45 }}>{dansRepli ? <>{tr('compta.venduJourVente')}</> : tr('compta.toutesPlateformesPeriode')}</div>
           </div>
           {/* (16 oct.) Le contrôle segmenté PARTAGÉ (`.vrm-seg`, celui des
@@ -1760,7 +1760,7 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
           {/* (28 nov., boutons-donnees — audit a11y R1) un groupe de choix, pas un repère de navigation : <div role=group>. */}
           <div role="group" aria-label={tr('stats.periodeChiffreAffaires')} className="vrm-seg" data-segment="" style={{ '--seg-ink': C.text, '--seg-muted': C.muted, '--seg-point': C.accent, flex: '1 1 260px', maxWidth: 360, margin: 0 }}>
             {PERIODES_CA.map(([k, l]) => (
-              <button key={k} type="button" onClick={() => choisir(k)} aria-pressed={periode === k} aria-current={periode === k ? 'page' : undefined} data-ca-choix={k} className="vrm-seg-btn">{l}</button>
+              <button key={k} type="button" onClick={() => choisir(k)} aria-pressed={periode === k} aria-current={periode === k ? 'page' : undefined} data-ca-choix={k} className="vrm-seg-btn">{tr('per.ca.' + k)}</button>
             ))}
           </div>
         </div>
@@ -5520,7 +5520,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
       {/* (10 nov., Argent) Statistiques et Comptabilité en UN endroit (src/argent.js) : le titre
           « Argent » et ses quatre segments. Chaque segment montre SES cartes ; les autres restent
           montées (`hidden` : mêmes lectures, mêmes états, mêmes data-*), jamais supprimées. */}
-      {vue !== 'factures' ? <ScreenHead titreCoque icon="euro" title={L.argent} phrase="compta" sous={argentNav} desc="Ce que tu as vendu, reçu, gagné, et ce que tu dois déclarer." /> : null}
+      {vue !== 'factures' ? <ScreenHead titreCoque icon="euro" title={L.argent} phrase="compta" sous={argentNav} desc={tr('per.argent.desc')} /> : null}
       {vue !== 'factures' ? <PlaceRobot ecran="compta"/> : null}
       {/* (23 nov., revue UX #15) Sur « Mois », la carte du reçu dit elle-même « Reçu en novembre : ouvre Ventes › » (une ligne ambre) : pas deux fois. */}
       {/* (12 déc., revue d'Argent) Au téléphone, Déclarer dit lui-même pourquoi et porte LE geste (DeclarerV4) : pas deux fois. */}
@@ -5574,7 +5574,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
         onSansDepenses={() => repondreSansDepenses(data, maj)}
         onAjouterDepense={() => { ouvrirRepliCompta('compta-charges'); setOuvert('dep'); setVersDepense((n) => n + 1); }} />
             </ComptaRepli>
-          <ComptaRepli id="compta-ca" titre={TITRE_CARTE_CA} resume="Par période : jour de la vente, puis jour où l’argent est reçu">
+          <ComptaRepli id="compta-ca" titre={tr('per.ca.titre')} resume={tr('per.ca.resume')}>
             <CaParPeriodeCarte dansRepli lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           </ComptaRepli>
           <ComptaRepli id="compta-delai" titre={tr('compta.delaiPaiement')} resume="Combien de jours entre la vente et l’argent reçu, site par site">
@@ -5598,8 +5598,8 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
               <div className="vrm-set-liste" style={{ background: C.card, border: `1px solid ${C.border}`, '--vrm-set-filet': C.border }}>
                 <span hidden data-compta-kpi="abo" data-eur={String(Math.round(chargesDuMois.abo * 100) / 100)} />
                 {[
-                  { k: 'mois', l: 'Ce mois-ci', v: chargesMois, s: 'dépenses, abonnements et packs du mois' },
-                  { k: 'annee', l: `Depuis janvier ${annee}`, v: chargesAnnee, s: 'tout ce que tu as noté cette année' },
+                  { k: 'mois', l: tr('per.dep.mois'), v: chargesMois, s: tr('per.dep.moisSous') },
+                  { k: 'annee', l: tr('per.dep.annee', { a: String(annee) }), v: chargesAnnee, s: tr('per.dep.anneeSous') },
                 ].map((x) => (
                   <div key={x.k} className="vrm-set-ligne" data-compta-kpi={x.k} data-eur={String(Math.round(x.v * 100) / 100)}>
                     <span className="vrm-set-lib"><b style={{ color: C.text }}>{x.l}</b><small style={{ color: C.muted }}>{x.s}</small></span>
@@ -5629,7 +5629,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
                 <img src={ticketVu.src} alt={tr('compta.ticket', { titre: String(ticketVu.titre) })} style={{ width: '100%', height: '100%', objectFit: 'contain', minHeight: 0 }} />
               </div>
             </div>, document.body)}
-            <ComptaAjout ouvert={ouvert === 'dep'} onClick={() => basculer('dep')} libelle="Ajouter une dépense" data={{ 'data-dep-ouvrir': '' }} />
+            <ComptaAjout ouvert={ouvert === 'dep'} onClick={() => basculer('dep')} libelle={tr('per.dep.ajouter')} data={{ 'data-dep-ouvrir': '' }} />
             {ouvert === 'dep' && <div style={formBox} data-dep-form>
               <div className="vrm-dep-ticket" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 {dPhoto ? <img data-dep-ticket-apercu="" src={dPhoto} alt="" style={{ width: 56, height: 56, borderRadius: 12, objectFit: 'cover', flexShrink: 0, border: `1px solid ${C.border}` }} /> : null}

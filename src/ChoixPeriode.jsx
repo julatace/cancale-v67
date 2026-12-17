@@ -21,9 +21,9 @@ import './choix-periode.css';
 import './styles-parcours.css';
 import {
   grilleMois, nomMois, decalerMois, cleJour, libellePlage, libellePeriodeAffichee, nbJours, raccourcisPeriode, raccourciDe,
-  toucherJour, etatJour, valeurDeSelection, moisDefilants, JOURS_INITIALES, MOIS_LONG,
+  toucherJour, etatJour, valeurDeSelection, moisDefilants, JOURS_INITIALES, joursInitiales, MOIS_LONG,
 } from './periodeCalendrier.js';
-import { tr } from './i18n/index.js';
+import { tr, langueCourante, date as dateI18n } from './i18n/index.js';
 
 const majuscule = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 // Une borne peut arriver en Date ou en chaîne (vue enregistrée, session) :
@@ -33,7 +33,7 @@ const normaliser = (v) => (v ? { ...v, from: versDate(v.from), to: versDate(v.to
 // (30 oct.) `vide` : ce que dit le bouton quand RIEN n'est choisi. « Toute la période »
 // par défaut (Ventes, Achats : la liste montre tout) ; un écran qui n'affiche rien
 // sans période (le CA entre deux dates) dit « Choisir une période ».
-export const libelleValeur = (brut, vide = 'Toute la période') => { const v = normaliser(brut); return (!v || (!v.from && !v.to)) ? vide : majuscule(libellePeriodeAffichee(v)); };
+export const libelleValeur = (brut, vide = tr('per.toute')) => { const v = normaliser(brut); return (!v || (!v.from && !v.to)) ? vide : majuscule(libellePeriodeAffichee(v)); };
 
 function useEtroit() {
   const q = '(max-width: 767px)';
@@ -54,7 +54,7 @@ function Mois({ annee, mois, sel, survol, setSurvol, toucher, max, auj, entete =
   return (
     <div className="vrm-cal-mois" data-periode-mois={`${annee}-${String(mois + 1).padStart(2, '0')}`}>
       <div className="vrm-cal-mois-nom">{majuscule(nomMois(annee, mois))}</div>
-      {entete ? <div className="vrm-cal-jours-tete" aria-hidden="true">{JOURS_INITIALES.map((j, i) => <span key={i}>{j}</span>)}</div> : null}
+      {entete ? <div className="vrm-cal-jours-tete" aria-hidden="true">{joursInitiales().map((j, i) => <span key={i}>{j}</span>)}</div> : null}
       <div className="vrm-cal-grille" role="grid" aria-label={nomMois(annee, mois)}>
         {semaines.map((sem, i) => (
           <div className="vrm-cal-semaine" role="row" key={i}>
@@ -67,7 +67,7 @@ function Mois({ annee, mois, sel, survol, setSurvol, toucher, max, auj, entete =
                 <span key={j} role="gridcell" className={`vrm-cal-case${etat ? ' ' + etat : ''}`}>
                   <button type="button" className="vrm-cal-jour" data-jour={k} data-etat={etat || undefined}
                     disabled={futur} aria-pressed={etat === 'debut' || etat === 'fin' || etat === 'seul'}
-                    aria-label={`${d.getDate()} ${MOIS_LONG[d.getMonth()]} ${d.getFullYear()}${k === kAuj ? ", aujourd'hui" : ''}`}
+                    aria-label={`${langueCourante() === 'fr' ? `${d.getDate()} ${MOIS_LONG[d.getMonth()]} ${d.getFullYear()}` : dateI18n(d)}${k === kAuj ? ', ' + tr('per.auj') : ''}`}
                     onClick={() => toucher(d)} onMouseEnter={() => setSurvol(d)} onFocus={() => setSurvol(d)}>
                     <span>{d.getDate()}</span>{k === kAuj ? <i aria-hidden="true"/> : null}
                   </button>
@@ -83,7 +83,7 @@ function Mois({ annee, mois, sel, survol, setSurvol, toucher, max, auj, entete =
 
 // (3 nov.) `raccourcis` : une autre liste de raccourcis (la carte sombre : Aujourd'hui · Cette semaine ·
 // Ce mois · Mois dernier · Ce trimestre · Cette année) ; `libelle` : ce que dit le bouton.
-export default function ChoixPeriode({ owner = '', datation = '', value: brut, onChange, Retour, Icon, titre = 'Période', data = {}, vide = 'Toute la période', raccourcis: listeRaccourcis = null, libelle = null }) {
+export default function ChoixPeriode({ owner = '', datation = '', value: brut, onChange, Retour, Icon, titre = tr('per.titre'), data = {}, vide = tr('per.toute'), raccourcis: listeRaccourcis = null, libelle = null }) {
   const value = normaliser(brut);
   const etroit = useEtroit();
   // Au doigt : 18 mois d'abord ; « Voir les mois d'avant » en ajoute 12 (ses
@@ -162,8 +162,8 @@ export default function ChoixPeriode({ owner = '', datation = '', value: brut, o
   const toucher = (d) => setSel((s) => toucherJour(s, d, { max: auj }));
   const choix = valeurDeSelection(sel, auj);
   const plage = sel.from
-    ? (sel.to ? `${majuscule(libellePlage(sel.from, sel.to))} · ${nbJours(sel.from, sel.to)} jour${nbJours(sel.from, sel.to) > 1 ? 's' : ''}` : `Du ${libellePlage(sel.from, sel.from).replace(/^le /, '')} — choisis le dernier jour`)
-    : 'Choisis le premier jour';
+    ? (sel.to ? `${majuscule(libellePlage(sel.from, sel.to))} · ${tr('per.nJours', { n: nbJours(sel.from, sel.to) })}` : tr('per.choisisDernier', { d: libellePlage(sel.from, sel.from).replace(/^le /, '') }))
+    : tr('per.choisisPremier');
   const droite = decalerMois(vue.annee, vue.mois, 1);
   const auBout = droite.annee > auj.getFullYear() || (droite.annee === auj.getFullYear() && droite.mois >= auj.getMonth());
 
@@ -226,7 +226,7 @@ export default function ChoixPeriode({ owner = '', datation = '', value: brut, o
               <button type="button" className="vrm-cal-fermer" aria-label={tr('fd.fermer')} onClick={fermer}>×</button>
             </div>
             {corpsRaccourcis}
-            <div className="vrm-cal-jours-tete" aria-hidden="true">{JOURS_INITIALES.map((j, i) => <span key={i}>{j}</span>)}</div>
+            <div className="vrm-cal-jours-tete" aria-hidden="true">{joursInitiales().map((j, i) => <span key={i}>{j}</span>)}</div>
             <div className="vrm-cal-defile" ref={defile}>
               {nbMois < 120 ? <button type="button" className="vrm-cal-avant" data-periode-avant onClick={() => {
                 // On garde le mois regardé à sa place à l'écran pendant que la liste s'allonge au-dessus.

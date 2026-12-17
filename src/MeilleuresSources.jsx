@@ -34,7 +34,7 @@ export function useMeilleures(owner) {
 }
 
 const J = 86400000;
-const dateCourte = (ms) => (ms == null ? 'date pas saisie' : new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }));
+const dateCourte = (ms) => (ms == null ? tr('dv17.ms.datePasSaisie') : new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }));
 
 function Feuille({ titre, onFermer, Retour, children }) {
   useEffect(() => {
@@ -49,7 +49,7 @@ function Feuille({ titre, onFermer, Retour, children }) {
       <div className="vrm-ao-feuille vrm-ms-feuille" role="dialog" aria-modal="true" aria-label={titre}>
         <header className="vrm-ao-tete">
           <h2>{titre}</h2>
-          <BoutonIconeNatif libelle="Fermer" icone={<GlypheNatif nom="close"/>} className="vrm-ao-x" onClick={onFermer} attrs={{ 'data-ms-fermer': "" }}/>
+          <BoutonIconeNatif libelle={tr('dv17.fermer')} icone={<GlypheNatif nom="close"/>} className="vrm-ao-x" onClick={onFermer} attrs={{ 'data-ms-fermer': "" }}/>
         </header>
         {children}
       </div>
@@ -59,9 +59,9 @@ function Feuille({ titre, onFermer, Retour, children }) {
 // L'état d'UN achat, en clair : revendu (bénéfice) · pas encore revendu (depuis N jours).
 function etatAchat(a, maintenant) {
   const parts = [];
-  if (a.revendus) parts.push(a.articles > 1 ? `${a.revendus} sur ${a.articles} revendus` : `revendu${a.venduLe ? ' le ' + dateCourte(a.venduLe) : ''}`);
+  if (a.revendus) parts.push(a.articles > 1 ? tr('dv17.ms.surRevendus', { r: a.revendus, n: a.articles }) : (a.venduLe ? tr('dv17.ms.revenduLe', { d: dateCourte(a.venduLe) }) : tr('dv17.ms.revendu')));
   const reste = a.articles - a.revendus;
-  if (reste > 0) parts.push(`${a.articles > 1 ? reste + ' ' : ''}pas encore revendu${reste > 1 ? 's' : ''}${a.ts != null && a.ts <= maintenant ? ' · depuis ' + jours(Math.floor((maintenant - a.ts) / J)) : ''}`);
+  if (reste > 0) parts.push((a.articles > 1 ? tr('dv17.ms.pasRevenduN', { n: reste }) : tr('dv17.ms.pasRevendu')) + (a.ts != null && a.ts <= maintenant ? ' · ' + tr('dv17.ms.depuis', { d: jours(Math.floor((maintenant - a.ts) / J)) }) : ''));
   return parts.join(' · ');
 }
 
@@ -75,17 +75,17 @@ function ListeAchats({ s, maintenant }) {
         {l.map((a) => (
           <li key={a.genre + ':' + a.id} className="vrm-ms-achat" data-ms-achat={a.genre + ':' + a.id} data-ms-revendus={a.revendus} data-ms-articles={a.articles}>
             <div className="vrm-ms-achat-l1">
-              <span className="vrm-ms-achat-titre">{a.titre || (a.numero ? `N°${a.numero}` : 'Achat sans titre')}</span>
-              <span className="vrm-ms-achat-prix">{a.investi == null ? 'prix pas saisi' : euros(a.investi)}</span>
+              <span className="vrm-ms-achat-titre">{a.titre || (a.numero ? `N°${a.numero}` : tr('dv17.ms.sansTitre'))}</span>
+              <span className="vrm-ms-achat-prix">{a.investi == null ? tr('dv17.ms.prixPasSaisi') : euros(a.investi)}</span>
             </div>
             <div className="vrm-ms-achat-l2">
               <span>{dateCourte(a.ts)}{a.numero ? ` · N°${a.numero}` : ''}</span>
-              <span>{etatAchat(a, maintenant)}{a.benefice != null ? ` · ${a.partiel ? 'au plus ' : ''}${euros(a.benefice, { signe: true })}` : ''}</span>
+              <span>{etatAchat(a, maintenant)}{a.benefice != null ? ` · ${a.partiel ? tr('dv17.ms.auPlus') + ' ' : ''}${euros(a.benefice, { signe: true })}` : ''}</span>
             </div>
           </li>
         ))}
       </ol>
-      {s.liste.length > n ? <button type="button" className="vrm-lien-action vrm-ms-plus" onClick={() => setN(n + 100)}>Voir {Math.min(100, s.liste.length - n)} de plus</button> : null}
+      {s.liste.length > n ? <button type="button" className="vrm-lien-action vrm-ms-plus" onClick={() => setN(n + 100)}>{tr('dv17.ms.voirPlus', { n: Math.min(100, s.liste.length - n) })}</button> : null}
     </div>
   );
 }
@@ -99,7 +99,8 @@ function ListeAchats({ s, maintenant }) {
 // les explications dans « Comment c'est calculé » (les MÊMES phrases qu'avant, rien de supprimé). Aucun chiffre
 // n'est calculé ici : tout vient de `vrm_meilleures_sources` et de src/meilleuresSources.js.
 const premierePartie = (t) => String(t || '').split(' : ')[0];
-export default function MeilleuresSources({ owner = '', Retour = null, ici = 'argent', titre = 'Tes meilleures sources', raisonPasSu }) {
+export default function MeilleuresSources({ owner = '', Retour = null, ici = 'argent', titre = null, raisonPasSu }) {
+  if (titre == null) titre = tr('dv17.ms.titre');
   const r = useMeilleures(owner);
   const [par, setPar] = useState('benefice');
   const [ouverte, setOuverte] = useState('');
@@ -125,11 +126,11 @@ export default function MeilleuresSources({ owner = '', Retour = null, ici = 'ar
     corps = (
       <div className="vrm-ms-corps" data-ms-etat="lu" data-ms-n={sources.length}>
         {r.sources.length > 1 ? (
-          <div className="n-arg-tri" data-ms-par={par}><NSegmente libelle="Classer" valeur={par} onChange={setPar}
+          <div className="n-arg-tri" data-ms-par={par}><NSegmente libelle={tr('dv17.ms.classer')} valeur={par} onChange={setPar}
             options={[{ cle: 'benefice', libelle: tr('achats.ms.benefice'), attrs: { 'data-ms-classer': 'benefice' } }, { cle: 'vitesse', libelle: tr('achats.ms.vitesse'), attrs: { 'data-ms-classer': 'vitesse' } }]}/></div>
         ) : null}
         {sources.map((x, i) => (
-          <Rangee key={x.cle} titre={<>{x.libelle}{x.genre ? <span className="n-arg-gris"> · {x.genre}</span> : null}<span className="vrm-sr-seul"> · {texteAttente(x)} — ouvrir ses achats</span></>}
+          <Rangee key={x.cle} titre={<>{x.libelle}{x.genre ? <span className="n-arg-gris"> · {x.genre}</span> : null}<span className="vrm-sr-seul"> · {texteAttente(x)} — {tr('dv17.ms.ouvrirAchats')}</span></>}
             sousTitre={sous(x)} sousLignes={2} valeur={<span className="vrm-ms-chiffre">{par === 'vitesse' ? texteDelai(x) : texteBenefice(x)}</span>} valeurForte fin="chevron" onClick={() => setOuverte(x.cle)}
             attrs={{ 'data-ms-source': x.cle, 'data-ms-rang': i + 1, 'data-ms-tete': premier === x ? '1' : undefined, 'data-ms-benefice': x.benefice == null ? '' : String(x.benefice),
               'data-ms-delai': x.delaiMoyen == null ? '' : String(x.delaiMoyen), 'data-ms-articles': x.articles, 'data-ms-revendus': x.revendus, 'data-ms-sans-prix': x.sansPrix, 'data-ms-pas-revendus': x.pasRevendus }}/>
@@ -145,7 +146,7 @@ export default function MeilleuresSources({ owner = '', Retour = null, ici = 'ar
         <ul>
           {sources.map((x) => <li key={x.cle}><b>{x.libelle}</b> · {texteAttente(x)}</li>)}
           {hors.map((t, i) => <li key={'h' + i}>{t}</li>)}
-          <li>Bénéfice et marge : sur les articles revendus et reliés à leur achat · « pas encore revendu » : aucune vente reliée (en stock, ou vendu sans achat relié).</li>
+          <li>{tr('dv17.ms.aide')}</li>
         </ul>
       </AideArgent> : null}
       attrs={{ 'data-stats-carte': 'meilleures-sources', 'data-ms-ici': ici }}>

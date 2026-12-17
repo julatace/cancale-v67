@@ -89,7 +89,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').m
   if (src.ra && src.regle) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-a-retirer-ailleurs-'));
     fs.mkdirSync(path.join(dir, 'src')); fs.mkdirSync(path.join(dir, 'api', '_lib'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
+    fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(path.join(dir, 'src'));
     fs.writeFileSync(path.join(dir, 'src', 'aRetirerAilleurs.js'), src.ra);
     fs.writeFileSync(path.join(dir, 'src', 'retirerAilleurs.js'), src.regle);
     for (const f of ['src/bilanSynchronisation.js', 'src/profilVendeur.js', 'api/_lib/numerotation.js', 'api/_lib/fetch-delai.js']) fs.copyFileSync(path.join(RACINE, f), path.join(dir, f));

@@ -11,7 +11,7 @@ async function juger(src, code, dire) {
   // Le module (ESM) chargé depuis une copie, avec `ordreRecent` à côté.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ordre-msg-'));
   fs.writeFileSync(path.join(dir, 'ordreRecent.mjs'), lire('src/ordreRecent.js'));
-  fs.mkdirSync(path.join(dir, 'i18n')); fs.writeFileSync(path.join(dir, 'i18n', 'index.js'), "export const localeCourante = () => 'fr-FR';\n");   // (17 déc.) la langue de l'app : le français ici
+  fs.mkdirSync(path.join(dir, 'i18n')); fs.writeFileSync(path.join(dir, 'i18n', 'index.js'), "export const localeCourante = () => 'fr-FR'; export const langueCourante = () => 'fr'; export const dateRelative = () => 'hier';\n");   // (17 déc.) la langue de l'app : le français ici
   fs.writeFileSync(path.join(dir, 'ordreConversations.mjs'), src.replace("from './ordreRecent.js'", "from './ordreRecent.mjs'"));
   const M = await import(path.join(dir, 'ordreConversations.mjs'));
   fs.rmSync(dir, { recursive: true, force: true });
@@ -56,7 +56,7 @@ async function juger(src, code, dire) {
     ['groupe ignoré', src.replace('if (!groupe) return ordreRecent(L, quand);', 'return ordreRecent(L, quand);')],
     ['doublon : la première copie', src.replace('if (!avant || (t != null && (avant.t == null || t > avant.t)))', 'if (!avant)')],
     ['doublon gardé', src.replace('if (vus.has(k)) continue;', '')],
-    ['heure : « hier HH:MM »', src.replace("return 'hier';", "return 'hier ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });")],
+    ['heure : « hier HH:MM »', src.replace("return langueCourante() === 'fr' ? 'hier' :", "return 'hier ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); void")],
     ['sans date compté 0', src.replace('export const sansDate = (liste, quand) => nbSansDate(liste, quand);', 'export const sansDate = () => 0;')],
   ];
   const mutCode = [

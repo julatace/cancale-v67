@@ -16715,10 +16715,10 @@ function CadreFil({ etiquette, onFermer, refPanneau, attrs, children }) {
     </div></ResponsiveChatPortal></AvecCssConversationV4>
   );
 }
-function TeteFil({ onFermer, photo, nom, sensible = false, titre, compte, title, libelleFermer = 'Fermer la conversation', sousV4 = null, children }) {
+function TeteFil({ onFermer, photo, nom, sensible = false, titre, compte, title, libelleFermer = null, sousV4 = null, children }) {
   return (
     <div className="vrm-chat-head" style={{borderBottom:`1px solid ${C.border}`,background:C.card}} title={title}>
-      <button type="button" className="vrm-chat-back" aria-label={libelleFermer} onClick={onFermer} style={{color:C.accentTexte}}>
+      <button type="button" className="vrm-chat-back" aria-label={libelleFermer || tr('dv17.fermerConv')} onClick={onFermer} style={{color:C.accentTexte}}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
       {/* (28 nov., messages-parfaits) La photo de profil de la personne (ronde, 36 px fixes), sinon son initiale — plus la bulle. */}
@@ -24474,7 +24474,7 @@ function VestiaireMesure() {
     <div data-vc-mesure="jamais" style={style}>
       {cap === 'ok' ? <>Pour que VRM apprenne à le lire : ouvre <b>Vestiaire Co</b> {NAV.dans}, connecté, et passe sur ventes, articles et paiements.</>
         : cap === 'retard' ? <>Pour que VRM apprenne à lire Vestiaire, l'extension doit passer en <b>{EXT_CAPACITES.vestiaire}</b> : celle installée ne sait pas encore l'observer. Mets-la à jour depuis <b>Paramètres → Aide → Tout va bien ? → État des connexions</b>.</>
-        : <>Pas encore de passage sur Vestiaire</>}
+        : <>{tr('dv17.vcJamais')}</>}
     </div>
   );
 }

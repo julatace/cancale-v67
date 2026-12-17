@@ -43,14 +43,15 @@ const MUTATIONS = {
   // la plage d'un mois entier dite « du 1er au 31 » au lieu du mois
   mois_entier: { f: 'cal', m: (s) => s.replace('if (f.getDate() === 1 && memeJour(t, finMois)) return nomMois(f.getFullYear(), f.getMonth());', '') },
   // le mois dernier calculé en retirant 30 jours
-  mois_dernier: { f: 'cal', m: (s) => s.replace("{ cle: 'dernier', nom: 'Mois dernier', valeur: mois(-1) },", "{ cle: 'dernier', nom: 'Mois dernier', valeur: { from: new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() - 30), to: auj } },") },
+  mois_dernier: { f: 'cal', m: (s) => s.replace("{ cle: 'dernier', nom: direPer('r.dernier'), valeur: mois(-1) },", "{ cle: 'dernier', nom: direPer('r.dernier'), valeur: { from: new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() - 30), to: auj } },") },
   // une date impossible acceptée
   date_impossible: { f: 'cal', m: (s) => s.replace('return cleJour(d) === k ? d : null;', 'return d;') },
 };
 
 async function charger(src, nom) {
   const f = path.join(os.tmpdir(), `${nom}-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
-  fs.writeFileSync(f, src);
+  // (17 déc.) les imports relatifs (« ./i18n/index.js ») visent le vrai src/, le module étant copié ailleurs
+  fs.writeFileSync(f, src.replace(/from '\.\/([^']+)'/g, (m, p) => `from '${require('url').pathToFileURL(path.join(__dirname, '..', 'src', p)).href}'`));
   try { return await import(f); } finally { try { fs.unlinkSync(f); } catch (_) {} }
 }
 
