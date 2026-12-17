@@ -289,7 +289,7 @@ async function partieN(nav, W, th) {
 const EXT_ATTENDUE_B = (/const EXT_ATTENDUE = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8')) || [])[1] || '9.0.0';
 const sondePP = (pg) => pg.evaluate(() => { const c = document.querySelector('[data-pp-carte]'); return { carte: c ? c.getAttribute('data-pp-carte') : null, suivante: c && c.querySelector('[data-pp-carte-suivante]') ? c.querySelector('[data-pp-carte-suivante]').getAttribute('data-pp-carte-suivante') : null, guider: !!(c && c.querySelector('[data-pp-guider]')), bd: !!document.querySelector('[data-ux-bien-demarrer]') }; });
 // (revue 4 de #2158) L'étape en cours n'a plus de rangée : le robot la dit (`data-pp-courante`) — elle n'est jamais faite.
-const etapePage = (pg, cle) => pg.evaluate((cle) => { const r = document.querySelector(`[data-pp-etape="${cle}"]`); if (r) return r.getAttribute('data-pp-etat'); const c = document.querySelector('[data-pp-courante]'); return c && c.getAttribute('data-pp-courante') === cle ? 'courante' : null; }, cle);
+const etapePage = (pg, cle) => pg.evaluate((cle) => { const r = document.querySelector(`[data-pp-etape="${cle}"]`); if (r) return r.getAttribute('data-pp-etat'); const t = document.querySelector('[data-pp-tue]'); return t && t.getAttribute('data-pp-tue') === cle ? (t.getAttribute('data-pp-tue-etat') || null) : null; }, cle);
 async function partieB(nav, W, th) {
   const T = `[B ${W} ${th}]`;
   // 1. Compte NEUF, rien relié : UNE carte, « Premiers pas », l'étape suivante = l'extension ; plus de « Bien démarrer ».

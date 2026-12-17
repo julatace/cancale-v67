@@ -67,6 +67,8 @@ const sonde = (pg) => pg.evaluate(() => {
   const p = document.querySelector('[data-premiers-pas]');
   if (!p) return null;
   const etapes = Object.fromEntries([...p.querySelectorAll('[data-pp-etape]')].map((r) => [r.getAttribute('data-pp-etape'), r.getAttribute('data-pp-etat')]));
+  // (revue 4 de #2158) La rangée que dit le robot n'est pas dans la liste : son état est porté par le bloc du robot.
+  const tq = document.querySelector('[data-pp-tue]'); if (tq && tq.getAttribute('data-pp-tue') && !(tq.getAttribute('data-pp-tue') in etapes)) etapes[tq.getAttribute('data-pp-tue')] = tq.getAttribute('data-pp-tue-etat');
   const pleins = [...p.querySelectorAll('[data-n-variante="plein"], .sb-btn-plein')].filter((b) => b.getBoundingClientRect().height > 0).length;
   return { n: p.getAttribute('data-premiers-pas'), fini: p.getAttribute('data-pp-fini'), etapes, courante: (document.querySelector('[data-pp-courante]') || {}).getAttribute ? document.querySelector('[data-pp-courante]').getAttribute('data-pp-courante') : null, pleins,
     texte: (p.innerText || '').slice(0, 1200) };
@@ -238,7 +240,7 @@ async function partieD(nav, W, th) {
       let op = 1; for (let e = q('.n-rangee-titre'); e && e !== p; e = e.parentElement) op *= Number(getComputedStyle(e).opacity);
       return [getComputedStyle(q('.n-rangee-titre')).color, q('.n-rangee-sous') ? getComputedStyle(q('.n-rangee-sous')).color : '', q('.n-rangee-icone') ? getComputedStyle(q('.n-rangee-icone')).color : '',
         op.toFixed(2), c ? getComputedStyle(c, '::after').opacity : '', c ? getComputedStyle(c).filter : ''].join(' / '); };
-    const ref = [...p.querySelectorAll('[data-pp-liste] [data-pp-etat="afaire"]')].find((r) => !r.hasAttribute('data-pp-maintenant'));
+    const ref = [...p.querySelectorAll(':is([data-pp-liste], [data-pp-sites], [data-pp-gestes]) [data-pp-etat="afaire"]')].find((r) => !r.hasAttribute('data-pp-maintenant'));
     const grises = ref ? [...p.querySelectorAll('[data-pp-autres] [data-pp-etape]')].filter((r) => !r.querySelector('button, a[href], [role="button"]') || air(r) !== air(ref))
       .map((r) => r.getAttribute('data-pp-etape') + ' « ' + air(r) + ' » ≠ « ' + air(ref) + ' »') : ['pas de rangée de référence'];
     const listee = !!(cour && p.querySelector(`[data-pp-etape="${cour}"]`));

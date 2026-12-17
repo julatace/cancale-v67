@@ -92,17 +92,21 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
   const autres = etat.etapes.filter((x) => !requise(x) && x.etat !== 'inutile');
   const cour = etat.etapes.find((x) => x.cle === etat.courante) || null;
   const pct = etat.total ? Math.round((etat.faites / etat.total) * 100) : 0;
+  // (revue 4 de #2158) La rangée tue (celle que dit le robot) est FIGÉE une fois les lectures finies : si une étape se coche sous ses
+  // yeux (l'extension arrive), aucune rangée ne revient ni ne part — la nouvelle étape en cours est marquée « Maintenant » à sa place
+  // jusqu'à la prochaine ouverture. Rien ne saute (banc premiers-pas S7). Avant la fin des lectures, la place suit `etat.place`.
+  const [fige, setFige] = React.useState(null);
+  React.useEffect(() => { if (fige == null && !etat.enLecture && etat.place) setFige(etat.place); }, [fige, etat.enLecture, etat.place]);
+  const tue = fige != null ? fige : etat.place;
   const ligne = (x) => {
     const fait = x.etat === 'fait';
     // (revue 4 de #2158) Un geste du quotidien « en attente » (aucun article, aucune vente) mène quand même à son écran : son
     // écran vide dit quoi faire (banc premiers-pas D9 : aucune rangée éteinte sans geste).
     const peut = !fait && x.etat !== 'lecture' && (x.etat !== 'attend' || deGeste(x));
-    // L'étape en cours est DITE par le robot, au-dessus : ici sa rangée est seulement marquée (fond d'appui, « Maintenant »),
-    // sans redire sa phrase. Même hauteur que les autres rangées (une ligne de sous-titre) : rien ne saute quand elle change.
+    // (revue de #2158) L'étape en cours est dite UNE fois, par le robot au-dessus : sa rangée n'est pas dans la liste (`tue`).
+    // Seule exception : une étape devenue « en cours » SOUS SES YEUX garde sa rangée, marquée « Maintenant » (même hauteur).
     const maintenant = !etat.fini && cour && cour.cle === x.cle;
-    // (revue de #2158) L'étape en cours est dite UNE fois, par le robot au-dessus : sa rangée n'est pas répétée dans la liste.
-    // La place est tenue aussi pendant sa lecture (`etat.place`) : la rangée ne revient pas le temps d'un « Je vérifie… ».
-    if (maintenant || (!etat.fini && etat.place === x.cle)) return null;
+    if (!etat.fini && tue === x.cle) return null;
     return (
       <Rangee key={x.cle} icone={iconeEtape(x.cle)} titre={tr('pp.t.' + x.cle)} sousTitre={maintenant ? tr('pp.maintenant') : phrase(x)}
         fin={fait ? 'coche' : peut ? 'chevron' : undefined} onClick={peut ? () => faireGeste(x.geste) : undefined}
@@ -116,7 +120,7 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
         attrs={{ 'data-pp-progression': String(etat.faites) }}/>
       {/* LE ROBOT de VRM (le dessin de l'extension) dit l'étape en cours. Le bloc a UNE hauteur, quel que soit son contenu
           (lecture, étape, fini) : rien ne saute quand une étape arrive ou part (CLS 0, banc premiers-pas). */}
-      <Groupe attrs={{ 'data-pp-courante': etat.fini ? 'fini' : cour ? cour.cle : '' }}>
+      <Groupe attrs={{ 'data-pp-courante': etat.fini ? 'fini' : cour ? cour.cle : '', 'data-pp-tue': tue || '', 'data-pp-tue-etat': ((etat.etapes.find((x) => x.cle === tue) || {}).etat) || '' }}>
         <div className={'pp-courante' + (etat.fini ? ' pp-fini' : '')} role="status" aria-live="polite">
           <div className="pp-conseil">
             <span className="pp-tete"><Robot taille={44} humeur={etat.fini ? 'content' : 'regarde'}/></span>

@@ -360,7 +360,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     dit(!/--n-vert|#0F6B4C|\bvert\b|green/i.test(css + jsxCode), 'F7 aucune coche verte (le vert = une hausse seulement)');
     // L'étape en cours est dite UNE fois (la bulle) : sa rangée est marquée « Maintenant », sans sa phrase.
     // (revue de #2158) Le robot la dit ; sa rangée n'est plus répétée dans la liste.
-    dit(/const maintenant = !etat\.fini && cour && cour\.cle === x\.cle;\s*if \(maintenant \|\| \(!etat\.fini && etat\.place === x\.cle\)\) return null;/.test(jsxCode), 'F8 l’étape en cours est dite UNE fois (le robot), sa rangée n’est pas répétée dans la liste');
+    dit(/const tue = fige != null \? fige : etat\.place;/.test(jsxCode) && /if \(fige == null && !etat\.enLecture && etat\.place\) setFige\(etat\.place\)/.test(jsxCode) && /if \(!etat\.fini && tue === x\.cle\) return null;/.test(jsxCode), 'F8 l’étape en cours est dite UNE fois (le robot), sa rangée n’est pas répétée dans la liste');
     // Une rangée éteinte sans geste est un défaut : un site qu'il n'a pas choisi n'est pas dans la liste.
     dit(/const autres = etat\.etapes\.filter\(\(x\) => !requise\(x\) && x\.etat !== 'inutile'\)/.test(jsxCode), 'F9 « Si tu les utilises » : pas de rangée éteinte (un site pas choisi n’y est pas)');
     // La carte d'Aujourd'hui : son titre et son « × » DANS la carte (pas un en-tête de groupe au-dessus d'elle).

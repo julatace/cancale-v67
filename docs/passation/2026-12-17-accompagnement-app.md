@@ -168,6 +168,10 @@ fusionné : les gestes pointent sur les écrans existants (Colis, Paramètres �
 - Carte d'Aujourd'hui : 30 px au-dessus d'elle, l'écart de la page entre deux blocs (`.n-v4-rep`) — banc premiers-pas S9.
 - Le robot suit l'ORDRE DE L'ÉCRAN (« Étapes », puis « Relier tes sites », puis « Tes premiers gestes » : e-mails avant Vinted,
   décision du coordinateur) : l'étape suivante est la rangée d'en dessous, rien ne saute quand l'extension arrive (S7, audit A2e).
+- La rangée tue est FIGÉE une fois les lectures finies (`fige`, PremiersPas.jsx) : deux étapes qui se cochent ensemble sous ses
+  yeux (l'extension arrive déjà branchée) ne font revenir ni partir aucune rangée ; la nouvelle étape en cours garde sa rangée,
+  marquée « Maintenant » (même hauteur), jusqu'à la prochaine ouverture. L'ordre de l'écran seul laissait 0,0075 de CLS.
+  Le bloc du robot porte l'état de la rangée tue (`data-pp-tue`, `data-pp-tue-etat`) pour les bancs.
 - Aucun contour sur Premiers pas : le robot et les groupes, fond calme seulement (`[data-premiers-pas] .n-groupe-carte`, banc C7).
 - « Gérer » finalement en `.sb-lien` (texte seul, centré dans la rangée de 44 px, 8 px de cible de chaque côté) : en `.sb-touche`,
   la règle vrm-net lui donnait hors d'Aujourd'hui un bloc gris collé aux bords du bandeau. Bancs C3d (taille = `.sb-lien`), C8.
