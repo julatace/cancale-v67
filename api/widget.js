@@ -428,10 +428,20 @@ async function colisVentesEmailDuWidget({ txSold, sold, vivants, masques, bordsP
     const r = colisVentesEmailServeur({ ...base, connues });
     if (!txSold || !r.txs.length) return r;
     const uids = [...new Set(r.txs.map((t) => String((r.ventes[t] && r.ventes[t]._acc && r.ventes[t]._acc.vinted_user_id) || '')).filter(Boolean))];
-    const j = await fetchPaginated(scoped(`app_data?id=in.(${uids.map((u) => encodeURIComponent(`harvest_${u}_orders_sold`)).join(',')})&select=id,my_orders:data->payload->my_orders`));
+    // (17 déc., securite-serveur, S2) les n° seulement : `resume.tx` (api/_lib/commandes-leger.js), pas la liste entière à
+    // chaque rafraîchissement ; une ligne sans ce résumé ⇒ SA liste, comme avant.
+    const ids = (us) => us.map((u) => encodeURIComponent(`harvest_${u}_orders_sold`)).join(',');
+    const j = await fetchPaginated(scoped(`app_data?id=in.(${ids(uids)})&select=id,tx:data->resume->tx`));
     if (!j) return colisVentesEmailServeur({ ...base, connues, ko: uids });
-    const lus = new Set();
-    for (const row of j) { lus.add(uidDeLigne(row.id)); connues = connues.concat(txsDeCommandes(row.my_orders)); }
+    const lus = new Set(), sansResume = [];
+    for (const row of j) {
+      if (Array.isArray(row.tx)) { lus.add(uidDeLigne(row.id)); connues = connues.concat(row.tx.map(String)); }
+      else sansResume.push(uidDeLigne(row.id));
+    }
+    if (sansResume.length) {
+      const j2 = await fetchPaginated(scoped(`app_data?id=in.(${ids(sansResume)})&select=id,my_orders:data->payload->my_orders`));
+      if (j2) for (const row of j2) { lus.add(uidDeLigne(row.id)); connues = connues.concat(txsDeCommandes(row.my_orders)); }
+    }
     return colisVentesEmailServeur({ ...base, connues, ko: uids.filter((u) => !lus.has(u)) });
   } catch (_) { return vide; }
 }
