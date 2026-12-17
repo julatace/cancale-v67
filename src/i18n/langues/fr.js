@@ -74,6 +74,7 @@ import ecran_ebayRetourVideo from './fr/ebayRetourVideo.js';   // (9 déc., lot 
 import ecran_espaceEbay from './fr/espaceEbay.js';   // (9 déc., lot espace-ebay)
 import ecran_ebayAccompagnement from './fr/ebayAccompagnement.js';   // (9 déc., lot ebay-accompagnement)
 import ecran_ebayFicheTexte from './fr/ebayFicheTexte.js';   // (9 déc., lot ebay-fiche-texte)
+import ecran_notifSites from './fr/notifSites.js';   // (17 déc.) « Notifications au choix »
 import ecran_atelierVente from './fr/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './fr/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './fr/parcoursAttente.js';   // (3 déc., lot photos-parcours)
@@ -2639,6 +2640,7 @@ export default {
   ...ecran_enAttente,
   ...ecran_ebayFicheTexte,
   ...ecran_atelierVente,
+  ...ecran_notifSites,
   ...ecran_ebayRetourVideo,
   ...ecran_photoPreuve,
   ...ecran_espaceEbay,

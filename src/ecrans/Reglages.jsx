@@ -221,6 +221,8 @@ import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) les composa
 import { RangeeTouchable } from '../designV2/BoutonV2.jsx';   // (17 nov., phase 2) les rangées de Paramètres
 import { Bouton as BoutonNatif, BoutonIcone as BoutonIconeNatif } from '../natif/Bouton.jsx';
 import TelephoneOuOrdinateur from '../aide/TelephoneOuOrdinateur.jsx';   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
+import { EVENEMENTS_SITES, SITES_NOTIF, siteNotifActif, basculerSite } from '../../api/_lib/notif-sites.js';   // (17 déc.) « Notifications au choix »
+import { LogoSite } from '../natif/LogoSite.jsx';
 import { Pourquoi as PourquoiNatif } from '../natif/Actions.jsx';   // (1er déc., lot debutant-5) les replis des Numéros de rangement
 import SchemaNumero from '../composants/SchemaNumero.jsx';   // (1er déc., lot debutant-5) carton → annonce → bordereau
 import { Glyphe as GlypheNatif } from '../natif/icones.jsx';
@@ -2027,6 +2029,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
         </section>
       </div>
     </details>
+    <NotifParSite prefs={prefs} busy={busy} ecrirePrefs={ecrirePrefs}/>
     {/* (5 nov.) Heures calmes et regroupement : lus par le serveur juste avant
         d'envoyer (api/_lib/notif-textes.js) — pas un filtre d'affichage. */}
     {/* (14 déc., simplifier-reglages — Julien : « pas trop d'écriture ») Heures calmes, jours calmes, congés, résumé du soir, avis,
@@ -2121,6 +2124,43 @@ function PushPrefsSetting({ comptes, onMuets }) {
       </div>
     </details>
     </>
+  );
+}
+// (17 déc., « Notifications au choix », choix de Julien) UN INTERRUPTEUR PAR ÉVÉNEMENT ET PAR SITE, comme Réglages d'iOS.
+// La règle est celle du serveur (api/_lib/notif-sites.js, lue par `sendPushToAll`) : seul un `false` posé coupe, donc
+// rien ne change tant qu'il ne touche rien. Un site sans source pour cet événement n'a pas d'interrupteur : une ligne
+// grise le dit (« Autres sites : pas encore possible »). Inventaire : docs/passation/2026-12-17-notifications-accueil.md.
+const NOM_SITE_NOTIF = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' };
+function NotifParSite({ prefs, busy, ecrirePrefs }) {
+  const lu = prefs && typeof prefs === 'object';
+  const tous = EVENEMENTS_SITES.flatMap((e) => e.sites.map((s) => [e.id, s]));
+  const n = lu ? tous.filter(([e, s]) => siteNotifActif(prefs, e, s)).length : null;
+  return (
+    <details data-notif-sites="" className="vrm-np-repli" style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'10px 14px',marginTop:12,color:C.text}}>
+      <summary style={{cursor:'pointer',listStyle:'none',display:'flex',alignItems:'center',gap:8,minHeight:'var(--d-h-ctrl)'}}>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('notifSites.titre')}</div>
+          <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.4}} data-notif-sites-resume={n == null ? 'pas-su' : String(n)}>{prefs === undefined ? '…' : n == null ? REGLAGE_PAS_LU : tr('notifSites.resume', { n, total: tous.length })}</div>
+        </div>
+        <span className="vrm-np-chev" style={{color:C.muted,flexShrink:0,display:'inline-flex'}} aria-hidden="true"><Icon name="chevronBas" size={16}/></span>
+      </summary>
+      <div className="vrm-notif-groupes">
+        {EVENEMENTS_SITES.map((e) => { const nomEvt = tr('notifSites.evt.' + e.id); return (
+          <section key={e.id} className="vrm-notif-groupe" data-notif-site-evt={e.id}>
+            <h4 className="vrm-notif-groupe-titre">{nomEvt}</h4>
+            <div className="vrm-notif-groupe-corps" style={{padding:'0 12px'}}>
+              {e.sites.map((s, i) => { const on = lu ? siteNotifActif(prefs, e.id, s) : false; const nom = NOM_SITE_NOTIF[s]; return (
+                <div key={s} className="vrm-np-ligne vrm-np-site" data-np-site={`${e.id}:${s}`} data-np-site-etat={!lu ? 'pas-su' : on ? 'on' : 'off'} style={i === 0 ? {borderTop:0} : undefined}>
+                  <span className="vrm-np-site-logo" aria-hidden="true"><LogoSite site={s} taille={20}/></span>
+                  <span className="vrm-np-lib">{nom}</span>
+                  <Interrupteur on={on} onClick={() => ecrirePrefs(basculerSite(prefs, e.id, s), `« ${nomEvt} · ${nom} »`)} disabled={!lu || busy} label={tr('notifSites.etat', { evt: nomEvt, site: nom, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
+                </div>); })}
+              {e.sites.length < SITES_NOTIF.length ? <div className="vrm-np-site-absent" data-np-site-absent={e.id}>{tr('notifSites.autres')}</div> : null}
+            </div>
+          </section>); })}
+        <div style={{fontSize:12,color:C.muted,lineHeight:1.4,padding:'2px 0'}}><PourquoiNatif attrs={{ 'data-notif-pourquoi': 'sites' }}>{tr('notifSites.pourquoi')}</PourquoiNatif></div>
+      </div>
+    </details>
   );
 }
 // (5 nov., Julien : « une meilleure interface des notifications, plus pro ») Les

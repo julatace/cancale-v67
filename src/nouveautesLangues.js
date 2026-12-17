@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'notifs-par-site': {
+    en: ['Notifications your way, site by site', 'Sale, offer, parcel, label, payment: switch on what you want.'],
+    es: ['Notificaciones a tu gusto, sitio a sitio', 'Venta, oferta, paquete, etiqueta, pago: activa lo que quieras.'],
+    it: ['Notifiche a scelta, sito per sito', 'Vendita, offerta, pacco, etichetta, pagamento: attiva ciò che vuoi.'],
+    de: ['Benachrichtigungen nach Wahl, pro Website', 'Verkauf, Angebot, Paket, Etikett, Zahlung: schalte ein, was du willst.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
