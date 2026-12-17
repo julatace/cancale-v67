@@ -11779,7 +11779,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       ad.plus30 = plus30De(aDater, tsVenteADater);
       // (22 nov., chasse P1-4) Par MOIS DE VENTE (« AAAA-MM » → nombre) : Argent → Mois dit « au moins · N à dater » sur
       // chaque mois qui en a (juillet 41, août 46 chez lui) — aucun montant ne change, la couverture est dite (§5).
-      { const pm = {}; for (const l of aDater) { const t = tsVenteADater(l); if (t == null) continue; const d = new Date(t); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; pm[k] = (pm[k] || 0) + 1; } ad.parMois = pm; }
+      // (17 déc., constat D5) au mois de PARIS (`ymDeTs`), comme `recu` : l'heure de l'appareil déplaçait une vente du 1er à 0 h 30.
+      { const pm = {}; for (const l of aDater) { const t = tsVenteADater(l); if (t == null) continue; const k = ymDeTs(t); if (!k) continue; pm[k] = (pm[k] || 0) + 1; } ad.parMois = pm; }
       // (13 déc., lot compta-estimation — décision de Julien) Le MONTANT des ventes à dater par mois de vente, et les ventes
       // DATÉES par année de vente (src/estimationVersement.js, la règle) : Compta y lit « 12 datées sur 67 » et place une vente
       // pas encore datée dans l'année et le mois où elle a été vendue, marquée « estimation ». Aucun mois publié ne change (§5).
