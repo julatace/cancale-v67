@@ -475,9 +475,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **17 déc. · Mes sites, suite** : Mes comptes un groupe par site (pseudo lu, « Moi » écarté, « Dans les totaux »), Leboncoin/Vestiaire avec 4 cases, un nom (Mes sites · Extension · Navigateurs), barre « 5 comptes · 3 sites » · `2026-12-17-sites-suite.md`
 - **17 déc. · « Mes sites »** : un site, son état lu (pas su ≠ pas relié), UN geste ; Menu, premiers pas, Aujourd'hui (« × » pour de bon), onglet vide ⇒ « Relier » · `2026-12-17-sites-et-vinted.md`
 - **16 déc. · Messages Vinted : `/api/v2/inbox` en 404 depuis le 14 déc. ⇒ la boîte APPRISE de SA page (rien deviné, l'ancienne plus redemandée 24 h, forme inconnue ⇒ `null`), ext. 5.676 `boiteapprise` ; l'alerte « Lectures de Vinted » part UNE fois par incident (plus par jour) puis « c'est reparti »** · `docs/passation/2026-12-16-boite-404.md` · geste : installer 5.676.0, puis ouvrir ses messages sur vinted.fr une fois sur chaque compte.
-- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

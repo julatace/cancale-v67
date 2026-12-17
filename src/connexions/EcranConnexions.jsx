@@ -187,7 +187,7 @@ export default function EcranConnexions({ comptesVinted, ecarte = () => false, f
             </>
           // (17 déc., sites-suite — audit : « Aucun navigateur » sous « Tu as la 5.500 ») L'extension de CE navigateur répond, mais aucune
           // installation ne s'est encore montrée à VRM : on dit ce qui est vrai (elle est là) et ce qui manque, jamais « aucun ».
-          : !N.length ? (extIci ? <Rangee titre={tr('cnx.ici.titre')} sousTitre={tr(iciVrm === 'moi' ? 'cnx.ici.bientot' : iciVrm === 'autre' ? 'cnx.vrm.autre' : 'cnx.ici.relier')} attrs={{ 'data-cnx-aucun': 'ici' }}/>
+          : !N.length ? (extIci ? <Rangee titre={tr('cnx.ici.titre')} sousTitre={tr(iciVrm === 'moi' ? 'cnx.ici.bientot' : iciVrm === 'autre' ? 'cnx.vrm.autre' : 'cnx.ici.relier')} sousLignes={2} attrs={{ 'data-cnx-aucun': 'ici' }}/>
             : <Rangee titre={tr('cnx.aucun')} sousTitre={tr('cnx.aucun.sous')} attrs={{ 'data-cnx-aucun': '' }}/>)
           : N.map((n) => <RangeeNavigateur key={n.id} n={n} maintenant={maintenant} iciVrm={n.ici ? iciVrm : ''} homonyme={N.filter((x) => nomNavigateur(x) === nomNavigateur(n)).length > 1}/>)}
       </Groupe>

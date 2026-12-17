@@ -20,7 +20,7 @@ import { useSourcesCarte, LiveStatsCarte, REGLES_CARTE, SUPABASE_URL, lireTout, 
 import { valeurChiffre, sansCompteSur } from '../design/carteChiffres.js';
 import { lireAutresSitesStats } from '../lectureAutresSites.js';
 import { filsLbcDe, filsVcDe } from '../aDistance/miroir.js';
-import { nomCompteLie } from '../comptesLies.js';
+import { nomCompteLie, nomLu } from '../comptesLies.js';
 import { useMesSites, ageCourt } from '../mesSites/MesSites.jsx';
 import { gesteSite, LIENS_MES_SITES } from '../mesSites/regle.js';
 import { SITES_ESPACE_RICHE, CIBLE_CASE, casesEspace, aRepondre } from '../mesSites/espace.js';
@@ -61,7 +61,8 @@ async function lireBoitesVc(ids) {
 
 function EnTeteSite({ site, x, comptes, ext, telephone, maintenant, relire }) {
   const g = gesteSite(x, { ext, telephone });
-  const noms = Array.isArray(comptes) ? comptes.map(nomCompteLie).filter(Boolean) : [];
+  // Un compte au pseudo LU d'abord (un compte sans pseudo se dit par son numéro) ; l'ordre de la lecture sinon.
+  const noms = Array.isArray(comptes) ? [...comptes].sort((a, b) => (nomLu(b.nom) ? 1 : 0) - (nomLu(a.nom) ? 1 : 0)).map(nomCompteLie).filter(Boolean) : [];
   const titre = noms.length > 1 ? tr('ms.esp.comptes', { premier: noms[0], n: noms.length - 1 }) : noms[0] || nomMarqueSite(site);
   const etat = x.etat === 'relie' ? tr('ms.e.relie', { n: x.n || 0 }) : tr('ms.e.' + x.etat);
   const phrase = tr(g.phrase, { age: ageCourt(x.lu, maintenant), site: nomMarqueSite(site) });
