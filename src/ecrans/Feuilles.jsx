@@ -23,8 +23,12 @@ import { trancher as trancherRegistre } from '../gestesHorsLigne.js';
 import { tr } from '../i18n/index.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau, positionApres as positionParcoursNouveau, etatsEtapes as etatsParcoursNouveau, reglagePlateformes, ETAPES_NOUVEAU, installationIci, etatExtensionDirect, comptesCaptes } from '../parcoursNouveau/regle.js';
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, noterEtape as noterEtapeDemarrage, tempsDejaPasse as tempsDejaPasseDemarrage, mesureCoupee as mesureDemarrageCoupee } from "../mesureDemarrage.js";   // (16 nov., satisfaction-clients) les 10 premières minutes, anonymes et coupables
-import { bacASableEtape } from '../modeExemple.js';
-import { AUTH, Bouton, C, CARTOUCHES, EXT_CAPACITES, FURN_TYPES, FermeAuRetour, Icon, LBC_ETATS, NAV, PhotoVc, PhotoVinted, SUPABASE_URL, SheetShell, Z_CONFIRMATION, __prixSuivis, __relais, __vmrJobs, _gestesHL, aLaDemande, aLaDemandeFeuille, appelEbay, archiveNumeros, askConfirm, brancherExtensionApp, cartoucheLibre, categorieLbcDe, chercherPlaceTampon, choixTamponValide, cleNum, cmpVersion, corpsCompteEbay, depPrixAttente, descriptionDeFaits, descriptionLbcDe, dessinerPdf, ebayTitre, echelleMiniTampon, ecrireCartouche, ecrireCopieLocale, extSait, extractBrand, extractColors, extractModel, faitsExtensionApp, familleArticle, fetchVintedAccounts, fmt, groupesGestesHL, isCloudReady, lbcListingsSession, lbcTitre, lireBaseRelue, lireRelais, lireTout, load, mpChoisi, numsCase, onCloudReady, oublierLbcSession, ouvrirPageExtension, placeLibreTampon, poserLocalHL, prixAchatDe, rafraichirGestesHL, raisonExtGlobale, rechercheParNumero, rejouerGestesBientot, relaisVivant, rendrePremierePage, resultatReviseEbay, save, sbAuth, sitesPrixDe, stockGestes, tailleAffichee, toast, useComptesAutresSites, useEbayPaires, useExtVivante, useParcoursArrivee, useSansSouris, useVcLocal, vcCarte, vcPoser, vendActuel, vmrCmd, vmrExtPresent, zonesCodesTampon } from '../App.jsx';
+import { bacASableEtape, exempleActif as exempleActifPN } from '../modeExemple.js';
+// (17 déc., accompagnement-app) Le tuto « VRM sur l'écran d'accueil », offert UNE fois à l'inscription (iPhone, Safari).
+import { lireInstallerIci, tutoAOffrirInscription, VUE_TUTO_INSCRIPTION } from '../installer/tuto.js';
+import { HoteTutoInstaller, ouvrirTutoInstaller } from '../installer/Hote.jsx';
+import { CLE_AIDES as CLE_AIDES_PN, lireAides as lireAidesPN, astuceVue as astuceVuePN, noterAstuceVue as noterAstuceVuePN } from '../accueilReste/aides.js';
+import { useEstProprietaire, AUTH, Bouton, C, CARTOUCHES, EXT_CAPACITES, FURN_TYPES, FermeAuRetour, Icon, LBC_ETATS, NAV, PhotoVc, PhotoVinted, SUPABASE_URL, SheetShell, Z_CONFIRMATION, __prixSuivis, __relais, __vmrJobs, _gestesHL, aLaDemande, aLaDemandeFeuille, appelEbay, archiveNumeros, askConfirm, brancherExtensionApp, cartoucheLibre, categorieLbcDe, chercherPlaceTampon, choixTamponValide, cleNum, cmpVersion, corpsCompteEbay, depPrixAttente, descriptionDeFaits, descriptionLbcDe, dessinerPdf, ebayTitre, echelleMiniTampon, ecrireCartouche, ecrireCopieLocale, extSait, extractBrand, extractColors, extractModel, faitsExtensionApp, familleArticle, fetchVintedAccounts, fmt, groupesGestesHL, isCloudReady, lbcListingsSession, lbcTitre, lireBaseRelue, lireRelais, lireTout, load, mpChoisi, numsCase, onCloudReady, oublierLbcSession, ouvrirPageExtension, placeLibreTampon, poserLocalHL, prixAchatDe, rafraichirGestesHL, raisonExtGlobale, rechercheParNumero, rejouerGestesBientot, relaisVivant, rendrePremierePage, resultatReviseEbay, save, sbAuth, sitesPrixDe, stockGestes, tailleAffichee, toast, useComptesAutresSites, useEbayPaires, useExtVivante, useParcoursArrivee, useSansSouris, useVcLocal, vcCarte, vcPoser, vendActuel, vmrCmd, vmrExtPresent, zonesCodesTampon } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 // (19 nov., décisions « 1 oui, 3 oui », ext. 5.409) La baisse par règle (éteinte par défaut) et « vendue ailleurs ⇒ masquée ».
@@ -430,6 +434,22 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
     } catch (_) {}
   };
   React.useEffect(() => { if (pret) noterMesure(ici); }, [pret]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (17 déc., Julien : « quand la personne crée son compte, un tuto pour mettre l'application sur l'écran d'accueil ») Offert
+  // UNE fois, juste après l'inscription, sur un iPhone dans Safari où VRM n'est pas encore sur l'écran d'accueil ; rangé
+  // « vu » dans les aides du compte AVANT d'ouvrir (jamais deux fois, même sur un autre appareil). Pas depuis Paramètres.
+  const proprioPN = useEstProprietaire();
+  React.useEffect(() => {
+    // À l'ouverture du parcours sur son sommaire (le premier écran après l'inscription), jamais par-dessus une étape reprise.
+    if (!pret || etapeForcee || proprioPN !== false || ici !== null) return undefined;
+    let t = null;
+    try {
+      const aides = load(CLE_AIDES_PN, null);
+      const offrir = tutoAOffrirInscription({ cas: lireInstallerIci().cas, deja: astuceVuePN(aides, VUE_TUTO_INSCRIPTION), astucesCoupees: !!lireAidesPN(aides).off.astuces,
+        creeLe: AUTH.user && AUTH.user.created_at, exemple: exempleActifPN(), proprietaire: proprioPN });
+      if (offrir) { save(CLE_AIDES_PN, noterAstuceVuePN(aides, VUE_TUTO_INSCRIPTION)); t = setTimeout(ouvrirTutoInstaller, 700); }
+    } catch (_) {}
+    return () => { if (t) clearTimeout(t); };
+  }, [pret, proprioPN]);   // eslint-disable-line react-hooks/exhaustive-deps
   const aller = (e) => {
     if (e === null) { setIci(null); return; }
     if (!ETAPES_NOUVEAU.includes(e)) return;
@@ -453,7 +473,7 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
       onEbay={() => allerAilleurs('?tab=plat_ebay&section=compte')}
       onImporter={bacASableEtape() ? null : () => allerAilleurs('?tab=settings&section=importer')}
       onDetailsExtension={() => { ranger('aller', ici || 'extension'); if (onFermer) onFermer('plusTard'); setTimeout(ouvrirPageExtension, 0); }}
-    /></Suspense></>;
+    /></Suspense><HoteTutoInstaller/></>;
 }
 // ⟦← App.jsx #15⟧
 // ⟦→ ecrans/Vestiaire.jsx #8⟧

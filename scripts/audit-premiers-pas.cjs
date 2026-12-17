@@ -55,6 +55,10 @@ const MUTATIONS_TUTO = {
   'ipad-oublie': ["return /\\bMacintosh\\b/.test(u) && Number(pointsTactiles) > 1;", 'return false;'],
   'menu-devine': ["if (!m) return 'les-deux';", "if (!m) return 'points';"],
   'installee-ignoree': ["if (installee) return 'installee';", ''],
+  'inscription-partout': ["if (cas !== 'iphone-safari' || deja ||", "if (!cas || deja ||"],
+  'inscription-deux-fois': ["if (cas !== 'iphone-safari' || deja || astucesCoupees", "if (cas !== 'iphone-safari' || astucesCoupees"],
+  'inscription-vieux': ['return age >= -60e3 && age <= DUREE_TUTO_INSCRIPTION;', 'return true;'],
+  'inscription-proprio': ["|| exemple || proprietaire !== false) return false;", "|| exemple || proprietaire === true) return false;"],
 };
 Object.assign(MUTATIONS, Object.fromEntries(Object.keys(MUTATIONS_TUTO).map((k) => [k, MUTATIONS_TUTO[k]])));
 const arg = process.argv.slice(2);
@@ -191,6 +195,16 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
       const cles = new Set(); for (const c of TU.CAS_INSTALLER) for (const x of TU.etapesTuto(c, IOS18).concat(TU.etapesTuto(c, IOS26), TU.etapesTuto(c, 'iPhone'))) cles.add('pp.inst.e.' + x.cle);
       const manque = []; for (const c of cles) for (const l of Object.keys(dicos)) if (!dicos[l].has(c)) manque.push(`${l}:${c}`);
       dit(!manque.length, 'I13 chaque étape du tuto a sa ligne dans les cinq langues', manque.join(', '));
+      // (17 déc., Julien : « quand la personne crée son compte, un tuto… ») OFFERT UNE FOIS À L'INSCRIPTION.
+      const H0 = Date.UTC(2026, 11, 17, 10), neuf = new Date(H0 - 3600e3).toISOString(), vieux = new Date(H0 - 5 * 864e5).toISOString();
+      const o = (x) => TU.tutoAOffrirInscription({ cas: 'iphone-safari', creeLe: neuf, maintenant: H0, proprietaire: false, ...x });
+      dit(typeof TU.tutoAOffrirInscription === 'function' && o({}) === true, 'I14 iPhone Safari, compte créé il y a une heure, jamais offert ⇒ le tuto s’ouvre UNE fois');
+      dit(['iphone-autre', 'android', 'android-invite', 'installee', null].every((c) => o({ cas: c }) === false), 'I15 seulement iPhone/iPad dans Safari, pas encore installée (ailleurs : l’étape de Premiers pas suffit)');
+      dit(o({ deja: true }) === false && o({ creeLe: vieux }) === false && o({ creeLe: '' }) === false, 'I16 déjà offert, compte d’avant, date pas sue ⇒ jamais');
+      dit(o({ proprietaire: true }) === false && o({ proprietaire: undefined }) === false && o({ exemple: true }) === false && o({ astucesCoupees: true }) === false, 'I17 propriétaire (ou pas su), exemple, astuces coupées ⇒ jamais');
+      const F = sansCommentaires(lire('src/ecrans/Feuilles.jsx') || '');
+      dit(/tutoAOffrirInscription\(\{ cas: lireInstallerIci\(\)\.cas/.test(F) && /if \(offrir\) \{ save\(CLE_AIDES_PN, noterAstuceVuePN\(aides, VUE_TUTO_INSCRIPTION\)\); t = setTimeout\(ouvrirTutoInstaller/.test(F) && /ici !== null\) return undefined;/.test(F) && /<HoteTutoInstaller\/>/.test(F),
+        'I18 le parcours d’un nouveau l’offre à son sommaire (premier écran après l’inscription), rangé « vu » AVANT d’ouvrir');
     } }
 
   // ── B. L'invariant, au hasard ───────────────────────────────────────────────
@@ -257,9 +271,15 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   dit(/tab==='premierspas'&&<GardeEcran nom="premierspas">/.test(app), 'D1 la page est MONTÉE (`tab===\'premierspas\'`)');
   dit(/const ONGLETS_LIENS=\[[^\]]*'premierspas'/.test(app), 'D2 un lien `?tab=premierspas` l’ouvre (et la reprise après rechargement)');
   dit((app.match(/data-pp-menu/g) || []).length >= 2, 'D3 joignable depuis le menu du compte (ordinateur ET téléphone)');
-  dit(/<CartePremiersPas\b/.test(app) && /function BienDemarrerApp[\s\S]{0,4000}<CartePremiersPas/.test(app), 'D4 la carte est rendue par « Bien démarrer » (une carte à la fois)');
-  dit(/function BienDemarrerApp[\s\S]{0,1500}useStateCle\(CLE_AIDES[\s\S]{0,300}\.off\.premiersPas[\s\S]{0,4000}if \(coupeBD\) return null;\s*if \(fini\)/.test(app),
-    'D4c l’interrupteur « Premiers pas » coupe AUSSI « Bien démarrer » (une couche de guidage, un interrupteur)');
+  dit(/<CartePremiersPas\b/.test(app) && /function BienDemarrerApp[\s\S]{0,600}<CartePremiersPas/.test(app), 'D4 Aujourd’hui pose la carte « Premiers pas »');
+  // (17 déc., décision du coordinateur — audit UX n° 8/10) UNE couche de guidage : « Bien démarrer » (3 étapes) est retiré,
+  // Premiers pas est la seule liste ; « Me guider » l'ouvre. La règle change parce que le produit change.
+  { const fnBD = (/function BienDemarrerApp[\s\S]*?\n\}/.exec(app) || [''])[0];
+    dit(!!fnBD && !/<BienDemarrer\b|<Accompagnement\b/.test(app) && !/etapesBienDemarrer\(/.test(fnBD), 'D4c UNE couche de guidage : « Bien démarrer » n’est plus rendu nulle part (Premiers pas seul)', fnBD.slice(0, 160));
+    dit(/valeur=\{tr\('pp\.guider'\)\}[\s\S]{0,300}onClick=\{\(\) => aller\('\?tab=premierspas'\)\} attrs=\{\{ 'data-pp-guider': ''/.test(jsxCode), 'D4d « Me guider » sur la carte ouvre Premiers pas'); }
+  { const sitesG = /const sites = etat\.etapes\.filter\(\(x\) => requise\(x\) && deSite\(x\)\);/.test(jsxCode) && /<Groupe titre=\{tr\('pp\.g\.sites'\)\} attrs=\{\{ 'data-pp-sites'/.test(jsxCode) && /&& !deSite\(x\)\);/.test(jsxCode);
+    dit(sitesG && R.ETAPES_SITES && R.ETAPES_SITES.join() === 'vinted,leboncoin,vestiaire,ebay', 'D4e « Relier tes sites » : une rangée par site choisi, chacune son geste (Vinted n’est qu’un site parmi d’autres)');
+    dit(R.GESTES_PREMIERS_PAS.extension === 'extension' && /ICONES = \{ extension: 'puzzle'/.test(jsxCode), 'D4f « Installer l’extension » : son bouton dit le même verbe (« Installer »), son icône est une pièce d’extension'); }
   { const ecritures = (jsxCode.match(/\bsave\(([^,)]*)/g) || []).map((x) => x.slice(5).trim());
     dit(ecritures.length >= 1 && ecritures.every((k) => k === 'CLE_BIEN_DEMARRER'), 'D5 l’écran n’écrit QUE son « × » (aucun « c’est fait »)', ecritures.join(', ')); }
   { const auj = lire('src/natif/ecrans/Aujourdhui.jsx') || '', compta = lire('src/ecrans/Comptabilite.jsx') || '';

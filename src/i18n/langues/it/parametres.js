@@ -158,6 +158,9 @@ export default {
   "abo.rappel.resilie": "La tua prova gratuita finisce {quand}. Non verrà addebitato nulla: l’hai annullata.",
   "abo.rappel.prix": "La tua prova gratuita finisce {quand}{fin}: poi {prix}, a meno che tu non annulli prima.",
   "abo.rappel.sansPrix": "La tua prova gratuita finisce {quand}{fin}: poi parte l’abbonamento, a meno che tu non annulli prima.",
+  "abo.rappel.court": "Prova gratuita fino al {date}",
+  "abo.rappel.court.sans": "Prova gratuita: finisce {quand}",
+  "abo.rappel.court.resilie": "Prova annullata: nessun addebito",
   "abo.rappel.gerer": "Gestisci",
   "abo.rappel.masquer": "Nascondi per oggi",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.

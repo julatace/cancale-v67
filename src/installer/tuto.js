@@ -82,3 +82,18 @@ export function lireInstallerIci() {
     return { cas: casInstallation({ installee, invite: !!window.__vrmInviteInstallation, tactile, pointsTactiles }), installee };
   } catch (_) { return { cas: null, installee: false }; }
 }
+
+// (17 déc., Julien : « QUAND LA PERSONNE CRÉE SON COMPTE, un tuto pour mettre l'application sur l'écran d'accueil, c'est
+// souvent sur Safari sur iPhone ») LE TUTO OFFERT UNE FOIS À L'INSCRIPTION : seulement sur un iPhone ou iPad dans Safari
+// (`iphone-safari`), app pas encore sur l'écran d'accueil, un compte créé il y a moins de 2 jours, jamais déjà offert
+// (`deja` : rangé dans les aides du compte, synchronisé), jamais si les astuces sont coupées (Paramètres → Aide), jamais
+// dans l'exemple, jamais pour le propriétaire (ni « pas su » : `proprietaire` doit valoir `false`). Module PUR.
+export const VUE_TUTO_INSCRIPTION = 'tuto-installer';
+export const DUREE_TUTO_INSCRIPTION = 2 * 864e5;
+export function tutoAOffrirInscription({ cas, deja = false, astucesCoupees = false, creeLe = '', maintenant = Date.now(), exemple = false, proprietaire } = {}) {
+  if (cas !== 'iphone-safari' || deja || astucesCoupees || exemple || proprietaire !== false) return false;
+  const t = Date.parse(String(creeLe || ''));
+  if (!Number.isFinite(t)) return false;
+  const age = maintenant - t;
+  return age >= -60e3 && age <= DUREE_TUTO_INSCRIPTION;
+}

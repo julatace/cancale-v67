@@ -158,6 +158,9 @@ export default {
   "abo.rappel.resilie": "Deine kostenlose Testphase endet {quand}. Es wird nichts abgebucht: Du hast gekündigt.",
   "abo.rappel.prix": "Deine kostenlose Testphase endet {quand}{fin}: danach {prix}, außer du kündigst vorher.",
   "abo.rappel.sansPrix": "Deine kostenlose Testphase endet {quand}{fin}: danach beginnt das Abo, außer du kündigst vorher.",
+  "abo.rappel.court": "Kostenlos testen bis {date}",
+  "abo.rappel.court.sans": "Kostenloser Test: endet {quand}",
+  "abo.rappel.court.resilie": "Test gekündigt: nichts wird abgebucht",
   "abo.rappel.gerer": "Verwalten",
   "abo.rappel.masquer": "Für heute ausblenden",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.

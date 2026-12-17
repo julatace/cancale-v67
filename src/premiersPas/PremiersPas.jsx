@@ -23,7 +23,7 @@ import { usePremiersPas } from './usePremiersPas.js';
 // Le robot de l'extension, composant UNIQUE de l'app (chantier « mentor », src/mentor/Robot.jsx, recopié tel quel).
 import Robot from '../mentor/Robot.jsx';
 import '../mentor/conseiller.css';
-import { LIENS_PREMIERS_PAS, ETAPES_GESTES, ETAPES_APPAREIL, carteAMontrer, clePhrase, requise } from './regle.js';
+import { LIENS_PREMIERS_PAS, ETAPES_GESTES, ETAPES_APPAREIL, ETAPES_SITES, carteAMontrer, clePhrase, requise } from './regle.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau } from '../parcoursNouveau/regle.js';
 import { CLE_AIDES, lireAides } from '../accueilReste/aides.js';
 // (17 déc.) Paramètres → Aide → « Premiers pas » : éteint, la carte se tait.
@@ -33,13 +33,13 @@ import './premiers-pas.css';
 import { HoteTutoInstaller, ouvrirTutoInstaller } from '../installer/Hote.jsx';
 
 const SITES = new Set(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
-const ICONES = { extension: 'device', brancher: 'link', achats: 'cart', kops: 'pulse', emails: 'mail', abonnement: 'wallet', installer: 'home', prix: 'tag', bordereau: 'printer', urssaf: 'receipt' };
+const ICONES = { extension: 'puzzle', brancher: 'link', achats: 'cart', kops: 'pulse', emails: 'mail', abonnement: 'wallet', installer: 'home', prix: 'tag', bordereau: 'printer', urssaf: 'receipt' };
 
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
 const ouvrirSite = (url) => { try { window.open(url, '_blank', 'noopener'); } catch (_) {} };
 // LE geste d'une étape : il OUVRE, il ne coche rien.
 export function faireGeste(geste) {
-  if (geste === 'brancher') return aller('?tab=extension');
+  if (geste === 'brancher' || geste === 'extension') return aller('?tab=extension');
   if (geste === 'comptes') return aller('?tab=vintedaccounts');
   if (geste === 'ebay') return aller(LIEN_RELIER_EBAY);
   if (geste === 'emails') { try { ouvrirEmailsRelier('adresses'); } catch (_) {} return aller('?tab=emails'); }
@@ -79,7 +79,9 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
   // (17 déc.) Les sites d'abord, puis « Tes premiers gestes » (prix d'achat, bordereau, URSSAF) : deux groupes, un seul compte.
   // (17 déc.) « VRM sur l'écran d'accueil » (cet appareil) ouvre les premiers gestes.
   const deGeste = (x) => ETAPES_GESTES.includes(x.cle) || ETAPES_APPAREIL.includes(x.cle);
-  const req = etat.etapes.filter((x) => requise(x) && !deGeste(x));
+  const deSite = (x) => ETAPES_SITES.includes(x.cle);
+  const req = etat.etapes.filter((x) => requise(x) && !deGeste(x) && !deSite(x));
+  const sites = etat.etapes.filter((x) => requise(x) && deSite(x));
   const gestes = etat.etapes.filter((x) => requise(x) && deGeste(x));
   // Un site qu'il n'a pas choisi (« inutile ») n'est PAS une rangée éteinte sans geste : il n'est pas dans la liste.
   const autres = etat.etapes.filter((x) => !requise(x) && x.etat !== 'inutile');
@@ -119,6 +121,7 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
         </div>
       </Groupe>
       <Groupe titre={tr('pp.g.etapes')} attrs={{ 'data-pp-liste': '' }}>{req.map(ligne)}</Groupe>
+      {sites.length ? <Groupe titre={tr('pp.g.sites')} attrs={{ 'data-pp-sites': sites.map((x) => x.cle).join(',') }}>{sites.map(ligne)}</Groupe> : null}
       {gestes.length ? <Groupe titre={tr('pp.g.gestes')} attrs={{ 'data-pp-gestes': '' }}>{gestes.map(ligne)}</Groupe> : null}
       {autres.length ? <Groupe titre={tr('pp.g.autres')} attrs={{ 'data-pp-autres': '' }}>{autres.map(ligne)}</Groupe> : null}
       <Pourquoi>{tr('pp.pourquoi')}</Pourquoi>
@@ -153,8 +156,9 @@ function CarteLue({ comptesVinted, onMasquer, onFini }) {
       </div>
       <Progression pct={montrer && etat.total ? Math.round((etat.faites / etat.total) * 100) : null}/>
       <Rangee icone={<span className="pp-tete pp-tete-carte"><Robot taille={28} humeur="regarde"/></span>} titre={cour ? tr('pp.t.' + cour.cle) : tr('pp.s.lecture')}
-        sousTitre={cour ? phrase(cour) : '\u00a0'} fin="chevron"
-        onClick={() => aller('?tab=premierspas')} attrs={cour ? { 'data-pp-carte-suivante': cour.cle } : { 'data-pp-carte-attente': '' }}/>
+        sousTitre={cour ? phrase(cour) : '\u00a0'} valeur={tr('pp.guider')} fin="chevron"
+        // (17 déc., une seule couche de guidage) « Me guider » : l'entrée qui OUVRE Premiers pas (« Bien démarrer » retiré).
+        onClick={() => aller('?tab=premierspas')} attrs={{ 'data-pp-guider': '', ...(cour ? { 'data-pp-carte-suivante': cour.cle } : { 'data-pp-carte-attente': '' }) }}/>
     </Groupe>
   );
 }

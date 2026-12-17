@@ -62,16 +62,21 @@ const DessinAccueil = () => (
     <rect className="ti-ligne ti-pale" x="20" y="54" width="56" height="7" rx="3.5"/>
   </Ecran>
 );
-const DessinAjouter = () => (
-  <Ecran>
-    <rect className="ti-ligne ti-pale" x="16" y="10" width="14" height="5" rx="2.5"/>
-    <rect className="ti-halo-rect" x="60" y="7" width="22" height="11" rx="5.5"/>
-    <rect className="ti-geste-plein" x="64" y="10" width="14" height="5" rx="2.5"/>
-    <rect className="ti-vrm" x="38" y="28" width="20" height="20" rx="6"/>
-    <path className="ti-vrm-v" d="M43 34l5 8 5-8"/>
-    <rect className="ti-ligne ti-pale" x="30" y="54" width="36" height="5" rx="2.5"/>
-  </Ecran>
-);
+// (17 déc., revue du coordinateur : le « V » dessiné se lisait comme le logo de Vinted) L'ICÔNE DE VRM elle-même, celle
+// que l'écran d'accueil montrera (public/vrm-apple-touch-icon-v5-152.png, déclarée dans index.html), aux coins arrondis.
+const DessinAjouter = () => {
+  const id = 'ti-icone-' + React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  return (
+    <Ecran>
+      <rect className="ti-ligne ti-pale" x="16" y="10" width="14" height="5" rx="2.5"/>
+      <rect className="ti-halo-rect" x="60" y="7" width="22" height="11" rx="5.5"/>
+      <rect className="ti-geste-plein" x="64" y="10" width="14" height="5" rx="2.5"/>
+      <clipPath id={id}><rect x="36" y="26" width="24" height="24" rx="6"/></clipPath>
+      <image href="/vrm-apple-touch-icon-v5-152.png" x="36" y="26" width="24" height="24" clipPath={`url(#${id})`} preserveAspectRatio="xMidYMid slice" data-ti-icone-vrm=""/>
+      <rect className="ti-ligne ti-pale" x="30" y="54" width="36" height="5" rx="2.5"/>
+    </Ecran>
+  );
+};
 const DessinSafari = () => (
   <Ecran>
     <rect className="ti-barre" x="14" y="12" width="68" height="14" rx="7"/>

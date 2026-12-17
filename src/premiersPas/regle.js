@@ -35,6 +35,9 @@ export const ETAPES_PREMIERS_PAS = Object.freeze(['extension', 'brancher', 'vint
 //   · `urssaf`    un statut fiscal CHOISI (`vinted_regime`, jamais deviné — src/profilFiscal.js).
 // Le nuage pas encore lu ⇒ `lecture` ; sa lecture ratée ⇒ `passu` (jamais « fait », jamais « à faire » inventé).
 export const ETAPES_GESTES = Object.freeze(['prix', 'bordereau', 'urssaf']);
+// (17 déc., revue du coordinateur — « les vendeurs Leboncoin, eBay, Vestiaire ») « RELIER TES SITES » : une rangée par site
+// CHOISI, chacune son geste (eBay : la connexion officielle ; Leboncoin, Vestiaire, Vinted : ouvrir le site avec l'extension).
+export const ETAPES_SITES = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
 // (17 déc., Julien : « un tuto pour mettre l'application sur l'écran d'accueil, c'est souvent sur Safari sur iPhone »)
 // METTRE VRM SUR L'ÉCRAN D'ACCUEIL : une étape de CET appareil (src/installer/tuto.js), seulement au téléphone ou à la
 // tablette (`cas` null = ordinateur ⇒ pas d'étape). Ouverte depuis l'écran d'accueil ⇒ « fait », seule. Rangée en tête
@@ -56,13 +59,13 @@ export const LIENS_PREMIERS_PAS = Object.freeze({
 });
 // Le geste de chaque étape (un bouton chacun, `pp.b.<geste>`).
 export const GESTES_PREMIERS_PAS = Object.freeze({
-  extension: 'brancher', brancher: 'brancher', vinted: 'vinted', achats: 'comptes', leboncoin: 'leboncoin',
+  extension: 'extension', brancher: 'brancher', vinted: 'vinted', achats: 'comptes', leboncoin: 'leboncoin',
   vestiaire: 'vestiaire', ebay: 'ebay', kops: 'kops', emails: 'emails', abonnement: 'abonnement',
   installer: 'installer', prix: 'prix', bordereau: 'bordereau', urssaf: 'urssaf',
 });
 
 // La liste fermée des boutons (`pp.b.<geste>`, déclarée dans scripts/audit-traduction.cjs).
-export const BOUTONS_PREMIERS_PAS = Object.freeze(['brancher', 'vinted', 'comptes', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement', 'installer', 'prix', 'bordereau', 'urssaf']);
+export const BOUTONS_PREMIERS_PAS = Object.freeze(['extension', 'brancher', 'vinted', 'comptes', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement', 'installer', 'prix', 'bordereau', 'urssaf']);
 
 const e = (cle, etat, x = {}) => ({ cle, etat, geste: GESTES_PREMIERS_PAS[cle], raison: '', ...x });
 const nb = (v) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);

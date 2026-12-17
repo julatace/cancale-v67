@@ -24,8 +24,6 @@
 .ti-dessin .ti-geste-plein { fill: var(--n-encre); }
 .ti-dessin .ti-halo, .ti-dessin .ti-halo-rect { fill: var(--n-encre); opacity: .12; transform-box: fill-box; transform-origin: center;
   animation: ti-respire 2.4s ease-in-out infinite; }
-.ti-dessin .ti-vrm { fill: var(--n-encre); }
-.ti-dessin .ti-vrm-v { fill: none; stroke: var(--n-fond); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* « En bas de Safari » : la flèche douce vers la barre de Safari (sous la page). */
 .ti-bas { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 2px; color: var(--n-encre-2); font-size: 13px; }

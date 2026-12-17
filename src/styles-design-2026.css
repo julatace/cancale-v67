@@ -715,6 +715,9 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .vrm-bandeau-abo { display: flex; align-items: center; gap: var(--d-e-3); margin: var(--d-e-3) var(--d-e-4) 0; padding: 10px 6px 10px var(--d-e-4); min-height: 44px; box-sizing: border-box; border-radius: var(--d-r-case); background: var(--d-carte); box-shadow: var(--d-ombre-carte); color: var(--d-encre); font-size: var(--d-t-13); line-height: 1.38; }
 .vrm-bandeau-abo-point { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 999px; background: var(--d-point-ambre); }
 .vrm-bandeau-abo-texte { flex: 1 1 auto; min-width: 0; }
+/* (17 déc., accompagnement-app) UNE phrase, puis « Pourquoi ? » sur la même ligne quand elle tient (la phrase entière dessous, repliée). */
+.vrm-bandeau-abo-texte { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+.vrm-bandeau-abo-texte > .n-pourquoi { margin: 0; padding: 0; }
 .vrm-bandeau-abo-texte b { font-weight: 600; }
 .vrm-bandeau-abo-geste { flex: 0 0 auto; min-height: 44px; padding: 0 10px; white-space: nowrap; font-weight: 600; color: var(--d-accent-texte); background: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .vrm-bandeau-abo-fermer { flex: 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--d-gris); cursor: pointer; border-radius: var(--d-r-ctrl); }

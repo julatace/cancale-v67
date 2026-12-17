@@ -15,6 +15,8 @@
 //      dessinées et la flèche vers le bas ; Chrome sur iPhone : « Ouvre vrm.center dans Safari » + « Copier le lien » ;
 //      Android : « ⋮ puis Installer » ; ouverte depuis l'écran d'accueil (`navigator.standalone`) : l'étape est COCHÉE seule.
 //      À l'ordinateur : pas d'étape.
+//   I  À L'INSCRIPTION — iPhone Safari, compte d'une heure, parcours à son sommaire : le tuto s'ouvre UNE fois ; rechargé, plus ;
+//      Chrome iPhone, Android, ordinateur : jamais.
 //  Chaque fois : aucune erreur de page ; cibles touchées ≥ 44 px.
 //  `BANC_DIST` (un autre build : avant/après), `LARGEURS=390,1512`, `THEMES=clair,sombre`, `PARTIES=N,P,F,X,A`, `SHOTS=<dossier>`.
 //  `BANC_MUTATION=aide` cache le « ? » (N doit rougir) ; `astuce` cache l'astuce (A doit rougir) ; `tuto` cache le tuto (T rougit).
@@ -30,7 +32,7 @@ const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
-const PARTIES = liste('PARTIES', 'N,P,F,X,A,T');
+const PARTIES = liste('PARTIES', 'N,P,F,X,A,T,I');
 const MUTATION = process.env.BANC_MUTATION || '';
 const CSS_MUTATION = { tuto: '[data-tuto-installer]{display:none!important}', aide: '[data-v3-aide]{display:none!important}', astuce: '[data-astuce]{display:none!important}' }[MUTATION] || '';
 let ko = 0, ok = 0; const rouges = [];
@@ -46,7 +48,8 @@ const main = (extra = {}) => H.MAIN({ vrm_aides_accueil: AIDES_OFF(), vrm_platef
 const ABO = { ok: true, statut: 'trialing', finPeriode: new Date(Date.now() + 3 * 864e5).toISOString(), acces: true, configure: true };
 const api = (u) => {
   if (/email-rattacher/.test(u) && /mode=preuves/.test(u)) return { body: { ok: true, cloisonnee: true, adresses: {} } };
-  if (/\/api\/compte/.test(u) && /mode=abonnement/.test(u)) return { body: ABO };
+  if (/\/api\/compte/.test(u) && /mode=abonnement/.test(u)) return { body: { ...ABO, proprietaire: false } };
+  if (/mode=proprietaire/.test(u)) return { body: { ok: true, proprietaire: false } };
   return null;
 };
 const mut = async (pg) => { if (CSS_MUTATION) await pg.addInitScript((css) => { const f = () => { const s = document.createElement('style'); s.textContent = css; (document.head || document.documentElement).appendChild(s); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }, CSS_MUTATION); };
@@ -202,6 +205,42 @@ const UA = {
   crios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1',
   android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
 };
+// ── I : le tuto OFFERT UNE FOIS À L'INSCRIPTION (17 déc., Julien : « quand la personne crée son compte… ») ──────────
+// Un compte créé il y a une heure, le parcours d'un nouveau qui s'ouvre sur son sommaire : sur un iPhone dans Safari, la
+// feuille « VRM sur l'écran d'accueil » s'ouvre UNE fois ; rechargée, plus jamais ; Chrome sur iPhone, Android, ordinateur :
+// jamais (l'étape de Premiers pas suffit) ; déjà sur l'écran d'accueil : jamais.
+async function partieI(nav, W, th) {
+  const v = `${W}-${th}`;
+  const baseI = () => ({ lignes: [H.MAIN({ vrm_aides_accueil: AIDES_OFF(), vrm_plateformes_affichees: PLATEFORMES })], comptes: [], panne: null });
+  const ouvert = (pg) => pg.evaluate(() => { const f = document.querySelector('[data-tuto-installer]'); return !!f && f.getBoundingClientRect().height > 0 && (!f.checkVisibility || f.checkVisibility({ checkVisibilityCSS: true })); });
+  if (W >= 600) {
+    const o = await ouvrirH(nav, W, th, baseI(), 'journee');
+    await o.pg.waitForTimeout(9000);
+    dit(!(await ouvert(o.pg)), `I0 ${v} ordinateur, compte neuf : rien ne s'ouvre`);
+    await o.pg.context().close();
+    return;
+  }
+  { const o = await ouvrirH(nav, W, th, baseI(), 'journee', { ua: UA.ios18 });
+    await attendre(o.pg, () => ouvert(o.pg), 20000);
+    const r = await o.pg.evaluate(() => { const f = document.querySelector('[data-tuto-installer]'); return f ? { cas: f.getAttribute('data-tuto-installer'), etapes: f.querySelectorAll('[data-ti-etape]').length, parcours: !!document.querySelector('[data-pn-carte], .dm-corps, [data-dm-etape], [data-dm-sommaire]') } : null; });
+    dit(!!r && r.cas === 'iphone-safari' && r.etapes === 3, `I1 ${v} iPhone Safari, compte créé il y a une heure : le tuto s'ouvre seul, une fois, trois étapes`, r);
+    await o.pg.waitForTimeout(700);
+    await capture(o.pg, `I-inscription-tuto-${v}`);
+    await o.pg.evaluate(() => { const b = document.querySelector('[data-tuto-installer] [aria-label]'); const x = [...document.querySelectorAll('[data-tuto-installer] button')].find((y) => /fermer|close/i.test(y.getAttribute('aria-label') || '')); (x || b) && (x || b).click(); });
+    await o.pg.waitForTimeout(800);
+    await o.pg.reload({ waitUntil: 'domcontentloaded' });
+    await o.pg.waitForTimeout(9000);
+    dit(!(await ouvert(o.pg)), `I2 ${v} rechargée : il ne revient pas (offert une fois, rangé dans le compte)`);
+    dit(!o.journal.erreurs.length, `I3 ${v} aucune erreur de page`, o.journal.erreurs);
+    await o.pg.context().close(); }
+  for (const nom of ['crios', 'android']) {
+    const o = await ouvrirH(nav, W, th, baseI(), 'journee', { ua: UA[nom] });
+    await o.pg.waitForTimeout(9000);
+    dit(!(await ouvert(o.pg)), `I4 ${v} ${nom} : rien ne s'ouvre seul (l'étape de Premiers pas suffit)`);
+    await o.pg.context().close();
+  }
+}
+
 async function partieT(nav, W, th) {
   const v = `${W}-${th}`;
   const base = () => ({ lignes: [main()], comptes: [], panne: null });
@@ -268,6 +307,7 @@ async function partieT(nav, W, th) {
     if (PARTIES.includes('X')) await essaie(`X ${W}-${th}`, () => partieX(nav, W, th));
     if (PARTIES.includes('A')) await essaie(`A ${W}-${th}`, () => partieA(nav, W, th));
     if (PARTIES.includes('T')) await essaie(`T ${W}-${th}`, () => partieT(nav, W, th));
+    if (PARTIES.includes('I')) await essaie(`I ${W}-${th}`, () => partieI(nav, W, th));
   }
   await nav.close(); srv.close(); if (srvP) srvP.close();
   console.log(`\n${ok} OK, ${ko} KO${ko ? '\n  ' + rouges.join('\n  ') : ''}`);

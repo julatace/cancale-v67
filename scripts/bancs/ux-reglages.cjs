@@ -14,7 +14,7 @@
 //      TENUE) ⇒ `Attente`, pas de Vide ; pas su (500) ⇒ phrase + Réessayer, pas de Vide « aucun ».
 //   M  MOUVEMENTS — toucher 100 ms + scale 0,97 ; feuille 250 ms ; fondu de segment 150 ms ; réduits ⇒ rien.
 //   N  « NOUVEAU » — une feuille ≤ 3 lignes à la première ouverture ; « Plus tard » la ferme ; rechargée, elle ne revient pas.
-//   B  « BIEN DÉMARRER » — compte neuf : la carte N/5 en haut d'Aujourd'hui, cochée par les PREUVES (compte relié, statut
+//   B  UNE COUCHE DE GUIDAGE (17 déc. : « Premiers pas » seul, « Bien démarrer » retiré) — avant : « BIEN DÉMARRER » — compte neuf : la carte N/5 en haut d'Aujourd'hui, cochée par les PREUVES (compte relié, statut
 //      fiscal, N° posé…) ; tout prouvé ⇒ partie ; compte d'avant ⇒ jamais ; « × » ⇒ partie, et rechargée, elle ne revient pas.
 //  `BANC_DIST` (juger un autre build), `LARGEURS=390,1512`, `THEMES=clair,sombre`, `SHOTS=<dossier>` (captures à
 //  REGARDER), `PARTIES=P,E,V,M,N,B`. Un banc ne meurt pas : il rapporte.
@@ -280,83 +280,72 @@ async function partieN(nav, W, th) {
   await o.ctx.close();
 }
 
-// ── B. « BIEN DÉMARRER » ──────────────────────────────────────────────────────
-const sondeBD = (pg) => pg.evaluate(() => { const c = document.querySelector('[data-ux-bien-demarrer]'); return c ? { n: c.getAttribute('data-ux-bien-demarrer'), etats: Object.fromEntries([...c.querySelectorAll('[data-ux-bd-etape]')].map((e) => [e.getAttribute('data-ux-bd-etape'), e.getAttribute('data-ux-bd-etat')])) } : null; });
+// ── B. UNE COUCHE DE GUIDAGE : « PREMIERS PAS » ───────────────────────────────
+// (17 déc., décision du coordinateur — audit UX n° 8/10 : « UNE couche de guidage, UN compte d'étapes, chaque étape un
+// bouton ») « Bien démarrer » (3 étapes) est RETIRÉ ; la carte « Premiers pas » d'Aujourd'hui est la seule, « Me guider »
+// ouvre sa page. La règle de ce banc change parce que le produit change (avant : « Bien démarrer 0/3 », la feuille
+// d'accompagnement) — les mêmes promesses : rien coché sans preuve, aucune coche par un toucher, l'extension cochée
+// seulement CONNECTÉE à CE compte (et à jour), le « × » pour de bon, jamais pour un compte d'avant.
+const EXT_ATTENDUE_B = (/const EXT_ATTENDUE = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8')) || [])[1] || '9.0.0';
+const sondePP = (pg) => pg.evaluate(() => { const c = document.querySelector('[data-pp-carte]'); return { carte: c ? c.getAttribute('data-pp-carte') : null, suivante: c && c.querySelector('[data-pp-carte-suivante]') ? c.querySelector('[data-pp-carte-suivante]').getAttribute('data-pp-carte-suivante') : null, guider: !!(c && c.querySelector('[data-pp-guider]')), bd: !!document.querySelector('[data-ux-bien-demarrer]') }; });
+const etapePage = (pg, cle) => pg.evaluate((cle) => { const r = document.querySelector(`[data-pp-etape="${cle}"]`); return r ? r.getAttribute('data-pp-etat') : null; }, cle);
 async function partieB(nav, W, th) {
   const T = `[B ${W} ${th}]`;
-  const RELIES = { id: 'vrm_comptes_relies', data: { v: 1, bases: { vinted: Date.now() - 864e5 }, connus: { 'vinted:9001': { at: Date.now() - 864e5, accueilli: Date.now() - 864e5, notifie: Date.now() - 864e5 } } } };   // déjà accueilli : pas de feuille « compte relié » par-dessus
-  // 1. Compte NEUF, rien relié : la carte, 0 fait (ou l'extension pas sue), étapes à faire.
+  // 1. Compte NEUF, rien relié : UNE carte, « Premiers pas », l'étape suivante = l'extension ; plus de « Bien démarrer ».
   let o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'journee', creeLe: new Date().toISOString() });
-  await o.pg.waitForTimeout(7000);
-  let s = await sondeBD(o.pg);
-  // (1er déc., lot demarrage-visible) TROIS étapes : extension (installée ET connectée), compte, premiers chiffres.
-  dit(!!s && s.n === '0/3' && s.etats.compte === 'afaire' && s.etats.extension === 'afaire' && !('fiscal' in s.etats) && !('numeros' in s.etats), `${T} B1 compte neuf : « Bien démarrer 0/3 », rien coché sans preuve`, s);
+  await H.attendre(o.pg, async () => !!(await sondePP(o.pg)).carte, 15000);
+  let s = await sondePP(o.pg);
+  dit(!!s.carte && !s.bd && s.suivante === 'extension' && /^0\//.test(s.carte), `${T} B1 compte neuf : UNE carte « Premiers pas » (0/…), l'extension d'abord, plus de « Bien démarrer »`, s);
   await capture(o.pg, `b-neuf-${W}-${th}`);
-  // (23 nov., lot demarrage-guide) L'ACCOMPAGNEMENT : « Me guider » ouvre la feuille sur la 1re étape pas faite, une scène
-  // animée, « Passer » la fige, « Étape suivante » mène à la suivante pas faite, aucune coche posée par un toucher.
-  await o.pg.locator('[data-ux-bd-guider]').first().click().catch(() => {});
-  await o.pg.waitForTimeout(900);
-  const acc = await o.pg.evaluate(() => { const f = document.querySelector('[data-acc-feuille]'); const sc = f && f.querySelector('[data-acc-scene]'); return f ? { cle: f.getAttribute('data-acc-feuille'), scene: sc ? sc.getAttribute('data-acc-scene') : '', marches: (f.querySelector('[data-acc-marches]') || {}).childElementCount || 0, geste: !!f.querySelector('[data-acc-geste]'), txt: f.textContent || '' } : null; });
-  dit(!!acc && (acc.cle === 'extension' || acc.cle === 'compte') && !!acc.scene && (acc.cle === 'extension' ? !/Ouvre la boutique|Mode développeur|dézipp|non empaquet/i.test(acc.txt) : acc.marches >= 2) && acc.geste, `${T} B6 « Me guider » : la feuille s'ouvre sur l'étape à faire, scène, marches, UN geste`, acc);
+  // « Me guider » : la page Premiers pas, l'étape en cours dite par le robot, UN bouton au même verbe que l'étape.
+  dit(s.guider, `${T} B6a la carte porte « Me guider »`, s);
+  await o.pg.locator('[data-pp-guider]').first().click().catch(() => {});
+  await H.attendre(o.pg, () => o.pg.evaluate(() => !!document.querySelector('[data-premiers-pas]')), 15000);
+  const page = await o.pg.evaluate(() => ({ courante: (document.querySelector('[data-pp-courante]') || { getAttribute: () => '' }).getAttribute('data-pp-courante'), geste: (document.querySelector('[data-pp-geste]') || { getAttribute: () => '' }).getAttribute('data-pp-geste'), n: (document.querySelector('[data-premiers-pas]') || { getAttribute: () => '' }).getAttribute('data-premiers-pas') }));
+  dit(page.courante === 'extension' && page.geste === 'extension', `${T} B6 « Me guider » ouvre Premiers pas sur l'étape à faire, UN geste`, page);
   await capture(o.pg, `b-guide-${W}-${th}`);
-  await o.pg.locator('[data-acc-passer]').first().click().catch(() => {});
-  await o.pg.waitForTimeout(200);
-  dit(await o.pg.evaluate(() => !!document.querySelector('[data-acc-scene][data-acc-figee="1"]')), `${T} B7 « Passer l'animation » fige la scène`);
-  const avant = acc && acc.cle;
-  await o.pg.locator('[data-acc-suivante]').first().click().catch(() => {});
-  await o.pg.waitForTimeout(500);
-  const apres = await o.pg.evaluate(() => { const f = document.querySelector('[data-acc-feuille]'); return f ? f.getAttribute('data-acc-feuille') : null; });
-  dit(!!apres && apres !== avant, `${T} B8 « Étape suivante » mène à l'étape d'après`, [avant, apres]);
-  s = await sondeBD(o.pg);
-  dit(!!s && s.n === '0/3', `${T} B9 aucune coche posée par un toucher`, s);
+  const n0 = page.n;
+  await o.pg.locator('[data-pp-etape="emails"]').first().click().catch(() => {});
+  await o.pg.waitForTimeout(600);
+  await o.pg.evaluate(() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=premierspas' })); } catch (_) {} });
+  await o.pg.waitForTimeout(1500);
+  const n1 = await o.pg.evaluate(() => (document.querySelector('[data-premiers-pas]') || { getAttribute: () => '' }).getAttribute('data-premiers-pas'));
+  dit(!!n0 && n1 === n0, `${T} B9 aucune coche posée par un toucher`, [n0, n1]);
   await o.ctx.close();
-  // 1 bis. (1er déc.) L'extension RÉPOND mais n'est pas connectée à VRM ⇒ « à faire », avec la raison ; connectée à CE
-  // compte ⇒ cochée (1/3). Le faux pont répond à `ping` et `etat` comme la vraie (bridge.js).
+  // 1 bis. L'extension RÉPOND sans être connectée ⇒ « à faire » ; connectée à CE compte (à jour) ⇒ cochée.
   for (const connecte of [false, true]) {
-    o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'journee', creeLe: new Date().toISOString() });
-    await o.pg.addInitScript(([uid, connecte]) => {
+    o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'premierspas', creeLe: new Date().toISOString() });
+    await o.pg.addInitScript(([uid, connecte, v]) => {
       const post = (m) => window.postMessage(m, '*');
       window.addEventListener('message', (e) => {
         const d = e.data; if (e.source !== window || !d || typeof d !== 'object') return;
-        if (d.__vmr === 'ping') post({ __vmr: 'ready', version: '5.450.0' });
-        if (d.__vmr === 'etat') post({ __vmr: 'etat:result', reqId: d.reqId, resp: { ok: true, version: '5.450.0', code: '5.450.0', vrm: connecte ? { ok: true, connecte: true, user_id: uid } : { ok: true, connecte: false }, vinted: null, cmds: {} } });
+        if (d.__vmr === 'ping') post({ __vmr: 'ready', version: v });
+        if (d.__vmr === 'etat') post({ __vmr: 'etat:result', reqId: d.reqId, resp: { ok: true, version: v, code: v, vrm: connecte ? { ok: true, connecte: true, user_id: uid } : { ok: true, connecte: false }, vinted: null, cmds: {} } });
       });
-      post({ __vmr: 'ready', version: '5.450.0' });
-    }, [H.UID, connecte]);
+      post({ __vmr: 'ready', version: v });
+    }, [H.UID, connecte, EXT_ATTENDUE_B]);
     await o.pg.reload({ waitUntil: 'domcontentloaded' });
-    await H.attendre(o.pg, async () => { const x = await sondeBD(o.pg); return !!x && (connecte ? x.etats.extension === 'fait' : true); }, 12000);
-    await o.pg.waitForTimeout(connecte ? 300 : 4000);
-    s = await sondeBD(o.pg);
-    const sous = await o.pg.evaluate(() => { const r = document.querySelector('[data-ux-bd-etape="extension"]'); return r ? r.textContent : ''; });
-    if (connecte) dit(!!s && s.n === '1/3' && s.etats.extension === 'fait', `${T} B10b extension connectée à CE compte VRM ⇒ cochée, 1/3`, s);
-    else dit(!!s && s.n === '0/3' && s.etats.extension === 'afaire' && /VRM/.test(sous), `${T} B10a extension qui répond sans être connectée ⇒ « à faire » + « Connecte-la à ton compte VRM »`, { s, sous });
+    await H.attendre(o.pg, async () => { const x = await etapePage(o.pg, 'extension'); return connecte ? x === 'fait' : !!x && x !== 'lecture'; }, 15000);
+    const e = await etapePage(o.pg, 'extension');
+    if (connecte) dit(e === 'fait', `${T} B10b extension connectée à CE compte VRM, à jour ⇒ cochée`, e);
+    else dit(!!e && e !== 'fait', `${T} B10a extension qui répond sans être connectée ⇒ jamais cochée`, e);
     if (connecte) await capture(o.pg, `b-ext-connectee-${W}-${th}`);
     await o.ctx.close();
   }
-  // 2. Compte relié (preuve) : 2/3 (extension par le compte, compte).
-  o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro' }), RELIES], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
-  await o.pg.waitForTimeout(7500);
-  s = await sondeBD(o.pg);
-  dit(!!s && s.n === '2/3' && s.etats.compte === 'fait' && s.etats.extension === 'fait' && s.etats.lecture !== 'fait', `${T} B2 compte relié ⇒ 2/3, cochés par les preuves`, s);
-  await capture(o.pg, `b-trois-${W}-${th}`);
-  // « × » : partie, et rechargée elle ne revient pas.
-  await o.pg.locator('[data-ux-bd-masquer]').first().click().catch(() => {});
+  // 2. « × » : la carte part, et rechargée elle ne revient pas.
+  o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'journee', creeLe: new Date().toISOString() });
+  await H.attendre(o.pg, async () => !!(await sondePP(o.pg)).carte, 15000);
+  await o.pg.locator('[data-pp-masquer]').first().click().catch(() => {});
   await o.pg.waitForTimeout(800);
-  dit(!(await sondeBD(o.pg)), `${T} B3 « × » : la carte part`);
+  dit(!(await sondePP(o.pg)).carte, `${T} B3 « × » : la carte part`);
   await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7000);
-  dit(!(await sondeBD(o.pg)), `${T} B3 rechargée : elle ne revient pas`);
+  dit(!(await sondePP(o.pg)).carte, `${T} B3 rechargée : elle ne revient pas`);
   await o.ctx.close();
-  // 4. Tout prouvé (dressing lu) : 3/3 ⇒ partie d'elle-même.
-  const cap = new Date(Date.now() - 600e3).toISOString();
-  const DRESSING = { id: 'harvest_9001_listings', data: { type: 'listings', uid: '9001', capturedAt: cap, nItems: 1, complete: true, payload: { items: [{ id: 70001, title: 'Baskets essai A', price: { amount: '45.00', currency_code: 'EUR' }, photos: [], is_hidden: false }] } }, meta: { capturedAt: cap } };
-  o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro', vinted_annonce_numeros: { 70001: { numero: '1' } }, vinted_used_numeros: ['1'] }), RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
-  await o.pg.waitForTimeout(8000);
-  dit(!(await sondeBD(o.pg)), `${T} B4 tout prouvé ⇒ la carte part d'elle-même`, await sondeBD(o.pg));
-  await o.ctx.close();
-  // 5. Un compte d'avant (Julien) : jamais.
+  // 3. Un compte d'avant (Julien) : jamais.
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'journee', creeLe: ANCIEN });
   await o.pg.waitForTimeout(7000);
-  dit(!(await sondeBD(o.pg)), `${T} B5 compte d'avant : jamais « Bien démarrer »`);
+  const sa = await sondePP(o.pg);
+  dit(!sa.carte && !sa.bd, `${T} B5 compte d'avant : jamais de carte de guidage`, sa);
   await o.ctx.close();
 }
 

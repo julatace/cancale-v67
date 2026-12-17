@@ -125,7 +125,9 @@ const lirePage = (pg) => pg.evaluate(() => {
   return {
     etat: w && w.getAttribute('data-abonnement'), fin: w && w.getAttribute('data-abonnement-etat'), jours: w && w.getAttribute('data-essai-jours'),
     texte: w ? w.innerText : '', boutons: w ? [...w.querySelectorAll('button')].map((x) => x.innerText.trim()) : [],
-    bandeau: b ? { type: b.getAttribute('data-bandeau-abonnement'), seuil: b.getAttribute('data-seuil'), t: b.innerText } : null,
+    // (17 déc., accompagnement-app) Le bandeau dit UNE phrase (« Essai gratuit jusqu'au 20 décembre ») ; le reste (jours, prix,
+    // « sauf si tu résilies avant ») est DANS le bandeau, sous « Pourquoi ? » : on lit tout son texte (`textContent`), et la phrase courte à part.
+    bandeau: b ? { type: b.getAttribute('data-bandeau-abonnement'), seuil: b.getAttribute('data-seuil'), t: b.textContent, court: ((b.querySelector('[data-bandeau-abo-court]') || {}).textContent || '') } : null,
     porte: !!document.querySelector('[data-abonnement-requis]'), coque: !!document.querySelector('.vrm-app-shell'),
     deborde: document.documentElement.scrollWidth - window.innerWidth,
   };
@@ -151,7 +153,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       await essaie(nom, async () => {
         const { ctx, pg } = await ouvrir(nav, { abo: ETATS[nom], tab: 'dashboard', vue: 'reglages', largeur: 390 });
         const p = await lirePage(pg);
-        dit(p.bandeau && p.bandeau.type === 'essai' && p.bandeau.seuil === seuil && re.test(p.bandeau.t) && /16,99/.test(p.bandeau.t), `J-${j} : une ligne discrète dans la coque (« ${re.source} »)`, JSON.stringify(p.bandeau));
+        dit(p.bandeau && p.bandeau.type === 'essai' && p.bandeau.seuil === seuil && re.test(p.bandeau.t) && /16,99/.test(p.bandeau.t) && /^Essai gratuit jusqu’au \d+ \S+$/.test(p.bandeau.court.trim()), `J-${j} : une ligne discrète dans la coque (« Essai gratuit jusqu’au … », le détail « ${re.source} » sous Pourquoi)`, JSON.stringify(p.bandeau));
         dit(p.deborde <= 0, `  390 px : rien ne déborde`, String(p.deborde));
         await capture(pg, `essai-j${j}-390`);
         await pg.locator('[data-bandeau-abonnement] button', { hasText: 'Gérer' }).first().click(); await pg.waitForTimeout(1500);

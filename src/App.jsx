@@ -1827,13 +1827,11 @@ import './styles-mode-depot.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé �
 // (6 nov., vitesse 2) FichePaire : à la demande ; ses feuilles de style restent ICI (même ordre).
 import "./styles-fiche-paire.css";
 import { CLE_NOUVEAUTES_VUES, CLE_NOUVEAU_FEUILLE } from './nouveautesCle.js';
-import { etapesBienDemarrer, preuveExtensionConnectee, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
+import { CLE_BIEN_DEMARRER } from './bienDemarrer/regle.js';   // (17 déc.) le « × » de Premiers pas (« Bien démarrer » retiré)   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
 import { DEBUT_PREMIERS_PAS } from './premiersPas/debut.js';   // (16 déc., premier-jour) UN accueil : la carte du parcours d'un nouveau se tait une fois « Premiers pas » en place
-import BienDemarrer from './bienDemarrer/BienDemarrer.jsx';
 // (1er déc., lot parrainage-visible) « Invite un vendeur » — (2 déc., main-vert) chargée à la demande (budget de vitesse : la carte
 // et parrainage.css hors du morceau App) ; l'attente ne montre rien (la carte arrive à sa place, en bas d'Aujourd'hui).
 const CarteParrainage = lazySur(() => import('./parrainage/CarteParrainage.jsx'));
-import Accompagnement from './bienDemarrer/Accompagnement.jsx';   // (23 nov., lot demarrage-guide) l'accompagnement animé, étape par étape
 // (20 nov., iphone-rapide) LA LISTE « QUOI DE NEUF » HORS DU DÉMARRAGE (src/nouveautes.js, ~20 Ko compressés) : la carte
 // ne se montre qu'une fois le nuage lu (`pret`, plus bas) ; la liste et ses règles arrivent avec le premier rendu du
 // crochet. Pas encore là ⇒ rien à montrer (le même « [] » qu'avant le nuage) ; les règles sont les MÊMES fonctions.
@@ -16553,6 +16551,8 @@ const ICON_PATHS = {
   help: <><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></>,
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
   device: <><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></>,
+  // (17 déc., accompagnement-app) l'extension : une pièce de puzzle (Lucide « puzzle », ISC), plus un téléphone.
+  puzzle: <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/>,
   telOrdi: <><rect width="10" height="14" x="3" y="8" rx="2"/><path d="M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2.4"/><path d="M8 18h.01"/></>,   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
   lock: <><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
   texte: <><path d="M21 14h-5"/><path d="M16 16v-3.5a2.5 2.5 0 0 1 5 0V16"/><path d="M4.5 13h6"/><path d="m3 16 4.5-9 4.5 9"/></>,
@@ -19799,6 +19799,16 @@ function texteRappelEssai(r) {
   const prix = prixRappelTexte(r);
   return prix ? tr('abo.rappel.prix', { quand, fin, prix }) : tr('abo.rappel.sansPrix', { quand, fin });
 }
+// (17 déc., accompagnement-app — audit UX : « le bandeau d'essai fait 3 lignes ») UNE phrase (« Essai gratuit jusqu'au
+// 20 décembre ») ; la phrase entière (le prix qui suivra, « sauf si tu résilies avant ») reste sous « Pourquoi ? ».
+function texteRappelCourt(r) {
+  if (r.resilie) return tr('abo.rappel.court.resilie');
+  const t = Date.parse(r.finIso || '');
+  const date = Number.isFinite(t) ? dateLangueCR(t, { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : '';
+  if (date) return tr('abo.rappel.court', { date });
+  const quand = r.jours === 0 ? tr('abo.rappel.aujourdhui') : r.jours === 1 ? tr('abo.rappel.demain') : tr('abo.rappel.dans', { n: r.jours });
+  return tr('abo.rappel.court.sans', { quand });
+}
 function BandeauAbonnement({ setTab }) {
   const [x, setX] = React.useState(() => abonnementPublie());
   const [ferme, setFerme] = React.useState(0);
@@ -19845,7 +19855,7 @@ function BandeauAbonnement({ setTab }) {
   if (vu || ferme) return null;
   return (
     <div data-bandeau-abonnement="essai" data-essai-jours={r.jours} data-seuil={r.seuil} role="status" className="vrm-bandeau-abo">
-      <span className="vrm-bandeau-abo-texte">{texteRappelEssai(r)}</span>
+      <div className="vrm-bandeau-abo-texte"><span data-bandeau-abo-court="">{texteRappelCourt(r)}</span><Natif.Pourquoi attrs={{ 'data-bandeau-abo-pourquoi': '' }}>{texteRappelEssai(r)}</Natif.Pourquoi></div>
       <Natif.Bouton variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={() => voirAbonnement(setTab)}>{tr('abo.rappel.gerer')}</Natif.Bouton>
       <button type="button" className="vrm-bandeau-abo-fermer" aria-label={tr('abo.rappel.masquer')} onClick={() => { try { localStorage.setItem(cleRappelEssai(uid, r.seuil), jourParis()); } catch (_) {} setFerme(1); }}>
         <Icon name="close" size={14}/>
@@ -21244,61 +21254,13 @@ function GuideDemarrageApp(props) {
 function CartePremiersPasApp({ comptes, comptesLus }) {
   return <CartePremiersPas comptesVinted={comptesLus ? comptes : undefined}/>;
 }
-function BienDemarrerApp({ comptes, comptesLus, lecture, onNav }) {
+// (17 déc., accompagnement-app — décision du coordinateur sur l'audit UX n° 8/10 : « UNE couche de guidage, UN compte
+// d'étapes ») « Bien démarrer » (3 étapes) est RETIRÉ : Premiers pas est la seule liste (le même « × » pour de bon,
+// `CLE_BIEN_DEMARRER`, et l'interrupteur « Premiers pas » de Paramètres → Aide). « Me guider » ouvre Premiers pas
+// (src/premiersPas/PremiersPas.jsx, `data-pp-guider`). La carte ne lit rien pour Julien, un compte d'avant ou une carte fermée.
+function BienDemarrerApp({ comptes, comptesLus }) {
   useLangue();
-  const proprio = useEstProprietaire();
-  const ext = useExtVivante();
-  const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
-  // (17 déc., accompagnement-app) L'interrupteur « Premiers pas » (Paramètres → Aide) coupe AUSSI cette carte : une seule
-  // couche de guidage, un seul interrupteur pour l'éteindre.
-  const [aidesBD] = useStateCle(CLE_AIDES, () => load(CLE_AIDES, null));
-  const coupeBD = !!(aidesBD && typeof aidesBD === 'object' && aidesBD.off && aidesBD.off.premiersPas);
-  const nComptes = Array.isArray(comptes) ? comptes.length : null;
-  // (23 nov., lot demarrage-guide) Un compte Leboncoin, Vestiaire ou eBay relié compte aussi (lu par le chemin de
-  // Paramètres → Plateformes → Mes comptes, seulement pour un compte NOUVEAU : jamais pour le propriétaire) ; l'accompagnement ouvert.
-  const nouveauCompte = proprio === false && String((AUTH.user && AUTH.user.created_at) || '').slice(0, 10) >= DEBUT_BIEN_DEMARRER;
-  const [autresLus] = useComptesAutresSites(nouveauCompte);
-  const listes = [autresLus.leboncoin, autresLus.vestiaire, autresLus.ebay];
-  const autres = listes.some((x) => Array.isArray(x) && x.length > 0) ? true : listes.every((x) => Array.isArray(x)) ? false : null;
-  const [guide, setGuide] = React.useState(null);
-  // (1er déc., lot demarrage-visible) TROIS étapes : l'extension installée ET connectée à CE compte VRM (sa dernière
-  // réponse le dit), un compte relié, les premiers chiffres lus. Une extension qui répond sans être connectée : « à faire »
-  // avec la raison (`uxr.bd.extConnecter`), jamais cochée.
-  const extConnectee = preuveExtensionConnectee({ present: ext.present, etat: ext.etat, uid: AUTH.user && AUTH.user.id });
-  const etapes = etapesBienDemarrer({
-    extension: extConnectee,
-    comptes: comptesLus ? nComptes > 0 : null, autres,
-    lecture: comptesLus && nComptes === 0 ? (autres === true ? true : false) : lecture,
-  }).map((e) => (e.cle === 'lecture' && e.etat !== 'fait' && nComptes === 0 ? { ...e, etat: 'afaire', attente: 'uxr.bd.lectureAttend' } : e.cle === 'lecture' && e.etat !== 'fait' && nComptes > 0 ? { ...e, attente: 'uxr.bd.enCours' } : e.cle === 'extension' && e.etat !== 'fait' && ext.present ? { ...e, etat: 'afaire', attente: 'uxr.bd.extConnecter' } : e.cle === 'extension' && e.etat === 'passu' ? { ...e, etat: 'afaire' } : e));
-  const montrer = bienDemarrerAMontrer({ etapes, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif() });
-  // (1er déc., lot demarrage-visible) Vue inachevée PUIS tout prouvé sous ses yeux : « Tout est prêt » 4 s, puis elle part.
-  const vueInachevee = React.useRef(false);
-  const [fini, setFini] = React.useState(false);
-  const toutFait = etapes.every((e) => e.etat === 'fait');
-  if (montrer) vueInachevee.current = true;
-  React.useEffect(() => {
-    if (!toutFait || !vueInachevee.current) return undefined;
-    vueInachevee.current = false; setFini(true);
-    const t = setTimeout(() => setFini(false), 4000);
-    return () => clearTimeout(t);
-  }, [toutFait]);
-  if (coupeBD) return null;
-  if (fini) return <BienDemarrer etapes={etapes} fini/>;
-  // (15 déc., premier-jour) « Bien démarrer » fini (ou pas pour lui) : la carte « Premiers pas » prend sa place — UNE carte à
-  // la fois, le même « × » (pour de bon). Elle ne lit rien pour Julien, un compte d'avant ou une carte fermée.
-  if (!montrer) return <CartePremiersPas comptesVinted={comptesLus ? comptes : undefined}/>;
-  const allerA = (cle) => {
-    if (!onNav) return;
-    if (cle === 'extension' || cle === 'lecture') return onNav('extension');
-    if (cle === 'compte') return onNav('vintedaccounts');
-    if (cle === 'numeros') return onNav('annonces');
-    if (cle === 'fiscal') { DEMANDE_REGLAGE_SOUS.id = 'regime'; onNav('settings'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} }, 60); }
-  };
-  return <>
-    <BienDemarrer etapes={etapes} Icon={Icon} onEtape={allerA} onGuider={setGuide} onMasquer={() => { const v = reglageMasqueBD(); save(CLE_BIEN_DEMARRER, v); setReglage(v); }}/>
-    {guide ? <Accompagnement ouverte Icon={Icon} etapes={etapes} cle={guide} setCle={setGuide} nav={boutiqueIci().nav} mobile={mobileIci()}
-      onGeste={(cle) => { setGuide(null); allerA(cle); }} onFermer={() => setGuide(null)}/> : null}
-  </>;
+  return <CartePremiersPas comptesVinted={comptesLus ? comptes : undefined}/>;
 }
 // (1er déc., lot parrainage-visible — Julien : « il ne doit pas y avoir de frictions ») LA CARTE « INVITE UN VENDEUR »
 // (src/parrainage/CarteParrainage.jsx) : Aujourd'hui (masquable, son « × » rangé dans `vrm_parrainage_carte`, SYNC_KEYS) et
