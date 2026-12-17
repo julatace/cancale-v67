@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stats-courbe-12mois': {
+    en: ['Statistics: curve and “12 months”', 'Sales step by step, over a rolling 12 months too.'],
+    es: ['Estadísticas: curva y «12 meses»', 'Lo vendido paso a paso, también en 12 meses móviles.'],
+    it: ['Statistiche: curva e «12 mesi»', 'Il venduto passo dopo passo, anche su 12 mesi mobili.'],
+    de: ['Statistik: Kurve und „12 Monate“', 'Der Verkauf Schritt für Schritt, auch über 12 Monate.'],
+  },
   'stats-tous-sites': {
     en: ['Figures from all your sites together', 'Live, views, accounts and brands: four sites.'],
     es: ['Cifras de todos tus sitios juntas', 'En línea, vistas, cuentas y marcas: cuatro sitios.'],

@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., stats-design) la petite courbe sous « Vendu » (src/statsPanorama.js `serieTuile`) et la fenêtre « 12 mois ».
+  { id: 'stats-courbe-12mois', date: '2026-12-17', titre: 'Statistiques : courbe et « 12 mois »', phrase: 'Le vendu pas à pas, sur 12 mois glissants aussi.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., stats-tous-sites) docs/passation/2026-12-17-stats-tous-sites.md : en ligne, vues, comptes et marques sur les quatre sites.
   { id: 'stats-tous-sites', date: '2026-12-17', titre: 'Chiffres de tous tes sites réunis', phrase: 'En ligne, vues, comptes et marques : quatre sites.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
