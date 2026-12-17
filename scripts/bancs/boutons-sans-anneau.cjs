@@ -153,9 +153,12 @@ const LIRE_PILULE = (i) => {
 };
 async function pilules(pg, cdp) {
   const n = await pg.evaluate(PILULES); const mauvais = [];
+  // Un champ de texte a le focus (on y écrit, son repère est voulu) : aucune pilule ne peut être focalisée en même temps —
+  // on ne force donc pas l'état focus sur elles (Safari ne le dessinerait pas) ; on lit leur état réel.
+  const champActif = await pg.evaluate(() => { const a = document.activeElement; return !!(a && a.matches && a.matches('input:not([type="button"],[type="submit"],[type="reset"],[type="checkbox"],[type="radio"],[type="range"],[type="file"],[type="color"],[type="image"]), textarea, [contenteditable]:not([contenteditable="false"])')); });
   const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
   for (let i = 0; i < n; i++) {
-    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-banc-p="${i}"]` }).catch(() => ({}));
+    const { nodeId } = champActif ? {} : await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-banc-p="${i}"]` }).catch(() => ({}));
     if (nodeId) await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['focus', 'focus-visible'] }).catch(() => {});
     const r = await pg.evaluate(LIRE_PILULE, i);
     if (nodeId) await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] }).catch(() => {});
