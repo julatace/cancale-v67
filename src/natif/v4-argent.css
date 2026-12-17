@@ -516,3 +516,17 @@
   :root:root body [data-arg-v4-dec-corps] .vrm-compta-repli[open] > summary::after { transform: translateY(-2px) rotate(45deg) !important; }
   @media (prefers-reduced-motion: reduce) { :root:root body [data-arg-v4-dec-corps] .vrm-compta-repli > summary::after { transition: none !important; } }
 }
+
+/* (17 déc., « Partager mon mois ») L'entrée en bas du Mois et la feuille de l'image (src/natif/ecrans/PartagerMois.jsx). Jetons seulement. */
+@layer vrm-natif {
+  .n-v4a-b-partage { order: 90; }
+  .n-v4a-partage-chev { font-size: 22px; line-height: 1; color: var(--n-encre-3); }
+  .n-partage { display: grid; gap: 16px; padding: 4px var(--n-marge) 16px; }
+  .n-partage-choix { display: flex; }
+  .n-partage-choix > * { flex: 1 1 auto; }
+  .n-partage-apercu { width: min(100%, 420px); margin: 0 auto; border-radius: 18px; overflow: hidden; border: .5px solid var(--n-trait); background: var(--n-carte-2); }
+  .n-partage-apercu img { display: block; width: 100%; height: 100%; }
+  .n-partage-attente { display: block; width: 100%; height: 100%; }
+  .n-partage-note { margin: 0; text-align: center; font: var(--n-t-legende); color: var(--n-encre-2); }
+  @media (min-width: 1024px) { .n-partage-apercu { width: min(100%, 360px); } }
+}
