@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (16 déc., messages-restes) repris de #2031 : la raison sur la carte d'offre, « Toutes · Non lues » partout.
+  { id: 'porte-monnaie-entier', date: '2026-12-17', titre: 'Porte-monnaie lisible en entier', phrase: 'La couverture passe sous le libellé : « 1 compte sur 2 ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., Julien : « N° posé tout seul ») src/sansFiligrane.js : plus de question, le N° neuf se lit dans la fiche (remplace « sans-filigrane-numero », 13 déc.).
   { id: 'sans-filigrane-seul', date: '2026-12-17', titre: 'Sans filigrane : le N° se pose seul', phrase: 'Plus de question ; tu le changes dans la fiche.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., moderation-ventes) une annonce absente n'est plus « modérée » tant que les ventes du compte ne sont pas relues (ext. 5.677.0).
@@ -70,8 +72,6 @@ export const NOUVEAUTES = Object.freeze([
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'repub-main-galerie', date: '2026-12-16', titre: 'Photos dans ta galerie, en un toucher', phrase: 'Republier à la main : l’iPhone les enregistre, le suivi dit tout.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
-  // (16 déc., messages-restes) repris de #2031 : la raison sur la carte d'offre, « Toutes · Non lues » partout.
-  { id: 'porte-monnaie-entier', date: '2026-12-17', titre: 'Porte-monnaie lisible en entier', phrase: 'La couverture passe sous le libellé : « 1 compte sur 2 ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'messages-offre-raison', date: '2026-12-16', titre: 'L’offre dit pourquoi elle est grisée', phrase: 'Une ligne sur la carte ; filtres « Toutes · Non lues ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.
