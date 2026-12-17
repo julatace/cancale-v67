@@ -90,6 +90,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['La scadenza a colpo d’occhio', 'Un piccolo anello e «4 g»: da ritirare, da spedire.'],
     de: ['Die Frist auf einen Blick', 'Ein kleiner Ring und „4 T“: abholen, versenden.'],
   },
+  'notifs-par-site': {
+    en: ['Notifications your way, site by site', 'Sale, offer, parcel, label, payment: switch on what you want.'],
+    es: ['Notificaciones a tu gusto, sitio a sitio', 'Venta, oferta, paquete, etiqueta, pago: activa lo que quieras.'],
+    it: ['Notifiche a scelta, sito per sito', 'Vendita, offerta, pacco, etichetta, pagamento: attiva ciò che vuoi.'],
+    de: ['Benachrichtigungen nach Wahl, pro Website', 'Verkauf, Angebot, Paket, Etikett, Zahlung: schalte ein, was du willst.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],

@@ -43,6 +43,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.
   { id: 'anneau-delai', date: '2026-12-17', titre: 'Le délai en un coup d’œil', phrase: 'Un petit anneau et « 4 j » : à retirer, à envoyer.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-anneau], [data-vt-anneau]' },
+  // (17 déc., notifications-choix) docs/passation/2026-12-17-notifications-accueil.md : un interrupteur par événement et par site.
+  { id: 'notifs-par-site', date: '2026-12-17', titre: 'Notifications au choix, site par site', phrase: 'Vente, offre, colis, bordereau, paiement : allume ce que tu veux.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-notif-sites]' },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'achats-comptes-tot', date: '2026-12-17', titre: 'Achats : « Comptes » tout de suite', phrase: 'Le filtre des comptes se touche dès l’ouverture.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., retours-litiges) src/retoursLitigesCas.js, src/natif/ecrans/CasRetours.jsx : un cas par vente, tous sites, « À vérifier » visible

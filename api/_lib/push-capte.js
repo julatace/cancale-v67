@@ -36,6 +36,7 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { DESTINATIONS, lienNotif } from './lien-notif.js';
 import { decisionNotif, capteActif, CAPTE_TYPES } from './notif-textes.js';
+import { decisionSite } from './notif-sites.js';
 import { venteHorsPlanServeur } from './plan-vendeur.js';
 import { lbcAnnulee } from './ventes-regle.js';
 import { vcVenteAnnulee } from './vestiaire-regle.js';
@@ -51,6 +52,7 @@ export const VENTES_RELUES = 40;             // les 40 premières ventes de la l
 export const INBOX_RELUE = 40;
 const TYPE_DE = { vente: 'ventes', offre: 'offres', message: 'messages' };
 const CAT_DE = { vente: 'vente', offre: 'offre', message: 'message' };
+const EVT_DE = { vente: 'vente', offre: 'offre' };   // (17 déc.) « Notifications au choix » : par site (api/_lib/notif-sites.js)
 
 const str = (v) => String(v == null ? '' : v).trim();
 // Ce qui part sur le téléphone : un texte court, sans balise, sans caractère de contrôle.
@@ -270,7 +272,7 @@ export async function notifierCapte(body) {
   if (!owner) return { status: 401, raison: 'session' };
   const prefs = (await prefsDuVendeur()) || {};
   // Le type (et sa famille) : coupé ⇒ rien, ni relu ni réservé.
-  const permis = evs.filter((e) => capteActif(prefs, TYPE_DE[e.s]) && decisionNotif(prefs, CAT_DE[e.s]));
+  const permis = evs.filter((e) => capteActif(prefs, TYPE_DE[e.s]) && decisionNotif(prefs, CAT_DE[e.s]) && (!EVT_DE[e.s] || decisionSite(prefs, EVT_DE[e.s], e.p)));
   const coupe = evs.length - permis.length;
   if (!permis.length) return { status: 200, envoye: false, coupe, n: 0 };
   // Relire chaque objet ; une lecture ratée ⇒ rien n'est envoyé ni réservé.
@@ -309,7 +311,7 @@ export async function notifierCapte(body) {
   let envoi = null, envoyes = 0;
   for (const { e, d } of neufs) {
     const t = texteCapte(e, d, langue);
-    const r = await sendPushToAll({ cat: CAT_DE[e.s], title: t.title, body: t.body, tag: 'vrm-capte-' + cleCapte(e), cle: cleCapte(e), url: urlCapte(e) });
+    const r = await sendPushToAll({ cat: CAT_DE[e.s], ...(EVT_DE[e.s] ? { evt: EVT_DE[e.s], site: e.p } : {}), title: t.title, body: t.body, tag: 'vrm-capte-' + cleCapte(e), cle: cleCapte(e), url: urlCapte(e) });
     if (r && (r.sent > 0 || r.calme || r.attente)) envoyes++;
     if (!envoi || (r && r.sent > 0)) envoi = r;
   }

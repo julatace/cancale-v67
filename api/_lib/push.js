@@ -11,6 +11,7 @@
 // Vercel et associer les abonnements à un utilisateur.
 // ────────────────────────────────────────────────────────────────────────────
 
+import { decisionSite } from './notif-sites.js';   // (17 déc.) « Notifications au choix » : par événement et par site
 import webpush from 'web-push';
 import crypto from 'node:crypto';
 import {endpointPushPermis} from './abonnement-push.js';
@@ -415,12 +416,18 @@ export async function sendPushToAll(payload) {
   //   `redaction`: (15 nov.) `{ sorte, …données }` — le texte est REFAIT ici par la règle de
   //                rédaction (api/_lib/notif-redaction.js), dans la langue du compte ; le
   //                `title`/`body` de l'émetteur (en français) n'est qu'un repli.
-  const { cat: catBrute = null, _cat, echeance = null, discret = false, photo = null, maj = false, cle: cleBrute = '', urgent: urgentBrut = false, image: _imageNue, redaction = null, ligne: _ligneNue, ...brut } = payload || {};
+  //   `evt`, `site`: (17 déc., « Notifications au choix ») l'événement et le site de la notification —
+  //                coupée si SON interrupteur « par site » est éteint (api/_lib/notif-sites.js) ; jamais envoyés.
+  const { cat: catBrute = null, _cat, evt: evtNotif = null, site: siteNotif = null, echeance = null, discret = false, photo = null, maj = false, cle: cleBrute = '', urgent: urgentBrut = false, image: _imageNue, redaction = null, ligne: _ligneNue, ...brut } = payload || {};
   const cat = catBrute || _cat || null;
   let prefs = null, rangee = null;
   if (cat) {
     prefs = (await prefsDuVendeur()) || {};
     if (!decisionNotif(prefs, cat)) return { sent: 0, total: null, coupe: 'preference' };
+  }
+  if (evtNotif) {
+    if (!prefs) prefs = (await prefsDuVendeur()) || {};
+    if (!decisionSite(prefs, evtNotif, siteNotif)) return { sent: 0, total: null, coupe: 'site' };
   }
   const t = instantNotif();
   const genre = genreDe(brut.tag);
