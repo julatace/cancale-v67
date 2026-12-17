@@ -16,6 +16,7 @@ import { tr, nombre } from '../i18n/index.js';
 import { Page } from '../natif/index.js';
 import { GrilleMenu } from '../natif/GrilleMenu.jsx';
 import { IconeV3 } from '../natif/v3.jsx';
+import '../natif/v4-menu.css';   // les tuiles de « Plus » (chargée avec ce morceau, à la demande : rien au démarrage)
 
 // Les rubriques de chaque site : [clé, icône v3, où mener]. `section` : la tâche filtrée sur le site ; `vue` : un écran à part.
 export const RUBRIQUES_SITE = Object.freeze({
