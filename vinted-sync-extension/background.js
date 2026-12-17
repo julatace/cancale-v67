@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.691.0';
+const CODE_VERSION = '5.692.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4702,7 +4702,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   // (5.366) Sa page Vinted a rendu ses données : la vérification anti-robot est passée.
   secuLectureNormale('vinted', String(uid)).catch(() => {});
   noterLuNormal(String(uid)).catch(() => {});   // 5.520 : l'heure de cette réponse normale, PAR COMPTE (la vérification passée lève l'arrêt seule)
-  // 5.691 (`captetout`) : évaluations, abonnés, ses favoris, restrictions, badges — la réponse que SA page a reçue.
+  // 5.692 (`captetout`) : évaluations, abonnés, ses favoris, restrictions, badges — la réponse que SA page a reçue.
   if (RE_CAPTE_TOUT.test(String(type || ''))) { await rangerCapteTout(uid, domain, type, id, parsed, httpStatus); return; }
   // 5.676 (`boiteapprise`) : la boîte que la PAGE a reçue, lue défensivement (forme pas comprise ⇒ notée, rien rangé) ; reçue
   //    d'une autre adresse que l'ancienne (`/api/v2/inbox`, 404 depuis le 14 déc.) ⇒ cette adresse est APPRISE pour les lectures.
@@ -10197,7 +10197,7 @@ function historiqueAvis(avant, point, maintenant = Date.now()) {
   return l.slice(-AVIS_HISTO_MAX);
 }
 // ══════════════════════════════════════════════════════════════════════════════
-// 5.691 (`captetout`, Julien, 17 déc. : « je veux vraiment que l'extension capte absolument tout ») — CE QUE LA PAGE
+// 5.692 (`captetout`, Julien, 17 déc. : « je veux vraiment que l'extension capte absolument tout ») — CE QUE LA PAGE
 // CHARGE ET QUE L'EXTENSION LAISSAIT PASSER. Adresses MESURÉES dans `seen_urls` (17 déc.) ; reconnues par inject.js
 // (`HARVEST`, GET 2xx seulement) ; aucune requête de plus. Règles :
 //  · le compte est celui de l'onglet (`activeAccountId`), jamais un champ du message ;
@@ -10347,7 +10347,7 @@ async function capterAvis(uid) {
     const pag = rep.json.pagination && typeof rep.json.pagination === 'object' ? { total_entries: Number(rep.json.pagination.total_entries) || null, total_pages: Number(rep.json.pagination.total_pages) || null } : null;
     // 5.340 — L'HISTORIQUE DATÉ (lire-fusionner-réécrire) : l'historique d'avant, projeté
     // en scalaire ; une lecture ratée n'écrit RIEN (sinon elle effacerait l'historique).
-    // 5.691 (`captetout`) : la ligne entière d'avant (avis vus par la page, résumé), projetée ; l'écriture FUSIONNE par id :
+    // 5.692 (`captetout`) : la ligne entière d'avant (avis vus par la page, résumé), projetée ; l'écriture FUSIONNE par id :
     //    cette page 1 n'efface plus les pages 2, 3… que SA page a chargées (une capture partielle n'écrase jamais, §4.2).
     const hr = await sbGet(`app_data?id=eq.harvest_${uid}_feedbacks&select=h:data->payload->historique,a:data->payload->user_feedbacks,s:data->payload->summary`);
     if (hr === null) { noterDiag('avis_historique_lecture_ratee'); return false; }
@@ -38521,7 +38521,7 @@ const SORTES_LIGNES = [
   [/^harvest_(\d{1,20})_txn_.+$/, 'vinted', 'transactions'],
   [/^harvest_(\d{1,20})_label_(?!latest$).+$/, 'vinted', 'bordereaux'],   // `label_latest` : la copie du dernier, pas un bordereau de plus
   [/^harvest_(\d{1,20})_(?:suivi_.+|ship_.+|retour_.+|litige_.+)$/, 'vinted', 'colis'],
-  [/^harvest_(\d{1,20})_(?:profile|abonnes|mesfavoris|restrictions|badges|badges_obtenus)$/, 'vinted', 'profil'],   // 5.691 (`captetout`) : l'état du compte
+  [/^harvest_(\d{1,20})_(?:profile|abonnes|mesfavoris|restrictions|badges|badges_obtenus)$/, 'vinted', 'profil'],   // 5.692 (`captetout`) : l'état du compte
   [/^harvest_(\d{1,20})_feedbacks$/, 'vinted', 'avis'],
   [/^lbc_(?:listings|publiees|a_retirer)$/, 'leboncoin', 'annonces'],
   [/^lbc_ventes$/, 'leboncoin', 'ventes'],

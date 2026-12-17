@@ -46,7 +46,7 @@ membre, absolument tout ». Et : pourquoi ce n'est pas le cas aujourd'hui ?
 4. L'arrêt « modération » (≤ 5.683) arrêtait VRM sur une fausse déduction ; retiré en 5.683 (décision du 17 déc.).
 5. iPhone/Orion « — annonces » : chantier en cours de l'agent `claude/extension-coherente-17dec`, non dupliqué.
 
-## Ce que ce lot ajoute (extension 5.691.0, `captetout`)
+## Ce que ce lot ajoute (extension 5.692.0, `captetout`)
 
 Capture **passive** — aucune requête de plus : la réponse que la page vinted.fr a reçue d'elle-même (GET, 2xx), lue par
 l'interception existante, rangée au nom du compte de l'onglet.

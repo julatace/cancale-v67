@@ -38,7 +38,7 @@ export async function lireSourcesSante() {
     // (16 nov.) Les avis bas DATÉS par leur arrivée (le serveur, lot avis-negatif) : projection des alertes seules.
     // (17 nov.) Partagée avec la carte de Ma journée (src/lectureAvisBas.js) : une lecture, pas deux.
     lireAlertesAvisBas(get),
-    // (17 déc., ext. 5.691 `captetout`) Ce que SA page Vinted a chargé et que l'extension garde désormais : abonnés, ses favoris,
+    // (17 déc., ext. 5.692 `captetout`) Ce que SA page Vinted a chargé et que l'extension garde désormais : abonnés, ses favoris,
     // restrictions du compte, badges obtenus — des SCALAIRES projetés (jamais `select=data`), une seule requête.
     get('app_data?or=(id.like.harvest_*_abonnes,id.like.harvest_*_mesfavoris,id.like.harvest_*_restrictions,id.like.harvest_*_badges_obtenus)&select=id,n:data->>nItems,t:data->payload->total,r:data->payload->n'),
   ]);
@@ -221,7 +221,7 @@ function Indicateur({ i }) {
   );
 }
 
-// (17 déc., ext. 5.691 `captetout`) Julien : « capte absolument tout… du simple favori, de l'évaluation d'un membre ».
+// (17 déc., ext. 5.692 `captetout`) Julien : « capte absolument tout… du simple favori, de l'évaluation d'un membre ».
 // Ce que SA page Vinted a chargé, en nombres : « — » quand rien n'a été lu (jamais 0 deviné).
 function VuSurVinted({ v }) {
   const o = v || {};

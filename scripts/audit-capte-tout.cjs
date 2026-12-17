@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « CAPTE ABSOLUMENT TOUT » (17 déc., extension 5.691.0, `captetout`)
+//  « CAPTE ABSOLUMENT TOUT » (17 déc., extension 5.692.0, `captetout`)
 //
 //  Julien : « je veux vraiment que l'extension capte absolument tout… du simple favori, de l'évaluation d'un membre ».
 //  Ce que la PAGE vinted.fr charge déjà et que l'extension laissait passer (adresses mesurées dans `seen_urls`) :
