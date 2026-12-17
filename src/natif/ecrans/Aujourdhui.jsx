@@ -26,7 +26,8 @@ import { CARTES_AUJOURDHUI, CARTES_DEFAUT, cartesChoisies } from '../../aujourdh
 import { lignesCeMatin } from '../../aujourdhui/ceMatin.js';
 import { uneDuJour } from '../../aujourdhui/une.js';   // (1er déc., lot une) le seul grand chiffre du jour   // (27 nov., lot scan-ce-matin) l'ordre de « Ce matin »
 import { publierARegler } from '../../designV2/aRegler.js';
-import { numsPhotoDouble } from './photoDoubleTexte.js';   // (22 nov.) « N°142 et N°157 »
+import { numsPhotoDouble } from './photoDoubleTexte.js';
+import { libelleImprimer } from '../../lotSelection.js';   // (17 déc., D5) « Imprimer 4 bordereaux · dont 1 retour » : la règle du 17 nov.   // (22 nov.) « N°142 et N°157 »
 import { PlaceGardee, placeConnue } from '../PlaceGardee.jsx';   // (25 nov.) « Par site » : la place de la dernière fois
 import { MQ_ORDINATEUR } from '../../coque.js';   // (11 déc.) la coque de l'ordinateur dès 744/768 px (iPad compris)
 import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er déc., lot debutant-1) « N choses à régler » SOUS le titre à l'ordinateur
@@ -402,6 +403,10 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
 // `pret` : les lectures dont dépend l'écran sont arrivées (à envoyer ET à retirer). Avant : l'affiche et le mois à leur
 // taille, RIEN d'autre — puis les groupes arrivent d'un coup, à leur place (17 nov., Julien : « quand ça charge tout bouge
 // bizarrement » : aucun bloc qui apparaît puis s'en va, aucun ordre qui change).
+
+// (17 déc., ci-vrai-design D5) Le bouton dit le MÊME nombre que Ventes (ventes prêtes + retours cochés) ET que l'un d'eux est un
+// retour (« · dont 1 retour ») — src/lotSelection.js `libelleImprimer`, la règle du 17 nov. ; `plein.nRetours` absent ⇒ le libellé d'avant.
+const texteImprimer = (plein) => { const nR = Number(plein && plein.nRetours) || 0; return libelleImprimer(tr, 'v2.imprimer', Math.max(0, (Number(plein && plein.n) || 0) - nR), nR); };
 
 export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
@@ -917,7 +922,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           </BoutonBlanc>
           : <BoutonBlanc icone={<Icon name="printer" size={19}/>} onClick={peutImprimer ? plein.faire : versBordereaux}
             attrs={{ 'data-v2-geste-jour': peutImprimer ? 'imprimer' : rienSu ? 'rien' : versBordereaux ? 'passu' : 'lecture', 'data-v2-principal': peutImprimer ? String(plein.n) : undefined, 'data-v2-principal-exact': peutImprimer ? (plein.exact === false ? '0' : '1') : undefined }}>
-            {peutImprimer ? tr('v2.imprimer', { n: plein.n }) : rienSu ? tr('v4.rienImprimer') : tr('v4.imprimer')}
+            {peutImprimer ? texteImprimer(plein) : rienSu ? tr('v4.rienImprimer') : tr('v4.imprimer')}
           </BoutonBlanc>}
           </div>
           <div className="n-v4-j-droite">
@@ -999,7 +1004,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             est TENUE pendant la lecture (rien ne pousse l'écran) ; lu sans bordereau prêt, elle se rend. */}
         {geste ? <Colonne pleine attrs={{ 'data-tb': 'geste', 'data-v2-geste-jour': geste === 'place' ? 'lecture' : 'imprimer' }}>
           {geste === 'place' ? <div className="n-geste-jour-place" aria-hidden="true"/> : <Bouton variante="plein" large icone={<Icon name="printer" size={20}/>} onClick={plein.faire}
-            attrs={{ 'data-v2-principal': String(plein.n), 'data-v2-principal-exact': plein.exact === false ? '0' : '1' }}>{tr('v2.imprimer', { n: plein.n })}</Bouton>}
+            attrs={{ 'data-v2-principal': String(plein.n), 'data-v2-principal-exact': plein.exact === false ? '0' : '1' }}>{texteImprimer(plein)}</Bouton>}
         </Colonne> : null}
         {/* (9 déc., Julien : « Ok pour les envois sans impression ») LES ENVOIS AU QR, séparés de « Imprimer N » (qui ne les compte
             pas) : « À présenter au dépôt · QR », le toucher ouvre le QR en grand. La liste est la publication de Colis
