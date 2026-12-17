@@ -188,8 +188,10 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
             </div> : null}
             {/* (17 déc., lot lots-achetes) L'achat relié est un LOT (par identité, src/lotsAchetes.js `lotDeLArticle`) : « Fait partie du lot … »,
                 et « Voir le lot » ouvre son suivi dans Achats. Textes passés tout traduits par la coque (src/App.jsx). */}
-            {achatRelie && achatRelie.lot ? <p className="nf-lot" data-fd-lot={achatRelie.lot.tx}><span>{achatRelie.lot.texte}</span>
-              {achatRelie.lot.onVoir ? <Bouton variante="texte" taille="compact" className="nf-lien" onClick={achatRelie.lot.onVoir} attrs={{ 'data-fd-lot-voir': achatRelie.lot.tx }}>{achatRelie.lot.voir}</Bouton> : null}</p> : null}
+            {achatRelie && achatRelie.lot ? <Groupe className="nf-lot" attrs={{ 'data-fd-lot': achatRelie.lot.tx }}>
+              <Rangee titre={achatRelie.lot.nom} valeur={achatRelie.lot.caseTexte || null} fin={achatRelie.lot.onVoir ? 'chevron' : null} onClick={achatRelie.lot.onVoir || null} attrs={{ 'data-fd-lot-voir': achatRelie.lot.tx }}/>
+              <Rangee titre={achatRelie.lot.prixLibelle} valeur={achatRelie.lot.prixTexte} attrs={{ 'data-fd-lot-prix': '' }}/>
+            </Groupe> : null}
             {tous.length > HISTOIRE_REPLIEE || blocs.toutVoir ? <span className="nf-tout"><Bouton variante="texte" onClick={() => setToutHist((x) => !x)} attrs={{ 'data-fd-tout-voir': '', 'aria-expanded': toutHist ? 'true' : 'false' }}>{toutHist ? T.replier : T.toutVoir}</Bouton></span> : null}
           </section> : null}
           {histoire && toutHist && blocs.toutVoir ? <Herite attrs={{ 'data-fiche-plus': '' }}>{blocs.toutVoir}</Herite> : null}

@@ -194,9 +194,12 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     const app = sansCommentaires(lire('src/App.jsx'));
     const fiche = sansCommentaires(lire('src/natif/ecrans/Fiche.jsx'));
     dit(/const LotAchete = aLaDemande\(\(\) => import\('\.\.\/natif\/ecrans\/LotAchete\.jsx'\)\)/.test(cpt) && !/import LotAchete from/.test(cpt), 'C1 la feuille « Suivi du lot » est chargée à la demande');
-    dit(/suiviLot\(\{ prixC: p\.prixC, articles, ventes: vs \}\)/.test(cpt) && /rattacherVentes\(/.test(cpt) && /indexRecus\(declarables\)/.test(cpt) && /etatArgentVente\(/.test(cpt),
+    dit(/suiviLot\(\{ prixC: p\.prixC, nCases:[^}]*articles, ventes: vs \}\)/.test(cpt) && /rattacherVentes\(/.test(cpt) && /indexRecus\(declarables\)/.test(cpt) && /etatArgentVente\(/.test(cpt),
       'C2 la coque passe par CES fonctions (reçu de `ventesDeclarables`, ventes rangées par identité)');
-    dit(/ecritureAjoutLot\(avantE, a, \{ confirme: true/.test(cpt) && /gesteVrm\(tr\('lotsuivi\.ajoute'/.test(cpt), 'C3 « Ajouter » écrit par un geste annulable, sur son toucher');
+    dit(/ecritureAjoutLot\(numeros\[f\.cle\], a, \{ confirme: true[^}]*caseK/.test(cpt) && /gesteVrm\(auto \? tr\('lotsuivi\.ajouteAuto'/.test(cpt), 'C3 « Relier la case N » écrit la case par un geste annulable ; le sûr (photo exacte) aussi, et le dit');
+    const feuille = sansCommentaires(lire('src/natif/ecrans/LotAchete.jsx'));
+    dit(!/[Dd]iviser|lotsuivi\.diviser/.test(feuille) && !/onDiviser/.test(cpt.slice(cpt.indexOf('<LotAchete'), cpt.indexOf('/>;', cpt.indexOf('<LotAchete')))), 'C7 la feuille d’un lot ne propose JAMAIS « Diviser » (un lot n’est jamais divisé)');
+    dit(/filtrerLibres\(/.test(feuille) && /data-lot-chercher/.test(feuille), 'C8 « Relier la case N » cherche (N°, modèle, taille), les plus récents d’abord');
     dit(/data-achat-lot-suivi=/.test(cpt) && /setLotSuiviTx\(String\(o\.transaction_id\)\)/.test(cpt), 'C4 la rangée d’un achat en lot porte la pastille qui ouvre la feuille');
     dit(/lotDeLArticle\(lienF\.e/.test(app) && /achatRelie\.lot/.test(fiche), 'C5 la fiche d’un article dit « Fait partie du lot … »');
     dit(!/buyPrice/.test(sansCommentaires(lire('src/natif/ecrans/LotAchete.jsx'))), 'C6 la feuille n’écrit ni ne montre aucun prix d’achat par article');

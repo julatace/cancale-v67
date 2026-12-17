@@ -157,5 +157,15 @@ html[data-theme="dark"] .achv {
 .achv .achv-pastille { flex: 0 0 auto; }
 .achv-tri select { max-width: 46vw; }
 
-/* (17 déc., lot lots-achetes) Sous un achat EN LOT : « 210 € sur 300 € » sur SA ligne (jamais coupé au bout de la rangée). */
-:root:root body .n-v4-lot-suivi { display: block; min-width: 0; font: 600 13px/18px var(--n-police); color: var(--n-v3-encre, var(--n-encre)); }
+/* (17 déc., maquette des cases) La rangée d'un LOT : vignettes empilées, « Lot de 4 · Nike », la barre fine, « 160 € récupérés · 3 cases sur 4 ». */
+:root:root body .n-v4-lot-pile { position: relative; display: block; width: 56px; height: 56px; flex: none; }
+:root:root body .n-v4-lot-pile > span { position: absolute; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 2px var(--n-v3-fond, var(--n-fond)); background: var(--n-carte); }
+:root:root body .n-v4-lot-pile > span:nth-child(1) { left: 0; top: 0; z-index: 3; }
+:root:root body .n-v4-lot-pile > span:nth-child(2) { left: 7px; top: 7px; z-index: 2; }
+:root:root body .n-v4-lot-pile > span:nth-child(3) { left: 12px; top: 12px; z-index: 1; }
+:root:root body .n-v4-lot-pile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+:root:root body .n-v4-lot-barre { display: block; height: 4px; margin: 6px 0 4px; border-radius: 2px; background: var(--n-trait); overflow: hidden; }
+:root:root body .n-v4-lot-barre > span { display: block; height: 100%; border-radius: 2px; background: var(--n-encre); }
+:root:root body .n-v4-lot-ligne { display: block; min-width: 0; }
+:root:root body .n-v4-lot-suivi { display: block; min-width: 0; font: 500 13px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:root body .n-v3-ligne-sous > .n-v4-lot-ligne { flex: 1 1 auto; }

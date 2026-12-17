@@ -34,8 +34,9 @@ export function articlesDuLot(tx, { fiches, saleOv } = {}) {
   const t = txDe(tx); if (!t) return [];
   if (!estObjet(fiches) || !estObjet(saleOv)) return null;
   const out = [];
-  for (const [k, e] of Object.entries(fiches)) if (estObjet(e) && txDe(e.buyFromId) === t) out.push({ cle: 'f:' + k, numero: str(e.numero), titre: str(e.title) });
-  for (const [k, e] of Object.entries(saleOv)) if (estObjet(e) && txDe(e.buyFromId) === t) out.push({ cle: 'v:' + k, numero: str(e.numero), titre: str(e.title || (e.buyFrom && e.buyFrom.title)) });
+  const caseDe = (e) => (e.buyFrom && Number.isInteger(Number(e.buyFrom.lotCase)) ? Number(e.buyFrom.lotCase) : null);
+  for (const [k, e] of Object.entries(fiches)) if (estObjet(e) && txDe(e.buyFromId) === t) out.push({ cle: 'f:' + k, numero: str(e.numero), titre: str(e.title), lotCase: caseDe(e) });
+  for (const [k, e] of Object.entries(saleOv)) if (estObjet(e) && txDe(e.buyFromId) === t) out.push({ cle: 'v:' + k, numero: str(e.numero), titre: str(e.title || (e.buyFrom && e.buyFrom.title)), lotCase: caseDe(e) });
   return out.sort((a, b) => (!a.numero) - (!b.numero) || (Number(a.numero.replace(/\D/g, '')) || 0) - (Number(b.numero.replace(/\D/g, '')) || 0) || a.cle.localeCompare(b.cle));
 }
 
@@ -171,13 +172,15 @@ export function ecritureAjoutLot(entree, achat, { confirme = false, accNom = '',
 
 // ── 6. LE LOT D'UN ARTICLE (la fiche : « Fait partie du lot … ») ────────────────────────────────────────────────────
 // entree : la fiche ou la correction qui porte le lien (`buyFromId`) ; fiches/saleOv : lus. Rend { tx, titre, n } ou null.
-export function lotDeLArticle(entree, { fiches, saleOv, achatEstLot = false } = {}) {
+export function lotDeLArticle(entree, { fiches, saleOv, achatEstLot = false, cle = '' } = {}) {
   const tx = txDe(entree && entree.buyFromId); if (!tx) return null;
   const arts = articlesDuLot(tx, { fiches, saleOv });
   if (!Array.isArray(arts)) return null;
   const marque = !!(entree.buyFrom && entree.buyFrom.lot === true);
   if (!estLotSuivi({ achatEstLot, articles: arts, marqueLot: marque })) return null;
-  return { tx, titre: str(entree.buyFrom && entree.buyFrom.title), n: arts.length };
+  // `cle` : la clé de CET article ('f:<fiche>' ou 'v:<vente>'), pour dire SA case (« Case 3 »).
+  const caseK = cle ? casesDesArticles(arts).get(str(cle)) || null : null;
+  return { tx, titre: str(entree.buyFrom && entree.buyFrom.title), n: arts.length, caseK };
 }
 
 // ── 7. L'ARGENT REÇU DE CHAQUE VENTE — lu dans la sortie de `ventesDeclarables` (la règle propriétaire, App.jsx) ─────────

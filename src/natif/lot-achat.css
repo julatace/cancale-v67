@@ -15,11 +15,42 @@
   .n-lot-segment { padding: 10px var(--n-marge) 6px; }
   .n-lot-regrouper { display: flex; justify-content: center; padding: 8px 0 16px; }
 }
-/* (17 déc., lot lots-achetes) « Suivi du lot » (src/natif/ecrans/LotAchete.jsx) : la barre « récupéré sur le prix » en tête,
-   le chiffre en grand ; la phrase des ventes sans montant juste dessous, en gris. Jetons `--n-*` seulement. */
+/* (17 déc., lot lots-achetes ; maquette des cases) « Suivi du lot » (src/natif/ecrans/LotAchete.jsx) : le récupéré en grand, « sur 300 € »,
+   la barre fine, puis la grille des cases (2 colonnes, tuiles CARRÉES ; une vente de plusieurs articles = une tuile large ; une case
+   vide en pointillé). « Relier la case N » : le champ de recherche en tête. Jetons `--n-*` seulement. */
 @layer vrm-natif {
-  .n-lot-heros .n-progres-ligne { flex-direction: column; align-items: flex-start; gap: 2px; }
-  .n-lot-heros .n-progres-texte { font: var(--n-t-section); color: var(--n-encre); white-space: normal; overflow: visible; }
-  .n-lot-heros .n-progres-detail { color: var(--n-encre-2); }
-  .n-lot-manques { margin: 0; padding: 0 16px 12px; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-lot-heros { padding: 8px var(--n-marge, 16px) 4px; }
+  .n-lot-grand { margin: 0; font: var(--n-t-affiche); color: var(--n-encre); font-variant-numeric: tabular-nums; }
+  .n-lot-sur { margin: 2px 0 10px; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-lot-barre { padding: 0; }
+  .n-lot-barre .n-progres-ligne { display: none; }
+  .n-lot-etat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; font: var(--n-t-corps); color: var(--n-encre); }
+  .n-lot-reste { color: var(--n-encre-2); font: var(--n-t-second); }
+  .n-lot-benefice { font: var(--n-t-second-fort, var(--n-t-corps)); color: var(--n-encre); }
+  .n-lot-manques { margin: 6px 0 0; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-lot-cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 var(--n-marge, 16px) 8px; }
+  .n-lot-tuile { position: relative; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-width: 0; min-height: 44px; aspect-ratio: 1 / 1;
+    margin: 0; padding: 8px; border: 0; border-radius: 16px; background: var(--n-carte); color: var(--n-encre); text-align: start; font: var(--n-t-second); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  button.n-lot-tuile { cursor: pointer; touch-action: manipulation; }
+  button.n-lot-tuile:active { background: var(--n-appui); }
+  button.n-lot-tuile:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .n-lot-tuile-photo { position: absolute; inset: 0 0 auto 0; height: 62%; overflow: hidden; }
+  .n-lot-tuile-photo img, .n-lot-tuile-photo .n-vignette { width: 100%; height: 100%; object-fit: cover; border-radius: 0; display: block; }
+  .n-lot-tuile-bas { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+  .n-lot-tuile-etat { min-width: 0; max-width: 100%; color: var(--n-encre-2); font: var(--n-t-second); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-lot-tuile-titre { font: var(--n-t-second-fort, var(--n-t-second)); color: var(--n-encre); }
+  .n-lot-tuile-large { grid-column: 1 / -1; aspect-ratio: auto; min-height: 120px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
+  .n-lot-photos { display: flex; flex: 0 0 auto; }
+  .n-lot-photos .n-lot-tuile-photo { position: relative; inset: auto; width: 64px; height: 64px; border-radius: 12px; box-shadow: 0 0 0 2px var(--n-carte); }
+  .n-lot-photos .n-lot-tuile-photo + .n-lot-tuile-photo { margin-left: -22px; }
+  .n-lot-tuile-corps { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .n-lot-plaques { display: flex; flex-wrap: wrap; gap: 4px; }
+  .n-lot-tuile-vide { align-items: center; justify-content: center; background: transparent; border: 1.5px dashed var(--n-trait-fort, var(--n-encre-3)); color: var(--n-encre-2); }
+  .n-lot-plus { display: inline-flex; color: var(--n-encre-2); }
+  .n-lot-tuile-texte { text-align: center; }
+  .n-lot-vignette { display: block; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; }
+  .n-lot-vignette img { width: 100%; height: 100%; object-fit: cover; }
+  .n-lot-chercher { padding: 4px var(--n-marge, 16px) 10px; }
+  .n-lot-chercher-champ { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 14px; border: .5px solid var(--n-trait); border-radius: 12px; background: var(--n-carte); color: var(--n-encre); font: var(--n-t-corps); }
+  .n-lot-chercher-champ:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 1px; }
 }
