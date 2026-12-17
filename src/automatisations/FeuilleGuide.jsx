@@ -17,7 +17,7 @@ import { apercuOffres, baissesPrevues, resumeBaisse, effetAutomatisme } from './
 const euros = (c) => (Number.isInteger(c) ? `${(c / 100).toLocaleString('fr-FR', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })} €` : '—');
 const GARDES = { favorisAuto: 3, offres: 3, refus: 2, paliers: 3, relanceOffres: 2, baisse: 3, masquer: 3, retirerLbc: 3, retirerVc: 2, lotFavoris: 3, bordereau: 2, msgVente: 2, msgEvaluation: 2, eval5: 2 };
 
-const effetPhrase = (ef) => { const n = nombre(ef.n); return ef.k === 'mini' ? tr('ac.f.effet.mini', { n }) : ef.k === 'plancher' ? tr('ac.f.effet.plancher', { n }) : ef.k === 'refus' ? tr('ac.f.effet.refus', { n }) : tr('ac.f.effet.liste', { n }); };
+const effetPhrase = (ef) => { const v = { n: Number(ef.n) || 0, nb: nombre(ef.n) }; return ef.k === 'mini' ? tr('ac.f.effet.mini', v) : ef.k === 'plancher' ? tr('ac.f.effet.plancher', v) : ef.k === 'refus' ? tr('ac.f.effet.refus', v) : tr('ac.f.effet.liste', v); };
 
 // L'aperçu de la baisse, compte par compte : lu à l'ouverture (le dressing de chaque compte, `lireDressing(uid)`), calculé ici.
 function ApercuBaisse({ uids, regle, load, lireDressing }) {
@@ -35,11 +35,11 @@ function ApercuBaisse({ uids, regle, load, lireDressing }) {
   const ex = res.exemple;
   return (
     <>
-      <Rangee titre={tr('ac.f.baisse.prevues', { n: nombre(res.prevues), j: nombre(regle.jours) })} valeur={nombre(res.maintenant)} detailValeur={tr('ac.f.maintenant')}
+      <Rangee titre={tr('ac.f.baisse.prevues', { n: Number(res.prevues) || 0, nb: nombre(res.prevues), j: nombre(regle.jours) })} valeur={nombre(res.maintenant)} detailValeur={tr('ac.f.maintenant')}
         attrs={{ 'data-auto-apercu': 'ok', 'data-auto-apercu-n': String(res.prevues), 'data-auto-sous-plancher': String(res.sousPlancher) }}/>
       {ex ? <Rangee titre={tr('ac.f.exemple')} sousTitre={tr('ac.f.baisse.ex', { num: ex.num || '—', de: euros(ex.prixC), vers: euros(ex.vouluC), plancher: euros(ex.plancherC) })} lignes={2} attrs={{ 'data-auto-exemple': '' }}/> : null}
-      <Rangee titre={tr('ac.f.sousPlancher', { n: nombre(res.sousPlancher) })} attrs={{ 'data-auto-plancher': String(res.sousPlancher) }}/>
-      {res.sansPlancher ? <Rangee titre={tr('ac.f.sansPlancher', { n: nombre(res.sansPlancher) })} attrs={{ 'data-auto-sans-plancher': String(res.sansPlancher) }}/> : null}
+      <Rangee titre={tr('ac.f.sousPlancher', { n: Number(res.sousPlancher) || 0, nb: nombre(res.sousPlancher) })} attrs={{ 'data-auto-plancher': String(res.sousPlancher) }}/>
+      {res.sansPlancher ? <Rangee titre={tr('ac.f.sansPlancher', { n: Number(res.sansPlancher) || 0, nb: nombre(res.sansPlancher) })} attrs={{ 'data-auto-sans-plancher': String(res.sansPlancher) }}/> : null}
     </>
   );
 }
@@ -74,11 +74,11 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, uids = []
       <p className="n-auto-fait" data-auto-fait-texte="">{tr('ac.a.' + a.cle + '.fait')}</p>
       <Groupe titre={tr('ac.f.maintenantTitre')} attrs={{ 'data-auto-bloc': 'maintenant' }}>
         {a.cle === 'offres' && of ? <>
-          <Rangee titre={tr('ac.f.offres.acceptent', { n: nombre(of.acceptent) })} attrs={{ 'data-auto-apercu': 'ok', 'data-auto-apercu-n': String(of.acceptent) }}/>
+          <Rangee titre={tr('ac.f.offres.acceptent', { n: Number(of.acceptent) || 0, nb: nombre(of.acceptent) })} attrs={{ 'data-auto-apercu': 'ok', 'data-auto-apercu-n': String(of.acceptent) }}/>
           {of.exemple ? <Rangee titre={tr('ac.f.exemple')} sousTitre={tr('ac.f.offres.ex', { num: of.exemple.num || '—', mini: euros(of.exemple.miniC) })} lignes={2} attrs={{ 'data-auto-exemple': '' }}/> : null}
-          <Rangee titre={tr('ac.f.offres.sans', { n: nombre(of.sans) })}/>
+          <Rangee titre={tr('ac.f.offres.sans', { n: Number(of.sans) || 0, nb: nombre(of.sans) })}/>
         </> : null}
-        {a.cle === 'refus' && of ? <Rangee titre={tr('ac.f.refus.n', { n: nombre(of.refusent) })} attrs={{ 'data-auto-apercu': 'ok', 'data-auto-apercu-n': String(of.refusent) }}/> : null}
+        {a.cle === 'refus' && of ? <Rangee titre={tr('ac.f.refus.n', { n: Number(of.refusent) || 0, nb: nombre(of.refusent) })} attrs={{ 'data-auto-apercu': 'ok', 'data-auto-apercu-n': String(of.refusent) }}/> : null}
         {a.cle === 'baisse' && regle ? <ApercuBaisse uids={cibles.length ? cibles : uids} regle={regle} load={load} lireDressing={lireDressing}/> : null}
         {!['offres', 'refus', 'baisse'].includes(a.cle) ? <Rangee titre={ef && ef.n != null ? effetPhrase(ef) : tr('ac.a.' + a.cle + '.court')} attrs={{ 'data-auto-apercu': ef ? 'ok' : 'texte' }}/> : null}
       </Groupe>

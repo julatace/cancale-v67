@@ -86,9 +86,9 @@ export function EcranAutomatismes({ load, save = null, comptes = [], labels = {}
     if (a.sorte === 'suit') return tr('ac.e.suit');
     if (a.sorte === 'serveur' && e.actif === null) return tr('ac.e.passu');
     if ((a.sorte === 'compte' || a.sorte === 'serveur') && e.sur > 1) return tr('ac.e.comptes', { on: nombre(e.on), sur: nombre(e.sur) });
-    if (ef && ef.k === 'mini') return tr('ac.e.mini', { n: nombre(ef.n) });
-    if (ef && ef.k === 'plancher') return tr('ac.e.plancher', { n: nombre(ef.n) });
-    if (ef && ef.k === 'refus') return tr('ac.e.refus', { n: nombre(ef.n) });
+    if (ef && ef.k === 'mini') return tr('ac.e.mini', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
+    if (ef && ef.k === 'plancher') return tr('ac.e.plancher', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
+    if (ef && ef.k === 'refus') return tr('ac.e.refus', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
     return tr('ac.a.' + a.cle + '.court');
   };
   const loc = localeCourante(), now = Date.now();
