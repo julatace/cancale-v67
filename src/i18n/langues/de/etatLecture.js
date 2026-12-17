@@ -9,7 +9,7 @@ export default {
   "lecture.panne.achats": "Käufe seit {date} nicht gelesen. Öffne „Meine Bestellungen“ auf Vinted.",
   "lecture.panne.argent": "Guthaben seit {date} nicht lesbar. Wir kümmern uns darum.",
   "lecture.panne.favoris": "Favoriten seit {date} nicht lesbar. Wir kümmern uns darum.",
-  "lecture.panne.boite": "Nachrichten seit {date} nicht lesbar. Wir kümmern uns darum.",
+  "lecture.panne.boite": "Nachrichten seit {date} nicht gelesen. Öffne einmal deine Nachrichten auf vinted.fr.",
   "lecture.comptesN": "deinen {n} Konten",
   "lecture.pro.titre": "Vinted-Lesungen",
   "lecture.pro.pied": "Morgens und abends auf allen aktiven Konten geprüft.",

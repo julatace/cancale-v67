@@ -2,6 +2,7 @@
 import ecran_republier_main_cote from './de/republierMainCote.js';   // (14 déc.) republier : le choix, le filigrane animé, la galerie
 import ecran_vitesse_sites from './de/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
 import ecran_reprise_rechargement from './de/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
+import ecran_telephone_ordinateur from './de/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
 import ecran_comptes_mails from './de/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './de/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
 import ecran_agent_favoris_14dec from './de/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
@@ -283,6 +284,7 @@ import ecran_v4Argent from './de/v4Argent.js';
 import ecran_ongletsChoix from './de/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
 import ecran_ebayConnexion from './de/ebayConnexion.js';
 import ecran_fluide from './de/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
+import ecran_rendus_sites from './de/rendusSites.js';   // (15 déc.) la marque unique d'un site, ses états, l'aperçu
 import ecran_coherence from './de/coherence.js';   // (11 déc.) la garde de cohérence des données
 export default {
   ...ecran_decisions,
@@ -2817,6 +2819,7 @@ export default {
   ...ecran_ongletsChoix,
   ...ecran_ebayConnexion,
   ...ecran_fluide,
+  ...ecran_rendus_sites,
   ...ecran_coherence,
   ...ecran_popupsApp,
   ...ecran_relierSimple,
@@ -2833,5 +2836,6 @@ export default {
   ...ecran_robot_journal,
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
+  ...ecran_telephone_ordinateur,
   ...ecran_vitesse_sites,
 };

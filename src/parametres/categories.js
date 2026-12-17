@@ -77,7 +77,7 @@ export const CATEGORIES = [
   ] },
   { id: 'aide', ic: 'help', groupes: [
     { id: 'etat', titre: 'parametres.g.etat', items: ['toutvabien', 'verifier', 'connexions', 'sante', 'statut'] },
-    { id: 'aide', titre: 'reglages.groupe.aide', items: ['depannage', 'centre-aide', 'support', 'signaler', 'mes-signalements'] },
+    { id: 'aide', titre: 'reglages.groupe.aide', items: ['depannage', 'telephone-ordinateur', 'centre-aide', 'support', 'signaler', 'mes-signalements'] },
     { id: 'nouveautes', titre: 'parametres.g.nouveautes', items: ['quoi-de-neuf', 'mon-avis', 'version'] },
     { id: 'revoir', titre: 'parametres.g.revoir', items: ['configuration', 'bien-demarrer', 'visite', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] },
     { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },
@@ -143,7 +143,7 @@ export const LIENS_PROFONDS = [
   // `?tab=settings&reglage=…` (src/aideFiches.js `REGLAGES_AIDE`, et les liens écrits dans l'app)
   'push', 'agenda', 'vacances', 'etiquetage', 'numeros', 'modeles', 'imprimante', 'regime', 'apparence', 'stream', 'zoom', 'corbeille',
   'verifier', 'toutvabien', 'connexions', 'depannage', 'appareils', 'double', 'equipe', 'abonnement', 'widget',
-  'mes-plateformes', 'mes-signalements', 'nouveaux-comptes', 'presentation', 'onglets-par-site',
+  'mes-plateformes', 'mes-signalements', 'nouveaux-comptes', 'presentation', 'onglets-par-site', 'telephone-ordinateur',
   // (15 déc., publier-prepare-robot) Réglages → Mise en ligne (brouillon d'abord, sites par défaut, description type).
   'publier-reglages',
   // `DEMANDE_REGLAGE_SOUS` posé ailleurs (cloche, conseils, ligne de fraîcheur, santé, MFA, sections)
