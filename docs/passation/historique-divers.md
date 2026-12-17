@@ -3729,11 +3729,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/onglet-vinted-carre-17dec)
 
 - **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
-- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/textes-audit-17dec)
 
 - **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
-- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
 ### Lignes de CLAUDE.md §9 déplacées le 17 déc. (dorment-retours-partage, CLAUDE.md > 60 Ko)
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/iphone-12dec)
@@ -3774,3 +3772,22 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/textes-audit-17dec)
 
 - **17 déc. · Textes de l’audit appliqués (textes-audit)** : « pas su », « lecture », « à dater », jargon ⇒ mots simples, « — » + raison ; renvois « Aujourd’hui » ; copie seule · `docs/audits/2026-12-17-textes.md` · geste : aucun.
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (dorment-retours-partage, CLAUDE.md > 60 Ko)
+
+- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/iphone-12dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/mise-en-ligne-17dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/messages-restes-16dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/retours-litiges-17dec)
+

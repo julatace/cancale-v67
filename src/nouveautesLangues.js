@@ -60,6 +60,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Senza filigrana: il N. si mette da solo', 'Nessuna domanda; lo cambi nella scheda.'],
     de: ['Ohne Wasserzeichen: die Nr. wird allein gesetzt', 'Keine Frage mehr; ändere sie im Artikelblatt.'],
   },
+  'retours-litiges': {
+    en: ['Returns and disputes: one case per sale', 'The next step, the deadline read, back in stock.'],
+    es: ['Devoluciones y disputas: un caso por venta', 'El siguiente paso, el plazo leído, vuelta al stock.'],
+    it: ['Resi e controversie: un caso per vendita', 'Il passo successivo, la scadenza letta, ritorno in stock.'],
+    de: ['Rücksendungen und Streitfälle: ein Fall pro Verkauf', 'Der nächste Schritt, die gelesene Frist, zurück in den Bestand.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
