@@ -120,6 +120,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preparalo, il robot pubblica', 'Articolo pronto in VRM o nell’estensione: il robot chiede, poi pubblica.'],
     de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
   },
+  'espace-carre': {
+    en: ['The Vinted tab in square tiles', 'To ship, unread, to pick up, live: at a glance.'],
+    es: ['La pestaña Vinted en casillas cuadradas', 'Por enviar, sin leer, por recoger, en línea: de un vistazo.'],
+    it: ['La scheda Vinted a riquadri', 'Da spedire, non letti, da ritirare, online: a colpo d’occhio.'],
+    de: ['Der Vinted-Tab in quadratischen Kacheln', 'Zu versenden, ungelesen, abzuholen, online: auf einen Blick.'],
+  },
   'premier-jour': {
     en: ['First steps: capture everything, step by step', 'Each box ticks itself when VRM receives the data.'],
     es: ['Primeros pasos: capturarlo todo, paso a paso', 'Cada casilla se marca sola cuando VRM recibe el dato.'],
