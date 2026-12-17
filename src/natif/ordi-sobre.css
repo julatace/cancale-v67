@@ -47,6 +47,12 @@
     html:root:root:root body :is(.n-segmente[data-v3-forme="capsule"][data-n-seg-n]:not(.vrm-cp-regles) > .n-segmente-choix) {
       padding: 0 4px !important; font-size: 13px !important; }
   }
+  /* (17 déc., revue du coordinateur) Les CINQ rubriques de Statistiques et la période sur une ligne à 390 px : « Finances » débordait
+     de sa case (60 px de texte pour 53) et touchait « Gains ». Un cran plus petit, sans air autour, pour ce segmenté-là seulement. */
+  @media (max-width: 420px) {
+    html:root:root:root body .n-ps-barre :is(.n-segmente[data-v3-forme="capsule"][data-n-seg-n="5"]:not(.vrm-cp-regles) > .n-segmente-choix) {
+      padding: 0 1px !important; font-size: 12px !important; letter-spacing: -.2px !important; }
+  }
   /* À l'ordinateur : la largeur de ses libellés (cases égales, 96 px au moins), jamais une pastille de 400 px. */
   @media (min-width: 760px) {
     html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles){

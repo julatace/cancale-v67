@@ -47,7 +47,6 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
   }
   const M6 = apercu && Array.isArray(apercu.mois6) ? apercu.mois6 : [];
   // Au-dessus d'une barre : le montant entier, sans centimes (« 3 864 € », la même mise en forme que le reste d'Argent).
-  const montantCourt = (v) => montant(Math.round(v));
   const sites = M && Array.isArray(M.plateformes) ? M.plateformes.filter((x) => x && x.v != null && x.v > 0).map((x, i) => ({ cle: x.cle, nom: x.nom, v: Number(x.v), vp: !!x.vp, n: x.n, ton: Math.min(5, i + 1) })) : null;
   const comptesTous = M && Array.isArray(M.comptes) ? M.comptes.filter((x) => x && x.v != null && x.v > 0) : null;
   const comptes = comptesTous ? comptesTous.slice(0, 6) : null;
@@ -92,7 +91,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
         const vus = (premier < 0 ? [] : M12.slice(premier)).slice(large ? -12 : -6);
         // (17 déc., stats-design — capture 1512 : « 0,00 €0,00 €0,00 € » collés, « 290,00 € » coupé au bord) Sur 12 colonnes, l'euro
         // rond (« 290 € », « 1,2 k€ ») ; un mois à 0 n'écrit rien sur sa barre (l'axe dit 0, la bulle le dit) — jamais « 0,00 € ».
-        const etiq = (p) => (p.v === 0 ? '' : vus.length > 6 ? (Math.abs(p.v) >= 1000 ? montantK(p.v) : (p.v < 0 ? '\u2212' : '') + nombre(Math.round(Math.abs(p.v))) + ' €') : (p.partiel ? tr('journee.moins') + ' ' : '') + montantCourt(p.v));
+        const etiq = (p) => (p.v === 0 ? '' : (vus.length <= 6 && p.partiel ? tr('journee.moins') + ' ' : '') + (Math.abs(p.v) >= 1000 ? montantK(p.v) : (p.v < 0 ? '\u2212' : '') + nombre(Math.round(Math.abs(p.v))) + ' €'));
         const B = apercu && apercu.benef;
         const ptsB = B && vus.length ? vus.map((m) => { const g = B.find((x) => x.cle === m.cle) || {}; return { cle: m.cle, de: m.de, courant: m.courant, v: g.net != null && g.nNet > 0 ? g.net : null, n: g.n, nNet: g.nNet, plafond: !!g.plafond, auPlus: Number(g.auPlus) || 0 }; }) : null;
         const aCompleter = ptsB ? ptsB.some((x) => x.n > 0 && x.nNet < x.n) : false;

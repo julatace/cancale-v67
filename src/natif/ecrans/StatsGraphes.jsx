@@ -52,7 +52,7 @@ export function ColonnesMois({ points, montant, etiquette, texteBulle, sousEtiqu
   const base = y(0);
   const N = points.length;
   return (
-    <div className="n-sg-col" style={{ '--n-sg-n': N }} data-sg-sous={sousEtiquette ? '1' : undefined} {...attrs} onPointerLeave={() => setSel(null)}>
+    <div className="n-sg-col" style={{ '--n-sg-n': N }} data-sg-sous={sousEtiquette ? '1' : undefined} data-sg-dense={N > 8 ? '1' : undefined} {...attrs} onPointerLeave={() => setSel(null)}>
       <div className="n-sg-trace">
         {G.reperes.map((r) => (
           <div key={r} className="n-sg-repere" data-zero={r === 0 ? '1' : undefined} style={{ top: y(r) + '%' }} aria-hidden="true">

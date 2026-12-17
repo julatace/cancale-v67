@@ -311,9 +311,13 @@ function lisible() {
   const axe = fn('montantAxe');
   dit(!!axe && [300, 150, 0, 1250.4, -20].every((v) => !/,\d\d\s*€/.test(axe(v))) && /^300\s€$/.test(axe(300).replace(/[\u202f\u00a0]/g, ' ')), 'axes : « 300 € », jamais « 300,00 € »', axe && [axe(300), axe(1250.4)]);
   const le = (sa.match(/const etiq = \(p\) => [^\n]+/) || [''])[0];
-  dit(le.includes("p.v === 0 ? ''") && le.includes("nombre(Math.round(Math.abs(p.v))) + ' €'"), '12 mois : un mois à 0 n’écrit rien, les autres en euros ronds', le.slice(0, 140));
+  dit(le.includes("p.v === 0 ? ''") && le.includes("nombre(Math.round(Math.abs(p.v))) + ' €'") && !le.includes('montantCourt') && !/vus\.length > 6 \?/.test(le), 'barres : un mois à 0 n’écrit rien, les autres en euros ronds (6 mois comme 12)', le.slice(0, 160));
   dit(/nombre\(Math\.round\(Mg\.pct\)\) \+ ' %'/.test(sa) && /tr\('sa\.marge\.base'/.test(sa) && /<Pourquoi attrs=\{\{ 'data-sa-marge-pourquoi': '' \}\}>\{detailMarge\(Mg, C\)\}<\/Pourquoi>/.test(sa), 'marge : « 57 % · sur 5 ventes au prix d’achat connu », l’écart sous « Pourquoi ? »');
-  dit((sa.match(/className=\{[^}]*'n-sa-paire'/g) || []).length === 2 && /\.n-colonne\.n-sa-paire > \.n-carte \{ flex: 1 1 auto; \}/.test(lire('src/natif/ecrans/stats.css')), 'Chiffre d’affaires et Bénéfice côte à côte : même hauteur de carte');
+  dit((sa.match(/className=\{[^}]*'n-sa-paire'/g) || []).length === 2 && /\.n-colonne\.n-sa-paire > \.n-carte \{ flex: 1 1 auto; display: flex; flex-direction: column; \}/.test(lire('src/natif/ecrans/stats.css')) && /\.n-colonne\.n-sa-paire > \.n-carte > \.n-carte-corps \{ flex: 1 1 auto; \}/.test(lire('src/natif/ecrans/stats.css')), 'Chiffre d’affaires et Bénéfice côte à côte : même hauteur de carte');
+  const cssS = lire('src/natif/ecrans/stats.css'), vit = lire('src/stats-vitrine.css'), sob = lire('src/natif/ordi-sobre.css');
+  dit(/\.vrm-sv-rangee-3 \{ grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 300px\), 1fr\)\); \}/.test(vit) && /\.vrm-sv-rangee-2 > :only-child \{ grid-column: 1 \/ -1; \}/.test(vit), 'deux cartes ⇒ deux pistes (plus de trou à droite ni de carte écrasée)');
+  dit(/@media \(max-width: 420px\) \{\s*html:root:root:root body \.n-ps-barre :is\(\.n-segmente\[data-v3-forme="capsule"\]\[data-n-seg-n="5"\]:not\(\.vrm-cp-regles\) > \.n-segmente-choix\) \{\s*padding: 0 1px !important; font-size: 12px !important;/.test(sob), '390 px : les cinq rubriques tiennent (12 px, dans la couche vrm-v3)');
+  dit(/data-sg-dense=\{N > 8 \? '1' : undefined\}/.test(lire('src/natif/ecrans/StatsGraphes.jsx')) && /\.n-sg-col\[data-sg-dense\] :is\(\.n-sg-mois, \.n-sg-sous\) \{ font-size: 10\.5px;/.test(cssS) && /@media \(min-width: 1024px\) \{ \.n-sg-col \{ padding-right: 32px; \} \}/.test(cssS), 'douze mois : les mois ne se touchent pas, « en cours » reste dans la carte');
   const st = lire('src/ecrans/Stats.jsx');
   dit(/data-stats-v4-pilotage="">[\s\S]{0,1200}\{pilotage \? <div className="vrm-stats-pilotage" data-stats-pilotage="">\{pilotage\}<\/div> : null\}/.test(st) && /\{pilotage && !telSt \? <div className="vrm-stats-pilotage"/.test(st), 'téléphone : le MÊME tableau de bord qu’à l’ordinateur, une seule fois à l’écran');
   dit(/S && S\.sousPilotage \? null : <><div className="n-v3-pilules"/.test(lire('src/natif/ecrans/ArgentV4.jsx')), 'téléphone : ni deuxième période ni marge redite sous le tableau de bord');
@@ -389,7 +393,12 @@ function prouver() {
     ['Évolution : reçu gris pâle en clair', 'src/natif/ecrans/stats-panorama.css', '--pano-recu: #86868B;', '--pano-recu: #BDBDBD;'],
     ['semaine : barres #D1D1D6', 'src/natif/anciens-ecrans.css', 'vrm-jv2-barre { background: #86868B !important; }', 'vrm-jv2-barre { background: #D1D1D6 !important; }'],
     ['Argent : tuile Reçu sans carte', 'src/natif/finitions.css', '{ background-color: var(--sv-verre, var(--n-carte)) !important; }', '{ }'],
-    ['12 mois : « 0,00 € » sur chaque barre', 'src/natif/ecrans/StatsApercu.jsx', "const etiq = (p) => (p.v === 0 ? '' : vus.length", 'const etiq = (p) => (vus.length'],
+    ['12 mois : « 0,00 € » sur chaque barre', 'src/natif/ecrans/StatsApercu.jsx', "const etiq = (p) => (p.v === 0 ? '' : (vus.length", 'const etiq = (p) => ((vus.length'],
+    ['6 mois : barres en centimes', 'src/natif/ecrans/StatsApercu.jsx', "(vus.length <= 6 && p.partiel ? tr('journee.moins') + ' ' : '') + (Math.abs", "(vus.length <= 6 && p.partiel ? tr('journee.moins') + ' ' : '') + montantCourt(p.v) + (Math.abs"],
+    ['rangée de deux cartes sur trois pistes', 'src/stats-vitrine.css', 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', 'minmax(0, 1.42fr) minmax(0, 1fr) minmax(0, 1fr)'],
+    ['390 : rubriques à 13 px', 'src/natif/ordi-sobre.css', 'padding: 0 1px !important; font-size: 12px !important;', 'padding: 0 4px !important; font-size: 13px !important;'],
+    ['douze mois serrés', 'src/natif/ecrans/StatsGraphes.jsx', "data-sg-dense={N > 8 ? '1' : undefined}", ''],
+    ['cartes côte à côte : la boîte ne s’étire pas', 'src/natif/ecrans/stats.css', '.n-colonne.n-sa-paire > .n-carte > .n-carte-corps { flex: 1 1 auto; }', ''],
     ['axe en centimes', 'src/natif/ecrans/StatsApercu.jsx', "const montantAxe = (v) => (v < 0 ? '\\u2212' : '') + nombre(Math.round(Math.abs(v))) + ' €';", 'const montantAxe = (v) => montant(Math.round(v));'],
     ['marge à une décimale', 'src/natif/ecrans/StatsApercu.jsx', "nombre(Math.round(Mg.pct)) + ' %'", "nombre(Mg.pct) + ' %'"],
     ['téléphone : deux tuiles et des liens', 'src/ecrans/Stats.jsx', '{pilotage ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}\n      <StatsVitrine', '<StatsVitrine'],

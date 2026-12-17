@@ -308,8 +308,15 @@
   .n-sg-compte-d { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .n-sg-compte-barre { display: block; height: 8px; border-radius: 4px; background: var(--n-encre); min-width: 2px; }
   @media (min-width: 1024px) { .n-sg-col, .n-sg-rythme { --n-sg-h: 180px; padding: 28px 20px 4px; } }
+  /* (17 déc., revue du coordinateur) La dernière colonne : « en cours », centré sous elle, touchait le bord de la carte à l'ordinateur :
+     un peu d'air à droite du tracé (aligné à droite, il chevauchait la couverture du mois d'avant). */
+  @media (min-width: 1024px) { .n-sg-col { padding-right: 32px; } }
+  /* (17 déc., revue du coordinateur) Douze mois sur une demi-largeur : « JanvFévrMars » se touchaient. Un cran plus petit au-delà de 8 colonnes. */
+  .n-sg-col[data-sg-dense] :is(.n-sg-mois, .n-sg-sous) { font-size: 10.5px; letter-spacing: -.2px; }
+  .n-sg-col[data-sg-dense] .n-sg-colonne[data-courant] .n-sg-mois { font-size: 10.5px; }
   html[data-theme="dark"] .n-sg-col, html[data-theme="dark"] .n-sg-rythme { --n-sg-repere: #474E56; }
   /* (17 déc., revue du coordinateur) Chiffre d'affaires et Bénéfice côte à côte : la MÊME hauteur de carte (la grille aligne en haut). */
   .n-colonne.n-sa-paire { align-self: stretch; display: flex; flex-direction: column; }
-  .n-colonne.n-sa-paire > .n-carte { flex: 1 1 auto; }
+  .n-colonne.n-sa-paire > .n-carte { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .n-colonne.n-sa-paire > .n-carte > .n-carte-corps { flex: 1 1 auto; }   /* la boîte visible est le corps, pas la section */
 }
