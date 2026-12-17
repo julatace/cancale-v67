@@ -7773,6 +7773,13 @@ function txDeLAdresseBordereau(url) {
   const m = /\/transactions\/(\d{4,20})(?:\/|$)/.exec(u.pathname);
   return m ? m[1] : '';
 }
+// …et le n° d'EXPÉDITION (`…/shipments/{id}/…`), une autre identité (relié par la transaction rangée qui le porte).
+function shipDeLAdresseBordereau(url) {
+  let u = null; try { u = new URL(String(url || ''), 'https://www.vinted.fr'); } catch (_) { return ''; }
+  if (!/(^|\.)vinted\.(fr|com|it|de|net)$/i.test(u.hostname)) return '';
+  const m = /\/shipments\/(\d{1,20})(?:\/|$)/.exec(u.pathname);
+  return m ? m[1] : '';
+}
 // Range le dernier bordereau (PDF) telecharge, pour que l'app le tamponne.
 // Rend true si la base l'a RANGÉ, false sinon.
 async function storeLabel(domain, url, b64) {
@@ -7790,7 +7797,15 @@ async function storeLabel(domain, url, b64) {
   //    lecture ratée de la liste des ventes est « pas su » : RIEN n'est écrit (pas même `label_latest`).
   let tx = await bordereauAttendu(uid);
   if (!tx) {
-    const txUrl = txDeLAdresseBordereau(url);
+    let txUrl = txDeLAdresseBordereau(url);
+    // L'adresse porte le n° d'EXPÉDITION (`/shipments/{id}/…`) : la transaction rangée qui porte CE n° (une seule), sinon rien.
+    const shipUrl = !txUrl ? shipDeLAdresseBordereau(url) : '';
+    if (shipUrl) {
+      const tr = await sbGet(`app_data?id=like.harvest_${uid}_txn_*&data->payload->transaction->shipment->>id=eq.${shipUrl}&select=id`);
+      if (tr === null) { await noterDiag('label_expedition_pas_su'); logActivity('⚠️ Bordereau lu, mais sa vente n\'a pas pu être retrouvée (base muette) : rien n\'est rangé (réessaie)'); return false; }
+      const ids = (tr || []).map((r) => /_txn_(\d{4,20})$/.exec(String((r && r.id) || ''))).filter(Boolean).map((m) => m[1]);
+      if (ids.length === 1) txUrl = ids[0];
+    }
     if (txUrl) {
       // §4.4 : la liste des ventes seulement, jamais la ligne entière.
       const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=ventes:data->payload->my_orders`);

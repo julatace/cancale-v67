@@ -41,6 +41,7 @@ const MUTATIONS = {
   'vc-fenetre': { f: 'vc.js', de: "    ecouterVc((event) => {\n      try {\n        if (event.source !== window) return;\n        const d = event.data;\n        if (!d || d.__tag !== 'CANCALE_VC' || d.kind !== 'vcfavresultat'", vers: "    window.addEventListener('message', (event) => {\n      try {\n        if (event.source !== window) return;\n        const d = event.data;\n        if (!d || d.__tag !== 'CANCALE_VC' || d.kind !== 'vcfavresultat'", attendu: 'D2' },
   'vc-methode-relue': { f: 'vc-inject.js', de: 'try { RA(PM, canalVc, [Object.assign({ __tag: TAG }, payload)]); }', vers: 'try { canalVc.postMessage(Object.assign({ __tag: TAG }, payload)); }', attendu: 'D4' },
   'seul-candidat': { f: 'background.js', de: "      if (ventes.some((o) => o && o.transaction_id != null && String(o.transaction_id) === txUrl)) tx = txUrl;\n    }\n  }\n", vers: "      if (ventes.some((o) => o && o.transaction_id != null && String(o.transaction_id) === txUrl)) tx = txUrl;\n    }\n    if (!tx) { const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=ventes:data->payload->my_orders`); const v = (rows && rows[0] && rows[0].ventes) || []; const c = v.filter((o) => o && A_EXPEDIER(o)); if (c.length === 1) tx = String(c[0].transaction_id); }\n  }\n", attendu: 'E1' },
+  'expedition-ambigue': { f: 'background.js', de: '      if (ids.length === 1) txUrl = ids[0];', vers: '      if (ids.length >= 1) txUrl = ids[0];', attendu: 'E6' },
   'lecture-ratee-ecrit': { f: 'background.js', de: "      if (rows === null) { await noterDiag('label_ventes_pas_su');", vers: "      if (false) { await noterDiag('label_ventes_pas_su');", attendu: 'E3' },
   'hote-non-ancre': { f: 'background.js', de: "  if (HOTE_VINTED_BORD.test(h)) return 'vinted';", vers: "  if (/vinted\\.(fr|com|it|de|net)/i.test(String(url)) || /vinted\\.(fr|com|it|de)/i.test(String(ref))) return 'vinted';", attendu: 'F1' },
   'relecture-hors-file': { f: 'background.js', de: "      const lu = origineBord === 'vinted'\n        ? await requeteVinted(", vers: "      const lu = false\n        ? await requeteVinted(", attendu: 'F3' },
@@ -313,6 +314,17 @@ function mondeMain({ host, origin, extra = {} }) {
     const f4 = faireFond({ src: path.join(DOSSIER, 'background.js'), lignes: lignesVentes([TXA]) });
     await f4.ctx.storeLabel('www.vinted.fr', `https://www.vinted.fr/api/v2/transactions/${TXB}/shipment/label`, PDF);
     dit(!ecrits(f4).some((k) => /_label_\d+$/.test(k)), 'E4 un n° de transaction qui n’est pas une vente lue de ce compte : aucun lien (ni elle, ni la seule vente à expédier)', ecrits(f4));
+    // E5 : l'adresse porte le n° d'EXPÉDITION ; la transaction rangée qui le porte (une seule) donne la vente.
+    const txn = (tx, ship) => ({ [`harvest_${UID}_txn_${tx}`]: { type: 'transaction', uid: UID, payload: { transaction: { id: Number(tx), shipment: { id: ship } } } } });
+    const f5 = faireFond({ src: path.join(DOSSIER, 'background.js'), lignes: Object.assign(lignesVentes([TXA, TXB]), txn(TXA, 501), txn(TXB, 502)) });
+    await f5.ctx.storeLabel('www.vinted.fr', 'https://www.vinted.fr/api/v2/shipments/502/label', PDF);
+    dit(ecrits(f5).includes(`harvest_${UID}_label_${TXB}`) && !ecrits(f5).includes(`harvest_${UID}_label_${TXA}`), 'E5 l’adresse porte le n° d’expédition : relié à la vente dont la transaction rangée porte CE n°', ecrits(f5));
+    // E6 : deux transactions rangées avec le même n° d'expédition (ambigu) ⇒ aucun lien ; base muette ⇒ rien d'écrit.
+    const f6 = faireFond({ src: path.join(DOSSIER, 'background.js'), lignes: Object.assign(lignesVentes([TXA, TXB]), txn(TXA, 777), txn(TXB, 777)) });
+    await f6.ctx.storeLabel('www.vinted.fr', 'https://www.vinted.fr/api/v2/shipments/777/label', PDF);
+    const f6b = faireFond({ src: path.join(DOSSIER, 'background.js'), lignes: Object.assign(lignesVentes([TXA]), txn(TXA, 501)), lectureKO: (u) => /_txn_/.test(String(u)) });
+    const r6b = await f6b.ctx.storeLabel('www.vinted.fr', 'https://www.vinted.fr/api/v2/shipments/501/label', PDF);
+    dit(!ecrits(f6).some((k) => /_label_\d+$/.test(k)) && r6b === false && ecrits(f6b).length === 0, 'E6 n° d’expédition ambigu ⇒ aucun lien ; transactions illisibles ⇒ « pas su », rien d’écrit', { ambigu: ecrits(f6), muette: ecrits(f6b) });
   }
 
   // ═══ F : capterTelechargement — hôte ancré, relecture par la file (constat 5) ═══

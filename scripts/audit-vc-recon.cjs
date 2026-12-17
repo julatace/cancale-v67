@@ -15,7 +15,7 @@ const { chromium } = require(require('path').join(__dirname, '..', 'node_modules
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const racine = path.join(__dirname, '..');
 const EXT = path.join(racine, 'vinted-sync-extension');
-const INJ = fs.readFileSync(path.join(EXT, 'vc-inject.js'), 'utf8');
+const INJ = require('./_canal-banc.cjs').pontPage('vc') + fs.readFileSync(path.join(EXT, 'vc-inject.js'), 'utf8');   // 17 déc. (5.677) : le pont de banc recopie le port privé sur `window`
 const RELAIS = fs.readFileSync(path.join(EXT, 'vc.js'), 'utf8');
 let ko = 0;
 const dit = (c, m, d) => { if (!c) ko++; console.log(`${c ? '✅' : '❌'} ${m}${d ? ' — ' + d : ''}`); };
@@ -64,13 +64,20 @@ const COMMANDE = JSON.stringify({ order: { id: 987654321, status: 'shipped', buy
   // ── LE RELAIS : il recopie la mesure, l'origine et l'action sont les nôtres ──
   try {
     const envoyes = []; const ecouteurs = [];
-    const ctx = { window: null, chrome: { runtime: { id: 'x', lastError: null, sendMessage: (m, cb) => { envoyes.push(m); cb && cb(); } } } };
+    const ctx = { window: null, location: { origin: 'https://fr.vestiairecollective.com', href: 'https://fr.vestiairecollective.com/' }, chrome: { runtime: { id: 'x', lastError: null, sendMessage: (m, cb) => { envoyes.push(m); cb && cb(); } } } };
     ctx.window = { addEventListener: (t, f) => { if (t === 'message') ecouteurs.push(f); } };
     vm.createContext(ctx); vm.runInContext(RELAIS, ctx);
     const page = ctx.window;
-    for (const f of ecouteurs) f({ source: page, data: { __tag: 'CANCALE_VC', kind: 'vcrecon', chemins: ['GET a → 200'], pages: ['/'], hotes: {}, schemas: {}, from: 'cancale-lbc', action: 'lbcPublier' } });
-    for (const f of ecouteurs) f({ source: {}, data: { __tag: 'CANCALE_VC', kind: 'vcrecon', chemins: ['IFRAME'] } });
-    for (const f of ecouteurs) f({ source: page, data: { __tag: 'AUTRE', kind: 'vcrecon', chemins: ['AUTRE'] } });
+    // 17 déc. (5.677) : vc.js ne croit que le port privé remis au chargement par CETTE fenêtre (un cadre étranger qui en
+    // propose un est ignoré) ; les messages passent par le gestionnaire que vc.js pose sur ce port.
+    const { MessageChannelBanc } = require('./_canal-banc.cjs');
+    const etranger = new MessageChannelBanc(), bon = new MessageChannelBanc();
+    for (const f of ecouteurs) f({ source: {}, origin: 'https://fr.vestiairecollective.com', data: { __tag: 'CANCALE_VC_CANAL' }, ports: [etranger.port2] });
+    if (typeof etranger.port2.onmessage === 'function') etranger.port2.onmessage({ data: { __tag: 'CANCALE_VC', kind: 'vcrecon', chemins: ['IFRAME'] } });
+    for (const f of ecouteurs) f({ source: page, origin: 'https://fr.vestiairecollective.com', data: { __tag: 'CANCALE_VC_CANAL' }, ports: [bon.port2] });
+    const viaPort = (d) => { if (typeof bon.port2.onmessage === 'function') bon.port2.onmessage({ data: d }); };
+    viaPort({ __tag: 'CANCALE_VC', kind: 'vcrecon', chemins: ['GET a → 200'], pages: ['/'], hotes: {}, schemas: {}, from: 'cancale-lbc', action: 'lbcPublier' });
+    viaPort({ __tag: 'AUTRE', kind: 'vcrecon', chemins: ['AUTRE'] });
     dit(envoyes.length === 1 && envoyes[0].from === 'cancale-vc' && envoyes[0].action === 'vcRecon', 'le relais n\'envoie que la mesure de CETTE page, sous NOTRE nom (la page ne dicte ni l\'origine ni l\'action)', JSON.stringify(envoyes.map((x) => [x.from, x.action])));
   } catch (e) { dit(false, 'le relais s\'exécute', String(e && e.message).slice(0, 120)); }
 

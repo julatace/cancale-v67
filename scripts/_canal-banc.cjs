@@ -45,4 +45,12 @@ class MessageChannelBanc {
   }
 }
 
-module.exports = { pontPage, MessageChannelBanc };
+// Les scripts isolés de Vestiaire (vc-ecrire, vc-offre-ui, vc-suppr-ui) passent par `__vrmCanalVc` (posé par vc.js dans le monde
+// isolé). Un banc qui les tient DANS la page (même DOM, sans vc.js) pose ce relais de banc, branché sur le pont ci-dessus.
+function canalVcPage() {
+  return pontPage('vc') + `(function(){if(window.__vrmCanalVc)return;window.__vrmCanalVc={` +
+    `ecouter:function(fn){window.addEventListener('message',function(e){var d=e.data;if(e.source===window&&d&&d.__tag==='CANCALE_VC')fn({source:window,data:d});});},` +
+    `envoyer:function(m){if(!m||m.__tag!=='CANCALE_VC_ORDRE')return false;window.postMessage(m,'*');return true;},pret:function(){return true;}};})();\n`;
+}
+
+module.exports = { pontPage, canalVcPage, MessageChannelBanc };

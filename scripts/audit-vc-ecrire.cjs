@@ -141,7 +141,7 @@ async function page(b, o = {}) {
   // Le cadre de vérification (E6) est SERVI par le banc : aucun banc ne joint Internet (garde réseau).
   await pg.route('https://geo.captcha-delivery.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><p>vérification (banc)</p>' }));
   await pg.addInitScript({ content: `window.__store = ${JSON.stringify(o.store || {})};` });
-  await pg.addInitScript({ content: INJ });
+  await pg.addInitScript({ content: require('./_canal-banc.cjs').canalVcPage() + INJ });   // 17 déc. (5.677) : le port privé du capteur, relayé comme vc.js le fait (`__vrmCanalVc`)
   await pg.goto(`${ORIGINE}/chat${o.sansId ? '' : '?id=' + CONV}`);
   await pg.evaluate(CHROME + '\n' + ECR);
   await pg.waitForTimeout(150);
