@@ -418,3 +418,23 @@
 .vrm-vc-cpt:not(.vrm-vc-cpt-compact) .vrm-vc-cpt-nombres > .vrm-vc-mod-geste { color: var(--n-ambre); background: var(--n-ambre-fond); box-shadow: inset 0 0 0 1px var(--n-ambre-bord); font-weight: 700; }
 .vrm-vc-cpt:not(.vrm-vc-cpt-compact) .vrm-vc-cpt-ligne { align-items: center; }
 .vrm-vc-cpt:not(.vrm-vc-cpt-compact) .vrm-vc-cpt-age { align-self: center; font: var(--n-t-legende); }
+
+/* Dans `vrm-verre` : une règle hors couche perd contre les `!important` en couche (ui.css, vrm-premium, posait le lien nu). */
+@layer vrm-verre {
+/* (16 déc., annonces-suite) « • À faire · 3 › » flottait seul, en lien nu, entre la carte « Relier mes annonces » et la
+   recherche. C'est une RANGÉE de la même pile de cartes d'entrée : la carte de la ligne « Relier » (fond de carte, 44 px,
+   rayon 12, point ambre, chevron à droite), collée à elle quand elle est là. */
+html:root:root:root:root:root:root:root body .vrm-main .vrm-ui-afaire.vrm-pf-afaire {
+  display: flex !important; width: 100% !important; max-width: none !important; min-height: 44px !important; gap: 10px !important;
+  padding: 0 12px !important; border-radius: 12px !important; background: var(--n-carte, #FFFFFF) !important; box-shadow: none !important;
+  color: var(--n-encre, #111114) !important; font: 400 17px/22px var(--vrm-police, -apple-system, system-ui, sans-serif) !important;
+}
+html:root:root:root:root:root:root:root body .vrm-main .vrm-ui-afaire.vrm-pf-afaire :not(.vrm-ui-afaire-point) { color: inherit !important; }
+html:root:root:root:root:root:root:root body .vrm-main .vrm-ui-afaire.vrm-pf-afaire .vrm-ui-afaire-n { color: var(--n-encre-2, #6C6C70) !important; font-weight: 400 !important; }
+html:root:root:root:root:root:root:root body .vrm-main .vrm-ui-afaire.vrm-pf-afaire .vrm-ui-afaire-point { width: 8px !important; height: 8px !important; }
+html:root:root:root:root:root:root:root body .vrm-main .vrm-ui-afaire.vrm-pf-afaire > svg:not(.vrm-ui-afaire-point) { margin-left: auto !important; color: var(--n-encre-3, #8E8E93) !important; width: 8px !important; }
+html:root:root:root:root:root:root:root body .vrm-main .vrm-ui-afaire.vrm-pf-afaire:active { transform: none !important; opacity: .6 !important; }
+/* Sous la carte « Relier mes annonces » (Leboncoin : rien entre les deux), la rangée s'y colle à 2 px, comme les rangées de cette
+   carte entre elles (.n-liae, gap 2px). Sans la carte (gouttière vide), elle garde sa place. */
+html:root:root:root:root:root:root:root body .vrm-main .vrm-liae-gouttiere:not(:empty) + .vrm-lbc-ecran > h2.vrm-sr + .vrm-ui-afaire.vrm-pf-afaire { margin-top: -18px !important; }
+} /* fin @layer vrm-verre (annonces-suite) */

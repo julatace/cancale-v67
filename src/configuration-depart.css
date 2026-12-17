@@ -77,7 +77,7 @@
 }
 .vrm-cfg-carte[data-choisi="1"] .vrm-cfg-coche { background: var(--cfg-accent); box-shadow: none; }
 .vrm-cfg-coche svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.vrm-cfg-logo { display: block; width: 32px; height: 26px; flex-shrink: 0; background: currentColor; mask: var(--vrm-cfg-logo) center/contain no-repeat; -webkit-mask: var(--vrm-cfg-logo) center/contain no-repeat; }
+.vrm-cfg-logo { flex-shrink: 0; color: currentColor; }   /* (15 déc.) la marque unique, src/plateformes/marque-site.css */
 
 /* (9 nov., soir) « Qu'est-ce que tu vends ? » : des tuiles à choix multiple, icône au trait. */
 .vrm-cfg-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

@@ -61,9 +61,9 @@ export const MODES_REGLEMENT = ['credit', 'virement'];
 export const MODE_DEFAUT = 'credit';
 export const RAISONS_GAIN_ANNULE = [...RAISONS_ANNULATION, 'anti-abus'];
 // Le coupon Stripe du filleul. ⚠️ PAS `duration=once` : chez Stripe un coupon « once »
-// est consommé par la PREMIÈRE facture finalisée — celle à 0 € de l'essai de 7 jours.
+// est consommé par la PREMIÈRE facture finalisée — celle à 0 € de l'essai gratuit (3 jours depuis le 15 déc., 7 avant).
 // `repeating` 1 mois court depuis la souscription : il couvre la première facture payée
-// (fin d'essai à J+7, ou J0 sans essai) et jamais la suivante (J+30 / J+37).
+// (fin d'essai à J+3 — J+7 pour un essai d'avant le 15 déc. —, ou J0 sans essai) et jamais la suivante (J+30 au plus tôt).
 export const COUPON_FILLEUL = { id: 'VRM_PARRAINAGE_10', percent_off: REMISE_FILLEUL_POURCENT, duration: 'repeating', duration_in_months: 1, name: 'Parrainage VRM : −10 % le 1er mois' };
 export { DELAI_DUE_JOURS };
 

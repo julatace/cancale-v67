@@ -5,9 +5,9 @@ import { tr } from '../i18n/index.js';
 import { C, commandeEbayEngagee, etapeVente, lbcAnnulee, lbcEuro, lbcFinalisee, prixCourt, rechercheParNumero, PhotoVinted, orderPhoto, Icon } from '../App.jsx';
 import { etapeMotVc } from '../../api/_lib/vestiaire-regle.js';
 import { titreTaille } from '../natif/v4.jsx';
-import { CompteV4 } from '../natif/CompteV4.jsx';   // (9 déc., v4) « Modèle · taille »
+import { CompteV4 } from '../natif/CompteV4.jsx';
+import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) la case du site : la marque unique   // (9 déc., v4) « Modèle · taille »
 import '../natif/v4-annonces.css';   // (9 déc., maquette v4 48)
-const LETTRE = { vinted: 'V', leboncoin: 'L', ebay: 'e', vestiaire: 'VC' };
 import { Plaque } from '../natif/Plaque.jsx';
 
 
@@ -25,7 +25,7 @@ function ToutSurLeNumero({ q, achatDuNum = null, numData, comptes, onNav, onStoc
   // (9 déc., maquette v4 48) UNE rangée de groupe : (lettre du site) · titre · (détail gris) · valeur à droite · chevron. 54 px.
   const ligne = (cle, attrs, titre, detail, onClick, icone, val = null, site = '') => (
     <button key={cle} type="button" className="vrm-tout-num-ligne n-v4a-r" {...attrs} onClick={onClick}>
-      {site ? <span className="n-v4a-site" aria-hidden="true">{LETTRE[site] || ''}</span> : icone ? <span className="vrm-tout-num-ico n-v4a-ic" aria-hidden="true"><Icon name={icone} size={17}/></span> : null}
+      {site ? <span className="n-v4a-site" aria-hidden="true" data-case-site={site}><MarqueSite site={site} taille={16}/></span> : icone ? <span className="vrm-tout-num-ico n-v4a-ic" aria-hidden="true"><Icon name={icone} size={17}/></span> : null}
       <span className="v4l-t">
         <span className="v4l-tt">{titre}</span>
         {detail ? <span className="v4l-d">{detail}</span> : null}

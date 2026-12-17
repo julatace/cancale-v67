@@ -61,6 +61,8 @@ import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comp
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
+// (16 déc., ext. 5.670) « Maintenant » : ce que fait l'extension, en tête de Mes comptes — chargé à la demande.
+const RobotMaintenant = lazySur(() => import('../robot/RobotMaintenant.jsx'));
 const CompteVestiaireLazy = lazySur(() => import('../vestiaire/CompteVestiaire.jsx'));   // (11 déc.) chargé à l'ouverture d'un compte Vestiaire
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 const VIEUX_MS = 48 * 3600000;
@@ -812,6 +814,9 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     <Page titre={comptesV4 ? tr('v4.pm.l.mes-comptes') : tr('adist.titre')} plein={comptesV4 ? <Pilule grand icone={<Icon name="plus" size={18}/>} onClick={() => setAjoutOuvert(true)} attrs={{ 'data-aj-ajouter': '' }}>{tr('aj.ajouter')}</Pilule> : null}
       attrs={{ 'data-ecran-adistance': '', 'data-ecran-comptes': comptesV4 ? 'liste' : 'distance',
         ...(comptesV4 && comptesVinted !== undefined ? { 'data-aj-tous': String(nComptes.tous), 'data-aj-connectes': String(nComptes.connecte), 'data-aj-attente': String(nComptes.attente), 'data-aj-averifier': String(nComptes.averifier) } : {}), 'data-adist-ordis': ordis.niveau, 'data-adist-rt': rt || 'absent' }}>
+      {/* (16 déc., robot-infos) Ce que fait l'extension de l'ordinateur allumé, dit par elle (src/robot/RobotMaintenant.jsx) :
+          une phrase, « Pourquoi ? » ; rien quand aucune présence ne la porte (extension < 5.670). */}
+      {ordis.niveau === 'allume' ? <Groupe attrs={{ 'data-rj-ecran': 'adistance' }}><React.Suspense fallback={null}><RobotMaintenant presences={ordis.allumes} base={`${SUPABASE_URL}/rest/v1`} entetes={sbAuth} Icon={Icon}/></React.Suspense></Groupe> : null}
       {/* (1er déc., brancher-vrm ; 2 déc. « je ne veux plus de texte ») Une rangée par compte : logo, nom, une étiquette ;
           la phrase commune et la légende sont sous « Pourquoi ? » du groupe. */}
       {/* (2 déc., lot ajout-compte) Des onglets d'état avec leurs compteurs (chaque compte compté UNE fois), puis une rangée
@@ -872,6 +877,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
           : ordis.niveau === 'aucun' ? (onNav ? null : <Rangee icone={<Icon name="ordi" size={22}/>} titre={tr('br.ordi.aucun')} attrs={{ 'data-adist-ordi': 'aucun' }}/>)
           : [...ordis.allumes, ...ordis.eteints].slice(0, 6).map(ligneOrdi)}
         {ordis.niveau === 'allume' ? <Rangee titre={rt === 'joint' ? tr('adist.rt.joint') : tr('adist.rt.sondage')} lignes={2} attrs={{ 'data-adist-temps-reel': rt === 'joint' ? 'joint' : 'sondage' }}/> : null}
+        {/* (16 déc.) « Le temps réel ne répond pas » était du jargon : une phrase courte (ce qui se passe), le détail et le geste sous « Pourquoi ? ». */}
+        {ordis.niveau === 'allume' && rt !== 'joint' ? <Pourquoi attrs={{ 'data-adist-temps-reel-pq': '' }}><p>{tr('adist.rt.sondagePq')}</p></Pourquoi> : null}
         {/* (28 nov., ext. 5.469) « Ordinateur serveur » : un compte par profil de navigateur, la veille des messages, l'état de chacun. */}
         {onNav ? <Rangee icone={<Icon name="ordi" size={22}/>} titre={tr('nav.serveur')} sousTitre={ordis.niveau === 'aucun' ? tr('br.ordi.aucun') : ''} fin="chevron" onClick={() => { try { onNav('serveur'); } catch (_) {} }} attrs={{ 'data-adist-serveur': '', ...(ordis.niveau === 'aucun' ? { 'data-adist-ordi': 'aucun' } : {}) }}/> : null}
         {/* (1er déc., brancher-vrm) Le détail (versions, veille, réglages de Windows et du Mac) : sous « Pourquoi ? ». */}

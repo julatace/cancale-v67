@@ -15,8 +15,8 @@
 // Les envois passent par le VRAI journal des alertes (api/_lib/alertes-production.js),
 // la poussée comptée par `_bancSondes.envoyer`, l'e-mail par `_bancSondeCaptures.courriel` :
 // aucune vraie notification, aucun vrai e-mail, aucun appel réseau (fetch remplacé).
-// Exige : une alerte la 1re fois (texte : ventes, achats, 23 nov., 404), rien au 2e
-// passage du même jour, de nouveau le lendemain ; RIEN si tout va bien, si une lecture
+// Exige : une alerte la 1re fois (texte : ventes, achats, 23 nov., le geste ; la cause — 404 — dans l'e-mail seulement),
+// rien ensuite tant que l'incident dure (16 déc. : plus « une fois par jour »), « c'est reparti » une fois à la fin ; RIEN si tout va bien, si une lecture
 // est « pas su », si un seul compte, si le 404 vise un objet (`…/{id}`), si l'état
 // n'a pas pu être écrit ; la projection publique (/api/sante) dit la panne, et se tait
 // quand l'état est périmé.
@@ -29,7 +29,12 @@ const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 
 const MUTATIONS = {
   'pas-su-juge': ['api/_lib/sonde-captures.js', "  if (!Array.isArray(lignes) || !Array.isArray(reponses) || !Array.isArray(diags)) return null;", "  lignes = lignes || []; reponses = reponses || []; diags = diags || [];"],
-  'chaque-passage': ['api/_lib/sonde-captures.js', "  return (Array.isArray(problemes) ? problemes : []).filter((p) => dits[p.cle] !== jour);", "  return (Array.isArray(problemes) ? problemes : []);"],
+  'chaque-passage': ['api/_lib/sonde-captures.js', "  return (Array.isArray(problemes) ? problemes : []).filter((p) => clesIncident(p).some((k) => !dits[k]));", "  return (Array.isArray(problemes) ? problemes : []);"],
+  // (16 déc.) l'ancienne règle « une fois par jour » : la panne de la boîte est partie deux fois par canal
+  'chaque-jour': ['api/_lib/sonde-captures.js', "  for (const [k, v] of Object.entries(objet(p.dits))) if (!finis.has(k)) dits[k] = v;", "  for (const [k, v] of Object.entries(objet(p.dits))) if (!finis.has(k) && v === jour) dits[k] = v;"],
+  'pas-su-fini': ['api/_lib/sonde-captures.js', "  if (m) { const t = objet(objet(jugement.types)[m[1]]); return t.etat === 'ok'; }", "  if (m) { const t = objet(objet(jugement.types)[m[1]]); return t.etat !== 'panne'; }"],
+  'sans-reparti': ['api/_lib/sonde-captures.js', "  if (revenus.length) {", "  if (false) {"],
+  'cause-visible': ['api/_lib/sonde-captures.js', "  return { title: titre, body: corps.slice(0, 240),", "  return { title: titre, body: (corps + (adr.length ? ' (' + adr.map(preuve).join(' ; ') + ')' : '')).slice(0, 240),"],
   'envoi-sans-memo': ['api/_lib/sonde-captures.js', "  if (!(await ecrireEtat(precedent, suite))) return {", "  if (!(await ecrireEtat(precedent, suite)) && false) return {"],
   'un-seul-compte': ['api/_lib/sonde-captures.js', "export const MIN_COMPTES = 2;", "export const MIN_COMPTES = 1;"],
   'objet-juge': ['api/_lib/sonde-captures.js', "&& !/\\{id\\}\\/?$/.test(String(cle || ''))", ""],
@@ -110,6 +115,7 @@ const projeter = (l, sel) => {
   return o;
 };
 let lecturesLourdes = 0;
+let garderEtat = false;   // (16 déc.) vrai : `baseType` garde l'état de la sonde et le journal (passages successifs d'un même incident)
 global.fetch = async (url, opts = {}) => {
   const u = new URL(String(url));
   const m = (opts.method || 'GET').toUpperCase();
@@ -151,16 +157,19 @@ global.fetch = async (url, opts = {}) => {
 const H = 3600e3;
 const MATIN = Date.parse('2026-12-01T05:10:00Z');
 const GEL = '2026-11-23T07:13:53.143Z';
-function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], commandes = GEL, my404 = true, objet404 = false, ok200 = false } = {}) {
+function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], commandes = GEL, my404 = true, objet404 = false, ok200 = false, boite = null, inbox404 = false } = {}) {
+  const etatSonde = base.get(`${NEUTRE}|sonde_captures`), journal = base.get(`${JULIEN}|alertes_production`);
   base = new Map();
+  if (garderEtat && etatSonde) base.set(`${NEUTRE}|sonde_captures`, etatSonde);
+  if (garderEtat && journal) base.set(`${JULIEN}|alertes_production`, journal);
   const frais = new Date(maintenant - 2 * H).toISOString();
   comptes.forEach((uid, i) => {
     const owner = i === 2 ? VENDEUR2 : JULIEN;
-    for (const t of ['profile', 'listings', 'inbox', 'billing', 'notifications']) base.set(`${owner}|harvest_${uid}_${t}`, { capturedAt: frais, payload: { gros: 'x'.repeat(50) } });
+    for (const t of ['profile', 'listings', 'inbox', 'billing', 'notifications']) base.set(`${owner}|harvest_${uid}_${t}`, { capturedAt: t === 'inbox' && boite ? boite : frais, payload: { gros: 'x'.repeat(50) } });
     for (const t of ['orders_sold', 'orders_purchased']) base.set(`${owner}|harvest_${uid}_${t}`, { capturedAt: commandes || frais, payload: { my_orders: [{ transaction_id: 1 }] } });
     const reponses = {
       'GET /api/v2/users/current': { st: 200, n: 3, at: frais },
-      'GET /api/v2/inbox': { st: 200, n: 3, at: frais },
+      'GET /api/v2/inbox': inbox404 ? { st: 404, n: 3, at: new Date(maintenant - 3 * H).toISOString() } : { st: 200, n: 3, at: frais },
     };
     if (my404) reponses['GET /api/v2/my_orders'] = { st: 404, n: 5, at: new Date(maintenant - 3 * H).toISOString() };
     if (ok200) reponses['GET /api/v2/my_orders'] = { st: 200, n: 5, at: new Date(maintenant - 3 * H).toISOString() };
@@ -185,7 +194,9 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   dit(r && r.fait && r.envoye === true, 'S1 panne des commandes : le passage sonne', r);
   dit(pousses.length === 1 && pousses[0].proprio === JULIEN, 'S1 UNE notification, au propriétaire seul', pousses.map((p) => p.proprio));
   const corps = pousses[0] ? String(pousses[0].notif.body || '') : '';
-  dit(/ventes/.test(corps) && /achats/.test(corps) && /23 nov\./.test(corps) && /404/.test(corps) && /my_orders/.test(corps), 'S1 le texte dit quoi, depuis quand et pourquoi', corps);
+  dit(/ventes/.test(corps) && /achats/.test(corps) && /23 nov\./.test(corps) && /Ouvre « Mes commandes »/.test(corps), 'S1 le texte dit quoi, depuis quand et QUOI FAIRE', corps);
+  dit(!/404|my_orders|\/api\//.test(corps), 'S1 la cause technique n’est PAS dans la notification', corps);
+  dit(mails[0] && /Pourquoi \?/.test(mails[0].texte) && /my_orders répond 404 sur 3 comptes/.test(mails[0].texte), 'S1 la cause est dans l’e-mail, sous « Pourquoi ? »', mails[0] && mails[0].texte);
   dit(pousses[0] && pousses[0].notif.cat === 'signalement' && /tab=settings/.test(pousses[0].notif.url || ''), 'S1 rangée dans sa cloche, ouvre Paramètres', pousses[0] && pousses[0].notif);
   dit(mails.length === 1 && /ventes/.test(mails[0].texte) && mails[0].proprio === JULIEN, 'S1 UN e-mail au propriétaire (canal configuré)', mails);
   const journal = base.get(`${JULIEN}|alertes_production`);
@@ -199,9 +210,10 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   r = await passe(MATIN + 13 * H);
   dit(r && r.fait && !r.envoye && pousses.length === 0 && mails.length === 0, 'S2 deuxième passage du même jour : muet', { r, n: pousses.length });
 
-  // S3 — le lendemain : redit une fois.
+  // S3 — (16 déc.) le lendemain, et le surlendemain : RIEN — une alerte par incident, pas par jour.
   r = await passe(MATIN + 24 * H);
-  dit(pousses.length === 1 && mails.length === 1, 'S3 le lendemain, le problème qui dure est redit une fois', pousses.length);
+  r = await passe(MATIN + 48 * H);
+  dit(pousses.length === 0 && mails.length === 0, 'S3 le lendemain et le surlendemain, le même incident n’est PAS redit', { pousses: pousses.length, mails: mails.length });
 
   // S4 — tout va bien : muet, état « ok ».
   remise(); baseType({ commandes: null, my404: false, ok200: true });
@@ -243,7 +255,7 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   // S8b — l'adresse meurt et plus aucune commande n'arrive depuis (encore « ok » : moins de 24 h) : l'alerte précoce sonne.
   remise(); baseType({ commandes: new Date(MATIN - 5 * H).toISOString(), my404: true });
   r = await passe(MATIN);
-  dit(pousses.length === 1 && /my_orders/.test(String(pousses[0] && pousses[0].notif.body)) && /404/.test(String(pousses[0] && pousses[0].notif.body)), 'S8b adresse en 404 et plus rien reçu depuis : sonne, même avant 24 h', pousses[0] && pousses[0].notif);
+  dit(pousses.length === 1 && /Ouvre « Mes commandes »/.test(String(pousses[0] && pousses[0].notif.body)) && mails[0] && /my_orders répond 404/.test(mails[0].texte), 'S8b adresse en 404 et plus rien reçu depuis : sonne, même avant 24 h (cause dans l’e-mail)', pousses[0] && pousses[0].notif);
 
   // S9 — l'état n'a pas pu être écrit : rien envoyé (sinon à chaque passage).
   remise(); baseType(); refuserEcriture = true;
@@ -259,7 +271,7 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   remise(); baseType({ my404: false });
   for (const id of ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb']) base.set(`${JULIEN}|ext_appareil_${id}`, { atMs: MATIN - H, diag: { auj: { jour: '2026-12-01', n: { lecture_commandes_absentes_sold: 3 } } } });
   r = await passe(MATIN);
-  dit(pousses.length === 1 && /my_orders/.test(String(pousses[0] && pousses[0].notif.body)), 'S10b « commandes absentes » et ventes muettes : sonne avec l’adresse', pousses[0] && pousses[0].notif);
+  dit(pousses.length === 1 && mails[0] && /my_orders/.test(mails[0].texte), 'S10b « commandes absentes » et ventes muettes : sonne avec l’adresse (dans « Pourquoi ? »)', pousses[0] && pousses[0].notif);
 
   // S11 — la projection publique (/api/sante) : la panne dite à tous, puis rien quand c'est périmé.
   remise(); baseType(); await passe(MATIN);
@@ -272,6 +284,44 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   dit(vieux && vieux.perime && vieux.pannes.length === 0, 'S11 état de plus de 36 h : périmé, il ne dit plus rien', vieux);
   const pro = sc.capturesProprietaire(d, MATIN + H);
   dit(pro && pro.types.find((t) => t.type === 'ventes').etat === 'panne' && pro.adresses.some((a) => a.cle === 'GET /api/v2/my_orders' && a.st === 404 && a.comptes === 3), 'S11 le propriétaire voit chaque type et l’adresse en 404', pro);
+
+  // S12 — (16 déc.) LA PANNE DE LA BOÎTE : `/api/v2/inbox` répond 404 sur 3 comptes, messages figés au 14 déc.
+  //   Julien a reçu l'alerte DEUX fois par canal. Exigé : une fois par incident et par canal ; le geste en mots simples ;
+  //   rien tant que ça dure (ni le soir, ni le lendemain, ni sur un passage « pas su ») ; « c'est reparti » UNE fois quand
+  //   les messages sont relus ; une nouvelle panne ensuite est redite.
+  const T0 = Date.parse('2026-12-16T05:10:00Z'), FIGE = '2026-12-14T09:00:00.000Z';
+  remise(); garderEtat = false; base = new Map();
+  baseType({ maintenant: T0, commandes: null, my404: false, boite: FIGE, inbox404: true });
+  garderEtat = true;
+  r = await passe(T0);
+  const b1 = pousses[0] ? String(pousses[0].notif.body || '') : '';
+  dit(pousses.length === 1 && mails.length === 1, 'S12 la panne de la boîte : UNE notification et UN e-mail', { pousses: pousses.length, mails: mails.length });
+  dit(/Les messages ne sont plus lus depuis le 14 déc\./.test(b1) && /Ouvre tes messages sur vinted\.fr une fois/.test(b1), 'S12 le texte dit quoi, depuis quand, et le geste en mots simples', b1);
+  dit(!/404|\/api\/|inbox/.test(b1) && mails[0] && /Pourquoi \? Vinted a changé une adresse \(\/api\/v2\/inbox répond 404 sur 3 comptes\)/.test(mails[0].texte), 'S12 « /api/v2/inbox répond 404 » seulement sous « Pourquoi ? » (e-mail)', { b1, mail: mails[0] && mails[0].texte });
+  const passages = [[T0 + 13 * H, 'le soir'], [T0 + 24 * H, 'le lendemain matin'], [T0 + 37 * H, 'le lendemain soir'], [T0 + 72 * H, 'trois jours après']];
+  let redits = 0;
+  for (const [t] of passages) { pousses.length = 0; mails.length = 0; baseType({ maintenant: t, commandes: null, my404: false, boite: FIGE, inbox404: true }); await passe(t); redits += pousses.length + mails.length; }
+  dit(redits === 0, 'S12 tant que ça dure (soir, lendemain, trois jours) : plus rien, sur aucun canal', redits);
+  // « Pas su » (un seul compte actif) : ni alerte, ni « c'est reparti ».
+  pousses.length = 0; mails.length = 0;
+  baseType({ maintenant: T0 + 84 * H, comptes: ['101'], commandes: null, my404: false, boite: FIGE, inbox404: true });
+  await passe(T0 + 84 * H);
+  dit(pousses.length === 0 && mails.length === 0, 'S12 un passage « pas su » ne dit rien (ni panne, ni « c’est reparti »)', pousses.map((p) => p.notif.body));
+  // Les messages relus (il a ouvert ses messages : la route est apprise) : « c'est reparti », une fois.
+  pousses.length = 0; mails.length = 0;
+  baseType({ maintenant: T0 + 96 * H, commandes: null, my404: false });
+  r = await passe(T0 + 96 * H);
+  dit(pousses.length === 1 && mails.length === 1 && /Les messages sont de nouveau lus/.test(String(pousses[0] && pousses[0].notif.body)) && /reparti/.test(String(pousses[0] && pousses[0].notif.title)), 'S12 relus : « c’est reparti », UNE notification et UN e-mail', pousses.map((p) => p.notif));
+  pousses.length = 0; mails.length = 0;
+  baseType({ maintenant: T0 + 109 * H, commandes: null, my404: false });
+  await passe(T0 + 109 * H);
+  dit(pousses.length === 0 && mails.length === 0, 'S12 « c’est reparti » n’est pas redit', pousses.length);
+  // Elle casse de nouveau : redite, une fois.
+  pousses.length = 0; mails.length = 0;
+  baseType({ maintenant: T0 + 160 * H, commandes: null, my404: false, boite: new Date(T0 + 109 * H).toISOString(), inbox404: true });
+  await passe(T0 + 160 * H);
+  dit(pousses.length === 1 && mails.length === 1 && /Les messages ne sont plus lus/.test(String(pousses[0] && pousses[0].notif.body)), 'S12 une NOUVELLE panne après le retour est redite, une fois', pousses.map((p) => p.notif.body));
+  garderEtat = false;
 
   console.log(`\n${ok} OK, ${ko} KO`);
   process.exit(ko ? 1 : 0);

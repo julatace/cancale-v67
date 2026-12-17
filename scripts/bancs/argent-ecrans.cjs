@@ -93,6 +93,14 @@ async function ouvrirDeclaration(pg, W) {
         dit(!c.invDouble, 'C3 390 : la date du 31 n’est écrite qu’une fois (étiquette, pas de grand chiffre)');
         dit(c.effets === 0 && c.pqStatutFerme, 'C4 390 : une option de statut = nom + une ligne, le reste sous « Pourquoi ? »', c);
       }
+      // T1 (15 déc., coordinateur) « Pour ton comptable » n'est pas suivi d'une carte « Pour mon comptable » : un titre, une fois ;
+      // G1 le chevron d'un repli de la feuille est un vrai chevron (8 px, trait de 2 px), pas un glyphe « ↲ » de 6 px / 1 px.
+      const tg = await pg.evaluate((sel) => { const rac = document.querySelector(sel) || document; const g = rac.querySelector('[data-argent-groupe="comptable"]');
+        const titres = g ? [...g.querySelectorAll('h2, [data-titre-section]')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()).filter((s) => /comptable/i.test(s)) : null;
+        const s = rac.querySelector('.vrm-compta-repli > summary'); const a = s ? getComputedStyle(s, '::after') : null;
+        return { titres, chevron: a ? { w: a.width, b: a.borderRightWidth, bb: a.borderBottomWidth, c: a.content } : null }; }, portee);
+      if (W < 600) dit(tg.titres && tg.titres.length === 1, `T1 ${W} : « Pour ton comptable » une seule fois (la carte ne redit pas « Pour mon comptable »)`, tg.titres);
+      if (W < 600) dit(tg.chevron && tg.chevron.w === '8px' && tg.chevron.b === '2px' && tg.chevron.bb === '2px', 'G1 390 : le chevron d’un repli de la feuille est net (8 px, trait de 2 px)', tg.chevron);
       await pg.screenshot({ path: path.join(SHOTS, `declaration-${W}.png`) });
     }
     if (W < 600) {
