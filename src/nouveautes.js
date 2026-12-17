@@ -194,6 +194,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vestiaire-fiche-compte', date: '2026-12-12', titre: 'Vestiaire : ton pseudo, des fiches complètes', phrase: 'Les messages Vestiaire comptent dans Aujourd’hui.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (12 déc., colis) docs/passation/2026-12-12-colis.md : « Choisir ce qui part » dit la date limite juste (estimée = « vers le … »).
   { id: 'lot-date-limite-juste', date: '2026-12-12', titre: 'Bordereaux : la date limite dite juste', phrase: 'Une date estimée se dit « vers le … ».', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., iphone) docs/passation/2026-12-12-iphone.md : à l'ouverture, rien ne saute ; la barre d'état a la couleur de la page.
+  { id: 'iphone-ouverture-calme', date: '2026-12-12', titre: 'iPhone : rien ne saute à l’ouverture', phrase: 'La barre d’état prend la couleur de la page.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., dates-versement) docs/passation/2026-12-12-dates-versement.md : « Ventes à dater » dit quand l'extension lit.
   // (12 déc., vc-favoris-comme-vinted) docs/passation/2026-12-12-vc-favoris-comme-vinted.md : Vestiaire comme Vinted, brouillon qui attend.
   { id: 'republier-brouillon-attente', date: '2026-12-12', titre: 'Republier : l’heure de mise en ligne dite', phrase: 'Brouillon prêt : l’écran reste et dit l’heure.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
