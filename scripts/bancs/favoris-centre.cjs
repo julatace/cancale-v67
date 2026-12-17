@@ -189,12 +189,12 @@ const cocher = (pg, id) => pg.evaluate((id) => { const c = document.querySelecto
       if (!mobile) {
         const vol = await pg.evaluate(() => [...document.querySelectorAll('.vfc-ordi > .vfc-volet')].map((e) => { const b = e.getBoundingClientRect(); return { x: Math.round(b.x), w: Math.round(b.width), h: Math.round(b.height) }; })).catch(() => []);
         dit(vol.length === 3 && vol[0].x < vol[1].x && vol[1].x < vol[2].x && vol.every((b) => b.w >= 200 && b.h > 100) && vol[2].x + vol[2].w <= 1512, 'C1 1512 : filtres | liste | détail, côte à côte', JSON.stringify(vol));
-        await cliquer(pg, '[data-fp-rangee="n4"]'); await attendre(400);
+        await cliquer(pg, '[data-fp-rangee="n4"] button'); await attendre(400);
         const d = await pg.evaluate(() => { const e = document.querySelector('.vfc-volet-detail [data-fc-detail]'); return e ? { etat: e.getAttribute('data-fc-detail-etat'), geste: !!e.querySelector('[data-fc-d="geste"]'), raison: !!e.querySelector('[data-fc-d="raison"]') } : null; }).catch(() => null);
         dit(d && d.etat === 'pas' && d.raison && d.geste, 'C1 toucher « pas parti » ⇒ le détail dit pourquoi et le geste à faire, dans le 3e volet', JSON.stringify(d));
         await photo(pg, `detail-${nom}`);
       } else {
-        await cliquer(pg, '[data-fp-rangee="n4"] .n-rangee-contenu, [data-fp-rangee="n4"]');
+        await cliquer(pg, '[data-fp-rangee="n4"] button');
         const d = await attendreQue(pg, () => { const e = document.querySelector('[data-fc-feuille-detail] [data-fc-detail]'); return e ? { etat: e.getAttribute('data-fc-detail-etat'), geste: !!e.querySelector('[data-fc-d="geste"]') } : null; }, null, 6000);
         await attendre(500);
         await photo(pg, `detail-${nom}`);
@@ -214,7 +214,7 @@ const cocher = (pg, id) => pg.evaluate((id) => { const c = document.querySelecto
       // ── C3 « Tout sélectionner » puis la feuille « Écrire »
       await cliquer(pg, '[data-fc-tout]'); await attendre(400);
       v = await pg.evaluate(LIRE).catch(() => null);
-      dit(v && v.compte && v.compte.startsWith('5/') && v.ecrire && v.ecrire.n === '5' && v.ecrire.permis === 'oui', 'C3 « Tout sélectionner » : les 5 cochables, « Écrire à 5 »', JSON.stringify(v && { compte: v.compte, ecrire: v.ecrire }));
+      dit(v && v.compte && v.compte.startsWith('4/') && v.ecrire && v.ecrire.n === '4' && v.ecrire.permis === 'oui', 'C3 « Tout sélectionner » : les 4 jamais écrits (le « pas parti » se relance, il ne se coche pas), « Écrire à 4 »', JSON.stringify(v && { compte: v.compte, ecrire: v.ecrire }));
       await cliquer(pg, '[data-fc-barre-sel] [data-fc-ecrire]');
       const F = await attendreQue(pg, () => { const f = document.querySelector('[data-fc-feuille-ecrire]'); if (!f) return null; const ry = f.querySelector('[data-fc-e-rythme]');
         const lignes = {}; for (const l of f.querySelectorAll('[data-fc-e-ligne]')) lignes[l.getAttribute('data-fc-e-ligne')] = { part: l.getAttribute('data-fc-e-part'), offre: l.getAttribute('data-fc-e-offre'), remontee: l.getAttribute('data-fc-e-remontee') };
@@ -232,8 +232,8 @@ const cocher = (pg, id) => pg.evaluate((id) => { const c = document.querySelecto
       await attendre(2500);
       const fav = commandes().filter((c) => c.geste === 'favoris');
       const ids = fav[0] && fav[0].args && fav[0].args.ids ? [...fav[0].args.ids].sort() : [];
-      dit(fav.length === 1 && fav[0].confirme === true && fav[0].compte === A && JSON.stringify(ids) === JSON.stringify(['n3', 'n4', 'n6', 'n7']) && fav[0].args.taux == null,
-        'C3 « Envoyer » ⇒ UNE commande `favoris`, au nom du compte, les 4 qui partent — jamais celle sous le plancher', JSON.stringify(fav));
+      dit(fav.length === 1 && fav[0].confirme === true && fav[0].compte === A && JSON.stringify(ids) === JSON.stringify(['n3', 'n6', 'n7']) && fav[0].args.taux == null,
+        'C3 « Envoyer » ⇒ UNE commande `favoris`, au nom du compte, les 3 qui partent — jamais celle sous le plancher', JSON.stringify(fav));
       await ctx.close();
       if (!plein) continue;
       // ── C4 500 favoris

@@ -137,7 +137,7 @@ const attendreQue = async (pg, f, a, ms = 40000) => { const t0 = Date.now(); whi
 const LIRE = () => {
   const r = document.querySelector('[data-favoris-pilote]'); if (!r) return null;
   const g = {}; for (const b of r.querySelectorAll('[data-fp-geste]')) g[b.getAttribute('data-fp-geste')] = b.getAttribute('data-fp-permis');
-  const rangees = {}; for (const x of r.querySelectorAll('[data-fp-rangee]')) rangees[x.getAttribute('data-fp-rangee')] = { etat: x.getAttribute('data-fp-etat'), cases: x.querySelectorAll('input[type=checkbox]').length, pastille: (x.querySelector('[data-fp-pastille]') || {}).innerText || '' };
+  const rangees = {}; for (const x of r.querySelectorAll('[data-fp-rangee]')) rangees[x.getAttribute('data-fp-rangee')] = { etat: x.getAttribute('data-fp-etat'), cases: x.querySelectorAll('input[type=checkbox]').length, pastille: (x.querySelector('[data-fp-pastille], .n-rangee-valeur') || {}).innerText || '' };
   return { porte: r.getAttribute('data-fp-porte'), lecture: r.getAttribute('data-fp-lecture'), etat: r.getAttribute('data-fp-etat'), g, rangees,
     raison: (r.querySelector('[data-fp-raison]') || {}).innerText || '', tete: (r.querySelector('[data-fp-tete]') || {}).innerText || '', rebours: (r.querySelector('[data-fp-rebours]') || {}).innerText || '',
     compteur: (r.querySelector('[data-fp-compteur]') || {}).innerText || '' };
@@ -179,8 +179,8 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       dit(v && v.porte === 'ok' && v.compteur === '1/4 envoyés', 'P1 connecté : « 1/4 envoyés »', JSON.stringify(v && { porte: v.porte, compteur: v.compteur }));
       dit(v && v.etat === 'vinted' && /Vinted · reprise \d\d:\d\d/.test(v.tete) && /^1[34]:\d\d$/.test(v.rebours), 'P1 « ⏸ Vinted · reprise hh:mm » et son compte à rebours', JSON.stringify(v && { etat: v.etat, tete: v.tete, rebours: v.rebours }));
       const R = v ? v.rangees : {};
-      dit(R.n1 && R.n1.etat === 'envoye' && /✓\s*Envoyé\s*· \d\d:\d\d/.test(R.n1.pastille) && R.n3 && R.n3.etat === 'cours' && R.n7 && R.n7.etat === 'attente' && R.n4 && R.n4.etat === 'pas' && R.n6 && R.n6.etat === 'choisir',
-        'P1 rangées : ✓ Envoyé · heure, En cours, En attente, Pas parti, à choisir', JSON.stringify(R));
+      dit(R.n1 && R.n1.etat === 'envoye' && /Envoyé\s*· \d\d:\d\d/.test(R.n1.pastille) && R.n3 && R.n3.etat === 'cours' && R.n7 && R.n7.etat === 'attente' && R.n4 && R.n4.etat === 'pas' && R.n6 && R.n6.etat === 'choisir',
+        'P1 rangées : Envoyé · heure, En cours, En attente, Pas parti, à choisir', JSON.stringify(R));
       dit(R.n2 && R.n2.etat === 'deja' && R.n2.cases === 0 && /Déjà contacté/.test(R.n2.pastille) && R.n5 && R.n5.etat === 'deja' && R.n5.cases === 0 && R.n6 && R.n6.cases === 1,
         'P1 « Déjà contacté » : pastille, AUCUNE case ; seul le favori jamais contacté se coche', JSON.stringify({ n2: R.n2, n5: R.n5, n6: R.n6 }));
       const mal = await pg.evaluate(TEXTES).catch(() => ['?']);
@@ -197,13 +197,13 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       await attendre(400);
       // (17 déc., favoris-app-17dec) « Écrire · 1 » ouvre la feuille qui DIT qui part, le rythme et les plafonds ; « Envoyer » dans la
       //    feuille dépose la MÊME commande `favoris` (confirmée par ce toucher) — plus de seconde question.
-      await toucher(pg, '[data-fc-ecrire]');
-      const conf = await attendreQue(pg, () => { const s = document.querySelector('[data-fc-feuille-ecrire]'); const b = s && s.querySelector('[data-fc-envoyer]'); return s && b ? { texte: s.innerText, parts: [...s.querySelectorAll('[data-fc-e-part="oui"]')].map((x) => x.getAttribute('data-fc-e-ligne')), n: (document.querySelector('[data-fc-ecrire]') || {}).getAttribute ? document.querySelector('[data-fc-ecrire]').getAttribute('data-fc-ecrire') : null } : null; }, null, 8000);
+      await toucher(pg, 'button[data-fc-ecrire]');
+      const conf = await attendreQue(pg, () => { const s = document.querySelector('[data-fc-feuille-ecrire]'); const b = s && s.querySelector('[data-fc-envoyer]'); return s && b ? { texte: s.innerText, qui: (s.querySelector('[data-fc-e-qui]') || {}).innerText || '', nQui: (s.querySelector('[data-fc-e-qui]') || { getAttribute: () => null }).getAttribute('data-fc-e-qui'), n: (document.querySelector('button[data-fc-ecrire]') || { getAttribute: () => null }).getAttribute('data-fc-ecrire') } : null; }, null, 8000);
       await photo(pg, `confirmation-${nom}`);
       await toucher(pg, '[data-fc-feuille-ecrire] [data-fc-envoyer]');
       await attendre(2000);
       const fav = commandes().filter((c) => c.geste === 'favoris');
-      dit(conf && conf.n === '1' && conf.parts.length === 1 && /n6$/.test(conf.parts[0]) && fav.length === 1 && fav[0].confirme === true && JSON.stringify(fav[0].args.ids) === '["n6"]', 'P2 une case + Écrire + Envoyer dans SA feuille ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ conf, fav }));
+      dit(conf && conf.n === '1' && conf.nQui === '1' && /@/.test(conf.qui) && fav.length === 1 && fav[0].confirme === true && JSON.stringify(fav[0].args.ids) === '["n6"]', 'P2 une case + Écrire + Envoyer dans SA feuille ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ conf, fav }));
       await pg.keyboard.press('Escape').catch(() => {}); await attendre(400);
       await toucher(pg, '[data-fp-geste="relancer"]');
       await attendreQue(pg, () => (document.querySelector('.vrm-confirmation') ? true : null), null, 8000);
@@ -257,7 +257,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
         dit(T && T.volets >= 3 && T.casesN2 === 0, 'P6 1512 : trois volets (filtres, liste, détail), aucune case sur un déjà contacté', JSON.stringify(T));
         await pg.evaluate(() => { const c = document.querySelector('[data-fp-rangee="n6"] input[type=checkbox]'); if (c) c.click(); }).catch(() => {});
         await attendre(400);
-        await toucher(pg, '[data-fc-ecrire]');
+        await toucher(pg, 'button[data-fc-ecrire]');
         const f6 = await attendreQue(pg, () => { const s = document.querySelector('[data-fc-feuille-ecrire]'); return s && s.querySelector('[data-fc-envoyer]') ? s.getAttribute('data-fc-feuille-ecrire') || 'oui' : null; }, null, 8000);
         await photo(pg, `tableau-repondre-${nom}`);
         await toucher(pg, '[data-fc-feuille-ecrire] [data-fc-envoyer]');

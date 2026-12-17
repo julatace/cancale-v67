@@ -92,7 +92,7 @@ export default {
   "fc.ecrireN": {"one": "Message {n}", "other": "Message {n}"},
   "fc.liste": "Favourites",
   "fc.detail": "Details",
-  "fc.detailVide": "Tap a row to see everything.",
+  "fc.detailVide": "Tap a row to see it",
   "fc.ok": "OK",
   "fc.e.offreReglagePct": "My setting · −{p} %",
   "fc.e.offreReglage": "My setting",

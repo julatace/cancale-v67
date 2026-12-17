@@ -58,7 +58,7 @@ export default function FeuilleEcrire({ ouverte, onFermer, choisis = [], reglage
           onClick={envoyer} attrs={{ 'data-fc-envoyer': String(n), 'data-fp-permis': peut ? 'oui' : 'non' }}>{tr('fc.e.envoyerN', { n })}</Bouton>
         {envoi && envoi.refus ? <p className="vfc-e-refus" role="alert" data-fc-refus={envoi.refus}>{tr('fc.e.refus')}</p> : null}
       </div>}>
-      <div className="vfc-e" data-fc-ecrire="">
+      <div className="vfc-e" data-fc-e-corps="">
         <Groupe titre={tr('fc.e.a')}>
           <div className="vfc-e-qui" data-fc-e-qui={String(choisis.length)}>
             {choisis.slice(0, 8).map((x) => <span key={x.cle} className="vfc-e-pers"><Vignette src={x.photo} taille={44}/><span>{x.pseudo ? '@' + x.pseudo : '—'}</span></span>)}

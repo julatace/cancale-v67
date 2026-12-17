@@ -92,7 +92,7 @@ export default {
   "fc.ecrireN": {"one": "Escribir a {n}", "other": "Escribir a {n}"},
   "fc.liste": "Favoritos",
   "fc.detail": "Detalle",
-  "fc.detailVide": "Toca una fila para verlo todo.",
+  "fc.detailVide": "Toca una fila para verla",
   "fc.ok": "OK",
   "fc.e.offreReglagePct": "Mi ajuste · −{p} %",
   "fc.e.offreReglage": "Mi ajuste",
