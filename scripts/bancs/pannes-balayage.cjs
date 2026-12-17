@@ -159,8 +159,17 @@ const lireEcran = (pg) => pg.evaluate(() => {
     .map((x) => (x.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 90)).filter(Boolean);
   // Un zéro affirmé : « 0,00 € », « 0 € », « au moins 0 » — dans la zone principale, hors champs de saisie.
   const zeros = (texte.match(/(?:au moins|at least)\s+0(?:[,.]00)?\s?€?|(?<![\d,.])0,00\s?€|(?<![\d,.])0\s€/gi) || []);
+  // (17 déc., etats-erreur) Ce que le bloc de panne COUVRE déjà (audit F4/F5) : une seconde ligne « pas pu être lus »,
+  // « Données pas lues pour l'instant », « tes comptes Vinted » — en plus du bloc, c'est la panne dite deux fois.
+  const enPlus = [...m.querySelectorAll('[data-retours-achat="passu"]')].filter(vis).map(() => 'retours d’achat pas lus')
+    .concat((texte.match(/Je n'ai pas pu lire tes comptes Vinted|Données pas lues pour l’instant|n['’]ont pas pu être lus/g) || []));
+  // (17 déc., audit F2) L'attente : un squelette (`.n-os`, `[aria-busy=true]`) visible dans l'écran, hors du bloc de panne.
+  const attente = [...m.querySelectorAll('[aria-busy="true"], .n-os')].filter((x) => vis(x) && !x.closest('[data-base-injoignable]') && !x.closest('[inert], [aria-hidden="true"]')).length;
+  const bloc = document.querySelector('[data-base-injoignable]');
   const r = window.__rejets.splice(0);
-  return { coque: !!document.querySelector('.vrm-app-shell'), demarrage: !!document.getElementById('vrm-demarrage'), garde, texte: texte.length, images, rejets: r, boites, zeros,
+  return { enPlus, attente, cause: bloc ? (bloc.getAttribute('data-panne-cause') || bloc.getAttribute('data-base-injoignable') || '') : '', texteBloc: bloc ? (bloc.innerText || '').replace(/\s+/g, ' ').slice(0, 200) : '',
+    reprise: !!document.querySelector('[data-panne-reprise]'), recharger: !!(bloc && [...bloc.querySelectorAll('button')].some((x) => /Recharger/.test(x.innerText || ''))),
+    coque: !!document.querySelector('.vrm-app-shell'), demarrage: !!document.getElementById('vrm-demarrage'), garde, texte: texte.length, images, rejets: r, boites, zeros,
     bandeau: !!document.querySelector('[data-base-injoignable]'), session: !!document.querySelector('[data-session-expiree] [data-session-reconnecter]') };
 }).catch((x) => ({ erreur: String(x) }));
 
@@ -202,6 +211,13 @@ const lireEcran = (pg) => pg.evaluate(() => {
       // Session refusée : la cause et le geste — « Ta session a expiré · Me reconnecter », pas « le serveur ne répond pas ».
       if (mode === 'p401') { if (!e.session) noter({ ...base, ecran, sorte: 'session refusée dite comme une panne du serveur', detail: e.bandeau ? 'bandeau « ne répond pas »' : 'rien de dit' }); else ok(`p401/${taille}/${ecran} : « Ta session a expiré »`); }
       if (ECHEC_TOTAL.has(mode)) {
+        // (17 déc., etats-erreur — audit F4/F5) La panne dite UNE fois : sous le bloc, aucun message local de lecture ratée.
+        if (e.bandeau && e.enPlus.length) noter({ ...base, ecran, sorte: 'panne dite deux fois (bloc + message local)', detail: [...new Set(e.enPlus)].join(' | ') }); else ok(`${mode}/${taille}/${ecran} : panne dite une fois`);
+        // (audit F2) Ventes et Argent : plus aucun squelette quand rien n'arrivera (« — » et la raison).
+        if (['ventes', 'compta'].includes(ecran)) { if (e.attente) noter({ ...base, ecran, sorte: 'squelette pour toujours sous une panne', detail: e.attente + ' élément(s) en attente' }); else ok(`${mode}/${taille}/${ecran} : aucune attente sans fin`); }
+        // (audit F7) La bonne cause : 429 ⇒ « ça reprend seul à HH:MM » sans « Recharger » ; quota ⇒ jamais « vérifie ta connexion ».
+        if (mode === 'p429') { if (e.cause !== 'trop' || !e.reprise || e.recharger || /Vérifie ta connexion/.test(e.texteBloc)) noter({ ...base, ecran, sorte: '429 dit comme une coupure réseau', detail: e.cause + ' · ' + e.texteBloc }); else ok(`p429/${taille}/${ecran} : « ça reprend seul à … »`); }
+        if (mode === 'quota') { if (e.cause !== 'quota' || /Vérifie ta connexion/.test(e.texteBloc)) noter({ ...base, ecran, sorte: 'quota dit comme une coupure réseau', detail: e.cause + ' · ' + e.texteBloc }); else ok(`quota/${taille}/${ecran} : la vraie cause`); }
         for (const z of new Set(e.zeros)) noter({ ...base, ecran, sorte: 'zéro affirmé sans aucune lecture', detail: z });
         const ecr = lot.filter((x) => x.m !== 'GET' && x.m !== 'HEAD' && !/^api\//.test(x.u) && !ECRITURE_SANS_RISQUE.test(x.u));
         for (const w of ecr) noter({ ...base, ecran, sorte: 'ÉCRITURE pendant que les lectures échouent', detail: w.m + ' ' + w.u.slice(0, 160) });
