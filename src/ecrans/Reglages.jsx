@@ -1,5 +1,6 @@
 import { MQ_CONTENU_LARGE } from '../coque.js';
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
+import { MDP_MIN, raisonMotDePasse, CLE_RAISON } from '../auth/regleMotDePasse.js';
 import { PlateformesSetting } from '../App.jsx';
 import { lazySur, versionChargee } from '../chargementSur.js';
 // (1er déc.) « Tout supprimer » un compte Vinted : la feuille et la règle chargées à la demande.
@@ -2300,8 +2301,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // Un temps pour que le message à l'extension parte avant le rechargement.
       if (M === 'out') { if (!(await seDeconnecter({ question: false }))) setAcct(a => (a ? { ...a, busy: false } : a)); return; }
       if (M === 'pw') {
-        if (acct.val.length < 8) { setAcct(a=>({...a,busy:false,err:'8 caractères minimum.'})); return; }
-        if (/^(\d+|[a-zA-Z]+)$/.test(acct.val)) { setAcct(a=>({...a,busy:false,err:'Mélange lettres et chiffres — ce mot de passe protège ta compta.'})); return; }
+        // (16 déc., securite-connexion) LA règle de l'inscription (src/auth/regleMotDePasse.js), plus « 8 » écrit ici.
+        { const raison = raisonMotDePasse(acct.val, (AUTH.user && AUTH.user.email) || ''); if (raison) { setAcct(a=>({...a,busy:false,err:tr(CLE_RAISON[raison], { n: MDP_MIN })})); return; } }
         const r = await authSetPassword(acct.val);
         if (!r.ok) { setAcct(a=>({...a,busy:false,err:r.error})); return; }
         close(); toast(tr('td.motPasseChange'));
@@ -2321,9 +2322,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // même croix, retour du navigateur) — plus un calque fait main.
     return (
       <SheetShell onClose={close} titre={titre} z={10000} data-feuille-compte={M}>
-          <div style={{fontSize:13,color:C.muted,marginTop:-6,lineHeight:1.5}}>
+          <div data-texte-net="" style={{fontSize:13,color:C.muted,marginTop:-6,lineHeight:1.5,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
             {M==='email' ? <>Un lien de validation t’est envoyé. <b style={{color:C.text}}>Ton adresse actuelle marche tant qu’il n’est pas ouvert.</b></>
-             : M==='pw'  ? <>8 caractères minimum, lettres et chiffres. Tu restes connecté.</>
+             : M==='pw'  ? <span data-mdp-aide={MDP_MIN}>{tr('reglages.mdp.aide', { n: MDP_MIN })}</span>
              : <>Tes données restent dans ton compte. Seul <b style={{color:C.text}}>ce navigateur</b> est vidé.</>}
           </div>
           {M!=='out' && (
@@ -2334,7 +2335,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
               onKeyDown={e=>{ if(e.key==='Enter') valider(); }}
               style={{width:'100%',boxSizing:'border-box',marginTop:12,border:`1px solid ${acct.err?C.danger:C.border}`,borderRadius:12,padding:'13px 14px',fontSize:17,minHeight:44,background:C.card,color:C.text,outline:'none',fontFamily:'inherit'}}/>
           )}
-          {acct.err && <div role="alert" style={{fontSize:13,color:C.danger,marginTop:8,lineHeight:1.4}}>{acct.err}</div>}
+          {/* (16 déc.) Texte, pas une colonne de chiffres : sans le « tnum » de toute l'app, qui élargit le trait d'union (« e - mail »). */}
+          {acct.err && <div role="alert" data-texte-net="" style={{fontSize:13,color:C.danger,marginTop:8,lineHeight:1.4,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>{acct.err}</div>}
           {M==='email' && resteEmail > 0 && <div role="status" data-auth-attente={resteEmail} style={{fontSize:13,color:C.text,marginTop:8,lineHeight:1.4}}>{tr('cx.mail.delaiBouton')}</div>}
           <div style={{display:'flex',gap:9,marginTop:16}}>
             <Bouton variante="discret" onClick={close} style={{flex:1}}>Annuler</Bouton>
@@ -3674,7 +3676,7 @@ const seDeconnecterPartout = async () => {
   if (r === 'injoignable') { toast(tr('appareils.injoignable'), 'err'); return; }
   if (r === 'refuse') toast(tr('appareils.partout.refuse'), 'info');
   else toast(tr('appareils.partout.fait'), 'ok');
-  setTimeout(() => { if (AUTH.user?.id !== owner) return; try { authSignOut(); } catch (_) {} location.reload(); }, 1600);
+  setTimeout(() => { if (AUTH.user?.id !== owner) return; try { authSignOut({ sessionDejaFermee: true }); } catch (_) {} location.reload(); }, 1600);   // (16 déc.) déjà fermée par scope=global
 };
 // (11 nov., lot connexions-oauth) Regroupé par appareil + navigateur (src/appareilsGroupes.js) :
 // « Cet appareil » en tête, les autres repliés, le détail par connexion en dépliant ;
