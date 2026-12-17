@@ -150,7 +150,11 @@ const sonde = (pg) => pg.evaluate(() => {
     garde: !!document.querySelector('[data-garde-ecran]'),
     blocsPanne: Math.max(panne, blocsPanne),
     copie: [...document.querySelectorAll('[data-copie-pas-relu]')].filter(vis).map((e) => e.textContent.trim()),
-    horsLigne: [...document.querySelectorAll('[data-hors-ligne-ligne]')].filter(vis).length,
+    // (17 déc., etats-erreur — audit F13) La ligne du hors-ligne, jugée sur ses `data-*` (§6.4), pas sur son mot : la ligne
+    // d'un écran dédié (`data-hors-ligne-ligne`), celle de la coque (« Hors ligne · vu à », `data-gestes-hl="hors"`), ou la
+    // carte d'un écran dont le code n'est pas encore sur l'appareil (`data-mettre-a-jour-vrm="horsligne"`).
+    horsLigne: [...document.querySelectorAll('[data-hors-ligne-ligne], [data-gestes-hl="hors"], [data-mettre-a-jour-vrm="horsligne"]')].filter(vis).length,
+    majTitre: [...document.querySelectorAll('[data-mettre-a-jour-vrm]')].filter(vis).map((e) => e.getAttribute('data-mettre-a-jour-vrm') + ':' + ((e.querySelector('p') || {}).textContent || '')),
     deborde: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     // L'écran de démarrage (index.html) posé PAR-DESSUS : ce qu'il cache, personne ne le lit.
     demarrage: (() => { const d = document.getElementById('vrm-demarrage'); return !!(d && !d.hasAttribute('data-sortie') && getComputedStyle(d).opacity !== '0'); })(),
@@ -247,6 +251,8 @@ async function etatH(nav, W, theme, [tab, nom]) {
   s = await sonde(o.pg);
   dit(hlOk && s.horsLigne === 1, `${T} hors ligne ⇒ la ligne « Hors connexion » une fois`, `n=${s.horsLigne} · ${s.texte.slice(0, 160)}`);
   dit(!A_JOUR.test(s.texte), `${T} hors ligne ⇒ jamais « Tout est à jour »`);
+  // (audit F13) Hors ligne, aucune nouvelle version n'est en cause : jamais « Mettre à jour VRM » (ni son état « nouvelle »).
+  dit(!s.majTitre.some((x) => /^nouvelle:|Mettre à jour VRM/.test(x)), `${T} hors ligne ⇒ jamais « Mettre à jour VRM »`, JSON.stringify(s.majTitre));
   dit(!s.garde && !s.deborde, `${T} hors ligne : ni garde-fou ni débordement`);
   await capture(o.pg, `ev-H2-${tab}-${W}-${theme}`);
   // 3) retour du réseau et de la base ⇒ l'app relit, la mention part.

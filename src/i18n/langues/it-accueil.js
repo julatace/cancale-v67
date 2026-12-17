@@ -15,7 +15,9 @@ export default {
   // ── maj (15 nov., ouverture) : un morceau introuvable, l'écran de démarrage
   "maj.titre": "Aggiorna VRM",
   "maj.texte": "È online una nuova versione di VRM. Questa parte dell’app arriva da lì: tocca «Aggiorna» per caricarla. I tuoi dati restano come sono.",
-  "maj.texteHorsLigne": "Questa parte dell’app non è ancora su questo telefono. Ricollegati a Internet, poi tocca «Aggiorna».",
+  "maj.texteHorsLigne": "Questa parte dell’app non è ancora su questo telefono. Ricollegati a Internet, poi tocca «Riprova».",
+  "maj.horsLigne.titre": "Nessuna connessione",   // (17 déc., audit F13) hors ligne : jamais « Mettre à jour VRM »
+  "maj.horsLigne.bouton": "Riprova",
   "maj.bouton": "Aggiorna",
   "maj.ecran.titre": "Questa schermata non si è caricata",
   "maj.ecran.texteMeme": "Il tuo VRM è aggiornato. Ricarica per aprirla; i tuoi dati restano come sono.",

@@ -247,12 +247,15 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         await capture(pg, `apercu-${tab}-${largeur}${sombre ? '-sombre' : ''}`);
         // Aucune action : un clic sur un bouton NET de l'écran est arrêté.
         const avant = { ecr: rest.ecritures, url: pg.url() };
-        const b = pg.locator(`[data-attente-ecran="${tab}"] button:not([data-apercu-floute] button)`).first();
+        // (17 déc., etats-erreur — audit F11) Un bouton NET : ni dans une partie floutée, ni flouté LUI-MÊME. Avant, le sélecteur
+        // prenait un bouton flouté (`inert`) : le clic attendait 3 s, échouait en silence, et la carte n'avait rien à dire.
+        const b = pg.locator(`[data-attente-ecran="${tab}"] button:visible:not([data-apercu-floute]):not([data-apercu-floute] button):not([disabled]):not([aria-disabled="true"]):not([tabindex="-1"])`).first();   // …ni éteint, ni action cachée sous sa rangée (révélée au glissé)
         const nb = await b.count();
-        if (nb) await b.click({ timeout: 3000 }).catch(() => {});
+        let clicRefuse = '';
+        if (nb) await b.click({ timeout: 3000 }).catch((x) => { clicRefuse = String(x).split('\n')[0].slice(0, 120); });
         await pg.waitForTimeout(700);
         const apres = await pg.evaluate(() => ({ signe: (document.querySelector('[data-carte-apercu]') || {}).getAttribute ? document.querySelector('[data-carte-apercu]').getAttribute('data-signe') : null, feuille: !!document.querySelector('[role="dialog"]:not([data-carte-apercu])') }));
-        dit(nb > 0 && apres.signe && !apres.feuille && pg.url() === avant.url, '  aucune action : un bouton net de l’écran ne fait rien d’autre que montrer la carte', JSON.stringify({ boutons: nb, ...apres }));
+        dit(nb > 0 && !clicRefuse && apres.signe && !apres.feuille && pg.url() === avant.url, '  aucune action : un bouton net de l’écran ne fait rien d’autre que montrer la carte', JSON.stringify({ boutons: nb, clicRefuse, ...apres }));
         // Les actions de la ligne de titre (« Tout imprimer », « Publier »…), où qu'elles soient rendues.
         const actions = pg.locator('.vrm-main button:visible', { hasText: /imprimer|publier|répondre|exporter|scanner|générer/i });
         const na = await actions.count();
