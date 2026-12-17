@@ -19,7 +19,7 @@ import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { Bouton, Interrupteur } from '../natif/index.js';
 import { FermeAuRetourUi } from '../ui/retour.jsx';
-import { PHOTO_NEUTRE, CURSEURS_PHOTO, PAS_REDRESSER, RETOUCHES_PHOTO, bornerPhoto, retoucheDe, cssApercuPhoto } from '../republierReglages.js';
+import { PHOTO_NEUTRE, CURSEURS_PHOTO, PAS_REDRESSER, RETOUCHES_PHOTO, bornerPhoto, retoucheDe, cssApercuPhoto, dessinerPhotoReglee, appliquerCouleursPixels } from '../republierReglages.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
 
 export const Z_EDITEUR_PHOTO = 20500;   // au-dessus de la feuille « Republier à la main »
@@ -71,13 +71,42 @@ function Regle({ c, valeur, onVif, onFin }) {
     </div>);
 }
 
-export function EditeurPhoto({ photo = '', reglage = null, numero = '', filigrane = true, onValider, onAnnuler }) {
+// LES FILTRES, RENDUS SUR SA PHOTO PAR LE VRAI DESSIN (15 déc., repub-main-photos : « des rendus qui sont montrés ») :
+// `dessinerPhotoReglee` (rotation recadrée sans bord blanc, couleurs), petite taille. Photo illisible ici (CORS) ⇒ le même
+// rendu en CSS (`cssApercuPhoto`). `lirePhoto(u)` rend une data:URL (la boîte de l'app), ou rien.
+function useRendusFiltres(photo, lirePhoto) {
+  const [rendus, setRendus] = React.useState(null);   // null en cours · {} raté · { cle: dataURL }
+  React.useEffect(() => {
+    let vivant = true; setRendus(null);
+    (async () => {
+      try {
+        const data = photo && typeof lirePhoto === 'function' ? await lirePhoto(photo) : null;
+        if (!data) throw new Error('pas lue');
+        const img = new Image(); img.src = data; await img.decode();
+        const W = 160, H = Math.max(1, Math.round(W * img.naturalHeight / Math.max(1, img.naturalWidth)));
+        const o = {};
+        for (const t of RETOUCHES_PHOTO) {
+          const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+          try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+          if (dessinerPhotoReglee(ctx, img, W, H, t.r) === 'pixels') { ctx.setTransform(1, 0, 0, 1, 0, 0); const id = ctx.getImageData(0, 0, W, H); appliquerCouleursPixels(id.data, t.r); ctx.putImageData(id, 0, 0); }
+          o[t.cle] = cv.toDataURL('image/jpeg', 0.86);
+        }
+        if (vivant) setRendus(o);
+      } catch (_) { if (vivant) setRendus({}); }
+    })();
+    return () => { vivant = false; };
+  }, [photo, lirePhoto]);
+  return rendus;
+}
+
+export function EditeurPhoto({ photo = '', reglage = null, numero = '', filigrane = true, lirePhoto = null, onValider, onAnnuler }) {
   const [brouillon, setBrouillon] = React.useState(() => bornerPhoto(reglage || PHOTO_NEUTRE));
   const [outil, setOutil] = React.useState('ajuster');
   const [reglant, setReglant] = React.useState({ ajuster: 'bright', recadrer: 'rot' });
   const [geste, setGeste] = React.useState(false);       // un curseur tenu : la grille des tiers se montre
   const [voirMarque, setVoirMarque] = React.useState(false);
   const [avant, setAvant] = React.useState(false);       // maintenir la photo = l'original
+  const rendusVus = React.useRef(false); if (outil === 'filtres') rendusVus.current = true;   // les filtres dessinés une fois, au premier passage
   const ref = useModaleAccessible(onAnnuler, true);
   const vu = avant ? PHOTO_NEUTRE : brouillon;
   const cle = outil === 'filtres' ? '' : reglant[outil];
@@ -85,6 +114,7 @@ export function EditeurPhoto({ photo = '', reglage = null, numero = '', filigran
   const poser = (k, v) => setBrouillon((b) => bornerPhoto({ ...b, [k]: v }));
   const change = Object.keys(PHOTO_NEUTRE).some((k) => Math.abs(brouillon[k] - PHOTO_NEUTRE[k]) > 1e-6);
   const filtreActuel = retoucheDe(brouillon);
+  const rendus = useRendusFiltres(outil === 'filtres' || rendusVus.current ? photo : '', lirePhoto);
   const motif = numero ? `N° ${numero}` : 'VRM';
   if (typeof document === 'undefined') return null;
   return createPortal(
@@ -117,7 +147,7 @@ export function EditeurPhoto({ photo = '', reglage = null, numero = '', filigran
               const choisi = filtreActuel === t.cle;
               return (
                 <button key={t.cle} type="button" role="radio" aria-checked={choisi} className="vrm-ed-filtre" data-rg-retouche={t.cle} onClick={() => setBrouillon(bornerPhoto({ ...brouillon, ...t.r }))}>
-                  <span className="vrm-ed-filtre-img">{photo ? <img src={photo} alt="" draggable={false} referrerPolicy="no-referrer" style={cssApercuPhoto(t.r)}/> : null}</span>
+                  <span className="vrm-ed-filtre-img" data-ed-filtre-rendu={rendus && rendus[t.cle] ? 'dessin' : rendus ? 'css' : 'attente'}>{rendus && rendus[t.cle] ? <img src={rendus[t.cle]} alt="" draggable={false}/> : photo && rendus ? <img src={photo} alt="" draggable={false} referrerPolicy="no-referrer" style={cssApercuPhoto(t.r)}/> : null}</span>
                   <span className="vrm-ed-filtre-nom">{tr(`rg2.ret.${t.cle}`)}</span>
                 </button>);
             })}

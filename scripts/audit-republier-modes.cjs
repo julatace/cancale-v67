@@ -180,7 +180,8 @@ const recreer = (f, extra = {}) => appel(() => f.ctx.recreerVinted({ cmd: 'recre
     dit(['main', 'auto-brouillon', 'auto-enligne'].every((k) => s.includes(`'data-choix-republier-option': '${k}'`)), 'M8 la feuille offre les trois chemins : à la main ; automatique en ligne → brouillon ; automatique en ligne → en ligne');
     dit(/const autoOk = !!\(ext && ext\.ok && j\.ok/.test(s) && /indisponible=\{!autoOk\}/.test(s) && /texteRaison\(j\.verdict\)/.test(s), 'M8 « Automatique » éteint quand l’extension ne peut pas agir (la porte), avec la raison ET le geste');
     dit(/indisponible=\{!mainOk\}/.test(s) && !/mainOk = [^;]*j\.ok/.test(s), 'M8 « À la main » ne dépend pas de l’extension');
-    dit(/onExtension\('brouillon'\)/.test(s) && /onExtension\('enligne'\)/.test(s), 'M8 chaque mode automatique appelle SON chemin');
+    // (17 déc., republier-simple) par la feuille : partir('brouillon') ; « en ligne » = l'écran de confirmation puis partir('')
+    dit(/partir\('brouillon'\)/.test(s) && /setEcran\('confirmer'\)/.test(s) && /partir\(''\)/.test(s) && /onExtension\(mode\)/.test(s), 'M8 chaque mode automatique appelle SON chemin');
     dit(/vrm_republier_mode/.test(s) && /localStorage/.test(s) && /try\s*\{/.test(s), 'M9 le dernier choix est retenu pour CE lecteur (localStorage, lu sous try), la feuille s’ouvre toujours');
     const p = lireSrc(SRC_PORTE);
     dit(/const confirmerSi = mode === 'brouillon' \? null : confirmer;/.test(p) && /mode === 'brouillon' \|\| mode === 'valider' \? \{ mode \} : \{\}/.test(p), 'M9 « brouillon » part sans confirmation (rien ne se défait) ; « valider » / en ligne demandent SA confirmation ; le mode voyage dans la commande'); }

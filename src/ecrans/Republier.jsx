@@ -1560,7 +1560,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
         {mode === 'republier' && filigrane ? <span className="vrm-rsp-ligne" data-rsp-filigrane=""><Icon name="lock" size={16}/>{tr('ed.filigrane.ligne')}</span> : null}
         <BoutonN variante="teinte" icone={<Icon name="pencil" size={18}/>} onClick={() => setEditeur(true)} attrs={{ 'data-rsp-modifier': '' }}>{tr('ed.modifier')}</BoutonN>
       </div>
-      {editeur ? <React.Suspense fallback={null}><EditeurPhotoParesseux photo={choisies[0] || photos[0] || ''} reglage={regs.photo} numero={paire.numero || ''} filigrane={mode === 'republier' && !!filigrane}
+      {editeur ? <React.Suspense fallback={null}><EditeurPhotoParesseux photo={choisies[0] || photos[0] || ''} reglage={regs.photo} numero={paire.numero || ''} filigrane={mode === 'republier' && !!filigrane} lirePhoto={lirePhotoGuide}
         onAnnuler={() => setEditeur(false)} onValider={(r) => { poserRegs((x) => ({ photo: { ...x.photo, ...r } })); setEditeur(false); }}/></React.Suspense> : null}
     </div>) : null;
   // Le gros geste de chaque étape est LE plein du pied tant qu'il n'est pas fait ; fait, c'est « Suivant » qui devient plein.
