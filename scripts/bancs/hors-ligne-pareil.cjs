@@ -149,7 +149,6 @@ async function brancher(ctx, etat) {
   // (17 déc.) `etat.lent` : la vérification de la porte (`mode=confidentialite`) répond en 20 s — un serveur LENT, pas un réseau coupé.
   await ctx.route(/\/api\//, async (route) => {
     const u = route.request().url();
-    if (/mode=confidentialite/.test(u)) (etat.confid = etat.confid || []).push((etat.hors ? 'coupe' : etat.lent ? 'lent' : 'ok') + '@' + Math.round(Date.now() / 1000));
     if (etat.hors) return route.abort('internetdisconnected');
     if (etat.lent && /mode=confidentialite/.test(u)) { etat.lentes = (etat.lentes || 0) + 1; await new Promise((r) => setTimeout(r, 20000)); }
     return route.fulfill({ status: 200, contentType: 'application/json',
@@ -180,7 +179,10 @@ async function main() {
   const coque = (pg) => pg.evaluate(() => {
     const vis = (e) => !!e && e.getClientRects().length > 0;
     return {
-      vraiAujourdhui: [...document.querySelectorAll('[data-v2-ecran="aujourdhui"]')].some((e) => vis(e) && !e.closest('[data-hors-ligne]')),
+      // Le VRAI Aujourd'hui : l'espace « journee » de l'app — au téléphone la page natif (`data-v2-ecran`), à l'ordinateur la
+      // mise en page du jour (src/ecrans/Comptabilite.jsx, sans `data-v2-ecran`) — jamais l'ouverture instantanée (`.vrm-ji`,
+      // `data-ouverture-instantanee` : l'image d'attente) ni une vue hors ligne à part (`[data-hors-ligne]`).
+      vraiAujourdhui: [...document.querySelectorAll('[data-espace="journee"]:not(.vrm-ji):not([data-ouverture-instantanee])')].some((e) => (vis(e) || [...e.children].some(vis)) && !e.closest('[data-hors-ligne]') && !e.closest('[data-ouverture-instantanee]')),
       vueAPart: !!document.querySelector('[data-hors-ligne]:not([data-hors-ligne="stock-inventaire"])'),
       badge: vis(document.querySelector('[data-hors-ligne-badge]')),
       recharger: vis(document.querySelector('[data-hors-ligne-badge] [data-hors-ligne-recharger]')),
@@ -210,6 +212,9 @@ async function main() {
         for (let i = 0; i < 40 && !(await photoDe(pg, UID_A)); i++) await pg.waitForTimeout(500);
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=annonces' })));
         await pg.waitForTimeout(4000);
+        // Les photos ne sont « vues » qu'une fois les annonces À L'ÉCRAN (à l'ordinateur, la lecture peut dépasser 4 s).
+        await pg.waitForFunction(() => /Asics Gel Kayano banc/.test((document.querySelector('.vrm-main') || document.body).innerText), null, { timeout: 20000 }).catch(() => {});
+        await pg.waitForTimeout(2500);
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })));
         await pg.waitForTimeout(2500);
         const enLigne = await coque(pg);
@@ -281,8 +286,6 @@ async function main() {
         await pg.waitForFunction(() => document.querySelector('[data-hors-ligne-badge]'), null, { timeout: 20000 }).catch(() => {});
         await pg.waitForTimeout(1500);
         const p3 = await coque(pg);
-        p3.verifs = (etat.confid || []).slice(-4);
-        if (process.env.SONDE_HL || true) p3.porte = await pg.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/laissez|abo_dernier|hors_ligne|horsligne/i.test(k)) o[k] = String(localStorage.getItem(k)).slice(0, 120); } try { const s = JSON.parse(localStorage.getItem('vrm_session')); o.session = { exp: s.expires_at - Date.now(), rt: s.refresh_token }; } catch (_) {} o.confid = document.querySelector('[data-confidentialite]') ? document.querySelector('[data-confidentialite]').getAttribute('data-confidentialite') : 'enfants'; o.onLine = navigator.onLine; return o; }).catch((e) => String(e));
         await pg.screenshot({ path: path.join(SHOTS, `hlp-4-connexion-morte-${vp.width}.png`) }).catch(() => {});
         dit(p3.badge && !p3.carte && !p3.panneTexte && p3.vraiAujourdhui, `${T} P3 connexion morte (onLine vrai) : la sonde bascule hors ligne — badge, vrai écran, aucune carte`, JSON.stringify(p3));
         dit(erreurs.length === 0, `${T} aucune erreur d'app`, erreurs.join(' | '));

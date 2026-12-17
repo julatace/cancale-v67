@@ -14,14 +14,31 @@ recharger l'application, comme sur les applications classiques ».
 - Base muette ⇒ `vrm:sonde-reseau` ⇒ la porte sonde : aucune réponse ET laissez-passer valide ⇒ mode hors ligne.
 - Coupure de la base < 1 h : plus de carte (un repère caché `data-base-injoignable="courte"` reste) ; > 1 h : la carte longue.
 - Photos : le service worker garde les photos vues (réseau d'abord, `vrm-hl-vues`, 400 au plus, vidée à la déconnexion).
-- Banc `scripts/bancs/hors-ligne-pareil.cjs` (pas encore en CI).
+- Banc `scripts/bancs/hors-ligne-pareil.cjs` (pas encore en CI) : vert à 390 et 1512 (P1 à P5).
+
+## Suite du 17 déc. (agent) — lent n'est pas hors ligne, P3 et les photos
+- **Lent ≠ hors ligne** (Julien a vu « part au retour du réseau » EN LIGNE) — `src/PorteConfidentialite.jsx` :
+  chaque vérification a SON `AbortController` (avant, un seul pour tout l'effet : une fois coupé par le délai de 15 s,
+  toutes les vérifications suivantes avortaient aussitôt et l'app restait « hors ligne ») ; un délai à NOUS (`lent`,
+  15 s pour la vérification, 8 s pour la sonde) ne fait plus basculer : seule une erreur du réseau le fait. Banc P5 :
+  serveur qui répond en 20 s ⇒ jamais de badge. Avant (porte de 2fa84365) : P5 rouge ; mutation (les trois gardes `lent` retirées) :
+  P5 rouge.
+- ⚠️ La pastille « N changements en attente · part au retour du réseau » vue en ligne vient d'`EnAttenteEnvoi`
+  (src/App.jsx) : la sauvegarde a échoué avec une raison « ne répond pas / connexion » (`_syncInfo.raison`), PAS de la
+  détection hors ligne. Son libellé est le chantier d'une autre session (file d'envoi) : rien n'y a été touché ici.
+- **P3 rouge à cause du banc, pas de l'app** : le crochet commun `scripts/bancs/_porte-banc.cjs` répondait
+  `{ok:true, uid}` à `/api/compte?mode=confidentialite` même quand la requête n'atteignait AUCUN serveur (réseau coupé,
+  route avortée) — la sonde ne pouvait jamais voir la panne. Il laisse désormais l'erreur du réseau passer (il ne
+  remplace qu'un serveur qui a RÉPONDU sans trancher).
+- **Photos à 1512** : l'app les garde bien ; le banc servait une forme fausse (`photo` en texte au lieu de
+  `{ id, url }`, la forme du dressing) et quittait Annonces avant que la liste soit à l'écran (photos jamais vues en
+  ligne). Le « vrai Aujourd'hui » à l'ordinateur est la mise en page du jour (`data-espace="journee"`, sans
+  `data-v2-ecran`) : le banc la reconnaît (jamais l'ouverture instantanée).
 
 ## Pas encore fait — mesuré par le banc
 1. **Les vrais écrans hors ligne n'ont pas toutes leurs données** : 15 s après l'ouverture hors ligne, Aujourd'hui montre
    « À expédier 1 » mais « Vendu cette semaine » vide, « En ligne — », « À retirer — » ; Annonces (1512) « VRM n'a pas pu lire
    tes annonces ». Chaque lecture doit rendre sa copie de l'appareil hors ligne (`lireAvecCopie`/`lireFamilleAvecCopie`,
    src/copieLignes.js, `horsLigne` passé) — à faire lecture par lecture, sans jamais présenter « pas su » comme « rien ».
-2. **P3 rouge** : la sonde ne bascule pas encore dans le banc (connexion morte, `onLine` vrai) — à déboguer (état de la porte
-   après le rechargement, jeton expiré ?).
-3. Les anciens bancs des vues hors ligne (hors-ligne, hors-ligne-froid, codes-hors-ligne, gestes-hors-ligne, hors-reseau,
+2. Les anciens bancs des vues hors ligne (hors-ligne, hors-ligne-froid, codes-hors-ligne, gestes-hors-ligne, hors-reseau,
    stock-hors-reseau — aucun en CI) jugent des vues retirées : à réécrire sur le badge.
