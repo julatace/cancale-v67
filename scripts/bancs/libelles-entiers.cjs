@@ -5,6 +5,7 @@
 //  (1 compte sur 2). Sur la vraie app (design par défaut), à 390 px, sombre et clair :
 //    L1 · aucune case d'Aujourd'hui (`.n-v4-case` : valeur, libellé, 2ᵉ ligne) n'est tronquée (scrollWidth > clientWidth) ;
 //    L2 · le libellé reste court (« En attente », « Disponible ») et la couverture est dite en 2ᵉ ligne (« 1 compte sur 2 ») ;
+//         2ᵉ ligne discrète : la couleur du libellé (pas un gris plus fort) ;
 //    L3 · la case garde sa hauteur (97 px) : la ligne en plus ne pousse rien.
 //  Sur origin/main : « En attente · 1/2 co… » ⇒ L1 et L2 rouges. `BANC_DIST=…` pour juger un autre build ; captures dans SHOTS.
 // ════════════════════════════════════════════════════════════════════════════
@@ -47,7 +48,8 @@ function partielle() {
           }
         }
         const pm = [...document.querySelectorAll('[data-pm-case]')].map((c) => ({ cle: c.getAttribute('data-pm-case'), partiel: c.getAttribute('data-pm-partiel'),
-          l: (c.querySelector('.n-v4-case-l') || {}).textContent || '', s: (c.querySelector('.n-v4-case-s') || {}).textContent || '', h: Math.round(c.getBoundingClientRect().height) }));
+          l: (c.querySelector('.n-v4-case-l') || {}).textContent || '', s: (c.querySelector('.n-v4-case-s') || {}).textContent || '',
+          discret: !c.querySelector('.n-v4-case-s') || getComputedStyle(c.querySelector('.n-v4-case-s')).color === getComputedStyle(c.querySelector('.n-v4-case-l')).color, h: Math.round(c.getBoundingClientRect().height) }));
         return { coupes, pm };
       });
       dit(!r.coupes.length, `L1 ${nom} : aucune case d'Aujourd'hui tronquée`, r.coupes);
@@ -55,6 +57,7 @@ function partielle() {
       dit(!!att && att.partiel === '1', `${nom} : la base sert bien un porte-monnaie partiel`, r.pm);
       dit(!!att && !!dsp && att.l.trim() === 'En attente' && dsp.l.trim() === 'Disponible', `L2 ${nom} : libellés courts (« ${att && att.l} », « ${dsp && dsp.l} »)`, r.pm);
       dit(!!att && /^1 compte sur 2$/.test(att.s.trim()), `L2 ${nom} : la couverture en 2ᵉ ligne (« ${att && att.s} »)`, r.pm);
+      dit(r.pm.every((x) => x.discret), `L2 ${nom} : la 2ᵉ ligne est discrète (le gris du libellé, pas plus claire)`, r.pm);
       dit(r.pm.every((x) => x.h === 97), `L3 ${nom} : les cases gardent 97 px`, r.pm.map((x) => x.h));
       await o.pg.locator('[data-v2-bloc="portemonnaie"]').scrollIntoViewIfNeeded().catch(() => {});
       await o.pg.screenshot({ path: path.join(OUT, `journee-390-${sombre ? 'sombre' : 'clair'}.png`) });
