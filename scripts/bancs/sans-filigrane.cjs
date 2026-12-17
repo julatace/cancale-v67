@@ -53,6 +53,12 @@ const lignes = () => [
   { id: 'main', data: MAIN() },
   { id: 'harvest_111_listings', data: { capturedAt: new Date().toISOString(), payload: { items: [VIEILLE, SANS], pagination: { total_entries: 2 } } } },
   { id: 'vinted_item_details', data: { 9210: { description: 'Air Max 90 portées trois fois.', photos: SIX }, 9400: { description: 'Gel Lyte III portées deux fois.', photos: SIX } } },
+  // (17 déc., ci-vrai-design) Un vendeur RÉEL a ses ventes, ses achats et sa boîte LUS (vides ici). Sans eux, le vrai Aujourd'hui
+  // (src/natif/ecrans/Aujourdhui.jsx) attend ses lectures et ne publie jamais « À régler » (où vit cette question depuis le 19 nov.) :
+  // une fiction du banc. Mesuré : avec ces trois lignes, la publication porte « sans-filigrane » (onglet Annonces).
+  { id: 'harvest_111_orders_sold', data: { capturedAt: new Date().toISOString(), payload: { my_orders: [] } } },
+  { id: 'harvest_111_orders_purchased', data: { capturedAt: new Date().toISOString(), payload: { my_orders: [] } } },
+  { id: 'harvest_111_inbox', data: { capturedAt: new Date().toISOString(), payload: { conversations: [] } } },
   { id: 'photo_marque_111', data: { type: 'photo_marques', payload: { version: 1, marques: {}, sans: { 9400: new Date().toISOString() }, photos: { 9400: { a: '', b: '' } } } } },
 ];
 let ko = 0;
@@ -145,11 +151,20 @@ const lsNum = (pg) => ls(pg, 'vinted_annonce_numeros').then((x) => (x && x[9400]
       const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
       try {
         await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
-        const job = await attendre(pg, () => !!document.querySelector('[data-job="sans-filigrane"]'), 30000);
-        dit(!!job, `${nom} ${parcours} : S2 Ma journée dit « Publiée sans filigrane : un N° ? »`);
+        let job = await attendre(pg, () => !!document.querySelector('[data-job="sans-filigrane"], [data-v2-ecran="aujourdhui"]'), 30000);
+        // (17 déc., ci-vrai-design) Dans le VRAI design, Aujourd'hui n'a plus de liste « À faire » : ses groupes sont PUBLIÉS
+        // (src/designV2/aRegler.js) et vivent en tête de LEUR onglet — « sans-filigrane » ⇒ Annonces (« À régler »). Le banc attend
+        // la publication, va dans Annonces et y cherche la rangée : la même question, à l'endroit où le vendeur la trouve.
+        const vrai = await pg.evaluate(() => !document.querySelector('[data-job="sans-filigrane"]') && !!document.querySelector('[data-v2-ecran="aujourdhui"]'));
+        if (vrai) {
+          await attendre(pg, () => Object.keys(localStorage).some((k) => k.startsWith('vrm_a_regler_v1') && /"sans-filigrane"/.test(localStorage.getItem(k) || '')), 30000);
+          await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=annonces' })));
+          job = await attendre(pg, () => !!document.querySelector('[data-v2-regler-groupe="sans-filigrane"]'), 20000);
+        } else job = await pg.evaluate(() => !!document.querySelector('[data-job="sans-filigrane"]'));
+        dit(!!job, `${nom} ${parcours} : S2 ${vrai ? 'Annonces · À régler' : 'Ma journée'} dit « Publiée sans filigrane : un N° ? »`);
         dit(!(await lsNum(pg)), `${nom} ${parcours} : S1 aucun N° posé tout seul à l'annonce sans filigrane`, await lsNum(pg));
         if (parcours === 'choisir') await pg.screenshot({ path: path.join(SHOTS, `sf-0-journee-${nom}.png`) });
-        await clic(pg, '[data-job="sans-filigrane"] button, button[data-job="sans-filigrane"]');
+        await clic(pg, vrai ? '[data-v2-regler-groupe="sans-filigrane"]' : '[data-job="sans-filigrane"] button, button[data-job="sans-filigrane"]');
         const F = '[data-sans-filigrane="9400"]';
         const ouv = await attendre(pg, (f) => !!document.querySelector(f), 8000, F);
         dit(!!ouv, `${nom} ${parcours} : S2 la feuille s'ouvre sur CETTE annonce`);
@@ -182,7 +197,7 @@ const lsNum = (pg) => ls(pg, 'vinted_annonce_numeros').then((x) => (x && x[9400]
         dit(rep && rep.choix === 'oui' && rep.numero === attendu, `${nom} ${parcours} : S4 SA réponse rangée (N° ${attendu})`, rep);
         const pose = await attendre(pg, () => { try { const x = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || 'null'); return x && x[9400] && x[9400].numero; } catch (_) { return null; } }, 15000);
         dit(pose === attendu, `${nom} ${parcours} : S4 le N° ${attendu} est posé sur l'annonce par la numérotation`, pose);
-        const plusDeJob = await attendre(pg, () => !document.querySelector('[data-job="sans-filigrane"]'), 8000);
+        const plusDeJob = await attendre(pg, () => !document.querySelector('[data-job="sans-filigrane"], [data-v2-regler-groupe="sans-filigrane"]'), 8000);
         dit(!!plusDeJob, `${nom} ${parcours} : la question disparaît de Ma journée`);
         if (parcours === 'choisir') await pg.screenshot({ path: path.join(SHOTS, `sf-3-fait-${nom}.png`) });
         dit(!errs.length, `${nom} ${parcours} : aucune erreur de page`, errs.slice(0, 2).join(' | '));
