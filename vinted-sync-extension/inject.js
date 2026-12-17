@@ -61,6 +61,8 @@
     { re: /\/api\/v\d+\/users\/(\d+)\/followers\/?(?:\?|$)/, type: 'followers' },
     { re: /\/api\/v\d+\/users\/(\d+)\/items\/favourites\/?(?:\?|$)/, type: 'mesfavoris' },
     { re: /\/restrictions\/api\/v\d+\/user-restrictions\/?(?:\?|$)/, type: 'restrictions' },
+    // (17 déc.) Le profil d'un membre qu'IL ouvre (note, nombre d'évaluations) : rangé sous l'id du membre, jamais son nom.
+    { re: /\/api\/v\d+\/users\/(\d+)\/?(?:\?|$)/, type: 'membre' },
     { re: /\/seller_insights\/api\/v\d+\/seller_badges\/(achieved)\/?(?:\?|$)/, type: 'badges' },
     { re: /\/seller_insights\/api\/v\d+\/seller_badges\/?(?:\?|$)/, type: 'badges' },
     { re: /\/api\/v\d+\/wardrobe\/(\d+)\/items/, type: 'listings' },
@@ -139,7 +141,7 @@
     // que ce motif les avale.
     { re: /\/api\/v\d+\/shipments\/(\d+)(?:\?|$)/, type: 'shipment' },
   ];
-  const CAPTE_TOUT = /^(?:feedbacks_summary|feedbacks_page|followers|mesfavoris|restrictions|badges)$/;
+  const CAPTE_TOUT = /^(?:feedbacks_summary|feedbacks_page|followers|mesfavoris|restrictions|badges|membre)$/;
   const adresseNotificationsVinted = (url) => {
     try {
       const u = new URL(url, location.origin);
