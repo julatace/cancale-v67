@@ -125,7 +125,7 @@
   html:root:root:root:root:root:root body :is(.n-v3-pilule:is(.is-actif, [aria-pressed="true"]) .n-v3-pilule-n, .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[aria-checked="true"] .n-segmente-n) { color: var(--n-v3-sur-actif) !important; }
   html:root:root:root:root:root:root body .n-v3-pilules, html:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"] { gap: 8px !important; }
   html:root:root:root:root:root:root body .n-v3-pilule.n-v3-grand, html:root:root:root:root:root:root body .vrm-main:not([data-espace="autres"]) .n-bouton[data-n-variante="plein"] {
-    height: 54px !important; min-height: 54px !important; border: 0 !important; border-radius: 27px !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font: 600 16px/20px var(--n-police) !important; box-shadow: none !important; }
+    height: 54px !important; min-height: 54px !important; border: 0 !important; border-radius: 999px !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font: 600 16px/20px var(--n-police) !important; box-shadow: none !important; }
 }
 }
 
