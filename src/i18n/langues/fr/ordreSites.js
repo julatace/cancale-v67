@@ -10,4 +10,6 @@ export default {
   "ordreSites.sousAuto": "Selon tes ventes, sinon tes comptes",
   "ordreSites.automatiqueEtat": "Ordre automatique : {etat}",
   "ordreSites.monter": "Monter {site}",
+  "ordreSites.descendre": "Descendre {site}",
+  "ordreSites.sousMain": "Rangé à la main",
 };

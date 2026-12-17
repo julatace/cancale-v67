@@ -10,4 +10,6 @@ export default {
   "ordreSites.sousAuto": "Nach Verkäufen, sonst nach Konten",
   "ordreSites.automatiqueEtat": "Automatische Reihenfolge: {etat}",
   "ordreSites.monter": "{site} nach oben",
+  "ordreSites.descendre": "{site} nach unten",
+  "ordreSites.sousMain": "Von Hand sortiert",
 };

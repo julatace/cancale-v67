@@ -8,7 +8,8 @@
 //   A2 un ordre GARDÉ (eBay d'abord) est celui du premier rendu et n'en bouge pas ; le calcul frais est gardé pour la prochaine ouverture ;
 //   A3 un ordre choisi à la main (Vestiaire, eBay, Vinted, Leboncoin) gagne, et ne fait paraître aucun site sans compte ni vente ;
 //   A4 les cases ne changent jamais d'ordre pendant le chargement (observées de leur apparition à 8 s) ;
-//   O1 Réglages → « Ordre des sites » : « Automatique » allumé par défaut ; éteint ⇒ « Monter » écrit `vrm_ordre_sites`.
+//   O1 Réglages → « Ordre des sites » : « Automatique » allumé par défaut ; une poignée « ≡ » par rangée ; pas de « Monter » en
+//      tête ni de « Descendre » en bas ; éteint ⇒ « Monter » (clavier) écrit `vrm_ordre_sites` ; GLISSER la poignée range aussi.
 //  BANC_DIST=<dist d'origin/main> : rouge. SHOTS=<dossier> : les captures.
 // ═════════════════════════════════════════════════════════════════════════════
 const path = require('path'), fs = require('fs');
@@ -105,7 +106,18 @@ async function journee(nav, ICI, vue, init) {
         await o.pg.waitForTimeout(600);
         const b = await o.pg.evaluate(() => { let v = null; try { v = JSON.parse(localStorage.getItem('vrm_ordre_sites') || 'null'); } catch (_) {} const e = document.querySelector('[data-ordre-sites]'); return { etat: e && e.dataset.ordreSites, liste: e && e.dataset.ordreSitesListe, choix: v && v.ordre }; }).catch(() => null);
         J.dit(vue, 'O1 « Automatique » éteint, « Monter » range et écrit vrm_ordre_sites', b && b.etat === 'main' && dernier && b.choix && b.choix.indexOf(dernier) === 2 && b.liste === b.choix.join(','), JSON.stringify({ dernier, ...b }));
-        if (SHOTS) { const el = await o.pg.$('[data-ordre-sites]'); if (el) await el.screenshot({ path: path.join(SHOTS, `ordre-sites-main-${vue}.png`) }).catch(() => {}); }
+        const btn = await o.pg.evaluate(() => { const e = document.querySelector('[data-ordre-sites]'); const r = e ? [...e.querySelectorAll('[data-ordre-site]')] : []; return { poignees: e ? e.querySelectorAll('[data-ordre-poignee]').length : 0, monterTete: !!(r[0] && r[0].querySelector('[data-ordre-monter]')), descendreBas: !!(r[r.length - 1] && r[r.length - 1].querySelector('[data-ordre-descendre]')), monter: e ? e.querySelectorAll('[data-ordre-monter]').length : 0, descendre: e ? e.querySelectorAll('[data-ordre-descendre]').length : 0, nomme: e ? [...e.querySelectorAll('[data-ordre-monter],[data-ordre-descendre]')].every((b) => (b.getAttribute('aria-label') || '').length > 4) : false }; }).catch(() => null);
+        J.dit(vue, 'O1 une poignée par rangée ; pas de « Monter » en tête, pas de « Descendre » en bas ; boutons nommés', btn && btn.poignees === 4 && !btn.monterTete && !btn.descendreBas && btn.monter === 3 && btn.descendre === 3 && btn.nomme, JSON.stringify(btn));
+        // GLISSER : la poignée de la dernière rangée, tirée tout en haut.
+        const avantG = await o.pg.evaluate(() => (document.querySelector('[data-ordre-sites]') || { dataset: {} }).dataset.ordreSitesListe).catch(() => null);
+        const poignees = o.pg.locator('[data-ordre-sites] [data-ordre-poignee]');
+        const bb = await poignees.last().boundingBox().catch(() => null), bt = await poignees.first().boundingBox().catch(() => null);
+        if (bb && bt) { const x = bb.x + bb.width / 2; await o.pg.mouse.move(x, bb.y + bb.height / 2); await o.pg.mouse.down(); for (let k = 1; k <= 8; k++) await o.pg.mouse.move(x, bb.y + bb.height / 2 - (bb.y - bt.y) * k / 8 - (k === 8 ? 10 : 0)); await o.pg.mouse.up(); }
+        await o.pg.waitForTimeout(600);
+        const apresG = await o.pg.evaluate(() => { let v = null; try { v = JSON.parse(localStorage.getItem('vrm_ordre_sites') || 'null'); } catch (_) {} return { liste: (document.querySelector('[data-ordre-sites]') || { dataset: {} }).dataset.ordreSitesListe, choix: v && v.ordre }; }).catch(() => null);
+        const attendu = avantG ? [avantG.split(',').pop(), ...avantG.split(',').slice(0, -1)].join(',') : '';
+        J.dit(vue, 'O1 glisser la poignée de la dernière rangée en haut la met en tête et l’écrit', apresG && apresG.liste === attendu && apresG.choix && apresG.choix.join(',') === attendu, JSON.stringify({ avantG, attendu, ...apresG }));
+        if (SHOTS) { await o.pg.evaluate(() => { const e = document.querySelector('[data-ordre-sites]'); if (e) e.scrollIntoView({ block: 'center' }); }).catch(() => {}); await o.pg.screenshot({ path: path.join(SHOTS, `ordre-sites-main-${vue}.png`) }).catch(() => {}); }
         await o.ctx.close(); }
     }
   } finally { await nav.close().catch(() => {}); srv.close(); }

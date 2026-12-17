@@ -2134,20 +2134,41 @@ function OrdreSitesSetting() {
   const o = useOrdreSites();
   const main = o.source === 'choix';
   const liste = [...o.ordre, ...SITES_ACCUEIL.filter((s) => !o.ordre.includes(s))];
-  const monter = (i) => { if (i <= 0) return; const l = [...liste]; [l[i - 1], l[i]] = [l[i], l[i - 1]]; poserOrdreSites(l); };
+  // (17 déc., revue) Comme Réglages d'iOS : une poignée « ≡ » qu'on fait glisser. Déplacer une rangée éteint « Automatique ».
+  // Clavier et lecteur d'écran : « Monter » / « Descendre » derrière la poignée (cachés, visibles au focus) ; pas de « Monter »
+  // sur la première rangée, pas de « Descendre » sur la dernière.
+  const deplacer = (de, vers) => { if (vers < 0 || vers >= liste.length || vers === de) return; const l = [...liste]; const [x] = l.splice(de, 1); l.splice(vers, 0, x); poserOrdreSites(l); };
+  const [glisse, setGlisse] = useState(null);   // { de, y0, dy, h }
+  const cible = glisse ? Math.max(0, Math.min(liste.length - 1, glisse.de + Math.round(glisse.dy / glisse.h))) : -1;
+  const decal = (i) => {
+    if (!glisse) return 0;
+    if (i === glisse.de) return glisse.dy;
+    if (glisse.de < cible && i > glisse.de && i <= cible) return -glisse.h;
+    if (glisse.de > cible && i < glisse.de && i >= cible) return glisse.h;
+    return 0;
+  };
+  const debut = (i) => (e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} const r = e.currentTarget.closest('[data-ordre-site]'); setGlisse({ de: i, y0: e.clientY, dy: 0, h: (r && r.getBoundingClientRect().height) || 52 }); };
+  const bouge = (e) => { if (glisse) setGlisse({ ...glisse, dy: e.clientY - glisse.y0 }); };
+  const fin = () => { if (!glisse) return; const de = glisse.de, vers = cible; setGlisse(null); deplacer(de, vers); };
+  const nom = (s) => NOM_SITE_ORDRE[s];
   return (
     <div data-ordre-sites={main ? 'main' : 'auto'} data-ordre-sites-liste={liste.join(',')}>
       <div className="vrm-np-ligne" style={{borderTop:0}}>
-        <span className="vrm-np-lib">{tr('ordreSites.automatique')}<small>{tr(o.source === 'ventes' ? 'ordreSites.sousVentes' : o.source === 'relies' ? 'ordreSites.sousRelies' : 'ordreSites.sousAuto')}</small></span>
+        <span className="vrm-np-lib">{tr('ordreSites.automatique')}<small>{tr(main ? 'ordreSites.sousMain' : o.source === 'ventes' ? 'ordreSites.sousVentes' : o.source === 'relies' ? 'ordreSites.sousRelies' : 'ordreSites.sousAuto')}</small></span>
         <Interrupteur on={!main} onClick={() => poserOrdreSites(main ? null : liste)} label={tr('ordreSites.automatiqueEtat', { etat: tr(!main ? 'l13.np.active' : 'l13.np.desactive') })} data-ordre-sites-auto=""/>
       </div>
-      {liste.map((s, i) => (
-        <div key={s} className="vrm-np-ligne vrm-os-site" data-ordre-site={s} data-ordre-rang={i + 1}>
-          <span className="vrm-os-logo" aria-hidden="true"><LogoSiteOrdre site={s} taille={20}/></span>
-          <span className="vrm-np-lib">{NOM_SITE_ORDRE[s]}</span>
-          {main ? <button type="button" className="sb-rond vrm-ordre-monter" disabled={i === 0} aria-label={tr('ordreSites.monter', { site: NOM_SITE_ORDRE[s] })} data-ordre-monter={s} onClick={() => monter(i)}><Icon name="chevronHaut" size={18}/></button>
-            : <span className="vrm-ordre-rang" aria-hidden="true">{i + 1}</span>}
-        </div>))}
+      <div className="vrm-os-liste" data-ordre-glisse={glisse ? '1' : '0'}>
+        {liste.map((s, i) => (
+          <div key={s} className={'vrm-np-ligne vrm-os-site' + (glisse && glisse.de === i ? ' is-glisse' : '')} data-ordre-site={s} data-ordre-rang={i + 1} style={glisse ? { transform: `translateY(${decal(i)}px)` } : undefined}>
+            <span className="vrm-os-logo" aria-hidden="true"><LogoSiteOrdre site={s} taille={20}/></span>
+            <span className="vrm-np-lib">{nom(s)}</span>
+            {i > 0 ? <button type="button" className="sb-touche vrm-os-cle" aria-label={tr('ordreSites.monter', { site: nom(s) })} data-ordre-monter={s} onClick={() => deplacer(i, i - 1)}><Icon name="chevronHaut" size={16}/></button> : null}
+            {i < liste.length - 1 ? <button type="button" className="sb-touche vrm-os-cle" aria-label={tr('ordreSites.descendre', { site: nom(s) })} data-ordre-descendre={s} onClick={() => deplacer(i, i + 1)}><Icon name="chevronBas" size={16}/></button> : null}
+            <span className="vrm-os-poignee" aria-hidden="true" data-ordre-poignee={s} onPointerDown={debut(i)} onPointerMove={bouge} onPointerUp={fin} onPointerCancel={() => setGlisse(null)}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" focusable="false"><path d="M5 8h14M5 12h14M5 16h14"/></svg>
+            </span>
+          </div>))}
+      </div>
     </div>
   );
 }
