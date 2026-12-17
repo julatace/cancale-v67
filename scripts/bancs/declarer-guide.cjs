@@ -116,7 +116,7 @@ const lire = (pg) => pg.evaluate(() => {
     historique: g.querySelectorAll('[data-dg-hist]').length, question: !!q('[data-dg-question]'), rythmes: g.querySelectorAll('[data-dg-rythme]').length,
     encaisse: /encaiss/i.test(txt), superieur: /≥/.test(txt), interdites: interdites.slice(0, 4), pleins, deborde, pourquoi, cibles,
     // Rien de l'ancien parcours n'est montré en double sous le guide (une notion, une place).
-    doublons: ['[data-prevision-carte]', '[data-compta-chiffre="urssaf-mois"]', '[data-arg-v4-declarer]', '[data-urssaf-parcours]'].filter((s) => [...document.querySelectorAll(s)].some(vu)),
+    doublons: ['[data-prevision-carte]:not([data-dg])', '[data-compta-chiffre="urssaf-mois"]', '[data-arg-v4-declarer]', '[data-urssaf-parcours]:not([data-dg])'].filter((s) => [...document.querySelectorAll(s)].some(vu)),
   };
 });
 

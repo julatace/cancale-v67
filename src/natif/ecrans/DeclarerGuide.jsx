@@ -56,11 +56,11 @@ function Etape({ n, cle, titre, phrase, pourquoi = null, fait = false, children,
 function Question({ D }) {
   const q = D.question;
   return (
-    <div className="n-dg" data-dg={D.etat}>
+    <div className="n-dg" data-dg={D.etat} {...(D.racine || {})}>
       <Etape n={1} cle="question" titre={q.titre} phrase={q.phrase} pourquoi={q.pourquoi || null} attrs={{ 'data-dg-question': D.etat }}>
         {Array.isArray(q.choix) ? (
           <div className="n-dg-choix" role="group" aria-label={q.titre}>
-            {q.choix.map((c) => <button key={c.cle} type="button" className="sb-touche n-dg-touche n-dg-choix-b" onClick={c.onClick} data-dg-rythme={c.cle}>{c.libelle}</button>)}
+            {q.choix.map((c) => <button key={c.cle} type="button" className="sb-touche n-dg-touche n-dg-choix-b" onClick={c.onClick} data-dg-rythme={c.cle} data-prevision-rythme={c.cle}>{c.libelle}</button>)}
           </div>
         ) : q.geste ? <button type="button" className="sb-touche n-dg-touche n-dg-large" onClick={q.geste.onClick} data-dg-question-geste={D.etat}>{q.geste.libelle}</button> : null}
       </Etape>
@@ -94,7 +94,7 @@ export default function DeclarerGuide({ D, montant }) {
   let n = 0;
   const num = () => { n += 1; return n; };
   return (
-    <div className="n-dg" data-dg={D.etat} data-prevision-ca-v4={cts(D.ca)} data-arg-partiel={D.partiel ? '1' : undefined}>
+    <div className="n-dg" data-dg={D.etat} data-prevision-ca-v4={cts(D.ca)} data-arg-partiel={D.partiel ? '1' : undefined} {...(D.racine || {})}>
       {/* La période et sa date limite, une ligne. */}
       <header className="n-dg-periode" data-dg-periode={D.yms ? D.yms.join(',') : ''}>
         <p className="n-dg-periode-nom">{D.periodeTitre}</p>

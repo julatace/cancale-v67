@@ -23,7 +23,7 @@ const vide = () => { const d = fabriquerDemo(); return { accounts: d.accounts, r
       await pg.goto(`http://localhost:${P.PORT}${url}`, { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(6000);
       await pg.screenshot({ path: path.join(SHOTS, `${nom}-${W}.png`), fullPage: true });
       if (nom === 'declarer') {
-        const rangee = await pg.$('[data-arg-v4-plafond]'); if (rangee) { await rangee.click().catch(() => {}); await pg.waitForTimeout(3000); }
+        const rangee = (await pg.$('[data-dg-detail]')) || (await pg.$('[data-arg-v4-plafond]')); if (rangee) { await rangee.click().catch(() => {}); await pg.waitForTimeout(3000); }
         if (W < 600 && await pg.$('[data-arg-v4-dec-detail]')) { const vp = pg.viewportSize(); await pg.setViewportSize({ width: vp.width, height: 9000 }); await pg.waitForTimeout(1500);
           await pg.screenshot({ path: path.join(SHOTS, `feuille-declaration-${W}.png`) }); await pg.setViewportSize(vp); await pg.waitForTimeout(800); }
         const ok = await pg.evaluate(() => { const d = [...document.querySelectorAll('details#compta-dac7')].find((x) => x.offsetParent !== null || !x.closest('[hidden]')); if (!d) return false; d.open = true; d.scrollIntoView({ block: 'start' }); return true; });
