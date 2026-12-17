@@ -231,11 +231,12 @@ function VuSurVinted({ v }) {
   const avis = o.avis == null ? '—' : o.avisTotal != null && o.avisTotal > o.avis ? tr('sante.vu.sur', { n: nombre(o.avis), total: nombre(o.avisTotal) }) : nombre(o.avis);
   // « 120 sur 340, la suite plus tard » : la suite se lit dans le budget, page par page (décision de Julien, 17 déc.).
   const abonnes = o.abonnes == null ? '—' : o.abonnesLus != null && o.abonnesLus < o.abonnes ? tr('sante.vu.sur', { n: nombre(o.abonnesLus), total: nombre(o.abonnes) }) : nombre(o.abonnes);
-  const lignes = [['avis', avis, o.avis], ['laisses', n(o.laisses), o.laisses], ['abonnes', abonnes, o.abonnes], ['favoris', n(o.favoris), o.favoris], ['membres', n(o.membres), o.membres], ['restrictions', n(o.restrictions), o.restrictions], ['badges', n(o.badges), o.badges]];
+  const suiteAvis = o.avis != null && o.avisTotal != null && o.avisTotal > o.avis, suiteAb = o.abonnes != null && o.abonnesLus != null && o.abonnesLus < o.abonnes;
+  const lignes = [['avis', avis, o.avis, suiteAvis], ['laisses', n(o.laisses), o.laisses], ['abonnes', abonnes, o.abonnes, suiteAb], ['favoris', n(o.favoris), o.favoris], ['membres', n(o.membres), o.membres], ['restrictions', n(o.restrictions), o.restrictions], ['badges', n(o.badges), o.badges]];
   return (
     <div className="n-arg-sc-vu" data-sc-vu="">
       <Rangee titre={tr('sante.vu.titre')} sousTitre={tr('sante.vu.pourquoi')} attrs={{ 'data-sc-vu-tete': '' }}/>
-      {lignes.map(([k, texte, brut]) => <Rangee key={k} titre={tr('sante.vu.' + k)} valeur={texte} attrs={{ 'data-sc-vu-k': k, 'data-sc-vu-valeur': brut == null ? '' : String(brut) }}/>)}
+      {lignes.map(([k, texte, brut, suite]) => <Rangee key={k} titre={tr('sante.vu.' + k)} valeur={texte} sousTitre={suite ? tr('sante.vu.suite') : ''} attrs={{ 'data-sc-vu-k': k, 'data-sc-vu-valeur': brut == null ? '' : String(brut), 'data-sc-vu-suite': suite ? '1' : '0' }}/>)}
     </div>
   );
 }
