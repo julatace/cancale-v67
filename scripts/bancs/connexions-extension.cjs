@@ -142,7 +142,7 @@ const TECHNIQUES = /\b(select=|ext_appareil|actions_compte|harvest_|undefined|nu
       dit(e.etat === '4' && ids.length === 4 && new Set(ids).size === 4, 'chaque navigateur listé une fois (4 vivants)', JSON.stringify(ids));
       dit(e.anciens === 1 && !ids.includes('e'.repeat(16)), 'la vieille installation (9 j) est rangée à part', e.anciens);
       dit(g('a').version === 'a-jour' && g('a').sante === 'ok' && !g('a').probleme, 'Chrome à jour : « À jour », santé ok, aucun problème inventé', JSON.stringify(g('a')));
-      dit(g('b').version === 'ancienne' && g('b').ver === '5.418.0' && g('b').installer === ATTENDUE && g('b').geste === 'mettre-a-jour' && g('b').texte.includes(ATTENDUE), `l’ancienne nommée : 5.418 → ${ATTENDUE}, bouton « Mettre à jour »`, JSON.stringify(g('b')));
+      dit(g('b').version === 'ancienne' && g('b').ver === '5.418.0' && g('b').installer === ATTENDUE && g('b').geste === 'mettre-a-jour' && !g('b').texte.includes(ATTENDUE) && !g('b').texte.includes('5.418'), `l’ancienne nommée par ses data-* (5.418 → ${ATTENDUE}), « À mettre à jour » à l’œil sans numéro brut (17 déc., sites-suite), bouton « Mettre à jour »`, JSON.stringify(g('b')));
       dit(g('b').sante === 'trop-ancienne', 'avant 5.448 : santé « trop ancienne pour le dire », jamais ok', g('b').sante);
       dit(g('c').vu === 'absent' && /Pas vu depuis/.test(g('c').texte) && g('c').probleme === 'envoi-reseau', 'Orion : « Pas vu depuis 2 j », envoi raté dit', JSON.stringify(g('c')));
       dit(g('d').version === 'passu' && g('d').sante !== 'ok' && !/À jour/.test(g('d').texte) && !/\b0\b/.test(g('d').texte.replace(/\d+ min/, '')), 'champs manquants : « — », jamais « À jour » ni ok ni 0', JSON.stringify(g('d')));

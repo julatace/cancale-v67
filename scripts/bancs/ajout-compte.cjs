@@ -3,7 +3,7 @@
 //  BANC « AJOUTER UN COMPTE » (2 déc., lot ajout-compte) — la vraie app rendue, des données INVENTÉES
 //  Le vrai `dist/` servi par le monde du banc (_e2e-monde.cjs), une session posée, l'extension SIMULÉE par le pont de
 //  bridge.js (comme brancher-vrm). À 390 tactile et 1512, clair et sombre :
-//    · « Mes comptes » sans aucun compte : l'état vide illustré, le bouton plein « Ajouter un compte » ;
+//    · « Mes comptes » sans aucun compte : l'état vide illustré, un « Ajouter un compte » par site (17 déc.) ;
 //    · l'ajout : plateforme (4 logos) → le lien collé → l'identifiant montré → « Ajouter » ⇒ la rangée « Pas encore
 //      connecté » TOUT DE SUITE, comptée dans « Tous », rangée côté serveur à SON nom (ligne `vrm_comptes_ajoutes`) ;
 //    · la feuille « Le connecter » (l'animation en 3 temps joue) ;
@@ -82,7 +82,7 @@ const lire = (pg) => pg.evaluate(() => {
   const cibles = racine ? [...racine.querySelectorAll('button, a[href], summary, [role="button"]')].filter(vis).map((x) => { const b = x.getBoundingClientRect(); return { h: Math.round(b.height), t: (x.innerText || x.getAttribute('aria-label') || '').trim().slice(0, 30) }; }) : [];
   return g ? { tous: g.getAttribute('data-aj-tous'), co: g.getAttribute('data-aj-connectes'), att: g.getAttribute('data-aj-attente'), av: g.getAttribute('data-aj-averifier'),
     rangs: [...g.querySelectorAll('[data-aj-cle]')].map((x) => [x.getAttribute('data-aj-cle'), x.getAttribute('data-aj-statut'), x.getAttribute('data-aj-fete')]),
-    vide: !!g.querySelector('[data-aj-vide]'), plein: document.querySelectorAll('[data-aj-ajouter]').length, mdp: document.querySelectorAll('input[type="password"]').length,
+    vide: !!g.querySelector('[data-aj-vide]'), plein: document.querySelectorAll('[data-aj-ajouter]').length, sitesAjout: [...document.querySelectorAll('[data-aj-ajouter]')].map((x) => x.getAttribute('data-aj-ajouter')), mdp: document.querySelectorAll('input[type="password"]').length,
     deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44) } : null;
 }).catch(() => null);
 const attendreQue = async (pg, bon, ms = 40000) => { const t0 = Date.now(); let e = null; while (Date.now() - t0 < ms) { e = await lire(pg); if (e && bon(e)) return e; await attendre(250); } return e; };
@@ -93,10 +93,9 @@ const lignes = () => (M.st.tables.app_data || []).filter((r) => r.id === 'vrm_co
 
 // Le parcours d'ajout (appelé par chaque passe et par la vidéo). `lent` : pour la vidéo, on laisse jouer les animations.
 async function ajouter(pg, { lien, lent = false, nom = '' }) {
-  await toucher(pg, '[data-aj-ajouter]');
-  await pg.waitForSelector('[data-aj-feuille="site"] [data-aj-site="vinted"]', { timeout: 10000 }).catch(() => {});
+  // (17 déc., sites-suite) « Ajouter un compte » du groupe Vinted : la feuille s'ouvre DÉJÀ sur Vinted (plus de choix du site à faire).
+  await toucher(pg, '[data-aj-ajouter="vinted"]');
   await attendre(lent ? 900 : 350); if (nom) await photo(pg, nom + '-plateforme', false);
-  await toucher(pg, '[data-aj-site="vinted"]');
   await pg.waitForSelector('[data-aj-feuille="lien"] [data-aj-champ]', { timeout: 10000 }).catch(() => {});
   if (lent) await attendre(6200);
   const champ = pg.locator('[data-aj-champ]').first();
@@ -125,7 +124,7 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
       await pg.goto('https://vrm.center/?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
       let e = await attendreQue(pg, (x) => x.vide);
       await attendre(500); await photo(pg, `ajout-vide-${passe}`);
-      dit(!!e && e.vide && e.tous === '0' && e.plein === 1, `${passe} : aucun compte ⇒ l’état vide illustré et UN bouton plein « Ajouter un compte »`, JSON.stringify(e));
+      dit(!!e && e.vide && e.tous === '0' && e.plein >= 1 && e.plein === new Set(e.sitesAjout).size && e.sitesAjout.includes('vinted'), `${passe} : aucun compte ⇒ l’état vide illustré et UN « Ajouter un compte » par site`, JSON.stringify(e));
       await ctx.close();
 
       // 2. Deux comptes vus ; l'ajout d'un troisième par son lien.
@@ -211,7 +210,7 @@ async function ajouter(pg, { lien, lent = false, nom = '' }) {
     let ctx = await contexte(nav, { mobile: true, sombre: false, reduit: true }); let pg = await ctx.newPage();
     await pg.goto('https://vrm.center/?tab=vintedaccounts', { waitUntil: 'domcontentloaded' });
     await attendreQue(pg, (x) => x.tous === '2');
-    await toucher(pg, '[data-aj-ajouter]'); await toucher(pg, '[data-aj-site="vinted"]');
+    await toucher(pg, '[data-aj-ajouter="vinted"]');
     await pg.waitForSelector('[data-aj-champ]', { timeout: 8000 }).catch(() => {});
     await attendre(500); await photo(pg, 'ajout-reduit-lien-390', false);
     const red = await pg.evaluate(() => ({ joue: getComputedStyle(document.querySelector('.n-aj-anim-joue')).display, fixes: getComputedStyle(document.querySelector('.n-aj-anim-fixes')).display,

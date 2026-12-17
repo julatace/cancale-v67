@@ -1,12 +1,12 @@
 // de · Die Seite „Erweiterung“ (19. Nov., Wunsch H): ein Satz + ein Handgriff pro Zustand, keine Fachwörter.
 export default {
   "ext.titre": "Erweiterung",
-  "nav.extension": "VRM verbinden",
+  "nav.extension": "Erweiterung",
   "ext.plus.libelle": "Erweiterung und Konten",
   "ext.groupe.navigateur": "Dieser Browser",
   "ext.groupe.autres": "Deine anderen Browser",
   "ext.groupe.peut": "Was VRM jetzt tun kann",
-  "ext.groupe.premier": "VRM verbinden, Schritt für Schritt",
+  "ext.groupe.premier": "Die Erweiterung, Schritt für Schritt",
   "ext.groupe.site": "{site}",
   "ext.pourquoi": "Warum?",
   "ext.peut.n": { "one": "{n} von {total} Aktionen", "other": "{n} von {total} Aktionen" },

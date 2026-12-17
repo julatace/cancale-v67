@@ -1,7 +1,7 @@
 // en · Extension connections (24 Nov.)
 export default {
-  "cnx.titre": "Extension connections",
-  "cnx.reglages.lib": "Extension connections",
+  "cnx.titre": "Browsers",
+  "cnx.reglages.lib": "Browsers",
   "cnx.reglages.desc": "Each browser, each account, and what to do.",
   "cnx.groupe.navigateurs": "Your browsers",
   "cnx.groupe.comptes": "Your seller accounts",
@@ -23,7 +23,7 @@ export default {
   "cnx.vrm.aucun": "not linked to VRM",
   "cnx.version.aJour": "Up to date",
   "cnx.version.fleche": "{ver} → {installer}",
-  "cnx.version.ancienne": "Old version {ver}: install {installer}",
+  "cnx.version.ancienne": "Old version: update the extension",
   "cnx.lit.vinted": "Vinted: {comptes}",
   "cnx.lit.site": "{site} read {age}",
   "cnx.lit.rien": "No account read",
@@ -57,7 +57,7 @@ export default {
   "cnx.jauge": "{n}/{max}",
   "cnx.jauge.heure": "this hour",
   "cnx.prudence": "careful mode 24 h",
-  "cnx.alerte.version": "Old extension {ver}: install {installer}",
+  "cnx.alerte.version": "Extension needs an update",
   "cnx.journee.maj": "Update the extension",
   "cnx.journee.majPourquoi": "Your version: {ver}. The latest: {installer}. An old extension can’t do everything.",
   "cnx.alerte.relu": "{compte} not read since {age}",
@@ -66,5 +66,11 @@ export default {
   "cnx.pourquoi.lignes": "Each VRM extension publishes its state a few minutes after each visit. A browser “not seen” is closed, off, or linked to another VRM account.",
   "cnx.pourquoi.jauge": "The 50 actions per hour limit belongs to the account, all browsers added up: it shows on the account, not on a browser.",
   "cnx.pourquoi.anciens": "Each new install gets its own number. Those not seen for 3 days are kept apart: nothing is deleted.",
-  "cnx.pourquoi.sante": "The last stop and each site's health are only reported from extension {v}. Before that, VRM doesn't know: it shows nothing rather than “ok”."
+  "cnx.pourquoi.sante": "The last stop and each site's health are only reported from extension {v}. Before that, VRM doesn't know: it shows nothing rather than “ok”.",
+  "cnx.version.aMettre": "Update needed",
+  "cnx.version.ancienneMot": "Old",
+  "cnx.ici.titre": "This browser",
+  "cnx.ici.bientot": "The extension is here. It will show up in VRM within a few minutes.",
+  "cnx.ici.relier": "The extension is here. Link it to your VRM account.",
+  "cnx.lecture.pourquoi": "A padlock: VRM reads this account without acting for it. To act, open this account on the site, in a browser where the extension is up to date and linked to VRM."
 };

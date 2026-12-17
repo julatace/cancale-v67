@@ -216,3 +216,15 @@
 :root:root body [data-ecran-adistance] .n-groupe[data-v4-comptes] .n-interrupteur:checked { background: var(--n-v3-actif) !important; }
 :root:root body [data-ecran-adistance] .n-groupe[data-v4-comptes] .n-interrupteur:checked::after { transform: translate3d(20px, 0, 0) !important; background: var(--n-v3-fond) !important; }
 }
+
+/* (17 déc., sites-suite) « Dans les totaux » : le mot de la colonne des interrupteurs, une fois, dans l'en-tête du premier groupe de Mes comptes. */
+.mc-col-totaux { display: block; font-size: 12px; line-height: 16px; color: var(--n-v3-gris, var(--n-encre-2)); white-space: nowrap; }
+
+/* (17 déc., sites-suite — relecture à 1512) Le grand titre posé par la page à l'ordinateur collait au premier groupe : la même marge dessous
+   qu'au téléphone (16 px) ; son texte est déjà aligné sur la colonne de la liste. Mes comptes (les espaces de site : src/mesSites/mes-sites.css). */
+@layer vrm-v3 {
+  :root:root body .vrm-main [data-ecran-comptes="liste"] [data-n-titre-ordi] { margin-bottom: 16px !important; }
+  /* « Dans les totaux » sur la ligne du titre du groupe, au bout, au-dessus de la colonne des interrupteurs (il ne tombe jamais sur la carte). */
+  :root:root body .vrm-main [data-ecran-comptes="liste"] [data-mc-site] > .n-groupe-tete { display: flex !important; flex-direction: row !important; align-items: baseline !important; justify-content: space-between !important; gap: 12px !important; }
+  :root:root body .vrm-main [data-ecran-comptes="liste"] [data-mc-site] > .n-groupe-tete > .n-groupe-action { position: static !important; margin: 0 !important; padding: 0 16px 0 0 !important; flex: none !important; }
+}

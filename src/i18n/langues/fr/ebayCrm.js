@@ -124,7 +124,7 @@ export default {
   "crm.litiges.pied": "L’échéance la plus proche d’abord. Chaque geste part sur ton toucher, après confirmation.",
   "crm.litiges.vide": "Aucun retour ni litige.",
   "crm.litiges.manque": "Pas lu : {quoi}. Ce n’est pas « aucun ».",
-  "crm.litiges.scope": "Pour lire les litiges de paiement, reconnecte ton compte eBay (Paramètres → Plateformes → Comptes eBay).",
+  "crm.litiges.scope": "Pour lire les litiges de paiement, reconnecte ton compte eBay (Paramètres → Mes sites → Comptes eBay).",
   "crm.litiges.avant": "Répondre avant le {date}",
   "crm.litiges.sansDate": "Échéance non lue",
   "crm.litiges.clos": "Clos",

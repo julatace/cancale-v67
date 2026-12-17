@@ -49,5 +49,15 @@ export default {
     "other": "Aún sin vincular"
   },
   "ms.vide.phrase": "{site} no está vinculado",
-  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay"
+  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay",
+  "ms.esp.comptes": "{premier} +{n}",
+  "ms.esp.case.enligne": "En línea",
+  "ms.esp.case.aposter": "Por enviar",
+  "ms.esp.case.ventes": "Ventas del mes",
+  "ms.esp.case.messages": "Mensajes",
+  "mc.totaux": "En los totales",
+  "mc.totaux.aria": "En los totales: {nom}",
+  "mc.totaux.pourquoi": "«En los totales»: esta cuenta cuenta en tus cifras. Apagada, sigue aquí, fuera de los totales.",
+  "mc.ebay": "Leída por la conexión de eBay",
+  "mc.compteSite": "Cuenta {site} {n}"
 };

@@ -201,7 +201,7 @@ export default {
   "stock.importerMesAnnonces2": "Meine Online-Anzeigen importieren",
   "stock.chargeAnnoncesLigne": "Lade deine Online-Anzeigen, gib jeder ihre Nummer, dann „Verknüpfen“.",
   "stock.titreContientDeja": "Enthält der Titel schon „nXX“, ist die Nummer vorausgefüllt (du kannst sie korrigieren).",
-  "stock.aucunCompteVinted": "Kein Vinted-Konto verknüpft.",
+  "stock.aucunCompteVinted": "Kein Vinted-Konto.",
   "stock.chargerAnnonces": "Anzeigen laden",
   "stock.aucuneAnnonceLigne3": "Keine Online-Anzeige in diesem Konto.",
   "stock.associee": "✓ Verknüpft",

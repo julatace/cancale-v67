@@ -41,9 +41,9 @@ export default {
   "ebt.panne.abonnement": "Ton abonnement VRM n’est plus actif.",
   "ebt.panne.abonnement.geste": "Réactive-le dans Paramètres → Mon compte → Abonnement.",
   "ebt.panne.not-connected": "Aucun compte eBay relié.",
-  "ebt.panne.not-connected.geste": "Relie ton compte dans Paramètres → Plateformes → Comptes eBay.",
+  "ebt.panne.not-connected.geste": "Relie ton compte dans Paramètres → Mes sites → Comptes eBay.",
   "ebt.panne.reconnecter": "eBay a refusé la connexion de ce compte.",
-  "ebt.panne.reconnecter.geste": "Reconnecte-le dans Paramètres → Plateformes → Comptes eBay.",
+  "ebt.panne.reconnecter.geste": "Reconnecte-le dans Paramètres → Mes sites → Comptes eBay.",
 
   "ebt.afaire.expedier": { "one": "{n} colis à expédier", "other": "{n} colis à expédier" },
   "ebt.afaire.expedier.geste": "L’étiquette prépayée est dans eBay (payée par l’acheteur).",

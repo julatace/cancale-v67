@@ -201,7 +201,7 @@ export default {
   "stock.importerMesAnnonces2": "Importa i miei annunci online",
   "stock.chargeAnnoncesLigne": "Carica gli annunci online, dai a ciascuno il suo numero, poi «Associa».",
   "stock.titreContientDeja": "Se il titolo contiene già «nXX», il numero è precompilato (puoi correggerlo).",
-  "stock.aucunCompteVinted": "Nessun account Vinted collegato.",
+  "stock.aucunCompteVinted": "Nessun account Vinted.",
   "stock.chargerAnnonces": "Carica annunci",
   "stock.aucuneAnnonceLigne3": "Nessun annuncio online su questo account.",
   "stock.associee": "✓ Associato",

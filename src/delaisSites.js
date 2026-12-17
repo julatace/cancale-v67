@@ -19,7 +19,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { delaisPar, tauxVenteMois } from './statsVentes.js';
 import { classerSansConclureTropVite, SEUIL_CONCLUSION } from './vendrePlus.js';
-import { bilanEnLigneLbc } from './enLigneLbc.js';
+import { bilanEnLigneLbc, lectureCompleteLbc } from './enLigneLbc.js';
 import { dateEnLigneVc } from './dateMiseVc.js';
 
 export const SITES_PARITE = Object.freeze(['Leboncoin', 'Vestiaire']);
@@ -71,7 +71,10 @@ export function enLigneAutres({ lbc = null, vc = null, maintenant = Date.now() }
   let nLbc = null, nVc = null;
   if (lbc && objet(lbc.items) && typeof lbc.enVente === 'function') {
     const b = bilanEnLigneLbc(lbc.items, { enVente: lbc.enVente, lectures: lbc.lectures || null, maintenant });
-    nLbc = b.aConfirmer.length ? null : b.enLigne.length;
+    // (17 déc., sites-suite — §5 « rien lu ≠ rien ») Aucune annonce ET aucune lecture COMPLÈTE de « Mes annonces » d'aucun compte :
+    // la liste n'a jamais été lue (ligne absente = `items` vide) ⇒ pas su, jamais « 0 en ligne ».
+    const lues = Object.keys(lbc.lectures && typeof lbc.lectures === 'object' ? lbc.lectures : {}).some((k) => lectureCompleteLbc(lbc.lectures, k));
+    nLbc = b.aConfirmer.length || (!b.enLigne.length && !b.sorties.length && !lues) ? null : b.enLigne.length;
   }
   if (vc && vc.lst && objet(vc.lst.items) && typeof vc.etat === 'function') {
     const lu = msIso(vc.lst.capturedAt);

@@ -28,3 +28,18 @@
   /* À l'ordinateur le grand titre est plus près du haut : 24 px d'air sous lui avant le premier groupe (comme au téléphone). */
   @media (min-width: 700px) { :root:root body .vrm-main [data-ms-groupe="siens"] { margin-top: 24px !important; } }
 }
+
+/* (17 déc., sites-suite) L'espace Leboncoin / Vestiaire : l'en-tête et les quatre cases ont la gouttière de la liste des gestes
+   (22 px au téléphone, 16 px à l'ordinateur — celle de .n-v3-liste), rien ne touche le bord de l'écran. */
+@layer vrm-v3 {
+  :root:root body .vrm-main [data-esp-riche] > [data-esp-tete].n-groupe, :root:root body .vrm-main [data-esp-riche] > .n-v4-duo[data-esp-cases] { margin: 0 16px 20px !important; }
+  :root:root body .vrm-main [data-esp-riche] > [data-esp-tete].n-groupe > .n-groupe-carte { margin: 0 !important; }
+  @media (max-width: 759px) {
+    :root:root body .vrm-main [data-esp-riche] > [data-esp-tete].n-groupe, :root:root body .vrm-main [data-esp-riche] > .n-v4-duo[data-esp-cases] { margin: 0 22px 20px !important; }
+  }
+}
+
+/* (17 déc., sites-suite — relecture à 1512) Le titre de l'espace, posé par la page à l'ordinateur : 16 px dessous (son texte est déjà sur la colonne). */
+@layer vrm-v3 {
+  :root:root body .vrm-main [data-esp-riche] [data-n-titre-ordi] { margin-bottom: 16px !important; }
+}

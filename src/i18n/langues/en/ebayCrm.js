@@ -124,7 +124,7 @@ export default {
   "crm.litiges.pied": "Nearest deadline first. Each action goes out on your tap, after confirmation.",
   "crm.litiges.vide": "No returns or cases.",
   "crm.litiges.manque": "Not read: {quoi}. That doesn’t mean “none”.",
-  "crm.litiges.scope": "To read payment disputes, reconnect your eBay account (Settings → Platforms → eBay accounts).",
+  "crm.litiges.scope": "To read payment disputes, reconnect your eBay account (Settings → My sites → eBay accounts).",
   "crm.litiges.avant": "Respond by {date}",
   "crm.litiges.sansDate": "Deadline not read",
   "crm.litiges.clos": "Closed",

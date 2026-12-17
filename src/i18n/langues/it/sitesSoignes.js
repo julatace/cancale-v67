@@ -54,7 +54,7 @@ export default {
   "ss.manque.ouvrir": "Apri {site}",
   "ss.manque.note": "Niente letto non vuol dire niente: VRM aspetta la prima lettura.",
   "ss.manque.relierEbay": "Collega il mio account eBay",
-  "ss.manque.ebay.note": "Più account eBay? Collega il primo, poi gli altri da Impostazioni › Piattaforme › Account eBay.",
+  "ss.manque.ebay.note": "Più account eBay? Collega il primo, poi gli altri da Impostazioni › I miei siti › Account eBay.",
   "ss.msg.jamais.titre": "I tuoi messaggi {site} arrivano qui",
   "ss.msg.lbc.etape.1": "Apri la messaggistica su leboncoin.fr, nel browser dove è installata l’estensione.",
   "ss.msg.vc.etape.1": "Apri la messaggistica di Vestiaire Collective, nel browser dove è installata l’estensione.",

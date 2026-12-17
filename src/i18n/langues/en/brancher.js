@@ -1,6 +1,6 @@
 // en · « Brancher VRM » : un seul parcours, un seul état (1er déc., lot brancher-vrm) — src/brancher/
 export default {
-  "br.titre": "Connect VRM",
+  "br.titre": "Extension",
   "br.details": "Details",
   "br.e.pret": "Ready",
   "br.pas.installer": "Extension",

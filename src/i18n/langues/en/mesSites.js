@@ -49,5 +49,15 @@ export default {
     "other": "Not linked yet"
   },
   "ms.vide.phrase": "{site} is not linked",
-  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay"
+  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay",
+  "ms.esp.comptes": "{premier} +{n}",
+  "ms.esp.case.enligne": "Live",
+  "ms.esp.case.aposter": "To ship",
+  "ms.esp.case.ventes": "Sales this month",
+  "ms.esp.case.messages": "Messages",
+  "mc.totaux": "In totals",
+  "mc.totaux.aria": "In totals: {nom}",
+  "mc.totaux.pourquoi": "“In totals”: this account counts in your figures. Off, it stays here, outside the totals.",
+  "mc.ebay": "Read through the eBay connection",
+  "mc.compteSite": "{site} account {n}"
 };

@@ -165,10 +165,11 @@ export function AnimConnecter({ site = 'vinted', nom = '' }) {
 }
 
 // ── LA FEUILLE D'AJOUT ─────────────────────────────────────────────────────
-export function FeuilleAjout({ ouverte, onFermer, onAjouter }) {
+// (17 déc., sites-suite) `siteInitial` : ouverte depuis le groupe d'UN site de Mes comptes, la feuille part de ce site (« changer » reste là).
+export function FeuilleAjout({ ouverte, onFermer, onAjouter, siteInitial = '' }) {
   const [site, setSite] = React.useState('');
   const [texte, setTexte] = React.useState('');
-  React.useEffect(() => { if (!ouverte) { setSite(''); setTexte(''); } }, [ouverte]);
+  React.useEffect(() => { if (!ouverte) { setSite(''); setTexte(''); } else if (siteInitial && SITES_AJOUT.includes(siteInitial)) setSite(siteInitial); }, [ouverte, siteInitial]);
   const s = site ? lireSaisieCompte(site, texte) : null;
   const montrer = s && (s.ok || (s.raison !== 'vide' && texte.trim().length > 2));
   return (

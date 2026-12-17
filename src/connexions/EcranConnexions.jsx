@@ -16,7 +16,8 @@ import { vueConnexions, requeteConnexions, SANTE_DEPUIS } from './connexions.js'
 import { lireLignesActions } from '../JaugeActions.jsx';
 import { jaugeDuCompte } from '../jaugeActions.js';
 import { installerExtensionIci } from '../navigateurExtension.js';
-import { nomCompteLie } from '../comptesLies.js';
+import { aPseudoLu } from '../comptesLies.js';
+import { rangsSansPseudo } from '../aDistance/comptesParSite.js';
 import { Icon, AUTH, EXT_ATTENDUE, EXT_CAPACITES, lireTout, lireCapturesDetail, useComptesAutresSites, faitsExtensionApp, useSansSouris } from '../App.jsx';
 import './connexions.css';
 
@@ -72,8 +73,11 @@ export function calculerVue(f, { comptesVinted, ecarte = () => false, ici = '', 
   const liste = Array.isArray(comptesVinted) ? comptesVinted.filter((a) => a && a.vinted_user_id != null && !ecarte(String(a.vinted_user_id))) : [];
   const vinted = liste.map((a) => ({ id: String(a.vinted_user_id), nom: String(a.login || a.label || '') }));
   const s = f.sites || {};
-  const lbc = Array.isArray(s.leboncoin) ? s.leboncoin.map((c) => ({ id: c.id, nom: nomCompteLie(c), lu: c.lu })) : [];
-  const vc = Array.isArray(s.vestiaire) ? s.vestiaire.map((c) => ({ id: c.id, nom: nomCompteLie(c), lu: c.lu })) : [];
+  // (17 déc., sites-suite) Le nom à l'écran : le pseudo lu, sinon « Compte Leboncoin 1 » (rang stable) — jamais un identifiant brut.
+  const nomsDe = (site, l) => { const r = rangsSansPseudo(l.map((c) => ({ site, id: c.id, nom: c.nom })), aPseudoLu);
+    return l.map((c) => ({ id: c.id, nom: aPseudoLu(c.nom) ? String(c.nom).trim() : tr('mc.compteSite', { site: NOMS_SITES[site], n: r.get(site + ':' + c.id) || 1 }), lu: c.lu })); };
+  const lbc = Array.isArray(s.leboncoin) ? nomsDe('leboncoin', s.leboncoin) : [];
+  const vc = Array.isArray(s.vestiaire) ? nomsDe('vestiaire', s.vestiaire) : [];
   const jauges = {};
   for (const c of vinted) jauges[c.id] = f.actions === undefined ? undefined : jaugeDuCompte(f.actions, c.id, maintenant);
   return vueConnexions({ rows: f.rows, attendue: EXT_ATTENDUE, maintenant, ici, depuis: (EXT_CAPACITES && EXT_CAPACITES.santesites) || SANTE_DEPUIS,
@@ -95,7 +99,9 @@ function RangeeNavigateur({ n, maintenant, iciVrm, homonyme = false }) {
   const nom = nomNavigateur(n) + (homonyme ? ' #' + n.court : '') + (n.ici ? ' · ' + tr('cnx.ici') : '');
   const vu = n.vu === 'passu' ? tr('cnx.vu.passu') : n.vu === 'direct' ? tr('cnx.vu.direct') : n.vu === 'absent' ? tr('cnx.vu.absent', { age: ilYa(n.atMs, maintenant) }) : tr('cnx.vu.recent', { age: ilYa(n.atMs, maintenant) });
   const v = n.version;
-  const valeur = v.etat === 'a-jour' ? tr('cnx.version.aJour') : v.etat === 'ancienne' ? tr('cnx.version.fleche', { ver: v.ver, installer: v.installer || '—' }) : '—';
+  // (17 déc., sites-suite — audit : des numéros de version bruts « 5.375.0 → 5.647.0 ») Des MOTS : « À jour » · « À mettre à jour » ;
+  // les deux numéros restent lisibles au survol et dans « Pourquoi ? » d'Aujourd'hui (cnx.journee.majPourquoi).
+  const valeur = v.etat === 'a-jour' ? tr('cnx.version.aJour') : v.etat === 'ancienne' ? tr('cnx.version.aMettre') : '—';
   // Ce qu'il lit : Vinted par compte, Leboncoin / Vestiaire par le dernier envoi réussi.
   const lit = [];
   const cv = n.sites.vinted.comptes;
@@ -108,7 +114,7 @@ function RangeeNavigateur({ n, maintenant, iciVrm, homonyme = false }) {
   // La santé par site (5.448) : « — » et la raison quand l'installation est trop ancienne pour la dire.
   const sante = n.sante === undefined ? 'trop-ancienne' : n.sante === null ? 'pas-dit' : n.sante.every((s) => s.k === 'ok') ? 'ok' : 'probleme';
   return (
-    <Rangee titre={nom} sousTitre={[vu, lienVrm ? tr('cnx.vrm.' + lienVrm) : ''].filter(Boolean).join(' · ')} valeur={valeur} valeurForte={v.etat === 'ancienne'}
+    <Rangee titre={nom} sousTitre={[vu, lienVrm ? tr('cnx.vrm.' + lienVrm) : ''].filter(Boolean).join(' · ')} valeur={<span title={v.etat === 'ancienne' ? tr('cnx.version.fleche', { ver: v.ver, installer: v.installer || '—' }) : undefined}>{valeur}</span>} valeurForte={v.etat === 'ancienne'}
       icone={<Icon name={n.sys === 'iphone' || n.sys === 'android' || n.sys === 'ipad' ? 'device' : 'ecrans'} size={22}/>}
       note={lit.length ? lit.map((t, i) => <React.Fragment key={'lit-' + t}>{i ? ' · ' : ''}<span>{t}</span></React.Fragment>) : tr('cnx.lit.rien')}
       pied={p ? (
@@ -138,7 +144,7 @@ function RangeeCompte({ c, maintenant }) {
   const phrase = arret ? tr('cnx.compte.' + arret) : c.relu === 'vieux' ? tr('cnx.compte.vieux') : '';
   const prudence = c.jauge && c.jauge.prudence ? tr('cnx.prudence') : '';
   return (
-    <Rangee titre={<>{c.nom || '—'} <BadgeLectureSeule site={c.site} compte={c.id}/></>} sousTitre={[NOMS_SITES[c.site], relu].filter(Boolean).join(' · ')} note={par}
+    <Rangee titre={<>{c.nom || '—'} <BadgeLectureSeule forme="icone" site={c.site} compte={c.id}/></>} sousTitre={[NOMS_SITES[c.site], relu].filter(Boolean).join(' · ')} note={par}
       valeur={c.site === 'vinted' ? texteJauge(c.jauge) : null} detailValeur={c.site === 'vinted' && c.jauge ? (prudence || tr('cnx.jauge.heure')) : ''}
       pied={phrase ? (
         <div className="cnx-probleme" data-cnx-compte-probleme={arret || 'vieux'}>
@@ -158,10 +164,11 @@ export default function EcranConnexions({ comptesVinted, ecarte = () => false, f
   const f = faitsForces || lus;
   const maintenant = maintenantForce || f.at || Date.now();
   // CE navigateur : son id d'installation (5.409) et à quel compte VRM son extension est reliée.
-  let ici = '', iciVrm = '';
+  let ici = '', iciVrm = '', extIci = false;
   try {
     const fx = faitsExtensionApp(sansSouris);
     const et = fx.ext && fx.ext.etat;
+    extIci = !!(fx.ext && fx.ext.present);
     ici = String((et && et.ici && et.ici.appareil) || '');
     const v = et && et.vrm;
     if (v && typeof v === 'object') {
@@ -182,7 +189,10 @@ export default function EcranConnexions({ comptesVinted, ecarte = () => false, f
               <Rangee titre="—" sousTitre={tr('cnx.passu')} attrs={{ 'data-cnx-passu': '' }}/>
               <Actions elements={[{ cle: 'relire', icone: <Icon name="sync" size={18}/>, libelle: tr('cnx.reessayer'), onClick: f.relire || (() => {}) }]}/>
             </>
-          : !N.length ? <Rangee titre={tr('cnx.aucun')} sousTitre={tr('cnx.aucun.sous')} attrs={{ 'data-cnx-aucun': '' }}/>
+          // (17 déc., sites-suite — audit : « Aucun navigateur » sous « Tu as la 5.500 ») L'extension de CE navigateur répond, mais aucune
+          // installation ne s'est encore montrée à VRM : on dit ce qui est vrai (elle est là) et ce qui manque, jamais « aucun ».
+          : !N.length ? (extIci ? <Rangee titre={tr('cnx.ici.titre')} sousTitre={tr(iciVrm === 'moi' ? 'cnx.ici.bientot' : iciVrm === 'autre' ? 'cnx.vrm.autre' : 'cnx.ici.relier')} sousLignes={2} attrs={{ 'data-cnx-aucun': 'ici' }}/>
+            : <Rangee titre={tr('cnx.aucun')} sousTitre={tr('cnx.aucun.sous')} attrs={{ 'data-cnx-aucun': '' }}/>)
           : N.map((n) => <RangeeNavigateur key={n.id} n={n} maintenant={maintenant} iciVrm={n.ici ? iciVrm : ''} homonyme={N.filter((x) => nomNavigateur(x) === nomNavigateur(n)).length > 1}/>)}
       </Groupe>
 
@@ -190,11 +200,14 @@ export default function EcranConnexions({ comptesVinted, ecarte = () => false, f
         {comptesVinted === undefined ? <Attente forme="rangees" n={2}/>
           : !vue.comptes.length ? <Rangee titre={tr('cnx.comptes.aucun')}/>
           : vue.comptes.map((c) => <RangeeCompte key={`${c.site}:${c.id}`} c={c} maintenant={maintenant}/>)}
+        {/* (17 déc., sites-suite — audit : « Lecture seule » sur chaque compte, sans raison) Un cadenas par compte (sa raison au survol et au
+            lecteur d'écran), et la raison commune UNE fois ici. */}
+        {vue.comptes && vue.comptes.length ? <Pourquoi attrs={{ 'data-cnx-lecture-pourquoi': '' }}><p>{tr('cnx.lecture.pourquoi')}</p></Pourquoi> : null}
       </Groupe>
 
       {anciens.length ? (
         <Groupe titre={tr('cnx.groupe.anciens')} repli={{ ouvert: anciensOuverts, onBascule: () => setAnciensOuverts((o) => !o), n: anciens.length }} attrs={{ 'data-cnx-groupe': 'anciens', 'data-cnx-anciens': String(anciens.length) }}>
-          {anciens.map((n) => <Rangee key={n.id} titre={nomNavigateur(n)} sousTitre={n.atMs ? tr('cnx.vu.absent', { age: ilYa(n.atMs, maintenant) }) : tr('cnx.vu.passu')} valeur={n.version.ver || '—'}
+          {anciens.map((n) => <Rangee key={n.id} titre={nomNavigateur(n)} sousTitre={n.atMs ? tr('cnx.vu.absent', { age: ilYa(n.atMs, maintenant) }) : tr('cnx.vu.passu')} valeur={n.version.etat === 'a-jour' ? tr('cnx.version.aJour') : n.version.etat === 'ancienne' ? tr('cnx.version.ancienneMot') : '—'}
             attrs={{ 'data-cnx-ancien': n.id, 'data-cnx-version': n.version.etat }}/>)}
         </Groupe>
       ) : null}

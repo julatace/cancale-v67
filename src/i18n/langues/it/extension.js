@@ -1,12 +1,12 @@
 // it · La pagina «Estensione» (19 nov., richiesta H): una frase + un gesto per stato, nessuna parola tecnica.
 export default {
   "ext.titre": "Estensione",
-  "nav.extension": "Collegare VRM",
+  "nav.extension": "Estensione",
   "ext.plus.libelle": "Estensione e account",
   "ext.groupe.navigateur": "Questo browser",
   "ext.groupe.autres": "I tuoi altri browser",
   "ext.groupe.peut": "Cosa può fare VRM adesso",
-  "ext.groupe.premier": "Collegare VRM, passo dopo passo",
+  "ext.groupe.premier": "L’estensione, passo dopo passo",
   "ext.groupe.site": "{site}",
   "ext.pourquoi": "Perché?",
   "ext.peut.n": { "one": "{n} azione su {total}", "other": "{n} azioni su {total}" },

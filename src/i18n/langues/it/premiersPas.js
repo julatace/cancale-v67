@@ -9,7 +9,7 @@ export default {
   "pp.maintenant": "Adesso",
   "pp.pourquoi": "Ogni casella si spunta da sola quando VRM riceve il dato: annunci letti, account collegato, indirizzo verificato. Un tocco non spunta nulla. Se VRM non ha potuto verificare, la casella resta vuota e lo dice. Su iPhone l’estensione funziona con Orion, in sola lettura: le azioni si fanno dal computer.",
   "pp.t.extension": "Installa l’estensione",
-  "pp.t.brancher": "Collega VRM",
+  "pp.t.brancher": "Collega l’estensione",
   "pp.t.vinted": "Una scheda vinted.fr per account",
   "pp.t.achats": "Account di acquisto",
   "pp.t.leboncoin": "Leboncoin · I miei annunci",

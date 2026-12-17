@@ -113,7 +113,7 @@ export default {
   "tableau.chercherAchat": "Cerca un acquisto, un N°, un codice…",
   "tableau.videAchats": "Ancora nessun acquisto qui.",
   "ext.groupe.lies": "Account rilevati e collegati",
-  "ext.lies.pied": "Per scollegare un account: Impostazioni → Piattaforme → I miei account.",
+  "ext.lies.pied": "Per scollegare un account: Impostazioni → I miei siti → I miei account.",
   "ext.lies.ici": "visto da questo browser",
   "ext.lies.version": "estensione {v}",
   "ext.lies.lie": "Collegato",

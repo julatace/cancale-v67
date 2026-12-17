@@ -49,5 +49,15 @@ export default {
     "other": "Pas encore reliés"
   },
   "ms.vide.phrase": "{site} n’est pas relié",
-  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay"
+  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay",
+  "ms.esp.comptes": "{premier} +{n}",
+  "ms.esp.case.enligne": "En ligne",
+  "ms.esp.case.aposter": "À envoyer",
+  "ms.esp.case.ventes": "Ventes du mois",
+  "ms.esp.case.messages": "Messages",
+  "mc.totaux": "Dans les totaux",
+  "mc.totaux.aria": "Dans les totaux : {nom}",
+  "mc.totaux.pourquoi": "« Dans les totaux » : ce compte compte dans tes chiffres. Éteint, il reste ici, hors des totaux.",
+  "mc.ebay": "Lu par la connexion eBay",
+  "mc.compteSite": "Compte {site} {n}"
 };

@@ -30,7 +30,7 @@ export default {
   "pn.bienvenue.compte": "Your account is created: what VRM stores is yours alone.",
 
   "pn.plateformes.titre": "Where do you sell?",
-  "pn.plateformes.phrase": "VRM only shows your sites. You can change this in Settings → Platforms → Sites shown.",
+  "pn.plateformes.phrase": "VRM only shows your sites. You can change this in Settings → My sites → Sites shown.",
   "pn.plateformes.aucun": "Pick at least one site.",
   "pn.plateformes.pasEcrit": "Not saved: try again in a moment.",
 
@@ -56,7 +56,7 @@ export default {
   "pn.comptes.phrase": "Open each site once, signed in, with the extension: VRM reads your listings and sales.",
   "pn.comptes.ouvrir": "Open {site}",
   "pn.comptes.ebay": "Link eBay",
-  "pn.comptes.ebayChemin": "Settings → Platforms → eBay accounts",
+  "pn.comptes.ebayChemin": "Settings → My sites → eBay accounts",
   "pn.comptes.fait": "Read ✓",
   "pn.comptes.afaire": "Not read yet",
   "pn.comptes.vu": "Account seen, reading in progress",

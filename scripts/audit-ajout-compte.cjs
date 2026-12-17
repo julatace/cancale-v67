@@ -43,7 +43,11 @@ const MUTATIONS = {
   'achats-hors-offre': ['src/comptesAjoutes.js', "return role(r.id) === 'vente' && ", 'return '],
   'confirmer-deux': ['src/comptesAjoutes.js', 'if (l.some((x) => x.site === site && x.id === sid)) return undefined;', ''],
   'lecture-ko-ecrit': ['src/ligneCas.js', '    if (!r.ok) return null;\n    const j = await r.json();\n    if (!Array.isArray(j)) return null;\n    return { existe: !!j[0]', '    if (!r.ok) return { existe: false, data: null };\n    const j = await r.json();\n    if (!Array.isArray(j)) return null;\n    return { existe: !!j[0]'],
-  'pas-de-plein': ['src/aDistance/EcranADistance.jsx', "attrs={{ 'data-aj-ajouter': '' }}", "attrs={{ 'data-aj-autre': '' }}"],
+  // (17 déc., sites-suite — décision : la rangée par site suffit) Une rangée « Ajouter » qui manque dans le groupe d'un site ⇒ rouge ;
+  // le grand bouton en doublon qui revient ⇒ rouge.
+  'ajouter-manque': ['src/aDistance/EcranADistance.jsx', "{x.site !== 'autre' ? <Rangee icone={<Icon name=\"plus\" size={20}/>}", "{x.site === 'zzz' ? <Rangee icone={<Icon name=\"plus\" size={20}/>}"],
+  'ajouter-sans-attribut': ['src/aDistance/EcranADistance.jsx', "'data-aj-ajouter': x.site,", ''],
+  'doublon-revient': ['src/aDistance/EcranADistance.jsx', "<Page titre={comptesV4 ? tr('v4.pm.l.mes-comptes') : tr('adist.titre')} ", "<Page titre={comptesV4 ? tr('v4.pm.l.mes-comptes') : tr('adist.titre')} plein={comptesV4 ? <Pilule grand onClick={() => setAjoutOuvert(true)} attrs={{ 'data-aj-ajouter': '' }}>{tr('aj.ajouter')}</Pilule> : null} "],
   'mouvement-largeur': ['src/aDistance/aDistance.css', '@keyframes nAjRond { from { opacity: 0; transform: scale(.6); }', '@keyframes nAjRond { from { opacity: 0; width: 0; }'],
 };
 
@@ -220,11 +224,12 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   const forme = lire('src/aDistance/AjoutCompte.jsx') || '';
   const css = lire('src/aDistance/aDistance.css') || '';
   const code = sansCommentaires(ecran + '\n' + forme + '\n' + (srcRegle || ''));
-  // (9 déc., v4) le plein de la page est le grand bouton blanc de la v3/v4 (`Pilule grand`), toujours dans la case `plein` de la page.
-  // (12 déc., une-verite) l'écran sert deux vues : « Mes comptes » (`vue === 'comptes'`, ?tab=vintedaccounts) porte le plein ;
-  // « À distance » ne répète pas la liste (aucun plein). Le plein de « Mes comptes » reste « Ajouter un compte ».
-  dit(/plein=\{(?:comptesV4 \? )?<(?:Bouton variante="plein"|Pilule grand)[^]*?data-aj-ajouter[^]*?tr\('aj\.ajouter'\)/.test(ecran)
-    && (!/plein=\{comptesV4 \?/.test(ecran) || /const comptesV4 = vue === 'comptes'/.test(ecran)), 'G « Ajouter un compte » est LE bouton plein de « Mes comptes »');
+  // (17 déc., sites-suite — décision : « la rangée par site suffit, retire le grand bouton du bas », CLAUDE.md §7 aucun doublon) On ajoute
+  // un compte DEPUIS LE GROUPE DE CHAQUE SITE de « Mes comptes » (vue `comptes`) : une rangée « Ajouter un compte » par groupe, même un
+  // site « Pas relié » (`data-aj-ajouter` = le site), et UNE seule entrée par site — plus de grand bouton plein qui la redouble.
+  dit(/\{groupes\.map\(\(x, k\) => \(/.test(ecran) && /\{x\.site !== 'autre' \? <Rangee icone=\{<Icon name="plus"[^]*?titre=\{tr\('aj\.ajouter'\)\}[^]*?onClick=\{\(\) => ajouterSurSite\(x\.site\)\} attrs=\{\{[^}]*'data-aj-ajouter': x\.site/.test(ecran)
+    && /const comptesV4 = vue === 'comptes'/.test(ecran), 'G « Ajouter un compte » : une rangée dans le groupe de CHAQUE site (même « Pas relié »)');
+  dit(!/plein=\{[^}]*aj\.ajouter/.test(ecran) && !/<Pilule[^]*?tr\('aj\.ajouter'\)/.test(ecran) && (ecran.match(/tr\('aj\.ajouter'\)/g) || []).length === 1, 'G UNE entrée « Ajouter » par site : aucun grand bouton en doublon');
   dit(/\['tous', 'connecte', 'attente', 'averifier'\]/.test(ecran) && /<Segmente[^]*?aj\.seg\./.test(ecran), 'G quatre onglets d’état avec compteurs : Tous · Connectés · Pas encore · À vérifier');
   dit(/listeComptes\(/.test(ecran) && /compteursComptes\(/.test(ecran), 'G l’écran range et compte par LA règle (listeComptes, compteurs) — jamais une seconde règle');
   dit(/<FeuilleAjout/.test(ecran) && /<FeuilleConnecter/.test(ecran) && /useComptesAjoutes/.test(ecran), 'G la feuille d’ajout et la feuille « Le connecter » sont rendues');

@@ -9,7 +9,7 @@ export default {
   "pp.maintenant": "Now",
   "pp.pourquoi": "Each box ticks itself when VRM receives the data: your listings read, your account linked, your address proven. A tap ticks nothing. If VRM could not check, the box stays empty and says so. On iPhone, the extension works with Orion, read-only: actions are done from the computer.",
   "pp.t.extension": "Install the extension",
-  "pp.t.brancher": "Connect VRM",
+  "pp.t.brancher": "Link the extension",
   "pp.t.vinted": "One vinted.fr tab per account",
   "pp.t.achats": "Buying accounts",
   "pp.t.leboncoin": "Leboncoin · My listings",

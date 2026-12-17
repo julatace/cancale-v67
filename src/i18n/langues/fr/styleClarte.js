@@ -47,9 +47,9 @@ export default {
   "ec.geste.vinted": "Ouvrir vinted.fr sur ce compte",
   "ec.geste.leboncoin": "Ouvrir « Mes annonces » sur leboncoin.fr",
   "ec.geste.vestiaire": "Ouvrir Vestiaire sur ce compte",
-  "ec.geste.ebay": "Relire dans Paramètres › Plateformes › Mes comptes",
+  "ec.geste.ebay": "Relire dans Paramètres › Mes sites › Mes comptes",
   "ec.geste.ventes": "Ouvrir Vinted › Mes commandes sur ce compte",
-  "ec.geste.delie": "Le relier dans Paramètres › Plateformes › Mes comptes",
+  "ec.geste.delie": "Le relier dans Paramètres › Mes sites › Mes comptes",
   "ec.sous.banni": "Vinted a banni ce compte",
   "ec.sous.masque": "Masqué dans VRM (ton choix)",
   "ec.sous.ouvert": "Relu à chaque passage sur Vinted",
@@ -95,8 +95,8 @@ export default {
   "ext.maj.retard": "Cette version est trop ancienne pour agir depuis VRM.",
   "ext.maj.bouton": "Mettre à jour ({de} → {a})",
   "majext.titre": "Mets ton extension à jour",
-  "majext.texte": "Tu as la {de}, la {a} est prête. Ça prend 2 minutes.",
-  "majext.texteSans": "La {a} est prête. Ça prend 2 minutes.",
+  "majext.texte": "Une nouvelle version est prête. Ça prend 2 minutes.",
+  "majext.texteSans": "Une nouvelle version est prête. Ça prend 2 minutes.",
   "majext.maj": "Mettre à jour",
   "majext.plusTard": "Plus tard",
   "majext.etapesTitre": "Installer la {a}",
@@ -199,5 +199,7 @@ export default {
   "vieux.sv.stockVide": "Range tes articles dans le Stock : les écarts apparaîtront ici.",
   "vieux.sv.aucun": "Aucun N° pour le moment.",
   "vieux.sv.n": {"one": "{n} N° en ligne", "other": "{n} N° en ligne"},
-  "vieux.sv.retirer": "Retirer le N° {n}"
+  "vieux.sv.retirer": "Retirer le N° {n}",
+  "lat.comptesTous": {"one": "{n} compte", "other": "{n} comptes"},
+  "lat.sites": {"one": "{n} site", "other": "{n} sites"}
 };

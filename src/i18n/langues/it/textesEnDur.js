@@ -697,6 +697,6 @@ export default {
   "td.t.bienPlacerTonN": "Posizionare bene il tuo N°",
   "td.t.tesAnnoncesVestiaire": "I tuoi annunci Vestiaire",
   // (13 déc., fix-liens-13dec) src/ChoixPlateformes.jsx
-  "cp.note.ou": "Potrai aggiungerne in Impostazioni → Piattaforme → Siti visualizzati.",
+  "cp.note.ou": "Potrai aggiungerne in Impostazioni → I miei siti → Siti visualizzati.",
   "cp.note.reste": "Collegare un account con l’estensione lo mostra anche automaticamente. Nascondere una piattaforma non cancella alcun dato e non cambia alcun totale.",
 };

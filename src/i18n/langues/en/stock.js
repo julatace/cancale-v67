@@ -201,7 +201,7 @@ export default {
   "stock.importerMesAnnonces2": "Import my online listings",
   "stock.chargeAnnoncesLigne": "Load your online listings, give each its number, then “Link”.",
   "stock.titreContientDeja": "If the title already contains “nXX”, the number is pre-filled (you can correct it).",
-  "stock.aucunCompteVinted": "No Vinted account linked.",
+  "stock.aucunCompteVinted": "No Vinted account.",
   "stock.chargerAnnonces": "Load listings",
   "stock.aucuneAnnonceLigne3": "No online listing on this account.",
   "stock.associee": "✓ Linked",
