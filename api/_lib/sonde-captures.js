@@ -28,9 +28,10 @@
 //        demandé par son numéro : annonce supprimée, colis…) n'est jamais jugée :
 //        son 404 dit que L'OBJET est parti, pas l'adresse.
 //   4. UNE notification au PROPRIÉTAIRE (journal des alertes de production, type
-//      `captures`) et UN e-mail si l'envoi est configuré, une fois par jour au plus
-//      et par problème : le mémo est écrit AVANT d'envoyer (comparer-et-échanger sur
-//      `rev`) — un mémo pas écrit ⇒ rien n'est envoyé.
+//      `captures`) et UN e-mail si l'envoi est configuré, UNE FOIS PAR INCIDENT (16 déc. :
+//      la donnée qui manque ; plus rien tant qu'elle manque ; « c'est reparti » une fois
+//      quand elle est revue « ok ») : le mémo est écrit AVANT d'envoyer (comparer-et-échanger
+//      sur `rev`) — un mémo pas écrit ⇒ rien n'est envoyé.
 // « PAS SU » N'EST PAS UNE ALERTE (§5) : une lecture ratée ⇒ rien n'est jugé, rien
 // n'est écrit, rien n'est envoyé ; moins de 2 comptes ⇒ « pas su » pour ce type.
 // LA LIGNE `sonde_captures` est au propriétaire NEUTRE (l'état de VRM, pas une donnée
@@ -178,7 +179,18 @@ export function jourCourt(v) {
 }
 const liste = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`);
 const chemin = (cle) => String(cle || '').replace(/^[A-Z]+ /, '');
-// « Les ventes ne sont plus lues depuis le 23 nov. : Vinted a changé une adresse (… répond 404 sur 8 comptes). »
+// (16 déc., alerte de la boîte reçue deux fois par canal) Le texte VISIBLE dit quoi, depuis quand, et QUOI FAIRE en mots
+// simples ; la cause technique (« /api/v2/inbox répond 404 sur 3 comptes ») part dans `pourquoi` : la section « Pourquoi ? »
+// de l'e-mail et Paramètres → Tout va bien ?, jamais le corps de la notification.
+//   { title: 'Lectures de Vinted en panne', body: 'Les messages ne sont plus lus depuis le 14 déc. Ouvre tes messages…', pourquoi: 'Vinted a changé une adresse (…).' }
+export const GESTES = Object.freeze({
+  boite: 'Ouvre tes messages sur vinted.fr une fois, sur chaque compte : VRM y apprend la nouvelle adresse.',
+  ventes: 'Ouvre « Mes commandes » sur vinted.fr.',
+  achats: 'Ouvre « Mes commandes » sur vinted.fr.',
+});
+export const GESTE_DEFAUT = 'Ouvre Vinted sur un de tes comptes ; si rien ne repart demain, lance une session Claude.';
+const gestesDe = (types) => [...new Set(types.map((t) => GESTES[t] || GESTE_DEFAUT))];
+const majuscule = (t) => String(t || '').replace(/^./, (c) => c.toUpperCase());
 export function texteProblemes(problemes) {
   const l = Array.isArray(problemes) ? problemes : [];
   if (!l.length) return null;
@@ -186,19 +198,35 @@ export function texteProblemes(problemes) {
   const adr = l.filter((p) => p.sorte === 'adresse');
   const preuve = (a) => `${chemin(a.adresse)} répond ${a.st}${a.comptes ? ` sur ${a.comptes} compte${a.comptes > 1 ? 's' : ''}` : a.navigateurs ? ` dans ${a.navigateurs} navigateurs` : ''}`;
   const phrases = [];
-  const adrUtilisees = new Set();
+  let types = [];
   if (tps.length) {
     const noms = tps.map((p) => NOMS[p.type]);
     const pluriel = tps.length > 1 || /^les /.test(noms[0]);
     const depuis = tps.map((p) => ms(p.depuis)).filter(Boolean).reduce((m, t) => Math.max(m, t), 0);
-    const tete = `${liste(noms).replace(/^./, (c) => c.toUpperCase())} ne ${pluriel ? 'sont' : 'est'} plus ${accordLu(tps)} depuis le ${jourCourt(depuis) || 'dernier passage'}`;
-    const liees = adr.filter((a) => (a.types || []).some((t) => tps.some((p) => p.type === t)));
-    liees.forEach((a) => adrUtilisees.add(a.cle));
-    phrases.push(liees.length ? `${tete} : Vinted a changé une adresse (${liees.map(preuve).join(' ; ')}).` : `${tete}, sur aucun compte actif.`);
+    phrases.push(`${majuscule(liste(noms))} ne ${pluriel ? 'sont' : 'est'} plus ${accordLu(tps)} depuis le ${jourCourt(depuis) || 'dernier passage'}.`.replace(/\.\.$/, '.'));
+    types = tps.map((p) => p.type);
   }
-  for (const a of adr) if (!adrUtilisees.has(a.cle)) phrases.push(`Vinted a changé une adresse : ${preuve(a)}.`);
+  const seuls = adr.filter((a) => !(a.types || []).some((t) => types.includes(t)));
+  const typesSeuls = [...new Set(seuls.flatMap((a) => a.types || []))];
+  if (typesSeuls.length) {
+    const noms = typesSeuls.map((t) => NOMS[t]).filter(Boolean);
+    phrases.push(`${majuscule(liste(noms))} risque${noms.length > 1 || /^les /.test(noms[0] || '') ? 'nt' : ''} de ne plus être ${accordLu(typesSeuls.map((type) => ({ type })))}.`);
+    types = types.concat(typesSeuls);
+  }
+  const corps = phrases.concat(gestesDe(types.length ? types : [''])).join(' ');
   const titre = tps.length ? 'Lectures de Vinted en panne' : 'Une adresse de Vinted a changé';
-  return { title: titre, body: phrases.join(' ').slice(0, 240) };
+  return { title: titre, body: corps.slice(0, 240), pourquoi: adr.length ? `Vinted a changé une adresse (${adr.map(preuve).join(' ; ')}).` : 'Aucune donnée de ce type n’est arrivée depuis 24 h sur les comptes actifs.' };
+}
+// « Les messages sont de nouveau lus. » — UNE fois, quand l'incident dit est fini.
+export function texteRevenus(cles) {
+  const types = [...new Set((Array.isArray(cles) ? cles : []).flatMap((k) => {
+    const m = /^type:(.+)$/.exec(String(k)); if (m) return [m[1]];
+    const a = /^adresse:(.+)$/.exec(String(k)); return a ? (ADRESSES_TYPES[a[1]] || []) : [];
+  }))].filter((t) => NOMS[t]);
+  if (!types.length) return { title: 'Lectures de Vinted : c’est reparti', body: 'La lecture de Vinted répond de nouveau. Rien à faire.' };
+  const noms = types.map((t) => NOMS[t]);
+  const pluriel = types.length > 1 || /^les /.test(noms[0]);
+  return { title: 'Lectures de Vinted : c’est reparti', body: `${majuscule(liste(noms))} ${pluriel ? 'sont' : 'est'} de nouveau ${accordLu(types.map((type) => ({ type })))}. Rien à faire.` };
 }
 // « lues » (féminin pluriel), « lus » (masculin pluriel), « lu » (singulier).
 function accordLu(tps) {
@@ -207,18 +235,41 @@ function accordLu(tps) {
   return tps.every((p) => fem[p.type]) ? 'lues' : 'lus';
 }
 
-// ── LE MÉMO « une fois par jour et par problème » (pur) ─────────────────────
-export function problemesADire(etat, problemes, jour) {
+// ── LE MÉMO « une fois par INCIDENT » (pur) ─────────────────────────────────
+// (16 déc.) Avant : « une fois par jour et par problème » (`dits[cle] = jour`) — et la clé du journal portait le jour :
+// la panne de la boîte (14 déc.) est partie deux fois par canal (15 et 16 déc.), et serait repartie chaque jour.
+// Désormais un INCIDENT est la donnée qui manque (`type:boite`) — l'adresse morte qui la sert et la donnée muette sont
+// le même incident. Il est dit UNE fois ; rien de plus tant qu'il dure ; FINI seulement quand la sonde voit cette donnée
+// « ok » (« pas su » ne finit rien) ⇒ « c'est reparti » une fois ; une nouvelle panne ensuite est redite.
+export function clesIncident(p) {
+  if (!p) return [];
+  if (p.sorte === 'type') return [`type:${p.type}`];
+  const t = Array.isArray(p.types) ? p.types.filter(Boolean) : [];
+  return t.length ? t.map((x) => `type:${x}`) : [`adresse:${p.adresse}`];
+}
+function incidentFini(cle, jugement) {
+  const m = /^type:(.+)$/.exec(String(cle));
+  if (m) { const t = objet(objet(jugement.types)[m[1]]); return t.etat === 'ok'; }
+  const a = /^adresse:(.+)$/.exec(String(cle));
+  if (a) { const ty = ADRESSES_TYPES[a[1]] || []; return !(jugement.adresses || []).some((x) => x && x.cle === a[1]) || (ty.length > 0 && ty.every((t) => objet(objet(jugement.types)[t]).etat === 'ok')); }
+  return true;
+}
+export function problemesADire(etat, problemes) {
   const dits = objet(objet(etat).dits);
-  return (Array.isArray(problemes) ? problemes : []).filter((p) => dits[p.cle] !== jour);
+  return (Array.isArray(problemes) ? problemes : []).filter((p) => clesIncident(p).some((k) => !dits[k]));
+}
+// Les incidents DITS qui sont finis à ce passage (la donnée revue « ok »).
+export function incidentsRevenus(precedent, jugement) {
+  const encore = new Set((jugement.problemes || []).flatMap(clesIncident));
+  return Object.keys(objet(objet(precedent).dits)).filter((k) => !encore.has(k) && incidentFini(k, jugement));
 }
 export function etatApres(precedent, jugement, aDire, jour) {
   const p = objet(precedent);
+  const finis = new Set(incidentsRevenus(p, jugement));
   const dits = {};
-  // On ne garde que les problèmes encore en cours : un problème réglé qui revient se redit.
-  const encore = new Set((jugement.problemes || []).map((x) => x.cle));
-  for (const [k, v] of Object.entries(objet(p.dits))) if (encore.has(k)) dits[k] = v;
-  for (const x of aDire) dits[x.cle] = jour;
+  // Un incident dit reste dit tant qu'il n'est pas FINI (encore en cours, ou « pas su ») : il ne se redit pas.
+  for (const [k, v] of Object.entries(objet(p.dits))) if (!finis.has(k)) dits[k] = v;
+  for (const x of aDire) for (const k of clesIncident(x)) if (!dits[k]) dits[k] = jour;
   const debuts = {};
   for (const x of jugement.problemes || []) debuts[x.cle] = objet(p.debuts)[x.cle] || jugement.at;
   return { v: 1, rev: Number(p.rev) || 0, at: jugement.at, actifs: jugement.actifs, types: jugement.types, adresses: jugement.adresses, problemes: jugement.problemes, diag: jugement.diag, dits, debuts };
@@ -270,24 +321,47 @@ export async function passageSondeCaptures({ maintenant = Date.now(), lireLignes
   const precedent = await lireEtat();
   if (precedent === undefined) return { fait: false, raison: 'état illisible : rien envoyé', problemes: jugement.problemes.length };
   const jour = jourDe(maintenant);
-  const aDire = problemesADire(precedent, jugement.problemes, jour);
+  const aDire = problemesADire(precedent, jugement.problemes);
+  const revenus = incidentsRevenus(precedent, jugement);
   const suite = etatApres(precedent, jugement, aDire, jour);
   if (!(await ecrireEtat(precedent, suite))) return { fait: false, raison: 'état pas écrit : rien envoyé (sinon à chaque passage)', problemes: jugement.problemes.length };
-  if (!aDire.length) return { fait: true, problemes: jugement.problemes.length, envoye: false, types: jugement.types };
-  const t = texteProblemes(aDire);
-  let notif = null, mail = null;
-  try { notif = await alerter({ type: 'captures', cle: `captures:${jour}:${aDire.map((p) => p.cle).join('|')}`.replace(/[^\w:.-]/g, '').slice(0, 60), titre: t.title, corps: t.body, compteur: false, tag: 'vrm-sonde-captures' }); } catch (e) { notif = { erreur: String((e && e.message) || e).slice(0, 120) }; }
-  try { mail = typeof courriel === 'function' ? await courriel(mailSonde(t)) : null; } catch (e) { mail = { erreur: String((e && e.message) || e).slice(0, 120) }; }
-  return { fait: true, problemes: jugement.problemes.length, envoye: true, dits: aDire.map((p) => p.cle), texte: t.body, notif, mail };
+  if (!aDire.length && !revenus.length) return { fait: true, problemes: jugement.problemes.length, envoye: false, types: jugement.types };
+  const erreur = (e) => ({ erreur: String((e && e.message) || e).slice(0, 120) });
+  const cleJournal = (l) => l.join('|').replace(/[^\w:.-]/g, '').slice(0, 60);
+  let notif = null, mail = null, t = null;
+  if (aDire.length) {
+    // La clé du journal : l'INCIDENT (les données nouvellement en panne et le jour où il a COMMENCÉ — fixe tant qu'il dure).
+    const neuves = [...new Set(aDire.flatMap(clesIncident))].filter((k) => !objet(objet(precedent).dits)[k]);
+    t = texteProblemes(aDire);
+    try { notif = await alerter({ type: 'captures', cle: cleJournal(['captures', jour].concat(neuves)), titre: t.title, corps: t.body, compteur: false, tag: 'vrm-sonde-captures' }); } catch (e) { notif = erreur(e); }
+    try { mail = typeof courriel === 'function' ? await courriel(mailSonde(t)) : null; } catch (e) { mail = erreur(e); }
+  }
+  let reparti = null;
+  if (revenus.length) {
+    const tr = texteRevenus(revenus);
+    reparti = { texte: tr.body };
+    try { reparti.notif = await alerter({ type: 'captures', cle: cleJournal(['captures', 'reparti', jour].concat(revenus)), titre: tr.title, corps: tr.body, compteur: false, tag: 'vrm-sonde-captures' }); } catch (e) { reparti.notif = erreur(e); }
+    try { reparti.mail = typeof courriel === 'function' ? await courriel(mailReparti(tr)) : null; } catch (e) { reparti.mail = erreur(e); }
+  }
+  return { fait: true, problemes: jugement.problemes.length, envoye: aDire.length > 0, ...(aDire.length ? { dits: aDire.map((p) => p.cle), texte: t.body, notif, mail } : {}), ...(reparti ? { reparti } : {}) };
 }
 
 // (11 déc., lot emails-da-vrm) L'alerte au propriétaire passe par LE gabarit des e-mails (api/_lib/mail-gabarit.js) :
 // le même sujet, les mêmes faits (le problème, où voir le détail, une fois par jour), texte brut ET HTML.
 export function mailSonde(t) {
   const { texte, html } = gabaritMail({
-    titre: t.title, surtitre: 'Alerte', paras: [t.body], suite: ['Détail : Paramètres → Tout va bien ?'],
+    titre: t.title, surtitre: 'Alerte', paras: [t.body], suite: [...(t.pourquoi ? [`Pourquoi ? ${t.pourquoi}`] : []), 'Détail : Paramètres → Tout va bien ?'],
     bouton: { mot: 'Ouvrir Paramètres', url: `${SITE}/?tab=settings` },
-    pied: { texte: 'Cette alerte part une fois par jour au plus tant que le problème dure.' },
+    pied: { texte: 'Cette alerte part une fois par panne. Un message te dira quand c’est reparti.' },
+  });
+  return { sujet: `VRM : ${t.title}`, texte, html };
+}
+// (16 déc.) « C'est reparti » : une fois, quand l'incident dit est fini.
+export function mailReparti(t) {
+  const { texte, html } = gabaritMail({
+    titre: t.title, surtitre: 'Info', paras: [t.body], suite: ['Détail : Paramètres → Tout va bien ?'],
+    bouton: { mot: 'Ouvrir Paramètres', url: `${SITE}/?tab=settings` },
+    pied: { texte: 'Ce message part une fois, à la fin d’une panne.' },
   });
   return { sujet: `VRM : ${t.title}`, texte, html };
 }
