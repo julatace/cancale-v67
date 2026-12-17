@@ -213,7 +213,7 @@ html[data-design="v2"] body .sb-liste[data-v2-ligne="B"] { display: grid !import
 @media (min-width: 1024px) { html[data-design="v2"] body .sb-liste[data-v2-ligne="B"] { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)) !important; } }
 html[data-design="v2"] body .sb-liste[data-v2-ligne="B"] > .vrm-ann-compte-tete { grid-column: 1 / -1; padding-left: 0 !important; color: var(--v2-page-muet) !important; }
 html[data-design="v2"] body .sb-liste[data-v2-ligne="B"] > .vrm-ann-compte-tete :is(.vrm-ann-compte-nom, .vrm-ann-compte-n) { color: var(--v2-page-muet) !important; }
-.v2l { position: relative; box-sizing: border-box; color: var(--sv-encre, #1C1C20); font-feature-settings: "tnum" 1, "lnum" 1; font-variant-numeric: tabular-nums; cursor: pointer;
+.v2l { position: relative; box-sizing: border-box; color: var(--sv-encre, #1C1C20); font-feature-settings: "lnum" 1; cursor: pointer;
   touch-action: pan-y; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; transition: background-color 160ms ease; }
 .v2l:active { background-color: rgb(54 54 60 / .06); }
 :root[data-theme="dark"] .v2l:active { background-color: rgb(255 255 255 / .06); }
