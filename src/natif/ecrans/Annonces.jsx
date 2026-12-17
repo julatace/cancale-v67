@@ -25,6 +25,7 @@
 // « — » se touche et ouvre SA saisie sur place. AUCUN bouton par rangée ; « à relier » est un état discret.
 import { ChoixCompte } from '../ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
 import React from 'react';
+import { lazySur } from '../../chargementSur.js';
 import { ouvrirCompleter, useCompteursCompleter } from '../../completer/porte.js';   // (8 déc.) « Prix mini · N à poser » : le compteur de l'atelier (src/prixMiniManquants.js, en ligne et invendues)
 import { Pourquoi } from '../Actions.jsx';   // (8 déc.) « Pourquoi › » des prix mini « à confirmer »
 import { rangerActions } from '../menuActionsAnnonces.js';   // (1er déc., lot debutant-1) Actions en 6 entrées au plus
@@ -66,6 +67,11 @@ import { Lab, BoutonBlanc } from '../v4.jsx';   // (24 nov., visuel-annonces) le
 import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (24 nov.) le rond du compte, le même que sur ses tuiles   // (24 nov., lot visuel-annonces) la grille d'inventaire virtualisée
 
 const PAR_PAGE = 60;
+// (17 déc., actions-groupees) « Sélectionner » comme Photos : la barre du bas (src/agir/ActionsGroupees.jsx), chargée à la demande.
+const BarreGroupee = lazySur(() => import('../../agir/ActionsGroupees.jsx').then((m) => ({ default: m.BarreGroupee })));
+// Les quatre gestes de la barre ⇒ l'action EXISTANTE de l'écran (son chemin, ses règles) : baisser (la feuille au plancher),
+// republier (l'atelier), masquer, modifier (la feuille « Éditer les annonces »). Aucune suppression (§3).
+const GESTES_GROUPE = [['baisser', 'baisser'], ['republier', 'recreer'], ['masquer', 'masquer'], ['modifier', 'modifier']];
 // Les segments (audit d'utilité du 19 nov.) : En ligne · À publier · Dorment.
 const ETATS = ['enligne', 'apublier', 'dorment'];
 // (21 nov.) « Bloqués » : le segment n'apparaît que s'il y a la dernière trace d'un compte bloqué (jamais un segment vide).
@@ -264,7 +270,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // La cascade continue d'un compte au suivant : chacun compte les cases de SA 1re fenêtre (5 rangées ; 2 colonnes en « Détaillé »).
   const debutDe = (cle) => { let n = 0; for (const g of groupes) { if (g.cle === cle) return n; if (!replis.has(g.cle)) n += Math.min(g.articles.length, vueTel === 'grille' ? 10 : 5); } return n; };
   const resteGroupes = groupes.reduce((n, g) => n + Math.max(0, g.articles.length - max), 0);
-  const A = action ? actions.find((x) => x.cle === action) : null;
+  // (17 déc., actions-groupees) « groupe » : la sélection d'abord, le geste ensuite (la barre du bas).
+  const gestesGroupe = GESTES_GROUPE.map(([g, k]) => [g, actions.find((x) => x.cle === k)]).filter(([, X]) => X);
+  const aGroupe = gestesGroupe.length ? { cle: 'groupe', libelle: tr('ag.titre'), phrase: '', pour: (a) => gestesGroupe.some(([, X]) => !X.pour || X.pour(a)), juger: (sel) => ({ ok: sel.length > 0, raison: '' }) } : null;
+  const A = action === 'groupe' ? aGroupe : action ? actions.find((x) => x.cle === action) : null;
   const cochable = (a) => !A || !A.pour || A.pour(a);
   const choisis = liste.filter((a) => sel.has(a.cle));
   const jugement = A && A.juger ? A.juger(choisis) : { ok: choisis.length > 0, raison: '' };
@@ -275,6 +284,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const toutCocher = () => { const tous = tousVisibles; setSel((s) => (tous.every((a) => s.has(a.cle)) ? new Set() : new Set(tous.map((a) => a.cle)))); };
   const quitter = () => { setAction(null); setSel(new Set()); };
   const lancer = () => { if (!A || !jugement.ok) return; const c = choisis; quitter(); if (onAction) onAction(A.cle, c); };
+  const pourGeste = (X) => choisis.filter((a) => !X.pour || X.pour(a));
+  const barreGroupe = A && A.cle === 'groupe' ? <React.Suspense fallback={null}><BarreGroupee n={choisis.length}
+    gestes={gestesGroupe.map(([g, X]) => ({ cle: g, juger: () => { const c = pourGeste(X); return c.length ? (X.juger ? X.juger(c) : { ok: true }) : { ok: false, raison: tr('ag.pasPour') }; } }))}
+    onGeste={(g) => { const X = (gestesGroupe.find(([k]) => k === g) || [])[1]; if (!X) return; const c = pourGeste(X); quitter(); if (onAction) onAction(X.cle, c); }}/></React.Suspense> : null;
   // (19 nov., fiche directe — Julien : « je dois cliquer sur la paire puis […] pour avoir des informations ») UN toucher : un
   // article qui a son N° ouvre LA fiche complète (`onFiche`) ; sans N°, la fiche courte d'ici (il n'a pas encore de fiche).
   const ouvrir = (a) => { if (A) basculer(a); else if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); };
@@ -333,7 +346,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   React.useEffect(() => { setMaintenantMaj(Date.now()); const t = setInterval(() => setMaintenantMaj(Date.now()), 30000); return () => clearInterval(t); }, [majLe]);
   const lesSites = ['tous', ...sites];
 
-  const plein = enPhoto ? null : enPrio ? (priorite.plein || null) : A
+  const plein = enPhoto ? null : enPrio ? (priorite.plein || null) : A && A.cle === 'groupe' ? barreGroupe : A
     ? <Bouton variante="plein" indisponible={!jugement.ok} raison={!jugement.ok ? (jugement.raison || tr('egalite.selection.aucune')) : ''} onClick={lancer} attrs={{ 'data-eg-lancer': A.cle, 'data-eg-n': String(choisis.length) }}>{tr('egalite.selection.lancer', { action: A.libelle, n: choisis.length })}</Bouton>
     // (20 nov., affichage instantané) Aucun bouton d'action au-dessus d'un squelette : la liste pas encore lue, pas de « Publier ».
     // (21 nov., captures iPhone de Julien) Au téléphone, plus de grand plein « Publier un article » collé sur la barre : le geste
@@ -657,7 +670,8 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     { cle: 'republier', ic: 'repub', t: tr('v4a.republier'), onClick: aRepub ? () => choisirAction(aRepub.cle) : null, desactive: !aRepub, attrs: { 'data-ad-v4-geste': 'recreer' } },
     { cle: 'partout', ic: 'partager', t: tr('v4a.publierAilleurs'), val: aPartout && nPour(aPartout) ? nombreI18n(nPour(aPartout)) : null, onClick: aPartout ? () => choisirAction(aPartout.cle) : null, desactive: !aPartout, attrs: { 'data-ad-v4-geste': 'partout' } },
     { cle: 'modifier', ic: 'crayon', t: tr('v4a.modifierMasse'), onClick: aModif ? () => choisirAction(aModif.cle) : null, desactive: !aModif, attrs: { 'data-ad-v4-geste': 'modifier' } },
-    { cle: 'selectionner', ic: 'check', t: tr('v4a.selectionner'), fin: 'none', onClick: () => { setV4Plus(false); setMenuActions(true); }, desactive: !actions.length, attrs: { 'data-eg-actions': '' } },
+    { cle: 'groupe', ic: 'check', t: tr('v4a.selectionner'), fin: 'none', onClick: aGroupe ? () => { setV4Plus(false); choisirAction('groupe'); } : null, desactive: !aGroupe, attrs: { 'data-ag-selectionner': '' } },
+    { cle: 'selectionner', ic: 'menu', t: tr('ag.toutes'), fin: 'none', onClick: () => { setV4Plus(false); setMenuActions(true); }, desactive: !actions.length, attrs: { 'data-eg-actions': '' } },
   ];
   const sujetRelier = sujets.find((x) => x.cle === 'relier');
   const plusBas = [
@@ -735,19 +749,20 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           <Bouton variante="teinte" ajuste bloc="contenu" className="n-v4a-sel-pilule" onClick={() => cochablesV4.length && setSel(tousV4 ? new Set() : new Set(cochablesV4.map((a) => a.cle)))} attrs={{ 'aria-pressed': tousV4 ? 'true' : 'false', 'data-eg-tout': '' }}>
             {/* (12 déc., lot annonces-suite) La pilule COCHE ou DÉCOCHE tout ce qui est affiché : elle le dit (« 0 choisie » ne disait
                 pas qu'on pouvait la toucher). Le nombre choisi reste sur le bouton blanc (« Modifier les articles 3 »). */}
-            <span className="n-v4a-sel-t" data-ad-v4-sel-tout={tousV4 ? 'rien' : 'tout'}>{tousV4 ? tr('v4a.sel.rien') : tr('v4a.sel.tout')}</span>
+            <span className="n-v4a-sel-t" data-ad-v4-sel-tout={tousV4 ? 'rien' : 'tout'}>{A.cle === 'groupe' ? tr(tousV4 ? 'ag.rienSel' : 'ag.toutSel') : tousV4 ? tr('v4a.sel.rien') : tr('v4a.sel.tout')}</span>
           </Bouton>
         </div>
-        <div className="n-v4a-sel-lancer">
+        {A.cle === 'groupe' ? null : <div className="n-v4a-sel-lancer">
           <BoutonBlanc icone={<IcoV4 nom={A.cle === 'recreer' ? 'sync' : 'check'} taille={20}/>} onClick={jugement.ok ? lancer : null} attrs={{ 'data-eg-lancer': A.cle, 'data-eg-n': String(choisis.length), title: !jugement.ok ? (jugement.raison || tr('egalite.selection.aucune')) : undefined }}>{A.libelle + (choisis.length ? ' ' + choisis.length : '')}</BoutonBlanc>
           {choisis.length && !jugement.ok && jugement.raison ? <p className="n-v4a-sel-raison" data-eg-raison="">{jugement.raison}</p> : null}
-        </div>
+        </div>}
         {articles === undefined ? null : !listeVue.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={tr('egalite.vide.' + (filtre.etat === 'toutes' ? 'enligne' : filtre.etat))}/> : listeV4}
         {A.cle === 'recreer' ? <GroupeV4 attrs={{ 'data-ad-v4-sel-reglages': '' }}>
           <RangV4 t={tr('v4a.rep.espacement')} val={tr('v4a.rep.hasard')} attrs={{ 'data-ad-v4-sel-esp': 'hasard' }}/>
           <RangV4 t={tr('v4a.rep.photos')} val={tr('v4a.rep.tellesQuelles')} attrs={{ 'data-ad-v4-sel-photos': 'telles' }}/>
         </GroupeV4> : null}
       </div>
+      {barreGroupe}
     </div>
   ) : null;
   const feuillesV4 = ordinateur ? null : <>

@@ -154,3 +154,27 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 .vrm-crp-auto-raison { margin: -4px var(--n-marge, 16px) 12px; }
 .vrm-crp-pourquoi { margin: 4px var(--n-marge, 16px) 8px; }
 .vrm-crp-pourquoi p { margin: 0 0 8px; font-size: 13px; line-height: 18px; }
+
+/* ── (17 déc., actions-groupees) « Sélectionner » comme Photos : la barre du bas et sa feuille ──────────────────────── */
+.vrm-ag-barre { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: var(--n-barre, var(--n-carte, #fff));
+  border-top: 1px solid var(--n-bord, rgba(60,60,67,0.18)); padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+  -webkit-backdrop-filter: var(--n-flou, none); backdrop-filter: var(--n-flou, none); box-sizing: border-box; }
+.vrm-ag-barre-rang { display: flex; align-items: center; gap: 8px; max-width: 760px; margin: 0 auto; }
+.vrm-ag-n { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; color: var(--n-encre, #1d1d1f); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.vrm-ag-gestes { display: flex; gap: 2px; flex: none; }
+:root body .vrm-ag-barre .vrm-ag-geste { flex-direction: column; gap: 2px; min-width: 60px; min-height: 52px; padding: 4px 6px; font-size: 11px; font-weight: 600; line-height: 1.1; color: var(--n-encre, #1d1d1f); }
+:root body .vrm-ag-barre .vrm-ag-geste[aria-disabled="true"] { color: var(--n-encre-3, #8e8e93); }
+.vrm-ag-dit { margin: 0 auto 6px; max-width: 760px; font-size: 13px; color: var(--n-encre-2, #555); text-align: center; }
+.n-v4a-sel[data-ad-v4-sel="groupe"] .n-page-contenu, .n-page[data-eg-selection="groupe"] .n-page-contenu { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.vrm-ag-reglage { display: flex; flex-direction: column; gap: 12px; margin: 0 var(--n-marge, 16px) 12px; }
+.vrm-ag-champ { display: flex; align-items: center; gap: 6px; min-height: 56px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--n-bord, rgba(60,60,67,0.29));
+  background: var(--g-champ-fond, var(--n-carte-2, #f2f2f7)); color: var(--n-encre, #1d1d1f); }
+.vrm-ag-champ input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 8px 0; }
+.vrm-ag-champ input:focus-visible { outline: 2px solid var(--n-encre, #1d1d1f); outline-offset: 4px; border-radius: 6px; }
+.vrm-ag-champ-moins, .vrm-ag-champ-unite { font-size: 24px; font-weight: 600; color: var(--n-encre-2, #555); }
+.vrm-ag-note { margin: 4px 0 0; font-size: 13px; color: var(--n-encre-2, #555); }
+.vrm-ag-resume { margin: 0 var(--n-marge, 16px) 16px; padding: 14px 16px; border-radius: 14px; background: var(--n-carte, #fff); border: 1px solid var(--n-bord, rgba(60,60,67,0.18)); }
+.vrm-ag-resume-t { margin: 0; font-size: 17px; font-weight: 700; color: var(--n-encre, #1d1d1f); font-variant-numeric: tabular-nums; }
+.vrm-ag-apercu { margin: 0 var(--n-marge, 16px) 12px; }
+.vrm-ag-resume-s { margin: 4px 0 0; font-size: 13px; color: var(--n-encre-2, #555); }
+@media (min-width: 900px) { .vrm-ag-barre { left: var(--n-laterale-l, 0px); } }

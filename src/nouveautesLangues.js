@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'actions-groupees': {
+    en: ['Select several items at once', 'Lower, relist, hide, edit: never below the floor.'],
+    es: ['Seleccionar varios artículos a la vez', 'Bajar, republicar, ocultar, editar: nunca bajo el suelo.'],
+    it: ['Seleziona più articoli insieme', 'Abbassa, ripubblica, nascondi, modifica: mai sotto la soglia.'],
+    de: ['Mehrere Artikel auf einmal wählen', 'Senken, neu einstellen, ausblenden, bearbeiten: nie unter der Grenze.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
