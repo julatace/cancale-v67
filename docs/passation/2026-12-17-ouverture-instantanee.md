@@ -96,15 +96,14 @@ deux builds — le chemin sans copie, hors du sujet de ce lot.
 - Il a attrapé un vrai défaut au premier passage de la branche : la feuille d'entrée (`index-*.css`, posée par un `<link>`
   d'index.html) manquait à `data-css-noms`, donc TOUTE copie d'une autre version était refusée (« pas-lue »). Corrigé dans
   `vite.config.js` ; le contrôle **O7** (chaque feuille du build est nommée) le garde.
-- Mutation `VRM_COPIE_MUTATION=feuilles` (une feuille disparue est sautée au lieu de refuser la copie) : voir `/tmp/claude-0/s/042132025297/scratchpad/ouverture/banc-mut.log`
-  — O4 (version C, feuille App renommée) doit y être rouge.
+- Mutation `VRM_COPIE_MUTATION=feuilles` (une feuille disparue est sautée au lieu de refuser la copie) : **O4 rouge** (« montrée à 1290 ms »), `/tmp/claude-0/s/042132025297/scratchpad/ouverture/banc-mut.log`.
 - O5 : un autre compte sur le même appareil ne voit jamais la copie du premier ; O6 : aucun jeton d'accès ni de
   rafraîchissement dans les copies ni l'index.
 - Tests : `node scripts/tests/copie-ecran.test.mjs` (22 verts, test 9 = `feuillesIci` ; `--prouve` voit la mutation),
   `ouverture-instantanee.test.mjs` 11, `journee-instantanee.test.mjs` 6.
 - Audits : quoi-de-neuf, vocabulaire-article, traduction, tdz, has-non-sujet (17/18), poids-demarrage (1535 Ko / 2060),
   francais-differe (85,1 Ko ≤ 86) — verts. index.html : 10,4 → 12,1 Ko compressé (la liste des noms de feuilles).
-- budget-vitesse : `/tmp/claude-0/s/042132025297/scratchpad/ouverture/budget.log`.
+- budget-vitesse (build de la branche) : **112 contrôles dans le budget, 0 rouge**, aucun plafond relevé (`/tmp/claude-0/s/042132025297/scratchpad/ouverture/budget.log`).
 
 ## 5. Geste de Julien
 
