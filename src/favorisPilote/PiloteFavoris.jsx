@@ -10,7 +10,7 @@
 // éteints, UNE pastille de raison ; rien n'est déposé. Lectures : la file du serveur (GET) et l'aperçu (POST `apercu`,
 // lecture seule) — jamais `lancer`, `suivant` ni `terminer` (audit-favoris-sans-vente).
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Icon, askConfirm, sbAuth, load, lireBaseRelue, SUPABASE_URL } from '../App.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';

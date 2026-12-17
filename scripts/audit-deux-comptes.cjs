@@ -71,7 +71,7 @@ if (arg.includes('--prouve')) {
   const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' : ' + e.message); } };
   // Les sources, copiées (et mutées) dans un dossier neuf.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-deux-comptes-'));
-  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(path.join(dir, 'src'));
   const sources = {};
   for (const f of FICHIERS) { const p = path.join(RACINE, f); sources[f] = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; }
   let appSrc = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');

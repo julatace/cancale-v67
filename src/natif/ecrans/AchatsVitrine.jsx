@@ -15,7 +15,7 @@
 // widget ; un achat que Vinted dit « au point relais » sans preuve d'arrivée n'est pas « à retirer » : il reste « En route »
 // (« arrivée à confirmer »), jamais compté deux fois. Code et relais par identité seulement (ceux du colis du point).
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr, localeCourante } from '../../i18n/index.js';
 import { colisDuPoint as colisDesCartes, colisCompte, trierPoints, grouperParPointTransporteur } from '../../retraitsVue.js';
 import { rangeeRetrait } from '../../contenuColis.js';
 import { Guichet } from '../Guichet.jsx';
@@ -36,7 +36,7 @@ const colisDuPoint = (p) => {
   return { comptes: l.filter(colisCompte), verif: l.filter((x) => !colisCompte(x)) };
 };
 
-const jourCourt = (jour) => { try { return new Date(jour + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return jour; } };
+const jourCourt = (jour) => { try { return new Date(jour + 'T12:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return jour; } };
 
 // Les colis à retirer d'UN point, tels que la section les montre : comptés d'abord, puis les « à vérifier » qui gardent un code.
 function colisVitrine(p, aides) {

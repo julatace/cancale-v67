@@ -13,15 +13,15 @@ import { lireFichierAchats, lireCsv } from '../importAchats.js';
 import { NOMS, champsDe, OBLIGATOIRES, reconnaitreColonnes, colonnesManquantes, changerColonne, apercuParTranches, resume, ecritures, propositionAnnonce } from '../importStock.js';
 import './import-stock.css';
 import { motsVendeur } from '../profilVendeur.js';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 // (1er déc., lot import-autre-outil-2) marque, taille, identifiant et lien de l'annonce ; N° neufs ; textes neufs par tr().
 const CHAMPS_TR = ['marque', 'taille', 'annonce', 'lien'];   // (11 nov., intégration 5.355) « paire » / « article »
 
 const LIGNES_AFFICHEES = 150;
 const prixTexte = (p) => (p ? `${p} €` : '—');
-const dateTexte = (d) => { if (!d) return ''; const x = new Date(d + 'T12:00:00'); return isNaN(x) ? d : x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }); };
-const pl = (n, un, des) => `${Number(n).toLocaleString('fr-FR')} ${n > 1 ? des : un}`;
+const dateTexte = (d) => { if (!d) return ''; const x = new Date(d + 'T12:00:00'); return isNaN(x) ? d : x.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }); };
+const pl = (n, un, des) => `${Number(n).toLocaleString(localeCourante())} ${n > 1 ? des : un}`;
 const NOM_ETAT = { conflit: 'Conflit', double: 'Déjà là', averifier: 'À vérifier', ecartee: 'Écartée' };
 const nouvelId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -209,16 +209,16 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
           ) : servis === null ? (
             <p className="vrm-imps-erreur" role="alert" data-imps-pas-su="">Je n’ai pas pu relire tes N° déjà servis : aucun aperçu, rien ne sera écrit. Réessaie dans un instant.</p>
           ) : !lignes ? (
-            <p className="vrm-imps-note" role="status" data-imps-calcul={calcul ? calcul.fait : 0}>{calcul ? `Lecture des lignes… ${calcul.fait.toLocaleString('fr-FR')} / ${calcul.total.toLocaleString('fr-FR')}` : 'Lecture de tes N° déjà servis…'}</p>
+            <p className="vrm-imps-note" role="status" data-imps-calcul={calcul ? calcul.fait : 0}>{calcul ? `Lecture des lignes… ${calcul.fait.toLocaleString(localeCourante())} / ${calcul.total.toLocaleString(localeCourante())}` : 'Lecture de tes N° déjà servis…'}</p>
           ) : (
             <>
               <div className="vrm-imps-resume" data-imps-ok={res.ok} data-imps-conflits={res.conflits} data-imps-doubles={res.doubles} data-imps-averifier={res.averifier} data-imps-ecartees={res.ecartees} data-imps-adater={res.aDater}>
-                <span className="vrm-imps-pastille"><b>{res.ok.toLocaleString('fr-FR')}</b> à importer</span>
+                <span className="vrm-imps-pastille"><b>{res.ok.toLocaleString(localeCourante())}</b> à importer</span>
                 {res.neufs > 0 && <span className="vrm-imps-pastille" data-imps-neufs={res.neufs}>{tr('imps.neufs', { n: res.neufs })}</span>}
-                {res.conflits > 0 && <span className="vrm-imps-pastille vrm-imps-ambre"><b>{res.conflits.toLocaleString('fr-FR')}</b> en conflit</span>}
+                {res.conflits > 0 && <span className="vrm-imps-pastille vrm-imps-ambre"><b>{res.conflits.toLocaleString(localeCourante())}</b> en conflit</span>}
                 {res.doubles > 0 && <span className="vrm-imps-pastille"><b>{res.doubles}</b> déjà là</span>}
                 {res.averifier > 0 && <span className="vrm-imps-pastille vrm-imps-ambre"><b>{res.averifier}</b> à vérifier</span>}
-                {res.ecartees > 0 && <span className="vrm-imps-pastille vrm-imps-ambre"><b>{res.ecartees.toLocaleString('fr-FR')}</b> ignorée{res.ecartees > 1 ? 's' : ''}</span>}
+                {res.ecartees > 0 && <span className="vrm-imps-pastille vrm-imps-ambre"><b>{res.ecartees.toLocaleString(localeCourante())}</b> ignorée{res.ecartees > 1 ? 's' : ''}</span>}
               </div>
               {mode === 'stock' && res.ok > 0 ? <p className="vrm-imps-note" data-imps-photos="">{tr('imps.photos')}</p> : null}
               {mode === 'ventes' && res.aDater > 0 && <p className="vrm-imps-note" data-imps-note-adater={res.aDater}>{pl(res.aDater, 'vente sans date de réception', 'ventes sans date de réception')} : à dater, dans aucun mois déclaré.</p>}

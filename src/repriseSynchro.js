@@ -29,6 +29,7 @@
 // « du futur », un écran hors liste blanche ⇒ la valeur par défaut, jamais devinée.
 import { lienRecu, formeReprise } from './repriseEcran.js';
 import { periodeReutilisable, cleParcours, lireParcours } from './parcoursQuotidien.js';
+import { localeCourante } from './i18n/index.js';
 
 export const CLE_REPRISE_ECRANS = 'vrm_reprise_ecrans';
 export const DUREE_ECRAN = 12 * 3600000;
@@ -266,7 +267,7 @@ export function texteValeur(nom, v) {
   if (estRecherche(nom)) return typeof v === 'string' && v.trim() ? `« ${v.trim().slice(0, 40)} »` : '';
   if (v && typeof v === 'object' && v.from) {
     if (typeof v.label === 'string' && v.label) return v.label;
-    const f = (d) => { try { return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+    const f = (d) => { try { return new Date(d).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
     return `${f(v.from)} → ${f(v.to)}`;
   }
   if (nom === 'annonces-tri' && typeof v === 'string' && TRI_ANNONCES[v]) return TRI_ANNONCES[v];

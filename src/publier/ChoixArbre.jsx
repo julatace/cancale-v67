@@ -11,12 +11,12 @@
 //     un texte libre seulement là où le SITE en accepte (`libre`).
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { enfantsDe, chercherArbre, normArbre } from './arbres.js';
 
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
-const dateCourte = (iso) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''; };
+const dateCourte = (iso) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''; };
 
 function Couche({ quoi, titre, sous, onFermer, children }) {
   return (

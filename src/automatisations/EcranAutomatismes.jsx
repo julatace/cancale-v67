@@ -11,7 +11,7 @@ import React from 'react';
 import { lazySur } from '../chargementSur.js';
 import { Page, Groupe, Rangee, Bouton, Feuille } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
-import { tr } from '../i18n/index.js';
+import { tr, nombre } from '../i18n/index.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { reglagesPaliers } from '../negociationPaliers.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
@@ -31,7 +31,7 @@ function bleamLu(load) {
   return (s) => (Object.prototype.hasOwnProperty.call(sec, s) ? sec[s] : false);
 }
 
-const eur = (n) => `${Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} €`;
+const eur = (n) => `${nombre(Number(n), { maximumFractionDigits: 2 })} €`;
 function quand(at) {
   const d = depuis(at);
   if (!d) return '—';

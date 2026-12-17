@@ -11,6 +11,7 @@ async function juger(src, code, dire) {
   // Le module (ESM) chargé depuis une copie, avec `ordreRecent` à côté.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ordre-msg-'));
   fs.writeFileSync(path.join(dir, 'ordreRecent.mjs'), lire('src/ordreRecent.js'));
+  fs.mkdirSync(path.join(dir, 'i18n')); fs.writeFileSync(path.join(dir, 'i18n', 'index.js'), "export const localeCourante = () => 'fr-FR';\n");   // (17 déc.) la langue de l'app : le français ici
   fs.writeFileSync(path.join(dir, 'ordreConversations.mjs'), src.replace("from './ordreRecent.js'", "from './ordreRecent.mjs'"));
   const M = await import(path.join(dir, 'ordreConversations.mjs'));
   fs.rmSync(dir, { recursive: true, force: true });

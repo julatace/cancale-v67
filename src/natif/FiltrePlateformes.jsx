@@ -8,7 +8,7 @@
 // `useFiltrePlateforme(ecran)` : [choix, choisir] — le choix de CET appareil pour CET écran, partagé entre les morceaux d'un
 // même écran (Ventes : À envoyer, En route, Terminées), relu au retour sur l'écran ; il ne touche à aucune donnée.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Puce } from './Puce.jsx';
 import { LogoSite } from './LogoSite.jsx';
 import { nomPlateforme } from '../plateformes.js';
@@ -201,7 +201,7 @@ const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !=
 
 // (15 déc., rendu-sites) Les nombres de la rangée s'écrivent comme ceux des segments (« En ligne 1 073 ») : séparateur des
 // milliers français (espace fine insécable). Les `data-*` gardent le nombre brut.
-const nFr = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString('fr-FR') : String(n));
+const nFr = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString(localeCourante()) : String(n));
 export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false, sansComptes = false }) {
   // (5 déc., Julien : « je veux que ça soit en haut de la page à chaque fois, vu qu'on voit bien le logo de chaque plate-forme »)
   // UNE rangée de puces : « Toutes », puis le LOGO de chaque site (son nombre ; plusieurs se cochent), puis « Comptes » à droite

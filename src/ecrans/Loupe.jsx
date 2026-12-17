@@ -1,7 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { motsVendeur } from '../profilVendeur.js';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { C, commandeEbayEngagee, etapeVente, lbcAnnulee, lbcEuro, lbcFinalisee, prixCourt, rechercheParNumero, PhotoVinted, orderPhoto, Icon } from '../App.jsx';
 import { etapeMotVc } from '../../api/_lib/vestiaire-regle.js';
 import { titreTaille } from '../natif/v4.jsx';
@@ -20,7 +20,7 @@ function ToutSurLeNumero({ q, achatDuNum = null, numData, comptes, onNav, onStoc
   const { rn, nd, shipDone } = rechercheParNumero(q, numData, comptes);
   if (rn.etat === 'invalide') return null;
   const k = rn.cle;
-  const jour = (d) => { const t = new Date(d); return isNaN(t.getTime()) ? '' : t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
+  const jour = (d) => { const t = new Date(d); return isNaN(t.getTime()) ? '' : t.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); };
   const lien = { minHeight: 44, background: 'transparent', border: 0, padding: 0, color: C.text, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13 };
   // (9 déc., maquette v4 48) UNE rangée de groupe : (lettre du site) · titre · (détail gris) · valeur à droite · chevron. 54 px.
   const ligne = (cle, attrs, titre, detail, onClick, icone, val = null, site = '') => (

@@ -763,7 +763,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const attrsCaseV = (c, o, n) => ({ 'data-vq-case': c, 'data-colis-onglet-choix': o, 'data-colis-onglet-n': n != null ? String(n) : '', 'data-vq-au-moins': auMoinsV && n != null ? '1' : undefined });
   const autresV = autresNL ? autresNL.filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
   const groupeAutres = (ordi) => (autresV.length ? <div data-vq-autres={String(autresV.length)}>
-    <div className="n-v4-col" data-vn-v4-section="autres"><Lab>{tr('vq.autresCours', { n: autresV.length.toLocaleString() })}</Lab></div>
+    <div className="n-v4-col" data-vn-v4-section="autres"><Lab>{tr('vq.autresCours', { n: autresV.length.toLocaleString(localeCourante()) })}</Lab></div>
     <ListeGroupee attrs={{ 'data-vn-liste': 'autres' }}>
       {/* (11 déc., Julien : une vente Vestiaire sans photo sous « Autres en cours ») La photo de l'ARTICLE de la vente (celle que sa
           lecture porte, identité de la vente), sinon le logo du site comme avant. */}
@@ -827,7 +827,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       options={[...CASES_V.map(([c, o, lib, n]) => ({ cle: o, libelle: lib, n: comptesPrets && n ? n : undefined, attrs: attrsCaseV(c, o, n) })),
         // « Toutes » : la somme des quatre (la liste entière, son tableau) — après les cases, jamais une case de plus.
         { cle: 'toutes', libelle: tr('vq.toutes'), n: comptesPrets && nToutesV && !auMoinsV ? nToutesV : undefined,   /* « au moins N » : dit une fois, sur la ligne dessous (§7) */ attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined } }]}/>
-    {comptesPrets && auMoinsV ? <span className="vq-au-moins" data-vq-au-moins-ligne=""><span className="vq-au-moins-mot">{tr('vq.toutes') + ' · ' + tr('vq.auMoinsN', { n: nToutesV.toLocaleString() })}</span>{pourquoiManque}</span> : null}
+    {comptesPrets && auMoinsV ? <span className="vq-au-moins" data-vq-au-moins-ligne=""><span className="vq-au-moins-mot">{tr('vq.toutes') + ' · ' + tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) })}</span>{pourquoiManque}</span> : null}
     {caseActive === 'cours' ? <Segmente forme="pilules" libelle={tr('vq.cours')} valeur={m.onglet} onChange={g.onglet}
       options={[{ cle: 'envoyer', libelle: tr('vv.seg.expedier'), n: nEnvMontre || undefined, attrs: { 'data-vq-sous': 'envoyer', 'data-vq-sous-n': nEnvMontre != null ? String(nEnvMontre) : '', 'data-vq-envoyer-n': nEnvP != null ? String(nEnvP) : '', 'data-fp-filtre': filtreP ? effP : undefined } },
         { cle: 'envoyes', libelle: tr('vv.seg.route'), n: nRouteMontre || undefined, attrs: { 'data-vq-sous': 'envoyes', 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } }]}/> : null}
@@ -837,11 +837,11 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // son nombre dans une pastille, comme les onglets de Kops) qui défile de côté si la langue est longue ; les mêmes boutons, les mêmes repères.
   const tuilesCases = <>
     <Tuiles colonnes={4} className="vq-tuiles n-cases4 vq-une-ligne">
-      {CASES_V.map(([c, o, lib, n]) => <Tuile key={c} libelle={lib} valeur={n != null ? n.toLocaleString() : null} onClick={() => g.onglet && g.onglet(o)} actif={caseActive === c} attrs={attrsCaseV(c, o, n)}/>)}
+      {CASES_V.map(([c, o, lib, n]) => <Tuile key={c} libelle={lib} valeur={n != null ? n.toLocaleString(localeCourante()) : null} onClick={() => g.onglet && g.onglet(o)} actif={caseActive === c} attrs={attrsCaseV(c, o, n)}/>)}
     </Tuiles>
     {/* « Toutes les ventes » (la somme des quatre cases) : un lien discret sous les cases, la liste entière. */}
     <div className="vq-toutes-ligne"><Bouton variante="texte" className="vq-toutes" onClick={() => g.onglet && g.onglet('toutes')}
-      attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}><span>{tr('vq.toutes')}</span>{nToutesV != null && plancherV(nToutesV) != null ? <span className="vq-toutes-n">{' · ' + (auMoinsV ? tr('vq.auMoinsN', { n: nToutesV.toLocaleString() }) : nToutesV.toLocaleString())}</span> : null}</Bouton>{nToutesV != null ? pourquoiManque : null}</div>
+      attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}><span>{tr('vq.toutes')}</span>{nToutesV != null && plancherV(nToutesV) != null ? <span className="vq-toutes-n">{' · ' + (auMoinsV ? tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : nToutesV.toLocaleString(localeCourante()))}</span> : null}</Bouton>{nToutesV != null ? pourquoiManque : null}</div>
   </>;
   // (24 nov., main-vert) Les repères d'avant (`data-colis-onglet-choix`, `data-colis-onglet-n`, VentesVerre) remis sur le segmenté
   // natif : la visite guidée (src/accueilReste/visiteEcrans.js, cible « envoyer ») et les bancs les touchent ; le natif les avait perdus.
@@ -949,7 +949,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           </div> : null}
           {surEnvoyer || surRoute ? <LigneEtatVentes rangs={surEnvoyer && E.rangs.length ? rangs : null}/> : null}
           {surEnvoyer && nEmailSites ? emailSites.noeud : null}
-          {surEnvoyer && E.rangs.length ? <div className="n-v4-col" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''}><Lab>{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString() : '—' })}{aVerifierEnTete ? <><span className="n-lu-seul">{' · '}</span><span className="n-vn-a-verifier-n" data-vn-a-verifier-n={String(nAVerifierTel)}>{tr('vt.limitesAVerifier', { n: nAVerifierTel })}</span></> : null}</Lab></div> : null}
+          {surEnvoyer && E.rangs.length ? <div className="n-v4-col" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''}><Lab>{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString(localeCourante()) : '—' })}{aVerifierEnTete ? <><span className="n-lu-seul">{' · '}</span><span className="n-vn-a-verifier-n" data-vn-a-verifier-n={String(nAVerifierTel)}>{tr('vt.limitesAVerifier', { n: nAVerifierTel })}</span></> : null}</Lab></div> : null}
           {surEnvoyer ? <>
             {!E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={50} titre/>
               : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
@@ -963,17 +963,17 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                     sous={P.n > 0 ? null : tr('envoiQr.rien', { n: qrE.length })} onClick={() => setDepotQr({ depart: qrE[0].cle })}
                     attrsCorps={{ 'data-vn-qr-ouvrir': '', 'data-vn-qr-rien': P.n > 0 ? '0' : '1' }}/>
                 </ListeGroupee> : null}
-                {retards.length ? <div className="n-v4-col" data-vn-v4-section="retard"><Lab>{tr('v4.vn.enRetard', { n: retards.length.toLocaleString() })}</Lab></div> : null}
+                {retards.length ? <div className="n-v4-col" data-vn-v4-section="retard"><Lab>{tr('v4.vn.enRetard', { n: retards.length.toLocaleString(localeCourante()) })}</Lab></div> : null}
                 {retards.length ? <ListeGroupee attrs={{ 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-v4-liste': 'retard', 'data-fp-filtre': filtreP ? effP : undefined }}>
                   <ParPaquets items={retards} rendre={rendreV}/>
                 </ListeGroupee> : null}
-                {presses.length ? <div className="n-v4-col" data-vn-v4-section="presses"><Lab>{tr('v4.vn.avantDemain', { n: presses.length.toLocaleString() })}</Lab></div> : null}
+                {presses.length ? <div className="n-v4-col" data-vn-v4-section="presses"><Lab>{tr('v4.vn.avantDemain', { n: presses.length.toLocaleString(localeCourante()) })}</Lab></div> : null}
                 {presses.length ? <ListeGroupee attrs={retards.length ? { 'data-vn-v4-liste': 'presses' } : { 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-v4-liste': 'presses', 'data-fp-filtre': filtreP ? effP : undefined }}>
                   <ParPaquets items={presses} rendre={rendreV}/>
                 </ListeGroupee> : null}
                 {/* (14 déc., « simplifie ») Seul groupe sous « À envoyer · N » et pas « Cette semaine » : « Plus tard · N » redisait le même
                     nombre juste sous le premier titre — il se tait. */}
-                {(ensuite.length || retoursTel) && (retards.length || presses.length || semaine) ? <div className="n-v4-col" data-vn-v4-section="ensuite"><Lab>{tr(semaine ? 'v4.vn.semaine' : 'v4.vn.ensuite', { n: ensuite.length.toLocaleString() })}</Lab></div> : null}
+                {(ensuite.length || retoursTel) && (retards.length || presses.length || semaine) ? <div className="n-v4-col" data-vn-v4-section="ensuite"><Lab>{tr(semaine ? 'v4.vn.semaine' : 'v4.vn.ensuite', { n: ensuite.length.toLocaleString(localeCourante()) })}</Lab></div> : null}
                 {ensuite.length || retoursTel ? <ListeGroupee attrs={presses.length || retards.length ? { 'data-vn-v4-liste': 'ensuite' } : { 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-v4-liste': 'ensuite', 'data-fp-filtre': filtreP ? effP : undefined }}>
                   <ParPaquets items={ensuite} rendre={rendreV}/>
                   {retoursTel}
@@ -984,7 +984,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             {!E.rangs.length && E.retours.length ? <ListeGroupee attrs={{ 'data-vn-retours': String(E.retours.length) }}>{retoursTel}</ListeGroupee> : null}
             {/* (10 déc. après-midi) « En cours » : sous les ventes à envoyer, celles EN ROUTE, puis les autres en cours (jamais cachées). */}
             {rRangsP && rRangsP.length ? <>
-              <div className="n-v4-col" data-vn-v4-section="route"><Lab>{tr('vq.enRoute', { n: rRangsP.length.toLocaleString() })}</Lab></div>
+              <div className="n-v4-col" data-vn-v4-section="route"><Lab>{tr('vq.enRoute', { n: rRangsP.length.toLocaleString(localeCourante()) })}</Lab></div>
               <ListeGroupee attrs={{ 'data-vn-liste': 'route-cours', 'data-vn-n': String(rRangsP.length) }}>
                 <ParPaquets items={filtrerRangs(rRangsP, q)} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route/>}/>
               </ListeGroupee>
@@ -1022,9 +1022,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             <LigneListe fin="chevron" icone={<IconeV3 nom="colis" taille={18}/>} titre={tr('v4v.toutes')} onClick={fg(() => g.onglet && g.onglet('toutes'))} attrs={{ 'data-vn-v4-toutes': '' }}/>
             {/* (14 déc., audit #10) Cette ligne compte « À régler » + les retours à suivre (la feuille qu'elle ouvre) : elle porte SON nom
                 (« À régler et retours »), plus celui de la case « Retours et litiges » (un autre nombre) ; plus de chevron gauche en icône. */}
-            {accesVu ? <LigneListe fin="chevron" icone={<IconeV3 nom="info" taille={18}/>} titre={tr('vn.acces.titre')} valeur={nAccesV3 - nAnnul > 0 ? (nAccesV3 - nAnnul).toLocaleString() : ''} onClick={() => { setFeuilleGestes(false); setFeuilleAvant(true); }}
+            {accesVu ? <LigneListe fin="chevron" icone={<IconeV3 nom="info" taille={18}/>} titre={tr('vn.acces.titre')} valeur={nAccesV3 - nAnnul > 0 ? (nAccesV3 - nAnnul).toLocaleString(localeCourante()) : ''} onClick={() => { setFeuilleGestes(false); setFeuilleAvant(true); }}
               attrs={{ 'data-vn-acces': '', 'data-vn-acces-ouvrir': '', 'data-vn-acces-n': String(nAccesV3) }}/> : null}
-            <LigneListe fin="chevron" icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4v.bordereaux')} valeur={P.n > 0 ? P.n.toLocaleString() : ''} onClick={fg(g.choisir)}
+            <LigneListe fin="chevron" icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4v.bordereaux')} valeur={P.n > 0 ? P.n.toLocaleString(localeCourante()) : ''} onClick={fg(g.choisir)}
               attrs={{ 'data-lot-ouvrir': '1', 'data-impr-autres': String(E.autres || 0), title: E.exclus ? tr('impr.exclu.choisir', { liste: E.exclus }) : undefined }}/>
             <LigneListe fin="chevron" icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('v4v.imprimante')} valeur={tr('v4v.fmt.' + (E.format === 'thermique' || E.format === 'planche4' ? E.format : 'normale'))} onClick={fg(g.format)} attrs={{ 'data-impr-format': E.format }}/>
             {g.sections ? <LigneListe fin="chevron" icone={<IconeV3 nom="stats" taille={18}/>} titre={Logo && Logo.nom ? Logo.nom('ebay') : 'eBay'} valeur={tr('v4v.ebayVal')} onClick={() => { setFeuilleGestes(false); setFeuilleEbay(true); }} attrs={{ 'data-vn-v4-ebay': '' }}/> : null}
@@ -1035,13 +1035,13 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           </ListeGroupee> : null}
           <ListeGroupee className="n-v4a-liste n-vn-v4-plus" attrs={{ 'data-vn-v3-outils': '', 'data-vn-outils': '' }}>
             <LigneListe fin="chevron" icone={<IconeV3 nom="loupe" taille={18}/>} titre={tr('v2v.rechercher')} onClick={() => { setFeuilleGestes(false); setCherche(true); }} attrs={{ 'data-vn-v3-chercher': '' }}/>
-            <LigneListe fin="chevron" icone={<IconeV3 nom="retour" taille={18}/>} titre={tr('vv.seg.annulees')} valeur={NL.annulees ? NL.annulees.toLocaleString() : ''} onClick={() => { setFeuilleGestes(false); g.onglet('annulees'); }} attrs={{ 'data-vn-v4-annulees': '' }}/>
+            <LigneListe fin="chevron" icone={<IconeV3 nom="retour" taille={18}/>} titre={tr('vv.seg.annulees')} valeur={NL.annulees ? NL.annulees.toLocaleString(localeCourante()) : ''} onClick={() => { setFeuilleGestes(false); g.onglet('annulees'); }} attrs={{ 'data-vn-v4-annulees': '' }}/>
             {surEnvoyer && filtreSans ? <LigneListe fin="chevron" icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('vt.sansTout')} onClick={() => { setFeuilleGestes(false); setSeulSans(false); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '1' }}/> : null}
             {surEnvoyer && nSansP > 0 && !filtreSans ? <LigneListe fin="chevron" icone={<IconeV3 nom="imprimer" taille={18}/>} titre={tr('vt.sansCourt', { n: nSansP })}
               onClick={() => { setFeuilleGestes(false); setSeulSans(true); }} attrs={{ 'data-vn-sans-ligne': String(nSansP), 'data-vn-sans-filtre': '0', 'data-vn-sans-plus': '' }}/> : null}
             <LigneListe fin="chevron" icone={<IconeV3 nom="scan" taille={18}/>} titre={tr('sv.scanner.envoi')} onClick={fg(g.scanner)} attrs={{ 'data-vn-outil': 'scanner' }}/>
             {g.stock ? <LigneListe fin="chevron" icone={<IconeV3 nom="maison" taille={18}/>} titre={tr(g.stock.n > 1 ? 'vn.o.stockN' : 'vn.o.stock1')} onClick={fg(g.stock.ouvrir)} attrs={{ 'data-colis-stock': String(g.stock.n) }}/> : null}
-            {g.serieRelier ? <LigneListe fin="chevron" icone={<IconeV3 nom="lien" taille={18}/>} titre={tr('la.serie.entree')} valeur={g.serieRelier.n.toLocaleString()} onClick={fg(g.serieRelier.ouvrir)} attrs={{ 'data-vn-serie-relier': String(g.serieRelier.n) }}/> : null}
+            {g.serieRelier ? <LigneListe fin="chevron" icone={<IconeV3 nom="lien" taille={18}/>} titre={tr('la.serie.entree')} valeur={g.serieRelier.n.toLocaleString(localeCourante())} onClick={fg(g.serieRelier.ouvrir)} attrs={{ 'data-vn-serie-relier': String(g.serieRelier.n) }}/> : null}
             {g.bordsFaits ? <LigneListe fin="chevron" icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('vn.o.bordsFaits', { n: g.bordsFaits.n })} valeur={tr(g.bordsFaits.ouvert ? 'vn.o.masquer' : 'vn.o.voir')} onClick={fg(g.bordsFaits.basculer)}
               attrs={{ 'data-bords-faits': String(g.bordsFaits.n), 'data-bords-faits-voir': '', 'aria-expanded': g.bordsFaits.ouvert ? 'true' : 'false' }}/> : null}
             <LigneListe fin="chevron" icone={<IconeV3 nom="points" taille={18}/>} titre={tr('v4.menu')} onClick={() => { setFeuilleGestes(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-v4-vers-menu': '', 'data-vn-v4-menu': '' }}/>

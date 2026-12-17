@@ -15,7 +15,7 @@
 import React from 'react';
 import { BoutonBase } from './Bouton.jsx';
 import { NOM_APPAREIL, MESURES_MIN_VEILLE, SEUIL_DEGRADATION } from '../mesuresTerrain.js';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 
 const S = {
   muet: { color: 'var(--vrm-muted)', fontSize: 13, lineHeight: 1.45 },
@@ -25,7 +25,7 @@ const S = {
 };
 const ms = (v) => (v == null ? '—' : v >= 1000 ? `${(v / 1000).toFixed(1).replace('.', ',')} s` : `${Math.round(v)} ms`);
 const cls = (v) => (v == null ? '—' : String(Math.round(v * 1000) / 1000).replace('.', ','));
-const jourLisible = (j) => { try { return new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (_) { return j; } };
+const jourLisible = (j) => { try { return new Date(j + 'T12:00:00').toLocaleDateString(localeCourante(), { weekday: 'short', day: 'numeric', month: 'short' }); } catch (_) { return j; } };
 
 // Les lignes d'un jour ⇒ une ligne par (écran, appareil), ses mesures à côté.
 function tableau(jour) {

@@ -23,7 +23,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { portailNatif } from '../natif/outils.js';
-import { tr, monnaie } from '../i18n/index.js';
+import { tr, monnaie, localeCourante } from '../i18n/index.js';
 import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Segmente, Feuille, Faits, Fait, Toast, useOrdinateur, poserIcone, iconePosee } from '../natif/index.js';
 import { fileCompleter, filtrer, parGenre, questionsDe, compteurs, pucesMini, jugerMini, apercuLot, ecrituresLot, candidatsAchat, opsPrixAchat, opsMini, opsPrixFiche, opsSans, opsRevoir,
   indexReprise, indexNumero, toucheSuivante, montantTape, CLE_REPRISE, LOT_POURCENTS, ACHAT_PLUS, LOT_SEUIL, GENRES } from './regles.js';
@@ -34,7 +34,7 @@ import { montantSeuil } from '../offresSures.js';
 import './completer.css';
 
 const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : monnaie(Number(n), 'EUR', Number.isInteger(Number(n)) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : undefined));
-const jourCourt = (d) => { const t = typeof d === 'number' ? d : Date.parse(d || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+const jourCourt = (d) => { const t = typeof d === 'number' ? d : Date.parse(d || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 const lireReprise = () => { try { const v = JSON.parse(localStorage.getItem(CLE_REPRISE) || 'null'); return v && typeof v === 'object' ? v : null; } catch (_) { return null; } };
 const noterReprise = (v) => { try { localStorage.setItem(CLE_REPRISE, JSON.stringify(v)); } catch (_) { /* stockage bloqué : on reprend au début */ } };
 const COULEURS = ['noir', 'blanc', 'gris', 'bleu', 'vert', 'rouge', 'rose', 'jaune', 'orange', 'violet', 'beige', 'marron'];

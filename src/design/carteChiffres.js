@@ -30,6 +30,7 @@ import { dateLocale } from '../formatsDate.js';   // (9 nov., vitesse) un format
 
 export const CLE_CARTE_STATS = 'vrm_carte_stats';
 import { motsVendeur } from '../profilVendeur.js';
+import { localeCourante } from '../i18n/index.js';
 
 export const SITES = ['toutes', 'vinted', 'vestiaire', 'leboncoin', 'ebay'];
 export const NOM_SITE = { toutes: 'Tous les sites', vinted: 'Vinted', vestiaire: 'Vestiaire', leboncoin: 'Leboncoin', ebay: 'eBay' };
@@ -552,7 +553,7 @@ export const RAISON_COURTE = {
   'a-dater': 'dates en lecture',
 };
 // (6 nov., onglets A) Un nombre de ventes s'écrit comme les autres (« 1 772 », jamais « 1772 »).
-const nFr = (n) => Number(n).toLocaleString('fr-FR');
+const nFr = (n) => Number(n).toLocaleString(localeCourante());
 export const raisonCourte = (x) => {
   if (!x) return '';
   // (9 nov., capture de Julien : « + 1756 » sans unité, € ou ventes ?) Le manque dit son UNITÉ :

@@ -17,7 +17,7 @@
 import React from 'react';
 import { Interrupteur as InterrupteurVRM } from './natif/Interrupteur.jsx';
 import { load, save, vmrCmd } from './App.jsx';
-import { tr, heure as heureLoc } from './i18n/index.js';
+import { tr, heure as heureLoc, localeCourante } from './i18n/index.js';
 import { Pourquoi } from './natif/Actions.jsx';
 import { Glyphe } from './natif/icones.jsx';
 import { useLignesActions } from './JaugeActions.jsx';
@@ -124,7 +124,7 @@ function LigneCarnet({ c }) {
   return (
     <span className="vrm-disc-carnet is-geste" data-carnet={c.total}>
       {MOTS_CARNET.filter(([sorte]) => c[sorte]).map(([sorte, un, plusieurs]) => <span key={sorte} data-carnet-sorte={sorte}>{c[sorte]} {c[sorte] > 1 ? plusieurs : un}</span>)}
-      {c.dernier ? <span className="vrm-disc-dernier">dernier {new Date(c.dernier).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })} {heureFr(c.dernier)}</span> : null}
+      {c.dernier ? <span className="vrm-disc-dernier">dernier {new Date(c.dernier).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })} {heureFr(c.dernier)}</span> : null}
     </span>
   );
 }

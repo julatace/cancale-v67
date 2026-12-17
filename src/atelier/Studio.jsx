@@ -24,7 +24,7 @@
 import React from 'react';
 import Robot from '../robot/Robot.jsx';   // (14 déc., filigrane-dossiers) la marque posée : le robot la tamponne
 import { createPortal } from 'react-dom';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { portailNatif, mouvementReduit, focusables } from '../natif/outils.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
@@ -185,7 +185,7 @@ export function Viseur({ ouvert, guide, etiquette, depart = null, onPrise = null
 // (14 déc., filigrane-dossiers) `filigrane` : 'eteint' (SON réglage « Marquer mes photos » éteint) · 'rate' (allumé, pas posé) ·
 // '' (le compte n/t). Éteint par lui n'est pas un échec : jamais « 0/4 » pour un marquage qu'il a coupé.
 export function Parcours({ numero = '', par = 'vrm', faites = 0, total = 0, quand = '', filigrane = '' }) {
-  const heure = (() => { const t = Date.parse(quand); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } })();
+  const heure = (() => { const t = Date.parse(quand); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } })();
   const fait = (k) => (k === 1 ? !!numero : k === 2 ? total > 0 && faites >= total : false);
   const ligne = (k, ic, titre, sous, attr, plus = null) => (
     <li className={'stu-etape' + (fait(k) ? ' is-fait' : '')} data-stu-etape={attr} {...(plus || {})}>

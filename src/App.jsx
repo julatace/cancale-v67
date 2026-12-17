@@ -2190,7 +2190,7 @@ const BUILD_ISO = (typeof __BUILD__ !== 'undefined' && __BUILD__) ? String(__BUI
 const BUILD_ID = (() => {
   const d = BUILD_ISO ? new Date(BUILD_ISO) : null;
   if (!d || isNaN(d.getTime())) return 'inconnue';   // jamais une date inventée
-  return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+  return `${d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' })} à ${d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' })}`;
 })();
 // ⚠️ LA VERSION D'EXTENSION QUE CETTE APP ATTEND — tenue à jour par
 // `scripts/audit-coherence.cjs`, qui la compare au manifeste. Mesuré le
@@ -10319,13 +10319,13 @@ const nextUrssafDeadline = (freq, now = new Date()) => {
 const heureMessage = (t) => {
   if (!t || !isFinite(t)) return '';
   const d = new Date(t), auj = new Date();
-  const hh = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const hh = d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' });
   const jour = (x) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
   if (jour(d) === jour(auj)) return hh;
   const hier = new Date(auj); hier.setDate(auj.getDate() - 1);
   if (jour(d) === jour(hier)) return `hier ${hh}`;
   const opts = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== auj.getFullYear()) opts.year = 'numeric';
-  return `${d.toLocaleDateString('fr-FR', opts)} ${hh}`;
+  return `${d.toLocaleDateString(localeCourante(), opts)} ${hh}`;
 };
 // ⟦→ ecrans/Comptabilite.jsx #155⟧
 
@@ -10627,7 +10627,7 @@ const rappelUrssaf = ({ freq, now = new Date(), declare = null, ligne = null, ta
   const proche = due.daysLeft <= 7;
   if (!(now.getDate() <= 3 || proche)) return null;
   const { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligne, taux);
-  const date = due.dueDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+  const date = due.dueDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });   /* format-fr : règle recopiée côté serveur (api/_lib/urssaf-regle.js, notification) */
   const quand = due.daysLeft <= 0 ? "aujourd'hui" : due.daysLeft === 1 ? 'demain' : `dans ${due.daysLeft} jours`;
   const text = proche
     ? `Déclaration URSSAF ${due.label} à faire avant le ${date} (${quand})`
@@ -11384,7 +11384,7 @@ const caDeclarableParMois = (lignes) => {
 // Heure locale d'une vente (« 14:07 »), affichée à côté de la date.
 const heureCommande = (o) => {
   const t = tsCommande(o); if (!t) return '';
-  try { return new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; }
+  try { return new Date(t).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; }
 };
 // ⚠️ « Bordereau d'envoi commandé » (4 octobre) et « Commande du bordereau
 // d'envoi validée » (1er septembre) : Vinted change la tournure d'une époque à
@@ -15564,7 +15564,7 @@ const fmt  = fmtMontant;
 const prixCourt = (n) => { const v = Number(n); if (n == null || n === '' || !isFinite(v)) return '—'; const c = Math.round(v * 100) / 100; return c.toFixed(2).replace('.', ',') + '\u00a0€'; };   // (10 déc.) toujours deux décimales (« 28,00 € »)
 // ⟦→ ecrans/Compta.jsx #13⟧
 const uid  = () => Math.random().toString(36).slice(2,9);
-const tod  = () => new Date().toLocaleDateString('fr-FR');
+const tod  = () => new Date().toLocaleDateString(localeCourante());
 
 const KNOWN_BRANDS=['New Balance','Under Armour','Air Jordan','Le Coq Sportif','Sergio Tacchini',
   'Nike','Adidas','Asics','Jordan','Puma','Reebok','Vans','Converse','Lacoste','Wilson',
@@ -15887,16 +15887,16 @@ const libelleSourceAchat = (s) => SOURCE_ANCIENNE[s] || String(s || '').trim();
 // (9 nov., vitesse) Les deux formats créés UNE fois : `toLocaleDateString(…, options)` refait un
 // Intl.DateTimeFormat à chaque appel (~230 ms du démarrage au téléphone). Même texte (ECMA-402 :
 // `toLocaleDateString(l, o)` = `new Intl.DateTimeFormat(l, o).format(d)` quand `o` nomme un champ de date).
-let _fmtJourSemaine = null, _fmtMoisLong = null;
+let _fmtJourSemaine = null, _fmtMoisLong = null, _fmtJourLoc = null;
 const dateJourFr = (d) => {
-  if (!_fmtJourSemaine) { try { _fmtJourSemaine = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' }); _fmtMoisLong = new Intl.DateTimeFormat('fr-FR', { month: 'long' }); } catch (_) { _fmtJourSemaine = _fmtMoisLong = null; } }
-  const js = _fmtJourSemaine ? _fmtJourSemaine.format(d) : d.toLocaleDateString('fr-FR', { weekday: 'long' });
-  const ml = _fmtMoisLong ? _fmtMoisLong.format(d) : d.toLocaleDateString('fr-FR', { month: 'long' });
+  if (!_fmtJourSemaine || _fmtJourLoc !== localeCourante()) { _fmtJourLoc = localeCourante(); try { _fmtJourSemaine = new Intl.DateTimeFormat(localeCourante(), { weekday: 'long' }); _fmtMoisLong = new Intl.DateTimeFormat(localeCourante(), { month: 'long' }); } catch (_) { _fmtJourSemaine = _fmtMoisLong = null; } }
+  const js = _fmtJourSemaine ? _fmtJourSemaine.format(d) : d.toLocaleDateString(localeCourante(), { weekday: 'long' });
+  const ml = _fmtMoisLong ? _fmtMoisLong.format(d) : d.toLocaleDateString(localeCourante(), { month: 'long' });
   return `${js} ${d.getDate() === 1 ? '1er' : d.getDate()} ${ml}`;
 };
 // (2 nov., audit des données ; limites n°14) Une date de vente illisible ne
 // s'affiche jamais « Invalid Date » : « date inconnue » (la règle de `fmtD`, Colis).
-const dateFr = (d, opts) => { const t = d == null || d === '' ? NaN : (typeof d === 'number' ? d : Date.parse(d)); return Number.isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', opts) : 'date inconnue'; };
+const dateFr = (d, opts) => { const t = d == null || d === '' ? NaN : (typeof d === 'number' ? d : Date.parse(d)); return Number.isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), opts) : 'date inconnue'; };
 // (11 nov.) Le jour de PARIS (règle de src/dateParis.js, autonome : des audits l'exécutent seule).
 const dateLocaleISO = () => { try { return (dateLocaleISO._f || (dateLocaleISO._f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }))).format(new Date()); } catch (_) { return ''; } };
 // ⟦→ ecrans/Achats.jsx #4⟧
@@ -16247,7 +16247,7 @@ function StatBox({label,value,color=C.text,sub=null,subColor=null,onClick=null,t
 // tabulaire, « € » plus petit, insécables. Pas su ⇒ « — » (jamais 0 €, §5).
 function Montant({ v, dec = 0, prefixe = '' }) {
   if (v == null || !Number.isFinite(Number(v))) return <span className="vrm-jc-montant vrm-jc-vide">—</span>;
-  const n = Number(v).toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const n = Number(v).toLocaleString(localeCourante(), { minimumFractionDigits: dec, maximumFractionDigits: dec });
   return <span className="vrm-jc-montant vrm-sensible" data-stream-type="montant">{prefixe}{n}<span className="vrm-jc-eur">{' '}€</span></span>;
 }
 // ⟦→ ecrans/Comptabilite.jsx #190⟧
@@ -16702,7 +16702,7 @@ function LigneConv({ actif, onClick, attrs, style, ariaLabel, photo, nom, sensib
       <span className="vrm-msg-body">
         <span className="vrm-msg-l1">
           <span className="vrm-msg-name" title={sensible ? undefined : (typeof nom === 'string' ? nom : undefined)}>{sensible ? <span className="vrm-sensible" data-stream-type="acheteur">{nom}</span> : nom}</span>
-          <time className="vrm-msg-time" dateTime={quand ? new Date(quand).toISOString() : undefined} title={quand ? new Date(quand).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}) : undefined} style={{color:couleurHeure||C.muted}}>{quand ? heureListe(quand) : ''}</time>
+          <time className="vrm-msg-time" dateTime={quand ? new Date(quand).toISOString() : undefined} title={quand ? new Date(quand).toLocaleString(localeCourante(),{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}) : undefined} style={{color:couleurHeure||C.muted}}>{quand ? heureListe(quand) : ''}</time>
         </span>
         {/* (5 nov., chantier G, revue 2.23) Le COMPTE passe sur la ligne de la paire : sur la ligne du
             pseudo il le coupait (« mathilde_sn… · bou… »). Le pseudo a toute la ligne, l'heure à droite. */}
@@ -16766,7 +16766,7 @@ function BulleConv({ moi, qui, texte, quand, avecDate = false, attrs, apres = nu
   const d = quand ? new Date(quand) : null; const ok = d && isFinite(d.getTime());
   return (
     <div className={moi?'vrm-bulle-l vrm-bulle-moi':'vrm-bulle-l'} {...(attrs || {})}>
-      <div className="vrm-bulle" data-bulle={moi?'moi':'acheteur'} style={moi?{background:C.text,color:C.bg}:{background:C.card2||C.card,color:C.text}}>{qui?<span className="vrm-sr">{qui} : </span>:null}<span className="vrm-bulle-t">{texteSansBalises(texte)}</span>{ok && <time className="vrm-bulle-h" dateTime={d.toISOString()}>{avecDate ? heureMessage(d.getTime()) : d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</time>}</div>
+      <div className="vrm-bulle" data-bulle={moi?'moi':'acheteur'} style={moi?{background:C.text,color:C.bg}:{background:C.card2||C.card,color:C.text}}>{qui?<span className="vrm-sr">{qui} : </span>:null}<span className="vrm-bulle-t">{texteSansBalises(texte)}</span>{ok && <time className="vrm-bulle-h" dateTime={d.toISOString()}>{avecDate ? heureMessage(d.getTime()) : d.toLocaleTimeString(localeCourante(),{hour:'2-digit',minute:'2-digit'})}</time>}</div>
       {apres}
       {!moi && traduire ? <div className="vrm-bulle-pied"><BoutonTraduire texte={traduire}/></div> : null}
     </div>
@@ -17152,7 +17152,7 @@ function useEtatEmailsComptes(comptes, actif = true) {
     exclus: [...(load('vinted_accounts_hidden', []) || []), ...uidsBloquesConnus()],
   }), [comptes, reception, ventes, ko, bloquesCB]);
 }
-const dateCourteFr = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
+const dateCourteFr = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); };
 // Ce que dit un compte muet, sur sa ligne : la PREUVE (ses ventes sans email),
 // jamais une supposition sur la cause.
 const phraseCompteMuet = (l) => l.jamais
@@ -22130,7 +22130,7 @@ function FiltresVentes({ value, onChange, search, onSearch, cancelled = false, d
 function RecapFrise({ etapes, cle = '', verification = false }) {
   const f = friseVenteFusion(etapes, { verification });
   if (!f) return null;
-  const jour = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const jour = (t) => new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
   const bord = etapes.find((x) => x.cle === 'bordereau');
   const dates = ETAPES_VENTE_FUSION.map(([c, l, src]) => { const x = etapes.find((y) => y.cle === src); return x && x.fait && x.t != null && src !== 'argent' ? `${l} le ${jour(x.t)}` : null; }).filter(Boolean);
   return <div className="vrm-recap-frise" data-recap-frise="" data-recap-bordereau={bord ? (bord.fait ? '1' : '0') : undefined}>
@@ -24102,7 +24102,7 @@ const limiteVcTexte = (v) => {
 };
 // ⟦→ ecrans/Vestiaire.jsx #12⟧
 // (13 nov., 5.374) `tempsVc` : une date de Vestiaire sans fuseau est l'heure de Paris (Safari ne la lisait pas toujours).
-const dateCourteVc = (iso) => { const t = tempsVc(iso || ''); return t > 0 ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : ''; };
+const dateCourteVc = (iso) => { const t = tempsVc(iso || ''); return t > 0 ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : ''; };
 // ⟦→ ecrans/Comptabilite.jsx #228⟧
 // ── (1er nov.) LES VENTES VESTIAIRE, POUR LES TOTAUX ET L'ANTI DOUBLE VENTE ──
 // Une lecture (§4.4 : les seules ventes et les liens d'annonces, jamais le blob)
@@ -24380,7 +24380,7 @@ function fmtDate(d) {
   try {
     const dt=new Date(d);
     if(isNaN(dt.getTime())) return d;
-    return dt.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit'});
+    return dt.toLocaleDateString(localeCourante(),{day:'2-digit',month:'2-digit',year:'2-digit'});
   } catch { return d; }
 }
 
@@ -24767,7 +24767,7 @@ function SortisDuStock({ plan, planLu, ecrire }) {
   const lim = Date.now() - 14 * 86400000;
   const liste = Object.values(j || {}).filter(x => x && x.at > lim).sort((a, b) => b.at - a.at);
   if (!liste.length) return null;
-  const jour = (t) => { try { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+  const jour = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
   const remettre = (x) => {
     if (planLu !== true) { toast(tr('td.planStockNPas')); return; }
     let next = null;
@@ -24922,7 +24922,7 @@ function PlanDessus({ room, poly, items, sel, onSelect, onPoly, onMove, cibles }
           let nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L; const tx = a[0] + (b[0] - a[0]) / 3, ty = a[1] + (b[1] - a[1]) / 3;
           const dedans = (x, y) => { let d = false; for (let k = 0, j = pts.length - 1; k < pts.length; j = k++) { const [xi, yi] = pts[k], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) d = !d; } return d; };
           if (dedans(tx + nx * 0.1, ty + ny * 0.1)) { nx = -nx; ny = -ny; }
-          return <text key={'l' + i} x={tx + nx * 0.34} y={ty + ny * 0.34 + 0.09} textAnchor="middle" fontSize="0.26" fill={C.muted} style={{ pointerEvents: 'none' }}>{(Math.round(L * 100) / 100).toLocaleString('fr-FR')} m</text>; })}
+          return <text key={'l' + i} x={tx + nx * 0.34} y={ty + ny * 0.34 + 0.09} textAnchor="middle" fontSize="0.26" fill={C.muted} style={{ pointerEvents: 'none' }}>{(Math.round(L * 100) / 100).toLocaleString(localeCourante())} m</text>; })}
       </svg>
       <div className="vrm-aide" style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>Tire un coin pour la forme, glisse un meuble pour le placer.</div>
     </div>
@@ -25040,7 +25040,7 @@ function AssistantPiece({ room, vide, nbArticles, onCreer, onClose }) {
           <span style={etiquette}>2. Tu ranges sur quoi ?</span>
           <Segmente label={tr('td.meubleRangement')} plein value={type} onChange={setType}
             options={PIECE_MEUBLES.map(k => ({ v: k, l: FURN_TYPES[k].label.replace('Étagère ', 'Étag. ').replace('Portant à cintres', 'Portant'), data: { 'data-piece-meuble': k } }))} />
-          <div style={{ fontSize: 12, color: C.muted, marginTop: 6 }}>{t.label} : {modele.cap} place{modele.cap > 1 ? 's' : ''} chacune ({modele.w.toLocaleString('fr-FR')} × {modele.h.toLocaleString('fr-FR')} m au sol).</div>
+          <div style={{ fontSize: 12, color: C.muted, marginTop: 6 }}>{t.label} : {modele.cap} place{modele.cap > 1 ? 's' : ''} chacune ({modele.w.toLocaleString(localeCourante())} × {modele.h.toLocaleString(localeCourante())} m au sol).</div>
         </div>
         <div>
           <span style={etiquette}>3. Combien d'articles à ranger ?</span>
@@ -28859,7 +28859,7 @@ function BeneficeJournee({ onNav, place, edition = false, fusion = false }) {
       {/* (3 nov.) La règle de main (src/beneficeNoms.js) : « Bénéfice » = la notion de Compta,
           « — » quand elle dit « pas su » (jamais un brut partiel, jamais « ≥ »). */}
       <span>{trj('journee.mois2', { NOM_BENEFICE: NOM_BENEFICE })}</span>
-      <b className={valeur == null ? 'is-vide' : undefined} style={{ '--nc': valeur == null ? 1 : Math.round(valeur).toLocaleString('fr-FR').length + 2 }} data-journee-benef-ligne="net">{valeur == null ? '—' : <>{Math.round(valeur).toLocaleString('fr-FR')}{'\u00a0'}€</>}</b>
+      <b className={valeur == null ? 'is-vide' : undefined} style={{ '--nc': valeur == null ? 1 : Math.round(valeur).toLocaleString(localeCourante()).length + 2 }} data-journee-benef-ligne="net">{valeur == null ? '—' : <>{Math.round(valeur).toLocaleString(localeCourante())}{'\u00a0'}€</>}</b>
     </button>
   );
   return place === 'integre'
@@ -28874,7 +28874,7 @@ function BeneficeMoisCourt() {
   const { B, etat } = useBeneficeCalcul(compta, 'mois');
   const cb = chiffreBenefice(B, etat);   // (3 nov.) la règle unique de main (src/beneficeNoms.js)
   if (!B || cb.valeur == null || B.n === 0) return null;
-  return <span data-fu-benef-mois={String(cb.valeur)} {...cb.attrs}> · {NOM_BENEFICE.toLowerCase()} {Math.round(cb.valeur).toLocaleString('fr-FR')}{'\u00a0'}€</span>;
+  return <span data-fu-benef-mois={String(cb.valeur)} {...cb.attrs}> · {NOM_BENEFICE.toLowerCase()} {Math.round(cb.valeur).toLocaleString(localeCourante())}{'\u00a0'}€</span>;
 }
 // ⟦→ ecrans/Comptabilite.jsx #247⟧
 const lireReglageCarte = () => { try { const v = load(CLE_CARTE_STATS, null); return v && typeof v === 'object' && v.pages && typeof v.pages === 'object' ? v : null; } catch (_) { return null; } };
@@ -31178,7 +31178,7 @@ async function ouvrirStripe(mode, extra) {
 // audit-lancement.cjs exige que ce soit la même valeur que les CGV et que le
 // serveur (`PRIX_CGV`) : 12,99 € depuis le 11 octobre (décision de Julien).
 const PRIX_CGV_LISIBLE = '16,99 € / mois'; // espace ORDINAIRE : le serveur (api/compte.js) écrit le même texte, comparé à l'octet près (audit-abonnement)
-const prixLisible = (p) => p ? `${Number(p.montant).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€ / ${p.intervalle === 'year' ? 'an' : 'mois'}` : PRIX_CGV_LISIBLE;
+const prixLisible = (p) => p ? `${Number(p.montant).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€ / ${p.intervalle === 'year' ? 'an' : 'mois'}` : PRIX_CGV_LISIBLE;
 // ⟦→ ecrans/Reglages.jsx #39⟧
 
 // L'onglet « Mon compte » : l'abonnement (statut, prochain prélèvement, carte,
@@ -35916,7 +35916,7 @@ function AppCoeur() {
         : <MessagesVestiaire/>}
     </section>
   );
-  const TITRES_TACHE={ ventes:'Ventes', annonces:'Annonces', messages:'Messages', achats:'Achats' };
+  const TITRES_TACHE={ ventes:tr('nav.ventes'), annonces:tr('nav.annonces'), messages:tr('nav.messages'), achats:tr('nav.achats') };   // (17 déc., audit des traductions S1-1) dans la langue choisie
   // ── (11 nov., lot DJ3) LES COLIS À LEUR PLACE ─────────────────────────────
   // Julien, mot pour mot : « Je pense que tu peux regrouper les colis à expédier dans les ventes, les
   // colis à retirer dans achats, ça évite les répétitions et les erreurs. En veillant à bien tout

@@ -749,7 +749,7 @@ async function lireContenu(deps, id) {
   const r = await deps.lireTout(`id=eq.${encodeURIComponent(id)}&select=contenu:data->contenu`, { strict: true });
   return Array.isArray(r) && r[0] && r[0].contenu ? r[0].contenu : null;
 }
-const heureParis = (t) => { try { return (globalThis.__vrmFmtHeureFP || (globalThis.__vrmFmtHeureFP = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }))).format(new Date(t)); } catch (_) { return ''; } };
+const heureParis = (t) => { try { return ((globalThis.__vrmFmtHeureFP && globalThis.__vrmFmtHeureFP.resolvedOptions().locale === localeCourante() && globalThis.__vrmFmtHeureFP) || (globalThis.__vrmFmtHeureFP = new Intl.DateTimeFormat(localeCourante(), { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }))).format(new Date(t)); } catch (_) { return ''; } };
 const motEnvoi = (e, av) => (av && av.emiseLe ? `annulée par l'avoir ${av.numero}` : !e ? 'émise, pas encore envoyée' : e.etat === 'envoyee' ? `envoyée le ${jourParis(e.at)}` : e.etat === 'en-cours' ? 'envoi en cours…' : e.etat === 'incertaine' ? 'envoi incertain — à vérifier' : 'pas envoyée — touche pour voir pourquoi');
 
 // (8 nov., « restes ventes ») UNE PHRASE PAR GROUPE (CLAUDE.md §7) : le refus d'une ligne
@@ -1461,7 +1461,7 @@ function telecharger(octets, nom, type) {
   const a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-const libelleMois = (m) => { try { const t = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`)); return t.charAt(0).toUpperCase() + t.slice(1); } catch (_) { return m; } };
+const libelleMois = (m) => { try { const t = new Intl.DateTimeFormat(localeCourante(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`)); return t.charAt(0).toUpperCase() + t.slice(1); } catch (_) { return m; } };
 // (9 déc., maquette v4 15-argent-factures.png) LES FACTURES ÉMISES pour la page Factures du téléphone : le MÊME registre que la liste
 // d'hier (`lignesRegistre`, les pièces émises et numérotées), la plus récente d'abord. `undefined` en lecture · `null` pas lu · tableau.
 // `ouvrir(id)` : le PDF de la pièce, le même chemin que la liste d'hier (rien de recalculé, rien d'écrit).

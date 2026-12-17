@@ -8,10 +8,11 @@
 // garde-fou, et si la notification groupée l'a déjà dit. Anonyme : aucun vendeur.
 // Trois états (§5) : en cours · pas su (la panne et « Réessayer ») · lu.
 import React from 'react';
+import { localeCourante } from '../i18n/index.js';
 
 const S = { muet: { color: 'var(--vrm-muted)', fontSize: 13, lineHeight: 1.45 } };
-const jourLisible = (j) => { try { return new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { return j; } };
-const heure = (iso) => { try { return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+const jourLisible = (j) => { try { return new Date(j + 'T12:00:00').toLocaleDateString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { return j; } };
+const heure = (iso) => { try { return new Date(iso).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 
 // (11 nov., lot agent2-veille) LES PLANTAGES DE TOUS LES COMPTES, triés par fréquence
 // (`quoi=plantages-comptes`, api/_lib/plantages-comptes.js) : par type d'erreur, combien de

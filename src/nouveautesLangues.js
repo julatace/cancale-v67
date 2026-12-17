@@ -48,6 +48,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il sito che vende di più, per primo', 'Oggi ordina i siti in base alle vendite; anche a mano.'],
     de: ['Deine stärkste Website zuerst', 'Heute sortiert deine Websites nach Verkäufen; auch von Hand.'],
   },
+  'traductions-17dec': {
+    en: ['Amounts and dates in your language', 'In English “€183.00”, in German “1.680,50 €”.'],
+    es: ['Importes y fechas en tu idioma', 'En inglés «€183.00», en alemán «1.680,50 €».'],
+    it: ['Importi e date nella tua lingua', 'In inglese «€183.00», in tedesco «1.680,50 €».'],
+    de: ['Beträge und Daten in deiner Sprache', 'Auf Englisch „€183.00“, auf Deutsch „1.680,50 €“.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],

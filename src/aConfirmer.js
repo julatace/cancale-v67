@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ─────────────────────────────────────────────────────────────────────────────
 // À CONFIRMER AVANT LA DATE LIMITE (21 octobre, extension 5.204) — une règle
 // pure pour Ma journée ET Achats (§11). Aucune lecture ici.
@@ -47,7 +48,7 @@ export function texteLimite(e) {
   if (e.limiteMs != null) {
     const d = new Date(e.limiteMs);
     if (!isNaN(d)) {
-      return d.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      return d.toLocaleString(localeCourante(), { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     }
   }
   return String(e.limiteTexte || '').trim();
