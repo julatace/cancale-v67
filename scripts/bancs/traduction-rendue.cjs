@@ -21,7 +21,7 @@
 //  Réglages : `LANGUES=en,es,it,de` · `LARGEURS=390` (1512 : les écrans marqués `ordi`) · `ECRANS=journee,param*` ·
 //  `SOUSPAGES=non` · `SHOTS=<dossier>` (une capture par écran, à REGARDER) · `BANC_DIST=<dist>` (juger un autre arbre :
 //  celui d'avant doit être ROUGE) · `TRAD_DETAIL=n` (exemples par écran) · `TRAD_JSON=<fichier>` (les textes relevés).
-//  Mutation : `MUTATION=titre` remet « Achats » en dur dans le titre (à 1512) ⇒ rouge.
+//  Mutation : `MUTATION=titre` remet « Achats » en dur dans le titre de l'écran Achats (hors barre latérale) ⇒ rouge.
 //  Base INVENTÉE (dépôt public) : la base légère de design-passe (3 comptes, ~40 annonces). Garde réseau : rien ne sort.
 //  `BANC_DESIGN_V2=defaut` est posé ici (le DOM d'aujourd'hui, pas celui d'avant le 17 nov.).
 // ════════════════════════════════════════════════════════════════════════════
@@ -197,11 +197,11 @@ const voulu = (id) => !VOULUS.length || VOULUS.some((v) => (v.endsWith('*') ? id
       await o.pg.evaluate(() => { try { sessionStorage.setItem('banc_defaut_v2', '1'); localStorage.removeItem('vrm_design_v2'); localStorage.removeItem('vrm_style'); } catch (_) {} });
       await o.pg.goto(`http://localhost:${P.PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
       await P.pret(o.pg);
-      if (MUT === 'titre') await o.pg.evaluate(() => { const re = /^(Purchases|Compras|Acquisti|Einkäufe)$/; setInterval(() => { for (const h of document.querySelectorAll('h1')) if (re.test(h.textContent.trim())) h.textContent = 'Achats'; }, 100); });
+      if (MUT === 'titre') await o.pg.evaluate(() => { const re = /^(Purchases|Compras|Acquisti|Einkäufe)$/; setInterval(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (re.test(n.nodeValue.trim()) && n.parentElement && !n.parentElement.closest('nav, aside, [role="navigation"], .n-laterale, .n-onglets')) n.nodeValue = 'Achats'; }, 100); });
     };
     await ouvrir();
     let ecrans = ECRANS.filter((e) => (tel || e.ordi));
-    if (tel && SOUSPAGES && voulu('param-x')) ecrans = ecrans.concat(await sousPages(o));
+    if (tel && SOUSPAGES && (!VOULUS.length || VOULUS.some((v) => v.startsWith('param-')))) ecrans = ecrans.concat(await sousPages(o));
     ecrans = ecrans.filter((e) => voulu(e.id));
     mesures[cle] = {}; releves[cle] = {};
     for (const e of ecrans) {
