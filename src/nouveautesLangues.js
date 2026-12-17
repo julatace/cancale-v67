@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stats-telephone': {
+    en: ['Full statistics on your phone', 'Sold and its curve, revenue, profit, margin.'],
+    es: ['Estadísticas completas en el móvil', 'Vendido y su curva, facturación, beneficio, margen.'],
+    it: ['Statistiche complete sul telefono', 'Venduto e la sua curva, fatturato, utile, margine.'],
+    de: ['Vollständige Statistik auf dem Handy', 'Verkauft und Kurve, Umsatz, Gewinn, Marge.'],
+  },
+  'stats-courbe-12mois': {
+    en: ['Statistics: curve and “12 months”', 'Sales step by step, over a rolling 12 months too.'],
+    es: ['Estadísticas: curva y «12 meses»', 'Lo vendido paso a paso, también en 12 meses móviles.'],
+    it: ['Statistiche: curva e «12 mesi»', 'Il venduto passo dopo passo, anche su 12 mesi mobili.'],
+    de: ['Statistik: Kurve und „12 Monate“', 'Der Verkauf Schritt für Schritt, auch über 12 Monate.'],
+  },
+  'stats-tous-sites': {
+    en: ['Figures from all your sites together', 'Live, views, accounts and brands: four sites.'],
+    es: ['Cifras de todos tus sitios juntas', 'En línea, vistas, cuentas y marcas: cuatro sitios.'],
+    it: ['Cifre di tutti i tuoi siti insieme', 'Online, visite, account e marche: quattro siti.'],
+    de: ['Zahlen aller deiner Seiten vereint', 'Online, Aufrufe, Konten und Marken: vier Seiten.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],

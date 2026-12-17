@@ -17,6 +17,7 @@ import { beneficeSiVendue, RAISON_SI_VENDUE } from './dormantes.js';
 // (15 nov., lot argent-plus) Le bénéfice réel de l'article vendu, frais du site inclus : la règle
 // qui ASSEMBLE celles du site (versé) et `beneficePaire` (achat, frais saisis) — src/beneficeArticle.js.
 import { beneficeArticle } from './beneficeArticle.js';
+import { montantRecuVc, vcVenteAnnulee, vcArgentVerse, dateVenteVc, etapeMotVc } from '../api/_lib/vestiaire-regle.js';   // (17 déc., audit D2) Vestiaire comme les autres sites
 import { entreeAchatNet } from './coutAchatNet.js';   // (16 déc., lot litiges-cout) le coût NET d'une indemnisation prouvée
 const RAISON_ARTICLE = { achat: 'prix d’achat pas saisi', prix: 'prix de vente illisible', illisible: 'frais illisibles', plateforme: '' };
 
@@ -59,7 +60,7 @@ export function parcoursPaire(rn, d = {}, o = {}) {
   const fiches = d.fiches || null;
   const saleOv = d.saleOv || {};
   const manque = (s) => (rn.manques || []).includes(s);
-  const { vinted = [], lbc = [], ebay = [] } = rn.ventes || {};
+  const { vinted = [], lbc = [], ebay = [], vc = [] } = rn.ventes || {};
   const annulee = (v) => !!(o.venteAnnulee && o.venteAnnulee(v));
   // La vente qui raconte la paire : la plus récente qui n'est pas annulée,
   // sinon la plus récente (une vente annulée puis revendue : la revente).
@@ -68,6 +69,9 @@ export function parcoursPaire(rn, d = {}, o = {}) {
   const venteV = vVinted.find((v) => !annulee(v)) || vVinted[0] || null;
   const venteE = ebay.find((c) => !o.commandeEbayEngagee || o.commandeEbayEngagee(c)) || null;
   const venteL = lbc.find((v) => !(o.lbcAnnulee && o.lbcAnnulee(v))) || null;
+  // (17 déc., stats-tous-sites, audit D2) La vente Vestiaire (par le N° posé par identité, `ventesVcDe`) : la plus
+  // récente qui n'est pas annulée — le bénéfice au montant VERSÉ lu (`montantRecuVc`), jamais deviné.
+  const venteC1 = (Array.isArray(vc) ? vc : []).slice().sort((a, b) => (dateVenteVc(b) || 0) - (dateVenteVc(a) || 0)).find((v) => !vcVenteAnnulee(v)) || null;
 
   // La fiche de LA paire : celle de l'annonce vendue (par la transaction), sinon
   // une fiche qui porte ce N° — celle qui a un prix d'achat d'abord.
@@ -79,7 +83,7 @@ export function parcoursPaire(rn, d = {}, o = {}) {
   // par N° (`vinted_buyprice_by_num`) — l'entrée de CE N° le retrouve, comme une vente sans fiche.
   const entree = fusionEntreeVente(fiche ? { ...fiche } : ((venteV || rn.importe) ? { numero: rn.cle } : null), venteV ? saleOv[String(venteV._tx)] : null, d.buyByNum);
   const annonce = rn.annonces.find((a) => a.id === idFiche) || rn.annonces[0] || null;
-  const titre = (venteV && venteV.title) || (annonce && annonce.title) || (fiche && fiche.title) || (venteE && ((venteE.lineItems || [])[0] || {}).title) || (venteL && venteL.title) || (rn.importe && rn.importe.titre) || '';
+  const titre = (venteV && venteV.title) || (annonce && annonce.title) || (fiche && fiche.title) || (venteE && ((venteE.lineItems || [])[0] || {}).title) || (venteL && venteL.title) || (venteC1 && venteC1.titre) || (rn.importe && rn.importe.titre) || '';
   const etapes = [];
 
   // 1. ACHAT
@@ -138,11 +142,12 @@ export function parcoursPaire(rn, d = {}, o = {}) {
     lignesV.push({ site: 'vinted', tx: v._tx, texte: ['Vinted', p != null ? `${String(p).replace('.', ',')}\u00a0€` : null, d.nomCompte ? d.nomCompte(v._uid) : null, ev.label || null].filter(Boolean).join(' · '), date: jour(v.date), annulee: annulee(v) });
   }
   for (const v of lbc) lignesV.push({ site: 'leboncoin', texte: ['Leboncoin', v.price != null ? `${(Number(v.price) / 100).toFixed(2).replace('.', ',')}\u00a0€` : null, o.lbcAnnulee && o.lbcAnnulee(v) ? 'annulée' : o.lbcFinalisee && o.lbcFinalisee(v) ? 'finalisée' : 'en cours'].filter(Boolean).join(' · '), date: jour(v.dateVente || v.date) });
+  for (const v of (Array.isArray(vc) ? vc : [])) { const r = montantRecuVc(v), t = dateVenteVc(v); lignesV.push({ site: 'vestiaire', texte: ['Vestiaire', r.eur != null ? `${r.eur.toFixed(2).replace('.', ',')}\u00a0€` : null, vcVenteAnnulee(v) ? 'annulée' : vcArgentVerse(v) ? 'versée' : (etapeMotVc(v) || null)].filter(Boolean).join(' · '), date: t ? new Date(t).toISOString() : null }); }
   for (const c of ebay) lignesV.push({ site: 'ebay', texte: ['eBay', o.commandeEbayEngagee && !o.commandeEbayEngagee(c) ? 'annulée ou remboursée' : 'payée'].join(' · '), date: jour(c.creationDate) });
   // Aucune vente trouvée ET une lecture de ventes a manqué : on ne sait pas si
   // elle est vendue — la vente, le colis et l'argent disent « pas su ».
-  const ventesInconnues = !lignesV.length && ['tes ventes Vinted', 'le lien vente → annonce de Vinted', 'tes ventes Leboncoin', 'tes commandes eBay'].some(manque);
-  const siteVendu = venteV ? 'Vinted' : venteL ? 'Leboncoin' : venteE ? 'eBay' : null;
+  const ventesInconnues = !lignesV.length && ['tes ventes Vinted', 'le lien vente → annonce de Vinted', 'tes ventes Leboncoin', 'tes commandes eBay', 'tes ventes Vestiaire'].some(manque);
+  const siteVendu = venteV ? 'Vinted' : venteL ? 'Leboncoin' : venteE ? 'eBay' : venteC1 ? 'Vestiaire' : null;
   // (24 nov., vente-mail-annonce) Aucune vente lue, mais l'e-mail de vente désigne SON annonce (identité : son clic ou la photo
   // exacte — src/venteMailAnnonce.js) : « vendue · par e-mail, en attente de Vinted » — pas « pas su », pas « en vente ».
   const parMail = !lignesV.length && rn.annonces.some((a) => a.etat === 'vendue-mail');
@@ -167,7 +172,7 @@ export function parcoursPaire(rn, d = {}, o = {}) {
     const titreC = ev.step === 4 ? 'Colis livré' : ev.step === 3 ? (/livr/i.test(ev.label) ? 'Colis livré' : 'Colis au relais') : ev.step === 2 ? 'Colis parti' : 'Colis à déposer';
     etapes.push({ cle: 'colis', etat: ev.step >= 2 ? 'fait' : 'absent', titre: titreC, tx: venteV._tx, aPoster,
       detail: [ev.step === 4 ? 'commande finalisée par l’acheteur' : (ev.label || null), b ? ETB[b.etat] : (manque('tes bordereaux') ? 'bordereaux pas lus' : null)].filter(Boolean).join(' · ') });
-  } else if (venteE || venteL) etapes.push({ cle: 'colis', etat: 'absent', titre: 'Colis', detail: venteE ? 'l’étiquette et le suivi sont dans eBay' : 'le bordereau et le suivi sont sur Leboncoin' });
+  } else if (venteE || venteL || venteC1) etapes.push({ cle: 'colis', etat: 'absent', titre: 'Colis', detail: venteE ? 'l’étiquette et le suivi sont dans eBay' : venteL ? 'le bordereau et le suivi sont sur Leboncoin' : 'le bordereau et le suivi sont sur Vestiaire' });
   else if (ventesInconnues) etapes.push({ cle: 'colis', etat: 'passu', titre: 'Colis', detail: 'tes ventes pas toutes lues' });
   else etapes.push({ cle: 'colis', etat: 'absent', titre: 'Colis', detail: 'rien à expédier tant qu’elle n’est pas vendue' });
 
@@ -210,6 +215,15 @@ export function parcoursPaire(rn, d = {}, o = {}) {
     else raisonBenef = RAISON_ARTICLE[detailBenef.etat] || (achatC == null ? 'prix d’achat pas saisi' : venteC == null ? 'prix de vente illisible' : 'frais illisibles');
     const fraisL = bilL && bilL.cents ? `frais renseignés ${(bilL.cents / 100).toFixed(2).replace('.', ',')}\u00a0€${bilL.complet ? '' : ' (pas tous confirmés)'}` : (bilL && bilL.complet ? 'aucun frais' : 'frais pas renseignés');
     etapes.push({ cle: 'argent', etat: o.lbcFinalisee && o.lbcFinalisee(venteL) ? 'fait' : 'absent', titre: 'Argent', detail: `Leboncoin : daté à la vente · ${fraisL}` });
+  } else if (venteC1) {
+    const r = montantRecuVc(venteC1);
+    detailBenef = beneficeArticle({ plateforme: 'Vestiaire', recu: r.eur, raisonRecu: r.raison, entree: entree || {} });
+    if (r.eur != null) {
+      venteC = Math.round(r.eur * 100);
+      if (detailBenef.benefice != null) { benefice = detailBenef.benefice; benefPartiel = detailBenef.etat === 'partiel'; }
+      else raisonBenef = RAISON_ARTICLE[detailBenef.etat] || 'frais illisibles';
+      etapes.push({ cle: 'argent', etat: vcArgentVerse(venteC1) ? 'fait' : 'absent', titre: vcArgentVerse(venteC1) ? 'Argent reçu de Vestiaire' : 'Argent', detail: 'commission Vestiaire déduite' });
+    } else { raisonBenef = r.raison; etapes.push({ cle: 'argent', etat: 'passu', titre: 'Argent', detail: r.raison }); }
   } else if (ventesInconnues) { raisonBenef = 'ventes pas lues'; etapes.push({ cle: 'argent', etat: 'passu', titre: 'Argent', detail: 'tes ventes pas toutes lues' }); }
   else etapes.push({ cle: 'argent', etat: 'absent', titre: 'Argent', detail: 'rien de vendu' });
 
@@ -233,7 +247,7 @@ export function parcoursPaire(rn, d = {}, o = {}) {
   return {
     num: rn.cle, titre, taille: (fiche && fiche.taille) || null, photo: (annonce && annonce.photo) || (fiche && fiche.photo) || null,
     double: !!rn.double, ancienNumero: !!rn.ancienNumero, etat: rn.etat, manques: rn.manques || [],
-    resume: { achat: achatC, vente: venteC, benefice, benefPartiel, raisonBenef, siVendue, detail: detailBenef, venteLib: !venteV && venteE && venteC != null ? 'Reçu' : 'Vente' },
+    resume: { achat: achatC, vente: venteC, benefice, benefPartiel, raisonBenef, siVendue, detail: detailBenef, venteLib: !venteV && (venteE || (!venteL && venteC1)) && venteC != null ? 'Reçu' : 'Vente' },
     // (13 nov.) La fiche qui porte le prix d'achat (l'annonce vendue, sinon celle de ce N°) :
     // « Saisir le prix d'achat » écrit sur ELLE (identité, §5) — null : aucune fiche.
     idFiche: idFiche != null ? String(idFiche) : null,

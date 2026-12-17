@@ -48,7 +48,7 @@ export default {
   "avenir.fraisEbay": "commissioni eBay da detrarre",
   "avenir.compteSans": "account senza nome",
   "avenir.ouvrir": "Apri i soldi in arrivo",
-  "avenir.court.envoyer": "{n} da spedire",
+  "avenir.court.envoyer": "soldi di {n} vendite da spedire",
   "avenir.court.route": "{n} in viaggio",
   "avenir.court.livree": { one: "{n} consegnata", other: "{n} consegnate" },
   "avenir.court.versement": "{n} in attesa",

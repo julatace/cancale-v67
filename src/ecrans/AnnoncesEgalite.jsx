@@ -447,7 +447,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       const r = noterVuesLues(journal, modele.articles.flatMap((a) => a.annonces.filter((x) => x.etat === 'enligne')));
       if (r.ajoutes) { save(CLE_VUES_LUES, r.journal); journal = r.journal; }
     } catch (_) { /* journal illisible : la publication part sans le gagné du jour */ }
-    publierVuesFavoris(vuesFavorisEnLigne(modele.articles, journal, { manque }), { owner });
+    publierVuesFavoris(vuesFavorisEnLigne(modele.articles, journal, { manque, manqueSites: Array.isArray(lu.manque) ? lu.manque : [] }), { owner });   // (17 déc.) + par site
     publierStockValeur(valeurStockAffiche(modele.articles, { partiel: manque }), { owner });
   }, [modele, lu]);
   const opts = { seuil, maintenant: Date.now(), cle: cleNum };

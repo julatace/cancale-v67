@@ -5,17 +5,18 @@
 @layer vrm-natif {
   .n-ps { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   /* (reprise) La barre s'aligne sur les cartes (même marge), au téléphone comme à l'ordinateur. */
-  .n-ps-barre { margin: 0 var(--n-marge) 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-  .n-ps-barre > * { flex: 1 1 220px; min-width: 0; max-width: 420px; }
-  /* (1er déc., lot argent-simple) UN niveau de choix : les rubriques s'étirent, la période est un menu compact sur la même
-     ligne (jamais une 2e rangée de segments). Le chiffre du mois passe devant, en grand, sans carte. */
-  .n-ps-barre { flex-wrap: nowrap; }
-  .n-ps-barre > .n-ps-fenetre { flex: 0 0 auto; max-width: none; }
-  .n-ps-fenetre { position: relative; display: inline-flex; align-items: center; min-height: 44px; border: 1px solid var(--n-trait); border-radius: 8px; background: var(--n-carte); color: var(--n-encre); }
-  .n-ps-fenetre select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; font: var(--n-t-controle); padding: 0 28px 0 12px; min-height: 42px; cursor: pointer; border-radius: 8px; }
-  .n-ps-fenetre select:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
-  .n-ps-fenetre-fleche { position: absolute; right: 10px; top: 50%; transform: translateY(-60%); font: var(--n-t-second); color: var(--n-encre-2); pointer-events: none; }
-  @media (max-width: 420px) { .n-ps-fenetre select { padding: 0 24px 0 10px; } .n-ps-barre { gap: 8px; } }
+  .n-ps-barre { margin: 0 var(--n-marge) 12px; display: flex; align-items: center; min-width: 0; }
+  .n-ps-barre > * { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+  @media (min-width: 760px) { .n-ps-barre > * { flex: 0 1 auto; } }
+  /* (17 déc., revue du coordinateur) LA PÉRIODE EST LE LIBELLÉ DU CHIFFRE : « Vendu · ces 30 derniers jours ⌄ », un lien (ni boîte, ni
+     contour) ; le menu natif est posé dessus, invisible, toute la ligne se touche (44 px). « Comptes · N › » à droite, à l'ordinateur. */
+  .n-ps-mois-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+  .n-ps-periode { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 0; margin: 0; cursor: pointer; color: var(--n-encre-2); }
+  .n-ps-periode-texte { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-ps-periode-fleche { flex: none; font: var(--n-t-second-fort); color: var(--n-encre); transform: translateY(-2px); }
+  .n-ps-periode-choix { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; appearance: none; -webkit-appearance: none; border: 0; margin: 0; padding: 0; font-size: 16px; cursor: pointer; }
+  .n-ps-periode:focus-within .n-ps-periode-texte { text-decoration: underline; text-underline-offset: 3px; }
+  .n-ps-mois-tete > .n-ps-comptes { flex: none; align-self: center; }
   .n-ps-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .n-ps-mois { margin: 0 var(--n-marge) 16px; display: flex; flex-direction: column; gap: 2px; }
   .n-ps-mois-lib { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
@@ -231,10 +232,6 @@
      téléphone, moins d'air entre eux et autour du menu, pour que « Finances » tienne entier. */
   @media (max-width: 520px) {
     .n-ps-barre { gap: 4px; }
-    .n-ps-barre .n-segmente[data-n-seg-n="5"] { padding-inline: 2px; }
-    .n-ps-barre .n-segmente[data-n-seg-n="5"] .n-segmente-choix { padding: 0; letter-spacing: -.35px; }
-    .n-ps-fenetre select { padding: 0 16px 0 6px; }
-    .n-ps-fenetre-fleche { right: 4px; }
   }
 }
 @layer vrm-natif {
@@ -261,6 +258,7 @@
      les mois finis, le mois en cours en contour seul ; le négatif sous la base, en gris (jamais de rouge). */
   .n-sg-col, .n-sg-rythme { --n-sg-h: 150px; --n-sg-axe: 40px; --n-sg-repere: var(--n-trait); padding: 26px 16px 4px; position: relative; }
   .n-sg-trace { position: relative; height: var(--n-sg-h); margin-left: var(--n-sg-axe); }
+  .n-sg-col { --n-sg-axe: 0px; }   /* (17 déc., 3e revue) plus de graduations à gauche des colonnes : la place leur revient */
   .n-sg-col .n-sg-trace { margin-bottom: 44px; }
   .n-sg-repere { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--n-sg-repere); }
   .n-sg-repere[data-zero] { border-top-color: var(--n-encre-3); }
@@ -271,8 +269,25 @@
   .n-sg-cible:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-sg-barre { position: absolute; left: 50%; transform: translateX(-50%); width: min(28px, 62%); border-radius: 4px 4px 0 0; background: var(--n-encre); }
   .n-sg-colonne[data-neg] .n-sg-barre { border-radius: 0 0 4px 4px; background: var(--n-graphe-barre-fort); }
-  .n-sg-colonne[data-courant] .n-sg-barre { background: transparent; box-shadow: inset 0 0 0 2px var(--n-encre); }
+  /* (17 déc., revue du coordinateur — « aucun contour ») Le mois en cours : la MÊME encre à 45 %, « en cours » sous son nom ; plus de barre creuse. */
+  .n-sg-colonne[data-courant] .n-sg-barre { opacity: .45; box-shadow: none; }
   .n-sg-colonne:hover .n-sg-barre { opacity: .82; }
+  .n-sg-colonne[data-courant]:hover .n-sg-barre { opacity: .55; }
+  /* À l'ordinateur, les trois colonnes partent du même haut (une légende sous la marge ne la fait plus monter). */
+  @media (min-width: 760px) { .n-sa-bref > .n-fait { justify-content: flex-start; } }
+  @media (max-width: 759px) {
+    .n-faits.n-sa-bref { display: flex; flex-direction: column; gap: 0; padding: 0; }
+    .n-sa-bref > .n-fait { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lib val" "det det"; align-items: center; column-gap: 12px;
+      min-height: var(--n-cible); padding: 11px 16px; }
+    .n-sa-bref > .n-fait + .n-fait { box-shadow: inset 0 0.5px 0 var(--n-bord); }
+    .n-sa-bref .n-fait-libelle { grid-area: lib; font: var(--n-t-corps); color: var(--n-encre); white-space: normal; }
+    .n-sa-bref > .n-fait > .n-fait-valeur { grid-area: val; text-align: end; font: var(--n-t-corps-fort); white-space: nowrap; }
+    .n-sa-bref .n-fait-ligne { grid-area: val; text-align: end; }
+    .n-sa-bref .n-fait-detail { grid-area: det; margin-top: 2px; }
+    .n-sa-bref .n-fait-ligne .n-fait-detail { margin-left: 6px; }
+  }
+  .n-sa-couv-liste { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .n-sa-couv-liste > li { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
   .n-sg-val { position: absolute; left: 0; right: 0; text-align: center; font: var(--n-t-legende-fort); color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .n-sg-mois { position: absolute; top: calc(100% + 6px); left: 0; right: 0; text-align: center; font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; }
   .n-sg-sous { position: absolute; top: calc(100% + 24px); left: 0; right: 0; text-align: center; font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -305,5 +320,24 @@
   .n-sg-compte-d { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .n-sg-compte-barre { display: block; height: 8px; border-radius: 4px; background: var(--n-encre); min-width: 2px; }
   @media (min-width: 1024px) { .n-sg-col, .n-sg-rythme { --n-sg-h: 180px; padding: 28px 20px 4px; } }
+  /* (17 déc., revue du coordinateur) La dernière colonne : « en cours », centré sous elle, touchait le bord de la carte à l'ordinateur :
+     un peu d'air à droite du tracé (aligné à droite, il chevauchait la couverture du mois d'avant). */
+  @media (min-width: 1024px) { .n-sg-col { padding-right: 32px; } }
+  /* (17 déc., revue du coordinateur) Douze mois sur une demi-largeur : « JanvFévrMars » se touchaient. Un cran plus petit au-delà de 8 colonnes. */
+  .n-sg-col[data-sg-dense] :is(.n-sg-mois, .n-sg-sous) { font-size: 10.5px; letter-spacing: -.2px; }
+  .n-sg-col[data-sg-dense] .n-sg-colonne[data-courant] .n-sg-mois { font-size: 10.5px; }
   html[data-theme="dark"] .n-sg-col, html[data-theme="dark"] .n-sg-rythme { --n-sg-repere: #474E56; }
+  /* (17 déc., revue du coordinateur) Chiffre d'affaires et Bénéfice côte à côte : la MÊME hauteur de carte (la grille aligne en haut). */
+  .n-colonne.n-sa-paire { align-self: stretch; display: flex; flex-direction: column; }
+  .n-colonne.n-sa-paire > .n-carte { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .n-colonne.n-sa-paire > .n-carte > .n-carte-corps { flex: 1 1 auto; }   /* la boîte visible est le corps, pas la section */
+}
+@layer vrm-natif {
+  /* (17 déc., 3e revue) Moins de 4 mois : la liste des mois (StatsGraphes `ListeMois`) — rangées calmes, montant à droite, chiffres tabulaires. */
+  .n-sg-liste { list-style: none; margin: 0; padding: 0 16px; font-variant-numeric: tabular-nums; }
+  .n-sg-liste-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .n-sg-liste-ligne + .n-sg-liste-ligne { box-shadow: inset 0 0.5px 0 var(--n-bord); }
+  .n-sg-liste-mois { font: var(--n-t-corps); color: var(--n-encre); min-width: 0; }
+  .n-sg-liste-encours { color: var(--n-encre-2); }
+  .n-sg-liste-v { font: var(--n-t-corps-fort); color: var(--n-encre); white-space: nowrap; text-align: end; }
 }

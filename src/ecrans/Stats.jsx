@@ -82,8 +82,13 @@ import { ListeGroupee as ListeV3, LigneListe as LigneV3 } from '../natif/v3.jsx'
 import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { useOrdinateur, Feuille as NFeuilleSt } from '../natif/index.js';   // (5 déc.) rendu dans Argent · Mois ; ici seulement l'écran d'avant le natif
 import ComptesVinted from '../ComptesVinted.jsx';
+import { enLigneTousSites } from '../enLigneSites.js';   // (17 déc., stats-tous-sites) « En ligne » : les quatre sites
+import { lireVuesFavoris, EVT_VUES_FAVORIS } from '../vuesFavoris.js';
 import { EcartPuce, JaugeCouverture, EvolutionCarte, RepartitionCarte } from '../natif/ecrans/StatsPanorama.jsx';   // (1er déc.) « plus visuel »
-import { serieEvolution, repartitionSites, ecartSur, GRAINS } from '../statsPanorama.js';   // (13 nov., lot 36-27) « Tes comptes Vinted » sur 30 j / 90 j / année
+import { serieEvolution, repartitionSites, ecartSur, GRAINS, serieTuile } from '../statsPanorama.js';   // (13 nov., lot 36-27) « Tes comptes Vinted » sur 30 j / 90 j / année
+import { Etincelle } from '../natif/Graphe.jsx';   // (17 déc., stats-tous-sites) la petite courbe des tuiles
+// Les fenêtres de l'Aperçu (la liste de src/aujourdhui/pilotage.js `FENETRES`, recopiée pour ne pas charger tout le pilotage ici).
+const FENETRES = ['7', '30', '90', '365'];
 
 // ⟦← App.jsx #6⟧
 // « Annonces en ligne » : UNE règle d'écriture pour chaque écran qui la montre
@@ -91,6 +96,16 @@ import { serieEvolution, repartitionSites, ecartSur, GRAINS } from '../statsPano
 // 24 h) ne sont pas comptées : le nombre est alors un MINORANT, écrit « ≥ N »,
 // et un zéro qui veut dire « je ne sais pas » s'écrit « — » (§5, §7). Jamais
 // un minorant présenté comme un total.
+// (17 déc., stats-tous-sites) LES ANNONCES EN LIGNE SUR TOUS LES SITES — la règle unique (src/enLigneSites.js) : Vinted
+// (la coque, complet seulement) + Leboncoin, eBay, Vestiaire (la publication de l'écran Annonces, < 24 h). Un site pas
+// lu ⇒ « au moins N » ; rien de su ⇒ « — ». Avant : le nombre de Vinted seul.
+const texteEnLigneSites = (liveStats, pub) => {
+  if (!liveStats) return { txt: '—', n: null };
+  const vinted = liveStats.online != null && !(liveStats.annAConfirmer || []).length ? liveStats.online : null;
+  const E = enLigneTousSites({ vinted, pub, sitesRelies: liveStats.sitesRelies || null });
+  if (E.valeur == null) return { txt: '—', n: null, manque: E.manque };
+  return { txt: (E.partiel ? tr('sts.auMoins') + ' ' : '') + nombreI18n(E.valeur), n: E.valeur, manque: E.manque };
+};
 const texteEnLigne = (liveStats) => {
   if (!liveStats || liveStats.online == null) return '—';
   // (28 nov., boutons-donnees) Le nombre s'écrit avec ses milliers (« 1 025 », pas « 1025 ») ; le même nombre, la même règle.
@@ -367,9 +382,9 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   const [periodeStats,setPeriodeStats]=useState('mois');
   // (5 déc., Argent lisible) Statistiques natif : plus de « Mois ▾ ». Les cartes sous les rubriques suivent la MÊME fenêtre que
   // l'Aperçu (« 7 · 30 · 90 j », `vrm_stats_fenetre`, src/aujourdhui/StatsBranche.jsx) : `bornesPeriode('j30')` = les bornes de `fenetre`.
-  const lireFen = () => { try { const v = localStorage.getItem('vrm_stats_fenetre'); return ['7', '30', '90'].includes(v) ? v : '30'; } catch (_) { return '30'; } };
+  const lireFen = () => { try { const v = localStorage.getItem('vrm_stats_fenetre'); return FENETRES.includes(v) ? v : '30'; } catch (_) { return '30'; } };
   const [fenStats, setFenStats] = useState(lireFen);
-  React.useEffect(() => { const f = (e) => setFenStats(['7', '30', '90'].includes(e && e.detail) ? e.detail : lireFen()); window.addEventListener('vrm:stats-fenetre', f); return () => window.removeEventListener('vrm:stats-fenetre', f); }, []);
+  React.useEffect(() => { const f = (e) => setFenStats(FENETRES.includes(e && e.detail) ? e.detail : lireFen()); window.addEventListener('vrm:stats-fenetre', f); return () => window.removeEventListener('vrm:stats-fenetre', f); }, []);
   const periodeVue = pilotage ? 'j' + fenStats : periodeStats;
   // (9 déc., maquette v4 16 VALIDÉE) Au téléphone : 30 jours · 90 jours · Année (le choix retenu sur l'appareil) ; toute la page d'hier
   // (évolution, frais, prévision, comparer deux mois, les cartes de la vitrine…) dans une feuille, ouverte par « Par compte » et « Boost ».
@@ -721,7 +736,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
       <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav || pilotage ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}{/* (intégration 21 nov.) PILOTAGE · FINANCES · TRANSPORTEURS DANS la tête (sous la barre d'Argent) : posé plus bas, comme enfant de la
           grille de l'écran, il tombait sous toutes les anciennes cartes (390 : `order` 7 ; 1512 : la vitrine rangée en 2ᵉ rangée) —
           ~4 900 px plus bas. Banc stats-pilotage-place. */}
-        {pilotage ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}{designV2 ? <div className="v2-stats-ligne" data-v2-stats-ligne="">
+        {pilotage && !telSt ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}{designV2 ? <div className="v2-stats-ligne" data-v2-stats-ligne="">
         {/* (5 déc., Argent lisible) Plus de sélecteur de mois dans Statistiques natif : la période est « 7 · 30 · 90 j » de l'Aperçu. */}
         {designV2 ? null : <label className="v2-stats-periode"><span className="vg-sr">{tr('stats.periode')}</span>
           <select value={periodeStats} onChange={(e) => setPeriodeStats(e.target.value)} data-v2-stats-periode={periodeStats}>{Object.entries(PERIODES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -1194,9 +1209,14 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   );
   if (!telSt) return pageAvant;
   return (
-    <div className="vrm-finance-page n-arg-v4page" data-espace="argent" data-stats-v4="">
-      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={fenV4 === 'annee' ? 'annee' : 'j' + fenV4} onGo={onGo}
-        v4={{ fenetre: fenV4, setFenetre: setFenV4, parCompte: () => setDetailSt('comptes'), parModele: () => setDetailSt('rapides'), boost: () => setDetailSt('boost'), prix: versPrix, semaine: onGo ? () => onGo('semaine') : null }}/>
+    <div className="vrm-finance-page n-arg-v4page" data-espace="argent" data-stats-v4="" data-stats-v4-pilotage="">
+      {/* (17 déc., revue du coordinateur — « à 390, deux tuiles et des liens, ni total ni graphique ») Au téléphone, LE MÊME tableau de bord
+          qu'à l'ordinateur, empilé : Vendu et sa courbe, la période (7 · 30 · 90 j · 12 mois), Aperçu (ventes, prix moyen, marge, chiffre
+          d'affaires, bénéfice) · Pilotage · Finances…, puis « Ce qui part vite » et les pages de la maquette v4 (Par compte, Prix du marché,
+          Boost, Ma semaine). La période de la vitrine est celle du tableau de bord (une seule fenêtre à l'écran). */}
+      {pilotage ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}
+      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={pilotage ? periodeVue : fenV4 === 'annee' ? 'annee' : 'j' + fenV4} onGo={onGo}
+        v4={{ sousPilotage: !!pilotage, fenetre: fenV4, setFenetre: setFenV4, parCompte: () => setDetailSt('comptes'), parModele: () => setDetailSt('rapides'), boost: () => setDetailSt('boost'), prix: versPrix, semaine: onGo ? () => onGo('semaine') : null }}/>
       <NFeuilleSt ouverte={!!detailSt} onFermer={() => setDetailSt('')} titre={tr('v4.ar.stats')} detente="pleine" attrs={{ 'data-stats-v4-detail': detailSt }}>{pageAvant}</NFeuilleSt>
     </div>
   );
@@ -1933,6 +1953,9 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const maintenant = React.useMemo(() => Date.now(), [periode, liveStats]); // eslint-disable-line react-hooks/exhaustive-deps
   const b = React.useMemo(() => bornesPeriode(periode, maintenant), [periode, maintenant]);
   const { releve, stock, benef, extras: extrasLu, lignes, autres } = useReleveStats();
+  // (17 déc., stats-tous-sites) La publication des annonces de tous les sites (src/vuesFavoris.js, écran Annonces).
+  const [annoncesSitesSv, setAnnoncesSitesSv] = React.useState(() => lireVuesFavoris((AUTH.user && AUTH.user.id) || ''));
+  React.useEffect(() => { const f = () => setAnnoncesSitesSv(lireVuesFavoris((AUTH.user && AUTH.user.id) || '')); window.addEventListener(EVT_VUES_FAVORIS, f); return () => window.removeEventListener(EVT_VUES_FAVORIS, f); }, []);
   // (22 nov., chasse P2-5) « Je lis les dates de mise en ligne… » finit : sans réponse après 10 s ⇒ pas su (« n'ont pas pu être lues »).
   const extras = useLectureBornee(extrasLu);
   const { ventes: ventesCoque } = useVentesCoque();
@@ -1952,6 +1975,8 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const ncPeriode = nonCompteesDe(liveStats && liveStats.venduNonComptees, b.de, b.a);
   const partielVendu = manque.length > 0 || ncPeriode.length > 0;
   const V = React.useMemo(() => venduPeriode(vendu, b), [vendu, b]);
+  // (17 déc., stats-tous-sites) La petite courbe de la tuile « Vendu » : les mêmes lignes, pas à pas (src/statsPanorama.js `serieTuile`).
+  const courbeVendu = React.useMemo(() => serieTuile(vendu, b, maintenant), [vendu, b, maintenant]);
   // Bénéfice : les jours publiés compris dans la période (jusqu'à demain minuit).
   const B = React.useMemo(() => benef ? beneficeDesJours(benef.jours, new Date(b.de), new Date(b.a)) : null, [benef, b]);
   // (3 nov.) « Bénéfice » du mois ou de l'année = la lecture de Comptabilité et
@@ -2139,7 +2164,9 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     ? tuile('vendu', 'Vendu', '—', vendu === null ? 'ventes pas pu être lues' : 'je lis tes ventes…', { 'data-sv-etat': vendu === null ? 'passu' : 'encours' })
     : tuile('vendu', 'Vendu', `${partielVendu ? 'au moins ' : ''}${fmt(V.eur)}`,
       <>{V.ecart != null && !partielVendu ? <EcartPuce ecart={ecartSur(V.eur, V.prec.eur)} versQui={nomPrec} attrs={{ title: `Comparé à ${nomPrec}${auMemePoint ? ', au même jour' : ''} : ${fmt(V.prec.eur)}`, 'data-pano-ecart-de': 'vendu' }}/> : null}{pl(V.n, 'vente')}{manque.length ? tr('stats.sans', { x: String(manque.join(', ')) }) : ''}{ncPeriode.length ? tr('stats.nonComptees', { n: String(ncPeriode.length) }) : ''}</>,
-      { 'data-sv-etat': 'lu', 'data-sv-n': V.n, 'data-sv-eur': cents(V.eur), 'data-sv-prec': cents(V.prec.eur), 'data-sv-ecart': V.ecart == null ? '' : V.ecart, 'data-sv-partiel': partielVendu ? '1' : '0', 'data-sv-non-comptees': ncPeriode.length || undefined }, ncPeriode.length ? `Pas dans ce montant : ${phraseNonComptees(ncPeriode)}` : undefined);
+      { 'data-sv-etat': 'lu', 'data-sv-n': V.n, 'data-sv-eur': cents(V.eur), 'data-sv-prec': cents(V.prec.eur), 'data-sv-ecart': V.ecart == null ? '' : V.ecart, 'data-sv-partiel': partielVendu ? '1' : '0', 'data-sv-non-comptees': ncPeriode.length || undefined,
+        'data-sv-courbe': courbeVendu && !partielVendu ? courbeVendu.valeurs.map(cents).join(',') : '', 'data-sv-courbe-pas': courbeVendu && !partielVendu ? courbeVendu.grain : '' }, ncPeriode.length ? `Pas dans ce montant : ${phraseNonComptees(ncPeriode)}` : undefined,
+      courbeVendu && !partielVendu ? <div className="vrm-sv-tuile-courbe" role="img" aria-label={tr('sts.courbe.' + courbeVendu.grain, { n: courbeVendu.valeurs.length })}><Etincelle valeurs={courbeVendu.valeurs}/></div> : null);
   // (7 nov., demande de Julien) LE CA DEPUIS LE DÉBUT : la MÊME source que « Vendu »
   // (`ventesFaites`, date de vente, toutes plateformes, comptes sélectionnés), sans borne
   // de date. Un site pas lu ou une vente dont l'argent ne se lit pas ⇒ « au moins » (§5) ;
@@ -2189,12 +2216,13 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
         : !Dl || Dl.nDelai === 0 ? tuile('delai', tr('stats.tempsVendre'), '—', Dl && Dl.n ? (Dl.n === 1 ? 'ta vente Vinted n’a pas de date de mise en ligne' : `aucune de tes ${Dl.n} ventes Vinted n’a de date de mise en ligne`) : 'aucune vente Vinted finalisée', { 'data-sv-etat': 'lu', 'data-sv-mediane': '', 'data-sv-couv': Dl ? `0/${Dl.n}` : '0/0' })
           : tuile('delai', tr('stats.tempsVendre'), joursLong(Dl.mediane), `la moitié de tes articles partent plus vite${Dl.nDelai < Dl.n ? ` · ${Dl.nDelai} ventes datées sur ${Dl.n}` : ''}`,
             { 'data-sv-etat': 'lu', 'data-sv-mediane': Dl.mediane, 'data-sv-couv': `${Dl.nDelai}/${Dl.n}` }, tr('pa.tuileDelai'));
-  const enLigneTxt = texteEnLigne(liveStats);
+  const ELs = texteEnLigneSites(liveStats, annoncesSitesSv);
+  const enLigneTxt = ELs.txt;
   const dort = stock && stock.dort && stock.dort.seuils ? (stock.dort.seuils[30] || { n: 0 }).n : null;
   const tEnLigne = tuile('enligne', tr('stock.ligne'),
-    <span data-dash-stat="online">{enLigneTxt === '—' ? '—' : <><b style={{ fontWeight: 'inherit' }}>{enLigneTxt}</b> {tr('annonces.annonce')}{liveStats && liveStats.online === 1 && !(liveStats.annAConfirmer || []).length ? '' : 's'}</>}</span>,
+    <span data-dash-stat="online">{enLigneTxt === '—' ? '—' : <><b style={{ fontWeight: 'inherit' }}>{enLigneTxt}</b> {tr('annonces.annonce')}{ELs.n === 1 ? '' : 's'}</>}</span>,
     dort == null ? 'aujourd’hui' : dort === 0 ? 'aucune depuis 30 jours ou plus' : `dont ${dort} depuis 30 jours ou plus`,
-    { 'data-sv-etat': enLigneTxt === '—' ? 'passu' : 'lu', 'data-sv-dort': dort == null ? '' : dort, ...(dort > 0 && onGo ? { 'data-pano-vers-dorment': '' } : {}) }, tr('stats.aujourdHuiQuelle'),
+    { 'data-sv-etat': enLigneTxt === '—' ? 'passu' : 'lu', 'data-sv-enligne': ELs.n == null ? '' : ELs.n, 'data-sv-enligne-manque': (ELs.manque || []).join(','), 'data-sv-dort': dort == null ? '' : dort, ...(dort > 0 && onGo ? { 'data-pano-vers-dorment': '' } : {}) }, tr('stats.aujourdHuiQuelle'),
     null, dort > 0 && onGo ? () => { demanderVue('dorment'); onGo('vinted_annonces'); } : null);
 
 

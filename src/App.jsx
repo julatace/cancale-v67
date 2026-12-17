@@ -1783,6 +1783,9 @@ import { aExpedierPourCarte } from "./resumeCarte.js";
 import './argent-plus.css'; // (8 nov.) style de ./ArgentPlus.jsx, gardé à sa place (son écran est chargé à la demande)
 import { CLE_OBJECTIF, lireObjectif, lireSaisieObjectif, objectifAEnregistrer, progressionObjectif } from "./objectifMois.js";
 import { useValeurStock as useValeurStockCarte } from "./CascadeVente.jsx";
+// (17 déc., lot stats-tous-sites) Les annonces en ligne de TOUS les sites : la publication d'Annonces (par site) + la règle.
+import { lireVuesFavoris, EVT_VUES_FAVORIS } from "./vuesFavoris.js";
+import { enLigneTousSites } from "./enLigneSites.js";
 // ⟦→ ecrans/Comptabilite.jsx #78⟧
 import Frise from "./design/Frise.jsx";
 import { friseVenteFusion, friseColisFusion, friseVenteLue, ETAPES_VENTE_FUSION } from "./design/friseFusion.js";
@@ -21954,7 +21957,19 @@ function PlatSubNav({ sub, setSub, sections, dark }) {
 // (10 nov.) LES QUATRE SEGMENTS D'ARGENT (src/argent.js) : le même contrôle segmenté que
 // partout (`PlatSubNav`). Un segment = un nom passé à `setTab`, résolu par `ONGLETS_DEPLACES`
 // (même écran ⇒ seule la section change).
-function ArgentNav({ seg, setTab, comptes = null, panelOff = null }) {
+// (17 déc., revue du coordinateur — « Comptes · 2 › » flottait seul en haut à droite de Statistiques) LE bouton « Comptes · N › »
+// d'Argent, une seule fabrique : la tête d'Argent le pose, et Statistiques le pose sur la ligne de sa période (`comptesLien`).
+function texteComptesArgent(comptes, panelOff) {
+  const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+  const liste = Array.isArray(comptes) ? comptes.filter((a) => a && a.vinted_user_id != null) : null;
+  const dedans = liste ? liste.filter((a) => !compteEcarte(String(a.vinted_user_id), hAcc, panelOff || {})).length : null;
+  return { liste, dedans, texte: tr('arn.comptes') + (liste && liste.length ? ' · ' + (dedans === liste.length ? String(dedans) : `${dedans}/${liste.length}`) : '') };
+}
+function BoutonComptesArgent({ comptes, panelOff, onClick, className = 'n-arg-comptes' }) {
+  const { dedans, texte } = texteComptesArgent(comptes, panelOff);
+  return <button type="button" className={className} data-v2-argent-comptes={dedans == null ? '' : String(dedans)} onClick={onClick}>{texte} <span aria-hidden="true">›</span></button>;
+}
+function ArgentNav({ seg, setTab, comptes = null, panelOff = null, sansComptes = false }) {
   // (17 nov., nouveau design · Argent) Allumé : UNE ligne « Toutes les plateformes · N comptes › » (les comptes qui entrent
   // dans les totaux, la même règle `compteEcarte` que Compta ; le toucher mène aux comptes), puis UN contrôle segmenté
   // Mois · Statistiques · Déclarer · Factures — les MÊMES chemins (`ONGLET_SEGMENT`). Éteint : la navigation d'hier.
@@ -21990,9 +22005,8 @@ function ArgentNav({ seg, setTab, comptes = null, panelOff = null }) {
         : <SegmentV2 label={tr('v2.ar.segments')} value={seg} onChange={(id) => { if (id !== seg) setTab(ONGLET_SEGMENT[id] || 'argent'); }} attrs={{ 'data-v2-argent-seg': seg }}
           options={SEGMENTS_ARGENT.map((x) => ({ v: x.id, l: tr('v2.ar.seg.' + x.id), data: { 'data-section': x.id, 'aria-current': x.id === seg ? 'page' : undefined } }))}/>}
         {/* (21 nov., argent-vintex) Sur Mois, « Comptes · N › » est la dernière rangée des chiffres (src/natif/ecrans/ArgentMois.jsx). */}
-        {seg !== 'resume' ? <button type="button" className="n-arg-comptes" data-v2-argent-comptes={dedans == null ? '' : String(dedans)} onClick={() => setTab('vintedaccounts')}>
-          {tr('arn.comptes')}{liste && liste.length ? ' · ' + (dedans === liste.length ? String(dedans) : `${dedans}/${liste.length}`) : ''} <span aria-hidden="true">›</span>
-        </button> : null}
+        {/* (17 déc.) Sur Statistiques, « Comptes · N › » est sur la ligne de la période (StatsPilotage `comptesLien`), plus seul en haut. */}
+        {seg !== 'resume' && !sansComptes ? <BoutonComptesArgent comptes={comptes} panelOff={panelOff} onClick={() => setTab('vintedaccounts')}/> : null}
       </div>
     );
   }
@@ -29216,6 +29230,9 @@ function useSourcesCarte(liveStats) {
   const [colisARetirer] = useLigneSynchro('vrm_colis_retirer', lireColisARetirer);
   const [dorment] = useLigneSynchro('vrm_paires_dorment', lirePairesDorment);
   const prep = useEnPreparation(CLES_PREPAREES);
+  // (17 déc., lot stats-tous-sites) Les annonces en ligne de Leboncoin, eBay et Vestiaire : publiées par l'écran Annonces
+  // (`vrm_vues_favoris.parSite`, cet appareil) ; relues à chaque publication neuve, sans requête.
+  const annoncesSites = useAnnoncesSites();
   // (11 nov., états vides) Aucun compte relié, PROUVÉ par la coque : « aucun compte relié », pas « lecture… ».
   const sansCompte = React.useContext(SansCompteCarte);
   // (24 nov., livrable-2) La coque n'a pas encore ses ventes : l'écran qui publie (Ventes, `usePreparation`) n'a pas
@@ -29233,10 +29250,16 @@ function useSourcesCarte(liveStats) {
     vendu: venduEtat(liveStats) !== 'lu' ? (venduEtat(liveStats) === 'pasSu' ? null : undefined)
       : { lignes: liveStats.venduLignes, manque: liveStats.venduManque || [], enAttente: !!liveStats.venduEnAttente, nonComptees: liveStats.venduNonComptees || [] },
     beneficeDe: (p) => ({ B: beneficeDe({ pub, compta, ligneUrssaf, regime }, p), etat }),
-    joursBenef: pub, etatBenef: etat, ligneUrssaf, colisAPoster, colisARetirer, dorment, live: liveStats || null,
+    joursBenef: pub, etatBenef: etat, ligneUrssaf, colisAPoster, colisARetirer, dorment, live: liveStats || null, annoncesSites,
     // (6 nov.) Une publication absente que l'écran ouvert est en train de préparer : « lecture… ».
     enPreparation: { dorment: prep.has('vrm_paires_dorment') || coqueEnCours, retirer: prep.has('vrm_colis_retirer') || coqueEnCours, urssaf: prep.has('vinted_urssaf_mois') || coqueEnCours || !pret },
-  }), [liveStats, pub, pret, etat, compta, ligneUrssaf, regime, colisAPoster, colisARetirer, dorment, prep, sansCompte, coqueEnCours]);
+  }), [liveStats, pub, pret, etat, compta, ligneUrssaf, regime, colisAPoster, colisARetirer, dorment, prep, sansCompte, coqueEnCours, annoncesSites]);
+}
+// (17 déc., lot stats-tous-sites) La publication d'Annonces (tous les sites) pour CE compte VRM ; null = jamais publiée.
+function useAnnoncesSites() {
+  const [p, setP] = useState(() => lireVuesFavoris(AUTH.user?.id || ''));
+  useEffect(() => { const f = () => setP(lireVuesFavoris(AUTH.user?.id || '')); window.addEventListener(EVT_VUES_FAVORIS, f); return () => window.removeEventListener(EVT_VUES_FAVORIS, f); }, []);
+  return p;
 }
 // ⟦→ ecrans/Comptabilite.jsx #248⟧
 // (9 déc., onglets-au-choix) Les outils du choix de la barre (src/ongletsChoix.js) : le chemin des réglages synchronisés.
@@ -29249,7 +29272,7 @@ poserOutilsAchats({ ...OUTILS_STATS_ACHATS, owner: () => AUTH.user?.id || '' });
 // (21 nov., lot journee-stats) STATISTIQUES · PILOTAGE ET FINANCES — la question au propriétaire (`valeurChiffre` sur les
 // sources de la carte des chiffres : les MÊMES que Ma journée et Argent), les ventes de la coque et les outils de lecture ;
 // le morceau (src/aujourdhui/StatsBranche.jsx) range tout par `statsFenetre` (src/aujourdhui/pilotage.js). Aucune règle ici.
-function StatsPilotageApp({ liveStats, onNav }) {
+function StatsPilotageApp({ liveStats, onNav, comptes = null, panelOff = null }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const live = liveStats || liveCoque;
   const S = useSourcesCarte(live);
@@ -29257,7 +29280,9 @@ function StatsPilotageApp({ liveStats, onNav }) {
   const somme = (x) => (Math.abs(Number(x)) < 1000 ? montant(x) : montant(x, { centimes: 'jamais' }));
   // Les automatisations actives : LA règle de la rangée de Paramètres (src/automatisationsEtat.js), lue, jamais devinée.
   let auto = null; try { auto = { n: automatisationsActives(load), sur: AUTOMATISATIONS_COMPTEES }; } catch (_) { auto = null; }
-  return <StatsPilotageV2 valeurSel={valeurSel} live={live} outils={OUTILS_AUJOURDHUI} montant={somme} Icon={Icon} onNav={onNav} automatisations={auto}
+  const large = useArgentLarge();
+  const comptesLien = large && onNav ? <BoutonComptesArgent comptes={comptes} panelOff={panelOff} className="n-arg-comptes n-ps-comptes" onClick={() => onNav('vintedaccounts')}/> : null;
+  return <StatsPilotageV2 valeurSel={valeurSel} live={live} outils={OUTILS_AUJOURDHUI} montant={somme} Icon={Icon} onNav={onNav} automatisations={auto} comptesLien={comptesLien}
     onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); }}
     onAutomatisations={() => { try { ouvrirPanneau({ site: 'vinted', page: 'automatisations' }); } catch (_) { if (onNav) onNav('settings'); } }}
     onDorment={() => { demanderVue('dorment'); if (onNav) onNav('cat_annonces'); }}/>;
@@ -35104,12 +35129,15 @@ function AppCoeur() {
         // seconde règle (§11).
         venduLignes: v.lignes,
         venduManque, venduEnAttente: lbcCoqueLu === undefined || ebayCommandes === undefined || ventesVcCoque === undefined,
+        // (17 déc., lot stats-tous-sites) Les sites dont la base PROUVE qu'ils sont utilisés (ou pas) : un site prouvé
+        // absent n'est jamais « manquant » dans les annonces en ligne de tous les sites (src/enLigneSites.js).
+        sitesRelies: sitesLus && typeof sitesLus === 'object' ? { leboncoin: !!sitesLus.leboncoin, vestiaire: !!sitesLus.vestiaire, ebay: !!sitesLus.ebay || (Array.isArray(comptesEbay) && comptesEbay.some((c) => c && !c.implicite)) } : null,
         aVenir: aVenirCoque({ vinted: ventesCoque, lbc: lbcCoqueLu === undefined ? undefined : lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : null,
           ebay: ebayCommandes, vestiaire: ventesVcCoque, versements: versementsCoque, cachee: (o) => ecarte(o && o._acc && o._acc.vinted_user_id), excluAutre: excluAutreCoque,
           manqueVinted: ventesKO.filter(uid => !ecarte(uid)).map(loginDe) }) };
     } catch (_) { return liveStats; }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveStats, ventesCoque, ventesCoqueEmail, ventesKO, lbcVentes, lbcCoqueLu, ebayCommandes, panelOffCoque, nuagePret, masquesTick, jourCle, vintedAccounts, datesLbcTick, ventesVcCoque, excluAutreCoque, versementsCoque, decAilleursCoque, txnVerCoque, ventesEmailSitesCoque]);
+  }, [liveStats, ventesCoque, ventesCoqueEmail, ventesKO, lbcVentes, lbcCoqueLu, ebayCommandes, panelOffCoque, nuagePret, masquesTick, jourCle, vintedAccounts, datesLbcTick, ventesVcCoque, excluAutreCoque, versementsCoque, decAilleursCoque, txnVerCoque, ventesEmailSitesCoque, sitesLus, comptesEbay]);
   // (9 déc., lot ebay-import-reussite) LA PREMIÈRE VENTE eBAY, fêtée UNE fois pour toutes (marqueur synchronisé,
   // posé dès l'ouverture) : seulement quand les commandes eBay sont LUES, le nuage arrivé, hors mode exemple ;
   // plusieurs ventes eBay déjà là ⇒ marqué en silence, jamais fêté en retard (src/ebay/premiereVente.js). Une CARTE dans
@@ -35169,18 +35197,30 @@ function AppCoeur() {
   // ou un compte manquant ⇒ on n'écrit pas, l'iPhone garde la dernière photo
   // complète plutôt qu'un chiffre plus petit présenté comme le bon (§5).
   const widgetEcrit = React.useRef('');
+  const annoncesSitesW = useAnnoncesSites();   // (17 déc., lot stats-tous-sites) « en ligne » du widget = tous les sites
   useEffect(() => {
     if (!widgetBase || !liveStatsVus) return;
     if (liveStatsVus.venduPasSu || liveStatsVus.venduEnAttente || (liveStatsVus.venduManque || []).length || liveStatsVus.caMois == null) return;
     // (1er nov.) Des ventes du mois dont l'argent ne se lit pas : le widget dit « au moins ».
     const { onlinePasSu, ...base0 } = widgetBase;
+    // (17 déc., lot stats-tous-sites — Julien : « pour les annonces, tu prends absolument tous les sites ») « En ligne » du
+    // widget : la règle de TOUS les sites (src/enLigneSites.js), la même que la carte des chiffres d'Aujourd'hui. Vinted
+    // complet mais un autre site pas su ⇒ aucun nombre (`null` + la raison : « — » sur l'iPhone), jamais Vinted seul
+    // présenté comme le total. Vinted pas su : la règle d'avant (le nombre déjà publié reste).
+    let onlineRaisonSites = '';
+    if (!onlinePasSu && Number.isFinite(base0.online)) {
+      const E = enLigneTousSites({ vinted: base0.online, pub: annoncesSitesW, sitesRelies: liveStatsVus.sitesRelies });
+      base0.onlineParSite = Object.fromEntries(Object.entries(E.parSite).filter(([, n]) => n !== undefined));
+      if (E.valeur != null && !E.partiel) base0.online = E.valeur;
+      else { base0.online = null; onlineRaisonSites = E.manque.join(', ') + ' pas lu'; }
+    }
     // (4 nov.) « En attente » du widget = l'argent à venir (la règle de la coque),
     // seulement complet ; sinon la valeur d'avant reste (jamais un minimum présenté complet).
     const aV = aVenirPour(liveStatsVus.aVenir);
     if (aV.valeur != null && !aV.partiel) base0.enAttente = Math.round(aV.valeur);
     // (30 nov., lot benefices-jours) `ym` : le mois que `caMois` / `ventesMois` comptent (calendrier de l'appareil, celui de
     // `resumeVendu`) — le widget compare ce mois au mois de Paris (api/_lib/mois-widget.js) au lieu de l'heure UTC de la photo.
-    const data = { ...base0, ym: moisCalendrier(new Date()), caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(onlinePasSu ? { onlineRaison: onlinePasSu } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
+    const data = { ...base0, ym: moisCalendrier(new Date()), caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(onlinePasSu ? { onlineRaison: onlinePasSu } : onlineRaisonSites ? { onlineRaison: onlineRaisonSites } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
     const cle = JSON.stringify(data);
     if (cle === widgetEcrit.current) return;
     widgetEcrit.current = cle;
@@ -35210,7 +35250,7 @@ function AppCoeur() {
         if (!rw || !rw.ok) { if (widgetEcrit.current === cle) widgetEcrit.current = ''; }
       } catch (_) { if (widgetEcrit.current === cle) widgetEcrit.current = ''; }
     });
-  }, [widgetBase, liveStatsVus, colisCarte]);
+  }, [widgetBase, liveStatsVus, colisCarte, annoncesSitesW]);
 
   // (11 déc., lot coherence-donnees) LA GARDE DE COHÉRENCE : ce que la coque vient de calculer (Ma journée, widget, colis,
   // N°) est CONFRONTÉ avant d'être pris pour vrai (src/coherence/invariants.js). Le résultat va dans le journal de
@@ -37599,7 +37639,7 @@ function AppCoeur() {
         {/* (5 nov., chantier F, revue 2.25) Le choix « Vue d'ensemble · Prix qui marche » vit SOUS le titre de l'écran (il passait au-dessus). */}
         {tab==='dashboard'&&platSub==='prix'&&<GardeEcran nom="dashboard:prix"><PrixMarche data={pqmData} baseKO={baseKO} sousNav={designV2App ? <><ArgentNav seg="stats" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/><div className="v2-stats-ligne"><BoutonV2 role="texte" onClick={()=>setPlatSub('stats')} attrs={{ 'data-v2-stats-ventes': '' }}>{tr('v2.st.mesVentes')}</BoutonV2></div></> : <><ArgentNav seg="stats" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>{!premierJour?<PlatSubNav sub="prix" setSub={setPlatSub} sections={[['stats','Mes ventes'],['prix','Prix qui marche']]}/>:null}</>}/></GardeEcran>}
         {tab==='dashboard'&&platSub!=='prix'&&etatStats&&<GardeEcran nom="dashboard:nouveau"><StatsNouveau etat={etatStats} onNav={setTab} sousNav={<ArgentNav seg="stats" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>}/></GardeEcran>}
-        {tab==='dashboard'&&platSub!=='prix'&&!etatStats&&<GardeEcran nom="dashboard"><Dashboard pilotage={designV2App && !premierJour ? <StatsPilotageApp liveStats={liveStatsVus} onNav={setTab}/> : null} premierJour={premierJour} catalog={catalog} sales={sales} garageGrid={garageGrid} invoices={invoices} liveStats={liveStatsVus} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayCa={ebayCa} ebayCommandes={ebayCommandes} ventesVc={ventesVcCoque} onGo={setTab} actions={notifItems} baseKO={baseKO} panelOff={panelOffCoque} sousNav={designV2App ? <ArgentNav seg="stats" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/> : <><ArgentNav seg="stats" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>{!premierJour?<PlatSubNav sub="stats" setSub={setPlatSub} sections={[['stats','Mes ventes'],['prix','Prix qui marche']]}/>:null}</>} versPrix={designV2App && !premierJour ? ()=>setPlatSub('prix') : null}/></GardeEcran>}
+        {tab==='dashboard'&&platSub!=='prix'&&!etatStats&&<GardeEcran nom="dashboard"><Dashboard pilotage={designV2App && !premierJour ? <StatsPilotageApp liveStats={liveStatsVus} onNav={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/> : null} premierJour={premierJour} catalog={catalog} sales={sales} garageGrid={garageGrid} invoices={invoices} liveStats={liveStatsVus} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayCa={ebayCa} ebayCommandes={ebayCommandes} ventesVc={ventesVcCoque} onGo={setTab} actions={notifItems} baseKO={baseKO} panelOff={panelOffCoque} sousNav={designV2App ? <ArgentNav seg="stats" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque} sansComptes={!premierJour}/> : <><ArgentNav seg="stats" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>{!premierJour?<PlatSubNav sub="stats" setSub={setPlatSub} sections={[['stats','Mes ventes'],['prix','Prix qui marche']]}/>:null}</>} versPrix={designV2App && !premierJour ? ()=>setPlatSub('prix') : null}/></GardeEcran>}
         {/* ⚠️ UN SEUL ONGLET VINTED QUI CONTIENT TOUT : Aperçu (CA, argent,
             compteurs) + Annonces / Ventes / Achats rendus À L'INTÉRIEUR, via les
             MÊMES composants que les écrans séparés (aucune duplication §11). Les

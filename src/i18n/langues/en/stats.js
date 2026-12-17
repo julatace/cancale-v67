@@ -276,7 +276,7 @@ export default {
   "stats.periodeComptesSelectionnes2": "Over the period, selected accounts · only accounts with at least one sale · profit: completed sales with a known purchase price · time to sell: median, Vinted only · rate: sold ÷ (sold + live today), Vinted only · average cart: from {MIN_DONNEES} sales.",
   "stats.nonComptees": { one: " · {n} not counted", other: " · {n} not counted" },
   // ── src/ComptesVinted.jsx (13 nov., lot 36-27)
-  "stats.cv.titre": "Your Vinted accounts",
+  "stats.cv.titre": "Your accounts, all sites",
   "stats.cv.j30": "30 d",
   "stats.cv.j90": "90 d",
   "stats.cv.annee": "Year",

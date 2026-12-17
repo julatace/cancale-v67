@@ -18,10 +18,17 @@
 .vrm-stats-vitrine .vrm-sv-tuile-val { font-size: 20px; font-weight: 700; letter-spacing: -.02em; color: var(--vrm-ink); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; line-height: 1.25; }
 .vrm-stats-vitrine .vrm-sv-tuile-val[data-vide] { color: var(--vrm-muted); }
 .vrm-stats-vitrine .vrm-sv-tuile-sous { font-size: 11px; color: var(--vrm-muted); margin-top: 4px; line-height: 1.4; }
+/* (17 déc., stats-tous-sites) La petite courbe de la tuile « Vendu » (src/natif/Graphe.jsx `Etincelle`) : une série, l'encre, sans axe. */
+.vrm-stats-vitrine .vrm-sv-tuile-courbe { margin-top: 6px; height: 30px; }
+.vrm-stats-vitrine .vrm-sv-tuile-courbe .n-etincelle { width: 96px; height: 30px; }
 
 /* Les cartes : fond de page, filet fin. */
 .vrm-stats-vitrine .vrm-sv-rangee { display: grid; gap: 14px; align-items: stretch; }
-.vrm-stats-vitrine .vrm-sv-rangee-3 { grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr) minmax(0, 1fr); }
+/* (17 déc., revue du coordinateur) La rangée « Ce qui part vite · Quel compte vend » n'a plus que DEUX cartes (la 3e, « Vendu par
+   semaine », est retirée depuis le 5 déc.) : trois pistes fixes laissaient un trou à droite et écrasaient « Quel compte vend le mieux ».
+   Les pistes suivent le nombre de cartes ; une carte seule prend la largeur. */
+.vrm-stats-vitrine .vrm-sv-rangee-3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.vrm-stats-vitrine .vrm-sv-rangee-2 > :only-child { grid-column: 1 / -1; }
 .vrm-stats-vitrine .vrm-sv-rangee-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .vrm-stats-vitrine .vrm-sv-carte { background: var(--vrm-bg); border: 1px solid var(--vrm-line); border-radius: 12px; padding: 14px 14px 12px; min-width: 0; display: flex; flex-direction: column; }
 .vrm-stats-vitrine .vrm-sv-carte-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }

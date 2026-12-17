@@ -273,7 +273,8 @@ const charger = async (texte, nom) => {
     const carteTxt = CARTE.replace("from '../argentAVenir.js'", `from 'file://${tmpM}'`)
       // (11 nov.) la carte importe aussi src/formatsDate.js (un format créé une fois) : le vrai fichier
       .replace("from '../formatsDate.js'", `from 'file://${path.join(R, 'src', 'formatsDate.js')}'`)
-      .replace("from '../profilVendeur.js'", `from 'file://${path.join(R, 'src', 'profilVendeur.js')}'`);   // (11 nov., 5.355) vocabulaire
+      .replace("from '../profilVendeur.js'", `from 'file://${path.join(R, 'src', 'profilVendeur.js')}'`)   // (11 nov., 5.355) vocabulaire
+      .replace("from '../enLigneSites.js'", `from 'file://${path.join(R, 'src', 'enLigneSites.js')}'`);   // (17 déc.) en ligne, tous les sites
     let K = null; try { K = (await charger(carteTxt, 'carte')).mod; } catch (e) { K = null; }
     dit(!!K, 'src/design/carteChiffres.js se charge');
     if (K) {

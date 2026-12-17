@@ -89,6 +89,7 @@ import { skuLot, numerosDeSkuLot, conditionDescriptionPropre } from '../src/ebay
 import { avecMarche, marcheCourant, marcheDuCompte, MARCHE_DEFAUT, lienAnnonce } from './_lib/ebay-marches.js';
 // (9 déc., ebay-variations-quantite) Une annonce, plusieurs variantes (un N° chacune) · plusieurs exemplaires d'un N°.
 import { preparerVariations, variationsXml, aspectsSansVariante, lireVariations, lireQuantite, skusDeVariantes } from './_lib/ebay-variations.js';
+import { fusionMarquesEbay } from './_lib/marque-lue.js';   // (17 déc., stats-tous-sites) la marque LUE des caractéristiques, gardée après la vente
 
 // ── LECTURE des données eBay du vendeur (centraliser dans VRM) ───────────────
 // Julien : « capte absolument tout d'eBay ». C'est une LECTURE (comme la moisson
@@ -243,6 +244,20 @@ async function tradingCall(token, callName, inner, delaiMs = DELAI_TRADING_MS) {
     const avertissements = erreurs.filter((e) => e.severite === 'Warning' && e.message).map((e) => e.message);
     return { status: r.status, ok, ack, err, erreurs, avertissements, xml };
   } catch (e) { return { status: 0, ok: false, erreurs: [], avertissements: [], error: String((e && e.message) || '').slice(0, 140), ...(e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? { incertain: true } : {}) }; }
+}
+
+// ── LA MARQUE LUE DE CHAQUE ANNONCE, GARDÉE APRÈS LA VENTE (17 déc., stats-tous-sites) ─────────────
+// `ebay_marques{suffixe}` : { marques: { n° d'annonce → marque des caractéristiques } } (api/_lib/marque-lue.js).
+// Une ligne à elle (une annonce vendue quitte `ebay_listings`, sa marque reste) ; comparer-et-échanger : une
+// lecture ratée n'écrit RIEN (repartir de vide effacerait les marques des annonces déjà vendues).
+async function rangerMarquesEbay(ctx, items) {
+  try {
+    return await modifierDonnee(ligneDe('ebay_marques', ctx), ctx.owner, (d) => {
+      const avant = d && d.marques && typeof d.marques === 'object' ? d.marques : {};
+      const m = fusionMarquesEbay(avant, items);
+      return JSON.stringify(m) === JSON.stringify(avant) ? undefined : { marques: m, capturedAt: Date.now() };
+    });
+  } catch (_) { return null; }
 }
 
 // ── UNE ANNONCE LUE DANS GetMyeBaySelling ─────────────────────────────────────
@@ -2061,6 +2076,7 @@ async function handleSync(ctx) {
   let annoncesRange=false,commandesRange=false,programmeesRange=false,stockRange=false;
   if (liste.ok) {
     annoncesRange=await storeData(ligneDe('ebay_listings', ctx), { items: lst, ack: liste.ack, status: liste.status, complet: liste.complet, capturedAt: at2 }, ctx.owner)===true;
+    if (annoncesRange) await rangerMarquesEbay(ctx, lst);
     programmeesRange=await storeData(ligneDe('ebay_programmees', ctx), { items: liste.programmees.map(resumeProgrammee), enLigne: lst.map((x) => ({ itemId: x.itemId, sku: x.sku })), complet: liste.complet, capturedAt: at2 }, ctx.owner)===true;
     // Les règles : lire-fusionner-réécrire GARDÉ (une lecture ratée de la ligne
     // n'écrit rien). Une liste COMPLÈTE dit quelles annonces n'existent plus :
@@ -2149,6 +2165,7 @@ async function handleRelire(ctx) {
       });
       const at2 = Date.now();
       annoncesRange = await storeData(ligneDe('ebay_listings', ctx), { items, ack: liste.ack, status: liste.status, complet: liste.complet, capturedAt: at2 }, ctx.owner) === true;
+      if (annoncesRange) await rangerMarquesEbay(ctx, items);
       programmeesRange = await storeData(ligneDe('ebay_programmees', ctx), { items: liste.programmees.map(resumeProgrammee), enLigne: items.map((x) => ({ itemId: x.itemId, sku: x.sku })), complet: liste.complet, capturedAt: at2 }, ctx.owner) === true;
     }
   }

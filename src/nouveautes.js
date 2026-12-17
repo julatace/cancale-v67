@@ -41,6 +41,12 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., stats-design) Au téléphone, Statistiques = le tableau de bord de l'ordinateur ; euros ronds sur les graphiques.
+  { id: 'stats-telephone', date: '2026-12-17', titre: 'Statistiques complètes sur le téléphone', phrase: 'Vendu et sa courbe, chiffre d’affaires, bénéfice, marge.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., stats-design) la petite courbe sous « Vendu » (src/statsPanorama.js `serieTuile`) et la fenêtre « 12 mois ».
+  { id: 'stats-courbe-12mois', date: '2026-12-17', titre: 'Statistiques : courbe et « 12 mois »', phrase: 'Le vendu pas à pas, sur 12 mois glissants aussi.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., stats-tous-sites) docs/passation/2026-12-17-stats-tous-sites.md : en ligne, vues, comptes et marques sur les quatre sites.
+  { id: 'stats-tous-sites', date: '2026-12-17', titre: 'Chiffres de tous tes sites réunis', phrase: 'En ligne, vues, comptes et marques : quatre sites.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
   // (17 déc., finitions) Un total incomplet : la somme connue, et ce qui manque nommé dessous (plus « au moins » ni « pas tout lu »).
   { id: 'manque-nomme', date: '2026-12-17', titre: 'Ce qui manque, dit en clair', phrase: 'La somme connue, et dessous : 3 ventes sans montant.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., partager-mois) src/partageMois.js, src/natif/partageMoisImage.js, src/natif/ecrans/PartagerMois.jsx : l'image du mois

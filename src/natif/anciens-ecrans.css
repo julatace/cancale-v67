@@ -325,8 +325,9 @@ html body .vrm-tache > .vrm-tache-tete h1 { color: var(--ap-encre) !important; f
 html body { --vj-plein: var(--ap-plein) !important; --vj-plein-t: var(--ap-sur-plein) !important; 
   --vj-touche: var(--ap-remplir) !important; --vj-touche-bord: transparent !important; --vj-libre: transparent !important; --vj-libre-bord: var(--ap-filet) !important;
   --vj-ac: var(--ap-bleu-vif) !important; --vj-pastille: var(--ap-remplir) !important; --vj-site: var(--ap-carte) !important; }
-html body .sj-journee .vrm-jv2-barre { background: #D1D1D6 !important; }
-html[data-theme="dark"] body .sj-journee .vrm-jv2-barre { background: #48484A !important; }
+/* (17 déc., audit du mode clair S2-1) Les barres des jours à ≥ 3:1 sur leur fond (#D1D1D6 faisait 1,4:1, #48484A 2:1) : la hauteur de chaque jour se lit. */
+html body .sj-journee .vrm-jv2-barre { background: #86868B !important; }   /* 3,2:1 sur #F2F2F4, 3,6:1 sur #FFF */
+html[data-theme="dark"] body .sj-journee .vrm-jv2-barre { background: #7C7C80 !important; }   /* 3,4:1 sur #2A2A2F, 4,3:1 sur #17171A */
 html body .sj-journee :is(.vrm-fu-jour[data-choisi] .vrm-jv2-barre, .vrm-jv2-jour[aria-pressed="true"] .vrm-jv2-barre) { background: var(--ap-bleu-vif) !important; }
 /* Les rayons d'hier (cartes 20–22 px) : 12, comme une liste groupée d'iOS. */
 html:root { --d-r-carte: 12px !important; --d-r-tuile: 12px !important; }

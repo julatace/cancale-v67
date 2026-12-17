@@ -12,6 +12,7 @@ import { comparerMois, textePct } from '../../argentComparaison.js';
 
 export const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 const moisCourt = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { month: 'short' }).replace('.', ''); } catch (_) { return ''; } };
+const moisLongAnnee = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { month: 'long', year: 'numeric' }); } catch (_) { return ''; } };
 const moisAnnee = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { month: 'short', year: 'numeric' }); } catch (_) { return ''; } };
 const moisLong = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { month: 'long' }); } catch (_) { return ''; } };
 const majuscule = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x);
@@ -44,27 +45,26 @@ function Bulle({ x, texte, attrs = {} }) {
 
 // ── LES COLONNES DES MOIS ─────────────────────────────────────────────────────────────────────────────────────────────
 // points : [{ cle, de, v (euros | null), courant, partiel, n?, sous?, auPlus? }] ; `texteBulle(p)`, `etiquette(p)` : les mots.
-export function ColonnesMois({ points, montant, etiquette, texteBulle, sousEtiquette = null, attrs = {}, nomSerie = '' }) {
+export function ColonnesMois({ points, montant = null, etiquette, texteBulle, sousEtiquette = null, attrs = {}, nomSerie = '' }) {
   const [sel, setSel] = React.useState(null);
   const connus = points.filter((p) => p.v != null);
   const G = graduations(Math.min(0, ...connus.map((p) => p.v)), Math.max(0, ...connus.map((p) => p.v)));
   const y = (v) => ((G.haut - v) / (G.haut - G.bas)) * 100;   // % depuis le haut du tracé
   const base = y(0);
   const N = points.length;
+  const plusHaut = connus.length ? connus.reduce((m, p) => (Math.abs(p.v) > Math.abs(m.v) ? p : m), connus[0]) : null;
   return (
-    <div className="n-sg-col" style={{ '--n-sg-n': N }} data-sg-sous={sousEtiquette ? '1' : undefined} {...attrs} onPointerLeave={() => setSel(null)}>
+    <div className="n-sg-col" style={{ '--n-sg-n': N }} data-sg-sous={sousEtiquette ? '1' : undefined} data-sg-dense={N > 8 ? '1' : undefined} {...attrs} onPointerLeave={() => setSel(null)}>
       <div className="n-sg-trace">
-        {G.reperes.map((r) => (
-          <div key={r} className="n-sg-repere" data-zero={r === 0 ? '1' : undefined} style={{ top: y(r) + '%' }} aria-hidden="true">
-            <span className="n-sg-repere-v">{r === 0 ? '0' : montant(r)}</span>
-          </div>
-        ))}
+        {/* (17 déc., 3e revue — « les barres de statistiques de merde ») Ni lignes de grille ni graduations : la ligne de base seule ;
+            le montant n'est écrit que sur la plus haute colonne et sur le mois en cours (la bulle dit chaque mois). */}
+        <div className="n-sg-repere" data-zero="1" style={{ top: base + '%' }} aria-hidden="true"/>
         <ol className="n-sg-cols" aria-label={nomSerie}>
           {points.map((p, i) => {
             const haut = p.v == null ? 0 : Math.abs(y(p.v) - base);
             const top = p.v == null ? base : Math.min(y(p.v), base);
             const neg = p.v != null && p.v < 0;
-            const lib = p.v == null ? '—' : etiquette(p);
+            const lib = p.v == null || (p !== plusHaut && !p.courant) ? '' : etiquette(p);   // (17 déc.) un mois pas su : ni barre ni tiret ; la bulle et le lecteur d'écran disent « — »
             return (
               <li key={p.cle} className="n-sg-colonne" data-sg-mois={p.cle} data-sg-v={cents(p.v)} data-courant={p.courant ? '1' : undefined} data-neg={neg ? '1' : undefined}>
                 {p.v != null ? <span className="n-sg-barre" data-sg-barre="" style={{ top: top + '%', height: haut + '%' }}/> : null}
@@ -82,6 +82,25 @@ export function ColonnesMois({ points, montant, etiquette, texteBulle, sousEtiqu
         <Bulle x={sel == null ? null : ((sel + 0.5) / N) * 100} texte={sel == null ? '' : texteBulle(points[sel])} attrs={{ 'data-sg-bulle': sel == null ? '' : points[sel].cle }}/>
       </div>
     </div>
+  );
+}
+
+// ── MOINS DE QUATRE MOIS : une liste, pas un graphique ──────────────────────────────────────────────────────────────
+// (17 déc., 3e revue) Deux barres serrées à droite d'une grande grille vide ne disent rien : sous 4 mois qui ont un montant, chaque mois
+// est une rangée « Septembre 2026 · 125 € » (montant à droite), le mois en cours marqué « en cours ». Un mois sans montant n'a pas de rangée.
+export const MOIS_POUR_GRAPHIQUE = 4;
+export const moisAvecMontant = (points) => points.filter((p) => p.v != null && p.v !== 0);
+export function ListeMois({ points, etiquette, attrs = {}, nomSerie = '' }) {
+  const rangs = points.filter((p) => p.v != null && (p.v !== 0 || p.courant));
+  return (
+    <ul className="n-sg-liste" aria-label={nomSerie} {...attrs}>
+      {rangs.slice().reverse().map((p) => (
+        <li key={p.cle} className="n-sg-liste-ligne" data-sg-mois={p.cle} data-sg-v={cents(p.v)} data-courant={p.courant ? '1' : undefined}>
+          <span className="n-sg-liste-mois">{majuscule(moisLongAnnee(p.de))}{p.courant ? <span className="n-sg-liste-encours" data-sg-encours=""> · {tr('sg.enCours')}</span> : null}</span>
+          <span className="n-sg-liste-v" data-sg-val="">{etiquette(p)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
