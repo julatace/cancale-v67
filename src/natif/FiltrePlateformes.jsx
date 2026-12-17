@@ -242,7 +242,8 @@ function FiltreRond({ ecran, sites = [], choixSites = [], onSites, comptes = [],
       // règles des ronds les visent ainsi) ; son rang (après la loupe, avant « ⋯ ») est posé par `order` (v4.css).
       const repere = document.querySelector(`[data-fsc-tete-place="${ecran}"]`);
       p = repere && repere.parentElement ? repere.parentElement : null;
-      if (!p) { const ile = document.querySelector('.vrm-barre-haut-droite'); if (ile && ile.isConnected && ile.getClientRects().length) p = ile; }
+      // (l'île de l'ordinateur est cachée tant qu'elle est vide : `:empty` ⇒ on n'y lit pas sa taille)
+      if (!p) { const ile = document.querySelector('.vrm-barre-haut-droite'); if (ile && ile.isConnected) p = ile; }
     }
     if (p !== place) setPlace(p && p.isConnected ? p : null);
   });

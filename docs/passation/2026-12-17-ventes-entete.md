@@ -30,3 +30,21 @@ Annonces · Achats, la barre du bas avec les quatre sites ; au téléphone sous 
 $ prix à droite, J date entière et pas de « Vendue » sous Terminées, O en-tête collé après 600 px, C aucune bordure ; M nom
 de chaque pilule). Captures avec la barre du bas de Julien (`vrm_onglets_barre` = Aujourd'hui · Annonces · Ventes · Vinted · Plus)
 et des baskets DESSINÉES (SVG inventés servis par le banc). Rouge sur origin/main, vert après ; mutation dans la PR.
+
+
+## Refonte de l'en-tête de Ventes ET Annonces (17 déc., soir)
+
+Julien : « les boutons de merde en haut de Ventes et Annonces ». Avant, sur Annonces (390) : recherche + Filtrer, puis « Tous » blanc +
+logos nus avec leurs nombres (« V 1 · ▢ 0 · VC 0 · ebay 0 ») + « Comptes », une phrase, puis « En ligne 1 · Brouillons 0 · Toutes 1 »,
+puis les puces des filtres et le tri : 3 à 4 rangées de boutons de formes différentes. Ventes : la même rangée des sites + les cases.
+
+| quoi | maintenant | où |
+|---|---|---|
+| les statuts | UN contrôle segmenté, le même sur les deux écrans (`Segmente` + classe `n-seg-statut`) : rail calme, choisi en gris relevé, aucun contour, 44 px au doigt ; un nombre seulement s'il vaut plus que 0 | `src/natif/v4.css` (fin), `Ventes.jsx` `segStatut`, `Annonces.jsx` `teteV4` |
+| Ventes : Retours, Toutes | plus des segments : dans « ⋯ » ; ouverts, ils ont leur segment au bout | `Ventes.jsx` `optionsStatut`, `corpsOutils` |
+| sites et comptes | le rond « Filtrer » de la barre du titre (pastille = filtres posés) → UNE feuille : sites (logo + nom + nombre ; jamais un site à 0 ; pas lu = « — ») puis comptes ; la phrase « un article sur deux sites » sous « Pourquoi ? » | `FiltrePlateformes.jsx` `FiltreRond` (forme « rond » de `BarreSitesComptes`) ; la place du rond : `src/App.jsx` `data-fsc-tete-place` |
+| un filtre posé | une petite puce retirable sous les statuts (« Vinted × », « Nike × »), « Tout effacer » dès deux | `FiltreRond`, `.n-fsc-puce` |
+| Annonces : recherche | une loupe dans la barre du titre (comme Ventes) ; le champ s'ouvre sous le titre | `App.jsx` (`vrm:v4-chercher`), `Annonces.jsx` |
+| Annonces : Filtrer, tri | le rond de la barre ouvre LA feuille « Filtrer » de #2156 (plateforme, compte, marque, taille, couleur, tri) ; le tri n'est plus sous le titre | `Annonces.jsx` (`feuilleExterne`), banc `annonces-facettes` suivi |
+
+Achats, Messages et Stock gardent la rangée (`forme` par défaut) : hors du lot.

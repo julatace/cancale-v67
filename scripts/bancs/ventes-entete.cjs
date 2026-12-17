@@ -4,31 +4,21 @@
 //  « Terminées 2 172 », « Toutes · 2 501 » dessous, des carrés vides à la place des photos, la carte de la liste plus étroite
 //  que « Litiges et retours ». Puis : « En haut le Tous est moche, je sais pas ce qu'il vient faire ici », et : dans la barre
 //  du bas, l'onglet « Vinted » ALLUMÉ perd son V (noir sur noir).
+//  Puis (17 déc., coordinateur : « les boutons de merde en haut de Ventes ET Annonces ») : l'en-tête des deux écrans est refait.
 //  Vendeur INVENTÉ (_base-volume.cjs, aucune donnée réelle) : `un` = Vinted seul (1 compte) ; `deux` = Vinted + Leboncoin.
-//  Le CDN des photos est servi par le banc (une vraie image PNG). Vues : 390 tactile sombre, 1512 sombre (`VUES`).
-//  Écrans : Ventes (Terminées), Annonces, Achats — la MÊME rangée des sites (src/natif/FiltrePlateformes.jsx).
-//    L  le logo d'une pilule CHOISIE dessine son glyphe : sa boîte sans fond peint (jamais un bloc), le tracé à l'encre de la
-//       pilule (contraste ≥ 3:1 avec le fond de la pilule) ;
-//    B  la barre d'onglets du bas (téléphone) : l'onglet d'un site, ALLUMÉ puis éteint, montre son logo (sans bloc peint,
-//       contraste ≥ 3:1 avec le fond de la barre) ;
-//    S  la sélection est sans ambiguïté : « Tous » allumé ⇔ aucun site allumé ;
-//    U  un seul site lu : ni « Tous » ni pilule de site (les onglets suffisent) ;
-//    T  plusieurs sites : « Tous » a la forme des autres pilules (même hauteur, un fond ou un contour visible) et son bord
-//       gauche est celui du titre de l'écran (± 1 px) ;
-//    N  aucun nombre d'une pilule de site n'est redit par un onglet (le même nombre jamais deux fois) ;
-//    D  la ligne « Toutes » sous les onglets ne se lit pas comme un onglet de plus (« Toutes les ventes », jamais « Toutes · N ») ;
-//    P  une rangée dont la vente a une photo montre un <img> chargé (naturalWidth > 0) ; une rangée sans photo montre la
-//       silhouette (jamais un carré vide) ;
-//    A  « Litiges et retours » et la carte de la liste ont le même bord gauche et la même largeur (± 1 px).
-//  Puis (« augmenter la largeur des annonces pour mettre le prix », « change moi ces boutons de merde »), au téléphone, sous
-//  Terminées ET sous En cours (À envoyer) :
-//    R  chaque rangée fait au moins la largeur de l'écran moins 32 px (la liste « inset grouped », 16 px de chaque côté) ;
-//    $  chaque rangée montre son prix (un montant, ou « — » s'il n'est pas su), aligné à droite (bords droits égaux, ± 1 px) ;
-//    O  après 600 px de défilement, l'en-tête collé (barre du titre, rangée des sites, onglets) est entier, rien ne le traverse
-//       (le point au centre de chaque pilule et de chaque onglet est bien elle) et aucune boîte n'en chevauche une autre ;
-//    K  le premier onglet commence au bord du titre (± 1 px) ;
-//    C  ni les onglets ni les pilules des sites n'ont de bordure, d'outline ou d'anneau (border-width 0, outline none, box-shadow
-//       none, sur l'élément et ses ::before/::after), à aucun état ; la choisie se dit par son FOND (différent du repos).
+//  Le CDN des photos sert des baskets DESSINÉES (SVG inventés). Barre du bas de Julien (`vrm_onglets_barre` : Aujourd'hui ·
+//  Annonces · Ventes · Vinted · Plus). Vues : 390 tactile sombre, 1512 sombre (`VUES`). Écrans : Ventes (Terminées), Annonces.
+//    H  sous le titre, au plus UNE rangée de contrôles (rien filtré, puis Vinted filtré : la puce posée ne compte pas) ;
+//    Z  aucun contrôle de l'en-tête ne dit « 0 » (ni « Brouillons 0 », ni un site à 0) ;
+//    M  le même composant sur les deux écrans : les statuts en segmenté `n-seg-statut`, le rond « Filtrer » dans la barre du titre ;
+//    K  le rail des statuts commence au bord du titre (± 1 px) ;
+//    C  aucun contrôle de l'en-tête (statuts, puces, rond) n'a de bordure, d'outline ou d'anneau ; le choisi se dit par son fond ;
+//    F  (deux sites) le rond ouvre la feuille : chaque site par son logo ET son nom, aucun site à 0 ; Vinted choisi ⇒ UNE puce
+//       « Vinted × » au logo lisible (jamais un bloc) ; la toucher retire le filtre ;
+//    P  photo chargée ou silhouette, jamais un carré vide ;  A  « Litiges et retours » au bord de la liste ;
+//    J  la date se lit en entier, « Vendue » n'est pas redit sous Terminées ;  R  rangées larges ;  $  prix à droite ;
+//    O  après 600 px, les statuts restent entiers sous la barre du titre, rien ne les traverse ;
+//    B  la barre du bas : l'onglet d'un site, allumé ou éteint, montre son logo (≥ 3:1, jamais un bloc).
 //  SHOTS=<dossier> : les captures.  BANC_DIST=<dist d'avant> : doit être ROUGE.  DUMP=1 : ce que le banc a lu.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
