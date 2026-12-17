@@ -114,7 +114,7 @@ const etat = (pg) => pg.evaluate(() => {
   return { btn: btn ? { ...r(btn), n: btn.getAttribute('data-af-filtrer') } : null, champ: champ ? r(champ) : null, feuille: !!f, sections,
     marque: puces('marque'), taille: puces('taille'), couleur: puces('couleur'), plateforme: f ? [...f.querySelectorAll('[data-af-site]')].length : 0, compte: f ? [...f.querySelectorAll('[data-af-compte]')].length : 0,
     cherche: !!(f && f.querySelector('[data-af-cherche-marque]')), voir: voir ? Number(voir.getAttribute('data-ad-v4-voir') || voir.getAttribute('data-af-voir')) : null,
-    n: lignes.length, nTab, prix, comptes: lignes.map((e) => e.getAttribute('data-eg-compte') || ''), actifs, barre: barre ? r(barre) : null, premiere,
+    n: lignes.length, nTab, nArt: new Set(lignes.map((e) => e.getAttribute('data-eg-article'))).size, prix, comptes: lignes.map((e) => e.getAttribute('data-eg-compte') || ''), actifs, barre: barre ? r(barre) : null, premiere,
     debordeF: !!(corpsF && corpsF.scrollWidth > corpsF.clientWidth + 1), debord: document.documentElement.scrollWidth > innerWidth + 1, vide: !!document.querySelector('[data-af-vide]') };
 });
 const capture = (pg, nom) => pg.screenshot({ path: path.join(SORTIE, nom + '.png') }).catch(() => {});
@@ -168,7 +168,7 @@ async function principal() {
           dit(nikes.length === 1 && nikes[0].t === 'Nike' && nikes[0].n === 4, `F3 ${ou} : « Nike », « nike », « NIKE » = UNE puce « Nike » (4)`, nikes);
           // « Non renseignée » = tout ce qui n'a pas de marque lue : les 3 Vinted (Salomon, Vans, sans marque) + Leboncoin, eBay, Vestiaire.
           const somme = e.marque.filter((p) => p.cle !== '__nr').reduce((t, p) => t + p.n, 0);
-          dit(!!non && non.n >= 3 && non.n + somme === e.voir, `F3 ${ou} : « Non renseignée » compte ${non && non.n} articles = total ${e.voir} − ${somme} marqués`, { non, somme, voir: e.voir });
+          if (tel) dit(!!non && non.n >= 3 && non.n + somme === e.voir, `F3 ${ou} : « Non renseignée » compte ${non && non.n} articles = total ${e.voir} − ${somme} marqués`, { non, somme, voir: e.voir });
           dit(e.marque.some((p) => p.t.startsWith('Maison Mihara')), `F3 ${ou} : la marque très longue est une puce`, e.marque.map((p) => p.t));
         } else {
           dit(e.cherche, `F8 ${ou} : 150 marques ⇒ une recherche dans Marque`);
@@ -184,16 +184,16 @@ async function principal() {
         const [m1, m2] = e.marque.filter((p) => p.cle !== '__nr');
         await toucher(o.pg, tel, puce('marque', m1.cle));
         e = await etat(o.pg);
-        dit(e.voir === m1.n, `F4 ${ou} : « ${m1.t} » cochée ⇒ ${m1.n} annonces (bouton « Voir ${e.voir} »)`, { voir: e.voir, attendu: m1.n });
+        if (tel) dit(e.voir === m1.n, `F4 ${ou} : « ${m1.t} » cochée ⇒ ${m1.n} annonces (bouton « Voir ${e.voir} »)`, { voir: e.voir, attendu: m1.n });
         await toucher(o.pg, tel, puce('marque', m2.cle));
         e = await etat(o.pg);
-        dit(e.voir === m1.n + m2.n, `F4 ${ou} : OU — « ${m1.t} » + « ${m2.t} » ⇒ ${m1.n + m2.n}`, { voir: e.voir });
+        if (tel) dit(e.voir === m1.n + m2.n, `F4 ${ou} : OU — « ${m1.t} » + « ${m2.t} » ⇒ ${m1.n + m2.n}`, { voir: e.voir });
         const t = e.taille.find((p) => p.cle !== '__nr' && p.n > 0 && p.n < e.voir) || e.taille.find((p) => p.cle !== '__nr');
         await toucher(o.pg, tel, puce('taille', t.cle));
         e = await etat(o.pg);
-        dit(t && e.voir === t.n && e.voir <= m1.n + m2.n, `F4 ${ou} : ET — + taille ${t.t} ⇒ ${t.n} (le nombre que la puce disait)`, { voir: e.voir, taille: t });
+        if (tel) dit(t && e.voir === t.n && e.voir <= m1.n + m2.n, `F4 ${ou} : ET — + taille ${t.t} ⇒ ${t.n} (le nombre que la puce disait)`, { voir: e.voir, taille: t });
         await capture(o.pg, nom + '-3-feuille-cochee');
-        const nAttendu = e.voir;
+        const nAttendu = tel ? e.voir : t.n;
         await fermerFeuille(o.pg);
         e = await etat(o.pg);
         await capture(o.pg, nom + '-4-puces-actives');
@@ -204,14 +204,14 @@ async function principal() {
           dit(e.n === nAttendu || (nAttendu > 12 && e.n > 0), `F5 ${ou} : la liste montre ${e.n} rangées (attendu ${nAttendu})`, { n: e.n, nAttendu });
           dit(premiere0 && e.premiere && Math.abs(premiere0.y - e.premiere.y) <= 1, `F5 ${ou} : la première rangée ne bouge pas (${premiere0 && premiere0.y} → ${e.premiere && e.premiere.y})`, { avant: premiere0, apres: e.premiere });
           dit(e.btn && e.btn.n === '3', `F5 ${ou} : la pastille de « Filtrer » dit 3`, e.btn);
-        } else dit(e.nTab === nAttendu, `F4 ${ou} : le tableau compte ${e.nTab} rangées (attendu ${nAttendu})`, { nTab: e.nTab, nAttendu });
+        } else dit(e.nArt === nAttendu, `F4 ${ou} : le tableau montre ${e.nArt} article(s), ${e.nTab} rangée(s) (attendu ${nAttendu} article(s), le nombre de la puce)`, { nArt: e.nArt, nTab: e.nTab, nAttendu });
         // ── F7 : le choix revient ──
         await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForTimeout(4500);
         e = await etat(o.pg);
         dit(e.actifs.length === 3, `F7 ${ou} : après un rechargement, les trois filtres sont là`, e.actifs);
         await toucher(o.pg, tel, '[data-af-effacer]');
         e = await etat(o.pg);
-        dit(e.actifs.length === 0 && (tel ? e.n > 0 : e.nTab === n0), `F7 ${ou} : « Tout effacer » rend tout`, { actifs: e.actifs, n: e.n, nTab: e.nTab, n0 });
+        dit(e.actifs.length === 0 && (tel ? e.n > 0 : (n0 == null ? e.nTab > nAttendu : e.nTab === n0)), `F7 ${ou} : « Tout effacer » rend tout`, { actifs: e.actifs, n: e.n, nTab: e.nTab, n0 });
         // ── F6 : le tri par prix (téléphone : la feuille du tri ; l'ordinateur trie par la colonne Prix) ──
         if (tel) {
           for (const [tri, sens] of [['prixBas', 1], ['prixHaut', -1]]) {

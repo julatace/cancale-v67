@@ -88,8 +88,9 @@ function BarreActifs({ facettes, tri = null, onTri = null, attrs = null }) {
       <div className="n-af-actifs" role="group" aria-label={tr('v4a.f.actifs', { n: puces.length })}>
         {puces.map((p) => <button key={p.cle} type="button" className="n-af-actif" onClick={() => retirer(p)} aria-label={tr('v4a.f.retirer', { v: p.lib })} data-af-actif={p.cle}>
           <span className="n-af-actif-t">{p.lib}</span><IcoCroix/></button>)}
-        {puces.length ? <button type="button" className="n-af-effacer" onClick={() => facettes.onChoix({})} data-af-effacer="">{tr('v4a.f.toutEffacer')}</button> : null}
       </div>
+      {/* « Tout effacer » HORS du défilement : toujours visible, à la même place, en rond « × » (le nom est dit au lecteur d'écran). */}
+      {puces.length ? <button type="button" className="n-af-effacer" onClick={() => facettes.onChoix({})} aria-label={tr('v4a.f.toutEffacer')} title={tr('v4a.f.toutEffacer')} data-af-effacer=""><IcoCroix/></button> : null}
       {onTri ? <button type="button" className="n-af-tri" onClick={onTri} aria-haspopup="dialog" aria-label={tr('v4a.f.trier') + ' · ' + tr('v4a.tri.' + tri)} data-ad-v4-tri={tri}>
         <IcoTri/><span className="n-af-tri-t">{tr('v4a.tri.' + tri)}</span></button> : null}
     </div>
@@ -496,9 +497,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           recherche={onRecherche ? recherche : undefined} onRecherche={onRecherche || null} triVue={triTableau} onTriVue={onTriTableau}
           statutsVue={travail.statuts} onStatutsVue={travail.onStatuts || null}
           filtrer={facettes ? { n: nFiltres, onOuvrir: () => setFiltresOrdi(true), actifs: nFacettes ? <BarreActifs facettes={facettes} attrs={{ 'data-af-barre-ordi': '' }}/> : null } : null}/>
-        {/* (17 déc., annonces-filtres) À l'ordinateur, la MÊME feuille « Filtrer » (une carte centrée), chargée à son ouverture. */}
+        {/* (17 déc., annonces-filtres) À l'ordinateur, la MÊME feuille « Filtrer » (une carte centrée), chargée à son ouverture. Le pied
+            ne redit pas de nombre : le tableau dit déjà « N annonces » (une rangée par compte), un second nombre le contredirait. */}
         {facettes && filtresOrdi ? <Feuille ouverte onFermer={() => setFiltresOrdi(false)} titre={tr('v4a.filtrer')} className="n-af-feuille-ordi" attrs={{ 'data-af-feuille-ordi': '' }}
-          pied={<Bouton variante="plein" large onClick={() => setFiltresOrdi(false)} attrs={{ 'data-af-voir': Array.isArray(listeTableau) ? String(listeTableau.length) : '' }}>{Array.isArray(listeTableau) ? tr('v4a.voir', { n: listeTableau.length }) : tr('v4a.voirAttente')}</Bouton>}>
+          pied={<Bouton variante="plein" large onClick={() => setFiltresOrdi(false)} attrs={{ 'data-af-voir-ordi': '' }}>{tr('v4a.voirAttente')}</Bouton>}>
           <React.Suspense fallback={<div className="n-af-attente" aria-busy="true"/>}><SectionsFiltres choix={facettes.choix} onChoix={facettes.onChoix} options={facettes.options}
             sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}}/></React.Suspense>
         </Feuille> : null}

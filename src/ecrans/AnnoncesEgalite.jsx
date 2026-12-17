@@ -507,6 +507,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (17 déc.) Marque, taille, couleur comprises : la rangée des sites et la feuille disent le MÊME nombre.
   const comptesTous = React.useMemo(() => (modele ? compterArticles(nombreChoixF(facettes) ? filtrerFacettesF(modele.articles, facettes, indexF) : modele.articles, opts) : null), [modele, seuil, minuteRendu, sigF, indexF]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nSeg = (c) => (c && Number.isFinite(c[filtre.etat]) ? c[filtre.etat] : null);
+  // (17 déc.) La ligne « un article sur deux sites » se décide sur les nombres SANS marque/taille/couleur : elle ne bouge pas avec eux.
+  const comptesBruts = React.useMemo(() => (modele && nombreChoixF(facettes) ? compterArticles(modele.articles, opts) : comptesTous), [modele, comptesTous, sigF]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const plusieursFixe = (() => { if (!comptesBruts) return null; const t = nSeg(comptesBruts.tous); const ss = optionsSitesA.filter((o) => !o.pasLu); const somme = ss.reduce((n, o) => n + (nSeg(comptesBruts[o.cle]) || 0), 0); return Number.isFinite(t) ? ss.length > 1 && somme > t : null; })();
   // À l'ordinateur, le tableau montre TOUS les statuts : chaque site dit son nombre de RANGÉES (une par article et par compte,
   // `groupesParCompte`, Ancienneté appliquée — la règle du 22 nov.) ; au téléphone, le nombre du segment montré.
   const ordiAE = useOrdiAE();
@@ -538,7 +541,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         n: filtrerArticles(modele.articles, { ...opts, site: c.site, compte: c.compte, etat: filtre.etat }).length };
     });
   }, [modele, comptesA, sitesP.join(','), filtre.etat, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const barreSC = modele ? <BarreSitesComptes ecran="annonces" total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarre} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
+  const barreSC = modele ? <BarreSitesComptes ecran="annonces" plusieursFixe={ordiAE ? null : plusieursFixe} total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarre} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
     // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant le modèle, la MÊME rangée (Toutes · Comptes, sans site ni
     // nombre) tient sa place : elle arrivait après la liste et poussait tout l'écran de 50 px.
     : <BarreSitesComptes ecran="annonces" total={null} sites={[]} choixSites={[]} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>;

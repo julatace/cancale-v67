@@ -33,11 +33,16 @@
 :root:root body .n-af-cherche:focus-within { box-shadow: inset 0 0 0 2px var(--n-v3-encre) !important; }
 :root:root body .n-af-cherche svg { flex: none !important; width: 17px !important; height: 17px !important; fill: none !important; stroke: var(--n-v3-gris) !important; stroke-width: 1.8 !important; stroke-linecap: round !important; }
 :root:root body .n-af-cherche input { flex: 1 1 auto !important; min-width: 0 !important; height: 40px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; outline: 0 !important; background: none !important; color: var(--n-v3-encre) !important; font: 400 16px/20px var(--n-police) !important; }
+:root:root body .n-af-cherche input:focus, :root:root body .n-af-cherche input:focus-visible { outline: 0 !important; box-shadow: none !important; border: 0 !important; background: none !important; }
+:root:root body .n-af-cherche input { -webkit-appearance: none !important; appearance: none !important; border-radius: 0 !important; }
+:root:root body .n-af-cherche input::-webkit-search-cancel-button, :root:root body .n-af-cherche input::-webkit-search-decoration { -webkit-appearance: none !important; appearance: none !important; display: none !important; }
 :root:root body .n-af-cherche input::placeholder { color: var(--n-v3-faible) !important; opacity: 1 !important; }
 :root:root body .n-af-vide { margin: 0 !important; color: var(--n-v3-gris) !important; font: 400 14px/20px var(--n-police) !important; }
 :root:root body .n-af-lien { appearance: none !important; display: block !important; min-height: 44px !important; margin: 6px 0 -8px !important; padding: 0 !important; border: 0 !important; background: none !important; color: var(--n-v3-encre) !important; font: 600 15px/20px var(--n-police) !important; cursor: pointer !important; }
 :root:root body .n-af-lien:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; border-radius: 8px !important; }
 /* La feuille de l'ordinateur : une carte centrée assez large pour des rangées de puces (560), « Voir N annonces » collé en bas. */
-@media (min-width: 1024px) { :root:root body .n-feuille.n-af-feuille-ordi { width: min(560px, calc(100vw - 48px)) !important; max-width: 560px !important; } }
+@media (min-width: 1024px) { :root:root body .n-feuille.n-af-feuille-ordi { width: min(560px, calc(100vw - 48px)) !important; max-width: 560px !important; }
+  /* (polish) la carte de l'ordinateur : la même marge de 24 que son titre et son pied, la grille tombe juste. */
+  :root:root body .n-af-feuille-ordi .n-af { padding: 4px 24px 8px !important; } }
 @media (prefers-reduced-motion: reduce) { :root:root body .n-af-puce::before { transition: none !important; } }
 }
