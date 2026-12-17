@@ -36,6 +36,8 @@
 //    SHOTS=<dossier> · CPU_MESURE=4 (×4 brut) · SCENARIOS=meme,deploie,renomme,autre
 //  Données inventées (_base-volume.cjs) ; rien ne sort de la machine (garde réseau des bancs).
 // ════════════════════════════════════════════════════════════════════════════
+// (17 déc.) Le VRAI design (celui du vendeur) : sans lui, _garde-reseau sert le DOM d'avant le 17 nov. (double titre « Messages »).
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 require('./_porte-banc.cjs');
 const path = require('path'), fs = require('fs'), http = require('http'), zlib = require('zlib'), os = require('os');
 const RACINE = path.join(__dirname, '..', '..');
@@ -44,6 +46,9 @@ const { fabriquer, repondre } = require(path.join(__dirname, '_base-volume.cjs')
 const DIST_A = path.resolve(process.argv[2] || process.env.BANC_DIST || path.join(RACINE, 'dist'));
 const PORT = Number(process.env.BANC_PORT || (20000 + Math.floor(Math.random() * 20000)));
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-ouverture-apres-mise-en-ligne');
+// (17 déc.) `ONGLET=messages` : le même parcours sur un autre écran (la copie de Messages n'était jamais prise : audit §4).
+const ONGLET = String(process.env.ONGLET || 'journee');
+const VISITE_MS = Number(process.env.VISITE_MS || (ONGLET === 'journee' ? 9000 : 20000));
 const SCENARIOS = String(process.env.SCENARIOS || 'meme,deploie,renomme,autre').split(',').filter(Boolean);
 try { fs.mkdirSync(SHOTS, { recursive: true }); } catch (_) {}
 const UID = '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b';   // la session de banc (_porte-banc.cjs)
@@ -145,7 +150,7 @@ const tauxCpu = (enc) => (process.env.CPU_MESURE ? Number(process.env.CPU_MESURE
 const ramene = (ms, taux, enc) => (ms == null ? null : Math.round(ms * Math.min(1, 4 / Math.max(1e-6, (taux || 1) * Math.max(1, enc || 1)))));
 
 // ── LA SONDE, dans la page, à chaque image ─────────────────────────────────────
-const SONDE = (uid) => {
+const SONDE = ([uid, onglet]) => {
   const t0 = performance.now();
   const S = window.__oa = { contenu: null, copie: null, copieVue: false, vrai: null, cls: 0, shifts: [], bouges: [], vus: {}, comptes: null, geste: false, apercu: '', copieOwner: [] };
   for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(ev, () => { S.geste = true; }, true);
@@ -160,7 +165,8 @@ const SONDE = (uid) => {
       const cop = [...document.querySelectorAll('[data-copie-ecran]')].find((e) => visible(e.querySelector('.vrm-ce-zone, [data-copie-contenu]') || e) && (e.textContent || '').trim());
       if (cop) { S.copieVue = true; if (S.copie == null) S.copie = t; }
       const inst = [...document.querySelectorAll('[data-journee-instantane] [data-ji-case] b')].find((e) => visible(e) && e.textContent.trim());
-      const vrai = document.querySelector('[data-attente-ecran="journee"][data-attente="pret"] .vrm-fu-journee, [data-attente-ecran="journee"][data-attente="pret"] [data-fu-case]');
+      const vrai = onglet === 'journee' ? document.querySelector('[data-attente-ecran="journee"][data-attente="pret"] .vrm-fu-journee, [data-attente-ecran="journee"][data-attente="pret"] [data-fu-case]')
+        : [...document.querySelectorAll('[data-attente-ecran="' + onglet + '"][data-attente="pret"] > :last-child')].find((e) => !e.classList.contains('vrm-attente-cache') && (e.textContent || '').trim());
       const vraiVu = vrai && visible(vrai) && !vrai.closest('[data-copie-ecran]');
       if (vraiVu && S.vrai == null) S.vrai = t;
       if (S.contenu == null && (cop || inst || vraiVu)) { S.contenu = t; S.contenuDe = cop ? 'copie' : inst ? 'instantane' : 'vrai'; }
@@ -212,13 +218,13 @@ async function ouvrir(ctx, nom, { tenir = true, cpu = null } = {}) {
   const cdp = await ctx.newCDPSession(pg);
   const enc = encombrement(); const taux = cpu || tauxCpu(enc);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: taux });
-  await pg.addInitScript(SONDE, UID);
+  await pg.addInitScript(SONDE, [UID, ONGLET]);
   const images = [];
   cdp.on('Page.screencastFrame', (f) => { images.push({ t: Date.now(), data: f.data }); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 55, maxWidth: 390, maxHeight: 844, everyNthFrame: 1 }).catch(() => {});
   etat.tenir = tenir; etat.file.length = 0; etat.premiereReponse = null; etat.lectures.length = 0;
   const t0 = Date.now();
-  await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'commit', timeout: 60000 }).catch(() => {});
+  await pg.goto(`http://localhost:${PORT}/?tab=${ONGLET}`, { waitUntil: 'commit', timeout: 60000 }).catch(() => {});
   let relache = null;
   const fin = Date.now() + 45000;
   while (Date.now() < fin) {
@@ -279,7 +285,7 @@ async function bande(images, t0, nom) {
     await ctx.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); localStorage.setItem('vinted_dark', 'true'); } catch (_) {} });
     etat.dist = DIST_A;
     const v = await ouvrir(ctx, '_visite', { tenir: false, cpu: 1 });
-    await attendre(9000);   // la capture : 4 s après l'écran montré, puis 2,5 s de calme
+    await attendre(VISITE_MS);   // la capture : 4 s après l'écran montré, puis 2,5 s de calme (Messages : plus de lectures)
     await v.pg.evaluate(() => new Promise((r) => { try { window.dispatchEvent(new Event('pagehide')); } catch (_) {} setTimeout(r, 600); }));
     const s = await stockage(v.pg);
     await attendre(1500);
@@ -290,7 +296,7 @@ async function bande(images, t0, nom) {
     for (const sc of SCENARIOS) {
       await essaie(sc, async () => {
         const { ctx, s } = await appareil();
-        dit(s.idb.includes(UID) && /journee/.test(s.idb), `${sc} · visite : la copie de Ma journée est rangée pour CE compte`);
+        dit(s.idb.includes(UID) && s.idb.includes('"ecran":"' + ONGLET + '"'), `${sc} · visite : la copie de ${ONGLET} est rangée pour CE compte`);
         if (sc === 'meme') etat.dist = DIST_A;
         else if (sc === 'renomme') etat.dist = C.dir;
         else etat.dist = B.dir;

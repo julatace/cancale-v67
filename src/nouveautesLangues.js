@@ -294,6 +294,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ordini eBay da spedire su Oggi', 'eBay fornisce l’etichetta: il pulsante apre i tuoi ordini.'],
     de: ['eBay-Bestellungen zu versenden auf Heute', 'eBay liefert das Etikett: der Knopf öffnet deine Bestellungen.'],
   },
+  'messages-tout-de-suite': {
+    en: ['Messages opens instantly', 'Your conversations show right away, with no jump.'],
+    es: ['Mensajes se abre al instante', 'Tus conversaciones aparecen enseguida, sin saltos.'],
+    it: ['Messaggi si apre subito', 'Le tue conversazioni appaiono subito, senza salti.'],
+    de: ['Nachrichten öffnet sofort', 'Deine Unterhaltungen erscheinen sofort, ohne Sprung.'],
+  },
   'ouverture-apres-mise-a-jour': {
     en: ['Opens instantly, even after an update', 'Your latest figures right away, then refreshed in place.'],
     es: ['Se abre al instante, incluso tras una actualización', 'Tus últimas cifras enseguida, luego actualizadas en su sitio.'],
