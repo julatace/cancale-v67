@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'manque-nomme': {
+    en: ['What is missing, said plainly', 'The known total, and below: 3 sales without an amount.'],
+    es: ['Lo que falta, dicho claro', 'La suma conocida y, debajo: 3 ventas sin importe.'],
+    it: ['Ciò che manca, detto chiaro', 'La somma nota e, sotto: 3 vendite senza importo.'],
+    de: ['Was fehlt, klar gesagt', 'Die bekannte Summe, darunter: 3 Verkäufe ohne Betrag.'],
+  },
   'litiges-cout': {
     en: ['Refund taken off the purchase cost', 'Bought for €20, €5 refunded: the purchase counts €15.'],
     es: ['Reembolso restado del coste de compra', 'Comprado a 20 €, 5 € reembolsados: la compra cuenta 15 €.'],

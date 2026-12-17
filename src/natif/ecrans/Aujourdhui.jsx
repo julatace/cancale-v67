@@ -50,6 +50,19 @@ const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Mat
 const coupe = (t) => { const m = /^(.*?)[\s  ]*€$/.exec(String(t)); return m ? [m[1], '€'] : [String(t), '']; };
 // (25 nov., moins de texte) Un montant « au moins » en forme courte : « ≥ 1 234 € » à l'œil, « au moins 1 234 € » au lecteur
 // d'écran (CLAUDE.md §5 : un total incomplet DIT qu'il est incomplet — le signe le dit, sans couper le chiffre à 390 px).
+// (17 déc., finitions — Julien : « fais pas le inférieur ou égal ») CE QUI MANQUE à un total partiel, nommé en peu de mots :
+// les ventes au montant pas lu, puis le compte (ou les comptes) pas lus, sinon « lecture en cours ». Jamais un signe devant la somme.
+export function texteManque(m) {
+  if (!m) return tr('v4ns.partiel');
+  const pasLus = (m.pasLus || []).filter((x) => x && x !== 'lecture en cours');
+  const attente = !!m.attente || (m.pasLus || []).includes('lecture en cours');
+  const out = [];
+  if (m.sansMontant > 0) out.push(tr('v4.manque.sansMontant', { n: m.sansMontant }));
+  if (pasLus.length === 1) out.push(tr('v4.manque.pasLu', { qui: pasLus[0] }));
+  else if (pasLus.length > 1) out.push(tr('v4.manque.pasLus', { n: pasLus.length }));
+  if (!out.length && attente) out.push(tr('v4.manque.lecture'));
+  return out.length ? out.join(' · ') : tr('v4ns.partiel');
+}
 export const auMoinsCourt = (texte) => <><span aria-hidden="true">{'≥ '}</span><span className="n-lu-seul">{tr('journee.moins') + ' '}</span>{texte}</>;
 // « il y a 3 h » dans la langue (Intl) ; pas de date ⇒ rien.
 export function ilYaCourt(ts, maintenant = Date.now()) {
@@ -872,6 +885,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     const [nV, uV] = V && V.valeur != null ? coupe(montant(V.valeur)) : [null, ''];
     const valeurV = chiffres && chiffres.etat === 'encours' && !lu ? undefined : nV;
     const nbV = S && S.ventes && S.ventes.valeur != null ? S.ventes.valeur : null;
+    // (17 déc., finitions — Julien : « fais pas le inférieur ou égal ») Un vendu partiel : la somme CONNUE en grand, le libellé
+    // inchangé, et ce qui manque NOMMÉ dessous (« 3 ventes sans montant », « second_compte pas lu ») — plus « pas tout lu » (§5).
+    const manqueV = V && V.partiel ? texteManque(V.manque) : '';
     const signe = (x) => (x > 0 ? '+' : x < 0 ? '\u2212' : '\u00b1') + nombre(Math.abs(x)) + ' %';
     const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0 } : null;
     const joursC = courbe && Array.isArray(courbe.jours) ? courbe.jours.slice(-7) : null;
@@ -906,9 +922,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
               première image : rien ne pousse l'écran après coup). Sinon, rien de plus que la maquette. */}
           {retrait}
           <div className="n-v4-j-gauche">
-          <GrandChiffre libelle={V && V.partiel ? tr('v4.vendu.semaineMoins') : tr('v4.vendu.semaine')} valeur={valeurV} unite={uV}
-            sous={nbV != null ? tr('v4.ventes', { n: nbV }) : ''} ecart={ecart}
-            attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': 'semaine', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '' }}/>
+          <GrandChiffre libelle={tr('v4.vendu.semaine')} valeur={valeurV} unite={uV}
+            sous={[nbV != null ? tr('v4.ventes', { n: nbV }) : '', manqueV].filter(Boolean).join(' · ')} ecart={manqueV ? null : ecart}
+            attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': 'semaine', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '', 'data-v4-manque': manqueV || undefined }}/>
           <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}

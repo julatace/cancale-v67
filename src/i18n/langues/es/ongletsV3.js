@@ -57,6 +57,11 @@ export default {
   "av3.rienArrive": "Nada ha llegado.",
   // (9 déc., v4 validée par Julien)
   "v4.vendu.semaine": "Vendido esta semana",
+  // (17 déc., finitions) ce qui manque à un total partiel, nommé sous la somme connue
+  "v4.manque.sansMontant": {"one": "{n} venta sin importe", "other": "{n} ventas sin importe"},
+  "v4.manque.pasLu": "{qui} sin leer",
+  "v4.manque.pasLus": {"one": "{n} cuenta sin leer", "other": "{n} cuentas sin leer"},
+  "v4.manque.lecture": "leyendo",
   "v4.vide.compte.titre": "Vincula tu primera cuenta",
   "v4.vide.compte.ligne": "Tus ventas y tu dinero llegarán aquí.",
   "v4.vendu.semaineMoins": "Vendido esta semana · no todo leído",
