@@ -61,6 +61,7 @@ export default {
   "v4.vide.compte.ligne": "Your sales and money will show here.",
   "v4.vendu.semaineMoins": "Sold this week · not all read",
   "v4.pm.sur": "{n}/{m} accounts",
+  "v4.pm.surComptes": {"one": "{n} of {m} accounts", "other": "{n} of {m} accounts"},
   "v4.ventes": {"one": "{n} sale", "other": "{n} sales"},
   "v4.imprimer": "Print labels",
   "v4.rienImprimer": "No label to print",

@@ -61,6 +61,7 @@ export default {
   "v4.vide.compte.ligne": "Deine Verkäufe und dein Geld erscheinen hier.",
   "v4.vendu.semaineMoins": "Diese Woche verkauft · nicht alles gelesen",
   "v4.pm.sur": "{n}/{m} Konten",
+  "v4.pm.surComptes": {"one": "{n} Konto von {m}", "other": "{n} Konten von {m}"},
   "v4.ventes": {"one": "{n} Verkauf", "other": "{n} Verkäufe"},
   "v4.imprimer": "Etiketten drucken",
   "v4.rienImprimer": "Kein Etikett zu drucken",
