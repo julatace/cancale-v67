@@ -736,7 +736,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
       <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav || pilotage ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}{/* (intégration 21 nov.) PILOTAGE · FINANCES · TRANSPORTEURS DANS la tête (sous la barre d'Argent) : posé plus bas, comme enfant de la
           grille de l'écran, il tombait sous toutes les anciennes cartes (390 : `order` 7 ; 1512 : la vitrine rangée en 2ᵉ rangée) —
           ~4 900 px plus bas. Banc stats-pilotage-place. */}
-        {pilotage ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}{designV2 ? <div className="v2-stats-ligne" data-v2-stats-ligne="">
+        {pilotage && !telSt ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}{designV2 ? <div className="v2-stats-ligne" data-v2-stats-ligne="">
         {/* (5 déc., Argent lisible) Plus de sélecteur de mois dans Statistiques natif : la période est « 7 · 30 · 90 j » de l'Aperçu. */}
         {designV2 ? null : <label className="v2-stats-periode"><span className="vg-sr">{tr('stats.periode')}</span>
           <select value={periodeStats} onChange={(e) => setPeriodeStats(e.target.value)} data-v2-stats-periode={periodeStats}>{Object.entries(PERIODES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -1209,9 +1209,14 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   );
   if (!telSt) return pageAvant;
   return (
-    <div className="vrm-finance-page n-arg-v4page" data-espace="argent" data-stats-v4="">
-      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={fenV4 === 'annee' ? 'annee' : 'j' + fenV4} onGo={onGo}
-        v4={{ fenetre: fenV4, setFenetre: setFenV4, parCompte: () => setDetailSt('comptes'), parModele: () => setDetailSt('rapides'), boost: () => setDetailSt('boost'), prix: versPrix, semaine: onGo ? () => onGo('semaine') : null }}/>
+    <div className="vrm-finance-page n-arg-v4page" data-espace="argent" data-stats-v4="" data-stats-v4-pilotage="">
+      {/* (17 déc., revue du coordinateur — « à 390, deux tuiles et des liens, ni total ni graphique ») Au téléphone, LE MÊME tableau de bord
+          qu'à l'ordinateur, empilé : Vendu et sa courbe, la période (7 · 30 · 90 j · 12 mois), Aperçu (ventes, prix moyen, marge, chiffre
+          d'affaires, bénéfice) · Pilotage · Finances…, puis « Ce qui part vite » et les pages de la maquette v4 (Par compte, Prix du marché,
+          Boost, Ma semaine). La période de la vitrine est celle du tableau de bord (une seule fenêtre à l'écran). */}
+      {pilotage ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}
+      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={pilotage ? periodeVue : fenV4 === 'annee' ? 'annee' : 'j' + fenV4} onGo={onGo}
+        v4={{ sousPilotage: !!pilotage, fenetre: fenV4, setFenetre: setFenV4, parCompte: () => setDetailSt('comptes'), parModele: () => setDetailSt('rapides'), boost: () => setDetailSt('boost'), prix: versPrix, semaine: onGo ? () => onGo('semaine') : null }}/>
       <NFeuilleSt ouverte={!!detailSt} onFermer={() => setDetailSt('')} titre={tr('v4.ar.stats')} detente="pleine" attrs={{ 'data-stats-v4-detail': detailSt }}>{pageAvant}</NFeuilleSt>
     </div>
   );

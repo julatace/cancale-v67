@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stats-telephone': {
+    en: ['Full statistics on your phone', 'Sold and its curve, revenue, profit, margin.'],
+    es: ['Estadísticas completas en el móvil', 'Vendido y su curva, facturación, beneficio, margen.'],
+    it: ['Statistiche complete sul telefono', 'Venduto e la sua curva, fatturato, utile, margine.'],
+    de: ['Vollständige Statistik auf dem Handy', 'Verkauft und Kurve, Umsatz, Gewinn, Marge.'],
+  },
   'stats-courbe-12mois': {
     en: ['Statistics: curve and “12 months”', 'Sales step by step, over a rolling 12 months too.'],
     es: ['Estadísticas: curva y «12 meses»', 'Lo vendido paso a paso, también en 12 meses móviles.'],

@@ -301,6 +301,26 @@ function contrastes() {
   dit(/\.vg-carte:is\(\[role="button"\], button\):not\([^{]*\{ background-color: var\(--sv-verre, var\(--n-carte\)\) !important; \}/.test(lire('src/natif/finitions.css')), 'Argent : la tuile-bouton « Reçu » garde sa carte (comme « Bénéfice »)');
 }
 
+// ── L · LE TABLEAU DE BORD LISIBLE (revue du coordinateur, 17 déc.) ─────────────
+// Les fonctions d'étiquette sont EXTRAITES du composant et exécutées (nombre = fr-FR) : on juge ce qu'elles écrivent.
+function lisible() {
+  console.log('L · euros ronds sur les axes et les barres, marge lisible, même tableau de bord au téléphone');
+  const sa = lire('src/natif/ecrans/StatsApercu.jsx');
+  const nombre = (x) => Number(x).toLocaleString('fr-FR');
+  const fn = (nom) => { const m = new RegExp('const ' + nom + ' = (\\(v\\) => [^\\n]+);').exec(sa); try { return m ? new Function('nombre', 'montant', 'return ' + m[1])(nombre, (x) => Number(x).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €') : null; } catch (_) { return null; } };
+  const axe = fn('montantAxe');
+  dit(!!axe && [300, 150, 0, 1250.4, -20].every((v) => !/,\d\d\s*€/.test(axe(v))) && /^300\s€$/.test(axe(300).replace(/[\u202f\u00a0]/g, ' ')), 'axes : « 300 € », jamais « 300,00 € »', axe && [axe(300), axe(1250.4)]);
+  const le = (sa.match(/const etiq = \(p\) => [^\n]+/) || [''])[0];
+  dit(le.includes("p.v === 0 ? ''") && le.includes("nombre(Math.round(Math.abs(p.v))) + ' €'"), '12 mois : un mois à 0 n’écrit rien, les autres en euros ronds', le.slice(0, 140));
+  dit(/nombre\(Math\.round\(Mg\.pct\)\) \+ ' %'/.test(sa) && /tr\('sa\.marge\.base'/.test(sa) && /<Pourquoi attrs=\{\{ 'data-sa-marge-pourquoi': '' \}\}>\{detailMarge\(Mg, C\)\}<\/Pourquoi>/.test(sa), 'marge : « 57 % · sur 5 ventes au prix d’achat connu », l’écart sous « Pourquoi ? »');
+  dit((sa.match(/className=\{[^}]*'n-sa-paire'/g) || []).length === 2 && /\.n-colonne\.n-sa-paire > \.n-carte \{ flex: 1 1 auto; \}/.test(lire('src/natif/ecrans/stats.css')), 'Chiffre d’affaires et Bénéfice côte à côte : même hauteur de carte');
+  const st = lire('src/ecrans/Stats.jsx');
+  dit(/data-stats-v4-pilotage="">[\s\S]{0,1200}\{pilotage \? <div className="vrm-stats-pilotage" data-stats-pilotage="">\{pilotage\}<\/div> : null\}/.test(st) && /\{pilotage && !telSt \? <div className="vrm-stats-pilotage"/.test(st), 'téléphone : le MÊME tableau de bord qu’à l’ordinateur, une seule fois à l’écran');
+  dit(/S && S\.sousPilotage \? null : <><div className="n-v3-pilules"/.test(lire('src/natif/ecrans/ArgentV4.jsx')), 'téléphone : ni deuxième période ni marge redite sous le tableau de bord');
+  const br = lire('src/aujourdhui/StatsBranche.jsx');
+  dit(/if \(Number\.isFinite\(v\) && !x\.partiel\)/.test(br) && /if \(y\.valeur == null \|\| y\.partiel\) \{ vals\.length = 0; break; \}/.test(br) && /chiffreMois\.courbe && !chiffreMois\.auMoins/.test(lire('src/natif/ecrans/StatsPilotage.jsx')), 'Vendu : sa courbe, la même question par pas ; partiel ou pas su ⇒ pas de courbe');
+}
+
 // ── W · LE WIDGET ───────────────────────────────────────────────────────────
 function widget() {
   console.log('W · le widget');
@@ -329,6 +349,7 @@ async function main() {
   await section('B', marques, ['api/_lib/marque-lue.js', 'src/marqueLue.js', 'src/ceQuiRapporte.js']);
   await section('G', graphique, ['src/statsPanorama.js', 'src/statsVentes.js']);
   contrastes();
+  lisible();
   widget();
   console.log(`\n${ok} verts, ${ko} rouges`);
   if (PROUVE) prouver();
@@ -368,6 +389,11 @@ function prouver() {
     ['Évolution : reçu gris pâle en clair', 'src/natif/ecrans/stats-panorama.css', '--pano-recu: #86868B;', '--pano-recu: #BDBDBD;'],
     ['semaine : barres #D1D1D6', 'src/natif/anciens-ecrans.css', 'vrm-jv2-barre { background: #86868B !important; }', 'vrm-jv2-barre { background: #D1D1D6 !important; }'],
     ['Argent : tuile Reçu sans carte', 'src/natif/finitions.css', '{ background-color: var(--sv-verre, var(--n-carte)) !important; }', '{ }'],
+    ['12 mois : « 0,00 € » sur chaque barre', 'src/natif/ecrans/StatsApercu.jsx', "const etiq = (p) => (p.v === 0 ? '' : vus.length", 'const etiq = (p) => (vus.length'],
+    ['axe en centimes', 'src/natif/ecrans/StatsApercu.jsx', "const montantAxe = (v) => (v < 0 ? '\\u2212' : '') + nombre(Math.round(Math.abs(v))) + ' €';", 'const montantAxe = (v) => montant(Math.round(v));'],
+    ['marge à une décimale', 'src/natif/ecrans/StatsApercu.jsx', "nombre(Math.round(Mg.pct)) + ' %'", "nombre(Mg.pct) + ' %'"],
+    ['téléphone : deux tuiles et des liens', 'src/ecrans/Stats.jsx', '{pilotage ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}\n      <StatsVitrine', '<StatsVitrine'],
+    ['courbe du Vendu sur un total partiel', 'src/aujourdhui/StatsBranche.jsx', 'if (Number.isFinite(v) && !x.partiel) {', 'if (Number.isFinite(v)) {'],
     ['widget : repli e-mails complet', 'api/widget.js', "moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails'", 'moneyAuMoins: moneyNonComptees > 0'],
   ];
   let rouges = 0;

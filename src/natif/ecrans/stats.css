@@ -28,6 +28,9 @@
   .n-pm-sur { margin: 0 0 6px; font: var(--n-t-second); color: var(--n-encre-2); }
   .n-pm-taille { color: var(--n-encre-2); font-weight: 600; }
   .n-ps-mois-raison { margin: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
+  /* (17 déc.) La forme de la fenêtre sous le Vendu (une ligne d'encre, sans axe : le détail est dans le graphique dessous). */
+  .n-ps-mois-courbe { margin-top: 6px; width: 100%; max-width: 240px; height: 36px; }
+  .n-ps-mois-courbe .n-etincelle { display: block; width: 100%; height: 36px; }
   .n-ps-serie { padding: 4px 0 0; }
   .n-ps-serie + .n-ps-serie { border-top: 1px solid var(--n-trait); }
   .n-ps-serie-tete { display: flex; justify-content: space-between; gap: 12px; margin: 8px 16px 0; font: var(--n-t-legende); color: var(--n-encre-2); }
@@ -306,4 +309,7 @@
   .n-sg-compte-barre { display: block; height: 8px; border-radius: 4px; background: var(--n-encre); min-width: 2px; }
   @media (min-width: 1024px) { .n-sg-col, .n-sg-rythme { --n-sg-h: 180px; padding: 28px 20px 4px; } }
   html[data-theme="dark"] .n-sg-col, html[data-theme="dark"] .n-sg-rythme { --n-sg-repere: #474E56; }
+  /* (17 déc., revue du coordinateur) Chiffre d'affaires et Bénéfice côte à côte : la MÊME hauteur de carte (la grille aligne en haut). */
+  .n-colonne.n-sa-paire { align-self: stretch; display: flex; flex-direction: column; }
+  .n-colonne.n-sa-paire > .n-carte { flex: 1 1 auto; }
 }

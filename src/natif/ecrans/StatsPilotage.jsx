@@ -10,7 +10,7 @@
 import React from 'react';
 import { tr, nombre } from '../../i18n/index.js';
 import { detailMarge } from './margeCouverture.js';   // (13 déc., n° 20) la couverture lue sur le total des ventes
-import { Segmente, Colonnes, Colonne, Carte, Faits, Fait, Rangee, Courbe } from '../index.js';
+import { Segmente, Colonnes, Colonne, Carte, Faits, Fait, Rangee, Courbe, Etincelle, Pourquoi } from '../index.js';
 import { FENETRES, SEGMENTS_STATS } from '../../aujourdhui/pilotage.js';
 import { ilYaCourt } from './Aujourdhui.jsx';
 import StatsTransporteurs from './StatsTransporteurs.jsx';
@@ -155,11 +155,12 @@ export default function StatsPilotage({ apercu = undefined, chiffreMois = undefi
             {montrer(Br && Br.valeur != null, 'ventes') ? <Fait libelle={tr('v2.stats.beneficeBrut')} valeur={Br && Br.valeur != null ? montant(Br.valeur) : null}
               detail={!Br ? raison('ventes') : Br.valeur == null ? (Br.note || '') : Br.couverture ? tr('v2.stats.surVentes', { c: Br.couverture }) : ''} onModifier={onNav ? () => onNav('compta') : null}
               attrs={{ 'data-ps-brut': Br ? cents(Br.valeur) : '', 'data-ps-brut-couv': Br ? Br.couverture || '' : '', 'data-benef-notion': 'brut' }}/> : null}
-            {montrer(Mg && Mg.pct != null, 'releve') ? <Fait libelle={tr('v2.st.marge.pct')} valeur={Mg && Mg.pct != null ? nombre(Mg.pct) + ' %' : null}
-              detail={R === undefined ? tr('v2.jour.lecture') : !R ? tr('v2.st.raison.releve') : Mg && Mg.pct != null ? detailMarge(Mg, C) : tr('v2.st.raison.achats')} attrs={{ 'data-ps-marge': Mg && Mg.pct != null ? String(Mg.pct) : '', 'data-ps-marge-n': Mg && Mg.pct != null ? String(Mg.n) : undefined }}/> : null}
+            {montrer(Mg && Mg.pct != null, 'releve') ? <Fait libelle={tr('v2.st.marge.pct')} valeur={Mg && Mg.pct != null ? nombre(Math.round(Mg.pct)) + ' %' : null}
+              detail={R === undefined ? tr('v2.jour.lecture') : !R ? tr('v2.st.raison.releve') : Mg && Mg.pct != null ? tr('sa.marge.base', { n: Mg.nCout, k: nombre(Mg.nCout) }) : tr('v2.st.raison.achats')} attrs={{ 'data-ps-marge': Mg && Mg.pct != null ? String(Mg.pct) : '', 'data-ps-marge-n': Mg && Mg.pct != null ? String(Mg.n) : undefined }}/> : null}
             {montrer(Vt && Vt.mediane != null, 'releve') ? <Fait libelle={tr('v2.st.vitesse.delai')} valeur={Vt && Vt.mediane != null ? tr('v2.st.jours', { n: Math.round(Vt.mediane), j: nombre(Math.round(Vt.mediane)) }) : null}
               detail={R === undefined ? tr('v2.jour.lecture') : !R ? tr('v2.st.raison.releve') : Vt && Vt.mediane != null ? tr('v2.st.mediane', { k: nombre(Vt.nDelai), n: nombre(Vt.n) }) : tr('v2.st.raison.dates')} attrs={{ 'data-ps-delai': Vt && Vt.mediane != null ? String(Vt.mediane) : '' }}/> : null}
           </Faits>
+          {Mg && Mg.pct != null && R ? <Pourquoi attrs={{ 'data-ps-marge-pourquoi': '' }}>{detailMarge(Mg, C)}</Pourquoi> : null}
         </Carte>
       </Colonne>
       <Colonne pleine>
@@ -198,6 +199,8 @@ export default function StatsPilotage({ apercu = undefined, chiffreMois = undefi
             <p className="n-ps-mois-lib" data-ps-mois-periode={f}>{tr('sa.hero', { sur })}</p>
             <p className="n-ps-mois-v" data-chiffre-attente={chiffreMois.enCours ? 'valeur' : undefined}>{chiffreMois.auMoins ? <span className="n-ps-mois-moins">{tr('journee.moins')} </span> : null}{chiffreMois.v == null ? '—' : montant(chiffreMois.v)}</p>
             {chiffreMois.raison ? <p className="n-ps-mois-raison">{chiffreMois.raison}</p> : null}
+            {chiffreMois.courbe && !chiffreMois.auMoins && chiffreMois.v != null ? <div className="n-ps-mois-courbe" data-ps-mois-courbe={String(chiffreMois.courbe.valeurs.length)} role="img"
+              aria-label={tr('sts.courbe.' + chiffreMois.courbe.grain, { n: chiffreMois.courbe.valeurs.length })}><Etincelle valeurs={chiffreMois.courbe.valeurs}/></div> : null}
           </div> : null}
           <div className="n-ps-barre" data-ps-barre="">
             <Segmente libelle={tr('v2.ps.segments')} valeur={seg} onChange={setSeg} options={SEGMENTS_STATS.map((x) => ({ cle: x, libelle: tr('v2.ps.seg.' + x), attrs: { 'data-ps-seg-choix': x } }))}/>

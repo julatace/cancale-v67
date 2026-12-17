@@ -420,14 +420,15 @@ export function StatsV4({ S }) {
   const jours = (n) => tr('v4a.st.jours', { n: nb(n) });
   return (
     <div className="n-v4-col" data-arg-v4-stats="" data-sv-v4-fenetre={S ? S.fenetre : ''}>
-      <div className="n-v3-pilules" data-st-v4-pilules="">
+      {/* (17 déc.) Sous le tableau de bord (téléphone) : ni la 2ᵉ période ni les deux cases (la marge y est déjà) — un nombre une fois. */}
+      {S && S.sousPilotage ? null : <><div className="n-v3-pilules" data-st-v4-pilules="">
         <Segmente forme="pilules" libelle={tr('stats.periode')} valeur={S ? S.fenetre : '30'} onChange={(k) => { if (S && S.setFenetre) S.setFenetre(k); }}
           options={[{ cle: '30', libelle: tr('v4a.st.j30'), attrs: { 'data-st-v4': '30' } }, { cle: '90', libelle: tr('v4a.st.j90'), attrs: { 'data-st-v4': '90' } }, { cle: 'annee', libelle: tr('v4.ar.annee'), attrs: { 'data-st-v4': 'annee' } }]}/>
       </div>
       <DuoCases cases={[
         { cle: 'delai', valeur: !S || S.delai === undefined ? undefined : S.delai == null ? null : jours(S.delai), libelle: tr('v4a.st.pourVendre'), attrs: { 'data-sv-v4': 'delai', 'data-sv-mediane': S && S.delai != null ? String(S.delai) : '' } },
         { cle: 'marge', valeur: !S || S.marge === undefined ? undefined : S.marge == null ? null : nb(S.marge) + ' %', libelle: tr('v4a.st.marge'), attrs: { 'data-sv-v4': 'marge', 'data-sp-marge': S && S.marge != null ? String(S.marge) : '' } },
-      ]}/>
+      ]}/></>}
       <Lab>{tr('stats.partVite')}</Lab>
       <ListeGroupee className="n-v4a-liste" attrs={{ 'data-sv-v4-rapides': Array.isArray(rapides) ? String(rapides.length) : '' }}>
         {rapides === undefined ? [0, 1].map((k) => <LigneListe key={k} titre={<span className="n-v4-os n-v4a-os-titre" aria-hidden="true"/>}/>)

@@ -10,7 +10,7 @@
 import React from 'react';
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
 import { detailMarge } from './margeCouverture.js';   // (13 déc., n° 20) la couverture lue sur le total des ventes
-import { Colonne, Carte, Vide, Bouton, Faits, Fait } from '../index.js';
+import { Colonne, Carte, Vide, Bouton, Faits, Fait, Pourquoi } from '../index.js';
 import { ColonnesMois, CourbeRythme, ComptesPart, bulleCa, useLarge } from './StatsGraphes.jsx';
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
@@ -52,7 +52,8 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
   const comptesTous = M && Array.isArray(M.comptes) ? M.comptes.filter((x) => x && x.v != null && x.v > 0) : null;
   const comptes = comptesTous ? comptesTous.slice(0, 6) : null;
   // L'axe et les colonnes nombreuses : le montant entier, ou « 3,7 k€ » au-delà de six colonnes (la place d'un mois).
-  const montantAxe = (v) => montant(Math.round(v));
+  // (17 déc., revue du coordinateur) L'axe et le rythme en euros RONDS (« 300 € », jamais « 300,00 € ») ; la bulle garde le montant exact.
+  const montantAxe = (v) => (v < 0 ? '\u2212' : '') + nombre(Math.round(Math.abs(v))) + ' €';
   const montantK = (v) => (v == null ? '—' : Math.abs(v) >= 1000 ? (v < 0 ? '−' : '') + nombre(Math.round(Math.abs(v) / 100) / 10) + ' k€' : (v < 0 ? '−' : '') + montant(Math.round(Math.abs(v))));
   const majuscule = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x);
   const moisAnnee = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { month: 'short', year: 'numeric' }); } catch (_) { return ''; } };
@@ -73,9 +74,12 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
                   C && C.ventes.valeur == null ? (C.ventes.note || tr('v2.jour.pasSu')) : '', C && C.ventes.valeur != null ? String(C.ventes.valeur) : '')}
                 {tuile('panier', tr('v2.stats.panier'), C && C.panier.valeur != null ? montant(C.panier.valeur) : null,
                   !C ? '' : C.panier.valeur != null ? '' : C.panier.note === 'aucune' ? tr('v2.stats.aucune') : C.panier.note === 'partiel' ? tr('v2.stats.pasTout') : (C.panier.note || ''), C ? cents(C.panier.valeur) : '')}
-                {tuile('marge', tr('v2.st.marge.pct'), Mg && Mg.pct != null ? nombre(Mg.pct) + ' %' : null,
-                  Mg && Mg.pct != null ? detailMarge(Mg, C) : tr('v2.st.raison.achats'), Mg && Mg.pct != null ? String(Mg.pct) : '', { 'data-sa-marge-n': Mg && Mg.pct != null ? String(Mg.n) : undefined })}
+                {/* (17 déc., revue du coordinateur — « 57,1 % · 8 finalisées sur 10 · prix connu 5 » illisible) Le pourcentage rond et SA base
+                    (« sur 5 ventes au prix d'achat connu ») ; l'écart avec les ventes de la fenêtre (finalisées, prix connu) sous « Pourquoi ? ». */}
+                {tuile('marge', tr('v2.st.marge.pct'), Mg && Mg.pct != null ? nombre(Math.round(Mg.pct)) + ' %' : null,
+                  Mg && Mg.pct != null ? tr('sa.marge.base', { n: Mg.nCout, k: nombre(Mg.nCout) }) : tr('v2.st.raison.achats'), Mg && Mg.pct != null ? String(Mg.pct) : '', { 'data-sa-marge-n': Mg && Mg.pct != null ? String(Mg.n) : undefined })}
               </Faits>
+              {Mg && Mg.pct != null ? <Pourquoi attrs={{ 'data-sa-marge-pourquoi': '' }}>{detailMarge(Mg, C)}</Pourquoi> : null}
             </Carte>
           </Colonne>
         );
@@ -100,7 +104,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
         const nAuPlus = ptsB ? ptsB.reduce((t, x) => t + (x.v != null ? Number(x.auPlus) || 0 : 0), 0) : 0;
         const bulleB = (p) => [majuscule(moisAnnee(p.de)), p.v == null ? '—' : (p.plafond ? tr('vb.auPlusMot') + ' ' : '') + montant(p.v), p.n > 0 ? tr('sg.benef.couv', { k: p.nNet, n: p.n }) : tr('vb.aucune')].join(' · ');
         return (<>
-          <Colonne pleine={!(ptsB && large)}>
+          <Colonne pleine={!(ptsB && large)} className={ptsB && large ? 'n-sa-paire' : ''}>
             <Carte titre={tr('sg.ca.titre')} attrs={{ 'data-sa-bloc': 'mois', 'aria-busy': lecture ? 'true' : undefined, 'data-sa-mois6': M6.map((x) => cents(x.v)).join(','), 'data-sa-mois-vus': vus.map((x) => x.cle).join(','), 'data-sa-n-sites': sites ? String(sites.length) : '' }}>
               {vus.length ? <>
                 <ColonnesMois points={vus} montant={montantAxe} etiquette={etiq} texteBulle={bulleCa(montant)} nomSerie={tr('sg.ca.titre')} attrs={{ 'data-sa-ca': '' }}/>
@@ -111,7 +115,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
           {/* 2. LE BÉNÉFICE, mois par mois (la règle de Gains et de l'export, src/vraiBenefice.js) : JAMAIS deviné — la somme des ventes au
               prix d'achat connu, la couverture sous chaque mois ; aucune vente au prix connu ⇒ pas de colonne, « — ». */}
           {ptsB ? (
-            <Colonne pleine={!large}>
+            <Colonne pleine={!large} className={large ? 'n-sa-paire' : ''}>
               <Carte titre={tr('sg.benef.titre')} attrs={{ 'data-sa-bloc': 'benefice' }}>
                 {ptsB.some((x) => x.v != null) ? <ColonnesMois points={ptsB} montant={montantAxe} etiquette={etiqB} texteBulle={bulleB} nomSerie={tr('sg.benef.titre')} attrs={{ 'data-sa-benef': '' }}
                   sousEtiquette={(p) => (p.n > 0 ? <span className="n-sg-sous" data-sa-benef-couv={`${p.nNet}/${p.n}`}>{`${nombre(p.nNet)}/${nombre(p.n)}`}</span> : <span className="n-sg-sous" data-sa-benef-couv="">—</span>)}/>
