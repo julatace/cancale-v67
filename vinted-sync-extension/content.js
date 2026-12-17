@@ -48,7 +48,7 @@
       const d = event.data;
       if (!d || d.__tag !== 'CANCALE_VINTED_CANAL' || !event.ports || !event.ports[0]) return;
       canal = event.ports[0];
-      canal.onmessage = (e) => { const m = e && e.data; if (!m || typeof m !== 'object') return; for (const f of recus) { try { f(m); } catch (_) {} } };
+      canal.onmessage = (e) => { const m = e && e.data; if (!m || typeof m !== 'object' || Array.isArray(m)) return; for (const f of recus) { try { f(m); } catch (_) {} } };
       obsVersPage();   // 5.440.3 : « Observer Vinted » déjà allumé quand la page arrive
       try { cfgVersPage(); } catch (_) {}   // 5.613 : où apprendre la liste des commandes
     } catch (_) {}
@@ -100,8 +100,13 @@
   // transporte que ce qu'on a pensé à écrire.*
   // ⇒ On recopie TOUT ce que la page envoie, sauf son étiquette. `from` et
   //   `domain` restent posés par NOUS : la page ne doit pas pouvoir les dicter.
+  // 17 déc. (audit extension, constat 1) : ce que le canal porte est VALIDÉ — seules les sortes qu'inject.js
+  // sait envoyer passent (liste fermée, jamais un `kind` inconnu ni un objet sans sorte), une taille bornée.
+  const SORTES_PAGE = new Set(['brouillon', 'brouillonPublie', 'catalogueVinted', 'couleursVinted', 'csrf', 'fiche', 'formeCommandes',
+    'grilleTailles', 'harvest', 'observation', 'publication', 'seen_urls', 'suivi', 'suppression', 'vacances', 'writereq',
+    'favoriNatifClic', 'injectReady', 'receipt', 'label']);
   surCanal((d) => {
-    if (!d || d.__tag !== TAG) return;
+    if (!d || d.__tag !== TAG || typeof d.kind !== 'string' || !SORTES_PAGE.has(d.kind)) return;
     if (d.kind === 'injectReady') { obsVersPage(); try { cfgVersPage(); } catch (_) {} return; }
     try {
       const m = {};

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.676.0';
+const CODE_VERSION = '5.677.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -7765,6 +7765,21 @@ function estPdfB64(b64) {
   try { const t = atob(String(b64 || '').slice(0, 8)); return t.length >= 4 && t.slice(0, 4) === '%PDF'; } catch (_) { return false; }
 }
 
+// 17 déc. (constat 4) : le n° de transaction porté par l'ADRESSE d'un bordereau Vinted (`…/transactions/{tx}/…`), sur un
+// hôte de Vinted seulement ; sinon '' (aucune identité : jamais déduite d'autre chose).
+function txDeLAdresseBordereau(url) {
+  let u = null; try { u = new URL(String(url || ''), 'https://www.vinted.fr'); } catch (_) { return ''; }
+  if (!/(^|\.)vinted\.(fr|com|it|de|net)$/i.test(u.hostname)) return '';
+  const m = /\/transactions\/(\d{4,20})(?:\/|$)/.exec(u.pathname);
+  return m ? m[1] : '';
+}
+// …et le n° d'EXPÉDITION (`…/shipments/{id}/…`), une autre identité (relié par la transaction rangée qui le porte).
+function shipDeLAdresseBordereau(url) {
+  let u = null; try { u = new URL(String(url || ''), 'https://www.vinted.fr'); } catch (_) { return ''; }
+  if (!/(^|\.)vinted\.(fr|com|it|de|net)$/i.test(u.hostname)) return '';
+  const m = /\/shipments\/(\d{1,20})(?:\/|$)/.exec(u.pathname);
+  return m ? m[1] : '';
+}
 // Range le dernier bordereau (PDF) telecharge, pour que l'app le tamponne.
 // Rend true si la base l'a RANGÉ, false sinon.
 async function storeLabel(domain, url, b64) {
@@ -7772,20 +7787,33 @@ async function storeLabel(domain, url, b64) {
   const uid = await activeAccountId(domain);
   if (!uid) return false;
   // À quel colis appartient ce PDF ? Le téléchargement ne le dit pas. On ne
-  // DEVINE pas (§24) : soit on l'a envoyé télécharger CETTE vente-là (rendez-
-  // vous ci-dessus, identité certaine), soit il n'y a QU'UN SEUL colis possible
-  // pour ce compte — là ce n'est plus une supposition, c'est le seul candidat.
+  // DEVINE pas (§24, §5 identité) : soit on l'a envoyé télécharger CETTE vente-là
+  // (rendez-vous ci-dessus, identité certaine), soit l'ADRESSE du PDF porte le n°
+  // de transaction d'une vente LUE de ce compte (`/transactions/{tx}/…`).
+  // ⚠️⚠️ 17 déc. (audit extension, constat 4) — « LE SEUL CANDIDAT » EST RETIRÉ. Avant : sans rendez-vous, le PDF
+  //    était relié à la vente si elle était la SEULE « à expédier » sans bordereau — une identité par élimination
+  //    (une vente neuve pas encore lue ⇒ le PDF de la neuve relié à l'ancienne, mauvais N° tamponné), et une
+  //    lecture ratée des bordereaux déjà captés valait « aucun ». Désormais : identité de la vente ou rien ; et une
+  //    lecture ratée de la liste des ventes est « pas su » : RIEN n'est écrit (pas même `label_latest`).
   let tx = await bordereauAttendu(uid);
-  if (!tx) try {
-    // §4.4 : la liste des ventes seulement, jamais la ligne entière.
-    const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=ventes:data->payload->my_orders`);
-    const ventes = (rows && rows[0] && Array.isArray(rows[0].ventes) && rows[0].ventes) || [];
-    const dejaCapte = new Set();
-    const cur = await sbGetTout(`app_data?id=like.harvest_${uid}_label_*&select=tx:meta->>tx`); // §4.5 : un compte à fort volume dépasse 1000 bordereaux — sbGet tronquait en silence
-    for (const r of (cur || [])) if (r && r.tx) dejaCapte.add(String(r.tx));
-    const cands = ventes.filter(o => o && o.transaction_id != null && A_EXPEDIER(o) && !dejaCapte.has(String(o.transaction_id)));
-    if (cands.length === 1) tx = String(cands[0].transaction_id);
-  } catch (_) { /* sans certitude, le PDF reste simplement « le dernier capté » */ }
+  if (!tx) {
+    let txUrl = txDeLAdresseBordereau(url);
+    // L'adresse porte le n° d'EXPÉDITION (`/shipments/{id}/…`) : la transaction rangée qui porte CE n° (une seule), sinon rien.
+    const shipUrl = !txUrl ? shipDeLAdresseBordereau(url) : '';
+    if (shipUrl) {
+      const tr = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&data->payload->transaction->shipment->>id=eq.${shipUrl}&select=id`);   // §4.5 : une famille se lit paginée
+      if (tr === null) { await noterDiag('label_expedition_pas_su'); logActivity('⚠️ Bordereau lu, mais sa vente n\'a pas pu être retrouvée (base muette) : rien n\'est rangé (réessaie)'); return false; }
+      const ids = (tr || []).map((r) => /_txn_(\d{4,20})$/.exec(String((r && r.id) || ''))).filter(Boolean).map((m) => m[1]);
+      if (ids.length === 1) txUrl = ids[0];
+    }
+    if (txUrl) {
+      // §4.4 : la liste des ventes seulement, jamais la ligne entière.
+      const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=ventes:data->payload->my_orders`);
+      if (rows === null) { await noterDiag('label_ventes_pas_su'); logActivity('⚠️ Bordereau lu, mais la liste des ventes n\'a pas pu être relue : rien n\'est rangé (réessaie)'); return false; }
+      const ventes = (rows && rows[0] && Array.isArray(rows[0].ventes) && rows[0].ventes) || [];
+      if (ventes.some((o) => o && o.transaction_id != null && String(o.transaction_id) === txUrl)) tx = txUrl;
+    }
+  }
   const data = { uid, url, capturedAt: new Date().toISOString(), pdfB64: b64, ...(tx ? { tx } : {}) };
   const lignes = [{ id: `harvest_${uid}_label_latest`, data }];
   if (tx) lignes.unshift({ id: `harvest_${uid}_label_${tx}`, data });
@@ -8827,6 +8855,18 @@ async function noterUrlLabel(url, ok) {
   } catch (_) {}
 }
 
+// 17 déc. (constat 5) : d'où vient un PDF téléchargé ? 'vinted' : l'hôte EST Vinted (ancré) ; 'transporteur' : l'hôte est un
+// transporteur connu ET la page de départ est Vinted (ancré) ; sinon null (ce n'est pas un bordereau de Vinted).
+const HOTE_VINTED_BORD = /(^|\.)vinted\.(fr|com|it|de|net)$/i;
+const HOTE_TRANSP_BORD = /(^|\.)(mondialrelay\.(fr|be|com|es|nl)|chronopost\.fr|vintedgo\.com|inpost\.(fr|eu|pl)|laposte\.fr|colissimo\.fr|relaiscolis\.com|dpd\.(fr|com)|ups\.com|shop2shop\.fr)$/i;
+function origineTelechargementBordereau(url, ref) {
+  let h = '', hr = '';
+  try { const u = new URL(String(url || '')); if (u.protocol !== 'https:') return null; h = u.hostname; } catch (_) { return null; }
+  try { hr = ref ? new URL(String(ref)).hostname : ''; } catch (_) { hr = ''; }
+  if (HOTE_VINTED_BORD.test(h)) return 'vinted';
+  if (hr && /(^|\.)vinted\.(fr|com|it|de)$/i.test(hr) && HOTE_TRANSP_BORD.test(h)) return 'transporteur';
+  return null;
+}
 // Un téléchargement vient de démarrer. Est-ce un bordereau Vinted ?
 async function capterTelechargement(item) {
   try {
@@ -8839,9 +8879,12 @@ async function capterTelechargement(item) {
     // Un PDF téléchargé depuis Vinted (ou par un lien venant de Vinted). Le
     // label peut être hébergé par le transporteur : on accepte aussi un
     // référent Vinted, sinon on raterait Mondial Relay / Chronopost.
+    // ⚠️ 17 déc. (audit extension, constat 5) : jugé sur l'HÔTE, ancré. Avant, `vinted\.fr` cherché N'IMPORTE OÙ
+    //    dans l'adresse ou le référent : `…/guide-vinted.fr.pdf`, une recherche Google « vinted.fr bordereau »,
+    //    `notvinted.fr` passaient pour Vinted, et leur PDF devenait « le bordereau ».
     const ref = String((item && item.referrer) || '');
-    const deVinted = /vinted\.(fr|com|it|de|net)/i.test(url) || /vinted\.(fr|com|it|de)/i.test(ref);
-    if (!deVinted) return;
+    const origineBord = origineTelechargementBordereau(url, ref);
+    if (!origineBord) return;
     // Un reçu / une facture n'est pas un bordereau (même distinction qu'inject.js).
     const estRecu = /invoice|receipt|facture|re[çc]u|billing/i.test(url);
     let b64 = null;
@@ -8849,9 +8892,16 @@ async function capterTelechargement(item) {
       // On relit le fichier depuis son URL, avec la session du navigateur.
       // Si le lien est à usage unique ou hors permissions, on n'insiste pas :
       // l'URL apprise sert quand même (c'est elle qui manquait).
-      const res = await fetch(url, { credentials: 'include' });
-      if (res.ok) {
-        const buf = await res.arrayBuffer();
+      // 17 déc. (constat 5) : une adresse de Vinted se relit PAR LA FILE (`requeteVinted` : une à la fois, pause
+      //    429/403, arrêt anti-robot, prudence) ; celle d'un transporteur (lien venu de Vinted) directement.
+      const relire = async () => { const res = await fetch(url, { credentials: 'include' }); let buf = null; if (res.ok) { try { buf = await res.arrayBuffer(); } catch (_) { buf = null; } } return { status: res.status, ok: res.ok, json: null, buf, retryAfter: (res.headers && typeof res.headers.get === 'function' && res.headers.get('retry-after')) || null }; };
+      let hoteBord = 'www.vinted.fr'; try { hoteBord = new URL(url).hostname; } catch (_) {}
+      const lu = origineBord === 'vinted'
+        ? await requeteVinted('bordereau', () => relire().catch(() => ({ status: 0, ok: false, json: null, buf: null })), { domain: hoteBord }, formeRequete('GET', url))
+        : await relire();
+      if (lu && lu.pause) noterDiag('label_relecture_en_pause');
+      if (lu && lu.ok && lu.buf) {
+        const buf = lu.buf;
         if (buf.byteLength && buf.byteLength < 4000000 && estPdfOctets(new Uint8Array(buf, 0, Math.min(8, buf.byteLength)))) {
           const bytes = new Uint8Array(buf);
           let bin = '';
@@ -9134,7 +9184,7 @@ let _fileRequetes = Promise.resolve();
 //    compris). Au-delà de `FILE_VINTED.maxMs` (la moisson entière : `maxMoissonMs`),
 //    la place est rendue avec une issue « incertaine » (status 0, `delai`), et
 //    c'est noté. Le minuteur est `AbortSignal.timeout` (horloge du navigateur).
-const FILE_VINTED = { maxMs: 90000, maxMoissonMs: 240000 };
+const FILE_VINTED = { maxMs: 90000, maxMoissonMs: 240000, maxTardiveMs: 300000 };   // 17 déc. : une tardive garde la place 5 min de plus au plus
 function delaiFile(p, ms) {
   return new Promise((ok, ko) => {
     let fini = false;
@@ -9196,28 +9246,48 @@ function requeteVinted(quoi, fn, qui, req) {
     //    (capture passive, aucune requête) ou SA reprise — comme avant.
     const rb = await robotDeLaRequete(qui);
     if (rb) { noterDiag('vinted_robot_refus_file'); return { status: 0, ok: false, json: null, text: '', pause: true, robot: true, raison: rb }; }
-    const r = await delaiFile(fn(), quoi === 'page' ? FILE_VINTED.maxMoissonMs : FILE_VINTED.maxMs);
-    if (r && r.delai) noterDiag(`file_vinted_delai_${String(quoi || '').replace(/[^a-z]/g, '').slice(0, 12)}`);
-    if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()), req || null);
-    if (r && freinVinted(r.status)) noterRefusVinted(quoi, req || null, r, qui);   // 5.568 : la forme du refus, pour en prouver la cause
-    // (Un 403 sur le dressing PUBLIC d'un autre membre parle de CE membre — profil fermé —, pas de la
-    //  session qui lit : il a sa propre règle, `vrmEnLigneFreins`. Un 429 ou un captcha, si.)
-    const surAutreMembre = quoi === 'public' && Number(r && r.status) === 403;
-    if (r && refusDeVinted(r) && !surAutreMembre) await poserPrudence(qui, Number(r.status) || 0, quoi);
-    // 5.370 (discrétion) : le carnet des 7 jours (403/429 + la pause), et l'ARRÊT NET sur une
-    //    vérification demandée (captcha) — jusqu'à SA reprise.
-    if (r && freinVinted(r.status) && !surAutreMembre) { const u = await uidDeQui(qui).catch(() => null); if (u) { noterCarnet(u, String(Number(r.status))); noterCarnet(u, 'pause'); } }
-    if (r && !surAutreMembre && estCaptchaVinted(r)) await poserCaptcha(qui, Number(r.status) || 0);
-    // (ajout validé) 6. Une requête de L'ONGLET refusée 401 : la session Vinted du compte a
-    //    expiré ⇒ arrêt de ses gestes automatiques (aucune nouvelle tentative en boucle) ;
-    //    une réponse réussie de l'onglet sur ce compte le lève.
-    if (r && r.viaPage && Number(r.status) === 401) await poserArret(qui, 'deconnecte', 401);
-    else if (r && r.viaPage && r.ok) await leverDeconnecte(qui);
+    // ⚠️⚠️ 17 déc. (audit extension, constat 6) — UNE REQUÊTE EN RETARD GARDE SA PLACE.
+    //    Avant : au bout de `maxMs`, la place était rendue alors que la requête volait encore (rien ne l'annule) :
+    //    deux requêtes Vinted en vol (§3 « une à la fois »), et le 429/403 de la tardive n'était vu de personne
+    //    (ni pause, ni prudence, la suivante partait). Désormais l'appelant reçoit toujours « délai » (pas su) au
+    //    bout de `maxMs`, mais la FILE attend la fin réelle de la requête (bornée par `maxTardiveMs` : un onglet
+    //    gelé ne bloque pas le worker pour toujours), et sa réponse tardive passe par les MÊMES freins.
+    let enVol;
+    try { enVol = Promise.resolve(fn()); } catch (e) { enVol = Promise.reject(e); }
+    const r = await delaiFile(enVol, quoi === 'page' ? FILE_VINTED.maxMoissonMs : FILE_VINTED.maxMs);
+    if (r && r.delai) {
+      noterDiag(`file_vinted_delai_${String(quoi || '').replace(/[^a-z]/g, '').slice(0, 12)}`);
+      const fin = enVol.then((rt) => (rt && !rt.delai ? freinsReponseVinted(rt, quoi, qui, req) : null)).catch(() => null);
+      tardive = delaiFile(fin.then(() => ({ status: 0 })), FILE_VINTED.maxTardiveMs)
+        .then((x) => { if (x && x.delai) noterDiag('file_vinted_tardive_lachee'); }, () => {});
+      return r;
+    }
+    await freinsReponseVinted(r, quoi, qui, req);
     return r;
   };
+  let tardive = null;
   const suite = _fileRequetes.then(tour, tour);
-  _fileRequetes = suite.then(() => {}, () => {});
+  _fileRequetes = suite.then(() => tardive, () => tardive).then(() => {}, () => {});
   return suite;
+}
+// Les freins d'une réponse de Vinted (pause 429/403, prudence, carnet, captcha, session expirée) — la même règle pour une
+// réponse à l'heure et pour une réponse tardive (17 déc., constat 6).
+async function freinsReponseVinted(r, quoi, qui, req) {
+  if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()), req || null);
+  if (r && freinVinted(r.status)) noterRefusVinted(quoi, req || null, r, qui);   // 5.568 : la forme du refus, pour en prouver la cause
+  // (Un 403 sur le dressing PUBLIC d'un autre membre parle de CE membre — profil fermé —, pas de la
+  //  session qui lit : il a sa propre règle, `vrmEnLigneFreins`. Un 429 ou un captcha, si.)
+  const surAutreMembre = quoi === 'public' && Number(r && r.status) === 403;
+  if (r && refusDeVinted(r) && !surAutreMembre) await poserPrudence(qui, Number(r.status) || 0, quoi);
+  // 5.370 (discrétion) : le carnet des 7 jours (403/429 + la pause), et l'ARRÊT NET sur une
+  //    vérification demandée (captcha) — jusqu'à SA reprise.
+  if (r && freinVinted(r.status) && !surAutreMembre) { const u = await uidDeQui(qui).catch(() => null); if (u) { noterCarnet(u, String(Number(r.status))); noterCarnet(u, 'pause'); } }
+  if (r && !surAutreMembre && estCaptchaVinted(r)) await poserCaptcha(qui, Number(r.status) || 0);
+  // (ajout validé) 6. Une requête de L'ONGLET refusée 401 : la session Vinted du compte a
+  //    expiré ⇒ arrêt de ses gestes automatiques (aucune nouvelle tentative en boucle) ;
+  //    une réponse réussie de l'onglet sur ce compte le lève.
+  if (r && r.viaPage && Number(r.status) === 401) await poserArret(qui, 'deconnecte', 401);
+  else if (r && r.viaPage && r.ok) await leverDeconnecte(qui);
 }
 
 // Un GET Vinted authentifie pour un compte donne (depuis le navigateur).
@@ -48193,7 +48263,7 @@ var __gardesApp = (() => {
     validerReglagesFavoris: () => validerReglagesFavoris
   });
 
-  // src/offresGarde.js
+  // ../src/offresGarde.js
   var GARDE_OFFRES_VERSION = 1;
   var GARDE_OFFRES_MAX_AGE_MS = 48 * 3600 * 1e3;
   function gardeRefuse(garde, item, maintenant = Date.now()) {
@@ -48214,7 +48284,7 @@ var __gardesApp = (() => {
     return { pasSu: true, texte: "VRM n'a pas pu vérifier tes autres sites : vérifie qu'elle n'y est pas vendue." };
   }
 
-  // src/numeroEcrit.js
+  // ../src/numeroEcrit.js
   var cleNumero = (v2) => {
     let s2 = String(v2 == null ? "" : v2).trim().toUpperCase().replace(/[\s\-_.]/g, "");
     if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
@@ -48298,7 +48368,7 @@ var __gardesApp = (() => {
     return { actif: o.actif === true, depuis: typeof o.depuis === "string" ? o.depuis : null, ou: ou.length ? ou : OU_NUMERO.slice() };
   }
 
-  // src/profilVendeur.js
+  // ../src/profilVendeur.js
   var CATEGORIES_VENDS = [
     { v: "sneakers", titre: "Sneakers" },
     { v: "vetements", titre: "Vêtements" },
@@ -48440,7 +48510,7 @@ var __gardesApp = (() => {
   };
   var motsVendeur = () => motsArticle(vendCourant());
 
-  // src/messageSur.js
+  // ../src/messageSur.js
   var NOMS_SITES = { vinted: "Vinted", leboncoin: "Leboncoin", lbc: "Leboncoin", vestiaire: "Vestiaire", ebay: "eBay" };
   var nomSite = (site) => NOMS_SITES[site] || "Vinted";
   var estLbc = (site) => site === "leboncoin" || site === "lbc";
@@ -48532,7 +48602,7 @@ var __gardesApp = (() => {
     return r.length ? `${r[0].texte}. ${TEXTE_AUTO_REFUSE}` : "";
   }
 
-  // src/verifAnnonce.js
+  // ../src/verifAnnonce.js
   var TITRE_MAX = { lbc: 50, ebay: 80, vinted: 100 };
   var PHOTOS_MIN = 3;
   var SANS_TAILLE = /* @__PURE__ */ new Set(["sacs", "accessoires", "bijoux"]);
@@ -48610,7 +48680,7 @@ var __gardesApp = (() => {
     return out;
   }
 
-  // src/photosVestiaire.js
+  // ../src/photosVestiaire.js
   var VUES_VC = {
     chaussures: [
       { k: "entiere", source: "guide", exige: false },
@@ -48649,7 +48719,7 @@ var __gardesApp = (() => {
     return { vues, manque, conseille, famille: f, liste: f === "chaussures" ? "faq" : f === "sacs" ? "guide" : "pas-relue" };
   }
 
-  // src/actionsExtensionGardes.js
+  // ../src/actionsExtensionGardes.js
   function confirmationSupprimerLbc(liste) {
     const l = (Array.isArray(liste) ? liste : []).filter((r) => r && r.id);
     if (!l.length) return null;
@@ -48658,7 +48728,7 @@ var __gardesApp = (() => {
     return { titre, lignes, reste: "L’article reste dans ton stock, avec son N°.", sansRetour: "C’est sans retour : Leboncoin ne rend pas une annonce supprimée.", ok: "Oui, supprimer de Leboncoin", irreversible: true };
   }
 
-  // src/repubProgramme.js
+  // ../src/repubProgramme.js
   var LIGNE_PROGRAMME = "vrm_repub_programme";
   var FENETRE_DEPART_MS = 10 * 6e4;
   var ATTENTE_AUTRE_APPAREIL_MS = 9e4;
@@ -48778,7 +48848,7 @@ var __gardesApp = (() => {
     return { attentes, prochaineFin: fin == null ? null : new Date(fin).toISOString() };
   }
 
-  // src/etiquetteNumero.js
+  // ../src/etiquetteNumero.js
   var TITRE_MAX_VINTED = 100;
   var PLACES = [
     { v: "aucune", ou: "nulle part", l: "Nulle part", court: "Nulle part", d: "Le texte de l’annonce ne change pas. Le N° reste là où l’article est rangé, dans VRM et sur la pastille de l’extension (dans ton navigateur seulement)." },
@@ -48915,7 +48985,7 @@ ${lettre[1]}`;
     prix: "45,00 €"
   });
 
-  // src/republierReglages.js
+  // ../src/republierReglages.js
   var TITRE_VINTED_MAX = 100;
   var PHOTO_NEUTRE = Object.freeze({ rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1 });
   var CURSEURS_PHOTO = Object.freeze([
@@ -49101,7 +49171,7 @@ ${lettre[1]}`;
     return { titre, prix, plancher: !!(np && np.sousPlancher), tropLong: !!(titre && titre.length > TITRE_VINTED_MAX), invalide: !!(changeT && !nt) };
   }
 
-  // src/favorisMessage.js
+  // ../src/favorisMessage.js
   var VARIABLES_FAVORI = ["username", "pseudo", "article", "prix"];
   function erreurVariablesFavori(modele) {
     const texte = String(modele || "");
@@ -49117,7 +49187,7 @@ ${lettre[1]}`;
     return "";
   }
 
-  // src/favorisVinted.js
+  // ../src/favorisVinted.js
   function preparerMessageFavori(message, pourcentage = "") {
     const base = typeof message === "string" ? message.trim() : "";
     const brut = String(pourcentage ?? "").trim();
@@ -49131,14 +49201,14 @@ ${lettre[1]}`;
     return { message: base, pourcentage: p, erreur: "" };
   }
 
-  // src/variantesMessage.js
+  // ../src/variantesMessage.js
   var VARIANTES_MAX = 5;
   function variantesARanger(autres) {
     const l = (Array.isArray(autres) ? autres : []).filter((t) => typeof t === "string").map((t) => t.slice(0, 2e3));
     return l.filter((t) => t.trim()).slice(0, VARIANTES_MAX - 1);
   }
 
-  // src/favorisDefauts.js
+  // ../src/favorisDefauts.js
   var BANQUE = {
     fr: {
       avant: ["Du coup", "Alors", "Bonne nouvelle", "Petite info", "Au fait", "Pour info", "D’ailleurs", "Et puis", "Ah et", "En plus", "En tout cas", "Petit plus"],
@@ -49276,7 +49346,7 @@ ${lettre[1]}`;
     return out;
   }
 
-  // src/reglagesFavoris.js
+  // ../src/reglagesFavoris.js
   var RYTHMES_REGLAGE = Object.freeze(["normal", "prudent", "perso"]);
   var MESSAGE_PAR_DEFAUT = "Bonjour ! Tu as mis cet article en favori : je te propose une offre dessus.";
   var MONTANT = /^\d{1,5}(?:[.,]\d{1,2})?$/;
@@ -49327,7 +49397,7 @@ ${lettre[1]}`;
     return { version: 1, message: texte.trim(), ...autres.length ? { variantes: autres.map((v2) => v2.trim()) } : {}, ...o, intervalleMinutes: Number(intervalle), intervalleMaxMinutes: max, rythme, envoisActifs: false };
   }
 
-  // src/favorisAuto.js
+  // ../src/favorisAuto.js
   var AUTO_DEFAUT = Object.freeze({ actif: false, attenteMin: 10, attenteMax: 60, heureDebut: 0, heureFin: 24, jours: [1, 2, 3, 4, 5, 6, 7], parJour: 30, parHeure: 12, lot: true });
   var AUTO_JOUR_MS = 24 * 3600 * 1e3;
   var AUTO_HEURE_MS = 3600 * 1e3;
@@ -49367,7 +49437,7 @@ ${lettre[1]}`;
   })();
   var AUTO_DRESSING_MAX_MS = 24 * 3600 * 1e3;
 
-  // src/correspondances.js
+  // ../src/correspondances.js
   var str2 = (v2) => String(v2 == null ? "" : v2).trim();
   var norm = (v2) => str2(v2).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
   var SOURCES = Object.freeze({
@@ -49820,7 +49890,7 @@ ${lettre[1]}`;
     return { categorie: fiche && fiche.ambigu ? "" : str2(v2.sousNom || v2.sous) || "", criteres: crit };
   }
 
-  // src/annonceVinted.js
+  // ../src/annonceVinted.js
   var str3 = (v2) => String(v2 == null ? "" : v2).trim();
   var PHOTOS_MAX = 20;
   function texteAnnonceVinted(fiche, { etiquette = null, numeroEcrit = null } = {}) {
@@ -49862,7 +49932,7 @@ ${lettre[1]}`;
     return out;
   }
 
-  // src/publier/listes.js
+  // ../src/publier/listes.js
   var LISTES_LUES = Object.freeze({
     lbcMarques: "lbc_catalogue · fdata v7 · shoe_brand_a (19 nov. 2026)",
     vcDepot: "vc_catalogue · deposit_catalog (28 oct. 2026)",
@@ -49900,7 +49970,7 @@ ${lettre[1]}`;
     absentes: L("Nike SB|On Cloud|no marque|Nike x sacai x UNDERCOVER|Nike x Sacai|Nike x Patta|Nike x Sacai x Fragment Design|J.M. Weston|adidas Stan Smith")
   });
 
-  // src/publier/tables.js
+  // ../src/publier/tables.js
   var str4 = (v2) => String(v2 == null ? "" : v2).trim();
   var norm2 = (v2) => str4(v2).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
   var chercheExact2 = (liste, v2) => {
@@ -50031,7 +50101,7 @@ ${lettre[1]}`;
     return c && TABLE_VINTED[c.vinted] ? TABLE_VINTED[c.vinted].chemin : "";
   };
 
-  // src/publier/agent.js
+  // ../src/publier/agent.js
   var str5 = (v2) => String(v2 == null ? "" : v2).trim();
   var arr = (a) => Array.isArray(a) ? a : [];
   var obj = (v2) => v2 && typeof v2 === "object" && !Array.isArray(v2) ? v2 : null;
@@ -50562,7 +50632,7 @@ ${lettre[1]}`;
     }
   }
 
-  // src/publier/aussi.js
+  // ../src/publier/aussi.js
   var str6 = (v2) => String(v2 == null ? "" : v2).trim();
   var arr2 = (a) => Array.isArray(a) ? a : [];
   var obj2 = (v2) => v2 && typeof v2 === "object" && !Array.isArray(v2) ? v2 : null;
@@ -50845,7 +50915,7 @@ ${lettre[1]}`;
     return ETAPES_AUSSI.map((k, j) => ({ k, etat: e[k] ? "fait" : j === i ? "en-cours" : "a-venir", at: e[k] || null }));
   }
 
-  // src/repubVerif.js
+  // ../src/repubVerif.js
   var ETATS_VERIF = Object.freeze(["ok", "corrige", "a-corriger", "absente", "pas-verifie"]);
   var str7 = (v2) => String(v2 == null ? "" : v2);
   var champOk = (c) => /^[a-z_]{1,40}$/.test(str7(c));
@@ -50901,7 +50971,7 @@ ${lettre[1]}`;
     return Object.keys(o).length ? o : void 0;
   }
 
-  // src/favorisProgression.js
+  // ../src/favorisProgression.js
   var RAISONS_LOCALES = Object.freeze(["notification_pas_trouvee", "element_introuvable", "offre_annonce_demande", "identite_non_confirmee", "historique_non_verifie", "destinataire_different", "article_different", "variable_manquante", "offre_prix_inconnu"]);
   var SAUTS_SUSPECTS = Object.freeze(["fil_non_relu", "historique_non_verifie"]);
   var RAISONS_SAUT = Object.freeze(["acheteur_a_repondu", "favori_trop_ancien", "annonce_indisponible", "article_vendu", "conversation_deja_contactee", "conversation_existante", "offre_sous_plancher", "conversation_refusee"]);
@@ -50921,7 +50991,7 @@ ${lettre[1]}`;
     return p.join(" · ");
   }
 
-  // src/depot/regles.js
+  // ../src/depot/regles.js
   var str8 = (v2) => String(v2 == null ? "" : v2).trim();
   var plat = (s2) => str8(s2).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
   var PHOTOS_DEPOT_MAX = 20;
@@ -51028,7 +51098,7 @@ ${desc}`);
   }
   var VARIABLES_MODELE = Object.freeze(["marque", "modele", "taille", "pointure_eu", "etat", "couleur", "couleurs", "colis", "prix", "N°", "numero"]);
 
-  // src/robotFavoris.js
+  // ../src/robotFavoris.js
   var RF_ECART_MIN = [Math.round(AUTO_ECART_MS[0] / 6e4), Math.round(AUTO_ECART_MS[1] / 6e4)];
   var RF_MAINTENANT_MS = AUTO_ECART_MS[1];
   var RF_PREMIER_S = [Math.round(AUTO_PREMIER_MS[0] / 1e3), Math.round(AUTO_PREMIER_MS[1] / 1e3)];
@@ -51161,7 +51231,7 @@ ${desc}`);
     }[String(etat || "")] || "";
   }
 
-  // src/robotJournal.js
+  // ../src/robotJournal.js
   var RJ_MAX = 30;
   var RJ_VUS = 20;
   var RJ_FUSION_MS = 10 * 6e4;
@@ -51449,7 +51519,7 @@ ${desc}`);
     return t;
   }
 
-  // src/i18n/langues/fr/robotJournal.js
+  // ../src/i18n/langues/fr/robotJournal.js
   var robotJournal_default = {
     "e_pause_429": "Vinted : trop de requêtes · pause jusqu’à {h} · rien à faire, ça reprend seul",
     "e_pause_403": "Vinted a refusé (403) · pause jusqu’à {h} · rien à faire, ça reprend seul",
@@ -51599,7 +51669,7 @@ ${desc}`);
     "ui.vu": "Vu à {h}"
   };
 
-  // src/i18n/langues/en/robotJournal.js
+  // ../src/i18n/langues/en/robotJournal.js
   var robotJournal_default2 = {
     "e_pause_429": "Vinted: too many requests · paused until {h} · nothing to do, it resumes by itself",
     "e_pause_403": "Vinted refused (403) · paused until {h} · nothing to do, it resumes by itself",
@@ -51749,7 +51819,7 @@ ${desc}`);
     "ui.vu": "Seen at {h}"
   };
 
-  // src/i18n/langues/es/robotJournal.js
+  // ../src/i18n/langues/es/robotJournal.js
   var robotJournal_default3 = {
     "e_pause_429": "Vinted: demasiadas solicitudes · pausa hasta las {h} · nada que hacer, se reanuda solo",
     "e_pause_403": "Vinted rechazó (403) · pausa hasta las {h} · nada que hacer, se reanuda solo",
@@ -51899,7 +51969,7 @@ ${desc}`);
     "ui.vu": "Visto a las {h}"
   };
 
-  // src/i18n/langues/it/robotJournal.js
+  // ../src/i18n/langues/it/robotJournal.js
   var robotJournal_default4 = {
     "e_pause_429": "Vinted: troppe richieste · pausa fino alle {h} · niente da fare, riprende da solo",
     "e_pause_403": "Vinted ha rifiutato (403) · pausa fino alle {h} · niente da fare, riprende da solo",
@@ -52049,7 +52119,7 @@ ${desc}`);
     "ui.vu": "Visto alle {h}"
   };
 
-  // src/i18n/langues/de/robotJournal.js
+  // ../src/i18n/langues/de/robotJournal.js
   var robotJournal_default5 = {
     "e_pause_429": "Vinted: zu viele Anfragen · Pause bis {h} · nichts zu tun, es geht von selbst weiter",
     "e_pause_403": "Vinted hat abgelehnt (403) · Pause bis {h} · nichts zu tun, es geht von selbst weiter",
@@ -52199,7 +52269,7 @@ ${desc}`);
     "ui.vu": "Gesehen um {h}"
   };
 
-  // src/reconnu/ancienne.js
+  // ../src/reconnu/ancienne.js
   var str9 = (v2) => String(v2 == null ? "" : v2).trim();
   var cleDefaut = (v2) => {
     let s2 = str9(v2).toUpperCase().replace(/[\s\-_.]/g, "");
@@ -52264,10 +52334,10 @@ ${desc}`);
     };
   }
 
-  // src/reconnu/pourquoiTrace.js
+  // ../src/reconnu/pourquoiTrace.js
   var RAISONS_RELIE = Object.freeze(["filigrane", "photo", "annonce", "reprise", "toi", "email", "reference", "ecrit", "neuf"]);
 
-  // src/reconnu/pourquoi.js
+  // ../src/reconnu/pourquoi.js
   var str10 = (v2) => String(v2 == null ? "" : v2).trim();
   var cleDefaut2 = (v2) => {
     let s2 = str10(v2).toUpperCase().replace(/[\s\-_.]/g, "");
@@ -52303,7 +52373,7 @@ ${desc}`);
     return { t0, t1: p.conseil === "maj" ? "rel.maj" : p.conseil === "recharger" ? "rel.recharger" : "" };
   }
 
-  // src/publier/pretRobot.js
+  // ../src/publier/pretRobot.js
   var PR_ID = "vrm_fiches_modifs";
   var PR_CHAMPS = ["titre", "description", "categorie", "marque", "modele", "taille", "etat", "couleurs", "matieres", "colis", "prix", "min"];
   var PR_COLIS = ["petit", "moyen", "grand"];

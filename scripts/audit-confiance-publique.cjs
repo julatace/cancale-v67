@@ -186,7 +186,11 @@ const PREUVES = {
   const fonctions = [...lire('api/ebay.js').matchAll(/\/sell\/logistics|createShippingQuote|purchaseShippingLabel|shipping_label/gi)].map((m) => m[0]);
   dit(!fonctions.length && /if \(port == null\) return \{ err: 'Frais de port : un montant en euros, non nul/.test(lire('api/ebay.js')), 'G7 eBay : aucun achat d’étiquette, et un port à 0 est refusé (jamais « livraison gratuite »)', fonctions);
   // 5.475 : `requeteVinted` reçoit aussi la FORME de la requête (`req`, pour nommer celle qu'un 429/403 refuse) — la règle jugée ne change pas.
-  const tour = (/function requeteVinted\(quoi, fn, qui(?:, req)?\) \{[\s\S]*?\n\}/.exec(bg) || [''])[0];
+  // 17 déc. (audit extension, constat 6) : les freins d'une réponse vivent dans `freinsReponseVinted`, appelée par la file pour une
+  // réponse à l'heure ET pour une réponse tardive — jugés ensemble (la file doit l'appeler).
+  const freins = (/async function freinsReponseVinted\(r, quoi, qui, req\) \{[\s\S]*?\n\}/.exec(bg) || [''])[0];
+  const tour0 = (/function requeteVinted\(quoi, fn, qui(?:, req)?\) \{[\s\S]*?\n\}/.exec(bg) || [''])[0];
+  const tour = tour0 + (freins && /await freinsReponseVinted\(r, quoi, qui, req\)/.test(tour0) ? '\n' + freins : '');
   dit(/const p = await pauseVinted\(\);\s*\n\s*if \(p\) \{[^\n]*return \{[^\n]*pause: true/.test(tour) && /_fileRequetes = suite\.then/.test(tour) && /if \(r && freinVinted\(r\.status\)\) await poserPauseVinted/.test(tour), 'G8 une requête Vinted à la fois ; pendant une pause, rien ne part ; un 429/403 pose la pause');
   dit(/const freinVinted = \(s\) => s === 429 \|\| s === 403;/.test(bg), 'G9 « Vinted refuse » = 429 ou 403');
   // La carte VRM porte UN champ de mot de passe : celui de VRM (« Mot de passe VRM »), dans sa

@@ -94,7 +94,8 @@ function page(reseau) {
   const win = {
     __vrmLbcInjected: false,
     addEventListener() {},
-    postMessage: (m) => posts.push(JSON.parse(JSON.stringify(m))),
+    // 17 déc. (5.677) : ce que le capteur envoie passe par son PORT PRIVÉ (remis par `window` au chargement) — noté ici aussi.
+    postMessage: (m, _o, ports) => { posts.push(JSON.parse(JSON.stringify(m))); for (const pt of (ports || [])) { try { pt.on('message', (x) => posts.push(JSON.parse(JSON.stringify(x)))); } catch (_) {} } },
     fetch: async (u) => { const url = typeof u === 'string' ? u : u.url; appels.push(url); await attendre(1); return reponse(url); },
   };
   win.top=win;
@@ -104,6 +105,7 @@ function page(reseau) {
     localStorage: { getItem: (k) => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }, removeItem: (k) => { delete ls[k]; } },
     URL, TextEncoder, Headers: class {}, FormData: class {}, console: { log() {}, warn() {}, error() {} },
     setTimeout, clearTimeout, setInterval: (f) => { intervalles.push(f); return intervalles.length; }, clearInterval() {},
+    MessageChannel: require('./_canal-banc.cjs').MessageChannelBanc,
   };
   vm.createContext(ctx); vm.runInContext(INJ, ctx, { filename: 'lbc-inject.js' });
   // La page appelle ses propres adresses : elles passent par le crochet installé.
@@ -228,7 +230,7 @@ const DETAIL = { id: 77, updated_at: '2026-10-02T10:00:00.000Z', sent_at: '2026-
     const pg = page(() => ({ status: 200, body: {} }));
     for (let i = 0; i < 250; i++) await pg.win.fetch(`${API}/x${i}/y`);
     await pg.win.fetch(`${API}/x0/y`);
-    await attendre(10); pg.tic();
+    await attendre(10); pg.tic(); await attendre(20);   // 17 déc. : le port livre au tour suivant
     const dernier = pg.posts.filter((m) => m.kind === 'lbcpaths').pop();
     dit(!!dernier && dernier.paths.some((x) => /\/x0\/y/.test(x)) && dernier.paths.some((x) => /\/x249\/y/.test(x)), 'la page envoie les 200 PLUS RÉCENTS (un chemin revu en fait partie)', dernier ? dernier.paths.length + ' envoyés' : 'rien');
   });
