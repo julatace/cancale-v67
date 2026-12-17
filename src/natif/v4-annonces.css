@@ -172,7 +172,11 @@
   :root:root body .n-v4f .n-v4f-rond .n-v4a-ico { stroke: currentColor !important; }
   :root:root body .n-v4f .n-v4f-corps { padding: 4px 22px 40px !important; }
   :root:root body .n-v4f .n-v4f-photo { display: block !important; width: 100% !important; height: 230px !important; padding: 0 !important; border: 0 !important; border-radius: 24px !important; overflow: hidden !important; background: var(--n-v3-surface-2) !important; margin: 0 0 26px !important; cursor: zoom-in !important; }
-  :root:root body .n-v4f .n-v4f-photo .n-v4-vig { width: 100% !important; height: 230px !important; border-radius: 24px !important; }
+  :root:root body .n-v4f .n-v4f-photo .n-v4-vig { width: 100% !important; height: 230px !important; border-radius: var(--n-r-carte, 22px) !important; }
+  /* (17 déc., tablette — demande de relecture) LA PHOTO EST UNE CARTE, pas une pilule : la règle des boutons v3 (`v3.css`, rayon
+     999 px sur tout `.n-bouton[data-n-variante]`, plus précise) passait devant les 24 px de la photo — à 390 comme à 820, la photo
+     se dessinait en gélule. Le rayon des cartes (`--n-r-carte`), un cran plus précis que la règle des boutons. */
+  :root:root:root:root body .n-v4f .n-v4f-photo.n-bouton[data-n-variante] { border-radius: var(--n-r-carte, 22px) !important; }
   :root:root body .n-v4f .n-v4f-photo .n-v4-vig img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
   :root:root body .n-v4f .n-v4f-tete { display: flex !important; align-items: flex-start !important; gap: 14px !important; min-height: 58px !important; margin: 0 0 26px !important; }
   :root:root body .n-v4f .n-v4f-tete-t { flex: 1 1 auto !important; min-width: 0 !important; }

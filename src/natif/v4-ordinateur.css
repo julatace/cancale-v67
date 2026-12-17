@@ -463,3 +463,12 @@
     white-space: normal !important; text-align: center !important; font: 500 11px/13px var(--n-police) !important; letter-spacing: -.2px !important;
     display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow-wrap: normal !important; hyphens: none !important; }
 }
+/* (17 déc., tablette — demande de relecture) AUJOURD'HUI, UNE seule marge gauche dans la coque d'ordinateur : le titre « Aujourd'hui »
+   (16 px de retrait sous 1024 px — la règle `padding: 0` d'ordi-sobre.css ne vaut qu'à partir de 1024) et la barre « 1 alerte »
+   (`.n-groupe`, 16 px de marge, à toutes les largeurs) commencent au bord de « Vendu cette semaine », du graphe et du bouton. */
+@layer vrm-v3 {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  html:root:root:root:root:root:root:root body .vrm-app-shell .vrm-main .n-v4-journee > .n-tb-tete { padding-left: 0 !important; padding-right: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-app-shell .vrm-main .n-v4-journee > div > section.n-groupe { margin-left: 0 !important; margin-right: 0 !important; }
+}
+}

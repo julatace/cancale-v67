@@ -61,7 +61,7 @@ const CONFIGS = [
   { id: 'iphone-390', w: 390, h: 844, telephone: true },
   { id: 'souris-1512', w: 1512, h: 950, souris: true },
 ].filter((c) => !process.env.ONLY || process.env.ONLY.split(',').includes(c.id));
-const ECRANS = liste('ECRANS', 'settings,messages,fiche,stats,argent,achats');
+const ECRANS = liste('ECRANS', 'journee,settings,messages,fiche,stats,argent,achats');
 
 let ok = 0, ko = 0;
 const dit = (c, l, d) => { if (c) { ok++; console.log('  ✅ ' + l); } else { ko++; console.log('  ❌ ' + l + (d ? ' — ' + d : '')); } };
@@ -141,11 +141,34 @@ const FICHE = () => {
   const retours = [...f.querySelectorAll('button, a')].filter((b) => { const q = b.getBoundingClientRect(); return q.width > 2 && q.top < r.top + 160 && /retour|back/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('data-n-retour') != null ? 'retour' : '') + ' ' + b.className); }).length;
   const sites = f.querySelector('.nf-sites'); const sr = sites ? sites.getBoundingClientRect() : null;
   const deborde = sites ? [...sites.querySelectorAll('*')].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 1 && q.right > sr.right + 1; }).length : 0;
-  return { trouve: true, gauche: Math.round(r.left), largeur: Math.round(r.width), texteG: Number.isFinite(minG) ? Math.round(minG - r.left) : -1, retours, sites: !!sites, sitesScroll: sites ? sites.scrollWidth - sites.clientWidth : 0, deborde };
+  // La photo de la fiche est une CARTE, jamais une gélule : le rayon dessiné (borné à la moitié du petit côté, comme le navigateur)
+  // de la photo et de chaque boîte qui la rogne, jusqu'à la fiche.
+  const img = f.querySelector('.n-v4f-photo img, .nf-galerie img, .nf-photo img, .n-v4f-photo, .nf-defile');
+  let rayon = -1;
+  if (img) for (let e = img; e && e !== f; e = e.parentElement) {
+    const cs = getComputedStyle(e), q = e.getBoundingClientRect(); if (q.width < 40 || q.height < 40) continue;
+    const brut = parseFloat(cs.borderTopLeftRadius) || 0; const vu = Math.min(brut, Math.min(q.width, q.height) / 2);
+    if (brut > 0 && (cs.overflow !== 'visible' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || e.tagName === 'IMG')) rayon = Math.max(rayon, Math.round(vu));
+  }
+  return { trouve: true, gauche: Math.round(r.left), largeur: Math.round(r.width), texteG: Number.isFinite(minG) ? Math.round(minG - r.left) : -1, retours, sites: !!sites, sitesScroll: sites ? sites.scrollWidth - sites.clientWidth : 0, deborde, rayon };
 };
 
 // Argent · Statistiques : la barre « Aperçu · Pilotage · Finances · Gains · Livreurs » et sa période (« 30 j »). Aucun choix ne sort
 // de sa piste ni de la vue, et la période ne se pose sur aucune rubrique (le centre de chaque rubrique reçoit SON toucher).
+// Aujourd'hui : le titre, la barre « 1 alerte », « Vendu cette semaine » et le bouton plein partent du MÊME bord gauche.
+const JOURNEE = () => {
+  const vis = (e) => e && e.getBoundingClientRect().width > 2;
+  const j = document.querySelector('.vrm-main .n-v4-journee');
+  if (!j) return { trouve: false };
+  const bords = {};
+  const h = j.querySelector(':scope > .n-tb-tete h1'); if (vis(h)) bords.titre = Math.round(h.getBoundingClientRect().left);
+  const al = [...j.querySelectorAll(':scope > div > section.n-groupe')].find(vis); if (al) bords.alerte = Math.round(al.getBoundingClientRect().left);
+  const v = j.querySelector('.n-v4-heros .n-v4-lab, .n-v4-lab'); if (vis(v)) bords.vendu = Math.round(v.getBoundingClientRect().left);
+  const b = j.querySelector('.n-v4-plein'); if (vis(b)) bords.bouton = Math.round(b.getBoundingClientRect().left);
+  const vals = Object.values(bords);
+  return { trouve: true, bords, ecart: vals.length ? Math.max(...vals) - Math.min(...vals) : 0 };
+};
+
 const STATS = () => {
   const barre = document.querySelector('.vrm-main .n-ps-barre');
   if (!barre) return { trouve: false };
@@ -189,7 +212,7 @@ const capture = async (pg, nom) => { if (SHOTS) { try { await pg.screenshot({ pa
     const tab = !cf.telephone && !cf.souris;
     console.log(`\n── ${cf.id} ${cf.w}×${cf.h} (${cf.souris ? 'souris' : 'doigt'}) · ${theme}`);
     for (const e of ECRANS) {
-      const url = { settings: '/?tab=settings', messages: '/?tab=messages', fiche: '/?tab=annonces', stats: '/?tab=stats', argent: '/?tab=argent', achats: '/?tab=achats' }[e];
+      const url = { journee: '/?tab=journee', settings: '/?tab=settings', messages: '/?tab=messages', fiche: '/?tab=annonces', stats: '/?tab=stats', argent: '/?tab=argent', achats: '/?tab=achats' }[e];
       if (!url) continue;
       let o;
       try { o = await vue(nav, cf, sombre, url); } catch (x) { dit(false, `${cf.id} ${e} : la vue s'ouvre`, String(x.message).slice(0, 120)); continue; }
@@ -238,7 +261,13 @@ const capture = async (pg, nom) => { if (SHOTS) { try { await pg.screenshot({ pa
             if (k.laterale) dit(r.gauche >= k.lateraleDroite - 1, `${nom} : la fiche s'ouvre à droite de la barre latérale, jamais par-dessus (T3)`, `fiche à x=${r.gauche}, barre jusqu'à ${k.lateraleDroite}`);
             dit(r.texteG >= 12, `${nom} : le contenu de la fiche a sa marge (≥ 12 px du bord) (T3)`, `${r.texteG} px`);
             if (r.sites) dit(r.deborde === 0 && r.sitesScroll <= 1, `${nom} : le tableau « Sur les sites » tient dans la fiche (T9)`, `${r.deborde} éléments dépassent · défilement caché ${r.sitesScroll} px`);
+            dit(r.rayon >= 0 && r.rayon <= 28, `${nom} : la photo de la fiche est une carte (rayon ≤ 28 px), jamais une gélule`, `rayon dessiné ${r.rayon} px`);
           }
+        }
+        if (e === 'journee') {
+          const r = await pg.evaluate(JOURNEE);
+          if (!r.trouve) console.log(`  · ${nom} : Aujourd'hui sans la vue v4 (rapporté)`);
+          else if (k.laterale) dit(r.ecart <= 1, `${nom} : Aujourd'hui — titre, « 1 alerte », « Vendu cette semaine » et bouton au même bord gauche`, JSON.stringify(r.bords));
         }
         if (e === 'stats') {
           const r = await pg.evaluate(STATS);
