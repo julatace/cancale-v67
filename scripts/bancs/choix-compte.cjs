@@ -259,7 +259,9 @@ async function partieB(nav, viewport, tactile, sombre) {
           }
           const fsc = await b.asElement().evaluate((x) => x.hasAttribute('data-fsc-ouvrir'));
           if (fsc) {
-            await pg.waitForFunction(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-compte]')].some((x) => x.getClientRects().length), null, { timeout: 6000 }).catch(() => {});
+            // La feuille se remplit quand les achats sont lus (runner chargé : la rangée se montre au bout de 20 s, la lecture peut
+            // arriver après) : on attend les comptes DANS la feuille, au plus 30 s — l'état prêt, pas un délai.
+            await pg.waitForFunction(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-compte]')].some((x) => x.getClientRects().length), null, { timeout: 30000 }).catch(() => {});
             await pg.waitForTimeout(450);
             const F = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-compte]')].filter((x) => x.getClientRects().length);
               return { cles: r.map((x) => x.getAttribute('data-fsc-compte')), titres: r.map((x) => (x.innerText || '').split('\n')[0].trim()), tous: !!document.querySelector('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]') }; });
