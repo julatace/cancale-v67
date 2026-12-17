@@ -89,15 +89,18 @@ const ETATS = [
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
-    for (const theme of ['sombre', 'clair']) {
+    // `BANC_THEMES=sombre` / `BANC_PARTIES=fenetre,panneau,page` : un morceau (machine chargée : un navigateur à la fois).
+    const PARTIES = (process.env.BANC_PARTIES || 'fenetre,panneau,page').split(',');
+    for (const theme of (process.env.BANC_THEMES || 'sombre,clair').split(',')) {
       const scheme = theme === 'sombre' ? 'dark' : 'light';
+      if (PARTIES.includes('fenetre')) {
       console.log(`\n── fenêtre 390 · ${theme}`);
       // ── S1 premier jour
       { const T0 = Date.now(); const m = await monde(T0, theme, true);
         let t = await P.ouvrirFenetre(nav, m, { largeur: 390, hauteur: 900, scheme });
         const e = await attendre(t.pg, (x) => !!x.robot && x.robot !== 'charge' && !x.charge && !!x.premiers);
         dit(e && e.premiers === '2' && /Premiers pas · 2 sur 3 faits/.test(e.ppTexte) && /Je lis tes sites et range tout dans VRM/.test(e.ppTexte), `${theme} · S1 premier jour : « Premiers pas · 2 sur 3 faits », le robot dit ce qu'il va faire`, e && e.ppTexte);
-        dit(e && JSON.stringify(e.etapes) === JSON.stringify([['1', 'fait'], ['2', 'fait'], ['3', 'cours'], ['4', 'afaire']]) && /Maintenant · Ventes, achats, messages, annonces/.test(e.ppTexte), `${theme} · S1 étapes cochées sur ce qui est LU : lien ✓, compte Vinted ✓, « Maintenant » : laisser l'onglet ouvert`, e && JSON.stringify(e.etapes));
+        dit(e && JSON.stringify(e.etapes) === JSON.stringify([['1', 'fait'], ['2', 'fait'], ['3', 'cours'], ['4', 'afaire']]) && /Maintenant · Je range ventes, achats, messages/.test(e.ppTexte), `${theme} · S1 étapes cochées sur ce qui est LU : lien ✓, compte Vinted ✓, « Maintenant » : laisser l'onglet ouvert`, e && JSON.stringify(e.etapes));
         dit(e && /tab=premierspas/.test(e.ppLien || ''), `${theme} · S1 l'étape facultative mène à « Mes sites » de VRM (pas un doublon ici)`, e && e.ppLien);
         dit(e && e.croix && e.croix[0] >= 44 && e.croix[1] >= 44 && e.croix[2] === 'Ranger les premiers pas', `${theme} · S1 « × » : 44 px, nom accessible`, e && JSON.stringify(e.croix));
         await t.pg.waitForTimeout(250); await photo(t.pg, `390-${theme}-s1-premier-jour`);
@@ -139,9 +142,10 @@ const ETATS = [
         dit(e && e.texte === 'Ce que je fais : pas su' && e.geste === 'Rouvre cette fenêtre dans un instant', `${theme} · S8 robot pas lu ⇒ « Ce que je fais : pas su » + « Rouvre cette fenêtre dans un instant »`, e && JSON.stringify([e.robot, e.texte, e.geste]));
         await photo(t.pg, `390-${theme}-s8-pas-su`, false);
         await t.fermer(); }
+      }
       // ── Le grand panneau à 1512 (premier jour, puis pause)
-      console.log(`\n── panneau 1512 · ${theme}`);
-      for (const [nom, neuf, poser] of [['s1-premier-jour', true, async () => {}], ['s3-pause', false, async (m) => { await m.f.ctx.poserPauseVinted(429, 'api'); }]]) {
+      if (PARTIES.includes('panneau')) console.log(`\n── panneau 1512 · ${theme}`);
+      for (const [nom, neuf, poser] of !PARTIES.includes('panneau') ? [] : [['s1-premier-jour', true, async () => {}], ['s3-pause', false, async (m) => { await m.f.ctx.poserPauseVinted(429, 'api'); }]]) {
         const T0 = Date.now(); const m = await monde(T0, theme, neuf);
         await poser(m);
         const t = await P.ouvrir(nav, m, { largeur: 1512, hauteur: 900, scheme });
@@ -156,7 +160,7 @@ const ETATS = [
     // ── P le robot des pages : vérification Vinted et limite du jour (fiche « Maintenant » + « Ensuite »)
     const LIREF = () => { const h = document.querySelector('vrm-robot'); const r = h && h.shadowRoot; if (!r) return null; const f = r.querySelector('[data-rj]');
       return { fiche: !!f && !f.hidden, cle: f ? f.getAttribute('data-rj-cle') : '', m: (r.querySelector('[data-rj-maintenant]') || {}).textContent || '', g: (r.querySelector('[data-rj-geste] span:last-child') || {}).textContent || '', parle: r.querySelector('[data-coin]').hasAttribute('data-parle') }; };
-    for (const V of [{ nom: '1512', largeur: 1512, hauteur: 900, scheme: 'light' }, { nom: '390-sombre', largeur: 390, hauteur: 844, mobile: true, scheme: 'dark' }]) {
+    for (const V of !PARTIES.includes('page') ? [] : [{ nom: '1512', largeur: 1512, hauteur: 900, scheme: 'light' }, { nom: '390-sombre', largeur: 390, hauteur: 844, mobile: true, scheme: 'dark' }]) {
       for (const [raison, cle, mt, g] of [['captcha', 'm_verification', 'Vinted demande une vérification', 'Fais-la dans l’onglet vinted.fr, puis reviens'], ['plafond_jour', 'm_plafond_jour', 'Limite du jour atteinte', 'Rien à faire : je reprends demain']]) {
         const T0 = Date.now(); const m = await monde(T0, V.scheme === 'dark' ? 'sombre' : 'clair', false, { vrmCapteAllume: { vinted: T0, leboncoin: T0, vestiaire: T0, ebay: T0 } });
         m.f.ctx.santeComptes = async () => ({ comptes: [{ uid: P.UID, sante: { etat: 'stop', raison }, h: 12, maxH: 50, j: raison === 'plafond_jour' ? 300 : 40, maxJ: 300, complet: true }] });

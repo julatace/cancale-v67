@@ -323,6 +323,9 @@
   // 5.621 (`robotlu`, Julien le 11 déc. : « que le robot annonce TOUT ce qu'il capte ») : sans choix posé, il dit TOUT ;
   //   « Ventes, achats, messages », « Seulement les ventes » et « Non » restent ses choix dans Paramètres du panneau.
   let file = Promise.resolve(), survol = false, reglage = 'tout';
+  // 17 déc. (robot-accompagne) : les interrupteurs du panneau — « Me dire quoi faire ensuite » (oui par défaut), « Me dire chaque
+  //   action » (non par défaut). Des mots seulement : rien ne part ni ne s'arrête par eux.
+  let ditSuite = true, ditActions = false;
   bulle.addEventListener('pointerenter', () => { survol = true; });
   bulle.addEventListener('pointerleave', () => { survol = false; });
   const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -532,7 +535,7 @@
         coin.setAttribute('data-rj-bonjour', e.maintenant.cle);
         etapes.push({ texte: e.maintenant.texte, humeur: humeurRj(e.maintenant.ton), ms: 3600 });
         // 17 déc. (robot-accompagne) : puis la suite — quoi faire, ou « rien à faire » et pourquoi (`rjGeste`, même phrase).
-        if (e.geste && e.geste.texte) { coin.setAttribute('data-rj-geste', e.geste.cle || ''); etapes.push({ texte: e.geste.texte, ms: 3200 }); }
+        if (ditSuite && e.geste && e.geste.texte) { coin.setAttribute('data-rj-geste', e.geste.cle || ''); etapes.push({ texte: e.geste.texte, ms: 3200 }); }
       }
     }
     await dire(etapes);
@@ -825,14 +828,19 @@
         if (!e) return;
         if (rjOuverte) rendreFicheRj();
         for (const j of e.journal || []) RJ_VUS_PAGE.add(j.id);
-        if (reglage === 'non' || reglage === 'ventes' || !Array.isArray(e.aDire) || !e.aDire.length) return;
+        const aDire = (Array.isArray(e.aDire) ? e.aDire : []).concat(ditActions && Array.isArray(e.aDireActions) ? e.aDireActions : []);
+        if (reglage === 'non' || reglage === 'ventes' || !aDire.length) return;
         let m = []; try { const g = (await chrome.storage.local.get(RJ_DITS))[RJ_DITS]; m = Array.isArray(g) ? g : []; } catch (_) { return; }
-        const a = e.aDire.filter((x) => x && x.id && !m.includes(x.id));
+        const a = aDire.filter((x) => x && x.id && !m.includes(x.id));
         if (!a.length) return;
         try { await chrome.storage.local.set({ [RJ_DITS]: m.concat(a.map((x) => x.id)).slice(-60) }); } catch (_) { return; }   // marque pas posée ⇒ rien n'est dit
         coin.setAttribute('data-rj-dit', a.map((x) => x.k).join(','));
         const ton = e.maintenant && e.maintenant.ton;
-        dire(a.slice(-2).map((x, i) => ({ texte: x.texte, humeur: i === 0 ? humeurRj(ton === 'repos' || ton === 'travail' ? 'repos' : ton) : undefined, ms: 3400 })));
+        const dits = a.slice(-2).map((x, i) => ({ texte: x.texte, humeur: i === 0 ? humeurRj(ton === 'repos' || ton === 'travail' ? 'repos' : ton) : undefined, ms: 3400 }));
+        // 17 déc. : après un arrêt dit, la suite (« Touche « Reprendre » … », « Rien à faire : ça reprend seul ») — si allumé.
+        const net = (x) => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+        if (ditSuite && e.geste && e.geste.texte && ['geste', 'attente'].includes(ton) && a.some((x) => x.k !== 'action') && !a.some((x) => net(x.texte).includes(net(e.geste.texte)))) { coin.setAttribute('data-rj-geste', e.geste.cle || ''); dits.push({ texte: e.geste.texte, ms: 3000 }); }
+        dire(dits);
       } finally { rjEnVol = false; }
     }, 700);
   }
@@ -1035,14 +1043,17 @@
     }
   }
   try {
-    chrome.storage.local.get(['vrmRobot', 'vrmBandeaux'], (g) => {
+    chrome.storage.local.get(['vrmRobot', 'vrmBandeaux', 'vrmRobotSuite', 'vrmRobotActions'], (g) => {
       void chrome.runtime.lastError;
       reglage = g && REGLAGES.includes(g.vrmRobot) ? g.vrmRobot : 'tout';
+      ditSuite = !(g && g.vrmRobotSuite === false); ditActions = !!(g && g.vrmRobotActions === true);
       for (const x of (g && Array.isArray(g.vrmBandeaux) ? g.vrmBandeaux : [])) if (x && x.id) BANDEAUX_VUS.add(x.id);   // déjà dits ailleurs : pas à l'arrivée
       setTimeout(bonjour, 900);
     });
     chrome.storage.onChanged.addListener((ch, zone) => {
       if (zone !== 'local') return;
+      if (ch.vrmRobotSuite) ditSuite = ch.vrmRobotSuite.newValue !== false;
+      if (ch.vrmRobotActions) ditActions = ch.vrmRobotActions.newValue === true;
       if (ch.vrmRobot) { const v = ch.vrmRobot.newValue; reglage = REGLAGES.includes(v) ? v : 'tout'; if (reglage === 'non') taire(); }
       if (ch.vrmRobotLus) setTimeout(() => lireLus(ch.vrmRobotLus.newValue), 250);
       if (ch.vrmDerniersLus) setTimeout(lireBords, 2600);   // 5.655 : après le direct (1,2 s), la trace ne redit rien de déjà dit

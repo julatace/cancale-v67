@@ -100,13 +100,13 @@
     pp_t: { fr: 'Premiers pas', en: 'First steps', es: 'Primeros pasos', it: 'Primi passi', de: 'Erste Schritte' },
     pp_intro: { fr: 'Je lis tes sites et range tout dans VRM', en: 'I read your sites and file everything in VRM', es: 'Leo tus sitios y lo guardo todo en VRM', it: 'Leggo i tuoi siti e metto tutto in VRM', de: 'Ich lese deine Seiten und lege alles in VRM ab' },
     pp_fin: { fr: '{n} sur {m} faits', en: '{n} of {m} done', es: '{n} de {m} hechos', it: '{n} di {m} fatti', de: '{n} von {m} erledigt' },
-    pp_1: { fr: 'Connecte-moi à ton compte VRM', en: 'Connect me to your VRM account', es: 'Conéctame a tu cuenta VRM', it: 'Collegami al tuo account VRM', de: 'Verbinde mich mit deinem VRM-Konto' },
+    pp_1: { fr: 'Connecte-moi à VRM', en: 'Connect me to VRM', es: 'Conéctame a VRM', it: 'Collegami a VRM', de: 'Verbinde mich mit VRM' },
     pp_1s: { fr: 'Un toucher, avec ton e-mail VRM', en: 'One tap, with your VRM email', es: 'Un toque, con tu correo de VRM', it: 'Un tocco, con la tua e-mail VRM', de: 'Ein Tipp, mit deiner VRM-E-Mail' },
-    pp_2: { fr: 'Ouvre ton site, connecté à ton compte', en: 'Open your site, signed in', es: 'Abre tu sitio, con tu sesión', it: 'Apri il tuo sito, con l’accesso', de: 'Öffne deine Seite, angemeldet' },
+    pp_2: { fr: 'Ouvre ton site, connecté', en: 'Open your site, signed in', es: 'Abre tu sitio, con sesión', it: 'Apri il tuo sito, connesso', de: 'Öffne deine Seite, angemeldet' },
     pp_2s: { fr: 'Vinted, Leboncoin ou Vestiaire', en: 'Vinted, Leboncoin or Vestiaire', es: 'Vinted, Leboncoin o Vestiaire', it: 'Vinted, Leboncoin o Vestiaire', de: 'Vinted, Leboncoin oder Vestiaire' },
-    pp_3: { fr: 'Laisse l’onglet ouvert : je range tout', en: 'Keep the tab open: I file everything', es: 'Deja la pestaña abierta: lo guardo todo', it: 'Lascia la scheda aperta: metto tutto in ordine', de: 'Lass den Tab offen: ich lege alles ab' },
-    pp_3s: { fr: 'Ventes, achats, messages, annonces', en: 'Sales, purchases, messages, listings', es: 'Ventas, compras, mensajes, anuncios', it: 'Vendite, acquisti, messaggi, annunci', de: 'Verkäufe, Käufe, Nachrichten, Anzeigen' },
-    pp_4: { fr: 'Ajoute tes autres sites dans VRM', en: 'Add your other sites in VRM', es: 'Añade tus otros sitios en VRM', it: 'Aggiungi gli altri tuoi siti in VRM', de: 'Füge deine anderen Seiten in VRM hinzu' },
+    pp_3: { fr: 'Laisse l’onglet ouvert', en: 'Keep the tab open', es: 'Deja la pestaña abierta', it: 'Lascia la scheda aperta', de: 'Lass den Tab offen' },
+    pp_3s: { fr: 'Je range ventes, achats, messages', en: 'I file sales, purchases, messages', es: 'Guardo ventas, compras, mensajes', it: 'Metto in ordine vendite, acquisti, messaggi', de: 'Ich lege Verkäufe, Käufe, Nachrichten ab' },
+    pp_4: { fr: 'Ajoute tes autres sites', en: 'Add your other sites', es: 'Añade tus otros sitios', it: 'Aggiungi gli altri siti', de: 'Füge weitere Seiten hinzu' },
     pp_4s: { fr: 'Si tu vends ailleurs', en: 'If you sell elsewhere', es: 'Si vendes en otro sitio', it: 'Se vendi altrove', de: 'Wenn du anderswo verkaufst' },
     pp_connecter: { fr: 'Me connecter', en: 'Sign in', es: 'Conectarme', it: 'Accedi', de: 'Anmelden' },
     pp_maintenant: { fr: 'Maintenant', en: 'Now', es: 'Ahora', it: 'Ora', de: 'Jetzt' },
@@ -321,7 +321,8 @@
 
   // ── LA FEUILLE (jetons v4 de vrm-ui.js : --n-fond, --n-carte, --n-carte-2, --n-encre, --n-encre-2, --n-plein) ─────────
   const CSS = `
-.ac{display:flex;flex-direction:column;gap:28px;font-feature-settings:"tnum" 1}
+.ac{display:flex;flex-direction:column;gap:28px}
+.ac-tu-n,.ac-pp-n,.ac-lien-s,.ac-visite,.ac-rg-m small,.ac-robot-m b{font-variant-numeric:tabular-nums}
 .ac h3{margin:0 0 8px;padding:0 4px;font-size:13px;font-weight:500;color:var(--n-encre-2,#8E8E95);letter-spacing:0}
 .ac-lien{background:var(--n-carte,#17171A);border-radius:22px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:6px}
 .ac-lien-t{display:flex;align-items:center;gap:10px}

@@ -1623,6 +1623,11 @@
     ro_essentiel: { fr: 'Ventes, achats, messages', en: 'Sales, purchases, messages', es: 'Ventas, compras, mensajes', it: 'Vendite, acquisti, messaggi', de: 'Verkäufe, Käufe, Nachrichten' },
     ro_ventes: { fr: 'Seulement les ventes', en: 'Sales only', es: 'Solo ventas', it: 'Solo vendite', de: 'Nur Verkäufe' },
     ro_non: { fr: 'Non', en: 'No', es: 'No', it: 'No', de: 'Nein' },
+    // 17 déc. (robot-accompagne — Julien : « pouvoir tout contrôler soi-même », « de beaux interrupteurs ») : ce que le robot dit.
+    ro_suite: { fr: 'Me dire quoi faire ensuite', en: 'Tell me what to do next', es: 'Decirme qué hacer después', it: 'Dirmi cosa fare dopo', de: 'Mir sagen, was als Nächstes kommt' },
+    ro_suite_n: { fr: 'Après une pause, un arrêt, une limite.', en: 'After a pause, a stop, a limit.', es: 'Tras una pausa, un paro, un límite.', it: 'Dopo una pausa, uno stop, un limite.', de: 'Nach Pause, Stopp oder Limit.' },
+    ro_actions: { fr: 'Me dire chaque action', en: 'Tell me every action', es: 'Decirme cada acción', it: 'Dirmi ogni azione', de: 'Mir jede Aktion sagen' },
+    ro_actions_n: { fr: 'Republiée, message envoyé, refusée.', en: 'Relisted, message sent, refused.', es: 'Republicado, mensaje enviado, rechazado.', it: 'Ripubblicato, messaggio inviato, rifiutato.', de: 'Neu eingestellt, gesendet, abgelehnt.' },
     ro_note: { fr: 'En bas à gauche des pages.', en: 'Bottom left of the pages.', es: 'Abajo a la izquierda.', it: 'In basso a sinistra.', de: 'Unten links auf den Seiten.' },
     r_arrivee: { fr: 'Ce qui s’affiche', en: 'What is shown', es: 'Lo que se muestra', it: 'Cosa viene mostrato', de: 'Was angezeigt wird' },
     r_vrm: { fr: 'Réglé dans VRM', en: 'Set in VRM', es: 'Se ajusta en VRM', it: 'Si regola in VRM', de: 'In VRM eingestellt' },

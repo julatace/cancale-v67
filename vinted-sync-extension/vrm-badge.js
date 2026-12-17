@@ -7847,6 +7847,10 @@ function vrmVerifVisible(sel) {
     if (!c.length) return '';
     return `<section class="rep10" role="status" data-reparer-carte="${esc(c.join(' '))}"><b>${esc(TU('rp10_titre'))}</b>${c.map((x) => `<p data-cause="${x}">${esc(TU('rp10_' + x))}</p>`).join('')}<button class="rep10-b" type="button" data-reparer data-a-reparer="${esc(c.join(' '))}">${esc(TU('rp10_bouton'))}</button></section>`;
   }
+  // 17 déc. (robot-accompagne) : deux interrupteurs — « Me dire quoi faire ensuite » (oui sans choix posé) et « Me dire chaque
+  //   action » (non sans choix posé : le robot ne parle que des arrêts, comme avant). Lus par vrm-capte.js ; des mots, rien d'autre.
+  let robotSuite = true, robotActions = false;
+  try { chrome.storage.local.get(['vrmRobotSuite', 'vrmRobotActions'], (g) => { void chrome.runtime.lastError; robotSuite = !(g && g.vrmRobotSuite === false); robotActions = !!(g && g.vrmRobotActions === true); }); } catch (_) {}
   let robotReglage = 'tout';   // 5.621 (`robotlu`) : sans choix posé, le robot dit TOUT (Julien, 11 déc.) — la même règle que vrm-capte.js
   try { chrome.storage.local.get('vrmRobot', (g) => { void chrome.runtime.lastError; if (g && ['tout', 'essentiel', 'ventes', 'non'].includes(g.vrmRobot)) robotReglage = g.vrmRobot; else robotReglage = 'tout'; }); } catch (_) {}
   function accueilHtml(e) {
@@ -8667,7 +8671,7 @@ function vrmVerifVisible(sel) {
     //    rangée ouvre SA page (« ‹ Paramètres » pour revenir). Les réglages eux-mêmes sont ceux d'avant, inchangés.
     const parSec6 = (k, h, titre) => ({ k, h: String(h || '').trim(), titre });
     const parAffichage6 = `<div data-par-affichage><section class="grp5"><h3>${esc(TU('r_logo'))}</h3>${pq7(`<p>${esc(TU('r_logo_note'))}</p>`)}<div class="outils">${`<button class="lien" data-mini-logo>${mini ? 'Agrandir le logo' : 'Réduire le logo'}</button>`}${`<button class="lien" data-replacer-logo>${esc(TU('r_remettre'))}</button>`}</div></section>
-      <section class="grp5" data-robot-reglage="${esc(robotReglage)}"><h3>${esc(TU('ro_titre'))}</h3>${pq7(`<p>${esc(TU('ro_note'))}</p>`)}<div class="seg6" role="group" aria-label="${esc(TU('ro_titre'))}">${['tout', 'essentiel', 'ventes', 'non'].map((v) => `<button type="button" class="vu-btn" data-robot="${v}" aria-pressed="${robotReglage === v ? 'true' : 'false'}">${esc(TU('ro_' + v))}</button>`).join('')}</div></section>
+      <section class="grp5" data-robot-reglage="${esc(robotReglage)}"><h3>${esc(TU('ro_titre'))}</h3>${pq7(`<p>${esc(TU('ro_note'))}</p>`)}<div class="seg6" role="group" aria-label="${esc(TU('ro_titre'))}">${['tout', 'essentiel', 'ventes', 'non'].map((v) => `<button type="button" class="vu-btn" data-robot="${v}" aria-pressed="${robotReglage === v ? 'true' : 'false'}">${esc(TU('ro_' + v))}</button>`).join('')}</div>${robotReglage === 'non' ? '' : [['vrmRobotSuite', robotSuite, 'ro_suite'], ['vrmRobotActions', robotActions, 'ro_actions']].map(([k, on, lib]) => `<div class="rg6 sw7-l" data-robot-int="${k}"><span><b>${esc(TU(lib))}</b><small>${esc(TU(lib + '_n'))}</small></span><button type="button" class="sw7 sw7-b" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(TU(lib))}" data-robot-sw="${k}"></button></div>`).join('')}</section>
       <section class="grp5"><h3>${esc(TU('r_arrivee'))}</h3><div class="outils">${e.capteCoupe === true || e.capteCoupe === false ? `<button class="lien" data-capte-reglage="${e.capteCoupe ? 'allumer' : 'couper'}">${e.capteCoupe ? 'Dire ce que VRM capte' : 'Ne plus dire ce que VRM capte'}</button>` : ''}${moisMasque ? '<button class="lien" data-mois-afficher>Afficher le résumé du mois</button>' : ''}</div></section>
       <section class="grp5"><h3>${esc(TU('r_vrm'))}</h3>${lienVrm('?tab=settings&section=notifications', 'r_notifs')}${lienVrm('?tab=settings', 'r_langue')}</section></div>`;
     const parDetails6 = detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? '<button class="lien" data-changer-vrm>Changer de compte VRM</button>' : '', v && v.connecte ? '<button class="lien" data-rapport>Envoyer un rapport</button>' : ''].join('') + '</div>');
@@ -8741,6 +8745,12 @@ function vrmVerifVisible(sel) {
       const v = b.getAttribute('data-robot');
       robotReglage = v;
       try { chrome.storage.local.set({ vrmRobot: v }, () => { void chrome.runtime.lastError; rendre(); }); } catch (_) { rendre(); }
+    }));
+    carte.querySelectorAll('[data-robot-sw]').forEach((b) => b.addEventListener('click', () => {
+      const k = b.getAttribute('data-robot-sw');
+      const v = !(b.getAttribute('aria-checked') === 'true');
+      if (k === 'vrmRobotSuite') robotSuite = v; else robotActions = v;
+      try { chrome.storage.local.set({ [k]: v }, () => { void chrome.runtime.lastError; rendre(); }); } catch (_) { rendre(); }
     }));
     const capteB = carte.querySelector('[data-capte-reglage]');
     if (capteB) capteB.addEventListener('click', () => {
