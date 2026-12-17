@@ -128,3 +128,45 @@ export function avecRemboursementsPublies(achats) {
     return o;
   });
 }
+
+// ── (16 déc., lot litiges-cout — Julien : « quand on fait un litige et qu'on a une indemnisation, tu l'impactes sur le prix
+// d'achat : j'ai acheté 20 €, j'ai eu 5 € d'indemnité ») LE CALCUL MONTRÉ, et le prix TAPÉ qu'il peut corriger d'un toucher.
+// La preuve est la seule d'avant : le remboursement LU (e-mail « La commande … a été remboursée », `email_rembachat_{tx}`, montant
+// LU) de CET achat, par SON n° de transaction (§5) — un litige sans montant lu ne change rien (jamais deviné).
+//   · prix posé DEPUIS LE REÇU ⇒ déjà retiré (`coutFicheNet`) : on montre « 20 € − 5 € remboursés = 15 € » ;
+//   · prix TAPÉ par lui ⇒ JAMAIS touché (§2.5) : on PROPOSE le même calcul, il l'applique d'un toucher ; le prix corrigé est posé
+//     SUR LA VENTE (`vinted_sale_overrides`, la fiche garde son prix), avec la trace `buyPriceRemb` = « tx:remboursé:avant » en
+//     centimes (le calcul se relit, se défait, et n'est jamais proposé deux fois) ;
+//   · prix d'une division de lot ⇒ la division a déjà compté le reste (src/achatDivise.js) : rien.
+// Rend null (rien à dire) ou { etat: 'applique' | 'propose', auto, tx, avant, montant, net } (euros).
+const txFicheDe = (e) => { const t = str(e && (e.buyPriceRecuTx || e.buyFromId)).trim(); return /^\d{4,20}$/.test(t) ? t : ''; };
+const cts = (x) => Math.round(Number(x) * 100);
+export const texteRembPose = (tx, montant, avant) => `${tx}:${cts(montant)}:${cts(avant)}`;
+export function lireRembPose(v) { const m = /^(\d{4,20}):(\d{1,9}):(\d{1,9})$/.exec(str(v).trim()); return m ? { tx: m[1], montant: +m[2] / 100, avant: +m[3] / 100 } : null; }
+export function rembFiche(e, brut, publie = _publie) {
+  if (!e || brut == null || !Number.isFinite(Number(brut))) return null;
+  const b = Number(brut);
+  const pose = lireRembPose(e.buyPriceRemb);
+  // Appliqué par SON toucher : la trace ne vaut que si le prix écrit est toujours avant − remboursé (sinon il l'a retapé).
+  if (pose) return cts(pose.avant) - cts(pose.montant) === cts(b) ? { etat: 'applique', auto: false, tx: pose.tx, avant: pose.avant, montant: pose.montant, net: b } : null;
+  if (e.buyPriceSource === 'division') return null;
+  const tx = txFicheDe(e); if (!tx || !(publie instanceof Map)) return null;
+  const r = publie.get(tx);
+  if (!r || (r.etat !== 'partiel' && r.etat !== 'rembourse')) return null;
+  if (e.buyPriceSource === 'recu') {
+    const n = r.etat === 'rembourse' ? 0 : Math.max(0, arrondi(b - Number(r.montant)));
+    if (!Number.isFinite(n) || cts(n) === cts(b)) return null;
+    return { etat: 'applique', auto: true, tx, avant: b, montant: arrondi(b - n), net: n };
+  }
+  const m = Number(r.montant);
+  if (r.montant == null || !Number.isFinite(m) || m <= 0) return null;   // un montant pas lu ne se propose pas
+  return { etat: 'propose', auto: false, tx, avant: b, montant: m, net: Math.max(0, arrondi(b - m)) };
+}
+// La fiche d'une vente avec SON coût net (le bénéfice de la ligne = le bénéfice publié, une seule règle) : le prix écrit
+// remplacé par `coutFicheNet` (rien ne change pour un prix tapé, sauf ce qu'il a appliqué lui-même).
+export function entreeAchatNet(e, centimesDe) {
+  if (!e || e.buyPrice == null || String(e.buyPrice).trim() === '' || typeof centimesDe !== 'function') return e;
+  const c = centimesDe(e.buyPrice); if (c == null) return e;
+  const n = coutFicheNet(e, c / 100);
+  return n == null || cts(n) === c ? e : { ...e, buyPrice: (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') };
+}

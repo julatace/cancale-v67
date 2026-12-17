@@ -247,3 +247,124 @@ export function lirePubStatsAchats(owner, stockage = (typeof localStorage !== 'u
     return v && Array.isArray(v.L) && v.owner === owner ? v : null;
   } catch (_) { return null; }
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+//  LES ACHATS DE MA JOURNÉE, PAR PÉRIODE (16 déc. 2026, lot achats-journee — Julien : « achat de la journée, de la semaine, du
+//  mois, avec l'évolution, le panier moyen des achats, pour pouvoir comparer avec les ventes »).
+//  LA MÊME FORME que les indicateurs des ventes (src/aujourdhui/indicateurs.js) : pour chaque période (jour · semaine du lundi ·
+//  mois du 1er) les cases et les BÂTONS des périodes précédentes (7 jours, 8 semaines, 6 mois ; le dernier = la période en cours).
+//  AUCUNE règle neuve : chaque fenêtre compte ses achats par `achatsComptes` (LA règle de « Dépensé » : date de l'achat, annulés et
+//  remboursés écartés, remboursement partiel ⇒ le reste, autre devise écartée et dite), sur la publication `vrm_achats_stats` (les
+//  comptes sélectionnés seulement : l'écran Achats publie `buysBase`, sans les comptes exclus).
+//  · dépensé : la somme des prix LUS ; un achat sans prix ne compte pas pour 0 ⇒ `auMoins` et `sansPrix` (nommés à l'écran) ;
+//    aucun achat dans la fenêtre ⇒ 0 (un fait) ; des achats mais AUCUN prix lu ⇒ null (« — ») ;
+//  · panier moyen : dépensé ÷ achats AU PRIX LU (jamais divisé par un achat sans prix) ;
+//  · comparaison aux ventes (les cases de CA et de panier des indicateurs, `ind[p]`, leur propriétaire) : la part du CA
+//    (dépensé ÷ CA) et l'écart de panier (panier vente − panier achat) — `partiel` dès qu'un des deux côtés l'est ; pas su ⇒ null ;
+//  · une fenêtre plus ancienne que la publication (`depuis`) n'est pas sue (null), jamais 0.
+//  Trois états (§5) : `undefined` en lecture (publication pas encore relue) · `null` pas su · la valeur.
+// ════════════════════════════════════════════════════════════════════════════
+export const BATONS_ACHATS = Object.freeze({ jour: 7, semaine: 8, mois: 6 });
+
+// Les fenêtres [de, a) des `n` dernières périodes (heure locale), la dernière = la période en cours.
+export function fenetresAchats(p, maintenant = Date.now()) {
+  const d0 = new Date(debutJour(maintenant));
+  if (p === 'semaine') d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
+  if (p === 'mois') d0.setDate(1);
+  const out = [];
+  for (let k = BATONS_ACHATS[p] - 1; k >= 0; k--) {
+    const de = new Date(d0), a = new Date(d0);
+    if (p === 'mois') { de.setMonth(de.getMonth() - k); a.setMonth(a.getMonth() - k + 1); }
+    else { const pas = p === 'semaine' ? 7 : 1; de.setDate(de.getDate() - k * pas); a.setDate(a.getDate() - k * pas + pas); }
+    out.push({ de: de.getTime(), a: a.getTime() });
+  }
+  return out;
+}
+
+// Une fenêtre : { n, nPrix, sansPrix, total (€ | 0 | null), auMoins, panier (€ | null) } ou null (pas su).
+export function achatsFenetre(pub, de, a) {
+  if (!pub || !Array.isArray(pub.L)) return null;
+  const depuis = Number(pub.depuis);
+  if (Number.isFinite(depuis) && de < depuis) return null;   // avant la publication : pas su, jamais 0
+  const X = achatsComptes(pub, de, a);
+  if (!X) return null;
+  const S = somme(X.comptes);
+  return { n: S.n, nPrix: S.nPrix, sansPrix: S.sansPrix, total: S.nPrix ? S.cent / 100 : (S.n ? null : 0), auMoins: S.sansPrix > 0 && S.nPrix > 0,
+    panier: S.nPrix ? Math.round(S.cent / S.nPrix) / 100 : null, annules: X.annules, autreDevise: X.autreDevise };
+}
+
+// pub : la publication (undefined en lecture, null pas sue) ; ind : les indicateurs des VENTES (`indicateursPeriodes`) ou rien.
+export function indicateursAchats(pub, { ind = null, maintenant = Date.now() } = {}) {
+  const out = {};
+  for (const p of PERIODES_JOURNEE) {
+    if (pub === undefined) { out[p] = { depense: undefined, achats: undefined, panier: undefined, partCa: undefined, ecartPanier: undefined, serie: undefined }; continue; }
+    const F = fenetresAchats(p, maintenant);
+    const W = F.map((f) => ({ de: f.de, x: achatsFenetre(pub, f.de, f.a) }));
+    const cur = W[W.length - 1].x;
+    const depense = !cur ? null : cur.total == null ? null : { valeur: cur.total, auMoins: cur.auMoins, sansPrix: cur.sansPrix, n: cur.n };
+    const achats = !cur ? null : { valeur: cur.n, sansPrix: cur.sansPrix };
+    const panier = !cur || cur.panier == null ? null : { valeur: cur.panier, partiel: cur.sansPrix > 0 };
+    // La comparaison aux ventes : la case des ventes est `undefined` (lecture) ⇒ la case attend ; pas sue ⇒ « — ».
+    const V = ind && ind[p] ? ind[p] : null;
+    const ca = V ? V.ca : undefined, pv = V ? V.panier : undefined;
+    const partCa = ca === undefined ? undefined : !ca || ca.valeur == null || !(ca.valeur > 0) || !depense ? null
+      : { valeur: Math.round((depense.valeur / ca.valeur) * 100), partiel: !!(ca.auMoins || depense.auMoins) };
+    const ecartPanier = pv === undefined ? undefined : !pv || pv.valeur == null || !panier ? null
+      : { valeur: Math.round((pv.valeur - panier.valeur) * 100) / 100, partiel: !!panier.partiel };
+    const serie = W.map((w, k) => ({ de: w.de, v: w.x ? w.x.total : null, partiel: !!(w.x && w.x.auMoins), n: w.x ? w.x.n : null,
+      sansPrix: w.x ? w.x.sansPrix : null, courant: k === W.length - 1 }));
+    out[p] = { depense, achats, panier, partCa, ecartPanier, serie };
+  }
+  return out;
+}
+
+// ── (16 déc., lot achats-journee — Julien : « pareil camembert pour les marques ») LA RÉPARTITION PAR MARQUE d'une fenêtre ────────
+// Les achats comptés par LA règle de « Dépensé » (`achatsComptes` : date de l'achat, annulés et autres devises écartés). La marque
+// vient SEULEMENT du champ marque de l'achat (`marqueLue`, [7] = 1) — jamais du titre : sans elle, l'achat va dans « Marque non
+// renseignée », une part à elle (jamais fondue dans « Autres »). mesure 'n' : le nombre d'achats ; 'eur' : les euros payés (un achat
+// sans prix n'entre pas dans les euros, il est COMPTÉ à part : `sansPrix`). Au plus 5 parts (la marque non renseignée comprise),
+// puis « Autres » ; triées par taille, « Autres » en dernier. null : pas su (avant la publication) ; total 0 : rien acheté.
+export const MARQUE_INCONNUE = '∅';
+export const MARQUE_AUTRES = '…';
+export function partsMarques(pub, de, a, mesure = 'n', max = 5) {
+  if (!pub || !Array.isArray(pub.L)) return null;
+  const depuis = Number(pub.depuis);
+  if (Number.isFinite(depuis) && de < depuis) return null;
+  const X = achatsComptes(pub, de, a); if (!X) return null;
+  return repartirMarques(X.comptes.map((l) => ({ marque: l.marqueLue ? l.marque : '', cent: l.cent })), mesure, max);
+}
+// (16 déc., revue) Les VENTES de la fenêtre : les lignes de Statistiques (`lignesReleve`, src/aujourdhui/lectures.js — le relevé de
+// Ventes, ventes FINALISÉES, lots éclatés, la marque LUE de l'annonce reliée par SA transaction, jamais le titre). LA MÊME source,
+// la même fenêtre et la même clé de marque que le détail par marque dessous (src/achats/detailMarques.js) : l'anneau et le tableau
+// ne peuvent pas se contredire. Un prix pas lu (`eur` null) compte en nombre, jamais en euros (`sansPrix`). null : relevé pas lu.
+export function partsMarquesReleve(lignes, de, a, mesure = 'n', max = 5) {
+  if (!Array.isArray(lignes)) return null;
+  const rows = lignes.filter((l) => l && Number.isFinite(l.ts) && l.ts >= de && l.ts < a)
+    .map((l) => ({ marque: String(l.marqueLue || '').trim(), cent: l.eur != null && Number.isFinite(Number(l.eur)) ? Math.round(Number(l.eur) * 100) : null }));
+  return repartirMarques(rows, mesure, max);
+}
+// LA CLÉ D'UNE MARQUE (une pour l'anneau et le tableau) : sans casse ni espaces (« New Balance » = « newbalance »).
+export const cleMarqueStats = (s) => String(s == null ? '' : s).replace(/\s+/g, '').toLocaleLowerCase('fr');
+// LA répartition (achats comme ventes) : rows = [{ marque ('' = non renseignée), cent | null }].
+export function repartirMarques(rows, mesure = 'n', max = 5) {
+  const G = new Map(); let sansPrix = 0;
+  for (const l of rows) {
+    const k = l.marque && cleMarqueStats(l.marque) ? cleMarqueStats(l.marque) : MARQUE_INCONNUE;
+    const v = mesure === 'eur' ? (l.cent == null ? null : l.cent) : 1;
+    if (v == null) { sansPrix++; continue; }
+    const g = G.get(k) || { k, nom: k === MARQUE_INCONNUE ? '' : l.marque, v: 0, n: 0 };
+    g.v += v; g.n += 1; G.set(k, g);
+  }
+  const tous = [...G.values()].sort((x, y) => y.v - x.v || y.n - x.n || String(x.nom).localeCompare(String(y.nom), 'fr'));
+  const inconnue = tous.find((g) => g.k === MARQUE_INCONNUE) || null;
+  const marques = tous.filter((g) => g.k !== MARQUE_INCONNUE);
+  const garde = marques.slice(0, Math.max(0, max - (inconnue ? 1 : 0)));
+  const reste = marques.slice(garde.length);
+  const parts = [...garde, ...(inconnue ? [inconnue] : [])].sort((x, y) => y.v - x.v || y.n - x.n);
+  if (reste.length) parts.push({ k: MARQUE_AUTRES, nom: '', v: reste.reduce((t, g) => t + g.v, 0), n: reste.reduce((t, g) => t + g.n, 0), nMarques: reste.length });
+  const total = parts.reduce((t, g) => t + g.v, 0);
+  // Chaque pourcentage s'arrondit SEUL (revue du 16 déc.) : le même nombre dit toujours le même % (3 et 3 ⇒ 33 et 33, jamais 34
+  // et 33) ; la somme peut dire 99 ou 101, jamais deux % différents pour la même part.
+  const ent = parts.map((g) => (total ? Math.round((g.v * 100) / total) : 0));
+  return { mesure, total: mesure === 'eur' ? total / 100 : total, sansPrix, parts: parts.map((g, i) => ({ ...g, v: mesure === 'eur' ? g.v / 100 : g.v, pct: ent[i] })) };
+}

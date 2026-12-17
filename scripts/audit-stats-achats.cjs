@@ -134,9 +134,9 @@ async function main() {
   const journee = lire('src/natif/ecrans/Aujourdhui.jsx'), section = lire('src/natif/ecrans/AchatsJournee.jsx'), place = lire('src/natif/ecrans/AchatsJourneePlace.jsx');
   const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   // ── J : dans Ma journée, et nulle part ailleurs ──
-  dit(/lazySur\(\(\) => import\('\.\/AchatsJournee\.jsx'\)/.test(journee) && /<React\.Suspense fallback=\{<PlaceAchats\/>\}><AchatsJournee\/><\/React\.Suspense>/.test(sansCom(journee)), 'J Ma journée monte la section « Achats », sa place tenue pendant le chargement');
+  dit(/lazySur\(\(\) => import\('\.\/AchatsJournee\.jsx'\)/.test(journee) && /<React\.Suspense fallback=\{<PlaceAchats\/>\}><AchatsJournee ind=\{indA\}/.test(sansCom(journee)) && /<React\.Suspense fallback=\{<PlaceAchats cote\/>\}><AchatsJournee ind=\{indA\}[^>]*\bcote\/>/.test(sansCom(journee)), 'J Ma journée monte la section « Achats » (téléphone et ordinateur), sa place tenue pendant le chargement');
   dit(/CLE_PERIODE_JOURNEE = 'vrm_v4_ind_periode'/.test(place) && /\[data-v4-ind-p\]/.test(section) && /detail: \{ periode \}/.test(section), 'J la section suit LA période de Ma journée (Jour · Semaine · Mois) et l’ouvre dans le détail');
-  dit(/<DuoCases/.test(section) && /<Lab>/.test(section) && !/<Segmente|BoutonBlanc|n-v4-plein|sb-btn-plein/.test(sansCom(section)), 'J le langage de la page : titre de groupe et tuiles, aucun bouton plein, aucun sélecteur à elle');
+  dit(/n-v4-ind-bloc/.test(section) && /n-v4-ind-batons/.test(section) && /<Lab>/.test(section) && !/<Segmente|BoutonBlanc|n-v4-plein|sb-btn-plein/.test(sansCom(section)), 'J la forme des indicateurs du haut : leurs cases et leurs bâtons, aucun bouton plein, aucun sélecteur à elle');
   dit(/window\.addEventListener\(EVT_OUVRIR_STATS_ACHATS/.test(app) && /<StatsAchatsFeuille [\s\S]{0,400}?periode=\{statsAchatsOuverte\}/.test(app), 'J le détail est la feuille montée par l’app, sur la période demandée');
   const ecranSans = sansCom(ecran);
   const entrees = ['src/App.jsx', 'src/natif/ecrans/ArgentV4.jsx', 'src/ecrans/Stats.jsx', 'src/natif/ecrans/StatsAchats.jsx'].filter((f) => /data-sa-ouvrir(-coef)?['"=]/.test(sansCom(lire(f))));
@@ -160,7 +160,7 @@ function prouver() {
     // (15 déc. soir) Ma journée et la feuille à part
     ['src/achats/statsAchats.js', 'c.getTime() < finCases;', 'c.getTime() < fin.getTime();'],
     ['src/achats/statsAchats.js', "if (p === 'semaine') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));", ''],
-    ['src/natif/ecrans/Aujourdhui.jsx', '<React.Suspense fallback={<PlaceAchats/>}><AchatsJournee/></React.Suspense>', 'null'],
+    ['src/natif/ecrans/Aujourdhui.jsx', '<AchatsJournee ind={indA} series={seriesBatons({ ind: indA, courbe, enLecture: encA })} onNav={onNav}/>', 'null'],
     ['src/natif/ecrans/Aujourdhui.jsx', '<React.Suspense fallback={<PlaceAchats/>}>', '<React.Suspense fallback={null}>'],
     ['src/natif/ecrans/AchatsJournee.jsx', "e.target.closest('[data-v4-ind-p]')", 'null'],
     ['src/natif/ecrans/ArgentV4.jsx', "<LigneListe titre={tr('stats.boostRentable')}", "<LigneListe titre={tr('sa.titre')} attrs={{ 'data-sa-ouvrir': 'argent' }}/><LigneListe titre={tr('stats.boostRentable')}"],

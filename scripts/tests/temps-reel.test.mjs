@@ -122,6 +122,40 @@ test('la fenêtre est bornée (jamais toute la base)', async () => {
   assert.ok(Date.parse(m.bornes[0]) >= h.t - 10 * 60000 - 1);
 });
 
+// (11 déc., Julien : « j'ai reçu un bordereau par mail … ça ne se met pas à jour, je peux pas l'imprimer sur VRM »)
+// MESURÉ sur sa base : `email_bord_25090145006` écrit à 16:20 UTC (PDF, même n° de transaction que la vente lue), mais
+// l'écran Ventes restait sur « vers le 15 déc. » sans bordereau. La sonde ne lisait que les 10 DERNIÈRES MINUTES : l'app
+// de l'iPhone cachée plus longtemps (Vinted, une autre app), la sonde du retour ne voyait plus le bordereau, et aucun
+// écran ne le relisait. La sonde reprend désormais à la dernière lecture RÉUSSIE (moins une marge), 24 h au plus.
+test('retour après une longue absence : ce qui a été écrit PENDANT est signalé (pas seulement les 10 dernières minutes)', async () => {
+  const h = horloge(); const t0 = h.t;
+  const m = monter(h, [ligne('email_bord_1', t0 - 3600000)]);
+  await m.v.sonder();                       // 1re lecture : la base de l'écran
+  assert.equal(m.recus.length, 0);
+  h.avancer(30 * 60000);                    // 30 min en arrière-plan (aucune sonde)
+  m.srv.rows.push(ligne('email_bord_25090145006', h.t - 25 * 60000));   // arrivé 5 min après le départ
+  await m.v.sonder();                       // retour au premier plan
+  assert.equal(m.recus.length, 1, 'le bordereau arrivé pendant l’absence est signalé');
+  assert.deepEqual(m.recus[0].ids, ['email_bord_25090145006']);
+  assert.deepEqual(m.recus[0].quoi, [{ quoi: 'bordereaux', uid: null }]);
+  // La borne part de la dernière lecture réussie (moins la marge), pas de « maintenant − 10 min ».
+  assert.ok(Date.parse(m.bornes[1]) <= t0, 'borne = dernière lecture réussie − marge');
+});
+test('rattrapage : une lecture ratée ne déplace pas la reprise ; jamais plus de 24 h en arrière', async () => {
+  const h = horloge(); const t0 = h.t;
+  const m = monter(h, []);
+  await m.v.sonder();
+  h.avancer(20 * 60000);
+  m.srv.panne = true; await m.v.sonder();   // ratée : la reprise reste à t0
+  m.srv.panne = false;
+  m.srv.rows.push(ligne('harvest_42_orders_sold', t0 + 5 * 60000, 2));
+  h.avancer(60000); await m.v.sonder();
+  assert.equal(m.recus.length, 1, 'écrit pendant la panne, vu après');
+  assert.ok(Date.parse(m.bornes[2]) <= t0);
+  h.avancer(3 * 86400000); await m.v.sonder();   // trois jours cachée
+  assert.ok(Date.parse(m.bornes[3]) >= h.t - 24 * 3600000 - 1, 'jamais plus de 24 h');
+});
+
 test('arreter() : plus rien ne part', async () => {
   const h = horloge(); const m = monter(h, []);
   await m.v.sonder(); m.v.arreter();
