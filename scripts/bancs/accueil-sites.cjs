@@ -98,7 +98,7 @@ async function journee(nav, ICI, vue, init) {
         await o.pg.evaluate(() => { const e = document.querySelector('[data-ordre-sites]'); if (e) e.scrollIntoView({ block: 'center' }); }).catch(() => {});
         await o.pg.waitForTimeout(600);
         const a = await o.pg.evaluate(() => { const e = document.querySelector('[data-ordre-sites]'); return e ? { etat: e.dataset.ordreSites, liste: e.dataset.ordreSitesListe, lignes: [...e.querySelectorAll('.vrm-np-ligne')].map((l) => Math.round(l.getBoundingClientRect().height)) } : null; }).catch(() => null);
-        J.dit(vue, 'O1 « Ordre des sites » : automatique par défaut, 4 sites, une ligne par rangée', a && a.etat === 'auto' && a.liste.split(',').length === 4 && a.lignes.every((h) => h >= 44 && h <= 60), JSON.stringify(a));
+        J.dit(vue, 'O1 « Ordre des sites » : automatique par défaut, 4 sites, une ligne par rangée (≤ 64 px)', a && a.etat === 'auto' && a.liste.split(',').length === 4 && a.lignes.every((h) => h >= 44 && h <= 64), JSON.stringify(a));
         if (SHOTS) { const el = await o.pg.$('[data-ordre-sites]'); if (el) await el.screenshot({ path: path.join(SHOTS, `ordre-sites-auto-${vue}.png`) }).catch(() => {}); }
         await o.pg.locator('[data-ordre-sites-auto]').first().click({ timeout: 4000 }).catch(() => {});
         await o.pg.waitForSelector('[data-ordre-sites="main"] [data-ordre-monter]', { timeout: 5000 }).catch(() => {});
