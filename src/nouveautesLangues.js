@@ -228,6 +228,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’offerta dice perché è grigia', 'Una riga sulla scheda; filtri «Tutte · Non lette».'],
     de: ['Das Angebot sagt, warum es grau ist', 'Eine Zeile auf der Karte; Filter „Alle · Ungelesen“.'],
   },
+  'vestiaire-expediee': {
+    en: ['Vestiaire: shipped sale now marked sent', 'Chronopost tracking, label or Vestiaire e-mail: the sale turns sent.'],
+    es: ['Vestiaire: venta enviada, por fin marcada', 'Seguimiento Chronopost, etiqueta o e-mail de Vestiaire: la venta pasa a enviada.'],
+    it: ['Vestiaire: vendita spedita, finalmente inviata', 'Tracciamento Chronopost, etichetta o e-mail di Vestiaire: la vendita risulta inviata.'],
+    de: ['Vestiaire: versandter Verkauf endlich verschickt', 'Chronopost-Sendung, Etikett oder Vestiaire-E-Mail: der Verkauf gilt als verschickt.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
