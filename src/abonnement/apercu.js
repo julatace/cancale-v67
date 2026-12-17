@@ -34,7 +34,7 @@ const signature = (el) => el.tagName + '|' + (typeof el.className === 'string'
 // `data-v2-bloc="liste"`) est une liste dès UNE ligne : sinon une liste de 1 à 3 lignes passait pour
 // du texte et était floutée en entier — plus aucun extrait (§3 « Sans abonnement »). Le seuil de 4
 // ne vaut que pour la reconnaissance par la forme.
-const CONTENEUR_LISTE = 'ul,ol,[role="list"],.n-groupe-carte,[data-v2-bloc="liste"]';
+const CONTENEUR_LISTE = 'ul,ol,tbody,[role="list"],[role="rowgroup"],.n-groupe-carte,[data-v2-bloc="liste"]';
 const estConteneurListe = (el) => { try { return !!(el.matches && el.matches(CONTENEUR_LISTE)); } catch (_) { return false; } };
 export function lignesDeListe(el) {
   const enfants = Array.from(el.children || []);
@@ -48,7 +48,9 @@ export function lignesDeListe(el) {
   const lignes = enfants.filter((c) => signature(c) === meilleure);
   // Une « ligne » qui porte elle-même une liste (la carte d'un Groupe qui enveloppe une ListeGroupee) n'est
   // pas une ligne : la rendre nette rendrait nette toute la liste qu'elle contient. On descend plutôt.
-  if (k < 4 && lignes.some((c) => { try { return c.matches(CONTENEUR_LISTE) || !!c.querySelector(CONTENEUR_LISTE); } catch (_) { return false; } })) return null;
+  // Seule une liste de PLUS de 3 lignes compte (une cellule qui porte 2 pastilles ne fait pas d'une rangée une enveloppe).
+  const enveloppe = (c) => { try { return [c, ...c.querySelectorAll(CONTENEUR_LISTE)].some((x) => x.matches(CONTENEUR_LISTE) && x.children.length > APERCU_LIGNES); } catch (_) { return false; } };
+  if (k < 4 && lignes.some(enveloppe)) return null;
   // Une rangée de COMMANDES (filtres, onglets, pastilles) n'est pas une liste
   // de données : elle reste telle quelle (ses gestes sont arrêtés de toute façon).
   if (lignes.every((c) => (CONTROLES.has(c.tagName) || /^(tab|option|radio|button)$/.test(c.getAttribute('role') || '')) && (c.textContent || '').trim().length <= 24)) return null;
@@ -77,6 +79,7 @@ export function effacerApercu(racine) {
     e.removeAttribute('data-apercu-floute'); e.removeAttribute('aria-hidden'); e.removeAttribute('inert');
     try { e.inert = false; } catch (_) {}
   });
+  racine.querySelectorAll('[data-apercu-liste]').forEach((e) => e.removeAttribute('data-apercu-liste'));
   racine.removeAttribute('data-apercu');
 }
 
@@ -89,8 +92,11 @@ export function marquerApercu(racine, style = (el) => { try { return getComputed
   const bilan = { nettes: 0, floutees: 0 };
   const visiter = (el, net) => {
     if (!el || el.nodeType !== 1 || el.hasAttribute('data-apercu-garde')) return;
-    const lignes = lignesDeListe(el);
+    // (17 déc., etats-erreur) Les cellules d'une RANGÉE de tableau (8 <td> de même forme) ne sont pas une liste : avant, une
+    // rangée nette gardait 3 cellules lisibles et floutait le prix, la date… Une vraie sous-liste reste coupée à 3 lignes.
+    const lignes = (el.tagName === 'TR' || el.getAttribute('role') === 'row') ? null : lignesDeListe(el);
     if (lignes) {
+      el.setAttribute('data-apercu-liste', String(lignes.length));   // (17 déc.) une liste reconnue : le banc juge son extrait
       lignes.forEach((r, i) => { if (i < APERCU_LIGNES) { bilan.nettes++; visiter(r, true); } else { bilan.floutees++; flouter(r); } });
       for (const c of el.children) if (!lignes.includes(c)) visiter(c, net);
       return;

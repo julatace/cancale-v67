@@ -202,12 +202,20 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       extrait.sort((x, y) => (y.innerText || '').length - (x.innerText || '').length);
       const echantillon = fl.map((e) => (e.innerText || '').trim()).find((t) => t.length > 6) || '';
       const nettes = extrait[0] ? [0, 1, 2].map((i) => (extrait[0].children[i].innerText || '').trim().slice(0, 40)) : [];
+      // (17 déc., etats-erreur — audit F1) Une liste COURTE (1 à 3 lignes, un conteneur de liste déclaré) : toutes ses lignes
+      // nettes — c'est tout l'extrait. Avant : floutée en entier (« En cours · 3 », les 3 ventes floutées). On compte, sur le
+      // rendu, les listes déclarées dont les lignes visibles sont TOUTES floutées alors qu'elles sont 3 ou moins.
+      const floutee = (e) => e.hasAttribute('data-apercu-floute') || !!(e.parentElement && e.parentElement.closest('[data-apercu-floute]'));
+      const courtes = [...r.querySelectorAll('ul, ol, tbody, [role="list"], .n-groupe-carte')].filter((e) => e.children.length >= 1 && e.children.length <= 3 && (e.innerText || '').trim().length > 0 && !e.querySelector('ul, ol, [role="list"]'));
+      const nette = (c) => !floutee(c) && !c.querySelector('[data-apercu-floute]');   // la ligne ET tout son contenu lisibles
+      const courtesFloutees = courtes.filter((e) => [...e.children].every((c) => !nette(c))).map((e) => (e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 50));
+      const courtesNettes = courtes.filter((e) => [...e.children].every(nette)).length;
       const s = fl[0] ? getComputedStyle(fl[0]) : null;
       document.getSelection().removeAllRanges();
       const plage = document.createRange(); plage.selectNodeContents(r); document.getSelection().addRange(plage);
       const choisi = document.getSelection().toString(); document.getSelection().removeAllRanges();
       return {
-        apercu: r.hasAttribute('data-apercu'), floutes: fl.length, listes: listes.length, extraits: extrait.length, nettes,
+        apercu: r.hasAttribute('data-apercu'), floutes: fl.length, listes: listes.length, extraits: extrait.length, nettes, courtes: courtes.length, courtesNettes, courtesFloutees,
         inertes: fl.every((e) => e.hasAttribute('inert') && e.getAttribute('aria-hidden') === 'true'),
         flou: s ? s.filter : '', selection: s ? (s.userSelect || s.webkitUserSelect) : '',
         echantillon: echantillon.slice(0, 30), copiable: !!echantillon && choisi.includes(echantillon.slice(0, 12)),
@@ -225,7 +233,10 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         const nom = `${tab} ${largeur}${sombre ? ' sombre' : ''}`;
         dit(a && !a.porte && a.coque && a.apercu && erreurs.length === 0, `${nom} : l’app s’ouvre en APERÇU (pas la porte), sur des données lues`, JSON.stringify(a && { porte: a.porte, coque: a.coque, apercu: a.apercu, lectures: rest.lectures }) + ' ' + erreurs.join('|'));
         // Une liste de 4 lignes ou plus (Ventes, Annonces, Ma journée dans l'exemple) : l'extrait.
-        if (tab !== 'achats') dit(a && a.extraits >= 1 && a.nettes.every((t) => t.length > 0), '  un EXTRAIT net : les 3 premières lignes d’une liste, la 4e floutée', JSON.stringify(a && { listes: a.listes, extraits: a.extraits, nettes: a.nettes }));
+        // (17 déc., audit F1) L'extrait : une liste longue ⇒ ses 3 premières lignes nettes, la 4e floutée ; une liste courte (1 à 3
+        // lignes) ⇒ toutes nettes. Il faut AU MOINS un extrait de l'une ou l'autre forme (Ventes de l'exemple : « En cours · 3 »).
+        if (tab !== 'achats') dit(a && ((a.extraits >= 1 && a.nettes.every((t) => t.length > 0)) || a.courtesNettes >= 1), '  un EXTRAIT net : les 3 premières lignes d’une liste (toutes, si elle en a 3 ou moins)', JSON.stringify(a && { listes: a.listes, extraits: a.extraits, nettes: a.nettes, courtesNettes: a.courtesNettes }));
+        dit(a && a.courtesFloutees.length === 0, '  aucune liste de 1 à 3 lignes floutée en entier (§3 : les 3 premières lignes restent lisibles)', JSON.stringify(a && { courtes: a.courtes, floutees: a.courtesFloutees.slice(0, 3) }));
         dit(a && a.floutes > 0 && a.inertes && /blur/.test(a.flou) && a.selection === 'none', '  le reste flouté fort, `inert` + `aria-hidden`, non sélectionnable', JSON.stringify(a && { n: a.floutes, inertes: a.inertes, flou: a.flou, sel: a.selection }));
         const copie = await pg.evaluate((tab) => { const f = document.querySelector('[data-attente-ecran="' + tab + '"] [data-apercu-floute]'); if (!f) return null; const ev = new Event('copy', { bubbles: true, cancelable: true }); f.dispatchEvent(ev); return ev.defaultPrevented; }, tab);
         dit(copie === true, '  copier dans l’écran est refusé', String(copie));
