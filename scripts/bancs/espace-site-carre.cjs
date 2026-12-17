@@ -16,7 +16,7 @@
 //   K9 chaque « — » dit sa raison sous « Pourquoi ? » (et rien quand tout est lu) ; K10 Favoris = le cœur du menu.
 //   (17 déc. soir, Ma journée pour modèle) K11 chiffre lu ≥ 40 px (≥ 30 réduit, six chiffres) gras et net, libellé et unité plus petits en gris clair ≥ 4,5:1 ;
 //   K12 la même tuile d'icône de 28 px ; K13 une case à geste au plus (plus claire, chiffre plus gras), K13b aucun contour ; K14 la ligne utile seulement quand elle est sue ;
-//   K15 la phrase du compte (« compte_essai · lu à 13:27 »).
+//   K15 la phrase du compte (« compte_essai · lu à 13:27 ») ; K16 la bande « Dernières ventes » de ce site (cachée sans vente sue).
 //  Scénarios : lu · grand (six chiffres) · passu (publications vieilles) · vide (aucun compte) · arrive (publication posée
 //  page ouverte) · lbc (l'espace Leboncoin).
 //  `BANC_DIST`, `LARGEURS=390,1512`, `THEMES=clair,sombre`, `SHOTS=<dossier>`, `SCENARIOS=…`.
@@ -51,7 +51,9 @@ const ORDRE = { vinted: ['ventes', 'messages', 'achats', 'annonces', 'favoris', 
 
 const pubs = (o) => {
   const at = Date.now() - (o.vieux ? 14 * 3600e3 : 600e3);
-  return { vrm_favoris_nouveaux: { n: o.f, at }, vrm_republier_proposees: { n: o.p, at }, vrm_colis_aposter: { total: o.v + o.l, enRetard: 0, vinted: o.v, ebay: null, leboncoin: o.l, vestiaire: null, at },
+  const dv = (i) => ({ cle: 'Vinted:' + (6100 + i), site: 'vinted', ts: Date.now() - (i + 1) * 3600e3, prix: (40 + i * 5) + ',00 €', photo: '', num: i === 0 ? '12' : '', marque: 'Nike', titre: 'Vente ' + i });
+  return { vrm_dernieres_ventes: { parSite: { vinted: [0, 1, 2].map(dv), leboncoin: [], vestiaire: [] }, at },
+    vrm_favoris_nouveaux: { n: o.f, at }, vrm_republier_proposees: { n: o.p, at }, vrm_colis_aposter: { total: o.v + o.l, enRetard: 0, vinted: o.v, ebay: null, leboncoin: o.l, vestiaire: null, at },
     vrm_colis_retirer: { total: o.r, prets: o.r, sansCode: 0, aVerifier: 0, urgents: 0, enVerification: 0, colis: [], verif: [], vus: [], vusTx: [], finis: [], at } };
 };
 // Ce que l'extension a lu sur vinted.fr (les lignes `harvest_*` que la coque relit pour « en ligne » et les non lues, à la FORME
@@ -72,11 +74,11 @@ const moisson = (ventesDuJour = 0) => {
   ];
 };
 const SC = {
-  lu: { site: 'vinted', ventesJour: 3, info: { ventes: '3' }, action: 'ventes', compte: 'compte_essai · ', local: pubs({ v: 18, l: 2, r: 3, f: 4, p: 5 }), attendu: { ventes: '18', achats: '3', messages: '3', annonces: '12', favoris: '4', republier: '5' } },
-  grand: { site: 'vinted', local: pubs({ v: 123456, l: 2, r: 987654, f: 12345, p: 99999 }), attendu: { ventes: '123456', achats: '987654', favoris: '12345', republier: '99999' } },
+  lu: { site: 'vinted', dernieres: 3, ventesJour: 3, info: { ventes: '3' }, action: 'ventes', compte: 'compte_essai · ', local: pubs({ v: 18, l: 2, r: 3, f: 4, p: 5 }), attendu: { ventes: '18', achats: '3', messages: '3', annonces: '12', favoris: '4', republier: '5' } },
+  grand: { site: 'vinted', dernieres: 3, local: pubs({ v: 123456, l: 2, r: 987654, f: 12345, p: 99999 }), attendu: { ventes: '123456', achats: '987654', favoris: '12345', republier: '99999' } },
   passu: { site: 'vinted', local: pubs({ v: 18, l: 2, r: 3, f: 4, p: 5, vieux: true }), attendu: { ventes: '', achats: '' }, etats: { ventes: 'passu', achats: 'passu', favoris: 'passu', republier: 'passu' } },
   vide: { site: 'vinted', comptes: [], local: {}, attendu: {}, etats: { ventes: 'passu', achats: 'passu', messages: 'passu', annonces: 'passu', favoris: 'passu', republier: 'passu' } },
-  arrive: { site: 'vinted', local: {}, plusTard: pubs({ v: 7, l: 1, r: 2, f: 1, p: 0 }), attendu: { ventes: '7', achats: '2', favoris: '1', republier: '0' } },
+  arrive: { site: 'vinted', dernieres: 3, local: {}, plusTard: pubs({ v: 7, l: 1, r: 2, f: 1, p: 0 }), attendu: { ventes: '7', achats: '2', favoris: '1', republier: '0' } },
   lbc: { site: 'leboncoin', local: pubs({ v: 18, l: 2, r: 3, f: 4, p: 5 }), attendu: { ventes: '2' }, etats: { messages: 'passu' } },
 };
 
@@ -112,6 +114,8 @@ const sonde = (pg) => pg.evaluate(() => {
         const fond = getComputedStyle(b).backgroundColor, sn = getComputedStyle(n), sl = getComputedStyle(b.querySelector('.vrm-esc-libelle')), su = getComputedStyle(b.querySelector('.vrm-esc-unite'));
         const sb = getComputedStyle(b); return { long: n.classList.contains('vrm-esc-n-long'), contour: (sb.boxShadow !== 'none' ? sb.boxShadow : '') + (parseFloat(sb.borderTopWidth) || parseFloat(sb.borderLeftWidth) ? ' bord' : '') + (sb.outlineStyle !== 'none' && parseFloat(sb.outlineWidth) ? ' trait' : ''), fond, nT: parseFloat(sn.fontSize), nP: +sn.fontWeight, nR: ratio(sn.color, fond), lT: parseFloat(sl.fontSize), lR: ratio(sl.color, fond), uT: parseFloat(su.fontSize), uR: ratio(su.color, fond) }; })() }; });
   const lc = g.querySelector('[data-esc-compte]');
+  const dv = g.querySelector('[data-esc-dernieres]'); const dvPrix = dv ? [...dv.querySelectorAll('.n-v4-photos-pied > span')].map((x) => x.textContent).filter(Boolean) : [];
+  const dvCases = dv ? [...dv.querySelectorAll('[data-esc-vente]')].map((b) => { const z = b.getBoundingClientRect(); return { w: Math.round(z.width), h: Math.round(z.height), vide: !b.textContent.trim() && !b.querySelector('img') }; }) : [];
   const E = window.__esc || {};
   const cls = (E.shifts || []).filter((x) => !x.input && x.dans && E.vu != null && x.t >= E.vu - 1).reduce((a, x) => a + x.v, 0);
   const pq = g.querySelector('[data-esc-pourquoi]');
@@ -119,7 +123,7 @@ const sonde = (pg) => pg.evaluate(() => {
   const gz = (g.querySelector('.vrm-esc-grille') || g).getBoundingClientRect();
   const au = hs.map((h) => h.getBoundingClientRect()).filter((z) => z.bottom <= gz.top + 1).sort((p, q) => q.bottom - p.bottom)[0];
   const titreEcart = au ? Math.round(gz.top - au.bottom) : null;
-  return { compte: lc ? { etat: lc.getAttribute('data-esc-compte'), texte: lc.textContent } : null, titreEcart, pourquoi: pq ? pq.getAttribute('data-esc-pourquoi') : null, pourquoiTexte: pq ? [...pq.querySelectorAll('p')].map((p) => p.textContent) : [], cases, bouge: E.bouge, quoi: E.quoi, images: E.images, cls: +cls.toFixed(4), titre: (g.querySelector('h1,h2') || {}).textContent || '', titreVu: [...document.querySelectorAll('.vrm-main h1, .vrm-main h2')].some((h) => { const z = h.getBoundingClientRect(); const st = getComputedStyle(h); return z.width > 0 && z.height > 0 && st.visibility !== 'hidden' && +st.opacity > 0 && /\S/.test(h.textContent) && z.top < (g.querySelector('.vrm-esc-grille') || g).getBoundingClientRect().top; }) };
+  return { dernieres: dv ? { n: dv.getAttribute('data-esc-dernieres'), prix: dvPrix, cases: dvCases } : null, compte: lc ? { etat: lc.getAttribute('data-esc-compte'), texte: lc.textContent } : null, titreEcart, pourquoi: pq ? pq.getAttribute('data-esc-pourquoi') : null, pourquoiTexte: pq ? [...pq.querySelectorAll('p')].map((p) => p.textContent) : [], cases, bouge: E.bouge, quoi: E.quoi, images: E.images, cls: +cls.toFixed(4), titre: (g.querySelector('h1,h2') || {}).textContent || '', titreVu: [...document.querySelectorAll('.vrm-main h1, .vrm-main h2')].some((h) => { const z = h.getBoundingClientRect(); const st = getComputedStyle(h); return z.width > 0 && z.height > 0 && st.visibility !== 'hidden' && +st.opacity > 0 && /\S/.test(h.textContent) && z.top < (g.querySelector('.vrm-esc-grille') || g).getBoundingClientRect().top; }) };
 });
 
 async function scenario(nav, nom, W, th) {
@@ -143,11 +147,11 @@ async function scenario(nav, nom, W, th) {
   const C = x.cases;
   dit(JSON.stringify(C.map((c) => c.cle)) === JSON.stringify(ORDRE[s.site]), `${T} K1 l'ordre de l'usage du jour`, C.map((c) => c.cle));
   const hs = new Set(C.map((c) => c.h)), ws = new Set(C.map((c) => c.w)), cols = new Set(C.map((c) => c.l)).size;
-  const [wMin, wMax] = W < 700 ? [150, 190] : [170, 220];
-  dit(hs.size === 1 && ws.size === 1 && Math.abs(C[0].w - C[0].h) <= 1 && C[0].w >= wMin && C[0].w <= wMax, `${T} K2 cases carrées, de même taille (${[...ws]}×${[...hs]})`, { hs: [...hs], ws: [...ws] });
+  const forme = W < 700 ? Math.abs(C[0].w - C[0].h) <= 1 && C[0].w >= 150 && C[0].w <= 190 : C[0].h >= 170 && C[0].h <= 190 && C[0].w >= 240 && C[0].w <= 320;
+  dit(hs.size === 1 && ws.size === 1 && forme, `${T} K2 cases de même taille, ${W < 700 ? 'carrées' : 'grandes (~180 px de haut, 960 px au plus)'} (${[...ws]}×${[...hs]})`, { hs: [...hs], ws: [...ws] });
   const rangs = new Set(C.map((c) => c.t)).size;
   if (W < 700) dit(cols === 2, `${T} K2b 2 colonnes`, cols);
-  else dit(rangs === 1 && cols === C.length, `${T} K2b une rangée de ${C.length} cases qui remplit la colonne`, { cols, rangs });
+  else dit(cols === Math.min(3, C.length) && rangs === Math.ceil(C.length / 3), `${T} K2b 3 colonnes × ${Math.ceil(C.length / 3)} rangée(s) à l'ordinateur`, { cols, rangs });
   dit(x.bouge === 0 && x.cls === 0 && x.images > 10, `${T} K3 rien ne bouge de la première image à « prêt » (${x.images} images, CLS ${x.cls})`, { bouge: x.bouge, quoi: x.quoi, cls: x.cls });
   const malLus = att.filter((k) => { const c = C.find((y) => y.cle === k); return !c || c.n !== s.attendu[k]; });
   dit(!malLus.length, `${T} K4 nombres des propriétaires ${JSON.stringify(s.attendu)}`, C.map((c) => c.cle + '=' + c.etat + ':' + c.texte));
@@ -176,6 +180,9 @@ async function scenario(nav, nom, W, th) {
   const infos = Object.fromEntries(C.filter((c) => c.info).map((c) => [c.cle, c.info]));
   dit(JSON.stringify(infos) === JSON.stringify(s.info || {}), `${T} K14 la petite ligne utile, seulement quand elle est sue ${JSON.stringify(s.info || {})}`, infos);
   if (s.site === 'vinted') dit(!!x.compte && (s.compte ? x.compte.etat === 'un' && x.compte.texte.startsWith(s.compte) && /\d\d:\d\d$/.test(x.compte.texte) : x.compte.etat !== 'lecture'), `${T} K15 la phrase du compte « ${x.compte && x.compte.texte} »`, x.compte);
+  const nDv = s.dernieres || 0;
+  dit(nDv ? !!x.dernieres && x.dernieres.n === String(nDv) && x.dernieres.prix.length === nDv && x.dernieres.cases.every((c) => c.w > 40 && Math.abs(c.w - c.h) <= 1 && !c.vide) : !x.dernieres,
+    `${T} K16 « Dernières ventes » de ce site ${nDv ? '(' + nDv + ', le prix sous chacune, aucune vignette vide)' : 'absente (aucune vente sue)'}`, x.dernieres);
   const ariaN = C.filter((c) => c.etat === 'lu').every((c) => c.aria.replace(/\s/g, '').includes(c.n));
   dit(ariaN, `${T} K6b le nombre est dit au lecteur d'écran`, C.map((c) => c.aria));
   await capture(o.pg, `esc-${nom}-${W}-${th}`);

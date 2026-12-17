@@ -25,7 +25,9 @@ import { Page, Pourquoi } from '../natif/index.js';
 import { IconeV3 } from '../natif/v3.jsx';
 import { load, onCloudReady, lireCapturesDetail } from '../App.jsx';
 import { abonnerNombresAnnonces, lireNombresAnnonces } from '../plateformes/nombresAnnonces.js';
-import { nombresEspace, chiffreCase, clesPasSu, infosEspace, caseAction, phraseCompte } from './espaceNombres.js';
+import { nombresEspace, chiffreCase, clesPasSu, infosEspace, caseAction, phraseCompte, dernieresDuSite } from './espaceNombres.js';
+import { Lab, PhotosQuatre, VignetteVenteV4 } from '../natif/v4.jsx';
+import { CaseInventaire } from '../natif/Jeu.jsx';
 import './espace-site.css';
 
 // Les rubriques de chaque site, DANS L'ORDRE DE L'USAGE DU JOUR : [clé, icône v3, où mener]. `section` : la tâche filtrée sur
@@ -43,13 +45,13 @@ function usePublications() {
   const [, maj] = React.useReducer((n) => n + 1, 0);
   const [pret, poserPret] = React.useState(false);
   React.useEffect(() => {
-    const f = (e) => { if (e && e.type === 'vrm:save' && !(e.detail && (/^vrm_(colis_aposter|colis_retirer|favoris_nouveaux|republier_proposees)$/.test(e.detail.k)))) return; maj(); };
+    const f = (e) => { if (e && e.type === 'vrm:save' && !(e.detail && (/^vrm_(colis_aposter|colis_retirer|favoris_nouveaux|republier_proposees|dernieres_ventes)$/.test(e.detail.k)))) return; maj(); };
     window.addEventListener('vrm:colis', f); window.addEventListener('vrm:save', f);
     const stop1 = abonnerNombresAnnonces(maj);
     const stop2 = onCloudReady ? onCloudReady(() => { poserPret(true); maj(); }) : null;
     return () => { window.removeEventListener('vrm:colis', f); window.removeEventListener('vrm:save', f); stop1(); if (typeof stop2 === 'function') stop2(); };
   }, []);
-  return { aposter: load('vrm_colis_aposter', null), retirer: load('vrm_colis_retirer', null), favoris: load('vrm_favoris_nouveaux', null), republier: load('vrm_republier_proposees', null), annonces: lireNombresAnnonces(), pret };
+  return { aposter: load('vrm_colis_aposter', null), retirer: load('vrm_colis_retirer', null), favoris: load('vrm_favoris_nouveaux', null), republier: load('vrm_republier_proposees', null), dernieres: load('vrm_dernieres_ventes', null), annonces: lireNombresAnnonces(), pret };
 }
 
 // (17 déc. soir) Ma journée pour modèle : le chiffre gros et blanc, le libellé et l'unité plus petits en gris clair, UNE petite
@@ -107,6 +109,18 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
           <CaseRubrique key={cle} cle={cle} icone={icone} nombre={n[cle]} info={infos[cle]} action={action === cle} onClick={() => onAller && onAller(ou)}/>
         ))}
       </div>
+      {/* (17 déc. soir) « Dernières ventes » de CE site : la bande de Ma journée (mêmes vignettes, le prix dessous), cachée sans vente. */}
+      {(() => { const dv = dernieresDuSite(pubs.dernieres, site); return dv.length ? (
+        <div className="vrm-esc-ventes" data-esc-dernieres={String(dv.length)}>
+          <Lab>{tr('v2.dv.titre')}</Lab>
+          <PhotosQuatre pied={dv.map((l) => l.prix || '')} attrs={{ 'data-esc-ventes-photos': '' }}>
+            {dv.map((l, k) => (
+              <CaseInventaire key={l.cle} i={k} arrive={false} onClick={() => { if (l.num) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-article', { detail: l.num })); } catch (_) {} } else if (onAller) onAller({ section: 'ventes' }); }}
+                attrs={{ className: 'n-inventaire-case n-v4-ph', 'data-esc-vente': l.cle, 'aria-label': (l.titre || tr('v2.dv.vente', { site: l.site })) + (l.num ? ' · N°' + l.num : '') + (l.prix ? ' · ' + l.prix : '') }}>
+                <VignetteVenteV4 l={l}/>
+              </CaseInventaire>))}
+          </PhotosQuatre>
+        </div>) : null; })()}
       {/* « — » dit sa raison, repliée sous « Pourquoi ? » (sous les cases : rien ne bouge quand elle apparaît). */}
       {(() => { const sans = clesPasSu(l.map(([cle]) => cle), n); return sans.length ? (
         <div className="vrm-esc-pourquoi"><Pourquoi attrs={{ 'data-esc-pourquoi': sans.join(',') }}>{sans.map((cle) => <p key={cle}>{tr('esc.r.' + (cle === 'messages' && site !== 'vinted' ? 'messagesAutre' : cle))}</p>)}</Pourquoi></div>) : null; })()}

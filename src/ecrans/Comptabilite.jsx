@@ -793,6 +793,25 @@ const VueACompleter = aLaDemande(() => import('../AnnoncesACompleter.jsx'));
 // (12 déc., lot relier-simple — « relier c'est assez compliqué ») LA feuille unique « Relier » : certains, suggestions, tous ; un toucher.
 const FeuilleRelier = aLaDemande(() => import('../relier/FeuilleRelier.jsx'));
 const publierSiNeuf = (k, v) => publierSiNeufPur(k, v, { lire: load, ecrire: save });   // (22 nov.) src/publierSiNeuf.js
+// (17 déc. soir) Les dernières ventes PAR SITE (`vrm_dernieres_ventes` : { at, parSite: { vinted: [{ cle, prix, photo, num, marque, site, ts, titre }] } }),
+// lues par l'onglet d'un site (src/ecrans/EspaceSite.jsx). Publiée hors du rendu (un minuteur), et seulement si son contenu change.
+const SITES_DERNIERES = ['vinted', 'leboncoin', 'vestiaire'];
+const siteDeVente = (p) => { const s = String(p || '').toLowerCase(); return s.startsWith('vestiaire') ? 'vestiaire' : s; };
+let _dernieresVues = '';
+function publierDernieresParSite(brutes, dejaFaites, versLigne) {
+  try {
+    const faites = new Map((dejaFaites || []).map((l) => [l.cle, l]));
+    const parSite = {};
+    for (const site of SITES_DERNIERES) {
+      parSite[site] = brutes.filter((x) => siteDeVente(x.plateforme) === site).slice(0, 4).map((x) => {
+        const l = faites.get(x.cle) || versLigne(x);
+        return { cle: l.cle, site, ts: l.ts, prix: l.prix || '', photo: typeof l.photo === 'string' ? l.photo : '', num: l.num || '', marque: l.marque || '', titre: l.titre || '' };
+      });
+    }
+    const j = JSON.stringify(parSite); if (j === _dernieresVues) return; _dernieresVues = j;
+    setTimeout(() => { try { publierSiNeuf('vrm_dernieres_ventes', { parSite, at: Date.now() }); } catch (_) {} }, 0);
+  } catch (_) { /* rien écrit : l'onglet dit qu'il ne sait pas */ }
+}
 // (22 nov.) Les points relais déjà géocodés (ou tentés) dans cette page : voir l'effet de géocodage de Comptabilite.
 const GEO_TENTES = new Map();
 // (22 nov., « zéro saut ») Discret (rien pendant le chargement, jamais trois cartes d'attente au-dessus du tableau qui partent
@@ -26560,7 +26579,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // fiche, son annonce lue) — jamais par le titre. Rien de su ⇒ « détail en cours de lecture », jamais un faux.
               const parTx = new Map(); for (const o of (ventesListe || sales.items || [])) { const tx = o && (o.transaction_id != null ? o.transaction_id : o.id); if (tx != null) parTx.set(String(tx), o); }
               const annonceDe = (item) => { if (item == null) return null; const id = String(item); return (listings.items || []).find((a) => a && String(a.id) === id) || null; };
-              const lignes = (Mo.dernieresVentes(liveStats.venduLignes, 5) || []).map((x) => {
+              const versLigne = (x) => {
                 const o = x.plateforme === 'Vinted' ? parTx.get(x.tx) : null;
                 const bd = o ? bordsParTxn[x.tx] : null; const en = o ? effEntry(o) : null;
                 const txId = o && o._venteEmail ? (o._txMail || '') : x.tx;
@@ -26580,7 +26599,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 const marque = String((o && (o.brand_title || o.brand)) || (an && (an.brand_title || an.brand)) || (fiche && (fiche.brand || fiche.marque)) || '').trim();
                 return { cle: x.cle, tx: x.tx != null ? String(x.tx) : '', site: x.plateforme, ts: x.ts, prix: montant(x.eur), titre, photo, num, marque,
                   ouvrir: num ? () => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-article', { detail: num })); } catch (_) {} } : () => { if (onNav) onNav('cat_ventes'); } };
-              });
+              };
+              const lignes = (Mo.dernieresVentes(liveStats.venduLignes, 5) || []).map(versLigne);
+              // (17 déc. soir, onglet-vinted-mieux) « DERNIÈRES VENTES » EST PUBLIÉE PAR SITE pour l'onglet d'un site : les 4 plus récentes
+              // de CHAQUE site (Vinted, Leboncoin, Vestiaire), les MÊMES lignes (photo, N°, prix : `versLigne`), sans la fonction
+              // `ouvrir` ; écrite après le rendu et seulement si elle change (`publierSiNeuf`). Lecture pas finie ⇒ rien écrit.
+              publierDernieresParSite(Mo.dernieresVentes(liveStats.venduLignes, 60) || [], lignes, versLigne);
               return { etat: 'lu', lignes, pasRelues: ventesPasReluesL };
             } catch (_) { return { etat: 'passu', lignes: [] }; }
           };

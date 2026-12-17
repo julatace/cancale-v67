@@ -50,10 +50,15 @@
 :root:root body .vrm-esc-compte { margin: -4px var(--n-marge, 16px) 16px !important; min-height: 20px !important; font: 500 15px/20px var(--n-police) !important; color: var(--n-v3-gris-2) !important; }
 :root:root body .vrm-esc-compte-lien { font: inherit !important; color: inherit !important; padding: 12px 0 !important; margin: -12px 0 !important; min-height: 44px !important; }
 :root:root body .vrm-esc-pourquoi { margin: 0 var(--n-marge, 16px) 24px !important; }
+:root:root body .vrm-esc-ventes { margin: 8px var(--n-marge, 16px) 24px !important; }
+:root:root body .vrm-esc-ventes .n-v4-lab { margin: 0 0 10px !important; }
 @media (min-width: 700px) {
   /* (17 déc.) à l'ordinateur le titre est plus près du haut : 24 px d'air sous lui, comme au téléphone, avant les cases. */
-  :root:root body .vrm-esc-grille { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)) !important; gap: 16px !important; margin-top: 24px !important; }
-  :root:root body .vrm-esc-case { padding: 18px !important; }
+  /* (17 déc. soir) À l'ordinateur : 3 colonnes × 2 rangées de grandes cases (~180 px de haut), 960 px au plus — six cases fines sur
+     une rangée laissaient la page vide. Puis la bande « Dernières ventes » de ce site, à la même largeur. */
+  :root:root body .vrm-esc-grille { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 16px !important; margin-top: 24px !important; max-width: 960px !important; }
+  :root:root body .vrm-esc-case { aspect-ratio: auto !important; height: 180px !important; padding: 18px !important; }
+  :root:root body .vrm-esc-ventes, :root:root body .vrm-esc-pourquoi, :root:root body .vrm-esc-compte { max-width: 960px !important; }
   :root:root body .vrm-esc-compte { margin-top: 4px !important; margin-bottom: 0 !important; }
 }
 @media (prefers-reduced-motion: reduce) { :root:root body .vrm-esc-case { transition: none !important; } :root:root body .vrm-esc-case:active { transform: none !important; } }

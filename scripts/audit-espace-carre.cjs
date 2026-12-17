@@ -21,6 +21,7 @@ const MUTATIONS = {
   'info-zero': ["if (Number.isFinite(ventesJour) && ventesJour > 0)", "if (Number.isFinite(ventesJour) && ventesJour >= 0)"],
   'action-passu': ["if (cles.includes(c) && Number.isFinite(n[c]) && n[c] > 0) return c;", "if (cles.includes(c) && n[c] !== 0) return c;"],
   'heure-inventee': ["if (lu == null || lu > maintenant + 60e3) return { cle: base, vars: qui };", ''],
+  'dernieres-sans-age': ["!(maintenant - (Number(pub.at) || 0) < RETIRER_MAX_MS)", 'false'],
   'annonces-autre-zero': ['out.annonces = a === undefined ? null : nb(a);', 'out.annonces = a === undefined ? 0 : nb(a);'],
 };
 const arg = process.argv.slice(2);
@@ -104,6 +105,9 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
     const a = R.phraseCompte(un, { 9: new Date(2026, 11, 17, 13, 27).getTime() }, T2), b = R.phraseCompte(un, null, T2), c = R.phraseCompte(trois, { 8: T2 - 3 * 86400e3 }, T2), d = R.phraseCompte([], {}, T2);
     dit(a && a.cle === 'esc.c.un.heure' && a.vars.heure === '13:27' && a.vars.login === 'shop_cancale' && b && b.cle === 'esc.c.un' && c && c.cle === 'esc.c.plusieurs.jours' && c.vars.n === 3 && c.vars.j === 3 && d === null,
       'E23 « shop_cancale · lu à 13:27 » ; heure pas sue ⇒ le pseudo seul ; plusieurs ⇒ leur nombre', JSON.stringify({ a, b, c, d })); }
+  { const P = { at: T - 60e3, parSite: { vinted: [{ cle: 'Vinted:1', prix: '40 €' }, { cle: 'Vinted:2' }, { cle: 'Vinted:3' }, { cle: 'Vinted:4' }, { cle: 'Vinted:5' }], leboncoin: [] } };
+    const a = R.dernieresDuSite(P, 'vinted', T), b = R.dernieresDuSite(P, 'leboncoin', T), c = R.dernieresDuSite({ ...P, at: T - 13 * 3600e3 }, 'vinted', T), d = R.dernieresDuSite(null, 'vinted', T);
+    dit(a.length === 4 && b.length === 0 && c.length === 0 && d.length === 0, 'E24 « Dernières ventes » de CE site : la publication de Ma journée < 12 h, 4 au plus ; vieille ou absente ⇒ rien (bande cachée)', JSON.stringify({ a: a.length, b, c, d })); }
   // L'écran ne recompte rien : aucun calcul de liste dans EspaceSite.jsx.
   const ecran = (lire('src/ecrans/EspaceSite.jsx') || '').replace(/\/\/[^\n]*/g, '');
   dit(/nombresEspace\(/.test(ecran) && !/\.filter\(|\.reduce\(/.test(ecran), 'E16 l’écran lit `nombresEspace`, il ne compte rien lui-même');

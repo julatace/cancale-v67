@@ -92,3 +92,12 @@ export function phraseCompte(comptes, lus, maintenant = Date.now()) {
   const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   return memeJour ? { cle: base + '.heure', vars: { ...qui, heure: hh } } : { cle: base + '.jours', vars: { ...qui, j: Math.max(1, Math.round((maintenant - lu) / 86400e3)) } };
 }
+
+// LES DERNIÈRES VENTES DE CE SITE (17 déc. soir) : la publication de Ma journée `vrm_dernieres_ventes` (src/ecrans/Comptabilite.jsx,
+// `publierDernieresParSite` — les mêmes lignes que sa bande « Dernières ventes »), fraîche de moins de 12 h. Rend la liste (4 au plus),
+// ou [] quand on ne sait pas : la bande se cache alors, comme celle de Ma journée sans vente (jamais une vente inventée).
+export function dernieresDuSite(pub, site, maintenant = Date.now()) {
+  if (!pub || typeof pub !== 'object' || !pub.parSite || !(maintenant - (Number(pub.at) || 0) < RETIRER_MAX_MS)) return [];
+  const L = pub.parSite[site];
+  return Array.isArray(L) ? L.filter((l) => l && l.cle).slice(0, 4) : [];
+}

@@ -218,6 +218,19 @@ export function PhotosQuatre({ children, attrs = null, attente = false, pied = n
   );
 }
 
+// (17 déc., déplacée d'Aujourdhui.jsx) LA VIGNETTE D'UNE VENTE : sa photo, sinon le N°, sinon l'initiale de la marque ou du site — jamais
+// un carré vide. Ma journée et l'onglet d'un site (src/ecrans/EspaceSite.jsx) dessinent la même.
+export function VignetteVenteV4({ l, Photo = null }) {
+  const [ko, setKo] = React.useState(false);
+  React.useEffect(() => { setKo(false); }, [l.photo]);
+  const sorte = l.num ? 'num' : l.marque ? 'marque' : 'site';
+  const repli = <span className="n-v4-repli" data-v4-repli={sorte}>{l.num ? 'N° ' + l.num : String(l.marque || l.site || '·').trim().charAt(0).toUpperCase()}</span>;
+  if (!l.photo || ko) return repli;
+  return Photo
+    ? <Photo className="n-vignette" src={l.photo} alt="" loading="lazy" decoding="async" repli={repli} onError={() => setKo(true)}/>
+    : <img className="n-vignette" src={l.photo} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" onError={() => setKo(true)}/>;
+}
+
 // LES 6 BARRES DES MOIS : hauteur relative au plus haut ; un mois pas su = une barre vide (pointillé), jamais une barre à 0 inventée.
 export function BarresMois({ mois = [], libelle = '', attrs = null }) {
   const M = mois.slice(-6);
