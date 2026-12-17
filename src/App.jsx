@@ -19134,6 +19134,11 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // ⚠️ (9 déc., maquettes v4 15 et 16 VALIDÉES) Factures et Statistiques sont des PAGES d'Argent : le rond « retour » à gauche (vers
   // Argent · Mois), le grand titre SOUS la barre ; Factures porte le rond « + » (Nouvelle facture : l'écran l'ouvre, `vrm:fac-v4-nouvelle`).
   const pageArg = ongletV4 === 'argent' && (pageArgent === 'factures' || pageArgent === 'stats' || pageArgent === 'prix') ? pageArgent : '';
+  // (17 déc., accompagnement-app — Julien : « que tout soit beaucoup plus accompagné ») Le « ? » des cinq onglets au téléphone,
+  // juste après le grand titre : la feuille d'aide de l'écran (le dessin du geste, 3 à 5 lignes, puis « Comment faire »), chargée
+  // à la demande (src/composants/AideEcranFeuille.jsx). Rien ne s'ouvre seul ; aucun rond de plus dans la barre.
+  const CLE_AIDE_V4 = { journee: 'journee', annonces: 'annonces', ventes: 'ventes', achats: 'achats', argent: 'compta' };
+  const aideV4 = !sousV4 && !pageArg && CLE_AIDE_V4[ongletV4] && AIDE_ECRANS[CLE_AIDE_V4[ongletV4]] ? <AideEcran cle={CLE_AIDE_V4[ongletV4]}/> : null;
   const gaucheArg = pageArg ? <Natif.BoutonIcone libelle={tr('natif.retourVers', { ecran: tr('nav.compta') })} icone={<Natif.IconeV3 nom="retour" taille={16}/>} onClick={() => { revenirSurOnglet(); if (setTab) setTab(pageArg === 'prix' ? 'stats' : 'argent'); }}
     attrs={{ 'data-v3-retour': '', 'data-v4-retour-argent': pageArg }}/> : null;
   const actionsArg = pageArg === 'factures' ? <Natif.BoutonIcone libelle={tr('v4a.fac.nouvelle')} icone={<Icon name="plus" size={18}/>} onClick={() => { try { window.dispatchEvent(new Event('vrm:fac-v4-nouvelle')); } catch (_) {} }}
@@ -19156,7 +19161,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (23 nov., audit démo) À l'ordinateur, Aujourd'hui pose SON titre (date et ronds, src/natif/ecrans/Aujourdhui.jsx ;
   // `sj-titre` pour un compte neuf) : la coque n'en ajoute pas un second (banc titre-unique).
   return (
-    v3 ? <Natif.TetePage v3 titre={reglagesV3 && tab === 'settings' ? (titreReglages || tr('ecran.settings')) : pageArg ? tr(pageArg === 'factures' ? 'v4.ar.factures' : pageArg === 'prix' ? 'v4a.st.prix' : 'v4.ar.stats') : (ajouteSansTitre && !sousV4 && !stockV4 ? '' : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : sousV4 === 'litiges' ? tr('lit2.titre') : titre))} gauche={gaucheArg || gaucheV3} titreDessous={reglagesV3 || !!pageV4 || !!sousV4 || !!pageArg || (stockV4 && !(titreStock && titreStock.centre))} actions={actions} attrs={{ 'data-tete-native': 'v3', 'data-v4-sous': sousV4 || undefined, 'data-v4-page': pageV4 || undefined, 'data-v4-page-argent': pageArg || undefined, 'data-v4st-centre': stockV4 && titreStock && titreStock.centre ? '' : undefined }}/>
+    v3 ? <Natif.TetePage v3 aide={aideV4} titre={reglagesV3 && tab === 'settings' ? (titreReglages || tr('ecran.settings')) : pageArg ? tr(pageArg === 'factures' ? 'v4.ar.factures' : pageArg === 'prix' ? 'v4a.st.prix' : 'v4.ar.stats') : (ajouteSansTitre && !sousV4 && !stockV4 ? '' : titreV3Ici || (tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : sousV4 === 'litiges' ? tr('lit2.titre') : titre))} gauche={gaucheArg || gaucheV3} titreDessous={reglagesV3 || !!pageV4 || !!sousV4 || !!pageArg || (stockV4 && !(titreStock && titreStock.centre))} actions={actions} attrs={{ 'data-tete-native': 'v3', 'data-v4-sous': sousV4 || undefined, 'data-v4-page': pageV4 || undefined, 'data-v4-page-argent': pageArg || undefined, 'data-v4st-centre': stockV4 && titreStock && titreStock.centre ? '' : undefined }}/>
     : <Natif.TetePage titre={!natif && !ordi && !ECRANS_TITRE_COQUE.has(tab) ? '' : tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} grandTitre={natif || (ECRANS_TITRE_COQUE.has(tab) && !ordi)} gauche={gauche} actions={actions} attrs={{ 'data-tete-native': natif ? 'grand' : 'barre' }}/>
   );
 }

@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., accompagnement-app) docs/passation/2026-12-17-accompagnement-app.md : premiers gestes cochés seuls, astuces une fois, tout coupable.
+  { id: 'accompagnement-app', date: '2026-12-17', titre: 'Premiers pas : prix, bordereau, URSSAF', phrase: 'Chaque geste se coche seul ; tout se coupe dans Aide.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pp-gestes]' },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.

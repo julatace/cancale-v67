@@ -48,6 +48,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preparalo, il robot pubblica', 'Articolo pronto in VRM o nell’estensione: il robot chiede, poi pubblica.'],
     de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
   },
+  'accompagnement-app': {
+    en: ['First steps: price, label, tax status', 'Each move ticks itself; switch it all off in Help.'],
+    es: ['Primeros pasos: precio, etiqueta, estatus fiscal', 'Cada gesto se marca solo; todo se apaga en Ayuda.'],
+    it: ['Primi passi: prezzo, etichetta, regime fiscale', 'Ogni gesto si spunta da solo; tutto si spegne in Aiuto.'],
+    de: ['Erste Schritte: Preis, Etikett, Steuerstatus', 'Jeder Schritt hakt sich ab; alles abschaltbar unter Hilfe.'],
+  },
   'premier-jour': {
     en: ['First steps: capture everything, step by step', 'Each box ticks itself when VRM receives the data.'],
     es: ['Primeros pasos: capturarlo todo, paso a paso', 'Cada casilla se marca sola cuando VRM recibe el dato.'],

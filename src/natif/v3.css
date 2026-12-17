@@ -895,3 +895,9 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 /* … et posé au bord DROIT de l'en-tête : le nombre d'« À envoyer · 30 » qui arrive (« — » → 30) le décalait de 4 px ; à droite, il ne
    dépend plus que de lui-même. Le « · » qui les séparait reste pour le lecteur d'écran seulement. */
 @layer vrm-v3 { :root:root body [data-vn-v4-section="envoyer"] .n-v4-lab:has(.n-vn-a-verifier-n) { display: flex !important; justify-content: space-between !important; align-items: baseline !important; gap: 12px !important; font-variant-numeric: tabular-nums !important; } }
+
+/* (17 déc., accompagnement-app) Le « ? » de l'écran, juste après le grand titre : une place fixe, une cible de 44 px, le gris
+   du texte secondaire (l'accent reste rare) ; le titre garde sa priorité (il se resserre avant que le « ? » ne parte). */
+.n-v3-tete .n-v3-aide { display: flex; align-items: center; flex: 0 0 auto; margin-left: -2px; }
+.n-v3-tete .n-v3-aide .vrm-aide-bouton { width: 44px; height: 44px; min-width: 44px; min-height: 44px; color: var(--n-encre-2); background: none; box-shadow: none; }
+.n-v3-tete .n-v3-aide .vrm-aide-bouton svg { width: 20px; height: 20px; }
