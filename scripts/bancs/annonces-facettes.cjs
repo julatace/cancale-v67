@@ -128,7 +128,7 @@ const etat = (pg) => pg.evaluate(() => {
   return { btn: btn ? { ...r(btn), n: btn.getAttribute('data-af-filtrer') } : null, champ: champ ? r(champ) : null, feuille: !!f, sections,
     marque: puces('marque'), taille: puces('taille'), couleur: puces('couleur'), plateforme: f ? [...f.querySelectorAll('[data-af-site]')].length : 0, compte: f ? [...f.querySelectorAll('[data-af-compte]')].length : 0,
     cherche: !!(f && f.querySelector('[data-af-cherche-marque]')), voir: voir ? Number(voir.getAttribute('data-ad-v4-voir') || voir.getAttribute('data-af-voir')) : null,
-    n: lignes.length, nTab, nArt: new Set(lignes.map((e) => e.getAttribute('data-eg-article'))).size, prix, comptes: lignes.map((e) => e.getAttribute('data-eg-compte') || ''), tri: triB ? r(triB) : null, lignesOutils: Object.values(lignesOutils), pubTete, pubOutils, pubCloche, pilules: pil, actifs, effDernier, outilsCoupes, barre: barre ? r(barre) : null, premiere,
+    n: lignes.length, nTab, nArt: new Set(lignes.map((e) => e.getAttribute('data-eg-article'))).size, prix, comptes: lignes.map((e) => e.getAttribute('data-eg-compte') || ''), tri: triB ? r(triB) : null, eff: effacer ? r(effacer) : null, lignesOutils: Object.values(lignesOutils), pubTete, pubOutils, pubCloche, pilules: pil, actifs, effDernier, outilsCoupes, barre: barre ? r(barre) : null, premiere,
     debordeF: !!(corpsF && corpsF.scrollWidth > corpsF.clientWidth + 1), debord: document.documentElement.scrollWidth > innerWidth + 1, vide: !!document.querySelector('[data-af-vide]') };
 });
 const capture = (pg, nom) => pg.screenshot({ path: path.join(SORTIE, nom + '.png') }).catch(() => {});
@@ -233,7 +233,12 @@ async function principal() {
           // et l'écart pilules → rangée suit le rythme de 16 (12 à 16 px), plus de trou de 70 px.
           const yP = e.actifs.length ? Math.min(...e.actifs.map((a) => a.y)) : null;
           const yDerniere = e.actifs.length ? Math.max(...e.actifs.map((a) => a.y)) : null;   // le tri suit la DERNIÈRE ligne de puces
-          dit(e.tri && yDerniere != null && Math.abs(e.tri.y + e.tri.h / 2 - (yDerniere + 22)) <= 4 && e.barre && Math.abs((e.tri.x + e.tri.w) - (e.barre.x + e.barre.w - 22)) <= 6, `F5 ${ou} : le tri est à droite de la rangée des puces, sur la même ligne (tri y ${e.tri && e.tri.y}, puces y ${yP})`, { tri: e.tri, yP, barre: e.barre });
+          // tient-il à droite du « × » ? (× + 4 + 44 ≤ bord droit − 22) ⇒ même ligne ; sinon SEUL, dessous, à droite.
+          const tient = e.eff && e.barre ? e.eff.x + e.eff.w + 4 + 44 <= e.barre.x + e.barre.w - 22 : null;
+          const aDroite = e.tri && e.barre && Math.abs((e.tri.x + e.tri.w) - (e.barre.x + e.barre.w - 22)) <= 6;
+          const memeLigne = e.tri && yDerniere != null && Math.abs(e.tri.y + e.tri.h / 2 - (yDerniere + 22)) <= 4;
+          const dessous = e.tri && yDerniere != null && e.tri.y >= yDerniere + 40;
+          dit(aDroite && (tient ? memeLigne : dessous), `F5 ${ou} : le tri ${tient ? 'tient à droite des puces, sur leur ligne' : 'ne tient pas : seul, dessous, à droite'} (tri y ${e.tri && e.tri.y}, dernière ligne y ${yDerniere})`, { tri: e.tri, eff: e.eff, yDerniere, barre: e.barre });
           // écart VU : bas des pilules → haut DESSINÉ de la première puce (la zone de 44 déborde de 6 px au-dessus du dessin)
           const ecart = e.pilules && yP != null ? (yP + 6) - (e.pilules.y + e.pilules.h) : null;
           dit(ecart != null && ecart >= 12 && ecart <= 16, `F5 ${ou} : pilules → puces : ${ecart} px vus (rythme 12–16)`, { pilules: e.pilules, yP });
