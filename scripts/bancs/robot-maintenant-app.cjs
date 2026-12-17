@@ -28,7 +28,9 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 600) : '')); } return c; };
 const APPAREIL = '0123456789abcdef';
 const VERSION_EXT = (/EXT_ATTENDUE = '([\d.]+)'/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8')) || [])[1] || '5.670.0';
-const hParis = (ms) => new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(ms));
+// L'heure dite à Paris : « HH:MM » le même jour, « jeu. 00:10 » un autre jour (jamais rouge à minuit).
+const { heureAttendue } = require('../_heure-attendue.cjs');
+const hParis = (ms) => heureAttendue(ms, Date.now(), 'Europe/Paris');
 
 function baseAvec(robot) {
   const b = P.base({ comptes: 1 });
