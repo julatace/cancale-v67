@@ -10,8 +10,6 @@ export default {
   "v4.fav.min": "{n} min",
   "v4.fav.h": "{n} h",
   "v4.fav.j": "{n} d",
-  "v4.msg.tous": "All",
-  "v4.msg.nonLus": "Unread",
   "v4.msg.message": "Message",
   "v4.msg.envoyer": "Send",
   "v4.msg.offre": "Offer · price {p}",
