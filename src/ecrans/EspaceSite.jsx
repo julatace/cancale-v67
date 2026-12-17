@@ -72,7 +72,7 @@ function EnTeteSite({ site, x, comptes, ext, telephone, maintenant, relire }) {
       <Rangee icone={<MarqueSite site={site} taille={32} forme="tuile" ton="encre"/>} titre={titre}
         sousTitre={<span className="ms-etat" data-ms-etat-mot={x.etat}><span className="ms-point" aria-hidden="true"/>{etat}</span>}
         note={phrase.trim() || '\u00a0'}
-        valeur={<span className="ms-verbe">{g.geste === 'relire' ? tr('ms.g.relire') : tr('ms.g.ouvrir')}{g.geste === 'relire' ? null : <span aria-hidden="true">{' ↗'}</span>}</span>}
+        fin={<span className="ms-verbe">{g.geste === 'relire' ? tr('ms.g.relire') : tr('ms.g.ouvrir')}{g.geste === 'relire' ? null : <span aria-hidden="true">{' ↗'}</span>}</span>}
         onClick={ouvrir} className="ms-rangee"
         attrs={{ 'data-ms-etat': x.etat, 'data-esp-comptes': Array.isArray(comptes) ? String(comptes.length) : '' }}/>
     </Groupe>
