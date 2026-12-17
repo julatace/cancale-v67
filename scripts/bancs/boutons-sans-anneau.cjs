@@ -13,6 +13,8 @@ require('./_porte-banc.cjs');
 //       jamais par un anneau : pas d'`outline`, pas d'ombre en anneau (flou nul) qu'un voisin non choisi n'a pas ;
 //    A3 au CLAVIER (Tab), l'anneau revient : chaque arrêt hors champ de texte dessine un contour (outline ≥ 1,5 px ou ombre) ;
 //    A4 aucune surbrillance grise de WebKit au toucher (`-webkit-tap-highlight-color` transparent) ;
+//    A5 chaque pilule / onglet / segment visible, après les touchers et dans l'état focus de Safari : aucune bordure ni
+//       `outline` ni anneau d'ombre VISIBLE (bordure 0, ou transparente / couleur du fond pour la bande des 44 px) ;
 //    A0 l'écran a bien été touché (≥ 3 éléments) — un banc sans objet ne passe pas.
 //  `ECRANS=…` `LARGEURS=390,1512` `MAX=14` `SHOTS=<dossier>` (captures) `BANC_DIST=<dist d'avant>` (rouge attendu sur
 //  origin/main : l'anneau de « Filtrer ») ; `BANC_MUTATION=anneau` : un anneau d'ombre au focus de chaque bouton ⇒ A1 rouge ;
@@ -124,6 +126,43 @@ const CHOISIS = () => {
   }
   return out;
 };
+// A5 — chaque pilule / onglet / segment de l'écran, choisi ou non, APRÈS les touchers, dans l'état que Safari dessine
+// (focus + focus-visible forcés) : aucun contour VISIBLE — bordure d'épaisseur 0 (ou transparente / de la couleur du fond :
+// la bande transparente qui porte les 44 px au doigt n'est pas un contour), `outline` absent, aucune ombre en anneau d'une
+// autre couleur que le fond. (17 déc., Julien : « change moi ces boutons de merde » — « Terminées 2173 » cerné de blanc.)
+const PILULES = () => {
+  const racine = document.querySelector('.vrm-main') || document.body;
+  document.querySelectorAll('[data-banc-p]').forEach((e) => e.removeAttribute('data-banc-p'));
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width >= 8 && r.height >= 8 && r.bottom > 0 && r.top < innerHeight * 3 && !e.closest('[inert], [aria-hidden="true"], [hidden], [role="dialog"], [aria-modal="true"], .n-feuille'); };
+  const l = [...racine.querySelectorAll('[role="tab"], [role="radio"], [aria-selected], [aria-checked], button[aria-pressed], a[aria-current], button[aria-current], .n-v3-pilule, .n-contour, .n-seg-btn, .vrm-seg-btn, button[class*="pilule"], button[class*="puce"], button[class*="seg"], button[class*="onglet"], .n-v3-tuile')]
+    .filter((e) => e.matches('button, a, [role="tab"], [role="radio"], [role="button"]') && vis(e)).slice(0, 40);
+  l.forEach((e, i) => e.setAttribute('data-banc-p', String(i)));
+  return l.length;
+};
+const LIRE_PILULE = (i) => {
+  const e = document.querySelector(`[data-banc-p="${i}"]`); if (!e) return null;
+  const s = getComputedStyle(e); const fond = s.backgroundColor;
+  const alpha = (c) => { const m = String(c).match(/rgba?\(([^)]*)\)/); if (!m) return 1; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return p.length > 3 ? p[3] : 1; };
+  const visible = (c) => alpha(c) > 0.05 && c !== fond;
+  const fautes = [];
+  for (const cote of ['Top', 'Right', 'Bottom', 'Left']) { const w = parseFloat(s['border' + cote + 'Width']) || 0; if (w > 0 && s['border' + cote + 'Style'] !== 'none' && visible(s['border' + cote + 'Color'])) { fautes.push(`bordure ${w}px ${s['border' + cote + 'Color']}`); break; } }
+  if (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 && alpha(s.outlineColor) > 0.05) fautes.push(`outline ${s.outlineWidth} ${s.outlineColor}`);
+  for (const x of String(s.boxShadow || '').split(/,(?![^(]*\))/)) { if (!x || x.trim() === 'none') continue; const n = (x.replace(/rgba?\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat); const [ox = 0, oy = 0, flou = 0, ext = 0] = n; const c = (x.match(/rgba?\([^)]*\)/) || ['rgb(0,0,0)'])[0]; if (flou === 0 && ox === 0 && oy === 0 && ext >= 1 && visible(c)) { fautes.push(`anneau ${x.trim().slice(0, 50)}`); break; } }
+  const choisi = e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-checked') === 'true' || e.classList.contains('is-actif');
+  return { nom: ((e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30)) || e.className.toString().slice(0, 30), choisi, fautes };
+};
+async function pilules(pg, cdp) {
+  const n = await pg.evaluate(PILULES); const mauvais = [];
+  const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+  for (let i = 0; i < n; i++) {
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-banc-p="${i}"]` }).catch(() => ({}));
+    if (nodeId) await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['focus', 'focus-visible'] }).catch(() => {});
+    const r = await pg.evaluate(LIRE_PILULE, i);
+    if (nodeId) await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] }).catch(() => {});
+    if (r && r.fautes.length) mauvais.push(`« ${r.nom} »${r.choisi ? ' (choisi)' : ''} ${r.fautes.join(' ; ')}`);
+  }
+  return { n, mauvais };
+}
 const SURBRILLANCE = () => { const e = document.querySelector('.vrm-main button') || document.querySelector('button'); if (!e) return 'aucun bouton'; return getComputedStyle(e).webkitTapHighlightColor || getComputedStyle(e).getPropertyValue('-webkit-tap-highlight-color'); };
 const FEUILLE = () => [...document.querySelectorAll('[role="dialog"][aria-modal="true"], .n-feuille')].some((x) => { const r = x.getBoundingClientRect(); return r.height > 20 && r.width > 20 && getComputedStyle(x).visibility !== 'hidden'; });
 const CROIX = () => {
@@ -191,6 +230,21 @@ const CROIX = () => {
       dit(anneaux.length === 0, `${T} · A1 aucun anneau après un ${W < 600 ? 'toucher' : 'clic'}`, `${anneaux.length} : ${anneaux.slice(0, 5).join(' ║ ')}`);
       const uniq = [...new Set(choisisMauvais)];
       dit(uniq.length === 0, `${T} · A2 le choisi se distingue par le fond, sans anneau`, `${uniq.length} : ${uniq.slice(0, 5).join(' ║ ')}`);
+      // A5 : un écran neuf ; chaque pilule touchée tour à tour, puis TOUTES relues (feuille ouverte ou autre page ⇒ écran rouvert).
+      await ouvrirEcran();
+      const nP = Math.min(12, await o.pg.evaluate(PILULES));
+      const plM = new Set(); let plN = 0;
+      for (let i = 0; i < nP; i++) {
+        await o.pg.evaluate(PILULES);
+        const q = await o.pg.evaluate((k) => { const e = document.querySelector(`[data-banc-p="${k}"]`); if (!e) return null; e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, i);
+        if (!q) continue;
+        const avant = o.pg.url();
+        await toucher(q); await o.pg.waitForTimeout(350);
+        if (o.pg.url() === avant && !(await o.pg.evaluate(FEUILLE))) { const r = await pilules(o.pg, cdp); plN = Math.max(plN, r.n); r.mauvais.forEach((x) => plM.add(x)); }
+        else await ouvrirEcran();
+      }
+      const pl = { n: plN, mauvais: [...plM] };
+      dit(pl.mauvais.length === 0, `${T} · A5 pilules, onglets, segments (${pl.n}) : aucun contour visible, ni bordure ni outline`, `${pl.mauvais.length} : ${pl.mauvais.slice(0, 6).join(' ║ ')}`);
       const surb = await o.pg.evaluate(SURBRILLANCE);
       dit(/rgba\(0, 0, 0, 0\)|transparent/.test(String(surb)), `${T} · A4 aucune surbrillance WebKit au toucher`, surb);
       // A3 — au clavier : un écran neuf, Tab depuis le haut.
