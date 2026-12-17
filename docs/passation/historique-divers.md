@@ -3910,3 +3910,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/actions-groupees-17dec)
 
 - **17 déc. · Actions groupées (Annonces)** : Sélectionner, Baisser · Republier · Masquer · Modifier ; porte + file, plancher jamais franchi, aucune suppression · `2026-12-17-actions-groupees.md`.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/urssaf-accompagne-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/urssaf-accompagne-17dec)
+
+- **17 déc. · Argent → Déclarer = UN guide en 5 étapes (urssaf-accompagne)** : montant + case « Ventes de marchandises (BIC) » + Copier, ce qui manque (caché si rien), cotisations (taux, statut), où, « J'ai déclaré » ; rythme jamais deviné ; doublons retirés · `2026-12-17-urssaf-accompagne.md` · geste : aucun.

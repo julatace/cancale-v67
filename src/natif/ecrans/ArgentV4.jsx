@@ -16,7 +16,6 @@ import { cx } from '../outils.js';
 import '../v4-argent.css';
 import { lazySur } from '../../chargementSur.js';
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo
-import { LogoSite } from '../LogoSite.jsx';   // (15 déc., combien-je-declare dans l’app) Déclarer → Par site
 import ParSiteMorceau from './ArgentParSite.jsx';   // (10 déc. après-midi) avec la vue : rien ne bouge quand il arrive
 
 // (10 déc., argent-benefice) « Par site » : un morceau à part (src/natif/ecrans/ArgentParSite.jsx), demandé par Mois et Année.
@@ -289,88 +288,8 @@ export function AnneeV4({ A, montant }) {
   );
 }
 
-// (15 déc., combien-je-declare dans l’app — Julien : « ça ne doit pas demander le relevé, ça doit aller le chercher ») Le montant
-// de la période DÉCOMPOSÉ par site, lu dans la ligne publiée (src/declare/declareSites.js `sitesDeclarer`) : chaque site à sa
-// marque, l'argent reçu et le nombre de ventes ; un site pas lu ⇒ « — », « Pas lu : non compté », et la rangée ouvre SON écran
-// (le geste qui le lit). Aucun champ, aucune saisie.
-const LOGO_SITE = { Vinted: 'vinted', Leboncoin: 'leboncoin', eBay: 'ebay', Vestiaire: 'vestiaire' };
-const NOM_SITE = { Vinted: 'Vinted', Leboncoin: 'Leboncoin', eBay: 'eBay', Vestiaire: 'Vestiaire Collective' };
-function SitesDeclarer({ D, montant }) {
-  const S = D && Array.isArray(D.sites) ? D.sites : null;
-  if (!S || !S.length) return null;
-  return <>
-    <Lab>{tr('v4a.ds.titre')}</Lab>
-    <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-sites': String(S.length) }}>
-      {S.map((s) => {
-        const pasLu = s.etat === 'pasLu';
-        const nom = NOM_SITE[s.site] || s.site;
-        const ouvrir = pasLu && typeof D.ouvrirSite === 'function' ? () => D.ouvrirSite(s.site) : null;
-        return <LigneListe key={s.site} icone={LOGO_SITE[s.site] ? <LogoSite site={LOGO_SITE[s.site]} taille={20}/> : null} titre={nom}
-          sous={pasLu ? tr('v4a.ds.pasLu') : tr(s.n === 1 ? 'v4a.ds.vente' : 'v4a.ds.ventes', { n: nb(s.n) })}
-          valeur={pasLu || s.centimes == null ? '—' : montant(s.centimes / 100)} fin={ouvrir ? 'chevron' : null} onClick={ouvrir}
-          attrsCorps={ouvrir ? { 'aria-label': tr('v4a.ds.ouvrir', { site: nom }) } : null}
-          attrs={{ 'data-arg-v4-site': s.site, 'data-etat': s.etat, 'data-cts': s.centimes == null ? '' : String(s.centimes) }}/>;
-      })}
-    </ListeGroupee>
-    <Pourquoi attrs={{ 'data-arg-v4-sites-pq': '' }}>{tr('v4a.ds.pq')}</Pourquoi>
-  </>;
-}
-
-// ── 14 · DÉCLARER. `D` : { lu, periode, ca, partiel, cotis, taux, geste: { libelle, onClick|null, attrs }, aDater, plafond, declares,
-// ouvrirDetail } (src/ecrans/Compta.jsx `DeclarerV4Compta`). Les rangées ouvrent le détail d'hier (la feuille « Déclaration »).
-export function DeclarerV4({ D, montant }) {
-  const lu = !!(D && D.lu);
-  const coche = <span className="n-v4a-coche" aria-hidden="true"><IconeV3 nom="coche" taille={18}/></span>;
-  // (12 déc., revue d'Argent) Rien à déclarer de calculable (statut pas choisi, rythme pas choisi, Ventes jamais ouvert) : plus de
-  // « — » seul en grand ni de « J'ai déclaré » grisé pleine largeur. UNE ligne dit pourquoi, UN bouton fait le geste qui le règle ;
-  // « J'ai déclaré » reste possible (en lien) s'il y a un mois à noter. Le chiffre faux est la porte (§5).
-  const cause = lu && D.ca == null && D.cause ? D.cause : null;
-  if (cause) return (
-    <div className="n-v4-col" data-arg-v4-declarer="" data-arg-v4-cause={cause.cle}>
-      <section className="n-v4-heros" {...{ 'data-arg-panneau': 'declarer', 'data-prevision-ca-v4': '' }}>
-        <p className="n-v4-lab">{D.periode ? tr('v4a.dec.titre', { mois: D.periode }) : tr('v4a.dec.titreSans')}</p>
-        <p className="n-v4-sous n-v4a-cause" data-arg-v4-cause-texte="">{cause.texte}</p>
-      </section>
-      <div className="n-v4a-geste">
-        <BoutonBlanc onClick={cause.onClick} attrs={{ 'data-arg-v4-cause-geste': cause.cle }}>{cause.geste}</BoutonBlanc>
-        {D.geste && D.geste.onClick ? <button type="button" className="sb-lien n-v4a-lien" onClick={D.geste.onClick} {...(D.geste.attrs || {})}>{D.geste.libelle}</button> : null}
-      </div>
-      {/* Seulement ce qui est connu : une rangée « — » sous une raison déjà dite ne dit rien de plus. */}
-      {D.aDater != null || D.plafond != null ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-dec-lignes': '' }}>
-        {D.aDater != null ? <LigneListe titre={tr('v4a.dec.aDater')} valeur={nb(D.aDater)} fin="chevron" onClick={D.ouvrirDetail} attrs={{ 'data-arg-v4-adater': String(D.aDater) }}/> : null}
-        {D.plafond != null ? <LigneListe titre={tr('v4a.dec.plafond')} valeur={nb(D.plafond) + ' %'} fin="chevron" onClick={D.ouvrirDetail} attrs={{ 'data-arg-v4-plafond': String(D.plafond) }}/> : null}
-      </ListeGroupee> : null}
-    </div>
-  );
-  return (
-    <div className="n-v4-col" data-arg-v4-declarer="">
-      <GrandChiffre libelle={D && D.periode ? tr('v4a.dec.titre', { mois: D.periode }) : tr('v4a.dec.titreSans')}
-        valeur={!lu ? undefined : D.ca == null ? null : nb(D.ca)} unite="€"
-        sous={lu ? <>{D.cotis != null ? tr('v4a.dec.cotis', { m: montant(D.cotis), taux: D.taux }) : ''}{D.cotis != null && D.ca != null && D.partiel ? ' · ' : ''}{D.ca != null && D.partiel ? <LigneCouverture texte={Number(D.aDater) > 0 ? tr('v4ns.aDater', { n: Number(D.aDater) }) : tr('v4ns.partiel')}/> : null}</> : ''}
-        attrs={{ 'data-arg-panneau': 'declarer', 'data-prevision-ca-v4': cents(D && D.ca), 'data-arg-partiel': D && D.partiel ? '1' : undefined }}/>
-      <div className="n-v4a-geste">
-        {/* (12 déc.) Un bouton qui ne peut rien faire ne se montre pas (jamais un « J'ai déclaré » grisé pleine largeur). */}
-        {D && D.geste && D.geste.onClick ? <BoutonBlanc icone={<IconeV3 nom="coche" taille={18}/>} onClick={D.geste.onClick} attrs={D.geste.attrs || null}>{D.geste.libelle}</BoutonBlanc> : null}
-      </div>
-      <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-dec-lignes': '' }}>
-        {/* (13 déc., lot compta-estimation) Les ventes pas encore datées de la période, estimées : À CÔTÉ du montant, jamais dedans. */}
-        {lu && D.est && D.est.c > 0 ? <LigneListe titre={tr('cest.urssafEstime')} valeur={tr('cest.plusEstimes', { m: montant(D.est.c / 100) })} fin="chevron" onClick={D.ouvrirDetail}
-          attrs={{ 'data-arg-v4-estime-c': String(D.est.c), 'data-arg-v4-estime-n': String(D.est.n) }}/> : null}
-        <LigneListe titre={tr('v4a.dec.aDater')} sous={lu && D.lectureEnCours && Number(D.aDater) > 0 ? <span data-arg-v4-adater-encours="">{tr('v4a.dec.aDaterEnCours')}</span> : null} valeur={!lu ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : D.aDater == null ? '—' : nb(D.aDater)} fin="chevron" onClick={D ? D.ouvrirDetail : null}
-          attrs={{ 'data-arg-v4-adater': lu && D.aDater != null ? String(D.aDater) : '' }}/>
-        <LigneListe titre={tr('v4a.dec.plafond')} valeur={!lu ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : D.plafond == null ? '—' : nb(D.plafond) + ' %'} fin="chevron" onClick={D ? D.ouvrirDetail : null}
-          attrs={{ 'data-arg-v4-plafond': lu && D.plafond != null ? String(D.plafond) : '' }}/>
-      </ListeGroupee>
-      <SitesDeclarer D={D} montant={montant}/>
-      {D && Array.isArray(D.declares) && D.declares.length ? <>
-        <Lab>{String(D.annee)}</Lab>
-        <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-declares': String(D.declares.length) }}>
-          {D.declares.map((x) => <LigneListe key={x.ym} titre={x.libelle} valeur={x.ca == null ? '—' : montant(x.ca)} fin={coche} attrs={{ 'data-arg-v4-declare': x.ym }}/>)}
-        </ListeGroupee>
-      </> : null}
-    </div>
-  );
-}
+// (17 déc., urssaf-accompagne) « 14 · Déclarer » (`DeclarerV4`, `SitesDeclarer`) est remplacé par le guide en cinq étapes
+// (src/natif/ecrans/DeclarerGuide.jsx), au téléphone et à l'ordinateur.
 
 // ── 15 · FACTURES. `F` : { lignes (undefined lecture · null pas su · [{ id, numero, acheteur, jour, mois, ttc, avoir }]),
 // ouvrir(id), maFacture(), abonnement(), autres: [{ cle, titre, onClick }] }.
