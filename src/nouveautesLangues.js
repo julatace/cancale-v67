@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'montants-caches-pastille': {
+    en: ['Hidden amounts: shown at the top', 'No more « ••• » mistaken for loading; one tap shows them again.'],
+    es: ['Importes ocultos: se indica arriba', 'Ya no hay « ••• » confundidos con una carga; un toque los muestra.'],
+    it: ['Importi nascosti: lo dice in alto', 'Niente più « ••• » scambiati per un caricamento; un tocco li mostra.'],
+    de: ['Ausgeblendete Beträge: oben angezeigt', 'Kein « ••• » mehr, das wie Laden aussieht; ein Tippen zeigt sie wieder.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],

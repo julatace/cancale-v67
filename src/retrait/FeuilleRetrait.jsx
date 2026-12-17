@@ -319,6 +319,14 @@ export function FeuilleRetrait({ num, onFermer }) {
 }
 
 // ── LA CARTE EN TÊTE DE MA JOURNÉE (une rangée par vente pas encore retirée partout) ─────────────────────────────────────
+// Les sites où l'article est ENCORE en ligne (lignes pas encore constatées retirées), sans doublon, dans l'ordre du guide.
+const resteSites = (v) => [...new Set((v.lignes || []).filter((l) => l.etat !== 'vu').map((l) => l.site))];
+function texteReste(v) {
+  if (v.fini) return tr('rpg.carte.fait');
+  const s = resteSites(v);
+  const ou = s.length === 1 ? (NOM_SITE[s[0]] || s[0]) : tr('rpg.carte.sites', { n: s.length || Math.max(0, v.total - v.fait) });
+  return <><small className="rpg-carte-encore">{tr('rpg.carte.encoreSur')}</small><b>{ou}</b></>;
+}
 const VUS = 'vrm_retrait_fini_vu';   // par appareil : les ventes « Retirée partout » déjà montrées (commodité, §localStorage)
 const vusLus = () => { try { return JSON.parse(localStorage.getItem(VUS) || '{}') || {}; } catch (_) { return {}; } };
 export function CarteRetraits({ marge = false, rangee = false } = {}) {
@@ -356,7 +364,10 @@ export function CarteRetraits({ marge = false, rangee = false } = {}) {
                 <span className="rpg-ligne-titre">{tr('rpg.vendueSur', { site: v.venduSur || '—' })}</span>
                 <small className="rpg-carte-sous">{[v.fini ? ceQuiEstFait(v) : '', titreTaille(v.titre, v.taille)].filter(Boolean).join(' · ')}</small>
               </span>
-              <span className="rpg-carte-progres" data-rpg-carte-progres={`${v.fait}/${v.total}`}>{tr('rpg.progres', { fait: v.fait, total: v.total })}</span>
+              {/* (17 déc., capture de Julien : « 0 sur 1 » ne disait pas de quoi) La carte dit OÙ l'article est encore en ligne
+                  (« Encore sur / Leboncoin », ou « 2 sites »), « Fait » quand tout est constaté retiré. La progression chiffrée
+                  reste dans la feuille (« Retrait · 1 sur 2 »). */}
+              <span className="rpg-carte-progres" data-rpg-carte-progres={`${v.fait}/${v.total}`} data-rpg-carte-reste={resteSites(v).join(',')}>{texteReste(v)}</span>
             </button>
           ))}
         </section>

@@ -100,7 +100,11 @@ export function installerMasque(racine) {
       const w = doc.createTreeWalker(racine, 4 /* NodeFilter.SHOW_TEXT */);
       const noeuds = []; const textes = [];
       for (let n = w.nextNode(); n; n = w.nextNode()) {
-        if (!n.nodeValue || exclu(n)) continue;
+        // ⚠️ (17 déc., capture de Julien : « 1054 » sans « € » sur Aujourd'hui, montants cachés) Un nœud que la règle a VIDÉ (le
+        //    « € » à part d'un montant coupé en deux, réécrit en '') reste dans la suite : sautée parce que vide, sa moitié « nombre »
+        //    n'avait plus de « € » derrière elle au passage suivant (n'importe quelle mutation de la page) et la règle lui RENDAIT
+        //    son vrai texte — le montant se lisait, sans son « € ». Banc : scripts/bancs/aujourdhui-reel.cjs (M1).
+        if ((!n.nodeValue && !origine.has(n)) || exclu(n)) continue;
         const d = origine.get(n);
         // React a réécrit le nœud ⇒ sa nouvelle valeur est la vraie.
         const o = d && n.nodeValue === d.m ? d.o : n.nodeValue;
