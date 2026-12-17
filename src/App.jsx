@@ -36904,7 +36904,7 @@ function AppCoeur() {
             // « Vendu ailleurs » est un GESTE (pas une question) : dans « ⋯ » ; les questions (« Tu l'as encore ? », à retirer
             // ailleurs, même photo) restent sous les yeux, et ne rendent rien quand il n'y a rien à trancher.
             gestes: blocVenduAilleurs(p, rn, etat),
-            relie: (() => { const ids = Object.keys(numeros || {}).filter((id) => numeros[id] && rn.cle && cleNum(numeros[id].numero) === rn.cle && !String(id).includes(':')); return ids.length ? <PourquoiNumero ids={((rn.annonces || []).length ? (rn.annonces || []).map((a) => String(a.id)).filter((id) => ids.includes(id)) : ids)} numeros={numeros} majDue={extSait('reconnurepub') === 'retard'}/> : null; })(),
+            relie: (() => { const ids = Object.keys(numeros || {}).filter((id) => numeros[id] && rn.cle && cleNum(numeros[id].numero) === rn.cle && !String(id).includes(':')); return ids.length ? <PourquoiNumero ids={((rn.annonces || []).length ? (rn.annonces || []).map((a) => String(a.id)).filter((id) => ids.includes(id)) : ids)} numeros={numeros} majDue={extSait('reconnurepub') === 'retard'} surPlaque/> : null; })(),
             questions: <>{questionChezToiFiche(p.num)}<BlocARetirerAilleurs numero={p.num} PhotoVinted={PhotoVinted}/><LigneMemePhotoNumero numero={p.num} cle={cleNum} charger={chargerMemePhotoUI}/></>,
             note: <NotePaireCoque numero={p.num} variante="bloc" ajout dicter/>,
             // (19 nov., fiche directe) La note DÉJÀ écrite est une information : sous l'en-tête, sans rien toucher (rien quand il n'y en a pas).

@@ -405,7 +405,9 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
   }
 
   return (
-    <PagePoussee ouverte titre={titreBarre} libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche" attrs={attrs}>
+    // (17 déc., tablette — relecture) Le N° est sur la PLAQUE de la photo : la barre ne le réécrit pas (le même nombre ne s'écrit jamais
+    // deux fois sur un écran, CLAUDE.md §7). Sans plaque (fiche sans N°), la barre garde son titre ; le lecteur d'écran garde un nom.
+    <PagePoussee ouverte titre={A && A.num ? '' : titreBarre} libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche" attrs={{ 'aria-label': titreBarre || titre || undefined, ...(attrs || {}) }}>
       <div className="nf-messages" ref={zone} data-fiche-messages=""/>
       <div className="nf" data-nf-ordi={ordi ? '1' : undefined} data-nf-titre-long={typeof titre === 'string' && titre.length > 70 ? '1' : undefined}>
         {A || sans ? galerie : null}
