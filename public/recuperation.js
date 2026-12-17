@@ -41,7 +41,7 @@ export const TEXTES_PAGE = {
     masquerAria: 'Masquer le mot de passe',
     confirmeLe: 'Confirme-le',
     conditions: 'Conditions du mot de passe',
-    huit: '8 caractères minimum',
+    huit: '10 caractères minimum',
     melange: 'Des lettres et des chiffres',
     enregistrer: 'Enregistrer',
     ouvrirVrm: 'Ouvrir VRM',
@@ -71,7 +71,8 @@ export const TEXTES_PAGE = {
     oublieDansVrm: 'Mot de passe oublié dans VRM',
     envoiPasConfirme: 'L’envoi n’est pas confirmé. Réessaie dans quelques minutes.',
     envoiCoupe: 'L’envoi n’est pas confirmé. Vérifie ta connexion, puis réessaie.',
-    huitLettresChiffres: 'Choisis au moins 8 caractères, avec des lettres et des chiffres.',
+    huitLettresChiffres: 'Choisis au moins 10 caractères, avec des lettres et des chiffres.',
+    mdpRefuse: 'Ce mot de passe est trop connu ou contient ton adresse : choisis-en un autre.',
     pasLesMemes: 'Les deux mots de passe ne sont pas les mêmes.',
     enregistrement: 'Enregistrement…',
     autresPasDeconnectes: ' Tes autres appareils n’ont peut-être pas été déconnectés : la fermeture des anciennes sessions n’a pas été confirmée.',
@@ -112,7 +113,7 @@ export const TEXTES_PAGE = {
     masquerAria: 'Hide password',
     confirmeLe: 'Confirm it',
     conditions: 'Password requirements',
-    huit: 'At least 8 characters',
+    huit: 'At least 10 characters',
     melange: 'Letters and numbers',
     enregistrer: 'Save',
     ouvrirVrm: 'Open VRM',
@@ -142,7 +143,8 @@ export const TEXTES_PAGE = {
     oublieDansVrm: 'Forgot password in VRM',
     envoiPasConfirme: 'Sending isn’t confirmed. Try again in a few minutes.',
     envoiCoupe: 'Sending isn’t confirmed. Check your connection, then try again.',
-    huitLettresChiffres: 'Use at least 8 characters, with letters and numbers.',
+    huitLettresChiffres: 'Use at least 10 characters, with letters and numbers.',
+    mdpRefuse: 'This password is too common or contains your email: choose another one.',
     pasLesMemes: 'The two passwords don’t match.',
     enregistrement: 'Saving…',
     autresPasDeconnectes: ' Your other devices may not have been signed out: closing old sessions wasn’t confirmed.',
@@ -183,7 +185,7 @@ export const TEXTES_PAGE = {
     masquerAria: 'Ocultar la contraseña',
     confirmeLe: 'Confírmala',
     conditions: 'Requisitos de la contraseña',
-    huit: '8 caracteres como mínimo',
+    huit: '10 caracteres como mínimo',
     melange: 'Letras y números',
     enregistrer: 'Guardar',
     ouvrirVrm: 'Abrir VRM',
@@ -213,7 +215,8 @@ export const TEXTES_PAGE = {
     oublieDansVrm: 'Contraseña olvidada en VRM',
     envoiPasConfirme: 'El envío no está confirmado. Vuelve a intentarlo dentro de unos minutos.',
     envoiCoupe: 'El envío no está confirmado. Comprueba tu conexión y vuelve a intentarlo.',
-    huitLettresChiffres: 'Elige al menos 8 caracteres, con letras y números.',
+    huitLettresChiffres: 'Elige al menos 10 caracteres, con letras y números.',
+    mdpRefuse: 'Esta contraseña es demasiado conocida o contiene tu correo: elige otra.',
     pasLesMemes: 'Las dos contraseñas no coinciden.',
     enregistrement: 'Guardando…',
     autresPasDeconnectes: ' Puede que tus otros dispositivos no se hayan desconectado: el cierre de las sesiones antiguas no está confirmado.',
@@ -254,7 +257,7 @@ export const TEXTES_PAGE = {
     masquerAria: 'Nascondi la password',
     confirmeLe: 'Confermala',
     conditions: 'Requisiti della password',
-    huit: 'Almeno 8 caratteri',
+    huit: 'Almeno 10 caratteri',
     melange: 'Lettere e numeri',
     enregistrer: 'Salva',
     ouvrirVrm: 'Apri VRM',
@@ -284,7 +287,8 @@ export const TEXTES_PAGE = {
     oublieDansVrm: 'Password dimenticata in VRM',
     envoiPasConfirme: 'L’invio non è confermato. Riprova tra qualche minuto.',
     envoiCoupe: 'L’invio non è confermato. Controlla la connessione, poi riprova.',
-    huitLettresChiffres: 'Scegli almeno 8 caratteri, con lettere e numeri.',
+    huitLettresChiffres: 'Scegli almeno 10 caratteri, con lettere e numeri.',
+    mdpRefuse: 'Questa password è troppo comune o contiene la tua e-mail: scegline un’altra.',
     pasLesMemes: 'Le due password non coincidono.',
     enregistrement: 'Salvataggio…',
     autresPasDeconnectes: ' Gli altri dispositivi potrebbero non essere stati disconnessi: la chiusura delle vecchie sessioni non è confermata.',
@@ -325,7 +329,7 @@ export const TEXTES_PAGE = {
     masquerAria: 'Passwort verbergen',
     confirmeLe: 'Bestätige es',
     conditions: 'Anforderungen an das Passwort',
-    huit: 'Mindestens 8 Zeichen',
+    huit: 'Mindestens 10 Zeichen',
     melange: 'Buchstaben und Zahlen',
     enregistrer: 'Speichern',
     ouvrirVrm: 'VRM öffnen',
@@ -355,7 +359,8 @@ export const TEXTES_PAGE = {
     oublieDansVrm: 'Passwort vergessen in VRM',
     envoiPasConfirme: 'Der Versand ist nicht bestätigt. Versuch es in ein paar Minuten erneut.',
     envoiCoupe: 'Der Versand ist nicht bestätigt. Prüfe deine Verbindung und versuch es erneut.',
-    huitLettresChiffres: 'Wähle mindestens 8 Zeichen, mit Buchstaben und Zahlen.',
+    huitLettresChiffres: 'Wähle mindestens 10 Zeichen, mit Buchstaben und Zahlen.',
+    mdpRefuse: 'Dieses Passwort ist zu verbreitet oder enthält deine E-Mail: wähle ein anderes.',
     pasLesMemes: 'Die beiden Passwörter stimmen nicht überein.',
     enregistrement: 'Wird gespeichert…',
     autresPasDeconnectes: ' Deine anderen Geräte wurden vielleicht nicht abgemeldet: Das Schließen der alten Sitzungen ist nicht bestätigt.',
@@ -512,7 +517,46 @@ export async function jetonDoubleVerification({appel,jeton,ids,code}){
  return{ok:false,genre:panne?'panne':'faux'};
 }
 export const memeAdresse=(a,b)=>{const n=x=>String(x||'').trim().toLowerCase();return !!n(a)&&n(a)===n(b);};
-export const motDePasseValide=p=>typeof p==='string'&&p.length>=8&&p.length<=128&&/[\p{L}]/u.test(p)&&/[\p{N}]/u.test(p);
+// ⟦copie de src/auth/regleMotDePasse.js — 16 déc., securite-connexion ; audit-securite-connexion.cjs la compare⟧
+export const MDP_MIN = 10;
+// bcrypt (Supabase) ne lit que 72 octets ; au-delà, GoTrue refuse.
+export const MDP_MAX = 72;
+
+// Les plus fréquents parmi ceux qui passeraient « 10 signes, lettres et
+// chiffres » (listes publiques de mots de passe fuités, version courte) : en
+// minuscules, comparés sans casse. Pas une protection complète (c'est le rôle
+// de la protection « mots de passe divulgués » de Supabase, offre Pro), juste
+// les pires.
+const TROP_COURANTS = new Set([
+  'azerty1234', 'azertyuiop1', 'azerty12345', 'azerty123456', 'qwerty1234', 'qwertyuiop1', 'qwerty12345', 'qwerty123456',
+  'password12', 'password123', 'password1234', 'motdepasse1', 'motdepasse12', 'motdepasse123',
+  'abcdef1234', 'abcd123456', 'abc1234567', 'a123456789', '1234567890a', '123456789a', 'a1234567890',
+  'iloveyou12', 'iloveyou123', 'soleil1234', 'bonjour123', 'bonjour1234', 'doudou1234', 'chouchou12',
+  'vinted1234', 'vinted12345', 'vrmcenter1', 'vrm1234567', 'sneakers12', 'sneakers123', 'nike123456',
+  'jordan1234', 'jordan12345', 'football12', 'football123', 'marseille13', 'loulou1234', 'nicolas123',
+]);
+
+const minuscules = (s) => String(s || '').toLowerCase();
+
+// `null` si le mot de passe convient, sinon la raison (une clé stable) :
+// 'court' · 'long' · 'melange' (lettres ET chiffres) · 'courant' · 'adresse'.
+export function raisonMotDePasse(p, email = '') {
+  if (typeof p !== 'string') return 'court';
+  if (p.length < MDP_MIN) return 'court';
+  if (new TextEncoder().encode(p).length > MDP_MAX) return 'long';
+  if (!/[\p{L}]/u.test(p) || !/[\p{N}]/u.test(p)) return 'melange';
+  const m = minuscules(p);
+  if (TROP_COURANTS.has(m)) return 'courant';
+  // Un seul signe répété (« aaaaaaaaa1 ») ou une suite simple ne protège rien.
+  if (/^(.)\1+\d*$/.test(m) || /^\d*(.)\1+$/.test(m)) return 'courant';
+  const local = minuscules(String(email || '').split('@')[0]).replace(/[^\p{L}\p{N}]/gu, '');
+  if (local.length >= 4 && m.replace(/[^\p{L}\p{N}]/gu, '').includes(local)) return 'adresse';
+  return null;
+}
+
+export const motDePasseValideRegle = (p, email = '') => raisonMotDePasse(p, email) === null;
+// ⟦fin de la copie⟧
+export const motDePasseValide=(p,email='')=>motDePasseValideRegle(p,email);
 
 if(typeof document!=='undefined'){
  const $=id=>document.getElementById(id);
@@ -572,7 +616,7 @@ if(typeof document!=='undefined'){
   if(occupe)return;occupe=true;msg(T.ouverture);
   try{await ouvrir(raw);}finally{occupe=false;}
  }
- const regles=()=>{const p=$('password').value;$('r-longueur').dataset.valide=String(p.length>=8);$('r-melange').dataset.valide=String(/[\p{L}]/u.test(p)&&/[\p{N}]/u.test(p));};
+ const regles=()=>{const p=$('password').value;$('r-longueur').dataset.valide=String(p.length>=MDP_MIN);$('r-melange').dataset.valide=String(/[\p{L}]/u.test(p)&&/[\p{N}]/u.test(p));};
  $('password').addEventListener('input',regles);
  $('voir').onclick=()=>{const voir=$('password').type==='password';for(const id of ['password','confirmation'])$(id).type=voir?'text':'password';$('voir').textContent=voir?T.masquer:T.afficher;$('voir').setAttribute('aria-label',voir?T.masquerAria:T.afficherAria);$('voir').setAttribute('aria-pressed',String(voir));};
  $('reessayer').onclick=()=>verifier(dernier);
@@ -610,7 +654,7 @@ if(typeof document!=='undefined'){
   finally{occupe=false;$('renvoi').removeAttribute('aria-busy');if(!(finAttente>Date.now()))tic();}
  };
  $('nouveau').onsubmit=async e=>{e.preventDefault();if(occupe||!jeton)return;const p=$('password').value;
-  if(!motDePasseValide(p)){msg(T.huitLettresChiffres,'erreur');$('password').focus();return;}
+  {const r=raisonMotDePasse(p,compte&&compte.email);if(r){msg(r==='courant'||r==='adresse'?T.mdpRefuse:T.huitLettresChiffres,'erreur');$('password').focus();return;}}
   if(p!==$('confirmation').value){msg(T.pasLesMemes,'erreur');$('confirmation').focus();return;}
   occupe=true;const b=$('nouveau').querySelector('[type=submit]'),texte=b.textContent;b.disabled=true;b.textContent=T.enregistrement;$('nouveau').setAttribute('aria-busy','true');msg(T.enregistrement);
   try{const r=await appel('user',{password:p},'PUT',jeton);if(!r.ok||!r.json.id){msg(erreurRecuperation(r,'enregistrement',T),'erreur');return;}
