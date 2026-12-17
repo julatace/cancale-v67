@@ -1320,7 +1320,6 @@ import PastilleTransporteur, { LogoTransporteur, LogoInconnu, BadgeTransporteur 
 import { transporteurDuColis, cleStatTransporteur, cleTransporteur } from "./transporteursVisuels.js";
 // ⟦→ ecrans/VentesToutes.jsx #4⟧
 import { ordreRecent, nbSansDate, debutSansDate, PHRASE_SANS_DATE, quandCommandeVinted, quandLeboncoin, quandEbay, quandVestiaire, quandColisAEnvoyer, quandARetirer, ordreRecentPoints } from "./ordreRecent.js";
-import { CarteTournee, TourneePleinEcran } from "./Tournee.jsx";
 // ⟦→ ecrans/Comptabilite.jsx #72⟧
 import './styles-ventes-ligne.css'; // (8 nov.) style de ./GlisserDepose.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-ligne-glissable.css'; // (8 nov.) style de ./LigneGlissable.jsx, gardé à sa place (son écran est chargé à la demande)   // (8 nov., « beauté ») la phrase d'en-tête de Ma journée
