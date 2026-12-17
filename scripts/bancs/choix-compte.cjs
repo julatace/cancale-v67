@@ -171,6 +171,7 @@ async function partieA(nav, viewport, tactile, sombre) {
 // ── B · les autres écrans : base inventée au volume (9 comptes Vinted) ──
 let base = null, repondre = null;
 const ECRANS = (process.env.ECRANS || 'ventes,achats,messages,annonces,garage').split(',');
+const LENTE = Number(process.env.LECTURE_LENTE || 0);
 async function partieB(nav, viewport, tactile, sombre) {
   if (!base) { const m = require(path.join(__dirname, '_base-volume.cjs')); base = m.fabriquer({ comptes: 9 }); repondre = m.repondre; }
   const w = viewport.width;
@@ -179,6 +180,8 @@ async function partieB(nav, viewport, tactile, sombre) {
     const rq = route.request();
     if (rq.method() !== 'GET') return route.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
     const h = await rq.allHeaders();
+    // `LECTURE_LENTE=ms` : les achats lus en retard (un runner chargé) — le cas qui faisait tomber « achats 1512 » en CI.
+    if (LENTE && /orders_purchased/.test(decodeURIComponent(rq.url()))) await new Promise((r) => setTimeout(r, LENTE));
     const rep = repondre(rq.url(), h.range, base);
     return route.fulfill({ status: rep.status, contentType: 'application/json', headers: { ...(rep.headers || {}) }, body: JSON.stringify(rep.body) }).catch(() => {});
   });
@@ -205,22 +208,54 @@ async function partieB(nav, viewport, tactile, sombre) {
             if (!vu) { const r = await pg.$('[data-ad-v4-rond-filtres]'); if (r && await r.isVisible()) { await r.click().catch(() => {}); await pg.waitForTimeout(700); } } }
           // (9 déc., v4 maquette 19) Messages au téléphone : la rangée « Plateformes · Comptes » est dans la feuille du rond « ⋯ » de la barre.
           if (ecran === 'messages' && w < 600) { const plus = pg.locator('[data-v4-plus="messages"]'); if (await plus.first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true).catch(() => false)) { const deja = await pg.evaluate((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL); if (!deja) { await pg.waitForFunction(() => document.querySelectorAll('[data-fils-tous] button[data-fil]').length > 0, null, { timeout: 30000 }).catch(() => {}); await plus.first().click(); await pg.waitForTimeout(500); } } }
-          const trouve = await pg.waitForFunction((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL, { timeout: 30000 }).then(() => true).catch(() => false);
-          dit(trouve, `${nom} : un filtre de compte visible`);
+          // (17 déc., banc durci — CI de #2133, #2142, #2080 : « achats 1512 — elementHandle.click: Timeout 8000ms exceeded ») LA
+          // CAUSE : Achats tient la place de sa rangée « Plateformes · Comptes » sans la montrer tant que ses nombres ne sont pas lus
+          // (`data-fsc-attente` ⇒ `visibility: hidden`, 20 s au plus, src/natif/FiltrePlateformes.jsx — « rien ne bouge »). Le banc
+          // comptait un bouton « visible » par ses rectangles (un bouton caché en a) puis touchait au bout de 0,8 s : sur un runner
+          // chargé la lecture dépasse 17 s et les deux essais de 8 s tombaient dans l'attente. Désormais le banc attend l'état
+          // VRAIMENT prêt (montré, touchable, au-dessus à son centre une fois amené à l'écran), jamais un délai fixe (§6.5) ; au
+          // téléphone, Achats en vitrine range la rangée dans son « ⋯ » : on l'ouvre. Un échec dit ce qu'il a vu.
+          const ETAT = (s) => {
+            const vus = [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0);
+            const dire = (x) => { const cs = getComputedStyle(x); const r = x.getBoundingClientRect();
+              const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return { vis: cs.visibility, pe: cs.pointerEvents, attente: !!x.closest('[data-fsc-attente]'), inerte: !!x.closest('[inert], [hidden], [aria-hidden="true"]'), dansEcran: r.top >= 0 && r.bottom <= innerHeight,
+                dessus: !h ? 'rien' : h === x || x.contains(h) ? 'lui' : String(h.className || h.tagName).slice(0, 40), dis: !!x.disabled }; };
+            const etats = vus.map(dire);
+            const k = etats.findIndex((e) => e.vis === 'visible' && e.pe !== 'none' && !e.inerte && !e.dis);
+            return { n: vus.length, pret: k >= 0, k, etats: etats.slice(0, 3) };
+          };
+          const attendrePret = (ms) => pg.waitForFunction((src, s) => (new Function('return ' + src)())(s).pret, ETAT.toString(), SEL, { timeout: ms }).then(() => true).catch(() => false);
+          // Achats montre sa rangée au plus tard 20 s après l'ouverture : 30 s couvrent la règle de l'app sans deviner un délai.
+          let trouve = await attendrePret(ecran === 'achats' && w < 600 ? 8000 : 30000);
+          if (!trouve && ecran === 'achats' && w < 600) {
+            const plus = pg.locator('[data-v4-plus="achats"]:visible').first();
+            if (await plus.count()) { await plus.click(); trouve = await attendrePret(30000); }
+          }
+          const vu = await pg.evaluate((src, s) => (new Function('return ' + src)())(s), ETAT.toString(), SEL);
+          dit(trouve, `${nom} : un filtre de compte visible et touchable`, trouve ? '' : `vu : ${JSON.stringify(vu)} (caché = la rangée attend ses nombres ; « dessus » = ce qui le couvre)`);
           if (!trouve) { await pg.screenshot({ path: path.join(CAPT, `sans-${ecran}-${w}.png`) }); return; }
-          await pg.waitForTimeout(800);
           // (10 déc.) Le bouton relu AU MOMENT du toucher (un écran qui se re-rend après sa lecture remplace son nœud : « not attached »,
           // CI de #1918 sur Stock) — la règle jugée ensuite est la même.
           // (14 déc., onglets-sites) Le bouton que le doigt PEUT toucher : au téléphone, Annonces porte « Comptes » deux fois (la rangée
           // des sites en haut de la page, et la rangée « Compte » de la feuille Filtres) ; feuille ouverte, celui de la page est sous son
-          // voile. On prend celui qui est au-dessus à son centre (`elementFromPoint`), sinon le premier visible comme avant.
+          // voile. On prend celui qui est montré et au-dessus à son centre (`elementFromPoint`), sinon le premier montré.
           const visible = () => pg.evaluateHandle((s) => {
-            const vus = [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0);
+            const vus = [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0)
+              .filter((x) => { const cs = getComputedStyle(x); return cs.visibility === 'visible' && cs.pointerEvents !== 'none' && !x.closest('[inert], [hidden]'); });
             const dessus = vus.find((x) => { const r = x.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && (h === x || x.contains(h)); });
             return dessus || vus[0];
           }, SEL);
-          let b = await visible();
-          try { await b.asElement().click(); } catch (_) { await pg.waitForTimeout(800); b = await visible(); await b.asElement().click(); }
+          const toucher = async () => { const b = await visible(); const el = b.asElement(); if (!el) throw new Error('le filtre de compte a disparu avant le toucher'); await el.scrollIntoViewIfNeeded(); await el.click(); return b; };
+          let b;
+          try { b = await toucher(); } catch (e1) {
+            // Re-rendu entre la lecture et le toucher (nœud remplacé) : on attend de nouveau l'état prêt, puis un seul second essai.
+            await attendrePret(10000); try { b = await toucher(); } catch (e2) {
+              const v = await pg.evaluate((src, s) => (new Function('return ' + src)())(s), ETAT.toString(), SEL);
+              await pg.screenshot({ path: path.join(CAPT, `toucher-${ecran}-${w}.png`) });
+              throw new Error(`le filtre de compte ne se laisse pas toucher : ${String(e2.message).split('\n')[0]} — vu : ${JSON.stringify(v)}`);
+            }
+          }
           const fsc = await b.asElement().evaluate((x) => x.hasAttribute('data-fsc-ouvrir'));
           if (fsc) {
             await pg.waitForFunction(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-compte]')].some((x) => x.getClientRects().length), null, { timeout: 6000 }).catch(() => {});
