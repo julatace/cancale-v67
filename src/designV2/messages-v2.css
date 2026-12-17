@@ -31,7 +31,7 @@ html[data-design="v2"] body .v2m-outils .vrm-msg-recherche { margin: 0 !importan
 
 /* ── La rangée (façon Mail) ─────────────────────────────────────────────────────────────────────────────── */
 html body button.v2-rangee.v2m-ligne { position: relative; align-items: flex-start; gap: 12px; min-height: max(88px, var(--v2-air-rangee, 64px)); padding: 12px var(--v2-air-carte, 20px) 12px 24px;
-  color: var(--sv-encre, #1C1C20); font-feature-settings: "tnum" 1; font-variant-numeric: tabular-nums; content-visibility: auto; contain-intrinsic-size: auto 96px; }
+  color: var(--sv-encre, #1C1C20); content-visibility: auto; contain-intrinsic-size: auto 96px; }
 :root[data-theme="dark"] body button.v2-rangee.v2m-ligne { color: #F1F2F4; }
 .v2m-carte > .v2m-ligne + .v2m-ligne::before { content: ""; position: absolute; top: 0; right: 0; left: 92px; height: .5px; background: var(--v2-filet); }
 html body button.v2-rangee.v2m-ligne.is-actif { background: var(--v2-socle); }
