@@ -94,4 +94,13 @@
   @media (prefers-reduced-motion: reduce) {
     html:root:root:root body :is(.sb-btn-plein, .sb-touche, .sb-rond, .n-bouton, .n-bouton-icone-seule, [role="tab"], .n-seg-btn, .vrm-seg-btn):active { scale: none !important; opacity: .7 !important; }
   }
+
+  /* ── B22 · Le CHOISI est plein, jamais cerné (17 déc., lot boutons-propres) ─────────────────────────────────────────
+     Une seule règle pour chaque onglet, pilule, segment et case de choix : choisi = PLEIN (fond clair, texte sombre la nuit ;
+     l'inverse le jour — `--n-v3-actif` / `--n-v3-sur-actif`), non choisi = simple. Jamais un `outline` pour dire « choisi »
+     (au clavier, l'anneau de focus reste, lui). Les cas mesurés (banc boutons-sans-anneau A2) : les cases « En cours ·
+     Terminées · … » de Ventes et Achats (v3.css), la bascule « En liste / En grille » d'Annonces à l'ordinateur (son fond
+     `--n-v3-plaque` passait devant le fond du choisi : les deux boutons avaient le même fond). */
+  html:root:root:root body :is([role="tab"][aria-selected="true"], [role="radio"][aria-checked="true"], button[aria-pressed="true"], button.is-actif):not(:focus-visible) { outline: none !important; }
+  html:root:root:root:root:root body .vrm-app-shell .n-tt-vues .n-tt-bouton[aria-pressed="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; box-shadow: none !important; }
 }

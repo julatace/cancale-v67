@@ -67,23 +67,42 @@ const POSITION = (nomVoulu) => {
   e.scrollIntoView({ block: 'center', inline: 'center' });
   const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 };
-// Ce que DESSINE le focus sur l'élément actif : lu focalisé, puis sans focus (blur), puis le focus lui est rendu.
-const ANNEAU = () => {
+// Ce que DESSINE le focus sur l'élément actif. Safari (l'iPhone de Julien) dit `:focus-visible` un bouton qui reçoit le focus
+// par le code après un doigt ; Chromium non (le banc ne voyait rien) : on FORCE donc `:focus` + `:focus-visible` sur l'élément
+// actif (DevTools, CSS.forcePseudoState) — ce que Safari dessinerait —, on lit, puis on lit sans focus (blur), transitions coupées.
+const MARQUER_ACTIF = () => {
+  document.querySelectorAll('[data-banc-actif]').forEach((e) => e.removeAttribute('data-banc-actif'));
   const el = document.activeElement;
-  if (!el || el === document.body || el === document.documentElement) return { rien: true };
+  if (!el || el === document.body || el === document.documentElement) return null;
+  el.setAttribute('data-banc-actif', '');
   const champ = el.matches('input:not([type="button"],[type="submit"],[type="reset"],[type="checkbox"],[type="radio"],[type="range"],[type="file"],[type="color"],[type="image"]), textarea, [contenteditable]:not([contenteditable="false"])');
+  return { champ, nom: ((el.getAttribute('aria-label') || el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30)) || el.tagName };
+};
+const LIRE_ACTIF = (sansFocus) => {
+  const el = document.querySelector('[data-banc-actif]'); if (!el) return null;
+  if (sansFocus) el.blur();
   const cibles = [[el, null], [el, '::before'], [el, '::after'], [el.parentElement, null]].filter((x) => x[0]);
-  const lire = () => cibles.map(([x, p]) => { const s = getComputedStyle(x, p); return { o: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 ? `${s.outlineWidth} ${s.outlineStyle} ${s.outlineColor}` : '', sh: s.boxShadow, b: `${s.borderTopWidth} ${s.borderTopColor} ${s.borderLeftColor}` }; });
-  const avec = lire(); el.blur(); const sans = lire();
+  return cibles.map(([x, p]) => { const s = getComputedStyle(x, p); return { o: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 ? `${s.outlineWidth} ${s.outlineStyle} ${s.outlineColor}` : '', sh: s.boxShadow, b: `${s.borderTopWidth} ${s.borderTopColor} ${s.borderLeftColor}` }; });
+};
+async function anneau(pg, cdp, cliche = '') {
+  const m = await pg.evaluate(MARQUER_ACTIF);
+  if (!m) return { rien: true };
+  const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-banc-actif]' });
+  if (nodeId) await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['focus', 'focus-visible'] });
+  const avec = await pg.evaluate(LIRE_ACTIF, false);
+  if (cliche) await pg.screenshot({ path: cliche });   // ce que voit l'iPhone : le focus rendu au bouton, tel que Safari le dessine
+  if (nodeId) await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
+  const sans = await pg.evaluate(LIRE_ACTIF, true);
+  await pg.evaluate(() => { const el = document.querySelector('[data-banc-actif]'); if (el) try { el.focus({ preventScroll: true }); } catch (_) {} });
   const diffs = [];
+  if (!avec || !sans) return { rien: true };   // l'élément est parti avec le focus (redessiné) : rien à lire
   avec.forEach((a, i) => { const s = sans[i]; const ou = ['el', '::before', '::after', 'parent'][i];
     if (a.o && a.o !== s.o) diffs.push(`${ou} outline ${a.o}`);
     if (a.sh !== s.sh && a.sh !== 'none') diffs.push(`${ou} ombre ${a.sh.slice(0, 60)}`);
     if (a.b !== s.b && i === 0) diffs.push(`${ou} bordure ${a.b}`); });
-  try { el.focus({ preventScroll: true }); } catch (_) {}
-  const nom = ((el.getAttribute('aria-label') || el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30)) || el.tagName;
-  return { champ, diffs, nom };
-};
+  return { champ: m.champ, nom: m.nom, diffs };
+}
 // L'état CHOISI d'un groupe (onglets, pilules, segments) : un choisi contre un voisin non choisi de la même forme.
 const CHOISIS = () => {
   const racine = document.querySelector('.vrm-main') || document.body;
@@ -109,7 +128,13 @@ const FEUILLE = () => [...document.querySelectorAll('[role="dialog"][aria-modal=
 const CROIX = () => {
   const d = [...document.querySelectorAll('[role="dialog"], .n-feuille')].filter((x) => x.getBoundingClientRect().height > 20).pop(); if (!d) return null;
   const b = [...d.querySelectorAll('button')].find((x) => /^(fermer|close|terminé|ok|retour|annuler)/i.test((x.getAttribute('aria-label') || x.innerText || '').trim()) && x.getBoundingClientRect().width > 4);
-  if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  if (b) { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  // Pas de croix (« Filtres » : Effacer · Voir N annonces) : on touche le VOILE au-dessus de la feuille, comme le doigt de Julien.
+  const r = d.getBoundingClientRect();
+  if (r.top > 60) return { x: innerWidth / 2, y: Math.min(40, r.top / 2) };
+  if (r.left > 60) return { x: r.left / 2, y: innerHeight / 2 };
+  if (innerWidth - r.right > 60) return { x: (r.right + innerWidth) / 2, y: innerHeight / 2 };
+  return null;
 };
 
 (async () => {
@@ -118,39 +143,40 @@ const CROIX = () => {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   for (const W of LARGEURS) for (const ecran of ECRANS) {
     const T = `${ecran}@${W}`;
-    let o = null;
+    let o = null, cdp = null;
     try {
       const ouvrirEcran = async () => {
         if (o) await o.ctx.close().catch(() => {});
         o = await ouvrir(nav, { W, sombre: true, b: base(), url: '/?tab=' + ecran, dsf: SHOTS ? 2 : 1 });
         await pret(o.pg);
         await o.pg.evaluate(SANS_TRANSITION);
+        cdp = await o.ctx.newCDPSession(o.pg); await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
         if (MUTATION) await o.pg.evaluate(MUTER, MUTATION);
       };
       await ouvrirEcran();
       const toucher = async (p) => { if (W < 600) await o.pg.touchscreen.tap(p.x, p.y); else await o.pg.mouse.click(p.x, p.y); };
-      const cliche = async (nom, quand) => { if (SHOTS && /^filtr|^termin/i.test(nom)) await o.pg.screenshot({ path: path.join(SHOTS, `${ecran}-${W}-${fichier(nom)}-${quand}.png`) }); };
+      const cheminCliche = (nom, quand) => (SHOTS && /^filtr|^termin/i.test(nom) ? path.join(SHOTS, `${ecran}-${W}-${fichier(nom)}-${quand}.png`) : '');
       const noms = (await o.pg.evaluate(CANDIDATS, MAX)).map((c) => c.nom);
       const anneaux = [], choisisMauvais = [];
       let touches = 0;
       for (const nom of noms) {
         let p = await o.pg.evaluate(POSITION, nom);
         if (!p) { await o.pg.evaluate(CANDIDATS, 60); p = await o.pg.evaluate(POSITION, nom); }
+        // Le toucher d'avant a ouvert une sous-page sans changer d'adresse (Réglages, Automatismes) : on rouvre l'écran.
+        if (!p) { await ouvrirEcran(); await o.pg.evaluate(CANDIDATS, 60); p = await o.pg.evaluate(POSITION, nom); }
         if (!p) continue;
         const avant = o.pg.url();
         await toucher(p); touches++;
         await o.pg.waitForTimeout(350);
-        let r = await o.pg.evaluate(ANNEAU);
+        let r = await anneau(o.pg, cdp, cheminCliche(nom, 'touche'));
         if (!r.rien && !r.champ && r.diffs.length) anneaux.push(`« ${nom} » → focus sur « ${r.nom} » : ${r.diffs.join(' ; ')}`);
-        await cliche(nom, 'touche');
         // Une feuille ouverte : on la ferme par SA croix (le code rend alors le focus au bouton), et on relit.
         if (await o.pg.evaluate(FEUILLE)) {
           const x = await o.pg.evaluate(CROIX);
           if (x) {
             await toucher(x); await o.pg.waitForTimeout(500);
-            r = await o.pg.evaluate(ANNEAU);
+            r = await anneau(o.pg, cdp, cheminCliche(nom, 'feuille-fermee'));
             if (!r.rien && !r.champ && r.diffs.length) anneaux.push(`« ${nom} » (feuille fermée) → focus sur « ${r.nom} » : ${r.diffs.join(' ; ')}`);
-            await cliche(nom, 'feuille-fermee');
           }
         }
         for (const s of await o.pg.evaluate(CHOISIS)) {
