@@ -18,6 +18,8 @@ require('./_porte-banc.cjs');
 //   F2 (390) le « Plus » d'un article (Annonces) : même feuille ; chaque rangée a son icône, aucune icône deux fois ; une raison
 //       d'extinction n'est pas répétée sur plusieurs rangées (elle est en en-tête du groupe).
 //   F3 (390) le « ⋯ » d'Annonces : « Prix d'achat à compléter » ne dessine plus le « $ ».
+//   F5 (390) le « ⋯ » d'Annonces : « Relire maintenant » n'a pas l'icône de « Republier » ; plus de rangée « Menu »
+//       (le rond grille de la tête y mène).
 //   F4 (390) Alertes : même feuille ; la carte dit UNE phrase (pas qu'un bouton) et n'a pas de contour.
 //   P1 (390) le bloc « numéros peut-être faux » : aucun contour, une phrase visible, « Pourquoi ? » replié, UN bouton ≥ 44 px.
 //   D1 (1512) la barre latérale : l'entrée active n'a pas d'anneau.
@@ -142,6 +144,14 @@ async function telephone(nav) {
     await o.pg.evaluate(clicVu('[data-v4-rond=menu]')); await o.pg.waitForTimeout(2500); await shot(o.pg, W, 'annonces-plus');
     const dollar = await o.pg.evaluate(() => { const r = [...document.querySelectorAll('[data-eg-manque="achat"]')].find((e) => e.getBoundingClientRect().width > 0); if (!r) return null; const p = r.querySelector('svg path'); return p ? p.getAttribute('d') : ''; });
     dit(dollar !== null && dollar !== '' && !/^M12 3v18M16 7H10/.test(dollar), 'F3 « ⋯ » d\'Annonces : « Prix d\'achat à compléter » sans le « $ »', String(dollar));
+    const f5 = await o.pg.evaluate(() => {
+      const vu = (sel) => [...document.querySelectorAll(sel)].find((e) => e.getBoundingClientRect().width > 0);
+      const d = (e) => { const p = e && e.querySelector('svg path'); return p ? p.getAttribute('d') : null; };
+      const re = vu('[data-ad-v4-plus="relire"]'), rp = vu('[data-ad-v4-plus="republier"]');
+      return { relire: d(re), republier: d(rp), menu: !!vu('[data-ad-v4-plus="menu"]'), grille: !!vu('[data-v4-grille-menu]') };
+    });
+    dit(!!f5.relire && !!f5.republier && f5.relire !== f5.republier, 'F5 « ⋯ » d\'Annonces : « Relire maintenant » a sa propre icône', JSON.stringify(f5));
+    dit(!f5.menu, 'F5 « ⋯ » d\'Annonces : plus de rangée « Menu »', JSON.stringify(f5));
     await fermer(o.pg);
 
     // F4 · Alertes (la ligne « 1 alerte » en tête de Messages)
