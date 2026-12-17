@@ -366,7 +366,7 @@
 :root:root body .n-af-barre:not([data-af-actifs="0"]) .n-af-tri-t { display: none !important; }
 :root:root body .n-af-actif { appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important; display: flex !important; align-items: center !important; gap: 4px !important; height: 44px !important; margin: 0 !important; padding: 6px 6px 6px 11px !important;
   border: 0 !important; background: none !important; color: var(--n-v3-encre) !important; font: 600 14px/18px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
-:root:root body .n-af-actif::before { content: "" !important; position: absolute !important; inset: 6px 0 !important; border-radius: 16px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; transition: transform .09s ease !important; }
+:root:root body .n-af-actif::before { content: "" !important; position: absolute !important; inset: 6px 0 !important; border-radius: 16px !important; background: color-mix(in srgb, var(--n-v3-encre) 8%, var(--n-v3-surface)) !important; box-shadow: none !important; transition: transform .09s ease !important; }
 :root:root body .n-af-actif:active::before { transform: scale(.96) !important; }
 :root:root body .n-af-actif > * { position: relative !important; z-index: 1 !important; }
 :root:root body .n-af-actif-t { max-width: 160px !important; overflow: hidden !important; text-overflow: ellipsis !important; }
@@ -396,9 +396,10 @@
 }
 
 @layer vrm-v3 {
-  /* (polish) « Tout effacer » : un rond « × » hors du défilement, 44 au doigt, 30 dessiné, sur la surface ; le trait d'un séparateur. */
+  /* (polish) « Tout effacer » : un rond « × » hors du défilement, 44 au doigt, 30 dessiné. (17 déc., #2209 « plus de contours ») puces et
+     « × » : un fond calme (encre 8 % sur la surface), aucun trait. */
   :root:root body .n-af-effacer { position: relative !important; justify-content: center !important; width: 44px !important; padding: 0 !important; color: var(--n-v3-encre) !important; }
-  :root:root body .n-af-effacer::before { content: "" !important; position: absolute !important; inset: 7px !important; border-radius: 50% !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; transition: transform .09s ease !important; }
+  :root:root body .n-af-effacer::before { content: "" !important; position: absolute !important; inset: 7px !important; border-radius: 50% !important; background: color-mix(in srgb, var(--n-v3-encre) 8%, var(--n-v3-surface)) !important; box-shadow: none !important; transition: transform .09s ease !important; }
   :root:root body .n-af-effacer:active::before { transform: scale(.92) !important; }
   :root:root body .n-af-effacer > svg { position: relative !important; z-index: 1 !important; opacity: 1 !important; }
 }
