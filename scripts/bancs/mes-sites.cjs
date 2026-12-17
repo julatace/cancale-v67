@@ -2,7 +2,8 @@
 // Julien : « comment les utilisateurs vont savoir qu'il faut qu'ils se connectent à Leboncoin, eBay, Vestiaire ? »
 // Le vrai build, la vraie FORME des lignes (lbc_accounts, lbc_listings, vc_session, ebay_comptes) et le vrai pont de
 // l'extension (window.postMessage `__vmr`). À 390 tactile et 1512, clair et sombre :
-//   S1 « Mes sites » : une rangée par site, même hauteur, ≥ 44, rien ne déborde, ses sites d'abord, UN geste par rangée,
+//   S1 « Mes sites » : une rangée par site, même hauteur, ≥ 44, rien ne déborde, ses sites d'abord, UN geste par rangée, S1g 20 px
+//      d'air sous le grand titre (ordinateur compris),
 //      aucun bouton plein ;
 //   S2 l'état vient des lectures : pas relié · relié · 7 comptes · à rouvrir (> 24 h) · eBay délié « à relier » ;
 //   S3 le geste suit l'extension : absente ⇒ l'installer · ancienne ⇒ la mettre à jour · à jour ⇒ « Ouvrir » (ordinateur) ;
@@ -111,6 +112,10 @@ async function scenario(nav, nom, W, th) {
     dit(R.every((r) => r.boutons <= 1) && x.pleins === 0, `${T0} S1e un seul geste par rangée, aucun bouton plein`, { pleins: x.pleins, b: R.map((r) => r.boutons) });
     const centres = await pg.evaluate(() => [...document.querySelectorAll('[data-mes-sites] [data-ms-site]')].map((r) => { const f = r.querySelector('.n-rangee-fin'); if (!f) return null; const a = r.getBoundingClientRect(), b = f.getBoundingClientRect(); return Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)); }).filter((x) => x != null));
     dit(centres.length && centres.every((d) => d <= 3), `${T0} S1f le verbe ou le chevron est centré dans la hauteur de sa rangée`, centres);
+    const ecart = await pg.evaluate(() => { const g = document.querySelector('[data-ms-groupe="siens"]'); if (!g) return null; const gz = g.getBoundingClientRect();
+      const t = [...document.querySelectorAll('.vrm-main h1, .vrm-main h2')].map((h) => h.getBoundingClientRect()).filter((z) => z.height > 0 && z.bottom <= gz.top + 1).sort((p, q) => q.bottom - p.bottom)[0];
+      return t ? Math.round(gz.top - t.bottom) : null; });
+    dit(ecart != null && ecart >= 20, `${T0} S1g de l'air entre le grand titre et le premier groupe (${ecart} px ≥ 20)`, ecart);
     const malEtat = Object.entries(s.attendu).filter(([k, e]) => (R.find((r) => r.site === k) || {}).etat !== e);
     dit(!malEtat.length, `${T0} S2 états lus ${JSON.stringify(s.attendu)}`, R.map((r) => r.site + '=' + r.etat));
     for (const [k, n] of Object.entries(s.n || {})) dit((R.find((r) => r.site === k) || {}).n === n, `${T0} S2b ${k} : ${n} comptes`, R.find((r) => r.site === k));
