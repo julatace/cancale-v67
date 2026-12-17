@@ -23623,7 +23623,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // Achats d'un vendeur sans Vinted et sans rien lu : une phrase des autres sites (jamais un squelette sans fin).
     ? (curSub === 'achats' && !baseKO ? <div className="vrm-noacc" data-vide-sans-vinted="achats" style={{marginBottom:12}}><EmptyState icon="bag" title={tr('vide.achatsSites.titre')} vide="achatsSites"/></div> : null)
     : (baseKO
-    ? <LignePanne>Je n'ai pas pu lire tes comptes Vinted — ce n'est pas « aucun compte lié ».</LignePanne>
+    ? <LignePanne>{tr('commun.jeAiPu')}</LignePanne>
     // (12 déc., premier-contact) Un compte NEUF, aucun site relié (prouvé, src/aucunCompte.js) : plus de « Aucun compte Vinted
     // lié · installe l'extension, puis ouvre vinted.fr connecté » (des mots qu'un nouveau ne connaît pas) — UNE ligne et LE plein
     // blanc « Relier un site », comme Ventes.

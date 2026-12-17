@@ -148,7 +148,7 @@ export default {
   "av3.ar.pRetours": "Nicht abgeholte oder zurückgeschickte Pakete auf dem Weg zum Verkäufer. Sie werden bei Ankunft erstattet (E-Mail „… wurde erstattet“). Erstattet ⇒ unter „Storniert“.",
   "a3.aRelier": "{n} mit einem Verkauf zu verknüpfen",
   "a3.aRetirer": "Abzuholen · {n}",
-  "vpr.ligne": "{nom} · aktualisiert am {date}",
+  "vpr.ligne": "{nom} · nicht aktuell seit {date}",
   "vpr.autres": {"one": "und {n} weiteres Konto", "other": "und {n} weitere Konten"},
   "vpr.titre": "Deine Verkäufe sind nicht aktuell",
   "vpr.texte": "{nom}: zuletzt aktualisiert am {date}. Spätere Verkäufe können fehlen.",

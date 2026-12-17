@@ -44,7 +44,7 @@ export default {
   "popups.panne.titre": "No consigo acceder a tus datos",
   "popups.panne.serveur": "El servidor no responde.",
   "popups.panne.rienPerdu": "No se pierde nada",
-  "popups.panne.lecture": ": lo que falla es la lectura.",
+  "popups.panne.lecture": ": tus datos están a salvo.",
   "popups.panne.vendeurLongue": "VRM no está disponible {depuis}.",
   "popups.panne.vendeurRien": "Nada que hacer por tu parte: VRM se ocupa.",
   "popups.panne.codesPlusBas": "Tus códigos de recogida siguen legibles más abajo.",

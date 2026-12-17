@@ -178,7 +178,7 @@ export default {
   "journee.ligneDeuxFois": "En línea dos veces",
   "journee.vinted": "En Vinted",
   "journee.journee2": "Tu día",
-  "journee.donneesLuesInstant": "Datos aún no leídos.",
+  "journee.donneesLuesInstant": "Datos no disponibles por ahora.",
   "journee.modifierMaJournee": "Editar mi día",
   "journee.carte": "tarjeta",
   "journee.cachee": "oculta",

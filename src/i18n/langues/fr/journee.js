@@ -178,7 +178,7 @@ export default {
   "journee.ligneDeuxFois": "En ligne deux fois",
   "journee.vinted": "Sur Vinted",
   "journee.journee2": "Ta journée",
-  "journee.donneesLuesInstant": "Données pas lues pour l’instant.",
+  "journee.donneesLuesInstant": "Données indisponibles pour l’instant.",
   "journee.modifierMaJournee": "Modifier ma journée",
   "journee.carte": "carte",
   "journee.cachee": "cachée",

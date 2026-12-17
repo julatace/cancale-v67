@@ -148,7 +148,7 @@ export default {
   "av3.ar.pRetours": "Parcels not collected or sent back, on their way to the seller. They are refunded when they arrive (email “… has been refunded”). Once refunded, it moves to “Cancelled”.",
   "a3.aRelier": "{n} to link to a sale",
   "a3.aRetirer": "To pick up · {n}",
-  "vpr.ligne": "{nom} · updated on {date}",
+  "vpr.ligne": "{nom} · not up to date since {date}",
   "vpr.autres": {"one": "and {n} other account", "other": "and {n} other accounts"},
   "vpr.titre": "Your sales aren’t up to date",
   "vpr.texte": "{nom}: last updated on {date}. Sales since then may be missing.",
