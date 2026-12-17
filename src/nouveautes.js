@@ -42,6 +42,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
+  // (17 déc., finitions) Le bouton plein : rond, à l'encre du thème, partout (Connexions, Extension, eBay compris).
+  { id: 'bouton-plein-unique', date: '2026-12-17', titre: 'Le même bouton principal partout', phrase: 'Rond, à l’encre du thème, sur chaque écran.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.
   { id: 'fiche-sites-arbres', date: '2026-12-16', titre: 'Catégories de chaque site à toucher', phrase: 'Catégorie, état, couleur : on choisit dans la liste du site.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },

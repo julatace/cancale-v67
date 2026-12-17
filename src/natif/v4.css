@@ -46,7 +46,7 @@
 
 :root:root body .n-v4-plein {
   appearance: none !important; -webkit-appearance: none !important; box-sizing: border-box !important; display: flex !important; align-items: center !important; justify-content: center !important; gap: 10px !important;
-  width: 100% !important; height: 54px !important; min-height: 54px !important; margin: 0 0 34px !important; padding: 0 20px !important; border: 0 !important; border-radius: 27px !important;
+  width: 100% !important; height: 54px !important; min-height: 54px !important; margin: 0 0 34px !important; padding: 0 20px !important; border: 0 !important; border-radius: 999px !important;
   background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font: 600 16px/20px var(--n-police) !important; letter-spacing: 0 !important; box-shadow: none !important; cursor: pointer !important;
   -webkit-tap-highlight-color: transparent !important; transform: none !important; }
 :root:root body .n-v4-plein.is-eteint { opacity: .35 !important; cursor: default !important; }
@@ -257,7 +257,12 @@
 
   /* Le grand bouton plein (pilule `grand`, Bouton plein des écrans d'avant) : le bouton blanc de la v4, 54, rayon plein. */
   :root:root body .n-v3-pilule.n-v3-grand, :root:root body .vrm-main:not([data-espace="autres"]) .n-bouton[data-n-variante="plein"] {
-    height: 54px !important; min-height: 54px !important; border: 0 !important; border-radius: 27px !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font: 600 16px/20px var(--n-police) !important; box-shadow: none !important; }
+    height: 54px !important; min-height: 54px !important; border: 0 !important; border-radius: 999px !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font: 600 16px/20px var(--n-police) !important; box-shadow: none !important; }
+  /* (17 déc., finitions — un seul bouton plein) Les écrans « autres » (Connexions, Extension, eBay…) : le MÊME bouton plein, en
+     ligne (44), rond plein (999) et à l'encre du jeton (`--n-v3-actif`) — avant : rayon 8 et noir pur (#000) au téléphone. Une forme,
+     une encre : 54 pour l'action de la page (au-dessus), 44 en ligne (ici). scripts/audit-bouton-plein.cjs, banc bouton-plein. */
+  :root:root body .vrm-main[data-espace="autres"] .n-bouton[data-n-variante="plein"] { min-height: 44px !important; border: 0 !important; border-radius: 999px !important; background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; box-shadow: none !important; }
+  :root:root body .vrm-main[data-espace="autres"] .n-bouton[data-n-variante="plein"] :is(.n-bouton-libelle, svg) { color: inherit !important; }
   :root:root body .n-v3-pilule.n-v3-grand .n-v3-pilule-icone svg { width: 19px !important; height: 19px !important; }
 
   /* Les sections : 13 gris, 10 au-dessus de la liste ; 28 entre deux blocs. */

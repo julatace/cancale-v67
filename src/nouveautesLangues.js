@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'bouton-plein-unique': {
+    en: ['The same main button everywhere', 'Round, in the theme’s ink, on every screen.'],
+    es: ['El mismo botón principal en todas partes', 'Redondo, con la tinta del tema, en cada pantalla.'],
+    it: ['Lo stesso pulsante principale ovunque', 'Rotondo, con l’inchiostro del tema, su ogni schermata.'],
+    de: ['Überall derselbe Hauptknopf', 'Rund, in der Farbe des Designs, auf jedem Bildschirm.'],
+  },
   'litiges-cout': {
     en: ['Refund taken off the purchase cost', 'Bought for €20, €5 refunded: the purchase counts €15.'],
     es: ['Reembolso restado del coste de compra', 'Comprado a 20 €, 5 € reembolsados: la compra cuenta 15 €.'],
