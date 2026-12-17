@@ -12,6 +12,7 @@ require('./_porte-banc.cjs');
 //    T  plus de mur de « — » : aucune carte de Pilotage, de Finances ni de Leboncoin/Vestiaire avec 2 valeurs « — » ou plus ;
 //       le journal pas lu se dit en UNE carte (`data-ps-bloc="journal-vide"`) ;
 //    Z  rien lu : l'Aperçu est UNE phrase et UN geste (`data-sa-vide`), aucun « 0 € » dans ses graphiques ;
+//    N  (17 déc.) aucun contour sur les rubriques, la période ni les barres ; rubriques ≥ 15 px au téléphone ; pas de rangée de couverture ;
 //    X  page sans débord, cibles ≥ 44 au doigt dans l'Aperçu, aucune erreur JS.
 //  Factures (rangées par état, un geste par groupe, sans nom d'acheteur) : banc facture-acheteur-pro-bouton (C1–C5).
 //  `SHOTS=dossier` garde les captures. Un banc ne meurt pas, il rapporte.
@@ -42,8 +43,11 @@ const LIRE_STATS = () => {
   const colonnes = (sel) => [...document.querySelectorAll(`${sel} [data-sg-mois]`)].filter(vu).map((c) => { const b = c.querySelector('[data-sg-barre]'); const r = b ? b.getBoundingClientRect() : null; const t = c.querySelector('[data-sg-val]');
     const cs = b ? getComputedStyle(b) : null;
     return { mois: c.getAttribute('data-sg-mois'), vv: c.getAttribute('data-sg-v'), h: r ? r.height : 0, bas: r ? r.bottom : null, haut: r ? r.top : null, t: t ? t.textContent.trim() : '', courant: c.hasAttribute('data-courant'),
-      fondCol: transparent(c), plein: cs ? !transparent(b) : null, contour: cs ? cs.boxShadow !== 'none' : null, encours: !!c.querySelector('[data-sg-encours]'),
-      couv: (c.querySelector('[data-sa-benef-couv]') || { getAttribute: () => null }).getAttribute('data-sa-benef-couv'), couvTxt: ((c.querySelector('[data-sa-benef-couv]') || {}).textContent || '').trim() }; });
+      fondCol: transparent(c), plein: cs ? !transparent(b) : null, contour: cs ? (cs.boxShadow !== 'none' || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || ['Top', 'Right', 'Bottom', 'Left'].some((k) => parseFloat(cs['border' + k + 'Width']) > 0 && !/rgba\([^)]*,\s*0\)|transparent/.test(cs['border' + k + 'Color']))) : null, op: cs ? Number(cs.opacity) : null, encours: !!c.querySelector('[data-sg-encours]'),
+      // (17 déc.) La couverture du bénéfice n'est plus une rangée sous les colonnes : elle est dans « Pourquoi ? », par mois.
+      couv: (document.querySelector(`[data-sa-benef-couv-mois="${c.getAttribute('data-sg-mois')}"]`) || { getAttribute: () => null }).getAttribute('data-sa-benef-couv'),
+      couvTxt: ((document.querySelector(`[data-sa-benef-couv-mois="${c.getAttribute('data-sg-mois')}"]`) || {}).textContent || '').trim(),
+      sousCouv: !!c.querySelector('[data-sa-benef-couv]') }; });
   const ca = colonnes('[data-sa-ca]'), benef = colonnes('[data-sa-benef]');
   const barres = ca.length, m6 = ca;
   const rails = [...document.querySelectorAll('[data-sa-bloc="mois"] *, [data-sa-bloc="benefice"] *')].filter((e) => /piste|rail/.test(String(e.className || ''))).length;
@@ -62,7 +66,19 @@ const LIRE_STATS = () => {
   const selMois = [...document.querySelectorAll('select[data-v2-stats-periode], [data-sv-sous-titre], [data-objectif-argent], [data-sp-en-bref]')].filter(vu).map((e) => e.getAttribute('data-v2-stats-periode') != null ? 'select' : e.hasAttribute('data-sv-sous-titre') ? 'sous-titre' : e.hasAttribute('data-objectif-argent') ? 'objectif' : 'en-bref');
   const fenetre = (document.querySelector('[data-ps]') || { getAttribute: () => null }).getAttribute('data-ps-fenetre');
   const svPer = [...document.querySelectorAll('[data-sv-periode]')].map((e) => e.getAttribute('data-sv-periode')).join(',');
-  return { ca, benef, rails, rythme, cpt, totalComptes, svPer, tuiles, selMois, fenetre, m6, seg: ps ? ps.getAttribute('data-ps-seg') : null, mois6: at('[data-sa-bloc="mois"]', 'data-sa-mois6'), blocs, barres, sites, comptes, vide, zeros, cibles,
+  // (17 déc., 2e revue) AUCUN CONTOUR : ni sur les rubriques, ni sur la période (la boîte VISIBLE : le menu s'il se voit, sinon son
+  // libellé), ni sur les barres — bordure peinte (épaisseur > 0 et couleur non transparente), outline, ombre. Et la taille des rubriques.
+  const peint = (c) => c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c);
+  const contours = (e) => { const cs = getComputedStyle(e); const o = [];
+    for (const k of ['Top', 'Right', 'Bottom', 'Left']) if (parseFloat(cs['border' + k + 'Width']) > 0 && cs['border' + k + 'Style'] !== 'none' && peint(cs['border' + k + 'Color'])) o.push('border' + k);
+    if (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) o.push('outline'); if (cs.boxShadow && cs.boxShadow !== 'none') o.push('ombre'); return o; };
+  const choixPer = document.querySelector('[data-ps-fenetre-choix]');
+  const boitePer = choixPer ? (Number(getComputedStyle(choixPer).opacity) > 0 ? choixPer : (choixPer.closest('label') || choixPer.parentElement)) : null;
+  const aContour = [...document.querySelectorAll('.n-ps-barre [role="radio"]'), boitePer, ...document.querySelectorAll('[data-sa-bloc] [data-sg-barre]')].filter((e) => e && vu(e))
+    .map((e) => ({ e: (e.getAttribute('data-ps-seg-choix') || e.className || e.tagName).toString().slice(0, 40), c: contours(e) })).filter((x) => x.c.length);
+  const tailleSeg = [...document.querySelectorAll('.n-ps-barre [role="radio"]')].map((e) => parseFloat(getComputedStyle(e).fontSize));
+  const rangeeCouv = [...document.querySelectorAll('[data-sa-benef] [data-sa-benef-couv]')].filter(vu).length;
+  return { aContour, tailleSeg, rangeeCouv, periode: !!boitePer, ca, benef, rails, rythme, cpt, totalComptes, svPer, tuiles, selMois, fenetre, m6, seg: ps ? ps.getAttribute('data-ps-seg') : null, mois6: at('[data-sa-bloc="mois"]', 'data-sa-mois6'), blocs, barres, sites, comptes, vide, zeros, cibles,
     pano: at('[data-pano-ecart]', 'data-pano-ecart'), hero: at('[data-ps-mois]', 'data-ps-mois'), nSitesModele: Number(at('[data-sa-bloc="mois"]', 'data-sa-n-sites') || 0), deborde: document.documentElement.scrollWidth > window.innerWidth + 1 };
 };
 // Les cartes à 2 valeurs « — » ou plus (Pilotage : `.n-carte` du bloc ; Leboncoin/Vestiaire : `[data-pa-site]`).
@@ -82,7 +98,7 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
   const W = Number(taille) < 600 ? 390 : 1512;
   const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=ventes' });
   try {
-    await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await attendre(pg, 9000);
+    await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await attendre(pg, 9000); await pg.waitForTimeout(3000);   // (17 déc.) les prix d'achat se posent pendant Ventes : 390 tombait parfois avant
     // Argent · Mois · Vendu : les six mois et l'écart.
     await pg.goto(`http://localhost:${P.PORT}/?tab=argent`, { waitUntil: 'domcontentloaded' });
     await pg.waitForSelector('[data-v2-argent-mois]', { timeout: 40000 }).catch(() => {}); await attendre(pg);
@@ -98,6 +114,11 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
     const s = await pg.evaluate(LIRE_STATS);
     await pg.screenshot({ path: path.join(SHOTS, `${nomBase}-${W}-${sombre ? 'sombre' : 'clair'}-apercu.png`) });
     dit(s.seg === 'apercu', `A ${ou} : Statistiques s'ouvre sur « Aperçu »`, s.seg);
+    if (nomBase !== 'nonlu') {
+      dit(s.periode && !s.aContour.length, `N ${ou} : aucun contour — rubriques, période, barres (bordure peinte, outline, ombre)`, s.aContour);
+      dit(s.tailleSeg.length === 5 && (W >= 760 || s.tailleSeg.every((t) => t >= 15)), `N ${ou} : les rubriques ${W < 760 ? 'en 15 px au moins (rail qui défile)' : 'toutes rendues'}`, s.tailleSeg);
+      dit(!s.rangeeCouv, `N ${ou} : bénéfice — aucune rangée de couverture sous les mois`, s.rangeeCouv);
+    }
     dit(!s.selMois.length, `P ${ou} : aucun sélecteur de mois dans Statistiques (ni sous-titre du mois, ni objectif, ni « En bref » du mois)`, s.selMois);
     if (nomBase === 'nonlu') {
       dit(s.vide === 1 && !s.blocs.length, `Z ${ou} : rien lu ⇒ UNE phrase et UN geste, aucun graphique vide`, s);
@@ -114,9 +135,9 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       const ecartsH = pos.map((x) => Math.abs(x.h - (Number(x.vv) / kMax) * hMax));
       dit(pos.length >= 2 && ecartsH.every((e) => e <= 1.5), `G ${ou} : la hauteur de chaque colonne est PROPORTIONNELLE à son montant (à 1,5 px près)`, pos.map((x, k) => `${x.mois} ${x.vv} → ${x.h.toFixed(1)} (écart ${ecartsH[k].toFixed(2)})`));
       dit(pos.every((x) => Math.abs(x.bas - pos[0].bas) <= 0.5), `G ${ou} : toutes posées sur la même ligne de base`, pos.map((x) => x.bas));
-      dit(C0.every((x) => (x.vv === '' ? x.t === '—' && x.h === 0 : /\d/.test(x.t))), `G ${ou} : un montant au-dessus de chaque colonne ; pas su ⇒ « — » et aucune colonne`, C0.map((x) => x.mois + ':' + x.t));
+      dit(C0.every((x) => (x.vv === '' ? x.t === '' && x.h === 0 : /\d/.test(x.t))), `G ${ou} : un montant au-dessus de chaque colonne ; pas su ⇒ ni tiret ni colonne`, C0.map((x) => x.mois + ':' + x.t));
       const cour = C0.find((x) => x.courant);
-      dit(!!cour && cour.encours && (cour.vv === '' || (cour.plein === false && cour.contour)), `G ${ou} : le mois en cours en contour seul, « en cours »`, cour);
+      dit(!!cour && cour.encours && (cour.vv === '' || (cour.plein && !cour.contour && cour.op > 0.3 && cour.op < 0.6)), `G ${ou} : le mois en cours rempli à ~45 %, sans contour, « en cours »`, cour);
       dit(C0.filter((x) => !x.courant && x.vv !== '').every((x) => x.plein), `G ${ou} : les mois finis pleins, d'une seule encre`, C0);
       // Le rythme du mois : deux séries (ce mois, le mois d'avant aux mêmes jours), la pastille = l'écart d'Argent · Mois.
       const R = s.rythme;
@@ -145,7 +166,9 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       await pg.selectOption('[data-ps-fenetre-choix]', '7'); await pg.waitForTimeout(800); await seg(pg, 'apercu', 0);
       const s7 = await pg.evaluate(LIRE_STATS);
       dit(s7.fenetre === '7' && Object.values(s7.tuiles).length === 3 && Object.values(s7.tuiles).every((x) => x.f === '7'), `P ${ou} : à 7 j, les trois tuiles suivent la fenêtre`, { f: s7.fenetre, t: s7.tuiles });
-      dit(s.svPer === 'j' + s.fenetre && s7.svPer === 'j7', `P ${ou} : les cartes sous les rubriques suivent la MÊME fenêtre (plus de mois civil)`, { a30: s.svPer, a7: s7.svPer });
+      // (17 déc.) Au téléphone, Statistiques est le tableau de bord seul (les cartes de la vitrine n'y sont pas rendues) : rien à suivre.
+      if (W < 760 && s.svPer === '' && s7.svPer === '') dit(true, `P ${ou} : téléphone — pas de cartes de vitrine sous les rubriques (le tableau de bord seul)`);
+      else dit(s.svPer === 'j' + s.fenetre && s7.svPer === 'j7', `P ${ou} : les cartes sous les rubriques suivent la MÊME fenêtre (plus de mois civil)`, { a30: s.svPer, a7: s7.svPer });
       await pg.selectOption('[data-ps-fenetre-choix]', '30'); await pg.waitForTimeout(600); await seg(pg, 'finances', 2);
       dit(s.hero != null && s.hero !== '' && s.hero === caFin, `A ${ou} : UN héros, celui de la période choisie (= le vendu de « Finances », même fenêtre)`, { hero: s.hero, finances: caFin });
       const deFin = String(fin || '').split(',').filter(Boolean).map((x) => x.split(':')).filter((x) => x[1] && Number(x[1]) > 0).map((x) => x[0] + ':' + x[1]).sort().join(',');
@@ -159,9 +182,9 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
         await pg.waitForSelector('[data-vb-mois]', { timeout: 15000 }).catch(() => {});
         const vb = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-vb-mois]')].map((e) => [e.getAttribute('data-vb-mois'), { net: e.getAttribute('data-vb-net'), n: Number(e.getAttribute('data-vb-n')), nNet: Number(e.getAttribute('data-vb-nnet')) }])));
         const juge = s.benef.map((x) => { const g = vb[x.mois] || { net: '', n: 0, nNet: 0 };
-          const ok = g.n > 0 && g.nNet > 0 ? x.vv === g.net && x.couv === `${g.nNet}/${g.n}` && x.couvTxt.replace(/\s/g, '') === `${g.nNet}/${g.n}` : x.vv === '' && x.t === '—' && x.h === 0 && (g.n > 0 ? x.couv === `0/${g.n}` : true);
-          return { mois: x.mois, ok, ecran: x.vv, couv: x.couv, gains: g }; });
-        dit(juge.length && juge.every((x) => x.ok) && Object.keys(vb).length > 0, `G ${ou} : le bénéfice mois par mois = Gains · Par mois au centime, la couverture sous chaque mois, 0 % ⇒ « — »`, juge);
+          const ok = g.n > 0 && g.nNet > 0 ? x.vv === g.net && x.couv === `${g.nNet}/${g.n}` && x.couvTxt.replace(/[\s  ]/g, '').includes(`${g.nNet}/${g.n}`) : x.vv === '' && x.t === '' && x.h === 0 && (g.n > 0 ? x.couv === `0/${g.n}` : true);
+          return { mois: x.mois, ok: ok && !x.sousCouv, ecran: x.vv, couv: x.couv, sousCouv: x.sousCouv, gains: g }; });
+        dit(juge.length && juge.every((x) => x.ok) && Object.keys(vb).length > 0, `G ${ou} : le bénéfice mois par mois = Gains · Par mois au centime, la couverture dans « Pourquoi ? » (aucune rangée sous les colonnes), 0 % ⇒ aucune colonne`, juge);
         dit(s.benef.map((x) => x.mois).join(',') === s.ca.map((x) => x.mois).join(','), `G ${ou} : bénéfice et chiffre d'affaires sur les MÊMES mois`, { ca: s.ca.map((x) => x.mois), benef: s.benef.map((x) => x.mois) });
       } else dit(false, `G ${ou} : le graphique du bénéfice est montré (relevé lu)`, s.blocs);
     }

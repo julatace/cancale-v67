@@ -68,7 +68,9 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
         return (
           <Colonne pleine>
             <Carte attrs={{ 'data-sa-bloc': 'bref', 'aria-busy': lecture ? 'true' : undefined }}>
-              <Faits colonnes={3}>
+              {/* (17 déc., revue du coordinateur) Au téléphone : une LISTE groupée de trois rangées (libellé à gauche, valeur à droite), plus
+                  deux colonnes avec un trou sous « Prix moyen » ; à l'ordinateur, trois colonnes (stats.css `.n-sa-bref`). */}
+              <Faits colonnes={3} className="n-sa-bref">
                 {tuile('ventes', tr('v2.stats.ventes'), C && C.ventes.valeur != null ? (C.ventes.partiel ? tr('journee.moins') + ' ' : '') + nombre(C.ventes.valeur) : null,
                   C && C.ventes.valeur == null ? (C.ventes.note || tr('v2.jour.pasSu')) : '', C && C.ventes.valeur != null ? String(C.ventes.valeur) : '')}
                 {tuile('panier', tr('v2.stats.panier'), C && C.panier.valeur != null ? montant(C.panier.valeur) : null,
@@ -116,11 +118,18 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
           {ptsB ? (
             <Colonne pleine={!large} className={large ? 'n-sa-paire' : ''}>
               <Carte titre={tr('sg.benef.titre')} attrs={{ 'data-sa-bloc': 'benefice' }}>
-                {ptsB.some((x) => x.v != null) ? <ColonnesMois points={ptsB} montant={montantAxe} etiquette={etiqB} texteBulle={bulleB} nomSerie={tr('sg.benef.titre')} attrs={{ 'data-sa-benef': '' }}
-                  sousEtiquette={(p) => (p.n > 0 ? <span className="n-sg-sous" data-sa-benef-couv={`${p.nNet}/${p.n}`}>{`${nombre(p.nNet)}/${nombre(p.n)}`}</span> : <span className="n-sg-sous" data-sa-benef-couv="">—</span>)}/>
+                {/* (17 déc., revue du coordinateur) Plus de rangée « 0/1 — — 1/1 … 3/4 » sous les mois (du bruit) : la couverture de chaque
+                    mois est sous « Pourquoi ? » (`data-sa-benef-couv-mois`) ; un mois sans prix d'achat connu n'a ni barre ni tiret. */}
+                {ptsB.some((x) => x.v != null) ? <ColonnesMois points={ptsB} montant={montantAxe} etiquette={etiqB} texteBulle={bulleB} nomSerie={tr('sg.benef.titre')} attrs={{ 'data-sa-benef': '' }}/>
                   : <p className="n-sa-note" data-sa-raison="benefice">{tr('sg.benef.aucun')}</p>}
                 <p className="n-sa-note">{tr('sg.benef.note')}</p>
-                {nAuPlus > 0 ? <p className="n-sa-note" data-sa-benef-auplus={String(nAuPlus)}>{tr('sg.benef.auPlus', { n: nAuPlus, v: nombre(nAuPlus) })}</p> : null}
+                {ptsB.some((p) => p.n > 0) || nAuPlus > 0 ? <Pourquoi attrs={{ 'data-sa-benef-pourquoi': '' }}>
+                  <ul className="n-sa-couv-liste">
+                    {ptsB.filter((p) => p.n > 0).slice().reverse().map((p) => <li key={p.cle} data-sa-benef-couv-mois={p.cle} data-sa-benef-couv={`${p.nNet}/${p.n}`}>
+                      <span>{majuscule(moisAnnee(p.de))}</span><span>{tr('sg.benef.couv', { k: nombre(p.nNet), n: nombre(p.n) })}</span></li>)}
+                  </ul>
+                  {nAuPlus > 0 ? <p className="n-sa-note" data-sa-benef-auplus={String(nAuPlus)}>{tr('sg.benef.auPlus', { n: nAuPlus, v: nombre(nAuPlus) })}</p> : null}
+                </Pourquoi> : null}
                 {aCompleter && onSaisirPrix ? <div className="n-sa-geste"><Bouton variante="teinte" icone={Icon ? <Icon name="tag" size={18}/> : null} attrs={{ 'data-sa-geste': 'prix-achat' }} onClick={onSaisirPrix}>{tr('sg.benef.completer')}</Bouton></div> : null}
               </Carte>
             </Colonne>

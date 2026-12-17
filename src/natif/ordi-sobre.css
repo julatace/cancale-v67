@@ -47,11 +47,19 @@
     html:root:root:root body :is(.n-segmente[data-v3-forme="capsule"][data-n-seg-n]:not(.vrm-cp-regles) > .n-segmente-choix) {
       padding: 0 4px !important; font-size: 13px !important; }
   }
-  /* (17 déc., revue du coordinateur) Les CINQ rubriques de Statistiques et la période sur une ligne à 390 px : « Finances » débordait
-     de sa case (60 px de texte pour 53) et touchait « Gains ». Un cran plus petit, sans air autour, pour ce segmenté-là seulement. */
-  @media (max-width: 420px) {
-    html:root:root:root body .n-ps-barre :is(.n-segmente[data-v3-forme="capsule"][data-n-seg-n="5"]:not(.vrm-cp-regles) > .n-segmente-choix) {
-      padding: 0 1px !important; font-size: 12px !important; letter-spacing: -.2px !important; }
+  /* (17 déc., revue du coordinateur — « pas de contrôle à l'étroit ») Les CINQ rubriques de Statistiques au téléphone : un rail qui
+     DÉFILE à l'horizontale, chaque libellé en 15 px avec son air (plus de 12 px serrés sur une ligne) ; la choisie est pleine, sans
+     contour, et vient dans la vue (StatsPilotage `barreRef`). La période n'est plus sur cette ligne (libellé du chiffre). */
+  @media (max-width: 759px) {
+    html:root:root:root body .n-ps-barre :is(.n-segmente[data-v3-forme="capsule"][data-n-seg-n]:not(.vrm-cp-regles)) {
+      grid-auto-columns: max-content !important; overflow-x: auto !important; overflow-y: hidden !important; overscroll-behavior-x: contain !important;
+      scrollbar-width: none !important; -webkit-mask-image: none !important;
+      /* Un rail qui défile rogne ce qui dépasse : la boîte fait 44 px (la cible entière reste touchable), le rail peint ses 38 px. */
+      height: 44px !important; padding: 6px 3px !important; border-radius: 22px !important;
+      background: linear-gradient(transparent 3px, var(--os-rail) 3px, var(--os-rail) calc(100% - 3px), transparent calc(100% - 3px)) !important; }
+    html:root:root:root body .n-ps-barre :is(.n-segmente[data-v3-forme="capsule"][data-n-seg-n]:not(.vrm-cp-regles))::-webkit-scrollbar { display: none !important; }
+    html:root:root:root body .n-ps-barre :is(.n-segmente[data-v3-forme="capsule"][data-n-seg-n]:not(.vrm-cp-regles) > .n-segmente-choix) {
+      padding: 0 16px !important; font-size: 15px !important; letter-spacing: 0 !important; }
   }
   /* À l'ordinateur : la largeur de ses libellés (cases égales, 96 px au moins), jamais une pastille de 400 px. */
   @media (min-width: 760px) {

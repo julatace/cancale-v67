@@ -64,7 +64,7 @@ export function ColonnesMois({ points, montant, etiquette, texteBulle, sousEtiqu
             const haut = p.v == null ? 0 : Math.abs(y(p.v) - base);
             const top = p.v == null ? base : Math.min(y(p.v), base);
             const neg = p.v != null && p.v < 0;
-            const lib = p.v == null ? '—' : etiquette(p);
+            const lib = p.v == null ? '' : etiquette(p);   // (17 déc.) un mois pas su : ni barre ni tiret ; la bulle et le lecteur d'écran disent « — »
             return (
               <li key={p.cle} className="n-sg-colonne" data-sg-mois={p.cle} data-sg-v={cents(p.v)} data-courant={p.courant ? '1' : undefined} data-neg={neg ? '1' : undefined}>
                 {p.v != null ? <span className="n-sg-barre" data-sg-barre="" style={{ top: top + '%', height: haut + '%' }}/> : null}

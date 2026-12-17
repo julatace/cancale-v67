@@ -33,7 +33,7 @@ const garder = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* ri
 // CE compte VRM). Jamais publiés ⇒ null (« ouvre Ventes »), jamais une liste vide.
 const lirePubRetours = (owner) => { try { const v = JSON.parse(localStorage.getItem(CLE_PUB_RETOURS) || 'null'); return v && owner && v.owner === owner && v.etat === 'lu' && Array.isArray(v.L) ? v : null; } catch (_) { return null; } };
 
-export default function StatsBranche({ valeurSel, live, outils, montant, Icon, onNav = null, onSaisirPrix = null, onDorment = null, automatisations = null, onAutomatisations = null }) {
+export default function StatsBranche({ valeurSel, live, outils, montant, Icon, onNav = null, onSaisirPrix = null, onDorment = null, automatisations = null, onAutomatisations = null, comptesLien = null }) {
   if (Icon && !iconePosee()) poserIcone(Icon);
   const [seg, setSeg] = React.useState(() => lire('vrm_stats_seg', SEGMENTS_STATS, 'apercu'));   // (5 déc.) l'aperçu en graphiques d'abord
   const [f, setF] = React.useState(() => lire('vrm_stats_fenetre', FENETRES, '30'));
@@ -136,20 +136,7 @@ export default function StatsBranche({ valeurSel, live, outils, montant, Icon, o
       const F = fenetre(f);
       const x = valeurSel('vendu', { de: F.de, a: F.a, label: '' }, SEL_TOUT) || {};
       const v = x.valeur == null ? null : Number(x.valeur);
-      // (17 déc., revue du coordinateur — « le total Vendu avec sa courbe ») La forme de la fenêtre : la MÊME question (`valeurSel('vendu',
-      // { de, a })`) posée par jour (≤ 31 j), par semaine (≤ 120 j) ou par mois ; une marche pas sue ou partielle ⇒ pas de courbe.
-      let courbe = null;
-      if (Number.isFinite(v) && !x.partiel) {
-        const pas = F.n <= 31 ? 1 : F.n <= 120 ? 7 : 30.4375;
-        const n = Math.max(1, Math.round(F.n / pas)); const L = (F.a - F.de) / n; const vals = [];
-        for (let i = 0; i < n; i++) {
-          const y = valeurSel('vendu', { de: Math.round(F.de + i * L), a: i === n - 1 ? F.a : Math.round(F.de + (i + 1) * L), label: '' }, SEL_TOUT) || {};
-          if (y.valeur == null || y.partiel) { vals.length = 0; break; }
-          vals.push(Number(y.valeur));
-        }
-        if (vals.length >= 3) courbe = { valeurs: vals, grain: pas === 1 ? 'jour' : pas === 7 ? 'semaine' : 'mois' };
-      }
-      return { enCours: false, v: Number.isFinite(v) ? v : null, auMoins: !!x.partiel && Number.isFinite(v), raison: Number.isFinite(v) ? '' : raisonCourte(x), courbe };
+      return { enCours: false, v: Number.isFinite(v) ? v : null, auMoins: !!x.partiel && Number.isFinite(v), raison: Number.isFinite(v) ? '' : raisonCourte(x) };
     } catch (_) { return { enCours: false, v: null, auMoins: false, raison: '' }; }
   }, [valeurSel, etats.ventes, f]);
   // (5 déc., Argent lisible) L'APERÇU : les six mois du vendu et le même moment du mois d'avant, par la MÊME lecture que le chiffre
@@ -193,7 +180,7 @@ export default function StatsBranche({ valeurSel, live, outils, montant, Icon, o
       return { mois12, mois6: mois12.slice(6), avant, rythme, benef };
     } catch (_) { return null; }
   }, [valeurSel, etats.ventes, lignes, VB]);
-  return <StatsPilotage onSaisirPrix={onSaisirPrix} apercu={apercu} chiffreMois={chiffreMois} retours={RL} M={M} etats={etats} montant={montant} Icon={Icon} onNav={onNav} onDorment={onDorment} automatisations={automatisations} onAutomatisations={onAutomatisations}
+  return <StatsPilotage comptesLien={comptesLien} onSaisirPrix={onSaisirPrix} apercu={apercu} chiffreMois={chiffreMois} retours={RL} M={M} etats={etats} montant={montant} Icon={Icon} onNav={onNav} onDorment={onDorment} automatisations={automatisations} onAutomatisations={onAutomatisations}
     sources={sources} gains={gains} vraiBenefice={VB} transporteurs={T} etatsTransp={{ ventes: pubT.ventes ? 'lu' : 'passu', achats: pubT.achats ? 'lu' : 'passu', nonRetires: pubT.nonRetires ? 'lu' : 'passu', pasLus: { ventes: pubR.ventes.pasLus, achats: pubR.achats.pasLus },
       site: siteT, setSite: (x) => { setSiteT(x); garder('vrm_stats_transp_site', x); } }} nonRetires={NR} pointsRelais={pubT.achats}
     seg={seg} setSeg={(x) => { setSeg(x); garder('vrm_stats_seg', x); }} f={f} setF={(x) => { setF(x); garder('vrm_stats_fenetre', x); try { window.dispatchEvent(new CustomEvent('vrm:stats-fenetre', { detail: x })); } catch (_) { /* rien */ } }}

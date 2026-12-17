@@ -316,13 +316,28 @@ function lisible() {
   dit((sa.match(/className=\{[^}]*'n-sa-paire'/g) || []).length === 2 && /\.n-colonne\.n-sa-paire > \.n-carte \{ flex: 1 1 auto; display: flex; flex-direction: column; \}/.test(lire('src/natif/ecrans/stats.css')) && /\.n-colonne\.n-sa-paire > \.n-carte > \.n-carte-corps \{ flex: 1 1 auto; \}/.test(lire('src/natif/ecrans/stats.css')), 'Chiffre d’affaires et Bénéfice côte à côte : même hauteur de carte');
   const cssS = lire('src/natif/ecrans/stats.css'), vit = lire('src/stats-vitrine.css'), sob = lire('src/natif/ordi-sobre.css');
   dit(/\.vrm-sv-rangee-3 \{ grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 300px\), 1fr\)\); \}/.test(vit) && /\.vrm-sv-rangee-2 > :only-child \{ grid-column: 1 \/ -1; \}/.test(vit), 'deux cartes ⇒ deux pistes (plus de trou à droite ni de carte écrasée)');
-  dit(/@media \(max-width: 420px\) \{\s*html:root:root:root body \.n-ps-barre :is\(\.n-segmente\[data-v3-forme="capsule"\]\[data-n-seg-n="5"\]:not\(\.vrm-cp-regles\) > \.n-segmente-choix\) \{\s*padding: 0 1px !important; font-size: 12px !important;/.test(sob), '390 px : les cinq rubriques tiennent (12 px, dans la couche vrm-v3)');
+  // (17 déc., 2e revue) 390 px : un rail qui DÉFILE, 15 px et leur air, cible de 44 px entière ; plus de 12 px serrés.
+  const railTel = /@media \(max-width: 759px\) \{\s*html:root:root:root body \.n-ps-barre :is\(\.n-segmente\[data-v3-forme="capsule"\]\[data-n-seg-n\]:not\(\.vrm-cp-regles\)\) \{([^}]*)\}[\s\S]{0,400}?> \.n-segmente-choix\) \{([^}]*)\}/.exec(sob);
+  dit(!!railTel && /overflow-x: auto !important/.test(railTel[1]) && /grid-auto-columns: max-content !important/.test(railTel[1]) && /height: 44px !important/.test(railTel[1]) && /font-size: 15px !important/.test(railTel[2]) && !/font-size: 1[0-4]px/.test(railTel[2]) && !/font-size: 12px/.test(sob.split('.n-ps-barre').slice(1).join('')),
+    '390 px : les cinq rubriques sur un rail qui défile, 15 px, boîte de 44 px (dans la couche vrm-v3)', railTel && [railTel[1].slice(0, 120), railTel[2]]);
+  const sp = lire('src/natif/ecrans/StatsPilotage.jsx');
+  dit(/ref=\{barreRef\}/.test(sp) && /scrollLeft/.test(sp), 'la rubrique choisie vient dans la vue du rail');
+  dit(!/n-ps-fenetre/.test(sp) && !/n-ps-fenetre/.test(cssS) && /<label className="n-ps-mois-lib n-ps-periode"[\s\S]{0,400}<select className="n-ps-periode-choix"[\s\S]{0,200}data-ps-fenetre-choix=/.test(sp) && /\.n-ps-periode-choix \{[^}]*opacity: 0;[^}]*font-size: 16px;/.test(cssS) && /\.n-ps-periode \{[^}]*min-height: 44px;/.test(cssS) && !/\.n-ps-periode[^{]*\{[^}]*border:\s*1/.test(cssS),
+    'la période est le libellé du chiffre (« … ⌄ », menu natif dessus), plus de boîte bordée « 30 j »');
+  dit(!/Etincelle/.test(sp) && !/n-ps-mois-courbe/.test(sp + cssS), 'plus de petite courbe sous le chiffre (la tendance est le graphique du dessous)');
+  dit(/\.n-sg-colonne\[data-courant\] \.n-sg-barre \{ opacity: \.45; box-shadow: none; \}/.test(cssS) && !/\.n-sg-colonne\[data-courant\] \.n-sg-barre \{[^}]*(inset|outline|border:)/.test(cssS), 'le mois en cours : rempli à 45 %, aucun contour');
+  dit(/const lib = p\.v == null \? '' : etiquette\(p\);/.test(lire('src/natif/ecrans/StatsGraphes.jsx')), 'un mois pas su : ni barre ni tiret au-dessus');
+  const blocB = (sa.match(/<Carte titre=\{tr\('sg\.benef\.titre'\)\}[\s\S]*?<\/Carte>/) || [''])[0];
+  dit(!!blocB && !/sousEtiquette=/.test(blocB) && /<Pourquoi attrs=\{\{ 'data-sa-benef-pourquoi': '' \}\}>[\s\S]{0,300}data-sa-benef-couv-mois=\{p\.cle\} data-sa-benef-couv=/.test(blocB), 'bénéfice : plus de rangée « 0/1 — 1/1 » sous les mois, la couverture par mois sous « Pourquoi ? »');
+  dit(/<Faits colonnes=\{3\} className="n-sa-bref">/.test(sa) && /@media \(max-width: 759px\) \{\s*\.n-faits\.n-sa-bref \{ display: flex; flex-direction: column;/.test(cssS) && /\.n-sa-bref > \.n-fait > \.n-fait-valeur \{[^}]*text-align: end;/.test(cssS), 'En bref : trois rangées au téléphone (valeur à droite), trois colonnes à l’ordinateur');
+  const ap = lire('src/App.jsx');
+  dit(/\{seg !== 'resume' && !sansComptes \? <BoutonComptesArgent/.test(ap) && /sansComptes=\{!premierJour\}/.test(ap) && /const comptesLien = large && onNav \? <BoutonComptesArgent/.test(ap) && /\{comptesLien\}/.test(sp), 'ordinateur : « Comptes · N › » sur la ligne de la période, plus seul en haut de Statistiques');
   dit(/data-sg-dense=\{N > 8 \? '1' : undefined\}/.test(lire('src/natif/ecrans/StatsGraphes.jsx')) && /\.n-sg-col\[data-sg-dense\] :is\(\.n-sg-mois, \.n-sg-sous\) \{ font-size: 10\.5px;/.test(cssS) && /@media \(min-width: 1024px\) \{ \.n-sg-col \{ padding-right: 32px; \} \}/.test(cssS), 'douze mois : les mois ne se touchent pas, « en cours » reste dans la carte');
   const st = lire('src/ecrans/Stats.jsx');
   dit(/data-stats-v4-pilotage="">[\s\S]{0,1200}\{pilotage \? <div className="vrm-stats-pilotage" data-stats-pilotage="">\{pilotage\}<\/div> : null\}/.test(st) && /\{pilotage && !telSt \? <div className="vrm-stats-pilotage"/.test(st), 'téléphone : le MÊME tableau de bord qu’à l’ordinateur, une seule fois à l’écran');
   dit(/S && S\.sousPilotage \? null : <><div className="n-v3-pilules"/.test(lire('src/natif/ecrans/ArgentV4.jsx')), 'téléphone : ni deuxième période ni marge redite sous le tableau de bord');
   const br = lire('src/aujourdhui/StatsBranche.jsx');
-  dit(/if \(Number\.isFinite\(v\) && !x\.partiel\)/.test(br) && /if \(y\.valeur == null \|\| y\.partiel\) \{ vals\.length = 0; break; \}/.test(br) && /chiffreMois\.courbe && !chiffreMois\.auMoins/.test(lire('src/natif/ecrans/StatsPilotage.jsx')), 'Vendu : sa courbe, la même question par pas ; partiel ou pas su ⇒ pas de courbe');
+  dit(!/courbe/.test(br.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), 'Vendu : la branche ne fabrique plus de courbe pour le chiffre (retirée)');
 }
 
 // ── W · LE WIDGET ───────────────────────────────────────────────────────────
@@ -396,13 +411,22 @@ function prouver() {
     ['12 mois : « 0,00 € » sur chaque barre', 'src/natif/ecrans/StatsApercu.jsx', "const etiq = (p) => (p.v === 0 ? '' : (vus.length", 'const etiq = (p) => ((vus.length'],
     ['6 mois : barres en centimes', 'src/natif/ecrans/StatsApercu.jsx', "(vus.length <= 6 && p.partiel ? tr('journee.moins') + ' ' : '') + (Math.abs", "(vus.length <= 6 && p.partiel ? tr('journee.moins') + ' ' : '') + montantCourt(p.v) + (Math.abs"],
     ['rangée de deux cartes sur trois pistes', 'src/stats-vitrine.css', 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', 'minmax(0, 1.42fr) minmax(0, 1fr) minmax(0, 1fr)'],
-    ['390 : rubriques à 13 px', 'src/natif/ordi-sobre.css', 'padding: 0 1px !important; font-size: 12px !important;', 'padding: 0 4px !important; font-size: 13px !important;'],
+    ['390 : rubriques à 12 px', 'src/natif/ordi-sobre.css', 'padding: 0 16px !important; font-size: 15px !important;', 'padding: 0 1px !important; font-size: 12px !important;'],
+    ['390 : rail qui ne défile pas', 'src/natif/ordi-sobre.css', 'grid-auto-columns: max-content !important; overflow-x: auto !important;', 'grid-auto-columns: minmax(0, 1fr) !important; overflow-x: visible !important;'],
+    ['390 : cible du rail rognée à 38 px', 'src/natif/ordi-sobre.css', 'height: 44px !important; padding: 6px 3px !important;', 'height: 38px !important; padding: 3px !important;'],
+    ['rubrique choisie hors de la vue', 'src/natif/ecrans/StatsPilotage.jsx', 'ref={barreRef}', ''],
+    ['période en boîte bordée', 'src/natif/ecrans/stats.css', '.n-ps-periode { position: relative;', '.n-ps-periode { border: 1px solid var(--n-bord); position: relative;'],
+    ['mois en cours en contour', 'src/natif/ecrans/stats.css', '.n-sg-colonne[data-courant] .n-sg-barre { opacity: .45; box-shadow: none; }', '.n-sg-colonne[data-courant] .n-sg-barre { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }'],
+    ['mois pas su : un tiret', 'src/natif/ecrans/StatsGraphes.jsx', "const lib = p.v == null ? '' : etiquette(p);", "const lib = p.v == null ? '—' : etiquette(p);"],
+    ['bénéfice : rangée de couverture', 'src/natif/ecrans/StatsApercu.jsx', "nomSerie={tr('sg.benef.titre')} attrs={{ 'data-sa-benef': '' }}/>", "nomSerie={tr('sg.benef.titre')} sousEtiquette={(p) => p.n} attrs={{ 'data-sa-benef': '' }}/>"],
+    ['En bref en grille au téléphone', 'src/natif/ecrans/StatsApercu.jsx', '<Faits colonnes={3} className="n-sa-bref">', '<Faits colonnes={3}>'],
+    ['Comptes seul en haut de Statistiques', 'src/App.jsx', "{seg !== 'resume' && !sansComptes ? <BoutonComptesArgent", "{seg !== 'resume' ? <BoutonComptesArgent"],
     ['douze mois serrés', 'src/natif/ecrans/StatsGraphes.jsx', "data-sg-dense={N > 8 ? '1' : undefined}", ''],
     ['cartes côte à côte : la boîte ne s’étire pas', 'src/natif/ecrans/stats.css', '.n-colonne.n-sa-paire > .n-carte > .n-carte-corps { flex: 1 1 auto; }', ''],
     ['axe en centimes', 'src/natif/ecrans/StatsApercu.jsx', "const montantAxe = (v) => (v < 0 ? '\\u2212' : '') + nombre(Math.round(Math.abs(v))) + ' €';", 'const montantAxe = (v) => montant(Math.round(v));'],
     ['marge à une décimale', 'src/natif/ecrans/StatsApercu.jsx', "nombre(Math.round(Mg.pct)) + ' %'", "nombre(Mg.pct) + ' %'"],
     ['téléphone : deux tuiles et des liens', 'src/ecrans/Stats.jsx', '{pilotage ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}\n      <StatsVitrine', '<StatsVitrine'],
-    ['courbe du Vendu sur un total partiel', 'src/aujourdhui/StatsBranche.jsx', 'if (Number.isFinite(v) && !x.partiel) {', 'if (Number.isFinite(v)) {'],
+    ['petite courbe remise', 'src/natif/ecrans/StatsPilotage.jsx', "import { FENETRES, SEGMENTS_STATS }", "import Etincelle from '../Etincelle.jsx';\nimport { FENETRES, SEGMENTS_STATS }"],
     ['widget : repli e-mails complet', 'api/widget.js', "moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails'", 'moneyAuMoins: moneyNonComptees > 0'],
   ];
   let rouges = 0;
