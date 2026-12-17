@@ -149,7 +149,7 @@ const LIRE_PILULE = (i) => {
   if (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 && alpha(s.outlineColor) > 0.05) fautes.push(`outline ${s.outlineWidth} ${s.outlineColor}`);
   for (const x of String(s.boxShadow || '').split(/,(?![^(]*\))/)) { if (!x || x.trim() === 'none') continue; const n = (x.replace(/rgba?\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat); const [ox = 0, oy = 0, flou = 0, ext = 0] = n; const c = (x.match(/rgba?\([^)]*\)/) || ['rgb(0,0,0)'])[0]; if (flou === 0 && ox === 0 && oy === 0 && ext >= 1 && visible(c)) { fautes.push(`anneau ${x.trim().slice(0, 50)}`); break; } }
   const choisi = e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-checked') === 'true' || e.classList.contains('is-actif');
-  return { nom: ((e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30)) || e.className.toString().slice(0, 30), choisi, fautes };
+  return { nom: ((e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30)) || e.className.toString().slice(0, 30), cls: e.className.toString().split(' ').slice(0, 2).join('.'), choisi, fautes };
 };
 async function pilules(pg, cdp) {
   const n = await pg.evaluate(PILULES); const mauvais = [];
@@ -159,7 +159,7 @@ async function pilules(pg, cdp) {
     if (nodeId) await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['focus', 'focus-visible'] }).catch(() => {});
     const r = await pg.evaluate(LIRE_PILULE, i);
     if (nodeId) await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] }).catch(() => {});
-    if (r && r.fautes.length) mauvais.push(`« ${r.nom} »${r.choisi ? ' (choisi)' : ''} ${r.fautes.join(' ; ')}`);
+    if (r && r.fautes.length) mauvais.push(`« ${r.nom} »${r.choisi ? ' (choisi)' : ''} [${r.cls}] ${r.fautes.join(' ; ')}`);
   }
   return { n, mauvais };
 }

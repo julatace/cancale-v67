@@ -5,7 +5,7 @@
    à faire, aucune autre couleur ; cibles de 44 px ; colonne de 760 px au plus.
    Les feuilles vivent dans un portail : leurs règles sont sous .vrm-fc-feuille.
    ════════════════════════════════════════════════════════════════════════════ */
-.vrm-fc { display: flex; flex-direction: column; gap: 14px; min-width: 0; color: var(--fu-encre); font-family: var(--vrm-police); font-variant-numeric: tabular-nums; padding-bottom: 8px; }
+.vrm-fc { display: flex; flex-direction: column; gap: 14px; min-width: 0; color: var(--fu-encre); font-family: var(--vrm-police); padding-bottom: 8px; }
 .vrm-fc *, .vrm-fc-feuille * { box-sizing: border-box; }
 .vrm-fc button, .vrm-fc-feuille button, .vrm-app-shell .vrm-main .vrm-fc button {
   font-family: inherit !important; -webkit-tap-highlight-color: transparent; cursor: pointer; border: 0 !important; box-shadow: none !important; margin: 0;
