@@ -117,6 +117,12 @@ const lire = (pg) => pg.evaluate(() => {
     // (15 déc., Julien) la date qui compte est celle où l'argent est REÇU : aucun « versement » dans le guide (16 déc. : ni « versement libératoire »).
     versement: /\bvers(ement|é|ée|és|ées)\b/i.test(g.textContent || ''), ventesEnCours: !!q('[data-dg-ventes]'), plusStatut: !!q('[data-dg-plus-ligne="statut"]'),
     couverture: (q('[data-arg-couverture]') || {}).textContent || '',
+    couvVers: q('[data-dg-couv-vers]') ? q('[data-dg-couv-vers]').getAttribute('data-dg-couv-vers') : null,
+    replieTxt: (q('[data-dg-sites-ouvrir]') || {}).textContent || '',
+    // (17 déc., revue du coordinateur) une seule rangée de navigation dit « Déclarer » ; à l'ordinateur, le guide est dans la colonne des onglets.
+    navs: [...document.querySelectorAll('[role="tablist"], [data-arg-pilules], [data-v2-argent-seg]')].filter(vu).filter((x) => !x.parentElement.closest('[role="tablist"], [data-arg-pilules], [data-v2-argent-seg]')).filter((x) => /Déclarer/.test(x.textContent)).length,
+    gaucheGuide: Math.round(g.getBoundingClientRect().left),
+    gaucheNav: (() => { const n = [...document.querySelectorAll('[data-v2-argent-seg], [data-arg-nav-large]')].find(vu); return n ? Math.round(n.getBoundingClientRect().left) : null; })(),
     encaisse: /encaiss/i.test(txt), superieur: /≥/.test(txt), interdites: interdites.slice(0, 4), pleins, deborde, pourquoi, cibles,
     // Rien de l'ancien parcours n'est montré en double sous le guide (une notion, une place).
     doublons: ['[data-prevision-carte]:not([data-dg])', '[data-compta-chiffre="urssaf-mois"]', '[data-arg-v4-declarer]', '[data-urssaf-parcours]:not([data-dg])'].filter((s) => [...document.querySelectorAll(s)].some(vu)),
@@ -140,6 +146,8 @@ const lire = (pg) => pg.evaluate(() => {
         if (!L) continue;
         dit(L.etat === A.etat, `${tag} : état ${A.etat}`, L.etat);
         dit(!L.encaisse && !L.superieur, `${tag} : jamais « encaissé » ni « ≥ »`, L);
+        dit(L.navs === 1, `${tag} : une seule rangée de navigation dit « Déclarer »`, L.navs);
+        if (W >= 760) dit(L.gaucheNav != null && Math.abs(L.gaucheGuide - L.gaucheNav) <= 2, `${tag} : le guide commence dans la colonne des onglets`, { g: L.gaucheGuide, n: L.gaucheNav });
         dit(!L.versement, `${tag} : jamais « versement » (l'argent est REÇU), même sous « Pourquoi ? »`);
         dit(!L.interdites.length, `${tag} : ni orange ni violet`, L.interdites);
         dit(L.pleins <= 1, `${tag} : un seul bouton plein à l'écran`, L.pleins);
@@ -153,7 +161,9 @@ const lire = (pg) => pg.evaluate(() => {
           dit(/tabular-nums/.test(L.tab), `${tag} : chiffres tabulaires`, L.tab);
           dit(/Ventes de marchandises \(BIC\)/.test(L.caseTxt), `${tag} : la case du formulaire nommée`, L.caseTxt);
           dit(L.copier === (A.ca / 100).toFixed(2).replace(/\.00$/, '').replace('.', ','), `${tag} : « Copier » copie le montant tel qu'il se tape`, L.copier);
-          dit(L.sitesOuverts === 0, `${tag} : le détail par site est replié`, L.sitesOuverts);
+          dit(L.sites > 1 ? L.sitesOuverts === 0 : L.sitesOuverts === L.sites, `${tag} : par site — un seul site montré tout de suite, plusieurs repliés`, { n: L.sites, vus: L.sitesOuverts });
+          dit(!/\d/.test(L.replieTxt), `${tag} : « Par site » sans nombre nu (les logos à la place)`, L.replieTxt);
+          if (A.manque) dit(!/\d/.test(L.couverture) && L.couvVers === 'manque', `${tag} : le manque n'est chiffré qu'une fois (étape 2) ; sous le montant, « Incomplet » y mène`, { c: L.couverture, v: L.couvVers });
           if (A.sites) dit(L.sites === A.sites, `${tag} : ${A.sites} sites dans le détail`, L.sites);
           dit(L.manque === !!A.manque, `${tag} : « Ce qui manque » ${A.manque ? 'montré' : 'caché'}`, L.manque);
           if (A.adater) dit(L.adater === String(A.adater) && L.gestesManque >= 1, `${tag} : ${A.adater} ventes à dater, avec leur geste`, L);

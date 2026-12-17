@@ -112,12 +112,20 @@ export default function DeclarerGuide({ D, montant }) {
             </button>
           ) : null}
         </div>
-        {D.couverture ? <p className="n-dg-couv" data-arg-couverture={D.couverture}>{D.couverture}</p> : null}
+        {D.couverture ? <p className="n-dg-couv" data-arg-couverture={D.couverture}>{D.couvertureVers
+          ? <a href={`#dg-t-${D.couvertureVers}`} className="n-dg-couv-lien" data-dg-couv-vers={D.couvertureVers}
+            onClick={(e) => { const t = document.getElementById(`dg-t-${D.couvertureVers}`); if (t) { e.preventDefault(); t.scrollIntoView({ block: 'center', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }}>{D.couverture}</a>
+          : D.couverture}</p> : null}
+        {/* Par site : un seul site ⇒ sa ligne tout de suite (« Vinted 150,00 € ») ; plusieurs ⇒ replié, leurs logos à la place d'un compte. */}
         {sites.length ? <>
-          <button type="button" className="n-dg-replie" aria-expanded={sitesOuverts} onClick={() => setSitesOuverts((v) => !v)} data-dg-sites-ouvrir="" data-arg-v4-sites={String(sites.length)}>
-            <span>{tr('dg.sites')}</span><span className="n-dg-replie-n">{String(sites.length)}</span><span className={cx('n-dg-chev', sitesOuverts && 'is-ouvert')} aria-hidden="true">›</span>
-          </button>
-          <ul className="n-dg-sites" hidden={!sitesOuverts}>
+          {sites.length > 1 ? (
+            <button type="button" className="n-dg-replie" aria-expanded={sitesOuverts} onClick={() => setSitesOuverts((v) => !v)} data-dg-sites-ouvrir="" data-arg-v4-sites={String(sites.length)}>
+              <span>{tr('dg.sites')}</span>
+              <span className="n-dg-replie-logos" aria-hidden="true">{sites.map((s) => (LOGO_SITE[s.site] ? <LogoSite key={s.site} site={LOGO_SITE[s.site]} taille={16}/> : null))}</span>
+              <span className={cx('n-dg-chev', sitesOuverts && 'is-ouvert')} aria-hidden="true">›</span>
+            </button>
+          ) : null}
+          <ul className={cx('n-dg-sites', sites.length === 1 && 'is-seul')} hidden={sites.length > 1 && !sitesOuverts} data-arg-v4-sites={sites.length === 1 ? '1' : undefined}>
             {sites.map((s) => {
               const pasLu = s.etat === 'pasLu';
               return <li key={s.site} className="n-dg-site" data-dg-site={s.site} data-arg-v4-site={s.site} data-etat={s.etat} data-cts={s.centimes == null ? '' : String(s.centimes)}>

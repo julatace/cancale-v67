@@ -12,13 +12,10 @@ export default {
   "dg.e1.titre": "The amount to declare",
   "dg.e1.phrase": "Copy it into this box on the site.",
   "dg.e1.phraseEnCours": "The total so far. Nothing to copy yet.",
+  "dg.e1.couvVoir": "Incomplete: see “What’s missing”.",
   "dg.e1.pasEncore": "No sale read for this period yet.",
   "dg.e1.pq": "The money received during {periode}, all platforms, on the selected accounts. A sale counts on the day the money is received: Vinted when the order is completed, Leboncoin on the sale date, eBay for what you receive after fees. A sale VRM is not sure about is never counted: it is listed under “What’s missing”.",
   "dg.e1.pqEnCours": "The period {periode} is not over: this total grows until its last day. You will copy it once the period is closed.",
-  "dg.e1.couv": {
-    "one": "{n} sale not counted yet",
-    "other": "{n} sales not counted yet"
-  },
   "dg.case.vente": "Ventes de marchandises (BIC)",
   "dg.case.services": "Prestations de services commerciales ou artisanales (BIC)",
   "dg.copier": "Copy",

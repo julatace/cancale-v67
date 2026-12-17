@@ -554,7 +554,11 @@
   :root:root body .n-dg-couv { margin: 4px 0 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .n-dg-replie { appearance: none !important; display: flex !important; align-items: center !important; gap: 8px !important; width: 100% !important; min-height: 44px !important; margin: 12px 0 0 !important; padding: 0 !important;
     border: 0 !important; border-top: 1px solid var(--n-v3-trait) !important; border-radius: 0 !important; background: none !important; color: var(--n-v3-encre) !important; font: 400 15px/20px var(--n-police) !important; cursor: pointer !important; text-align: left !important; }
+  :root:root body .n-dg-replie-logos { margin-left: auto !important; display: inline-flex !important; gap: 6px !important; align-items: center !important; }
   :root:root body .n-dg-replie-n { margin-left: auto !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .n-dg-sites.is-seul { margin-top: 12px !important; }
+  :root:root body .n-dg-couv-lien { color: inherit !important; text-decoration: underline !important; text-underline-offset: 3px !important; text-decoration-color: var(--n-v3-trait) !important; }
+  :root:root body .n-dg-couv-lien:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; border-radius: 4px !important; }
   :root:root body .n-dg-chev { color: var(--n-v3-gt) !important; font-size: 20px !important; line-height: 1 !important; transition: transform 160ms ease-out !important; }
   :root:root body .n-dg-chev.is-ouvert { transform: rotate(90deg) !important; }
   :root:root body .n-dg-sites, :root:root body .n-dg-manques, :root:root body .n-dg-hist { list-style: none !important; margin: 0 !important; padding: 0 !important; }
