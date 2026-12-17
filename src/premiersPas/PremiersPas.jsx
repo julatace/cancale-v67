@@ -53,6 +53,11 @@ export function faireGeste(geste) {
   return undefined;
 }
 
+// (17 déc., revue de #2158) Le bouton du robot porte une flèche SEULEMENT quand le geste ouvre un autre site (eBay, vinted.fr…).
+const geste_dehors = (geste) => geste === 'ebay' || !!LIENS_PREMIERS_PAS[geste];
+// La carte d'Aujourd'hui dit une phrase COURTE (une ligne à 390 px, rien de coupé) ; sinon la phrase de l'étape.
+const COURTES = new Set(['extension.afaire', 'brancher.afaire', 'vinted.aucun', 'leboncoin.aucun', 'ebay.aucun', 'emails.aucune', 'emails.aprouver']);
+const phraseCourte = (x) => { const k = clePhrase(x).replace(/^pp\.s\./, ''); return COURTES.has(k) ? tr('pp.c.' + k) : phrase(x); };
 const iconeEtape = (cle, taille = 22) => (SITES.has(cle) ? <span className="pp-logo"><LogoSite site={cle} taille={taille}/></span> : <Icon name={ICONES[cle] || 'check'} size={taille}/>);
 const phrase = (x) => tr(clePhrase(x), { n: x.n || 0, total: x.total || 0, compte: x.compte || '', jours: x.jours == null ? '' : x.jours });
 
@@ -116,7 +121,7 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
             </div>
           </div>
           {!etat.fini && cour ? (
-            <Actions elements={[{ cle: 'geste', plein: true, icone: <Icon name="chevron" size={18}/>, libelle: tr('pp.b.' + cour.geste), onClick: () => faireGeste(cour.geste), attrs: { 'data-pp-geste': cour.geste } }]}/>
+            <Actions elements={[{ cle: 'geste', plein: true, icone: geste_dehors(cour.geste) ? <Icon name="sortir" size={18}/> : undefined, libelle: tr('pp.b.' + cour.geste), onClick: () => faireGeste(cour.geste), attrs: { 'data-pp-geste': cour.geste } }]}/>
           ) : <div className="pp-geste-place" aria-hidden="true"/>}
         </div>
       </Groupe>
@@ -132,9 +137,10 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
 
 // ── LA CARTE D'AUJOURD'HUI ───────────────────────────────────────────────────
 // Montée seulement pour un compte NOUVEAU (la coque l'a déjà vérifié) : les lectures ne partent que là.
-function CarteLue({ comptesVinted, onMasquer, onFini }) {
+function CarteLue({ comptesVinted, ecarte, onMasquer, onFini }) {
   useLangue();
-  const etat = usePremiersPas({ comptesVinted });
+  // (17 déc., revue de #2158) Les MÊMES entrées que la page (comptes, comptes écartés) : le même « N sur M » des deux côtés.
+  const etat = usePremiersPas({ comptesVinted, ecarte });
   const proprio = useEstProprietaire();
   const base = { reglage: load(CLE_BIEN_DEMARRER, null), coupe: coupeeParReglage(), proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), parcours: lireParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null)) };
   const montrer = carteAMontrer({ etat, ...base });
@@ -149,20 +155,22 @@ function CarteLue({ comptesVinted, onMasquer, onFini }) {
   return (
     // Le titre et le « × » sont DANS la carte (revue de #2117 : posés au-dessus, ils flottaient hors d'elle, collés au bloc
     // d'avant) ; l'écart au bloc d'avant est celui de la page (premiers-pas.css, banc premiers-pas S8).
-    <Groupe className="pp-carte" attrs={montrer ? { 'data-pp-carte': `${etat.faites}/${etat.total}` } : { 'data-pp-carte-place': '' }}>
+    <Groupe className="pp-carte" attrs={{ ...(montrer ? { 'data-pp-carte': `${etat.faites}/${etat.total}` } : { 'data-pp-carte-place': '' }),
+      onClick: (e) => { if (montrer && !(e.target && e.target.closest && e.target.closest('[data-pp-masquer], [data-pp-guider]'))) aller('?tab=premierspas'); } }}>
       <div className="pp-carte-tete">
         <h2 className="pp-carte-titre">{tr('pp.titre') + ' · ' + (montrer ? tr('pp.rang', { n: etat.faites, total: etat.total }) : '…')}</h2>
         <BoutonIcone libelle={tr('pp.masquer')} icone={<Glyphe nom="close" taille={16}/>} onClick={onMasquer} attrs={{ 'data-pp-masquer': '' }}/>
       </div>
       <Progression pct={montrer && etat.total ? Math.round((etat.faites / etat.total) * 100) : null}/>
+      {/* (17 déc., revue de #2158) Le robot, le titre entier sur une ligne, une phrase courte, le chevron : la carte ENTIÈRE ouvre
+          Premiers pas (la rangée est le bouton ; un toucher ailleurs dans la carte, hors « × », fait la même chose). */}
       <Rangee icone={<span className="pp-tete pp-tete-carte"><Robot taille={28} humeur="regarde"/></span>} titre={cour ? tr('pp.t.' + cour.cle) : tr('pp.s.lecture')}
-        sousTitre={cour ? phrase(cour) : '\u00a0'} valeur={tr('pp.guider')} fin="chevron"
-        // (17 déc., une seule couche de guidage) « Me guider » : l'entrée qui OUVRE Premiers pas (« Bien démarrer » retiré).
+        sousTitre={cour ? phraseCourte(cour) : '\u00a0'} fin="chevron"
         onClick={() => aller('?tab=premierspas')} attrs={{ 'data-pp-guider': '', ...(cour ? { 'data-pp-carte-suivante': cour.cle } : { 'data-pp-carte-attente': '' }) }}/>
     </Groupe>
   );
 }
-export function CartePremiersPas({ comptesVinted, bienDemarrer = false }) {
+export function CartePremiersPas({ comptesVinted, ecarte, bienDemarrer = false }) {
   const proprio = useEstProprietaire();
   const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
   const [aides, setAides] = useStateCle(CLE_AIDES, () => load(CLE_AIDES, null));
@@ -175,6 +183,6 @@ export function CartePremiersPas({ comptesVinted, bienDemarrer = false }) {
   const avant = carteAMontrer({ etat: { total: 1 }, reglage, coupe: !!lireAides(aides).off.premiersPas, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), bienDemarrer, parcours: lireParcoursNouveau(parcours) });
   if (!avant) return null;
   const fermer = () => { const v = reglageMasque(); save(CLE_BIEN_DEMARRER, v); setReglage(v); };
-  return <CarteLue comptesVinted={comptesVinted} onMasquer={fermer} onFini={fermer}/>;
+  return <CarteLue comptesVinted={comptesVinted} ecarte={ecarte} onMasquer={fermer} onFini={fermer}/>;
 }
 export default EcranPremiersPas;

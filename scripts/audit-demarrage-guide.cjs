@@ -84,7 +84,7 @@ async function verifier(S) {
   // (17 déc., décision du coordinateur — audit UX n° 8/10 : UNE couche de guidage) « Bien démarrer » n'est plus posé sur
   // Aujourd'hui : Premiers pas (src/premiersPas/) est la seule liste, et lit lui-même les sites de tous les comptes ; la règle
   // change parce que le produit change. Ce module (règle, accompagnement, textes) reste vérifié ci-dessus et dessous.
-  dit(/function BienDemarrerApp\(\{ comptes, comptesLus \}\) \{\s*useLangue\(\);\s*return <CartePremiersPas comptesVinted=\{comptesLus \? comptes : undefined\}\/>;/.test(App), 'G8 Aujourd’hui pose Premiers pas, la seule liste (« Bien démarrer » retiré)');
+  dit(/function BienDemarrerApp\(\{ comptes, comptesLus \}\) \{\s*useLangue\(\);\s*return <CartePremiersPas comptesVinted=\{comptesLus \? comptes : undefined\} ecarte=\{ecartePremiersPas\}\/>;/.test(App), 'G8 Aujourd’hui pose Premiers pas, la seule liste (« Bien démarrer » retiré)');
   dit(!/<BienDemarrer\b|<Accompagnement ouverte/.test(App), 'G8b plus de seconde liste ni de seconde feuille de guidage par-dessus Premiers pas');
   dit(/onGuider\(courante\)/.test(BD), 'G8c « Reprendre où tu t’es arrêté » ouvre la 1re étape pas faite');
   const cles = ['acc.rang', 'acc.continuer', 'acc.commencer', 'acc.suivante', 'acc.passer', 'acc.revoir', 'acc.dejaFait'];

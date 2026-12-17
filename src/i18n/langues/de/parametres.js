@@ -162,6 +162,8 @@ export default {
   "abo.rappel.court.sans": "Kostenloser Test: endet {quand}",
   "abo.rappel.court.resilie": "Test gekündigt: nichts wird abgebucht",
   "abo.rappel.gerer": "Verwalten",
+  "abo.rappel.feuille": "Dein Test",
+  "abo.rappel.voir": "Mein Abo ansehen",
   "abo.rappel.masquer": "Für heute ausblenden",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
   "auto.ext.desc": "Vinted, Leboncoin, Vestiaire: in der Erweiterung einstellen",

@@ -19,6 +19,8 @@
   .pp-tete-carte { width: 28px; height: 28px; }
   /* La carte d'Aujourd'hui : une hauteur fixe aussi (le sous-titre sur une ligne). */
   [data-pp-carte] .n-rangee-sous, [data-pp-carte-place] .n-rangee-sous { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pp-carte[data-pp-carte] { cursor: pointer; }
+  [data-pp-carte] .n-rangee-titre, [data-pp-carte-place] .n-rangee-titre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* La tête de la carte d'Aujourd'hui, DANS la carte : le titre à gauche, le « × » (44 px) à droite. */
   .pp-carte-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 4px 4px 0 16px; box-sizing: content-box; }
   .pp-carte-titre { margin: 0; min-width: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -42,6 +44,9 @@
   :root:root body .vrm-main .n-v4-journee > .n-v4-pp { grid-column: 1 / -1; margin-top: 34px; }
   @media (min-width: 1024px) { :root:root body .vrm-main .n-v4-journee > .n-v4-pp { margin-top: 64px; } }
   :root:root body .vrm-main:not([data-espace="autres"]) .n-v4-journee > .n-v4-pp > .n-groupe { margin: 0 !important; }
+  /* (17 déc., revue de #2158) Sans compte, la carte vient dans `haut`, directement dans la grille : la même gouttière que le reste de
+     l'écran (le titre, « Relier un compte »), pas une seconde marge. */
+  :root:root body .vrm-main:not([data-espace="autres"]) .n-v4-journee > .n-groupe.pp-carte { margin-left: 0 !important; margin-right: 0 !important; }
   :root:root body .vrm-main:not([data-espace="autres"]) .pp-carte .pp-carte-tete + .n-progres { padding-top: 4px !important; margin-top: 0 !important; }
   :root:root body .vrm-main:not([data-espace="autres"]) .pp-carte .n-progres-ligne { display: none !important; }   /* sans texte : la ligne vide creusait 20 px */
   /* Un FOND (pas le voile ::after de l'appui, posé par-dessus le texte : la rangée avait l'air éteinte). */

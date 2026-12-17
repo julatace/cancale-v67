@@ -19816,6 +19816,8 @@ function texteRappelCourt(r) {
 function BandeauAbonnement({ setTab }) {
   const [x, setX] = React.useState(() => abonnementPublie());
   const [ferme, setFerme] = React.useState(0);
+  // (17 déc., revue de #2158) « Gérer » ouvre une feuille : le détail (jours, prix, « sauf si tu résilies ») et l'entrée vers l'abonnement.
+  const [feuilleAbo, setFeuilleAbo] = React.useState(false);
   React.useEffect(() => suivreAbonnement(setX), []);
   // Le parrainage gardé depuis le lien : présenté UNE fois au serveur (qui
   // décide tout). Un refus définitif l'efface ; « pas su » (503) le garde.
@@ -19859,11 +19861,16 @@ function BandeauAbonnement({ setTab }) {
   if (vu || ferme) return null;
   return (
     <div data-bandeau-abonnement="essai" data-essai-jours={r.jours} data-seuil={r.seuil} role="status" className="vrm-bandeau-abo">
-      <div className="vrm-bandeau-abo-texte"><span data-bandeau-abo-court="">{texteRappelCourt(r)}</span><Natif.Pourquoi attrs={{ 'data-bandeau-abo-pourquoi': '' }}>{texteRappelEssai(r)}</Natif.Pourquoi></div>
-      <Natif.Bouton variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={() => voirAbonnement(setTab)}>{tr('abo.rappel.gerer')}</Natif.Bouton>
+      {/* (17 déc., revue de #2158) UNE rangée : la phrase, la pilule « Gérer », le ×. Le détail est dans la feuille de « Gérer ». */}
+      <span className="vrm-bandeau-abo-texte" data-bandeau-abo-court="">{texteRappelCourt(r)}</span>
+      <Natif.Bouton variante="texte" taille="compact" className="vrm-bandeau-abo-geste vrm-bandeau-abo-pilule" onClick={() => setFeuilleAbo(true)} attrs={{ 'data-bandeau-abo-gerer': '' }}>{tr('abo.rappel.gerer')}</Natif.Bouton>
       <button type="button" className="vrm-bandeau-abo-fermer" aria-label={tr('abo.rappel.masquer')} onClick={() => { try { localStorage.setItem(cleRappelEssai(uid, r.seuil), jourParis()); } catch (_) {} setFerme(1); }}>
         <Icon name="close" size={14}/>
       </button>
+      <Natif.Feuille ouverte={feuilleAbo} onFermer={() => setFeuilleAbo(false)} titre={tr('abo.rappel.feuille')} detente="auto" z={Z_CONFIRMATION} attrs={{ 'data-bandeau-abo-feuille': '' }}>
+        <p className="vrm-bandeau-abo-detail" data-bandeau-abo-detail="">{texteRappelEssai(r)}</p>
+        <Natif.Groupe><Natif.Rangee titre={tr('abo.rappel.voir')} fin="chevron" onClick={() => { setFeuilleAbo(false); voirAbonnement(setTab); }} attrs={{ 'data-bandeau-abo-voir': '' }}/></Natif.Groupe>
+      </Natif.Feuille>
     </div>
   );
 }
@@ -21255,8 +21262,12 @@ function GuideDemarrageApp(props) {
 // coché par un toucher. Le « × » range `vrm_bien_demarrer` (SYNC_KEYS). Julien (propriétaire, compte d'avant) ne la voit pas.
 // (15 déc., premier-jour) La carte « Premiers pas » sur Aujourd'hui quand des comptes sont reliés (la grille v4 ne pose pas `haut`) :
 // en bas de l'écran. Elle ne lit rien pour Julien, un compte d'avant ou une carte fermée (src/premiersPas/PremiersPas.jsx).
+// (17 déc., revue de #2158) UN propriétaire du « N sur M » : la page Premiers pas et sa carte d'Aujourd'hui écartent les MÊMES comptes
+// (masqués, rôle hors totaux, coupés dans le panneau — `panel_accounts_off`, relu par la coque) : le même nombre des deux côtés.
+let _panelOffPP = {};
+const ecartePremiersPas = (u) => compteEcarte(u, new Set(comptesHorsTotaux(load('vinted_accounts_hidden', []) || [], load(CLE_ROLES_COMPTES, {}))), _panelOffPP || {});
 function CartePremiersPasApp({ comptes, comptesLus }) {
-  return <CartePremiersPas comptesVinted={comptesLus ? comptes : undefined}/>;
+  return <CartePremiersPas comptesVinted={comptesLus ? comptes : undefined} ecarte={ecartePremiersPas}/>;
 }
 // (17 déc., accompagnement-app — décision du coordinateur sur l'audit UX n° 8/10 : « UNE couche de guidage, UN compte
 // d'étapes ») « Bien démarrer » (3 étapes) est RETIRÉ : Premiers pas est la seule liste (le même « × » pour de bon,
@@ -21287,7 +21298,7 @@ function OffreTutoInscriptionApp({ bloque }) {
 }
 function BienDemarrerApp({ comptes, comptesLus }) {
   useLangue();
-  return <CartePremiersPas comptesVinted={comptesLus ? comptes : undefined}/>;
+  return <CartePremiersPas comptesVinted={comptesLus ? comptes : undefined} ecarte={ecartePremiersPas}/>;
 }
 // (1er déc., lot parrainage-visible — Julien : « il ne doit pas y avoir de frictions ») LA CARTE « INVITE UN VENDEUR »
 // (src/parrainage/CarteParrainage.jsx) : Aujourd'hui (masquable, son « × » rangé dans `vrm_parrainage_carte`, SYNC_KEYS) et
@@ -33953,7 +33964,7 @@ function AppCoeur() {
       if (!r.ok) return;
       const j = await r.json();
       const d = (j && j[0] && j[0].data) || {};
-      if (d && typeof d === 'object') setPanelOffCoque(d);
+      if (d && typeof d === 'object') { setPanelOffCoque(d); _panelOffPP = d; }
     } catch (_) {}
   })(); }, []);
   // (9 octobre) Les commandes de TOUS ses comptes eBay — chaque compte a SA
@@ -37675,7 +37686,7 @@ function AppCoeur() {
         {tab==='menu'&&<GardeEcran nom="menu"><EcranMenu tab={tab} setTab={setTab} badges={badgesStables} sites={sitesPresents} entreprise={entreprise} streamVisible={!!reglesStream.bouton} sombre={dark} basculerSombre={toggleDark} etats={<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>}/></GardeEcran>}
         {tab==='extension'&&<GardeEcran nom="extension"><Suspense fallback={<Squelette ecran="extension"/>}><EcranExtension onNav={setTab} comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
         {tab==='connexions'&&<GardeEcran nom="connexions"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranConnexions comptesVinted={!accountsLoaded ? undefined : baseKO ? [] : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
-        {tab==='premierspas'&&<GardeEcran nom="premierspas"><Suspense fallback={<Squelette ecran="extension"/>}><EcranPremiersPas comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
+        {tab==='premierspas'&&<GardeEcran nom="premierspas"><Suspense fallback={<Squelette ecran="extension"/>}><EcranPremiersPas comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={ecartePremiersPas}/></Suspense></GardeEcran>}
         {tab==='parrainage'&&<GardeEcran nom="parrainage"><Suspense fallback={<Squelette ecran="parrainage"/>}><EcranParrainage/></Suspense></GardeEcran>}
         {tab==='serveur'&&<GardeEcran nom="serveur"><Suspense fallback={<Squelette ecran="serveur"/>}><EcranServeur onNav={setTab}/></Suspense></GardeEcran>}
         {tab==='adistance'&&<GardeEcran nom="adistance"><Suspense fallback={<Squelette ecran="adistance"/>}><EcranADistance comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} setComptesVinted={setVintedAccounts} baseKO={baseKO} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onNav={(x, quoi) => { setTab(x); if (x === 'ventes' && quoi) choisirOngletColis(quoi); }}/></Suspense></GardeEcran>}

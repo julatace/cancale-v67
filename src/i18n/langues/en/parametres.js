@@ -162,6 +162,8 @@ export default {
   "abo.rappel.court.sans": "Free trial: ends {quand}",
   "abo.rappel.court.resilie": "Trial cancelled: nothing will be charged",
   "abo.rappel.gerer": "Manage",
+  "abo.rappel.feuille": "Your trial",
+  "abo.rappel.voir": "See my subscription",
   "abo.rappel.masquer": "Hide for today",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
   "auto.ext.desc": "Vinted, Leboncoin, Vestiaire: set in the extension",

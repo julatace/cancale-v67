@@ -162,6 +162,8 @@ export default {
   "abo.rappel.court.sans": "Essai gratuit : fin {quand}",
   "abo.rappel.court.resilie": "Essai résilié : rien ne sera prélevé",
   "abo.rappel.gerer": "Gérer",
+  "abo.rappel.feuille": "Ton essai",
+  "abo.rappel.voir": "Voir mon abonnement",
   "abo.rappel.masquer": "Masquer pour aujourd’hui",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
   "auto.ext.desc": "Vinted, Leboncoin, Vestiaire : se règlent dans l’extension",

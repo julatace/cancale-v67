@@ -290,7 +290,13 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   // Premiers pas est la seule liste ; « Me guider » l'ouvre. La règle change parce que le produit change.
   { const fnBD = (/function BienDemarrerApp[\s\S]*?\n\}/.exec(app) || [''])[0];
     dit(!!fnBD && !/<BienDemarrer\b|<Accompagnement\b/.test(app) && !/etapesBienDemarrer\(/.test(fnBD), 'D4c UNE couche de guidage : « Bien démarrer » n’est plus rendu nulle part (Premiers pas seul)', fnBD.slice(0, 160));
-    dit(/valeur=\{tr\('pp\.guider'\)\}[\s\S]{0,300}onClick=\{\(\) => aller\('\?tab=premierspas'\)\} attrs=\{\{ 'data-pp-guider': ''/.test(jsxCode), 'D4d « Me guider » sur la carte ouvre Premiers pas'); }
+    // (revue de #2158) Ni « Me guider » à droite (il coupait le titre) : la rangée entière, et la carte entière, ouvrent Premiers pas.
+    dit(!/pp\.guider/.test(jsxCode) && /sousTitre=\{cour \? phraseCourte\(cour\) : '\\u00a0'\} fin="chevron"\s*onClick=\{\(\) => aller\('\?tab=premierspas'\)\} attrs=\{\{ 'data-pp-guider': ''/.test(jsxCode)
+      && /closest\('\[data-pp-masquer\], \[data-pp-guider\]'\)\)\) aller\('\?tab=premierspas'\)/.test(jsxCode), 'D4d la carte entière (sauf « × ») ouvre Premiers pas, une phrase courte, pas de « Me guider » qui coupe le titre');
+    // UN propriétaire du « N sur M » : la page et la carte reçoivent les MÊMES comptes écartés.
+    { const A1 = sansCommentaires(lire('src/App.jsx') || '');
+      dit(/<EcranPremiersPas comptesVinted=\{[^}]*\} ecarte=\{ecartePremiersPas\}/.test(A1) && /function CartePremiersPasApp[\s\S]{0,200}ecarte=\{ecartePremiersPas\}/.test(A1) && /function BienDemarrerApp[\s\S]{0,200}ecarte=\{ecartePremiersPas\}/.test(A1)
+        && /const etat = usePremiersPas\(\{ comptesVinted, ecarte \}\);[\s\S]{0,4000}function CarteLue/.test(jsxCode) === true && /function CarteLue[\s\S]{0,400}usePremiersPas\(\{ comptesVinted, ecarte \}\)/.test(jsxCode), 'D4g la page et la carte comptent avec les mêmes entrées (même « N sur M »)'); } }
   { const sitesG = /const sites = etat\.etapes\.filter\(\(x\) => requise\(x\) && deSite\(x\)\);/.test(jsxCode) && /<Groupe titre=\{tr\('pp\.g\.sites'\)\} attrs=\{\{ 'data-pp-sites'/.test(jsxCode) && /&& !deSite\(x\)\);/.test(jsxCode);
     dit(sitesG && R.ETAPES_SITES && R.ETAPES_SITES.join() === 'vinted,leboncoin,vestiaire,ebay', 'D4e « Relier tes sites » : une rangée par site choisi, chacune son geste (Vinted n’est qu’un site parmi d’autres)');
     dit(R.GESTES_PREMIERS_PAS.extension === 'extension' && /ICONES = \{ extension: 'puzzle'/.test(jsxCode), 'D4f « Installer l’extension » : son bouton dit le même verbe (« Installer »), son icône est une pièce d’extension'); }

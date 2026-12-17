@@ -32,7 +32,7 @@ const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
-const PARTIES = liste('PARTIES', 'N,P,F,X,A,T,I');
+const PARTIES = liste('PARTIES', 'N,P,F,X,A,T,I,C');
 const MUTATION = process.env.BANC_MUTATION || '';
 const CSS_MUTATION = { tuto: '[data-tuto-installer]{display:none!important}', aide: '[data-v3-aide]{display:none!important}', astuce: '[data-astuce]{display:none!important}' }[MUTATION] || '';
 let ko = 0, ok = 0; const rouges = [];
@@ -99,6 +99,39 @@ async function partieN(nav, W, th) {
     dit(!o.journal.erreurs.length, `N8 ${v} ${tab} : aucune erreur de page`, o.journal.erreurs);
     await o.pg.context().close();
   }
+}
+
+// ── C : LA CARTE d'Aujourd'hui (revue de #2158) ─────────────────────────────────────────────────────────────────────
+// Rien de coupé (« … ») à 390 ; les mêmes bords que le bandeau d'essai et le titre ; le bandeau sur UNE rangée ; la carte
+// ENTIÈRE ouvre Premiers pas, qui dit le MÊME « N sur M » ; le bouton du robot sans flèche quand il reste dans VRM.
+async function partieC(nav, W, th) {
+  const v = `${W}-${th}`;
+  if (W >= 600) return;
+  const o = await ouvrirH(nav, W, th, { lignes: [main()], comptes: [], panne: null }, 'journee');
+  await attendre(o.pg, () => o.pg.evaluate(() => !!document.querySelector('[data-pp-carte]')), 20000);
+  await o.pg.waitForTimeout(800);
+  const m = await o.pg.evaluate(() => {
+    const c = document.querySelector('[data-pp-carte]'); if (!c) return null;
+    const corps = c.querySelector('.n-groupe-carte') || c, rc = corps.getBoundingClientRect();
+    const b = document.querySelector('[data-bandeau-abonnement]'), rb = b ? b.getBoundingClientRect() : null;
+    const t = document.querySelector('[data-v3-tete] h1, .n-page-titre, h1'), rt = t ? t.getBoundingClientRect() : null;
+    const coupes = [...c.querySelectorAll('.n-rangee-titre, .n-rangee-sous, .pp-carte-titre')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent);
+    return { carte: c.getAttribute('data-pp-carte'), coupes, points: /…/.test(c.innerText), guider: /Me guider/.test(c.innerText),
+      c: [Math.round(rc.left), Math.round(rc.right)], b: rb ? [Math.round(rb.left), Math.round(rb.right), Math.round(rb.height)] : null, t: rt ? Math.round(rt.left) : null };
+  });
+  dit(!!m && !m.coupes.length && !m.points && !m.guider, `C1 ${v} la carte : titre et phrase entiers, aucun « … », pas de « Me guider »`, m);
+  dit(!!m && !!m.b && Math.abs(m.c[0] - m.b[0]) <= 1 && Math.abs(m.c[1] - m.b[1]) <= 1, `C2 ${v} la carte et le bandeau d'essai : les mêmes bords`, m);
+  dit(!!m && m.t != null && Math.abs(m.c[0] - m.t) <= 2, `C2b ${v} … et le même bord gauche que le titre de l'écran`, m);
+  dit(!!m && !!m.b && m.b[2] <= 56, `C3 ${v} le bandeau d'essai tient sur UNE rangée`, m);
+  await capture(o.pg, `C-carte-${v}`);
+  // Un toucher HORS de la rangée (sur la barre de progression) : la carte entière ouvre Premiers pas.
+  await o.pg.evaluate(() => { const p = document.querySelector('[data-pp-carte] .n-progres') || document.querySelector('[data-pp-carte] .pp-carte-titre'); if (p) p.click(); });
+  await attendre(o.pg, () => o.pg.evaluate(() => { const c = document.querySelector('[data-pp-courante]'); return !!document.querySelector('[data-premiers-pas]') && !!c && !!c.getAttribute('data-pp-courante'); }), 15000);
+  const pg2 = await o.pg.evaluate(() => { const p = document.querySelector('[data-premiers-pas]'); const g = document.querySelector('[data-pp-geste]'); return { n: p ? p.getAttribute('data-premiers-pas') : null, geste: g ? g.getAttribute('data-pp-geste') : null, fleche: g ? !!g.querySelector('svg') : null }; });
+  dit(!!pg2.n && pg2.n === (m && m.carte), `C4 ${v} toucher la carte ouvre Premiers pas, qui dit le MÊME « N sur M »`, { carte: m && m.carte, page: pg2.n });
+  dit(pg2.geste === 'extension' && pg2.fleche === false, `C5 ${v} « Installer » (reste dans VRM) : sans flèche`, pg2);
+  dit(!o.journal.erreurs.length, `C6 ${v} aucune erreur de page`, o.journal.erreurs);
+  await o.pg.context().close();
 }
 
 // ── P : en partie ───────────────────────────────────────────────────────────
@@ -316,6 +349,7 @@ async function partieT(nav, W, th) {
     if (PARTIES.includes('A')) await essaie(`A ${W}-${th}`, () => partieA(nav, W, th));
     if (PARTIES.includes('T')) await essaie(`T ${W}-${th}`, () => partieT(nav, W, th));
     if (PARTIES.includes('I')) await essaie(`I ${W}-${th}`, () => partieI(nav, W, th));
+    if (PARTIES.includes('C')) await essaie(`C ${W}-${th}`, () => partieC(nav, W, th));
   }
   await nav.close(); srv.close(); if (srvP) srvP.close();
   console.log(`\n${ok} OK, ${ko} KO${ko ? '\n  ' + rouges.join('\n  ') : ''}`);
