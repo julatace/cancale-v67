@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'repub-main-galerie': {
+    en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
+    es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
+    it: ['Foto nella galleria, con un tocco', 'Ripubblica a mano: l’iPhone le salva, l’avanzamento dice tutto.'],
+    de: ['Fotos in deiner Galerie, mit einem Tippen', 'Von Hand neu einstellen: das iPhone sichert sie, der Stand sagt alles.'],
+  },
+  'messages-offre-raison': {
+    en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
+    es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],
+    it: ['L’offerta dice perché è grigia', 'Una riga sulla scheda; filtri «Tutte · Non lette».'],
+    de: ['Das Angebot sagt, warum es grau ist', 'Eine Zeile auf der Karte; Filter „Alle · Ungelesen“.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
