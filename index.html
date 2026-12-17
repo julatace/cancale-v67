@@ -693,6 +693,34 @@
       .vrm-boot-sq .bs-faits{grid-template-columns:repeat(3,minmax(0,1fr))}
       .vrm-boot-sq .bs-carte{border-radius:12px}
     }
+    /* (17 déc., Julien : « Pourquoi tu mets pas les choses qui sont là d'office ? ») CE QUI NE DÉPEND D'AUCUNE DONNÉE est écrit
+       dès la première image par public/demarrage-titres.js (fabriqué par scripts/audit-demarrage-titres.cjs) : le vrai titre de
+       l'écran, ses ronds, la barre d'onglets du téléphone (quand elle est sûre). Mêmes places, mêmes tailles que la tête v4
+       (src/natif/v3.css), mesurées par le banc ouverture-apres-mise-en-ligne (T1 : ± 1 px). Restent gris : lignes, chiffres,
+       photo du compte. Sans le script (ou un écran sans forme), la forme grise d'avant, inchangée. */
+    .vrm-boot-sq{--bs-tete-encre:#16181D;--bs-tete-rond:#FFFFFF;--bs-onglet:#6E6E76}
+    html[data-theme="dark"] .vrm-boot-sq{--bs-tete-encre:#F5F5F7;--bs-tete-rond:#17171A;--bs-onglet:#8E8E95}
+    .vrm-boot-sq .bs-entete{position:absolute;left:0;right:0;top:0;height:0;pointer-events:none;color:var(--bs-tete-encre)}
+    .vrm-boot-sq .bs-t{position:absolute;left:22px;font:700 34px/41px -apple-system,"SF Pro Text","Inter",system-ui,sans-serif;letter-spacing:-.85px;white-space:nowrap;color:var(--bs-tete-encre)}
+    .vrm-boot-sq .bs-rond{position:absolute;top:19.5px;display:grid;place-items:center;width:44px;height:44px;color:var(--bs-tete-encre)}
+    .vrm-boot-sq .bs-rond::before{content:"";position:absolute;inset:3px;border-radius:999px;background:var(--bs-tete-rond)}
+    .vrm-boot-sq .bs-rond > *{position:relative}
+    .vrm-boot-sq .bs-rond > i.bs-photo{width:34px;height:34px;border-radius:50%}
+    html[data-vrm-boot-entete] .vrm-boot-sq .bs-haut::before,html[data-vrm-boot-entete] .vrm-boot-sq .bs-haut i{visibility:hidden}
+    html[data-vrm-boot-entete="d"] .vrm-boot-sq .bs-titre{display:block;height:45px;padding:0}
+    html[data-vrm-boot-entete] .vrm-boot-sq .bs-titre i{display:none}
+    @media (max-width: 759px){
+      .vrm-boot-sq .bs-entete{top:env(safe-area-inset-top,0px)}
+      html[data-vrm-boot-barre] .vrm-boot-sq .bs-onglets{height:calc(54px + env(safe-area-inset-bottom,0px));padding:10px 8px env(safe-area-inset-bottom,0px)}
+      html[data-vrm-boot-barre] .vrm-boot-sq .bs-onglets > span{gap:4px;height:44px;color:var(--bs-onglet)}
+      html[data-vrm-boot-barre] .vrm-boot-sq .bs-onglets > span > svg{display:block;flex:none;width:23px;height:23px}
+      html[data-vrm-boot-barre] .vrm-boot-sq .bs-onglets > span > em{font:400 10.5px/13px -apple-system,"SF Pro Text","Inter",system-ui,sans-serif;font-style:normal;white-space:nowrap}
+      html[data-vrm-boot-barre] .vrm-boot-sq .bs-onglets > span[data-bs-actif]{color:var(--bs-tete-encre)}
+    }
+    @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+      .vrm-boot-sq .bs-t{letter-spacing:-.8px}
+      html[data-vrm-boot-entete="ordi"] .vrm-boot-sq .bs-titre{display:block;height:70px;padding:0}
+    }
     @media (prefers-reduced-motion: reduce){ .vrm-boot-sq i{animation:none;background-image:none} }
     @keyframes vrmBootReflet{from{transform:translateX(-48px)}to{transform:translateX(140px)}}
     @keyframes vrmBootLogo{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
@@ -723,6 +751,7 @@
 <!-- Densité d'affichage (Réglages → Affichage). Appliquée AVANT le chargement
      de l'app : sinon la page s'affiche à 100 % puis saute de taille sous les
      yeux de l'utilisateur à chaque ouverture. -->
+<script src="/demarrage-titres.js"></script>
 <script src="/demarrage-densite.js"></script>
 <script type="module" src="/src/main.jsx"></script></body>
 </html>
