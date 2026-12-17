@@ -38,6 +38,11 @@ const MUTATIONS = {
   'abonnement-sans': ["else etAbo = e('abonnement', 'afaire'", "else etAbo = e('abonnement', 'fait'"],
   'ebay-implicite': ['else if (L.some((c) => c && !c.delie && !c.implicite))', 'else if (L.length)'],
   'achat-vaut-vente': ["vinted.filter((c) => c.role !== 'achats')", 'vinted'],
+  // (17 déc., accompagnement-app) les premiers gestes
+  'prix-sans-prix': ["const prix = n(g.prix) ? e('prix', 'fait'", "const prix = (n(g.prix) || n(g.articles)) ? e('prix', 'fait'"],
+  'bordereau-a-poster': ["const bord = n(g.imprimes) ? e('bordereau', 'fait'", "const bord = (n(g.imprimes) || n(g.aPoster)) ? e('bordereau', 'fait'"],
+  'urssaf-devine': ["const urssaf = typeof g.regime === 'string' && g.regime ?", "const urssaf = true ?"],
+  'nuage-ko-fait': ["if (!g || typeof g !== 'object') return ETAPES_GESTES.map((cle) => e(cle, 'passu'", "if (!g || typeof g !== 'object') return ETAPES_GESTES.map((cle) => e(cle, 'fait'"],
   'carte-proprio': ['if (exemple || proprietaire !== false || bienDemarrer) return false;', 'if (exemple || proprietaire === true) return false;'],
 };
 
@@ -88,18 +93,18 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     lus: { [A]: T, [B]: T },
     leboncoin: [{ id: 'l1', nom: 'lbc', lu: T, annoncesLues: T }], vestiaire: [{ id: 'v1', nom: 'vc', lu: T }],
     ebay: [{ id: 'principal', nom: 'eb', delie: false }], kops: [], emails: { ok: true, cloisonnee: true, adresses: { 'a@exemple.fr': { etat: 'prouvee' } } },
-    abonnement: { etat: 'essai', jours: 3 }, ...o,
+    abonnement: { etat: 'essai', jours: 3 }, gestes: { prix: 1, articles: 3, imprimes: 1, aPoster: 0, regime: 'micro' }, ...o,
   });
   const et = (f) => R.etapesPremiersPas(f);
   const de = (f, cle) => et(f).find((x) => x.cle === cle) || {};
 
   // ── A. Chaque étape ─────────────────────────────────────────────────────────
   { const s = R.etatPremiersPas(et(tout()));
-    dit(s.fini === true && s.faites === s.total && s.total === 8, 'A1 tout reçu ⇒ « Tout est capté » (8 requises : Kops et comptes d’achat facultatifs)', JSON.stringify(s.etapes.map((x) => x.cle + ':' + x.etat))); }
+    dit(s.fini === true && s.faites === s.total && s.total === 11, 'A1 tout reçu ⇒ « Tout est capté » (11 requises : 8 sites + 3 premiers gestes ; Kops et comptes d’achat facultatifs)', JSON.stringify(s.etapes.map((x) => x.cle + ':' + x.etat))); }
   { const L = et({});
     dit(!L.some((x) => x.etat === 'fait'), 'A2 rien lu ⇒ aucune case cochée', JSON.stringify(L.map((x) => x.cle + ':' + x.etat)));
     dit(R.etatPremiersPas(L).fini === false, 'A2b rien lu ⇒ jamais « fini »'); }
-  { const nul = { brancher: { installer: { etat: 'passu' }, connecter: { etat: 'passu' } }, vinted: null, lus: null, leboncoin: null, vestiaire: null, ebay: null, kops: null, emails: null, abonnement: { etat: 'pas-su' }, plateformes: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] };
+  { const nul = { brancher: { installer: { etat: 'passu' }, connecter: { etat: 'passu' } }, vinted: null, lus: null, leboncoin: null, vestiaire: null, ebay: null, kops: null, emails: null, abonnement: { etat: 'pas-su' }, gestes: null, plateformes: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] };
     const L = et(nul);
     dit(!L.some((x) => x.etat === 'fait'), 'A3 « pas su » partout ⇒ aucune case cochée', JSON.stringify(L.map((x) => x.cle + ':' + x.etat)));
     dit(L.filter((x) => R.requise(x)).every((x) => x.etat === 'passu'), 'A3b « pas su » se dit « pas su » (jamais « à faire » inventé)', JSON.stringify(L.map((x) => x.cle + ':' + x.etat))); }
@@ -128,6 +133,19 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   dit(de(tout({ kops: [{ id: 'harvest_1_achats_tiers_t3' }] }), 'kops').etat === 'fait' && R.etatPremiersPas(et(tout())).total === R.etatPremiersPas(et(tout({ kops: [{ id: 'x' }] }))).total, 'A12 Kops lu ⇒ coché, sans changer le total (facultatif)');
   dit(de(tout({ kops: null }), 'kops').etat !== 'fait', 'A12b Kops pas su ⇒ pas coché');
 
+  // ── G. Les premiers gestes (17 déc.) ───────────────────────────────────────
+  { const g = (x) => tout({ gestes: { prix: 0, articles: 3, imprimes: 0, aPoster: 0, regime: null, ...x } });
+    dit(['prix', 'bordereau', 'urssaf'].every((c) => de(tout({ gestes: undefined }), c).etat === 'lecture'), 'G1 nuage pas encore lu ⇒ les trois gestes « Je vérifie », pas cochés');
+    dit(['prix', 'bordereau', 'urssaf'].every((c) => de(tout({ gestes: null }), c).etat === 'passu'), 'G2 lecture du nuage ratée ⇒ « pas su » (jamais « fait », jamais « à faire »)');
+    dit(de(g({}), 'prix').etat === 'afaire' && de(g({ prix: 2 }), 'prix').etat === 'fait', 'G3 des articles sans prix d’achat ⇒ à faire ; un prix posé ⇒ coché');
+    dit(de(g({ articles: 0 }), 'prix').etat === 'attend' && de(g({ articles: null }), 'prix').etat === 'passu', 'G3b aucun article ⇒ « dès ton premier article » ; articles pas sus ⇒ « pas su »');
+    dit(de(g({ aPoster: 2 }), 'bordereau').etat === 'afaire' && de(g({ aPoster: 2 }), 'bordereau').n === 2, 'G4 des colis à poster, rien imprimé ⇒ à faire, avec leur nombre');
+    dit(de(g({ aPoster: 0 }), 'bordereau').etat === 'attend' && de(g({ aPoster: null }), 'bordereau').etat === 'attend', 'G4b aucun colis à poster (ou pas su) ⇒ « dès ta première vente », jamais coché');
+    dit(de(g({ imprimes: 1 }), 'bordereau').etat === 'fait', 'G4c un bordereau imprimé ⇒ coché');
+    dit(de(g({}), 'urssaf').etat === 'afaire' && de(g({ regime: 'micro' }), 'urssaf').etat === 'fait' && de(g({ regime: '' }), 'urssaf').etat === 'afaire', 'G5 statut pas choisi ⇒ à faire (jamais deviné) ; choisi ⇒ coché');
+    const s = R.etatPremiersPas(et(g({})));
+    dit(!s.fini && s.courante === 'prix', 'G6 sites faits, gestes pas faits ⇒ pas fini, l’étape en cours = le prix d’achat', JSON.stringify(s.courante)); }
+
   // ── B. L'invariant, au hasard ───────────────────────────────────────────────
   { let graine = 20261215;
     const hasard = () => { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; };
@@ -146,6 +164,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
         kops: un(undefined, null, [], [{ id: 'k' }]),
         emails: un(undefined, null, { cloisonnee: true, adresses: {} }, { cloisonnee: true, adresses: { x: { etat: 'envoye' } } }, { cloisonnee: true, adresses: { x: { etat: 'prouvee' } } }),
         abonnement: { etat: un(undefined, 'chargement', 'pas-su', 'sans', 'expire', 'essai', 'actif') },
+        gestes: un(undefined, null, {}, { prix: 0, articles: 0, imprimes: 0, aPoster: null, regime: null }, { prix: 1, articles: 2, imprimes: 0, aPoster: 3, regime: 'micro' }, { prix: 0, articles: 5, imprimes: 2, aPoster: 0, regime: '' }),
       };
       const L = et(f), s = R.etatPremiersPas(L);
       const recu = {
@@ -159,6 +178,9 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
         kops: () => Array.isArray(f.kops) && f.kops.length > 0,
         emails: () => f.emails && Object.values(f.emails.adresses || {}).some((a) => a.etat === 'prouvee'),
         abonnement: () => ['essai', 'actif'].includes(f.abonnement.etat),
+        prix: () => f.gestes && Number(f.gestes.prix) > 0,
+        bordereau: () => f.gestes && Number(f.gestes.imprimes) > 0,
+        urssaf: () => f.gestes && typeof f.gestes.regime === 'string' && f.gestes.regime !== '',
       };
       for (const x of L) if (x.etat === 'fait' && !recu[x.cle]()) fautes.push(`${x.cle} coché sans donnée : ${JSON.stringify(f).slice(0, 300)}`);
       if (s.fini && L.some((x) => R.requise(x) && x.etat !== 'fait')) fautes.push('fini avec une étape requise pas faite');
@@ -214,7 +236,8 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
       tout({ emails: { cloisonnee: true, adresses: {} } }), tout({ emails: { cloisonnee: true, adresses: { x: { etat: 'envoye' } } } }), tout({ abonnement: { etat: 'sans' } }),
       tout({ brancher: { installer: { etat: 'afaire', raison: 'pas-ici' }, connecter: { etat: 'afaire', attend: true } }, leboncoin: [], vestiaire: [] }), tout({ telephone: true }),
       tout({ brancher: { installer: ok, connecter: { etat: 'afaire', raison: 'vrm' } } }), tout({ kops: null }), tout({ vinted: [{ vinted_user_id: A }], lus: {} }), tout({ plateformes: ['vinted'], leboncoin: [], vestiaire: [], ebay: [] }),
-      tout({ abonnement: { etat: 'actif' } }), tout({ abonnement: { etat: 'non-branche' } }), tout({ emails: null })];
+      tout({ abonnement: { etat: 'actif' } }), tout({ abonnement: { etat: 'non-branche' } }), tout({ emails: null }),
+      tout({ gestes: undefined }), tout({ gestes: null }), tout({ gestes: { prix: 0, articles: 0, imprimes: 0, aPoster: 0, regime: null } }), tout({ gestes: { prix: 0, articles: 4, imprimes: 0, aPoster: 2, regime: null } }), tout({ gestes: { articles: null } })];
     for (const f of fs2) for (const x of et(f)) cles.add(R.clePhrase(x));
     const manque = [];
     for (const c of cles) for (const l of Object.keys(dicos)) if (!dicos[l].has(c)) manque.push(`${l}:${c}`);

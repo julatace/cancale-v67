@@ -27,7 +27,14 @@
 //   'inutile'    il ne vend pas sur ce site — hors du compte.
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const ETAPES_PREMIERS_PAS = Object.freeze(['extension', 'brancher', 'vinted', 'achats', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement']);
+export const ETAPES_PREMIERS_PAS = Object.freeze(['extension', 'brancher', 'vinted', 'achats', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement', 'prix', 'bordereau', 'urssaf']);
+// (17 déc., accompagnement-app — Julien : « que tout soit beaucoup plus accompagné ») LES PREMIERS GESTES : après les sites,
+// trois gestes de tous les jours, cochés SEULS sur la donnée synchronisée (la ligne `main`, lue du nuage) :
+//   · `prix`      un prix d'achat posé sur un article (`vinted_buyprice_by_num` ou le prix de la fiche) ; aucun article ⇒ `attend` ;
+//   · `bordereau` un bordereau imprimé (`vinted_bords_printed`, `vrm_vc_imprimes`) ; aucun colis à poster ⇒ `attend` ;
+//   · `urssaf`    un statut fiscal CHOISI (`vinted_regime`, jamais deviné — src/profilFiscal.js).
+// Le nuage pas encore lu ⇒ `lecture` ; sa lecture ratée ⇒ `passu` (jamais « fait », jamais « à faire » inventé).
+export const ETAPES_GESTES = Object.freeze(['prix', 'bordereau', 'urssaf']);
 export const ETATS_PREMIERS_PAS = Object.freeze(['fait', 'afaire', 'attend', 'lecture', 'passu', 'facultatif', 'inutile']);
 export const HORS_COMPTE = Object.freeze(['facultatif', 'inutile']);
 // La carte d'Aujourd'hui partage le « × » de « Bien démarrer » (src/bienDemarrer/regle.js) : fermée une fois, pour de bon.
@@ -46,10 +53,11 @@ export const LIENS_PREMIERS_PAS = Object.freeze({
 export const GESTES_PREMIERS_PAS = Object.freeze({
   extension: 'brancher', brancher: 'brancher', vinted: 'vinted', achats: 'comptes', leboncoin: 'leboncoin',
   vestiaire: 'vestiaire', ebay: 'ebay', kops: 'kops', emails: 'emails', abonnement: 'abonnement',
+  prix: 'prix', bordereau: 'bordereau', urssaf: 'urssaf',
 });
 
 // La liste fermée des boutons (`pp.b.<geste>`, déclarée dans scripts/audit-traduction.cjs).
-export const BOUTONS_PREMIERS_PAS = Object.freeze(['brancher', 'vinted', 'comptes', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement']);
+export const BOUTONS_PREMIERS_PAS = Object.freeze(['brancher', 'vinted', 'comptes', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement', 'prix', 'bordereau', 'urssaf']);
 
 const e = (cle, etat, x = {}) => ({ cle, etat, geste: GESTES_PREMIERS_PAS[cle], raison: '', ...x });
 const nb = (v) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
@@ -91,6 +99,9 @@ function comptesLus(cle, liste, lus, { requis = true, siVide = 'afaire', attend 
 //   kops: lignes `harvest_*_achats_tiers_*` projetées | undefined | null ;
 //   emails: réponse de `mode=preuves` | undefined | null ;
 //   abonnement: etatAbonnement(x) (`chargement` · `pas-su` · …) ;
+//   gestes: { prix, articles, imprimes, aPoster, regime } | undefined (nuage pas lu) | null (lecture ratée) ;
+//     prix : articles qui portent un prix d'achat · articles : fiches · imprimes : bordereaux imprimés ·
+//     aPoster : colis à poster publiés par Ventes (`vrm_colis_aposter.total`, null = pas su) · regime : statut choisi ou null.
 // }
 export function etapesPremiersPas(f = {}) {
   const b = f.brancher || {};
@@ -153,7 +164,23 @@ export function etapesPremiersPas(f = {}) {
     else if (a === 'non-branche') etAbo = e('abonnement', 'inutile');
     else etAbo = e('abonnement', 'afaire', { raison: a }); }
 
-  return [ext, br, etVinted, etAchats, etLbc, etVc, etEbay, etKops, etMails, etAbo];
+  return [ext, br, etVinted, etAchats, etLbc, etVc, etEbay, etKops, etMails, etAbo, ...etapesGestes(f.gestes)];
+}
+
+// Les trois premiers gestes (17 déc.). Une case ne se coche que sur la donnée LUE du nuage.
+export function etapesGestes(g) {
+  if (g === undefined) return ETAPES_GESTES.map((cle) => e(cle, 'lecture'));
+  if (!g || typeof g !== 'object') return ETAPES_GESTES.map((cle) => e(cle, 'passu', { raison: 'nuage' }));
+  const n = (v) => { const t = nb(v); return t != null && t > 0 ? t : 0; };
+  const prix = n(g.prix) ? e('prix', 'fait', { n: n(g.prix) })
+    : nb(g.articles) === 0 ? e('prix', 'attend', { raison: 'article' })
+    : nb(g.articles) == null ? e('prix', 'passu', { raison: 'articles' })
+    : e('prix', 'afaire', { n: 0, total: n(g.articles) });
+  const bord = n(g.imprimes) ? e('bordereau', 'fait', { n: n(g.imprimes) })
+    : n(g.aPoster) ? e('bordereau', 'afaire', { n: n(g.aPoster) })
+    : e('bordereau', 'attend', { raison: 'vente' });
+  const urssaf = typeof g.regime === 'string' && g.regime ? e('urssaf', 'fait', { raison: g.regime }) : e('urssaf', 'afaire');
+  return [prix, bord, urssaf];
 }
 
 // Une étape COMPTE (requise) : ni facultative, ni inutile.
@@ -195,6 +222,7 @@ export function clePhrase(x) {
     if (x.raison === 'manque' || x.raison === 'jamais') return x.compte ? 'pp.s.compte' : 'pp.s.compteSans';
     return `pp.s.${x.cle}.afaire`;
   }
+  if (x.etat === 'attend' && (x.raison === 'article' || x.raison === 'vente')) return `pp.s.${x.cle}.attend`;
   if (x.etat === 'facultatif' && x.cle === 'kops') return x.passu ? 'pp.s.passu' : 'pp.s.kops.facultatif';
   if (x.etat === 'facultatif') return `pp.s.${x.cle}.facultatif`;
   return `pp.s.${x.etat}`;

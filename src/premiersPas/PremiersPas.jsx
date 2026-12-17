@@ -16,18 +16,19 @@ import { useLangue } from '../i18n/react.js';
 import { Page, Groupe, Rangee, Progression, Actions, Pourquoi, BoutonIcone, Glyphe, LogoSite } from '../natif/index.js';
 import { Icon, load, save, useStateCle, useEstProprietaire, AUTH, ouvrirEmailsRelier } from '../App.jsx';
 import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
+import { ouvrirCompleter } from '../completer/porte.js';
 import { CLE_BIEN_DEMARRER, reglageMasque } from '../bienDemarrer/regle.js';
 import { exempleActif } from '../modeExemple.js';
 import { usePremiersPas } from './usePremiersPas.js';
 // Le robot de l'extension, composant UNIQUE de l'app (chantier « mentor », src/mentor/Robot.jsx, recopié tel quel).
 import Robot from '../mentor/Robot.jsx';
 import '../mentor/conseiller.css';
-import { LIENS_PREMIERS_PAS, carteAMontrer, clePhrase, requise } from './regle.js';
+import { LIENS_PREMIERS_PAS, ETAPES_GESTES, carteAMontrer, clePhrase, requise } from './regle.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau } from '../parcoursNouveau/regle.js';
 import './premiers-pas.css';
 
 const SITES = new Set(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
-const ICONES = { extension: 'device', brancher: 'link', achats: 'cart', kops: 'pulse', emails: 'mail', abonnement: 'wallet' };
+const ICONES = { extension: 'device', brancher: 'link', achats: 'cart', kops: 'pulse', emails: 'mail', abonnement: 'wallet', prix: 'tag', bordereau: 'printer', urssaf: 'receipt' };
 
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
 const ouvrirSite = (url) => { try { window.open(url, '_blank', 'noopener'); } catch (_) {} };
@@ -38,6 +39,10 @@ export function faireGeste(geste) {
   if (geste === 'ebay') return aller(LIEN_RELIER_EBAY);
   if (geste === 'emails') { try { ouvrirEmailsRelier('adresses'); } catch (_) {} return aller('?tab=emails'); }
   if (geste === 'abonnement') return aller('?tab=settings&reglage=abonnement');
+  // (17 déc.) Les premiers gestes : la porte « Compléter » (prix d'achat), les colis à poster, le statut fiscal.
+  if (geste === 'prix') return ouvrirCompleter({ sujet: 'achat' });
+  if (geste === 'bordereau') return aller('?tab=colis');
+  if (geste === 'urssaf') return aller('?tab=settings&reglage=regime');
   if (LIENS_PREMIERS_PAS[geste]) return ouvrirSite(LIENS_PREMIERS_PAS[geste]);
   return undefined;
 }
@@ -65,7 +70,9 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
   useLangue();
   const etat = usePremiersPas({ comptesVinted, ecarte });
   const neuves = useNeuves(etat.etapes);
-  const req = etat.etapes.filter(requise);
+  // (17 déc.) Les sites d'abord, puis « Tes premiers gestes » (prix d'achat, bordereau, URSSAF) : deux groupes, un seul compte.
+  const req = etat.etapes.filter((x) => requise(x) && !ETAPES_GESTES.includes(x.cle));
+  const gestes = etat.etapes.filter((x) => requise(x) && ETAPES_GESTES.includes(x.cle));
   // Un site qu'il n'a pas choisi (« inutile ») n'est PAS une rangée éteinte sans geste : il n'est pas dans la liste.
   const autres = etat.etapes.filter((x) => !requise(x) && x.etat !== 'inutile');
   const cour = etat.etapes.find((x) => x.cle === etat.courante) || null;
@@ -104,6 +111,7 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
         </div>
       </Groupe>
       <Groupe titre={tr('pp.g.etapes')} attrs={{ 'data-pp-liste': '' }}>{req.map(ligne)}</Groupe>
+      {gestes.length ? <Groupe titre={tr('pp.g.gestes')} attrs={{ 'data-pp-gestes': '' }}>{gestes.map(ligne)}</Groupe> : null}
       {autres.length ? <Groupe titre={tr('pp.g.autres')} attrs={{ 'data-pp-autres': '' }}>{autres.map(ligne)}</Groupe> : null}
       <Pourquoi>{tr('pp.pourquoi')}</Pourquoi>
     </Page>
