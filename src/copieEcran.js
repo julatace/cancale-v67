@@ -154,7 +154,7 @@ export function masquerVersionsAutreBuild(hote, copie, build = BUILD_COPIE) {
 // de drapeaux de la racine (`dt`), et CHAQUE feuille qu'elle portait existe dans la version qui tourne sous le même nom de
 // morceau (`data-css-noms`, posé dans index.html par vite.config.js) — c'est la feuille de CETTE version qui est posée, jamais
 // celle d'hier (5 déc. : la palette d'hier peinte avant l'app). Un nom absent ⇒ jamais montrée (l'attente à sa place).
-const SIG_DRAPEAUX = DRAPEAUX.length + ':' + empreinteTexte(JSON.stringify(DRAPEAUX));
+export const SIG_DRAPEAUX = DRAPEAUX.length + ':' + empreinteTexte(JSON.stringify(DRAPEAUX));
 const RE_NOM_FEUILLE = /^\/assets\/(.+)-[\w-]{8}\.css$/;
 let _noms = null;
 export function feuillesDuBuild(doc = (typeof document !== 'undefined' ? document : null)) {
@@ -170,8 +170,9 @@ export function feuillesDuBuild(doc = (typeof document !== 'undefined' ? documen
 }
 // Les feuilles à poser pour cette copie, dans la version qui tourne ; null = pas montrable.
 export function feuillesIci(c, doc = (typeof document !== 'undefined' ? document : null)) {
-  if (!c || !Array.isArray(c.feuilles)) return null;
-  if (!copieAutreBuild(c)) return c.feuilles;
+  if (!c) return null;
+  if (!copieAutreBuild(c)) return Array.isArray(c.feuilles) ? c.feuilles : [];
+  if (!Array.isArray(c.feuilles)) return null;
   const noms = feuillesDuBuild(doc);
   if (c.dt !== SIG_DRAPEAUX || !noms.size) return null;
   const out = [];
