@@ -46,7 +46,6 @@ export default {
   "rlc.g.anciens": "Older",
   "rlc.g.stock": "Back in stock",
   "rlc.g.recu": "Received",
-  "rlc.g.ouvrir": "Open on {site}",
   "rlc.limite": "before {d}",
   "rlc.p.stock": "Back: put it in stock.",
   "rlc.p.recu": "Arrived? Mark it received.",

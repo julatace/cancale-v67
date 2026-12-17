@@ -3,8 +3,8 @@
 // groupes, son prochain pas, son geste). Ici seulement le rendu, à la « Ma journée » : peu de mots, une rangée par cas —
 // la photo de SON annonce, le N° en plaque, le logo de SON site, le prochain pas en une phrase, l'état à droite et la date
 // limite LUE dessous (sinon rien : jamais une date inventée) ; UN bouton au plus sous la rangée, le geste EXISTANT :
-//   « Remettre en stock » (revenu PROUVÉ, SON N° gardé) · « Reçu » (SON toucher) · « Ouvrir » (la vente sur SON site).
-// Toucher la rangée ouvre le pas à pas d'avant (preuves, dossier PDF) quand le cas en a un.
+//   « Remettre en stock » (revenu PROUVÉ, SON N° gardé) · « Reçu » (SON toucher). Un litige n'a aucun bouton : toucher la
+// rangée ouvre le pas à pas d'avant (preuves, dossier PDF, le lien vers SON site), sinon la vente sur SON site.
 // « À vérifier » est un groupe comme les autres, toujours visible ; « Anciens » se déplie (jamais caché).
 // Props : res (`casRetoursLitiges`) · Photo(src) · onStock(ligne) · onRecu(ligne) · onPasAPas(carte) · nomSite(site)
 import React from 'react';
@@ -23,9 +23,10 @@ const ouvrirLien = (u) => { if (!u) return; try { window.open(u, '_blank', 'noop
 
 function LigneCas({ c, Photo, onStock, onRecu, onPasAPas }) {
   const geste = c.geste === 'stock' && onStock ? { libelle: tr('rlc.g.stock'), faire: () => onStock(c.ligne) }
-    : c.geste === 'recu' && onRecu ? { libelle: tr('rlc.g.recu'), faire: () => onRecu(c.ligne) }
-    : c.geste === 'site' && c.lien ? { libelle: tr('rlc.g.ouvrir', { site: NOMS[c.site] || c.site }), faire: () => ouvrirLien(c.lien) } : null;
-  const ouvrir = onPasAPas && c.carte ? () => onPasAPas(c.carte) : null;
+    : c.geste === 'recu' && onRecu ? { libelle: tr('rlc.g.recu'), faire: () => onRecu(c.ligne) } : null;
+  // (17 déc., « un mur de boutons » — le même retour que sur « Articles qui dorment ») Un litige n'a PAS de bouton dans la liste :
+  // la rangée entière ouvre le pas à pas (preuves, dossier, le lien vers SON site) ; sans pas à pas, elle ouvre la vente sur SON site.
+  const ouvrir = onPasAPas && c.carte ? () => onPasAPas(c.carte) : c.lien ? () => ouvrirLien(c.lien) : null;
   return (
     <div className="n-rlc-ligne" data-rlc-cas={c.cle} data-rlc-groupe={c.groupe} data-rlc-site={c.site} data-rlc-num={c.num || ''} data-rlc-etape={c.etape}
       data-rlc-prochain={c.prochain} data-rlc-geste={c.geste || ''} data-rlc-limite={c.limite || ''} data-rlc-identite={c.identite || ''}>

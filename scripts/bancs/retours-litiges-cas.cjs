@@ -123,13 +123,15 @@ const design = (r, ou, quoi) => {
         dit(av.join(',') === 'sans:mail:abc,vinted:4104,vinted:4106' && r.groupes.includes('averifier'), `V ${ou} : « À vérifier » visible — à confirmer, sans identité, revenu sans N°`, av);
         dit(r.cas.filter((c) => c.bouton === 'stock').map((c) => c.cle).join(',') === 'vinted:4105', `N ${ou} : « Remettre en stock » seulement pour le revenu PROUVÉ avec SON N°`, r.cas.filter((c) => c.bouton === 'stock'));
         dit(r.cas.every((c) => c.boutons <= 1), `N ${ou} : un bouton au plus par cas`);
+        dit(r.cas.filter((c) => c.geste === 'site').length >= 3 && r.cas.filter((c) => c.geste === 'site').every((c) => c.boutons === 0), `N ${ou} : un litige n'a AUCUN bouton dans la liste (la rangée ouvre le pas à pas)`, r.cas.filter((c) => c.geste === 'site'));
         dit(de('vinted:4101').limite === '2026-12-19' && de('vinted:4103').limite === '', `L ${ou} : la date limite LUE, sinon rien`, [de('vinted:4101').limite, de('vinted:4103').limite]);
         await pg.waitForTimeout(1000);
         dit(r.gestes.length === 0 && (await pg.evaluate(() => window.__gestes.length)) === 0, `G ${ou} : rien ne part sans son toucher`);
         await toucher(pg, '[data-rlc-cas="vinted:4105"] [data-rlc-bouton="stock"]');
         await toucher(pg, '[data-rlc-cas="vinted:4107"] [data-rlc-bouton="recu"]');
+        await toucher(pg, '[data-rlc-cas="vinted:4102"] [data-rlc-rangee] button');
         const g = await pg.evaluate(() => window.__gestes.slice());
-        dit(JSON.stringify(g) === JSON.stringify([['stock', '4105', '16'], ['recu', '4107', '18']]), `N ${ou} : « Remettre en stock » remet CET article sous SON N° (16) ; « Reçu » note CE colis`, g);
+        dit(JSON.stringify(g) === JSON.stringify([['stock', '4105', '16'], ['recu', '4107', '18'], ['pasapas', 'v:4102', null]]), `N ${ou} : « Remettre en stock » remet CET article sous SON N° (16) ; « Reçu » note CE colis ; toucher un litige ouvre SON pas à pas`, g);
         design(r, ou, 'la liste');
         dit(erreurs.length === 0, `${ou} : aucune erreur de page`, erreurs);
         await pg.evaluate(() => window.scrollTo(0, 0));

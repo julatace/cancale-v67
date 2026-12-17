@@ -46,7 +46,6 @@ export default {
   "rlc.g.anciens": "Antiguos",
   "rlc.g.stock": "Devolver al stock",
   "rlc.g.recu": "Recibido",
-  "rlc.g.ouvrir": "Abrir en {site}",
   "rlc.limite": "antes del {d}",
   "rlc.p.stock": "Ha vuelto: ponlo en stock.",
   "rlc.p.recu": "¿Llegó? Márcalo recibido.",

@@ -46,7 +46,6 @@ export default {
   "rlc.g.anciens": "Ältere",
   "rlc.g.stock": "Zurück ins Lager",
   "rlc.g.recu": "Erhalten",
-  "rlc.g.ouvrir": "Auf {site} öffnen",
   "rlc.limite": "bis {d}",
   "rlc.p.stock": "Zurück: ins Lager legen.",
   "rlc.p.recu": "Angekommen? Als erhalten markieren.",

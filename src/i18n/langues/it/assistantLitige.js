@@ -46,7 +46,6 @@ export default {
   "rlc.g.anciens": "Vecchi",
   "rlc.g.stock": "Rimetti in magazzino",
   "rlc.g.recu": "Ricevuto",
-  "rlc.g.ouvrir": "Apri su {site}",
   "rlc.limite": "entro il {d}",
   "rlc.p.stock": "Tornato: rimettilo in magazzino.",
   "rlc.p.recu": "Arrivato? Segnalo ricevuto.",
