@@ -13,7 +13,7 @@
 //   C2 un toucher montre le détail (combien, gardé sur cet appareil) ;
 //   C3 la base revient : la file se vide, la valeur est en base ;
 //   C4 une autre écriture est passée entre-temps (rev devancé) : la file se vide quand même, les deux valeurs restent ;
-//   E1 changer d'onglet plusieurs fois, sans aucun geste : AUCUNE écriture de `main` ;
+//   E1 changer d'onglet plusieurs fois, sans aucun geste (après un 1er tour qui ouvre chaque écran) : AUCUNE écriture de `main` ;
 //   E2 un vrai geste ensuite part tout de suite (le prénom en base), et la reprise des écrans voyage avec lui.
 // Lancer : npm run build ; node scripts/bancs/envoi-en-ligne.cjs   (BANC_DIST=<dist d'avant> pour le rouge)
 // Captures : BANC_CAPTURES (défaut : <tmp>/vrm-bancs/envoi-en-ligne).
@@ -96,31 +96,41 @@ const pastille = (pg) => pg.evaluate(() => {
     await pg.screenshot({ path: path.join(CAPT, 'C2-detail-390-sombre.png') }).catch(() => {});
   } else dit(false, 'C2 la pastille se touche pour le détail', JSON.stringify(vu));
   // C4 : une autre écriture passe pendant la panne (un autre appareil) ⇒ rev devancé.
-  ecrireAilleurs(base, (d) => { d.vrm_note_banc = 'ailleurs'; });
+  ecrireAilleurs(base, (d) => { d.vrm_ville = 'Cancale'; });
   A.etat.faute = null;
   await pg.evaluate(() => window.dispatchEvent(new Event('online')));
   dit(await H.attendre(() => prenomBase(base) === 'Ana', 90000, 300), 'C3 la base revient ⇒ la valeur est en base', prenomBase(base));
   dit(await H.attendre(() => fileVide(pg), 20000), 'C3 la file se vide');
-  dit(((H.dataMain(base) || {}).vrm_note_banc) === 'ailleurs', 'C4 l’écriture d’ailleurs (rev devancé) est gardée', JSON.stringify((H.dataMain(base) || {}).vrm_note_banc));
+  dit(((H.dataMain(base) || {}).vrm_ville) === 'Cancale', 'C4 l’écriture d’ailleurs (rev devancé, une autre clé) est gardée', JSON.stringify((H.dataMain(base) || {}).vrm_ville));
   await H.attendre(async () => !(await pastille(pg)), 8000);
   await pg.screenshot({ path: path.join(CAPT, 'C3-apres-390-sombre.png') }).catch(() => {});
 
   // ── E : changer d'onglet n'écrit pas `main` ──
-  await pg.waitForTimeout(2500);
-  const t0 = Date.now();
-  const reprise0 = JSON.stringify((H.dataMain(base) || {}).vrm_reprise_ecrans || null);
+  //   Un 1er tour ouvre chaque écran une fois (un écran jamais ouvert publie ses chiffres la 1re fois : un vrai changement,
+  //   montré, pas jugé) ; puis le tour qui juge : rien n'a changé ⇒ AUCUNE écriture (le cas mesuré chez lui : ~20/h).
   const onglets = ['journee', 'annonces', 'compta', 'ventes', 'journee', 'settings'];
   let touches = 0;
-  for (const cle of onglets) {
-    const o = pg.locator(`[data-n-onglet="${cle}"]:visible`);
-    if (await o.count()) { await o.first().click().catch(() => {}); touches++; }
-    else { const p = await pg.$$eval('[data-n-onglet]', (l) => l.map((x) => x.getAttribute('data-n-onglet'))).catch(() => []); const c = p[touches % Math.max(1, p.length)]; if (c) { await pg.locator(`[data-n-onglet="${c}"]`).first().click().catch(() => {}); touches++; } }
-    await pg.waitForTimeout(1200);
-  }
+  const tour = async () => {
+    for (const cle of onglets) {
+      const o = pg.locator(`[data-n-onglet="${cle}"]:visible`);
+      if (await o.count()) { await o.first().click().catch(() => {}); touches++; }
+      else { const p = await pg.$$eval('[data-n-onglet]', (l) => l.map((x) => x.getAttribute('data-n-onglet'))).catch(() => []); const c = p[touches % Math.max(1, p.length)]; if (c) { await pg.locator(`[data-n-onglet="${c}"]`).first().click().catch(() => {}); touches++; } }
+      await pg.waitForTimeout(1200);
+    }
+  };
+  await pg.waitForTimeout(2500);
+  const tA = Date.now(); const mainA = JSON.parse(JSON.stringify(H.dataMain(base) || {}));
+  await tour(); await pg.waitForTimeout(4000);
+  const premiers = H.ecrituresMain(base, tA).filter((e) => e.page === 'A');
+  console.log('    (1er tour, non jugé) ' + (premiers.map((e) => { const d = (e.corps && e.corps.data) || {}; return e.meth + ' [' + Object.keys(d).filter((k) => k !== 'rev' && JSON.stringify(d[k]) !== JSON.stringify(mainA[k])).join(',') + ']'; }).join(', ') || 'aucune écriture'));
+  const t0 = Date.now();
+  const reprise0 = JSON.stringify((H.dataMain(base) || {}).vrm_reprise_ecrans || null);
+  const main0 = JSON.parse(JSON.stringify(H.dataMain(base) || {}));
+  await tour();
   await pg.waitForTimeout(3000);
   const ecritesE = H.ecrituresMain(base, t0).filter((e) => e.page === 'A');
   dit(touches >= 4, 'E1 le banc a bien changé d’onglet', String(touches));
-  dit(ecritesE.length === 0, 'E1 changer d’onglet sans geste : aucune écriture de `main`', ecritesE.map((e) => e.meth + ' ' + Object.keys((e.corps && e.corps.data) || {}).length).join(', '));
+  dit(ecritesE.length === 0, 'E1 changer d’onglet sans geste : aucune écriture de `main`', ecritesE.map((e) => { const d = (e.corps && e.corps.data) || {}; return e.meth + ' [' + Object.keys(d).filter((k) => k !== 'rev' && JSON.stringify(d[k]) !== JSON.stringify(main0[k])).join(',') + ']'; }).join(', '));
   await pg.screenshot({ path: path.join(CAPT, 'E1-onglets-390-sombre.png') }).catch(() => {});
   // ── E2 : un vrai geste part tout de suite ──
   dit(await ouvrirPrenom(pg, srv.url), 'E2 retour sur le Prénom');

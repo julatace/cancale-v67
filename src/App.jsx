@@ -20215,7 +20215,9 @@ function EnAttenteEnvoi() {
   // erreur, ou juste après l'avoir dit (« Enregistré ✓ ») : en ligne et synchronisé, rien ne se montre quel que soit le compte.
   const aCompter = horsLigneMesure || _syncInfo.etat === 'error' || dit.current || !!fait;
   let n = 0; if (aCompter) { try { n = compterEnAttente(localStorage, AUTH.user?.id) || 0; } catch (_) { n = 0; } }
-  const montre = !lectureSeuleActive() && !!n && (horsLigneMesure || _syncInfo.etat === 'error');
+  // (17 déc.) Le toucher « nouvel essai » relance l'envoi : la pastille reste (avec son détail) pendant ce nouvel essai, puis dit
+  // « Enregistré ✓ » — sinon elle disparaissait au toucher, détail compris.
+  const montre = !lectureSeuleActive() && !!n && (horsLigneMesure || _syncInfo.etat === 'error' || (dit.current && _syncInfo.etat === 'saving'));
   React.useEffect(() => {
     if (montre) { dit.current = true; if (fait) setFait(0); return undefined; }
     if (dit.current && !n && _syncInfo.etat === 'synced') { dit.current = false; setFait(Date.now()); }
