@@ -35,7 +35,7 @@ const { chromium } = require(require('path').join(__dirname, '..', 'node_modules
 const { metaVersData } = require('./bancs/_meta.cjs');
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const racine = path.join(__dirname, '..');
-const INJ = fs.readFileSync(path.join(racine, 'vinted-sync-extension', 'lbc-inject.js'), 'utf8');
+const INJ = require('./_canal-banc.cjs').pontPage('lbc') + fs.readFileSync(path.join(racine, 'vinted-sync-extension', 'lbc-inject.js'), 'utf8')   // 17 déc. : le capteur parle par le port privé ; le pont de banc le recopie sur `window`
 const BG = fs.readFileSync(path.join(racine, 'vinted-sync-extension', 'background.js'), 'utf8');
 
 let ko = 0;

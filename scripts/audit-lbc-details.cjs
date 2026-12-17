@@ -16,7 +16,7 @@
 //   6. l'autre sens : sans liste, aucune lecture (pas de bruit).
 const { chromium } = require(require('path').join(__dirname, '..', 'node_modules', 'playwright'));
 const fs = require('fs'), path = require('path');
-const INJ = fs.readFileSync(path.join(__dirname, '..', 'vinted-sync-extension', 'lbc-inject.js'), 'utf8');
+const INJ = require('./_canal-banc.cjs').pontPage('lbc') + fs.readFileSync(path.join(__dirname, '..', 'vinted-sync-extension', 'lbc-inject.js'), 'utf8')   // 17 déc. : le capteur parle par le port privé ; le pont de banc le recopie sur `window`
 
 let ko = 0;
 const dit = (ok, nom, det) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} ${nom}${det ? ' — ' + det : ''}`); };

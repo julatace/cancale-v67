@@ -76,7 +76,7 @@ const essai = async (nom, reponses, attenduOk, attenduEssais) => {
         set: async (o) => { Object.assign(magasin, o); },
         remove: async (k) => { delete magasin[k]; },
       } } };
-      const ctx = { chrome, console, Date, Set, String, Object, JSON, atob: (x) => Buffer.from(String(x), 'base64').toString('latin1'),
+      const ctx = { chrome, console, Date, Set, String, Object, JSON, URL, atob: (x) => Buffer.from(String(x), 'base64').toString('latin1'),
         noterDiag: async (k) => { diag.push(k); },
         activeAccountId: async () => '42',
         ...(regleAx ? {} : { AWAITING_SHIP: (st) => /bordereau|paiement/i.test(String(st || '')) }),
@@ -157,15 +157,22 @@ const essai = async (nom, reponses, attenduOk, attenduEssais) => {
         ? nok("un rendez-vous d'un autre compte ne s'applique pas", ecrites.join(','))
         : ok("un rendez-vous d'un autre compte ne s'applique pas");
     }
-    // 6) La règle « un seul candidat » marche toujours (aucune régression).
+    // 6) ⚠️ 17 déc. (audit extension, constat 4) : « un seul candidat » est une identité par ÉLIMINATION (§5) — RETIRÉE.
+    //    Un PDF sans identité n'est plus relié à la seule vente à expédier ; il l'est quand son ADRESSE porte le n°
+    //    d'une vente LUE de ce compte (`/transactions/{tx}/…`). (audit-extension-canaux-file E1–E4 juge le reste.)
     {
-      const { ctx, ecrites, lectures } = monter({}, [deuxVentes[0]], []);
+      const { ctx, ecrites } = monter({}, [deuxVentes[0]], []);
       await ctx.storeLabel('www.vinted.fr', 'https://x/l.pdf', PDF);
-      ecrites.includes('harvest_42_label_21883380310')
-        ? ok('un seul colis possible → toujours relié (aucune régression)')
-        : nok('un seul colis possible → toujours relié', ecrites.join(',') || 'aucune ligne');
+      !ecrites.some(id => /_label_\d+$/.test(id))
+        ? ok('un seul colis possible, PDF sans identité → PAS relié (plus de « seul candidat », §5)')
+        : nok('un seul colis possible, PDF sans identité → PAS relié', ecrites.join(','));
+      const m2 = monter({}, deuxVentes, []);
+      await m2.ctx.storeLabel('www.vinted.fr', 'https://www.vinted.fr/api/v2/transactions/21883380310/shipment/label', PDF);
+      m2.ecrites.includes('harvest_42_label_21883380310') && !m2.ecrites.includes('harvest_42_label_21928427030')
+        ? ok('l’adresse du PDF porte le n° d’une vente lue → reliée à CETTE vente')
+        : nok('l’adresse du PDF porte le n° d’une vente lue → reliée', m2.ecrites.join(',') || 'aucune ligne');
       // §4.4 : la liste des ventes, jamais la ligne entière.
-      const lv = lectures.filter(q => /orders_sold/.test(q));
+      const lv = m2.lectures.filter(q => /orders_sold/.test(q));
       lv.length && lv.every(q => !/select=data(?![-,>])/.test(q))
         ? ok('la liste des ventes est lue en projection, jamais la ligne entière (§4.4)')
         : nok('la liste des ventes est lue en projection', lv.join(' | ') || 'aucune lecture');
