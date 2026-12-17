@@ -31,7 +31,7 @@ const { baseSite } = require('./minimaliste.cjs');
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'banc-annonces-facettes');
 fs.mkdirSync(SORTIE, { recursive: true });
-const FENETRES = liste('FENETRES', '390,1512');
+const FENETRES = liste('FENETRES', '390,1512,1280');
 const THEMES = liste('THEMES', 'sombre,clair');
 const SCENARIOS = liste('SCENARIOS', 'mixte,volume,vide');
 const J = 86400000;
@@ -107,19 +107,24 @@ const etat = (pg) => pg.evaluate(() => {
   const lignes = [...document.querySelectorAll('[data-ad-v4] [data-eg-article], [data-tt-ligne]')].filter(v).filter((e, i, a) => !a.some((x) => x !== e && x.contains(e)));
   const prix = lignes.map((e) => { const p = e.querySelector('[data-ad-prix-v]'); return p ? (p.getAttribute('data-ad-prix-v') === '' ? null : Number(p.getAttribute('data-ad-prix-v'))) : undefined; });
   const nTab = (() => { const t = [...document.querySelectorAll('[data-tt-nombre]')].find(v); return t ? Number(t.getAttribute('data-tt-nombre')) : null; })();
-  const actifs = [...document.querySelectorAll('[data-af-actif]')].filter(v).map((e) => ({ cle: e.getAttribute('data-af-actif'), h: Math.round(e.getBoundingClientRect().height) }));
+  const actifs = [...document.querySelectorAll('[data-af-actif], [data-af-effacer]')].filter(v).filter((e) => e.hasAttribute('data-af-actif')).map((e) => { const b = e.getBoundingClientRect(); const box = e.closest('.n-af-actifs'); const bb = box ? box.getBoundingClientRect() : { left: 0, right: innerWidth }; return { cle: e.getAttribute('data-af-actif'), h: Math.round(b.height), entier: b.left >= Math.max(0, bb.left) - 1 && b.right <= Math.min(innerWidth, bb.right) + 1 }; });
+  const effacer = [...document.querySelectorAll('[data-af-effacer]')].find(v);
+  const effDernier = !!(effacer && effacer.parentElement && effacer.parentElement.lastElementChild === effacer);
+  const outilsCoupes = [...document.querySelectorAll('[data-tt-outils] > *')].filter(v).filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.right > innerWidth + 1; }).map((e) => (e.textContent || e.className).trim().slice(0, 30));
   const barre = [...document.querySelectorAll('[data-af-barre]')].find(v);
+  const triB = [...document.querySelectorAll('[data-af-barre] [data-ad-v4-tri]')].find(v);
   const premiere = lignes[0] ? r(lignes[0]) : null;
   const corpsF = f && f.closest('.n-feuille-corps');
   return { btn: btn ? { ...r(btn), n: btn.getAttribute('data-af-filtrer') } : null, champ: champ ? r(champ) : null, feuille: !!f, sections,
     marque: puces('marque'), taille: puces('taille'), couleur: puces('couleur'), plateforme: f ? [...f.querySelectorAll('[data-af-site]')].length : 0, compte: f ? [...f.querySelectorAll('[data-af-compte]')].length : 0,
     cherche: !!(f && f.querySelector('[data-af-cherche-marque]')), voir: voir ? Number(voir.getAttribute('data-ad-v4-voir') || voir.getAttribute('data-af-voir')) : null,
-    n: lignes.length, nTab, nArt: new Set(lignes.map((e) => e.getAttribute('data-eg-article'))).size, prix, comptes: lignes.map((e) => e.getAttribute('data-eg-compte') || ''), actifs, barre: barre ? r(barre) : null, premiere,
+    n: lignes.length, nTab, nArt: new Set(lignes.map((e) => e.getAttribute('data-eg-article'))).size, prix, comptes: lignes.map((e) => e.getAttribute('data-eg-compte') || ''), tri: triB ? r(triB) : null, actifs, effDernier, outilsCoupes, barre: barre ? r(barre) : null, premiere,
     debordeF: !!(corpsF && corpsF.scrollWidth > corpsF.clientWidth + 1), debord: document.documentElement.scrollWidth > innerWidth + 1, vide: !!document.querySelector('[data-af-vide]') };
 });
 const capture = (pg, nom) => pg.screenshot({ path: path.join(SORTIE, nom + '.png') }).catch(() => {});
 async function ouvrirFeuille(pg, tel) { await toucher(pg, tel, '[data-af-filtrer]'); await pg.locator('[data-af-feuille]').filter({ visible: true }).first().waitFor({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(500); }
-async function fermerFeuille(pg) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); }
+// Fermer au clavier rend le focus au bouton « Filtrer » (anneau visible, légitime) : on l'ôte avant la capture, l'état = la pastille seule.
+async function fermerFeuille(pg) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} }); }
 const puce = (s, cle) => `[data-af-feuille] [data-af-section="${s}"] [data-af-valeur="${cle}"]`;
 
 async function principal() {
@@ -127,10 +132,12 @@ async function principal() {
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
     for (const sc of SCENARIOS) for (const fen of FENETRES) for (const theme of THEMES) {
-      if (sc !== 'mixte' && theme !== 'sombre') continue;   // les pires cas : en sombre seulement (le clair est jugé sur « mixte »)
+      if (sc !== 'mixte' && theme !== 'sombre') continue;
+      if (fen === '1280' && sc !== 'mixte') continue;   // les pires cas : en sombre seulement (le clair est jugé sur « mixte »)
       const tel = Number(fen) < 600, ou = `${sc} ${fen} ${theme}`, nom = `${sc}-${fen}-${theme}`;
       console.log(`\n── ${ou}`);
       const o = await P.ouvrir(nav, { W: Number(fen), sombre: theme === 'sombre', b: BASES[sc](), url: '/?tab=journee', api: B.apiVolume, dsf: 2 });
+      if (!tel && Number(fen) !== 1512) await o.pg.setViewportSize({ width: Number(fen), height: 900 });   // 1280 : un ordinateur plus petit
       await o.pg.evaluate(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_filtre_plateformes'); localStorage.removeItem('vrm_annonces_facettes'); } catch (_) {} });
       try {
         await o.pg.goto(`http://localhost:${P.PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
@@ -142,7 +149,7 @@ async function principal() {
         if (!e.btn) { await capture(o.pg, nom + '-0-sans-bouton'); continue; }
         if (tel) dit(e.champ && Math.abs((e.champ.y + e.champ.h / 2) - (e.btn.y + e.btn.h / 2)) <= 4 && e.btn.x > e.champ.x, `F1 ${ou} : à côté de la recherche, sur la même ligne`, { champ: e.champ, btn: e.btn });
         dit(e.btn.h >= 44 || !tel, `F1 ${ou} : 44 px au doigt (${e.btn.w}×${e.btn.h})`, e.btn);
-        const premiere0 = e.premiere, n0 = tel ? e.n : e.nTab;
+        const tri0 = e.tri, premiere0 = e.premiere, n0 = tel ? e.n : e.nTab;
         await capture(o.pg, nom + '-1-liste');
         // ── F2 ──
         const t0 = Date.now(); await ouvrirFeuille(o.pg, tel); const msF = Date.now() - t0;
@@ -199,10 +206,13 @@ async function principal() {
         await capture(o.pg, nom + '-4-puces-actives');
         // ── F5 ──
         dit(e.actifs.length === 3, `F5 ${ou} : trois filtres posés en puces`, e.actifs);
+        dit(e.actifs.every((a) => a.entier), `F5 ${ou} : chaque puce posée est ENTIÈRE à l'écran, sans défiler`, e.actifs);
+        dit(e.effDernier, `F5 ${ou} : « × Tout effacer » est la dernière puce`);
+        dit(!e.outilsCoupes.length, `F5 ${ou} : rien n'est coupé au bord droit de la barre d'outils`, e.outilsCoupes);
         if (tel) {
           dit(e.actifs.every((a) => a.h >= 44), `F5 ${ou} : puces posées 44 au doigt`, e.actifs);
           dit(e.n === nAttendu || (nAttendu > 12 && e.n > 0), `F5 ${ou} : la liste montre ${e.n} rangées (attendu ${nAttendu})`, { n: e.n, nAttendu });
-          dit(premiere0 && e.premiere && Math.abs(premiere0.y - e.premiere.y) <= 1, `F5 ${ou} : la première rangée ne bouge pas (${premiere0 && premiere0.y} → ${e.premiere && e.premiere.y})`, { avant: premiere0, apres: e.premiere });
+          dit(tri0 && e.tri && Math.abs(tri0.y - e.tri.y) <= 1 && Math.abs(tri0.x - e.tri.x) <= 1, `F5 ${ou} : le tri garde SA place (${tri0 && tri0.y} → ${e.tri && e.tri.y}) ; les puces passent à la ligne dessous`, { avant: tri0, apres: e.tri });
           dit(e.btn && e.btn.n === '3', `F5 ${ou} : la pastille de « Filtrer » dit 3`, e.btn);
         } else dit(e.nArt === nAttendu, `F4 ${ou} : le tableau montre ${e.nArt} article(s), ${e.nTab} rangée(s) (attendu ${nAttendu} article(s), le nombre de la puce)`, { nArt: e.nArt, nTab: e.nTab, nAttendu });
         // ── F7 : le choix revient ──

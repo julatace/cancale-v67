@@ -348,11 +348,11 @@
 :root:root body .n-af-pastille-n { display: inline-grid !important; place-items: center !important; box-sizing: border-box !important; min-width: 18px !important; height: 18px !important; padding: 0 5px !important; border-radius: 9px !important;
   background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font: 700 11px/1 var(--n-police) !important; font-variant-numeric: tabular-nums !important; letter-spacing: 0 !important; }
 :root:root body .n-af-filtrer .n-af-pastille-n { position: absolute !important; z-index: 2 !important; top: -1px !important; right: -1px !important; box-shadow: 0 0 0 2px var(--n-v3-fond) !important; background: var(--n-v3-encre) !important; color: var(--n-v3-fond) !important; }
-:root:root body .n-af-barre { box-sizing: border-box !important; display: flex !important; align-items: center !important; gap: 8px !important; height: 44px !important; margin: 0 0 8px !important; padding: 0 22px !important; }
-:root:root body .n-af-actifs { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; gap: 6px !important; height: 44px !important; overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none !important; overscroll-behavior-x: contain !important;
+:root:root body .n-af-barre { box-sizing: border-box !important; display: block !important; margin: 0 0 8px !important; padding: 0 22px !important; }
+/* (revue) le tri : SA ligne de 44, à droite, fixe. Les puces posées : à la ligne (wrap), toutes visibles, « × » en dernière. */
+:root:root body .n-af-ligne-tri { display: flex !important; justify-content: flex-end !important; align-items: center !important; height: 44px !important; }
+:root:root body .n-af-actifs { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 0 6px !important; min-width: 0 !important; }
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent) !important; mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent) !important; }
-:root:root body .n-af-actifs::-webkit-scrollbar { display: none !important; }
-:root:root body .n-af-actifs:empty { -webkit-mask-image: none !important; mask-image: none !important; }
 :root:root body .n-af-actif { appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important; display: flex !important; align-items: center !important; gap: 4px !important; height: 44px !important; margin: 0 !important; padding: 6px 8px 6px 12px !important;
   border: 0 !important; background: none !important; color: var(--n-v3-encre) !important; font: 600 14px/18px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
 :root:root body .n-af-actif::before { content: "" !important; position: absolute !important; inset: 6px 0 !important; border-radius: 16px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; transition: transform .09s ease !important; }
@@ -363,13 +363,13 @@
 :root:root body .n-af-ico-x { width: 14px !important; height: 14px !important; stroke-width: 2.2 !important; opacity: .75 !important; }
 :root:root body .n-af-effacer, :root:root body .n-af-tri { appearance: none !important; flex: none !important; display: flex !important; align-items: center !important; gap: 6px !important; height: 44px !important; margin: 0 !important; padding: 0 4px !important; border: 0 !important; background: none !important;
   color: var(--n-v3-gris) !important; font: 500 14px/18px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
-:root:root body .n-af-tri { margin-left: auto !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-af-tri { color: var(--n-v3-encre) !important; }
 :root:root body .n-af-tri .n-af-ico { color: var(--n-v3-gris) !important; }
 :root:root body .n-af-actif:focus-visible, :root:root body .n-af-effacer:focus-visible, :root:root body .n-af-tri:focus-visible, :root:root body .n-af-filtrer:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; border-radius: 12px !important; }
 /* L'ordinateur : « Filtrer » dans la barre d'outils du tableau, sa pastille, les puces posées à côté (sans marge de page). */
 :root:root body .n-af-filtrer-ordi { gap: 6px !important; }
 :root:root body .n-af-filtrer-ordi .n-af-pastille-n { margin-left: 2px !important; }
-:root:root body [data-af-barre-ordi] { flex: none !important; min-width: 0 !important; max-width: 420px !important; margin: 0 !important; padding: 0 !important; }
+:root:root body [data-af-barre-ordi] { margin: 0 0 4px !important; padding: 4px 0 0 !important; }
 :root:root body .n-af-attente { min-height: 320px !important; }
 }
 
@@ -379,7 +379,6 @@
   :root:root body .n-af-effacer::before { content: "" !important; position: absolute !important; inset: 7px !important; border-radius: 50% !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; transition: transform .09s ease !important; }
   :root:root body .n-af-effacer:active::before { transform: scale(.92) !important; }
   :root:root body .n-af-effacer > svg { position: relative !important; z-index: 1 !important; opacity: 1 !important; }
-  :root:root body .n-af-effacer + .n-af-tri { margin-left: 4px !important; }
 }
 @layer vrm-v3 {
   /* (polish) l'anneau de focus suit la forme : rond pour « Filtrer » et « × ». */

@@ -73,8 +73,9 @@ const TRIS_TEL = ['recent', 'prixBas', 'prixHaut', 'compte', 'plateforme', 'vues
 const IcoTri = () => <svg className="n-af-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5"/></svg>;
 const IcoCroix = () => <svg className="n-af-ico n-af-ico-x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7 7 17"/></svg>;
 const IcoFiltre = () => <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M7 12h10M10 17h4"/></svg>;
-// LES FILTRES ACTIFS, en puces qu'on retire d'un toucher (« Nike × »), puis « Tout effacer ». Une rangée de hauteur FIXE (44) : rien
-// ne pousse la liste quand une puce arrive ou part. `tri` (le téléphone) : le bouton du tri à droite, toujours à la même place.
+// LES FILTRES ACTIFS (17 déc., revue) : TOUTES visibles, sans défiler — les puces passent à la ligne, « × Tout effacer » en dernière
+// puce. Le tri (téléphone) a SA place : une ligne fixe de 44 au-dessus, à droite, qui ne bouge jamais. À l'ordinateur la rangée des
+// puces vit sous la barre d'outils (`apresOutils`) ; le tri y reste celui des colonnes.
 function BarreActifs({ facettes, tri = null, onTri = null, attrs = null }) {
   const c = facettes && facettes.choix ? facettes.choix : null;
   const puces = [];
@@ -85,14 +86,13 @@ function BarreActifs({ facettes, tri = null, onTri = null, attrs = null }) {
   const retirer = (p) => facettes.onChoix({ ...c, [p.s]: (c[p.s] || []).filter((x) => x !== p.k) });
   return (
     <div className="n-af-barre" data-af-barre="" data-af-actifs={String(puces.length)} {...(attrs || {})}>
-      <div className="n-af-actifs" role="group" aria-label={tr('v4a.f.actifs', { n: puces.length })}>
+      {onTri ? <div className="n-af-ligne-tri"><button type="button" className="n-af-tri" onClick={onTri} aria-haspopup="dialog" aria-label={tr('v4a.f.trier') + ' · ' + tr('v4a.tri.' + tri)} data-ad-v4-tri={tri}>
+        <IcoTri/><span className="n-af-tri-t">{tr('v4a.tri.' + tri)}</span></button></div> : null}
+      {puces.length ? <div className="n-af-actifs" role="group" aria-label={tr('v4a.f.actifs', { n: puces.length })}>
         {puces.map((p) => <button key={p.cle} type="button" className="n-af-actif" onClick={() => retirer(p)} aria-label={tr('v4a.f.retirer', { v: p.lib })} data-af-actif={p.cle}>
           <span className="n-af-actif-t">{p.lib}</span><IcoCroix/></button>)}
-      </div>
-      {/* « Tout effacer » HORS du défilement : toujours visible, à la même place, en rond « × » (le nom est dit au lecteur d'écran). */}
-      {puces.length ? <button type="button" className="n-af-effacer" onClick={() => facettes.onChoix({})} aria-label={tr('v4a.f.toutEffacer')} title={tr('v4a.f.toutEffacer')} data-af-effacer=""><IcoCroix/></button> : null}
-      {onTri ? <button type="button" className="n-af-tri" onClick={onTri} aria-haspopup="dialog" aria-label={tr('v4a.f.trier') + ' · ' + tr('v4a.tri.' + tri)} data-ad-v4-tri={tri}>
-        <IcoTri/><span className="n-af-tri-t">{tr('v4a.tri.' + tri)}</span></button> : null}
+        <button type="button" className="n-af-effacer" onClick={() => facettes.onChoix({})} aria-label={tr('v4a.f.toutEffacer')} title={tr('v4a.f.toutEffacer')} data-af-effacer=""><IcoCroix/></button>
+      </div> : null}
     </div>
   );
 }   // (24 nov., visuel-annonces) les puces de filtre, natives
