@@ -148,7 +148,7 @@ export default {
   "av3.ar.pRetours": "Los paquetes no recogidos o devueltos, de vuelta al vendedor. Se reembolsan a su llegada (correo «… ha sido reembolsado»). Reembolsada ⇒ pasa a «Cancelados».",
   "a3.aRelier": "{n} por vincular a una venta",
   "a3.aRetirer": "Por recoger · {n}",
-  "vpr.ligne": "{nom} · sin actualizar desde el {date}",
+  "vpr.ligne": "{nom} · sin actualizar ({date})",
   "vpr.autres": {"one": "y {n} cuenta más", "other": "y {n} cuentas más"},
   "vpr.titre": "Tus ventas no están al día",
   "vpr.texte": "{nom}: última actualización el {date}. Pueden faltar las ventas posteriores.",

@@ -101,7 +101,7 @@ export default {
  },
  "rc.repub.sansN": "Une republication s’est arrêtée en route.",
  "rc.compte.un": "{compte} n’a pas été relu depuis {j} jours : ouvre Vinted sur ce compte.",
- "rc.compte.ventes": "Ventes de {compte} pas à jour : ouvre-les.",
+ "rc.compte.ventes": "Ventes de {compte} pas à jour depuis le {date} : ouvre-les.",
  "rc.compte.n": {
   "one": "{n} compte n’a pas été relu depuis plus d’un jour.",
   "other": "{n} comptes n’ont pas été relus depuis plus d’un jour."
