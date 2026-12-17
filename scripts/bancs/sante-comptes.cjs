@@ -59,6 +59,9 @@ const rowsDe = ({ sombre, mauvais }) => [
   ...[[9201, '222', 5 * 24], [9202, '222', 8 * 24], [9203, '222', 12 * 24]].map(([tx, u, h]) => bord(tx, u, h)),
   { id: 'harvest_111_profile', data: { uid: '111', capturedAt: ilYaH(2), payload: { user: { login: 'compte_a', feedback_reputation: 0.98, feedback_count: 120, positive_feedback_count: 120, neutral_feedback_count: 0, negative_feedback_count: 0 } } } },
   { id: 'harvest_222_profile', data: { uid: '222', capturedAt: ilYaH(3), payload: { user: { login: 'compte_b', feedback_reputation: 0.96, feedback_count: 48, positive_feedback_count: 47, neutral_feedback_count: 1, negative_feedback_count: 0 } } } },
+  // (17 déc., ext. 5.692 `captetout`) Ce que SA page a chargé : abonnés et restrictions de compte_a ; compte_b n'a rien de lu (« — »).
+  { id: 'harvest_111_abonnes', data: { type: 'abonnes', uid: '111', capturedAt: ilYaH(2), nItems: 2, payload: { users: [{ id: '501', login: 'abonne_banc' }, { id: '502', login: 'abonne_banc2' }], total: 37, complete: false } } },
+  { id: 'harvest_111_restrictions', data: { type: 'restrictions', uid: '111', capturedAt: ilYaH(2), nItems: 0, payload: { n: 0, brut: { restrictions: [] } } } },
   { id: 'harvest_111_feedbacks', data: { type: 'feedbacks', uid: '111', capturedAt: ilYaH(3), nItems: 20, payload: { user_feedbacks: AVIS, pagination: { total_entries: 120, total_pages: 6 }, historique: [{ at: ilYaH(24 * 34), total: 100, n: 20, c: [0, 0, 1, 1, 18] }, { at: ilYaH(3), total: 120, n: 20, c: [0, 0, 0, 0, 20] }] } } },
   { id: 'panel_comptes_etat', data: { comptes: { 111: { etat: 'actif', at: ilYaH(2) }, 222: { etat: 'actif', at: ilYaH(3) } } } },
   // (16 nov., lot extension-restes) La mémoire du serveur des avis bas (`vrm_avis_bas`) : UN avis 2★ arrivé il y a 2 j sur
@@ -188,6 +191,10 @@ const publier = async (pg) => {
           await pg.waitForTimeout(300);
           const avA = await pg.evaluate(() => { const x = document.querySelector('[data-sc-compte="111"] [data-sc-ind="avisBas"]'); return x ? { t: x.innerText, al: x.getAttribute('data-sc-alerte') } : null; });
           dit(!!avA && avA.al !== '1' && /arrivé|arrived|llegó|arrivata|kam/.test(avA.t), 'Pourquoi ? : l’avis bas DATÉ par le serveur (vrm_avis_bas) est dit, sous le seuil', JSON.stringify(avA));
+          const vu = await pg.evaluate(() => { const v = (u, k) => { const x = document.querySelector(`[data-sc-compte="${u}"] [data-sc-vu-k="${k}"]`); return x ? { v: x.getAttribute('data-sc-vu-valeur'), t: x.innerText } : null; }; return { ab: v('111', 'abonnes'), rs: v('111', 'restrictions'), avis: v('111', 'avis'), rsB: v('222', 'restrictions') }; });
+          dit(!!(vu.ab && vu.ab.v === '37' && /37/.test(vu.ab.t) && vu.rs && vu.rs.v === '0' && vu.avis && /20 sur 120|20 of 120|20 de 120|20 su 120|20 von 120/.test(vu.avis.t)), 'Vu sur Vinted : abonnés 37 (total de Vinted), restrictions 0 lues, évaluations « 20 sur 120 »', JSON.stringify(vu));
+          dit(!!(vu.rsB && vu.rsB.v === '' && /—/.test(vu.rsB.t)), 'Vu sur Vinted : rien lu pour compte_b ⇒ « — », jamais 0', JSON.stringify(vu.rsB));
+          { const v = await pg.$('[data-sc-compte="111"] [data-sc-vu]'); if (v) { await v.scrollIntoViewIfNeeded().catch(() => {}); await v.screenshot({ path: path.join(SHOTS, `vu-${suf}.png`) }).catch(() => {}); } }
           const carte = await pg.$('[data-stats-carte="sante-comptes"]'); if (carte) await carte.screenshot({ path: path.join(SHOTS, `stats-${suf}.png`) });
           await sain(pg, `${nom} Statistiques`, '[data-stats-carte="sante-comptes"]');
         });
