@@ -138,7 +138,7 @@ export function EditeurPhoto({ photo = '', reglage = null, numero = '', filigran
         <div className="vrm-ed-cadre" data-ed-cadre="" data-sans-visionneuse="" data-ed-vue={avant ? 'avant' : 'apres'}
           onPointerDown={() => setAvant(true)} onPointerUp={() => setAvant(false)} onPointerLeave={() => setAvant(false)} onPointerCancel={() => setAvant(false)} onContextMenu={(e) => e.preventDefault()}>
           {photo ? <img src={photo} alt={tr('ed.photo')} draggable={false} referrerPolicy="no-referrer" data-ed-photo="" style={cssApercuPhoto(vu)}/> : null}
-          {(geste || outil === 'recadrer') && !avant ? <span className="vrm-ed-tiers" aria-hidden="true"/> : null}
+          {outil === 'recadrer' && !avant ? <span className="vrm-ed-tiers" aria-hidden="true"/> : null}
           {voirMarque && filigrane && !avant ? <span className="vrm-ed-marque" data-ed-marque-vue="" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <span key={i}>{motif}</span>)}</span> : null}
           {avant ? <span className="vrm-ed-avant" aria-live="polite">{tr('ed.original')}</span> : null}
         </div>

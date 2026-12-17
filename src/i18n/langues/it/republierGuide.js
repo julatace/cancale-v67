@@ -232,7 +232,7 @@ export default {
   "rg2.photos.galerie.un": "1 foto nella tua galleria.",
   "rg2.photos.telechargees": "{n} foto scaricate.",
   "rg2.photos.telechargees.un": "1 foto scaricata.",
-  "rg2.photos.encore": "Salva di nuovo",
+  "rg2.photos.encore": "Salva di nuovo le foto",
   "rg2.photos.pourquoi": "VRM prepara le tue foto con il tuo ritocco, poi un tocco le invia alla galleria. Non si pubblica nulla. Legge tutte le foto già viste dall’estensione per questo annuncio; se ne mancano, aprilo su Vinted: VRM le rilegge da solo al tuo ritorno.",
   "rg2.photos.pourquoiNeutre": "VRM prepara le tue foto così come sono, poi un tocco le invia alla galleria. Non si pubblica nulla. Se ne mancano, apri l’annuncio su Vinted: VRM le rilegge da solo al tuo ritorno.",
   "rg2.photos.pourquoiPartage": "Una sola foto? Togli le altre, poi salva.",

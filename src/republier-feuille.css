@@ -530,3 +530,6 @@ html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px s
 /* les filtres centrés quand ils tiennent, défilants sinon (aucun début rogné) */
 .vrm-ed-filtre:first-child { margin-left: auto; }
 .vrm-ed-filtre:last-child { margin-right: auto; }
+/* « Modifier » : une TOUCHE (.sb-touche) bien lisible comme bouton, dans les deux apparences — un fond distinct de la carte */
+:root:root body .vrm-rsp .n-bouton.vrm-rsp-modifier { min-height: 44px !important; border-radius: 12px !important; background: var(--n-gris-fond, #ececef) !important; box-shadow: inset 0 0 0 1px var(--n-gris-bord, #d9d9de) !important; color: var(--n-encre, #16181d) !important; font-weight: 600 !important; }
+:root:root body .vrm-rsp .n-bouton.vrm-rsp-modifier:active { transform: translateY(1px); }

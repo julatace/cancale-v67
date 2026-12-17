@@ -5,7 +5,8 @@
 //  La vraie app construite (dist/), données et photos INVENTÉES, aucune extension. 3 articles du même compte (N° 12, 13, 14),
 //  3 photos chacun, cochés ENSEMBLE ⇒ « Republier » ⇒ « À la main ». 390 tactile et 1512, clair et sombre.
 //    F1 la feuille dit « Article 1/3 · N° 12 » et montre la file des 3 N° ;
-//    F2 les retouches se CHOISISSENT sur des rendus réels de SA photo (5 vignettes) ; « Légère » choisie ⇒ gardée pour la série ;
+//    F2 les retouches se CHOISISSENT sur des rendus réels de SA photo (5 vignettes, l'éditeur « Modifier » ⇒ « Filtres », 17 déc.) ;
+//       « Légère » choisie ⇒ gardée pour la série ; P2 maintenir la photo montre l'origine ;
 //    F3 pour CHAQUE article : SES 3 photos préparées, enregistrées (partage au téléphone, téléchargement à l'ordinateur),
 //       nommées par SON N° ; leur filigrane RELU (le vrai décodeur, src/enAttente/filigraneCle.js) donne SON identifiant,
 //       celui de SON suivi — trois identifiants distincts, jamais une photo d'un autre article ;
@@ -264,26 +265,28 @@ async function enregistrer(pg, F, tel, dls) {
             // P4 le compteur, en tête : « 0 sur 3 republiés », et AUCUN temps avant le premier article passé (jamais inventé).
             const e0 = await etatFeuille(pg, F);
             dit(e0 && e0.cpt === '0/3' && e0.min === null, `P4 ${T} article 1 : « 0 sur 3 republiés », aucun temps inventé`, e0 && { cpt: e0.cpt, min: e0.min });
-            // F2 les retouches montrées : 5 rendus réels de SA photo ; « Légère » choisie.
-            const rendus = await attendre(pg, (f) => { const l = [...document.querySelectorAll(`${f} [data-rg-retouche]`)]; return l.length >= 5 && l.every((x) => x.getAttribute('data-rg-retouche-rendu') === 'toile') ? l.map((x) => x.getAttribute('data-rg-retouche')) : null; }, 20000, F);
+            // F2 (17 déc., republier-simple) les retouches vivent dans l'éditeur plein écran (« Modifier » ⇒ « Filtres ») : 5 rendus
+            // réels de SA photo (le vrai dessin, `data-ed-filtre-rendu="dessin"`) ; « Légère » choisie puis « OK ».
+            await pg.$eval(`${F} [data-rsp]`, (x) => x.scrollIntoView({ block: 'center' })).catch(() => {});
+            await clic(pg, `${F} [data-rsp-modifier]`);
+            await attendre(pg, () => (document.querySelector('[data-ed] [data-ed-photo]') ? 1 : null), 15000);
+            await clic(pg, '[data-ed-mode="filtres"]');
+            const rendus = await attendre(pg, () => { const l = [...document.querySelectorAll('[data-ed] [data-rg-retouche]')]; return l.length >= 5 && l.every((x) => (x.querySelector('[data-ed-filtre-rendu]') || {}).getAttribute && x.querySelector('[data-ed-filtre-rendu]').getAttribute('data-ed-filtre-rendu') === 'dessin') ? l.map((x) => x.getAttribute('data-rg-retouche')) : null; }, 20000);
             dit(Array.isArray(rendus) && rendus[0] === 'aucune', `F2 ${T} les retouches rendues sur SA photo (${rendus ? rendus.join(', ') : '—'})`);
-            await pg.$eval(`${F} [data-rg-retouches]`, (x) => x.scrollIntoView({ block: 'center' })).catch(() => {});
             await pg.waitForTimeout(300); await pg.screenshot({ path: cap('1-retouches') });
-            await clic(pg, `${F} [data-rg-retouche="legere"]`); await pg.waitForTimeout(400);
-            const choisie = await pg.$eval(`${F} [data-rg-retouches]`, (x) => x.getAttribute('data-rg-retouches')).catch(() => null);
-            dit(choisie === 'legere', `F2 ${T} « Légère » choisie (cochée)`, choisie);
-            // P2 avant / après : SA photo d'origine et la retouchée en grand, le curseur les compare ; la vignette touchée s'y montre.
-            const aa = await attendre(pg, (f) => { const a = document.querySelector(`${f} [data-rg-aa]`); if (!a || a.getAttribute('data-rg-aa') !== 'legere') return null;
-              const av = a.querySelector('[data-rg-aa-avant]'), ap = a.querySelector('[data-rg-aa-apres]'); const r = a.getBoundingClientRect();
-              return { rendu: a.getAttribute('data-rg-aa-rendu'), differe: !!(av && ap && av.src !== ap.src), h: Math.round(r.height), w: Math.round(r.width), clip: av ? av.style.clipPath : '' }; }, 10000, F);
-            dit(aa && aa.rendu === 'toile' && aa.differe && aa.w >= 300 && aa.h >= 200, `P2 ${T} avant / après en grand : la retouche touchée (Légère) comparée à l’origine`, aa);
-            await pg.$eval(`${F} [data-rg-aa-curseur]`, (x) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(x, '20'); x.dispatchEvent(new Event('input', { bubbles: true })); }).catch(() => {});
-            await pg.waitForTimeout(200);
-            const aa2 = await pg.$eval(`${F} [data-rg-aa]`, (a) => ({ pos: a.getAttribute('data-rg-aa-pos'), clip: a.querySelector('[data-rg-aa-avant]').style.clipPath })).catch(() => null);
-            dit(aa2 && aa2.pos === '20' && /80%/.test(aa2.clip), `P2 ${T} le curseur glisse : l’avant découvert à 20 %`, aa2);
-            await pg.$eval(`${F} [data-rg-aa]`, (x) => x.scrollIntoView({ block: 'center' })).catch(() => {});
-            await pg.waitForTimeout(200); await pg.screenshot({ path: cap('2b-avant-apres') });
+            await clic(pg, '[data-ed] [data-rg-retouche="legere"]'); await pg.waitForTimeout(300);
+            // P2 avant / après : maintenir la photo montre l'ORIGINE (réglage neutre), relâcher revient à la retouche.
+            const vueDe = () => pg.$eval('[data-ed-cadre]', (c) => ({ vue: c.getAttribute('data-ed-vue'), t: (c.querySelector('[data-ed-photo]') || {}).style ? c.querySelector('[data-ed-photo]').style.cssText : '' })).catch(() => null);
+            const apres = await vueDe();
+            await pg.dispatchEvent('[data-ed-cadre]', 'pointerdown'); await pg.waitForTimeout(150);
+            const avant = await vueDe();
+            await pg.dispatchEvent('[data-ed-cadre]', 'pointerup'); await pg.waitForTimeout(150);
+            const retour = await vueDe();
+            dit(apres && avant && retour && apres.vue === 'apres' && avant.vue === 'avant' && retour.vue === 'apres' && avant.t !== apres.t && retour.t === apres.t, `P2 ${T} avant / après : maintenir montre l’origine, relâcher la retouche (Légère)`, { apres, avant, retour });
             await pg.screenshot({ path: cap('2-legere') });
+            await clic(pg, '[data-ed-ok]'); await pg.waitForTimeout(400);
+            const choisie = await pg.$eval(`${F} [data-rg-retouches]`, (x) => x.getAttribute('data-rg-retouches')).catch(() => null);
+            dit(choisie === 'legere', `F2 ${T} « Légère » choisie (gardée par « OK »)`, choisie);
           } else {
             const garde = await pg.$eval(`${F} [data-rg-retouches]`, (x) => x.getAttribute('data-rg-retouches')).catch(() => null);
             dit(garde === 'legere', `F2 ${T} article ${k + 1} : la retouche choisie est gardée pour la série`, garde);

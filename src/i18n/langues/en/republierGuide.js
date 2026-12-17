@@ -232,7 +232,7 @@ export default {
   "rg2.photos.galerie.un": "1 photo in your gallery.",
   "rg2.photos.telechargees": "{n} photos downloaded.",
   "rg2.photos.telechargees.un": "1 photo downloaded.",
-  "rg2.photos.encore": "Save again",
+  "rg2.photos.encore": "Save photos again",
   "rg2.photos.pourquoi": "VRM prepares your photos with your touch-up, then one tap sends them to your gallery. Nothing is published. It reads every photo the extension has already seen for this listing; if some are missing, open it on Vinted: VRM reloads them by itself when you come back.",
   "rg2.photos.pourquoiNeutre": "VRM prepares your photos as they are, then one tap sends them to your gallery. Nothing is published. If some are missing, open the listing on Vinted: VRM reloads them by itself when you come back.",
   "rg2.photos.pourquoiPartage": "Just one photo? Remove the others, then save.",

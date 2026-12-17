@@ -233,7 +233,7 @@ export default {
   "rg2.photos.galerie.un": "1 photo dans ta galerie.",
   "rg2.photos.telechargees": "{n} photos téléchargées.",
   "rg2.photos.telechargees.un": "1 photo téléchargée.",
-  "rg2.photos.encore": "Enregistrer à nouveau",
+  "rg2.photos.encore": "Réenregistrer les photos",
   "rg2.photos.pourquoi": "VRM prépare tes photos avec ta retouche, puis un toucher les envoie dans ta galerie. Rien n’est publié. Il lit toutes les photos que l’extension a déjà vues de cette annonce ; s’il en manque, ouvre-la sur Vinted : VRM les relit tout seul à ton retour.",
   "rg2.photos.pourquoiNeutre": "VRM prépare tes photos telles quelles, puis un toucher les envoie dans ta galerie. Rien n’est publié. S’il en manque, ouvre l’annonce sur Vinted : VRM les relit tout seul à ton retour.",
   "rg2.photos.pourquoiPartage": "Une seule photo ? Retire les autres, puis enregistre.",

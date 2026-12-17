@@ -1559,7 +1559,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
         <span className="vrm-rsp-etiquette">{tr('rg2.retouche')}</span>
         <span className="vrm-rsp-valeur" data-rsp-retouche={retoucheVue || 'fine'}><b>{retoucheVue ? tr(`rg2.ret.${retoucheVue}`) : tr(regNeutre ? 'rg2.retouche.aucune' : 'rg2.retouche.oui')}</b></span>
         {mode === 'republier' && filigrane ? <span className="vrm-rsp-ligne" data-rsp-filigrane=""><Icon name="lock" size={16}/>{tr('ed.filigrane.ligne')}</span> : null}
-        <BoutonN variante="teinte" large icone={<Icon name="pencil" size={18}/>} onClick={() => setEditeur(true)} attrs={{ 'data-rsp-modifier': '' }}>{tr('ed.modifier')}</BoutonN>
+        <BoutonN variante="teinte" large className="sb-touche vrm-rsp-modifier" icone={<Icon name="pencil" size={18}/>} onClick={() => setEditeur(true)} attrs={{ 'data-rsp-modifier': '' }}>{tr('ed.modifier')}</BoutonN>
       </div>
       {editeur ? <React.Suspense fallback={null}><EditeurPhotoParesseux photo={choisies[0] || photos[0] || ''} reglage={regs.photo} numero={paire.numero || ''} filigrane={mode === 'republier' && !!filigrane} lirePhoto={lirePhotoGuide}
         onAnnuler={() => setEditeur(false)} onValider={(r) => { poserRegs((x) => ({ photo: { ...x.photo, ...r } })); setEditeur(false); }}/></React.Suspense> : null}
