@@ -213,8 +213,12 @@ export function etatPremiersPas(etapes) {
   const enLecture = req.some((x) => x.etat === 'lecture');
   // (17 déc.) Dans l'ORDRE : la première requise ni faite ni en attente. Si elle se lit encore, rien n'est désigné (« Je
   // vérifie… ») : le robot ne montre pas une étape plus loin pour sauter en arrière quand la lecture conclut (rien ne bouge).
-  const prem = req.find((x) => x.etat !== 'fait' && x.etat !== 'attend');
-  const courante = prem ? (prem.etat === 'lecture' ? null : prem.cle) : ((req.find((x) => x.etat !== 'fait') || {}).cle || null);
+  // (revue 4 de #2158) Le robot suit l'ORDRE DE L'ÉCRAN : « Étapes », puis « Relier tes sites », puis « Tes premiers gestes ».
+  // Ainsi l'étape suivante est la rangée d'en dessous, dans le même groupe tant qu'il en reste : rien ne saute (CLS 0).
+  const rang = (x) => (ETAPES_GESTES.includes(x.cle) || ETAPES_APPAREIL.includes(x.cle) ? 2 : ETAPES_SITES.includes(x.cle) ? 1 : 0);
+  const ordre = req.map((x, i) => [x, i]).sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).map((p) => p[0]);
+  const prem = ordre.find((x) => x.etat !== 'fait' && x.etat !== 'attend');
+  const courante = prem ? (prem.etat === 'lecture' ? null : prem.cle) : ((ordre.find((x) => x.etat !== 'fait') || {}).cle || null);
   // (revue 4 de #2158) `place` : la rangée que le robot dit, même pendant sa lecture. La liste la tait du montage à la fin :
   // aucune rangée ne réapparaît le temps d'une lecture pour repartir ensuite (CLS 0).
   const place = prem ? prem.cle : courante;

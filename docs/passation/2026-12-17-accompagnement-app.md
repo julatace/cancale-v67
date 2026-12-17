@@ -166,9 +166,11 @@ fusionné : les gestes pointent sur les écrans existants (Colis, Paramètres �
 - Prix / bordereau « en attente » (aucun article, aucune vente) mènent quand même à leur écran (banc premiers-pas D9).
 - Carte et écran capturés dans la MÊME session (banc accompagnement C-carte puis toucher, C-ecran ; C4 : même « N sur M »).
 - Carte d'Aujourd'hui : 30 px au-dessus d'elle, l'écart de la page entre deux blocs (`.n-v4-rep`) — banc premiers-pas S9.
-- Reste rouge : premiers-pas S7 (CLS 0,023 une fois, quand l'extension arrive PENDANT que l'écran est ouvert : l'étape suivante,
-  Vinted, est dans le groupe « Relier tes sites », la rangée de l'extension revient cochée dans « Étapes »). Prix de « l'étape dite
-  une fois ». Pour l'annuler : faire suivre au robot l'ordre de l'écran (e-mails avant Vinted) — pas fait, moins naturel.
+- Le robot suit l'ORDRE DE L'ÉCRAN (« Étapes », puis « Relier tes sites », puis « Tes premiers gestes » : e-mails avant Vinted,
+  décision du coordinateur) : l'étape suivante est la rangée d'en dessous, rien ne saute quand l'extension arrive (S7, audit A2e).
+- Aucun contour sur Premiers pas : le robot et les groupes, fond calme seulement (`[data-premiers-pas] .n-groupe-carte`, banc C7).
+- « Gérer » finalement en `.sb-lien` (texte seul, centré dans la rangée de 44 px, 8 px de cible de chaque côté) : en `.sb-touche`,
+  la règle vrm-net lui donnait hors d'Aujourd'hui un bloc gris collé aux bords du bandeau. Bancs C3d (taille = `.sb-lien`), C8.
 - abonnement-propre : les rouges restants (aperçu « extrait net », « aucune action ») sont aussi rouges sur origin/main.
 
 ## Gestes de Julien

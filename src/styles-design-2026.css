@@ -725,7 +725,9 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .vrm-bandeau-abo[data-bandeau-abonnement="essai"] { flex-wrap: nowrap; padding-top: 0; padding-bottom: 0; gap: 4px; }
 .vrm-bandeau-abo[data-bandeau-abonnement="essai"] .vrm-bandeau-abo-texte { flex: 1 1 auto; min-width: 0; }
 .vrm-bandeau-abo[data-bandeau-abonnement="essai"] .vrm-bandeau-abo-fermer { margin-left: 0; }
-.vrm-bandeau-abo .vrm-bandeau-abo-gerer { flex: 0 0 auto; }
+/* (revue 4 de #2158) « Gérer » en `.sb-lien` : le texte seul, centré dans la rangée de 44 px (l'air vient de la rangée), 8 px de
+   cible en plus de chaque côté ; le × garde ses 44 px. */
+.vrm-bandeau-abo .vrm-bandeau-abo-gerer { flex: 0 0 auto; padding: 0 8px; }
 /* Sur Aujourd'hui (téléphone), la gouttière de l'écran est 22 px (src/natif/v4.css) : le bandeau suit le titre et les cartes. */
 @media (max-width: 1023px) { .vrm-main[data-ecran="journee"] .vrm-bandeau-abo[data-bandeau-abonnement="essai"] { margin-left: 22px; margin-right: 22px; } }
 .vrm-bandeau-abo-detail { margin: 0 var(--d-e-4) var(--d-e-3); color: var(--d-encre); font-size: var(--d-t-15); line-height: 1.45; }

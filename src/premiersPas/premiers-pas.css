@@ -20,6 +20,9 @@
   /* La carte d'Aujourd'hui : une hauteur fixe aussi (le sous-titre sur une ligne). */
   [data-pp-carte] .n-rangee-sous, [data-pp-carte-place] .n-rangee-sous { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pp-carte[data-pp-carte] { cursor: pointer; }
+  /* (revue 4 de #2158) Aucun contour (Julien ne veut pas de traits) : le robot et les groupes de la page, un fond calme seulement,
+     comme les cartes de Ma journée. natif.css pose `1px solid var(--n-bord)` + l'ombre de carte la nuit. Banc accompagnement C7. */
+  [data-premiers-pas] .n-groupe-carte { border-color: transparent; box-shadow: none; }
   [data-pp-carte] .n-rangee-titre, [data-pp-carte-place] .n-rangee-titre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* La tête de la carte d'Aujourd'hui, DANS la carte : le titre à gauche, le « × » (44 px) à droite. */
   .pp-carte-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 4px 4px 0 16px; box-sizing: content-box; }

@@ -19876,7 +19876,7 @@ function BandeauAbonnement({ setTab }) {
       <span className="vrm-bandeau-abo-texte" data-bandeau-abo-court="">{texteRappelCourt(r)}</span>
       {/* « Gérer » : une touche (`.sb-touche`, une des quatre formes) au texte posé DANS le bouton — le libellé d'un Natif.Bouton est un
           <span> qui porte sa propre taille (17 px), c'est pourquoi une taille posée sur le bouton ne prenait pas. */}
-      <button type="button" className="sb-touche vrm-bandeau-abo-gerer" onClick={() => setFeuilleAbo(true)} data-bandeau-abo-gerer="">{tr('abo.rappel.gerer')}</button>
+      <button type="button" className="sb-lien vrm-bandeau-abo-gerer" onClick={() => setFeuilleAbo(true)} data-bandeau-abo-gerer="">{tr('abo.rappel.gerer')}</button>
       <button type="button" className="vrm-bandeau-abo-fermer" aria-label={tr('abo.rappel.masquer')} onClick={() => { try { localStorage.setItem(cleRappelEssai(uid, r.seuil), jourParis()); } catch (_) {} setFerme(1); }}>
         <Icon name="close" size={14}/>
       </button>

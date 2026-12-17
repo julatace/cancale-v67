@@ -121,7 +121,7 @@ async function partieC(nav, W, th) {
     if (gp) { const rg = document.createRange(); rg.selectNodeContents(gp); const tops = new Set([...rg.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))); lignesG = tops.size; }
     // « Gérer » à la taille STANDARD de `.sb-touche` : comparée à une touche témoin posée dans le même bandeau.
     let police = null;
-    if (gp && b) { const t = document.createElement('button'); t.className = 'sb-touche'; t.textContent = 'x'; b.appendChild(t);
+    if (gp && b) { const t = document.createElement('button'); t.className = 'sb-lien'; t.textContent = 'x'; b.appendChild(t);
       const cs = getComputedStyle(gp), ct = getComputedStyle(t);
       police = { gerer: cs.fontSize + ' ' + cs.fontWeight, temoin: ct.fontSize + ' ' + ct.fontWeight, texte: (b.querySelector('[data-bandeau-abo-court]') || {}).textContent || '' }; t.remove(); }
     const robot = c.querySelector('.n-rangee-icone'), titre = c.querySelector('.pp-carte-titre');
@@ -134,7 +134,7 @@ async function partieC(nav, W, th) {
   dit(!!m && m.t != null && Math.abs(m.c[0] - m.t) <= 2, `C2b ${v} … et le même bord gauche que le titre de l'écran`, m);
   dit(!!m && !!m.b && m.b[2] <= 56, `C3 ${v} le bandeau d'essai tient sur UNE rangée`, m);
   dit(!!m && m.lignesG === 1, `C3b ${v} « Gérer » sur une ligne`, m);
-  dit(!!m && !!m.police && m.police.gerer === m.police.temoin && / 600$/.test(m.police.gerer) && /^Essai jusqu’au \d+ \S+\.?$/.test(m.police.texte.trim()), `C3d ${v} « Gérer » à la taille standard de .sb-touche (600) ; « Essai jusqu’au 20 déc. »`, m && m.police);
+  dit(!!m && !!m.police && m.police.gerer === m.police.temoin && / 600$/.test(m.police.gerer) && /^Essai jusqu’au \d+ \S+\.?$/.test(m.police.texte.trim()), `C3d ${v} « Gérer » à la taille standard de .sb-lien (600) ; « Essai jusqu’au 20 déc. »`, m && m.police);
   dit(!!m && m.ecartGauche != null && Math.abs(m.ecartGauche) <= 3, `C3c ${v} le titre de la carte aligné sur le robot`, m);
   await capture(o.pg, `C-carte-${v}`);
   // Un toucher HORS de la rangée (sur la barre de progression) : la carte entière ouvre Premiers pas.
@@ -146,6 +146,38 @@ async function partieC(nav, W, th) {
   dit(!!pg2.n && pg2.n === (m && m.carte), `C4 ${v} toucher la carte ouvre Premiers pas, qui dit le MÊME « N sur M »`, { carte: m && m.carte, page: pg2.n });
   dit(pg2.geste === 'extension' && pg2.fleche === false && pg2.forme === true, `C5 ${v} « Installer » (reste dans VRM) : sans flèche, la forme .sb-btn-plein`, pg2);
   dit(pg2.repete === false, `C5b ${v} l'étape en cours (le robot) n'est pas répétée dans la liste`, pg2);
+  // (revue 4 de #2158) Aucun contour : le bloc du robot et les trois groupes ont un fond calme, sans trait (bord, ombre en ligne,
+  // contour, ::before/::after) — comme les cartes de Ma journée.
+  const traits = await o.pg.evaluate(() => {
+    const visible = (c) => c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c);
+    const trait = (e, ps) => { const cs = getComputedStyle(e, ps || null); const r = [];
+      for (const k of ['Top', 'Right', 'Bottom', 'Left']) if (parseFloat(cs['border' + k + 'Width']) > 0 && cs['border' + k + 'Style'] !== 'none' && visible(cs['border' + k + 'Color'])) r.push('bord ' + k + ' ' + cs['border' + k + 'Width'] + ' ' + cs['border' + k + 'Color']);
+      if (cs.boxShadow && cs.boxShadow !== 'none' && /rgba?\(/.test(cs.boxShadow) && !/rgba\([^)]*,\s*0\)/.test(cs.boxShadow)) r.push('ombre ' + cs.boxShadow);
+      if (parseFloat(cs.outlineWidth) > 0 && cs.outlineStyle !== 'none' && visible(cs.outlineColor)) r.push('contour ' + cs.outlineWidth + ' ' + cs.outlineColor);
+      return r; };
+    const out = {};
+    for (const sel of ['[data-pp-courante]', '[data-pp-liste]', '[data-pp-sites]', '[data-pp-gestes]']) {
+      const g = document.querySelector(sel); if (!g) continue;
+      const r = [];
+      for (const e of [g, ...g.querySelectorAll('.n-groupe-carte, .n-groupe-corps, .pp-courante')]) { r.push(...trait(e), ...trait(e, '::before').map((x) => '::before ' + x), ...trait(e, '::after').map((x) => '::after ' + x)); }
+      out[sel] = r;
+    }
+    return out;
+  });
+  const avecTrait = Object.entries(traits).filter(([, r]) => r.length);
+  dit(Object.keys(traits).length >= 3 && !avecTrait.length, `C7 ${v} Premiers pas : le robot et les groupes sans contour (fond calme seulement)`, traits);
+  // « Gérer » : une pilule calme, centrée, avec de l'air autour (pas collée aux bords du bandeau) ; le × reste une cible de 44 px.
+  const ge = await o.pg.evaluate(() => {
+    const b = document.querySelector('[data-bandeau-abonnement]'), g = b && b.querySelector('[data-bandeau-abo-gerer]'), x = b && b.querySelector('.vrm-bandeau-abo-fermer');
+    if (!b || !g) return null; const rb = b.getBoundingClientRect(), rg = g.getBoundingClientRect(), rx = x ? x.getBoundingClientRect() : null;
+    // Un lien (fond transparent) : l'air se mesure sur son TEXTE ; une pilule : sur sa boîte.
+    const cg = getComputedStyle(g), lien = !(cg.backgroundColor && cg.backgroundColor !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(cg.backgroundColor)) && parseFloat(cg.borderTopWidth) === 0;
+    if (lien) { const r = document.createRange(); r.selectNodeContents(g); const z = r.getBoundingClientRect(); return { lien, haut: Math.round(z.top - rb.top), bas: Math.round(rb.bottom - z.bottom), droite: rx ? Math.round(rx.left - rg.right) : null, centre: Math.round((z.top + z.bottom) / 2 - (rb.top + rb.bottom) / 2), x: rx ? [Math.round(rx.width), Math.round(rx.height)] : null, cible: Math.round(rg.height) }; }
+    return { lien, haut: Math.round(rg.top - rb.top), bas: Math.round(rb.bottom - rg.bottom), droite: rx ? Math.round(rx.left - rg.right) : null, centre: Math.round((rg.top + rg.bottom) / 2 - (rb.top + rb.bottom) / 2),
+      x: rx ? [Math.round(rx.width), Math.round(rx.height)] : null, rayon: getComputedStyle(g).borderTopLeftRadius, h: Math.round(rg.height) };
+  });
+  dit(!!ge && ge.haut >= 6 && ge.bas >= 6 && Math.abs(ge.centre) <= 1 && ge.droite != null && ge.droite >= 0 && (ge.lien ? ge.cible >= 44 : parseFloat(ge.rayon) >= ge.h / 2 - 1) && ge.x && ge.x[0] >= 44 && ge.x[1] >= 44,
+    `C8 ${v} « Gérer » : un lien (ou une pilule) centré avec de l'air (≥ 6 px dessus et dessous), le × une cible de 44 px`, ge);
   dit(!o.journal.erreurs.length, `C6 ${v} aucune erreur de page`, o.journal.erreurs);
   await o.pg.context().close();
 }

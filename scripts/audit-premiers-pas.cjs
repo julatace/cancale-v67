@@ -132,9 +132,12 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     const c2 = R.etatPremiersPas([E('extension', 'fait'), E('brancher', 'attend'), E('emails', 'afaire')]).courante;
     const c3 = R.etatPremiersPas([E('extension', 'afaire'), E('emails', 'lecture')]).courante;
     dit(c1 === null && c2 === 'emails' && c3 === 'extension', 'A2c étape courante dans l’ordre : une étape d’avant en lecture ⇒ aucune (« Je vérifie… »), une en attente est passée', JSON.stringify([c1, c2, c3])); 
-    const p1 = R.etatPremiersPas([E('extension', 'fait'), E('vinted', 'lecture'), E('emails', 'afaire')]);
+    const p1 = R.etatPremiersPas([E('extension', 'fait'), E('vinted', 'lecture'), E('leboncoin', 'afaire')]);
     const p2 = R.etatPremiersPas([E('extension', 'fait'), E('brancher', 'attend'), E('emails', 'afaire')]);
-    dit(p1.courante === null && p1.place === 'vinted' && p2.place === 'emails', 'A2d la place de l’étape dite par le robot est tenue pendant sa lecture (aucune rangée qui revient puis repart)', JSON.stringify([p1.place, p2.place])); }
+    dit(p1.courante === null && p1.place === 'vinted' && p2.place === 'emails', 'A2d la place de l’étape dite par le robot est tenue pendant sa lecture (aucune rangée qui revient puis repart)', JSON.stringify([p1.place, p2.place]));
+    const o1 = R.etatPremiersPas([E('extension', 'fait'), E('vinted', 'afaire'), E('emails', 'afaire'), E('prix', 'afaire')]);
+    const o2 = R.etatPremiersPas([E('extension', 'fait'), E('prix', 'afaire'), E('vinted', 'afaire'), E('emails', 'fait')]);
+    dit(o1.courante === 'emails' && o2.courante === 'vinted', 'A2e le robot suit l’ordre de l’écran (Étapes, puis sites, puis gestes) : l’étape suivante est la rangée d’en dessous', JSON.stringify([o1.courante, o2.courante])); }
   { const nul = { brancher: { installer: { etat: 'passu' }, connecter: { etat: 'passu' } }, vinted: null, lus: null, leboncoin: null, vestiaire: null, ebay: null, kops: null, emails: null, abonnement: { etat: 'pas-su' }, gestes: null, plateformes: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] };
     const L = et(nul);
     dit(!L.some((x) => x.etat === 'fait'), 'A3 « pas su » partout ⇒ aucune case cochée', JSON.stringify(L.map((x) => x.cle + ':' + x.etat)));
