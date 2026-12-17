@@ -71,7 +71,11 @@ export function FiltreAchats({ fin = null } = {}) {
 // et les pilules de sites ne se posent que s'il y a PLUSIEURS sites à choisir (`SitesAchatsFeuille`) — un seul site, rien à choisir.
 export function ComptesAchatsRangee({ icone = null } = {}) {
   const c = useChoixAchats();
-  return <RangeeComptes ecran="achats" comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes} attente={c.total == null} icone={icone}/>;
+  const pasLus = usePasLusAchats();
+  const nombres = useNombresAchats();
+  // En lecture tant que Vinted n'a pas dit son nombre (lu, 0 compris, ou « pas lu ») — la même attente que la rangée de pilules.
+  const lu = Number.isFinite(nombres.vinted) || pasLus.includes('vinted');
+  return <RangeeComptes ecran="achats" comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes} attente={!lu} icone={icone}/>;
 }
 export function SitesAchatsFeuille() {
   const c = useChoixAchats();
