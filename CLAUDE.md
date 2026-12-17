@@ -477,7 +477,7 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **17 déc. · Traductions : montants (`montant()` par Intl, « €183.00 » en anglais, l'euro jamais converti), 427 dates/nombres sur `localeCourante()` (plus `'fr-FR'` ni la langue du navigateur), titre « Achats » ; garde `audit-traduction-formats` (rouge sur `'fr-FR'`, `undefined`, un formateur figé)** · `docs/audits/2026-12-17-traductions.md` · geste : aucun.
 - **16 déc. · Messages Vinted : `/api/v2/inbox` en 404 depuis le 14 déc. ⇒ la boîte APPRISE de SA page (rien deviné, l'ancienne plus redemandée 24 h, forme inconnue ⇒ `null`), ext. 5.676 `boiteapprise` ; l'alerte « Lectures de Vinted » part UNE fois par incident (plus par jour) puis « c'est reparti »** · `docs/passation/2026-12-16-boite-404.md` · geste : installer 5.676.0, puis ouvrir ses messages sur vinted.fr une fois sur chaque compte.
-- **16 déc. · Connexion : mot de passe 10 signes, déconnexion fermée chez Supabase, lien muet** · `2026-12-16-securite-connexion.md` · geste : réglages Supabase §4.
+- **17 déc. · Articles qui dorment (4 sites, liste propre, gestes dans la fiche, série au plancher) · Retours et litiges (un cas par vente, « À vérifier » visible, stock sous SON N°) · Partager mon mois (image canvas, montants ou %, sans nom)** · `docs/passation/2026-12-17-dorment-retours-partage.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

@@ -196,6 +196,10 @@
 @layer vrm-natif {
   /* Le grand chiffre qui ouvre son détail : toute la ligne se touche (≥ 44 px), un chevron discret au bout. */
   .n-arg-grand-touche { appearance: none; width: 100%; min-height: var(--n-cible); margin: 0; padding: 0; border: 0; background: transparent; font: inherit; text-align: start; cursor: pointer; touch-action: manipulation; border-radius: var(--n-r-plaque); }
+  /* (16 déc., traits-union) Ces montants tenaient leurs chiffres tabulaires de l'écran (« tnum » hérité de l'espace Argent, retiré :
+     il élargissait les traits d'union du texte). Ils les portent eux-mêmes, DANS la couche : le chiffre touchable est un <button>,
+     que le pont src/coque-native.css (`all: revert-layer`) renvoie aux couches — et après `.n-arg-grand-touche { font: inherit }`. */
+  .n-arg-recu-chiffre, .n-arg-m6-v, .n-arg-recu-chiffre.n-arg-grand-touche { font-variant-numeric: tabular-nums; }
   .n-arg-grand-touche:active { background: var(--n-appui); }
   .n-arg-grand-touche:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .n-arg-grand-chev { align-self: center; margin-inline-start: auto; }
