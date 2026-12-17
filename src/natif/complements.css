@@ -208,7 +208,9 @@
   .n-champ { display: flex; flex-direction: column; gap: 6px; margin: 0 var(--n-marge) 16px; }
   .n-champ-libelle { font: var(--n-t-legende-fort); color: var(--n-encre-2); }
   .n-champ-ligne { display: flex; align-items: center; gap: 8px; min-height: var(--n-cible); padding: 0 12px; border: 0; border-radius: var(--n-r-bouton); background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-bord-controle, transparent); }
-  .n-champ-saisie { flex: 1 1 auto; min-width: 0; height: var(--n-cible); margin: 0; padding: 0; border: 0; background: transparent; color: var(--n-encre); font: var(--n-t-corps); font-variant-numeric: tabular-nums; outline: none; }
+  .n-champ-saisie { flex: 1 1 auto; min-width: 0; height: var(--n-cible); margin: 0; padding: 0; border: 0; background: transparent; color: var(--n-encre); font: var(--n-t-corps); outline: none; }
+  /* (16 déc.) Chiffres alignés dans un champ de NOMBRE seulement : sous « tnum », le trait d'union d'une adresse e-mail s'élargit. */
+  .n-champ-saisie:is([inputmode="decimal"], [inputmode="numeric"], [inputmode="tel"], [type="number"], [type="tel"]) { font-variant-numeric: tabular-nums; }
   .n-champ-suffixe { font: var(--n-t-corps); color: var(--n-encre-2); }
   .n-champ-ligne:focus-within { border-color: var(--n-accent); }
 
@@ -359,7 +361,7 @@
   .vrm-vieux-zone:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .vrm-vieux-fiche { display: flex; flex-direction: column; gap: 12px; padding: 4px var(--n-marge) 16px; }
   .vrm-vieux-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0 var(--n-marge) 16px; }
-  .vrm-vieux-page { font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .vrm-vieux-page { font: var(--n-t-second); color: var(--n-encre-2); }
   .vrm-vieux-puces { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; }
   .vrm-vieux-puce { box-sizing: border-box; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 999px;
     background: var(--n-carte-2); color: var(--n-encre); font: var(--n-t-second-fort, 600 13px/18px system-ui); font-variant-numeric: tabular-nums; }
