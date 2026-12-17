@@ -106,6 +106,9 @@
   .rpg-carte-l:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .rpg-carte-sous { font-size: 14px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rpg-carte-progres { font-size: 15px; font-weight: 600; color: var(--n-encre); font-variant-numeric: tabular-nums; min-width: 4.5ch; text-align: right; }
+  .rpg-carte-progres { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; line-height: 1.15; }
+  .rpg-carte-progres b { font-weight: 600; }
+  .rpg-carte-encore { font-size: 12px; font-weight: 500; color: var(--n-encre-2); }
   /* (10 déc., chargement-rapide) En tête de Ma journée : UNE rangée de 72 px, les ventes défilent de côté (la place ne change
      jamais, quel que soit leur nombre). La place elle-même est réservée par Ma journée (`.rpg-place`, src/natif/v3.css). */
   .rpg-carte.rpg-carte-rangee { flex-direction: row; gap: 8px; margin: 0; height: 72px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }

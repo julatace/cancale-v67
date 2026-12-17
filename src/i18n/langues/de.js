@@ -565,6 +565,8 @@ export default {
   "presentation.quitter": "Präsentationsmodus beenden",
   "stream.pastille": "Stream",
   "stream.quitter": "Stream-Modus ausschalten",
+  "montants.pastille": "Beträge ausgeblendet",
+  "montants.quitter": "Beträge anzeigen",
   "presentation.compte": "Konto {n}",
   "coque.nouveau": "neu",
   "coque.misAJour": "Aktualisiert um {h}",

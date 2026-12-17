@@ -570,6 +570,8 @@ export default {
   "presentation.quitter": "Quitter le mode présentation",
   "stream.pastille": "Stream",
   "stream.quitter": "Arrêter le mode stream",
+  "montants.pastille": "Montants cachés",
+  "montants.quitter": "Montrer les montants",
   "presentation.compte": "Compte {n}",
   "coque.nouveau": "nouveau",
   "coque.misAJour": "Mis à jour à {h}",

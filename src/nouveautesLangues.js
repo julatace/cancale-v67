@@ -102,6 +102,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Notifiche a scelta, sito per sito', 'Vendita, offerta, pacco, etichetta, pagamento: attiva ciò che vuoi.'],
     de: ['Benachrichtigungen nach Wahl, pro Website', 'Verkauf, Angebot, Paket, Etikett, Zahlung: schalte ein, was du willst.'],
   },
+  'montants-caches-pastille': {
+    en: ['Hidden amounts: now said on screen', 'The « ••• » no longer look like loading; one tap shows them.'],
+    es: ['Importes ocultos: ahora se indica', 'Los « ••• » ya no parecen una carga; un toque los muestra.'],
+    it: ['Importi nascosti: ora è indicato', 'I « ••• » non sembrano più un caricamento; un tocco li mostra.'],
+    de: ['Ausgeblendete Beträge: jetzt angezeigt', 'Die « ••• » sehen nicht mehr nach Laden aus; ein Tippen zeigt sie.'],
+  },
+  'retrait-carte-ou': {
+    en: ['Sold: see where it is still listed', 'The card names the site where the item is still online.'],
+    es: ['Vendida: ves dónde sigue', 'La tarjeta dice el sitio donde el artículo sigue en línea.'],
+    it: ['Venduta: vedi dove resta', 'La scheda dice il sito dove l’articolo è ancora online.'],
+    de: ['Verkauft: du siehst, wo es bleibt', 'Die Karte nennt die Seite, auf der der Artikel noch online ist.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],

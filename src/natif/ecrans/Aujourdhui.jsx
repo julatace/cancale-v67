@@ -48,6 +48,27 @@ import { PlaceAchats } from './AchatsJourneePlace.jsx';   // sa place, tenue ava
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 // « 1 107 € » ⇒ [« 1 107 », « € »] : l'unité est posée à côté du chiffre par <Affiche>.
+// (17 déc., capture de Julien : « En attente » et « Disponible » restés sur « ••• », pris pour un chargement bloqué) L'ŒIL « Cacher les
+// montants » allumé (`vrm_montants_caches`, propre à l'appareil) se DIT à côté du grand chiffre : « Montants cachés ✕ », un toucher
+// l'éteint (App.jsx `poserMontants`, par l'événement `vrm:montants-eteindre`). Éteint : rien. Banc : aujourdhui-reel (M2).
+const montantsCachesIci = () => { try { const v = localStorage.getItem('vrm_montants_caches'); return v === '1' || v === 'true'; } catch (_) { return false; } };
+function useMontantsCachesIci() {
+  const [on, setOn] = React.useState(montantsCachesIci);
+  React.useEffect(() => { const f = (e) => setOn(e && e.detail != null ? !!e.detail : montantsCachesIci()); window.addEventListener('vrm:montants', f); return () => window.removeEventListener('vrm:montants', f); }, []);
+  return on;
+}
+function PastilleMontants({ Icon }) {
+  const on = useMontantsCachesIci();
+  if (!on) return null;
+  return (
+    <button type="button" className="n-v4-pastille-montants" data-pastille-montants="" data-stream-libre="" data-montant-visible=""
+      aria-label={tr('montants.quitter')} title={tr('montants.quitter')} onClick={() => { try { window.dispatchEvent(new Event('vrm:montants-eteindre')); } catch (_) {} }}>
+      {Icon ? <Icon name="eyeOff" size={15}/> : null}
+      <span>{tr('montants.pastille')}</span>
+      {Icon ? <Icon name="close" size={14}/> : null}
+    </button>
+  );
+}
 const coupe = (t) => { const m = /^(.*?)[\s  ]*€$/.exec(String(t)); return m ? [m[1], '€'] : [String(t), '']; };
 // (25 nov., moins de texte) Un montant « au moins » en forme courte : « ≥ 1 234 € » à l'œil, « au moins 1 234 € » au lecteur
 // d'écran (CLAUDE.md §5 : un total incomplet DIT qu'il est incomplet — le signe le dit, sans couper le chiffre à 390 px).
@@ -944,7 +965,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
               première image : rien ne pousse l'écran après coup). Sinon, rien de plus que la maquette. */}
           {retrait}
           <div className="n-v4-j-gauche">
-          <GrandChiffre libelle={tr('v4.vendu.semaine')} valeur={valeurV} unite={uV}
+          <GrandChiffre libelle={tr('v4.vendu.semaine')} valeur={valeurV} unite={uV} coin={<PastilleMontants Icon={Icon}/>}
             sous={[nbV != null ? tr('v4.ventes', { n: nbV }) : '', manqueV].filter(Boolean).join(' · ')} ecart={manqueV ? null : ecart}
             attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': 'semaine', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '', 'data-v4-manque': manqueV || undefined }}/>
           <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>

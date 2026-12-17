@@ -16106,6 +16106,9 @@ const poserMontants = (on) => {
   try { demarrerMontants(on); } catch (_) {}
   try { window.dispatchEvent(new CustomEvent('vrm:montants', { detail: !!on })); } catch (_) {}
 };
+// (17 déc., capture de Julien : il prenait les « ••• » pour un chargement bloqué) La pastille « Montants cachés ✕ » d'Aujourd'hui
+// (src/natif/ecrans/Aujourdhui.jsx `PastilleMontants`) demande d'éteindre l'œil par cet événement : un seul geste, celui de l'œil.
+try { if (typeof window !== 'undefined') window.addEventListener('vrm:montants-eteindre', () => poserMontants(false)); } catch (_) {}
 // (23 nov., Julien présente VRM) LE MODE PRÉSENTATION (src/modeStream.js) : la règle du stream à programme FIXE
 // (tout caché sauf photos, titres, N°, compteurs ; « Compte 1, 2… »). Propre à l'appareil, purement visuel.
 const presentationActif = () => {
