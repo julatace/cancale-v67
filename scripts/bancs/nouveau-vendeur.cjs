@@ -102,10 +102,11 @@ const projette = (row, sel) => {
 };
 
 // Une page du vendeur : `base.lignes` (sa base), `base.comptes` (ses comptes Vinted).
-async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true }) {
+async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true, vrai = false }) {   // (17 déc.) `vrai` : épingle le vrai design (_vrai-design.cjs)
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   const pg = await ctx.newPage();
+  if (vrai) await require('./_vrai-design.cjs').vraiDesign(pg);
   const journal = { erreurs: [], console: [], http: [] };
   pg.on('pageerror', (e) => journal.erreurs.push(String(e.message || e).slice(0, 240)));
   pg.on('console', (m) => { if (m.type() === 'error' && !/^Failed to load resource: net::ERR_FAILED$/.test(m.text())) journal.console.push(m.text().slice(0, 240)); });

@@ -446,11 +446,16 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         const attendues = ['envoyer', 'terminees', 'annulees', 'retours', 'toutes'];
         dit(f.ecran === 'ventes' && attendues.every((c) => ch.includes(c)) && !ch.includes('retirer') && ch.every((c) => [...attendues, 'envoyes'].includes(c)), 'K. (lot DJ3) ?tab=cat_bord ⇒ Ventes : En cours · Terminées · Annulées · Retours et litiges, puis Toutes (10 déc. ; « À retirer » vit dans Achats)', JSON.stringify(f));
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' })));
-        await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500);
+        // (17 déc., ci-vrai-design) Dans le VRAI design, `[data-colis-section="achats"]` est une ANCRE vide (Comptabilite.jsx,
+        // `achatsSec && designV2`) : jamais « visible » pour Playwright. On attend qu'elle soit posée, pas qu'elle ait une taille.
+        await pg.locator('[data-colis-section="achats"]').first().waitFor({ state: 'attached', timeout: 30000 }); await pg.waitForTimeout(1500);
         await capture(pg, `retraits-${tel ? 'tel' : 'ordi'}`);
         const r = await pg.evaluate(() => { const s = document.querySelector('[data-colis-section="achats"]');
           return { ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), onglet: s ? (s.closest('[data-colis-onglet]') || s.querySelector('[data-colis-onglet]') || document.querySelector('[data-colis-onglet]') || { getAttribute: () => '' }).getAttribute('data-colis-onglet') : '',
-            r8002: [...document.querySelectorAll('[data-colis-ident="r:v:8002"]')].filter((x) => x.getClientRects().length).length }; });
+            // (17 déc., ci-vrai-design) L'achat à retirer, sous SON identité : la rangée d'avant (`data-colis-ident`), ou, dans le
+            // vrai design (src/natif/ecrans/AchatsV3.jsx), la rangée d'un POINT de retrait (`[data-av-point] [data-av-rangee-tx]`).
+            // Une tuile « En route » (`data-av-tuile`) ne compte pas : montré ailleurs qu'« À retirer », il n'est pas à retirer.
+            r8002: [...document.querySelectorAll('[data-colis-ident="r:v:8002"], [data-av-point] [data-av-rangee-tx="8002"]')].filter((x) => x.getClientRects().length).length }; });
         dit(r.ecran === 'achats' && r.onglet === 'retirer', 'K. (lot DJ3) ?tab=retraits ⇒ Achats, « À retirer » en tête', JSON.stringify(r));
         dit(r.r8002 === 1, 'K. l’achat 8002 (au point relais) est montré UNE fois, sous son identité', JSON.stringify(r));
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
@@ -459,14 +464,32 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       // (20 nov. soir, fce3155d1) Achats mélange ses sites : sous Vinted, chaque autre site relié a SON morceau (monté, même vide).
       await essaie(`${qui} : achats`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, tel, 'achats');
+        // (17 déc., ci-vrai-design) Dans le VRAI design, Achats s'ouvre sur la vitrine (src/natif/ecrans/AchatsV3.jsx) ; la liste à
+        // onglets de statut est derrière le geste du vendeur. Téléphone : « ⋯ » → « Liste détaillée » (App.jsx, `data-av-vue-choix`,
+        // le bouton DANS la rangée). Ordinateur : « Photos · Liste » (src/achats/VueAchats.jsx) range les MÊMES cases en rangées
+        // (décision du 13 déc.) — le tableau d'avant n'y est plus joignable : on juge les rangées. Le DOM d'avant n'a ni l'un ni l'autre.
+        await pg.waitForFunction(() => document.querySelector('[data-ak-onglet], [data-av-tuile], [data-achats-vide]'), null, { timeout: 15000 }).catch(() => {});
+        const vraiDesign = await pg.evaluate(() => !!document.querySelector('[data-av-tuile], [data-ach-plus]'));
+        if (vraiDesign) {
+          if (tel) {
+            await pg.evaluate(() => { const b = document.querySelector('[data-ach-plus]'); if (b) b.click(); });
+            await pg.waitForFunction(() => [...document.querySelectorAll('[data-av-vue-choix="liste"]')].some((x) => x.getClientRects().length), null, { timeout: 8000 }).catch(() => {});
+            await pg.evaluate(() => { const v = [...document.querySelectorAll('[data-av-vue-choix="liste"]')].find((x) => x.getClientRects().length); const bt = v && (v.matches('button') ? v : v.querySelector('button')); if (bt) bt.click(); });
+          } else {
+            await toucher(pg, tel, '[data-av-vue-choix="liste"]:visible');
+          }
+        }
         // La liste d'Achats se monte après ses lectures : on attend ses onglets (§6.5, jamais un délai fixe seul), 10 s au plus.
-        await pg.waitForFunction(() => document.querySelectorAll('[data-ak-onglet]').length > 0, null, { timeout: 10000 }).catch(() => {});
+        await pg.waitForFunction((v) => document.querySelectorAll(v ? '[data-ak-onglet], .av3-tt-rangee' : '[data-ak-onglet]').length > 0, vraiDesign && !tel, { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(800);
         await capture(pg, `achats-${tel ? 'tel' : 'ordi'}`);
         const a = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'),
           morceaux: [...document.querySelectorAll('[data-achats-morceau]')].map((x) => x.getAttribute('data-achats-morceau')),
-          lbc: document.querySelectorAll('[data-achats-morceau="leboncoin"] [data-lbc-achat], [data-achats-morceau="leboncoin"] [data-lbc-achats-vide]').length,
+          // (17 déc., ci-vrai-design) + la rangée Leboncoin de la vitrine ou de ses rangées (`data-av-tuile-site`, AchatsV3.jsx).
+          lbc: document.querySelectorAll('[data-achats-morceau="leboncoin"] [data-lbc-achat], [data-achats-morceau="leboncoin"] [data-lbc-achats-vide], [data-av-tuile-site="leboncoin"]').length,
+          rangees: [...document.querySelectorAll('.av3-tt-rangee')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-av-tuile') || (x.querySelector('[data-av-tuile]') || { getAttribute: () => '' }).getAttribute('data-av-tuile') || 'v'),
           section: (document.querySelector('[data-colis-section]') || { getAttribute: () => '' }).getAttribute('data-colis-section'),
+          colisTx: [...document.querySelectorAll('[data-av-rangee-tx]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-av-rangee-tx')).filter(Boolean),
           anciens: document.querySelectorAll('[data-achats-onglet]').length,
           onglets: [...document.querySelectorAll('[data-ak-onglet]')].map((x) => x.getAttribute('data-ak-onglet')) }));
         dit(a.ecran === 'achats' && a.section === 'achats', 'K. ?tab=achats ouvre Achats, « À retirer » en tête', JSON.stringify(a));
@@ -475,7 +498,14 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         // (2 déc., main-vert) #1664 (achats « comme Kops », décision de Julien) : au téléphone COMME à l'ordinateur, la liste est
         // le tableau de travail à ONGLETS DE STATUT (src/achatsKops.js) — « À retirer » y est UN onglet (groupé par point), plus les
         // anciens onglets En route · Arrivés · Tous (`data-achats-onglet`) : ils ne doivent plus être montés à côté.
-        dit(await pg.evaluate(() => !!document.querySelector('[data-achats-tableau]')) && ['toutes', 'livraison', 'retirer', 'terminees', 'annulees'].every((x) => a.onglets.includes(x)) && a.onglets[0] === 'toutes' && a.anciens === 0,
+        if (vraiDesign && !tel) {
+          // (17 déc., ci-vrai-design) Ordinateur, vrai design : « Liste » = les rangées des cases (13 déc.), une rangée par achat lu
+          // (l'achat Vinted 8002 et l'achat Leboncoin servis, chacun sous SON identité), et toujours aucun ancien onglet.
+          // Un achat dont le colis est au point est montré PAR SON COLIS (src/achats/troisEtats.js, « chaque achat une fois ») : sa
+          // rangée est alors celle du colis (`data-av-rangee-tx`), jamais une tuile en plus.
+          const montre = (k) => a.rangees.includes(k) || a.colisTx.includes(k);
+          dit(['8002', 'leboncoin:lbc-tx-3'].every(montre) && a.anciens === 0, 'K. la liste d’Achats (ordinateur) : « Liste » range chaque achat en rangée, sans les anciens onglets', JSON.stringify({ rangees: a.rangees, colisTx: a.colisTx, anciens: a.anciens }));
+        } else dit(await pg.evaluate(() => !!document.querySelector('[data-achats-tableau]')) && ['toutes', 'livraison', 'retirer', 'terminees', 'annulees'].every((x) => a.onglets.includes(x)) && a.onglets[0] === 'toutes' && a.anciens === 0,
           `K. la liste d’Achats${tel ? '' : ' (ordinateur)'} : le tableau de travail, onglets Toutes · … · En livraison · À retirer · Terminées · Annulées, sans les anciens onglets`, a.onglets.join('|') + ' · anciens ' + a.anciens);
         dit(['vinted', 'leboncoin', 'ebay', 'vestiaire'].every((x) => a.morceaux.includes(x)), 'L. Achats : les achats de chaque site (Vinted · Leboncoin · eBay · Vestiaire) ont leur place', JSON.stringify(a.morceaux));
         dit(a.lbc > 0, 'L. Achats · Leboncoin rend les achats de ce site', JSON.stringify(a));

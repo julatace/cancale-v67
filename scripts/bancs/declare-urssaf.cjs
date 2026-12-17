@@ -21,6 +21,15 @@ const { chromium } = require('playwright');
 const { metaVersData } = require('./_meta.cjs');
 const { allerSegment, ouvrirDetailCompta } = require('./_compta.cjs');
 const { corpsEcrit } = require('./_ecriture-representee.cjs');
+// (17 déc., ci-vrai-design) Le banc juge le VRAI design (celui que voient les vendeurs), qu'il pose lui-même : la carte
+// URSSAF et son « C'est déclaré » vivent dans Argent → Déclarer (la carte « prévision », `[data-prevision-carte]`), plus
+// dans le Résumé ; la ligne URSSAF de Ma journée (`[data-job="urssaf"]`, DOM d'avant le 17 nov.) est un groupe PUBLIÉ par
+// Aujourd'hui et rangé dans « À régler » d'Argent (src/designV2/aRegler.js) — scripts/bancs/_a-regler.cjs.
+const { publicationARegler, groupePublie, rangeesARegler, VRAI_DESIGN } = require('./_a-regler.cjs');
+const CARTE_BT = '[data-prevision-carte] [data-urssaf-cest-declare]';
+// Où mène le geste du rappel : Argent → Déclarer — à l'ordinateur la carte « prévision », au téléphone (v4) la page Déclarer
+// elle-même (« J'ai déclaré septembre », `[data-arg-v4-declarer]`), la carte détaillée restant dans la feuille de son « ⋯ ».
+const CIBLE_BT = ':is([data-prevision-carte], [data-arg-v4-declarer]) [data-urssaf-cest-declare]';
 const fs = require('fs'), http = require('http'), path = require('path');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 6341;
@@ -40,6 +49,11 @@ const ROWS = [
   ...VENTES.map(([tx, , , , v]) => ({ id: `harvest_111_txn_${tx}`, data: { capturedAt: '2026-10-27T07:30:00Z', payload: { transaction: { id: tx, item_id: tx + 500000, status: 450, status_title: 'Commande finalisée', status_updated_at: v } } } })),
   { id: 'lbc_ventes', data: { ventes: {} } },
   { id: 'ebay_orders', data: { orders: [] } },
+  // (17 déc., ci-vrai-design) Aujourd'hui ne publie « À régler » qu'une fois SES lectures arrivées (annonces, achats,
+  // messages : `pret`). Un vendeur qui a l'extension a ces captures : servies VIDES (lues, rien dedans).
+  { id: 'harvest_111_listings', data: { capturedAt: '2026-10-27T07:30:00Z', nItems: 0, payload: { items: [], pagination: { total_entries: 0 } } } },
+  { id: 'harvest_111_orders_purchased', data: { capturedAt: '2026-10-27T07:30:00Z', nItems: 0, payload: { my_orders: [] } } },
+  { id: 'harvest_111_inbox', data: { capturedAt: '2026-10-27T07:30:00Z', payload: { conversations: [], pagination: { current_page: 1 } } } },
 ];
 const mainDe = (extra = {}) => ({ vinted_regime: 'micro', vinted_urssaf_taux: 13.5, vinted_urssaf_freq: 'mensuel', vinted_urssaf_mois: LIGNE, vrm_journee_benefice: true,
   vinted_sale_overrides: { 9301: { buyPrice: '40' }, 9302: { buyPrice: '30' }, 9303: { buyPrice: '50' }, 9304: { buyPrice: '30' } }, ...extra });
@@ -82,6 +96,7 @@ async function rendre(b, vp, opts) {
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.clock.setFixedTime(new Date(MAINTENANT));
+  await pg.addInitScript(VRAI_DESIGN);
   await pg.addInitScript((v) => {
     try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {}
     if (v == null) return;
@@ -119,6 +134,13 @@ const aller = async (pg, tab, repere, ms = 1500) => {
   if (repere) await pg.waitForFunction((r) => document.querySelector(r) || /pas pu s'afficher/.test(document.body.innerText), repere, { timeout: 25000 }).catch(() => {});
   await pg.waitForTimeout(ms);
 };
+// (17 déc.) La carte URSSAF, là où elle vit : Argent → Déclarer (au téléphone, la feuille du « ⋯ » de Déclarer : _compta.cjs).
+const allerCarteUrssaf = async (pg) => {
+  await aller(pg, 'compta', '[data-argent-vue]', 2500);
+  await allerSegment(pg, 'declarer', { attendre: 8000 });
+  await pg.waitForFunction((s) => [...document.querySelectorAll(s)].some((e) => e.checkVisibility()), CARTE_BT, { timeout: 15000 }).catch(() => {});
+};
+const boutonsCarte = (pg) => pg.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.checkVisibility()).map((e) => e.getAttribute('data-urssaf-cest-declare')), CARTE_BT);
 const touche = async (pg, sel, vp) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded(); if (vp.width < 600) await l.tap(); else await l.click(); };
 const attrs = (pg, sel, pref) => pg.evaluate(([s, p]) => { const e = document.querySelector(s); if (!e) return null; const o = {}; for (const a of e.getAttributeNames()) if (a.startsWith(p)) o[a.slice(p.length)] = e.getAttribute(a); return o; }, [sel, pref]);
 const registre = (pg) => pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_urssaf_declare') || 'null'); } catch (_) { return null; } });
@@ -189,22 +211,19 @@ const juge = (cs, quoi) => {
         console.log('A. Comptabilité → « C\'est déclaré » → le formulaire du rapport, sur septembre');
         const opts = { main: mainDe() };
         const { ctx, pg, errs } = await rendre(b, vp, opts);
-        await aller(pg, 'compta', '[data-compta-urssaf]', 2500);
-        // (27 nov., bancs-compta) Argent a quatre segments (10 nov.) : on compte les boutons VISIBLES du
-        // segment montré (le Résumé). « Déclarer » porte le sien dans un segment caché.
-        const bt = await pg.evaluate(() => [...document.querySelectorAll('[data-urssaf-cest-declare]')].filter((e) => e.checkVisibility()).map((e) => e.getAttribute('data-urssaf-cest-declare')));
-        dit(bt.length === 1 && bt[0] === '2026-09', `A ${T} : la carte URSSAF de Comptabilité porte « C'est déclaré », pour septembre`, JSON.stringify(bt));
-        // (29 oct.) Le suivi des déclarations : septembre, pas encore noté, a sa ligne et son geste
-        // (segment « Déclarer » depuis le 10 nov.) ; on revient ensuite au Résumé.
-        await allerSegment(pg, 'declarer', { attendre: 8000 });
+        // (17 déc., ci-vrai-design) La carte URSSAF vit dans Argent → Déclarer (le Résumé n'en a plus) : on compte les
+        // boutons VISIBLES de LA carte (`[data-prevision-carte]`), une fois.
+        await allerCarteUrssaf(pg);
+        const bt = await boutonsCarte(pg);
+        dit(bt.length === 1 && bt[0] === '2026-09', `A ${T} : la carte URSSAF d'Argent (Déclarer) porte « C'est déclaré », pour septembre`, JSON.stringify(bt));
+        // (29 oct.) Le suivi des déclarations : septembre, pas encore noté, a sa ligne et son geste (Déclarer).
         await pg.waitForSelector('[data-suivi-urssaf="lu"]', { timeout: 8000 }).catch(() => {});
         const su = await pg.evaluate(() => { const c = document.querySelector('[data-suivi-urssaf]'); if (!c) return null; const l = c.querySelector('[data-suivi-periode="septembre 2026"]'); return { etat: c.getAttribute('data-suivi-urssaf'), sept: l && l.getAttribute('data-suivi-etat'), noter: l && !!l.querySelector('[data-suivi-noter="2026-09"]') }; });
         dit(!!su && su.etat === 'lu' && su.sept === 'a_declarer' && su.noter, `A ${T} : le suivi URSSAF montre septembre « à déclarer », avec « C'est déclaré »`, JSON.stringify(su));
         if (process.env.SHOTS) { const el = await pg.$('[data-suivi-urssaf]'); if (el) await el.screenshot({ path: `${process.env.SHOTS}/suivi-${T.replace(/\W+/g, '')}.png` }); }
         await sain(pg, `Comptabilité ${T}`);
-        await allerSegment(pg, 'resume', { attendre: 8000 });
         if (bt.length) {
-          await touche(pg, '[data-argent-vue="resume"] [data-urssaf-cest-declare]', vp);
+          await touche(pg, `${CARTE_BT} >> visible=true`, vp);
           const f = await formulaire(pg);
           dit(!!f && /septembre 2026/.test(f), `A ${T} : le formulaire du rapport s'ouvre, déplié, sur septembre 2026`, (f || '').replace(/\n/g, ' | ').slice(0, 120));
           dit(!!f && /300(?:,00)?[\s\u00a0\u202f]*€, 3 ventes/.test(f), `A ${T} : il porte le CA du mois (300 €, 3 ventes) — celui du rapport`, (f || '').replace(/\n/g, ' | ').slice(0, 160));
@@ -230,27 +249,47 @@ const juge = (cs, quoi) => {
         console.log('B. Ma journée → « C\'est déclaré » sur la ligne URSSAF');
         const opts = { main: mainDe() };
         const { ctx, pg, errs } = await rendre(b, vp, opts);
-        await aller(pg, 'journee', '[data-job="urssaf"]', 2500);
-        const l = await pg.evaluate(() => { const j = document.querySelector('[data-job="urssaf"]'); const bt = j && j.querySelector('[data-urssaf-cest-declare]'); return { n: document.querySelectorAll('[data-job="urssaf"]').length, bt: bt ? bt.getAttribute('data-urssaf-cest-declare') : null, apayer: j && j.getAttribute('data-urssaf-apayer') }; });
-        dit(l.n === 1 && l.bt === '2026-09', `B ${T} : la ligne URSSAF de Ma journée porte « C'est déclaré » (septembre), une fois`, JSON.stringify(l));
-        dit(l.apayer === '40.5', `B ${T} : elle garde son montant (300 € × 13,5 % = 40,50 €)`, l.apayer);
-        await sain(pg, `Ma journée ${T}`);
+        // (17 déc., ci-vrai-design) Ma journée n'a plus de ligne URSSAF (19 nov., Julien : « rangé dans les onglets dédiés ») :
+        // Aujourd'hui PUBLIE le rappel, « À régler » d'Argent le montre ; son geste mène à la carte de Déclarer, qui porte
+        // « C'est déclaré » (septembre) et le montant (300 € × 13,5 % = 40,50 €, `data-prevision-apayer`).
+        await aller(pg, 'journee', null, 500);
+        const pub = await publicationARegler(pg, 40000, { attendre: 'urssaf' });
+        await aller(pg, 'compta', '[data-argent-vue]', 2500);
+        const rangees = await rangeesARegler(pg, 'argent', 'urssaf', { telephone: vp.width < 600 });
+        dit(groupePublie(pub, 'urssaf').length === 1 && rangees.length === 1, `B ${T} : le rappel URSSAF est publié par Aujourd'hui et montré UNE fois dans « À régler » d'Argent`, JSON.stringify({ publie: Array.isArray(pub), urssaf: groupePublie(pub, 'urssaf').length, rangees }));
+        if (rangees.length) {
+          const r = pg.locator('[data-v2-regler="argent"] [data-v2-regler-groupe="urssaf"] >> visible=true').first();
+          const b0 = r.locator('button').first();
+          if (vp.width < 600) await b0.tap(); else await b0.click();
+          await pg.waitForFunction((s) => [...document.querySelectorAll(s)].some((e) => e.checkVisibility()), CIBLE_BT, { timeout: 15000 }).catch(() => {});
+          await pg.waitForTimeout(600);
+        }
+        const l = await pg.evaluate((s) => { const bts = [...document.querySelectorAll(s)].filter((e) => e.checkVisibility());
+          return { ecran: (document.querySelector('[data-argent-ecran]:not([hidden])') || { getAttribute: () => '' }).getAttribute('data-argent-ecran'), n: bts.length, bt: bts[0] ? bts[0].getAttribute('data-urssaf-cest-declare') : null }; }, CIBLE_BT);
+        dit(l.n === 1 && l.bt === '2026-09', `B ${T} : son geste mène à Argent → Déclarer, qui porte « C'est déclaré » (septembre), une fois`, JSON.stringify(l));
+        // Le montant : celui de LA carte URSSAF (au téléphone, la feuille détaillée de Déclarer), `data-prevision-apayer`.
+        await allerSegment(pg, 'declarer', { attendre: 8000 });
+        await pg.waitForFunction((s) => [...document.querySelectorAll(s)].some((e) => e.checkVisibility()), CARTE_BT, { timeout: 15000 }).catch(() => {});
+        const apayer = await pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.checkVisibility()); const c = e && e.closest('[data-prevision-carte]'); return c ? c.getAttribute('data-prevision-apayer') : null; }, CARTE_BT);
+        dit(apayer === '40.5', `B ${T} : elle garde son montant (300 € × 13,5 % = 40,50 €)`, apayer);
+        await sain(pg, `Argent ${T}`);
         if (l.bt) {
-          await touche(pg, '[data-job="urssaf"] [data-urssaf-cest-declare]', vp);
+          await touche(pg, `${CARTE_BT} >> visible=true`, vp);
           const f = await formulaire(pg);
           dit(!!f && /septembre 2026/.test(f), `B ${T} : le même formulaire s'ouvre, sur septembre 2026`, (f || '').replace(/\n/g, ' | ').slice(0, 120));
           if (f) {
             await touche(pg, '[data-decl-enregistrer]', vp);
             await pg.waitForTimeout(1300);
             await pg.evaluate(() => { const x = [...document.querySelectorAll('button[aria-label="Fermer"]')].pop(); if (x) x.click(); });
+            await pg.keyboard.press('Escape').catch(() => {});
             await pg.waitForTimeout(500);
-            // Retour sur Ma journée SANS recharger (la barre de navigation de l'app).
-            // (27 nov.) L'onglet d'Aujourd'hui (barre du bas au téléphone, colonne à l'ordinateur), par sa donnée.
-            const nav = pg.locator(':is(.n-onglet[data-n-onglet="journee"], [data-nav-entree="journee"], button[aria-label="Ma journée"]):visible').first();
-            if (await nav.count()) await nav.click(); else await pg.goBack().catch(() => {});
-            await pg.waitForTimeout(2500);
-            const ici = await pg.evaluate(() => ({ urssaf: document.querySelectorAll('[data-job="urssaf"]').length, journee: !!document.querySelector('.vrm-day-layout, [data-barre-jour], [data-sj-grille]') }));
-            dit(ici.journee && ici.urssaf === 0, `B ${T} : revenu sur Ma journée sans recharger, la ligne URSSAF est partie (le mois est noté)`, JSON.stringify(ici));
+            // Retour sur Aujourd'hui SANS recharger (la barre de navigation de l'app), puis Argent : le mois est noté ⇒ le
+            // rappel n'est plus publié, ni montré.
+            const nav = pg.locator(':is(.n-onglet[data-n-onglet="journee"], [data-nav-entree="journee"], button[aria-label="Ma journée"], button[aria-label="Aujourd’hui"]):visible').first();
+            const navOk = !!(await nav.count()); if (navOk) await nav.click(); else await pg.goBack().catch(() => {});
+            let pub2 = null; for (let i = 0; i < 60; i++) { pub2 = await publicationARegler(pg, 500); if (Array.isArray(pub2) && !groupePublie(pub2, 'urssaf').length) break; await pg.waitForTimeout(250); }
+            const ici = await pg.evaluate(() => ({ journee: (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran') === 'journee' }));
+            dit(navOk && ici.journee && Array.isArray(pub2) && groupePublie(pub2, 'urssaf').length === 0, `B ${T} : revenu sur Aujourd'hui sans recharger, le rappel URSSAF n'est plus publié (le mois est noté)`, JSON.stringify({ navOk, ...ici, ids: Array.isArray(pub2) ? pub2.map((g) => g.id) : null }));
           }
         }
         dit(errs.length === 0, `B ${T} : aucune erreur de page`, errs.join(' | ').slice(0, 200));
@@ -261,16 +300,16 @@ const juge = (cs, quoi) => {
         console.log('C. Mêmes gardes : dates de versement illisibles ⇒ rien ne s\'ouvre, rien n\'est noté');
         const opts = { main: mainDe(), txnKO: true };
         const { ctx, pg } = await rendre(b, vp, opts);
-        await aller(pg, 'compta', '[data-compta-urssaf]', 2500);
-        if (await pg.locator('[data-argent-vue="resume"] [data-urssaf-cest-declare]').count()) {
-          await touche(pg, '[data-argent-vue="resume"] [data-urssaf-cest-declare]', vp);
+        await allerCarteUrssaf(pg);
+        if ((await boutonsCarte(pg)).length) {
+          await touche(pg, `${CARTE_BT} >> visible=true`, vp);
           await formulaire(pg);
           await pg.waitForTimeout(3000);
           const g = await pg.evaluate(() => { const o = document.querySelector('[data-decl-ouvrir]'); return { form: !!document.querySelector('[data-decl-form]'), bloque: !!document.querySelector('[data-decl-bloque]'), ouvrirGrise: o ? (o.disabled || o.getAttribute('aria-disabled') === 'true') : null }; });   // (27 nov.) un bouton natif grisé reste focusable : aria-disabled
           dit(!g.form && g.bloque && g.ouvrirGrise === true, `C ${T} : lecture ratée ⇒ le formulaire ne s'ouvre PAS, le bouton est grisé avec sa raison`, JSON.stringify(g));
           const reg = await registre(pg);
           dit(!reg || !reg['2026-09'], `C ${T} : rien n'est noté sur une lecture incomplète`, JSON.stringify(reg));
-        } else dit(false, `C ${T} : « C'est déclaré » existe sur Comptabilité`);
+        } else dit(false, `C ${T} : « C'est déclaré » existe sur la carte URSSAF d'Argent`);
         await ctx.close();
       });
 
@@ -344,8 +383,8 @@ const juge = (cs, quoi) => {
       const { ctx, pg } = await rendre(b, vp, { main: mainDe(), ...opts });
       // (27 nov., bancs-compta) Ventes natif n'a plus le menu « Outils → Rapport comptable » (instance `ventes`
       // plus montée) : le rapport s'ouvre par « J'ai déclaré » d'Argent, sur septembre (le même rapport).
-      await aller(pg, 'compta', '[data-urssaf-cest-declare]', 2500);
-      await touche(pg, '[data-argent-vue="resume"] [data-urssaf-cest-declare]', vp);
+      await allerCarteUrssaf(pg);
+      await touche(pg, `${CARTE_BT} >> visible=true`, vp);
       await pg.waitForFunction(() => { const e = document.querySelector('[data-releve]'); return e && e.getAttribute('data-releve') !== 'encours' && e.innerText.trim(); }, null, { timeout: 25000 }).catch(() => {});
       await pg.waitForTimeout(800);
       const r = await pg.evaluate(() => { const e = document.querySelector('[data-releve]'); const t = [...document.querySelectorAll('div')].map((d) => d.innerText).find((x) => /^Relevé du porte-monnaie/.test(x || '')) || ''; return { etat: e ? e.getAttribute('data-releve') : null, texte: (e ? e.innerText : t).trim() }; });

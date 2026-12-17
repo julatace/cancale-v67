@@ -205,6 +205,23 @@ async function partieB(nav, viewport, tactile, sombre) {
             if (!vu) { const r = await pg.$('[data-ad-v4-rond-filtres]'); if (r && await r.isVisible()) { await r.click().catch(() => {}); await pg.waitForTimeout(700); } } }
           // (9 déc., v4 maquette 19) Messages au téléphone : la rangée « Plateformes · Comptes » est dans la feuille du rond « ⋯ » de la barre.
           if (ecran === 'messages' && w < 600) { const plus = pg.locator('[data-v4-plus="messages"]'); if (await plus.first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true).catch(() => false)) { const deja = await pg.evaluate((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL); if (!deja) { await pg.waitForFunction(() => document.querySelectorAll('[data-fils-tous] button[data-fil]').length > 0, null, { timeout: 30000 }).catch(() => {}); await plus.first().click(); await pg.waitForTimeout(500); } } }
+          // (17 déc., ci-vrai-design) Achats et Stock au téléphone, dans le VRAI design : le choix du compte vit dans la feuille du
+          // rond « ⋯ » de la tête (Achats : `[data-v4-rond="menu"]`, App.jsx ; Stock : le « ⋯ » de sa page), comme Messages. On ouvre
+          // la feuille comme le vendeur ; ce qui est jugé ensuite (le choix, ses comptes) ne change pas.
+          if ((ecran === 'achats' || ecran === 'garage') && w < 600) {
+            await pg.waitForFunction(() => document.querySelector('.vrm-main') && (document.querySelector('[data-av], [data-stock-v4], [data-v4-rond]')), null, { timeout: 20000 }).catch(() => {});
+            await pg.waitForTimeout(1200);
+            const deja = await pg.evaluate((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL);
+            if (!deja) await pg.evaluate(() => { const vis = (x) => x.getClientRects().length && x.getBoundingClientRect().width > 0;
+              const r = [...document.querySelectorAll('[data-v4-rond="menu"], [data-ach-plus]')].find(vis) || [...document.querySelectorAll('.vrm-main button[aria-label], header button[aria-label]')].find((b) => vis(b) && /plus d.actions|^plus$|options/i.test(b.getAttribute('aria-label') || ''));
+              if (r) r.click(); });
+            // Stock : la rangée « Tout le stock » de cette feuille (`data-v4st-vers-liste`, src/stockV2/StockV2.jsx) ouvre la liste qui
+            // porte « Comptes » (la rangée Plateformes · Comptes).
+            if (ecran === 'garage' && !deja) {
+              await pg.waitForFunction(() => [...document.querySelectorAll('[data-v4st-vers-liste]')].some((x) => x.getClientRects().length), null, { timeout: 8000 }).catch(() => {});
+              await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-v4st-vers-liste]')].find((x) => x.getClientRects().length); if (r) (r.matches('button') ? r : (r.querySelector('button') || r)).click(); });
+            }
+          }
           const trouve = await pg.waitForFunction((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL, { timeout: 30000 }).then(() => true).catch(() => false);
           dit(trouve, `${nom} : un filtre de compte visible`);
           if (!trouve) { await pg.screenshot({ path: path.join(CAPT, `sans-${ecran}-${w}.png`) }); return; }

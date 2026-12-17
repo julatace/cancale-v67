@@ -21,10 +21,23 @@
 'use strict';
 
 function mesureTient() {
-  const grille = document.querySelector('.sj-journee[data-sj-ordi="1"] .sj-grille-colonnes');
+  // (17 déc., ci-vrai-design) LE VRAI DESIGN : Aujourd'hui à l'ordinateur est l'écran v4 (src/natif/ecrans/Aujourdhui.jsx) — ses
+  // colonnes sont `.n-v4-j-gauche` (le chiffre, la courbe, le geste) et `.n-v4-j-droite` (porte-monnaie, dernières ventes), dans
+  // `.n-v4-journee`. La grille d'avant (`.sj-grille-colonnes` / `.sj-col`, src/JourneeStudio.jsx) n'est vue que sous l'échafaudage
+  // `vrm_banc_dom_ancien`. Mêmes règles T1-T3 sur chaque colonne ; T4 (« À envoyer », `.sj-v-ligne`) n'a pas de rangée dans le
+  // vrai Aujourd'hui (les colis à envoyer vivent dans Ventes) : aucune rangée ⇒ rien à juger, dit par `t4Sujet`.
+  const ancienne = document.querySelector('.sj-journee[data-sj-ordi="1"] .sj-grille-colonnes');
+  const vraie = ancienne ? null : document.querySelector('.n-v4-journee');
+  const grille = ancienne || vraie;
   if (!grille) return null;
-  const cols = [...grille.children].filter((c) => c.classList.contains('sj-col') && c.getClientRects().length);
-  const colonnes = cols.map((c) => { const r = c.getBoundingClientRect(); return { cle: c.getAttribute('data-sj-col'), g: Math.round(r.left), d: Math.round(r.right), l: Math.round(r.width), haut: Math.round(r.top) }; });
+  // Sous ~1100 px (src/natif/ordi-sobre.css) les deux colonnes sont `display: contents` : l'écran n'a qu'UNE colonne, `.n-v4-journee`.
+  const colsV4 = vraie ? [...grille.querySelectorAll(':scope > .n-v4-j-gauche, :scope > .n-v4-j-droite')].filter((c) => c.getClientRects().length) : [];
+  const uneSeule = !!vraie && !colsV4.length && !!grille.querySelector(':scope > .n-v4-j-gauche');
+  const SEL_COL = ancienne ? '.sj-col' : uneSeule ? '.n-v4-journee' : '.n-v4-j-gauche, .n-v4-j-droite';
+  const cols = ancienne ? [...grille.children].filter((c) => c.classList.contains('sj-col') && c.getClientRects().length) : uneSeule ? [grille] : colsV4;
+  if (!cols.length) return null;
+  const cleCol = (c) => c.getAttribute('data-sj-col') || (c.classList.contains('n-v4-j-gauche') ? 'gauche' : c.classList.contains('n-v4-j-droite') ? 'droite' : c.classList.contains('n-v4-journee') ? 'une' : '');
+  const colonnes = cols.map((c) => { const r = c.getBoundingClientRect(); return { cle: cleCol(c), g: Math.round(r.left), d: Math.round(r.right), l: Math.round(r.width), haut: Math.round(r.top) }; });
   const nColonnes = new Set(colonnes.map((c) => c.g)).size;   // côte à côte = des bords gauches différents
   const sortants = [], coupes = [], mots = [], dessus = [];
   const court = (s) => String(s).replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -55,11 +68,11 @@ function mesureTient() {
   for (let n = marche.nextNode(); n; n = marche.nextNode()) {
     const txt = n.nodeValue; if (!/\S/.test(txt)) continue;
     const el = n.parentElement; if (!el || !visible(el)) continue;
-    const col = el.closest('.sj-col'); if (!col) continue;
+    const col = el.closest(SEL_COL); if (!col || !grille.contains(col)) continue;
     const rc = col.getBoundingClientRect();
     const rg = document.createRange(); rg.selectNodeContents(n);
     const lignes = [...rg.getClientRects()].filter((q) => q.width > 0.5 && q.height > 0.5);
-    const lieu = `${col.getAttribute('data-sj-col')} ${el.tagName.toLowerCase()}.${String(el.getAttribute('class') || '').split(' ')[0]}`;
+    const lieu = `${cleCol(col)} ${el.tagName.toLowerCase()}.${String(el.getAttribute('class') || '').split(' ')[0]}`;
     // T1
     for (const q of lignes) if (q.right > rc.right + 1 || q.left < rc.left - 1) { sortants.push({ lieu, texte: court(txt), ligne: [Math.round(q.left), Math.round(q.right)], colonne: [Math.round(rc.left), Math.round(rc.right)] }); break; }
     // T2
@@ -99,7 +112,7 @@ function mesureTient() {
       }
     }
   }
-  return { nColonnes, colonnes, sortants, coupes, mots, dessus };
+  return { nColonnes, colonnes, sortants, coupes, mots, dessus, vraie: !!vraie, t4Sujet: grille.querySelectorAll('.sj-v-ligne').length };
 }
 
 // `dit(vrai, quoi, detail)` : le rapporteur du banc appelant. `T` : le cas, pour le message.
@@ -109,7 +122,7 @@ function juger(dit, r, T) {
   dit(r.sortants.length === 0, `${T} T1 aucun texte ne sort de sa colonne (${cols})`, JSON.stringify(r.sortants.slice(0, 6)));
   dit(r.coupes.length === 0, `${T} T2 aucun texte rogné (hors « … » voulu)`, JSON.stringify(r.coupes.slice(0, 6)));
   dit(r.mots.length === 0, `${T} T3 aucun mot cassé sur deux lignes`, JSON.stringify(r.mots.slice(0, 8)));
-  dit(r.dessus.length === 0, `${T} T4 « À envoyer » : aucun texte sous le prix`, JSON.stringify(r.dessus.slice(0, 6)));
+  dit(r.dessus.length === 0, `${T} T4 « À envoyer » : aucun texte sous le prix${r.vraie && !r.t4Sujet ? ' (vrai design : aucune rangée « À envoyer » sur Aujourd’hui)' : ''}`, JSON.stringify(r.dessus.slice(0, 6)));
 }
 
 module.exports = { mesureTient, juger };

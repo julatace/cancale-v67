@@ -407,7 +407,9 @@ const ECRANS = [
   // passation du 6 nov.) : le premier écran UTILE est aussi « <montant> € · Vendu · mois » écrit.
   // (26 nov., vitesse-webkit) « · » est collé au mot d'avant par une espace insécable depuis le 23 nov. (483a41d39,
   // CarteMois) : « Vendu\u00a0· mois » — la règle lit toute espace (\s), jamais l'espace ordinaire seule.
-  ['journee', () => !!document.querySelector('[data-vendu-mois],[data-vendu-pas-su]') || /\d\s?€\s*Vendu\s·\s*mois/.test(document.body.innerText) || /pas pu s'afficher/.test(document.body.innerText)],
+  // (17 déc., ci-vrai-design) Dans le VRAI design, le premier écran utile est la tête d'Aujourd'hui (src/natif/ecrans/Aujourdhui.jsx) :
+  // son chiffre écrit, ou son « pas su », c'est-à-dire le bloc `data-v2-chiffres` sorti de « encours » — la même règle, son vrai DOM.
+  ['journee', () => !!document.querySelector('[data-vendu-mois],[data-vendu-pas-su]') || [...document.querySelectorAll('[data-v2-ecran="aujourdhui"] [data-v2-chiffres]')].some((x) => x.getAttribute('data-v2-chiffres') && x.getAttribute('data-v2-chiffres') !== 'encours') || /\d\s?€\s*Vendu\s·\s*mois/.test(document.body.innerText) || /pas pu s'afficher/.test(document.body.innerText)],
   ['cat_ventes', () => document.querySelectorAll('[data-vente],[data-tx]').length > 0 || /\d+ ventes/.test(document.body.innerText), 'input[aria-label="Rechercher dans les ventes Vinted"]'],
   ['cat_bord', () => /bordereau/i.test(document.body.innerText)],
   ['cat_annonces', () => /en ligne/i.test(document.body.innerText), 'input[aria-label="Rechercher une annonce"]'],

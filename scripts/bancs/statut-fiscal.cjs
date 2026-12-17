@@ -29,6 +29,10 @@ const { chromium } = require('playwright');
 const { metaVersData } = require('./_meta.cjs');
 const { corpsEcrit } = require('./_ecriture-representee.cjs');
 const { ouvrirCarte } = require('./_compta.cjs');
+// (17 déc., ci-vrai-design) Le banc juge le VRAI design (celui que voient les vendeurs) : le rappel URSSAF n'est plus une
+// carte de Ma journée (`[data-job="urssaf"]`, DOM d'avant le 17 nov.) mais un groupe PUBLIÉ par Aujourd'hui et rangé dans
+// « À régler » d'Argent (src/designV2/aRegler.js, `'urssaf': 'argent'`) — scripts/bancs/_a-regler.cjs.
+const { publicationARegler, groupePublie, rangeesARegler, VRAI_DESIGN } = require('./_a-regler.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 6351;
@@ -48,6 +52,12 @@ const ROWS = [
   ...VENTES.map(([tx, , , , v]) => ({ id: `harvest_111_txn_${tx}`, data: { capturedAt: '2026-10-27T07:30:00Z', payload: { transaction: { id: tx, item_id: tx + 500000, status: 450, status_title: 'Commande finalisée', status_updated_at: v } } } })),
   { id: 'lbc_ventes', data: { ventes: {} } },
   { id: 'ebay_orders', data: { orders: [] } },
+  // (17 déc., ci-vrai-design) Aujourd'hui ne publie « À régler » qu'une fois SES lectures arrivées (annonces, achats,
+  // messages : `pret`, jamais un vide pris pour « rien », §5). Un vendeur qui a l'extension a ces captures : servies VIDES
+  // (lues, rien dedans) ; sans elles, rien n'est publié et le rappel ne se jugerait nulle part.
+  { id: 'harvest_111_listings', data: { capturedAt: '2026-10-27T07:30:00Z', nItems: 0, payload: { items: [], pagination: { total_entries: 0 } } } },
+  { id: 'harvest_111_orders_purchased', data: { capturedAt: '2026-10-27T07:30:00Z', nItems: 0, payload: { my_orders: [] } } },
+  { id: 'harvest_111_inbox', data: { capturedAt: '2026-10-27T07:30:00Z', payload: { conversations: [], pagination: { current_page: 1 } } } },
 ];
 const mainDe = (extra = {}) => ({ vinted_regime: 'micro', vinted_urssaf_taux: 13.5, vinted_urssaf_freq: 'mensuel', vinted_urssaf_mois: LIGNE, vrm_journee_benefice: true,
   vinted_sale_overrides: { 9301: { buyPrice: '40' }, 9302: { buyPrice: '30' }, 9303: { buyPrice: '50' }, 9304: { buyPrice: '30' } }, ...extra });
@@ -90,6 +100,7 @@ async function rendre(b, vp, opts) {
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.clock.setFixedTime(new Date(MAINTENANT));
+  await pg.addInitScript(VRAI_DESIGN);
   await pg.addInitScript((v) => {
     try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {}
     if (v == null) return;
@@ -126,6 +137,16 @@ const aller = async (pg, tab, repere, ms = 1500) => {
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   if (repere) await pg.waitForFunction((r) => document.querySelector(r) || /pas pu s'afficher/.test(document.body.innerText), repere, { timeout: 25000 }).catch(() => {});
   await pg.waitForTimeout(ms);
+};
+// (17 déc., ci-vrai-design) LE RAPPEL URSSAF, là où il vit : Aujourd'hui l'a-t-il PUBLIÉ (la publication doit exister : un
+// « rien publié » n'est jamais pris pour « pas de rappel »), et Argent le MONTRE-t-il dans son « À régler » ?
+const rappelUrssaf = async (pg, vp, attendu) => {
+  await aller(pg, 'journee', null, 500);
+  // Attendu : on attend le groupe ; sinon une publication STABLE (jamais la première venue, prise avant `main`).
+  const pub = await publicationARegler(pg, 40000, attendu ? { attendre: 'urssaf' } : {});
+  await aller(pg, 'compta', '[data-argent-vue]', 2500);
+  const vus = Array.isArray(pub) && groupePublie(pub, 'urssaf').length ? await rangeesARegler(pg, 'argent', 'urssaf', { telephone: vp.width < 600 }) : await rangeesARegler(pg, 'argent', 'urssaf', { telephone: vp.width < 600, ms: 3000 });
+  return { publie: Array.isArray(pub), urssaf: groupePublie(pub, 'urssaf').length, vus: vus.length, ids: Array.isArray(pub) ? pub.map((g) => g.id).join(',') : null };
 };
 const touche = async (pg, sel, vp) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded(); if (vp.width < 600) await l.tap(); else await l.click(); };
 const attrs = (pg, sel, pref) => pg.evaluate(([s, p]) => { const e = document.querySelector(s); if (!e) return null; const o = {}; for (const a of e.getAttributeNames()) if (a.startsWith(p)) o[a.slice(p.length)] = e.getAttribute(a); return o; }, [sel, pref]);
@@ -203,8 +224,8 @@ const juge = (cs, quoi) => {
         const cot = await attrs(pg, '[data-benef-ligne="cotis"]', 'data-benef-');
         dit(!!(cot && 'sans-cotis' in cot), `A ${T} : aucune cotisation déduite du bénéfice`, JSON.stringify(cot));
         await sain(pg, `A ${T} Comptabilité`);
-        await aller(pg, 'journee', '[data-job]', 2500);
-        dit(await pg.$('[data-job="urssaf"]') == null, `A ${T} : Ma journée ne parle pas d'URSSAF`);
+        const rA = await rappelUrssaf(pg, vp);
+        dit(rA.publie && rA.urssaf === 0 && rA.vus === 0, `A ${T} : aucun rappel URSSAF (Aujourd'hui a publié « À régler », sans URSSAF ; rien dans Argent)`, JSON.stringify(rA));
         // Il choisit « Particulier » : rangé au nuage, la carte suit.
         await aller(pg, 'compta', '[data-statut-carte]', 1500);
         await ouvrirCarte(pg, '[data-statut="particulier"]');   // (27 nov.) « Ton statut » vit dans Argent → Déclarer, replié
@@ -224,8 +245,8 @@ const juge = (cs, quoi) => {
         await aller(pg, 'compta', '[data-statut-carte]', 1800);
         dit(await pg.$('[data-statut-carte="societe"]') != null, `B ${T} : société ⇒ sa carte`);
         dit(await pg.$('[data-declarer-urssaf]') == null, `B ${T} : société ⇒ aucune déclaration URSSAF`);
-        await aller(pg, 'journee', '[data-job]', 2500);
-        dit(await pg.$('[data-job="urssaf"]') == null, `B ${T} : société ⇒ aucun rappel URSSAF dans Ma journée`);
+        const rB = await rappelUrssaf(pg, vp);
+        dit(rB.publie && rB.urssaf === 0 && rB.vus === 0, `B ${T} : société ⇒ aucun rappel URSSAF (publié sans URSSAF, rien dans Argent)`, JSON.stringify(rB));
         await ctx.close();
       });
       await essaie(`C ${T}`, async () => {
@@ -242,8 +263,8 @@ const juge = (cs, quoi) => {
         const t1 = await attrs(pg, '[data-statut-taux]', 'data-statut-');
         dit(t1 && t1.taux === '13.4', `C ${T} : versement libératoire ⇒ 13,4 %`, JSON.stringify(t1));
         dit(opts.main && Number(opts.main.vinted_urssaf_taux) === 13.4, `C ${T} : le taux est rangé au nuage`, opts.main && String(opts.main.vinted_urssaf_taux));
-        await aller(pg, 'journee', '[data-job]', 2500);
-        dit(await pg.$('[data-job="urssaf"]') != null, `C ${T} : micro ⇒ le rappel URSSAF de Ma journée reste`);
+        const rC = await rappelUrssaf(pg, vp, true);
+        dit(rC.publie && rC.urssaf === 1 && rC.vus === 1, `C ${T} : micro ⇒ le rappel URSSAF reste (publié par Aujourd'hui, montré une fois dans « À régler » d'Argent)`, JSON.stringify(rC));
         await ctx.close();
       });
     }

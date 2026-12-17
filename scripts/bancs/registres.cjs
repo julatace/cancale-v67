@@ -27,6 +27,7 @@ try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', '
 catch (_) { ({ chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
 const { metaVersData } = require('./_meta.cjs');
 const { ouvrirAvanceCompta } = require('./_compta.cjs');
+const { vraiDesign } = require('./_vrai-design.cjs');
 const NM=fs.realpathSync(path.join(__dirname,'..','..','node_modules'));
 
 const DIST=path.join(__dirname,'..','..','dist');
@@ -142,6 +143,7 @@ async function page(b, T, opts={}){
   const ctx=await b.newContext({viewport:T.vp, isMobile:!!T.isMobile, hasTouch:!!T.hasTouch, acceptDownloads:true, timezoneId:'Europe/Paris', colorScheme:T.sombre?'dark':'light'});
   const pg=await ctx.newPage();
   const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
+  await vraiDesign(pg);   // (17 déc., ci-vrai-design) l'écran que voit le vendeur, pas le DOM d'avant le 17 nov.
   await pg.addInitScript(()=>{try{localStorage.setItem('vrm_acces_direct','1');}catch(_){}});
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i,(r)=>(['image','media','font'].includes(r.request().resourceType())?r.abort():r.continue()));
   await pg.route('**/rest/v1/**',route=>{
@@ -198,7 +200,9 @@ const lirePdf=async(octets)=>{
 // La valeur d'une ligne du résumé : le dernier morceau de la ligne qui commence par le libellé.
 const valeurDe=(lignes,re)=>{ const l=lignes.find(x=>re.test(x[0])); return l?l[l.length-1]:null; };
 const lireCsv=(t)=>t.replace(/^﻿/,'').split(/\r?\n/).map(l=>l.split(';').map(c=>c.replace(/^"|"$/g,'')));
-const telecharge=async(pg,sel)=>{ const [dl]=await Promise.all([pg.waitForEvent('download',{timeout:20000}),pg.click(sel)]); const p=await dl.path(); return { nom:dl.suggestedFilename(), octets:fs.readFileSync(p) }; };
+// (17 déc., ci-vrai-design) Dans le vrai design, PDF et Tableur vivent sous le « ⋯ » de la ligne (`data-registre-plus`, src/ecrans/Compta.jsx :
+// « Voir » + « ⋯ ») : on l'ouvre comme le vendeur, puis le MÊME bouton d'export (`data-registre-pdf|csv`) — les mêmes fichiers jugés.
+const telecharge=async(pg,sel,plus)=>{ if(plus&&!(await pg.locator(sel).count())&&(await pg.locator(plus).count())){ await pg.click(plus); await pg.waitForSelector(sel,{timeout:5000}); } const [dl]=await Promise.all([pg.waitForEvent('download',{timeout:20000}),pg.click(sel)]); const p=await dl.path(); return { nom:dl.suggestedFilename(), octets:fs.readFileSync(p) }; };
 
 
 const csvTot=(t)=>{ const C=lireCsv(t); const i0=C.findIndex(r=>r[0]==='Date'); const iT=C.findIndex((r,i)=>i>i0&&r[0]==='Total'); const iM=i0>=0?C[i0].indexOf('Montant'):-1;
@@ -243,8 +247,8 @@ const somme=(l,i)=>String(l.reduce((s,x)=>s+Math.round(x[i]*100),0));
           if(p===ymNow){
             for(const type of ['recettes','achats']){
               const E=type==='recettes'?R:A;
-              const csv=await telecharge(pg,`[data-registre-csv="${type}"]`);
-              const pdf=await telecharge(pg,`[data-registre-pdf="${type}"]`);
+              const csv=await telecharge(pg,`[data-registre-csv="${type}"]`,`[data-registre-plus="${type}"]`);
+              const pdf=await telecharge(pg,`[data-registre-pdf="${type}"]`,`[data-registre-plus="${type}"]`);
               // (11 nov., lot livre-registre) Les fichiers sont HORODATÉS : « …-AAAA-MM-etabli-AAAAMMJJ-HHMM ».
               dit(new RegExp(`^(Livre-des-recettes|Registre-des-achats)-${p}-etabli-\\d{8}-\\d{4}\\.csv$`).test(csv.nom)&&new RegExp(`-${p}-etabli-\\d{8}-\\d{4}\\.pdf$`).test(pdf.nom),`${type} : fichiers nommés de la période, horodatés`,`${csv.nom} · ${pdf.nom}`);
               const c=csvTot(csv.octets.toString('utf8'));
