@@ -34,6 +34,7 @@ const { ecranPret } = require('./_ecran-pret.cjs');
 //   S2  Aujourd'hui : une tuile de « Dernières ventes » sans photo porte la marque du site (un dessin), jamais une lettre seule ;
 //   S3  Argent : pas de « hors chiffre d'affaires · Vinted » (cette rangée ne compte que les annulations Vinted) ;
 //   S4  Argent : le vendu du mois n'est pas écrit deux fois (« Vendu en … » et le total du graphique, quand ils sont égaux) ;
+//   S7  Aujourd'hui : « Dernières ventes » — chaque case peinte est une vente (3 ventes : 3 cases, jamais un 4e carré gris vide) ;
 //   S5  (eBay) Aujourd'hui : pas de « Aucun bordereau à imprimer » quand des commandes eBay attendent ; LE bouton les dit et ouvre « À envoyer ».
 //  `ECRANS=journee,ventes` / `LARGEURS=390` / `THEMES=clair` restreignent.
 // ════════════════════════════════════════════════════════════════════════════
@@ -290,7 +291,12 @@ async function tournee(nav, { W, sombre }) {
       const vendu = document.querySelector('[data-arg-panneau="vendu"][data-arg-vendu]');
       const gr = document.querySelector('[data-arg-graphe-total]');
       const grB = gr ? gr.querySelector('.n-v4a-gr-total b') : null;
-      return { pm, replis, geste, vendu: vendu && vis(vendu) ? vendu.getAttribute('data-arg-vendu') : '', grTotal: gr ? gr.getAttribute('data-arg-graphe-total') : '', grEcrit: !!(grB && vis(grB)), grTexte: gr ? (gr.querySelector('.n-v4a-gr-total') || gr).innerText.replace(/\s+/g, ' ').trim() : null, grBarres: gr ? gr.querySelectorAll('[data-gr-c]:not([data-gr-c=""]):not([data-gr-c="0"])').length : 0 };
+      // S7 (17 déc.) « Dernières ventes » : chaque case PEINTE est une vente (`data-v2-vente`) — jamais un carré gris vide à côté de 3 ventes.
+      const transp = (c) => c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c);
+      const cases = [...document.querySelectorAll('[data-v2-bloc="ventes"][data-v2-dernieres] > *')].filter(vis).map((e) => { const cs = getComputedStyle(e), r = e.getBoundingClientRect();
+        return { vente: e.hasAttribute('data-v2-vente'), peinte: r.width > 0 && r.height > 0 && (!transp(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none'), bg: cs.backgroundColor, w: Math.round(r.width) }; });
+      const nDernieres = (document.querySelector('[data-v2-bloc="ventes"][data-v2-dernieres]') || { getAttribute: () => null }).getAttribute('data-v2-dernieres');
+      return { cases, nDernieres, pm, replis, geste, vendu: vendu && vis(vendu) ? vendu.getAttribute('data-arg-vendu') : '', grTotal: gr ? gr.getAttribute('data-arg-graphe-total') : '', grEcrit: !!(grB && vis(grB)), grTexte: gr ? (gr.querySelector('.n-v4a-gr-total') || gr).innerText.replace(/\s+/g, ' ').trim() : null, grBarres: gr ? gr.querySelectorAll('[data-gr-c]:not([data-gr-c=""]):not([data-gr-c="0"])').length : 0 };
     }).catch((e) => ({ err: String(e) }));
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${W}-${sombre ? 'sombre' : 'clair'}-${tab}.png`), fullPage: true }).catch(() => {}); }
     const nom = `${T} ${tab}${tx.ecran && tx.ecran !== tab ? ' (→ ' + tx.ecran + ')' : ''}`;
@@ -310,6 +316,7 @@ async function tournee(nav, { W, sombre }) {
   const sj = sondes.journee, sc = sondes.compta;
   if (sj) {
     dit(sj.pm && !sj.pm.length, `${T} S1 Aujourd'hui : pas de porte-monnaie Vinted chez un vendeur ${SITE} seul`, JSON.stringify(sj.pm || sj));
+    dit(Array.isArray(sj.cases) && sj.cases.length > 0 && sj.cases.filter((c) => c.peinte && !c.vente).length === 0 && sj.cases.filter((c) => c.vente).length === Number(sj.nDernieres), `${T} S7 Aujourd'hui : « Dernières ventes » — ${sj.nDernieres} vente(s), aucune case peinte sans vente`, JSON.stringify(sj.cases || sj));
     dit(sj.replis && sj.replis.every((r) => r.svg && !/^[A-Za-z·]$/.test(r.txt)), `${T} S2 Aujourd'hui : la marque du site sur une vente sans photo (${(sj.replis || []).length} tuile(s))`, JSON.stringify(sj.replis || sj));
     if (SITE === 'ebay') {
       const g = (sj.geste || [])[0] || {};
