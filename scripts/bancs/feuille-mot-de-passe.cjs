@@ -15,7 +15,8 @@
 //  P5 (Julien n'aime pas les contours) les champs : un fond calme, AUCUNE bordure ; touchés, le fond se marque, aucun anneau ;
 //     même drapeau « clavier » posé au toucher d'un champ (lot boutons-propres) ; en navigation au clavier
 //     (`html[data-vrm-clavier="nav"]`), un anneau fin (≤ 2 px) sans ombre ;
-//  P6 la phrase d'aide tient sur UNE ligne.
+//  P6 la phrase d'aide tient sur UNE ligne ;
+//  P7 les vrais gestes (src/natif/saisie.js) : Tab jusqu'au champ ⇒ l'anneau fin ; un toucher ⇒ aucun anneau.
 // Tout se lit sur la forme RENDUE (boîtes, styles calculés, attributs data-*), jamais sur un libellé.
 // `SHOTS=<dossier>` : les captures (à REGARDER, §6.2). `LARGEURS=390,1512` restreint.
 'use strict';
@@ -213,8 +214,8 @@ const crochets = (pg) => pg.evaluate(() => [...document.querySelectorAll('button
         a = await aide(pg);
         dit(!a.absente && !a.coupes.length, `P1 ${T} la phrase d'aide est entière (champ du code ouvert)`, JSON.stringify(a));
         // P5 les champs : un fond calme, aucune bordure ; au focus (doigt / souris), le fond se marque, AUCUN anneau
-        await pg.click(`${FEUILLE} [data-mdp-code] input`).catch(() => {});
-        await pg.evaluate(() => document.documentElement.removeAttribute('data-vrm-clavier'));   // le doigt (lot boutons-propres : pas de drapeau)
+        // le doigt : un vrai toucher (src/natif/saisie.js, s'il est là, pose le drapeau « champ » ; jamais « nav »)
+        { const l = pg.locator(`${FEUILLE} [data-mdp-code] input`); if (W <= 500) await l.tap().catch(() => l.click()); else await l.click().catch(() => {}); }
         await pg.waitForTimeout(300);
         const pwC = await champ(pg, 'input[type="password"]'), codeC = await champ(pg, '[data-mdp-code] input');
         for (const [nom, c] of [['mot de passe', pwC], ['code', codeC]]) dit(!!c && c.bordure === 0 && c.fondAlpha != null && c.fondAlpha > 0, `P5 ${T} champ « ${nom} » : un fond, aucune bordure`, JSON.stringify(c));
@@ -235,6 +236,28 @@ const crochets = (pg) => pg.evaluate(() => [...document.querySelectorAll('button
         dit(!!kb && kb.focus && kb.anneau > 0 && kb.anneau <= 2 && (kb.ombre === 'none' || !kb.ombre), `P5 ${T} au clavier : un anneau fin (≤ 2 px), sans ombre`, JSON.stringify(kb));
         await capture(pg, `5-champ-clavier-${W}`);
         await pg.evaluate(() => document.documentElement.removeAttribute('data-vrm-clavier'));
+        // P7 les VRAIS gestes (src/natif/saisie.js pose le drapeau) : Tab jusqu'au champ ⇒ l'anneau fin ; un toucher ⇒ aucun
+        await pg.focus(`${FEUILLE} input[type="password"]`).catch(() => {});
+        await pg.keyboard.press('Tab'); await pg.waitForTimeout(150);
+        for (let i = 0; i < 4 && !(await pg.evaluate((s) => document.activeElement === document.querySelector(`${s} [data-mdp-code] input`), FEUILLE)); i++) { await pg.keyboard.press('Tab'); await pg.waitForTimeout(120); }
+        const tab = await champ(pg, '[data-mdp-code] input');
+        const drapeauTab = await pg.evaluate(() => document.documentElement.getAttribute('data-vrm-clavier'));
+        dit(!!tab && tab.focus && tab.anneau > 0 && tab.anneau <= 2 && (tab.ombre === 'none' || !tab.ombre), `P7 ${T} Tab jusqu'au champ : l'anneau fin`, JSON.stringify({ ...tab, drapeau: drapeauTab }));
+        await capture(pg, `7-tab-${W}`);
+        const cible = pg.locator(`${FEUILLE} [data-mdp-code] input`);
+        if (W <= 500) await cible.tap().catch(() => cible.click()); else await cible.click();
+        await pg.waitForTimeout(200);
+        const tap = await champ(pg, '[data-mdp-code] input');
+        const drapeauTap = await pg.evaluate(() => document.documentElement.getAttribute('data-vrm-clavier'));
+        dit(!!tap && tap.focus && sansAnneau(tap), `P7 ${T} un toucher sur le champ : aucun anneau`, JSON.stringify({ ...tap, drapeau: drapeauTap }));
+        // un autre champ touché (sans passer par le clavier) : toujours aucun anneau
+        const pwL = pg.locator(`${FEUILLE} input[type="password"]`);
+        if (W <= 500) await pwL.tap().catch(() => pwL.click()); else await pwL.click();
+        await pg.waitForTimeout(200);
+        const tap2 = await champ(pg, 'input[type="password"]');
+        dit(!!tap2 && tap2.focus && sansAnneau(tap2), `P7 ${T} un autre champ touché : aucun anneau`, JSON.stringify(tap2));
+        await capture(pg, `7-toucher-${W}`);
+        await pg.focus(`${FEUILLE} [data-mdp-code] input`).catch(() => {});
         // P3 l'invite du code
         const v = await champCode(pg);
         dit(!!v && v.vide && normal(v.espacement) && (v.invite == null || normal(v.invite)), `P3 ${T} champ du code vide : l'invite garde l'interlettrage normal`, JSON.stringify(v));

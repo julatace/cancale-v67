@@ -21,9 +21,14 @@ export function poserSaisie(doc = typeof document !== 'undefined' ? document : n
   if (!doc || !doc.documentElement || doc.__vrmSaisie) return;
   doc.__vrmSaisie = true;
   const html = doc.documentElement;
-  const clavier = (oui) => {
-    if (oui === html.hasAttribute('data-vrm-clavier')) return;
-    if (oui) html.setAttribute('data-vrm-clavier', ''); else html.removeAttribute('data-vrm-clavier');
+  // (17 déc., clavier-nav) La VALEUR dit pourquoi le drapeau est là : « nav » = la personne navigue au clavier (Tab, flèches…),
+  // « champ » = un champ de texte a le focus (au doigt ou à la souris) et garde son repère. Les règles qui ne regardent que la
+  // présence (`[data-vrm-clavier]`) ne changent pas ; l'anneau fin d'un CHAMP de feuille ne vient qu'avec « nav »
+  // (accessibilite.css, lot feuille du mot de passe). Banc : scripts/bancs/feuille-mot-de-passe.cjs (P7).
+  const clavier = (v) => {
+    const cur = html.getAttribute('data-vrm-clavier');
+    if (v ? cur === v : cur === null) return;
+    if (v) html.setAttribute('data-vrm-clavier', v); else html.removeAttribute('data-vrm-clavier');
   };
   // `nav` : la personne NAVIGUE au clavier (Tab partout ; flèches, Entrée, Échap… hors d'un champ de texte — dans un champ,
   // ce sont l'écriture, le curseur ou la touche « OK » du clavier de l'iPhone). Écrire dans un champ lui garde son repère, mais
@@ -32,12 +37,12 @@ export function poserSaisie(doc = typeof document !== 'undefined' ? document : n
   const touche = (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const c = champDe(e.target);
-    if (TOUCHES.has(e.key) && (!c || e.key === 'Tab')) { nav = true; clavier(true); }   // naviguer
-    else if (c) clavier(true);                                                           // écrire dans un champ
+    if (TOUCHES.has(e.key) && (!c || e.key === 'Tab')) { nav = true; clavier('nav'); }   // naviguer
+    else if (c) clavier(nav ? 'nav' : 'champ');                                           // écrire dans un champ
   };
-  // Un doigt ou une souris : plus d'anneau — sauf dans le champ où l'on écrit déjà (toucher son texte ne le quitte pas).
-  const pointeur = (e) => { const c = champDe(e.target); if (c && c === doc.activeElement) return; nav = false; clavier(false); };
-  const focus = (e) => { clavier(champDe(e.target) ? true : nav); };
+  // Un doigt ou une souris : plus d'anneau — le champ où l'on écrit déjà garde son repère (« champ »), sans l'anneau du clavier.
+  const pointeur = (e) => { const c = champDe(e.target); nav = false; clavier(c && c === doc.activeElement ? 'champ' : null); };
+  const focus = (e) => { clavier(nav ? 'nav' : (champDe(e.target) ? 'champ' : null)); };
   try {
     doc.addEventListener('keydown', touche, true);
     doc.addEventListener('focusin', focus, true);
