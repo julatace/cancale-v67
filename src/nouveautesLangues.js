@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'montant-a-envoyer': {
+    en: ['The value of what’s left to send', 'To send · 18 · €612: the total of items to ship.'],
+    es: ['El importe de lo que queda por enviar', 'Por enviar · 18 · 612 €: la suma de los artículos.'],
+    it: ['L’importo di ciò che resta da spedire', 'Da spedire · 18 · 612 €: il totale degli articoli.'],
+    de: ['Der Wert dessen, was noch zu versenden ist', 'Zu versenden · 18 · 612 €: Summe der Artikel.'],
+  },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
     es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],
