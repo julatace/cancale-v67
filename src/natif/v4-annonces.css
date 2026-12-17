@@ -331,7 +331,8 @@
   html:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils > :is(.n-tt-ancre, .n-tt-bouton) { flex-shrink: 0 !important; }
   html:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils > .n-tt-recherche { flex: 1 1 200px !important; min-width: 160px !important; }
 }
-@media (min-width: 1024px) and (max-width: 1399px) {
+/* (17 déc., annonces-filtres) à toute largeur d'ordinateur : « Filtrer » allonge la barre, rien ne doit être coupé à 1512. */
+@media (min-width: 1024px) {
   html:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils { flex-wrap: wrap !important; }
 }
 
@@ -351,8 +352,8 @@
 :root:root body .n-af-barre { box-sizing: border-box !important; display: block !important; margin: 0 0 8px !important; padding: 0 22px !important; }
 /* (revue) le tri : SA ligne de 44, à droite, fixe. Les puces posées : à la ligne (wrap), toutes visibles, « × » en dernière. */
 :root:root body .n-af-ligne-tri { display: flex !important; justify-content: flex-end !important; align-items: center !important; height: 44px !important; }
-:root:root body .n-af-actifs { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 0 6px !important; min-width: 0 !important; }
-:root:root body .n-af-actif { appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important; display: flex !important; align-items: center !important; gap: 4px !important; height: 44px !important; margin: 0 !important; padding: 6px 8px 6px 12px !important;
+:root:root body .n-af-actifs { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 0 4px !important; min-width: 0 !important; }
+:root:root body .n-af-actif { appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important; display: flex !important; align-items: center !important; gap: 4px !important; height: 44px !important; margin: 0 !important; padding: 6px 6px 6px 11px !important;
   border: 0 !important; background: none !important; color: var(--n-v3-encre) !important; font: 600 14px/18px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
 :root:root body .n-af-actif::before { content: "" !important; position: absolute !important; inset: 6px 0 !important; border-radius: 16px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; transition: transform .09s ease !important; }
 :root:root body .n-af-actif:active::before { transform: scale(.96) !important; }
@@ -368,7 +369,7 @@
 /* L'ordinateur : « Filtrer » dans la barre d'outils du tableau, sa pastille, les puces posées à côté (sans marge de page). */
 :root:root body .n-af-filtrer-ordi { gap: 6px !important; }
 :root:root body .n-af-filtrer-ordi .n-af-pastille-n { margin-left: 2px !important; }
-:root:root body [data-af-barre-ordi] { margin: 0 0 4px !important; padding: 4px 0 0 !important; }
+:root:root body [data-af-barre-ordi] { margin: 0 0 4px !important; padding: 8px var(--n-marge, 24px) 0 !important; }
 :root:root body .n-af-attente { min-height: 320px !important; }
 }
 

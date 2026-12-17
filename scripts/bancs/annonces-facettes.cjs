@@ -223,7 +223,12 @@ async function principal() {
         const tE = Date.now();
         await toucher(o.pg, tel, '[data-af-effacer]');
         // (machine partagée : 2 000 annonces se re-rendent en plusieurs secondes sous charge) on attend la liste, on dit le temps.
-        await o.pg.waitForFunction(() => !document.querySelector('[data-af-actif]'), null, { timeout: 20000 }).catch(() => {});
+        let parti = await o.pg.waitForFunction(() => !document.querySelector('[data-af-actif]'), null, { timeout: 8000 }).then(() => true).catch(() => false);
+        if (!parti) {   // 2 000 annonces juste rechargées : le premier toucher peut tomber pendant l'arrivée de la liste — on le DIT
+          console.log('     (« Tout effacer » : second toucher, le premier est tombé pendant le chargement)');
+          await toucher(o.pg, tel, '[data-af-effacer]');
+          await o.pg.waitForFunction(() => !document.querySelector('[data-af-actif]'), null, { timeout: 12000 }).catch(() => {});
+        }
         console.log(`     (« Tout effacer » appliqué en ${Date.now() - tE} ms)`);
         await o.pg.waitForTimeout(1200);
         e = await etat(o.pg);
