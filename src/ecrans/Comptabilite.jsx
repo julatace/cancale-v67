@@ -34770,12 +34770,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // dans le contexte d'empilement de <main> et la barre du haut / du bas
           // passent PAR-DESSUS (peu importe le z-index). Le portail l'en sort.
           return createPortal(
-            <div onClick={()=>setShowWrapped(false)} style={{position:"fixed",inset:0,zIndex:5000,background:FOND_ACCENT,display:'flex',alignItems:'center',justifyContent:'center',padding:24}}>
+            <div className="vrm-retro" role="dialog" aria-modal="true" aria-label={tr('retro.nom')} tabIndex={-1} ref={(el)=>{ if(el&&!el.contains(document.activeElement)) el.focus(); }} onKeyDown={(e)=>{ if(e.key==='Escape'){ e.stopPropagation(); setShowWrapped(false); } }} onClick={()=>setShowWrapped(false)} style={{position:"fixed",inset:0,zIndex:5000,background:FOND_ACCENT,display:'flex',alignItems:'center',justifyContent:'center',padding:24,outline:'none'}}>
               <div style={{textAlign:'center',color:'#fff'}}><div style={{fontSize:17,fontWeight:600,marginTop:10}}>Aucune vente finalisée · {w.periodLabel}.</div><div style={{fontSize:13,opacity:0.85,marginTop:6}}>{w.mode==='month'?'Choisis un autre mois en haut.':'Reviens plus tard pour ta rétrospective !'}</div></div>
             </div>, document.body);
         }
         return createPortal(
-        <div style={{position:"fixed",inset:0,zIndex:5000,background:cur.bg,transition:'background .5s ease',display:'flex',flexDirection:'column',overflow:'hidden'}}>
+        // (17 déc., accessibilite-17dec A-10) Une fenêtre annoncée (role=dialog), Échap la ferme, ← → changent de carte ; « Précédent » et
+        // « Suivant » sont deux vrais boutons (avant : deux <div onClick> sans rôle, injoignables au clavier, leur nom ignoré).
+        <div className="vrm-retro" role="dialog" aria-modal="true" aria-label={tr('retro.nom')} tabIndex={-1} ref={(el)=>{ if(el&&!el.contains(document.activeElement)) el.focus(); }}
+          onKeyDown={(e)=>{ if(e.key==='Escape'){ e.stopPropagation(); setShowWrapped(false); } else if(e.key==='ArrowRight'&&!/^(SELECT|INPUT)$/.test(e.target.tagName)){ e.preventDefault(); next(); } else if(e.key==='ArrowLeft'&&!/^(SELECT|INPUT)$/.test(e.target.tagName)){ e.preventDefault(); prev(); } }}
+          style={{position:"fixed",inset:0,zIndex:5000,background:cur.bg,transition:'background .5s ease',display:'flex',flexDirection:'column',overflow:'hidden',outline:'none'}}>
           {/* Barres de progression façon story */}
           <div style={{display:'flex',gap:4,padding:'calc(12px + env(safe-area-inset-top)) 12px 8px'}}>
             {cards.map((c,i)=>(<div key={i} style={{flex:1,height:3,borderRadius:12,background:'rgba(255,255,255,0.3)',overflow:'hidden'}}><div style={{height:'100%',width:i<step?'100%':i===step?'100%':'0%',background:'#fff',transformOrigin:'left',animation:i===step?'wrapBar 0.5s ease both':'none'}}/></div>))}
@@ -34806,10 +34810,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           {/* Contenu de la carte + zones tactiles (gauche = précédent, droite = suivant) */}
           <div style={{flex:1,position:'relative',display:'flex',alignItems:'center',justifyContent:'center',padding:'0 22px'}}>
             <div key={step} style={{width:'100%',maxWidth:460,animation:'wrapPop .45s cubic-bezier(.2,.7,.2,1) both'}}>{cur.body}</div>
-            <div onClick={prev} style={{position:'absolute',left:0,top:0,bottom:0,width:'32%',cursor:'pointer'}} aria-label={tr('pn.precedent')}/>
-            <div onClick={next} style={{position:'absolute',right:0,top:0,bottom:0,width:'68%',cursor:'pointer'}} aria-label={tr('rg2.suivant')}/>
+            <button type="button" className="vrm-retro-zone" onClick={prev} disabled={step===0} style={{position:'absolute',left:0,top:0,bottom:0,width:'32%',cursor:step===0?'default':'pointer',border:0,background:'transparent',padding:0,margin:0}} aria-label={tr('pn.precedent')}/>
+            <button type="button" className="vrm-retro-zone" onClick={next} style={{position:'absolute',right:0,top:0,bottom:0,width:'68%',cursor:'pointer',border:0,background:'transparent',padding:0,margin:0}} aria-label={cur.last?tr('fd.fermer'):tr('rg2.suivant')}/>
           </div>
-          <div style={{textAlign:'center',padding:'0 0 calc(18px + env(safe-area-inset-bottom))',fontSize:12,color:'rgba(255,255,255,0.8)',fontWeight:400}}>{cur.last?'Touche pour fermer':'Touche pour continuer →'}</div>
+          <div style={{textAlign:'center',padding:'0 0 calc(18px + env(safe-area-inset-bottom))',fontSize:12,color:'rgba(255,255,255,0.8)',fontWeight:400}}>{cur.last?tr('retro.toucheFermer'):tr('retro.toucheContinuer')}</div>
         </div>, document.body);
       })()}
 

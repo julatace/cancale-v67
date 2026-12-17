@@ -49,7 +49,7 @@
   --n-v3-split-3: #C4C4CB;
   --n-v3-puits: #FFFFFF;             /* les compteurs d'Achats : des cases-cartes */
   --n-v3-code: #EDEDF0;              /* la plaque du code de retrait */
-  --n-v3-vert: #1E8A52;              /* un écart positif, un bénéfice — SEULEMENT */
+  --n-v3-vert: #17784A;              /* un écart positif, un bénéfice — SEULEMENT. (17 déc., accessibilite-17dec A-11) 4,9:1 sur la page #F2F2F4 (#1E8A52 = 3,9:1 : « +5 % vs nov. » d’Argent) */
 }
 :root[data-theme="dark"] {
   --n-v3-fond: #0B0B0D;
