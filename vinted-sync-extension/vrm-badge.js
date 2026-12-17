@@ -3353,7 +3353,7 @@ function vrmVerifVisible(sel) {
   const R6_VENDU = new Set(['annonce_indisponible', 'article_vendu', 'vendue', 'vendu', 'reservee', 'fermee', 'en_pause']);
   const R6_DEJA = new Set(['conversation_deja_contactee', 'conversation_existante', 'deja', 'deja_contacte', 'contacte_30j', 'conversation', 'confirme_vendeur']);
   const R6_VINTED = new Set(['vinted_robot', 'pause_vinted', 'vinted_frein', 'texte_refuse', 'offre_refusee', 'telephone_a_verifier', 'conversation_refusee', 'vinted_refus']);
-  const R6_ATTENTE = new Set(['quota_extension', 'notification_pas_trouvee', 'fil_non_relu', 'autorisation_expiree', 'onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'tout_arrete', 'session_extension', 'extension_indisponible', 'element_introuvable', 'trop_tard', 'historique_non_verifie']);
+  const R6_ATTENTE = new Set(['quota_extension', 'notification_pas_trouvee', 'fil_non_relu', 'autorisation_expiree', 'onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'tout_arrete', 'session_extension', 'extension_indisponible', 'element_introuvable', 'trop_tard', 'historique_non_verifie', 'vrm_attend']);
   let favFaits6 = {}, fileVue6Actif = false, favFile6 = null;
   const heure6 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(langue6(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   const langue6 = () => { try { return (chrome.i18n && chrome.i18n.getUILanguage && chrome.i18n.getUILanguage()) || 'fr-FR'; } catch (_) { return 'fr-FR'; } };

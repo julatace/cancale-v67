@@ -28804,7 +28804,7 @@ function pctOffreEnvoi(body) {
 }
 // 5.414 : la raison (connue du serveur de la file) d'un geste par l'interface qui s'est arrêté AVANT de partir.
 function raisonFavoriInterface(r) {
-  if (!r) return 'vinted_refus';
+  if (!r) return 'vrm_attend';
   if (r.bailPerdu) return 'autorisation_expiree';   // 5.459.1 (revue 2) : le bail perdu, rien n'est parti
   if (r.sansPage === 'compte') return 'compte_vinted_different';
   if (r.sansPage === 'identite') return 'identite_non_confirmee';
@@ -29122,10 +29122,10 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   //    séquence s'est arrêtée et la CLASSE de la cause (élément absent + son nom de code, statut HTTP, garde, onglet…) —
   //    des noms de code, jamais une valeur ni un texte. Un refus sans statut ni raison n'est PAS « Vinted a refusé » : `garde`.
   let etapeNom='autorisation';
-  const causeDe=(resultat,status,raison,cause)=>cause||(['envoye','ignore'].includes(resultat)?'':frein?'frein':Number(status)>=400&&Number(status)<600?'http_'+Number(status):raison==='vinted_refus'?'garde':'');
+  const causeDe=(resultat,status,raison,cause)=>cause||(['envoye','ignore'].includes(resultat)?'':frein?'frein':Number(status)>=400&&Number(status)<600?'http_'+Number(status):raison==='vinted_refus'||raison==='vrm_attend'?'garde':'');
   // 14 déc. (constat 2) : `finRes` = l'issue du dernier accusé fabriqué (celui qui part au serveur), lue dans le `finally`.
   let finRes='';
-  const rep=(resultat,status=0,raison=resultat==='incertain'?'reponse_inconnue':resultat==='refuse'?'vinted_refus':'',cause='')=>(finRes=resultat,{ok:['envoye','ignore'].includes(resultat),status,json:{resultat,raison:frein&&!['envoye','ignore'].includes(resultat)?frein:raison,etape:etapeNom,...(causeDe(resultat,status,raison,cause)?{cause:causeDe(resultat,status,raison,cause)}:{}),ecrits,...(apresMs>0&&ecrits===0?{apresMs}:{}),...(resultat==='envoye'&&Number.isInteger(variante)?{variante}:{})}});
+  const rep=(resultat,status=0,raison=resultat==='incertain'?'reponse_inconnue':resultat==='refuse'?(Number(status)>=400&&Number(status)<500?'vinted_refus':'vrm_attend'):'',cause='')=>(finRes=resultat,{ok:['envoye','ignore'].includes(resultat),status,json:{resultat,raison:frein&&!['envoye','ignore'].includes(resultat)?frein:raison,etape:etapeNom,...(causeDe(resultat,status,raison,cause)?{cause:causeDe(resultat,status,raison,cause)}:{}),ecrits,...(apresMs>0&&ecrits===0?{apresMs}:{}),...(resultat==='envoye'&&Number.isInteger(variante)?{variante}:{})}});
   if(typeof body?.jeton!=='string'||!/^[0-9a-f-]{36}$/.test(body.jeton))return rep('refuse',400);
   const jeton=body.jeton;
   const session=await authToken();if(!session?.access_token)return rep('refuse',401,'session_extension');
@@ -29198,7 +29198,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   const recu={depuis:Date.now()};
   const arretPlafond=await gardeStricte(uid,acc,{reserve:RESERVE_GESTES,actions:nA,recu,sorte:'favori',manuel,secu:{sorte:'favori',mode:body&&body.auto===true?'auto':'serie'}});
   if(arretPlafond){const at=attenteDeRefus(arretPlafond);if(at>0)apresMs=at;}
-  if(arretPlafond)return rep('refuse',0,['plafond','plafond-bordereaux','plafond-jour','discretion',...SECU_ATTENTES].includes(arretPlafond.code)?'quota_extension':arretPlafond.code==='verification'?'vinted_robot':arretPlafond.code==='vinted-pause'?'pause_vinted':arretPlafond.code==='vinted-autre'?'compte_vinted_different':arretPlafond.code==='vinted-absent'?'compte_vinted_absent':'vinted_refus');
+  if(arretPlafond)return rep('refuse',0,['plafond','plafond-bordereaux','plafond-jour','discretion',...SECU_ATTENTES].includes(arretPlafond.code)?'quota_extension':arretPlafond.code==='verification'?'vinted_robot':arretPlafond.code==='vinted-pause'?'pause_vinted':arretPlafond.code==='vinted-autre'?'compte_vinted_different':arretPlafond.code==='vinted-absent'?'compte_vinted_absent':'vrm_attend');
   const tRes=Number(recu.at)||0;
   // Chaque réponse de Vinted passe par `freinFavoriAuto` : 429/403, captcha ou
   // « activité automatisée » ⇒ la raison dite au serveur (pause 24 h du mode auto).
@@ -29226,7 +29226,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     //  conversation, la comparaison des transactions de la conversation, la recherche dans les messages, l'ancienne
     //  conversation, le prix du dressing. Gardés : son clic + l'autorisation du serveur, les plafonds réservés, la pause
     //  403/429/captcha, une requête à la fois, le compte de l'onglet, la liste blanche `ECRITURES_FAVORI`, le plancher.
-    const garde=async()=>{const g=await gardeStricte(uid,acc,{lecture:true});if(!g)return null;const c=g.code;return rep('refuse',0,c==='vinted-pause'?'pause_vinted':c==='vinted-autre'?'compte_vinted_different':c==='vinted-absent'?'compte_vinted_absent':c==='verification'?'vinted_robot':'vinted_refus','garde');};
+    const garde=async()=>{const g=await gardeStricte(uid,acc,{lecture:true});if(!g)return null;const c=g.code;return rep('refuse',0,c==='vinted-pause'?'pause_vinted':c==='vinted-autre'?'compte_vinted_different':c==='vinted-absent'?'compte_vinted_absent':c==='verification'?'vinted_robot':'vrm_attend','garde');};
     // 5.550 : l'offre faite (2xx) ⇒ toute issue d'après est au pire « à vérifier », jamais « rien n'est parti ».
     let offreFaiteIci=false;
     // 5.564 (revue, défauts 5 et 6) : un refus où RIEN n'est parti hors l'ouverture de la conversation (ni offre ni message :
@@ -34010,9 +34010,11 @@ async function poserAttenteFavori(jeton, e) {
 async function arretAvantMessageFavori(uid, acc) {
   try { if ((await toutArreteDepuis(null)) > 0) return 'tout_arrete'; } catch (_) {}
   try { const s = await secuLire(); if (s && secuArretEffectif(s.evts).arrete) return 'tout_arrete'; } catch (_) {}
-  try { const c = (await lireLocal('vrmCaptcha'))[String(uid)]; if (c && Number(c.depuis) > 0) return 'vinted_robot'; } catch (_) {}
+  // 5.685 (17 déc., Julien : « Vinted n'a rien refusé ») : seul un VRAI captcha dit « vérification de Vinted » ; l'arrêt
+  //    « déconnecté » (un 401 d'une requête de la page) ou une autre attente de VRM se nomme « VRM attend » + le geste.
+  try { const c = (await lireLocal('vrmCaptcha'))[String(uid)]; if (c && Number(c.depuis) > 0) return (c.quoi || 'captcha') === 'captcha' ? 'vinted_robot' : 'vrm_attend'; } catch (_) {}
   const g = await gardeStricte(uid, acc, { lecture: true });
-  if (g) return g.code === 'vinted-pause' ? 'pause_vinted' : g.code === 'vinted-autre' ? 'compte_vinted_different' : g.code === 'vinted-absent' ? 'compte_vinted_absent' : /robot|verification|captcha/.test(String(g.code || '')) ? 'vinted_robot' : 'vinted_refus';
+  if (g) return g.code === 'vinted-pause' ? 'pause_vinted' : g.code === 'vinted-autre' ? 'compte_vinted_different' : g.code === 'vinted-absent' ? 'compte_vinted_absent' : /robot|verification|captcha/.test(String(g.code || '')) ? 'vinted_robot' : 'vrm_attend';
   const pg = await pageVintedPour(acc);
   if (pg && pg.refus) return 'onglet_vinted';
   return '';
@@ -34266,7 +34268,7 @@ async function reprendreMessagesFavoris() {
           // 5.476 : « envoyé » seulement VU dans la conversation ; pas vu ⇒ « à vérifier » (relu plus tard par la page).
           if (r && r.ok && r.json && r.json.code === 0 && r.vu === true) { if (Number.isInteger(e.variante)) await noterVarianteDerniere(e.uid, 'favori', e.variante); n++; await finir('envoye', ''); }
           else if (r && r.ok && r.json && r.json.code === 0) { noterDiag('favori_message_pas_vu'); await finir('incertain', 'reponse_inconnue'); }
-          else await finir('refuse', r && r.pause ? (r.robot ? 'vinted_robot' : 'pause_vinted') : r && r.rienParti ? raisonFavoriInterface(r) : r && r.incertain ? 'reponse_inconnue' : 'vinted_refus');
+          else await finir('refuse', r && r.pause ? (r.robot ? 'vinted_robot' : 'pause_vinted') : r && r.rienParti ? raisonFavoriInterface(r) : r && r.incertain ? 'reponse_inconnue' : r && Number(r.status) >= 400 && Number(r.status) < 500 ? 'vinted_refus' : 'vrm_attend');
         };
         await avecBailFavori(e.uid, jeton, suite);
       } finally { _favorisAttenteIci.delete(jeton); }
@@ -50939,7 +50941,7 @@ ${lettre[1]}`;
   var SAUTS_SUSPECTS = Object.freeze(["fil_non_relu", "historique_non_verifie"]);
   var RAISONS_SAUT = Object.freeze(["acheteur_a_repondu", "favori_trop_ancien", "annonce_indisponible", "article_vendu", "conversation_deja_contactee", "conversation_existante", "offre_sous_plancher", "conversation_refusee"]);
   var MOTS_SAUT = Object.freeze({ favori_trop_ancien: "pas trouvés dans tes notifications", annonce_indisponible: "vendus ou indisponibles", conversation_deja_contactee: "déjà en conversation", offre_sous_plancher: "offre sous le prix mini", conversation_refusee: "conversation refusée par Vinted", acheteur_a_repondu: "l’acheteur a répondu", fil_non_relu: "conversation pas relue chez Vinted", historique_non_verifie: "conversation pas vérifiée", autre: "autres" });
-  var MOTS_REFUS = Object.freeze({ notification_pas_trouvee: "notification en recherche (VRM réessaie seul)", offre_annonce_demande: "ton message annonce l’offre : ajoute une version sans offre", element_introuvable: "conversation pas montrée par Vinted : relance « Envoyer »", identite_non_confirmee: "article ou destinataire pas confirmé", destinataire_different: "autre personne dans la conversation", article_different: "autre article dans la conversation", variable_manquante: "variable du message inconnue pour cet article", historique_non_verifie: "conversation pas vérifiée", fil_non_relu: "conversation pas relue chez Vinted", offre_prix_inconnu: "prix introuvable", texte_interdit: "texte contenant un lien, un e-mail, un téléphone ou un paiement hors Vinted", texte_refuse: "texte refusé par Vinted", vinted_robot: "vérification anti-robot de Vinted", pause_vinted: "Vinted demande de ralentir", vinted_frein: "Vinted demande de ralentir", offre_refusee: "offre refusée par Vinted", autre: "autre refus" });
+  var MOTS_REFUS = Object.freeze({ vrm_attend: "VRM attend : recharge ta page vinted.fr", notification_pas_trouvee: "notification en recherche (VRM réessaie seul)", offre_annonce_demande: "ton message annonce l’offre : ajoute une version sans offre", element_introuvable: "conversation pas montrée par Vinted : relance « Envoyer »", identite_non_confirmee: "article ou destinataire pas confirmé", destinataire_different: "autre personne dans la conversation", article_different: "autre article dans la conversation", variable_manquante: "variable du message inconnue pour cet article", historique_non_verifie: "conversation pas vérifiée", fil_non_relu: "conversation pas relue chez Vinted", offre_prix_inconnu: "prix introuvable", texte_interdit: "texte contenant un lien, un e-mail, un téléphone ou un paiement hors Vinted", texte_refuse: "texte refusé par Vinted", vinted_robot: "vérification anti-robot de Vinted", pause_vinted: "Vinted demande de ralentir", vinted_frein: "Vinted demande de ralentir", offre_refusee: "offre refusée par Vinted", autre: "autre refus" });
   function phraseBilanFavoris(b, mot) {
     if (!b) return "";
     const m = (c, f) => typeof mot === "function" && mot(c, f) || (f === "saut" ? MOTS_SAUT : MOTS_REFUS)[c] || c;

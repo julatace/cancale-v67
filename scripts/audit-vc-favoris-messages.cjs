@@ -136,7 +136,7 @@ function datePage(etat) {
 function chrome2(bus, opts = {}) {
   const INJ = fs.readFileSync(F.inject, 'utf8'), REL = fs.readFileSync(F.relais, 'utf8');
   const posts = [], appels = [], attentesPage = [];
-  const etat = Object.assign({ cloche: [], bloque: {}, deja: {}, nego: {}, bornes: { min: 20000, max: 24000 }, statutMessage: () => 201, statutChannel: () => 200, captcha: false }, opts);
+  const etat = Object.assign({ cloche: [], bloque: {}, deja: {}, nego: {}, envoyes: {}, bornes: { min: 20000, max: 24000 }, statutMessage: () => 201, statutChannel: (c, u, h) => 200, captcha: false }, opts);
   const etape = (m, u, b) => {
     if (/\/notification-feed\/v2/.test(u)) return 'cloche';
     if (/\/chat\/channel\/$/.test(u)) return 'channel';
@@ -154,7 +154,7 @@ function chrome2(bus, opts = {}) {
     if (e === 'cloche') { const off = Number(new URL(u).searchParams.get('offset')) || 0; return { status: 200, body: { data: etat.cloche.slice(off, off + 60), meta: { count: etat.cloche.length } } }; }
     // 5.621 : un refus d'apiv2 a la forme `{ errors: [{ code, title, detail }] }` (valeurs inventées) ; `pseudoCanal` = le nom que
     //   Vestiaire donne à la personne dans la conversation (`data.buyer.username`, même identifiant).
-    if (e === 'channel') { const c = JSON.parse(b || '{}'); const s = etat.statutChannel(c); if (s !== 200) return { status: s, body: s === 400 ? { errors: [{ code: 'bad_request', title: 'Bad Request', detail: 'refus inventé' }] } : {} }; const id = `${c.buyerId}-${c.productId}`; return { status: 200, body: { data: { id, type: 'chat_channel', buyer: { id: c.buyerId, username: (etat.pseudoCanal || {})[c.buyerId] || PSEUDO, globalBlock: !!etat.bloque[c.buyerId], channelBlock: false }, seller: { id: c.sellerId, globalBlock: false, channelBlock: false }, activity: {} } } }; }
+    if (e === 'channel') { const c = JSON.parse(b || '{}'); const s = etat.statutChannel(c, u, etat.dernierH || {}); if (s !== 200) return { status: s, body: s === 400 ? { errors: [{ code: 'bad_request', title: 'Bad Request', detail: 'refus inventé' }] } : {} }; const bId = String(c.buyerId != null ? c.buyerId : (c.buyer && c.buyer.id)), pId = String(c.productId != null ? c.productId : (c.product && c.product.id)), sId = String(c.sellerId != null ? c.sellerId : (c.seller && c.seller.id)); c.buyerId = bId; c.sellerId = sId; const id = `${bId}-${pId}`; return { status: 200, body: { data: { id, type: 'chat_channel', buyer: { id: bId, username: (etat.pseudoCanal || {})[c.buyerId] || PSEUDO, globalBlock: !!etat.bloque[c.buyerId], channelBlock: false }, seller: { id: c.sellerId, globalBlock: false, channelBlock: false }, activity: {} } } }; }
     if (e === 'token' && etat.statutToken && etat.statutToken !== 200) return { status: etat.statutToken, body: { errors: [{ code: 'bad_request', title: 'Bad Request' }] } };
     // 5.562 : la forme MESURÉE le 3 nov. (un objet), plus le texte nu que servait l'audit de la 5.459 (qui cachait le défaut).
     if (e === 'token') return { status: 200, body: { data: { userToken: etat.jetonTexte ? JETON : { token: JETON, provider: 'stream', expirationDate: '2026-12-31T23:59:59Z' } } } };
@@ -162,9 +162,9 @@ function chrome2(bus, opts = {}) {
     // 5.621 : la forme d'un refus de Stream (`{ code, message, StatusCode }`, code 4 = entrée refusée) ; `connsMortes` = des
     //   connexions que Stream ne connaît plus (la page ne l'a pas su) ; `watch400` = Stream refuse toujours.
     if (e === 'watch') { const cn = new URL(u).searchParams.get('connection_id') || ''; if (etat.watch400 || (etat.connsMortes || []).includes(cn)) return { status: 400, body: { code: 4, message: `QueryChannel failed with error: "connection_id ${cn} is not valid"`, StatusCode: 400, duration: '0.21ms' } }; return { status: 201, body: { channel: { id: conv, cid: 'messaging:' + conv }, messages: [], read: [] } }; }
-    if (e === 'messages') return { status: 201, body: { channel: { id: conv }, messages: etat.deja[conv] ? [{ id: 'm1', text: 'Bonjour', type: 'regular', user: { id: MOI } }] : [{ id: 'm0', text: 'Hello', type: 'regular', user: { id: conv.split('-')[0] } }] } };
+    if (e === 'messages') return { status: 201, body: { channel: { id: conv }, messages: (etat.deja[conv] ? [{ id: 'm1', text: 'Bonjour', type: 'regular', user: { id: MOI } }] : [{ id: 'm0', text: 'Hello', type: 'regular', user: { id: conv.split('-')[0] } }]).concat(etat.perdus ? [] : (etat.envoyes[conv] || [])) } };
     if (e === 'read') return { status: 201, body: { event: { type: 'message.read' } } };
-    if (e === 'message') { const s = etat.statutMessage(conv); const t = JSON.parse(b || '{}'); return s >= 200 && s < 300 ? { status: s, body: { message: { id: 'mm' + appels.length, text: t.message && t.message.text, type: 'regular', user: { id: MOI } } } } : { status: s, body: { message: 'non' } }; }
+    if (e === 'message') { const s = etat.statutMessage(conv); const t = JSON.parse(b || '{}'); if (!(s >= 200 && s < 300)) return { status: s, body: { message: 'non' } }; const mm = { id: 'mm' + appels.length, text: t.message && t.message.text, type: 'regular', user: { id: MOI } }; (etat.envoyes[conv] = etat.envoyes[conv] || []).push(mm); return { status: s, body: { message: mm } }; }
     const p = (/products\/(\d+)\//.exec(u) || [])[1] || '';
     if (e === 'conditions') return { status: 200, body: { data: { type: 'negotiation-initial-conditions', minOffer: { cents: etat.bornes.min, currency: 'EUR' }, maxOffer: { cents: etat.bornes.max, currency: 'EUR' } } } };
     if (e === 'active') return etat.nego[p] ? { status: 200, body: { data: { id: '9001', type: 'negotiation' } } } : { status: 404, body: { message: 'Not found' } };
@@ -189,6 +189,7 @@ function chrome2(bus, opts = {}) {
   Object.assign(winP, { WebSocket: FauxWS, postMessage: diffuser, addEventListener: (t, f) => { if (t === 'message') ecoutesPage.push(f); },
     fetch: async (u, init) => {
       const m = String((init && init.method) || 'GET').toUpperCase(), b = init && typeof init.body === 'string' ? init.body : null;
+      etat.dernierH = copie((init && init.headers) || {});
       const r = routeur(m, String(u), b);
       appels.push({ e: etape(m, String(u), b), u: String(u), m, h: copie((init && init.headers) || {}), b, cred: init && init.credentials, t: Date.now() });
       const texte = r.body == null ? '' : JSON.stringify(r.body);
@@ -198,7 +199,8 @@ function chrome2(bus, opts = {}) {
   winP.top = winP; winP.self = winP;
   // Les attentes de la PAGE (≥ 1 s) sont notées puis tenues en 1 ms : l'audit juge leur durée sans l'attendre.
   const stP = (f, ms) => { if (Number(ms) >= 1000) { attentesPage.push({ ms: Number(ms), apres: appels.length ? appels[appels.length - 1].e : '' }); return setTimeout(f, 1); } return setTimeout(f, ms); };
-  const ctxP = { window: winP, document: { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, getElementById: () => null, readyState: 'complete',
+  const stockPage = {};
+  const ctxP = { localStorage: { getItem: (k) => (k in stockPage ? stockPage[k] : null), setItem: (k, v) => { stockPage[k] = String(v); }, removeItem: (k) => { delete stockPage[k]; } }, URLSearchParams, window: winP, document: { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, getElementById: () => null, readyState: 'complete',
       querySelectorAll: () => (etat.captcha ? [{ getBoundingClientRect: () => ({ width: 300, height: 300 }) }] : []) },
     location: { origin: ORIGINE, hostname: 'fr.vestiairecollective.com', pathname: '/chat/', href: ORIGINE + '/chat/', search: '' }, history: { pushState() {}, replaceState() {} },
     URL, console: { log() {}, warn() {}, error() {} }, setTimeout: stP, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date: datePage(etat), Math, Map, Set, Promise, encodeURIComponent, btoa: (x) => Buffer.from(x, 'latin1').toString('base64'), Uint8Array, ArrayBuffer, String, Number };
@@ -219,7 +221,9 @@ function chrome2(bus, opts = {}) {
   // La PAGE elle-même fait une requête (en-têtes de la page, Stream de la page).
   const page = async (m, u, h) => { await winP.fetch(u, { method: m, headers: h || {} }); await attendre(25); };
   const ws = async (u) => { const w = new winP.WebSocket(u); await attendre(30); return w; };
-  return { page, ws, wsCrees, posts, appels, ordre, etat, attentesPage };
+  // 5.685 : la PAGE ouvre elle-même une conversation (son clic sur un j'aime de la cloche) : corps, adresse et en-têtes à ELLE.
+  const pageOuvre = async (u, h, corps) => { await winP.fetch(u, { method: 'POST', headers: h || {}, body: JSON.stringify(corps) }); await attendre(40); };
+  return { page, ws, wsCrees, posts, appels, ordre, etat, attentesPage, pageOuvre, stockPage };
 }
 
 function systeme(opts) {
@@ -290,12 +294,12 @@ async function principal() {
   const r4 = await S.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`, `${P2}-${ART}`], confirme: true });
   const e4 = await finEnvoi(S);
   const s1 = sequence(S, `${P1}-${ART}`);
-  dit(r4 && r4.ok === true && JSON.stringify(s1) === JSON.stringify(['channel', 'token', 'watch', 'messages', 'read', 'message']), 'V4 · ordre exact : channel → token → query(watch) → query(messages) → read → message', JSON.stringify({ r4, s1 }));
+  dit(r4 && r4.ok === true && JSON.stringify(s1) === JSON.stringify(['channel', 'token', 'watch', 'messages', 'read', 'message', 'messages']), 'V4 · ordre exact : channel → token → query(watch) → query(messages) → read → message → fil RELU (5.685)', JSON.stringify({ r4, s1 }));
   const ap = S.ch.appels;
   const ch1 = ap.find((a) => a.e === 'channel');
   dit(ch1 && JSON.stringify(JSON.parse(ch1.b)) === JSON.stringify({ buyerId: P1, sellerId: MOI, productId: ART }) && ch1.h['x-vc-auth'] === SECRET && ch1.cred === 'include', 'V4 · POST /chat/channel/ {buyerId, sellerId, productId} avec les en-têtes et cookies de la page', JSON.stringify(ch1 && ch1.b));
   const st = ap.filter((a) => /stream-chat/.test(a.u) && a.e !== 'autre');
-  dit(st.length === 8 && st.every((a) => a.h.authorization === JETON && a.h['stream-auth-type'] === 'jwt' && a.h['x-stream-client'] === CLIENT && new URL(a.u).searchParams.get('user_id') === MOI && new URL(a.u).searchParams.get('connection_id') === CONN && new URL(a.u).searchParams.get('api_key') === CLE && a.cred === 'omit'), 'V4 · Stream : le jeton de /chat/user/token, la clé, la connexion et le client lus sur la page, user_id = le vendeur', JSON.stringify(st.map((a) => [a.e, a.h.authorization === JETON, a.u.slice(0, 120)])));
+  dit(st.length === 10 && st.every((a) => a.h.authorization === JETON && a.h['stream-auth-type'] === 'jwt' && a.h['x-stream-client'] === CLIENT && new URL(a.u).searchParams.get('user_id') === MOI && new URL(a.u).searchParams.get('connection_id') === CONN && new URL(a.u).searchParams.get('api_key') === CLE && a.cred === 'omit'), 'V4 · Stream : le jeton de /chat/user/token, la clé, la connexion et le client lus sur la page, user_id = le vendeur', JSON.stringify(st.map((a) => [a.e, a.h.authorization === JETON, a.u.slice(0, 120)])));
   const w = ap.find((a) => a.e === 'watch'), m = ap.find((a) => a.e === 'messages'), msg = ap.find((a) => a.e === 'message');
   dit(w && JSON.stringify(JSON.parse(w.b)) === '{"data":{},"state":true,"watch":true,"presence":false}' && m && JSON.stringify(JSON.parse(m.b)) === '{"data":{},"state":true,"messages":{"limit":25,"id_lt":null}}' && msg && Object.keys(JSON.parse(msg.b)).join() === 'message' && Object.keys(JSON.parse(msg.b).message).join() === 'text', 'V4 · les corps mesurés : query(watch), query(messages), message {"message":{"text"}}', JSON.stringify([w && w.b, m && m.b, msg && msg.b]));
   const texte = msg && JSON.parse(msg.b).message.text;
@@ -492,6 +496,8 @@ async function principal() {
     };
     const envoyer = async (X, ps) => { const r = await X.panneau('vcFavEnvoyer', { cles: ps.map((p) => `${p}-${ART}`), confirme: true }); const f = await finEnvoi(X); return { r, f }; };
     const nb = (X, e) => X.ch.appels.filter((a) => a.e === e).length;
+    // 5.685 : la page a déjà ouvert UNE conversation elle-même (la recette apprise) — les refus ci-dessous sont ceux d'UNE personne.
+    const apprendre = (X) => X.ch.pageOuvre(`${API}/chat/channel/`, { 'x-vc-auth': SECRET }, { buyerId: '39999999', sellerId: MOI, productId: ART });
     const jamaisNu = (f) => !/Rien n’est parti \(refus 400\)\.?$/.test(String(f && f.raison || '')) && !Object.values((f && f.lignes) || {}).some((l) => /^Rien n’est parti \(refus 400\)\.?$/.test(String(l.raison || '')));
     // a. le cas de Julien : la connexion de la PAGE est morte chez Stream (son WebSocket ne s'est pas fermé) ⇒ 400 au watch ;
     //    VRM ouvre SA connexion avec le jeton de Vestiaire, relit le fil UNE fois, et le message part.
@@ -511,15 +517,15 @@ async function principal() {
     dit(/messagerie de Vestiaire a refusé/.test(rb.f.raison) && /\(400\)/.test(rb.f.raison) && /recharge la page/.test(rb.f.raison) && /rien n’est parti/.test(rb.f.raison) && jamaisNu(rb.f), 'V12 · le refus dit son ÉTAPE (la messagerie), son code et le geste, en français simple', rb.f && rb.f.raison);
     // c. Vestiaire refuse d'ouvrir la conversation avec UNE personne (400) : elle est sautée (dit), la suivante reçoit le message.
     const C = systeme({ statutChannel: (c) => (c.buyerId === P1 ? 400 : 200) }); await C.ch.ws(URL_WS);
-    await pret3(C, [P1, P2]);
+    await pret3(C, [P1, P2]); await apprendre(C);
     const rc = await envoyer(C, [P1, P2]);
     const lc = (rc.f && rc.f.lignes) || {};
     dit(rc.f && rc.f.fin === 'fini' && rc.f.faits === 1 && rc.f.sautes === 1 && nb(C, 'message') === 1 && C.ch.appels.some((a) => a.e === 'message' && a.u.includes(`${P2}-${ART}`)), 'V12 · conversation refusée pour UNE personne (400) : elle est sautée, la suivante reçoit le message', JSON.stringify(rc.f));
     dit(lc[`${P1}-${ART}`] && lc[`${P1}-${ART}`].etat === 'arret' && /refusé d’ouvrir la conversation/.test(lc[`${P1}-${ART}`].raison) && /\(400\)/.test(lc[`${P1}-${ART}`].raison) && !(C.fond.store.vrmVcFavFaits || {})[`${P1}-${ART}`] && jamaisNu(rc.f), 'V12 · sa rangée dit pourquoi (« refusé d’ouvrir la conversation (400) ») ; rien n’est noté envoyé', JSON.stringify(lc[`${P1}-${ART}`]));
     dit(!nb(C, 'token') || C.ch.appels.findIndex((a) => a.e === 'token') > C.ch.appels.findIndex((a) => a.e === 'channel' && a.b.includes(P2)), 'V12 · refusée : ni jeton, ni fil, ni message pour cette personne');
     // d. deux refus de suite : ce n'est plus la personne, la série s'arrête (le reste n'est pas contacté).
-    const D = systeme({ statutChannel: () => 400 }); await D.ch.ws(URL_WS);
-    await pret3(D, [P1, P2, P3]);
+    const D = systeme({ statutChannel: (c) => (c.buyerId === '39999999' ? 200 : 400) }); await D.ch.ws(URL_WS);
+    await pret3(D, [P1, P2, P3]); await apprendre(D);
     const rd = await envoyer(D, [P1, P2, P3]);
     dit(rd.f && rd.f.fin === 'arret' && nb(D, 'channel') === 2 && nb(D, 'message') === 0 && /deux conversations de suite/.test(rd.f.raison) && /recharge la page/i.test(rd.f.raison), 'V12 · deux conversations refusées de suite : la série s’arrête, la troisième n’est pas ouverte, le geste est dit', JSON.stringify(rd.f));
     // e. la clé de la messagerie refusée (400 au token) : dit, rien ne part.
@@ -562,7 +568,7 @@ async function principal() {
     const tout = JSON.stringify([dB, dC]);
     dit(![MOI, P1, P2, P3, ART, PSEUDO, JETON, CLE, 'conn-'].some((x) => tout.includes(x)), 'V12 · Santé : aucun identifiant (compte, personne, article), aucun pseudo, aucun jeton ni connexion', tout);
     const lcB = (B.fond.store.vrmVcFavFile && B.fond.store.vrmVcFavFile.suivi) || {};
-    dit(lcB.geste === 'recharger' && Object.values(lcB.lignes || {}).some((l) => l.court === 'refus'), 'V12 · la série arrêtée porte son geste (« recharger ») ; la rangée refusée dit « refus » en court', JSON.stringify({ g: lcB.geste, l: lcB.lignes }));
+    dit(lcB.geste === 'recharger' && Object.values(lcB.lignes || {}).some((l) => l.court === 'messagerie'), 'V12 · la série arrêtée porte son geste (« recharger ») ; la rangée refusée dit son étape en court (« messagerie », 5.685) — refus » en court', JSON.stringify({ g: lcB.geste, l: lcB.lignes }));
   }
   // ── V13 (5.621, Julien : « Un acheteur » sur chaque rangée, deux rangées du même article sans dire qui) : le pseudo vient de SA
   //    page — la cloche lue AU PASSAGE (pas seulement « Relire »), la conversation que Vestiaire ouvre ; il reste dans CE navigateur.
