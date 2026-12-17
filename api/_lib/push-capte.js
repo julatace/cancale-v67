@@ -39,6 +39,10 @@ import { decisionNotif, capteActif, CAPTE_TYPES } from './notif-textes.js';
 import { venteHorsPlanServeur } from './plan-vendeur.js';
 import { lbcAnnulee } from './ventes-regle.js';
 import { vcVenteAnnulee } from './vestiaire-regle.js';
+// (17 déc., constat D3) « pas une vente » = LA règle de l'app (`venteVivante`, <preuve-vente-regle>), recopiée par script
+// (api/_lib/statuts-regle.js) : refusée, paiement en échec, `transaction_user_status: 'failed'` ne sonnent jamais « vendu ».
+import { venteVivante } from './statuts-regle.js';
+import { statutFr } from '../../src/statutVinted.js';   // l'état lu dans n'importe quelle langue (la capture d'avant 5.611 ne l'a pas traduit)
 import { texteOffreSimple, texteMessageSimple, texteVenteSimple } from './notif-simple.js';   // (3 déc.) « comme Vinted, des choses simples »
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -118,7 +122,6 @@ async function lire(chemin) {
   } catch (_) { return null; }
 }
 const idx = (alias, chemin, n) => Array.from({ length: n }, (_, i) => `${alias}${i}:${chemin}->${i}`).join(',');
-const PAS_UNE_VENTE = /annul|rembours|cancel|refund|[ée]chou|suspend|retour/i;
 const prixDe = (v) => { const a = v && typeof v === 'object' ? (v.amount != null ? v.amount : v.valeur) : v; const n = Number(String(a == null ? '' : a).replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
 const tailleDe = (o) => propre(o && (o.size_title || o.size || o.taille), 12);
 const cleLbc = (c) => str(c).replace(/^lbc-account:/i, '');
@@ -146,7 +149,7 @@ async function relireCapteVinted(e, une) {
       const r0 = rows[0] || {};
       const o = Object.keys(r0).map((k) => r0[k]).find((x) => x && typeof x === 'object' && str(x.transaction_id) === e.tx);
       if (!o) return { rien: 'pas-dans-ses-ventes' };
-      if (PAS_UNE_VENTE.test(str(o.status))) return { rien: 'pas-une-vente' };
+      if (!venteVivante(Object.assign({}, o, { status: statutFr(str(o.status)) }))) return { rien: 'pas-une-vente' };
       return { d: { titre: propre(o.title, 70), taille: tailleDe(o), prix: prixDe(o.price) } };
     }
     if (e.s === 'offre') {

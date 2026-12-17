@@ -40,6 +40,8 @@ const MUTATIONS = {
   groupe: ['if (neufs.length === 1) {', 'if (true) {'],
   // (5.435) l'offre Leboncoin crue sans « de l'autre personne »
   lbcoffre: ["if (!o || o.deMoi !== false) return { rien: 'offre-pas-recue' };", "if (!o) return { rien: 'offre-pas-recue' };"],
+  // (17 déc., D3) l'ancienne règle du serveur, plus faible, remise à la place de la règle partagée
+  vivante: ["if (!venteVivante(Object.assign({}, o, { status: statutFr(str(o.status)) }))) return { rien: 'pas-une-vente' };", "if (/annul|rembours|cancel|refund|[ée]chou|suspend|retour/i.test(str(o.status))) return { rien: 'pas-une-vente' };"],
   lbccompte: ["if (!r || str(r.conv) !== e.conv || cleLbc(r.compte) !== cleLbc(e.c)) return { rien: 'conversation' };", "if (!r) return { rien: 'conversation' };"],
 };
 if (args.includes('--prouve')) {
@@ -153,6 +155,11 @@ function prepare({ prefs = null } = {}) {
     { transaction_id: Number(TX), title: 'Adidas Samba', size_title: '40', price: { amount: '45.0', currency_code: 'EUR' }, status: 'Envoie le colis avant le 25 nov.' },
     { transaction_id: Number(TX2), title: 'Nike Air Max 90', price: { amount: '60.0' }, status: 'Envoie le colis avant le 25 nov.' },
     { transaction_id: Number(TX_ANN), title: 'Asics Gel', price: { amount: '30.0' }, status: 'Commande annulée' },
+    // (17 déc., constat D3) des ventes REVENUES que l'ancienne règle du serveur laissait sonner « vendu ».
+    { transaction_id: 91000000021, title: 'Vans Old Skool', price: { amount: '25.0' }, status: 'Transaction refusée' },
+    { transaction_id: 91000000022, title: 'Puma Suede', price: { amount: '28.0' }, status: 'Échec du paiement' },
+    { transaction_id: 91000000023, title: 'Reebok Club C', price: { amount: '33.0' }, status: 'Envoie le colis avant le 25 nov.', transaction_user_status: 'failed' },
+    { transaction_id: 91000000024, title: 'New Balance 550', price: { amount: '70.0' }, status: 'Rückerstattung abgeschlossen' },
   ] } });
   base.set(kk(J, 'harvest_222_orders_sold'), { type: 'orders_sold', payload: { my_orders: [{ transaction_id: 91000000099, title: 'Vente d’un autre', price: { amount: '10' } }] } });
   const offre = (oid, prix, user) => ({ entity_type: 'offer_request_message', created_at_ts: '2026-11-21T10:00:00+01:00', entity: { offer_request_id: oid, transaction_id: 5001, user_id: user, status: 10, status_title: 'En attente', current: true, price: { amount: String(prix) } } });
@@ -307,6 +314,16 @@ const vente = (id = TX, c = '111') => ({ s: 'vente', p: 'vinted', c, id });
   r = await appeler({ action: 'capte', evenements: [{ s: 'offre', p: 'leboncoin', c: '77', id: 'conv-lbc-1:m4' }] });
   dit(pushes.length === 1 && pushes[0].title === 'Nouvelle offre' && !/€/.test(pushes[0].title), 'S12d montant pas lu ⇒ « Nouvelle offre » sans montant (jamais un montant supposé)', JSON.stringify(pushes.map((x) => x.title)));
   dit(/conv=conv-lbc-1/.test(JSON.stringify(premiere)), 'S12e le toucher ouvre SA conversation Leboncoin', JSON.stringify(premiere));
+
+  console.log('\nS13. Une vente revenue ne sonne jamais « vendu » (17 déc., constat D3 : la règle partagée `venteVivante`)');
+  for (const [tx, quoi] of [['91000000021', 'refusée'], ['91000000022', 'paiement en échec'], ['91000000023', '`transaction_user_status: failed` (statut anodin)'], ['91000000024', 'remboursée, statut en allemand']]) {
+    prepare();
+    r = await appeler({ action: 'capte', evenements: [vente(tx)] });
+    dit(r.code === 200 && pushes.length === 0 && !cles().includes('sale-tx' + tx), `S13 vente ${quoi} ⇒ rien, rien réservé`, JSON.stringify([r.code, r.corps, pushes.map((x) => x.title)]));
+  }
+  prepare();
+  r = await appeler({ action: 'capte', evenements: [vente()] });
+  dit(pushes.length === 1, 'S13 témoin : la vente vivante sonne toujours');
 
   console.log(`\n${ko ? '❌' : '✅'} audit-push-capte : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
