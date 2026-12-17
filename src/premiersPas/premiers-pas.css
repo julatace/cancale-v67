@@ -41,7 +41,8 @@
 @layer vrm-v3 {
   /* L'écart au bloc d'avant = celui de la page entre deux blocs (les indicateurs → la liste : 34 px au téléphone, où les marges se
      fondent ; 34 + 30 = 64 px dans la grille de l'ordinateur, où elles s'ajoutent). Banc premiers-pas S9, aux deux largeurs. */
-  :root:root body .vrm-main .n-v4-journee > .n-v4-pp { grid-column: 1 / -1; margin-top: 34px; }
+  /* (revue 4 de #2158) l'écart d'Aujourd'hui entre deux blocs (`.n-v4-rep`, src/natif/v4.css : 30 px), pas un de plus. */
+  :root:root body .vrm-main .n-v4-journee > .n-v4-pp { grid-column: 1 / -1; margin-top: 30px; }
   @media (min-width: 1024px) { :root:root body .vrm-main .n-v4-journee > .n-v4-pp { margin-top: 64px; } }
   :root:root body .vrm-main:not([data-espace="autres"]) .n-v4-journee > .n-v4-pp > .n-groupe { margin: 0 !important; }
   /* (17 déc., revue de #2158) Sans compte, la carte vient dans `haut`, directement dans la grille : la même gouttière que le reste de

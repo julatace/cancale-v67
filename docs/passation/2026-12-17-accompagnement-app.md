@@ -165,6 +165,10 @@ fusionné : les gestes pointent sur les écrans existants (Colis, Paramètres �
   « Je vérifie… ». Bancs premiers-pas D7, accompagnement C5b ; ux-reglages B10 lit l'étape du robot.
 - Prix / bordereau « en attente » (aucun article, aucune vente) mènent quand même à leur écran (banc premiers-pas D9).
 - Carte et écran capturés dans la MÊME session (banc accompagnement C-carte puis toucher, C-ecran ; C4 : même « N sur M »).
+- Carte d'Aujourd'hui : 30 px au-dessus d'elle, l'écart de la page entre deux blocs (`.n-v4-rep`) — banc premiers-pas S9.
+- Reste rouge : premiers-pas S7 (CLS 0,023 une fois, quand l'extension arrive PENDANT que l'écran est ouvert : l'étape suivante,
+  Vinted, est dans le groupe « Relier tes sites », la rangée de l'extension revient cochée dans « Étapes »). Prix de « l'étape dite
+  une fois ». Pour l'annuler : faire suivre au robot l'ordre de l'écran (e-mails avant Vinted) — pas fait, moins naturel.
 - abonnement-propre : les rouges restants (aperçu « extrait net », « aucune action ») sont aussi rouges sur origin/main.
 
 ## Gestes de Julien
