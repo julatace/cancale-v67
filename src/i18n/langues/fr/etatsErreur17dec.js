@@ -11,4 +11,5 @@ export default {
   "ee.panne.quotaVendeur": "VRM est indisponible pour l’instant. Rien à faire de ton côté.",
   "ee.liste.pasLue": "Liste pas lue pour l’instant (voir plus haut).",
   "ee.delai.pasLu": "Délai de paiement : — · pas lu",
+  "v4g.raison.base": "pas lu : la base ne répond pas",
 };

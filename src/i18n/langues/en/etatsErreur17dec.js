@@ -11,4 +11,5 @@ export default {
   "ee.panne.quotaVendeur": "VRM is unavailable for now. Nothing to do on your side.",
   "ee.liste.pasLue": "List not read for now (see above).",
   "ee.delai.pasLu": "Payment delay: — · not read",
+  "v4g.raison.base": "not read: the database isn’t answering",
 };

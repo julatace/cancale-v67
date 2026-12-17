@@ -11,4 +11,5 @@ export default {
   "ee.panne.quotaVendeur": "VRM ist vorerst nicht verfügbar. Du musst nichts tun.",
   "ee.liste.pasLue": "Liste vorerst nicht gelesen (siehe oben).",
   "ee.delai.pasLu": "Auszahlungsdauer: — · nicht gelesen",
+  "v4g.raison.base": "nicht gelesen: die Datenbank antwortet nicht",
 };
