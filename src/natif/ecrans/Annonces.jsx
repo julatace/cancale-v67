@@ -66,6 +66,9 @@ import { Lab, BoutonBlanc } from '../v4.jsx';   // (24 nov., visuel-annonces) le
 import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (24 nov.) le rond du compte, le même que sur ses tuiles   // (24 nov., lot visuel-annonces) la grille d'inventaire virtualisée
 
 const PAR_PAGE = 60;
+// (17 déc., plus-vivant) Le pas d'une rangée de la liste du téléphone : la photo de 64 (`--n-v3-photo-liste`) + 12 px dessus et
+// dessous. La MÊME hauteur est posée en CSS (src/natif/v3.css, bloc plus-vivant) : les deux changent ensemble.
+const LIGNE_ANNONCE = 88;
 // Les segments (audit d'utilité du 19 nov.) : En ligne · À publier · Dorment.
 const ETATS = ['enligne', 'apublier', 'dorment'];
 // (21 nov.) « Bloqués » : le segment n'apparaît que s'il y a la dernière trace d'un compte bloqué (jamais un segment vide).
@@ -679,7 +682,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     ? <div className="n-v4a-grille" data-eg-liste="" data-eg-groupes="1" data-ad-liste="grille" data-inv-arrivee={enArrivee ? '1' : undefined}><section className="n-ad-section" data-eg-groupe="tous" data-eg-groupe-n={String(listeVue.length)}>
         <GrilleInventaire items={listeVue} cle={(a) => a.cle} rendu={(a, i, rv) => carte(a, compteParCle.get(a.cle) || 'tous', rv, null)} corps={96} revele={enArrivee} attrs={{ 'data-ad-grille': 'tous' }}/></section></div>
     : <div className="n-v4a-liste" data-eg-liste="" data-eg-groupes="1" data-ad-liste="liste" data-inv-arrivee={enArrivee ? '1' : undefined}><section className="n-ad-section" data-eg-groupe="tous" data-eg-groupe-n={String(listeVue.length)}>
-        <GrilleInventaire items={listeVue} ligne={76} gap={0} cle={(a) => a.cle} rendu={(a, i, rv) => rangeeTel(a, compteParCle.get(a.cle) || 'tous', rv, null, true)} revele={enArrivee} className="n-ar-liste" attrs={{ 'data-ad-forme': formeRangee, 'data-ad-liste-compte': 'tous' }}/></section></div>;
+        <GrilleInventaire items={listeVue} ligne={LIGNE_ANNONCE} gap={0} cle={(a) => a.cle} rendu={(a, i, rv) => rangeeTel(a, compteParCle.get(a.cle) || 'tous', rv, null, true)} revele={enArrivee} className="n-ar-liste" attrs={{ 'data-ad-forme': formeRangee, 'data-ad-liste-compte': 'tous' }}/></section></div>;
   const pageV4 = (
     <Page titre={tr('egalite.titre')} plein={plein} attrs={{ 'data-eg-ecran': '', 'data-ad-v4': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste' }}
       recherche={<div className="n-eg-recherche"><ChampRecherche valeur={recherche} onChange={onRecherche} placeholder={tr('v4a.chercher')} libelle={tr('egalite.chercherNom')} micro={false} attrs={{ 'data-ad-v4-champ': '' }}/></div>}>
@@ -696,7 +699,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
               d'un état vide, « Récentes » triait du vide. */}
           {articles === undefined || (Array.isArray(articles) && liste.length && listeVue.length) ? <div className="n-v4a-col"><Lab attrs={{ 'data-ad-v4-tri': tri }}>{tr('v4a.tri.' + tri)}</Lab></div> : null}
           {articles === undefined ? <div className="n-v4a-liste" data-ad-attente="" aria-busy="true" aria-label={tr('inv.chargement')}>
-              <GrilleInventaire items={undefined} attente={8} ligne={76} gap={0} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></div>
+              <GrilleInventaire items={undefined} attente={8} ligne={LIGNE_ANNONCE} gap={0} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></div>
             : articles === null ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')} detail={manque}/>
             : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')}/>
             : !liste.length || !listeVue.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + (filtre.etat === 'toutes' ? 'enligne' : filtre.etat))} action={!recherche ? videGeste : null}/>
