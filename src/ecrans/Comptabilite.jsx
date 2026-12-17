@@ -542,6 +542,20 @@ import { beneficesParColis } from "../tempsColis.js";
 import { BarreCoutVente, PointCout, SaisieEmballage } from "../CascadeVente.jsx";
 import ForfaitEmballage, { LigneCoutReel as LigneCoutReelBase } from "../ForfaitEmballage.jsx";   // (21 nov., lot rentabilite)
 const LigneCoutReel = (p) => <LigneCoutReelBase Point={PointCout} {...p}/>;
+// (16 déc., lot litiges-cout) Sous « Prix d'achat » du détail d'une vente : le remboursement LU de SON achat (src/coutAchatNet.js
+// `rembFiche`). Appliqué ⇒ le calcul, en clair ; proposé (prix TAPÉ) ⇒ le même calcul et UN bouton, jamais posé sans lui.
+function RembAchatVente({ r, eur, onAppliquer, onDefaire }) {
+  if (!r) return null;
+  const e = (x) => eur(x).replace(/^[−-]\s*/, '');
+  const calcul = tr('remb.calcul', { avant: e(r.avant), rembourse: e(r.montant), net: e(r.net) });
+  return (
+    <div className="vrm-recap-remb" data-remb-achat={r.etat} data-remb-tx={r.tx} data-remb-avant={String(Math.round(r.avant * 100))} data-remb-montant={String(Math.round(r.montant * 100))} data-remb-net={String(Math.round(r.net * 100))}>
+      <p className="vrm-recap-issue">{r.etat === 'propose' ? <><strong>{tr('remb.propose', { montant: e(r.montant) })}</strong>{' · '}{calcul}</> : calcul}</p>
+      {r.etat === 'propose' ? <Bouton variante="secondaire" className="vrm-b-petit" data-remb-appliquer="" onClick={() => onAppliquer(r)}>{tr('remb.appliquer')}</Bouton>
+        : !r.auto ? <button type="button" className="vrm-lien-action" data-remb-defaire="" onClick={() => onDefaire(r)}>{tr('remb.defaire')}</button> : null}
+    </div>
+  );
+}
 import { BeneficeListeResume } from "../BeneficeArticle.jsx";   // (15 nov., lot argent-plus) le bénéfice réel d'une liste de ventes
 import { beneficeArticle, beneficeListe } from "../beneficeArticle.js";
 import { etatNumeroColis } from "../emballage.js";
@@ -739,7 +753,7 @@ async function remettreEbayAnnulees(data, liste) {
 import { bleamDe } from '../reglagesAutoLigne.js';   // (22 nov., intégration finale)
 import { BoutonTraduire, TraductionAbsente, NoteAcheteurApp, NoteAcheteurAvis } from '../TraduireLocal.jsx';   // (22 nov., intégration finale)
 import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.js';   // (22 nov., intégration finale)
-import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet } from '../coutAchatNet.js';   // (22 nov., intégration finale)
+import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet, entreeAchatNet, rembFiche, texteRembPose } from '../coutAchatNet.js';   // (22 nov., intégration finale)
 import { publierAchatsSite, publierComptesAchats } from '../achats/nombresAchatsSites.js';
 import { useChoixAchats, voitCompte } from '../achats/FiltreAchats.jsx';   // (5 déc.) la rangée Plateformes · Comptes d'Achats
 import { poseEgale, useMemoStable as useMemo } from '../poseEgale.js';   // (30 nov., lot S2b) une pose d'état au même contenu garde la valeur d'avant
@@ -820,6 +834,12 @@ import { useTelephoneV4, useVuePousseeV4, AvecCssConversationV4 } from '../messa
 import { poserNumerotationReglee } from '../numerotationEtat.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
 import { useFeuilleReprise, useReprendreFeuille, useFeuilleEtat } from '../reprise/useReprise.js';   // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement
 import { fileDepuisIdentites } from '../reprise/feuilles.js';   // (15 déc., repub-main-photos) la file de « Republier à la main » revient aussi
+import { useBoiteRecus } from '../mentor/useBoite.js';   // (15 déc., mentor) la boîte e-mail est-elle reliée ? (le reçu d'un achat)
+import { etatRecuAchat } from '../mentor/regle.js';
+// (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
+// phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
+const MentorRecuFicheParesseux = lazySur(() => import('../mentor/RecuAchat.jsx').then((m) => ({ default: m.MentorRecuFiche })));
+const MentorRecuFiche = (props) => <Suspense fallback={null}><MentorRecuFicheParesseux {...props}/></Suspense>;
 // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
 const DonneesDu = aLaDemandeDiscret(() => import('../DonneesDu.jsx'));
 // ⟦← App.jsx #39⟧
@@ -8108,6 +8128,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [sub, setSubRaw] = useState(only || 'ventes'); // ventes | achats | annonces | messages | bordereaux
   const setSub = only ? (()=>{}) : setSubRaw;
   const curSub = only || sub;
+  // (15 déc., mentor — Julien : « je peux voir l'achat… mais pas la facture ») La boîte reliée ? Lue seulement sur Achats.
+  const boiteRecus = useBoiteRecus(accounts, curSub === 'achats');
   // (24 nov., vitesse-ecran-montre) Le nom de CETTE instance pour les compteurs de calcul (src/calculParesseux.js).
   const ecranCalcul = curSub + (colisDans ? ':' + colisDans : '') + (retraitsOutils ? ':outils' : '');
   // (24 nov., vitesse-ecran-montre) QUI PUBLIE (§5, un seul propriétaire) : chaque écran monte 1 à 3 `Comptabilite`
@@ -19569,7 +19591,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (isHidden(o) || classifyOrderStatus(o.status) === 'cancelled' || o.transaction_id == null) continue;
         const e = effEntry(o); if (!e) continue;
         const devise = o.price && o.price.currency_code;
-        const lb = devise && devise !== 'EUR' ? { benefice: null, etat: 'prix' } : beneficeLigneVente(o.price && o.price.amount, e);
+        const lb = devise && devise !== 'EUR' ? { benefice: null, etat: 'prix' } : beneficeLigneVente(o.price && o.price.amount, entreeAchatNet(e, centimes));
         ventes.push({ id: 'vinted:' + o.transaction_id, entree: e, benefice: { valeur: lb.benefice, partiel: lb.etat === 'partiel' } });
       }
       for (const x of (Array.isArray(autresBenefice) ? autresBenefice : [])) {
@@ -19621,7 +19643,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const t = o.date ? Date.parse(o.date) : NaN; if (!isFinite(t)) continue;
         const e = effEntry(o);
         const devise = o.price && o.price.currency_code;
-        const lb = devise && devise !== 'EUR' ? { benefice: null, etat: 'prix' } : beneficeLigneVente(o.price && o.price.amount, e);
+        const lb = devise && devise !== 'EUR' ? { benefice: null, etat: 'prix' } : beneficeLigneVente(o.price && o.price.amount, entreeAchatNet(e, centimes));
         const src = e ? sourceDeVente(e, ctx) : null;
         lignes.push({ id: String(o.transaction_id), ts: t, cle: src ? src.cle : '', libelle: src ? src.libelle : '', benefice: lb.benefice == null ? null : Math.round(lb.benefice * 100), partiel: lb.etat === 'partiel', ...compteDe(e, src) });
       }
@@ -19661,7 +19683,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const e = effEntry(o); if (!e) { ventes.push({ id: 'vinted:' + o.transaction_id, entree: null }); continue; }
         const t = o.date ? Date.parse(o.date) : NaN;
         const devise = o.price && o.price.currency_code;
-        const lb = devise && devise !== 'EUR' ? { benefice: null, etat: 'prix' } : beneficeLigneVente(o.price && o.price.amount, e);
+        const lb = devise && devise !== 'EUR' ? { benefice: null, etat: 'prix' } : beneficeLigneVente(o.price && o.price.amount, entreeAchatNet(e, centimes));
         const prix = devise && devise !== 'EUR' ? null : montantCommandeLu(o);
         ventes.push({ id: 'vinted:' + o.transaction_id, ts: isFinite(t) ? t : null, entree: e, prix: prix == null ? null : Math.round(prix * 100),
           benefice: lb.benefice == null ? null : Math.round(lb.benefice * 100), partiel: lb.etat === 'partiel' });
@@ -23069,8 +23091,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       return 'ok';
     } : null;
     // (9 déc., v4 07) « bénéfice +26 € » de la fiche : prix de CETTE vente − SON prix d'achat, seulement quand les deux sont sus (pas su ⇒ rien).
-    const pv = !annulee && p != null ? montantCommandeLu(o) : null;
-    return { relie, prix: p != null ? montant(p) : '', marge: pv != null && pv > 0 ? Math.round((pv - p) * 100) / 100 : null, titre: (o && o.title) || '', saisir,
+    // (16 déc., lot litiges-cout) Une indemnisation PROUVÉE par SON n° de transaction (e-mail de remboursement, `rembFiche`) :
+    // le coût affiché est le net (20 € − 5 € = 15 €) ; un prix tapé n'est jamais changé seul — « Retirer du coût » est SON toucher.
+    let remb = null; try { remb = !annulee && p != null ? rembFiche(e, p) : null; } catch (_) { remb = null; }
+    const pn = remb && remb.etat === 'applique' ? remb.net : p;
+    const pv = !annulee && pn != null ? montantCommandeLu(o) : null;
+    const rembGeste = remb && o && o.transaction_id != null ? {
+      ...remb,
+      appliquer: remb.etat === 'propose' ? () => { setSaleOverride(o.transaction_id, { buyPrice: remb.net.toFixed(2).replace('.', ','), buyPriceSource: null, buyPriceRecuTx: null, buyPriceRemb: texteRembPose(remb.tx, remb.montant, remb.avant) }); signalerAchatsVentes(); } : null,
+      defaire: remb.etat === 'applique' && !remb.auto ? () => { setSaleOverride(o.transaction_id, { buyPrice: remb.avant.toFixed(2).replace('.', ','), buyPriceRemb: null }); signalerAchatsVentes(); } : null,
+      texte: tr('remb.calcul', { avant: montant(remb.avant), rembourse: montant(remb.montant), net: montant(remb.net) }),
+      detail: montant(remb.avant) + ' − ' + montant(remb.montant),
+    } : null;
+    return { relie, prix: pn != null ? montant(pn) : '', marge: pv != null && pv > 0 ? Math.round((pv - pn) * 100) / 100 : null, titre: (o && o.title) || '', saisir, remb: rembGeste,
       voir: relie ? () => voirRelie(lienDeVente(o)) : null,
       // (2 déc., lot ventes-relier-achat) « Relier un achat » ouvrait « Relier achats et ventes » (deux colonnes, puis « Oui »).
       // (12 déc., lot relier-simple) Il ouvre LA feuille unique sur CETTE vente (`choisirAchatVente` : la fiche de SON annonce par
@@ -23133,7 +23166,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     NET_VENTES.detail = (tx) => {
       const o = parTx.get(String(tx)); if (!o) return null;
       const devise = o.price && o.price.currency_code;
-      return beneficeArticle({ plateforme: 'Vinted', vente: o.price && o.price.amount, entree: entreeVenteLot(o, effEntry(o)), annulee: classifyOrderStatus(o.status) === 'cancelled', autreDevise: !!(devise && devise !== 'EUR') });
+      return beneficeArticle({ plateforme: 'Vinted', vente: o.price && o.price.amount, entree: entreeAchatNet(entreeVenteLot(o, effEntry(o)), centimes), annulee: classifyOrderStatus(o.status) === 'cancelled', autreDevise: !!(devise && devise !== 'EUR') });
     };
     NET_VENTES.de = (x) => {
       if (!x || x.id == null) return null;
@@ -27299,7 +27332,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             chaque ligne) : la somme des calculables « sur N de M », « au plus » s'il reste des frais à confirmer, le manque nommé. */}
         {Array.isArray(sales.items) && !sales.error && ventesAffichees.length > 0 && <BeneficeListeResume s={beneficeListe(ventesAffichees.filter(o => o && !isHidden(o)).map(o => {
           const devise = o.price && o.price.currency_code;
-          return beneficeArticle({ plateforme: 'Vinted', vente: o.price?.amount, entree: effEntry(o), annulee: classifyOrderStatus(o.status) === 'cancelled', autreDevise: !!(devise && devise !== 'EUR') });
+          return beneficeArticle({ plateforme: 'Vinted', vente: o.price?.amount, entree: entreeAchatNet(effEntry(o), centimes), annulee: classifyOrderStatus(o.status) === 'cancelled', autreDevise: !!(devise && devise !== 'EUR') });
         }))} sansAchat />}
         <RaisonBordereauxGrises seulement="relais" ventes={ventesAffichees.filter(o=>o && o.transaction_id!=null && !isHidden(o) && classifyOrderStatus(o.status)!=='cancelled' && aExpedier(o) && !estParti(o) && !labelsCaptes[String(o.transaction_id)] && !bordParTx[String(o.transaction_id)])}/>
         </ARegarder>
@@ -27358,7 +27391,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // « Prix d'achat » est sur la ligne), « au plus » tant que les frais ne sont
             // pas confirmés (ce qui manque ne peut que baisser le bénéfice).
             const devise = o.price?.currency_code;
-            const lb = (devise && devise !== 'EUR') ? { etat:'prix', achat:null, benefice:null } : beneficeLigneVente(o.price?.amount, e, { annulee: st==='cancelled' });
+            const lb = (devise && devise !== 'EUR') ? { etat:'prix', achat:null, benefice:null } : beneficeLigneVente(o.price?.amount, entreeAchatNet(e, centimes), { annulee: st==='cancelled' });
             const propPrix = !hidden && st!=='cancelled' && buy==null ? propositionVente(o.transaction_id) : null;
             const coutManque = !hidden && st!=='cancelled' && buy==null && (!(e && e.buyFromId) || !!propPrix);
             const benefLigne = { etat: lb.etat, achatCentimes: lb.achat!=null ? Math.round(lb.achat*100) : null, benefCentimes: lb.benefice!=null ? Math.round(lb.benefice*100) : null,
@@ -27490,6 +27523,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     {st !== 'cancelled' && !autreDevise && !hidden && !cv.emballageSaisi ? <ForfaitEmballage lire={() => load(CLE_FORFAIT_EMBALLAGE, null)} ecrire={(x) => save(CLE_FORFAIT_EMBALLAGE, x)}/> : null}
                     {st !== 'cancelled' && !autreDevise ? ['port', 'autres'].map((k) => <LigneCoutReel key={k} l={ligneCr(k)} site="Vinted"/>) : null}
                     {st !== 'cancelled' ? <div className="vrm-recap-ligne" data-recap-achat={lb.achat != null ? lb.achat.toFixed(2) : ''} data-vb-port-achat={lb.achat != null ? (e && (e.buyPriceSource === 'recu' || e.buyPriceSource === 'division') ? 'recu' : 'saisi') : ''}><dt><PointCout cle="achat"/><span className="vrm-cr-lib">{tr('ventes.prixAchat')}{lb.achat != null && e && (e.buyPriceSource === 'recu' || e.buyPriceSource === 'division') ? <small>{tr('vb.portRecu')}</small> : null}</span></dt><dd>{lb.achat != null ? eurosRecap(-lb.achat) : coutManque ? <CoutAchatVente recap propose={propPrix} onUtiliser={propPrix ? ()=>appliquerProposition('v:'+o.transaction_id, propPrix) : null} onSaisir={p=>setSaleOverride(o.transaction_id,{buyPrice:p})} onRelier={(autre)=>openPicker({ ...saleItem, _dateRef: o.date, _autre: autre ? '1' : undefined })}/> : '—'}</dd></div> : null}
+                    {/* (16 déc., lot litiges-cout — Julien : « j'ai acheté 20 €, j'ai eu 5 € d'indemnité ») Le remboursement LU de CET achat
+                        (par SON n°) : « 20 € − 5 € remboursés = 15 € » ; un prix TAPÉ n'est jamais touché, il l'applique d'un toucher. */}
+                    {st !== 'cancelled' && !autreDevise ? <RembAchatVente r={rembFiche(e, e && e.buyPrice != null && centimes(e.buyPrice) != null ? centimes(e.buyPrice) / 100 : null)} eur={eurosRecap}
+                      onAppliquer={(r) => setSaleOverride(o.transaction_id, { buyPrice: r.net.toFixed(2).replace('.', ','), buyPriceSource: null, buyPriceRecuTx: null, buyPriceRemb: texteRembPose(r.tx, r.montant, r.avant) })}
+                      onDefaire={(r) => setSaleOverride(o.transaction_id, { buyPrice: r.avant.toFixed(2).replace('.', ','), buyPriceRemb: null })}/> : null}
                     {st !== 'cancelled' ? <div className="vrm-recap-ligne vrm-recap-benef" data-recap-benef-etat={lb.etat} data-benef-vente={benef!=null?benef.toFixed(2):undefined} data-cr-net={cr.net != null ? String(cr.net) : ''} data-cr-etat={cr.etat}><dt><PointCout cle="benefice"/>{tr('cr.net')}</dt><dd><span className="vrm-recap-valeur">{lb.etat === 'partiel' ? <span className="vrm-recap-borne">{tr('ventes.plus')} </span> : null}<span className="vrm-recap-montant">{benefTexte}</span></span>{benefAide ? <small>{benefAide}</small> : null}</dd></div> : null}
                   </dl>
                 </section>
@@ -29328,7 +29366,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const tailleLue = d && Array.isArray(d.tailles) && d.tailles.filter(Boolean).length === 1 ? String(d.tailles.filter(Boolean)[0]) : '';
               const tailleT = tailleLue || (() => { const t = tailleDuTitre(titre); return t ? String(t).replace('.', ',') : ''; })();
               const couleursT = (() => { try { const c = couleursDuTitre(titre); return Array.isArray(c) ? c.map((x) => (typeof x === 'string' ? x : (x && (x.nom || x.name || x.label)) || '')).filter(Boolean) : []; } catch (_) { return []; } })();
-              return { cle: tx, o, tk, titre, photo: orderPhoto(o) || (photosTxAchats[tx] && photosTxAchats[tx].photo) || '',
+              // (15 déc., mentor) LE REÇU de CET achat, par SON n° (src/mentor/regle.js) : « Pas de reçu » dit pourquoi, le geste vit dans la fiche.
+              const recuEtat = etatRecuAchat({ achat: o, recu: Array.isArray(recusAchat) ? receiptFor(o) : null, recusLus: achEmails === undefined ? undefined : Array.isArray(recusAchat), boite: boiteRecus.boite, emails: boiteRecus.emails });
+              return { cle: tx, o, tk, recuEtat, titre, photo: orderPhoto(o) || (photosTxAchats[tx] && photosTxAchats[tx].photo) || '',
                 prix: m != null ? montant(m, { devise: o.price?.currency_code || 'EUR', centimes: 'toujours' }) : '', prixNombre: m,
                 t: quandCommandeVinted(o), num: buyNumByTxn[tx] || '', compte: o._acc ? nomCpt(o._acc) : '', compteCle: cleCompteAchatV(o), site: 'vinted', etape: st, statut: categorieAchat(st),
                 // (13 déc., Julien : « le point de relais dans lequel le colis va arriver … pour les achats ») LE POINT D'ARRIVÉE relevé par
@@ -29480,16 +29520,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const libMois = (() => { const t = m0v.toLocaleDateString(localeCourante(), { month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); })();
               const nPaires = luV ? moisV.reduce((t, o) => t + Math.max(1, Number(nArticlesTx && nArticlesTx[String(o.transaction_id)]) || 1), 0) : null;
               const aRelierV = new Set((buysBase || []).filter(achatLibreSerie).map((o) => String(o.transaction_id)));
-              return <AchatsVitrine mois={{ libelle: libMois, montant: montantV, auMoins: partielV, n: nPaires }} lignes={lignesP} aRelier={aRelierV} aucunAchat={!!(buys && buys.items && !buys.error && buysBase.length === 0 && !buys.items.length)}
+              return <><MentorRecuFiche lignes={lignesP}/><AchatsVitrine mois={{ libelle: libMois, montant: montantV, auMoins: partielV, n: nPaires }} lignes={lignesP} aRelier={aRelierV} aucunAchat={!!(buys && buys.items && !buys.error && buysBase.length === 0 && !buys.items.length)}
                 onOuvrir={ouvrirA} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} Icon={Icon} ordi={!!ordiAchats}
                 onRelier={() => ouvrirGlisser()} onCalculette={() => { try { window.dispatchEvent(new Event('vrm:calculette')); } catch (_) {} }}
                 onAjouter={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }} onListe={() => poserVueAchats('tableau')}
                 onPoints={baseKO || achatsVidePur ? null : () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }}
                 txHors={annulesRetoursD && !baseKO ? new Set(annulesRetoursD.lignes.map((l) => l.tx)) : null}
                 txRetours={baseKO ? null : new Set([...(annulesRetoursD ? annulesRetoursD.lignes.filter((l) => l.sorte === 'retour' && l.etat !== 'rembourse' /* (14 déc., Julien) remboursé ⇒ Annulés */).map((l) => String(l.tx)) : []), ...(txRetourAchat ? [...txRetourAchat].map(String) : [])])}
-                argent={(o) => <AnnulesRetours d={baseKO ? undefined : annulesRetoursD} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)} garder={(o && o.garder) || null} sansNombre={!!(o && o.sansNombre)} caseA={(o && o.caseA) || ''}/>}/>;
+                argent={(o) => <AnnulesRetours d={baseKO ? undefined : annulesRetoursD} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)} garder={(o && o.garder) || null} sansNombre={!!(o && o.sansNombre)} caseA={(o && o.caseA) || ''}/>}/></>;
             }
-            return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={filtreAchatsT.compte} majLe={statutsLusLe} haut={hautA}
+            return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<MentorRecuFiche lignes={lignesP}/><AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={filtreAchatsT.compte} majLe={statutsLusLe} haut={hautA}
               onRafraichir={() => { try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} onOuvrir={ouvrirA} onCode={(l) => { if (l.tk) openQrView(l.tk); }} Icon={Icon}
               peutRelier={peutRelierA} lireFrise={lireFriseA} onExporter={exporterA}
               onRelier={(l) => setRelierDepuis({ tx: String(l.o.transaction_id) })}
