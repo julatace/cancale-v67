@@ -2,6 +2,8 @@
 // Chargé AVEC le morceau de l'anneau (`ajouterTextes`) : rien de plus au démarrage. La SOURCE.
 export default {
   "oma.titre": "Objectif de {mois}",
+  "oma.aFaire": "à faire",
+  "oma.atteintCourt": "Atteint",
   "oma.sur": "sur {cible}",
   "oma.jours": { "one": "Il reste {n} jour", "other": "Il reste {n} jours" },
   "oma.dernier": "Dernier jour du mois",

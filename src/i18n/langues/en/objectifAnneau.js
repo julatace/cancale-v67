@@ -1,6 +1,8 @@
 // en · Monthly goal ring on Today (17 Dec) : src/natif/ecrans/ObjectifMoisAnneau.jsx.
 export default {
   "oma.titre": "{mois} goal",
+  "oma.aFaire": "to go",
+  "oma.atteintCourt": "Reached",
   "oma.sur": "of {cible}",
   "oma.jours": { "one": "{n} day left", "other": "{n} days left" },
   "oma.dernier": "Last day of the month",

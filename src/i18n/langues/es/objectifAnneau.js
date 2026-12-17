@@ -1,6 +1,8 @@
 // es · Anillo del objetivo del mes en Hoy (17 dic.) : src/natif/ecrans/ObjectifMoisAnneau.jsx.
 export default {
   "oma.titre": "Objetivo de {mois}",
+  "oma.aFaire": "por hacer",
+  "oma.atteintCourt": "Logrado",
   "oma.sur": "de {cible}",
   "oma.jours": { "one": "Queda {n} día", "other": "Quedan {n} días" },
   "oma.dernier": "Último día del mes",

@@ -39,11 +39,18 @@ export default function ObjectifMoisAnneau({ objectif: o, montant = (x) => Strin
   const lecture = o.etat === 'encours';
   const pct = lu ? Math.max(0, Math.min(100, o.pct)) : null;
   const jours = Number.isFinite(o.jours) ? o.jours : null;
-  const joursTexte = lu && o.atteint ? tr('oma.atteint') : jours == null ? '' : jours <= 1 ? tr('oma.dernier') : tr('oma.jours', { n: jours });
+  const joursTexte = jours == null ? '' : jours <= 1 ? tr('oma.dernier') : tr('oma.jours', { n: jours });
   // La couverture : nommée (les sites ou comptes pas lus), sinon « total partiel ». Jamais « ≥ » ni « au moins » devant le montant.
   const manque = Array.isArray(o.manque) ? o.manque.filter(Boolean) : [];
   const couverture = lu && o.partiel ? (manque.length ? tr('oma.pasLu', { quoi: manque.join(', ') }) : tr('oma.partiel')) : !lu ? (lecture ? tr('oma.lecture') : tr('oma.pasSu')) : '';
   const fait = lu ? q(o.valeur) : '—';
+  // (17 déc., revue) Le grand chiffre est CE QUI RESTE à faire : le vendu du mois est déjà écrit dans « CA » juste dessous, et un même
+  // nombre ne s'écrit jamais deux fois sur un écran (CLAUDE.md §7). Atteint ⇒ « Atteint ». Pas su ⇒ « — ».
+  const reste = lu ? Math.max(0, o.cible - o.valeur) : null;
+  const atteint = lu && (o.atteint || reste <= 0);
+  const grand = !lu ? '—' : atteint ? tr('oma.atteintCourt') : q(reste);
+  // Rien vendu encore : « 3 000 € à faire » dit déjà la cible ; « sur 3 000 € » l'écrirait une seconde fois.
+  const ligne3 = [lu && reste === o.cible ? '' : tr('oma.sur', { cible: q(o.cible) }), joursTexte].filter(Boolean).join(' · ');
   const centre = lu ? nombre(pct) + '\u00a0%' : '—';
   const ouvrir = () => { setSaisie(String(o.cible).replace('.', ',')); setKo(false); setOuvert(true); };
   const enregistrer = () => { if (typeof o.enregistrer === 'function' && o.enregistrer(saisie)) setOuvert(false); else setKo(true); };
@@ -53,10 +60,10 @@ export default function ObjectifMoisAnneau({ objectif: o, montant = (x) => Strin
         data-oma="" data-oma-etat={lu ? (o.atteint ? 'atteint' : 'lu') : o.etat} data-oma-type={o.type}
         data-oma-cible={enVentes ? String(o.cible) : String(Math.round(o.cible * 100))}
         data-oma-valeur={lu ? (enVentes ? String(o.valeur) : String(Math.round(o.valeur * 100))) : ''}
-        data-oma-pct={lu ? String(pct) : ''} data-oma-jours={jours == null ? '' : String(jours)} data-oma-partiel={lu && o.partiel ? '1' : '0'}
+        data-oma-pct={lu ? String(pct) : ''} data-oma-afaire={reste == null ? '' : enVentes ? String(reste) : String(Math.round(reste * 100))} data-oma-jours={jours == null ? '' : String(jours)} data-oma-partiel={lu && o.partiel ? '1' : '0'}
         aria-label={tr('oma.aria', { mois, fait, cible: q(o.cible), pct: centre, jours: [joursTexte, couverture].filter(Boolean).join('. ') })}>
         <span className="n-oma-rond" aria-hidden="true">
-          <svg viewBox="0 0 96 96" width="88" height="88">
+          <svg viewBox="0 0 96 96" width="76" height="76">
             <circle className="n-oma-piste" cx="48" cy="48" r={R} fill="none" strokeWidth="8"/>
             {pct ? <circle className="n-oma-fait" cx="48" cy="48" r={R} fill="none" strokeWidth="8" strokeLinecap="round"
               strokeDasharray={`${(TOUR * pct) / 100} ${TOUR}`} transform="rotate(-90 48 48)"/> : null}
@@ -65,8 +72,8 @@ export default function ObjectifMoisAnneau({ objectif: o, montant = (x) => Strin
         </span>
         <span className="n-oma-txt">
           <span className="n-oma-titre">{tr('oma.titre', { mois })}</span>
-          <span className="n-oma-montant"><b data-oma-fait="" className={lu ? undefined : 'n-oma-inconnu'}>{fait}</b><small>{tr('oma.sur', { cible: q(o.cible) })}</small></span>
-          <span className="n-oma-jours" data-oma-reste="">{joursTexte || '\u00a0'}</span>
+          <span className="n-oma-montant"><b data-oma-grand="" className={lu ? undefined : 'n-oma-inconnu'}>{grand}</b>{lu && !atteint ? <small>{tr('oma.aFaire')}</small> : null}</span>
+          <span className="n-oma-jours" data-oma-reste="">{ligne3 || '\u00a0'}</span>
           <span className="n-oma-couv" data-oma-couverture={couverture ? '1' : '0'}>{couverture || '\u00a0'}</span>
         </span>
       </button>

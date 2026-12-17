@@ -9,10 +9,11 @@
 //   O1 sans objectif : aucune tuile (ni invitation) ;
 //   O2 objectif 3 000 € : la tuile dit le VENDU du mois = la case « Ce mois · CA » des indicateurs (le même propriétaire) = la
 //      somme des quatre sites recalculée ici (sans l'annulée ni le compte exclu), le % = plancher(vendu / cible), les jours qui
-//      restent (aujourd'hui compris) ; aucune ligne de couverture ; 120 px de haut ;
+//      restent (aujourd'hui compris) ; aucune ligne de couverture ; 120 px de haut ; le GRAND chiffre = ce qui reste (cible − vendu),
+//      et aucun montant n'est écrit deux fois sur Aujourd'hui, « Mois » choisi (§7) ;
 //   O3 partiel (une vente Vinted au prix illisible) : le même montant, la ligne de couverture NOMME le manque, aucun « ≥ » ni
 //      « au moins » ; 120 px ;
-//   O4 aucune vente (les quatre sites lus) : « 0 € », « 0 % » (une valeur SUE), jamais « — » ;
+//   O4 aucune vente (les quatre sites lus) : 0 et « 0 % » (une valeur SUE), jamais « — » ; « 3 000 € à faire », la cible une fois ;
 //   O5 toucher la tuile ouvre SA feuille ; 5 000 + Enregistrer ⇒ `main.vrm_objectif_mois` = { type: 'ca', valeur: 5000 } écrit, la
 //      tuile dit la nouvelle cible ; rien n'est écrit avant le geste ; « Retirer l'objectif » ⇒ la tuile disparaît ;
 //   partout : aucune erreur, aucun débordement horizontal, la tuile ne sort pas de l'écran, cible ≥ 44 px.
@@ -43,7 +44,7 @@ const lireTuile = (pg) => pg.evaluate(async () => {
   return { etat: t.getAttribute('data-oma-etat'), cible: t.getAttribute('data-oma-cible'), valeur: t.getAttribute('data-oma-valeur'), pct: t.getAttribute('data-oma-pct'),
     jours: t.getAttribute('data-oma-jours'), partiel: t.getAttribute('data-oma-partiel'), couv: t.querySelector('[data-oma-couverture]').getAttribute('data-oma-couverture'),
     texte: t.innerText.replace(/[\u00a0\u202f]/g, ' '), h: Math.round(r.height), w: Math.round(r.width), gauche: Math.round(r.left), droite: Math.round(r.right), vw: innerWidth,
-    centre: t.querySelector('[data-oma-centre]').textContent.replace(/[\u00a0\u202f]/g, ' '), fait: t.querySelector('[data-oma-fait]').textContent.replace(/[\u00a0\u202f]/g, ' '),
+    centre: t.querySelector('[data-oma-centre]').textContent.replace(/[\u00a0\u202f]/g, ' '), grand: t.querySelector('[data-oma-grand]').textContent.replace(/[\u00a0\u202f]/g, ' '), afaire: t.getAttribute('data-oma-afaire'),
     // rien de coupé : ni une ligne, ni un morceau de ligne (« sur 3 000… » coupé par l'ellipse le 17 déc., invisible dans le texte)
     // (scrollWidth ne voit pas l'ellipse d'un élément flex : on mesure la LARGEUR DU TEXTE posé, par un Range, contre la boîte)
     deborde: [...t.querySelectorAll('.n-oma-txt span, .n-oma-txt b, .n-oma-txt small')].some((s) => {
@@ -51,7 +52,7 @@ const lireTuile = (pg) => pg.evaluate(async () => {
       const rg = document.createRange(); rg.selectNodeContents(s); const lt = rg.getBoundingClientRect().width, bt = s.getBoundingClientRect().width;
       return lt > bt + 1; }),
     // l'air entre le montant et « sur 3 000 € » (collés le 17 déc. : « 649,73 €sur 3 000 € »)
-    air: (() => { const f = t.querySelector('[data-oma-fait]'), c = f && f.nextElementSibling; return f && c ? Math.round(c.getBoundingClientRect().left - f.getBoundingClientRect().right) : -1; })(),
+    air: (() => { const f = t.querySelector('[data-oma-grand]'), c = f && f.nextElementSibling; return f && c ? Math.round(c.getBoundingClientRect().left - f.getBoundingClientRect().right) : -1; })(),
     // l'air au-dessus de la tuile (rien de collé au bloc d'avant)
     dessus: (() => { const p = t.closest('.n-oma') || t; const prev = p.parentElement && p.previousElementSibling; return prev ? Math.round(r.top - prev.getBoundingClientRect().bottom) : 99; })() };
 });
@@ -102,6 +103,19 @@ const pasDeGe = (t) => !/≥|au moins/i.test(t || '');
         const ca = await lireCaMois(pg);
         dit(!!t && ca != null && Math.round(Number(ca) * 100) === Number(t.valeur), 'O2 vendu de la tuile = la case « CA · mois » des indicateurs', `${ca} · ${t && t.valeur}`);
         dit(!!t && t.pct === String(Math.floor(att.c / 300000 * 100)), 'O2 % = plancher(vendu / 3 000 €)', t && t.pct);
+        // Le grand chiffre est CE QUI RESTE (le vendu est déjà dans « CA » juste dessous) : 3 000 € − vendu, à l'euro près dès 100 €.
+        dit(!!t && t.afaire === String(300000 - att.c), 'O2 le grand chiffre = ce qui reste à faire (3 000 € − vendu)', `${t && t.afaire} · ${300000 - att.c}`);
+        const resteE = Math.round((300000 - att.c) / 100).toLocaleString('fr-FR').replace(/[\u00a0\u202f]/g, ' ');
+        dit(!!t && t.grand.replace(/\s/g, ' ') === resteE + ' €' && /à faire/.test(t.texte), 'O2 il écrit « … € à faire »', t && t.grand);
+        // Un même montant ne s'écrit jamais deux fois sur l'écran (CLAUDE.md §7), « Mois » choisi dans les indicateurs.
+        const doubles = await pg.evaluate(() => {
+          const z = document.querySelector('[data-v4-journee]') || document.body;
+          const vus = {}, out = [];
+          for (const m of (z.innerText || '').replace(/[\u00a0\u202f]/g, ' ').matchAll(/(\d{1,3}(?: \d{3})*(?:,\d{2})?) ?€/g)) {
+            const c = Math.round(Number(m[1].replace(/ /g, '').replace(',', '.')) * 100); if (!c) continue;
+            vus[c] = (vus[c] || 0) + 1; if (vus[c] === 2) out.push(m[0]); }
+          return out; });
+        dit(doubles.length === 0, 'O2 aucun montant écrit deux fois sur Aujourd’hui (Mois choisi)', doubles.join(', '));
         dit(!!t && t.cible === '300000', 'O2 la cible est 3 000 €', t && t.cible);
         dit(!!t && t.jours === String(joursRestants), 'O2 les jours qui restent (aujourd’hui compris)', `${t && t.jours} · ${joursRestants}`);
         dit(!!t && t.couv === '0' && t.partiel === '0', 'O2 complet : aucune ligne de couverture');
@@ -157,6 +171,7 @@ const pasDeGe = (t) => !/≥|au moins/i.test(t || '');
         console.log('   vide', JSON.stringify(t && { ...t, texte: undefined }));
         dit(!!t && t.etat === 'lu' && t.valeur === '0' && t.pct === '0' && t.centre === '0 %', 'O4 aucune vente : 0 € et 0 % (su), jamais « — »', t && `${t.etat} ${t.valeur} ${t.centre}`);
         dit(!!t && t.h === 120, 'O4 taille fixe : 120 px', t && t.h);
+        dit(!!t && t.afaire === '300000' && (t.texte.match(/3 000 €/g) || []).length === 1, 'O4 « 3 000 € à faire », la cible écrite UNE fois', t && t.texte.replace(/\n/g, ' / '));
         if (CAP) await pg.locator('[data-oma]').screenshot({ path: path.join(CAP, `objectif-vide-${nomCap}.png`) });
         dit(errs.length === 0, 'O4 aucune erreur d’app', errs.join(' | ').slice(0, 160));
         await ctx.close();

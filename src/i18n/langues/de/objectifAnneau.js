@@ -1,6 +1,8 @@
 // de · Monatsziel-Ring auf Heute (17. Dez.) : src/natif/ecrans/ObjectifMoisAnneau.jsx.
 export default {
   "oma.titre": "Ziel für {mois}",
+  "oma.aFaire": "noch offen",
+  "oma.atteintCourt": "Erreicht",
   "oma.sur": "von {cible}",
   "oma.jours": { "one": "Noch {n} Tag", "other": "Noch {n} Tage" },
   "oma.dernier": "Letzter Tag des Monats",

@@ -22,7 +22,7 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   const ind = indicateursPeriodes({ stats: SM, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, bornes, enLecture: enCours || !SM });
   // (14 déc.) Les bâtons CA + bénéfice des périodes passées (src/aujourdhui/indicateurs.js `seriesBatons`, sources déjà publiées).
   const series = seriesBatons({ ind, courbe, enLecture: enCours || !SM });
-  const barreObj = objectif && objectif.etat && objectif.etat !== 'aucun' && Number.isFinite(objectif.pct) ? objectif.pct : null;
+  // (17 déc., revue) Plus de barre fine d'objectif sous « CA » : l'anneau au-dessus la remplace (deux objectifs sur un écran, c'est trop).
   const parSite = comptes && Array.isArray(comptes.semaine) ? SITES_V4.map(([site, cle]) => {
     const L = comptes.semaine.filter((r) => r && r.site === site && r.n != null);
     return { site, cle, n: L.length ? L.reduce((t, r) => t + r.n, 0) : 0 };
@@ -45,7 +45,7 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
       {objectif && objectif.etat && objectif.etat !== 'aucun' && objectif.cible != null
         ? <React.Suspense fallback={<div className="n-oma-place" aria-hidden="true" style={{ height: 120, marginTop: 14, marginBottom: 34 }}/>}><ObjectifMoisAnneau objectif={objectif} montant={montant}/></React.Suspense> : null}
       {/* (13 déc.) Les indicateurs par période remplacent « Ce mois · Bénéfice semaine » (les mêmes chiffres, dedans). */}
-      <IndicateursPeriodes ind={ind} series={series} montant={montant} barreMois={barreObj} onNav={onNav}/>
+      <IndicateursPeriodes ind={ind} series={series} montant={montant} onNav={onNav}/>
       {parSite.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSite.map((s) => s.cle + ':' + s.n).join(',') }}
         sites={parSite.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + tr('v4.ventes', { n: s.n }), icone: <LogoSite site={s.cle} taille={18}/>, texte: nombre(s.n) }))}/></> : null}
       {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}
