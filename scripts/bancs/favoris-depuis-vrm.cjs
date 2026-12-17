@@ -227,7 +227,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
         semer({ presence: 'ok', vinted: true, agent: s7, pilote: false });
         const c7 = await contexte(nav, { mobile, sombre }); const p7 = await ouvrir(c7);
         await pret(p7, 'ok');
-        const r7 = await attendreQue(p7, (mob) => { const e = document.querySelector('[data-fp-robot]'); if (!e || !e.innerText.trim()) return null; const b = e.getBoundingClientRect(); const nb = (k) => { const c = document.querySelector(`[data-fp-v4-case="${k}"]`); const m = c && /\d+/.exec(c.innerText); return m ? +m[0] : null; };
+        const r7 = await attendreQue(p7, (mob) => { const e = document.querySelector('[data-fp-robot]'); if (!e || !e.innerText.trim()) return null; const b = e.getBoundingClientRect(); const lignes = [...document.querySelectorAll('[data-favoris-pilote] [data-fp-rangee]')]; const nb = (k) => (lignes.length ? (k === 'semaine' ? lignes.length : lignes.filter((x) => x.getAttribute('data-fp-etat') === 'envoye').length) : null);
           const r = { etat: e.getAttribute('data-fp-robot'), texte: e.innerText.replace(/\u00a0/g, ' ').trim(), w: b.width, droite: b.right, vw: document.documentElement.clientWidth, deb: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             semaine: nb('semaine'), ecrits: nb('ecrits'), compteurs: [...document.querySelectorAll('[data-favoris-pilote] *')].filter((x) => !x.children.length && /^\d+\/\d+ envoyés$/.test(x.textContent.trim())).length };
           return mob && (r.semaine == null || r.ecrits == null) ? null : r; }, mobile, 20000);
@@ -236,7 +236,8 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
         if (CAPT) { try { fs.mkdirSync(CAPT, { recursive: true }); await p7.screenshot({ path: path.join(CAPT, `robot-agent-${nom}.png`) }); } catch (_) {} }
         dit(r7 && r7.etat === 'cours' && r7.texte === '1/4 envoyés' && r7.droite <= r7.vw && r7.deb <= 0,
           'P7 la série publiée ⇒ « 1/4 envoyés » (la phrase du robot de vinted.fr), sans débordement', JSON.stringify(r7));
-        // Aucune contradiction : au téléphone, « Écrits » compte au moins les messages de la série, « Cette semaine » au moins ses favoris ;
+        // Aucune contradiction : au téléphone, la liste montre au moins les favoris de la série et au moins un « Envoyé » (17 déc. : les
+        //    deux cases « Cette semaine · Écrits » sont remplacées par la liste du centre des favoris, chaque état sur sa rangée) ;
         //    « n/N envoyés » n'est écrit qu'une fois sur l'écran.
         dit(r7 && (!mobile || (r7.semaine >= 4 && r7.ecrits >= 1)) && r7.compteurs === 1, 'P7 les cases de l’écran et le robot disent la même chose (Cette semaine ≥ 4, Écrits ≥ 1, « 1/4 envoyés » une fois)', JSON.stringify(r7 && { semaine: r7.semaine, ecrits: r7.ecrits, compteurs: r7.compteurs }));
         DATES = false;
