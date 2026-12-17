@@ -21,6 +21,10 @@ Branche `claude/urssaf-accompagne-17dec`. Aucune règle de calcul changée : le 
 | `StatutFiscal` (2ᵉ), `Dac7ComptesCarte`, comptable, `RecapComptableMensuel`, `LivrePoliceCarte`, résultat | réglages, rapports | mélangés au reste |
 | ordinateur | TOUT ce qui précède en une colonne | aucune hiérarchie : la période et son montant au milieu d'une douzaine de cartes |
 
+Vu sur les captures (banc, base inventée, sombre) : à 1512, Déclarer s'ouvrait sur « Clôturer 2026 » (7 étapes de l'année) ;
+la période à déclarer et son montant n'apparaissaient qu'après la clôture et le chiffre d'affaires de l'année. À 390 : deux rangées
+de navigation disaient « Déclarer », « 2 ventes à dater » écrit deux fois, aucune case URSSAF nommée, aucune date limite ni lien.
+
 Flou : le taux et le statut utilisés n'étaient pas dits à côté des cotisations ; la date limite était dans un autre bloc
 que le montant ; « ce qui manque » (ventes à dater, eBay dans une autre devise, site pas lu) était dispersé entre une
 ligne discrète, la feuille des non comptées et le résumé ; « rythme pas choisi » prenait la forme d'une carte parmi d'autres.
