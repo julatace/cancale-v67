@@ -1,30 +1,38 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// « REPUBLIER » : UN bouton, puis LE CHOIX (14 déc., republier-main-cote ; 15 déc., republier-modes)
+// « REPUBLIER » : UN bouton, puis LE CHOIX (14 déc., republier-main-cote ; 15 déc., republier-modes ; 17 déc., republier-simple)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (14 déc.) : « tu as republié et après, je veux que quand tu appuies sur publier, tu choisisses avec l'extension ou à la
 // main. Et après, bien sûr, ça te dit si l'extension est connectée, etc. »
 // Julien (15 déc.) : « Je veux que dans republier, l'application demande si on veut mettre en brouillon et après on valide à la
 // main, ou alors qu'elle fait tout. Donc tu as republié à la main, manuellement, et non pas automatiquement, et dans
 // automatiquement tu as soit de en ligne à brouillon ou de en ligne à en ligne. »
-// Partout où VRM propose « Republier », le toucher ouvre CETTE feuille : TROIS chemins.
-//   · « À la main » — VRM prépare les photos (filigrane), le texte, le N° ; c'est lui qui publie. Sa règle : `main`.
-//   · « Automatique », par l'extension :
-//       « En ligne → brouillon » — coffre puis brouillon sur Vinted, et RIEN d'autre : l'ancienne reste en ligne ; il valide
-//         ensuite (« Valider » dans VRM, ou « Publier les brouillons ») : l'ancienne retirée PUIS le brouillon en ligne.
-//         Porte du geste `republierBrouillon` (5.657 `repubmodes` : une extension plus ancienne ne le promet pas).
-//       « En ligne → en ligne » — la séquence entière (coffre → brouillon → suppression → mise en ligne après SON délai).
-//         Porte du geste `republier`.
-//     L'extension ne peut pas agir ⇒ les deux rangées éteintes, la ligne courte ET le geste à faire (`texteRaison`), UNE fois
-//     sous le groupe ; jamais un toucher où rien ne se passe. « À la main » reste.
+// Julien (17 déc.) : « l'accompagnement pour republier est pas ouf […] Fais comme les apps d'iPhone et même comme le style de VRM
+// sur l'onglet Ma Journée, des choses simples, sans trop de mots. »
+// Partout où VRM propose « Republier », le toucher ouvre CETTE feuille : TROIS chemins, UN écran = UNE décision.
+//   1. LE CHOIX — la photo de l'article (ou la pile des articles) en tête, puis les trois chemins :
+//      · « À la main » — VRM prépare les photos (filigrane), le texte, le N° ; c'est lui qui publie. Sa règle : `main`.
+//      · « Automatique », par l'extension :
+//          « En ligne → brouillon » — coffre puis brouillon sur Vinted, et RIEN d'autre : l'ancienne reste en ligne ; il valide
+//            ensuite. Part SANS confirmation (rien ne se défait). Porte du geste `republierBrouillon` (5.657 `repubmodes`).
+//          « En ligne → en ligne » — la séquence entière, dans CET ordre (§3, jamais inversé) : coffre → brouillon → suppression
+//            → mise en ligne après SON délai. Porte du geste `republier`.
+//        L'extension ne peut pas agir ⇒ les deux rangées éteintes, la ligne courte ET le geste à faire (`texteRaison`), UNE fois
+//        sous le groupe ; jamais un toucher où rien ne se passe. « À la main » reste.
+//   2. LA CONFIRMATION (« En ligne → en ligne » seulement) — l'ordre des quatre gestes DESSINÉ (coffre → brouillon → suppression
+//      → en ligne), une phrase (« l'ancienne annonce sera supprimée »), « Oui, republier ». Rien ne part avant SON toucher (§3).
+//   3. LE SUIVI — chaque article : sa photo, son N°, son ÉTAT RELU dans la file (src/agir/suivi.js : en file · en cours · fait ·
+//      refusé + raison · pas sûr), l'heure. « Fait » seulement quand l'extension l'a écrit après la réponse LUE de Vinted —
+//      jamais supposé. Tout fini : le bilan calme (« 3 republiés »).
+// L'écran 2-3 suppose que l'appelant donne `envoyer(mode)` (la porte, `republierDansApp`) ; sans lui, l'ancien chemin
+// `onExtension(mode)` (l'appelant confirme et dit l'issue) reste.
 // Le dernier chemin pris est RETENU pour CE lecteur (`vrm_republier_mode`, localStorage, lu sous try) : la rangée porte la coche ;
 // la feuille s'ouvre quand même à chaque fois (jamais un choix fait à sa place).
-// Rien ne part d'ici : chaque option appelle le chemin de l'appelant (`onExtension(mode)`, `onMain`).
-// Audits : scripts/audit-republier-choix.cjs, scripts/audit-republier-modes.cjs.
+// Audits : scripts/audit-republier-choix.cjs, scripts/audit-republier-modes.cjs, scripts/audit-republier-simple.cjs.
 import React from 'react';
-import { tr } from '../i18n/index.js';
-import { Feuille, Groupe, Rangee, Glyphe, Pourquoi } from '../natif/index.js';
-import { useJugerCibles } from './porte.js';
-import { PasConnectee, texteRaison } from './Agir.jsx';   // (agir.css porte aussi les styles .vrm-crp-*)
+import { tr, heure } from '../i18n/index.js';
+import { Feuille, Groupe, Rangee, Glyphe, Pourquoi, Bouton, Vignette, Plaque } from '../natif/index.js';
+import { useJugerCibles, useSuiviCommande } from './porte.js';
+import { PasConnectee, texteRaison } from './Agir.jsx';   // (agir.css porte aussi les styles .vrm-crp-* et .vrm-rs-*)
 
 // Le plan d'une feuille de confirmation (App.jsx `Z_CONFIRMATION`) : au-dessus de toute autre feuille.
 export const Z_CHOIX_REPUBLIER = 20000;
@@ -33,58 +41,193 @@ const MODES = ['main', 'auto-brouillon', 'auto-enligne'];
 export function lireModeRepublier() { try { const v = localStorage.getItem(CLE_MODE_REPUBLIER); return MODES.includes(v) ? v : ''; } catch (_) { return ''; } }
 function retenirModeRepublier(v) { try { if (MODES.includes(v)) localStorage.setItem(CLE_MODE_REPUBLIER, v); } catch (_) {} }
 
+// L'ORDRE de la séquence entière (CLAUDE.md §3 « Republication ») : dessiné tel quel dans la confirmation. Ne jamais l'inverser.
+export const ORDRE_REPUBLIER = Object.freeze(['coffre', 'brouillon', 'suppression', 'enligne']);
+const ICONE_ORDRE = { coffre: 'archive', brouillon: 'doc', suppression: 'trash', enligne: 'check' };
+
+// L'état d'UNE annonce dans le suivi : l'issue du dépôt (`parArticle` de `republierDansApp`) puis la vue RELUE de SA commande.
+//   'attente' en file · 'pris' en cours · 'fait' · 'refuse' · 'incertain' · 'perimee' · 'passu' (lecture ratée : « — »).
+export function etatSuiviRepub(issue, vue) {
+  if (!issue) return 'passu';
+  if (!issue.cmd) return 'refuse';          // rien n'a été déposé (refusé par la porte, base injoignable) : rien n'est parti
+  if (vue === undefined) return 'attente';
+  if (vue === null || typeof vue !== 'object' || vue.absente) return 'passu';
+  return ['attente', 'pris', 'fait', 'refuse', 'incertain', 'perimee', 'annulee'].includes(vue.etat) ? (vue.etat === 'annulee' ? 'refuse' : vue.etat) : 'refuse';
+}
+export const suiviRepubTermine = (e) => e === 'fait' || e === 'refuse' || e === 'incertain' || e === 'perimee' || e === 'passu';
+
+const titreDe = (a) => String((a && (a.titre || a.title)) || '');
+const numDe = (a) => String((a && (a.numero || a.num)) || '');
+const photoDe = (a) => String((a && (a.photo || a.image)) || '');
+
+// La tête de chaque écran : LA photo de l'article (grande) ou la pile des articles choisis.
+function TeteArticles({ articles, n }) {
+  const l = (Array.isArray(articles) ? articles : []).filter(Boolean);
+  if (!l.length) return null;
+  if (l.length === 1 && n <= 1) {
+    const a = l[0];
+    return (
+      <div className="vrm-rs-tete" data-rs-tete="1">
+        <span className="vrm-rs-photo">{photoDe(a) ? <img src={photoDe(a)} alt="" width="76" height="95" loading="eager" decoding="async" referrerPolicy="no-referrer" draggable="false"/> : <Glyphe nom="image" taille={28}/>}</span>
+        <span className="vrm-rs-tete-texte">
+          {numDe(a) ? <Plaque numero={numDe(a)}/> : null}
+          <span className="vrm-rs-tete-titre">{titreDe(a) || tr('rs.sansTitre')}</span>
+        </span>
+      </div>);
+  }
+  const vus = l.slice(0, 4);
+  return (
+    <div className="vrm-rs-tete" data-rs-tete={String(n)}>
+      <span className="vrm-rs-pile" aria-hidden="true">
+        {vus.map((a, i) => <span key={(a.compte || '') + ':' + (a.id || i)} className="vrm-rs-pile-photo" style={{ '--rs-i': i }}>{photoDe(a) ? <img src={photoDe(a)} alt="" width="56" height="70" loading="eager" decoding="async" referrerPolicy="no-referrer" draggable="false"/> : <Glyphe nom="image" taille={20}/>}</span>)}
+      </span>
+      <span className="vrm-rs-tete-texte"><span className="vrm-rs-tete-titre">{tr('rs.articlesN', { n })}</span></span>
+    </div>);
+}
+
+// L'ordre des quatre gestes, dessiné : quatre ronds reliés, le nom court dessous.
+function OrdreRepublier() {
+  return (
+    <ol className="vrm-rs-ordre" data-rs-ordre={ORDRE_REPUBLIER.join(',')} aria-label={tr('rs.ordre.aria')}>
+      {ORDRE_REPUBLIER.map((k, i) => (
+        <li key={k} className="vrm-rs-ordre-pas" data-rs-ordre-pas={k}>
+          <span className="vrm-rs-ordre-rond" aria-hidden="true"><Glyphe nom={ICONE_ORDRE[k]} taille={20}/></span>
+          <span className="vrm-rs-ordre-nom"><span className="vrm-rs-ordre-rang" aria-hidden="true">{i + 1}</span>{tr(`rs.ordre.${k}`)}</span>
+        </li>))}
+    </ol>);
+}
+
+// UNE rangée du suivi : la photo, le N°, le titre, SON état relu (pastille) et l'heure.
+function LigneSuivi({ a, issue, mode, onEtat }) {
+  const vue = useSuiviCommande(issue && issue.cmd ? issue.cmd : null);
+  const e = etatSuiviRepub(issue, vue);
+  React.useEffect(() => { if (typeof onEtat === 'function') onEtat(e); }, [e]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const quand = vue && typeof vue === 'object' ? (e === 'fait' ? vue.finiLe : e === 'pris' ? vue.prisLe : vue.demandeLe) : null;
+  const raison = e === 'refuse' ? String((vue && vue.raison) || (issue && !issue.cmd ? tr('rs.raison.pasParti') : '')).slice(0, 140) : e === 'incertain' ? tr('rs.raison.incertain') : e === 'perimee' ? tr('rs.raison.perimee') : '';
+  const motEtat = tr(e === 'fait' && mode === 'brouillon' ? 'rs.etat.brouillon' : `rs.etat.${e}`);
+  return (
+    <Rangee vignette={<Vignette src={photoDe(a)} alt="" taille={44}/>} titre={titreDe(a) || tr('rs.sansTitre')} plaque={numDe(a) ? <Plaque numero={numDe(a)}/> : null}
+      sousTitre={raison} sousLignes={2}
+      valeur={<span className="vrm-rs-etat" data-rs-etat={e}>{e === 'fait' ? <Glyphe nom="check" taille={12}/> : null}{motEtat}</span>}
+      detailValeur={quand ? heure(quand) : ''}
+      attrs={{ 'data-rs-ligne': `${a.compte || ''}:${a.id || ''}`, 'data-rs-ligne-etat': e }}/>);
+}
+
+function Suivi({ articles, envoi, mode }) {
+  const par = (envoi && Array.isArray(envoi.parArticle)) ? envoi.parArticle : [];
+  const cle = (x) => `${x.compte || ''}:${x.id || ''}`;
+  const idx = new Map((Array.isArray(articles) ? articles : []).map((a) => [cle(a), a]));
+  const lignes = par.map((p) => ({ issue: p, a: idx.get(cle(p)) || { compte: p.compte, id: p.id } }));
+  const [etats, setEtats] = React.useState({});
+  const total = lignes.length;
+  const faits = lignes.filter((l) => etats[cle(l.issue)] === 'fait').length;
+  const finis = lignes.filter((l) => suiviRepubTermine(etats[cle(l.issue)])).length;
+  const toutFini = total > 0 && finis === total;
+  const titre = !toutFini ? tr('rs.suivi.encours', { f: faits, n: total })
+    : faits === total ? tr(mode === 'brouillon' ? 'rs.suivi.brouillonsN' : 'rs.suivi.faitsN', { n: total })
+    : tr('rs.suivi.faitsSur', { f: faits, n: total });
+  return (
+    <div className="vrm-rs-suivi" data-rs-suivi={toutFini ? 'fini' : 'encours'} data-rs-faits={`${faits}/${total}`}>
+      <div className="vrm-rs-bilan" data-rs-bilan={toutFini ? (faits === total ? 'tout' : 'partiel') : 'encours'}>
+        <span className="vrm-rs-bilan-rond" aria-hidden="true">{toutFini && faits === total ? <Glyphe nom="check" taille={26}/> : <Glyphe nom="sync" taille={24}/>}</span>
+        <span className="vrm-rs-bilan-titre" role="status" aria-live="polite">{titre}</span>
+        <span className="vrm-rs-bilan-barre" aria-hidden="true"><span style={{ width: `${total ? Math.round((faits / total) * 100) : 0}%` }}/></span>
+        <span className="vrm-rs-bilan-phrase">{tr(toutFini ? (faits === total ? 'rs.suivi.phraseTout' : 'rs.suivi.phrasePartiel') : 'rs.suivi.phraseEncours')}</span>
+      </div>
+      <Groupe titre={tr('rs.suivi.liste')} niveau={3}>
+        {lignes.map((l) => <LigneSuivi key={cle(l.issue)} a={l.a} issue={l.issue} mode={mode} onEtat={(e) => setEtats((p) => (p[cle(l.issue)] === e ? p : { ...p, [cle(l.issue)]: e }))}/>)}
+      </Groupe>
+      <div className="vrm-crp-pourquoi"><Pourquoi attrs={{ 'data-rs-pourquoi': '' }}><p>{tr('rs.suivi.pourquoi')}</p></Pourquoi></div>
+    </div>);
+}
+
 // `ext` / `main` : { ok, raison } (la règle de la sélection, texte déjà écrit) · null = pas proposé ici (dit).
 // `cibles` : [{ site: 'vinted', compte }] — les comptes des annonces, pour la porte de l'extension.
-// `onExtension(mode)` : mode 'brouillon' (en ligne → brouillon) ou 'enligne' (en ligne → en ligne).
-export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], ext = null, main = null, onExtension = null, onMain = null, onFermer }) {
+// `articles` : [{ compte, id, photo, titre, numero }] — la tête et le suivi (l'identité : compte + id, jamais un titre).
+// `envoyer(mode)` : dépose les commandes par la porte, rend { ok, n, parArticle, annule?, verdict? } (mode '' | 'brouillon').
+// `onExtension(mode)` : l'ancien chemin, quand `envoyer` n'est pas donné.
+export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], articles = [], ext = null, main = null, envoyer = null, onExtension = null, onMain = null, onRefus = null, onFermer }) {
   const j = useJugerCibles(cibles, 'republier');
   const jB = useJugerCibles(cibles, 'republierBrouillon');
   const [dernier] = React.useState(lireModeRepublier);
+  const [ecran, setEcran] = React.useState('choix');   // choix · confirmer · suivi
+  const [envoi, setEnvoi] = React.useState(null);      // { mode, r }
+  const [enCours, setEnCours] = React.useState(false);
   const regleExt = ext && !ext.ok ? ext.raison || tr('choixRepub.ext.pasIci') : '';
+  const peutEnvoyer = typeof envoyer === 'function' || typeof onExtension === 'function';
   // La porte commune des deux voies : celle de « en ligne → en ligne ». « En ligne → brouillon » demande en plus la 5.657 (SA
   // porte) : une extension plus ancienne ⇒ elle seule éteinte, avec SON geste (« Mets l'extension à jour »).
-  const autoOk = !!(ext && ext.ok && j.ok && typeof onExtension === 'function');
+  const autoOk = !!(ext && ext.ok && j.ok && peutEnvoyer);
   const brouillonOk = autoOk && jB.ok;
   const mainOk = !!(main && main.ok && typeof onMain === 'function');
   const raisonAuto = !ext ? tr('choixRepub.ext.pasIci') : regleExt ? regleExt : !j.ok ? null : '';
-  const titre = n > 1 ? tr('choixRepub.titreN', { n }) : tr('choixRepub.titre');
-  const prendre = (mode, fn) => () => { retenirModeRepublier(mode); fn(); };
+  const titre = ecran === 'suivi' ? tr('rs.suivi.titre') : n > 1 ? tr('choixRepub.titreN', { n }) : tr('choixRepub.titre');
   const fin = (mode, ok) => (ok ? (dernier === mode ? 'coche' : 'chevron') : null);
   const lecture = (ok, v) => (ok ? {} : { 'data-agir': 'lecture', 'data-agir-raison': (v && v.raison) || 'regle' });
+  // L'envoi : par `envoyer` (la feuille suit chaque article), sinon l'ancien chemin.
+  const partir = async (mode) => {
+    if (typeof envoyer !== 'function') { onExtension(mode); return; }
+    if (enCours) return;
+    setEnCours(true);
+    let r = null; try { r = await envoyer(mode); } catch (_) { r = null; }
+    setEnCours(false);
+    if (r && r.ok && Array.isArray(r.parArticle)) { setEnvoi({ mode, r }); setEcran('suivi'); return; }
+    if (r && r.annule) return;
+    if (typeof onRefus === 'function') onRefus(r); else onFermer();
+  };
+  const prendre = (mode, fn) => () => { retenirModeRepublier(mode); fn(); };
+  const pied = ecran === 'confirmer'
+    ? <div className="vrm-rs-pied">
+        <Bouton variante="plein" large chargement={enCours} onClick={() => partir('')} attrs={{ 'data-rs-confirmer-ok': '' }}>{tr('agir.republier.oui')}</Bouton>
+        <Bouton variante="texte" large onClick={() => setEcran('choix')} attrs={{ 'data-rs-retour': '' }}>{tr('rs.retour')}</Bouton>
+      </div>
+    : ecran === 'suivi'
+      ? <Bouton variante="plein" large onClick={onFermer} attrs={{ 'data-rs-fermer': '' }}>{tr('rs.fermer')}</Bouton>
+      : null;
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={titre} z={Z_CHOIX_REPUBLIER}
-      attrs={{ 'data-choix-republier': String(n), 'data-choix-ext': autoOk ? 'ok' : 'non', 'data-choix-main': mainOk ? 'ok' : 'non', 'data-choix-dernier': dernier || '' }}>
-      <p className="vrm-crp-phrase">{tr('choixRepub.question')}</p>
-      <Groupe attrs={{ 'data-choix-groupe': 'main' }}>
-        <Rangee icone={<Glyphe nom="image" taille={22}/>} titre={tr('choixRepub.main.titre')} sousTitre={mainOk ? tr('choixRepub.main.ok') : ''} sousLignes={2}
-          indisponible={!mainOk} fin={fin('main', mainOk)}
-          raison={mainOk ? '' : <span className="vrm-crp-raison"><span className="vrm-crp-geste">{(main && main.raison) || tr('choixRepub.main.pasIci')}</span></span>}
-          onClick={mainOk ? prendre('main', onMain) : null}
-          attrs={{ 'data-choix-republier-option': 'main', 'data-choix-ok': mainOk ? '1' : '0', ...(dernier === 'main' ? { 'data-choix-dernier-ici': '' } : {}) }}/>
-      </Groupe>
-      <Groupe titre={tr('choixRepub.auto.titre')} attrs={{ 'data-choix-groupe': 'auto' }}>
-        <Rangee icone={<Glyphe nom="archive" taille={22}/>} titre={tr('choixRepub.auto.brouillon')} sousTitre={brouillonOk ? tr('choixRepub.auto.brouillon.sous') : ''} sousLignes={2}
-          indisponible={!brouillonOk} fin={fin('auto-brouillon', brouillonOk)}
-          raison={brouillonOk || !autoOk ? '' : <span className="vrm-crp-raison"><PasConnectee verdict={jB.verdict}/><span className="vrm-crp-geste">{texteRaison(jB.verdict)}</span></span>}
-          onClick={brouillonOk ? prendre('auto-brouillon', () => onExtension('brouillon')) : null}
-          attrs={{ 'data-choix-republier-option': 'auto-brouillon', 'data-choix-ok': brouillonOk ? '1' : '0', ...lecture(brouillonOk, (autoOk ? jB : j).verdict), ...(dernier === 'auto-brouillon' ? { 'data-choix-dernier-ici': '' } : {}) }}/>
-        <Rangee icone={<Glyphe nom="sync" taille={22}/>} titre={tr('choixRepub.auto.enligne')} sousTitre={autoOk ? tr('choixRepub.ext.ok') : ''} sousLignes={2}
-          indisponible={!autoOk} fin={fin('auto-enligne', autoOk)}
-          onClick={autoOk ? prendre('auto-enligne', () => onExtension('enligne')) : null}
-          attrs={{ 'data-choix-republier-option': 'auto-enligne', 'data-choix-ok': autoOk ? '1' : '0', ...lecture(autoOk, j.verdict), ...(dernier === 'auto-enligne' ? { 'data-choix-dernier-ici': '' } : {}) }}/>
-      </Groupe>
-      {!autoOk ? (
-        <div className="vrm-crp-auto-raison" data-choix-auto-raison="">
-          {raisonAuto === null
-            ? <span className="vrm-crp-raison"><PasConnectee verdict={j.verdict}/><span className="vrm-crp-geste">{texteRaison(j.verdict)}</span></span>
-            : <span className="vrm-crp-raison"><span className="vrm-crp-geste">{raisonAuto}</span></span>}
-        </div>
-      ) : null}
-      <div className="vrm-crp-pourquoi"><Pourquoi attrs={{ 'data-choix-pourquoi': '' }}>
-        <p>{tr('choixRepub.pourquoi.main')}</p>
-        <p>{tr('choixRepub.pourquoi.brouillon')}</p>
-        <p>{tr('choixRepub.pourquoi.enligne')}</p>
-      </Pourquoi></div>
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={titre} z={Z_CHOIX_REPUBLIER} pied={pied}
+      attrs={{ 'data-choix-republier': String(n), 'data-choix-ext': autoOk ? 'ok' : 'non', 'data-choix-main': mainOk ? 'ok' : 'non', 'data-choix-dernier': dernier || '', 'data-rs-ecran': ecran }}>
+      {ecran === 'choix' ? <>
+        <TeteArticles articles={articles} n={n}/>
+        <Groupe attrs={{ 'data-choix-groupe': 'main' }}>
+          <Rangee icone={<Glyphe nom="image" taille={22}/>} titre={tr('choixRepub.main.titre')} sousTitre={mainOk ? tr('rs.main.sous') : ''} sousLignes={2}
+            indisponible={!mainOk} fin={fin('main', mainOk)}
+            raison={mainOk ? '' : <span className="vrm-crp-raison"><span className="vrm-crp-geste">{(main && main.raison) || tr('choixRepub.main.pasIci')}</span></span>}
+            onClick={mainOk ? prendre('main', onMain) : null}
+            attrs={{ 'data-choix-republier-option': 'main', 'data-choix-ok': mainOk ? '1' : '0', ...(dernier === 'main' ? { 'data-choix-dernier-ici': '' } : {}) }}/>
+        </Groupe>
+        <Groupe titre={tr('choixRepub.auto.titre')} attrs={{ 'data-choix-groupe': 'auto' }}>
+          <Rangee icone={<Glyphe nom="archive" taille={22}/>} titre={tr('choixRepub.auto.brouillon')} sousTitre={brouillonOk ? tr('choixRepub.auto.brouillon.sous') : ''} sousLignes={2}
+            indisponible={!brouillonOk} fin={fin('auto-brouillon', brouillonOk)}
+            raison={brouillonOk || !autoOk ? '' : <span className="vrm-crp-raison"><PasConnectee verdict={jB.verdict}/><span className="vrm-crp-geste">{texteRaison(jB.verdict)}</span></span>}
+            onClick={brouillonOk ? prendre('auto-brouillon', () => partir('brouillon')) : null}
+            attrs={{ 'data-choix-republier-option': 'auto-brouillon', 'data-choix-ok': brouillonOk ? '1' : '0', ...lecture(brouillonOk, (autoOk ? jB : j).verdict), ...(dernier === 'auto-brouillon' ? { 'data-choix-dernier-ici': '' } : {}) }}/>
+          <Rangee icone={<Glyphe nom="sync" taille={22}/>} titre={tr('choixRepub.auto.enligne')} sousTitre={autoOk ? tr('choixRepub.ext.ok') : ''} sousLignes={2}
+            indisponible={!autoOk} fin={fin('auto-enligne', autoOk)}
+            onClick={autoOk ? prendre('auto-enligne', () => (typeof envoyer === 'function' ? setEcran('confirmer') : partir(''))) : null}
+            attrs={{ 'data-choix-republier-option': 'auto-enligne', 'data-choix-ok': autoOk ? '1' : '0', ...lecture(autoOk, j.verdict), ...(dernier === 'auto-enligne' ? { 'data-choix-dernier-ici': '' } : {}) }}/>
+        </Groupe>
+        {!autoOk ? (
+          <div className="vrm-crp-auto-raison" data-choix-auto-raison="">
+            {raisonAuto === null
+              ? <span className="vrm-crp-raison"><PasConnectee verdict={j.verdict}/><span className="vrm-crp-geste">{texteRaison(j.verdict)}</span></span>
+              : <span className="vrm-crp-raison"><span className="vrm-crp-geste">{raisonAuto}</span></span>}
+          </div>
+        ) : null}
+        <div className="vrm-crp-pourquoi"><Pourquoi attrs={{ 'data-choix-pourquoi': '' }}>
+          <p>{tr('choixRepub.pourquoi.main')}</p>
+          <p>{tr('choixRepub.pourquoi.brouillon')}</p>
+          <p>{tr('choixRepub.pourquoi.enligne')}</p>
+        </Pourquoi></div>
+      </> : null}
+      {ecran === 'confirmer' ? (
+        <div className="vrm-rs-confirmer" data-rs-confirmer="">
+          <TeteArticles articles={articles} n={n}/>
+          <OrdreRepublier/>
+          <p className="vrm-rs-phrase" data-rs-phrase="">{tr('rs.confirmer.phrase', { n })}</p>
+          <div className="vrm-crp-pourquoi"><Pourquoi attrs={{ 'data-rs-confirmer-pourquoi': '' }}><p>{tr('choixRepub.pourquoi.enligne')}</p><p>{tr('rs.confirmer.pourquoi')}</p></Pourquoi></div>
+        </div>) : null}
+      {ecran === 'suivi' && envoi ? <Suivi articles={articles} envoi={envoi.r} mode={envoi.mode}/> : null}
     </Feuille>
   );
 }

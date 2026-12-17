@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'republier-simple': {
+    en: ['Simpler relisting, photo like the iPhone', 'Choose, confirm, follow each item; edit the photo full screen.'],
+    es: ['Republicar más fácil, foto como el iPhone', 'Elegir, confirmar, seguir cada artículo; retoque a pantalla completa.'],
+    it: ['Ripubblicare più semplice, foto come l’iPhone', 'Scegli, conferma, segui ogni articolo; ritocco a tutto schermo.'],
+    de: ['Einfacher neu einstellen, Foto wie am iPhone', 'Wählen, bestätigen, jeden Artikel verfolgen; Foto im Vollbild bearbeiten.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],

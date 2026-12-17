@@ -457,3 +457,67 @@ html body .rg2-feuille a.rgm-suivi-lien:active { background: var(--n-v3-surface-
 html body .rg2-feuille a.rgm-suivi-lien:focus-visible { outline: 2px solid var(--n-v3-actif, #16181D); outline-offset: 2px; }
 html body .rg2-feuille .rgm-suivi-pas[data-rgm-suivi-ici] .rgm-suivi-texte > b { color: var(--n-v3-encre, var(--n-encre, #16181D)); }
 html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px system-ui, -apple-system, sans-serif; color: var(--n-v3-encre, var(--n-encre, #16181D)); }
+
+/* (17 déc., republier-simple) L'ÉDITEUR DE PHOTO, comme Photos sur iPhone (src/republier/EditeurPhoto.jsx) : écran noir plein,
+   la photo dans son cadre 4:5, le filigrane (voir), les réglages, les trois outils. Toujours sombre (comme Photos), dans les deux
+   apparences. Chaque zone a SA hauteur fixe : changer d'outil ne fait rien bouger. */
+.vrm-ed { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto 132px auto; background: #000; color: #f4f4f5;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); --n-accent: #f4f4f5; --n-plein: #f4f4f5; --n-sur-plein: #0b0b0d; color-scheme: dark; }
+.vrm-ed-barre { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; min-height: 56px; padding: 6px 12px; }
+.vrm-ed-barre > :first-child { justify-self: start; }
+.vrm-ed-barre > :last-child { justify-self: end; }
+.vrm-ed-titre { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.vrm-ed .n-bouton[data-n-variante="texte"] { color: #f4f4f5 !important; }
+.vrm-ed .n-bouton[data-n-variante="plein"] { background: #f4f4f5 !important; color: #0b0b0d !important; min-height: 36px; padding: 0 18px; border-radius: 18px; }
+.vrm-ed-scene { display: flex; align-items: center; justify-content: center; min-height: 0; padding: 8px 16px; }
+.vrm-ed-cadre { position: relative; height: 100%; max-height: 100%; aspect-ratio: 4 / 5; max-width: 100%; overflow: hidden; border-radius: 4px; background: #141416; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.vrm-ed-cadre img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter .12s linear; }
+.vrm-ed-tiers { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7);
+  background: linear-gradient(to right, transparent calc(33.33% - .5px), rgb(255 255 255 / .55) calc(33.33% - .5px), rgb(255 255 255 / .55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgb(255 255 255 / .55) calc(66.66% - .5px), rgb(255 255 255 / .55) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+              linear-gradient(to bottom, transparent calc(33.33% - .5px), rgb(255 255 255 / .55) calc(33.33% - .5px), rgb(255 255 255 / .55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgb(255 255 255 / .55) calc(66.66% - .5px), rgb(255 255 255 / .55) calc(66.66% + .5px), transparent calc(66.66% + .5px)); }
+.vrm-ed-marque { position: absolute; inset: -20%; display: grid; grid-template-columns: repeat(4, 1fr); align-content: space-around; justify-items: center; gap: 28px 12px; transform: rotate(-24deg); pointer-events: none; }
+.vrm-ed-marque > span { font-size: 13px; font-weight: 700; letter-spacing: .04em; color: rgb(255 255 255 / .55); text-shadow: 0 0 2px rgb(0 0 0 / .5); white-space: nowrap; }
+.vrm-ed-avant { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 4px 10px; border-radius: 12px; background: rgb(0 0 0 / .6); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.vrm-ed-filigrane { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 56px; margin: 4px 16px; padding: 6px 12px; border-radius: 14px; background: #1c1c1f; cursor: pointer; }
+.vrm-ed-filigrane-ic { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: #2c2c30; color: #f4f4f5; }
+.vrm-ed-filigrane-t { display: flex; flex-direction: column; font-size: 15px; line-height: 20px; font-weight: 600; min-width: 0; }
+.vrm-ed-filigrane-s { font-size: 12px; line-height: 16px; font-weight: 400; color: #a1a1a8; }
+.vrm-ed-outils { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 16px; overflow: hidden; }
+.vrm-ed-reglages { display: flex; justify-content: center; gap: 22px; }
+.vrm-ed-rond, .vrm-ed-filtre, .vrm-ed-mode { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
+.vrm-ed-rond { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 64px; }
+.vrm-ed-rond-cercle { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px #5a5a60; color: #c9c9cf; font-variant-numeric: tabular-nums; }
+.vrm-ed-rond[aria-checked="true"] .vrm-ed-rond-cercle { box-shadow: inset 0 0 0 2px #f4f4f5; color: #f4f4f5; }
+.vrm-ed-rond[data-ed-neutre="0"] .vrm-ed-rond-cercle { box-shadow: inset 0 0 0 2px #f4f4f5; }
+.vrm-ed-rond-v { font-size: 14px; font-weight: 700; }
+.vrm-ed-rond-nom { font-size: 11px; line-height: 14px; font-weight: 600; color: #a1a1a8; }
+.vrm-ed-rond[aria-checked="true"] .vrm-ed-rond-nom { color: #f4f4f5; }
+.vrm-ed-regle { position: relative; height: 44px; margin: 0 4px; }
+.vrm-ed-graduation { position: absolute; left: 0; right: 0; top: 14px; height: 16px; background: repeating-linear-gradient(to right, #6a6a70 0 1px, transparent 1px 8px); -webkit-mask: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); }
+.vrm-ed-zero { position: absolute; left: var(--ed-zero); top: 10px; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: #f4f4f5; }
+.vrm-ed-aiguille { position: absolute; left: var(--ed-pct); top: 8px; width: 2px; height: 28px; margin-left: -1px; border-radius: 1px; background: #f4f4f5; box-shadow: 0 0 0 1px rgb(0 0 0 / .4); }
+.vrm-ed-natif { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.vrm-ed-natif:focus-visible + * , .vrm-ed-regle:focus-within .vrm-ed-aiguille { box-shadow: 0 0 0 3px rgb(255 255 255 / .35); }
+.vrm-ed-filtres { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.vrm-ed-filtres::-webkit-scrollbar { display: none; }
+.vrm-ed-filtre { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; scroll-snap-align: center; }
+.vrm-ed-filtre-img { position: relative; width: 64px; height: 80px; border-radius: 8px; overflow: hidden; background: #141416; box-shadow: 0 0 0 1px #2c2c30; }
+.vrm-ed-filtre-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vrm-ed-filtre[aria-checked="true"] .vrm-ed-filtre-img { box-shadow: 0 0 0 2px #f4f4f5; }
+.vrm-ed-filtre-nom { font-size: 11px; line-height: 14px; font-weight: 600; color: #a1a1a8; }
+.vrm-ed-filtre[aria-checked="true"] .vrm-ed-filtre-nom { color: #f4f4f5; }
+.vrm-ed-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: center; min-height: 64px; padding: 4px 12px 8px; border-top: 1px solid #1c1c1f; }
+.vrm-ed-mode { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; color: #8e8e95; font-size: 11px; line-height: 14px; font-weight: 600; }
+.vrm-ed-mode[aria-selected="true"] { color: #f4f4f5; }
+.vrm-ed-rond:focus-visible .vrm-ed-rond-cercle, .vrm-ed-filtre:focus-visible .vrm-ed-filtre-img, .vrm-ed-mode:focus-visible { outline: 2px solid #f4f4f5; outline-offset: 2px; }
+@media (min-width: 1024px) { .vrm-ed-scene { padding: 16px 0; } .vrm-ed-filigrane, .vrm-ed-outils, .vrm-ed-modes { width: 100%; max-width: 560px; justify-self: center; box-sizing: border-box; } }
+@media (prefers-reduced-motion: reduce) { .vrm-ed-cadre img { transition: none; } }
+
+/* La carte des photos de « Republier à la main » : la couverture en grand (la retouche choisie, appliquée), « Modifier »,
+   le filigrane dit en une ligne. Places fixes : la photo a son cadre 4:5 avant d'arriver. */
+.vrm-rsp { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: center; margin: 8px 0 4px; padding: 12px; border-radius: 16px; background: var(--n-carte-2, #f6f6f8); }
+.vrm-rsp-photo { position: relative; width: 112px; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: var(--n-gris-fond, #ececef); }
+.vrm-rsp-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vrm-rsp-corps { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vrm-rsp-ligne { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; color: var(--n-encre-2, #6e6e73); }
+.vrm-rsp-ligne b { color: var(--n-encre, #16181d); font-weight: 600; }

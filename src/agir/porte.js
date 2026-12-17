@@ -158,11 +158,13 @@ export async function republierDansApp(annonces, confirmer, mode = '') {
   const confirmerSi = mode === 'brouillon' ? null : confirmer;
   if (typeof confirmerSi === 'function') { let oui = false; try { oui = await confirmerSi(ok.length); } catch (_) { oui = false; } if (!oui) return { ok: false, n: 0, refusees: 0, annule: true }; }
   let n = 0;
+  const parArticle = [];   // (17 déc., republier-simple) l'issue de CHAQUE annonce et SA commande : la feuille suit chacune
   for (const a of ok) {
     const r = await envoyerGeste({ site: 'vinted', compte: String(a.compte), geste, distGeste: 'republier', args: { id: String(a.id), ...(mode === 'brouillon' || mode === 'valider' ? { mode } : {}) }, confirme: true, num: a.num || '' });
     if (r.ok) n++;
+    parArticle.push({ compte: String(a.compte), id: String(a.id), ok: !!r.ok, cmd: r.id || '', raison: r.raison || '' });
   }
-  return { ok: n > 0, n, refusees: l0.length - ok.length };
+  return { ok: n > 0, n, refusees: l0.length - ok.length, parArticle };
 }
 
 // (24 nov., lot agir-tout) UN geste par annonce, en série, chacun par la porte au nom du compte de SON annonce.
