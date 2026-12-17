@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'dernieres-ventes-sans-vide': {
+    en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
+    es: ['Últimas ventas: ya no hay cuadros vacíos', 'Una miniatura por venta, nada más.'],
+    it: ['Ultime vendite: niente più quadrati vuoti', 'Una miniatura per vendita, nient’altro.'],
+    de: ['Letzte Verkäufe: keine leeren Kästchen mehr', 'Ein Vorschaubild pro Verkauf, sonst nichts.'],
+  },
   'mdp-code-email': {
     en: ['Password: a code by email', 'To change it, VRM first sends you a code.'],
     es: ['Contraseña: un código por correo', 'Para cambiarla, VRM te envía primero un código.'],
