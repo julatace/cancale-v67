@@ -9,6 +9,8 @@ import { TableauTravail } from '../TableauTravail.jsx';
 import { gestePhotoPreuve } from '../../PhotosPreuve.jsx';
 import { FermeAuRetourUi } from '../../ui/retour.jsx';
 import { LogoSite } from '../LogoSite.jsx';
+import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'envoi en anneau, comme au téléphone
+import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { celluleAchat } from './celluleAchat.jsx';
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
@@ -120,6 +122,9 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
         // (9 déc., lot ebay-heure-delai) eBay : le compte à rebours sur la 2e ligne (« Reste 1 j 4 h »), à la place de « dans N j ».
         const dl = l.r.delai && l.r.delai.lu ? l.r.delai : null;
         return <span className="n-vt-limite" data-vt-ambre={e.ambre ? '1' : undefined} title={t}>{dl ? <><span className="n-vt-limite-l">{deux ? tr('vv.ech.avantLe', { date: e.texte }) : t}</span><span className="n-vt-limite-l n-vt-limite-dans" data-vt-delai-ebay={String(dl.ms)}>{dl.texte}</span></>
+          // (17 déc., anneau-delai) Les jours restants sus (lue ou estimée) : l'ANNEAU sur la 2e ligne, à la place de « dans N j » —
+          // le même signe qu'au téléphone (src/natif/AnneauDelai.jsx) ; la date reste écrite une fois, sur la 1re ligne.
+          : e && e.jours != null && !masque ? <><span className="n-vt-limite-l">{deux ? tr('vv.ech.avantLe', { date: e.texte }) : t}</span><span className="n-vt-limite-l n-vt-limite-dans"><AnneauDelai sorte="envoi" jours={e.jours} fenetre={DELAI_EXPEDITION_J} estimee={e.sorte === 'estimee'} date={e.texte} attrs={{ 'data-vt-anneau': '' }}/></span></>
           : deux ? <><span className="n-vt-limite-l">{tr('vv.ech.avantLe', { date: e.texte })}</span><span className="n-vt-limite-l n-vt-limite-dans">{tr('vv.ech.dans', { n: e.dans })}</span></> : t}</span>; } }] : []),
   ];
   const statuts = surEnvoyer

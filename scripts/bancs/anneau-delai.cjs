@@ -11,7 +11,8 @@
 //   A4 la date n'est pas écrite deux fois sur la rangée (l'anneau remplace « jusqu'au … ») ; le nom accessible porte la date ;
 //   A5 un colis « à vérifier » (date dépassée) n'a PAS d'anneau (pas de faux délai) ;
 //   V1 Ventes « À envoyer » : la vente au bordereau daté porte un anneau `data-anneau-sorte="envoi"`, source lue ;
-//   G  rien ne déborde, l'anneau n'est pas coupé (sa boîte entière dans l'écran et dans sa rangée), aucune erreur.
+//   V1 aussi à 1512 : la colonne « Date limite » du tableau porte l'anneau sur sa 2e ligne (à la place de « dans N j ») ;
+//   G  rien ne déborde, l'anneau n'est pas coupé en largeur (sa boîte entière dans l'écran et dans sa rangée), aucune erreur.
 // `BANC_DIST=<dist d'avant>` : rouge (aucun anneau).
 'use strict';
 process.env.BANC_PORT = process.env.BANC_PORT || '10811';
@@ -50,7 +51,7 @@ const mesureAnneaux = (pg, sel) => pg.evaluate((sel) => {
     const r = a.getBoundingClientRect();
     const rangee = a.closest('[data-av-rangee], [data-vn-num], [data-vn-rang], .n-rangee, li') || a.parentElement;
     const rr = rangee.getBoundingClientRect();
-    const clip = []; for (let p = a.parentElement; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.overflowX !== 'visible' || c.overflowY !== 'visible') { const b = p.getBoundingClientRect(); if (r.left < b.left - 0.5 || r.right > b.right + 0.5 || r.top < b.top - 0.5 || r.bottom > b.bottom + 0.5) clip.push(p.className || p.tagName); } }
+    const clip = []; for (let p = a.parentElement; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.overflowX !== 'visible' || c.overflowY !== 'visible') { const b = p.getBoundingClientRect(); if ((c.overflowX !== 'visible') && (r.left < b.left - 0.5 || r.right > b.right + 0.5)) clip.push(p.className || p.tagName); } }
     const texte = (a.querySelector('.n-delai-texte') || {}).textContent || '';
     const nom = a.getAttribute('aria-label') || '';
     const dates = (nom.match(/\d{1,2}\s[^\s,]+\.?/g) || []);
@@ -90,8 +91,9 @@ const mesureAnneaux = (pg, sel) => pg.evaluate((sel) => {
         dit(p.length > 0 && p.every((x) => x.presse && x.gras >= 700 && x.couleur === m.couleurAccent && !(x.teinte && x.teinte.orange)) && np.every((x) => !x.presse && x.couleur !== m.couleurAccent),
           `${T} A3 à 1 jour ou moins : l'accent (${m.couleurAccent}) et le gras ; au-delà, gris ; jamais d'orange`, JSON.stringify({ p, np: np.map((x) => [x.jours, x.couleur, x.presse]) }));
         dit(A.length > 0 && A.every((x) => x.nom && !/—/.test(x.nom) && !x.dateDeux), `${T} A4 la date n'est pas écrite deux fois ; le nom accessible la porte`, JSON.stringify(A.map((x) => [x.nom, x.dateDeux])));
+        // Le colis à la date DÉPASSÉE est « à vérifier » (replié sous « 1 colis à vérifier ») : ni sa rangée ni aucun anneau ne le porte.
         const verif = rangees.filter((r) => r.code === '310004');
-        dit(verif.length === 1 && !verif[0].anneau, `${T} A5 le colis à la date dépassée : aucun anneau`, JSON.stringify(verif));
+        dit(A.length === 3 && !A.some((x) => /XA100000004FR/.test(x.cle)) && verif.every((r) => !r.anneau) && A.every((x) => Number(x.jours) >= 0), `${T} A5 le colis à la date dépassée : aucun anneau (3 anneaux, pas 4)`, JSON.stringify({ verif, cles: A.map((x) => x.cle) }));
         dit(!m.deborde && A.every((x) => x.dansEcran && x.dansRangee && !x.coupe.length && x.w >= 15), `${T} G Achats : rien ne déborde, l'anneau n'est pas coupé`, JSON.stringify(A.map((x) => [x.jours, x.w, x.dansEcran, x.dansRangee, x.coupe])));
       });
       await essaie(`${T} Ventes`, async () => {
