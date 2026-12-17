@@ -31,7 +31,10 @@ export default function ObjectifMoisAnneau({ objectif: o, montant = (x) => Strin
   const quand = maintenant || Date.now();
   const mois = nomMois(quand);
   const enVentes = o.type === 'ventes';
-  const q = (v) => (enVentes ? tr('oma.nVentes', { n: v }) : montant(v));
+  // Un montant à l'euro près dès 100 € (la règle des indicateurs juste dessous, IndicateursJournee.jsx) : « 1 355 € sur 3 000 € »
+  // tient sur la ligne, jamais coupé (vu le 17 déc. : « 649,73 € sur 3 000… »).
+  const eur = (v) => (Math.abs(v) >= 100 ? montant(Math.round(v)).replace(/[,.]00(?=\D*$)/, '') : montant(v));
+  const q = (v) => (enVentes ? tr('oma.nVentes', { n: v }) : eur(v));
   const lu = o.etat === 'lu' && o.valeur != null && Number.isFinite(o.pct);
   const lecture = o.etat === 'encours';
   const pct = lu ? Math.max(0, Math.min(100, o.pct)) : null;

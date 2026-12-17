@@ -41,7 +41,8 @@ const lireTuile = (pg) => pg.evaluate(() => {
     jours: t.getAttribute('data-oma-jours'), partiel: t.getAttribute('data-oma-partiel'), couv: t.querySelector('[data-oma-couverture]').getAttribute('data-oma-couverture'),
     texte: t.innerText.replace(/[\u00a0\u202f]/g, ' '), h: Math.round(r.height), w: Math.round(r.width), gauche: Math.round(r.left), droite: Math.round(r.right), vw: innerWidth,
     centre: t.querySelector('[data-oma-centre]').textContent.replace(/[\u00a0\u202f]/g, ' '), fait: t.querySelector('[data-oma-fait]').textContent.replace(/[\u00a0\u202f]/g, ' '),
-    deborde: [...t.querySelectorAll('.n-oma-txt > span')].some((s) => s.scrollWidth > s.clientWidth + 1),
+    // rien de coupé : ni une ligne, ni un morceau de ligne (« sur 3 000… » coupé par l'ellipse le 17 déc., invisible dans le texte)
+    deborde: [...t.querySelectorAll('.n-oma-txt span, .n-oma-txt b, .n-oma-txt small')].some((s) => s.scrollWidth > s.clientWidth + 1),
     // l'air entre le montant et « sur 3 000 € » (collés le 17 déc. : « 649,73 €sur 3 000 € »)
     air: (() => { const f = t.querySelector('[data-oma-fait]'), c = f && f.nextElementSibling; return f && c ? Math.round(c.getBoundingClientRect().left - f.getBoundingClientRect().right) : -1; })(),
     // l'air au-dessus de la tuile (rien de collé au bloc d'avant)
