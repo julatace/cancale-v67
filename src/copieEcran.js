@@ -40,6 +40,7 @@
 // Exécuté par scripts/tests/copie-ecran.test.mjs et scripts/bancs/copie-ecran.cjs.
 // ════════════════════════════════════════════════════════════════════════════
 
+import { DRAPEAUX } from './drapeauxRacine.table.js';
 // (1er déc.) L'heure « hh:mm » d'une copie ou d'un instantané (« Vu à 14:05 ») ; '' si l'instant n'est pas su.
 export const heureCopie = (t) => { const d = new Date(Number(t) || 0); return Number.isFinite(d.getTime()) && Number(t) > 0 ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ''; };
 // ⚠️ (8 déc., onglets v3 — vidéo de l'iPhone de Julien) LA DISPOSITION DES ÉCRANS fait partie du schéma : une copie prise par
@@ -111,9 +112,9 @@ export function poserDrapeauxCopie(copie, doc = (typeof document !== 'undefined'
 // prise par une AUTRE version ne sont JAMAIS posées : gardées par le service worker, elles entraient dans la page de la nouvelle
 // version (src/App.jsx les précharge pour chaque écran) avec la palette d'hier — l'app neuve se peignait en noir. La copie, elle,
 // se montre avec les feuilles de la version qui tourne.
+// (17 déc.) Une copie de la version d'avant : les feuilles de CETTE version, sous les mêmes noms de morceau (`feuillesIci`).
 export function chargerFeuillesCopie(copie, ms = 1500, doc = (typeof document !== 'undefined' ? document : null)) {
-  if (copieAutreBuild(copie)) return Promise.resolve(true);
-  const L = copie && Array.isArray(copie.feuilles) ? copie.feuilles.filter((h) => RE_FEUILLE.test(String(h))) : [];
+  const L = (feuillesIci(copie, doc) || []).filter((h) => RE_FEUILLE.test(String(h)));
   if (!doc || !L.length) return Promise.resolve(true);
   const une = (href) => new Promise((ok) => {
     const deja = doc.querySelector(`link[href="${href}"][rel="stylesheet"]`);
@@ -145,6 +146,42 @@ export function masquerVersionsAutreBuild(hote, copie, build = BUILD_COPIE) {
     for (const el of els) { el.style.visibility = 'hidden'; el.setAttribute('data-copie-version-masquee', ''); n++; }
   } catch (_) {}
   return n;
+}
+// ⚠️ (17 déc., ouverture instantanée — Julien : « ça prend du temps au chargement et ça bouge encore ») UNE COPIE PRISE PAR LA
+// VERSION D'AVANT. VRM est mis en ligne 20 à 27 fois par jour : refusée pour son seul build (10 déc.), la copie ne servait
+// presque jamais (mesuré : 2026-12-17-ouverture-instantanee.md), l'ouverture retombait sur l'attente. Elle se montre de nouveau
+// quand RIEN de sa mise en page n'a changé de nom : même schéma (`SCHEMA_COPIE`, monté à chaque changement de blocs), même table
+// de drapeaux de la racine (`dt`), et CHAQUE feuille qu'elle portait existe dans la version qui tourne sous le même nom de
+// morceau (`data-css-noms`, posé dans index.html par vite.config.js) — c'est la feuille de CETTE version qui est posée, jamais
+// celle d'hier (5 déc. : la palette d'hier peinte avant l'app). Un nom absent ⇒ jamais montrée (l'attente à sa place).
+const SIG_DRAPEAUX = DRAPEAUX.length + ':' + empreinteTexte(JSON.stringify(DRAPEAUX));
+const RE_NOM_FEUILLE = /^\/assets\/(.+)-[\w-]{8}\.css$/;
+let _noms = null;
+export function feuillesDuBuild(doc = (typeof document !== 'undefined' ? document : null)) {
+  if (_noms && _noms.doc === doc) return _noms.m;
+  const m = new Map();
+  try {
+    const s = doc && doc.querySelector('script[data-css-noms]');
+    const l = s ? [...String(s.getAttribute('data-css') || '').split(','), ...String(s.getAttribute('data-css-noms')).split(',').map((n) => '/assets/' + n + '.css')] : [];
+    for (const h of l) { const x = RE_NOM_FEUILLE.exec(h.trim()); if (x) m.set(x[1], m.has(x[1]) && m.get(x[1]) !== h.trim() ? '' : h.trim()); }   // un nom porté par deux morceaux : ambigu
+  } catch (_) {}
+  _noms = { doc, m };
+  return m;
+}
+// Les feuilles à poser pour cette copie, dans la version qui tourne ; null = pas montrable.
+export function feuillesIci(c, doc = (typeof document !== 'undefined' ? document : null)) {
+  if (!c || !Array.isArray(c.feuilles)) return null;
+  if (!copieAutreBuild(c)) return c.feuilles;
+  const noms = feuillesDuBuild(doc);
+  if (c.dt !== SIG_DRAPEAUX || !noms.size) return null;
+  const out = [];
+  for (const h of c.feuilles) {
+    const x = RE_NOM_FEUILLE.exec(String(h)); if (!x) continue;
+    const ici = noms.get(x[1]);
+    if (!ici) { if (MUTATION_COPIE === 'feuilles') continue; return null; }
+    if (!out.includes(ici)) out.push(ici);
+  }
+  return out;
 }
 export const cleCopie = (owner, ecran) => `vrm_copie_${MUT_COMPTE ? '' : propreOwner(owner)}_${ecran}`;
 
@@ -353,7 +390,7 @@ export function capturerCopie(racine, { owner, ecran, maintenant = Date.now(), h
   return {
     v: SCHEMA_COPIE, owner: String(owner), ecran, t: maintenant, jour: jourIso(maintenant), build: BUILD_COPIE,
     largeur: Math.round(largeur || 0), theme: String(theme || ''), hauteur: Math.round(Math.min(H, racine.getBoundingClientRect().height || 0)),
-    html, rangees: indexRangees(racine), cadre: cadre || null, coque: copieCoque, feuilles: feuillesDocument(), drapeaux: drapeauxRacineDe(),
+    html, rangees: indexRangees(racine), cadre: cadre || null, coque: copieCoque, feuilles: feuillesDocument(), drapeaux: drapeauxRacineDe(), dt: SIG_DRAPEAUX,
   };
 }
 
@@ -370,7 +407,7 @@ export function copieMontrable(c, { owner, ecran, maintenant = Date.now(), large
   // « ≥ 102 € » et une autre mise en page, puis l'écran vrai se reformait dessous) Une copie prise par un AUTRE build n'a pas
   // la mise en page de l'écran qui va la remplacer : elle n'est plus montrée (l'attente à la forme de l'écran tient la place).
   // Même règle que la copie peinte avant l'app (src/OuvertureInstantanee.jsx).
-  if (copieAutreBuild(c)) return null;
+  if (!feuillesIci(c)) return null;   // (17 déc.) une autre version : montrée seulement si rien de sa mise en page n'a changé de nom
   if (largeur && c.largeur && Math.abs(c.largeur - largeur) > 2) return null;
   if (typeof c.html !== 'string' || !c.html || c.html.length > MAX_HTML) return null;
   return c;
@@ -465,7 +502,7 @@ function noterIndex(c, ls = lsDe()) {
   try {
     for (let i = ls.length - 1; i >= 0; i--) { const k = ls.key(i); if (k && k.startsWith(PREFIXE_INDEX) && k !== PREFIXE_INDEX + (MUT_COMPTE ? '' : propreOwner(c.owner))) ls.removeItem(k); }
     const ecrans = { ...lireIndexCopies(c.owner, ls) };
-    if (!String(c.ecran).startsWith('fiche:')) ecrans[c.ecran] = { t: c.t, jour: c.jour, largeur: c.largeur, theme: c.theme, coque: !!(c.coque && c.coque.html), build: String(c.build || '') };
+    if (!String(c.ecran).startsWith('fiche:')) ecrans[c.ecran] = { t: c.t, jour: c.jour, largeur: c.largeur, theme: c.theme, coque: !!(c.coque && c.coque.html), build: String(c.build || ''), dt: !!c.dt };
     ls.setItem(PREFIXE_INDEX + (MUT_COMPTE ? '' : propreOwner(c.owner)), JSON.stringify({ owner: c.owner, ecrans }));
   } catch (_) {}
 }
