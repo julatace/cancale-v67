@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.676.0';
+const CODE_VERSION = '5.677.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -54487,6 +54487,14 @@ function rangerVcVentes(m) {
   _vcVentesChaine = run.then(() => {}, () => {});
   return run;
 }
+// 5.677.0 (17 déc., stats-tous-sites) LA MARQUE D'UNE ANNONCE OU D'UNE VENTE, LUE DANS SON CHAMP (Vestiaire `brandName`,
+// Leboncoin l'attribut `brand`) : un nom court (≤ 60, sans balise), sinon '' — jamais tirée d'un titre.
+// Leboncoin : `attributes: [{ key: 'brand', value, value_label }]` (forme mesurée de `__NEXT_DATA__`, lbc-inject.js).
+function marqueAttributLbc(ad) {
+  const a = ad && Array.isArray(ad.attributes) ? ad.attributes.find((x) => x && x.key === 'brand') : null;
+  return a ? marqueLueSite(typeof a.value_label === 'string' && a.value_label ? a.value_label : a.value) : '';
+}
+function marqueLueSite(v) { const t = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''; return t && t.length <= 60 && !/[<>{}]/.test(t) ? t : ''; }
 async function rangerVcVentesMaintenant(m) {
   const rows = await sbGet('app_data?id=eq.vc_ventes&select=data');
   if (rows === null) return false;
@@ -54521,6 +54529,8 @@ async function rangerVcVentesMaintenant(m) {
       limite: x.limite || prev.limite || '', suivi: x.suivi || prev.suivi || '', transporteur: x.transporteur || prev.transporteur || '',
       // 5.316 : le titre affiché et la photo ; et ce que la page « suivi » a appris (gardé).
       titre: x.titre || prev.titre || '', photo: x.photo || prev.photo || '',
+      // 5.677.0 (17 déc.) — la MARQUE lue à part (`brandName` de Vestiaire), gardée ; jamais tirée du titre.
+      ...(marqueLueSite(x.marque) || marqueLueSite(prev.marque) ? { marque: marqueLueSite(x.marque) || marqueLueSite(prev.marque) } : {}),
       ...(prev.bordereau ? { bordereau: prev.bordereau } : {}), ...(prev.statutVc ? { statutVc: prev.statutVc } : {}), ...(prev.paiementEstime ? { paiementEstime: prev.paiementEstime } : {}), ...(verseLeVc(prev.verseLe) ? { verseLe: verseLeVc(prev.verseLe) } : {}), ...(prev.etapesVc ? { etapesVc: prev.etapesVc } : {}),
       // 5.383 (15 nov.) — L'ÉTAT LE PLUS FRAIS GAGNE (§5) : chaque fait porte SON heure. `aExpedierAt` = la
       // dernière lecture de « à expédier » qui la LISTAIT ; `etapesAt` (posé par la frise, `rangerVcTimeline`)
@@ -57949,7 +57959,7 @@ async function storeLbcListingsUneFois(url, listings,owner) {
       //    jamais un plein. La référence ne tombe que si une description LUE ne
       //    la porte plus (il l'a retirée de son annonce).
       const _vide=(v)=>v==null||v==='';
-      for(const k of ['account','accountName','accountType','price','url','category'])if(_vide(l[k])&&!_vide(ancien[k]))n[k]=ancien[k];
+      for(const k of ['account','accountName','accountType','price','url','category','marque'])if(_vide(l[k])&&!_vide(ancien[k]))n[k]=ancien[k];
       if(_vide(l.body)){if(!_vide(ancien.body))n.body=ancien.body;if(_vide(l.ref)&&!_vide(ancien.ref))n.ref=ancien.ref;}
       // ⚠️ (22 oct., revue) LA CAPTURE LA PLUS RÉCENTE GAGNE : revue maintenant,
       //    elle n'est plus « plus vue » ; une pause posée d'ici il y a plus d'une
@@ -57977,7 +57987,11 @@ async function storeLbcListingsUneFois(url, listings,owner) {
     // (22 oct.) On garde les autres clés de la ligne — `lectures`, la date de la
     // dernière liste COMPLÈTE de chaque compte — : réécrire `{items,…}` seul les
     // effaçait à chaque annonce vue.
-    const _okFlux = await supabaseUpsert('app_data', [{ id: 'lbc_listings', data: Object.assign({}, (prevRows[0] && prevRows[0].data) || {}, { items: merged, updatedAt: new Date().toISOString(), lastUrl: url }) }], 'id',owner);
+    // 5.677.0 (17 déc.) — la carte { id d'annonce → marque } (petite, lue seule par l'app : `select=m:data->marques`) ; une
+    // marque connue reste (l'annonce vendue garde la sienne), jamais tirée du titre.
+    const _marquesLbc = Object.assign({}, ((prevRows[0] && prevRows[0].data && prevRows[0].data.marques) || {}));
+    for (const [k, v] of Object.entries(merged)) { const mq = marqueLueSite(v && v.marque); if (mq) _marquesLbc[k] = mq; }
+    const _okFlux = await supabaseUpsert('app_data', [{ id: 'lbc_listings', data: Object.assign({}, (prevRows[0] && prevRows[0].data) || {}, { items: merged, marques: _marquesLbc, updatedAt: new Date().toISOString(), lastUrl: url }) }], 'id',owner);
     await noterFlux('leboncoin', _okFlux === true);
     if(_okFlux===true)notifierApp({type:'maj',quoi:'lbc'});
     if(_okFlux===true)await capteLbc('annonces',listings,(l)=>l.account||l.lbcUser,(l)=>String(l.id),(l)=>l.publieeLe||l.first_publication_date||null);   // 5.377
@@ -60819,6 +60833,8 @@ async function handleLbcRaw(url, body, sessionPage,ownerAttendu=null) {
           accountName: aMoiParSession&&sessListe.prive?sessListe.name:String((node.owner && (node.owner.name || node.owner.pseudo)) || node.owner_name || '') || (aMoiParSession ? sessListe.name || null : null),
           platform: 'leboncoin',
           ...statsAnnonceLbc(node),
+          // 5.677.0 (17 déc.) — la MARQUE de l'attribut `brand` de l'annonce, quand sa catégorie en a un ; jamais le titre.
+          ...(marqueAttributLbc(node) ? { marque: marqueAttributLbc(node) } : {}),
         });
       }
     }
