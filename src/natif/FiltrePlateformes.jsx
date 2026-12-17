@@ -202,7 +202,7 @@ const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !=
 // (15 déc., rendu-sites) Les nombres de la rangée s'écrivent comme ceux des segments (« En ligne 1 073 ») : séparateur des
 // milliers français (espace fine insécable). Les `data-*` gardent le nombre brut.
 const nFr = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString(localeCourante()) : String(n));
-export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false, sansComptes = false }) {
+export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false, sansComptes = false, plusieursFixe = null }) {
   // (5 déc., Julien : « je veux que ça soit en haut de la page à chaque fois, vu qu'on voit bien le logo de chaque plate-forme »)
   // UNE rangée de puces : « Toutes », puis le LOGO de chaque site (son nombre ; plusieurs se cochent), puis « Comptes » à droite
   // (un menu à cases). Elle défile de côté si elle déborde ; l'écran la pose tout en haut, collée au défilement.
@@ -221,7 +221,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
   const nT = Number.isFinite(total) ? total : null;
   const sommeSites = sites.reduce((n, o) => n + (!o.pasLu && Number.isFinite(Number(o.n)) ? Number(o.n) : 0), 0);
-  const plusieurs = Number.isFinite(nT) && sites.filter((o) => !o.pasLu).length > 1 && sommeSites > nT;
+  // (17 déc., annonces-filtres) `plusieursFixe` : l'écran décide sur ses nombres SANS filtre, pour que la ligne ne vienne ni ne parte
+  // quand une marque est cochée (la liste ne bouge pas).
+  const plusieurs = typeof plusieursFixe === 'boolean' && !ensemble ? plusieursFixe : Number.isFinite(nT) && sites.filter((o) => !o.pasLu).length > 1 && sommeSites > nT;
   // La ligne s'aligne sur les pilules : elle reprend le retrait de la rangée (il change d'un écran à l'autre).
   const [retrait, setRetrait] = React.useState(null);
   React.useLayoutEffect(() => {

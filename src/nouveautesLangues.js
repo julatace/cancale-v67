@@ -168,6 +168,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Articoli che dormono: agisci con un tocco', 'Ripubblica, abbassa al minimo, pubblica altrove, uno o più.'],
     de: ['Schlafende Artikel: mit einem Tipp handeln', 'Neu einstellen, auf den Boden senken, woanders einstellen, einzeln oder mehrere.'],
   },
+  'annonces-filtres': {
+    en: ['Filter by brand, size and colour', 'Listings → Filter; sort by price, account or platform.'],
+    es: ['Filtrar por marca, talla y color', 'Anuncios → Filtrar; ordenar por precio, cuenta o plataforma.'],
+    it: ['Filtra per marca, taglia e colore', 'Annunci → Filtra; ordina per prezzo, account o piattaforma.'],
+    de: ['Nach Marke, Größe und Farbe filtern', 'Anzeigen → Filtern; nach Preis, Konto oder Plattform sortieren.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],

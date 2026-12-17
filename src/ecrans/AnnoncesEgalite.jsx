@@ -27,6 +27,7 @@ const refusPorte = (v) => ({ ok: false, porte: true, raison: texteCourt(v), code
 import { useComptesBloques } from '../compteBloqueEtat.js';
 import { etatLienLu, propositionLu, relierDepuisListe, queSurCeSite, ouvrirLiaison, abonnerLiaison, demanderLiaison } from '../liaisonEtat.js';   // (20 nov.) relier depuis la liste
 import React from 'react';
+import { useEcranGardeMontre } from '../ecransGardes.jsx';
 import { ouvrirLigne, cleLigne } from '../ficheLigne.js';   // (12 déc., onglets-justes) la fiche d'un article s'ouvre par SON identité
 import { lazySur } from '../chargementSur.js';
 import { tr } from '../i18n/index.js';
@@ -44,6 +45,7 @@ import { issueTexte as issueTexteAgir } from '../agir/Agir.jsx';
 import { Bouton as BoutonNatifAE } from '../natif/Bouton.jsx';   // (21 nov., ux-reglages) le geste de l'état vide
 import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp) le logo du site dans l'en-tête de chaque compte : le MÊME V que sur Ventes (couleur de marque, 20 px) — l'ancien (SelecteurSites, à l'encre) sortait noir
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
+import { indexer as indexerFacettes, filtrerFacettes, filtrerFacettes as filtrerFacettesF, nombreChoix as nombreChoixF, optionsFacettes, choixPropre as choixPropreF, choixVide as choixVideF, signature as signatureF, lireChoix as lireChoixFacettes, ecrireChoix as ecrireChoixFacettes, libelleChoix as libelleFacette } from '../articles/facettes.js';   // (17 déc., annonces-filtres)
 import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES, STATUTS_EN_LIGNE } from '../articles/modele.js';
 import { profilsVcDe } from '../vestiaire/compteVc.js';   // (12 déc., lot vestiaire) le pseudo LU d'un compte Vestiaire
 import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues, compteVcAnnonce, etatLbcHorsVente } from '../articles/sources.js';
@@ -61,7 +63,7 @@ import { annuaireLbc } from '../plateformes.js';
 import { numVcAnnonce } from '../../api/_lib/vestiaire-regle.js';
 import { etatDeVc } from '../enLigneVc.js';   // (26 nov.) « en ligne » / « vendue » Vestiaire : LA règle (Stock, écran Vestiaire)
 import { annonceLbcALui, comptesLbcProuves, comptesLbcSession, fetchVintedListings, lbcListingsSession, lireBaseRelue, lireProfilsVestiaire, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, commandeEbayEngagee, appelEbay, corpsCompteEbay, numEbayLu, numeroLbcIdentite,
-  annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, ARegler, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE , isCloudReady as nuageEstPret, onCloudReady as quandNuagePret } from '../App.jsx';
+  BarreHautSlot, annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, ARegler, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE , isCloudReady as nuageEstPret, onCloudReady as quandNuagePret } from '../App.jsx';
 import { ouvrirPanneau, panneauEnRetard, gesteDuPanneau } from '../ouvrirPanneau.js';
 // (22 nov., choix n° 35) « Photo en double » : la règle d'identité par le FICHIER photo exact (src/photoEnDouble.js).
 import { numerotationReglee, abonnerNumerotation } from '../numerotationEtat.js';
@@ -475,7 +477,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const comptesA = React.useMemo(() => (modele ? comptesDesArticles(modele.articles) : []), [modele]);
   const comptesP = comptesEffectifs(choixCs, comptesA);
   const filtreSC = sitesP.length > 0 || comptesP.length > 0;
-  const modeleF = React.useMemo(() => {
+  const modeleSC = React.useMemo(() => {
     if (!modele || !filtreSC) return modele;
     const S = new Set(sitesP), K = new Set(comptesP);
     const garde = (x) => (!S.size || S.has(x.site)) && (!K.size || K.has(x.site + ':' + String(x.compte || '')));
@@ -483,6 +485,23 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     for (const a of modele.articles) { const ann = a.annonces.filter(garde); if (!ann.length) continue; articles.push(ann.length === a.annonces.length ? a : { ...a, annonces: ann, sites: [...new Set(ann.map((x) => x.site))] }); }
     return { ...modele, articles };
   }, [modele, filtreSC, sitesP.join(','), comptesP.join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // ── (17 déc., annonces-filtres — Julien : « filtrer par marque […] les marques qui figurent sur les annonces ; les tailles, les
+  // couleurs ») MARQUE · TAILLE · COULEUR (src/articles/facettes.js) : les champs STRUCTURÉS des annonces, jamais le titre ; un
+  // article sans valeur est « Non renseignée ». ET entre sections, OU dans une section. Posés APRÈS la rangée Plateformes · Comptes :
+  // `modeleF` (la liste, les pilules, le tableau) les porte ; ce que l'écran publie pour les autres lit toujours `modele` entier.
+  // Le choix est retenu sur CET appareil (localStorage, try/catch : illisible ⇒ rien de coché).
+  const [facettes, poserFacettesBrut] = React.useState(lireChoixFacettes);
+  const poserFacettes = React.useCallback((c) => { const p = choixPropreF(c); poserFacettesBrut(p); ecrireChoixFacettes(p); }, []);
+  // (revue 3) Des filtres posés : la copie de l'écran (src/copieEcran.js) n'est plus prise pendant cette visite, et celle qui
+  // existe part — la prochaine ouverture ne peint jamais des puces inertes (src/achats/caseAchats.js `copieDAutreCase`).
+  const nFacettesAE = nombreChoixF(facettes);
+  React.useEffect(() => { if (nFacettesAE) { try { window.dispatchEvent(new CustomEvent('vrm:copie-perimee', { detail: 'annonces' })); } catch (_) {} } }, [nFacettesAE > 0]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const indexF = React.useMemo(() => (modele ? indexerFacettes(modele.articles) : null), [modele]);
+  const sigF = signatureF(facettes);
+  const modeleF = React.useMemo(() => {
+    if (!modeleSC || !indexF || choixVideF(facettes)) return modeleSC;
+    return { ...modeleSC, articles: filtrerFacettes(modeleSC.articles, facettes, indexF) };
+  }, [modeleSC, indexF, sigF]);   // eslint-disable-line react-hooks/exhaustive-deps
   const comptes = React.useMemo(() => (modeleF ? compterArticles(modeleF.articles, opts) : null),
   // eslint-disable-next-line react-hooks/exhaustive-deps
     [modeleF, seuil, minuteRendu]);
@@ -490,11 +509,18 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const filtre = { ...filtreE, site: siteP };
   const filtreT = { ...filtreT0, site: siteP };
   // Les nombres de la rangée : ceux du SEGMENT montré (`compterArticles`), comptes compris (au site coché).
-  const comptesTous = React.useMemo(() => (modele ? compterArticles(modele.articles, opts) : null), [modele, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (17 déc.) Marque, taille, couleur comprises : la rangée des sites et la feuille disent le MÊME nombre.
+  const comptesTous = React.useMemo(() => (modele ? compterArticles(nombreChoixF(facettes) ? filtrerFacettesF(modele.articles, facettes, indexF) : modele.articles, opts) : null), [modele, seuil, minuteRendu, sigF, indexF]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nSeg = (c) => (c && Number.isFinite(c[filtre.etat]) ? c[filtre.etat] : null);
+  // (17 déc.) La ligne « un article sur deux sites » se décide sur les nombres SANS marque/taille/couleur : elle ne bouge pas avec eux.
+  const comptesBruts = React.useMemo(() => (modele && nombreChoixF(facettes) ? compterArticles(modele.articles, opts) : comptesTous), [modele, comptesTous, sigF]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const plusieursFixe = (() => { if (!comptesBruts) return null; const t = nSeg(comptesBruts.tous); const ss = optionsSitesA.filter((o) => !o.pasLu); const somme = ss.reduce((n, o) => n + (nSeg(comptesBruts[o.cle]) || 0), 0); return Number.isFinite(t) ? ss.length > 1 && somme > t : null; })();
   // À l'ordinateur, le tableau montre TOUS les statuts : chaque site dit son nombre de RANGÉES (une par article et par compte,
   // `groupesParCompte`, Ancienneté appliquée — la règle du 22 nov.) ; au téléphone, le nombre du segment montré.
   const ordiAE = useOrdiAE();
+  // (17 déc., annonces-filtres, revue) l'île du titre de la coque (à côté de la cloche) reçoit « Nouvel article ».
+  const slotTeteAE = React.useContext(BarreHautSlot);
+  const montreAE = useEcranGardeMontre();
   // (11 déc., décision de Julien) Plus de rangée « Nouveaux N° à écrire » dans le « ⋯ » : le N° s'affiche sur l'article, c'est tout.
   // (15 déc., annonces-vc-parfait) Le nombre d'un site = les rangées que le tableau MONTRE quand on le choisit : les STATUTS cochés
   // (« Statut · 5 » : en ligne, masquée, en pause, à confirmer, bloquée par défaut) et les comptes cochés compris. Avant, « Vinted 246 »
@@ -523,7 +549,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         n: filtrerArticles(modele.articles, { ...opts, site: c.site, compte: c.compte, etat: filtre.etat }).length };
     });
   }, [modele, comptesA, sitesP.join(','), filtre.etat, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const barreSC = modele ? <BarreSitesComptes ecran="annonces" total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarre} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
+  const barreSC = modele ? <BarreSitesComptes ecran="annonces" plusieursFixe={ordiAE ? null : plusieursFixe} total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarre} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
     // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant le modèle, la MÊME rangée (Toutes · Comptes, sans site ni
     // nombre) tient sa place : elle arrivait après la liste et poussait tout l'écran de 50 px.
     : <BarreSitesComptes ecran="annonces" total={null} sites={[]} choixSites={[]} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>;
@@ -677,6 +703,44 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     contenu: <PhotoEnDouble res={photoRes} euros={(n) => fmt(n)} Icon={Icon} onPasDoublon={pasDoublon}
       onAnnonce={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } else if (a.url) { try { window.open(a.url, '_blank', 'noopener'); } catch (_) {} } }}/>,
   };
+  // (17 déc., annonces-filtres) Ce que la feuille « Filtrer » propose : chaque valeur avec le nombre d'articles qu'on verrait en la
+  // cochant (les autres filtres gardés). La base : la liste montrée AVANT ces filtres — au téléphone, le segment et la recherche ;
+  // à l'ordinateur, les statuts cochés du tableau. Plateforme et Compte : les mêmes articles, sans la rangée du haut.
+  const ordiF = ordiAE;
+  const sigStatuts = statutsT.join(',');
+  const donneesFiltres = React.useMemo(() => {
+    if (!modele || !modeleSC || !indexF) return null;
+    const S = new Set(statutsT);
+    const dans = (arts) => (ordiF ? arts.filter((a) => { const st = statutTableau(a, { site: 'tous' }); return st && (!S.size || S.has(st)); })
+      : filtrerArticles(arts, { ...opts, site: 'tous', etat: filtre.etat, recherche: qListe }));
+    const base = dans(modeleSC.articles);
+    const options = optionsFacettes(base, facettes, indexF);
+    const nSite = new Map(), nCompte = new Map();
+    if (!ordiF) {
+      // (téléphone) le MÊME compte que les puces de sites de l'écran : l'annonce de CE site dans l'état choisi (`filtrerArticles`).
+      const f = filtrerFacettes(modele.articles, facettes, indexF);
+      const q = { ...opts, etat: filtre.etat, recherche: qListe };
+      for (const o of optionsSitesA) nSite.set(o.cle, nSeg(comptesTous && comptesTous[o.cle]) ?? filtrerArticles(f, { ...q, site: o.cle }).length);
+      for (const c of comptesA) nCompte.set(c.cle, filtrerArticles(f, { ...q, site: c.site, compte: c.compte }).length);
+      return { options, nSite, nCompte };
+    }
+    const tous = filtrerFacettes(dans(modele.articles), facettes, indexF);
+    for (const a of tous) {
+      const ss = new Set(), cs = new Set();
+      for (const x of a.annonces) { ss.add(x.site); if (x.compte) cs.add(x.site + ':' + String(x.compte)); }
+      for (const v of ss) nSite.set(v, (nSite.get(v) || 0) + 1);
+      for (const v of cs) nCompte.set(v, (nCompte.get(v) || 0) + 1);
+    }
+    return { options, nSite, nCompte };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modele, modeleSC, indexF, sigF, ordiF, sigStatuts, filtre.etat, qListe, minuteRendu, seuil, optionsSitesA, comptesA, comptesTous]);
+  const facettesVue = {
+    choix: facettes, onChoix: poserFacettes, sig: sigF,
+    options: donneesFiltres ? donneesFiltres.options : null,
+    libelle: (sct, k) => libelleFacette(indexF, sct, k),
+    sites: optionsSitesA.map((o) => ({ cle: o.cle, pasLu: !!o.pasLu, n: o.pasLu || !donneesFiltres ? null : (donneesFiltres.nSite.get(o.cle) || 0) })),
+    comptes: optionsComptesA.map((c) => ({ ...c, n: donneesFiltres ? (donneesFiltres.nCompte.get(c.cle) || 0) : null })),
+  };
   const liste = React.useMemo(() => (modeleF ? trierArticles(filtrerArticles(modeleF.articles, { ...opts, site: filtre.site, etat: filtre.etat, recherche: qListe })) : modeleF),
   // eslint-disable-next-line react-hooks/exhaustive-deps
     [modeleF, seuil, minuteRendu, filtre.site, filtre.etat, qListe]);
@@ -805,11 +869,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const [courbesPlan, setCourbesPlan] = React.useState(undefined);   // undefined lecture · null pas su · { rows, alias }
   const [saisiePlan, setSaisiePlan] = React.useState(null);
   const planBase = React.useMemo(() => {
-    if (!modeleF) return modeleF;
+    if (!modeleSC) return modeleSC;
     const roles = load(CLE_ROLES_COMPTES, {}) || {};
-    const arts = modeleF.articles;   // (5 déc.) les annonces des sites et comptes cochés (la rangée du haut)
+    const arts = modeleSC.articles;   // (5 déc.) les annonces des sites et comptes cochés (la rangée du haut) ; (17 déc.) pas les filtres Marque · Taille · Couleur
     return { arts, exclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')) };
-  }, [modeleF]);
+  }, [modeleSC]);
   const plan = React.useMemo(() => (planBase ? planPairesDorment(planBase.arts, { comptesExclus: planBase.exclus, courbes: courbesPlan || undefined }) : planBase), [planBase, courbesPlan]);
   const sigCourbes = plan ? plan.lignes.filter((l) => l.site === 'vinted').map((l) => l.id).join(',') : '';
   React.useEffect(() => {
@@ -900,7 +964,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         try { window.__vrmRelierCible = { cible, retour: 'annonces', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} }}
       // (1er déc., lot debutant-1) « Publier un article » ouvre une NOUVELLE annonce (« Préparer mes photos », le « + » de la coque,
       // src/enAttente/preparer.js) ; publier un article EXISTANT ailleurs reste « Publier sur un autre site » (action `partout`).
-      onPublier={ouvrirPreparerPhotos}
+      onPublier={ouvrirPreparerPhotos} slotTete={ordiAE && montreAE ? slotTeteAE : null}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={ouvrirFicheArticle}
       // (9 déc., maquette v4 02-04) Au téléphone, les baisses proposées passent dans « ⋯ » (leur feuille) ; Filtres lit les sites et comptes.
@@ -910,7 +974,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       // Un créneau à lui (pas `enAttente`, que la page v4 du téléphone ne pose que sous « À publier »).
       aReglerV2={<ARegler onglet="annonces" Icon={Icon} Photo={PhotoVinted}/>}
       enAttente={<>{carteBaisses}<BrouillonsAValider lireTout={lireTout} askConfirm={askConfirm} euros={(n) => fmt(n)}/><React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
-      sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }}
+      sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }} facettes={facettesVue}
       baisses={{ n: baisses.length, contenu: carteBaisses }} seuilDort={seuil}
       onEcranSite={onEcranSite} ecransRelies={ecransRelies} limites={limites} manque={manque}
       euros={(n) => fmt(n)} depuisTexte={(ms) => tr('egalite.jours', { n: Math.max(0, Math.floor((Date.now() - ms) / JOUR)) })} nomSite={nomSite} Icon={Icon}/>

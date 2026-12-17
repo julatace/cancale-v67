@@ -3877,3 +3877,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **17 déc. · Suivi des lots achetés (maquette des cases) : « 160 € récupérés · 3 cases sur 4 », un lot de N = N cases (article relié par `buyFromId`, vente groupée = une tuile comptée une fois, case vide « à relier ») ; prix du lot JAMAIS divisé, reçu = `ventesDeclarables`, « N ventes sans montant », bénéfice quand tout est vendu** · `2026-12-17-lots-achetes.md` · geste : Achats → toucher le lot.
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/articles-dorment-17dec, fusion de main)
 
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/annonces-filtres-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/annonces-filtres-17dec)
+
+- **17 déc. · Annonces : filtrer par marque, taille, couleur (champs des annonces, JAMAIS le titre ; « Non renseignée » comptée), compte, plateforme ; trier prix ↑/↓ (sans prix à la fin), compte, plateforme ; puces posées, rangée fixe** · `2026-12-17-annonces-filtres.md` · geste : aucun.
