@@ -504,6 +504,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Vestiaire: il tuo nome utente, schede complete', 'I messaggi Vestiaire contano in Oggi.'],
     de: ['Vestiaire: dein Nutzername, vollständige Artikel', 'Vestiaire-Nachrichten zählen in Heute.'],
   },
+  'iphone-ouverture-calme': {
+    en: ['iPhone: nothing jumps when opening', 'The status bar takes the page colour.'],
+    es: ['iPhone: nada salta al abrir', 'La barra de estado toma el color de la página.'],
+    it: ['iPhone: niente salta all’apertura', 'La barra di stato prende il colore della pagina.'],
+    de: ['iPhone: beim Öffnen springt nichts', 'Die Statusleiste nimmt die Farbe der Seite an.'],
+  },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
     es: ['Ventas por fechar: la lectura se ve', 'Declarar dice «Lectura en curso» mientras la extensión fecha tus ventas.'],
