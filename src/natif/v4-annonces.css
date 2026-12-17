@@ -331,8 +331,9 @@
   html:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils > :is(.n-tt-ancre, .n-tt-bouton) { flex-shrink: 0 !important; }
   html:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils > .n-tt-recherche { flex: 1 1 200px !important; min-width: 160px !important; }
 }
-/* (17 déc., annonces-filtres) à toute largeur d'ordinateur : « Filtrer » allonge la barre, rien ne doit être coupé à 1512. */
-@media (min-width: 1024px) {
+/* (17 déc., annonces-filtres) « Nouvel article » est monté dans l'île du titre : la barre tient sur UNE ligne dès 1280 ;
+   en dessous seulement, elle passe à la ligne plutôt que de couper un mot. Banc annonces-facettes (« seul sur sa ligne »). */
+@media (min-width: 1024px) and (max-width: 1279px) {
   html:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils { flex-wrap: wrap !important; }
 }
 
@@ -349,10 +350,11 @@
 :root:root body .n-af-pastille-n { display: inline-grid !important; place-items: center !important; box-sizing: border-box !important; min-width: 18px !important; height: 18px !important; padding: 0 5px !important; border-radius: 9px !important;
   background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font: 700 11px/1 var(--n-police) !important; font-variant-numeric: tabular-nums !important; letter-spacing: 0 !important; }
 :root:root body .n-af-filtrer .n-af-pastille-n { position: absolute !important; z-index: 2 !important; top: -1px !important; right: -1px !important; box-shadow: 0 0 0 2px var(--n-v3-fond) !important; background: var(--n-v3-encre) !important; color: var(--n-v3-fond) !important; }
-:root:root body .n-af-barre { box-sizing: border-box !important; display: block !important; margin: 0 0 8px !important; padding: 0 22px !important; }
-/* (revue) le tri : SA ligne de 44, à droite, fixe. Les puces posées : à la ligne (wrap), toutes visibles, « × » en dernière. */
-:root:root body .n-af-ligne-tri { display: flex !important; justify-content: flex-end !important; align-items: center !important; height: 44px !important; }
-:root:root body .n-af-actifs { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 0 4px !important; min-width: 0 !important; }
+:root:root body .n-af-barre { box-sizing: border-box !important; display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 0 4px !important; margin: 0 0 4px !important; padding: 0 22px !important; }
+/* (revue 2) une seule rangée qui passe à la ligne : les puces, « × » en dernière, puis le tri poussé à droite. Il tient à droite
+   de la dernière puce quand il y a la place ; sinon il descend, seul, à droite. Toutes les puces restent visibles. */
+:root:root body .n-af-ligne-tri { display: flex !important; flex: none !important; justify-content: flex-end !important; align-items: center !important; height: 44px !important; margin-left: auto !important; }
+:root:root body .n-af-actifs { display: contents !important; }
 :root:root body .n-af-actif { appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important; display: flex !important; align-items: center !important; gap: 4px !important; height: 44px !important; margin: 0 !important; padding: 6px 6px 6px 11px !important;
   border: 0 !important; background: none !important; color: var(--n-v3-encre) !important; font: 600 14px/18px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
 :root:root body .n-af-actif::before { content: "" !important; position: absolute !important; inset: 6px 0 !important; border-radius: 16px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; transition: transform .09s ease !important; }
@@ -371,6 +373,17 @@
 :root:root body .n-af-filtrer-ordi .n-af-pastille-n { margin-left: 2px !important; }
 :root:root body [data-af-barre-ordi] { margin: 0 0 4px !important; padding: 8px var(--n-marge, 24px) 0 !important; }
 :root:root body .n-af-attente { min-height: 320px !important; }
+}
+
+@layer vrm-v3 {
+  /* (17 déc., revue) « Nouvel article » dans l'île du titre, juste avant la cloche : 44 au doigt, 38 peint (le rond de tête), surface. */
+  html:root:root:root:root:root:root body .vrm-app-shell .n-af-publier-tete { appearance: none !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; gap: 6px !important;
+    height: 44px !important; min-height: 44px !important; margin: 0 6px 0 0 !important; padding: 0 16px 0 12px !important; border: 3px solid transparent !important; border-radius: 999px !important;
+    background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important; color: var(--n-v3-encre) !important;
+    font: 600 14px/1 var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; transition: transform .09s ease !important; }
+  html:root:root:root:root:root:root body .vrm-app-shell .n-af-publier-tete:active { transform: scale(.97) !important; }
+  html:root:root:root:root:root:root body .vrm-app-shell .n-af-publier-tete svg { width: 16px !important; height: 16px !important; flex: none !important; }
+  html:root:root:root:root:root:root body .vrm-app-shell .n-af-publier-tete:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 0 !important; }
 }
 
 @layer vrm-v3 {

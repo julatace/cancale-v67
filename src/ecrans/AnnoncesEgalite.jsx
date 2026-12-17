@@ -27,6 +27,7 @@ const refusPorte = (v) => ({ ok: false, porte: true, raison: texteCourt(v), code
 import { useComptesBloques } from '../compteBloqueEtat.js';
 import { etatLienLu, propositionLu, relierDepuisListe, queSurCeSite, ouvrirLiaison, abonnerLiaison, demanderLiaison } from '../liaisonEtat.js';   // (20 nov.) relier depuis la liste
 import React from 'react';
+import { useEcranGardeMontre } from '../ecransGardes.jsx';
 import { ouvrirLigne, cleLigne } from '../ficheLigne.js';   // (12 déc., onglets-justes) la fiche d'un article s'ouvre par SON identité
 import { lazySur } from '../chargementSur.js';
 import { tr } from '../i18n/index.js';
@@ -62,7 +63,7 @@ import { annuaireLbc } from '../plateformes.js';
 import { numVcAnnonce } from '../../api/_lib/vestiaire-regle.js';
 import { etatDeVc } from '../enLigneVc.js';   // (26 nov.) « en ligne » / « vendue » Vestiaire : LA règle (Stock, écran Vestiaire)
 import { annonceLbcALui, comptesLbcProuves, comptesLbcSession, fetchVintedListings, lbcListingsSession, lireBaseRelue, lireProfilsVestiaire, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, commandeEbayEngagee, appelEbay, corpsCompteEbay, numEbayLu, numeroLbcIdentite,
-  annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE , isCloudReady as nuageEstPret, onCloudReady as quandNuagePret } from '../App.jsx';
+  BarreHautSlot, annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE , isCloudReady as nuageEstPret, onCloudReady as quandNuagePret } from '../App.jsx';
 import { ouvrirPanneau, panneauEnRetard, gesteDuPanneau } from '../ouvrirPanneau.js';
 // (22 nov., choix n° 35) « Photo en double » : la règle d'identité par le FICHIER photo exact (src/photoEnDouble.js).
 import { numerotationReglee, abonnerNumerotation } from '../numerotationEtat.js';
@@ -513,6 +514,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // À l'ordinateur, le tableau montre TOUS les statuts : chaque site dit son nombre de RANGÉES (une par article et par compte,
   // `groupesParCompte`, Ancienneté appliquée — la règle du 22 nov.) ; au téléphone, le nombre du segment montré.
   const ordiAE = useOrdiAE();
+  // (17 déc., annonces-filtres, revue) l'île du titre de la coque (à côté de la cloche) reçoit « Nouvel article ».
+  const slotTeteAE = React.useContext(BarreHautSlot);
+  const montreAE = useEcranGardeMontre();
   // (11 déc., décision de Julien) Plus de rangée « Nouveaux N° à écrire » dans le « ⋯ » : le N° s'affiche sur l'article, c'est tout.
   // (15 déc., annonces-vc-parfait) Le nombre d'un site = les rangées que le tableau MONTRE quand on le choisit : les STATUTS cochés
   // (« Statut · 5 » : en ligne, masquée, en pause, à confirmer, bloquée par défaut) et les comptes cochés compris. Avant, « Vinted 246 »
@@ -933,7 +937,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         try { window.__vrmRelierCible = { cible, retour: 'annonces', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} }}
       // (1er déc., lot debutant-1) « Publier un article » ouvre une NOUVELLE annonce (« Préparer mes photos », le « + » de la coque,
       // src/enAttente/preparer.js) ; publier un article EXISTANT ailleurs reste « Publier sur un autre site » (action `partout`).
-      onPublier={ouvrirPreparerPhotos}
+      onPublier={ouvrirPreparerPhotos} slotTete={ordiAE && montreAE ? slotTeteAE : null}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={ouvrirFicheArticle}
       // (9 déc., maquette v4 02-04) Au téléphone, les baisses proposées passent dans « ⋯ » (leur feuille) ; Filtres lit les sites et comptes.

@@ -112,13 +112,21 @@ const etat = (pg) => pg.evaluate(() => {
   const effDernier = !!(effacer && effacer.parentElement && effacer.parentElement.lastElementChild === effacer);
   const outilsCoupes = [...document.querySelectorAll('[data-tt-outils] > *')].filter(v).filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.right > innerWidth + 1; }).map((e) => (e.textContent || e.className).trim().slice(0, 30));
   const barre = [...document.querySelectorAll('[data-af-barre]')].find(v);
+  // (revue) les lignes de la barre d'outils du tableau : aucun outil seul sur sa ligne (et UNE ligne dès 1280).
+  const outils = [...document.querySelectorAll('[data-tt-outils] > *')].filter(v).filter((e) => e.getBoundingClientRect().width > 0);
+  const lignesOutils = {}; for (const o of outils) { const b = o.getBoundingClientRect(); const k = Math.round((b.top + b.bottom) / 2 / 8); (lignesOutils[k] = lignesOutils[k] || []).push((o.textContent || o.className || '').trim().slice(0, 24)); }
+  const pub = [...document.querySelectorAll('[data-eg-publier]')].find(v);
+  const pubTete = !!(pub && pub.closest('.vrm-barre-haut-droite')), pubOutils = !!(pub && pub.closest('[data-tt-outils]'));
+  const cloche = [...document.querySelectorAll('[data-tete-cloche]')].find(v);
+  const pubCloche = pub && cloche ? Math.round(cloche.getBoundingClientRect().left - pub.getBoundingClientRect().right) : null;
+  const pil = [...document.querySelectorAll('[data-ad-v4-pilules]')].find(v);
   const triB = [...document.querySelectorAll('[data-af-barre] [data-ad-v4-tri]')].find(v);
   const premiere = lignes[0] ? r(lignes[0]) : null;
   const corpsF = f && f.closest('.n-feuille-corps');
   return { btn: btn ? { ...r(btn), n: btn.getAttribute('data-af-filtrer') } : null, champ: champ ? r(champ) : null, feuille: !!f, sections,
     marque: puces('marque'), taille: puces('taille'), couleur: puces('couleur'), plateforme: f ? [...f.querySelectorAll('[data-af-site]')].length : 0, compte: f ? [...f.querySelectorAll('[data-af-compte]')].length : 0,
     cherche: !!(f && f.querySelector('[data-af-cherche-marque]')), voir: voir ? Number(voir.getAttribute('data-ad-v4-voir') || voir.getAttribute('data-af-voir')) : null,
-    n: lignes.length, nTab, nArt: new Set(lignes.map((e) => e.getAttribute('data-eg-article'))).size, prix, comptes: lignes.map((e) => e.getAttribute('data-eg-compte') || ''), tri: triB ? r(triB) : null, actifs, effDernier, outilsCoupes, barre: barre ? r(barre) : null, premiere,
+    n: lignes.length, nTab, nArt: new Set(lignes.map((e) => e.getAttribute('data-eg-article'))).size, prix, comptes: lignes.map((e) => e.getAttribute('data-eg-compte') || ''), tri: triB ? r(triB) : null, lignesOutils: Object.values(lignesOutils), pubTete, pubOutils, pubCloche, pilules: pil ? r(pil) : null, actifs, effDernier, outilsCoupes, barre: barre ? r(barre) : null, premiere,
     debordeF: !!(corpsF && corpsF.scrollWidth > corpsF.clientWidth + 1), debord: document.documentElement.scrollWidth > innerWidth + 1, vide: !!document.querySelector('[data-af-vide]') };
 });
 const capture = (pg, nom) => pg.screenshot({ path: path.join(SORTIE, nom + '.png') }).catch(() => {});
@@ -149,7 +157,14 @@ async function principal() {
         if (!e.btn) { await capture(o.pg, nom + '-0-sans-bouton'); continue; }
         if (tel) dit(e.champ && Math.abs((e.champ.y + e.champ.h / 2) - (e.btn.y + e.btn.h / 2)) <= 4 && e.btn.x > e.champ.x, `F1 ${ou} : à côté de la recherche, sur la même ligne`, { champ: e.champ, btn: e.btn });
         dit(e.btn.h >= 44 || !tel, `F1 ${ou} : 44 px au doigt (${e.btn.w}×${e.btn.h})`, e.btn);
-        const tri0 = e.tri, premiere0 = e.premiere, n0 = tel ? e.n : e.nTab;
+        const ligneOutils = (e, quand) => {
+          if (tel) return;
+          dit(e.pubTete && !e.pubOutils && e.pubCloche != null && e.pubCloche >= 0 && e.pubCloche <= 16, `F9 ${ou} ${quand} : « Nouvel article » est dans l'île du titre, à côté de la cloche (${e.pubCloche} px)`, { pubTete: e.pubTete, pubOutils: e.pubOutils, pubCloche: e.pubCloche });
+          const seuls = e.lignesOutils.filter((l) => l.length === 1);
+          dit(e.lignesOutils.length === 1 && !seuls.length, `F9 ${ou} ${quand} : la barre d'outils tient sur UNE ligne, aucun outil seul sur la sienne (${e.lignesOutils.map((l) => l.length).join(' + ')})`, e.lignesOutils);
+        };
+        ligneOutils(e, 'sans filtre');
+        const n0 = tel ? e.n : e.nTab;
         await capture(o.pg, nom + '-1-liste');
         // ── F2 ──
         const t0 = Date.now(); await ouvrirFeuille(o.pg, tel); const msF = Date.now() - t0;
@@ -212,24 +227,35 @@ async function principal() {
         if (tel) {
           dit(e.actifs.every((a) => a.h >= 44), `F5 ${ou} : puces posées 44 au doigt`, e.actifs);
           dit(e.n === nAttendu || (nAttendu > 12 && e.n > 0), `F5 ${ou} : la liste montre ${e.n} rangées (attendu ${nAttendu})`, { n: e.n, nAttendu });
-          dit(tri0 && e.tri && Math.abs(tri0.y - e.tri.y) <= 1 && Math.abs(tri0.x - e.tri.x) <= 1, `F5 ${ou} : le tri garde SA place (${tri0 && tri0.y} → ${e.tri && e.tri.y}) ; les puces passent à la ligne dessous`, { avant: tri0, apres: e.tri });
+          // (revue 2) le tri à droite de la rangée des puces quand il y tient (trois puces courtes : oui), collé au bord droit ;
+          // et l'écart pilules → rangée suit le rythme de 16 (12 à 16 px), plus de trou de 70 px.
+          const yP = e.actifs.length ? Math.min(...e.actifs.map((a) => a.y)) : null;
+          dit(e.tri && yP != null && Math.abs(e.tri.y + e.tri.h / 2 - (yP + 22)) <= 4 && e.barre && Math.abs((e.tri.x + e.tri.w) - (e.barre.x + e.barre.w - 22)) <= 6, `F5 ${ou} : le tri est à droite de la rangée des puces, sur la même ligne (tri y ${e.tri && e.tri.y}, puces y ${yP})`, { tri: e.tri, yP, barre: e.barre });
+          const ecart = e.pilules && e.barre ? e.barre.y - (e.pilules.y + e.pilules.h) : null;
+          dit(ecart != null && ecart >= 8 && ecart <= 16, `F5 ${ou} : pilules → puces : ${ecart} px (rythme 12–16)`, { pilules: e.pilules, barre: e.barre });
           dit(e.btn && e.btn.n === '3', `F5 ${ou} : la pastille de « Filtrer » dit 3`, e.btn);
-        } else dit(e.nArt === nAttendu, `F4 ${ou} : le tableau montre ${e.nArt} article(s), ${e.nTab} rangée(s) (attendu ${nAttendu} article(s), le nombre de la puce)`, { nArt: e.nArt, nTab: e.nTab, nAttendu });
-        // ── F7 : le choix revient ──
-        await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForTimeout(4500);
+        } else { ligneOutils(e, 'filtres posés'); dit(e.nArt === nAttendu, `F4 ${ou} : le tableau montre ${e.nArt} article(s), ${e.nTab} rangée(s) (attendu ${nAttendu} article(s), le nombre de la puce)`, { nArt: e.nArt, nTab: e.nTab, nAttendu }); }
+        // ── F7 : le choix revient ; UN toucher sur « × » suffit, tout de suite ──
+        // (revue 3) AUCUN délai de confort ni second toucher : dès que le « × » est visible, comme un pouce, on touche UNE fois.
+        await o.pg.reload({ waitUntil: 'domcontentloaded' });
+        await o.pg.locator('[data-af-effacer]').filter({ visible: true }).first().waitFor({ timeout: 25000 }).catch(() => {});
         e = await etat(o.pg);
         dit(e.actifs.length === 3, `F7 ${ou} : après un rechargement, les trois filtres sont là`, e.actifs);
-        if (process.env.SONDE) { const t0 = Date.now(); const vus = []; while (Date.now() - t0 < 12000) { vus.push(await o.pg.evaluate(() => [document.querySelectorAll('[data-af-actif]').length, (document.querySelector('[data-af-filtrer]') || {}).getAttribute ? document.querySelector('[data-af-filtrer]').getAttribute('data-af-filtrer') : '-', (() => { try { return localStorage.getItem('vrm_annonces_facettes') ? 'ls' : 'vide'; } catch (_) { return '?'; } })(), document.querySelectorAll('[data-eg-ecran]').length].join('/'))); await o.pg.waitForTimeout(400); } console.log('     SONDE', vus.join(' ')); }
-        await capture(o.pg, nom + '-6-recharge');
-        const tE = Date.now();
-        await toucher(o.pg, tel, '[data-af-effacer]');
-        // (machine partagée : 2 000 annonces se re-rendent en plusieurs secondes sous charge) on attend la liste, on dit le temps.
-        let parti = await o.pg.waitForFunction(() => !document.querySelector('[data-af-actif]'), null, { timeout: 8000 }).then(() => true).catch(() => false);
-        if (!parti) {   // 2 000 annonces juste rechargées : le premier toucher peut tomber pendant l'arrivée de la liste — on le DIT
-          console.log('     (« Tout effacer » : second toucher, le premier est tombé pendant le chargement)');
-          await toucher(o.pg, tel, '[data-af-effacer]');
-          await o.pg.waitForFunction(() => !document.querySelector('[data-af-actif]'), null, { timeout: 12000 }).catch(() => {});
+        if (process.env.SONDE) {   // la sonde : chaque 250 ms, le « × » est-il le MÊME nœud (remontage ?), qui reçoit un toucher en son centre (voile ?)
+          const t0 = Date.now(); const vus = [];
+          while (Date.now() - t0 < 9000) {
+            vus.push(await o.pg.evaluate((t) => { const x = document.querySelector('[data-af-effacer]'); if (!x) return t + ':absent'; const neuf = !x.__sonde; x.__sonde = 1; const b = x.getBoundingClientRect(); const h = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); const dessus = !h ? 'rien' : (x.contains(h) ? 'lui' : (h.className && String(h.className).slice(0, 40)) || h.tagName); return t + ':' + (neuf ? 'NEUF' : 'meme') + ':' + dessus + ':' + Math.round(b.top); }, Date.now() - t0));
+            await o.pg.waitForTimeout(250);
+          }
+          console.log('     SONDE', vus.join(' '));
         }
+        await capture(o.pg, nom + '-6-recharge');
+        await vu(o.pg, '[data-af-effacer]').evaluate((x) => { window.__vrmAfX = x; }).catch(() => {});
+        const tE = Date.now();
+        await (tel ? vu(o.pg, '[data-af-effacer]').tap({ timeout: 5000 }) : vu(o.pg, '[data-af-effacer]').click({ timeout: 5000 })).catch(() => {});
+        const parti = await o.pg.waitForFunction(() => !document.querySelector('[data-af-actif]'), null, { timeout: 10000 }).then(() => true).catch(() => false);
+        const remonte = await o.pg.evaluate(() => { const x = document.querySelector('[data-af-effacer]'); return x ? x !== window.__vrmAfX : 'parti'; }).catch(() => null);
+        dit(parti, `F7 ${ou} : UN toucher sur « × » dès son apparition efface tout (${Date.now() - tE} ms)`, { remonte });
         console.log(`     (« Tout effacer » appliqué en ${Date.now() - tE} ms)`);
         await o.pg.waitForTimeout(1200);
         e = await etat(o.pg);
