@@ -67,6 +67,18 @@ de droite était collé en haut (S1f, centré comme le chevron) ; le titre de la
 marque (S5e : l'en-tête est désormais une rangée sans icône, alignée par construction) ; 24 px d'air sous le grand titre à
 l'ordinateur (S1g) ; extension « pas su » ⇒ le geste reste « l'extension », jamais « Ouvrir » (règle).
 
+**Retouches du soir (Julien renvoie la capture sans un mot, puis « le visuel est éteint »)** : plus d'en-tête « Tes
+sites » (il répétait le grand titre) ; UNE ligne sous chaque nom (`sousTitreSite`, règle pure) : « 1 compte · à jour »
+(lu il y a moins d'une heure ; date pas sue ⇒ « 1 compte », « à jour » jamais deviné), « 7 comptes · il y a 2 h »,
+« À ouvrir sur l'ordinateur » (téléphone), « À rouvrir · il y a 30 h » (ordinateur), « Connexion à refaire » (eBay) ; plus
+de point ni de « Relié », plus de « VRM le lit seul » ni de « Comment ? » : l'état se lit au geste de droite (chevron =
+rien à faire, petite pilule claire = un geste : « Relier », « Ouvrir », « Installer ») ; au téléphone, le chevron d'un site
+que l'extension lit ouvre une feuille qui dit quoi faire ; marques dans une tuile claire de 36 px (encre sur clair en
+sombre ; les quatre la même taille, « ebay » lisible) ; nom blanc 17 px 600, ligne `--n-v3-gris-2` (≥ 4,5:1) ;
+« Pourquoi ? » sur le bord de la carte. Banc S1h (aucune ligne coupée par « … »), S1i (une ligne), S1j (Pourquoi aligné),
+S1k (nom, contraste, carte distincte de la page), S1l (tuiles 36 px), S1m (les phrases) ; audit M3l–M3r, 11/11 mutations.
+La pilule est un `span` (la rangée ENTIÈRE est le bouton : pas de bouton dans un bouton), à la forme de `.sb-touche`.
+
 Avec #2158 (accompagnement) : la branche fusionnée en second met la rangée « Mes sites » des premiers pas en dernière
 rangée du groupe `data-pp-sites` (convenu entre les deux agents).
 

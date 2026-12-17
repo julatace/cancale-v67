@@ -3740,7 +3740,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/textes-audit-17dec)
 
-- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
 ### Lignes de CLAUDE.md §9 déplacées le 17 déc. (dorment-retours-partage, CLAUDE.md > 60 Ko)
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/iphone-12dec)
@@ -3821,7 +3820,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/favoris-app-17dec)
 
 - **17 déc. · Favoris dans l'app : tout voir (état, offre, 4 sites), filtres, « Tout sélectionner », feuille « Écrire » (offre jamais sous le plancher) ; 3 volets / feuille ; bornes inchangées** · `2026-12-17-favoris-automatismes.md` · geste : aucun.
-- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/sans-moderation-17dec)
 
@@ -3839,3 +3837,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Installer l’extension — déplacé de CLAUDE.md §9 « Gestes » le 17 déc. 2026 (tel quel, train)
 
 - 14 déc. : Orion lit toutes les annonces ; automatismes réparés, panneau sobre ; 13 déc. : point relais des achats ; boîte Leboncoin, catégories ; 12 déc. : Leboncoin sans Vinted ; J'aime Vestiaire ; brouillon qui attend ; abonnement ; moins d’écritures ; panneau simple ; moteur robuste ; gris faible du panneau lisible en clair ; dates de versement « Lecture en cours » ; republier clair ; studio photo, Vestiaire comme Vinted ; 5.619 robot qui dit ce qu’il envoie, Kops dit tout ; 5.618 colis déduits ; 11 déc. : extension autonome, robot qui rassure, statuts en toute langue, Vestiaire en entier, favoris, Vestiaire à envoyer, N° sans « écris-le » ; 10 déc. : extension magnifique, iPhone à part ; 5.592 retirée partout seule ; 5.591 design v4 ; 5.590 ventes Vestiaire ; atelier publier ; 5.587 marque v2 ; 5.586 photo de profil Leboncoin et Vestiaire ; 5.584 Colissimo déposé reconnu ; 5.583 favoris et commandes ; 5.582 modèles favoris ; 5.581 Kops éteint ; 5.579 panneau libre ; 5.578 VTools ; 5.577 Kops ;
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/brancher-sites-17dec)
+
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670

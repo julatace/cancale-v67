@@ -78,6 +78,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Importi nascosti interi, invio ben detto', 'Online: «Invio in corso», tocca per i dettagli.'],
     de: ['Beträge ganz verborgen, Senden klar gesagt', 'Online: „Wird gesendet“, tippen für Details.'],
   },
+  'mes-sites': {
+    en: ['My sites: connect each one', 'One site, one status, one step.'],
+    es: ['Mis sitios: conecta cada uno', 'Un sitio, un estado, un gesto.'],
+    it: ['I miei siti: collega ognuno', 'Un sito, uno stato, un gesto.'],
+    de: ['Meine Seiten: jede verbinden', 'Eine Seite, ein Status, ein Schritt.'],
+  },
   'nouveau-compte-propre': {
     en: ['Clearer first steps', 'The email code in six boxes, checked on its own.'],
     es: ['Primeros pasos más claros', 'El código del correo en seis casillas, validado solo.'],
