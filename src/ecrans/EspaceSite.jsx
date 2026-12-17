@@ -12,25 +12,27 @@
 //   achats    `vrm_colis_retirer.total` (Vinted seul : Achats · Vinted est l'écran qui montre TOUS les retraits, src/retirerSite.js) ;
 //   messages  les non lues Vinted de la coque (`msgNonLus`, retirées écartées — la part Vinted de la pastille de Messages) ;
 //   annonces  Vinted : `online` des chiffres de l'app (la valeur « en ligne » de la bande) ; Leboncoin, Vestiaire : le nombre
-//             que SA liste a publié (src/plateformes/nombresAnnonces.js).
+//             que SA liste a publié (src/plateformes/nombresAnnonces.js) ;
+//   favoris   `vrm_favoris_nouveaux` et republier `vrm_republier_proposees`, publiés par Ma journée (src/ecrans/Comptabilite.jsx).
 // Trois états (§5) : `undefined` on lit (une barre grise de la taille du chiffre) · `null` pas su (« — ») · le nombre.
-// Les cases ont une taille FIXE et la ligne du chiffre est réservée : rien ne bouge quand les nombres arrivent.
+// Les cases sont CARRÉES (comme les widgets d'iPhone : l'icône en haut, le gros chiffre, le libellé et son unité en bas), de taille
+// fixe, et la ligne du chiffre est réservée : rien ne bouge quand les nombres arrivent.
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
-import { Page } from '../natif/index.js';
+import { Page, Pourquoi } from '../natif/index.js';
 import { IconeV3 } from '../natif/v3.jsx';
 import { load, onCloudReady } from '../App.jsx';
 import { abonnerNombresAnnonces, lireNombresAnnonces } from '../plateformes/nombresAnnonces.js';
-import { nombresEspace, chiffreCase } from './espaceNombres.js';
+import { nombresEspace, chiffreCase, clesPasSu } from './espaceNombres.js';
 import './espace-site.css';
 
 // Les rubriques de chaque site, DANS L'ORDRE DE L'USAGE DU JOUR : [clé, icône v3, où mener]. `section` : la tâche filtrée sur
 // le site ; `vue` : un écran à part. Envoyer d'abord, puis répondre, retirer, les annonces, et les outils.
 export const RUBRIQUES_SITE = Object.freeze({
   vinted: [['ventes', 'camion', { section: 'ventes' }], ['messages', 'message', { section: 'messages' }], ['achats', 'colis', { section: 'achats' }],
-    ['annonces', 'chaussure', { section: 'annonces' }], ['favoris', 'etiquette', { vue: 'favoris' }], ['republier', 'repub', { vue: 'republier' }]],
+    ['annonces', 'chaussure', { section: 'annonces' }], ['favoris', 'coeur', { vue: 'favoris' }], ['republier', 'repub', { vue: 'republier' }]],
   leboncoin: [['ventes', 'camion', { section: 'ventes' }], ['messages', 'message', { section: 'messages' }], ['annonces', 'chaussure', { section: 'annonces' }]],
   vestiaire: [['ventes', 'camion', { section: 'ventes' }], ['messages', 'message', { section: 'messages' }], ['annonces', 'chaussure', { section: 'annonces' }]],
 });
@@ -41,13 +43,13 @@ function usePublications() {
   const [, maj] = React.useReducer((n) => n + 1, 0);
   const [pret, poserPret] = React.useState(false);
   React.useEffect(() => {
-    const f = (e) => { if (e && e.type === 'vrm:save' && !(e.detail && (e.detail.k === 'vrm_colis_aposter' || e.detail.k === 'vrm_colis_retirer'))) return; maj(); };
+    const f = (e) => { if (e && e.type === 'vrm:save' && !(e.detail && (/^vrm_(colis_aposter|colis_retirer|favoris_nouveaux|republier_proposees)$/.test(e.detail.k)))) return; maj(); };
     window.addEventListener('vrm:colis', f); window.addEventListener('vrm:save', f);
     const stop1 = abonnerNombresAnnonces(maj);
     const stop2 = onCloudReady ? onCloudReady(() => { poserPret(true); maj(); }) : null;
     return () => { window.removeEventListener('vrm:colis', f); window.removeEventListener('vrm:save', f); stop1(); if (typeof stop2 === 'function') stop2(); };
   }, []);
-  return { aposter: load('vrm_colis_aposter', null), retirer: load('vrm_colis_retirer', null), annonces: lireNombresAnnonces(), pret };
+  return { aposter: load('vrm_colis_aposter', null), retirer: load('vrm_colis_retirer', null), favoris: load('vrm_favoris_nouveaux', null), republier: load('vrm_republier_proposees', null), annonces: lireNombresAnnonces(), pret };
 }
 
 function CaseRubrique({ cle, icone, nombre, onClick }) {
@@ -58,11 +60,9 @@ function CaseRubrique({ cle, icone, nombre, onClick }) {
   return (
     <button type="button" className="vrm-esc-case" onClick={onClick} aria-label={lu ? `${libelle}, ${lu}` : libelle}
       data-espace-site-rubrique={cle} data-esc-etat={c.etat} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''}>
-      <span className="vrm-esc-tete" aria-hidden="true">
-        <span className="vrm-esc-ic"><IconeV3 nom={icone} taille={20}/></span>
-        <span className={'vrm-esc-n' + (c.texte.length > 5 ? ' vrm-esc-n-long' : '')} data-esc-chiffre="">
-          {c.etat === 'lecture' ? <span className="vrm-esc-attente"/> : c.etat === 'sans' ? null : c.texte}
-        </span>
+      <span className="vrm-esc-ic" aria-hidden="true"><IconeV3 nom={icone} taille={20}/></span>
+      <span className={'vrm-esc-n' + (c.texte.length > 5 ? ' vrm-esc-n-long' : '')} data-esc-chiffre="" aria-hidden="true">
+        {c.etat === 'lecture' ? <span className="vrm-esc-attente"/> : c.etat === 'sans' ? null : c.texte}
       </span>
       <span className="vrm-esc-pied" aria-hidden="true">
         <span className="vrm-esc-libelle">{libelle}</span>
@@ -85,6 +85,9 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
           <CaseRubrique key={cle} cle={cle} icone={icone} nombre={n[cle]} onClick={() => onAller && onAller(ou)}/>
         ))}
       </div>
+      {/* « — » dit sa raison, repliée sous « Pourquoi ? » (sous les cases : rien ne bouge quand elle apparaît). */}
+      {(() => { const sans = clesPasSu(l.map(([cle]) => cle), n); return sans.length ? (
+        <div className="vrm-esc-pourquoi"><Pourquoi attrs={{ 'data-esc-pourquoi': sans.join(',') }}>{sans.map((cle) => <p key={cle}>{tr('esc.r.' + (cle === 'messages' && site !== 'vinted' ? 'messagesAutre' : cle))}</p>)}</Pourquoi></div>) : null; })()}
     </Page>
   );
 }

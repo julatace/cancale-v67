@@ -16,6 +16,8 @@ const MUTATIONS = {
   'absente-toujours': ['const absente = pret ? null : undefined;', 'const absente = null;'],
   'retirer-sans-age': ['maintenant - (Number(retirer.at) || 0) < RETIRER_MAX_MS', 'true'],
   'site-absent-zero': ['out.ventes = nb(aposter[site] === undefined ? null : aposter[site]);', 'out.ventes = nb(aposter[site] == null ? 0 : aposter[site]);'],
+  'favoris-sans-age': ["Number.isFinite(p.n) && maintenant - (Number(p.at) || 0) < RETIRER_MAX_MS ? nb(p.n) : null", 'Number.isFinite(p.n) ? nb(p.n) : null'],
+  'messages-autre-attente': ['    out.messages = null;\n    const a = annonces', '    const a = annonces'],
   'annonces-autre-zero': ['out.annonces = a === undefined ? null : nb(a);', 'out.annonces = a === undefined ? 0 : nb(a);'],
 };
 const arg = process.argv.slice(2);
@@ -81,7 +83,14 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
     dit(cn.etat === 'passu' && cn.texte === '—', 'E12 pas su s’écrit « — »', JSON.stringify(cn));
     dit(cu.etat === 'lecture', 'E13 on lit ⇒ l’attente (la place du chiffre gardée)', JSON.stringify(cu));
     dit(cg.texte === '123\u202f456', 'E14 six chiffres : « 123 456 » (espace fine insécable)', JSON.stringify(cg));
-    dit(cf.etat === 'sans', 'E15 Favoris, Republier : aucun nombre (rien ne le possède)', JSON.stringify(cf)); }
+    dit(cf.etat === 'lu' && cf.texte === '4' && cf.unite === 'esc.u.favoris', 'E15 Favoris, Republier ont leur nombre et leur unité', JSON.stringify(cf)); }
+  { const vieux = { n: 4, at: Date.now() - 13 * 3600e3 }, neuf = { n: 4, at: Date.now() - 60e3 };
+    const a = N('vinted', { favoris: neuf, republier: { n: 0, at: Date.now() } , pret: true }), b = N('vinted', { favoris: vieux, republier: vieux, pret: true });
+    const c = N('vinted', { pret: false }), d = N('vinted', { pret: true });
+    dit(a.favoris === 4 && a.republier === 0 && b.favoris === null && b.republier === null && c.favoris === undefined && d.favoris === null && d.republier === null,
+      'E18 Favoris / Republier : publication de Ma journée < 12 h, sinon « — » ; absente ⇒ on lit, puis « — » une fois la base lue', JSON.stringify({ a, b, c, d })); }
+  dit(N('leboncoin', { pret: false }).messages === null && N('vestiaire', { pret: true }).messages === null, 'E19 Leboncoin, Vestiaire : non lus pas comptés ⇒ « — », jamais une attente sans fin');
+  dit(JSON.stringify(R.clesPasSu(['ventes', 'favoris', 'messages'], { ventes: null, favoris: 3, messages: undefined })) === '["ventes"]', 'E20 seules les cases « — » ont leur raison sous « Pourquoi ? »');
   // L'écran ne recompte rien : aucun calcul de liste dans EspaceSite.jsx.
   const ecran = (lire('src/ecrans/EspaceSite.jsx') || '').replace(/\/\/[^\n]*/g, '');
   dit(/nombresEspace\(/.test(ecran) && !/\.filter\(|\.reduce\(/.test(ecran), 'E16 l’écran lit `nombresEspace`, il ne compte rien lui-même');

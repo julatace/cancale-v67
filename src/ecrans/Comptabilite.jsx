@@ -14213,6 +14213,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         titre: it.title || '', numero: e.numero ? String(e.numero) : '', photo: photoArticle(it) || '', compte: it._acc ? accNameOf(it._acc) : '' }; }), qrReglage);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [annBase, listings.items, listings.error, listingDates, numeros, qrReglage]);
+  // (17 déc., onglet-vinted-carre) « À REPUBLIER » EST PUBLIÉ pour la case Republier de l'onglet Vinted (src/ecrans/EspaceSite.jsx) :
+  // le nombre de LA règle `quoiRepublier`, celui de la ligne de Ma journée — seulement quand les dates sont LUES (sinon rien écrit :
+  // la case dira « — »). Réécrit seulement s'il change (ou toutes les heures, pour rester frais).
+  useEffect(() => {
+    if (listingDatesLu !== true || !quoiRep || !Number.isFinite(quoiRep.n)) return;
+    publierSiNeuf('vrm_republier_proposees', { n: quoiRep.n, at: Date.now() });
+  }, [quoiRep, listingDatesLu]);
   // ── « LES PAIRES QUI DORMENT » EST PUBLIÉ, LE BILAN DE LA SEMAINE LE CONSOMME ──
   // Même motif que `vrm_colis_aposter` (§11) : l'écran qui a toutes les sources
   // publie, le serveur lit — il ne recalcule jamais `annBase`. ⚠️ On ne publie
@@ -23668,6 +23675,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         titre: it.title || '', photo: photoArticle(it) || '', favoris: Number.isInteger(it.favourites) ? it.favourites : null, age: listedAgeDays(it), derniereOffre: null, offresLues: false }; }) });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [only, listings.items, listings.error, annBase, numeros, nouveauxFav, articlesVendusFavoris, listingDates]);
+  // (17 déc., onglet-vinted-carre) « NOUVEAUX FAVORIS » EST PUBLIÉ pour la case Favoris de l'onglet Vinted : les annonces qui ont de
+  // nouveaux favoris depuis hier, le nombre de la carte de Ma journée (`useNouveauxFavoris`). Lecture ratée ⇒ rien écrit (« — »).
+  useEffect(() => {
+    if (!nouveauxFav || !Number.isFinite(nouveauxFav.annonces)) return;
+    publierSiNeuf('vrm_favoris_nouveaux', { n: nouveauxFav.annonces, at: Date.now() });
+  }, [nouveauxFav]);
   const ventesFavorisHisto = useMemo(() => ventesPourHistorique({ ventes: sales.items || [], txnItem, conversations: convs.items || [], uid: favorisUid, annulee: (v) => classifyOrderStatus(v.status) === 'cancelled' }), [sales.items, txnItem, convs.items, favorisUid]);
   const [zoneMessages,setZoneMessages]=React.useState('conversations');
   // (9 déc., maquette v4 21) Au téléphone, Favoris est une vue POUSSÉE de Messages : son titre dans la barre, le rond la referme,

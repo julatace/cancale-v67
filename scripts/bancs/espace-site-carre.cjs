@@ -3,13 +3,16 @@
 //  récit : docs/passation/2026-12-17-sites-et-vinted.md). Base INVENTÉE (harnais `_ux-harnais.cjs`, rien ne sort).
 //  Il MESURE (data-*, rectangles, nombres) :
 //   K1 les cases dans l'ordre de l'usage du jour (Vinted : ventes, messages, achats, annonces, favoris, republier) ;
-//   K2 toutes de la MÊME taille, carrées de forme (hauteur fixe), en grille : 2 colonnes à 390, 3 à 1512 ;
+//   K2 toutes de la MÊME taille et CARRÉES (largeur = hauteur, comme les widgets d'iPhone) : 2 colonnes à 390 ; à 1512 des cases
+//      de ~190 px sur UNE rangée qui remplit la colonne de la page (K2b) ;
 //   K3 AUCUN MOUVEMENT depuis la première image de l'espace jusqu'à « prêt » (chaque case et chaque chiffre gardent leur
 //      rectangle à chaque image ; CLS de l'espace = 0), y compris quand une publication ARRIVE page ouverte ;
 //   K5b les cases ne touchent pas le bord de l'écran ; K8 le nom du site en titre visible (téléphone ET ordinateur) ;
 //   K4 les nombres sont ceux des propriétaires (`vrm_colis_aposter[site]`, `vrm_colis_retirer.total`), « — » quand pas su ;
 //   K5 rien ne déborde : un chiffre à six chiffres tient dans sa case (jamais coupé), le libellé et l'unité aussi ;
-//   K6 chaque case ≥ 44 px, nommée (aria-label avec son nombre), aucun bouton plein, aucun texte d'accent coloré.
+//   K6 chaque case ≥ 44 px, nommée (aria-label avec son nombre), aucun bouton plein, aucun texte d'accent coloré ;
+//   K7 aucune attente qui reste : à « prêt », plus aucune case en lecture (une barre grise éternelle est un défaut) ;
+//   K9 chaque « — » dit sa raison sous « Pourquoi ? » (et rien quand tout est lu) ; K10 Favoris = le cœur du menu.
 //  Scénarios : lu · grand (six chiffres) · passu (publications vieilles) · vide (aucun compte) · arrive (publication posée
 //  page ouverte) · lbc (l'espace Leboncoin).
 //  `BANC_DIST`, `LARGEURS=390,1512`, `THEMES=clair,sombre`, `SHOTS=<dossier>`, `SCENARIOS=…`.
@@ -29,8 +32,8 @@ const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
 const SCENARIOS = liste('SCENARIOS', 'lu,grand,passu,vide,arrive,lbc');
 const MUTATION = process.env.BANC_MUTATION || '';
-const CSS_MUT = { hauteur: ':root:root:root body .vrm-esc-case{height:auto!important}:root:root:root body .vrm-esc-attente{height:40px!important;display:block!important}',
-  coupe: ':root:root:root body .vrm-esc-n-long{font-size:34px!important}' }[MUTATION] || '';
+const CSS_MUT = { hauteur: ':root:root:root body .vrm-esc-case{aspect-ratio:auto!important;height:auto!important}:root:root:root body .vrm-esc-attente{height:40px!important;display:block!important}',
+  coupe: ':root:root:root body .vrm-esc-n-long{font-size:52px!important}' }[MUTATION] || '';
 let ko = 0, ok = 0; const rouges = [];
 const dit = (bon, quoi, det) => { if (bon) ok++; else { ko++; rouges.push(quoi); } console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 500) : ''}`); };
 const capture = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
@@ -43,16 +46,33 @@ const ORDRE = { vinted: ['ventes', 'messages', 'achats', 'annonces', 'favoris', 
 
 const pubs = (o) => {
   const at = Date.now() - (o.vieux ? 14 * 3600e3 : 600e3);
-  return { vrm_colis_aposter: { total: o.v + o.l, enRetard: 0, vinted: o.v, ebay: null, leboncoin: o.l, vestiaire: null, at },
+  return { vrm_favoris_nouveaux: { n: o.f, at }, vrm_republier_proposees: { n: o.p, at }, vrm_colis_aposter: { total: o.v + o.l, enRetard: 0, vinted: o.v, ebay: null, leboncoin: o.l, vestiaire: null, at },
     vrm_colis_retirer: { total: o.r, prets: o.r, sansCode: 0, aVerifier: 0, urgents: 0, enVerification: 0, colis: [], verif: [], vus: [], vusTx: [], finis: [], at } };
 };
+// Ce que l'extension a lu sur vinted.fr (les lignes `harvest_*` que la coque relit pour « en ligne » et les non lues, à la FORME
+// de scripts/bancs/_base-volume.cjs) : 12 annonces en ligne, 3 conversations non lues. Sans elles la coque ne finit jamais sa
+// lecture et Messages / Annonces resteraient en attente — ce que le banc doit voir finir.
+const UIDV = '9001';
+const lu = (msAgo) => new Date(Date.now() - msAgo).toISOString();
+const moisson = () => {
+  const items = Array.from({ length: 12 }, (_, i) => ({ id: 7000 + i, title: 'Article ' + i, brand_title: 'Marque', size_title: '42', status: 'Très bon état',
+    price: { amount: '40.0', currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, favourite_count: 1, view_count: 10, created_at_ts: lu((i + 1) * 86400e3),
+    photo: { url: 'https://images1.vinted.net/t/' + (7000 + i) + '/f800/p.jpeg?s=abc', high_resolution: { timestamp: Math.floor((Date.now() - (i + 1) * 86400e3) / 1000) } } }));
+  const convs = Array.from({ length: 8 }, (_, i) => ({ id: 8100 + i, unread: i < 3, updated_at: lu(i * 3600e3), opposite_user: { id: 9100 + i, login: 'acheteur' + i }, item_count: 1, description: 'Bonjour' }));
+  return [
+    { id: `harvest_${UIDV}_listings`, data: { capturedAt: lu(60e3), nItems: items.length, payload: { items, pagination: { total_entries: items.length } } } },
+    { id: `harvest_${UIDV}_enligne`, data: { capturedAt: lu(60e3), complet: true, n: 12, ids: items.map((x) => x.id), items: items.map((x) => ({ id: x.id, title: x.title })) } },
+    { id: `harvest_${UIDV}_orders_sold`, data: { capturedAt: lu(120e3), nItems: 0, payload: { my_orders: [] } } },
+    { id: `harvest_${UIDV}_inbox`, data: { capturedAt: lu(60e3), payload: { conversations: convs, pagination: { current_page: 1 } } } },
+  ];
+};
 const SC = {
-  lu: { site: 'vinted', local: pubs({ v: 18, l: 2, r: 3 }), attendu: { ventes: '18', achats: '3' } },
-  grand: { site: 'vinted', local: pubs({ v: 123456, l: 2, r: 987654 }), attendu: { ventes: '123456', achats: '987654' } },
-  passu: { site: 'vinted', local: pubs({ v: 18, l: 2, r: 3, vieux: true }), attendu: { ventes: '', achats: '' }, etats: { ventes: 'passu', achats: 'passu' } },
-  vide: { site: 'vinted', comptes: [], local: {}, attendu: {}, etats: { ventes: 'passu', achats: 'passu', messages: 'passu', annonces: 'passu' } },
-  arrive: { site: 'vinted', local: {}, plusTard: pubs({ v: 7, l: 1, r: 2 }), attendu: { ventes: '7', achats: '2' } },
-  lbc: { site: 'leboncoin', local: pubs({ v: 18, l: 2, r: 3 }), attendu: { ventes: '2' } },
+  lu: { site: 'vinted', local: pubs({ v: 18, l: 2, r: 3, f: 4, p: 5 }), attendu: { ventes: '18', achats: '3', messages: '3', annonces: '12', favoris: '4', republier: '5' } },
+  grand: { site: 'vinted', local: pubs({ v: 123456, l: 2, r: 987654, f: 12345, p: 99999 }), attendu: { ventes: '123456', achats: '987654', favoris: '12345', republier: '99999' } },
+  passu: { site: 'vinted', local: pubs({ v: 18, l: 2, r: 3, f: 4, p: 5, vieux: true }), attendu: { ventes: '', achats: '' }, etats: { ventes: 'passu', achats: 'passu', favoris: 'passu', republier: 'passu' } },
+  vide: { site: 'vinted', comptes: [], local: {}, attendu: {}, etats: { ventes: 'passu', achats: 'passu', messages: 'passu', annonces: 'passu', favoris: 'passu', republier: 'passu' } },
+  arrive: { site: 'vinted', local: {}, plusTard: pubs({ v: 7, l: 1, r: 2, f: 1, p: 0 }), attendu: { ventes: '7', achats: '2', favoris: '1', republier: '0' } },
+  lbc: { site: 'leboncoin', local: pubs({ v: 18, l: 2, r: 3, f: 4, p: 5 }), attendu: { ventes: '2' }, etats: { messages: 'passu' } },
 };
 
 const instrumenter = (pg) => pg.addInitScript((css) => {
@@ -79,15 +99,16 @@ const sonde = (pg) => pg.evaluate(() => {
     const deb = [...b.querySelectorAll('.vrm-esc-n, .vrm-esc-libelle, .vrm-esc-unite')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className + ':' + e.textContent);
     const zn = n.getBoundingClientRect(); const sort = zn.right > z.right + 0.5 || zn.left < z.left - 0.5;
     return { cle: b.getAttribute('data-espace-site-rubrique'), etat: b.getAttribute('data-esc-etat'), n: b.getAttribute('data-esc-n'), texte: n.textContent, aria: b.getAttribute('aria-label') || '',
-      l: Math.round(z.left), t: Math.round(z.top), w: Math.round(z.width), h: Math.round(z.height), deb, sort, plein: b.matches('.sb-btn-plein,[data-n-variante="plein"]') }; });
+      l: Math.round(z.left), t: Math.round(z.top), w: Math.round(z.width), h: Math.round(z.height), deb, sort, plein: b.matches('.sb-btn-plein,[data-n-variante="plein"]'), trace: (b.querySelector('.vrm-esc-ic svg') || {}).innerHTML || '' }; });
   const E = window.__esc || {};
   const cls = (E.shifts || []).filter((x) => !x.input && x.dans && E.vu != null && x.t >= E.vu - 1).reduce((a, x) => a + x.v, 0);
-  return { cases, bouge: E.bouge, quoi: E.quoi, images: E.images, cls: +cls.toFixed(4), titre: (g.querySelector('h1,h2') || {}).textContent || '', titreVu: [...document.querySelectorAll('.vrm-main h1, .vrm-main h2')].some((h) => { const z = h.getBoundingClientRect(); const st = getComputedStyle(h); return z.width > 0 && z.height > 0 && st.visibility !== 'hidden' && +st.opacity > 0 && /\S/.test(h.textContent) && z.top < (g.querySelector('.vrm-esc-grille') || g).getBoundingClientRect().top; }) };
+  const pq = g.querySelector('[data-esc-pourquoi]');
+  return { pourquoi: pq ? pq.getAttribute('data-esc-pourquoi') : null, pourquoiTexte: pq ? [...pq.querySelectorAll('p')].map((p) => p.textContent) : [], cases, bouge: E.bouge, quoi: E.quoi, images: E.images, cls: +cls.toFixed(4), titre: (g.querySelector('h1,h2') || {}).textContent || '', titreVu: [...document.querySelectorAll('.vrm-main h1, .vrm-main h2')].some((h) => { const z = h.getBoundingClientRect(); const st = getComputedStyle(h); return z.width > 0 && z.height > 0 && st.visibility !== 'hidden' && +st.opacity > 0 && /\S/.test(h.textContent) && z.top < (g.querySelector('.vrm-esc-grille') || g).getBoundingClientRect().top; }) };
 });
 
 async function scenario(nav, nom, W, th) {
   const s = SC[nom]; const T = `[${nom} ${W} ${th}]`;
-  const base = { lignes: [main()], comptes: s.comptes || H.COMPTE, panne: null };
+  const base = { lignes: [main(), ...(s.comptes && !s.comptes.length ? [] : moisson())], comptes: s.comptes || H.COMPTE, panne: null };
   const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base, tab: 'espace_' + s.site, local: s.local, creeLe: iso(90) });
   await instrumenter(o.pg);
   await o.pg.reload({ waitUntil: 'domcontentloaded' });
@@ -106,8 +127,11 @@ async function scenario(nav, nom, W, th) {
   const C = x.cases;
   dit(JSON.stringify(C.map((c) => c.cle)) === JSON.stringify(ORDRE[s.site]), `${T} K1 l'ordre de l'usage du jour`, C.map((c) => c.cle));
   const hs = new Set(C.map((c) => c.h)), ws = new Set(C.map((c) => c.w)), cols = new Set(C.map((c) => c.l)).size;
-  dit(hs.size === 1 && ws.size === 1 && C[0].h >= 100 && C[0].h <= 130, `${T} K2 cases de même taille (${[...ws]}×${[...hs]})`, { hs: [...hs], ws: [...ws] });
-  dit(cols === (W < 700 ? 2 : 3), `${T} K2b ${W < 700 ? 2 : 3} colonnes`, cols);
+  const [wMin, wMax] = W < 700 ? [150, 190] : [170, 220];
+  dit(hs.size === 1 && ws.size === 1 && Math.abs(C[0].w - C[0].h) <= 1 && C[0].w >= wMin && C[0].w <= wMax, `${T} K2 cases carrées, de même taille (${[...ws]}×${[...hs]})`, { hs: [...hs], ws: [...ws] });
+  const rangs = new Set(C.map((c) => c.t)).size;
+  if (W < 700) dit(cols === 2, `${T} K2b 2 colonnes`, cols);
+  else dit(rangs === 1 && cols === C.length, `${T} K2b une rangée de ${C.length} cases qui remplit la colonne`, { cols, rangs });
   dit(x.bouge === 0 && x.cls === 0 && x.images > 10, `${T} K3 rien ne bouge de la première image à « prêt » (${x.images} images, CLS ${x.cls})`, { bouge: x.bouge, quoi: x.quoi, cls: x.cls });
   const malLus = att.filter((k) => { const c = C.find((y) => y.cle === k); return !c || c.n !== s.attendu[k]; });
   dit(!malLus.length, `${T} K4 nombres des propriétaires ${JSON.stringify(s.attendu)}`, C.map((c) => c.cle + '=' + c.etat + ':' + c.texte));
@@ -117,6 +141,12 @@ async function scenario(nav, nom, W, th) {
   dit(gMin >= 12 && dMax <= W - 12, `${T} K5b les cases gardent la marge de l'écran (${gMin} · ${W - dMax})`, { gauche: gMin, droite: W - dMax });
   dit(x.titreVu, `${T} K8 le nom du site est un titre visible au-dessus des cases`, x.titre);
   dit(C.every((c) => c.w >= 44 && c.h >= 44 && c.aria.length > 2 && !c.plein), `${T} K6 cibles ≥ 44, nommées, aucun plein`, C.map((c) => c.aria));
+  dit(!C.some((c) => c.etat === 'lecture'), `${T} K7 aucune attente qui reste (${C.filter((c) => c.etat === 'lecture').map((c) => c.cle)})`, C.map((c) => c.cle + '=' + c.etat));
+  const sansC = C.filter((c) => c.etat === 'passu').map((c) => c.cle);
+  dit(sansC.length ? x.pourquoi === sansC.join(',') && x.pourquoiTexte.length === sansC.length && x.pourquoiTexte.every((t) => t.length > 8) : x.pourquoi === null,
+    `${T} K9 chaque « — » dit sa raison sous « Pourquoi ? » (${sansC.join(',') || 'aucun'})`, { pourquoi: x.pourquoi, sansC });
+  const fav = C.find((c) => c.cle === 'favoris');
+  if (fav) dit(fav.trace.includes('M19 14c1.49'), `${T} K10 Favoris porte le cœur du menu`, fav.trace.slice(0, 60));
   const ariaN = C.filter((c) => c.etat === 'lu').every((c) => c.aria.replace(/\s/g, '').includes(c.n));
   dit(ariaN, `${T} K6b le nombre est dit au lecteur d'écran`, C.map((c) => c.aria));
   await capture(o.pg, `esc-${nom}-${W}-${th}`);

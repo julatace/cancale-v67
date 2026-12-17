@@ -7,6 +7,15 @@ export default {
     "other": "sin leer"
   },
   "esc.u.annonces": "en línea",
+  "esc.u.favoris": {"one": "gustado desde ayer", "other": "gustados desde ayer"},
+  "esc.u.republier": "por republicar",
+  "esc.r.ventes": "Ventas: sin contar desde hace 12 h. Abre Ventas para releer.",
+  "esc.r.achats": "Compras: recogidas sin leer desde hace 12 h. Abre Compras.",
+  "esc.r.messages": "Mensajes: el buzón de esta cuenta aún no se ha leído.",
+  "esc.r.annonces": "Anuncios: el armario aún no se ha leído.",
+  "esc.r.favoris": "Favoritos: abre Hoy para releerlos.",
+  "esc.r.republier": "Republicar: abre Hoy para releerlos.",
+  "esc.r.messagesAutre": "Mensajes: VRM aún no cuenta los no leídos de este sitio.",
   "esc.passu": "desconocido",
   "esc.lecture": "cargando"
 };

@@ -50,6 +50,8 @@ const TRACES_V3 = {
   externe: '<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/>',
   personne: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
   // (12 déc., lot ebay) une étiquette : un ARTICLE, quel qu'il soit (« ne suppose pas des chaussures »).
+  // (17 déc., onglet-vinted-carre) le cœur des Favoris — le même dessin que l'entrée « Favoris » du menu (ICON_PATHS.heart).
+  coeur: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   etiquette: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.4"/>',
   chaussure: '<path d="M3 17.5V12l3.2-1.4 2.6 2.4h3.4l6.6 2.3c.9.3 1.2.9 1.2 1.6v.6H3z"/><path d="M3 20h17"/><path d="M9.5 13l1.2-1.6M12 13l1.2-1.6"/>',
   action: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
