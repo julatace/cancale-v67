@@ -64,7 +64,8 @@ const toucherJs = (pg, sel) => pg.evaluate((s) => { const r = document.querySele
 const toucher = async (pg, sel) => { try { await pg.locator('vrm-robot ' + sel).first().click({ timeout: 3000 }); return true; } catch (_) { return toucherJs(pg, sel); } };
 const anneau = (pg) => pg.evaluate(() => { const r = document.querySelector('vrm-robot').shadowRoot; const a = r.activeElement; return { sur: a ? (a.getAttribute('data-rj-pourquoi') != null ? 'pourquoi' : a.hasAttribute('data-rj') ? 'fiche' : a.tagName) : '', visible: !!(a && a.matches(':focus-visible') && getComputedStyle(a).outlineStyle !== 'none') }; });
 let VERSION = '';
-const hm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+// L'heure dite : « HH:MM » le même jour, « jeu. 00:10 » un autre jour (jamais rouge à minuit).
+const { heureAttendue: hm, HEURE_DITE } = require('../_heure-attendue.cjs');
 
 async function monde({ store = {}, ecritureKO } = {}) {
   const T0 = Date.now();
@@ -104,7 +105,7 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
           const e2 = await attendre(t.pg, (x) => x.details.length > 0, 4000);
           const d = e2 ? e2.details : [];
           dit(d.includes('Actions cette heure : 0/50'), `R1 ${V.nom} : « Pourquoi ? » ⇒ « Actions cette heure : 0/50 »`, JSON.stringify(d));
-          dit(d.some((x) => /^Dressing lu en entier : \d\d:\d\d$/.test(x)), `R1 ${V.nom} : « Dressing lu en entier : HH:MM » (l'heure rangée)`, JSON.stringify(d));
+          dit(d.some((x) => new RegExp(`^Dressing lu en entier : ${HEURE_DITE}$`).test(x)), `R1 ${V.nom} : « Dressing lu en entier : HH:MM » (l'heure rangée)`, JSON.stringify(d));
           dit(d.includes('File d’actions : vide') && d.includes(`Version ${VERSION} · à jour`), `R1 ${V.nom} : file vide, version à jour`, JSON.stringify(d));
           dit(e2 && e2.journalEtat === 'vide', `R1 ${V.nom} : journal vide ⇒ « Rien noté depuis 48 h »`, e2 && e2.journalEtat);
           await t.pg.waitForTimeout(250); await photo(t.pg, `r1-${V.nom}-pourquoi`);
@@ -225,7 +226,7 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
         await toucherRobot(t.pg); await attendre(t.pg, (x) => x.fiche, 8000); await toucher(t.pg, '[data-rj-pourquoi]');
         const e = await attendre(t.pg, (x) => x.journal.some((y) => /Envoyé à VRM · Ventes : 3/.test(y)), 4000);
         dit(!!e, 'R7 « Envoyé à VRM · Ventes : 3 » dans « Ce qu’il a fait »', e && JSON.stringify(e.journal));
-        dit(!!e && e.details.some((x) => /^Dernier envoi à VRM : \d\d:\d\d$/.test(x)), 'R7 « Dernier envoi à VRM : HH:MM »', e && JSON.stringify(e.details));
+        dit(!!e && e.details.some((x) => new RegExp(`^Dernier envoi à VRM : ${HEURE_DITE}$`).test(x)), 'R7 « Dernier envoi à VRM : HH:MM »', e && JSON.stringify(e.details));
       } finally { await t.fermer(); } }
     { const m = await monde(); await m.f.ctx.chrome.storage.local.set({ vrmDerniersLus: 'abime' });
       const g0 = m.f.ctx.chrome.storage.local.get;

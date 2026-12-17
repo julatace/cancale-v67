@@ -15,6 +15,11 @@
 
 @layer vrm-natif {
 
+  /* (16 déc.) Chiffres alignés (« tnum ») : sur l'élément qui porte le NOMBRE, jamais sur un conteneur de texte. Sous « tnum »,
+     Inter donne au trait d'union, à l'espace, à la virgule la chasse d'un chiffre : « e - mail », « Micro - entreprise »
+     (banc traits-union). Un tableau pose souvent « tnum » sur <table> : sa tête et sa colonne de libellés sont du texte. */
+  :where(th, td:first-child) { font-variant-numeric: normal; }
+
   /* ── outils ─────────────────────────────────────────────────────────────── */
   .n-lu-seul {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
@@ -38,7 +43,7 @@
     border-block: calc((var(--n-cible) - var(--n-h-controle)) / 2) solid transparent; background-clip: padding-box;
     border-radius: var(--n-r-bouton) / calc(var(--n-r-bouton) + (var(--n-cible) - var(--n-h-controle)) / 2);
     background-color: var(--n-carte); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-bord);
-    font: var(--n-t-controle); font-variant-numeric: tabular-nums; letter-spacing: normal; text-align: center; text-decoration: none;
+    font: var(--n-t-controle); letter-spacing: normal; text-align: center; text-decoration: none;
     cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
     transition: filter var(--n-duree-appui) ease-out, background-color var(--n-duree-appui) ease-out, color var(--n-duree-appui) ease-out;
@@ -127,7 +132,7 @@
   .n-plaque[data-n-doublon] { background: var(--n-doublon); color: var(--n-sur-doublon); box-shadow: none; }
 
   /* ── Affiche ────────────────────────────────────────────────────────────── */
-  .n-affiche { padding: 16px; color: var(--n-encre); font: var(--n-t-corps); font-variant-numeric: tabular-nums; }
+  .n-affiche { padding: 16px; color: var(--n-encre); font: var(--n-t-corps); }
   .n-affiche-ligne { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
   .n-affiche-valeur { font: var(--n-t-affiche); font-variant-numeric: var(--n-chiffres); letter-spacing: var(--n-ap-affiche); }
   .n-affiche-unite { font: var(--n-t-section); }
@@ -162,7 +167,7 @@
   /* ── Faits ──────────────────────────────────────────────────────────────── */
   .n-faits {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding: 12px 16px;
-    color: var(--n-encre); font: var(--n-t-corps); font-variant-numeric: tabular-nums;
+    color: var(--n-encre); font: var(--n-t-corps);
   }
   @media (min-width: 430px) {
     .n-faits[data-n-colonnes="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -205,10 +210,10 @@
     appearance: none; -webkit-appearance: none; position: relative; z-index: 1; box-sizing: border-box;
     display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0;
     height: var(--n-cible); margin: -7px 0; padding: 0 6px; border: 0; border-radius: var(--n-r-plaque); background: transparent;
-    color: var(--n-encre); font: var(--n-t-second); font-variant-numeric: tabular-nums; letter-spacing: normal;
+    color: var(--n-encre); font: var(--n-t-second); letter-spacing: normal;
     cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   }
-  .n-segmente-choix[aria-checked="true"] { font: var(--n-t-second-fort); font-variant-numeric: tabular-nums; }
+  .n-segmente-choix[aria-checked="true"] { font: var(--n-t-second-fort); }
   .n-segmente-choix:active .n-segmente-libelle { opacity: .6; }
   .n-segmente-libelle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-segmente-n { flex: 0 0 auto; font: var(--n-t-second); font-variant-numeric: tabular-nums; color: var(--n-encre); }
@@ -221,7 +226,7 @@
   }
 
   /* ── Groupe ─────────────────────────────────────────────────────────────── */
-  .n-groupe { margin: 0 var(--n-marge) 20px; color: var(--n-encre); font: var(--n-t-corps); font-variant-numeric: tabular-nums; }
+  .n-groupe { margin: 0 var(--n-marge) 20px; color: var(--n-encre); font: var(--n-t-corps); }
   .n-groupe-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; min-height: 18px; padding: 0 4px 6px; }
   .n-groupe-tete[data-n-grand] { padding: 0 0 8px; }
   .n-groupe-titre {
@@ -250,7 +255,7 @@
   .n-groupe-pied { margin: 6px 4px 0; font: var(--n-t-legende); color: var(--n-encre-2); }
 
   /* ── Rangee ─────────────────────────────────────────────────────────────── */
-  .n-rangee { position: relative; overflow: hidden; background: var(--n-surface, var(--n-carte)); color: var(--n-encre); font: var(--n-t-corps); font-variant-numeric: tabular-nums; }
+  .n-rangee { position: relative; overflow: hidden; background: var(--n-surface, var(--n-carte)); color: var(--n-encre); font: var(--n-t-corps); }
   /* (22 nov.) Essayé puis retiré : `content-visibility: auto` sur `.n-rangee` — Chromium pose d'abord la taille de réserve (64 px)
      sur les rangées VISIBLES, puis leur vraie taille à l'image suivante : Argent et Ma journée sautaient de 36 px au téléphone
      (banc couches-chargement, CLS 0,08). Ne pas le remettre sans une taille de réserve exacte par rangée.
@@ -270,7 +275,7 @@
     display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--n-cible);
     margin: 0; padding: 8px 12px; border: 0; border-radius: 0;
     background: var(--n-surface, var(--n-carte)); color: var(--n-encre);
-    font: var(--n-t-corps); font-variant-numeric: tabular-nums; letter-spacing: normal; text-align: start; text-decoration: none;
+    font: var(--n-t-corps); letter-spacing: normal; text-align: start; text-decoration: none;
     -webkit-tap-highlight-color: transparent;
   }
   .n-rangee[data-n-taille="56"] .n-rangee-corps { min-height: 56px; padding-block: 6px; }
@@ -293,14 +298,14 @@
   .n-rangee-valeurs { grid-column: 2; grid-row: 1; align-self: start; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; min-height: 22px; }
   .n-rangee-valeur { min-width: 0; font: var(--n-t-corps); font-variant-numeric: tabular-nums; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .n-rangee-valeur[data-n-forte] { font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums; color: var(--n-encre); }
-  .n-rangee-sous { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 6px; min-width: 0; font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
+  .n-rangee-sous { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 6px; min-width: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-rangee-sous[data-n-seul] { grid-column: 1 / -1; }
   .n-rangee-sous[data-n-ton="ambre"] { color: var(--n-ambre); font-weight: 600; }   /* (29 nov.) « à faire » = l’encre franche + le GRAS (jetons, 23–24 nov.) : sans le gras, la nuit, la date ne se distinguait pas */
   .n-rangee-sous-texte { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-rangee-sous[data-n-raison] .n-rangee-sous-texte { white-space: normal; overflow-wrap: anywhere; }
   .n-rangee-sous-texte[data-n-lignes="2"] { white-space: normal; overflow-wrap: anywhere; }
   .n-rangee-detail { grid-column: 2; grid-row: 2; justify-self: end; font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); white-space: nowrap; }
-  .n-rangee-note { grid-column: 1 / -1; font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); overflow-wrap: anywhere; }
+  .n-rangee-note { grid-column: 1 / -1; font: var(--n-t-legende); color: var(--n-encre-2); overflow-wrap: anywhere; }
   /* (21 nov., ventes-lisibles) La vignette de 64 (une vente au téléphone) et le PIED d'une rangée : des gestes sous le corps, hors
      de son bouton, alignés sur le texte ; opaque et au-dessus des actions de balayage (il ne glisse pas). */
   .n-vignette[data-n-taille="64"] { width: 64px; height: 64px; }
@@ -519,7 +524,7 @@
     position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; flex-direction: column;
     max-height: calc(100dvh - var(--n-haut-sur) - 12px);
     border-radius: var(--n-r-carte) var(--n-r-carte) 0 0; background: var(--n-carte); color: var(--n-encre); box-shadow: var(--n-ombre); outline: none;
-    font: var(--n-t-corps); font-variant-numeric: tabular-nums;
+    font: var(--n-t-corps);
     --n-surface: var(--n-carte-2); --n-sous: var(--n-carte); --n-bas: var(--n-bas-sur);
     transform: translate3d(0, 100%, 0);
     transition: transform var(--n-duree-lente) var(--n-courbe), height var(--n-duree-lente) var(--n-courbe);
@@ -562,7 +567,7 @@
     position: fixed; z-index: 19500; left: var(--n-marge); right: var(--n-marge); bottom: calc(var(--n-bas, var(--n-bas-sur)) + 12px);
     box-sizing: border-box; display: flex; align-items: center; gap: 8px; max-width: 420px; min-height: 48px; margin: 0 auto; padding: 4px 4px 4px 14px;
     border-radius: var(--n-r-carte); background: var(--n-inverse); color: var(--n-sur-inverse);
-    font: var(--n-t-second); font-variant-numeric: tabular-nums; animation: n-monte var(--n-duree) var(--n-courbe);
+    font: var(--n-t-second); animation: n-monte var(--n-duree) var(--n-courbe);
   }
 
   /* (19 nov., intégration) Le toast des N° neufs vit dans l'écran (qui remet --n-bas à 0) : il se pose quand même AU-DESSUS
@@ -712,14 +717,14 @@
   .n-laterale-entree {
     appearance: none; -webkit-appearance: none; position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px;
     margin: 0 0 2px; padding: 0 8px 0 10px; border: 0; border-radius: var(--n-r-bouton); background: transparent; color: var(--n-texte);
-    font: var(--n-t-controle); font-variant-numeric: tabular-nums; letter-spacing: normal; text-align: start; cursor: pointer;
+    font: var(--n-t-controle); letter-spacing: normal; text-align: start; cursor: pointer;
     user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
     transition: background-color var(--n-duree-appui) ease-out, box-shadow var(--n-duree-appui) ease-out;
   }
   .n-laterale-icone { display: flex; align-items: center; justify-content: center; flex: 0 0 20px; width: 20px; height: 20px; color: var(--n-encre-2); line-height: 0; }
   .n-laterale-libelle { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Actif = ENFONCÉ (le voile de l'accent + une ombre intérieure d'un pixel) + DIODE (un trait d'accent de 3 × 16 à gauche). */
-  .n-laterale-entree[aria-current="page"] { background: var(--n-teinte); color: var(--n-sur-teinte); font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums;
+  .n-laterale-entree[aria-current="page"] { background: var(--n-teinte); color: var(--n-sur-teinte); font: var(--n-t-corps-fort);
     box-shadow: inset 0 1px 2px rgb(0 0 0 / .10), inset 0 0 0 .5px rgb(0 0 0 / .04); }
   .n-laterale-entree[aria-current="page"]::before { content: ''; position: absolute; left: 3px; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--n-accent); }
   .n-laterale-entree[aria-current="page"] .n-laterale-icone { color: var(--n-accent); }

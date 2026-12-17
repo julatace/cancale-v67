@@ -5,7 +5,7 @@
    Une seule couleur d'accent, rare : aucune ici. Les étapes se distinguent par
    l'encre (pleine → claire), jamais par une couleur.
    ═══════════════════════════════════════════════════════════════════════════ */
-.vrm-av-corps { display: flex; flex-direction: column; gap: 22px; padding: 4px 16px 28px; color: var(--sb-encre); font-family: var(--sb-police-texte); font-feature-settings: var(--sb-chiffres); }
+.vrm-av-corps { display: flex; flex-direction: column; gap: 22px; padding: 4px 16px 28px; color: var(--sb-encre); font-family: var(--sb-police-texte); font-feature-settings: var(--sb-texte-traits, normal); }
 .vrm-av-etat { margin: 18px 0; font: 500 15px/1.45 var(--sb-police-texte); color: var(--sb-encre-2); }
 
 /* 1. Le total */
