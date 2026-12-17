@@ -97,14 +97,29 @@ export const LIBELLES_TYPE = {
   colis_parti: 'Colis parti · retiré de À envoyer',
   colis_a_verifier: 'Colis peut-être parti · à vérifier',
   lbc_pause_auto: 'Mise en pause sur Leboncoin · vendue ailleurs',
+  // (13 déc., automatismes-clairs) l'écran passe ces libellés par tr() (`autoJ.type.*`) ; ici, le texte de repli
+  ebay_auto: 'Automatisme eBay',
+  auto_arret: 'Automatisme arrêté',
+  message_acheteur: 'Message à un acheteur',
+  evaluation: 'Évaluation laissée',
+  stock_auto: 'Stock remis à jour',
+  mise_en_ligne: 'Brouillon mis en ligne',
+  relance_offre: 'Offre relancée',
+  auto_refus: 'Geste automatique refusé',
+  repub_lancee: 'Republication programmée lancée',
 };
-export const LIBELLES_RESULTAT = { ok: 'Fait', refuse: 'Refusé', pause: 'En pause', verifier: 'À vérifier', en_cours: 'En cours' };
+export const LIBELLES_RESULTAT = { ok: 'Fait', refuse: 'Refusé', pause: 'En pause', verifier: 'À vérifier', en_cours: 'En cours', saute: 'Sauté' };   // (13 déc.) sauté : un automatisme eBay n'a rien fait, avec SA raison
 // Les filtres de type (puces) : regroupés comme Julien les nomme.
 export const FILTRES_TYPE = [
-  ['tous', 'Tout'], ['offres', 'Offres et messages'], ['favoris', 'Favoris'], ['republication', 'Republications'], ['prix', 'Prix'], ['ebay', 'eBay'], ['bordereau', 'Bordereaux'], ['leboncoin', 'Leboncoin'], ['moderation', 'Vinted'],
+  ['tous', 'Tout'], ['offres', 'Offres et messages'], ['favoris', 'Favoris'], ['republication', 'Republications'], ['prix', 'Prix'], ['ebay', 'eBay'], ['bordereau', 'Bordereaux'], ['leboncoin', 'Leboncoin'], ['moderation', 'Vinted'], ['automatismes', 'Arrêts'],
 ];
 const familleType = (t) => (t === 'favori' || t === 'favori_offre' ? 'favoris'
-  : t === 'ebay_retrait' || t === 'ebay_action' ? 'ebay'
+  : t === 'ebay_retrait' || t === 'ebay_action' || t === 'ebay_auto' ? 'ebay'
+  : t === 'auto_arret' || t === 'auto_refus' ? 'automatismes'
+  : t === 'repub_lancee' ? 'republication'
+  : t === 'message_acheteur' || t === 'evaluation' || t === 'relance_offre' ? 'offres'
+  : t === 'mise_en_ligne' ? 'republication'
+  : t === 'stock_auto' ? 'prix'
   : t === 'bordereau_demande' ? 'bordereau'
   : t === 'offre_acceptee' || t === 'offre_refusee' || t === 'offre_faite' || t === 'message_envoye' ? 'offres'
   : t === 'baisse_prix' || t === 'baisse_prix_attente' || t === 'annonce_modifiee' ? 'prix'
@@ -113,8 +128,11 @@ const familleType = (t) => (t === 'favori' || t === 'favori_offre' ? 'favoris'
   : t === 'facture_envoyee' ? 'factures' : t === 'numero_reattribue' ? 'numeros' : t === 'ranges_emails' ? 'emails'
   : /^moderation_/.test(String(t || '')) ? 'moderation' : t);
 
-export function filtrerJournal(evts, { compte = '*', type = 'tous' } = {}) {
+// (13 déc., automatismes-clairs) `auto` : la clé d'UN automatisme (src/automatisations/cles.js) — seuls ses gestes, notés
+// avec SA clé (jamais un geste rattaché par ressemblance). Absent ⇒ tout.
+export function filtrerJournal(evts, { compte = '*', type = 'tous', auto = null } = {}) {
   return (Array.isArray(evts) ? evts : []).filter((e) => e
+    && (!auto || e.cleAuto === auto)
     && (compte === '*' || !compte || String(e.compte || '') === String(compte))
     && (type === 'tous' || !type || familleType(e.type) === type));
 }
@@ -126,7 +144,7 @@ export function ligneJournal(e, { numeroDeItem, nomCompte } = {}) {
   let article = null;
   if (c.item && numeroDeItem) { const n = numeroDeItem(c.item); if (n) article = 'N°' + n; }
   if (!article && c.ancien && numeroDeItem) { const n = numeroDeItem(c.ancien); if (n) article = 'N°' + n; }
-  if (!article && e && e.num && (e.type === 'lbc_pause_auto' || e.type === 'colis_parti' || e.type === 'colis_a_verifier')) article = 'N°' + e.num;
+  if (!article && e && e.num && (e.type === 'lbc_pause_auto' || e.type === 'colis_parti' || e.type === 'colis_a_verifier' || e.type === 'ebay_auto')) article = 'N°' + e.num;   // (13 déc.) eBay : le N° lu dans SON SKU par le serveur
   if (!article && c.sku) article = 'SKU ' + c.sku;
   if (!article && c.item) article = 'article ' + c.item;
   if (!article && c.facture) article = c.facture;   // (11 déc.) la facture par SON numéro (FA-2026-0040)
