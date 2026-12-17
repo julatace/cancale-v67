@@ -228,13 +228,17 @@ const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySe
         dit(etat.posts.length === 0 && !!(await pg.$('[data-rs-ecran="choix"]')), `S2 ${T} « Retour » ne lance rien`);
         await clic(pg, '[data-choix-republier-option="auto-enligne"]');
         await attendre(pg, () => (document.querySelector('[data-rs-confirmer-ok]') ? 1 : null), 6000);
+        // dès le toucher, les états de la ligne sont relevés toutes les 30 ms (premier rendu compris) : jamais « Fait » tant que la
+        // commande servie dit « attente »
+        await pg.evaluate(() => { window.__etatsRs = []; const t0 = Date.now(); const f = () => { for (const l of document.querySelectorAll('[data-rs-ligne]')) window.__etatsRs.push(l.getAttribute('data-rs-ligne-etat')); if (Date.now() - t0 < 4000) setTimeout(f, 30); }; f(); });
         await clic(pg, '[data-rs-confirmer-ok]');
         const suivi = await attendre(pg, () => (document.querySelector('[data-rs-ecran="suivi"] [data-rs-bilan]') ? 1 : null), 8000);
         const cmds = posteCmd();
         dit(!!suivi && cmds.length === 1 && String(cmds[0][1].args.id) === '9210' && !cmds[0][1].args.mode, `S4 ${T} confirmé : UNE commande (séquence entière) pour CET article, la feuille suit`, cmds.map(([, d]) => d.args));
         await pg.waitForTimeout(1200);
         const e1 = await etatsLignes(pg);
-        dit(e1.length === 1 && e1[0] === 'attente', `S5 ${T} tant que l’extension n’a rien écrit : « En file », jamais « Fait »`, e1);
+        const vus = [...new Set(await pg.evaluate(() => window.__etatsRs || []))];
+        dit(e1.length === 1 && e1[0] === 'attente' && vus.length > 0 && !vus.includes('fait'), `S5 ${T} tant que l’extension n’a rien écrit : « En file », jamais « Fait »`, { e1, vus });
         await pg.screenshot({ path: cap('3-suivi-file') });
         poserEtatCmd('pris');
         const e2 = await attendre(pg, () => { const l = document.querySelector('[data-rs-ligne]'); return l && l.getAttribute('data-rs-ligne-etat') === 'pris' ? 1 : null; }, 9000);
