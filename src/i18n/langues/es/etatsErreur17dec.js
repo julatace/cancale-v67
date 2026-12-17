@@ -1,0 +1,12 @@
+// es · estados de error (17 dic.) — ver fr/etatsErreur17dec.js
+export default {
+  "ee.journee.verseLecture": "abonado: leyendo…",
+  "ee.journee.versePasSu": "abonado: {raison}",
+  "ee.journee.baseKO": "sin leer",
+  "ee.journee.pasLu": "sin leer",
+  "ee.ventes.pasLu": "Ventas sin leer por ahora (ver arriba).",
+  "ee.panne.trop": "Demasiadas peticiones a la vez. Se reanuda solo a las {h}.",
+  "ee.panne.quotaProprio": "Se alcanzó la cuota de la base: recargar no sirve de nada.",
+  "ee.panne.ouvrirUsage": "Abrir Supabase › Usage",
+  "ee.panne.quotaVendeur": "VRM no está disponible por ahora. No tienes nada que hacer.",
+};

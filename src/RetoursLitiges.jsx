@@ -21,6 +21,7 @@ import './styles-retours.css';
 import './natif/actions.css';
 import './styles-retours-cartes.css';   // (23 nov., lot retours-suivi) la carte refaite : gris clair, carte blanche, aucun orange
 import { motsVendeur } from './profilVendeur.js';
+import { useBaseKO } from './baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : la coque le dit, une fois
 import { Feuille } from './natif/Feuille.jsx';   // (8 déc.) « N remboursés ou plus anciens › » d'Achats v3 : leur liste dans une feuille
 import { BoutonTexteV3 } from './natif/v3.jsx';   // (8 déc.) le bouton de texte v3 (« Plus anciens › »)
 import { attrCible } from './cibleNotif.js';   // (15 nov.) la notification « À renvoyer » ouvre CETTE carte
@@ -370,8 +371,10 @@ const indexPrincipal = (cartes) => (cartes || []).findIndex((c) => c && c.etape 
 export function RetoursAchatBloc({ r: rBrut, onImprimer, onPreparer = null, onDepose = null, Photo = null, now, sansAchatsSeuls = false, sansAnciens = false }) {
   const r0 = sansAchatsSeuls && rBrut && rBrut.etat === 'lu' ? { ...rBrut, cartes: rBrut.cartes.filter((c) => c.source !== 'achat') } : rBrut;
   const r = sansAnciens && r0 && r0.etat === 'lu' ? { ...r0, anciennes: [] } : r0;
+  const baseKO = useBaseKO();
   if (!r || r.etat === 'encours') return null;
-  if (r.etat === 'passu') return <p className="vrm-ret-note" data-retours-achat="passu">{tr('retours.passu')}</p>;
+  // (17 déc., etats-erreur — audit F4) Base injoignable : `BaseInjoignable` dit la panne UNE fois ; « pas pu être lus » se tait.
+  if (r.etat === 'passu') return baseKO ? null : <p className="vrm-ret-note" data-retours-achat="passu">{tr('retours.passu')}</p>;
   if (!r.cartes.length && !r.anciennes.length) return r.manques.length ? <p className="vrm-ret-note" data-retours-manques={r.manques.join('|')}>{tr('retours.manques', { liste: r.manques.join(', ') })}</p> : null;
   const ip = indexPrincipal(r.cartes);
   return (

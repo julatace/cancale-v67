@@ -1329,7 +1329,7 @@ installerFonduPhotos();
 // (30 nov., apparition fluide) Les animations d'entrée de l'écran : un fondu court identique, jamais rejoué au retour.
 import { installerEntreesCalmes } from "./entreesCalmes.js";
 import { LigneAlertes, FeuilleAlertes, AlerteGroupee, useNombreAlertes } from "./aujourdhui/AlertesGroupees.jsx";   // (30 nov., « ok fais tout ») les alertes d'Aujourd'hui en une ligne
-import { poserBaseKO, relancePanne, EVT_BASE_REVENUE, poserSessionRefusee, useSessionRefusee } from "./baseJoignable.js";   // (12 déc., lot « pannes ») la base revient ⇒ le bandeau part seul ; « Tout va bien » jamais sur une base muette
+import { poserBaseKO, relancePanne, EVT_BASE_REVENUE, poserSessionRefusee, useSessionRefusee, causePanne, noterCausePanne, useCausePanne, useBaseKO } from "./baseJoignable.js";   // (12 déc., lot « pannes ») la base revient ⇒ le bandeau part seul ; « Tout va bien » jamais sur une base muette
 installerEntreesCalmes();
 // (6 nov., vitesse 2) ScannerColis : à la demande ; sa feuille de style reste ICI (même ordre).
 import "./design/scanner.css";
@@ -7399,7 +7399,10 @@ const fetchVintedAccounts = async () => {
       fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=${SELECT_COMPTES_VINTED}${filtre}`, { headers: sbAuth() }),
       fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_blocked_accounts&select=data${filtre}`, { headers: sbAuth() }),
     ]);
-    if (!res.ok) return null;                 // la base a répondu autre chose qu'une liste
+    // (17 déc., etats-erreur) La CAUSE du refus est gardée (429 ⇒ « ça reprend seul à HH:MM », quota ⇒ le vrai geste) :
+    // `BaseInjoignable` ne dit plus « vérifie ta connexion » pour tout (audit F7).
+    if (!res.ok) { let corps = ''; try { corps = await res.text(); } catch (_) {} noterCausePanne(causePanne(res.status, corps, res.headers.get('retry-after'))); return null; }
+    noterCausePanne(null);
     let list = await res.json();
     if (!Array.isArray(list) || list.some(a=>a.owner!==owner) || AUTH.user?.id!==owner) return null; // 522 Cloudflare : c'est du HTML, pas du JSON
     // ⚠️ COMPTES SUPPRIMÉS DÉFINITIVEMENT (liste vrm_blocked_accounts) : ils ne
@@ -7431,7 +7434,7 @@ const fetchVintedAccounts = async () => {
     lireComptesTiers().catch(() => null);
     garderComptesCopie(owner, list);
     return list;
-  } catch (_) { return comptesCopieHorsLigne(owner); }   // réseau coupé, DNS, CORS : on ne sait pas (hors ligne mesuré : la copie)
+  } catch (_) { noterCausePanne(null); return comptesCopieHorsLigne(owner); }   // réseau coupé, DNS, CORS : on ne sait pas (hors ligne mesuré : la copie)
 };
 
 // Retire un compte de l'app : supprime sa ligne dans Supabase "vinted_accounts".
@@ -20085,6 +20088,10 @@ function BaseInjoignable() {
   // d'envoi (src/fileEnvoi.js, par vendeur) repart à la reconnexion du MÊME vendeur ; un autre vendeur ⇒
   // `ensureLocalOwner` repart propre, comme toujours.
   const sessionKO = useSessionRefusee();
+  // (17 déc., etats-erreur — audit F7) La CAUSE du refus choisit la phrase : 429 ⇒ « ça reprend seul à HH:MM » (sans
+  // « Recharger », qui aggrave) ; quota atteint ⇒ le vrai geste (propriétaire : Supabase › Usage ; vendeur : VRM indisponible,
+  // /statut). « Vérifie ta connexion » ne reste que pour une base muette ou un autre refus.
+  const cause = useCausePanne();
   if (sessionKO) return (
     <div style={{padding:'20px 16px 8px'}} data-base-injoignable="session" data-session-expiree="">
       <div style={{borderRadius:12,border:`1px solid ${C.border}`,background:C.card,padding:'20px 18px'}}>
@@ -20102,6 +20109,21 @@ function BaseInjoignable() {
     ? tr('popups.panne.depuisH', { n: Math.max(1, Math.round(h)) })
     : tr('popups.panne.depuisJ', { n: Math.round(h / 24) });
   return (
+    cause.sorte === 'trop' || cause.sorte === 'quota' ? (
+    <div style={{padding:'20px 16px 8px'}} data-base-injoignable={cause.sorte} data-panne-cause={cause.sorte}>
+      <div style={{borderRadius:12,border:`1px solid ${C.border}`,background:C.card,padding:'20px 18px'}}>
+        <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:6}}>{tr('popups.panne.titre')}</div>
+        <div style={{fontSize:13,color:C.text,lineHeight:1.55}}>
+          {cause.sorte === 'trop'
+            ? <span data-panne-reprise={cause.reprise ? String(cause.reprise) : ''}>{tr('ee.panne.trop', { h: new Date(cause.reprise || Date.now() + 60000).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) })}</span>
+            : proprio ? <>{tr('ee.panne.quotaProprio')}{ref ? <>{' '}<a href={`https://supabase.com/dashboard/project/${ref}/usage`} target="_blank" rel="noreferrer" data-panne-usage="" style={{color:C.accentTexte,fontWeight:600}}>{tr('ee.panne.ouvrirUsage')}</a></> : null}</>
+            : <>{tr('ee.panne.quotaVendeur')}{' '}<a href="/statut" target="_blank" rel="noreferrer" data-panne-statut="" style={{color:C.accentTexte,fontWeight:600}}>{tr('popups.statut.voir')}</a></>}
+          <br/><br/><b>{tr('popups.panne.rienPerdu')}</b>{tr('popups.panne.lecture')}
+        </div>
+      </div>
+      <BlocCodesHorsLigne/>
+    </div>
+    ) :
     <div style={{padding:'20px 16px 8px'}} data-base-injoignable={longue ? (proprio ? 'proprio' : 'vendeur') : 'courte'}>
       <div style={{borderRadius:12,border:`1px solid ${C.warn}55`,background:`${C.warn}12`,padding:'20px 18px'}}>
         <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:6}}>
@@ -29208,6 +29230,7 @@ function useSourcesCarte(liveStats) {
   const prep = useEnPreparation(CLES_PREPAREES);
   // (11 nov., états vides) Aucun compte relié, PROUVÉ par la coque : « aucun compte relié », pas « lecture… ».
   const sansCompte = React.useContext(SansCompteCarte);
+  const baseKOCarte = useBaseKO();   // (17 déc., etats-erreur) base injoignable : « en cours » ⇒ « pas lu » (sansCompteSur)
   // (24 nov., livrable-2) La coque n'a pas encore ses ventes : l'écran qui publie (Ventes, `usePreparation`) n'a pas
   // encore pu commencer — une publication absente est alors EN LECTURE, jamais « pas calculé / pas lu / ouvre Ventes »
   // (mesuré : Argent les disait 5 à 10 s à l'ouverture, puis les chiffres arrivaient). Pas su = la coque a répondu ET
@@ -29217,6 +29240,7 @@ function useSourcesCarte(liveStats) {
   const etat = pub ? 'lu' : (pret && !prep.has('vrm_benefice_jours') && !coqueEnCours ? 'passu' : 'encours');
   return React.useMemo(() => ({
     sansCompte: !!sansCompte,
+    baseKO: !!baseKOCarte,
     // (6 nov., onglets A) TROIS ÉTATS (§5) : la coque pas encore revenue (`liveStats` absent, ou
     // sans ses lignes) = `undefined`, « lecture… » ; `venduPasSu` = `null`, « pas lu ». Avant,
     // les deux disaient « pas lu » : à chaque ouverture, la carte annonçait une panne.
@@ -29226,7 +29250,7 @@ function useSourcesCarte(liveStats) {
     joursBenef: pub, etatBenef: etat, ligneUrssaf, colisAPoster, colisARetirer, dorment, live: liveStats || null,
     // (6 nov.) Une publication absente que l'écran ouvert est en train de préparer : « lecture… ».
     enPreparation: { dorment: prep.has('vrm_paires_dorment') || coqueEnCours, retirer: prep.has('vrm_colis_retirer') || coqueEnCours, urssaf: prep.has('vinted_urssaf_mois') || coqueEnCours || !pret },
-  }), [liveStats, pub, pret, etat, compta, ligneUrssaf, regime, colisAPoster, colisARetirer, dorment, prep, sansCompte, coqueEnCours]);
+  }), [liveStats, pub, pret, etat, compta, ligneUrssaf, regime, colisAPoster, colisARetirer, dorment, prep, sansCompte, coqueEnCours, baseKOCarte]);
 }
 // ⟦→ ecrans/Comptabilite.jsx #248⟧
 // (9 déc., onglets-au-choix) Les outils du choix de la barre (src/ongletsChoix.js) : le chemin des réglages synchronisés.

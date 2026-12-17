@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Rimborso tolto dal costo d’acquisto', 'Comprato a 20 €, rimborsati 5 €: l’acquisto conta 15 €.'],
     de: ['Erstattung vom Einkaufspreis abgezogen', 'Für 20 € gekauft, 5 € erstattet: der Einkauf zählt 15 €.'],
   },
+  'etats-erreur': {
+    en: ['An outage said once, with its cause', 'Too many requests: the time it resumes. Otherwise, “—”.'],
+    es: ['Una avería dicha una vez, con su causa', 'Demasiadas peticiones: la hora en que se reanuda. Si no, «—».'],
+    it: ['Un guasto detto una volta, con la causa', 'Troppe richieste: l’ora in cui riprende. Altrimenti, «—».'],
+    de: ['Eine Störung, einmal gesagt, mit Ursache', 'Zu viele Anfragen: die Uhrzeit, wann es weitergeht. Sonst „—“.'],
+  },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
     es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],
