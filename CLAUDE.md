@@ -478,7 +478,7 @@ sans la fonction.
 - **17 déc. · Forme d'attente : le vrai titre, ses ronds et la barre d'onglets dès la première image (`public/demarrage-titres.js`, fabriqué par `audit-demarrage-titres`) ; lignes et chiffres restent gris ; banc ouverture T1 (± 1 px)** · `2026-12-17-squelette-entete.md` · geste : aucun.
 - **17 déc. · Messages : la ligne d'état prend la place que la copie lui garde ; elle ne périme plus la copie à chaque visite (copie à 1,1 s, CLS 0,108 → 0)** · `2026-12-17-ouverture-instantanee.md` §6 · geste : aucun.
 - **17 déc. · Ouverture instantanée après une mise en ligne : la copie d'un écran prise par la version d'avant se montre si chacune de ses feuilles existe ici sous le même nom de morceau (`data-css-noms`) et même table de drapeaux — posées d'ici ; sinon l'attente** · `2026-12-17-ouverture-instantanee.md` · geste : aucun.
-- **16 déc. · Connexion : mot de passe 10 signes, déconnexion fermée chez Supabase, lien muet** · `2026-12-16-securite-connexion.md` · geste : réglages Supabase §4.
+- **16 déc. · Traits d'union : « tnum » retiré de `body` et des conteneurs de texte** (« e - mail ») ; gardé sur les nombres · `historique-interface-stock.md` · banc `traits-union` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

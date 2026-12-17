@@ -3832,6 +3832,21 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
 - **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/traits-union-tnum-16dec)
+
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec, fusion de main)
+
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+### Lignes de CLAUDE.md §9 déplacées le 13 déc. (rattrapage crons-supabase-doc-12dec)
+
+- **12 déc. · Crons dans la base (crons-supabase-12dec)** : 11 cadences en pg_cron (migration **061 appliquée**, clé tirée par la base dans le Vault, empreinte `CRON_SECRET_PG_SHA256` sur Vercel) ; 12 passages, 12 × 200 ; workflows = garde 1×/j. `2026-12-12-crons-supabase.md`. Geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/amazing-lovelace-xd7obl)
 
 (Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
 - **16 déc. · Messages : raison sur la carte d'offre, « Toutes · Non lues » partout (messages-restes, repris de #2031)** · `historique-favoris-messages.md` · geste : aucun.
@@ -3839,6 +3854,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **11 déc. · La veille reprend à sa dernière lecture** : un bordereau (ou toute ligne) écrit pendant que l'app était cachée > 10 min n'était plus signalé au retour ; `borneSonde` (src/tempsReel.js), 24 h au plus. `2026-12-11-veille-reprise.md`. Geste : aucun.
 
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/mise-en-ligne-17dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/messages-restes-16dec)
 
 - **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
@@ -3847,3 +3865,11 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/squelette-entete-17dec)
 
 - **16 déc. · Messages Vinted : `/api/v2/inbox` en 404 depuis le 14 déc. ⇒ la boîte APPRISE de SA page (rien deviné, l'ancienne plus redemandée 24 h, forme inconnue ⇒ `null`), ext. 5.676 `boiteapprise` ; l'alerte « Lectures de Vinted » part UNE fois par incident (plus par jour) puis « c'est reparti »** · `docs/passation/2026-12-16-boite-404.md` · geste : installer 5.676.0, puis ouvrir ses messages sur vinted.fr une fois sur chaque compte.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec)
+
+- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/squelette-entete-17dec, fusion de claude/achats-comptes-17dec)
+
+- **16 déc. · Republier à la main : photos dans Photos (iPhone)** : partage SANS titre (sinon pas d’« Enregistrer N images »), lots ½ si refus, « sans la photo 3 », suivi en 4 pas · `historique-vinted-extension.md` (fin) · banc WebKit `republier-main-galerie` · geste : aucun.
+- **16 déc. · Connexion : mot de passe 10 signes, déconnexion fermée chez Supabase, lien muet** · `2026-12-16-securite-connexion.md` · geste : réglages Supabase §4.

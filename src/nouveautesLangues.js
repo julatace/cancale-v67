@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'achats-comptes-tot': {
+    en: ['Purchases: “Accounts” right away', 'The account filter can be tapped as soon as it opens.'],
+    es: ['Compras: «Cuentas» al instante', 'El filtro de cuentas se toca nada más abrir.'],
+    it: ['Acquisti: «Account» subito', 'Il filtro degli account si tocca appena si apre.'],
+    de: ['Käufe: „Konten“ sofort', 'Der Kontofilter ist gleich beim Öffnen antippbar.'],
+  },
+  'repub-main-galerie': {
+    en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
+    es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
+    it: ['Foto nella galleria, con un tocco', 'Ripubblica a mano: l’iPhone le salva, l’avanzamento dice tutto.'],
+    de: ['Fotos in deiner Galerie, mit einem Tippen', 'Von Hand neu einstellen: das iPhone sichert sie, der Stand sagt alles.'],
+  },
   'messages-offre-raison': {
     en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
     es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],
