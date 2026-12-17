@@ -27,7 +27,13 @@ export default function PorteConfidentialite({session,onVerifier,onDeconnexion,o
   };
   const verifier=async()=>{
    if(enCours||stop)return;enCours=true;dernier=Date.now();
-   const delai=setTimeout(()=>ac.abort(),15000);
+   // (17 déc., hors-ligne-pareil — Julien a lu « part au retour du réseau » EN LIGNE) LENT n'est pas HORS LIGNE : la vérification
+   // qui n'a pas répondu en 15 s (notre propre délai, pas une erreur du réseau) ne fait plus passer une app déjà vérifiée en
+   // mode hors ligne — elle repart au prochain réveil. Seule une ouverture jamais vérifiée garde la lecture de l'appareil.
+   // Un délai PAR vérification (avant : le contrôleur de l'effet, une fois avorté, faisait avorter toutes les suivantes sur-le-champ
+   // — l'app restait « hors ligne » jusqu'au rechargement après une seule réponse lente).
+   const ac1=new AbortController();const finEffet=()=>ac1.abort();ac.signal.addEventListener('abort',finEffet);
+   let lent=false;const delai=setTimeout(()=>{lent=true;ac1.abort();},15000);
    try{
     if(horsReseau()){passerHorsLigne();return;}
     // Un jeton d'accès arrivé à son heure (1 h) n'est pas un refus : on le
@@ -37,8 +43,8 @@ export default function PorteConfidentialite({session,onVerifier,onDeconnexion,o
     const expire=!(Number(session.expires_at)>Date.now()+30000);
     if(expire&&rafraichir.current){const x=await rafraichir.current();if(stop||x===true||x===false)return;}
     let r;
-    try{r=await fetch('/api/compte?mode=confidentialite',{headers:{Authorization:`Bearer ${session.access_token}`},cache:'no-store',signal:ac.signal});}
-    catch(_){if(!stop)passerHorsLigne();return;}
+    try{r=await fetch('/api/compte?mode=confidentialite',{headers:{Authorization:`Bearer ${session.access_token}`},cache:'no-store',signal:ac1.signal});}
+    catch(_){if(!stop&&!(lent&&etatRef.current==='ok'))passerHorsLigne();return;}
     const j=await r.json().catch(()=>null);if(stop)return;
     if(r.ok&&j&&j.ok===true&&j.uid===session.user?.id){
      const st=stockage();if(st)noterVerification(st,session);
@@ -54,8 +60,8 @@ export default function PorteConfidentialite({session,onVerifier,onDeconnexion,o
     if(refus){const st=stockage();if(st)effacerLaissezPasser(st,signature);}
     poserHorsLigne(null);
     setControle({signature,etat:j&&j.raison==='separation-non-confirmee'?'protection':'indisponible',raison:refus?'refus':'serveur'});
-   }catch(_){if(!stop)passerHorsLigne();}
-   finally{clearTimeout(delai);enCours=false;}
+   }catch(_){if(!stop&&!(lent&&etatRef.current==='ok'))passerHorsLigne();}
+   finally{clearTimeout(delai);ac.signal.removeEventListener('abort',finEffet);enCours=false;}
   };
   verifier();
   const reveil=()=>{if(document.visibilityState!=='hidden'&&Date.now()-dernier>60000)verifier();};
@@ -72,9 +78,11 @@ export default function PorteConfidentialite({session,onVerifier,onDeconnexion,o
   // l'appareil) ; une réponse, quelle qu'elle soit, ne change rien ici (le serveur est joignable : la vérification d'usage suit).
   const sonde=async()=>{
    if(stop||enCours||etatRef.current!=='ok')return;
-   const ac2=new AbortController();const t=setTimeout(()=>ac2.abort(),8000);
+   // LENT n'est pas HORS LIGNE (Julien a lu « part au retour du réseau » en ligne) : seule une ERREUR DU RÉSEAU (la requête
+   // échoue sans réponse) bascule ; notre délai de 8 s écoulé (un serveur lent) ne change rien.
+   let lent=false;const ac2=new AbortController();const t=setTimeout(()=>{lent=true;ac2.abort();},8000);
    try{await fetch('/api/compte?mode=confidentialite',{headers:{Authorization:`Bearer ${session.access_token}`},cache:'no-store',signal:ac2.signal});}
-   catch(_){if(stop||etatRef.current!=='ok')return;const st=stockage();const d=st?laissezPasserHorsLigne({stock:st,session}):{ok:false};if(d.ok)passerHorsLigne();}   // sans laissez-passer valide : rien (jamais l'écran « indisponible » sur une sonde)
+   catch(_){if(lent||stop||etatRef.current!=='ok')return;const st=stockage();const d=st?laissezPasserHorsLigne({stock:st,session}):{ok:false};if(d.ok)passerHorsLigne();}   // sans laissez-passer valide : rien (jamais l'écran « indisponible » sur une sonde)
    finally{clearTimeout(t);}
   };
   window.addEventListener('vrm:sonde-reseau',sonde);
