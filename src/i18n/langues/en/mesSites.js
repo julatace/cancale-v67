@@ -58,5 +58,6 @@ export default {
   "mc.totaux": "In totals",
   "mc.totaux.aria": "In totals: {nom}",
   "mc.totaux.pourquoi": "“In totals”: this account counts in your figures. Off, it stays here, outside the totals.",
-  "mc.ebay": "Read through the eBay connection"
+  "mc.ebay": "Read through the eBay connection",
+  "mc.compteSite": "{site} account {n}"
 };

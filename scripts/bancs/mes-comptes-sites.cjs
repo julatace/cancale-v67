@@ -22,7 +22,7 @@ const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
-const SCENARIOS = liste('SCENARIOS', 'comptes,lbc,vc,connexions,laterale');
+const SCENARIOS = liste('SCENARIOS', 'comptes,lbc,lbcjamais,vc,connexions,laterale');
 let ko = 0, ok = 0; const rouges = [];
 const dit = (bon, quoi, det) => { if (bon) ok++; else { ko++; rouges.push(quoi); } console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 500) : ''}`); };
 const capture = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
@@ -75,12 +75,13 @@ const SC = {
   comptes: { tab: 'vintedaccounts', sites: ['vinted', 'leboncoin', 'ebay'], ext: '5.676.0' },   // Vestiaire pas choisi mais a un compte ⇒ son groupe quand même
   lbc: { tab: 'espace_leboncoin', sites: TOUS, ext: '5.676.0' },
   vc: { tab: 'espace_vestiaire', sites: TOUS, ext: '5.676.0' },
+  lbcjamais: { tab: 'espace_leboncoin', sites: TOUS, ext: '5.676.0', sans: ['lbc_listings'] },   // « Mes annonces » jamais lue ⇒ « — », jamais 0
   connexions: { tab: 'connexions', sites: TOUS, ext: '5.676.0' },
   laterale: { tab: 'journee', sites: TOUS, ext: '', local: { vrm_comptes_total: { owner: H.UID, n: 5, sites: 3, at: T } }, ordi: true },
 };
 
 async function ouvrirSc(nav, s, W, th) {
-  const base = { lignes: [main(s.sites), ...LIGNES.map((l) => ({ ...l, data: JSON.parse(JSON.stringify(l.data)) }))], comptes: H.COMPTE, panne: null };
+  const base = { lignes: [main(s.sites), ...LIGNES.filter((l) => !(s.sans || []).includes(l.id)).map((l) => ({ ...l, data: JSON.parse(JSON.stringify(l.data)) }))], comptes: H.COMPTE, panne: null };
   const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base, tab: s.tab, local: { banc_ext: s.ext, ...(s.local || {}) }, creeLe: iso(90) });
   await o.pg.addInitScript(PONT, [H.UID]);
   await o.pg.addInitScript(SUIVI);
@@ -103,23 +104,42 @@ async function scenario(nav, nom, W, th) {
       await pg.waitForTimeout(800);
       const x = await pg.evaluate(() => {
         const g = [...document.querySelectorAll('[data-mc-site]')].map((e) => ({ site: e.getAttribute('data-mc-site'), n: e.getAttribute('data-mc-n'), vide: !!e.querySelector('[data-mc-vide]'), ajouter: (() => { const a = e.querySelector('[data-mc-ajouter]'); return a ? Math.round(a.getBoundingClientRect().height) : 0; })(), titres: [...e.querySelectorAll('.n-rangee-titre')].map((t) => t.textContent.trim()) }));
-        const sw = [...document.querySelectorAll('[data-ecran-comptes="liste"] input[role="switch"]')].map((i) => { const b = i.closest('.n-rangee-bascule'); const z = (b || i).getBoundingClientRect(); const lib = b ? b.querySelector('.n-rangee-bascule-lib') : null;
-          return { nom: i.getAttribute('aria-label') || '', mot: lib ? lib.textContent.trim() : '', visible: !!(lib && lib.getBoundingClientRect().width > 0), h: Math.round(z.height), w: Math.round(z.width) }; });
-        return { g, sw, pleins: [...document.querySelectorAll('.vrm-main .sb-btn-plein')].filter((b) => b.getBoundingClientRect().width > 0).length };
+        const sw = [...document.querySelectorAll('[data-ecran-comptes="liste"] input[role="switch"]')].map((i) => { const b = i.closest('.n-rangee-bascule'); const z = (b || i).getBoundingClientRect();           return { nom: i.getAttribute('aria-label') || '', h: Math.round(z.height), w: Math.round(z.width) }; });
+        const h1 = [...document.querySelectorAll('.vrm-main h1')].find((e) => e.getBoundingClientRect().width > 0), g0 = document.querySelector('[data-mc-site]');
+        const zh = h1 && h1.getBoundingClientRect(), zg = g0 && g0.getBoundingClientRect();
+        const rg = h1 ? (() => { const r = document.createRange(); r.selectNodeContents(h1); return r.getBoundingClientRect(); })() : null;   // le TEXTE du titre
+        const carte = g0 && g0.querySelector('.n-groupe-carte'); const zc = carte && carte.getBoundingClientRect();
+        const col0 = document.querySelector('[data-mc-col-totaux]'); const zt = g0 && g0.querySelector('.n-groupe-tete'); const zcol = col0 && col0.getBoundingClientRect();
+        const col = [...document.querySelectorAll('[data-mc-col-totaux]')].filter((x) => x.getBoundingClientRect().width > 0).map((x) => x.textContent.trim());
+        return { g, sw, col, motsSous: document.querySelectorAll('[data-ecran-comptes="liste"] .n-rangee-bascule-lib').length,
+          lettres: document.querySelectorAll('[data-mc-site] [data-v4-av="initiale"]').length, logos: document.querySelectorAll('[data-mc-site] [data-v4-av="logo"], [data-mc-site] [data-v4-av="photo"]').length,
+          grand: document.querySelectorAll('[data-aj-ajouter=""]').length, ecart: zh && zg ? Math.round(zg.top - zh.bottom) : null, gauche: rg && zc ? Math.round(rg.left - zc.left) : null, colSurCarte: zcol && zc ? Math.round(zcol.bottom - zc.top) : null,
+          pleins: [...document.querySelectorAll('.vrm-main .sb-btn-plein')].filter((b) => b.getBoundingClientRect().width > 0).length };
       });
       dit(pret, `${T0} C0 « Mes comptes » s'affiche avec ses groupes`, x.g);
       dit(x.g.map((y) => y.site).join(',') === 'vinted,leboncoin,ebay,vestiaire', `${T0} C1 un groupe par site, ordre fixe`, x.g.map((y) => y.site));
       dit(x.g.find((y) => y.site === 'leboncoin') && x.g.find((y) => y.site === 'leboncoin').n === '2' && x.g.find((y) => y.site === 'ebay').n === '1' && x.g.find((y) => y.site === 'vestiaire').n === '1', `${T0} C1b eBay et Vestiaire ont leurs comptes, Leboncoin ses deux`, x.g);
       dit(x.g.length >= 4 && x.g.every((y) => y.ajouter >= 44), `${T0} C1c « Ajouter un compte » dans le groupe de chaque site (≥ 44)`, x.g.map((y) => y.site + ':' + y.ajouter));
       dit(!x.g.some((y) => y.titres.some((t) => /^moi$/i.test(t))), `${T0} C2 aucun compte nommé « Moi »`, x.g.map((y) => y.titres));
+      dit(!x.g.some((y) => y.titres.some((t) => /n° |[0-9a-f]{8}/i.test(t))) && x.g.some((y) => y.titres.includes('Compte Leboncoin 1')), `${T0} C2c jamais un identifiant brut : « Compte Leboncoin 1 »`, x.g.map((y) => y.titres));
       dit(x.g.some((y) => y.titres.includes('sneakers_lyon')) && x.g.some((y) => y.titres.includes('maison_basket')) && x.g.some((y) => y.titres.includes('boutique_ebay')), `${T0} C2b chaque compte avec son vrai pseudo`, x.g.map((y) => y.titres));
-      dit(x.sw.length >= 4 && x.sw.every((i) => i.visible && i.mot === 'Dans les totaux' && i.nom.includes(i.mot)), `${T0} C3 chaque interrupteur porte « Dans les totaux », visible, dans son nom`, x.sw);
+      dit(x.col.length === 1 && x.col[0] === 'Dans les totaux' && x.motsSous === 0, `${T0} C3 « Dans les totaux » dit UNE fois (en-tête), jamais sous chaque interrupteur`, { col: x.col, sous: x.motsSous });
+      dit(x.sw.length >= 4 && x.sw.every((i) => i.nom.startsWith('Dans les totaux')), `${T0} C3c chaque interrupteur garde le sens dans son nom`, x.sw.map((i) => i.nom));
+      dit(x.lettres === 0 && x.logos >= 5, `${T0} C6 aucun avatar en lettre : la photo, sinon le logo du site`, { lettres: x.lettres, logos: x.logos });
+      dit(x.grand === 0, `${T0} C7 plus de grand bouton « Ajouter un compte » en doublon`, x.grand);
+      dit(x.colSurCarte != null && x.colSurCarte <= 0, `${T0} C3d « Dans les totaux » sur la ligne du titre, jamais sur la carte`, x.colSurCarte);
+      dit(x.ecart >= 12 && Math.abs(x.gauche) <= 2, `${T0} C8 le titre aligné sur la liste, avec sa marge dessous (${x.ecart} px)`, { ecart: x.ecart, gauche: x.gauche });
       dit(x.sw.every((i) => i.h >= 44 && i.w >= 44), `${T0} C3b cible de l'interrupteur ≥ 44`, x.sw.map((i) => i.w + '×' + i.h));
       const deb = await debordements(pg, '[data-mc-site] [data-adist-compte]');
       dit(!deb.length, `${T0} C4 rien ne déborde`, deb);
       dit(x.pleins <= 1, `${T0} C5 au plus un bouton plein`, x.pleins);
       await capture(pg, `comptes-${W}-${th}`);
-    } else if (nom === 'lbc' || nom === 'vc') {
+    } else if (nom === 'lbcjamais') {
+      await H.attendre(pg, () => pg.evaluate(() => { const e = document.querySelector('[data-esp-case="enligne"]'); return e && e.getAttribute('data-esp-etat') !== 'lecture'; }), 20000);
+      await pg.waitForTimeout(600);
+      const c = await pg.evaluate(() => { const e = document.querySelector('[data-esp-case="enligne"]'); return e ? { etat: e.getAttribute('data-esp-etat'), v: (e.querySelector('.n-v4-case-v') || {}).textContent } : null; });
+      dit(c && c.etat === 'passu' && c.v === '—', `${T0} E8 « Mes annonces » jamais lue ⇒ « En ligne — », jamais 0`, c);
+        } else if (nom === 'lbc' || nom === 'vc') {
       const site = nom === 'lbc' ? 'leboncoin' : 'vestiaire';
       await H.attendre(pg, () => pg.evaluate(() => document.querySelectorAll('[data-esp-case]').length === 4), 20000);
       await pg.evaluate(() => { window.__esp.bouge = 0; window.__esp.images = 0; window.__esp.quoi = []; });

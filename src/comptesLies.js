@@ -63,6 +63,8 @@ export function ageLecture(lu, maintenant = Date.now()) {
 // (« Moi », « Mon compte », « Profil »…) n'est pas un nom : il est écarté, et le compte retombe sur son identifiant
 // (`nomCompteLie`) — jamais un pseudo deviné. `audit-mes-comptes-sites.cjs` le vérifie.
 const NOMS_MENU = /^(moi|me|mon compte|mon profil|profil|compte|my account|account|profile|mi cuenta|perfil|io|il mio account|ich|mein konto|profil)$/i;
+// Un pseudo LU (pas un libellé de menu, pas le numéro de repli « n° … » de `nomCompteLie`).
+export const aPseudoLu = (x) => !!nomLu(x) && !/^n° /.test(String(x).trim());
 export const nomLu = (x) => { const t = typeof x === 'string' ? x.trim() : ''; return t && !NOMS_MENU.test(t) ? t.slice(0, 64) : ''; };
 
 // ── LEBONCOIN ── un compte par identité ; le nom tel que Leboncoin l'a donné.

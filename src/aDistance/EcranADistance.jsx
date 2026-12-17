@@ -19,7 +19,6 @@ import React from 'react';
 import { tr, heure as heureLoc, date as dateLoc, dateRelative, monnaie } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Vignette, Bouton, Attente, Segmente, Feuille, Toast, PagePoussee, Champ, LogoSite, poserIcone, iconePosee, AvatarCompte } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
-import { Pilule } from '../natif/v3.jsx';   // (8 déc., v3) « Ajouter un compte » : le grand bouton de la v3, à la même place (le bas de l'écran)
 import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., brancher-vrm) l'état de chaque compte : la règle de « Brancher VRM »
 import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
@@ -32,7 +31,7 @@ import { SuiviOutil } from '../kops/SuiviOutil.jsx';   // (7 déc., ext. 5.578 `
 import { OUTILS } from '../outilSuivi.js';
 import { NOTE_SELECT, notesDesLignes, phraseNote } from '../noteCompteLue.js';
 import { MIROIR_N, selectAnnoncesVinted, annoncesVintedDe, selectVentesVinted, ventesVintedDe, annoncesLbcDe, annoncesVcDe, filsLbcDe, filsVcDe, filAutreDe, prixVoulu } from './miroir.js';
-import { nomCompteLie } from '../comptesLies.js';
+import { aPseudoLu, nomLu } from '../comptesLies.js';
 import { usePeutAgir } from '../agir/porte.js';
 import { PasConnectee, attrsPorte } from '../agir/Agir.jsx';
 // (1er déc., agir-connecte-partout — Julien : « je peux agir que si l'extension est connectée dessus ») Chaque geste d'ici passe la
@@ -57,7 +56,7 @@ import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
 import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
 import { sourcesComptes, kopsSeul, infosOutil, etiquetteOutil, lignesOutilPosees } from '../comptesKopsSeul.js';   // (11 déc., ext. 5.619) « Kops · achats »
-import { groupesParSite, sousCompte } from './comptesParSite.js';   // (17 déc., sites-suite) un groupe par site
+import { groupesParSite, sousCompte, rangsSansPseudo } from './comptesParSite.js';   // (17 déc., sites-suite) un groupe par site
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
 import { nomMarqueSite } from '../plateformes/MarqueSite.jsx';
 import { relierEbay } from '../mesSites/MesSites.jsx';   // (17 déc., sites-suite) « Ajouter un compte » eBay : la connexion officielle
@@ -548,9 +547,9 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     ...(Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && garderVinted(String(a.vinted_user_id)))
       .map((a) => ({ site: 'vinted', id: String(a.vinted_user_id), nom: String(a.login || ''), lu: Math.max(lus ? Number(lus[String(a.vinted_user_id)]) || 0 : 0, Number((br.etat.comptes.find((k) => k.site === 'vinted' && k.id === String(a.vinted_user_id)) || {}).lu) || 0) || null, luSu: !!lus || br.etat.comptes.some((k) => k.site === 'vinted' && k.id === String(a.vinted_user_id) && k.lu),
         aEnvoyer: parCompte ? Number(parCompte[String(a.vinted_user_id)] || 0) : null })),
-    ...(Array.isArray(autres && autres.leboncoin) ? autres.leboncoin : []).map((c) => ({ site: 'leboncoin', id: String(c.id), nom: nomCompteLie(c), lu: Number(c.lu) || Date.parse(c.lu) || null, luSu: true, aEnvoyer: null })),
-    ...(Array.isArray(autres && autres.vestiaire) ? autres.vestiaire : []).filter((c) => !c.nonIdentifie).map((c) => ({ site: 'vestiaire', id: String(c.id), nom: nomCompteLie(c), lu: Number(c.lu) || Date.parse(c.lu) || null, luSu: true, aEnvoyer: null })),
-    ...(Array.isArray(autres && autres.ebay) ? autres.ebay : []).map((c) => ({ site: 'ebay', id: String(c.ref), nom: nomCompteLie(c), lu: Number(c.lu) || Date.parse(c.lu) || null, luSu: true, aEnvoyer: null })),
+    ...(Array.isArray(autres && autres.leboncoin) ? autres.leboncoin : []).map((c) => ({ site: 'leboncoin', id: String(c.id), nom: nomLu(c.nom), lu: Number(c.lu) || Date.parse(c.lu) || null, luSu: true, aEnvoyer: null })),
+    ...(Array.isArray(autres && autres.vestiaire) ? autres.vestiaire : []).filter((c) => !c.nonIdentifie).map((c) => ({ site: 'vestiaire', id: String(c.id), nom: nomLu(c.nom), lu: Number(c.lu) || Date.parse(c.lu) || null, luSu: true, aEnvoyer: null })),
+    ...(Array.isArray(autres && autres.ebay) ? autres.ebay : []).map((c) => ({ site: 'ebay', id: String(c.ref), nom: nomLu(c.nom), lu: Number(c.lu) || Date.parse(c.lu) || null, luSu: true, aEnvoyer: null })),
   ];
 
   // ── (2 déc., lot ajout-compte) LES COMPTES AJOUTÉS À LA MAIN, fondus dans la liste (src/comptesAjoutes.js) ──
@@ -754,16 +753,21 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
 
   // (9 déc., maquette v4 30) Les comptes en deux listes : Vinted (dans les totaux) et les autres sites. Le rond (taille fixe,
   // `data-compte-rond`) porte la photo de profil de la pièce commune (AvatarCompte, src/natif/CompteV4.jsx ; sans photo : l'initiale).
+  // (17 déc., sites-suite — relecture) Le nom À L'ÉCRAN : le pseudo lu, sinon « Compte Leboncoin 1, 2… » (rang stable par identifiant,
+  // src/aDistance/comptesParSite.js `rangsSansPseudo`) — jamais un identifiant brut.
+  const nomBrut = (r) => ((comptes.find((k) => k.site === r.site && k.id === r.id) || {}).nom) || r.nom || '';
+  const rangsNoms = rangsSansPseudo(toutes.map((r) => ({ site: r.site, id: r.id, nom: nomBrut(r) })), aPseudoLu);
+  const nomAffiche = (r, brut) => (aPseudoLu(brut) ? String(brut).trim() : rangsNoms.has(r.site + ':' + r.id) ? tr('mc.compteSite', { site: nomMarqueSite(r.site), n: rangsNoms.get(r.site + ':' + r.id) }) : (brut || '—'));
   const ligneCompteV4 = (r) => {
     const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
-    const nom = (c && (c.nom || c.id)) || r.nom || r.id || '—';
+    const nom = nomAffiche(r, (c && c.nom) || r.nom);
     const achats = r.site === 'vinted' && roleCompte(load(CLE_ROLES_COMPTES, {}), r.id) === 'achats';
     // (17 déc., sites-suite) Sous le pseudo : son état en une ligne (lu il y a…, ou « connexion eBay ») — plus le nom du site, que
     // le titre du groupe dit déjà (src/aDistance/comptesParSite.js `sousCompte`).
     const sc = r.statut !== 'connecte' ? '' : sousCompte({ site: r.site, lu: c && c.luSu ? c.lu : null, achats });
     const sous = r.statut !== 'connecte' ? null : sc === 'achats' ? tr('v4.comptes.achats') : sc === 'lu' ? tr('adist.miroir.lu', { age: ilYa(c.lu, maintenant) }) : sc === 'ebay' ? tr('mc.ebay') : '';
-    const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site}><AvatarCompte compte={{ uid: r.id, login: nom, site: r.site }} taille={28}/></span>;
-    const ouvrir = () => (c ? setOuvert(c) : r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r));
+    const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site}><AvatarCompte compte={{ uid: r.id, login: nom, site: r.site }} taille={28} sansInitiale/></span>;
+    const ouvrir = () => (c ? setOuvert({ ...c, nom }) : r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r));
     // (12 déc., une-verite) La liste unique garde ce que l'ancienne liste d'« À distance » savait : la coche quand l'extension
     // voit un compte ajouté (`fetes`, `data-aj-fete`).
     const fete = fetes.has(r.cle);
@@ -783,7 +787,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     // (12 déc., décision de Julien) Un toucher de la rangée OUVRE le compte ; l'interrupteur à droite, seul, le compte ou non
     // « dans mes chiffres » (un toucher de la rangée ne le change jamais). « Ouvrir » reste aussi derrière le balayage.
     return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousE || sous || ''} onClick={ouvrir} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
-      interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('mc.totaux.aria', { nom }), etiquette: tr('mc.totaux'), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
+      interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('mc.totaux.aria', { nom }), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
   };
   // ⚠️ (17 déc., sites-suite — audit S1.5) UN GROUPE PAR SITE, ordre fixe (Vinted, Leboncoin, eBay, Vestiaire) : le titre du groupe est
   // le site, chaque compte son pseudo, son état et l'interrupteur « Dans les totaux » (src/aDistance/comptesParSite.js). Un site choisi
@@ -796,23 +800,25 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const outils = outilsDe(achatOutil);
     const plateformes = (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null;
     const groupes = groupesParSite(vente, plateformes);
-    const allerMesSites = () => { if (onNav) { try { onNav('messites'); } catch (_) {} } };
     const ajouterSurSite = (site) => { if (site === 'ebay') { relierEbay({ ajout: true }); return; } setAjoutSite(site); setAjoutOuvert(true); };
     return <>
-      {/* (16 déc., onboarding) AUCUN compte du tout : le vide parle seul, sans titre de groupe. */}
-      {!toutes.length && ajoutes !== null ? <Groupe attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vide' }}>
+      {/* (17 déc., sites-suite — décision : la rangée par site suffit, plus de grand bouton en bas) AUCUN compte : l'illustration, puis le
+          groupe de chaque site avec son « Ajouter un compte ». */}
+      {!toutes.length && ajoutes !== null ? <Groupe attrs={{ 'data-v4-comptes': 'vide' }}>
         <div className="n-aj-vide" data-adist-comptes-vide="" data-aj-vide="">
           <IllustrationVide/>
           <p className="n-aj-vide-titre">{tr('aj.vide.titre')}</p>
         </div>
-        {groupes.filter((x) => x.vide).length ? <Rangee titre={tr('ms.titre')} sousTitre={tr('ms.vide.tous')} fin="chevron" onClick={allerMesSites} attrs={{ 'data-mc-vers-mes-sites': '' }}/> : null}
-      </Groupe> : groupes.map((x, k) => (
-        <Groupe key={x.site} titre={x.site === 'autre' ? tr('v4.comptes.autres') : nomMarqueSite(x.site)} attrs={{ 'data-adist-groupe': k === 0 ? 'comptes' : undefined, 'data-v4-comptes': x.site, 'data-mc-site': x.site, 'data-mc-n': String(x.lignes.length) }}>
+      </Groupe> : null}
+      {groupes.map((x, k) => (
+        // (17 déc., sites-suite — relecture : « Dans les totaux » sous CHAQUE interrupteur = la même phrase 5 fois, §7) Le mot de la colonne
+        // des interrupteurs, UNE fois, à droite de l'en-tête du premier groupe ; chaque interrupteur garde son nom (« Dans les totaux : pseudo »).
+        <Groupe key={x.site} titre={x.site === 'autre' ? tr('v4.comptes.autres') : nomMarqueSite(x.site)} action={k === 0 && vente.length ? <span className="mc-col-totaux" aria-hidden="true" data-mc-col-totaux="">{tr('mc.totaux')}</span> : null} attrs={{ 'data-adist-groupe': k === 0 ? 'comptes' : undefined, 'data-v4-comptes': x.site, 'data-mc-site': x.site, 'data-mc-n': String(x.lignes.length) }}>
           {x.vide ? null : x.lignes.map(ligneCompteV4)}
           {/* (17 déc., sites-suite — audit des textes n° 20) « Ajouter un compte » DANS le groupe de chaque site : eBay ⇒ sa connexion officielle ;
               les autres ⇒ la feuille d'ajout, partie de CE site. Un site sans compte le dit sous le verbe (« Pas relié »). */}
           {x.site !== 'autre' ? <Rangee icone={<Icon name="plus" size={20}/>} titre={tr('aj.ajouter')} sousTitre={x.vide ? tr('ms.e.pasrelie') : ''} fin="chevron"
-            onClick={() => ajouterSurSite(x.site)} attrs={{ 'data-mc-ajouter': x.site, ...(x.vide ? { 'data-mc-vide': x.site } : {}) }}/> : null}
+            onClick={() => ajouterSurSite(x.site)} attrs={{ 'data-mc-ajouter': x.site, 'data-aj-ajouter': x.site, ...(x.vide ? { 'data-mc-vide': x.site } : {}) }}/> : null}
           {k === 0 && ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
         </Groupe>
       ))}
@@ -827,13 +833,13 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     </>;
   };
   const liste = g[seg] || [];
-  const nomCompte = (c) => { const x = comptes.find((k) => k.site === c.site && k.id === c.compte); return (x && x.nom) || c.compte; };
+  const nomCompte = (c) => { const x = comptes.find((k) => k.site === c.site && k.id === c.compte); return nomAffiche({ site: c.site, id: c.compte }, x && x.nom); };
   return (
     // ⚠️ (12 déc., une-verite — revue extérieure : trois écrans « Mes comptes ») UN écran « Mes comptes » (`vue="comptes"`,
     // ?tab=vintedaccounts) liste les comptes et porte LE bouton « Ajouter un compte » (un seul verbe partout). L'écran
     // « À distance » (?tab=adistance) garde ce qui lui est propre (ordinateurs, gestes à distance, outils) et mène à la
     // liste par UNE rangée : plus deux listes des mêmes comptes. Banc scripts/bancs/une-verite.cjs (A).
-    <Page titre={comptesV4 ? tr('v4.pm.l.mes-comptes') : tr('adist.titre')} plein={comptesV4 ? <Pilule grand icone={<Icon name="plus" size={18}/>} onClick={() => setAjoutOuvert(true)} attrs={{ 'data-aj-ajouter': '' }}>{tr('aj.ajouter')}</Pilule> : null}
+    <Page titre={comptesV4 ? tr('v4.pm.l.mes-comptes') : tr('adist.titre')} 
       attrs={{ 'data-ecran-adistance': '', 'data-ecran-comptes': comptesV4 ? 'liste' : 'distance',
         ...(comptesV4 && comptesVinted !== undefined ? { 'data-aj-tous': String(nComptes.tous), 'data-aj-connectes': String(nComptes.connecte), 'data-aj-attente': String(nComptes.attente), 'data-aj-averifier': String(nComptes.averifier) } : {}), 'data-adist-ordis': ordis.niveau, 'data-adist-rt': rt || 'absent' }}>
       {/* (16 déc., robot-infos) Ce que fait l'extension de l'ordinateur allumé, dit par elle (src/robot/RobotMaintenant.jsx) :

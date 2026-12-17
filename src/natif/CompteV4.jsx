@@ -97,10 +97,20 @@ export function usePhotoSiteCompte(cle) {
 
 export function initialeDe(login) { const s = String(login || '').replace(/^[^0-9a-zA-ZÀ-ÿ]+/, ''); return s ? s.charAt(0).toLocaleUpperCase() : '?'; }
 
-export function AvatarCompte({ compte = null, taille = 28, site = true }) {
+// (17 déc., sites-suite — Julien a refusé la lettre à la place de la photo) `sansInitiale` : la photo de profil si elle est lue, sinon
+// le LOGO DU SITE seul, en grand — ni initiale, ni mini-badge (Mes comptes : le titre du groupe dit déjà le site).
+export function AvatarCompte({ compte = null, taille = 28, site = true, sansInitiale = false }) {
   const c = compte || {};
   const url = useAvatar(cleAvatar(c));
   const [ko, setKo] = React.useState(false);
+  if (sansInitiale) {
+    const m = SITES[String(c.site || 'vinted').toLowerCase()] || 'vinted';
+    return (
+      <span className="n-v4-av vrm-sensible" style={{ '--v4-av': taille + 'px' }} data-v4-av={url && !ko ? 'photo' : 'logo'} aria-hidden="true">
+        {url && !ko ? <img src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} onError={() => setKo(true)}/> : <MarqueSite site={m} taille={Math.round(taille * 0.72)}/>}
+      </span>
+    );
+  }
   const marque = site ? SITES[String(c.site || 'vinted').toLowerCase()] || '' : '';
   // Un petit avatar sans photo (≤ 22 px) : la marque du site AU CENTRE, à la place de l'initiale — un badge
   // de 12 px y recouvrirait l'initiale (vu au banc rendu-sites, Messages).

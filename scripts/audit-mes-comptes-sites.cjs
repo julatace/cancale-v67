@@ -24,7 +24,15 @@ const MUTATIONS = {
   'compte-pas-lu-ignore': ['src/mesSites/espace.js', 'if (parCompte.some((l) => !Array.isArray(l))) return null;', ''],
   'fil-compte-deux-fois': ['src/mesSites/espace.js', 'if (!f || vus.has(f.id)) continue;', 'if (!f) continue;'],
   'laterale-vinted-seul': ['src/aDistance/comptesTotal.js', "if (total && Number.isInteger(total.n) && total.n > 0) return", "if (false) return"],
-  'ecran-sans-etiquette': ['src/aDistance/EcranADistance.jsx', "etiquette: tr('mc.totaux'),", ''],
+  'totaux-chaque-ligne': ['src/aDistance/EcranADistance.jsx', "libelle: tr('mc.totaux.aria', { nom }),", "libelle: tr('mc.totaux.aria', { nom }), etiquette: tr('mc.totaux'),"],
+  'totaux-jamais-dit': ['src/aDistance/EcranADistance.jsx', 'action={k === 0 && vente.length ?', 'action={false ?'],
+  'grand-bouton-revient': ['src/aDistance/EcranADistance.jsx', "<Page titre={comptesV4 ? tr('v4.pm.l.mes-comptes') : tr('adist.titre')} ", "<Page titre={comptesV4 ? tr('v4.pm.l.mes-comptes') : tr('adist.titre')} plein={comptesV4 ? <Pilule grand onClick={() => setAjoutOuvert(true)} attrs={{ 'data-aj-ajouter': '' }}>{tr('aj.ajouter')}</Pilule> : null} "],
+  'rangee-ajouter-manque': ['src/aDistance/EcranADistance.jsx', "{x.site !== 'autre' ? <Rangee icone={<Icon name=\"plus\" size={20}/>}", "{x.site === 'zzz' ? <Rangee icone={<Icon name=\"plus\" size={20}/>}"],
+  'vide-sans-groupes': ['src/aDistance/comptesParSite.js', 'if (!L.length && !choisis) return ORDRE_SITES_COMPTES.map((site) => ({ site, lignes: [], vide: true }));', ''],
+  'rang-instable': ['src/aDistance/comptesParSite.js', 'ids.sort().forEach(', 'ids.forEach('],
+  'numero-brut': ['src/comptesLies.js', "export const aPseudoLu = (x) => !!nomLu(x) && !/^n° /.test(String(x).trim());", 'export const aPseudoLu = (x) => !!nomLu(x);'],
+  'avatar-initiale': ['src/aDistance/EcranADistance.jsx', ' taille={28} sansInitiale/>', ' taille={28}/>'],
+  'jamais-lu-zero': ['src/delaisSites.js', '(!b.enLigne.length && !b.sorties.length && !lues)', 'false'],
   'ecran-sans-groupes-site': ['src/aDistance/EcranADistance.jsx', 'const groupes = groupesParSite(vente, plateformes);', "const groupes = [{ site: 'vinted', lignes: vente, vide: false }];"],
   'connexions-version-brute': ['src/connexions/EcranConnexions.jsx', "v.etat === 'ancienne' ? tr('cnx.version.aMettre') : '—';", "v.etat === 'ancienne' ? tr('cnx.version.fleche', { ver: v.ver, installer: v.installer || '—' }) : '—';"],
   'connexions-badge-partout': ['src/connexions/EcranConnexions.jsx', '<BadgeLectureSeule forme="icone" site={c.site} compte={c.id}/>', '<BadgeLectureSeule site={c.site} compte={c.id}/>'],
@@ -65,7 +73,8 @@ async function charger(rel, remplacer = (s) => s) {
   const s = lire(rel);
   if (s == null) return null;
   const f = path.join(dos, rel.replace(/[\\/]/g, '__') + '.mjs');
-  fs.writeFileSync(f, remplacer(s));
+  const absolu = (x) => x.replace(/(from\s+|import\s*\(\s*)(['"])(\.\.?\/[^'"]+)\2/g, (_, a, q, spec) => a + q + pathToFileURL(path.resolve(path.dirname(path.join(arbre, rel)), spec)).href + q);
+  fs.writeFileSync(f, absolu(remplacer(s)));
   try { return await import(pathToFileURL(f).href); } catch (e) { console.log('   (chargement de ' + rel + ' : ' + e.message + ')'); return null; }
 }
 
@@ -82,6 +91,12 @@ async function charger(rel, remplacer = (s) => s) {
     dit(g2.map((x) => x.site + (x.vide ? ':vide' : '')).join(',') === 'leboncoin:vide,ebay', 'A3 un site CHOISI sans compte garde sa place (« Pas relié · Relier »)', JSON.stringify(g2));
     dit(!G.groupesParSite([{ site: 'ebay', id: 'e1' }], null).some((x) => x.site === 'vinted'), 'A4 un vendeur eBay seul : aucun groupe Vinted vide');
     dit(G.groupesParSite([{ site: 'zzz', id: 'x' }], null).some((x) => x.site === 'autre' && x.lignes.length === 1), 'A5 une ligne d\'un site inconnu n\'est jamais perdue');
+    dit(G.groupesParSite([], null).map((x) => x.site + (x.vide ? ':vide' : '')).join(',') === 'vinted:vide,leboncoin:vide,ebay:vide,vestiaire:vide', 'A7 aucun compte, sites pas sus : les quatre groupes (chacun son « Ajouter »)', JSON.stringify(G.groupesParSite([], null)));
+    if (G.rangsSansPseudo) {
+      const r1 = G.rangsSansPseudo([{ site: 'leboncoin', id: 'b2', nom: '' }, { site: 'leboncoin', id: 'a1', nom: '' }, { site: 'leboncoin', id: 'c3', nom: 'pseudo' }], (n) => !!n);
+      const r2 = G.rangsSansPseudo([{ site: 'leboncoin', id: 'a1', nom: '' }, { site: 'leboncoin', id: 'b2', nom: '' }], (n) => !!n);
+      dit(r1.get('leboncoin:a1') === 1 && r1.get('leboncoin:b2') === 2 && !r1.has('leboncoin:c3') && r2.get('leboncoin:b2') === 2, 'A8 « Compte Leboncoin 1, 2 » : rang stable par identifiant, un compte nommé hors rang', JSON.stringify([...r1]));
+    } else dit(false, 'A8 `rangsSansPseudo` existe');
     dit(G.sousCompte({ site: 'leboncoin', lu: Date.now() }) === 'lu' && G.sousCompte({ site: 'ebay' }) === 'ebay' && G.sousCompte({ site: 'leboncoin' }) === '', 'A6 sous le pseudo : son état (lu il y a…), jamais le nom du site');
   }
 
@@ -92,6 +107,7 @@ async function charger(rel, remplacer = (s) => s) {
     const c = CL.comptesLbcLies({ a: { id: '123456789', name: 'Moi', sessionAt: new Date().toISOString() } }, {});
     dit(c.length === 1 && c[0].nom === '', 'B1 Leboncoin : le libellé de menu « Moi » n\'est pas retenu comme nom', JSON.stringify(c));
     dit(!/^moi$/i.test(CL.nomCompteLie({ plateforme: 'leboncoin', id: '123456789', nom: 'Moi' })), 'B2 `nomCompteLie` : « Moi » retombe sur l\'identifiant (jamais un pseudo deviné)');
+    dit(typeof CL.aPseudoLu === 'function' && !CL.aPseudoLu('n° 8442aaaa') && !CL.aPseudoLu('Moi') && CL.aPseudoLu('sneakers_lyon'), 'B4 « n° 8442aaaa » et « Moi » ne sont pas des pseudos (jamais un identifiant brut à l\'écran)');
     const v = CL.comptesLbcLies({ a: { id: '123456789', name: 'sneakers_lyon' } }, {});
     dit(v[0] && v[0].nom === 'sneakers_lyon', 'B3 un vrai pseudo reste tel quel');
   }
@@ -112,6 +128,13 @@ async function charger(rel, remplacer = (s) => s) {
     dit(E.aRepondre([]) === null && E.aRepondre(undefined) === undefined, 'C8 aucun compte ⇒ pas su ; on lit ⇒ on lit');
   }
 
+  const DS = await charger('src/delaisSites.js');
+  if (DS && DS.enLigneAutres) {
+    const e = () => true;
+    dit(DS.enLigneAutres({ lbc: { items: {}, lectures: {}, enVente: e } }).Leboncoin === null, 'C9 « Mes annonces » Leboncoin jamais lue ⇒ en ligne « — », jamais 0 (§5 rien lu ≠ rien)');
+    dit(DS.enLigneAutres({ lbc: { items: {}, lectures: { '8442aaaa-0000-4000-8000-000000000001': { at: new Date().toISOString() } }, enVente: e } }).Leboncoin === 0, 'C10 lue en entier et vide ⇒ 0 (là, c\'est su)');
+  } else dit(false, 'C9 src/delaisSites.js se charge');
+
   // ── D. La barre latérale ───────────────────────────────────────────────────
   const T = await charger('src/aDistance/comptesTotal.js');
   dit(!!(T && T.phraseComptesLaterale), 'D0 src/aDistance/comptesTotal.js `phraseComptesLaterale`');
@@ -129,15 +152,16 @@ async function charger(rel, remplacer = (s) => s) {
   // ── E. Le câblage ──────────────────────────────────────────────────────────
   const ecran = sansCommentaires(lire('src/aDistance/EcranADistance.jsx'));
   dit(/groupesParSite\(vente, plateformes\)/.test(ecran), 'E1 « Mes comptes » range par site (`groupesParSite`)');
-  dit(/etiquette: tr\('mc\.totaux'\)/.test(ecran) && /libelle: tr\('mc\.totaux\.aria'/.test(ecran), 'E2 l\'interrupteur porte son MOT visible « Dans les totaux » et un nom qui le contient');
-  dit(/onNav\('messites'\)/.test(ecran), 'E3 un site sans compte mène à Mes sites');
-  dit(/onClick=\{\(\) => ajouterSurSite\(x\.site\)\}/.test(ecran) && /if \(site === 'ebay'\) \{ relierEbay\(\{ ajout: true \}\)/.test(ecran) && /siteInitial=\{ajoutSite\}/.test(ecran),
+  dit(/action=\{k === 0 && vente\.length \? <span className="mc-col-totaux"[^>]*>\{tr\('mc\.totaux'\)\}/.test(ecran) && !/etiquette:/.test(ecran) && /libelle: tr\('mc\.totaux\.aria'/.test(ecran), 'E2 « Dans les totaux » dit UNE fois (en-tête du premier groupe), jamais sous chaque interrupteur ; chaque nom accessible le contient');
+  dit(!/plein=\{[^}]*aj\.ajouter/.test(ecran) && !/<Pilule[^]*?tr\('aj\.ajouter'\)/.test(ecran), 'E3 plus de grand bouton « Ajouter un compte » en doublon des rangées par site');
+  dit(/<AvatarCompte compte=\{\{ uid: r\.id, login: nom, site: r\.site \}\} taille=\{28\} sansInitiale\/>/.test(ecran) && /const nom = nomAffiche\(r,/.test(ecran), 'E3d l\'avatar : la photo, sinon le logo du site (jamais une lettre) ; le nom : pseudo ou « Compte Leboncoin 1 »');
+  dit(/onClick=\{\(\) => ajouterSurSite\(x\.site\)\} attrs=\{\{ 'data-mc-ajouter': x\.site, 'data-aj-ajouter': x\.site/.test(ecran) && /\{x\.site !== 'autre' \? <Rangee icone=/.test(ecran) && /if \(site === 'ebay'\) \{ relierEbay\(\{ ajout: true \}\)/.test(ecran) && /siteInitial=\{ajoutSite\}/.test(ecran),
     'E3b « Ajouter un compte » dans le groupe de CHAQUE site : eBay ⇒ sa connexion officielle, les autres ⇒ la feuille partie de ce site');
   const stock = sansCommentaires(lire('src/ecrans/Stock.jsx'));
   dit(/data-stock-ajouter-compte=""[^>]*onClick=\{\(\) => \{ try \{ window\.dispatchEvent\(new CustomEvent\('vrm:aller', \{ detail: '\?tab=vintedaccounts' \}\)\)/.test(stock), 'E3c Stock sans compte Vinted : le geste « Ajouter un compte » (audit des textes n° 20)');
   dit(/publierNombreComptes\(AUTH\.user\.id, nListe, undefined, nSitesListe\)/.test(ecran), 'E4 « Mes comptes » publie aussi le nombre de sites');
-  const rangee = sansCommentaires(lire('src/natif/Rangee.jsx'));
-  dit(/interrupteur\.etiquette \?/.test(rangee), 'E5 `Rangee` dessine le mot de l\'interrupteur');
+  const av = sansCommentaires(lire('src/natif/CompteV4.jsx'));
+  dit(/if \(sansInitiale\) \{[^]*?<MarqueSite site=\{m\}/.test(av), 'E5 `AvatarCompte sansInitiale` : photo, sinon le logo du site seul');
   const app = sansCommentaires(lire('src/App.jsx'));
   dit(/phraseComptesLaterale\(totalComptes, nComptes, tr\)/.test(app), 'E6 la barre latérale dit tous ses sites');
   const esp = sansCommentaires(lire('src/ecrans/EspaceSite.jsx'));

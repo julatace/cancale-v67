@@ -58,5 +58,6 @@ export default {
   "mc.totaux": "In den Summen",
   "mc.totaux.aria": "In den Summen: {nom}",
   "mc.totaux.pourquoi": "„In den Summen“: Dieses Konto zählt in deinen Zahlen. Aus bleibt es hier, außerhalb der Summen.",
-  "mc.ebay": "Über die eBay-Verbindung gelesen"
+  "mc.ebay": "Über die eBay-Verbindung gelesen",
+  "mc.compteSite": "{site}-Konto {n}"
 };

@@ -12,7 +12,7 @@
 //   pastille     <Pastille>…</Pastille> posée avant la valeur
 //   pastilleSous <Pastille>…</Pastille> posée sur la 2e ligne, après la plaque (le titre garde toute sa ligne : 19 nov.)
 //   fin          'chevron' (ouvre une page) | 'coche' (choix courant) | nœud | rien
-//   interrupteur { actif, onChange, libelle, etiquette? } ⇒ un interrupteur à droite ; toute la rangée le bascule —
+//   interrupteur { actif, onChange, libelle } ⇒ un interrupteur à droite ; toute la rangée le bascule —
 //                SAUF avec `onClick` (12 déc., décision de Julien, « Mes comptes ») : la rangée OUVRE, l'interrupteur seul bascule
 //                (sa propre cible de 44 px, son nom accessible `libelle`) ; un toucher de la rangée ne le change jamais.
 //   onClick / href  la rangée ENTIÈRE se touche (bouton ou lien) — jamais un bouton dans la rangée
@@ -275,10 +275,7 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
   const touchable = !interrupteur && ((href && !indisponible) || onClick);
   // L'interrupteur À PART : son label (44 × 44) avale le clic d'après un balayage ou qui referme la rangée ouverte, comme le corps.
   const bascule = aPart ? (
-    <label className={interrupteur.etiquette ? "n-rangee-bascule n-rangee-bascule-mot" : "n-rangee-bascule"} data-n-bascule="" onClick={(e) => { if (avaleClic.current || ouverte) { e.preventDefault(); e.stopPropagation(); if (ouverte && !avaleClic.current) fermer(false); } }}>
-      {/* (17 déc., sites-suite — audit S1.5) `etiquette` : le MOT de l'interrupteur, visible à sa gauche (« Dans les totaux ») ;
-          son nom accessible (`libelle`) le contient (WCAG 2.5.3), le mot lui-même est donc caché au lecteur d'écran. */}
-      {interrupteur.etiquette ? <span className="n-rangee-bascule-lib" aria-hidden="true">{interrupteur.etiquette}</span> : null}
+    <label className="n-rangee-bascule" data-n-bascule="" onClick={(e) => { if (avaleClic.current || ouverte) { e.preventDefault(); e.stopPropagation(); if (ouverte && !avaleClic.current) fermer(false); } }}>
       <Interrupteur actif={interrupteur.actif} onChange={interrupteur.onChange} libelle={interrupteur.libelle || ''} indisponible={indisponible} attrs={interrupteur.attrs}/>
     </label>
   ) : null;

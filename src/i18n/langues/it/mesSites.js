@@ -58,5 +58,6 @@ export default {
   "mc.totaux": "Nei totali",
   "mc.totaux.aria": "Nei totali: {nom}",
   "mc.totaux.pourquoi": "«Nei totali»: questo account conta nelle tue cifre. Spento, resta qui, fuori dai totali.",
-  "mc.ebay": "Letto dalla connessione eBay"
+  "mc.ebay": "Letto dalla connessione eBay",
+  "mc.compteSite": "Account {site} {n}"
 };

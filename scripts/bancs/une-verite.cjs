@@ -48,12 +48,15 @@ const CAS = {
   // 1. UN « Mes comptes » : vintedaccounts = la liste (et son « Ajouter ») ; adistance = un autre écran qui y renvoie.
   async comptes(nav, W) {
     const a = await ouvrir(nav, W, '?tab=vintedaccounts'); await capt(a, `comptes-${W}`);
-    const ra = await a.pg.evaluate(() => ({ e: (document.querySelector('[data-ecran-comptes]') || {}).getAttribute?.('data-ecran-comptes') || null, ajout: document.querySelectorAll('[data-aj-ajouter]').length }));
+    // (17 déc., sites-suite — décision : la rangée par site suffit) « Ajouter » : UNE rangée dans le groupe de CHAQUE site, aucune ailleurs.
+    const ra = await a.pg.evaluate(() => { const g = [...document.querySelectorAll('[data-mc-site]')].filter((x) => x.getAttribute('data-mc-site') !== 'autre');
+      return { e: (document.querySelector('[data-ecran-comptes]') || {}).getAttribute?.('data-ecran-comptes') || null, ajout: document.querySelectorAll('[data-aj-ajouter]').length,
+        groupes: g.length, parGroupe: g.map((x) => x.getAttribute('data-mc-site') + ':' + x.querySelectorAll('[data-aj-ajouter]').length) }; });
     await a.ctx.close();
     const d = await ouvrir(nav, W, '?tab=adistance'); await capt(d, `adistance-${W}`);
     const rd = await d.pg.evaluate(() => ({ e: (document.querySelector('[data-ecran-comptes]') || {}).getAttribute?.('data-ecran-comptes') || null, vers: document.querySelectorAll('[data-adist-vers-comptes]').length, ajout: document.querySelectorAll('[data-aj-ajouter]').length }));
     await d.ctx.close();
-    dit(ra.e === 'liste' && ra.ajout === 1, `[${W}] 1 « Mes comptes » (vintedaccounts) porte LA liste et UN « Ajouter »`, ra);
+    dit(ra.e === 'liste' && ra.groupes >= 1 && ra.parGroupe.every((x) => x.endsWith(':1')) && ra.ajout === ra.groupes, `[${W}] 1 « Mes comptes » (vintedaccounts) porte LA liste et UN « Ajouter » par site (aucun en doublon)`, ra);
     dit(rd.e === 'distance' && rd.vers === 1 && rd.ajout === 0, `[${W}] 1 « À distance » n'est pas une 2e liste : une rangée vers Mes comptes, aucun « Ajouter »`, rd);
   },
   // 1 bis. (12 déc., décision de Julien) « Mes comptes » : un toucher de la RANGÉE ouvre le compte et ne change pas « dans mes

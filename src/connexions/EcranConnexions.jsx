@@ -16,7 +16,8 @@ import { vueConnexions, requeteConnexions, SANTE_DEPUIS } from './connexions.js'
 import { lireLignesActions } from '../JaugeActions.jsx';
 import { jaugeDuCompte } from '../jaugeActions.js';
 import { installerExtensionIci } from '../navigateurExtension.js';
-import { nomCompteLie } from '../comptesLies.js';
+import { aPseudoLu } from '../comptesLies.js';
+import { rangsSansPseudo } from '../aDistance/comptesParSite.js';
 import { Icon, AUTH, EXT_ATTENDUE, EXT_CAPACITES, lireTout, lireCapturesDetail, useComptesAutresSites, faitsExtensionApp, useSansSouris } from '../App.jsx';
 import './connexions.css';
 
@@ -72,8 +73,11 @@ export function calculerVue(f, { comptesVinted, ecarte = () => false, ici = '', 
   const liste = Array.isArray(comptesVinted) ? comptesVinted.filter((a) => a && a.vinted_user_id != null && !ecarte(String(a.vinted_user_id))) : [];
   const vinted = liste.map((a) => ({ id: String(a.vinted_user_id), nom: String(a.login || a.label || '') }));
   const s = f.sites || {};
-  const lbc = Array.isArray(s.leboncoin) ? s.leboncoin.map((c) => ({ id: c.id, nom: nomCompteLie(c), lu: c.lu })) : [];
-  const vc = Array.isArray(s.vestiaire) ? s.vestiaire.map((c) => ({ id: c.id, nom: nomCompteLie(c), lu: c.lu })) : [];
+  // (17 déc., sites-suite) Le nom à l'écran : le pseudo lu, sinon « Compte Leboncoin 1 » (rang stable) — jamais un identifiant brut.
+  const nomsDe = (site, l) => { const r = rangsSansPseudo(l.map((c) => ({ site, id: c.id, nom: c.nom })), aPseudoLu);
+    return l.map((c) => ({ id: c.id, nom: aPseudoLu(c.nom) ? String(c.nom).trim() : tr('mc.compteSite', { site: NOMS_SITES[site], n: r.get(site + ':' + c.id) || 1 }), lu: c.lu })); };
+  const lbc = Array.isArray(s.leboncoin) ? nomsDe('leboncoin', s.leboncoin) : [];
+  const vc = Array.isArray(s.vestiaire) ? nomsDe('vestiaire', s.vestiaire) : [];
   const jauges = {};
   for (const c of vinted) jauges[c.id] = f.actions === undefined ? undefined : jaugeDuCompte(f.actions, c.id, maintenant);
   return vueConnexions({ rows: f.rows, attendue: EXT_ATTENDUE, maintenant, ici, depuis: (EXT_CAPACITES && EXT_CAPACITES.santesites) || SANTE_DEPUIS,

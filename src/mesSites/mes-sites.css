@@ -36,3 +36,8 @@
     :root:root body .vrm-main [data-esp-riche] > [data-esp-tete].n-groupe, :root:root body .vrm-main [data-esp-riche] > .n-v4-duo[data-esp-cases] { margin: 0 22px 20px !important; }
   }
 }
+
+/* (17 déc., sites-suite — relecture à 1512) Le titre de l'espace, posé par la page à l'ordinateur : 16 px dessous (son texte est déjà sur la colonne). */
+@layer vrm-v3 {
+  :root:root body .vrm-main [data-esp-riche] [data-n-titre-ordi] { margin-bottom: 16px !important; }
+}

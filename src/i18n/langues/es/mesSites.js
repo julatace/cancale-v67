@@ -58,5 +58,6 @@ export default {
   "mc.totaux": "En los totales",
   "mc.totaux.aria": "En los totales: {nom}",
   "mc.totaux.pourquoi": "«En los totales»: esta cuenta cuenta en tus cifras. Apagada, sigue aquí, fuera de los totales.",
-  "mc.ebay": "Leída por la conexión de eBay"
+  "mc.ebay": "Leída por la conexión de eBay",
+  "mc.compteSite": "Cuenta {site} {n}"
 };
