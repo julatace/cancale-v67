@@ -171,7 +171,7 @@ const catEbay = { id: '15709', ids: ['11450', '15709'], noms: ['Vêtements', 'Ba
   dit(!/vrm_fiches_neuves/.test(vue) && !/vrm_fiches_neuves/.test(sansCommentaires(fs.readFileSync(F('src/vendrePartout/regle.js'), 'utf8'))), 'F3 la fiche partout n\'est jamais écrite dans `vrm_fiches_neuves`');
   const pa = fs.readFileSync(F('src/agir/peutAgir.js'), 'utf8');
   dit((pa.match(/publierpartout: \{ cap: 'partoutfiche', dist: null, distCap: 'partoutfiche', fileSite: true \}/g) || []).length === 2, 'F4 la porte `publierpartout` (Leboncoin, Vestiaire) exige la capacité `partoutfiche`');
-  dit(/partoutfiche: '5\.677\.0'/.test(app), 'F5 `EXT_CAPACITES` : `partoutfiche` arrive en 5.689.0');
+  dit(/partoutfiche: '5\.689\.0'/.test(app), 'F5 `EXT_CAPACITES` : `partoutfiche` arrive en 5.689.0');
   dit(/'vrm_partout_fiches'/.test(app), 'F6 `vrm_partout_fiches` est synchronisée (lue par l\'extension)');
   finir();
 })();
