@@ -7,6 +7,7 @@ import ecran_periodes17 from './es/periodes17.js';   // (17 déc., traductions-1
 import ecran_reglages17 from './es/reglages17.js';   // (17 déc., traductions-17dec) Paramètres : sous-pages
 import ecran_libelles17 from './es/libelles17.js';   // (17 déc., traductions-17dec) les mots de l’app (src/libelles.js : notions et verbes)
 import ecran_maSemaine17 from './es/maSemaine17.js';   // (17 déc., traductions-17dec) Ma semaine, raisons courtes des chiffres, vitesse d’envoi
+import ecran_actions_groupees_17dec from './es/actionsGroupees.js';   // (17 déc.) actions groupées : Sélectionner, la barre du bas
 import ecran_republier_main_cote from './es/republierMainCote.js';   // (14 déc.) republier : le choix, le filigrane animé, la galerie
 import ecran_compte_pro_siret from './es/compteProSiret.js';   // (16 déc., lot compte-pro-siret) Bravo compte pro → SIRET → registre officiel
 import ecran_republier_simple from './es/republierSimple.js';   // (17 déc.) republier simple : confirmation, suivi, éditeur de photo
@@ -2896,6 +2897,7 @@ export default {
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
   ...ecran_agent_favoris_14dec,
+  ...ecran_actions_groupees_17dec,
   ...ecran_republier_main_cote,
   ...ecran_fin17,
   ...ecran_pages17,

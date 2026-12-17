@@ -3793,7 +3793,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-simple-17dec, fusion de main)
 ### Lignes de CLAUDE.md §9 déplacées le 17 déc. (lots-achetes)
 
-- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
 ### Lignes de CLAUDE.md §9 déplacées le 17 déc. (dorment-retours-partage, CLAUDE.md > 60 Ko)
 
 
@@ -3808,6 +3807,11 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 5.625 = 5.624 + gris faible du panneau en clair = celui de l’app (#6E6E76, mode-clair) ; 5.624 = 5.622 + état des dates de versement (`datesetat`) ; 5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610) 
 
+### Ligne de CLAUDE.md §9 du 16 déc. (déplacée telle quelle le 17 déc.)
+
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+
+### Ligne de CLAUDE.md §9 du 16 déc. — robot-infos (déplacée telle quelle le 17 déc.)
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/mise-en-ligne-17dec)
 
 - **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
@@ -3901,3 +3905,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/tablette-17dec)
 
 - **17 déc. · Tablette : UNE règle de coque pour les écrans et la coque (`useOrdinateur` lit `MQ_ORDINATEUR`, deux colonnes = `MQ_CONTENU_LARGE` de `src/coque.js`) ; iPad en portrait : fiche à droite de la barre, Paramètres sommaire puis page, Messages liste OU conversation, Argent et Stats tiennent ; banc `ipad.cjs` refait sur le DOM v4** · `2026-12-17-tablette.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/actions-groupees-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/actions-groupees-17dec)
+
+- **17 déc. · Actions groupées (Annonces)** : Sélectionner, Baisser · Republier · Masquer · Modifier ; porte + file, plancher jamais franchi, aucune suppression · `2026-12-17-actions-groupees.md`.

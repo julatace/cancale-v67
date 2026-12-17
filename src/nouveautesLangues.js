@@ -192,6 +192,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Automatismi: un interruttore, una spiegazione', 'Cosa farebbe ora, le sue protezioni, poi Accendi.'],
     de: ['Automatiken: ein Schalter, eine Erklärung', 'Was sie jetzt täte, ihre Schutzregeln, dann Einschalten.'],
   },
+  'actions-groupees': {
+    en: ['Select several items at once', 'Lower, relist, hide, edit: never below the floor.'],
+    es: ['Seleccionar varios artículos a la vez', 'Bajar, republicar, ocultar, editar: nunca bajo el suelo.'],
+    it: ['Seleziona più articoli insieme', 'Abbassa, ripubblica, nascondi, modifica: mai sotto la soglia.'],
+    de: ['Mehrere Artikel auf einmal wählen', 'Senken, neu einstellen, ausblenden, bearbeiten: nie unter der Grenze.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],

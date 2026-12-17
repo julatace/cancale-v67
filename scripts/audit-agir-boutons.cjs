@@ -58,6 +58,11 @@ const BOUTONS = [
   ['À relancer (rangée)', 'natif/ecrans/RelancesVentes.jsx', "onClick={refus ? undefined : () => onRelancer && onRelancer(c.uid)}", 'onClick={() => onRelancer && onRelancer(c.uid)}'],
   ['Annonces : « Baisser à X € » (baisses proposées)', 'natif/ecrans/BaissesProposees.jsx', "onClick={v.ok ? () => onBaisser(p) : undefined}", 'onClick={() => onBaisser(p)}'],
   ['Annonces : « Baisser à X € » jugé par la porte', 'ecrans/AnnoncesEgalite.jsx', "juger={jugerBaisse} texteRaison={texteCourt}", 'texteRaison={texteCourt}'],
+  // (17 déc., actions-groupees) « Sélectionner » : la feuille Baisser · Masquer (src/agir/ActionsGroupees.jsx) part par `envoyerSerie`
+  // (2 appels : masquer/afficher, baisser) ; chaque annonce du plan passe la porte (src/agir/groupees.js), une annonce refusée est sautée.
+  ['Sélection groupée : la feuille juge par la porte', 'agir/ActionsGroupees.jsx', "const juger = (site, compte, geste) => agirMaintenant(site, compte, geste, 'file');", 'const juger = () => ({ ok: true });'],
+  ['Sélection groupée : chaque baisse repasse la porte', 'agir/groupees.js', "const v = typeof juger === 'function' ? juger(x.site, l.compte, 'baisser') : null;", 'const v = { ok: true };'],
+  ['Sélection groupée : chaque masquage repasse la porte', 'agir/groupees.js', "const v = typeof juger === 'function' ? juger('vinted', l.compte, 'masquer') : null;", 'const v = { ok: true };'],
   ['Ancien écran : gestes d\'une paire qui dort', 'ecrans/Comptabilite.jsx', "const porteNon = vP && !vP.ok ? vP : null;", 'const porteNon = null;'],
   ['Ancien écran : offres sans réponse', 'ecrans/Comptabilite.jsx', "porte={porteOffreSR}", ''],
   ['Ancien écran : actions de la sélection', 'ecrans/Comptabilite.jsx', "actions={jugees(cibles)}", 'actions={actions}'],
@@ -110,7 +115,7 @@ const BOUTONS = [
 // Les départs comptés par fichier (src/agir/porte.js et src/ouvrirPanneau.js, qui les DÉFINISSENT, sont hors compte). Un appel
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
 const DEPARTS = {
-  'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1, 'agir/BrouillonsAValider.jsx': 1,
+  'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1, 'agir/BrouillonsAValider.jsx': 1, 'agir/ActionsGroupees.jsx': 2,   /* (17 déc., actions-groupees) la feuille Baisser · Masquer de « Sélectionner » */
   'ecrans/AnnoncesEgalite.jsx': 7,   /* (17 déc.) la série « Baisser N » des articles qui dorment */ 'ecrans/GestesDifferes.js': 1,   /* (17 déc., demarrage-leger) « Retirer partout » (retirerUnSiteRA) déplacé d'App.jsx tel quel */ 'ecrans/Comptabilite.jsx': 12,   /* (14 déc.) « Republier » : le choix (src/agir/ChoixRepublier.jsx) ; (17 déc.) + `envoyer` de la feuille (republierDansApp, la porte) */ 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
   'vacances/VacancesPartout.jsx': 3, 'retourAction/RetoursAction.jsx': 1, 'decisions/DecisionsPorte.jsx': 1,
