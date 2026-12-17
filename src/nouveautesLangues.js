@@ -18,6 +18,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il punto di ritiro di ogni acquisto', 'Nome e indirizzo letti; altrimenti «non ancora noto».'],
     de: ['Der Abholpunkt jedes Kaufs', 'Name und Adresse gelesen; sonst „noch nicht bekannt“.'],
   },
+  'partager-mois': {
+    en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
+    es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],
+    it: ['Condividi il mio mese in un’immagine', 'Importi o percentuali, senza nomi né utenti.'],
+    de: ['Meinen Monat als Bild teilen', 'Beträge oder Prozente, ohne Namen.'],
+  },
+  'repub-main-galerie': {
+    en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
+    es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
+    it: ['Foto nella galleria, con un tocco', 'Ripubblica a mano: l’iPhone le salva, l’avanzamento dice tutto.'],
+    de: ['Fotos in deiner Galerie, mit einem Tippen', 'Von Hand neu einstellen: das iPhone sichert sie, der Stand sagt alles.'],
+  },
   'messages-offre-raison': {
     en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
     es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],
@@ -29,6 +41,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
+  },
+  'manque-nomme': {
+    en: ['What is missing, said plainly', 'The known total, and below: 3 sales without an amount.'],
+    es: ['Lo que falta, dicho claro', 'La suma conocida y, debajo: 3 ventas sin importe.'],
+    it: ['Ciò che manca, detto chiaro', 'La somma nota e, sotto: 3 vendite senza importo.'],
+    de: ['Was fehlt, klar gesagt', 'Die bekannte Summe, darunter: 3 Verkäufe ohne Betrag.'],
   },
   'litiges-cout': {
     en: ['Refund taken off the purchase cost', 'Bought for €20, €5 refunded: the purchase counts €15.'],
@@ -509,6 +527,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Vestiaire: tu usuario, fichas completas', 'Los mensajes de Vestiaire cuentan en Hoy.'],
     it: ['Vestiaire: il tuo nome utente, schede complete', 'I messaggi Vestiaire contano in Oggi.'],
     de: ['Vestiaire: dein Nutzername, vollständige Artikel', 'Vestiaire-Nachrichten zählen in Heute.'],
+  },
+  'iphone-ouverture-calme': {
+    en: ['iPhone: nothing jumps when opening', 'The status bar takes the page colour.'],
+    es: ['iPhone: nada salta al abrir', 'La barra de estado toma el color de la página.'],
+    it: ['iPhone: niente salta all’apertura', 'La barra di stato prende il colore della pagina.'],
+    de: ['iPhone: beim Öffnen springt nichts', 'Die Statusleiste nimmt die Farbe der Seite an.'],
   },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],

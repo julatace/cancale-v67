@@ -48,7 +48,7 @@
   position: relative !important;
   color: var(--sb-encre) !important;
   font-family: var(--sb-police-texte) !important;
-  font-feature-settings: "tnum" 1, "lnum" 1, "cv11" 1, "kern" 1 !important;
+  font-feature-settings: "lnum" 1, "cv11" 1, "kern" 1 !important;   /* (16 déc.) sans « tnum » : banc traits-union */
   isolation: isolate !important;
   background: transparent !important;
 }
