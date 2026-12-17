@@ -140,9 +140,10 @@ const aller = async (pg, tab, repere, ms = 1500) => {
 };
 // (17 déc., ci-vrai-design) LE RAPPEL URSSAF, là où il vit : Aujourd'hui l'a-t-il PUBLIÉ (la publication doit exister : un
 // « rien publié » n'est jamais pris pour « pas de rappel »), et Argent le MONTRE-t-il dans son « À régler » ?
-const rappelUrssaf = async (pg, vp) => {
+const rappelUrssaf = async (pg, vp, attendu) => {
   await aller(pg, 'journee', null, 500);
-  const pub = await publicationARegler(pg, 40000);
+  // Attendu : on attend le groupe ; sinon une publication STABLE (jamais la première venue, prise avant `main`).
+  const pub = await publicationARegler(pg, 40000, attendu ? { attendre: 'urssaf' } : {});
   await aller(pg, 'compta', '[data-argent-vue]', 2500);
   const vus = Array.isArray(pub) && groupePublie(pub, 'urssaf').length ? await rangeesARegler(pg, 'argent', 'urssaf', { telephone: vp.width < 600 }) : await rangeesARegler(pg, 'argent', 'urssaf', { telephone: vp.width < 600, ms: 3000 });
   return { publie: Array.isArray(pub), urssaf: groupePublie(pub, 'urssaf').length, vus: vus.length, ids: Array.isArray(pub) ? pub.map((g) => g.id).join(',') : null };
@@ -262,7 +263,7 @@ const juge = (cs, quoi) => {
         const t1 = await attrs(pg, '[data-statut-taux]', 'data-statut-');
         dit(t1 && t1.taux === '13.4', `C ${T} : versement libératoire ⇒ 13,4 %`, JSON.stringify(t1));
         dit(opts.main && Number(opts.main.vinted_urssaf_taux) === 13.4, `C ${T} : le taux est rangé au nuage`, opts.main && String(opts.main.vinted_urssaf_taux));
-        const rC = await rappelUrssaf(pg, vp);
+        const rC = await rappelUrssaf(pg, vp, true);
         dit(rC.publie && rC.urssaf === 1 && rC.vus === 1, `C ${T} : micro ⇒ le rappel URSSAF reste (publié par Aujourd'hui, montré une fois dans « À régler » d'Argent)`, JSON.stringify(rC));
         await ctx.close();
       });
