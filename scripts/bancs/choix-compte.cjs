@@ -225,14 +225,14 @@ async function partieB(nav, viewport, tactile, sombre) {
             const k = etats.findIndex((e) => e.vis === 'visible' && e.pe !== 'none' && !e.inerte && !e.dis);
             return { n: vus.length, pret: k >= 0, k, etats: etats.slice(0, 3) };
           };
-          const attendrePret = (ms) => pg.waitForFunction((src, s) => (new Function('return ' + src)())(s).pret, ETAT.toString(), SEL, { timeout: ms }).then(() => true).catch(() => false);
+          const attendrePret = (ms) => pg.waitForFunction(({ src, s }) => (new Function('return ' + src)())(s).pret, { src: ETAT.toString(), s: SEL }, { timeout: ms }).then(() => true).catch(() => false);
           // Achats montre sa rangée au plus tard 20 s après l'ouverture : 30 s couvrent la règle de l'app sans deviner un délai.
           let trouve = await attendrePret(ecran === 'achats' && w < 600 ? 8000 : 30000);
           if (!trouve && ecran === 'achats' && w < 600) {
             const plus = pg.locator('[data-v4-plus="achats"]:visible').first();
             if (await plus.count()) { await plus.click(); trouve = await attendrePret(30000); }
           }
-          const vu = await pg.evaluate((src, s) => (new Function('return ' + src)())(s), ETAT.toString(), SEL);
+          const vu = await pg.evaluate(({ src, s }) => (new Function('return ' + src)())(s), { src: ETAT.toString(), s: SEL });
           dit(trouve, `${nom} : un filtre de compte visible et touchable`, trouve ? '' : `vu : ${JSON.stringify(vu)} (caché = la rangée attend ses nombres ; « dessus » = ce qui le couvre)`);
           if (!trouve) { await pg.screenshot({ path: path.join(CAPT, `sans-${ecran}-${w}.png`) }); return; }
           // (10 déc.) Le bouton relu AU MOMENT du toucher (un écran qui se re-rend après sa lecture remplace son nœud : « not attached »,
@@ -251,7 +251,7 @@ async function partieB(nav, viewport, tactile, sombre) {
           try { b = await toucher(); } catch (e1) {
             // Re-rendu entre la lecture et le toucher (nœud remplacé) : on attend de nouveau l'état prêt, puis un seul second essai.
             await attendrePret(10000); try { b = await toucher(); } catch (e2) {
-              const v = await pg.evaluate((src, s) => (new Function('return ' + src)())(s), ETAT.toString(), SEL);
+              const v = await pg.evaluate(({ src, s }) => (new Function('return ' + src)())(s), { src: ETAT.toString(), s: SEL });
               await pg.screenshot({ path: path.join(CAPT, `toucher-${ecran}-${w}.png`) });
               throw new Error(`le filtre de compte ne se laisse pas toucher : ${String(e2.message).split('\n')[0]} — vu : ${JSON.stringify(v)}`);
             }
