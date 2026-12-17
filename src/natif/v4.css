@@ -754,6 +754,8 @@
   @media (max-width: 759px) {
     /* Ventes pose ses statuts dans un en-tête de bord à bord : le rail reprend le bord du titre (22) et laisse 12 sous lui. */
     html:root:root:root:root:root:root:root body .vrm-main[data-ecran="ventes"] .vq-cases-tel > .n-segmente.n-seg-statut[data-v3-forme] { width: auto !important; margin: 0 22px 12px !important; }
+    /* Annonces : la ligne des puces posées suit les statuts au rythme de 12–16 px vus (le bas de l'en-tête des pilules en gardait 28). */
+    html:root:root:root body [data-ad-v4] .n-fsc-colle:has(> .n-fsc-puces:not([data-fsc-puces="0"])) { margin-top: -14px !important; }
     html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] { width: 100% !important; }
   }
   /* Les puces des filtres posés (« Vinted × ») : petites, calmes, 44 px au doigt ; la ligne n'a aucune hauteur sans puce. */
