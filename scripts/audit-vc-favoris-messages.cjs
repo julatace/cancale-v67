@@ -67,9 +67,9 @@ if (process.argv.includes('--prouve')) {
     // 5.621 (12 déc., « Rien n'est parti (refus 400) ») : chaque correction réaffaiblie doit rougir.
     ['streamPasRepris', 'inject', 'if (r.statut === 400 && !r.defi && !sp.vrm) {', 'if (false) {'],
     ['streamRepriseSansFin', 'inject', 'if (r.statut === 400 && !r.defi && !sp.vrm) {', 'for (let i = 0; i < 3 && r.statut === 400 && !r.defi; i++) {'],
-    ['canalJamaisSaute', 'src', "        if (f.suivi.refusCanal < 2) { await avancer('arret', rl, true); continue; }\n", ''],
+    ['canalJamaisSaute', 'src', "        if (f.suivi.refusCanal < 2) { await avancer('arret', rl, true, 'refus'); continue; }\n", ''],
     ['canalToujoursSaute', 'src', 'if (f.suivi.refusCanal < 2) {', 'if (true) {'],
-    ['refusSansEtape', 'src', "(refus ? raisonRefusVcFav(rep.etape, st, rep.motif) : `Rien n’est parti", "(false ? null : `Rien n’est parti"],
+    ['refusSansEtape', 'src', "(refus ? raisonRefusVcFav(rep.etape, st, rep.motif, rep.canal) : `Rien n’est parti", "(false ? null : `Rien n’est parti"],
     ['refus5xxSaute', 'src', "const refus = (rep.erreur === 'refus' || rep.erreur === 'introuvable') && st >= 400 && st < 500;", "const refus = (rep.erreur === 'refus' || rep.erreur === 'introuvable') && st >= 400;"],
     ['pseudoPassifPerdu', 'inject', "at: dateMsg({ date: e.date }) || '', pseudo: pseudoDeCarteAime(e.textBody) });", "at: dateMsg({ date: e.date }) || '' });"],
     ['pseudoPremierMot', 'inject', '    return PSEUDO_AIME_OK.test(ps) ? ps : \'\';', "    return /^[^\\s<>\"&]{1,40}$/.test(ps) ? ps : '';"],
@@ -82,7 +82,7 @@ if (process.argv.includes('--prouve')) {
     ['diagCodePerduRelais', 'relais', "motif: MOT_FAV(d.motif), code: /", "motif: MOT_FAV(d.motif), codeX: /"],
     ['diagCheminBrut', 'src', "chemin: CHEMINS_VCF[etape] || '',", "chemin: (CHEMINS_VCF[etape] || '') + ' ' + JSON.stringify(rep),"],
     ['gesteVcPerdu', 'src', "f.suivi.geste = gesteVcFav(raison);", ""],
-    ['courtRefusPerdu', 'src', "await avancer('arret', r, false, refus ? 'refus' : '');", "await avancer('arret', r, false, '');"],
+    ['courtRefusPerdu', 'src', "await avancer('arret', r, false, refus ? courtRefusVcFav(rep.etape) : '');", "await avancer('arret', r, false, '');"],
     // 5.690 (17 déc.) : la forme de la page, la relecture, l'arrêt au premier refus de la forme mesurée.
     ['recetteIgnoree', 'inject', "    const r = recetteCanalGardee();\n    if (r) {", "    const r = null;\n    if (r) {"],
     ['recettePasApprise', 'inject', "res.clone().text().then((t) => noteCanalRecette(url, meth, corpsEnvoye, ent, t))", "Promise.resolve()"],
