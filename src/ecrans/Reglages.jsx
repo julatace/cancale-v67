@@ -2457,7 +2457,17 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const valRegime = (() => { const r = regimeFiscal(); const x = r && regimesFiscaux().find((g) => g[0] === r); return x ? x[1] : tr('rt.reg.aChoisir'); })();
   const valZoom = (() => { const z = readZoom(); const t = etroit && Number(z) < 1 ? '1' : z; return (ZOOMS.find(([v]) => v === t) || [, 'Normal'])[1]; })();
   const derniereSauvegarde = (() => { const t = Number(load('vinted_last_backup', 0)) || 0; const days = t ? Math.floor((Date.now() - t) / 86400000) : null; return { t, days, old: days === null || days >= 30 }; })();
-  const tokWidget = load('vrm_widget_token', '');
+  // (17 déc., securite-serveur, S3-2) La clé du widget peut se RENOUVELER (avant : jamais) : l'ancienne adresse cesse
+  // aussitôt (le serveur re-compare la clé à celle de `main`), il recolle la nouvelle dans Scriptable.
+  const [tokWidget, setTokWidget] = useState(() => load('vrm_widget_token', ''));
+  const [confWidget, setConfWidget] = useState(false);
+  const nouvelleCleWidget = () => {
+    try {
+      const a = new Uint8Array(24); crypto.getRandomValues(a);
+      const t = btoa(String.fromCharCode(...a)).replace(/[+/=]/g, '').slice(0, 28);
+      save('vrm_widget_token', t); setTokWidget(t); setConfWidget(false); toast(tr('reglages.widget.nouvelleFaite'));
+    } catch (_) { toast(tr('td.creationImpossibleAppareil'), 'error'); }
+  };
   // (6 nov.) Le jeton des SMS Mondial Relay : relu dans le stockage (le nuage le remplit au chargement).
   const [jetonSms, setJetonSms] = useState(() => load('vrm_sms_token', ''));
   const [feuilleAdresseVrm, setFeuilleAdresseVrm] = useState(false);
@@ -2557,6 +2567,15 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       <Bouton variante="primaire" icone="copy" onClick={()=>{ try{navigator.clipboard.writeText(urlWidget); toast(tr('reglages.widget.copiee'));}catch(_){ toast(tr('commun.copieImpossible'),'error'); } }}>
         {tr('reglages.widget.copier')}
       </Bouton>
+      {!confWidget ? (
+        <Bouton variante="discret" icone="sync" data-widget-nouvelle="" onClick={()=>setConfWidget(true)}>{tr('reglages.widget.nouvelle')}</Bouton>
+      ) : (
+        <div role="alertdialog" aria-label={tr('reglages.widget.nouvelle')} data-widget-confirme="" style={{marginTop:10}}>
+          <div style={{fontSize:13,color:C.muted,marginBottom:8,lineHeight:1.45}}>{tr('reglages.widget.nouvelleAvert')}</div>
+          <Bouton variante="danger" data-widget-confirmer="" onClick={nouvelleCleWidget}>{tr('reglages.widget.nouvelle')}</Bouton>
+          <Bouton variante="discret" onClick={()=>setConfWidget(false)}>{tr('oa.annuler')}</Bouton>
+        </div>
+      )}
     </div>
   ) : null;
 

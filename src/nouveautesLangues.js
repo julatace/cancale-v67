@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'widget-nouvelle-cle': {
+    en: ['iPhone widget: new key', 'The old address stops; paste the new one.'],
+    es: ['Widget de iPhone: nueva clave', 'La dirección antigua deja de funcionar; pega la nueva.'],
+    it: ['Widget iPhone: nuova chiave', 'Il vecchio indirizzo smette; incolla il nuovo.'],
+    de: ['iPhone-Widget: neuer Schlüssel', 'Die alte Adresse endet; neue einfügen.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
