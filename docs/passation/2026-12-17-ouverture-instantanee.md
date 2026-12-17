@@ -64,11 +64,47 @@ Fichiers : `src/copieEcran.js` (`feuillesDuBuild`, `feuillesIci`, `SIG_DRAPEAUX`
 
 ## 3. Mesures
 
-MESURES_ICI
+Banc `scripts/bancs/ouverture-apres-mise-en-ligne.cjs` : 390 px, sombre, téléphone tactile, processeur ×4 (étalonné),
+service worker actif, vrais serveurs locaux (aucune route Playwright), base **TENUE** jusqu'à ce que le contenu soit vu
+1,2 s (ou 8 s). Une visite sur la version A range la copie, puis l'ouverture est mesurée. Les deux builds ont été mesurés
+dans les mêmes conditions (machine chargée, file `lourd.sh`) : comparer les colonnes, pas les valeurs absolues.
+
+| ouverture (ms) | origin/main : même version | origin/main : **après une mise en ligne** | cette branche : même version | cette branche : **après une mise en ligne** |
+|---|---|---|---|---|
+| première image | 1300 | 1000 | 1659 | 1768 |
+| contenu à l'écran | 1213 (copie) | **10585** (ancien instantané) | 1519 (copie) | **1545 (copie)** |
+| copie montrée | 1213 | jamais (« copie:build ») | 1519 | **1545** |
+| écran vrai (base relâchée) | 10713 | 17294 | 10219 | 17064 |
+| CLS jusqu'à l'écran vrai + 2 s | 0 | 0 | 0 | 0 |
+| repères qui bougent (> 1 px) | 0 | 0 | 0 | 0 |
+
+Avant la base : rien n'est demandé à la base pour peindre la copie (elle vient d'IndexedDB et de l'index du
+`localStorage`) ; la base est tenue pendant toute la mesure et le contenu arrive avant sa première réponse.
+
+Bandes d'images (0,2 → 8 s) :
+- avant, après une mise en ligne : `/tmp/claude-0/s/042132025297/scratchpad/ouverture/avant-bancs/deploie-bande.png` (8 s de squelette)
+- après, après une mise en ligne : `/tmp/claude-0/s/042132025297/scratchpad/ouverture/apres2-bancs/deploie-bande.png` (copie à 1,5 s, rien ne bouge ensuite)
+- même version : `/tmp/claude-0/s/042132025297/scratchpad/ouverture/avant-bancs/meme-bande.png`, `/tmp/claude-0/s/042132025297/scratchpad/ouverture/apres2-bancs/meme-bande.png`
+
+Constaté, pas traité ici : le scénario « autre compte » (aucune copie, l'écran vrai se remplit) mesure CLS 0,0189 sur les
+deux builds — le chemin sans copie, hors du sujet de ce lot.
 
 ## 4. Preuves
 
-PREUVES_ICI
+- Banc : **21 verts, 0 rouge** sur cette branche (`/tmp/claude-0/s/042132025297/scratchpad/ouverture/banc-apres2.log`) ; sur origin/main, **2 rouges**
+  (`deploie · O1` ×2, décision « copie:build », `/tmp/claude-0/s/042132025297/scratchpad/ouverture/banc-avant.log`).
+- Il a attrapé un vrai défaut au premier passage de la branche : la feuille d'entrée (`index-*.css`, posée par un `<link>`
+  d'index.html) manquait à `data-css-noms`, donc TOUTE copie d'une autre version était refusée (« pas-lue »). Corrigé dans
+  `vite.config.js` ; le contrôle **O7** (chaque feuille du build est nommée) le garde.
+- Mutation `VRM_COPIE_MUTATION=feuilles` (une feuille disparue est sautée au lieu de refuser la copie) : voir `/tmp/claude-0/s/042132025297/scratchpad/ouverture/banc-mut.log`
+  — O4 (version C, feuille App renommée) doit y être rouge.
+- O5 : un autre compte sur le même appareil ne voit jamais la copie du premier ; O6 : aucun jeton d'accès ni de
+  rafraîchissement dans les copies ni l'index.
+- Tests : `node scripts/tests/copie-ecran.test.mjs` (22 verts, test 9 = `feuillesIci` ; `--prouve` voit la mutation),
+  `ouverture-instantanee.test.mjs` 11, `journee-instantanee.test.mjs` 6.
+- Audits : quoi-de-neuf, vocabulaire-article, traduction, tdz, has-non-sujet (17/18), poids-demarrage (1535 Ko / 2060),
+  francais-differe (85,1 Ko ≤ 86) — verts. index.html : 10,4 → 12,1 Ko compressé (la liste des noms de feuilles).
+- budget-vitesse : `/tmp/claude-0/s/042132025297/scratchpad/ouverture/budget.log`.
 
 ## 5. Geste de Julien
 
