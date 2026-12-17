@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.684.0';
+const CODE_VERSION = '5.691.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -15687,14 +15687,17 @@ async function pageActiveFetch() {
         // 5.583 (<jeton-page-regle>) : le jeton que la PAGE tient MAINTENANT (meta, puis sa config CSRF_TOKEN) ; celui gardé par le
         //   fond seulement en dernier (il peut dater d'une session d'avant : 403 ACCESS_DENIED du 8 déc.).
         let jetonPage = '';
-        try {
+        // 5.687 : par le relais (Orion), `document` est celui de la page de FOND — c'est la page Vinted qui pose son jeton (inject.js).
+        if (!__relais) try {
           const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
           const mt = typeof document !== 'undefined' && document.querySelector && document.querySelector('meta[name="csrf-token"]');
           const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) jetonPage = v;
           if (!jetonPage) { const re = /\\?["']CSRF_TOKEN\\?["']\s*:\s*\\?["']([A-Za-z0-9_\-+/=.:]{16,300})\\?["']/; for (const sc of typeof document !== 'undefined' && document.scripts ? document.scripts : []) { const m = re.exec(String(sc.textContent || '')); if (m) { jetonPage = m[1]; break; } } }
         } catch (_) {}
         const get = async (p) => {
-          dernierStatut = 0;
+          // 5.687 (<relais-jeton-regle>) : après un frein, la requête suivante dit LE statut du frein (403/429), jamais 0 —
+          //   « rien lu, statut 0 » faisait passer un refus de Vinted pour une page muette (Orion, 17 déc.).
+          dernierStatut = frein || 0;
           if (frein) return null;
           try {
             const h = { accept: 'application/json' };
@@ -27022,7 +27025,16 @@ function finJourParis(t) {
 }
 let _chaineDiscretion = Promise.resolve();
 function surDiscretion(fn) { const p = _chaineDiscretion.then(fn, fn); _chaineDiscretion = p.then(() => {}, () => {}); return p; }
-async function lireLocal(cle) { try { const v = (await chrome.storage.local.get(cle))[cle]; return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (_) { return {}; } }
+async function lireLocal(cle) {
+  try {
+    const v = (await chrome.storage.local.get(cle))[cle];
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    // 5.687 (17 déc., Orion : « Vinted a modéré ce compte : regarde » encore dit) : un arrêt « moderation » d'une version
+    //   d'avant n'est plus jamais LU, par aucun lecteur, même avant que `leverArretsModeration` l'ait retiré du stockage.
+    if (cle === 'vrmCaptcha' && !ALERTE_MODERATION) { const o = {}; for (const u of Object.keys(v)) if (!(v[u] && v[u].quoi === 'moderation')) o[u] = v[u]; return o; }
+    return v;
+  } catch (_) { return {}; }
+}
 // Les réglages posés par l'app dans `main` (`vinted_discretion`), relus au plus une
 // fois par minute. Lecture ratée ⇒ la dernière relue, sinon le défaut — et AUCUNE
 // reprise de captcha (« pas su » ne lève rien).
@@ -27235,7 +27247,13 @@ function phraseArret(quoi) {
 function leverArretsModeration() {
   if (ALERTE_MODERATION) return Promise.resolve(0);
   return surDiscretion(async () => {
-    const m = await lireLocal('vrmCaptcha');
+    // 5.687 : le journal du robot aussi — ses faits « moderation » d'avant ne sont plus jamais redits (ni « Maintenant »,
+    //   ni « à dire », ni dans la liste) : retirés du stockage ici, et filtrés à chaque lecture (`lireJournalRobot`).
+    try {
+      const jr = (await chrome.storage.local.get('vrmRobotJournal')).vrmRobotJournal;   // (ROBOT_JOURNAL, déclaré plus bas)
+      if (Array.isArray(jr) && jr.some((e) => e && e.k === 'moderation')) { await chrome.storage.local.set({ vrmRobotJournal: jr.filter((e) => !(e && e.k === 'moderation')) }); noterDiag('journal_moderation_retire'); }
+    } catch (_) {}
+    let m = {}; try { const v = (await chrome.storage.local.get('vrmCaptcha')).vrmCaptcha; m = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (_) { return 0; }
     const uids = Object.keys(m).filter((u) => m[u] && m[u].quoi === 'moderation');
     if (!uids.length) return 0;
     for (const u of uids) delete m[u];
@@ -38187,7 +38205,8 @@ function noterRobot(k, v, p, c) {
   _robotJournalFil = run.then(() => {}, () => {});
   return run;
 }
-async function lireJournalRobot() { try { const g = (await chrome.storage.local.get(ROBOT_JOURNAL))[ROBOT_JOURNAL]; return Array.isArray(g) ? g : []; } catch (_) { return null; } }
+// 5.687 : la modération retirée (`ALERTE_MODERATION` false) ⇒ un fait « moderation » rangé par une version d'avant n'est jamais relu.
+async function lireJournalRobot() { try { const g = (await chrome.storage.local.get(ROBOT_JOURNAL))[ROBOT_JOURNAL]; return Array.isArray(g) ? (ALERTE_MODERATION ? g : g.filter((e) => !(e && e.k === 'moderation'))) : []; } catch (_) { return null; } }
 function rjTraduire(langue) {
   const l = RJ_LOCALES[langue] ? langue : 'fr';
   const d = GARDES_APP['RJ_' + l.toUpperCase()] || {}, fr = GARDES_APP.RJ_FR || {};
@@ -51820,7 +51839,7 @@ ${desc}`);
     "m_suspendu": "Compte suspendu jusqu’à {h} : j’attends",
     "m_suspendu_0": "Compte suspendu par Vinted : j’attends",
     "m_verification": "Vinted demande une vérification : fais-la",
-    "m_moderation": "Vinted a modéré ce compte : regarde",
+    "m_moderation": "Vinted a modéré ce compte : regarde tes annonces sur vinted.fr",
     "m_deconnecte": "Reconnecte-toi sur vinted.fr",
     "m_pause_429": "En pause jusqu’à {h} · trop de requêtes · rien à faire, ça reprend seul",
     "m_pause_403": "En pause jusqu’à {h} · Vinted a refusé · rien à faire, ça reprend seul",
@@ -52001,7 +52020,7 @@ ${desc}`);
     "m_suspendu": "Account suspended until {h}: I’m waiting",
     "m_suspendu_0": "Account suspended by Vinted: I’m waiting",
     "m_verification": "Vinted asks for a check: do it",
-    "m_moderation": "Vinted moderated this account: take a look",
+    "m_moderation": "Vinted moderated this account: check your listings on Vinted",
     "m_deconnecte": "Sign back in on vinted.fr",
     "m_pause_429": "Paused until {h} · too many requests · nothing to do, it resumes by itself",
     "m_pause_403": "Paused until {h} · Vinted refused · nothing to do, it resumes by itself",
@@ -52182,7 +52201,7 @@ ${desc}`);
     "m_suspendu": "Cuenta suspendida hasta las {h}: espero",
     "m_suspendu_0": "Cuenta suspendida por Vinted: espero",
     "m_verification": "Vinted pide una verificación: hazla",
-    "m_moderation": "Vinted moderó esta cuenta: échale un ojo",
+    "m_moderation": "Vinted moderó esta cuenta: revisa tus anuncios en Vinted",
     "m_deconnecte": "Vuelve a iniciar sesión en vinted.fr",
     "m_pause_429": "En pausa hasta las {h} · demasiadas solicitudes · nada que hacer, se reanuda solo",
     "m_pause_403": "En pausa hasta las {h} · Vinted rechazó · nada que hacer, se reanuda solo",
@@ -52363,7 +52382,7 @@ ${desc}`);
     "m_suspendu": "Account sospeso fino alle {h}: aspetto",
     "m_suspendu_0": "Account sospeso da Vinted: aspetto",
     "m_verification": "Vinted chiede una verifica: falla",
-    "m_moderation": "Vinted ha moderato l’account: controlla",
+    "m_moderation": "Vinted ha moderato l’account: controlla i tuoi annunci su Vinted",
     "m_deconnecte": "Rientra su vinted.fr",
     "m_pause_429": "In pausa fino alle {h} · troppe richieste · niente da fare, riprende da solo",
     "m_pause_403": "In pausa fino alle {h} · Vinted ha rifiutato · niente da fare, riprende da solo",
@@ -52544,7 +52563,7 @@ ${desc}`);
     "m_suspendu": "Konto bis {h} gesperrt: ich warte",
     "m_suspendu_0": "Konto von Vinted gesperrt: ich warte",
     "m_verification": "Vinted verlangt eine Prüfung: mach sie",
-    "m_moderation": "Vinted hat das Konto moderiert: schau nach",
+    "m_moderation": "Vinted hat das Konto moderiert: schau dir deine Anzeigen auf Vinted an",
     "m_deconnecte": "Melde dich wieder auf vinted.fr an",
     "m_pause_429": "Pause bis {h} · zu viele Anfragen · nichts zu tun, es geht von selbst weiter",
     "m_pause_403": "Pause bis {h} · Vinted hat abgelehnt · nichts zu tun, es geht von selbst weiter",
