@@ -117,10 +117,20 @@ V4.annonces = { h: 700, blocs: [['puces', 8, 16, 280, 28, 14], ['segment', 46, 2
 // (17 déc., finitions — audit UX #21) Paramètres : il attendait sous la forme GÉNÉRIQUE (un bloc de rangées) puis l'écran posait la
 // recherche, la rangée du compte et la liste groupée, d'un coup : tout sautait. La forme v4 au pixel (mesurée à 390, sombre,
 // scripts/bancs/reglages-attente.cjs) : la recherche (44, rayon 22), le compte (60), la liste des huit rubriques (8 × 54).
-V4.settings = { h: 640, blocs: [['recherche', 6, 22, 346, 44, 22], ['compte', 82, 22, 346, 60, 22], ['rubriques', 170, 22, 346, 432, 22]] };
+V4.settings = { h: 640, blocs: [['recherche', 6, 22, 346, 44, 22], ['compte', 82, 22, 346, 60, 22], ['rubriques', 170, 22, 346, 432, 22, 8]] };
 const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS : 0; return <div className="vrm-sq-v4" style={{ position: 'relative', height: f.h + d }}>
   {retraits ? <span className="n-os" data-sq-repere="retraits" style={{ position: 'absolute', top: 24, left: 22, width: 346, height: 72, borderRadius: 22, margin: 0 }}/> : null}
   {f.blocs.map(([repere, top, left, width, height, r], i) => <span key={i} className="n-os" data-sq-repere={repere} style={{ position: 'absolute', top: top + d, left, width, height, borderRadius: r, margin: 0 }}/>)}
+  {/* (17 déc., finitions) Une liste groupée en attente : ses rangées dessinées (carré d'icône, filet) aux hauteurs réelles, pour
+      qu'elle ne soit pas une dalle vide. Posées PAR-DESSUS le bloc, sans repère : la place du bloc reste celle de l'écran. */}
+  {f.blocs.filter((b) => b[6]).map(([repere, top, left, width, height, , n]) => <span key={'l' + repere} aria-hidden="true" data-sq-lignes={repere}
+    style={{ position: 'absolute', top: top + d, left, width, height, pointerEvents: 'none' }}>
+    {Array.from({ length: n }, (_, k) => <React.Fragment key={k}>
+      <span style={{ position: 'absolute', top: k * (height / n) + (height / n - 28) / 2, left: 15, width: 28, height: 28, borderRadius: 8, background: 'var(--n-v3-plaque, rgb(127 127 127 / .14))' }}/>
+      <span style={{ position: 'absolute', top: k * (height / n) + (height / n - 12) / 2, left: 58, width: [96, 78, 112, 64, 104, 92, 84, 52][k % 8], height: 12, borderRadius: 6, background: 'var(--n-v3-plaque, rgb(127 127 127 / .14))' }}/>
+      {k ? <span style={{ position: 'absolute', top: k * (height / n), left: 58, right: 14, height: 1, background: 'var(--n-v3-trait, rgb(127 127 127 / .18))' }}/> : null}
+    </React.Fragment>)}
+  </span>)}
 </div>; };
 export const FORMES = {
   journee: ({ ordi } = {}) => (!ordi ? formeV4(V4.journee, aDesRetraitsRanges()) : <>
