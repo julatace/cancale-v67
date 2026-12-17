@@ -39,7 +39,7 @@ const logoCas = (c) => <span className="n-rlc-site" data-rlc-logo={c.site}><Logo
 
 function LigneCas({ c, Photo, onOuvrir }) {
   // UNE chose courte sous le titre : la date limite LUE, sinon le prochain pas (jamais les deux : la ligne ne se coupe plus).
-  const sous = c.limiteTexte ? tr('rlc.limite', { d: c.limiteTexte }) : tr('rlc.p.' + c.prochain);
+  const sous = c.limiteTexte ? tr('rlc.limite', { d: c.limiteTexte }) : tr('rlc.c.' + c.prochain);   // la forme COURTE (la phrase entière est dans la fiche)
   return (
     <div className="n-rlc-ligne" data-rlc-cas={c.cle} data-rlc-groupe={c.groupe} data-rlc-site={c.site} data-rlc-num={c.num || ''} data-rlc-etape={c.etape}
       data-rlc-prochain={c.prochain} data-rlc-geste={c.geste || ''} data-rlc-limite={c.limite || ''} data-rlc-identite={c.identite || ''}>
