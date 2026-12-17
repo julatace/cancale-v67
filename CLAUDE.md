@@ -475,7 +475,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **17 déc. · États d'erreur (audit F1–F7)** : abonnement fini ⇒ 1 à 3 lignes nettes ; base injoignable dite UNE fois, « — » (plus de squelette ni « lecture… ») ; 429 ⇒ heure de reprise, quota ⇒ vrai geste ; compte vide ⇒ « — » · `docs/audits/2026-12-17-erreurs.md` · geste : aucun.
+- **17 déc. · États d'erreur (audit F1–F7, F13 ; F11 = artefact du banc)** : abonnement fini ⇒ 1 à 3 lignes nettes ; base injoignable dite UNE fois, « — » (plus de squelette ni « lecture… ») ; 429 ⇒ heure de reprise, quota ⇒ vrai geste ; compte vide ⇒ « — » ; hors ligne ⇒ « Pas de connexion » · `docs/audits/2026-12-17-erreurs.md` · bancs en `BANC_DESIGN_V2=defaut` · geste : aucun.
 - **16 déc. · Connexion : mot de passe 10 signes, déconnexion fermée chez Supabase, lien muet** · `2026-12-16-securite-connexion.md` · geste : réglages Supabase §4.
 - **16 déc. · Messages Vinted : `/api/v2/inbox` en 404 depuis le 14 déc. ⇒ la boîte APPRISE de SA page (rien deviné, l'ancienne plus redemandée 24 h, forme inconnue ⇒ `null`), ext. 5.676 `boiteapprise` ; l'alerte « Lectures de Vinted » part UNE fois par incident (plus par jour) puis « c'est reparti »** · `docs/passation/2026-12-16-boite-404.md` · geste : installer 5.676.0, puis ouvrir ses messages sur vinted.fr une fois sur chaque compte.
 
