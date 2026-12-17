@@ -809,6 +809,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
           {k === 0 && ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
         </Groupe>
       ))}
+      {toutes.length && !groupes.length && ajoutes === null ? <Groupe><Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/></Groupe> : null}
       {/* La légende des étiquettes et la raison de l'interrupteur : UNE fois, sous les groupes. */}
       {vente.length ? <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('mc.totaux.pourquoi')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p>{raisonsKs(vente)}</Pourquoi> : null}
       <GroupeVusParMails liste={mails.liste} lignes={mails.lignes} onOuvrir={setCompteMail}/>
