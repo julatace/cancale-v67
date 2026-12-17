@@ -3720,6 +3720,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec, fusion de main)
 
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
+
 (Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
 - **12 déc. · iPhone sans saut (iphone-12dec)** : squelettes avec la place du robot (`ECRANS_ROBOT` dans `src/robot/ici.jsx`), le titre ne bouge plus à l'entrée, barre d'état = fond peint de la page (`src/barreEtat.js`) ; banc `iphone-natif` en CI (Chromium + WebKit). `2026-12-12-iphone.md`. Geste : aucun.
   - (16 déc., fusion tardive par le tri des PR) **La place du robot dans les squelettes n'est PAS venue** : depuis le 12 déc. (notifs-iphone) le robot ne dessine plus de ligne et `PlaceRobot` ne réserve rien ; `src/Squelette.jsx` et `src/robot/ici.jsx` sont ceux de main (les formes remesurées le 12 déc. visaient des écrans refaits depuis). Venus : barre d'état = fond peint (`src/barreEtat.js`), titre fixe à l'entrée (`src/natif/mouvement.js`), banc `iphone-natif` (part 3).
@@ -3977,3 +3980,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **16 déc. · Compte restreint ou suspendu redit (sante-accueil, 5.687.0)** : « restreint jusqu'au … » en tête de l'Accueil du panneau et dans « Maintenant », avec quoi faire · `2026-12-16-sante-accueil.md` · geste : installer 5.687.0.
 - **16 déc. · Filigrane v3 : sans tuile, vignette d'e-mail 36/35/35 sur 36 (v2 : 31/26/20), 0 faux sur 1 138, Workers en parallèle, ext. 5.686.0** · `2026-12-16-filigrane-irregulier.md` · geste : installer 5.686.0.
 - **16 déc. · Vestiaire : une vente expédiée devient « envoyée » (vestiaire-suivi, ext. 5.685)** : n° d’une vente `ACTION_NEEDED` enfin lu chez Chronopost, n° manquant lu sur SON bordereau, e-mail « expédié » relié par réf ou n° exact (sinon « à vérifier ») · `historique-vestiaire.md` · geste : installer 5.685.0, rouvrir la vente sur Vestiaire.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/ouverture-instantanee-17dec)
+
+- **17 déc. · Ouverture instantanée après une mise en ligne : la copie d'un écran prise par la version d'avant se montre si chacune de ses feuilles existe ici sous le même nom de morceau (`data-css-noms`) et même table de drapeaux — posées d'ici ; sinon l'attente** · `2026-12-17-ouverture-instantanee.md` · geste : aucun.

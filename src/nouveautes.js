@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., ouverture instantanée) docs/passation/2026-12-17-ouverture-instantanee.md : la dernière copie reste montrée après une mise en ligne.
+  { id: 'ouverture-apres-mise-a-jour', date: '2026-12-17', titre: 'Ouverture immédiate, même après une mise à jour', phrase: 'Tes derniers chiffres tout de suite, puis relus sur place.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., vendre-partout) docs/passation/2026-12-17-vendre-partout.md : depuis la fiche, Leboncoin, Vestiaire, eBay d'un toucher (ext. 5.689.0).
   { id: 'vendre-partout', date: '2026-12-17', titre: 'Vendre partout depuis la fiche', phrase: 'Leboncoin, Vestiaire, eBay : ce qui manque, puis un toucher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'vestiaire', 'ebay'], cible: '[data-fiche-publier-ailleurs]' },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
