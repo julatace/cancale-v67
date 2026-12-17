@@ -18,6 +18,7 @@ import { beneficeSiVendue, RAISON_SI_VENDUE } from './dormantes.js';
 // qui ASSEMBLE celles du site (versé) et `beneficePaire` (achat, frais saisis) — src/beneficeArticle.js.
 import { beneficeArticle } from './beneficeArticle.js';
 import { montantRecuVc, vcVenteAnnulee, vcArgentVerse, dateVenteVc, etapeMotVc } from '../api/_lib/vestiaire-regle.js';   // (17 déc., audit D2) Vestiaire comme les autres sites
+import { entreeAchatNet } from './coutAchatNet.js';   // (16 déc., lot litiges-cout) le coût NET d'une indemnisation prouvée
 const RAISON_ARTICLE = { achat: 'prix d’achat pas saisi', prix: 'prix de vente illisible', illisible: 'frais illisibles', plateforme: '' };
 
 const str = (v) => String(v == null ? '' : v).trim();
@@ -38,7 +39,7 @@ export function fusionEntreeVente(base, ov, buyByNum) {
   if (ov.numero != null && ov.numero !== '') m.numero = ov.numero;
   // (27 nov., lot vrai-benefice) Un prix saisi sur la VENTE remplace celui de la fiche : sa source aussi (jamais « reçu »
   // hérité de la fiche pour un prix tapé à la main).
-  if (ov.buyPrice != null && ov.buyPrice !== '') { m.buyPrice = ov.buyPrice; m.buyPriceSource = ov.buyPriceSource; m.buyPriceRecuTx = ov.buyPriceRecuTx; }
+  if (ov.buyPrice != null && ov.buyPrice !== '') { m.buyPrice = ov.buyPrice; m.buyPriceSource = ov.buyPriceSource; m.buyPriceRecuTx = ov.buyPriceRecuTx; m.buyPriceRemb = ov.buyPriceRemb; }   // (16 déc.) + la trace d'un remboursement appliqué par SON toucher (src/coutAchatNet.js `rembFiche`)
   if (ov.fees != null && ov.fees !== '') m.fees = ov.fees;
   for (const [k] of champsCharges) if (ov[k] != null && ov[k] !== '') m[k] = ov[k];
   if (ov.fraisComplets != null) m.fraisComplets = ov.fraisComplets;
@@ -180,9 +181,9 @@ export function parcoursPaire(rn, d = {}, o = {}) {
   let venteC = null, benefice = null, benefPartiel = false, raisonBenef = '', detailBenef = null;
   if (venteV && !annulee(venteV)) {
     const devise = venteV.price && venteV.price.currency_code;
-    const bil = beneficePaire(venteV.price && venteV.price.amount, entree || {});
+    const bil = beneficePaire(venteV.price && venteV.price.amount, entreeAchatNet(entree || {}, centimes) || {});
     venteC = bil.vente;
-    detailBenef = beneficeArticle({ plateforme: 'Vinted', vente: venteV.price && venteV.price.amount, entree: entree || {}, autreDevise: !!(devise && devise !== 'EUR') });
+    detailBenef = beneficeArticle({ plateforme: 'Vinted', vente: venteV.price && venteV.price.amount, entree: entreeAchatNet(entree || {}, centimes) || {}, autreDevise: !!(devise && devise !== 'EUR') });
     if (devise && devise !== 'EUR') raisonBenef = `vente en ${devise} : écartée, jamais convertie`;
     else if (detailBenef.benefice != null) { benefice = detailBenef.benefice; benefPartiel = detailBenef.etat === 'partiel'; }
     else raisonBenef = RAISON_ARTICLE[detailBenef.etat] || 'frais illisibles';
