@@ -66,6 +66,7 @@ export default {
   "v4.vide.compte.ligne": "Vendite e incassi arriveranno qui.",
   "v4.vendu.semaineMoins": "Venduto questa settimana · non tutto letto",
   "v4.pm.sur": "{n}/{m} account",
+  "v4.pm.surComptes": {"one": "{n} account su {m}", "other": "{n} account su {m}"},
   "v4.ventes": {"one": "{n} vendita", "other": "{n} vendite"},
   "v4.imprimer": "Stampa le etichette",
   "v4.rienImprimer": "Nessuna etichetta da stampare",

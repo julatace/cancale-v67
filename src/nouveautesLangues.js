@@ -72,6 +72,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Niente più falso avviso «account moderato»', 'Un annuncio assente forse è venduto: VRM aspetta le vendite.'],
     de: ['Kein falscher Alarm „Konto moderiert“ mehr', 'Eine fehlende Anzeige ist vielleicht verkauft: VRM wartet.'],
   },
+  'porte-monnaie-entier': {
+    en: ['Wallet readable in full', 'Coverage moves under the label: “1 of 2 accounts”.'],
+    es: ['Monedero legible entero', 'La cobertura pasa bajo la etiqueta: «1 cuenta de 2».'],
+    it: ['Portafoglio leggibile per intero', 'La copertura va sotto l’etichetta: «1 account su 2».'],
+    de: ['Geldbörse vollständig lesbar', 'Die Abdeckung steht unter der Beschriftung: „1 Konto von 2“.'],
+  },
   'messages-offre-raison': {
     en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
     es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],
