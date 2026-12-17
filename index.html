@@ -722,9 +722,11 @@
     .vrm-boot-sq .bs-rond{position:absolute;top:19.5px;display:grid;place-items:center;width:44px;height:44px;color:var(--bs-tete-encre)}
     .vrm-boot-sq .bs-rond::before{content:"";position:absolute;inset:3px;border-radius:999px;background:var(--bs-tete-rond)}
     .vrm-boot-sq .bs-rond > *{position:relative}
-    html[data-vrm-boot-entete] .vrm-boot-sq .bs-haut::before,html[data-vrm-boot-entete] .vrm-boot-sq .bs-haut i{visibility:hidden}
-    html[data-vrm-boot-entete="d"] .vrm-boot-sq .bs-titre{display:block;height:45px;padding:0}
-    html[data-vrm-boot-entete] .vrm-boot-sq .bs-titre i{display:none}
+    /* La place du titre est réservée dès la première image (`data-vrm-boot-ecran`, posé dans <head> par public/demarrage-theme.js) :
+       le titre écrit ensuite ne fait rien bouger (CLS 0). */
+    html[data-vrm-boot-ecran] .vrm-boot-sq .bs-haut::before,html[data-vrm-boot-ecran] .vrm-boot-sq .bs-haut i{visibility:hidden}
+    html:is([data-vrm-boot-ecran="messages"],[data-vrm-boot-ecran="favoris"],[data-vrm-boot-ecran="emails"],[data-vrm-boot-ecran="garage"]) .vrm-boot-sq .bs-titre{display:block;height:45px;padding:0}
+    html[data-vrm-boot-ecran] .vrm-boot-sq .bs-titre i{display:none}
     @media (max-width: 759px){
       .vrm-boot-sq .bs-entete{top:env(safe-area-inset-top,0px)}
       html[data-vrm-boot-barre] .vrm-boot-sq .bs-onglets{height:calc(54px + env(safe-area-inset-bottom,0px));padding:10px 8px env(safe-area-inset-bottom,0px)}
@@ -735,7 +737,7 @@
     }
     @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
       .vrm-boot-sq .bs-t{letter-spacing:-.8px}
-      html[data-vrm-boot-entete="ordi"] .vrm-boot-sq .bs-titre{display:block;height:70px;padding:0}
+      html[data-vrm-boot-ecran]:not([data-vrm-boot-ecran="emails"]) .vrm-boot-sq .bs-titre{display:block;height:70px;padding:0}
     }
     @media (prefers-reduced-motion: reduce){ .vrm-boot-sq i{animation:none;background-image:none} }
     @keyframes vrmBootReflet{from{transform:translateX(-48px)}to{transform:translateX(140px)}}

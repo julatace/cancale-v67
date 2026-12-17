@@ -13,7 +13,7 @@
 import React from 'react';
 import './styles-attente.css';
 import { Attente } from './natif/Attente.jsx';
-import { tr } from './i18n/index.js';
+import { tr, connu } from './i18n/index.js';
 
 const px = (v) => (typeof v === 'number' ? v + 'px' : v);
 export function SqBarre({ l = '60%', h = 12, r = 6, style }) {
@@ -117,22 +117,25 @@ const os = (repere, x, y, w, h, r, enfants) => ['os', repere, y - SQ_HAUT, x, w,
 // Une rangée de liste : la boîte de la rangée (repère, transparente), sa vignette, deux traits de texte.
 const rangeeV4 = (x, y, w, h, vx, tx, tw, sw) => [
   os('rangee', x, y, w, h, 0), os('vignette', vx, y + 13, 50, 50, 14), os('rtitre', tx, y + 15, tw, 14, 7), os('rsous', tx, y + Math.min(48, h - 30), sw, 13, 6)];
+// Leur nom : celui que la forme d'attente d'avant l'app a posé (public/demarrage-titres.js, la langue de l'app), sinon le
+// dictionnaire s'il est déjà là — jamais une clé (le dictionnaire de l'app arrive après le squelette).
+const nomEtat = (k) => { try { const b = window.__vrmTextesEtats; if (b && typeof b[k] === 'string' && b[k]) return b[k]; } catch (_) {} return connu(k) ? tr(k) : ''; };
 // Les onglets d'état : les VRAIES classes (rangée défilante de Ventes, grille de quatre d'Achats), le nom écrit, le nombre gris.
 const ongletsEtat = (cles, achats) => <div aria-hidden="true" className={achats ? 'av3-tel' : 'vq-cases-tel'} data-sq-onglets=""
-  style={{ position: 'absolute', top: (achats ? 94 : 140) - SQ_HAUT, left: 0, right: 0, margin: 0, padding: 0, pointerEvents: 'none' }}>
+  style={{ position: 'absolute', top: (achats ? 94 : 112) - SQ_HAUT, left: 0, right: 0, margin: 0, padding: 0, pointerEvents: 'none' }}>
   <div className={achats ? 'n-v3-tuiles av3-tuiles n-cases4 vq-une-ligne' : 'n-v3-tuiles vq-tuiles n-cases4 vq-une-ligne'} data-v3-colonnes="4" style={{ marginBottom: 0 }}>
     {cles.map((c) => <div key={c} className="n-v3-tuile" data-sq-repere="tuile"><span className="n-v3-tuile-corps">
-      <span className="n-v3-tuile-libelle">{tr(c)}</span>
+      <span className="n-v3-tuile-libelle">{nomEtat(c)}</span>
       <b className="n-v3-tuile-valeur"><span className="n-os" style={{ display: 'inline-block', verticalAlign: 'middle', width: achats ? 22 : 16, height: achats ? 14 : 12, borderRadius: 6, margin: 0 }}/></b>
     </span></div>)}
   </div>
 </div>;
 // Annonces : les états (« En ligne · Brouillons · Toutes ») dans la rangée de pilules de l'écran, leur nombre gris.
 const etatsAnnonces = <div aria-hidden="true" className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete-v3="" data-sq-onglets=""
-  style={{ position: 'absolute', top: 180 - SQ_HAUT, left: 0, right: 0, margin: 0, pointerEvents: 'none' }}>
+  style={{ position: 'absolute', top: 184 - SQ_HAUT, left: 0, right: 0, margin: 0, pointerEvents: 'none' }}>
   <div className="n-segmente" data-v3-forme="pilules" data-n-rangee-pilules="" data-sq-repere="segment">
     {['egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes'].map((c, k) => <span key={c} className="n-segmente-choix">
-      <span className="n-segmente-libelle">{tr(c)}</span>{' '}
+      <span className="n-segmente-libelle">{nomEtat(c)}</span>{' '}
       <span className={k ? 'n-segmente-n' : 'n-segmente-n n-segmente-n-place'}><span className="n-os" style={{ display: 'inline-block', verticalAlign: 'middle', width: 18, height: 12, borderRadius: 6, margin: 0 }}/></span>
     </span>)}
   </div>

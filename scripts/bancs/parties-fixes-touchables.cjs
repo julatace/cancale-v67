@@ -70,7 +70,7 @@ const CAS = String(process.env.CAS || 'achats:1512,ventes:390,ventes:1512,annonc
         if (rq.method() !== 'GET') return route.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
         const lent = LENT[ecran].test(decodeURIComponent(rq.url()));
         if (lent) await new Promise((r) => setTimeout(r, LENTE));
-        const h = await rq.allHeaders();
+        let h = {}; try { h = await rq.allHeaders(); } catch (_) { return; }
         const rep = repondre(rq.url(), h.range, base);
         if (lent) lus++;
         return route.fulfill({ status: rep.status, contentType: 'application/json', headers: { ...(rep.headers || {}) }, body: JSON.stringify(rep.body) }).catch(() => {});
@@ -83,13 +83,15 @@ const CAS = String(process.env.CAS || 'achats:1512,ventes:390,ventes:1512,annonc
       await pg.goto(`http://localhost:${PORT}/?tab=${ecran}`, { waitUntil: 'load' });
       const t0 = Date.now();
       // P1 · prêt en moins d'1 s après `load` (sondé à chaque image).
-      const prets = await pg.waitForFunction(([src, e]) => (new Function('return ' + src)())(e).pret, [ETAT.toString(), ecran], { timeout: 1000, polling: 'raf' }).then(() => true).catch(() => false);
+      // (le temps est relevé jusqu'à 6 s pour être dit ; le verdict est < 1 s)
+      const vu = await pg.waitForFunction(([src, e]) => (new Function('return ' + src)())(e).pret, [ETAT.toString(), ecran], { timeout: 6000, polling: 'raf' }).then(() => true).catch(() => false);
       const dt = Date.now() - t0;
+      const prets = vu && dt < 1000;
       const e1 = await pg.evaluate(([src, e]) => (new Function('return ' + src)())(e), [ETAT.toString(), ecran]);
       const ecranPret = await pg.evaluate((e) => !!document.querySelector(`[data-attente-ecran="${e}"]:is([data-attente="pret"], [data-attente="plafond"])`), ecran);
       await pg.screenshot({ path: path.join(CAPT, `${ecran}-${w}-sombre-t1s.png`) });
-      dit(prets && lus === 0, `P1 ${nom} : « Comptes » montré et touchable ${prets ? 'en ' + dt + ' ms après le chargement' : 'pas avant 1 s après le chargement'} (données pas encore lues${ecranPret ? ', écran déjà prêt' : ', écran encore en attente'})`, { e1, lus });
-      if (!prets) continue;
+      dit(prets && lus === 0, `P1 ${nom} : « Comptes » montré et touchable ${vu ? 'en ' + dt + ' ms après le chargement' : 'pas avant 6 s après le chargement'} (données pas encore lues${ecranPret ? ', écran déjà prêt' : ', écran encore en attente'})`, { e1, lus });
+      if (!vu) continue;
       // P2 · le toucher ouvre sa feuille.
       await pg.mouse.click(e1.x + e1.w / 2, e1.y + e1.h / 2);
       const feuille = await pg.waitForSelector('[data-fsc-feuille="comptes"], [role="dialog"]', { state: 'visible', timeout: 3000 }).then(() => true).catch(() => false);
@@ -104,7 +106,7 @@ const CAS = String(process.env.CAS || 'achats:1512,ventes:390,ventes:1512,annonc
       dit(cls.v === 0, `P3 ${nom} : CLS de la page ${cls.v} (= 0)`, cls.d);
       dit(!erreurs.length, `${nom} : aucune erreur JavaScript`, erreurs.slice(0, 2).join(' | '));
     } catch (e) { dit(false, `${nom} : le banc a tourné`, String(e && e.message || e).slice(0, 240)); }
-    finally { await ctx.close().catch(() => {}); }
+    finally { await ctx.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close().catch(() => {}); }
   }
   await nav.close(); srv.close();
   console.log(`\n${ko ? '❌' : '✅'} parties-fixes-touchables : ${ok} vert(s), ${ko} rouge(s) — captures : ${CAPT}`);

@@ -115,7 +115,7 @@ function sonde() {
           return out;
         }, [VRAI]);
         let vrai = await lireVrai();
-        while ((vrai.__sq || !(REQUIS[onglet] || []).filter((n) => n !== 'vignette').every((n) => vrai[n] && vrai[n].length)) && Date.now() - tNav < ATTENTE) { await o.pg.waitForTimeout(250); vrai = await lireVrai(); }
+        while ((vrai.__sq || !(REQUIS[onglet] || []).every((n) => vrai[n] && vrai[n].length)) && Date.now() - tNav < ATTENTE) { await o.pg.waitForTimeout(250); vrai = await lireVrai(); }
         if (CAPTURES) await o.pg.screenshot({ path: path.join(CAPTURES, `${onglet}-3000.png`) }).catch(() => {});
         const m = await o.pg.evaluate(() => window.__sq);
         const T = `${onglet} · 390 sombre`;

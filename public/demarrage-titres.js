@@ -8,6 +8,7 @@
   var BARRE = [{"id":"journee","k":"nav.journee.court","i":"soleilLevant"},{"id":"annonces","k":"nav.annonces","i":"box"},{"id":"ventes","k":"nav.ventes","i":"bag"},{"id":"achats","k":"nav.achats","i":"cart"},{"id":"compta","k":"nav.compta","i":"euro"}];
   var TRACES = {"retour":"<path d=\"M15 5l-7 7 7 7\"/>","loupe":"<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-4-4\"/>","points":"<circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/>","scan":"<path d=\"M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M12 9v6M16 9v6\"/>","message":"<path d=\"M4 5h16v11H9l-5 4z\"/>","filtre":"<path d=\"M4 5h16l-6 8v6l-4-2v-4z\"/>","grille":"<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>","soleilLevant":"<path d=\"M12 2v8\"/><path d=\"m4.93 10.93 1.41 1.41\"/><path d=\"M2 18h2\"/><path d=\"M20 18h2\"/><path d=\"m19.07 10.93-1.41 1.41\"/><path d=\"M22 22H2\"/><path d=\"m8 6 4-4 4 4\"/><path d=\"M16 18a4 4 0 0 0-8 0\"/>","box":"<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><path d=\"m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7\"/><path d=\"m7.5 4.27 9 5.15\"/>","bag":"<path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/>","cart":"<circle cx=\"8\" cy=\"21\" r=\"1\"/><circle cx=\"19\" cy=\"21\" r=\"1\"/><path d=\"M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12\"/>","euro":"<path d=\"M4 10h12\"/><path d=\"M4 14h9\"/><path d=\"M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2\"/>"};
   var ORDI = "(min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none)";
+  var ONGLETS_ETAT = ["vq.cours","vq.terminees","vq.annulees","vq.retours","a3.cours","a3.finalises","a3.annules","a3.retoursCourt","egalite.etat.enligne","v4a.brouillons","v4a.toutes"];
   try {
   var h = document.documentElement;
   if (!h.hasAttribute('data-vrm-boot-forme')) return;
@@ -27,6 +28,9 @@
     return 'fr';
   })();
   var D = TEXTES[L] || TEXTES.fr;
+  // Les noms des onglets d'état, aussi pour la forme d'attente de l'APP (src/Squelette.jsx) : le dictionnaire de l'app arrive
+  // après elle (src/i18n/index.js, `fr.js` avec l'app) — elle les prend ici, dans la même langue.
+  try { var et0 = {}; for (var t0 = 0; t0 < ONGLETS_ETAT.length; t0++) et0[ONGLETS_ETAT[t0]] = D[ONGLETS_ETAT[t0]] || TEXTES.fr[ONGLETS_ETAT[t0]]; window.__vrmTextesEtats = et0; } catch (e) {}
   var mm = function (m) { try { return !!(window.matchMedia && window.matchMedia(m).matches); } catch (e) { return false; } };
   var svg = function (nom, t, trait) { return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + trait + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TRACES[nom] + '</svg>'; };
   var tete = document.createElement('div');

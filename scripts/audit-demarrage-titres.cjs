@@ -90,7 +90,7 @@ function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), 
 
 // La partie EXÉCUTÉE (copiée telle quelle dans le fichier servi) : aucune dépendance, ES5, rien d'écrit dans le stockage.
 function corps() {
-  /* global TEXTES, ECRANS, BARRE, TRACES, ORDI */
+  /* global TEXTES, ECRANS, BARRE, TRACES, ORDI, ONGLETS_ETAT */
   var h = document.documentElement;
   if (!h.hasAttribute('data-vrm-boot-forme')) return;
   var sq = document.querySelector('#vrm-demarrage .vrm-boot-sq');
@@ -109,6 +109,9 @@ function corps() {
     return 'fr';
   })();
   var D = TEXTES[L] || TEXTES.fr;
+  // Les noms des onglets d'état, aussi pour la forme d'attente de l'APP (src/Squelette.jsx) : le dictionnaire de l'app arrive
+  // après elle (src/i18n/index.js, `fr.js` avec l'app) — elle les prend ici, dans la même langue.
+  try { var et0 = {}; for (var t0 = 0; t0 < ONGLETS_ETAT.length; t0++) et0[ONGLETS_ETAT[t0]] = D[ONGLETS_ETAT[t0]] || TEXTES.fr[ONGLETS_ETAT[t0]]; window.__vrmTextesEtats = et0; } catch (e) {}
   var mm = function (m) { try { return !!(window.matchMedia && window.matchMedia(m).matches); } catch (e) { return false; } };
   var svg = function (nom, t, trait) { return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + trait + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TRACES[nom] + '</svg>'; };
   var tete = document.createElement('div');
@@ -172,6 +175,7 @@ function fabriquer(D) {
   var BARRE = ${JSON.stringify(BARRE)};
   var TRACES = ${JSON.stringify(TRACES)};
   var ORDI = ${JSON.stringify(ORDI)};
+  var ONGLETS_ETAT = ${JSON.stringify(ONGLETS_ETAT)};
   try {
 ${src}
   } catch (e) { /* la forme grise reste : jamais une erreur au démarrage */ }
@@ -198,7 +202,8 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   const tete = sq.enfants[0] || null;
   const titre = tete ? tete.enfants.find((e) => e.className === 'bs-t') : null;
   const etats = textes.map((e) => e.textContent);
-  return { etats, attrs, tete, titre: titre ? titre.textContent : null, top: titre ? titre.style.top : null, left: titre ? titre.style.left : null, ronds: tete ? (tete._html.match(/class="bs-rond"/g) || []).length : 0, cases: cases.map((c) => ({ txt: c._dernier ? c._dernier.textContent : '', actif: 'data-bs-actif' in c.attrs })) };
+  const pourApp = win.__vrmTextesEtats || null;
+  return { pourApp, etats, attrs, tete, titre: titre ? titre.textContent : null, top: titre ? titre.style.top : null, left: titre ? titre.style.left : null, ronds: tete ? (tete._html.match(/class="bs-rond"/g) || []).length : 0, cases: cases.map((c) => ({ txt: c._dernier ? c._dernier.textContent : '', actif: 'data-bs-actif' in c.attrs })) };
 }
 
 (async () => {
@@ -236,7 +241,7 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   dit(ordi.titre === D.fr['nav.achats'] && ordi.left === '438px' && ordi.top === '23.5px' && !('data-vrm-boot-barre' in ordi.attrs) && !places.length && !mail.tete,
     'E7b ordinateur ⇒ le titre à sa place mesurée (1100, 1280, 1512) ; E-mails non posé', { ordi, places, mail: !!mail.tete });
   const attenduEt = (L) => ['vq.cours', 'vq.terminees', 'a3.retoursCourt', 'v4a.brouillons'].map((k) => D[L][k]).join('|');
-  dit(v.etats.join('|') === attenduEt('fr') && de.etats.join('|') === attenduEt('de') && !ordi.etats.some(Boolean),
+  dit(v.etats.join('|') === attenduEt('fr') && de.etats.join('|') === attenduEt('de') && !ordi.etats.some(Boolean) && de.pourApp && de.pourApp['vq.cours'] === D.de['vq.cours'] && Object.keys(de.pourApp).length === 11,
     'E9 les noms des onglets d’état sont écrits dans la langue de l’app (téléphone) ; leurs nombres restent gris', { fr: v.etats, de: de.etats });
   const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
   const iSq = html.indexOf('data-boot-squelette'), iT = html.indexOf('src="/demarrage-titres.js"'), iApp = html.indexOf('src="/src/main.jsx"');
