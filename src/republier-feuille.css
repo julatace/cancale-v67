@@ -462,7 +462,7 @@ html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px s
    la photo dans son cadre 4:5, le filigrane (voir), les réglages, les trois outils. Toujours sombre (comme Photos), dans les deux
    apparences. Chaque zone a SA hauteur fixe : changer d'outil ne fait rien bouger. */
 .vrm-ed { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto 132px auto; overflow: hidden; background: #000; color: #f4f4f5;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); --n-accent: #f4f4f5; --n-plein: #f4f4f5; --n-sur-plein: #0b0b0d; color-scheme: dark; }
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); --n-accent: #f4f4f5; --n-plein: #f4f4f5; --n-sur-plein: #0b0b0d; --n-encre: #f4f4f5; --n-encre-2: #a1a1a8; --n-encre-3: #8e8e95; color-scheme: dark; }
 .vrm-ed-barre { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 56px; padding: 6px 12px; }
 .vrm-ed-barre > :first-child { justify-self: start; }
 .vrm-ed-barre > :last-child { justify-self: end; }
@@ -511,7 +511,7 @@ html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px s
 .vrm-ed-mode { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; color: #8e8e95; font-size: 11px; line-height: 14px; font-weight: 600; }
 .vrm-ed-mode[aria-selected="true"] { color: #f4f4f5; }
 .vrm-ed-rond:focus-visible .vrm-ed-rond-cercle, .vrm-ed-filtre:focus-visible .vrm-ed-filtre-img, .vrm-ed-mode:focus-visible { outline: 2px solid #f4f4f5; outline-offset: 2px; }
-@media (min-width: 1024px) { .vrm-ed-scene { padding: 16px 0; } .vrm-ed-filigrane, .vrm-ed-outils, .vrm-ed-modes { width: 100%; max-width: 560px; justify-self: center; box-sizing: border-box; } }
+@media (min-width: 1024px) { .vrm-ed-scene { padding: 16px 0; } .vrm-ed-barre, .vrm-ed-filigrane, .vrm-ed-outils, .vrm-ed-modes { width: 100%; max-width: 560px; justify-self: center; box-sizing: border-box; } }
 @media (prefers-reduced-motion: reduce) { .vrm-ed-cadre img { transition: none; } }
 
 /* La carte des photos de « Republier à la main » : la couverture en grand (la retouche choisie, appliquée), « Modifier »,
@@ -527,3 +527,6 @@ html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px s
 .vrm-rsp-corps > .n-bouton { margin-top: 10px; width: 100%; }
 .vrm-rsp-ligne { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; color: var(--n-encre-2, #6e6e73); }
 .vrm-rsp-ligne b { color: var(--n-encre, #16181d); font-weight: 600; }
+/* les filtres centrés quand ils tiennent, défilants sinon (aucun début rogné) */
+.vrm-ed-filtre:first-child { margin-left: auto; }
+.vrm-ed-filtre:last-child { margin-right: auto; }

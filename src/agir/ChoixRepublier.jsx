@@ -122,6 +122,7 @@ function Suivi({ articles, envoi, mode }) {
   const total = lignes.length;
   const faits = lignes.filter((l) => etats[cle(l.issue)] === 'fait').length;
   const finis = lignes.filter((l) => suiviRepubTermine(etats[cle(l.issue)])).length;
+  const pris = lignes.filter((l) => etats[cle(l.issue)] === 'pris').length;   // pris par l'extension : la barre avance à moitié (aucun « fait » deviné)
   const toutFini = total > 0 && finis === total;
   const titre = !toutFini ? tr('rs.suivi.encours', { f: faits, n: total })
     : faits === total ? tr(mode === 'brouillon' ? 'rs.suivi.brouillonsN' : 'rs.suivi.faitsN', { n: total })
@@ -131,7 +132,7 @@ function Suivi({ articles, envoi, mode }) {
       <div className="vrm-rs-bilan" data-rs-bilan={toutFini ? (faits === total ? 'tout' : 'partiel') : 'encours'}>
         <span className="vrm-rs-bilan-rond" aria-hidden="true">{toutFini && faits === total ? <Glyphe nom="check" taille={26}/> : <Glyphe nom="sync" taille={24}/>}</span>
         <span className="vrm-rs-bilan-titre" role="status" aria-live="polite">{titre}</span>
-        <span className="vrm-rs-bilan-barre" aria-hidden="true"><span style={{ width: `${total ? Math.round((faits / total) * 100) : 0}%` }}/></span>
+        <span className="vrm-rs-bilan-barre" aria-hidden="true"><span style={{ width: `${total ? Math.round(((faits + 0.5 * pris) / total) * 100) : 0}%` }}/></span>
         <span className="vrm-rs-bilan-phrase">{tr(toutFini ? (faits === total ? 'rs.suivi.phraseTout' : 'rs.suivi.phrasePartiel') : 'rs.suivi.phraseEncours')}</span>
       </div>
       <Groupe titre={tr('rs.suivi.liste')} niveau={3}>

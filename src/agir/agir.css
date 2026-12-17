@@ -186,6 +186,7 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 .vrm-rs-bilan-titre { font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.01em; color: var(--n-encre, #16181d); font-variant-numeric: tabular-nums; }
 .vrm-rs-bilan-barre { display: block; height: 4px; border-radius: 2px; background: var(--n-gris-bord, #d9d9de); overflow: hidden; }
 .vrm-rs-bilan-barre > span { display: block; height: 100%; border-radius: 2px; background: var(--n-vert, #0f6b4c); transition: width .36s cubic-bezier(.2, .8, .2, 1); }
+.vrm-rs-bilan[data-rs-bilan="encours"] .vrm-rs-bilan-barre > span { background: var(--n-teal, #0e7490); }   /* en route = teal ; vert seulement fait */
 .vrm-rs-bilan-phrase { font-size: 13px; line-height: 18px; color: var(--n-encre-2, #6e6e73); }
 .vrm-rs-etat { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 12px; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; background: var(--n-gris-fond, #ececef); color: var(--n-encre-2, #55555c); }
 .vrm-rs-etat[data-rs-etat="pris"] { background: var(--n-teal-fond, #e3f3f2); color: var(--n-teal, #0e6f6a); }
