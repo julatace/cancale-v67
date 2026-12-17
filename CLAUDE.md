@@ -477,6 +477,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **17 déc. · Alerte « Vinted a modéré ce compte » RETIRÉE (`ALERTE_MODERATION=false`)** : ni ligne, ni notification, ni arrêt ; l'arrêt déjà posé se lève seul ; ext. 5.683 · `2026-12-17-sans-moderation.md` · geste : installer 5.683.0.
+- **16 déc. · Republier à la main : photos dans Photos (iPhone)** : partage SANS titre (sinon pas d’« Enregistrer N images »), lots ½ si refus, « sans la photo 3 », suivi en 4 pas · `historique-vinted-extension.md` (fin) · banc WebKit `republier-main-galerie` · geste : aucun.
 - **16 déc. · Connexion : mot de passe 10 signes, déconnexion fermée chez Supabase, lien muet** · `2026-12-16-securite-connexion.md` · geste : réglages Supabase §4.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
