@@ -33,17 +33,18 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 //   k : la clé du titre (App.jsx : la tête v3 dit `nav.journee.court` pour Aujourd'hui, `nav.compta` pour Argent, sinon
 //       `titreEcran`) ; d : le titre est SOUS la barre (`titreDessous`), à cette hauteur ; b : les ronds de droite, de
 //       gauche à droite (`compte` = la photo du compte : une donnée, gardée grise) ; o : à l'ordinateur, le haut du texte du
-//       titre et sa colonne ({ x } fixe depuis la barre latérale, ou { c, p } colonne centrée de largeur c, marge p).
+//       titre et sa colonne (largeur max c, centrée dans la coque ; p retrait, d/e décalage de la page — Aujourd'hui) ;
+//       mesuré à 1100, 1280 et 1512. E-mails : son titre porte sa phrase d'aide (une donnée de mise en page à part), non posé.
 const ECRANS = {
-  journee: { k: 'nav.journee.court', b: ['scan', 'message', 'points'], o: { y: 35.5, x: 88 } },
-  ventes: { k: 'nav.ventes', b: ['loupe', 'compte', 'points'], o: { y: 28, x: 48 } },
-  achats: { k: 'nav.achats', b: ['scan', 'compte', 'points'], o: { y: 23.5, c: 920, p: 22 } },
-  annonces: { k: 'nav.annonces', b: ['filtre', 'compte', 'points'], o: { y: 28, x: 48 } },
-  compta: { k: 'nav.compta', b: ['compte', 'points'], o: { y: 27.5, c: 920, p: 22 } },
-  messages: { k: 'nav.messages', d: 70, b: ['loupe', 'points'], o: { y: 28, x: 48 } },
-  favoris: { k: 'menu.favorisCourt', d: 70, b: ['points'], o: { y: 28, x: 48 } },
+  journee: { k: 'nav.journee.court', b: ['scan', 'message', 'points'], o: { y: 35.5, c: 1180, p: 40, d: -16, e: 32 } },
+  ventes: { k: 'nav.ventes', b: ['loupe', 'compte', 'points'], o: { y: 28, c: 1180 } },
+  achats: { k: 'nav.achats', b: ['scan', 'compte', 'points'], o: { y: 23.5, c: 880 } },
+  annonces: { k: 'nav.annonces', b: ['filtre', 'compte', 'points'], o: { y: 28, c: 1180 } },
+  compta: { k: 'nav.compta', b: ['compte', 'points'], o: { y: 27.5, c: 880 } },
+  messages: { k: 'nav.messages', d: 70, b: ['loupe', 'points'], o: { y: 28, c: 1180 } },
+  favoris: { k: 'menu.favorisCourt', d: 70, b: ['points'], o: { y: 28, c: 1180 } },
   emails: { k: 'nav.emails', d: 70, b: ['points'], o: null },
-  garage: { k: 'nav.garage', d: 68, b: ['loupe', 'compte'], o: { y: 28, c: 920, p: 22 } },
+  garage: { k: 'nav.garage', d: 68, b: ['loupe', 'compte'], o: { y: 28, c: 880 } },
 };
 // La barre d'onglets d'aujourd'hui (src/ongletsChoix.js ONGLETS_DEFAUT) : clé du libellé, icône (App.jsx ICON_PATHS).
 const BARRE = [
@@ -139,7 +140,8 @@ function corps() {
     }
   } else if (E.o && mm(ORDI)) {
     var vw = window.innerWidth || document.documentElement.clientWidth || 0;
-    var x = E.o.c ? 240 + Math.max(0, (vw - 240 - E.o.c) / 2) + E.o.p : 240 + E.o.x;
+    // La colonne de l'écran (barre latérale 240, marges 32 / 28 de la coque) : centrée à sa largeur c, puis son retrait.
+    var x = 272 + (E.o.d || 0) + Math.max(0, (vw - 300 + (E.o.e || 0) - E.o.c) / 2) + (E.o.p || 0);
     titre.style.left = x + 'px';
     titre.style.top = E.o.y + 'px';
     tete.appendChild(titre);
@@ -219,7 +221,10 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   dit(!reg.tete && msg.titre === D.fr['nav.messages'] && msg.attrs['data-vrm-boot-entete'] === 'd' && msg.top === '70px' && msg.ronds === 3 && !msg.cases.some((c) => c.actif),
     'E7 écran sans forme ⇒ rien ; Messages ⇒ le titre sous la barre, retour + 2 ronds, aucun onglet allumé', { reg: !!reg.tete, msg });
   const ordi = executer(code, { ls: session, search: '?tab=achats', largeur: 1512 });
-  dit(ordi.titre === D.fr['nav.achats'] && ordi.left === '438px' && ordi.top === '23.5px' && !('data-vrm-boot-barre' in ordi.attrs), 'E7b ordinateur ⇒ le titre à sa place (Achats : 438, 23,5 à 1512)', ordi);
+  const places = [['achats', 1280, '322px'], ['journee', 1512, '328px'], ['journee', 1100, '296px'], ['ventes', 1512, '288px'], ['messages', 1280, '272px'], ['garage', 1100, '272px']].map(([t, w, x]) => { const r = executer(code, { ls: session, search: '?tab=' + t, largeur: w }); return { t, w, x, vu: r.left }; }).filter((r) => r.vu !== r.x);
+  const mail = executer(code, { ls: session, search: '?tab=emails', largeur: 1512 });
+  dit(ordi.titre === D.fr['nav.achats'] && ordi.left === '438px' && ordi.top === '23.5px' && !('data-vrm-boot-barre' in ordi.attrs) && !places.length && !mail.tete,
+    'E7b ordinateur ⇒ le titre à sa place mesurée (1100, 1280, 1512) ; E-mails non posé', { ordi, places, mail: !!mail.tete });
   const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
   const iSq = html.indexOf('data-boot-squelette'), iT = html.indexOf('src="/demarrage-titres.js"'), iApp = html.indexOf('src="/src/main.jsx"');
   dit(iSq > 0 && iT > iSq && iT < iApp && !/getItem\('vrm_session'\)\s*\)\s*\./.test(code) && !/JSON\.parse\(lire\('vrm_session'/.test(code),
