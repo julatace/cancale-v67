@@ -54,3 +54,41 @@ export function chiffreCase(cle, n) {
 
 // Les cases « — » (pas su) d'un espace, pour dire leur raison sous « Pourquoi ? ».
 export const clesPasSu = (cles, n) => cles.filter((cle) => chiffreCase(cle, n[cle]).etat === 'passu');
+
+// ── (17 déc. soir, « c'est mieux mais tu peux faire encore mieux ») LA PETITE LIGNE UTILE d'une case, LUE chez son propriétaire :
+//   ventes    `liveStats.ventesJour` (les ventes du jour, la même valeur que Ma journée) ⇒ « +3 aujourd'hui » ;
+//   annonces  `liveStats.annAConfirmer.length` (les annonces dont la lecture du dressing a plus de 24 h, <enligne-regle>) ⇒ « 2 à confirmer ».
+// Rien quand on ne sait pas, rien quand c'est 0 (une ligne vide ne dit rien) ; jamais recalculée ici. Vinted seul (ces deux valeurs
+// sont celles des comptes Vinted).
+export function infosEspace(site, { ventesJour, aConfirmer } = {}) {
+  const out = {};
+  if (site !== 'vinted') return out;
+  if (Number.isFinite(ventesJour) && ventesJour > 0) out.ventes = { cle: 'esc.i.aujourdhui', n: Math.floor(ventesJour) };
+  if (Number.isFinite(aConfirmer) && aConfirmer > 0) out.annonces = { cle: 'esc.i.aConfirmer', n: Math.floor(aConfirmer) };
+  return out;
+}
+
+// LA case qui demande un geste (une au plus) : envoyer d'abord, puis retirer, puis répondre — un nombre LU et > 0. Elle se
+// distingue à l'encre seule (aucune couleur, src/ecrans/espace-site.css).
+export const ORDRE_ACTION = Object.freeze(['ventes', 'achats', 'messages']);
+export function caseAction(cles, n) {
+  for (const c of ORDRE_ACTION) if (cles.includes(c) && Number.isFinite(n[c]) && n[c] > 0) return c;
+  return null;
+}
+
+// LA PHRASE DU HAUT : le compte et l'heure de sa dernière lecture (`lireCapturesDetail().by`, { uid: ms }). Un compte ⇒ son
+// pseudo ; plusieurs ⇒ leur nombre (le détail est dans Mes comptes). Heure pas sue ⇒ le pseudo seul, jamais une heure inventée.
+//   rend null (rien à dire) · { cle, vars } pour `tr`.
+export function phraseCompte(comptes, lus, maintenant = Date.now()) {
+  if (!Array.isArray(comptes) || !comptes.length) return null;
+  let lu = null;
+  if (lus && typeof lus === 'object') for (const c of comptes) { const t = Number(lus[String(c.vinted_user_id)]); if (Number.isFinite(t) && t > 0 && (lu == null || t > lu)) lu = t; }
+  const qui = comptes.length === 1 ? { login: String(comptes[0].login || '') } : { n: comptes.length };
+  if (comptes.length === 1 && !qui.login) return null;
+  const base = comptes.length === 1 ? 'esc.c.un' : 'esc.c.plusieurs';
+  if (lu == null || lu > maintenant + 60e3) return { cle: base, vars: qui };
+  const d = new Date(lu), m = new Date(maintenant);
+  const memeJour = d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth() && d.getDate() === m.getDate();
+  const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return memeJour ? { cle: base + '.heure', vars: { ...qui, heure: hh } } : { cle: base + '.jours', vars: { ...qui, j: Math.max(1, Math.round((maintenant - lu) / 86400e3)) } };
+}

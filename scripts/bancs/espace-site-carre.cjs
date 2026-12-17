@@ -14,6 +14,9 @@
 //   K6 chaque case ≥ 44 px, nommée (aria-label avec son nombre), aucun bouton plein, aucun texte d'accent coloré ;
 //   K7 aucune attente qui reste : à « prêt », plus aucune case en lecture (une barre grise éternelle est un défaut) ;
 //   K9 chaque « — » dit sa raison sous « Pourquoi ? » (et rien quand tout est lu) ; K10 Favoris = le cœur du menu.
+//   (17 déc. soir, Ma journée pour modèle) K11 chiffre ≥ 40 px gras et net, libellé et unité plus petits en gris clair ≥ 4,5:1 ;
+//   K12 la même tuile d'icône de 28 px ; K13 une case à geste au plus ; K14 la ligne utile seulement quand elle est sue ;
+//   K15 la phrase du compte (« compte_essai · lu à 13:27 »).
 //  Scénarios : lu · grand (six chiffres) · passu (publications vieilles) · vide (aucun compte) · arrive (publication posée
 //  page ouverte) · lbc (l'espace Leboncoin).
 //  `BANC_DIST`, `LARGEURS=390,1512`, `THEMES=clair,sombre`, `SHOTS=<dossier>`, `SCENARIOS=…`.
@@ -55,7 +58,7 @@ const pubs = (o) => {
 // lecture et Messages / Annonces resteraient en attente — ce que le banc doit voir finir.
 const UIDV = '9001';
 const lu = (msAgo) => new Date(Date.now() - msAgo).toISOString();
-const moisson = () => {
+const moisson = (ventesDuJour = 0) => {
   const items = Array.from({ length: 12 }, (_, i) => ({ id: 7000 + i, title: 'Article ' + i, brand_title: 'Marque', size_title: '42', status: 'Très bon état',
     price: { amount: '40.0', currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, favourite_count: 1, view_count: 10, created_at_ts: lu((i + 1) * 86400e3),
     photo: { url: 'https://images1.vinted.net/t/' + (7000 + i) + '/f800/p.jpeg?s=abc', high_resolution: { timestamp: Math.floor((Date.now() - (i + 1) * 86400e3) / 1000) } } }));
@@ -63,12 +66,12 @@ const moisson = () => {
   return [
     { id: `harvest_${UIDV}_listings`, data: { capturedAt: lu(60e3), nItems: items.length, payload: { items, pagination: { total_entries: items.length } } } },
     { id: `harvest_${UIDV}_enligne`, data: { capturedAt: lu(60e3), complet: true, n: 12, ids: items.map((x) => x.id), items: items.map((x) => ({ id: x.id, title: x.title })) } },
-    { id: `harvest_${UIDV}_orders_sold`, data: { capturedAt: lu(120e3), nItems: 0, payload: { my_orders: [] } } },
+    { id: `harvest_${UIDV}_orders_sold`, data: { capturedAt: lu(120e3), nItems: ventesDuJour, payload: { my_orders: Array.from({ length: ventesDuJour }, (_, i) => ({ transaction_id: 6100 + i, item_id: 7100 + i, title: 'Vente ' + i, price: { amount: '40.0', currency_code: 'EUR' }, status: 'Le paiement a été validé', transaction_user_status: 'needs_action', date: lu(60e3 * (i + 1)) })) } } },
     { id: `harvest_${UIDV}_inbox`, data: { capturedAt: lu(60e3), payload: { conversations: convs, pagination: { current_page: 1 } } } },
   ];
 };
 const SC = {
-  lu: { site: 'vinted', local: pubs({ v: 18, l: 2, r: 3, f: 4, p: 5 }), attendu: { ventes: '18', achats: '3', messages: '3', annonces: '12', favoris: '4', republier: '5' } },
+  lu: { site: 'vinted', ventesJour: 3, info: { ventes: '3' }, action: 'ventes', compte: 'compte_essai · ', local: pubs({ v: 18, l: 2, r: 3, f: 4, p: 5 }), attendu: { ventes: '18', achats: '3', messages: '3', annonces: '12', favoris: '4', republier: '5' } },
   grand: { site: 'vinted', local: pubs({ v: 123456, l: 2, r: 987654, f: 12345, p: 99999 }), attendu: { ventes: '123456', achats: '987654', favoris: '12345', republier: '99999' } },
   passu: { site: 'vinted', local: pubs({ v: 18, l: 2, r: 3, f: 4, p: 5, vieux: true }), attendu: { ventes: '', achats: '' }, etats: { ventes: 'passu', achats: 'passu', favoris: 'passu', republier: 'passu' } },
   vide: { site: 'vinted', comptes: [], local: {}, attendu: {}, etats: { ventes: 'passu', achats: 'passu', messages: 'passu', annonces: 'passu', favoris: 'passu', republier: 'passu' } },
@@ -100,7 +103,14 @@ const sonde = (pg) => pg.evaluate(() => {
     const deb = [...b.querySelectorAll('.vrm-esc-n, .vrm-esc-libelle, .vrm-esc-unite')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className + ':' + e.textContent);
     const zn = n.getBoundingClientRect(); const sort = zn.right > z.right + 0.5 || zn.left < z.left - 0.5;
     return { cle: b.getAttribute('data-espace-site-rubrique'), etat: b.getAttribute('data-esc-etat'), n: b.getAttribute('data-esc-n'), texte: n.textContent, aria: b.getAttribute('aria-label') || '',
-      l: Math.round(z.left), t: Math.round(z.top), w: Math.round(z.width), h: Math.round(z.height), deb, sort, plein: b.matches('.sb-btn-plein,[data-n-variante="plein"]'), trace: (b.querySelector('.vrm-esc-ic svg') || {}).innerHTML || '' }; });
+      l: Math.round(z.left), t: Math.round(z.top), w: Math.round(z.width), h: Math.round(z.height), deb, sort, plein: b.matches('.sb-btn-plein,[data-n-variante="plein"]'), trace: (b.querySelector('.vrm-esc-ic svg') || {}).innerHTML || '',
+      action: b.hasAttribute('data-esc-action'), info: (b.querySelector('[data-esc-info]') || { getAttribute: () => null }).getAttribute('data-esc-info'),
+      ic: (() => { const i = b.querySelector('.vrm-esc-ic'); if (!i) return null; const z2 = i.getBoundingClientRect(); return [Math.round(z2.width), Math.round(z2.height)]; })(),
+      styles: (() => { const lum = (c) => { const m = String(c).match(/[\d.]+/g); const [r, gg, bb] = m.slice(0, 3).map((v) => { v = +v / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * gg + 0.0722 * bb; };
+        const ratio = (a, c) => { const x1 = lum(a), y1 = lum(c); return Math.round(((Math.max(x1, y1) + 0.05) / (Math.min(x1, y1) + 0.05)) * 10) / 10; };
+        const fond = getComputedStyle(b).backgroundColor, sn = getComputedStyle(n), sl = getComputedStyle(b.querySelector('.vrm-esc-libelle')), su = getComputedStyle(b.querySelector('.vrm-esc-unite'));
+        return { nT: parseFloat(sn.fontSize), nP: +sn.fontWeight, nR: ratio(sn.color, fond), lT: parseFloat(sl.fontSize), lR: ratio(sl.color, fond), uT: parseFloat(su.fontSize), uR: ratio(su.color, fond) }; })() }; });
+  const lc = g.querySelector('[data-esc-compte]');
   const E = window.__esc || {};
   const cls = (E.shifts || []).filter((x) => !x.input && x.dans && E.vu != null && x.t >= E.vu - 1).reduce((a, x) => a + x.v, 0);
   const pq = g.querySelector('[data-esc-pourquoi]');
@@ -108,12 +118,12 @@ const sonde = (pg) => pg.evaluate(() => {
   const gz = (g.querySelector('.vrm-esc-grille') || g).getBoundingClientRect();
   const au = hs.map((h) => h.getBoundingClientRect()).filter((z) => z.bottom <= gz.top + 1).sort((p, q) => q.bottom - p.bottom)[0];
   const titreEcart = au ? Math.round(gz.top - au.bottom) : null;
-  return { titreEcart, pourquoi: pq ? pq.getAttribute('data-esc-pourquoi') : null, pourquoiTexte: pq ? [...pq.querySelectorAll('p')].map((p) => p.textContent) : [], cases, bouge: E.bouge, quoi: E.quoi, images: E.images, cls: +cls.toFixed(4), titre: (g.querySelector('h1,h2') || {}).textContent || '', titreVu: [...document.querySelectorAll('.vrm-main h1, .vrm-main h2')].some((h) => { const z = h.getBoundingClientRect(); const st = getComputedStyle(h); return z.width > 0 && z.height > 0 && st.visibility !== 'hidden' && +st.opacity > 0 && /\S/.test(h.textContent) && z.top < (g.querySelector('.vrm-esc-grille') || g).getBoundingClientRect().top; }) };
+  return { compte: lc ? { etat: lc.getAttribute('data-esc-compte'), texte: lc.textContent } : null, titreEcart, pourquoi: pq ? pq.getAttribute('data-esc-pourquoi') : null, pourquoiTexte: pq ? [...pq.querySelectorAll('p')].map((p) => p.textContent) : [], cases, bouge: E.bouge, quoi: E.quoi, images: E.images, cls: +cls.toFixed(4), titre: (g.querySelector('h1,h2') || {}).textContent || '', titreVu: [...document.querySelectorAll('.vrm-main h1, .vrm-main h2')].some((h) => { const z = h.getBoundingClientRect(); const st = getComputedStyle(h); return z.width > 0 && z.height > 0 && st.visibility !== 'hidden' && +st.opacity > 0 && /\S/.test(h.textContent) && z.top < (g.querySelector('.vrm-esc-grille') || g).getBoundingClientRect().top; }) };
 });
 
 async function scenario(nav, nom, W, th) {
   const s = SC[nom]; const T = `[${nom} ${W} ${th}]`;
-  const base = { lignes: [main(), ...(s.comptes && !s.comptes.length ? [] : moisson())], comptes: s.comptes || H.COMPTE, panne: null };
+  const base = { lignes: [main(), ...(s.comptes && !s.comptes.length ? [] : moisson(s.ventesJour || 0))], comptes: s.comptes || H.COMPTE, panne: null };
   const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base, tab: 'espace_' + s.site, local: s.local, creeLe: iso(90) });
   await instrumenter(o.pg);
   await o.pg.reload({ waitUntil: 'domcontentloaded' });
@@ -153,6 +163,15 @@ async function scenario(nav, nom, W, th) {
     `${T} K9 chaque « — » dit sa raison sous « Pourquoi ? » (${sansC.join(',') || 'aucun'})`, { pourquoi: x.pourquoi, sansC });
   const fav = C.find((c) => c.cle === 'favoris');
   if (fav) dit(fav.trace.includes('M19 14c1.49'), `${T} K10 Favoris porte le cœur du menu`, fav.trace.slice(0, 60));
+  // (17 déc. soir) Ma journée pour modèle.
+  dit(C.every((c) => c.styles.nT >= 40 && c.styles.nP >= 700 && (c.etat !== 'lu' || c.styles.nR >= (th === 'sombre' ? 12 : 10)) && c.styles.lT < c.styles.nT && c.styles.uT < c.styles.nT && c.styles.lR >= 4.5 && c.styles.uR >= 4.5),
+    `${T} K11 chiffre gros, gras et net ; libellé et unité plus petits, gris clair ≥ 4,5:1`, C.map((c) => c.cle + ':' + JSON.stringify(c.styles)));
+  dit(C.every((c) => c.ic && c.ic[0] === 28 && c.ic[1] === 28), `${T} K12 la même tuile d’icône de 28 px partout`, C.map((c) => c.cle + ':' + c.ic));
+  const actions = C.filter((c) => c.action).map((c) => c.cle);
+  dit(actions.length <= 1 && (s.action === undefined || actions[0] === s.action), `${T} K13 une case à geste au plus (${actions.join(',') || 'aucune'})`, actions);
+  const infos = Object.fromEntries(C.filter((c) => c.info).map((c) => [c.cle, c.info]));
+  dit(JSON.stringify(infos) === JSON.stringify(s.info || {}), `${T} K14 la petite ligne utile, seulement quand elle est sue ${JSON.stringify(s.info || {})}`, infos);
+  if (s.site === 'vinted') dit(!!x.compte && (s.compte ? x.compte.etat === 'un' && x.compte.texte.startsWith(s.compte) && /\d\d:\d\d$/.test(x.compte.texte) : x.compte.etat !== 'lecture'), `${T} K15 la phrase du compte « ${x.compte && x.compte.texte} »`, x.compte);
   const ariaN = C.filter((c) => c.etat === 'lu').every((c) => c.aria.replace(/\s/g, '').includes(c.n));
   dit(ariaN, `${T} K6b le nombre est dit au lecteur d'écran`, C.map((c) => c.aria));
   await capture(o.pg, `esc-${nom}-${W}-${th}`);

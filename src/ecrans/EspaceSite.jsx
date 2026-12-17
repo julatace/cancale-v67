@@ -23,9 +23,9 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Page, Pourquoi } from '../natif/index.js';
 import { IconeV3 } from '../natif/v3.jsx';
-import { load, onCloudReady } from '../App.jsx';
+import { load, onCloudReady, lireCapturesDetail } from '../App.jsx';
 import { abonnerNombresAnnonces, lireNombresAnnonces } from '../plateformes/nombresAnnonces.js';
-import { nombresEspace, chiffreCase, clesPasSu } from './espaceNombres.js';
+import { nombresEspace, chiffreCase, clesPasSu, infosEspace, caseAction, phraseCompte } from './espaceNombres.js';
 import './espace-site.css';
 
 // Les rubriques de chaque site, DANS L'ORDRE DE L'USAGE DU JOUR : [clé, icône v3, où mener]. `section` : la tâche filtrée sur
@@ -52,37 +52,59 @@ function usePublications() {
   return { aposter: load('vrm_colis_aposter', null), retirer: load('vrm_colis_retirer', null), favoris: load('vrm_favoris_nouveaux', null), republier: load('vrm_republier_proposees', null), annonces: lireNombresAnnonces(), pret };
 }
 
-function CaseRubrique({ cle, icone, nombre, onClick }) {
+// (17 déc. soir) Ma journée pour modèle : le chiffre gros et blanc, le libellé et l'unité plus petits en gris clair, UNE petite
+// ligne utile quand elle est sue (`info`), l'icône dans une tuile claire de 28 px ; la case qui demande un geste (`action`) se
+// distingue à l'encre seule. La ligne utile a sa hauteur réservée : rien ne bouge quand elle arrive.
+function CaseRubrique({ cle, icone, nombre, info, action, onClick }) {
   const c = chiffreCase(cle, nombre);
   const libelle = tr('onglets.espace.' + cle);
   const unite = c.unite ? tr(c.unite, { n: Number.isFinite(c.n) ? c.n : 2 }) : '';
   const lu = c.etat === 'lu' ? c.texte + ' ' + unite : c.etat === 'passu' ? tr('esc.passu') : c.etat === 'lecture' ? tr('esc.lecture') : '';
+  const ligne = info ? tr(info.cle, { n: info.n }) : '';
   return (
-    <button type="button" className="vrm-esc-case" onClick={onClick} aria-label={lu ? `${libelle}, ${lu}` : libelle}
-      data-espace-site-rubrique={cle} data-esc-etat={c.etat} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''}>
-      <span className="vrm-esc-ic" aria-hidden="true"><IconeV3 nom={icone} taille={20}/></span>
+    <button type="button" className="vrm-esc-case" onClick={onClick} aria-label={libelle + (lu ? ', ' + lu : '') + (ligne ? ', ' + ligne : '')}
+      data-espace-site-rubrique={cle} data-esc-etat={c.etat} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''} data-esc-action={action ? '' : undefined}>
+      <span className="vrm-esc-ic" aria-hidden="true"><IconeV3 nom={icone} taille={16}/></span>
       <span className={'vrm-esc-n' + (c.texte.length > 5 ? ' vrm-esc-n-long' : '')} data-esc-chiffre="" aria-hidden="true">
         {c.etat === 'lecture' ? <span className="vrm-esc-attente"/> : c.etat === 'sans' ? null : c.texte}
       </span>
       <span className="vrm-esc-pied" aria-hidden="true">
         <span className="vrm-esc-libelle">{libelle}</span>
         <span className="vrm-esc-unite">{c.etat === 'sans' ? '\u00a0' : unite || '\u00a0'}</span>
+        <span className="vrm-esc-info" data-esc-info={info ? String(info.n) : ''}>{ligne || '\u00a0'}</span>
       </span>
     </button>
   );
 }
 
-// `vivants` : ce que la coque sait déjà, passé par App.jsx — { online, nonLus } (undefined on lit · null pas su · nombre).
+// La phrase du haut (Vinted) : « shop_cancale · lu à 13:27 » ; plusieurs comptes ⇒ « 3 comptes · lu à 13:27 », qui ouvre Mes comptes.
+function LigneCompte({ comptes, onComptes }) {
+  const [lus, setLus] = React.useState(undefined);
+  React.useEffect(() => { let vivant = true; lireCapturesDetail().then((d) => { if (vivant) setLus(d ? d.by : null); }).catch(() => { if (vivant) setLus(null); }); return () => { vivant = false; }; }, []);
+  // Sa ligne est TOUJOURS réservée (comptes ou heure encore en lecture, rien à dire) : les cases ne bougent jamais.
+  const p = lus === undefined ? null : phraseCompte(comptes, lus);
+  if (!p) return <p className="vrm-esc-compte" data-esc-compte={lus === undefined || comptes === undefined ? 'lecture' : 'rien'} aria-hidden="true">{'\u00a0'}</p>;
+  const texte = tr(p.cle, p.vars);
+  if (Array.isArray(comptes) && comptes.length > 1 && onComptes) {
+    return <p className="vrm-esc-compte" data-esc-compte="plusieurs"><button type="button" className="sb-lien vrm-esc-compte-lien" onClick={onComptes}>{texte}</button></p>;
+  }
+  return <p className="vrm-esc-compte" data-esc-compte="un" translate="no">{texte}</p>;
+}
+
+// `vivants` : ce que la coque sait déjà, passé par App.jsx — { online, nonLus, ventesJour, aConfirmer, comptes } (undefined on lit · null pas su · nombre).
 export default function EspaceSite({ site, onAller, vivants = null }) {
   useLangue();
   const pubs = usePublications();
   const l = RUBRIQUES_SITE[site] || [];
   const n = nombresEspace(site, { ...pubs, ...(vivants || {}) });
+  const infos = infosEspace(site, vivants || {});
+  const action = caseAction(l.map(([cle]) => cle), n);
   return (
     <Page titre={tr('onglets.site.' + site)} attrs={{ 'data-espace-site': site }}>
+      {site === 'vinted' ? <LigneCompte comptes={vivants ? vivants.comptes : undefined} onComptes={() => onAller && onAller({ vue: 'vintedaccounts' })}/> : null}
       <div className="vrm-esc-grille" data-espace-site-rubriques={site} data-esc-cases={String(l.length)}>
         {l.map(([cle, icone, ou]) => (
-          <CaseRubrique key={cle} cle={cle} icone={icone} nombre={n[cle]} onClick={() => onAller && onAller(ou)}/>
+          <CaseRubrique key={cle} cle={cle} icone={icone} nombre={n[cle]} info={infos[cle]} action={action === cle} onClick={() => onAller && onAller(ou)}/>
         ))}
       </div>
       {/* « — » dit sa raison, repliée sous « Pourquoi ? » (sous les cases : rien ne bouge quand elle apparaît). */}
