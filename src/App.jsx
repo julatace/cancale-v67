@@ -27791,7 +27791,7 @@ const lirePreuvesVenteVinted = async (opts = {}) => {
       // `typeof` : ce lecteur est aussi exécuté SEUL par audit-preuve-vente (sans les annulations : rien ne change).
       const avecAnnul = typeof annuleesEmailPretes === 'function' && typeof annulerParEmail === 'function';
       const [l] = await Promise.all([lireTout(`id=in.(${uids.map((u) => `harvest_${u}_orders_sold`).join(',')})&select=id,cap:data->>capturedAt,v:data->payload->my_orders`, { strict: true }), avecAnnul ? annuleesEmailPretes() : null]);
-      return Array.isArray(l) && avecAnnul ? l.map((r) => { const u = (/^harvest_(\d+)_orders_sold$/.exec(String((r && r.id) || '')) || [])[1]; return r && Array.isArray(r.v) && u ? { ...r, v: (typeof appliquerDecisions === 'function' ? appliquerDecisions(annulerParEmail(r.v, _annuleesEmail, r.cap, u), decisionsLui(), u, r.cap) : annulerParEmail(r.v, _annuleesEmail, r.cap, u)) } : r; }) : l;
+      return Array.isArray(l) && avecAnnul ? l.map((r) => { const u = (/^harvest_(\d+)_orders_sold$/.exec(String((r && r.id) || '')) || [])[1]; return r && Array.isArray(r.v) && u ? { ...r, v: annulerParEmail(r.v, _annuleesEmail, r.cap, u) } : r; }).map((r) => { const u = (/^harvest_(\d+)_orders_sold$/.exec(String((r && r.id) || '')) || [])[1]; return r && Array.isArray(r.v) && u ? { ...r, v: appliquerDecisions(r.v, decisionsLui(), u, r.cap) } : r; }) : l;   // (17 déc., lot-annule) + SA décision
     };
     // Les ventes dont une PREUVE dépend (bordereau à juger, transaction à un état
     // non terminal) : leur panne vaut « pas su » — jamais une demi-preuve.
