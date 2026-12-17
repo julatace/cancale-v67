@@ -35,7 +35,7 @@ function ApercuBaisse({ uids, regle, load, lireDressing }) {
   const ex = res.exemple;
   return (
     <>
-      <Rangee titre={tr('ac.f.baisse.prevues', { n: Number(res.prevues) || 0, nb: nombre(res.prevues), j: nombre(regle.jours) })} valeur={nombre(res.maintenant)} detailValeur={tr('ac.f.maintenant')}
+      <Rangee lignes={2} titre={tr('ac.f.baisse.prevues', { n: Number(res.prevues) || 0, nb: nombre(res.prevues), j: nombre(regle.jours) })} valeur={nombre(res.maintenant)} detailValeur={tr('ac.f.maintenant')}
         attrs={{ 'data-auto-apercu': 'ok', 'data-auto-apercu-n': String(res.prevues), 'data-auto-sous-plancher': String(res.sousPlancher) }}/>
       {ex ? <Rangee titre={tr('ac.f.exemple')} sousTitre={tr('ac.f.baisse.ex', { num: ex.num || '—', de: euros(ex.prixC), vers: euros(ex.vouluC), plancher: euros(ex.plancherC) })} lignes={2} attrs={{ 'data-auto-exemple': '' }}/> : null}
       <Rangee titre={tr('ac.f.sousPlancher', { n: Number(res.sousPlancher) || 0, nb: nombre(res.sousPlancher) })} attrs={{ 'data-auto-plancher': String(res.sousPlancher) }}/>
