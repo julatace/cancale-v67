@@ -3829,9 +3829,56 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/inbox-404-16dec)
 
 - **16 déc. · Republiée : « N° X reconnu » et « l'ancienne annonce est encore en ligne » (repub-reconnu, ext. 5.667)** : marque lue ⇒ app (île) et robot le disent une fois ; ancienne PROUVÉE en ligne (lecture complète < 24 h) ⇒ « Voir l'ancienne », jamais supprimée seule ; sur l'annonce et la fiche : « N° · relié par … » (`src/reconnu/pourquoi.js`) · `src/reconnu/ancienne.js`, `audit-repub-reconnu` · geste : installer 5.667.0.
+- **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
+
+(Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
+- **12 déc. · iPhone sans saut (iphone-12dec)** : squelettes avec la place du robot (`ECRANS_ROBOT` dans `src/robot/ici.jsx`), le titre ne bouge plus à l'entrée, barre d'état = fond peint de la page (`src/barreEtat.js`) ; banc `iphone-natif` en CI (Chromium + WebKit). `2026-12-12-iphone.md`. Geste : aucun.
+  - (16 déc., fusion tardive par le tri des PR) **La place du robot dans les squelettes n'est PAS venue** : depuis le 12 déc. (notifs-iphone) le robot ne dessine plus de ligne et `PlaceRobot` ne réserve rien ; `src/Squelette.jsx` et `src/robot/ici.jsx` sont ceux de main (les formes remesurées le 12 déc. visaient des écrans refaits depuis). Venus : barre d'état = fond peint (`src/barreEtat.js`), titre fixe à l'entrée (`src/natif/mouvement.js`), banc `iphone-natif` (part 3).
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/traits-union-tnum-16dec)
+
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec, fusion de main)
+
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+### Lignes de CLAUDE.md §9 déplacées le 13 déc. (rattrapage crons-supabase-doc-12dec)
+
+- **12 déc. · Crons dans la base (crons-supabase-12dec)** : 11 cadences en pg_cron (migration **061 appliquée**, clé tirée par la base dans le Vault, empreinte `CRON_SECRET_PG_SHA256` sur Vercel) ; 12 passages, 12 × 200 ; workflows = garde 1×/j. `2026-12-12-crons-supabase.md`. Geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/amazing-lovelace-xd7obl)
+
+(Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
+- **16 déc. · Messages : raison sur la carte d'offre, « Toutes · Non lues » partout (messages-restes, repris de #2031)** · `historique-favoris-messages.md` · geste : aucun.
 ### Lignes de CLAUDE.md §9 déplacées le 13 déc. (rattrapage veille-reprise-11dec)
 
 - **11 déc. · La veille reprend à sa dernière lecture** : un bordereau (ou toute ligne) écrit pendant que l'app était cachée > 10 min n'était plus signalé au retour ; `borneSonde` (src/tempsReel.js), 24 h au plus. `2026-12-11-veille-reprise.md`. Geste : aucun.
 
 ### Extension servie — déplacé de CLAUDE.md §9 le 17 déc. (tel quel)
 14 déc. : 5.649 = 5.648 + 5.646 + point des achats appris ; 5.648 = 5.647 + Orion lit toutes les annonces ; 5.646 = 5.645 + panneau sobre ; 5.645 = 5.643 + point des achats appris ; 5.647 = 5.643 + automatismes réparés (favoris, republication, offres, baisses, cadence, coupures, captures) ; 13 déc. : 5.643 = 5.642 + boîte Leboncoin, catégories par chemin ; 12 déc. : 5.642 = 5.635 + Leboncoin republié sans Vinted, « J'aime » Vestiaire dans la fenêtre de Vinted (refus 400 repris), brouillon qui attend sa mise en ligne sous l'écran (5.627 et 5.640 jamais servies) ; 5.635 = 5.634 + abonnement fini ⇒ plus d’action (5.628 jamais servie) ; 5.634 = 5.633 + écritures identiques sautées (données propres) ; 5.633 = 5.631 + panneau simple (`panneausimple`) ; 5.631 = 5.625 + moteur robuste (5.626 jamais servie) ; 5.625 = 5.624 + gris faible du panneau en clair = celui de l’app (#6E6E76, mode-clair) ; 5.624 = 5.622 + état des dates de versement (`datesetat`) ; 5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610) 
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (dorment-retours-partage, CLAUDE.md > 60 Ko)
+
+- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/iphone-12dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/mise-en-ligne-17dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/messages-restes-16dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec)
+
+- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/partager-mois-17dec)
+
+- **16 déc. · Connexion : mot de passe 10 signes, déconnexion fermée chez Supabase, lien muet** · `2026-12-16-securite-connexion.md` · geste : réglages Supabase §4.
+- **16 déc. · Republier à la main : photos dans Photos (iPhone)** : partage SANS titre (sinon pas d’« Enregistrer N images »), lots ½ si refus, « sans la photo 3 », suivi en 4 pas · `historique-vinted-extension.md` (fin) · banc WebKit `republier-main-galerie` · geste : aucun.
