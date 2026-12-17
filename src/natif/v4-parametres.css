@@ -156,5 +156,6 @@
 /* (15 déc., zéro défaut) « Offres acceptées seules » : ses groupes sont DANS la carte de la page — sans la marge de page en plus,
    « Tous tes comptes Vinted » se lit en entier (avant : 32 px perdus, « Tous tes comptes Vi… »). */
 :root:root body .vrm-main .vrm-set [data-sous-ecran] .vrm-oas .n-groupe { margin-left: 0 !important; margin-right: 0 !important; }
+:root:root body .vrm-main .vrm-set .vrm-set-groupes .n-groupe { margin-left: 0 !important; margin-right: 0 !important; }   /* (16 déc.) Étiquetage : la largeur des groupes d’Aide */
 
 }

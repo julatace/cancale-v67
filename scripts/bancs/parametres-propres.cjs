@@ -68,6 +68,27 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
       });
       await cap('etiquetage');
       J.dit(vue, 'Q un seul « Qui numérote ? » : Étiquetage montre la valeur de Numéros, sans second choix', q.choix === 0 && q.lien != null && q.lien === quiNumeros, JSON.stringify({ ...q, quiNumeros }));
+      // (16 déc.) Étiquetage = des groupes posés sur la page (comme Aide) : aucune carte autour d'un groupe.
+      const imbr = await pg.evaluate(() => {
+        const e = [...document.querySelectorAll('.etq')].find((x) => x.getClientRects().length); if (!e) return { trouve: false };
+        const cartes = [];
+        for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+          const cs = getComputedStyle(a); const fond = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent';
+          if (fond && parseFloat(cs.borderTopLeftRadius) > 0) cartes.push((a.className && String(a.className).slice(0, 40)) || a.tagName);
+          if (a.matches('.vrm-set-carte')) cartes.push('vrm-set-carte');
+        }
+        const retrait = [...e.querySelectorAll('.n-groupe')].filter((g) => g.getClientRects().length).map((g) => parseFloat(getComputedStyle(g).marginLeft) + parseFloat(getComputedStyle(g).marginRight));
+        return { trouve: true, cartes, retrait };
+      });
+      J.dit(vue, 'Q Étiquetage : aucun groupe dans une carte ni en retrait (posés sur la page, comme Aide)', imbr.trouve && imbr.cartes.length === 0 && imbr.retrait.length > 0 && imbr.retrait.every((r) => r === 0), JSON.stringify(imbr));
+      // L'étiquette : rien de coché tant que rien n'est choisi ; choisie ⇒ SA coche, une seule.
+      const coches = () => pg.evaluate(() => [...document.querySelectorAll('[data-etiquetage-choix^="support:"]')].filter((x) => x.getClientRects().length && x.querySelector('.n-rangee-coche')).map((x) => x.getAttribute('data-etiquetage-choix')));
+      const supportAvant = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-etiquetage-support]')].find((x) => x.getClientRects().length); return e ? e.getAttribute('data-etiquetage-support') : null; });
+      const c0 = await coches();
+      J.dit(vue, 'Q étiquette pas choisie ⇒ aucune coche', supportAvant !== 'aucun' || c0.length === 0, JSON.stringify({ supportAvant, c0 }));
+      await pg.locator('[data-etiquetage-choix="support:main"]').filter({ visible: true }).first().click().catch(() => {}); await pg.waitForTimeout(500);
+      const c1 = await coches();
+      J.dit(vue, 'Q « Écrite à la main » choisie ⇒ SA coche, une seule', c1.length === 1 && c1[0] === 'support:main', JSON.stringify(c1));
 
       // ── S · « Écrire au support » : la croix dans la feuille, plus d'« Annuler ».
       etape('S');

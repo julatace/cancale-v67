@@ -53,6 +53,7 @@ html body .vrm-set .vrm-set-champ:not([type="checkbox"]) { box-shadow: inset 0 0
 .vrm-set-retour { display:inline-flex; align-items:center; gap:2px; border:0; background:transparent; min-height:44px; padding:0 10px 0 4px; font-size:17px; font-weight:600; font-family:inherit; cursor:pointer; }
 .vrm-set-sous-h { font-size:28px; font-weight:700; letter-spacing:-.03em; line-height:1.2; margin:0 0 16px; }
 .vrm-set-panneau { margin:0 0 16px; }
+.vrm-set-groupes { margin:0 0 16px; }   /* (16 déc.) un panneau fait de groupes : posé sur la page, sans carte autour */
 .vrm-set-panneau > div, .vrm-set-panneau > details { border-radius:12px !important; }
 .vrm-set-carte { border-radius:12px; padding:16px; }
 .vrm-set-carte-tete { display:flex; align-items:center; gap:12px; margin:0 0 12px; }
