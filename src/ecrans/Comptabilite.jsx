@@ -103,6 +103,7 @@ import { useMemoParesseux, useLecteurParesseux, paresseux, compterCalcul, useMem
 import { useAttenteDepassee, useLectureBornee } from '../attenteBornee.js';   // (22 nov., chasse P2-5)
 import { lazySur } from '../chargementSur.js';
 import { createPortal } from 'react-dom';
+import { montantAExpedier, eurVinted, eurEbay, eurLeboncoin, eurVestiaire, lireMontantPublie } from '../ventes/montantAExpedier.js';   // (17 déc.) le chiffre d'affaires à expédier
 import { montant, fmtE as fmtEMontant, fmtE0 as fmtE0Montant, prixTxt as prixTxtMontant } from '../format.js';
 import { ChampRecherche } from '../composants/ChampRecherche.jsx';
 import { PhotoVide } from '../composants/PhotoVide.jsx';
@@ -18211,18 +18212,35 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           return { nom: String(o.title || '').slice(0, 60), num: tamponVente(o), jour: t.jour || '', heure: t.heure || '', estimee: t.limite === 'estimee', retard: !!t.retard }; });
       } catch (_) { v.liste = null; }
       v.sigListe = Array.isArray(v.liste) ? v.liste.map((x) => `${x.num}|${x.jour}|${x.heure}|${x.nom}`).join(';') : '';
+      // (17 déc., places-fixes — Julien : « le montant du chiffre d'affaires que j'ai à expédier ») LE MONTANT de ces MÊMES ventes
+      // (aucune règle de plus : la liste ci-dessus, `aExpedier` et ses sœurs par site), le montant de chaque rangée, comptes
+      // sélectionnés seulement (`horsTotauxOf` : compte écarté, personnel) ; un montant inconnu est COMPTÉ comme inconnu, jamais 0
+      // (src/ventes/montantAExpedier.js). Un site pas lu ⇒ pas de montant (la somme ne se dit pas complète sans lui).
+      try {
+        if (!eb || !lb || !vc) v.montant = null;
+        else {
+          const lbcTx = new Map(((lbcVentes && lbcVentes.ventes) || []).map((o) => [String(o && o.txId != null ? o.txId : ''), o]));
+          const m = montantAExpedier([
+            ...toShip.map((t) => ({ eur: eurVinted(t.o), horsTotaux: !!(t.o && horsTotauxOf(t.o)) })),
+            ...eb.map((x) => ({ eur: eurEbay(x && x.ordre) })),
+            ...lb.map((x) => ({ eur: eurLeboncoin(lbcTx.get(String(x && x.txId)) || null) })),
+            ...vc.map((x) => ({ eur: eurVestiaire((() => { try { return montantRecuVc(x); } catch (_) { return null; } })()) })),
+          ]);
+          v.montant = m ? { centimes: m.centimes, connus: m.connus, inconnus: m.inconnus } : null;
+        }
+      } catch (_) { v.montant = null; }
       // (22 nov., à distance) Combien par compte Vinted (par IDENTITÉ : le compte de la vente) — « Mes comptes » le montre.
       try { const pc = {}; for (const t of toShip) { const u = String(((t.o || {})._acc || {}).vinted_user_id || ''); if (/^\d{1,20}$/.test(u)) pc[u] = (pc[u] || 0) + 1; } v.parCompte = pc; } catch (_) { v.parCompte = null; }
       const avant = load('vrm_colis_aposter', null);
       // (6 nov., onglets A) Et une fois l'heure même sans changement : le badge et la carte ne croient
       // qu'une publication de moins de 12 h (`publicationColisFraiche`) — un nombre stable restait
       // daté de la veille alors que l'écran qui le compte était ouvert.
-      if (!avant || avant.total !== v.total || avant.enRetard !== v.enRetard || avant.ebay !== v.ebay || avant.leboncoin !== v.leboncoin || avant.vestiaire !== v.vestiaire || avant.nePasPoster !== v.nePasPoster || avant.aVerifier !== v.aVerifier || avant.sigListe !== v.sigListe || JSON.stringify(avant.parCompte || null) !== JSON.stringify(v.parCompte || null) || !(Date.now() - (Number(avant.at) || 0) < 3600000)) {
+      if (!avant || avant.total !== v.total || avant.enRetard !== v.enRetard || avant.ebay !== v.ebay || avant.leboncoin !== v.leboncoin || avant.vestiaire !== v.vestiaire || avant.nePasPoster !== v.nePasPoster || avant.aVerifier !== v.aVerifier || avant.sigListe !== v.sigListe || JSON.stringify(avant.montant || null) !== JSON.stringify(v.montant || null) || JSON.stringify(avant.parCompte || null) !== JSON.stringify(v.parCompte || null) || !(Date.now() - (Number(avant.at) || 0) < 3600000)) {
         save('vrm_colis_aposter', v);
         try { window.dispatchEvent(new CustomEvent('vrm:colis')); } catch (_) {}
       }
     } catch (_) {}
-  }, [toShip, sales.items, emailBords, colisEb, colisAutres, lotsTx, doutesEnvoi]);
+  }, [toShip, sales.items, emailBords, colisEb, colisAutres, lotsTx, doutesEnvoi, lbcVentes]);
   // ── MA JOURNÉE HORS LIGNE : LA PHOTO, APRÈS UNE LECTURE COMPLÈTE (21 oct.) ──
   // Ce que Ma journée montre — colis à expédier, colis à retirer avec leurs
   // codes et QR — rangé SUR L'APPAREIL, au nom de CE vendeur
@@ -23251,7 +23269,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const vcPrix = vcRecu != null ? montant(vcRecu) : '';
         const vcVendu = e.__autre === 'vc' && v.prixVente && typeof v.prixVente.valeur === 'number' && String(v.prixVente.devise || '').toUpperCase() === 'EUR' ? montant(v.prixVente.valeur) : '';
         const vcDetail = e.__autre === 'vc' ? { vendu: vcVendu, pourToi: vcPrix } : null;
-        return rangeeEnvoyer({ cle, site, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: e.__autre !== 'vc',
+        // (17 déc.) le montant de la rangée, en nombre, pour « À envoyer · N · 612 € » (la même lecture que `prix` ci-dessous).
+        const eurA = e.__autre === 'vc' ? eurVestiaire(montantRecuVc(v)) : e.__autre === 'eb' ? eurEbay(x.ordre) : e.__autre === 'lbc' ? eurLeboncoin(o) : null;
+        return rangeeEnvoyer({ cle, site, eur: eurA, preuve: preuveA ? { site, tx: preuveA } : null, autreSite: e.__autre !== 'vc',
           ...(e.__autre === 'vc' ? { pdf: !!vcBord, imprime: vcImprime, prix: vcPrix, detail: vcDetail, vendueLe: v.date || null,
             // (11 déc., vestiaire-egalite — Julien : « la pp de l'acheteur n'apparaît pas ») L'acheteur PAR SON IDENTIFIANT (frise ⇒
             // `acheteurId`, `vc_personnes`) : son pseudo et sa photo ; inconnu ⇒ rien (« — »), jamais deviné.
@@ -23309,7 +23329,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let quand = ''; try { quand = dv && Number.isFinite(dv.getTime()) ? dv.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) + ' · ' + dv.toLocaleTimeString(localeCourante(), { hour: 'numeric', minute: '2-digit' }) : ''; } catch (_) { quand = ''; }
       // (5 déc.) l'identité du compte (filtre Comptes) : `vinted:{uid}` — celui de la vente, sinon le compte NOMMÉ par le bordereau s'il est un des siens.
       const accCle = acc && acc.vinted_user_id != null ? acc : (b && b.account ? (accounts || []).find((a) => a && a.vinted_user_id != null && (accNameOf(a) === b.account || a.login === b.account)) : null);
-      return rangeeEnvoyer({ cle, site: 'vinted', tx: e.txn || '', preuve: o && o.transaction_id != null ? { site: 'vinted', tx: String(o.transaction_id) } : null, compte: acc ? accNameOf(acc) : ((b && b.account) || ''), compteCle: accCle ? 'vinted:' + String(accCle.vinted_user_id) : '', acheteur: pseudoAcheteur(o),
+      return rangeeEnvoyer({ cle, site: 'vinted', eur: o ? eurVinted(o) : null, horsTotaux: !!(o && horsTotauxOf(o)), tx: e.txn || '', preuve: o && o.transaction_id != null ? { site: 'vinted', tx: String(o.transaction_id) } : null, compte: acc ? accNameOf(acc) : ((b && b.account) || ''), compteCle: accCle ? 'vinted:' + String(accCle.vinted_user_id) : '', acheteur: pseudoAcheteur(o),
         num, numPasSu: !num && identitesPasLues(), numDouble: !!(num && conflitsNum.some((x) => cleNum(x.numero) === cleNum(num))), titre, photo,
         taille: o && (typeof o.size_title === 'string' ? o.size_title : (typeof o.size === 'string' ? o.size : '')),
         achat: o ? achatNatifDe(o) : null, marque: (o && (o.brand_title || o.brand)) || extractBrand(String(titre || '')) || '',
@@ -31680,6 +31700,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (12 nov., finitions) Un site choisi (Ventes · eBay…) : le nombre de CE site, de la même publication
           // (`vrm_colis_aposter.<site>`) — « À envoyer · 30 » (les colis Vinted) s'affichait sur eBay. Pas lu ⇒ rien.
           const nEnv = !pubEnv ? null : siteColis === 'toutes' ? (Number.isFinite(pubEnv.total) ? pubEnv.total : null) : (Number.isFinite(pubEnv[siteColis]) ? pubEnv[siteColis] : null);
+          // (17 déc.) Le montant de CES colis (même publication, même liste) ; un seul site choisi ⇒ l'écran somme ses rangées.
+          const montantEnv = pubEnv && siteColis === 'toutes' ? lireMontantPublie(pubEnv.montant) : null;
           const envPartiel = siteColis === 'toutes' && !!pubEnv && (pubEnv.ebay === null || pubEnv.leboncoin === null || pubEnv.vestiaire === null);
           const nRet = pubRet && Number.isFinite(pubRet.total) ? pubRet.total : null;
           // (19 nov., capture iPhone de Julien : Achats · Leboncoin disait « À retirer · 15 · 2 d'ici demain · 15 avec code
@@ -31999,7 +32021,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   const choixNR = cochesEffectives(Lret, cochesRetours), nNR = selectionImprimable(Lret, choixNR).length, defNR = memeQueDefaut(Lret, cochesRetours == null ? null : choixNR);
                   const rangsNV = rangsEnvoyerNatif(Ltous, choixNV);
                   ventesNatifRef.current = {
-                    m: { onglet: toutesSeules ? ongletListe : onglet, vendeur: AUTH.user?.id || '', nEnv: nTete, auMoins: !!(envPartiel && nTete != null), nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
+                    m: { onglet: toutesSeules ? ongletListe : onglet, vendeur: AUTH.user?.id || '', nEnv: nTete, montantEnv: achatsSec ? null : montantEnv, auMoins: !!(envPartiel && nTete != null), nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
                       envoyer: { lu: !voitSite('vinted') || (Array.isArray(sales.items) && !sales.loading), erreur: !!(voitSite('vinted') && sales.error && !(sales.items || []).length),
                         rangs: rangsNV, ecart: ecartNomme(rangsNV, nCochesV), plein: pleinImprimer({ nC: nCochesV, nR: nNR, occupe: !!batchBusy || !!imprBusy, total: resLot.total + Lret.length, pret: nImpr > 0 && !!sigDefaut && !!pretPour(sigDefaut) }),
                         retours: Lret.map((l) => ({ cle: l.cle, tx: l.tx, num: l.num || '', titre: l.titre || '', vendeur: l.vendeur || '', on: choixNR.has(l.cle) })),

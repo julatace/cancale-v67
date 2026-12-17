@@ -43,6 +43,8 @@ import { demanderRepliArgent } from '../../argentRepli.js';   // (13 déc., n° 
 const NoteVentesPasRelues = lazySur(() => import('../../ventes/NoteVentesPasRelues.jsx'));
 const AujourdhuiV4Plus = lazySur(() => import('./AujourdhuiV4Plus.jsx'), { raison: 'fond' });   // (9 déc.) Ce mois, bénéfice, par site, la liste   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 const AchatsJournee = lazySur(() => import('./AchatsJournee.jsx'), { raison: 'fond' });   // (15 déc. soir) la section « Achats » (coefficient, coût moyen, marques)
+import { lireMontantPublie, texteMontant } from '../../ventes/montantAExpedier.js';   // (17 déc.) le chiffre d'affaires à expédier
+import { publicationColisFraiche } from '../../design/carteChiffres.js';
 import { PlaceAchats } from './AchatsJourneePlace.jsx';   // sa place, tenue avant l'arrivée (rien ne saute)
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
@@ -403,12 +405,44 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
 // taille, RIEN d'autre — puis les groupes arrivent d'un coup, à leur place (17 nov., Julien : « quand ça charge tout bouge
 // bizarrement » : aucun bloc qui apparaît puis s'en va, aucun ordre qui change).
 
+// (17 déc., places-fixes — Julien : « quand j'ai des colis à expédier, le montant du chiffre d'affaires que j'ai à expédier ») LA
+// PUBLICATION « à envoyer » (`vrm_colis_aposter`, publiée par l'écran qui a toutes les sources, §11) : son nombre et son MONTANT
+// (src/ventes/montantAExpedier.js). Rien n'est recalculé ici ; une publication de plus de 12 h ne se croit pas (`publicationColisFraiche`).
+const CLE_PUB_ENVOYER = 'vrm_colis_aposter';
+const lirePubEnvoyer = () => { try { const v = JSON.parse(localStorage.getItem(CLE_PUB_ENVOYER) || 'null'); return v && typeof v === 'object' && publicationColisFraiche(v) ? v : null; } catch (_) { return null; } };
+function usePubEnvoyer() {
+  const [v, setV] = React.useState(lirePubEnvoyer);
+  React.useEffect(() => {
+    const f = () => setV(lirePubEnvoyer());
+    window.addEventListener('vrm:colis', f); window.addEventListener('storage', f);
+    return () => { window.removeEventListener('vrm:colis', f); window.removeEventListener('storage', f); };
+  }, []);
+  return v;
+}
+// La ligne « Montant des articles à envoyer · 612 € » sous la courbe, dans la place du geste (28 px, toujours là : rien ne bouge
+// quand elle arrive). Le NOMBRE n'y est pas : la section « À envoyer » plus bas le dit déjà (un nombre ne s'écrit qu'une fois par écran).
+// Rien à envoyer, ou pas su ⇒ la place reste vide (le bouton dit déjà « Aucun bordereau à imprimer »). Un montant inconnu est nommé.
+export function LigneAEnvoyer({ pub }) {
+  const nT = pub && Number.isFinite(pub.total) ? pub.total : null;
+  const m = pub ? lireMontantPublie(pub.montant) : null;
+  const dit = nT != null && nT > 0 && m != null;
+  return (
+    <div className="n-v4-espace-geste n-v4-a-envoyer" data-v4-a-envoyer={dit ? String(nT) : ''} data-v4-montant={dit && m.centimes != null ? String(m.centimes) : ''} data-v4-montant-inconnus={dit ? String(m.inconnus) : ''}
+      aria-hidden={dit ? undefined : 'true'}>
+      {dit ? <p className="n-v4-a-envoyer-l">
+        <span>{tr('vq.montantEnvoyer')}</span><span aria-hidden="true">{' · '}</span><b className="n-v4-a-envoyer-m">{texteMontant(m)}</b>
+        {m.inconnus > 0 ? <><span aria-hidden="true">{' · '}</span><span className="n-v4-a-envoyer-i">{tr('vq.montantsInconnus', { n: m.inconnus })}</span></> : null}
+      </p> : null}
+    </div>
+  );
+}
 export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
   stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, premiersPas = null, retrait = null, bas = null, suggestion = null, teteDroite = null, onRelier = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null, pretsSu = undefined, allerBordereaux = null, envoisQr = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
   const ordinateur = useOrdinateur();
-  const aucunCpt = useAucunCompte();   // (10 déc., bugs iPhone) true = aucun compte relié sur aucun site (PROUVÉ), sinon rien ne change
+  const aucunCpt = useAucunCompte();
+  const pubEnvoyer = usePubEnvoyer();   // (17 déc.) « À envoyer · 18 · 612 € »   // (10 déc., bugs iPhone) true = aucun compte relié sur aucun site (PROUVÉ), sinon rien ne change
   // (11 déc., décision de Julien : « iPad (760–1023) = écrans du téléphone dans la coque ordinateur, UN seuil cohérent ») La coque
   // de l'ordinateur ne pose pas le grand titre du téléphone : sous 1 024 px, dans cette coque, l'écran du téléphone porte la MÊME
   // tête qu'à l'ordinateur (titre + île, la cloche dedans) — plus d'Aujourd'hui sans titre ni cloche sur iPad.
@@ -910,7 +944,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             sous={nbV != null ? tr('v4.ventes', { n: nbV }) : ''} ecart={ecart}
             attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': 'semaine', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '' }}/>
           <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>
-          <div className="n-v4-espace-geste" aria-hidden="true"/>
+          <LigneAEnvoyer pub={pubEnvoyer}/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
             attrs={{ 'data-v2-geste-jour': 'qr', 'data-v2-qr': String(envoisQr.length), 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': '1', 'aria-label': tr('envoiQr.montrer') + ' · ' + tr('envoiQr.rien', { n: envoisQr.length }) }}>
             {tr('envoiQr.montrer')}

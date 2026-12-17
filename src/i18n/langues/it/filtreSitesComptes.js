@@ -20,6 +20,8 @@ export default {
   "vq.auMoinsN": "almeno {n}",
   "vq.manque": "Non ancora letto: {sites}.",
   "vq.aEnvoyer": "Da spedire · {n}",
+  "vq.montantsInconnus": {"one": "{n} importo sconosciuto", "other": "{n} importi sconosciuti"},
+  "vq.montantEnvoyer": "Importo degli articoli da spedire",
   "vq.cours": "In corso",
   "vq.terminees": "Concluse",
   "vq.annulees": "Annullate",

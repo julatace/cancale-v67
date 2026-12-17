@@ -668,3 +668,8 @@
 /* (13 déc.) À retirer : le logo du transporteur devant « Mondial Relay · 17 déc. » (AchatsV3.jsx `RangeeCode`). */
 .av3-sous-logo { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .av3-sous-logo > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (17 déc., places-fixes) « À envoyer · 18 · 612 € » DANS la place du geste (28 px, toujours posée) : une ligne de méta, posée sur le
+   bas de sa place (8 px au-dessus du bouton blanc), insécable, coupée d'un « … » plutôt que de passer à la ligne. Rien ne bouge. */
+:root:root body .n-v4-a-envoyer { display: flex !important; align-items: flex-end !important; height: 28px !important; min-width: 0; overflow: hidden; }
+:root:root body .n-v4-a-envoyer-l { margin: 0 0 8px; min-width: 0; font-size: 13px; line-height: 16px; font-weight: 500; color: var(--n-v3-gris, var(--n-encre-2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+:root:root body .n-v4-a-envoyer-m { font-weight: 600; color: var(--n-v3-encre, var(--n-encre)); }

@@ -20,6 +20,8 @@ export default {
   "vq.auMoinsN": "at least {n}",
   "vq.manque": "Not read yet: {sites}.",
   "vq.aEnvoyer": "To send · {n}",
+  "vq.montantsInconnus": {"one": "{n} amount unknown", "other": "{n} amounts unknown"},
+  "vq.montantEnvoyer": "Value of items to send",
   "vq.cours": "In progress",
   "vq.terminees": "Completed",
   "vq.annulees": "Cancelled",
