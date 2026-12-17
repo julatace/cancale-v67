@@ -17,7 +17,7 @@ export default {
   "mparf.statut.verifie": "checked at {h}",
   "mparf.statut.revoir": "Check again",
   "mparf.panneau.repondre": "Reply in the extension",
-  "mparf.panneau.offre": "Answer the offer in the extension",
+  "mparf.panneau.offre": "Open the extension",
   "mparf.panneau.ouvert": "The conversation opens in the extension panel on vinted.fr: do it there.",
   "mparf.contre.autre": "Other price…",
   "mparf.contre.champ": "Your price",

@@ -48,6 +48,7 @@ import LivrePoliceCarte from '../LivrePoliceCarte.jsx';   // (10 nov., lot R) le
 import { lireFactures, lireContenuFacture } from '../factureAchat.js';   // (10 nov., lot AN) les factures d'achat jointes, mentionnées dans l'export
 import { TYPES_PERIODE, periodesExport, libellePeriode, donneesExportComptable, resumeExport, couvertureExport, csvExportComptable, pdfExportComptable, nomFichierExport, csvImportComptable, nomFichierImport, lignesImport } from '../exportComptable.js';
 import { rythmeChoisi, periodesUrssaf as periodesExportUrssaf, periodeUrssafParDefaut, donneesExportUrssaf, lignesARecopier, csvExportUrssaf, pdfExportUrssaf, nomFichierUrssaf } from '../exportUrssaf.js';   // (27 nov.) « Pour l'URSSAF »
+import { ResumeRecusFactures } from '../mentor/RecuAchat.jsx';   // (15 déc., mentor) « N achats sans reçu cette année · Recevoir mes reçus »
 import { justificatifsDuMois, pdfJustificatifsMois, nomFichierJustificatifs } from '../justificatifsAchat.js';   // (29 nov., lot achats-plus) le PDF des justificatifs d'achat du mois
 import { periodeBouclee, lireJustificatifs, zipExportComptable, partagerOuTelecharger } from '../exportComptableZip.js';   // (11 nov.) le zip « Pour mon comptable »
 import { lectureSeuleActive, EXPORT_FERME } from '../abonnement/etatAbonnement.js';   // (11 déc.) l'export comptable fermé sans abonnement
@@ -1191,6 +1192,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
           autres: [{ cle: 'recues', icone: 'doc', titre: tr('v4a.fac.recues'), valeur: (counters.attente || 0) + (counters.comptabilisees || 0) || null, onClick: () => setRecuesV4(true) },
             { cle: 'electronique', icone: 'doc', titre: tr('v4a.fac.electronique'), onClick: () => { try { window.dispatchEvent(new Event('vrm:fac-v4-electronique')); } catch (_) {} } }] }}/>
       </React.Suspense>
+      <ResumeRecusFactures lireAchats={lireAchatsResumeRecus}/>{/* (15 déc., mentor) en fin de page : rien dessous ne bouge quand il arrive ou part */}
       <NFeuille ouverte={recuesV4} onFermer={() => setRecuesV4(false)} titre={tr('v4a.fac.recues')} detente="pleine" attrs={{ 'data-fac-v4-recues-feuille': '' }}>{corpsFac}</NFeuille>
       <NFeuille ouverte={ficheV4} onFermer={() => setFicheV4(false)} titre={tr('compta.maFacture')} detente="pleine" attrs={{ 'data-fac-v4-fiche-feuille': '' }}><FicheFacturation deps={DEPS_FACTURE}/></NFeuille>
       {showForm&&<InvoiceForm onClose={()=>setShowForm(false)} onSave={addInvoice} nextNumber={nextInvoiceNumber} catalog={catalog}/>}
@@ -1211,6 +1213,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
       </header>
       {/* (2 déc., lot argent-v2) Aucune facture du tout : ni recherche ni onglets (rien à chercher, « 0 · 0 ») ; « ⋯ » reste. */}
       {corpsFac}
+      <ResumeRecusFactures lireAchats={lireAchatsResumeRecus}/>
       {showForm&&<InvoiceForm onClose={()=>setShowForm(false)} onSave={addInvoice} nextNumber={nextInvoiceNumber} catalog={catalog}/>}
       {showSettings&&<InvoiceSettings settings={invoiceSettings} setSettings={(s)=>{setInvoiceSettings(s);save('vinted_invoice_settings',s);}} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} onClose={()=>setShowSettings(false)}/>}
     </div>
@@ -1295,6 +1298,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
       {search.trim()&&<div style={{fontSize:11,color:C.muted,marginTop:6}}>{tr('compta.rechercheActiveDans')}</div>}
       
       {tableauFactures}
+      <ResumeRecusFactures lireAchats={lireAchatsResumeRecus}/>{/* (15 déc., mentor) Argent → Factures : en fin de page */}
 
       {/* Modale création facture */}
       {showForm&&<InvoiceForm onClose={()=>setShowForm(false)} onSave={addInvoice} nextNumber={nextInvoiceNumber} catalog={catalog}/>}
@@ -2298,6 +2302,8 @@ function ExportComptableCarte(props) {
 // (29 nov., lot achats-plus) LES JUSTIFICATIFS D'ACHAT DU MOIS, EN UN PDF (src/justificatifsAchat.js) : un reçu par achat Vinted
 // du mois, relié par SON n° de transaction ; la couverture dite (« N reçus sur M achats »), chaque manque nommé. Lecture seule ;
 // sans abonnement, l'aperçu arrête tout clic (src/abonnement/apercu.js). Comptes écartés et reçus « déliés » par lui : dehors.
+// (15 déc., mentor) Les achats de Factures pour le résumé du conseiller : ceux des comptes gardés (un compte masqué n'entre nulle part).
+const lireAchatsResumeRecus = () => lireAchatsRegistre().then((a) => { if (!Array.isArray(a)) return a; const h = new Set((load('vinted_accounts_hidden', []) || []).map(String)); return a.filter((o) => !compteEcarteChoix(o && o._uid, h, {})); });
 function JustificatifsMois({ achats, recus, periode, panelOff }) {
   const j = React.useMemo(() => {
     if (!Array.isArray(achats) || !Array.isArray(recus)) return achats === undefined || recus === undefined ? undefined : null;
