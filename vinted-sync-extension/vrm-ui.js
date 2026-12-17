@@ -1620,9 +1620,19 @@
     rp10_bouton: { fr: 'Recharger', en: 'Reload', es: 'Recargar', it: 'Ricarica', de: 'Neu laden' },
     ro_titre: { fr: 'Le robot parle', en: 'The robot speaks', es: 'El robot habla', it: 'Il robot parla', de: 'Der Roboter spricht' },
     ro_tout: { fr: 'Tout', en: 'Everything', es: 'Todo', it: 'Tutto', de: 'Alles' },
-    ro_essentiel: { fr: 'Ventes, achats, messages', en: 'Sales, purchases, messages', es: 'Ventas, compras, mensajes', it: 'Vendite, acquisti, messaggi', de: 'Verkäufe, Käufe, Nachrichten' },
-    ro_ventes: { fr: 'Seulement les ventes', en: 'Sales only', es: 'Solo ventas', it: 'Solo vendite', de: 'Nur Verkäufe' },
+    ro_essentiel: { fr: 'Essentiel', en: 'Key', es: 'Esencial', it: 'Essenziale', de: 'Wichtiges' },
+    ro_ventes: { fr: 'Ventes', en: 'Sales', es: 'Ventas', it: 'Vendite', de: 'Verkäufe' },
+    r_logo_petit: { fr: 'Logo réduit', en: 'Small logo', es: 'Logo reducido', it: 'Logo ridotto', de: 'Kleines Logo' },
+    r_capte_dire: { fr: 'Dire ce que VRM capte', en: 'Say what VRM captures', es: 'Decir lo que VRM capta', it: 'Dire cosa capta VRM', de: 'Sagen, was VRM erfasst' },
+    r_capte_dire_n: { fr: 'Une bulle à chaque lecture.', en: 'A bubble after each read.', es: 'Una burbuja tras cada lectura.', it: 'Una bolla a ogni lettura.', de: 'Eine Blase nach jedem Lesen.' },
+    r_mois_afficher: { fr: 'Afficher le résumé du mois', en: 'Show the month summary', es: 'Mostrar el resumen del mes', it: 'Mostra il riepilogo del mese', de: 'Monatsübersicht anzeigen' },
+    par6_retour: { fr: 'Retour aux paramètres', en: 'Back to settings', es: 'Volver a ajustes', it: 'Torna alle impostazioni', de: 'Zurück zu den Einstellungen' },
     ro_non: { fr: 'Non', en: 'No', es: 'No', it: 'No', de: 'Nein' },
+    // 17 déc. (robot-accompagne — Julien : « pouvoir tout contrôler soi-même », « de beaux interrupteurs ») : ce que le robot dit.
+    ro_suite: { fr: 'Me dire quoi faire ensuite', en: 'Tell me what to do next', es: 'Decirme qué hacer después', it: 'Dirmi cosa fare dopo', de: 'Mir sagen, was als Nächstes kommt' },
+    ro_suite_n: { fr: 'Après une pause, un arrêt, une limite.', en: 'After a pause, a stop, a limit.', es: 'Tras una pausa, un paro, un límite.', it: 'Dopo una pausa, uno stop, un limite.', de: 'Nach Pause, Stopp oder Limit.' },
+    ro_actions: { fr: 'Me dire chaque action', en: 'Tell me every action', es: 'Decirme cada acción', it: 'Dirmi ogni azione', de: 'Mir jede Aktion sagen' },
+    ro_actions_n: { fr: 'Republiée, message envoyé, refusée.', en: 'Relisted, message sent, refused.', es: 'Republicado, mensaje enviado, rechazado.', it: 'Ripubblicato, messaggio inviato, rifiutato.', de: 'Neu eingestellt, gesendet, abgelehnt.' },
     ro_note: { fr: 'En bas à gauche des pages.', en: 'Bottom left of the pages.', es: 'Abajo a la izquierda.', it: 'In basso a sinistra.', de: 'Unten links auf den Seiten.' },
     r_arrivee: { fr: 'Ce qui s’affiche', en: 'What is shown', es: 'Lo que se muestra', it: 'Cosa viene mostrato', de: 'Was angezeigt wird' },
     r_vrm: { fr: 'Réglé dans VRM', en: 'Set in VRM', es: 'Se ajusta en VRM', it: 'Si regola in VRM', de: 'In VRM eingestellt' },
@@ -3084,13 +3094,13 @@
   const APP_CLAIR = { 'n-fond': '#F2F2F4', 'n-carte': '#FFFFFF', 'n-carte-2': '#EDEDF0', 'n-bord': '#E4E4E8', 'n-trait': '#E6E6EA',
     'n-encre': '#16181D', 'n-texte': '#16181D', 'n-encre-2': '#6B6B73', 'n-encre-3': '#6E6E76', 'n-appui': '#EDEDF0',
     'n-ambre': '#16181D', 'n-ambre-fond': '#EDEDF0', 'n-ambre-bord': '#E6E6EA', 'n-gris': '#3A3A42', 'n-gris-fond': '#EDEDF0', 'n-gris-bord': '#E6E6EA',
-    'n-inverse': '#16181D', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
+    'n-inverse': '#16181D', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21', 'n-sw-piste': '#CDCDD0', 'n-sw-piste-on': '#16181D', 'n-sw-pouce': '#FFFFFF', 'n-sw-pouce-on': '#FFFFFF',
     'n-accent': '#16181D', 'n-plein': '#16181D', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(22 24 29 / .06)', 'n-neutre': '#EDEDF0', 'n-filet': '#E6E6EA',
     'n-vert': '#16181D', 'n-vert-fond': '#EDEDF0', 'n-vert-bord': '#E6E6EA', 'n-teal': '#3A3A42', 'n-teal-fond': '#EDEDF0', 'n-teal-bord': '#E6E6EA', 'n-perle-1': '#16181D', 'n-perle-2': '#16181D', 'n-sur-perle': '#FFFFFF', 'n-laterale': '#F2F2F4' };
   const APP_SOMBRE = { 'n-fond': '#0B0B0D', 'n-carte': '#17171A', 'n-carte-2': '#202024', 'n-bord': '#26262B', 'n-trait': '#26262B',
     'n-encre': '#F5F5F7', 'n-texte': '#F5F5F7', 'n-encre-2': '#8E8E95', 'n-encre-3': '#5C5C63', 'n-appui': '#202024',
     'n-ambre': '#F5F5F7', 'n-ambre-fond': '#202024', 'n-ambre-bord': '#26262B', 'n-gris': '#C9C9CF', 'n-gris-fond': '#202024', 'n-gris-bord': '#26262B',
-    'n-inverse': '#F5F5F7', 'n-sur-inverse': '#000000', 'n-doublon': '#FF7A6E',
+    'n-inverse': '#F5F5F7', 'n-sur-inverse': '#000000', 'n-doublon': '#FF7A6E', 'n-sw-piste': '#404044', 'n-sw-piste-on': '#F5F5F7', 'n-sw-pouce': '#F5F5F7', 'n-sw-pouce-on': '#0B0B0D',
     'n-accent': '#F5F5F7', 'n-plein': '#F5F5F7', 'n-sur-plein': '#000000', 'n-teinte': 'rgb(245 245 247 / .08)', 'n-neutre': '#202024', 'n-filet': '#26262B',
     'n-vert': '#F5F5F7', 'n-vert-fond': '#202024', 'n-vert-bord': '#26262B', 'n-teal': '#C9C9CF', 'n-teal-fond': '#202024', 'n-teal-bord': '#26262B', 'n-perle-1': '#F5F5F7', 'n-perle-2': '#F5F5F7', 'n-sur-perle': '#000000', 'n-laterale': '#0B0B0D' };
   // Les jetons de l'extension (`--vu-*`, et ceux de la petite carte) tirés des mêmes valeurs.
@@ -3136,6 +3146,10 @@
   .carte[data-grand].carte .vx6 .filtre5, .carte[data-grand].carte .vx6 details.cols5 > summary, .carte[data-grand].carte .vx6 .pu6, .carte[data-grand].carte .vx6 .fl-puce,
   .carte[data-grand].carte .principal[data-fav="encours"] [data-fav-arreter].vu-arret {
     background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; box-shadow: none !important; border-color: transparent !important; border-radius: 999px !important; }
+  /* 17 déc. (robot-accompagne) : la règle ci-dessus (0,7,0 !important) passait AVANT « la choisie à l'encre » (0,6,1) : sous
+     « .corps6 », chaque segment montrait ses cases au même gris, la choisie invisible. La case choisie d'un segment reprend l'encre. */
+  .carte[data-grand].carte .vx6 .corps6 :is(.seg6, .vu-seg) > button.vu-btn:is([aria-pressed="true"], [aria-selected="true"]):not(.vu-plein) {
+    background-color: var(--n-plein) !important; color: var(--n-sur-plein) !important; box-shadow: none !important; }
   .carte[data-grand].carte .vx6 .vu-btn.vu-lien, .carte[data-grand].carte .vx6 .vu-lien { background-color: transparent !important; }
   .carte[data-grand].carte .tete6 .vu-btn:not(.vu-plein), .carte[data-grand].carte .ext6 .vu-btn:not(.vu-plein) { box-shadow: none !important; border-radius: 999px !important; }
   .carte[data-grand].carte .vx6 .ext6 .vu-btn:not(.vu-plein):not(.vu-lien), .carte[data-grand].carte .vx6 .corps6 .ext6 .vu-btn:not(.vu-plein):not(.vu-lien) { background-color: transparent !important; }

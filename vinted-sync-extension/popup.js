@@ -412,7 +412,7 @@ function accueilFenetreHtml() {
   const h = A.html(accueilF, accueilFAvant || accueilF); accueilFAvant = accueilF; return h;
 }
 async function lireAccueilFenetre() {
-  const r = await demander('accueilEtat', null, 6000);
+  const r = await demander('accueilEtat', { langue: (globalThis.VRM_ACCUEIL && globalThis.VRM_ACCUEIL.langue && globalThis.VRM_ACCUEIL.langue()) || 'fr' }, 6000);
   // Le fond n'a pas répondu (code d'avant la 5.594, worker endormi) : le lien garde l'état de connexion CONNU, l'envoi « pas su ».
   const c = etatCourant || {};
   accueilF = r && r.ok ? r : { t: Date.now(), lien: c.etat ? { etat: c.etat, email: c.email || '', envoiPasSu: true } : null, sites: [], depuis: null, reste: null };
@@ -422,6 +422,8 @@ async function lireAccueilFenetre() {
   try { globalThis.VRM_ACCUEIL.apres(b); } catch (_) {}
   b.querySelectorAll('[data-ac-reessayer]').forEach((x) => x.addEventListener('click', async () => { x.disabled = true; await demander('renouvelerMaintenant', null, 12000); charger(); }));
   b.querySelectorAll('[data-ac-connecter]').forEach((x) => x.addEventListener('click', seConnecter));
+  // 17 déc. : « × » des premiers pas — rangés pour de bon, seulement par son toucher.
+  b.querySelectorAll('[data-ac-pp-fermer]').forEach((x) => x.addEventListener('click', async () => { x.disabled = true; await demander('premiersVus', null, 3000); lireAccueilFenetre(); }));
 }
 // (relu par l'écouteur UNIQUE du stockage, plus bas : une capture, un envoi, un compte de site ⇒ l'Accueil se relit)
 function relireAccueilBientot() { clearTimeout(accueilFMinut); accueilFMinut = setTimeout(() => { if (document.getElementById('accueilBox')) lireAccueilFenetre(); }, 400); }

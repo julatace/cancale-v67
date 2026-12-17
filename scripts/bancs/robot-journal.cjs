@@ -7,19 +7,21 @@
 //   R1  rien en cours : son toucher ⇒ la fiche « Maintenant · Rien en cours · tout va bien » ; « Pourquoi ? » ⇒ les chiffres
 //       (« Actions cette heure : 0/50 », « Dressing lu en entier : … », « File d'actions : vide », « Version … ») ;
 //   R2  Vinted répond 429 (`poserPauseVinted`) ⇒ il le DIT une fois (« Vinted : trop de requêtes · pause jusqu'à HH:MM »),
-//       la fiche dit « En pause jusqu'à HH:MM · trop de requêtes · rien à faire, ça reprend seul », l'heure est celle POSÉE ;
+//       la fiche dit « En pause jusqu'à HH:MM · trop de requêtes » (suite : « Rien à faire : ça reprend seul »), l'heure est celle POSÉE ;
 //       le même refus ne se redit pas ;
 //   R3  une action de la file refusée PENDANT la pause 429 (`dansFile`) ⇒ « Refusé : Republier · N° B12 · pause Vinted » (jamais
 //       « limite de l'heure » : le compteur est à 0/50, revue #2128), jamais dit à voix haute ; hors pause, le compteur
 //       VRAIMENT plein (`compterActionUn`, 50 places) ⇒ « limite de l'heure » ET « Actions cette heure : 50/50 » (R3b) ;
 //   R9  l'anneau de focus : « Pourquoi ? » touché au doigt/à la souris ⇒ aucun anneau (`:focus-visible` faux) ; au clavier
 //       (Entrée) ⇒ l'anneau (revue #2128) ;
-//   R4  « Tout arrêter » (`poserToutArrete`) ⇒ dit, et « Tout est arrêté : touche Reprendre » ;
+//   R4  « Tout arrêter » (`poserToutArrete`) ⇒ dit, et « Tout est arrêté (ton choix) » ;
 //   R5  PAS SU : la santé du compte illisible ⇒ « Ce que je fais : pas su » et « Actions cette heure : pas su » (jamais « tout
 //       va bien », jamais « 0/50 ») ; le journal illisible ⇒ « Journal : pas su » ;
 //   R6  « Seulement les ventes » ⇒ il se tait (la fiche reste) ;
 //   R7  une écriture ACCEPTÉE par VRM ⇒ « Envoyé à VRM · Ventes : 3 » ; une écriture refusée ⇒ rien noté ;
 //   R8  la langue de la page (anglais) ⇒ la fiche en anglais.
+//   R10 (17 déc., robot-accompagne) sous « Maintenant », « Ensuite » : la suite de la MÊME phrase (repos ⇒ « Rien à faire : je
+//       veille sur tes onglets », pause ⇒ « Rien à faire : ça reprend seul », arrêt ⇒ « Touche « Reprendre » … »).
 //  Images : --sortie=<dossier> (défaut scripts/bancs/captures/robot-journal) — 1512 clair, 390 Orion, 390 sombre.
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : le code d'avant (rouge).
 // ════════════════════════════════════════════════════════════════════════════
@@ -43,7 +45,7 @@ const LIRE = () => {
   const q = (s) => r.querySelector(s);
   const f = q('[data-rj]');
   return { parle: q('[data-coin]').hasAttribute('data-parle'), dit: (q('[data-dit]') || {}).textContent || '', humeur: q('[data-coin]').getAttribute('data-humeur') || '',
-    fiche: !!f && !f.hidden, maintenant: f && q('[data-rj-maintenant]') ? q('[data-rj-maintenant]').textContent : '', cle: f ? f.getAttribute('data-rj-cle') || '' : '',
+    fiche: !!f && !f.hidden, geste: f && q('[data-rj-geste] span:last-child') ? q('[data-rj-geste] span:last-child').textContent : '', gesteCle: f && q('[data-rj-geste]') ? q('[data-rj-geste]').getAttribute('data-rj-geste') : '', maintenant: f && q('[data-rj-maintenant]') ? q('[data-rj-maintenant]').textContent : '', cle: f ? f.getAttribute('data-rj-cle') || '' : '',
     details: Array.from(r.querySelectorAll('[data-rj-detail]')).map((x) => x.textContent), journal: Array.from(r.querySelectorAll('[data-rj-fait]')).map((x) => x.textContent),
     journalEtat: (q('[data-rj-journal]') || { getAttribute: () => '' }).getAttribute('data-rj-journal'), pourquoi: (q('[data-rj-pourquoi]') || {}).textContent || '' };
 };
@@ -100,6 +102,8 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
           await toucherRobot(t.pg);
           const e = await attendre(t.pg, (x) => x.fiche && !!x.maintenant, 8000);
           dit(!!e && e.maintenant === 'Rien en cours · tout va bien', `R1 ${V.nom} : son toucher ⇒ « Maintenant · Rien en cours · tout va bien »`, e && JSON.stringify(e));
+          // (17 déc., robot-accompagne) « Ensuite » : la suite de la même phrase.
+          dit(!!e && e.gesteCle === 'g_repos' && e.geste === 'Rien à faire : je veille sur tes onglets', `R10 ${V.nom} : « Ensuite · Rien à faire : je veille sur tes onglets »`, e && JSON.stringify([e.gesteCle, e.geste]));
           await t.pg.waitForTimeout(350); await photo(t.pg, `r1-${V.nom}-maintenant`);
           await toucher(t.pg, '[data-rj-pourquoi]');
           const e2 = await attendre(t.pg, (x) => x.details.length > 0, 4000);
@@ -132,8 +136,10 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
           dit(!vus3.some((x) => /Refusé/.test(x)), `R3 ${V.nom} : une action refusée n'est pas dite à voix haute`, JSON.stringify(vus3));
           await toucherRobot(t.pg);
           const f = await attendre(t.pg, (x) => x.fiche && !!x.maintenant, 8000);
-          const mt = `En pause jusqu’à ${hm(p.jusqua)} · trop de requêtes · rien à faire, ça reprend seul`;
+          const mt = `En pause jusqu’à ${hm(p.jusqua)} · trop de requêtes`;
           dit(!!f && f.maintenant === mt, `R2 ${V.nom} : la fiche ⇒ « ${mt} »`, f && f.maintenant);
+          dit(!!f && f.geste === 'Rien à faire : ça reprend seul', `R10 ${V.nom} : la pause ⇒ « Ensuite · Rien à faire : ça reprend seul »`, f && f.geste);
+          await t.pg.waitForTimeout(300); await photo(t.pg, `r10-${V.nom}-pause-ensuite`);
           await toucher(t.pg, '[data-rj-pourquoi]');
           const f2 = await attendre(t.pg, (x) => x.journal.length >= 2, 4000);
           const j = f2 ? f2.journal : [];
@@ -152,7 +158,7 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
           await attendre(t.pg, (x) => !x.parle, 9000);
           await toucherRobot(t.pg);
           const f4 = await attendre(t.pg, (x) => x.fiche && x.cle === 'm_arrete', 8000);
-          dit(!!f4 && f4.maintenant === 'Tout est arrêté : touche Reprendre', `R4 ${V.nom} : la fiche ⇒ « Tout est arrêté : touche Reprendre »`, f4 && f4.maintenant);
+          dit(!!f4 && f4.maintenant === 'Tout est arrêté (ton choix)' && f4.geste === 'Touche « Reprendre » dans le panneau VRM', `R4 ${V.nom} : la fiche ⇒ « Tout est arrêté (ton choix) » + « Ensuite · Touche « Reprendre » dans le panneau VRM »`, f4 && JSON.stringify([f4.maintenant, f4.geste]));
           await t.pg.waitForTimeout(250); await photo(t.pg, `r4-${V.nom}-tout-arrete`);
           dit(t.erreurs.length === 0, `R2–R4 ${V.nom} : aucune erreur de page`, t.erreurs.join(' | '));
         } finally { await t.fermer(); } }

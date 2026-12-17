@@ -142,6 +142,9 @@ export function rjMaintenant(f, maintenant) {
   const fi = x.file && typeof x.file === 'object' ? x.file : null;
   const h = (ms) => (rjMs(ms) && rjMs(ms) > t ? { h: rjMs(ms) } : null);
   if (x.relie === false) return { cle: 'm_pas_relie', v: {}, ton: 'geste' };
+  // 17 déc. : abonnement VRM fini (la dernière réponse de la base, gardée par le fond — jamais une requête de plus) ⇒ plus
+  //   aucune action ; « pas su » (null) ne dit rien ici (jamais « abonnement fini » deviné).
+  if (x.abo === true) return { cle: 'm_abonnement', v: {}, ton: 'geste' };
   if (Number(x.ta) > 0) return { cle: 'm_arrete', v: {}, ton: 'geste' };
   if (s && typeof s === 'object') {
     if (s.raison === 'bloque') return { cle: 'm_banni', v: {}, ton: 'geste' };
@@ -172,6 +175,21 @@ export function rjMaintenant(f, maintenant) {
   // Rien d'en cours ⇒ « au repos » SEULEMENT si tout ce qui pourrait le contredire a été lu ; un seul « pas su » ⇒ « pas su ».
   if (!fi || x.relie == null || x.ta == null || (x.site === 'vinted' && (s === null || s === undefined || x.pause === undefined))) return { cle: 'm_passu', v: {}, ton: 'passu' };
   return { cle: 'm_repos', v: {}, ton: 'repos' };
+}
+// 17 déc. (Julien : « je veux que le robot parle plus […] que tout soit beaucoup plus accompagné ») — LE GESTE : sous chaque
+//   phrase de « Maintenant », UNE ligne courte qui dit quoi faire (ou « rien à faire » et pourquoi). Tirée de la MÊME phrase
+//   (sa clé et son heure), jamais d'un autre fait : la phrase dit ce qui se passe, le geste dit la suite. Clé inconnue ⇒ null.
+const RJ_GESTES = [
+  [/^m_pas_relie$/, 'g_relier'], [/^m_abonnement$/, 'g_abonnement'], [/^m_(arrete|file_pause)$/, 'g_reprendre'],
+  [/^m_(banni|moderation)$/, 'g_lire'], [/^m_(restreint|suspendu)/, 'g_attendre'], [/^m_verification$/, 'g_verifier'],
+  [/^m_deconnecte$/, 'g_connecter'], [/^m_pause/, 'g_seul'], [/^m_plafond_jour$/, 'g_demain'], [/^m_plafond/, 'g_seul'],
+  [/^m_(cours|prochaine)/, 'g_ouvert'], [/^m_depassee$/, 'g_maj'], [/^m_prudence/, 'g_prudence'], [/^m_passu$/, 'g_passu'],
+  [/^m_repos$/, 'g_repos'],
+];
+export function rjGeste(m) {
+  const c = m && typeof m === 'object' ? String(m.cle || '') : '';
+  const g = RJ_GESTES.find(([re]) => re.test(c));
+  return g ? { cle: g[1], v: {} } : null;
 }
 // « POURQUOI ? » : les lignes chiffrées, chacune de SA source, chacune avec son « pas su ». `f` : les faits de rjMaintenant, plus
 //   sante.h / maxH / j / maxJ / complet (la jauge), file.n (actions en attente), dressingAt, envoiAt (ms, 0 = jamais, null = pas su),
