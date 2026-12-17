@@ -82,11 +82,11 @@ export function FeuilleImpression({ Feuille, Bouton, etat, dessiner, occupe = fa
         <b>{tr('impr.absents', { n: absents.length })}</b>
         {absents.map((a) => <span key={a.cle} className="vrm-impr-absent" data-impr-absent={a.cle} data-impr-absent-raison={a.raison}>{a.num ? <b>N°{a.num}</b> : null} {a.titre} — {tr(`impr.raison.${a.raison}`)}</span>)}
       </div> : null}
-      <div className="vrm-impr-vignettes" role="list">
+      <div className="vrm-impr-vignettes" role="group">
         {lignes.map((l) => {
           const coche = manque.has(l.cle);
           return (
-            <button key={l.cle} type="button" role="listitem" className={'vrm-impr-vignette' + (l.retour ? ' is-retour' : '')} data-impr-vignette={l.cle} data-impr-vignette-num={l.num} data-impr-vignette-retour={l.retour ? '1' : '0'} aria-pressed={etape === 'manque' ? (coche ? 'true' : 'false') : undefined}
+            <button key={l.cle} type="button" className={'vrm-impr-vignette' + (l.retour ? ' is-retour' : '')} data-impr-vignette={l.cle} data-impr-vignette-num={l.num} data-impr-vignette-retour={l.retour ? '1' : '0'} aria-pressed={etape === 'manque' ? (coche ? 'true' : 'false') : undefined}
               aria-label={etape === 'manque' ? tr('impr.manque.aria', { qui: l.num ? `N°${l.num}` : l.titre }) : l.retour ? `${tr('impr.retour.section')} · ${l.num ? `N°${l.num}` : l.titre}` : tr('impr.corriger.aria', { qui: l.num ? `N°${l.num}` : l.titre })}
               disabled={occupe} onClick={() => (etape === 'manque' ? onBasculer(l.cle) : l.retour ? null : onCorriger(l.cle))}>
               <Vignette octets={res.unitBytes} page={l.page} dessiner={dessiner}/>

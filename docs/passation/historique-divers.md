@@ -4001,7 +4001,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/securite-revue-17dec)
 
-- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/securite-revue-17dec)
 
@@ -4028,3 +4027,10 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **17 déc. · Republier simple** : feuille en 3 écrans (article · ordre dessiné · suivi, « Fait » relu sur la commande) ; éditeur photo comme Photos, filigrane montré jamais enlevé · `2026-12-17-republier-simple.md` · geste : aucun.
 - **17 déc. · Automatismes clairs (automatismes-clairs-17dec)** : un interrupteur par automatisme (groupes du panneau + « Vendu ailleurs »), allumer = feuille guidée (maintenant, gardes, « Allumer »), journal du robot + la trace serveur de #2066 (« Aujourd'hui », dernier geste, journal filtré) ; plancher prouvé (`audit-automatismes-clairs`) · `2026-12-17-automatismes-clairs.md` · geste : aucun.
+### Ligne de CLAUDE.md §9 déplacée le 17 déc. (accessibilite-17dec)
+
+- **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
+
+### Ligne de CLAUDE.md §9 déplacée le 17 déc. (train 2, #2173)
+
+- **17 déc. · Traductions : montants (`montant()` par Intl, « €183.00 » en anglais, l'euro jamais converti), 427 dates/nombres sur `localeCourante()` (plus `'fr-FR'` ni la langue du navigateur), titre « Achats » ; garde `audit-traduction-formats` (rouge sur `'fr-FR'`, `undefined`, un formateur figé)** · `docs/audits/2026-12-17-traductions.md` · geste : aucun.

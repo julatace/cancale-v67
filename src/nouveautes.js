@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., accessibilite-17dec) docs/passation/2026-12-17-accessibilite.md : champs visibles en sombre, annonces au clavier, gris lisibles.
+  { id: 'accessibilite-17dec', date: '2026-12-17', titre: 'Plus lisible en sombre, tout au clavier', phrase: 'Champs bien délimités, textes gris lisibles, annonces ouvertes au clavier.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., places-fixes) docs/passation/2026-12-17-places-fixes-icones.md : le montant des articles à envoyer, Ventes et Aujourd'hui.
   { id: 'montant-a-envoyer', date: '2026-12-17', titre: 'Le montant de ce qui reste à envoyer', phrase: 'À envoyer · 18 · 612 € : la somme des articles à expédier.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vq-montant-texte]' },
   // (17 déc., objectif-mois-17dec) docs/passation/2026-12-17-objectif-recap.md : l'anneau de l'objectif du mois sur Aujourd'hui.

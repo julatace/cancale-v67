@@ -222,6 +222,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Portafoglio leggibile per intero', 'La copertura va sotto l’etichetta: «1 account su 2».'],
     de: ['Geldbörse vollständig lesbar', 'Die Abdeckung steht unter der Beschriftung: „1 Konto von 2“.'],
   },
+  'accessibilite-17dec': {
+    en: ['Easier to read in dark mode, all by keyboard', 'Clear field edges, readable grey text, listings open by keyboard.'],
+    es: ['Más legible en oscuro, todo con teclado', 'Campos bien marcados, grises legibles, anuncios abiertos con teclado.'],
+    it: ['Più leggibile al buio, tutto da tastiera', 'Campi ben delimitati, grigi leggibili, annunci aperti da tastiera.'],
+    de: ['Besser lesbar im Dunkeln, alles per Tastatur', 'Klare Feldränder, lesbares Grau, Anzeigen per Tastatur öffnen.'],
+  },
   'messages-offre-raison': {
     en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
     es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],

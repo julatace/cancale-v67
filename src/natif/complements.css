@@ -356,7 +356,7 @@
       déclaré, pour qu'un !important gagne sur les traits posés plus loin ;
    2) à l'ordinateur, le formulaire d'ajout s'arrête à 640 px, aligné à gauche (la liste garde toute la largeur). */
 @layer vrm-v3 {
-  :root:root body .vrm-vieux .n-page-recherche .n-recherche { height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface, var(--n-carte)) !important; box-shadow: none !important; padding: 0 15px !important; gap: 9px !important; }
+  :root:root body .vrm-vieux .n-page-recherche .n-recherche { height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface, var(--n-carte)) !important; box-shadow: inset 0 0 0 1px var(--n-v3-gt, var(--n-bord-controle)) !important; padding: 0 15px !important; gap: 9px !important; }   /* (17 déc., F2) limite ≥ 3:1 */
   :root:root body .vrm-vieux .n-page-recherche .n-recherche input { font: 400 16px/20px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important; background: transparent !important; }
   :root:root body .vrm-vieux .n-page-recherche .n-recherche input::placeholder { color: var(--n-v3-faible, var(--n-encre-2)) !important; opacity: 1 !important; }
   :root:root body .vrm-vieux .n-page-recherche .n-recherche svg { width: 17px !important; height: 17px !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }

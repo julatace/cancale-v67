@@ -20,6 +20,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
+import { tr } from '../i18n/index.js';
 
 export function GroupeIos({ titre, pied, children, className = '', ...rest }) {
   return (
@@ -31,9 +32,11 @@ export function GroupeIos({ titre, pied, children, className = '', ...rest }) {
   );
 }
 
+// (17 déc., accessibilite-17dec A-8) « pas su » ne vaut pas « non » (§5) : tant que l'état n'est pas lu, le lecteur d'écran
+// entend « … : pas encore lu ».
 // (17 déc., finitions) Le dessin est celui de L'interrupteur partagé (src/natif/Interrupteur.jsx) ; un bouton `role="switch"`.
 export function Interrupteur({ on, onChange, disabled = false, label, attrs = {} }) {
-  return <InterrupteurVRM element="bouton" on={on} onChange={onChange} disabled={disabled} label={label} arreter className="vrm-ios-switch"
+  return <InterrupteurVRM element="bouton" on={on} onChange={onChange} disabled={disabled} label={on === true || on === false || !label ? label : tr('a11y.interrupteur.pasSu', { label })} arreter className="vrm-ios-switch"
     attrs={{ 'data-on': on === true ? '1' : on === false ? '0' : 'pas-su', ...attrs }}/>;
 }
 

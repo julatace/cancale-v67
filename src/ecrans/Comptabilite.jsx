@@ -646,6 +646,7 @@ import { deposerTotal } from '../coherence/totaux.js';   // (11 déc., lot coher
 // (14 nov., Studio bleu clair) Ma journée en grille Bento : la tête, l'affiche, les tuiles et ce qu'elles déplient —
 // portée par `.sj-journee` seulement, EN DERNIER (docs/passation/2026-11-14-studio-journee.md).
 import { BentoJournee, placerTuiles, RangeeJ, LienJ, MontantAffiche, Plaque as PlaqueJ } from "../JourneeStudio.jsx";
+import { poserDemandeAchat, demandeAchatEnAttente, EVT_ACHAT_LIEN } from '../raccourcisSiri.js';   // (17 déc.) « Ajouter un achat » au téléphone ouvre la feuille du formulaire
 import { ordreDeSortie, emplacementDe } from "../paireASortir.js";
 import { MarqueSite } from "../plateformes/MarqueSite.jsx";   // (15 déc.) la marque unique
 // ⟦← App.jsx #110⟧
@@ -6074,7 +6075,7 @@ const idsCarteAchats = () => { try { const r = reglageDePage(lireReglageCarte(),
 // Trois états : en cours (la boîte, à sa taille) · pas su (« — » et la raison, jamais 0) · lu.
 const SEL_TOUT_V2 = { site: 'toutes', compte: null, periode: null };
 // ⟦← App.jsx #249⟧
-function AujourdhuiAvecChiffresV2({ liveStats, onNav, ...reste }) {
+function AujourdhuiAvecChiffresV2({ liveStats, onNav, baseKO = false, ...reste }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const live = liveStats || liveCoque;
   const S = useSourcesCarte(live);
@@ -6084,7 +6085,9 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, ...reste }) {
   // Le modèle (src/aujourdhui/modele.js, reçu en `Mo`) : chaque valeur est DEMANDÉE à `valeurChiffre`, rien n'est calculé ici.
   const calculer = (Mo) => {
   const M = Mo.chiffresAujourdhui({ valeur: (id, p) => sansCompteSur(valeurChiffre(id, { id, p }, S, SEL_TOUT_V2, REGLES_CARTE, maintenant), S),
-    etatVendu: venduEtat(live), sansCompte: !!S.sansCompte, maintenant, raisonCourte, questions: questionsArgent, chiffreBrut,
+    // (17 déc., accessibilite-17dec, audit clair S3-1) Base injoignable : ce qui est encore « en cours » ne le sera jamais — « pas su »
+    // (le héros dit « — »), plus un squelette blanc qui attend sans fin sous la carte de panne.
+    etatVendu: baseKO && venduEtat(live) === 'encours' ? 'pasSu' : venduEtat(live), sansCompte: !!S.sansCompte, maintenant, raisonCourte, questions: questionsArgent, chiffreBrut,
     mois: new Date(maintenant).toLocaleDateString(localeCourante(), { month: 'short' }) });
   const somme = (x) => (Math.abs(Number(x)) < 1000 ? montant(x) : montant(x, { centimes: 'jamais' }));
   const chiffres = { etat: M.etat, raison: M.raison, montant: somme,
@@ -9178,6 +9181,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // NB : offOpen existe déjà plus bas pour le FORMULAIRE d'ajout — d'où un nom
   // distinct ici, qui pilote la SECTION entière.
   const [offSecOpen, setOffSecOpen] = useState(() => !!load('vinted_off_open', false));
+  // (17 déc., accessibilite-17dec) AU TÉLÉPHONE (Achats v3/v4), le bloc « hors plateforme » — et son formulaire d'ajout — vit dans une
+  // FEUILLE fermée (`secV3`) : « ⋯ › Ajouter un achat » (`vrm:v2-ajouter-achat`) et le raccourci Siri / la touche N (`?achat=1`)
+  // n'ouvraient RIEN (aucun formulaire monté pour les entendre ; mesuré sur origin/main, banc accessibilite C « Nouvel achat »).
+  // La demande est posée (src/raccourcisSiri.js), la feuille s'ouvre dépliée, et le formulaire la prend en se montant (Achats.jsx).
+  useEffect(() => {
+    const enFeuille = () => only === 'achats' && vitrineAchats && !modeRetraits && !ordiAchats;
+    const ouvrir = () => { if (!enFeuille()) return; setOffSecOpen(true); setAchatsSecV3('hors'); };
+    const bouton = () => { if (enFeuille() && achatsSecV3 !== 'hors') { poserDemandeAchat({}); ouvrir(); } };
+    if (demandeAchatEnAttente()) ouvrir();
+    window.addEventListener('vrm:v2-ajouter-achat', bouton); window.addEventListener(EVT_ACHAT_LIEN, ouvrir);
+    return () => { window.removeEventListener('vrm:v2-ajouter-achat', bouton); window.removeEventListener(EVT_ACHAT_LIEN, ouvrir); };
+  }, [only, vitrineAchats, modeRetraits, ordiAchats, achatsSecV3]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { save('vinted_off_open', offSecOpen); }, [offSecOpen]);
   // Listes AUTOMATIQUES (statut Vinted, pas les emails) : à retirer / à expédier.
   // « à retirer » exclut ce que tu as déjà coché récupéré à la main.
@@ -26895,7 +26910,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           };
           return (<>
             {/* (20 nov.) LE sélecteur de plateforme en tête d'Aujourd'hui : les chiffres suivent le site choisi. */}
-            <AujourdhuiAvecChiffresV2 liveStats={liveStats} onNav={onNav} titre={tr('nav.journee.court')} Photo={PhotoVinted} Icon={Icon}
+            <AujourdhuiAvecChiffresV2 liveStats={liveStats} onNav={onNav} baseKO={!!baseKO} titre={tr('nav.journee.court')} Photo={PhotoVinted} Icon={Icon}
               bas={!baseKO ? <><QuestionAvisApp/><CarteParrainageApp onNav={onNav} masquable/></> : null}
               suggestion={!baseKO ? <React.Suspense fallback={null}><SuggestionComptesMailsParesseuse onNav={onNav}/></React.Suspense> : null}
               // (22 nov., choix n° 33 et 35) « N offres sans réponse › » et « Même photo sur deux annonces › » : les règles ci-dessus ;
@@ -35063,12 +35078,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // dans le contexte d'empilement de <main> et la barre du haut / du bas
           // passent PAR-DESSUS (peu importe le z-index). Le portail l'en sort.
           return createPortal(
-            <div onClick={()=>setShowWrapped(false)} style={{position:"fixed",inset:0,zIndex:5000,background:FOND_ACCENT,display:'flex',alignItems:'center',justifyContent:'center',padding:24}}>
+            <div className="vrm-retro" role="dialog" aria-modal="true" aria-label={tr('retro.nom')} tabIndex={-1} ref={(el)=>{ if(el&&!el.contains(document.activeElement)) el.focus(); }} onKeyDown={(e)=>{ if(e.key==='Escape'){ e.stopPropagation(); setShowWrapped(false); } }} onClick={()=>setShowWrapped(false)} style={{position:"fixed",inset:0,zIndex:5000,background:FOND_ACCENT,display:'flex',alignItems:'center',justifyContent:'center',padding:24,outline:'none'}}>
               <div style={{textAlign:'center',color:'#fff'}}><div style={{fontSize:17,fontWeight:600,marginTop:10}}>Aucune vente finalisée · {w.periodLabel}.</div><div style={{fontSize:13,opacity:0.85,marginTop:6}}>{w.mode==='month'?'Choisis un autre mois en haut.':'Reviens plus tard pour ta rétrospective !'}</div></div>
             </div>, document.body);
         }
         return createPortal(
-        <div style={{position:"fixed",inset:0,zIndex:5000,background:cur.bg,transition:'background .5s ease',display:'flex',flexDirection:'column',overflow:'hidden'}}>
+        // (17 déc., accessibilite-17dec A-10) Une fenêtre annoncée (role=dialog), Échap la ferme, ← → changent de carte ; « Précédent » et
+        // « Suivant » sont deux vrais boutons (avant : deux <div onClick> sans rôle, injoignables au clavier, leur nom ignoré).
+        <div className="vrm-retro" role="dialog" aria-modal="true" aria-label={tr('retro.nom')} tabIndex={-1} ref={(el)=>{ if(el&&!el.contains(document.activeElement)) el.focus(); }}
+          onKeyDown={(e)=>{ if(e.key==='Escape'){ e.stopPropagation(); setShowWrapped(false); } else if(e.key==='ArrowRight'&&!/^(SELECT|INPUT)$/.test(e.target.tagName)){ e.preventDefault(); next(); } else if(e.key==='ArrowLeft'&&!/^(SELECT|INPUT)$/.test(e.target.tagName)){ e.preventDefault(); prev(); } }}
+          style={{position:"fixed",inset:0,zIndex:5000,background:cur.bg,transition:'background .5s ease',display:'flex',flexDirection:'column',overflow:'hidden',outline:'none'}}>
           {/* Barres de progression façon story */}
           <div style={{display:'flex',gap:4,padding:'calc(12px + env(safe-area-inset-top)) 12px 8px'}}>
             {cards.map((c,i)=>(<div key={i} style={{flex:1,height:3,borderRadius:12,background:'rgba(255,255,255,0.3)',overflow:'hidden'}}><div style={{height:'100%',width:i<step?'100%':i===step?'100%':'0%',background:'#fff',transformOrigin:'left',animation:i===step?'wrapBar 0.5s ease both':'none'}}/></div>))}
@@ -35099,10 +35118,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           {/* Contenu de la carte + zones tactiles (gauche = précédent, droite = suivant) */}
           <div style={{flex:1,position:'relative',display:'flex',alignItems:'center',justifyContent:'center',padding:'0 22px'}}>
             <div key={step} style={{width:'100%',maxWidth:460,animation:'wrapPop .45s cubic-bezier(.2,.7,.2,1) both'}}>{cur.body}</div>
-            <div onClick={prev} style={{position:'absolute',left:0,top:0,bottom:0,width:'32%',cursor:'pointer'}} aria-label={tr('pn.precedent')}/>
-            <div onClick={next} style={{position:'absolute',right:0,top:0,bottom:0,width:'68%',cursor:'pointer'}} aria-label={tr('rg2.suivant')}/>
+            <button type="button" className="vrm-retro-zone" onClick={prev} disabled={step===0} style={{position:'absolute',left:0,top:0,bottom:0,width:'32%',cursor:step===0?'default':'pointer',border:0,background:'transparent',padding:0,margin:0}} aria-label={tr('pn.precedent')}/>
+            <button type="button" className="vrm-retro-zone" onClick={next} style={{position:'absolute',right:0,top:0,bottom:0,width:'68%',cursor:'pointer',border:0,background:'transparent',padding:0,margin:0}} aria-label={cur.last?tr('fd.fermer'):tr('rg2.suivant')}/>
           </div>
-          <div style={{textAlign:'center',padding:'0 0 calc(18px + env(safe-area-inset-bottom))',fontSize:12,color:'rgba(255,255,255,0.8)',fontWeight:400}}>{cur.last?'Touche pour fermer':'Touche pour continuer →'}</div>
+          <div style={{textAlign:'center',padding:'0 0 calc(18px + env(safe-area-inset-bottom))',fontSize:12,color:'rgba(255,255,255,0.8)',fontWeight:400}}>{cur.last?tr('retro.toucheFermer'):tr('retro.toucheContinuer')}</div>
         </div>, document.body);
       })()}
 

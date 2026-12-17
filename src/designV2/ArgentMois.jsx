@@ -92,7 +92,8 @@ function LigneVersement({ l, montant }) {
   </>);
   const attrs = { 'data-v2-argent-versement': l.id, 'data-eur': cents(l.montant) };
   return l.num
-    ? <button type="button" className="v2-rangee v2-ar-v" data-v2-rangee="" role="listitem" {...attrs} onClick={l.onClick}>{corps}</button>
+    // (17 déc., accessibilite-17dec A-18) l'élément de liste porte le bouton (sans boîte : `display: contents`), le bouton reste un bouton.
+    ? <div role="listitem" className="v2-ar-li" style={{ display: 'contents' }}><button type="button" className="v2-rangee v2-ar-v" data-v2-rangee="" {...attrs} onClick={l.onClick}>{corps}</button></div>
     : <div className="v2-ar-v" role="listitem" {...attrs}>{corps}</div>;
 }
 

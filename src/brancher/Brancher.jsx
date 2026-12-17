@@ -87,8 +87,8 @@ export function ChecklistBrancher({ etat, onGeste, onEtape = null, Icon, details
           );
           return (
             <li key={e.cle} className="n-br-pas-item" data-br-etape={e.cle} data-br-etat={e.etat} data-br-raison={e.raison || ''} data-br-vue={vue}>
-              {toucher ? <button type="button" className="n-br-pas-bouton" onClick={toucher} aria-label={`${tr('br.etape.' + e.cle)} — ${tr('br.e.' + (vue === 'ici' ? e.etat : vue === 'attente' ? 'attente' : vue))}`}>{contenu}</button>
-                : <div className="n-br-pas-bouton" aria-label={`${tr('br.etape.' + e.cle)} — ${tr('br.e.' + (vue === 'ici' ? e.etat : vue === 'attente' ? 'attente' : vue))}`}>{contenu}</div>}
+              {toucher ? <button type="button" className="n-br-pas-bouton" onClick={toucher}>{contenu}</button>
+                : <div className="n-br-pas-bouton">{contenu}</div>}
             </li>
           );
         })}
@@ -99,7 +99,7 @@ export function ChecklistBrancher({ etat, onGeste, onEtape = null, Icon, details
             <li key={c.site + ':' + c.id} className="n-br-logo" data-br-compte={c.site + ':' + c.id} data-br-compte-etat={c.etat} title={`${c.nom} — ${tr('br.e.' + c.etat)}`}>
               <LogoSite site={c.site} taille={22} nom={NOMS_SITES[c.site]}/>
               <span className="n-br-logo-nom">{c.nom || c.id}</span>
-              <span className="n-br-logo-coche" data-br-ok={c.etat === 'branche' ? '1' : '0'} aria-label={tr('br.e.' + c.etat)}>{c.etat === 'branche' && Icon ? <Icon name="check" size={12}/> : null}</span>
+              <span className="n-br-logo-coche" data-br-ok={c.etat === 'branche' ? '1' : '0'} role="img" aria-label={tr('br.e.' + c.etat)}>{c.etat === 'branche' && Icon ? <Icon name="check" size={12}/> : null}</span>
             </li>
           ))}
           {etat.comptes.length > 8 ? <li className="n-br-logo n-br-logo-plus">+{etat.comptes.length - 8}</li> : null}

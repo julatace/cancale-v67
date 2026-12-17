@@ -22,6 +22,7 @@ import { useHorsLigneEtat } from '../horsLigneEtat.js';
 import { useAucunCompte } from '../aucunCompte.js';
 import { LigneHorsLigne } from '../LigneHorsLigne.jsx';   // (9 déc., hors ligne propre) la même ligne que la cloche
 import { useBaseKO } from '../baseJoignable.js';   // (12 déc., lot « pannes ») « Tout va bien » jamais sur une base qui ne répond pas
+import { designV2Actif } from '../designV2/reglage.js';   // (17 déc.) le lien « À trancher » n'ouvre cette feuille que dans le vrai design (l'échafaudage des bancs garde l'ancienne)
 
 let conteneur = null, parking = null;
 function hotes() {
@@ -171,6 +172,12 @@ export function FeuilleAlertes({ actif = true }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
   const ouverte = React.useSyncExternalStore(sAbonnerF, lireOuverte, () => false);
   React.useEffect(() => { if (!actif && ouverte) poserOuverte(false); }, [actif, ouverte]);
+  // (17 déc., accessibilite-17dec) Le lien « À trancher » (`?tab=trancher`, SMS et notifications ⇒ `vrm:trancher-ouvrir`, App.jsx)
+  // ouvrait la feuille de l'ANCIENNE Ma journée, que le v4 ne rend plus : il n'ouvrait plus rien. Il ouvre ICI la feuille de ce qui
+  // est à régler — tout de suite si Aujourd'hui est montré, sinon dès qu'il l'est (le lien change d'écran juste après l'évènement).
+  const [demandee, setDemandee] = React.useState(() => { try { return sessionStorage.getItem('vrm_trancher_ouvrir') === '1'; } catch (_) { return false; } });
+  React.useEffect(() => { const f = () => setDemandee(true); window.addEventListener('vrm:trancher-ouvrir', f); return () => window.removeEventListener('vrm:trancher-ouvrir', f); }, []);
+  React.useEffect(() => { if (demandee && actif && designV2Actif()) { setDemandee(false); try { sessionStorage.removeItem('vrm_trancher_ouvrir'); } catch (_) {} poserOuverte(true); } }, [demandee, actif]);
   const hl = useHorsLigneEtat();
   const ailleurs = aReglerAilleurs(useARegler());
   return (

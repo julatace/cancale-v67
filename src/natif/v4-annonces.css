@@ -67,7 +67,7 @@
 @media (max-width: 1023px) {
   /* le champ : 40, rayon 20, fond carte, la loupe 17 grise ; 18 sous lui, puis les pilules */
   :root:root body [data-ad-v4] .n-page-recherche { padding: 24px 22px 18px !important; margin: 0 !important; }
-  :root:root body [data-ad-v4] .n-page-recherche .n-recherche { height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; padding: 0 15px !important; gap: 9px !important; }
+  :root:root body [data-ad-v4] .n-page-recherche .n-recherche { height: 40px !important; min-height: 40px !important; border: 0 !important; border-radius: 20px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-gt) !important; padding: 0 15px !important; gap: 9px !important; }   /* (17 déc., F2) limite ≥ 3:1 */
   :root:root body [data-ad-v4] .n-page-recherche .n-recherche input { font: 400 16px/20px var(--n-police) !important; /* (10 déc.) 16 px : sous 16, Safari zoome au toucher (scripts/tests/iphone.cjs) */ color: var(--n-v3-encre) !important; }
   :root:root body [data-ad-v4] .n-page-recherche .n-recherche input::placeholder { color: var(--n-v3-faible) !important; opacity: 1 !important; }
   :root:root body [data-ad-v4] .n-page-recherche .n-recherche svg { width: 17px !important; height: 17px !important; color: var(--n-v3-gris) !important; }

@@ -432,7 +432,7 @@ function AnnoncesVestiaire() {
               <li key={id} {...flVc} {...avVc} className="vrm-vcx sb-rangee-site" data-vc-annonce={id} data-vc-annonce-num={num || ''} data-vc-annonce-etat={etat} data-vcx-ton={ton} data-vc-depuis={dVc ? (dVc.exacte ? 'exacte' : 'au-moins') : ''} data-flou={flou ? '1' : '0'} style={flou ? STYLE_FLOU : undefined}>
                 <span className="vrm-vcx-photo" data-vcx-photo="" aria-hidden="true"><PhotoVc src={it.photo}/></span>
                 <div className="vrm-vcx-corps">
-                  <strong className="vrm-vcx-titre" data-vcx-titre="" title={it.titre || undefined}>{it.titre || tr('vcx.sansTitre')}</strong>
+                  <strong className="vrm-vcx-titre" data-vcx-titre="" title={it.titre || undefined}><button type="button" className="vrm-pf-titre-ouvrir" data-fiche-ligne-ouvre="" data-vc-ouvrir={id} aria-haspopup="dialog"><span>{it.titre || tr('vcx.sansTitre')}</span></button></strong>
                   <span className="vrm-vcx-ligne">
                     {num ? <Plaque numero={num}/> : <span className="vrm-vcx-num-attente" data-vcx-num-attente="">{etat === 'retiree' ? tr('vcx.numRetiree') : tr('vcx.numAttente')}</span>}
                     <span className="vrm-vcx-etat" data-vcx-etat={etat} data-vcx-ton={ton} data-vc-moderation={mod || undefined} data-vc-moderation-geste={corriger ? '1' : undefined} title={titreEtat}>{court}</span>
