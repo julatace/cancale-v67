@@ -109,3 +109,24 @@ exception n'a été posée : les rouges de défauts restent ROUGES). Restent :
 2. réécrire journee-coherence, compta-claire, urssaf, statut-colis contre le v4 ; regarder suivi-urssaf, argent-mois, argent-ecrans ;
 3. fusionner `claude/accessibilite-17dec` et le budget de `claude/demarrage-leger-17dec` ;
 4. jouer les bancs WebKit en CI sur la PR.
+
+## 7. Suite (17 déc., 2ᵉ session) — les défauts corrigés dans l'app, une PR chacun
+
+Les correctifs ne sont PAS dans cette branche : chacun a sa petite PR sur `main` (elle part dès qu'elle est verte) ; la bascule
+devient verte quand elles sont fusionnées. Preuve : rouge à l'inventaire (§3, ou relancé : capture `retraits-tel.png` d'avant —
+8002 « En route », aucun « À vérifier ») ; vert après, banc lancé sur le `dist/` construit avec le correctif, harnais de cette branche.
+
+| défaut | correctif | PR |
+|---|---|---|
+| D1 | `AchatsV3.jsx` : « À vérifier » ouvert par défaut quand rien n'est compté à retirer (SON toucher décide ensuite) — avec D7, 8002 est montré une fois, sous SON colis | #2205 (avec D7) |
+| D2 | `Compta.jsx`, `RegistresVue.jsx` : `Z_REGISTRES = 19100` (au-dessus d'une feuille natif 19000, sous les confirmations 20000) | #2201 |
+| D3 | `AnnoncesEgalite.jsx` : `<ARegler onglet="annonces">` en tête du créneau `enAttente` de la liste unique | #2202 |
+| D4 | `Comptabilite.jsx` : `eaMarquesSans` en trois états — `undefined` (lecture en cours) ⇒ aucun N° neuf ; `null` (ratée) ⇒ le chemin d'avant | #2203 |
+| D5 | `Aujourdhui.jsx` + `Comptabilite.jsx` : `plein.nRetours`, `libelleImprimer` (« · dont 1 retour ») | #2204 |
+| D7 | `AchatsVitrine.jsx` : la vitrine dit TOUS les « à vérifier » (avec ou sans code), le toucher d'un colis sans code ouvre SA fiche ; cartes et comptoir inchangés | #2205 |
+| D8 | PARTIEL : `retraitMode` — Colissimo avec code/QR lus n'est plus « livré à ton adresse ». RESTE : R7/R8 (état du transporteur dans la fiche « Détails » = `openQrView`, qui n'a pas le détail de l'ancienne ligne `data-rp-detail`) et « Sortis de « à retirer » » invisible à 1512 | #2206 |
+
+Pas fait dans cette session (machine partagée : ~2 h d'attente par passage de banc) : réécrire journee-coherence, compta-claire,
+urssaf, statut-colis contre le v4 ; regarder suivi-urssaf, argent-mois, argent-ecrans. `claude/accessibilite-17dec` (#2173) et
+`claude/demarrage-leger-17dec` (#2185) ne sont pas encore sur `main` : rien à fusionner. WebKit : le job `bancs-webkit` (non
+bloquant) le joue déjà sur chaque PR ; aucune charge ajoutée.
