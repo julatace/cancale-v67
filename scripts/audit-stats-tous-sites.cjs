@@ -230,6 +230,22 @@ async function marques(ML, MA, CQ) {
   dit((eb.match(/await rangerMarquesEbay\(ctx, /g) || []).length === 2, 'synchro eBay : la carte des marques rangée par les deux synchros');
 }
 
+// ── D · LES DEUX TROUS DE L'AUDIT DES DONNÉES (D1 Argent « CA par période », D2 la fiche d'un article) ──
+async function trous(FP) {
+  console.log('D · Argent par période et fiche d’article : tous les sites');
+  const co = lire('src/ecrans/Compta.jsx');
+  dit(/importees: \[\.\.\.lireVentesImportees\(\), \.\.\.venduEmailSitesCa\], main: ventesAilleursDe\(ventesVendu \|\| ventes\)/.test(co), 'D1 : Argent « CA par période » compte les ventes Leboncoin/eBay/Vestiaire connues par e-mail (comme Ma journée et Ventes)');
+  dit(/Array\.isArray\(ventesVc\) && !!ventesEmailSitesCa && !\(ko/.test(co), 'D1 : le total n’est déposé « complet » qu’une fois les e-mails lus');
+  const rn = { etat: 'ok', cle: '12', annonces: [{ id: 'a1', etat: 'vendue' }], manques: [], bordereaux: [],
+    ventes: { vinted: [], lbc: [], ebay: [], vc: [{ id: 'v1', num: '12', titre: 'Nike Dunk', etat: 'Versé', date: '2026-12-05T10:00:00Z', montant: { valeur: 150, cle: 'sellerEarning', devise: 'EUR' } }] } };
+  const p = FP.parcoursPaire(rn, { fiches: { a1: { buyPrice: '80', numero: '12' } }, saleOv: {}, buyByNum: {} }, {});
+  const vente = p && p.etapes.find((e) => e.cle === 'vente');
+  dit(!!p && p.resume.vente === 15000 && p.resume.benefice != null, 'D2 : une vente Vestiaire a son argent (150 € versés) et son bénéfice dans la fiche', p && p.resume);
+  dit(!!vente && /Vestiaire/.test(vente.titre), 'D2 : « Vendue sur Vestiaire »', vente);
+  const p2 = FP.parcoursPaire({ ...rn, ventes: { ...rn.ventes, vc: [{ ...rn.ventes.vc[0], montant: { valeur: 150, cle: 'sellerPrice', devise: 'EUR' } }] } }, { fiches: { a1: { buyPrice: '80', numero: '12' } }, saleOv: {}, buyByNum: {} }, {});
+  dit(!!p2 && p2.resume.vente === null && p2.resume.benefice === null && !!p2.resume.raisonBenef, 'D2 : montant pas sûr (prix, pas versé) ⇒ « — » et la raison, jamais deviné', p2 && p2.resume);
+}
+
 // ── W · LE WIDGET ───────────────────────────────────────────────────────────
 function widget() {
   console.log('W · le widget');
@@ -252,6 +268,7 @@ async function main() {
   await section('E', enLigne, ['src/enLigneSites.js', 'src/design/carteChiffres.js']);
   await section('F', vues, ['src/vuesFavoris.js', 'src/articles/modele.js']);
   await section('C', comptes, ['src/comptesVinted.js']);
+  await section('D', trous, ['src/fichePaire.js']);
   await section('B', marques, ['api/_lib/marque-lue.js', 'src/marqueLue.js', 'src/ceQuiRapporte.js']);
   widget();
   console.log(`\n${ok} verts, ${ko} rouges`);
@@ -279,6 +296,8 @@ function prouver() {
     ['la carte eBay oublie les vendues', 'api/_lib/marque-lue.js', "  const m = new Map();\n  if (avant", "  const m = new Map();\n  if (false && avant"],
     ['relevé sans [13]', 'src/ceQuiRapporte.js', "    if (mq) { while (l.length < 13) l.push(null); l.push(mq); }", ''],
     ['« non fournie » muet', 'src/marqueLue.js', "return Object.keys(n).filter((s) => !lues[s])", "return Object.keys(n).filter(() => false)"],
+    ['D1 : Argent par période sans les e-mails', 'src/ecrans/Compta.jsx', "importees: [...lireVentesImportees(), ...venduEmailSitesCa], main: ventesAilleursDe(ventesVendu || ventes)", "importees: lireVentesImportees(), main: ventesAilleursDe(ventesVendu || ventes)"],
+    ['D2 : la fiche oublie Vestiaire', 'src/fichePaire.js', "  const { vinted = [], lbc = [], ebay = [], vc = [] } = rn.ventes || {};", "  const { vinted = [], lbc = [], ebay = [] } = rn.ventes || {}; const vc = [];"],
     ['widget : repli e-mails complet', 'api/widget.js', "moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails'", 'moneyAuMoins: moneyNonComptees > 0'],
   ];
   let rouges = 0;

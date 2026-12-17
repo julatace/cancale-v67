@@ -77,6 +77,13 @@ passaient déjà les quatre sites partout (l'audit le prouve aussi sur `origin/m
   l'extension ne la range pas à part : ils sont dits « non fournie ». Les ranger à part (`marque` sur la vente) est un
   changement d'extension (version à monter, zip) ; l'app lit [13] dès que Ventes le remplit pour eux.
 
+- **Audit des données D1** : Argent « CA par période » (`src/ecrans/Compta.jsx` `CaParPeriodeCarte`) compte aussi les
+  ventes Leboncoin, eBay, Vestiaire connues par e-mail seulement (`useVentesEmailSites`, la même entrée `importees` que
+  Ma journée et Ventes) ; le total n'est déposé « complet » à la garde de cohérence qu'une fois ces e-mails lus.
+- **Audit des données D2** : la fiche d'un article (`src/fichePaire.js` `parcoursPaire`) lit les ventes Vestiaire
+  (`rn.ventes.vc`, reliées par le N° de `ventesVcDe`) : « Vendue sur Vestiaire », l'argent au montant VERSÉ lu
+  (`montantRecuVc`), le bénéfice par `beneficeArticle` ; montant pas sûr ⇒ « — » et sa raison.
+
 ## 3. Preuves
 
 - `node scripts/audit-stats-tous-sites.cjs` : 54 verts (I inventaire des 11 appels ; V vendu/reçu des quatre sites
