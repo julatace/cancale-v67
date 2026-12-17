@@ -1588,6 +1588,95 @@
     } catch (_) {}
   }
 
+  // ⚠️⚠️ 5.685 (17 déc., Julien : « les messages favoris ne marchent pas du tout sur Vestiaire ») — MESURÉ dans sa base
+  // (`panel_diag_capture`, Chrome 1ce54e…) : `vc_fav_channel_400 = 3` — chaque envoi s'arrêtait à la PREMIÈRE requête,
+  // l'ouverture de la conversation (`POST apiv2 /chat/channel/`), refusée 400, AVANT tout message (`vc_aimes` : 22 j'aime,
+  // `prevenues: 0`). Le corps envoyé était celui mesuré le 28 nov. ; la page de Vestiaire, elle, l'ouvre sans refus (son clic
+  // sur un j'aime de la cloche). ⇒ COMME VINTEX : VRM REJOUE LA REQUÊTE QUE LA PAGE A FAITE ELLE-MÊME. Quand la page ouvre une
+  // conversation (réponse 2xx `chat_channel`, identifiant `{acheteur}-{produit}`), sa requête devient la RECETTE : l'adresse
+  // (chemin, paramètres), la forme du corps (chaque valeur qui est l'acheteur, le vendeur ou l'article devient une case, avec SON
+  // type — texte ou nombre ; le reste n'est gardé que si c'est une petite constante sans identifiant, sinon pas de recette) et
+  // les NOMS de ses en-têtes. Gardée dans CE navigateur (stockage de la page), jamais en base, aucune valeur personnelle. Les
+  // VALEURS des en-têtes restent dans la mémoire de la page (celles qu'elle vient d'envoyer). Sans recette, la forme mesurée
+  // le 28 nov. ; refusée ⇒ le geste est dit : ouvrir UN j'aime dans la cloche (la page l'ouvre, VRM apprend), puis réessayer.
+  const CLE_CANAL_MEMO = 'vrmVcCanalRecette';
+  let entetesCanal = null;
+  const CONST_OK = (v) => v === null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1000) || (typeof v === 'string' && v.length <= 40 && !/\d{4,}/.test(v) && !/[@\s]/.test(v));
+  function gabaritCanal(v, ids, prof) {
+    if (prof > 3) return { ko: true };
+    if (Array.isArray(v)) return { ko: true };
+    if (v && typeof v === 'object') {
+      const o = {}; const ks = Object.keys(v); if (ks.length > 20) return { ko: true };
+      for (const k of ks) { if (!/^[\w.-]{1,40}$/.test(k)) return { ko: true }; const g = gabaritCanal(v[k], ids, prof + 1); if (g.ko) return g; o[k] = g.v; }
+      return { v: o };
+    }
+    if ((typeof v === 'string' || typeof v === 'number') && v !== '') {
+      for (const [nom, id] of ids) if (id && String(v) === id) return { v: { $vrm: nom, n: typeof v === 'number' } };
+    }
+    return CONST_OK(v) ? { v } : { ko: true };
+  }
+  function noteCanalRecette(url, methode, corps, entetes, texte) {
+    try {
+      if (!/^POST$/i.test(String(methode || '')) || typeof corps !== 'string' || corps.length > 4000) return;
+      let u; try { u = new URL(url, location.origin); } catch (_) { return; }
+      if (u.origin !== API_FAV || !/^\/chat\/channel\/?$/.test(u.pathname)) return;
+      let rep; try { rep = JSON.parse(texte); } catch (_) { return; }
+      const d = rep && rep.data;
+      const m = d && d.type === 'chat_channel' ? /^(\d{3,15})-(\d{3,15})$/.exec(String(d.id == null ? '' : d.id)) : null;
+      if (!m) return;
+      const vendeur = String((d.seller && d.seller.id) || moiId || '');
+      if (!ID_FAV.test(vendeur)) return;
+      let obj; try { obj = JSON.parse(corps); } catch (_) { return; }
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return;
+      const ids = [['acheteur', m[1]], ['produit', m[2]], ['vendeur', vendeur]];
+      const g = gabaritCanal(obj, ids, 0); if (g.ko) return;
+      const vu = JSON.stringify(g.v);
+      if (!/"\$vrm":"acheteur"/.test(vu) || !/"\$vrm":"produit"/.test(vu)) return;
+      const q = [];
+      for (const [k, v] of u.searchParams) {
+        if (!/^[\w.-]{1,40}$/.test(k) || q.length >= 12) return;
+        const id = ids.find(([, x]) => x === v);
+        if (id) q.push([k, { $vrm: id[0] }]); else if (/^[\w.-]{0,20}$/.test(v) && !/\d{4,}/.test(v)) q.push([k, v]); else return;
+      }
+      const e = nomsEntetes(entetes);
+      const noms = Object.keys(e).filter((k) => /^[a-z0-9-]{1,40}$/.test(k) && !ENTETES_INTERDITS.test(k)).slice(0, 20);
+      entetesCanal = {}; for (const k of noms) entetesCanal[k] = e[k];
+      const r = { v: 1, at: Date.now(), chemin: u.pathname, q, corps: g.v, entetes: noms };
+      try { localStorage.setItem(CLE_CANAL_MEMO, JSON.stringify(r)); } catch (_) {}
+    } catch (_) {}
+  }
+  function recetteCanalGardee() {
+    try {
+      const r = JSON.parse(localStorage.getItem(CLE_CANAL_MEMO) || 'null');
+      if (!r || r.v !== 1 || !/^\/chat\/channel\/?$/.test(String(r.chemin || '')) || !r.corps || typeof r.corps !== 'object' || !Array.isArray(r.q)) return null;
+      return r;
+    } catch (_) { return null; }
+  }
+  function remplirCanal(v, vals) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      if (typeof v.$vrm === 'string') { const x = vals[v.$vrm]; return x == null ? undefined : (v.n ? Number(x) : String(x)); }
+      const o = {}; for (const k of Object.keys(v)) { const y = remplirCanal(v[k], vals); if (y === undefined) return undefined; o[k] = y; } return o;
+    }
+    return v;
+  }
+  // La requête d'ouverture : la recette apprise de la page, sinon la forme mesurée le 28 nov. ; `recette` dit laquelle.
+  function requeteCanalFav(acheteur, vendeur, produit, hj) {
+    const vals = { acheteur, vendeur, produit };
+    const r = recetteCanalGardee();
+    if (r) {
+      const corps = remplirCanal(r.corps, vals);
+      const qs = r.q.map(([k, v]) => [k, v && typeof v === 'object' ? vals[v.$vrm] : v]);
+      if (corps !== undefined && qs.every(([, v]) => v != null && v !== '')) {
+        const h = Object.assign({}, hj);
+        for (const k of r.entetes || []) if (/^[a-z0-9-]{1,40}$/.test(k) && !ENTETES_INTERDITS.test(k)) { const val = (entetesCanal && entetesCanal[k] != null) ? entetesCanal[k] : (entetesApi && entetesApi[k] != null ? entetesApi[k] : null); if (val != null) h[k] = val; }
+        const p = new URLSearchParams(); for (const [k, v] of qs) p.append(k, String(v));
+        const ch = p.toString();
+        return { adresse: `${API_FAV}${r.chemin}${ch ? '?' + ch : ''}`, corps, h, recette: 'page' };
+      }
+    }
+    return { adresse: `${API_FAV}/chat/channel/`, corps: { buyerId: acheteur, sellerId: vendeur, productId: produit }, h: hj, recette: 'mesuree' };
+  }
+
   // ── APPRENDRE COMMENT LA PAGE ENVOIE UN MESSAGE ─────────────────────────
   const CHEMIN_ENVOI = /(conversation|message|thread|chat|inbox)/i;
   const PAS_ENVOI = /zendesk|partners|support|notification|help|report|block|signal|read|seen|typing|archive|delete|mark/i;
@@ -2449,7 +2538,8 @@
     const o = d.offre && typeof d.offre === 'object' ? d.offre : null;
     const trace = [];
     let pseudoCanal = '';   // 5.621 : le pseudo que Vestiaire donne pour CETTE personne (`data.buyer`, même identifiant)
-    const finir = (x) => fin(Object.assign({ trace }, pseudoCanal ? { pseudo: pseudoCanal } : {}, x));
+    let canal = '';         // 5.685 : 'page' (la requête apprise de la page) ou 'mesuree' (la forme du 28 nov.)
+    const finir = (x) => fin(Object.assign({ trace }, pseudoCanal ? { pseudo: pseudoCanal } : {}, canal ? { canal } : {}, x));
     if (!ID_FAV.test(produit) || !ID_FAV.test(acheteur) || !modele.trim()) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
     if (o && !(Number.isInteger(o.prixCents) && o.prixCents >= 100 && Number.isInteger(o.voulueCents) && o.voulueCents >= 100 && o.voulueCents < o.prixCents && (o.plancherCents == null || Number.isInteger(o.plancherCents)))) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
     if (!o && /\{prix_offre\}/.test(modele)) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
@@ -2463,7 +2553,9 @@
     favEnCours = true;
     try {
       // 1. la conversation (ce que fait la page au clic sur la notification) ; bloquée ⇒ rien.
-      let r = await requeteFav(`${API_FAV}/chat/channel/`, 'POST', { buyerId: acheteur, sellerId: vendeur, productId: produit }, hj); trace.push('channel');
+      // 5.685 : la requête que la PAGE a faite pour ouvrir une conversation (apprise), sinon la forme mesurée le 28 nov.
+      const rc = requeteCanalFav(acheteur, vendeur, produit, hj); canal = rc.recette;
+      let r = await requeteFav(rc.adresse, 'POST', rc.corps, rc.h); trace.push('channel');
       if (!reussie(r)) return stop('channel', r);
       const ch = r.json && r.json.data;
       if (!ch || ch.type !== 'chat_channel' || String(ch.id) !== conv) return finir({ etape: 'channel', statut: r.statut, erreur: 'canal-inconnu' });
@@ -2555,7 +2647,15 @@
       r = await requeteFav(base + '/message' + qs, 'POST', { message: { text: texte } }, hs()); trace.push('message');
       if (!reussie(r)) return finir({ etape: 'message', statut: r.statut, erreur: r.erreur || 'refus', defi: r.defi === true, ra: r.ra || '', offre, motif: r.motif || '', code: r.code || '' });
       const mm = r.json && r.json.message;
-      const message = !!(mm && mm.text === texte && mm.user && String(mm.user.id) === vendeur);
+      let message = !!(mm && mm.text === texte && mm.user && String(mm.user.id) === vendeur);
+      // 5.685 : « envoyé » seulement RELU — le fil relu chez Stream (une lecture) doit montrer CE message, de CE vendeur
+      //    (même identifiant si Stream l'a donné, même texte). Pas relu ⇒ « pas confirmé », jamais « envoyé ».
+      if (message) {
+        await attendreFav(1200 + Math.floor(Math.random() * 1300));
+        const rr = await requeteFav(base + '/query' + qs, 'POST', { data: {}, state: true, messages: { limit: 25, id_lt: null } }, hs()); trace.push('relu');
+        const lus = reussie(rr) && rr.json && Array.isArray(rr.json.messages) ? rr.json.messages : null;
+        message = !!(lus && lus.some((x) => x && x.type !== 'deleted' && !x.deleted_at && (!mm.id || String(x.id) === String(mm.id)) && x.text === texte && ((x.user && String(x.user.id) === vendeur) || String(x.user_id || '') === vendeur)));
+      }
       if (o && o.avant !== true) {
         const of = await faireOffre();
         if (of.stop) return finir({ etape: of.etape, statut: of.stop.statut, erreur: of.stop.erreur || 'refus', defi: of.stop.defi === true, ra: of.stop.ra || '', message });
@@ -2684,7 +2784,7 @@
             // 5.299 : une réponse d'ERREUR (401, 404, 500…) n'est ni une liste, ni un compte, ni un schéma.
             // 5.364 : TON changement de prix à la main (réponse JSON ou non) ⇒ la recette du prix.
             if (DE_VC(url) && res.status >= 200 && res.status < 300 && /^(POST|PUT|PATCH)$/i.test(String(meth)) && !/json/i.test(String(ct || ''))) notePrixManuel(url, meth, res.status, corpsEnvoye, ent, '');
-            if (DE_VC(url) && res.status >= 200 && res.status < 300 && /json/i.test(String(ct || ''))) res.clone().text().then((t) => { if (/^(POST|PUT|PATCH)$/i.test(String(meth))) { notePrixManuel(url, meth, res.status, corpsEnvoye, ent, t); noteReponseOffre(url, meth, res.status, corpsEnvoye, ent, t); } else noteOffres(url, meth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); notePersonnesVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, meth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, meth, res.status, t); }).catch(() => {});
+            if (DE_VC(url) && res.status >= 200 && res.status < 300 && /json/i.test(String(ct || ''))) res.clone().text().then((t) => { if (/^(POST|PUT|PATCH)$/i.test(String(meth))) { notePrixManuel(url, meth, res.status, corpsEnvoye, ent, t); noteReponseOffre(url, meth, res.status, corpsEnvoye, ent, t); noteCanalRecette(url, meth, corpsEnvoye, ent, t); } else noteOffres(url, meth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); notePersonnesVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, meth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, meth, res.status, t); }).catch(() => {});
           } catch (_) {}
         }).catch(() => {});
       } catch (_) {}
@@ -2711,7 +2811,7 @@
             if ((DE_VC(url) || DE_STREAM(url)) && /^(POST|PUT)$/i.test(String(this.__vcMeth || ''))) noteEnvoi(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH);
             if (t && DE_STREAM(url) && this.status >= 200 && this.status < 300 && /json/i.test(String(ct || ''))) noteStream(url, this.__vcMeth, this.status, t);
             if (DE_VC(url) && this.status >= 200 && this.status < 300 && /^(POST|PUT|PATCH)$/i.test(String(this.__vcMeth || ''))) notePrixManuel(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH, t && /json/i.test(String(ct || '')) ? t : '');
-            if (t && this.status >= 200 && this.status < 300 && /json/i.test(String(ct || ''))) { if (DE_VC(url) && /^(POST|PUT|PATCH)$/i.test(String(this.__vcMeth || ''))) noteReponseOffre(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH, t); else if (DE_VC(url)) noteOffres(url, this.__vcMeth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); notePersonnesVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, this.__vcMeth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, this.__vcMeth, this.status, t); }
+            if (t && this.status >= 200 && this.status < 300 && /json/i.test(String(ct || ''))) { if (DE_VC(url) && /^(POST|PUT|PATCH)$/i.test(String(this.__vcMeth || ''))) { noteReponseOffre(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH, t); noteCanalRecette(url, this.__vcMeth, this.__vcCorps, this.__vcH, t); } else if (DE_VC(url)) noteOffres(url, this.__vcMeth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); notePersonnesVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, this.__vcMeth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, this.__vcMeth, this.status, t); }
           } catch (_) {}
         });
       } catch (_) {}

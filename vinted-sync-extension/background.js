@@ -56149,7 +56149,7 @@ async function noterDiagVcFav(rep) {
   const etape = /^[a-z]{1,20}$/.test(String(rep && rep.etape || '')) ? String(rep.etape) : '';
   const code = /^(\d{1,3}|[A-Za-z][\w.:-]{0,39})$/.test(String(rep && rep.code || '')) && !/\d{4,}/.test(String(rep.code)) ? String(rep.code) : '';
   const d = { at: Date.now(), etape, chemin: CHEMINS_VCF[etape] || '', statut: Number(rep && rep.statut) || 0, code, motif: /^[a-z-]{1,40}$/.test(String(rep && rep.motif || '')) ? String(rep.motif) : '',
-    erreur: /^[a-z-]{1,40}$/.test(String(rep && rep.erreur || '')) ? String(rep.erreur) : '', etapes: (Array.isArray(rep && rep.trace) ? rep.trace : []).filter((x) => /^[a-z]{1,20}$/.test(String(x))).slice(0, 12).join(' › '), v: CODE_VERSION };
+    erreur: /^[a-z-]{1,40}$/.test(String(rep && rep.erreur || '')) ? String(rep.erreur) : '', canal: rep && (rep.canal === 'page' || rep.canal === 'mesuree') ? rep.canal : '', etapes: (Array.isArray(rep && rep.trace) ? rep.trace : []).filter((x) => /^[a-z]{1,20}$/.test(String(x))).slice(0, 12).join(' › '), v: CODE_VERSION };
   try { await chrome.storage.local.set({ [VCF_DIAG]: d }); return true; } catch (_) { return false; }
 }
 // Le geste d'une raison d'arrêt : « recharge la page » ⇒ le bouton « Recharger la page » du panneau (qui le fait).
@@ -56391,10 +56391,13 @@ async function tenirAttenteVcFav(compte, jusqua) {
 // 5.621 (12 déc.) — UN REFUS DE VESTIAIRE, DIT PAR SON ÉTAPE ET SON GESTE (en français simple ; le motif est un mot choisi par la
 // page, jamais le texte du serveur). Étapes : `channel` (ouvrir la conversation, apiv2), `token` (la clé de la messagerie),
 // `watch` / `messages` / `stream` (la messagerie Stream). Le code HTTP reste dit entre parenthèses (Julien le lit, et l'envoie).
-function raisonRefusVcFav(etape, st, motif) {
+function raisonRefusVcFav(etape, st, motif, canal) {
   const c = Number(st) ? ` (${Number(st)})` : '';
   if (etape === 'channel') {
     if (motif === 'bloque' || motif === 'eligibilite' || motif === 'droits') return `Vestiaire ne permet pas d’écrire à cette personne pour cet article${c} : rien n’est parti, elle est sautée.`;
+    // 5.685 : la forme d'ouverture du 28 nov. refusée, et la page ne l'a pas encore montrée à VRM ⇒ LE geste : ouvrir UN j'aime
+    //    dans la cloche de Vestiaire (la page ouvre la conversation, VRM apprend SA requête et la rejoue), puis réessayer.
+    if (canal !== 'page') return `Vestiaire a refusé d’ouvrir la conversation${c} : rien n’est parti. Ouvre UN j’aime dans la cloche de Vestiaire (VRM apprend comment la page ouvre une conversation), puis réessaie.`;
     return `Vestiaire a refusé d’ouvrir la conversation avec cette personne${c} : rien n’est parti, elle est sautée. Pour vérifier, ouvre ce j’aime dans la cloche de Vestiaire.`;
   }
   if (etape === 'token') return `Vestiaire n’a pas donné la clé de sa messagerie${c} : recharge la page Vestiaire, puis réessaie — rien n’est parti.`;
@@ -56404,6 +56407,8 @@ function raisonRefusVcFav(etape, st, motif) {
   }
   return `Vestiaire a refusé${c} : rien n’est parti. Recharge la page Vestiaire, puis réessaie.`;
 }
+// 5.685 : la phrase visible d'un refus (≤ 8 mots, traduite par le panneau : `vf_court_*`) — SON étape et LE geste.
+const courtRefusVcFav = (etape) => (etape === 'token' ? 'jeton' : ['watch', 'messages', 'stream', 'read'].includes(etape) ? 'messagerie' : etape === 'message' ? 'message' : ['conditions', 'active', 'offre'].includes(etape) ? 'offre' : 'refus');
 const remplirVcFav = (t, x) => String(t).split('{pseudo}').join(x.pseudo || '').split('{article}').join(x.titre || '').split('{prix}').join(x.prix != null ? String(x.prix).replace('.', ',') + ' €' : '').replace(/\s+([,!?.])/g, '$1').replace(/ {2,}/g, ' ').trim();
 async function deroulerVcFav() {
   if (_vcFavIci) return 0;
@@ -56547,16 +56552,23 @@ async function deroulerVcFav() {
       //    La conversation refusée par Vestiaire pour CETTE personne (`chat/channel`) : elle est sautée, la suite continue (au
       //    même rythme, sous les mêmes plafonds) ; deux refus de suite ⇒ la série s'arrête (ce n'est plus cette personne).
       const refus = (rep.erreur === 'refus' || rep.erreur === 'introuvable') && st >= 400 && st < 500;
+      // 5.685 : la forme d'ouverture refusée SANS recette de la page ⇒ toutes les personnes le seraient : la série s'arrête à
+      //    la première, la rangée dit l'étape et LE geste (« Conversation refusée · ouvre ce j’aime dans la cloche »).
+      if (refus && rep.etape === 'channel' && rep.canal !== 'page' && !['bloque', 'eligibilite', 'droits'].includes(rep.motif)) {
+        const rl = raisonRefusVcFav('channel', st, rep.motif, rep.canal);
+        f.suivi.court = 'canal';
+        await avancer('arret', rl, false, 'canal'); await finir('arret', rl); break;
+      }
       if (refus && rep.etape === 'channel') {
         f.suivi.refusCanal = (Number(f.suivi.refusCanal) || 0) + 1;
-        const rl = raisonRefusVcFav('channel', st, rep.motif);
+        const rl = raisonRefusVcFav('channel', st, rep.motif, rep.canal);
         if (f.suivi.refusCanal < 2) { await avancer('arret', rl, true, 'refus'); continue; }
         await avancer('arret', rl, false, 'refus');
         await finir('arret', `Vestiaire a refusé d’ouvrir deux conversations de suite (${st}) : rien n’est parti. Recharge la page Vestiaire et ouvre un j’aime à la main dans la cloche, puis réessaie.`); break;
       }
       const R = { entetes: 'Recharge une page Vestiaire, puis réessaie (rien n’est parti).', 'stream-pas-vu': 'Ouvre tes messages Vestiaire dans cet onglet (VRM écrit par la messagerie que la page a ouverte), puis réessaie — rien n’est parti.', 'autre-compte': 'L’onglet Vestiaire n’est plus sur ce compte : rien n’est parti.', 'compte-pas-su': 'Le compte de l’onglet n’est pas reconnu : recharge la page, rien n’est parti.', jeton: 'Vestiaire n’a pas donné la clé de la messagerie : recharge la page, puis réessaie — rien n’est parti.', 'canal-inconnu': 'Vestiaire a ouvert une autre conversation que celle de ce j’aime : rien n’est parti. Recharge la page, puis réessaie.', 'fil-illisible': 'La conversation n’a pas pu être relue : rien n’est parti. Regarde-la sur Vestiaire avant de recommencer.' };
-      const r = R[rep.erreur] || (refus ? raisonRefusVcFav(rep.etape, st, rep.motif) : `Rien n’est parti (${rep.erreur || rep.etape || 'refus'}${st ? ' ' + st : ''}) : recharge la page Vestiaire, puis réessaie.`);
-      await avancer('arret', r, false, refus ? 'refus' : ''); await finir('arret', r); break;
+      const r = R[rep.erreur] || (refus ? raisonRefusVcFav(rep.etape, st, rep.motif, rep.canal) : `Rien n’est parti (${rep.erreur || rep.etape || 'refus'}${st ? ' ' + st : ''}) : recharge la page Vestiaire, puis réessaie.`);
+      await avancer('arret', r, false, refus ? courtRefusVcFav(rep.etape) : ''); await finir('arret', r); break;
     }
   } catch (_) { try { await finir('arret', 'Interrompu : la suite n’est pas partie.'); } catch (_e) {} }
   finally { _vcFavIci = false; clearInterval(poulsVc); }
