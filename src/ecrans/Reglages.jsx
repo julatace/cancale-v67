@@ -99,7 +99,8 @@ import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js'
 // (9 nov.) Solo et Pro : les deux offres côte à côte, le compte qui vend.
 import { OffresSoloPro, ChoixFormule, annuelDe, ouvrirQuelCompte, choixDe, ouvrirCompteSup, supDe, texteSup, changerCompteSup } from '../abonnement/PlansSoloPro.jsx';
 import { PLATEFORMES_SOLO, NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
-import { PRIX_PRO_MOIS } from '../accueil-reglages.js';
+import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
+import { periodeEssai } from '../accueilReste/essaiBilan.js';   // (15 déc.) la durée de CET essai (3 j, ou 7 pour un essai d'avant)
 import { publierAbonnement, suivreAbonnement } from '../abonnement/etatAbonnement.js';
 
 // (8 nov.) « Vérifier mon installation » : le même contrôle que le guide de démarrage (src/guideDemarrage.js).
@@ -221,6 +222,7 @@ import { accompagner } from '../accompagnement.js';   // (14 nov.) pendant, apr�
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) les composants du design du 17 nov. (le SEUL depuis le 19 nov.)
 import { RangeeTouchable } from '../designV2/BoutonV2.jsx';   // (17 nov., phase 2) les rangées de Paramètres
 import { Bouton as BoutonNatif, BoutonIcone as BoutonIconeNatif } from '../natif/Bouton.jsx';
+import TelephoneOuOrdinateur from '../aide/TelephoneOuOrdinateur.jsx';   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
 import { Pourquoi as PourquoiNatif } from '../natif/Actions.jsx';   // (1er déc., lot debutant-5) les replis des Numéros de rangement
 import SchemaNumero from '../composants/SchemaNumero.jsx';   // (1er déc., lot debutant-5) carton → annonce → bordereau
 import { Glyphe as GlypheNatif } from '../natif/icones.jsx';
@@ -2815,6 +2817,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (11 nov.) « Quoi de neuf » : les nouveautés qui le concernent depuis son inscription (src/nouveautes.js).
       { id:'quoi-de-neuf', type:'panneau', nu:true, ic:'vitrine', lib:tr('reglages.quoi-de-neuf.lib'), desc:tr('reglages.quoi-de-neuf.desc'), data:{ 'data-reglage-quoi-de-neuf':'' }, el:<QuoiDeNeufParametres onNav={setTab}/> },
       // (8 nov.) Le centre d'aide (vrm.center/aide, public/aide/) : des articles courts, une recherche.
+      { id:'telephone-ordinateur', type:'panneau', ic:'telOrdi', lib:tr('reglages.telephone-ordinateur.lib'), desc:tr('reglages.telephone-ordinateur.desc'), data:{ 'data-reglage-telephone-ordinateur':'' }, el:<TelephoneOuOrdinateur/> },
       { id:'centre-aide', type:'action', ic:'search', lib:tr('reglages.centre-aide.lib'), desc:tr('reglages.centre-aide.desc'), onClick:()=>{ try { window.open('/aide', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-centre-aide':'' } },
       // (8 nov., confiance) La page publique de l'état de VRM (vrm.center/statut), dans un nouvel onglet.
       // (5 déc., audit-site-3 — l'iPhone de Julien tournait sur la version de la veille) LA VERSION DE CET APPAREIL : la date de
@@ -4183,13 +4186,15 @@ function LigneContact() {
 // (actif · sans · impaye · proprietaire · non-branche · pas-su · chargement),
 // `data-abonnement-etat` dit l'état fin. Le parrainage vit À CÔTÉ (son groupe).
 // L'en-tête de la page : l'état, le titre, la phrase de ce qui suit, les gestes.
-function Tete({ etat, titre, phrase, children, jauge }) {
+// (15 déc., essai de 3 jours) `sur` : la durée de CET essai (lue : 3, ou 7 pour un essai d'avant) — jamais un 7 écrit en dur ;
+// pas sue ⇒ aucune jauge (le titre dit déjà les jours restants).
+function Tete({ etat, titre, phrase, children, jauge, sur }) {
   return (
     <div className="vrm-abo-tete">
       <div className="vrm-abo-etat">{etat}</div>
       {titre ? <div className="vrm-abo-titre">{titre}</div> : null}
       {phrase ? <div className="vrm-abo-phrase">{phrase}</div> : null}
-      {jauge != null ? <div className="vrm-abo-jauge" role="progressbar" aria-label={tr('td.joursEssaiEcoules')} aria-valuemin={0} aria-valuemax={7} aria-valuenow={7 - jauge}><span style={{ width: `${Math.round(Math.min(7, Math.max(0, 7 - jauge)) / 7 * 100)}%` }}/></div> : null}
+      {jauge != null && sur > 0 ? <div className="vrm-abo-jauge" role="progressbar" aria-label={tr('td.joursEssaiEcoules')} aria-valuemin={0} aria-valuemax={sur} aria-valuenow={Math.min(sur, Math.max(0, sur - jauge))} data-essai-duree={sur}><span style={{ width: `${Math.round(Math.min(sur, Math.max(0, sur - jauge)) / sur * 100)}%` }}/></div> : null}
       {children}
     </div>
   );
@@ -4437,7 +4442,8 @@ function MonAbonnement() {
     let tete;
     if (et.etat === 'essai') {
       const j = et.jours;
-      tete = <Tete etat="Essai gratuit" jauge={Number.isInteger(j) ? j : null}
+      const pe = periodeEssai({ statut: 'trialing', finEssai: e.finEssai || e.finPeriode, debutEssai: e.debutEssai });
+      tete = <Tete etat="Essai gratuit" jauge={Number.isInteger(j) ? j : null} sur={pe ? pe.duree : null}
         titre={j == null ? 'Essai en cours' : j === 0 ? "Dernier jour d'essai" : j === 1 ? "Encore 1 jour d'essai" : `Encore ${j} jours d'essai`}
         phrase={<span data-essai-phrase="">{fin ? `Le ${fin}, ` : 'À la fin de l’essai, '}ton abonnement démarre{prix ? ` : ${prix} prélevés sur ta carte` : ' et ta carte est débitée'}, sauf si tu résilies avant. Rien n'est prélevé pendant l'essai.</span>}/>;
     } else if (et.etat === 'essai-resilie') {
@@ -4522,7 +4528,7 @@ function MonAbonnement() {
   </>);
   return (<>
     <div data-abonnement="sans" data-abonnement-etat="sans">
-      <Tete etat="Pas encore d'abonnement" titre={e.essaiDispo ? `${e.essaiJours || 7} jours gratuits` : prixLisible(e.prix)}
+      <Tete etat="Pas encore d'abonnement" titre={e.essaiDispo ? `${e.essaiJours || ESSAI_JOURS} jours gratuits` : prixLisible(e.prix)}
         phrase={<span data-essai-dispo={e.essaiDispo ? '' : undefined}>
           {e.essaiDispo
             ? <>Puis {prixLisible(e.prix)}, sans engagement, résiliable à tout moment. Rien prélevé pendant l'essai.</>
@@ -4536,9 +4542,9 @@ function MonAbonnement() {
         <FormuleEtRemise x={e} valeur={formule} onChange={setFormule}/>
         <CaseCgv cases={cases} onChange={setCases}/>
         <div className="vrm-abo-actions">
-          <Bouton variante="primaire" plein disabled={!!occupe || !cgv} data-sabonner="" data-essai={e.essaiDispo ? '' : undefined} onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : e.essaiDispo ? `Commencer l'essai gratuit de ${e.essaiJours || 7} jours` : "S'abonner"}</Bouton>
+          <Bouton variante="primaire" plein disabled={!!occupe || !cgv} data-sabonner="" data-essai={e.essaiDispo ? '' : undefined} onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : e.essaiDispo ? `Commencer l'essai gratuit de ${e.essaiJours || ESSAI_JOURS} jours` : "S'abonner"}</Bouton>
         </div>
-        {e.essaiDispo && <div className="vrm-aide" style={{ fontSize: 12, color: C.muted, marginTop: 8, lineHeight: 1.5 }}>Essai gratuit <b>une seule fois</b> — par adresse e-mail et par compte Vinted. Ta carte n'est débitée qu'après {e.essaiJours || 7} jours ; tu peux résilier avant sans rien payer.</div>}
+        {e.essaiDispo && <div className="vrm-aide" style={{ fontSize: 12, color: C.muted, marginTop: 8, lineHeight: 1.5 }}>Essai gratuit <b>une seule fois</b> — par adresse e-mail et par compte Vinted. Ta carte n'est débitée qu'après {e.essaiJours || ESSAI_JOURS} jours ; tu peux résilier avant sans rien payer.</div>}
       </Tete>
       {erreur}
       {test}
