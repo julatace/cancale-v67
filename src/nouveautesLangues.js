@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'plus-vivant': {
+    en: ['Bigger photos, stronger numbers', 'Green only means a gain.'],
+    es: ['Fotos más grandes, cifras más fuertes', 'El verde solo indica una ganancia.'],
+    it: ['Foto più grandi, cifre più forti', 'Il verde indica solo un guadagno.'],
+    de: ['Größere Fotos, stärkere Zahlen', 'Grün zeigt nur einen Gewinn.'],
+  },
   'noir-vivant': {
     en: ['Black, more alive', 'White text, readable greys, logos on light tiles.'],
     es: ['El negro, más vivo', 'Texto blanco, grises legibles, logos en fichas claras.'],

@@ -31,7 +31,7 @@ export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecar
         {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? <span className="n-v4-inconnu" data-v4-inconnu="">—</span> : valeur}{valeur != null && unite ? <small>{unite}</small> : null}</>}
       </div>
       <div className="n-v4-sous">
-        {lecture ? <span className="n-v4-os n-v4-os-sous" aria-hidden="true"/> : <>{sous}{sous && ecart ? ' · ' : ''}{ecart ? <><b className={ecart.bon ? 'n-v4-bon' : undefined}>{ecart.texte}</b>{ecart.suite ? <span className="n-v4-sous-suite"> {ecart.suite}</span> : null}</> : null}{!sous && !ecart ? ' ' : null}</>}
+        {lecture ? <span className="n-v4-os n-v4-os-sous" aria-hidden="true"/> : <>{sous}{sous && ecart ? ' · ' : ''}{ecart ? <><b className={ecart.bon ? 'n-v4-bon' : undefined} data-signe={ecart.bon ? '+' : undefined}>{ecart.texte}</b>{ecart.suite ? <span className="n-v4-sous-suite"> {ecart.suite}</span> : null}</> : null}{!sous && !ecart ? ' ' : null}</>}
       </div>
     </section>
   );
@@ -247,7 +247,7 @@ export function ListeChiffres({ lignes = [], attrs = null }) {
         const Tag = l.onClick ? 'button' : 'div';
         return (
           <Tag key={l.cle} type={l.onClick ? 'button' : undefined} className="n-v4-r" onClick={l.onClick || undefined} {...(l.attrs || {})}>
-            <span>{l.libelle}</span><b className={l.bon ? 'n-v4-bon' : undefined}>{l.valeur == null ? '—' : l.valeur}</b>
+            <span>{l.libelle}</span><b className={l.bon ? 'n-v4-bon' : undefined} data-signe={l.bon ? '+' : undefined}>{l.valeur == null ? '—' : l.valeur}</b>
           </Tag>
         );
       })}
