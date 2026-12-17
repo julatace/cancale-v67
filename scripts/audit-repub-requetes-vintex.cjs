@@ -27,6 +27,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
+const { heureAttendue, HEURE_DITE } = require('./_heure-attendue.cjs');
 const { faireFond } = require('./_fond-vm.cjs');
 let BG = process.env.AUDIT_BG || path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
 const MUTATIONS = {
@@ -181,11 +182,11 @@ const pauses = (f) => (f.ctx.__vrmPausesVues || []).filter((p) => /^repubpage_/.
   { const g = monter({ chemin: 'formulaire' }); const rr = await republier(g);
     dit(!g.j.vinted.some((v) => /attributes$/.test(v.chemin)) && rr.methode !== 'requetes' && (g.j.etapesPage || []).length > 0, 'Q10 « formulaire » choisi ⇒ le formulaire de la page, aucune écriture fabriquée', `${seq(g)} ${(g.j.etapesPage || []).length}`); }
   console.log('Q11 · un brouillon refusé dit quoi, jusqu’à quand, quel geste');
-  const heureDe = (g) => { const p = g.store.vrmPauseVinted; const j = p && Number(p.jusqua); if (!(j > Date.now())) return null; const d = new Date(j); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const heureDe = (g) => { const p = g.store.vrmPauseVinted; const j = p && Number(p.jusqua); if (!(j > Date.now())) return null; return heureAttendue(j); };   // « HH:MM », ou « jeu. 00:10 » si la pause finit le lendemain
   { const g = monter({ brouillon: { status: 429, body: {} } }); const rr = await republier(g); const h = heureDe(g); const t = String(rr.raison || '');
     dit(!/S/.test(seq(g)) && rr.etape === 'echec' && !!h && t.startsWith(`Vinted freine (429) : VRM attend jusqu'à ${h}. Relance cet article ensuite.`) && rr.rjCode === 'pause', 'Q11 429 ⇒ « Vinted freine (429) : VRM attend jusqu’à HH:MM » (l’heure de la pause posée) et le geste', `${h} ${t}`); }
   { const g = monter({ brouillon: { status: 403, body: { code: 106, message: 'refus' } } }); const rr = await republier(g); const t = String(rr.raison || '');
-    const m = /^Vinted a refusé le brouillon \(403\) : VRM attend jusqu'à (\d\d:\d\d)\. Relance cet article ensuite\./.exec(t);
+    const m = new RegExp("^Vinted a refusé le brouillon \\(403\\) : VRM attend jusqu'à (" + HEURE_DITE + ")\\. Relance cet article ensuite\\.").exec(t);
     dit(!/S/.test(seq(g)) && rr.etape === 'echec' && !!m && rr.rjCode === 'refus-vinted', 'Q11 403 ⇒ « Vinted a refusé le brouillon (403) : VRM attend jusqu’à HH:MM. Relance cet article ensuite. »', t); }
   { const g = monter({ brouillon: { status: 403, body: { url: 'https://geo.captcha-delivery.com/captcha/?initialCid=banc' } } }); const rr = await republier(g); const t = String(rr.raison || '');
     dit(!/S/.test(seq(g)) && rr.etape === 'echec' && t.startsWith("Captcha sur Vinted (403) : le brouillon n'est pas parti. Résous-le dans l'onglet Vinted, puis touche « Reprendre ».") && rr.rjCode === 'verification', 'Q11 captcha ⇒ « Captcha sur Vinted (403) … Résous-le dans l’onglet Vinted, puis touche « Reprendre » »', t); }
