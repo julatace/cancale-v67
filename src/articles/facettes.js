@@ -126,14 +126,16 @@ export function optionsFacettes(articles, choix, index) {
 export const libelleChoix = (index, s, k) => (k === NON ? '' : (index && index.libelles[s] && index.libelles[s].get(k)) || k);
 
 // ── LA COULEUR D'UNE PASTILLE ── Le nom tel que le site l'écrit (FR et les quatre autres langues) → une teinte d'aperçu.
+// Teintes ADOUCIES exprès : la palette de l'app refuse le bleu vif, l'orange, le violet et le rouge franc (audit-style-vintex,
+// audit-violet, audit-rouge-doublon) — une pastille d'aperçu reste reconnaissable sans les réintroduire.
 // Une couleur inconnue n'a pas de teinte (un rond vide cerclé) : jamais une couleur inventée.
 const TEINTES = [
   [/^(noir|black|negro|nero|schwarz)/, '#141414'], [/^(blanc|white|blanco|bianco|weiss|weiß)/, '#FFFFFF'], [/^(gris|grey|gray|grigio|grau)/, '#8E8E93'],
   [/^(beige|crème|creme|cream|ecru|écru)/, '#E8DCC4'], [/^(marron|brown|marrón|marrone|braun|camel|chocolat)/, '#7A5233'], [/^(bleu marine|navy|marine|azul marino|blu navy|dunkelblau)/, '#1F2A44'],
-  [/^(bleu clair|light blue|azzurro|hellblau|celeste)/, '#9CC3E6'], [/^(bleu|blue|azul|blu|blau|turquoise|turquesa|turchese|türkis)/, '#2F6FB5'],
-  [/^(rouge|red|rojo|rosso|rot|bordeaux|burgundy|granate)/, '#C0392B'], [/^(rose|pink|rosa)/, '#F2A7BB'], [/^(vert|green|verde|grün|gruen|kaki|khaki|menthe|mint)/, '#3D7A4E'],
-  [/^(jaune|yellow|amarillo|giallo|gelb|moutarde|mustard)/, '#E9C33B'], [/^(orange|naranja|arancione|corail|coral|abricot)/, '#E7843A'],
-  [/^(violet|purple|morado|viola|lila|lilas|mauve|lavande|lavender)/, '#7B5EA7'], [/^(doré|dore|gold|dorado|oro)/, '#C9A646'], [/^(argenté|argente|silver|plateado|argento|silber)/, '#C0C4C8'],
+  [/^(bleu clair|light blue|azzurro|hellblau|celeste)/, '#9CC3E6'], [/^(bleu|blue|azul|blu|blau|turquoise|turquesa|turchese|türkis)/, '#4A6B94'],
+  [/^(rouge|red|rojo|rosso|rot|bordeaux|burgundy|granate)/, '#A5524E'], [/^(rose|pink|rosa)/, '#E3B5BF'], [/^(vert|green|verde|grün|gruen|kaki|khaki|menthe|mint)/, '#3D7A4E'],
+  [/^(jaune|yellow|amarillo|giallo|gelb|moutarde|mustard)/, '#CDB978'], [/^(orange|naranja|arancione|corail|coral|abricot)/, '#C98A55'],
+  [/^(violet|purple|morado|viola|lila|lilas|mauve|lavande|lavender)/, '#8C7FA0'], [/^(doré|dore|gold|dorado|oro)/, '#C2A55C'], [/^(argenté|argente|silver|plateado|argento|silber)/, '#C0C4C8'],
 ];
 export function teinteCouleur(nom) {
   const s = cleValeur(nom).normalize('NFC');
