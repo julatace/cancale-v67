@@ -84,7 +84,7 @@ export function EcranAutomatismes({ load, save = null, comptes = [], labels = {}
     if (a.sorte === 'fixe') return tr('ac.e.fixe');
     if (a.sorte === 'lien') return tr('ac.e.lien');
     if (a.sorte === 'suit') return tr('ac.e.suit');
-    if (a.sorte === 'serveur' && e.actif === null) return tr('ac.e.passu');
+    if (a.sorte === 'serveur' && e.actif === null) return tr('ac.a.' + a.cle + '.court');   // l'état pas lu : « — » à droite, la raison dans la feuille
     if ((a.sorte === 'compte' || a.sorte === 'serveur') && e.sur > 1) return tr('ac.e.comptes', { on: nombre(e.on), sur: nombre(e.sur) });
     if (ef && ef.k === 'mini') return tr('ac.e.mini', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
     if (ef && ef.k === 'plancher') return tr('ac.e.plancher', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
@@ -106,7 +106,7 @@ export function EcranAutomatismes({ load, save = null, comptes = [], labels = {}
               return (
                 <Rangee key={a.cle} titre={tr('ac.a.' + a.cle + '.t')} sousTitre={effetTexte(a, e)}
                   icone={Icon ? <Icon name={ICONES[a.cle] || 'automatique'} size={20}/> : null}
-                  valeur={a.sorte === 'fixe' ? tr('ac.v.toujours') : a.sorte === 'suit' ? (e.actif === true ? tr('auto.e.on') : e.actif === false ? tr('auto.e.off') : '—') : null}
+                  valeur={a.sorte === 'fixe' ? tr('ac.v.toujours') : a.sorte === 'serveur' && e.actif === null ? '—' : a.sorte === 'suit' ? (e.actif === true ? tr('auto.e.on') : e.actif === false ? tr('auto.e.off') : '—') : null}
                   fin={reglable ? null : 'chevron'}
                   interrupteur={reglable ? { actif: e.actif === true, onChange: (v) => basculer(a, v), libelle: tr('ac.a.' + a.cle + '.t'), attrs: { 'data-auto-switch': a.cle } } : null}
                   onClick={ouvrir}

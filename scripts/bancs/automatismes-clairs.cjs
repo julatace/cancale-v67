@@ -127,6 +127,16 @@ const toucherSwitch = (pg, cle) => pg.evaluate((c) => { const s = document.query
         return a && a.getAttribute('data-auto-apercu') !== 'lecture' ? { apercu: a.getAttribute('data-auto-apercu'), n: a.getAttribute('data-auto-apercu-n'), sous: a.getAttribute('data-auto-sous-plancher'), pct: s.querySelectorAll('[data-auto-pct]').length, jours: s.querySelectorAll('[data-auto-jours]').length, comptes: s.querySelectorAll('[data-auto-compte]').length } : null; }).catch(() => null); if (r) return r; await o.pg.waitForTimeout(400); } return null; })();
       await o.pg.waitForTimeout(400);
       await capt(o, `auto-feuille-baisse-${nom}`);
+      // A7 (revue du 17 déc.) une phrase entière par rangée (aucun titre coupé), deux réglages nommés « Baisse » et « Après »,
+      //    « Garde-fous » ; l'état pas lu des messages auto se dit « — » (jamais « Pas encore lu » sous le nom).
+      const a7 = await o.pg.evaluate(() => { const s = document.querySelector('[data-auto-feuille="baisse"]'); if (!s) return null;
+        const coupes = [...s.querySelectorAll('.n-rangee-titre')].filter((t) => t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1).map((t) => t.innerText);
+        const titres = [...s.querySelectorAll('.n-groupe-titre, [class*="groupe-titre"]')].map((t) => t.innerText.trim());
+        const fav = document.querySelector('[data-auto-cle="favorisAuto"]');
+        return { coupes, titres, favVal: fav ? ((fav.querySelector('.n-rangee-valeur') || {}).innerText || '').trim() : null, favEtat: fav && fav.getAttribute('data-auto-etat-a'), favTxt: fav ? fav.innerText : '' }; }).catch(() => null);
+      dit(a7 && !a7.coupes.length && a7.titres.includes('Baisse') && a7.titres.includes('Après') && a7.titres.includes('Garde-fous')
+        && (a7.favEtat !== 'passu' || (a7.favVal === '—' && !/Pas encore lu/.test(a7.favTxt))),
+        `[${nom}] A7 feuille : phrases entières, « Baisse » et « Après » nommés, « Garde-fous » ; messages auto pas lus ⇒ « — »`, a7);
       dit(ap && (ap.apercu === 'passu' || (ap.apercu === 'ok' && ap.sous === '0')) && ap.pct === 3 && ap.jours === 3 && ap.comptes >= 1,
         `[${nom}] A4 la baisse : l’aperçu lu (0 sous le plancher), −5/−10/−15 %, 7/14/30 j, les comptes`, ap);
       await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(500);

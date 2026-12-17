@@ -3,7 +3,7 @@
 //   1. Ce qu'il fait (une phrase) ;
 //   2. Maintenant : ce qu'il ferait AVEC TES DONNÉES (la règle du moteur : `apercuOffres`, `baissesPrevues` + `resumeBaisse`),
 //      et un exemple réel (« N° 12 : 80 € → 72 €, le 20 déc. ») ; « aucune sous le plancher » est un CHIFFRE vérifié, pas un slogan ;
-//   3. Ses gardes (trois au plus, une ligne chacune) ;
+//   3. Ses garde-fous (trois au plus, une ligne chacune) ;
 //   4. Ses réglages (les comptes, le % et les jours de la baisse), puis « Allumer » — le seul bouton plein — ou l'interrupteur.
 // Le reste sous « Pourquoi ? ». Rien n'est écrit sans SON toucher ; allumer passe le `confirme` que la règle exige.
 import React from 'react';
@@ -35,8 +35,9 @@ function ApercuBaisse({ uids, regle, load, lireDressing }) {
   const ex = res.exemple;
   return (
     <>
-      <Rangee lignes={2} titre={tr('ac.f.baisse.prevues', { n: Number(res.prevues) || 0, nb: nombre(res.prevues), j: nombre(regle.jours) })} valeur={nombre(res.maintenant)} detailValeur={tr('ac.f.maintenant')}
+      <Rangee lignes={2} titre={res.prevues ? tr('ac.f.baisse.prevues', { n: Number(res.prevues) || 0, nb: nombre(res.prevues), j: nombre(regle.jours) }) : tr('ac.f.baisse.aucune', { j: nombre(regle.jours) })}
         attrs={{ 'data-auto-apercu': 'ok', 'data-auto-apercu-n': String(res.prevues), 'data-auto-sous-plancher': String(res.sousPlancher) }}/>
+      {res.maintenant ? <Rangee lignes={2} titre={tr('ac.f.baisse.maintenant', { n: Number(res.maintenant) || 0, nb: nombre(res.maintenant) })} attrs={{ 'data-auto-maintenant': String(res.maintenant) }}/> : null}
       {ex ? <Rangee titre={tr('ac.f.exemple')} sousTitre={tr('ac.f.baisse.ex', { num: ex.num || '—', de: euros(ex.prixC), vers: euros(ex.vouluC), plancher: euros(ex.plancherC) })} lignes={2} attrs={{ 'data-auto-exemple': '' }}/> : null}
       <Rangee titre={tr('ac.f.sousPlancher', { n: Number(res.sousPlancher) || 0, nb: nombre(res.sousPlancher) })} attrs={{ 'data-auto-plancher': String(res.sousPlancher) }}/>
       {res.sansPlancher ? <Rangee titre={tr('ac.f.sansPlancher', { n: Number(res.sansPlancher) || 0, nb: nombre(res.sansPlancher) })} attrs={{ 'data-auto-sans-plancher': String(res.sansPlancher) }}/> : null}
@@ -88,12 +89,16 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, uids = []
         </Groupe>
       ) : null}
       {a.cle === 'baisse' && regle ? (
-        <Groupe titre={tr('ac.f.reglage')} nu attrs={{ 'data-auto-bloc': 'reglage' }}>
-          <Segmente libelle={tr('ac.f.pct')} valeur={String(regle.pct)} onChange={(v) => changerRegle({ pct: Number(v) })} forme="pilules"
-            options={PALIERS_PCT.map((p) => ({ cle: String(p), libelle: '−' + p + ' %', attrs: { 'data-auto-pct': String(p) } }))}/>
-          <Segmente libelle={tr('ac.f.jours')} valeur={String(regle.jours)} onChange={(v) => changerRegle({ jours: Number(v) })} forme="pilules"
-            options={PALIERS_JOURS.map((j) => ({ cle: String(j), libelle: tr('ac.f.joursN', { n: j }), attrs: { 'data-auto-jours': String(j) } }))}/>
-        </Groupe>
+        <>
+          <Groupe titre={tr('ac.f.pct')} nu attrs={{ 'data-auto-bloc': 'reglage' }}>
+            <Segmente libelle={tr('ac.f.pct')} valeur={String(regle.pct)} onChange={(v) => changerRegle({ pct: Number(v) })}
+              options={PALIERS_PCT.map((p) => ({ cle: String(p), libelle: '−' + p + ' %', attrs: { 'data-auto-pct': String(p) } }))}/>
+          </Groupe>
+          <Groupe titre={tr('ac.f.jours')} nu attrs={{ 'data-auto-bloc': 'reglage-jours' }}>
+            <Segmente libelle={tr('ac.f.jours')} valeur={String(regle.jours)} onChange={(v) => changerRegle({ jours: Number(v) })}
+              options={PALIERS_JOURS.map((j) => ({ cle: String(j), libelle: tr('ac.f.joursN', { n: j }), attrs: { 'data-auto-jours': String(j) } }))}/>
+          </Groupe>
+        </>
       ) : null}
       {parCompte && uids.length ? (
         <Groupe titre={tr('ac.f.comptes')} attrs={{ 'data-auto-bloc': 'comptes' }}>
@@ -111,7 +116,7 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, uids = []
           <Rangee titre={tr('ac.f.allume')} interrupteur={{ actif: true, onChange: (v) => { if (!v) { onEteindre({}); onFermer(); } }, libelle: tr('ac.a.' + a.cle + '.t'), attrs: { 'data-auto-feuille-switch': a.cle } }}/>
         </Groupe>
       ) : null}
-      <Pourquoi attrs={{ 'data-auto-feuille-pourquoi': '' }}><p>{tr('ac.a.' + a.cle + '.pq')}</p></Pourquoi>
+      <Pourquoi attrs={{ 'data-auto-feuille-pourquoi': '' }}>{serveur && etat && etat.actif === null ? <p data-auto-serveur-passu="">{tr('ac.f.serveur.passu')}</p> : null}<p>{tr('ac.a.' + a.cle + '.pq')}</p></Pourquoi>
     </Feuille>
   );
 }
