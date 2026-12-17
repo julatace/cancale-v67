@@ -48,6 +48,11 @@ Les sujets en reconstruction ailleurs sont marqués **« en cours ailleurs »** 
   | fr (référence) | 252 |
 
   Environ 35 états par langue sont restés **injoignables** : des sélecteurs du banc ont vieilli (menu Annonces, sélection, choix des sites, menu Achats, offre dans Messages, non lues, factures Argent).
+- **Contre-vérification avec `BANC_DESIGN_V2=defaut`** (demandée par le coordinateur). Les 53 états de la contre-passe sont en anglais, à 390 et à 1512. Ils couvrent Achats, Aujourd'hui, Ma semaine, Vestiaire, Leboncoin, Ventes, Argent, Sécurité des données, SMS de colis, Numéros, Tes données, Messages, E-mails et Organisation. Résultat :
+  - chaque état mesuré a `vrm_banc_dom_ancien` absent et `data-design="v2"`, donc c'est le DOM que voient les vrais vendeurs ;
+  - le nombre de textes relevés et les textes français cités ici sont **identiques** à la passe principale (seul Vestiaire en 1512 change, de 74 à 50 textes : une liste plus courte, sans effet sur les constats).
+
+  La passe principale tournait déjà sur le design actuel : la copie de `lisible-partout` pose `sessionStorage.banc_defaut_v2`. **Aucun constat ne vient de l'ancien DOM** : ni `vrm-market-heading`, ni grilles `vg-pm-*`, ni ancienne grille de Réglages.
 - **Repérage du français :**
   - un texte rendu égal à une valeur du dictionnaire français, alors que la valeur de la langue cible diffère ;
   - ou une heuristique sur les mots propres au français, puis relecture à la main.
