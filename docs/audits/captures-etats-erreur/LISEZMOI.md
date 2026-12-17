@@ -1,10 +1,12 @@
 # Captures des états d'erreur — avant / après (17 déc. 2026)
 
-Données INVENTÉES seulement (`_base-volume`, données du mode exemple des bancs). Toutes en sombre, 390 px et 1512 px.
+Données INVENTÉES seulement (`_base-volume`, données du mode exemple des bancs). **Design réel** : tous les bancs passés en
+`BANC_DESIGN_V2=defaut` (sans lui, `_garde-reseau.cjs` rend le DOM d'avant le 17 nov., qu'aucun vendeur ne voit).
+À gauche `main`, à droite cette branche (sauf `pannes-*` : un fichier par côté).
 
 | fichier | banc | quoi |
 |---|---|---|
-| `f1-abonnement-ventes-*-avant-apres.jpg` | `abonnement-propre` (`BANC_SEUL=ventes BANC_SOMBRE=1`) | abonnement fini : à gauche (`main`) les 3 ventes floutées, à droite lisibles |
-| `f3-journee-lecture-ratee-*-avant-apres.jpg` | `etats-vides` (`ETATS=P`) | lecture ratée : « versé : lecture… » n'est plus posé (le texte était dans une note invisible, lue par le banc) |
-| `f6-argent-compte-vide-*-avant-apres.jpg` | `etats-vides` (`ETATS=V`) | compte vide : « 0,00 € vendu » → « — · aucun compte relié » |
+| `f1-abonnement-*` | `abonnement-propre` | abonnement fini : les 3 ventes (et le tableau, et les cartes de Statistiques) restent lisibles |
+| `f13-hors-ligne-ventes-*` | `etats-vides` (`ETATS=H`) | hors ligne, écran pas encore sur l'appareil : « Mettre à jour VRM » → « Pas de connexion · Réessayer » |
+| `journee-compte-vide-*` | `etats-vides` (`ETATS=V`) | compte neuf : un bouton seul → la phrase « Relie ton premier compte » et le bouton |
 | `pannes-<mode>-<taille>-sombre-avant.jpg` / `-apres.jpg` | `pannes-balayage` (`SHOTS_TOUS=1`) | Aujourd'hui, Ventes, Achats, Messages, Annonces, Argent sous une panne 503, une session refusée (401), un 429, un quota dépassé |
