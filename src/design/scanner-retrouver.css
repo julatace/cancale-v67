@@ -127,10 +127,15 @@
 .vrm-rtv-touche { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border-radius: 999px; cursor: pointer;
   font: inherit; font-size: 15px; font-weight: 600; border: 1px solid var(--rtv-filet); background: var(--rtv-porcelaine-2); color: var(--rtv-encre); transition: transform .12s ease; }
 .vrm-rtv-touche:active { transform: scale(.97); }
-.vrm-rtv-saisie { flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; padding: 6px; border-radius: 999px; border: 1px solid var(--rtv-verre-bord);
+.vrm-rtv-saisie { flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; padding: 6px; border-radius: 999px; border: 0;
   background: var(--rtv-verre); -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); }
 .vrm-rtv-saisie input { flex: 1 1 auto; min-width: 0; height: 44px; border: 0; border-radius: 999px; padding: 0 16px; background: var(--rtv-porcelaine); color: var(--rtv-encre);
   font: inherit; font-size: 17px; font-weight: 500; letter-spacing: .02em; outline: none; font-variant-numeric: tabular-nums; }
+/* (17 déc., sans-bordures — revue « tout ») Le champ du scanner prend le focus tout seul à l'ouverture : plus d'anneau blanc de
+   2 px + liseré de 5 px (la règle générale :focus-visible), un aplat un peu plus clair dit qu'on y écrit. Un anneau FIN seulement
+   au clavier (`html[data-vrm-clavier]`, lot boutons-propres). */
+:root body .vrm-rtv-saisie input:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; background: var(--rtv-porcelaine-2, var(--rtv-porcelaine)); }
+html[data-vrm-clavier] body .vrm-rtv-saisie input:focus-visible { outline: 1.5px solid currentColor !important; outline-offset: 2px !important; }
 .vrm-rtv-saisie input::placeholder { color: var(--rtv-gris); letter-spacing: 0; font-weight: 400; }
 .vrm-rtv-saisie button { flex: none; min-width: 64px; height: 44px; border: 0; border-radius: 999px; padding: 0 18px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
   background: #1C1C20; color: #FFFFFF; }

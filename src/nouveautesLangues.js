@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'sans-bordures': {
+    en: ['No more outlines, matching menus', 'Flat cards; every “⋯” has the same style.'],
+    es: ['Sin contornos, menús iguales', 'Tarjetas planas; cada «⋯» tiene el mismo estilo.'],
+    it: ['Niente contorni, menu uguali', 'Schede piatte; ogni «⋯» ha lo stesso stile.'],
+    de: ['Keine Umrandungen, gleiche Menüs', 'Flache Karten; jedes „⋯“ hat denselben Stil.'],
+  },
   'manque-nomme': {
     en: ['What is missing, said plainly', 'The known total, and below: 3 sales without an amount.'],
     es: ['Lo que falta, dicho claro', 'La suma conocida y, debajo: 3 ventas sin importe.'],

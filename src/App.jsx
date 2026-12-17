@@ -19627,21 +19627,19 @@ function BlocNumerosPerimes() {
   // règles de largeur des écrans d'ordinateur (1360 px centrés) et laissait la
   // colonne de navigation visible et touchable à gauche (« Ven », « Gér », « VI »
   // sur la capture Edge de Julien). Il couvre TOUT, exprès.
+  // (17 déc., sans-bordures-feuilles — revue « tout ») Au style natif : sur la page, sans carte bordée ; le titre, UNE phrase, le
+  // détail sous « Pourquoi ? », UN bouton plein (≥ 44 px). La logique (refus, version relue, remise) ne change pas.
+  const titre = !relue ? tr('perimes.titre.pasAJour') : remise ? tr('perimes.titre.remise') : tr('perimes.titre.appareil');
   return createPortal(
-    <div data-numeros-perimes={refus ? refus.code : 'version'} role="alertdialog" aria-modal="true"
-      style={{ position: 'fixed', inset: 0, zIndex: 100000, background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div style={{ maxWidth: 460, borderRadius: 12, border: `1px solid ${C.border}`, background: C.card, padding: '22px 20px' }}>
-        <div style={{ fontSize: 17, fontWeight: 700, color: C.text, marginBottom: 8 }}>
-          {!relue ? 'Cet écran n\'est plus à jour' : remise ? 'Cet écran a été ouvert avant la remise à zéro de tes numéros' : 'Un autre appareil vient de donner des numéros'}
+    <div data-numeros-perimes={refus ? refus.code : 'version'} data-perimes-natif="" role="alertdialog" aria-modal="true" aria-labelledby="vrm-perimes-titre"
+      style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'var(--n-v3-fond, var(--n-fond, ' + C.bg + '))', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px 22px' }}>
+      <div style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h2 id="vrm-perimes-titre" style={{ margin: 0, font: '700 22px/28px var(--n-police, inherit)', letterSpacing: '-.02em', color: 'var(--n-v3-encre, var(--n-encre, ' + C.text + '))' }}>{titre}</h2>
+        <p style={{ margin: 0, font: '400 15px/20px var(--n-police, inherit)', color: 'var(--n-v3-gris, var(--n-encre-2, ' + C.muted + '))' }}>{tr('perimes.phrase')}</p>
+        <Natif.Pourquoi attrs={{ 'data-perimes-pourquoi': '' }}>{tr('perimes.pourquoi')}</Natif.Pourquoi>
+        <div style={{ marginTop: 12 }}>
+          <Natif.Bouton variante="plein" onClick={rechargerEnGardantLesSaisies} attrs={{ 'data-perimes-recharger': '' }}>{tr('perimes.recharger')}</Natif.Bouton>
         </div>
-        <div style={{ fontSize: 13, color: C.text, lineHeight: 1.55 }}>
-          <div>Numéros peut-être <b>faux</b> : n'en écris aucun, n'imprime rien d'ici.</div>
-          <div style={{ marginTop: 10 }}>Recharge : ce que tu as tapé ici est <b>gardé</b>.</div>
-        </div>
-        <button type="button" onClick={rechargerEnGardantLesSaisies}
-          style={{ marginTop: 16, width: '100%', border: 'none', background: C.accent, color:C.onAccent, borderRadius: 12, padding: '12px', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-          Recharger
-        </button>
       </div>
     </div>,
     document.body

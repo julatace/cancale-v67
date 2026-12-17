@@ -300,7 +300,7 @@
   background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; color: var(--n-v3-encre) !important; text-align: left !important; font: inherit !important;
   display: block !important; -webkit-tap-highlight-color: transparent !important; }
 :root body button.n-v3-tuile { cursor: pointer !important; }
-:root body .n-v3-tuile.is-actif { box-shadow: inset 0 0 0 1px var(--n-v3-encre) !important; }
+:root body .n-v3-tuile.is-actif { box-shadow: none !important; }
 :root body .n-v3-tuile-corps { display: block !important; min-width: 0 !important; }
 :root body .n-v3-tuile-libelle { display: flex !important; align-items: center !important; gap: 4px !important; font: 500 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root body .n-v3-tuile-ic { display: inline-flex !important; }
@@ -854,7 +854,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 /* (14 déc., audit #18 — « jamais deux pleins à la fois ») Ventes et Achats au téléphone (Achats depuis le 14 déc., finition) : la case choisie (« 60 En cours ») n'est plus pleine
    d'encre à côté de « Imprimer N bordereaux » (LE plein de l'écran) ; elle se dit par un trait d'encre de 2 px et son libellé à l'encre. */
 @layer vrm-v3 {
-  :root:root:root body :is(.vq-tuiles, .av3-tuiles).n-cases4 .n-v3-tuile.is-actif { background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; box-shadow: inset 0 0 0 2px var(--n-v3-encre) !important; }
+  :root:root:root body :is(.vq-tuiles, .av3-tuiles).n-cases4 .n-v3-tuile.is-actif { background: color-mix(in srgb, var(--n-v3-encre) 14%, var(--n-v3-surface)) !important; color: var(--n-v3-encre) !important; box-shadow: none !important; }   /* (17 déc., sans-bordures) la case choisie : un aplat plus clair, plus d'anneau blanc de 2 px */
   :root:root:root body :is(.vq-tuiles, .av3-tuiles).n-cases4 .n-v3-tuile.is-actif :is(.n-v3-tuile-valeur, .n-v3-tuile-libelle, .n-v3-tuile-sous) { color: var(--n-v3-encre) !important; }
 }
 /* (14 déc., audit #23 — « 4 étages de contrôles avant la liste ») Ventes à l'ordinateur : « En cours · Terminées · Annulées · Retours ·
