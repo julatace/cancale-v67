@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Filtra per marca, taglia e colore', 'Annunci → Filtra; ordina per prezzo, account o piattaforma.'],
     de: ['Nach Marke, Größe und Farbe filtern', 'Anzeigen → Filtern; nach Preis, Konto oder Plattform sortieren.'],
   },
+  'messages-offre-raison': {
+    en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
+    es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],
+    it: ['L’offerta dice perché è grigia', 'Una riga sulla scheda; filtri «Tutte · Non lette».'],
+    de: ['Das Angebot sagt, warum es grau ist', 'Eine Zeile auf der Karte; Filter „Alle · Ungelesen“.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
@@ -341,6 +347,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Republica en Leboncoin, incluso sin Vinted', 'La copia viene de tu anuncio de Leboncoin, releído antes de borrar.'],
     it: ['Ripubblica su Leboncoin, anche senza Vinted', 'La copia viene dal tuo annuncio Leboncoin, riletto prima di eliminare.'],
     de: ['Auf Leboncoin neu einstellen, auch ohne Vinted', 'Die Kopie kommt aus deiner Leboncoin-Anzeige, vor dem Löschen neu gelesen.'],
+  },
+  'automatismes-tableau': {
+    en: ['Automations: everything on one screen', 'On or off, its last action, why it stops.'],
+    es: ['Automatismos: todo en una pantalla', 'Encendido o no, su última acción, por qué se detiene.'],
+    it: ['Automazioni: tutto in una schermata', 'Accesa o no, la sua ultima azione, perché si ferma.'],
+    de: ['Automatik: alles auf einem Bildschirm', 'An oder aus, letzte Aktion, warum sie stoppt.'],
   },
   'ile-retour': {
     en: ['Island pop-ups are back', 'Slim, rounded, in your theme colours.'],
