@@ -81,6 +81,8 @@ export function gesteSite(x, { ext, telephone = false } = {}) {
   if (telephone) return { geste: 'extension', phrase: 'ms.p.ordinateur' };
   if (ext === 'absente') return { geste: 'extension', phrase: 'ms.p.installer' };
   if (ext === 'retard') return { geste: 'extension', phrase: 'ms.p.majExt' };
+  // Extension pas encore entendue : « pas su » ne vaut pas « oui » — on ne promet pas qu'ouvrir le site suffira.
+  if (ext !== 'ok') return { geste: 'extension', phrase: 'ms.p.extPasSu' };
   return { geste: 'ouvrir', phrase: x.etat === 'arouvrir' ? 'ms.p.arouvrir.' + x.site : 'ms.p.ouvrir.' + x.site };
 }
 

@@ -1,5 +1,6 @@
 // fr · « Mes sites » : relier Vinted, Leboncoin, Vestiaire, eBay (17 déc., brancher-sites) — src/mesSites/
 export default {
+  "ms.p.extPasSu": "Avec l’extension VRM, connectée",
   "ms.pp": "Où chaque site en est",
   "ms.titre": "Mes sites",
   "ms.g.tes": "Tes sites",
