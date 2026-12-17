@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.676.0';
+const CODE_VERSION = '5.684.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -1950,6 +1950,7 @@ async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts
       // 5.376 : une capture plus fraîche vient d'être rangée — la même ligne en
       //    attente sort de la file ; et la base répond : ce qui attendait repart.
       if (table === 'app_data' && !rejeu) { try { apresEcritureReussie(list, ownerEnvoi); } catch (_) {} }
+      if (table === 'app_data') { try { sansRejet(noterEnvoiVrm(entreesEnvoi(list), true), 'envoi_vrm'); } catch (_) {} }   // 5.684 : le robot dit TOUT envoi accepté
       return true;
     }
     statut = String(res.status || 'inconnu');
@@ -1972,6 +1973,8 @@ async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts
   if (table === 'app_data' && !rejeu && STATUT_REJOUABLE.test(String(statut))) {
     try { await mettreCaptureEnFile(list, statut === 'sans_session' ? (ownerAttendu != null ? String(ownerAttendu) : await proprietaireConnu()) : (ownerEnvoi || (ownerAttendu != null ? String(ownerAttendu) : null))); } catch (_) {}
   }
+  // 5.684 : un envoi refusé ou raté est DIT (raison + geste), pas connecté compris (rien n'est parti : le robot dit pourquoi).
+  if (table === 'app_data') { try { sansRejet(noterEnvoiVrm(entreesEnvoi(list), false, statut), 'envoi_vrm'); } catch (_) {} }
   // 5.328 : pas connecté ⇒ rien n'est parti, ce n'est pas un refus.
   if (statut === 'sans_session') return sessionAbsente();
   // ⚠️ JAMAIS `await` ici : `viderTampon` écrit lui-même par `supabaseUpsert`
@@ -2222,7 +2225,7 @@ async function captureDomain(domain) {
   //    coûte qu'une écriture de plus. Elle n'est posée qu'après une écriture
   //    RÉUSSIE : un refus de la base fait réessayer à la requête suivante.
   const sig = empreinteCompte(row);
-  if (await compteDejaEcrit(uid, sig)) { noterDiag('compte_inchange'); return uid; }
+  if (await compteDejaEcrit(uid, sig)) { noterDiag('compte_inchange'); noterRienDeNeuf('vinted', String(uid), 'profil'); return uid; }
   // 5.331 : jamais écrit depuis CE navigateur ⇒ première écriture de ce compte.
   const premiere = !(await compteDejaConnuIci(uid));
   _refusComptes.delete(uid);
@@ -2950,6 +2953,19 @@ async function noterCommandesAbsentes(type, statut) {
   } catch (_) {}
   try { noterDiag(`lecture_commandes_absentes_${type}`); } catch (_) {}
   await noterPanneLecture('commandes_' + type, Number(statut) || 404, '/api/v2/my_orders');   // 5.613 (`autodiag`)
+}
+// 5.684 (<liste-cmd-connue>) : l'adresse de la liste connue d'avance (`/escrow-orders/api/v2/current-user/escrow-orders`) a
+//   répondu 404 ⇒ elle n'est plus demandée 24 h (un essai par jour), comme `my_orders` ; lue ⇒ la pause tombe.
+const LISTE_CMD_ABSENTE = 'vrmListeCmdAbsente';
+async function listeCmdEnPause(type) {
+  try { const s = (await chrome.storage.local.get(LISTE_CMD_ABSENTE))[LISTE_CMD_ABSENTE] || {}; const at = Number(s[type] && s[type].at) || 0; const age = Date.now() - at; return at > 0 && age >= 0 && age < CMD_ABSENTE_PAUSE_MS; } catch (_) { return false; }
+}
+async function noterListeCmdAbsente(type) {
+  try { const s = (await chrome.storage.local.get(LISTE_CMD_ABSENTE))[LISTE_CMD_ABSENTE] || {}; s[type] = { at: Date.now() }; await chrome.storage.local.set({ [LISTE_CMD_ABSENTE]: s }); } catch (_) {}
+  try { noterDiag(`lecture_commandes_liste_absente_${type}`); } catch (_) {}
+}
+async function effacerListeCmdAbsente(type) {
+  try { const s = (await chrome.storage.local.get(LISTE_CMD_ABSENTE))[LISTE_CMD_ABSENTE] || {}; if (!s[type]) return; delete s[type]; await chrome.storage.local.set({ [LISTE_CMD_ABSENTE]: s }); } catch (_) {}
 }
 async function effacerCommandesAbsentes(type) {
   try {
@@ -3902,7 +3918,7 @@ async function rangerEscrowOrders(uid, domain, parsed, sourceUrl) {
     const L = listeEscrow(parsed);
     // 5.533 : la requête entière, apprise seulement quand Vinted a rendu une vraie liste (`my_orders`, ou un nom de la
     // configuration distante, 5.613).
-    if (L && clesListeCommandes().includes(L.cle)) await apprendreParametresNouvelleListe(sourceUrl);
+    if (L && clesListeCommandes().includes(L.cle)) { await apprendreParametresNouvelleListe(sourceUrl); sansRejet(noterRobot('commandes', { i: 'apprise' }, 'vinted', String(uid)), 'robot_journal'); }   // 5.684
     const c = commandesEscrowCertaines(sourceUrl, parsed);
     const data = { type: 'forme_escrow_orders', uid: String(uid), capturedAt: new Date().toISOString(), version: CODE_VERSION,
       parametres: parametresSansValeur(sourceUrl), liste: L ? String(L.cle).slice(0, 40) : null, n: L ? L.l.length : 0,
@@ -15039,7 +15055,13 @@ function resumeCommandes(type, payload) {
 //    dressing, sans un échec, jusqu'à la dernière que Vinted annonce (ou une
 //    page vide). Elle le SAIT ; une page captée en passant, jamais.
 //    Voir `dressingCompletFaitFoi`.
+// 5.684 (<envoi-vrm-regle>) : une lecture identique à celle déjà rangée (rien réécrit) est dite « rien de neuf ».
 async function storeHarvestRow(uid, type, payload, domain, opts) {
+  const r = await storeHarvestRowBrut(uid, type, payload, domain, opts);
+  if (r === 'inchange') { try { const e = entreesEnvoi([{ id: `harvest_${uid}_${type}` }])[0]; if (e) noterRienDeNeuf(e.p, e.c, e.s); } catch (_) {} }
+  return r;
+}
+async function storeHarvestRowBrut(uid, type, payload, domain, opts) {
   if (await compteNonCapte(uid)) { noterDiag('ignore_compte_supprime'); return 'ignore'; }
   // ⚠️ LA MOISSON ACTIVE N'ALIMENTAIT PAS LE COFFRE. « 🔄 Tout recapter » va
   // chercher le dressing COMPLET (toutes les pages) — et jetait tout au coffre
@@ -15090,6 +15112,8 @@ async function storeHarvestRow(uid, type, payload, domain, opts) {
     const lg = await commandesParServeur(uid, type, payload, domain || 'www.vinted.fr');
     if (lg === 'inchange') return 'inchange';
     if (lg === 'forme') return 'forme-inconnue';
+    // 5.684 : les commandes envoyées par vrm.center sont dites comme les autres envois (acceptées, ou vrm.center muet).
+    if (lg === 'ecrit' || lg === 'partiel' || lg === null) sansRejet(noterEnvoiVrm([{ p: 'vinted', c: String(uid), s: type === 'orders_sold' ? 'ventes' : 'achats', q: lg === null ? null : Math.min(((payload && payload.my_orders) || []).length, 99999) }], lg !== null, lg === null ? 'base' : ''), 'envoi_vrm');
     if (lg === 'ecrit' || lg === 'partiel' || lg === null) { const rr = await apresCommandesServeur(uid, type, lg, false); if (lg === 'ecrit') await capteVinted(uid, type, lusCapte); return rr; }
     // 'absent' (route pas encore déployée) ou 'direct' (complète et petite) : la voie d'avant.
     // 5.327 : 'secours' (vrm.center muet N fois de suite) : la même voie, BORNÉE.
@@ -15597,6 +15621,8 @@ async function pageActiveFetch() {
   const incPage = { sold: await incCommandes(String(activeUid0), 'orders_sold'), purchased: await incCommandes(String(activeUid0), 'orders_purchased'),
     // 5.485 : un type dont Vinted a répondu 404 il y a moins de 24 h n'est pas redemandé.
     saute: { sold: await commandesEnPause('sold'), purchased: await commandesEnPause('purchased') },
+    // 5.684 : l'adresse connue d'avance de la liste a répondu 404 il y a moins de 24 h ⇒ elle n'est pas redemandée.
+    essaiPause: { sold: await listeCmdEnPause('sold'), purchased: await listeCmdEnPause('purchased') },
     // 5.510 : les paramètres que SA page envoie à la nouvelle liste (appris en passant, `apprendreParametresNouvelleListe`).
     nouvelle: await parametresNouvelleListe(),
     // 5.583 (panne des ventes et achats, mesurée le 8 déc.) : la liste de « Mes commandes » est servie par l'hôte de l'API
@@ -15733,7 +15759,12 @@ async function pageActiveFetch() {
           //   8 déc. 14:10 (Observateur 2.1 sur « Mes commandes ») : l'onglet « Toutes » de sa page envoie `type` SANS `status` ⇒
           //   c'est la lecture d'abord (toutes les commandes, en cours comprises) ; les filtres que sa page a envoyés ne repartent
           //   que si elle n'a rien rendu. Aucun mot de statut deviné.
-          const modeles = (hoteA ? [{ chemin: CH_CMD, params: [['per_page', '20'], ['type', type]], essai: true }] : []).concat(modeles0);
+          // 5.684 (17 déc., Julien : « elle doit être capable de lire toute seule » ; « Oui, d'avance ») : cette adresse est CONNUE
+          //   D'AVANCE (fournie avec l'extension, la même pour tout compte : « current-user »), sur l'hôte d'API du domaine de l'onglet.
+          //   Une adresse APPRISE ailleurs (Vinted l'a changée) passe AVANT ; un 404 de l'adresse connue ⇒ pause 24 h (`essaiPause`).
+          const essaiPause = !!(incArg && incArg.essaiPause && incArg.essaiPause[type]);
+          const ailleurs = modeles0.filter((m) => m && m.chemin !== CH_CMD), memes = modeles0.filter((m) => m && m.chemin === CH_CMD);
+          const modeles = ailleurs.concat(hoteA && !essaiPause ? [{ chemin: CH_CMD, params: [['per_page', '20'], ['type', type]], essai: true }] : [], memes);
           // </hote-commandes-regle>
           // 5.541 (`recettes`) : une adresse servie par une recette SIGNÉE (validée par le fond : chemin du site de l'onglet,
           //    cases connues) passe d'abord ; rien lu par elle ⇒ les modèles que SA page a envoyés (5.533). Toujours un GET.
@@ -15762,6 +15793,7 @@ async function pageActiveFetch() {
           for (const A of adresses) {
             if (!A.recette && e.recette) break;   // la recette a rendu la liste (tous ses filtres lus) : les modèles appris ne repartent pas
             if (e.essaiLu) break;                 // 5.583 : la liste sans filtre lue ⇒ la requête filtrée ne repart pas (jamais deux fois la même vente)
+            if (A.essai && e.pages > 0) continue;  // 5.684 : l'adresse apprise a rendu la liste ⇒ l'adresse connue d'avance ne repart pas
             const vus = new Set();
             for (let pg = 1; pg <= NOUV_MAX_PAGES; pg++) {
               if (frein || nouvReq >= NOUV_MAX_REQ) break;
@@ -15772,6 +15804,8 @@ async function pageActiveFetch() {
               if (A.essai && pg === 1) e.essai = dernierStatut;   // 5.583 : le statut de l'essai sans filtre, noté par le fond
               const l0 = r ? A.liste(r) : null;
               const lot = Array.isArray(l0) ? l0 : null;
+              // 5.684 : Vinted a répondu (2xx) sans la liste à sa forme connue ⇒ « pas su » (null, jamais []) et c'est DIT.
+              if (!lot && r && typeof r === 'object' && dernierStatut >= 200 && dernierStatut < 300) e.forme = true;
               if (!lot) break;
               e.pages++;
               if (A.recette) e.recette = true;
@@ -15903,6 +15937,12 @@ async function pageActiveFetch() {
       if (Number(e.statut) >= 400) await noterPanneLecture('commandes_liste_' + cle, Number(e.statut), e.chemin || '/escrow-orders/api/v2/current-user/escrow-orders');
     }
     if (lu && lu._nouvelleListe && out[k]) await panneLectureRevenue('commandes_liste_' + cle);
+    // 5.684 : ce que dit le robot de la liste des commandes. Lue ⇒ « Ventes relues sur Vinted : N » (et la pause de l'adresse connue
+    //   tombe) ; l'adresse connue d'avance en 404 ⇒ pause 24 h, et SEULEMENT alors « ouvre Mes commandes une fois » ; forme
+    //   inconnue ⇒ « Vinted a changé ses commandes ».
+    if (lu && lu._nouvelleListe && out[k]) { await effacerListeCmdAbsente(cle); sansRejet(noterRobot('commandes', { i: 'lues', s: cle === 'sold' ? 'ventes' : 'achats', q: Math.min((out[k].my_orders || []).length, 99999) }, 'vinted', String(uid)), 'robot_journal'); }
+    else if (e && e.forme) sansRejet(noterRobot('commandes', { i: 'forme' }, 'vinted', String(uid)), 'robot_journal');
+    else if (e && Number(e.essai) === 404) { await noterListeCmdAbsente(cle); sansRejet(noterRobot('commandes', { i: 'manque' }, 'vinted', String(uid)), 'robot_journal'); }
   }
   // 5.485 : la 1re page a répondu 404 ⇒ noté et mis en pause 24 h ; une page lue ⇒ la pause tombe.
   for (const [cle, lu] of [['sold', out.sold], ['purchased', out.bought]]) {
@@ -27673,7 +27713,13 @@ async function reserveLectures(uid, classe = 'photos') {
 // 'enligne' (la relecture des autres comptes) s'arrête avant la réserve de
 // l'argent et des colis ; 'photos' (le défaut) avant celle-ci ET celle de la
 // relecture.
+// 5.684 (<envoi-vrm-regle>) : une lecture SAUTÉE par sa garde est dite, avec sa raison et son geste (regroupée par heure).
 async function gardeLecture(uid, acc, classe = 'photos', plafondMax = LECTURES_MAX_HEURE) {
+  const r = await gardeLectureBrute(uid, acc, classe, plafondMax);
+  if (r && r.ok === false && SAUT_CODE[r.code]) { try { sansRejet(noterRobot('saute', { s: SORTE_CLASSE[classe] || 'lectures', r: SAUT_CODE[r.code] }, 'vinted', String(uid == null ? '' : uid)), 'robot_journal'); } catch (_) {} }
+  return r;
+}
+async function gardeLectureBrute(uid, acc, classe = 'photos', plafondMax = LECTURES_MAX_HEURE) {
   { const rb = await secuRobotDit('vinted', uid); if (rb) return rb; }   // (5.366) vérification anti-robot : aucune nouvelle tentative
   const p = await pauseVinted();
   if (p) return { ok: false, code: 'vinted-pause', error: raisonPauseVinted(p) };
@@ -38128,7 +38174,8 @@ async function robotFaits(site, compte, relie, journal) {
     try { const p = await pauseVinted(); f.pause = p ? { jusqua: Number(p.jusqua) || 0, statut: Number(p.statut) || 0 } : null; } catch (_) { f.pause = undefined; }
     try { const m = (await chrome.storage.local.get(CAPTURE_COMPLETE_STORE))[CAPTURE_COMPLETE_STORE] || {}; f.dressingAt = /^\d{1,20}$/.test(String(compte || '')) ? Number(m[String(compte)]) || 0 : null; } catch (_) { f.dressingAt = null; }
   }
-  if (compte) { try { const g = (await chrome.storage.local.get(DERNIERS_LUS))[DERNIERS_LUS]; const e = g && g.v === 1 && g.c ? g.c[site + ':' + cleCompteCapte(compte)] : null; f.envoiAt = e ? Number(e.at) || 0 : 0; } catch (_) { f.envoiAt = null; } }
+  // 5.684 : `envoiKo` — le dernier envoi refusé ou raté de ce compte ({ at, e }) : « rien envoyé » ne se dit que si rien n'a été tenté.
+  if (compte) { try { const g = (await chrome.storage.local.get(DERNIERS_LUS))[DERNIERS_LUS]; const e = g && g.v === 1 && g.c ? g.c[site + ':' + cleCompteCapte(compte)] : null; f.envoiAt = e ? Number(e.at) || 0 : 0; f.envoiKo = e && e.ko && typeof e.ko === 'object' ? { at: Number(e.ko.at) || 0, e: String(e.ko.e || '') } : null; } catch (_) { f.envoiAt = null; } }
   else f.envoiAt = null;
   return f;
 }
@@ -38248,13 +38295,146 @@ function noterDernierLu(plateforme, compte, sorte, ids, lus) {
       const cles = Object.keys(m.c);
       if (cles.length > DERNIERS_LUS_COMPTES) for (const k of cles.sort((a, b) => Number((m.c[a] || {}).at || 0) - Number((m.c[b] || {}).at || 0)).slice(0, cles.length - DERNIERS_LUS_COMPTES)) delete m.c[k];
       await chrome.storage.local.set({ [DERNIERS_LUS]: m });
-      sansRejet(noterRobot('envoi', { s: sorte, q: Math.min(lus, 99999) }, plateforme, c), 'robot_journal');   // 5.670 : une écriture ACCEPTÉE
+      // 5.684 : les écritures de lignes sont dites par le point unique (`noterEnvoiVrm`) ; ici, ce qu'il ne voit pas (N°, codes).
+      if (sorte === 'numerotes' || sorte === 'codes') sansRejet(noterRobot('envoi', { s: sorte, q: Math.min(lus, 99999) }, plateforme, c), 'robot_journal');   // 5.670 : une écriture ACCEPTÉE
       return true;
     } catch (_) { return false; }
   });
   _derniersLusFil = run.then(() => {}, () => {});
   return run;
 }
+// ══ 5.684 (17 déc., `robottout`) — LE ROBOT DIT TOUT CE QU'IL CAPTE, SANS EXCEPTION <envoi-vrm-regle> ═══════════════════════
+// Julien (17 déc., capture d'Orion 14:52 : « Dressing lu 13:27 » mais « Rien envoyé à VRM depuis ce compte ici », et le petit
+// panneau « Mis à jour : — » après un rechargement) : « corrige le bug du robot, il doit dire tout ce qu'il capte » ; « mais
+// vraiment tout ». MESURÉ : l'iPhone écrivait (boîte, porte-monnaie, profil, annonces : lignes `harvest_*` acceptées) ; la trace
+// `vrmDerniersLus` (que lisent « Dernier envoi » et le petit panneau) n'était posée QUE par la phrase « Lu : … »
+// (`annoncerCapteUn`) — jamais pour la boîte, l'argent, le profil, les transactions, les colis…
+// La règle : la trace et le journal sont posés LÀ OÙ L'ÉCRITURE SE JUGE, une seule fois pour tous :
+//   · `supabaseUpsert` (toute ligne de capture, voie passive, active, rejeu) : acceptée ⇒ « Envoyé à VRM · Annonces : 84 (+2) »
+//     et la trace du compte (`at`) ; refusée ou ratée ⇒ « Pas envoyé à VRM · … · <raison> · <geste> » et `ko` sur la trace ;
+//   · les commandes envoyées par vrm.center (`commandesParServeur`) : la même chose ;
+//   · une lecture identique à celle déjà rangée (`storeHarvestRow` → 'inchange', compte inchangé) ⇒ « Lu · … · rien de neuf » ;
+//   · une lecture SAUTÉE par sa garde (`gardeLecture` : budget, pause, vérification, compte de l'onglet, prudence) ⇒ « Lecture
+//     sautée · … · <raison> · <geste> » ;
+//   · la liste des commandes : apprise de SA page ⇒ « Commandes : adresse apprise » ; rien appris ⇒ « Commandes : ouvre Mes
+//     commandes une fois ».
+// Regroupé par heure (src/robotJournal.js `RJ_FUSION_CAPTURE_MS` : une ligne ×N, les nombres de la dernière), rien n'est jeté.
+// Des NOMBRES et des codes seulement (aucun titre, aucun pseudo) ; « pas su » ⇒ pas de nombre (« — »), jamais 0 deviné.
+// </envoi-vrm-regle>
+const RJ_LUS_FOND = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes',
+  'profil', 'transactions', 'colis', 'avis', 'favoris', 'lectures'];
+const SORTES_LIGNES = [
+  [/^harvest_(\d{1,20})_(?:listings|enligne|supprimees|item_.+)$/, 'vinted', 'annonces'],
+  [/^harvest_(\d{1,20})_orders_sold$/, 'vinted', 'ventes'],
+  [/^harvest_(\d{1,20})_orders_purchased$/, 'vinted', 'achats'],
+  [/^harvest_(\d{1,20})_(?:inbox|conv_.+)$/, 'vinted', 'messages'],
+  [/^harvest_(\d{1,20})_(?:billing|versement_.+|releve_.+|receipt_latest)$/, 'vinted', 'versements'],
+  [/^harvest_(\d{1,20})_txn_.+$/, 'vinted', 'transactions'],
+  [/^harvest_(\d{1,20})_label_(?!latest$).+$/, 'vinted', 'bordereaux'],   // `label_latest` : la copie du dernier, pas un bordereau de plus
+  [/^harvest_(\d{1,20})_(?:suivi_.+|ship_.+|retour_.+|litige_.+)$/, 'vinted', 'colis'],
+  [/^harvest_(\d{1,20})_profile$/, 'vinted', 'profil'],
+  [/^harvest_(\d{1,20})_feedbacks$/, 'vinted', 'avis'],
+  [/^lbc_(?:listings|publiees|a_retirer)$/, 'leboncoin', 'annonces'],
+  [/^lbc_ventes$/, 'leboncoin', 'ventes'],
+  [/^lbc_(?:messages|fil_.+)$/, 'leboncoin', 'messages'],
+  [/^lbc_accounts$/, 'leboncoin', 'profil'],
+  [/^vc_listings$/, 'vestiaire', 'annonces'],
+  [/^vc_ventes$/, 'vestiaire', 'ventes'],
+  [/^vc_achats$/, 'vestiaire', 'achats'],
+  [/^vc_offres$/, 'vestiaire', 'offres'],
+  [/^vc_(?:messages|fil_.+)$/, 'vestiaire', 'messages'],
+  [/^vc_aimes$/, 'vestiaire', 'aimes'],
+  [/^vc_label_.+$/, 'vestiaire', 'bordereaux'],
+  [/^vc_envoi$/, 'vestiaire', 'colis'],
+  [/^vc_session$/, 'vestiaire', 'profil'],
+];
+const LISTES_COMPTEES = ['items', 'my_orders', 'conversations', 'ventes', 'achats', 'offres', 'messages', 'aimes', 'likes', 'listings'];
+// Combien une ligne porte : `nItems`, sinon la liste connue du contenu, sinon 1 (une fiche) ; illisible ⇒ null (« — »).
+function quantiteLigne(data) {
+  if (!data || typeof data !== 'object') return null;
+  if (Number.isSafeInteger(data.nItems) && data.nItems >= 0) return data.nItems;
+  for (const o of [data.payload, data]) {
+    if (!o || typeof o !== 'object') continue;
+    for (const k of LISTES_COMPTEES) if (Array.isArray(o[k])) return o[k].length;
+  }
+  return data.payload !== undefined || Object.keys(data).length ? 1 : null;
+}
+// Les lignes d'une écriture ramenées à { p, c, s, q } (une entrée par site, compte et sorte ; q additionné) ; une ligne
+// technique (diagnostic, forme, chemins vus, réglage) n'est pas une capture ⇒ rien.
+function entreesEnvoi(list) {
+  const m = new Map();
+  for (const r of Array.isArray(list) ? list : []) {
+    const id = String((r && r.id) || '');
+    const regle = SORTES_LIGNES.find(([re]) => re.test(id));
+    if (!regle) continue;
+    const mm = regle[0].exec(id);
+    const c = regle[1] === 'vinted' && mm && mm[1] ? mm[1] : '';
+    const k = regle[1] + '|' + c + '|' + regle[2];
+    const q = quantiteLigne(r && r.data);
+    const e = m.get(k) || { p: regle[1], c, s: regle[2], q: 0, su: true };
+    if (q == null) e.su = false; else e.q += q;
+    m.set(k, e);
+  }
+  return [...m.values()].map((e) => ({ p: e.p, c: e.c, s: e.s, q: e.su ? Math.min(e.q, 99999) : null }));
+}
+// Pourquoi un envoi n'est pas passé (le statut de `supabaseUpsert`) : un code que le robot sait dire, avec SON geste.
+function echecEnvoi(statut) {
+  const s = String(statut == null ? '' : statut);
+  if (s === 'reseau') return 'reseau';
+  if (s === 'sans_session') return 'session';
+  if (s === '401' || s === '403') return 'jeton';
+  if (/^4\d\d$/.test(s)) return 'refus';
+  if (/^5\d\d$/.test(s) || s === 'base') return 'base';
+  return 'autre';
+}
+let _envoiVrmFil = Promise.resolve();
+// LE point unique : `ok` true (acceptée) / false (refusée, ratée). Pose la trace du compte et le fait du journal ; rien de lu
+// (stockage illisible) ⇒ rien d'écrit, jamais un journal vidé. Ne rejette jamais.
+function noterEnvoiVrm(entrees, ok, statut) {
+  const l = (Array.isArray(entrees) ? entrees : []).filter((e) => e && CAPTE_PLATEFORMES.includes(e.p) && RJ_LUS_FOND.includes(e.s));
+  if (!l.length) return Promise.resolve(false);
+  const run = _envoiVrmFil.then(async () => {
+    try {
+      const t = Date.now();
+      let g = null, illisible = false; try { g = (await chrome.storage.local.get(DERNIERS_LUS))[DERNIERS_LUS]; } catch (_) { illisible = true; }
+      const m = illisible ? null : (g && typeof g === 'object' && g.v === 1 && g.c && typeof g.c === 'object' ? g : { v: 1, c: {} });   // illisible : la trace n'est pas réécrite (jamais vidée)
+      const e_ = echecEnvoi(statut);
+      for (const e of l) {
+        const c = cleCompteCapte(e.c);
+        let nv = null;
+        if (m && c && /^[\w:.-]{1,80}$/.test(c)) {
+          const cle = e.p + ':' + c;
+          const x = m.c[cle] && typeof m.c[cle] === 'object' ? m.c[cle] : {};
+          if (ok) {
+            const avant = x.s && x.s[e.s] && Number.isSafeInteger(x.s[e.s].lus) ? x.s[e.s].lus : null;
+            if (avant != null && Number.isSafeInteger(e.q) && e.q > avant) nv = e.q - avant;
+            x.at = t;
+            delete x.ko;
+            if (Number.isSafeInteger(e.q)) x.s = Object.assign({}, x.s && typeof x.s === 'object' ? x.s : {}, { [e.s]: { lus: e.q, at: t } });
+          } else x.ko = { at: t, e: e_ };
+          m.c[cle] = x;
+        }
+        if (ok) sansRejet(noterRobot('envoi', Object.assign({ s: e.s }, Number.isSafeInteger(e.q) ? { q: e.q } : {}, nv ? { nv } : {}), e.p, c), 'robot_journal');
+        else sansRejet(noterRobot('envoi_ko', { s: e.s, e: e_ }, e.p, c), 'robot_journal');
+      }
+      if (m) {
+        const cles = Object.keys(m.c);
+        if (cles.length > DERNIERS_LUS_COMPTES) for (const k of cles.sort((a, b) => Number((m.c[a] || {}).at || 0) - Number((m.c[b] || {}).at || 0)).slice(0, cles.length - DERNIERS_LUS_COMPTES)) delete m.c[k];
+        await chrome.storage.local.set({ [DERNIERS_LUS]: m });
+      }
+      return true;
+    } catch (_) { return false; }
+  });
+  _envoiVrmFil = run.then(() => {}, () => {});
+  return run;
+}
+// Une lecture identique à celle déjà rangée : rien n'est réécrit, et le robot le dit (« rien de neuf »).
+function noterRienDeNeuf(p, c, s) { if (RJ_LUS_FOND.includes(s)) sansRejet(noterRobot('rien', { s }, p, cleCompteCapte(c)), 'robot_journal'); }
+// La sorte d'une lecture d'après la classe de sa garde (`gardeLecture`).
+const SORTE_CLASSE = { argent: 'versements', colis: 'codes', suivicolis: 'colis', suivi: 'colis', enligne: 'annonces', import: 'ventes', photos: 'annonces' };
+// Le code du refus de `gardeLecture` ramené à la raison que le robot dit (une autre ⇒ rien : ce n'est pas un saut de lecture).
+const SAUT_CODE = { 'secu-robot': 'captcha', 'verification': 'captcha', 'vinted-pause': 'pause', 'vinted-absent': 'compte', 'autre-compte': 'compte',
+  'prudence': 'prudence', 'trop-de-lectures': 'budget', 'lectures-reservees': 'budget', 'stockage': 'stockage' };
 // Le petit panneau de l'iPhone : le compte de L'ONGLET (jamais celui du message) et ce que ses écritures ACCEPTÉES ont porté.
 //   { ok, site, compte, at|null, n: { annonces, ventes, bordereaux, aimes } } — `null` = pas su (jamais 0 deviné) ; bordereaux =
 //   ceux rangés depuis 24 h (0 seulement si ce compte a déjà une trace ici). Stockage illisible ⇒ { ok: false }.
@@ -38269,7 +38449,9 @@ async function miniEtat(url, tabId) {
   const lus = (k) => (s[k] && Number.isSafeInteger(s[k].lus) ? s[k].lus : null);
   const t = Date.now();
   const bords = Array.isArray(e.b) ? e.b.filter((x) => x && t - Number(x.at || 0) < 24 * 3600000).length : 0;
-  return { ok: true, site: o.p, compte: String(o.id), at: Number(e.at) > 0 ? Number(e.at) : null,
+  // 5.684 : le dernier envoi raté (pour dire pourquoi, jamais « — » seul) — { at, e }.
+  const ko = e.ko && typeof e.ko === 'object' && Number(e.ko.at) > 0 ? { at: Number(e.ko.at), e: String(e.ko.e || 'autre') } : null;
+  return { ok: true, site: o.p, compte: String(o.id), at: Number(e.at) > 0 ? Number(e.at) : null, ko,
     n: { annonces: lus('annonces'), ventes: lus('ventes'), bordereaux: bords, aimes: lus('aimes') } };
 }
 // Le N° d'une vente Vinted, celui de la pastille (par identité, compte de la vente) ; pas su ⇒ ''.
@@ -51162,9 +51344,11 @@ ${desc}`);
   }
 
   // src/robotJournal.js
-  var RJ_MAX = 30;
-  var RJ_VUS = 20;
+  var RJ_MAX = 60;
+  var RJ_VUS = 40;
   var RJ_FUSION_MS = 10 * 6e4;
+  var RJ_FUSION_CAPTURE_MS = 60 * 6e4;
+  var RJ_CAPTURES = ["envoi", "envoi_ko", "saute", "rien"];
   var RJ_VIE_MS = 48 * 36e5;
   var RJ_CODES = [
     "pause",
@@ -51181,7 +51365,11 @@ ${desc}`);
     "action",
     "envoi",
     "dressing",
-    "marque"
+    "marque",
+    "envoi_ko",
+    "saute",
+    "rien",
+    "commandes"
   ];
   var RJ_SITES = ["vinted", "leboncoin", "vestiaire", "ebay", "kops", "vtools"];
   var RJ_SORTES = [
@@ -51206,7 +51394,26 @@ ${desc}`);
     "prix",
     "autre"
   ];
-  var RJ_LUS = ["ventes", "achats", "bordereaux", "codes", "versements", "messages", "offres", "annonces", "numerotes", "aimes"];
+  var RJ_LUS = [
+    "ventes",
+    "achats",
+    "bordereaux",
+    "codes",
+    "versements",
+    "messages",
+    "offres",
+    "annonces",
+    "numerotes",
+    "aimes",
+    "profil",
+    "transactions",
+    "colis",
+    "avis",
+    "favoris",
+    "lectures"
+  ];
+  var RJ_ECHECS = ["reseau", "session", "jeton", "refus", "base", "autre"];
+  var RJ_SAUTS = ["budget", "pause", "captcha", "compte", "prudence", "stockage"];
   var RJ_ISSUES = ["faite", "refusee", "pas-partie", "incertaine", "retiree", "erreur"];
   var RJ_RAISONS = [
     "plafond",
@@ -51257,10 +51464,26 @@ ${desc}`);
       else return null;
       if (x.r != null && x.r !== "") o.r = RJ_RAISONS.includes(x.r) ? x.r : "?";
     }
-    if (k === "envoi") {
+    if (k === "envoi" || k === "envoi_ko" || k === "saute" || k === "rien") {
       if (RJ_LUS.includes(x.s)) o.s = x.s;
       else return null;
-      if (o.q == null || o.q < 1) return null;
+    }
+    if (k === "envoi_ko") {
+      if (RJ_ECHECS.includes(x.e)) o.e = x.e;
+      else o.e = "autre";
+    }
+    if (k === "saute") {
+      if (RJ_SAUTS.includes(x.r)) o.r = x.r;
+      else return null;
+    }
+    if (k === "commandes") {
+      if (["apprise", "manque", "forme", "lues"].includes(x.i)) o.i = x.i;
+      else return null;
+      if (x.i === "lues") {
+        if (x.s === "ventes" || x.s === "achats") o.s = x.s;
+        else return null;
+        if (o.q == null) return null;
+      }
     }
     return o;
   }
@@ -51274,7 +51497,7 @@ ${desc}`);
     if (!id) return null;
     return { id, at, k: e.k, p: RJ_SITES.includes(e.p) ? e.p : "", c: rjCompte(e.c), v: v2, x: Math.max(1, Math.min(rjEnt(e.x) || 1, 999)) };
   }
-  var rjSig = (e) => [e.k, e.p, e.c, e.k === "envoi" ? e.v.s : JSON.stringify(e.v)].join("|");
+  var rjSig = (e) => [e.k, e.p, e.c, e.k === "envoi" || e.k === "rien" ? e.v.s : e.k === "envoi_ko" ? e.v.s + ":" + e.v.e : e.k === "saute" ? e.v.s + ":" + e.v.r : JSON.stringify(e.v)].join("|");
   function rjLu(journal, maintenant) {
     if (!Array.isArray(journal)) return [];
     const t = Number(maintenant) || 0;
@@ -51293,7 +51516,8 @@ ${desc}`);
     const f = rjFait({ id: id || "j" + t.toString(36), at: t, k: ev && ev.k, p: ev && ev.p, c: ev && ev.c, v: ev && ev.v, x: 1 });
     if (!f) return { journal: l, fait: null, neuf: false };
     const sig = rjSig(f);
-    const i = l.findIndex((e) => rjSig(e) === sig && t - e.at < RJ_FUSION_MS);
+    const fen = RJ_CAPTURES.includes(f.k) ? RJ_FUSION_CAPTURE_MS : RJ_FUSION_MS;
+    const i = l.findIndex((e) => rjSig(e) === sig && t - e.at < fen);
     if (i >= 0) {
       const e = Object.assign({}, l[i], { at: t, v: f.v, x: Math.min(l[i].x + 1, 999) });
       const reste = l.filter((_, j) => j !== i);
@@ -51329,7 +51553,15 @@ ${desc}`);
         return { cle: base + (v2.n ? "_n" : ""), v: vv };
       }
       case "envoi":
-        return { cle: v2.nv ? "e_envoi_nv" : "e_envoi", v: Object.assign({ l: v2.s, q: v2.q }, v2.nv ? { nv: v2.nv } : {}) };
+        return v2.q == null ? { cle: "e_envoi_0", v: { l: v2.s } } : { cle: v2.nv ? "e_envoi_nv" : "e_envoi", v: Object.assign({ l: v2.s, q: v2.q }, v2.nv ? { nv: v2.nv } : {}) };
+      case "envoi_ko":
+        return { cle: "e_envoi_ko_" + v2.e, v: { l: v2.s } };
+      case "saute":
+        return { cle: "e_saute_" + v2.r, v: { l: v2.s } };
+      case "rien":
+        return { cle: "e_rien", v: { l: v2.s } };
+      case "commandes":
+        return v2.i === "lues" ? { cle: "e_cmd_lues", v: { l: v2.s, q: v2.q } } : { cle: "e_cmd_" + v2.i, v: {} };
       case "dressing":
         return { cle: v2.q != null ? "e_dressing" : "e_dressing_0", v: v2.q != null ? { q: v2.q } : {} };
       case "marque":
@@ -51402,7 +51634,13 @@ ${desc}`);
     }
     const fi = x.file && typeof x.file === "object" ? x.file : null;
     l.push(!fi ? { cle: "d_file_0", v: {} } : rjEnt(fi.n) ? { cle: "d_file", v: { q: rjEnt(fi.n) } } : { cle: "d_file_vide", v: {} });
-    if (x.site !== "") l.push(x.envoiAt === null || x.envoiAt === void 0 ? { cle: "d_envoi_0", v: {} } : rjMs(x.envoiAt) ? { cle: "d_envoi", v: { h: rjMs(x.envoiAt) } } : { cle: "d_envoi_jamais", v: {} });
+    const ko = x.envoiKo && typeof x.envoiKo === "object" && rjMs(x.envoiKo.at) ? { h: rjMs(x.envoiKo.at), e: RJ_ECHECS.includes(x.envoiKo.e) ? x.envoiKo.e : "autre" } : null;
+    if (x.site !== "") {
+      if (x.envoiAt === null || x.envoiAt === void 0) l.push({ cle: "d_envoi_0", v: {} });
+      else if (rjMs(x.envoiAt)) l.push({ cle: "d_envoi", v: { h: rjMs(x.envoiAt) } });
+      if (ko && !(rjMs(x.envoiAt) > ko.h)) l.push({ cle: "d_envoi_ko_" + ko.e, v: { h: ko.h } });
+      else if (x.envoiAt === 0) l.push({ cle: "d_envoi_jamais", v: {} });
+    }
     const ver = /^\d{1,4}\.\d{1,5}\.\d{1,6}$/.test(String(x.version || "")) ? String(x.version) : "";
     if (x.depassee === true && /^\d{1,4}\.\d{1,5}\.\d{1,6}$/.test(String(x.servie || ""))) l.push({ cle: "d_version_vieille", v: { v: ver || "—", w: String(x.servie) } });
     else if (x.depassee === false && ver) l.push({ cle: "d_version_ok", v: { v: ver } });
@@ -51535,7 +51773,7 @@ ${desc}`);
     "d_file_0": "File d’actions : pas sue",
     "d_envoi": "Dernier envoi à VRM : {h}",
     "d_envoi_0": "Dernier envoi à VRM : pas su",
-    "d_envoi_jamais": "Rien envoyé à VRM depuis ce compte ici",
+    "d_envoi_jamais": "Rien envoyé à VRM d’ici : rien lu encore sur ce compte",
     "d_version_ok": "Version {v} · à jour",
     "d_version_vieille": "Version {v} · la {w} est disponible",
     "d_version_0": "Version {v} · à jour : pas su",
@@ -51596,7 +51834,37 @@ ${desc}`);
     "ui.journal_0": "Journal : pas su",
     "ui.fois": "×{x}",
     "ui.fermer": "Fermer",
-    "ui.vu": "Vu à {h}"
+    "ui.vu": "Vu à {h}",
+    "e_envoi_0": "Envoyé à VRM · {l} : —",
+    "e_envoi_ko_reseau": "Pas envoyé à VRM · {l} · réseau coupé · réessai seul au retour",
+    "e_envoi_ko_session": "Pas envoyé à VRM · {l} · pas connecté · ouvre VRM et connecte-toi",
+    "e_envoi_ko_jeton": "Pas envoyé à VRM · {l} · connexion expirée · reconnecte-toi dans VRM",
+    "e_envoi_ko_refus": "Pas envoyé à VRM · {l} · refusé par VRM · mets l’extension à jour",
+    "e_envoi_ko_base": "Pas envoyé à VRM · {l} · VRM ne répond pas · réessai seul dans 1 min",
+    "e_envoi_ko_autre": "Pas envoyé à VRM · {l} · raison pas sue · réessai seul",
+    "e_saute_budget": "Lecture sautée · {l} · assez lu cette heure · reprend seul",
+    "e_saute_pause": "Lecture sautée · {l} · pause Vinted · reprend seul",
+    "e_saute_captcha": "Lecture sautée · {l} · vérification Vinted · fais-la sur vinted.fr",
+    "e_saute_compte": "Lecture sautée · {l} · pas le compte de l’onglet · ouvre le bon compte",
+    "e_saute_prudence": "Lecture sautée · {l} · prudence 24 h · reprend seul",
+    "e_saute_stockage": "Lecture sautée · {l} · stockage illisible · relance le navigateur",
+    "e_rien": "Lu · {l} · rien de neuf",
+    "e_cmd_apprise": "Commandes : adresse apprise",
+    "e_cmd_manque": "Commandes : ouvre Mes commandes une fois",
+    "d_envoi_ko_reseau": "Envoi à VRM pas passé à {h} · réseau coupé · réessai seul",
+    "d_envoi_ko_session": "Envoi à VRM pas passé à {h} · pas connecté · connecte-toi dans VRM",
+    "d_envoi_ko_jeton": "Envoi à VRM pas passé à {h} · connexion expirée · reconnecte-toi",
+    "d_envoi_ko_refus": "Envoi à VRM refusé à {h} · mets l’extension à jour",
+    "d_envoi_ko_base": "Envoi à VRM pas passé à {h} · VRM ne répond pas · réessai seul",
+    "d_envoi_ko_autre": "Envoi à VRM pas passé à {h} · raison pas sue · réessai seul",
+    "l.profil": "Profil",
+    "l.transactions": "Transactions",
+    "l.colis": "Suivi des colis",
+    "l.avis": "Évaluations",
+    "l.favoris": "Favoris",
+    "l.lectures": "Lectures",
+    "e_cmd_forme": "Commandes : Vinted a changé ses commandes",
+    "e_cmd_lues": "Relu sur Vinted · {l} : {q}"
   };
 
   // src/i18n/langues/en/robotJournal.js
@@ -51685,7 +51953,7 @@ ${desc}`);
     "d_file_0": "Action queue: unknown",
     "d_envoi": "Last sent to VRM: {h}",
     "d_envoi_0": "Last sent to VRM: unknown",
-    "d_envoi_jamais": "Nothing sent to VRM from this account here",
+    "d_envoi_jamais": "Nothing sent to VRM from here: nothing read yet on this account",
     "d_version_ok": "Version {v} · up to date",
     "d_version_vieille": "Version {v} · {w} is available",
     "d_version_0": "Version {v} · up to date: unknown",
@@ -51746,7 +52014,37 @@ ${desc}`);
     "ui.journal_0": "Log: unknown",
     "ui.fois": "×{x}",
     "ui.fermer": "Close",
-    "ui.vu": "Seen at {h}"
+    "ui.vu": "Seen at {h}",
+    "e_envoi_0": "Sent to VRM · {l}: —",
+    "e_envoi_ko_reseau": "Not sent to VRM · {l} · offline · retries on its own when back",
+    "e_envoi_ko_session": "Not sent to VRM · {l} · not signed in · open VRM and sign in",
+    "e_envoi_ko_jeton": "Not sent to VRM · {l} · sign-in expired · sign in again in VRM",
+    "e_envoi_ko_refus": "Not sent to VRM · {l} · refused by VRM · update the extension",
+    "e_envoi_ko_base": "Not sent to VRM · {l} · VRM not answering · retries on its own in 1 min",
+    "e_envoi_ko_autre": "Not sent to VRM · {l} · reason unknown · retries on its own",
+    "e_saute_budget": "Read skipped · {l} · enough reads this hour · resumes on its own",
+    "e_saute_pause": "Read skipped · {l} · Vinted pause · resumes on its own",
+    "e_saute_captcha": "Read skipped · {l} · Vinted check · do it on vinted.fr",
+    "e_saute_compte": "Read skipped · {l} · not the tab’s account · open the right account",
+    "e_saute_prudence": "Read skipped · {l} · 24 h caution · resumes on its own",
+    "e_saute_stockage": "Read skipped · {l} · storage unreadable · restart the browser",
+    "e_rien": "Read · {l} · nothing new",
+    "e_cmd_apprise": "Orders: address learned",
+    "e_cmd_manque": "Orders: open My orders once",
+    "d_envoi_ko_reseau": "Send to VRM failed at {h} · offline · retries on its own",
+    "d_envoi_ko_session": "Send to VRM failed at {h} · not signed in · sign in to VRM",
+    "d_envoi_ko_jeton": "Send to VRM failed at {h} · sign-in expired · sign in again",
+    "d_envoi_ko_refus": "Send to VRM refused at {h} · update the extension",
+    "d_envoi_ko_base": "Send to VRM failed at {h} · VRM not answering · retries on its own",
+    "d_envoi_ko_autre": "Send to VRM failed at {h} · reason unknown · retries on its own",
+    "l.profil": "Profile",
+    "l.transactions": "Transactions",
+    "l.colis": "Parcel tracking",
+    "l.avis": "Reviews",
+    "l.favoris": "Favourites",
+    "l.lectures": "Reads",
+    "e_cmd_forme": "Orders: Vinted changed its orders",
+    "e_cmd_lues": "Read again on Vinted · {l}: {q}"
   };
 
   // src/i18n/langues/es/robotJournal.js
@@ -51835,7 +52133,7 @@ ${desc}`);
     "d_file_0": "Cola de acciones: no se sabe",
     "d_envoi": "Último envío a VRM: {h}",
     "d_envoi_0": "Último envío a VRM: no se sabe",
-    "d_envoi_jamais": "Nada enviado a VRM desde esta cuenta aquí",
+    "d_envoi_jamais": "Nada enviado a VRM desde aquí: aún nada leído en esta cuenta",
     "d_version_ok": "Versión {v} · al día",
     "d_version_vieille": "Versión {v} · la {w} está disponible",
     "d_version_0": "Versión {v} · al día: no se sabe",
@@ -51896,7 +52194,37 @@ ${desc}`);
     "ui.journal_0": "Registro: no se sabe",
     "ui.fois": "×{x}",
     "ui.fermer": "Cerrar",
-    "ui.vu": "Visto a las {h}"
+    "ui.vu": "Visto a las {h}",
+    "e_envoi_0": "Enviado a VRM · {l}: —",
+    "e_envoi_ko_reseau": "No enviado a VRM · {l} · sin red · reintenta solo al volver",
+    "e_envoi_ko_session": "No enviado a VRM · {l} · sin sesión · abre VRM e inicia sesión",
+    "e_envoi_ko_jeton": "No enviado a VRM · {l} · sesión caducada · vuelve a entrar en VRM",
+    "e_envoi_ko_refus": "No enviado a VRM · {l} · rechazado por VRM · actualiza la extensión",
+    "e_envoi_ko_base": "No enviado a VRM · {l} · VRM no responde · reintenta solo en 1 min",
+    "e_envoi_ko_autre": "No enviado a VRM · {l} · motivo desconocido · reintenta solo",
+    "e_saute_budget": "Lectura omitida · {l} · suficientes lecturas esta hora · sigue solo",
+    "e_saute_pause": "Lectura omitida · {l} · pausa de Vinted · sigue solo",
+    "e_saute_captcha": "Lectura omitida · {l} · verificación de Vinted · hazla en vinted.fr",
+    "e_saute_compte": "Lectura omitida · {l} · no es la cuenta de la pestaña · abre la cuenta correcta",
+    "e_saute_prudence": "Lectura omitida · {l} · prudencia 24 h · sigue solo",
+    "e_saute_stockage": "Lectura omitida · {l} · almacenamiento ilegible · reinicia el navegador",
+    "e_rien": "Leído · {l} · nada nuevo",
+    "e_cmd_apprise": "Pedidos: dirección aprendida",
+    "e_cmd_manque": "Pedidos: abre Mis pedidos una vez",
+    "d_envoi_ko_reseau": "Envío a VRM fallido a las {h} · sin red · reintenta solo",
+    "d_envoi_ko_session": "Envío a VRM fallido a las {h} · sin sesión · entra en VRM",
+    "d_envoi_ko_jeton": "Envío a VRM fallido a las {h} · sesión caducada · vuelve a entrar",
+    "d_envoi_ko_refus": "Envío a VRM rechazado a las {h} · actualiza la extensión",
+    "d_envoi_ko_base": "Envío a VRM fallido a las {h} · VRM no responde · reintenta solo",
+    "d_envoi_ko_autre": "Envío a VRM fallido a las {h} · motivo desconocido · reintenta solo",
+    "l.profil": "Perfil",
+    "l.transactions": "Transacciones",
+    "l.colis": "Seguimiento de paquetes",
+    "l.avis": "Valoraciones",
+    "l.favoris": "Favoritos",
+    "l.lectures": "Lecturas",
+    "e_cmd_forme": "Pedidos: Vinted cambió sus pedidos",
+    "e_cmd_lues": "Releído en Vinted · {l}: {q}"
   };
 
   // src/i18n/langues/it/robotJournal.js
@@ -51985,7 +52313,7 @@ ${desc}`);
     "d_file_0": "Coda di azioni: non si sa",
     "d_envoi": "Ultimo invio a VRM: {h}",
     "d_envoi_0": "Ultimo invio a VRM: non si sa",
-    "d_envoi_jamais": "Niente inviato a VRM da questo account qui",
+    "d_envoi_jamais": "Niente inviato a VRM da qui: ancora niente letto su questo account",
     "d_version_ok": "Versione {v} · aggiornata",
     "d_version_vieille": "Versione {v} · la {w} è disponibile",
     "d_version_0": "Versione {v} · aggiornata: non si sa",
@@ -52046,7 +52374,37 @@ ${desc}`);
     "ui.journal_0": "Registro: non si sa",
     "ui.fois": "×{x}",
     "ui.fermer": "Chiudi",
-    "ui.vu": "Visto alle {h}"
+    "ui.vu": "Visto alle {h}",
+    "e_envoi_0": "Inviato a VRM · {l}: —",
+    "e_envoi_ko_reseau": "Non inviato a VRM · {l} · rete assente · riprova da solo al ritorno",
+    "e_envoi_ko_session": "Non inviato a VRM · {l} · non connesso · apri VRM e accedi",
+    "e_envoi_ko_jeton": "Non inviato a VRM · {l} · accesso scaduto · riaccedi in VRM",
+    "e_envoi_ko_refus": "Non inviato a VRM · {l} · rifiutato da VRM · aggiorna l’estensione",
+    "e_envoi_ko_base": "Non inviato a VRM · {l} · VRM non risponde · riprova da solo tra 1 min",
+    "e_envoi_ko_autre": "Non inviato a VRM · {l} · motivo sconosciuto · riprova da solo",
+    "e_saute_budget": "Lettura saltata · {l} · abbastanza letture quest’ora · riprende da sola",
+    "e_saute_pause": "Lettura saltata · {l} · pausa Vinted · riprende da sola",
+    "e_saute_captcha": "Lettura saltata · {l} · verifica Vinted · falla su vinted.fr",
+    "e_saute_compte": "Lettura saltata · {l} · non è l’account della scheda · apri l’account giusto",
+    "e_saute_prudence": "Lettura saltata · {l} · prudenza 24 h · riprende da sola",
+    "e_saute_stockage": "Lettura saltata · {l} · archivio illeggibile · riavvia il browser",
+    "e_rien": "Letto · {l} · niente di nuovo",
+    "e_cmd_apprise": "Ordini: indirizzo appreso",
+    "e_cmd_manque": "Ordini: apri I miei ordini una volta",
+    "d_envoi_ko_reseau": "Invio a VRM non riuscito alle {h} · rete assente · riprova da solo",
+    "d_envoi_ko_session": "Invio a VRM non riuscito alle {h} · non connesso · accedi a VRM",
+    "d_envoi_ko_jeton": "Invio a VRM non riuscito alle {h} · accesso scaduto · riaccedi",
+    "d_envoi_ko_refus": "Invio a VRM rifiutato alle {h} · aggiorna l’estensione",
+    "d_envoi_ko_base": "Invio a VRM non riuscito alle {h} · VRM non risponde · riprova da solo",
+    "d_envoi_ko_autre": "Invio a VRM non riuscito alle {h} · motivo sconosciuto · riprova da solo",
+    "l.profil": "Profilo",
+    "l.transactions": "Transazioni",
+    "l.colis": "Tracciamento pacchi",
+    "l.avis": "Valutazioni",
+    "l.favoris": "Preferiti",
+    "l.lectures": "Letture",
+    "e_cmd_forme": "Ordini: Vinted ha cambiato i suoi ordini",
+    "e_cmd_lues": "Riletto su Vinted · {l}: {q}"
   };
 
   // src/i18n/langues/de/robotJournal.js
@@ -52135,7 +52493,7 @@ ${desc}`);
     "d_file_0": "Aktions-Warteschlange: unbekannt",
     "d_envoi": "Zuletzt an VRM gesendet: {h}",
     "d_envoi_0": "Zuletzt an VRM gesendet: unbekannt",
-    "d_envoi_jamais": "Von diesem Konto hier nichts an VRM gesendet",
+    "d_envoi_jamais": "Von hier nichts an VRM gesendet: auf diesem Konto noch nichts gelesen",
     "d_version_ok": "Version {v} · aktuell",
     "d_version_vieille": "Version {v} · {w} ist verfügbar",
     "d_version_0": "Version {v} · aktuell: unbekannt",
@@ -52196,7 +52554,37 @@ ${desc}`);
     "ui.journal_0": "Protokoll: unbekannt",
     "ui.fois": "×{x}",
     "ui.fermer": "Schließen",
-    "ui.vu": "Gesehen um {h}"
+    "ui.vu": "Gesehen um {h}",
+    "e_envoi_0": "An VRM gesendet · {l}: —",
+    "e_envoi_ko_reseau": "Nicht an VRM gesendet · {l} · offline · neuer Versuch, sobald wieder online",
+    "e_envoi_ko_session": "Nicht an VRM gesendet · {l} · nicht angemeldet · VRM öffnen und anmelden",
+    "e_envoi_ko_jeton": "Nicht an VRM gesendet · {l} · Anmeldung abgelaufen · in VRM neu anmelden",
+    "e_envoi_ko_refus": "Nicht an VRM gesendet · {l} · von VRM abgelehnt · Erweiterung aktualisieren",
+    "e_envoi_ko_base": "Nicht an VRM gesendet · {l} · VRM antwortet nicht · neuer Versuch in 1 Min.",
+    "e_envoi_ko_autre": "Nicht an VRM gesendet · {l} · Grund unbekannt · neuer Versuch von selbst",
+    "e_saute_budget": "Lesen übersprungen · {l} · genug gelesen diese Stunde · geht von selbst weiter",
+    "e_saute_pause": "Lesen übersprungen · {l} · Vinted-Pause · geht von selbst weiter",
+    "e_saute_captcha": "Lesen übersprungen · {l} · Vinted-Prüfung · auf vinted.fr erledigen",
+    "e_saute_compte": "Lesen übersprungen · {l} · nicht das Konto des Tabs · richtiges Konto öffnen",
+    "e_saute_prudence": "Lesen übersprungen · {l} · 24 h Vorsicht · geht von selbst weiter",
+    "e_saute_stockage": "Lesen übersprungen · {l} · Speicher unlesbar · Browser neu starten",
+    "e_rien": "Gelesen · {l} · nichts Neues",
+    "e_cmd_apprise": "Bestellungen: Adresse gelernt",
+    "e_cmd_manque": "Bestellungen: einmal „Meine Bestellungen“ öffnen",
+    "d_envoi_ko_reseau": "Senden an VRM um {h} fehlgeschlagen · offline · neuer Versuch von selbst",
+    "d_envoi_ko_session": "Senden an VRM um {h} fehlgeschlagen · nicht angemeldet · in VRM anmelden",
+    "d_envoi_ko_jeton": "Senden an VRM um {h} fehlgeschlagen · Anmeldung abgelaufen · neu anmelden",
+    "d_envoi_ko_refus": "Senden an VRM um {h} abgelehnt · Erweiterung aktualisieren",
+    "d_envoi_ko_base": "Senden an VRM um {h} fehlgeschlagen · VRM antwortet nicht · neuer Versuch von selbst",
+    "d_envoi_ko_autre": "Senden an VRM um {h} fehlgeschlagen · Grund unbekannt · neuer Versuch von selbst",
+    "l.profil": "Profil",
+    "l.transactions": "Transaktionen",
+    "l.colis": "Paketverfolgung",
+    "l.avis": "Bewertungen",
+    "l.favoris": "Favoriten",
+    "l.lectures": "Lesevorgänge",
+    "e_cmd_forme": "Bestellungen: Vinted hat sie geändert",
+    "e_cmd_lues": "Erneut auf Vinted gelesen · {l}: {q}"
   };
 
   // src/reconnu/ancienne.js

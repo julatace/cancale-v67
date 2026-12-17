@@ -18,8 +18,10 @@
 //   R5  PAS SU : la santé du compte illisible ⇒ « Ce que je fais : pas su » et « Actions cette heure : pas su » (jamais « tout
 //       va bien », jamais « 0/50 ») ; le journal illisible ⇒ « Journal : pas su » ;
 //   R6  « Seulement les ventes » ⇒ il se tait (la fiche reste) ;
-//   R7  une écriture ACCEPTÉE par VRM ⇒ « Envoyé à VRM · Ventes : 3 » ; une écriture refusée ⇒ rien noté ;
-//   R8  la langue de la page (anglais) ⇒ la fiche en anglais.
+//   R7  une écriture ACCEPTÉE par VRM ⇒ « Envoyé à VRM · Ventes : 3 » ; une écriture refusée ⇒ jamais « Envoyé », le refus noté ;
+//   R8  la langue de la page (anglais) ⇒ la fiche en anglais ;
+//   R10 (5.684) une visite d'Orion entière dite : envois acceptés (nombre), « rien de neuf », envoi raté (raison + geste),
+//       « Relu sur Vinted · Ventes : 3 » ; jamais « Rien envoyé » après des envois.
 //  Images : --sortie=<dossier> (défaut scripts/bancs/captures/robot-journal) — 1512 clair, 390 Orion, 390 sombre.
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : le code d'avant (rouge).
 // ════════════════════════════════════════════════════════════════════════════
@@ -84,6 +86,9 @@ async function monde({ store = {}, ecritureKO } = {}) {
   };
   return m;
 }
+const commande = (i) => ({ transaction_id: 5100 + i, title: 'Article ' + i, status: 'Colis en route', transaction_user_status: 'waiting', date: new Date(Date.now() - i * 3600e3).toISOString(), price: { amount: '45.0', currency_code: 'EUR' }, photo: { url: 'https://images1.vinted.net/t/v/' + i } });
+const VENTES3 = { my_orders: [1, 2, 3].map(commande), pagination: { current_page: 1, per_page: 20, total_pages: 1, total_entries: 3 } };
+const BOITE3 = { conversations: [1, 2, 3].map((i) => ({ id: 900 + i, unread: false, updated_at: new Date().toISOString(), description: 'x', opposite_user: { id: 70 + i, login: 'acheteur' + i } })), pagination: { current_page: 1, total_pages: 1, total_entries: 3 } };
 const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: PAGE, url: 'https://www.vinted.fr/member/111' };
 const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', largeur: 390, hauteur: 844, mobile: true, orion: true }, { nom: '390-sombre', largeur: 390, hauteur: 844, mobile: true, scheme: 'dark' }];
 
@@ -220,7 +225,8 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
     { const m = await monde(); const t = await P.ouvrir(nav, m, Object.assign({}, CFG));
       try {
         await t.pg.waitForTimeout(1500);
-        await m.f.ctx.noterDernierLu('vinted', P.UID, 'ventes', ['1', '2', '3'], 3);
+        // 5.684 : le fait « envoi » est posé par l'écriture elle-même (`noterEnvoiVrm`, depuis `supabaseUpsert`), plus par la trace.
+        await m.f.ctx.storeHarvestRow(P.UID, 'orders_sold', VENTES3, 'www.vinted.fr');
         let j = null; for (let i = 0; i < 40; i++) { j = await (typeof m.f.ctx.lireJournalRobot === "function" ? m.f.ctx.lireJournalRobot() : null); if (Array.isArray(j) && j.length) break; await t.pg.waitForTimeout(50); }
         dit(Array.isArray(j) && j.some((x) => x.k === 'envoi' && x.v.s === 'ventes' && x.v.q === 3), 'R7 écriture acceptée ⇒ le fait « envoi » (ventes, 3)', JSON.stringify(j));
         await toucherRobot(t.pg); await attendre(t.pg, (x) => x.fiche, 8000); await toucher(t.pg, '[data-rj-pourquoi]');
@@ -228,13 +234,12 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
         dit(!!e, 'R7 « Envoyé à VRM · Ventes : 3 » dans « Ce qu’il a fait »', e && JSON.stringify(e.journal));
         dit(!!e && e.details.some((x) => new RegExp(`^Dernier envoi à VRM : ${HEURE_DITE}$`).test(x)), 'R7 « Dernier envoi à VRM : HH:MM »', e && JSON.stringify(e.details));
       } finally { await t.fermer(); } }
-    { const m = await monde(); await m.f.ctx.chrome.storage.local.set({ vrmDerniersLus: 'abime' });
-      const g0 = m.f.ctx.chrome.storage.local.get;
-      m.f.ctx.chrome.storage.local.get = (k, cb) => { const ks = [].concat(k); if (ks.includes('vrmDerniersLus') && typeof cb !== 'function') return Promise.reject(new Error('stockage')); return g0(k, cb); };
-      await m.f.ctx.noterDernierLu('vinted', P.UID, 'ventes', ['1'], 1);
+    // 5.684 : une écriture REFUSÉE par VRM ⇒ jamais « Envoyé », le refus est noté avec sa raison et son geste.
+    { const m = await monde({ ecritureKO: (b) => /orders_sold/.test(b) });
+      await m.f.ctx.storeHarvestRow(P.UID, 'orders_sold', VENTES3, 'www.vinted.fr');
       await new Promise((r) => setTimeout(r, 600));
       const j = await (typeof m.f.ctx.lireJournalRobot === "function" ? m.f.ctx.lireJournalRobot() : null);
-      dit(Array.isArray(j) && !j.some((x) => x.k === 'envoi'), 'R7 écriture pas faite (stockage illisible) ⇒ rien noté', JSON.stringify(j)); }
+      dit(Array.isArray(j) && !j.some((x) => x.k === 'envoi') && j.some((x) => x.k === 'envoi_ko' && x.v.s === 'ventes'), 'R7 écriture refusée ⇒ jamais « Envoyé », le refus noté (ventes)', JSON.stringify(j)); }
     // ── R8 anglais
     { const m = await monde(); const t = await P.ouvrir(nav, m, Object.assign({}, CFG, { langue: 'en' }));
       try {
@@ -244,6 +249,31 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
         dit(!!e && e.maintenant === 'Nothing running · all good' && e.pourquoi.startsWith('Why?'), 'R8 anglais ⇒ « Nothing running · all good », « Why? »', e && JSON.stringify(e));
         await photo(t.pg, 'r8-1512-anglais');
       } finally { await t.fermer(); } }
+    // ── R10 (5.684, Orion) : une visite entière dite — chaque envoi accepté, l'écriture identique (« rien de neuf »), l'envoi
+    //    refusé avec son geste, la liste des commandes relue ; « Pourquoi ? » ⇒ le dernier envoi raté et son heure.
+    for (const V of VUES.slice(0, 2)) {
+      let ko1 = true;
+      const m = await monde({ ecritureKO: (b) => ko1 && /_billing/.test(b) });
+      const t = await P.ouvrir(nav, m, Object.assign({}, CFG, V));
+      try {
+        await attendre(t.pg, (x) => x.dit === 'Allumé sur Vinted · shop_sophie', 9000); await attendre(t.pg, (x) => !x.parle, 9000);
+        await m.f.ctx.storeHarvestRow(P.UID, 'orders_sold', VENTES3, 'www.vinted.fr');
+        await m.f.ctx.noterRobot('commandes', { i: 'lues', s: 'ventes', q: 3 }, 'vinted', P.UID);
+        await m.f.ctx.storeHarvestRow(P.UID, 'inbox', BOITE3, 'www.vinted.fr');
+        await m.f.ctx.storeHarvestRow(P.UID, 'inbox', BOITE3, 'www.vinted.fr');
+        await m.f.ctx.supabaseUpsert('app_data', [{ id: `harvest_${P.UID}_billing`, data: { type: 'billing', capturedAt: new Date().toISOString(), payload: { user_balance: { available_amount: { amount: '12.0' } } } } }], 'id');
+        await toucherRobot(t.pg); await attendre(t.pg, (x) => x.fiche, 8000); await toucher(t.pg, '[data-rj-pourquoi]');
+        const e = await attendre(t.pg, (x) => x.journal.some((y) => /Pas envoyé à VRM/.test(y)), 5000);
+        const j = e ? e.journal : [];
+        dit(j.some((y) => /^Relu sur Vinted · Ventes : 3/.test(y)), `R10 ${V.nom} : « Relu sur Vinted · Ventes : 3 »`, JSON.stringify(j));
+        dit(j.some((y) => /Envoyé à VRM · Ventes : 3/.test(y)) && j.some((y) => /Envoyé à VRM · Messages : 3/.test(y)), `R10 ${V.nom} : ventes et messages envoyés, avec leur nombre`, JSON.stringify(j));
+        dit(j.some((y) => /Lu · Messages · rien de neuf/.test(y)), `R10 ${V.nom} : la même boîte ⇒ « rien de neuf »`, JSON.stringify(j));
+        dit(j.some((y) => /Pas envoyé à VRM · Versements · VRM ne répond pas · réessai seul/.test(y)), `R10 ${V.nom} : l'envoi raté dit sa raison et son geste`, JSON.stringify(j));
+        dit(!!e && !e.details.some((x) => /Rien envoyé à VRM/.test(x)), `R10 ${V.nom} : jamais « Rien envoyé » après des envois`, e && JSON.stringify(e.details));
+        await t.pg.waitForTimeout(300); await photo(t.pg, `r10-${V.nom}-visite-dite`);
+        dit(t.erreurs.length === 0, `R10 ${V.nom} : aucune erreur de page`, t.erreurs.join(' | '));
+      } finally { await t.fermer(); }
+    }
   } finally { await nav.close(); }
   console.log(`\n${ko ? '❌' : '✅'} robot-journal : ${ok} vert(s), ${ko} rouge(s) — images : ${SORTIE}`);
   process.exit(ko ? 1 : 0);

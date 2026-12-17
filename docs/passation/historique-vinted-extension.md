@@ -1720,3 +1720,5 @@ Preuves : banc WebKit vert clair + sombre (g1 un toucher, g2 refus à 6, g3 phot
 (titre remis ⇒ G1 rouge ; lot jamais plus petit ⇒ G2 rouge) ; `audit-republier-guide` A11–A12 exécutés + 3 mutations ;
 `audit-republier-choix` G4/G7/G8. Ce qu'on ne sait pas : le nombre exact de fichiers qu'un iPhone accepte d'un coup (non
 documenté) — d'où la moitié, dite, plutôt qu'un plafond deviné.
+
+- **16 déc. · Republier à la main : photos dans Photos (iPhone)** : partage SANS titre (sinon pas d’« Enregistrer N images »), lots ½ si refus, « sans la photo 3 », suivi en 4 pas · `historique-vinted-extension.md` (fin) · banc WebKit `republier-main-galerie` · geste : aucun.

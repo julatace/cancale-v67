@@ -8382,8 +8382,10 @@ function vrmVerifVisible(sel) {
   function miniVoulu(e) {
     return !CADRE && !LISTES && tel10() && !!e && !!e.vrm && e.vrm.connecte === true && !changerCompte && !formulaireDemande && Object.prototype.hasOwnProperty.call(SORTES_MINI10, e.plateforme);
   }
-  function heureMini10(at) {
-    if (!(Number(at) > 0)) return TU('mi_maj_pas');
+  // 5.684 (17 déc., « Mis à jour : — » après un rechargement sur Orion) : l'heure RANGÉE (chrome.storage, relue à chaque ouverture) ;
+  //   pas d'heure ⇒ jamais « — » seul : le dernier envoi raté dit son geste (≤ 4 mots), sinon le geste qui fait envoyer.
+  function heureMini10(at, ko) {
+    if (!(Number(at) > 0)) return ko && ['reseau', 'session', 'jeton', 'refus', 'base'].includes(ko.e) ? TU('mi_ko_' + ko.e) : TU('mi_maj_pas');
     const d = new Date(Number(at)), auj = new Date();
     const h = d.toLocaleTimeString(LANGUE_MINI10, { hour: '2-digit', minute: '2-digit' });
     if (d.toDateString() === auj.toDateString()) return TU('mi_maj', { h });
@@ -8404,7 +8406,8 @@ function vrmVerifVisible(sel) {
     mini10El.setAttribute('data-mini10-n', sortes.map((k) => `${k}:${n && Number.isSafeInteger(n[k]) ? n[k] : '-'}`).join(','));
     mini10El.setAttribute('data-mini10-etat', r === undefined ? 'charge' : r && r.ok ? 'lu' : 'pas-su');
     const connus = sortes.some((k) => n && Number.isSafeInteger(n[k]));   // rien de lu : la seule ligne « Mis à jour : — » (texte minimal)
-    poserHtml(mini10El, `<b>${esc(heureMini10(at))}</b>${connus ? `<span>${esc(sortes.map(nb).join(' · '))}</span>` : ''}`);
+    mini10El.setAttribute('data-mini10-ko', r && r.ok && r.ko && r.ko.e ? String(r.ko.e) : '');
+    poserHtml(mini10El, `<b>${esc(r === undefined ? '' : heureMini10(at, r && r.ok && r.site === e.plateforme ? r.ko : null))}</b>${connus ? `<span>${esc(sortes.map(nb).join(' · '))}</span>` : ''}`);
     mini10El.hidden = mini10Replie;
     btn.setAttribute('aria-label', mini10Replie ? TU('mi_deplier') : TU('mi_replier'));
     btn.setAttribute('aria-expanded', mini10Replie ? 'false' : 'true');

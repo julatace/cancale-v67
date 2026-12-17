@@ -13,7 +13,7 @@
 //       même après un toucher du logo ; le logo replie puis déplie le petit panneau ;
 //   P3  iPhone : dans l'écran (gouttière 16 px, rien sous le robot), logo 44 px, deux lignes de 8 mots au plus, jamais
 //       « paire », fond = le jeton --carte du panneau (aucune couleur nouvelle), aucun toucher pris à la page (pointer-events: none) ;
-//   P4  iPhone, compte sans trace : « Mis à jour : — » et des « — », jamais 0 ;
+//   P4  iPhone, compte sans trace : « Ouvre tes annonces » (5.684 : jamais « Mis à jour : — »), jamais 0 ;
 //   P5  ordinateur 1512 : rien ne change — le logo ouvre le grand panneau (`.vx6`, data-grand), aucun petit panneau ;
 //   P6  ordinateur, robot : un bordereau rangé pendant qu'il était ailleurs (plus de 2 min) est dit à la page suivante —
 //       « Lu, dans VRM : 1 bordereau » (`data-bords-trace="1"`) ; la page d'après ne le redit pas ;
@@ -139,7 +139,7 @@ const mots = (t) => String(t || '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.t
       m = await P.monde({ store: STORE(T0, theme) });
       t = await P.ouvrir(nav, m, { largeur: 390, hauteur: 844, mobile: true, orion: true, telephone: true, scheme });
       e = await attendre(t.pg, LIRE, (x) => x.mini && x.etat === 'lu', 12000);
-      dit(e && e.n === 'annonces:-,ventes:-,bordereaux:-' && e.at === '' && e.lignes[0] === 'Mis à jour : —' && e.lignes.length === 1, `${theme} 390 · P4 sans trace : la seule ligne « Mis à jour : — », jamais 0`, e && JSON.stringify([e.n, e.lignes]));
+      dit(e && e.n === 'annonces:-,ventes:-,bordereaux:-' && e.at === '' && e.lignes[0] === 'Ouvre tes annonces' && e.lignes.length === 1, `${theme} 390 · P4 sans trace : la seule ligne « Ouvre tes annonces » (5.684 : jamais « — » seul), jamais 0`, e && JSON.stringify([e.n, e.lignes]));
       dit(t.erreurs.length === 0, `${theme} 390 · P7 aucune erreur de page (sans trace)`, t.erreurs.join(' | '));
       await PHOTO(t.pg, `390-${theme}-iphone-sans-trace`);
       await t.fermer();
