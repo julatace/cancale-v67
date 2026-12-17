@@ -3835,3 +3835,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/prod-1449-robot)
 
 - **17 déc. · Commandes : l'adresse de « Mes commandes » est fournie d'avance** (Julien : « pour que les autres n'aient pas à faire ça ») ; sur Orion, le relais la jetait · `2026-12-17-robot-tout-commandes.md` · geste : extension 5.684.
+
+## Installer l’extension — déplacé de CLAUDE.md §9 « Gestes » le 17 déc. 2026 (tel quel, train)
+
+- 14 déc. : Orion lit toutes les annonces ; automatismes réparés, panneau sobre ; 13 déc. : point relais des achats ; boîte Leboncoin, catégories ; 12 déc. : Leboncoin sans Vinted ; J'aime Vestiaire ; brouillon qui attend ; abonnement ; moins d’écritures ; panneau simple ; moteur robuste ; gris faible du panneau lisible en clair ; dates de versement « Lecture en cours » ; republier clair ; studio photo, Vestiaire comme Vinted ; 5.619 robot qui dit ce qu’il envoie, Kops dit tout ; 5.618 colis déduits ; 11 déc. : extension autonome, robot qui rassure, statuts en toute langue, Vestiaire en entier, favoris, Vestiaire à envoyer, N° sans « écris-le » ; 10 déc. : extension magnifique, iPhone à part ; 5.592 retirée partout seule ; 5.591 design v4 ; 5.590 ventes Vestiaire ; atelier publier ; 5.587 marque v2 ; 5.586 photo de profil Leboncoin et Vestiaire ; 5.584 Colissimo déposé reconnu ; 5.583 favoris et commandes ; 5.582 modèles favoris ; 5.581 Kops éteint ; 5.579 panneau libre ; 5.578 VTools ; 5.577 Kops ;
