@@ -20,6 +20,8 @@ const MUTATIONS = {
   'avec-premiers-pas': ['if (exemple || premiersPas) return false;', 'if (exemple) return false;'],
   'ext-ancienne-ok': ["return !e.version || cmp(e.version, faits.attendue) < 0 ? 'retard' : 'ok';", "return !e.version ? 'retard' : 'ok';"],
   'extension-passu-ouvrir': ["  if (ext !== 'ok') return { geste: 'extension', phrase: 'ms.p.extPasSu' };\n", ''],
+  'ajour-devine': ["const age = (lu) => (lu == null ? null :", "const age = (lu) => (lu == null ? { cle: 'ms.s.ajour' } :"],
+  'telephone-sous-ouvrir': ["  if (telephone) return { cle: 'ms.s.ordinateur' };\n", ''],
   'telephone-ouvrir': ["if (telephone) return { geste: 'extension', phrase: 'ms.p.ordinateur' };", ''],
 };
 const arg = process.argv.slice(2);
@@ -99,6 +101,17 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   dit(g({ site: 'leboncoin', etat: 'passu' }, { ext: 'ok' }) === 'relire', 'M3h pas su ⇒ « Relire », jamais « Relier »');
   dit(g({ site: 'vinted', etat: 'relie', lu: T }, { ext: 'ok' }) === 'comptes', 'M3i relié ⇒ le détail (Mes comptes)');
   dit(R.gesteSite({ site: 'leboncoin', etat: 'arouvrir' }, { ext: 'ok' }).phrase === 'ms.p.arouvrir.leboncoin', 'M3j à rouvrir ⇒ sa phrase propre');
+
+  // ── M3bis. UNE ligne sous le nom (17 déc. : Julien renvoie la capture sans un mot ⇒ trop de texte)
+  const st = (x, o) => R.sousTitreSite(x, { maintenant: T, ...o });
+  dit(st({ site: 'vinted', etat: 'relie', n: 1, lu: T - 5 * 60e3 }, { ext: 'ok' }).suite?.cle === 'ms.s.ajour', 'M3l relié, lu il y a 5 min ⇒ « 1 compte · à jour »');
+  dit(st({ site: 'leboncoin', etat: 'relie', n: 7, lu: T - 2 * H }, { ext: 'ok' }).suite?.cle === 'ms.s.age', 'M3m relié, lu il y a 2 h ⇒ « 7 comptes · il y a 2 h »');
+  dit(st({ site: 'vinted', etat: 'relie', n: 1, lu: null }, { ext: 'ok' }).suite == null, 'M3n date pas sue ⇒ « 1 compte », jamais « à jour » deviné');
+  dit(st({ site: 'vestiaire', etat: 'arouvrir', n: 1, lu: T - 30 * H }, { ext: 'ok', telephone: true }).cle === 'ms.s.ordinateur', 'M3o au téléphone ⇒ « À ouvrir sur l’ordinateur »');
+  dit(st({ site: 'ebay', etat: 'arelier', n: 1 }, { ext: 'ok', telephone: true }).cle === 'ms.s.arefaire', 'M3p eBay délié ⇒ « Connexion à refaire » (même au téléphone)');
+  dit(st({ site: 'leboncoin', etat: 'passu' }, {}).cle === 'ms.s.passu', 'M3q pas su ⇒ « Lecture ratée », jamais « pas relié »');
+  const msx = sansCommentaires(lire('src/mesSites/MesSites.jsx'));
+  dit(!/note=/.test((msx.match(/function RangeeSite[\s\S]*?\n}\n/) || [''])[0]) && !/ms\.p\.relie'/.test(msx + src), 'M3r la rangée n’a qu’UNE ligne (aucune note) et « VRM le lit seul » n’est plus dit');
 
   // ── M4. L'entrée d'Aujourd'hui : discrète, jamais un reproche récurrent (§2.10)
   const E = (o) => Object.fromEntries(R.SITES_MES_SITES.map((s) => [s, { site: s, etat: o[s] || 'relie' }]));

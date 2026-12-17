@@ -13,7 +13,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
-import { Page, Groupe, Rangee, Pourquoi, BoutonIcone, Glyphe, Vide, Bouton } from '../natif/index.js';
+import { Page, Groupe, Rangee, Pourquoi, BoutonIcone, Glyphe, Vide, Bouton, Feuille } from '../natif/index.js';
 import { MarqueSite, nomMarqueSite } from '../plateformes/MarqueSite.jsx';
 import { load, save, useStateCle, useComptesAutresSites, lireCapturesDetail, faitsExtensionApp, useExtVivante, useSansSouris, enTeteSession, useEstProprietaire, AUTH } from '../App.jsx';
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
@@ -21,7 +21,7 @@ import { exempleActif } from '../modeExemple.js';
 import { CLE_BIEN_DEMARRER } from '../bienDemarrer/regle.js';
 import { carteAMontrer } from '../premiersPas/regle.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau } from '../parcoursNouveau/regle.js';
-import { SITES_MES_SITES, LIENS_MES_SITES, CLE_MES_SITES, etatSite, etatExtension, gesteSite, entreeAMontrer, sitesARelier } from './regle.js';
+import { SITES_MES_SITES, LIENS_MES_SITES, CLE_MES_SITES, etatSite, etatExtension, gesteSite, sousTitreSite, entreeAMontrer, sitesARelier } from './regle.js';
 import './mes-sites.css';
 
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
@@ -90,27 +90,43 @@ export function faireGesteSite(x, g, relire) {
   return undefined;
 }
 const verbe = (g, ext, telephone) => {
-  if (g.geste === 'extension') return tr(telephone || (ext !== 'retard' && ext !== 'absente') ? 'ms.g.voir' : ext === 'retard' ? 'ms.g.maj' : 'ms.g.installer');
+  if (g.geste === 'extension') return telephone ? '' : tr(ext === 'absente' ? 'ms.g.installer' : ext === 'retard' ? 'ms.g.maj' : 'ms.g.voir');
   if (g.geste === 'relier-ebay') return tr('ms.g.relier');
   if (g.geste === 'ouvrir') return tr('ms.g.ouvrir');
   if (g.geste === 'relire') return tr('ms.g.relire');
   return '';
 };
-const libelleEtat = (x) => (x.etat === 'relie' ? tr('ms.e.relie', { n: x.n || 0 }) : tr('ms.e.' + x.etat));
+// La phrase d'UNE ligne (règle : sousTitreSite), dans SA langue.
+const phraseSous = (st, maintenant) => {
+  const morceau = (m) => (m.cle === 'ms.s.age' ? ageCourt(m.lu, maintenant) : tr(m.cle, m.vars));
+  return st.suite ? morceau(st) + ' · ' + morceau(st.suite) : morceau(st);
+};
 
+// (17 déc., « le visuel est éteint ») Comme Réglages d'iPhone : la marque dans une tuile CLAIRE de 36 px (les quatre la même
+// taille, le mot « ebay » lisible), le nom en blanc, UNE ligne grise lisible, à droite un chevron (rien à faire) ou une petite
+// pilule (un geste). Au téléphone, un site que l'extension lit montre un chevron : il ouvre la feuille qui dit quoi faire.
 function RangeeSite({ x, ext, telephone, maintenant, relire }) {
+  const [feuille, setFeuille] = React.useState(false);
   const g = gesteSite(x, { ext, telephone });
   const v = verbe(g, ext, telephone);
-  const phrase = tr(g.phrase, { age: ageCourt(x.lu, maintenant), site: nomMarqueSite(x.site) });
+  const sous = phraseSous(sousTitreSite(x, { ext, telephone, maintenant }), maintenant);
+  const versFeuille = telephone && g.geste === 'extension';
+  const nom = nomMarqueSite(x.site);
   return (
-    <Rangee icone={<MarqueSite site={x.site} taille={32} forme="tuile" ton="encre"/>} titre={nomMarqueSite(x.site)}
-      sousTitre={<span className="ms-etat" data-ms-etat-mot={x.etat}><span className="ms-point" aria-hidden="true"/>{libelleEtat(x)}</span>}
-      note={phrase || '\u00a0'}
-      // Le verbe à droite, centré dans la hauteur comme le chevron (la place de « fin ») : une colonne d'actions alignée.
-      fin={g.geste === 'comptes' ? 'chevron' : v ? <span className="ms-verbe">{v}{g.geste === 'ouvrir' ? <span aria-hidden="true">{' ↗'}</span> : null}</span> : undefined}
-      onClick={g.geste ? () => faireGesteSite(x, g, relire) : undefined}
-      className="ms-rangee"
-      attrs={{ 'data-ms-site': x.site, 'data-ms-etat': x.etat, 'data-ms-geste': g.geste || '', 'data-ms-n': x.n == null ? '' : String(x.n) }}/>
+    <>
+      <Rangee icone={<span className="ms-logo" data-ms-logo={x.site} aria-hidden="true"><MarqueSite site={x.site} taille={20} forme="serree" ton="encre"/></span>} titre={nom}
+        sousTitre={sous}
+        fin={g.geste === 'comptes' || versFeuille ? 'chevron' : v ? <span className="ms-touche" data-ms-touche="">{v}</span> : undefined}
+        onClick={versFeuille ? () => setFeuille(true) : g.geste ? () => faireGesteSite(x, g, relire) : undefined}
+        className="ms-rangee"
+        attrs={{ 'data-ms-site': x.site, 'data-ms-etat': x.etat, 'data-ms-geste': g.geste || '', 'data-ms-n': x.n == null ? '' : String(x.n) }}/>
+      {versFeuille ? (
+        <Feuille ouverte={feuille} onFermer={() => setFeuille(false)} titre={nom} attrs={{ 'data-ms-feuille': x.site }}>
+          <p className="ms-feuille-texte">{tr('ms.f.texte', { site: nom })}</p>
+          <Bouton variante="teinte" onClick={() => { setFeuille(false); aller('?tab=extension'); }} attrs={{ 'data-ms-feuille-ext': '' }}>{tr('ms.f.extension')}</Bouton>
+        </Feuille>
+      ) : null}
+    </>
   );
 }
 
@@ -176,7 +192,7 @@ export function SiteARelier({ site, comptesVinted, ecarte, children }) {
     <Page titre={nomMarqueSite(site)} attrs={{ 'data-espace-site': site, 'data-ms-relier': site, 'data-ms-geste': g.geste || '' }}>
       <Vide icone={<MarqueSite site={site} taille={32} forme="tuile" ton="encre"/>} phrase={tr('ms.vide.phrase', { site: nomMarqueSite(site) })}
         detail={tr(g.phrase, { site: nomMarqueSite(site), age: '' })}
-        action={<Bouton variante="plein" onClick={() => faireGesteSite(x, g, s.relire)} attrs={{ 'data-ms-relier-geste': g.geste || '' }}>{verbe(g, s.ext, s.telephone) || tr('ms.g.relier')}</Bouton>}/>
+        action={<Bouton variante="plein" onClick={() => faireGesteSite(x, g, s.relire)} attrs={{ 'data-ms-relier-geste': g.geste || '' }}>{verbe(g, s.ext, s.telephone) || tr(g.geste === 'extension' ? 'ms.f.extension' : 'ms.g.relier')}</Bouton>}/>
       <Groupe><Rangee titre={tr('ms.titre')} sousTitre={tr('ms.vide.tous')} fin="chevron" onClick={() => aller('?tab=messites')} attrs={{ 'data-ms-vers-mes-sites': '' }}/></Groupe>
     </Page>
   );

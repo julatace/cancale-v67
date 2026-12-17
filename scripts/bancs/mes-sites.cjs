@@ -4,7 +4,9 @@
 // l'extension (window.postMessage `__vmr`). À 390 tactile et 1512, clair et sombre :
 //   S1 « Mes sites » : une rangée par site, même hauteur, ≥ 44, rien ne déborde, ses sites d'abord, UN geste par rangée, S1g 20 px
 //      d'air sous le grand titre (ordinateur compris), S1h aucune ligne coupée par « … » (390 compris),
-//      aucun bouton plein ;
+//      aucun bouton plein ; S1i UNE ligne sous le nom (aucune note, la ligne tient sur une ligne), S1j « Pourquoi ? » sur le bord
+//      de la carte, S1k nom blanc 17 px 600 et ligne grise ≥ 4,5:1 sur la carte, carte distincte de la page, S1l les quatre
+//      marques dans la même tuile de 36 px ; S1m (sept) les phrases attendues ;
 //   S2 l'état vient des lectures : pas relié · relié · 7 comptes · à rouvrir (> 24 h) · eBay délié « à relier » ;
 //   S3 le geste suit l'extension : absente ⇒ l'installer · ancienne ⇒ la mettre à jour · à jour ⇒ « Ouvrir » (ordinateur) ;
 //      au téléphone ⇒ jamais « Ouvrir » (l'extension n'y tourne pas) ; eBay « Relier » sans extension ;
@@ -41,6 +43,8 @@ const lbc = (n, ilYa) => ligne('lbc_accounts', { accounts: Object.fromEntries(Ar
 })), updatedAt: iso(0) });
 const vcVieux = ligne('vc_session', { id: 'vc123', at: isoMs(T - 30 * HEURE), comptes: { vc123: isoMs(T - 30 * HEURE) } });
 const ebayDelie = ligne('ebay_comptes', { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'boutique', type: 'pro', site: 'FR', deconnecteLe: T - 24 * HEURE }] });
+// Vinted lu il y a 5 min (la forme de harvest_* : data.capturedAt) ⇒ « 1 compte · à jour ».
+const vintedFrais = ligne('harvest_9001_listings', { capturedAt: isoMs(T - 5 * 60e3), nItems: 0, payload: { items: [], pagination: { total_entries: 0 } } });
 const TOUS = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
 
 // Le pont de l'extension (la forme de bridge.js) : `banc_ext` = sa version ; absent ⇒ aucune réponse.
@@ -67,7 +71,7 @@ const SC = {
   absente: { tab: 'messites', sites: ['vinted', 'leboncoin', 'vestiaire'], lignes: [], ext: '', attendu: { vinted: 'relie', leboncoin: 'pasrelie', vestiaire: 'pasrelie', ebay: 'pasrelie' }, geste: { leboncoin: 'extension', ebay: 'relier-ebay' } },
   ajour: { tab: 'messites', sites: TOUS, lignes: [], ext: '5.676.0', attendu: { leboncoin: 'pasrelie', vestiaire: 'pasrelie' }, geste: { leboncoin: 'ouvrir', vestiaire: 'ouvrir', ebay: 'relier-ebay' }, gesteTel: { leboncoin: 'extension', vestiaire: 'extension' } },
   ancienne: { tab: 'messites', sites: TOUS, lignes: [], ext: '5.600.0', attendu: { leboncoin: 'pasrelie' }, geste: { leboncoin: 'extension' } },
-  sept: { tab: 'messites', sites: TOUS, lignes: [lbc(7, 2 * HEURE), vcVieux, ebayDelie], ext: '5.676.0', attendu: { leboncoin: 'relie', vestiaire: 'arouvrir', ebay: 'arelier' }, n: { leboncoin: '7' }, geste: { leboncoin: 'comptes', ebay: 'relier-ebay' } },
+  sept: { tab: 'messites', sites: TOUS, lignes: [vintedFrais, lbc(7, 2 * HEURE), vcVieux, ebayDelie], ext: '5.676.0', attendu: { leboncoin: 'relie', vestiaire: 'arouvrir', ebay: 'arelier' }, n: { leboncoin: '7' }, geste: { leboncoin: 'comptes', ebay: 'relier-ebay' } },
   zero: { tab: 'messites', sites: TOUS, comptes: [], lignes: [], ext: '', attendu: { vinted: 'pasrelie', leboncoin: 'pasrelie' } },
   arrive: { tab: 'messites', sites: TOUS, lignes: [], ext: '5.676.0', attendu: { leboncoin: 'pasrelie' }, plusTard: lbc(1, 60e3), ensuite: { leboncoin: 'relie' } },
   jour: { tab: 'journee', sites: ['vinted', 'leboncoin'], lignes: [], ext: '' },
@@ -118,6 +122,39 @@ async function scenario(nav, nom, W, th) {
       const t = [...document.querySelectorAll('.vrm-main h1, .vrm-main h2')].map((h) => h.getBoundingClientRect()).filter((z) => z.height > 0 && z.bottom <= gz.top + 1).sort((p, q) => q.bottom - p.bottom)[0];
       return t ? Math.round(gz.top - t.bottom) : null; });
     dit(ecart != null && ecart >= 20, `${T0} S1g de l'air entre le grand titre et le premier groupe (${ecart} px ≥ 20)`, ecart);
+    const vu = await pg.evaluate(() => {
+      const lum = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return null; const [r, g, b] = m.slice(0, 3).map((v) => { v = +v / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const fondDe = (e) => { for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return 'rgb(255,255,255)'; };
+      const ratio = (a, b) => { const x = lum(a), y = lum(b); return Math.round(((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)) * 100) / 100; };
+      const rangs = [...document.querySelectorAll('[data-mes-sites] [data-ms-site]')].map((r) => {
+        const sous = r.querySelectorAll('.n-rangee-sous'), note = r.querySelectorAll('.n-rangee-note'), t = r.querySelector('.n-rangee-titre');
+        const s0 = sous[0], cs = s0 && getComputedStyle(s0), ct = t && getComputedStyle(t);
+        const logo = r.querySelector('[data-ms-logo]'), lz = logo && logo.getBoundingClientRect();
+        return { site: r.getAttribute('data-ms-site'), nSous: sous.length, nNote: [...note].filter((n) => n.textContent.trim()).length,
+          uneLigne: !!s0 && s0.getBoundingClientRect().height <= parseFloat(cs.lineHeight) * 1.5, texte: s0 ? s0.textContent : '',
+          contraste: s0 ? ratio(cs.color, fondDe(r)) : 0, titre: ct ? { c: ct.color, t: parseFloat(ct.fontSize), p: +ct.fontWeight, ratio: ratio(ct.color, fondDe(r)) } : null,
+          logo: lz ? [Math.round(lz.width), Math.round(lz.height)] : null };
+      });
+      const g = document.querySelector('[data-ms-groupe="siens"] [data-ms-site]'), carte = g && g.closest('[data-ms-groupe]');
+      const cz = carte && (carte.querySelector('.n-groupe-liste, .n-groupe-carte') || carte).getBoundingClientRect();
+      const pq = document.querySelector('[data-mes-sites] .n-pourquoi summary'), pz = pq && pq.getBoundingClientRect();
+      // Le bord du texte de « Pourquoi ? » (et non sa boîte) : un Range sur son premier nœud de texte.
+      let pTexte = null; if (pq) { const w = document.createTreeWalker(pq, NodeFilter.SHOW_TEXT); const n = w.nextNode(); if (n) { const rg = document.createRange(); rg.selectNodeContents(n); pTexte = rg.getBoundingClientRect().left; } }
+      const fondCarte = g ? fondDe(g) : null, fondPage = fondDe(document.querySelector('[data-mes-sites]').parentElement);
+      return { rangs, carteG: cz ? Math.round(g.getBoundingClientRect().left) : null, pourquoi: pTexte != null ? Math.round(pTexte) : pz ? Math.round(pz.left) : null, fondCarte, fondPage, ecartFonds: fondCarte && ratio(fondCarte, fondPage) };
+    });
+    const V = vu.rangs;
+    dit(V.every((r) => r.nSous === 1 && r.nNote === 0 && r.uneLigne), `${T0} S1i UNE ligne sous le nom de chaque site`, V.map((r) => r.site + ':' + r.nSous + '/' + r.nNote + '/' + r.uneLigne + ' ' + r.texte));
+    dit(vu.pourquoi != null && vu.carteG != null && Math.abs(vu.pourquoi - vu.carteG) <= 1, `${T0} S1j « Pourquoi ? » sur le bord gauche de la carte (${vu.pourquoi} / ${vu.carteG})`, vu);
+    dit(V.every((r) => r.titre && r.titre.t === 17 && r.titre.p >= 600 && r.titre.ratio >= 12 && r.contraste >= 4.5), `${T0} S1k nom 17 px 600 net, ligne grise ≥ 4,5:1 sur la carte`, V.map((r) => r.site + ':' + JSON.stringify(r.titre) + ' sous ' + r.contraste));
+    if (th === 'sombre') dit(vu.ecartFonds >= 1.05, `${T0} S1k2 la carte se détache de la page (${vu.fondCarte} sur ${vu.fondPage}, ${vu.ecartFonds}:1)`, vu);
+    dit(V.every((r) => r.logo && r.logo[0] === 36 && r.logo[1] === 36), `${T0} S1l les quatre marques dans la même tuile de 36 px`, V.map((r) => r.site + ':' + r.logo));
+    if (nom === 'sept') {
+      const attendu = tel ? { vinted: '1 compte · à jour', leboncoin: '7 comptes · il y a 2 h', vestiaire: 'À ouvrir sur l’ordinateur', ebay: 'Connexion à refaire' }
+        : { vinted: '1 compte · à jour', leboncoin: '7 comptes · il y a 2 h', vestiaire: 'À rouvrir · il y a 30 h', ebay: 'Connexion à refaire' };
+      const mal = Object.entries(attendu).filter(([k, t]) => (V.find((r) => r.site === k) || {}).texte !== t);
+      dit(!mal.length, `${T0} S1m les phrases d'une ligne`, V.map((r) => r.site + ':' + r.texte));
+    }
     const malEtat = Object.entries(s.attendu).filter(([k, e]) => (R.find((r) => r.site === k) || {}).etat !== e);
     dit(!malEtat.length, `${T0} S2 états lus ${JSON.stringify(s.attendu)}`, R.map((r) => r.site + '=' + r.etat));
     for (const [k, n] of Object.entries(s.n || {})) dit((R.find((r) => r.site === k) || {}).n === n, `${T0} S2b ${k} : ${n} comptes`, R.find((r) => r.site === k));
