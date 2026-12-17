@@ -43,7 +43,9 @@ import { GrilleMenu, CarteCompte } from './natif/GrilleMenu.jsx';   // (21 nov.,
 import { AvecCssConversationV4 } from './messages/v4Messages.js';   // (10 déc., budget de vitesse) la feuille d'une conversation, à son ouverture
 import { chargerCssArgentV4, chargerCssMenuV4, cssMenuV4Pret } from './natif/cssArgentV4.js';   // (9 déc.) la feuille v4 du « ⋯ » d'Achats, à la demande (budget de vitesse)
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from './BoutonExtension.jsx';
-import { EcranAutomatismes } from './automatisations/EcranAutomatismes.jsx';   // (12 déc., une-verite) l'écran Automatismes
+// (16 déc., automatismes-clairs fusionné) à la demande : son tableau et ses textes ne pèsent plus sur le démarrage (audit-francais-differe).
+const EcranAutomatismes = aLaDemande(() => import('./automatisations/EcranAutomatismes.jsx').then((m) => ({ default: m.EcranAutomatismes })));
+import { evenementsRetraitsPartout as evenementsRetraitsPartoutJ } from './journalVrmPlus.js';   // (13 déc., automatismes-clairs)   // (12 déc., une-verite) l'écran Automatismes
 // ⟦→ ecrans/Comptabilite.jsx #3⟧
 import {lienAnnonceLeboncoin,etatAnnonceLeboncoin} from './etatAnnonceLeboncoin.js';
 // ⟦→ ecrans/Comptabilite.jsx #4⟧
@@ -31269,6 +31271,22 @@ const lireJournalDecisions = async () => {
   } catch (_) { return null; } finally { clearTimeout(delai); }
 };
 const DEPS_DECISIONS = { load, save, lireTout, lireJournal: lireJournalDecisions };
+// (13 déc., automatismes-clairs) L'écran « Automatismes » : la réponse ENTIÈRE du journal (gestes, sources pas lues, états lus
+// par le serveur) + les pauses Leboncoin « vendue ailleurs » (`vrm_retraits_partout`, le même registre que Réglages → Journal).
+// `null` = pas lu (l'écran dit « — »), jamais une liste vide.
+const lireJournalAutomatismes = async () => {
+  const controle = new AbortController(), delai = setTimeout(() => controle.abort(), 20000);
+  try {
+    const r = await fetch('/api/compte?mode=journal', { headers: enTeteSession(), signal: controle.signal });
+    if (!r.ok) return null;
+    const j = await r.json().catch(() => null);
+    if (!j || !Array.isArray(j.evenements)) return null;
+    const rp = await lireTout('id=eq.vrm_retraits_partout&select=items:data->items', { strict: true }).catch(() => null);
+    const retraits = Array.isArray(rp) ? evenementsRetraitsPartoutJ((rp[0] && rp[0].items) || {}) : null;
+    const evenements = [...j.evenements, ...(retraits || [])].sort((a, b) => (b.at || 0) - (a.at || 0));
+    return { evenements, pasLu: [...(Array.isArray(j.pasLu) ? j.pasLu : []), ...(retraits ? [] : ['retraits'])], etatsAuto: j.etatsAuto && typeof j.etatsAuto === 'object' ? j.etatsAuto : null };
+  } catch (_) { return null; } finally { clearTimeout(delai); }
+};
 const DEPS_FACTURE = { lireReglage, lireReglageMontage, ecrireReglage, lireTout, enTeteSession, askConfirm, toast: (m) => toast(m), chercherEntreprise, ouvrirPdfOnglet, FermeAuRetour, typeCompteVinted, lireProprietaire: () => lireProprietaire(), useVentesCoque, classifyOrderStatus, vendActuel: () => vendActuel(), exemples: () => exemplesActuels(),
   // (29 nov., lot factures-acheteur-2) La table des capacités de l'extension (la clé `factureconv` n'y est pas encore : « ne sait pas encore »).
   extCapacites: EXT_CAPACITES, extSait: (q) => extSait(q),
@@ -37711,7 +37729,7 @@ function AppCoeur() {
         {tab==='masques' &&<GardeEcran nom="masques"><EcranMasques comptes={vintedAccounts} ordi={ordi}/></GardeEcran>}
         {/* (20 nov., précision de Julien) L'écran Automatisations de l'app est RETIRÉ : les automatisations se règlent dans le
             panneau de l'extension (Paramètres → « Automatisations · dans l'extension »). Un ancien lien `?tab=automatisations` y mène. */}
-        {tab==='automatisations' && <GardeEcran nom="automatisations"><EcranAutomatismes load={load}/></GardeEcran>}
+        {tab==='automatisations' && <GardeEcran nom="automatisations"><EcranAutomatismes load={load} lireJournal={lireJournalAutomatismes} ouvrirReglage={(sous) => { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} setTab('settings'); }}/></GardeEcran>}
         {tab==='semaine'&&<GardeEcran nom="semaine"><EcranMaSemaine liveStats={liveStatsVus} onNav={setTab} entete={<ScreenHead icon="chart" title={tr('ecran.semaine')}/>}/></GardeEcran>}
         {/* (11 nov., lot DJ4) Plus d'écran « À trancher » : `?tab=trancher` ouvre Ma journée, la carte ouverte (VUES_DEPLACEES). */}
         {tab==='compta'&&platSub==='factures'&&<GardeEcran nom="compta:factures"><Invoices  invoices={invoices} setInvoices={setInvoices} catalog={catalog} sales={sales} invoiceSettings={invoiceSettings} setInvoiceSettings={setInvoiceSettings} entreprises={entreprises} setEntreprises={setEntreprises} activeEnt={activeEnt} setActiveEnt={setActiveEnt} ouvrirAbonnement={() => { DEMANDE_REGLAGE_SOUS.id = 'abonnement'; setTab('settings'); }} argentNav={<ArgentNav seg="factures" setTab={setTab} comptes={vintedAccounts} panelOff={panelOffCoque}/>}/></GardeEcran>}

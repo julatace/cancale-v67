@@ -74,7 +74,10 @@ async function passage(nav, { quoi, W, BRUIT, estMorceauPerime }) {
   if (quoi === 'exemple') await pg.addInitScript(() => { try { sessionStorage.setItem('vrm_mode_exemple', '1'); } catch (_) {} });
   await pg.addInitScript(() => { try { localStorage.setItem('vrm_bienvenue_vue', JSON.stringify({ at: 'verif-prod' })); localStorage.setItem('vrm_visite_vue', JSON.stringify({ at: 'verif-prod' })); } catch (_) {} });
 
-  const capture = async (nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `${quoi}-${W}-${nom}.png`) }).catch(() => {}); };
+  // (17 déc., securite-captures) La capture d'un compte CONNECTÉ (le compte de démonstration, peut-être un vrai compte) n'est
+  // JAMAIS gardée : le dépôt est public, l'artefact du workflow aussi (comme scripts/controle-prod-quotidien.cjs).
+  // Seul l'exemple (données inventées) laisse ses captures. Tenu par scripts/audit-securite-captures.cjs.
+  const capture = async (nom) => { if (!SHOTS || quoi !== 'exemple') return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `${quoi}-${W}-${nom}.png`) }).catch(() => {}); };
   const etat = () => pg.evaluate(() => ({
     main: !!document.querySelector('.vrm-main'),
     garde: [...document.querySelectorAll('[data-garde-ecran]')].map((e) => e.getAttribute('data-garde-ecran') || 'écran').slice(0, 3),
