@@ -29,6 +29,7 @@
 button.vrm-sp-rec { cursor: pointer; }
 button.vrm-sp-rec:focus-visible { outline: 2px solid var(--vrm-accent); outline-offset: 2px; }
 @media (hover: hover) { button.vrm-sp-rec:hover { background: color-mix(in srgb, var(--vrm-surface) 85%, var(--vrm-ink)); } }
+.vrm-sp-rec .vrm-display { font-variant-numeric: tabular-nums; }   /* (16 déc.) le montant d'un record : ses chiffres, plus hérités de l'écran */
 .vrm-sp-rec-lib { font-size: 12px; color: var(--vrm-muted); font-weight: 400; }
 .vrm-sp-rec-val { font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--vrm-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vrm-sp-rec-val[data-vide] { color: var(--vrm-muted); }
