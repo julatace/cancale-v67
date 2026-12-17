@@ -71,14 +71,19 @@ function surveiller(ctx, cartes) {
   // (19 nov., « VRM natif ») « Ancien design » n'est plus un réglage (src/designV2/reglage.js). Le DOM d'avant le 17 nov.
   // ne vit plus que pour ces bancs : il se demande par la clé d'ÉCHAFAUDAGE `vrm_banc_dom_ancien`. Un banc qui pose
   // encore `vrm_design_v2` ('0' : le DOM d'avant ; '1' : le design) est traduit ici, à chaque chargement de page.
+  // ⚠️⚠️ (17 déc., ci-vrai-design) LE VRAI DESIGN EST LE DÉFAUT DES BANCS. Jusqu'ici, sans `BANC_DESIGN_V2=defaut` (qu'aucun
+  // workflow ne passait), chaque banc voyait le DOM d'avant le 17 nov. — qu'aucun vendeur ne voit : toute la CI des bancs mesurait
+  // une fiction (docs/passation/2026-12-17-ci-vrai-design.md). Désormais l'app rend SON design ; le DOM d'avant ne se demande
+  // plus que par un choix EXPLICITE : `BANC_DESIGN_V2=ancien` (toute la course) ou un banc qui pose `vrm_design_v2 = '0'`.
+  // `BANC_DESIGN_V2=defaut` reste accepté (c'est le défaut).
   try {
-    ctx.addInitScript((defaut) => {
+    ctx.addInitScript((ancienDemande) => {
       try {
         const v = localStorage.getItem('vrm_design_v2');
-        const ancien = v === '0' || (v === null && !defaut && sessionStorage.getItem('banc_defaut_v2') !== '1');
+        const ancien = v === '0' || (v === null && ancienDemande && sessionStorage.getItem('banc_defaut_v2') !== '1');
         if (ancien) localStorage.setItem('vrm_banc_dom_ancien', '1'); else localStorage.removeItem('vrm_banc_dom_ancien');
       } catch (_) {}
-    }, process.env.BANC_DESIGN_V2 === 'defaut');
+    }, process.env.BANC_DESIGN_V2 === 'ancien');
   } catch (_) {}
   if (process.env.BANC_GARDE_KEEPALIVE !== '0') {
     try {
