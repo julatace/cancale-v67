@@ -168,11 +168,7 @@
 /* « VR / M » coupé en deux lignes dans la colonne VRM/Toi : la colonne tient le mot. */
 .acc .acc-roles>div{grid-template-columns:44px minmax(0,1fr);}
 .acc .acc-roles b{white-space:nowrap;}
-/* Les plateformes ne sont pas des boutons : une pastille de couleur et le nom. */
-.acc-plateformes>span{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;padding:0 12px 0 0;font-size:13px;color:#D1D1D6;}
-.acc-plateformes>span:before{content:"";width:8px;height:8px;border-radius:50%;background:#09B1BA;}
-.acc-plateformes>span:nth-child(2):before{background:var(--n-ambre);}
-.acc-plateformes>span:nth-child(3):before{background:#86B817;}
+/* (15 déc., rendu-sites) Les pastilles de couleur des plateformes (`.acc-plateformes`) : plus rendues nulle part, retirées. */
 /* Le titre respire, la phrase dessous se lit. */
 .acc .acc-h1{font-weight:700;}
 .acc .acc-sous{font-size:17px;}

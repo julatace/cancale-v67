@@ -924,6 +924,43 @@ function clocheFavorisNative(activer=false,origine){
   surCanal((d) => { try { if (d && d.__tag === 'CANCALE_VINTED_OBS') obsRegler(d.fin); } catch (_) {} });
   try { window.addEventListener('pagehide', () => { if (obsFile.length) obsVider(); }); } catch (_) {}
 
+  // ══ 5.676 (`boiteapprise`, 16 déc.) — LA BOÎTE QUE LA PAGE CHARGE, APPRISE ═══════════════════════════════════════════
+  //  `/api/v2/inbox` répond 404 depuis le 14 déc. : la page de ses messages charge sa boîte ailleurs. Quand IL ouvre ses
+  //  messages (`/inbox…`), une réponse GET 2xx d'un hôte Vinted (www/api), dont le chemin est fait de mots qui parlent de
+  //  messagerie (jamais un n°, un uuid, ni les notifications) et dont le corps porte une liste d'objets identifiés (n°,
+  //  `core_id_deprecated` ou uuid), part au fond comme la boîte (`type: 'inbox'`) : il la comprend (`boiteNormalisee`) et
+  //  en APPREND l'adresse (`apprendreRouteBoite`). Aucune requête de plus : ce que la page a reçu, rien d'autre.
+  const RE_SEG_BOITE = /^[a-z][a-z0-9_-]{0,39}$/;
+  const RE_UUID_BOITE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const idBoite = (c) => !!c && typeof c === 'object' && !Array.isArray(c) && ((typeof c.id === 'number' && c.id > 0) || (typeof c.id === 'string' && (/^[1-9]\d{0,19}$/.test(c.id) || RE_UUID_BOITE.test(c.id))) || /^[1-9]\d{0,19}$/.test(String(c.core_id_deprecated == null ? '' : c.core_id_deprecated)));
+  const listeBoite = (j) => {
+    if (Array.isArray(j)) return j.some(idBoite);
+    if (!j || typeof j !== 'object') return false;
+    const file = [[j, 0]];
+    while (file.length) { const [o, d] = file.shift(); for (const k of Object.keys(o).slice(0, 40)) { const v = o[k]; if (Array.isArray(v)) { if (v.some(idBoite)) return true; } else if (v && typeof v === 'object' && d < 2) file.push([v, d + 1]); } }
+    return false;
+  };
+  const adresseBoitePage = (url) => {
+    let u; try { u = new URL(url, location.origin); } catch (_) { return false; }
+    if (u.protocol !== 'https:' || u.username || u.password || !/^(?:www|api)\.vinted\.(?:fr|com|it|de)$/i.test(u.hostname)) return false;
+    if (/^\/api\/v\d+\/(?:inbox|conversations)\/?$/.test(u.pathname)) return false;   // l'ancienne : déjà captée comme avant
+    const segs = u.pathname.replace(/\/+$/, '').split('/').slice(1);
+    return !!segs.length && segs.length <= 6 && segs.every((x) => RE_SEG_BOITE.test(x)) && segs.some((x) => /inbox|conversation|messag|thread/i.test(x)) && !segs.some((x) => /notification/i.test(x));
+  };
+  const noteBoitePage = (method, url, status, lireTexte) => {
+    try {
+      if (String(method || 'GET').toUpperCase() !== 'GET' || !(status >= 200 && status < 300) || typeof lireTexte !== 'function') return;
+      if (!surPageConv() || !url || matchHarvest(url) || !adresseBoitePage(url)) return;
+      Promise.resolve(lireTexte()).then((t) => {
+        try {
+          if (typeof t !== 'string' || !t || t.length >= 800000) return;
+          let j = null; try { j = JSON.parse(t); } catch (_) { return; }
+          if (!listeBoite(j)) return;
+          post({ kind: 'harvest', type: 'inbox', id: null, url: String(url), body: t, method: 'GET', httpStatus: status });
+        } catch (_) {}
+      }).catch(() => {});
+    } catch (_) {}
+  };
   const sendHarvest = (url, text, method = 'GET', status = null) => {
     noteSeen(url);
     const h = matchHarvest(url);
@@ -1779,6 +1816,7 @@ function nettoyerRelaisSuivi(r) {
             const ct = (res.headers && res.headers.get) ? (res.headers.get('content-type') || '') : '';
             noteConvPage(method, url, res.status, ct, () => res.clone().text());   // 29 oct. : la route des messages
             noteConvCore(method, url, res.status, () => res.clone().text());   // 5.440 : uuid → ancien n°
+            noteBoitePage(method, url, res.status, () => res.clone().text());   // 5.676 : la boîte que la page charge, apprise
             noteLuePage(method, url, res.status, () => res.clone().text());   // 5.476 : ce que la page a reçu, gardé dans la page
             noteUuidConvVu(method, url, res.status);   // 5.501 : l'uuid d'une conversation vu dans les adresses de la page
             if (/application\/pdf/i.test(ct)) {
@@ -1834,6 +1872,7 @@ function nettoyerRelaisSuivi(r) {
             noteConvCore(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.440
             noteLuePage(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.476
             noteUuidConvVu(this.__cancaleMethod, url, this.status);   // 5.501
+            noteBoitePage(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.676
             noteConvPage(this.__cancaleMethod, url, this.status, ct, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 29 oct.
             // Bordereau PDF via XHR (si Vinted le charge en binaire).
             if (/application\/pdf/i.test(ct) && this.response && this.response.byteLength) {

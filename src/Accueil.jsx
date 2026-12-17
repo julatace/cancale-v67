@@ -6,7 +6,7 @@
 // Refaite à l'identité EN SERVICE de l'app (src/natif/jetons.css, 26 nov. : CLAIR = monochrome,
 // blanc pur, cartes #F3F3F3, encre noire ; SOMBRE = graphite #22262B, cartes #2E3339, accent vert) :
 //   1. le PREMIER ÉCRAN : pour qui, la phrase, ce qu'elle couvre, UN bouton plein
-//      (« Essayer gratuitement · 7 jours »), « Voir en exemple » (la vraie app, données
+//      (« Essayer gratuitement · 3 jours » — durée : ESSAI_JOURS), « Voir en exemple » (la vraie app, données
 //      inventées, sans compte), le prix, le prérequis — et l'app d'aujourd'hui (mode
 //      exemple) à l'écran, au téléphone comme à l'ordinateur, avec un mouvement léger ;
 //   2. SIX BÉNÉFICES, courts, chacun montré : numéros, bordereaux, retraits, bénéfice réel,
@@ -244,7 +244,7 @@ export default function Accueil({ onEntrer }) {
   const connexion = (extra) => (
     <a href={hrefConnexion} className="av-lien" onPointerEnter={prepare} onFocus={prepare} onClick={entrer('in')} {...extra}>{tr('auth.titre.in')}<span aria-hidden="true">›</span></a>
   );
-  // (12 déc., premier-contact — revue externe) « Gratuit pour l'instant » et « 7 jours d'essai gratuit » côte à côte se
+  // (12 déc., premier-contact — revue externe) « Gratuit pour l'instant » et « N jours d'essai gratuit » côte à côte se
   // contredisaient : tant que l'accès est offert, l'essai est dit pour ENSUITE.
   const ligneEssai = ACCES_OFFERT ? tr('accueil.essaiEnsuite', { essai: tr('accueil.essai', { n: ESSAI_JOURS }) }) : tr('accueil.essai', { n: ESSAI_JOURS });
   // La liste des navigateurs : la phrase française de la règle (« … ou Vivaldi ») ; ailleurs, la

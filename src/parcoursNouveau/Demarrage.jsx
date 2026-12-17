@@ -14,7 +14,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Bouton, Pastille, Progression } from '../natif/index.js';
-import MarquePlateforme from '../plateformes/Marque.jsx';
+import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
 import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree } from './regle.js';
 import './demarrage.css';
 
@@ -66,7 +66,7 @@ function PagePlateformes({ choix, setChoix, erreur }) {
       <Groupe titre={tr('dm.plateformes.groupe')} attrs={{ role: 'group', 'aria-label': tr('dm.plateformes.titre') }}>
         {SITES_PARCOURS.map((s) => (
           // (10 déc., v4) Un rond à cocher à droite (vide / plein + coche), lisible d'un coup d'œil ; la rangée entière se touche (44 px).
-          <Rangee key={s} titre={NOM_SITE[s]} icone={<MarquePlateforme site={s} taille={24} carre/>}
+          <Rangee key={s} titre={NOM_SITE[s]} icone={<MarqueSite site={s} taille={24} forme="tuile"/>}
             fin={<span className="dm-coche" data-dm-coche={choix.includes(s) ? '1' : '0'} aria-hidden="true">{choix.includes(s) ? <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/></svg> : null}</span>}
             onClick={() => basculer(s)} attrs={{ 'data-pn-site': s, 'aria-pressed': choix.includes(s) ? 'true' : 'false' }}/>
         ))}
@@ -114,7 +114,7 @@ function SansExtension({ onEbay, onImporter }) {
   if (!onEbay && !onImporter) return null;
   return (
     <Groupe titre={tr('dm.sans.groupe')} attrs={{ 'data-dm-sans-ext': '' }}>
-      {onEbay ? <Rangee titre={tr('dm.sans.ebay')} sousTitre={tr('dm.sans.ebaySous')} icone={<MarquePlateforme site="ebay" taille={24} carre/>} fin="chevron" onClick={onEbay} attrs={{ 'data-dm-sans': 'ebay' }}/> : null}
+      {onEbay ? <Rangee titre={tr('dm.sans.ebay')} sousTitre={tr('dm.sans.ebaySous')} icone={<MarqueSite site="ebay" taille={24} forme="tuile"/>} fin="chevron" onClick={onEbay} attrs={{ 'data-dm-sans': 'ebay' }}/> : null}
       {onImporter ? <Rangee titre={tr('dm.sans.importer')} sousTitre={tr('dm.sans.importerSous')} fin="chevron" onClick={onImporter} attrs={{ 'data-dm-sans': 'importer' }}/> : null}
     </Groupe>
   );
@@ -132,7 +132,7 @@ function PageComptes({ sites, captes, ouOuvrir, onEbay }) {
               : s === 'ebay' ? tr('dm.comptes.ebay') : tr('dm.comptes.ouvre', { domaine: DOMAINE[s] });
         const geste = c.etat === 'fait' ? null : s === 'ebay' ? onEbay : (ouOuvrir ? () => ouvrir(LIEN_SITE[s]) : null);
         return (
-          <Rangee key={s} titre={NOM_SITE[s]} icone={<MarquePlateforme site={s} taille={24} carre/>} sousTitre={sous} sousLignes={2}
+          <Rangee key={s} titre={NOM_SITE[s]} icone={<MarqueSite site={s} taille={24} forme="tuile"/>} sousTitre={sous} sousLignes={2}
             valeur={c.etat === 'fait' ? tr('dm.comptes.vu') : c.etat === 'afaire' ? tr('dm.etat.afaire') : ''} valeurForte={c.etat === 'fait'}
             ton={c.etat === 'afaire' ? 'ambre' : 'neutre'} fin={geste ? 'chevron' : null} onClick={geste}
             attrs={{ 'data-pn-compte': s, 'data-etat': c.etat, 'data-dm-n': c.n || 0 }}/>

@@ -348,7 +348,8 @@ const evt = (type, objet, created) => JSON.stringify({ id: 'evt_' + created, typ
     const cgv = lire('public/legal/cgv.html');
     dit(/Parrainage/.test(cgv) && /12 semaines offertes/.test(cgv) && /20 %/.test(cgv) && /10 %/.test(cgv) && /se parrainer soi-même/.test(cgv) && /même carte de paiement/.test(cgv), 'CGV : le parrainage et ses règles sont écrits (dont « même carte de paiement », 11 nov.)');
     dit(/un aperçu de tes données/.test(cgv) && /conservé et masqué/.test(cgv) && /rien n’est supprimé/.test(cgv) && !/lecture seule/.test(cgv), 'CGV (Julien, 8 nov.) : sans abonnement, un aperçu ; le reste conservé et masqué ; rien supprimé');
-    dit(/trois jours puis un jour avant la fin de l’essai/.test(cgv) && /Paramètres → Abonnement → Résilier, puis confirmer/.test(cgv), 'CGV : les rappels d’essai et le chemin de résiliation (deux gestes)');
+    // (15 déc., essai de 3 jours) Le rappel de J-3 tombe le premier jour : les CGV disent « pendant l’essai, puis la veille de sa fin ».
+    dit(/un rappel y apparaît pendant l’essai, puis la veille de sa fin/.test(cgv) && /Paramètres → Abonnement → Résilier, puis confirmer/.test(cgv), 'CGV : les rappels d’essai et le chemin de résiliation (deux gestes)');
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-abonnement-propre : ${ok} verts, ${ko} rouge(s)`);
