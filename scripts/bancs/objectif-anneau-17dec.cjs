@@ -41,7 +41,11 @@ const lireTuile = (pg) => pg.evaluate(() => {
     jours: t.getAttribute('data-oma-jours'), partiel: t.getAttribute('data-oma-partiel'), couv: t.querySelector('[data-oma-couverture]').getAttribute('data-oma-couverture'),
     texte: t.innerText.replace(/[\u00a0\u202f]/g, ' '), h: Math.round(r.height), w: Math.round(r.width), gauche: Math.round(r.left), droite: Math.round(r.right), vw: innerWidth,
     centre: t.querySelector('[data-oma-centre]').textContent.replace(/[\u00a0\u202f]/g, ' '), fait: t.querySelector('[data-oma-fait]').textContent.replace(/[\u00a0\u202f]/g, ' '),
-    deborde: [...t.querySelectorAll('.n-oma-txt > span')].some((s) => s.scrollWidth > s.clientWidth + 1) };
+    deborde: [...t.querySelectorAll('.n-oma-txt > span')].some((s) => s.scrollWidth > s.clientWidth + 1),
+    // l'air entre le montant et « sur 3 000 € » (collés le 17 déc. : « 649,73 €sur 3 000 € »)
+    air: (() => { const f = t.querySelector('[data-oma-fait]'), c = f && f.nextElementSibling; return f && c ? Math.round(c.getBoundingClientRect().left - f.getBoundingClientRect().right) : -1; })(),
+    // l'air au-dessus de la tuile (rien de collé au bloc d'avant)
+    dessus: (() => { const p = t.closest('.n-oma') || t; const prev = p.parentElement && p.previousElementSibling; return prev ? Math.round(r.top - prev.getBoundingClientRect().bottom) : 99; })() };
 });
 // La case « CA » du mois des indicateurs (la même source : `valeurChiffre('vendu', 'mois')`).
 const lireCaMois = async (pg) => {
@@ -95,6 +99,8 @@ const pasDeGe = (t) => !/≥|au moins/i.test(t || '');
         dit(!!t && t.couv === '0' && t.partiel === '0', 'O2 complet : aucune ligne de couverture');
         dit(!!t && t.h === 120, 'O2 taille fixe : 120 px', t && t.h);
         dit(!!t && t.gauche >= 0 && t.droite <= t.vw && !t.deborde, 'O2 rien ne déborde de la tuile ni de l’écran');
+        dit(!!t && t.air >= 4, 'O2 le montant et « sur … » ne se touchent pas', t && t.air);
+        dit(!!t && t.dessus >= 12, 'O2 de l’air au-dessus de la tuile', t && t.dessus);
         dit(!!t && /3[\s ]000/.test(t.texte) && t.centre === t.pct + ' %', 'O2 elle écrit « sur 3 000 € » et le % au centre', t && t.centre);
         dit(!!t && t.h >= 44, 'O2 cible au doigt ≥ 44 px');
         if (CAP) { await pg.locator('[data-oma]').scrollIntoViewIfNeeded(); await pg.waitForTimeout(200); await pg.screenshot({ path: path.join(CAP, `objectif-${nomCap}.png`) }); await pg.locator('[data-oma]').screenshot({ path: path.join(CAP, `objectif-tuile-${nomCap}.png`) }); }
