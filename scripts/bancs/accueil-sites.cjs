@@ -50,6 +50,8 @@ async function journee(nav, ICI, vue, init) {
   await B.demarrer(o.pg, ICI, 'journee');
   await o.pg.evaluate(() => { const e = document.querySelector('[data-v4-sites]'); if (e) e.scrollIntoView({ block: 'center' }); }).catch(() => {});
   await o.pg.waitForTimeout(5500);
+  await o.pg.evaluate(() => { const e = document.querySelector('[data-v4-sites]'); if (e) e.scrollIntoView({ block: 'center' }); }).catch(() => {});
+  await o.pg.waitForTimeout(300);
   const r = await o.pg.evaluate(() => { const e = document.querySelector('[data-v4-sites]'); return { ordres: window.__ordres, source: e ? e.dataset.v4SitesOrdre : null, cases: e ? [...e.querySelectorAll('[data-v4-site]')].map((x) => x.dataset.v4Site) : null }; }).catch(() => null);
   return { o, r };
 }
