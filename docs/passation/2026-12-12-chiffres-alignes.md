@@ -116,3 +116,44 @@ en page.
 ## Geste de Julien
 
 Aucun.
+
+## 8. 17 déc. — chiffres-croises rouge après la fusion de main, CLS d'Achats (onglets-v3)
+
+### chiffres-croises : la cause, par bissection propre
+- Dernier vert `dec4f803` ; rouge à `45c1ab15` et `06184962` (« Vinted 2/3 », E2-E4).
+- Arbres faits par `git worktree` : `dec4f803` + main JUSTE AVANT #2072 (`c2445a59^1`) et `dec4f803` + main AVEC #2072
+  (`c2445a59`, PR « argent-recu-encaissement », 14 déc.), le même banc copié dans chacun, `vite build`, lancé dans chacun.
+  Avant #2072 : E2 Comptabilité **3/3 · 108,30** ; avec #2072 : **« Vinted 2/3 » · 65,90**. La cause est #2072.
+- **Ce n'est pas une régression** : #2072 applique la décision de Julien du 14 déc. (« c'est à chaque fois qu'une vente est
+  finalisée en décembre », `docs/passation/2026-12-14-argent-recu.md`) — le bénéfice d'un mois se compte sur les ventes
+  VERSÉES ce mois (`joursAuVersement`). Les requêtes de l'app ont été relevées (route du banc instrumentée) : aucune clé ni
+  projection nouvelle non servie ; Ventes publie bien 3/3 au jour de la vente (`jours`) et `versees` à part. Statistiques et
+  Comptabilité disaient la MÊME chose (CI : `Compta 65.9 · Stats 65.9`) : seul l'attendu du banc comptait au jour de la vente.
+  Sur la base du banc : 91001 (vendue le mois dernier, versée ce mois, sans prix d'achat) entre dans le mois ; 91004 (sans
+  date de versement) n'est dans aucun mois.
+- Réparé dans le banc seulement : attendus calculés sur les ventes FINALISÉES VERSÉES ce mois (`verseesCeMois`) ; « tout
+  connu » pose aussi le prix de 91001 ; Comptabilité jugée contre l'attendu en plus de Statistiques.
+- Sous `BANC_DESIGN_V2=defaut` (le DOM des vendeurs), Statistiques n'a plus de vitrine « mois » : l'Aperçu est en 7·30·90 j
+  (`data-sv-periode="j30"`, aucune tuile `data-sv-*`) — vrai à `dec4f803` aussi, le banc n'y était vert que sans la variable
+  (comme la CI). Le banc lit alors le VENDU du mois dans `data-sa-mois6` (dernier = mois en cours) et la couverture du
+  bénéfice sous la colonne du mois (`data-sa-benef-couv`) ; le brut n'a pas de tuile dans ce DOM, il n'est jugé que dans
+  l'autre. Aucun DOM trouvé ⇒ `null` ⇒ rouge.
+- Preuve par mutation : `joursAuVersement` qui rend `pub.jours` (jour de la vente) ⇒ **3 rouges** (E2, E3 ×2).
+
+### onglets-v3 : le CLS d'Achats à 1512 (0,11-0,12 en CI)
+- **Antérieur à la PR** : sous charge (7 bancs à la fois, comme les 3 de la CI sur un runner plus lent), `origin/main` seul
+  rougit **5 fois sur 6**, la branche 4 sur 6. Le « →0 » du rapport ne veut pas dire « retiré » (aucune mutation DOM relevée) :
+  les blocs sont POUSSÉS hors de la fenêtre.
+- Mesuré par un ResizeObserver sur les enfants de `.vrm-achats` : les blocs d'après la liste (hors plateforme, sources, pour
+  acheter, reçus) arrivent quand la vitrine fait encore 582 px (en attente des colis à retirer), puis sa grille posée passe à
+  2 664 px et les pousse. Cause : dans `apresListePret`, le chemin « vitrine arrivée + colis à retirer lus » (filet 8 s)
+  passait toujours avant « vitrine POSÉE » (la liste de la vitrine est montée dès que les achats sont lus).
+- Corrigé (`src/ecrans/Comptabilite.jsx`) : en vitrine, seuls `vitrineMontee` (la vitrine posée, au plus 15 s après son
+  montage) libère les blocs. Après : **13 verts sur 14** sous la même charge ; le seul rouge restant est un texte en haut de
+  page (y 1→10, CLS 0,0000x), d'une autre nature, non traité.
+- `cases-fixes` (hors CI) : mêmes 10 écrans rouges sur `origin/main` et sur la branche (Messages, Ventes, Journée chaud,
+  Achats froid « 1 case déplacée ») — antérieurs, inchangés.
+
+### Bancs
+- `chiffres-croises` : 49 verts sans la variable (comme la CI) ; 48 verts sous `BANC_DESIGN_V2=defaut`.
+- `onglets-v3` : 19 écrans, 0 défaut, dans les deux modes.
