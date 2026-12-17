@@ -45,16 +45,30 @@ Deux lots, deux branches, deux PR (aucune fusionnée par la session).
 
 ## A. « Mes sites » — `claude/brancher-sites-17dec` (basée sur #2134, `claude/onboarding-nouveaux`)
 
-**Fait (commit 74bc0ac38)**
+**Fait**
 - `src/mesSites/regle.js` (pur) : état d'un site (en cours · pas su · pas relié · à relier · à rouvrir > 24 h ·
   relié · N comptes) depuis la vérité existante (comptes Vinted, `useComptesAutresSites`, dernières lectures,
   `A_RELIRE_MS`) ; état de l'extension (ok · retard · absente · pas su) ; le geste d'une rangée (eBay « Relier »
   = OAuth comme Réglages ; Leboncoin/Vestiaire/Vinted « Ouvrir leboncoin.fr » + une phrase ; extension absente ⇒
-  « Installer l'extension »).
+  « Installer l'extension » ; au téléphone ⇒ jamais « Ouvrir » ; relié ⇒ l'ESPACE du site).
 - `src/mesSites/MesSites.jsx` : écran « Mes sites » (rangées à la Réglages d'iPhone : marque du site, état avec un
   point, un verbe à droite) ; carte discrète sur Aujourd'hui (seulement si un site choisi n'est pas relié et
   qu'un autre l'est, jamais avec la carte des premiers pas, « × » la range pour toujours, `vrm_mes_sites`) ;
-  `SiteARelier` : l'onglet d'un site pas relié montre « Relier » au lieu d'une liste vide.
-- Entrées : Menu (téléphone : tuile Outils ; ordinateur : menu latéral), route `?tab=messites`.
+  `SiteARelier` : l'onglet d'un site pas relié montre « Relier » au lieu d'un espace vide.
+- Entrées : Menu (téléphone : tuile Outils ; ordinateur : menu latéral), premiers pas (rangée « Mes sites »),
+  Réglages (en tête de « Plateformes et comptes »), route `?tab=messites`, icône `sites` (Lucide blocks).
+- Audit UX du 17 déc. (coordinateur) — repris ici : « Relier un compte » des écrans vides (tableau d'ordinateur,
+  Aujourd'hui, Argent, Ventes, Colis, Stock) ouvre « Mes sites » (le même geste partout) ; Extension : « aucun
+  compte » nomme SES sites (« Ouvre Leboncoin », « Relie eBay »), plus « Ouvre Vinted » à qui ne vend pas sur Vinted
+  (S1.4) ; parcours, étape Extension : « Elle lit tes sites » nomme les sites cochés qui en ont besoin, et « Plus
+  tard » au lieu de « Passer cette étape » quand Leboncoin ou Vestiaire est coché (S1.1).
 
-**Reste à faire** : entrée dans les premiers pas, ligne « Quoi de neuf », audit + banc, captures, PR.
+**Preuves** : `node scripts/audit-mes-sites.cjs` 50 verts, `--prouve` 8/8 mutations, rouge sur origin/main ;
+banc `scripts/bancs/mes-sites.cjs` (S1–S7, voir l'en-tête).
+
+**Pas fait (laissé, à reprendre)** — de l'audit UX : Mes comptes groupé par site (S1.5 : Leboncoin « Moi », eBay et
+Vestiaire absents, interrupteur sans libellé) ; espaces Leboncoin/Vestiaire au gabarit d'eBay (S1.6 : le lot B leur
+donne des cases à nombres ; « Mes sites » sert d'entrée de navigation) ; les quatre noms du même lieu (S2 : « Brancher
+VRM », « Extension », « Connexions de l'extension », « Plateformes ») — « Mes sites » est ajouté, les autres ne sont
+pas renommés ; « Mon compte · 3 comptes Vinted » du menu latéral ; Connexions (« Aucun navigateur » contre « Tu as la
+5.500 », versions brutes, « Lecture seule »).
