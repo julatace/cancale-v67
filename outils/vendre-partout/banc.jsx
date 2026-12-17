@@ -29,7 +29,7 @@ const M = {
   load: (k, d) => (store[k] === undefined || store[k] === null ? d : store[k]), save: (k, v) => { store[k] = v; }, emettreClesRelues: () => {},
   cleNum: (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/^0+(?=\d)/, ''),
   lireFileAussi: async () => (window.__fileKO ? null : window.__jobs),
-  mettreEnFileAussi: async (d) => { if (window.__fileKO) return { ok: false, raison: 'ecriture' }; window.__demandes.push(...JSON.parse(JSON.stringify(d))); for (const x of d) window.__jobs[x.site + ':' + x.numero] = { site: x.site, numero: x.numero, etat: 'attente', compte: x.compte }; return { ok: true }; },
+  mettreEnFileAussi: async (d) => { if (window.__fileKO || window.__fileEcritKO) return { ok: false, raison: 'ecriture' }; window.__demandes.push(...JSON.parse(JSON.stringify(d))); for (const x of d) window.__jobs[x.site + ':' + x.numero] = { site: x.site, numero: x.numero, etat: 'attente', compte: x.compte }; return { ok: true }; },
   preparerEbayEnAttente: async (_M, f, { categorie, aspects } = {}) => { window.__ebay.push({ categorie: categorie && categorie.id, aspects: aspects || null, num: f.numero, photos: f.photosOrigine }); return window.__ebayRefus ? { ok: false, raison: 'ebayRefus' } : { ok: true, brouillonId: 'brouillon-127', manque: [] }; },
 };
 // L'article INVENTÉ (forme de la fiche de l'app) : N°127, deux photos Vinted par adresse, prix mini 70 €, achat 40 €.

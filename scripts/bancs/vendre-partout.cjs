@@ -15,7 +15,8 @@
 //   V5  déjà sur Leboncoin (par identité) ⇒ « Déjà en ligne », aucun interrupteur, ne repart jamais ;
 //   V6  « déjà en ligne ? » pas su (Vestiaire) ⇒ jamais « Prête » ;
 //   V7  sans photo lue ⇒ dit, rien ne part ; un N° à lettres (B125) ⇒ eBay « Il manque : un N° sans lettre » ;
-//   V8  un refus au milieu : la file refuse l'écriture ⇒ Leboncoin et Vestiaire « Pas enregistré », eBay part quand même ;
+//   V3' (passes claires) un refus au milieu : la file refuse l'écriture ⇒ Leboncoin et Vestiaire « Pas enregistré », eBay part quand même ;
+//   V8  la file pas lue ⇒ Leboncoin et Vestiaire « pas su », rien ne part ;
 //   cibles ≥ 44, aucun débordement, aucune erreur de page. 390 tactile et 1512, sombre et clair — captures regardées.
 //  `--prouve` : (1) « Il manque » muet ⇒ un site part sans sa catégorie ; (2) la porte ignorée ⇒ le banc DOIT rougir.
 // ═══════════════════════════════════════════════════════════
@@ -217,9 +218,18 @@ async function passe(nav, faitsBase, { largeur, hauteur, tactile, theme }, { cou
     x = await attendre(page, (e) => !e.haut && e.sites.ebay.etat === 'pret');
     dit(x.sites.ebay.etat === 'pret' && x.publier && x.publier.sites === 'leboncoin,vestiaire,ebay' && /3/.test(x.publier.texte), `${nom} V2 eBay prête ⇒ « Publier sur 3 sites »`, { e: x.sites.ebay, p: x.publier });
     await shot('V2-trois-pretes'); await visuel('V2 prêtes');
-    // V3 · Publier
+    // V3 · Publier. En CLAIR, un refus AU MILIEU : la file refuse l'écriture (lue juste avant) ⇒ Leboncoin et Vestiaire « Pas enregistré »,
+    // eBay part quand même, et rien n'est dit « en file » ni « en ligne ». En SOMBRE, tout part.
+    const refusMilieu = theme === 'light';
+    if (refusMilieu) await page.evaluate(() => { window.__fileEcritKO = true; });
     await toucher(page, tactile, '[data-vp-publier]');
     x = await attendre(page, (e) => e.fini, 8000);
+    if (refusMilieu) {
+      dit(x.demandes.length === 0 && x.ebay.length === 1 && x.sites.leboncoin.issue === 'non' && x.sites.vestiaire.issue === 'non' && x.sites.ebay.issue === 'ok'
+        && /Pas enregistré/.test(x.sites.leboncoin.texte + x.sites.vestiaire.texte) && !/En file|en ligne/i.test(x.sites.leboncoin.texte + x.sites.vestiaire.texte),
+        `${nom} V3 un refus au milieu : Leboncoin et Vestiaire « Pas enregistré » (rien en file), eBay part quand même`, { d: x.demandes, e: x.ebay.length, s: x.sites });
+      await shot('V3-refus-milieu'); await visuel('V3 refus');
+    } else {
     const dl = x.demandes.find((d) => d.site === 'leboncoin'), dv = x.demandes.find((d) => d.site === 'vestiaire');
     dit(x.demandes.length === 2 && dl && dl.compte === 'lbcA' && dl.reponses['leboncoin|categorieId'] === '53' && dl.reponses['leboncoin|univers'] === 'Homme' && dl.reponses['leboncoin|taille'] === '42'
       && dv && dv.compte === 'vcA' && dv.reponses['vestiaire|categorieId'] === '70' && dl.numero === '127' && /^vp/.test(dl.brouillon) && dl.brouillon === dv.brouillon,
@@ -231,6 +241,7 @@ async function passe(nav, faitsBase, { largeur, hauteur, tactile, theme }, { cou
     dit(['leboncoin', 'vestiaire', 'ebay'].every((s) => x.sites[s].issue === 'ok') && /En file/.test(x.sites.leboncoin.texte) && /Brouillon prêt sur eBay/.test(x.sites.ebay.texte) && !/en ligne/i.test(x.sites.ebay.texte + x.sites.leboncoin.texte),
       `${nom} V3 l'issue honnête : « En file », « Brouillon prêt sur eBay » — jamais « en ligne »`, x.sites);
     await shot('V3-issue'); await visuel('V3');
+    }
     dit(!erreurs.length, `${nom} aucune erreur de page`, erreurs);
     if (court) return;
     // V4 · sans extension
@@ -257,17 +268,10 @@ async function passe(nav, faitsBase, { largeur, hauteur, tactile, theme }, { cou
     x = await attendre(page, (e) => e.sites.ebay);
     dit(x.sites.ebay && /numero/.test(x.sites.ebay.manque) === false ? x.sites.ebay.manque.startsWith('categorie') : true, `${nom} V7 N° à lettres : eBay attend d'abord sa catégorie (puis « un N° sans lettre »)`, x.sites.ebay);
     // V8 · un refus au milieu : la file refuse l'écriture
+    // V8 · la file pas lue : « déjà en file ? » pas su ⇒ Leboncoin et Vestiaire jamais prêtes (jamais deux par aveuglement).
     await monter(faitsBase, '', { fileKO: true });
-    // Vestiaire seul est prêt ? non : on reprend la fiche rangée — le magasin du banc est neuf ; on prépare Vestiaire.
-    await toucher(page, tactile, '[data-vp-site="vestiaire"]');
-    await attendre(page, (e) => e.haut === 'site:vestiaire');
-    await dans('site:vestiaire', '[data-fs-champ="categorie"]'); await attendre(page, (e) => e.haut === 'arbre:vestiaire' && e.noeuds.length);
-    await dans('arbre:vestiaire', '[data-fs-noeud="2"]'); await attendre(page, (e) => e.fil === '2');
-    await dans('arbre:vestiaire', '[data-fs-noeud="7"]'); await attendre(page, (e) => e.fil === '2/7');
-    await dans('arbre:vestiaire', '[data-fs-noeud="70"]'); await attendre(page, (e) => e.haut === 'site:vestiaire' && e.etatSite && e.etatSite.pret === '1');
-    await dans('site:vestiaire', '[data-fs-fermer]');
-    x = await attendre(page, (e) => !e.haut && e.sites.vestiaire && e.sites.vestiaire.etat === 'pas-su');
-    dit(x.sites.vestiaire.etat === 'pas-su' && x.publier.off, `${nom} V8 la file illisible ⇒ « pas su », rien ne part (jamais deux par aveuglement)`, { v: x.sites.vestiaire, p: x.publier });
+    x = await attendre(page, (e) => e.sites.vestiaire && e.sites.vestiaire.etat === 'pas-su' && e.sites.leboncoin && e.sites.leboncoin.etat === 'pas-su');
+    dit(x.sites.vestiaire.etat === 'pas-su' && x.sites.leboncoin.etat === 'pas-su' && x.publier.off, `${nom} V8 la file illisible ⇒ « pas su », rien ne part (jamais deux par aveuglement)`, { v: x.sites.vestiaire, p: x.publier });
     await shot('V8-file-illisible');
     dit(!erreurs.length, `${nom} aucune erreur de page (fin)`, erreurs);
   } finally { await ctx.close(); }
