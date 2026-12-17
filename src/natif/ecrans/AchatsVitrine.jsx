@@ -101,7 +101,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // des codes : par POINT (nom, le point inconnu en dernier), puis par TRANSPORTEUR du colis, puis le plus récent
   // (src/retraitsVue.js `grouperParPointTransporteur`, la même règle que la liste des points). Aucun colis écarté.
   const nomTransp = (k) => { try { return (aides && aides.nomTransporteur ? aides.nomTransporteur(k) : '') || ''; } catch (_) { return ''; } };
-  const groupesPoints = points ? grouperParPointTransporteur(points, { nomTransporteur: nomTransp }) : [];
+  const groupesPoints = points ? grouperParPointTransporteur(points, { nomTransporteur: nomTransp, colisDe: colisDuPoint }) : [];
   // (8 déc.) Un colis du bloc « Annulés et retours » (reparti chez le vendeur, ou SA commande annulée — par SON n°) n'est ni à retirer
   // ni en route : il vit dans ce bloc seulement.
   const hors = (tx) => !!(tx && txHors && txHors.has(String(tx)));

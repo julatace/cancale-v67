@@ -214,11 +214,12 @@ export const transporteurDuColis = (x) => { const t = String((x && x.transporteu
 const pointInconnu = (p) => !!(p && (p.inconnu || (!String(p.nom || '').trim() && !String(p.adresse || '').trim() && !String(p.rue || '').trim())));
 export const nomTriPoint = (p) => normTri((p && (p.nom || p.adresse || p.rue || p.ville)) || '');
 const compareTexte = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-export function grouperParPointTransporteur(points, { nomTransporteur = (k) => k } = {}) {
+// `colisDe` (17 déc., D7) : la règle des colis d'un point — celle des cartes par défaut ; la vitrine d'Achats passe la sienne (sans code compris).
+export function grouperParPointTransporteur(points, { nomTransporteur = (k) => k, colisDe = colisDuPoint } = {}) {
   const nomT = (k) => { if (!k) return ''; let n = ''; try { n = nomTransporteur(k) || ''; } catch (_) { n = ''; } return normTri(n || k); };
   const out = [];
   (points || []).forEach((p, rang) => {
-    const d = colisDuPoint(p);
+    const d = colisDe(p);
     const tous = [...d.comptes, ...d.verif];
     if (!tous.length) return;
     const parT = new Map();
