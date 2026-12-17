@@ -92,8 +92,8 @@ export default {
   "vv.volet.suivre": "Segui il pacco",
   // (19 nov.) Ventes « VRM natif » (src/natif/ecrans/Ventes.jsx)
   "vn.titre": "Vendite",
-  "vn.perime": "Vendite non rilette dal {date}",
-  "vn.perime.n": "Vendite di {n} account non rilette dal {date}",
+  "vn.perime": "Ultimo aggiornamento: {date}",
+  "vn.perime.n": "{n} account · ultimo aggiornamento: {date}",
   "vn.perime.titre": "Le tue vendite non sono aggiornate",
   "vn.perime.pourquoi": "Apri le tue vendite su Vinted con l’estensione attiva: VRM le rilegge e questa riga sparisce.",
   "vn.detail": "Vendita",

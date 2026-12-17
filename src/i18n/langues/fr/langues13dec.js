@@ -281,7 +281,7 @@ export default {
   "l13.ps.coupees": "Notifications coupées sur cet appareil.",
   "l13.ps.testEnvoye": {"one": "✅ Test envoyé à {n} appareil — la notif doit apparaître.", "other": "✅ Test envoyé à {n} appareils — la notif doit apparaître."},
   "l13.ps.aboInactif": "Abonnement inactif : notifications en pause jusqu'à sa reprise.",
-  "l13.ps.poseCle": "⚠ Aucune notification ne part : pose VAPID_PRIVATE_KEY sur Vercel.",
+  "l13.ps.poseCle": "Notifications coupées : réglage serveur manquant (clé VAPID sur Vercel).",
   "l13.ps.pasActivees": "Les notifications ne sont pas encore activées sur VRM : aucune ne peut partir pour l'instant. Tu n'as rien à faire.",
   "l13.ps.aucunAbonne": "⚠ Aucun appareil abonné. Active les notifications sur cet appareil d'abord.",
   "l13.ps.perimes": {"one": "⚠ {n} appareil sur une ancienne clé, retiré : rouvre l'app dessus, puis reteste.", "other": "⚠ {n} appareils sur une ancienne clé, retirés : rouvre l'app dessus, puis reteste."},

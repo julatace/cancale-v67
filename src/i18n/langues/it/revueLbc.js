@@ -15,7 +15,7 @@ export default {
   "rt.lbc.annonces": "Annunci Leboncoin",
   "rt.lbc.mesAnnoncesLbc": "I miei annunci Leboncoin",
   "rt.lbc.mesAnnonces": "I miei annunci",
-  "rt.lbc.lectureKO": "Impossibile rileggere i tuoi annunci. La cronologia resta salvata.",
+  "rt.lbc.lectureKO": "Annunci non aggiornati. Apri Leboncoin.",
   "rt.lbc.rechercher": "Cerca un annuncio Leboncoin",
   "rt.lbc.etats": "Stato degli annunci Leboncoin",
   "rt.lbc.aucuneSelection": "Nessun annuncio in questa selezione.",

@@ -2396,7 +2396,7 @@ function Garage({catalog,garageGrid,setGarageGrid,blockedCells,setBlockedCells,e
   );
   return (
     <div className="vrm-ms-stock" data-refonte-ms="stock" style={{padding:16,display:'flex',flexDirection:'column',gap:14}}>
-      <ScreenHead icon="home" title={tr('nav.garage')} phrase="garage" desc="Tes étagères en 2D : chaque article dans sa case. Cherche un numéro, il te dit le meuble et la case."
+      <ScreenHead icon="home" title={tr('nav.garage')} phrase="garage" desc={tr('ta17.stockDesc')}
         right={<div className="vrm-ms-tete-outils">
           {/* (14 nov., refonte — AJOUT 3) Deux outils en ICÔNES nettes à côté du titre (plus deux capsules grises
               pleine largeur) ; leur nom complet est dit au lecteur d'écran et au survol. */}

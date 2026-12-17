@@ -8,7 +8,7 @@ export default {
   "cx.lien.vide": "Paste the link you got by email.",
   "cx.lien.niLienNiCode": "This is neither a link nor a 6-digit code.",
   "cx.lien.recuperation": "This link is for changing your password: open it straight from the email, on this device. Otherwise, request a new email below.",
-  "cx.lien.sansJeton": "This link has no confirmation token.",
+  "cx.lien.sansJeton": "This link is incomplete. Copy it in full.",
   "cx.lien.expire": "Link expired or already used. Request a new email and paste the MOST RECENT one.",
   "cx.lien.pasVerifiee": "The confirmation couldn’t be checked. Try again with the most recent link.",
   "cx.up.existe": "An account already exists with this email.",

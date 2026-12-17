@@ -8,7 +8,7 @@ export default {
   "cx.lien.vide": "Colle le lien reçu par email.",
   "cx.lien.niLienNiCode": "Ce n'est ni un lien, ni un code à 6 chiffres.",
   "cx.lien.recuperation": "Ce lien sert à changer ton mot de passe : ouvre-le directement depuis l’e-mail, sur cet appareil. Sinon, redemande un e-mail ci-dessous.",
-  "cx.lien.sansJeton": "Ce lien ne contient pas de jeton de confirmation.",
+  "cx.lien.sansJeton": "Ce lien est incomplet. Recopie-le en entier.",
   "cx.lien.expire": "Lien expiré ou déjà utilisé. Redemande un e-mail, et colle le PLUS RÉCENT.",
   "cx.lien.pasVerifiee": "La confirmation n’a pas pu être vérifiée. Réessaie avec le lien le plus récent.",
   "cx.up.existe": "Un compte existe déjà avec cet email.",

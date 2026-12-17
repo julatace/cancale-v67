@@ -109,11 +109,11 @@ export const GESTES_JOURNAL = [
   },
   {
     types: ['republication'], sans: 300, avec: 30, nature: 'raisonnée',
-    pourquoi: "À la main : enregistrer les photos, recopier titre, description, taille, marque, état et prix dans une nouvelle annonce, la publier, supprimer l'ancienne (≈ 5 min). Avec VRM : cocher la paire et lancer (≈ 30 s).",
+    pourquoi: "À la main : enregistrer les photos, recopier titre, description, taille, marque, état et prix dans une nouvelle annonce, la publier, supprimer l'ancienne (≈ 5 min). Avec VRM : cocher l'article et lancer (≈ 30 s).",
   },
   {
     types: ['offre_acceptee', 'offre_refusee', 'offre_faite', 'message_envoye'], sans: 30, avec: 0, nature: 'raisonnée',
-    pourquoi: "À la main : ouvrir la conversation, lire l'offre ou le message, répondre (≈ 30 s). Avec VRM : la règle qu'il a posée répond seule.",
+    pourquoi: "À la main : ouvrir la conversation, lire l'offre ou le message, répondre (≈ 30 s). Avec VRM : ta règle répond seule.",
   },
 ];
 // Les secondes gagnées par UN geste de ce type ; null = type sans durée de référence (pas compté).

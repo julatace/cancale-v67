@@ -119,9 +119,9 @@ export default {
   "v4.ind.batons.jour": "Ultimi 7 giorni",
   "v4.ind.batons.semaine": "Ultime 8 settimane",
   "v4.ind.batons.mois": "Ultimi 6 mesi",
-  "v4.ind.passu": "non noto",
-  "v4.ind.hachure": "tratteggio: letto in parte",
-  "v4.ind.vides": {"one": "{n} barra non nota", "other": "{n} barre non note"},
+  "v4.ind.passu": "—",
+  "v4.ind.hachure": "tratteggiato: incompleto",
+  "v4.ind.vides": { one: "{n} barra senza dati", other: "{n} barre senza dati" },
   "v4.ind.semaineDu": "sett. del {date}",
   "v4.aj.benefice": "Profitto · settimana",
   "v4.aj.beneficeSur": "Profitto · {k} su {n}",
@@ -148,10 +148,10 @@ export default {
   "av3.ar.pRetours": "I pacchi non ritirati o rispediti, di ritorno al venditore. Sono rimborsati al loro arrivo (e-mail «… è stato rimborsato»). Rimborsato ⇒ passa in «Annullati».",
   "a3.aRelier": "{n} da collegare a una vendita",
   "a3.aRetirer": "Da ritirare · {n}",
-  "vpr.ligne": "{nom} · vendite lette il {date}",
+  "vpr.ligne": "{nom} · aggiornate il {date}",
   "vpr.autres": {"one": "e {n} altro account", "other": "e altri {n} account"},
-  "vpr.titre": "Elenco vendite non riletto",
-  "vpr.texte": "L’elenco delle vendite di {nom} è stato letto l’ultima volta il {date}. Le vendite successive sono note solo dalle e-mail: «Ultime vendite» e «Da spedire» possono essere incompleti.",
+  "vpr.titre": "Le tue vendite non sono aggiornate",
+  "vpr.texte": "{nom}: ultimo aggiornamento il {date}. Le vendite successive possono mancare.",
   "vpr.email": {"one": "{n} vendita ricevuta via e-mail da allora.", "other": "{n} vendite ricevute via e-mail da allora."},
-  "vpr.geste": "Nel browser in cui è aperto questo account Vinted: installa l’estensione VRM aggiornata (una versione vecchia non legge più le vendite dal 23 nov.), poi apri una volta Vinted › I miei ordini › Venduti. VRM lo rilegge poi da solo."
+  "vpr.geste": "Apri le tue vendite su Vinted, con l’estensione VRM aggiornata. VRM le recupera da solo."
 };

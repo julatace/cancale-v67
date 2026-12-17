@@ -119,9 +119,9 @@ export default {
   "v4.ind.batons.jour": "Last 7 days",
   "v4.ind.batons.semaine": "Last 8 weeks",
   "v4.ind.batons.mois": "Last 6 months",
-  "v4.ind.passu": "unknown",
-  "v4.ind.hachure": "hatched: partly read",
-  "v4.ind.vides": {"one": "{n} bar unknown", "other": "{n} bars unknown"},
+  "v4.ind.passu": "—",
+  "v4.ind.hachure": "hatched: incomplete",
+  "v4.ind.vides": { one: "{n} bar without data", other: "{n} bars without data" },
   "v4.ind.semaineDu": "wk of {date}",
   "v4.aj.benefice": "Profit · week",
   "v4.aj.beneficeSur": "Profit · {k} of {n}",
@@ -148,10 +148,10 @@ export default {
   "av3.ar.pRetours": "Parcels not collected or sent back, on their way to the seller. They are refunded when they arrive (email “… has been refunded”). Once refunded, it moves to “Cancelled”.",
   "a3.aRelier": "{n} to link to a sale",
   "a3.aRetirer": "To pick up · {n}",
-  "vpr.ligne": "{nom} · sales read on {date}",
+  "vpr.ligne": "{nom} · updated on {date}",
   "vpr.autres": {"one": "and {n} other account", "other": "and {n} other accounts"},
-  "vpr.titre": "Sales list not read again",
-  "vpr.texte": "{nom}'s sales list was last read on {date}. Sales since then are only known from their e-mails: “Latest sales” and “To send” may be incomplete.",
+  "vpr.titre": "Your sales aren’t up to date",
+  "vpr.texte": "{nom}: last updated on {date}. Sales since then may be missing.",
   "vpr.email": {"one": "{n} sale received by e-mail since.", "other": "{n} sales received by e-mail since."},
-  "vpr.geste": "In the browser where this Vinted account is open: install the up-to-date VRM extension (an older version can no longer read sales since Nov 23), then open Vinted › My orders › Sold once. VRM then reads it on its own."
+  "vpr.geste": "Open your sales on Vinted, with the VRM extension up to date. VRM fetches them on its own."
 };

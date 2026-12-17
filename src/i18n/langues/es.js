@@ -149,6 +149,7 @@ import ecran_ebayReglagesVente from './es/ebayReglagesVente.js';   // (9 déc., 
 import ecran_ebayDirect from './es/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
 import ecran_ebayPlus from './es/ebayPlus.js';   // (9 déc., lot ebay-plus) ventes réussies, absence, code promo
 import ecran_ebayMarketing from './es/ebayMarketing.js';   // (9 déc., lot ebay-marketing) eBay → Promotion
+import ecran_textes_audit_17dec from './es/textesAudit17dec.js';   // (17 déc., textes-audit) textes sortis du code en dur
 import ecran_ebayImpayesFrais from './es/ebayImpayesFrais.js';   // (9 déc., ebay-impayes-frais)
 import ecran_ebayPub from './es/ebayPub.js';
 import ecran_ebayPublier from './es/ebayPublier.js';   // (11 déc., lot ebay-publier) livraison choisie, récapitulatif, à compléter   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
@@ -536,7 +537,7 @@ export default {
   "nav.groupe.gerer": "Gestionar",
   "nav.groupe.moi": "Yo",
   "nav.groupe.vendre": "Vender",
-  "nav.journee": "Mi día",
+  "nav.journee": "Hoy",
   "nav.journee.court": "Hoy",
   "nav.messages": "Mensajes",
   "nav.plus": "Más",
@@ -849,9 +850,9 @@ export default {
   "reglages.motdepasse.lib": "Cambiar mi contraseña",
   "reglages.numeros.desc.articles": "Cómo se escriben los números de tus próximos artículos.",
   "reglages.numeros.lib": "Números de almacenaje",
-  "reglages.ma-journee.desc": "Mostrar, ocultar y ordenar las tarjetas de Mi día.",
-  "reglages.ma-journee.lib": "Mi día",
-  "reglages.objectif-mois.desc": "Un importe de ventas a alcanzar cada mes: una barra fina en Mi día.",
+  "reglages.ma-journee.desc": "Mostrar, ocultar y ordenar las tarjetas de «Hoy».",
+  "reglages.ma-journee.lib": "Hoy",
+  "reglages.objectif-mois.desc": "Un importe de ventas a alcanzar cada mes: una barra fina en «Hoy».",
   "reglages.objectif-mois.lib": "Objetivo del mes",
   "reglages.objectif.benefice": "{montant} de beneficio",
   "reglages.objectif.vendu": "{montant}",
@@ -1554,7 +1555,7 @@ export default {
   "sante.ps.profil": "Perfil aún no leído: abre Vinted en esta cuenta.",
   "sante.ps.aucunAvis": "Aún no hay valoraciones.",
   "sante.ps.liste": "Valoraciones aún no leídas: abre tu perfil de Vinted.",
-  "sante.ps.envois": "Envíos aún no leídos: abre Mi día una vez.",
+  "sante.ps.envois": "Envíos aún no leídos: abre «Hoy» una vez.",
   "sante.ps.sansDate": {one: "{n} paquete sin fecha de depósito probada.", other: "{n} paquetes sin fecha de depósito probada."},
   "sante.ps.aucunColis": "Ningún paquete en 30 días.",
   "sante.ps.sansLimite": {one: "{n} paquete sin fecha límite leída.", other: "{n} paquetes sin fecha límite leída."},
@@ -1611,7 +1612,7 @@ export default {
   "tvaMarge.source.vinted": "una cuenta Vinted",
   "tvaMarge.source.versements": "fechas de recepción de Vinted",
   "tvaMarge.source.achats": "precios de compra Leboncoin, eBay, Vestiaire",
-  "tvaMarge.pasPublie": "— Abre Mi día una vez: VRM enlaza allí tus ventas con sus precios de compra.",
+  "tvaMarge.pasPublie": "— Abre «Hoy» una vez: VRM enlaza allí tus ventas con sus precios de compra.",
   "tvaMarge.calcule": "Calculado a las {heure}",
   "tvaMarge.csv": "Exportar CSV",
   "tvaMarge.pdf": "Exportar PDF",
@@ -2676,6 +2677,7 @@ export default {
   ...ecran_ebayDirect,
   ...ecran_ebayPlus,
   ...ecran_ebayMarketing,
+  ...ecran_textes_audit_17dec,
   ...ecran_ebayImpayesFrais,
   ...ecran_ebayToutVrm,
   ...ecran_ebayPub,

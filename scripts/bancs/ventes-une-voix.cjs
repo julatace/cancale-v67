@@ -104,7 +104,7 @@ async function scenario(b, scen, largeur, sombre) {
     const coupes = e ? [...e.querySelectorAll('*')].concat([e]).filter((x) => { const cs = getComputedStyle(x); return x.childNodes.length && [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && x.scrollWidth > x.clientWidth + 1 && (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.overflowX === 'hidden'); }).map((x) => x.textContent.slice(0, 60)) : [];
     return { n: L.length, texte: e ? e.innerText.replace(/\s+/g, ' ').trim() : '', coupes }; });
   dit(note.n === 1, `${nom} Ventes : UNE note`, String(note.n));
-  dit(/compte_a · ventes lues le \d+/.test(note.texte), `${nom} Ventes : la note nomme le compte et ce qui est vieux (« compte_a · ventes lues le … »)`, note.texte);
+  dit(/compte_a · (ventes lues|mises à jour) le \d+/.test(note.texte), `${nom} Ventes : la note nomme le compte et ce qui est vieux (« compte_a · ventes lues le … »)`, note.texte);
   dit(!note.coupes.length, `${nom} Ventes : la note n'est pas coupée (le geste ne disparaît pas)`, note.coupes.join(' | '));
   const r1 = await robot();
   dit(!r1.ids.includes('compte-a-relire'), `${nom} Ventes : le robot ne redit pas la fraîcheur de compte_a (une seule voix)`, r1.ids.join(','));

@@ -2846,8 +2846,8 @@ function direNouveauxNumeros(liste) {
   try {
     const l = (Array.isArray(liste) ? liste : []).filter((x) => x && String(x.numero || '').trim() && x.id != null);
     if (!l.length) return;
-    const vend = motsVendeur().nom === 'paire' ? 'sneakers' : 'autre';
-    const titre = tr(`nn.notif.${vend}`, { n: l.length });
+    // (17 déc., textes-audit n° 28) « article » pour tous : la variante « paire » est retirée.
+    const titre = tr('nn.notif.autre', { n: l.length });
     const nums = listeNumeros(l.map((x) => x.numero));
     // (15 nov., accompagnement) Le moment « après » du geste (la pilule `numero.donne`), plus un bandeau à part.
     // (19 nov., intégration) Plus une pilule posée sur l'écran (elle couvrait la fiche) : un Toast NATIF au-dessus de la barre
@@ -3025,7 +3025,7 @@ function ExtEnRetard({ onNav }) {
     <Notice tone="warn" icon="alert"
       title={tr('achats.extensionVrmRetard')}
       value={muette ? `? → ${EXT_ATTENDUE}` : `${ext.v} → ${EXT_ATTENDUE}`}
-      desc="Elle capte toujours, mais moins que ce que l'app attend — et elle ne le dit pas d'elle-même. C'est elle qui va chercher les codes de retrait dans tes conversations Vinted."
+      desc={tr('ta17.extRetard')}
       /* ⚠️ LES DEUX GESTES, ET DANS CET ORDRE — MESURÉ (11 octobre).
          · ⟳ SEUL ne suffit pas : la flèche ronde recharge le DOSSIER du disque,
            donc la même vieille version tant qu'on ne l'a pas remplacé (c'est
@@ -29265,9 +29265,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {!modeRetraits && buys.items && !buys.error && buysBase.length===0 && (buys.items.length>0
           // (5 nov.) Des achats existent, mais tous sur des comptes écartés : « aucun achat » serait faux.
           ? <div data-achats-vide="ecartes"><EmptyState icon="bag" title={tr('achats.achatsSontComptes')}
-              desc="Les comptes écartés n'entrent dans aucun écran ni aucun total. Paramètres → Plateformes → Mes comptes pour les remettre."/></div>
+              desc={tr('ta17.achatsEcartes')}/></div>
           : <div data-achats-vide="aucun"><EmptyState icon="bag" title={tr('achats.aucunAchatInstant')}
-              desc="Tes achats Vinted arrivent ici tout seuls dès que l'extension a capté ton compte. Rien à faire." vide="achats" lien="?tab=achats&achat=1"/></div>
+              desc={tr('ta17.achatsVide')} vide="achats" lien="?tab=achats&achat=1"/></div>
         )}
         {/* (5 nov.) Un filtre ou une recherche qui ne trouve rien le DIT (avant : une liste vide, muette). */}
         {!modeRetraits && buys.items && !buys.error && buysBase.length>0 && achatsAffiches.length===0 && aFilter!=='attente' && (
@@ -30181,7 +30181,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             dessus le dit déjà, avec le geste (§7 — une cause, une phrase). */}
         {listings.items && !listings.error && listings.items.length===0 && !annAConfirmer.length && (
           <EmptyState icon="tag" title={tr('annonces.aucuneAnnonceLigne')}
-            desc="Ouvre ta boutique sur vinted.fr une fois, avec l'extension active : tes annonces remonteront ici automatiquement."
+            desc={tr('ta17.annoncesVide')}
             action={<Bouton variante="primaire" href="https://www.vinted.fr/member/general/settings" target="_blank" rel="noreferrer">{tr('annonces.ouvrirVinted')}</Bouton>}/>
         )}
         {listings.items && !listings.error && listings.items.length===0 && blocMasquees()}
@@ -30830,7 +30830,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   <div style={{fontSize:13,fontWeight:700,color:C.danger}}>{trj('annonces.compteBloqueVinted', { accNameOf: accNameOf(a) })}</div>
                   <div style={{fontSize:11,color:C.muted,marginTop:1}}>{tr('annonces.annoncesOntEte')}</div>
                 </div>
-                <button type="button" onClick={async ()=>{ if(await askConfirm({title:tr('annonces.deconnecter', { accNameOf: String(accNameOf(a)) }), desc:tr('annonces.jetonsAnnoncesVentes'), ok:'Déconnecter', cancel:'Annuler', danger:true})){ const r=await deleteVintedAccount(a.vinted_user_id, a.login); setBlockedAccts(prev=>{ const n=new Set(prev); n.delete(String(a.vinted_user_id)); save('vinted_accounts_blocked',[...n]); return n; }); toast(!r.ok?tr('annonces.echecDeconnexionReessaie'):r.memo?tr('annonces.deconnecteRechargeApp', { accNameOf: String(accNameOf(a)) }):tr('annonces.deconnecteMaisBase', { accNameOf: String(accNameOf(a)) })); } }} style={{flexShrink:0,border:`1px solid ${C.danger}`,background:`${C.danger}14`,color:C.danger,borderRadius:12,padding:'7px 12px',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{tr('annonces.deconnecter2')}</button>
+                <button type="button" onClick={async ()=>{ if(await askConfirm({title:tr('annonces.deconnecter', { accNameOf: String(accNameOf(a)) }), desc:tr('annonces.jetonsAnnoncesVentes'), ok:tr('ta17.deconnecter'), cancel:tr('ta17.annuler'), danger:true})){ const r=await deleteVintedAccount(a.vinted_user_id, a.login); setBlockedAccts(prev=>{ const n=new Set(prev); n.delete(String(a.vinted_user_id)); save('vinted_accounts_blocked',[...n]); return n; }); toast(!r.ok?tr('annonces.echecDeconnexionReessaie'):r.memo?tr('annonces.deconnecteRechargeApp', { accNameOf: String(accNameOf(a)) }):tr('annonces.deconnecteMaisBase', { accNameOf: String(accNameOf(a)) })); } }} style={{flexShrink:0,border:`1px solid ${C.danger}`,background:`${C.danger}14`,color:C.danger,borderRadius:12,padding:'7px 12px',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{tr('annonces.deconnecter2')}</button>
               </div>
             ))}
           </div>
@@ -32126,7 +32126,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   </div>);
               }
               return <ScreenHead icon="doc" title={tr('bm.colis')} date={dateJourFr(new Date())} phrase="colis"
-              desc="Ce que Vinted attend de toi, capté par l'extension. Le bordereau manquant est généré tout seul quand tu passes sur Vinted, puis déposé ici. Un colis parti disparaît sans rien cocher."
+              desc={tr('ta17.colisDesc')}
               right={barreColis}/>; })()}
             {/* (14 nov., impression-simple) À côté d'« Imprimer » : le papier retenu (un toucher discret pour le changer,
                 jamais une étape) et « Choisir » — ce qui n'est pas dans le lot y est DIT, avec sa raison. */}
@@ -35085,10 +35085,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               <button type="button" onClick={()=>setAuditOpen(false)} aria-label={tr('bd.fermer')} style={{border:'none',background:'transparent',fontSize:20,color:C.muted,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>×</button>
             </div>
             <div style={{flex:1,minHeight:0,overflow:'auto',WebkitOverflowScrolling:'touch',overscrollBehavior:'contain',padding:'14px 16px'}}>
-              {nothing && <div style={{fontSize:13,color:INV_STATUS.online.color,fontWeight:600,textAlign:'center',padding:'24px 0'}}>✓ Tout est cohérent, rien à signaler !</div>}
-              <Section icon="👻" color={C.danger} title={tr('td.articlesPerdus')} desc="Numérotés mais ni en ligne, ni vendus, ni au garage → probablement égarés." items={ghosts} render={Row}/>
-              <Section icon="📦" color={C.warn} title={tr('td.vendusMaisEncoreGarage')} desc="À sortir du garage : elles sont vendues mais toujours rangées." items={soldStored} render={Row}/>
-              <Section icon="🏠" color={C.blue||C.accent} title={tr('td.lignePasEncoreRanges')} desc="En vente mais introuvables au garage → range-les pour les retrouver vite." items={notStored} render={Row}/>
+              {nothing && <div style={{fontSize:13,color:INV_STATUS.online.color,fontWeight:600,textAlign:'center',padding:'24px 0'}}>{tr('ta17.inv.coherent')}</div>}
+              <Section icon="👻" color={C.danger} title={tr('td.articlesPerdus')} desc={tr('ta17.inv.perdus')} items={ghosts} render={Row}/>
+              <Section icon="📦" color={C.warn} title={tr('td.vendusMaisEncoreGarage')} desc={tr('ta17.inv.aSortir')} items={soldStored} render={Row}/>
+              <Section icon="🏠" color={C.blue||C.accent} title={tr('td.lignePasEncoreRanges')} desc={tr('ta17.inv.pasRanges')} items={notStored} render={Row}/>
               {unknownAtGarage.length>0 && (
                 <div style={{marginBottom:4}}>
                   <div style={{fontSize:13,fontWeight:700,color:C.muted}}>❓ Au garage, numéro inconnu ({unknownAtGarage.length})</div>

@@ -212,7 +212,7 @@ export default {
   "stu.filigrane": "Filigrana",
   "stu.filigraneN": "{n}/{t} foto",
   "stu.filigraneSous": "Su ogni foto, invisibile",
-  "stu.filigraneEteint": "Disattivata nelle Impostazioni",
+  "stu.filigraneEteint": "Disattivato in Impostazioni",
   "stu.filigraneRate": "Non applicata a queste foto",
   "stu.reconnu": "Riconosciuto nell’annuncio",
   "stu.reconnuSous": "Filigrana · annuncio · impronta",

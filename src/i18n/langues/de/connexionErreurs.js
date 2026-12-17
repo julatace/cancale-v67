@@ -8,7 +8,7 @@ export default {
   "cx.lien.vide": "Füge den Link aus der E-Mail ein.",
   "cx.lien.niLienNiCode": "Das ist weder ein Link noch ein 6-stelliger Code.",
   "cx.lien.recuperation": "Dieser Link ändert dein Passwort: öffne ihn direkt aus der E-Mail, auf diesem Gerät. Sonst fordere unten eine neue E-Mail an.",
-  "cx.lien.sansJeton": "Dieser Link enthält kein Bestätigungstoken.",
+  "cx.lien.sansJeton": "Dieser Link ist unvollständig. Kopiere ihn vollständig.",
   "cx.lien.expire": "Link abgelaufen oder schon benutzt. Fordere eine neue E-Mail an und füge die NEUESTE ein.",
   "cx.lien.pasVerifiee": "Die Bestätigung wurde nicht geprüft. Versuch es mit dem neuesten Link.",
   "cx.up.existe": "Mit dieser E-Mail gibt es schon ein Konto.",

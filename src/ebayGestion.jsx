@@ -172,7 +172,7 @@ export function EbayMessages({compte='principal',owner,cible,onClearCible,header
    <div className="vrm-seg vrm-ebay-q-vue" role="group" aria-label={tr('td.echangesEbay')} style={{marginBottom:10}}>{[['questions','Questions'],['tout','Tout']].map(([v,l])=><button key={v} type="button" className="vrm-seg-btn" aria-pressed={vue===v} data-ebay-vue={v} onClick={()=>setVue(v)}>{l}</button>)}</div>
    {busy && rows===null && <p style={{fontSize:12,color:C.muted}}>Lecture des messages…</p>}
    {/* (12 nov.) Lecture ratée ≠ vide : jamais « Aucune question » sur une liste qu'eBay n'a pas rendue. */}
-   {!busy && rows===null && lectureKo && <FilIllisible attrs={{'data-ebay-lecture':'pas-su'}} texte="Messages eBay pas lus pour l’instant." onRelire={()=>{cibleOuverte.current=null;charger();}}/>}
+   {!busy && rows===null && lectureKo && <FilIllisible attrs={{'data-ebay-lecture':'pas-su'}} texte={tr('ta17.ebayMsgKo')} onRelire={()=>{cibleOuverte.current=null;charger();}}/>}
    {rows && !nVus && <p style={{fontSize:12,color:C.muted}} data-ebay-vide={vue}>{vue==='questions'?'Aucune question.':'Aucun échange dans cette sélection.'}</p>}
    {vue==='questions' && <div className="vrm-msg-list" data-ebay-questions={groupes.length} style={{display:groupes.length?undefined:'none'}}>{groupes.map(g=>{const m=g.aTraiter;const p=paireDe?paireDe(m):null;const t=Date.parse(m.date || '');const apercu=corpsLisible(m.body || '').replace(/\s+/g,' ').trim();
     return <LigneConv key={g.itemId} actif={!!selected && estQuestion(selected) && String(selected.itemId)===g.itemId} onClick={()=>selectMessage(m)} style={{color:C.text}}
