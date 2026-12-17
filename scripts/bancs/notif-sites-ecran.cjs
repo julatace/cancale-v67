@@ -37,9 +37,11 @@ async function ouvrirNotifs(nav, ICI, vue, prefs) {
   await B.demarrer(o.pg, ICI, 'settings');
   await o.pg.evaluate(() => { const l = [...document.querySelectorAll('[data-categorie-contient*=" notifs "], [data-categorie-contient*=" notifications "], [data-categorie-contient*=" push "]')].find((e) => e.getClientRects().length); if (l) l.click(); }).catch(() => {});
   await o.pg.waitForTimeout(800);
-  await o.pg.evaluate(() => { if (document.querySelector('[data-notif-sites]')) return; const l = [...document.querySelectorAll('[data-reglage-id="push"], [data-sous-ouvrir="push"]')].find((e) => e.getClientRects().length); if (l) l.click(); }).catch(() => {});
-  await o.pg.waitForSelector('[data-notif-sites]', { timeout: 12000 }).catch(() => {});
-  await o.pg.waitForFunction(() => { const r = document.querySelector('[data-notif-sites-resume]'); return r && r.dataset.notifSitesResume !== 'pas-su' ; }, null, { timeout: 8000 }).catch(() => {});
+  await o.pg.evaluate(() => { const vis = (e) => e && e.getClientRects().length; if ([...document.querySelectorAll('[data-notif-sites]')].some(vis)) return; const l = [...document.querySelectorAll('[data-reglage-id="push"], [data-sous-ouvrir="push"]')].find(vis); if (l) l.click(); }).catch(() => {});
+  await o.pg.waitForSelector('[data-notif-sites]:visible', { timeout: 12000 }).catch(() => {});
+  // Un seul panneau jugé : le VISIBLE (à l'ordinateur, un autre exemplaire peut rester monté, caché) ; les autres perdent l'attribut.
+  await o.pg.evaluate(() => { for (const e of document.querySelectorAll('[data-notif-sites]')) if (!e.getClientRects().length) e.removeAttribute('data-notif-sites'); }).catch(() => {});
+  await o.pg.waitForFunction(() => { const r = document.querySelector('[data-notif-sites] [data-notif-sites-resume]'); return r && r.dataset.notifSitesResume !== 'pas-su' ; }, null, { timeout: 8000 }).catch(() => {});
   return o;
 }
 
@@ -53,7 +55,7 @@ async function ouvrirNotifs(nav, ICI, vue, prefs) {
         await pg.evaluate(() => { const d = document.querySelector('[data-notif-sites]'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }).catch(() => {});
         await pg.waitForTimeout(500);
         const r = await pg.evaluate(() => {
-          const evts = [...document.querySelectorAll('[data-notif-site-evt]')].map((s) => ({ id: s.dataset.notifSiteEvt,
+          const evts = [...document.querySelectorAll('[data-notif-sites] [data-notif-site-evt]')].map((s) => ({ id: s.dataset.notifSiteEvt,
             sites: [...s.querySelectorAll('[data-np-site]')].map((l) => { const b = l.getBoundingClientRect(); const sw = l.querySelector('[role="switch"]'); const sb = sw && sw.getBoundingClientRect();
               return { k: l.dataset.npSite, etat: l.dataset.npSiteEtat, h: Math.round(b.height), sw: !!sw, nom: sw ? sw.getAttribute('aria-label') || '' : '', cible: sb ? Math.round(Math.max(sb.height, parseFloat(getComputedStyle(sw).minHeight) || 0)) : 0 }; }),
             absent: !!s.querySelector('[data-np-site-absent]') }));
@@ -72,16 +74,16 @@ async function ouvrirNotifs(nav, ICI, vue, prefs) {
           if (el) await el.screenshot({ path: path.join(SHOTS, `notif-sites-${vue}.png`) }).catch(() => {});
           await pg.screenshot({ path: path.join(SHOTS, `notif-sites-page-${vue}.png`) }).catch(() => {}); }
         // S5 — toucher « Vente · eBay »
-        await pg.locator('[data-np-site="vente:ebay"] [role="switch"]').first().click({ timeout: 4000 }).catch(() => {});
+        await pg.locator('[data-notif-sites] [data-np-site="vente:ebay"] [role="switch"]').first().click({ timeout: 4000 }).catch(() => {});
         await pg.waitForTimeout(1500);
         const der = o.ecrits[o.ecrits.length - 1];
         const d = der && der.data;
         J.dit(vue, 'S5 toucher « Vente · eBay » écrit sites.vente.ebay = false', !!(d && d.sites && d.sites.vente && d.sites.vente.ebay === false && Object.keys(d.sites).length === 1 && Object.keys(d.sites.vente).length === 1), String(JSON.stringify(d)).slice(0, 200));
-        const etat = await pg.evaluate(() => (document.querySelector('[data-np-site="vente:ebay"]') || { dataset: {} }).dataset.npSiteEtat).catch(() => null);
+        const etat = await pg.evaluate(() => (document.querySelector('[data-notif-sites] [data-np-site="vente:ebay"]') || { dataset: {} }).dataset.npSiteEtat).catch(() => null);
         J.dit(vue, 'S5 l’interrupteur montre « éteint »', etat === 'off', etat);
         await o.ctx.close(); }
       { const o = await ouvrirNotifs(nav, ICI, vue, { sites: { offre: { leboncoin: false } } });
-        const r = await o.pg.evaluate(() => ({ e: (document.querySelector('[data-np-site="offre:leboncoin"]') || { dataset: {} }).dataset.npSiteEtat, v: (document.querySelector('[data-np-site="offre:vinted"]') || { dataset: {} }).dataset.npSiteEtat, n: (document.querySelector('[data-notif-sites-resume]') || { dataset: {} }).dataset.notifSitesResume })).catch(() => null);
+        const r = await o.pg.evaluate(() => ({ e: (document.querySelector('[data-notif-sites] [data-np-site="offre:leboncoin"]') || { dataset: {} }).dataset.npSiteEtat, v: (document.querySelector('[data-notif-sites] [data-np-site="offre:vinted"]') || { dataset: {} }).dataset.npSiteEtat, n: (document.querySelector('[data-notif-sites] [data-notif-sites-resume]') || { dataset: {} }).dataset.notifSitesResume })).catch(() => null);
         J.dit(vue, 'S6 sites.offre.leboncoin = false lu ⇒ éteint, Vinted allumé, 10 sur 11', r && r.e === 'off' && r.v === 'on' && r.n === '10', JSON.stringify(r));
         await o.ctx.close(); }
     }
