@@ -258,6 +258,8 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   dit(/const ONGLETS_LIENS=\[[^\]]*'premierspas'/.test(app), 'D2 un lien `?tab=premierspas` l’ouvre (et la reprise après rechargement)');
   dit((app.match(/data-pp-menu/g) || []).length >= 2, 'D3 joignable depuis le menu du compte (ordinateur ET téléphone)');
   dit(/<CartePremiersPas\b/.test(app) && /function BienDemarrerApp[\s\S]{0,4000}<CartePremiersPas/.test(app), 'D4 la carte est rendue par « Bien démarrer » (une carte à la fois)');
+  dit(/function BienDemarrerApp[\s\S]{0,1500}useStateCle\(CLE_AIDES[\s\S]{0,300}\.off\.premiersPas[\s\S]{0,4000}if \(coupeBD\) return null;\s*if \(fini\)/.test(app),
+    'D4c l’interrupteur « Premiers pas » coupe AUSSI « Bien démarrer » (une couche de guidage, un interrupteur)');
   { const ecritures = (jsxCode.match(/\bsave\(([^,)]*)/g) || []).map((x) => x.slice(5).trim());
     dit(ecritures.length >= 1 && ecritures.every((k) => k === 'CLE_BIEN_DEMARRER'), 'D5 l’écran n’écrit QUE son « × » (aucun « c’est fait »)', ecritures.join(', ')); }
   { const auj = lire('src/natif/ecrans/Aujourdhui.jsx') || '', compta = lire('src/ecrans/Comptabilite.jsx') || '';

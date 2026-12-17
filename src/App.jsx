@@ -21249,6 +21249,10 @@ function BienDemarrerApp({ comptes, comptesLus, lecture, onNav }) {
   const proprio = useEstProprietaire();
   const ext = useExtVivante();
   const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
+  // (17 déc., accompagnement-app) L'interrupteur « Premiers pas » (Paramètres → Aide) coupe AUSSI cette carte : une seule
+  // couche de guidage, un seul interrupteur pour l'éteindre.
+  const [aidesBD] = useStateCle(CLE_AIDES, () => load(CLE_AIDES, null));
+  const coupeBD = !!(aidesBD && typeof aidesBD === 'object' && aidesBD.off && aidesBD.off.premiersPas);
   const nComptes = Array.isArray(comptes) ? comptes.length : null;
   // (23 nov., lot demarrage-guide) Un compte Leboncoin, Vestiaire ou eBay relié compte aussi (lu par le chemin de
   // Paramètres → Plateformes → Mes comptes, seulement pour un compte NOUVEAU : jamais pour le propriétaire) ; l'accompagnement ouvert.
@@ -21278,6 +21282,7 @@ function BienDemarrerApp({ comptes, comptesLus, lecture, onNav }) {
     const t = setTimeout(() => setFini(false), 4000);
     return () => clearTimeout(t);
   }, [toutFait]);
+  if (coupeBD) return null;
   if (fini) return <BienDemarrer etapes={etapes} fini/>;
   // (15 déc., premier-jour) « Bien démarrer » fini (ou pas pour lui) : la carte « Premiers pas » prend sa place — UNE carte à
   // la fois, le même « × » (pour de bon). Elle ne lit rien pour Julien, un compte d'avant ou une carte fermée.

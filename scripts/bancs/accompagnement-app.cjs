@@ -104,7 +104,8 @@ async function partieP(nav, W, th) {
   const o = await ouvrirH(nav, W, th, { lignes: [main({ vinted_regime: 'micro', vinted_annonce_numeros: { a1: { numero: '1', title: 'Article essai' }, a2: { numero: '2', title: 'Article deux' } }, vinted_buyprice_by_num: {}, vrm_colis_aposter: { total: 2, at: Date.now() } })], comptes: [], panne: null }, 'premierspas');
   await gestesLus(o.pg);
   const g = await gestes(o.pg);
-  dit(g.urssaf === 'fait' && g.prix === 'afaire' && g.bordereau === 'afaire', `P1 ${v} statut choisi, articles sans prix, colis à poster : URSSAF coché, prix et bordereau à faire`, g);
+  // Le banc ne sert AUCUNE vente : Ventes (le propriétaire de `vrm_colis_aposter`, §11) republie 0 colis ⇒ « attend » (pas « fait »).
+  dit(g.urssaf === 'fait' && g.prix === 'afaire' && g.bordereau === 'attend', `P1 ${v} statut choisi, articles sans prix, aucune vente : URSSAF coché, prix à faire, bordereau en attente`, g);
   await capture(o.pg, `P-premiers-pas-${v}`);
   dit(!o.journal.erreurs.length, `P2 ${v} aucune erreur de page`, o.journal.erreurs);
   await o.pg.context().close();
@@ -122,9 +123,11 @@ async function partieF(nav, W, th) {
     await o.pg.context().close(); }
   // Éteints : la carte d'Aujourd'hui (même compte neuf, même « rien ») ne se montre pas.
   for (const coupe of [false, true]) {
+    // UNE carte de guidage à la fois (« Bien démarrer » tant qu'il n'est pas fini, puis Premiers pas) : l'interrupteur
+    // « Premiers pas » les coupe toutes les deux.
     const o = await ouvrirH(nav, W, th, { lignes: [main({ ...fait, vrm_aides_accueil: AIDES_OFF(coupe ? { premiersPas: true, astuces: true } : {}) })], comptes: H.COMPTE, panne: null }, 'journee');
     await o.pg.waitForTimeout(9000);
-    const n = await o.pg.evaluate(() => document.querySelectorAll('[data-pp-carte], [data-pp-carte-place]').length);
+    const n = await o.pg.evaluate(() => document.querySelectorAll('[data-pp-carte], [data-pp-carte-place], [data-ux-bien-demarrer]').length);
     if (coupe) { dit(n === 0, `F2 ${v} « Premiers pas » éteint (Paramètres → Aide) : rien sur Aujourd'hui`, n); await capture(o.pg, `F-aujourdhui-eteint-${v}`); }
     else dit(n >= 1, `F2b ${v} (témoin) allumé, compte neuf pas fini : la carte est là`, n);
     await o.pg.context().close();
@@ -135,7 +138,7 @@ async function partieF(nav, W, th) {
     const r = await o.pg.evaluate(() => ['astuces', 'premiersPas'].map((a) => { const el = document.querySelector(`[data-aide-bascule="${a}"]`); return el ? { a, role: el.getAttribute('role'), classe: el.className, on: el.checked } : { a, absent: true }; }));
     dit(r.every((x) => !x.absent && x.role === 'switch' && /n-(interrupteur|switch)/.test(x.classe)), `F3 ${v} Paramètres → Aide : « Astuces des gestes » et « Premiers pas », à l'interrupteur partagé`, r);
     if (!r[1].absent) {
-      await o.pg.click('[data-aide-bascule="premiersPas"]', { force: true });
+      await o.pg.evaluate(() => { const b = document.querySelector('[data-aide-bascule="premiersPas"]'); if (b) b.click(); });   // l'entrée est cachée sous le dessin de l'interrupteur
       await o.pg.waitForTimeout(500);
       const off = await o.pg.evaluate(() => { const r = document.querySelector('[data-aide-reglage="premiersPas"]'), b = document.querySelector('[data-aide-bascule="premiersPas"]'); return { on: r && r.getAttribute('data-on'), coche: b && b.checked }; });
       dit(off.on === '0' && off.coche === false, `F4 ${v} toucher l'interrupteur « Premiers pas » l'éteint`, off);
