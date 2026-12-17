@@ -5,5 +5,6 @@ export default {
   "perimes.titre.appareil": "Un autre appareil vient de donner des numéros",
   "perimes.phrase": "Recharge pour revoir les bons numéros.",
   "perimes.pourquoi": "Les numéros affichés ici sont peut-être faux : n’en écris aucun et n’imprime rien d’ici. Ce que tu as tapé sur cet écran est gardé et revient après le rechargement.",
-  "perimes.recharger": "Recharger"
+  "perimes.recharger": "Recharger",
+  "cnx.journee.majPhrase": "Ton extension VRM n’est plus à jour."
 };

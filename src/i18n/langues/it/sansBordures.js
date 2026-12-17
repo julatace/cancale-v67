@@ -5,5 +5,6 @@ export default {
   "perimes.titre.appareil": "Un altro dispositivo ha appena assegnato dei numeri",
   "perimes.phrase": "Ricarica per rivedere i numeri giusti.",
   "perimes.pourquoi": "I numeri mostrati qui potrebbero essere sbagliati: non scriverne nessuno e non stampare nulla da qui. Ciò che hai digitato in questa schermata è conservato e torna dopo il ricaricamento.",
-  "perimes.recharger": "Ricarica"
+  "perimes.recharger": "Ricarica",
+  "cnx.journee.majPhrase": "La tua estensione VRM non è aggiornata."
 };

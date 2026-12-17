@@ -5,5 +5,6 @@ export default {
   "perimes.titre.appareil": "Otro dispositivo acaba de dar números",
   "perimes.phrase": "Recarga para ver los números correctos.",
   "perimes.pourquoi": "Los números que se ven aquí pueden ser falsos: no escribas ninguno y no imprimas nada desde aquí. Lo que escribiste en esta pantalla se guarda y vuelve tras recargar.",
-  "perimes.recharger": "Recargar"
+  "perimes.recharger": "Recargar",
+  "cnx.journee.majPhrase": "Tu extensión VRM no está al día."
 };
