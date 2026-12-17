@@ -75,6 +75,8 @@ const MODULES_ADMIS = {
   // (11 déc., train des oubliés — #1869 « vendu, payé, pas à envoyer ») `etapeVente` lit la vente « à vérifier » publiée par Colis
   // (`douteEnvoiPublie`) et la dit par `tr()` (texte de la langue, `dateLangueCR`).
   'departVente.js:_doutes': 'publiée par `publierDoutesEnvoi`, qui appelle toucherMemoire() (versionMemoire est dans la clé)',
+  // (17 déc., fiabilité des données D6) L'index du prix d'achat par l'identité du N° (`prixAchatParNum`), rangé par objet.
+  'fichePaire.js:_indexPrixNum': 'index versionné : une entrée ne sert que si `versionMemoire()` et `versionCle(\'vinted_buyprice_by_num\')` n\'ont pas bougé ; un objet changé en place appelle `oublierIndexPrixNum`, qui appelle toucherMemoire() (versionMemoire est dans la clé) — vérifié plus bas',
   'i18n/index.js:langue': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
   'i18n/index.js:dict': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
   'i18n/index.js:abonnes': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
@@ -193,6 +195,45 @@ function verifier(src) {
   return { rouges, a, cle };
 }
 
+
+// (17 déc., fiabilité des données D6) `fichePaire.js:_indexPrixNum` n'est admis que parce qu'il est VERSIONNÉ : on l'EXÉCUTE.
+// Un objet des prix par N° changé EN PLACE (même identité, l'index aurait servi l'ancien prix) : (a) `oublierIndexPrixNum()`
+// fait monter versionMemoire, donc un calcul mémorisé dont la clé porte `versionMemoire()` (comme « Commandes à vérifier »)
+// est refait et lit le NOUVEAU prix ; (b) une écriture de la clé `vinted_buyprice_by_num` au stockage suffit aussi.
+// `fichier` : le module à charger (le vrai, ou un mutant posé à côté par --prouve). Rend la liste des rouges.
+function verifierIndexPrixNum(fichier) {
+  const { execFileSync } = require('child_process');
+  const { pathToFileURL } = require('url');
+  const code = `
+    class Storage { constructor() { this.m = new Map(); } getItem(k) { return this.m.has(k) ? this.m.get(k) : null; } setItem(k, v) { this.m.set(String(k), String(v)); } removeItem(k) { this.m.delete(k); } clear() { this.m.clear(); } }
+    globalThis.Storage = Storage; const ls = new Storage();
+    globalThis.window = { localStorage: ls, Storage, addEventListener() {} };
+    const F = await import(${JSON.stringify(pathToFileURL(fichier).href)});
+    const V = await import(${JSON.stringify(pathToFileURL(path.join(R, 'src', 'versionDonnees.js')).href)});
+    const r = [];
+    if (typeof F.oublierIndexPrixNum !== 'function') r.push('oublierIndexPrixNum absente de src/fichePaire.js');
+    const b = { B7: '10' };
+    let cle = null, val, calculs = 0;   // le calcul mémorisé, comme commandesAVerifier : clé = [prix par N°, versionMemoire()]
+    const memo = () => { const k = [b, V.versionMemoire()]; if (!cle || k.some((x, i) => x !== cle[i])) { cle = k; val = F.prixAchatParNum(b, 'b7'); calculs++; } return val; };
+    if (memo() !== '10') r.push('témoin : « b7 » ne lit pas le prix posé sous « B7 » (' + val + ')');
+    b.B7 = '25'; if (F.oublierIndexPrixNum) F.oublierIndexPrixNum();
+    if (memo() !== '25' || calculs !== 2) r.push('prix changé en place + oublierIndexPrixNum : le calcul mémorisé rend ' + val + ' (' + calculs + ' calcul(s)) au lieu de 25 recalculé');
+    b.B7 = '30'; ls.setItem('vinted_buyprice_by_num', JSON.stringify(b));
+    if (F.prixAchatParNum(b, 'b7') !== '30') r.push('prix changé puis écrit au stockage : l\\'index rend ' + F.prixAchatParNum(b, 'b7') + ' au lieu de 30');
+    process.stdout.write(JSON.stringify(r));`;
+  try {
+    const out = execFileSync(process.execPath, ['--input-type=module', '-e', code], { cwd: R, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return JSON.parse(out).map((x) => '`fichePaire.js:_indexPrixNum` : ' + x);
+  } catch (e) { return ['`fichePaire.js:_indexPrixNum` : le contrôle ne s\'exécute pas (' + String(e.stderr || e.message).slice(0, 200) + ')']; }
+}
+function avecMutantFiche(remplacer, f) {
+  const vrai = path.join(R, 'src', 'fichePaire.js'), mutant = path.join(R, 'src', `.fichePaire-mutant-${process.pid}.js`);
+  const t = fs.readFileSync(vrai, 'utf8'), m = remplacer(t);
+  if (m === t) return ['mutation sans effet (texte introuvable)'];
+  fs.writeFileSync(mutant, m);
+  try { return f(mutant); } finally { try { fs.unlinkSync(mutant); } catch (_) {} }
+}
+
 const src = sourceAppCode(R);
 if (process.argv.includes('--ecrire')) {
   const a = analyser(src);
@@ -211,6 +252,12 @@ if (process.argv.includes('--prouve')) {
   // Un état de module importé non admis : rouge.
   { const sauve = MODULES_ADMIS['departVente.js:_partis']; delete MODULES_ADMIS['departVente.js:_partis']; const rr = verifier(src); MODULES_ADMIS['departVente.js:_partis'] = sauve;
     console.log(`état importé non admis (departVente.js:_partis) ⇒ ${rr.rouges.length ? 'rouge' : 'VERT (défaut)'}`); if (!rr.rouges.length) rougies = -1e9; }
+  // L'index du prix par N° rendu non versionné (une entrée sert quoi qu'il arrive), ou un oubli qui ne touche plus la mémoire : rouge.
+  { const temoin = verifierIndexPrixNum(path.join(R, 'src', 'fichePaire.js'));
+    const m1 = avecMutantFiche((t) => t.replace('if (e && e.v === v && e.c === c) return e.ix;', 'if (e) return e.ix;'), verifierIndexPrixNum);
+    const m2 = avecMutantFiche((t) => t.replace('export const oublierIndexPrixNum = () => { toucherMemoire(); };', 'export const oublierIndexPrixNum = () => {};'), verifierIndexPrixNum);
+    console.log(`index du prix par N° : vrai ⇒ ${temoin.length ? 'ROUGE (défaut) ' + temoin.join(' ; ') : 'vert'} ; non versionné ⇒ ${m1.length ? 'rouge' : 'VERT (défaut)'} ; oubli sans toucherMemoire ⇒ ${m2.length ? 'rouge' : 'VERT (défaut)'}`);
+    if (temoin.length || !m1.length || !m2.length) rougies = -1e9; }
   // Et un nom lu ajouté au calcul sans la clé : rouge.
   const mutant = src.replace(`const ${CIBLE} = () => {`, `const ${CIBLE} = () => { void cycleRepondus;`);
   const rm = verifier(mutant);
@@ -229,6 +276,7 @@ for (const x of EN_PLUS) if (!(r.cle || []).includes(x)) r.rouges.push(`la clé 
   const directes = (sansCom.replace(pose, '').match(/_harvestSeen\[[^\]]*\]\s*=(?!=)/g) || []);
   if (directes.length) r.rouges.push(`${directes.length} écriture(s) directe(s) de \`_harvestSeen\` hors de \`poserHarvestSeen\` (versionMemoire ne monte pas)`);
 }
+r.rouges.push(...verifierIndexPrixNum(path.join(R, 'src', 'fichePaire.js')));
 if (r.rouges.length) { for (const x of r.rouges) console.log('  ❌ ' + x); console.log(`\naudit-cle-verifier : ${r.rouges.length} rouge(s) — \`node scripts/audit-cle-verifier.cjs --ecrire\` refait la liste`); process.exit(1); }
 console.log(`  ✅ la clé de « commandes à vérifier » porte les ${r.a.racines.length} entrées de l'écran et les ${r.a.modules.length} de module lues (${Object.keys(EXEMPTS).length} exemptées, raison dite) ; états de module des fichiers importés : ${r.a.etatsImportes.length}, tous admis avec leur raison`);
 console.log('\naudit-cle-verifier : vert');

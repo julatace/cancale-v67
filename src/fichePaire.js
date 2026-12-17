@@ -18,6 +18,7 @@ import { beneficeSiVendue, RAISON_SI_VENDUE } from './dormantes.js';
 // qui ASSEMBLE celles du site (versé) et `beneficePaire` (achat, frais saisis) — src/beneficeArticle.js.
 import { beneficeArticle } from './beneficeArticle.js';
 import { entreeAchatNet } from './coutAchatNet.js';
+import { versionMemoire, toucherMemoire, versionCle } from './versionDonnees.js';   // (17 déc.) la version de l'index par N° (audit-cle-verifier)
 import { cleNum } from '../api/_lib/numerotation.js';   // (17 déc., D6) l'identité d'un N° (« b125 » = « B125 », « 007 » = « 7 »)   // (16 déc., lot litiges-cout) le coût NET d'une indemnisation prouvée
 const RAISON_ARTICLE = { achat: 'prix d’achat pas saisi', prix: 'prix de vente illisible', illisible: 'frais illisibles', plateforme: '' };
 
@@ -31,11 +32,19 @@ const str = (v) => String(v == null ? '' : v).trim();
 // côtés : « b125 » retrouve « B125 », « 007 » le « 7 ». Deux clés de la même identité à des prix DIFFÉRENTS ⇒ `null`
 // (mieux vaut un blanc qu'un faux prix, §5). Rend la valeur telle qu'elle est rangée, ou `null`.
 // L'index par identité est bâti une fois par objet (WeakMap) : la règle est appelée pour chaque vente.
-const _indexPrixNum = new WeakMap();
+// (17 déc., audit-cle-verifier) L'index est VERSIONNÉ : une entrée ne sert que tant que `versionMemoire()` (src/versionDonnees.js)
+// et la version de la clé du stockage `vinted_buyprice_by_num` (`versionCle`, montée à CHAQUE écriture de la clé, cet onglet ou
+// un autre) n'ont pas bougé. Un objet modifié EN PLACE (même identité, autre contenu) n'est donc jamais lu par un index périmé :
+// l'écriture de la clé le rebâtit, et un appelant qui modifie l'objet sans l'écrire appelle `oublierIndexPrixNum()`
+// (⇒ toucherMemoire : `versionMemoire()` est aussi dans la clé du calcul mémorisé de « Commandes à vérifier », qui est refait).
+const CLE_PRIX_NUM = 'vinted_buyprice_by_num';
+const _indexPrixNum = new WeakMap();   // objet des prix par N° → { v: versionMemoire, c: versionCle, ix: Map }
+export const oublierIndexPrixNum = () => { toucherMemoire(); };
 function indexPrixNum(buyByNum) {
-  let ix = _indexPrixNum.get(buyByNum);
-  if (ix) return ix;
-  ix = new Map();
+  const v = versionMemoire(), c = versionCle(CLE_PRIX_NUM);
+  const e = _indexPrixNum.get(buyByNum);
+  if (e && e.v === v && e.c === c) return e.ix;
+  const ix = new Map();
   for (const k of Object.keys(buyByNum)) {
     const v = buyByNum[k];
     if (v == null || String(v).trim() === '') continue;
@@ -45,7 +54,7 @@ function indexPrixNum(buyByNum) {
     if (a === undefined) ix.set(c, v);
     else if (a !== null && String(a).trim() !== String(v).trim()) ix.set(c, null);   // deux prix pour un N° : pas su
   }
-  _indexPrixNum.set(buyByNum, ix);
+  _indexPrixNum.set(buyByNum, { v, c, ix });
   return ix;
 }
 export function prixAchatParNum(buyByNum, numero) {
