@@ -832,6 +832,9 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 @layer vrm-v3 {
   :root:root body .vq-toutes-ligne .n-bouton.vq-toutes[data-n-variante] { min-height: 44px !important; padding: 0 4px !important; color: var(--n-v3-gris) !important; font-size: 15px !important; font-weight: 500 !important; background-color: transparent !important; }
   :root:root body .vq-toutes-ligne .n-bouton.vq-toutes[data-n-variante][aria-pressed="true"] { color: var(--n-v3-encre) !important; font-weight: 600 !important; }
+  /* (17 déc., places-fixes S6) « Toutes · 2 173 » : sa place est tenue AVANT le nombre (« Toutes » seul faisait 52 px, puis 84 : le
+     « Pourquoi ? » à sa droite glissait) ; le texte part du bord gauche, chiffres de même chasse. */
+  :root:root body .vq-toutes-ligne .n-bouton.vq-toutes[data-n-variante] { min-width: 7.6em !important; justify-content: flex-start !important; text-align: left !important; font-variant-numeric: tabular-nums !important; }
   @media (max-width: 759px) { :root:root body .vq-toutes-ligne .n-bouton.vq-toutes[data-n-variante] { padding-left: 0 !important; } }
 }
 /* (14 déc.) Ventes à l'ordinateur : la rangée « En cours · Terminées · Annulées · Retours et litiges · Toutes » était bornée à 560 px
