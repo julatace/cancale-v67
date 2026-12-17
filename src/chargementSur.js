@@ -203,7 +203,9 @@ export const ETATS_VERSION = ['nouvelle', 'meme', 'horsligne'];
 // Le message de « Mettre à jour VRM » (src/composants/MettreAJourVRM.jsx), PUR (exécuté par audit-ouverture) : les clés
 // de traduction du titre, du texte et du bouton. « Nouvelle version » SEULEMENT pour 'nouvelle'.
 export function messageMaj(etat, horsLigne) {
-  if (horsLigne || etat === 'horsligne') return { etat: 'horsligne', titre: 'maj.titre', texte: 'maj.texteHorsLigne', bouton: 'maj.bouton' };
+  // (17 déc., etats-erreur — audit F13) Hors ligne, aucune nouvelle version n'est en cause : « Pas de connexion », jamais
+  // « Mettre à jour VRM » (ce titre n'est dit que pour 'nouvelle'). Le bouton relit la page quand le réseau revient.
+  if (horsLigne || etat === 'horsligne') return { etat: 'horsligne', titre: 'maj.horsLigne.titre', texte: 'maj.horsLigne.court', pourquoi: 'maj.texteHorsLigne', bouton: 'maj.horsLigne.bouton' };
   if (etat === 'nouvelle') return { etat, titre: 'maj.titre', texte: 'maj.texte', bouton: 'maj.bouton' };
   return { etat: etat === 'meme' ? 'meme' : 'inconnu', titre: 'maj.ecran.titre', texte: etat === 'meme' ? 'maj.ecran.texteMeme' : 'maj.ecran.texte', bouton: 'maj.ecran.bouton' };
 }

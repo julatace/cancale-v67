@@ -15,7 +15,11 @@ export default {
   // ── maj (15 nov., ouverture) : un morceau introuvable, l'écran de démarrage
   "maj.titre": "Mettre à jour VRM",
   "maj.texte": "Une nouvelle version de VRM est en ligne. Cette partie de l’app vient d’elle : touche « Mettre à jour » pour la charger. Tes données ne bougent pas.",
-  "maj.texteHorsLigne": "Cette partie de l’app n’est pas encore sur ce téléphone. Reconnecte-toi à Internet, puis touche « Mettre à jour ».",
+  "maj.texteHorsLigne": "Cette partie de l’app n’est pas encore sur ce téléphone. Reconnecte-toi à Internet, puis touche « Réessayer ».",
+  "maj.horsLigne.titre": "Pas de connexion",   // (17 déc., audit F13) hors ligne : jamais « Mettre à jour VRM »
+  "maj.horsLigne.bouton": "Réessayer",
+  "maj.horsLigne.court": "Reconnecte-toi, puis réessaie.",   // (17 déc.) une phrase visible (§7) ; le détail sous « Pourquoi ? »
+  "maj.pourquoi": "Pourquoi ?",
   "maj.bouton": "Mettre à jour",
   "maj.ecran.titre": "Cet écran ne s’est pas chargé",
   "maj.ecran.texteMeme": "Ta version de VRM est à jour. Recharge pour l’ouvrir ; tes données ne bougent pas.",

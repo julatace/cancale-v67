@@ -22,6 +22,29 @@ export function poserBaseKO(v) {
   if (!n) { try { window.dispatchEvent(new Event(EVT_BASE_REVENUE)); } catch (_) {} }
 }
 export const baseKOActuel = () => ko;
+
+// ── LA CAUSE DE LA PANNE (17 déc., etats-erreur — audit F7) ──────────────────────────────────────────────
+// « Vérifie ta connexion, puis recharge » était dit pour TOUT refus : faux sur un 429 (recharger aggrave) et sur un quota
+// dépassé (ni le réseau ni un rechargement n'y peuvent rien, incident réel de 5,7 Go, §4.4). La lecture des comptes note
+// ici le statut de son dernier refus ; `BaseInjoignable` (src/App.jsx) choisit sa phrase dessus. Rien n'est écrit en base.
+//   · 'trop'    : 429 — `reprise` = l'heure où ça reprend (Retry-After, sinon dans une minute) ;
+//   · 'quota'   : 402 / `exceed_*_quota` — le quota du projet est atteint ;
+//   · 'serveur' : tout autre refus, ou la base muette.
+let cause = { sorte: 'serveur', reprise: null };
+export const causePanne = (status, corps = '', retryAfter = null, maintenant = Date.now()) => {
+  const st = Number(status) || 0;
+  if (st === 402 || /exceed[_a-z]*quota|quota/i.test(String(corps || ''))) return { sorte: 'quota', reprise: null };
+  if (st === 429) {
+    const s = Number(retryAfter);
+    const ms = Number.isFinite(s) && s > 0 ? Math.min(3600, s) * 1000 : 60000;
+    return { sorte: 'trop', reprise: maintenant + ms };
+  }
+  return { sorte: 'serveur', reprise: null };
+};
+export function noterCausePanne(c) { cause = c && c.sorte ? c : { sorte: 'serveur', reprise: null }; for (const f of abonnes) { try { f(); } catch (_) {} } }
+export const causePanneActuelle = () => cause;
+export const useCausePanne = () => React.useSyncExternalStore(sAbonnerCause, causePanneActuelle, () => cause);
+const sAbonnerCause = (f) => { abonnes.add(f); return () => abonnes.delete(f); };
 const sAbonner = (f) => { abonnes.add(f); return () => abonnes.delete(f); };
 export const useBaseKO = () => React.useSyncExternalStore(sAbonner, baseKOActuel, () => false);
 
