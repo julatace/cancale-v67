@@ -843,7 +843,10 @@
         // 5.600 (11 déc.) — QUELLE ACTION Vestiaire attend (`action.type` de « Mes ventes », vu dans la forme mesurée) : un
         // MOT machine seul (lettres, chiffres, _ . -, ≤ 40), jamais le titre ni l'adresse (`action.context.url`). Absent ⇒ ''.
         const actionVc = e.action && typeof e.action === 'object' && typeof e.action.type === 'string' && /^[A-Za-z][\w.-]{0,39}$/.test(e.action.type.trim()) ? e.action.type.trim() : '';
-        return { id: idDe(e), productId: /^[\w-]{1,40}$/.test(pid) ? pid : '', ref: refVente(e), etat: sc.etat, actionVc, date: sc.date, dateCle: sc.dateCle || '', montant: sc.montant, ...(sc.prixVente ? { prixVente: sc.prixVente } : {}), limite: cv.limite, etiquette: cv.etiquette, suivi: sv.suivi, transporteur: sv.transporteur, titre, photo: photoVc(e.imageUrl) || photoAnnonce(e) };
+        // 5.677.0 (17 déc., stats-tous-sites) LA MARQUE, CHAMP À PART (`brandName` de la vente) : les statistiques la
+        // lisent sans jamais la tirer du titre. Un nom court et propre (≤ 60), sinon rien.
+        const marqueVc = typeof e.brandName === 'string' && /^[^<>{}]{1,60}$/.test(e.brandName.trim()) ? e.brandName.trim() : '';
+        return { id: idDe(e), ...(marqueVc ? { marque: marqueVc } : {}), productId: /^[\w-]{1,40}$/.test(pid) ? pid : '', ref: refVente(e), etat: sc.etat, actionVc, date: sc.date, dateCle: sc.dateCle || '', montant: sc.montant, ...(sc.prixVente ? { prixVente: sc.prixVente } : {}), limite: cv.limite, etiquette: cv.etiquette, suivi: sv.suivi, transporteur: sv.transporteur, titre, photo: photoVc(e.imageUrl) || photoAnnonce(e) };
       }).filter((x) => /^[\w-]{1,40}$/.test(x.id));
       // La FORME d'une vente (noms de clés et types, jamais une valeur) : pour viser juste ensuite.
       const forme = arr.length ? cheminsDeCles(arr[0]).map(sansId).filter((c) => !PAS_ACHETEUR.test(c.split(':')[0])).slice(0, 120) : [];
