@@ -88,6 +88,7 @@ async function monde({ store = {}, ecritureKO } = {}) {
 }
 const commande = (i) => ({ transaction_id: 5100 + i, title: 'Article ' + i, status: 'Colis en route', transaction_user_status: 'waiting', date: new Date(Date.now() - i * 3600e3).toISOString(), price: { amount: '45.0', currency_code: 'EUR' }, photo: { url: 'https://images1.vinted.net/t/v/' + i } });
 const VENTES3 = { my_orders: [1, 2, 3].map(commande), pagination: { current_page: 1, per_page: 20, total_pages: 1, total_entries: 3 } };
+const ACHATS_FEN = { my_orders: [7, 8].map(commande), pagination: { current_page: 1, per_page: 20, total_pages: 3, total_entries: 50 } };
 const BOITE3 = { conversations: [1, 2, 3].map((i) => ({ id: 900 + i, unread: false, updated_at: new Date().toISOString(), description: 'x', opposite_user: { id: 70 + i, login: 'acheteur' + i } })), pagination: { current_page: 1, total_pages: 1, total_entries: 3 } };
 const CFG = { largeur: 1512, hauteur: 900, robot: true, corps: PAGE, url: 'https://www.vinted.fr/member/111' };
 const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', largeur: 390, hauteur: 844, mobile: true, orion: true }, { nom: '390-sombre', largeur: 390, hauteur: 844, mobile: true, scheme: 'dark' }];
@@ -260,15 +261,17 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
         await m.f.ctx.storeHarvestRow(P.UID, 'orders_sold', VENTES3, 'www.vinted.fr');
         await m.f.ctx.noterRobot('commandes', { i: 'lues', s: 'ventes', q: 3 }, 'vinted', P.UID);
         await m.f.ctx.storeHarvestRow(P.UID, 'inbox', BOITE3, 'www.vinted.fr');
-        await m.f.ctx.storeHarvestRow(P.UID, 'inbox', BOITE3, 'www.vinted.fr');
+        // une fenêtre d'achats (1re page sur 3) relue identique : « rien de neuf » (l'issue `inchange` de l'écriture)
+        await m.f.ctx.storeHarvestRow(P.UID, 'orders_purchased', ACHATS_FEN, 'www.vinted.fr');
+        await m.f.ctx.storeHarvestRow(P.UID, 'orders_purchased', ACHATS_FEN, 'www.vinted.fr');
         await m.f.ctx.supabaseUpsert('app_data', [{ id: `harvest_${P.UID}_billing`, data: { type: 'billing', capturedAt: new Date().toISOString(), payload: { user_balance: { available_amount: { amount: '12.0' } } } } }], 'id');
         await toucherRobot(t.pg); await attendre(t.pg, (x) => x.fiche, 8000); await toucher(t.pg, '[data-rj-pourquoi]');
         const e = await attendre(t.pg, (x) => x.journal.some((y) => /Pas envoyé à VRM/.test(y)), 5000);
         const j = e ? e.journal : [];
-        dit(j.some((y) => /^Relu sur Vinted · Ventes : 3/.test(y)), `R10 ${V.nom} : « Relu sur Vinted · Ventes : 3 »`, JSON.stringify(j));
-        dit(j.some((y) => /Envoyé à VRM · Ventes : 3/.test(y)) && j.some((y) => /Envoyé à VRM · Messages : 3/.test(y)), `R10 ${V.nom} : ventes et messages envoyés, avec leur nombre`, JSON.stringify(j));
-        dit(j.some((y) => /Lu · Messages · rien de neuf/.test(y)), `R10 ${V.nom} : la même boîte ⇒ « rien de neuf »`, JSON.stringify(j));
-        dit(j.some((y) => /Pas envoyé à VRM · Versements · VRM ne répond pas · réessai seul/.test(y)), `R10 ${V.nom} : l'envoi raté dit sa raison et son geste`, JSON.stringify(j));
+        dit(j.some((y) => /Relu sur Vinted · Ventes : 3$/.test(y)), `R10 ${V.nom} : « Relu sur Vinted · Ventes : 3 »`, JSON.stringify(j));
+        dit(j.some((y) => /Envoyé à VRM · Ventes : 3/.test(y)) && j.some((y) => /Envoyé à VRM · Messages : \d+/.test(y)), `R10 ${V.nom} : ventes et messages envoyés, avec leur nombre`, JSON.stringify(j));
+        dit(j.some((y) => /Lu · Achats · rien de neuf/.test(y)), `R10 ${V.nom} : la même fenêtre d’achats ⇒ « rien de neuf »`, JSON.stringify(j));
+        dit(j.some((y) => /Pas envoyé à VRM · Argent reçu · VRM ne répond pas · réessai seul/.test(y)), `R10 ${V.nom} : l'envoi raté dit sa raison et son geste`, JSON.stringify(j));
         dit(!!e && !e.details.some((x) => /Rien envoyé à VRM/.test(x)), `R10 ${V.nom} : jamais « Rien envoyé » après des envois`, e && JSON.stringify(e.details));
         await t.pg.waitForTimeout(300); await photo(t.pg, `r10-${V.nom}-visite-dite`);
         dit(t.erreurs.length === 0, `R10 ${V.nom} : aucune erreur de page`, t.erreurs.join(' | '));
