@@ -6,6 +6,7 @@
 //   K2 toutes de la MÊME taille, carrées de forme (hauteur fixe), en grille : 2 colonnes à 390, 3 à 1512 ;
 //   K3 AUCUN MOUVEMENT depuis la première image de l'espace jusqu'à « prêt » (chaque case et chaque chiffre gardent leur
 //      rectangle à chaque image ; CLS de l'espace = 0), y compris quand une publication ARRIVE page ouverte ;
+//   K5b les cases ne touchent pas le bord de l'écran ;
 //   K4 les nombres sont ceux des propriétaires (`vrm_colis_aposter[site]`, `vrm_colis_retirer.total`), « — » quand pas su ;
 //   K5 rien ne déborde : un chiffre à six chiffres tient dans sa case (jamais coupé), le libellé et l'unité aussi ;
 //   K6 chaque case ≥ 44 px, nommée (aria-label avec son nombre), aucun bouton plein, aucun texte d'accent coloré.
@@ -111,6 +112,8 @@ async function scenario(nav, nom, W, th) {
   dit(!malLus.length, `${T} K4 nombres des propriétaires ${JSON.stringify(s.attendu)}`, C.map((c) => c.cle + '=' + c.etat + ':' + c.texte));
   for (const [k, e] of Object.entries(s.etats || {})) { const c = C.find((y) => y.cle === k); dit(!!c && c.etat === e && (e !== 'passu' || c.texte === '—'), `${T} K4b ${k} « ${e} »${e === 'passu' ? ' s’écrit —' : ''}`, c); }
   dit(C.every((c) => !c.deb.length && !c.sort), `${T} K5 rien ne déborde ni n'est coupé`, C.filter((c) => c.deb.length || c.sort).map((c) => c.cle + ' ' + c.deb.join(',')));
+  const gMin = Math.min(...C.map((c) => c.l)), dMax = Math.max(...C.map((c) => c.l + c.w));
+  dit(gMin >= 12 && dMax <= W - 12, `${T} K5b les cases gardent la marge de l'écran (${gMin} · ${W - dMax})`, { gauche: gMin, droite: W - dMax });
   dit(C.every((c) => c.w >= 44 && c.h >= 44 && c.aria.length > 2 && !c.plein), `${T} K6 cibles ≥ 44, nommées, aucun plein`, C.map((c) => c.aria));
   const ariaN = C.filter((c) => c.etat === 'lu').every((c) => c.aria.replace(/\s/g, '').includes(c.n));
   dit(ariaN, `${T} K6b le nombre est dit au lecteur d'écran`, C.map((c) => c.aria));
