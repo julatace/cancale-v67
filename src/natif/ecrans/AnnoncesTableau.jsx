@@ -133,7 +133,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   const siteE = ['ebay', 'leboncoin', 'vestiaire'].includes(siteF) || site !== 'tous' && site !== 'vinted' ? siteF
     : (Array.isArray(ecransRelies) && ecransRelies.length === 1 ? ecransRelies[0] : siteF);
   const ecranSite = onEcranSite && ['ebay', 'leboncoin', 'vestiaire'].includes(siteE)
-    ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-ecran-site={siteE} onClick={() => onEcranSite(siteE)}>{Icon ? <Icon name="tag" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.ecranSite', { site: nomSite(siteE) })}</span></button>
+    ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-ecran-site={siteE} aria-label={tr('egalite.ecranSite', { site: nomSite(siteE) })} title={tr('egalite.ecranSite', { site: nomSite(siteE) })} onClick={() => onEcranSite(siteE)}>{Icon ? <Icon name="tag" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.ecranSite', { site: nomSite(siteE) })}</span></button>
     : null;
   return (
     <TableauTravail id="annonces" apresOutils={filtrer && filtrer.actifs ? filtrer.actifs : null} titre={tr('egalite.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} rafraichit={rafraichit}

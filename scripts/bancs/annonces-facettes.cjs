@@ -107,7 +107,7 @@ const etat = (pg) => pg.evaluate(() => {
   const lignes = [...document.querySelectorAll('[data-ad-v4] [data-eg-article], [data-tt-ligne]')].filter(v).filter((e, i, a) => !a.some((x) => x !== e && x.contains(e)));
   const prix = lignes.map((e) => { const p = e.querySelector('[data-ad-prix-v]'); return p ? (p.getAttribute('data-ad-prix-v') === '' ? null : Number(p.getAttribute('data-ad-prix-v'))) : undefined; });
   const nTab = (() => { const t = [...document.querySelectorAll('[data-tt-nombre]')].find(v); return t ? Number(t.getAttribute('data-tt-nombre')) : null; })();
-  const actifs = [...document.querySelectorAll('[data-af-actif], [data-af-effacer]')].filter(v).filter((e) => e.hasAttribute('data-af-actif')).map((e) => { const b = e.getBoundingClientRect(); const box = e.closest('.n-af-actifs'); const bb = box ? box.getBoundingClientRect() : { left: 0, right: innerWidth }; return { cle: e.getAttribute('data-af-actif'), h: Math.round(b.height), entier: b.left >= Math.max(0, bb.left) - 1 && b.right <= Math.min(innerWidth, bb.right) + 1 }; });
+  const actifs = [...document.querySelectorAll('[data-af-actif], [data-af-effacer]')].filter(v).filter((e) => e.hasAttribute('data-af-actif')).map((e) => { const b = e.getBoundingClientRect(); const box = e.closest('[data-af-barre]'); const bb = box ? box.getBoundingClientRect() : { left: 0, right: innerWidth }; return { cle: e.getAttribute('data-af-actif'), y: Math.round(b.top), h: Math.round(b.height), entier: b.left >= Math.max(0, bb.left) - 1 && b.right <= Math.min(innerWidth, bb.right) + 1 }; });
   const effacer = [...document.querySelectorAll('[data-af-effacer]')].find(v);
   const effDernier = !!(effacer && effacer.parentElement && effacer.parentElement.lastElementChild === effacer);
   const outilsCoupes = [...document.querySelectorAll('[data-tt-outils] > *')].filter(v).filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.right > innerWidth + 1; }).map((e) => (e.textContent || e.className).trim().slice(0, 30));
@@ -119,14 +119,16 @@ const etat = (pg) => pg.evaluate(() => {
   const pubTete = !!(pub && pub.closest('.vrm-barre-haut-droite')), pubOutils = !!(pub && pub.closest('[data-tt-outils]'));
   const cloche = [...document.querySelectorAll('[data-tete-cloche]')].find(v);
   const pubCloche = pub && cloche ? Math.round(cloche.getBoundingClientRect().left - pub.getBoundingClientRect().right) : null;
-  const pil = [...document.querySelectorAll('[data-ad-v4-pilules]')].find(v);
+  // le bas DESSINÉ des pilules d'état (leurs boutons), pas leur boîte qui porte une marge intérieure
+  const pilB = [...document.querySelectorAll('[data-ad-v4-pilules] button')].filter(v).map((x) => x.getBoundingClientRect()).filter((b) => b.height > 0);
+  const pil = pilB.length ? { y: Math.round(Math.min(...pilB.map((b) => b.top))), h: Math.round(Math.max(...pilB.map((b) => b.bottom)) - Math.min(...pilB.map((b) => b.top))), x: 0, w: 0 } : null;
   const triB = [...document.querySelectorAll('[data-af-barre] [data-ad-v4-tri]')].find(v);
   const premiere = lignes[0] ? r(lignes[0]) : null;
   const corpsF = f && f.closest('.n-feuille-corps');
   return { btn: btn ? { ...r(btn), n: btn.getAttribute('data-af-filtrer') } : null, champ: champ ? r(champ) : null, feuille: !!f, sections,
     marque: puces('marque'), taille: puces('taille'), couleur: puces('couleur'), plateforme: f ? [...f.querySelectorAll('[data-af-site]')].length : 0, compte: f ? [...f.querySelectorAll('[data-af-compte]')].length : 0,
     cherche: !!(f && f.querySelector('[data-af-cherche-marque]')), voir: voir ? Number(voir.getAttribute('data-ad-v4-voir') || voir.getAttribute('data-af-voir')) : null,
-    n: lignes.length, nTab, nArt: new Set(lignes.map((e) => e.getAttribute('data-eg-article'))).size, prix, comptes: lignes.map((e) => e.getAttribute('data-eg-compte') || ''), tri: triB ? r(triB) : null, lignesOutils: Object.values(lignesOutils), pubTete, pubOutils, pubCloche, pilules: pil ? r(pil) : null, actifs, effDernier, outilsCoupes, barre: barre ? r(barre) : null, premiere,
+    n: lignes.length, nTab, nArt: new Set(lignes.map((e) => e.getAttribute('data-eg-article'))).size, prix, comptes: lignes.map((e) => e.getAttribute('data-eg-compte') || ''), tri: triB ? r(triB) : null, lignesOutils: Object.values(lignesOutils), pubTete, pubOutils, pubCloche, pilules: pil, actifs, effDernier, outilsCoupes, barre: barre ? r(barre) : null, premiere,
     debordeF: !!(corpsF && corpsF.scrollWidth > corpsF.clientWidth + 1), debord: document.documentElement.scrollWidth > innerWidth + 1, vide: !!document.querySelector('[data-af-vide]') };
 });
 const capture = (pg, nom) => pg.screenshot({ path: path.join(SORTIE, nom + '.png') }).catch(() => {});
@@ -231,12 +233,16 @@ async function principal() {
           // et l'écart pilules → rangée suit le rythme de 16 (12 à 16 px), plus de trou de 70 px.
           const yP = e.actifs.length ? Math.min(...e.actifs.map((a) => a.y)) : null;
           dit(e.tri && yP != null && Math.abs(e.tri.y + e.tri.h / 2 - (yP + 22)) <= 4 && e.barre && Math.abs((e.tri.x + e.tri.w) - (e.barre.x + e.barre.w - 22)) <= 6, `F5 ${ou} : le tri est à droite de la rangée des puces, sur la même ligne (tri y ${e.tri && e.tri.y}, puces y ${yP})`, { tri: e.tri, yP, barre: e.barre });
-          const ecart = e.pilules && e.barre ? e.barre.y - (e.pilules.y + e.pilules.h) : null;
-          dit(ecart != null && ecart >= 8 && ecart <= 16, `F5 ${ou} : pilules → puces : ${ecart} px (rythme 12–16)`, { pilules: e.pilules, barre: e.barre });
+          // écart VU : bas des pilules → haut DESSINÉ de la première puce (la zone de 44 déborde de 6 px au-dessus du dessin)
+          const ecart = e.pilules && yP != null ? (yP + 6) - (e.pilules.y + e.pilules.h) : null;
+          dit(ecart != null && ecart >= 12 && ecart <= 16, `F5 ${ou} : pilules → puces : ${ecart} px vus (rythme 12–16)`, { pilules: e.pilules, yP });
           dit(e.btn && e.btn.n === '3', `F5 ${ou} : la pastille de « Filtrer » dit 3`, e.btn);
         } else { ligneOutils(e, 'filtres posés'); dit(e.nArt === nAttendu, `F4 ${ou} : le tableau montre ${e.nArt} article(s), ${e.nTab} rangée(s) (attendu ${nAttendu} article(s), le nombre de la puce)`, { nArt: e.nArt, nTab: e.nTab, nAttendu }); }
         // ── F7 : le choix revient ; UN toucher sur « × » suffit, tout de suite ──
         // (revue 3) AUCUN délai de confort ni second toucher : dès que le « × » est visible, comme un pouce, on touche UNE fois.
+        // Le temps qu'une COPIE de l'écran filtré soit prise (4 s + 2,5 s de calme, src/App.jsx CaptureCopie) : sur le code
+        // d'avant, la copie inerte, avec ses puces, tenait la place au rechargement et le toucher tombait dans le vide.
+        await o.pg.waitForTimeout(9000);
         await o.pg.reload({ waitUntil: 'domcontentloaded' });
         await o.pg.locator('[data-af-effacer]').filter({ visible: true }).first().waitFor({ timeout: 25000 }).catch(() => {});
         e = await etat(o.pg);
@@ -257,6 +263,8 @@ async function principal() {
         const remonte = await o.pg.evaluate(() => { const x = document.querySelector('[data-af-effacer]'); return x ? x !== window.__vrmAfX : 'parti'; }).catch(() => null);
         dit(parti, `F7 ${ou} : UN toucher sur « × » dès son apparition efface tout (${Date.now() - tE} ms)`, { remonte });
         console.log(`     (« Tout effacer » appliqué en ${Date.now() - tE} ms)`);
+        // la liste peut être encore en lecture (le « × » répond dès qu'il paraît) : on attend ses rangées
+        await o.pg.waitForFunction(() => [...document.querySelectorAll('[data-ad-v4] [data-eg-article], [data-tt-ligne]')].some((x) => x.getClientRects().length && !x.closest('[inert]')), null, { timeout: 30000 }).catch(() => {});
         await o.pg.waitForTimeout(1200);
         e = await etat(o.pg);
         await capture(o.pg, nom + '-7-efface');
