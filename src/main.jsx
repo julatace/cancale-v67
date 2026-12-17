@@ -23,6 +23,7 @@ import { poserComparaisonsRapides } from './comparaisonsRapides.js';
 poserComparaisonsRapides();
 // (19 nov.) Les drapeaux de racine (à la place des `:has()` portés par html, body, la coque) : posés avant le premier rendu.
 import './drapeauxRacine.js';
+import './natif/saisie.js';   // (17 déc., lot boutons-propres) le doigt ou le clavier : les anneaux de focus seulement au clavier
 import './natif/clavierMenus.js';   // (12 déc., lot accessibilite) les menus se parcourent aux flèches
 import './natif/fondInerte.js';   // (13 déc., cibles-entete) sous une feuille ou une page modale, la coque est inert + aria-hidden
 import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';

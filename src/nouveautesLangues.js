@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Condividi il mio mese in un’immagine', 'Importi o percentuali, senza nomi né utenti.'],
     de: ['Meinen Monat als Bild teilen', 'Beträge oder Prozente, ohne Namen.'],
   },
+  'boutons-sans-contour': {
+    en: ['No more outline on tapped buttons', 'The button presses in; the selected one is filled.'],
+    es: ['Sin contorno en los botones tocados', 'El botón se hunde; el elegido está relleno.'],
+    it: ['Niente contorno sui pulsanti toccati', 'Il pulsante si abbassa; quello scelto è pieno.'],
+    de: ['Kein Rahmen mehr auf getippten Tasten', 'Die Taste gibt nach; die gewählte ist gefüllt.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],

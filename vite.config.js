@@ -273,6 +273,11 @@ const nomsCourts = () => ({
 // scripts/_selecteurs-ranges.cjs ; preuve : scripts/bancs/styles-identiques.cjs. Le dépôt garde les feuilles telles
 // qu'écrites. `VRM_SANS_RANGER=1` livre les feuilles sans la réécriture (mesure avant/après).
 const greffonsCss = process.env.VRM_SANS_RANGER === '1' ? [] : [exiger('./scripts/_selecteurs-ranges.cjs').greffonPostcss()];
+// (17 déc., lot boutons-propres) LES ANNEAUX DE FOCUS SEULEMENT AU CLAVIER : chaque règle `:focus` / `:focus-visible` est attachée
+// au drapeau `html[data-vrm-clavier]` (src/natif/saisie.js) — au doigt et à la souris, aucun anneau (Julien : « les contours
+// moches quand on clique dessus »). Règle et prudences : scripts/_anneaux-clavier.cjs ; banc : scripts/bancs/boutons-sans-anneau.cjs.
+// `VRM_ANNEAUX_PARTOUT=1` livre les feuilles sans la réécriture (mesure avant/après).
+if (process.env.VRM_ANNEAUX_PARTOUT !== '1') greffonsCss.push(exiger('./scripts/_anneaux-clavier.cjs').greffonPostcss());
 // (10 déc., chargement-rapide) `VRM_CARTES=1` (mesure seulement, jamais en production) : chaque règle porte le fichier source qui l'a
 // écrite (`--vrm-src`), pour savoir de quoi est faite la feuille du démarrage et ce qui en sert (scripts/bancs/_css-par-fichier.cjs).
 if (process.env.VRM_CARTES === '1') greffonsCss.push({ postcssPlugin: 'vrm-source', Rule(r) { const f = r.source && r.source.input && r.source.input.file; if (!f || r.__vrmSrc) return; r.__vrmSrc = true; r.append({ prop: '--vrm-src', value: '"' + String(f).replace(/^.*\/src\//, 'src/') + '"' }); } });

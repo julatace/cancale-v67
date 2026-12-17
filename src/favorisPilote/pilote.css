@@ -3,7 +3,7 @@
    aucun rouge. 44 px au doigt. Les jetons `--n-*` (src/natif/jetons.css) suivent le clair et le sombre. */
 .vfp { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 16px; min-width: 0; }
 .vfp-comptes { display: flex; flex-wrap: wrap; gap: 6px; }
-.vfp-compte { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--n-bord, rgba(127,127,127,.25)); background: var(--n-carte, transparent);
+.vfp-compte { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid transparent; background: var(--n-carte-2, rgba(127,127,127,.14));   /* (17 déc., boutons-propres) un aplat, sans trait : le choisi est plein */
   color: var(--n-encre-2, inherit); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vfp-compte[aria-pressed="true"] { background: var(--n-encre, #16181d); color: var(--n-sur-plein, #fff); border-color: transparent; }
 @media (pointer: coarse) { .vfp-compte { min-height: 44px; } }
@@ -92,10 +92,10 @@ label.vfp-rangee-in { cursor: pointer; }
   background: var(--n-fond-champ, var(--n-carte-2, transparent)); color: var(--n-encre, inherit); font: inherit; font-size: 15px; line-height: 1.4; }
 .vfm-texte:focus { outline: 2px solid var(--n-encre, currentColor); outline-offset: 1px; }
 .vfm-puces { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 36px; }
-.vfm-puce { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--n-bord, rgba(127,127,127,.3));
-  background: var(--n-carte, transparent); color: var(--n-encre, inherit); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.vfm-puce { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid transparent;   /* (17 déc., boutons-propres) sans trait */
+  background: var(--n-carte-2, rgba(127,127,127,.14)); color: var(--n-encre, inherit); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .vfm-puce > span { opacity: .6; font-weight: 700; }
-.vfm-puce[aria-pressed="true"] { background: var(--n-carte-2, rgba(127,127,127,.14)); border-color: transparent; }
+.vfm-puce[aria-pressed="true"] { background: var(--n-encre, #16181d); color: var(--n-sur-plein, #fff); border-color: transparent; }
 @media (pointer: coarse) { .vfm-puce { min-height: 44px; } }
 .vfm-apercu { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--n-bord, rgba(127,127,127,.18)); min-width: 0; }
 .vfm-bulle { margin: 0; align-self: flex-start; max-width: 100%; box-sizing: border-box; padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: var(--n-carte-2, rgba(127,127,127,.12));
