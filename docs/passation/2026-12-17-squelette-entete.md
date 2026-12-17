@@ -12,8 +12,8 @@ Julien : « Pourquoi tu mets pas les choses qui sont là d'office ? » Avant ce 
   - le **vrai titre** (même clé que la tête v4 : `nav.journee.court`, `nav.ventes`, `nav.achats`, `nav.annonces`,
     `nav.compta`, `nav.messages`, `menu.favorisCourt`, `nav.emails`, `nav.garage`), dans la langue de l'appareil
     (choisie, puis notée, puis celle du navigateur : la règle de `src/i18n/index.js`, sans jamais rien écrire) ;
-  - au téléphone, ses **ronds** (retour, chercher, scanner, filtres, messages, menu) avec les tracés de la tête v3 ; la photo
-    du compte reste un rond gris (c'est une donnée) ;
+  - au téléphone, ses **ronds** (retour, chercher, scanner, filtres, messages, « ⋯ » de la coque à 34 px, grille du Menu)
+    avec les tracés de la tête v3 (src/natif/v3.jsx `TRACES_V3`, App.jsx `rondMenu` / `rondGrille`) ; sans leurs pastilles ;
   - au téléphone, la **barre d'onglets** (icônes + libellés, l'onglet de l'écran allumé) — seulement quand elle est SÛRE :
     rien de choisi dans `vrm_onglets_barre` (ou le choix = la barre d'aujourd'hui) et aucun compte eBay gardé sur
     l'appareil (`vrm_barre_ebay:*` = 1). Sinon elle reste grise : « pas su » ne vaut pas « la barre par défaut ».
@@ -25,7 +25,7 @@ Julien : « Pourquoi tu mets pas les choses qui sont là d'office ? » Avant ce 
   libellés 10,5 / 13 px. Pour les écrans à titre « dessous », le corps gris descend de 45 px (la ligne du titre).
 - `public/demarrage-theme.js` : `?tab=favoris` a maintenant une forme (« liste ») ; Paramètres n'en a toujours pas
   (audit chargement-sans-vide D7 : jamais une forme fausse).
-- Ce qui reste gris, exprès : les lignes, les chiffres, les compteurs des puces, la photo du compte.
+- Ce qui reste gris, exprès : les lignes, les chiffres, les compteurs des puces, les pastilles des ronds (messages non lus).
 
 ## Ce qui n'est PAS fait (et pourquoi)
 

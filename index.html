@@ -697,7 +697,7 @@
        dès la première image par public/demarrage-titres.js (fabriqué par scripts/audit-demarrage-titres.cjs) : le vrai titre de
        l'écran, ses ronds, la barre d'onglets du téléphone (quand elle est sûre). Mêmes places, mêmes tailles que la tête v4
        (src/natif/v3.css), mesurées par le banc ouverture-apres-mise-en-ligne (T1 : ± 1 px). Restent gris : lignes, chiffres,
-       photo du compte. Sans le script (ou un écran sans forme), la forme grise d'avant, inchangée. */
+       pastilles. Sans le script (ou un écran sans forme), la forme grise d'avant, inchangée. */
     .vrm-boot-sq{--bs-tete-encre:#16181D;--bs-tete-rond:#FFFFFF;--bs-onglet:#6E6E76}
     html[data-theme="dark"] .vrm-boot-sq{--bs-tete-encre:#F5F5F7;--bs-tete-rond:#17171A;--bs-onglet:#8E8E95}
     .vrm-boot-sq .bs-entete{position:absolute;left:0;right:0;top:0;height:0;pointer-events:none;color:var(--bs-tete-encre)}
@@ -705,7 +705,6 @@
     .vrm-boot-sq .bs-rond{position:absolute;top:19.5px;display:grid;place-items:center;width:44px;height:44px;color:var(--bs-tete-encre)}
     .vrm-boot-sq .bs-rond::before{content:"";position:absolute;inset:3px;border-radius:999px;background:var(--bs-tete-rond)}
     .vrm-boot-sq .bs-rond > *{position:relative}
-    .vrm-boot-sq .bs-rond > i.bs-photo{width:34px;height:34px;border-radius:50%}
     html[data-vrm-boot-entete] .vrm-boot-sq .bs-haut::before,html[data-vrm-boot-entete] .vrm-boot-sq .bs-haut i{visibility:hidden}
     html[data-vrm-boot-entete="d"] .vrm-boot-sq .bs-titre{display:block;height:45px;padding:0}
     html[data-vrm-boot-entete] .vrm-boot-sq .bs-titre i{display:none}

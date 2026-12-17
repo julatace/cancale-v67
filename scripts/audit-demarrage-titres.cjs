@@ -10,7 +10,7 @@
 //  Il tourne juste après la forme d'attente d'index.html (avant le premier dessin) et y écrit ce qui ne dépend d'aucune
 //  donnée : le vrai titre de l'écran du lien, ses ronds (retour, chercher, menu…), et la barre d'onglets du téléphone
 //  (icônes + libellés) quand elle est SÛRE (rien de choisi, aucun compte eBay gardé sur l'appareil). Ce qui dépend des
-//  données reste gris : les lignes, les chiffres, la photo du compte.
+//  données reste gris : les lignes, les chiffres, les pastilles.
 //
 //  Contrôles (exécutés, aucun libellé jugé) :
 //   E1 · le fichier servi est celui que fabriquent les dictionnaires d'aujourd'hui (une clé changée ⇒ rouge) ;
@@ -32,19 +32,19 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 // 390 et 1512, sombre (scripts/bancs/ouverture-apres-mise-en-ligne.cjs T1 le revérifie à chaque passage).
 //   k : la clé du titre (App.jsx : la tête v3 dit `nav.journee.court` pour Aujourd'hui, `nav.compta` pour Argent, sinon
 //       `titreEcran`) ; d : le titre est SOUS la barre (`titreDessous`), à cette hauteur ; b : les ronds de droite, de
-//       gauche à droite (`compte` = la photo du compte : une donnée, gardée grise) ; o : à l'ordinateur, le haut du texte du
+//       gauche à droite (`plus` = le « ⋯ » de la coque, `data-n-coque-plus`, dessiné à 34 px ; `grille` = le Menu des onglets) ; o : à l'ordinateur, le haut du texte du
 //       titre et sa colonne (largeur max c, centrée dans la coque ; p retrait, d/e décalage de la page — Aujourd'hui) ;
 //       mesuré à 1100, 1280 et 1512. E-mails : son titre porte sa phrase d'aide (une donnée de mise en page à part), non posé.
 const ECRANS = {
-  journee: { k: 'nav.journee.court', b: ['scan', 'message', 'points'], o: { y: 35.5, c: 1180, p: 40, d: -16, e: 32 } },
-  ventes: { k: 'nav.ventes', b: ['loupe', 'compte', 'points'], o: { y: 28, c: 1180 } },
-  achats: { k: 'nav.achats', b: ['scan', 'compte', 'points'], o: { y: 23.5, c: 880 } },
-  annonces: { k: 'nav.annonces', b: ['filtre', 'compte', 'points'], o: { y: 28, c: 1180 } },
-  compta: { k: 'nav.compta', b: ['compte', 'points'], o: { y: 27.5, c: 880 } },
+  journee: { k: 'nav.journee.court', b: ['scan', 'message', 'grille'], o: { y: 35.5, c: 1180, p: 40, d: -16, e: 32 } },
+  ventes: { k: 'nav.ventes', b: ['loupe', 'plus', 'grille'], o: { y: 28, c: 1180 } },
+  achats: { k: 'nav.achats', b: ['scan', 'plus', 'grille'], o: { y: 23.5, c: 880 } },
+  annonces: { k: 'nav.annonces', b: ['filtre', 'plus', 'grille'], o: { y: 28, c: 1180 } },
+  compta: { k: 'nav.compta', b: ['plus', 'grille'], o: { y: 27.5, c: 880 } },
   messages: { k: 'nav.messages', d: 70, b: ['loupe', 'points'], o: { y: 28, c: 1180 } },
   favoris: { k: 'menu.favorisCourt', d: 70, b: ['points'], o: { y: 28, c: 1180 } },
   emails: { k: 'nav.emails', d: 70, b: ['points'], o: null },
-  garage: { k: 'nav.garage', d: 68, b: ['loupe', 'compte'], o: { y: 28, c: 880 } },
+  garage: { k: 'nav.garage', d: 68, b: ['loupe', 'plus'], o: { y: 28, c: 880 } },
 };
 // La barre d'onglets d'aujourd'hui (src/ongletsChoix.js ONGLETS_DEFAUT) : clé du libellé, icône (App.jsx ICON_PATHS).
 const BARRE = [
@@ -62,6 +62,7 @@ const TRACES = {
   scan: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M12 9v6M16 9v6"/>',
   message: '<path d="M4 5h16v11H9l-5 4z"/>',
   filtre: '<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',
+  grille: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   soleilLevant: '<path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/>',
   box: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/>',
   bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
@@ -113,7 +114,7 @@ function corps() {
   titre.textContent = D[E.k] || TEXTES.fr[E.k];
   if (mm('(max-width: 759px)')) {
     var html = '';
-    var rond = function (pos, nom) { return '<span class="bs-rond" style="' + pos + '">' + (nom === 'compte' ? '<i class="bs-photo"></i>' : svg(nom, nom === 'retour' ? 15 : 18, 1.5)) + '</span>'; };
+    var rond = function (pos, nom) { return '<span class="bs-rond" style="' + pos + '">' + (nom === 'plus' ? svg('points', 34, 1.5) : svg(nom, nom === 'retour' ? 15 : 18, 1.5)) + '</span>'; };
     if (E.d) html += rond('left:19px', 'retour');
     for (var j = 0; j < E.b.length; j++) html += rond('right:' + (19 + 48 * (E.b.length - 1 - j)) + 'px', E.b[j]);
     tete.innerHTML = html;
