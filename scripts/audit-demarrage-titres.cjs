@@ -22,7 +22,8 @@
 //   E7 · un écran inconnu (?tab=settings : pas de forme) ⇒ rien ; ?tab=messages ⇒ le titre sous la barre (forme « d ») ;
 //   E8 · index.html charge le script dans <head> (après le thème) ; il pose la forme dès que l'analyseur l'a écrite (observateur,
 //        avant toute peinture : une page peinte à moitié n'a jamais la forme sans son titre) ; il ne lit jamais la session ;
-//   E9 · les noms des onglets d'état (Ventes, Achats, Annonces) sont écrits dans la langue de l'app, au téléphone seulement.
+//   E9 · les noms des onglets d'état (Ventes, Achats, Annonces) sont écrits dans la langue de l'app, au téléphone seulement ;
+//   E10 · SA barre notée sur l'appareil (src/barreDessin.js) est redessinée dès la première image ; tracés en liste blanche.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -56,7 +57,7 @@ const BARRE = [
   { id: 'achats', k: 'nav.achats', i: 'cart' },
   { id: 'compta', k: 'nav.compta', i: 'euro' },
 ];
-// Les tracés : ceux de la tête v3 (src/natif/v3.jsx TRACES_V3, trait 1,7) et de la barre (App.jsx ICON_PATHS, trait 1,5).
+// Les traceIcones : ceux de la tête v3 (src/natif/v3.jsx TRACES_V3, trait 1,7) et de la barre (App.jsx ICON_PATHS, trait 1,5).
 const TRACES = {
   retour: '<path d="M15 5l-7 7 7 7"/>',
   loupe: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
@@ -145,6 +146,52 @@ function corps() {
       for (var b = 0; ls && sure && b < ls.length; b++) { var k = ls.key(b); if (k && k.indexOf('vrm_barre_ebay:') === 0 && ls.getItem(k) === '1') sure = false; }
     } catch (e) { sure = false; }
     var cases = sq.querySelectorAll('.bs-onglets > span');
+    // SA barre telle que l'app l'a dessinée la dernière fois sur cet appareil (src/barreDessin.js, `vrm_barre_dessin`) : la même
+    // langue, de 2 à 6 onglets, chaque libellé un texte ; le traceIcone de chaque icône relu par une liste blanche (balises et
+    // attributs de dessin, valeurs sans guillemet ni parenthèse ni deux-points), jamais injecté tel quel — sinon l'icône reste grise.
+    var vue = null;
+    try { var dv = JSON.parse(lire('vrm_barre_dessin') || 'null'); if (dv && dv.v === 1 && dv.L === L && Array.isArray(dv.cases) && dv.cases.length >= 2 && dv.cases.length <= 6) { vue = dv.cases; for (var q0 = 0; q0 < vue.length; q0++) { var c0 = vue[q0]; if (!c0 || typeof c0.l !== 'string' || !c0.l || c0.l.length > 40) { vue = null; break; } } } } catch (e) { vue = null; }
+    var sur = function (v) { return typeof v === 'string' && v.length <= 2000 && /^[-#0-9a-zA-Z .,%]*$/.test(v); };
+    var traceIcone = function (c) {
+      var ATT = { viewBox: 1, fill: 1, stroke: 1, 'stroke-width': 1, 'stroke-linecap': 1, 'stroke-linejoin': 1, 'fill-rule': 1, 'clip-rule': 1 };
+      var BAL = { path: 1, circle: 1, rect: 1, line: 1, polyline: 1, polygon: 1, ellipse: 1, g: 1 };
+      var ATB = { d: 1, cx: 1, cy: 1, r: 1, rx: 1, ry: 1, x: 1, y: 1, x1: 1, y1: 1, x2: 1, y2: 1, width: 1, height: 1, points: 1, fill: 1, stroke: 1, 'stroke-width': 1, 'stroke-linecap': 1, 'stroke-linejoin': 1, 'fill-rule': 1, 'clip-rule': 1, opacity: 1, 'fill-opacity': 1 };
+      var src = typeof c.s === 'string' && c.s.length <= 6000 ? c.s : null; if (src == null) return null;
+      var tete = '<svg width="23" height="23" aria-hidden="true"';
+      var a = c.a && typeof c.a === 'object' ? c.a : {};
+      for (var ka in a) { if (Object.prototype.hasOwnProperty.call(a, ka)) { if (ATT[ka] !== 1 || !sur(a[ka])) return null; tete += ' ' + ka + '="' + a[ka] + '"'; } }
+      var re = /<(\/?)([a-z]+)((?:\s+[a-zA-Z-]+="[^"]*")*)\s*(\/?)>/g, m, fin = 0, out = '';
+      while ((m = re.exec(src))) {
+        if (/\S/.test(src.slice(fin, m.index))) return null;
+        fin = re.lastIndex;
+        if (BAL[m[2]] !== 1) return null;
+        if (m[1]) { out += '</' + m[2] + '>'; continue; }
+        var ar = /\s+([a-zA-Z-]+)="([^"]*)"/g, n2, attrs = '';
+        while ((n2 = ar.exec(m[3]))) { if (ATB[n2[1]] !== 1 || !sur(n2[2])) return null; attrs += ' ' + n2[1] + '="' + n2[2] + '"'; }
+        out += '<' + m[2] + attrs + (m[4] ? '/>' : '>');
+      }
+      if (/\S/.test(src.slice(fin))) return null;
+      return tete + '>' + out + '</svg>';
+    };
+    if (vue) {
+      var barre = sq.querySelector('.bs-onglets');
+      if (barre && cases.length !== vue.length) {
+        for (var r0 = cases.length - 1; r0 >= vue.length; r0--) barre.removeChild(cases[r0]);
+        for (var r1 = cases.length; r1 < vue.length; r1++) barre.appendChild(document.createElement('span'));
+        barre.style.gridTemplateColumns = 'repeat(' + vue.length + ',1fr)';
+        cases = sq.querySelectorAll('.bs-onglets > span');
+      }
+      if (cases.length === vue.length) {
+        for (var v1 = 0; v1 < vue.length; v1++) {
+          var dessin = traceIcone(vue[v1]);
+          cases[v1].innerHTML = (dessin || '<i></i>') + '<em></em>';
+          cases[v1].lastChild.textContent = vue[v1].l;
+          if (vue[v1].t && vue[v1].t === tab) cases[v1].setAttribute('data-bs-actif', '');
+        }
+        h.setAttribute('data-vrm-boot-barre', 'vue');
+        sure = false;
+      }
+    }
     if (sure && cases.length === BARRE.length) {
       for (var m = 0; m < BARRE.length; m++) {
         cases[m].innerHTML = svg(BARRE[m].i, 23, 1.5) + '<em></em>';
@@ -213,9 +260,11 @@ ${src}
 function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, nav = ['fr-FR'], tard = false } = {}) {
   const attrs = forme ? { 'data-vrm-boot-forme': forme } : {};
   const fait = (tag) => ({ tag, style: {}, attrs: {}, enfants: [], className: '', _html: '', textContent: '', setAttribute(k, v) { this.attrs[k] = String(v); }, appendChild(e) { this.enfants.push(e); return e; }, get lastChild() { return this._dernier; }, set innerHTML(v) { this._html = v; this._dernier = { textContent: '' }; }, get innerHTML() { return this._html; } });
-  const cases = [0, 1, 2, 3, 4].map(() => fait('span'));
+  let cases = [0, 1, 2, 3, 4].map(() => fait('span'));
+  const barre = { style: {}, removeChild: (e) => { cases = cases.filter((c) => c !== e); }, appendChild: (e) => { cases.push(e); return e; } };
   const textes = ['vq.cours', 'vq.terminees', 'a3.retoursCourt', 'v4a.brouillons'].map((k) => { const e = fait('em'); e.cle = k; e.getAttribute = () => k; return e; });
   const sq = fait('div'); sq.querySelectorAll = (s) => (s === '.bs-onglets > span' ? cases : s === '[data-bs-texte]' ? textes : []);
+  sq.querySelector = (s) => (s === '.bs-onglets' ? barre : null);
   const store = { ...ls };
   const stockage = { getItem: (k) => (k in store ? store[k] : null), key: (i) => Object.keys(store)[i] || null, get length() { return Object.keys(store).length; } };
   const doc = {
@@ -235,7 +284,7 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   const titre = tete ? tete.enfants.find((e) => e.className === 'bs-t') : null;
   const etats = textes.map((e) => e.textContent);
   const pourApp = win.__vrmTextesEtats || null;
-  return { attendAvant, avantForme, pourApp, etats, attrs, tete, titre: titre ? titre.textContent : null, top: titre ? titre.style.top : null, left: titre ? titre.style.left : null, ronds: tete ? (tete._html.match(/class="bs-rond"/g) || []).length : 0, cases: cases.map((c) => ({ txt: c._dernier ? c._dernier.textContent : '', actif: 'data-bs-actif' in c.attrs })) };
+  return { attendAvant, avantForme, pourApp, etats, attrs, tete, titre: titre ? titre.textContent : null, top: titre ? titre.style.top : null, left: titre ? titre.style.left : null, ronds: tete ? (tete._html.match(/class="bs-rond"/g) || []).length : 0, cases: cases.map((c) => ({ txt: c._dernier ? c._dernier.textContent : '', html: c._html, actif: 'data-bs-actif' in c.attrs })), colonnes: barre.style.gridTemplateColumns || '' };
 }
 
 (async () => {
@@ -275,6 +324,24 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   const attenduEt = (L) => ['vq.cours', 'vq.terminees', 'a3.retoursCourt', 'v4a.brouillons'].map((k) => D[L][k]).join('|');
   dit('data-vrm-boot-etats' in v.attrs && !('data-vrm-boot-etats' in ordi.attrs) && v.etats.join('|') === attenduEt('fr') && de.etats.join('|') === attenduEt('de') && !ordi.etats.some(Boolean) && de.pourApp && de.pourApp['vq.cours'] === D.de['vq.cours'] && Object.keys(de.pourApp).length === 11,
     'E9 les noms des onglets d’état sont écrits dans la langue de l’app (téléphone) ; leurs nombres restent gris', { fr: v.etats, de: de.etats });
+  // E10 · SA barre dessinée la dernière fois (src/barreDessin.js `vrm_barre_dessin`) : redessinée dès la première image ; une icône
+  //       hors liste blanche reste grise (son libellé écrit) ; une autre langue ou rien de noté ⇒ la règle d'avant.
+  const icone = (d) => ({ a: { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5' }, s: '<path d="' + d + '"></path><circle cx="8" cy="21" r="1"></circle>' });
+  const julien = { v: 1, L: 'fr', cases: [
+    { l: 'Aujourd’hui', t: 'journee', ...icone('M12 2v8') }, { l: 'Annonces', t: 'annonces', ...icone('M3 6h18') }, { l: 'Ventes', t: 'ventes', ...icone('M6 2 3 6v14') },
+    { l: 'Vinted', t: 'espace_vinted', a: { viewBox: '0 0 24 24' }, s: '<path d="M1 1" onload="alert(1)"></path>' }, { l: 'Plus', t: '', a: { viewBox: '0 0 24 24' }, s: '<script>alert(1)</script>' }] };
+  const barreJ = JSON.stringify({ v: 1, barre: ['journee', 'paires', 'ventes', 'vinted'] });
+  const vu = executer(code, { ls: { ...session, vrm_onglets_barre: barreJ, vrm_barre_dessin: JSON.stringify(julien) }, search: '?tab=ventes', tard: true });
+  const sansCopie = executer(code, { ls: { ...session, vrm_onglets_barre: barreJ }, search: '?tab=ventes' });
+  const autreL = executer(code, { ls: { ...session, vrm_onglets_barre: barreJ, vrm_langue: '"de"', vrm_barre_dessin: JSON.stringify(julien) }, search: '?tab=ventes' });
+  const quatre = executer(code, { ls: { ...session, vrm_barre_dessin: JSON.stringify({ ...julien, cases: julien.cases.slice(0, 4) }) }, search: '?tab=annonces' });
+  const toutHtml = vu.cases.map((c) => c.html).join('');
+  dit(vu.attrs['data-vrm-boot-barre'] === 'vue' && vu.cases.map((c) => c.txt).join('|') === julien.cases.map((c) => c.l).join('|') && vu.cases.findIndex((c) => c.actif) === 2 && vu.cases.filter((c) => c.actif).length === 1
+    && /<svg[^>]*viewBox="0 0 24 24"[^>]*><path d="M6 2 3 6v14"><\/path><circle cx="8" cy="21" r="1"><\/circle><\/svg>/.test(vu.cases[2].html)
+    && !/onload|script|alert/i.test(toutHtml) && vu.cases[3].html.startsWith('<i>') && vu.cases[4].html.startsWith('<i>')
+    && !('data-vrm-boot-barre' in sansCopie.attrs) && !('data-vrm-boot-barre' in autreL.attrs)
+    && quatre.cases.length === 4 && quatre.colonnes === 'repeat(4,1fr)' && quatre.cases.findIndex((c) => c.actif) === 1,
+    'E10 SA barre notée sur l’appareil ⇒ redessinée dès la première image (libellés, onglet allumé, tracés relus par liste blanche) ; sans copie ou autre langue ⇒ grise', { vu: vu.cases.map((c) => c.txt + (c.actif ? '*' : '')), html: toutHtml.slice(0, 300), sansCopie: sansCopie.attrs['data-vrm-boot-barre'], autreL: autreL.attrs['data-vrm-boot-barre'], quatre: { n: quatre.cases.length, col: quatre.colonnes } });
   const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
   const iTh = html.indexOf('src="/demarrage-theme.js"'), iT = html.indexOf('src="/demarrage-titres.js"'), iBody = html.indexOf('<body'), iSq = html.indexOf('data-boot-squelette');
   const tard = executer(code, { ls: session, search: '?tab=ventes', tard: true });
