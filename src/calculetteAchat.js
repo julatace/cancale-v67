@@ -21,6 +21,7 @@
 import { cascadeVente } from './coutVente.js';
 import { centimes } from './beneficePaire.js';
 import { fraisParPlateforme } from './fraisPlateformes.js';
+import { localeCourante } from './i18n/index.js';
 
 export const SITES_CALCULETTE = [
   { cle: 'vinted', nom: 'Vinted' },
@@ -43,7 +44,7 @@ export function fraisSite(site, { ebayCommandes = null, commandeEbayEngagee = nu
   if (!s || !lus || !(s.base > 0)) return { etat: 'pasLu', phrase: 'Frais eBay pas encore lus' };
   // Le taux en pour mille, sur les SEULES ventes aux frais lus (commission / dû au vendeur).
   const taux = Math.round((Math.round(s.commission * 100) / Math.round(s.base * 100)) * 1000);
-  return { etat: 'taux', taux, n: lus, phrase: `${(taux / 10).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} % d’après tes ${lus} vente${lus > 1 ? 's' : ''} eBay` };
+  return { etat: 'taux', taux, n: lus, phrase: `${(taux / 10).toLocaleString(localeCourante(), { maximumFractionDigits: 1 })} % d’après tes ${lus} vente${lus > 1 ? 's' : ''} eBay` };
 }
 
 const lisible = (t) => { const s = String(t == null ? '' : t).trim().replace(/\s*€$/, '').replace(/\s/g, ''); return s === '' ? '' : s; };
@@ -70,5 +71,5 @@ export function calculer({ achat, revente, site, emballage = '' }, contexte = {}
 export const eurosCalc = (c) => {
   if (c == null || !Number.isFinite(c)) return '—';
   const e = Math.abs(c) / 100;
-  return (c < 0 ? '−' : '') + (Number.isInteger(e) ? e.toLocaleString('fr-FR') : e.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + ' €';
+  return (c < 0 ? '−' : '') + (Number.isInteger(e) ? e.toLocaleString(localeCourante()) : e.toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + ' €';
 };

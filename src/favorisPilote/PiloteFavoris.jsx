@@ -10,7 +10,7 @@
 // éteints, UNE pastille de raison ; rien n'est déposé. Lectures : la file du serveur (GET) et l'aperçu (POST `apercu`,
 // lecture seule) — jamais `lancer`, `suivant` ni `terminer` (audit-favoris-sans-vente).
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Icon, askConfirm, sbAuth, load } from '../App.jsx';
 import { DuoCases, BoutonBlanc, Lab, VignetteV4, titreTaille } from '../natif/v4.jsx';   // (9 déc.) la maquette v4 21 au téléphone
 import { ListeGroupee, LigneListe } from '../natif/v3.jsx';
@@ -35,7 +35,7 @@ const ModelesFavoris = lazySur(() => import('./ModelesFavoris.jsx'));   // un mo
 const PAGE = 40;
 const IcPause = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>;
 const IcStop = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.2"/></svg>;
-const euros = (n) => (n == null ? '' : `${Number(n).toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`);
+const euros = (n) => (n == null ? '' : `${Number(n).toLocaleString(localeCourante(), { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`);
 
 async function lireFile(uid) {
   try {

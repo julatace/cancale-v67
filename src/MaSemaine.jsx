@@ -12,7 +12,7 @@ import React from 'react';
 import { montant } from './format.js';
 import { motsVendeur } from './profilVendeur.js';
 import { raisonCourte } from './design/carteChiffres.js';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import './styles-ma-semaine.css';
 
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -23,7 +23,7 @@ export const periodeCourte = (lundi, dimanche) => {
   return a.m === b.m ? `${a.d} – ${b.d} ${b.m}` : `${a.d} ${a.m} – ${b.d} ${b.m}`;
 };
 const cents = (v) => (v == null ? '' : String(Math.round(Number(v) * 100)));
-const nFr = (n) => Number(n).toLocaleString('fr-FR');
+const nFr = (n) => Number(n).toLocaleString(localeCourante());
 const eur = (v) => montant(v, { centimes: 'jamais' });
 
 const Fleche = ({ sens }) => (

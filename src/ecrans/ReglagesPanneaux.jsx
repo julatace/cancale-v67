@@ -19,13 +19,13 @@ import { AUTH, Bouton, CLES_ECRITURE_NUMEROS, Icon, NUM_OK, SUPABASE_URL, Segmen
 // ⟦← App.jsx #1⟧
 // ⟦→ ecrans/Comptabilite.jsx #1⟧
 import ChoixPlateformes from '../ChoixPlateformes.jsx';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 
 // ⟦← App.jsx #2⟧   // (16 nov., lot ecrans-restes) le stock importé, montré
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { ImportStockReglage } (était importé en statique)
 const ImportStockReglage = aLaDemande(() => import('../composants/ImportStock.jsx').then((m) => ({ default: m.ImportStockReglage })));
 // ⟦← App.jsx #3⟧
-const dateCorbeille = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+const dateCorbeille = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 // Paramètres → Corbeille : la plus récente en haut, la date, « Restaurer ».
 function CorbeilleSetting() {
   const [liste, setListe] = useStateCle(CLE_CORBEILLE, lireListeCorbeille);
@@ -96,8 +96,8 @@ const annulerRestauration = async (p) => {
   }
   return r;
 };
-const dateHeurePoint = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
-const euroPoint = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) ? `${n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €` : String(v); };
+const dateHeurePoint = (iso) => { try { return new Date(iso).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
+const euroPoint = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) ? `${n.toLocaleString(localeCourante(), { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €` : String(v); };
 // Ce qu'une ligne d'aperçu montre (maintenant → au moment choisi).
 const valeurAffichee = (cat, v) => {
   if (v === null || v === undefined || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)) return '—';

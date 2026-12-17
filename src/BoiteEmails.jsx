@@ -46,7 +46,7 @@ import { CompteEmailAVerifier } from './ActionsClaires.jsx';
 import { useSelectionSerie, CaseSerie, BarreSerie } from './composants/SelectionSerie.jsx';   // (11 nov., lot actions-serie)
 import { trierSerie, resumeSerie } from './selectionSerie.js';
 import { Bouton, BoutonIcone, Feuille, Groupe, Rangee, Vide, Attente, Plaque, Glyphe, useOrdinateur } from './natif/index.js';
-import { tr, nombre } from './i18n/index.js';
+import { tr, nombre, localeCourante } from './i18n/index.js';
 import { ChoixCompte, titreCompte } from './natif/ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes) LE choix de compte
 import { comptesDesAdresses, rangerComptes } from './choixCompte.js';
 import { trj } from './i18n/react.js';
@@ -55,8 +55,8 @@ import './emails-mail.css';
 
 const PAR_PAGE = 50;
 const formeListe = (j) => j && j.ok === true && Array.isArray(j.emails) && j.compteurs && typeof j.compteurs.sur === 'number';
-const heure = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''; };
-const quandLong = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : tr('mail.dateNonLue'); };
+const heure = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : ''; };
+const quandLong = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : tr('mail.dateNonLue'); };
 const reduitMvt = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 // Une liste qui a plus d'une minute : « Actualiser » devient utile.
 const VIEILLE = 60e3;

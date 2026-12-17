@@ -15,10 +15,10 @@ import './facture-tva.css';
 import { useLigneUrssaf, useProfilFiscal } from './App.jsx';
 import { useFicheFacturation, FicheFacturation } from './FacturePro.jsx';
 import { alerteSeuilTva, phrasesSeuilTva } from './seuilTvaFacture.js';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
-const eur = (n) => `${Math.round(Number(n) || 0).toLocaleString('fr-FR').replace(/ | /g, ' ')} €`;
+const eur = (n) => `${Math.round(Number(n) || 0).toLocaleString(localeCourante()).replace(/ | /g, ' ')} €`;
 const pct = (p) => `${String(Math.floor(p))} %`;
 
 export default function SeuilTvaFactures({ deps }) {

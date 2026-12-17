@@ -211,7 +211,7 @@ import { ligneEmailsCompte } from "../emailsCompteLie.js";
 // deux copies finiraient par diverger, et c'est le genre de texte qu'on colle
 // dans une base de production sans le relire.
 // (11 nov., lot traduction) Les textes de Paramètres passent par `tr()` (src/i18n/index.js).
-import { tr, monnaie, LANGUES, NOMS_LANGUES, langueCourante, choisirLangue, date as dateI18n } from '../i18n/index.js';
+import { tr, monnaie, LANGUES, NOMS_LANGUES, langueCourante, choisirLangue, date as dateI18n, localeCourante } from '../i18n/index.js';
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., audit a11y O1) les fenêtres faites main
 import { useLangue, trj } from '../i18n/react.js';
 import { ReglagesAidesAccueil } from '../accueilReste/AccueilReste.jsx';   // (14 nov., idées 136 139 140 147)
@@ -1181,7 +1181,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     const uid = String(acc.vinted_user_id);
     const ev = etatExt && etatExt[uid];
     const evLu = ev && (ev.etat === 'banni' || ev.etat === 'actif') ? ev : null;
-    const evQuand = evLu && evLu.at ? (() => { try { return new Date(evLu.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); } catch (_) { return ''; } })() : '';
+    const evQuand = evLu && evLu.at ? (() => { try { return new Date(evLu.at).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' }); } catch (_) { return ''; } })() : '';
     // ⚠️⚠️ UN CHOIX N'EST PAS UNE PANNE. Vu en capture le 9 septembre :
     // l'en-tête annonçait « 2 en panne » en ROUGE, et l'un des deux était
     // `liliand653` — le compte que Julien a lui-même EXCLU de l'application
@@ -3367,7 +3367,7 @@ const RETOUR_ABONNEMENT = (() => { try { return new URLSearchParams(RECHERCHE_OU
 // la page de gestion Stripe, lien direct). Capté au chargement pour la même raison.
 const RETOUR_VUE = (() => { try { return new URLSearchParams(RECHERCHE_OUVERTURE).get('vue') || ''; } catch (_) { return ''; } })();
 // ⟦← App.jsx #39⟧
-const dateLisible = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) { return ''; } };
+const dateLisible = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) { return ''; } };
 
 // MES FACTURES ET MA CARTE — trois états : `undefined` en cours · `null` pas su
 // · `{ factures, carte }` lu. ⚠️ « Pas su » ne s'affiche JAMAIS comme « aucune
@@ -3392,8 +3392,8 @@ async function choisirResiliation(reprendre) {
 }
 const montantLisible = (n, devise) => {
   if (!Number.isFinite(Number(n))) return '—';
-  try { return Number(n).toLocaleString('fr-FR', { style: 'currency', currency: String(devise || 'eur').toUpperCase() }); }
-  catch (_) { return `${Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`; }
+  try { return Number(n).toLocaleString(localeCourante(), { style: 'currency', currency: String(devise || 'eur').toUpperCase() }); }
+  catch (_) { return `${Number(n).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`; }
 };
 const STATUT_FACTURE = { paid: 'Payée', open: 'À payer', void: 'Annulée', uncollectible: 'Impayée' };
 // Seuls les liens de Stripe s'ouvrent depuis la liste (le serveur filtre déjà ;
@@ -3615,7 +3615,7 @@ function DoubleVerification({ onEtat } = {}) {
             <div key={x.id} data-mfa-appareil={String(x.id)} style={{display:'flex',alignItems:'center',gap:10,justifyContent:'space-between',flexWrap:'wrap',padding:'8px 12px',borderTop: i ? `1px solid ${C.border}` : 'none'}}>
               <div style={{minWidth:0}}>
                 <div style={{fontSize:13,fontWeight:600,color:C.text,overflowWrap:'anywhere'}}>{nomAppareil(x)}</div>
-                {x.created_at && <div style={{fontSize:12,color:C.muted}}>ajouté le {new Date(x.created_at).toLocaleDateString('fr-FR')}</div>}
+                {x.created_at && <div style={{fontSize:12,color:C.muted}}>ajouté le {new Date(x.created_at).toLocaleDateString(localeCourante())}</div>}
               </div>
               {seul
                 ? <Bouton variante="secondaire" data-mfa-desactiver="" onClick={() => ouvrirRetrait(x)}>Désactiver…</Bouton>
@@ -3869,7 +3869,7 @@ function JournalVrm() {
               <div key={i} className="vrm-sec-ligne" data-journal-ligne={e.type} data-journal-resultat={e.resultat}>
                 <div className="vrm-sec-corps">
                   <span className="vrm-sec-titre">{titreJ(e, L)}{L.article ? <> · {L.article}</> : null}{L.montant ? <> · {L.montant}</> : null}</span>
-                  <span className="vrm-sec-sous">{e.at ? new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}{L.compte ? ` · ${L.compte}` : ''}{e.via === 'telephone' ? ' · depuis ton téléphone' : ''}</span>
+                  <span className="vrm-sec-sous">{e.at ? new Date(e.at).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : ''}{L.compte ? ` · ${L.compte}` : ''}{e.via === 'telephone' ? ' · depuis ton téléphone' : ''}</span>
                   {/* (8 nov., confiance) La PREUVE de la ligne : ce qui, dans sa base, note ce geste. */}
                   <span className="vrm-sec-sous vrm-sec-preuve" data-journal-preuve={L.preuve ? 'oui' : 'pas-su'}>{L.preuve || 'D’où vient cette ligne : pas su'}</span>
                 </div>
@@ -3915,7 +3915,7 @@ async function annulerSuppressionCompte() {
     return { ok: false, message: "Pas de réponse claire : rouvre cette page pour voir si la suppression est toujours prévue." };
   } catch (_) { return { ok: false, message: "Pas de réponse (connexion coupée) : la suppression n'est pas annulée. Réessaie quand tu as du réseau." }; }
 }
-const dateLongue = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
+const dateLongue = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
 const joursAvantEffacement = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? Math.max(0, Math.ceil((t - Date.now()) / 864e5)) : null; };
 // Le bandeau de la coque relit l'état quand il change ici.
 const signalerSuppression = () => { try { window.dispatchEvent(new Event('vrm:suppression-prevue')); } catch (_) {} };
@@ -4830,7 +4830,7 @@ function ObjectifMoisSetting() {
   const eur = type !== 'ventes';
   const [saisie, setSaisie] = React.useState(() => (obj ? String(obj.valeur).replace('.', ',') : ''));
   const lu = lireSaisieObjectif(type, saisie);
-  const actuel = obj ? (type === 'ventes' ? `${obj.valeur} ventes par mois` : `${obj.valeur.toLocaleString('fr-FR')} € ${type === 'benefice' ? 'de bénéfice' : 'de vendu'} par mois`) : 'Aucun objectif';
+  const actuel = obj ? (type === 'ventes' ? `${obj.valeur} ventes par mois` : `${obj.valeur.toLocaleString(localeCourante())} € ${type === 'benefice' ? 'de bénéfice' : 'de vendu'} par mois`) : 'Aucun objectif';
   const enregistrer = () => { if (lu == null) return; const n = objectifAEnregistrer(brut, { type, valeur: lu }); if (n) { poser(n); toast(tr('td.objectifMoisEnregistre')); } };
   return (
     <div data-reglage-objectif-mois={obj ? obj.type : ''}>
@@ -6395,7 +6395,7 @@ function EmailsSetting({onComptes}) {
     : !boite.at ? "La boîte d'envoi de VRM n'a pas encore tourné : le lien partira ensuite."
     : boiteAge > 30 * 60000 ? `La boîte d'envoi de VRM n'a pas tourné depuis ${dureeLisible(boiteAge)} : le lien partira dès qu'elle reprend.`
     : `Il part de la boîte VRM (${ADRESSE_COLLECTRICE}) dans les prochaines minutes — regarde aussi les indésirables.`;
-  const quandLisible = (d) => { const t = Date.parse(d || ''); return Number.isFinite(t) ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
+  const quandLisible = (d) => { const t = Date.parse(d || ''); return Number.isFinite(t) ? new Date(t).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
   // Les suggestions : SES adresses déjà vues, pas encore déclarées.
   const declarees = new Set(liste.map(normAdresse));
   const sugg = Array.isArray(vues) ? vues.filter((v) => !declarees.has(v.adresse)) : [];
@@ -6511,7 +6511,7 @@ function EmailsSetting({onComptes}) {
               <span style={{flex:'1 1 140px',minWidth:0}}>
                 <span style={{display:'block',fontSize:13,color:C.text,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{v.adresse}</span>
                 <span style={{display:'block',fontSize:11,color:C.muted,marginTop:1}}>
-                  {v.n} email{v.n>1?'s':''}{v.dernier ? ` · dernier le ${new Date(v.dernier).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}` : ''}
+                  {v.n} email{v.n>1?'s':''}{v.dernier ? ` · dernier le ${new Date(v.dernier).toLocaleDateString(localeCourante(),{day:'numeric',month:'short'})}` : ''}
                 </span>
               </span>
               <Bouton variante="secondaire" taille="petit" onClick={()=>ajouterAdresses([v.adresse])} aria-label={`Ajouter ${v.adresse}`}
@@ -6700,7 +6700,7 @@ function ConnexionsSetting({comptes=[],onComptes,onPlateforme}) {
   const extension=etatExtensionAffichage({presente:ext.on,version:ext.v,retard:extEnRetard(ext.v)});
   const emails=etatDerniereLecture(mail),capture=etatDerniereLecture(capt);
   const lecture=[mail,capt,derniereExt,plantages].some(v=>v===undefined);
-  const dateLisible=d=>{const t=Date.parse(d||'');return Number.isFinite(t)&&t<=Date.now()+300000?new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'date non vérifiée';};
+  const dateLisible=d=>{const t=Date.parse(d||'');return Number.isFinite(t)&&t<=Date.now()+300000?new Date(t).toLocaleString(localeCourante(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'date non vérifiée';};
   return <div data-connexions-panneau="" style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:14}}>
     <div className="vrm-titre-panneau" style={{fontSize:15,fontWeight:600,color:C.text}}>État des connexions</div>
     <div className="vrm-connexions-entete"><p style={{color:C.muted}}>Une donnée ancienne ne veut pas dire « déconnecté ».</p><Bouton variante="secondaire" icone="sync" onClick={actualiser} disabled={lecture}>{lecture?'Vérification…':'Actualiser les états'}</Bouton></div>

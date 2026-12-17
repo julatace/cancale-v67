@@ -12,7 +12,7 @@ import { useEtapeReprise } from '../reprise/useReprise.js';   // (14 déc., repr
 import { ProgrammerRepub, noterPasPartie, ctxLigne } from '../RepubProgramme.jsx';
 import { LigneHistoriqueRepub } from '../HistoriqueRepub.jsx';
 import { pairesAuDepart, modifierProgrammes, marquerFinie } from '../repubProgramme.js';
-import { tr, heure as heureLoc, date as dateLoc } from '../i18n/index.js';
+import { tr, heure as heureLoc, date as dateLoc, localeCourante } from '../i18n/index.js';
 import { createPortal } from 'react-dom';
 import { montant } from '../format.js';
 import { PhotoVide } from '../composants/PhotoVide.jsx';
@@ -215,7 +215,7 @@ function AtelierBrouillon({ it, e, k, draft, onSave, onClose }) {
           <p style={{fontSize:12,color:C.muted}}>Photos et champs du catalogue : <a href={'https://www.vinted.fr/items/'+it.id+'/edit'} target="_blank" rel="noreferrer">compléter l’annonce sur Vinted ↗</a>.</p>
           {erreurSauvegarde&&<p role="alert">{erreurSauvegarde}</p>}
           {manques.length > 0 && <div data-atelier-manque style={{ fontSize: 12, color: C.warn, lineHeight: 1.45 }}>À compléter avant de publier : {manques.join(', ')}.</div>}
-          {draft && <div style={{ fontSize: 12, color: C.muted }}>Dernier brouillon{draft.updatedAt ? ` le ${new Date(draft.updatedAt).toLocaleDateString('fr-FR')}` : ''}{draft.versions && draft.versions.length ? ` · ${draft.versions.length} version${draft.versions.length > 1 ? 's' : ''} gardée${draft.versions.length > 1 ? 's' : ''}` : ''}.</div>}
+          {draft && <div style={{ fontSize: 12, color: C.muted }}>Dernier brouillon{draft.updatedAt ? ` le ${new Date(draft.updatedAt).toLocaleDateString(localeCourante())}` : ''}{draft.versions && draft.versions.length ? ` · ${draft.versions.length} version${draft.versions.length > 1 ? 's' : ''} gardée${draft.versions.length > 1 ? 's' : ''}` : ''}.</div>}
           <button type="button" data-atelier-enregistrer onClick={enregistrer} disabled={done}
             style={{ border: `1px solid ${C.accent}`, background: done ? C.accent : `${C.accent}12`, color: done ? '#fff' : C.accent, borderRadius: 12, padding: '12px', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
             {done ? '✓ Brouillon enregistré' : '💾 Enregistrer le brouillon'}</button>
@@ -2412,7 +2412,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
     // (11 nov.) Un départ programmé le dit en tête du journal, et nomme les paires qui ne sont plus en ligne.
     if (programme && programmeMode === 'depart' && suiviRef.current) {
       // Le journal reste en français (trace copiable, règle du lot suivi-travail).
-      const hh = new Date(programme.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      const hh = new Date(programme.at).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' });
       suiviRef.current.noter(`Départ programmé de ${hh} : les réglages de ta programmation`);
       const nAbs = absentesProg.current.length;
       if (nAbs) suiviRef.current.noter(`${nAbs} annonce${nAbs > 1 ? 's' : ''} programmée${nAbs > 1 ? 's' : ''} plus en ligne : pas envoyée${nAbs > 1 ? 's' : ''}`, null, 'pause');
@@ -2524,7 +2524,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
         if (p0.pause && p0.pause.jusqua > Date.now()) t.pause({ jusqua: p0.pause.jusqua, raison: `Pause au hasard ${PAUSE_NOM[p0.pause.quoi] || ''}`.trim() });
       } else if (s0.etat === 'planifiee') {
         t.debut(a.id);
-        t.etape(a.id, 'attente', s0.jusqua ? `mise en ligne programmée vers ${new Date(s0.jusqua).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'mise en ligne programmée');
+        t.etape(a.id, 'attente', s0.jusqua ? `mise en ligne programmée vers ${new Date(s0.jusqua).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' })}` : 'mise en ligne programmée');
       } else {
         if (s0.etat === 'fait') t.etape(a.id, 'accepte');
         t.fin(a.id, issueSuivi(s0));
@@ -2989,7 +2989,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
               </div>}
               {aFaire.map((a, i) => { const s = st[a.id] || {};
                 const pb = s.etat === 'echec' || s.etat === 'double' || s.etat === 'incertain' || s.etat === 'a-refaire';
-                const statut = s.etat === 'fait' ? (s.refait ? 'brouillon refait' : A.fait) : s.etat === 'encours' ? 'en cours…' : s.etat === 'planifiee' ? `brouillon prêt · en ligne vers ${s.jusqua ? new Date(s.jusqua).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '…'}` : s.etat === 'echec' ? 'pas faite' : s.etat === 'a-refaire' ? 'brouillon à refaire' : s.etat ? '⚠ à vérifier' : (mode === 'idle' ? '' : 'en attente');
+                const statut = s.etat === 'fait' ? (s.refait ? 'brouillon refait' : A.fait) : s.etat === 'encours' ? 'en cours…' : s.etat === 'planifiee' ? `brouillon prêt · en ligne vers ${s.jusqua ? new Date(s.jusqua).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : '…'}` : s.etat === 'echec' ? 'pas faite' : s.etat === 'a-refaire' ? 'brouillon à refaire' : s.etat ? '⚠ à vérifier' : (mode === 'idle' ? '' : 'en attente');
                 // (30 oct.) La pause de Vinted est dite UNE fois, dans le bloc du haut :
                 // la ligne dit seulement que la paire n'est pas partie à cause d'elle.
                 const raison = s.code === 'frein-refus' ? 'pas partie : pause après un refus de Vinted (voir en haut)' : s.code === 'vinted-pause' || s.code === 'plafond' ? 'pas partie : arrêt demandé par Vinted (voir en haut)' : s.raison && (pb || s.refait) ? s.raison : '';

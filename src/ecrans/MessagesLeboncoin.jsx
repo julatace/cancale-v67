@@ -18,7 +18,7 @@ import { etatEnvoiExtension, dejaDansFil, filPasLu } from '../envoiFil.js';   //
 import { EnvoiDansFil, FilPasLu, FilIllisible } from '../composants/EnvoiDansFil.jsx';
 import { REQ_BOITE_LBC, filsAvecBoiteLbc } from '../leboncoin/boiteLbc.js';
 import { Bouton, BulleConv, C, CadreFil, ComposeConv, EXT_CAPACITES, FicheConvVolet, Icon, LigneConv, PhotoVinted, PiedSansEnvoi, RapidesConv, SUPABASE_URL, TeteFil, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, comptesLbcProuves, comptesLbcSession, extSait, ilYaBr, lbcListingsSession, lireBaseRelue, load, cleNum, reponsesRapidesPartagees, useCompteLbcOuvert, useVueSession, vmrCmd } from '../App.jsx';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
 import { interessesParAnnonce } from '../interessesLbc.js';   // (20 nov., 5.410) les personnes qui ont écrit, par annonce
 // (4 déc., lot parite-app) Les réponses rapides de Vinted (src/ReponsesRapidesApp.jsx, la même règle, `site` passé) et
@@ -135,7 +135,7 @@ function FilLeboncoin({ conv, nom, compte = '', envoi, annonce = false, apercuBo
   const offreSansMontant = !offreAtt && !offreFin && fil && Array.isArray(fil.offres) && fil.offres.length > 0 && (() => { const d = fil.offres[fil.offres.length - 1]; return d && d.deMoi === false && !Number.isInteger(d.c); })();
   const plancherLbc = offreAtt && annonceFil ? plancherOffreLbc({ annonce: annonceFil, liens: load('vrm_lbc_liens', {}), fiches: load('vinted_annonce_numeros', {}), achats: load('vinted_buyprice_by_num', {}), cleNum, plancherBaisse }) : null;
   const miniLbc = plancherLbc && plancherLbc.de === 'mini' ? plancherLbc.c / 100 : null;
-  const fmtE = (n) => Number(n).toLocaleString(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 });
+  const fmtE = (n) => Number(n).toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 });
   const carteOffre = offreAtt ? (
     <div className="vrm-chat-offre-traiter vrm-mp-offre-fil" data-cible="offre" data-offre="attente" data-offre-lbc={offreAtt.id} data-offre-mini={miniLbc != null ? String(miniLbc) : undefined}>
       <CarteOffre offre={offreAtt.c / 100} affiche={prixAnnonce} mini={miniLbc} fmt={fmtE} quand={Date.parse(offreAtt.at || '') || null}
@@ -413,7 +413,7 @@ function FavorisLeboncoin() {
                     Number.isFinite(st.messages) ? `${st.messages} message${st.messages > 1 ? 's' : ''}` : '',
                     // (29 oct., revue) Sans date de fin du relevé (`au`), l'heure où
                     // l'extension l'a pris (`at`) ; sans l'une ni l'autre, rien.
-                    st.au ? `relevé le ${new Date(st.au + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : isFinite(Date.parse(st.at || '')) ? `relevé il y a ${ilYaBr(Date.parse(st.at))}` : '',
+                    st.au ? `relevé le ${new Date(st.au + 'T12:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' })}` : isFinite(Date.parse(st.at || '')) ? `relevé il y a ${ilYaBr(Date.parse(st.at))}` : '',
                   ].filter(Boolean).join(' · ') : tr('messages.encoreReleve')}
                 </div>
                 {it ? <div data-interesses-lbc-annonce={String(it.n)} data-interesses-lbc-attendent={String(it.attendent)} style={{ fontSize: 12, color: it.attendent ? C.text : C.muted, fontWeight: it.attendent ? 600 : 400 }}>

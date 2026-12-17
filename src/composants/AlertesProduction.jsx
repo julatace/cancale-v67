@@ -8,7 +8,7 @@
 // l'écriture n'est pas confirmée revient à son état lu.
 import React from 'react';
 import { GroupeIos, RangeeIos } from './Ios.jsx';
-import { tr, date as dateI18n } from '../i18n/index.js';
+import { tr, date as dateI18n, localeCourante } from '../i18n/index.js';
 
 export const TYPES_ALERTES = [
   ['plantage', 'Un écran plante', 'Chez un vendeur, erreur ou écran tombé.'],
@@ -24,7 +24,7 @@ const quand = (iso) => {
   if (!t) return '';
   const d = new Date(t);
   const auj = new Date().toDateString() === d.toDateString();
-  try { return auj ? `à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`; } catch (_) { return ''; }
+  try { return auj ? `à ${d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' })}` : `le ${d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' })}`; } catch (_) { return ''; }
 };
 
 const ESPACE = { display: 'grid', gap: 20, marginTop: 20 };

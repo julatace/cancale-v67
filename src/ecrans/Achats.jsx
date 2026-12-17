@@ -12,7 +12,7 @@ import { sansTailleLue } from '../faitsAchat.js';
 import { texteDejaRelieTr } from '../relierAutreAchat.js';
 import { metaDistincte } from '../achatDistinct.js';   // (23 nov., revue UX #10) n° court + date et heure : deux achats ne se ressemblent jamais   // (17 nov., lot relier-tout-achat)
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { createPortal } from 'react-dom';
 import { pairesDuModele } from '../dejaEnStock.js';
 import { cleFacture, verifierFichier } from '../factureAchat.js';
@@ -69,7 +69,7 @@ const champsRecuAchat = (a) => {
   const article = String((a && a.article) || '').trim() || (String((a && a.subject) || '').match(/commande\s*[«"“]\s*([^»"”]+?)\s*[»"”]/i) || [])[1] || 'Article';
   const vendeur = val(/^vendeur\s*:?\s*(.+)$/i);
   const mode = modePaiementRecu(a && a.texte, v.paye);
-  const recuLe = a && a.receivedAt && Number.isFinite(Date.parse(a.receivedAt)) ? new Date(a.receivedAt).toLocaleString('fr-FR') : '';
+  const recuLe = a && a.receivedAt && Number.isFinite(Date.parse(a.receivedAt)) ? new Date(a.receivedAt).toLocaleString(localeCourante()) : '';
   // L'heure « 10 h 47 » ne se coupe pas (« 10 h » / « 47 » à 320 px).
   const datePaie = (val(/^date\s+du\s+paiement\s*:?\s*(.+)$/i) || recuLe).replace(/(\d) h (\d)/g, '$1\u00a0h\u00a0$2');
   const trans = txRecuAchat(a);
@@ -576,7 +576,7 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
           {!editId && (() => {
             const t = form.ticket;
             const lecture = !!(t && t.etat === 'lecture');
-            const dateCourte = (iso) => { const x = new Date(iso + 'T12:00:00'); return isNaN(x) ? iso : x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
+            const dateCourte = (iso) => { const x = new Date(iso + 'T12:00:00'); return isNaN(x) ? iso : x.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); };
             const resume = resumeTicket(t, { dateCourte, euros: (c) => `${texteMontantSaisie(c)}\u00a0€` });
             return (
               <div className="vrm-ahp-ticket-bloc" data-achat-ticket={t ? t.etat : ''} data-achat-ticket-raison={t && t.raison ? t.raison : undefined}>
@@ -693,7 +693,7 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
             const src = b.photo && photos ? photos[idPhotoAchatHors(b.id)] : null;
             const p = prixAchatHorsNombre(b);
             const d = b.date ? new Date(String(b.date).length === 10 ? b.date + 'T12:00:00' : b.date) : null;
-            const meta = [libelleSourceAchat(b.source), d && !isNaN(d) ? d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : ''].filter(Boolean).join(' · ');
+            const meta = [libelleSourceAchat(b.source), d && !isNaN(d) ? d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }) : ''].filter(Boolean).join(' · ');
             return (
               <button key={b.id} type="button" data-achat-hors-id={b.id} onClick={() => ouvrirEdition(b)} title={tr('achats.modifierSupprimer')}
                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', minHeight: 64, border: 'none', borderTop: i > 0 ? `1px solid ${C.border}` : 'none', borderRadius: 0, background: editId === b.id ? (C.card2 || C.bg) : 'transparent', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', color: C.text }}>
@@ -902,7 +902,7 @@ function RelierAchatCorps({ cible, achats: achatsBruts, liens, curTx, compteDe, 
         <div data-relier-recherche-aide style={{ fontSize: 12, color: C.muted, marginTop: 4, lineHeight: 1.4 }}>{tr('relierTout.recherche')}</div>
         <div data-filtres-rapides style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
           {filtres.comptes.length > 1 && <ChoixCompte data-filtre-compte={compte || ''} comptes={filtres.comptes.map((c) => ({ id: c, nom: c, site: 'vinted' }))} valeur={compte} onChange={(v) => setCompte(v || '')}/>}
-          {filtres.mois.length > 1 && <select aria-label={tr('achats.mois')} data-filtre-mois value={mois} onChange={(e) => setMois(e.target.value)} style={selR}><option value="">{tr('achats.tousMois')}</option>{filtres.mois.map((m) => <option key={m} value={m}>{new Date(m + '-15').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</option>)}</select>}
+          {filtres.mois.length > 1 && <select aria-label={tr('achats.mois')} data-filtre-mois value={mois} onChange={(e) => setMois(e.target.value)} style={selR}><option value="">{tr('achats.tousMois')}</option>{filtres.mois.map((m) => <option key={m} value={m}>{new Date(m + '-15').toLocaleDateString(localeCourante(), { month: 'long', year: 'numeric' })}</option>)}</select>}
           {filtres.tailles.length > 1 && <select aria-label={tr('achats.taille')} data-filtre-taille value={taille} onChange={(e) => setTaille(e.target.value)} style={selR}><option value="">{tr('achats.toutesTailles')}</option>{filtres.tailles.map((t) => <option key={t} value={t}>{String(t).replace('.', ',')}</option>)}</select>}
           <Bouton variante="discret" data-filtres-plus={nFiltres} aria-expanded={plus} onClick={() => { setPlus((v) => !v); if (onFiltres) onFiltres(); }} style={{ minHeight: 44, flex: '0 0 auto' }}>{nFiltres ? tr('achats.filtres', { nFiltres: String(nFiltres) }) : tr('achats.filtres2')}</Bouton>
         </div>

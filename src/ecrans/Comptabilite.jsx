@@ -1964,7 +1964,7 @@ const libelleJour = (t) => {
   const hier = new Date(auj); hier.setDate(auj.getDate() - 1);
   if (jour(d) === jour(hier)) return 'Hier';
   const opts = { weekday: 'long', day: 'numeric', month: 'long' }; if (d.getFullYear() !== auj.getFullYear()) opts.year = 'numeric';
-  return d.toLocaleDateString('fr-FR', opts).replace(/(^|\s)1(?= \p{L})/u, '$11er'); // « 1er novembre », jamais « 1 novembre »
+  return d.toLocaleDateString(localeCourante(), opts).replace(/(^|\s)1(?= \p{L})/u, '$11er'); // « 1er novembre », jamais « 1 novembre »
 };
 const cleJour = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 // ⟦← App.jsx #156⟧
@@ -1991,7 +1991,7 @@ const urssafCourt = (r, text, sub) => {
   const echeance = new Date(y, m - 1, d);
   const quoi = /^T\d/.test(String(r.label || '')) ? `du ${String(r.label).split(' ')[0]}` : (() => { const mois = String(r.label || '').split(' ')[0]; return /^[aeiouyéèh]/i.test(mois) ? `d'${mois}` : `de ${mois}`; })();
   const quand = r.daysLeft <= 0 ? "aujourd'hui" : r.daysLeft === 1 ? 'demain' : `dans ${r.daysLeft} jours`;
-  const date = `avant le ${echeance.getDate()} ${echeance.toLocaleDateString('fr-FR', { month: 'short' })}`;
+  const date = `avant le ${echeance.getDate()} ${echeance.toLocaleDateString(localeCourante(), { month: 'short' })}`;
   const montant = r.apayer == null ? 'montant : pas encore calculé' : `≈ ${Math.round(r.apayer)}\u00a0€ à payer${r.partiel ? ' (au moins)' : ''}`;
   const det = `${r.proche ? quand : date} · ${montant}`;
   return { court: `Déclarer l'URSSAF ${quoi}`, detail: det.charAt(0).toUpperCase() + det.slice(1), plein: [text, sub].filter(Boolean).join(' — ') };
@@ -2261,7 +2261,7 @@ const joursVenduRecu = (vendues, recues, n = 14, maintenant = Date.now()) => {
   for (let i = n - 1; i >= 0; i--) {
     const d = new Date(d0); d.setDate(d0.getDate() - i);
     const j = { cle: cleJourLocal(d.getTime()), jour: ['D', 'L', 'M', 'M', 'J', 'V', 'S'][d.getDay()], num: d.getDate(),
-      long: dateLocale(d, 'fr-FR', { weekday: 'long', day: 'numeric', month: 'short' }),
+      long: dateLocale(d, localeCourante(), { weekday: 'long', day: 'numeric', month: 'short' }),
       vendu: { n: 0, eur: 0 }, recu: recues ? { n: 0, eur: 0 } : null };
     J.push(j); par[j.cle] = j;
   }
@@ -2742,7 +2742,7 @@ const generateRemboursementAttestation = async (o, opts = {}) => {
   const notes = [
     'Attestation d\'un achat annule ou retourne, rembourse par Vinted.',
     'Recapitulatif etabli par VRM d\'apres les donnees de la commande Vinted. Ce n\'est pas une facture emise par Vinted.',
-    'Etabli le ' + new Date().toLocaleDateString('fr-FR') + '.',
+    'Etabli le ' + new Date().toLocaleDateString(localeCourante()) + '.',
   ];
   notes.forEach(n => { page.drawText(n.slice(0, 74), { x: 32, y, size: 8, font: reg, color: G }); y -= 13; });
   _telechargerPdf(await pdf.save(), `attestation-remboursement-${o.transaction_id || 'achat'}.pdf`);
@@ -3239,7 +3239,7 @@ function CarteSeuilsVinted({ annee, echoues, comptes, ecarte, nomDe, datees, aDa
 // (Remplace `MiniBarres`, définie et jamais rendue — §4.11.)
 function BarresVenduRecu({ jours, hauteur = 96 }) {
   const max = Math.max(1, ...jours.map(j => Math.max(j.vendu.eur, j.recu ? j.recu.eur : 0)));
-  const eur = (x) => `${Math.round(x).toLocaleString('fr-FR')}\u00a0€`;
+  const eur = (x) => `${Math.round(x).toLocaleString(localeCourante())}\u00a0€`;
   const h = (v) => v > 0 ? Math.max(4, Math.round((v / max) * (hauteur - 4))) : 2;
   const totV = jours.reduce((a, j) => a + j.vendu.eur, 0);
   const totR = jours.every(j => j.recu) ? jours.reduce((a, j) => a + j.recu.eur, 0) : null;
@@ -3314,7 +3314,7 @@ function BarresSemaine({ jours }) {
   const vus = jours.filter((j) => !j.futur);
   const max = Math.max(1, ...vus.map((j) => j.vendu.eur));
   const totV = vus.reduce((a, j) => a + j.vendu.eur, 0);
-  const eur = (x) => `${Math.round(x).toLocaleString('fr-FR')}\u00a0€`;
+  const eur = (x) => `${Math.round(x).toLocaleString(localeCourante())}\u00a0€`;
   const mono = { fontFamily: 'var(--vrm-police-mono)', fontVariantNumeric: 'tabular-nums' };
   return (
     <div ref={ref} className="vrm-jc-barres" style={{ width: '100%', minHeight: Hmin }}>
@@ -3353,7 +3353,7 @@ function CountUp({ value, format, duration = 950, style }) {
     raf = requestAnimationFrame(tick);
     return () => { if (raf) cancelAnimationFrame(raf); };
   }, [value, duration]);
-  return <span style={style}>{format ? format(n) : Math.round(n).toLocaleString('fr-FR')}</span>;
+  return <span style={style}>{format ? format(n) : Math.round(n).toLocaleString(localeCourante())}</span>;
 }
 // ⟦→ ecrans/Republier.jsx #2⟧
 // ══ REPUBLIER (28 octobre) — UN parcours, demandé par Julien : « je veux un
@@ -3553,7 +3553,7 @@ function CompteRenduOperation({ onReprendre, onRefaire }) {
   const ratees = j.paires.filter((p) => ['echec', 'incertain', 'double', 'a-refaire'].includes(p.etat));
   const restent = j.paires.filter((p) => !p.etat || p.etat === 'attente');
   const nom = (p) => `${p.num ? 'N°' + p.num + ' ' : ''}${p.titre || 'annonce'}`;
-  const quand = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+  const quand = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
   const etapeNom = (e) => { for (const l of Object.values(ETAPES_REPUB)) { const x = l.find((k) => k[0] === e); if (x) return x[1]; } return ''; };
   const lien = { background: 'none', border: 'none', padding: 0, color: C.accentTexte, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' };
   // (30 oct.) « Tout doit être plus clair » : un titre qui dit ce qui s'est passé,
@@ -3882,7 +3882,7 @@ function AchatsARelier({ file, vendus = null, liaison, achats, propositionDe, on
   const [plusOuvert, setPlusOuvert] = useState(null);
   const [valider, setValider] = useState(null);   // null · { coches: Set(key) }
   const [enCours, setEnCours] = useState(false);
-  const jour = (d) => { const t = typeof d === 'number' ? d : Date.parse(d || ''); return Number.isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) : ''; };
+  const jour = (d) => { const t = typeof d === 'number' ? d : Date.parse(d || ''); return Number.isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) : ''; };
   const lignesVente = useMemo(() => (Array.isArray(file) ? file.map((x) => ({ ...x, key: cleArticleAnnonce(x.id), genre: 'annonce', cible: cibleAnnonce(x.item) })) : null), [file]);
   const lignesVendus = useMemo(() => (Array.isArray(vendus) ? vendus.map((x) => ({ ...x, genre: 'vente' })) : null), [vendus]);
   const propsDe = (k) => (liaison && liaison.parArticle && liaison.parArticle[k]) || [];
@@ -4870,7 +4870,7 @@ function LigneNouvelleVinted({nv, transp = null, suivi = ''}) {
   //    CHANGE. Une ligne relue à chaque visite sans changement passait pour « lue
   //    il y a 3 j ». Une étape sans date est recopiée telle quelle et DITE sans
   //    date (`sansDate`), jamais datée de la lecture.
-  const quand = Number.isFinite(nv.at) ? new Date(nv.at).toLocaleString('fr-FR', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+  const quand = Number.isFinite(nv.at) ? new Date(nv.at).toLocaleString(localeCourante(), {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
   const lu = Number.isFinite(nv.cap) ? ageCourtMs(Date.now() - nv.cap) : '';
   return <div className="vrm-nouvelle-vinted" data-nouvelle-vinted={nv.t} data-nouvelle-at={Number.isFinite(nv.at) ? new Date(nv.at).toISOString() : ''} data-nouvelle-sans-date={nv.sansDate ? '' : undefined}
     style={{fontSize:12,color:C.muted,marginTop:3,lineHeight:1.4,overflowWrap:'anywhere'}}>
@@ -4948,7 +4948,7 @@ const raisonAVerifier = (x) => {
   // (3 nov.) Annoncé par Vinted, au même relais qu'un colis du transporteur, sans identité commune.
   // (6 nov.) Un SMS de Mondial Relay que VRM ne sait pas encore lire (seul son n° est gardé).
   // (9 nov.) Chronopost (forme pas encore mesurée) et Vinted Go (code pas encore relié à un colis) aussi.
-  if (x.e.etat==='sms_inconnu' && x.t && x.t.carrier === 'vinted' && x.t.code) return `SMS Vinted Go : code ${x.t.code} pas encore relié à un de tes colis${x.t.limite ? ` — à retirer avant le ${new Date(String(x.t.limite).slice(0,10)+'T12:00:00Z').toLocaleDateString('fr-FR',{day:'numeric',month:'short',timeZone:'Europe/Paris'})}` : ''}`;
+  if (x.e.etat==='sms_inconnu' && x.t && x.t.carrier === 'vinted' && x.t.code) return `SMS Vinted Go : code ${x.t.code} pas encore relié à un de tes colis${x.t.limite ? ` — à retirer avant le ${new Date(String(x.t.limite).slice(0,10)+'T12:00:00Z').toLocaleDateString(localeCourante(),{day:'numeric',month:'short',timeZone:'Europe/Paris'})}` : ''}`;
   if (x.e.etat==='sms_inconnu' && x.t && x.t.carrier === 'chronopost') return "SMS de Chronopost pas encore reconnu : regarde le SMS ou le site Chronopost";
   if (x.e.etat==='sms_inconnu') return "SMS de Mondial Relay pas reconnu : regarde le SMS ou l'app Mondial Relay";
   // (11 nov., retraits fiables) Un e-mail « disponible » avec son code mais SANS n° de suivi : un colis, pas une pub.
@@ -4957,7 +4957,7 @@ const raisonAVerifier = (x) => {
   if (x.e.etat==='sans_code') return x.kind === 'email' ? tr('achats.sansCodeEmail') : tr('achats.sansCodeVinted');
   if (x.e.etat==='doute_meme_relais') return x.e.avecSuivi ? `compté avec le n°…${String(x.e.avecSuivi).slice(-4)}` : 'compté avec un autre colis de ce point';
   if (x.e.etat==='delai_depasse' && x.e.heurePassee && x.e.limiteAt) return `délai de retrait passé aujourd'hui à ${heureParis(x.e.limiteAt)}`;
-  if (x.e.etat==='delai_depasse') { const lim = x.kind==='email' && x.t ? x.t.limite : (x.e.limite || null); const jj = lim ? new Date(String(lim).slice(0,10)+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}) : ''; return `délai de retrait dépassé${jj?` le ${jj}`:''}`; }
+  if (x.e.etat==='delai_depasse') { const lim = x.kind==='email' && x.t ? x.t.limite : (x.e.limite || null); const jj = lim ? new Date(String(lim).slice(0,10)+'T00:00:00').toLocaleDateString(localeCourante(),{day:'2-digit',month:'2-digit'}) : ''; return `délai de retrait dépassé${jj?` le ${jj}`:''}`; }
   // (revue du 23 oct.) La garde de SON transporteur (`x.e.garde`).
   const g = Number.isFinite(x.e.garde) ? x.e.garde : GARDE_MAX_J;
   return `au point relais depuis plus de ${g} jours`;
@@ -5551,8 +5551,8 @@ function CountUpEuro({ value, petitEuro = false }) {
   // overflow-wrap:anywhere (pour qu'un montant énorme ne déborde pas la carte),
   // qui cassait « 299 » / « € » même à travers l'espace insécable : un nowrap
   // sur le nombre le protège, avec l'espace fine insécable (typographie FR).
-  if (petitEuro) return <span className="vrm-jc-montant vrm-sensible" data-stream-type="montant">{Math.round(v).toLocaleString('fr-FR')}<span className="vrm-jc-eur">{'\u202f'}€</span></span>;
-  return <span style={{whiteSpace:'nowrap'}}>{Math.round(v).toLocaleString('fr-FR') + ' €'}</span>;
+  if (petitEuro) return <span className="vrm-jc-montant vrm-sensible" data-stream-type="montant">{Math.round(v).toLocaleString(localeCourante())}<span className="vrm-jc-eur">{'\u202f'}€</span></span>;
+  return <span style={{whiteSpace:'nowrap'}}>{Math.round(v).toLocaleString(localeCourante()) + ' €'}</span>;
 }
 // ⟦← App.jsx #233⟧
 // ── (27 oct.) UN ARTICLE PARTI SORT TOUT SEUL DU STOCK ────────────────────────
@@ -5763,7 +5763,7 @@ const PICKUP_CONFIRM_DAYS = 2;
 // colis d'e-mail et celle d'un achat vu par Vinted (§11). « Dernier jour — avant
 // 11 h 34 » quand le transporteur donne l'heure ; le jour seul sinon.
 const texteLimiteRetrait = (jours, limite, limiteAt) => {
-  const jj = new Date(String(limite).slice(0,10)+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+  const jj = new Date(String(limite).slice(0,10)+'T00:00:00').toLocaleDateString(localeCourante(),{day:'2-digit',month:'2-digit'});
   const h = limiteAt ? heureParis(limiteAt) : '';
   if (jours < 0) return `délai dépassé depuis ${-jours} j (${jj})`;
   if (jours === 0) return h ? `Dernier jour — avant ${h} (${jj})` : `Dernier jour pour le retrait (${jj})`;
@@ -5934,14 +5934,14 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
   const verse = verse0.valeur == null && verse0.raison === 'absente' && prepVerse.has('vinted_urssaf_mois') ? { valeur: null, raison: 'encours' } : verse0;
   const nom = semaine ? S.titre : sel === 0 ? 'Aujourd’hui' : sel === 1 ? 'Hier' : majusculeJ(dateJourFr(jSel.d));
   const auMoins = (x) => x && x.partiel ? 'au moins ' : '';
-  const pl = (n, mot) => `${n.toLocaleString('fr-FR')} ${mot}${n > 1 ? 's' : ''}`;
+  const pl = (n, mot) => `${n.toLocaleString(localeCourante())} ${mot}${n > 1 ? 's' : ''}`;
   // Les faits de la période, chacun avec son état (§5 : « — » dit sa raison, jamais un 0 inventé).
   const faitVentes = J.ventes.valeur == null ? (J.ventes.raison === 'encours' ? 'ventes : lecture…' : 'ventes pas lues')
     : J.ventes.valeur === 0 ? 'aucune vente' : `${auMoins(J.ventes)}${pl(J.ventes.valeur, 'vente')}`;
   const faitVerse = verse.valeur == null ? (verse.raison === 'encours' ? 'versé : lecture…' : `versé : ${raisonCourte({ valeur: null, raison: verse.raison }) || 'pas lu'}`)
     : verse.valeur === 0 ? 'rien de reçu' : `${auMoins(verse)}${montant(verse.valeur)} reçu${verse.valeur >= 2 ? 's' : ''}`;
   const faitColis = J.colis.valeur == null ? (J.colis.raison === 'nonNotes' ? 'envois pas notés' : J.colis.raison === 'encours' ? 'colis : lecture…' : 'colis pas sus')
-    : J.colis.valeur === 0 ? 'aucun colis envoyé' : `${auMoins(J.colis)}${J.colis.valeur.toLocaleString('fr-FR')} colis envoyé${J.colis.valeur > 1 ? 's' : ''}`;
+    : J.colis.valeur === 0 ? 'aucun colis envoyé' : `${auMoins(J.colis)}${J.colis.valeur.toLocaleString(localeCourante())} colis envoyé${J.colis.valeur > 1 ? 's' : ''}`;
   // (13 déc., chargement-journee) Un fait EN LECTURE se dessine en squelette (la brique pâle de `data-chiffre-attente="valeur"`
   // sur sa case) : son texte « ventes : lecture… » est posé dans une note INVISIBLE (`data-chiffre-attente="note"`, opacité 0,
   // place gardée, rendue au bout de 15 s avec le « — »). Avant, le texte restait peint sous la brique : 1,1:1 lu sur les pixels
@@ -6056,7 +6056,7 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, ...reste }) {
   const calculer = (Mo) => {
   const M = Mo.chiffresAujourdhui({ valeur: (id, p) => sansCompteSur(valeurChiffre(id, { id, p }, S, SEL_TOUT_V2, REGLES_CARTE, maintenant), S),
     etatVendu: venduEtat(live), sansCompte: !!S.sansCompte, maintenant, raisonCourte, questions: questionsArgent, chiffreBrut,
-    mois: new Date(maintenant).toLocaleDateString('fr-FR', { month: 'short' }) });
+    mois: new Date(maintenant).toLocaleDateString(localeCourante(), { month: 'short' }) });
   const somme = (x) => (Math.abs(Number(x)) < 1000 ? montant(x) : montant(x, { centimes: 'jamais' }));
   const chiffres = { etat: M.etat, raison: M.raison, montant: somme,
     mois: { nom: new Date(maintenant).toLocaleDateString(localeCourante(), { month: 'long' }) } };
@@ -7651,9 +7651,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const buy = e && e.buyPrice!=null && String(e.buyPrice).trim()!=='' ? eur2(e.buyPrice) : null;
     let buyDate = null;
     if (e && e.buyFromId) { const o = (buys.items||[]).find(b=>String(b.transaction_id)===String(e.buyFromId)); if (o && o.date) buyDate = new Date(o.date); }
-    if (buy || buyDate) steps.push({ icon:'🛒', label:'Achetée', detail:[buy?`payée ${buy}`:null, buyDate?`le ${buyDate.toLocaleDateString('fr-FR')}`:null].filter(Boolean).join(' '), done:true });
+    if (buy || buyDate) steps.push({ icon:'🛒', label:'Achetée', detail:[buy?`payée ${buy}`:null, buyDate?`le ${buyDate.toLocaleDateString(localeCourante())}`:null].filter(Boolean).join(' '), done:true });
     // 2) Numérotation
-    if (num) steps.push({ icon:'🔢', label:`Numérotée N°${num}`, detail: e && e.numberedAt ? `le ${new Date(e.numberedAt).toLocaleDateString('fr-FR')}` : '', done:true });
+    if (num) steps.push({ icon:'🔢', label:`Numérotée N°${num}`, detail: e && e.numberedAt ? `le ${new Date(e.numberedAt).toLocaleDateString(localeCourante())}` : '', done:true });
     // 3) Garage
     const spot = garageSpotOf(num); const atG = inGarage(num) || !!spot;
     steps.push({ icon:'🏠', label: atG?'Rangée au stock':'Pas encore rangée', detail: spot?`${spot.room} · ${spot.kind}`:(atG?'':'à ranger'), done:atG });
@@ -7661,7 +7661,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (it) { const age = listedAgeDays(it); steps.push({ icon:'🟢', label:'En ligne', detail:[prix(it.price,it.currency)||null, age!=null?`depuis ${age} j`:null, it.views!=null?`👁 ${it.views}`:null, it.favourites!=null?`❤️ ${it.favourites}`:null].filter(Boolean).join(' · '), done:true }); }
     // 5) Vente
     const sold = (sales.items||[]).find(o=>it?.id&&String(txnItem[String(o.transaction_id)]||'')===String(it.id)&&String(o._acc?.vinted_user_id||'')===String(it._acc?.vinted_user_id||''));
-    if (sold) { const st=classifyOrderStatus(sold.status); const sp=sold.price?.amount!=null?Number(sold.price.amount):null; steps.push({ icon: st==='cancelled'?'✖️':'💸', label: st==='cancelled'?'Vente annulée':(st==='completed'?'Vendue':'Vente en cours'), detail:[sp!=null?`${sp.toFixed(0)}\u00a0€`:null, sold.date?`le ${new Date(sold.date).toLocaleDateString('fr-FR')}`:null].filter(Boolean).join(' '), done:st==='completed' }); }
+    if (sold) { const st=classifyOrderStatus(sold.status); const sp=sold.price?.amount!=null?Number(sold.price.amount):null; steps.push({ icon: st==='cancelled'?'✖️':'💸', label: st==='cancelled'?'Vente annulée':(st==='completed'?'Vendue':'Vente en cours'), detail:[sp!=null?`${sp.toFixed(0)}\u00a0€`:null, sold.date?`le ${new Date(sold.date).toLocaleDateString(localeCourante())}`:null].filter(Boolean).join(' '), done:st==='completed' }); }
     // 6) Bordereau / expédition
     const bord = bordForItem(it ? it.id : null, null);
     if (bord) steps.push({ icon:'📮', label:`Bordereau reçu — ${Lbas.aEnvoyer}`, detail: bord.dateLimite?`avant le ${bord.dateLimite}`:'', done:true });
@@ -8671,7 +8671,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         <div style={{flex:'1 1 90px',minWidth:0}}>
           <div style={{fontSize:11,fontWeight:600,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}} title={a.title}><span style={{color:C.muted,fontWeight:400}}>Achat relié · </span>{a.title||'sans titre'}</div>
           <div style={{fontSize:11,color:C.muted,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>
-            Acheté {a.price?.amount!=null?`${Number(a.price.amount).toFixed(2).replace('.',',')}\u00a0${cur(a.price?.currency_code)}`:'—'}{a.date?` · ${new Date(a.date).toLocaleDateString('fr-FR')}`:''}
+            Acheté {a.price?.amount!=null?`${Number(a.price.amount).toFixed(2).replace('.',',')}\u00a0${cur(a.price?.currency_code)}`:'—'}{a.date?` · ${new Date(a.date).toLocaleDateString(localeCourante())}`:''}
           </div>
         </div>
         <button type="button" data-recu-relie={String(a.transaction_id||'')} disabled={recuOuverture===String(a.transaction_id||'')} onClick={()=>ouvrirRecuRelie(a, numero)}
@@ -12380,7 +12380,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       { k: 'exporter', libelle: 'Exporter', icone: 'doc', faire: (cles) => {
         const L = lignes(cles);
         const csv = csvDe(['Date', 'Compte', 'Article', 'N°', 'Prix (€)', 'État', 'N° de transaction'],
-          L.map(o => { const e = effEntry(o); return [o.date && Number.isFinite(new Date(o.date).getTime()) ? new Date(o.date).toLocaleDateString('fr-FR') : '', o._acc ? accNameOf(o._acc) : '', o.title || '', (e && e.numero) || '', o.price && o.price.amount != null ? Number(o.price.amount).toFixed(2).replace('.', ',') : '', o.status_title || o.status || '', String(o.transaction_id)]; }));
+          L.map(o => { const e = effEntry(o); return [/* format-fr : export comptable (CSV), dates au format français */ o.date && Number.isFinite(new Date(o.date).getTime()) ? new Date(o.date).toLocaleDateString('fr-FR') : '', o._acc ? accNameOf(o._acc) : '', o.title || '', (e && e.numero) || '', o.price && o.price.amount != null ? Number(o.price.amount).toFixed(2).replace('.', ',') : '', o.status_title || o.status || '', String(o.transaction_id)]; }));
         telechargerFichier(csv, `ventes-${dateLocaleISO()}.csv`, 'text/csv;charset=utf-8');
         return resumeSerie({ faits: L, pasFaits: [] }, { un: 'vente exportée', plusieurs: 'ventes exportées' });
       } },
@@ -16208,7 +16208,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       { k: 'exporter', libelle: 'Exporter', icone: 'doc', faire: (cles) => {
         const L = lignes(cles);
         const csv = csvDe(['Date', 'Compte', 'Article', 'N°', 'Prix payé (€)', 'État', 'N° de transaction'],
-          L.map(({ o, st }) => [o.date && Number.isFinite(new Date(o.date).getTime()) ? new Date(o.date).toLocaleDateString('fr-FR') : '', o._acc ? accNameOf(o._acc) : '', o.title || '', buyNumByTxn[String(o.transaction_id)] ?? '', (montantCommandeLu(o) == null ? '' : montantCommandeLu(o).toFixed(2).replace('.', ',')), st.label || '', String(o.transaction_id)]));
+          L.map(({ o, st }) => [/* format-fr : export comptable (CSV), dates au format français */ o.date && Number.isFinite(new Date(o.date).getTime()) ? new Date(o.date).toLocaleDateString('fr-FR') : '', o._acc ? accNameOf(o._acc) : '', o.title || '', buyNumByTxn[String(o.transaction_id)] ?? '', (montantCommandeLu(o) == null ? '' : montantCommandeLu(o).toFixed(2).replace('.', ',')), st.label || '', String(o.transaction_id)]));
         telechargerFichier(csv, `achats-${dateLocaleISO()}.csv`, 'text/csv;charset=utf-8');
         return resumeSerie({ faits: L, pasFaits: [] }, { un: 'achat exporté', plusieurs: 'achats exportés' });
       } },
@@ -17880,7 +17880,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Tendance sur 6 mois (CA finalisé + bénéfice net) pour le mini-graphique.
   const monthlyChart = useMemo(() => {
     const now = new Date(); const months = [];
-    for (let i=5;i>=0;i--){ const d=new Date(now.getFullYear(), now.getMonth()-i, 1); months.push({ ym:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`, label:dateLocale(d,'fr-FR',{month:'short'}).replace('.',''), ca:0, benef:0 }); }
+    for (let i=5;i>=0;i--){ const d=new Date(now.getFullYear(), now.getMonth()-i, 1); months.push({ ym:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`, label:dateLocale(d,localeCourante(),{month:'short'}).replace('.',''), ca:0, benef:0 }); }
     const idx = {}; months.forEach((m,i)=>{ idx[m.ym]=i; });
     let pasLu = 0;
     for (const o of (sales.items||[])){
@@ -18970,7 +18970,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const bf = l.e.buyFrom && typeof l.e.buyFrom === 'object' ? l.e.buyFrom : {};
     const titre = String(bf.title || '').slice(0, 80) || '—';
     const px = Number(bf.price); const d = Date.parse(bf.date || '');
-    const desc = [titre, Number.isFinite(px) && px > 0 ? prixCourt(px) : '', Number.isFinite(d) ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '', bf.account || ''].filter(Boolean).join(' · ');
+    const desc = [titre, Number.isFinite(px) && px > 0 ? prixCourt(px) : '', Number.isFinite(d) ? new Date(d).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }) : '', bf.account || ''].filter(Boolean).join(' · ');
     const choix = await askChoix({ title: tr('relie.titre'), desc, options: [['delier', tr('relie.delier')]], cancel: VERBES.annuler });
     if (choix !== 'delier') return;
     const ok = await askConfirm({ title: tr('fd.delier.titre'), desc: tr(l.num ? 'fd.delier.phrase' : 'fd.delier.phrase.art', { titre: titre.slice(0, 60), n: l.num || '—' }), ok: tr('fd.delier.ok'), cancel: VERBES.annuler });
@@ -19361,7 +19361,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, [glisserOuvert, liensAchats, faitsSitesTic, reliesSitesIci, eaGlisserTic, numeros, saleOv]);
   const ciblesGlisser = useMemo(() => {
     if (!glisserOuvert) return [];
-    const jour = (t) => { const d = typeof t === 'number' ? t : Date.parse(t || ''); return Number.isFinite(d) ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''; };
+    const jour = (t) => { const d = typeof t === 'number' ? t : Date.parse(t || ''); return Number.isFinite(d) ? new Date(d).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''; };
     const prixTxt = (v) => { const n = Number(v && typeof v === 'object' ? v.amount : v); return Number.isFinite(n) && n > 0 ? `${n.toFixed(2).replace('.', ',')}\u00a0€` : ''; };
     // (1er déc., lot relier-filtres) Le COMPTE (identifiant + nom) et le STATUT de chaque ligne, par les règles de l'app ;
     // le prix (nombre) et l'état de l'article quand ils sont lus — rien de deviné.
@@ -19823,7 +19823,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (curSub !== 'achats' || asoOuvert !== 'lots') return [];
     return buysBase.filter((a) => a && a.transaction_id != null && !achatSansCout(a) && !estLotApp(a))
       .sort((x, y) => new Date(y.date || 0) - new Date(x.date || 0)).slice(0, 200)
-      .map((a) => ({ tx: String(a.transaction_id), titre: a.title || '', photo: orderPhoto(a) || '', prix: prixAchatCentimes(a), date: a.date ? new Date(a.date).toLocaleDateString('fr-FR') : '' }));
+      .map((a) => ({ tx: String(a.transaction_id), titre: a.title || '', photo: orderPhoto(a) || '', prix: prixAchatCentimes(a), date: a.date ? new Date(a.date).toLocaleDateString(localeCourante()) : '' }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curSub, asoOuvert, buysBase, lotsDeclares, nArticlesTx]);
   // Les écritures — chacune sur SON clic.
@@ -20275,7 +20275,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!showReport) return null;
     const regime = regimeFiscal();   // (27 oct.) statut de la personne (null : pas choisi ⇒ aucune cotisation estimée)
     const tvaRate = Number(load('vinted_tva',20))||20;
-    const monthLabel = (()=>{ const [y,m]=reportMonth.split('-'); return new Date(Number(y),Number(m)-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); })();
+    const monthLabel = (()=>{ const [y,m]=reportMonth.split('-'); return new Date(Number(y),Number(m)-1,1).toLocaleDateString(localeCourante(),{month:'long',year:'numeric'}); })();
     let ca=0, cout=0, frais=0, nb=0, nbCout=0, margeKnown=0, fraisConnu=0;
     let nMasq=0, caMasq=0, nAttente=0, caAttente=0, caAttentePasLu=0;
     const saleLines=[];
@@ -20514,11 +20514,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     L.push([`Régime`, libelleRegime(R.regime)]);
     L.push([]);
     L.push(['VENTES']); L.push(['Date','N°','Titre','Vente','Achat','Boost','Bénéfice net']);
-    R.saleLines.forEach(s=>L.push([s.date?new Date(s.date).toLocaleDateString('fr-FR'):'',s.num,(s.plateforme&&s.plateforme!=='Vinted'?'['+s.plateforme+'] ':'')+s.title,s.sell.toFixed(2),s.buy!=null?s.buy.toFixed(2):'',s.fee?s.fee.toFixed(2):'',s.buy!=null?(s.sell-s.buy-s.fee).toFixed(2):'']));
+    R.saleLines.forEach(s=>L.push([s.date?new Date(s.date).toLocaleDateString(localeCourante()):'',s.num,(s.plateforme&&s.plateforme!=='Vinted'?'['+s.plateforme+'] ':'')+s.title,s.sell.toFixed(2),s.buy!=null?s.buy.toFixed(2):'',s.fee?s.fee.toFixed(2):'',s.buy!=null?(s.sell-s.buy-s.fee).toFixed(2):'']));
     L.push(['','','TOTAL',R.ca.toFixed(2),R.cout.toFixed(2),R.frais.toFixed(2),R.benefNet.toFixed(2)]);
     L.push([]);
     L.push(['ACHATS (registre)']); L.push(['Date','Vendeur','Article','Montant']);
-    R.buyLines.forEach(b=>L.push([b.date?new Date(b.date).toLocaleDateString('fr-FR'):'',b.seller,b.title,b.montant==null?'':b.montant.toFixed(2)]));
+    R.buyLines.forEach(b=>L.push([b.date?new Date(b.date).toLocaleDateString(localeCourante()):'',b.seller,b.title,b.montant==null?'':b.montant.toFixed(2)]));
     L.push(['','',R.achatsPasLu?`TOTAL (au moins : ${R.achatsPasLu} prix pas lus)`:'TOTAL',R.achatsTotal.toFixed(2)]);
     L.push([]);
     if (R.regime==='marge') { L.push(['Marge TTC',R.marge.toFixed(2)]); L.push([`TVA sur marge (${R.tvaRate}%)`,R.tvaMarge.toFixed(2)]); L.push(['Marge HT',R.margeHT.toFixed(2)]); }
@@ -20528,7 +20528,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // partir avec lui, sinon un mois se présente comme terminé (§5.84).
     if (R.nAttente>0) L.push([`Ventes de ce mois pas encore finalisees (hors CA)${R.caAttentePasLu?' (au moins)':''}`,`${R.nAttente}`,R.caAttente.toFixed(2)]);
     // Le registre de ses déclarations : ce qui a été déclaré, et ce qui a bougé depuis.
-    if (R.declaration) L.push([`Declare a l'URSSAF le ${new Date(R.declaration.at).toLocaleDateString('fr-FR')}`,`${R.declaration.n}`,Number(R.declaration.ca||0).toFixed(2)]);
+    if (R.declaration) L.push([`Declare a l'URSSAF le ${new Date(R.declaration.at).toLocaleDateString(localeCourante())}`,`${R.declaration.n}`,Number(R.declaration.ca||0).toFixed(2)]);
     if (R.nApres>0) L.push([`Ventes absentes de toute declaration (a regulariser)`,`${R.nApres}`,R.caApres.toFixed(2)]);
     if (R.nVenteAvant>0) L.push([`Ventes vendues un mois plus tot (relevent de la declaration de leur mois de vente)`,`${R.nVenteAvant}`,R.caVenteAvant.toFixed(2)]);
     if (R.vinted==='passu') L.push([`ATTENTION : dates de réception Vinted illisibles - ventes Vinted absentes de ce document`]);
@@ -20578,7 +20578,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     entete('Registre des ventes ('+R.saleLines.length+')', colsV);
     R.saleLines.forEach(v=>{
       place(14);
-      W(v.date?new Date(v.date).toLocaleDateString('fr-FR'):'',40,8); W(v.num||'',92,8); W(coupe((v.plateforme&&v.plateforme!=='Vinted'?'['+v.plateforme+'] ':'')+(v.title||''),48),125,8);
+      W(v.date?new Date(v.date).toLocaleDateString(localeCourante()):'',40,8); W(v.num||'',92,8); W(coupe((v.plateforme&&v.plateforme!=='Vinted'?'['+v.plateforme+'] ':'')+(v.title||''),48),125,8);
       W(v.sell.toFixed(2),365,8); W(v.buy!=null?v.buy.toFixed(2):'-',420,8); W(v.fee?v.fee.toFixed(2):'',470,8);
       W(v.buy!=null?(v.sell-v.buy-v.fee).toFixed(2):'-',510,8); y-=12;
     });
@@ -20587,7 +20587,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     entete('Registre des achats ('+R.buyLines.length+')', colsA);
     R.buyLines.forEach(b=>{
       place(14);
-      W(b.date?new Date(b.date).toLocaleDateString('fr-FR'):'',40,8); W(coupe(b.seller,20),92,8); W(coupe(b.title,58),200,8); W(b.montant==null?'—':b.montant.toFixed(2),500,8); y-=12;
+      W(b.date?new Date(b.date).toLocaleDateString(localeCourante()):'',40,8); W(coupe(b.seller,20),92,8); W(coupe(b.title,58),200,8); W(b.montant==null?'—':b.montant.toFixed(2),500,8); y-=12;
     });
     place(16); W(R.achatsPasLu?'TOTAL (au moins)':'TOTAL',200,8,bold); W(R.achatsTotal.toFixed(2),500,8,bold); y-=20;
     place(14); pg.drawText('Document indicatif genere par l\'app. Ne remplace pas un conseil comptable.',{x:40,y,size:8,font:reg,color:rgb(0.55,0.55,0.55)});
@@ -20614,7 +20614,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!showAnnual) return null;
     const regime = regimeFiscal();   // (27 oct.) statut de la personne (null : pas choisi ⇒ aucune cotisation estimée)
     const tvaRate = Number(load('vinted_tva',20))||20;
-    const months = Array.from({length:12},(_,i)=>({ m:i, label:dateLocale(new Date(reportYear,i,1),'fr-FR',{month:'short'}).replace('.',''), ca:0, cout:0, frais:0, nb:0, nbCout:0 }));
+    const months = Array.from({length:12},(_,i)=>({ m:i, label:dateLocale(new Date(reportYear,i,1),localeCourante(),{month:'short'}).replace('.',''), ca:0, cout:0, frais:0, nb:0, nbCout:0 }));
     let ca=0, cout=0, frais=0, nb=0, nbCout=0, margeKnown=0, fraisConnu=0;
     let nMasq=0, caMasq=0;
     const saleLines=[]; // registre des ventes, ligne par ligne (pour l'expert-comptable)
@@ -20727,18 +20727,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     L.push([]);
     // Registre des ventes ligne par ligne (ce que l'expert-comptable attend).
     L.push(['VENTES (registre)']); L.push(['Date','Plateforme','N°','Article','Compte','Prix vente','Prix achat','Boost','Marge']);
-    R.saleLines.forEach(s=>L.push([s.date?new Date(s.date).toLocaleDateString('fr-FR'):'', s.plateforme||'Vinted', s.num, s.title, s.account, s.sell.toFixed(2), s.buy==null?'':s.buy.toFixed(2), s.fee?s.fee.toFixed(2):'', s.marge==null?'':s.marge.toFixed(2)]));
+    R.saleLines.forEach(s=>L.push([s.date?new Date(s.date).toLocaleDateString(localeCourante()):'', s.plateforme||'Vinted', s.num, s.title, s.account, s.sell.toFixed(2), s.buy==null?'':s.buy.toFixed(2), s.fee?s.fee.toFixed(2):'', s.marge==null?'':s.marge.toFixed(2)]));
     L.push(['','','','','TOTAL', R.ca.toFixed(2), R.cout.toFixed(2), R.frais.toFixed(2), R.benefNet.toFixed(2)]);
     L.push([]);
     L.push(['ACHATS (registre)']); L.push(['Date','Vendeur','Article','Montant']);
-    R.buyLines.forEach(b=>L.push([b.date?new Date(b.date).toLocaleDateString('fr-FR'):'',b.seller,b.title,b.montant==null?'':b.montant.toFixed(2)]));
+    R.buyLines.forEach(b=>L.push([b.date?new Date(b.date).toLocaleDateString(localeCourante()):'',b.seller,b.title,b.montant==null?'':b.montant.toFixed(2)]));
     L.push(['','',R.achatsPasLu?`TOTAL (au moins : ${R.achatsPasLu} prix pas lus)`:'TOTAL',R.achatsTotal.toFixed(2)]);
     L.push([]);
     // CHARGES d'entreprise (déductibles) : dépenses, packs photos, coûts fixes.
     L.push(['CHARGES (registre)']); L.push(['Date','Type','Libelle','Montant']);
-    R.charges.depLignes.forEach(d=>L.push([d.date?new Date(d.date).toLocaleDateString('fr-FR'):'','Depense',`${d.libelle||''}${d.cat?' ('+d.cat+')':''}`,(Number(d.montant)||0).toFixed(2)]));
-    R.charges.packLignes.forEach(p=>L.push([p.date?new Date(p.date).toLocaleDateString('fr-FR'):'','Pack photos',`${p.plateforme||''}${p.compte?' '+p.compte:''}`,(Number(p.montant)||0).toFixed(2)]));
-    (R.charges.aboLignes||[]).forEach(x=>L.push([x.a.debut?new Date(x.a.debut).toLocaleDateString('fr-FR'):'',`Abonnement x${x.n} echeance${x.n>1?'s':''}`,x.a.libelle||'',x.total.toFixed(2)]));
+    R.charges.depLignes.forEach(d=>L.push([d.date?new Date(d.date).toLocaleDateString(localeCourante()):'','Depense',`${d.libelle||''}${d.cat?' ('+d.cat+')':''}`,(Number(d.montant)||0).toFixed(2)]));
+    R.charges.packLignes.forEach(p=>L.push([p.date?new Date(p.date).toLocaleDateString(localeCourante()):'','Pack photos',`${p.plateforme||''}${p.compte?' '+p.compte:''}`,(Number(p.montant)||0).toFixed(2)]));
+    (R.charges.aboLignes||[]).forEach(x=>L.push([x.a.debut?new Date(x.a.debut).toLocaleDateString(localeCourante()):'',`Abonnement x${x.n} echeance${x.n>1?'s':''}`,x.a.libelle||'',x.total.toFixed(2)]));
     R.charges.fixes.forEach(f=>L.push(['',`Cout fixe x${R.charges.moisComptes} mois`,f.libelle||'',((Number(f.montant)||0)*R.charges.moisComptes).toFixed(2)]));
     L.push(['','','TOTAL charges',R.charges.total.toFixed(2)]);
     L.push([]);
@@ -22683,7 +22683,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // inutile : « 88 € », « 158,99 € ».
   // « 249,5 € » se lisait inachevé (revue visuelle du 17 oct.) : des centimes
   // s'écrivent sur deux chiffres, un prix rond reste rond.
-  const prix = (p, c)=> (p==null||p==='')?'':`${Number(p).toLocaleString('fr-FR',{minimumFractionDigits:Number.isInteger(Number(p))?0:2,maximumFractionDigits:2})}\u00a0${cur(c)}`;
+  const prix = (p, c)=> (p==null||p==='')?'':`${Number(p).toLocaleString(localeCourante(),{minimumFractionDigits:Number.isInteger(Number(p))?0:2,maximumFractionDigits:2})}\u00a0${cur(c)}`;
 
   // Le menu « ⋯ Outils » des Ventes : UN contenu, deux ancrages (dans le
   // bouton sur ordinateur, sous la barre ailleurs). Sur téléphone il porte en
@@ -24005,7 +24005,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       {/* (5 nov.) Ses offres (`offer_message`, 587 mesurées) ont leur carte : « Ton offre
                           40,00 € » avec le prix d'avant barré — elles s'affichaient « currency_code: EUR ». */}
                       <div><span data-offre-libelle="">{libelleOffre(m.offre)}</span><strong>{/* (5 nov., chantier G) `montant()` : centimes seulement s'ils existent (« 100 € », plus « 100,00 ») ; une autre devise est DITE. */}{montant(m.offre.montant,{devise:m.offre.devise||'EUR'})}</strong></div>
-                      <div><small>{statutVu||(m.offre.ancien?<>au lieu de <s>{montant(m.offre.ancien,{devise:m.offre.devise||'EUR'})}</s></>:null)}</small>{m.ts&&<time dateTime={new Date(m.ts).toISOString()}>{new Date(m.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</time>}</div>
+                      <div><small>{statutVu||(m.offre.ancien?<>au lieu de <s>{montant(m.offre.ancien,{devise:m.offre.devise||'EUR'})}</s></>:null)}</small>{m.ts&&<time dateTime={new Date(m.ts).toISOString()}>{new Date(m.ts).toLocaleTimeString(localeCourante(),{hour:'2-digit',minute:'2-digit'})}</time>}</div>
                     </div>;}}</OffreTrancheeIci>;})()
                   : m.kind==='event'
                   // Un évènement sans aucun texte lisible ne donne que son type
@@ -25257,7 +25257,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // REÇU = au mois du VERSEMENT (`recuDuMois`, la date des barres) — jamais
         // le mois de déclaration, qui peut être un autre (revue du 6 octobre).
         const recuMois = declarables ? recuDuMois(declarables.lignes, ymIci) : null;
-        const moisNom = dateLocale(new Date(),'fr-FR',{month:'long'});
+        const moisNom = dateLocale(new Date(),localeCourante(),{month:'long'});
         // (26 octobre) Julien : « le chiffre d'affaires total ». Celui de l'ANNÉE,
         // toutes plateformes, sur les MÊMES lignes et le même mois que le CA déclaré
         // de Compta (`declarables`, `l.ym`) — jamais un second calcul (§11).
@@ -25290,7 +25290,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const cotisAuMoins = !!(declarables && (nomsVentesKO.length || (declarables.aDater || []).length || phraseNcRecu));
         const recuSans = declarables && nomsVentesKO.length ? `sans ${nomsVentesKO.length > 2 ? `${nomsVentesKO.length} comptes` : nomsVentesKO.join(', ')} (ventes pas lues) · ` : '';
         const caDeclareAilleurs = recuDeclareAilleurs.reduce((a, l) => a + l.eur, 0);
-        const moisDeclAilleurs = [...new Set(recuDeclareAilleurs.map(l => l.ym))].sort().map(ym => { const [y, m] = ym.split('-'); return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString('fr-FR', { month: 'long' }); }).join(', ');
+        const moisDeclAilleurs = [...new Set(recuDeclareAilleurs.map(l => l.ym))].sort().map(ym => { const [y, m] = ym.split('-'); return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(localeCourante(), { month: 'long' }); }).join(', ');
         const joursActifs = jours14.some(j => j.vendu.eur > 0 || (j.recu && j.recu.eur > 0));
         // ═══ MA JOURNÉE EN WIDGETS (21 octobre) ═══
         // Chaque bloc ci-dessous est celui d'avant, rendu tel quel dans un widget :
@@ -25571,7 +25571,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             <button type="button" className="vrm-day-task-ouvrir" aria-label={plein.replace(/\n/g, ' — ')} onClick={()=>{ if (j.avant) j.avant(); if (onNav && j.tab) onNav(j.tab); }}>
               {corpsTache(j, x)}
             </button>
-            {(() => { const lib = j.urssaf.mois && j.urssaf.mois.length > 1 ? `Noter ma déclaration — ${(() => { const [y, m] = j.urssaf.aNoter[0].split('-'); return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString('fr-FR', { month: 'long' }); })()}` : 'Noter ma déclaration'; return (
+            {(() => { const lib = j.urssaf.mois && j.urssaf.mois.length > 1 ? `Noter ma déclaration — ${(() => { const [y, m] = j.urssaf.aNoter[0].split('-'); return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(localeCourante(), { month: 'long' }); })()}` : 'Noter ma déclaration'; return (
             <Bouton variante="secondaire" className="vrm-b-petit vrm-day-task-geste" title={lib} aria-label={lib} data-urssaf-cest-declare={j.urssaf.aNoter[0]} onClick={()=>demanderDeclaration(j.urssaf.aNoter[0], onNav)}>
               {/* (3 nov., critique #11) Le même gabarit que les autres lignes : « Noter » en pilule à droite ; la phrase entière en infobulle. */}
               {tr('journee.noter')}
@@ -25821,7 +25821,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             <div className="vrm-day-stock-total" data-stock-en-ligne={stock?.total}><strong>{stock?stock.total:'—'}</strong><span>{stock?.total===1?motsVendeur().nom:motsVendeur().noms} en ligne</span></div>
             {stock ? <>
               <div className="vrm-day-stock-meter" role="img" aria-label={tr('journee.annoncesAvecPrix', { renseignes: String(stock.renseignes), total: String(stock.total) })}><span style={{width:(stock.total?stock.renseignes/stock.total*100:0)+'%',background:C.accent}}/></div>
-              <div className="vrm-day-stock-prices"><span>{tr('journee.coutAchatRenseigne')}</span><b>{stock.renseignes?stock.cout.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}):'—'}</b></div>
+              <div className="vrm-day-stock-prices"><span>{tr('journee.coutAchatRenseigne')}</span><b>{stock.renseignes?stock.cout.toLocaleString(localeCourante(),{style:'currency',currency:'EUR'}):'—'}</b></div>
               {/* (1er nov., « très répétitif ») Le total est écrit juste au-dessus : la
                   couverture ne le redit pas (« 0 sur 6 · 6 à compléter » disait 6 deux fois). */}
               <p data-stock-renseignes={stock.renseignes}>{stock.renseignes === 0 ? tr('journee.aucune') : stock.manquants === 0 ? tr('journee.toutes') : stock.renseignes} {tr('journee.avecPrixAchat')}{stock.manquants>0 ? <> · <Bouton variante="discret" data-stock-completer="" onClick={()=>{ DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); }}>{stock.renseignes === 0 ? tr('journee.completer') : tr('journee.completer2', { manquants: String(stock.manquants) })} ›</Bouton></> : null}</p>
@@ -27272,7 +27272,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             estAnnulee: (o) => classifyOrderStatus(o.status) === 'cancelled', ecarte: (u) => acctOff(u), nomCompte: (o) => (o && o._acc ? accNameOf(o._acc) : '') });
           const alertes = comptesQuiAnnulent(R).filter((x) => !selEff || String(x.uid) === String(selEff));
           if (!alertes.length) return null;
-          const jourA = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+          const jourA = (t) => new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
           return alertes.map((x) => (
             <section key={x.uid} className="vrm-annul-alerte" data-annulations-alerte={x.uid} data-annulations-n={String(x.annulees)} data-annulations-sur={String(x.n)} aria-label={tr('ventes.annulationsCompte', { compte: String(x.compte) })}>
               <div className="vrm-annul-alerte-tete">
@@ -27423,7 +27423,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const { s, tus, vs, horsParcours, bordE, bordC, posteMain, finalisee, versement, etapes } = preuvesFrise;
               const aExp = !hidden && st !== 'cancelled' && aExpedier(o) && !posteMain;
               const phrase = phraseVente({ etat: vs.label, aide: vs.aide, etapes: etapes || [], aExpedier: aExp, posteMain, verification: preuvesFrise.verification });
-              const jourCourt = (t) => t == null ? '' : new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+              const jourCourt = (t) => t == null ? '' : new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
               const taille = String((e && e.size) || o.size || '').trim();
               const nom = o.title || '(sans titre)';
               // (11 nov., lot ventes-lot) Un lot : la taille et l'état d'UN article ne le décrivent pas — chaque article a les siens plus bas.
@@ -27529,7 +27529,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     {o.transaction_id != null && st !== 'cancelled' ? <PhotoCartonVente site="vinted" tx={txL} num={num || ''}/> : null}
                     {cell ? <div className="vrm-recap-ligne"><dt>{tr('ventes.rangement')}</dt><dd><button type="button" className="vrm-lien-action" onClick={()=>{fermer();onLocate&&onLocate(num);}} title={`Voir ${motsVendeur().le} au stock`}>{garageCellLabel(cell)}</button></dd></div>
                       : (num && aExpedier(o) && garageUtilise) ? <div className="vrm-recap-ligne"><dt>{tr('ventes.rangement')}</dt><dd>{tr('ventes.garage')}</dd></div> : null}
-                    {aRelie ? <div className="vrm-recap-ligne" data-recap-achat-relie=""><dt>{tr('ventes.achatRelie')}</dt><dd><span className="vrm-recap-achat-photo">{orderPhoto(aRelie) ? <PhotoVinted src={orderPhoto(aRelie)} alt={tr('ventes.photoAchat')} data-photo-achat="1" loading="lazy" decoding="async"/> : null}</span>{[aRelie.date ? new Date(aRelie.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '', 'Vinted'].filter(Boolean).join(' · ')}</dd></div> : null}
+                    {aRelie ? <div className="vrm-recap-ligne" data-recap-achat-relie=""><dt>{tr('ventes.achatRelie')}</dt><dd><span className="vrm-recap-achat-photo">{orderPhoto(aRelie) ? <PhotoVinted src={orderPhoto(aRelie)} alt={tr('ventes.photoAchat')} data-photo-achat="1" loading="lazy" decoding="async"/> : null}</span>{[aRelie.date ? new Date(aRelie.date).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : '', 'Vinted'].filter(Boolean).join(' · ')}</dd></div> : null}
                   </dl>
                 </section>
                 <section className="vrm-recap-gestes" aria-label={tr('ventes.actions')}>
@@ -27840,7 +27840,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           if (!liste.length) return null;
           const totN = liste.reduce((s,[,v])=>s+v.n,0), totCa = liste.reduce((s,[,v])=>s+v.ca,0), totPasLu = liste.reduce((s,[,v])=>s+v.pasLu,0);
           const max = Math.max(...liste.map(([,v])=>v.ca)) || 1;
-          const fmtJ = (ts) => new Date(ts).toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit'});
+          const fmtJ = (ts) => new Date(ts).toLocaleDateString(localeCourante(),{weekday:'short',day:'2-digit',month:'2-digit'});
           return (
             <details style={{marginBottom:10}} open={liste.length<=10}>
               <summary style={{listStyle:'none',cursor:'pointer',display:'flex',alignItems:'center',gap:8,background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'11px 13px'}}>
@@ -28043,7 +28043,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           return <CarteStatsApp page="achats" aide liveStats={liveStats} className="vrm-fu-ecran vrm-achats-hero" ici="achats" onNav={onNav} clics={{ retirer: allerRetirer }} sel={{ site: 'toutes', compte: null, periode: null }}
             attrs={{ 'data-achats-hero': '' }}
             locaux={{
-              depense: { nom: 'Dépensé du mois', court: tr('achats.depense'), type: 'eur', aide: tr('achats.achatsMoisHors') + (attente && attente.n ? ' ' + tr('rr.rembAttente', { n: String(attente.n) }) : ''), valeur: depense, partiel: depPartiel, manque: depPartiel ? [...(depS.partiel ? [`${depS.manque} prix pas lu${depS.manque > 1 ? 's' : ''}`] : []), ...(comptesKO ? [`${comptesKO} compte${comptesKO > 1 ? 's' : ''} pas relu${comptesKO > 1 ? 's' : ''}`] : [])] : [], couverture: depS && depS.partiel ? `${depS.connus} sur ${depS.n}` : '', ...enLecture, quand: (() => { const m = m0.toLocaleDateString('fr-FR', { month: 'long' }); return m.charAt(0).toUpperCase() + m.slice(1); })(), attrs: { 'data-n': lu ? String(mois.length) : '', 'data-remb-attente': attente ? String(attente.n) : '' } },
+              depense: { nom: 'Dépensé du mois', court: tr('achats.depense'), type: 'eur', aide: tr('achats.achatsMoisHors') + (attente && attente.n ? ' ' + tr('rr.rembAttente', { n: String(attente.n) }) : ''), valeur: depense, partiel: depPartiel, manque: depPartiel ? [...(depS.partiel ? [`${depS.manque} prix pas lu${depS.manque > 1 ? 's' : ''}`] : []), ...(comptesKO ? [`${comptesKO} compte${comptesKO > 1 ? 's' : ''} pas relu${comptesKO > 1 ? 's' : ''}`] : [])] : [], couverture: depS && depS.partiel ? `${depS.connus} sur ${depS.n}` : '', ...enLecture, quand: (() => { const m = m0.toLocaleDateString(localeCourante(), { month: 'long' }); return m.charAt(0).toUpperCase() + m.slice(1); })(), attrs: { 'data-n': lu ? String(mois.length) : '', 'data-remb-attente': attente ? String(attente.n) : '' } },
               enroute: { nom: 'En route', court: tr('achats.route'), type: 'n', aide: tr('achats.achatsPayesExpedies'), valeur: lu && !rienLu ? n.route : null, ...enLecture, attrs: { 'data-n': lu && !rienLu ? String(n.route) : '' } },
               recus: { nom: 'Arrivés', court: tr('achats.arrives'), type: 'n', aide: tr('achats.achatsLivresFinalises'), valeur: lu && !rienLu ? n.recu : null, ...enLecture, attrs: { 'data-n': lu && !rienLu ? String(n.recu) : '' } },
             }}/>;
@@ -28121,7 +28121,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // (17 nov.) Nouveau design : « Annulés · N » (les annulés n'apparaissent plus ailleurs), seulement s'il y en a. Ancien design : « Annulés · N » toujours là (chasse-bugs, `achatsAnnules.js`).
             const nAnnules = designV2 ? buysBase.filter((o) => achatStage(o, trackForBuy(o)).step === 0).length : 0;
             return (designV2 ? [...(modeListeAchats?[]:[['attente','À retirer',tracking===null?'—':pickupUnion.total]]),['route','En route',n.route],['recus','Arrivés',n.recu],['all','Tous',null],...(nAnnules > 0 || aFilter === 'annules' ? [['annules',tr('v2.achats.annules'),nAnnules]] : [])] : [...(modeListeAchats?[]:[['attente','À retirer',tracking===null?'—':pickupUnion.total]]),['route','En route',n.route],['recus','Arrivés',n.recu],['all','Tous',null],[FILTRE_ANNULES,tr('achats.filtreAnnules'),nombreAnnules(buysBase)]]).map(([id,label,cnt])=>(
-            <button type="button" key={id} className="vrm-seg-btn" data-achats-onglet={id} data-n={cnt==null?undefined:String(cnt)} onClick={()=>setAFilter(id)} aria-pressed={aFilter===id} aria-label={cnt?`${label} ${cnt}`:undefined} style={{whiteSpace:'nowrap'}}>{label}{cnt&&!dejaDit(id)?<span className="vrm-seg-n" title={String(cnt)}> {cnt>=1000?`${(Math.floor(cnt/100)/10).toLocaleString('fr-FR')} k`:cnt}</span>:null}</button>
+            <button type="button" key={id} className="vrm-seg-btn" data-achats-onglet={id} data-n={cnt==null?undefined:String(cnt)} onClick={()=>setAFilter(id)} aria-pressed={aFilter===id} aria-label={cnt?`${label} ${cnt}`:undefined} style={{whiteSpace:'nowrap'}}>{label}{cnt&&!dejaDit(id)?<span className="vrm-seg-n" title={String(cnt)}> {cnt>=1000?`${(Math.floor(cnt/100)/10).toLocaleString(localeCourante())} k`:cnt}</span>:null}</button>
           )); })()}
         </div>
         {!rondsDansTete && (achatsAffiches.length>1 && !serieAchats.actif && serieAchats.total ? <Natif.BoutonIcone libelle={tr('achats.selectionner')} icone={<Icon name="check" size={20}/>} className="vrm-achats-selection" onClick={()=>serieAchats.ouvrir()} attrs={{'data-serie-ouvrir':serieAchats.nom}}/> : null)}
@@ -28374,7 +28374,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                           return <>
                             <LigneArrivee arr={ev.arr}/>
                             {jl!=null && <div data-colis-limite={String(ev.limite).slice(0,10)} data-colis-limite-transp="" style={{fontSize:11,fontWeight:jl<=1?700:600,color:jl<=1?C.warn:C.text,marginTop:1,lineHeight:1.3}}>{texteLimiteRetrait(jl, ev.limite, ev.limiteAt)}</div>}
-                            {jl==null && ev.limiteVers && <div data-colis-limite="vers" data-colis-limite-vers={String(ev.limiteVers)} style={{fontSize:11,color:C.text,marginTop:1}}>{tr('achats.retirerVers')} {new Date(String(ev.limiteVers).slice(0,10)+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})} {tr('achats.estimeTransporteurDonne')}</div>}
+                            {jl==null && ev.limiteVers && <div data-colis-limite="vers" data-colis-limite-vers={String(ev.limiteVers)} style={{fontSize:11,color:C.text,marginTop:1}}>{tr('achats.retirerVers')} {new Date(String(ev.limiteVers).slice(0,10)+'T00:00:00').toLocaleDateString(localeCourante(),{day:'2-digit',month:'2-digit'})} {tr('achats.estimeTransporteurDonne')}</div>}
                           </>; })()}
                         {/* (23 oct.) La dernière nouvelle de Vinted pour CETTE transaction. */}
                         <LigneNouvelleVinted nv={nouvelleDe(o)} transp={transpMap} suivi={suivisAchat(o, indexSuivisAchats)[0] || ''}/>
@@ -28396,7 +28396,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                             Chacun ne s'affiche que s'il est connu — jamais un 0
                             inventé (§5/§7). */}
                         <details className="vrm-pickup-details"><summary>{tr('achats.detailsAchat')}</summary>{(()=>{ const m=montantCommande(o); const dt=o.date?new Date(o.date):null;
-                          const jour = dt && !isNaN(dt.getTime()) ? dt.toLocaleDateString('fr-FR') : '';
+                          const jour = dt && !isNaN(dt.getTime()) ? dt.toLocaleDateString(localeCourante()) : '';
                           const bits=[]; if(m>0) bits.push(m.toFixed(2).replace('.',',')+'\u00a0€'); if(jour) bits.push('commandé le '+jour);
                           return bits.length ? <div style={{fontSize:11,color:C.muted,marginTop:1}}>{bits.join(' · ')}</div> : null;
                         })()}</details>
@@ -28720,7 +28720,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                               indiquée dans l'e-mail » : mesuré, l'e-mail du Mondial
                               Relay du 21 octobre la portait (« RETRAIT JUSQU'AU 26/10 »),
                               c'est la route qui ne savait pas la lire. */}
-                          {jours==null && t.limiteVers && <div data-colis-limite="vers" data-colis-limite-vers={String(t.limiteVers)} style={{fontSize:11,color:C.text,marginTop:1}}>{tr('achats.retirerVers')} {new Date(String(t.limiteVers).slice(0,10)+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})} {tr('achats.estimeTransporteurDonne')}</div>}
+                          {jours==null && t.limiteVers && <div data-colis-limite="vers" data-colis-limite-vers={String(t.limiteVers)} style={{fontSize:11,color:C.text,marginTop:1}}>{tr('achats.retirerVers')} {new Date(String(t.limiteVers).slice(0,10)+'T00:00:00').toLocaleDateString(localeCourante(),{day:'2-digit',month:'2-digit'})} {tr('achats.estimeTransporteurDonne')}</div>}
                           {jours==null && !t.limiteVers && <div data-colis-limite="inconnue" style={{fontSize:11,color:C.muted,marginTop:1}} title={tr('achats.pointRelaisGarde')}>{tr('achats.dateLimiteInconnue')}</div>}
                           {jours!=null && (
                             /* ⚠️ CETTE LIGNE-LÀ NE SE COUPE PAS. Elle était en
@@ -29445,7 +29445,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               if (cle === 'retire') { markPickupDoneSerie(L.map((l) => l.o)); return; }
               if (cle === 'vinted') { const u = lienConv(L[0].o); if (u) window.open(u, '_blank', 'noopener'); return; }
               if (cle === 'exporter') { const csv = csvDe(['Date', 'Compte', 'Article', 'N°', 'Prix payé (€)', 'État', 'Transporteur', 'Point relais', 'N° de suivi', 'N° de transaction'],
-                L.map((l) => { const o = l.o; return [o.date && Number.isFinite(new Date(o.date).getTime()) ? new Date(o.date).toLocaleDateString('fr-FR') : '', l.compte || '', o.title || '', buyNumByTxn[l.cle] ?? '', (montantCommandeLu(o) == null ? '' : montantCommandeLu(o).toFixed(2).replace('.', ',')), (l.etape && l.etape.label) || '', (l.transporteur && l.transporteur.nom) || '', l.point ? [l.point.nom, l.point.adresse].filter(Boolean).join(', ') : '', (l.suivi && l.suivi.n) || '', l.cle]; }));
+                L.map((l) => { const o = l.o; return [/* format-fr : export comptable (CSV), dates au format français */ o.date && Number.isFinite(new Date(o.date).getTime()) ? new Date(o.date).toLocaleDateString('fr-FR') : '', l.compte || '', o.title || '', buyNumByTxn[l.cle] ?? '', (montantCommandeLu(o) == null ? '' : montantCommandeLu(o).toFixed(2).replace('.', ',')), (l.etape && l.etape.label) || '', (l.transporteur && l.transporteur.nom) || '', l.point ? [l.point.nom, l.point.adresse].filter(Boolean).join(', ') : '', (l.suivi && l.suivi.n) || '', l.cle]; }));
                 telechargerFichier(csv, `achats-${dateLocaleISO()}.csv`, 'text/csv;charset=utf-8'); return; }
               if (cle === 'masquer') { masquerAchats(L.map((l) => l.o)); }
             };
@@ -29732,11 +29732,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (4 déc. soir, A2) Sous la vitrine d'Achats, ce « Voir plus » paginait une liste qui n'est pas montrée (la vitrine a le sien). */}
         {vitrineAchats ? null : achatsGroupees ? (achatsGroupees.nets > achatsGroupees.netsDessinees && (
           <Bouton variante="secondaire" plein data-groupe-suite-nettes={achatsGroupees.nets - achatsGroupees.netsDessinees} onClick={()=>setAchatsMax(n=>n+120)} style={{marginTop:10}}>
-            {achatsGroupees.nets - achatsGroupees.netsDessinees <= 120 ? tr('achats.voirDerniers', { x: String(achatsGroupees.nets - achatsGroupees.netsDessinees) }) : tr('achats.voirPlus')} — {achatsGroupees.netsDessinees} {tr('achats.affiches')} {achatsGroupees.nets.toLocaleString('fr-FR')}
+            {achatsGroupees.nets - achatsGroupees.netsDessinees <= 120 ? tr('achats.voirDerniers', { x: String(achatsGroupees.nets - achatsGroupees.netsDessinees) }) : tr('achats.voirPlus')} — {achatsGroupees.netsDessinees} {tr('achats.affiches')} {achatsGroupees.nets.toLocaleString(localeCourante())}
           </Bouton>)) : <>
         {achatsAffiches.length > achatsMax && (
           <Bouton variante="secondaire" plein onClick={()=>setAchatsMax(n=>n+120)} style={{marginTop:10}}>
-            {achatsAffiches.length - achatsMax <= 120 ? tr('achats.voirDerniers', { x: String(achatsAffiches.length - achatsMax) }) : tr('achats.voirPlus')} — {achatsMax} {tr('achats.affiches')} {achatsAffiches.length.toLocaleString('fr-FR')}
+            {achatsAffiches.length - achatsMax <= 120 ? tr('achats.voirDerniers', { x: String(achatsAffiches.length - achatsMax) }) : tr('achats.voirPlus')} — {achatsMax} {tr('achats.affiches')} {achatsAffiches.length.toLocaleString(localeCourante())}
           </Bouton>
         )}
         </>}
@@ -30428,7 +30428,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     {/* (10 nov., lot P) Le nom lu du lien : QUELLE annonce (et, après, ses pastilles d'état « En double »…). */}
                     {urlFiche && <span className="vrm-sr">{`Ouvrir sur Vinted : ${it.title || it.brand || 'l’annonce'}. `}</span>}
                     {it.photo?<PhotoVinted src={it.photo} alt="" loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<PhotoVide remplir rayon={0}/>}
-                    {it._vrmAConfirmer && <span data-ann-a-confirmer="" title={tr('annonces.compteEteRelu')} style={{position:'absolute',right:10,top:10,fontSize:11,fontWeight:600,whiteSpace:'nowrap',color:C.text,background:C.card,border:`1px solid ${C.warn || C.border}`,borderRadius:999,padding:'4px 9px'}}>{tr('annonces.confirmer3')}{it._vrmAConfirmerLu ? ` · lu ${new Date(it._vrmAConfirmerLu).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}` : ''}</span>}
+                    {it._vrmAConfirmer && <span data-ann-a-confirmer="" title={tr('annonces.compteEteRelu')} style={{position:'absolute',right:10,top:10,fontSize:11,fontWeight:600,whiteSpace:'nowrap',color:C.text,background:C.card,border:`1px solid ${C.warn || C.border}`,borderRadius:999,padding:'4px 9px'}}>{tr('annonces.confirmer3')}{it._vrmAConfirmerLu ? ` · lu ${new Date(it._vrmAConfirmerLu).toLocaleDateString(localeCourante(),{day:'numeric',month:'short'})}` : ''}</span>}
                     {enDouble && <span className="vrm-vignette-marque is-ambre" data-vignette-en-double="" title={`${motsVendeur().Meme} est en ligne deux fois sur Vinted (même photo) : retire celle en trop sur vinted.fr — l'alerte au-dessus les nomme`}>{tr('annonces.double')}</span>}
                     {annEpinglees.has(cleEpingle(String(it._acc && it._acc.vinted_user_id || ''), String(it.id))) && <span className="vrm-epingle-marque" data-epinglee="" title={tr('listes.epingle.marque')}><Icon name="pin" size={15}/><span className="vrm-sr">{tr('listes.epingle.marque')}</span></span>}
                     {it.promoted===true && <span data-boostee title={tr('annonces.vintedDitAnnonce')} style={{position:'absolute',left:10,bottom:10,fontSize:11,fontWeight:600,whiteSpace:'nowrap',color:C.text,background:C.card,border:`1px solid ${C.border}`,borderRadius:999,padding:'4px 9px'}}>{tr('annonces.boostee')}</span>}
@@ -31336,7 +31336,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             for (const [k, v] of derVente) { const tc = derConv.get(k); if (tc && v.t - tc > 3600000) out.push({ acc: v.acc, conv: tc, vente: v.t }); }
             return out;
           })();
-          const jourCourt = (t)=> new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+          const jourCourt = (t)=> new Date(t).toLocaleDateString(localeCourante(),{day:'numeric',month:'short'});
           // (11 nov., anti-arnaque) Le dernier message d'une conversation, PROUVÉ de l'autre
           // (fil capté, `de === 'eux'`) : un motif d'arnaque, ou null. Jamais l'aperçu de la boîte (auteur pas su).
           const motifConv = (c) => { const p = paireDeConv(uidC(c), c.id, null); const ex = extraitConversation(c, p&&p.r, p&&p.titre, normTitle);
@@ -31774,7 +31774,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // src/CarteRelais.jsx), les mêmes valeurs qu'avant et les mêmes `data-*`. Ambre seulement pour un retrait
             // à faire aujourd'hui ou demain (§7). Les autres constats suivent, une phrase chacun, neutres.
             const fl = (k, v, attrs = {}) => <div className="vrm-rpf-fiche-l" {...attrs}><span className="vrm-rpf-fiche-k">{k}</span><span className="vrm-rpf-fiche-v">{v}</span></div>;
-            const jjFr = (d) => new Date(String(d).slice(0,10)+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+            const jjFr = (d) => new Date(String(d).slice(0,10)+'T00:00:00').toLocaleDateString(localeCourante(),{day:'2-digit',month:'2-digit'});
             const limCourt = jl == null ? '' : jl < 0 ? `${jjFr(lim)} · délai dépassé` : jl === 0 ? `${limAt ? `${heureParis(limAt)} · ` : ''}aujourd’hui (${jjFr(lim)})` : jl === 1 ? `demain${limAt ? ` ${heureParis(limAt)}` : ''} (${jjFr(lim)})` : `${jjFr(lim)}${limAt ? ` à ${heureParis(limAt)}` : ''}`;
             return (<>
               <div className="vrm-rpf-fiche" data-rp-fiche="">
@@ -31863,7 +31863,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             if (jl <= 0) return { t: jl < 0 ? 'délai dépassé' : 'dernier jour', ambre: true, code: jl < 0 ? 'depasse' : 'dernier' };
             if (jl === 1) return { t: 'jusqu’à demain', ambre: true, code: 'demain' };
             const d = new Date(String(lim).slice(0, 10) + 'T12:00:00');
-            return Number.isFinite(d.getTime()) ? { t: `jusqu’au ${d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}`, code: 'date' } : null; };
+            return Number.isFinite(d.getTime()) ? { t: `jusqu’au ${d.toLocaleDateString(localeCourante(), { day: '2-digit', month: '2-digit' })}`, code: 'date' } : null; };
           // (8 nov., Julien : « une barre d'évolution avec le délai pour retirer ») LES DATES DE LA BARRE, des MÊMES
           // sources que le détail (`arriveeRetrait`) : l'arrivée LUE, la limite LUE (ou « vers le » du transporteur,
           // ou la garde de SON transporteur — dites « estimée »). Pas d'arrivée ⇒ pas de barre (src/delaiRetrait.js).
@@ -33537,7 +33537,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   </div>
                   <div style={{flex:'1 1 120px',minWidth:0}}>
                     <div style={{fontSize:12,fontWeight:600,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{numForBord(b)?`N°${numForBord(b)} · `:''}{b.modele||b.article||'Bordereau'}</div>
-                    <div style={{fontSize:11,color:C.muted}}>{b.receivedAt?`reçu le ${new Date(b.receivedAt).toLocaleDateString('fr-FR')}`:''}</div>
+                    <div style={{fontSize:11,color:C.muted}}>{b.receivedAt?`reçu le ${new Date(b.receivedAt).toLocaleDateString(localeCourante())}`:''}</div>
                   </div>
                   {b.hasPdf && <button type="button" data-imprime="1" onClick={async ()=>{ const lu=await lirePdfLigne(b._row); if(!lu||!lu.octets){libererOngletPdf();toast(messagePdfManquant(lu));return;} processBordereau(numForBord(b), b.modele||b.article||'', lu.octets); }} style={{flexShrink:0,border:`1px solid ${C.border}`,background:'transparent',color:C.muted,borderRadius:12,padding:'6px 10px',cursor:'pointer',fontSize:12,fontWeight:600,fontFamily:'inherit'}}><Icon name="printer" size={14} style={{verticalAlign:'-2px',marginRight:6}}/>Réimprimer</button>}
                   {/* (15 nov.) PDF retiré par le serveur (vente finalisée + argent reçu) : le dire, pas de bouton mort. */}
@@ -33963,7 +33963,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   <div key={'a'+String((b.o&&(b.o.transaction_id||b.o.id))||i)} style={{display:'flex',gap:8,alignItems:'center',padding:'7px 10px',border:`1px solid ${C.border}`,borderRadius:12,background:C.card}}>
                     <div style={{flex:1,minWidth:0}}>
                       <div style={{fontSize:12,fontWeight:400,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{b.title||'—'}</div>
-                      <div style={{fontSize:11,color:C.muted}}>{b.date?new Date(b.date).toLocaleDateString('fr-FR'):''}{b.seller?` · ${b.seller}`:''}</div>
+                      <div style={{fontSize:11,color:C.muted}}>{b.date?new Date(b.date).toLocaleDateString(localeCourante()):''}{b.seller?` · ${b.seller}`:''}</div>
                     </div>
                     <div style={{fontSize:13,fontWeight:600,color:C.text,flexShrink:0}}>{b.montant==null?'—':<>{b.montant.toFixed(2)}&nbsp;€</>}</div>
                     <button className="vrm-icon-control" type="button" onClick={()=>generateAchatJustificatif(b.o,{ account:accNameOf(b.o._acc), regime:annual.regime, numero:buyNumByTxn[String(b.o.transaction_id)]||'' })} title={tr('td.recuAchatPdf')} aria-label={tr('td.justificatifAchat')} style={{flexShrink:0,border:`1px solid ${C.border}`,borderRadius:12,background:'transparent',color:C.text,cursor:'pointer',fontSize:12,padding:'3px 8px'}}><Icon name="doc" size={16}/></button>
@@ -33978,7 +33978,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     <div className="vrm-aide" style={{fontSize:11,color:C.muted,marginBottom:8}}>Le vrai reçu Vinted, le dernier que tu as ouvert.</div>
                     {capturedReceipts.map((rec,i)=>(
                       <div key={i} style={{display:'flex',alignItems:'center',gap:8,padding:'6px 0'}}>
-                        <div style={{flex:1,minWidth:0}}><div style={{fontSize:12,fontWeight:400,color:C.text}}>{rec.name}</div><div style={{fontSize:11,color:C.muted}}>capté le {rec.capturedAt?new Date(rec.capturedAt).toLocaleDateString('fr-FR'):'—'}</div></div>
+                        <div style={{flex:1,minWidth:0}}><div style={{fontSize:12,fontWeight:400,color:C.text}}>{rec.name}</div><div style={{fontSize:11,color:C.muted}}>capté le {rec.capturedAt?new Date(rec.capturedAt).toLocaleDateString(localeCourante()):'—'}</div></div>
                         <button type="button" onClick={()=>downloadReceipt(rec)} style={{flexShrink:0,border:`1px solid ${C.accent}`,background:`${C.accent}12`,color:C.accentTexte,borderRadius:12,padding:'5px 11px',cursor:'pointer',fontSize:12,fontWeight:600}}>⬇️ Télécharger</button>
                       </div>
                     ))}
@@ -34125,7 +34125,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   const okCol = ok==='go'?INV_STATUS.online.color:ok==='mid'?C.warn:C.danger;
                   return (<>
                     <div style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:checker.estBenef!=null?10:0}}>
-                      <StatBox label={tr('td.dejaVendus')} value={checker.nb} sub={checker.lastDate?`dernière : ${checker.lastDate.toLocaleDateString('fr-FR')}`:undefined}/>
+                      <StatBox label={tr('td.dejaVendus')} value={checker.nb} sub={checker.lastDate?`dernière : ${checker.lastDate.toLocaleDateString(localeCourante())}`:undefined}/>
                       <StatBox label={tr('journee.prixVenteMoyen')} value={fmtE(checker.avgSell)} color={C.accent}/>
                       {checker.joursMoy!=null && <StatBox label={tr('ventes.tempsVente')} value={`${checker.joursMoy.toFixed(0)} j`}/>}
                       {checker.benefMoy!=null && <StatBox label={tr('td.benefMoyenArticle')} value={fmtE(checker.benefMoy)} color={INV_STATUS.online.color} sub={`sur ${checker.benefNb} connue${checker.benefNb>1?'s':''}`}/>}
@@ -34282,7 +34282,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                              <span style={{flex:1,minWidth:0}}>
                                <span style={{display:'block',fontSize:11,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{p.title||'(sans titre)'}</span>
                                <span style={{display:'block',fontSize:11,color:C.muted}}>
-                                 {pr!=null?`payé ${pr.toFixed(2).replace('.',',')}\u00a0€`:'prix inconnu'}{d&&!isNaN(d)?` · ${d.toLocaleDateString('fr-FR')}`:''}{p._acc?` · ${accNameOf(p._acc)}`:''}
+                                 {pr!=null?`payé ${pr.toFixed(2).replace('.',',')}\u00a0€`:'prix inconnu'}{d&&!isNaN(d)?` · ${d.toLocaleDateString(localeCourante())}`:''}{p._acc?` · ${accNameOf(p._acc)}`:''}
                                </span>
                              </span>
                              <span style={{flexShrink:0,fontSize:11,fontWeight:700,color:sur?C.accent:C.muted,border:`1px solid ${sur?C.accent:C.border}`,borderRadius:12,padding:'3px 9px'}}>{sur?"C'est ça":'à vérifier'}</span>
@@ -34404,7 +34404,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   a été déclaré, ce qui a bougé depuis, et ce qui est déjà compté
                   dans un autre mois. Rien n'est coché à sa place. */}
               {(() => {
-                const nomMois = (ym) => { const [y,m]=String(ym).split('-'); return new Date(Number(y),Number(m)-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); };
+                const nomMois = (ym) => { const [y,m]=String(ym).split('-'); return new Date(Number(y),Number(m)-1,1).toLocaleDateString(localeCourante(),{month:'long',year:'numeric'}); };
                 const de = (t) => /^[aeiouyàâéèêîôû]/i.test(t) ? "d'" + t : 'de ' + t;
                 const now = new Date(); const ymNow = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
                 const passe = reportMonth < ymNow;
@@ -34433,7 +34433,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   <div data-declaration={d ? 'declare' : (report.declarePasSu ? 'passu' : 'libre')} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'9px 12px',marginBottom:12,fontSize:13,color:C.text,lineHeight:1.45,display:'flex',flexDirection:'column',gap:6}}>
                     {d ? (
                       <div>
-                        <b>Déclaré à l'URSSAF</b> le {new Date(d.at).toLocaleDateString('fr-FR')} — {fmtE(d.ca)} ({d.n} vente{d.n>1?'s':''}, {d.regle==='vente'?'à la date de vente':'à la date de réception'}).
+                        <b>Déclaré à l'URSSAF</b> le {new Date(d.at).toLocaleDateString(localeCourante())} — {fmtE(d.ca)} ({d.n} vente{d.n>1?'s':''}, {d.regle==='vente'?'à la date de vente':'à la date de réception'}).
                         {ecart != null && (ecart === 0
                           ? <span style={{color:C.muted}}> C'est le montant de ta déclaration.</span>
                           : <span> Tu as indiqué <b>{fmtE(d.montant)}</b> : <b style={{color:C.warn}}>écart de {fmtE(Math.abs(ecart))}</b> avec les ventes que je retrouve.</span>)}
@@ -34565,7 +34565,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   <div key={i} style={{display:'flex',gap:8,alignItems:'center',padding:'7px 10px',border:`1px solid ${C.border}`,borderRadius:12,background:C.card}}>
                     <div style={{flex:1,minWidth:0}}>
                       <div style={{fontSize:12,fontWeight:400,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{v.num?<span style={{fontWeight:700}}>N°{v.num} · </span>:null}{v.title||'—'}</div>
-                      <div style={{fontSize:11,color:C.muted}}>{v.plateforme||'Vinted'}{' · '}{v.date?new Date(v.date).toLocaleDateString('fr-FR'):''}{' · achat '}{v.buy!=null?fmtE(v.buy):'—'}{v.fee?` · frais ${fmtE(v.fee)}`:''}{v.buy!=null?` · bénéfice ${fmtE(v.sell-v.buy-v.fee)}`:''}</div>
+                      <div style={{fontSize:11,color:C.muted}}>{v.plateforme||'Vinted'}{' · '}{v.date?new Date(v.date).toLocaleDateString(localeCourante()):''}{' · achat '}{v.buy!=null?fmtE(v.buy):'—'}{v.fee?` · frais ${fmtE(v.fee)}`:''}{v.buy!=null?` · bénéfice ${fmtE(v.sell-v.buy-v.fee)}`:''}</div>
                     </div>
                     <div style={{fontSize:13,fontWeight:600,color:C.text,flexShrink:0}}>{fmtE(v.sell)}</div>
                   </div>
@@ -34579,7 +34579,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   <div key={'a'+String((b.o&&(b.o.transaction_id||b.o.id))||i)} style={{display:'flex',gap:8,alignItems:'center',padding:'7px 10px',border:`1px solid ${C.border}`,borderRadius:12,background:C.card}}>
                     <div style={{flex:1,minWidth:0}}>
                       <div style={{fontSize:12,fontWeight:400,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{b.title||'—'}</div>
-                      <div style={{fontSize:11,color:C.muted}}>{b.date?new Date(b.date).toLocaleDateString('fr-FR'):''}{b.seller?` · ${b.seller}`:''}</div>
+                      <div style={{fontSize:11,color:C.muted}}>{b.date?new Date(b.date).toLocaleDateString(localeCourante()):''}{b.seller?` · ${b.seller}`:''}</div>
                     </div>
                     <div style={{fontSize:13,fontWeight:600,color:C.text,flexShrink:0}}>{b.montant==null?'—':<>{b.montant.toFixed(2)}&nbsp;€</>}</div>
                     <button className="vrm-icon-control" type="button" onClick={()=>generateAchatJustificatif(b.o,{ account:accNameOf(b.o._acc), regime:report.regime })} title={tr('td.recuAchatPdf')} aria-label={tr('td.justificatifAchat')} style={{flexShrink:0,border:`1px solid ${C.border}`,borderRadius:12,background:'transparent',color:C.text,cursor:'pointer',fontSize:12,padding:'3px 8px'}}><Icon name="doc" size={16}/></button>
@@ -34650,7 +34650,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const avgs = s.pts.map(p=>p.avg); const mn=avgs.length?Math.min(...avgs):0, mx=avgs.length?Math.max(...avgs):1;
         const lo=Math.floor(mn/5)*5, hi=Math.max(lo+5, Math.ceil(mx/5)*5);
         const ys = v => padT + (1-(v-lo)/((hi-lo)||1))*(H-padT-padB);
-        const monLabel = ym => { const [Y,M]=ym.split('-').map(Number); return dateLocale(new Date(Y,M-1,1),'fr-FR',{month:'short'}).replace('.',''); };
+        const monLabel = ym => { const [Y,M]=ym.split('-').map(Number); return dateLocale(new Date(Y,M-1,1),localeCourante(),{month:'short'}).replace('.',''); };
         return (
         <ModaleAccessible onFermer={()=>setShowBrandCurves(false)} onClick={()=>setShowBrandCurves(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:1350,display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
           <FermeAuRetour fermer={()=>setShowBrandCurves(false)}/>
@@ -34684,7 +34684,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       {/* ── Wrapped du vendeur : histoire plein écran façon Spotify Wrapped ── */}
       {showWrapped && (()=>{
         const w = wrapped;
-        const eur0 = n => `${Math.round(n).toLocaleString('fr-FR')}\u00a0€`;
+        const eur0 = n => `${Math.round(n).toLocaleString(localeCourante())}\u00a0€`;
         // On ne garde QUE les cartes qui ont une donnée réelle (pas d'invention).
         // (31 oct., Vitrine) Plus de dégradés multicolores ni de violet : chaque
         // carte est un APLAT — l'encre de Vitrine, et le cobalt (la seule couleur
@@ -34884,14 +34884,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               {disputes.salesLost.length>0 && <div style={{fontSize:12,fontWeight:700,color:C.danger,margin:'6px 0 6px'}}>💸 Ventes annulées / remboursées</div>}
               {disputes.salesLost.map((x,i)=>(
                 <div key={'s'+i} style={{display:'flex',gap:8,alignItems:'center',padding:'7px 0',borderBottom:`1px solid ${C.border}`}}>
-                  <div style={{flex:1,minWidth:0}}><div style={{fontSize:13,fontWeight:400,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{x.title}</div><div style={{fontSize:11,color:C.muted,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{[x.date?new Date(x.date).toLocaleDateString('fr-FR'):'', x.status].filter(Boolean).join(' · ')}</div></div>
+                  <div style={{flex:1,minWidth:0}}><div style={{fontSize:13,fontWeight:400,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{x.title}</div><div style={{fontSize:11,color:C.muted,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{[x.date?new Date(x.date).toLocaleDateString(localeCourante()):'', x.status].filter(Boolean).join(' · ')}</div></div>
                   <div style={{flexShrink:0,fontSize:13,fontWeight:700,color:C.danger}}>{x.amount==null?'—':<>−{Math.round(x.amount)}&nbsp;€</>}</div>
                 </div>
               ))}
               {disputes.buysBack.length>0 && <div style={{fontSize:12,fontWeight:700,color:INV_STATUS.online.color,margin:'14px 0 6px'}}>↩️ Achats remboursés</div>}
               {disputes.buysBack.map((x,i)=>(
                 <div key={'b'+i} style={{display:'flex',gap:8,alignItems:'center',padding:'7px 0',borderBottom:`1px solid ${C.border}`}}>
-                  <div style={{flex:1,minWidth:0}}><div style={{fontSize:13,fontWeight:400,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{x.title}</div><div style={{fontSize:11,color:C.muted,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{[x.date?new Date(x.date).toLocaleDateString('fr-FR'):'', x.status].filter(Boolean).join(' · ')}</div></div>
+                  <div style={{flex:1,minWidth:0}}><div style={{fontSize:13,fontWeight:400,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{x.title}</div><div style={{fontSize:11,color:C.muted,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{[x.date?new Date(x.date).toLocaleDateString(localeCourante()):'', x.status].filter(Boolean).join(' · ')}</div></div>
                   <div style={{flexShrink:0,fontSize:13,fontWeight:700,color:INV_STATUS.online.color}}>{x.amount==null?'—':<>+{Math.round(x.amount)}&nbsp;€</>}</div>
                 </div>
               ))}
@@ -35570,7 +35570,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // « encore 4 j » ici quand la ligne disait « encore 3 j ».
         const lim = (() => { const dl = qrView.delai; const jour = dl ? dl.jour : String(qrView.limite || '').slice(0, 10); if (!jour) return null;
           const j = dl ? (dl.code === 'depasse' ? -1 : dl.jours) : joursRestantsRetrait(jour); if (!Number.isFinite(j)) return null;
-          const d = new Date(jour + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+          const d = new Date(jour + 'T12:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
           const est = dl && dl.estimee ? ' · estimée' : '';
           return { j, t: (j < 0 ? 'Délai de retrait dépassé' : j === 0 ? 'Dernier jour pour le retirer' : j === 1 ? 'À retirer demain au plus tard' : `À retirer avant le ${d} · encore ${j} j`) + est }; })();
         const compteTxt = qrView.compte && (qrView.compte.libelle || qrView.compte.horsComptes)

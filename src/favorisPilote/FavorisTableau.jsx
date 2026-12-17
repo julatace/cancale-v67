@@ -9,15 +9,15 @@
 // nouveau chemin d'envoi. Statut : Traitée = parti (Envoyé) ou déjà contacté ; Non traitée = à choisir ou pas parti ; le détail de
 // l'envoi reste dit dans sa colonne (✓ Envoyé · heure, Déjà contacté, Pas parti, En cours…).
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { TableauTravail } from '../natif/TableauTravail.jsx';
 import { heureCourte, PILOTE_MAX } from './pilote.js';
 import { Bouton } from '../natif/index.js';
 
 const JOUR = 86400000;
 const GROUPE = { envoye: 'traitee', deja: 'traitee', choisir: 'nontraitee', pas: 'nontraitee', cours: 'encours', attente: 'encours', verifier: 'averifier', indispo: 'indispo' };
-const euros = (n) => (n == null ? null : `${Number(n).toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`);
-const dateHeure = (t) => { try { return new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+const euros = (n) => (n == null ? null : `${Number(n).toLocaleString(localeCourante(), { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} €`);
+const dateHeure = (t) => { try { return new Date(t).toLocaleString(localeCourante(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 // Le début du jour (heure du navigateur) il y a n-1 jours : « Aujourd'hui » = depuis minuit, « 3 jours » = aujourd'hui et les deux d'avant.
 export const debutPeriode = (n, maintenant = Date.now()) => { const d = new Date(maintenant); d.setHours(0, 0, 0, 0); return d.getTime() - (n - 1) * JOUR; };
 

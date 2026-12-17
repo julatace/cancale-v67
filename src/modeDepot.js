@@ -20,6 +20,7 @@
 //  les mêmes fonctions.
 // ════════════════════════════════════════════════════════════════════════════
 import { trouverParScan, normaliserN } from './scanColis.js';
+import { localeCourante } from './i18n/index.js';
 
 // L'état d'un colis dans le mode : '' (à déposer) · 'attente' (annulable, ou
 // hors ligne : en file, part au retour du réseau) · 'fait' (noté déposé).
@@ -89,5 +90,5 @@ export function heureVue(at, maintenant = Date.now(), mot = 'vue') {
   const d = new Date(t), m = new Date(maintenant);
   const hh = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   const memeJour = d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth() && d.getDate() === m.getDate();
-  return memeJour ? `${mot} à ${hh}` : `${mot} le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${hh}`;
+  return memeJour ? `${mot} à ${hh}` : `${mot} le ${d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' })} à ${hh}`;
 }

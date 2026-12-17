@@ -27,6 +27,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { motsVendeur } from './profilVendeur.js';
 import { beneficePaire, centimes } from './beneficePaire.js';
+import { localeCourante } from './i18n/index.js';
 
 const vide = (v) => v == null || String(v).trim() === '';
 
@@ -81,7 +82,7 @@ export function valeurStock(paires, ficheDe) {
 export const eurosStock = (cents) => {
   if (cents == null || !Number.isFinite(cents)) return '—';
   const e = cents / 100;
-  return (Number.isInteger(e) ? e.toLocaleString('fr-FR') : e.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + ' €';
+  return (Number.isInteger(e) ? e.toLocaleString(localeCourante()) : e.toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + ' €';
 };
 
 // Ce que l'écran écrit. `partiel` : une lecture des annonces manque.

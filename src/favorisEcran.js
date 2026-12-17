@@ -17,7 +17,7 @@
 //     le texte de la notification ni par ressemblance (§5).
 import {ageFavori} from './favorisVinted.js';
 import { motsNavigateur } from './navigateurExtension.js';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 // (5 nov.) Le navigateur d'ICI, nommé seulement s'il est su (jamais « Chrome » sur Orion).
 const NAV = motsNavigateur();
 
@@ -27,7 +27,7 @@ export const MOTS_INTERDITS_FAVORIS=[/\bfiles?\b/i,/jetons?/i,/\b(?:401|403|404|
 export function jargonFavoris(texte){const t=String(texte||'');return MOTS_INTERDITS_FAVORIS.filter(re=>re.test(t)).map(String);}
 export const EMOJI_RE=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE0F}]/u;
 
-const heureParis=t=>{try{const d=new Date(Number(t)||Date.parse(t));if(!Number.isFinite(d.getTime()))return '';return d.toLocaleString('fr-FR',{timeZone:'Europe/Paris',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch{return '';}};
+const heureParis=t=>{try{const d=new Date(Number(t)||Date.parse(t));if(!Number.isFinite(d.getTime()))return '';return d.toLocaleString(localeCourante(),{timeZone:'Europe/Paris',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch{return '';}};
 export const dateFavori=heureParis;
 
 // L'identifiant d'annonce Vinted porté par le lien du favori (seule identité).

@@ -9,14 +9,14 @@
 // à la fois, avec ses délais au hasard, et dit « fait » seulement relu chez Vinted. Avant → après est montré sur chaque
 // article changé. Une annonce dont le compte n'est pas ouvert reste en lecture, avec la raison.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Feuille, Bouton } from '../natif/index.js';
 import { useFaitsAgir, agirMaintenant, envoyerGeste } from './porte.js';
 import { texteRaison, IssueOuSuivi } from './Agir.jsx';
 import { bilanSerie } from './issueSerie.js';   // (11 déc., recherche-historique) l'issue de CHAQUE article, « fait » seulement relu
 import { CHAMPS_EDITION, ACTIONS_EDITION, appliquerATout, changementsDe, lireFichesModif, lireGrilles, TITRE_MAX, DESCRIPTION_MAX } from '../modifierAnnonces.js';
 
-const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 }));
+const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 }));
 // (7 déc., banc modifier-annonces) Les champs au dessin des champs de VRM (`--g-champ-*`, creusés) avec un filet `--n-bord` : la nuit,
 // un fond `--n-carte` dans une carte `--n-carte` les rendait invisibles. 44 px au doigt (cibles, §7).
 const champStyle = { fontSize: 16, width: '100%', minWidth: 0, minHeight: 44, boxSizing: 'border-box', padding: '10px 12px', borderRadius: 12, border: '1px solid var(--n-bord, rgba(60,60,67,0.29))',

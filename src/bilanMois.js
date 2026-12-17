@@ -22,6 +22,7 @@
 // « encaissé ». Exécuté par scripts/audit-chantier-f.cjs.
 
 import { motsVendeur } from './profilVendeur.js';
+import { localeCourante } from './i18n/index.js';
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 export const libelleMoisBilan = (ym) => { const [y, m] = String(ym || '').split('-').map(Number); return y && m ? `${MOIS[m - 1]} ${y}` : String(ym || ''); };
 export const nomFichierBilan = (ym) => `Bilan-${ym}.pdf`;
@@ -69,7 +70,7 @@ export function bilanDuMois({ ym, vendu = null, recu = null, depense = null, ben
   ];
   return {
     ym, mois: libelleMoisBilan(ym), enCours: !!enCours,
-    etabliLe: new Date(maintenant).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+    etabliLe: new Date(maintenant).toLocaleDateString(localeCourante(), { day: '2-digit', month: '2-digit', year: 'numeric' }),
     lignes,
     meilleur: venduOk && !partielVendu ? meilleur : null,
     couverture: B && Number.isFinite(B.n) ? { nCout: B.nCout, n: B.n } : null,

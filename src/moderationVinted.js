@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // QUAND VINTED CACHE, SUPPRIME OU RESTREINT — LA RÈGLE (11 nov., ext. 5.350)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -276,7 +277,7 @@ export function alertesActives(rows, { vu = {}, vendues = null, maintenant = Dat
 export const PAUSE_MODERATION = 'Pause conseillée : VRM a arrêté ses actions automatiques sur ce compte pour 24 h (republication, baisses de prix, offres auto).';
 const heureParis = (ms) => {
   try {
-    const p = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
+    const p = new Intl.DateTimeFormat(localeCourante(), { timeZone: 'Europe/Paris', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
     const g = (t) => (p.find((x) => x.type === t) || {}).value || '';
     return `${g('day')} ${g('month').replace('.', '')} à ${Number(g('hour'))} h ${g('minute')}`;
   } catch (_) { return new Date(ms).toISOString().slice(0, 16).replace('T', ' '); }

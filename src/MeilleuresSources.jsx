@@ -13,7 +13,7 @@ import { lireMeilleures, classer, CLE_MEILLEURES, EVT_MEILLEURES, euros, jours, 
 import './styles-annonces-outils.css';
 import './styles-sources-achats.css';
 import './styles-meilleures-sources.css';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { BoutonIcone as BoutonIconeNatif } from './natif/Bouton.jsx';
 import { Glyphe as GlypheNatif } from './natif/icones.jsx';
 import { Carte, Rangee, Segmente as NSegmente } from './natif/index.js';
@@ -34,7 +34,7 @@ export function useMeilleures(owner) {
 }
 
 const J = 86400000;
-const dateCourte = (ms) => (ms == null ? 'date pas saisie' : new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }));
+const dateCourte = (ms) => (ms == null ? 'date pas saisie' : new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }));
 
 function Feuille({ titre, onFermer, Retour, children }) {
   useEffect(() => {

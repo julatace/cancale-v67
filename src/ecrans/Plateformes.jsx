@@ -27,7 +27,7 @@ import {repereAdmis} from "../repereEbay.js";
 // ⟦← App.jsx #7⟧
 // ⟦→ ecrans/Comptabilite.jsx #73⟧
 import { beneficeLigneVente, texteBenefice, euros as eurosLigne } from "../beneficeLigne.js";
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 
 // ⟦← App.jsx #4⟧
 // ⟦→ ecrans/Vestiaire.jsx #3⟧
@@ -61,7 +61,7 @@ const paireEbayDe = (m, annonces, compteNom) => {
   const obs = a && Number.isInteger(a.observateurs) ? a.observateurs : null;
   return { item: id, num, photo: a && /^https:\/\//.test(String(a.photo || '')) ? a.photo : null, titre: (a && a.title) || (m.titre || ''),
     // Le prix de l'annonce dans SA devise (affiché, jamais converti ni compté, §5).
-    sous: [Number.isFinite(p) && p > 0 ? `${p.toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(p) ? 0 : 2, maximumFractionDigits: 2 })} ${!a.currency || a.currency === 'EUR' ? '€' : a.currency}` : null, 'eBay', compteNom || null],
+    sous: [Number.isFinite(p) && p > 0 ? `${p.toLocaleString(localeCourante(), { minimumFractionDigits: Number.isInteger(p) ? 0 : 2, maximumFractionDigits: 2 })} ${!a.currency || a.currency === 'EUR' ? '€' : a.currency}` : null, 'eBay', compteNom || null],
     blocs: [{ cle: 'rangement', lib: 'Rangée', val: rangementDuNum(num) }, { cle: 'attention', lib: 'Attention', val: obs != null ? `${obs} observateur${obs > 1 ? 's' : ''}` : null }],
     lien: URL_ITEM_EBAY(id) ? { href: URL_ITEM_EBAY(id), texte: 'Voir l’annonce sur eBay ↗' } : null };
 };
@@ -91,7 +91,7 @@ function CarteLbc({ o, num = '', benef = null, floute = false, compte = undefine
   // VENTE relevée, jamais `at` = heure de capture) et PAR QUOI elle part ;
   // l'étape qui demande un geste (colis à envoyer) passe en ambre.
   const dv = Date.parse(o.dateVente || '');
-  const sous = [isNaN(dv) ? '' : new Date(dv).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(new Date(dv).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }), o.deliveryLabel || ''].filter(Boolean).join(' · ');
+  const sous = [isNaN(dv) ? '' : new Date(dv).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', ...(new Date(dv).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }), o.deliveryLabel || ''].filter(Boolean).join(' · ');
   // « À envoyer » = la règle de l'onglet Colis (vente prouvée, ni annulée, ni
   // finalisée, pas encore partie) — jamais une lecture du libellé (§11).
   const aLabel = !!(o.label && (o.label.voucherUrl || o.label.qrUrl || o.label.reference));
