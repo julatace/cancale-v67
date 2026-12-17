@@ -68,4 +68,32 @@
   html:root:not([data-theme="dark"]) body .gp-bandeau-a:focus-visible { outline-color: var(--n-v3-encre) !important; }
   html:root:not([data-theme="dark"]) body .gp-bandeau-pq .n-pourquoi > summary,
   html:root:not([data-theme="dark"]) body .gp-bandeau-pq .n-pourquoi-texte p { color: var(--n-v3-gris) !important; }
+
+  /* ── B20 · Aucun anneau au doigt ni à la souris (17 déc., lot boutons-propres) ──────────────────────────────────────
+     Julien, sur son iPhone : « surtout les boutons moches de merde qui ont des contours moches quand on clique dessus ».
+     C'étaient des anneaux de focus : une feuille qui se ferme rend le focus au bouton qui l'a ouverte (« Filtrer »), un onglet
+     touché garde le focus (« Terminées »), et le navigateur les dit `:focus-visible`. Le build attache désormais chaque règle
+     `:focus` / `:focus-visible` au drapeau `html[data-vrm-clavier]` (scripts/_anneaux-clavier.cjs, posé par src/natif/saisie.js
+     à la première touche Tab ou flèche). Ici le filet de sécurité : sans ce drapeau, l'anneau propre du navigateur
+     (`outline: auto`) et toute règle restée hors du build (les feuilles écrites dans le JS, index.html) ne dessinent rien sur
+     un élément focalisé qui n'est pas un champ de texte. Au clavier, l'anneau fin d'accessibilite.css revient. */
+  html:not([data-vrm-clavier]) :focus:not(input:not([type="button"],[type="submit"],[type="reset"],[type="checkbox"],[type="radio"],[type="range"],[type="file"],[type="color"],[type="image"]), textarea, [contenteditable]:not([contenteditable="false"])) {
+    outline: none !important;
+  }
+  /* La surbrillance grise que WebKit pose sous le doigt (un rectangle gris autour d'un bouton rond) : jamais. La propriété
+     s'hérite de la racine (aucune feuille ne la redéfinit autrement qu'à `transparent`). */
+  html { -webkit-tap-highlight-color: transparent !important; }
+
+  /* ── B21 · L'appui, comme sur iOS (17 déc.) ────────────────────────────────────────────────────────────────────────
+     Un bouton touché s'enfonce un instant (0,97, 100 ms) — aucun contour, aucune lueur. Les quatre formes, les boutons du
+     natif, les onglets et les segments ; les rangées et tuiles entières gardent leur fond d'appui (B4). */
+  html:root:root:root body :is(.sb-btn-plein, .sb-touche, .sb-rond, .n-bouton, .n-bouton-icone-seule, [role="tab"], .n-seg-btn, .vrm-seg-btn):is(button, a, [role="button"], [role="tab"]):not(:disabled):not([aria-disabled="true"]) {
+    transition-property: scale, background-color, opacity, color !important; transition-duration: .1s !important; transition-timing-function: ease-out !important;
+  }
+  html:root:root:root body :is(.sb-btn-plein, .sb-touche, .sb-rond, .n-bouton, .n-bouton-icone-seule, [role="tab"], .n-seg-btn, .vrm-seg-btn):is(button, a, [role="button"], [role="tab"]):not(:disabled):not([aria-disabled="true"]):active {
+    scale: .97 !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html:root:root:root body :is(.sb-btn-plein, .sb-touche, .sb-rond, .n-bouton, .n-bouton-icone-seule, [role="tab"], .n-seg-btn, .vrm-seg-btn):active { scale: none !important; opacity: .7 !important; }
+  }
 }
