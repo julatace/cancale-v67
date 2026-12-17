@@ -45,5 +45,5 @@ gestes (CLAUDE.md §9, « Recoller scripts/gmail-forwarder.gs »).
   message suppose d'avoir capté une vraie notification dans les 10 min. Le mémo dédoublonne par objet, et une vente
   est relue chez eBay avant tout retrait. Le correctif complet (refuser une signature déjà vue, sonner « Vendu ! »
   après la relecture) change le moment de la notification : c'est une décision de Julien.
-- **S2-1 / S2-2** (lectures de `my_orders` entiers) : chantier à part. `resume->txns` ne contient que les ventes à
-  expédier. Il faut un résumé de plus, écrit avec la liste.
+- **S2-1 / S2-2** (lectures de `my_orders` entiers) : PR à part, #2168 (`claude/securite-lectures-17dec`). L'envoi léger
+  pose `resume.tx` et `resume.recentes` ; le widget et le cron les lisent, sinon la liste comme avant.
