@@ -42,6 +42,9 @@
     // Les noms des onglets d'état (Ventes, Achats, Annonces) : leur texte, dans la langue de l'app.
     var et = sq.querySelectorAll('[data-bs-texte]');
     for (var t = 0; t < et.length; t++) { var kt = et[t].getAttribute('data-bs-texte'); et[t].textContent = D[kt] || TEXTES.fr[kt] || ''; }
+    // La rangée reste invisible tant que ses noms ne sont pas écrits (une image peinte avant ce script les montrerait vides, plus
+    // étroites) : elle apparaît d'un coup, à sa largeur.
+    if (et.length) h.setAttribute('data-vrm-boot-etats', '');
     var html = '';
     var rond = function (pos, nom) { return '<span class="bs-rond" style="' + pos + '">' + (nom === 'plus' ? svg('points', 34, 1.5) : svg(nom, nom === 'retour' ? 15 : 18, 1.5)) + '</span>'; };
     if (E.d) html += rond('left:19px', 'retour');

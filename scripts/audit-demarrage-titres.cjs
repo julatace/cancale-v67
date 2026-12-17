@@ -123,6 +123,9 @@ function corps() {
     // Les noms des onglets d'état (Ventes, Achats, Annonces) : leur texte, dans la langue de l'app.
     var et = sq.querySelectorAll('[data-bs-texte]');
     for (var t = 0; t < et.length; t++) { var kt = et[t].getAttribute('data-bs-texte'); et[t].textContent = D[kt] || TEXTES.fr[kt] || ''; }
+    // La rangée reste invisible tant que ses noms ne sont pas écrits (une image peinte avant ce script les montrerait vides, plus
+    // étroites) : elle apparaît d'un coup, à sa largeur.
+    if (et.length) h.setAttribute('data-vrm-boot-etats', '');
     var html = '';
     var rond = function (pos, nom) { return '<span class="bs-rond" style="' + pos + '">' + (nom === 'plus' ? svg('points', 34, 1.5) : svg(nom, nom === 'retour' ? 15 : 18, 1.5)) + '</span>'; };
     if (E.d) html += rond('left:19px', 'retour');
@@ -241,7 +244,7 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   dit(ordi.titre === D.fr['nav.achats'] && ordi.left === '438px' && ordi.top === '23.5px' && !('data-vrm-boot-barre' in ordi.attrs) && !places.length && !mail.tete,
     'E7b ordinateur ⇒ le titre à sa place mesurée (1100, 1280, 1512) ; E-mails non posé', { ordi, places, mail: !!mail.tete });
   const attenduEt = (L) => ['vq.cours', 'vq.terminees', 'a3.retoursCourt', 'v4a.brouillons'].map((k) => D[L][k]).join('|');
-  dit(v.etats.join('|') === attenduEt('fr') && de.etats.join('|') === attenduEt('de') && !ordi.etats.some(Boolean) && de.pourApp && de.pourApp['vq.cours'] === D.de['vq.cours'] && Object.keys(de.pourApp).length === 11,
+  dit('data-vrm-boot-etats' in v.attrs && !('data-vrm-boot-etats' in ordi.attrs) && v.etats.join('|') === attenduEt('fr') && de.etats.join('|') === attenduEt('de') && !ordi.etats.some(Boolean) && de.pourApp && de.pourApp['vq.cours'] === D.de['vq.cours'] && Object.keys(de.pourApp).length === 11,
     'E9 les noms des onglets d’état sont écrits dans la langue de l’app (téléphone) ; leurs nombres restent gris', { fr: v.etats, de: de.etats });
   const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
   const iSq = html.indexOf('data-boot-squelette'), iT = html.indexOf('src="/demarrage-titres.js"'), iApp = html.indexOf('src="/src/main.jsx"');
