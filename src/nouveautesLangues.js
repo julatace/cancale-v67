@@ -72,6 +72,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ciò che manca, detto chiaro', 'La somma nota e, sotto: 3 vendite senza importo.'],
     de: ['Was fehlt, klar gesagt', 'Die bekannte Summe, darunter: 3 Verkäufe ohne Betrag.'],
   },
+  'interrupteurs-ios': {
+    en: ['Beautiful switches, the same everywhere', 'The iPhone design, gliding smoothly.'],
+    es: ['Interruptores bonitos, iguales en todas partes', 'El diseño del iPhone, que se desliza con suavidad.'],
+    it: ['Interruttori belli, uguali ovunque', 'Il disegno dell’iPhone, che scorre dolcemente.'],
+    de: ['Schöne Schalter, überall gleich', 'Das iPhone-Design, das sanft gleitet.'],
+  },
   'litiges-cout': {
     en: ['Refund taken off the purchase cost', 'Bought for €20, €5 refunded: the purchase counts €15.'],
     es: ['Reembolso restado del coste de compra', 'Comprado a 20 €, 5 € reembolsados: la compra cuenta 15 €.'],

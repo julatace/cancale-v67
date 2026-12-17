@@ -15,6 +15,7 @@
 // src/discretion.js et src/jaugeActions.js. Aucune écriture en base hors de `save`.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { Interrupteur as InterrupteurVRM } from './natif/Interrupteur.jsx';
 import { load, save, vmrCmd } from './App.jsx';
 import { tr, heure as heureLoc } from './i18n/index.js';
 import { Pourquoi } from './natif/Actions.jsx';
@@ -67,7 +68,7 @@ function BasculeGestes({ arrete, titre, ligne, attrs, onBasculer }) {
     <button type="button" role="switch" aria-checked={!arrete} aria-label={tr('disc.tout.interrupteur')} className="vrm-ga-bascule" onClick={onBasculer} {...attrs}>
       <span className="vrm-ga-disque" aria-hidden="true"><Glyphe nom="eclair" taille={18}/><span className="vrm-ga-diode"/></span>
       <span className="vrm-ga-texte">{titre}{ligne}</span>
-      <span className="vrm-ga-inter" aria-hidden="true"><span/></span>
+      <InterrupteurVRM dessin actif={!arrete} className="vrm-ga-inter"/>
     </button>
   );
 }

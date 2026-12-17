@@ -23,6 +23,7 @@
 // Mouvement réduit : aucune animation (la feuille est là, la coche est pleine).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { Interrupteur as InterrupteurVRM } from './natif/Interrupteur.jsx';
 import { tr } from './i18n/index.js';   // (13 déc., constat 32) la feuille du compte relié, traduite
 import {
   LIGNE_COMPTES_RELIES, NOM_PLATEFORME_RELIEE, NOUVEAU_VENDEUR_MS, MAX_FEUILLE,
@@ -278,8 +279,7 @@ function ChoixCompte({ c, nb }) {
           <span className="vrm-cr-aide">{inclus ? tr('l13.cr.compte') : vinted ? tr('l13.cr.ecarteVinted') : tr('l13.cr.ecarte')}</span>
         </span>
         <span className="vrm-cr-switch">
-          <input type="checkbox" role="switch" checked={inclus} onChange={basculer} aria-label={tr('l13.cr.totauxDe', { nom: c.nom || tr('l13.cr.ceCompteM') })} data-cr-inclus={inclus ? '1' : '0'}/>
-          <span aria-hidden="true"/>
+          <InterrupteurVRM actif={!!inclus} onChange={(_, e) => basculer(e)} label={tr('l13.cr.totauxDe', { nom: c.nom || tr('l13.cr.ceCompteM') })} attrs={{ 'data-cr-inclus': inclus ? '1' : '0' }}/>
         </span>
       </label>
       {vinted && (

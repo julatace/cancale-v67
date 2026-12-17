@@ -55,6 +55,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'boutons-sans-contour', date: '2026-12-17', titre: 'Plus de contour sur les boutons touchés', phrase: 'Le bouton s’enfonce ; le choisi est plein.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., prod-1449) : les montants masqués ensemble (nombre et « € ») ; l'envoi en cours dit en ligne, jamais « au retour du réseau ».
   { id: 'envoi-en-ligne-montants', date: '2026-12-17', titre: 'Montants masqués en entier, envoi bien dit', phrase: 'En ligne : « Envoi en cours », touche pour le détail.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., finitions) src/natif/Interrupteur.jsx : un seul interrupteur, le dessin d'iOS, partout.
+  { id: 'interrupteurs-ios', date: '2026-12-17', titre: 'De beaux interrupteurs, les mêmes partout', phrase: 'Le dessin de l’iPhone, qui glisse en douceur.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'repub-main-galerie', date: '2026-12-16', titre: 'Photos dans ta galerie, en un toucher', phrase: 'Republier à la main : l’iPhone les enregistre, le suivi dit tout.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).

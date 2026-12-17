@@ -9,6 +9,7 @@
 // ambre = un geste, ROUGE = deux paires sous un N° seulement ; montants à l'encre.
 // Tout texte par `tr()` (5 langues, src/i18n/langues/*/accueilReste.js).
 import React from 'react';
+import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { trj } from '../i18n/react.js';
@@ -308,7 +309,7 @@ export function ReglagesAidesAccueil({ proprietaire = false }) {
     return (
       <div className="vrm-ar-reglage" data-aide-reglage={a} data-on={on ? '1' : '0'}>
         <span className="vrm-ar-rang-texte"><b>{tr(`aides.${a}`)}</b><small>{tr(`aides.${a}.desc`)}</small></span>
-        <button type="button" role="switch" aria-checked={on} className="vrm-ar-switch" data-aide-bascule={a} aria-label={tr(`aides.${a}`)} onClick={() => ecrire((x) => basculerAide(x, a, !on))}><span /></button>
+        <InterrupteurVRM element="bouton" on={on} className="vrm-ar-switch" attrs={{ 'data-aide-bascule': a }} label={tr(`aides.${a}`)} onClick={() => ecrire((x) => basculerAide(x, a, !on))}/>
       </div>
     );
   };

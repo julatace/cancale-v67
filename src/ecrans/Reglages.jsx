@@ -1,4 +1,5 @@
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
+import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { MDP_MIN, raisonMotDePasse, CLE_RAISON } from '../auth/regleMotDePasse.js';
 import { PlateformesSetting } from '../App.jsx';
 import { lazySur, versionChargee } from '../chargementSur.js';
@@ -892,8 +893,7 @@ function CarteCompteLie({ plateforme, id, nom, photo, etat, age, type, inclus, o
         </div>
         {inclus != null && (
           <label className="vrm-cl-inclus" title={tr('v4.comptes.totaux')}>
-            <input type="checkbox" role="switch" checked={!!inclus} onChange={onInclus} aria-label={`${nom} dans les totaux`} data-compte-inclus-bouton=""/>
-            <span aria-hidden="true"/>
+            <InterrupteurVRM actif={!!inclus} onChange={(_, e) => onInclus(e)} label={`${nom} dans les totaux`} attrs={{ 'data-compte-inclus-bouton': '' }}/>
           </label>
         )}
       </div>
@@ -1701,7 +1701,7 @@ function RelancesEssaiSetting({ signaler } = {}) {
   useEffect(() => { if (signaler && r !== undefined) signaler('relances', passu); }, [signaler, r, passu]);
   if (r === undefined) return null;
   if (r === null) return signaler
-    ? <div data-relances-essai="passu"><div className="vrm-np-ligne"><span className="vrm-np-lib">{tr('mcy.conseils.titre')}</span></div></div>
+    ? <div data-relances-essai="passu"><div className="vrm-np-ligne"><span className="vrm-np-lib">{tr('mcy.conseils.titre')}</span><InterrupteurPasSu label={tr('mcy.conseils.titre')}/></div></div>
     : <div data-relances-essai="passu" className="vrm-np-relance" style={{marginTop:12}}>{tr('mcy.conseils.passu')}</div>;
   // (7 déc., fix-mails-cycle) L'interrupteur à TOUT compte : il coupe aussi l'inscription (ins-*), l'essai fini et le retour,
   // pas seulement l'essai. Avant : rendu null hors essai, l'inscrit ou l'ex-essai ne trouvait aucun réglage.
@@ -1726,11 +1726,18 @@ function RelancesEssaiSetting({ signaler } = {}) {
       ) : null}
       <div className="vrm-np-ligne" data-relances-abonne={r.abonne === null ? 'passu' : r.abonne ? 'on' : 'off'}>
         <span className="vrm-np-lib">{tr('mcy.conseils.lib')}<small>{!r.configure ? tr('mcy.conseils.nonConfigure') : tr('mcy.conseils.liste')}</small></span>
-        {r.abonne === null ? (signaler ? null : <span className="vrm-np-relance">—</span>)
+        {r.abonne === null ? (signaler ? <InterrupteurPasSu label={tr('mcy.conseils.lib')}/> : <span className="vrm-np-relance">—</span>)
           : <Interrupteur on={!!r.abonne} onClick={basculer} disabled={busy} label={tr(r.abonne ? 'mcy.conseils.on' : 'mcy.conseils.off')}/>}
       </div>
     </div>
   );
+}
+
+// (17 déc., finitions) « Pas su » dans la carte des e-mails : l'interrupteur partagé reste à SA place, éteint, le pouce au
+// milieu (`aria-checked="mixed"`, rien ne se touche) — une rangée sans interrupteur avait l'air cassée. La raison est dite
+// UNE fois, sous le titre de la carte (`CarteMails`). Jamais allumé ni éteint : il ne ment pas.
+function InterrupteurPasSu({ label }) {
+  return <InterrupteurVRM element="bouton" actif={null} disabled label={label} className="vrm-switch" attrs={{ 'data-np-pas-su': '' }}/>;
 }
 
 // ── LE BILAN DU MOIS PAR E-MAIL (8 nov., api/_lib/bilan-mois.js) ─────────────
@@ -1777,7 +1784,7 @@ function BilanMoisSetting({ signaler } = {}) {
         <span className="vrm-np-lib">{tr('reglages.bilanMois.titre')}{signaler && etat === 'passu' ? null : <small>{!r ? tr('reglages.bilanMois.pasSu')
           : !r.configure ? tr('reglages.bilanMois.nonConfigure')
           : [tr('reglages.bilanMois.sous'), dernier ? tr('reglages.bilanMois.dernier', { mois: dernier }) : ''].filter(Boolean).join(' ')}</small>}</span>
-        {etat === 'passu' ? (signaler ? null : <span className="vrm-np-relance">—</span>)
+        {etat === 'passu' ? (signaler ? <InterrupteurPasSu label={tr('reglages.bilanMois.titre')}/> : <span className="vrm-np-relance">—</span>)
           : <Interrupteur on={!!r.actif} onClick={basculer} disabled={busy} label={tr(r.actif ? 'reglages.bilanMois.on' : 'reglages.bilanMois.off')}/>}
       </div>
     </div>
@@ -1820,7 +1827,7 @@ function SemaineMailSetting({ signaler } = {}) {
         <span className="vrm-np-lib">{tr('reglages.bilanSemaine.titre')}{signaler && etat === 'passu' ? null : <small>{!r ? tr('reglages.bilanSemaine.pasSu')
           : !r.configure ? tr('reglages.bilanSemaine.nonConfigure')
           : [tr('reglages.bilanSemaine.sous'), dernier ? tr('reglages.bilanSemaine.dernier', { semaine: dernier }) : ''].filter(Boolean).join(' ')}</small>}</span>
-        {etat === 'passu' ? (signaler ? null : <span className="vrm-np-relance">—</span>)
+        {etat === 'passu' ? (signaler ? <InterrupteurPasSu label={tr('reglages.bilanSemaine.titre')}/> : <span className="vrm-np-relance">—</span>)
           : <Interrupteur on={!!r.actif} onClick={basculer} disabled={busy} label={tr(r.actif ? 'reglages.bilanSemaine.on' : 'reglages.bilanSemaine.off')}/>}
       </div>
     </div>
@@ -5359,11 +5366,9 @@ function NumeroSurVinted() {
 // L'interrupteur des Paramètres — UNE forme pour tous (16 octobre : les
 // « ON / OFF » en boutons pleins faisaient « page bricolée »). Un vrai
 // `role="switch"` : les bancs le cherchent ainsi, et un lecteur d'écran le dit.
+// (17 déc., finitions) Le dessin : L'interrupteur partagé (src/natif/Interrupteur.jsx), un bouton `role="switch"`.
 function Interrupteur({ on, onClick, label, disabled, ...rest }) {
-  return (
-    <button type="button" role="switch" aria-checked={!!on} aria-label={label} onClick={onClick} disabled={disabled}
-      className="vrm-switch" style={{'--vrm-sw': on ? C.accent : `${C.text}26`}} {...rest}/>
-  );
+  return <InterrupteurVRM element="bouton" on={!!on} onClick={onClick} label={label} disabled={disabled} className="vrm-switch" {...rest}/>;
 }
 // ⟦← App.jsx #42⟧
 // ── LE PROGRAMME DU MODE STREAM (5 nov.) ────────────────────────────────────

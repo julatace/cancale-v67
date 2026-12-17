@@ -18563,12 +18563,12 @@ function MenuProfilCoque({ setTab, entreprise, badges = null, sites = null }) {
     <label className="vrm-profil-ligne vrm-profil-bascule" data-profil-menu="montants">
       <span className="vrm-profil-ligne-ic" aria-hidden="true"><Icon name={montantsCachesMenu ? 'eyeOff' : 'eye'} size={18}/></span>
       <span className="vrm-profil-ligne-lib">{tr('coque.cacherMontants')}</span>
-      <input type="checkbox" role="switch" data-bouton-montants-menu="" checked={!!montantsCachesMenu} onChange={() => poserMontants(!montantsCachesMenu)} aria-label={tr('coque.cacherMontants')}/>
+      <Natif.Interrupteur actif={!!montantsCachesMenu} onChange={() => poserMontants(!montantsCachesMenu)} libelle={tr('coque.cacherMontants')} attrs={{ 'data-bouton-montants-menu': '' }}/>
     </label>
     <label className="vrm-profil-ligne vrm-profil-bascule" data-profil-menu="presentation">
       <span className="vrm-profil-ligne-ic" aria-hidden="true"><Icon name="presentation" size={18}/></span>
       <span className="vrm-profil-ligne-lib">{tr('presentation.lib')}</span>
-      <input type="checkbox" role="switch" data-bouton-presentation-menu="" checked={!!presentationMenu} onChange={() => poserPresentation(!presentationMenu)} aria-label={tr('presentation.lib')}/>
+      <Natif.Interrupteur actif={!!presentationMenu} onChange={() => poserPresentation(!presentationMenu)} libelle={tr('presentation.lib')} attrs={{ 'data-bouton-presentation-menu': '' }}/>
     </label>
   </>;
   const aller = (sous) => { setOuvert(false); if (sous) { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} } setTab('settings'); };
