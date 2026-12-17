@@ -20,6 +20,34 @@ export function focusables(el) {
 }
 
 // « — » : la valeur qu'on ne connaît pas (CLAUDE.md §5 : « pas su » ne vaut ni 0 ni vide).
+// (17 déc., feuilles nettes) À L'OUVERTURE d'une feuille, son corps commence EN HAUT, sous la tête. Un champ qui prend le
+// focus en montant (`autoFocus`, un focus posé par l'écran) fait défiler le corps pendant l'entrée — la feuille est encore
+// en mouvement, le navigateur la croit ailleurs — et la première rangée finit coupée sous le titre (captures de Julien :
+// « Changer mon mot de passe », la feuille « ⋯ » d'une vente). Pendant la fenêtre d'entrée, tout défilement du corps que
+// la personne n'a PAS fait (ni doigt, ni molette, ni touche) est remis à 0 ; après, rien n'est touché. Rend le nettoyage.
+// Partagé par SheetShell et la Feuille native. Banc : scripts/bancs/feuille-mot-de-passe.cjs (P4).
+export const FENETRE_ENTREE_MS = 700;
+export function garderHautALOuverture(corps, fenetreMs = FENETRE_ENTREE_MS) {
+  if (!corps || typeof corps.addEventListener !== 'function') return () => {};
+  let sienne = false, fini = false;
+  const lui = () => { sienne = true; };
+  const remettre = () => { if (!fini && !sienne && corps.scrollTop) corps.scrollTop = 0; };
+  const evs = ['pointerdown', 'touchstart', 'wheel', 'keydown'];
+  for (const e of evs) corps.addEventListener(e, lui, { passive: true, capture: true });
+  corps.addEventListener('scroll', remettre, { passive: true });
+  remettre();
+  const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(remettre) : 0;
+  const t1 = setTimeout(remettre, Math.round(fenetreMs / 2));
+  const t2 = setTimeout(() => { remettre(); fini = true; corps.removeEventListener('scroll', remettre); }, fenetreMs);
+  return () => {
+    fini = true;
+    if (raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
+    clearTimeout(t1); clearTimeout(t2);
+    corps.removeEventListener('scroll', remettre);
+    for (const e of evs) corps.removeEventListener(e, lui, { capture: true });
+  };
+}
+
 export const TIRET = '—';
 export const estVide = (v) => v == null || v === '' || v === TIRET;
 

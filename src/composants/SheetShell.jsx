@@ -32,6 +32,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { IconeComposant } from './icones.jsx';
 import { tr } from '../i18n/index.js';
+import { garderHautALOuverture } from '../natif/outils.js';
 
 const EASE_FEUILLE = 'cubic-bezier(.32,.72,0,1)';   // la courbe des tiroirs d'iOS
 const DUREE_ENTREE = 320;
@@ -105,6 +106,9 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
     setTimeout(finir, duree + 120);   // un onglet en arrière-plan ne joue pas les animations : la fin arrive quand même
   };
 
+  // (17 déc.) À l'ouverture, le corps commence en haut, sous la tête : un champ qui prend le focus en montant ne le fait
+  // pas défiler (src/natif/outils.js `garderHautALOuverture`, banc feuille-mot-de-passe P4).
+  React.useLayoutEffect(() => { const el = refFeuille.current; return garderHautALOuverture(el && el.querySelector(':scope > .vrm-fs-corps')); }, []);
   // L'entrée : la feuille monte du bas (le voile fond à part, en CSS).
   React.useLayoutEffect(() => {
     const el = refFeuille.current; if (!el || mouvementReduit() || !el.animate) return undefined;

@@ -73,6 +73,81 @@ const champCode = (pg) => pg.evaluate((sel) => {
 }, FEUILLE);
 const normal = (v) => v === 'normal' || v === '0px';
 
+// ── P4 : la tête ne mange pas le début du contenu, sur plusieurs feuilles (SheetShell et la Feuille native) ──────
+// À l'ouverture, la première rangée VISIBLE du corps (un texte, un champ, un bouton, une image) commence sous le bas
+// de la tête de la feuille (titre, croix, poignée) — ni remontée dessous par une marge, ni défilée dessous par un
+// champ qui prend le focus. Capture de Julien : la feuille « ⋯ » d'une vente (N° 10), « Prix d'achat » coupé sous le titre.
+const VOULUES = String(process.env.FEUILLES || 'motdepasse,vente,actions,comptes,filtres').split(',').map((x) => x.trim()).filter(Boolean);
+const fermerTout = async (pg) => { for (let i = 0; i < 4; i++) { if (!(await pg.$('[data-feuille], .n-feuille'))) return; await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); } };
+const visibleClic = async (pg, sels) => { for (const s of sels) { const l = pg.locator(s).filter({ visible: true }).first(); if (await l.count()) { await l.tap({ timeout: 5000 }).catch(() => l.click({ timeout: 5000 })); await pg.waitForTimeout(700); return true; } } return false; };
+const FEUILLES_P4 = [
+  { id: 'motdepasse', nom: 'Changer mon mot de passe', tab: 'settings', sel: FEUILLE, ouvrir: async (pg) => {
+    for (let i = 0; i < 4 && !(await pg.$('[data-reglage-id="motdepasse"]')); i++) { const c = pg.getByText(i % 2 === 0 ? 'Mon compte' : 'Connexion et sécurité', { exact: true }).last(); if (await c.count()) { await c.click().catch(() => {}); await pg.waitForTimeout(1200); } }
+    const r = await pg.$('[data-reglage-id="motdepasse"]'); if (!r) return false; await r.click(); await pg.waitForSelector(FEUILLE, { timeout: 6000 }).catch(() => {}); return !!(await pg.$(FEUILLE)); } },
+  { id: 'vente', nom: 'Ventes ⋯', tab: 'ventes', sel: '[data-vn-v4-plus-feuille]', ouvrir: async (pg) => {
+    await pg.waitForSelector('[data-vn-rang]', { timeout: 15000 }).catch(() => {});
+    if (!(await visibleClic(pg, ['[data-vn-rang]']))) return false;
+    await pg.waitForSelector('[data-vn-v4-plus-fiche]', { timeout: 10000 }).catch(() => {});
+    if (!(await visibleClic(pg, ['[data-vn-v4-plus-fiche]']))) return false;
+    await pg.waitForSelector('[data-vn-v4-plus-feuille]', { timeout: 8000 }).catch(() => {}); return !!(await pg.$('[data-vn-v4-plus-feuille]')); } },
+  { id: 'actions', nom: 'Annonces ⋯ (un article)', tab: 'annonces', sel: '[data-ad-feuille-gestes]', ouvrir: async (pg) => {
+    await pg.waitForTimeout(1500);
+    if (!(await visibleClic(pg, ['[data-ad-rapide="plus"]', '[data-ad-gestes]']))) return false;
+    await pg.waitForSelector('[data-ad-feuille-gestes]', { timeout: 6000 }).catch(() => {}); return !!(await pg.$('[data-ad-feuille-gestes]')); } },
+  { id: 'comptes', nom: 'Comptes', tab: 'annonces', sel: '[data-fsc-feuille="comptes"]', ouvrir: async (pg) => {
+    await pg.waitForTimeout(1500);
+    if (!(await visibleClic(pg, ['[data-fsc-ouvrir="comptes"]', '[data-ad-v4-r="compte"]']))) return false;
+    await pg.waitForSelector('[data-fsc-feuille="comptes"]', { timeout: 6000 }).catch(() => {}); return !!(await pg.$('[data-fsc-feuille="comptes"]')); } },
+  { id: 'filtres', nom: 'Filtres', tab: 'annonces', sel: '[data-ad-menu-filtre], [data-n-feuille-couche] .n-feuille', ouvrir: async (pg) => {
+    await pg.waitForTimeout(1500);
+    if (!(await visibleClic(pg, ['[data-ad-v4-rond-filtres]', '[data-ad-filtre-v3]']))) return false;
+    await pg.waitForSelector('[data-ad-menu-filtre], [data-n-feuille-couche][data-n-etat="ouverte"] .n-feuille', { timeout: 6000 }).catch(() => {}); return !!(await pg.$('[data-ad-menu-filtre], [data-n-feuille-couche] .n-feuille')); } },
+];
+// Le jeu : celui du nouveau vendeur, plus des ventes numérotées (dont le N° 10), inventées, de la vraie forme.
+const jeuP4 = () => {
+  const L = JSON.parse(JSON.stringify(NV.JEU_LIGNES));
+  const iso = (j) => new Date(Date.now() - j * 86400000).toISOString();
+  const v = (tx, titre, eur, statut, tus, j) => ({ transaction_id: tx, conversation_id: tx + 9000, title: titre, price: { amount: String(eur), currency_code: 'EUR' }, status: statut, transaction_user_status: tus, date: iso(j), photo: null });
+  const ventes = [v(64100, 'Nike Air Max 90 Essential blanche taille 42', 120, 'Bordereau envoyé au vendeur', 'needs_action', 0.3), v(64101, 'Adidas Samba OG noire T39', 95, "Commande expédiée et en cours d'acheminement ! ", 'waiting', 1)];
+  const r = L.find((x) => x.id === 'harvest_111_orders_sold'); if (r) r.data.payload.my_orders = ventes;
+  for (const s of ventes) L.push({ id: `harvest_111_txn_${s.transaction_id}`, data: { capturedAt: iso(0.01), payload: { transaction: { id: s.transaction_id, item_id: s.transaction_id + 500000, status: 230, status_title: 'Payée', status_updated_at: iso(0.5), shipment: { id: s.transaction_id + 1, status: 1, status_title: '', status_updated_at: iso(0.5) } } } } });
+  return { lignes: L, comptes: NV.JEU_COMPTES, ecritures: 0 };
+};
+// La feuille du dessus : sa tête, son corps, la première rangée visible du corps.
+const teteContenu = (pg, sel) => pg.evaluate((sel) => {
+  const t = [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length); const R0 = t[t.length - 1]; if (!R0) return null;
+  const R = R0.closest('.n-feuille, .vrm-fs') || R0;
+  const tete = R.querySelector(':scope > .n-feuille-tete, :scope > .vrm-fs-tete') || R.querySelector(':scope > .vrm-fs-poignee-zone');
+  const corps = R.querySelector(':scope > .n-feuille-corps, :scope > .vrm-fs-corps'); if (!tete || !corps) return { tete: !!tete, corps: !!corps };
+  const vu = (e) => { const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05; };
+  let premier = null;
+  for (const e of corps.querySelectorAll('*')) {
+    const b = e.getBoundingClientRect(); if (b.width < 2 || b.height < 2 || !vu(e)) continue;
+    const texte = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (texte || /^(INPUT|BUTTON|IMG|SELECT|TEXTAREA|svg)$/i.test(e.tagName)) { premier = { haut: Math.round(b.top * 10) / 10, bas: Math.round(b.bottom), quoi: (e.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 40), marge: getComputedStyle(e).marginTop }; break; }
+  }
+  const tb = tete.getBoundingClientRect(), cb = corps.getBoundingClientRect();
+  return { teteBas: Math.round(tb.bottom * 10) / 10, corpsHaut: Math.round(cb.top), corpsDefile: Math.round(corps.scrollTop), feuilleDefile: Math.round(R.scrollTop), tetePos: getComputedStyle(tete).position, premier };
+}, sel);
+// « Un champ prend le focus en montant » : dès qu'une feuille apparaît, l'élément focalisable le PLUS BAS de son corps
+// reçoit le focus (sans preventScroll), 30 ms après — ce que fait un `autoFocus` au montage, ou un focus posé par l'écran.
+const armerFocusEntree = (pg) => pg.evaluate(() => {
+  window.__vrmFocusEntree = null;
+  const vues = new Set(document.querySelectorAll('.vrm-fs, .n-feuille'));
+  const obs = new MutationObserver(() => {
+    const F = [...document.querySelectorAll('.vrm-fs, .n-feuille')].find((x) => !vues.has(x)); if (!F) return;
+    obs.disconnect();
+    setTimeout(() => {
+      const c = F.querySelector(':scope > .vrm-fs-corps, :scope > .n-feuille-corps'); if (!c) { window.__vrmFocusEntree = { corps: false }; return; }
+      const f = [...c.querySelectorAll('input:not([type="hidden"]), button, a[href], textarea, select, [tabindex]:not([tabindex="-1"])')].filter((x) => x.getClientRects().length).pop();
+      if (f) f.focus();
+      window.__vrmFocusEntree = { focus: !!f, quoi: f ? (f.getAttribute('aria-label') || f.textContent || f.tagName).trim().slice(0, 30) : null, defileApres: Math.round(c.scrollTop), defilable: c.scrollHeight > c.clientHeight + 1 };
+    }, 30);
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+});
+const crochets = (pg) => pg.evaluate(() => [...document.querySelectorAll('button, [role="button"], a')].filter((b) => b.getClientRects().length).map((b) => [...b.attributes].filter((a) => a.name.startsWith('data-')).map((a) => a.name + (a.value ? '=' + a.value.slice(0, 20) : '')).join(' ')).filter(Boolean).slice(0, 40).join(' ; '));
+
 (async () => {
   await new Promise((r) => NV.srv.listen(NV.PORT, r));
   const nav = await lancer(PW, { executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
@@ -137,6 +212,34 @@ const normal = (v) => v === 'normal' || v === '0px';
         await capture(pg, `3-code-tape-${W}`);
         const errs = o.journal.erreurs.slice(n0);
         dit(!errs.length, `${T} aucune erreur d'app`, errs.join(' | '));
+      } finally { await o.ctx.close(); }
+    }
+    // ── P4 (390 sombre) : chaque feuille s'OUVRE avec son contenu sous sa tête ─────────────────────────────────────
+    if (LARGEURS.includes(390) && VOULUES.length) {
+      const T = `${NAVIGATEUR} 390 sombre`;
+      const o = await NV.ouvrir(nav, { W: 390, sombre: true, base: jeuP4(), tab: 'ventes' });
+      const pg = o.pg;
+      try {
+        await pg.waitForSelector('.vrm-main', { timeout: 20000 }).catch(() => {});
+        await pg.waitForTimeout(2500);
+        const n0 = o.journal.erreurs.length;
+        for (const f of FEUILLES_P4.filter((x) => VOULUES.includes(x.id))) for (const mode of ['ouverture', 'focus']) {
+          await fermerTout(pg);
+          if (f.tab) { await pg.goto(`http://localhost:${NV.PORT}/?tab=${f.tab}`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('.vrm-main', { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(2500); }
+          if (mode === 'focus') await armerFocusEntree(pg);
+          let ouverte = false;
+          try { ouverte = await f.ouvrir(pg); } catch (e) { console.log(`ℹ️ ${f.nom} : ${String(e.message || e).split('\n')[0].slice(0, 160)}`); }
+          if (ouverte) { await immobile(pg, f.sel); await pg.waitForTimeout(900); }   // au-delà de la fenêtre d'entrée (700 ms)
+          const m = ouverte ? await teteContenu(pg, f.sel) : null;
+          if (!m) console.log(`ℹ️ ${f.nom} pas ouverte ; crochets visibles : ${await crochets(pg)}`);
+          const fe = mode === 'focus' ? await pg.evaluate(() => window.__vrmFocusEntree) : null;
+          if (fe) console.log(`ℹ️ ${f.nom} · focus à l'entrée : ${JSON.stringify(fe)}`);
+          const quoi = mode === 'focus' ? 'un champ a pris le focus en montant, ' : '';
+          dit(!!m && m.premier && m.premier.haut >= m.teteBas - 0.5, `P4 ${T} « ${f.nom} » : ${quoi}la première rangée commence sous la tête`, JSON.stringify(m));
+          await capture(pg, `p4-${f.id}-${mode}-390`);
+        }
+        const errs = o.journal.erreurs.slice(n0);
+        dit(!errs.length, `P4 ${T} aucune erreur d'app`, errs.join(' | '));
       } finally { await o.ctx.close(); }
     }
   } finally { await nav.close(); NV.srv.close(); }

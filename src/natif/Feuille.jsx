@@ -26,7 +26,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
-import { cx, focusables, mouvementReduit, portailNatif, useDernier, useEntree } from './outils.js';
+import { cx, focusables, garderHautALOuverture, mouvementReduit, portailNatif, useDernier, useEntree } from './outils.js';
 import { Glyphe } from './icones.jsx';
 
 const DUREE_SORTIE = 300;
@@ -55,6 +55,13 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
   // « entree » → « ouverte » : armé par l'état courant, jamais perdu (outils.js `useEntree`, banc feuille-intacte).
   useEntree(ouverte, { etat, setEtat });
 
+  // (17 déc.) À l'ouverture, le corps commence en haut, sous la tête : un champ qui prend le focus en montant ne le fait
+  // pas défiler (outils.js `garderHautALOuverture`, banc feuille-mot-de-passe P4).
+  React.useLayoutEffect(() => {
+    if (!monte || !ouverte) return undefined;
+    const el = ref.current;
+    return garderHautALOuverture(el && el.querySelector(':scope > .n-feuille-corps'));
+  }, [monte, ouverte]);
   // Le focus entre dans la feuille (sans faire défiler la page) et revient d'où il venait.
   React.useEffect(() => {
     if (!monte || !ouverte) return undefined;
