@@ -372,7 +372,9 @@ async function passeDirect(nav, { largeur, hauteur, tactile }) {
   const lP = await page.evaluate(async (u) => window.__lireCharte(u), p0.url);
   const dAP = moyDE(lA.couleurs, lP.couleurs), dMP = moyDE(CHARTE, lP.couleurs), dMA = moyDE(CHARTE, lA.couleurs);
   const rgb = lA.couleurs.reduce((s, a, i) => s + Math.abs(a[0] - lP.couleurs[i][0]) + Math.abs(a[1] - lP.couleurs[i][1]) + Math.abs(a[2] - lP.couleurs[i][2]), 0) / (3 * lA.couleurs.length);
-  Object.assign(mesures['direct' + largeur], { dE_apercu_vers_photo: +dAP.toFixed(2), rgb_apercu_vers_photo: +rgb.toFixed(2), dE_mire_vers_apercu: +dMA.toFixed(2), dE_mire_vers_photo: +dMP.toFixed(2) });
+  Object.assign(mesures['direct' + largeur], { dE_apercu_vers_photo: +dAP.toFixed(2), rgb_apercu_vers_photo: +rgb.toFixed(2), dE_mire_vers_apercu: +dMA.toFixed(2), dE_mire_vers_photo: +dMP.toFixed(2),
+    // (17 déc.) case par case (aperçu | photo), pour lire un écart de la CI sans ses captures.
+    cases_apercu_photo: lA.couleurs.map((a, i) => a.join(',') + '|' + lP.couleurs[i].join(',')).join(' ') });
   dit(dAP <= 3, `${nom} C la photo garde les couleurs de l’aperçu : ΔE76 moyen ${dAP.toFixed(2)} (≤ 3), écart RVB ${rgb.toFixed(1)}/255`, mesures['direct' + largeur]);
   dit(!erreurs.length, `${nom} aucune erreur de page`, erreurs);
   await ctx.close();
