@@ -3829,6 +3829,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/inbox-404-16dec)
 
 - **16 déc. · Republiée : « N° X reconnu » et « l'ancienne annonce est encore en ligne » (repub-reconnu, ext. 5.667)** : marque lue ⇒ app (île) et robot le disent une fois ; ancienne PROUVÉE en ligne (lecture complète < 24 h) ⇒ « Voir l'ancienne », jamais supprimée seule ; sur l'annonce et la fiche : « N° · relié par … » (`src/reconnu/pourquoi.js`) · `src/reconnu/ancienne.js`, `audit-repub-reconnu` · geste : installer 5.667.0.
+(Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
+- **15 déc. · Ventes sur iPhone (ventes-iphone)** : rangée des sites entière (plus de défilement en hauteur), chaque site coché = « Tous », cases à la ligne (aucune coupée), date d'abord, N° des ventes par identité (« N° ? » sinon), « Suspendue » (430) ⇒ Retours et litiges, loupe qui referme, « Comptes » sans « Tous » · `docs/passation/2026-12-15-ventes-iphone.md` · geste : aucun.
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/traits-union-tnum-16dec)
 
@@ -3852,6 +3854,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **11 déc. · La veille reprend à sa dernière lecture** : un bordereau (ou toute ligne) écrit pendant que l'app était cachée > 10 min n'était plus signalé au retour ; `borneSonde` (src/tempsReel.js), 24 h au plus. `2026-12-11-veille-reprise.md`. Geste : aucun.
 
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/ventes-iphone-15dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/mise-en-ligne-17dec)
 
 - **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
