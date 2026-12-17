@@ -279,7 +279,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'iphone-ouverture-calme', date: '2026-12-12', titre: 'iPhone : rien ne saute à l’ouverture', phrase: 'La barre d’état prend la couleur de la page.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., dates-versement) docs/passation/2026-12-12-dates-versement.md : « Ventes à dater » dit quand l'extension lit.
   // (12 déc., vc-favoris-comme-vinted) docs/passation/2026-12-12-vc-favoris-comme-vinted.md : Vestiaire comme Vinted, brouillon qui attend.
-  { id: 'republier-brouillon-attente', date: '2026-12-12', titre: 'Republier : l’heure de mise en ligne dite', phrase: 'Brouillon prêt : l’écran reste et dit l’heure.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'republier-brouillon-attente', date: '2026-12-12', titre: 'Republier : l’heure de mise en ligne dite', phrase: 'Brouillon prêt : l’écran reste et dit l’heure.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'favoris-vestiaire-fenetre', date: '2026-12-12', titre: 'J’aime Vestiaire : la fenêtre de Vinted', phrase: 'Chaque message se suit en direct, photo comprise.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   { id: 'dates-versement-en-cours', date: '2026-12-12', titre: 'Ventes à dater : la lecture se voit', phrase: 'Déclarer dit « Lecture en cours » quand l’extension date tes ventes.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-arg-v4-adater-encours]' },
   // (12 déc., ext. 5.633 `panneausimple`) docs/passation/2026-12-12-panneau-simple.md : 5 onglets, automatisations en 4 groupes, une connexion.
@@ -330,7 +330,7 @@ export const NOUVEAUTES = Object.freeze([
   // (11 déc., entete-fixe — Julien : le bandeau « Annonces » ne bouge pas quand on glisse) docs/passation/2026-12-11-entete-fixe.md.
   { id: 'entete-fixe', date: '2026-12-11', titre: 'Le titre reste en place quand tu glisses', phrase: 'Plus d’élastique sous le bandeau du haut, sur chaque écran.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., favoris-envoi-revenu, ext. 5.602.0) Julien : « j'ai plus du tout les messages aux favoris » — la raison et le geste étaient SOUS 176 favoris lus.
-  { id: 'favoris-raison-en-haut', date: '2026-12-11', titre: 'Favoris : la raison et le geste en haut', phrase: 'Personne à qui écrire ? Les chiffres et un bouton d’abord.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'favoris-raison-en-haut', date: '2026-12-11', titre: 'Favoris : la raison et le geste en haut', phrase: 'Personne à qui écrire ? Les chiffres et un bouton d’abord.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (11 déc., vestiaire-a-expedier — Julien) docs/passation/2026-12-11-vestiaire-a-expedier.md : la vente « à envoyer » lue sur « Mes ventes ».
   { id: 'vestiaire-a-envoyer', date: '2026-12-11', titre: 'Ventes Vestiaire à envoyer, avec leur bordereau', phrase: 'Photo, N°, prix et bordereau imprimable, comme une vente Vinted.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (11 déc., studio-photo-11dec, ext. 5.603.0 marquetoutes) docs/passation/2026-12-11-studio-photo.md : le studio ne fait que les photos ;

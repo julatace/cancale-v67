@@ -239,6 +239,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tu resumen contable en PDF', 'Dinero, ⋯: un mes, un trimestre o un año.'],
     it: ['Il tuo riepilogo contabile in PDF', 'Soldi, ⋯: un mese, un trimestre o un anno.'],
     de: ['Deine Buchhaltungsübersicht als PDF', 'Geld, ⋯: ein Monat, ein Quartal oder ein Jahr.'],
+  },
   'filtre-statut-libre': {
     en: ['Extension: free status filter', 'Nothing ticked by default: tap “For sale”, only those remain.'],
     es: ['Extensión: filtro de estado libre', 'Nada marcado de entrada: toca «En venta», solo quedan esos.'],
