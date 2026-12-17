@@ -8,7 +8,7 @@
 //    M2 · `statsPeriodes` les garde sur un vendu partiel (`vendu.manque`), rien sur un vendu complet ;
 //    M3 · le héros d'Aujourd'hui (v4) : libellé « Vendu cette semaine » toujours (plus « · pas tout lu »), le manque nommé
 //         dans sa ligne du dessous (`texteManque`) ;
-//    M4 · `texteManque` (exécuté) : « 3 ventes sans montant · second_compte pas lu », « 2 comptes pas lus », « lecture en cours » ;
+//    M4 · `texteManque` (exécuté) : « +3 sans montant · 1 compte pas lu », « 1 compte pas lu · 1 site pas lu », « lecture en cours » ;
 //    M5 · Argent v4, rangée Bénéfice avec prix manquants : la somme sans « au moins » (le manque est sur la ligne d'en dessous) ;
 //    M6 · Achats d'Aujourd'hui : « 2 sans prix › » sans « au moins · », le donut sans « au moins » au centre.
 //  `--mutation` : chaque règle réaffaiblie ⇒ rouge.
@@ -80,15 +80,16 @@ async function juger(src) {
     // ── M4 ── texteManque exécuté (le corps de la fonction, `tr` d'essai)
     const corps = (a.match(/export function texteManque\(m\) \{[\s\S]*?\n\}/) || [''])[0];
     let f = null; try { if (corps) f = new Function('tr', corps.replace('export ', '') + '; return texteManque;'); } catch (_) { /* rouge dessous */ }
-    const FR = { 'v4.manque.sansMontant': (p) => `${p.n} ${p.n > 1 ? 'ventes' : 'vente'} sans montant`, 'v4.manque.pasLu': (p) => `${p.qui} pas lu`, 'v4.manque.pasLus': (p) => `${p.n} comptes pas lus`, 'v4.manque.lecture': () => 'lecture en cours', 'v4ns.partiel': () => 'une partie pas encore lue' };
+    const FR = { 'v4.manque.sansMontant': (p) => `+${p.n} sans montant`, 'v4.manque.sitesPasLus': (p) => `${p.n} ${p.n > 1 ? 'sites pas lus' : 'site pas lu'}`, 'v4.manque.pasLus': (p) => `${p.n} ${p.n > 1 ? 'comptes pas lus' : 'compte pas lu'}`, 'v4.manque.lecture': () => 'lecture en cours', 'v4ns.partiel': () => 'une partie pas encore lue' };
     const tm = f ? f((k, p) => (FR[k] ? FR[k](p || {}) : k)) : null;
     const essai = (m, att) => { const r = tm ? tm(m) : null; dit(r === att, `M4 texteManque(${JSON.stringify(m)}) = « ${r} »`); };
-    essai({ pasLus: ['second_compte'], sansMontant: 3, attente: false }, '3 ventes sans montant · second_compte pas lu');
+    essai({ pasLus: ['second_compte'], sansMontant: 3, attente: false }, '+3 sans montant · 1 compte pas lu');
+    essai({ pasLus: ['un_pseudo_tres_long_qui_ne_tient_pas', 'Leboncoin'], sansMontant: 0, attente: false }, '1 compte pas lu · 1 site pas lu');
     essai({ pasLus: ['a', 'b'], sansMontant: 0, attente: false }, '2 comptes pas lus');
     essai({ pasLus: ['lecture en cours'], sansMontant: 0, attente: false }, 'lecture en cours');
     essai({ pasLus: [], sansMontant: 0, attente: true }, 'lecture en cours');
     essai(null, 'une partie pas encore lue');
-    for (const l of ['fr', 'en', 'es', 'it', 'de']) { const t = lire(`src/i18n/langues/${l}/ongletsV3.js`); dit(['v4.manque.sansMontant', 'v4.manque.pasLu', 'v4.manque.pasLus', 'v4.manque.lecture'].every((k) => t.includes(`"${k}"`)), `M4 les 4 textes du manque existent en ${l}`); }
+    for (const l of ['fr', 'en', 'es', 'it', 'de']) { const t = lire(`src/i18n/langues/${l}/ongletsV3.js`); dit(['v4.manque.sansMontant', 'v4.manque.sitesPasLus', 'v4.manque.pasLus', 'v4.manque.lecture'].every((k) => t.includes(`"${k}"`)), `M4 les 4 textes du manque existent en ${l}`); }
   } else {
     // Mutations : chacune doit faire rougir au moins un contrôle.
     const mutants = [

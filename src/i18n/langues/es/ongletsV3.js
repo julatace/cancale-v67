@@ -58,8 +58,8 @@ export default {
   // (9 déc., v4 validée par Julien)
   "v4.vendu.semaine": "Vendido esta semana",
   // (17 déc., finitions) ce qui manque à un total partiel, nommé sous la somme connue
-  "v4.manque.sansMontant": {"one": "{n} venta sin importe", "other": "{n} ventas sin importe"},
-  "v4.manque.pasLu": "{qui} sin leer",
+  "v4.manque.sansMontant": {"one": "+{n} sin importe", "other": "+{n} sin importe"},
+  "v4.manque.sitesPasLus": {"one": "{n} sitio sin leer", "other": "{n} sitios sin leer"},
   "v4.manque.pasLus": {"one": "{n} cuenta sin leer", "other": "{n} cuentas sin leer"},
   "v4.manque.lecture": "leyendo",
   "v4.vide.compte.titre": "Vincula tu primera cuenta",

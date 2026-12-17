@@ -51,15 +51,19 @@ const coupe = (t) => { const m = /^(.*?)[\s  ]*€$/.exec(String(t)); return 
 // (25 nov., moins de texte) Un montant « au moins » en forme courte : « ≥ 1 234 € » à l'œil, « au moins 1 234 € » au lecteur
 // d'écran (CLAUDE.md §5 : un total incomplet DIT qu'il est incomplet — le signe le dit, sans couper le chiffre à 390 px).
 // (17 déc., finitions — Julien : « fais pas le inférieur ou égal ») CE QUI MANQUE à un total partiel, nommé en peu de mots :
-// les ventes au montant pas lu, puis le compte (ou les comptes) pas lus, sinon « lecture en cours ». Jamais un signe devant la somme.
+// les ventes au montant pas lu, les comptes et les sites pas lus, sinon « lecture en cours ». Jamais un signe devant la somme.
 export function texteManque(m) {
   if (!m) return tr('v4ns.partiel');
   const pasLus = (m.pasLus || []).filter((x) => x && x !== 'lecture en cours');
   const attente = !!m.attente || (m.pasLus || []).includes('lecture en cours');
   const out = [];
+  // Des NOMBRES, pas des noms : la ligne tient sur 390 px même avec un long pseudo (« second_compte… » était coupé) ; les noms
+  // sont sur l'écran du compte. Un site pas lu (Leboncoin, eBay, Vestiaire) se compte à part d'un compte Vinted.
+  const SITES = ['Leboncoin', 'eBay', 'Vestiaire'];
+  const sites = pasLus.filter((x) => SITES.includes(x)).length, comptes = pasLus.length - sites;
   if (m.sansMontant > 0) out.push(tr('v4.manque.sansMontant', { n: m.sansMontant }));
-  if (pasLus.length === 1) out.push(tr('v4.manque.pasLu', { qui: pasLus[0] }));
-  else if (pasLus.length > 1) out.push(tr('v4.manque.pasLus', { n: pasLus.length }));
+  if (comptes > 0) out.push(tr('v4.manque.pasLus', { n: comptes }));
+  if (sites > 0) out.push(tr('v4.manque.sitesPasLus', { n: sites }));
   if (!out.length && attente) out.push(tr('v4.manque.lecture'));
   return out.length ? out.join(' · ') : tr('v4ns.partiel');
 }

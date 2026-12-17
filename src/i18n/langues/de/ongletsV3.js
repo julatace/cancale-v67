@@ -58,8 +58,8 @@ export default {
   // (9 déc., v4 validée par Julien)
   "v4.vendu.semaine": "Diese Woche verkauft",
   // (17 déc., finitions) ce qui manque à un total partiel, nommé sous la somme connue
-  "v4.manque.sansMontant": {"one": "{n} Verkauf ohne Betrag", "other": "{n} Verkäufe ohne Betrag"},
-  "v4.manque.pasLu": "{qui} nicht gelesen",
+  "v4.manque.sansMontant": {"one": "+{n} ohne Betrag", "other": "+{n} ohne Betrag"},
+  "v4.manque.sitesPasLus": {"one": "{n} Seite nicht gelesen", "other": "{n} Seiten nicht gelesen"},
   "v4.manque.pasLus": {"one": "{n} Konto nicht gelesen", "other": "{n} Konten nicht gelesen"},
   "v4.manque.lecture": "wird gelesen",
   "v4.vide.compte.titre": "Verbinde dein erstes Konto",

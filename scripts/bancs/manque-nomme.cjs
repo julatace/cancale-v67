@@ -4,7 +4,7 @@
 //  La base de démonstration v4 (inventée) rendue INCOMPLÈTE : 3 ventes de la semaine sans montant lu, un second compte
 //  jamais lu. Sur la vraie app (design par défaut, `BANC_DESIGN_V2=defaut`) :
 //    B1 · le héros d'Aujourd'hui dit « Vendu cette semaine » (plus « · pas tout lu ») et la somme connue ;
-//    B2 · sa ligne du dessous NOMME le manque (`data-v4-manque` : « 3 ventes sans montant… »), visible à l'écran ;
+//    B2 · sa ligne du dessous NOMME le manque (`data-v4-manque` : « +3 sans montant · 1 compte pas lu »), visible et entière ;
 //    B3 · aucun « ≥ » ni « pas tout lu » visible sur Aujourd'hui ;
 //    B4 · Argent : la rangée Bénéfice avec des prix manquants ne dit pas « au moins » (le manque est sur la ligne dessous).
 //  Captures : 390 sombre, 390 clair, 1512 sombre (SHOTS=…). `BANC_DIST=…` pour juger un autre build (avant/après).
@@ -49,10 +49,12 @@ const visibles = () => {
         const h = document.querySelector('[data-v4-vendu]');
         const sous = h && h.querySelector('.n-v4-sous');
         return { lab: h && h.querySelector('.n-v4-lab') ? h.querySelector('.n-v4-lab').textContent.trim() : null, vendu: h ? h.getAttribute('data-v4-vendu') : null,
-          manque: h ? h.getAttribute('data-v4-manque') : null, sous: sous ? sous.textContent.trim() : null, page: visibles() };
+          manque: h ? h.getAttribute('data-v4-manque') : null, sous: sous ? sous.textContent.trim() : null, page: visibles(),
+          coupe: sous && sous.scrollWidth > sous.clientWidth + 1 ? { s: sous.scrollWidth, c: sous.clientWidth } : null };
       }, visibles.toString());
       dit(r.lab === 'Vendu cette semaine' && !!r.vendu, `B1 ${nom} : « Vendu cette semaine », la somme connue (${r.vendu} c)`, r);
       dit(!!r.manque && /sans montant|pas lu/.test(r.manque) && !!r.sous && r.sous.includes(r.manque), `B2 ${nom} : le manque est nommé dessous (« ${r.sous} »)`, { manque: r.manque, sous: r.sous });
+      dit(!r.coupe, `B2 ${nom} : la ligne du manque tient en entier (pas de « … »)`, r.coupe);
       const signes = (r.page.match(/.{0,30}(≥|pas tout lu).{0,30}/g) || []);
       dit(!signes.length, `B3 ${nom} : aucun « ≥ » ni « pas tout lu » visible sur Aujourd'hui`, signes.slice(0, 4));
       await o.pg.screenshot({ path: path.join(OUT, `journee-${W}-${sombre ? 'sombre' : 'clair'}.png`) });
