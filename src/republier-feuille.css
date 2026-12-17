@@ -462,7 +462,7 @@ html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px s
    la photo dans son cadre 4:5, le filigrane (voir), les réglages, les trois outils. Toujours sombre (comme Photos), dans les deux
    apparences. Chaque zone a SA hauteur fixe : changer d'outil ne fait rien bouger. */
 .vrm-ed { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto 132px auto; overflow: hidden; background: #000; color: #f4f4f5;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); --n-accent: #f4f4f5; --n-plein: #f4f4f5; --n-sur-plein: #0b0b0d; --n-encre: #f4f4f5; --n-encre-2: #a1a1a8; --n-encre-3: #8e8e95; color-scheme: dark; }
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); --n-accent: #f4f4f5; --n-plein: #f4f4f5; --n-sur-plein: #0b0b0d; --n-encre: #f4f4f5; --n-encre-2: #a1a1a8; --n-encre-3: #8e8e95; --n-v3-encre: #f5f5f7; --n-v3-surface-2: #1c1c1f; color-scheme: dark; }
 .vrm-ed-barre { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 56px; padding: 6px 12px; }
 .vrm-ed-barre > :first-child { justify-self: start; }
 .vrm-ed-barre > :last-child { justify-self: end; }
