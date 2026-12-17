@@ -554,3 +554,11 @@
   :root:root body [data-argent-vue="resume"] #compta-detail > .vrm-compta-replis :is(.vrm-compta-repli-bouton, details.vrm-compta-repli > summary) .vrm-compta-repli-titre { font: 400 17px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; padding: 0 !important; margin: 0 !important; }
   :root:root body [data-argent-vue="resume"] #compta-detail > .vrm-compta-replis :is(.vrm-compta-repli-bouton, details.vrm-compta-repli > summary) .vrm-compta-repli-resume { display: block !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; padding: 0 !important; margin: 0 !important; white-space: normal !important; }
 }
+
+/* (17 déc., revue du coordinateur) Graphique pas calculé : sous « Ventes finalisées en décembre », plus de « — » seul (le panneau dessous dit
+   pourquoi) ; la place reste (rien ne bouge quand le total arrive, onglets-v3 V1). Le héros porte la phrase des comptes pas lus et, sous
+   « Pourquoi ? », leurs noms : une ligne à elle. */
+@layer vrm-v3 {
+  :root:root body [data-arg-graphe-rien] .n-v4a-gr-total b[data-v4-inconnu] { visibility: hidden !important; }
+  :root:root body .n-v4a-raison > .n-pourquoi { display: block !important; margin-top: 2px !important; }
+}

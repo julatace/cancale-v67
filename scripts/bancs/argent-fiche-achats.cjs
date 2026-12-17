@@ -10,7 +10,8 @@
 //   F3 le « ⋯ » se voit (contraste de l'icône ≥ 3 sur son rond) ;  F4 le compte du site entier (pas coupé) ;
 //   F5 « Achat — » ouvre la saisie du prix d'achat (un champ dans la feuille) ;
 //   H1 Achats (390) : les cases rondes comme les pilules de Ventes (rayon ≥ 22) ;  H2 sans photo : la vignette grise de Ventes ;
-//   H3 Achats (1512) : « Contenu pas encore lu » entier ;  H4 « À retirer · 3 » au bord des cartes (≤ 6 px).
+//   H3 Achats (1512) : « Contenu pas encore lu » entier ;  H4 « À retirer · 3 » au bord des cartes (≤ 6 px) ;
+//   A7 « N comptes pas lus » écrit UNE fois par vue ;  A8 un compte exclu ni compté ni nommé ;  A9 pas de « — » seul sous le titre du graphique.
 // Usage : BANC_DIST=<dist> node scripts/bancs/argent-fiche-achats.cjs   (BANC_LARGEUR=390|1512 pour une seule largeur)
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));
@@ -29,6 +30,8 @@ const aller = async (pg, tab, ms) => { await pg.goto(`http://localhost:${P.PORT}
 const cliquer = async (pg, sel, ms) => { await pg.locator(sel).first().click({ timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(ms); };
 const yPilules = (pg) => pg.evaluate(() => [...document.querySelectorAll('.vrm-main [data-section]')].filter((e) => e.getClientRects().length)
   .map((e) => ({ s: e.getAttribute('data-section'), y: Math.round(e.getBoundingClientRect().top) })));
+// (17 déc., revue du coordinateur) Combien de fois « N comptes pas lus » se LIT à l'écran (texte rendu : un « Pourquoi ? » fermé ne compte pas).
+const foisPasLus = (pg) => pg.evaluate(() => ((document.querySelector('.vrm-main') || document.body).innerText.match(/\d+\s+comptes?\s+pas\s+lus?/gi) || []).length);
 const lum = (rgb) => { const m = String(rgb).match(/[\d.]+/g); if (!m) return null; const [r, g, b] = m.slice(0, 3).map((x) => { x = Number(x) / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 
 (async () => {
@@ -68,11 +71,17 @@ const lum = (rgb) => { const m = String(rgb).match(/[\d.]+/g); if (!m) return nu
         dit(!mois.inconnu || mois.raison.length > 0, `A4 ${W} : un « — » en héros porte sa raison visible`, { inconnu: mois.inconnu, raison: mois.raison });
         dit(/rgb/.test(mois.fond) && !/rgba\(0, 0, 0, 0\)/.test(mois.fond) && mois.partageDedans && mois.lignes.length >= 2 && Math.max(...mois.lignes) - Math.min(...mois.lignes) <= 1,
           `A6 ${W} : le bas d'Argent = une liste groupée, « Partager mon mois » dedans, rangées alignées`, mois);
+        const nM = await foisPasLus(pg);
+        dit(nM === 1, `A7 ${W} : Mois dit « N comptes pas lus » UNE fois (§7 : une phrase par écran)`, nM);
+        const loneTiret = await pg.evaluate(() => [...document.querySelectorAll('[data-arg-graphe-rien] .n-v4a-gr-total b[data-v4-inconnu]')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').length);
+        dit(loneTiret === 0, `A9 ${W} : « Ventes finalisées en … » n'est pas suivi d'un « — » seul`, loneTiret);
         const yM = await yPilules(pg);
         await cliquer(pg, '.vrm-main [data-section="annee"]', 2500);
         await pg.screenshot({ path: path.join(SHOTS, `${W}-annee.png`) });
         const yA = await yPilules(pg);
         const vendu = await pg.evaluate(() => !!document.querySelector('[data-arg-panneau="vendu"]'));
+        const nA = await foisPasLus(pg);
+        dit(nA === 1, `A7 ${W} : Année dit « N comptes pas lus » UNE fois`, nA);
         dit(vendu, `A5 ${W} : Année montre la rangée « Vendu » comme Mois`);
         await cliquer(pg, '.vrm-main [data-section="declarer"]', 4000);
         await pg.screenshot({ path: path.join(SHOTS, `${W}-declarer.png`) });
@@ -144,6 +153,23 @@ const lum = (rgb) => { const m = String(rgb).match(/[\d.]+/g); if (!m) return nu
         }
         dit(o.erreurs.length === 0, `${W} : aucune erreur de page`, o.erreurs.slice(0, 2));
       } catch (e) { dit(false, `${W} : ouverture`, String(e.message || e).slice(0, 200)); }
+      finally { if (o) await o.ctx.close().catch(() => {}); }
+    }
+    // A8 · un compte EXCLU (vinted_accounts_hidden) n'est jamais compté ni nommé parmi les « pas lus » (CLAUDE.md §5).
+    if (LARGEURS.includes(390)) {
+      let o;
+      try {
+        const cx = J.contexte(390);
+        o = await P.ouvrir(nav, { W: 390, sombre: true, dsf: 1, b: J.base(), url: '/manifest.webmanifest', api: B.apiVolume, ls: J.ls({ vinted_accounts_hidden: JSON.stringify(['3150000011']) }), vignette: J.vignette, contexte: cx ? { ...cx, deviceScaleFactor: 1 } : null });
+        await aller(o.pg, 'ventes', 9000);
+        await aller(o.pg, 'compta', 8000);
+        await o.pg.evaluate(() => { for (const d of document.querySelectorAll('[data-arg-pas-lus-noms]')) d.open = true; });
+        await o.pg.waitForTimeout(300);
+        await o.pg.screenshot({ path: path.join(SHOTS, '390-mois-exclu.png') });
+        const x = await o.pg.evaluate(() => { const r = document.querySelector('[data-arg-pas-lus]'), q = document.querySelector('[data-arg-pas-lus-noms]');
+          return { n: r ? r.getAttribute('data-arg-pas-lus') : null, noms: q ? q.getAttribute('data-arg-pas-lus-noms') : null, nomme: /boutique_runner/.test((document.querySelector('.vrm-main') || document.body).innerText) }; });
+        dit(x.n === '1' && x.noms === 'stock_baskets' && !x.nomme, 'A8 390 : un compte exclu n’est ni compté ni nommé parmi les « pas lus » (1 · stock_baskets)', x);
+      } catch (e) { dit(false, 'A8 390 : ouverture', String(e.message || e).slice(0, 200)); }
       finally { if (o) await o.ctx.close().catch(() => {}); }
     }
   } finally { await nav.close(); P.srv.close(); }

@@ -59,6 +59,7 @@ export default {
   "v4g.pasPublie": "Apri Vendite una volta: il grafico si calcola lì.",
   "v4g.pasPublieComptes": {"one": "{n} account non letto: aprilo su vinted.fr", "other": "{n} account non letti: aprili su vinted.fr"},
   "v4g.pasCalcule": "Non ancora calcolato",
+  "v4g.pasLusNoms": "Non letti: {noms}.",
   "v4g.beneficeParMois": "Utile per mese",
   "v4g.avantDep": "utile prima delle tue spese",
   "v4g.memeQueVendu": "come il venduto",

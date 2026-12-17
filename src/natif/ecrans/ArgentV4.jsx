@@ -101,7 +101,11 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // (17 déc., argent-fiche-achats) Pas su parce que des comptes ne sont pas lus : le dire (« 2 comptes pas lus »), jamais « ouvre Ventes une
   // fois » — Ventes ouvert ne publie rien tant qu'un compte n'a pas répondu (Comptabilite.jsx, la publication `vrm_benefice_jours`).
   const pasLusH = lu && H && H.raison === 'publication' && H.pasLus > 0 ? H.pasLus : 0;
-  const raison = lu && H && hv == null && !manque ? (pasLusH ? tr('v4.manque.pasLus', { n: pasLusH }) : H.raison === 'publication' ? tr('v4g.pasCalcule') : tr('v4g.raison.' + (H.raison || 'rien'))) : '';
+  // (17 déc., revue du coordinateur : la même phrase quatre fois) Des comptes pas lus : la phrase ET son geste ICI, une seule fois à
+  // l'écran (« 2 comptes pas lus : ouvre-les sur vinted.fr ») ; leurs noms sous « Pourquoi ? ». Le vendu partiel dit « une partie pas encore
+  // lue », le graphique « Pas encore calculé ».
+  const raison = lu && H && hv == null && !manque ? (pasLusH ? tr('v4g.pasPublieComptes', { n: pasLusH }) : H.raison === 'publication' ? tr('v4g.pasCalcule') : tr('v4g.raison.' + (H.raison || 'rien'))) : '';
+  const nomsH = pasLusH && Array.isArray(H.pasLusNoms) ? H.pasLusNoms.filter(Boolean) : [];
   const pilManque = manque ? (H.onPrix ? <button type="button" className="n-v4a-manque" onClick={H.onPrix} data-arg-couverture={manque} data-v2-porte="prix" data-v2-prix-manquants={String(H.manque)}><span className="n-v4a-manque-pil">{manque}<span className="n-v4a-manque-chev" aria-hidden="true">›</span></span></button>
       : <span data-arg-couverture={manque}>{manque}</span>) : null;
   // (14 déc., chiffres-coherents) Bénéfice PAS SU avec des prix manquants : « — [42 prix manquants ›] » sur la ligne du grand
@@ -112,7 +116,8 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // Les prix manquants gardent leur pilule sur la ligne du grand chiffre (chiffres-coherents).
   // (17 déc., argent-fiche-achats — revue : « un — seul, puis un trou ») La raison est ÉCRITE sous le « — » (une ligne courte, jamais repliée
   // sous « Pourquoi ? ») : le grand chiffre inconnu dit toujours pourquoi.
-  const raisonEl = raison ? <span className="n-v4a-raison" data-arg-raison={pasLusH ? 'comptes' : H.raison || 'rien'}>{raison.charAt(0).toUpperCase() + raison.slice(1)}</span> : null;
+  const raisonEl = raison ? <span className="n-v4a-raison" data-arg-raison={pasLusH ? 'comptes' : H.raison || 'rien'} data-arg-pas-lus={pasLusH ? String(pasLusH) : undefined}>{raison.charAt(0).toUpperCase() + raison.slice(1)}
+    {nomsH.length ? <Pourquoi attrs={{ 'data-arg-pas-lus-noms': nomsH.join(',') }}>{tr('v4g.pasLusNoms', { noms: nomsH.join(', ') })}</Pourquoi> : null}</span> : null;
   const pilEnHaut = lu && hv == null && !!pilManque;
   // (16 déc., revue-parfaite-c) Pas su avec la pilule en haut : la ligne du dessous GARDE sa place (la géométrie de l'attente,
   // onglets-v3 V1 : rien ne bouge à la lecture) et dit, en une phrase, ce que la pilule ouvre — plus de ligne vide.
@@ -188,7 +193,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
           <div className="n-v4a-b-graphe" data-arg-graphe-rien={G && (G.pasPublie || G.n === 0) ? '' : undefined}>
             {recuFondu && recuLigneR ? <span hidden {...recuLigneR.attrs} aria-label={undefined} data-arg-recu-fondu=""/> : null}
             <GrapheLazy mode={V ? V.mode : 'mois'} titre={V ? tr('v4g.venduEn', { p: V.periode }) : ''} points={G ? G.points : null} courbe={G ? G.courbe : null}
-              suite={vsFondu} total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.pasPublie ? (G.pasLus > 0 ? tr('v4g.pasPublieComptes', { n: G.pasLus }) : tr('v4g.pasPublie')) : G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>
+              suite={vsFondu} total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.pasPublie ? (G.pasLus > 0 ? (pasLusH && raison ? tr('v4g.pasCalcule') : tr('v4g.pasPublieComptes', { n: G.pasLus })) : tr('v4g.pasPublie')) : G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>
           </div>
           {plusieursSites ? blocsBas : null}
         </div>

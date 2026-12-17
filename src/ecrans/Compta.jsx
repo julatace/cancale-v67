@@ -4217,10 +4217,13 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
 // Vinted pas lus, les sites pas lus. « lecture en cours » n'est pas un compte.
 const SITES_MANQUE = ['Leboncoin', 'eBay', 'Vestiaire'];
 const manquants = (m) => (Array.isArray(m) ? m : []).filter((x) => x && x !== 'lecture en cours');
-const comptesPasLus = (x) => (x && x.partiel ? manquants(x.manque).filter((k) => !SITES_MANQUE.includes(k)).length : 0);
+// (17 déc., revue du coordinateur) Les comptes pas lus : leurs NOMS (sous « Pourquoi ? » du héros). `manque` vient de `venduManque`
+// (App.jsx), qui écarte déjà les comptes exclus ou retirés (`compteEcarte`) : un compte hors sélection n'est jamais compté ni nommé.
+const nomsPasLus = (x) => (x && x.partiel ? manquants(x.manque).filter((k) => !SITES_MANQUE.includes(k)) : []);
+// La phrase « N comptes pas lus : ouvre-les sur vinted.fr » s'écrit UNE fois (le héros) ; ailleurs, la marque courte du partiel.
 const manqueCourt = (m) => {
-  const l = manquants(m), sites = l.filter((k) => SITES_MANQUE.includes(k)).length, comptes = l.length - sites;
-  return [comptes ? tr('v4.manque.pasLus', { n: comptes }) : '', sites ? tr('v4.manque.sitesPasLus', { n: sites }) : ''].filter(Boolean).join(' · ') || tr('v4ns.partiel');
+  const l = manquants(m), sites = l.filter((k) => SITES_MANQUE.includes(k)).length;
+  return sites ? tr('v4.manque.sitesPasLus', { n: sites }) : tr('v4ns.partiel');
 };
 function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = true, depenses = null, aRegler = null, sansCompte = null }) {
   const liveCoque = React.useContext(LiveStatsCarte);
@@ -4237,7 +4240,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   const qR = Q.find((x) => x.id === 'recu'), qB = Q.find((x) => x.id === 'benefice'), qV = Q.find((x) => x.id === 'vendu');
   // (17 déc., argent-fiche-achats) Un total partiel dit CE QUI MANQUE en mots de l'app (« 1 compte pas lu »), jamais le pseudo brut
   // (« sans boutique_runner », la note de `questionsArgent`) : les mêmes mots que la ligne d'Aujourd'hui (`texteManque`).
-  const nPasLus = comptesPasLus(vVendu);
+  const pasLusNoms = nomsPasLus(vVendu), nPasLus = pasLusNoms.length;
   for (const [q, x] of [[qV, vVendu], [qR, vRecu], [qB, vBenef]]) { if (q && x && x.valeur != null && !(x.aDater > 0) && x.partiel && Array.isArray(x.manque) && x.manque.length) q.note = manqueCourt(x.manque); }
   // (17 déc., argent-fiche-achats) UNE écriture des montants : « 1 467,00 € » comme « 53,00 € » (la règle de `montant`, centimes toujours) ;
   // au-delà de 1 000 €, l'arrondi à l'euro changeait le montant écrit (1 467,50 € ⇒ « 1 468 € »).
@@ -4503,7 +4506,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       if (!B.sansCotis) L.push({ cle: 'urssaf', libelle: tr('v4g.urssaf'), valeur: eurL(B.cotis), attrs: { 'data-arg-sortie': 'urssaf' } });
       return { lignes: L };
     };
-    const herosDe = (B, etat) => (etat === 'encours' ? undefined : { ...herosBenefice(B), onPrix: versSaisiePrix, pasLus: nPasLus });
+    const herosDe = (B, etat) => (etat === 'encours' ? undefined : { ...herosBenefice(B), onPrix: versSaisiePrix, pasLus: nPasLus, pasLusNoms });
     // À venir (pas lié à la période) : l'argent en attente des ventes en cours, et ce qui doit revenir des achats.
     const fA = faits.find((f) => f.id === 'attente');
     const aVenirL = [];
@@ -4538,7 +4541,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       choix: { valeur: ymSel, libelle: maj(nomMois(ymSel, true)), options, onChoisir: (k) => setYmSel(k) },
       heros: herosDe(BS, etatS), vendu: venduM,
       recu: { ...recuM, libelle: tr('v4.recu', { mois: pM }) },
-      graphe: pubV ? { points: serieJours(pubV.jours, ymSel, auj), total: BS ? BS.ca : null, n: BS ? BS.n : null } : (pubG || pubPret) && etatS !== 'encours' ? { points: serieJours(null, ymSel, auj), total: null, n: null, pasPublie: true, pasLus: nPasLus } : undefined,   // jamais publié : « — » et le geste, jamais un squelette sans fin
+      graphe: pubV ? { points: serieJours(pubV.jours, ymSel, auj), total: BS ? BS.ca : null, n: BS ? BS.n : null } : (pubG || pubPret) && etatS !== 'encours' ? { points: serieJours(null, ymSel, auj), total: null, n: null, pasPublie: true, pasLus: nPasLus, pasLusNoms } : undefined,   // jamais publié : « — » et le geste, jamais un squelette sans fin
       R: RS, sorties: sorties(BS), aVenir: aVenirL,
       annulees: pubG ? (annuleesPeriode(pubG.annulees, [ymSel]) || { passu: true }) : undefined };
     // ANNÉE (l'année civile en cours) : les douze mois vendus, et la petite courbe du bénéfice de chaque mois (la notion du héros ;
@@ -4561,7 +4564,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const an = { mode: 'annee', cle: String(yNow), periode: String(yNow),
       heros: herosDe(BA2, annee.etatB), vendu: venduA,
       recu: { libelle: tr('v4.recuAnnee', { annee: String(yNow) }), valeur: annee.lu ? annee.recu : undefined, partiel: !!annee.partiel, couverture: annee.recu != null && annee.partiel ? (annee.couverture || tr('v4ns.partiel')) : '', vs: annee.vs },
-      graphe: pubV ? { points: serieMois(pubV.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null } : (pubG || pubPret) && annee.etatB !== 'encours' ? { points: serieMois(null, yNow, auj), courbe: null, total: null, n: null, pasPublie: true, pasLus: nPasLus } : undefined,
+      graphe: pubV ? { points: serieMois(pubV.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null } : (pubG || pubPret) && annee.etatB !== 'encours' ? { points: serieMois(null, yNow, auj), courbe: null, total: null, n: null, pasPublie: true, pasLus: nPasLus, pasLusNoms } : undefined,
       R: annee.repartition, sorties: sorties(BA2), aVenir: aVenirL,
       annulees: pubG ? (annuleesPeriode(pubG.annulees, Array.from({ length: d0.getMonth() + 1 }, (_, i) => `${yNow}-${String(i + 1).padStart(2, '0')}`)) || { passu: true }) : undefined };
     return { mois, annee: an };
