@@ -6904,9 +6904,6 @@ function PointsRelaisAchats({ v3 = false } = {}) {
 }
 // (5 déc., A2) L'identité du compte d'un achat Vinted (« vinted:{uid} », celui sous lequel SA lecture l'a rangé) : la clé du filtre Comptes.
 const cleCompteAchatV = (o) => { const id = identiteCompteVente('vinted', o || {}); return id ? 'vinted:' + id : ''; };
-// « Publiée sans filigrane » touchée hors de Ma journée (voir `sfOuverte`). Un OBJET : le geste vit dans une section différée
-// (scripts/_sections-differees.cjs), qui reçoit les variables de tête en import — une liaison importée ne se réaffecte pas.
-const sfDemandee = { v: false };
 function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, sectionsAutres = null }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
   // rendus par moteur en 42 s, un par lecture qui arrive. Dans ce moteur, un `setState` appelé HORS d'un geste (réponse
@@ -16299,10 +16296,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (13 déc., src/sansFiligrane.js) « Publiée sans le filigrane VRM · N° 281 ? » : les annonces en attente de SA réponse.
   const [sansFiligrane, setSansFiligrane] = useState([]);
   const [sfTick, setSfTick] = useState(0);
-  // (17 déc., ci-vrai-design D3) La question vit dans Annonces · À régler : son toucher y arrive quand cet écran (Ma journée) n'est
-  // plus monté. La demande est gardée (`sfDemandee.v`), l'app revient sur Ma journée et la feuille s'ouvre au montage.
-  const [sfOuverte, setSfOuverte] = useState(() => { const d = sfDemandee.v; sfDemandee.v = false; return d; });
-  useEffect(() => { if (sfOuverte) sfDemandee.v = false; }, [sfOuverte]);
+  const [sfOuverte, setSfOuverte] = useState(false);
   const [reponsesRepubTick, setReponsesRepubTick] = useState(0);
 
   // ── Numérotation AUTOMATIQUE des annonces en ligne ─────────────────────────
@@ -25145,7 +25139,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (13 déc., src/sansFiligrane.js) « Publiée sans le filigrane VRM · N° 281 ? » : SON oui (ou son N°) pose le N°.
         if (sansFiligrane.length) {
           const court = sansFiligrane.length === 1 ? tr('sf.job.un') : tr('sf.job.plusieurs', { n: sansFiligrane.length });
-          jobs.push({ id: 'sans-filigrane', n: sansFiligrane.length, icon: 'pencil', color: C.text, court, detail: tr('sf.job.detail'), title: court, photos: sansFiligrane.map((p) => p.photo || null), tab: 'journee', prio: 0.24, action: tr('sf.job.action'), avant: () => { sfDemandee.v = true; setSfOuverte(true); } });
+          jobs.push({ id: 'sans-filigrane', n: sansFiligrane.length, icon: 'pencil', color: C.text, court, detail: tr('sf.job.detail'), title: court, photos: sansFiligrane.map((p) => p.photo || null), tab: null, prio: 0.24, action: tr('sf.job.action'), avant: () => setSfOuverte(true) });
         }
         if (modeNum === 'vrm' && propositionsRepub.length) {
           const c0 = (propositionsRepub[0].candidats || [])[0] || {};
