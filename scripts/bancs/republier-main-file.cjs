@@ -243,6 +243,15 @@ async function enregistrer(pg, F, tel, dls) {
           const ok = await attendre(pg, (f) => (document.querySelector(f) ? 1 : null), 15000, F);
           dit(!!ok, `F1 ${T} article ${k + 1}/3 : SA feuille s’ouvre (N° ${NUMS[k]})`);
           if (!ok) { await pg.screenshot({ path: cap(`erreur-${k + 1}`) }); break; }
+          // F12 (17 déc., repris de republier-main E, retiré) la baisse choisie à la main pour l'article 1 (−10 %) vaut pour la
+          // suite de la SÉRIE : l'article 2 (80 €) s'ouvre à −10 % ⇒ 72 € (jamais oubliée en route, jamais devinée).
+          if (k === 1) {
+            const prixSerie = async () => { await clic(pg, `${F} [data-main-aller="creer"]`); await pg.waitForTimeout(300); await pg.evaluate((f) => { const d = document.querySelector(`${f} [data-rg-repli-prix]`); if (d && !d.open) d.querySelector('summary').click(); }, F); await pg.waitForTimeout(300);
+              return pg.evaluate((f) => { const m = document.querySelector(`${f} [data-main-reduc="-10"]`), r = document.querySelector(`${f} [data-main-prix-resultat]`); return { moins10: m && m.getAttribute('aria-pressed'), res: r && r.getAttribute('data-main-prix-resultat') }; }, F); };
+            const ps = await prixSerie();
+            dit(ps.moins10 === 'true' && ps.res === '7200', `F12 ${T} article 2 : la baisse de la série gardée (80 € − 10 % = 72 €)`, ps);
+            await clic(pg, `${F} [data-main-aller="photos"]`); await pg.waitForTimeout(300);
+          }
           const tete = await pg.evaluate((f) => { const x = document.querySelector(f); const fl = x.querySelector('[data-main-file]'); return { rang: x.getAttribute('data-main-rang'), file: fl ? fl.getAttribute('data-main-file') : null, nums: fl ? [...fl.querySelectorAll('[data-main-file-num]')].map((p) => p.getAttribute('data-main-file-num')) : [] }; }, F);
           // F1 (revue « un nombre ne s'écrit jamais deux fois ») : le N° de l'article UNE fois dans la feuille (la plaque), le rang
           // nulle part en toutes lettres ; la file porte les 3 identités.
@@ -368,6 +377,14 @@ async function enregistrer(pg, F, tel, dls) {
             const vers = await pg.$eval(`${F} [data-main-suivante]`, (x) => x.getAttribute('data-main-suivante')).catch(() => null);
             dit(lib === 'Article suivant' && vers === `${k + 2}/3`, `F5 ${T} « Article suivant » (vers ${k + 2}/3, le rang n’est pas réécrit)`, { lib, vers });
             if (k === 0) await pg.screenshot({ path: cap('6-suivant') });
+            if (k === 0) {   // F12 : SA baisse sur l'article 1 (70 € − 10 % = 63 €), puis « Article suivant »
+              await clic(pg, `${F} [data-main-aller="creer"]`); await pg.waitForTimeout(300);
+              await pg.evaluate((f) => { const d = document.querySelector(`${f} [data-rg-repli-prix]`); if (d && !d.open) d.querySelector('summary').click(); }, F); await pg.waitForTimeout(300);
+              await clic(pg, `${F} [data-main-reduc="-10"]`); await pg.waitForTimeout(300);
+              const r1 = await pg.evaluate((f) => { const r = document.querySelector(`${f} [data-main-prix-resultat]`); return r && r.getAttribute('data-main-prix-resultat'); }, F);
+              dit(r1 === '6300', `F12 ${T} article 1 : « −10 % » sur 70 € ⇒ 63 €`, r1);
+              await clic(pg, `${F} [data-main-aller="fini"]`); await pg.waitForTimeout(300);
+            }
             await clic(pg, `${F} [data-main-suivante]`);
           } else {
             await clic(pg, `${F} [data-main-aller="fini"]`); await pg.waitForTimeout(400);

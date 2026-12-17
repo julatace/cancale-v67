@@ -53,15 +53,22 @@ const VIEILLE = ann(9210, { title: 'Nike Air Max 90 blanc taille 42', photo: SIX
 // La nouvelle annonce : de NOUVEAUX fichiers photo (Vinted renomme chaque envoi) — la même image, une autre adresse.
 const NOUVELLE = ann(9290, { title: 'Nike Air Max 90 blanc taille 42', photo: 'https://images1.vinted.net/t/n/f800/0.jpeg', photoCount: 6, created_at_ts: s - 60 });
 const JUMELLE = ann(9291, { title: 'Nike Air Max 90 blanc taille 42', photo: 'https://images1.vinted.net/t/j/f800/0.jpeg', photoCount: 6, created_at_ts: s - 50 });
+// (17 déc., repris de republier-feuille, retiré) Une annonce MASQUÉE (toujours chez lui) et une dont VRM n'a que la
+// vignette : la fiche (5 photos) n'arrive qu'après « Ouvrir sur Vinted » (l'extension la range).
+const MASQ = ann(9220, { title: 'Asics Gel-Kayano 14 argent taille 41', brand_title: 'Asics', size_title: '41', is_hidden: true, photo: 'https://images1.vinted.net/t/r/f800/1.jpeg', photoCount: 2, nPhotos: 2 });
+const CINQ = Array.from({ length: 5 }, (_, i) => `https://images1.vinted.net/t/r/f800/${500 + i}.jpeg`);
+const A5 = ann(9221, { title: 'New Balance 550 blanc vert taille 43', brand_title: 'New Balance', size_title: '43', photo: CINQ[0], photoCount: 5, nPhotos: 5 });
+// (17 déc., repris de republier-guide P, retiré) Une fiche « À publier » N°45 (inventée), publiée à la main.
+const FICHE = { id: 'fiche-banc-1', numero: '45', titre: 'Asics Gel-1130 argent taille 41', prix: 70, description: 'Neuves, jamais portées.', marque: 'Asics', taille: '41', etat: 'Neuf avec étiquette', couleur: 'Argent', photos: ['https://images1.vinted.net/t/r/f800/3.jpeg'], creeAt: auj.toISOString(), origine: 'dupliquer' };
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_principal', domain: 'www.vinted.fr', updated_at: auj.toISOString() }, { id: 2, vinted_user_id: '222', login: 'compte_deux', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
 const CLE = 'ab'.repeat(32);
-const etat = { phase: 1, ecrites: new Map(), marqueId: null, posts: [], connecte: false, attente: false };
+const etat = { phase: 1, ecrites: new Map(), marqueId: null, posts: [], connecte: false, attente: false, ficheCinq: false };
 const MAIN = () => ({ vinted_annonce_numeros: { 9210: { numero: '127' }, 9301: { numero: '131' }, 9302: { numero: '132' }, 9303: { numero: '133' }, 9304: { numero: '134' } }, vinted_used_numeros: [127, 131, 132, 133, 134], vrm_num_vinted: { place: 'desc_fin', forme: 'numero' }, vrm_cle_marque: { v: 1, cle: CLE, at: auj.toISOString() } });
 const lignes = () => {
   const l = [
     { id: 'main', data: MAIN() },
-    { id: 'harvest_111_listings', data: { capturedAt: new Date().toISOString(), payload: { items: etat.phase === 3 ? [VIEILLE, ...ANN_N] : [VIEILLE], pagination: { total_entries: etat.phase === 3 ? 5 : 1 } } } },
-    { id: 'harvest_222_listings', data: { capturedAt: new Date().toISOString(), payload: { items: etat.phase === 1 ? [] : [NOUVELLE, JUMELLE], pagination: { total_entries: etat.phase === 1 ? 0 : 2 } } } },
+    { id: 'harvest_111_listings', data: { capturedAt: new Date().toISOString(), payload: { items: etat.phase === 3 ? [VIEILLE, ...ANN_N] : etat.phase === 4 ? [VIEILLE, MASQ, A5] : [VIEILLE], pagination: { total_entries: etat.phase === 3 ? 5 : etat.phase === 4 ? 3 : 1 } } } },
+    { id: 'harvest_222_listings', data: { capturedAt: new Date().toISOString(), payload: { items: (etat.phase === 1 || etat.phase === 5) ? [] : [NOUVELLE, JUMELLE], pagination: { total_entries: (etat.phase === 1 || etat.phase === 5) ? 0 : 2 } } } },
     { id: 'vinted_item_details', data: { 9210: { description: 'Air Max 90 portées trois fois, très propres, boîte d’origine.', photos: SIX }, ...Object.fromEntries(NOMBRES.map((n, k) => [9301 + k, { description: `Gel portées une fois, ${n} photos, boîte d’origine.`, photos: PHOTOS_N(n, k + 1) }])) } },
     { id: 'coffre_111_9210', data: { title: 'Nike Air Max 90 blanc taille 42', desc: 'Air Max 90 portées trois fois, très propres, boîte d’origine.', brand: 'Nike', size: '42', etat: 'Très bon état', price: 79, photos: SIX } },
   ];
@@ -74,6 +81,14 @@ const lignes = () => {
     comptes: [{ site: 'vinted', id: '111', nom: 'compte_principal' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
   if (etat.attente) l.push({ id: 'coffre_111_9302', data: { id: '9302', uid: '111', title: 'Asics Gel 6 photos taille 41', price: 79, photos: PHOTOS_N(6, 2),
     versBrouillon: { etat: 'fait', attente: true, publier: false, supprime: false, draftId: '88001', titre: 'Asics Gel 6 photos taille 41', prix: 74, num: '132', uid: '111', methode: 'requetes', majAt: new Date(Date.now() - 600000).toISOString() } } });
+  if (etat.phase === 5) { const m = l.find((x) => x.id === 'main'); if (m) m.data = { ...m.data, vinted_used_numeros: [...m.data.vinted_used_numeros, 45], vrm_fiches_neuves: { [FICHE.id]: FICHE } }; }
+  if (etat.phase === 4) {
+    const d = l.find((x) => x.id === 'vinted_item_details'); if (d && etat.ficheCinq) d.data = { ...d.data, 9221: { description: 'NB 550 jamais portées.', photos: CINQ } };
+    // l'annonce ouverte sur Vinted, l'extension range aussi sa fiche (coffre) : la description d'où part le texte à copier
+    if (etat.ficheCinq) l.push({ id: 'coffre_111_9221', data: { title: 'New Balance 550 blanc vert taille 43', desc: 'NB 550 jamais portées.', brand: 'New Balance', size: '43', etat: 'Très bon état', price: 79, photos: CINQ } });
+    l.push({ id: 'coffre_111_9220', data: { title: 'Asics Gel-Kayano 14 argent taille 41', desc: 'Kayano 14 portées une fois.', brand: 'Asics', size: '41', price: 49, photos: ['https://images1.vinted.net/t/r/f800/1.jpeg', 'https://images1.vinted.net/t/r/f800/2.jpeg'] } });
+    const m = l.find((x) => x.id === 'main'); if (m) m.data = { ...m.data, vinted_annonce_numeros: { ...m.data.vinted_annonce_numeros, 9220: { numero: '140' }, 9221: { numero: '141' } }, vinted_used_numeros: [...m.data.vinted_used_numeros, 140, 141] };
+  }
   for (const [id, data] of etat.ecrites) l.push({ id, data });
   return l;
 };
@@ -191,6 +206,35 @@ const cibles44 = (pg, F) => pg.evaluate((f) => [...document.querySelectorAll(`${
 // ── Les contrôles « republier simple » (17 déc.) ──────────────────────────────────────────────────────────────────────
 const posteCmd = () => [...etat.ecrites.entries()].filter(([, d]) => d && d.geste === 'republier');
 const poserEtatCmd = (e, en) => { for (const [id, d] of posteCmd()) etat.ecrites.set(id, { ...d, etat: e, ...(e === 'pris' ? { prisLe: Date.now() } : {}), ...(e === 'fait' ? { prisLe: d.prisLe || Date.now() - 60000, finiLe: Date.now() } : {}), ...(en || {}) }); };
+const mots = (t) => String(t).split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
+// Les textes VISIBLES de l'étape à l'écran (hors « Pourquoi ? ») — repris de republier-feuille.
+const textesVisibles = (pg, F) => pg.evaluate((f) => {
+  const sec = document.querySelector(`${f} [data-main-section]:not([hidden])`); if (!sec) return null;
+  const l = [];
+  for (const el of sec.querySelectorAll('p, span, div, summary, h3, figcaption, label, output')) {
+    if (el.closest('details[data-pourquoi], .vrm-pourquoi, [data-main-champ] .vrm-main-valeur, details:not([open]) > :not(summary), .vrm-sel-liste')) continue;
+    if ([...el.childNodes].every((n) => n.nodeType !== 3 || !n.textContent.trim())) continue;
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    const t = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+    if (t) l.push(t);
+  }
+  return l;
+}, F);
+// Le libellé d'un geste du pied rendu sur plus d'une ligne (Range.getClientRects) — repris de republier-feuille.
+const piedCoupe = (pg, F) => pg.evaluate((f) => [...document.querySelectorAll(`${f} [data-rg-pied] button, ${f} [data-rg-pied] a`)].filter((x) => x.getBoundingClientRect().height > 0).map((x) => {
+  let lignes = 1; const w = document.createTreeWalker(x, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    if (!n.textContent.trim()) continue;
+    const r = document.createRange(); r.selectNodeContents(n);
+    const tops = [...r.getClientRects()].filter((q) => q.width > 0.5).map((q) => q.top).sort((a, b) => a - b);
+    let k = tops.length ? 1 : 0; for (let i = 1; i < tops.length; i++) if (tops[i] - tops[i - 1] > 4) k++;
+    lignes = Math.max(lignes, k);
+  }
+  return { t: x.textContent.trim().slice(0, 30), lignes };
+}).filter((x) => x.lignes > 1), F);
+// Ce que la page a mis dans le presse-papiers : relu (focus rendu à la page), sinon le dernier écrit (noté à l'écriture).
+const pressePapier = async (pg) => { await pg.bringToFront().catch(() => {}); return pg.evaluate(async () => { try { const t = await navigator.clipboard.readText(); if (t) return t; } catch (_) {} return window.__copie == null ? null : window.__copie; }); };
+const clicPopup = async (pg, sel) => { const [pop] = await Promise.all([pg.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), clic(pg, sel)]); if (pop) await pop.close().catch(() => {}); return pop; };
 const etatsLignes = (pg) => pg.$$eval('[data-rs-ligne]', (l) => l.map((x) => x.getAttribute('data-rs-ligne-etat')));
 const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySelector(s); if (!i) return null; const st = getComputedStyle(i); return { t: st.transform, of: st.objectFit }; }, sel);
 (async () => {
@@ -259,7 +303,7 @@ const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySe
       finally { await ctx.close(); } }
       // ── B. À la main : la carte photo, l'éditeur plein écran (Ajuster · Filtres · Recadrer), le filigrane montré ─────────
       etat.phase = 1; etat.ecrites = new Map(); etat.posts = []; etat.connecte = false; etat.attente = false;
-      { const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
+      if (!process.env.SANS_MAIN) { const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
         try {
           await ouvrirChoix(pg, 9210);
           await clic(pg, '[data-choix-republier-option="main"]');
@@ -274,6 +318,13 @@ const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySe
           // « Modifier » se lit comme un bouton : une touche dont le fond se distingue de la carte, 44 px
           const mod = await pg.evaluate((f) => { const c = document.querySelector(`${f} [data-rsp]`), m = c && c.querySelector('[data-rsp-modifier]'); if (!m) return null; const r = m.getBoundingClientRect(); return { fond: getComputedStyle(m).backgroundColor, carte: getComputedStyle(c).backgroundColor, h: Math.round(r.height), touche: m.classList.contains('sb-touche') }; }, F);
           dit(mod && mod.touche && mod.h >= 44 && mod.fond !== mod.carte && !/rgba\(0, 0, 0, 0\)|transparent/.test(mod.fond), `S6 ${T} « Modifier » : une touche (fond distinct de la carte, 44 px)`, mod);
+          // (repris de republier-feuille H3/H2, retiré) les tuiles : la photo, son rang (« Couverture » sur la 1re), aucun bouton posé
+          // dessus, rien qui sorte ; un seul plein dans la feuille, dans le pied
+          const tu = await pg.evaluate((f) => { const g = document.querySelector(`${f} [data-main-photos]`); const t = g ? [...g.querySelectorAll('[data-rg-photo]')] : []; const fr = g ? g.getBoundingClientRect() : null;
+            return { n: t.length, premiere: t[0] ? t[0].textContent.trim() : '', boutons: t.reduce((k, x) => k + [...x.querySelectorAll('button, a, [role="button"]')].filter((y) => !y.matches('[data-rg-photo-choix]')).length, 0), chev: t.filter((x) => { const a = x.querySelector('.rg2-rang'), c = x.querySelector('.rg2-coche'); if (!a || !c) return false; const A = a.getBoundingClientRect(), C = c.getBoundingClientRect(); return !(A.right <= C.left || C.right <= A.left || A.bottom <= C.top || C.bottom <= A.top); }).length, dehors: fr ? t.filter((x) => { const r = x.getBoundingClientRect(); return r.right > fr.right + 1 || r.left < fr.left - 1; }).length : -1,
+              pleins: [...document.querySelectorAll(`${f} [data-n-variante="plein"], ${f} .vrm-b-primaire`)].filter((x) => !x.closest('[hidden]') && x.getBoundingClientRect().height > 0).map((x) => !!x.closest('[data-rg-pied]')) }; }, F);
+          dit(tu.n === 6 && /Couverture/.test(tu.premiere) && tu.boutons === 0 && tu.chev === 0 && tu.dehors === 0, `S6 ${T} 6 tuiles : la photo, son rang (« Couverture » sur la 1re) et la case — aucun autre bouton, rien ne chevauche ni ne sort`, tu);
+          dit(tu.pleins.length === 1 && tu.pleins[0], `S6 ${T} un seul plein dans la feuille, dans le pied`, tu.pleins);
           // (repris de republier-feuille, retiré) maintenir puis glisser : la 4e photo passe en couverture, aucune retirée
           const tel = vp.width < 600;
           const ordre0 = await pg.evaluate((f) => { const g = document.querySelector(`${f} [data-rg-ordre]`); return g ? { o: g.getAttribute('data-rg-ordre').split(','), n: g.getAttribute('data-rg-photos-choisies') } : null; }, F);
@@ -335,6 +386,131 @@ const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySe
           dit(!(await deborde(pg)), `S8 ${T} rien ne déborde (à la main)`);
           dit(!errs.length, `S9 ${T} aucune erreur de page (à la main)`, errs.slice(0, 3));
         } catch (e) { dit(false, `${T} à la main`, e.message); await pg.screenshot({ path: cap('erreur-b') }).catch(() => {}); }
+        finally { await ctx.close(); } }
+      // ── C. (repris de republier-feuille, retiré) masquée ≠ supprimée ; il manque des photos ; textes courts, pied net ──
+      etat.phase = 4; etat.ecrites = new Map(); etat.posts = []; etat.connecte = false; etat.attente = false; etat.ficheCinq = false;
+      { const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
+        await pg.addInitScript(() => { try { const c = navigator.clipboard; if (c && c.writeText) { const w = c.writeText.bind(c); c.writeText = (t) => { window.__copie = String(t); return w(t).catch(() => {}); }; } } catch (_) {} });
+        try {
+          // Une annonce MASQUÉE (toujours chez lui, pas en ligne) : « Republier » ne lui est pas proposé — republier commence
+          // par supprimer l'ancienne EN LIGNE ; masquée ≠ en ligne (pas su ⇒ aucun geste). (L'ancien H1 vérifiait qu'une fois
+          // ouverte, « Supprimer » n'était pas cochée ; depuis le 14 déc. elle ne s'ouvre plus du tout.) Téléphone : le « ⋯ » de la rangée.
+          if (vp.width < 600) {
+            const gM = '[data-ad-gestes="vinted#9220"]', gV = '[data-ad-gestes="vinted#9210"]';
+            // Les gestes de CETTE rangée (le toucher peut tomber sur la rangée et ouvrir la fiche : on repart de la liste, 3 fois au plus)
+            const gestesDe = async (g) => {
+              for (let essai = 0; essai < 3; essai++) {
+                await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+                await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000);
+                await pg.waitForSelector(g, { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(1000);
+                await decouvrirGestes(pg, g); await clic(pg, g);
+                if (await pg.waitForSelector('[data-ad-geste="fiche"]', { timeout: 5000 }).catch(() => null)) return pg.$$eval('[data-ad-geste]', (x) => x.map((y) => y.getAttribute('data-ad-geste')));
+              }
+              return [];
+            };
+            const lV = await gestesDe(gV);
+            const lM = await gestesDe(gM);
+            dit(lM.length > 0 && !lM.includes('action:recreer') && lV.includes('action:recreer'), `S10 ${T} annonce masquée : « Republier » n’est pas proposé (masquée ≠ en ligne), il l’est pour l’annonce en ligne`, { masquee: lM, enligne: lV });
+          }
+          await ouvrirChoix(pg, 9221);
+          await clic(pg, '[data-choix-republier-option="main"]');
+          const F5 = '[data-repub-main="9221"]';
+          const m = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rg-photos-manque]`); return x ? { t: x.textContent.trim(), boutons: x.querySelectorAll('a, button').length, ouvrir: !!x.querySelector('[data-rg-ouvrir-annonce]'), relire: !!document.querySelector(`${f} [data-rg-relire-photos]`) } : null; }, 20000, F5);
+          dit(m && m.boutons === 1 && m.ouvrir && !m.relire && mots(m.t.replace(/Ouvrir sur Vinted/, '')) <= 8, `S12 ${T} il en manque : une ligne courte et UN bouton « Ouvrir sur Vinted » (aucun « Relire les photos »)`, m);
+          if (m && m.ouvrir) {
+            await clicPopup(pg, `${F5} [data-rg-ouvrir-annonce]`);
+            etat.ficheCinq = true;
+            await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+            const cinq = await attendre(pg, (f) => { const g = document.querySelector(`${f} [data-main-photos]`); return g && g.getAttribute('data-main-photos') === '5' && !document.querySelector(`${f} [data-rg-photos-manque]`) ? 5 : null; }, 45000, F5);
+            dit(cinq === 5, `S12 ${T} de retour dans VRM, sans toucher : les 5 photos sont là`, cinq);
+            // Textes de l'étape Photos : une phrase courte (≤ 8 mots) chacune ; le pied, chaque geste sur une ligne
+            await pg.waitForTimeout(800);
+            const tx = await textesVisibles(pg, F5); const longs = (tx || []).filter((t) => mots(t) > 8);
+            dit(tx && !longs.length, `S11 ${T} étape Photos : chaque texte visible ≤ 8 mots (le reste sous « Pourquoi ? »)`, longs.slice(0, 3));
+            const coupes = await piedCoupe(pg, F5);
+            dit(!coupes.length, `S11 ${T} pied : chaque geste sur une ligne`, coupes);
+            // (repris de republier-guide R4 / republier-main T, retirés) L'étape Créer : les champs dans l'ordre du formulaire
+            // Vinted, chacun son « Copier » ; la description copiée finit par le N° (Réglages → Numéros) ; le prix copié ;
+            // « Ouvrir Vinted » mène au dépôt (items/new) ; rien n'est parti chez Vinted.
+            await clic(pg, `${F5} [data-main-aller="creer"]`); await pg.waitForTimeout(500);
+            const champs = await pg.evaluate((f) => [...document.querySelectorAll(`${f} [data-main-section="creer"] [data-main-champ]`)].map((x) => x.getAttribute('data-main-champ')).join(','), F5);
+            dit(/^titre,description,.*prix$/.test(champs) && /marque/.test(champs) && /taille/.test(champs) && /etat/.test(champs), `S13 ${T} Créer : les champs dans l’ordre du formulaire Vinted, chacun son « Copier »`, champs);
+            await clic(pg, `${F5} [data-main-copier="description"]`); await pg.waitForTimeout(300);
+            const cD = await pressePapier(pg);
+            dit(/jamais portées\.\s*\n+N°141$/.test(cD || ''), `S13 ${T} la description copiée finit par le N°141 (Réglages → Numéros)`, cD);
+            await clic(pg, `${F5} [data-main-copier="prix"]`); await pg.waitForTimeout(300);
+            const cP = await pressePapier(pg), dit2 = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-main-copier="prix"]`); return x ? x.textContent.trim() : ''; }, F5);
+            dit(cP === '79' && /Copié/.test(dit2), `S13 ${T} « Copier » met le prix (79) dans le presse-papiers et dit « Copié »`, { cP, dit2 });
+            const hrefN = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-main-ouvrir-vinted]`); return x ? x.getAttribute('href') : null; }, F5);
+            dit(/^https:\/\/www\.vinted\.fr\/items\/new/.test(hrefN || '') && etat.posts.length === 0, `S13 ${T} « Ouvrir Vinted » mène au dépôt (items/new) ; rien n’est parti chez Vinted`, { hrefN, posts: etat.posts.length });
+            // (repris de republier-main R/I, retiré) le prix à la main : « −10 % » sur 79 € ⇒ 71,10 €, le prix copié est celui-là ;
+            // la baisse ne survit pas à la feuille (rouverte, elle repart de « Garder » — sa règle du 29 oct.).
+            await pg.evaluate((f) => { const d = document.querySelector(`${f} [data-rg-repli-prix]`); if (d && !d.open) d.querySelector('summary').click(); }, F5); await pg.waitForTimeout(300);
+            await clic(pg, `${F5} [data-main-reduc="-10"]`); await pg.waitForTimeout(400);
+            const res = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-main-prix-resultat]`); return x ? x.getAttribute('data-main-prix-resultat') : null; }, F5);
+            await clic(pg, `${F5} [data-main-copier="prix"]`); await pg.waitForTimeout(300);
+            const cP2 = await pressePapier(pg);
+            dit(res === '7110' && /^71[.,]10?$/.test(cP2 || ''), `S14 ${T} « −10 % » sur 79 € ⇒ 71,10 €, et c’est le prix copié`, { res, cP2 });
+            // (repris de republier-feuille H5/H10) chaque étape : textes ≤ 8 mots, pied sur une ligne par geste
+            for (const k of ['supprimer', 'creer', 'fini']) {
+              await clic(pg, `${F5} [data-main-aller="${k}"]`); await pg.waitForTimeout(400);
+              const t = await textesVisibles(pg, F5); const lg = (t || []).filter((x) => mots(x) > 8);
+              dit(t && !lg.length, `S11 ${T} étape ${k} : chaque texte visible ≤ 8 mots`, lg.slice(0, 3));
+              const ck = await piedCoupe(pg, F5); dit(!ck.length, `S11 ${T} étape ${k} : pied, chaque geste sur une ligne`, ck);
+            }
+          }
+          // rouverte : la baisse repart de « Garder »
+          await ouvrirChoix(pg, 9221);
+          await clic(pg, '[data-choix-republier-option="main"]');
+          if (await attendre(pg, (f) => (document.querySelector(f) ? 1 : null), 20000, F5)) {
+            await clic(pg, `${F5} [data-main-aller="creer"]`); await pg.waitForTimeout(400);
+            await pg.evaluate((f) => { const d = document.querySelector(`${f} [data-rg-repli-prix]`); if (d && !d.open) d.querySelector('summary').click(); }, F5); await pg.waitForTimeout(300);
+            const garde = await pg.evaluate((f) => { const g = document.querySelector(`${f} [data-main-reduc="aucun"]`), m = document.querySelector(`${f} [data-main-reduc="-10"]`); return { garder: g && g.getAttribute('aria-pressed'), moins10: m && m.getAttribute('aria-pressed'), res: (document.querySelector(`${f} [data-main-prix-resultat]`) || { getAttribute: () => null }).getAttribute('data-main-prix-resultat') }; }, F5);
+            dit(garde.garder === 'true' && garde.moins10 !== 'true' && garde.res === '7900', `S14 ${T} rouverte, la feuille repart de « Garder » (79 €) : la baisse ne survit pas`, garde);
+          } else dit(false, `S14 ${T} rouverte, la feuille repart de « Garder »`, 'feuille absente');
+          dit(!(await deborde(pg)), `S8 ${T} rien ne déborde (masquée, photos manquantes)`);
+          dit(!errs.length, `S9 ${T} aucune erreur de page (masquée, photos manquantes)`, errs.slice(0, 3));
+        } catch (e) { dit(false, `${T} masquée / photos manquantes`, e.message); await pg.screenshot({ path: cap('erreur-c') }).catch(() => {}); }
+        finally { await ctx.close(); } }
+      // ── D. (repris de republier-guide P, retiré) Publier à la main une fiche « À publier » : le N° de la fiche, une fois ──
+      etat.phase = 5; etat.ecrites = new Map(); etat.posts = []; etat.connecte = false; etat.attente = false;
+      { const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
+        await pg.addInitScript(() => { try { const c = navigator.clipboard; if (c && c.writeText) { const w = c.writeText.bind(c); c.writeText = (t) => { window.__copie = String(t); return w(t).catch(() => {}); }; } } catch (_) {} });
+        const tel = vp.width < 600; const dl = []; pg.on('download', (d) => dl.push(d.suggestedFilename()));
+        try {
+          await pg.goto(`http://localhost:${PORT}/?tab=cat_annonces`, { waitUntil: 'domcontentloaded' });
+          const bt = await attendre(pg, () => (document.querySelector('[data-fiche-neuve-main="45"]') ? 1 : null), 25000);
+          await pg.waitForTimeout(2500);   // la numérotation de l'écran posée (lectures finies) avant de relever le pool
+          const poolAvant = JSON.stringify(await pg.evaluate(() => localStorage.getItem('vinted_used_numeros')));
+          dit(bt === 1, `S15 ${T} « À publier » : la fiche N°45 a « À la main »`);
+          if (bt !== 1) throw new Error('pas de bouton « À la main » sur la fiche');
+          await clic(pg, '[data-fiche-neuve-main="45"]');
+          const FP = '[data-publier-main="45"]';
+          await pg.waitForSelector(FP, { timeout: 10000 });
+          dit((await pg.getAttribute(`${FP} [data-rg-etapes]`, 'data-rg-etapes')) === 'photos,creer,fini', `S15 ${T} trois étapes (photos · créer · fini)`);
+          await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-main-telecharger]`); return x && x.getAttribute('data-rg-photos-pretes') === '1' ? 1 : null; }, 20000, FP);
+          const avP = await pg.evaluate(() => (window.__partages || []).length), avD = dl.length;
+          await clic(pg, `${FP} [data-main-telecharger]`); await pg.waitForTimeout(1200);
+          if (tel) { const p2 = await pg.evaluate(() => (window.__partages || []).slice(-1)[0] || null); const n2 = await pg.evaluate(() => (window.__partages || []).length); dit(n2 === avP + 1 && p2 && JSON.stringify(p2).includes('VRM-45-01.jpg'), `S15 ${T} iPhone : UN toucher, la photo de la fiche partagée (VRM-45-01.jpg)`, p2); }
+          else dit(dl.slice(avD).join(',') === 'VRM-45-01.jpg', `S15 ${T} ordinateur : la photo téléchargée d’un toucher (VRM-45-01.jpg)`, dl.slice(avD));
+          await clic(pg, `${FP} [data-main-suivant="creer"]`); await pg.waitForTimeout(300);
+          await clic(pg, `${FP} [data-main-copier="description"]`); await pg.waitForTimeout(300);
+          const dP = await pressePapier(pg);
+          dit(/^Neuves, jamais portées\.\s*\n+N°45$/.test(dP || ''), `S15 ${T} la description copiée porte le N°45 de la fiche`, dP);
+          const chP = await pg.$$eval(`${FP} [data-main-section="creer"] [data-main-champ]`, (l) => l.map((x) => x.getAttribute('data-main-champ')).join(','));
+          dit(chP === 'titre,description,categorie,marque,taille,etat,couleur,prix', `S15 ${T} tous les champs de la fiche à copier, dans l’ordre de Vinted`, chP);
+          await clic(pg, `${FP} [data-main-suivant="fini"]`); await pg.waitForTimeout(300);
+          dit((await pg.getAttribute(`${FP} [data-rg-fin]`, 'data-rg-fin')) === 'pas-su', `S15 ${T} pas encore vue ⇒ « pas encore vue », jamais devinée`);
+          // Une annonce lue porte maintenant le N°45 (la preuve qui sort la fiche de « À publier »).
+          await pg.evaluate(() => { const v = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); v['9401'] = { numero: '45' }; localStorage.setItem('vinted_annonce_numeros', JSON.stringify(v)); window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vinted_annonce_numeros' } })); });
+          const finP = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rg-fin]`); return x && x.getAttribute('data-rg-fin') === 'fait' ? x.textContent : null; }, 10000, FP);
+          dit(finP && /publié · N°45/.test(finP), `S15 ${T} « C’est publié · N°45 », relu par le N° de la fiche`, finP);
+          const travP = await attendre(pg, () => { try { const l = JSON.parse(localStorage.getItem('vrm_suivi_travaux') || '[]'); return l.some((t) => t && t.id === 'm-publier-main-fiche-banc-1') ? 1 : null; } catch (_) { return null; } });
+          dit(travP === 1, `S15 ${T} noté dans « Ce que VRM a fait »`);
+          const poolApres = JSON.stringify(await pg.evaluate(() => localStorage.getItem('vinted_used_numeros')));
+          dit(poolAvant === poolApres, `S15 ${T} aucun N° neuf donné par la publication (le N° de la fiche, une fois)`, { poolAvant, poolApres });
+          dit(!errs.length, `S9 ${T} aucune erreur de page (publier à la main)`, errs.slice(0, 3));
+        } catch (e) { dit(false, `${T} publier à la main`, e.message); await pg.screenshot({ path: cap('erreur-d') }).catch(() => {}); }
         finally { await ctx.close(); } }
     }
   } finally { await b.close(); srv.close(); }
