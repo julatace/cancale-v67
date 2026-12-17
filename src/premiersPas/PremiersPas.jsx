@@ -105,6 +105,10 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
       </Groupe>
       <Groupe titre={tr('pp.g.etapes')} attrs={{ 'data-pp-liste': '' }}>{req.map(ligne)}</Groupe>
       {autres.length ? <Groupe titre={tr('pp.g.autres')} attrs={{ 'data-pp-autres': '' }}>{autres.map(ligne)}</Groupe> : null}
+      {/* (17 déc., brancher-sites) Tous ses sites au même endroit : « Mes sites » dit lequel est relié et le geste de chacun. */}
+      <Groupe attrs={{ 'data-pp-mes-sites': '' }}>
+        <Rangee icone={<Icon name="link" size={22}/>} titre={tr('ms.titre')} sousTitre={tr('ms.pp')} fin="chevron" onClick={() => aller('?tab=messites')} attrs={{ 'data-ms-entree': 'premierspas' }}/>
+      </Groupe>
       <Pourquoi>{tr('pp.pourquoi')}</Pourquoi>
     </Page>
   );

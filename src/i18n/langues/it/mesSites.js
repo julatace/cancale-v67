@@ -1,5 +1,6 @@
 // it · « Mes sites » : relier Vinted, Leboncoin, Vestiaire, eBay (17 déc., brancher-sites) — src/mesSites/
 export default {
+  "ms.pp": "A che punto è ogni sito",
   "ms.titre": "I miei siti",
   "ms.g.tes": "I tuoi siti",
   "ms.g.autres": "Altri siti",
