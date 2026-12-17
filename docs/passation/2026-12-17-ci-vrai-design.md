@@ -112,21 +112,26 @@ exception n'a été posée : les rouges de défauts restent ROUGES). Restent :
 
 ## 7. Suite (17 déc., 2ᵉ session) — les défauts corrigés dans l'app, une PR chacun
 
-Les correctifs ne sont PAS dans cette branche : chacun a sa petite PR sur `main` (elle part dès qu'elle est verte) ; la bascule
-devient verte quand elles sont fusionnées. Preuve : rouge à l'inventaire (§3, ou relancé : capture `retraits-tel.png` d'avant —
-8002 « En route », aucun « À vérifier ») ; vert après, banc lancé sur le `dist/` construit avec le correctif, harnais de cette branche.
+Les correctifs ne sont PAS dans cette branche : chacun a sa petite PR sur `main`. La bascule devient verte quand elles sont
+fusionnées. Preuve : rouge à l'inventaire (§3, §5) ; vert après, banc lancé sur le `dist/` construit AVEC le correctif, harnais
+de cette branche. Captures regardées (390 et 1512).
 
-| défaut | correctif | PR |
-|---|---|---|
-| D1 | `AchatsV3.jsx` : « À vérifier » ouvert par défaut quand rien n'est compté à retirer (SON toucher décide ensuite) — avec D7, 8002 est montré une fois, sous SON colis | #2205 (avec D7) |
-| D2 | `Compta.jsx`, `RegistresVue.jsx` : `Z_REGISTRES = 19100` (au-dessus d'une feuille natif 19000, sous les confirmations 20000) | #2201 |
-| D3 | `AnnoncesEgalite.jsx` : `<ARegler onglet="annonces">` en tête du créneau `enAttente` de la liste unique | #2202 |
-| D4 | `Comptabilite.jsx` : `eaMarquesSans` en trois états — `undefined` (lecture en cours) ⇒ aucun N° neuf ; `null` (ratée) ⇒ le chemin d'avant | #2203 |
-| D5 | `Aujourdhui.jsx` + `Comptabilite.jsx` : `plein.nRetours`, `libelleImprimer` (« · dont 1 retour ») | #2204 |
-| D7 | `AchatsVitrine.jsx` : la vitrine dit TOUS les « à vérifier » (avec ou sans code), le toucher d'un colis sans code ouvre SA fiche ; cartes et comptoir inchangés | #2205 |
-| D8 | PARTIEL : `retraitMode` — Colissimo avec code/QR lus n'est plus « livré à ton adresse ». RESTE : R7/R8 (état du transporteur dans la fiche « Détails » = `openQrView`, qui n'a pas le détail de l'ancienne ligne `data-rp-detail`) et « Sortis de « à retirer » » invisible à 1512 | #2206 |
+| défaut | correctif | PR | preuve |
+|---|---|---|---|
+| D1 | `AchatsV3.jsx` : « À vérifier » ouvert par défaut quand rien n'est compté à retirer (SON toucher décide ensuite) | #2205 | navigation-tache 120/0 |
+| D2 | `Compta.jsx`, `RegistresVue.jsx` : `Z_REGISTRES = 19100` (au-dessus d'une feuille natif 19000, sous les confirmations 20000) | #2201 | registres 120/0 |
+| D3 | `ARegler` dans un créneau à lui (`aReglerV2`, posé aussi sur la page v4 du téléphone) ; le toucher hors de Ma journée y revient et ouvre la feuille (`sfDemandee.v` : un OBJET, le geste vit dans une section différée qui reçoit les variables de tête en import) | #2202 | sans-filigrane 80/0 |
+| D4 | `eaMarquesSans` en trois états — `undefined` ⇒ aucun N° neuf ; `null` ⇒ le chemin d'avant | #2203 | sans-filigrane S1 8/8 |
+| D5 | `plein.nRetours` + `libelleImprimer` ; avec un retour, la forme courte « Imprimer 4 · dont 1 retour » (la longue était coupée à 390) | #2204 | imprimer-compte-exact 38/0 |
+| D7 | la vitrine dit TOUS les « à vérifier » (avec ou sans code), y compris dans `grouperParPointTransporteur` (`colisDe`) ; le toucher d'un colis sans code ouvre SA fiche | #2205 | colis-retirer-propre 42/0 |
+| D8 | PARTIEL : `retraitMode` — Colissimo avec code/QR lus n'est plus « livré à ton adresse » | #2206 (brouillon) | retraits-suivi 31/11 |
 
-Pas fait dans cette session (machine partagée : ~2 h d'attente par passage de banc) : réécrire journee-coherence, compta-claire,
-urssaf, statut-colis contre le v4 ; regarder suivi-urssaf, argent-mois, argent-ecrans. `claude/accessibilite-17dec` (#2173) et
-`claude/demarrage-leger-17dec` (#2185) ne sont pas encore sur `main` : rien à fusionner. WebKit : le job `bancs-webkit` (non
-bloquant) le joue déjà sur chaque PR ; aucune charge ajoutée.
+Bancs retouchés ici (même règle, sélecteurs du vrai design) : sans-filigrane ouvre « À régler » replié (le toucher du vendeur) ;
+navigation-tache à 1512 accepte qu'un achat dont le colis est au point soit rangé PAR SON COLIS (« chaque achat une fois »).
+
+RESTE de D8 : R7/R8 (la fiche « Détails » de la vitrine = `openQrView`, sans le détail `data-rp-detail` de l'ancienne ligne) et,
+à 1512, la section « Sortis de « à retirer » » et la note Colissimo (R1-R3, R5) que la vitrine de l'ordinateur ne rend pas.
+
+Pas fait (machine partagée : 1 à 2 h d'attente par passage de banc) : réécrire journee-coherence, compta-claire, urssaf,
+statut-colis contre le v4 ; regarder suivi-urssaf, argent-mois, argent-ecrans. #2173 et #2185 ne sont pas encore sur `main` :
+rien à fusionner d'eux. WebKit : le job `bancs-webkit` (non bloquant) le joue déjà sur chaque PR ; aucune charge ajoutée.
