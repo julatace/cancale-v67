@@ -514,7 +514,8 @@ import CarteMois, { GrandChiffre } from "../design/CarteMois.jsx";
 // ⟦→ ecrans/Compta.jsx #6⟧
 import { detailFraisFiche } from "../coutPlateformes.js";
 import { drapeauxFiche } from "../vraiBenefice.js";   // (27 nov., lot vrai-benefice)
-import { PrevisionLigne } from "../ArgentPlus.jsx";
+// (17 déc., budget Ventes) La ligne de prévision ne sert qu'à Ma journée : chargée à part (ArgentPlus.jsx, partagé avec Stats).
+const PrevisionLigne = aLaDemandeDiscret(() => import('../ArgentPlus.jsx').then((m) => ({ default: m.PrevisionLigne })));
 // ⟦← App.jsx #78⟧   // (11 nov., lot stats-plus) la case « Valeur du stock »
 import { courtFusion, enArticles } from "../design/tacheCourte.js";
 import { PileVignettes } from "../design/PileVignettes.jsx";
