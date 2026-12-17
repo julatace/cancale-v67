@@ -64,7 +64,9 @@ function pageVc(F, { tard = false, webkit = false, next = null, avant = [], bus 
   const posts = [], appels = [], routes = {};
   const ecoutesPage = [], ecoutesRel = [], ecoutesDoc = [];
   const winP = {}, winR = {};
-  const diffuser = (m) => { const d = copie(m); posts.push(d); for (const f of ecoutesPage.slice()) f({ source: winP, data: copie(d) }); for (const f of ecoutesRel.slice()) f({ source: winR, data: copie(d) }); };
+  // 17 déc. (5.677) : le capteur remet son PORT PRIVÉ par `window` (origine, ports transmis, livré au tour suivant comme
+  // `window.postMessage` : le relais est posé juste après le capteur) ; ce qui passe ensuite sur ce port est noté dans `posts`.
+  const diffuser = (m, _o, ports) => { const d = copie(m); posts.push(d); setTimeout(() => { for (const f of ecoutesPage.slice()) f({ source: winP, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const f of ecoutesRel.slice()) f({ source: winR, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const pt of (ports || [])) { try { pt.on('message', (x) => posts.push(copie(x))); } catch (_) {} } }, 0); };   // (noté APRÈS la remise : un port démarré ne livre qu'aux écouteurs présents)
   const T0 = tard ? 4000 : 30;
   const entrees = avant.map((u, i) => ({ name: u, startTime: 900 + i * 50, initiatorType: 'fetch' }));
   const fausseFetch = async (u, init) => {
@@ -82,7 +84,7 @@ function pageVc(F, { tard = false, webkit = false, next = null, avant = [], bus 
   const nd = next ? { textContent: JSON.stringify(next) } : null;
   const doc = { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, readyState: tard ? 'complete' : 'loading',
     addEventListener: (t, f) => { if (t === 'DOMContentLoaded') ecoutesDoc.push(f); }, getElementById: (id) => (id === '__NEXT_DATA__' ? nd : null) };
-  const ctxP = { window: winP, document: doc, performance: { now: () => T0, getEntriesByType: (t) => (t === 'resource' ? entrees.slice() : []) },
+  const ctxP = { MessageChannel: require('./_canal-banc.cjs').MessageChannelBanc, window: winP, document: doc, performance: { now: () => T0, getEntriesByType: (t) => (t === 'resource' ? entrees.slice() : []) },
     location: { origin: ORIGINE, hostname: 'fr.vestiairecollective.com', pathname: '/my-account/orders-sales/', href: ORIGINE + '/my-account/orders-sales/?section=2' }, history: { pushState() {}, replaceState() {} },
     URL, console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date: webkit ? DateWk : Date, Math, Map, Set, Promise, encodeURIComponent, btoa: (x) => Buffer.from(x, 'latin1').toString('base64'), Uint8Array, ArrayBuffer, String, Number, Object, Array };
   vm.createContext(ctxP); vm.runInContext(INJ, ctxP, { filename: 'vc-inject.js' });
@@ -90,7 +92,7 @@ function pageVc(F, { tard = false, webkit = false, next = null, avant = [], bus 
   Object.assign(winR, { postMessage: diffuser, addEventListener: (t, f) => { if (t === 'message') ecoutesRel.push(f); } });
   winR.top = winR;
   const ctxR = { window: winR, self: {}, chrome: { runtime: { id: 'banc', sendMessage: (m, cb) => { if (bus) bus(copie(m)); if (cb) cb(); }, lastError: null, onMessage: { addListener(f) { ecouteOrdre.push(f); } } } },
-    location: { href: ORIGINE + '/my-account/orders-sales/' }, URL, console, setTimeout, clearTimeout, JSON, Date, Math, Map, Set, Number, String };
+    location: { href: ORIGINE + '/my-account/orders-sales/', origin: ORIGINE }, URL, console, setTimeout, clearTimeout, JSON, Date, Math, Map, Set, Number, String };
   vm.createContext(ctxR); vm.runInContext(REL, ctxR, { filename: 'vc.js' });
   const servir = (m, url, body, status = 200) => { routes[m + ' ' + url] = { status, body }; };
   // La page charge (Chrome) : le document est là (`__NEXT_DATA__`), puis ses requêtes.

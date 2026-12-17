@@ -123,7 +123,7 @@ function chrome2(bus) {
   const posts = [], routes = {};
   const ecoutesPage = [], ecoutesRel = [], winP = {}, winR = {};
   // 17 déc. (5.677) : le capteur remet son PORT PRIVÉ par `window` (origine, ports transmis) ; ce qui y passe est noté dans `posts`.
-  const diffuser = (m, _o, ports) => { const d = copie(m); posts.push(d); for (const pt of (ports || [])) { try { pt.on('message', (x) => posts.push(copie(x))); } catch (_) {} } setTimeout(() => { for (const f of ecoutesPage.slice()) f({ source: winP, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const f of ecoutesRel.slice()) f({ source: winR, origin: ORIGINE, data: copie(d), ports: ports || [] }); }, 0); };   // (livré au tour suivant, comme `window.postMessage` : le relais est posé juste après le capteur)
+  const diffuser = (m, _o, ports) => { const d = copie(m); posts.push(d); setTimeout(() => { for (const f of ecoutesPage.slice()) f({ source: winP, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const f of ecoutesRel.slice()) f({ source: winR, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const pt of (ports || [])) { try { pt.on('message', (x) => posts.push(copie(x))); } catch (_) {} } }, 0); };   // (noté APRÈS la remise : un port démarré ne livre qu'aux écouteurs présents)   // (livré au tour suivant, comme `window.postMessage` : le relais est posé juste après le capteur)
   Object.assign(winP, { postMessage: diffuser, addEventListener: (t, f) => { if (t === 'message') ecoutesPage.push(f); },
     fetch: async (u, init) => {
       const m = String((init && init.method) || 'GET').toUpperCase();

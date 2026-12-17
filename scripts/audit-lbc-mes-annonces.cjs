@@ -93,7 +93,7 @@ function page({ reseau = () => null, top = true, hote = 'www.leboncoin.fr', fond
   const win = {};
   // 17 déc. (5.677) : le capteur remet son PORT PRIVÉ au relais par `window` ; ce qui passe ensuite sur ce port est aussi noté
   // dans `posts` (ce que le capteur envoie), et l'événement porte l'origine et les ports (le relais l'exige).
-  win.postMessage = (m, _o, ports) => { const d = JSON.parse(JSON.stringify(m)); posts.push(d); for (const pt of (ports || [])) { try { pt.on('message', (x) => posts.push(JSON.parse(JSON.stringify(x)))); } catch (_) {} } setTimeout(() => { for (const f of ecouteurs.slice()) { try { f({ source: win, origin: 'https://' + hote, data: d, ports: ports || [] }); } catch (_) {} } }, 0); };
+  win.postMessage = (m, _o, ports) => { const d = JSON.parse(JSON.stringify(m)); posts.push(d); setTimeout(() => { for (const f of ecouteurs.slice()) { try { f({ source: win, origin: 'https://' + hote, data: d, ports: ports || [] }); } catch (_) {} } for (const pt of (ports || [])) { try { pt.on('message', (x) => posts.push(JSON.parse(JSON.stringify(x)))); } catch (_) {} } }, 0); };   // (noté APRÈS la remise au relais)
   win.addEventListener = (t, f) => { if (t === 'message') ecouteurs.push(f); };
   win.fetch = async (u, init) => {
     const url = typeof u === 'string' ? u : u.url;

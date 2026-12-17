@@ -210,7 +210,10 @@ const lire = async (S, url, body) => { await S.p.demande(url, body); await H.att
       trace: { chemin: '/ots/sales', params: ['status'], status: ['COMPLETED', 'Sac noir 203,23 €'], count: 3, lus: 3, montant: '203,23 €', acheteur: 'Prénom-Inventé' } });
     await H.attendre(250);
     const s4 = JSON.stringify((S.lignes.vc_ventes || {}).traces || {});
-    dit(/COMPLETED/.test(s4) && !/203|Sac noir|Prénom|montant|acheteur/.test(s4), 'T4 le fond ne range que des noms, des mots de Vestiaire et des nombres', s4.slice(0, 300));
+    // 17 déc. (audit extension, constat 13) : les HORODATAGES sont ôtés avant de chercher « 203 » — une heure qui finissait en
+    //    « …46.203Z » faisait rougir le contrôle sans défaut (un banc ne dépend pas de l'heure, §6).
+    const s4v = s4.replace(/"\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})"/g, '""').replace(/"(?:at|majAt|vuAt|lueAt|capturedAt)":\s*\d{10,}/g, '"at":0');
+    dit(/COMPLETED/.test(s4v) && !/203|Sac noir|Prénom|montant|acheteur/.test(s4v), 'T4 le fond ne range que des noms, des mots de Vestiaire et des nombres', s4.slice(0, 300));
   }
 
   console.log(`\n${rouges ? `❌ ${rouges} rouge(s)` : '✅ tout est vert'}`);
