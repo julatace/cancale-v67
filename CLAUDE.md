@@ -478,6 +478,7 @@ sans la fonction.
 - **17 déc. · Morceau raté, même version ⇒ 1 rechargement muet ; 1 carte par page ; /assets/ absent ⇒ 404 no-store** · `2026-12-17-urgence-ecran.md`
 - **17 déc. · Articles qui dorment (4 sites, liste propre, gestes dans la fiche, série au plancher) · Retours et litiges (un cas par vente, « À vérifier » visible, stock sous SON N°) · Partager mon mois (image canvas, montants ou %, sans nom)** · `docs/passation/2026-12-17-dorment-retours-partage.md` · geste : aucun.
 - **17 déc. · L'onglet d'un site en cases carrées** : un nombre vivant par case (propriétaires existants, « — » = pas su), taille fixe, rien ne bouge · `2026-12-17-sites-et-vinted.md`
+- **17 déc. · Annonce publiée sans filigrane : « N° posé tout seul » (décision de Julien)** : plus de question ni de feuille « VRM propose le N° » ; le prochain N° libre, lu et changé dans la fiche ; un N° posé ne change jamais · `2026-12-17-sans-filigrane-seul.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

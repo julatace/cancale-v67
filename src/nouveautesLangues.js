@@ -48,6 +48,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Primi passi più chiari', 'Il codice dell’e-mail in sei caselle, verificato da solo.'],
     de: ['Klarere erste Schritte', 'Der E-Mail-Code in sechs Feldern, prüft sich selbst.'],
   },
+  'sans-filigrane-seul': {
+    en: ['No watermark: the No. is set on its own', 'No more question; change it in the item sheet.'],
+    es: ['Sin marca de agua: el N.º se pone solo', 'Ya no hay pregunta; lo cambias en la ficha.'],
+    it: ['Senza filigrana: il N. si mette da solo', 'Nessuna domanda; lo cambi nella scheda.'],
+    de: ['Ohne Wasserzeichen: die Nr. wird allein gesetzt', 'Keine Frage mehr; ändere sie im Artikelblatt.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
@@ -455,12 +461,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tus compras en cifras', 'Por día, por marca, por sitio: adónde va tu dinero.'],
     it: ['I tuoi acquisti in cifre', 'Al giorno, per marca, per sito: dove va il tuo denaro.'],
     de: ['Deine Käufe in Zahlen', 'Pro Tag, Marke, Plattform: wohin dein Geld geht.'],
-  },
-  'sans-filigrane-numero': {
-    en: ['Posted without watermark: VRM suggests a No.', 'Say yes, or pick your own.'],
-    es: ['Publicado sin marca: VRM propone un N.º', 'Dices que sí, o eliges el tuyo.'],
-    it: ['Pubblicato senza filigrana: VRM propone un N.', 'Dici di sì, o scegli il tuo.'],
-    de: ['Ohne Wasserzeichen veröffentlicht: VRM schlägt eine Nr. vor', 'Sag ja oder wähle deine eigene.'],
   },
   'achats-liste-ordi': {
     en: ['Purchases on computer: a clean list', 'One row per purchase, nothing sticks at the top.'],
