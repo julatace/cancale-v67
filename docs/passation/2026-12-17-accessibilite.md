@@ -88,3 +88,50 @@ alors que la règle pose `--n-v3-gris` : sans doute pris pendant l'apparition, �
 ## Geste de Julien
 
 Aucun.
+
+## Suite (même jour) : A-16 Achats, A-18 à A-21, extras du mode clair, bancs `accessibilite` et `clavier` verts sous `defaut`
+
+Demandé par la session qui a lancé l'audit (relance sous `defaut`, `claude/audit-accessibilite-17dec` 0880f405, et l'audit clair
+`claude/audit-clair-17dec`).
+
+- **A-16 Achats (confirmé)** : la recherche (`.av3-cherche`) n'avait qu'un bord de 1 px qui fonçait au focus ⇒ anneau de 2 px
+  (`outline`) sur la pilule, rien sur la zone de saisie (`achats-v3.css`). Le `<select>` « Priorité », transparent, ne couvrait que
+  36 px de sa pilule de 44 : focalisé, il était « invisible » (clavier K2) ⇒ il la couvre (`inset: -4px 0`).
+- **Feuille fermée encore « modale »** : `MenuPlateforme` garde sa feuille montée (cachée) ; elle portait `role="dialog"
+  aria-modal="true"` même fermée, et le banc croyait une fenêtre ouverte sur Achats ⇒ le rôle seulement quand elle est ouverte.
+- **A-18** : plus aucun `<button role="listitem">` (`Jeu.jsx` `CaseInventaire`, `v4.jsx` `PhotosQuatre` / `RangeeSites`,
+  `Vignettes.jsx`, `CarteVentes.jsx`, `ArgentMois.jsx`, `ImpressionSimple.jsx`, `ChoixPhotosVrm.jsx`, `JourneeStudio.jsx` `RangeeJ`).
+  Un conteneur fait de boutons devient un groupe nommé ; une liste mêlée (ArgentMois, RangeeJ) enveloppe le bouton dans un élément de
+  liste sans boîte (`display: contents`, filet entre rangées reposé : `argent-v2.css`).
+- **A-19** : rangées « à ranger » du Stock sans `aria-label` (le texte affiché fait le nom) ; « Aucune étagère » en `<h2>` (`VideV4`).
+- **A-20** : S / M / L à 44 px (règle dans la couche `vrm-v3`, sinon battue par `min-width: 0 !important` des pilules) ; « Je dessine… »
+  en `--n-v3-gris`. « Thermique · 10 × 15 cm » ne déborde plus sur le DOM actuel (le libellé est « Thermique »).
+- **A-21** : Statistiques sans marge négative ni retrait (son parent n'a pas de gouttière) : même rendu, rien ne sort au zoom 200 %.
+- **Barres du CA** (« 7 derniers jours », audit clair) : `--n-v4-ind-ca` à 50 % de l'encre (24 % : 1,66:1 clair, 2,01:1 sombre ⇒
+  3,32:1 et 5,02:1), toujours un gris, ≥ 3,6:1 contre le bénéfice.
+- **Panne, squelettes blancs** (audit clair S3-1, **confirmé**) : base injoignable ⇒ Ma journée reçoit `baseKO`, « en cours » devient
+  « pas su » : le héros dit « — » au lieu de deux plaques blanches sans fin.
+- **Trouvé en réparant les bancs** (deux vrais défauts, pas des artefacts) :
+  - au téléphone, « ⋯ › Ajouter un achat » et `?achat=1` (raccourci Siri, touche N) **n'ouvraient rien** : le formulaire vit dans la
+    feuille « hors plateforme », fermée ⇒ la demande est posée (`raccourcisSiri.js`), la feuille s'ouvre dépliée ;
+  - le lien « À trancher » (`?tab=trancher`, SMS, notifications ⇒ `vrm:trancher-ouvrir`) n'ouvrait que la feuille de l'ancienne Ma
+    journée, que le v4 ne rend plus ⇒ il ouvre la feuille de ce qui est à régler (`FeuilleAlertes`, vrai design seulement) ;
+  - la feuille v4 (`natif/Feuille.jsx`) laissait le focus tomber sur `<body>` quand son contenu change sous lui (clavier K4) ⇒ elle le
+    reprend (même garde que `SheetShell` depuis le 1er déc.).
+
+### Bancs neufs ou réparés (aucun affaibli)
+- `accessibilite-constats` **F15** : bâtons du CA ≥ 3:1 contre leur fond, clair et sombre, 390 et 1512.
+- `accessibilite-feuilles` : 44 px dans le sous-écran Imprimante, mesuré en haut puis défilé jusqu'au tampon (à ~2 500 px).
+- `pannes-balayage` : Aujourd'hui sous la panne, aucun héros resté squelette.
+
+### Preuves (`BANC_DESIGN_V2=defaut`)
+| contrôle | origin/main | branche |
+|---|---|---|
+| `accessibilite.cjs` (A, B, C, E, 390 et 1512) | voir la PR (relancé sur origin/main) | **348 ✅ · 0 ❌** |
+| `accessibilite-clavier.cjs` | voir la PR | **233 ✅ · 0 ❌** |
+| constats F15 | ❌ 1,66 / 2,01:1 | ✅ 3,32 / 5,02:1 |
+| feuilles : 44 px d'Imprimante | ❌ S 40 px, L 38 px | ✅ |
+| pannes p500 : héros squelette | ❌ 1 | ✅ 0 |
+| constats (tous) | 14/26 | 24/26 (reste F3, PR #2150) |
+
+Captures 11 à 17 dans `docs/audits/captures-accessibilite-17dec/`.
