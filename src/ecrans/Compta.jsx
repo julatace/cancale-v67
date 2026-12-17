@@ -113,6 +113,7 @@ import { lireSuperPdp, appelSuperPdp, enBase64, libelleEnvoi, ENV_LIBELLE } from
 import { CHIFFRES as CHIFFRES_CARTE } from "../design/carteChiffres.js";
 // ⟦← App.jsx #7⟧
 import { donneesRecapMois, csvRecapMois, pdfRecapMois, libelleMois, nomFichierRecap } from "../recapMois.js";
+import { donneesRecapPeriode } from '../recapPeriode.js';   // (17 déc., recap-pdf-17dec) le récap d'une période, en PDF
 import { pageRecapImprimable } from '../recapImprimable.js';   // (13 nov., point 16) le récap d'UNE page, imprimé par le navigateur
 import { bilanDuMois, meilleurCompte, pdfBilanMois, nomFichierBilan, texteBilan } from "../bilanMois.js";
 import { urssafDuBilan, lignesFinMois } from "../bilanFinMois.js";   // (15 nov., lot argent-plus) URSSAF du mois et articles qui dorment
@@ -4211,6 +4212,22 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
 //   · disponible et en attente : `valeurChiffre('dispo' | 'attente')` (le porte-monnaie lu, l'argent à venir) ;
 //   · les versements du mois : le livre des recettes (`recettesDe`, la lecture de « Registres »), daté au versement.
 // Rien n'est recalculé ; aucun chiffre n'est écrit deux fois sur l'écran.
+// (17 déc., recap-pdf-17dec) « Récap comptable » d'Argent : les données d'une période, prises chez LEURS propriétaires (aucune règle
+// ici — src/recapPeriode.js range) : le vendu et le nombre de ventes par `valeurChiffre` sur la période (le chiffre de Ma journée,
+// les comptes choisis, chaque site), la liste = les lignes de `ventesFaites`, le reçu et la base URSSAF = la ligne publiée par Ventes,
+// le coût d'achat = `beneficeDesJours` de la période, les cotisations = `aPayerUrssaf` au taux réglé (micro seulement), son nom =
+// « Ma facture » (`vrm_pro_facture`). Lu au toucher de « Télécharger le PDF », jamais avant.
+async function donneesRecapArgent(periode, S) {
+  const valeur = (id, sel) => sansCompteSur(valeurChiffre(id, { id, p: { de: periode.de, a: periode.a, label: '' } }, S, sel, REGLES_CARTE), S);
+  const jours = S && S.joursBenef && S.joursBenef.jours;
+  const achats = jours ? REGLES_CARTE.beneficeDesJours(jours, new Date(periode.de), new Date(periode.a)) : null;
+  const rel = lireReleveVentes();
+  const micro = regimeFiscal() === 'micro';
+  let ent = null; try { ent = await lireReglage('vrm_pro_facture'); } catch (_) { ent = null; }
+  return donneesRecapPeriode({ periode, valeur, lignes: S && S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null, ligneUrssaf: S ? S.ligneUrssaf : null,
+    achats, releve: rel && Array.isArray(rel.l) ? rel.l : null, cotis: micro ? (ca) => aPayerUrssaf(ca, tauxUrssaf()) : null, taux: micro ? tauxUrssaf() : null,
+    vendeur: ent && String(ent.nom || '').trim() ? { nom: String(ent.nom).trim(), siret: String(ent.siret || '').trim() } : null });
+}
 function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = true, depenses = null, aRegler = null, sansCompte = null }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const S = useSourcesCarte(liveStats || liveCoque);
@@ -4543,6 +4560,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}
+    recap={{ donnees: (periode) => donneesRecapArgent(periode, S) }}
     aVenirA={aV} aRevenirP={aRevenir} ouvrirAVenir={ouvrirArgentAVenir} ouvrirARevenir={onNav ? () => onNav('achats') : null} Icon={Icon}
     allerGains={() => { const part = document.querySelector('[data-argent-vue="resume"]'); if (part) part.removeAttribute('data-arg-q-v3'); ouvrirRepliCompta('compta-groupe-gains'); }}
     // (9 déc., v4) Ventes · Achats · Frais du mois : le cumul du bénéfice (`resumeBenefice`, déjà calculé pour la case Bénéfice).

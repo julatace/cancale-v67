@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'recap-pdf-periode': {
+    en: ['Your accounting summary as a PDF', 'Money, ⋯: a month, a quarter or a year.'],
+    es: ['Tu resumen contable en PDF', 'Dinero, ⋯: un mes, un trimestre o un año.'],
+    it: ['Il tuo riepilogo contabile in PDF', 'Soldi, ⋯: un mese, un trimestre o un anno.'],
+    de: ['Deine Buchhaltungsübersicht als PDF', 'Geld, ⋯: ein Monat, ein Quartal oder ein Jahr.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],

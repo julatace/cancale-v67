@@ -37,6 +37,9 @@ import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, v
 import { Feuille, Groupe, Rangee } from '../index.js';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 import { useFeuilleEtat } from '../../reprise/useReprise.js';   // (15 déc., reprise-partout)
+import { lazySur } from '../../chargementSur.js';
+// (17 déc., recap-pdf-17dec) « Récap comptable » : la feuille (période · Télécharger le PDF) et pdf-lib se chargent au toucher.
+const RecapPdfFeuille = lazySur(() => import('./RecapPdfFeuille.jsx'), { raison: 'fond' });
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 // « 1 107 € » ⇒ [« 1 107 », « € »] : l'unité est posée à côté du chiffre.
@@ -149,7 +152,7 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 
 export default function ArgentMois({ couvertureRecu = '', poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
   vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null,
-  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null, aRegler = null, sansCompte = null }) {
+  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null, aRegler = null, sansCompte = null, recap = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, choisir] = useQuestionArgent();
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -436,6 +439,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
   // en cours en blanc) ; Ventes · Achats · Frais · Bénéfice (le cumul du bénéfice du mois, `resumeBenefice` : aucune règle neuve).
   // Les quatre questions d'hier (Vendu · Gagné · À déclarer · À venir), Factures, Statistiques et le Menu : dans le « ⋯ » du haut.
   const [feuilleV4, setFeuilleV4] = React.useState(false);
+  const [recapOuvert, setRecapOuvert] = React.useState(false);   // (17 déc., recap-pdf-17dec)
   // (10 déc. après-midi) La vue v4 d'Argent (bénéfice en tête, graphique, par site…) est la MÊME au téléphone et à l'ordinateur ;
   // à l'ordinateur elle se pose sur deux colonnes (le graphique large, « Par site » à côté — v4-argent.css).
   const v4 = !!vues || (!ordi && !large);
@@ -511,10 +515,12 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
           <Groupe>
             {pages.map(([id, f, , titre]) => <Rangee key={id} titre={titre} fin="chevron" onClick={() => { setFeuilleV4(false); f(); }} attrs={{ 'data-arg-page-v3': id, 'data-section': id }}/>)}
             {comptes && comptes.onClick ? <Rangee titre={tr('arn.comptes')} valeur={comptes.texte || ''} fin="chevron" onClick={() => { setFeuilleV4(false); comptes.onClick(); }} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null}
+            {recap ? <Rangee titre={tr('rcp.entree')} fin="chevron" onClick={() => { setFeuilleV4(false); setRecapOuvert(true); }} attrs={{ 'data-rcp-entree': '' }}/> : null}
             <Rangee titre={tr('v4.menu')} fin="chevron" onClick={() => { setFeuilleV4(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-arg-v4-menu': '' }}/>
           </Groupe>
           <div className="n-arg-col n-arg-panneau" data-arg-panneau-actif={q}>{panneau}</div>
         </Feuille>
+        {recap && recapOuvert ? <React.Suspense fallback={null}><RecapPdfFeuille recap={recap} onFermer={() => setRecapOuvert(false)}/></React.Suspense> : null}
         <span hidden data-v2-argent-passu={faits.filter((f) => f.pasSu).map((f) => f.id).join(' ')}/>
       </section>
     );
