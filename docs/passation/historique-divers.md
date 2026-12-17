@@ -3831,3 +3831,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **17 déc. · Accueil personnalisé : Aujourd'hui range ses sites selon SES ventes des 90 jours (`ventesFaites`, comptes sélectionnés), sinon ses sites reliés ; ordre gardé sur l'appareil, lu avant le 1er rendu ; « Ordre des sites » à la main dans Réglages** (`src/accueilSites.js`) · `docs/passation/2026-12-17-accueil-perso.md` · geste : aucun.
 - **17 déc. · Notifications au choix : un interrupteur par événement ET par site (vente, offre ; colis à retirer, bordereau, paiement : Vinted seul, les autres sites « pas encore possible »), `push_prefs.sites` respecté par `sendPushToAll` (`api/_lib/notif-sites.js`)** · `docs/passation/2026-12-17-notifications-accueil.md` · geste : aucun.
 - **16 déc. · Compte Vinted Pro ⇒ « Bravo » ⇒ SIRET ⇒ registre officiel (API Recherche d'entreprises, sans clé) ⇒ Ma facture + URSSAF sur SON « C'est bien moi »** : champs vides seulement, régime jamais deviné (question + « Je ne sais pas »), 12,4 % suggéré (NAF commerce), cessée / nom différent ⇒ rien ; Vinted n'expose aucun SIRET mesuré (lu seulement s'il apparaît) · `2026-12-16-compte-pro-siret.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/prod-1449-robot)
+
+- **17 déc. · Commandes : l'adresse de « Mes commandes » est fournie d'avance** (Julien : « pour que les autres n'aient pas à faire ça ») ; sur Orion, le relais la jetait · `2026-12-17-robot-tout-commandes.md` · geste : extension 5.684.

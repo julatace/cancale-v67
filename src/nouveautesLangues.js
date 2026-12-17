@@ -120,6 +120,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Basta avviso «account moderato»', 'Né messaggio né notifica, il robot non si ferma più per questo.'],
     de: ['Kein Hinweis „Konto moderiert“ mehr', 'Keine Nachricht, keine Mitteilung, der Roboter hält dafür nicht mehr an.'],
   },
+  'robot-dit-tout-envois': {
+    en: ['The robot says everything it sends', 'Every send to VRM, refusal or skipped read, with the time.'],
+    es: ['El robot dice todo lo que envía', 'Cada envío a VRM, rechazo o lectura omitida, con la hora.'],
+    it: ['Il robot dice tutto ciò che invia', 'Ogni invio a VRM, rifiuto o lettura saltata, con l’ora.'],
+    de: ['Der Roboter sagt alles, was er sendet', 'Jedes Senden an VRM, Ablehnung oder übersprungenes Lesen, mit Uhrzeit.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
