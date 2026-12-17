@@ -131,7 +131,9 @@ const mesurer = (pg, tel) => pg.evaluate((tel) => {
   const gestes = barre ? [...barre.querySelectorAll('[data-ag-geste]')] : [];
   const petits = tel ? gestes.filter((e) => Math.min(R(e).width, R(e).height) < 44).map((e) => e.getAttribute('data-ag-geste') + ':' + Math.round(R(e).width) + 'x' + Math.round(R(e).height)) : [];
   const dehors = gestes.filter((e) => R(e).right > innerWidth + 1 || R(e).left < -1 || R(e).bottom > innerHeight + 1).map((e) => e.getAttribute('data-ag-geste'));
-  return { deb: document.documentElement.scrollWidth - document.documentElement.clientWidth, petits, dehors, gestes: gestes.map((e) => e.getAttribute('data-ag-geste')),
+  // (17 déc.) un verbe coupé ou passé à la ligne (« Baisse / r ») : mesuré sur le texte RENDU de chaque geste.
+  const coupes = gestes.filter((e) => { const r = document.createRange(); r.selectNodeContents(e); const lignes = new Set([...r.getClientRects()].filter((x) => x.width > 2 && x.height > 6).map((x) => Math.round(x.top))); const libelle = [...e.querySelectorAll('*')].concat([e]).some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible'); return libelle || lignes.size > 2; }).map((e) => e.getAttribute('data-ag-geste'));
+  return { deb: document.documentElement.scrollWidth - document.documentElement.clientWidth, petits, dehors, coupes, gestes: gestes.map((e) => e.getAttribute('data-ag-geste')),
     supprimer: !!(barre && /supprim/i.test(barre.innerText)), n: barre ? barre.getAttribute('data-ag-barre') : null, theme: document.documentElement.getAttribute('data-theme'),
     // (17 déc.) le nombre LU À L'ÉCRAN, entier : « 200 » s'affichait « 2 » (coupé par les points de suspension) alors que l'attribut disait 200.
     vu: (() => { const e = barre && barre.querySelector('[data-ag-n]'); if (!e) return null; const r = R(e); return { texte: e.innerText.trim(), coupe: e.scrollWidth > e.clientWidth + 1, large: Math.round(r.width) }; })() };
@@ -162,6 +164,7 @@ const mesurer = (pg, tel) => pg.evaluate((tel) => {
           const m = await mesurer(pg, mobile);
           dit(m.n === '4' && m.gestes.join() === 'baisser,republier,masquer,modifier' && !m.supprimer, `G1 ${nom} la barre du bas : 4 sélectionnés, Baisser · Republier · Masquer · Modifier, aucun « Supprimer »`, JSON.stringify(m));
           dit(m.deb <= 0 && !m.dehors.length && !m.petits.length, `G7 ${nom} aucun défilement horizontal, rien ne sort de l’écran, cibles ≥ 44 px`, JSON.stringify(m));
+          dit(!m.coupes.length, `G7 ${nom} chaque verbe de la barre tient sur sa ligne, entier`, JSON.stringify(m.coupes));
           dit(m.theme === (clair ? 'light' : 'dark'), `G7 ${nom} apparence ${clair ? 'Clair' : 'sombre par défaut'}`, m.theme);
         }
         await lancerGeste(pg, mobile, 'baisser');
@@ -226,6 +229,7 @@ const mesurer = (pg, tel) => pg.evaluate((tel) => {
           await attendreQue(pg, () => { const b = document.querySelector('[data-ag-barre]'); return b && b.getAttribute('data-ag-barre') === '200' ? true : null; }, null, 15000);
           await photo(pg, `ag-200-${nom}`);
           const m = await mesurer(pg, mobile);
+          dit(!m.coupes.length, `G6 ${nom} à 200, chaque verbe de la barre tient sur sa ligne, entier`, JSON.stringify(m.coupes));
           dit(m.n === '200' && m.vu && m.vu.texte === '200' && !m.vu.coupe, `G6 ${nom} « Tout sélectionner » : la barre MONTRE 200, en entier`, JSON.stringify({ n: m.n, vu: m.vu }));
           const t0 = Date.now();
           await lancerGeste(pg, true, 'baisser');
