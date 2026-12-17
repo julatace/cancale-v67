@@ -41,7 +41,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
-  // (17 déc., favoris-marchent, ext. 5.685) Vestiaire : la conversation s'ouvre comme la page l'ouvre ; Vinted reprend seul après une attente.
+  // (17 déc., favoris-marchent, ext. 5.690) Vestiaire : la conversation s'ouvre comme la page l'ouvre ; Vinted reprend seul après une attente.
   { id: 'favoris-marchent', date: '2026-12-17', titre: 'Favoris : Vestiaire repart, Vinted reprend seul', phrase: 'Ouvre un j’aime dans la cloche Vestiaire, puis envoie.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'vestiaire'] },
   // (17 déc., finitions) Un total incomplet : la somme connue, et ce qui manque nommé dessous (plus « au moins » ni « pas tout lu »).
   { id: 'manque-nomme', date: '2026-12-17', titre: 'Ce qui manque, dit en clair', phrase: 'La somme connue, et dessous : 3 ventes sans montant.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },

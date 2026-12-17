@@ -23,7 +23,7 @@ export function traduireResultatFavori(r){
   else if(['plafond','plafond-bordereaux'].includes(r?.code))raison='quota_extension';
   else if(r?.code==='vinted-pause')raison='pause_vinted';
   else if(['perime','plusieurs','non-autorise','origine','preparation-refusee'].includes(r?.code))raison='extension_indisponible';
-  // 5.685 : « Vinted a refusé » seulement sur un VRAI 4xx de Vinted ; sinon c'est VRM qui attend (et le dit).
+  // 5.690 : « Vinted a refusé » seulement sur un VRAI 4xx de Vinted ; sinon c'est VRM qui attend (et le dit).
   else if(resultat==='refuse')raison=Number(r?.status)>=400&&Number(r?.status)<500?'vinted_refus':'vrm_attend';
   if(resultat==='envoye')raison='';
   // Refusé par l'app ou l'extension AVANT d'atteindre Vinted : rien n'est parti.

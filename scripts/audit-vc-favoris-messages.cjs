@@ -83,7 +83,7 @@ if (process.argv.includes('--prouve')) {
     ['diagCheminBrut', 'src', "chemin: CHEMINS_VCF[etape] || '',", "chemin: (CHEMINS_VCF[etape] || '') + ' ' + JSON.stringify(rep),"],
     ['gesteVcPerdu', 'src', "f.suivi.geste = gesteVcFav(raison);", ""],
     ['courtRefusPerdu', 'src', "await avancer('arret', r, false, refus ? 'refus' : '');", "await avancer('arret', r, false, '');"],
-    // 5.685 (17 déc.) : la forme de la page, la relecture, l'arrêt au premier refus de la forme mesurée.
+    // 5.690 (17 déc.) : la forme de la page, la relecture, l'arrêt au premier refus de la forme mesurée.
     ['recetteIgnoree', 'inject', "    const r = recetteCanalGardee();\n    if (r) {", "    const r = null;\n    if (r) {"],
     ['recettePasApprise', 'inject', "res.clone().text().then((t) => noteCanalRecette(url, meth, corpsEnvoye, ent, t))", "Promise.resolve()"],
     ['reluRetire', 'inject', "      if (message) {\n        await attendreFav(1200", "      if (false) {\n        await attendreFav(1200"],
@@ -228,7 +228,7 @@ function chrome2(bus, opts = {}) {
   // La PAGE elle-même fait une requête (en-têtes de la page, Stream de la page).
   const page = async (m, u, h) => { await winP.fetch(u, { method: m, headers: h || {} }); await attendre(25); };
   const ws = async (u) => { const w = new winP.WebSocket(u); await attendre(30); return w; };
-  // 5.685 : la PAGE ouvre elle-même une conversation (son clic sur un j'aime de la cloche) : corps, adresse et en-têtes à ELLE.
+  // 5.690 : la PAGE ouvre elle-même une conversation (son clic sur un j'aime de la cloche) : corps, adresse et en-têtes à ELLE.
   const pageOuvre = async (u, h, corps) => { await winP.fetch(u, { method: 'POST', headers: h || {}, body: JSON.stringify(corps) }); await attendre(40); };
   return { page, ws, wsCrees, posts, appels, ordre, etat, attentesPage, pageOuvre, stockPage };
 }
@@ -301,7 +301,7 @@ async function principal() {
   const r4 = await S.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`, `${P2}-${ART}`], confirme: true });
   const e4 = await finEnvoi(S);
   const s1 = sequence(S, `${P1}-${ART}`);
-  dit(r4 && r4.ok === true && JSON.stringify(s1) === JSON.stringify(['channel', 'token', 'watch', 'messages', 'read', 'message', 'messages']), 'V4 · ordre exact : channel → token → query(watch) → query(messages) → read → message → fil RELU (5.685)', JSON.stringify({ r4, s1 }));
+  dit(r4 && r4.ok === true && JSON.stringify(s1) === JSON.stringify(['channel', 'token', 'watch', 'messages', 'read', 'message', 'messages']), 'V4 · ordre exact : channel → token → query(watch) → query(messages) → read → message → fil RELU (5.690)', JSON.stringify({ r4, s1 }));
   const ap = S.ch.appels;
   const ch1 = ap.find((a) => a.e === 'channel');
   dit(ch1 && JSON.stringify(JSON.parse(ch1.b)) === JSON.stringify({ buyerId: P1, sellerId: MOI, productId: ART }) && ch1.h['x-vc-auth'] === SECRET && ch1.cred === 'include', 'V4 · POST /chat/channel/ {buyerId, sellerId, productId} avec les en-têtes et cookies de la page', JSON.stringify(ch1 && ch1.b));
@@ -343,7 +343,7 @@ async function principal() {
   const e6 = await finEnvoi(O);
   const so = sequence(O, `${P1}-${ART}`);
   const of = O.ch.appels.find((a) => a.e === 'offre');
-  dit(JSON.stringify(so) === JSON.stringify(['channel', 'token', 'watch', 'messages', 'read', 'message', 'messages', 'conditions', 'active', 'offre']), 'V6 · sans annonce dans le texte : message, relu (5.685), PUIS bornes lues, négociation vérifiée, offre', JSON.stringify(so));
+  dit(JSON.stringify(so) === JSON.stringify(['channel', 'token', 'watch', 'messages', 'read', 'message', 'messages', 'conditions', 'active', 'offre']), 'V6 · sans annonce dans le texte : message, relu (5.690), PUIS bornes lues, négociation vérifiée, offre', JSON.stringify(so));
   dit(of && JSON.stringify(JSON.parse(of.b)) === JSON.stringify({ offerInWholeNumber: 230, buyerId: P1, sellerCurrency: 'EUR' }) && /\/products\/66668888\/negotiations\?isoCountry=FR/.test(of.u), 'V6 · −10 % de 249 € = 224,10 € remontée au prix mini (230 €), entière, dans les bornes 200–240 €', JSON.stringify(of && of.b));
   dit(O.ch.attentesPage.slice(Math.max(0, O.ch.attentesPage.findIndex((x) => x.apres === 'message'))).some((x) => ['message', 'messages'].includes(x.apres) && x.ms >= 3400), 'V6 · ≥ 3,4 s avant l’offre', JSON.stringify(O.ch.attentesPage));
   dit(e6 && e6.faits === 1 && (O.fond.store.vrmVcFavFaits || {})[`${P1}-${ART}`].offre === 23000 && ((O.fond.store.vrmActions || {})['vc:' + MOI] || []).length === 2, 'V6 · message + offre : deux actions comptées, l’offre rangée', JSON.stringify([e6, O.fond.store.vrmActions]));
@@ -503,7 +503,7 @@ async function principal() {
     };
     const envoyer = async (X, ps) => { const r = await X.panneau('vcFavEnvoyer', { cles: ps.map((p) => `${p}-${ART}`), confirme: true }); const f = await finEnvoi(X); return { r, f }; };
     const nb = (X, e) => X.ch.appels.filter((a) => a.e === e).length;
-    // 5.685 : la page a déjà ouvert UNE conversation elle-même (la recette apprise) — les refus ci-dessous sont ceux d'UNE personne.
+    // 5.690 : la page a déjà ouvert UNE conversation elle-même (la recette apprise) — les refus ci-dessous sont ceux d'UNE personne.
     const apprendre = (X) => X.ch.pageOuvre(`${API}/chat/channel/`, { 'x-vc-auth': SECRET }, { buyerId: '39999999', sellerId: MOI, productId: ART });
     const jamaisNu = (f) => !/Rien n’est parti \(refus 400\)\.?$/.test(String(f && f.raison || '')) && !Object.values((f && f.lignes) || {}).some((l) => /^Rien n’est parti \(refus 400\)\.?$/.test(String(l.raison || '')));
     // a. le cas de Julien : la connexion de la PAGE est morte chez Stream (son WebSocket ne s'est pas fermé) ⇒ 400 au watch ;
@@ -575,9 +575,9 @@ async function principal() {
     const tout = JSON.stringify([dB, dC]);
     dit(![MOI, P1, P2, P3, ART, PSEUDO, JETON, CLE, 'conn-'].some((x) => tout.includes(x)), 'V12 · Santé : aucun identifiant (compte, personne, article), aucun pseudo, aucun jeton ni connexion', tout);
     const lcB = (B.fond.store.vrmVcFavFile && B.fond.store.vrmVcFavFile.suivi) || {};
-    dit(lcB.geste === 'recharger' && Object.values(lcB.lignes || {}).some((l) => l.court === 'messagerie'), 'V12 · la série arrêtée porte son geste (« recharger ») ; la rangée refusée dit son étape en court (« messagerie », 5.685) — refus » en court', JSON.stringify({ g: lcB.geste, l: lcB.lignes }));
+    dit(lcB.geste === 'recharger' && Object.values(lcB.lignes || {}).some((l) => l.court === 'messagerie'), 'V12 · la série arrêtée porte son geste (« recharger ») ; la rangée refusée dit son étape en court (« messagerie », 5.690) — refus » en court', JSON.stringify({ g: lcB.geste, l: lcB.lignes }));
   }
-  // ── V15 / V16 (5.685, 17 déc. — mesuré : `panel_diag_capture.vc_fav_channel_400 = 3`, la toute PREMIÈRE requête de la série,
+  // ── V15 / V16 (5.690, 17 déc. — mesuré : `panel_diag_capture.vc_fav_channel_400 = 3`, la toute PREMIÈRE requête de la série,
   //    `POST apiv2 /chat/channel/` avec le corps du 28 nov., refusée 400 avant tout message ; la page, elle, ouvre ses
   //    conversations en 200 — `vc_recon` : `POST /chat/channel/ → 200`). Le faux Vestiaire n'accepte QUE la forme de la page
   //    (identifiants en nombres, adresse avec ses paramètres, un en-tête à elle) — formes inventées, valeurs inventées.

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.685.0';
+const CODE_VERSION = '5.690.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -27145,7 +27145,7 @@ function leverDeconnecte(qui) {
 async function quoiArret(uid) { const e = (await lireLocal('vrmCaptcha'))[String(uid)]; return e && ARRETS.includes(e.quoi) ? e.quoi : 'captcha'; }
 function phraseArret(quoi) {
   if (quoi === 'moderation') return 'Vinted a modéré ce compte : regarde Ma journée, puis touche « Reprendre » dans VRM. Rien n’est parti.';
-  // 5.685 (17 déc., Julien : « Vinted n'a rien refusé ») : un 401 d'une requête de la page n'est ni un refus ni une déconnexion
+  // 5.690 (17 déc., Julien : « Vinted n'a rien refusé ») : un 401 d'une requête de la page n'est ni un refus ni une déconnexion
   //    prouvée — VRM attend la prochaine lecture normale de la page et reprend seul.
   if (quoi === 'deconnecte') return 'VRM attend que ta page vinted.fr réponde : recharge-la, VRM reprend seul. Rien n’est parti.';
   if (quoi === 'tout') return 'Tout est arrêté : touche « Reprendre » dans VRM pour que les gestes automatiques repartent. Rien n’est parti.';
@@ -27215,7 +27215,7 @@ async function noterLuNormal(uid) {
     await leverArretSurLecture(String(uid), t);
   } catch (_) {}
 }
-// ⚠️⚠️ 5.685 (17 déc., Julien : « Vinted a demandé une vérification. Ça ne marche plus, les messages favoris… ça marchait
+// ⚠️⚠️ 5.690 (17 déc., Julien : « Vinted a demandé une vérification. Ça ne marche plus, les messages favoris… ça marchait
 // avant », puis « ça me dit de me connecter » alors qu'il l'était) — MESURÉ dans sa base (Chrome 1ce54e…, 5.635) :
 // `actions_compte_3175765377_*` : `arret: "deconnecte"` posé à 20:31:44 (un 401 rendu à une requête de l'onglet juste après
 // la vérification : le jeton de la page avait expiré), TOUJOURS posé à 21:41:58 alors que sa page rendait ses données (profil,
@@ -27258,7 +27258,7 @@ async function captchaEnCours(uid, autres) {
   let local = m[uid] && Number(m[uid].depuis) > 0 ? Number(m[uid].depuis) : 0;
   let ailleurs = autres && Number(autres.captcha) > 0 ? Number(autres.captcha) : 0;
   // 5.520 : une vérification passée (la page de ce compte répond normalement depuis) ne retient plus rien.
-  if (local && ARRETS_LEVES_SUR_LECTURE.includes(m[uid].quoi || 'captcha') && await luNormalDepuis(uid, local)) {   // 5.685 : la déconnexion aussi
+  if (local && ARRETS_LEVES_SUR_LECTURE.includes(m[uid].quoi || 'captcha') && await luNormalDepuis(uid, local)) {   // 5.690 : la déconnexion aussi
     await surDiscretion(async () => { const m2 = await lireLocal('vrmCaptcha'); if (m2[uid] && Number(m2[uid].depuis) === local) { delete m2[uid]; try { await chrome.storage.local.set({ vrmCaptcha: m2 }); } catch (_) {} } });
     noterDiag('captcha_leve_lecture_normale'); noterCarnet(uid, 'reprise');
     sansRejet(noterRobot('verif_passee', {}, 'vinted', String(uid)), 'robot_journal');   // 5.670
@@ -30499,7 +30499,7 @@ async function repriseVerifSeule(st, autres) {
   }
   if (!prouve) return false;
   // La preuve vaut aussi pour l'arrêt « captcha » de ce compte (local) : levé ici, comme dans la porte.
-  if (cap && Number(cap.depuis) > 0 && ARRETS_LEVES_SUR_LECTURE.includes(cap.quoi || 'captcha')) await surDiscretion(async () => { const m = await lireLocal('vrmCaptcha'); if (m[uid] && ARRETS_LEVES_SUR_LECTURE.includes(m[uid].quoi || 'captcha')) { delete m[uid]; try { await chrome.storage.local.set({ vrmCaptcha: m }); } catch (_) {} } });   // 5.685 : la déconnexion aussi
+  if (cap && Number(cap.depuis) > 0 && ARRETS_LEVES_SUR_LECTURE.includes(cap.quoi || 'captcha')) await surDiscretion(async () => { const m = await lireLocal('vrmCaptcha'); if (m[uid] && ARRETS_LEVES_SUR_LECTURE.includes(m[uid].quoi || 'captcha')) { delete m[uid]; try { await chrome.storage.local.set({ vrmCaptcha: m }); } catch (_) {} } });   // 5.690 : la déconnexion aussi
   if (await captchaEnCours(uid, autres)) return false;
   if (await robotDeLaRequete(uid)) return false;
   const g = await apiFavorisCarte(uid, null);
@@ -33817,7 +33817,7 @@ async function tickFavorisCarte() {
       // 5.520 : « Tout arrêter » vu par la porte (une course avec le test plus haut) ⇒ le tour suivant FINIT l'envoi, jamais une
       //    attente « tout_arrete » ; une vérification ⇒ la pause « vérification » qui reprend seule (`st.robot`).
       if (av && av.stop === 'tout-arrete') continue;
-      // 5.685 (17 déc.) : l'arrêt « déconnecté » (un 401 d'une requête de la page, PAS une vérification) se nomme « VRM attend »
+      // 5.690 (17 déc.) : l'arrêt « déconnecté » (un 401 d'une requête de la page, PAS une vérification) se nomme « VRM attend »
       //    — la même reprise seule à la première lecture normale (`repriseVerifSeule`), jamais « Vinted demande une vérification ».
       if (av && av.stop === 'verification') { const dec = av.arret === 'deconnecte'; st.robot = { at: Number(av.depuis) > 0 && Number(av.depuis) <= Date.now() ? Number(av.depuis) : Date.now(), ...(dec ? { quoi: 'deconnecte' } : {}) }; st.attente = dec ? 'vrm_attend' : 'verification'; st.attenteAt = Date.now(); await poserEtatFavorisCarte(st); return; }
       if (av && av.stop) return attendre('garde');
@@ -34014,7 +34014,7 @@ async function poserAttenteFavori(jeton, e) {
 async function arretAvantMessageFavori(uid, acc) {
   try { if ((await toutArreteDepuis(null)) > 0) return 'tout_arrete'; } catch (_) {}
   try { const s = await secuLire(); if (s && secuArretEffectif(s.evts).arrete) return 'tout_arrete'; } catch (_) {}
-  // 5.685 (17 déc., Julien : « Vinted n'a rien refusé ») : seul un VRAI captcha dit « vérification de Vinted » ; l'arrêt
+  // 5.690 (17 déc., Julien : « Vinted n'a rien refusé ») : seul un VRAI captcha dit « vérification de Vinted » ; l'arrêt
   //    « déconnecté » (un 401 d'une requête de la page) ou une autre attente de VRM se nomme « VRM attend » + le geste.
   try { const c = (await lireLocal('vrmCaptcha'))[String(uid)]; if (c && Number(c.depuis) > 0) return (c.quoi || 'captcha') === 'captcha' ? 'vinted_robot' : 'vrm_attend'; } catch (_) {}
   const g = await gardeStricte(uid, acc, { lecture: true });
@@ -56401,7 +56401,7 @@ function raisonRefusVcFav(etape, st, motif, canal) {
   const c = Number(st) ? ` (${Number(st)})` : '';
   if (etape === 'channel') {
     if (motif === 'bloque' || motif === 'eligibilite' || motif === 'droits') return `Vestiaire ne permet pas d’écrire à cette personne pour cet article${c} : rien n’est parti, elle est sautée.`;
-    // 5.685 : la forme d'ouverture du 28 nov. refusée, et la page ne l'a pas encore montrée à VRM ⇒ LE geste : ouvrir UN j'aime
+    // 5.690 : la forme d'ouverture du 28 nov. refusée, et la page ne l'a pas encore montrée à VRM ⇒ LE geste : ouvrir UN j'aime
     //    dans la cloche de Vestiaire (la page ouvre la conversation, VRM apprend SA requête et la rejoue), puis réessayer.
     if (canal !== 'page') return `Vestiaire a refusé d’ouvrir la conversation${c} : rien n’est parti. Ouvre UN j’aime dans la cloche de Vestiaire (VRM apprend comment la page ouvre une conversation), puis réessaie.`;
     return `Vestiaire a refusé d’ouvrir la conversation avec cette personne${c} : rien n’est parti, elle est sautée. Pour vérifier, ouvre ce j’aime dans la cloche de Vestiaire.`;
@@ -56413,7 +56413,7 @@ function raisonRefusVcFav(etape, st, motif, canal) {
   }
   return `Vestiaire a refusé${c} : rien n’est parti. Recharge la page Vestiaire, puis réessaie.`;
 }
-// 5.685 : la phrase visible d'un refus (≤ 8 mots, traduite par le panneau : `vf_court_*`) — SON étape et LE geste.
+// 5.690 : la phrase visible d'un refus (≤ 8 mots, traduite par le panneau : `vf_court_*`) — SON étape et LE geste.
 const courtRefusVcFav = (etape) => (etape === 'token' ? 'jeton' : ['watch', 'messages', 'stream', 'read'].includes(etape) ? 'messagerie' : etape === 'message' ? 'message' : ['conditions', 'active', 'offre'].includes(etape) ? 'offre' : 'refus');
 const remplirVcFav = (t, x) => String(t).split('{pseudo}').join(x.pseudo || '').split('{article}').join(x.titre || '').split('{prix}').join(x.prix != null ? String(x.prix).replace('.', ',') + ' €' : '').replace(/\s+([,!?.])/g, '$1').replace(/ {2,}/g, ' ').trim();
 async function deroulerVcFav() {
@@ -56558,7 +56558,7 @@ async function deroulerVcFav() {
       //    La conversation refusée par Vestiaire pour CETTE personne (`chat/channel`) : elle est sautée, la suite continue (au
       //    même rythme, sous les mêmes plafonds) ; deux refus de suite ⇒ la série s'arrête (ce n'est plus cette personne).
       const refus = (rep.erreur === 'refus' || rep.erreur === 'introuvable') && st >= 400 && st < 500;
-      // 5.685 : la forme d'ouverture refusée SANS recette de la page ⇒ toutes les personnes le seraient : la série s'arrête à
+      // 5.690 : la forme d'ouverture refusée SANS recette de la page ⇒ toutes les personnes le seraient : la série s'arrête à
       //    la première, la rangée dit l'étape et LE geste (« Conversation refusée · ouvre ce j’aime dans la cloche »).
       if (refus && rep.etape === 'channel' && rep.canal !== 'page' && !['bloque', 'eligibilite', 'droits'].includes(rep.motif)) {
         const rl = raisonRefusVcFav('channel', st, rep.motif, rep.canal);

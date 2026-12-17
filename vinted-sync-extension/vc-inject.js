@@ -1588,7 +1588,7 @@
     } catch (_) {}
   }
 
-  // ⚠️⚠️ 5.685 (17 déc., Julien : « les messages favoris ne marchent pas du tout sur Vestiaire ») — MESURÉ dans sa base
+  // ⚠️⚠️ 5.690 (17 déc., Julien : « les messages favoris ne marchent pas du tout sur Vestiaire ») — MESURÉ dans sa base
   // (`panel_diag_capture`, Chrome 1ce54e…) : `vc_fav_channel_400 = 3` — chaque envoi s'arrêtait à la PREMIÈRE requête,
   // l'ouverture de la conversation (`POST apiv2 /chat/channel/`), refusée 400, AVANT tout message (`vc_aimes` : 22 j'aime,
   // `prevenues: 0`). Le corps envoyé était celui mesuré le 28 nov. ; la page de Vestiaire, elle, l'ouvre sans refus (son clic
@@ -2538,7 +2538,7 @@
     const o = d.offre && typeof d.offre === 'object' ? d.offre : null;
     const trace = [];
     let pseudoCanal = '';   // 5.621 : le pseudo que Vestiaire donne pour CETTE personne (`data.buyer`, même identifiant)
-    let canal = '';         // 5.685 : 'page' (la requête apprise de la page) ou 'mesuree' (la forme du 28 nov.)
+    let canal = '';         // 5.690 : 'page' (la requête apprise de la page) ou 'mesuree' (la forme du 28 nov.)
     const finir = (x) => fin(Object.assign({ trace }, pseudoCanal ? { pseudo: pseudoCanal } : {}, canal ? { canal } : {}, x));
     if (!ID_FAV.test(produit) || !ID_FAV.test(acheteur) || !modele.trim()) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
     if (o && !(Number.isInteger(o.prixCents) && o.prixCents >= 100 && Number.isInteger(o.voulueCents) && o.voulueCents >= 100 && o.voulueCents < o.prixCents && (o.plancherCents == null || Number.isInteger(o.plancherCents)))) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
@@ -2553,7 +2553,7 @@
     favEnCours = true;
     try {
       // 1. la conversation (ce que fait la page au clic sur la notification) ; bloquée ⇒ rien.
-      // 5.685 : la requête que la PAGE a faite pour ouvrir une conversation (apprise), sinon la forme mesurée le 28 nov.
+      // 5.690 : la requête que la PAGE a faite pour ouvrir une conversation (apprise), sinon la forme mesurée le 28 nov.
       const rc = requeteCanalFav(acheteur, vendeur, produit, hj); canal = rc.recette;
       let r = await requeteFav(rc.adresse, 'POST', rc.corps, rc.h); trace.push('channel');
       if (!reussie(r)) return stop('channel', r);
@@ -2648,7 +2648,7 @@
       if (!reussie(r)) return finir({ etape: 'message', statut: r.statut, erreur: r.erreur || 'refus', defi: r.defi === true, ra: r.ra || '', offre, motif: r.motif || '', code: r.code || '' });
       const mm = r.json && r.json.message;
       let message = !!(mm && mm.text === texte && mm.user && String(mm.user.id) === vendeur);
-      // 5.685 : « envoyé » seulement RELU — le fil relu chez Stream (une lecture) doit montrer CE message, de CE vendeur
+      // 5.690 : « envoyé » seulement RELU — le fil relu chez Stream (une lecture) doit montrer CE message, de CE vendeur
       //    (même identifiant si Stream l'a donné, même texte). Pas relu ⇒ « pas confirmé », jamais « envoyé ».
       if (message) {
         await attendreFav(1200 + Math.floor(Math.random() * 1300));
@@ -2775,7 +2775,7 @@
       const p = origFetch.apply(this, arguments);
       try {
         p.then((res) => {
-          // 5.685 : la conversation que la PAGE ouvre (son clic dans la cloche) — lue à part, AVANT tout le reste : une autre
+          // 5.690 : la conversation que la PAGE ouvre (son clic dans la cloche) — lue à part, AVANT tout le reste : une autre
           //    lecture qui lève ne doit jamais la faire manquer (mesuré dans l'audit : elle ne s'apprenait pas).
           try { if (/^POST$/i.test(String(meth)) && res.status >= 200 && res.status < 300 && /\/chat\/channel\/?(\?|$)/.test(String(url))) res.clone().text().then((t) => noteCanalRecette(url, meth, corpsEnvoye, ent, t)).catch(() => {}); } catch (_) {}
           try {

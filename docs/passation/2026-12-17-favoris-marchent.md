@@ -1,4 +1,4 @@
-# 17 déc. — Favoris : Vestiaire repart, Vinted reprend seul (extension 5.685.0)
+# 17 déc. — Favoris : Vestiaire repart, Vinted reprend seul (extension 5.690.0)
 
 Julien : « les messages aux favoris Vestiaire ne marchent pas du tout » ; côté Vinted, la série s'est arrêtée sur
 « Vinted a demandé une vérification » et n'a plus bougé ; l'extension a dit « Vinted refuse… » alors que, selon lui,
@@ -47,6 +47,6 @@ Vinted n'avait rien refusé.
 
 ## Geste de Julien
 
-1. Installer 5.685.0 dans SON Chrome (celui-là était encore en 5.635), recharger vinted.fr et vestiairecollective.com.
+1. Installer 5.690.0 dans SON Chrome (celui-là était encore en 5.635), recharger vinted.fr et vestiairecollective.com.
 2. Sur Vestiaire, ouvrir UN j'aime dans la cloche (la page ouvre la conversation, VRM apprend), puis « Envoyer ».
 3. Sur Vinted, si une vraie vérification s'affiche : la faire ; VRM reprend seul.

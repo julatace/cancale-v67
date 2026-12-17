@@ -42,11 +42,11 @@ const MUTATIONS = {
   lu: ["  noterLuNormal(String(uid)).catch(() => {});   // 5.520", "  void 0;   // 5.520"],
   // le tour d'écriture n'est plus pris avant de réserver
   tour: ["        if (tr && tr.refus) { const ms = Math.max(5000", "        if (false) { const ms = Math.max(5000"],
-  // 5.685 : l'arrêt « déconnecté » n'est plus levé par une lecture normale (il restait pour toujours)
+  // 5.690 : l'arrêt « déconnecté » n'est plus levé par une lecture normale (il restait pour toujours)
   deconnecte: ["const ARRETS_LEVES_SUR_LECTURE = ['captcha', 'deconnecte'];", "const ARRETS_LEVES_SUR_LECTURE = ['captcha'];"],
-  // 5.685 : l'arrêt « déconnecté » redit « vérification de Vinted »
+  // 5.690 : l'arrêt « déconnecté » redit « vérification de Vinted »
   etiquette: ["return (c.quoi || 'captcha') === 'captcha' ? 'vinted_robot' : 'vrm_attend'; } catch (_) {}", "return 'vinted_robot'; } catch (_) {}"],
-  // 5.685 : une porte de VRM (statut 0) redevient « Vinted a refusé »
+  // 5.690 : une porte de VRM (statut 0) redevient « Vinted a refusé »
   refus0: ["resultat==='refuse'?(Number(status)>=400&&Number(status)<500?'vinted_refus':'vrm_attend'):''", "resultat==='refuse'?'vinted_refus':''"],
   // la pause n'est plus bornée
   pause: ["const fin = Math.min(Number(p.jusqua || 0), dep + PAUSE_VINTED_MAX_MS);", "const fin = Number(p.jusqua || 0);"],
@@ -111,7 +111,7 @@ async function monde(o = {}) {
   sv.lancer(3, o.lancer || {});
   const store = Object.assign({ vrmFavorisCarte: etatFile(), __commeBleamDefaut: true }, o.store || {});
   const lignes = { main: { vinted_annonce_numeros: { '9000': { numero: '41', min: '40' }, '9001': { numero: '42', min: '40' }, '9002': { numero: '43' } } } };
-  const f = faireFond({ src: SRC, connecte: UID, comptes: [{ vinted_user_id: UID, domain: 'www.vinted.fr', access_token: 'jeton' }], store, lignes: Object.assign(lignes, o.lignes || {}), vrm: sv.vrm, vinted: o.vinted || vinted, lectureKO: (u) => !!(o.lectureKO && o.lectureKO(u)), ...(o.onglets ? { onglets: o.onglets } : {}) });
+  const f = faireFond({ src: SRC, connecte: UID, comptes: [{ vinted_user_id: UID, domain: 'www.vinted.fr', access_token: 'jeton' }], store, lignes: Object.assign(lignes, o.lignes || {}), vrm: (req) => sv.vrm(req), vinted: o.vinted || vinted, lectureKO: (u) => !!(o.lectureKO && o.lectureKO(u)), ...(o.onglets ? { onglets: o.onglets } : {}) });
   f.ctx.notifierApp = async () => {};
   f.ctx.__vrmPausesVues = [];
   return { f, sv };
@@ -302,6 +302,17 @@ const capturePage = (f) => f.ctx.storeHarvest('www.vinted.fr', 'listings', null,
     dit(b.raison === 'vinted_refus', 'M8 · refus 400 de Vinted ⇒ « vinted_refus »', JSON.stringify(b));
     dit(/^VRM attend/.test(P.RAISONS_FAVORIS.vrm_attend || '') && /recharge/i.test(P.RAISONS_FAVORIS.vrm_attend), 'M8 · la phrase se nomme « VRM attend » et donne le geste', P.RAISONS_FAVORIS.vrm_attend);
     dit(sv.F.ATTENTES_FILE.includes('vrm_attend'), 'M8 · la file du serveur tient « vrm_attend » pour une attente (rien parti), pas un refus');
+  }
+  {
+    // une porte de VRM dans l'extension (l'autorisation rendue pour un AUTRE compte : rien ne part, aucune réponse de Vinted)
+    const { f, sv } = await monde();
+    const vrm0 = sv.vrm;
+    f.ctx.__vrmBanc = true;
+    sv.vrm = async (req) => (req.corps && req.corps.action === 'consommer' ? { status: 200, body: { ok: true, uid: '999999', travail: { itemId: '9000' } } } : vrm0(req));
+    let r = null; try { r = await f.ctx.executerPourAppCoeur({ uid: UID, method: 'POST', endpoint: '/vrm/favoris', body: { jeton: '00000000-0000-4000-8000-000000000999' } }); } catch (e) { r = { leve: String(e && e.message) }; }
+    const j = r && (r.json || (r.data && r.data.json) || r.data) || {};
+    dit(j.resultat === 'refuse' && j.raison === 'vrm_attend' && !(Number(r.status) >= 400), 'M8 · une porte de VRM dans l’extension (statut 0) ⇒ « vrm_attend », jamais « Vinted a refusé »', JSON.stringify(r).slice(0, 400));
+    dit(f.j.vinted.length === 0 || !f.j.vinted.some((v) => v.methode === 'POST'), 'M8 · rien n’est parti chez Vinted');
   }
   {
     // un VRAI refus de Vinted : la réponse au message est un 400 avec son message ⇒ « vinted_refus », cause http_400
