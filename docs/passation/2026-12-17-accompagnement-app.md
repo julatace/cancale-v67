@@ -1,0 +1,74 @@
+# 17 déc. 2026 — L'accompagnement dans l'app
+
+Julien : « fais peut-être sur l'accompagnement de l'utilisateur dans l'app », « que tout soit beaucoup plus accompagné »,
+« comment les utilisateurs vont savoir qu'il faut se connecter à Leboncoin, eBay, Vestiaire », puis « de beaux interrupteurs,
+un bel accompagnement, de bonnes explications, pas trop de texte parce que ça sert à rien, pouvoir tout contrôler soi-même,
+intuitif et clair, inspire-toi d'Apple et de l'app actuelle ».
+
+Branche `claude/accompagnement-app-17dec`. Rien de deviné, aucune donnée de production touchée.
+
+## Ce qui est livré
+
+### 1. « Premiers pas » : trois gestes de plus, cochés seuls
+`src/premiersPas/regle.js` (`etapesGestes`, `ETAPES_GESTES`), `usePremiersPas.js` (`lireGestesPremiersPas`, `useGestes`),
+`PremiersPas.jsx` (groupe « Tes premiers gestes », `data-pp-gestes`).
+
+| geste | « fait » quand (lu, jamais deviné) | sinon | le bouton |
+|---|---|---|---|
+| Un prix d'achat | au moins un prix dans `vinted_buyprice_by_num` | « attend » sans article · « à faire » avec articles · « pas su » si les articles ne se lisent pas | « Poser un prix » → la saisie en série (`ouvrirCompleter({sujet:'achat'})`) |
+| Un premier bordereau | `vinted_bords_printed` / `vrm_vc_imprimes` non vides | « à faire » si `vrm_colis_aposter` > 0 · « attend » sinon | « Mes colis » |
+| Ton statut pour l'URSSAF | `vinted_regime` choisi (le régime n'est jamais deviné) | « à faire » | « Choisir mon statut » → Paramètres, régime |
+
+Trois états partout : nuage en cours ⇒ « lecture » ; lecture du nuage ratée (`etatNuageLu()` = `passu`, nouveau, exporté
+d'App.jsx) ⇒ les trois gestes « pas su », jamais « à faire » ni « fait ». Relu sur `vrm:save` de ces clés, `onCloudReady`,
+`onSyncChange` (anti-rebond 120 ms).
+
+Les étapes « sites » (Vinted, Leboncoin, eBay, Vestiaire, extension…) existaient déjà : elles disent à chacun de se
+connecter à chaque site — la question de Julien.
+
+### 2. Le « ? » de chaque onglet du téléphone
+Les cinq onglets v4 (Aujourd'hui, Annonces, Ventes, Achats, Argent) n'avaient plus de « ? » (mesuré sur les captures de
+l'audit UX d'un compte neuf). `Natif.TetePage v3` prend `aide` (rendu juste après le grand titre, `data-v3-aide`, 44 px,
+couleur `--n-encre-2`, sans fond) ; App.jsx lui passe `<AideEcran cle=…/>` (feuille d'aide existante, chargée à la
+demande : 3 à 5 étapes, petite animation, questions). Pas de visite guidée, rien à l'ouverture. La maquette validée
+permet « deux ronds au plus » dans la barre : le « ? » est à côté du titre, pas dans les ronds.
+
+### 3. L'astuce d'un geste caché (une par écran, une fois)
+`src/accueilReste/Astuce.jsx`. Annonces (« Glisse une annonce à gauche : ses gestes »), Ventes à envoyer (« … : imprimer »),
+Achats à retirer (« … : retiré »). Un dessin au trait + une phrase ≤ 8 mots + « OK » (44 px, `sb-lien`).
+Au doigt seulement, compte neuf seulement (≤ 30 j ; date pas sue ⇒ jamais), quand le nuage est déjà lu, décidée UNE fois au
+montage (rien n'arrive après coup, rien ne bouge) ; vue notée tout de suite dans les aides du COMPTE
+(`vrm_aides_accueil.astucesVues`, synchronisé) ⇒ jamais revue, même sur un autre appareil. Jamais sur une liste vide.
+
+⚠️ Julien a décidé le 15 nov. (« enlève les écritures ») de retirer les phrases sous les titres. Les astuces ne sont PAS ces
+phrases : un geste qu'aucun bouton ne montre, une fois, coupable. S'il ne les veut pas : Paramètres → Aide → « Astuces des
+gestes » (ou retirer les trois `<Astuce>`).
+
+### 4. Tout se coupe soi-même : Paramètres → Aide
+`ReglagesAidesAccueil` passe à l'interrupteur iOS partagé (`InterrupteurNatif` importé de `src/natif/Rangee.jsx` ; sur la
+branche `claude/finitions-interrupteurs-17dec`, Rangee.jsx réexporte `src/natif/Interrupteur.jsx`, même API — l'import
+suit sans changement). Deux interrupteurs neufs : « Astuces des gestes » (`off.astuces`) et « Premiers pas »
+(`off.premiersPas` ; le rallumer efface aussi le masque `CLE_BIEN_DEMARRER`). Coupé ⇒ la carte d'Aujourd'hui ne se montre
+plus (`carteAMontrer(..., coupe)`), la page « Premiers pas » reste joignable.
+
+### 5. États vides
+Déjà faits (banc `etats-vides.cjs`, « pas su » ≠ « rien » sur Annonces v4, Ventes, Achats). Rien de plus ici.
+
+## Mots partagés (avec les agents « brancher les sites » et « robot accompagne »)
+« Premiers pas », « Mes sites », « Maintenant », « Fait », « Pas su ». Le nom de l'onglet « Mes sites » n'était pas encore
+fusionné : les gestes pointent sur les écrans existants (Colis, Paramètres → régime, saisie des prix).
+
+## Preuves
+- `node scripts/audit-premiers-pas.cjs` : vert ; `--prouve` 12/12 (4 mutations neuves : prix sans prix, bordereau à poster,
+  URSSAF deviné, nuage KO ⇒ fait).
+- `node scripts/audit-accueil-reste.cjs` : §U neuf (astuces : compte neuf, coupables, vues pour de bon ; interrupteur Premiers
+  pas ; ≤ 8 mots) ; 2 mutations neuves rouges. ⚠️ La mutation existante « la retenue disparaît » vise `src/App.jsx` alors que
+  le code vit dans `src/ecrans/Comptabilite.jsx` : elle passe déjà inaperçue sur origin/main (pas de ce lot).
+- `audit-traduction`, `audit-quoi-de-neuf`, `audit-boutons`, `audit-boutons-natifs`, `audit-icones`, `audit-has-non-sujet` : verts.
+- Banc `scripts/bancs/accompagnement-app.cjs` (390 et 1512, clair et sombre) : N compte neuf rien · P en partie · F tout
+  réglé et éteint (rien ne se montre) · X base injoignable ⇒ « pas su » · A l'astuce une fois au doigt, jamais à la souris.
+  `BANC_MUTATION=aide|astuce` le rougit ; `BANC_DIST=<build d'origin/main>` le rougit (pas de « ? », pas de gestes).
+- Captures : `/tmp/claude-0/s/042132025297/scratchpad/accompagnement/` (hors dépôt).
+
+## Gestes de Julien
+Aucun. À voir : les captures ; dire s'il garde les astuces (sinon un interrupteur suffit).

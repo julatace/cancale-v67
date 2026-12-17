@@ -8,6 +8,9 @@
 // une ligne courte au plus, le détail replié ; un seul bouton plein par carte ;
 // ambre = un geste, ROUGE = deux paires sous un N° seulement ; montants à l'encre.
 // Tout texte par `tr()` (5 langues, src/i18n/langues/*/accueilReste.js).
+// (17 déc.) « Installer l'app » : le tuto « VRM sur l'écran d'accueil » (src/installer/), chargé au premier toucher.
+import { lireInstallerIci } from '../installer/tuto.js';
+import { HoteTutoInstaller, ouvrirTutoInstaller } from '../installer/Hote.jsx';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
@@ -306,6 +309,7 @@ export function ReglagesAidesAccueil({ proprietaire = false }) {
   const [lien, setLien] = React.useState(() => lireAppel(lienRange));
   const [dit, setDit] = React.useState('');
   const { appel } = useEssai();
+  const [installer] = React.useState(lireInstallerIci);
   // (17 déc., accompagnement-app — Julien : « de beaux interrupteurs », « pouvoir tout contrôler soi-même ») L'interrupteur
   // PARTAGÉ de l'app (src/natif/Rangee.jsx), le même que partout ; toute la rangée reste lisible, l'interrupteur bascule.
   // « Premiers pas » : allumé = la carte d'Aujourd'hui peut revenir (son « × » est levé) ; éteint = elle se tait pour de bon.
@@ -335,6 +339,17 @@ export function ReglagesAidesAccueil({ proprietaire = false }) {
       <Interrupteur a="conseil" />
       <Interrupteur a="astuces" />
       <Interrupteur a="premiersPas" />
+      {installer.cas && installer.cas !== 'installee' ? (
+        <div className="vrm-ar-reglage" data-aide-installer={installer.cas}>
+          <span className="vrm-ar-rang-texte"><b>{tr('pp.inst.reglage')}</b><small>{tr('pp.s.installer.afaire')}</small></span>
+          <BoutonBase variante="secondaire" data-aide-installer-voir="" onClick={ouvrirTutoInstaller}>{tr('pp.b.installer')}</BoutonBase>
+        </div>
+      ) : !installer.cas ? (
+        <div className="vrm-ar-reglage" data-aide-installer="ordinateur">
+          <span className="vrm-ar-rang-texte"><b>{tr('pp.inst.reglage')}</b><small>{tr('pp.inst.ordinateur')}</small></span>
+        </div>
+      ) : null}
+      <HoteTutoInstaller />
       <div className="vrm-ar-reglage">
         <span className="vrm-ar-rang-texte"><b>{tr('aides.revoir')}</b><small>{tr('aides.revoir.desc')}</small></span>
         <BoutonBase variante="secondaire"  data-aide-revoir-visites="" onClick={() => { ecrire((x) => oublierVisites(x)); setDit(tr('aides.revoir.ok')); }}>{tr('aides.revoir.geste')}</BoutonBase>

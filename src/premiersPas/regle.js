@@ -27,7 +27,7 @@
 //   'inutile'    il ne vend pas sur ce site — hors du compte.
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const ETAPES_PREMIERS_PAS = Object.freeze(['extension', 'brancher', 'vinted', 'achats', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement', 'prix', 'bordereau', 'urssaf']);
+export const ETAPES_PREMIERS_PAS = Object.freeze(['extension', 'brancher', 'vinted', 'achats', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement', 'installer', 'prix', 'bordereau', 'urssaf']);
 // (17 déc., accompagnement-app — Julien : « que tout soit beaucoup plus accompagné ») LES PREMIERS GESTES : après les sites,
 // trois gestes de tous les jours, cochés SEULS sur la donnée synchronisée (la ligne `main`, lue du nuage) :
 //   · `prix`      un prix d'achat posé sur un article (`vinted_buyprice_by_num` ou le prix de la fiche) ; aucun article ⇒ `attend` ;
@@ -35,6 +35,11 @@ export const ETAPES_PREMIERS_PAS = Object.freeze(['extension', 'brancher', 'vint
 //   · `urssaf`    un statut fiscal CHOISI (`vinted_regime`, jamais deviné — src/profilFiscal.js).
 // Le nuage pas encore lu ⇒ `lecture` ; sa lecture ratée ⇒ `passu` (jamais « fait », jamais « à faire » inventé).
 export const ETAPES_GESTES = Object.freeze(['prix', 'bordereau', 'urssaf']);
+// (17 déc., Julien : « un tuto pour mettre l'application sur l'écran d'accueil, c'est souvent sur Safari sur iPhone »)
+// METTRE VRM SUR L'ÉCRAN D'ACCUEIL : une étape de CET appareil (src/installer/tuto.js), seulement au téléphone ou à la
+// tablette (`cas` null = ordinateur ⇒ pas d'étape). Ouverte depuis l'écran d'accueil ⇒ « fait », seule. Rangée en tête
+// des premiers gestes.
+export const ETAPES_APPAREIL = Object.freeze(['installer']);
 export const ETATS_PREMIERS_PAS = Object.freeze(['fait', 'afaire', 'attend', 'lecture', 'passu', 'facultatif', 'inutile']);
 export const HORS_COMPTE = Object.freeze(['facultatif', 'inutile']);
 // La carte d'Aujourd'hui partage le « × » de « Bien démarrer » (src/bienDemarrer/regle.js) : fermée une fois, pour de bon.
@@ -53,11 +58,11 @@ export const LIENS_PREMIERS_PAS = Object.freeze({
 export const GESTES_PREMIERS_PAS = Object.freeze({
   extension: 'brancher', brancher: 'brancher', vinted: 'vinted', achats: 'comptes', leboncoin: 'leboncoin',
   vestiaire: 'vestiaire', ebay: 'ebay', kops: 'kops', emails: 'emails', abonnement: 'abonnement',
-  prix: 'prix', bordereau: 'bordereau', urssaf: 'urssaf',
+  installer: 'installer', prix: 'prix', bordereau: 'bordereau', urssaf: 'urssaf',
 });
 
 // La liste fermée des boutons (`pp.b.<geste>`, déclarée dans scripts/audit-traduction.cjs).
-export const BOUTONS_PREMIERS_PAS = Object.freeze(['brancher', 'vinted', 'comptes', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement', 'prix', 'bordereau', 'urssaf']);
+export const BOUTONS_PREMIERS_PAS = Object.freeze(['brancher', 'vinted', 'comptes', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement', 'installer', 'prix', 'bordereau', 'urssaf']);
 
 const e = (cle, etat, x = {}) => ({ cle, etat, geste: GESTES_PREMIERS_PAS[cle], raison: '', ...x });
 const nb = (v) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
@@ -164,7 +169,14 @@ export function etapesPremiersPas(f = {}) {
     else if (a === 'non-branche') etAbo = e('abonnement', 'inutile');
     else etAbo = e('abonnement', 'afaire', { raison: a }); }
 
-  return [ext, br, etVinted, etAchats, etLbc, etVc, etEbay, etKops, etMails, etAbo, ...etapesGestes(f.gestes)];
+  return [ext, br, etVinted, etAchats, etLbc, etVc, etEbay, etKops, etMails, etAbo, ...etapesInstaller(f.installer), ...etapesGestes(f.gestes)];
+}
+
+// Mettre VRM sur l'écran d'accueil (17 déc.) : `i` = { cas } lu ici (src/installer/tuto.js `lireInstallerIci`).
+export function etapesInstaller(i) {
+  if (!i || typeof i !== 'object' || !i.cas) return [];
+  if (i.cas === 'installee') return [e('installer', 'fait')];
+  return [e('installer', 'afaire', { raison: i.cas })];
 }
 
 // Les trois premiers gestes (17 déc.). Une case ne se coche que sur la donnée LUE du nuage.

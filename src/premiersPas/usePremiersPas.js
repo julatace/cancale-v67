@@ -18,6 +18,22 @@ import { CLE_ROLES_COMPTES } from '../rolesComptes.js';
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
 import { MOTIF_LIGNES_TIERS } from '../kopsCapte.js';
 import { etapesPremiersPas, etatPremiersPas } from './regle.js';
+import { lireInstallerIci } from '../installer/tuto.js';
+
+// (17 déc.) VRM sur l'écran d'accueil : le cas de CET appareil, relu quand le navigateur offre l'installation, quand elle
+// est faite, quand l'affichage passe en plein écran (ouverte depuis l'icône) ou au retour sur la page.
+function useInstaller(actif) {
+  const [v, setV] = React.useState(() => (actif ? lireInstallerIci() : null));
+  React.useEffect(() => {
+    if (!actif) return undefined;
+    const relire = () => setV(lireInstallerIci());
+    const evs = ['vrm:invite-installation', 'appinstalled', 'focus'];
+    evs.forEach((n) => window.addEventListener(n, relire));
+    let mq = null; try { mq = window.matchMedia('(display-mode: standalone)'); mq.addEventListener('change', relire); } catch (_) { mq = null; }
+    return () => { evs.forEach((n) => window.removeEventListener(n, relire)); try { if (mq) mq.removeEventListener('change', relire); } catch (_) {} };
+  }, [actif]);
+  return v;
+}
 
 // Les adresses de réception et leur preuve (la même route que Paramètres → E-mails).
 export async function lirePreuvesPremiersPas() {
@@ -80,6 +96,7 @@ export function usePremiersPas({ comptesVinted, ecarte = () => false, actif = tr
   const emails = useLu(lirePreuvesPremiersPas, actif);
   const abo = useAbonnementLu();
   const gestes = useGestes(actif);
+  const installer = useInstaller(actif);
   const etapesBr = br.etat && Array.isArray(br.etat.etapes) ? br.etat.etapes : [];
   const plateformes = lirePlateformes(load(CLE_PLATEFORMES, null));
   const faits = {
@@ -95,6 +112,7 @@ export function usePremiersPas({ comptesVinted, ecarte = () => false, actif = tr
     kops,
     emails,
     abonnement: etatAbonnement(abo),
+    installer,
     gestes,
   };
   const etapes = etapesPremiersPas(faits);

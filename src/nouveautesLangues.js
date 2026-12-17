@@ -48,6 +48,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preparalo, il robot pubblica', 'Articolo pronto in VRM o nell’estensione: il robot chiede, poi pubblica.'],
     de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
   },
+  'tuto-ecran-accueil': {
+    en: ['VRM on your Home Screen', 'Three drawn taps, ticked once done.'],
+    es: ['VRM en tu pantalla de inicio', 'Tres toques dibujados, marcados al hacerlos.'],
+    it: ['VRM nella tua schermata Home', 'Tre tocchi disegnati, spuntati una volta fatti.'],
+    de: ['VRM auf deinem Home-Bildschirm', 'Drei gezeichnete Schritte, abgehakt, sobald erledigt.'],
+  },
   'accompagnement-app': {
     en: ['First steps: price, label, tax status', 'Each move ticks itself; switch it all off in Help.'],
     es: ['Primeros pasos: precio, etiqueta, estatus fiscal', 'Cada gesto se marca solo; todo se apaga en Ayuda.'],

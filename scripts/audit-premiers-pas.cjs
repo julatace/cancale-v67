@@ -43,9 +43,19 @@ const MUTATIONS = {
   'bordereau-a-poster': ["const bord = n(g.imprimes) ? e('bordereau', 'fait'", "const bord = (n(g.imprimes) || n(g.aPoster)) ? e('bordereau', 'fait'"],
   'urssaf-devine': ["const urssaf = typeof g.regime === 'string' && g.regime ?", "const urssaf = true ?"],
   'nuage-ko-fait': ["if (!g || typeof g !== 'object') return ETAPES_GESTES.map((cle) => e(cle, 'passu'", "if (!g || typeof g !== 'object') return ETAPES_GESTES.map((cle) => e(cle, 'fait'"],
+  'installee-pas-faite': ["if (i.cas === 'installee') return [e('installer', 'fait')];", "if (i.cas === 'installee') return [e('installer', 'afaire')];"],
+  'installer-ordinateur': ["if (!i || typeof i !== 'object' || !i.cas) return [];", "if (!i || typeof i !== 'object') return [];"],
   'carte-proprio': ['if (exemple || proprietaire !== false || bienDemarrer) return false;', 'if (exemple || proprietaire === true) return false;'],
 };
 
+// (17 déc.) les mutations de src/installer/tuto.js (le cas de l'appareil).
+const MUTATIONS_TUTO = {
+  'safari-dans-une-app': ["if (DANS_UNE_APP.test(u)) return 'iphone-autre';", ''],
+  'ipad-oublie': ["return /\\bMacintosh\\b/.test(u) && Number(pointsTactiles) > 1;", 'return false;'],
+  'menu-devine': ["if (!m) return 'les-deux';", "if (!m) return 'points';"],
+  'installee-ignoree': ["if (installee) return 'installee';", ''],
+};
+Object.assign(MUTATIONS, Object.fromEntries(Object.keys(MUTATIONS_TUTO).map((k) => [k, MUTATIONS_TUTO[k]])));
 const arg = process.argv.slice(2);
 const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
 const arbre = path.resolve((arg.find((a) => a.startsWith('--arbre=')) || '').split('=')[1] || path.join(__dirname, '..'));
@@ -71,7 +81,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   let src = lire('src/premiersPas/regle.js');
   dit(!!src, 'la règle existe : src/premiersPas/regle.js (chaque étape cochée sur une preuve)');
   if (!src) { dit(false, 'sans la règle, aucune case ne peut se juger'); fin(); }
-  if (mut) {
+  if (mut && !MUTATIONS_TUTO[mut]) {
     const m = MUTATIONS[mut]; if (!m) { console.log('mutation inconnue : ' + mut); process.exit(2); }
     if (!src.includes(m[0])) { console.log('❌ ancre de mutation introuvable : ' + mut); process.exit(1); }
     src = src.replace(m[0], m[1]);
@@ -80,8 +90,13 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   fs.writeFileSync(path.join(dir, 'regle.mjs'), src);
   // (16 déc.) la date de début vit dans debut.js (hors du morceau App) : copiée à côté, la règle l'importe.
   fs.writeFileSync(path.join(dir, 'debut.js'), lire('src/premiersPas/debut.js') || '');
-  let R;
-  try { R = await import(pathToFileURL(path.join(dir, 'regle.mjs')).href); }
+  // (17 déc.) le tuto « écran d'accueil » : src/installer/tuto.js (et le navigateur qu'il lit), copiés à côté.
+  let srcTuto = lire('src/installer/tuto.js') || '';
+  if (mut && MUTATIONS_TUTO[mut]) { const m = MUTATIONS_TUTO[mut]; if (!srcTuto.includes(m[0])) { console.log('❌ ancre de mutation introuvable : ' + mut); process.exit(1); } srcTuto = srcTuto.replace(m[0], m[1]); }
+  fs.writeFileSync(path.join(dir, 'tuto.mjs'), srcTuto.replace("'../navigateurIci.js'", "'./navigateurIci.mjs'"));
+  fs.writeFileSync(path.join(dir, 'navigateurIci.mjs'), lire('src/navigateurIci.js') || '');
+  let R, TU = null;
+  try { R = await import(pathToFileURL(path.join(dir, 'regle.mjs')).href); try { TU = srcTuto ? await import(pathToFileURL(path.join(dir, 'tuto.mjs')).href) : null; } catch (_) { TU = null; } }
   finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} }
 
   const T = Date.UTC(2026, 11, 15, 10);
@@ -145,6 +160,34 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     dit(de(g({}), 'urssaf').etat === 'afaire' && de(g({ regime: 'micro' }), 'urssaf').etat === 'fait' && de(g({ regime: '' }), 'urssaf').etat === 'afaire', 'G5 statut pas choisi ⇒ à faire (jamais deviné) ; choisi ⇒ coché');
     const s = R.etatPremiersPas(et(g({})));
     dit(!s.fini && s.courante === 'prix', 'G6 sites faits, gestes pas faits ⇒ pas fini, l’étape en cours = le prix d’achat', JSON.stringify(s.courante)); }
+
+  // ── I. Mettre VRM sur l'écran d'accueil (17 déc.) ───────────────────────────
+  { dit(et(tout()).every((x) => x.cle !== 'installer') && et(tout({ installer: { cas: null } })).every((x) => x.cle !== 'installer'), 'I1 ordinateur (ou appareil pas lu) ⇒ pas d’étape « écran d’accueil »');
+    dit(de(tout({ installer: { cas: 'installee' } }), 'installer').etat === 'fait', 'I2 ouverte depuis l’écran d’accueil ⇒ cochée seule');
+    dit(['iphone-safari', 'iphone-autre', 'android', 'android-invite'].every((c) => de(tout({ installer: { cas: c } }), 'installer').etat === 'afaire'), 'I3 téléphone pas installé ⇒ à faire');
+    const s = R.etatPremiersPas(et(tout({ installer: { cas: 'iphone-safari' } })));
+    dit(!s.fini && s.courante === 'installer', 'I4 tout le reste fait ⇒ l’étape en cours = l’écran d’accueil', JSON.stringify(s.courante));
+    dit(!!TU, 'I5 la règle du tuto se charge (src/installer/tuto.js)');
+    if (TU) {
+      const IOS18 = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+      const IOS26 = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+      const CRIOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1';
+      const INSTA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari/604.1 Instagram 350.0.0.0.0';
+      const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15';
+      const ANDR = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+      const MAC = IPAD, WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+      dit(TU.casInstallation({ ua: IOS18 }) === 'iphone-safari' && TU.casInstallation({ ua: IPAD, pointsTactiles: 5 }) === 'iphone-safari', 'I6 iPhone ou iPad dans Safari ⇒ les trois gestes');
+      dit(TU.casInstallation({ ua: CRIOS }) === 'iphone-autre' && TU.casInstallation({ ua: INSTA }) === 'iphone-autre', 'I7 Chrome sur iPhone, Instagram (navigateur d’une app) ⇒ « Ouvre vrm.center dans Safari »');
+      dit(TU.casInstallation({ ua: ANDR, invite: true }) === 'android-invite' && TU.casInstallation({ ua: ANDR }) === 'android', 'I8 Android : le bouton « Installer » du navigateur s’il l’offre, sinon « ⋮ puis Installer »');
+      dit(TU.casInstallation({ ua: MAC, pointsTactiles: 0 }) === null && TU.casInstallation({ ua: WIN }) === null, 'I9 ordinateur ⇒ rien');
+      dit(TU.casInstallation({ ua: IOS18, installee: true }) === 'installee' && TU.casInstallation({ ua: ANDR, installee: true, invite: true }) === 'installee', 'I10 déjà sur l’écran d’accueil ⇒ « installée », partout');
+      dit(TU.menuSafari(IOS26) === 'points' && TU.menuSafari(IOS18) === 'partager' && TU.menuSafari('Mozilla/5.0 (iPhone)') === 'les-deux', 'I11 Safari 26 : « ⋯ puis Partager » ; plus ancien : Partager ; pas su : les deux, dits');
+      dit(TU.etapesTuto('iphone-safari', IOS18).map((x) => x.cle).join() === 'partager,accueil,ajouter' && TU.etapesTuto('iphone-safari', IOS26)[0].cle === 'points', 'I12 trois étapes sur iPhone (Partager, « Sur l’écran d’accueil », « Ajouter »)');
+      const dicos = {}; for (const l of ['fr', 'en', 'es', 'it', 'de']) dicos[l] = new Set([...(lire(`src/i18n/langues/${l}/premiersPas.js`) || '').matchAll(/^\s*"([^"]+)":/gm)].map((m) => m[1]));
+      const cles = new Set(); for (const c of TU.CAS_INSTALLER) for (const x of TU.etapesTuto(c, IOS18).concat(TU.etapesTuto(c, IOS26), TU.etapesTuto(c, 'iPhone'))) cles.add('pp.inst.e.' + x.cle);
+      const manque = []; for (const c of cles) for (const l of Object.keys(dicos)) if (!dicos[l].has(c)) manque.push(`${l}:${c}`);
+      dit(!manque.length, 'I13 chaque étape du tuto a sa ligne dans les cinq langues', manque.join(', '));
+    } }
 
   // ── B. L'invariant, au hasard ───────────────────────────────────────────────
   { let graine = 20261215;

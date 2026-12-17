@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., accompagnement-app) le tuto « VRM sur l'écran d'accueil » (iPhone Safari, Android), étape de Premiers pas.
+  { id: 'tuto-ecran-accueil', date: '2026-12-17', titre: 'VRM sur ton écran d’accueil', phrase: 'Trois gestes dessinés, cochés seuls une fois faits.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pp-gestes]' },
   // (17 déc., accompagnement-app) docs/passation/2026-12-17-accompagnement-app.md : premiers gestes cochés seuls, astuces une fois, tout coupable.
   { id: 'accompagnement-app', date: '2026-12-17', titre: 'Premiers pas : prix, bordereau, URSSAF', phrase: 'Chaque geste se coche seul ; tout se coupe dans Aide.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pp-gestes]' },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).

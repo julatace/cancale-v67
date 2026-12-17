@@ -23,15 +23,17 @@ import { usePremiersPas } from './usePremiersPas.js';
 // Le robot de l'extension, composant UNIQUE de l'app (chantier « mentor », src/mentor/Robot.jsx, recopié tel quel).
 import Robot from '../mentor/Robot.jsx';
 import '../mentor/conseiller.css';
-import { LIENS_PREMIERS_PAS, ETAPES_GESTES, carteAMontrer, clePhrase, requise } from './regle.js';
+import { LIENS_PREMIERS_PAS, ETAPES_GESTES, ETAPES_APPAREIL, carteAMontrer, clePhrase, requise } from './regle.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau } from '../parcoursNouveau/regle.js';
 import { CLE_AIDES, lireAides } from '../accueilReste/aides.js';
 // (17 déc.) Paramètres → Aide → « Premiers pas » : éteint, la carte se tait.
 const coupeeParReglage = () => { try { return !!lireAides(load(CLE_AIDES, null)).off.premiersPas; } catch (_) { return false; } };
 import './premiers-pas.css';
+// (17 déc.) Le tuto « VRM sur l'écran d'accueil », chargé à la demande au premier toucher (src/installer/).
+import { HoteTutoInstaller, ouvrirTutoInstaller } from '../installer/Hote.jsx';
 
 const SITES = new Set(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
-const ICONES = { extension: 'device', brancher: 'link', achats: 'cart', kops: 'pulse', emails: 'mail', abonnement: 'wallet', prix: 'tag', bordereau: 'printer', urssaf: 'receipt' };
+const ICONES = { extension: 'device', brancher: 'link', achats: 'cart', kops: 'pulse', emails: 'mail', abonnement: 'wallet', installer: 'home', prix: 'tag', bordereau: 'printer', urssaf: 'receipt' };
 
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
 const ouvrirSite = (url) => { try { window.open(url, '_blank', 'noopener'); } catch (_) {} };
@@ -43,6 +45,7 @@ export function faireGeste(geste) {
   if (geste === 'emails') { try { ouvrirEmailsRelier('adresses'); } catch (_) {} return aller('?tab=emails'); }
   if (geste === 'abonnement') return aller('?tab=settings&reglage=abonnement');
   // (17 déc.) Les premiers gestes : la porte « Compléter » (prix d'achat), les colis à poster, le statut fiscal.
+  if (geste === 'installer') return ouvrirTutoInstaller();
   if (geste === 'prix') return ouvrirCompleter({ sujet: 'achat' });
   if (geste === 'bordereau') return aller('?tab=colis');
   if (geste === 'urssaf') return aller('?tab=settings&reglage=regime');
@@ -74,8 +77,10 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
   const etat = usePremiersPas({ comptesVinted, ecarte });
   const neuves = useNeuves(etat.etapes);
   // (17 déc.) Les sites d'abord, puis « Tes premiers gestes » (prix d'achat, bordereau, URSSAF) : deux groupes, un seul compte.
-  const req = etat.etapes.filter((x) => requise(x) && !ETAPES_GESTES.includes(x.cle));
-  const gestes = etat.etapes.filter((x) => requise(x) && ETAPES_GESTES.includes(x.cle));
+  // (17 déc.) « VRM sur l'écran d'accueil » (cet appareil) ouvre les premiers gestes.
+  const deGeste = (x) => ETAPES_GESTES.includes(x.cle) || ETAPES_APPAREIL.includes(x.cle);
+  const req = etat.etapes.filter((x) => requise(x) && !deGeste(x));
+  const gestes = etat.etapes.filter((x) => requise(x) && deGeste(x));
   // Un site qu'il n'a pas choisi (« inutile ») n'est PAS une rangée éteinte sans geste : il n'est pas dans la liste.
   const autres = etat.etapes.filter((x) => !requise(x) && x.etat !== 'inutile');
   const cour = etat.etapes.find((x) => x.cle === etat.courante) || null;
@@ -117,6 +122,7 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
       {gestes.length ? <Groupe titre={tr('pp.g.gestes')} attrs={{ 'data-pp-gestes': '' }}>{gestes.map(ligne)}</Groupe> : null}
       {autres.length ? <Groupe titre={tr('pp.g.autres')} attrs={{ 'data-pp-autres': '' }}>{autres.map(ligne)}</Groupe> : null}
       <Pourquoi>{tr('pp.pourquoi')}</Pourquoi>
+      <HoteTutoInstaller/>
     </Page>
   );
 }
