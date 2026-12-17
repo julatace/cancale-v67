@@ -65,8 +65,8 @@
   --n-v3-pilule-texte: #C9C9CF;
   --n-v3-gris: #8E8E95;
   --n-v3-gris-2: #C9C9CF;
-  --n-v3-gt: #5C5C63;
-  --n-v3-faible: #5C5C63;
+  --n-v3-gt: #6E6E76;                /* (17 déc., accessibilite-17dec A-4) chevrons : 3,5:1 sur une carte #17171A (#5C5C63 = 2,7:1) */
+  --n-v3-faible: #86868D;            /* (17 déc., A-4) texte faible : 4,95:1 sur une carte #17171A, 5,4:1 sur la page (#5C5C63 = 2,7:1 : jours de Ma journée, indices des champs, compteurs) */
   --n-v3-icone: #F5F5F7;
   --n-v3-actif: #F5F5F7;
   --n-v3-sur-actif: #000000;
