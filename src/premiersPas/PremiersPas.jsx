@@ -13,7 +13,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
-import { Page, Groupe, Rangee, Progression, Actions, Pourquoi, BoutonIcone, Glyphe, LogoSite } from '../natif/index.js';
+import { Page, Groupe, Rangee, Progression, Pourquoi, BoutonIcone, Glyphe, LogoSite } from '../natif/index.js';
 import { Icon, load, save, useStateCle, useEstProprietaire, AUTH, ouvrirEmailsRelier } from '../App.jsx';
 import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
 import { ouvrirCompleter } from '../completer/porte.js';
@@ -98,6 +98,8 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
     // L'étape en cours est DITE par le robot, au-dessus : ici sa rangée est seulement marquée (fond d'appui, « Maintenant »),
     // sans redire sa phrase. Même hauteur que les autres rangées (une ligne de sous-titre) : rien ne saute quand elle change.
     const maintenant = !etat.fini && cour && cour.cle === x.cle;
+    // (revue de #2158) L'étape en cours est dite UNE fois, par le robot au-dessus : sa rangée n'est pas répétée dans la liste.
+    if (maintenant) return null;
     return (
       <Rangee key={x.cle} icone={iconeEtape(x.cle)} titre={tr('pp.t.' + x.cle)} sousTitre={maintenant ? tr('pp.maintenant') : phrase(x)}
         fin={fait ? 'coche' : peut ? 'chevron' : undefined} onClick={peut ? () => faireGeste(x.geste) : undefined}
@@ -121,7 +123,9 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
             </div>
           </div>
           {!etat.fini && cour ? (
-            <Actions elements={[{ cle: 'geste', plein: true, icone: geste_dehors(cour.geste) ? <Icon name="sortir" size={18}/> : undefined, libelle: tr('pp.b.' + cour.geste), onClick: () => faireGeste(cour.geste), attrs: { 'data-pp-geste': cour.geste } }]}/>
+            // (revue de #2158) LE plein de l'écran, une des quatre formes (`.sb-btn-plein`, en pilule) ; une flèche seulement vers un autre site.
+            <div className="pp-geste"><button type="button" className="sb-btn-plein sb-btn-plein--barre pp-geste-plein" onClick={() => faireGeste(cour.geste)} data-pp-geste={cour.geste}>
+              {geste_dehors(cour.geste) ? <Icon name="sortir" size={18}/> : null}{tr('pp.b.' + cour.geste)}</button></div>
           ) : <div className="pp-geste-place" aria-hidden="true"/>}
         </div>
       </Groupe>

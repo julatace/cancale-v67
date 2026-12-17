@@ -155,7 +155,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       await essaie(nom, async () => {
         const { ctx, pg } = await ouvrir(nav, { abo: ETATS[nom], tab: 'dashboard', vue: 'reglages', largeur: 390 });
         const p = await lirePage(pg);
-        dit(p.bandeau && p.bandeau.type === 'essai' && p.bandeau.seuil === seuil && /^Essai gratuit jusqu’au \d+ \S+$/.test(p.bandeau.court.trim()) && p.bandeau.h <= 56, `J-${j} : une ligne discrète dans la coque, sur UNE rangée (« Essai gratuit jusqu’au … », « Gérer », ×)`, JSON.stringify(p.bandeau));
+        dit(p.bandeau && p.bandeau.type === 'essai' && p.bandeau.seuil === seuil && /^Essai jusqu’au \d+ \S+$/.test(p.bandeau.court.trim()) && p.bandeau.h <= 56, `J-${j} : une ligne discrète dans la coque, sur UNE rangée (« Essai jusqu’au 20 déc. », « Gérer », ×)`, JSON.stringify(p.bandeau));
         dit(p.deborde <= 0, `  390 px : rien ne déborde`, String(p.deborde));
         await capture(pg, `essai-j${j}-390`);
         await ouvrirDetail(pg);

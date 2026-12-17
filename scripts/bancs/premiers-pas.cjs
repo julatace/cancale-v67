@@ -78,7 +78,7 @@ const attendreLu = (pg) => H.attendre(pg, async () => { const s = await sonde(pg
 // `BANC_MUTATION=ecart` pousse la carte d'Aujourd'hui de 60 px (S9 doit rougir).
 const MUTATION = process.env.BANC_MUTATION || '';
 const CSS_MUTATION = { hauteur: '.pp-courante,.pp-bulle,.pp-conseil{height:auto!important}.pp-courante{grid-template-rows:auto auto!important}.pp-geste-place{height:0!important}',
-  colle: '.pp-courante .n-actions{position:fixed!important;left:60px!important;bottom:110px!important;z-index:50!important}',
+  colle: '.pp-courante .pp-geste{position:fixed!important;left:60px!important;bottom:110px!important;z-index:50!important}',
   grise: '[data-pp-autres] [data-pp-etape="achats"] .n-rangee-corps{opacity:.45!important}',
   ecart: ':root:root body .vrm-main .n-v4-journee > .n-v4-pp{margin-top:100px!important}' }[MUTATION] || '';
 const instrumenter = (pg) => pg.addInitScript((css) => {
@@ -241,9 +241,11 @@ async function partieD(nav, W, th) {
     const ref = [...p.querySelectorAll('[data-pp-liste] [data-pp-etat="afaire"]')].find((r) => !r.hasAttribute('data-pp-maintenant'));
     const grises = ref ? [...p.querySelectorAll('[data-pp-autres] [data-pp-etape]')].filter((r) => !r.querySelector('button, a[href], [role="button"]') || air(r) !== air(ref))
       .map((r) => r.getAttribute('data-pp-etape') + ' « ' + air(r) + ' » ≠ « ' + air(ref) + ' »') : ['pas de rangée de référence'];
-    return { cour, n: m.length, cle: m[0] && m[0].getAttribute('data-pp-etape'), sous, bulle, couleurs, fond, eteintes, grises, nAutres: p.querySelectorAll('[data-pp-autres] [data-pp-etape]').length, vestiaire: !!p.querySelector('[data-pp-etape="vestiaire"]') };
+    const listee = !!(cour && p.querySelector(`[data-pp-etape="${cour}"]`));
+    return { cour, listee, n: m.length, cle: m[0] && m[0].getAttribute('data-pp-etape'), sous, bulle, couleurs, fond, eteintes, grises, nAutres: p.querySelectorAll('[data-pp-autres] [data-pp-etape]').length, vestiaire: !!p.querySelector('[data-pp-etape="vestiaire"]') };
   });
-  dit(!!v && v.n === 1 && v.cle === v.cour && !!v.bulle && !v.sous.includes(v.bulle) && v.fond === true, `${T} D7 l'étape en cours : sa phrase dans la bulle SEULEMENT, sa rangée marquée « Maintenant » (fond d'appui)`, v);
+  // (revue de #2158) L'étape en cours est dite UNE fois, par le robot : sa rangée n'est plus dans la liste.
+  dit(!!v && v.n === 0 && !!v.cour && !!v.bulle && !v.listee, `${T} D7 l'étape en cours dite UNE fois (le robot), pas répétée dans la liste`, v);
   dit(!!v && v.couleurs.length === 1, `${T} D8 toutes les coches de la même encre (aucune verte)`, v && v.couleurs);
   dit(!!v && !v.eteintes.length && !v.vestiaire, `${T} D9 aucune rangée éteinte sans geste (Vestiaire, pas dans ses sites, n'y est pas)`, v && v.eteintes);
   dit(!!v && v.nAutres > 0 && !v.grises.length, `${T} D9b « Si tu les utilises » : chaque rangée (${v && v.nAutres}) touchable et aux couleurs d'une étape à faire (aucune grisée)`, v && v.grises);

@@ -338,7 +338,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
 
   // ── F. Le visuel ────────────────────────────────────────────────────────────
   { const css = sansCommentaires(lire('src/premiersPas/premiers-pas.css') || '');
-    dit((jsxCode.match(/plein: true|variante="plein"/g) || []).length === 1, 'F1 un seul bouton plein (le geste de l’étape en cours)');
+    dit((jsxCode.match(/plein: true|variante="plein"|className="sb-btn-plein/g) || []).length === 1, 'F1 un seul bouton plein (le geste de l’étape en cours)');
     dit(/@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*\.pp-bulle[^}]*animation: none/.test(css) && !/animation[^;]*cligne/.test(css), 'F2 mouvement réduit ⇒ la bulle et les coches sont posées ; le robot ne cligne jamais');
     // (exigence de Julien) Le robot de VRM : le MÊME dessin que celui de l'extension (le crâne, les yeux, le sourire).
     const robot = lire('src/mentor/Robot.jsx') || '', ext = lire('vinted-sync-extension/vrm-capte.js') || '';
@@ -353,7 +353,8 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     // (16 déc., revue de #2117) Le vert est réservé à une hausse : une coche est à l'encre, comme les autres.
     dit(!/--n-vert|#0F6B4C|\bvert\b|green/i.test(css + jsxCode), 'F7 aucune coche verte (le vert = une hausse seulement)');
     // L'étape en cours est dite UNE fois (la bulle) : sa rangée est marquée « Maintenant », sans sa phrase.
-    dit(/sousTitre=\{maintenant \? tr\('pp\.maintenant'\) : phrase\(x\)\}/.test(jsxCode) && /\.pp-maintenant > \.n-rangee-corps\s*\{[^}]*background/.test(css), 'F8 la rangée de l’étape en cours : « Maintenant » et un fond d’appui, pas sa phrase redite');
+    // (revue de #2158) Le robot la dit ; sa rangée n'est plus répétée dans la liste.
+    dit(/const maintenant = !etat\.fini && cour && cour\.cle === x\.cle;\s*if \(maintenant\) return null;/.test(jsxCode), 'F8 l’étape en cours est dite UNE fois (le robot), sa rangée n’est pas répétée dans la liste');
     // Une rangée éteinte sans geste est un défaut : un site qu'il n'a pas choisi n'est pas dans la liste.
     dit(/const autres = etat\.etapes\.filter\(\(x\) => !requise\(x\) && x\.etat !== 'inutile'\)/.test(jsxCode), 'F9 « Si tu les utilises » : pas de rangée éteinte (un site pas choisi n’y est pas)');
     // La carte d'Aujourd'hui : son titre et son « × » DANS la carte (pas un en-tête de groupe au-dessus d'elle).

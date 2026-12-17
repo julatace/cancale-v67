@@ -19808,7 +19808,8 @@ function texteRappelEssai(r) {
 function texteRappelCourt(r) {
   if (r.resilie) return tr('abo.rappel.court.resilie');
   const t = Date.parse(r.finIso || '');
-  const date = Number.isFinite(t) ? dateLangueCR(t, { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : '';
+  // (revue de #2158) La date COURTE (« 20 déc. ») : la phrase tient sur une ligne à 390 px.
+  const date = Number.isFinite(t) ? dateLangueCR(t, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : '';
   if (date) return tr('abo.rappel.court', { date });
   const quand = r.jours === 0 ? tr('abo.rappel.aujourdhui') : r.jours === 1 ? tr('abo.rappel.demain') : tr('abo.rappel.dans', { n: r.jours });
   return tr('abo.rappel.court.sans', { quand });
@@ -19863,7 +19864,9 @@ function BandeauAbonnement({ setTab }) {
     <div data-bandeau-abonnement="essai" data-essai-jours={r.jours} data-seuil={r.seuil} role="status" className="vrm-bandeau-abo">
       {/* (17 déc., revue de #2158) UNE rangée : la phrase, la pilule « Gérer », le ×. Le détail est dans la feuille de « Gérer ». */}
       <span className="vrm-bandeau-abo-texte" data-bandeau-abo-court="">{texteRappelCourt(r)}</span>
-      <Natif.Bouton variante="texte" taille="compact" className="vrm-bandeau-abo-geste vrm-bandeau-abo-pilule" onClick={() => setFeuilleAbo(true)} attrs={{ 'data-bandeau-abo-gerer': '' }}>{tr('abo.rappel.gerer')}</Natif.Bouton>
+      {/* « Gérer » : une touche (`.sb-touche`, une des quatre formes) au texte posé DANS le bouton — le libellé d'un Natif.Bouton est un
+          <span> qui porte sa propre taille (17 px), c'est pourquoi une taille posée sur le bouton ne prenait pas. */}
+      <button type="button" className="sb-touche vrm-bandeau-abo-gerer" onClick={() => setFeuilleAbo(true)} data-bandeau-abo-gerer="">{tr('abo.rappel.gerer')}</button>
       <button type="button" className="vrm-bandeau-abo-fermer" aria-label={tr('abo.rappel.masquer')} onClick={() => { try { localStorage.setItem(cleRappelEssai(uid, r.seuil), jourParis()); } catch (_) {} setFerme(1); }}>
         <Icon name="close" size={14}/>
       </button>

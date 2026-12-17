@@ -119,9 +119,14 @@ async function partieC(nav, W, th) {
     // La pilule « Gérer » sur UNE ligne (son texte ne passe pas à la ligne : « Gére / r »).
     const gp = document.querySelector('[data-bandeau-abo-gerer]'); let lignesG = null;
     if (gp) { const rg = document.createRange(); rg.selectNodeContents(gp); const tops = new Set([...rg.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))); lignesG = tops.size; }
+    // « Gérer » à la taille STANDARD de `.sb-touche` : comparée à une touche témoin posée dans le même bandeau.
+    let police = null;
+    if (gp && b) { const t = document.createElement('button'); t.className = 'sb-touche'; t.textContent = 'x'; b.appendChild(t);
+      const cs = getComputedStyle(gp), ct = getComputedStyle(t);
+      police = { gerer: cs.fontSize + ' ' + cs.fontWeight, temoin: ct.fontSize + ' ' + ct.fontWeight, texte: (b.querySelector('[data-bandeau-abo-court]') || {}).textContent || '' }; t.remove(); }
     const robot = c.querySelector('.n-rangee-icone'), titre = c.querySelector('.pp-carte-titre');
     const ecartGauche = robot && titre ? Math.round(titre.getBoundingClientRect().left - robot.getBoundingClientRect().left) : null;
-    return { carte: c.getAttribute('data-pp-carte'), coupes, lignesG, ecartGauche, points: /…/.test(c.innerText), guider: /Me guider/.test(c.innerText),
+    return { carte: c.getAttribute('data-pp-carte'), coupes, lignesG, ecartGauche, police, points: /…/.test(c.innerText), guider: /Me guider/.test(c.innerText),
       c: [Math.round(rc.left), Math.round(rc.right)], b: rb ? [Math.round(rb.left), Math.round(rb.right), Math.round(rb.height)] : null, t: rt ? Math.round(rt.left) : null };
   });
   dit(!!m && !m.coupes.length && !m.points && !m.guider, `C1 ${v} la carte : titre et phrase entiers, aucun « … », pas de « Me guider »`, m);
@@ -129,14 +134,18 @@ async function partieC(nav, W, th) {
   dit(!!m && m.t != null && Math.abs(m.c[0] - m.t) <= 2, `C2b ${v} … et le même bord gauche que le titre de l'écran`, m);
   dit(!!m && !!m.b && m.b[2] <= 56, `C3 ${v} le bandeau d'essai tient sur UNE rangée`, m);
   dit(!!m && m.lignesG === 1, `C3b ${v} « Gérer » sur une ligne`, m);
+  dit(!!m && !!m.police && m.police.gerer === m.police.temoin && / 600$/.test(m.police.gerer) && /^Essai jusqu’au \d+ \S+\.?$/.test(m.police.texte.trim()), `C3d ${v} « Gérer » à la taille standard de .sb-touche (600) ; « Essai jusqu’au 20 déc. »`, m && m.police);
   dit(!!m && m.ecartGauche != null && Math.abs(m.ecartGauche) <= 3, `C3c ${v} le titre de la carte aligné sur le robot`, m);
   await capture(o.pg, `C-carte-${v}`);
   // Un toucher HORS de la rangée (sur la barre de progression) : la carte entière ouvre Premiers pas.
   await o.pg.evaluate(() => { const p = document.querySelector('[data-pp-carte] .n-progres') || document.querySelector('[data-pp-carte] .pp-carte-titre'); if (p) p.click(); });
   await attendre(o.pg, () => o.pg.evaluate(() => { const c = document.querySelector('[data-pp-courante]'); return !!document.querySelector('[data-premiers-pas]') && !!c && !!c.getAttribute('data-pp-courante'); }), 15000);
-  const pg2 = await o.pg.evaluate(() => { const p = document.querySelector('[data-premiers-pas]'); const g = document.querySelector('[data-pp-geste]'); return { n: p ? p.getAttribute('data-premiers-pas') : null, geste: g ? g.getAttribute('data-pp-geste') : null, fleche: g ? !!g.querySelector('svg') : null }; });
+  const pg2 = await o.pg.evaluate(() => { const p = document.querySelector('[data-premiers-pas]'); const g = document.querySelector('[data-pp-geste]'); return { n: p ? p.getAttribute('data-premiers-pas') : null, geste: g ? g.getAttribute('data-pp-geste') : null, fleche: g ? !!g.querySelector('svg') : null, forme: g ? g.classList.contains('sb-btn-plein') : null, repete: !!document.querySelector('[data-pp-liste] [data-pp-etape="extension"]') }; });
+  await o.pg.waitForTimeout(600);
+  await capture(o.pg, `C-ecran-${v}`);   // la page, dans le MÊME état que la carte capturée juste avant
   dit(!!pg2.n && pg2.n === (m && m.carte), `C4 ${v} toucher la carte ouvre Premiers pas, qui dit le MÊME « N sur M »`, { carte: m && m.carte, page: pg2.n });
-  dit(pg2.geste === 'extension' && pg2.fleche === false, `C5 ${v} « Installer » (reste dans VRM) : sans flèche`, pg2);
+  dit(pg2.geste === 'extension' && pg2.fleche === false && pg2.forme === true, `C5 ${v} « Installer » (reste dans VRM) : sans flèche, la forme .sb-btn-plein`, pg2);
+  dit(pg2.repete === false, `C5b ${v} l'étape en cours (le robot) n'est pas répétée dans la liste`, pg2);
   dit(!o.journal.erreurs.length, `C6 ${v} aucune erreur de page`, o.journal.erreurs);
   await o.pg.context().close();
 }

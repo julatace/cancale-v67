@@ -158,7 +158,7 @@ export default {
   "abo.rappel.resilie": "Tu prueba gratuita termina {quand}. No se cobrará nada: la cancelaste.",
   "abo.rappel.prix": "Tu prueba gratuita termina {quand}{fin}: después {prix}, salvo si cancelas antes.",
   "abo.rappel.sansPrix": "Tu prueba gratuita termina {quand}{fin}: después empieza la suscripción, salvo si cancelas antes.",
-  "abo.rappel.court": "Prueba gratuita hasta el {date}",
+  "abo.rappel.court": "Prueba hasta el {date}",
   "abo.rappel.court.sans": "Prueba gratuita: termina {quand}",
   "abo.rappel.court.resilie": "Prueba cancelada: no se cobrará nada",
   "abo.rappel.gerer": "Gestionar",
