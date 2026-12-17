@@ -144,9 +144,9 @@ export default function CarteVentes({ lignes, paysVinted, ebay, releve, maintena
           {sel ? <DetailLieu b={sel} onFermer={() => setChoisi(null)}/> : (
             <div className="vrm-fc-groupe">
               <div className="vrm-fc-entete">{tr('fc.lieux')}</div>
-              <div className="vrm-fc-carte" role="list">
+              <div className="vrm-fc-carte" role="group" aria-label={tr('fc.lieux')}>
                 {liste.map((x) => (
-                  <button key={x.cle} type="button" role="listitem" className="vrm-fc-rangee vrm-cv-lieu" data-cv-lieu={x.cle} data-cv-lieu-n={String(x.n)} data-cv-lieu-c={String(x.c)} onClick={() => setChoisi(x.cle)}>
+                  <button key={x.cle} type="button" className="vrm-fc-rangee vrm-cv-lieu" data-cv-lieu={x.cle} data-cv-lieu-n={String(x.n)} data-cv-lieu-c={String(x.c)} onClick={() => setChoisi(x.cle)}>
                     <span className="vrm-cv-point" aria-hidden="true" style={{ '--r': `${Math.max(8, Math.round(rayonBulle(x.n, max || x.n, { min: 8, maxi: 18, k: 0.6 })))}px` }}/>
                     <span className="vrm-fc-nom">
                       <span className="vrm-fc-nom-t">{nomLieu(x)}</span>

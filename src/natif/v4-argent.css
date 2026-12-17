@@ -56,6 +56,10 @@
   :root:root body .n-arg-v4page { margin-inline: -16px !important; }
   /* Factures est posée sans gouttière (mesuré : son parent n'a aucun retrait) : pas de marge négative, la colonne garde ses 22. */
   :root:root body .n-arg-v4page[data-fac-v4] { margin-inline: 0 !important; }
+  /* (17 déc., accessibilite-17dec A-21) Statistiques : son parent n'a pas de gouttière non plus (mesuré à 390, 600 et 756 px) — la
+     marge de −16 px et le retrait de 16 px s'annulaient pour le contenu, mais la boîte sortait de 16 px de chaque côté (zoom 200 % :
+     « contenu perdu », accessibilite-clavier Z1). Ni marge ni retrait : le même rendu, rien ne sort. */
+  :root:root body .n-arg-v4page[data-stats-v4] { margin-inline: 0 !important; padding-inline: 0 !important; }
 
   /* 07 · La vente ouverte : la barre de la page poussée cède sa place à la tête de la maquette (rond retour · Messages · « ⋯ », 38 dessinés
      dans 44, rien d'autre) ; la carte de la paire, le grand prix à 28, le bouton blanc à 34, les faits. */

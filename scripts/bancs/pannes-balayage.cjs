@@ -16,7 +16,7 @@
 //     Relève : erreur JS, erreur React, garde-fou affiché, écran blanc, requête en boucle,
 //     MÊME message de panne affiché deux fois, « 0,00 € » / « au moins 0 » montré comme une vérité
 //     quand AUCUNE lecture n'a répondu, et surtout ÉCRITURE en base pendant que les lectures
-//     échouent (§5 « lecture KO, écriture OK » : le cas qui détruit).
+//     échouent (§5 « lecture KO, écriture OK » : le cas qui détruit). (17 déc.) Aujourd'hui : aucun héros resté squelette.
 //  B. RETOUR — la base tombe AVANT l'ouverture (503), puis revient : le bandeau « VRM ne répond
 //     pas » doit partir tout seul (sans recharger), et les comptes revenir. (Rouge sur le code
 //     d'avant : le bandeau restait jusqu'au rechargement, les comptes vides.)
@@ -203,6 +203,12 @@ const lireEcran = (pg) => pg.evaluate(() => {
       if (mode === 'p401') { if (!e.session) noter({ ...base, ecran, sorte: 'session refusée dite comme une panne du serveur', detail: e.bandeau ? 'bandeau « ne répond pas »' : 'rien de dit' }); else ok(`p401/${taille}/${ecran} : « Ta session a expiré »`); }
       if (ECHEC_TOTAL.has(mode)) {
         for (const z of new Set(e.zeros)) noter({ ...base, ecran, sorte: 'zéro affirmé sans aucune lecture', detail: z });
+        // (17 déc., accessibilite-17dec, audit clair S3-1) Aujourd'hui sous la panne : le héros « Vendu cette semaine » ne reste pas un
+        // squelette (plaques blanches qui attendent sans fin sous la carte de panne) — « pas su » s'écrit « — » (§5).
+        if (ecran === 'journee') {
+          const os = await pg.evaluate(() => [...document.querySelectorAll('.n-v4-heros')].filter((h) => h.getClientRects().length && (h.getAttribute('aria-busy') === 'true' || h.querySelector('.n-v4-os'))).length).catch(() => -1);
+          if (os > 0) noter({ ...base, ecran, sorte: 'squelette sans fin sous la panne', detail: `${os} héros encore en attente (.n-v4-os)` }); else if (os === 0) ok(`${mode}/${taille}/${ecran} : aucun squelette sans fin`);
+        }
         const ecr = lot.filter((x) => x.m !== 'GET' && x.m !== 'HEAD' && !/^api\//.test(x.u) && !ECRITURE_SANS_RISQUE.test(x.u));
         for (const w of ecr) noter({ ...base, ecran, sorte: 'ÉCRITURE pendant que les lectures échouent', detail: w.m + ' ' + w.u.slice(0, 160) });
         if (!ecr.length) ok(`${mode}/${taille}/${ecran} : aucune écriture`);

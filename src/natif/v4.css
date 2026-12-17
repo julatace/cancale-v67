@@ -556,7 +556,9 @@
    Semaine · Mois, les trois chiffres en une ligne (CA en grand), et les bâtons : le CA en gris (l'encre à 26 %), le bénéfice DANS la
    barre, depuis la base, à l'encre (le seul accent, clair comme sombre). Toutes les hauteurs sont FIXES : rien ne bouge
    (src/natif/ecrans/IndicateursJournee.jsx). */
-:root:root body .n-v4-ind-tout { --n-v4-ind-ca: color-mix(in srgb, var(--n-v3-encre) 24%, transparent); margin: 30px 0 34px !important; }
+/* (17 déc., accessibilite-17dec) Le CA à 50 % de l'encre (24 % avant : ≈ 1,7:1, sous les 3:1 d'un graphique, WCAG 1.4.11) : ≈ 3,4:1 sur la page claire,
+   ≈ 5:1 sur la sombre, et toujours ≥ 3,6:1 contre le bénéfice (l'encre pleine) — un gris, jamais une couleur. */
+:root:root body .n-v4-ind-tout { --n-v4-ind-ca: color-mix(in srgb, var(--n-v3-encre) 50%, transparent); margin: 30px 0 34px !important; }
 :root:root body .n-v4-ind-seg { position: relative !important; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 0 !important; box-sizing: border-box !important;
   height: 38px !important; min-height: 0 !important; padding: 3px !important; margin: 3px 0 17px !important; border: 0 !important; border-radius: 19px !important; background: var(--n-v3-surface) !important; }
 /* (14 déc., Julien : « dégueulasse, ça dépasse ») La pastille : 3 px de retrait sur les QUATRE côtés (32 = 38 − 2×3), coins concentriques

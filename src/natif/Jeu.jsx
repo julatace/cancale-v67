@@ -198,7 +198,9 @@ export function Revele({ i = 0, arrive = true, as: Balise = 'div', className = '
 // avec son apparition (`revele`). Les écrans propres passent par elle, jamais par un <button> brut.
 export function CaseInventaire({ i = 0, arrive = true, onClick, attrs = null, children }) {
   const p = revele(i, 'n-inventaire-case', arrive);
-  return <button type="button" role="listitem" className={p.className} style={p.style} data-n-revele={p['data-n-revele']} onClick={onClick} {...(attrs || {})}>{children}</button>;
+  // (17 déc., accessibilite-17dec A-18) Plus de `role="listitem"` sur le bouton : le rôle remplaçait celui du bouton (VoiceOver disait
+  // « élément de liste », pas « bouton »). Le conteneur est un groupe nommé (Aujourdhui.jsx, PhotosQuatre).
+  return <button type="button" className={p.className} style={p.style} data-n-revele={p['data-n-revele']} onClick={onClick} {...(attrs || {})}>{children}</button>;
 }
 export function SqueletteTuile({ taille = 'l', className = '' }) {
   return <span className={cx('n-tuile-paire n-tuile-os', className)} data-n-tuile={taille} aria-hidden="true"><span className="n-os n-tuile-os-fond"/></span>;

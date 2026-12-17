@@ -1,6 +1,8 @@
 /* (16 nov., lot tampons-parametres) Les tampons des bordereaux : galerie, éditeur, aperçu avant impression. */
 .vrm-tampons-vignette-ebay{cursor:default;justify-content:center;}
-.vrm-tampons-attente{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;line-height:1.3;color:#6e6e73;}
+.vrm-tampons-attente{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;line-height:1.3;color:var(--n-v3-gris,#6e6e73);}   /* (17 déc., accessibilite-17dec A-20) « Je dessine… » ≥ 4,5:1 en sombre (#6e6e73 = 3,56:1 sur #17171A) */
+/* (17 déc., A-20) Les choix S / M / L du texte du tampon : 44 px de large au moins (S 40 px, L 38 px avant). */
+:root:root body .n-segmente-choix[data-tampons-texte]{min-width:44px !important;}
 .vrm-tampons-cadre{position:absolute;box-sizing:border-box;border:2px solid var(--vrm-accent,#16181D);pointer-events:none;}
 .vrm-tampons-cadre-m{border-style:dashed;border-width:1.5px;}
 .vrm-tampons-scene,.vrm-tampon-scene.vrm-tampons-scene{position:relative;user-select:none;-webkit-user-select:none;line-height:0;touch-action:pan-y;cursor:default;}

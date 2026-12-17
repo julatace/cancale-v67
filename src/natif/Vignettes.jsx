@@ -30,12 +30,12 @@ export function Vignettes({ elements = [], total = 0, libellePlus = (n) => '+' +
   const montrees = n > cases ? cases - 1 : n;
   const reste = n - montrees;
   return (
-    <div className={cx('n-vignettes', className)} role="list" aria-label={libelle || undefined} ref={mesurer} data-n-montrees={String(montrees)} data-n-reste={String(reste)} {...(attrs || {})}>
+    <div className={cx('n-vignettes', className)} role="group" aria-label={libelle || undefined} ref={mesurer} data-n-montrees={String(montrees)} data-n-reste={String(reste)} {...(attrs || {})}>
       {Array.from({ length: montrees }, (_, k) => {
         const e = elements[k];
-        if (!e) return <span key={'attente-' + k} className="n-vignettes-case" role="listitem" aria-hidden="true"><span className="n-vignettes-photo"/><span className="n-vignettes-plaque"/></span>;
+        if (!e) return <span key={'attente-' + k} className="n-vignettes-case" aria-hidden="true"><span className="n-vignettes-photo"/><span className="n-vignettes-plaque"/></span>;
         return (
-          <button key={e.cle} type="button" role="listitem" className="n-vignettes-case n-vignettes-touche" aria-label={e.libelle} onClick={e.onClick} {...(attrsCase ? attrsCase(e) : {})}>
+          <button key={e.cle} type="button" className="n-vignettes-case n-vignettes-touche" aria-label={e.libelle} onClick={e.onClick} {...(attrsCase ? attrsCase(e) : {})}>
             <span className="n-vignettes-photo">
               {e.src ? <Img src={e.src} alt="" width={CASE} height={CASE} loading="lazy" decoding="async" draggable="false"/> : (icone || <Glyphe nom="image" taille={24}/>)}
               {e.presse ? <span className="n-vignettes-point" data-n-urgence="" aria-hidden="true"/> : null}
@@ -45,7 +45,7 @@ export function Vignettes({ elements = [], total = 0, libellePlus = (n) => '+' +
         );
       })}
       {reste > 0 ? (
-        <button type="button" role="listitem" className="n-vignettes-case n-vignettes-touche" aria-label={libellePlus(reste)} onClick={onPlus} data-n-plus={String(reste)}>
+        <button type="button" className="n-vignettes-case n-vignettes-touche" aria-label={libellePlus(reste)} onClick={onPlus} data-n-plus={String(reste)}>
           <span className="n-vignettes-photo n-vignettes-plus" aria-hidden="true">+{reste}</span>
           <span className="n-vignettes-plaque" aria-hidden="true"/>
         </button>

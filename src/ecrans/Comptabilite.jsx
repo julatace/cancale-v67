@@ -6046,7 +6046,7 @@ const idsCarteAchats = () => { try { const r = reglageDePage(lireReglageCarte(),
 // Trois états : en cours (la boîte, à sa taille) · pas su (« — » et la raison, jamais 0) · lu.
 const SEL_TOUT_V2 = { site: 'toutes', compte: null, periode: null };
 // ⟦← App.jsx #249⟧
-function AujourdhuiAvecChiffresV2({ liveStats, onNav, ...reste }) {
+function AujourdhuiAvecChiffresV2({ liveStats, onNav, baseKO = false, ...reste }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const live = liveStats || liveCoque;
   const S = useSourcesCarte(live);
@@ -6055,7 +6055,9 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, ...reste }) {
   // Le modèle (src/aujourdhui/modele.js, reçu en `Mo`) : chaque valeur est DEMANDÉE à `valeurChiffre`, rien n'est calculé ici.
   const calculer = (Mo) => {
   const M = Mo.chiffresAujourdhui({ valeur: (id, p) => sansCompteSur(valeurChiffre(id, { id, p }, S, SEL_TOUT_V2, REGLES_CARTE, maintenant), S),
-    etatVendu: venduEtat(live), sansCompte: !!S.sansCompte, maintenant, raisonCourte, questions: questionsArgent, chiffreBrut,
+    // (17 déc., accessibilite-17dec, audit clair S3-1) Base injoignable : ce qui est encore « en cours » ne le sera jamais — « pas su »
+    // (le héros dit « — »), plus un squelette blanc qui attend sans fin sous la carte de panne.
+    etatVendu: baseKO && venduEtat(live) === 'encours' ? 'pasSu' : venduEtat(live), sansCompte: !!S.sansCompte, maintenant, raisonCourte, questions: questionsArgent, chiffreBrut,
     mois: new Date(maintenant).toLocaleDateString('fr-FR', { month: 'short' }) });
   const somme = (x) => (Math.abs(Number(x)) < 1000 ? montant(x) : montant(x, { centimes: 'jamais' }));
   const chiffres = { etat: M.etat, raison: M.raison, montant: somme,
@@ -26573,7 +26575,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           };
           return (<>
             {/* (20 nov.) LE sélecteur de plateforme en tête d'Aujourd'hui : les chiffres suivent le site choisi. */}
-            <AujourdhuiAvecChiffresV2 liveStats={liveStats} onNav={onNav} titre={tr('nav.journee.court')} Photo={PhotoVinted} Icon={Icon}
+            <AujourdhuiAvecChiffresV2 liveStats={liveStats} onNav={onNav} baseKO={!!baseKO} titre={tr('nav.journee.court')} Photo={PhotoVinted} Icon={Icon}
               bas={!baseKO ? <><QuestionAvisApp/><CarteParrainageApp onNav={onNav} masquable/></> : null}
               suggestion={!baseKO ? <React.Suspense fallback={null}><SuggestionComptesMailsParesseuse onNav={onNav}/></React.Suspense> : null}
               // (22 nov., choix n° 33 et 35) « N offres sans réponse › » et « Même photo sur deux annonces › » : les règles ci-dessus ;

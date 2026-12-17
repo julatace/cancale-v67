@@ -50,8 +50,11 @@ export function Plaque({ num, double = false }) {
 // Une rangée de liste (64 px) : N° · vignette · titre / méta · à droite (échéance, prix). La rangée
 // ENTIÈRE est la cible ; aucun bouton dedans.
 export function RangeeJ({ num, photo, Photo, icone = null, titre, meta, droite, ambre = false, onClick, attrs = null }) {
-  return (
-    <button type="button" className="sb-rangee sj-rangee" onClick={onClick} {...(attrs || {})}>
+  // (17 déc., accessibilite-17dec A-18) `role: 'listitem'` passé par l'appelant ne va plus sur le bouton (il remplaçait son rôle :
+  // « élément de liste » au lieu de « bouton ») : il habille un parent sans boîte (`display: contents`).
+  const { role, ...reste } = attrs || {};
+  const bouton = (
+    <button type="button" className="sb-rangee sj-rangee" onClick={onClick} {...reste}>
       <Plaque num={num}/>
       <span className={'sb-vignette' + (photo && Photo ? '' : ' is-vide')} aria-hidden="true">
         {/* (16 nov.) Toujours par `Photo` (PhotoVinted : sans référent, secours, pictogramme) : sans elle, l'icône — jamais un <img> nu (audit-photos-vinted). */}
@@ -64,6 +67,7 @@ export function RangeeJ({ num, photo, Photo, icone = null, titre, meta, droite, 
       {droite != null && droite !== '' ? <span className={'sj-r-droite' + (ambre ? ' is-ambre' : '')}>{droite}</span> : <span/>}
     </button>
   );
+  return role === 'listitem' ? <div role="listitem" style={{ display: 'contents' }}>{bouton}</div> : role ? React.cloneElement(bouton, { role }) : bouton;
 }
 
 // Le lien du pied d'une tuile dépliée (« 2 autres › », « Ouvrir Colis › »).

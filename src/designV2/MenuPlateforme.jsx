@@ -39,7 +39,9 @@ export default function MenuPlateforme({ libelle, sous = '', logo = null, childr
         <div className={'v2-feuille-hote' + (ouvert ? ' is-ouverte' : '')} data-v2-feuille={id} hidden={!ouvert}>
           {ouvert && Retour ? <Retour fermer={() => setOuvert(false)}/> : null}
           <div className="v2-voile" onClick={() => setOuvert(false)} aria-hidden="true"/>
-          <div className="v2-feuille" role="dialog" aria-modal="true" aria-label={titre || tr('v2.menu.titre')}>
+          {/* (17 déc., accessibilite-17dec) Fermée, la feuille reste montée (cachée) : elle ne se dit plus « fenêtre modale » tant
+              qu'elle n'est pas ouverte (une modale cachée faisait croire qu'une fenêtre retenait le focus — accessibilite-clavier K2, Achats). */}
+          <div className="v2-feuille" role={ouvert ? 'dialog' : 'group'} aria-modal={ouvert ? 'true' : undefined} aria-label={titre || tr('v2.menu.titre')}>
             <div className="v2-feuille-tete">
               <span className="v2-feuille-poignee" aria-hidden="true"/>
               <h2 className="v2-feuille-titre">{titre || tr('v2.menu.titre')}</h2>
