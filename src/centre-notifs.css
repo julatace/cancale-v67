@@ -96,5 +96,8 @@
 /* La feuille d'un événement : marges de la feuille, et l'interrupteur allumé à l'encre comme sur la page (pas le bleu des
    anciennes boîtes de dialogue). */
 .vrm-np-feuille { padding: 0 16px 8px; }
-:root:root body .vrm-np-feuille .vrm-switch[aria-checked="true"]::before { background: var(--n-encre, #16181D) !important; }
-:root:root body .vrm-np-feuille .vrm-switch[aria-checked="true"]::after { background: var(--n-carte, #FFFFFF) !important; }
+/* Les valeurs MESURÉES sur la page (banc notif-sites-ecran S5) : clair = l'accent de gestion, sombre = l'encre claire. */
+:root:root body .vrm-np-feuille .vrm-switch[aria-checked="true"]::before { background: var(--gestion-accent, #16181D) !important; }
+:root:root body .vrm-np-feuille .vrm-switch[aria-checked="true"]::after { background: #FFFFFF !important; }
+:root:root[data-theme="dark"] body .vrm-np-feuille .vrm-switch[aria-checked="true"]::before { background: #F5F5F7 !important; }
+:root:root[data-theme="dark"] body .vrm-np-feuille .vrm-switch[aria-checked="true"]::after { background: #15171A !important; }
