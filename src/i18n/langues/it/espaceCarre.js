@@ -8,7 +8,7 @@ export default {
   },
   "esc.u.annonces": "online",
   "esc.u.favoris": {"one": "piaciuto da ieri", "other": "piaciuti da ieri"},
-  "esc.u.republier": "da ripubblicare",
+  "esc.u.republier": "proposte",
   "esc.r.ventes": "Vendite: non contate da 12 h. Apri Vendite per rileggere.",
   "esc.r.achats": "Acquisti: ritiri non letti da 12 h. Apri Acquisti.",
   "esc.r.messages": "Messaggi: la casella di questo account non è ancora letta.",

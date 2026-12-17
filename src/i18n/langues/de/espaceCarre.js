@@ -8,7 +8,7 @@ export default {
   },
   "esc.u.annonces": "online",
   "esc.u.favoris": {"one": "seit gestern gemerkt", "other": "seit gestern gemerkt"},
-  "esc.u.republier": "neu einzustellen",
+  "esc.u.republier": "vorgeschlagen",
   "esc.r.ventes": "Verkäufe: seit 12 h nicht gezählt. Öffne Verkäufe zum Neuladen.",
   "esc.r.achats": "Käufe: Abholungen seit 12 h nicht gelesen. Öffne Käufe.",
   "esc.r.messages": "Nachrichten: Das Postfach dieses Kontos ist noch nicht gelesen.",

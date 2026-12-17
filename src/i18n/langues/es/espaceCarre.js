@@ -8,7 +8,7 @@ export default {
   },
   "esc.u.annonces": "en línea",
   "esc.u.favoris": {"one": "gustado desde ayer", "other": "gustados desde ayer"},
-  "esc.u.republier": "por republicar",
+  "esc.u.republier": "propuestas",
   "esc.r.ventes": "Ventas: sin contar desde hace 12 h. Abre Ventas para releer.",
   "esc.r.achats": "Compras: recogidas sin leer desde hace 12 h. Abre Compras.",
   "esc.r.messages": "Mensajes: el buzón de esta cuenta aún no se ha leído.",
