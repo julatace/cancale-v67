@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'mdp-code-email': {
+    en: ['Password: a code by email', 'To change it, VRM first sends you a code.'],
+    es: ['Contraseña: un código por correo', 'Para cambiarla, VRM te envía primero un código.'],
+    it: ['Password: un codice per e-mail', 'Per cambiarla, VRM ti invia prima un codice.'],
+    de: ['Passwort: ein Code per E-Mail', 'Zum Ändern schickt dir VRM zuerst einen Code.'],
+  },
   'boutons-sans-contour': {
     en: ['No more outline on tapped buttons', 'The button presses in; the selected one is filled.'],
     es: ['Sin contorno en los botones tocados', 'El botón se hunde; el elegido está relleno.'],
