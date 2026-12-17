@@ -52,6 +52,8 @@
 :root:root body .vrm-esc-pourquoi { margin: 0 var(--n-marge, 16px) 24px !important; }
 :root:root body .vrm-esc-ventes { margin: 8px var(--n-marge, 16px) 24px !important; }
 :root:root body .vrm-esc-ventes .n-v4-lab { margin: 0 0 10px !important; }
+/* Une case vide (moins de 4 ventes) ne se dessine pas : jamais un cadre gris vide. Sa place reste (la grille garde ses 4 colonnes). */
+:root:root body .vrm-esc-ventes .n-v4-ph-vide { visibility: hidden !important; }
 @media (min-width: 700px) {
   /* (17 déc.) à l'ordinateur le titre est plus près du haut : 24 px d'air sous lui, comme au téléphone, avant les cases. */
   /* (17 déc. soir) À l'ordinateur : 3 colonnes × 2 rangées de grandes cases (~180 px de haut), 960 px au plus — six cases fines sur
@@ -59,6 +61,8 @@
   :root:root body .vrm-esc-grille { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 16px !important; margin-top: 24px !important; max-width: 960px !important; }
   :root:root body .vrm-esc-case { aspect-ratio: auto !important; height: 180px !important; padding: 18px !important; }
   :root:root body .vrm-esc-ventes, :root:root body .vrm-esc-pourquoi, :root:root body .vrm-esc-compte { max-width: 960px !important; }
+  /* Les vignettes des ventes restent des vignettes (~130 px) : à 960 px elles faisaient 234 px et écrasaient les cases. */
+  :root:root body .vrm-esc-ventes .n-v4-photos, :root:root body .vrm-esc-ventes .n-v4-photos-pied { max-width: 560px !important; }
   :root:root body .vrm-esc-compte { margin-top: 4px !important; margin-bottom: 0 !important; }
 }
 @media (prefers-reduced-motion: reduce) { :root:root body .vrm-esc-case { transition: none !important; } :root:root body .vrm-esc-case:active { transform: none !important; } }
