@@ -49,6 +49,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 // <moderation-regle>
+// ⚠️ 17 déc. (Julien : « Arrête la modération ça me soule c'est quoi ça ») : l'ALERTE « Vinted a modéré ce compte » est
+// RETIRÉE — ni événement rangé, ni ligne du robot, ni notification, ni arrêt des gestes ; un arrêt « moderation » déjà
+// posé est levé au démarrage de l'extension. Une annonce `is_hidden` reste l'état discret « masquée par Vinted » (comptée
+// chez lui, `annoncesPresentes`) ; captcha, pause 403/429, prudence et garde ne sont PAS de la modération : inchangés.
+// La règle ci-dessous reste (dormante) ; `audit-sans-moderation.cjs` exige `false`.
+const ALERTE_MODERATION = false;
 const MODERATION_LIGNE = 'moderation_vinted_';
 const MODERATION_MAX = 200;
 const MODERATION_JOURS = 90;
@@ -350,7 +356,7 @@ export function evenementsJournalModeration(rows) {
 }
 
 export {
-  MODERATION_LIGNE, MODERATION_MAX, MODERATION_JOURS, MODERATION_RESTREINT_MS, MODERATION_SORTES,
+  ALERTE_MODERATION, MODERATION_LIGNE, MODERATION_MAX, MODERATION_JOURS, MODERATION_RESTREINT_MS, MODERATION_SORTES,
   etatArticleModeration, etatsDressingModeration, evenementsDressingModeration, evenementCompteModeration,
   nettoyerModeration, fusionnerModeration, raisonMasquage, conseilMasquage, detailsMasqueesModeration,
 };
