@@ -25,6 +25,7 @@ import './pilote.css';
 import { useOrdinateur } from '../natif/Coque.jsx';
 import RobotAgent from './RobotAgent.jsx';   // (15 déc., `robotfavoris`) la phrase du robot de vinted.fr, dite ici aussi
 import { lazySur } from '../chargementSur.js';
+import { prefixeLike } from '../motifLike.js';   // le `_` de LIKE est un joker (audit-like-joker)
 import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
 // (17 déc., favoris-app-17dec — Julien : « voir absolument tout depuis l'application », « mieux sélectionner ») Le centre des favoris :
 // filtres, personnes et articles, détail, sélection comme Mail, et la feuille « Écrire » (rythme, plafonds, offre au plancher DITS).
@@ -46,7 +47,7 @@ async function lireFile(uid) {
 }
 // (17 déc.) Ce que l'extension publie des envois PARTIS (réponse, offre acceptée) — le résultat d'un contact, par identité.
 async function lireReponses(uid) {
-  try { const r = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=like.favoris_reponses_${encodeURIComponent(uid)}_%25&select=id,e:data->e`); return Array.isArray(r) ? r : null; } catch (_) { return null; }
+  try { const r = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=like.${prefixeLike(`favoris_reponses_${uid}_`)}&select=id,e:data->e`); return Array.isArray(r) ? r : null; } catch (_) { return null; }
 }
 // (17 déc.) Les AUTRES sites, en nombres : Leboncoin et eBay par la lecture des annonces de l'écran Annonces (sans Vinted : `[]`),
 // Vestiaire par ses « j'aime » comptés (`vc_aimes`, jamais qui). Rend { autres, lus } ; une lecture ratée ⇒ ce site `false`.
