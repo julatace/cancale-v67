@@ -100,6 +100,7 @@ const FEUILLES_P4 = [
   { id: 'actions', nom: 'Annonces ⋯ (un article)', tab: 'annonces', sel: '[data-ad-feuille-gestes]', ouvrir: async (pg) => {
     await pg.waitForTimeout(1500);
     // Les touches « ⋯ » sont cachées sous la rangée (révélées au glissé) : l'appui long / clic droit de la rangée ouvre la même feuille.
+    await pg.waitForSelector('[data-ad-rangee] .n-ar-corps', { timeout: 20000 }).catch(() => {});   // la liste finit de charger
     const r = pg.locator('[data-ad-rangee] .n-ar-corps').first(); if (!(await r.count())) return false;
     await r.click({ button: 'right' });
     await pg.waitForSelector('[data-ad-feuille-gestes]', { timeout: 6000 }).catch(() => {}); return !!(await pg.$('[data-ad-feuille-gestes]')); } },
