@@ -43,6 +43,7 @@ export default {
     "one": "{n} old listing will be deleted.",
     "other": "The {n} old listings will be deleted."
   },
+  "rs.confirmer.une": "The old listing will be deleted.",
   "rs.confirmer.pourquoi": "Vault first, then draft, then deletion, then going live. Nothing is deleted without a ready draft.",
   "rs.main.sous": "Photos ready, you publish yourself.",
   "ed.titre": "Photo",

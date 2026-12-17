@@ -43,6 +43,7 @@ export default {
     "one": "{n} vecchio annuncio sarà eliminato.",
     "other": "I {n} vecchi annunci saranno eliminati."
   },
+  "rs.confirmer.une": "Il vecchio annuncio sarà eliminato.",
   "rs.confirmer.pourquoi": "Prima la cassaforte, poi la bozza, poi l’eliminazione, poi la pubblicazione. Nulla viene eliminato senza una bozza pronta.",
   "rs.main.sous": "Foto pronte, pubblichi tu.",
   "ed.titre": "Foto",

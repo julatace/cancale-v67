@@ -43,6 +43,7 @@ export default {
     "one": "Se eliminará {n} anuncio antiguo.",
     "other": "Se eliminarán los {n} anuncios antiguos."
   },
+  "rs.confirmer.une": "Se eliminará el anuncio antiguo.",
   "rs.confirmer.pourquoi": "Primero la caja fuerte, luego el borrador, luego la eliminación y por último la publicación. Nada se elimina sin un borrador listo.",
   "rs.main.sous": "Fotos listas, publicas tú.",
   "ed.titre": "Foto",

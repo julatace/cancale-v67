@@ -43,6 +43,7 @@ export default {
     "one": "{n} alte Anzeige wird gelöscht.",
     "other": "Die {n} alten Anzeigen werden gelöscht."
   },
+  "rs.confirmer.une": "Die alte Anzeige wird gelöscht.",
   "rs.confirmer.pourquoi": "Erst Tresor, dann Entwurf, dann Löschen, dann online stellen. Nichts wird ohne fertigen Entwurf gelöscht.",
   "rs.main.sous": "Fotos bereit, du veröffentlichst selbst.",
   "ed.titre": "Foto",

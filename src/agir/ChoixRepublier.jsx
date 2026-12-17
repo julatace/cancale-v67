@@ -224,7 +224,7 @@ export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], articles = 
         <div className="vrm-rs-confirmer" data-rs-confirmer="">
           <TeteArticles articles={articles} n={n}/>
           <OrdreRepublier/>
-          <p className="vrm-rs-phrase" data-rs-phrase="">{tr('rs.confirmer.phrase', { n })}</p>
+          <p className="vrm-rs-phrase" data-rs-phrase="">{n > 1 ? tr('rs.confirmer.phrase', { n }) : tr('rs.confirmer.une')}</p>
           <div className="vrm-crp-pourquoi"><Pourquoi attrs={{ 'data-rs-confirmer-pourquoi': '' }}><p>{tr('choixRepub.pourquoi.enligne')}</p><p>{tr('rs.confirmer.pourquoi')}</p></Pourquoi></div>
         </div>) : null}
       {ecran === 'suivi' && envoi ? <Suivi articles={articles} envoi={envoi.r} mode={envoi.mode}/> : null}

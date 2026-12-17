@@ -43,6 +43,7 @@ export default {
     "one": "{n} ancienne annonce sera supprimée.",
     "other": "Les {n} anciennes annonces seront supprimées."
   },
+  "rs.confirmer.une": "L’ancienne annonce sera supprimée.",
   "rs.confirmer.pourquoi": "Coffre d’abord, puis brouillon, puis suppression, puis mise en ligne. Rien n’est supprimé sans un brouillon prêt.",
   "rs.main.sous": "Photos prêtes, tu publies toi-même.",
   "ed.titre": "Photo",

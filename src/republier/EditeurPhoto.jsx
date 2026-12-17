@@ -26,6 +26,13 @@ export const Z_EDITEUR_PHOTO = 20500;   // au-dessus de la feuille « Republier 
 const OUTILS = { ajuster: ['bright', 'contrast', 'sat'], recadrer: ['rot', 'zoom'] };
 const pasDe = (c) => (c.cle === 'rot' ? PAS_REDRESSER : c.pas);
 const curseur = (cle) => CURSEURS_PHOTO.find((c) => c.cle === cle);
+// Un filtre pose SES couleurs ; un cadrage déjà fait (redressé, zoomé) reste, comme dans Photos — sinon le léger
+// redressement du préréglage vient avec lui (le préréglage exact reste reconnu par `retoucheDe`).
+export function appliquerFiltre(b, r) {
+  const x = bornerPhoto(b || PHOTO_NEUTRE);
+  const cadre = Math.abs(x.rot - PHOTO_NEUTRE.rot) > 1e-6 && !RETOUCHES_PHOTO.some((t) => Math.abs(t.r.rot - x.rot) < 1e-6) || Math.abs(x.zoom - PHOTO_NEUTRE.zoom) > 1e-6;
+  return bornerPhoto(cadre ? { ...r, rot: x.rot, zoom: x.zoom } : { ...r });
+}
 // La valeur montrée, à la manière de Photos : −100 … +100 pour les couleurs, des degrés pour redresser, « ×1,20 » pour le zoom.
 export function valeurEditeur(cle, v) {
   const n = Number(v);
@@ -122,7 +129,9 @@ export function EditeurPhoto({ photo = '', reglage = null, numero = '', filigran
       <FermeAuRetourUi fermer={onAnnuler}/>
       <div className="vrm-ed-barre">
         <Bouton variante="texte" onClick={onAnnuler} attrs={{ 'data-ed-annuler': '' }}>{tr('ed.annuler')}</Bouton>
-        <span className="vrm-ed-titre">{tr('ed.titre')}</span>
+        {/* Le milieu de la barre, à place fixe : le titre, ou « Réinitialiser » dès qu'un réglage a bougé (comme Photos). */}
+        {change ? <Bouton variante="texte" onClick={() => setBrouillon(bornerPhoto(PHOTO_NEUTRE))} attrs={{ 'data-ed-zero': '' }}>{tr('ed.zero')}</Bouton>
+          : <span className="vrm-ed-titre">{tr('ed.titre')}</span>}
         <Bouton variante="plein" ajuste onClick={() => onValider(bornerPhoto(brouillon))} attrs={{ 'data-ed-ok': '' }}>{tr('ed.ok')}</Bouton>
       </div>
       <div className="vrm-ed-scene">
@@ -146,7 +155,7 @@ export function EditeurPhoto({ photo = '', reglage = null, numero = '', filigran
             {RETOUCHES_PHOTO.map((t) => {
               const choisi = filtreActuel === t.cle;
               return (
-                <button key={t.cle} type="button" role="radio" aria-checked={choisi} className="vrm-ed-filtre" data-rg-retouche={t.cle} onClick={() => setBrouillon(bornerPhoto({ ...brouillon, ...t.r }))}>
+                <button key={t.cle} type="button" role="radio" aria-checked={choisi} className="vrm-ed-filtre" data-rg-retouche={t.cle} onClick={() => setBrouillon(appliquerFiltre(brouillon, t.r))}>
                   <span className="vrm-ed-filtre-img" data-ed-filtre-rendu={rendus && rendus[t.cle] ? 'dessin' : rendus ? 'css' : 'attente'}>{rendus && rendus[t.cle] ? <img src={rendus[t.cle]} alt="" draggable={false}/> : photo && rendus ? <img src={photo} alt="" draggable={false} referrerPolicy="no-referrer" style={cssApercuPhoto(t.r)}/> : null}</span>
                   <span className="vrm-ed-filtre-nom">{tr(`rg2.ret.${t.cle}`)}</span>
                 </button>);
@@ -172,7 +181,6 @@ export function EditeurPhoto({ photo = '', reglage = null, numero = '', filigran
           <button key={m} type="button" role="tab" aria-selected={outil === m} className="vrm-ed-mode" data-ed-mode={m} onClick={() => setOutil(m)}>
             <IconeOutil nom={m} taille={22}/><span>{tr(`ed.${m}`)}</span>
           </button>))}
-        <Bouton variante="texte" onClick={() => setBrouillon(bornerPhoto(PHOTO_NEUTRE))} attrs={{ 'data-ed-zero': '' }}>{tr('ed.zero')}</Bouton>
       </div>
     </div>, document.body);
 }

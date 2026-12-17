@@ -261,8 +261,11 @@ const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySe
           const F = '[data-repub-main="9210"]';
           const carte = await attendre(pg, (f) => { const c = document.querySelector(`${f} [data-rsp]`); return c && c.querySelector('[data-rsp-photo] img') ? 1 : null; }, 40000, F);
           dit(!!carte, `S6 ${T} à la main : la photo en grand, un bouton « Modifier »`);
+          // la préparation finie (les photos marquées), puis la carte au milieu de l'écran
+          await attendre(pg, (f) => (document.querySelector(`${f} [data-rgm-revele="1"]`) ? 1 : null), 60000, F);
+          await pg.waitForTimeout(2500);
           await pg.evaluate((f) => { const c = document.querySelector(`${f} [data-rsp]`); if (c) c.scrollIntoView({ block: 'center' }); }, F);
-          await pg.waitForTimeout(1500); await pg.screenshot({ path: cap('6-main-photo') });
+          await pg.waitForTimeout(600); await pg.screenshot({ path: cap('6-main-photo') });
           await clic(pg, `${F} [data-rsp-modifier]`);
           const ed = await attendre(pg, () => (document.querySelector('[data-ed] [data-ed-photo]') ? 1 : null), 15000);
           dit(!!ed, `S7 ${T} « Modifier » ouvre l’éditeur plein écran`);
@@ -277,8 +280,9 @@ const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySe
           await pg.waitForTimeout(300);
           const tr8 = await coinsBlancs(pg, '[data-ed-photo]');
           const m = /matrix\(([^)]+)\)/.exec((tr8 && tr8.t) || ''); const [a, bb] = m ? m[1].split(',').map(Number) : [1, 0]; const echelle = Math.hypot(a, bb);
-          // la règle de `cssApercuPhoto` : à 8° dans un cadre 4:5, l'échelle couvrante est > 1,2
-          dit(echelle > 1.2, `S7 ${T} redresser de 8° : la photo couvre le cadre (aucun coin blanc)`, { echelle: Math.round(echelle * 100) / 100 });
+          // la règle de `cssApercuPhoto` : à 8° dans un cadre 4:5, l'échelle couvrante est (4·cos8° + 5·sin8°) / 4 ≈ 1,164
+          const th = 8 * Math.PI / 180, requise = Math.max((4 * Math.cos(th) + 5 * Math.sin(th)) / 4, (4 * Math.sin(th) + 5 * Math.cos(th)) / 5);
+          dit(echelle >= requise - 0.005, `S7 ${T} redresser de 8° : la photo couvre le cadre (aucun coin blanc)`, { echelle: Math.round(echelle * 1000) / 1000, requise: Math.round(requise * 1000) / 1000 });
           await pg.screenshot({ path: cap('8-editeur-recadrer') });
           await clic(pg, '[data-ed-mode="filtres"]'); await pg.waitForTimeout(250);
           await clic(pg, '[data-ed] [data-rg-retouche="lumineuse"]'); await pg.waitForTimeout(250);
@@ -289,7 +293,7 @@ const coinsBlancs = (pg, sel) => pg.evaluate((s) => { const i = document.querySe
           await pg.screenshot({ path: cap('9-editeur-filtres-filigrane') });
           await clic(pg, '[data-ed-ok]'); await pg.waitForTimeout(600);
           const apres = await pg.evaluate((f) => { const c = document.querySelector(`${f} [data-rsp]`); return { ed: !!document.querySelector('[data-ed]'), ret: c && (c.querySelector('[data-rsp-retouche]') || {}).getAttribute && c.querySelector('[data-rsp-retouche]').getAttribute('data-rsp-retouche') }; }, F);
-          dit(!apres.ed && apres.ret === 'fine', `S7 ${T} « OK » garde le réglage (redressé + lumineuse = réglage fin) et ferme`, apres);
+          dit(!apres.ed && apres.ret === 'fine', `S7 ${T} « OK » garde le réglage (filtre lumineuse, redressé gardé = réglage fin) et ferme`, apres);
           await pg.screenshot({ path: cap('10-main-apres') });
           dit(!(await deborde(pg)), `S8 ${T} rien ne déborde (à la main)`);
           dit(!errs.length, `S9 ${T} aucune erreur de page (à la main)`, errs.slice(0, 3));
