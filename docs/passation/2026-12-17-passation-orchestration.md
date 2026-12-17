@@ -78,7 +78,7 @@ fois par panne + « c'est reparti »). Zips 5.676.0 envoyés à Julien.
 | #2016 | nettoyage données perso | attend des variables d'environnement Vercel (geste de Julien) | — |
 | #2050 | SQL : fiches « copie ancienne » d'un second compte | **Julien a dit « vas-y pour la base, lance-la »**, mais la session n'a pas accès à la base VRM. Voir §4 | — |
 
-## 3. Ce qui attend Julien (à lui rappeler simplement)
+## 3. Ce qui attend Julien — détail pas à pas : `2026-12-17-gestes-de-julien.md`
 
 1. Installer l'extension **5.676.0**, puis ouvrir ses messages sur vinted.fr une fois dans chacun
    des 3 comptes (relance la lecture ; il recevra « c'est reparti »). Si l'alerte revient, la
