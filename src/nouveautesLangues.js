@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'textes-clairs': {
+    en: ['Clearer, shorter messages', 'Outages, sales not up to date, saving: said simply.'],
+    es: ['Mensajes más claros y cortos', 'Fallos, ventas no actualizadas, guardado: dicho sencillo.'],
+    it: ['Messaggi più chiari e brevi', 'Guasti, vendite non aggiornate, salvataggio: detto semplice.'],
+    de: ['Klarere, kürzere Meldungen', 'Störungen, veraltete Verkäufe, Speichern: einfach gesagt.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
