@@ -167,5 +167,5 @@ html[data-theme="dark"] .achv {
 :root:root body .n-v4-lot-barre { display: block; height: 4px; margin: 6px 0 4px; border-radius: 2px; background: var(--n-trait); overflow: hidden; }
 :root:root body .n-v4-lot-barre > span { display: block; height: 100%; border-radius: 2px; background: var(--n-encre); }
 :root:root body .n-v4-lot-ligne { display: block; min-width: 0; }
-:root:root body .n-v4-lot-suivi { display: block; min-width: 0; font: 500 13px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:root body .n-v4-lot-suivi { display: block; min-width: 0; font: 500 13px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); white-space: normal; }
 :root:root body .n-v3-ligne-sous > .n-v4-lot-ligne { flex: 1 1 auto; }

@@ -4,25 +4,31 @@ Branche `claude/lots-achetes-17dec`. Demande de Julien (17 déc.) : « Suivi des
 300 €. VRM additionne ce que ses articles ont rapporté (« 210 € récupérés sur 300 € ») et dit combien d'articles sont
 vendus, en stock ou pas encore en ligne. **Le prix du lot n'est jamais divisé par article.**
 
-## Ce que Julien voit
+## Ce que Julien voit (refait le 17 déc. sur la maquette des cases)
 
-- **Achats** (la liste par défaut, la « vitrine »), case Finalisés ou En cours : sous un achat en lot, une ligne
-  « 25,00 € sur 300,00 € » (ou « Remboursé ✓ »). **Toucher la ligne de l'achat ouvre « Suivi du lot »** (avant, elle
-  ouvrait la fiche de l'achat ; la fiche reste à un toucher, bouton « Détails » de la feuille).
-- L'ancienne liste (vue « Liste » / tableau) : la même phrase dans la sous-ligne ; « ⋯ » → « Suivi du lot ». La rangée
-  classique (`vrm-buy-row`) porte une pastille qui ouvre la feuille.
-- **La feuille « Suivi du lot »** (chargée à la demande, `src/natif/ecrans/LotAchete.jsx`) :
-  1. l'achat (photo, titre, date, compte) et son prix payé ;
-  2. une barre : « 25,00 € récupérés sur 300,00 € », dessous « Encore 275,00 € à récupérer » ou « Remboursé ✓ » ;
-     s'il y a lieu, « 1 vente sans montant · 1 vente pas encore versée » ;
-  3. Vendus · En stock · Pas en ligne (· Pas su) · Bénéfice du lot (« — » tant que tout n'est pas vendu ou qu'un
-     montant manque) ;
-  4. trois boutons : **Ajouter** (relier un de ses articles numérotés sans achat), **Détails** (la fiche de l'achat),
-     **Diviser** (la feuille existante « Diviser cet achat ») ;
-  5. les articles, chacun avec son état (« 25,00 € reçus », « Vendu, pas encore versé », « Vendu, montant pas lu »,
-     « En ligne », « Pas encore en ligne ») ; toucher un article ouvre sa fiche ;
-  6. « Pourquoi ? » : la règle en une phrase, la condition du bénéfice, d'où vient le prix (reçu ou commande).
-- **La fiche d'un article** relié à un lot : « Fait partie du lot « … » » et « Voir le lot » (ouvre Achats puis la feuille).
+> Première version (« 210 € sur 300 € », compteurs, « Ajouter », « Diviser ») remplacée le même jour : la session qui
+> coordonne a demandé de suivre la maquette montrée à Julien (son message « hold the UI » était arrivé après la 1re PR).
+> « Diviser » est RETIRÉ de la feuille du lot (un lot n'est jamais divisé) et le mot « paire » n'apparaît plus (« Lot de 4 · Nike »).
+
+- **Achats** (liste par défaut) : la rangée d'un lot = vignettes empilées (ses articles reliés), « Lot de 4 · Nike », le prix à
+  droite, une barre fine, « 160 € récupérés · 3 cases sur 4 » (ou « Remboursé ✓ · … »). « Reçu attendu » n'y est plus.
+  Toucher la rangée ouvre la feuille du lot. Tableau et ancienne rangée : la même ligne.
+- **La feuille du lot** (`src/natif/ecrans/LotAchete.jsx`, chargée à la demande) :
+  1. « 160 € » en grand (euros ronds : récupéré arrondi vers le bas), « sur 300 € », la barre, « Encore 140 € pour rembourser
+     le lot » (reste arrondi vers le haut) ; quand c'est atteint : « Remboursé ✓ », et « Bénéfice +60 € » seulement s'il est connu ;
+     « N ventes sans montant · N ventes pas encore versées » s'il y a lieu ;
+  2. « Les N cases » + « Modifier » (− N +, jamais moins que les articles reliés ; rangé dans `vrm_lots_declares[tx] = n`) ;
+  3. la grille de tuiles carrées, 2 colonnes : un article relié (photo, N°, « En ligne · 95,00 € » / « Vendu · 25,00 € reçus » /
+     « Pas en ligne ») ; une vente de plusieurs articles = UNE tuile large « Cases 1 et 2 · vendues ensemble · 160,00 € reçus »
+     avec ses N° (comptée une fois) ; une case vide en pointillé « + Case 4 · à relier » ; toucher un article ouvre sa fiche ;
+  4. « Détails de l'achat » (la fiche de l'achat, ce que la rangée ouvrait avant) ; « Pourquoi ? ».
+- **« Relier la case N »** (toucher une case vide) : champ « N°, modèle, taille » ; « Du même achat » d'abord (articles dont la
+  photo est EXACTEMENT un fichier de l'achat, badge « Sûr ») ; puis « Tes articles sans lot » (les plus récents d'abord, 60
+  affichés, « tape pour affiner ») avec une coche ; le bouton plein « Relier N° 48 ». Le lien porte la case (`buyFrom.lotCase`).
+  Les articles **sûrs** sont reliés tout seuls à l'ouverture de la feuille quand des cases sont libres (un geste annulable, dit :
+  « Même photo que l'achat : N°… relié(s) au lot »).
+- **La fiche d'un article** (téléphone : sous les cases Prix/Achat ; ordinateur : sous « Relié ») : « Lot de 4 · Nike — Case 3 › »
+  (ouvre le suivi) et « Prix d'achat — compté dans le lot ».
 
 ## Les règles (CLAUDE.md §2.3, §2.5, §3 « Prix d'achat », §5)
 
@@ -51,6 +57,15 @@ Toutes dans `src/lotsAchetes.js` (module pur) :
   pas finalisée ⇒ « pas encore versée » ; dates de versement illisibles (`declarables === null`) ⇒ « sans montant »,
   jamais « 0 € reçu ». Les autres sites : le montant de `ventesAutresBenefice` (`montantRecuEbay`, `montantRecuVc`…),
   ou la ligne de `ventesDeclarables` au même id quand elle existe.
+- **Les cases** (`casesDesArticles`, `caseLibre`) : la case écrite sur le lien est gardée, les autres articles prennent les
+  premières libres ; jamais deux articles dans une case ; jamais moins de cases que d'articles. Nombre de cases : `nombreLot`
+  (posé par « Modifier », sa transaction, le titre « Lot de 4 »), sinon les articles reliés.
+- **Ventes groupées** : une vente Vinted de plusieurs articles (`order.items` de SA transaction, lue par `fetchTransactionsLots`),
+  ou une commande eBay de plusieurs N° : chaque article par SON identité (identifiant d'annonce ⇒ fiche ; N° ⇒ fiche unique). Ses
+  articles d'un même lot = UNE vente (`clesFiches`). Si la vente porte aussi un article d'ailleurs, son argent n'est pas à ce lot
+  seul ⇒ « sans montant » (jamais réparti).
+- **Recherche** (`filtrerLibres`) : chaque mot dans le N°, le titre ou la taille ; les plus récents d'abord. **Du même achat**
+  (`candidatsMemeAchat`) : photo exacte (fichier) ; un fichier porté par deux articles n'en désigne aucun.
 - **Le suivi** (`suiviLot`) : récupéré = somme des montants connus ; un article vendu sans vente retrouvée compte
   « sans montant » ; `remboursé` = récupéré ≥ prix (le connu suffit) ; `bénéfice` seulement si TOUT est vendu, aucun
   montant manquant ni vente en attente. Trois états : `encours` · `passu` (ventes ou articles pas lus : rien n'est
@@ -66,15 +81,18 @@ SON toucher « Ajouter » (ou de « Diviser », ou de « Relier »). C'est pour 
 
 ## Preuves
 
-- `node scripts/audit-lots-achetes.cjs` : 37 verts. `--prouve` : 14/14 mutations rougissent (rattachement par titre,
+- `node scripts/audit-lots-achetes.cjs` : 51 verts. `--prouve` : 20/20 mutations rougissent (rattachement par titre,
   lot par titre, prix divisé par article, montant manquant compté 0, vendu sans vente oublié, « rien lu » = 0 €,
   remboursé trop tôt, bénéfice incomplet ou pas tout vendu, versements illisibles comptés reçus, ajout sans toucher,
-  ajout qui pose un prix, ajout qui déplace, N° ambigu deviné). Contient **50 articles identiques** : seul celui relié
+  ajout qui pose un prix, ajout qui déplace, N° ambigu deviné, vente groupée comptée deux fois, case posée écrasée,
+  photo ambiguë ou qui ressemble, recherche pas récente, nombre de cases ignoré). Contient **50 articles identiques** : seul celui relié
   entre dans le lot, une vente au même titre ne se range sur aucun article. Sur l'arbre d'`origin/main` : rouge.
 - Banc `scripts/bancs/lots-achetes.cjs` (`BANC_DESIGN_V2=defaut` posé par le banc) : 390 clair, 390 sombre, 1512 —
-  **46 ✅**. Base inventée : un lot 300 € avec 3 articles reliés (un vendu, un en ligne, un pas en ligne) + 50 fiches au
-  même titre reliées à rien ; l'achat simple n'a aucun suivi. « Ajouter » relie un article sans prix et déclare le lot.
-- `ECRANS=achats,journee node scripts/bancs/budget-vitesse.cjs` : 28 ✅ (plafonds inchangés) ; `audit-has-non-sujet`
+  **63 ✅**. Base inventée : « Lot de 4 Nike » 300 € (cases 1+2 vendues ensemble 160 €, case 3 en ligne, case 4 pas en ligne,
+  un article libre à la photo de l'achat), « Lot de 2 Adidas » 50 € (35 + 40 € reçus ⇒ Remboursé ✓, Bénéfice +25 €), 50 fiches
+  au même titre, un achat simple. Joue : la rangée, la feuille, « Modifier » ⇒ 5 cases, « Relier la case 5 » (recherche
+  « 9207 » ⇒ un seul résultat parmi 50 identiques ; « Sûr » ; lien sans prix, case 5 écrite), la fiche (« Case 3 »).
+- `budget-vitesse` (achats, journée) : vert, plafonds inchangés ; `audit-has-non-sujet`
   vert (aucun `:has` ajouté) ; `audit-traduction`, `audit-quoi-de-neuf`, `audit-article-pas-paire`, `audit-icones`,
   `audit-boutons`, `audit-achats-lot`, `audit-achats-sourcing`, `audit-prix-achat-recu`, `audit-identite`,
   `audit-style-vintex` verts. `npm run build` (NODE_OPTIONS=--max-old-space-size=4096) vert.

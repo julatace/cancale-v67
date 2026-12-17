@@ -7,10 +7,10 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'lots-achetes': {
-    en: ['Track the lots you bought', '€210 recovered of €300: sold, in stock, not listed.'],
-    es: ['Seguimiento de tus lotes comprados', '210 € recuperados de 300 €: vendidos, en stock, sin publicar.'],
-    it: ['Monitoraggio dei lotti acquistati', '210 € recuperati su 300 €: venduti, in stock, non online.'],
-    de: ['Deine gekauften Lots verfolgen', '210 € von 300 € zurück: verkauft, auf Lager, nicht online.'],
+    en: ['Track the lots you bought', '€160 recovered of €300, item by item, slot by slot.'],
+    es: ['Seguimiento de tus lotes comprados', '160 € recuperados de 300 €, artículo por artículo, casilla por casilla.'],
+    it: ['Monitoraggio dei lotti acquistati', '160 € recuperati su 300 €, articolo per articolo, casella per casella.'],
+    de: ['Deine gekauften Lots verfolgen', '160 € von 300 € zurück, Artikel für Artikel, Feld für Feld.'],
   },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],

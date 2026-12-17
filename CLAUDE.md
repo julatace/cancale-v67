@@ -475,7 +475,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **17 déc. · Suivi des lots achetés : « 210 € récupérés sur 300 € », vendus · en stock · pas en ligne ; prix du lot JAMAIS divisé, articles par `buyFromId` seulement, reçu = `ventesDeclarables`, « N ventes sans montant », bénéfice quand tout est vendu** · `2026-12-17-lots-achetes.md` · geste : toucher la ligne du lot dans Achats, « Ajouter » ses articles.
+- **17 déc. · Suivi des lots achetés (maquette des cases) : « 160 € récupérés · 3 cases sur 4 », un lot de N = N cases (article relié par `buyFromId`, vente groupée = une tuile comptée une fois, case vide « à relier ») ; prix du lot JAMAIS divisé, reçu = `ventesDeclarables`, « N ventes sans montant », bénéfice quand tout est vendu** · `2026-12-17-lots-achetes.md` · geste : Achats → toucher le lot.
 - **16 déc. · Connexion : mot de passe 10 signes, déconnexion fermée chez Supabase, lien muet** · `2026-12-16-securite-connexion.md` · geste : réglages Supabase §4.
 - **16 déc. · Messages Vinted : `/api/v2/inbox` en 404 depuis le 14 déc. ⇒ la boîte APPRISE de SA page (rien deviné, l'ancienne plus redemandée 24 h, forme inconnue ⇒ `null`), ext. 5.676 `boiteapprise` ; l'alerte « Lectures de Vinted » part UNE fois par incident (plus par jour) puis « c'est reparti »** · `docs/passation/2026-12-16-boite-404.md` · geste : installer 5.676.0, puis ouvrir ses messages sur vinted.fr une fois sur chaque compte.
 

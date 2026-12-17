@@ -28239,7 +28239,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             lot={{ tx: String(lotSuiviTx), titre: a.title || '', photo: r.photoAchat || orderPhoto(a) || '', date: a.date ? dateFr(a.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '', compte: a._acc ? accNameOf(a._acc) : '' }}
             onRelier={(f, caseK) => ajouterAuLot(lotSuiviTx, [{ f, caseK }])} onCases={(n) => poserCasesLot(lotSuiviTx, n)}
             onDetails={() => { const t = String(lotSuiviTx); setLotSuiviTx(null); if (ouvrirAchatRef.current) ouvrirAchatRef.current(t); }}
-            onFiche={(n) => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(n) })); } catch (_) {} }}/>; })() : null}
+            onFiche={(n) => { setLotSuiviTx(null); setTimeout(() => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(n) })); } catch (_) {} }, 60); }}/>; })() : null}
         {/* (22 nov., lot achats-lot) La feuille « Diviser cet achat » (src/natif/ecrans/DiviserAchat.jsx). */}
         {diviserTx && achatDiviser ? (()=>{ const a = achatDiviser, tx = String(a.transaction_id); const dv = divisionActive(divisionsAchats, tx);
           return <DiviserAchat key={tx + (dv ? ':d' + dv.at : ':n')} ouverte onFermer={() => setDiviserTx(null)} Icon={Icon}
