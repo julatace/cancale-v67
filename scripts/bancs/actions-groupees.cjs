@@ -132,7 +132,9 @@ const mesurer = (pg, tel) => pg.evaluate((tel) => {
   const petits = tel ? gestes.filter((e) => Math.min(R(e).width, R(e).height) < 44).map((e) => e.getAttribute('data-ag-geste') + ':' + Math.round(R(e).width) + 'x' + Math.round(R(e).height)) : [];
   const dehors = gestes.filter((e) => R(e).right > innerWidth + 1 || R(e).left < -1 || R(e).bottom > innerHeight + 1).map((e) => e.getAttribute('data-ag-geste'));
   return { deb: document.documentElement.scrollWidth - document.documentElement.clientWidth, petits, dehors, gestes: gestes.map((e) => e.getAttribute('data-ag-geste')),
-    supprimer: !!(barre && /supprim/i.test(barre.innerText)), n: barre ? barre.getAttribute('data-ag-barre') : null, theme: document.documentElement.getAttribute('data-theme') };
+    supprimer: !!(barre && /supprim/i.test(barre.innerText)), n: barre ? barre.getAttribute('data-ag-barre') : null, theme: document.documentElement.getAttribute('data-theme'),
+    // (17 déc.) le nombre LU À L'ÉCRAN, entier : « 200 » s'affichait « 2 » (coupé par les points de suspension) alors que l'attribut disait 200.
+    vu: (() => { const e = barre && barre.querySelector('[data-ag-n]'); if (!e) return null; const r = R(e); return { texte: e.innerText.trim(), coupe: e.scrollWidth > e.clientWidth + 1, large: Math.round(r.width) }; })() };
 }, tel);
 
 (async () => {
@@ -224,7 +226,7 @@ const mesurer = (pg, tel) => pg.evaluate((tel) => {
           await attendreQue(pg, () => { const b = document.querySelector('[data-ag-barre]'); return b && b.getAttribute('data-ag-barre') === '200' ? true : null; }, null, 15000);
           await photo(pg, `ag-200-${nom}`);
           const m = await mesurer(pg, mobile);
-          dit(m.n === '200', `G6 ${nom} « Tout sélectionner » : la barre dit 200`, m.n);
+          dit(m.n === '200' && m.vu && m.vu.texte === '200' && !m.vu.coupe, `G6 ${nom} « Tout sélectionner » : la barre MONTRE 200, en entier`, JSON.stringify({ n: m.n, vu: m.vu }));
           const t0 = Date.now();
           await lancerGeste(pg, true, 'baisser');
           await attendreQue(pg, () => document.querySelector('[data-ag-feuille="baisser"]') ? true : null, null, 20000);

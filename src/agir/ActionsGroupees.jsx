@@ -39,7 +39,7 @@ export function BarreGroupee({ n = 0, gestes = [], onGeste, attrs = null }) {
     <div className="vrm-ag-barre" role="toolbar" aria-label={tr('ag.barre', { n })} data-ag-barre={String(n)} {...(attrs || {})}>
       {dit ? <p className="vrm-ag-dit" role="status" data-ag-dit="">{dit}</p> : null}
       <div className="vrm-ag-barre-rang">
-        <span className="vrm-ag-n" data-ag-n={String(n)}>{n ? tr('ag.n', { n }) : tr('ag.aucun')}</span>
+        <span className="vrm-ag-n" data-ag-n={String(n)} role="status" aria-label={n ? tr('ag.n', { n }) : tr('ag.aucun')} title={n ? tr('ag.n', { n }) : tr('ag.aucun')}>{n}</span>
         <div className="vrm-ag-gestes">
           {gestes.map((g) => (
             <Bouton key={g.cle} variante="texte" className="vrm-ag-geste" indisponible={!n} raison=""
