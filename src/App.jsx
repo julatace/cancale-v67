@@ -8,7 +8,7 @@ import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.37
 import { signalDelai } from './compatSafari.js';
 import { PR_CHAMPS as PR_CHAMPS_FICHE, prPoserDescriptionType, prAvecDescriptionType } from './publier/pretRobot.js';
 // ⟦→ ecrans/GestesDifferes.js #1⟧   // (15 déc.) les champs que le panneau prépare aussi
-import { EVT_OUVRIR_STATS_ACHATS, PERIODES_JOURNEE } from './achats/statsAchats.js';   // (13 déc., lot stats-achats) le signal qui ouvre la feuille
+import { EVT_OUVRIR_STATS_ACHATS, PERIODES_JOURNEE } from './achats/statsAchatsLigne.js';   // (17 déc., budget-ventes) les noms seuls, pas les calculs   // (13 déc., lot stats-achats) le signal qui ouvre la feuille
 import { poserOutilsAchats } from './achats/outilsJournee.js';   // (15 déc. soir) les outils de la section « Achats » de Ma journée
 // ⟦→ ecrans/ReglagesPanneaux.jsx #1⟧
 import './styles-choix-plateformes.css'; // (8 nov.) style de ./ChoixPlateformes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -43,7 +43,8 @@ import { GrilleMenu, CarteCompte } from './natif/GrilleMenu.jsx';   // (21 nov.,
 import { AvecCssConversationV4 } from './messages/v4Messages.js';   // (10 déc., budget de vitesse) la feuille d'une conversation, à son ouverture
 import { chargerCssArgentV4, chargerCssMenuV4, cssMenuV4Pret } from './natif/cssArgentV4.js';   // (9 déc.) la feuille v4 du « ⋯ » d'Achats, à la demande (budget de vitesse)
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from './BoutonExtension.jsx';
-import { evenementsRetraitsPartout as evenementsRetraitsPartoutJ } from './journalVrmPlus.js';   // (13 déc., automatismes-clairs) les pauses Leboncoin du journal tracé
+// (13 déc., automatismes-clairs) `evenementsRetraitsPartout` (src/journalVrmPlus.js) : chargé à la demande par `lireJournalAutomatismes`
+// (17 déc., budget-ventes : seul l'écran Automatismes le lit)   // (12 déc., une-verite) l'écran Automatismes
 // ⟦→ ecrans/Comptabilite.jsx #3⟧
 import {lienAnnonceLeboncoin,etatAnnonceLeboncoin} from './etatAnnonceLeboncoin.js';
 // ⟦→ ecrans/Comptabilite.jsx #4⟧
@@ -339,7 +340,7 @@ import './design/studio-reste.css';   // (14 nov., Studio bleu clair) Argent, Me
 import {preparerLiaisonOAuth,lireLiaisonOAuth,resultatLiaisonPermis} from './auth/liaisonOAuth.js';
 import {poserIntention as poserIntentionOAuth,lireIntention as lireIntentionOAuth,CLE_INTENTION as CLE_INTENTION_OAUTH} from './auth/compteNeuf.js';
 import {messageErreurOAuth} from './auth/erreursOAuth.js';   // (11 nov., lot connexions-oauth)
-import { fermerCetteSession } from './securiteCompte.js';   // (16 déc., securite-connexion)
+import { fermerCetteSession } from './securiteSession.js';   // (16 déc., securite-connexion) · (17 déc., budget-ventes) son seul module, pas tout securiteCompte.js
 import {nouvelIdEssai,poserEssai,prendreEssais,oterEssai,candidatsVerificateur,ESSAIS_MAX} from './auth/essaisPkce.js';   // (11 nov., lot DJ6)
 import {poserReconnexion,lireReconnexion,reconnexionPermise,RETOUR_RECONNEXION,CLE_RECONNEXION} from './auth/reconnexion.js';   // (11 nov., lot suppression-oauth)
 import PorteSansCompte from './auth/PorteSansCompte.jsx';
@@ -376,7 +377,7 @@ import './design/sms-colis.css'; // (8 nov.) style de ./SmsColis.jsx, gardé à 
 import './design/studio-ventes.css';
 import { TeteStudio, BoutonPlein, Rond, TuilesFiltres } from './design/StudioVentes.jsx';
 // ⟦→ ecrans/Comptabilite.jsx #15⟧
-import { transporteurRelu, ligneRelueDe, ID_BORD_TRANSPORTEURS } from '../api/_lib/transporteur-anciens.js';
+import { transporteurRelu, ligneRelueDe, ID_BORD_TRANSPORTEURS } from '../api/_lib/transporteur-relu.js';   // (17 déc., budget-ventes) pas les passes de rattrapage
 // ⟦→ ecrans/Comptabilite.jsx #16⟧
 import { revenirSurOnglet, prendreRetourOnglet, positionAOuvrir, cleDefilement } from './defilementNavigation.js';
 // ⟦→ ecrans/Comptabilite.jsx #17⟧
@@ -444,12 +445,12 @@ import {cibleEbay, bilanCommandeEbay} from "./ebayParcours.js";
 // ⟦→ ecrans/Comptabilite.jsx #28⟧
 import {argentAVenir,aVenirPour,texteDatePrevue} from './argentAVenir.js';
 import { parcoursVenteVc } from './parcoursVestiaire.js';   // (15 nov.) l'étape d'une vente Vestiaire à venir (une règle)
-import { ArgentAVenirEcran, resumeEtapes, couvertureAVenir, ouvrirArgentAVenir } from './ArgentAVenirEcran.jsx';   // (15 nov.) l'écran « Argent à venir »
+import { resumeEtapes, couvertureAVenir, ouvrirArgentAVenir } from './argentAVenirResume.js';   // (15 nov.) l'écran « Argent à venir » : son résumé ici ; l'écran (`ArgentAVenirEcran`) à son ouverture (17 déc., budget-ventes)
 import { motEtatVente, lignesAVenir, comptesQuiAnnulent, fenetreAnnulations, bandeauPrixAchat, categorieVente } from './ventesEcran.js';
 import './ventes-e2.css';
 // ⟦→ ecrans/Stats.jsx #2⟧
 import {journalSemaine,repliePourSemaine} from './journalSemaine.js';
-import {semainePassee} from '../api/_lib/bilan-semaine.js';
+import {semainePassee} from '../api/_lib/semaine-paris.js';   // (17 déc., budget-ventes) la semaine seule, pas tout le bilan
 // ⟦→ ecrans/Comptabilite.jsx #29⟧
 // ⟦→ ecrans/Reglages.jsx #9⟧
 import { poserLienVc, defaireLienVc, numerosABarrer, marquerBarre, lienDe, produitDeVinted, vcReliable, suggestionsLienVc } from "./lienVestiaire.js";
@@ -672,6 +673,9 @@ function aLaDemandeDiscret(charger) {
 // (9 déc., fluide) Tirer vers le bas pour actualiser (lectures existantes seulement) : chargé à part, au doigt seulement (hors du
 // démarrage : budget de vitesse). Au clavier et à la souris, il ne sert pas (la feuille de styles le cache aussi ≥ 760 px).
 const TirerActualiser = aLaDemandeDiscret(() => import('./TirerActualiser.jsx'));
+// (17 déc., budget-ventes) L'écran « Argent à venir » (src/ArgentAVenirEcran.jsx) : une feuille montée sur `vrm:argent-a-venir`,
+// chargée à son ouverture (pastille « Ouverture… ») — hors du JS de chaque ouverture de Ventes et de Ma journée.
+const ArgentAVenirEcran = aLaDemandeFeuille(() => import('./ArgentAVenirEcran.jsx').then((m) => ({ default: m.ArgentAVenirEcran })));
 // (10 déc., budget de vitesse : Ventes 1992 Ko pour 1991, CI) « Tirer pour actualiser » arrive au PREMIER toucher de l'écran, plus
 // pendant l'ouverture : son morceau ne pèse plus sur la première image. Le geste se fait toujours en haut d'une liste déjà touchée.
 function TirerApresPremierToucher() {
@@ -31136,7 +31140,8 @@ const lireTraceAutomatismes = async () => {   // (17 déc., fusion #2066 + #2157
     const j = await r.json().catch(() => null);
     if (!j || !Array.isArray(j.evenements)) return null;
     const rp = await lireTout('id=eq.vrm_retraits_partout&select=items:data->items', { strict: true }).catch(() => null);
-    const retraits = Array.isArray(rp) ? evenementsRetraitsPartoutJ((rp[0] && rp[0].items) || {}) : null;
+    const J = await import('./journalVrmPlus.js').catch(() => null);   // un morceau qui n'arrive pas ⇒ « retraits » pas lus, le reste montré
+    const retraits = J && Array.isArray(rp) ? J.evenementsRetraitsPartout((rp[0] && rp[0].items) || {}) : null;
     const evenements = [...j.evenements, ...(retraits || [])].sort((a, b) => (b.at || 0) - (a.at || 0));
     return { evenements, pasLu: [...(Array.isArray(j.pasLu) ? j.pasLu : []), ...(retraits ? [] : ['retraits'])], etatsAuto: j.etatsAuto && typeof j.etatsAuto === 'object' ? j.etatsAuto : null };
   } catch (_) { return null; } finally { clearTimeout(delai); }

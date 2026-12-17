@@ -21,7 +21,7 @@ import { profilsVcDe } from '../vestiaire/compteVc.js';
 // ⟦→ ecrans/Comptabilite.jsx #31⟧
 import { articlesParAchat, delaisMiseEnLigne, dateReception, estLot as estLotAchat, nombreLot, totalARepartir, ecrituresRepartition, annulationRepartition, ecritureLienAchat, prixAchatCentimes, achatSansCout } from "../achatsSourcing.js";
 // ⟦← App.jsx #5⟧
-import { evenementsDesLignes } from '../moderationVinted.js';
+// (17 déc., budget-ventes) `evenementsDesLignes` (src/moderationVinted.js) : chargé à la demande par `lireExtraFiche`.
 
 // ⟦← App.jsx #6⟧
 // ⟦→ ecrans/Impression.js #3⟧
@@ -123,7 +123,8 @@ async function lireExtraFiche(rn) {
   const vcProfils = Array.isArray(vcProf) && vcProf[0] ? profilsVcDe(vcProf[0].v) : {};
   const colisVente = await lireColisDesVentes(rn);
   const modRows = await modP;
-  const moderation = modRows == null ? null : evenementsDesLignes(modRows);
+  const modM = modRows == null ? null : await import('../moderationVinted.js').catch(() => null);   // un morceau qui n'arrive pas ⇒ « pas lu »
+  const moderation = modRows == null || !modM ? null : modM.evenementsDesLignes(modRows);
   const [jouRows, repRows] = await Promise.all([jouP, repP]);
   const gestes = jouRows == null ? null : jouRows.filter((r) => /^journal_vrm_\d{1,20}_[A-Za-z0-9-]{1,64}$/.test(String((r && r.id) || ''))).flatMap((r) => (Array.isArray(r.e) ? r.e : []));
   const repubs = repRows == null ? null : entreesRepubJournal(((repRows || [])[0]) || {});
