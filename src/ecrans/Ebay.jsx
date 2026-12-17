@@ -5871,7 +5871,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
       <ChiffreConseil cle="ebay.aRelier" valeur={setRelierAnn.size}/>
       {chipsAnn.length > 1 && partie ? (
         // (10 déc.) L'onglet eBay : les pilules v4 (rondes), mêmes `data-ebay-filtre`.
-        <Natif.RangeePilules defile libelle="Filtrer les annonces eBay" attrs={{ 'data-ebe-filtres': filtreAnn }}>
+        <Natif.RangeePilules defile libelle={tr('ta17.d.filtrerEbay')} attrs={{ 'data-ebe-filtres': filtreAnn }}>
           {chipsAnn.map(([k, label, n]) => <Natif.Pilule key={k} actif={filtreAnn === k} n={n} onClick={() => setFiltreAnn(k)} attrs={{ 'data-ebay-filtre': k }}>{label}</Natif.Pilule>)}
         </Natif.RangeePilules>
       ) : chipsAnn.length > 1 && (

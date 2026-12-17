@@ -1530,13 +1530,13 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
                 <input type="checkbox" checked={tout} onChange={e=>{ const v=e.target.checked; setDelScopes({annonces:v,ventes:v,bordereaux:v,releves:v,achats:v,messages:v,compte:v}); }} style={{width:17,height:17,accentColor:C.accent}}/>
                 <span style={{fontSize:13,fontWeight:700,color:C.text}}>Tout supprimer</span>
               </label>
-              <Case k="annonces" titre={tr('fpx.src.cat_annonces')} sous="Le dressing capté, les photos et descriptions, le coffre."/>
-              <Case k="ventes" titre={tr('fpx.src.ventes')} sous="Les ventes, transactions et porte-monnaie. La compta (CA, URSSAF) se recalcule dessus : la retirer la met à jour."/>
-              <Case k="bordereaux" titre={tr('tsc.bordereaux')} sous="Les étiquettes d'envoi (PDF) captées sur ce compte. Les ventes et la compta ne bougent pas."/>
-              <Case k="releves" titre={tr('td.t.releves')} sous="Les relevés du porte-monnaie captés sur ce compte. Les ventes et la compta ne bougent pas."/>
-              <Case k="achats" titre={tr('fpx.src.achats')} sous="Les commandes achetées sur ce compte."/>
-              <Case k="messages" titre={tr('jp.carte.messages')} sous="Les conversations captées de ce compte."/>
-              <Case k="compte" titre={tr('td.t.leCompteEtSes')} sous="Retire le compte de la liste. Tu le récupères en reconnectant l'extension dessus sur Vinted."/>
+              <Case k="annonces" titre={tr('fpx.src.cat_annonces')} sous={tr('ta17.d.sup.annonces')}/>
+              <Case k="ventes" titre={tr('fpx.src.ventes')} sous={tr('ta17.d.sup.ventes')}/>
+              <Case k="bordereaux" titre={tr('tsc.bordereaux')} sous={tr('ta17.d.sup.bordereaux')}/>
+              <Case k="releves" titre={tr('td.t.releves')} sous={tr('ta17.d.sup.releves')}/>
+              <Case k="achats" titre={tr('fpx.src.achats')} sous={tr('ta17.d.sup.achats')}/>
+              <Case k="messages" titre={tr('jp.carte.messages')} sous={tr('ta17.d.sup.messages')}/>
+              <Case k="compte" titre={tr('td.t.leCompteEtSes')} sous={tr('ta17.d.sup.compte')}/>
               <div style={{fontSize:12,color:C.muted,lineHeight:1.5,background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'10px 12px',marginTop:4}}>
                 ↩︎ <b style={{color:C.text}}>Revient à ta prochaine visite Vinted.</b> Pour <b>jamais</b> : le blocage ci-dessous.
               </div>
@@ -4315,8 +4315,8 @@ function MonAbonnement() {
   const rappel = rp && typeof rp.actif === 'boolean'
     ? <div className="vrm-ios-groupe-pied" data-rappel-prelevement={rp.actif ? (rp.email ? 'notif-email' : 'notif') : 'eteint'} style={{ margin: '8px 16px 0' }}>{tr(rp.actif ? (rp.email ? 'abonnement.rappel.notifEmail' : 'abonnement.rappel.notif') : 'abonnement.rappel.eteint', { n: rp.joursAvant || 3 })}</div>
     : null;
-  if (e === undefined) return <div data-abonnement="chargement" data-abonnement-etat="chargement"><Tete etat="Ton abonnement" phrase="Je regarde…"/></div>;
-  if (e === null) return <div data-abonnement="pas-su" data-abonnement-etat="pas-su"><Tete etat="Ton abonnement" phrase="Abonnement pas lu. Rouvre cet écran dans un instant — rien n'a changé."/></div>;
+  if (e === undefined) return <div data-abonnement="chargement" data-abonnement-etat="chargement"><Tete etat={tr('ta17.d.abo.ton')} phrase="Je regarde…"/></div>;
+  if (e === null) return <div data-abonnement="pas-su" data-abonnement-etat="pas-su"><Tete etat={tr('ta17.d.abo.ton')} phrase={tr('ta17.d.abo.pasSu')}/></div>;
   // ⚠️ LE PRIX CHEZ STRIPE ≠ CELUI DES CGV (11 octobre) : dit au SEUL
   //    propriétaire, avec le texte du SERVEUR (`prixStripe.texte` : montant,
   //    devise, rythme), jamais reformaté ici.
@@ -4338,7 +4338,7 @@ function MonAbonnement() {
     ].filter(Boolean);
     return (<>
       <div data-abonnement="proprietaire" data-abonnement-etat="proprietaire">
-        <Tete etat="Ton abonnement" titre={tr('td.t.compteProprietaire')} phrase="Compte propriétaire de VRM : gratuit, aucun abonnement."/>
+        <Tete etat={tr('ta17.d.abo.ton')} titre={tr('td.t.compteProprietaire')} phrase={tr('ta17.d.abo.proprio')}/>
       </div>
       {etapes.length ? (
         <div className="vrm-pf-proprio" data-proprio-paiement={etapes.length}>
@@ -4381,7 +4381,7 @@ function MonAbonnement() {
     </>);
   }
   // Stripe pas branché (`STRIPE_SECRET_KEY` absente) : dit calmement, aucun bouton.
-  if (!e.configure && !et.lectureSeule) return <div data-abonnement="non-branche" data-abonnement-etat="non-branche"><Tete etat="Ton abonnement" titre={tr('td.t.paiementPasEncoreOuvert')} phrase="Le paiement n'est pas encore ouvert : VRM reste gratuit pour l'instant. Rien ne t'est demandé."/>{rappel}</div>;
+  if (!e.configure && !et.lectureSeule) return <div data-abonnement="non-branche" data-abonnement-etat="non-branche"><Tete etat={tr('ta17.d.abo.ton')} titre={tr('td.t.paiementPasEncoreOuvert')} phrase={tr('ta17.d.abo.fermeRien')}/>{rappel}</div>;
   const test = e.modeTest ? <div data-mode-test="" className="vrm-ios-groupe-pied" style={{ margin: '8px 16px 0' }}>Paiement en <b style={{ color: C.text }}>mode test</b> : aucune vraie carte n'est débitée. <Pourquoi label={tr('td.carteEssai')}>Carte d'essai 4242 4242 4242 4242.</Pourquoi></div> : null;
   const cb = fx && fx.carte;
   const texteCarte = cb ? `${cb.marque ? cb.marque.charAt(0).toUpperCase() + cb.marque.slice(1) : 'Carte'} •••• ${cb.fin}${cb.mois && cb.annee ? ` · expire ${String(cb.mois).padStart(2, '0')}/${String(cb.annee).slice(-2)}` : ''}` : (fx === undefined && e.peutGerer ? 'Je regarde…' : null);
@@ -4422,7 +4422,7 @@ function MonAbonnement() {
     } else if (annule) {
       tete = <Tete etat="Abonnement résilié" titre={fin ? `Fin le ${fin}` : 'Résilié'} phrase={`Résilié : VRM reste ouvert jusqu'au ${fin || 'la fin du mois payé'}, aucun autre prélèvement. ${apresFin}`}/>;
     } else {
-      tete = <Tete etat="Ton abonnement" titre={<span data-prix-abonnement={prix ? '' : undefined}>Abonné{prix ? ` · ${prix}` : ''}</span>}
+      tete = <Tete etat={tr('ta17.d.abo.ton')} titre={<span data-prix-abonnement={prix ? '' : undefined}>Abonné{prix ? ` · ${prix}` : ''}</span>}
         phrase={fin ? `Prochain prélèvement le ${fin}.` : 'Sans engagement, résiliable à tout moment.'}/>;
     }
     return (<>
@@ -4456,7 +4456,7 @@ function MonAbonnement() {
     return (<>
       <div data-abonnement="impaye" data-abonnement-etat="impaye">
         <Tete etat="Paiement en échec" titre={tr('td.t.leDernierPrelevementN')}
-          phrase="Le dernier prélèvement n'est pas passé. Mets à jour ta carte : Stripe réessaie pendant 14 jours, puis l'app passe en lecture seule (tes données restent intactes).">
+          phrase={tr('ta17.d.abo.impaye')}>
           <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={() => agir('portail')}>{occupe ? 'Ouverture…' : 'Mettre à jour ma carte'}</Bouton></div>
         </Tete>
         {texteCarte && <GroupeIos titre={tr('ia.recu.paiement')}><RangeeIos titre={tr('td.t.carteEnregistree')} detail={<span data-carte="">{texteCarte}</span>}/></GroupeIos>}
@@ -4494,7 +4494,7 @@ function MonAbonnement() {
   // serveur n'ouvrira pas le paiement — aucun bouton qui mènerait à un refus.
   // Un ANCIEN abonné garde ses factures (sa compta).
   if (e.prixConforme === false || e.mentionsCompletes !== true) return (<>
-    <div data-abonnement="non-branche" data-abonnement-etat="non-branche" data-raison={e.prixConforme === false ? 'prix' : 'mentions'}><Tete etat="Ton abonnement" titre={tr('td.t.paiementPasEncoreOuvert')} phrase="Le paiement n'est pas encore ouvert : VRM reste gratuit pour l'instant."/></div>
+    <div data-abonnement="non-branche" data-abonnement-etat="non-branche" data-raison={e.prixConforme === false ? 'prix' : 'mentions'}><Tete etat={tr('ta17.d.abo.ton')} titre={tr('td.t.paiementPasEncoreOuvert')} phrase={tr('ta17.d.abo.ferme')}/></div>
     {listeFactures}
   </>);
   return (<>
@@ -6591,7 +6591,7 @@ function EmailsSetting({onComptes}) {
           {motsRattachement&&<p className="vrm-email-resultats">{rattachementsVisibles.length} sur {enAttente.length} · recherche appliquée</p>}
           {/* (30 oct.) Un parcours : où j'en suis, une barre, combien. */}
           {lot ? <Avancement titre={`Email ${Math.min(lot.fait + 1, lot.total)} sur ${lot.total}`} part={lot.total ? lot.fait / lot.total : 0}
-              phrase="Chaque e-mail repasse dans le traitement normal. Rien n'est supprimé avant la fin."
+              phrase={tr('ta17.d.emailsRetraites')}
               compte={compteAvancement({ faites: lot.ok, ratees: lot.fait - lot.ok, restent: lot.total - lot.fait, motFait: 'traité' })}
               data={{ 'data-rejeu-lot': `${lot.fait}/${lot.total}` }}/>
             : <Bouton variante="primaire" plein onClick={toutRejouer}  style={{marginBottom:10}}>

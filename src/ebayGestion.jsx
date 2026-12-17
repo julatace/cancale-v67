@@ -204,7 +204,7 @@ export function EbayMessages({compte='principal',owner,cible,onClearCible,header
      {historySearch && ![selected.body,...(selected.responses || [])].some(r=>corpsLisible(r).toLowerCase().includes(q)) && <p style={{fontSize:12,color:C.muted}}>Aucun message ne correspond à cette recherche.</p>}
      {(selected.responses || []).filter(r=>corpsLisible(r).toLowerCase().includes(q)).map((r,i)=><BulleConv key={i} moi qui="Toi" texte={corpsLisible(r)}/>)}
      {/* (12 nov.) Un échange listé dont le texte n'est pas arrivé : « pas encore lu · Relire », jamais un fil vide. */}
-     {!historySearch && !corpsLisible(selected.body).trim() && !(selected.responses || []).length && (selected.itemId ? <FilPasLu onRelire={relireEchange}/> : <FilIllisible texte="eBay n’a pas donné le texte de cet échange." onRelire={()=>{cibleOuverte.current=null;charger();}}/>)}
+     {!historySearch && !corpsLisible(selected.body).trim() && !(selected.responses || []).length && (selected.itemId ? <FilPasLu onRelire={relireEchange}/> : <FilIllisible texte={tr('ta17.d.ebaySansTexte')} onRelire={()=>{cibleOuverte.current=null;charger();}}/>)}
      {envoiFil && envoiFil.id===selected.id && <EnvoiDansFil envoi={envoiFil} Bulle={BulleConv} site="eBay" onReessayer={envoyer} reessayerDesactive={busy || !body.trim()} dejaLu={envoiFil.dejaLu===true}/>}
     </div>
     {selected.itemId && estQuestion(selected) ? <div className="vrm-chat-foot" style={{borderTop:`1px solid ${C.border}`,background:C.card}}>

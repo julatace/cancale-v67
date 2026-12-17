@@ -4245,7 +4245,7 @@ function ReceptionEmails({ tracking, comptes, colisParTransporteur }) {
       <Notice tone="warn" icon="alert"
         value={nInc}
         title={tr('achats.eMailsClasses', { n: String(nInc) })}
-        desc="Conservés entiers, rien n’est perdu — aucune action tirée."
+        desc={tr('ta17.d.conserves')}
         detail={detail}/>
     );
   }
@@ -27083,7 +27083,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           onRevenue={async () => { if (retour && !retour.remis) await remettreDepuisCarte(retour); return false; }}/>;
       })()}
       {curSub==='ventes' && (<>
-        {!dansPlateforme && <ScreenHead icon="cash" title={tr('historiqueSites.type.ventes')} desc="Tout ce que tu as vendu : bénéfice par article, expédition, et tes documents comptables."/>}
+        {!dansPlateforme && <ScreenHead icon="cash" title={tr('historiqueSites.type.ventes')} desc={tr('ta17.d.ventesDesc')}/>}
         <DonneesDu flux={['ventes', 'commandes']}/>
         {/* (11 nov., anti double vente) EN TÊTE : vendu ici, encore en ligne ailleurs — un toucher. */}
         {!baseKO && blocRetirerAilleurs(false)}
@@ -27994,8 +27994,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (9 nov., lot V) « Scanner » au point relais : la caméra lit le colis ⇒ l'achat qui porte CE n°
             de suivi ou CE code de retrait (src/scanColis.js), « J'ai retiré » sur SON toucher. */}
         {!dansPlateforme && (modeRetraits
-          ? <ScreenHead icon="qr" title={tr('achats.colisRetirer2')} desc="Les colis à aller chercher : code de retrait, date limite, point relais." right={gestesRetraitAchats()}/>
-          : <ScreenHead icon="bag" title={tr('historiqueSites.type.achats')} desc="En route, reçus, et le prix payé." right={<div className="vrm-achats-gestes" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{boutonCalculette}{boutonGlisser}{gestesRetraitAchats}</div>}/>)}
+          ? <ScreenHead icon="qr" title={tr('achats.colisRetirer2')} desc={tr('ta17.d.retirerDesc')} right={gestesRetraitAchats()}/>
+          : <ScreenHead icon="bag" title={tr('historiqueSites.type.achats')} desc={tr('ta17.d.achatsDesc')} right={<div className="vrm-achats-gestes" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{boutonCalculette}{boutonGlisser}{gestesRetraitAchats}</div>}/>)}
         {/* (8 déc., Achats v3) En vitrine, « Données du … » est une puce sous le titre (src/achats/PucesAchats.jsx). */}
         {!modeRetraits && !vitrineAchats && <DonneesDu flux={['achats']}/>}
         {/* (9 nov.) Pas dans Colis → À retirer : ce bloc y est rendu SOUS la liste (avant « Argent à vérifier ») et Colis porte
@@ -32166,7 +32166,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const vs = selecteurVilles(parPoint); const vc = vs.find((v) => v.cle === villeRetrait);
               if (vc) { const pts = parPoint.points.filter((p) => vc.points.includes(p.cle)); const rows = pts.flatMap((p) => p.arrives); const cpt = rows.filter((c) => !c.horsCompte);
                 const nD = cpt.filter((c) => c.jours != null && c.jours <= 1).length, nC = cpt.filter((c) => c.code || c.qr).length, nV = rows.filter((c) => c.horsCompte).length;
-                return <CarteMois className="vrm-fu-ecran vrm-fu-colis" surtitre={vc.nom} data-fu-colis-retirer={String(cpt.length)} data-fu-ville={vc.cle} valeur={<>{cpt.length} colis</>} sous="à retirer"
+                return <CarteMois className="vrm-fu-ecran vrm-fu-colis" surtitre={vc.nom} data-fu-colis-retirer={String(cpt.length)} data-fu-ville={vc.cle} valeur={<>{cpt.length} colis</>} sous={tr('ta17.d.aRetirer')}
                   cases={[{ cle: 'dernier', n: nD, l: 'd’ici demain', attrs: { 'data-n': String(nD) } }, { cle: 'code', n: nC, l: 'avec code', attrs: { 'data-n': String(nC) } }, { cle: 'verifier', n: nV, l: 'à vérifier', attrs: { 'data-n': String(nV) } }]}/>; }
               // (19 nov.) Un site choisi : les nombres de SA liste (src/retirerSite.js), la même règle que la ville ci-dessus.
               if (chRet.filtre) return <CarteMois className="vrm-fu-ecran vrm-fu-colis" surtitre={nomSite[chRet.site] || chRet.site} data-fu-colis-retirer={chRet.n == null ? '' : String(chRet.n)} data-fu-site={chRet.site}

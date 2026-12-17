@@ -5629,7 +5629,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
                 <img src={ticketVu.src} alt={tr('compta.ticket', { titre: String(ticketVu.titre) })} style={{ width: '100%', height: '100%', objectFit: 'contain', minHeight: 0 }} />
               </div>
             </div>, document.body)}
-            <ComptaAjout ouvert={ouvert === 'dep'} onClick={() => basculer('dep')} libelle="Ajouter une dépense" data={{ 'data-dep-ouvrir': '' }} />
+            <ComptaAjout ouvert={ouvert === 'dep'} onClick={() => basculer('dep')} libelle={tr('ta17.d.ajDepense')} data={{ 'data-dep-ouvrir': '' }} />
             {ouvert === 'dep' && <div style={formBox} data-dep-form>
               <div className="vrm-dep-ticket" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 {dPhoto ? <img data-dep-ticket-apercu="" src={dPhoto} alt="" style={{ width: 56, height: 56, borderRadius: 12, objectFit: 'cover', flexShrink: 0, border: `1px solid ${C.border}` }} /> : null}
@@ -5680,7 +5680,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
                       onDel={() => retirer('abonnements', a.id)} />
                 );
               }))}
-            <ComptaAjout ouvert={ouvert === 'abo'} onClick={() => basculer('abo')} libelle="Ajouter un abonnement" data={{ 'data-abo-ouvrir': '' }} />
+            <ComptaAjout ouvert={ouvert === 'abo'} onClick={() => basculer('abo')} libelle={tr('ta17.d.ajAbo')} data={{ 'data-abo-ouvrir': '' }} />
             {ouvert === 'abo' && <div style={formBox} data-abo-form>
             <div style={{ fontSize: 13, color: C.muted }}>{tr('compta.plusCourants')}</div>
             <div role="group" aria-label={tr('compta.abonnementsCourants')} style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -5730,7 +5730,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
               {packs.length === 0 && ouvert !== 'pack'
                 ? (packLbc ? null : vide(tr('compta.asAchetePack')))
                 : listeBox(packs.map((p) => <Ligne key={p.id} gauche={<><b style={{ color: C.text }}>{p.plateforme}</b><small style={{ color: C.muted }}>{p.compte ? `${p.compte} · ` : ''}{dateFr(p.date)}</small></>} droite={fmt(p.montant)} onDel={() => retirer('packs', p.id)} />))}
-              <ComptaAjout ouvert={ouvert === 'pack'} onClick={() => basculer('pack')} libelle="Ajouter un pack ou une option" data={{ 'data-pack-ouvrir': '' }} />
+              <ComptaAjout ouvert={ouvert === 'pack'} onClick={() => basculer('pack')} libelle={tr('ta17.d.ajPack')} data={{ 'data-pack-ouvrir': '' }} />
               {ouvert === 'pack' && <div style={formBox}>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                   <select value={pPlat} onChange={e => setPPlat(e.target.value)} aria-label={tr('compta.plateforme')} style={{ ...inp, flex: '1 1 130px' }}>{['Leboncoin', 'eBay', 'Vinted', 'Vestiaire', 'Autre'].map(p => <option key={p} value={p}>{p}</option>)}</select>
