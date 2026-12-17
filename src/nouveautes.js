@@ -136,6 +136,8 @@ export const NOUVEAUTES = Object.freeze([
   // (16 déc., filigrane-irregulier) docs/passation/2026-12-16-filigrane-irregulier.md : marque v3 sans tuile, lue sur la vignette de l'e-mail, accord des photos (ext. 5.686.0).
   { id: 'filigrane-v3', date: '2026-12-16', titre: 'Filigrane plus sûr et invisible', phrase: 'Reconnu même sur la petite photo des e-mails de vente.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
+  // (16 déc., sante-accueil) docs/passation/2026-12-16-sante-accueil.md : compte restreint ou suspendu dit sur l'Accueil du panneau et par le robot (ext. 5.687.0).
+  { id: 'sante-accueil', date: '2026-12-16', titre: 'Compte restreint : dit sur l’Accueil', phrase: 'Jusqu’à quand, et ce que VRM fait pendant.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.
   { id: 'fiche-sites-arbres', date: '2026-12-16', titre: 'Catégories de chaque site à toucher', phrase: 'Catégorie, état, couleur : on choisit dans la liste du site.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },

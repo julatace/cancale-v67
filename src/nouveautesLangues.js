@@ -234,6 +234,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Vestiaire: vendita spedita, finalmente inviata', 'Tracciamento Chronopost, etichetta o e-mail di Vestiaire: la vendita risulta inviata.'],
     de: ['Vestiaire: versandter Verkauf endlich verschickt', 'Chronopost-Sendung, Etikett oder Vestiaire-E-Mail: der Verkauf gilt als verschickt.'],
   },
+  'sante-accueil': {
+    en: ['Restricted account: shown on Home', 'Until when, and what VRM does meanwhile.'],
+    es: ['Cuenta restringida: dicho en Inicio', 'Hasta cuándo, y qué hace VRM mientras.'],
+    it: ['Account limitato: detto nella Home', 'Fino a quando, e cosa fa VRM nel frattempo.'],
+    de: ['Eingeschränktes Konto: auf der Startseite', 'Bis wann, und was VRM in der Zeit tut.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],

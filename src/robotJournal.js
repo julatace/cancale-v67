@@ -51,6 +51,7 @@ function rjVars(k, v) {
   const x = v && typeof v === 'object' ? v : {};
   const o = {};
   if (x.h != null && rjMs(x.h)) o.h = rjMs(x.h);
+  if (x.d != null && rjMs(x.d)) o.d = rjMs(x.d);   // 5.671 : une DATE (fin d'une restriction), dite jj/mm/aaaa
   if (x.st != null && [403, 429].includes(Number(x.st))) o.st = Number(x.st);
   if (x.n != null) { const n = rjNum(x.n); if (n) o.n = n; }
   if (x.q != null && rjEnt(x.q) != null) o.q = Math.min(rjEnt(x.q), 99999);
@@ -129,7 +130,8 @@ export function rjPhrase(e) {
     case 'pause': return { cle: 'e_pause' + (v.st ? '_' + v.st : '') + (v.h ? '' : '_0'), v: v.h ? { h: v.h } : {} };
     case 'prudence': return { cle: v.h ? 'e_prudence' : 'e_prudence_0', v: v.h ? { h: v.h } : {} };
     case 'plafond': return { cle: v.h ? 'e_plafond' : 'e_plafond_0', v: v.h ? { h: v.h } : {} };
-    case 'restreint': return { cle: v.h ? 'e_restreint' : 'e_restreint_0', v: v.h ? { h: v.h } : {} };
+    // 5.671 : la fin d'une restriction est une DATE (« jusqu'au 09/12/2026 ») ; une ancienne entrée (`h`) se dit pareil.
+    case 'restreint': { const d = v.d || v.h; return { cle: d ? 'e_restreint' : 'e_restreint_0', v: d ? { d } : {} }; }
     case 'action': {
       const base = 'e_action_' + v.i.replace('-', '_');
       const vv = { s: v.s }; if (v.n) vv.n = v.n;
@@ -166,7 +168,8 @@ export function rjMaintenant(f, maintenant) {
   if (Number(x.ta) > 0) return { cle: 'm_arrete', v: {}, ton: 'geste' };
   if (s && typeof s === 'object') {
     if (s.raison === 'bloque') return { cle: 'm_banni', v: {}, ton: 'geste' };
-    if (s.raison === 'restreint' || s.raison === 'suspendu') { const d = h(s.date); return { cle: 'm_' + s.raison + (d ? '' : '_0'), v: d || {}, ton: 'attente' }; }
+    // 5.671 : la date de fin (« jusqu'au 09/12/2026 ») et ce que ça fait (« rien d'automatique, répondre reste possible »).
+    if (s.raison === 'restreint' || s.raison === 'suspendu') { const fin = rjMs(s.date), d = fin && fin + 86400000 > t ? fin : null; return { cle: 'm_' + s.raison + (d ? '' : '_0'), v: d ? { d } : {}, ton: 'attente' }; }
     if (s.raison === 'captcha') return { cle: 'm_verification', v: {}, ton: 'geste' };
     if (s.raison === 'moderation') return { cle: 'm_moderation', v: {}, ton: 'geste' };
     if (s.raison === 'deconnecte') return { cle: 'm_deconnecte', v: {}, ton: 'geste' };
@@ -248,10 +251,17 @@ export function rjHeure(ms, locale, maintenant) {
   const auj = new Date(Number(maintenant) || Date.now()).toDateString() === d.toDateString();
   try { return new Intl.DateTimeFormat(locale || 'fr-FR', auj ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(d); } catch (_) { return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 }
+// 5.671 : une date du jour (jj/mm/aaaa), lue en UTC — la fin d'une restriction est un jour (« 2026-12-09 »), pas une heure.
+export function rjDate(ms, locale) {
+  const d = new Date(Number(ms));
+  if (!Number.isFinite(d.getTime()) || !(Number(ms) > 0)) return '';
+  try { return new Intl.DateTimeFormat(locale || 'fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(d); } catch (_) { return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`; }
+}
 export function rjTexte(p, traduire, locale, maintenant) {
   if (!p || !p.cle || typeof traduire !== 'function') return '';
   const v = Object.assign({}, p.v || {});
   if (v.h != null) { v.h = rjHeure(v.h, locale, maintenant); if (!v.h) return ''; }
+  if (v.d != null) { v.d = rjDate(v.d, locale); if (!v.d) return ''; }
   const tx = (k, vv) => { const t = traduire('rj.' + k, vv); return typeof t === 'string' && t && t !== 'rj.' + k ? t : ''; };
   // (la sorte « autre » se dit par la clé `rj.s.action` : « autre » est lu au démarrage de l'app par un gabarit voisin)
   if (v.s != null) { v.s = tx('s.' + (v.s === 'autre' ? 'action' : v.s)); if (!v.s) return ''; }
