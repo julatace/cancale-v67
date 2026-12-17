@@ -18,6 +18,10 @@ const MUTATIONS = {
   'site-absent-zero': ['out.ventes = nb(aposter[site] === undefined ? null : aposter[site]);', 'out.ventes = nb(aposter[site] == null ? 0 : aposter[site]);'],
   'favoris-sans-age': ["Number.isFinite(p.n) && maintenant - (Number(p.at) || 0) < RETIRER_MAX_MS ? nb(p.n) : null", 'Number.isFinite(p.n) ? nb(p.n) : null'],
   'messages-autre-attente': ['    out.messages = null;\n    const a = annonces', '    const a = annonces'],
+  'info-zero': ["if (Number.isFinite(ventesJour) && ventesJour > 0)", "if (Number.isFinite(ventesJour) && ventesJour >= 0)"],
+  'action-passu': ["if (cles.includes(c) && Number.isFinite(n[c]) && n[c] > 0) return c;", "if (cles.includes(c) && n[c] !== 0) return c;"],
+  'heure-inventee': ["if (lu == null || lu > maintenant + 60e3) return { cle: base, vars: qui };", ''],
+  'dernieres-sans-age': ["!(maintenant - (Number(pub.at) || 0) < RETIRER_MAX_MS)", 'false'],
   'annonces-autre-zero': ['out.annonces = a === undefined ? null : nb(a);', 'out.annonces = a === undefined ? 0 : nb(a);'],
 };
 const arg = process.argv.slice(2);
@@ -91,6 +95,19 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
       'E18 Favoris / Republier : publication de Ma journée < 12 h, sinon « — » ; absente ⇒ on lit, puis « — » une fois la base lue', JSON.stringify({ a, b, c, d })); }
   dit(N('leboncoin', { pret: false }).messages === null && N('vestiaire', { pret: true }).messages === null, 'E19 Leboncoin, Vestiaire : non lus pas comptés ⇒ « — », jamais une attente sans fin');
   dit(JSON.stringify(R.clesPasSu(['ventes', 'favoris', 'messages'], { ventes: null, favoris: 3, messages: undefined })) === '["ventes"]', 'E20 seules les cases « — » ont leur raison sous « Pourquoi ? »');
+  // (17 déc. soir) La petite ligne utile, LA case à geste, la phrase du compte.
+  { const i = R.infosEspace('vinted', { ventesJour: 3, aConfirmer: 2 }), z = R.infosEspace('vinted', { ventesJour: 0, aConfirmer: null }), lb = R.infosEspace('leboncoin', { ventesJour: 3 });
+    dit(i.ventes && i.ventes.n === 3 && i.annonces && i.annonces.n === 2 && !z.ventes && !z.annonces && !lb.ventes, 'E21 la ligne utile : « +3 aujourd’hui », « 2 à confirmer » ; rien pour 0 ni pour « pas su » ; Vinted seul', JSON.stringify({ i, z, lb })); }
+  { const c = ['ventes', 'messages', 'achats', 'annonces'];
+    dit(R.caseAction(c, { ventes: 0, achats: 2, messages: 5 }) === 'achats' && R.caseAction(c, { ventes: null, achats: undefined, messages: 0 }) === null && R.caseAction(c, { ventes: 1, messages: 4 }) === 'ventes',
+      'E22 UNE case à geste au plus : envoyer, puis retirer, puis répondre ; « pas su » n’en fait jamais une'); }
+  { const T2 = new Date(2026, 11, 17, 15, 0).getTime(), un = [{ vinted_user_id: 9, login: 'shop_cancale' }], trois = [...un, { vinted_user_id: 8, login: 'b' }, { vinted_user_id: 7, login: 'c' }];
+    const a = R.phraseCompte(un, { 9: new Date(2026, 11, 17, 13, 27).getTime() }, T2), b = R.phraseCompte(un, null, T2), c = R.phraseCompte(trois, { 8: T2 - 3 * 86400e3 }, T2), d = R.phraseCompte([], {}, T2);
+    dit(a && a.cle === 'esc.c.un.heure' && a.vars.heure === '13:27' && a.vars.login === 'shop_cancale' && b && b.cle === 'esc.c.un' && c && c.cle === 'esc.c.plusieurs.jours' && c.vars.n === 3 && c.vars.j === 3 && d === null,
+      'E23 « shop_cancale · lu à 13:27 » ; heure pas sue ⇒ le pseudo seul ; plusieurs ⇒ leur nombre', JSON.stringify({ a, b, c, d })); }
+  { const P = { at: T - 60e3, parSite: { vinted: [{ cle: 'Vinted:1', prix: '40 €' }, { cle: 'Vinted:2' }, { cle: 'Vinted:3' }, { cle: 'Vinted:4' }, { cle: 'Vinted:5' }], leboncoin: [] } };
+    const a = R.dernieresDuSite(P, 'vinted', T), b = R.dernieresDuSite(P, 'leboncoin', T), c = R.dernieresDuSite({ ...P, at: T - 13 * 3600e3 }, 'vinted', T), d = R.dernieresDuSite(null, 'vinted', T);
+    dit(a.length === 4 && b.length === 0 && c.length === 0 && d.length === 0, 'E24 « Dernières ventes » de CE site : la publication de Ma journée < 12 h, 4 au plus ; vieille ou absente ⇒ rien (bande cachée)', JSON.stringify({ a: a.length, b, c, d })); }
   // L'écran ne recompte rien : aucun calcul de liste dans EspaceSite.jsx.
   const ecran = (lire('src/ecrans/EspaceSite.jsx') || '').replace(/\/\/[^\n]*/g, '');
   dit(/nombresEspace\(/.test(ecran) && !/\.filter\(|\.reduce\(/.test(ecran), 'E16 l’écran lit `nombresEspace`, il ne compte rien lui-même');

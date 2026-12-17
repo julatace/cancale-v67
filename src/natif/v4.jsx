@@ -19,6 +19,7 @@ import React from 'react';
 import { tr, localeCourante, monnaie, date as dateLoc } from '../i18n/index.js';
 import { cx } from './outils.js';
 import { vendReel } from '../profilVendeur.js';   // (12 déc., lot stock) la silhouette d'un article sans photo : selon ce qu'il vend
+import { LogoSite } from './LogoSite.jsx';
 import './v4.css';
 
 // LE GRAND CHIFFRE. `valeur` undefined = en lecture (squelette), null = pas su (« — »), sinon le texte du montant (sans l'unité).
@@ -220,6 +221,27 @@ export function PhotosQuatre({ children, attrs = null, attente = false, pied = n
       {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{[0, 1, 2, 3].map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
     </>
   );
+}
+
+// (17 déc., déplacée d'Aujourdhui.jsx) LA VIGNETTE D'UNE VENTE : sa photo, sinon la silhouette, le logo du site et le N° (#2212) — jamais
+// un carré vide. Ma journée et l'onglet d'un site (src/ecrans/EspaceSite.jsx) dessinent la même.
+export function VignetteVenteV4({ l, Photo = null }) {
+  const [ko, setKo] = React.useState(false);
+  React.useEffect(() => { setKo(false); }, [l.photo]);
+  // (17 déc., noir-vivant — Julien refuse les vignettes à lettre « E », « L ») Sans photo : la silhouette de chaussure de toute
+  // l'app (`SilhouetteV4`), le petit logo du site dans un coin, et le N° en petit (le pied ne montre que le prix).
+  const cleSite = (() => { const s = String(l.site || '').toLowerCase(); return s.startsWith('vinted') ? 'vinted' : s.startsWith('leboncoin') ? 'leboncoin' : s.startsWith('ebay') ? 'ebay' : s.startsWith('vestiaire') ? 'vestiaire' : ''; })();
+  const repli = (
+    <span className="n-v4-repli" data-v4-repli={l.num ? 'num' : 'silhouette'}>
+      <SilhouetteV4/>
+      {cleSite ? <span className="n-v4-repli-site"><LogoSite site={cleSite} taille={14}/></span> : null}
+      {l.num ? <span className="n-v4-repli-num">{'N° ' + l.num}</span> : null}
+    </span>
+  );
+  if (!l.photo || ko) return repli;
+  return Photo
+    ? <Photo className="n-vignette" src={l.photo} alt="" loading="lazy" decoding="async" repli={repli} onError={() => setKo(true)}/>
+    : <img className="n-vignette" src={l.photo} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" onError={() => setKo(true)}/>;
 }
 
 // LES 6 BARRES DES MOIS : hauteur relative au plus haut ; un mois pas su = une barre vide (pointillé), jamais une barre à 0 inventée.
