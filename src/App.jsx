@@ -28219,11 +28219,17 @@ const SEL_ITEMS_DRESSING = 'id,items:data->payload->items';
 const lireItemsDressings = async (owner) => {
   const direct = () => lireTout('id=like.harvest_%25_listings&select=' + SEL_ITEMS_DRESSING);
   if (!owner || AUTH.user?.id !== owner) return direct();
-  const vers = await lireTout('id=like.harvest_%25_listings&select=' + SEL_VERSION).catch(() => null);
-  if (!Array.isArray(vers) || !vers.length || vers.some((v) => !v || !/^[A-Za-z0-9_]{1,80}$/.test(String(v.id)))) return direct();
-  const ids = vers.map((v) => String(v.id));
-  const lire = async (l) => { try { const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=in.(${l.join(',')})&select=${SEL_ITEMS_DRESSING}`, { headers: sbAuth(), cache: 'no-store' }); if (!res.ok) return null; const j = await res.json(); return Array.isArray(j) ? j : null; } catch (_) { return null; } };
-  const r = await lireAvecCopie({ uid: owner, famille: 'listings-items', ids, stockage: stockageApp(), local: null, lireVersions: async () => vers, lireLignes: lire }).catch(() => null);
+  // (17 déc.) TOUT le chemin par la copie est sous garde : une erreur levée hors des `.catch` (stockage indisponible, aide absente)
+  // rendait `items` « pas su » ⇒ `lireExtrasRepartition` oubliait son cache à chaque appel et TOUT relisait (banc
+  // repartition-cache : 4 lectures au lieu de 3, la lecture en cours plus rejointe). Une erreur ici ⇒ l'ancienne lecture, telle quelle.
+  let r = null;
+  try {
+    const vers = await lireTout('id=like.harvest_%25_listings&select=' + SEL_VERSION).catch(() => null);
+    if (!Array.isArray(vers) || !vers.length || vers.some((v) => !v || !/^[A-Za-z0-9_]{1,80}$/.test(String(v.id)))) return direct();
+    const ids = vers.map((v) => String(v.id));
+    const lire = async (l) => { try { const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=in.(${l.join(',')})&select=${SEL_ITEMS_DRESSING}`, { headers: sbAuth(), cache: 'no-store' }); if (!res.ok) return null; const j = await res.json(); return Array.isArray(j) ? j : null; } catch (_) { return null; } };
+    r = await lireAvecCopie({ uid: owner, famille: 'listings-items', ids, stockage: stockageApp(), local: null, lireVersions: async () => vers, lireLignes: lire });
+  } catch (_) { r = null; }
   return r && r.ok && AUTH.user?.id === owner ? r.rows : direct();
 };
 const lireExtrasRepartitionNeuve = async (owner) => {
