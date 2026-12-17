@@ -32,16 +32,30 @@ const ETATS = {
   'relie-ordinateur': { attendu: true, globales: { browser: { runtime: { id: 'x' } } }, store: {} },
   'relie-orion': { attendu: true, globales: { __vrmOrionCompat: true, browser: { runtime: { id: 'x' } } }, store: {} },
   'pas-relie': { attendu: false, globales: { browser: { runtime: { id: 'x' } } }, store: { __sansSession: true } },
+  // Un renouvellement de jeton qui répond en 2 s (réseau lent, fond réveillé à froid) : AVANT, le robot attendait 3 s (« relié »),
+  //   le panneau et la fenêtre 1,5 s (« pas su ») — deux réponses à la même question. Chaque surface sur un fond NEUF.
+  'renouvellement-lent': { attendu: true, globales: { browser: { runtime: { id: 'x' } } }, store: { vrmSession: { access_token: 'jeton.perime', refresh_token: 'r-vivant', user_id: 'owner-banc', email: 'banc@vrm.test', expires_at: Date.now() - 60000 } }, renouvellementLent: 2000, fraisParSurface: true },
   'pas-su': { attendu: null, globales: { browser: { runtime: { id: 'x' } } }, store: { vrmSession: { access_token: 'jeton.perime', refresh_token: 'r-vivant', user_id: 'owner-banc', email: 'banc@vrm.test', expires_at: Date.now() - 60000 } }, renouvellementMuet: true },
 };
 
-async function surfaces(nom, cas) {
+function fond(cas) {
   const f = faireFond({ src: SRC, store: Object.assign({}, cas.store), globales: cas.globales, onglets: [{ id: 7, url: 'https://www.vinted.fr/catalog', status: 'complete', windowId: 1 }] });
   if (cas.renouvellementMuet) {
     const fetch0 = f.ctx.fetch;
     f.ctx.fetch = (u, o) => (/\/auth\/v1\/token/.test(String(u)) ? new Promise(() => {}) : fetch0(u, o));
   }
-  const env = (msg, sender) => avec(f.envoyer(msg, sender), 9000);
+  if (cas.renouvellementLent) {
+    const fetch0 = f.ctx.fetch;
+    const corps = JSON.stringify({ access_token: 'jeton.neuf', refresh_token: 'r-neuf', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'owner-banc', email: 'banc@vrm.test' } });
+    f.ctx.fetch = (u, o) => (/\/auth\/v1\/token/.test(String(u))
+      ? new Promise((ok) => setTimeout(() => ok({ ok: true, status: 200, headers: { get: () => 'application/json' }, text: async () => corps, json: async () => JSON.parse(corps) }), cas.renouvellementLent))
+      : fetch0(u, o));
+  }
+  return f;
+}
+async function surfaces(nom, cas) {
+  let f = fond(cas);
+  const env = (msg, sender) => { if (cas.fraisParSurface) f = fond(cas); return avec(f.envoyer(msg, sender), 9000); };
   const s = {};
   s.unique = await env({ from: 'vrm-badge', action: 'etatExtension' }, VINTED);
   s.robotLien = await env({ from: 'vrm-capte', action: 'capteLien' }, VINTED);

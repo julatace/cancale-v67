@@ -30,6 +30,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'filtre-statut-libre': {
+    en: ['Extension: free status filter', 'Nothing ticked by default: tap “For sale”, only those remain.'],
+    es: ['Extensión: filtro de estado libre', 'Nada marcado de entrada: toca «En venta», solo quedan esos.'],
+    it: ['Estensione: filtro di stato libero', 'Niente spuntato di default: tocca «In vendita», restano solo quelli.'],
+    de: ['Erweiterung: freier Statusfilter', 'Nichts vorab angehakt: Tippe „Zum Verkauf“, nur diese bleiben.'],
+  },
+  'extension-coherente': {
+    en: ['Extension: one truth everywhere', 'Robot, panel, window agree; the computer downloads its own package.'],
+    es: ['Extensión: una sola verdad', 'Robot, panel y ventana coinciden; el ordenador descarga su paquete.'],
+    it: ['Estensione: una sola verità', 'Robot, pannello, finestra concordano; il computer scarica il suo pacchetto.'],
+    de: ['Erweiterung: eine Wahrheit überall', 'Roboter, Panel, Fenster sagen dasselbe; der Computer lädt sein Paket.'],
+  },
   'manque-nomme': {
     en: ['What is missing, said plainly', 'The known total, and below: 3 sales without an amount.'],
     es: ['Lo que falta, dicho claro', 'La suma conocida y, debajo: 3 ventas sin importe.'],

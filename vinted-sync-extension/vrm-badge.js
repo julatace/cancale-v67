@@ -8659,7 +8659,8 @@ function vrmVerifVisible(sel) {
     const avecListes = connecte && ['vinted', 'leboncoin', 'vestiaire'].includes(e.plateforme) && !(e.plateforme === 'vinted' && (!e.site || !e.site.id || e.site.choix === 'non'));
     const gestes = (connecte
       ? (avecListes ? '\u0000LISTES\u0000' : '')
-      : (v && v.connecte) || formulaire ? '' : `<button class="b" data-montrer-connexion>Me connecter</button>`) + (formulaire ? '' : liensHtml(e, fileFav));
+      // 5.686 (`etatunique`) : « Me connecter » seulement quand « pas relié » est PROUVÉ ; « pas su » (`vrm: null`) n'en propose aucun.
+      : (v && v.connecte) || formulaire || !v ? '' : `<button class="b" data-montrer-connexion>Me connecter</button>`) + (formulaire ? '' : liensHtml(e, fileFav));
     const resume = resumeEtat(e);
     // Leboncoin (5.335, sa décision du 9 nov.) : les trois lignes Compte · Annonces ·
     // Ventes SONT le message principal — visibles, jamais repliées, pas doublées.
@@ -9872,6 +9873,11 @@ function vrmVerifVisible(sel) {
     //    le formulaire (e-mail + mot de passe VRM, dessiné dans la carte en
     //    5.329 ; Google / Discord seulement en petite fenêtre). Aucun onglet.
     //    (11 octobre, retiré : le logo ouvrait VRM, qui adressait sa session.)
+    // ⚠️ 5.686 (`etatunique`, Julien le 17 déc. : « quand je clique […] ça met me connecter ») : SEULEMENT quand « pas
+    //    relié » est PROUVÉ (`connecte === false`, <lien-unique-regle> du fond). « Pas su » (`vrm: null` : jeton en cours
+    //    de renouvellement, fond réveillé à froid) ⇒ la carte s'ouvre et dit « — · pas su », le lien est relu 2 s plus
+    //    tard ; jamais le formulaire de connexion à quelqu'un qui est relié.
+    if (!v) { doigt = true; carte.classList.add('on'); rendre(); setTimeout(() => { rafraichir().catch(() => {}); }, 2000); return; }
     ouvrirConnexion();
   }
   // Le type d'entrée du DERNIER geste (souris, doigt, stylet) : c'est lui qui
