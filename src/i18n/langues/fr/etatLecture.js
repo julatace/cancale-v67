@@ -9,7 +9,7 @@ export default {
   "lecture.panne.achats": "Achats pas relus depuis le {date}. Ouvre « Mes commandes » sur Vinted.",
   "lecture.panne.argent": "Lecture du porte-monnaie indisponible depuis le {date}. On s’en occupe.",
   "lecture.panne.favoris": "Lecture des favoris indisponible depuis le {date}. On s’en occupe.",
-  "lecture.panne.boite": "Lecture des messages indisponible depuis le {date}. On s’en occupe.",
+  "lecture.panne.boite": "Messages pas relus depuis le {date}. Ouvre tes messages sur vinted.fr une fois.",
   "lecture.comptesN": "tes {n} comptes",
   "lecture.pro.titre": "Lectures de Vinted",
   "lecture.pro.pied": "Vérifié matin et soir sur tous les comptes actifs.",
