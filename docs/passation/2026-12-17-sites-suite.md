@@ -21,8 +21,21 @@ utilisateurs vont savoir qu'il faut se connecter à Leboncoin, eBay, Vestiaire �
   Vinted, Leboncoin, Vestiaire ⇒ la feuille d'ajout, partie de ce site : `FeuilleAjout` `siteInitial`). Un site choisi sans compte : la même
   rangée, « Pas relié » dessous.
 - Stock, import sans compte Vinted : « Aucun compte Vinted. » + « Ajouter un compte » (→ Mes comptes).
-- ⚠️ À trancher par Julien : le grand bouton « Ajouter un compte » du bas de Mes comptes reste (audit-ajout-compte, une-verite l'exigent) ;
-  avec les rangées par site, le verbe se lit deux fois.
+- Tranché le 17 déc. (relecture) : la rangée par site suffit, le grand bouton « Ajouter un compte » du bas est RETIRÉ (§7, aucun
+  doublon). Sans aucun compte et sans « Où vends-tu ? », les quatre groupes s'affichent, chacun avec sa rangée. `audit-ajout-compte`
+  (G), `une-verite` (1) et `ajout-compte` exigent désormais UNE entrée « Ajouter » dans le groupe de CHAQUE site (même « Pas relié ») et
+  aucune ailleurs ; mutations : rangée qui manque, attribut qui manque, grand bouton qui revient ⇒ rouge.
+
+## Relecture des captures (17 déc.)
+
+- « Dans les totaux » dit UNE fois, sur la ligne du titre du premier groupe, au-dessus des interrupteurs ; chaque interrupteur garde
+  « Dans les totaux : pseudo » comme nom.
+- Jamais un identifiant à l'écran : un compte sans pseudo lu est « Compte Leboncoin 1, 2… » (rang stable par identifiant,
+  `rangsSansPseudo`) — Mes comptes, l'en-tête de l'espace, Navigateurs.
+- Avatars : la photo de profil si elle est lue, sinon le logo du site seul (`AvatarCompte sansInitiale`) — plus de lettre.
+- 1512 : 16 px sous le titre (Mes comptes, espaces), comme au téléphone ; la colonne est celle de Réglages (438 → 1318).
+- « En ligne » Leboncoin : « Mes annonces » jamais lue (ligne absente) ⇒ « — », plus 0 (`enLigneAutres`, src/delaisSites.js, la
+  règle de Statistiques aussi) ; lue en entier et vide ⇒ 0. Banc : scénario `lbcjamais`.
 
 ## Les nombres des cases (aucune règle neuve)
 
