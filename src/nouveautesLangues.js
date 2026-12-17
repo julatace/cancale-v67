@@ -360,6 +360,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Quanto dichiaro? Una pagina da condividere', 'Calcolatore senza account: vrm.center/combien-je-declare.'],
     de: ['Wie viel melde ich? Eine Seite zum Teilen', 'Rechner ohne Konto: vrm.center/combien-je-declare.'],
   },
+  'filigrane-v3': {
+    en: ['Safer, invisible watermark', 'Recognised even on the small photo in sale e-mails.'],
+    es: ['Marca de agua más segura e invisible', 'Reconocida incluso en la foto pequeña de los correos de venta.'],
+    it: ['Filigrana più sicura e invisibile', 'Riconosciuta anche sulla foto piccola delle e-mail di vendita.'],
+    de: ['Sichereres, unsichtbares Wasserzeichen', 'Erkannt sogar auf dem kleinen Foto der Verkaufs-E-Mails.'],
+  },
   'repub-main-photos': {
     en: ['Relist by hand: several items', 'Before / after, photos ready in advance, counter; no white corners.'],
     es: ['Republicar a mano: varios artículos', 'Antes / después, fotos listas de antemano, contador; sin esquinas blancas.'],

@@ -476,6 +476,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **16 déc. · Filigrane v3 : sans tuile, vignette d'e-mail 36/35/35 sur 36 (v2 : 31/26/20), 0 faux sur 1 138, Workers en parallèle, ext. 5.686.0** · `2026-12-16-filigrane-irregulier.md` · geste : installer 5.686.0.
 - **16 déc. · Vestiaire : une vente expédiée devient « envoyée » (vestiaire-suivi, ext. 5.685)** : n° d’une vente `ACTION_NEEDED` enfin lu chez Chronopost, n° manquant lu sur SON bordereau, e-mail « expédié » relié par réf ou n° exact (sinon « à vérifier ») · `historique-vestiaire.md` · geste : installer 5.685.0, rouvrir la vente sur Vestiaire.
 - **17 déc. · Morceau raté, même version ⇒ 1 rechargement muet ; 1 carte par page ; /assets/ absent ⇒ 404 no-store** · `2026-12-17-urgence-ecran.md`
 - **17 déc. · L'onglet d'un site en cases carrées** : un nombre vivant par case (propriétaires existants, « — » = pas su), taille fixe, rien ne bouge · `2026-12-17-sites-et-vinted.md`
