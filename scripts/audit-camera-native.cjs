@@ -22,7 +22,8 @@ const { pathToFileURL } = require('url');
 const R = path.join(__dirname, '..');
 const PROUVE = process.argv.includes('--prouve');
 const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; } };
-const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+// (16 déc.) Un « /* » collé à un mot (accept="image/*") n'ouvre pas un commentaire : il mangeait le Viseur jusqu'au prochain « */ ».
+const sansCommentaires = (s) => String(s || '').replace(/(^|[^\w"'\/])\/\*[\s\S]*?\*\//g, '$1').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
 
 const APPAREILS = {
   iphone: { ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', points: 5, coarse: true, fine: false, attendu: true },

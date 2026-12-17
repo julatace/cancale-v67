@@ -96,8 +96,8 @@ const enBlob = (cv, qualite = QUALITE_PRISE) => new Promise((ok) => { try { cv.t
 export async function eclairageDe(flux) {
   try {
     const t = flux && flux.getVideoTracks ? flux.getVideoTracks()[0] : null; if (!t) return null;
-    if (typeof ImageCapture === 'function') {
-      const pc = await new ImageCapture(t).getPhotoCapabilities().catch(() => null);
+    if (typeof globalThis.ImageCapture === 'function') {
+      const pc = await new globalThis.ImageCapture(t).getPhotoCapabilities().catch(() => null);
       const m = pc && Array.isArray(pc.fillLightMode) ? pc.fillLightMode : [];
       if (m.includes('flash') || m.includes('auto')) return { type: 'flash', auto: m.includes('auto') };
     }
@@ -120,9 +120,9 @@ export async function capturerZone(video, flux, ratio, options = {}) {
   let src = null, sw = 0, sh = 0, source = 'video';
   const rVideo = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 0;
   const t0 = flux && flux.getVideoTracks ? flux.getVideoTracks()[0] : null;
-  if (options.photo !== false && t0 && typeof ImageCapture === 'function' && t0.readyState === 'live' && rVideo) {
+  if (options.photo !== false && t0 && typeof globalThis.ImageCapture === 'function' && t0.readyState === 'live' && rVideo) {
     try {
-      const ic = new ImageCapture(t0);
+      const ic = new globalThis.ImageCapture(t0);
       const reglage = {};
       try { const pc = await ic.getPhotoCapabilities(); const m = pc && Array.isArray(pc.fillLightMode) ? pc.fillLightMode : [];
         const voulu = options.eclairage === 'flash' ? 'flash' : options.eclairage === 'auto' ? 'auto' : 'off';
@@ -137,8 +137,8 @@ export async function capturerZone(video, flux, ratio, options = {}) {
   }
   try {
     const t = t0;
-    if (!src && t && typeof ImageCapture === 'function' && t.readyState === 'live') {
-      const b = await new ImageCapture(t).grabFrame();
+    if (!src && t && typeof globalThis.ImageCapture === 'function' && t.readyState === 'live') {
+      const b = await new globalThis.ImageCapture(t).grabFrame();
       if (b && b.width && b.height) { src = b; sw = b.width; sh = b.height; source = 'grabFrame'; }
     }
   } catch (_) { src = null; }

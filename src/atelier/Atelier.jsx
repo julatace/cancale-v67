@@ -37,6 +37,7 @@ import { useFeuilleReprise } from '../reprise/useReprise.js';   // (15 déc.) l'
 import { Viseur, FeuilleEnregistrer, Gravure, Parcours, ChoixDossier, cameraPossible } from './Studio.jsx';
 const MesArticles = lazySur(() => import('./Articles.jsx'));   // (14 déc.) « Mes articles », chargé à la demande
 import { garderPrises, lirePrises, effacerPrises } from './reprise.js';
+import { vendReel } from '../profilVendeur.js';   // ce qu'il vend : les catégories et tailles proposées d'abord
 import './atelier-vente.css';
 
 const CLE_MARQUER = 'vrm_marquer_photos';
@@ -672,7 +673,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   // L'ARTICLE en haut de chaque écran du studio : son N° (ou « N° à l'enregistrement »), et ce qu'il deviendra.
   const etiquette = cree && cree.numero ? tr('stu.numeroN', { n: cree.numero }) : tr('stu.nouvel');
   const ouvrirViseur = () => { if (cameraPossible()) setViseur(true); };
-  // Un dossier enregistré ⇒ SA fiche (« Publier » ; et, 12 déc., « Pas encore en ligne » du studio).
+  // Un dossier enregistré ⇒ SA fiche (« Publier »).
   const choisirDossier = async (f) => {
     setRaison('');
     let finales = [];
@@ -727,7 +728,6 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
             <Bande photos={photos} choisie={vue ? vue.cle : ''} onChoisir={setChoisie} onRanger={n > 1 ? ranger : null} onRetirer={retirer} onReessayer={reessayer}
               plus={<button type="button" className="atv-bande-plus" onClick={() => setImporter(true)} aria-label={tr('atv.ajouter')} data-atv-plus=""><Glyphe nom="plus" taille={18}/></button>}/>) : null}
           {raison ? <p className="atv-dit" role="status">{raison}</p> : null}
-          {/* (12 déc., studio-qualite) Les photos DÉJÀ prises, par N°, des articles pas encore en ligne. */}
         </div>
         {!ordinateur || n < 1 ? (
           <div className={'atv-pied stu-pied' + (n ? '' : ' stu-pied-seul')}>
