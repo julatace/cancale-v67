@@ -17,6 +17,7 @@
 //  case étroite) ⇒ K5 rouge. Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // le design par défaut de l'app (consigne du 17 déc.)
 const path = require('path'), fs = require('fs');
 const H = require('./_ux-harnais.cjs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
