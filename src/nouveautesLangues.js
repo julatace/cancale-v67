@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Rimborso tolto dal costo d’acquisto', 'Comprato a 20 €, rimborsati 5 €: l’acquisto conta 15 €.'],
     de: ['Erstattung vom Einkaufspreis abgezogen', 'Für 20 € gekauft, 5 € erstattet: der Einkauf zählt 15 €.'],
   },
+  'titre-des-l-ouverture': {
+    en: ['Title and tabs right away', 'While loading, only your data stays grey.'],
+    es: ['El título y las pestañas al instante', 'Mientras carga, solo tus datos quedan en gris.'],
+    it: ['Titolo e schede subito', 'Durante il caricamento, solo i tuoi dati restano grigi.'],
+    de: ['Titel und Tabs sofort', 'Beim Laden bleiben nur deine Daten grau.'],
+  },
   'messages-tout-de-suite': {
     en: ['Messages opens instantly', 'Your conversations show right away, with no jump.'],
     es: ['Mensajes se abre al instante', 'Tus conversaciones aparecen enseguida, sin saltos.'],

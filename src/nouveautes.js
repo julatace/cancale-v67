@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., squelette-entete) docs/passation/2026-12-17-squelette-entete.md : le vrai titre et la barre d'onglets dès la première image.
+  { id: 'titre-des-l-ouverture', date: '2026-12-17', titre: 'Le titre et les onglets tout de suite', phrase: 'Pendant le chargement, seules les données restent grises.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., messages-copie) docs/passation/2026-12-17-ouverture-instantanee.md §6 : Messages a enfin sa copie, rien ne bouge.
   { id: 'messages-tout-de-suite', date: '2026-12-17', titre: 'Messages s’ouvre tout de suite', phrase: 'Tes conversations s’affichent aussitôt, sans saut.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., ouverture instantanée) docs/passation/2026-12-17-ouverture-instantanee.md : la dernière copie reste montrée après une mise en ligne.

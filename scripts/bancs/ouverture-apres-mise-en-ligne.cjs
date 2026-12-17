@@ -323,6 +323,14 @@ async function bande(images, t0, nom) {
     return { ctx, s };
   };
   try {
+    // T1, dans chaque parcours où la forme d'attente ou la copie est la première image (meme, deploie, autre).
+    const t1 = (sc, m) => {
+      const f = m.titreFinal; const p = m.premiere;
+      const vu = f && p && p.textes.find((x) => x.txt === f.txt);
+      const ok = !!(vu && Math.abs(vu.x - f.x) <= 1 && Math.abs(vu.y - f.y) <= 1);
+      dit(ok, `${sc} · T1 le titre « ${f ? f.txt : '?'} » est sur la première image, à sa place finale (± 1 px)`, !f ? 'titre final introuvable' : !p ? 'aucune première image' : !vu ? `absent de la première image (${p.t} ms : ${p.textes.slice(0, 5).map((x) => x.txt).join(' · ') || 'aucun texte'})` : `première ${vu.x},${vu.y} · finale ${f.x},${f.y}`);
+      if ((sc === 'meme' || sc === 'autre') && p) console.log(`   T1 ${sc} : première image ${p.t} ms — ${p.textes.slice(0, 8).map((x) => `${x.txt}@${x.x},${x.y}`).join(' | ')} · titre final ${f ? `${f.txt}@${f.x},${f.y}` : '—'}`);
+    };
     for (const sc of SCENARIOS) {
       await essaie(sc, async () => {
         const { ctx, s } = await appareil();
@@ -351,16 +359,11 @@ async function bande(images, t0, nom) {
           dit(m.copieVue && x4(m.copie) != null && x4(m.copie) < 2000, `${sc} · O1 la copie de la dernière visite est montrée tôt (< 2 s à ×4)`, m.copieVue ? `${x4(m.copie)} ms` : `jamais montrée (décision « ${m.apercu || '—'} »)`);
           dit((m.cls || 0) === 0, `${sc} · O2 aucun layout-shift jusqu'à l'écran vrai relu`, m.cls ? `${m.cls.toFixed(4)} (${(m.shifts || []).join(' | ')})` : '');
           dit(!(m.bouges || []).length, `${sc} · O3 aucun repère ne bouge quand les données fraîches arrivent`, (m.bouges || []).slice(0, 4).join(' ; '));
-          {
-            const f = m.titreFinal; const p = m.premiere;
-            const vu = f && p && p.textes.find((x) => x.txt === f.txt);
-            const ok = !!(vu && Math.abs(vu.x - f.x) <= 1 && Math.abs(vu.y - f.y) <= 1);
-            dit(ok, `${sc} · T1 le titre « ${f ? f.txt : '?'} » est sur la première image, à sa place finale (± 1 px)`, !f ? 'titre final introuvable' : !p ? 'aucune première image' : !vu ? `absent de la première image (${p.t} ms : ${p.textes.slice(0, 5).map((x) => x.txt).join(' · ') || 'aucun texte'})` : `première ${vu.x},${vu.y} · finale ${f.x},${f.y}`);
-            if (sc === 'meme' && p) console.log(`   T1 ${sc} : première image ${p.t} ms — ${p.textes.slice(0, 8).map((x) => `${x.txt}@${x.x},${x.y}`).join(' | ')} · titre final ${f ? `${f.txt}@${f.x},${f.y}` : '—'}`);
-          }
+          t1(sc, m);
           dit(m.vrai != null, `${sc} · l'écran vrai prend la place une fois la base relâchée`, m.vrai == null ? 'jamais' : '');
         }
         if (sc === 'renomme') dit(!m.copieVue, 'renomme · O4 une feuille disparue sous son nom : la copie n\'est jamais montrée', m.copieVue ? `montrée à ${m.copie} ms` : `décision « ${m.apercu || '—'} »`);
+        if (sc === 'autre') t1(sc, m);
         if (sc === 'autre') dit(!m.copieVue, 'autre · O5 un autre compte : aucune copie du premier, même un instant', m.copieVue ? `copie montrée à ${m.copie} ms` : '');
         const s2 = await stockage(pg);
         const fuite = [...s.jetons, ...s2.jetons].filter((j) => s.idb.includes(j) || s.ls.includes(j) || s2.idb.includes(j) || s2.ls.includes(j));
