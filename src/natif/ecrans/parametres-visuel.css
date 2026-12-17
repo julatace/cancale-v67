@@ -61,3 +61,10 @@ button.n-qn-option[aria-checked="true"] .n-qn-rond::after { content: ''; width: 
 .vrm-numeros-replis > details > summary:focus-visible { outline: 2px solid var(--n-encre, #000); outline-offset: 2px; border-radius: 6px; }
 .vrm-numeros-replis > details > .n-pourquoi-texte { padding: 0 0 16px; color: var(--n-encre, #000); font-size: 14px; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { button.n-qn-option { transition: none; } button.n-qn-option:active { transform: none; } }
+
+/* (17 déc., « Accueil personnalisé ») Réglages → « Ordre des sites » : logo, nom, et « Monter » (rond, 44) ou le rang (gris). */
+.vrm-os-site { flex-wrap: nowrap; }
+.vrm-os-logo { display: inline-flex; width: 28px; justify-content: center; flex: 0 0 auto; color: var(--fu-encre, currentColor); }
+.vrm-os-site > .vrm-np-lib { font-weight: 500; font-size: 15px; }
+.vrm-ordre-rang { min-width: 44px; text-align: center; font: 500 15px/1 var(--vrm-police); color: var(--fu-gris2); font-variant-numeric: tabular-nums; }
+.vrm-ordre-monter:disabled { opacity: .35; }

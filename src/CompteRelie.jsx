@@ -37,7 +37,8 @@ import {
   Bouton, SheetShell, PhotoVinted, enTeteSession, load, save,
 } from './App.jsx';
 import './styles-compte-relie.css';
-import { aucunCompteDe, publierAucunCompte } from './aucunCompte.js';   // (10 déc., bugs iPhone) « aucun compte, nulle part » pour Ma journée et Argent
+import { aucunCompteDe, publierAucunCompte } from './aucunCompte.js';
+import { publierSitesRelies } from './accueilSites.js';   // (17 déc.) « Accueil personnalisé »   // (10 déc., bugs iPhone) « aucun compte, nulle part » pour Ma journée et Argent
 
 export const EVT_REVOIR = 'vrm:comptes-relies-revoir';
 export const revoirAccueilComptes = () => { try { window.dispatchEvent(new Event(EVT_REVOIR)); } catch (_) {} };
@@ -127,6 +128,8 @@ export function AccueilComptesRelies({ comptesVinted, pret, silence = false, onN
   const presents = React.useMemo(() => (pret ? presentsDe(comptesVinted, autres) : undefined), [pret, comptesVinted, autres]);
   presentsRef.current = presents;
   React.useEffect(() => { publierAucunCompte(aucunCompteDe(presents)); }, [presents]);
+  // (17 déc., accueil-perso) Les sites où un compte est relié : l'ordre d'Aujourd'hui sans vente (src/accueilSites.js).
+  React.useEffect(() => { publierSitesRelies(presents ? [...new Set(presents.liste.map((c) => c.plateforme))] : undefined); }, [presents]);
   const signature = presents ? presents.lues.join(',') + '|' + presents.liste.map((c) => c.cle).sort().join(',') : '';
   const feuilleRef = React.useRef(feuille); feuilleRef.current = feuille;
   const silenceRef = React.useRef(silence); silenceRef.current = silence;

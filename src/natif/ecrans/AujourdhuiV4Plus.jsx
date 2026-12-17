@@ -9,6 +9,7 @@ import { Lab, ListeChiffres, RangeeSites } from '../v4.jsx';
 import { choisirPlateformeDe } from '../FiltrePlateformes.jsx';   // « Par site » ouvre Ventes filtré
 import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
 import IndicateursPeriodes from './IndicateursJournee.jsx';
+import { useOrdreSites } from '../../accueilSites.js';   // (17 déc.) « Accueil personnalisé »
 
 const SITES_V4 = [['Vinted', 'vinted'], ['Leboncoin', 'leboncoin'], ['eBay', 'ebay'], ['Vestiaire', 'vestiaire']];
 
@@ -20,10 +21,18 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   // (14 déc.) Les bâtons CA + bénéfice des périodes passées (src/aujourdhui/indicateurs.js `seriesBatons`, sources déjà publiées).
   const series = seriesBatons({ ind, courbe, enLecture: enCours || !SM });
   const barreObj = objectif && objectif.etat && objectif.etat !== 'aucun' && Number.isFinite(objectif.pct) ? objectif.pct : null;
-  const parSite = comptes && Array.isArray(comptes.semaine) ? SITES_V4.map(([site, cle]) => {
-    const L = comptes.semaine.filter((r) => r && r.site === site && r.n != null);
-    return { site, cle, n: L.length ? L.reduce((t, r) => t + r.n, 0) : 0 };
-  }).filter((s) => s.n > 0) : [];
+  // (17 déc., accueil-perso) LES CASES PAR SITE, À PLACES FIXES, dans l'ordre de CE vendeur (src/accueilSites.js : là où il vend le
+  // plus sur 90 jours, sinon ses sites reliés, sinon son choix dans Réglages) — l'ordre est connu au premier rendu (gardé sur
+  // l'appareil) ; la valeur de la semaine arrive DANS sa case (« — » tant qu'elle n'est pas lue). Avant : Vinted toujours d'abord.
+  const ordre = useOrdreSites();
+  const NOM_V4 = Object.fromEntries(SITES_V4.map(([site, cle]) => [cle, site]));
+  const semaineLue = !!(comptes && Array.isArray(comptes.semaine));
+  // Rien de su encore (ni ventes, ni comptes, ni ordre gardé) : aucune case plutôt qu'un ordre deviné qui changerait ensuite.
+  const parSite = (ordre.source === 'defaut' ? [] : ordre.cases).map((cle) => {
+    const site = NOM_V4[cle];
+    const L = semaineLue ? comptes.semaine.filter((r) => r && r.site === site && r.n != null) : [];
+    return { site, cle, n: semaineLue ? L.reduce((t, r) => t + r.n, 0) : null };
+  });
   const versVentesSite = (cle) => { try { choisirPlateformeDe('ventes', cle); } catch (_) {} if (onVentes) onVentes(); };
   const enLigne = stats2 && stats2.stock ? stats2.stock.enLigne : undefined;
   const ic = (nom) => <span className="n-v4-r-ic"><Icon name={nom} size={18}/></span>;
@@ -39,8 +48,8 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
     <>
       {/* (13 déc.) Les indicateurs par période remplacent « Ce mois · Bénéfice semaine » (les mêmes chiffres, dedans). */}
       <IndicateursPeriodes ind={ind} series={series} montant={montant} barreMois={barreObj} onNav={onNav}/>
-      {parSite.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSite.map((s) => s.cle + ':' + s.n).join(',') }}
-        sites={parSite.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + tr('v4.ventes', { n: s.n }), icone: <LogoSite site={s.cle} taille={18}/>, texte: nombre(s.n) }))}/></> : null}
+      {parSite.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSite.map((s) => s.cle + ':' + (s.n == null ? '' : s.n)).join(','), 'data-v4-sites-ordre': ordre.source }}
+        sites={parSite.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + (s.n == null ? '—' : tr('v4.ventes', { n: s.n })), icone: <LogoSite site={s.cle} taille={18}/>, texte: s.n == null ? '—' : nombre(s.n) }))}/></> : null}
       {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}
     </>
   );

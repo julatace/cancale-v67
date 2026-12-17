@@ -157,6 +157,8 @@ import { useProfilFiscal } from '../App.jsx';
 import { useExemplesVendeur, vendActuel } from '../App.jsx';   // (11 nov., lot DJ2) exemples selon ce qu'il vend
 import {FAMILLES as FAMILLES_NOTIF,familleActive as familleNotifActive,reglageCalme,heureValide,reglageSoir,HEURES_SOIR,resumeSoirActif,reglageJours,JOURS_SEMAINE,jourCalme,CAPTE_TYPES,capteActif} from '../../api/_lib/notif-textes.js';
 import {reglageSeuilAvis,SEUILS_AVIS,SEUIL_AVIS_DEFAUT,avisTousAllume} from '../avisNegatif.js';   // (11 nov.) le seuil « avis négatif » (push_prefs.avisSeuil)
+import { useOrdreSites, poserOrdreSites, SITES_ACCUEIL } from '../accueilSites.js';   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
+import { LogoSite as LogoSiteOrdre } from '../natif/LogoSite.jsx';
 import {apercuFamille as apercuFamilleNotif} from '../../api/_lib/notif-apercus.js';
 import {embellir as embellirNotif,ICONE_FAMILLE as ICONE_FAMILLE_NOTIF} from '../../api/_lib/notif-belle.js';
 import {fenetreGroupe,FENETRES as FENETRES_GROUPE} from '../../api/_lib/notif-groupe.js';
@@ -2123,6 +2125,31 @@ function PushPrefsSetting({ comptes, onMuets }) {
     </>
   );
 }
+// (17 déc., « Accueil personnalisé », choix de Julien) L'ORDRE DES SITES D'AUJOURD'HUI. « Automatique » (le défaut) : là où il
+// vend le plus sur 90 jours, sinon ses sites reliés (src/accueilSites.js) ; éteint, il range lui-même : « Monter » sur une rangée.
+// Comme Réglages d'iOS : un interrupteur, une liste, une ligne par rangée. Rien d'autre ne change (aucune donnée touchée).
+const NOM_SITE_ORDRE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
+function OrdreSitesSetting() {
+  const o = useOrdreSites();
+  const main = o.source === 'choix';
+  const liste = [...o.ordre, ...SITES_ACCUEIL.filter((s) => !o.ordre.includes(s))];
+  const monter = (i) => { if (i <= 0) return; const l = [...liste]; [l[i - 1], l[i]] = [l[i], l[i - 1]]; poserOrdreSites(l); };
+  return (
+    <div data-ordre-sites={main ? 'main' : 'auto'} data-ordre-sites-liste={liste.join(',')}>
+      <div className="vrm-np-ligne" style={{borderTop:0}}>
+        <span className="vrm-np-lib">{tr('ordreSites.automatique')}<small>{tr(o.source === 'ventes' ? 'ordreSites.sousVentes' : o.source === 'relies' ? 'ordreSites.sousRelies' : 'ordreSites.sousAuto')}</small></span>
+        <Interrupteur on={!main} onClick={() => poserOrdreSites(main ? null : liste)} label={tr('ordreSites.automatiqueEtat', { etat: tr(!main ? 'l13.np.active' : 'l13.np.desactive') })} data-ordre-sites-auto=""/>
+      </div>
+      {liste.map((s, i) => (
+        <div key={s} className="vrm-np-ligne vrm-os-site" data-ordre-site={s} data-ordre-rang={i + 1}>
+          <span className="vrm-os-logo" aria-hidden="true"><LogoSiteOrdre site={s} taille={20}/></span>
+          <span className="vrm-np-lib">{NOM_SITE_ORDRE[s]}</span>
+          {main ? <button type="button" className="sb-rond vrm-ordre-monter" disabled={i === 0} aria-label={tr('ordreSites.monter', { site: NOM_SITE_ORDRE[s] })} data-ordre-monter={s} onClick={() => monter(i)}><Icon name="chevronHaut" size={18}/></button>
+            : <span className="vrm-ordre-rang" aria-hidden="true">{i + 1}</span>}
+        </div>))}
+    </div>
+  );
+}
 // (5 nov., Julien : « une meilleure interface des notifications, plus pro ») Les
 // familles rangées en trois groupes ; chacune dit en une ligne ce qui la fait
 // sonner, son interrupteur, et un APERÇU de ce que le téléphone affichera — les
@@ -2563,6 +2590,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // ── LES GROUPES ────────────────────────────────────────────────────────────
   // Réglages de l'APP.
   const profilV = useProfilVendeur();
+  const ordreSitesR = useOrdreSites();   // (17 déc.) « Ordre des sites » : automatique ou à la main
   // (9 nov.) L'objectif du mois, dit à droite de sa ligne (Réglages → Affichage).
   const [objectifR] = useObjectifMois();
   const valObjectif = objectifR ? (objectifR.type !== 'ventes' ? tr(objectifR.type === 'benefice' ? 'reglages.objectif.benefice' : 'reglages.objectif.vendu', { montant: monnaie(objectifR.valeur, 'EUR', { maximumFractionDigits: 0 }) }) : tr('reglages.objectif.ventes', { n: objectifR.valeur })) : tr('commun.aucun');
@@ -2707,6 +2735,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (9 déc., onglets-au-choix) Les onglets de la barre du bas (téléphone) et l'ordre de la colonne (ordinateur) : la feuille « Modifier ».
       { id:'onglets-barre', type:'action', ic:'ongletsBas', lib:tr('onglets.reglage.lib'), desc:tr('onglets.reglage.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:onglets-modifier')); } catch (_) {} }, data:{ 'data-onglets-modifier-ouvrir':'reglages' } },
       { id:'ma-journee', type:'panneau', nu:false,   /* (15 déc., zéro défaut) ses listes sont déjà des cartes : sans carte autour, le nom tient sur une ligne */ ic:'soleilLevant', lib:tr('reglages.ma-journee.lib'), desc:tr('reglages.ma-journee.desc'), data:{ 'data-reglage-journee-perso':'' }, el:<JourneePersoSetting/> },
+      // (17 déc., accueil-perso) L'ordre des sites d'Aujourd'hui : automatique (là où il vend le plus, 90 jours) ou à la main (src/accueilSites.js).
+      { id:'ordre-sites', type:'panneau', nu:false, ic:'plateformes', lib:tr('ordreSites.lib'), desc:tr('ordreSites.desc'), val: ordreSitesR.source === 'choix' ? tr('ordreSites.main') : tr('ordreSites.auto'), data:{ 'data-reglage-ordre-sites': ordreSitesR.source === 'choix' ? 'main' : 'auto' }, el:<OrdreSitesSetting/> },
       { id:'objectif-mois', type:'panneau', nu:true, ic:'chart', lib:tr('reglages.objectif-mois.lib'), desc:tr('reglages.objectif-mois.desc'), val: valObjectif, data:{ 'data-reglage-objectif': objectifR ? objectifR.type : 'aucun' }, el:<ObjectifMoisSetting/> },
       // (11 nov., lot traduction) La langue de VRM (src/i18n/) : Français · English · Español · Italiano · Deutsch.
       { id:'langue', type:'panneau', nu:true, ic:'langue', lib:tr('reglages.langue.lib'), desc:tr('reglages.langue.desc'), val: NOMS_LANGUES[langueCourante()] || '', data:{ 'data-reglage-langue': langueCourante() }, el:<LangueSetting/> },

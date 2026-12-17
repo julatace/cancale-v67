@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'accueil-sites': {
+    en: ['Your best-selling site first', 'Today sorts your sites by your sales; manually too.'],
+    es: ['Tu sitio que más vende, primero', 'Hoy ordena tus sitios según tus ventas; también a mano.'],
+    it: ['Il sito che vende di più, per primo', 'Oggi ordina i siti in base alle vendite; anche a mano.'],
+    de: ['Deine stärkste Website zuerst', 'Heute sortiert deine Websites nach Verkäufen; auch von Hand.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
