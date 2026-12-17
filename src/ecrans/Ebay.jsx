@@ -2433,7 +2433,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   const wrap = (kids) => <div className="vrm-ebay-sales" style={{ padding: 16, paddingBottom: 48 }}>{kids}</div>;
   const head = parEtat ? null : <><ScreenHead icon="cash" title={tr('td.ventesEbay')}/><GuidesEbay ids={['vente']}/></>;
   // (17 déc., etats-erreur — audit F4) Base injoignable : le bloc de la coque le dit, une fois.
-  if (baseKO) return wrap(<>{head}<span hidden data-panne-dite-en-haut=""/></>);
+  if (baseKO) return wrap(<>{head}<p data-panne-dite-en-haut="" style={{ color: E.muted, fontSize: 13, marginTop: 10 }}>— {tr('ee.liste.pasLue')}</p></>);
   if (orders === undefined) return wrap(<>{head}<Skeleton variant="row" count={3}/></>);
   if (orders === null) return wrap(<>{head}<div style={{ color: E.muted, fontSize: 13, marginTop: 10 }}>Je n'ai pas pu lire tes ventes eBay. Réessaie dans un instant.</div></>);
   // (17 oct.) Les trois cases, même sans vente (Julien : « ça motive à remplir

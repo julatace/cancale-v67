@@ -20385,8 +20385,9 @@ const ONGLETS_HL_DEDIES = ['journee', ...ONGLETS_COLIS_HL];
 // phrases. Ici on dit seulement de quoi CETTE liste-là est vide.
 // (17 déc., etats-erreur — audit F4) BASE INJOIGNABLE DANS UNE SECTION : la panne est dite UNE fois, par le bloc de la coque
 // (`BaseInjoignable`, au-dessus de l'écran, avec sa cause et son geste). Les sections (Vestiaire, eBay, ses onglets) répétaient
-// « Je n'ai pas pu lire tes données » sous ce bloc — en dur, avec un ⚠️ jaune. Elles se taisent ; un repère reste pour les bancs.
-function PanneDiteEnHaut() { return <span hidden data-panne-dite-en-haut=""/>; }
+// « Je n'ai pas pu lire tes données » sous ce bloc — en dur, avec un ⚠️ jaune. Elles ne redisent plus la panne.
+// Ce qui reste : « — » et la raison courte (« Liste pas lue pour l'instant (voir plus haut) »), en gris, sans ⚠️ (audit F12).
+function PanneDiteEnHaut() { return <p data-panne-dite-en-haut="" style={{margin:'4px 0',fontSize:15,lineHeight:1.4,color:C.muted}}><b aria-hidden="true" style={{color:C.text}}>—</b>{' '}{tr('ee.liste.pasLue')}</p>; }
 function LignePanne({ children }) {
   return (
     <div style={{display:'flex',alignItems:'center',gap:10,border:`1px solid ${C.warn}55`,background:`${C.warn}12`,borderRadius:12,padding:'12px 14px'}}>
