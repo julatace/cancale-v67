@@ -435,6 +435,7 @@
   .stu-attente-range i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--n-carte-2); border-top-color: var(--n-encre); animation: stu-tourne .8s linear infinite; }
   /* La suite du dossier enregistré : la galerie (rond), « Préparer l'annonce » (le seul plein), « Plus tard » dessous. */
   .stu-suite .stu-plus-tard { grid-column: 1 / -1; justify-self: center; padding: 0 16px; }
+  [data-atv-ordi="1"] .stu-suite { grid-template-columns: auto auto auto; }
   [data-atv-ordi="1"] .stu-suite .stu-plus-tard { grid-column: auto; order: -1; }
   /* « En préparation · N » : l'accueil du studio. */
   .stu-prep { margin: 0 0 18px; }

@@ -188,8 +188,8 @@ async function passe(nav) {
   await toucher(page, '[data-stu-preparer]', { force: true });
   await page.waitForSelector('[data-atv-ecran="fiche"]', { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(300);
-  const P = await page.evaluate(() => ({ fiche: !!document.querySelector('[data-atv-ecran="fiche"]'), imgs: [...document.querySelectorAll('.atv-mini-bande img')].map((i) => i.src) }));
-  dit(P.fiche && P.imgs.length === 6 && P.imgs[0] === A.finale0, 'P « Préparer l’annonce » ⇒ la fiche, avec SES photos filigranées (la 1re = la couverture)', { fiche: P.fiche, n: P.imgs.length, meme: P.imgs[0] === A.finale0 });
+  const P = await page.evaluate(() => ({ fiche: !!document.querySelector('[data-atv-ecran="fiche"]'), imgs: [...document.querySelectorAll('.atv-mini-bande img, .atv-fiche-photo img')].map((i) => i.src) }));
+  dit(P.fiche && P.imgs.length === (TACTILE ? 6 : 1) && P.imgs[0] === A.finale0, 'P « Préparer l’annonce » ⇒ la fiche, avec SES photos filigranées (la 1re = la couverture)', { fiche: P.fiche, n: P.imgs.length, meme: P.imgs[0] === A.finale0 });
   await shot('02-fiche');
   // Le rangement finit pendant qu'il remplit : la fiche reste.
   await page.evaluate(() => { window.__tenirRangement = null; for (const r of (window.__lachers || []).splice(0)) r(); });
@@ -212,9 +212,9 @@ async function passe(nav) {
     await toucher(page, `[data-stu-prep-ligne="${A.numero}"]`, { force: true });
     await page.waitForSelector('[data-atv-ecran="fiche"]', { timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(700);
-    const T = await page.evaluate((m) => ({ fiche: !!document.querySelector('[data-atv-ecran="fiche"]'), imgs: [...document.querySelectorAll('.atv-mini-bande img')].map((i) => i.src),
+    const T = await page.evaluate((m) => ({ fiche: !!document.querySelector('[data-atv-ecran="fiche"]'), imgs: [...document.querySelectorAll('.atv-mini-bande img, .atv-fiche-photo img')].map((i) => i.src),
       vise: !!document.querySelector(`[data-atv-champ="${m}"][data-atv-vise]`), champ: !!document.querySelector(`[data-atv-champ="${m}"]`) }), Rr.manque);
-    dit(T.fiche && T.imgs.length === 6 && T.imgs[0] === A.finale0, 'T toucher la rangée ⇒ la fiche reprend, avec SES photos', { fiche: T.fiche, n: T.imgs.length });
+    dit(T.fiche && T.imgs.length === (TACTILE ? 6 : 1) && T.imgs[0] === A.finale0, 'T toucher la rangée ⇒ la fiche reprend, avec SES photos', { fiche: T.fiche, n: T.imgs.length });
     dit(!T.champ || T.vise, `T la fiche est amenée sur ce qui manque (« ${Rr.manque} »)`, T);
     await shot('04-reprise');
     await toucher(page, '[data-atv-ecran="fiche"] [data-atv-fermer]', { force: true });
