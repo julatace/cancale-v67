@@ -57987,7 +57987,11 @@ async function storeLbcListingsUneFois(url, listings,owner) {
     // (22 oct.) On garde les autres clés de la ligne — `lectures`, la date de la
     // dernière liste COMPLÈTE de chaque compte — : réécrire `{items,…}` seul les
     // effaçait à chaque annonce vue.
-    const _okFlux = await supabaseUpsert('app_data', [{ id: 'lbc_listings', data: Object.assign({}, (prevRows[0] && prevRows[0].data) || {}, { items: merged, updatedAt: new Date().toISOString(), lastUrl: url }) }], 'id',owner);
+    // 5.677.0 (17 déc.) — la carte { id d'annonce → marque } (petite, lue seule par l'app : `select=m:data->marques`) ; une
+    // marque connue reste (l'annonce vendue garde la sienne), jamais tirée du titre.
+    const _marquesLbc = Object.assign({}, ((prevRows[0] && prevRows[0].data && prevRows[0].data.marques) || {}));
+    for (const [k, v] of Object.entries(merged)) { const mq = marqueLueSite(v && v.marque); if (mq) _marquesLbc[k] = mq; }
+    const _okFlux = await supabaseUpsert('app_data', [{ id: 'lbc_listings', data: Object.assign({}, (prevRows[0] && prevRows[0].data) || {}, { items: merged, marques: _marquesLbc, updatedAt: new Date().toISOString(), lastUrl: url }) }], 'id',owner);
     await noterFlux('leboncoin', _okFlux === true);
     if(_okFlux===true)notifierApp({type:'maj',quoi:'lbc'});
     if(_okFlux===true)await capteLbc('annonces',listings,(l)=>l.account||l.lbcUser,(l)=>String(l.id),(l)=>l.publieeLe||l.first_publication_date||null);   // 5.377

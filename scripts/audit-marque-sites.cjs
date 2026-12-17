@@ -45,6 +45,7 @@ function main() {
   dit(/\{ marque: marqueLueSite\(x\.marque\) \|\| marqueLueSite\(prev\.marque\) \}/.test(bg), 'Vestiaire : la marque rangée dans `vc_ventes`, gardée à la relecture suivante');
   dit(/\.\.\.\(marqueAttributLbc\(node\) \? \{ marque: marqueAttributLbc\(node\) \} : \{\}\)/.test(bg), 'Leboncoin : l’annonce capturée porte `marque`');
   dit(/'category','marque'\]\)if\(_vide\(l\[k\]\)&&!_vide\(ancien\[k\]\)\)n\[k\]=ancien\[k\]/.test(bg), 'Leboncoin : une capture sans marque ne l’efface pas');
+  dit(/if \(mq\) _marquesLbc\[k\] = mq;/.test(bg) && /items: merged, marques: _marquesLbc,/.test(bg), 'Leboncoin : la carte `marques` de `lbc_listings` (lue seule par l’app)');
   console.log(`\n${ok} verts, ${ko} rouges`);
   if (iSrc < 0 && !muet) prouver();
   process.exit(ko ? 1 : 0);
@@ -56,6 +57,7 @@ function prouver() {
     ['Leboncoin : la marque du titre', 'background.js', "return a ? marqueLueSite(typeof a.value_label === 'string' && a.value_label ? a.value_label : a.value) : '';", "return a ? marqueLueSite(typeof a.value_label === 'string' && a.value_label ? a.value_label : a.value) : String(ad.subject || '').split(' ')[0];"],
     ['Vestiaire : marque oubliée au rangement', 'background.js', "...(marqueLueSite(x.marque) || marqueLueSite(prev.marque) ? { marque: marqueLueSite(x.marque) || marqueLueSite(prev.marque) } : {}),", ''],
     ['Leboncoin : une capture vide efface la marque', 'background.js', "'category','marque'])", "'category'])"],
+    ['Leboncoin : carte des marques pas écrite', 'background.js', 'items: merged, marques: _marquesLbc,', 'items: merged,'],
   ];
   let rouges = 0;
   for (const [nom, f, avant, apres] of MUTS) {
