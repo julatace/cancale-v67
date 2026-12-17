@@ -108,3 +108,19 @@ passaient déjà les quatre sites partout (l'audit le prouve aussi sur `origin/m
   `vitesseSites.js` la lit, lui) — couverture dite « k/n ».
 - Top marque : Vinted + eBay (champ lu) ; Leboncoin et Vestiaire « non fournie » tant que l'extension ne range pas leur
   champ marque à part (voir §2). « Par catégorie » : `catalog_id` de Vinted seulement.
+
+## 5. Lot design (branche `claude/stats-design-17dec`)
+
+- **Petite courbe sous « Vendu »** (Statistiques, ordinateur) : `serieTuile` (src/statsPanorama.js) découpe les MÊMES
+  lignes que la tuile (`liveStats.venduLignes`, quatre sites, filtre `valide` de `venduPeriode`) par jour jusqu'à 31 j,
+  par semaine jusqu'à 120 j, sinon par mois. La somme des pas = la tuile. Rien après aujourd'hui. Moins de trois pas
+  ou ventes pas lues ⇒ pas de courbe. Total partiel (site pas lu) ⇒ pas de courbe, car elle aurait une fausse forme.
+  `Etincelle` (src/natif/Graphe.jsx) : une série, l'encre. Lue au lecteur d'écran (`sts.courbe.*`).
+- **« 12 mois »** : la fenêtre `365` dans `FENETRES` (src/aujourdhui/pilotage.js, recopiée dans Stats.jsx) et
+  `bornesPeriode('j365')` (comparée aux 365 jours d'avant). Le téléphone garde 30 j · 90 j · Année (maquette validée).
+- **Audit du mode clair (S2-1 à S2-3)** : les barres de la semaine d'Aujourd'hui passent à #86868B en clair et
+  #7C7C80 en sombre (≥ 3:1). Dans Évolution, vendu et reçu ont leurs propres couleurs, ≥ 3:1 dans les deux modes.
+  Un reçu « pas su » n'a plus aucune hauteur : c'est un court tiret au pied de la colonne, il ne se lit plus « 2 000 € ».
+  Dans Argent, la tuile-bouton « Reçu » garde sa carte (`finitions.css`).
+- Preuves : `audit-stats-tous-sites` sections G (courbe et 12 mois) et K (contrastes calculés), avec 8 mutations
+  de plus.
