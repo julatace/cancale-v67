@@ -36,6 +36,7 @@ import '../republier-feuille.css';   // (23 nov.) Republier / Publier à la main
 import { numeroACopier, texteKit, couvertureKit } from '../republierKit.js';
 // (1er déc.) Republier à la main sans extension : l'ordre, la suppression, l'identité par la marque à clé (src/republierMain.js).
 import { photosChezLui, etatSuppression } from '../republierMain.js';
+import { lazySur } from '../chargementSur.js';   // (17 déc.) audit-ouverture : un morceau qui rate est relancé
 import { poserMarqueCle, lireMarqueCle } from '../enAttente/filigraneCle.js';
 import { usePeutAgir, useSuiviCommande, useCompteAgir } from '../agir/porte.js';
 import { voieSuppression } from '../republierMain.js';
@@ -63,7 +64,7 @@ import { ajouterAuRegistre, CLE_PHOTOS_VRM } from '../republieTelephone.js';
 import '../natif/v4-annonces.css';
 import { useOrdinateur, Bouton as BoutonN, BoutonIcone } from '../natif/index.js';
 // (17 déc., republier-simple) l'éditeur de photo plein écran, chargé au premier « Modifier »
-const EditeurPhotoParesseux = React.lazy(() => import('../republier/EditeurPhoto.jsx'));
+const EditeurPhotoParesseux = lazySur(() => import('../republier/EditeurPhoto.jsx'));
 import { CompteV4 } from '../natif/CompteV4.jsx';
 import { GroupeV4, RangV4, FeuilleV4, IcoV4 } from '../natif/ecrans/AnnoncesV4.jsx';
 import { BoutonBlanc, VignetteV4, titreTaille } from '../natif/v4.jsx';   // (9 déc., maquette v4 47) l'atelier au fond v4   // (14 nov.) les quatre moments du geste
