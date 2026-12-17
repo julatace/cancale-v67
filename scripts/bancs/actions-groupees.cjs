@@ -132,10 +132,16 @@ const mesurer = (pg, tel) => pg.evaluate((tel) => {
   const petits = tel ? gestes.filter((e) => Math.min(R(e).width, R(e).height) < 44).map((e) => e.getAttribute('data-ag-geste') + ':' + Math.round(R(e).width) + 'x' + Math.round(R(e).height)) : [];
   const dehors = gestes.filter((e) => R(e).right > innerWidth + 1 || R(e).left < -1 || R(e).bottom > innerHeight + 1).map((e) => e.getAttribute('data-ag-geste'));
   // (17 déc.) un verbe coupé ou passé à la ligne (« Baisse / r ») : mesuré sur le texte RENDU de chaque geste.
-  const coupes = gestes.filter((e) => { const r = document.createRange(); r.selectNodeContents(e); const lignes = new Set([...r.getClientRects()].filter((x) => x.width > 2 && x.height > 6).map((x) => Math.round(x.top))); const libelle = [...e.querySelectorAll('*')].concat([e]).some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible'); return libelle || lignes.size > 2; }).map((e) => e.getAttribute('data-ag-geste'));
+  const coupes = gestes.filter((e) => { const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); const lignes = new Set(); for (let tn = tw.nextNode(); tn; tn = tw.nextNode()) { if (!tn.textContent.trim()) continue; const r = document.createRange(); r.selectNodeContents(tn); [...r.getClientRects()].filter((x) => x.width > 1).forEach((x) => lignes.add(Math.round(x.top / 4))); } const libelle = [...e.querySelectorAll('*')].concat([e]).some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible'); return libelle || lignes.size > 1; }).map((e) => { const x = [...e.querySelectorAll('*')].concat([e]).find((y) => y.scrollWidth > y.clientWidth + 1 && getComputedStyle(y).overflow !== 'visible'); return e.getAttribute('data-ag-geste') + (x ? ':' + (x.className && x.className.baseVal != null ? x.tagName : x.className) + ' ' + x.scrollWidth + '>' + x.clientWidth : ':lignes'); });
   return { deb: document.documentElement.scrollWidth - document.documentElement.clientWidth, petits, dehors, coupes, gestes: gestes.map((e) => e.getAttribute('data-ag-geste')),
     supprimer: !!(barre && /supprim/i.test(barre.innerText)), n: barre ? barre.getAttribute('data-ag-barre') : null, theme: document.documentElement.getAttribute('data-theme'),
     // (17 déc.) le nombre LU À L'ÉCRAN, entier : « 200 » s'affichait « 2 » (coupé par les points de suspension) alors que l'attribut disait 200.
+    // (17 déc., revue) l'ÉCART entre deux verbes voisins, mesuré sur le texte RENDU (« Republier » touchait ses voisins) ;
+    // les deux puces du haut entières (« Tous les com… ») ; le N° des rangées = la plaque de l'app (pas l'étiquette à chasse fixe).
+    ecart: (() => { const bx = gestes.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const rs = [...r.getClientRects()].filter((x) => x.width > 2 && x.height > 6 && x.height < 30); return rs.length ? { l: Math.min(...rs.map((x) => x.left)), r: Math.max(...rs.map((x) => x.right)) } : null; });
+      if (bx.some((b) => !b)) return -1; let m = Infinity; for (let i = 1; i < bx.length; i++) m = Math.min(m, bx[i].l - bx[i - 1].r); return Math.round(m); })(),
+    pucesCoupees: [...document.querySelectorAll('[data-eg-tout], [data-ad-v4-sel-compte]')].filter((b) => [b, ...b.querySelectorAll('*')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible')).map((b) => b.innerText.trim()),
+    numeros: (() => { const l = document.querySelector('[data-eg-liste]'); if (!l) return null; return { plaques: l.querySelectorAll('.n-plaque').length, chasseFixe: [...l.querySelectorAll('.n-v3-n, .n-ar-etiq')].filter((x) => /mono/i.test(getComputedStyle(x).fontFamily)).length }; })(),
     vu: (() => { const e = barre && barre.querySelector('[data-ag-n]'); if (!e) return null; const r = R(e); return { texte: e.innerText.trim(), coupe: e.scrollWidth > e.clientWidth + 1, large: Math.round(r.width) }; })() };
 }, tel);
 
@@ -165,6 +171,9 @@ const mesurer = (pg, tel) => pg.evaluate((tel) => {
           dit(m.n === '4' && m.gestes.join() === 'baisser,republier,masquer,modifier' && !m.supprimer, `G1 ${nom} la barre du bas : 4 sélectionnés, Baisser · Republier · Masquer · Modifier, aucun « Supprimer »`, JSON.stringify(m));
           dit(m.deb <= 0 && !m.dehors.length && !m.petits.length, `G7 ${nom} aucun défilement horizontal, rien ne sort de l’écran, cibles ≥ 44 px`, JSON.stringify(m));
           dit(!m.coupes.length, `G7 ${nom} chaque verbe de la barre tient sur sa ligne, entier`, JSON.stringify(m.coupes));
+          dit(m.ecart >= 8, `G7 ${nom} au moins 8 px entre deux verbes voisins de la barre`, m.ecart);
+          dit(!m.pucesCoupees.length, `G7 ${nom} les puces du haut (comptes, tout / aucun) entières`, JSON.stringify(m.pucesCoupees));
+          dit(m.numeros && m.numeros.plaques > 0 && !m.numeros.chasseFixe, `G7 ${nom} le N° des rangées : la plaque de l'app, aucune étiquette à chasse fixe`, JSON.stringify(m.numeros));
           dit(m.theme === (clair ? 'light' : 'dark'), `G7 ${nom} apparence ${clair ? 'Clair' : 'sombre par défaut'}`, m.theme);
         }
         await lancerGeste(pg, mobile, 'baisser');
@@ -173,6 +182,12 @@ const mesurer = (pg, tel) => pg.evaluate((tel) => {
         await pg.locator('[data-ag-valeur]').first().fill('30');
         await attendre(500);
         await photo(pg, `ag-baisser-${nom}`);
+        {
+          // (17 déc., revue) le champ de la baisse : UN cadre (celui du champ), la saisie sans cadre ni fond, l'anneau de focus sur le champ entier.
+          const ch = await pg.evaluate(() => { const i = document.querySelector('[data-ag-valeur]'); if (!i) return null; const s = getComputedStyle(i); const c = i.closest('.vrm-ag-champ'); const cs = c ? getComputedStyle(c) : null;
+            return { focus: document.activeElement === i, bord: parseFloat(s.borderTopWidth) || 0, fond: s.backgroundColor, ombre: s.boxShadow, contour: s.outlineStyle === 'none' ? 0 : parseFloat(s.outlineWidth) || 0, anneau: cs && cs.outlineStyle !== 'none' ? parseFloat(cs.outlineWidth) : 0 }; });
+          dit(ch && ch.focus && ch.bord === 0 && /rgba\(0, 0, 0, 0\)|transparent/.test(ch.fond) && ch.ombre === 'none' && ch.contour === 0 && ch.anneau >= 2, `G2 ${nom} le champ de la baisse : un seul cadre, l'anneau de focus sur le champ`, JSON.stringify(ch));
+        }
         let s = await lireFeuille(pg);
         const L = (s && s.L) || {};
         const k = (id, u = A) => 'vinted:' + u + ':' + id;
@@ -230,6 +245,7 @@ const mesurer = (pg, tel) => pg.evaluate((tel) => {
           await photo(pg, `ag-200-${nom}`);
           const m = await mesurer(pg, mobile);
           dit(!m.coupes.length, `G6 ${nom} à 200, chaque verbe de la barre tient sur sa ligne, entier`, JSON.stringify(m.coupes));
+          dit(m.ecart >= 8 && !m.pucesCoupees.length, `G6 ${nom} à 200 : 8 px au moins entre les verbes, « Aucun » et « Comptes » entiers`, JSON.stringify({ ecart: m.ecart, puces: m.pucesCoupees }));
           dit(m.n === '200' && m.vu && m.vu.texte === '200' && !m.vu.coupe, `G6 ${nom} « Tout sélectionner » : la barre MONTRE 200, en entier`, JSON.stringify({ n: m.n, vu: m.vu }));
           const t0 = Date.now();
           await lancerGeste(pg, true, 'baisser');
