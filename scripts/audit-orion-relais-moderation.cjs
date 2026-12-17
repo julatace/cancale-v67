@@ -71,9 +71,10 @@ async function ouvrirPage() {
   const nav = await pw.chromium.launch({ executablePath: exe, args: ['--no-sandbox', '--use-angle=swiftshader'] });
   const page = await nav.newPage();
   const vus = [];
+  const etat = { sansMeta: false };
   await page.route('https://www.vinted.fr/**', (r) => {
     const u = r.request().url(), h = r.request().headers();
-    if (!/\/api\//.test(u)) return r.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><html><head><meta name="csrf-token" content="${JETON_PAGE}"></head><body>Vinted (banc)</body></html>` });
+    if (!/\/api\//.test(u)) return r.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><html><head>${etat.sansMeta ? '' : `<meta name="csrf-token" content="${JETON_PAGE}">`}</head><body>Vinted (banc)</body></html>` });
     vus.push({ u, jeton: h['x-csrf-token'] || '' });
     if ((h['x-csrf-token'] || '') !== JETON_PAGE) return r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: 106, message: 'ACCESS_DENIED' }) });
     if (/\/users\/current/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: PID, login: 'compte_banc' } }) });
@@ -92,7 +93,8 @@ async function ouvrirPage() {
     window.__attente.set(m.id, (x) => { clearTimeout(t); res({ id: m.id, tab: m.tab, status: x.status, ok: x.ok, json: x.json, origine: x.origine }); });
     window.__port.postMessage({ __tag: 'CANCALE_VINTED_REQ', id: m.id, p: m.p, h: m.h });
   }), req);
-  return { nav, page, vus, relayer };
+  const recharger = async (sansMeta) => { etat.sansMeta = !!sansMeta; await page.goto('https://www.vinted.fr/member/5'); await page.waitForFunction(() => !!window.__port, null, { timeout: 10000 }); };
+  return { nav, page, vus, relayer, recharger };
 }
 function brancherRelais(f, relayer) {
   f.ctx.chrome.tabs.sendMessage = (id, m, cb) => {
@@ -128,10 +130,10 @@ const idsRanges = (f) => (((f.lignes[`harvest_${UID}_listings`] || {}).payload |
       const f = monter();
       brancherRelais(f, P.relayer);
       enCtx(f, `lastCsrfByDomain['www.vinted.fr'] = ${JSON.stringify(JETON_VIEUX)};`);
-      await P.page.evaluate(() => { const m = document.querySelector('meta[name="csrf-token"]'); if (m) m.remove(); });
+      await P.recharger(true);   // une page neuve SANS jeton (ni meta, ni config, ni requête vue par inject.js)
       await f.ctx.pageActiveFetch();
       await attendre(60);
-      await P.page.evaluate((j) => { const m = document.createElement('meta'); m.name = 'csrf-token'; m.content = j; document.head.appendChild(m); }, JETON_PAGE);
+      await P.recharger(false);
       const d = f.j.diags.filter((x) => /^lecture_dressing_echec/.test(x));
       dit(d.length >= 1 && d.every((x) => /_403(_relais)?$/.test(x)), 'R5 un refus de Vinted se note avec SON statut (`…_403_relais`), jamais 0', JSON.stringify(d) + ' · ' + JSON.stringify(f.j.diags.slice(-25)) + ' · ' + JSON.stringify(P.vus.slice(-4)));
     });
