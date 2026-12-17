@@ -106,3 +106,5 @@ Aucun.
 - À 390, avec des puces posées, le tri se resserre en un rond de 44 (son nom reste dit au lecteur d'écran) pour tenir à droite
   des puces ; sans puce il garde son nom. Pilules → puces : 14 px vus. Sous 1440, « Tout l'écran eBay » se dit par son icône
   (nom au survol) : la barre tient sur une ligne à 1280.
+- (#2209, « plus de contours ») Les puces posées, le « × » et les puces de la feuille n'ont plus de trait : un fond calme
+  (encre 8 % sur la surface). Banc après le merge de main : 114 verts (390/1512, sombre et clair).
