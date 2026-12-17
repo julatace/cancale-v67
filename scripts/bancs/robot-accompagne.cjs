@@ -188,6 +188,7 @@ const ETATS = [
         const choisie = seg.filter((x) => x[0] === 'true'), autres = seg.filter((x) => x[0] !== 'true');
         dit(choisie.length === 1 && autres.length === 3 && autres.every((x) => x[1] !== choisie[0][1]), `${theme} ${V.nom} · R « Le robot parle » : la case choisie se VOIT (fond différent des 3 autres)`, JSON.stringify(seg));
         dit(Array.isArray(a) && a.length === 2 && a[0].k === 'vrmRobotSuite' && a[0].on === 'true' && a[1].k === 'vrmRobotActions' && a[1].on === 'false' && a.every((x) => x.role === 'switch' && x.nom && x.h >= 44), `${theme} ${V.nom} · R deux interrupteurs : « Me dire quoi faire ensuite » allumé, « Me dire chaque action » éteint, rangées ≥ 44 px`, JSON.stringify(a));
+        await t.pg.evaluate(() => { const h = document.getElementById('vrm-badge').shadowRoot.querySelector('.par7-tete'); if (h) h.scrollIntoView({ block: 'start' }); });
         await t.pg.waitForTimeout(250); await photo(t.pg, `${V.nom}-${theme}-reglages-robot`, false);
         await clic('[data-robot-sw="vrmRobotActions"]'); await t.pg.waitForTimeout(400);
         const st = await m.f.ctx.chrome.storage.local.get('vrmRobotActions');
