@@ -6,7 +6,7 @@
 //   K2 toutes de la MÊME taille, carrées de forme (hauteur fixe), en grille : 2 colonnes à 390, 3 à 1512 ;
 //   K3 AUCUN MOUVEMENT depuis la première image de l'espace jusqu'à « prêt » (chaque case et chaque chiffre gardent leur
 //      rectangle à chaque image ; CLS de l'espace = 0), y compris quand une publication ARRIVE page ouverte ;
-//   K5b les cases ne touchent pas le bord de l'écran ;
+//   K5b les cases ne touchent pas le bord de l'écran ; K8 le nom du site en titre visible (téléphone ET ordinateur) ;
 //   K4 les nombres sont ceux des propriétaires (`vrm_colis_aposter[site]`, `vrm_colis_retirer.total`), « — » quand pas su ;
 //   K5 rien ne déborde : un chiffre à six chiffres tient dans sa case (jamais coupé), le libellé et l'unité aussi ;
 //   K6 chaque case ≥ 44 px, nommée (aria-label avec son nombre), aucun bouton plein, aucun texte d'accent coloré.
@@ -81,7 +81,7 @@ const sonde = (pg) => pg.evaluate(() => {
       l: Math.round(z.left), t: Math.round(z.top), w: Math.round(z.width), h: Math.round(z.height), deb, sort, plein: b.matches('.sb-btn-plein,[data-n-variante="plein"]') }; });
   const E = window.__esc || {};
   const cls = (E.shifts || []).filter((x) => !x.input && x.dans && E.vu != null && x.t >= E.vu - 1).reduce((a, x) => a + x.v, 0);
-  return { cases, bouge: E.bouge, quoi: E.quoi, images: E.images, cls: +cls.toFixed(4), titre: (g.querySelector('h1,h2') || {}).textContent || '' };
+  return { cases, bouge: E.bouge, quoi: E.quoi, images: E.images, cls: +cls.toFixed(4), titre: (g.querySelector('h1,h2') || {}).textContent || '', titreVu: [...document.querySelectorAll('.vrm-main h1, .vrm-main h2')].some((h) => { const z = h.getBoundingClientRect(); const st = getComputedStyle(h); return z.width > 0 && z.height > 0 && st.visibility !== 'hidden' && +st.opacity > 0 && /\S/.test(h.textContent) && z.top < (g.querySelector('.vrm-esc-grille') || g).getBoundingClientRect().top; }) };
 });
 
 async function scenario(nav, nom, W, th) {
@@ -114,6 +114,7 @@ async function scenario(nav, nom, W, th) {
   dit(C.every((c) => !c.deb.length && !c.sort), `${T} K5 rien ne déborde ni n'est coupé`, C.filter((c) => c.deb.length || c.sort).map((c) => c.cle + ' ' + c.deb.join(',')));
   const gMin = Math.min(...C.map((c) => c.l)), dMax = Math.max(...C.map((c) => c.l + c.w));
   dit(gMin >= 12 && dMax <= W - 12, `${T} K5b les cases gardent la marge de l'écran (${gMin} · ${W - dMax})`, { gauche: gMin, droite: W - dMax });
+  dit(x.titreVu, `${T} K8 le nom du site est un titre visible au-dessus des cases`, x.titre);
   dit(C.every((c) => c.w >= 44 && c.h >= 44 && c.aria.length > 2 && !c.plein), `${T} K6 cibles ≥ 44, nommées, aucun plein`, C.map((c) => c.aria));
   const ariaN = C.filter((c) => c.etat === 'lu').every((c) => c.aria.replace(/\s/g, '').includes(c.n));
   dit(ariaN, `${T} K6b le nombre est dit au lecteur d'écran`, C.map((c) => c.aria));
