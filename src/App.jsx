@@ -6721,7 +6721,6 @@ const save = (k,v,quand) => {
 // EN ATTENTE de sa clé (500 ms), jamais de la carte d'avant le geste précédent.
 // Une écriture calculée sur la valeur COURANTE (le geste annulable, `_ecrivainVrm`) : `save`, sans la garde des liens.
 const saveFrais = (k, v, quand) => save(k, v, Object.assign((ok, raison) => { if (typeof quand === 'function') quand(ok, raison); }, { frais: true }));
-brancherOutilsAccueil({ load, save });   // (17 déc.) l'ordre des sites choisi à la main est un réglage synchronisé
 // La garde, branchée sur `save` (voir plus haut) : l'état des liens voulus, de la sauvegarde en attente et de son vendeur.
 save.garde = {
   garderEnAttente: (k, enAttente, v) => garderLiensSauvegarde(k, enAttente, v),
@@ -6826,6 +6825,7 @@ if (typeof document !== 'undefined') {
 // encore envoyé », gardé sur l'appareil (la file d'envoi le renverra).
 // ⚠️ Jamais pour un geste qui part chez un tiers (Vinted, eBay, Leboncoin,
 // Vestiaire, e-mail, facture) : il garde sa confirmation.
+brancherOutilsAccueil({ load, save });   // (17 déc.) l'ordre des sites choisi à la main est un réglage synchronisé — posé HORS du bloc des sauvegardes différées (`let _saveTimers` → « ANNULER » PARTOUT), que scripts/tests/isolation-comptes.test.mjs exécute tel quel
 const _gestes = creerGestes();
 const _ecrivainVrm = creerEcrivainLocal({
   // (1er déc., relier-achats-enregistre) Une sauvegarde EN ATTENTE de la clé (500 ms) est la valeur courante : le geste part
