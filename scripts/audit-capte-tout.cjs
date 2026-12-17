@@ -30,6 +30,15 @@ const MUTATIONS = {
   partielle: ['background', [[`  if (complete) return nouveaux.slice(0, max);`, `  return nouveaux.slice(0, max);`]]],
   // inject.js ne reconnaîtrait plus les restrictions du compte
   adresse: ['inject', [[`    { re: /\\/restrictions\\/api\\/v\\d+\\/user-restrictions\\/?(?:\\?|$)/, type: 'restrictions' },\n`, ``]]],
+  // (décision de Julien, 17 déc.) la suite lue SANS passer par le budget de lecture
+  budget: ['background', [[`        const refus = await gardeLecture(uid, acc, 'suivi');
+        if (refus) { noterDiag('capte_suite_garde_' + s0.k); return faites; }`, ``]]],
+  // pas d'espacement entre deux pages : une rafale
+  espace: ['background', [[`      if (c.at && maintenant - Number(c.at) < SUITE_ESPACE_MS) continue;`, ``]]],
+  // le curseur oublié : on relit toujours la même page
+  curseur: ['background', [[`      const n = Math.max(s0.debut, (Number(c.page) || 0) + 1);`, `      const n = s0.debut;`]]],
+  // un avis d'un autre auteur compté comme laissé par lui
+  auteur: ['background', [[`.filter((f) => auteurAvis(f) === pid)`, `.filter((f) => auteurAvis(f) !== '')`]]],
   // inject.js laisserait passer un refus
   refus: ['inject', [[`    if (CAPTE_TOUT.test(h.type) && (String(method).toUpperCase() !== 'GET' || !(Number(status) >= 200 && Number(status) < 300))) return;`, ``]]],
 };
@@ -72,6 +81,7 @@ const ADR = {
   restrictions: `${V}/restrictions/api/v1/user-restrictions`,
   badges: `${V}/seller_insights/api/v1/seller_badges`,
   obtenus: `${V}/seller_insights/api/v1/seller_badges/achieved`,
+  membre: `${V}/api/v2/users/${AUTRE}`,
 };
 const CORPS = {
   fb1: { user_feedbacks: [avis(11, 5, 16), avis(12, 4, 15)], pagination: { current_page: 1, total_pages: 2, total_entries: 3 } },
@@ -115,7 +125,7 @@ function monter({ lectureKO = () => false } = {}) {
   console.log('\n── P. inject.js : ce que la page lit part au fond (et rien d’autre)');
   const page = await essaie('P', async () => pageInject());
   if (page) {
-    const attendu = { fb1: ['feedbacks_page', PID], fbAutre: ['feedbacks_page', AUTRE], resume: ['feedbacks_summary', PID], abonnes: ['followers', PID], favoris: ['mesfavoris', PID], restrictions: ['restrictions', null], badges: ['badges', null], obtenus: ['badges', 'achieved'] };
+    const attendu = { fb1: ['feedbacks_page', PID], fbAutre: ['feedbacks_page', AUTRE], resume: ['feedbacks_summary', PID], abonnes: ['followers', PID], favoris: ['mesfavoris', PID], restrictions: ['restrictions', null], badges: ['badges', null], obtenus: ['badges', 'achieved'], membre: ['membre', AUTRE] };
     for (const [cle, [type, id]] of Object.entries(attendu)) {
       const p = await page.lire(ADR[cle], 200, CORPS[cle] || { user_feedbacks: [] });
       dit(p.length === 1 && p[0].type === type && String(p[0].id) === String(id) && p[0].httpStatus === 200, `P. ${cle} ⇒ « ${type} » (membre ${id})`, JSON.stringify(p.map((x) => [x.type, x.id])));
@@ -201,6 +211,81 @@ function monter({ lectureKO = () => false } = {}) {
     dit(!k.ligne('abonnes') && k.f.j.diags.includes('capte_tout_forme_followers'), 'F6. forme inconnue : rien rangé, la diag le dit', JSON.stringify(k.ligne('abonnes')));
     await k.f.ctx.storeHarvest('www.vinted.fr', 'restrictions', null, JSON.stringify(CORPS.restrictions), ADR.restrictions, 7, 'GET', 403);
     dit(!k.ligne('restrictions'), 'F6. un refus 403 n’est jamais une capture', JSON.stringify(k.ligne('restrictions')));
+  });
+
+  console.log('\n── G. La suite de SES données, lue dans le budget (décision de Julien, 17 déc.)');
+  await essaie('G', async () => {
+    const etat = { st: 200 };
+    const lignes = { [`harvest_${UID}_profile`]: { type: 'profile', capturedAt: '2026-12-17T08:00:00.000Z', payload: { user: { id: Number(PID), login: 'compte_banc' } } } };
+    const g = faireFond({ src: SRC, lignes, connecte: UID, comptes: [{ vinted_user_id: UID, login: 'compte_banc', domain: 'www.vinted.fr', access_token: 'jeton' }],
+      onglets: [{ id: 7, url: `${V}/member/${PID}`, status: 'complete' }],
+      vinted: (r) => {
+        if (etat.st !== 200) return { status: etat.st, body: { code: etat.st } };
+        const pg = Number((/[?&]page=(\d+)/.exec(r.chemin) || [])[1] || 1);
+        if (/\/api\/v2\/user_feedbacks\?/.test(r.chemin)) return { status: 200, body: { user_feedbacks: [avis(100 + pg * 2, 5, 3), avis(101 + pg * 2, 4, 4)], pagination: { current_page: pg, total_pages: 3, total_entries: 6 } } };
+        if (new RegExp(`/api/v2/users/${PID}/followers`).test(r.chemin)) return { status: 200, body: { users: [{ id: 600 + pg, login: 'ab' + pg }], pagination: { current_page: pg, total_pages: 2, total_entries: 2 } } };
+        return { status: 404, body: {} };
+      } });
+    vm.runInContext('(function(){ var r = Date.now; Date.now = function(){ return r() + (globalThis.__decalage || 0); }; })();', g.ctx);
+    g.ctx.__decalage = 0;
+    const avance = (ms) => { g.ctx.__decalage += ms; };
+    const req = (re) => g.j.vinted.filter((x) => re.test(x.chemin));
+    const ids = () => ((((g.lignes[`harvest_${UID}_feedbacks`] || {}).payload || {}).user_feedbacks) || []).map((a) => a.id).sort().join(',');
+    const lect = () => ((g.store.vrmLectures || {})[UID] || []).length;
+    const l0 = lect();
+    await g.ctx.capterSuiteCompte(UID);
+    dit(req(/user_feedbacks\?/).length === 1 && /page=2/.test(req(/user_feedbacks\?/)[0].chemin), 'G1. une seule page lue (la 2, la 1 est la lecture du jour)', JSON.stringify(req(/user_feedbacks/).map((x) => x.chemin)));
+    dit(lect() === l0 + 1, 'G1. la page est COMPTÉE dans le budget de lecture', `${l0} → ${lect()}`);
+    dit(ids() === '104,105', 'G1. la page est rangée (fusion)', ids());
+    dit(req(/followers/).length === 0 && ((g.store.vrmCapteSuite || {})[UID] || {}).abonnes && g.store.vrmCapteSuite[UID].abonnes.raison === 'route', 'G1. abonnés : adresse pas apprise ⇒ aucune requête (raison « route »)', JSON.stringify((g.store.vrmCapteSuite || {})[UID]));
+    await g.ctx.capterSuiteCompte(UID);
+    dit(req(/user_feedbacks\?/).length === 1, 'G2. tout de suite après : rien (pages étalées, 15 min)', String(req(/user_feedbacks\?/).length));
+    avance(16 * 60000);
+    etat.st = 429;
+    await g.ctx.capterSuiteCompte(UID);
+    etat.st = 200;
+    dit(req(/user_feedbacks\?/).length === 2 && ids() === '104,105', 'G3. un 429 : rien rangé, la visite s’arrête', ids());
+    avance(16 * 60000);
+    try { await g.ctx.chrome.storage.local.remove('vrmPauseVinted'); } catch (_) {}
+    g.ctx.pauseVinted = async () => null; g.ctx.prudenceDe = async () => null;
+    await g.ctx.capterSuiteCompte(UID);
+    const der = req(/user_feedbacks\?/).slice(-1)[0];
+    dit(!!der && /page=3/.test(der.chemin) && ids() === '104,105,106,107', 'G3. reprise OÙ ELLE S’ÉTAIT ARRÊTÉE (page 3, curseur gardé)', `${der && der.chemin} · ${ids()}`);
+    dit(!!((g.store.vrmCapteSuite || {})[UID] || {}).avis && g.store.vrmCapteSuite[UID].avis.fini === true, 'G3. dernière page ⇒ liste finie (nouveau tour dans 24 h)', JSON.stringify(g.store.vrmCapteSuite[UID].avis));
+    const fb = g.lignes[`harvest_${UID}_feedbacks`] || {};
+    dit(!!(fb.payload && fb.payload.pagination && fb.payload.pagination.total_entries === 6), 'G3. le total de Vinted est gardé (l’app dit « 4 sur 6, la suite plus tard »)', JSON.stringify(fb.payload && fb.payload.pagination));
+    // abonnés : la page les ouvre une fois ⇒ adresse apprise ⇒ la suite se lit
+    await g.ctx.storeHarvest('www.vinted.fr', 'followers', PID, JSON.stringify({ users: [{ id: 601, login: 'ab1' }], pagination: { current_page: 1, total_pages: 2, total_entries: 2 } }), ADR.abonnes, 7, 'GET', 200);
+    dit(!!(g.store.vrmRouteAbonnes && g.store.vrmRouteAbonnes.v === 'v2' && g.store.vrmRouteAbonnes.page === 'page'), 'G4. l’adresse des abonnés est APPRISE de sa page (noms, aucune valeur)', JSON.stringify(g.store.vrmRouteAbonnes));
+    avance(16 * 60000);
+    await g.ctx.capterSuiteCompte(UID);
+    dit(req(/followers/).length === 1, 'G4. la suite des abonnés se lit à l’adresse apprise', JSON.stringify(req(/followers/).map((x) => x.chemin)));
+    // budget plein : plus rien ne part
+    avance(16 * 60000);
+    const t = Date.now() + g.ctx.__decalage;
+    g.store.vrmLectures = { [UID]: Array.from({ length: 40 }, (_, i) => t - i * 1000) };
+    const avant = g.j.vinted.length;
+    await g.ctx.capterSuiteCompte(UID);
+    dit(g.j.vinted.length === avant, 'G5. budget de lecture plein ⇒ aucune requête', JSON.stringify(g.j.vinted.slice(avant).map((x) => x.chemin)));
+    dit(!g.j.vinted.some((x) => x.chemin.includes(AUTRE)), 'G6. aucune requête pour un autre membre', '');
+  });
+
+  console.log('\n── H. Un autre membre qu’IL ouvre, et les évaluations qu’IL a laissées (passif)');
+  await essaie('H', async () => {
+    const h = monter();
+    const avant = h.f.j.vinted.length;
+    await h.f.ctx.storeHarvest('www.vinted.fr', 'membre', AUTRE, JSON.stringify({ user: { id: Number(AUTRE), login: 'pseudo_secret', photo: { url: 'https://x.invalid/p.jpg' }, feedback_reputation: 0.9, feedback_count: 12 } }), `${V}/api/v2/users/${AUTRE}`, 7, 'GET', 200);
+    const laisse = Object.assign(avis(301, 5, 9), { feedback_user_id: Number(PID), user_id: Number(AUTRE) });
+    const autreAuteur = Object.assign(avis(302, 1, 9), { feedback_user_id: 4242, user_id: Number(AUTRE) });
+    await h.f.ctx.storeHarvest('www.vinted.fr', 'feedbacks_page', AUTRE, JSON.stringify({ user_feedbacks: [laisse, autreAuteur], pagination: { current_page: 1, total_entries: 12 } }), ADR.fbAutre, 7, 'GET', 200);
+    const mb = ((h.ligne('membres') || {}).payload || {}).m || {};
+    const x = mb[AUTRE] || {};
+    dit(x.rep === 0.9 && x.n === 12 && Array.isArray(x.avis) && x.avis.length === 2, 'H1. le membre ouvert est rangé sous SON id : note, nombre, évaluations montrées', JSON.stringify(x));
+    dit(!/pseudo_secret|x\.invalid/.test(JSON.stringify(h.ligne('membres') || {})), 'H1. jamais son nom ni sa photo', '');
+    const ls = (((h.ligne('avis_laisses') || {}).payload || {}).user_feedbacks) || [];
+    dit(ls.length === 1 && ls[0].id === '301' && ls[0].pour === AUTRE, 'H2. l’évaluation qu’IL a laissée est gardée (auteur = son profil), avec le membre évalué', JSON.stringify(ls));
+    dit(!(((h.ligne('feedbacks') || {}).payload || {}).user_feedbacks || []).some((a) => a.id === '301' || a.id === '302'), 'H3. rien ne se mêle à SES évaluations reçues', '');
+    dit(h.f.j.vinted.length === avant, 'H4. aucune requête (passif seulement)', '');
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-capte-tout : ${ok} vert(s), ${ko} rouge(s)`);
