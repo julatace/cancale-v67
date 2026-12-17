@@ -129,7 +129,7 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
         {grise && selection.raison ? <span className="n-ad-trace" data-ad-raison="">{selection.raison}</span> : null}
         <span className="n-ad-ligne">
           {(!groupe || a.sites.length > 1) && a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>)}
-          <span className="n-ad-prix" data-ad-prix={a.prix != null ? '1' : '0'}>{a.prix != null ? euros(a.prix) : '—'}</span>
+          <span className="n-ad-prix" data-ad-prix={a.prix != null ? '1' : '0'} data-ad-prix-v={a.prix != null ? String(a.prix) : ''}>{a.prix != null ? euros(a.prix) : '—'}</span>
           <span className="n-ad-espace"/>
           {onGestes && !selection ? <BoutonPlus a={a} onGestes={onGestes} className="n-ad-plus"/> : null}
         </span>
@@ -165,7 +165,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
   const trace = a.etat === 'bloque' ? traceDe(a) : null;
   const grise = selection && !selection.cochable;
   const ic = (n) => (Icon ? <Icon name={n} size={13}/> : null);
-  const prix = <span className="n-ar-prix" data-ad-prix={a.prix != null ? '1' : '0'}>{a.prix != null ? euros(a.prix) : '—'}</span>;
+  const prix = <span className="n-ar-prix" data-ad-prix={a.prix != null ? '1' : '0'} data-ad-prix-v={a.prix != null ? String(a.prix) : ''}>{a.prix != null ? euros(a.prix) : '—'}</span>;
   const bouts = [];
   if (trace) bouts.push(<span key="trace" className="n-ad-trace" data-ad-trace={trace.par}>{texteTrace(trace)}</span>);
   else {
