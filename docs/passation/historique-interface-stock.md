@@ -4685,3 +4685,41 @@ des annonces en ligne ? Il peut y avoir plusieurs annonces similaires. » Puis :
   `vinted_masquer_ailleurs` (vente PROUVÉE par identité) du compte de l'onglet ; audit-regles-auto P6–P8/M3–M8 et
   audit-double-vente-ailleurs E4c (même titre que 50 annonces ⇒ rien) verts.
 - PR #1666 : obsolète (reportée sur main le 11 déc.), à fermer.
+
+## 16 déc. — Les traits d'union (« e - mail », « Micro - entreprise ») : « tnum » rendu aux nombres
+
+**Cause mesurée.** Sous « tnum » (`font-variant-numeric: tabular-nums` ou `font-feature-settings: "tnum"`), Inter remplace
+41 glyphes qui ne sont pas des chiffres par leur forme à chasse fixe : trait d'union (942 → 1 328 unités), espace, virgule,
+point, deux-points, parenthèses, plus, moins… (table GSUB du fichier `src/design/polices/inter-latin-wght-normal.woff2`,
+lue par fontTools). Le « tnum » était posé sur `html body` (`--sb-chiffres`, studio.css) et sur les conteneurs : `.n-rangee`,
+`.n-groupe`, `.n-feuille`, `.n-champ-saisie`, `.n-bouton`, les espaces `[data-espace="argent"|"autres"]` (studio-reste.css),
+`.sj-journee`, `.sr-ecran`, `.sm-ecran`, `<table>` entiers… Tout le texte en héritait : +2 à +3,5 px par trait d'union.
+
+**Choix.** Corriger la POLICE (retirer le trait d'union de la fonction « tnum » d'Inter) ne suffisait pas : le texte natif est
+en police du SYSTÈME (`--n-police` : -apple-system, SF Pro, puis « Inter » installée, pas « Inter VRM »). La règle tient donc
+pour toute police : **« tnum » sur l'élément qui porte le nombre, jamais sur un conteneur de texte.**
+- `body` : `--sb-texte-traits` (lnum, cv11, kern — sans tnum) ; les boutons `.sb-*` et `.sb-ecran-titre` aussi.
+- natif.css : retiré de `.n-bouton`, `.n-affiche`, `.n-faits`, `.n-segmente-choix`, `.n-groupe`, `.n-rangee`, `.n-rangee-corps`,
+  `.n-rangee-sous`, `.n-rangee-note`, `.n-feuille`, `.n-toast`, `.n-laterale-entree` ; gardé sur `.n-rangee-valeur`,
+  `.n-rangee-detail`, `.n-pastille`, `.n-plaque*`, `.n-fait-valeur`, `.n-segmente-n`, `.n-bouton-nombre`, `.n-affiche-valeur`.
+- Tableaux : `:where(th, td:first-child)` sans tnum (couche vrm-natif, spécificité nulle : une règle de cellule gagne) — la
+  tête et la colonne de libellés sont du texte ; les colonnes de montants gardent celui de leur `<table>`.
+- `.n-champ-saisie` : tnum seulement pour un champ de NOMBRE (`inputmode` decimal/numeric/tel, `type` number/tel).
+- Retiré aussi : studio-reste (espaces Argent/Autres, Messages), `.sj-journee`, `.sr-ecran`, `.sm-ecran`, `.vrm-av-corps`,
+  `.vrm-fc`, `.rpg-section`, `.vrm-vieux-page`, `.v2l`, la rangée Messages v2.
+- Compatible avec les remises locales de #2134 (connexion) et #2140 (feuille Pro) : elles deviennent redondantes, sans conflit.
+
+**Suite (17 déc.).** `jetons-coherence` J4 (texte en tnum) a nommé d'autres sources, retirées : la barre latérale de l'ordinateur
+(`v4-ordinateur.css`, `.n-laterale-entree`), `.vrm-sv-tuile-sous`, `.vrm-sv-note`, `.vrm-rpf-delai-txt`, `.vrm-pop-resume`,
+`.vrm-ap-ligne-t`, `.vrm-cb-preuve`, `.vg-fil-quand`, `.vrm-set-val` (valeur de réglage d'Argent : « Micro-entreprise »),
+`.vrm-sv-brut-compte`. Inventaire des NOMBRES main ↔ branche (12 écrans, 390 et 1512) : 63 feuilles de texte à chiffres ont perdu
+le tnum hérité — des phrases (« 20 j sans vente », « Extension 5.375 »), voulu — sauf deux montants rendus à eux-mêmes :
+`.n-arg-recu-chiffre` / `.n-arg-m6-v` (Argent ; le chiffre touchable est un `<button>` que le pont `src/coque-native.css` — `all: revert-layer` — renvoie aux
+couches : la règle vit DANS la couche, après `.n-arg-grand-touche { font: inherit }` ; banc `visuel-argent` F vert) et `.vrm-sp-rec .vrm-display` (record des stats).
+
+**Preuve.** Banc `traits-union` : rouge sur origin/main (rangée, champ, feuille, tableaux, texte : +2 à +3,5 px), vert après ;
+colonnes d'argent alignées avant et après (Argent 2 couples, Statistiques 10) ; `MUTATION=sans-tnum` ⇒ A et N rouges,
+`MUTATION=tnum-partout` ⇒ T rouge. Inventaire hors banc (16 écrans + chaque catégorie et sous-page de Paramètres) : 0 mot à
+trait d'union élargi sur 125, aucun texte sans chiffre resté sous « tnum ». Reste : ~400 déclarations locales sur des
+éléments de NOMBRE (laissées) et des `fontVariantNumeric` en ligne dans le JSX (sur des montants).
+

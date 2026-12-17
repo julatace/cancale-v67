@@ -196,14 +196,16 @@ html body .rg2-feuille input.rg2-natif::-moz-range-thumb { width: 28px; height: 
 .rg2-feuille .rgm-sceau { position: absolute; left: 6px; bottom: 6px; display: flex; align-items: center; gap: 3px; max-width: calc(100% - 12px);
   padding: 2px 7px 2px 5px; border-radius: 999px; background: rgb(0 0 0 / .62); color: #fff; font: 600 11px/16px system-ui;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
-  animation: rgm-sceau 260ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * var(--rgm-pas, 120ms) + 400ms); }
+  animation: rgm-sceau 1500ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * var(--rgm-pas, 120ms) + 400ms); }
 @keyframes rgm-decouvre { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes rgm-balaye { 0% { transform: translateY(-100%); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(180%); opacity: 0; } }
-@keyframes rgm-sceau { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+/* (16 déc., revue) Le sceau se pose PUIS s'efface : la photo reste nette, « Filigrane vérifié » est dit UNE fois sous la grille. */
+@keyframes rgm-sceau { 0% { opacity: 0; transform: scale(.92); } 18% { opacity: 1; transform: none; } 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes rgm-sceau-reduit { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .rg2-feuille .rgm-scan { display: none; }
   .rg2-feuille .rgm-prep-grille[data-rgm-revele] .rgm-tuile[data-rgm-tuile="verifie"] .rgm-tuile-apres { animation: none !important; }
-  .rg2-feuille .rgm-sceau { animation: rgm-fondu 200ms ease-out both !important; animation-delay: 0ms !important; }
+  .rg2-feuille .rgm-sceau { animation: rgm-sceau-reduit 1200ms linear both !important; animation-delay: 0ms !important; }
   .rg2-feuille .rgm-tuile, .rg2-feuille .rgm-tuile-apres, .rg2-feuille .rgm-tuile-img { animation: none !important; }
   .rg2-feuille .rgm-anneau-plein { transition: none; }
 }
@@ -288,7 +290,9 @@ html body .rg2-feuille .rg2-file-plus button { color: var(--n-v3-gris, #6B6B73);
 html body .rg2-feuille .rg3-etapes { display: flex; flex-direction: column; gap: 8px; margin: 18px 0 2px; }
 html body .rg2-feuille .rg3-traits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 html body .rg2-feuille .rg3-traits .rg2-trait { height: 3px; border-radius: 2px; background: var(--n-v3-trait, #E6E6EA); }
-html body .rg2-feuille .rg3-traits .rg2-trait[data-rg-trait="fait"], html body .rg2-feuille .rg3-traits .rg2-trait[data-rg-trait="ici"] { background: var(--n-v3-actif, #16181D); }
+html body .rg2-feuille .rg3-traits .rg2-trait[data-rg-trait="fait"] { background: var(--n-v3-actif, #16181D); }
+/* (16 déc., revue) L'étape où l'on est, pas encore prouvée : un trait à mi-teinte, jamais plein (la barre suit la liste de suivi). */
+html body .rg2-feuille .rg3-traits .rg2-trait[data-rg-trait="ici"] { background: color-mix(in srgb, var(--n-v3-actif, #16181D) 32%, var(--n-v3-trait, #E6E6EA)); }
 html body .rg2-feuille .rg2-titre { margin: 6px 0 2px; font: 700 22px/28px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
 html body .rg2-feuille .rg2-ligne { font: 400 15px/22px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
 html body .rg2-feuille .rg2-muet { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-v3-gris, #6B6B73); }
@@ -405,3 +409,51 @@ html body .rg2-feuille .rg2-file-pas:has(> .n-bouton-bloc) { padding: 0; }
 html body .rg2-feuille .rg2-file-pas[data-main-file-etat="ici"] { padding: 0 12px; }
 /* Le segment est un bouton natif : la couche v3 lui impose 44 px de haut (!important) même à la souris ; on le recentre partout. */
 html body .rg2-feuille button.n-bouton.rg2-seg.rg3-seg { margin: -12px 0; }
+
+/* (16 déc., republier-galerie — Julien : « l'animation, le suivi de la publication n'est pas top ») LA TÊTE DU BLOC PHOTOS dit
+   l'état de l'envoi vers Photos en une ligne (`data-rgm-galerie`) ; l'anneau porte une icône une fois la préparation finie
+   (image = prêtes, coche = dans la galerie, alerte = une photo sans filigrane relu). Encre seulement : pas de vert (hausse),
+   pas d'orange (23 nov.). La ligne du geste qui reste (« Touche Enregistrer dans Photos ») est en encre, le reste gris. */
+html body .rg2-feuille .rgm-anneau-cadre { position: relative; display: inline-grid; place-items: center; flex: none; width: 56px; height: 56px; }
+html body .rg2-feuille .rgm-anneau-cadre > svg { grid-area: 1 / 1; }
+html body .rg2-feuille .rgm-anneau-icone { grid-area: 1 / 1; display: inline-grid; place-items: center; color: var(--n-v3-actif, #16181D);
+  animation: rgm-pose 280ms cubic-bezier(.2,.8,.2,1) both; }
+html body .rg2-feuille .rgm-anneau-cadre[data-rgm-anneau="fait"] .rgm-anneau-icone { width: 30px; height: 30px; border-radius: 999px;
+  background: var(--n-v3-actif, #16181D); color: var(--n-v3-sur-actif, #fff); }
+html body .rg2-feuille .rgm-prep-sous { font: 400 14px/1.35 var(--n-police, system-ui); }
+html body .rg2-feuille .rgm-prep-geste { font-weight: 600; color: var(--n-v3-encre, var(--n-encre, #16181D)); }
+html body .rg2-feuille .rgm-prep-compte { animation: rgm-fondu 220ms ease-out both; }
+/* Chaque miniature dit son envoi : la coche « Dans ta galerie » se pose (opacity + scale, sans rebond), une après l'autre. */
+html body .rg2-feuille .rgm-tuile[data-rgm-tuile-galerie] .rgm-tuile-etat { color: var(--n-v3-encre, var(--n-encre, #16181D)); animation: rgm-pose 260ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+html body .rg2-feuille .rgm-tuile[data-rgm-tuile="echec"] .rgm-tuile-img, html body .rg2-feuille .rgm-tuile[data-rgm-tuile="retiree"] .rgm-tuile-img { outline: 2px solid var(--n-v3-encre, var(--n-encre, #16181D)); outline-offset: -2px; }
+html body .rg2-feuille .rgm-tuile[data-rgm-tuile="retiree"] .rgm-tuile-img { opacity: .45; }
+html body .rg2-feuille .rgm-tuile-num { position: absolute; top: 6px; left: 6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  display: inline-grid; place-items: center; background: var(--n-v3-actif, #16181D); color: var(--n-v3-sur-actif, #fff); font: 700 12px/1 var(--n-police, system-ui); font-variant-numeric: tabular-nums; }
+@keyframes rgm-pose { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
+
+/* LE SUIVI DE LA PUBLICATION : une liste verticale, un pas par ligne, reliés par un trait fin. Fait = rond d'encre coché ;
+   en cours = point qui RESPIRE (opacity) ; à faire = rond vide. Rien ne se dit « publié » sans la lecture (src/republierGuide.js). */
+html body .rg2-feuille .rgm-suivi { list-style: none; margin: 0 0 12px; padding: 12px 14px; display: grid; gap: 0;
+  border: .5px solid var(--n-v3-trait, #E6E6EA); border-radius: 12px; background: var(--n-v3-surface, #fff); }
+html body .rg2-feuille .rgm-suivi-pas { position: relative; display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start; padding: 8px 0; }
+html body .rg2-feuille .rgm-suivi-pas + .rgm-suivi-pas::before { content: ''; position: absolute; left: 10.5px; top: -10px; height: 18px; width: 1px; background: var(--n-v3-trait, #E6E6EA); }
+html body .rg2-feuille .rgm-suivi-point { width: 22px; height: 22px; border-radius: 999px; display: inline-grid; place-items: center; box-sizing: border-box;
+  border: 1.5px solid var(--n-v3-gris-2, #C9C9CF); color: var(--n-v3-sur-actif, #fff); background: transparent; }
+html body .rg2-feuille .rgm-suivi-pas[data-rgm-suivi-etat="fait"] .rgm-suivi-point { border-color: var(--n-v3-actif, #16181D); background: var(--n-v3-actif, #16181D); animation: rgm-pose 260ms cubic-bezier(.2,.8,.2,1) both; }
+html body .rg2-feuille .rgm-suivi-pas:is([data-rgm-suivi-etat="ouvert"], [data-rgm-suivi-etat="attente"], [data-rgm-suivi-etat="lie"], [data-rgm-suivi-etat="lecture"]) .rgm-suivi-point { border-color: var(--n-v3-actif, #16181D); }
+html body .rg2-feuille .rgm-suivi-pas:is([data-rgm-suivi-etat="ouvert"], [data-rgm-suivi-etat="attente"], [data-rgm-suivi-etat="lie"], [data-rgm-suivi-etat="lecture"]) .rgm-suivi-point::after { content: ''; width: 8px; height: 8px; border-radius: 999px; background: var(--n-v3-actif, #16181D); animation: rgm-souffle 1.6s ease-in-out infinite; }
+html body .rg2-feuille .rgm-suivi-texte { display: grid; gap: 1px; min-width: 0; }
+html body .rg2-feuille .rgm-suivi-texte b { font: 600 15px/1.3 var(--n-police, system-ui); color: var(--n-v3-encre, var(--n-encre, #16181D)); }
+html body .rg2-feuille .rgm-suivi-pas[data-rgm-suivi-etat="a-faire"] .rgm-suivi-texte b { color: var(--n-v3-gris, #6B6B73); font-weight: 500; }
+html body .rg2-feuille .rgm-suivi-texte .rg2-muet { font-size: 13px; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  html body .rg2-feuille .rgm-suivi-point, html body .rg2-feuille .rgm-suivi-point::after, html body .rg2-feuille .rgm-anneau-icone,
+  html body .rg2-feuille .rgm-tuile[data-rgm-tuile-galerie] .rgm-tuile-etat, html body .rg2-feuille .rgm-prep-compte { animation: none !important; }
+}
+/* (16 déc., revue 3) La rangée en cours du suivi porte son geste : toute la rangée se touche, « Ouvrir sur Vinted ↗ » discret. */
+html body .rg2-feuille a.rgm-suivi-lien { grid-column: 1 / -1; display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start;
+  min-height: 44px; margin: -4px -8px; padding: 4px 8px; border-radius: 10px; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+html body .rg2-feuille a.rgm-suivi-lien:active { background: var(--n-v3-surface-2, rgb(127 127 127 / .10)); }
+html body .rg2-feuille a.rgm-suivi-lien:focus-visible { outline: 2px solid var(--n-v3-actif, #16181D); outline-offset: 2px; }
+html body .rg2-feuille .rgm-suivi-pas[data-rgm-suivi-ici] .rgm-suivi-texte > b { color: var(--n-v3-encre, var(--n-encre, #16181D)); }
+html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px system-ui, -apple-system, sans-serif; color: var(--n-v3-encre, var(--n-encre, #16181D)); }

@@ -51,7 +51,9 @@ function sonde(duree) {
   // d'une rangée), reconnu par ce texte sans ses chiffres (« À envoyer 5 » et « À envoyer 2 » sont le même repère) et son rang
   // parmi les textes identiques. La copie d'écran et l'écran vrai portent les mêmes textes : passer de l'une à l'autre en
   // déplaçant un libellé est pris. Les chiffres seuls (« 13 », « 102 € ») ne sont pas des repères : leur libellé l'est.
-  const cache = (e) => !!e.closest('[hidden],.vrm-attente-cache,.n-feuille,[role="dialog"],[aria-hidden="true"],.n-onglets,[data-etat-lecture-flottante]');
+  // (12 déc., iphone) + l'île du haut (`.n-ile-zone`, src/natif/Ile.jsx) : une bulle FLOTTANTE (« Mis à jour à hh:mm »…) qui se
+  // déploie et se replie exprès, posée au-dessus de l'écran — elle ne pousse rien ; ce n'est pas un repère de l'écran.
+  const cache = (e) => !!e.closest('[hidden],.vrm-attente-cache,.n-feuille,[role="dialog"],[aria-hidden="true"],.n-onglets,[data-etat-lecture-flottante],.n-ile-zone');
   const visible = (e) => { if (!e.getClientRects().length || cache(e)) return false; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight - 90) return false; let op = 1; for (let q = e; q && q !== document.documentElement; q = q.parentElement) { op *= parseFloat(getComputedStyle(q).opacity); if (op < 0.05) return false; } return true; };
   const propre = (e) => { let t = ''; for (const n of e.childNodes) if (n.nodeType === 3) t += n.nodeValue; return t.replace(/[\d\s.,:€%–—+−-]+/g, ' ').trim().slice(0, 30); };
   const nom = (e) => (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
