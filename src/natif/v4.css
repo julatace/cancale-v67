@@ -671,14 +671,15 @@
 
 /* (17 déc., anneau-delai) LE DÉLAI EN ANNEAU (src/natif/AnneauDelai.jsx) : gris ; à 1 jour ou moins, l'accent ardoise et le gras
    (choix de Julien : jamais d'orange, le rouge reste aux doublons de N°). Estimé : pointillés et « ≈ ». Hors couche (la rangée pose
-   ses `span` en bloc) : l'anneau et ses jours restent côte à côte, sur la ligne du transporteur. */
-:root body .n-anneau { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 4px; vertical-align: middle; white-space: nowrap; color: var(--n-encre-2); font-variant-numeric: tabular-nums; line-height: 1; }
-:root body .n-anneau svg { flex: none; display: block; width: 15px; height: 15px; }
-:root body .n-anneau .n-anneau-piste { stroke: currentColor; opacity: 0.25; }
-:root body .n-anneau .n-anneau-reste { stroke: currentColor; }
-:root body .n-anneau .n-anneau-texte { display: inline !important; font-weight: 600; white-space: nowrap; }
-:root body .n-anneau.is-presse { color: var(--n-accent); }
-:root body .n-anneau.is-presse .n-anneau-texte { font-weight: 700; }
+   ses `span` en bloc) : l'anneau et ses jours restent côte à côte, sur la ligne du transporteur. Préfixe `n-delai` : `.n-anneau` est
+   l'anneau des objectifs (src/natif/Jeu.jsx, Argent, Stats) — l'ancien préfixe le réduisait à 15 px partout. */
+:root body .n-delai { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 4px; vertical-align: middle; white-space: nowrap; color: var(--n-encre-2); font-variant-numeric: tabular-nums; line-height: 1; }
+:root body .n-delai svg { flex: none; display: block; width: 15px; height: 15px; }
+:root body .n-delai .n-delai-piste { stroke: currentColor; opacity: 0.25; }
+:root body .n-delai .n-delai-reste { stroke: currentColor; }
+:root body .n-delai .n-delai-texte { display: inline !important; font-weight: 600; white-space: nowrap; }
+:root body .n-delai.is-presse { color: var(--n-accent); }
+:root body .n-delai.is-presse .n-delai-texte { font-weight: 700; }
 /* l'anneau sur la ligne du transporteur : il ne rétrécit jamais, le nom du transporteur se coupe avant lui. */
 :root body .av3-sous-logo > span:not(.av3-sous-anneau) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root body .av3-sous-logo > .av3-sous-anneau { display: inline-flex !important; flex: none; overflow: visible; margin-left: 6px; }

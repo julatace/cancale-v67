@@ -51,13 +51,13 @@ const mesureAnneaux = (pg, sel) => pg.evaluate((sel) => {
     const rangee = a.closest('[data-av-rangee], [data-vn-num], [data-vn-rang], .n-rangee, li') || a.parentElement;
     const rr = rangee.getBoundingClientRect();
     const clip = []; for (let p = a.parentElement; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.overflowX !== 'visible' || c.overflowY !== 'visible') { const b = p.getBoundingClientRect(); if (r.left < b.left - 0.5 || r.right > b.right + 0.5 || r.top < b.top - 0.5 || r.bottom > b.bottom + 0.5) clip.push(p.className || p.tagName); } }
-    const texte = (a.querySelector('.n-anneau-texte') || {}).textContent || '';
+    const texte = (a.querySelector('.n-delai-texte') || {}).textContent || '';
     const nom = a.getAttribute('aria-label') || '';
     const dates = (nom.match(/\d{1,2}\s[^\s,]+\.?/g) || []);
     const txtRangee = (rangee.innerText || '').replace(texte, '');
-    const reste = a.querySelector('.n-anneau-reste'), piste = a.querySelector('.n-anneau-piste');
+    const reste = a.querySelector('.n-delai-reste'), piste = a.querySelector('.n-delai-piste');
     return { jours: a.getAttribute('data-anneau-jours'), source: a.getAttribute('data-anneau-source'), sorte: a.getAttribute('data-anneau-sorte'), presse: a.classList.contains('is-presse'),
-      texte, nom, couleur: getComputedStyle(a).color, gras: Number(getComputedStyle(a.querySelector('.n-anneau-texte') || a).fontWeight), teinte: teinte(getComputedStyle(a).color),
+      texte, nom, couleur: getComputedStyle(a).color, gras: Number(getComputedStyle(a.querySelector('.n-delai-texte') || a).fontWeight), teinte: teinte(getComputedStyle(a).color),
       pointilles: !!(piste && piste.getAttribute('stroke-dasharray') && reste && reste.getAttribute('stroke-dasharray') === piste.getAttribute('stroke-dasharray')),
       coupe: clip.slice(0, 3), dansEcran: r.left >= -0.5 && r.right <= innerWidth + 0.5, dansRangee: r.left >= rr.left - 0.5 && r.right <= rr.right + 0.5,
       dateDeux: dates.some((d) => txtRangee.includes(d.replace(/\.$/, ''))), cle: a.getAttribute('data-av-anneau') || '', w: Math.round(r.width), h: Math.round(r.height) };

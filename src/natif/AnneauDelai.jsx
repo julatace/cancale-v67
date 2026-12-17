@@ -17,19 +17,19 @@ export function AnneauDelai({ jours, fenetre = 7, estimee = false, date = '', so
   const part = Math.max(0, Math.min(1, jours / f));
   const presse = jours <= 1;
   const R = 6, C = 2 * Math.PI * R;
-  const idMasque = 'n-anneau-' + idBrut.replace(/[^a-zA-Z0-9_-]/g, '');
+  const idMasque = 'n-delai-' + idBrut.replace(/[^a-zA-Z0-9_-]/g, '');
   const texte = (estimee ? '≈ ' : '') + (jours === 0 ? tr('delai.aujourdhui') : tr('delai.jours', { n: jours }));
   const nom = tr(sorte === 'envoi' ? (estimee ? 'delai.aria.envoiEstime' : 'delai.aria.envoi') : (estimee ? 'delai.aria.retraitEstime' : 'delai.aria.retrait'), { n: jours, date: date || '—' });
   return (
-    <span className={'n-anneau' + (presse ? ' is-presse' : '') + (estimee ? ' is-estime' : '')} role="img" aria-label={nom} title={nom}
+    <span className={'n-delai' + (presse ? ' is-presse' : '') + (estimee ? ' is-estime' : '')} role="img" aria-label={nom} title={nom}
       data-anneau-jours={String(jours)} data-anneau-source={estimee ? 'estimee' : 'lue'} data-anneau-sorte={sorte} {...(attrs || {})}>
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
         {estimee ? <defs><mask id={idMasque}><circle cx="8" cy="8" r={R} fill="none" stroke="#fff" strokeWidth="3" strokeDasharray={`${C * part} ${C}`} transform="rotate(-90 8 8)"/></mask></defs> : null}
-        <circle className="n-anneau-piste" cx="8" cy="8" r={R} fill="none" strokeWidth="2" strokeDasharray={estimee ? '1.5 2.2' : undefined}/>
-        <circle className="n-anneau-reste" cx="8" cy="8" r={R} fill="none" strokeWidth="2" strokeLinecap="round" transform="rotate(-90 8 8)"
+        <circle className="n-delai-piste" cx="8" cy="8" r={R} fill="none" strokeWidth="2" strokeDasharray={estimee ? '1.5 2.2' : undefined}/>
+        <circle className="n-delai-reste" cx="8" cy="8" r={R} fill="none" strokeWidth="2" strokeLinecap="round" transform="rotate(-90 8 8)"
           strokeDasharray={estimee ? '1.5 2.2' : `${C * part} ${C}`} mask={estimee ? `url(#${idMasque})` : undefined}/>
       </svg>
-      <span className="n-anneau-texte" aria-hidden="true">{texte}</span>
+      <span className="n-delai-texte" aria-hidden="true">{texte}</span>
     </span>
   );
 }
