@@ -280,6 +280,9 @@
 /* La plaque du N° dans une ligne (v3 `.n`) */
 :root body .n-v3-n { font: 700 11.5px/14px ui-monospace, "SF Mono", Menlo, monospace !important; color: var(--n-v3-sur-plaque) !important; background: var(--n-v3-plaque) !important; border-radius: 5px !important; padding: 2px 5px !important; letter-spacing: .3px !important; }
 :root body .n-v3-ligne-sous > .n-v3-n { flex: none !important; }
+/* (17 déc., accessibilite-17dec A-15) « Contenu pas encore lu » (Achats, 1512) était rogné net, sans « … » : la phrase qui explique un
+   « — » finit par « … » et se lit entière au survol (title). */
+:root body .n-v3-ligne-sous [data-av-pas-lu-texte] { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
 /* (8 déc.) Une plaque de 3 chiffres au moins : les textes qui la suivent s’alignent d’une rangée à l’autre, et un N° relu au chargement (« 3 » puis « 10 ») ne pousse plus rien. */
 :root body .n-v3-n { display: inline-block !important; box-sizing: border-box !important; min-width: calc(3ch + 10px) !important; text-align: left !important; }
 :root body .n-v3-a-poser { flex: none !important; font-weight: 600 !important; color: var(--n-v3-encre) !important; }

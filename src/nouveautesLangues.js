@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'accessibilite-17dec': {
+    en: ['Easier to read in dark mode, all by keyboard', 'Clear field edges, readable grey text, listings open by keyboard.'],
+    es: ['Más legible en oscuro, todo con teclado', 'Campos bien marcados, grises legibles, anuncios abiertos con teclado.'],
+    it: ['Più leggibile al buio, tutto da tastiera', 'Campi ben delimitati, grigi leggibili, annunci aperti da tastiera.'],
+    de: ['Besser lesbar im Dunkeln, alles per Tastatur', 'Klare Feldränder, lesbares Grau, Anzeigen per Tastatur öffnen.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
