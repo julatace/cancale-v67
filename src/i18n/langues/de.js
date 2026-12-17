@@ -617,7 +617,7 @@ export default {
   "auth.champ.facultatif": "(optional)",
   "auth.champ.mdp": "Passwort",
   "auth.champ.nouveauMdpPlaceholder": "Neues Passwort (mind. {n} Zeichen)",
-  "reglages.mdp.aide": "Mindestens {n} Zeichen, Buchstaben und Zahlen. Du bleibst angemeldet.",
+  "reglages.mdp.aide": "{n} Zeichen, Buchstaben und Zahlen",
   "reglages.mdp.recevoirCode": "Code erhalten",
   "reglages.mdp.codeEnvoye": "Code an deine E-Mail-Adresse gesendet. Gib ihn hier ein.",
   "reglages.mdp.codeChamp": "Per E-Mail erhaltener Code",

@@ -98,6 +98,17 @@ html body button.vrm-fs-croix:focus-visible { outline: 2px solid var(--vrm-accen
    que la règle générale porte (`body>:not(#root)`). Banc : scripts/bancs/feuille-mot-de-passe.cjs (P2). */
 :root:root:root:root:root:root:root:root:root:root body .vrm-fs[data-feuille] > .vrm-fs-tete { padding-right: 18px !important; }
 :root:root:root:root:root:root:root:root:root:root body .vrm-fs[data-feuille] > .vrm-fs-tete > button.vrm-fs-croix[data-feuille-croix]:not(#_) { margin: 0 !important; }
+/* (17 déc., feuille du mot de passe) LE CHAMP D'UNE FEUILLE : un fond calme, AUCUNE bordure (Julien n'aime pas les contours).
+   Au focus, le fond se marque un peu (plus clair la nuit, plus sombre le jour : c'est la couleur du texte qui le teinte) ; l'anneau
+   fin du clavier est dans accessibilite.css. Toute feuille SheetShell peut le prendre : `className="vrm-fs-champ"`.
+   Banc : scripts/bancs/feuille-mot-de-passe.cjs (P5). */
+:root:root body .vrm-fs .vrm-fs-champ {
+  border: 0 !important; border-radius: 12px; outline: none; box-shadow: none !important;
+  background: color-mix(in srgb, currentColor 8%, transparent) !important;
+  transition: background-color .15s ease;
+}
+:root:root body .vrm-fs .vrm-fs-champ:focus { background: color-mix(in srgb, currentColor 14%, transparent) !important; }
+@media (prefers-reduced-motion: reduce) { :root:root body .vrm-fs .vrm-fs-champ { transition: none; } }
 /* Le corps défile seul (la poignée et la croix restent à leur place). */
 .vrm-fs-corps {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;

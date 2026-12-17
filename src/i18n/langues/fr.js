@@ -622,7 +622,7 @@ export default {
   "auth.champ.facultatif": "(facultatif)",
   "auth.champ.mdp": "Mot de passe",
   "auth.champ.nouveauMdpPlaceholder": "Nouveau mot de passe ({n} caractères min.)",
-  "reglages.mdp.aide": "{n} caractères minimum, lettres et chiffres. Tu restes connecté.",
+  "reglages.mdp.aide": "{n} caractères, lettres et chiffres",
   "reglages.mdp.recevoirCode": "Recevoir le code",
   "reglages.mdp.codeEnvoye": "Code envoyé à ton adresse e-mail. Tape-le ici.",
   "reglages.mdp.codeChamp": "Code reçu par e-mail",

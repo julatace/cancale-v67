@@ -11,7 +11,10 @@
 //     générale des boutons « Fermer » hors de #root : son rond doit tenir DANS la feuille, aligné sur le bord du contenu
 //     (le retrait du corps), à 2 px, et au même retrait que la croix d'une autre feuille (« Mon profil ») ;
 //  P3 l'invite du champ du code (« Code reçu par e-mail ») prenait l'espacement large des chiffres : champ VIDE,
-//     interlettrage normal (celui de l'invite) ; chiffres tapés, espacés.
+//     interlettrage normal (celui de l'invite) ; chiffres tapés, espacés ;
+//  P5 (Julien n'aime pas les contours) les champs : un fond calme, AUCUNE bordure ; touchés, le fond se marque, aucun anneau ;
+//     au clavier (`html[data-vrm-clavier]`), un anneau fin (≤ 2 px) sans ombre ;
+//  P6 la phrase d'aide tient sur UNE ligne.
 // Tout se lit sur la forme RENDUE (boîtes, styles calculés, attributs data-*), jamais sur un libellé.
 // `SHOTS=<dossier>` : les captures (à REGARDER, §6.2). `LARGEURS=390,1512` restreint.
 'use strict';
@@ -62,7 +65,10 @@ const aide = (pg) => pg.evaluate((sel) => {
     if (b.top < c.top - 0.5 || b.bottom > c.bottom + 0.5) coupes.push(`${p.className || p.tagName} [${Math.round(c.top)}…${Math.round(c.bottom)}] ⊅ aide [${Math.round(b.top)}…${Math.round(b.bottom)}]`);
   }
   if (b.top < 0 || b.bottom > innerHeight) coupes.push(`écran ⊅ aide [${Math.round(b.top)}…${Math.round(b.bottom)}]`);
-  return { coupes, hauteur: Math.round(b.height), dansTete: !!a.closest('.vrm-fs-tete') };
+  // les lignes : les boîtes de texte de la phrase, regroupées par hauteur
+  const rg = document.createRange(); rg.selectNodeContents(a);
+  const lignes = new Set([...rg.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.top))).size;
+  return { coupes, hauteur: Math.round(b.height), lignes, dansTete: !!a.closest('.vrm-fs-tete') };
 }, FEUILLE);
 
 // Le champ du code : l'interlettrage calculé, vide puis tapé.
@@ -72,6 +78,16 @@ const champCode = (pg) => pg.evaluate((sel) => {
   return { vide: i.value === '', espacement: getComputedStyle(i).letterSpacing, invite: ph };
 }, FEUILLE);
 const normal = (v) => v === 'normal' || v === '0px';
+// P5 un champ de la feuille : sa bordure, son fond, son anneau (styles calculés).
+const champ = (pg, quel) => pg.evaluate(([sel, quel]) => {
+  const i = document.querySelector(`${sel} ${quel}`); if (!i) return null;
+  const s = getComputedStyle(i);
+  const bords = ['Top', 'Right', 'Bottom', 'Left'].map((c) => (s[`border${c}Style`] === 'none' ? 0 : parseFloat(s[`border${c}Width`]) || 0));
+  const alpha = (c) => { const m = String(c).match(/rgba?\(([^)]+)\)/) || String(c).match(/color\(srgb ([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
+  return { focus: document.activeElement === i, bordure: Math.max(...bords), fond: s.backgroundColor, fondAlpha: alpha(s.backgroundColor),
+    anneau: s.outlineStyle === 'none' ? 0 : parseFloat(s.outlineWidth) || 0, ombre: s.boxShadow, clavier: document.documentElement.hasAttribute('data-vrm-clavier') };
+}, [FEUILLE, quel]);
+const sansAnneau = (c) => !!c && c.anneau === 0 && (c.ombre === 'none' || !c.ombre);
 
 // ── P4 : la tête ne mange pas le début du contenu, sur plusieurs feuilles (SheetShell et la Feuille native) ──────
 // À l'ouverture, la première rangée VISIBLE du corps (un texte, un champ, un bouton, une image) commence sous le bas
@@ -187,6 +203,7 @@ const crochets = (pg) => pg.evaluate(() => [...document.querySelectorAll('button
         // P1 l'aide, avant le code
         let a = await aide(pg);
         dit(!a.absente && !a.coupes.length, `P1 ${T} la phrase d'aide est entière (avant le code)`, JSON.stringify(a));
+        dit(!a.absente && a.lignes === 1, `P6 ${T} la phrase d'aide tient sur une ligne`, JSON.stringify(a));
         await capture(pg, `1-avant-code-${W}`);
         // Le code demandé (la route de réauthentification du banc répond 200).
         const boutons = await pg.$$(`${FEUILLE} .vrm-fs-corps button`);   // le dernier : « Recevoir le code »
@@ -194,6 +211,22 @@ const crochets = (pg) => pg.evaluate(() => [...document.querySelectorAll('button
         await pg.waitForTimeout(500);
         a = await aide(pg);
         dit(!a.absente && !a.coupes.length, `P1 ${T} la phrase d'aide est entière (champ du code ouvert)`, JSON.stringify(a));
+        // P5 les champs : un fond calme, aucune bordure ; au focus (doigt / souris), le fond se marque, AUCUN anneau
+        await pg.click(`${FEUILLE} [data-mdp-code] input`).catch(() => {});
+        await pg.evaluate(() => document.documentElement.removeAttribute('data-vrm-clavier'));   // le doigt (lot boutons-propres : pas de drapeau)
+        await pg.waitForTimeout(300);
+        const pwC = await champ(pg, 'input[type="password"]'), codeC = await champ(pg, '[data-mdp-code] input');
+        for (const [nom, c] of [['mot de passe', pwC], ['code', codeC]]) dit(!!c && c.bordure === 0 && c.fondAlpha != null && c.fondAlpha > 0, `P5 ${T} champ « ${nom} » : un fond, aucune bordure`, JSON.stringify(c));
+        dit(!!codeC && codeC.focus && sansAnneau(codeC), `P5 ${T} champ touché : aucun anneau`, JSON.stringify(codeC));
+        dit(!!codeC && !!pwC && codeC.focus && !pwC.focus && codeC.fond !== pwC.fond, `P5 ${T} champ touché : son fond se marque`, JSON.stringify({ focus: codeC, autre: pwC }));
+        await capture(pg, `5-champ-touche-${W}`);
+        // au clavier (le drapeau du lot boutons-propres) : un anneau FIN, sans ombre large
+        await pg.evaluate(() => document.documentElement.setAttribute('data-vrm-clavier', ''));
+        await pg.waitForTimeout(150);
+        const kb = await champ(pg, '[data-mdp-code] input');
+        dit(!!kb && kb.focus && kb.anneau > 0 && kb.anneau <= 2 && (kb.ombre === 'none' || !kb.ombre), `P5 ${T} au clavier : un anneau fin (≤ 2 px), sans ombre`, JSON.stringify(kb));
+        await capture(pg, `5-champ-clavier-${W}`);
+        await pg.evaluate(() => document.documentElement.removeAttribute('data-vrm-clavier'));
         // P3 l'invite du code
         const v = await champCode(pg);
         dit(!!v && v.vide && normal(v.espacement) && (v.invite == null || normal(v.invite)), `P3 ${T} champ du code vide : l'invite garde l'interlettrage normal`, JSON.stringify(v));

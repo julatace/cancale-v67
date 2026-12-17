@@ -48,6 +48,12 @@
   /* (8 déc., lot relier-colonnes) La recherche de « Relier achats et ventes » : l'anneau est le cadre de SON champ (`.vrm-rg-cherche:focus-within`,
      contour à l'encre), jamais une seconde boîte autour de la zone de saisie — le « double cadre » de la capture de Julien. */
   :root:root .vrm-rg .vrm-rg-cherche > input:focus-visible { outline: none !important; box-shadow: none !important; }
+  /* (17 déc., feuille du mot de passe) Les CHAMPS DE TEXTE d'une feuille SheetShell : aucun anneau au toucher (un <input> est
+     `:focus-visible` même au doigt : c'était le gros anneau blanc autour du code). Au CLAVIER (`html[data-vrm-clavier]`, même
+     drapeau que le lot boutons-propres), un anneau FIN de la couleur du texte. Le fond du champ dit déjà le focus
+     (styles-composants.css `.vrm-fs-champ`). Banc : scripts/bancs/feuille-mot-de-passe.cjs (P5). */
+  :root:root .vrm-fs .vrm-fs-corps :is(input:not([type]), input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="tel"], input[type="url"], input[type="number"], textarea):focus-visible { outline: none !important; box-shadow: none !important; }
+  html[data-vrm-clavier]:root:root .vrm-fs .vrm-fs-corps :is(input:not([type]), input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="tel"], input[type="url"], input[type="number"], textarea):focus-visible { outline: 1.5px solid currentColor !important; outline-offset: 2px !important; box-shadow: none !important; }
   /* (14 déc., capture iPhone de Julien : Annonces, sombre, « N°, modèle, taille » focalisé) Les deux champs de recherche
      (`ChampRecherche` natif : `.n-recherche` > `.n-recherche-champ` ; d'hier : `.vrm-champ-recherche` > `.vrm-champ-recherche-saisie` ;
      `BarreOutils` : `.vrm-ui-outils-champ` > input)
