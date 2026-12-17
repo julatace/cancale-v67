@@ -84,8 +84,8 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
     dit(cu.etat === 'lecture', 'E13 on lit ⇒ l’attente (la place du chiffre gardée)', JSON.stringify(cu));
     dit(cg.texte === '123\u202f456', 'E14 six chiffres : « 123 456 » (espace fine insécable)', JSON.stringify(cg));
     dit(cf.etat === 'lu' && cf.texte === '4' && cf.unite === 'esc.u.favoris', 'E15 Favoris, Republier ont leur nombre et leur unité', JSON.stringify(cf)); }
-  { const vieux = { n: 4, at: Date.now() - 13 * 3600e3 }, neuf = { n: 4, at: Date.now() - 60e3 };
-    const a = N('vinted', { favoris: neuf, republier: { n: 0, at: Date.now() } , pret: true }), b = N('vinted', { favoris: vieux, republier: vieux, pret: true });
+  { const vieux = { n: 4, at: T - 13 * 3600e3 }, neuf = { n: 4, at: T - 60e3 };
+    const a = N('vinted', { favoris: neuf, republier: { n: 0, at: T }, pret: true }), b = N('vinted', { favoris: vieux, republier: vieux, pret: true });
     const c = N('vinted', { pret: false }), d = N('vinted', { pret: true });
     dit(a.favoris === 4 && a.republier === 0 && b.favoris === null && b.republier === null && c.favoris === undefined && d.favoris === null && d.republier === null,
       'E18 Favoris / Republier : publication de Ma journée < 12 h, sinon « — » ; absente ⇒ on lit, puis « — » une fois la base lue', JSON.stringify({ a, b, c, d })); }
