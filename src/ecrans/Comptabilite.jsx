@@ -1527,7 +1527,9 @@ const retraitMode = (t) => {
   const qr = qrImage(t);
   const code = codeRetrait(t && t.code);
   const pref = c.retrait || 'auto';
-  if (pref === 'home') return { mode: 'home', carrier: c.name || 'Transporteur' };
+  // (17 déc., ci-vrai-design D8) « Livré chez toi » est la préférence du transporteur (Colissimo), pas une preuve : un colis qui
+  // porte un CODE de retrait ou un QR lus est au comptoir (« À retirer », code 800005) — sa fiche disait « rien à retirer ».
+  if (pref === 'home' && !qr && !code) return { mode: 'home', carrier: c.name || 'Transporteur' };
   if (pref === 'qr'   && qr)   return { mode: 'qr',   qr, code, carrier: c.name };
   if (pref === 'code' && code) return { mode: 'code', code, carrier: c.name };
   if (pref === 'auto') { if (qr) return { mode: 'qr', qr, code, carrier: c.name }; if (code) return { mode: 'code', code, carrier: c.name }; }
