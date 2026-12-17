@@ -1,0 +1,244 @@
+// ── src/automatisations/regle.js — LES AUTOMATISMES, CLAIRS ET ACCOMPAGNÉS (17 déc., lot automatismes-clairs-17dec) ─────────
+// Julien (17 déc.) : « Les automatisations doivent être beaucoup plus claires, mieux, beaucoup plus accompagnées, parce que là
+// honnêtement on ne comprend pas forcément. » Puis : « de beaux interrupteurs, un bel accompagnement, de bonnes explications, pas
+// trop de texte, pouvoir tout contrôler soi-même ».
+// UNE règle pure (aucune lecture réseau, aucune écriture) pour l'écran « Automatismes » (./EcranAutomatismes.jsx) :
+//   · LA LISTE (`AUTOMATISMES`) : chaque automatisme, son réglage (la clé que l'extension lit : `vrm_reglages_auto`), son groupe ;
+//   · SON ÉTAT (`etatAutomatisme`) : true allumé · false éteint · null pas su, et sur combien de comptes ;
+//   · SON EFFET EN CHIFFRES (`effetAutomatisme`) : ce que ses réglages permettent aujourd'hui (articles avec prix mini, etc.) ;
+//   · SON APERÇU (`apercuBaisse`, `apercuOffres`) : ce qu'il ferait MAINTENANT, avec la MÊME règle que le moteur
+//     (`baisseDue`, `plancherBaisse` de src/reglesAuto.js — la règle recopiée telle quelle dans l'extension) ;
+//   · LA DEMANDE D'ÉCRITURE (`demandeBascule`) : ce qu'on passe à `reglageAutoNormalise` (src/reglagesAutoLigne.js), qui exige
+//     `confirme` pour allumer — la feuille guidée est ce « Confirmer » ;
+//   · LE JOURNAL (`journalAutomatismes`) : ce que chaque automatisme a fait (l'heure, l'article, l'issue), lu dans le journal du
+//     robot publié par l'extension (`robot.j` de la présence, src/robotJournal.js).
+// Rien ne change dans les moteurs, leurs défauts ni leurs gardes : tout est ÉTEINT par défaut, comme avant (sauf « retirée partout »
+// sur Leboncoin, allumé par défaut depuis le 9 déc. — `rpReglageDe`, la règle de l'extension). Le plancher (prix mini, sinon
+// achat + 10 %) n'est jamais franchi : `apercuBaisse` le prouve ligne par ligne (scripts/audit-automatismes-clairs.cjs).
+import { plancherBaisse, baisseDue, centimesPoses, regleDuCompte, REGLE_CLE } from '../reglesAuto.js';
+import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
+import { rpReglageDe } from '../retirerPartout.js';
+import { rjLu } from '../robotJournal.js';
+
+// Les groupes, dans l'ordre de l'écran (listes groupées comme Réglages d'iOS) : les QUATRE groupes du panneau de l'extension
+// (`GROUPES_AUTOMATISMES`, src/automatisationsEtat.js — mêmes noms, même ordre ; `prix` = son groupe « baisse »), plus « Vendu
+// ailleurs », que le panneau ne range dans aucun groupe. `PANNEAU` : le groupe du panneau que chaque groupe d'ici montre.
+export const GROUPES = Object.freeze(['favoris', 'offres', 'prix', 'ailleurs', 'apresvente']);
+export const PANNEAU = Object.freeze({ favoris: 'favoris', offres: 'offres', prix: 'baisse', apresvente: 'apresvente' });
+// Chaque automatisme :
+//   cle      l'identifiant de l'écran (data-auto-cle, clés de traduction `ac.a.<cle>.*`)
+//   groupe   son groupe
+//   sorte    'simple' (un booléen pour tout le compte VRM) · 'compte' (un réglage par compte Vinted) · 'site' (retirée partout,
+//            par site) · 'fixe' (toujours actif, décision de Julien : aucun interrupteur ne l'éteint) · 'suit' (suit un autre
+//            interrupteur) · 'lien' (réglé sur son écran : eBay) · 'serveur' (le mode automatique des favoris : la file du
+//            serveur, lue par compte ; l'éteindre est un geste d'ici, l'allumer demande SON message, réglé dans l'extension)
+//   reglage  la clé lue par l'extension ; `section` : la section de `vinted_bleam` ; `site` : le site de retirée partout
+//   journal  les sortes du journal du robot qui sont les siennes (RJ_SORTES)
+export const AUTOMATISMES = Object.freeze([
+  { cle: 'offres', groupe: 'offres', sorte: 'simple', reglage: 'vinted_offres_auto', journal: ['offre'] },
+  { cle: 'refus', groupe: 'offres', sorte: 'suit', suit: 'offres', journal: [] },
+  { cle: 'paliers', groupe: 'offres', sorte: 'simple', reglage: 'vinted_offres_paliers', journal: [] },
+  { cle: 'relanceOffres', groupe: 'offres', sorte: 'compte', reglage: 'vinted_bleam', section: 'relanceOffres', journal: ['relance'] },
+  { cle: 'baisse', groupe: 'prix', sorte: 'compte', reglage: REGLE_CLE, journal: ['baisse', 'prix'] },
+  { cle: 'masquer', groupe: 'ailleurs', sorte: 'fixe', journal: ['masquer'] },
+  { cle: 'retirerLbc', groupe: 'ailleurs', sorte: 'site', reglage: 'vrm_retirer_partout_reglage', site: 'leboncoin', journal: ['retrait'] },
+  { cle: 'retirerVc', groupe: 'ailleurs', sorte: 'site', reglage: 'vrm_retirer_partout_reglage', site: 'vestiaire', journal: [] },
+  { cle: 'ebay', groupe: 'ailleurs', sorte: 'lien', journal: [] },
+  { cle: 'favorisAuto', groupe: 'favoris', sorte: 'serveur', journal: ['favori'] },
+  { cle: 'lotFavoris', groupe: 'favoris', sorte: 'compte', reglage: 'vinted_bleam', section: 'lotFavoris', journal: ['lot'] },
+  { cle: 'bordereau', groupe: 'apresvente', sorte: 'compte', reglage: 'vinted_bleam', section: 'bordereau', journal: ['bordereau'] },
+  { cle: 'msgVente', groupe: 'apresvente', sorte: 'compte', reglage: 'vinted_bleam', section: 'msgVente', journal: ['apresvente'] },
+  { cle: 'msgEvaluation', groupe: 'apresvente', sorte: 'compte', reglage: 'vinted_bleam', section: 'msgEvaluation', journal: ['evaluation'] },
+  { cle: 'eval5', groupe: 'apresvente', sorte: 'compte', reglage: 'vinted_bleam', section: 'eval5', journal: [] },
+]);
+export const automatisme = (cle) => AUTOMATISMES.find((a) => a.cle === cle) || null;
+
+const lireSur = (load, k, d) => { try { const v = load(k, d); return v === undefined ? d : v; } catch (_) { return undefined; } };
+const uidsVinted = (comptes) => [...new Set((Array.isArray(comptes) ? comptes : []).map((c) => String(c && (c.vinted_user_id != null ? c.vinted_user_id : c.uid) || '')).filter((u) => /^\d{1,20}$/.test(u)))];
+
+// L'ÉTAT d'un automatisme : { actif: true|false|null, on, sur } — `on` comptes allumés sur `sur` (sorte 'compte' et 'serveur').
+// « pas su » (réglage illisible) ⇒ null, jamais « éteint ». `serveur` : { uid: true|false|null } (le mode automatique des favoris,
+// lu dans la file de chaque compte ; absent ou `undefined` = pas lu).
+export function etatAutomatisme(a, { load, comptes = [], serveur = null } = {}) {
+  if (!a || typeof load !== 'function') return { actif: null, on: 0, sur: 0 };
+  if (a.sorte === 'serveur') {
+    const uids = uidsVinted(comptes), m = serveur && typeof serveur === 'object' ? serveur : {};
+    const lus = uids.map((u) => m[u]);
+    const on = lus.filter((v) => v === true).length;
+    if (on) return { actif: true, on, sur: uids.length };
+    return { actif: uids.length && lus.every((v) => v === false) ? false : null, on: 0, sur: uids.length };
+  }
+  if (a.sorte === 'fixe') return { actif: true, on: 0, sur: 0, fixe: true };
+  if (a.sorte === 'lien') return { actif: null, on: 0, sur: 0, lien: true };
+  if (a.sorte === 'suit') { const e = etatAutomatisme(automatisme(a.suit), { load, comptes }); return { ...e, suit: a.suit }; }
+  if (a.sorte === 'simple') {
+    const v = lireSur(load, a.reglage, a.reglage === 'vinted_offres_auto' ? false : null);
+    if (v === undefined) return { actif: null, on: 0, sur: 0 };
+    if (a.reglage === 'vinted_offres_auto') return { actif: v === true, on: 0, sur: 0 };
+    return { actif: !!(v && typeof v === 'object' && v.actif === true), on: 0, sur: 0 };
+  }
+  if (a.sorte === 'site') {
+    const v = lireSur(load, a.reglage, null);
+    if (v === undefined) return { actif: null, on: 0, sur: 0 };
+    return { actif: rpReglageDe(v)[a.site] === true, on: 0, sur: 0 };
+  }
+  // 'compte' : un réglage par compte Vinted.
+  const uids = uidsVinted(comptes);
+  const v = lireSur(load, a.reglage, null);
+  if (v === undefined) return { actif: null, on: 0, sur: uids.length };
+  const on = uids.filter((u) => (a.reglage === REGLE_CLE ? regleDuCompte(v, u).actif : bleamDe(v, u)[a.section].actif) === true).length;
+  if (!uids.length) return { actif: null, on: 0, sur: 0, sansCompte: true };
+  return { actif: on > 0, on, sur: uids.length };
+}
+
+// L'EFFET EN CHIFFRES (ce que SES réglages permettent aujourd'hui, lu dans ses fiches) : { n, k } — `k` la clé de la phrase.
+//   offres   : articles avec un prix mini (une offre ≥ ce prix peut être acceptée)  — jamais sans prix mini
+//   refus    : articles avec un seuil de refus
+//   paliers  : articles avec un plancher (prix mini, sinon achat + 10 %)            — sans plancher, aucune contre-offre
+//   baisse   : articles avec un plancher                                              — sans plancher, aucune baisse
+//   masquer / retirer : annonces en jeu dans la liste publiée
+// `null` = pas su (fiches illisibles).
+export function effetAutomatisme(a, { load } = {}) {
+  if (!a || typeof load !== 'function') return null;
+  const fiches = lireSur(load, 'vinted_annonce_numeros', {});
+  const achats = lireSur(load, 'vinted_buyprice_by_num', {});
+  if (fiches === undefined || !fiches || typeof fiches !== 'object') return null;
+  const F = Object.values(fiches).filter((f) => f && typeof f === 'object');
+  const avecMini = F.filter((f) => centimesPoses(f.min) != null).length;
+  const avecPlancher = F.filter((f) => plancherBaisse(f, achats && typeof achats === 'object' ? achats : null)).length;
+  if (a.cle === 'offres') return { n: avecMini, sur: F.length, k: 'mini' };
+  if (a.cle === 'refus') return { n: F.filter((f) => centimesPoses(f.refuse) != null).length, sur: F.length, k: 'refus' };
+  if (a.cle === 'paliers' || a.cle === 'baisse') return { n: avecPlancher, sur: F.length, k: 'plancher' };
+  if (a.cle === 'masquer') { const l = lireSur(load, 'vinted_masquer_ailleurs', null); return l === undefined ? null : { n: l && Array.isArray(l.items) ? l.items.length : 0, k: 'liste' }; }
+  if (a.cle === 'retirerLbc' || a.cle === 'retirerVc') {
+    const l = lireSur(load, 'vrm_retirer_partout', null); if (l === undefined) return null;
+    const site = a.cle === 'retirerLbc' ? 'leboncoin' : 'vestiaire';
+    const items = l && Array.isArray(l.items) ? l.items : [];
+    return { n: items.filter((x) => x && (x.site === site || (Array.isArray(x.cibles) && x.cibles.some((c) => c && c.site === site)))).length, k: 'liste' };
+  }
+  return null;
+}
+
+// ── L'APERÇU DE LA BAISSE PAR RÈGLE (repris de #2067 « aperçu des automatismes », 13 déc. — sa boucle `baissesPrevues`, sans
+// toucher à l'extension) : pour CHAQUE annonce en ligne du compte, ce que la règle ferait, AVEC la règle du moteur (`baisseDue`).
+// `items` : le dressing lu (forme de Vinted : { id, price: { amount, currency_code }, created_at_ts, is_closed, is_hidden, is_draft }) ;
+// `fiches` : `vinted_annonce_numeros` ; `achatParNum` ; `regle` { pct, jours } ; `cmds` : baisses déjà rangées (`cle`, `etat`,
+// `demandeLe`) ; `uid` ; `maintenant`. Rend une ligne par annonce : { id, num, prixC, vouluC, plancherC, quand, due } ou
+// { id, num, prixC, non, plancherC? } (sans-fiche · sans-plancher · au-plancher · attente · sans-date · prix · trop-bas).
+// <apercu-baisse-regle>
+const miseEnLigne = (it) => { const ms = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? (n < 1e11 ? n * 1000 : n) : 0; };
+  return it ? (ms(it.created_at_ts) || ms(it.photo && it.photo.high_resolution && it.photo.high_resolution.timestamp)) : 0; };
+export function baissesPrevues({ items, fiches, achatParNum, cmds, regle, uid, maintenant }) {
+  const t = Number.isFinite(maintenant) ? maintenant : Date.now();
+  const out = [], u = String(uid || '');
+  if (!regle || !Array.isArray(items)) return out;
+  const fs0 = fiches && typeof fiches === 'object' ? fiches : {};
+  const cs = Array.isArray(cmds) ? cmds : [];
+  for (const it of items) {
+    if (!it || it.is_closed || it.is_hidden || it.is_draft || !/^\d{4,15}$/.test(String(it.id))) continue;
+    const id = String(it.id), cle = 'vinted:' + id, fiche = fs0[id];
+    if (!fiche || typeof fiche !== 'object') { out.push({ id, num: '', prixC: null, non: 'sans-fiche' }); continue; }
+    if (fiche.accountId != null && String(fiche.accountId) !== u) continue;
+    const devise = it.price && typeof it.price === 'object' ? String(it.price.currency_code || 'EUR') : 'EUR';
+    if (devise !== 'EUR') continue;
+    const num = String(fiche.numero || '').slice(0, 12);
+    const prixC = centimesPoses(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
+    const lies = cs.filter((c) => c && c.cle === cle);
+    if (lies.some((c) => c.etat === 'attente' || c.etat === 'pris')) { out.push({ id, num, prixC, non: 'attente' }); continue; }
+    const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
+    const depuis = Math.max(miseEnLigne(it), derniere);
+    const plancher = plancherBaisse(fiche, achatParNum);
+    const pc = plancher && Number.isInteger(plancher.c) ? plancher.c : undefined;
+    let due = baisseDue({ prixC, depuis, regle, plancher, maintenant: t }), quand = t, tot = false;
+    if (due.non === 'trop-tot') {
+      if (!(Number(depuis) > 0)) { out.push({ id, num, prixC, non: 'sans-date' }); continue; }
+      tot = true; quand = Number(depuis) + regle.jours * 864e5;
+      due = baisseDue({ prixC, depuis, regle, plancher, maintenant: quand });
+    }
+    if (due.non) { out.push({ id, num, prixC, non: due.non, plancherC: pc }); continue; }
+    out.push({ id, num, prixC, vouluC: due.vouluC, plancherC: pc, quand, due: !tot });
+  }
+  return out;
+}
+// </apercu-baisse-regle>
+// Le résumé de l'aperçu, pour UNE phrase et ses chiffres : { prevues, maintenant, sansPlancher, auPlancher, sousPlancher, exemple }.
+// `sousPlancher` doit rester 0 (l'audit le prouve) ; `exemple` : la 1re baisse prévue (N°, de, vers).
+export function resumeBaisse(lignes) {
+  const L = Array.isArray(lignes) ? lignes : [];
+  const prevues = L.filter((l) => Number.isInteger(l.vouluC));
+  return {
+    prevues: prevues.length,
+    maintenant: prevues.filter((l) => l.due).length,
+    sansPlancher: L.filter((l) => l.non === 'sans-plancher').length,
+    auPlancher: L.filter((l) => l.non === 'au-plancher').length,
+    sousPlancher: prevues.filter((l) => !Number.isInteger(l.plancherC) || l.vouluC < l.plancherC).length,
+    exemple: prevues.slice().sort((a, b) => (a.quand || 0) - (b.quand || 0))[0] || null,
+  };
+}
+// L'aperçu des OFFRES AUTO sur ses fiches : combien d'articles accepteraient une offre (prix mini posé), combien refuseraient
+// sous un seuil, et un EXEMPLE (le 1er article avec prix mini : « une offre de 72 € ou plus sur le N° 12 est acceptée »).
+export function apercuOffres(fiches) {
+  const F = Object.entries(fiches && typeof fiches === 'object' ? fiches : {}).filter(([, f]) => f && typeof f === 'object');
+  const mini = F.filter(([, f]) => centimesPoses(f.min) != null);
+  const refus = F.filter(([, f]) => centimesPoses(f.refuse) != null);
+  const ex = mini.find(([, f]) => f.numero != null && String(f.numero).trim()) || mini[0] || null;
+  return { acceptent: mini.length, refusent: refus.length, sans: F.length - mini.length,
+    exemple: ex ? { num: String(ex[1].numero == null ? '' : ex[1].numero).slice(0, 12), miniC: centimesPoses(ex[1].min) } : null };
+}
+
+// LA DEMANDE D'ÉCRITURE après SON geste : { cle, demandes: [demande, …] } — chaque demande passe par `reglageAutoNormalise`
+// (une par compte pour la sorte 'compte'). `actif` : l'état voulu ; `uids` : les comptes visés (sorte 'compte') ; `actuelle` :
+// la valeur lue (pour garder les autres champs : pct/jours de la baisse, réglages d'une section).
+export function demandeBascule(a, actif, { uids = [], actuelle = null, regle = null } = {}) {
+  if (!a || !a.reglage) return null;
+  const on = actif === true;
+  if (a.sorte === 'simple') {
+    if (a.reglage === 'vinted_offres_auto') return { cle: a.reglage, demandes: [on] };
+    const v = actuelle && typeof actuelle === 'object' && !Array.isArray(actuelle) ? actuelle : {};
+    return { cle: a.reglage, demandes: [{ ...v, actif: on }] };
+  }
+  if (a.sorte === 'site') return { cle: a.reglage, demandes: [{ site: a.site, actif: on }] };
+  if (a.sorte === 'compte') {
+    const us = uidsVinted(uids.map((u) => ({ uid: u })));
+    if (a.reglage === REGLE_CLE) return { cle: a.reglage, demandes: us.map((u) => { const r = regleDuCompte(actuelle, u); const g = regle || {}; return { uid: u, actif: on, pct: g.pct || r.pct, jours: g.jours || r.jours }; }) };
+    return { cle: a.reglage, demandes: us.map((u) => ({ uid: u, section: a.section, valeur: { ...bleamDe(actuelle, u)[a.section], actif: on } })) };
+  }
+  return null;
+}
+
+// L'écriture après SON geste : chaque demande passe par la règle (une par compte), la valeur rangée par `save`.
+// Rend '' (fait) ou le code du refus (dit sous la liste, jamais avalé). Une demande refusée n'écrit RIEN (ni les autres comptes).
+export function ecrireBascule({ a, actif, uids, regle = null, confirme = false, load, save, maintenant = Date.now() }) {
+  const d = demandeBascule(a, actif, { uids, actuelle: load(a.reglage, null), regle });
+  if (!d || !d.demandes.length) return 'rien';
+  let actuelle = load(d.cle, null);
+  for (const dem of d.demandes) {
+    const r = reglageAutoNormalise(d.cle, dem, actuelle, confirme === true, maintenant);
+    if (!r.ok) return r.code || 'refus';
+    actuelle = r.valeur;
+  }
+  save(d.cle, actuelle);
+  return '';
+}
+
+// LE JOURNAL : ce que les automatismes ont fait, lu dans le journal du robot de CHAQUE navigateur (`presences[].robot.j`), le plus
+// récent d'abord : [{ id, at, auto, fait }] — `auto` : la clé de l'automatisme (par la sorte du fait), `fait` : le fait propre
+// (src/robotJournal.js : la phrase et l'article viennent de `rjPhrase`). `null` = rien de lisible (aucune présence avec journal).
+export function journalAutomatismes(presences, maintenant = Date.now(), max = 20) {
+  const P = Array.isArray(presences) ? presences : [];
+  let lu = false;
+  const vus = new Set(), out = [];
+  for (const p of P) {
+    const r = p && p.robot && typeof p.robot === 'object' ? p.robot : null;
+    if (!r || !Array.isArray(r.j)) continue;
+    lu = true;
+    for (const f of rjLu(r.j, maintenant)) {
+      if (f.k !== 'action' || vus.has(f.id)) continue;
+      const a = AUTOMATISMES.find((x) => x.journal.includes(f.v.s));
+      if (!a) continue;
+      vus.add(f.id); out.push({ id: f.id, at: f.at, auto: a.cle, fait: f });
+    }
+  }
+  if (!lu) return null;
+  return out.sort((x, y) => y.at - x.at).slice(0, max);
+}

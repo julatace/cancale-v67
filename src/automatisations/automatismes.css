@@ -3,3 +3,7 @@
 .n-auto-colonne { max-width: 720px; }
 .n-auto-geste { padding: 4px var(--n-marge, 16px) 24px; }
 .n-auto-geste .vrm-ext-geste { align-items: flex-start; }
+/* (17 déc., automatismes-clairs) La phrase « ce qu'il fait » en tête de la feuille guidée, et le refus dit sous la liste :
+   une ligne courte, le gris du texte secondaire, la gouttière de la liste. */
+.n-auto-fait { margin: 0 0 12px; padding: 0 var(--n-marge, 16px); font-size: 15px; line-height: 1.4; color: var(--n-encre-2); }
+.n-auto-refus { margin: 0 0 16px; padding: 0 var(--n-marge, 16px); font-size: 13px; line-height: 1.35; color: var(--n-encre-2); }

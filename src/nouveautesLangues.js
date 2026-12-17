@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'automatismes-clairs': {
+    en: ['Automations: one switch, one explanation', 'What it would do now, its safeguards, then Turn on.'],
+    es: ['Automatismos: un interruptor, una explicación', 'Lo que haría ahora, sus protecciones, luego Activar.'],
+    it: ['Automatismi: un interruttore, una spiegazione', 'Cosa farebbe ora, le sue protezioni, poi Accendi.'],
+    de: ['Automatiken: ein Schalter, eine Erklärung', 'Was sie jetzt täte, ihre Schutzregeln, dann Einschalten.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
