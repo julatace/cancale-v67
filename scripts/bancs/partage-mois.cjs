@@ -52,6 +52,8 @@ const MESURE = () => {
   const vis = (b) => b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < innerHeight;
   const zone = document.querySelector('[data-partage]') || document.body;
   const r = { contrastes: [], cibles: [], couleurs: [], longs: [], debord: document.scrollingElement.scrollWidth - innerWidth };
+  // (17 déc.) L'aperçu de l'image TIENT dans sa feuille (la feuille est dans un portail : sans SES styles, l'image sortait à 1080 px).
+  { const im = document.querySelector('[data-partage-image]'), fe = im && im.closest('.n-feuille, [role="dialog"]'); if (im && fe) { const a = im.getBoundingClientRect(), f = fe.getBoundingClientRect(); r.imageDeborde = Math.round(Math.max(a.right - f.right, f.left - a.left, 0)); r.imageLarge = Math.round(a.width); } }
   const w = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
   for (let t = w.nextNode(); t; t = w.nextNode()) {
     const el = t.parentElement; if (!t.nodeValue.trim() || !el) continue; const cs = getComputedStyle(el); const b = el.getBoundingClientRect();
@@ -107,6 +109,7 @@ const design = (r, ou, quoi) => {
   dit(r.cibles.length === 0, `D ${ou} : ${quoi} — cibles ≥ 44 × 44`, r.cibles.slice(0, 6));
   dit(r.contrastes.length === 0, `D ${ou} : ${quoi} — contrastes ≥ 4,5:1`, r.contrastes.slice(0, 6));
   dit(r.longs.length === 0, `D ${ou} : ${quoi} — au plus 8 mots par bloc`, r.longs.slice(0, 6));
+  if (r.imageLarge != null) dit(r.imageDeborde <= 0 && r.imageLarge <= 440, `D ${ou} : ${quoi} — l’aperçu de l’image tient dans sa feuille`, { deborde: r.imageDeborde, large: r.imageLarge });
   dit(r.couleurs.length === 0 && r.debord <= 0 && r.pleins <= 1, `D ${ou} : ${quoi} — ni rouge ni orange, aucun débordement, un plein au plus`, { c: r.couleurs.slice(0, 4), d: r.debord, p: r.pleins });
 };
 

@@ -14,6 +14,8 @@ import { Vide } from '../Vide.jsx';
 import { Glyphe } from '../icones.jsx';
 import { donneesPartage, nomFichierPartage } from '../../partageMois.js';
 import { dessinerPartage, versBlob, partagerOuTelecharger, LARGEUR, HAUTEUR } from '../partageMoisImage.js';
+// La feuille vit dans un PORTAIL : elle porte sa feuille de styles (la même que le Mois, déjà chargée avec Argent).
+import '../v4-argent.css';
 
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 const langue = () => { try { return document.documentElement.lang || 'fr'; } catch (_) { return 'fr'; } };
