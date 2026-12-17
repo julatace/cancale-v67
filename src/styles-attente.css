@@ -17,12 +17,14 @@
 /* (17 déc., squelette-entete — « les parties fixes doivent être touchables, pas seulement dessinées ») Quand l'écran caché porte
    une partie FIXE déjà montée (la rangée Sites · Comptes `.n-fsc-colle`, ou un bloc `[data-attente-tot]` ; src/AttenteEcran.jsx
    pose `data-attente-tot`), l'hôte prend sa hauteur (toujours invisible), et cette partie est montrée et touchable À SA PLACE,
-   au-dessus du squelette (son fond est celui de la page) ; le reste attend. L'attente coupe ce qui dépasse le squelette : la
+   au-dessus du squelette, qui dessine la même forme dessous ; le reste attend. L'attente coupe ce qui dépasse le squelette : la
    page ne s'allonge pas d'un écran invisible. */
 .vrm-attente[data-attente-tot] { overflow-y: clip; }
 .vrm-attente[data-attente-tot] > .vrm-attente-cache { height: auto; overflow: visible; }
 .vrm-attente[data-attente-tot] > .vrm-attente-cache :is(.n-fsc-colle, [data-attente-tot]) { visibility: visible; pointer-events: auto; }
-.vrm-attente[data-attente-tot] > .vrm-attente-cache [data-attente-tot]:not(.n-fsc-colle) { position: relative; z-index: 1; background-color: var(--n-fond); }
+.vrm-attente[data-attente-tot] > .vrm-attente-cache [data-attente-tot]:not(.n-fsc-colle) { position: relative; z-index: 1; }
+/* Leurs NOMBRES attendent encore (un « — » pendant la lecture dirait « pas su ») : la pastille vide, comme dans le squelette. */
+.vrm-attente[data-attente-tot] > .vrm-attente-cache [data-attente-tot] :is(.n-v3-tuile-valeur, .n-segmente-n) { color: transparent; }
 /* Il arrive d'UN bloc, en fondu (opacité seule : un transform décalerait les
    feuilles en position fixe). `backwards`, jamais `both` (index.html). */
 /* (25 nov., chargement propre) 140 ms (≤ 150 ms) : une section entière apparaît d'un coup, jamais élément par élément ;
