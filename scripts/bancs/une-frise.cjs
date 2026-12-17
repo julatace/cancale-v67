@@ -106,10 +106,11 @@ async function partieUne(nav, port) {
       }
       if (base === 'retirer') dit(m.sorte === 'retirer' && m.chiffre === '4' && m.alertes.length === 1, `U2 ${ou} : 4 colis à retirer en grand, l’alerte une fois`, m);
       if (base === 'calme') {
-        dit(m.sorte === 'vendu' && m.etat === 'lu' && m.cents === '10200' && /^102\s*€$/.test(m.chiffre.replace(/ | /g, ' ')), `U3 ${ou} : rien ne presse ⇒ 102 € vendus aujourd’hui`, m);
+        // (14 déc., audit visuel #8) La Une dit la SEMAINE, la même notion et les mêmes mots que le grand chiffre du téléphone.
+        dit(m.sorte === 'vendu' && m.etat === 'lu' && m.cents === '49700' && /^497\s*€$/.test(m.chiffre.replace(/ | /g, ' ')), `U3 ${ou} : rien ne presse ⇒ 497 € vendus cette semaine`, m);
         dit(m.chiffresP === 'mois' && m.alertes.length === 0, `U3 ${ou} : « Tes chiffres » s’ouvre sur le mois (102 € écrit une fois), aucune alerte`, m);
       }
-      if (base === 'partiel') dit(m.partiel === '1' && m.cents === '10200' && m.ligneAuMoins, `U3 ${ou} : partiel ⇒ 102 € et « au moins » dans la ligne`, m);
+      if (base === 'partiel') dit(m.partiel === '1' && m.cents === '49700' && m.ligneAuMoins, `U3 ${ou} : partiel ⇒ 497 € et « pas tout lu » dans la ligne`, m);
       if (base === 'passu') dit(m.etat === 'passu' && m.chiffre === '—' && m.cents === '', `U3 ${ou} : pas su ⇒ « — », jamais 0`, m);
       if (base === 'attente') dit(m.chiffre === '—' && m.cents === '', `U3 ${ou} : en lecture ⇒ « — »`, m);
       dit(m.pleinsDansUne === 0, `U4 ${ou} : aucun bouton plein dans la Une`, m.pleinsDansUne);

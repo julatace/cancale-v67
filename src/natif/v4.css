@@ -68,6 +68,8 @@
 :root:root body button.n-v4-case { cursor: pointer !important; }
 :root:root body .n-v4-case-v { display: block !important; height: 38px !important; font: 700 26px/38px var(--n-police) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root:root body .n-v4-case-l { display: block !important; height: 19px !important; margin-top: 4px !important; font: 400 13px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .n-v4-case-s { display: block !important; height: 16px !important; margin-top: 2px !important; font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris-2, var(--n-v3-gris)) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .n-v4-case[data-v4-porte] .n-v4-case-s { color: var(--n-v3-encre) !important; font-weight: 600 !important; }
 
 :root:root body .n-v4-photos { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; margin: 0 !important; }
 :root:root body .n-v4-ph, :root:root body .n-v4-photos > * { display: block !important; aspect-ratio: 1 !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 16px !important; overflow: hidden !important; background: var(--n-v3-surface-2) !important; box-shadow: none !important; }
@@ -106,6 +108,9 @@
 :root:root body .n-v4-vig-plein { width: 100% !important; height: 100% !important; }
 :root:root body .n-v4-vig > img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 0 !important; }
 :root:root body .n-v4-silhouette { width: 80% !important; height: auto !important; fill: var(--n-v3-faible) !important; }
+/* (14 déc., audit visuel #25) La vignette « sans photo » commune (`SansPhoto`) posée dans la photo pleine d'une carte d'annonce : elle la couvre, sans coin. */
+:root:root body .n-ad-sans-photo.n-v4-vig { position: absolute !important; inset: 0 !important; border-radius: 0 !important; }
+:root:root body .nf-photo-vide > .n-v4-vig { border-radius: 0 !important; } :root:root body .nf-photo-vide .n-v4-silhouette { width: 40% !important; }
 @media (max-width: 759px) {
   :root:root body .n-v3-liste .n-v3-vignette { width: 50px !important; height: 50px !important; flex: none !important; border-radius: 14px !important; overflow: hidden !important; background: var(--n-v3-surface-2) !important; }
   :root:root body .n-v3-liste .n-v3-vignette img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
@@ -551,6 +556,11 @@
   :root:root body .n-vt-rang[data-vn-rang] .n-v4-ech { flex: none !important; white-space: nowrap !important; }
 }
 
+/* (14 déc., audit visuel #19) Une rangée de cases dont l'autre case, PAS SUE, s'est repliée en ligne : la case sue prend la largeur.
+   DANS la couche vrm-v3 : une règle !important hors couche PERD contre une !important en couche. */
+@layer vrm-v3 {
+  :root:root body .n-v4-duo[data-v4-seul] { grid-template-columns: minmax(0, 1fr) !important; }
+}
 /* (13 déc.) LES INDICATEURS DE MA JOURNÉE — (14 déc., Julien : « trop bloc et pas esthétique … fais plutôt graphique en bâton »,
    puis « une barre pour le chiffre d'affaires et le bénéfice … deux couleurs comme si c'était superposé ») : un sélecteur Jour ·
    Semaine · Mois, les trois chiffres en une ligne (CA en grand), et les bâtons : le CA en gris (l'encre à 26 %), le bénéfice DANS la

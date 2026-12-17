@@ -11,9 +11,9 @@
 // Exemple :
 //   <Vignettes libelle="Les colis à envoyer" elements={colis} total={8} libellePlus={(n) => `${n} autres`} onPlus={voirTout}/>
 import React from 'react';
+import { SansPhoto } from './SansPhoto.jsx';   // (14 déc., audit visuel #25) la vignette « sans photo » commune
 import { cx } from './outils.js';
 import { Plaque } from './Plaque.jsx';
-import { Glyphe } from './icones.jsx';
 import './complements.css';
 
 const CASE = 60, ECART = 8;
@@ -37,7 +37,7 @@ export function Vignettes({ elements = [], total = 0, libellePlus = (n) => '+' +
         return (
           <button key={e.cle} type="button" role="listitem" className="n-vignettes-case n-vignettes-touche" aria-label={e.libelle} onClick={e.onClick} {...(attrsCase ? attrsCase(e) : {})}>
             <span className="n-vignettes-photo">
-              {e.src ? <Img src={e.src} alt="" width={CASE} height={CASE} loading="lazy" decoding="async" draggable="false"/> : (icone || <Glyphe nom="image" taille={24}/>)}
+              {e.src ? <Img src={e.src} alt="" width={CASE} height={CASE} loading="lazy" decoding="async" draggable="false"/> : (icone || <SansPhoto/>)}
               {e.presse ? <span className="n-vignettes-point" data-n-urgence="" aria-hidden="true"/> : null}
             </span>
             <span className="n-vignettes-plaque" aria-hidden="true">{e.numero ? <Plaque numero={e.numero}/> : null}</span>

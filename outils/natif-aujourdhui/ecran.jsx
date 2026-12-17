@@ -85,9 +85,15 @@ const CAS = {
 };
 // (1er déc., lot une) LA UNE dans ses autres états : rien ne presse (le vendu du jour), vendu partiel, vendu pas su, retrait qui presse.
 CAS.calme = { ...CAS.capture, alerte: null };
-CAS.partiel = { ...CAS.capture, alerte: null, chiffres: { ...CAS.capture.chiffres, stats: { ...CAS.capture.chiffres.stats, jour: st(102, 2, 38, { vp: true, ecart: 85 }) } } };
+// (14 déc., audit visuel #8) La Une dit la SEMAINE (la notion du grand chiffre du téléphone) : le partiel est celui de la semaine.
+CAS.partiel = { ...CAS.capture, alerte: null, chiffres: { ...CAS.capture.chiffres, stats: { ...CAS.capture.chiffres.stats, semaine: st(497, 10, 141, { vp: true, bp: '8/10', ecart: -12 }) } } };
 CAS.passu = { ...CAS.capture, alerte: null, chiffres: { ...CAS.capture.chiffres, etat: 'passu', raison: 'ventes pas lues', stats: null } };
 CAS.retirer = { ...CAS.capture, alerte: { id: 'retirer', n: 4, txt: '4 colis à retirer aujourd’hui ou demain', faire: () => {} } };
+// (14 déc., audit visuel #8) La fenêtre des 7 DERNIERS JOURS (`courbe.fenetres[7]`, la forme de `chiffresFenetre`) : LA source du grand
+// chiffre du téléphone, de la Une et du « 7 j » de l'ordinateur. Elle reprend ici les nombres de la semaine inventée du cas.
+const FEN7 = (c) => { const S = c && c.chiffres && c.chiffres.stats ? c.chiffres.stats.semaine : null;
+  if (!c || !c.chiffres || c.chiffres.etat !== 'lu' || !S) return { vendu: null, partiel: false, raison: 'ventes pas lues', ventes: null, ventesPartiel: false, ecart: null };
+  return { vendu: S.vendu.valeur, partiel: !!S.vendu.partiel, raison: '', ventes: S.ventes ? S.ventes.valeur : null, ventesPartiel: false, ecart: S.ecart != null ? S.ecart : null }; };
 const GROUPES = [
   { id: 'colis-limite', onglet: 'ventes', icone: 'truck', titre: '2 colis pressés', detail: '1 j de retard', n: 2, ambre: true, photo: photo(210), geste: { txt: 'Voir', faire: () => {} } },
   { id: 'litige', onglet: 'ventes', icone: 'alert', titre: 'Litige · N°124 · nike air max 1 athletic department bleu taille 44', detail: 'délai non lu · compte vendeur_1', n: 1, ambre: false, photo: photo(120), geste: { txt: 'Voir', faire: () => {} } },
@@ -116,7 +122,7 @@ function Ecran() {
   );
   return (
     <Coque {...coque} titre="Aujourd’hui">
-      <Aujourdhui {...(['capture', 'volume', 'zero', 'calme', 'partiel', 'passu', 'retirer'].includes(BASE) ? PLUS : BASE === 'attente' ? { objectif: { ...PLUS.objectif, etat: 'encours', valeur: null, pct: null } } : { objectif: { etat: 'aucun', type: 'ca', cible: null, jours: 11, enregistrer: () => true } })} cartes={cartesH} titre="Aujourd’hui" Icon={Icon} Photo={Photo} pret={c.pret} affiche={c.affiche} colis={c.colis} retraits={c.retraits} groupes={null} alerte={c.alerte} ventes={c.ventes} aVenir={c.aVenir}
+      <Aujourdhui {...(['capture', 'volume', 'zero', 'calme', 'partiel', 'passu', 'retirer'].includes(BASE) ? { ...PLUS, courbe: { ...PLUS.courbe, fenetres: { 7: FEN7(c) } } } : BASE === 'attente' ? { objectif: { ...PLUS.objectif, etat: 'encours', valeur: null, pct: null } } : { objectif: { etat: 'aucun', type: 'ca', cible: null, jours: 11, enregistrer: () => true } })} cartes={cartesH} titre="Aujourd’hui" Icon={Icon} Photo={Photo} pret={c.pret} affiche={c.affiche} colis={c.colis} retraits={c.retraits} groupes={null} alerte={c.alerte} ventes={c.ventes} aVenir={c.aVenir}
         plein={c.plein ? { n: c.plein.n, faire: () => { document.documentElement.setAttribute('data-banc-imprime', String(c.plein.n)); } } : null}
         chiffres={{ ...c.chiffres, montant: euros, ouvrirPeriode: (p) => { document.documentElement.setAttribute('data-banc-argent', p); setActif('compta'); } }} onScanner={() => {}} onColis={() => setActif('ventes')} onRetraits={() => setActif('achats')} onVentes={() => setActif('ventes')}/>
     </Coque>

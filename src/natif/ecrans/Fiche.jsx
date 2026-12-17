@@ -24,7 +24,7 @@ import '../fiche.css';
 import { EtatSite, etatVisuelSite } from '../../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) l'état d'un site dit par un mot et un point
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
-import { AvatarCompte } from '../CompteV4.jsx';
+import { SansPhoto } from '../SansPhoto.jsx';   // (14 déc., audit visuel #25) la vignette « sans photo » commune
 import BoutonRelie from '../BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
 import '../encre-tableaux.css';
 import Puce from '../Puce.jsx';   // (29 nov., idees-29) les puces de marge de la calculette du prix mini
@@ -152,7 +152,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
       <div className="nf-defile" ref={defile} onScroll={surDefile} data-fiche-heros-photo={photos.length ? '1' : '0'} data-fd-photo-agrandir={photos.length}>
         {photos.length ? photos.map((s, i) => (
           <button key={s + i} type="button" className="nf-photo" data-n-famille="rangee" onClick={() => setGrand(i)} aria-label={photos.length > 1 ? T.photoN(i + 1, photos.length) : T.agrandir}>{rendre.photo(s)}</button>
-        )) : <span className="nf-photo nf-photo-vide"><Glyphe nom="image" taille={48}/></span>}
+        )) : <span className="nf-photo nf-photo-vide"><SansPhoto/></span>}
       </div>
       {A ? <span className="nf-plaque" data-fiche-grand-num=""><Plaque numero={A.num} doublon={A.double} grand/></span>
         : sansNumero ? <span className="nf-plaque" data-fiche-grand-num="" data-fiche-sans-num="">{sansNumero}</span> : null}
@@ -175,7 +175,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               {etapes.map((l, i) => <li key={l.cle} className="nf-etape" data-fiche-hist-etape={l.quoi || l.cle} data-fiche-hist-date={l.at || ''} data-fiche-hist-sue={l.sue === false ? '0' : '1'} data-fiche-hist-ordre={String(i)}>
                 <span className="nf-etape-date" data-nf-sans-date={l.sue === false ? '1' : undefined}>{l.sue === false ? T.datePasSue : (l.date || '')}</span>
                 <span className="nf-etape-point" aria-hidden="true"/>
-                <span className="nf-etape-texte"><span className="nf-etape-titre">{l.titre}{l.montant ? <b className="nf-etape-montant">{' · ' + l.montant}</b> : null}</span>{l.reste ? <span className="nf-etape-detail" data-fiche-hist-source="">{l.reste}</span> : null}</span>
+                <span className="nf-etape-texte"><span className="nf-etape-titre">{l.titre}{l.montant ? <b className="nf-etape-montant">{' · ' + l.montant}</b> : null}</span>{l.reste ? <span className="nf-etape-detail" data-fiche-hist-source="" data-fiche-hist-ids={l.resteIds || undefined} title={l.resteBulle || undefined}>{l.resteTexte != null ? l.resteTexte : l.reste}</span> : null}</span>
               </li>)}
             </ol> : <p className="nf-vide" data-fd-frise-vide="">{histoire.lecture ? T.lecture : T.friseVide}</p>}
             {histoire.pasSu ? <p className="nf-frise-passu" data-fd-frise-passu="">{histoire.pasSu}</p> : null}
@@ -328,6 +328,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     const sousT = [marque, tailleT, age].filter(Boolean).join(' · ');
     const achatF = fait('achat');
     const achatV = achatF ? valeurDe(achatF) : null;
+    // (14 déc., finition) Le prix d'achat qu'IL n'a pas encore saisi : sa rangée dit son geste (« Ajouter », §5 « le chiffre faux est la porte »).
+    const achatAPoser = !!(achatF && !suDe(achatF, achatV) && porteDe(achatF) === 'achat');
     const rangees = A && !A.double && Array.isArray(A.rangeesSites) ? A.rangeesSites : [];
     const lienPartage = (rangees.find((r) => r.lien) || {}).lien || '';
     const partager = lienPartage ? () => { try { if (typeof navigator.share === 'function') navigator.share({ title: titreBrut, url: lienPartage }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(lienPartage).catch(() => {}); } catch (_) { /* rien */ } } : null;
@@ -363,15 +365,31 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               : sansNumero ? <span className="n-v4f-plaque" data-fiche-grand-num="" data-fiche-sans-num="">{sansNumero}</span> : null}
           </div>
           {blocs.alerte || null}
-          <DuoCases attrs={{ 'data-fd-v4-cases': '' }} cases={[
-            { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : prixLigne, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
-            { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : (achatLigne || (achatVente ? achatVente.prix : null)), ...(achatVente && achatVente.sous !== undefined ? { sous: achatVente.sous } : {}), onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) : null },
-          ]}/>
+          {(() => {
+            // (14 déc., audit visuel #19) Une case PAS SUE (« — », jamais 0) ne garde pas une grande case vide : elle devient UNE rangée
+            // sous la case sue, avec son geste (« Ajouter » pour le prix d'achat qu'il saisit lui-même) ; la case sue prend la largeur.
+            const cases = [
+              { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : prixLigne, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
+              { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : (achatLigne || (achatVente ? achatVente.prix : null)), ...(achatVente && achatVente.sous !== undefined ? { sous: achatVente.sous } : {}), onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) : null },
+            ];
+            const connues = cases.filter((c) => c.valeur != null);
+            const repliees = cases.filter((c) => c.valeur == null);
+            return <>
+              {connues.length ? <DuoCases attrs={{ 'data-fd-v4-cases': '', 'data-v4-seul': connues.length === 1 ? '' : undefined }} cases={connues}/> : null}
+              {repliees.length ? <GroupeV4 attrs={{ 'data-fd-v4-replies': repliees.map((c) => c.cle).join(',') }}>
+                {repliees.map((c) => <RangV4 key={c.cle} ic={c.cle === 'achat' ? 'tag' : 'prix'} t={c.libelle}
+                  val={c.cle === 'achat' && achatAPoser ? <span className="n-v4f-publier">{T.ajouter}</span> : '—'} onClick={c.onClick}
+                  attrs={{ ...(c.attrs || {}), 'data-v4-replie': c.cle, 'data-v4-porte': c.cle === 'achat' && achatAPoser ? 'achat' : undefined }}/>)}
+              </GroupeV4> : null}
+            </>;
+          })()}
           {rangees.length ? <GroupeV4 attrs={{ 'data-fd-sites': rangees.length, 'data-fiche-sites': rangees.length }}>
             {rangees.map((s, i) => {
               const publier = s.publier && publierSur;
-              const lead = s.compte ? <AvatarCompte compte={{ login: s.compte, site: s.site }} taille={30}/> : <LettreSite site={s.site}/>;
-              return <RangV4 key={s.site + i} av={lead} t={s.compte ? T.site(s.site) + ' · ' + s.compte : T.site(s.site)}
+              // (14 déc., finition — Julien : « garde les logos ») Le LOGO du site en tête de la rangée (le même que le tableau de
+              // l'ordinateur) ; le titre ne redit plus le nom du site quand le compte est connu (le logo le dit, le lecteur d'écran aussi).
+              const lead = <span className="n-v4f-logo" role="img" aria-label={T.site(s.site)}>{rendre.logo(s.site) || <LettreSite site={s.site}/>}</span>;
+              return <RangV4 key={s.site + i} av={lead} t={s.compte || T.site(s.site)}
                 val={publier ? <span className="n-v4f-publier">{T.publier}</span> : (etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s))}
                 onClick={publier ? () => publierSur(s.site) : s.lien ? () => { try { window.open(s.lien, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null}
                 attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;

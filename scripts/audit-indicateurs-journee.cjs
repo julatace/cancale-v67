@@ -20,12 +20,15 @@ const ok = (c, l) => { console.log(`${c ? '✅' : '❌'} ${l}`); if (!c) ko++; }
   const pasSu = { valeur: null, partiel: false, note: 'x' };
   const stats = {
     jour: S(lu(97), lu(2), { brut: { valeur: 30, couverture: '1/2' }, ecart: 10 }),
-    semaine: S(lu(907, true), lu(30)),
+    // (15 déc., #2080) la case du milieu lit les 7 DERNIERS JOURS (`'7j'`, la fenêtre du grand chiffre) ; la semaine du calendrier
+    // est une autre notion, posée ici avec un autre nombre pour prouver qu'elle n'est jamais lue (A19).
+    '7j': S(lu(907, true), lu(30)),
+    semaine: S(lu(979), lu(31)),
     mois: S(lu(1355), lu(38), { brut: { valeur: 202, couverture: '' } }),
   };
   const parPeriode = {
     jour: { n: 0, vitesse: null, marge: { pct: null, n: 0 }, marques: { top: [] } },
-    semaine: { n: 4, vitesse: { mediane: 3.6, nDelai: 3, n: 4 }, marge: { pct: 41.7, nCout: 4, n: 4 }, marques: { top: [{ k: 'Nike', n: 3, ca: 120 }, { k: 'Asics', n: 1, ca: 30 }] } },
+    '7j': { n: 4, vitesse: { mediane: 3.6, nDelai: 3, n: 4 }, marge: { pct: 41.7, nCout: 4, n: 4 }, marques: { top: [{ k: 'Nike', n: 3, ca: 120 }, { k: 'Asics', n: 1, ca: 30 }] } },
     mois: { n: 20, vitesse: { mediane: 9, nDelai: 20, n: 20 }, marge: { pct: 45, nCout: 18, n: 20 }, marques: { top: [{ k: 'New Balance', n: 7, ca: 400 }] } },
   };
   // Le 13 du mois, 15 h : 13 jours écoulés.
@@ -33,6 +36,8 @@ const ok = (c, l) => { console.log(`${c ? '✅' : '❌'} ${l}`); if (!c) ko++; }
   const I = indicateursPeriodes({ stats, parPeriode, ecoulement: { pct: 30 }, maintenant: T });
 
   ok(I.jour.ca.valeur === 97 && !I.jour.ca.auMoins && I.jour.ventes.valeur === 2 && I.jour.panier.valeur === 48.5, 'A1 jour : CA, ventes, panier = ceux de statsPeriodes');
+  ok(I.semaine.ca.valeur === 907 && I.semaine.ventes.valeur === 30 && M.SOURCE_PERIODE.semaine === '7j',
+    'A19 la case du milieu = les 7 derniers jours (907), jamais la semaine du calendrier (979) : un nombre, une notion');
   ok(I.semaine.ca.auMoins === true && I.semaine.panier === null, 'A2 vendu partiel ⇒ « au moins » et AUCUN panier (pas une moyenne sur une partie)');
   ok(I.jour.benefice.valeur === 30 && I.jour.benefice.sur && I.jour.benefice.sur.k === 1 && I.jour.benefice.sur.n === 2, 'A3 bénéfice brut et sa couverture k/n');
   ok(I.mois.benefice.valeur === 202 && I.mois.benefice.sur === null, 'A4 bénéfice couvert en entier : pas de k/n');
@@ -48,7 +53,7 @@ const ok = (c, l) => { console.log(`${c ? '✅' : '❌'} ${l}`); if (!c) ko++; }
   ok(joursEcoules({ de: new Date(2026, 2, 1).getTime() }, mars) === 31, 'A12 le 31 mars (changement d\'heure) : 31 jours, pas 30');
   ok(I.mois.ecoulement.valeur === 30 && I.jour.ecoulement === undefined, 'A13 écoulement 30 j au mois seulement');
   // Pas su et lecture.
-  const P = indicateursPeriodes({ stats: { jour: S(pasSu, pasSu), semaine: null, mois: S(pasSu, lu(3)) }, parPeriode: null, ecoulement: null, maintenant: T });
+  const P = indicateursPeriodes({ stats: { jour: S(pasSu, pasSu), '7j': null, mois: S(pasSu, lu(3)) }, parPeriode: null, ecoulement: null, maintenant: T });
   ok(P.jour.ca === null && P.jour.ventes === null && P.jour.panier === null, 'A14 pas su ⇒ null (« — »), jamais 0');
   ok(P.mois.caJour === null && P.mois.ventesJour.valeur === Math.round(3 / 13 * 10) / 10, 'A15 CA par jour pas su quand le CA ne l\'est pas');
   ok(P.semaine.delai === null && P.mois.marque === null, 'A16 relevé pas lu (null) ⇒ « — »');
@@ -102,7 +107,7 @@ const ok = (c, l) => { console.log(`${c ? '✅' : '❌'} ${l}`); if (!c) ko++; }
     // seriesBatons : squelette tant que ce n'est pas lu ; bénéfice > CA ⇒ hachuré.
     const iL = indicateursPeriodes({ stats: { jour: { vendu: { valeur: null }, ventes: { valeur: null } } }, parPeriode: undefined, maintenant: T, enLecture: true });
     const jours7 = Array.from({ length: 7 }, (_, k) => ({ de: T - (6 - k) * 86400000, v: null, b: null }));
-    ok(M.seriesBatons({ ind: iL, courbe: { jours: jours7, passees: { semaine: [], mois: [] } }, enLecture: true }).jour === undefined, 'C7 en lecture : les bâtons en squelette (jamais « 7 barres pas sues »)');
+    ok(M.seriesBatons({ ind: iL, courbe: { jours: jours7, passees: { '7j': [], mois: [] } }, enLecture: true }).jour === undefined, 'C7 en lecture : les bâtons en squelette (jamais « 7 barres pas sues »)');
     const iB = indicateursPeriodes({ stats: { jour: { vendu: { valeur: 50 }, ventes: { valeur: 1 }, brut: { valeur: 80, couverture: '' } } }, parPeriode: null, maintenant: T });
     const sB = M.seriesBatons({ ind: iB, courbe: { jours: jours7.map((j) => ({ ...j, v: 10, b: 30 })) } });
     ok(sB.jour[6].bp === true && sB.jour[0].bp === true && sB.jour[6].b === 80, 'C8 bénéfice > CA : coupé à la barre ET dit « en partie lu »');

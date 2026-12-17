@@ -21,6 +21,18 @@
   .n-une-fleche { grid-column: 2; grid-row: 1 / span 2; display: flex; color: var(--n-encre-3); }
   .n-une[data-une-etat="presse"] .n-une-ligne { font-weight: 600; color: var(--n-encre); }
   @media (min-width: 1024px) { .n-une { margin-inline: 8px; width: calc(100% - 16px); padding: 18px 24px; } .n-une-chiffre { font-size: 56px; line-height: 60px; } .n-une-unite { font-size: 28px; line-height: 34px; } }
+
+  /* (14 déc., finition — « clair, net, précis ») À L'ORDINATEUR, UN SEUL BORD. La une, la carte du graphique et les gestes ronds
+     étaient à 8 px du bord de leur colonne, les groupes, les cartes et le bouton à 16 : deux alignements qui se voyaient (8 px
+     d'écart d'une carte à l'autre). Tout est à la marge de la page. */
+  @media (min-width: 1024px) {
+    .n-colonnes-tb > .n-colonne > :is(.n-une, .n-heros, .n-actions-rondes) { margin-inline: var(--n-marge); }
+    .n-colonnes-tb > .n-colonne > .n-une { width: calc(100% - 2 * var(--n-marge)); }
+    /* « Chiffres » : Jour · Mois au bout de la ligne du titre (il flottait au milieu, à 320 px du bord). */
+    .n-tuiles[data-v2-bloc="chiffres"] .n-tuiles-action { flex: 0 0 auto; margin-left: auto; }
+    /* « Modifier · Personnaliser » au bord gauche, sous « Toutes les statistiques » (ils flottaient au centre de la demi-colonne). */
+    [data-tb="fin"] .n-ecran-outils { justify-content: flex-start; padding-inline: var(--n-marge); }
+  }
 }
 
 /* (1er déc., lot debutant-1) LE GESTE DU JOUR en tête : pleine largeur au téléphone, à sa mesure à l'ordinateur ;

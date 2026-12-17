@@ -27,7 +27,7 @@ import { mentionVerif } from '../../retraitsVue.js';
 import { nomPlateforme } from '../../plateformes.js';
 import { mentionRecu } from '../../mentor/mention.js';   // (15 déc., mentor) « Pas de reçu » sur la ligne
 import './achats-v3.css';
-import { Lab, useGlisseAction, SilhouetteV4, titreTaille } from '../v4.jsx';
+import { Lab, useGlisseAction, SansPhoto as SansPhotoCommune, titreTaille } from '../v4.jsx';
 import { Attente } from '../Attente.jsx';
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';   // (9 déc.) la maquette v4 au téléphone
 
@@ -39,7 +39,7 @@ const codeLisible = (c) => String(c || '').replace(/^(\d{3})(\d{3})$/, '$1 $2');
 
 // (13 déc.) la petite boutique du point relais (décorative : le nom est écrit et lu par aria-label).
 const PointRelaisIc = () => <svg className="n-v4-relais-ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12v8h13v-8"/><path d="M10 20v-4.5h4V20"/></svg>;
-const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><SilhouetteV4/></span>;   // (9 déc., v4) la silhouette des maquettes
+const SansPhoto = () => <SansPhotoCommune className="av3-sans-photo"/>;   // (14 déc., audit visuel #25) LA vignette « sans photo » commune
 
 // Une rangée d'achat (En route, À relier) : photo, titre · taille, icône + point (ou transporteur) · date, prix.
 function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false }) {

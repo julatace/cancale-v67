@@ -43,6 +43,12 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
     return { de: avant.getTime(), a: Math.min(de.getTime(), avant.getTime() + (maintenant - de.getTime())), label: '' };
   };
   const stats = statsPeriodes({ valeur: (id, p) => valeurSel(id, p, SEL_TOUT), precedente, raisonCourte, beneficeMois });
+  // (15 déc., #2080 — « une seule règle par notion ») LES 7 DERNIERS JOURS (`'7j'`) : la fenêtre du grand chiffre et de la courbe
+  // (`bornesFenetre(7)`, aujourd'hui compris), demandée au propriétaire avec la MÊME règle (`statsPeriodes`) ; la fenêtre d'avant de même
+  // longueur, coupée au même instant. L'indicateur « 7 derniers jours » de Ma journée lit CETTE période, jamais la semaine calendaire.
+  const F7 = bornesFenetre(7, maintenant);
+  const per = (p) => (p === '7j' ? F7.p : p);
+  Object.assign(stats, statsPeriodes({ valeur: (id, p) => valeurSel(id, per(p), SEL_TOUT), precedente: () => F7.pa, raisonCourte, periodes: ['7j'] }));
   const moisAvant = new Date(new Date(maintenant).getFullYear(), new Date(maintenant).getMonth() - 1, 1).toLocaleDateString(localeCourante(), { month: 'long' });
   // Toucher un chiffre ouvre Argent sur la période (le graphique du CA retient `vrm_compta_periode` : semaine ou mois).
   const ouvrirPeriode = (p) => { try { localStorage.setItem('vrm_compta_periode', p === 'mois' ? 'mois' : 'semaine'); } catch (_) {} if (onNav) onNav('compta'); };
@@ -78,6 +84,14 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   // La période en cours n'est PAS ici : son bâton est le CA de la case (`stats[p].vendu`, la même source, src/natif/ecrans/IndicateursJournee.jsx).
   courbe.passees = (() => { try {
     const out = {};
+    // (15 déc., #2080) Les 7 fenêtres de 7 jours AVANT les 7 derniers jours (chacune demandée au propriétaire, jamais une somme) :
+    // les bâtons de l'indicateur « 7 derniers jours », dont le dernier est le grand chiffre.
+    out['7j'] = [];
+    for (let k = 7; k >= 1; k--) {
+      const de = new Date(F7.p.de); de.setDate(de.getDate() - 7 * k);
+      const a = new Date(F7.p.de); a.setDate(a.getDate() - 7 * (k - 1));
+      out['7j'].push({ de: de.getTime(), ...pointFenetre((id, q) => valeurSel(id, q, SEL_TOUT), { de: de.getTime(), a: a.getTime(), label: '' }) });
+    }
     for (const [p, n] of [['semaine', 7], ['mois', 5]]) {
       const debut = regles.debutPeriode(maintenant, p);
       out[p] = [];
@@ -90,7 +104,7 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
     return out;
   } catch (_) { return null; } })();
   const lignesV = live && Array.isArray(live.venduLignes) ? live.venduLignes : (live ? null : undefined);
-  const comptes = parCompteEtSite({ lignes: lignesV || null, valeur: valeurSel });
+  const comptes = parCompteEtSite({ lignes: lignesV || null, valeur: (id, p, sel) => valeurSel(id, per(p), sel), periodes: ['jour', 'semaine', 'mois', '7j'] });   // '7j' : la fenêtre du grand chiffre (15 déc.)
   // L'objectif du mois (src/objectifMois.js).
   const type = O.mois ? O.mois.type : 'ca';
   // (23 nov., lot objectif-mois) `enregistrer(saisie, type)` : le TYPE est son choix (Vendu ou Bénéfice), le reste inchangé.
@@ -135,7 +149,9 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
   // LES CHIFFRES DU RELEVÉ par période (vitesse, marge, marques) — relevé pas lu ⇒ null.
   const bornes = (p) => { try { return bornesPeriode(p, regles, maintenant); } catch (_) { return null; } };
   const lignesR = releve === undefined ? undefined : lignesReleve(releve, extras, outils && outils.enLigne);
-  const parPeriode = lignesR ? releveParPeriode({ lignes: lignesR, bornes, delaisPar, margesPar }) : (lignesR === undefined ? undefined : null);
+  // (15 déc., #2080) '7j' : la fenêtre des 7 derniers jours (celle du grand chiffre), pour l'indicateur du même nom.
+  const bornesR = (p) => (p === '7j' ? { de: F7.p.de, a: F7.p.a } : bornes(p));
+  const parPeriode = lignesR ? releveParPeriode({ lignes: lignesR, bornes: bornesR, delaisPar, margesPar, periodes: ['jour', 'semaine', 'mois', '7j'] }) : (lignesR === undefined ? undefined : null);
   // Taux d'écoulement 30 j : les ventes des 30 derniers jours ÷ les annonces en ligne (présentation de deux chiffres lus).
   const V30 = v('ventes', { de: maintenant - 30 * JOUR, a: maintenant + 1, label: '' });
   const ecoulement = V30.valeur != null && !V30.partiel && EL.valeur > 0 ? { pct: Math.round((V30.valeur / EL.valeur) * 100), ventes: V30.valeur, enLigne: EL.valeur } : null;
