@@ -4,6 +4,12 @@ Audit en **lecture seule** sur `main` à `d167ea24`. Aucun code changé, aucune 
 Toutes les mesures ont été faites sur le vrai `dist/` avec des **données inventées** (socle `scripts/bancs/_a11y.cjs`,
 base `_base-volume` / `ecrans-verre-2`), garde réseau active. J'ai regardé chaque capture citée ici.
 
+⚠️ **Toutes les mesures ci-dessous ont été faites avec `BANC_DESIGN_V2=defaut`**, c'est-à-dire sur le design que voient
+les vendeurs. Sans cette variable, `scripts/bancs/_garde-reseau.cjs` pose `vrm_banc_dom_ancien=1` et l'app rend le DOM
+d'avant le 17 nov. Une première passe s'était faite ainsi par erreur : j'ai tout relancé et revérifié chaque constat.
+Aucun constat de la première passe ne tenait au seul DOM ancien. En revanche, **les bancs d'accessibilité qui étaient
+verts sur le DOM ancien sont rouges sur le vrai design** (voir le tableau et A-18).
+
 Gravité : **S1** bloque ou trompe · **S2** fait hésiter ou se contredit · **S3** finition.
 « confirmé » = mesuré sur l'app rendue (ou sans ambiguïté à la lecture du code, et dit comme tel) · « plausible » = lu
 dans le code, pas rejoué.
@@ -15,14 +21,18 @@ accompagnement, filtres Annonces, statistiques, URSSAF, favoris/automatismes, in
 
 ## En bref
 
-Le socle est solide : **axe-core ne trouve aucune violation grave sur les 17 écrans principaux** (390 et 1512, clair et
-sombre). Le clavier, le zoom à 200 %, les fenêtres et le mouvement réduit passent aussi les bancs. Les défauts qui restent
-sont ceux qu'axe ne voit pas :
+Le socle est bon (fenêtres, mouvement réduit, noms des interrupteurs, cibles de 44 px au téléphone), mais **sur le vrai
+design, les bancs d'accessibilité ne sont plus verts**. Ils passaient parce qu'ils jugeaient le DOM d'avant le 17 nov.
+Ce qui compte le plus :
 
 1. **Connexion (S1)** : en sombre, on ne voit pas où taper son e-mail ni son mot de passe.
 2. **Leboncoin et Vestiaire (S1)** : au clavier, impossible d'ouvrir la fiche d'une annonce.
-3. **Un seul jeton gris (S2)** : en sombre, il rend illisibles les jours de la semaine de Ma journée, les textes d'aide
+3. **Ma journée (S2)** : les vignettes des ventes et des sites sont des boutons déguisés en « élément de liste ».
+   VoiceOver ne dit pas qu'on peut les toucher.
+4. **Un seul jeton gris (S2)** : en sombre, il rend illisibles les jours de la semaine de Ma journée, les textes d'aide
    des champs et les compteurs des segments. Une ligne à changer règle les trois.
+5. **Les bancs (S2)** : la CI juge un DOM que personne ne voit. Il faut passer `BANC_DESIGN_V2=defaut` aux bancs
+   d'accessibilité et mettre à jour leurs sélecteurs (A-12).
 
 ---
 
@@ -30,9 +40,9 @@ sont ceux qu'axe ne voit pas :
 
 | contrôle | portée | résultat |
 |---|---|---|
-| `accessibilite.cjs` (axe-core 4.14, 44 px, feuilles, contraste mesuré sur les pixels, tabulation) | 17 écrans + 5 feuilles, 390 tactile, clair et sombre | **171 ✅ · 0 ❌** |
-| `accessibilite.cjs` | idem, 1512 | **168 ✅ · 0 ❌** |
-| `accessibilite-clavier.cjs` (zoom 200 %, clavier seul) | tous les écrans principaux | **221 ✅ · 0 ❌** |
+| `accessibilite.cjs` (axe-core 4.14, 44 px, feuilles, contraste mesuré sur les pixels, tabulation) | 17 écrans + 5 feuilles, 390 tactile, clair et sombre | 161 ✅ · **8 ❌** (A-18, A-19, A-12) ; 171 ✅ · 0 ❌ sur le DOM ancien |
+| `accessibilite.cjs` | idem, 1512 | 157 ✅ · **9 ❌** (A-18, A-19, A-16, A-12) ; 168 ✅ · 0 ❌ sur le DOM ancien |
+| `accessibilite-clavier.cjs` (zoom 200 %, clavier seul) | tous les écrans principaux | 208 ✅ · **13 ❌** (A-21, A-16, A-12) ; 221 ✅ · 0 ❌ sur le DOM ancien |
 | `accessibilite-contrat.cjs` (fenêtres : nom, focus piégé, Échap, focus rendu ; gestes au clavier ; mouvement réduit) | G, H, I, J | **104 ✅ · 0 ❌** |
 | `accessibilite-feuilles.cjs` | feuilles et sous-écrans | 49 ✅ · **6 ❌** (le banc ne trouve plus 2 accès, voir A-12) |
 | `accessibilite-constats.cjs` (ce qu'axe ne voit pas) | F1–F13 | 10 ✅ · **9 ❌** (A-1, A-5 ; 5 contrôles ne trouvent plus leur cible, voir A-12) |
@@ -40,13 +50,16 @@ sont ceux qu'axe ne voit pas :
 | **Sonde de cet audit** (script jetable, pas commité) | 25 écrans, dont ceux que les bancs n'ouvrent pas : Mes comptes, Connexions, espace eBay, Leboncoin, eBay, Vestiaire, Republier, Extension, Automatismes, Litiges, Menu ; 390 et 1512, clair et sombre | axe complet (moindres compris), interrupteurs (nom, état, taille), « on peut toucher mais pas tabuler », 60 tabulations à 1512 (contour visible à chaque arrêt), animations sans fin sous `prefers-reduced-motion` |
 
 **Ce qui est sain (mesuré, à garder)** : tous les `role="switch"` rencontrés ont un nom ; aucune cible sous 44 px à 390 sur
-les 25 écrans ; aucune animation sans fin sous mouvement réduit ; à 1512, chaque arrêt de tabulation a un contour visible
+les 25 écrans de la sonde (deux à Paramètres › Imprimante, A-20) ; aucune animation sans fin sous mouvement réduit ; à 1512, chaque arrêt de tabulation a un contour visible
 (une seule exception plausible, A-16) et l'ordre va de la barre latérale vers l'écran ; titre de document par écran ;
 niveaux de titres justes (Argent, Ventes, Paramètres) ; le volet de vente prend et rend le focus.
 
 ---
 
 ## Constats, du plus grave au moins grave
+
+A-1 à A-17 sont classés par gravité. A-18 à A-21 viennent de la relance sur le vrai design ; A-18 (S2) se range
+juste après A-7.
 
 ### A-1 · S1 · Connexion : les champs e-mail et mot de passe n'ont aucune limite visible — **confirmé**
 - **Écran** : connexion (390 et 1512), surtout en **sombre**. Capture : `captures-accessibilite/01-connexion-sombre-390.png`.
@@ -168,7 +181,14 @@ par aucun contrôle d'accessibilité :
   leur cible (`null`, `trouve:false`). Le filet de la recherche et le segmenté au clavier ne sont donc plus mesurés ;
 - `lisible-partout` à 390 : Annonces (liste Vinted, « dorment », menu, sélection, filtre des sites), Ventes et ses
   segments, menus d'Achats, loupe, profil, aide, factures d'Argent : « preuve absente » ou « étape pas jouée ».
-- **Correction** : mettre à jour les sélecteurs (`data-eg-*`, `data-v2v-seg`, `.n-segmente[role=radiogroup]` d'Argent).
+- sur le vrai design, de nouveaux contrôles visent des choses qui n'existent plus sous cette forme :
+  `accessibilite` C « Nouvel achat s'ouvre » (`?tab=achats&achat=1` ; la touche N, elle, ouvre bien « Nouvel achat ») ;
+  `accessibilite-clavier` K3/K4 (« À trancher » n'est plus une feuille) et K2 Achats (le banc compte 37 arrêts sans
+  entrer dans l'écran ; à la main, Tab y entre après la barre latérale) ;
+- **la CI ne passe pas `BANC_DESIGN_V2=defaut`** à ces bancs : ils jugent le DOM d'avant le 17 nov., que personne ne voit.
+- **Correction** : passer `BANC_DESIGN_V2=defaut` aux bancs d'accessibilité dans la CI (ou faire du design actuel le
+  défaut de `_garde-reseau.cjs` pour eux). Mettre à jour les sélecteurs (`data-eg-*`, `data-v2v-seg`,
+  `.n-segmente[role=radiogroup]` d'Argent).
   Faire échouer un banc quand un écran attendu est injoignable, au lieu de le compter comme vu.
   *Republier, filtres Annonces : en cours ailleurs.*
 
@@ -187,7 +207,11 @@ par aucun contrôle d'accessibilité :
   rogné sans « … » ni `title`. La phrase qui explique un « — » est justement celle qu'il faut lire.
 - **Correction** : `text-overflow: ellipsis` + la phrase complète dans « Pourquoi ? », ou la laisser passer à la ligne.
 
-### A-16 · S3 · Paramètres (1512) : la recherche n'a peut-être pas d'anneau au clavier — **plausible**
+### A-16 · S2 · Achats et Paramètres (1512) : le champ de recherche n'a pas d'anneau au clavier — **confirmé** (Achats), **plausible** (Paramètres)
+- Achats : `accessibilite` E4 (1512, vrai design) : « Chercher un achat, un N°… » (`input[data-av-cherche]`) n'a aucun
+  contour quand il a le focus. On ne voit pas où l'on est (2.4.7). La sonde dit la même chose.
+- Achats encore (`accessibilite-clavier` K2) : le `<select class="n-v3-pilule-choix">` « Priorité » reçoit le focus mais est
+  invisible : l'anneau doit se poser sur sa pilule (`:has(select:focus-visible)` ou un drapeau).
 - La sonde n'a trouvé ni `outline` ni `box-shadow` sur `input.vrm-champ-recherche-saisie` focalisé, ni sur ses 3 parents.
   Le banc `champ-recherche-un-contour` a déplacé l'anneau vers la pilule (14 déc.) ; il est peut-être peint autrement.
 - **À vérifier** : Tab jusqu'à « Chercher un réglage » à 1512 et regarder.
@@ -202,6 +226,38 @@ par aucun contrôle d'accessibilité :
   · *en cours ailleurs (statistiques)*.
 - Ventes manuelles (ancien écran `Sales`) : les cellules modifiables sont des `<span onClick>` (`src/ecrans/Compta.jsx:338`).
   Au clavier, on ne peut rien modifier. Mettre un `<button>` qui ouvre le champ.
+
+---
+
+### A-18 · S2 · Ma journée et À trancher : les vignettes des ventes et des sites sont des « éléments de liste », pas des boutons — **confirmé**
+- **Mesure** (`accessibilite` sur le vrai design, 390 et 1512, clair et sombre ; axe `aria-allowed-role`, que le banc
+  compte comme rouge) : `<button role="listitem">` sur les dernières ventes (`n-inventaire-case`) et sur les pastilles des
+  sites (« Vinted · 2 ventes », « Leboncoin · 1 vente »). Le rôle remplace celui du bouton : VoiceOver dit « élément de
+  liste » et ne dit pas qu'on peut toucher.
+- **Fichiers** : `src/natif/Jeu.jsx:201` (vignettes, appelées de `src/natif/ecrans/Aujourdhui.jsx:931`),
+  `src/natif/v4.jsx:336` (pastilles des sites). Le même motif existe ailleurs : `src/natif/Vignettes.jsx:38`, `:48`,
+  `src/CarteVentes.jsx:149`, `src/designV2/ArgentMois.jsx:95`, `src/ImpressionSimple.jsx:89`, `src/ebay/ChoixPhotosVrm.jsx:118`.
+- **Correction** : `<span role="listitem"><button …></button></span>` (le parent garde `role="list"`), ou enlever les
+  rôles de liste. C'est ce que `src/ecrans/VentesToutes.jsx:543` a déjà fait le 11 nov.
+
+### A-19 · S3 · Stock : le nom des rangées ne reprend pas le texte affiché, et un faux titre — **confirmé**
+- 1512 : `label-content-name-mismatch` (axe « serious ») sur les rangées « Ranger N°5 · Salomon XT-6 noir taille 41 » :
+  le nom (`aria-label`) ne contient pas le texte affiché dans la rangée. Une commande vocale qui reprend le texte
+  affiché ne trouve pas le bouton (2.5.3). `src/stockV2/StockV2.jsx:891` (clé `sm.rangerNum`).
+- 390 : `p-as-heading` : « Aucune étagère » est un `<p>` habillé en titre (`src/natif/v4.jsx:161`, `.n-v4-vide-titre`).
+- **Correction** : retirer l'`aria-label` (le texte de la rangée fait le nom) et mettre « Ranger » en `n-lu-seul` en tête.
+  Pour le vide : `<h3>` ou un style moins gras.
+
+### A-20 · S3 · Paramètres › Imprimante (390) : deux choix trop petits et un libellé coupé — **confirmé**
+- `lisible-partout` (390 sombre) : les choix « S » et « L » du texte du tampon (`button.n-segmente-choix[data-tampons-texte]`)
+  font moins de 44 px. « Thermique · 10 × 15 cm » sort du segment par la droite. « Je dessine… » est à 3,56:1.
+  Capture : `captures-accessibilite/07-imprimante-segments-sombre-390.jpg`.
+- **Correction** : segment en deux lignes ou libellé court (« Thermique ») ; choix S/M/L à 44 px ; gris de l'attente en
+  `--n-v3-gris`.
+
+### A-21 · S3 · Statistiques : au zoom 200 %, 16 px sortent de l'écran — **confirmé** · *en cours ailleurs (statistiques)*
+- `accessibilite-clavier` Z1 (vrai design) : `.vrm-finance-page.n-arg-v4page[data-stats-v4]` déborde de 16 px à droite
+  à 756 px CSS. Du contenu est perdu (1.4.10).
 
 ---
 
@@ -230,4 +286,5 @@ et le Stock 3D rendu (A-13 vient de la lecture du code).
 `03-interrupteur-non-sombre-390.png` (A-5) ·
 `04-leboncoin-rangees-1512.png` (A-2) ·
 `05-parametres-recherche-sombre-1512.jpg` (A-4) ·
-`06-ebay-accompagnement-1512.png` (A-7).
+`06-ebay-accompagnement-1512.png` (A-7) ·
+`07-imprimante-segments-sombre-390.jpg` (A-20).
