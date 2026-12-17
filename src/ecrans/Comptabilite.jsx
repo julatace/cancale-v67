@@ -19926,6 +19926,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curSub, buys.items, buysBase, articlesAchats, ventesParAchat, numeros, saleOv, listings.items, listings.ko, presentesAnnonceIds, annoncesVendues, lotsDeclares, nArticlesTx, indexRecusAchat]);
   const [lotSuiviTx, setLotSuiviTx] = useState(null);
+  // La phrase courte d'un lot sur sa rangée (pastille, vitrine, tableau) : « 210 € sur 300 € », « Remboursé ✓ », sinon « Suivi du lot ».
+  const texteSuiviLot = (r) => { const sv = r && r.suivi; if (!sv) return ''; return sv.etat !== 'lu' || !Number.isSafeInteger(sv.prixC) ? tr('lotsuivi.chipSuivi') : sv.rembourse ? tr('lotsuivi.chipRembourse') : tr('lotsuivi.chip', { recu: montant(sv.recupereC / 100), prix: montant(sv.prixC / 100) }); };
+  const ouvrirAchatRef = useRef(null);   // « Détails » de la feuille du lot : la fiche de l'achat (la rangée d'avant)
   // (17 déc.) « Voir le lot » depuis la fiche d'un article (src/App.jsx) : la demande attend que la liste des achats soit lue.
   useEffect(() => {
     const ouvrir = (e) => { const t = String((e && e.detail) || '').trim(); try { window.__vrmLotAOuvrir = null; } catch (_) {} if (/^\d{4,20}$/.test(t)) setLotSuiviTx(t); };
@@ -28168,6 +28171,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           return <LotAchete key={lotSuiviTx} ouverte onFermer={() => setLotSuiviTx(null)} Icon={Icon} suivi={r.suivi} prixSource={r.prixSource} fichesLibres={fichesLibresLot}
             lot={{ tx: String(lotSuiviTx), titre: a.title || '', photo: orderPhoto(a) || (photosTxAchats[String(lotSuiviTx)] && photosTxAchats[String(lotSuiviTx)].photo) || '', date: a.date ? dateFr(a.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '', compte: a._acc ? accNameOf(a._acc) : '' }}
             onAjouter={(f) => ajouterAuLot(lotSuiviTx, f)} onDiviser={() => { const t = String(lotSuiviTx); setLotSuiviTx(null); setDiviserTx(t); }}
+            onDetails={() => { const t = String(lotSuiviTx); setLotSuiviTx(null); if (ouvrirAchatRef.current) ouvrirAchatRef.current(t); }}
             onFiche={(n) => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(n) })); } catch (_) {} }}/>; })() : null}
         {/* (22 nov., lot achats-lot) La feuille « Diviser cet achat » (src/natif/ecrans/DiviserAchat.jsx). */}
         {diviserTx && achatDiviser ? (()=>{ const a = achatDiviser, tx = String(a.transaction_id); const dv = divisionActive(divisionsAchats, tx);
@@ -29483,7 +29487,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 consigne: l._lieu.sorte === 'consigne', conflit: l._lieu.conflit, transporteur: l.transporteur && !l.transporteur.raison ? l.transporteur : null };   // « pas encore dit » ne nomme pas le point
               libellesPoints.set(p.cle, [point.nom, [p.rue, p.cp || p.ville].filter(Boolean).join(', ')].filter(Boolean).join(' · '));   // l'adresse dans la puce : trois « Super U » ne se confondent pas
               return { ...l, point, champs: { ...l.champs, point: p.cle } };
-            }) : lignesBrutes;
+            }).map((l) => { const r = l && l.o ? suivisLots.get(String(l.o.transaction_id)) : null; return r ? { ...l, lotSuivi: texteSuiviLot(r), lotSuiviEtat: r.suivi.etat } : l; }) : lignesBrutes;
             const choixF = filtresAchatsArt.choix || {};
             const lignesF = Array.isArray(lignesP) ? filtrerArticles(lignesP, choixF) : lignesP;
             const lignesA = Array.isArray(lignesF) ? rangerAchats(lignesF) : lignesF;
@@ -29519,7 +29523,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 {nFiltres ? <button type="button" className="n-tt-lien" data-ac-filtres-effacer="" onClick={() => { setFiltreAchatsT((f) => ({ ...f, periode: 'tout' })); setFiltresAchatsArt((f) => { const n = { ...f, choix: {} }; ecrireChoixFiltres('achats', n); return n; }); }}>{tr('tableau.effacerFiltres')}</button> : null}
               </div>) : null;
             const menusA = [{ cle: 'filtres', droite: true, libelle: nFiltres ? tr('ac.filtresN', { n: nFiltres }) : tr('ac.filtres'), corps: corpsFiltres, actif: nFiltres > 0, icone: <Icon name="filter" size={16}/>, attrs: { 'data-ac-filtres-n': String(nFiltres) } }];
-            const ouvrirA = (l) => { const o = l.o; const numA = buyNumByTxn[String(o.transaction_id)];
+            // (17 déc., lot lots-achetes) La rangée d'un achat EN LOT ouvre « Suivi du lot » ; « Détails » y rouvre la fiche de l'achat.
+            const ouvrirA = (l) => { if (l && l.o && suivisLots.has(String(l.o.transaction_id))) { setLotSuiviTx(String(l.o.transaction_id)); return; } ouvrirDetailA(l); };
+            ouvrirAchatRef.current = (tx) => { const l = (Array.isArray(lignesP) ? lignesP : []).find((x) => x && x.o && String(x.o.transaction_id) === String(tx)); if (l) ouvrirDetailA(l); };
+            function ouvrirDetailA(l) { const o = l.o; const numA = buyNumByTxn[String(o.transaction_id)];
               const a = attrsFicheLigne({ contexte: 'achat', site: 'vinted', cle: 'b' + String(o.transaction_id), nums: numA != null && numA !== '' ? [String(numA)] : [], photo: orderPhoto(o) || '', titre: o.title || '', prix: l.prix });
               const el = document.createElement('div'); for (const [k, v] of Object.entries(a)) el.setAttribute(k, v); const x = lireLigne(el); if (x) ouvrirLigne(x); };
             const peutRelierA = (l) => !!(l && l.o && l.etape && chezMoiDe(l.o).chez && !l.etape.retour && !achatHorsRelier(l.o, achatsHorsRelierRes) && achatDisponible(l.o, liensAchats));
@@ -29615,7 +29622,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               peutRelier={peutRelierA} lireFrise={lireFriseA} onExporter={exporterA}
               onRelier={(l) => setRelierDepuis({ tx: String(l.o.transaction_id) })}
               lotDe={(l) => texteLotRangee(l.o)} libelleDiviser={(l) => libelleDiviser(l.o)} onDiviser={(l) => setDiviserTx(String(l.o.transaction_id))}
-              suiviLotDe={(l) => { const r = l.o && suivisLots.get(String(l.o.transaction_id)); if (!r) return ''; const sv = r.suivi; return sv.etat !== 'lu' || !Number.isSafeInteger(sv.prixC) ? tr('lotsuivi.chipSuivi') : sv.rembourse ? tr('lotsuivi.chipRembourse') : tr('lotsuivi.chip', { recu: montant(sv.recupereC / 100), prix: montant(sv.prixC / 100) }); }} onSuiviLot={(l) => setLotSuiviTx(String(l.o.transaction_id))}/></>;
+              suiviLotDe={(l) => texteSuiviLot(l.o && suivisLots.get(String(l.o.transaction_id)))} onSuiviLot={(l) => setLotSuiviTx(String(l.o.transaction_id))}/></>;
           }
           const tranche = achatsGroupees ? achatsGroupees.entrees : achatsAffiches.slice(0, achatsMax);
           const cptes = achatsGroupees ? [] : [...new Set(tranche.map(({o})=>o._acc?String(o._acc.vinted_user_id):'').filter(Boolean))];
@@ -29687,7 +29694,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   {/* (17 déc., lot lots-achetes) « Suivi du lot » : ce que ses articles ont rapporté sur le prix payé (src/lotsAchetes.js) ;
                       la pastille se touche et ouvre la feuille du lot (un toucher). Le prix du lot n'est jamais divisé. */}
                   {!cancelled && (()=>{ const r = suivisLots.get(String(o.transaction_id)); if (!r) return null; const sv = r.suivi;
-                    const court = sv.etat !== 'lu' || !Number.isSafeInteger(sv.prixC) ? tr('lotsuivi.chipSuivi') : sv.rembourse ? tr('lotsuivi.chipRembourse') : tr('lotsuivi.chip', { recu: montant(sv.recupereC / 100), prix: montant(sv.prixC / 100) });
+                    const court = texteSuiviLot(r);
                     return <button type="button" className="vrm-lien-action vrm-buy-chip" data-achat-lot-suivi={sv.etat} data-lot-recupere={sv.etat === 'lu' ? String(sv.recupereC) : ''} data-lot-rembourse={sv.etat === 'lu' && sv.rembourse != null ? (sv.rembourse ? '1' : '0') : ''}
                       onClick={(e)=>{ e.stopPropagation(); setLotSuiviTx(String(o.transaction_id)); }} aria-label={tr('lotsuivi.titre') + ' · ' + court}>{court}</button>; })()}
                   {rc && (

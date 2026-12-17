@@ -10,7 +10,7 @@
 //   suivi        `suiviLot(...)` : { etat: 'encours' | 'passu' | 'lu', … }
 //   prixSource   'recu' | 'commande' | null (le prix du lot n'est pas lu)
 //   fichesLibres [{ cle, numero, titre, photo }] — ses articles numérotés sans achat (ce qu'il peut ajouter d'un toucher)
-//   onAjouter(f) / onDiviser() / onFiche(numero)
+//   onAjouter(f) / onDiviser() / onDetails() (la fiche de l'achat) / onFiche(numero)
 import React from 'react';
 import { tr, monnaie } from '../../i18n/index.js';
 import { Feuille, Groupe, Rangee, Vignette, Plaque, Actions, Pourquoi, Progression } from '../index.js';
@@ -26,7 +26,7 @@ function texteLigne(l) {
   return tr('lotsuivi.ligne.pasSu');
 }
 
-export default function LotAchete({ ouverte = false, onFermer, lot = null, suivi = null, prixSource = null, fichesLibres = [], onAjouter = null, onDiviser = null, onFiche = null, Icon = null }) {
+export default function LotAchete({ ouverte = false, onFermer, lot = null, suivi = null, prixSource = null, fichesLibres = [], onAjouter = null, onDiviser = null, onDetails = null, onFiche = null, Icon = null }) {
   const [vue, setVue] = React.useState('suivi');
   React.useEffect(() => { if (ouverte) setVue('suivi'); }, [ouverte, lot && lot.tx]);   // eslint-disable-line react-hooks/exhaustive-deps
   const s = suivi || { etat: 'encours' };
@@ -77,6 +77,7 @@ export default function LotAchete({ ouverte = false, onFermer, lot = null, suivi
       </Groupe> : null}
       <Actions elements={[
         onAjouter ? { cle: 'lot-ajouter', icone: ico('plus'), libelle: tr('lotsuivi.ajouter'), onClick: () => setVue('ajouter'), attrs: { 'data-lot-ajouter-ouvrir': '' } } : null,
+        onDetails ? { cle: 'lot-details', icone: ico('receipt'), libelle: tr('lotsuivi.details'), onClick: onDetails, attrs: { 'data-lot-details': '' } } : null,
         onDiviser ? { cle: 'lot-diviser', icone: ico('grid'), libelle: tr('lotsuivi.diviser'), onClick: onDiviser, attrs: { 'data-lot-diviser': '' } } : null,
       ]}/>
       {lu ? <Groupe titre={tr('lotsuivi.articles')} attrs={{ 'data-lot-articles': String(s.lignes.length) }}>

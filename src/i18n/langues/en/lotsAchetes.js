@@ -19,6 +19,7 @@ export default {
   "lotsuivi.articles": "The items",
   "lotsuivi.aucunArticle": "No item linked to this lot.",
   "lotsuivi.ajouter": "Add",
+  "lotsuivi.details": "Details",
   "lotsuivi.diviser": "Split",
   "lotsuivi.ajouterTitre": "Add to the lot",
   "lotsuivi.ajouterVide": "No numbered item without a purchase.",

@@ -70,14 +70,13 @@ const mesure = () => {
 };
 const lire = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }, k);
 
-async function ouvrirFeuille(pg, tel) {
-  if (tel) {
-    await pg.evaluate((tx) => { const c = document.querySelector(`[data-achat-tx="${tx}"] [data-achat-lot-suivi]`); if (c) { c.scrollIntoView({ block: 'center' }); c.click(); } }, TX_LOT);
-  } else {
-    await pg.evaluate((tx) => { const b = document.querySelector(`[data-tt-plus="${tx}"]`); if (b) { b.scrollIntoView({ block: 'center' }); b.click(); } }, TX_LOT);
-    await pg.waitForTimeout(400);
-    await pg.evaluate(() => { const b = document.querySelector('[data-tt-plus-choix="suivi-lot"]'); if (b) b.click(); });
-  }
+// Le design par défaut : la liste d'Achats (vitrine) — la case « Finalisés », puis la rangée du lot (elle ouvre la feuille).
+async function montrerFinalises(pg) {
+  await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-av-pastille="finalises"]')].find((e) => e.getClientRects().length); if (b) b.click(); });
+  return attendre(pg, (tx) => !!document.querySelector(`[data-av-tuile="${tx}"]`), 20000, TX_LOT);
+}
+async function ouvrirFeuille(pg) {
+  await pg.evaluate((tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); if (r) { r.scrollIntoView({ block: 'center' }); r.click(); } }, TX_LOT);
   return attendre(pg, () => { const f = document.querySelector('[data-lot-suivi]'); return !!f && f.getAttribute('data-lot-suivi') === 'lu'; }, 30000);
 }
 
@@ -90,25 +89,21 @@ async function ouvrirFeuille(pg, tel) {
       console.log(`\n── Suivi des lots · ${W} · ${theme}`);
       const A = await ouvrir(nav, { W: tel ? 390 : 1512, sombre, b: baseLots(), url: '/?tab=achats', dsf: DSF });
       const pg = A.pg;
-      const vu = await attendre(pg, (tx) => !!document.querySelector(`[data-achat-tx="${tx}"]`), 45000, TX_LOT);
-      dit(vu, 'l’écran Achats montre l’achat « Lot 3 paires Nike »');
-      // P — la pastille (le téléphone : sur la rangée ; l'ordinateur : la sous-ligne du tableau).
-      if (tel) {
-        const pas = await attendre(pg, (tx) => !!document.querySelector(`[data-achat-tx="${tx}"] [data-achat-lot-suivi="lu"]`), 40000, TX_LOT);
-        const p = await pg.evaluate(([a, b]) => ({ lot: (document.querySelector(`[data-achat-tx="${a}"] [data-achat-lot-suivi]`) || {}).textContent || '', simple: !!document.querySelector(`[data-achat-tx="${b}"] [data-achat-lot-suivi]`) }), [TX_LOT, TX_SIMPLE]);
-        dit(pas && /sur/.test(p.lot), 'P la rangée du lot : « … sur 300 € »', p.lot);
-        dit(!p.simple, 'P l’achat simple : aucune pastille de suivi');
-        await pg.evaluate((tx) => { const r = document.querySelector(`[data-achat-tx="${tx}"]`); if (r) r.scrollIntoView({ block: 'center' }); }, TX_LOT);
-      } else {
-        await attendre(pg, (tx) => /sur\s/.test(((document.querySelector(`[data-achat-tx="${tx}"]`) || {}).textContent || '')), 40000, TX_LOT);
-        const t = await pg.evaluate((tx) => ((document.querySelector(`[data-achat-tx="${tx}"]`) || {}).textContent || '').replace(/\s+/g, ' '), TX_LOT);
-        dit(/sur\s/.test(t), 'P le tableau : « … sur 300 € » sous le titre du lot', t.slice(0, 200));
-      }
+      await attendre(pg, () => !!document.querySelector('[data-av-pastille="finalises"]'), 45000);
+      const vu = await montrerFinalises(pg);
+      dit(vu, 'l’écran Achats (Finalisés) montre l’achat « Lot 3 paires Nike »');
+      // P — la rangée du lot dit « … sur 300 € » ; l'achat simple ne dit rien.
+      const pas = await attendre(pg, (tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); return !!r && (r.getAttribute('data-achat-lot-suivi') === 'lu' || !!r.querySelector('[data-achat-lot-suivi="lu"]')); }, 40000, TX_LOT);
+      const p = await pg.evaluate(([a, b]) => { const r = document.querySelector(`[data-av-tuile="${a}"]`), s = document.querySelector(`[data-av-tuile="${b}"]`);
+        return { lot: r ? (r.textContent || '').replace(/\s+/g, ' ') : '', simple: !!(s && (s.hasAttribute('data-achat-lot-suivi') || s.querySelector('[data-achat-lot-suivi]'))) }; }, [TX_LOT, TX_SIMPLE]);
+      dit(pas && /sur\s?300,00/.test(p.lot), 'P la rangée du lot : « … sur 300,00 € »', p.lot.slice(0, 200));
+      dit(!p.simple, 'P l’achat simple : aucun suivi de lot');
+      await pg.evaluate((tx) => { const r = document.querySelector(`[data-av-tuile="${tx}"]`); if (r) r.scrollIntoView({ block: 'center' }); }, TX_LOT);
       await pg.waitForTimeout(600);
       await pg.screenshot({ path: path.join(SHOTS, `lots-achetes-${W}-${theme}-liste.png`) });
       // F — la feuille.
-      const ouverte = await ouvrirFeuille(pg, tel);
-      dit(ouverte, 'F la feuille « Suivi du lot » s’ouvre (un toucher)');
+      const ouverte = await ouvrirFeuille(pg);
+      dit(ouverte, 'F la feuille « Suivi du lot » s’ouvre (un toucher sur la rangée de l’achat)');
       await pg.waitForTimeout(800);
       const m = await pg.evaluate(mesure);
       await pg.screenshot({ path: path.join(SHOTS, `lots-achetes-${W}-${theme}-feuille.png`) });

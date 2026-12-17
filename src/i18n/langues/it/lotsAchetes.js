@@ -19,6 +19,7 @@ export default {
   "lotsuivi.articles": "Gli articoli",
   "lotsuivi.aucunArticle": "Nessun articolo collegato a questo lotto.",
   "lotsuivi.ajouter": "Aggiungi",
+  "lotsuivi.details": "Dettagli",
   "lotsuivi.diviser": "Dividi",
   "lotsuivi.ajouterTitre": "Aggiungi al lotto",
   "lotsuivi.ajouterVide": "Nessun articolo numerato senza acquisto.",
