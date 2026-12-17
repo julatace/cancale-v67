@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Account limitato: detto nella Home', 'Fino a quando, e cosa fa VRM nel frattempo.'],
     de: ['Eingeschränktes Konto: auf der Startseite', 'Bis wann, und was VRM in der Zeit tut.'],
   },
+  'achats-journee': {
+    en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
+    es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
+    it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
+    de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
+  },
+  'litiges-cout': {
+    en: ['Refund taken off the purchase cost', 'Bought for €20, €5 refunded: the purchase counts €15.'],
+    es: ['Reembolso restado del coste de compra', 'Comprado a 20 €, 5 € reembolsados: la compra cuenta 15 €.'],
+    it: ['Rimborso tolto dal costo d’acquisto', 'Comprato a 20 €, rimborsati 5 €: l’acquisto conta 15 €.'],
+    de: ['Erstattung vom Einkaufspreis abgezogen', 'Für 20 € gekauft, 5 € erstattet: der Einkauf zählt 15 €.'],
+  },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
     es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],
@@ -215,6 +227,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Dinero: cada cifra dice su período', 'Precios que faltan fechados, umbrales micro y DAC7 separados, Facturas estable.'],
     it: ['Soldi: ogni cifra dice il suo periodo', 'Prezzi mancanti datati, soglie micro e DAC7 separate, Fatture stabile.'],
     de: ['Geld: jede Zahl nennt ihren Zeitraum', 'Fehlende Preise datiert, Micro- und DAC7-Schwellen getrennt, Rechnungen ruhig.'],
+  },
+  'mentor-recus': {
+    en: ['The robot tells you where your receipt is', 'Purchase without receipt: it says why and leads to the step.'],
+    es: ['El robot te dice dónde está tu recibo', 'Compra sin recibo: dice por qué y lleva al gesto.'],
+    it: ['Il robot ti dice dov’è la ricevuta', 'Acquisto senza ricevuta: dice perché e porta al gesto.'],
+    de: ['Der Roboter sagt, wo dein Beleg ist', 'Kauf ohne Beleg: er sagt warum und führt zum Schritt.'],
   },
   'reprise-rechargement': {
     en: ['After a reload, everything comes back', 'Same screen, same sheet, the running action in the island.'],
