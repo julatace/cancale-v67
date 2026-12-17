@@ -166,7 +166,6 @@ import './ebay-annonces.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé 
 import './styles-groupes-comptes.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './plateformes/plateformes.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/studio-reste.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './natif/ecrans/annonces.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-chargement.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-attente.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/carte-pages.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -336,7 +335,6 @@ import './design/studio-reste.css';   // (14 nov., Studio bleu clair) Argent, Me
 // (21 nov., fluidité — banc couches-chargement, Annonces à l'ouverture : CLS 0,28) La feuille de l'écran Annonces voyageait
 // avec son morceau : la COPIE de l'écran (peinte avant lui) se mettait en page SANS elle (le « ⋯ » sous la recherche), puis
 // tout sautait de 44 px quand le morceau arrivait. Importée ici, avec l'app (6 Ko) : copie et écran vrai ont la même mise en page.
-import './natif/ecrans/annonces.css';
 import {preparerLiaisonOAuth,lireLiaisonOAuth,resultatLiaisonPermis} from './auth/liaisonOAuth.js';
 import {poserIntention as poserIntentionOAuth,lireIntention as lireIntentionOAuth,CLE_INTENTION as CLE_INTENTION_OAUTH} from './auth/compteNeuf.js';
 import {messageErreurOAuth} from './auth/erreursOAuth.js';   // (11 nov., lot connexions-oauth)
@@ -1414,7 +1412,6 @@ import './ebay-annonces.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à
 import './styles-groupes-comptes.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './plateformes/plateformes.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/studio-reste.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './natif/ecrans/annonces.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-chargement.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-attente.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/carte-pages.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -1622,7 +1619,6 @@ import './ebay-annonces.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, ga
 import './styles-groupes-comptes.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './plateformes/plateformes.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/studio-reste.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './natif/ecrans/annonces.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-chargement.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-attente.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/carte-pages.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
