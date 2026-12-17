@@ -151,3 +151,49 @@ export function lotDeLArticle(entree, { fiches, saleOv, achatEstLot = false } = 
   if (!estLotSuivi({ achatEstLot, articles: arts, marqueLot: marque })) return null;
   return { tx, titre: str(entree.buyFrom && entree.buyFrom.title), n: arts.length };
 }
+
+// ── 6. L'ARGENT REÇU DE CHAQUE VENTE — lu dans la sortie de `ventesDeclarables` (la règle propriétaire, App.jsx) ─────────
+// decl : { lignes, aDater, ecartees } (undefined en cours · null pas su). Rend { recu: Map id → centimes, sansMontant: Set }
+// ou null (pas su : dates de versement illisibles). Les lignes datées ET « à dater » sont versées : leur montant compte.
+export function indexRecus(decl) {
+  if (!decl || typeof decl !== 'object') return null;
+  const recu = new Map(), sansMontant = new Set();
+  for (const l of [...(Array.isArray(decl.lignes) ? decl.lignes : []), ...(Array.isArray(decl.aDater) ? decl.aDater : [])]) {
+    if (!l || !l.id) continue;
+    const e = Number(l.eur);
+    if (l.eur != null && l.eur !== '' && Number.isFinite(e)) recu.set(String(l.id), Math.round(e * 100));
+  }
+  for (const l of (Array.isArray(decl.ecartees) ? decl.ecartees : [])) if (l && l.id && l.manque) sansMontant.add(String(l.id));
+  return { recu, sansMontant };
+}
+// L'état de l'argent d'UNE vente (vendue, pas annulée) : 'recu' (+ centimes) · 'attente' (pas encore finalisée) · 'sansMontant'.
+// idx null (pas su) ⇒ 'sansMontant' — jamais 0 €, jamais « en attente » inventé. `finalisee` : la vente est finalisée chez le site.
+export function etatArgentVente(id, idx, { finalisee = false } = {}) {
+  const k = str(id);
+  if (!idx) return { etat: 'sansMontant', recuC: null };
+  if (idx.recu.has(k)) return { etat: 'recu', recuC: idx.recu.get(k) };
+  if (idx.sansMontant.has(k) || finalisee) return { etat: 'sansMontant', recuC: null };
+  return { etat: 'attente', recuC: null };
+}
+
+// ── 7. CHAQUE VENTE DU LOT → SON ARTICLE (identités seulement) ──────────────────────────────────────────────────────
+// ventes : [{ id, etat, recuC, cleFiche?, saleTx?, itemId?, numero? }] — déjà rattachées au LOT par `buyFromId` ;
+// articles : `articlesDuLot` ; cleNum : l'identité des N° de l'app. L'article, dans l'ordre : la fiche désignée (N° unique de la
+// vente sur un autre site), la correction posée sur CETTE vente (`v:<tx>`), la fiche de SON annonce (`f:<item>`), puis la fiche
+// de SON N° si un seul article du lot le porte. Sinon '' (pas su lequel : comptée à part, jamais rangée sur un autre).
+export function rattacherVentes(ventes, articles, cleNum = (x) => str(x).toUpperCase()) {
+  const cles = new Set((Array.isArray(articles) ? articles : []).map((a) => a && str(a.cle)).filter(Boolean));
+  const parNum = new Map();
+  for (const a of (Array.isArray(articles) ? articles : [])) {
+    if (!a || !str(a.numero)) continue;
+    const k = cleNum(a.numero);
+    parNum.set(k, parNum.has(k) ? '' : str(a.cle));   // deux articles du lot au même N° : ambigu ⇒ rien
+  }
+  return (Array.isArray(ventes) ? ventes : []).filter(Boolean).map((v) => {
+    const c = v.cleFiche && cles.has(str(v.cleFiche)) ? str(v.cleFiche)
+      : v.saleTx && cles.has('v:' + str(v.saleTx)) ? 'v:' + str(v.saleTx)
+        : v.itemId && cles.has('f:' + str(v.itemId)) ? 'f:' + str(v.itemId)
+          : (str(v.numero) && parNum.get(cleNum(v.numero))) || '';
+    return { id: str(v.id), cle: c, etat: v.etat, recuC: v.recuC };
+  });
+}

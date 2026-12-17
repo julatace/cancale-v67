@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'lots-achetes': {
+    en: ['Track the lots you bought', '€210 recovered of €300: sold, in stock, not listed.'],
+    es: ['Seguimiento de tus lotes comprados', '210 € recuperados de 300 €: vendidos, en stock, sin publicar.'],
+    it: ['Monitoraggio dei lotti acquistati', '210 € recuperati su 300 €: venduti, in stock, non online.'],
+    de: ['Deine gekauften Lots verfolgen', '210 € von 300 € zurück: verkauft, auf Lager, nicht online.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],

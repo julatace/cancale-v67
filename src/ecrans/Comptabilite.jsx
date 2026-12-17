@@ -91,7 +91,7 @@ import { produitDeVinted } from '../lienVestiaire.js';
 import { liensParAchat, lotDe, ecritureLot, tailleDuTitre } from '../suggestionsAchat.js';
 import { affecterPropositions, propositionsArticle, publierAffectation, seriePropositions, aValider, morceauxPourquoi, couleursTexte, lectureAchat, cleArticleAnnonce, cleArticleVente, cleRefusLiaison } from '../liaisonAchat.js';
 import { articlesParAchat, delaisMiseEnLigne, dateReception, estLot as estLotAchat, nombreLot, totalARepartir, ecrituresRepartition, annulationRepartition, ecritureLienAchat, prixAchatCentimes, achatSansCout } from '../achatsSourcing.js';
-import { estLotSuivi, suiviLot, ecritureAjoutLot } from '../lotsAchetes.js';   // (17 déc., lot lots-achetes) le suivi des lots achetés
+import { estLotSuivi, suiviLot, ecritureAjoutLot, indexRecus, etatArgentVente, rattacherVentes } from '../lotsAchetes.js';   // (17 déc., lot lots-achetes) le suivi des lots achetés
 import { requeteDeLaVoix } from '../rechercheVocale.js';
 import { ouvrirCompleter, poserCompteurs as poserCompteursCpl, abonnerCompteurs as abonnerCompteursCpl, lireCompteurs as lireCompteursCpl } from '../completer/porte.js';
 import { MQ_ORDINATEUR } from '../coque.js';
@@ -19879,24 +19879,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!Array.isArray(autresBenefice)) return lbcLu === undefined || ebayCmd === undefined ? undefined : null;
     const m = new Map();
     const ajouter = (tx, v) => { const t = String(tx || '').trim(); if (!/^\d{4,20}$/.test(t)) return; if (!m.has(t)) m.set(t, []); m.get(t).push(v); };
-    // L'argent reçu de chaque vente, par SON identité (`vinted:<tx>`, `ebay:<id>`…) : les lignes datées ET « à dater » (versées).
-    const recu = new Map(), sansMontant = new Set();
-    if (declarables) {
-      for (const l of [...(declarables.lignes || []), ...(declarables.aDater || [])]) if (l && l.id && Number.isFinite(Number(l.eur))) recu.set(l.id, Math.round(Number(l.eur) * 100));
-      for (const l of (declarables.ecartees || [])) if (l && l.id && l.manque) sansMontant.add(l.id);
-    }
+    // L'argent reçu de chaque vente, par SON identité (`vinted:<tx>`, `ebay:<id>`…) : la sortie de `ventesDeclarables` (`indexRecus`).
+    const idx = indexRecus(declarables);
     for (const o of ventesComptees) {
       if (!o || o.transaction_id == null || classifyOrderStatus(o.status) === 'cancelled') continue;
       const e = effEntry(o); if (!e || e.buyFromId == null) continue;
       const id = 'vinted:' + o.transaction_id;
       // Dates de versement illisibles (`declarables === null`) : l'argent n'est pas su ⇒ « sans montant », jamais 0.
-      const etat = recu.has(id) ? 'recu' : !declarables || sansMontant.has(id) || venteFinalisee(o) ? 'sansMontant' : 'attente';
-      ajouter(e.buyFromId, { id, etat, recuC: etat === 'recu' ? recu.get(id) : null, saleTx: String(o.transaction_id), itemId: o.item_id != null ? String(o.item_id) : '', numero: e.numero != null ? String(e.numero) : '' });
+      const ar = etatArgentVente(id, idx, { finalisee: venteFinalisee(o) });
+      ajouter(e.buyFromId, { id, etat: ar.etat, recuC: ar.recuC, saleTx: String(o.transaction_id), itemId: o.item_id != null ? String(o.item_id) : '', numero: e.numero != null ? String(e.numero) : '' });
     }
     const ficheDuNum = (num) => { if (!num || /\+/.test(num)) return null; const f = ficheUniqueDuNumero(numeros, cleNum(num)); if (!f) return null; const k = Object.keys(numeros || {}).find((x) => numeros[x] === f); return k ? { k, f } : null; };
     for (const x of autresBenefice) {
       const r = x && ficheDuNum(x.num); if (!r || r.f.buyFromId == null) continue;
-      const c = recu.has(x.id) ? recu.get(x.id) : Number.isFinite(Number(x.eur)) ? Math.round(Number(x.eur) * 100) : null;
+      const c = idx && idx.recu.has(String(x.id)) ? idx.recu.get(String(x.id)) : Number.isFinite(Number(x.eur)) ? Math.round(Number(x.eur) * 100) : null;
       ajouter(r.f.buyFromId, { id: String(x.id), etat: c != null ? 'recu' : 'sansMontant', recuC: c, cleFiche: 'f:' + r.k, numero: String(r.f.numero || '') });
     }
     for (const x of (Array.isArray(autresEnCoursBenefice) ? autresEnCoursBenefice : [])) {
@@ -19917,13 +19913,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const lus = articlesLus(tx);
     // L'état de chaque article : vendu (vente lue), en ligne (dressing lu), pas en ligne ; annonces pas lues ⇒ null (« pas su »).
     const articles = lus.map((x) => ({ cle: x.cle, numero: x.numero, titre: ((x.cle.startsWith('f:') ? numeros[x.cle.slice(2)] : saleOv[x.cle.slice(2)]) || {}).title || '', etat: x.vendu ? 'vendu' : x.enLigne === true ? 'enLigne' : x.enLigne === false ? 'pasEnLigne' : null }));
-    // La vente → SON article : la correction posée sur CETTE vente, la fiche de SON annonce, la fiche de SON N° (identités) ; sinon '' (pas su lequel).
-    const cles = new Set(articles.map((x) => x.cle));
-    const parNum = new Map(); for (const x of articles) if (x.numero) parNum.set(cleNum(x.numero), parNum.has(cleNum(x.numero)) ? '' : x.cle);
-    const vs = ventesParAchat === undefined ? undefined : ventesParAchat === null ? null : (ventesParAchat.get(tx) || []).map((v) => {
-      const c = v.cleFiche && cles.has(v.cleFiche) ? v.cleFiche : v.saleTx && cles.has('v:' + v.saleTx) ? 'v:' + v.saleTx : v.itemId && cles.has('f:' + v.itemId) ? 'f:' + v.itemId : (v.numero && parNum.get(cleNum(v.numero))) || '';
-      return { id: v.id, cle: c, etat: v.etat, recuC: v.recuC };
-    });
+    // La vente → SON article, par identité (`rattacherVentes`) ; sinon '' (pas su lequel).
+    const vs = ventesParAchat === undefined ? undefined : ventesParAchat === null ? null : rattacherVentes(ventesParAchat.get(tx) || [], articles, cleNum);
     const p = prixDuLot(a);
     return { tx, prixSource: p.source, suivi: suiviLot({ prixC: p.prixC, articles, ventes: vs }) };
   };
