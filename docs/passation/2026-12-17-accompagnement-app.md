@@ -151,5 +151,21 @@ fusionné : les gestes pointent sur les écrans existants (Colis, Paramètres �
   `BANC_MUTATION=aide|astuce` le rougit ; `BANC_DIST=<build d'origin/main>` le rougit (pas de « ? », pas de gestes).
 - Captures : `/tmp/claude-0/s/042132025297/scratchpad/accompagnement/` (hors dépôt).
 
+## Après la 4ᵉ revue
+- Bandeau d'essai sur UNE ligne : « Essai jusqu’au 20 déc. » (`abo.rappel.court`, date courte `dateLangueCR`, 5 langues) ;
+  le détail (prix, date du prélèvement) dans une feuille ouverte par « Gérer ».
+- « Gérer » = `<button class="sb-touche">` nu. Pourquoi l'ancienne règle perdait : un `Natif.Bouton` porte son libellé dans un
+  `<span class="n-bouton-libelle">` qui a SA taille (17 px) ; la taille posée sur le bouton n'atteignait jamais le texte. Plus
+  aucun `!important`. Banc accompagnement C3d : taille et graisse calculées = celles d'un `.sb-touche` témoin (14 px, 600 —
+  la taille réelle de la forme dans studio.css, pas 15).
+- « Installer » (le plein de Premiers pas) = `.sb-btn-plein sb-btn-plein--barre`. Ses coins à 8 px viennent de la règle
+  « net et plat » (finitions.css, couche vrm-net) qui s'applique à TOUS les pleins hors Aujourd'hui : pas touchée ici.
+- L'étape en cours dite UNE fois : le robot la dit, sa rangée n'est plus dans la liste. Pour que rien ne saute (CLS 0),
+  la place est tenue aussi pendant sa lecture (`etat.place`, regle.js ; audit A2d) : aucune rangée ne revient le temps d'un
+  « Je vérifie… ». Bancs premiers-pas D7, accompagnement C5b ; ux-reglages B10 lit l'étape du robot.
+- Prix / bordereau « en attente » (aucun article, aucune vente) mènent quand même à leur écran (banc premiers-pas D9).
+- Carte et écran capturés dans la MÊME session (banc accompagnement C-carte puis toucher, C-ecran ; C4 : même « N sur M »).
+- abonnement-propre : les rouges restants (aperçu « extrait net », « aucune action ») sont aussi rouges sur origin/main.
+
 ## Gestes de Julien
 Aucun. À voir : les captures ; dire s'il garde les astuces (sinon un interrupteur suffit).

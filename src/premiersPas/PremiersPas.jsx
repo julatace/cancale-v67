@@ -94,12 +94,15 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
   const pct = etat.total ? Math.round((etat.faites / etat.total) * 100) : 0;
   const ligne = (x) => {
     const fait = x.etat === 'fait';
-    const peut = !fait && x.etat !== 'lecture' && x.etat !== 'attend';
+    // (revue 4 de #2158) Un geste du quotidien « en attente » (aucun article, aucune vente) mène quand même à son écran : son
+    // écran vide dit quoi faire (banc premiers-pas D9 : aucune rangée éteinte sans geste).
+    const peut = !fait && x.etat !== 'lecture' && (x.etat !== 'attend' || deGeste(x));
     // L'étape en cours est DITE par le robot, au-dessus : ici sa rangée est seulement marquée (fond d'appui, « Maintenant »),
     // sans redire sa phrase. Même hauteur que les autres rangées (une ligne de sous-titre) : rien ne saute quand elle change.
     const maintenant = !etat.fini && cour && cour.cle === x.cle;
     // (revue de #2158) L'étape en cours est dite UNE fois, par le robot au-dessus : sa rangée n'est pas répétée dans la liste.
-    if (maintenant) return null;
+    // La place est tenue aussi pendant sa lecture (`etat.place`) : la rangée ne revient pas le temps d'un « Je vérifie… ».
+    if (maintenant || (!etat.fini && etat.place === x.cle)) return null;
     return (
       <Rangee key={x.cle} icone={iconeEtape(x.cle)} titre={tr('pp.t.' + x.cle)} sousTitre={maintenant ? tr('pp.maintenant') : phrase(x)}
         fin={fait ? 'coche' : peut ? 'chevron' : undefined} onClick={peut ? () => faireGeste(x.geste) : undefined}

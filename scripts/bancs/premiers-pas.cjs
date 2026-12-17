@@ -365,7 +365,7 @@ async function partieC(nav, W, th) {
     const n = blocs.length, d1 = n ? S.top - blocs[n - 1].bottom : null;
     let d0 = null;
     for (let i = n - 1; i > 0 && d0 == null; i--) if (!titreEntre(blocs[i - 1].bottom, blocs[i].top)) d0 = blocs[i].top - blocs[i - 1].bottom;
-    return { titreDans: dans(x.querySelector('.pp-carte-titre')), croixDans: dans(x.querySelector('[data-pp-masquer]')), ecart: d1 == null ? null : Math.round(d1), ecartAvant: d0 == null ? null : Math.round(d0) };
+    return { titreDans: dans(x.querySelector('.pp-carte-titre')), croixDans: dans(x.querySelector('[data-pp-masquer]')), ecart: d1 == null ? null : Math.round(d1), ecartAvant: d0 == null ? null : Math.round(d0), dernier: n ? String(blocs[n - 1].e.className).slice(0, 80) : null, horsSurface: Math.round(S.top - x.getBoundingClientRect().top) };
   });
   dit(!!g && g.titreDans && g.croixDans, `${T} S8 le titre « Premiers pas · n sur N » et son « × » sont DANS la carte`, g);
   dit(!!g && g.ecart != null && g.ecartAvant != null && Math.abs(g.ecart - g.ecartAvant) <= 2, `${T} S9 l'écart au bloc d'avant = celui de la page (${g && g.ecart} px / ${g && g.ecartAvant} px)`, g);

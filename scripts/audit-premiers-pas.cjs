@@ -131,7 +131,10 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     const c1 = R.etatPremiersPas([E('extension', 'lecture'), E('emails', 'afaire'), E('abonnement', 'fait')]).courante;
     const c2 = R.etatPremiersPas([E('extension', 'fait'), E('brancher', 'attend'), E('emails', 'afaire')]).courante;
     const c3 = R.etatPremiersPas([E('extension', 'afaire'), E('emails', 'lecture')]).courante;
-    dit(c1 === null && c2 === 'emails' && c3 === 'extension', 'A2c étape courante dans l’ordre : une étape d’avant en lecture ⇒ aucune (« Je vérifie… »), une en attente est passée', JSON.stringify([c1, c2, c3])); }
+    dit(c1 === null && c2 === 'emails' && c3 === 'extension', 'A2c étape courante dans l’ordre : une étape d’avant en lecture ⇒ aucune (« Je vérifie… »), une en attente est passée', JSON.stringify([c1, c2, c3])); 
+    const p1 = R.etatPremiersPas([E('extension', 'fait'), E('vinted', 'lecture'), E('emails', 'afaire')]);
+    const p2 = R.etatPremiersPas([E('extension', 'fait'), E('brancher', 'attend'), E('emails', 'afaire')]);
+    dit(p1.courante === null && p1.place === 'vinted' && p2.place === 'emails', 'A2d la place de l’étape dite par le robot est tenue pendant sa lecture (aucune rangée qui revient puis repart)', JSON.stringify([p1.place, p2.place])); }
   { const nul = { brancher: { installer: { etat: 'passu' }, connecter: { etat: 'passu' } }, vinted: null, lus: null, leboncoin: null, vestiaire: null, ebay: null, kops: null, emails: null, abonnement: { etat: 'pas-su' }, gestes: null, plateformes: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] };
     const L = et(nul);
     dit(!L.some((x) => x.etat === 'fait'), 'A3 « pas su » partout ⇒ aucune case cochée', JSON.stringify(L.map((x) => x.cle + ':' + x.etat)));
@@ -354,7 +357,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     dit(!/--n-vert|#0F6B4C|\bvert\b|green/i.test(css + jsxCode), 'F7 aucune coche verte (le vert = une hausse seulement)');
     // L'étape en cours est dite UNE fois (la bulle) : sa rangée est marquée « Maintenant », sans sa phrase.
     // (revue de #2158) Le robot la dit ; sa rangée n'est plus répétée dans la liste.
-    dit(/const maintenant = !etat\.fini && cour && cour\.cle === x\.cle;\s*if \(maintenant\) return null;/.test(jsxCode), 'F8 l’étape en cours est dite UNE fois (le robot), sa rangée n’est pas répétée dans la liste');
+    dit(/const maintenant = !etat\.fini && cour && cour\.cle === x\.cle;\s*if \(maintenant \|\| \(!etat\.fini && etat\.place === x\.cle\)\) return null;/.test(jsxCode), 'F8 l’étape en cours est dite UNE fois (le robot), sa rangée n’est pas répétée dans la liste');
     // Une rangée éteinte sans geste est un défaut : un site qu'il n'a pas choisi n'est pas dans la liste.
     dit(/const autres = etat\.etapes\.filter\(\(x\) => !requise\(x\) && x\.etat !== 'inutile'\)/.test(jsxCode), 'F9 « Si tu les utilises » : pas de rangée éteinte (un site pas choisi n’y est pas)');
     // La carte d'Aujourd'hui : son titre et son « × » DANS la carte (pas un en-tête de groupe au-dessus d'elle).

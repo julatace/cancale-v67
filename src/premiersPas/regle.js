@@ -215,7 +215,10 @@ export function etatPremiersPas(etapes) {
   // vérifie… ») : le robot ne montre pas une étape plus loin pour sauter en arrière quand la lecture conclut (rien ne bouge).
   const prem = req.find((x) => x.etat !== 'fait' && x.etat !== 'attend');
   const courante = prem ? (prem.etat === 'lecture' ? null : prem.cle) : ((req.find((x) => x.etat !== 'fait') || {}).cle || null);
-  return { etapes: L, faites, total: req.length, courante, enLecture, fini: req.length > 0 && faites === req.length && !enLecture };
+  // (revue 4 de #2158) `place` : la rangée que le robot dit, même pendant sa lecture. La liste la tait du montage à la fin :
+  // aucune rangée ne réapparaît le temps d'une lecture pour repartir ensuite (CLS 0).
+  const place = prem ? prem.cle : courante;
+  return { etapes: L, faites, total: req.length, courante, place, enLecture, fini: req.length > 0 && faites === req.length && !enLecture };
 }
 
 // La carte discrète d'Aujourd'hui : un compte NOUVEAU (jamais le propriétaire, ni « pas su »), hors exemple, pas fermée
