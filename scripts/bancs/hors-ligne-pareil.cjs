@@ -1,0 +1,247 @@
+require('./_porte-banc.cjs');
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « HORS LIGNE, LA MÊME APP » (17 déc. 2026, lot hors-ligne-pareil) — harnais repris de hors-ligne.cjs
+//  Julien : « je veux que ce soit exactement pareil, simplement marqué qu'on est en mode hors ligne, avec un petit logo Wi-Fi
+//  barré », « avec un bouton pour recharger ». Juge : P1 hors ligne (réseau coupé, jeton expiré) ⇒ le VRAI Aujourd'hui (pas la
+//  vue à part `[data-hors-ligne]`), le badge `[data-hors-ligne-badge]` et « Recharger », aucune autre pastille ni bandeau ;
+//  P2 Annonces hors ligne ⇒ ses rangées (lues de l'appareil) ; P3 connexion MORTE que le navigateur croit vivante (onLine vrai,
+//  tout avorte) ⇒ la sonde bascule hors ligne : même badge, aucune carte « Je n'arrive pas à joindre » ; P4 le réseau revient ⇒
+//  le badge part.
+//  (Récit d'origine du harnais ci-dessous.)
+//  BANC « MA JOURNÉE HORS LIGNE » (21 octobre)
+//
+//  Au point relais sans 4G, dans le métro : ouvrir VRM sans réseau doit montrer
+//  Ma journée telle qu'à la dernière ouverture RÉUSSIE — colis à expédier, colis
+//  à retirer AVEC leurs codes et QR, la liste du soir — en lecture seule, avec
+//  UNE ligne « Hors connexion — dernier état du {jour} à {heure} » (6 nov., v36 :
+//  les gestes notés partent au retour, banc hors-reseau). Jamais « Tout est à jour ».
+//
+//  Trois scénarios, aux deux tailles (390 tactile, 1512) :
+//   A. lecture COMPLÈTE en ligne → photo écrite → hors ligne (jeton EXPIRÉ) :
+//      la photo s'affiche, le QR vient de la réserve du service worker, aucun
+//      geste actif, pas de déconnexion ; le réseau revient → la ligne disparaît ;
+//   B. lecture PARTIELLE (les emails de suivi — les codes — ne répondent pas) → aucune photo → hors
+//      ligne : « aucune copie », rien de fêté ;
+//   C. un AUTRE vendeur a laissé une photo sur l'appareil (sa clé, et une clé
+//      au bon nom dont le contenu le nomme) → hors ligne : rien de lui n'est
+//      servi.
+//   E. (9 nov.) LE COMPTOIR SANS RÉSEAU : le bordereau DÉJÀ OUVERT en ligne (Ventes →
+//      « Imprimer ») se rouvre hors connexion (un vrai lien, le PDF de cet appareil,
+//      `%PDF`) ; un colis dont le bordereau n'a jamais été ouvert dit « pas gardé ici »
+//      (rien n'est téléchargé d'avance) ; la liste s'appelle « À déposer » ; « Déposé »
+//      est noté et part au retour (une fois : noté, annulé, renoté ⇒ UNE marque).
+//  Aucune fixture : tout est inventé (le banc vit dans le dépôt).
+//  Lancer : node scripts/bancs/hors-ligne.cjs   (BANC_PORT pour changer le port)
+// ════════════════════════════════════════════════════════════════════════════
+const http = require('http'), fs = require('fs'), path = require('path');
+const { servir } = require('./_minipgrest.cjs');
+const { cspBanc, bilanCsp } = require('./_vercel.cjs');   // CSP de vercel.json servie et observée (22 oct. : service worker, QR)
+let chromium;
+try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
+catch (_) { ({ chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
+
+// BANC_DIST=<dist d'avant> : le même banc sur l'arbre d'avant (§6.1, il doit rougir).
+const DIST = process.env.BANC_DIST ? path.resolve(process.env.BANC_DIST) : path.join(__dirname, '..', '..', 'dist');
+const PORT = Number(process.env.BANC_PORT) || 4961;
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.zip': 'application/zip', '.onnx': 'application/octet-stream' };
+
+const UID_A = '11111111-2222-3333-4444-555555555555';
+const UID_B = '99999999-8888-7777-6666-555555555555';
+const JETON = (() => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'); return b({ alg: 'HS256' }) + '.' + b({ sub: UID_A, aal: 'aal1', role: 'authenticated' }) + '.sig'; })();
+const SESSION = { access_token: JETON, refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: UID_A, email: 'vendeuse@exemple.fr' }, totp: [] };
+const COMPTE = { vinted_user_id: '900000001', login: 'compte-de-banc', owner: UID_A, access_token: 'x', refresh_token: 'x', csrf_token: 'x', updated_at: new Date().toISOString(), created_at: new Date().toISOString() };
+const QR_URL = 'https://qr.exemple.test/api/barcode/AztecCode?d=PICKUPPASS:BANC';
+// (22 oct., revue) Le QR Vinted Go tel qu'il est dans sa base : en http (15 sur
+// 15). Il n'entrait JAMAIS dans la réserve (rechaufferQr et le service worker ne
+// prennent que https://) et faisait signaler une violation à chaque affichage.
+// (20 nov., chasse-bugs-2) La vraie forme d'un QR Vinted Go : `<n° de suivi>:<code>:<empreinte de 64 hex>` (api/_lib/qr-retrait.js) ;
+// depuis le 16 nov. un QR qui ne porte pas le n° et le code DE CE colis n'est plus montré (« inconnu ») — l'ancien décor n'en portait aucun.
+const QR_VG = 'http://p.vintedgo.com/public/v1/qr_codes/VGSBANC000001:C49341:' + 'ab'.repeat(32) + '?v=1';
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAHUlEQVR4nGNgYGD4z8DAwMDAxMDAwMDAwMDAwMAAAxQAAXy7tqQAAAAASUVORK5CYII=', 'base64');
+
+const maintenant = new Date();
+const iso = (ms) => new Date(ms).toISOString();
+const jour = (d) => { const x = new Date(Date.now() + d * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+const meta = (data) => { const m = {}; for (const [k, v] of Object.entries(data || {})) if (v == null || typeof v !== 'object') { if (String(v).length <= 600) m[k] = v; } return m; };
+const ligne = (id, data) => ({ id, owner: UID_A, data, meta: meta(data), updated_at: iso(Date.now()) });
+
+const VENTE = { transaction_id: 70001, title: 'Nike Air Max 1 banc', status: 'Le paiement a été validé', transaction_user_status: 'needs_action',
+  price: { amount: '60.0', currency_code: 'EUR' }, date: iso(Date.now() - 2 * 864e5) };
+const TRACK = { status: 'available', statusLabel: 'Arrivé au point de retrait', code: '4321', lieu: 'Tabac du Port Cancale', carrier: 'mondial_relay',
+  suivi: 'MR999000111', artTitle: '', qrUrl: QR_URL, receivedAt: iso(Date.now() - 3600e3), limite: jour(5) };
+const TRACK_VG = { status: 'available', statusLabel: 'Arrivé au point de retrait', code: 'C49341', lieu: 'Consigne Vinted Go Laverie du Port', carrier: 'vinted',
+  suivi: 'VGSBANC000001', artTitle: '', qrUrl: QR_VG, receivedAt: iso(Date.now() - 2 * 3600e3), limite: jour(4) };
+const ROWS = [
+  ligne('main', {}),
+  ligne(`harvest_${COMPTE.vinted_user_id}_orders_sold`, { capturedAt: iso(Date.now()), payload: { my_orders: [VENTE] } }),
+  ligne(`harvest_${COMPTE.vinted_user_id}_orders_purchased`, { capturedAt: iso(Date.now()), payload: { my_orders: [] } }),
+  ligne('email_track_mondial_relay_MR999000111', TRACK),
+  ligne('email_track_vinted_VGSBANC000001', TRACK_VG),
+  ligne('panel_colis_relais', {}),
+];
+// (revue du 23 oct., défauts 9 et 13) Deux colis « à vérifier » de plus : un
+// Mondial Relay SANS date limite arrivé il y a 10 jours (plus que la garde de
+// Mondial Relay, 5 j) et un colis dont la date limite écrite était hier.
+const ROWS_D = ROWS.concat([
+  ligne('email_track_mondialrelay_MR555000111', { status: 'available', statusLabel: 'Arrivé au point de retrait', code: '5555', lieu: 'Relais Vieux Cancale', carrier: 'mondialrelay',
+    suivi: 'MR555000111', artTitle: '', receivedAt: iso(Date.now() - 10 * 864e5), limite: null }),
+  ligne('email_track_chronopost_XW666000111FR', { status: 'available', statusLabel: 'Arrivé au point de retrait', code: '6666', lieu: 'Presse Hier Cancale', carrier: 'chronopost',
+    suivi: 'XW666000111FR', artTitle: '', receivedAt: iso(Date.now() - 3 * 864e5), limite: jour(-1) }),
+]);
+
+// (9 nov.) E — deux ventes à déposer, chacune avec son bordereau par e-mail (un VRAI petit
+// PDF) ; seule la 70001 sera ouverte en ligne.
+const PDF_MINI = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 283 425]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n').toString('base64');
+const VENTE_2 = { ...VENTE, transaction_id: 70002, title: 'Adidas Samba banc' };
+const bord = (tx, titre) => ligne('email_bord_' + tx, { type: 'bordereau', transaction: String(tx), filename: 'bordereau-' + tx + '.pdf', pdfB64: PDF_MINI, modele: titre, article: titre,
+  account: COMPTE.login, uid: COMPTE.vinted_user_id, receivedAt: iso(Date.now() - 3600e3), dateLimite: jour(3), transporteur: 'Mondial Relay' });
+const ROWS_E = ROWS.map((r) => (r.id === `harvest_${COMPTE.vinted_user_id}_orders_sold` ? ligne(r.id, { capturedAt: iso(Date.now()), payload: { my_orders: [VENTE, VENTE_2] } }) : r))
+  .concat([bord(70001, VENTE.title), bord(70002, VENTE_2.title)]);
+
+const srv = http.createServer((q, r) => {
+  let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/' || !path.extname(f)) f = '/index.html';
+  const p = path.join(DIST, f);
+  if (!p.startsWith(DIST) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r);
+});
+
+let ko = 0;
+const dit = (bon, quoi, detail) => { if (!bon) ko++; console.log(`  ${bon ? '✅' : '❌'} ${quoi}${detail ? ' — ' + detail : ''}`); };
+// BANC_PHASES=E (ou A,E…) : seulement ces phases ; BANC_TAILLES=390 : une seule taille.
+const essaie = async (nom, f) => { if (process.env.BANC_PHASES && !process.env.BANC_PHASES.split(',').includes(nom.trim().split(' ').pop())) return; try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).split('\n')[0].slice(0, 160)); } };
+
+// Un faux Supabase / API / hôte du QR, posé sur le CONTEXTE (il voit aussi les
+// requêtes du service worker). `etat.hors` : tout échoue (comme hors ligne).
+async function brancher(ctx, etat) {
+  const json = (route, d, extra) => route.fulfill({ status: 200, contentType: 'application/json', headers: Object.assign({ 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, extra || {}), body: JSON.stringify(d) });
+  await ctx.route(/supabase\.co\/rest\/v1\//, (route) => {
+    if (etat.hors) return route.abort('internetdisconnected');
+    const req = route.request(); const u = req.url(); const h = req.headers();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    if (etat.baseKO) return route.fulfill({ status: 522, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html>522</html>' });
+    if (/select=owner/.test(u) && !/rpc/.test(u)) return json(route, []);
+    if (req.method() !== 'GET') { (etat.ecrits = etat.ecrits || []).push({ m: req.method(), u: decodeURIComponent(u), corps: req.postData() || '' }); return json(route, []); }
+    if (!String(h.authorization || '').includes(JETON)) return json(route, []);
+    if (/\/rest\/v1\/vinted_accounts/.test(u)) return json(route, [COMPTE]);
+    if (/\/rest\/v1\/rpc\//.test(u)) return json(route, null);
+    if (!/\/rest\/v1\/app_data/.test(u)) return json(route, [], { 'content-range': '*/0' });
+    if (etat.suiviKO && /email_track/.test(decodeURIComponent(u))) return route.fulfill({ status: 502, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html>502</html>' });
+    const r = servir(etat.rows || ROWS, u, h);
+    return json(route, r.body, { 'content-range': r.range });
+  });
+  await ctx.route(/supabase\.co\/auth\/v1\//, (route) => {
+    if (etat.hors) return route.abort('internetdisconnected');
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ access_token: JETON, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) });
+  });
+  // (20 nov., chasse-bugs-2) La vraie forme : `/api/compte?mode=abonnement` rend l'état de l'abonnement. Avant, `{}` partout :
+  // l'abonnement n'était jamais su sur l'appareil (`vrm_abo_dernier_*`), et la porte hors ligne restait fermée (« abonnement-inconnu »).
+  await ctx.route(/\/api\//, (route) => etat.hors ? route.abort('internetdisconnected') : route.fulfill({ status: 200, contentType: 'application/json',
+    body: /mode=abonnement/.test(route.request().url()) ? JSON.stringify({ ok: true, acces: true, statut: 'active', configure: true }) : '{}' }));
+  await ctx.route(/qr\.exemple\.test/, (route) => { etat.qrServis = (etat.qrServis || 0) + 1; return etat.hors ? route.abort('internetdisconnected') : route.fulfill({ status: 200, contentType: 'image/png', body: PNG }); });
+  await ctx.route(/^https?:\/\/p\.vintedgo\.com\//, (route) => { const k = route.request().url().startsWith('https:') ? 'vgHttps' : 'vgHttp'; etat[k] = (etat[k] || 0) + 1; return etat.hors ? route.abort('internetdisconnected') : route.fulfill({ status: 200, contentType: 'image/png', body: PNG }); });
+  await ctx.route(/vinted\.net|fonts\.(googleapis|gstatic)\.com|jsdelivr|cdnjs/, (route) => route.abort());
+}
+
+async function ouvrirEnLigne(pg) {
+  await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
+  await pg.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready).catch(() => {});
+  if (!(await pg.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller)))) await pg.reload({ waitUntil: 'domcontentloaded' });
+  await pg.waitForTimeout(1500);
+}
+// (1er déc., lot retraits-hors-ligne) La photo est CHIFFRÉE sur l'appareil : relue comme l'app la relit (scripts/bancs/_coffre.cjs).
+const { lireCoffrePage } = require('./_coffre.cjs');
+const photoDe = (pg, uid) => lireCoffrePage(pg, uid, 'vrm_hl_photo_' + uid);
+
+async function main() {
+  await new Promise((res, rej) => { srv.once('error', (e) => rej(e.code === 'EADDRINUSE' ? new Error(`le port ${PORT} est pris — relance ce banc seul`) : e)); srv.listen(PORT, res); });
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  const SHOTS = process.env.SHOTS || require('os').tmpdir();
+  const coque = (pg) => pg.evaluate(() => {
+    const vis = (e) => !!e && e.getClientRects().length > 0;
+    return {
+      vraiAujourdhui: vis(document.querySelector('[data-v2-ecran="aujourdhui"]')),
+      vueAPart: !!document.querySelector('[data-hors-ligne]:not([data-hors-ligne="stock-inventaire"])'),
+      badge: vis(document.querySelector('[data-hors-ligne-badge]')),
+      recharger: vis(document.querySelector('[data-hors-ligne-badge] [data-hors-ligne-recharger]')),
+      pastilles: [...document.querySelectorAll('.n-v4-pastille')].filter(vis).length,
+      bandeau: !!document.querySelector('[data-hors-ligne-froid]'),
+      carte: [...document.querySelectorAll('[data-base-injoignable]')].some(vis),
+      panneTexte: /Je n.arrive pas à joindre/.test(document.body.innerText),
+      ecran: (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran'),
+      debordement: document.documentElement.scrollWidth > window.innerWidth + 1,
+    };
+  });
+  try {
+    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }].filter((v) => !process.env.BANC_TAILLES || process.env.BANC_TAILLES.split(',').includes(String(v.width)))) {
+      const T = vp.width < 600 ? '📱 390' : '🖥️ 1512';
+      const opts = { viewport: vp, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) };
+      console.log(`\n── ${T} · P1-P4`);
+      await essaie(`${T} P`, async () => {
+        const ctx = await nav.newContext(opts);
+        await cspBanc(ctx, `http://localhost:${PORT}`, `hors-ligne-pareil ${vp.width}`);
+        const etat = { hors: false };
+        await brancher(ctx, etat);
+        await ctx.addInitScript(([s, uid]) => { try { if (!localStorage.getItem('vrm_session')) localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', uid); } catch (_) {} }, [SESSION, UID_A]);
+        const pg = await ctx.newPage();
+        const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 140)));
+        await ouvrirEnLigne(pg);
+        // Une ouverture COMPLÈTE en ligne (la porte vérifiée : laissez-passer et copies de l'appareil écrits), puis Annonces.
+        for (let i = 0; i < 40 && !(await photoDe(pg, UID_A)); i++) await pg.waitForTimeout(500);
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=annonces' })));
+        await pg.waitForTimeout(4000);
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })));
+        await pg.waitForTimeout(2500);
+        const enLigne = await coque(pg);
+        await pg.screenshot({ path: path.join(SHOTS, `hlp-1-en-ligne-${vp.width}.png`) }).catch(() => {});
+        dit(enLigne.vraiAujourdhui && !enLigne.badge, `${T} en ligne : le vrai Aujourd'hui, aucun badge`, JSON.stringify(enLigne));
+
+        // P1 — hors ligne (réseau coupé), jeton expiré, rechargement.
+        await pg.evaluate(() => { const s = JSON.parse(localStorage.getItem('vrm_session')); s.expires_at = Date.now() - 3600e3; localStorage.setItem('vrm_session', JSON.stringify(s)); });
+        etat.hors = true; await ctx.setOffline(true);
+        await pg.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+        await pg.waitForFunction(() => document.querySelector('[data-hors-ligne-badge]'), null, { timeout: 20000 }).catch(() => {});
+        await pg.waitForTimeout(Number(process.env.ATTENTE_HL || 3000));
+        if (process.env.SONDE_HL) console.log('SONDE', JSON.stringify(await pg.evaluate(async () => {
+          const dbs = indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : [];
+          return { dbs, attente: [...document.querySelectorAll('[data-attente]')].map((x) => x.getAttribute('data-attente') + ':' + (x.getAttribute('data-attente-manque') || '')), main: (document.querySelector('.vrm-main') || { innerText: '' }).innerText.slice(0, 300) };
+        })));
+        const p1 = await coque(pg);
+        await pg.screenshot({ path: path.join(SHOTS, `hlp-2-hors-ligne-${vp.width}.png`) }).catch(() => {});
+        dit(p1.vraiAujourdhui && !p1.vueAPart, `${T} P1 hors ligne : le VRAI Aujourd'hui, pas une vue à part`, JSON.stringify(p1));
+        dit(p1.badge && p1.recharger, `${T} P1 le badge « Hors ligne » (Wi-Fi barré) et « Recharger »`);
+        dit(p1.pastilles === 1 && !p1.bandeau && !p1.carte && !p1.panneTexte, `${T} P1 rien d'autre : une seule pastille, ni bandeau, ni carte de panne`, JSON.stringify({ pastilles: p1.pastilles, bandeau: p1.bandeau, carte: p1.carte }));
+        dit(!p1.debordement, `${T} P1 aucun débordement`);
+
+        // P2 — Annonces hors ligne : ses rangées, lues de l'appareil.
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=annonces' })));
+        await pg.waitForTimeout(4000);
+        const p2 = await pg.evaluate(() => ({ ecran: (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran'), texte: (document.querySelector('.vrm-main') || { innerText: '' }).innerText.slice(0, 400), badge: !!document.querySelector('[data-hors-ligne-badge]') }));
+        await pg.screenshot({ path: path.join(SHOTS, `hlp-3-annonces-hors-ligne-${vp.width}.png`) }).catch(() => {});
+        dit(p2.ecran === 'annonces' && p2.badge, `${T} P2 Annonces s'ouvre hors ligne, le badge reste`, JSON.stringify(p2).slice(0, 300));
+
+        // P4 — le réseau revient : « Recharger » (le geste du vendeur) ⇒ le badge part.
+        etat.hors = false; await ctx.setOffline(false);
+        await pg.locator('[data-hors-ligne-recharger]').first().click({ timeout: 5000 }).catch(() => {});
+        let parti = false;
+        for (let i = 0; i < 40 && !parti; i++) { await pg.waitForTimeout(500); parti = await pg.evaluate(() => !document.querySelector('[data-hors-ligne-badge]') && !!document.querySelector('.vrm-main')).catch(() => false); }
+        dit(parti, `${T} P4 le réseau revient, « Recharger » : le badge part`);
+
+        // P3 — connexion MORTE que le navigateur croit vivante : onLine reste vrai, toute requête avorte.
+        await pg.waitForTimeout(3000);
+        etat.hors = true;
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })));
+        await pg.evaluate(() => window.dispatchEvent(new Event('vrm:sonde-reseau')));
+        await pg.waitForFunction(() => document.querySelector('[data-hors-ligne-badge]'), null, { timeout: 20000 }).catch(() => {});
+        await pg.waitForTimeout(1500);
+        const p3 = await coque(pg);
+        await pg.screenshot({ path: path.join(SHOTS, `hlp-4-connexion-morte-${vp.width}.png`) }).catch(() => {});
+        dit(p3.badge && !p3.carte && !p3.panneTexte && p3.vraiAujourdhui, `${T} P3 connexion morte (onLine vrai) : la sonde bascule hors ligne — badge, vrai écran, aucune carte`, JSON.stringify(p3));
+        dit(erreurs.length === 0, `${T} aucune erreur d'app`, erreurs.join(' | '));
+        await ctx.close();
+      });
+    }
+  } finally { await nav.close(); srv.close(); }
+  console.log(ko ? `\n❌ hors-ligne-pareil : ${ko} rouge(s)` : '\n✅ hors-ligne-pareil : tout est vert');
+  process.exit(ko ? 1 : 0);
+}
+main().catch((e) => { console.error(e); process.exit(1); });
