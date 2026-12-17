@@ -114,6 +114,9 @@ const lire = (pg) => pg.evaluate(() => {
     limite: q('[data-dg-limite]') ? q('[data-dg-limite]').getAttribute('data-dg-limite') : null, lien: q('[data-dg-lien]') ? q('[data-dg-lien]').getAttribute('href') : null,
     declare: q('[data-dg-declare]') ? q('[data-dg-declare]').getAttribute('data-dg-declare') : null, confirme: q('[data-dg-confirme]') ? q('[data-dg-confirme]').getAttribute('data-dg-confirme') : null,
     historique: g.querySelectorAll('[data-dg-hist]').length, question: !!q('[data-dg-question]'), rythmes: g.querySelectorAll('[data-dg-rythme]').length,
+    // (15 déc., Julien) la date qui compte est celle où l'argent est REÇU : aucun « versement » dans le guide (16 déc. : ni « versement libératoire »).
+    versement: /\bvers(ement|é|ée|és|ées)\b/i.test(g.textContent || ''), ventesEnCours: !!q('[data-dg-ventes]'), plusStatut: !!q('[data-dg-plus-ligne="statut"]'),
+    couverture: (q('[data-arg-couverture]') || {}).textContent || '',
     encaisse: /encaiss/i.test(txt), superieur: /≥/.test(txt), interdites: interdites.slice(0, 4), pleins, deborde, pourquoi, cibles,
     // Rien de l'ancien parcours n'est montré en double sous le guide (une notion, une place).
     doublons: ['[data-prevision-carte]:not([data-dg])', '[data-compta-chiffre="urssaf-mois"]', '[data-arg-v4-declarer]', '[data-urssaf-parcours]:not([data-dg])'].filter((s) => [...document.querySelectorAll(s)].some(vu)),
@@ -137,6 +140,7 @@ const lire = (pg) => pg.evaluate(() => {
         if (!L) continue;
         dit(L.etat === A.etat, `${tag} : état ${A.etat}`, L.etat);
         dit(!L.encaisse && !L.superieur, `${tag} : jamais « encaissé » ni « ≥ »`, L);
+        dit(!L.versement, `${tag} : jamais « versement » (l'argent est REÇU), même sous « Pourquoi ? »`);
         dit(!L.interdites.length, `${tag} : ni orange ni violet`, L.interdites);
         dit(L.pleins <= 1, `${tag} : un seul bouton plein à l'écran`, L.pleins);
         dit(!L.deborde.length, `${tag} : rien ne déborde du guide`, L.deborde);
@@ -166,6 +170,9 @@ const lire = (pg) => pg.evaluate(() => {
           dit(L.declare !== YM, `${tag} : pas de second « J'ai déclaré » pour le même mois`, L.declare);
         }
         if (A.etat === 'statut') dit(L.question && L.ca == null && L.cotis == null, `${tag} : la question du statut, aucun montant deviné`, L);
+        if (A.etat === 'statut') dit(!L.plusStatut, `${tag} : pas de rangée « Mon statut » sous la question du statut (un geste, une fois)`);
+        // La période en cours sans mois publié est « pas su » : « — » et la phrase en clair, jamais « Ouvre Ventes » (Ventes est lu).
+        if (cle === 'declare') dit(!L.ventesEnCours && L.ca === '' && !!L.couverture, `${tag} : période en cours sans vente lue : « — » dit en clair, pas « Ouvre Ventes »`, { v: L.ventesEnCours, ca: L.ca, c: L.couverture });
         if (A.etat === 'rythme') {
           dit(L.rythmes === 2 && L.ca == null, `${tag} : la question du rythme (mois / trimestre), aucun rythme deviné`, L);
           // Son clic l'enregistre, une fois : le guide passe à la période du mois.

@@ -12,7 +12,8 @@ export default {
   "dg.e1.titre": "The amount to declare",
   "dg.e1.phrase": "Copy it into this box on the site.",
   "dg.e1.phraseEnCours": "The total so far. Nothing to copy yet.",
-  "dg.e1.pq": "The money received during {periode}, all platforms, on the selected accounts. A sale counts on the day the money is paid out: Vinted when the order is completed, Leboncoin on the sale date, eBay for what you receive after fees. A sale VRM is not sure about is never counted: it is listed under “What’s missing”.",
+  "dg.e1.pasEncore": "No sale read for this period yet.",
+  "dg.e1.pq": "The money received during {periode}, all platforms, on the selected accounts. A sale counts on the day the money is received: Vinted when the order is completed, Leboncoin on the sale date, eBay for what you receive after fees. A sale VRM is not sure about is never counted: it is listed under “What’s missing”.",
   "dg.e1.pqEnCours": "The period {periode} is not over: this total grows until its last day. You will copy it once the period is closed.",
   "dg.e1.couv": {
     "one": "{n} sale not counted yet",
@@ -31,14 +32,14 @@ export default {
   },
   "dg.e2.titre": "What’s missing",
   "dg.e2.phrase": "Not in the amount yet.",
-  "dg.e2.pq": "VRM never guesses an amount. As soon as the information arrives (payout date, price, site read), the sale joins the amount on its own.",
+  "dg.e2.pq": "VRM never guesses an amount. As soon as the information arrives (date received, price, site read), the sale joins the amount on its own.",
   "dg.m.aDater": {
-    "one": "{n} {site} sale without a payout date",
-    "other": "{n} {site} sales without a payout date"
+    "one": "{n} {site} sale not dated yet",
+    "other": "{n} {site} sales not dated yet"
   },
   "dg.m.aDaterVinted": "The extension fetches it with vinted.fr open.",
   "dg.m.aDaterLbc": "A date to set by hand.",
-  "dg.m.aDaterSous": "Counted on the payout day.",
+  "dg.m.aDaterSous": "Counted on the day the money is received.",
   "dg.m.nc": {
     "one": "{n} {site} sale not counted",
     "other": "{n} {site} sales not counted"
@@ -63,7 +64,7 @@ export default {
   "dg.e3.titre": "Estimated contributions",
   "dg.e3.phrase": "URSSAF calculates the exact amount.",
   "dg.e3.taux": "{taux} %",
-  "dg.e3.pq": "{ca} × {taux} % = {cotis}. The rate comes from your profile: social contributions and vocational training, plus the flat-rate tax payment or ACRE if you entered them. URSSAF shows the exact amount to pay.",
+  "dg.e3.pq": "{ca} × {taux} % = {cotis}. The rate comes from your profile: social contributions and vocational training, plus the flat-rate income tax or ACRE if you entered them. URSSAF shows the exact amount to pay.",
   "dg.e3.pqSans": "Rate set: {taux} %. Contributions are calculated once the amount is known.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "buying and reselling",
@@ -81,7 +82,7 @@ export default {
   "dg.e5.fait": "{mois} declared on {date}",
   "dg.e5.pq": "This button opens the period’s statement in Sales: you confirm there what you declared. VRM keeps it, and those sales no longer count in another period.",
   "dg.plus.titre": "Also",
-  "dg.plus.statut": "My status and rate",
+  "dg.plus.statut": "My status",
   "dg.plus.plafond": "Micro ceiling",
   "dg.plus.detail": "Documents, history, DAC7",
   "dg.statut.titre": "What is your status?",

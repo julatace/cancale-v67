@@ -12,7 +12,8 @@ export default {
   "dg.e1.titre": "L’importo da dichiarare",
   "dg.e1.phrase": "Copialo in questa casella del sito.",
   "dg.e1.phraseEnCours": "Il totale finora. Ancora niente da copiare.",
-  "dg.e1.pq": "Il denaro ricevuto durante {periode}, tutte le piattaforme, sugli account scelti. Una vendita conta il giorno in cui il denaro viene versato: Vinted all’ordine completato, Leboncoin alla data di vendita, eBay per ciò che ricevi, commissioni dedotte. Una vendita di cui VRM non è sicuro non viene mai contata: è indicata in «Cosa manca».",
+  "dg.e1.pasEncore": "Nessuna vendita letta per questo periodo, per ora.",
+  "dg.e1.pq": "Il denaro ricevuto durante {periode}, tutte le piattaforme, sugli account scelti. Una vendita conta il giorno in cui il denaro viene ricevuto: Vinted all’ordine completato, Leboncoin alla data di vendita, eBay per ciò che ricevi, commissioni dedotte. Una vendita di cui VRM non è sicuro non viene mai contata: è indicata in «Cosa manca».",
   "dg.e1.pqEnCours": "Il periodo {periode} non è finito: questo totale cresce fino al suo ultimo giorno. Lo copierai a periodo chiuso.",
   "dg.e1.couv": {
     "one": "{n} vendita non ancora contata",
@@ -31,14 +32,14 @@ export default {
   },
   "dg.e2.titre": "Cosa manca",
   "dg.e2.phrase": "Non ancora nell’importo.",
-  "dg.e2.pq": "VRM non indovina mai un importo. Appena arriva l’informazione (data di versamento, prezzo, sito letto), la vendita entra da sola nell’importo.",
+  "dg.e2.pq": "VRM non indovina mai un importo. Appena arriva l’informazione (data di ricezione, prezzo, sito letto), la vendita entra da sola nell’importo.",
   "dg.m.aDater": {
-    "one": "{n} vendita {site} senza data di versamento",
-    "other": "{n} vendite {site} senza data di versamento"
+    "one": "{n} vendita {site} non ancora datata",
+    "other": "{n} vendite {site} non ancora datate"
   },
   "dg.m.aDaterVinted": "L’estensione la recupera con vinted.fr aperto.",
   "dg.m.aDaterLbc": "Una data da inserire a mano.",
-  "dg.m.aDaterSous": "Contata il giorno del versamento.",
+  "dg.m.aDaterSous": "Contata il giorno in cui il denaro viene ricevuto.",
   "dg.m.nc": {
     "one": "{n} vendita {site} non contata",
     "other": "{n} vendite {site} non contate"
@@ -63,7 +64,7 @@ export default {
   "dg.e3.titre": "I contributi stimati",
   "dg.e3.phrase": "L’URSSAF calcola l’importo esatto.",
   "dg.e3.taux": "{taux} %",
-  "dg.e3.pq": "{ca} × {taux} % = {cotis}. L’aliquota viene dal tuo profilo: contributi sociali e formazione professionale, più il versamento liberatorio o l’ACRE se li hai indicati. L’URSSAF mostra l’importo esatto da pagare.",
+  "dg.e3.pq": "{ca} × {taux} % = {cotis}. L’aliquota viene dal tuo profilo: contributi sociali e formazione professionale, più l’imposta liberatoria o l’ACRE se li hai indicati. L’URSSAF mostra l’importo esatto da pagare.",
   "dg.e3.pqSans": "Aliquota impostata: {taux} %. I contributi si calcolano appena l’importo è noto.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "compravendita",
@@ -81,7 +82,7 @@ export default {
   "dg.e5.fait": "{mois} dichiarato il {date}",
   "dg.e5.pq": "Questo pulsante apre l’estratto del periodo in Vendite: lì confermi cosa hai dichiarato. VRM lo conserva e quelle vendite non contano più in un altro periodo.",
   "dg.plus.titre": "Anche",
-  "dg.plus.statut": "Il mio status e l’aliquota",
+  "dg.plus.statut": "Il mio status",
   "dg.plus.plafond": "Tetto micro",
   "dg.plus.detail": "Documenti, storico, DAC7",
   "dg.statut.titre": "Qual è il tuo status?",

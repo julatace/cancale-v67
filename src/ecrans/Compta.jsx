@@ -4611,8 +4611,9 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   ];
   let D;
   if (P.etat === 'encours' || regime === undefined) D = { etat: 'lecture' };
-  else if (P.etat === 'statut') D = { etat: 'statut', plus, question: { titre: tr('dg.statut.titre'), phrase: tr('dg.statut.phrase'), pourquoi: tr('dg.statut.pq'), geste: { libelle: tr('dg.statut.geste'), onClick: ouvrirStatut } } };
-  else if (P.etat === 'horsMicro') D = { etat: 'horsMicro', plus, question: { titre: tr('dg.hors.titre'), phrase: tr('dg.hors.phrase'), geste: { libelle: tr('dg.hors.geste'), onClick: ouvrirStatut } } };
+  // Statut à choisir : la rangée « Mon statut » redirait le bouton de la question ⇒ retirée.
+  else if (P.etat === 'statut') D = { etat: 'statut', plus: plus.filter((x) => x && x.cle !== 'statut'), question: { titre: tr('dg.statut.titre'), phrase: tr('dg.statut.phrase'), pourquoi: tr('dg.statut.pq'), geste: { libelle: tr('dg.statut.geste'), onClick: ouvrirStatut } } };
+  else if (P.etat === 'horsMicro') D = { etat: 'horsMicro', plus: plus.filter((x) => x && x.cle !== 'statut'), question: { titre: tr('dg.hors.titre'), phrase: tr('dg.hors.phrase'), geste: { libelle: tr('dg.hors.geste'), onClick: ouvrirStatut } } };
   else if (P.etat === 'rythme') D = { etat: 'rythme', plus, question: { titre: tr('dg.rythme.titre'), phrase: tr('dg.rythme.phrase'), pourquoi: tr('dg.rythme.pq'),
     choix: [{ cle: 'mensuel', libelle: tr('dg.rythme.mois'), onClick: () => save('vinted_urssaf_freq', 'mensuel') }, { cle: 'trimestriel', libelle: tr('dg.rythme.trimestre'), onClick: () => save('vinted_urssaf_freq', 'trimestriel') }] } };
   else if (P.etat === 'passu' && !ligne) D = { etat: 'ventes', plus, question: { titre: tr('dg.ventes.titre'), phrase: tr('dg.ventes.phrase'), geste: { libelle: tr('dg.ventes.geste'), onClick: allerVentes } } };
@@ -4647,9 +4648,11 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
     }
     const src = ligne && ligne.sources && typeof ligne.sources === 'object' ? ligne.sources : {};
     for (const site of ['Leboncoin', 'eBay', 'Vestiaire']) if (src[site] === 'pasSu') manque.push({ cle: 'paslu-' + site, titre: tr('dg.m.pasLu', { site: NOM_SITE_DG[site] }), sous: tr('dg.m.pasLuSous'), geste: { libelle: tr('dg.g.ouvrir'), onClick: () => sitesOuvrir(site) }, attrs: { 'data-dg-paslu': site } });
-    if (P.etat === 'passu' && ligne && !manque.length) manque.push({ cle: 'ventes', titre: tr('dg.m.ventes'), sous: tr('dg.m.ventesSous'), geste: { libelle: tr('dg.g.ouvrirVentes'), onClick: allerVentes }, attrs: { 'data-dg-ventes': '' } });
+    if (P.etat === 'passu' && ligne && !P.enCours && !manque.length) manque.push({ cle: 'ventes', titre: tr('dg.m.ventes'), sous: tr('dg.m.ventesSous'), geste: { libelle: tr('dg.g.ouvrirVentes'), onClick: allerVentes }, attrs: { 'data-dg-ventes': '' } });
     const nManque = (ad ? Number(ad.n) || 0 : 0) + nc.reduce((t, g) => t + g.n, 0);
-    const couverture = ca != null && P.partiel ? (nManque > 0 ? tr('dg.e1.couv', { n: nManque }) : tr('v4ns.partiel')) : '';
+    // Période en cours sans aucun mois publié : la règle dit « pas su » (jamais « au moins 0 € ») ; on le dit en clair.
+    const couverture = ca != null && P.partiel ? (nManque > 0 ? tr('dg.e1.couv', { n: nManque }) : tr('v4ns.partiel'))
+      : ca == null && P.enCours ? tr('dg.e1.pasEncore') : '';
     // ── 5 · le registre : la dernière déclaration notée (la confirmation calme) et celles de l'année.
     const decl = regPret && regLu && typeof regLu === 'object' ? Object.keys(regLu).filter((ym) => /^\d{4}-\d{2}$/.test(ym) && moisDeclare(regLu, ym)).sort().reverse() : [];
     const annee = String(new Date().getFullYear());

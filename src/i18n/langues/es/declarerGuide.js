@@ -12,7 +12,8 @@ export default {
   "dg.e1.titre": "El importe a declarar",
   "dg.e1.phrase": "Cópialo en esta casilla del sitio.",
   "dg.e1.phraseEnCours": "El total hasta ahora. Aún nada que copiar.",
-  "dg.e1.pq": "El dinero recibido durante {periode}, todas las plataformas, en las cuentas elegidas. Una venta cuenta el día en que se abona el dinero: Vinted al finalizar el pedido, Leboncoin en la fecha de venta, eBay por lo que recibes, comisiones descontadas. Una venta de la que VRM no está seguro nunca se cuenta: aparece en «Lo que falta».",
+  "dg.e1.pasEncore": "Aún no hay ventas leídas en este periodo.",
+  "dg.e1.pq": "El dinero recibido durante {periode}, todas las plataformas, en las cuentas elegidas. Una venta cuenta el día en que se recibe el dinero: Vinted al finalizar el pedido, Leboncoin en la fecha de venta, eBay por lo que recibes, comisiones descontadas. Una venta de la que VRM no está seguro nunca se cuenta: aparece en «Lo que falta».",
   "dg.e1.pqEnCours": "El periodo {periode} no ha terminado: este total crece hasta su último día. Lo copiarás cuando el periodo esté cerrado.",
   "dg.e1.couv": {
     "one": "{n} venta aún sin contar",
@@ -31,14 +32,14 @@ export default {
   },
   "dg.e2.titre": "Lo que falta",
   "dg.e2.phrase": "Aún no está en el importe.",
-  "dg.e2.pq": "VRM nunca adivina un importe. En cuanto llega la información (fecha de abono, precio, sitio leído), la venta se suma sola al importe.",
+  "dg.e2.pq": "VRM nunca adivina un importe. En cuanto llega la información (fecha de recepción, precio, sitio leído), la venta se suma sola al importe.",
   "dg.m.aDater": {
-    "one": "{n} venta de {site} sin fecha de abono",
-    "other": "{n} ventas de {site} sin fecha de abono"
+    "one": "{n} venta de {site} aún sin fecha",
+    "other": "{n} ventas de {site} aún sin fecha"
   },
   "dg.m.aDaterVinted": "La extensión la obtiene con vinted.fr abierto.",
   "dg.m.aDaterLbc": "Una fecha para poner a mano.",
-  "dg.m.aDaterSous": "Se cuenta el día del abono.",
+  "dg.m.aDaterSous": "Se cuenta el día en que se recibe el dinero.",
   "dg.m.nc": {
     "one": "{n} venta de {site} sin contar",
     "other": "{n} ventas de {site} sin contar"
@@ -63,7 +64,7 @@ export default {
   "dg.e3.titre": "Las cotizaciones estimadas",
   "dg.e3.phrase": "La URSSAF calcula el importe exacto.",
   "dg.e3.taux": "{taux} %",
-  "dg.e3.pq": "{ca} × {taux} % = {cotis}. El tipo viene de tu perfil: cotizaciones sociales y formación profesional, más el pago liberatorio o la ACRE si los indicaste. La URSSAF muestra el importe exacto a pagar.",
+  "dg.e3.pq": "{ca} × {taux} % = {cotis}. El tipo viene de tu perfil: cotizaciones sociales y formación profesional, más el impuesto liberatorio o la ACRE si los indicaste. La URSSAF muestra el importe exacto a pagar.",
   "dg.e3.pqSans": "Tipo fijado: {taux} %. Las cotizaciones se calculan en cuanto se conoce el importe.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "compraventa",
@@ -81,7 +82,7 @@ export default {
   "dg.e5.fait": "{mois} declarado el {date}",
   "dg.e5.pq": "Este botón abre el extracto del periodo en Ventas: allí confirmas lo que declaraste. VRM lo guarda y esas ventas ya no cuentan en otro periodo.",
   "dg.plus.titre": "También",
-  "dg.plus.statut": "Mi estatus y mi tipo",
+  "dg.plus.statut": "Mi estatus",
   "dg.plus.plafond": "Límite micro",
   "dg.plus.detail": "Documentos, historial, DAC7",
   "dg.statut.titre": "¿Cuál es tu estatus?",

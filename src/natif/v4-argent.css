@@ -568,9 +568,10 @@
   :root:root body .n-dg-manque:first-child { border-top: 0 !important; padding-top: 2px !important; }
   :root:root body .n-dg-manque-txt { min-width: 0 !important; }
   :root:root body .n-dg-manque-txt b { display: block !important; font: 600 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
-  :root:root body .n-dg-ligne-cotis { display: flex !important; align-items: center !important; justify-content: space-between !important; flex-wrap: wrap !important; gap: 6px 16px !important; }
+  :root:root body .n-dg-ligne-cotis { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; }
   :root:root body .n-dg-moyen { font: 700 28px/34px var(--n-police) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; }
-  :root:root body .n-dg-taux-bloc { display: flex !important; flex-direction: column !important; align-items: flex-end !important; text-align: right !important; }
+  :root:root body .n-dg-taux-bloc { flex: 1 0 100% !important; display: flex !important; flex-wrap: wrap !important; align-items: baseline !important; gap: 0 8px !important; text-align: left !important; }
+  :root:root body .n-dg-taux-bloc > .n-dg-regime::before { content: '·' !important; margin-right: 8px !important; color: var(--n-v3-gris) !important; }
   :root:root body .n-dg-taux { font: 600 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; }
   :root:root body .n-dg-regime { font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .n-dg-lien svg { color: var(--n-v3-gris) !important; }
@@ -589,7 +590,7 @@
   @media (prefers-reduced-motion: reduce) { :root:root body .n-dg-chev { transition: none !important; } }
   @media (min-width: 760px) {
     :root:root body .n-dg-ordi { display: block !important; padding: 4px 0 28px !important; }
-    :root:root body .n-dg { max-width: 680px !important; margin: 0 auto !important; padding: 0 !important; gap: 14px !important; }
+    :root:root body .n-dg { max-width: 680px !important; margin: 0 !important; padding: 0 !important; gap: 14px !important; }
     :root:root body .n-dg-etape { padding: 20px 24px 8px !important; }
     :root:root body .n-dg-corps { margin-left: 38px !important; }
     :root:root body .n-dg .n-pourquoi { margin-left: 38px !important; }

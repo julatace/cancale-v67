@@ -12,7 +12,8 @@ export default {
   "dg.e1.titre": "Le montant à déclarer",
   "dg.e1.phrase": "Recopie-le dans cette case, sur le site.",
   "dg.e1.phraseEnCours": "Le total jusqu’ici. Rien à recopier encore.",
-  "dg.e1.pq": "L’argent reçu pendant {periode}, toutes plateformes, sur les comptes choisis. Une vente compte le jour où l’argent est versé : Vinted à la commande finalisée, Leboncoin à la date de vente, eBay pour ce que tu reçois, frais déduits. Une vente dont VRM n’est pas sûr n’est jamais comptée : elle est dite à l’étape « Ce qui manque ».",
+  "dg.e1.pasEncore": "Aucune vente lue pour cette période, pour l’instant.",
+  "dg.e1.pq": "L’argent reçu pendant {periode}, toutes plateformes, sur les comptes choisis. Une vente compte le jour où l’argent est reçu : Vinted à la commande finalisée, Leboncoin à la date de vente, eBay pour ce que tu reçois, frais déduits. Une vente dont VRM n’est pas sûr n’est jamais comptée : elle est dite à l’étape « Ce qui manque ».",
   "dg.e1.pqEnCours": "La période {periode} n’est pas finie : ce total grandit jusqu’à son dernier jour. Tu le recopieras une fois la période close.",
   "dg.e1.couv": {
     "one": "{n} vente pas encore comptée",
@@ -31,14 +32,14 @@ export default {
   },
   "dg.e2.titre": "Ce qui manque",
   "dg.e2.phrase": "Pas encore dans le montant.",
-  "dg.e2.pq": "VRM ne devine jamais un montant. Dès que l’information arrive (date de versement, prix, site lu), la vente rejoint le montant toute seule.",
+  "dg.e2.pq": "VRM ne devine jamais un montant. Dès que l’information arrive (date de réception, prix, site lu), la vente rejoint le montant toute seule.",
   "dg.m.aDater": {
-    "one": "{n} vente {site} sans date de versement",
-    "other": "{n} ventes {site} sans date de versement"
+    "one": "{n} vente {site} pas encore datée",
+    "other": "{n} ventes {site} pas encore datées"
   },
   "dg.m.aDaterVinted": "L’extension la récupère, vinted.fr ouvert.",
   "dg.m.aDaterLbc": "Une date à poser à la main.",
-  "dg.m.aDaterSous": "Comptée le jour du versement.",
+  "dg.m.aDaterSous": "Comptée le jour où l’argent est reçu.",
   "dg.m.nc": {
     "one": "{n} vente {site} non comptée",
     "other": "{n} ventes {site} non comptées"
@@ -63,7 +64,7 @@ export default {
   "dg.e3.titre": "Les cotisations estimées",
   "dg.e3.phrase": "L’URSSAF calcule le montant exact.",
   "dg.e3.taux": "{taux} %",
-  "dg.e3.pq": "{ca} × {taux} % = {cotis}. Le taux vient de ton profil : cotisations sociales et formation professionnelle, plus le versement libératoire ou l’ACRE si tu les as indiqués. L’URSSAF affiche le montant exact à payer.",
+  "dg.e3.pq": "{ca} × {taux} % = {cotis}. Le taux vient de ton profil : cotisations sociales et formation professionnelle, plus l’impôt libératoire ou l’ACRE si tu les as indiqués. L’URSSAF affiche le montant exact à payer.",
   "dg.e3.pqSans": "Taux réglé : {taux} %. Les cotisations se calculent dès que le montant est connu.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "achat-revente",
@@ -81,7 +82,7 @@ export default {
   "dg.e5.fait": "{mois} déclaré le {date}",
   "dg.e5.pq": "Ce bouton ouvre le relevé de la période dans Ventes : tu y confirmes ce que tu as déclaré. VRM le garde, et ces ventes ne comptent plus dans une autre période.",
   "dg.plus.titre": "Aussi",
-  "dg.plus.statut": "Mon statut et mon taux",
+  "dg.plus.statut": "Mon statut",
   "dg.plus.plafond": "Plafond micro",
   "dg.plus.detail": "Documents, suivi, DAC7",
   "dg.statut.titre": "Quel est ton statut ?",

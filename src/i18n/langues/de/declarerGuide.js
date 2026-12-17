@@ -12,7 +12,8 @@ export default {
   "dg.e1.titre": "Der zu meldende Betrag",
   "dg.e1.phrase": "Trag ihn in dieses Feld ein.",
   "dg.e1.phraseEnCours": "Die Summe bisher. Noch nichts einzutragen.",
-  "dg.e1.pq": "Das Geld, das während {periode} eingegangen ist, alle Plattformen, auf den gewählten Konten. Ein Verkauf zählt am Tag der Auszahlung: Vinted bei abgeschlossener Bestellung, Leboncoin am Verkaufsdatum, eBay mit dem, was du nach Gebühren erhältst. Ein Verkauf, bei dem VRM nicht sicher ist, wird nie gezählt: er steht unter „Was fehlt“.",
+  "dg.e1.pasEncore": "Für diesen Zeitraum noch kein Verkauf gelesen.",
+  "dg.e1.pq": "Das Geld, das während {periode} eingegangen ist, alle Plattformen, auf den gewählten Konten. Ein Verkauf zählt am Tag, an dem das Geld eingeht: Vinted bei abgeschlossener Bestellung, Leboncoin am Verkaufsdatum, eBay mit dem, was du nach Gebühren erhältst. Ein Verkauf, bei dem VRM nicht sicher ist, wird nie gezählt: er steht unter „Was fehlt“.",
   "dg.e1.pqEnCours": "Der Zeitraum {periode} ist nicht vorbei: Diese Summe wächst bis zu seinem letzten Tag. Du trägst sie ein, sobald er abgeschlossen ist.",
   "dg.e1.couv": {
     "one": "{n} Verkauf noch nicht gezählt",
@@ -31,14 +32,14 @@ export default {
   },
   "dg.e2.titre": "Was fehlt",
   "dg.e2.phrase": "Noch nicht im Betrag.",
-  "dg.e2.pq": "VRM rät nie einen Betrag. Sobald die Information da ist (Auszahlungsdatum, Preis, Plattform gelesen), kommt der Verkauf von selbst in den Betrag.",
+  "dg.e2.pq": "VRM rät nie einen Betrag. Sobald die Information da ist (Eingangsdatum, Preis, Plattform gelesen), kommt der Verkauf von selbst in den Betrag.",
   "dg.m.aDater": {
-    "one": "{n} {site}-Verkauf ohne Auszahlungsdatum",
-    "other": "{n} {site}-Verkäufe ohne Auszahlungsdatum"
+    "one": "{n} {site}-Verkauf noch ohne Datum",
+    "other": "{n} {site}-Verkäufe noch ohne Datum"
   },
   "dg.m.aDaterVinted": "Die Erweiterung holt es bei offenem vinted.fr.",
   "dg.m.aDaterLbc": "Ein Datum zum Eintragen von Hand.",
-  "dg.m.aDaterSous": "Gezählt am Tag der Auszahlung.",
+  "dg.m.aDaterSous": "Gezählt am Tag, an dem das Geld eingeht.",
   "dg.m.nc": {
     "one": "{n} {site}-Verkauf nicht gezählt",
     "other": "{n} {site}-Verkäufe nicht gezählt"
@@ -63,7 +64,7 @@ export default {
   "dg.e3.titre": "Die geschätzten Beiträge",
   "dg.e3.phrase": "Die URSSAF berechnet den genauen Betrag.",
   "dg.e3.taux": "{taux} %",
-  "dg.e3.pq": "{ca} × {taux} % = {cotis}. Der Satz kommt aus deinem Profil: Sozialbeiträge und Berufsbildung, dazu die pauschale Steuerzahlung oder ACRE, wenn du sie angegeben hast. Die URSSAF zeigt den genauen Betrag.",
+  "dg.e3.pq": "{ca} × {taux} % = {cotis}. Der Satz kommt aus deinem Profil: Sozialbeiträge und Berufsbildung, dazu die pauschale Einkommensteuer oder ACRE, wenn du sie angegeben hast. Die URSSAF zeigt den genauen Betrag.",
   "dg.e3.pqSans": "Eingestellter Satz: {taux} %. Die Beiträge werden berechnet, sobald der Betrag bekannt ist.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "An- und Verkauf",
@@ -81,7 +82,7 @@ export default {
   "dg.e5.fait": "{mois} gemeldet am {date}",
   "dg.e5.pq": "Diese Taste öffnet die Abrechnung des Zeitraums in Verkäufe: Dort bestätigst du, was du gemeldet hast. VRM speichert es, und diese Verkäufe zählen in keinem anderen Zeitraum mehr.",
   "dg.plus.titre": "Außerdem",
-  "dg.plus.statut": "Mein Status und Satz",
+  "dg.plus.statut": "Mein Status",
   "dg.plus.plafond": "Micro-Obergrenze",
   "dg.plus.detail": "Dokumente, Verlauf, DAC7",
   "dg.statut.titre": "Was ist dein Status?",
