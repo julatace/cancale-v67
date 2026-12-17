@@ -101,7 +101,7 @@ export function evenementsRetraitsPartout(items) {
     const at = ms(r.retireeLe); if (at == null) continue;
     const id = txt(r.id) || txt(k.split(':')[1]);
     if (!/^\d{1,20}$/.test(id)) continue;
-    out.push({ at, type: 'lbc_pause_auto', site: 'leboncoin', auto: true, resultat: 'ok', compte: null, cle: { lbc: id }, num: txt(r.num) || null, preuve: 'retraits', source: 'retraits' });
+    out.push({ at, type: 'lbc_pause_auto', site: 'leboncoin', auto: true, cleAuto: 'retirer_partout', resultat: 'ok', compte: null, cle: { lbc: id }, num: txt(r.num) || null, preuve: 'retraits', source: 'retraits' });
   }
   return out;
 }
