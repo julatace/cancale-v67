@@ -120,9 +120,10 @@ const lire = (pg) => pg.evaluate(() => {
     couvVers: q('[data-dg-couv-vers]') ? q('[data-dg-couv-vers]').getAttribute('data-dg-couv-vers') : null,
     replieTxt: (q('[data-dg-sites-ouvrir]') || {}).textContent || '',
     // (17 déc., revue du coordinateur) une seule rangée de navigation dit « Déclarer » ; à l'ordinateur, le guide est dans la colonne des onglets.
-    navs: [...document.querySelectorAll('[role="tablist"], [data-arg-pilules], [data-v2-argent-seg]')].filter(vu).filter((x) => !x.parentElement.closest('[role="tablist"], [data-arg-pilules], [data-v2-argent-seg]')).filter((x) => /Déclarer/.test(x.textContent)).length,
+    // (un hôte `display: contents` n'a pas de boîte : il compte s'il a un enfant visible)
+    navs: [...document.querySelectorAll('[role="tablist"], [data-arg-pilules], [data-v2-argent-seg]')].filter((x) => vu(x) || [...x.children].some(vu)).filter((x) => !x.parentElement.closest('[role="tablist"], [data-arg-pilules], [data-v2-argent-seg]')).filter((x) => /Déclarer/.test(x.textContent)).length,
     gaucheGuide: Math.round(g.getBoundingClientRect().left),
-    gaucheNav: (() => { const n = [...document.querySelectorAll('[data-v2-argent-seg], [data-arg-nav-large]')].find(vu); return n ? Math.round(n.getBoundingClientRect().left) : null; })(),
+    gaucheNav: (() => { const boite = (x) => (vu(x) ? x : [...x.children].find(vu)); const n = [...document.querySelectorAll('[data-v2-argent-seg], [data-arg-nav-large]')].map(boite).find(Boolean); return n ? Math.round(n.getBoundingClientRect().left) : null; })(),
     encaisse: /encaiss/i.test(txt), superieur: /≥/.test(txt), interdites: interdites.slice(0, 4), pleins, deborde, pourquoi, cibles,
     // Rien de l'ancien parcours n'est montré en double sous le guide (une notion, une place).
     doublons: ['[data-prevision-carte]:not([data-dg])', '[data-compta-chiffre="urssaf-mois"]', '[data-arg-v4-declarer]', '[data-urssaf-parcours]:not([data-dg])'].filter((s) => [...document.querySelectorAll(s)].some(vu)),
