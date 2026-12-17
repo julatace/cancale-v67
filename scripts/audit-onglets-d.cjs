@@ -140,6 +140,20 @@ const remplacer = (src, a, b) => { if (!src.includes(a)) { console.error('ancre 
     dit(/data-dg-copier/.test(guide) && /data-urssaf-cest-declare/.test(guide) && /data-urssaf-manque/.test(guide), 'B4 · « Copier », « J’ai déclaré » et le manque nommé restent');
     dit(/demanderDeclaration\(aNoter\[0\], onNav\)/.test(carte), 'B4 · « J’ai déclaré » ouvre LE formulaire du registre (jamais une copie, jamais écrit sans son clic)');
 
+    // (17 déc., revue du coordinateur — Julien : « fais pas le inférieur ou égal ») Ni « au moins » ni « ≥ » sur Déclarer, dans
+    // AUCUNE des 5 langues : chaque clé tr() du guide (préparation + dessin) est relue dans fr/en/es/it/de ; le manque est NOMMÉ.
+    {
+      const brut = (f) => sans(lire(f) || '');
+      const cRaw = (() => { const t = brut('src/ecrans/Compta.jsx'); const i = t.indexOf('function GuideDeclarerCompta('); const j = t.indexOf('const NOM_SITE_DG', i); return i > 0 && j > i ? t.slice(i, j) : ''; })();
+      const cles = [...new Set([...(cRaw + brut('src/natif/ecrans/DeclarerGuide.jsx')).matchAll(/\btr\(\s*['"]([\w.-]+)['"]/g), ...(cRaw + brut('src/natif/ecrans/DeclarerGuide.jsx')).matchAll(/'(dg\.e1\.(?:uneVente|nVentes|unSite|nSites))'/g)].map((m) => m[1]))];
+      const valeurs = (l) => { const d = path.join(R0, 'src/i18n/langues', l); const v = {}; for (const f of fs.readdirSync(d)) { const t = fs.readFileSync(path.join(d, f), 'utf8'); for (const m of t.matchAll(/"([\w.-]+)":\s*"((?:[^"\\]|\\.)*)"/g)) v[m[1]] = m[2]; } return v; };
+      const INTERDIT = /au moins|at least|al menos|almeno|mindestens|≥/i;
+      const fautes = [];
+      for (const l of ['fr', 'en', 'es', 'it', 'de']) { const v = valeurs(l); for (const k of cles) if (v[k] && INTERDIT.test(v[k])) fautes.push(`${l}:${k}`); }
+      dit(cles.length > 30 && !fautes.length && !INTERDIT.test(carte + guide), `B5 · ni « au moins » ni « ≥ » sur Déclarer, en 5 langues (${cles.length} clés relues)`, fautes.join(', '));
+      dit(/tr\('dg\.e1\.couvManque'/.test(cRaw) && /manque\.reduce\(/.test(cRaw), 'B5 · sous le montant, le manque nommé (« 2 ventes pas encore dedans · voir 2 »), compté sur les rangées de l’étape 2');
+    }
+
     // ── C. PARAMÈTRES PAR INTENTION ───────────────────────────────────────────
     const gi = app.indexOf('const GROUPES_REGLAGES = ['), gj = app.indexOf('const GROUPES_COMPTE', gi);
     const reg = gi > 0 && gj > gi ? app.slice(gi, gj) : '';

@@ -65,11 +65,16 @@ chiffres tabulaires, rien qui bouge ; aucun orange ni violet ; un seul plein («
   au téléphone : les pilules « Mois · Année · Déclarer » sont LA navigation et restent. Sans designV2 (le DOM d'avant le 17 nov.,
   que gardent beaucoup de bancs), la tête (Résumé · Statistiques · Déclarer · Factures) est là et les pilules la doublaient :
   elles n'y sont plus rendues (`useDesignV2`). Le banc `declarer-guide` juge le design de Julien (`BANC_DESIGN_V2=defaut`).
-- « 2 ventes pas encore comptées » sous le montant redisait le nombre de l'étape 2 : sous le montant, « Au moins ce montant : voir
-  « Ce qui manque » » (un lien de 44 px vers l'étape ; « au moins » gardé, §5), le nombre une seule fois.
+- Jamais « au moins » ni « ≥ » sur Déclarer (Julien : « fais pas le inférieur ou égal » ; même règle que #2194) : sous le montant,
+  le manque NOMMÉ en une ligne — « 2 ventes pas encore dedans · voir 2 » (« … et 1 site » quand un site n'est pas lu) —, compté
+  sur les MÊMES rangées que l'étape 2 (`data-dg-adater`, `data-dg-nc-n`, `data-dg-paslu`), lien de 44 px vers l'étape.
+  `audit-onglets-d` B5 relit chaque clé tr() du guide dans les 5 langues ; le banc lit le texte rendu (replié compris).
 - Période d'avant déjà notée : la confirmation calme (« ✓ Novembre déclaré le 17 décembre ») monte sous le titre de la période en
   cours, une seule fois.
-- « Par site 1 › » : un seul site ⇒ sa ligne tout de suite (logo, « Vinted », montant) ; plusieurs ⇒ replié, avec leurs logos.
+- « Par site 1 › » : un seul site ⇒ sa ligne tout de suite, « Vinted · 3 ventes » SANS montant (le total, déjà écrit en grand,
+  ne s'écrit pas deux fois) ; plusieurs ⇒ replié, leurs logos à la place d'un compte, un montant par site.
+- Le logo de chaque site est sur la tuile de « Mes sites » (`MarqueSite forme="tuile"`, encre) : le « V » de Vinted était presque
+  invisible en sombre ; le banc mesure le contraste dessin / tuile (≥ 3:1).
 - Le guide commence dans la colonne des onglets à l'ordinateur (plus centré).
 - Plus aucun « versement » (la date qui compte est celle où l'argent est reçu, décision du 15 déc.), « impôt libératoire ».
 - Période en cours sans mois publié : la règle dit « pas su » ; le guide dit « Aucune vente lue pour cette période, pour l'instant »,

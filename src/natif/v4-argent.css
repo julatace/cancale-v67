@@ -563,7 +563,7 @@
   :root:root body .n-dg-chev.is-ouvert { transform: rotate(90deg) !important; }
   :root:root body .n-dg-sites, :root:root body .n-dg-manques, :root:root body .n-dg-hist { list-style: none !important; margin: 0 !important; padding: 0 !important; }
   :root:root body .n-dg-sites[hidden] { display: none !important; }
-  :root:root body .n-dg-site { display: grid !important; grid-template-columns: 22px minmax(0, 1fr) auto !important; gap: 12px !important; align-items: center !important; min-height: 52px !important; border-top: 1px solid var(--n-v3-trait) !important; }
+  :root:root body .n-dg-site { display: grid !important; grid-template-columns: 24px minmax(0, 1fr) auto !important; gap: 12px !important; align-items: center !important; min-height: 52px !important; border-top: 1px solid var(--n-v3-trait) !important; }
   :root:root body .n-dg-site-logo { display: grid !important; place-items: center !important; }
   :root:root body .n-dg-site-nom { font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; min-width: 0 !important; }
   :root:root body .n-dg-site-nom small, :root:root body .n-dg-manque-txt small { display: block !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }

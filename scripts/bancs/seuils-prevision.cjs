@@ -10,7 +10,7 @@
 //      sur 10 mois finis), aucun « vers » pour le plafond ; DAC7 : Vinted et
 //      Leboncoin atteints, eBay « encore 27 ventes », Vestiaire « sous » ;
 //      prochaine échéance (mensuel) : octobre 8 000 € ⇒ 992,00 € (12,4 %).
-//   B. 2 ventes Vinted à dater : prévision « au moins » + « 2 à dater », plus
+//   B. 2 ventes Vinted à dater : prévision partielle, le manque nommé (jamais « au moins ») + « 2 à dater », plus
 //      aucune projection de mois ; Vestiaire pas lu ⇒ DAC7 « — ».
 //   C. rythme jamais choisi : « — » + le choix ; « Par mois » est rangé au nuage.
 //   D. octobre déjà déclaré : la prévision passe à novembre (au moins 500 €).
@@ -164,7 +164,7 @@ const capture = async (pg, sel, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, 
         const { ctx, pg, errs } = await rendre(b, vp, { main: mainDe({}, LIGNE({ aDater: { n: 2, ca: 120, par: { Vinted: { n: 2, ca: 120 } } }, sources: { Vinted: 'lu', Leboncoin: 'lu', eBay: 'lu', Vestiaire: 'pasSu' } })) });
         await aller(pg, 'compta', '[data-compta-urssaf]', 2500); await ouvrirMicro(pg);
         const r = await lire(pg);
-        dit(r.prev && r.prev.partiel === '1' && r.prev.adater === '2' && /au moins/i.test(r.prev.texte), `B ${T} : 2 ventes à dater ⇒ « au moins » + « 2 ventes » à dater`, JSON.stringify(r.prev));
+        dit(r.prev && r.prev.partiel === '1' && r.prev.adater === '2' && /2 ventes pas encore dedans/.test(r.prev.texte) && !/au moins|≥/i.test(r.prev.texte), `B ${T} : 2 ventes à dater ⇒ le manque NOMMÉ (« 2 ventes pas encore dedans »), jamais « au moins » (Julien, 17 déc.)`, JSON.stringify(r.prev));
         dit(r.atteinte === '', `B ${T} : total partiel ⇒ aucun « vers [mois] »`, r.atteinte);
         const vc = r.dac7.Vestiaire || {};
         dit(vc.etat === 'passu' && vc.n === '' && /—/.test(vc.t), `B ${T} : DAC7 Vestiaire pas lu ⇒ « — », jamais 0`, JSON.stringify(vc));

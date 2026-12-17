@@ -4650,8 +4650,13 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
     for (const site of ['Leboncoin', 'eBay', 'Vestiaire']) if (src[site] === 'pasSu') manque.push({ cle: 'paslu-' + site, titre: tr('dg.m.pasLu', { site: NOM_SITE_DG[site] }), sous: tr('dg.m.pasLuSous'), geste: { libelle: tr('dg.g.ouvrir'), onClick: () => sitesOuvrir(site) }, attrs: { 'data-dg-paslu': site } });
     if (P.etat === 'passu' && ligne && !P.enCours && !manque.length) manque.push({ cle: 'ventes', titre: tr('dg.m.ventes'), sous: tr('dg.m.ventesSous'), geste: { libelle: tr('dg.g.ouvrirVentes'), onClick: allerVentes }, attrs: { 'data-dg-ventes': '' } });
     // Période en cours sans aucun mois publié : la règle dit « pas su » (jamais « au moins 0 € ») ; on le dit en clair.
-    // (17 déc., revue du coordinateur) Le nombre de ventes manquantes est dit UNE fois, à l'étape 2 : ici « Incomplet », qui y mène.
-    const couverture = ca != null && P.partiel ? (manque.length ? tr('dg.e1.couvVoir') : tr('v4ns.partiel'))
+    // (17 déc., revue du coordinateur) Jamais « au moins » (Julien : « fais pas le inférieur ou égal ») : sous le montant, le manque
+    // NOMMÉ en une ligne — « 2 ventes pas encore dedans · voir 2 » —, compté sur les MÊMES rangées que l'étape 2, qui y mène.
+    const nVentesManque = manque.reduce((a, m) => a + (m.attrs && m.attrs['data-dg-adater'] ? Number(m.attrs['data-dg-adater']) || 0 : m.attrs && m.attrs['data-dg-nc-n'] ? Number(m.attrs['data-dg-nc-n']) || 0 : 0), 0);
+    const nSitesManque = manque.filter((m) => m.attrs && m.attrs['data-dg-paslu']).length;
+    const quoiManque = [nVentesManque ? tr(nVentesManque === 1 ? 'dg.e1.uneVente' : 'dg.e1.nVentes', { n: nVentesManque }) : '',
+      nSitesManque ? tr(nSitesManque === 1 ? 'dg.e1.unSite' : 'dg.e1.nSites', { n: nSitesManque }) : ''].filter(Boolean);
+    const couverture = ca != null && P.partiel ? (manque.length ? tr('dg.e1.couvManque', { quoi: quoiManque.length ? quoiManque.join(tr('dg.e1.et')) : tr('dg.e1.desVentes'), e: 2 }) : tr('v4ns.partiel'))
       : ca == null && P.enCours ? tr('dg.e1.pasEncore') : '';
     // ── 5 · le registre : la dernière déclaration notée (la confirmation calme) et celles de l'année.
     const decl = regPret && regLu && typeof regLu === 'object' ? Object.keys(regLu).filter((ym) => /^\d{4}-\d{2}$/.test(ym) && moisDeclare(regLu, ym)).sort().reverse() : [];

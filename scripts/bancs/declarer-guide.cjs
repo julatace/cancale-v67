@@ -135,7 +135,18 @@ const lire = (pg) => pg.evaluate(() => {
     navs: rangeesNav(), navsVus: navDeclarer().map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), String(b.parentElement.className).slice(0, 40)]; }),
     gaucheGuide: Math.round(g.getBoundingClientRect().left),
     gaucheNav: (() => { const b = navDeclarer()[0]; return b ? Math.round(b.parentElement.getBoundingClientRect().left) : null; })(),
-    encaisse: /encaiss/i.test(txt), superieur: /≥/.test(txt), interdites: interdites.slice(0, 4), pleins, deborde, pourquoi, cibles,
+    // (17 déc., revue du coordinateur) ni « au moins » ni « ≥ » (textContent : même ce qui est replié sous « Pourquoi ? »).
+    encaisse: /encaiss/i.test(txt), superieur: /≥|au moins/i.test(g.textContent || ''),
+    manqueN: [...g.querySelectorAll('[data-dg-etape="manque"] [data-dg-adater]')].reduce((a, e) => a + Number(e.getAttribute('data-dg-adater')), 0) + [...g.querySelectorAll('[data-dg-etape="manque"] [data-dg-nc-n]')].reduce((a, e) => a + Number(e.getAttribute('data-dg-nc-n')), 0),
+    manqueSites: g.querySelectorAll('[data-dg-etape="manque"] [data-dg-paslu]').length,
+    valsSites: [...g.querySelectorAll('[data-dg-site] .n-dg-site-val')].filter(vu).map((e) => e.textContent),
+    // le logo de chaque site sur sa tuile : contraste couleur du dessin / fond de la tuile (WCAG 1.4.11, ≥ 3:1)
+    logos: [...g.querySelectorAll('[data-dg-logo]')].filter(vu).map((e) => {
+      const rgb = (c) => (String(c).match(/[\d.]+/g) || []).slice(0, 4).map(Number);
+      const lum = ([r, v, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(v) + 0.0722 * f(b); };
+      let fond = null; for (let x = e; x && !fond; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.5)) fond = c; }
+      const coul = rgb(getComputedStyle(e).color); if (!fond) fond = [0, 0, 0];
+      const a = lum(coul), b = lum(fond); return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100; }), interdites: interdites.slice(0, 4), pleins, deborde, pourquoi, cibles,
     // Rien de l'ancien parcours n'est montré en double sous le guide (une notion, une place).
     doublons: ['[data-prevision-carte]:not([data-dg])', '[data-compta-chiffre="urssaf-mois"]', '[data-arg-v4-declarer]', '[data-urssaf-parcours]:not([data-dg])'].filter((s) => [...document.querySelectorAll(s)].some(vu)),
   };
@@ -157,7 +168,7 @@ const lire = (pg) => pg.evaluate(() => {
         dit(!!L, `${tag} : le guide « Déclarer » est rendu`);
         if (!L) continue;
         dit(L.etat === A.etat, `${tag} : état ${A.etat}`, L.etat);
-        dit(!L.encaisse && !L.superieur, `${tag} : jamais « encaissé » ni « ≥ »`, L);
+        dit(!L.encaisse && !L.superieur, `${tag} : jamais « encaissé », « ≥ » ni « au moins »`, L);
         dit(L.navs === 1, `${tag} : une seule rangée de navigation dit « Déclarer »`, { n: L.navs, vus: L.navsVus });
         if (W >= 760) dit(L.gaucheNav != null && Math.abs(L.gaucheGuide - L.gaucheNav) <= 2, `${tag} : le guide commence dans la colonne des onglets`, { g: L.gaucheGuide, n: L.gaucheNav });
         dit(!L.versement, `${tag} : jamais « versement » (l'argent est REÇU), même sous « Pourquoi ? »`);
@@ -175,7 +186,12 @@ const lire = (pg) => pg.evaluate(() => {
           dit(L.copier === (A.ca / 100).toFixed(2).replace(/\.00$/, '').replace('.', ','), `${tag} : « Copier » copie le montant tel qu'il se tape`, L.copier);
           dit(L.sites > 1 ? L.sitesOuverts === 0 : L.sitesOuverts === L.sites, `${tag} : par site — un seul site montré tout de suite, plusieurs repliés`, { n: L.sites, vus: L.sitesOuverts });
           dit(!/\d/.test(L.replieTxt), `${tag} : « Par site » sans nombre nu (les logos à la place)`, L.replieTxt);
-          if (A.manque) dit(!/\d/.test(L.couverture) && L.couvVers === 'manque', `${tag} : le manque n'est chiffré qu'une fois (étape 2) ; sous le montant, « Incomplet » y mène`, { c: L.couverture, v: L.couvVers });
+          // (17 déc., revue du coordinateur) sous le montant, le manque NOMMÉ en une ligne, compté sur les rangées de l'étape 2, qui y mène.
+          if (A.manque) { const n = (String(L.couverture).match(/^(\d+) ventes?/) || [])[1];
+            dit(L.manqueN > 0 ? Number(n) === L.manqueN && /pas encore dedans · voir 2$/.test(L.couverture.trim()) && (L.manqueSites ? new RegExp(`et ${L.manqueSites} sites?`).test(L.couverture) : true) : /pas encore dedans · voir 2$/.test(L.couverture.trim()),
+              `${tag} : sous le montant, « N ventes pas encore dedans · voir 2 », N = l'étape 2`, { c: L.couverture, n: L.manqueN, s: L.manqueSites }); dit(L.couvVers === 'manque', `${tag} : la ligne mène à l'étape 2`, L.couvVers); }
+          dit(L.sites !== 1 || L.valsSites.length === 0, `${tag} : un seul site ⇒ sa rangée sans montant (le total n'est jamais écrit deux fois)`, L.valsSites);
+          dit(L.logos.length > 0 ? L.logos.every((c) => c >= 3) : true, `${tag} : le logo de chaque site lisible (contraste ≥ 3:1 sur sa tuile)`, L.logos);
           if (A.sites) dit(L.sites === A.sites, `${tag} : ${A.sites} sites dans le détail`, L.sites);
           dit(L.manque === !!A.manque, `${tag} : « Ce qui manque » ${A.manque ? 'montré' : 'caché'}`, L.manque);
           if (A.adater) dit(L.adater === String(A.adater) && L.gestesManque >= 1, `${tag} : ${A.adater} ventes à dater, avec leur geste`, L);

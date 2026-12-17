@@ -19,7 +19,7 @@ import { tr } from '../../i18n/index.js';
 import { Pourquoi } from '../index.js';
 import { BoutonBlanc, Lab } from '../v4.jsx';
 import { ListeGroupee, LigneListe, IconeV3 } from '../v3.jsx';
-import { LogoSite } from '../LogoSite.jsx';
+import { MarqueSite } from '../../plateformes/MarqueSite.jsx';   // (17 déc.) la tuile du logo, celle de « Mes sites » (contraste 3:1 au minimum, banc declarer-guide)
 import { cx } from '../outils.js';
 
 const NOM_SITE = { Vinted: 'Vinted', eBay: 'eBay', Leboncoin: 'Leboncoin', Vestiaire: 'Vestiaire Collective' };
@@ -119,12 +119,12 @@ export default function DeclarerGuide({ D, montant }) {
           ? <a href={`#dg-t-${D.couvertureVers}`} className="n-dg-couv-lien" data-dg-couv-vers={D.couvertureVers}
             onClick={(e) => { const t = document.getElementById(`dg-t-${D.couvertureVers}`); if (t) { e.preventDefault(); t.scrollIntoView({ block: 'center', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }}>{D.couverture}</a>
           : D.couverture}</p> : null}
-        {/* Par site : un seul site ⇒ sa ligne tout de suite (« Vinted 150,00 € ») ; plusieurs ⇒ replié, leurs logos à la place d'un compte. */}
+        {/* Par site : un seul site ⇒ sa ligne tout de suite (« Vinted · 3 ventes », sans redire le total) ; plusieurs ⇒ replié, leurs logos à la place d'un compte. */}
         {sites.length ? <>
           {sites.length > 1 ? (
             <button type="button" className="n-dg-replie" aria-expanded={sitesOuverts} onClick={() => setSitesOuverts((v) => !v)} data-dg-sites-ouvrir="" data-arg-v4-sites={String(sites.length)}>
               <span>{tr('dg.sites')}</span>
-              <span className="n-dg-replie-logos" aria-hidden="true">{sites.map((s) => (LOGO_SITE[s.site] ? <LogoSite key={s.site} site={LOGO_SITE[s.site]} taille={16}/> : null))}</span>
+              <span className="n-dg-replie-logos" aria-hidden="true">{sites.map((s) => (LOGO_SITE[s.site] ? <MarqueSite key={s.site} site={LOGO_SITE[s.site]} taille={24} forme="tuile" ton="encre" attrs={{ 'data-dg-logo': s.site }}/> : null))}</span>
               <span className={cx('n-dg-chev', sitesOuverts && 'is-ouvert')} aria-hidden="true">›</span>
             </button>
           ) : null}
@@ -132,9 +132,10 @@ export default function DeclarerGuide({ D, montant }) {
             {sites.map((s) => {
               const pasLu = s.etat === 'pasLu';
               return <li key={s.site} className="n-dg-site" data-dg-site={s.site} data-arg-v4-site={s.site} data-etat={s.etat} data-cts={s.centimes == null ? '' : String(s.centimes)}>
-                <span className="n-dg-site-logo">{LOGO_SITE[s.site] ? <LogoSite site={LOGO_SITE[s.site]} taille={18}/> : null}</span>
+                <span className="n-dg-site-logo">{LOGO_SITE[s.site] ? <MarqueSite site={LOGO_SITE[s.site]} taille={24} forme="tuile" ton="encre" attrs={{ 'data-dg-logo': s.site }}/> : null}</span>
                 <span className="n-dg-site-nom">{NOM_SITE[s.site] || s.site}<small>{pasLu ? tr('dg.site.pasLu') : tr('dg.site.ventes', { n: s.n })}</small></span>
-                <span className="n-dg-site-val">{pasLu || s.centimes == null ? '—' : montant(s.centimes / 100)}</span>
+                {/* Un seul site : son montant EST le total, déjà écrit en grand — jamais le même nombre deux fois. */}
+                {sites.length > 1 ? <span className="n-dg-site-val">{pasLu || s.centimes == null ? '—' : montant(s.centimes / 100)}</span> : null}
               </li>;
             })}
           </ul>

@@ -277,7 +277,7 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   } catch (e) { ko('A2', `src/declare/declareSites.js ne se charge pas : ${e.message}`); }
   // (17 déc., urssaf-accompagne) Le montant par site vit dans le guide « Déclarer » (étape 1, replié sous le montant).
   const compta = sansCommentaires(lire('src/ecrans/Compta.jsx')), guideDg = sansCommentaires(lire('src/natif/ecrans/DeclarerGuide.jsx'));
-  ok(/sites: P\.etat === 'lu' \? \(?sitesDeclarer\(\{ ligne, yms: mois \}\)/.test(compta) && /\{sites\.length \? <>/.test(guideDg) && /data-dg-site=\{s\.site\}/.test(guideDg) && /<LogoSite site=/.test(guideDg), 'A2', 'Argent → Déclarer ne montre pas le montant par site (lu dans la ligne publiée, chaque site à sa marque)');
+  ok(/sites: P\.etat === 'lu' \? \(?sitesDeclarer\(\{ ligne, yms: mois \}\)/.test(compta) && /\{sites\.length \? <>/.test(guideDg) && /data-dg-site=\{s\.site\}/.test(guideDg) && /<(?:LogoSite|MarqueSite) site=/.test(guideDg), 'A2', 'Argent → Déclarer ne montre pas le montant par site (lu dans la ligne publiée, chaque site à sa marque)');
   { const bloc = (guideDg.match(/<ul className=\{?[^>]*n-dg-sites[\s\S]*?<\/ul>/) || [''])[0];
     ok(bloc && !/<input|Champ|onChange/.test(bloc), 'A2', 'Par site : un champ à remplir est apparu dans l’app'); }
 
