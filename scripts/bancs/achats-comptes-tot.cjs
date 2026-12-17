@@ -11,6 +11,7 @@
 //         (1512) ou de la feuille du « ⋯ » (390), achats encore en lecture (avant : caché jusqu'à la fin de la lecture, 20 s au plus) ;
 //    T2 · le toucher ouvre sa feuille pendant la lecture : « Tous les comptes », et « Lecture en cours » (jamais « aucun compte ») ;
 //    T3 · les achats arrivent : la feuille liste les comptes ;
+//    T5 · (390) « Comptes » est une rangée de la feuille, en tête du groupe Chercher · Trier ; pas de rangée « Menu » en double ;
 //    T4 · « Comptes » n'a pas bougé d'un pixel entre l'attente et l'arrivée ; CLS de la page < 0,02 (rien ne bouge).
 //  Rouge sur origin/main (T1 : la rangée reste cachée tant que la lecture n'est pas finie). `BANC_DIST=…` pour un autre build ;
 //  captures 0,5 s après l'ouverture dans CAPTURE_DIR.
@@ -40,7 +41,7 @@ const srv = http.createServer((q, r) => {
 
 // L'état du bouton « Comptes » montré (le premier qui a des rectangles), lu dans la page.
 const ETAT = () => {
-  const b = [...document.querySelectorAll('[data-fsc="achats"] [data-fsc-ouvrir="comptes"]')].find((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0);
+  const b = [...document.querySelectorAll('[data-fsc="achats"] [data-fsc-ouvrir="comptes"], [data-fsc-rangee="achats"]')].find((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0);
   if (!b) return { la: false };
   const cs = getComputedStyle(b), r = b.getBoundingClientRect();
   const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -99,7 +100,7 @@ const ETAT = () => {
       const t0 = Date.now();
       console.log(`  · ${nom} : écran Achats ouvert ${tEcran} ms après sa tête (achats lus : ${achatsLus})`);
       // Au téléphone, la feuille s'ouvre à mi-hauteur : la rangée est plus bas, on la fait défiler jusqu'à elle (le geste du doigt).
-      if (tactile) await pg.locator('[data-fsc="achats"] [data-fsc-ouvrir="comptes"]').first().scrollIntoViewIfNeeded({ timeout: 1000 }).catch(() => {});
+      if (tactile) await pg.locator('[data-fsc="achats"] [data-fsc-ouvrir="comptes"], [data-fsc-rangee="achats"]').first().scrollIntoViewIfNeeded({ timeout: 1000 }).catch(() => {});
       // T1 · prêt en moins d'1 s (l'état, sondé à chaque image).
       const prets = await pg.waitForFunction((src) => (new Function('return ' + src)())().pret, ETAT.toString(), { timeout: 1000, polling: 'raf' }).then(() => true).catch(() => false);
       const dt = Date.now() - t0;
@@ -109,8 +110,19 @@ const ETAT = () => {
       await pg.screenshot({ path: path.join(CAPT, `achats-${w}-sombre-ouvert-t05.png`) });
       dit(prets && achatsLus === 0, `T1 ${nom} : « Comptes » montré et touchable ${prets ? 'en ' + dt + ' ms' : 'pas avant 1 s'}, achats pas encore lus`, { e1, achatsLus });
       if (!prets) { await pg.screenshot({ path: path.join(CAPT, `sans-${w}.png`) }); continue; }
+      // T5 · au téléphone, « Comptes » est une RANGÉE de la feuille du « ⋯ », en tête du groupe Chercher · Trier (plus une pilule seule
+      // entre deux groupes), et la rangée « Menu » (le ⊞ de la tête l'ouvre déjà) n'y est plus.
+      if (tactile) {
+        const f5 = await pg.evaluate(() => { const r = document.querySelector('[data-ach-plus-feuille] [data-fsc-rangee="achats"]');
+          let grp = r && r.parentElement; while (grp && !grp.querySelector('[data-av4-chercher]') && grp !== document.body) grp = grp.parentElement;
+          const lignes = grp ? [...grp.querySelectorAll('[data-fsc-rangee], [data-ach-geste]')] : [];
+          return { rangee: !!r, premier: !!r && lignes[0] === r, avecChercher: !!grp && grp !== document.body && !grp.querySelector('[data-ach-geste="ajouter"]'), menu: document.querySelectorAll('[data-ach-plus-feuille] [data-av4-menu]').length,
+            pilule: [...document.querySelectorAll('[data-ach-plus-feuille] .n-fsc-b')].filter((x) => x.getClientRects().length).length }; });
+        dit(f5.rangee && f5.premier && f5.avecChercher && !f5.pilule, `T5 ${nom} : « Comptes » est la 1re rangée du groupe Chercher · Trier (aucune pilule seule)`, f5);
+        dit(f5.menu === 0, `T5 ${nom} : pas de rangée « Menu » en double du ⊞ de la tête`, f5);
+      }
       // T2 · toucher pendant la lecture.
-      await pg.locator('[data-fsc="achats"] [data-fsc-ouvrir="comptes"]:visible').first().click();
+      await pg.locator('[data-fsc="achats"] [data-fsc-ouvrir="comptes"]:visible, [data-fsc-rangee="achats"]:visible').first().click();
       await pg.waitForSelector('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]', { state: 'visible', timeout: 5000 }).catch(() => {});
       const f1 = await pg.evaluate(() => ({ tous: !!document.querySelector('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]'), lecture: !!document.querySelector('[data-fsc-feuille="comptes"] [data-fsc-lecture]'),
         aucun: !!document.querySelector('[data-fsc-feuille="comptes"] [data-fsc-aucun]'), n: document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-compte]').length }));
@@ -131,7 +143,7 @@ const ETAT = () => {
         await p2.waitForSelector('[data-attente-ecran="achats"]:is([data-attente="pret"], [data-attente="plafond"])', { state: 'attached', timeout: 30000 }).catch(() => {});
         await p2.locator('[data-n-coque-plus]:visible').first().click();
         await p2.waitForSelector('[data-ach-plus-feuille]', { state: 'visible', timeout: 5000 }).catch(() => {});
-        await p2.locator('[data-fsc="achats"] [data-fsc-ouvrir="comptes"]').first().scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+        await p2.locator('[data-fsc="achats"] [data-fsc-ouvrir="comptes"], [data-fsc-rangee="achats"]').first().scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
         await p2.waitForTimeout(400);
         a1 = await p2.evaluate((src) => (new Function('return ' + src)())(), ETAT.toString());
         await p2.waitForFunction(() => !document.querySelector('[data-fsc="achats"][data-fsc-attente]'), null, { timeout: LENTE + 30000 }).catch(() => {});
