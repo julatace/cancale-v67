@@ -19,7 +19,6 @@
 // Captures : BANC_CAPTURES (défaut : <tmp>/vrm-bancs/envoi-en-ligne).
 'use strict';
 require('./_porte-banc.cjs');
-process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 require('./_meta.cjs');
 const H = require('./_base-ecritures.cjs');
 const fs = require('node:fs'), path = require('node:path');
@@ -52,7 +51,9 @@ async function ouvrirPrenom(pg, url) {
   await H.attendre(async () => (await pg.locator('[data-vue="compte"]:visible').count()) > 0 || (await pg.locator('text="Mon compte" >> visible=true').count()) > 0, 15000);
   const seg = pg.locator('[data-vue="compte"]:visible');
   if (await seg.count()) await seg.first().click().catch(() => {}); else await pg.locator('text="Mon compte" >> visible=true').first().click().catch(() => {});
-  return H.attendre(async () => (await pg.locator('[data-reglage-prenom] input').count()) > 0, 8000);
+  const ok = await H.attendre(async () => (await pg.locator('[data-reglage-prenom] input').count()) > 0, 8000);
+  if (!ok) await pg.screenshot({ path: path.join(CAPT, 'echec-ouvrir-prenom.png') }).catch(() => {});
+  return ok;
 }
 const taper = (pg, v) => pg.locator('[data-reglage-prenom] input').fill(v);
 const pastille = (pg) => pg.evaluate(() => {
@@ -69,7 +70,8 @@ const pastille = (pg) => pg.evaluate(() => {
   const base = fabriquer();
   const A = await H.appareil(nav, base, { nom: 'A', vp: { width: 390, height: 844 } });
   const { pg, errs } = await A.ouvrir('A');
-  dit(await ouvrirPrenom(pg, srv.url), 'le champ Prénom (Paramètres → Mon compte) s’ouvre');
+  if (!(await ouvrirPrenom(pg, srv.url))) { dit(false, 'le champ Prénom (Paramètres → Mon compte) s’ouvre', 'capture : echec-ouvrir-prenom.png'); await nav.close().catch(() => {}); srv.close && srv.close(); process.exit(1); }
+  dit(true, 'le champ Prénom (Paramètres → Mon compte) s’ouvre');
   await H.attendre(() => fileVide(pg), 15000);
 
   // ── C : la base ne répond pas, l'appareil est EN LIGNE ──
