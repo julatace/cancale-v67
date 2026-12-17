@@ -171,7 +171,7 @@ const url = (f) => require('url').pathToFileURL(path.join(SRC, f)).href;
   const app = sansCommentaires(lire('App.jsx'));
   dit(/(\{|: )pre\.frisePv \? <FriseVente frise=\{pre\.frisePv\.frise\}/.test(app)   /* (24 nov., lot suivi-ventes) avant le départ ; parti ⇒ la piste de l'envoi */ && !/<RecapFrise etapes=\{etapes\} cle=\{txL\}/.test(app), 'E1 le récapitulatif de la vente rend la frise prouvée (plus la frise déduite)');
   dit(/friseProuveeDe\(o, litige\)/.test(app) && /preuvesFriseVinted\(\{ vente: o, bord, label/.test(app), 'E2 la frise est calculée par vente, par SA transaction');
-  dit(/publierSources\(lignes/.test(app) && /beneficeLigneVente\(o\.price && o\.price\.amount, e\);\s*const src = e \? sourceDeVente\(e, ctx\)/.test(app), 'E3 Ventes publie la source avec le bénéfice de la règle unique');
+  dit(/publierSources\(lignes/.test(app) && /beneficeLigneVente\(o\.price && o\.price\.amount, (?:e|entreeAchatNet\(e, centimes\))\);\s*const src = e \? sourceDeVente\(e, ctx\)/.test(app), 'E3 Ventes publie la source avec le bénéfice de la règle unique');
   const sa = sansCommentaires(lire('SourcesAchats.jsx'));
   dit(/lireSources\(owner\)/.test(sa) && !/beneficePaire|beneficeLigne|coutVente/.test(sa), 'E4 Statistiques LIT la publication, aucun second calcul du bénéfice');
   dit(/<SourcesAchats owner=/.test(sansCommentaires(lire('ecrans/Stats.jsx'))), 'E5 la carte est dans Statistiques');
