@@ -117,8 +117,17 @@ const ETAT = () => {
           let grp = r && r.parentElement; while (grp && !grp.querySelector('[data-av4-chercher]') && grp !== document.body) grp = grp.parentElement;
           const lignes = grp ? [...grp.querySelectorAll('[data-fsc-rangee], [data-ach-geste]')] : [];
           return { rangee: !!r, premier: !!r && lignes[0] === r, avecChercher: !!grp && grp !== document.body && !grp.querySelector('[data-ach-geste="ajouter"]'), menu: document.querySelectorAll('[data-ach-plus-feuille] [data-av4-menu]').length,
-            pilule: [...document.querySelectorAll('[data-ach-plus-feuille] .n-fsc-b')].filter((x) => x.getClientRects().length).length }; });
+            pilule: [...document.querySelectorAll('[data-ach-plus-feuille] .n-fsc-b')].filter((x) => x.getClientRects().length).length,
+            ecart: (() => { const a = document.querySelector('[data-ach-plus-feuille] [data-av3-section="hors"]'); if (!a || !r) return null;
+              // les deux groupes : les enfants de leur ancêtre commun qui portent chacun l'une des deux rangées
+              let c = a.parentElement; while (c && !c.contains(r)) c = c.parentElement; if (!c) return null;
+              const ga = [...c.children].find((x) => x.contains(a)), gb = [...c.children].find((x) => x.contains(r));
+              if (!ga || !gb || ga === gb) return null;
+              const premier = [...c.children].find((x) => x.getClientRects().length && x.getBoundingClientRect().height > 0);
+              const entre = [...c.children].slice([...c.children].indexOf(ga) + 1, [...c.children].indexOf(gb)).filter((x) => x.getClientRects().length && x.getBoundingClientRect().height > 0).length;
+              return { px: Math.round(gb.getBoundingClientRect().top - ga.getBoundingClientRect().bottom), entre }; })() }; });
         dit(f5.rangee && f5.premier && f5.avecChercher && !f5.pilule, `T5 ${nom} : « Comptes » est la 1re rangée du groupe Chercher · Trier (aucune pilule seule)`, f5);
+        dit(!!f5.ecart && f5.ecart.entre === 0 && f5.ecart.px <= 40, `T5 ${nom} : rien entre les deux groupes, écart ordinaire (${f5.ecart && f5.ecart.px} px ≤ 40)`, f5.ecart);
         dit(f5.menu === 0, `T5 ${nom} : pas de rangée « Menu » en double du ⊞ de la tête`, f5);
       }
       // T2 · toucher pendant la lecture.
