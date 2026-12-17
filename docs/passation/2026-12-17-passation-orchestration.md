@@ -48,7 +48,7 @@ arrêtés (limite d'utilisation, conteneur redémarré), reprendre la ligne du t
 #2116 essai 3 j (« Gratuit pour l'instant », ne bloque personne) · #2135 « Connexion lente » ·
 #2115 conseiller (robot : pourquoi un achat n'a pas de reçu) · #2123 supprimer mon compte ·
 #2118 #2119 #2120 #2124 #2114 (bilan du dimanche) · #2125 (5.667) · #2129 catégories par site ·
-#2128 robot dit tout (5.670) · **#2137 boîte Vinted apprise de la page, 5.676.0** (alerte une
+#2128 robot dit tout (5.670) · **#2137 boîte Vinted apprise de la page, 5.676.0** · #2132 camemberts marques et stats d'achats (alerte une
 fois par panne + « c'est reparti »). Zips 5.676.0 envoyés à Julien.
 
 ## 2. PR ouvertes — état et ce qu'il reste à faire
@@ -63,8 +63,7 @@ fois par panne + « c'est reparti »). Zips 5.676.0 envoyés à Julien.
 | #2140 | compte Vinted Pro → SIRET → registre officiel | captures vues et envoyées à Julien ; corrigé (traits d'union, double cadre, question visible). Amener main (tnum), fusionner vert. Jamais deviner le régime, jamais écraser une saisie | a021161f |
 | #2136 | sécurité connexion | mot de passe ≥ 10, lettres+chiffres. **Texte d'aide « Lettres et chiffres »** (pas « Mélange de caractères »). Puis PR O1 (code de réauthentification pour changer le mot de passe). B3 (resserrer `*.amazonaws.com` ; Vinted = svc-shipping-labels.s3.eu-central-1.amazonaws.com, Vestiaire pas mesuré) après la file d'extensions | aeb7476b |
 | #2134 | nouveau compte + écran du code | fusion au vert ; ensuite **banc « nouveau vendeur » : 6 rouges sur main** (Ventes sans filtre Vinted ni « aucun compte relié » sans compte, étape « Relier eBay » absente, 2 contrôles « base injoignable ») ⇒ corriger, captures 390 à montrer avant fusion, ajouter le banc à la CI | ad248cb4 |
-| #2133 | republier à la main : photos dans Photos iPhone | version finale approuvée ; fusion au vert | a79ade1a |
-| #2132 | stats achats + camemberts marques + litige 20→15 € | approuvé (mêmes chiffres camembert/tableau, % égaux, « Marque non renseignée » sur une ligne). Fusion au vert | a115f686 |
+| #2133 | republier à la main : photos dans Photos iPhone | code fini (agent arrêté). La CI n'a jamais fini : chaque mouvement de main annule l'exécution en cours. Attendre le vert sur la tête (b1818b3e4f ou plus récent) ; si main bouge et annule encore, `git merge origin/main` (conflits connus : CLAUDE.md §9, src/nouveautes.js, src/nouveautesLangues.js — garder les deux côtés) puis fusionner. Une autre session poussait aussi sur cette branche : vérifier le dernier commit avant de pousser. Bancs republier-main-parcours P2/P6 et republier-main.cjs rouges aussi sur main (à réécrire, §6) | — |
 | #2131 | point relais, transporteur, Pickup = Chronopost ou DPD par identité | fusion au vert | a13f8d61 |
 | #2141 | Messages : raison sur la carte d'offre, « Toutes · Offres · Non lues » | bouton de la carte sur UNE ligne (« Ouvrir l'extension »), puis fusion au vert | tri (a02bfdc9) |
 | #2142 | onglets justes, suite (ex-#2034) | approuvé, fusion au vert ; puis fermer #2034 avec un commentaire qui renvoie à #2142 | tri |
