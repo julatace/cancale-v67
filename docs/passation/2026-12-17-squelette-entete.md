@@ -89,3 +89,18 @@ s'ouvre pendant la lecture, P3 même place + CLS 0 ; rouge avant : 5/5 jamais to
   couche. La règle qui garde l'attente pour repère vit donc dans la même couche, plus forte (P2 et CLS 0 revenus).
 - **Onglets d'état de Ventes** : le bouton vrai centre son corps (36 px dans 44) ; la tuile de la forme le pose 4 px plus
   bas (le nom sautait de 4 px à l'arrivée de l'écran, sous la tolérance du banc).
+
+### SA barre du bas dès la première image (coordinateur : « la barre reste grise jusqu'à ~3,5 s »)
+
+- L'app note la barre qu'elle a DESSINÉE (`src/barreDessin.js`, clé `vrm_barre_dessin` : langue, libellés, écran allumé par
+  chaque onglet `data-nav-cible`, tracé de chaque icône), une écriture par changement, 400 ms après le rendu, sous try/catch.
+- La forme d'attente la redessine dès la première image (même langue, 2 à 6 onglets ; nombre de colonnes ajusté). Le tracé
+  est relu par une liste blanche (balises et attributs de dessin, valeurs sans guillemet, parenthèse ni deux-points) : jamais
+  injecté tel quel ; une icône refusée reste grise, son libellé écrit. Sans copie (première visite) ou autre langue : la règle
+  d'avant (la barre d'aujourd'hui si elle est sûre, sinon grise).
+- Une autre identité qui se connecte efface les clés `vrm_` (App.jsx, changement de vendeur) : sa barre se note à sa
+  première ouverture.
+- Limite connue : sur Messages (écran sous « Plus »), la forme n'allume aucun onglet ; l'app allume « Plus » à son arrivée.
+- Preuves : `audit-demarrage-titres` E10 (liste blanche, onglet allumé, colonnes, autre langue ; rouge sur le script
+  d'avant et en retirant le contrôle des attributs) ; banc `barre-des-la-premiere-image` (B1 grise sans copie, B2 notée,
+  B3 ses libellés visibles dès la première image peinte — 121 ms — et dès 100 ms ; rouge sur le build d'avant : 3 défauts).

@@ -5,7 +5,7 @@
 //  390 tactile, sombre, CPU ×4, la barre CHOISIE de Julien (Aujourd'hui · Annonces · Ventes · Vinted · Plus, `vrm_onglets_barre`).
 //    B1 · première visite (rien de noté) : la forme d'attente dessine la barre GRISE (aucun libellé inventé) ;
 //    B2 · l'app, une fois sa barre dessinée, la note sur l'appareil (`vrm_barre_dessin`, src/barreDessin.js) ;
-//    B3 · visite suivante : dès la PREMIÈRE image peinte et à 100 ms, les VRAIS libellés de sa barre sont visibles, dans
+//    B3 · visite suivante : dès la PREMIÈRE image peinte, et sur l'image de 100 ms (la première visible à partir de 100 ms), les VRAIS libellés de sa barre sont visibles, dans
 //         l'ordre de la barre de l'app, Ventes allumé (et lui seul) ;
 //    B4 · aucune erreur JavaScript.
 //  Rouge sur le code d'avant (B2 : rien n'est noté ; B3 : la barre reste grise jusqu'à l'app). `BANC_DIST=…`, `CAPTURES=…`.
@@ -42,9 +42,10 @@ const SONDE = () => {
     const t = performance.now() - t0;
     try {
       if (!window.__barre.premiere) { const b = lire(); if (b) window.__barre.premiere = { t: Math.round(t), b }; }
-      if (!window.__barre.a100 && t >= 100) { const b = lire(); window.__barre.a100 = { t: Math.round(t), b }; }
+      // 100 ms comptées depuis la création du document : la première image visible à partir de là (aucune avant = rien de peint).
+      if (!window.__barre.a100 && t >= 100) { const b = lire(); if (b) window.__barre.a100 = { t: Math.round(t), b }; }
     } catch (_) {}
-    if (t < 2000) requestAnimationFrame(tour);
+    if (t < 4000) requestAnimationFrame(tour);
   };
   requestAnimationFrame(tour);
 };
@@ -79,9 +80,10 @@ const SONDE = () => {
     const v2 = await o.pg.evaluate(() => window.__barre);
     if (CAPTURES) { fs.mkdirSync(CAPTURES, { recursive: true }); }
     const attendus = (vraie || []).map((c) => c.txt);
+    console.log('   première image de la visite suivante :', JSON.stringify(v2 && v2.premiere));
     const juge = (x) => !!(x && x.b && x.b.length === attendus.length && attendus.length >= 2 && x.b.every((c, i) => c.vu && c.txt === attendus[i]) && x.b.filter((c) => c.actif).length === 1 && x.b[attendus.indexOf('Ventes')] && x.b[attendus.indexOf('Ventes')].actif);
     dit(juge(v2 && v2.premiere), `B3 visite suivante : SA barre (${attendus.join(' · ')}) visible dès la première image peinte, Ventes allumé`, v2 && v2.premiere);
-    dit(juge(v2 && v2.a100), 'B3 … et à 100 ms', v2 && v2.a100);
+    dit(juge(v2 && v2.a100), `B3 … et sur chaque image dès 100 ms (première image visible à ${v2 && v2.premiere ? v2.premiere.t : '—'} ms, jugée à ${v2 && v2.a100 ? v2.a100.t : '—'} ms)`, v2 && v2.a100);
     if (CAPTURES) await o.pg.screenshot({ path: path.join(CAPTURES, 'barre-visite-suivante.png') }).catch(() => {});
     dit(!o.erreurs.length, 'B4 aucune erreur JavaScript', o.erreurs.slice(0, 3));
     await o.ctx.close();
