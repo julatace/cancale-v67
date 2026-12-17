@@ -340,6 +340,7 @@ import './natif/ecrans/annonces.css';
 import {preparerLiaisonOAuth,lireLiaisonOAuth,resultatLiaisonPermis} from './auth/liaisonOAuth.js';
 import {poserIntention as poserIntentionOAuth,lireIntention as lireIntentionOAuth,CLE_INTENTION as CLE_INTENTION_OAUTH} from './auth/compteNeuf.js';
 import {messageErreurOAuth} from './auth/erreursOAuth.js';   // (11 nov., lot connexions-oauth)
+import { fermerCetteSession } from './securiteCompte.js';   // (16 déc., securite-connexion)
 import {nouvelIdEssai,poserEssai,prendreEssais,oterEssai,candidatsVerificateur,ESSAIS_MAX} from './auth/essaisPkce.js';   // (11 nov., lot DJ6)
 import {poserReconnexion,lireReconnexion,reconnexionPermise,RETOUR_RECONNEXION,CLE_RECONNEXION} from './auth/reconnexion.js';   // (11 nov., lot suppression-oauth)
 import PorteSansCompte from './auth/PorteSansCompte.jsx';
@@ -3771,8 +3772,14 @@ const authSetPassword = async (password) => {
 // « Se déconnecter » (un GESTE) déconnecte aussi l'extension de ce Chrome —
 // adressé, et seulement si elle écrit sous CE compte. Une session qui meurt
 // toute seule, elle, ne fait plus rien oublier à l'extension (11 octobre).
-const authSignOut = () => {
+const authSignOut = (opts) => {
   const uid = AUTH.user && AUTH.user.id;
+  // (16 déc., securite-connexion) Supabase ferme AUSSI cette session (src/securiteCompte.js `fermerCetteSession`) :
+  // un jeton copié avant la déconnexion ne rouvre plus le compte. Lancé AVANT d'effacer la session locale.
+  // `{ sessionDejaFermee: true }` : « Se déconnecter partout » vient de toutes les fermer (scope=global) — rien à redemander.
+  // (Le test est strict : appelé comme gestionnaire de clic, l'argument est un événement, jamais ce drapeau.)
+  const dejaFermee = !!(opts && opts.sessionDejaFermee === true);
+  try { const jeton = AUTH.session && AUTH.session.access_token; if (jeton && !dejaFermee) fermerCetteSession({ fetch: (...a) => fetch(...a), url: SUPABASE_URL, apikey: SUPABASE_KEY, jeton }); } catch (_) {}
   try { viderNombresAnnonces(); } catch (_) {}
   try { if (uid) deconnecterExtension(String(uid)); } catch (_) {}
   // ⚠️ Revue du 11 octobre : une extension d'avant la 5.171 n'entend pas le

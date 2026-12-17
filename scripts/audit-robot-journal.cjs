@@ -57,7 +57,8 @@ if (mut && MUTATIONS[mut] && MUTATIONS[mut][2] === 'src') {
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? '  → ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 500) : '')); } };
 const UID = '4242';
-const hm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+// L'heure dite : « HH:MM » le même jour, « jeu. 00:10 » si la pause finit le lendemain (jamais rouge à minuit).
+const { heureAttendue: hm } = require('./_heure-attendue.cjs');
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 function monter() {
   const T0 = Date.now();
