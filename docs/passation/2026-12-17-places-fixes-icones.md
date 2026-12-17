@@ -34,7 +34,8 @@ Les avatars de compte (`AvatarCompte`, badge du site) n'avaient pas de défaut p
 - **Ventes** : « À envoyer · 18 · **612 €** » ; au bord droit, ce qui manque (« 2 montants inconnus », puis « 27 dates limites
   à vérifier »), une seule ligne, coupée d'un « … » plutôt que de passer à la ligne (rien ne pousse la liste).
   La somme est celle des RANGÉES montrées (`eRangsP`, filtre compris) : on peut la vérifier en lisant la liste.
-- **Aujourd'hui** : « À envoyer · 18 · 612 € » dans la place du geste (les 28 px entre la courbe et « Imprimer N bordereaux »,
+- **Aujourd'hui** : « Montant des articles à envoyer · 612 € » (SANS le nombre : la section « À envoyer » plus bas le dit déjà,
+  un nombre ne s'écrit qu'une fois par écran — audit C5 + mutation) dans la place du geste (les 28 px entre la courbe et « Imprimer N bordereaux »,
   toujours posée : rien ne bouge quand elle arrive). Rien à envoyer, ou pas su ⇒ la place reste vide.
   Source : la publication `vrm_colis_aposter` (nouveau champ `montant: { centimes, connus, inconnus }`), fraîche de moins de 12 h.
 - **Règle** : `src/ventes/montantAExpedier.js`. Elle ne juge AUCUNE vente : elle somme les listes déjà rangées « à envoyer »
@@ -43,7 +44,7 @@ Les avatars de compte (`AvatarCompte`, badge du site) n'avaient pas de défaut p
   Compte écarté ou personnel (`horsTotauxOf`) ⇒ hors de la somme, non dit. Un site pas lu ⇒ pas de montant publié.
   Jamais « ≥ » ni « au moins » ; rien de connu ⇒ « — ». Montant arrondi à l'euro (`montant(…, {centimes:'jamais'})`).
 - Textes : `vq.montantsInconnus`, `vq.montantEnvoyer` (5 langues, `filtreSitesComptes.js`) ; nouveauté `montant-a-envoyer`.
-- Preuve : `scripts/audit-montant-a-expedier.cjs` — règle exécutée (A1–A8), câblage (B1–B8, C1–C4), **14/14 mutations rouges**
+- Preuve : `scripts/audit-montant-a-expedier.cjs` — règle exécutée (A1–A8), câblage (B1–B8, C1–C4), **15/15 mutations rouges**
   (inconnu compté 0, compte exclu compté, autre devise acceptée, toutes les ventes au lieu de `toShip`, seconde règle dans le
   fichier du montant, filtre ignoré, manque non nommé, ligne hors de la place fixe, site pas lu sommé…). Le fichier n'existe pas
   sur origin/main (l'audit y est rouge).
@@ -62,8 +63,31 @@ lourds passent par le verrou `lourd.sh` du coordinateur).
 
 ## 4. Ce qui reste
 
-Voir §5 pour l'état final des mesures et la liste à jour.
+- **Annonces, premier chargement sur un appareil NEUF** : la rangée « En ligne · Brouillons · Toutes » s'élargit de ~20 px
+  (326 → 346) quand les nombres à 3 chiffres arrivent. La case du nombre tient les chiffres vus la DERNIÈRE fois
+  (`vrm_annonces_pilules_ch`) ; sur un appareil qui n'a jamais rien vu, elle ne peut pas les savoir. Réserver 3 chiffres d'office
+  rendrait la case vide démesurée que Julien a refusée le 14 déc. (« Brouillons » démesuré) : laissé, dit ici. Dès la 2e visite,
+  la place est juste.
+- **Menu, S1 0,0021** : `div.n-barre-droite` décalée une fois (y 67→67, déplacement horizontal) vers 4,5 s. La sonde n'a pas pu
+  tourner (verrou de la machine saturé, file de 26) : à mesurer par la session suivante
+  (`/tmp/…/outils/sonde-menu.cjs` refait en 30 lignes : boîtes de `.n-barre-droite` et de ses boutons toutes les 100 ms).
+- Ventes S1 « 0,0000 » (`#texte`, sous l'arrondi) : sans effet visible.
+- UX #17 (eBay à la place d'Argent dans la barre d'un vendeur eBay seul) : décision de Julien du 10 déc., Argent reste dans
+  Menu ; non changé, la marque eBay de la barre est maintenant nette (`ton="herite"`).
+- Le banc `marques-puces` n'est pas branché dans la CI (la liste de `verifier.yml` est répartie par durées mesurées ; y toucher
+  demande `ci-controles.py`).
 
 ## 5. Mesures et état final
 
-(rempli en fin de session)
+**chargement-stable** (8 chargements, profil neuf, iPhone 13 émulé, sombre, CPU ×4) :
+- origin/main : **15 défauts** — S7 rectangle noir (Ventes, Annonces ×2 chacun), S2 « Tous » → « Vinted » (×4), S6 « Toutes »
+  52 → 84 px (×2), S6 rangée d'Annonces 326 → 346 (×2), S1 Annonces (×2), S1 Menu.
+- branche (build avant la `min-width` de « Toutes ») : **8 défauts** — S7 et S2 à 0 ; restent S6 « Toutes » (×2, corrigé
+  ensuite par `min-width: 7.6em`, commit « Toutes garde sa place »), S6 + S1 Annonces neuf (×2 chacun, §4), S1 Menu, S1 Ventes 0,0000.
+
+**marques-puces** (nouveau, 4 marques × choisie/non choisie × sombre/clair × 390/1512 × Ventes/Annonces) : voir le compte rendu
+— origin/main : **64 défauts sur 96 marques** (32 sombre : rectangle NOIR ; 32 clair : bloc BLANC — chaque marque choisie, M2 fond
+peint + M3 encre sur 100 % de la boîte) ; branche : **0 défaut sur 96**, chaque marque vue choisie ET non choisie dans les deux thèmes.
+
+**Contraste des nombres d'une pilule choisie** (clair : blanc à 0,75 sur l'encre #16181D) : ≈ 10:1 calculé, 9,1:1 mesuré sur le
+pixel le plus clair de « 32 » (anticrénelage compris) — au-dessus de 4,5:1.
