@@ -710,10 +710,10 @@
 .vrm-main[data-ecran="dashboard"] .vrm-sv-tuile-lib { font: 400 var(--p-t-note)/var(--p-g-ligne-meta) var(--vrm-police) !important; color: var(--p-gris) !important; letter-spacing: 0 !important; text-transform: none !important; }
 .vrm-main[data-ecran="dashboard"] .vrm-sv-tuile-val { font: 700 24px/1.15 var(--vrm-police) !important; letter-spacing: -.016em !important; font-variant-numeric: tabular-nums !important; color: var(--p-encre) !important; margin: 4px 0 2px !important; }
 .vrm-main[data-ecran="dashboard"] .vrm-sv-tuile-val[data-vide] { font-weight: 400 !important; color: var(--p-gris) !important; }
-.vrm-main[data-ecran="dashboard"] .vrm-sv-tuile-sous { font: 400 var(--p-t-legende)/1.35 var(--vrm-police) !important; color: var(--p-gris) !important; font-variant-numeric: tabular-nums !important; }
+.vrm-main[data-ecran="dashboard"] .vrm-sv-tuile-sous { font: 400 var(--p-t-legende)/1.35 var(--vrm-police) !important; color: var(--p-gris) !important; }
 .vrm-main[data-ecran="dashboard"] .vrm-sv-carte-tete { display: flex !important; align-items: baseline !important; justify-content: space-between !important; gap: 12px !important; }
 .vrm-main[data-ecran="dashboard"] .vrm-sv-carte-titre { font: 600 17px/1.25 var(--vrm-police) !important; letter-spacing: -.012em !important; margin: 0 !important; }
-.vrm-main[data-ecran="dashboard"] .vrm-sv-carte-tete > .vrm-sv-note { flex: none !important; text-align: right !important; font: 400 var(--p-t-note)/1.3 var(--vrm-police) !important; color: var(--p-gris) !important; font-variant-numeric: tabular-nums !important; }
+.vrm-main[data-ecran="dashboard"] .vrm-sv-carte-tete > .vrm-sv-note { flex: none !important; text-align: right !important; font: 400 var(--p-t-note)/1.3 var(--vrm-police) !important; color: var(--p-gris) !important; }
 .vrm-main[data-ecran="dashboard"] .vrm-sv-nom { font: 600 var(--p-t-rangee)/var(--p-g-ligne-titre) var(--vrm-police) !important; color: var(--p-encre) !important; letter-spacing: -.004em !important; }
 .vrm-main[data-ecran="dashboard"] .vrm-sv-n { font: 400 var(--p-t-rangee)/var(--p-g-ligne-titre) var(--vrm-police) !important; font-variant-numeric: tabular-nums !important; text-align: right !important; color: var(--p-encre) !important; }
 .vrm-main[data-ecran="dashboard"] .vrm-sv-chiffre { font-variant-numeric: tabular-nums !important; }

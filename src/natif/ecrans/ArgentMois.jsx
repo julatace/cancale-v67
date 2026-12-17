@@ -473,7 +473,9 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
     const avDepV4 = !!(B && !B.pasSu && B.avantDepenses);
     if (nPrixV4 && B) {
       const manque = tr('jour.prixManquantsN', { n: nPrixV4 });
-      const principal = B.pasSu || bV == null ? null : (B.auMoins ? tr('journee.moins') + ' ' : '') + B.v;
+      // (17 déc., finitions — « fais pas le inférieur ou égal ») La somme connue, sans « au moins » devant : le manque est NOMMÉ
+      // juste dessous (« N prix manquants »), comme la même rangée sans prix manquant (`B.v`, jamais préfixé).
+      const principal = B.pasSu || bV == null ? null : B.v;
       lignes[3] = { ...lignes[3], valeur: valeurBenefice(principal, manque, avDepV4),
         bon: false, onClick: geste.onClick || lignes[3].onClick,
         attrs: { 'data-v2-prix-manquants': String(nPrixV4), 'data-v2-porte': 'prix', 'data-arg-prix-sur': String(geste.sur || ''), ...(avDepV4 ? { 'data-v2-avant-depenses': '' } : {}), ...lignesBenefice(true, avDepV4),
