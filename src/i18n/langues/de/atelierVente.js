@@ -248,6 +248,7 @@ export default {
   "stu.plusTard": "Später",
   "stu.prep.titre": "In Vorbereitung · {n}",
   "stu.prep.tout": "Alle ansehen · {n}",
+  "stu.prep.sansTitre": "Artikel ohne Titel",
   "ea.refus.saisi": "Diese Nr. ist nicht lesbar: Ziffern, höchstens mit einem Buchstaben davor.",
   "ea.refus.archive": "Eine „B“-Nr. ist das Archiv: sie wird nie neu vergeben.",
   "ea.refus.pris": "Diese Nr. ist schon vergeben: eine Nr. wird nie zweimal vergeben.",

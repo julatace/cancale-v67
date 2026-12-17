@@ -248,6 +248,7 @@ export default {
   "stu.plusTard": "Plus tard",
   "stu.prep.titre": "En préparation · {n}",
   "stu.prep.tout": "Tout voir · {n}",
+  "stu.prep.sansTitre": "Article sans titre",
   "ea.refus.saisi": "Ce N° n’est pas lisible : des chiffres, avec une lettre devant au plus.",
   "ea.refus.archive": "Un N° « B » est l’archive : il ne se redonne jamais.",
   "ea.refus.pris": "Ce N° est déjà servi : un N° ne se redonne jamais.",

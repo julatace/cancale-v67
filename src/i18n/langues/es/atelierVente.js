@@ -248,6 +248,7 @@ export default {
   "stu.plusTard": "Más tarde",
   "stu.prep.titre": "En preparación · {n}",
   "stu.prep.tout": "Ver todo · {n}",
+  "stu.prep.sansTitre": "Artículo sin título",
   "ea.refus.saisi": "Este n.º no es legible: cifras, como mucho con una letra delante.",
   "ea.refus.archive": "Un n.º «B» es el archivo: nunca se vuelve a dar.",
   "ea.refus.pris": "Este n.º ya está usado: un n.º nunca se repite.",

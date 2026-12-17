@@ -12,6 +12,9 @@ import { Glyphe } from '../natif/icones.jsx';
 import { articlesEnPreparation, portesDe } from './enPreparation.js';
 
 const MAX_RANGEES = 5;
+// Le nom de la rangée : SON titre, sinon marque + modèle saisis ; rien de connu ⇒ « Article sans titre » (jamais deviné).
+const nomDe = (f) => { const t = String((f && f.titre) || '').trim() || [f && f.marque, f && f.modele].map((x) => String(x || '').trim()).filter(Boolean).join(' ');
+  return t ? t.slice(0, 40) : tr('stu.prep.sansTitre'); };
 
 // `vigLocales` : { [cléN°]: dataURL } — la 1re photo des articles de CETTE séance (aucune lecture à attendre) ;
 // `onReprendre(article)` ; `onToutVoir()` : « Mes articles ».
@@ -49,8 +52,8 @@ export default function EnPreparation({ M, vigLocales = null, onReprendre, onTou
             <button key={x.fiche.id} type="button" className="atv-ligne atv-ligne-bouton stu-prep-ligne" onClick={() => onReprendre(x)}
               data-stu-prep-ligne={x.fiche.numero} data-stu-prep-manque={x.prete ? 'pret' : x.manque}>
               <span className="atv-vig">{u ? <img src={u} alt="" draggable="false"/> : <Glyphe nom="image" taille={16}/>}</span>
-              <span className="atv-ligne-txt"><b><span className="atv-num">{x.fiche.numero}</span>{x.fiche.titre ? ' ' + String(x.fiche.titre).slice(0, 40) : ' ' + tr('atv.nPhotos', { n: x.n })}</b>
-                <small>{x.fiche.titre ? tr('atv.nPhotos', { n: x.n }) + ' · ' + etat : etat}</small></span>
+              <span className="atv-ligne-txt"><b><span className="atv-num">{x.fiche.numero}</span>{' ' + nomDe(x.fiche)}</b>
+                <small>{tr('atv.nPhotos', { n: x.n }) + ' · ' + etat}</small></span>
               <Glyphe nom="chevron" taille={16}/>
             </button>);
         })}

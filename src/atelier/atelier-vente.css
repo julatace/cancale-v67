@@ -447,6 +447,9 @@
   .stu-enregistre { display: grid; justify-items: center; text-align: center; gap: 4px; margin: 6px 0 18px; }
   .stu-fait-rond { animation: stu-estampe .42s cubic-bezier(.34, 1.56, .64, 1); }
   .stu-grille { margin-bottom: 18px; }
+  /* (17 déc., studio-suite) Au téléphone, 4 par rangée : le dossier, sa frise et la suite tiennent dans l'écran (rien coupé sous le pied). */
+  .stu-grille:not(.atv-grille-ligne) { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .stu-grille:not(.atv-grille-ligne) .atv-case { border-radius: 12px; }
   .stu-mini-plaque { position: absolute; right: 6px; bottom: 6px; padding: 2px 6px; border-radius: 6px; background: rgb(0 0 0 / .6); color: #fff; font: 700 11px var(--n-police); font-variant-numeric: tabular-nums; }
   .stu-vide-rond { background: var(--n-carte-2); color: var(--n-encre-2); }
 

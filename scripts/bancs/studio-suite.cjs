@@ -183,6 +183,10 @@ async function passe(nav) {
   dit(A.pleins === 1 && A.plein, 'A un seul bouton plein à l’écran : « Préparer l’annonce »', A);
   dit(A.envoi, 'A la phrase dit que les photos se rangent (jamais un écran muet)', A);
   const c = await page.evaluate(CIBLES, '[data-stu-suite]'); dit(suite && !c.length, 'A cibles de la suite ≥ 44 px', c);
+  // Rien coupé sous le pied : à l'ouverture (défilé en haut), la frise du N° finit au-dessus de la barre des boutons.
+  const coupe = await page.evaluate(() => { const f = document.querySelector('[data-stu-parcours]'), p = document.querySelector('[data-stu-suite]'); if (!f || !p) return null;
+    return { bas: Math.round(f.getBoundingClientRect().bottom), pied: Math.round(p.getBoundingClientRect().top) }; });
+  dit(!!coupe && coupe.bas <= coupe.pied, 'A le dossier tient : la frise (N°, filigrane) finit au-dessus des boutons, rien coupé', coupe);
   if (!suite) { dit(!erreurs.length, 'aucune erreur de page', erreurs); await ctx.close(); return; }
   // P — « Préparer l'annonce » : la fiche de CET article, avec SES photos filigranées.
   await toucher(page, '[data-stu-preparer]', { force: true });
@@ -204,6 +208,10 @@ async function passe(nav) {
       ligne: !!l, img: l && l.querySelector('img') ? l.querySelector('img').src : '', manque: l && l.getAttribute('data-stu-prep-manque'), texte: l ? l.textContent : '', h: l ? Math.round(l.getBoundingClientRect().height) : 0 }; }, A.numero);
   dit(Rr.ecran === 'photos' && Rr.n === '0' && Rr.ligne, `R retour de la fiche ⇒ l’accueil du studio, « En préparation » montre le N° ${A.numero}`, Rr);
   dit(Rr.img === A.finale0 && !!Rr.manque && /\d+\s*photos/.test(Rr.texte) && Rr.h >= 44, 'R la rangée : sa photo, son nombre de photos, ce qui manque ; ≥ 44 px', Rr);
+  const nom = await page.evaluate((n) => { const l = document.querySelector(`[data-stu-prep-ligne="${n}"]`); return { b: l ? l.querySelector('b').textContent : '', s: l ? l.querySelector('small').textContent : '' }; }, A.numero);
+  dit(/Article sans titre/.test(nom.b) && !/photos/.test(nom.b) && /^\d+ photos · /.test(nom.s), 'R sans titre connu : « Article sans titre », les photos et ce qui manque sur la 2e ligne', nom);
+  const asics = await page.evaluate(() => { const l = document.querySelector('[data-stu-prep-ligne="228"]'); return l ? l.querySelector('b').textContent : ''; });
+  dit(/Asics Gel 1130/.test(asics), 'R un titre connu nomme la rangée (« Asics Gel 1130 »)', asics);
   const t1 = await page.evaluate(TEINTES); dit(!t1.length, 'R ni orange ni violet', t1);
   const d1 = await page.evaluate(() => document.scrollingElement.scrollWidth - innerWidth); dit(d1 <= 0, 'R aucun débordement', d1);
   await shot('03-en-preparation');

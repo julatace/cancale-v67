@@ -55,3 +55,8 @@ rougit. Lancé depuis l'arbre de `origin/main` : rouge (l'écran reste « Filigr
 
 À noter : `atelier-filigrane-reel.cjs` tire `creerArticleEnAttente` sans `descriptionTypePour` /
 `prPoserDescriptionType` (ajoutés le 15 déc.) ; `studio-suite.cjs` les fournit.
+
+## Revue (17 déc., soir)
+- Dossier à 390 : la frise (« N° 231 · Attribué par VRM », « Filigrane », « Reconnu sur l'annonce ») était coupée par le bas de la zone qui défile. Elle est GARDÉE : c'est le seul endroit qui dit d'où vient le N° (11 déc.) et l'état du filigrane (14 déc.). La grille passe à 4 par rangée au téléphone (`.stu-grille:not(.atv-grille-ligne)`), et tout tient au-dessus des boutons. Banc : « A le dossier tient… ».
+- « En préparation » : la rangée porte SON titre (ou la marque et le modèle saisis), sinon « Article sans titre » (`stu.prep.sansTitre`, 5 langues). La 2e ligne dit toujours « N photos · Il manque : … ».
+- Les deux nouveaux contrôles échouent sur le code d'avant (15 verts, 2 rouges) ; `--prouve` : les 5 mutations rougissent.

@@ -248,6 +248,7 @@ export default {
   "stu.plusTard": "Later",
   "stu.prep.titre": "In progress · {n}",
   "stu.prep.tout": "See all · {n}",
+  "stu.prep.sansTitre": "Untitled item",
   "ea.refus.saisi": "This number can’t be read: digits, with at most one letter prefix.",
   "ea.refus.archive": "A “B” number is the archive: it is never given again.",
   "ea.refus.pris": "This number is already used: a number is never given twice.",

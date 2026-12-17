@@ -248,6 +248,7 @@ export default {
   "stu.plusTard": "Più tardi",
   "stu.prep.titre": "In preparazione · {n}",
   "stu.prep.tout": "Vedi tutto · {n}",
+  "stu.prep.sansTitre": "Articolo senza titolo",
   "ea.refus.saisi": "Questo n. non è leggibile: cifre, al massimo con una lettera davanti.",
   "ea.refus.archive": "Un n. «B» è l’archivio: non si riassegna mai.",
   "ea.refus.pris": "Questo n. è già usato: un n. non si riassegna mai.",
