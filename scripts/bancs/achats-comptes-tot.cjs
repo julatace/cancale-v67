@@ -122,10 +122,27 @@ const ETAT = () => {
       // (la feuille reste ouverte : la place du bouton dessous se mesure quand même)
       await pg.waitForFunction(() => !document.querySelector('[data-fsc="achats"][data-fsc-attente]'), null, { timeout: 30000 }).catch(() => {});
       await pg.waitForTimeout(400);
-      // T4 · rien n'a bougé.
-      const e2 = await pg.evaluate((src) => (new Function('return ' + src)())(), ETAT.toString());
+      // T4 · rien n'a bougé. Au téléphone, la feuille « Comptes » se pose SUR celle du « ⋯ » (qui se range) : la place du bouton se
+      // juge sur une seconde ouverture, sans toucher « Comptes » — feuille du « ⋯ » ouverte pendant la lecture, puis à son arrivée.
+      let a1 = e1, e2;
+      if (tactile) {
+        const p2 = await ctx.newPage(); p2.setDefaultTimeout(10000);
+        await p2.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
+        await p2.waitForSelector('[data-attente-ecran="achats"]:is([data-attente="pret"], [data-attente="plafond"])', { state: 'attached', timeout: 30000 }).catch(() => {});
+        await p2.locator('[data-n-coque-plus]:visible').first().click();
+        await p2.waitForSelector('[data-ach-plus-feuille]', { state: 'visible', timeout: 5000 }).catch(() => {});
+        await p2.locator('[data-fsc="achats"] [data-fsc-ouvrir="comptes"]').first().scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+        await p2.waitForTimeout(400);
+        a1 = await p2.evaluate((src) => (new Function('return ' + src)())(), ETAT.toString());
+        await p2.waitForFunction(() => !document.querySelector('[data-fsc="achats"][data-fsc-attente]'), null, { timeout: LENTE + 30000 }).catch(() => {});
+        await p2.waitForTimeout(400);
+        e2 = await p2.evaluate((src) => (new Function('return ' + src)())(), ETAT.toString());
+        if (!a1.attente) console.log(`  · ${nom} : seconde ouverture — la lecture était déjà finie (cache), place jugée quand même`);
+        await p2.screenshot({ path: path.join(CAPT, `achats-${w}-sombre-feuille-lue.png`) });
+        await p2.close().catch(() => {});
+      } else e2 = await pg.evaluate((src) => (new Function('return ' + src)())(), ETAT.toString());
       const cls = await pg.evaluate(() => Math.round((window.__cls || 0) * 1000) / 1000);
-      dit(e2.la && e2.x === e1.x && e2.y === e1.y && e2.w === e1.w && e2.h === e1.h, `T4 ${nom} : « Comptes » à la même place et de la même taille après la lecture`, { avant: e1, apres: e2 });
+      dit(a1.la && a1.attente && e2.la && e2.x === a1.x && e2.y === a1.y && e2.w === a1.w && e2.h === a1.h, `T4 ${nom} : « Comptes » à la même place et de la même taille après la lecture`, { avant: a1, apres: e2 });
       dit(cls < 0.02, `T4 ${nom} : CLS de la page ${cls} (< 0,02)`, cls);
       dit(!erreurs.length, `${nom} : aucune erreur JavaScript`, erreurs.slice(0, 2).join(' | '));
     } catch (e) { dit(false, `${nom} : le banc a tourné`, String(e && e.message || e).slice(0, 240)); }
