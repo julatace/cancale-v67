@@ -2182,7 +2182,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.676.0';
+const EXT_ATTENDUE = '5.678.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -17567,8 +17567,8 @@ async function creerArticleEnAttente(champs) {
       // pas est une marque RÉELLEMENT posée (une photo ratée ⇒ aucune n'est dite marquée, comme avant).
       let m = null;
       if (cle && typeof c.surMarque === 'function') {
-        m = [];
-        for (let i = 0; i < photos.length; i++) { const u = await marquerPhotosCle([photos[i]], { cle, id: fiche.marqueId }); if (!Array.isArray(u) || typeof u[0] !== 'string') { m = null; break; } m.push(u[0]); try { c.surMarque(i + 1, photos.length, u[0], numero); } catch (_) {} }
+        // (16 déc.) toutes ensemble (les Workers en parallèle), « n sur N » à chaque photo marquée
+        m = await marquerPhotosCle(photos, { cle, id: fiche.marqueId, surUne: (fait, total, u) => { try { c.surMarque(fait, total, u, numero); } catch (_) {} } });
       } else m = cle ? await marquerPhotosCle(photos, { cle, id: fiche.marqueId }) : null;
       if (Array.isArray(m) && m.length === photos.length) finales = m; } catch (_) { finales = photos; }
   }
