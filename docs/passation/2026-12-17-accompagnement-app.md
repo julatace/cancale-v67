@@ -86,10 +86,34 @@ Déjà faits (banc `etats-vides.cjs`, « pas su » ≠ « rien » sur Annonces v
 - **n° 20** : les états vides « Relier un compte » (Annonces, Statistiques ×2, Argent) prennent le motif de Ventes :
   `div.vrm-vide-plein[data-vide-geste="relier"]` + `BoutonBlanc` + `commun.relierCompte` (attributs `data-*` gardés).
 - **n° 27** : à ≥ 1024 px le pied du parcours suit le contenu (`.dm-corps { flex: 0 1 auto }`), il ne colle plus au bas de la fenêtre.
-- **n° 8/10 (UNE couche, UN compte) : PAS fait, décision demandée.** « Bien démarrer » (3 étapes) et Premiers pas visent la même
-  population ; retirer « Bien démarrer » casse les bancs `ux-reglages` §B et `premier-contact` §C et enlève « Me guider ».
-  Proposition : Premiers pas seul (il montre déjà l'installation, les sites, l'extension), « Bien démarrer » retiré avec ses bancs
-  réécrits — à trancher par le coordinateur / Julien.
+- **n° 8/10 (UNE couche, UN compte) : FAIT sur décision du coordinateur.** « Bien démarrer » (3 étapes) est retiré :
+  `BienDemarrerApp` ne pose plus que `CartePremiersPas` (src/App.jsx) ; la carte porte « Me guider » (`data-pp-guider`) qui
+  ouvre Premiers pas ; l'interrupteur « Premiers pas » (Paramètres → Aide) et le « × » (`CLE_BIEN_DEMARRER`) restent les
+  seuls réglages. Les bancs `ux-reglages` §B et `premier-contact` §C et l'audit `demarrage-guide` G8 sont RÉÉCRITS sur la
+  règle à une liste (la règle change parce que le produit change) ; le module src/bienDemarrer/ (règle, accompagnement,
+  textes) reste vérifié par son audit, il n'est plus rendu.
+
+## Revue du coordinateur (17 déc., soir)
+
+- **Tuto** : marges de 16 px de la feuille ; l'étape 3 montre l'icône de VRM elle-même (`public/vrm-apple-touch-icon-v5-152.png`,
+  coins arrondis), plus un « V » qui se lisait comme Vinted.
+- **Offert à l'inscription** : `tutoAOffrirInscription` (src/installer/tuto.js, pur) — iPhone/iPad dans Safari, pas installée,
+  compte de moins de 2 jours, jamais déjà offert (rangé « vu » dans `vrm_aides_accueil.astucesVues['tuto-installer']`, AVANT
+  d'ouvrir), astuces pas coupées, ni exemple ni propriétaire (« pas su » ne vaut pas « non »). Le parcours d'un nouveau
+  (src/ecrans/Feuilles.jsx, `ParcoursNouveauApp`) l'ouvre à son SOMMAIRE (le premier écran après l'inscription), jamais par-dessus
+  une étape reprise ni depuis Paramètres. Un seul hôte ouvre la feuille (le dernier monté, src/installer/Hote.jsx). Audit
+  I14–I18 + 4 mutations ; banc partie I (iPhone Safari : s'ouvre une fois, rechargé plus jamais ; Chrome iPhone, Android,
+  ordinateur : jamais).
+- **Premiers pas** : l'étape « Installer l'extension » a le bouton « Installer » (geste `extension`) et l'icône `puzzle`
+  (Lucide, ajoutée à `ICON_PATHS`) ; le texte du robot est posé à plat (plus de boîte grise dans la carte).
+- **Les sites** : groupe « Relier tes sites » (`data-pp-sites`, `ETAPES_SITES`), une rangée par site CHOISI, titres = le nom du
+  site, chacun son geste (eBay : connexion officielle ; Leboncoin « Mes annonces », Vestiaire, Vinted : ouvrir le site avec
+  l'extension). Aide d'Annonces et d'Achats : « Relie tes sites… » (scripts/aide-contenu.cjs, régénéré). Accord avec l'agent
+  « Mes sites » : sa rangée « Mes sites » (`data-ms-entree="premierspas"`) devient la DERNIÈRE rangée de `data-pp-sites`, faite
+  par la branche qui fusionne en second.
+- **Bandeau d'essai** : une phrase (« Essai gratuit jusqu'au 20 décembre », `abo.rappel.court*`), la phrase entière sous
+  « Pourquoi ? » (`texteRappelEssai` inchangé) ; le banc `abonnement-propre` lit le texte entier du bandeau et la phrase courte.
+
 - n° 1, 5, 6 : agent « Mes sites » (`claude/brancher-sites-17dec`).
 
 ## Mots partagés (avec les agents « brancher les sites » et « robot accompagne »)
