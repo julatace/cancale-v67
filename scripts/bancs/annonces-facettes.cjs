@@ -219,6 +219,7 @@ async function principal() {
         await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForTimeout(4500);
         e = await etat(o.pg);
         dit(e.actifs.length === 3, `F7 ${ou} : après un rechargement, les trois filtres sont là`, e.actifs);
+        if (process.env.SONDE) { const t0 = Date.now(); const vus = []; while (Date.now() - t0 < 12000) { vus.push(await o.pg.evaluate(() => [document.querySelectorAll('[data-af-actif]').length, (document.querySelector('[data-af-filtrer]') || {}).getAttribute ? document.querySelector('[data-af-filtrer]').getAttribute('data-af-filtrer') : '-', (() => { try { return localStorage.getItem('vrm_annonces_facettes') ? 'ls' : 'vide'; } catch (_) { return '?'; } })(), document.querySelectorAll('[data-eg-ecran]').length].join('/'))); await o.pg.waitForTimeout(400); } console.log('     SONDE', vus.join(' ')); }
         await capture(o.pg, nom + '-6-recharge');
         const tE = Date.now();
         await toucher(o.pg, tel, '[data-af-effacer]');
