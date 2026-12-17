@@ -381,3 +381,7 @@
   :root:root body .n-af-effacer > svg { position: relative !important; z-index: 1 !important; opacity: 1 !important; }
   :root:root body .n-af-effacer + .n-af-tri { margin-left: 4px !important; }
 }
+@layer vrm-v3 {
+  /* (polish) l'anneau de focus suit la forme : rond pour « Filtrer » et « × ». */
+  :root:root body .n-af-filtrer:focus-visible, :root:root body .n-af-effacer:focus-visible { outline-offset: 0 !important; border-radius: 50% !important; }
+}

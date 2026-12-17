@@ -209,8 +209,12 @@ async function principal() {
         await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForTimeout(4500);
         e = await etat(o.pg);
         dit(e.actifs.length === 3, `F7 ${ou} : après un rechargement, les trois filtres sont là`, e.actifs);
+        await capture(o.pg, nom + '-6-recharge');
         await toucher(o.pg, tel, '[data-af-effacer]');
+        await o.pg.waitForFunction(() => !document.querySelector('[data-af-actif]'), null, { timeout: 4000 }).catch(() => {});
+        await o.pg.waitForTimeout(1200);
         e = await etat(o.pg);
+        await capture(o.pg, nom + '-7-efface');
         dit(e.actifs.length === 0 && (tel ? e.n > 0 : (n0 == null ? e.nTab > nAttendu : e.nTab === n0)), `F7 ${ou} : « Tout effacer » rend tout`, { actifs: e.actifs, n: e.n, nTab: e.nTab, n0 });
         // ── F6 : le tri par prix (téléphone : la feuille du tri ; l'ordinateur trie par la colonne Prix) ──
         if (tel) {
