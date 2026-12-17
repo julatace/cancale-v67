@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., vestiaire-passu) Argent : un montant versé illisible ne fait plus « 0,00 € · 0 vente » — « — » et la raison.
+  { id: 'argent-finalisees-passu', date: '2026-12-17', titre: 'Montant illisible : « — », plus 0 €', phrase: 'Argent ne compte jamais un montant pas lu.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (17 déc., ebay-seul) Aujourd'hui et Argent d'un vendeur sans Vinted : commandes eBay à expédier, marque du site, un nombre une fois.
   { id: 'ebay-seul-journee', date: '2026-12-17', titre: 'Commandes eBay à expédier sur Aujourd’hui', phrase: 'eBay fournit l’étiquette : le bouton ouvre tes commandes.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).

@@ -55,6 +55,7 @@ export default {
   "v4g.annuleesSous": "nicht im Umsatz · Vinted",
   "v4g.annuleesPasLu": {"one": "{n} Betrag nicht gelesen", "other": "{n} Beträge nicht gelesen"},
   "v4g.vide": "Kein abgeschlossener Verkauf im {p}",
+  "v4g.passu": "Erhaltener Betrag nicht gelesen: Summe unbekannt",
   "v4g.rienNote": "nichts notiert",
   "v4g.pasPublie": "Öffne Verkäufe einmal: Das Diagramm wird dort berechnet.",
   "v4g.beneficeParMois": "Gewinn pro Monat",

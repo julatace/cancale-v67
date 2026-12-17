@@ -48,7 +48,11 @@ const PORT = Number(process.env.BANC_PORT) || 4991;
 const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
-const SITE = ['leboncoin', 'vestiaire'].includes(process.env.SITE) ? process.env.SITE : 'ebay';   // (17 déc.) le site du vendeur seul
+const SITE_DEMANDE = ['leboncoin', 'vestiaire', 'vestiaire-passu'].includes(process.env.SITE) ? process.env.SITE : 'ebay';
+// (17 déc., vestiaire-passu) `SITE=vestiaire-passu` : le vendeur Vestiaire seul dont AUCUNE vente n'a de montant versé lisible
+// (pas de `montant` sellerEarning) — Argent doit dire « — » pour les finalisées, jamais « 0,00 € · 0 vente » (S6).
+const PASSU = SITE_DEMANDE === 'vestiaire-passu';
+const SITE = PASSU ? 'vestiaire' : SITE_DEMANDE;   // (17 déc.) le site du vendeur seul
 const THEMES = liste('THEMES', 'clair');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
 const UID = '7a1e0c55-2b1d-4c3e-9f00-0000000000eb';
@@ -124,7 +128,7 @@ const LIGNES_VC = () => [
   { id: 'main', data: { vrm_bienvenue_vue: { at: iso(now) }, vrm_visite_vue: { at: iso(now) } } },
   { id: 'vc_session', data: { id: VCC, at: iso(now - H), comptes: { [VCC]: iso(now - H) } } },
   { id: 'vc_listings', data: { capturedAt: iso(now - H), complet: true, total: 3, liens: {}, items: Object.fromEntries(ANNONCES.slice(0, 3).map((a, i) => [String(72000100 + i), { titre: a.title, prix: { valeur: Number(a.price), devise: 'EUR', cle: 'price' }, statut: 'ON_SALE', compte: VCC, vuAt: iso(now - H), misEnLigne: a.depuis, photo: '', favoris: i, ref: '' }])) } },
-  { id: 'vc_ventes', data: { lectures: { ventes: { at: iso(now - H), complet: true } }, ventes: Object.fromEntries(VENDUS.slice(0, 3).map((t, k) => ['VV' + k, { productId: String(72000200 + k), etat: k ? 'COMPLETED' : 'IN_PROGRESS', date: iso(now - (k * 3 + 1) * J), prixVente: { valeur: 90 + k * 20, devise: 'EUR', cle: 'sellerPrice' }, montant: { valeur: 76 + k * 17, devise: 'EUR', cle: 'sellerEarning' }, compte: VCC, titre: t, vuAt: iso(now - H) }])) } },
+  { id: 'vc_ventes', data: { lectures: { ventes: { at: iso(now - H), complet: true } }, ventes: Object.fromEntries(VENDUS.slice(0, 3).map((t, k) => ['VV' + k, { productId: String(72000200 + k), etat: k ? 'COMPLETED' : 'IN_PROGRESS', date: iso(now - (k * 3 + 1) * J), prixVente: { valeur: 90 + k * 20, devise: 'EUR', cle: 'sellerPrice' }, ...(PASSU ? {} : { montant: { valeur: 76 + k * 17, devise: 'EUR', cle: 'sellerEarning' } }), compte: VCC, titre: t, vuAt: iso(now - H) }])) } },
 ];
 const LIGNES = () => SITE === 'leboncoin' ? LIGNES_LBC() : SITE === 'vestiaire' ? LIGNES_VC() : LIGNES_EBAY();
 const LIGNES_EBAY = () => [
@@ -286,7 +290,7 @@ async function tournee(nav, { W, sombre }) {
       const vendu = document.querySelector('[data-arg-panneau="vendu"][data-arg-vendu]');
       const gr = document.querySelector('[data-arg-graphe-total]');
       const grB = gr ? gr.querySelector('.n-v4a-gr-total b') : null;
-      return { pm, replis, geste, vendu: vendu && vis(vendu) ? vendu.getAttribute('data-arg-vendu') : '', grTotal: gr ? gr.getAttribute('data-arg-graphe-total') : '', grEcrit: !!(grB && vis(grB)) };
+      return { pm, replis, geste, vendu: vendu && vis(vendu) ? vendu.getAttribute('data-arg-vendu') : '', grTotal: gr ? gr.getAttribute('data-arg-graphe-total') : '', grEcrit: !!(grB && vis(grB)), grTexte: gr ? (gr.querySelector('.n-v4a-gr-total') || gr).innerText.replace(/\s+/g, ' ').trim() : null, grBarres: gr ? gr.querySelectorAll('[data-gr-c]:not([data-gr-c=""]):not([data-gr-c="0"])').length : 0 };
     }).catch((e) => ({ err: String(e) }));
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `${W}-${sombre ? 'sombre' : 'clair'}-${tab}.png`), fullPage: true }).catch(() => {}); }
     const nom = `${T} ${tab}${tx.ecran && tx.ecran !== tab ? ' (→ ' + tx.ecran + ')' : ''}`;
@@ -315,6 +319,9 @@ async function tournee(nav, { W, sombre }) {
   if (sc && vu.compta) {
     dit(!/hors chiffre d[’']affaires\s*·\s*Vinted/i.test(t('compta')), `${T} S3 Argent : pas de « hors chiffre d'affaires · Vinted »`, (t('compta').match(/.{0,40}hors chiffre.{0,30}/i) || [''])[0]);
     dit(!(sc.vendu && sc.vendu === sc.grTotal && sc.grEcrit), `${T} S4 Argent : le vendu du mois écrit une fois`, JSON.stringify(sc));
+    // S6 (17 déc., vestiaire-passu) : aucun montant versé lisible ⇒ le total des finalisées est PAS SU : son repère vide, « — » écrit,
+    // aucun « 0,00 € » ni « 0 vente » (§5). Le repère seul ne suffit pas : on lit aussi ce que la ligne du total écrit.
+    if (PASSU) dit(sc.grTexte != null && sc.grTotal === '' && /—/.test(sc.grTexte) && !/\b0,00\s*€/.test(sc.grTexte) && !/\b0\s+vente/.test(sc.grTexte), `${T} S6 Argent : finalisées pas sues ⇒ « — », jamais « 0,00 € · 0 vente »`, JSON.stringify({ total: sc.grTotal, texte: sc.grTexte }));
   }
   const titresCmd = COMMANDES.map((c) => c.lineItems[0].title);
   // (les titres d'eBay passent tels quels ; l'écran peut les couper : on cherche leurs 24 premiers caractères)
@@ -323,7 +330,7 @@ async function tournee(nav, { W, sombre }) {
   if (SITE === 'ebay' && vu.ventes) { const manque = titresCmd.filter((x) => !t('ventes').includes(x.replace(/\s+taille\s+\S+$/i, '').slice(0, 18))); dit(!manque.length, `${T} E4 Ventes : chaque vente eBay`, manque.join(' ¦ ')); }
   if (SITE === 'ebay' && vu.annonces) { const n = ANNONCES.filter((a) => t('annonces').includes(a.title.slice(0, 24))).length; dit(n >= 6, `${T} E5 Annonces : les annonces eBay (${n}/12 titres vus)`, t('annonces').slice(0, 200).replace(/\s+/g, ' ')); }
   if (SITE === 'ebay' && vu.garage) dit(ANNONCES.slice(0, 8).some((a) => t('garage').includes(a.title)) || /\b8\b[^\n]{0,30}(paires?|articles?)/.test(t('garage')), `${T} E6 Stock : les N° des SKU VRM-{n°} des annonces eBay`, t('garage').slice(0, 300).replace(/\s+/g, ' '));
-  if (vu.compta) { const s = t('compta'); dit(/[1-9][\d\s  ]*(?:,\d\d)?\s*€/.test(s) && !/\b0,00\s*€\s*\n?\s*(?:vendu|chiffre)/i.test(s), `${T} E7 Argent : un chiffre lu des ventes eBay`, s.slice(0, 300).replace(/\s+/g, ' ')); }
+  if (vu.compta && !PASSU) { const s = t('compta'); dit(/[1-9][\d\s  ]*(?:,\d\d)?\s*€/.test(s) && !/\b0,00\s*€\s*\n?\s*(?:vendu|chiffre)/i.test(s), `${T} E7 Argent : un chiffre lu des ventes eBay`, s.slice(0, 300).replace(/\s+/g, ' ')); }
   // Les corrections du 9 déc. (chacune rouge sur le code d'avant) :
   //   (E3 ci-dessus : Aujourd'hui n'est plus l'écran vide du « premier jour » d'un compte neuf)
   //   E10 Argent ne renvoie pas vers « ouvre Ventes » / « pas calculé » quand les ventes eBay sont lues ;

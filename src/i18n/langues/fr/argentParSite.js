@@ -55,6 +55,7 @@ export default {
   "v4g.annuleesSous": "hors chiffre d’affaires · Vinted",
   "v4g.annuleesPasLu": {"one": "{n} montant pas lu", "other": "{n} montants pas lus"},
   "v4g.vide": "Aucune vente finalisée en {p}",
+  "v4g.passu": "Montant reçu pas lu : total pas su",
   "v4g.rienNote": "rien de noté",
   "v4g.pasPublie": "Ouvre Ventes une fois : le graphique s’y calcule.",
   "v4g.beneficeParMois": "Bénéfice par mois",
