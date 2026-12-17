@@ -158,6 +158,7 @@ import { valeurSue } from '../sommeConnue.js';   // (11 nov.) « pas su » ≠ 0
 import { trj } from '../i18n/react.js';
 import DeclarationAnnuelle from '../composants/DeclarationAnnuelle.jsx';   // (14 nov., lot argent-choix — proposition 82)
 import { declarationAnnuelle } from '../declarationAnnuelle.js';
+import { sitesDeclarer } from '../declare/declareSites.js';   // (15 déc.) Déclarer → Par site, lu sur chaque site, rien à saisir
 // ⟦← App.jsx #4⟧
 import { accompagner } from '../accompagnement.js';   // (14 nov.) après / échec d'un geste
 import { AccAvant, AccEchec } from '../ui/Accompagne.jsx';
@@ -2261,8 +2262,9 @@ function ExportComptableCarte(props) {
     <Card><div className="vrm-export-comptable" data-export-comptable={ouvert ? 'ouvert' : 'ferme'}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-          <div data-titre-section="" style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: -0.15 }}>{tr('compta.monComptable')}</div>
-          <div style={{ display: 'block', fontSize: 13, color: C.muted, marginTop: 2 }}>{tr('compta.zipTableurRecap')}</div>
+          {/* (15 déc.) Sous le titre « Pour ton comptable », la carte ne redit pas « Pour mon comptable » : un titre, une fois. */}
+          {props.sansTitre ? null : <div data-titre-section="" style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: -0.15 }}>{tr('compta.monComptable')}</div>}
+          <div data-export-comptable-sous="" style={{ display: 'block', fontSize: props.sansTitre ? 15 : 13, color: props.sansTitre ? C.text : C.muted, marginTop: props.sansTitre ? 0 : 2 }}>{tr('compta.zipTableurRecap')}</div>
         </div>
         {!ouvert && <Bouton variante="secondaire" icone="doc" data-export-preparer="" onClick={() => setOuvert(true)}>{tr('compta.preparer')}</Bouton>}
       </div>
@@ -4583,6 +4585,10 @@ function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
     // (13 déc., lot compta-estimation) Les ventes Vinted pas encore datées VENDUES pendant la période : estimées, dites À CÔTÉ
     // du montant, JAMAIS dedans (ni dans le registre) — src/estimationVersement.js `estimeSurMois`.
     est: P.etat === 'lu' || P.etat === 'passu' ? estimeSurMois(ligne, mois) : null,
+    // (15 déc., combien-je-declare dans l’app) Le même montant, site par site, lu dans la MÊME ligne (src/declare/declareSites.js) ;
+    // un site pas lu ouvre SON écran (le geste qui le lit) — jamais un champ à remplir.
+    sites: P.etat === 'lu' ? sitesDeclarer({ ligne, yms: mois }) : null,
+    ouvrirSite: (p) => onNav && onNav(p === 'Leboncoin' ? 'leboncoin' : p === 'eBay' ? 'ebay_ventes' : p === 'Vestiaire' ? 'vestiaire_ventes' : 'cat_ventes'),
     // (12 déc., revue d'Argent) Pourquoi rien n'est calculé, et LE geste qui le règle (le statut et le rythme se choisissent dans la
     // feuille « Déclaration » ; le chiffre d'affaires vient de la ligne publiée par Ventes).
     cause: P.etat === 'statut' ? { cle: 'statut', texte: tr('v4a.dec.causeStatut'), geste: tr('v4a.dec.gesteStatut'), onClick: ouvrirDetail }
@@ -5798,7 +5804,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
         {/* (10 nov.) Ce qui part chez le comptable, à un seul endroit. */}
         <section className="vrm-compta-q" data-argent-groupe="comptable" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div className="vrm-compta-q-tete"><h2 className="vrm-compta-question">{tr('compta.comptable')}</h2></div>
-          {!exportDevant && <ExportComptableCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />}
+          {!exportDevant && <ExportComptableCarte sansTitre lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />}
           {!exportDevant && <RegistresCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />}
           <RecapComptableMensuel liveStats={liveStats} compta={data} panelOff={panelOff} accounts={accounts} onNav={onNav} />
           {/* (10 nov., lot R) Le livre de police : un bloc isolé, statut pro seulement (src/livrePolice.js). */}

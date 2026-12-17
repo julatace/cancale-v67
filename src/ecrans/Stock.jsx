@@ -12,7 +12,7 @@ import { placerMeuble, tasserApres, opsSortieCases, ordonner, deplacerMeuble, co
 import { phraseDescentes, listeNumeros, descentesDesOps } from '../etageresTextes.js';
 import { appliquerReglage, meubleNeuf, dupliquerMeuble as copieMeuble, meubleRegle } from '../stockPlaces.js';   // (4 déc., stock-simple) tout personnalisable
 import { annuaireLbc, nomPlateforme } from '../plateformes.js';
-import MarquePlateforme from '../plateformes/Marque.jsx';   // (15 nov.) les logos des sites où la paire est en ligne, sur sa case
+import { MarqueSite, EtatSite } from '../plateformes/MarqueSite.jsx';   // (15 nov.) les logos des sites où la paire est en ligne, sur sa case ; (15 déc.) la marque unique, l'état dit par un mot
 // (5 déc., ligne-plateforme-partout) LA RANGÉE PLATEFORMES · COMPTES de Ventes, Annonces et Messages, en haut du Stock aussi.
 import { BarreSitesComptes, useFiltreSites, useFiltreComptes } from '../natif/FiltrePlateformes.jsx';
 import { optionsSites, sitesEffectifs, comptesEffectifs, optionsComptesArticles, gardeSitesComptes } from '../filtrePlateforme.js';
@@ -934,7 +934,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     const compteVu = zoom === 'pres' && compteTxt && compteTxt.length <= 14;
     return (
       <span className="vrm-etag-sites" data-case-sites={plats.map((x) => x.plat + ':' + x.etat).join(',')} data-case-compte={pseudos[0] || undefined} data-sites-vus={utiles || compteVu ? '' : undefined} aria-hidden="true">
-        {utiles ? plats.map((x) => <MarquePlateforme key={x.plat} site={x.plat} taille={14} carre className="vrm-etag-site" style={x.etat === 'enligne' ? undefined : { opacity: .45 }} />) : null}
+        {utiles ? plats.map((x) => (x.etat === 'enligne' ? <MarqueSite key={x.plat} site={x.plat} taille={14} className="vrm-etag-site"/> : <EtatSite key={x.plat} site={x.plat} etat={x.etat === 'aconfirmer' ? 'a-confirmer' : x.etat} className="vrm-etag-site"/>)) : null}
         {compteVu ? <span className="vrm-etag-compte">{compteTxt}</span> : null}
       </span>);
   };
@@ -948,7 +948,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       <div className="vrm-etag-fiche-sites" data-fiche-sites={l.map((x) => x.plat).join(',')}>
         {l.map((x, k) => (
           <div key={x.plat + k} className="vrm-etag-fiche-site" data-fiche-site={x.plat} data-etat={x.etat} data-compte={x.pseudo || undefined}>
-            <MarquePlateforme site={x.plat} taille={16} carre />
+            <MarqueSite site={x.plat} taille={16}/>
             <span className="vrm-etag-fs-nom">{nomPlateforme(x.plat)}{x.pseudo ? <span className="vrm-etag-fs-compte"> · {x.pseudo}</span> : null}</span>
             <span className="vrm-etag-fs-meta">{[x.prix != null ? monnaie(x.prix) : '', x.depuis ? tr('etag.site.depuis', { date: dateCourte(x.depuis) }) : '', x.etat !== 'enligne' ? tr('etag.site.' + x.etat) : ''].filter(Boolean).join(' · ')}</span>
           </div>))}
