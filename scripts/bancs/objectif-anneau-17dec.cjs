@@ -50,8 +50,8 @@ const lireCaMois = async (pg) => {
   return pg.evaluate(() => { const c = document.querySelector('[data-v4-ind-periode="mois"] [data-v4-ind-cle="ca"]'); return c ? c.getAttribute('data-v4-ind-v') : null; });
 };
 const allerJournee = async (pg) => {
-  await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForSelector('[data-v4-journee]', { timeout: 30000 }).catch(() => {});
+  await B.demarrer(pg, PORT, 'journee');
+  await pg.waitForSelector('[data-v4-journee]', { timeout: 30000 }).catch(async () => { if (CAP) await pg.screenshot({ path: path.join(CAP, 'objectif-debug.png') }).catch(() => {}); });
   // Les ventes des quatre sites lues : l'anneau sort de la lecture.
   await pg.waitForFunction(() => { const t = document.querySelector('[data-oma]'); return !t || (t.getAttribute('data-oma-etat') !== 'encours'); }, null, { timeout: 30000 }).catch(() => {});
   await pg.waitForTimeout(2500);
