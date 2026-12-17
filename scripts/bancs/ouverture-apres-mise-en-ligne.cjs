@@ -26,6 +26,7 @@
 //    O4 · version C (un nom de feuille disparu) : la copie n'est JAMAIS montrée ;
 //    O5 · un autre compte VRM sur le même appareil (session changée sans déconnexion) : aucune
 //         copie du premier n'est montrée, même un instant ;
+//    O7 · chaque feuille du build est nommée dans index.html (data-css-noms) ;
 //    O6 · ce qui est gardé sur l'appareil ne porte aucun jeton (ni le jeton d'accès, ni le
 //         jeton de rafraîchissement).
 //  Et les temps (rapportés) : première image, contenu, écran vrai, lectures avant le contenu.
@@ -257,6 +258,15 @@ async function bande(images, t0, nom) {
   await new Promise((r) => srv.listen(PORT, r));
   await new Promise((r) => srvBase.listen(PORT_BASE, '127.0.0.1', r));
   if (!fs.existsSync(path.join(DIST_A, 'index.html'))) { console.log('❌ pas de build dans ' + DIST_A); process.exit(1); }
+  // O7 · chaque feuille du build est nommée dans index.html (`data-css` + `data-css-noms`, ou un <link>) — la feuille d'entrée
+  //      oubliée rendait toute copie d'une autre version « pas montrable » (vu au premier passage de ce banc).
+  {
+    const ix = fs.readFileSync(path.join(DIST_A, 'index.html'), 'utf8');
+    const att = (n) => ((new RegExp(n + '="([^"]*)"').exec(ix) || [])[1] || '');
+    const noms = new Set([...att('data-css').split(','), ...att('data-css-noms').split(',').map((x) => '/assets/' + x + '.css')].filter(Boolean).map((h) => h.split('/').pop()));
+    const manque = fs.readdirSync(path.join(DIST_A, 'assets')).filter((f) => /\.css$/.test(f) && !noms.has(f));
+    dit(manque.length === 0, 'O7 chaque feuille du build est nommée pour la copie d’une autre version', manque.length ? manque.slice(0, 4).join(', ') : att('data-css-noms') ? '' : 'pas de data-css-noms');
+  }
   const B = deriver('B'), C = deriver('C', { renommerApp: true });
   console.log(`   versions : A ${DIST_A} · B ${B.dir} · C ${C.dir} (build ${B.iso || '?'} → ${B.isoNeuf || '?'})`);
   const regles = `MAP ${HOTE_BASE} 127.0.0.1:${PORT_BASE}, MAP *.supabase.co ~NOTFOUND, MAP *.supabase.in ~NOTFOUND, MAP vrm.center ~NOTFOUND, MAP *.vrm.center ~NOTFOUND, MAP * ~NOTFOUND, EXCLUDE localhost`;
