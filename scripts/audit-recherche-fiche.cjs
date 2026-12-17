@@ -94,7 +94,7 @@ function sansCommentaires(t) {
   fs.mkdirSync(path.join(dir, 'src'));
   for (const f of fs.readdirSync(path.join(RAC, 'src'))) if (/\.js$/.test(f)) fs.copyFileSync(path.join(RAC, 'src', f), path.join(dir, 'src', f));
   fs.symlinkSync(path.join(RAC, 'api'), path.join(dir, 'api'));
-  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(path.join(dir, 'src'));
   fs.writeFileSync(path.join(dir, 'src', 'rechercheUnique.js'), src.regle);
   fs.writeFileSync(path.join(dir, 'src', 'rechercheEcran.js'), src.ecran);
   fs.writeFileSync(path.join(dir, 'src', 'histoireArticle.js'), src.histoire);
