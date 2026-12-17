@@ -10,6 +10,9 @@
   touch-action: pan-x pan-y;
   contain: layout paint;
 }
+/* La fiche d'une ligne (src/styles-fiche-paire.css) aplatit chaque enfant (`.vrm-fp-depuis-ligne > *` : colonne, sans
+   écart, en !important) : le conseiller y garde SA mise en page — le robot à côté de sa bulle. */
+.vrm-fp-depuis-ligne > .mentor { flex-direction: row !important; align-items: flex-start !important; gap: 10px !important; }
 .mentor-tete { flex: none; width: 32px; height: 32px; margin-top: 2px; }
 .mentor-robot { display: block; overflow: visible; }
 .mentor-robot-corps { fill: var(--n-encre, #16181D); stroke: rgba(255, 255, 255, .16); }
@@ -19,16 +22,29 @@
 .mentor-bulle {
   flex: 1 1 auto;
   min-width: 0;
-  background: var(--n-carte, #FFFFFF);
+  background: var(--n-carte-2, #E9E9E9);
   color: var(--n-encre, #16181D);
-  border: 1px solid var(--n-bord, #E4E4E7);
-  border-radius: 16px 16px 16px 6px;
+  border: 0;
+  border-radius: 6px 16px 16px 16px;
   padding: 10px 12px 10px;
 }
 .mentor-phrase { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: -.005em; }
 .mentor-pied { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; }
-.mentor-pied .n-pourquoi { margin: 0; }
+/* « Pourquoi ? » aligné sur la phrase et la touche : ni le retrait ni le pied (0 14px 10px) du composant natif — sa cible
+   reste de 44 px (min-height du summary). Le texte ouvert garde un souffle sous lui. */
+.mentor-pied .n-pourquoi { margin: 0; padding: 0; }
+.mentor-pied .n-pourquoi > summary { padding: 0; margin: 0; }
+.mentor-pied .n-pourquoi[open] { flex-basis: 100%; padding-bottom: 4px; }
+/* Dans une carte (la place « contexte » de la fiche, .n-herite, déjà blanche) : UNE seule surface — la bulle perd son fond
+   et son retrait, le robot et la phrase se posent directement dans la carte (padding haut = padding bas, ceux de la carte). */
+.n-herite .mentor-bulle { background: transparent; border-radius: 0; padding: 0; }
 .mentor-touche { flex: none; min-height: 44px; }
+/* La touche se voit sur toute surface (la bulle est grise le jour, ardoise ou noire la nuit selon l'écran) : son contour fin
+   de contrôle (--n-bord-controle, ≥ 3:1), jamais un second plein (« Un seul plein par écran »). Un CONTOUR (outline) : le
+   fond et l'ombre des boutons sont tenus en !important dans les couches (@layer vrm-v3…), qui l'emportent sur une feuille
+   hors couche ; aucune couche ne pose de contour sur un bouton au repos. */
+.mentor .mentor-touche { outline: 1px solid var(--n-bord-controle, #8A8A8A) !important; outline-offset: -1px !important; }
+.mentor .mentor-touche:focus-visible { outline-width: 2px !important; outline-color: var(--n-encre, #16181D) !important; }
 .mentor-mention { color: var(--n-encre-2, #52525B); white-space: nowrap; }
 
 /* L'entrée : le robot se pose (opacité + 4 px), la bulle apparaît (opacité seule). Aucune hauteur ne bouge. */

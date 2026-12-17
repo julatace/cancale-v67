@@ -51,6 +51,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'repub-reconnu', date: '2026-12-16', titre: 'Republiée : N° reconnu, ancienne signalée', phrase: 'VRM te dit si l’ancienne annonce est encore en ligne.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., annonces-suite) docs/passation/2026-12-16-annonces-suite.md : un nombre une fois, ligne d'état entière, « À faire » en carte.
   { id: 'annonces-suite', date: '2026-12-16', titre: 'Annonces des sites : plus rien de coupé', phrase: 'Un nombre une fois ; « À faire » dans sa carte.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., mentor-accompagnement) docs/passation/2026-12-15-mentor.md : le robot dit pourquoi un achat n'a pas de reçu, et le geste.
+  { id: 'mentor-recus', date: '2026-12-15', titre: 'Le robot dit où est ton reçu', phrase: 'Achat sans reçu : il dit pourquoi et mène au geste.', tab: 'cat_achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-mentor-mention]' },
   // (15 déc., publier-prepare-robot) docs/passation/2026-12-15-publier-prepare-robot.md : préparer à l'avance, le robot demande (ext. 5.666.0).
   { id: 'publier-prepare-robot', date: '2026-12-15', titre: 'Prépare, le robot publie', phrase: 'Article prêt dans VRM ou l’extension : le robot demande, puis publie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire'] },
   // (15 déc., declare-aide-essai) docs/passation/2026-12-15-declare-aide-essai.md : l'essai passe à 3 jours, l'aide téléphone/ordinateur, la calculette publique.
