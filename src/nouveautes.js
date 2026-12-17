@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., moderation-ventes) une annonce absente n'est plus « modérée » tant que les ventes du compte ne sont pas relues (ext. 5.677.0).
+  { id: 'moderation-ventes', date: '2026-12-17', titre: 'Plus de fausse alerte « compte modéré »', phrase: 'Une annonce absente est peut-être vendue : VRM attend tes ventes.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., securite-reauth) docs/passation/2026-12-17-securite.md : un code reçu par e-mail avant de changer de mot de passe.
   { id: 'mdp-code-email', date: '2026-12-17', titre: 'Mot de passe : un code par e-mail', phrase: 'Pour le changer, VRM t’envoie d’abord un code.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., finitions) Un total incomplet : la somme connue, et ce qui manque nommé dessous (plus « au moins » ni « pas tout lu »).
@@ -55,8 +57,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'envoi-en-ligne-montants', date: '2026-12-17', titre: 'Montants masqués en entier, envoi bien dit', phrase: 'En ligne : « Envoi en cours », touche pour le détail.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'repub-main-galerie', date: '2026-12-16', titre: 'Photos dans ta galerie, en un toucher', phrase: 'Republier à la main : l’iPhone les enregistre, le suivi dit tout.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (17 déc., moderation-ventes) une annonce absente n'est plus « modérée » tant que les ventes du compte ne sont pas relues (ext. 5.677.0).
-  { id: 'moderation-ventes', date: '2026-12-17', titre: 'Plus de fausse alerte « compte modéré »', phrase: 'Une annonce absente est peut-être vendue : VRM attend tes ventes.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   // (16 déc., messages-restes) repris de #2031 : la raison sur la carte d'offre, « Toutes · Non lues » partout.
   { id: 'messages-offre-raison', date: '2026-12-16', titre: 'L’offre dit pourquoi elle est grisée', phrase: 'Une ligne sur la carte ; filtres « Toutes · Non lues ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
