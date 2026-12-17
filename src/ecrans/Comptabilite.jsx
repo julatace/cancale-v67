@@ -7494,7 +7494,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // la numérotation repasse (annonces ET ventes). `eaMarques` : { [idAnnonce]: code } lu sur les photos (null = pas su).
   const [eaTick, setEaTick] = useState(0);
   const [eaMarques, setEaMarques] = useState(null);
-  const [eaMarquesSans, setEaMarquesSans] = useState(null);   // Set des id d'annonces lues sans filigrane (null = pas su)
+  // Set des id d'annonces lues sans filigrane · undefined = lecture en cours · null = lecture ratée (pas su).
+  // (17 déc., ci-vrai-design D4) Avant : `null` au montage valait « aucune annonce sans filigrane » — la numérotation passait
+  // AVANT que la lecture arrive et posait un N° neuf sur l'annonce publiée sans filigrane, sans SON oui (règle du 13 déc.).
+  const [eaMarquesSans, setEaMarquesSans] = useState(undefined);
   useEffect(() => {
     const f = () => setEaTick((t) => t + 1);
     const offs = [CLE_REPONSES_EA, CLE_FICHES_EA].map((k) => onCleRelue(k, f));
@@ -16515,6 +16518,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // un N° NEUF : plus rien de posé sans le dire. SON « Oui » (au N° proposé ou au sien) le pose s'il est encore libre ;
     // pris entre-temps ⇒ redemandé avec un autre N° (la feuille le dit). Rend { action: 'neuf' | 'demander' | 'poser', numero }.
     const sansFiligraneDe = typeof decisionSansFiligrane !== 'function' ? null : (it) => {
+      // (17 déc., D4) Lecture des marques pas encore arrivée : aucun N° neuf maintenant (la passe repart quand elle arrive) —
+      // « pas su » ne vaut pas « avec filigrane ». Lecture RATÉE (null) : le chemin d'avant (un N° neuf), jamais bloqué pour toujours.
+      if (eaMarquesSans === undefined) return { action: 'attendre' };
       if (!(eaMarquesSans && eaMarquesSans.has(String(it.id)))) return { action: 'neuf' };
       const pris = (k) => takenK.has(k) || (/^\d+$/.test(k) && taken.has(Number(k))) || nextUsed.has(entreePool(k)) || Object.values(nextNum).some((e) => e && cleNum(e.numero) === k);
       const d = decisionSansFiligrane({ sans: true, reponse: sfReponses[String(it.id)], pris, reprenable: (k) => !!numeroReprenable(k), cle: cleNum });
@@ -16664,6 +16670,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (neuf && typeof sansFiligraneDe === 'function') {
         const dsf = sansFiligraneDe(it);
         // (14 déc.) SA réponse attendue 24 h au plus : ensuite le N° neuf, la question retirée.
+        if (dsf.action === 'attendre') continue;   // (17 déc., D4) les marques pas encore lues
         if (dsf.action === 'demander') { if (!echuQ(it)) continue; sansFiligraneAttente.pop(); }
         if (dsf.action === 'poser') { num = dsf.numero; choisiSF = true; }
       }
