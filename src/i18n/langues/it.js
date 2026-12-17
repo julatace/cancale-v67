@@ -557,8 +557,6 @@ export default {
   "presentation.quitter": "Esci dalla modalità presentazione",
   "stream.pastille": "Stream",
   "stream.quitter": "Disattiva la modalità stream",
-  "montants.pastille": "Importi nascosti",
-  "montants.quitter": "Mostra gli importi",
   "presentation.compte": "Account {n}",
   "coque.nouveau": "nuovo",
   "coque.misAJour": "Aggiornato alle {h}",

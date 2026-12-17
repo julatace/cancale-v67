@@ -41,8 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
-  // (17 déc., aujourdhui-reel) Montants cachés : la pastille le dit au téléphone, le grand chiffre ne se lit plus ; la carte « Vendue sur » dit où.
-  { id: 'montants-caches-pastille', date: '2026-12-17', titre: 'Montants cachés : c’est dit en haut', phrase: 'Plus de « ••• » pris pour un chargement ; un toucher les remontre.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., aujourdhui-reel) La carte « Vendue sur » en tête d'Aujourd'hui dit où l'article est encore en ligne (avant : « 0 sur 1 »).
+  { id: 'retrait-carte-ou', date: '2026-12-17', titre: 'Vendue : on voit où elle reste', phrase: 'La carte dit le site où l’article est encore en ligne.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-rpg-carte-reste]' },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'repub-main-galerie', date: '2026-12-16', titre: 'Photos dans ta galerie, en un toucher', phrase: 'Republier à la main : l’iPhone les enregistre, le suivi dit tout.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
