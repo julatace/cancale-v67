@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stats-tous-sites': {
+    en: ['Figures from all your sites together', 'Live, views, accounts and brands: four sites.'],
+    es: ['Cifras de todos tus sitios juntas', 'En línea, vistas, cuentas y marcas: cuatro sitios.'],
+    it: ['Cifre di tutti i tuoi siti insieme', 'Online, visite, account e marche: quattro siti.'],
+    de: ['Zahlen aller deiner Seiten vereint', 'Online, Aufrufe, Konten und Marken: vier Seiten.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],

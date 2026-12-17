@@ -16,6 +16,8 @@
 
 const JOUR_MS = 86400000;
 
+import { marquesNonFournies } from '../marqueLue.js';   // (17 déc., stats-tous-sites) « marque non fournie par <site> »
+
 // Les sept derniers jours (heure locale, minuit → minuit), le plus ancien d'abord, aujourd'hui en dernier.
 // Par dates (jamais +24 h) : un passage à l'heure d'hiver ne décale aucun jour.
 export function septJours(maintenant = Date.now()) {
@@ -415,7 +417,7 @@ export function releveParPeriode({ lignes, bornes, delaisPar, margesPar, periode
       n: L.length,
       vitesse: D ? { mediane: D.mediane, nDelai: D.nDelai, n: D.n } : null,
       marge: g ? { pct: g.marge, brut: g.brut, nCout: g.nCout, n: g.n } : { pct: null, brut: null, nCout: 0, n: L.length },
-      marques: parMarque ? { top: [...parMarque.groupes].sort((a, b) => b.ca - a.ca || b.n - a.n).slice(0, 5).map((x) => ({ k: x.k, n: x.n, ca: x.ca })), sansMarque: parMarque.sansCle } : null,
+      marques: parMarque ? { top: [...parMarque.groupes].sort((a, b) => b.ca - a.ca || b.n - a.n).slice(0, 5).map((x) => ({ k: x.k, n: x.n, ca: x.ca })), sansMarque: parMarque.sansCle, nonFournie: marquesNonFournies(L) } : null,
       // (21 nov., lot journee-stats) Les modèles (`modeleSur` : la marque LUE + un mot de modèle du titre, sinon rien) et les
       // tailles (la taille LUE de l'annonce reliée par SA transaction) — même règle de groupe que les marques.
       modeles: top5(margesPar(L, (l) => (l.modele && typeof l.modele === 'object' ? l.modele.nom : l.modele) || '')),

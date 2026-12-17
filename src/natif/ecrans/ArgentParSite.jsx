@@ -182,6 +182,9 @@ function ParSiteSeul({ R, montant, titre = '', pourquoi = true, aussi = null }) 
           );
         })}
       </div>
+      {/* (17 déc., stats-tous-sites — décision « le mieux ») eBay et Vestiaire : le montant est celui que le site te verse, ses
+          frais retirés ; dit UNE fois sous le groupe, jamais sur chaque ligne. */}
+      {(() => { const net = lignes.map((l) => l.cle).filter((k) => k === 'eBay' || k === 'Vestiaire'); return net.length ? <p className="n-v4a-ps-net" data-arg-par-site-net={net.join(',')}>{tr('sts.netDeFrais', { sites: net.join(', ') })}</p> : null; })()}
       {pourquoi ? <Pourquoi attrs={{ 'data-arg-par-site-pourquoi': '' }}>{tr('v4ps.pourquoiVisuel') + ' '}{tr('v4ps.pourquoi')}{R.parEur === false ? ' ' + tr('v4ps.pasPublie') : ''}{raisons.map((t) => ' ' + t).join('')}</Pourquoi> : null}
     </div>
   );

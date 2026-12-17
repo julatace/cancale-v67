@@ -9,6 +9,7 @@
 // Pur : `clesVenteStats` et `dateMiseEnLigneMs` (App.jsx) arrivent en paramètres.
 // ═══════════════════════════════════════════════════════════════════════════
 import { modeleSur, eclaterReleveLots } from './ceQuiRapporte.js';
+import { marqueLueReleve } from './marqueLue.js';
 
 export function lignesDuReleve(releve, extras, autres, { clesVenteStats, dateMiseEnLigneMs }) {
   if (!releve) return null;
@@ -25,8 +26,12 @@ export function lignesDuReleve(releve, extras, autres, { clesVenteStats, dateMis
       const src = plateforme === 'Leboncoin' ? da.lbc : da.vc;
       const k = String(id || '');
       const t2 = titre || (src && src.titres[k]) || '';
-      return { plateforme, compte, id, ts, eur, achat, frais, titre: t2, ...clesVenteStats(t2, null), marqueLue: '', modeleSur: modeleSur('', t2), enLigne: src && Number.isFinite(src.dates[k]) ? src.dates[k] : null };
+      const mq2 = marqueLueReleve(r, null);
+      return { plateforme, compte, id, ts, eur, achat, frais, titre: t2, ...clesVenteStats(t2, null), marque: mq2, marqueLue: mq2, modeleSur: modeleSur(mq2, t2), enLigne: src && Number.isFinite(src.dates[k]) ? src.dates[k] : null };
     }
-    return { plateforme, compte, id, ts, eur, achat, frais, titre, ...clesVenteStats(titre, it), marqueLue: String((it && it.brand) || '').trim(), modeleSur: modeleSur((it && it.brand) || '', titre), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null };
+    // (17 déc., stats-tous-sites) La marque d'une ligne = la marque LUE (Vinted : l'annonce reliée par SA transaction ;
+    // eBay : [13], le champ « Marque » de SON annonce) — `marque` aussi : plus jamais devinée du titre (src/marqueLue.js).
+    const mq = marqueLueReleve(r, it);
+    return { plateforme, compte, id, ts, eur, achat, frais, titre, ...clesVenteStats(titre, it), marque: mq, marqueLue: mq, modeleSur: modeleSur(mq, titre), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null };
   });
 }

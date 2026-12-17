@@ -26,3 +26,7 @@ html body .vrm-cv-periode button, html body .vrm-cv-periode [role="radio"] { min
    antérieure : aucune spécificité ne la bat) ramenait « 30 j » / « 90 j » à 40 px de large au doigt. Le segment, lui, prend la place de
    trois cibles de 44 px : ses boutons (`flex: 1 1 auto`) s'étirent à 44 px au moins (banc parcours-chasse). */
 html body .vrm-cv-periode { min-width: 156px; }
+/* (17 déc., lot stats-tous-sites) Tous les sites : la marque du site devant le nom du compte. */
+.vrm-cv-nom { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; }
+.vrm-cv-nom > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.vrm-cv-nom .vrm-logo-site, .vrm-cv-nom svg { flex: 0 0 auto; }

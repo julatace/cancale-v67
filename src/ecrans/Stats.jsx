@@ -82,6 +82,8 @@ import { ListeGroupee as ListeV3, LigneListe as LigneV3 } from '../natif/v3.jsx'
 import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { useOrdinateur, Feuille as NFeuilleSt } from '../natif/index.js';   // (5 déc.) rendu dans Argent · Mois ; ici seulement l'écran d'avant le natif
 import ComptesVinted from '../ComptesVinted.jsx';
+import { enLigneTousSites } from '../enLigneSites.js';   // (17 déc., stats-tous-sites) « En ligne » : les quatre sites
+import { lireVuesFavoris, EVT_VUES_FAVORIS } from '../vuesFavoris.js';
 import { EcartPuce, JaugeCouverture, EvolutionCarte, RepartitionCarte } from '../natif/ecrans/StatsPanorama.jsx';   // (1er déc.) « plus visuel »
 import { serieEvolution, repartitionSites, ecartSur, GRAINS } from '../statsPanorama.js';   // (13 nov., lot 36-27) « Tes comptes Vinted » sur 30 j / 90 j / année
 
@@ -91,6 +93,16 @@ import { serieEvolution, repartitionSites, ecartSur, GRAINS } from '../statsPano
 // 24 h) ne sont pas comptées : le nombre est alors un MINORANT, écrit « ≥ N »,
 // et un zéro qui veut dire « je ne sais pas » s'écrit « — » (§5, §7). Jamais
 // un minorant présenté comme un total.
+// (17 déc., stats-tous-sites) LES ANNONCES EN LIGNE SUR TOUS LES SITES — la règle unique (src/enLigneSites.js) : Vinted
+// (la coque, complet seulement) + Leboncoin, eBay, Vestiaire (la publication de l'écran Annonces, < 24 h). Un site pas
+// lu ⇒ « au moins N » ; rien de su ⇒ « — ». Avant : le nombre de Vinted seul.
+const texteEnLigneSites = (liveStats, pub) => {
+  if (!liveStats) return { txt: '—', n: null };
+  const vinted = liveStats.online != null && !(liveStats.annAConfirmer || []).length ? liveStats.online : null;
+  const E = enLigneTousSites({ vinted, pub, sitesRelies: liveStats.sitesRelies || null });
+  if (E.valeur == null) return { txt: '—', n: null, manque: E.manque };
+  return { txt: (E.partiel ? tr('sts.auMoins') + ' ' : '') + nombreI18n(E.valeur), n: E.valeur, manque: E.manque };
+};
 const texteEnLigne = (liveStats) => {
   if (!liveStats || liveStats.online == null) return '—';
   // (28 nov., boutons-donnees) Le nombre s'écrit avec ses milliers (« 1 025 », pas « 1025 ») ; le même nombre, la même règle.
@@ -1933,6 +1945,9 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const maintenant = React.useMemo(() => Date.now(), [periode, liveStats]); // eslint-disable-line react-hooks/exhaustive-deps
   const b = React.useMemo(() => bornesPeriode(periode, maintenant), [periode, maintenant]);
   const { releve, stock, benef, extras: extrasLu, lignes, autres } = useReleveStats();
+  // (17 déc., stats-tous-sites) La publication des annonces de tous les sites (src/vuesFavoris.js, écran Annonces).
+  const [annoncesSitesSv, setAnnoncesSitesSv] = React.useState(() => lireVuesFavoris((AUTH.user && AUTH.user.id) || ''));
+  React.useEffect(() => { const f = () => setAnnoncesSitesSv(lireVuesFavoris((AUTH.user && AUTH.user.id) || '')); window.addEventListener(EVT_VUES_FAVORIS, f); return () => window.removeEventListener(EVT_VUES_FAVORIS, f); }, []);
   // (22 nov., chasse P2-5) « Je lis les dates de mise en ligne… » finit : sans réponse après 10 s ⇒ pas su (« n'ont pas pu être lues »).
   const extras = useLectureBornee(extrasLu);
   const { ventes: ventesCoque } = useVentesCoque();
@@ -2189,12 +2204,13 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
         : !Dl || Dl.nDelai === 0 ? tuile('delai', tr('stats.tempsVendre'), '—', Dl && Dl.n ? (Dl.n === 1 ? 'ta vente Vinted n’a pas de date de mise en ligne' : `aucune de tes ${Dl.n} ventes Vinted n’a de date de mise en ligne`) : 'aucune vente Vinted finalisée', { 'data-sv-etat': 'lu', 'data-sv-mediane': '', 'data-sv-couv': Dl ? `0/${Dl.n}` : '0/0' })
           : tuile('delai', tr('stats.tempsVendre'), joursLong(Dl.mediane), `la moitié de tes articles partent plus vite${Dl.nDelai < Dl.n ? ` · ${Dl.nDelai} ventes datées sur ${Dl.n}` : ''}`,
             { 'data-sv-etat': 'lu', 'data-sv-mediane': Dl.mediane, 'data-sv-couv': `${Dl.nDelai}/${Dl.n}` }, tr('pa.tuileDelai'));
-  const enLigneTxt = texteEnLigne(liveStats);
+  const ELs = texteEnLigneSites(liveStats, annoncesSitesSv);
+  const enLigneTxt = ELs.txt;
   const dort = stock && stock.dort && stock.dort.seuils ? (stock.dort.seuils[30] || { n: 0 }).n : null;
   const tEnLigne = tuile('enligne', tr('stock.ligne'),
-    <span data-dash-stat="online">{enLigneTxt === '—' ? '—' : <><b style={{ fontWeight: 'inherit' }}>{enLigneTxt}</b> {tr('annonces.annonce')}{liveStats && liveStats.online === 1 && !(liveStats.annAConfirmer || []).length ? '' : 's'}</>}</span>,
+    <span data-dash-stat="online">{enLigneTxt === '—' ? '—' : <><b style={{ fontWeight: 'inherit' }}>{enLigneTxt}</b> {tr('annonces.annonce')}{ELs.n === 1 ? '' : 's'}</>}</span>,
     dort == null ? 'aujourd’hui' : dort === 0 ? 'aucune depuis 30 jours ou plus' : `dont ${dort} depuis 30 jours ou plus`,
-    { 'data-sv-etat': enLigneTxt === '—' ? 'passu' : 'lu', 'data-sv-dort': dort == null ? '' : dort, ...(dort > 0 && onGo ? { 'data-pano-vers-dorment': '' } : {}) }, tr('stats.aujourdHuiQuelle'),
+    { 'data-sv-etat': enLigneTxt === '—' ? 'passu' : 'lu', 'data-sv-enligne': ELs.n == null ? '' : ELs.n, 'data-sv-enligne-manque': (ELs.manque || []).join(','), 'data-sv-dort': dort == null ? '' : dort, ...(dort > 0 && onGo ? { 'data-pano-vers-dorment': '' } : {}) }, tr('stats.aujourdHuiQuelle'),
     null, dort > 0 && onGo ? () => { demanderVue('dorment'); onGo('vinted_annonces'); } : null);
 
 

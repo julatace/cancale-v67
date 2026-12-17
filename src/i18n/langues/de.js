@@ -287,6 +287,7 @@ import ecran_ebayConnexion from './de/ebayConnexion.js';
 import ecran_fluide from './de/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 import ecran_rendus_sites from './de/rendusSites.js';   // (15 déc.) la marque unique d'un site, ses états, l'aperçu
 import ecran_coherence from './de/coherence.js';   // (11 déc.) la garde de cohérence des données
+import ecran_stats_sites from './de/statsSites.js';   // (17 déc.) statistiques de tous les sites
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -2840,4 +2841,5 @@ export default {
   ...ecran_telephone_ordinateur,
   ...ecran_vitesse_sites,
   ...ecran_mentor,
+  ...ecran_stats_sites,
 };

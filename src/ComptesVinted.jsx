@@ -12,7 +12,9 @@ import { statsOffres } from './statsOffres.js';
 import { journalOffres } from './offresSures.js';
 import { MIN_DONNEES } from './statsPlus.js';
 import { tableauComptesVinted, bornesComptes, PERIODES_COMPTES, CLE_PERIODE_COMPTES } from './comptesVinted.js';
+import { LogoSite } from './natif/LogoSite.jsx';   // (17 déc., lot stats-tous-sites) le site de chaque compte
 import './comptes-vinted.css';
+const SITE_DE = { Vinted: 'vinted', Leboncoin: 'leboncoin', eBay: 'ebay', Vestiaire: 'vestiaire' };
 
 const lirePeriode = () => { try { const v = localStorage.getItem(CLE_PERIODE_COMPTES); return PERIODES_COMPTES[v] ? v : 'j30'; } catch (_) { return 'j30'; } };
 const LIB_PERIODE = { j30: 'stats.cv.j30', j90: 'stats.cv.j90', annee: 'stats.cv.annee' };
@@ -57,6 +59,7 @@ export default function ComptesVinted({ vendu, manque = [], nonComptees = [], re
     if (part.length) notes.push(['offres', tr('stats.cv.offresJusqua', { x: new Date(Math.min(...part)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) })]);
     else if (lus.some((l) => l.offresRaison === 'passu')) notes.push(['offres', tr('stats.cv.offresPasLu')]);
     if (lus.some((l) => l.offresRaison === 'peu')) notes.push(['offrespeu', tr('stats.cv.offresDes', { n: MIN_DONNEES })]);
+    if (lus.some((l) => l.offresRaison === 'nonfourni')) notes.push(['offressites', tr('sts.cv.offresVinted')]);
     if (lus.some((l) => l.offres == null && (l.vrmAcc || 0) + (l.vrmRef || 0) > 0)) notes.push(['offresvrm', tr('stats.cv.offresVrmNote', { j: 30 })]);
     if (T.nNonComptees) notes.push(['nc', tr('stats.cv.nonComptees', { n: T.nNonComptees })]);
   }
@@ -73,7 +76,7 @@ export default function ComptesVinted({ vendu, manque = [], nonComptees = [], re
                 <tr key={l.uid} data-cv-compte={l.uid} data-cv-n={l.n == null ? '' : l.n} data-cv-eur={l.eur == null ? '' : String(Math.round(l.eur * 100))}
                   data-cv-prix={l.prix == null ? '' : String(Math.round(l.prix * 100))} data-cv-delai={l.delai == null ? '' : l.delai} data-cv-delai-raison={l.delaiRaison || undefined}
                   data-cv-offres={l.offres == null ? '' : l.offres} data-cv-offres-raison={l.offresRaison || undefined} data-cv-paslu={l.pasLu ? '1' : undefined}>
-                  <th scope="row" title={l.nom}>{l.nom}</th>
+                  <th scope="row" title={l.nom} data-cv-site={SITE_DE[l.site] || 'vinted'}><span className="vrm-cv-nom"><LogoSite site={SITE_DE[l.site] || 'vinted'} taille={14}/><span>{l.nom}</span></span></th>
                   {cell(H.ventes, l.n == null ? '—' : String(l.n))}
                   {cell(H.delai, jr(l.delai), l.delai != null ? { title: tr('stats.cv.delaiTitre', { n: l.nDelai }) } : undefined)}
                   {cell(H.prix, l.prix == null ? '—' : fmt(l.prix))}

@@ -23,6 +23,7 @@ import { RangeePilules, Pilule } from '../natif/v3.jsx';
 import GrapheArgent from '../natif/ecrans/ArgentGraphe.jsx';   // (10 déc.) LE graphique d'Argent, le même dessin
 import { serieJours } from '../argentGraphes.js';
 import '../natif/v4-graphe.css';   // (10 déc.) la pièce des six mois de la v4 (Argent) : un seul style de graphique
+import { fusionMarquesEbay } from '../../api/_lib/marque-lue.js';   // (17 déc., stats-tous-sites) la marque LUE des annonces eBay
 
 const eurC = (c) => (c == null ? '—' : monnaie(c / 100));
 const jours = (j) => (j == null ? '—' : tr('ebc.jours', { n: Math.round(j * 10) / 10 }));
@@ -33,6 +34,7 @@ function useLecturesEbay(cmdTous) {
   const [fin, setFin] = React.useState(undefined);      // { dates, commandes } · null
   const [deb, setDeb] = React.useState(undefined);      // { itemId: ms } · null
   const [extras, setExtras] = React.useState(undefined);
+  const [marques, setMarques] = React.useState(null);   // { n° d'annonce → marque lue } (17 déc.)
   const comptesCle = cmdTous && Array.isArray(cmdTous.comptes) ? cmdTous.comptes.map((c) => c && c.ref).join(',') : '';
   React.useEffect(() => {
     let mort = false;
@@ -46,11 +48,17 @@ function useLecturesEbay(cmdTous) {
       } catch (_) { if (!mort) setFin(null); }
     })();
     lireEbayTous('ebay_listings', 'items:data->items', 'items', cmdTous && cmdTous.comptes)
-      .then((r) => { if (!mort) setDeb(r && !r.illisibles.length ? debutsEbay([{ items: r.items }]) : null); }, () => { if (!mort) setDeb(null); });
+      .then(async (r) => {
+        // (17 déc., stats-tous-sites) La marque LUE (caractéristique « Marque ») des annonces en ligne ET de celles déjà
+        // vendues (`ebay_marques{suffixe}`), par le n° d'annonce — jamais le titre (api/_lib/marque-lue.js).
+        let mq = fusionMarquesEbay(null, r && r.items);
+        try { const rm = await lireEbayParCompte('ebay_marques', 'm:data->marques', cmdTous && cmdTous.comptes); for (const { ligne } of ((rm && rm.lignes) || [])) if (ligne && ligne.m && typeof ligne.m === 'object') mq = { ...ligne.m, ...mq }; } catch (_) { /* les marques en ligne restent */ }
+        if (!mort) { setDeb(r && !r.illisibles.length ? debutsEbay([{ items: r.items }]) : null); setMarques(mq); }
+      }, () => { if (!mort) setDeb(null); });
     lireExtrasRepartition().then((x) => { if (!mort) setExtras(x || { txn: null, items: null, dates: null }); }, () => { if (!mort) setExtras({ txn: null, items: null, dates: null }); });
     return () => { mort = true; };
   }, [comptesCle]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { fin, deb, extras };
+  return { fin, deb, extras, marques };
 }
 
 // ── 2. CE QUI PART VITE ─────────────────────────────────────────────────────
@@ -61,13 +69,13 @@ function phraseGroupe(g) {
 }
 function BlocVite({ cmdTous, lectures }) {
   const [axe, setAxe] = React.useState('modele');
-  const { deb, extras } = lectures;
+  const { deb, extras, marques } = lectures;
   const ebay = React.useMemo(() => {
     if (cmdTous === undefined || deb === undefined || extras === undefined) return undefined;
     if (!cmdTous || !Array.isArray(cmdTous.items) || (cmdTous.illisibles || []).length) return null;
     let liens = {}; try { liens = load('vrm_ebay_liens', {}) || {}; } catch (_) { liens = {}; }
-    return lignesEbayVendues(cmdTous.items, { debuts: deb || {}, liens, items: extras && extras.items, engagee: commandeEbayEngagee, cles: clesVenteStats });
-  }, [cmdTous, deb, extras]);
+    return lignesEbayVendues(cmdTous.items, { debuts: deb || {}, liens, items: extras && extras.items, engagee: commandeEbayEngagee, cles: clesVenteStats, marques });
+  }, [cmdTous, deb, extras, marques]);
   const vinted = React.useMemo(() => {
     if (extras === undefined) return undefined;
     const r = lireReleveVentes();
