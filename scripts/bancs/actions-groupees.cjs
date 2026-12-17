@@ -54,7 +54,7 @@ function semer({ extension = true, beaucoup = 0 } = {}) {
   const app = M.st.tables.app_data = (M.st.tables.app_data || []).filter((r) => !/^(presence_|cmd_dist_|harvest_|ext_appareil_|main$)/.test(r.id));
   M.st.tables.vinted_accounts = [{ vinted_user_id: A, login: 'boutique_a', domain: 'www.vinted.fr', owner: U.id }, { vinted_user_id: B, login: 'boutique_b', domain: 'www.vinted.fr', owner: U.id }];
   const liste = beaucoup ? Array.from({ length: beaucoup }, (_, i) => ({ id: 92000000 + i, uid: A, titre: 'Article série ' + (i + 1), prix: 40 + (i % 50), num: String(100 + i), min: 30 })) : ART;
-  const item = (x) => ({ id: x.id, title: x.titre, size: '42', price: { amount: String(x.prix), currency_code: 'EUR' }, is_hidden: false, is_closed: false, is_draft: false, is_reserved: false, photo: { url: 'https://images1.vinted.net/t/' + x.id + '.jpg' } });
+  const item = (x) => ({ id: x.id, title: x.titre, size: '42', price: { amount: String(x.prix), currency_code: 'EUR' }, is_hidden: false, is_closed: false, is_draft: false, is_reserved: false, photo: null });   // (17 déc., revue) sans photo : la rangée montre la silhouette de l'app (le monde servait un carré gris pour photo)
   for (const uid of [A, B]) {
     const l = liste.filter((x) => x.uid === uid);
     app.push({ id: `harvest_${uid}_listings`, owner: U.id, updated_at: iso(t), data: { uid, type: 'listings', nItems: l.length, capturedAt: iso(t - 4 * 60000), payload: { code: 0, pagination: { total_entries: l.length }, items: l.map(item) } } });
@@ -141,6 +141,12 @@ const mesurer = (pg, tel) => pg.evaluate((tel) => {
     ecart: (() => { const bx = gestes.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const rs = [...r.getClientRects()].filter((x) => x.width > 2 && x.height > 6 && x.height < 30); return rs.length ? { l: Math.min(...rs.map((x) => x.left)), r: Math.max(...rs.map((x) => x.right)) } : null; });
       if (bx.some((b) => !b)) return -1; let m = Infinity; for (let i = 1; i < bx.length; i++) m = Math.min(m, bx[i].l - bx[i - 1].r); return Math.round(m); })(),
     pucesCoupees: [...document.querySelectorAll('[data-eg-tout], [data-ad-v4-sel-compte]')].filter((b) => [b, ...b.querySelectorAll('*')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible')).map((b) => b.innerText.trim()),
+    // (17 déc., revue) sans photo ⇒ la silhouette de l'app ; le titre entier (la taille en ligne 2, après la plaque) ; 16 px entre les pilules d'état et « Comptes ».
+    rangees: (() => { const l = document.querySelector('[data-eg-liste]'); if (!l) return null; const rs = [...l.querySelectorAll('[data-eg-article]')].slice(0, 6);
+      return rs.map((r) => { const v = r.querySelector('.n-v4-vig'); const s = v && v.querySelector('.n-v4-silhouette'); const ti = r.querySelector('.n-ar-titre'); const ta = r.querySelector('[data-ar-taille]');
+        return { sil: !!(s && s.getBoundingClientRect().width > 10), img: !!(v && v.querySelector('img')), titreCoupe: ti ? ti.scrollWidth > ti.clientWidth + 1 : null, titreTaille: ti ? /·\s*42/.test(ti.textContent) : null, taille: ta ? ta.textContent.trim() : null }; }); })(),
+    ecartTete: (() => { const seg = document.querySelector('.n-v4a-sel-segments .n-segmente, .n-v4a-sel-segments [role="radiogroup"], .n-v4a-sel-segments'); const p = document.querySelector('.n-v4a-sel-pilules');
+      if (!seg || !p) return null; const b = Math.max(...[...seg.querySelectorAll('button, [role="radio"]')].map((x) => x.getBoundingClientRect().bottom)); const h = Math.min(...[...p.querySelectorAll('.n-bouton')].map((x) => x.getBoundingClientRect().top)); return Math.round(h - b); })(),
     numeros: (() => { const l = document.querySelector('[data-eg-liste]'); if (!l) return null; return { plaques: l.querySelectorAll('.n-plaque').length, chasseFixe: [...l.querySelectorAll('.n-v3-n, .n-ar-etiq')].filter((x) => /mono/i.test(getComputedStyle(x).fontFamily)).length }; })(),
     vu: (() => { const e = barre && barre.querySelector('[data-ag-n]'); if (!e) return null; const r = R(e); return { texte: e.innerText.trim(), coupe: e.scrollWidth > e.clientWidth + 1, large: Math.round(r.width) }; })() };
 }, tel);
@@ -166,6 +172,7 @@ const mesurer = (pg, tel) => pg.evaluate((tel) => {
         dit(!k0, `G1 ${nom} la sélection s’ouvre`, k0);
         await cocher(pg, mobile, ART.map((x) => x.id));
         if (mobile) {
+          await attendre(500);   // la pilule choisie glisse à sa place (ses nombres viennent de changer) : la capture attend qu'elle y soit
           await photo(pg, `ag-selection-${nom}`);
           const m = await mesurer(pg, mobile);
           dit(m.n === '4' && m.gestes.join() === 'baisser,republier,masquer,modifier' && !m.supprimer, `G1 ${nom} la barre du bas : 4 sélectionnés, Baisser · Republier · Masquer · Modifier, aucun « Supprimer »`, JSON.stringify(m));
@@ -174,6 +181,9 @@ const mesurer = (pg, tel) => pg.evaluate((tel) => {
           dit(m.ecart >= 8, `G7 ${nom} au moins 8 px entre deux verbes voisins de la barre`, m.ecart);
           dit(!m.pucesCoupees.length, `G7 ${nom} les puces du haut (comptes, tout / aucun) entières`, JSON.stringify(m.pucesCoupees));
           dit(m.numeros && m.numeros.plaques > 0 && !m.numeros.chasseFixe, `G7 ${nom} le N° des rangées : la plaque de l'app, aucune étiquette à chasse fixe`, JSON.stringify(m.numeros));
+          dit(m.rangees && m.rangees.length && m.rangees.every((r) => r.sil && !r.img), `G7 ${nom} sans photo : la silhouette de l'app, pas un carré gris`, JSON.stringify(m.rangees));
+          dit(m.rangees && m.rangees.length && m.rangees.every((r) => r.titreCoupe === false && r.titreTaille === false && /42/.test(r.taille || '')), `G7 ${nom} le titre entier, la taille en ligne 2 après la plaque`, JSON.stringify(m.rangees));
+          dit(m.ecartTete != null && m.ecartTete >= 14 && m.ecartTete <= 18, `G7 ${nom} 16 px entre les pilules d'état et « Comptes · Tout »`, m.ecartTete);
           dit(m.theme === (clair ? 'light' : 'dark'), `G7 ${nom} apparence ${clair ? 'Clair' : 'sombre par défaut'}`, m.theme);
         }
         await lancerGeste(pg, mobile, 'baisser');
