@@ -4714,8 +4714,8 @@ pour toute police : **« tnum » sur l'élément qui porte le nombre, jamais sur
 `.vrm-ap-ligne-t`, `.vrm-cb-preuve`, `.vg-fil-quand`, `.vrm-set-val` (valeur de réglage d'Argent : « Micro-entreprise »),
 `.vrm-sv-brut-compte`. Inventaire des NOMBRES main ↔ branche (12 écrans, 390 et 1512) : 63 feuilles de texte à chiffres ont perdu
 le tnum hérité — des phrases (« 20 j sans vente », « Extension 5.375 »), voulu — sauf deux montants rendus à eux-mêmes :
-`.n-arg-recu-chiffre` / `.n-arg-m6-v` (Argent ; le chiffre touchable est un `<button>` : règle HORS couche, sinon
-`button { font: inherit }` gagne ; banc `visuel-argent` F) et `.vrm-sp-rec .vrm-display` (record des stats).
+`.n-arg-recu-chiffre` / `.n-arg-m6-v` (Argent ; le chiffre touchable est un `<button>` que le pont `src/coque-native.css` — `all: revert-layer` — renvoie aux
+couches : la règle vit DANS la couche, après `.n-arg-grand-touche { font: inherit }` ; banc `visuel-argent` F vert) et `.vrm-sp-rec .vrm-display` (record des stats).
 
 **Preuve.** Banc `traits-union` : rouge sur origin/main (rangée, champ, feuille, tableaux, texte : +2 à +3,5 px), vert après ;
 colonnes d'argent alignées avant et après (Argent 2 couples, Statistiques 10) ; `MUTATION=sans-tnum` ⇒ A et N rouges,
