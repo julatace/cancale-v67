@@ -2115,6 +2115,7 @@ const recettesDe = ({ calc, periode, versements, lbcVentes, ebayCommandes, vente
   const numDe = (id) => { const r = parId.get(id); return (r && r[8]) || ''; };
   return livreDesRecettes({ decl: calc.decl, periode, numDe, compteDe, manque: [...calc.manque, ...(versements === null ? ['dates de réception Vinted'] : [])] });
 };
+const Z_REGISTRES = 19100;   // (17 déc., D2) au-dessus d'une feuille natif (19000), sous une confirmation (Z_CONFIRMATION 20000)
 function RegistresCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts }) {
   const designV2 = useDesignV2();   // (17 nov., AIR) « Voir » + « ⋯ » au lieu de trois boutons serrés
   const [menuReg, setMenuReg] = React.useState(null);
@@ -2235,13 +2236,15 @@ function RegistresCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accoun
       </div>
       {ligne('recettes', tr('compta.livreRecettes'), recettes)}
       {ligne('achats', tr('compta.registreAchats'), registreAchats)}
-      {designV2 && menuReg ? <SheetShell onClose={() => setMenuReg(null)} maxWidth={420} titre={menuReg === 'recettes' ? tr('compta.livreRecettes') : tr('compta.registreAchats')} data-registre-menu={menuReg}>
+      {/* (17 déc., ci-vrai-design D2) Au téléphone, la carte vit DANS la feuille « Déclaration » (src/natif/Feuille.jsx, couche 19000) :
+          à 2000, ce menu s'ouvrait SOUS elle et « Tableur » tombait sur la carte derrière. Au-dessus des feuilles, sous les confirmations (20000). */}
+      {designV2 && menuReg ? <SheetShell onClose={() => setMenuReg(null)} maxWidth={420} z={Z_REGISTRES} titre={menuReg === 'recettes' ? tr('compta.livreRecettes') : tr('compta.registreAchats')} data-registre-menu={menuReg}>
         <div className="vrm-fiche-menu" onClickCapture={(ev) => { const b = ev.target && ev.target.closest && ev.target.closest('button'); if (b) setTimeout(() => setMenuReg(null), 0); }}>
           <button type="button" data-registre-pdf={menuReg} disabled={!(menuReg === 'recettes' ? recettes : registreAchats) || !!enCours} onClick={() => exporter(menuReg, 'pdf')}><Icon name="doc" size={16}/>{tr('v2.reg.pdf')}</button>
           <button type="button" data-registre-csv={menuReg} disabled={!(menuReg === 'recettes' ? recettes : registreAchats) || !!enCours} onClick={() => exporter(menuReg, 'csv')}><Icon name="save" size={16}/>{tr('compta.tableur')}</button>
         </div>
       </SheetShell> : null}
-      {vue && <RegistresVue type={vue} setType={setVue} periode={periode} setPeriode={setPeriode} periodes={periodes} registres={complets}
+      {vue && <RegistresVue z={Z_REGISTRES} type={vue} setType={setVue} periode={periode} setPeriode={setPeriode} periodes={periodes} registres={complets}
         onClose={() => setVue(null)} exporter={(R, forme) => exporter(R.type, forme)} enCours={enCours} />}
     </div></Card>
   );
