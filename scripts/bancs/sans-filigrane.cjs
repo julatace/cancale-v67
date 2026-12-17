@@ -1,17 +1,20 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC — « PUBLIÉE SANS LE FILIGRANE VRM · N° 281 ? » (13 déc. 2026, lot sans-filigrane)
-//  Julien : « quand VRM reconnaît qu'on a publié une annonce sans qu'elle passe par le filigrane VRM, je veux qu'elle le
-//  dise et qu'elle propose un numéro … La personne dit oui ou non … si elle met 280 et qu'il est déjà pris, VRM lui dit
-//  et lui propose autre chose. »
-//  La vraie app construite (dist/), données INVENTÉES : une annonce lue SANS filigrane (`photo_marque_111.payload.sans`),
-//  N° 127 en ligne, 280 déjà servi (pool). 390 tactile et 1512, clair et sombre.
-//    S1 aucun N° posé tout seul à l'annonce sans filigrane (avant : un N° neuf sans rien dire) ;
-//    S2 Ma journée le dit (« Publiée sans filigrane : un N° ? ») ; la feuille montre l'article, « Publiée sans le filigrane
-//       VRM », le N° proposé (le prochain libre : 281), « Oui, N° 281 », « Non, je choisis » ;
-//    S3 « Non » ⇒ son N° : « 280 » ⇒ « Le N° 280 est déjà pris » et « Prendre le N° 281 » ; « B12 » ⇒ ancien N° refusé ;
-//    S4 un N° libre (« 300 ») ⇒ attribué : rangé dans `vrm_sans_filigrane_reponses`, posé sur l'annonce par la numérotation ;
-//    S5 « Oui » au N° proposé ⇒ ce N° posé ; un plein par écran, rien ne déborde, aucune erreur.
-//  §6.1 : sur le code d'avant, S1 est rouge (le N° 281 est posé seul) et S2 à S5 aussi (aucun `data-sans-filigrane`).
+//  BANC — UNE ANNONCE PUBLIÉE SANS LE FILIGRANE VRM : SON N° EST POSÉ TOUT SEUL (17 déc. 2026)
+//  Julien, 17 déc., mot pour mot : « N° posé tout seul » (remplace la question du 13 déc., « VRM propose le N° 281 / Oui /
+//  Non, je choisis », et suit sa règle du 11 déc. : aucune invitation à écrire un N°). C'est un CHANGEMENT DE PRODUIT qu'il a
+//  décidé, pas un banc affaibli : le banc juge la nouvelle règle, et il est rouge sur le code d'avant (la question, aucun N°).
+//  La vraie app construite (dist/), données INVENTÉES : 9400 lue SANS filigrane (`photo_marque_111.payload.sans`) et sans N° ;
+//  9500 lue sans filigrane mais qui PORTE déjà le N° 150 ; 9210 porte le N° 127 ; 280 déjà servi (pool). 390 tactile et 1512,
+//  clair et sombre ; le vrai design par défaut (et le DOM d'avant si `BANC_DESIGN_V2=ancien`).
+//    S1 9400 reçoit le prochain N° libre — 281 (du plus haut, jamais un trou, §5 (a)) — sans rien demander, marqué
+//       `sansFiligrane` (jamais repris ensuite par une marque) et pas « posé à la main » ;
+//    S2 un N° déjà posé ne change jamais : 9500 garde 150, 9210 garde 127 ;
+//    S3 aucune question : ni « Publiée sans filigrane : un N° ? » (Ma journée, ni « À régler » publié pour Annonces), ni la
+//       feuille (`data-sans-filigrane`), ni « VRM propose » ;
+//    S4 posé UNE fois : après un rechargement (une autre passe de la numérotation), 9400 garde 281, le pool porte 281 une
+//       fois et aucun autre N° neuf n'a été pris (282 absent) ;
+//    S5 le N° se lit sur l'article dans Annonces (sa rangée dit 281) ; rien ne déborde, aucune erreur ;
+//    S6 (390 sombre) SA réponse d'avant le 17 déc. (« oui, le 300 ») reste sa saisie : 300 posé, rien demandé.
 // ════════════════════════════════════════════════════════════════════════════
 require('../_source-app.cjs').brancher();
 const path = require('path'), fs = require('fs'), http = require('http'), os = require('os'), zlib = require('zlib');
@@ -42,24 +45,25 @@ function pngInvente(k) {
 const IMAGES = Array.from({ length: 6 }, (_, k) => pngInvente(k));
 const ann = (id, o) => Object.assign({ id, price: { amount: '79.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: null, brand_title: 'Nike', size_title: '42', status: 'Très bon état', view_count: 10, favourite_count: 1, nPhotos: 6, descLen: 60, color1: 'Blanc', catalog_id: 1242, created_at_ts: s - 40 * 86400 }, o);
 const SIX = Array.from({ length: 6 }, (_, i) => `https://images1.vinted.net/t/r/f800/${i}.jpeg`);
+const DEJA = ann(9500, { title: 'Puma Suede noir taille 41', brand_title: 'Puma', photo: 'https://images1.vinted.net/t/r/f800/4.jpeg', photoCount: 6, created_at_ts: s - 900 });
 const VIEILLE = ann(9210, { title: 'Nike Air Max 90 blanc taille 42', photo: SIX[0], photoCount: 6, created_at_ts: s - 86400 * 3 });
 // La nouvelle annonce publiée depuis l'appli Vinted, SANS passer par le filigrane VRM (l'extension a lu ses 6 photos : aucune marque).
 const SANS = ann(9400, { title: 'Asics Gel Lyte III gris taille 43', brand_title: 'Asics', photo: 'https://images1.vinted.net/t/r/f800/3.jpeg', photoCount: 6, created_at_ts: s - 600 });
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_principal', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
-// N° déjà donnés : 127 (en ligne), 280 (une vente passée, au pool) — « 280 » doit être refusé.
+// N° déjà donnés : 127 et 150 (en ligne), 280 (une vente passée, au pool) — le prochain libre est 281.
 const etat = { ecrites: new Map(), posts: [] };
-const MAIN = () => ({ vinted_annonce_numeros: { 9210: { numero: '127' } }, vinted_used_numeros: [127, 280], vrm_num_vinted: { place: 'desc_fin', forme: 'numero' }, vrm_cle_marque: { v: 1, cle: 'ab'.repeat(32), at: auj.toISOString() }, ...(etat.reponses ? { vrm_sans_filigrane_reponses: etat.reponses } : {}) });
+const MAIN = () => ({ vinted_annonce_numeros: { 9210: { numero: '127' }, 9500: { numero: '150' } }, vinted_used_numeros: [127, 150, 280], vrm_num_vinted: { place: 'desc_fin', forme: 'numero' }, vrm_cle_marque: { v: 1, cle: 'ab'.repeat(32), at: auj.toISOString() }, ...(etat.reponses ? { vrm_sans_filigrane_reponses: etat.reponses } : {}) });
 const lignes = () => [
   { id: 'main', data: MAIN() },
-  { id: 'harvest_111_listings', data: { capturedAt: new Date().toISOString(), payload: { items: [VIEILLE, SANS], pagination: { total_entries: 2 } } } },
-  { id: 'vinted_item_details', data: { 9210: { description: 'Air Max 90 portées trois fois.', photos: SIX }, 9400: { description: 'Gel Lyte III portées deux fois.', photos: SIX } } },
+  { id: 'harvest_111_listings', data: { capturedAt: new Date().toISOString(), payload: { items: [VIEILLE, SANS, DEJA], pagination: { total_entries: 3 } } } },
+  { id: 'vinted_item_details', data: { 9210: { description: 'Air Max 90 portées trois fois.', photos: SIX }, 9400: { description: 'Gel Lyte III portées deux fois.', photos: SIX }, 9500: { description: 'Suede porté une fois.', photos: SIX } } },
   // (17 déc., ci-vrai-design) Un vendeur RÉEL a ses ventes, ses achats et sa boîte LUS (vides ici). Sans eux, le vrai Aujourd'hui
   // (src/natif/ecrans/Aujourdhui.jsx) attend ses lectures et ne publie jamais « À régler » (où vit cette question depuis le 19 nov.) :
-  // une fiction du banc. Mesuré : avec ces trois lignes, la publication porte « sans-filigrane » (onglet Annonces).
+  // une fiction du banc (S3 juge aussi cette publication).
   { id: 'harvest_111_orders_sold', data: { capturedAt: new Date().toISOString(), payload: { my_orders: [] } } },
   { id: 'harvest_111_orders_purchased', data: { capturedAt: new Date().toISOString(), payload: { my_orders: [] } } },
   { id: 'harvest_111_inbox', data: { capturedAt: new Date().toISOString(), payload: { conversations: [] } } },
-  { id: 'photo_marque_111', data: { type: 'photo_marques', payload: { version: 1, marques: {}, sans: { 9400: new Date().toISOString() }, photos: { 9400: { a: '', b: '' } } } } },
+  { id: 'photo_marque_111', data: { type: 'photo_marques', payload: { version: 1, marques: {}, sans: { 9400: new Date().toISOString(), 9500: new Date().toISOString() }, photos: { 9400: { a: '', b: '' }, 9500: { a: '', b: '' } } } } },
 ];
 let ko = 0;
 const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d !== undefined && d !== '' ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)) : '')); };
@@ -139,70 +143,57 @@ const ls = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.
 const pleinsVus = (pg, F) => pg.$$eval(`${F} [data-n-variante="plein"], ${F} .vrm-b-primaire`, (l) => l.filter((x) => !x.closest('[hidden]') && !x.closest('details:not([open])') && x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 40)));
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
 
-const lsNum = (pg) => ls(pg, 'vinted_annonce_numeros').then((x) => (x && x[9400] && x[9400].numero) || '');
+const fiches = (pg) => ls(pg, 'vinted_annonce_numeros').then((x) => x || {});
+const QUESTION = () => {
+  const t = document.body ? document.body.innerText : '';
+  const pub = Object.keys(localStorage).filter((k) => k.startsWith('vrm_a_regler_v1')).map((k) => localStorage.getItem(k) || '').join(' ');
+  return { job: !!document.querySelector('[data-job="sans-filigrane"], [data-v2-regler-groupe="sans-filigrane"]'), feuille: !!document.querySelector('[data-sans-filigrane]'),
+    propose: /VRM propose|Publiée sans filigrane : un N°/.test(t), publie: /"sans-filigrane"/.test(pub) };
+};
 (async () => {
   const b = await chromium.launch({ executablePath: CHROMIUM, args: ['--no-sandbox', '--use-angle=swiftshader'] });
   const seul = process.env.BANC_SEUL || '';
   for (const [vp, sombre, nom] of [[{ width: 390, height: 844 }, true, '390-sombre'], [{ width: 390, height: 844 }, false, '390-clair'], [{ width: 1512, height: 945 }, false, '1512-clair'], [{ width: 1512, height: 945 }, true, '1512-sombre']]) {
     if (seul && seul !== nom) continue;
     console.log(`\n── ${nom}`);
-    for (const parcours of ['choisir', 'oui']) {
-      etat.reponses = null; etat.ecrites.clear();
+    for (const parcours of nom === '390-sombre' ? ['seul', 'reponse'] : ['seul']) {
+      etat.reponses = parcours === 'reponse' ? { 9400: { choix: 'oui', numero: '300', at: '2026-12-14T10:00:00.000Z' } } : null; etat.ecrites.clear();
+      const attendu = parcours === 'reponse' ? '300' : '281';
       const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
       try {
         await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
-        let job = await attendre(pg, () => !!document.querySelector('[data-job="sans-filigrane"], [data-v2-ecran="aujourdhui"]'), 30000);
-        // (17 déc., ci-vrai-design) Dans le VRAI design, Aujourd'hui n'a plus de liste « À faire » : ses groupes sont PUBLIÉS
-        // (src/designV2/aRegler.js) et vivent en tête de LEUR onglet — « sans-filigrane » ⇒ Annonces (« À régler »). Le banc attend
-        // la publication, va dans Annonces et y cherche la rangée : la même question, à l'endroit où le vendeur la trouve.
-        const vrai = await pg.evaluate(() => !document.querySelector('[data-job="sans-filigrane"]') && !!document.querySelector('[data-v2-ecran="aujourdhui"]'));
-        if (vrai) {
-          await attendre(pg, () => Object.keys(localStorage).some((k) => k.startsWith('vrm_a_regler_v1') && /"sans-filigrane"/.test(localStorage.getItem(k) || '')), 30000);
-          await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=annonces' })));
-          // « À régler » est replié quand rien ne presse : le vendeur le touche pour l'ouvrir — le banc fait CE toucher.
-          await attendre(pg, () => !!document.querySelector('[data-v2-regler="annonces"]'), 20000);
-          if (await pg.$('[data-v2-regler="annonces"][data-v2-regler-ouvert="0"]')) await clic(pg, '[data-v2-regler="annonces"] .n-groupe-repli');
-          job = await attendre(pg, () => !!document.querySelector('[data-v2-regler-groupe="sans-filigrane"]'), 20000);
-        } else job = await pg.evaluate(() => !!document.querySelector('[data-job="sans-filigrane"]'));
-        dit(!!job, `${nom} ${parcours} : S2 ${vrai ? 'Annonces · À régler' : 'Ma journée'} dit « Publiée sans filigrane : un N° ? »`);
-        dit(!(await lsNum(pg)), `${nom} ${parcours} : S1 aucun N° posé tout seul à l'annonce sans filigrane`, await lsNum(pg));
-        if (parcours === 'choisir') await pg.screenshot({ path: path.join(SHOTS, `sf-0-journee-${nom}.png`) });
-        await clic(pg, vrai ? '[data-v2-regler-groupe="sans-filigrane"]' : '[data-job="sans-filigrane"] button, button[data-job="sans-filigrane"]');
-        const F = '[data-sans-filigrane="9400"]';
-        const ouv = await attendre(pg, (f) => !!document.querySelector(f), 8000, F);
-        dit(!!ouv, `${nom} ${parcours} : S2 la feuille s'ouvre sur CETTE annonce`);
-        const prop = await pg.$eval(`${F} [data-sf-propose]`, (x) => x.dataset.sfPropose).catch(() => '');
-        const txt = await pg.$eval(F, (x) => x.innerText).catch(() => '');
-        // (13 déc., finition) « sans filigrane » est dit par le titre de la feuille ; la RAISON est sur la carte de l'article (`data-sf-dit`).
-        const raison = await pg.$eval(`${F} [data-sf-dit]`, (x) => x.textContent.trim()).catch(() => '');
-        dit(prop === '281' && /Publiée sans filigrane/.test(txt) && raison.length > 0 && /Asics Gel Lyte/.test(txt) && await pg.$(`${F} [data-sf-oui="281"]`) && await pg.$(`${F} [data-sf-non]`),
-          `${nom} ${parcours} : S2 l'article, « Publiée sans filigrane » et sa raison, N° 281 proposé, Oui / Non`, { prop, raison });
-        dit((await pleinsVus(pg, F)).length === 1 && !(await deborde(pg)), `${nom} ${parcours} : S5 un plein, rien ne déborde`, await pleinsVus(pg, F));
-        if (parcours === 'choisir') {
-          await pg.waitForTimeout(400); await pg.screenshot({ path: path.join(SHOTS, `sf-1-question-${nom}.png`) });
-          await clic(pg, `${F} [data-sf-non]`);
-          await pg.fill(`${F} [data-sf-saisie]`, '280');
-          await clic(pg, `${F} [data-sf-attribuer]`);
-          const refus = await attendre(pg, (f) => { const r = document.querySelector(f + ' [data-sf-refus]'); return r ? { r: r.dataset.sfRefus, t: r.innerText, p: (document.querySelector(f + ' [data-sf-prendre]') || {}).dataset?.sfPrendre } : null; }, 4000, F);
-          dit(refus && refus.r === 'pris' && /280 est déjà pris/.test(refus.t) && refus.p === '281', `${nom} : S3 « 280 » ⇒ « Le N° 280 est déjà pris » et « Prendre le N° 281 »`, refus);
-          await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `sf-2-pris-${nom}.png`) });
-          await pg.fill(`${F} [data-sf-saisie]`, 'B12');
-          await clic(pg, `${F} [data-sf-attribuer]`);
-          const arch = await pg.$eval(`${F} [data-sf-refus]`, (x) => x.dataset.sfRefus).catch(() => '');
-          dit(arch === 'archive', `${nom} : S3 « B12 » ⇒ un ancien N°, jamais redonné`, arch);
-          await pg.fill(`${F} [data-sf-saisie]`, '300');
-          await clic(pg, `${F} [data-sf-attribuer]`);
+        const pose = await attendre(pg, () => { try { const x = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || 'null'); return x && x[9400] && x[9400].numero; } catch (_) { return null; } }, 30000);
+        const f = await fiches(pg); const e = f[9400] || {};
+        if (parcours === 'seul') {
+          dit(pose === '281', `${nom} : S1 9400 (sans filigrane) reçoit tout seul le prochain N° libre, 281`, pose || '');
+          dit(e.sansFiligrane === true && !e.manuelAt, `${nom} : S1 marqué « sans filigrane », pas « posé à la main »`, { sansFiligrane: e.sansFiligrane, manuelAt: e.manuelAt || null });
         } else {
-          await clic(pg, `${F} [data-sf-oui]`);
+          dit(pose === '300' && !!e.manuelAt, `${nom} : S6 SA réponse d'avant (« oui, le 300 ») reste sa saisie — 300 posé`, { numero: pose, manuelAt: e.manuelAt || null });
         }
-        const attendu = parcours === 'choisir' ? '300' : '281';
-        const rep = await attendre(pg, () => { try { const x = JSON.parse(localStorage.getItem('vrm_sans_filigrane_reponses') || 'null'); return x && x[9400]; } catch (_) { return null; } }, 4000);
-        dit(rep && rep.choix === 'oui' && rep.numero === attendu, `${nom} ${parcours} : S4 SA réponse rangée (N° ${attendu})`, rep);
-        const pose = await attendre(pg, () => { try { const x = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || 'null'); return x && x[9400] && x[9400].numero; } catch (_) { return null; } }, 15000);
-        dit(pose === attendu, `${nom} ${parcours} : S4 le N° ${attendu} est posé sur l'annonce par la numérotation`, pose);
-        const plusDeJob = await attendre(pg, () => !document.querySelector('[data-job="sans-filigrane"], [data-v2-regler-groupe="sans-filigrane"]'), 8000);
-        dit(!!plusDeJob, `${nom} ${parcours} : la question disparaît de Ma journée`);
-        if (parcours === 'choisir') await pg.screenshot({ path: path.join(SHOTS, `sf-3-fait-${nom}.png`) });
+        dit((f[9500] || {}).numero === '150' && (f[9210] || {}).numero === '127', `${nom} ${parcours} : S2 un N° déjà posé ne change jamais (9500 = 150, 9210 = 127)`, { 9500: (f[9500] || {}).numero, 9210: (f[9210] || {}).numero });
+        // La publication d'Aujourd'hui (vrai design) arrive avec ses lectures : elle ne doit porter aucune question.
+        await attendre(pg, () => Object.keys(localStorage).some((k) => k.startsWith('vrm_a_regler_v1')) || !!document.querySelector('[data-job]'), 20000);
+        await pg.waitForTimeout(1500);
+        const q1 = await pg.evaluate(QUESTION);
+        dit(!q1.job && !q1.feuille && !q1.propose && !q1.publie, `${nom} ${parcours} : S3 Ma journée ne demande rien (ni rangée, ni feuille, ni « VRM propose », ni « À régler » publié)`, q1);
+        if (parcours === 'seul') await pg.screenshot({ path: path.join(SHOTS, `sf-journee-${nom}.png`) });
+        // S4 : une autre passe (rechargement) ne pose rien de plus.
+        await pg.reload({ waitUntil: 'domcontentloaded' });
+        await attendre(pg, () => !!document.querySelector('[data-v2-ecran], [data-job], .vrm-fu-journee'), 20000);
+        await pg.waitForTimeout(5000);
+        const f2 = await fiches(pg);
+        const pool = (await ls(pg, 'vinted_used_numeros')) || [];
+        const nPool = (n) => pool.filter((x) => String(x) === n).length;
+        const neufs = Object.entries(f2).filter(([id]) => !['9210', '9400', '9500'].includes(id)).length;
+        dit((f2[9400] || {}).numero === attendu && neufs === 0 && (parcours === 'reponse' || (nPool('281') <= 1 && nPool('282') === 0)), `${nom} ${parcours} : S4 posé UNE fois (rechargé : ${attendu} gardé, 281 au pool au plus une fois, 282 jamais pris)`, { numero: (f2[9400] || {}).numero, n281: nPool('281'), n282: nPool('282'), autres: neufs });
+        // S5 : le N° se lit sur l'article, dans Annonces ; et là non plus, aucune question.
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=annonces' })));
+        const ligne = await attendre(pg, (n) => [...document.querySelectorAll('body *')].some((x) => x.childElementCount < 40 && x.getClientRects().length && /Asics Gel Lyte/.test(x.innerText || '') && new RegExp('\\b' + n + '\\b').test(x.innerText || '') && (x.innerText || '').length < 260), 20000, attendu);
+        dit(!!ligne, `${nom} ${parcours} : S5 la rangée de l'article dans Annonces dit son N° ${attendu}`);
+        const q2 = await pg.evaluate(QUESTION);
+        dit(!q2.job && !q2.feuille && !q2.propose, `${nom} ${parcours} : S3 Annonces ne demande rien non plus`, q2);
+        dit(!(await deborde(pg)), `${nom} ${parcours} : rien ne déborde`);
+        if (parcours === 'seul') await pg.screenshot({ path: path.join(SHOTS, `sf-annonces-${nom}.png`) });
         dit(!errs.length, `${nom} ${parcours} : aucune erreur de page`, errs.slice(0, 2).join(' | '));
       } catch (e) { dit(false, `${nom} ${parcours} : a levé`, String(e && e.message || e).slice(0, 300)); }
       await ctx.close();

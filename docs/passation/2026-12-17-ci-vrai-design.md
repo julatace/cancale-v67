@@ -120,8 +120,8 @@ de cette branche. Captures regardées (390 et 1512).
 |---|---|---|---|
 | D1 | `AchatsV3.jsx` : « À vérifier » ouvert par défaut quand rien n'est compté à retirer (SON toucher décide ensuite) | #2205 | navigation-tache 120/0 |
 | D2 | `Compta.jsx`, `RegistresVue.jsx` : `Z_REGISTRES = 19100` (au-dessus d'une feuille natif 19000, sous les confirmations 20000) | #2201 | registres 120/0 |
-| D3 | `ARegler` dans un créneau à lui (`aReglerV2`, posé aussi sur la page v4 du téléphone) ; le toucher hors de Ma journée y revient et ouvre la feuille (`sfDemandee.v` : un OBJET, le geste vit dans une section différée qui reçoit les variables de tête en import) | #2202 | sans-filigrane 80/0 |
-| D4 | `eaMarquesSans` en trois états — `undefined` ⇒ aucun N° neuf ; `null` ⇒ le chemin d'avant | #2203 | sans-filigrane S1 8/8 |
+| D3 | `ARegler` dans un créneau à lui (`aReglerV2`, posé aussi sur la page v4 du téléphone) ; la feuille « sans filigrane » rouverte depuis Annonces est retirée (voir D4) | #2202 | S2 vert aux 4 tailles (ancien banc) |
+| D4 | **Décision de Julien du 17 déc. : « N° posé tout seul »** — la question « VRM propose le N° » disparaît, l'annonce sans N° reçoit le prochain libre (`sansFiligrane: true`), un N° posé ne change jamais ; banc sans-filigrane réécrit sur la décision (`2026-12-17-sans-filigrane-seul.md`) | #2203 | sans-filigrane 44/0 (avant : 20 KO) |
 | D5 | `plein.nRetours` + `libelleImprimer` ; avec un retour, la forme courte « Imprimer 4 · dont 1 retour » (la longue était coupée à 390) | #2204 | imprimer-compte-exact 38/0 |
 | D7 | la vitrine dit TOUS les « à vérifier » (avec ou sans code), y compris dans `grouperParPointTransporteur` (`colisDe`) ; le toucher d'un colis sans code ouvre SA fiche | #2205 | colis-retirer-propre 42/0 |
 | D8 | PARTIEL : `retraitMode` — Colissimo avec code/QR lus n'est plus « livré à ton adresse » | #2206 (brouillon) | retraits-suivi 31/11 |
