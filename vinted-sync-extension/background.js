@@ -38153,6 +38153,7 @@ async function robotFaits(site, compte, relie, journal) {
   const dep = mj && Array.isArray(mj.depassees) && mj.depassees.length > 0;
   const depassee = !mj ? null : mj.origine === 'boutique' ? (dep ? true : mj.nouvelle == null ? null : false) : (mj.nouvelle === true || dep) ? true : mj.nouvelle === false ? false : null;
   const f = { site, relie, ta, file, depassee, version: (mj && mj.installee) || CODE_VERSION, servie: mj ? mj.servie : null };
+  if (CAPTE_PLATEFORMES.includes(site) && !String(compte || '')) f.sansCompte = true;   // 5.684 : dit sous « Pourquoi ? »
   if (site === 'vinted') {
     f.sante = null;
     if (/^\d{1,20}$/.test(String(compte || ''))) {
@@ -38441,10 +38442,12 @@ const SAUT_CODE = { 'secu-robot': 'captcha', 'verification': 'captcha', 'vinted-
 async function miniEtat(url, tabId) {
   const o = await compteOngletCapte(url, tabId).catch(() => null);
   if (!o || !CAPTE_PLATEFORMES.includes(o.p)) return { ok: true, site: null };
-  if (!o.id) return { ok: true, site: o.p, compte: '', at: null, n: null };
+  // 5.684 (17 déc., Julien : « elle doit être capable de lire toute seule ») : le compte de l'onglet pas reconnu ⇒ aucune lecture
+  //   possible (`sansCompte`, seul cas où le panneau demande d'ouvrir ses annonces, et « Pourquoi ? » le dit).
+  if (!o.id) return { ok: true, site: o.p, compte: '', at: null, n: null, sansCompte: true };
   let g; try { g = (await chrome.storage.local.get(DERNIERS_LUS))[DERNIERS_LUS]; } catch (_) { return { ok: false }; }
   const e = g && g.v === 1 && g.c && g.c[o.p + ':' + cleCompteCapte(o.id)];
-  if (!e || typeof e !== 'object') return { ok: true, site: o.p, compte: String(o.id), at: null, n: { annonces: null, ventes: null, bordereaux: null, aimes: null } };
+  if (!e || typeof e !== 'object') return { ok: true, site: o.p, compte: String(o.id), at: null, n: { annonces: null, ventes: null, bordereaux: null, aimes: null }, lecture: await lectureSeuleMini(o.p, String(o.id)) };
   const s = e.s && typeof e.s === 'object' ? e.s : {};
   const lus = (k) => (s[k] && Number.isSafeInteger(s[k].lus) ? s[k].lus : null);
   const t = Date.now();
@@ -38453,6 +38456,27 @@ async function miniEtat(url, tabId) {
   const ko = e.ko && typeof e.ko === 'object' && Number(e.ko.at) > 0 ? { at: Number(e.ko.at), e: String(e.ko.e || 'autre') } : null;
   return { ok: true, site: o.p, compte: String(o.id), at: Number(e.at) > 0 ? Number(e.at) : null, ko,
     n: { annonces: lus('annonces'), ventes: lus('ventes'), bordereaux: bords, aimes: lus('aimes') } };
+}
+// 5.684 : rien d'envoyé encore pour ce compte, mais il est reconnu ⇒ l'extension LIT SEULE (Vinted : la lecture de la visite,
+//   `runActive`, sous SES gardes : une à la fois, plafond par heure, pause 403/429, prudence, session VRM). Rend l'état à dire :
+//   'en_cours' (une lecture tourne ou vient d'être lancée), 'pause' (Vinted a freiné : reprise seule), 'attente' (autre site :
+//   lu au passage par sa page et sa veille). Jamais « ouvre » quand une lecture est possible. Lancée au plus une fois par 5 min.
+const MINI_LECTURE_MS = 5 * 60000;
+let _miniLectureAt = {};
+async function lectureSeuleMini(p, uid) {
+  try {
+    if (p !== 'vinted') return 'attente';
+    if (await pauseVinted()) return 'pause';
+    if (await prudenceDe(uid)) return 'pause';
+    if (_moissonEnCours) return 'en_cours';
+    const t = Date.now();
+    if (!(t - Number(_miniLectureAt[uid] || 0) < MINI_LECTURE_MS)) {
+      _miniLectureAt[uid] = t;
+      noterDiag('mini_lecture_seule');
+      sansRejet(runActive(), 'mini_lecture');
+    }
+    return 'en_cours';
+  } catch (_) { return null; }
 }
 // Le N° d'une vente Vinted, celui de la pastille (par identité, compte de la vente) ; pas su ⇒ ''.
 async function numeroVenteRobot(uid, tx) {
@@ -51635,6 +51659,7 @@ ${desc}`);
     const fi = x.file && typeof x.file === "object" ? x.file : null;
     l.push(!fi ? { cle: "d_file_0", v: {} } : rjEnt(fi.n) ? { cle: "d_file", v: { q: rjEnt(fi.n) } } : { cle: "d_file_vide", v: {} });
     const ko = x.envoiKo && typeof x.envoiKo === "object" && rjMs(x.envoiKo.at) ? { h: rjMs(x.envoiKo.at), e: RJ_ECHECS.includes(x.envoiKo.e) ? x.envoiKo.e : "autre" } : null;
+    if (x.sansCompte === true) l.push({ cle: "d_compte_inconnu", v: {} });
     if (x.site !== "") {
       if (x.envoiAt === null || x.envoiAt === void 0) l.push({ cle: "d_envoi_0", v: {} });
       else if (rjMs(x.envoiAt)) l.push({ cle: "d_envoi", v: { h: rjMs(x.envoiAt) } });
@@ -51773,6 +51798,7 @@ ${desc}`);
     "d_file_0": "File d’actions : pas sue",
     "d_envoi": "Dernier envoi à VRM : {h}",
     "d_envoi_0": "Dernier envoi à VRM : pas su",
+    "d_compte_inconnu": "Compte de l’onglet pas reconnu : ouvre tes annonces une fois",
     "d_envoi_jamais": "Rien envoyé à VRM d’ici : rien lu encore sur ce compte",
     "d_version_ok": "Version {v} · à jour",
     "d_version_vieille": "Version {v} · la {w} est disponible",
@@ -51953,6 +51979,7 @@ ${desc}`);
     "d_file_0": "Action queue: unknown",
     "d_envoi": "Last sent to VRM: {h}",
     "d_envoi_0": "Last sent to VRM: unknown",
+    "d_compte_inconnu": "Tab account not recognised: open your listings once",
     "d_envoi_jamais": "Nothing sent to VRM from here: nothing read yet on this account",
     "d_version_ok": "Version {v} · up to date",
     "d_version_vieille": "Version {v} · {w} is available",
@@ -52133,6 +52160,7 @@ ${desc}`);
     "d_file_0": "Cola de acciones: no se sabe",
     "d_envoi": "Último envío a VRM: {h}",
     "d_envoi_0": "Último envío a VRM: no se sabe",
+    "d_compte_inconnu": "Cuenta de la pestaña no reconocida: abre tus anuncios una vez",
     "d_envoi_jamais": "Nada enviado a VRM desde aquí: aún nada leído en esta cuenta",
     "d_version_ok": "Versión {v} · al día",
     "d_version_vieille": "Versión {v} · la {w} está disponible",
@@ -52313,6 +52341,7 @@ ${desc}`);
     "d_file_0": "Coda di azioni: non si sa",
     "d_envoi": "Ultimo invio a VRM: {h}",
     "d_envoi_0": "Ultimo invio a VRM: non si sa",
+    "d_compte_inconnu": "Account della scheda non riconosciuto: apri i tuoi annunci una volta",
     "d_envoi_jamais": "Niente inviato a VRM da qui: ancora niente letto su questo account",
     "d_version_ok": "Versione {v} · aggiornata",
     "d_version_vieille": "Versione {v} · la {w} è disponibile",
@@ -52493,6 +52522,7 @@ ${desc}`);
     "d_file_0": "Aktions-Warteschlange: unbekannt",
     "d_envoi": "Zuletzt an VRM gesendet: {h}",
     "d_envoi_0": "Zuletzt an VRM gesendet: unbekannt",
+    "d_compte_inconnu": "Konto des Tabs nicht erkannt: öffne einmal deine Anzeigen",
     "d_envoi_jamais": "Von hier nichts an VRM gesendet: auf diesem Konto noch nichts gelesen",
     "d_version_ok": "Version {v} · aktuell",
     "d_version_vieille": "Version {v} · {w} ist verfügbar",

@@ -27,6 +27,8 @@
 ### La pastille du petit panneau
 - Après un rechargement, elle montre la dernière heure gardée, jamais « — ».
 - Un envoi raté y est dit avec sa raison.
+- Compte reconnu mais rien d'envoyé encore : elle **lit seule** (sur Vinted, la lecture de la visite, `runActive`, lancée au plus une fois par 5 min, sous ses gardes). La pastille dit alors « Lecture en cours », ou « Vinted en pause · reprise seule ». Sur Leboncoin et Vestiaire, elle dit « Lu en passant sur la page ».
+- « Ouvre tes annonces » ne reste que si le compte de l'onglet n'est pas reconnu (aucune lecture possible). « Pourquoi ? » du robot le dit : « Compte de l’onglet pas reconnu : ouvre tes annonces une fois ».
 
 ### Les commandes
 L'ordre de lecture :

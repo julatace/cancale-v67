@@ -13,7 +13,8 @@
 //       même après un toucher du logo ; le logo replie puis déplie le petit panneau ;
 //   P3  iPhone : dans l'écran (gouttière 16 px, rien sous le robot), logo 44 px, deux lignes de 8 mots au plus, jamais
 //       « paire », fond = le jeton --carte du panneau (aucune couleur nouvelle), aucun toucher pris à la page (pointer-events: none) ;
-//   P4  iPhone, compte sans trace : « Ouvre tes annonces » (5.684 : jamais « Mis à jour : — »), jamais 0 ;
+//   P4  iPhone, compte reconnu sans trace : « Lecture en cours » (5.684 : elle lit seule, jamais « Ouvre tes annonces » ni « — »), jamais 0 ;
+//   P4b compte de l'onglet pas reconnu (aucune lecture possible) : « Ouvre tes annonces », et « Pourquoi ? » du robot le dit ;
 //   P5  ordinateur 1512 : rien ne change — le logo ouvre le grand panneau (`.vx6`, data-grand), aucun petit panneau ;
 //   P6  ordinateur, robot : un bordereau rangé pendant qu'il était ailleurs (plus de 2 min) est dit à la page suivante —
 //       « Lu, dans VRM : 1 bordereau » (`data-bords-trace="1"`) ; la page d'après ne le redit pas ;
@@ -70,7 +71,7 @@ const LIRE = () => {
   const rect = (el) => { if (!el || !vis(el)) return null; const x = el.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom, w: x.width, h: x.height }; };
   const lignes = m ? Array.from(m.children).map((x) => x.textContent.trim()) : [];
   return {
-    hote10: h.hasAttribute('data-mini10'), mini: vis(m), n: m ? m.getAttribute('data-mini10-n') : null, at: m ? m.getAttribute('data-mini10-at') : null, etat: m ? m.getAttribute('data-mini10-etat') : null,
+    hote10: h.hasAttribute('data-mini10'), mini: vis(m), n: m ? m.getAttribute('data-mini10-n') : null, at: m ? m.getAttribute('data-mini10-at') : null, etat: m ? m.getAttribute('data-mini10-etat') : null, lecture: m ? m.getAttribute('data-mini10-lecture') : null,
     lignes, fond: m && vis(m) ? getComputedStyle(m).backgroundColor : '', jeton: (() => { const t = document.createElement('i'); t.style.cssText = 'position:absolute;visibility:hidden;background:var(--carte)'; r.appendChild(t); const v = getComputedStyle(t).backgroundColor; t.remove(); return v; })(), clic: m ? getComputedStyle(m).pointerEvents : '',
     rMini: rect(m), rBtn: rect(b), vx6: !!q('.vx6'), carteVue: vis(carte) && carte.classList.contains('on'), grand: !!carte && carte.hasAttribute('data-grand'),
     vw: innerWidth, vh: innerHeight,
@@ -139,9 +140,23 @@ const mots = (t) => String(t || '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.t
       m = await P.monde({ store: STORE(T0, theme) });
       t = await P.ouvrir(nav, m, { largeur: 390, hauteur: 844, mobile: true, orion: true, telephone: true, scheme });
       e = await attendre(t.pg, LIRE, (x) => x.mini && x.etat === 'lu', 12000);
-      dit(e && e.n === 'annonces:-,ventes:-,bordereaux:-' && e.at === '' && e.lignes[0] === 'Ouvre tes annonces' && e.lignes.length === 1, `${theme} 390 · P4 sans trace : la seule ligne « Ouvre tes annonces » (5.684 : jamais « — » seul), jamais 0`, e && JSON.stringify([e.n, e.lignes]));
+      // 5.684 (Julien : « elle doit être capable de lire toute seule ») : compte reconnu, rien d'envoyé encore ⇒ elle LIT SEULE et le dit
+      //   (« Lecture en cours »), jamais « Ouvre tes annonces » ; la lecture de la visite est lancée (`mini_lecture_seule`).
+      dit(e && e.n === 'annonces:-,ventes:-,bordereaux:-' && e.at === '' && e.lecture === 'en_cours' && e.lignes[0] === 'Lecture en cours' && e.lignes.length === 1, `${theme} 390 · P4 compte reconnu sans trace : « Lecture en cours » (jamais « Ouvre tes annonces », jamais 0)`, e && JSON.stringify([e.n, e.lecture, e.lignes]));
+      dit(!!e && !e.lignes.includes('Ouvre tes annonces'), `${theme} 390 · P4 aucun geste demandé quand la lecture est possible`, e && JSON.stringify(e.lignes));
       dit(t.erreurs.length === 0, `${theme} 390 · P7 aucune erreur de page (sans trace)`, t.erreurs.join(' | '));
       await PHOTO(t.pg, `390-${theme}-iphone-sans-trace`);
+      await t.fermer();
+      // ── 5.684 : le compte de l'onglet PAS reconnu ⇒ aucune lecture possible : là seulement « Ouvre tes annonces »
+      m = await P.monde({ store: STORE(T0, theme) });
+      m.f.ctx.compteOngletCapte = async () => ({ p: 'vinted', id: '' });
+      t = await P.ouvrir(nav, m, { largeur: 390, hauteur: 844, mobile: true, orion: true, telephone: true, scheme });
+      e = await attendre(t.pg, LIRE, (x) => x.mini && x.etat === 'lu', 12000);
+      dit(e && e.lecture === 'impossible' && e.lignes[0] === 'Ouvre tes annonces', `${theme} 390 · P4b compte pas reconnu : « Ouvre tes annonces » (le seul cas)`, e && JSON.stringify([e.lecture, e.lignes]));
+      const rp = await m.f.ctx.robotEtat('https://www.vinted.fr/member/111', 7, 'fr').catch(() => null);
+      const dd = rp && Array.isArray(rp.details) ? rp.details.map((d) => d.texte) : [];
+      dit(dd.includes('Compte de l’onglet pas reconnu : ouvre tes annonces une fois'), `${theme} 390 · P4b « Pourquoi ? » dit pourquoi`, JSON.stringify(dd));
+      await PHOTO(t.pg, `390-${theme}-iphone-compte-inconnu`);
       await t.fermer();
       // ── L'ordinateur : le grand panneau, comme avant
       m = await P.monde({ store: STORE(T0, theme) });

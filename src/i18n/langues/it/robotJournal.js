@@ -85,6 +85,7 @@ export default {
   "rj.d_file_0": "Coda di azioni: non si sa",
   "rj.d_envoi": "Ultimo invio a VRM: {h}",
   "rj.d_envoi_0": "Ultimo invio a VRM: non si sa",
+  "rj.d_compte_inconnu": "Account della scheda non riconosciuto: apri i tuoi annunci una volta",
   "rj.d_envoi_jamais": "Niente inviato a VRM da qui: ancora niente letto su questo account",
   "rj.d_version_ok": "Versione {v} · aggiornata",
   "rj.d_version_vieille": "Versione {v} · la {w} è disponibile",

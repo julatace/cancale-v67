@@ -85,6 +85,7 @@ export default {
   "rj.d_file_0": "File d’actions : pas sue",
   "rj.d_envoi": "Dernier envoi à VRM : {h}",
   "rj.d_envoi_0": "Dernier envoi à VRM : pas su",
+  "rj.d_compte_inconnu": "Compte de l’onglet pas reconnu : ouvre tes annonces une fois",
   "rj.d_envoi_jamais": "Rien envoyé à VRM d’ici : rien lu encore sur ce compte",
   "rj.d_version_ok": "Version {v} · à jour",
   "rj.d_version_vieille": "Version {v} · la {w} est disponible",

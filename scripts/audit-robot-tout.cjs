@@ -45,6 +45,8 @@ const MUTATIONS = {
   // « pas su » deviendrait 0
   passu: [["return data.payload !== undefined || Object.keys(data).length ? 1 : null;", 'return data.payload !== undefined || Object.keys(data).length ? 1 : 0;']],
   // la trace ne serait plus posée par le point unique (le petit panneau resterait « — »)
+  // 5.684 : sans trace, le panneau redemanderait d'ouvrir ses annonces au lieu de lire seul
+  lecture: [["lecture: await lectureSeuleMini(o.p, String(o.id)) };", "lecture: null };"]],
   trace: [["            x.at = t;\n            delete x.ko;", '            delete x.ko;']],
 };
 
@@ -258,6 +260,26 @@ const details = async (f) => { const r = await f.ctx.robotEtat(ONGLET.url, 7, 'f
     await attendre(200);
     const l = journal(f).filter((e) => e.k === 'envoi' && e.v.s === 'messages');
     dit(l.length === 1 && l[0].x === 3, `E8 trois envois de messages = une ligne ×${l[0] && l[0].x}`, JSON.stringify(l));
+  });
+
+  console.log('\n9. Rien d’envoyé encore : elle lit SEULE (« Lecture en cours ») ; « Ouvre tes annonces » seulement sans compte reconnu');
+  await essaie('lecture seule', async () => {
+    const f = monter(SRC);
+    let lance = 0; f.ctx.runActive = () => { lance++; return Promise.resolve(false); };
+    const r = await f.envoyer({ from: 'vrm-badge', action: 'miniEtat' }, ONGLET);
+    dit(r && r.ok && r.at == null && r.lecture === 'en_cours' && !r.sansCompte, `E9 compte reconnu, aucune trace ⇒ lecture « en_cours » (${r && r.lecture})`, JSON.stringify(r));
+    dit(lance === 1, `E9 la lecture de la visite est lancée (${lance})`);
+    await f.envoyer({ from: 'vrm-badge', action: 'miniEtat' }, ONGLET);
+    dit(lance === 1, `E9 relancée au plus une fois par 5 min (${lance})`);
+    await f.ctx.poserPauseVinted(429, 'api');
+    const r2 = await f.envoyer({ from: 'vrm-badge', action: 'miniEtat' }, ONGLET);
+    dit(r2 && r2.lecture === 'pause', `E9 Vinted en pause ⇒ « pause », rien lancé (${r2 && r2.lecture})`, JSON.stringify(r2));
+    const g = monter(SRC);
+    g.ctx.compteOngletCapte = async () => ({ p: 'vinted', id: '' });
+    const r3 = await g.envoyer({ from: 'vrm-badge', action: 'miniEtat' }, ONGLET);
+    dit(r3 && r3.sansCompte === true && r3.lecture == null, 'E9 compte de l’onglet pas reconnu ⇒ `sansCompte` (le seul cas « Ouvre tes annonces »)', JSON.stringify(r3));
+    const d = (await details(g)).map((x) => x.texte);
+    dit(d.includes('Compte de l’onglet pas reconnu : ouvre tes annonces une fois'), 'E9 « Pourquoi ? » dit pourquoi', JSON.stringify(d));
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-robot-tout : ${ok} vert(s), ${ko} rouge(s)`);

@@ -214,6 +214,8 @@ export function rjDetails(f) {
   // 17 déc. (capture de Julien sur Orion : « Rien envoyé à VRM » alors que l'iPhone écrivait) : « rien envoyé » SEULEMENT quand rien
   //   n'a été tenté, et il dit pourquoi ; un envoi refusé dit son heure et sa raison (`envoiKo` : { at, e }).
   const ko = x.envoiKo && typeof x.envoiKo === 'object' && rjMs(x.envoiKo.at) ? { h: rjMs(x.envoiKo.at), e: RJ_ECHECS.includes(x.envoiKo.e) ? x.envoiKo.e : 'autre' } : null;
+  // 5.684 : le compte de l'onglet pas reconnu ⇒ aucune lecture possible, et c'est la seule fois où il faut ouvrir ses annonces.
+  if (x.sansCompte === true) l.push({ cle: 'd_compte_inconnu', v: {} });
   if (x.site !== '') {
     if (x.envoiAt === null || x.envoiAt === undefined) l.push({ cle: 'd_envoi_0', v: {} });
     else if (rjMs(x.envoiAt)) l.push({ cle: 'd_envoi', v: { h: rjMs(x.envoiAt) } });

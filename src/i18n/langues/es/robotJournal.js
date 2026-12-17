@@ -85,6 +85,7 @@ export default {
   "rj.d_file_0": "Cola de acciones: no se sabe",
   "rj.d_envoi": "Último envío a VRM: {h}",
   "rj.d_envoi_0": "Último envío a VRM: no se sabe",
+  "rj.d_compte_inconnu": "Cuenta de la pestaña no reconocida: abre tus anuncios una vez",
   "rj.d_envoi_jamais": "Nada enviado a VRM desde aquí: aún nada leído en esta cuenta",
   "rj.d_version_ok": "Versión {v} · al día",
   "rj.d_version_vieille": "Versión {v} · la {w} está disponible",

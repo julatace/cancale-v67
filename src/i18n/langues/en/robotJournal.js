@@ -85,6 +85,7 @@ export default {
   "rj.d_file_0": "Action queue: unknown",
   "rj.d_envoi": "Last sent to VRM: {h}",
   "rj.d_envoi_0": "Last sent to VRM: unknown",
+  "rj.d_compte_inconnu": "Tab account not recognised: open your listings once",
   "rj.d_envoi_jamais": "Nothing sent to VRM from here: nothing read yet on this account",
   "rj.d_version_ok": "Version {v} · up to date",
   "rj.d_version_vieille": "Version {v} · {w} is available",

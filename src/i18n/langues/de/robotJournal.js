@@ -85,6 +85,7 @@ export default {
   "rj.d_file_0": "Aktions-Warteschlange: unbekannt",
   "rj.d_envoi": "Zuletzt an VRM gesendet: {h}",
   "rj.d_envoi_0": "Zuletzt an VRM gesendet: unbekannt",
+  "rj.d_compte_inconnu": "Konto des Tabs nicht erkannt: öffne einmal deine Anzeigen",
   "rj.d_envoi_jamais": "Von hier nichts an VRM gesendet: auf diesem Konto noch nichts gelesen",
   "rj.d_version_ok": "Version {v} · aktuell",
   "rj.d_version_vieille": "Version {v} · {w} ist verfügbar",
