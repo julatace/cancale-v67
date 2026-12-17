@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Resi e controversie: un caso per vendita', 'Il passo successivo, la scadenza letta, ritorno in stock.'],
     de: ['Rücksendungen und Streitfälle: ein Fall pro Verkauf', 'Der nächste Schritt, die gelesene Frist, zurück in den Bestand.'],
   },
+  'repub-main-galerie': {
+    en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
+    es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
+    it: ['Foto nella galleria, con un tocco', 'Ripubblica a mano: l’iPhone le salva, l’avanzamento dice tutto.'],
+    de: ['Fotos in deiner Galerie, mit einem Tippen', 'Von Hand neu einstellen: das iPhone sichert sie, der Stand sagt alles.'],
+  },
   'messages-offre-raison': {
     en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
     es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],
@@ -503,6 +509,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Vestiaire: tu usuario, fichas completas', 'Los mensajes de Vestiaire cuentan en Hoy.'],
     it: ['Vestiaire: il tuo nome utente, schede complete', 'I messaggi Vestiaire contano in Oggi.'],
     de: ['Vestiaire: dein Nutzername, vollständige Artikel', 'Vestiaire-Nachrichten zählen in Heute.'],
+  },
+  'iphone-ouverture-calme': {
+    en: ['iPhone: nothing jumps when opening', 'The status bar takes the page colour.'],
+    es: ['iPhone: nada salta al abrir', 'La barra de estado toma el color de la página.'],
+    it: ['iPhone: niente salta all’apertura', 'La barra di stato prende il colore della pagina.'],
+    de: ['iPhone: beim Öffnen springt nichts', 'Die Statusleiste nimmt die Farbe der Seite an.'],
   },
   'dates-versement-en-cours': {
     en: ['Sales to date: reading now shows', 'Declare says “Reading in progress” while the extension dates your sales.'],
