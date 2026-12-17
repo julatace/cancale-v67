@@ -628,7 +628,7 @@ async function rappelsColisRetrait(maintenant = Date.now()) {
     // Sans elle, un jour calme rangeait « Dernier jour » jusqu'au lendemain (colis reparti). Le texte se refait dans
     // la langue du vendeur (`redaction`) ; rangé pour plus tard, il dit le JOUR en clair, jamais « aujourd'hui ».
     const echeance = x.limiteAt || finDuJourParis(x.limite) || null;
-    envoi = await sendPushToAll({ cat: 'colis', title: t.title, body: t.body, echeance, tag: 'retrait-' + x.cle, url: DESTINATIONS.retrait({ suivi: x.suivi, tx: txUniqueDe(txsPar, x.suivi) }),
+    envoi = await sendPushToAll({ cat: 'colis', evt: 'retirer', title: t.title, body: t.body, echeance, tag: 'retrait-' + x.cle, url: DESTINATIONS.retrait({ suivi: x.suivi, tx: txUniqueDe(txsPar, x.suivi) }),
       redaction: { sorte: 'retrait', etat: x.etat, article: x.article || '', transporteur: nomTransporteurSuivi(x.transporteur), lieu: lieuCourt(x.lieu), code: String(x.code || '').trim(), suivi: x.suivi, limite: x.limite || '', limiteAt: x.limiteAt || null } });
   }
   // Aucun n° de suivi ni lieu dans la réponse d'un cron : des nombres.
@@ -1893,7 +1893,7 @@ async function notifsVentesSites(maintenant = Date.now()) {
       const res = await modifierCas('push_dedup', (d) => { const ks = (d && Array.isArray(d.keys)) ? d.keys.filter((x) => typeof x === 'string') : []; if (ks.includes(v.tag)) return undefined; return { ...(d || {}), keys: [v.tag, ...ks].slice(0, 300) }; });
       if (res !== true) continue;                                  // déjà sonnée (e-mail Vestiaire) ou pas su : rien
       const url = v.site === 'vestiaire' ? DESTINATIONS.vcVente({ id: v.id }) : v.site === 'leboncoin' ? lienNotif('ventes', { site: 'leboncoin', cible: 'lbcvente', tx: v.id }) : lienNotif('ventes', { site: 'ebay' });
-      await sendPushToAll({ ...texteVendu(donneesVendu(v)), tag: v.tag, url, cat: 'vente' });
+      await sendPushToAll({ ...texteVendu(donneesVendu(v)), tag: v.tag, url, cat: 'vente', evt: 'vente', site: v.site });
       envoyees++;
     }
     return { etat: 'envoye', n: r.nouvelles.length, envoyees };
