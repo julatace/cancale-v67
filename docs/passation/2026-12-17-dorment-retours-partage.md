@@ -24,6 +24,7 @@ le groupe eBay « Dormantes », la baisse en série (Vinted, sans plancher).
   toucher ouvre la FICHE de l'article (feuille au téléphone, volet de droite à l'ordinateur, feuille large de 980 px) où
   vivent les gestes, un par rangée, éteint avec SA raison ; « Saisir l'achat » y est une rangée ; la raison de la porte
   dite UNE fois en tête ; l'en-tête dit le montant connu, la couverture dessous (jamais « au moins »).
+  La fiche dit l'achat sur UNE ligne : « achat 45,00 € » ou « Achat inconnu » (2ᵉ retour).
 
 Preuves : `node scripts/audit-paires-dorment.cjs` (et `--prouve` : chaque mutation rougit — plancher, identité, « à
 confirmer » exclu, sélection sans porte, clé devinée…) ; banc `scripts/bancs/paires-dorment.cjs` (390 et 1512, clair et
@@ -42,7 +43,10 @@ par IDENTITÉ (Vinted : n° de transaction ; eBay : n° de retour), groupes À f
 prochain pas en une phrase, la date limite LUE seulement ; « Remettre en stock » seulement pour un revenu PROUVÉ avec SON
 N° (la fonction d'avant, le N° gardé) ; à confirmer, sans identité, revenu sans N° ⇒ « À vérifier », visibles. La vue
 `src/natif/ecrans/CasRetours.jsx` (chargée à la demande) remplace les cartes de l'onglet Litiges ; Leboncoin et Vestiaire
-dits « pas lus ».
+dits « pas lus ». **Comme A** (2ᵉ retour) : aucune touche dans la liste — photo, titre, N°, site, état, « … » ; la 2ᵉ
+ligne dit UNE chose (la date limite LUE, sinon le prochain pas) ; le toucher ouvre la fiche du cas (une feuille) qui porte
+le geste : « Remettre en stock », « Reçu », « Pas à pas » d'un litige, SON site. Un retour en route dont la date limite
+LUE presse reste dans « À faire ».
 
 Preuves : `node scripts/audit-retours-litiges-cas.cjs` (`--prouve`) ; banc `scripts/bancs/retours-litiges-cas.cjs`.
 
@@ -55,7 +59,8 @@ Preuves : `node scripts/audit-retours-litiges-cas.cjs` (`--prouve`) ; banc `scri
 **Ajouté** : `src/partageMois.js` `donneesPartage(V, mode)` (aucun calcul : les nombres de leurs propriétaires, en
 centimes ; « Pourcentages » ⇒ aucun montant ; parts seulement si chaque site est lu ; aucune donnée personnelle) ;
 `src/natif/partageMoisImage.js` (canvas 1080 × 1350, encre neutre, logos monochromes, Web Share API sinon téléchargement) ;
-la feuille `src/natif/ecrans/PartagerMois.jsx` ; l'entrée « Partager mon mois » en bas d'Argent (Mois), chargée à la demande.
+la feuille `src/natif/ecrans/PartagerMois.jsx` (chaque montant par `montant` de `src/format.js` ; l'espace fine des
+milliers devient une espace insécable pleine sur l'image, sinon « 1124,50 € » à 64 px) ; l'entrée « Partager mon mois » en bas d'Argent (Mois), chargée à la demande.
 
 Preuves : `node scripts/audit-partage-mois.cjs` (`--prouve`) ; banc `scripts/bancs/partage-mois.cjs` (les images
 produites sont écrites dans `SHOTS` pour être regardées).
