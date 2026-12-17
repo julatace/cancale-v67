@@ -49,5 +49,5 @@ test('le vérificateur PKCE vient de CET appareil (app ou supabase-js), sinon ri
  assert.equal(verificateurPkce([st({'sb-projet-auth-token-code-verifier':JSON.stringify('v123/PASSWORD_RECOVERY')})]).v,'v123');
  assert.equal(verificateurPkce([st({vrm_pkce:JSON.stringify({v:'v456',at:1})})]).v,'v456');
  assert.equal(verificateurPkce([st({autre:'x'})]),null);
- assert.equal(motDePasseValide('abcdefgh'),false);assert.equal(motDePasseValide('abcd1234'),true);assert.equal(motDePasseValide('abc12'),false);
+ assert.equal(motDePasseValide('abcdefgh'),false);assert.equal(motDePasseValide('abcd1234'),false);assert.equal(motDePasseValide('cancale2026'),true);assert.equal(motDePasseValide('abc12'),false);
 });

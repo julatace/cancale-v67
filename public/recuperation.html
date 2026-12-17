@@ -37,13 +37,13 @@
    <form id="nouveau" hidden novalidate>
     <label class="r-champ" for="password"><span data-t="nouveau">Nouveau mot de passe</span></label>
     <div class="r-secret">
-     <input id="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="regles">
+     <input id="password" type="password" autocomplete="new-password" minlength="10" maxlength="72" required aria-describedby="regles">
      <button id="voir" type="button" aria-label="Afficher le mot de passe" aria-pressed="false" data-t="afficher" data-t-aria="afficherAria">Afficher</button>
     </div>
     <label class="r-champ" for="confirmation"><span data-t="confirmeLe">Confirme-le</span></label>
-    <input id="confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+    <input id="confirmation" type="password" autocomplete="new-password" minlength="10" maxlength="72" required>
     <ul id="regles" class="r-regles" aria-label="Conditions du mot de passe" data-t-aria="conditions">
-     <li id="r-longueur" data-valide="false" data-t="huit">8 caractères minimum</li>
+     <li id="r-longueur" data-valide="false" data-t="huit">10 caractères minimum</li>
      <li id="r-melange" data-valide="false" data-t="melange">Des lettres et des chiffres</li>
     </ul>
     <button class="r-primaire" type="submit" data-t="enregistrer">Enregistrer</button>
