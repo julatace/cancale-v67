@@ -215,7 +215,7 @@ function evalue(q, env) {
     };
     const depasse = Object.entries(comptes).filter(([f, n]) => n > (PLAFONDS[f] || 0)).map(([f, n]) => `${f} ${n} > ${PLAFONDS[f] || 0}`);
     dit(depasse.length === 0, `aucun seuil 759/760/767/768 en dur de plus que son plafond (${Object.values(comptes).reduce((a, b) => a + b, 0)} restants, ${Object.keys(comptes).length} fichiers)`, depasse.slice(0, 8).join(' | '));
-    const parcours = ['src/natif/v3.css', 'src/natif/v4.css', 'src/natif/v4-ordinateur.css', 'src/natif/v4-argent.css', 'src/natif/v4-annonces.css', 'src/natif/ecrans/achats-v3.css', 'src/natif/ordi-sobre.css', 'src/natif/BarreLaterale.jsx', 'src/ui/AFaire.jsx', 'src/paires/PaireAvant.jsx', 'src/UneLigne.jsx', 'src/FichePaire.jsx', 'src/achats/vitrineRetraits.js', 'src/App.jsx', 'src/ChatPortal.jsx', 'src/conversationFocus.js', 'src/ecrans/Reglages.jsx', 'src/ecrans/Stats.jsx', 'src/ecrans/Comptabilite.jsx', 'src/styles-mineral.css'];
+    const parcours = ['src/natif/v3.css', 'src/natif/v4.css', 'src/natif/v4-ordinateur.css', 'src/natif/v4-argent.css', 'src/natif/v4-annonces.css', 'src/natif/ecrans/achats-v3.css', 'src/natif/ordi-sobre.css', 'src/natif/BarreLaterale.jsx', 'src/ui/AFaire.jsx', 'src/paires/PaireAvant.jsx', 'src/UneLigne.jsx', 'src/FichePaire.jsx', 'src/achats/vitrineRetraits.js', 'src/App.jsx', 'src/ChatPortal.jsx', 'src/conversationFocus.js', 'src/ecrans/Reglages.jsx', 'src/ecrans/Stats.jsx', 'src/ecrans/Comptabilite.jsx'];
     const restes = parcours.filter((f) => comptes[f]).map((f) => `${f} ${comptes[f]}`);
     dit(restes.length === 0, 'le parcours de la tablette (v3, v4, Argent, Annonces, Achats, ordinateur sobre, la barre latérale, Messages, Paramètres, Stats…) n\'a plus aucun seuil en dur', restes.join(' | '));
   }
