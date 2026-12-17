@@ -1114,7 +1114,10 @@ export default async function handler(req, res) {
       moneyMonth: Math.round(moneyMonth),
       salesMonth,
       moneySource, // 'app' = identique à l'écran de l'app · 'emails' = repli
-      moneyAuMoins: moneyNonComptees > 0, moneyNonComptees,
+      // (17 déc., lot stats-tous-sites) Le repli sur les e-mails ne voit que les ventes VINTED : Leboncoin, eBay et Vestiaire
+      // n'y sont pas ⇒ « au moins », les sites manquants NOMMÉS (jamais Vinted seul présenté comme le CA du mois).
+      moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails', moneyNonComptees,
+      moneyManque: moneySource === 'emails' ? ['Leboncoin', 'eBay', 'Vestiaire'] : [],
 
       ...recu,
       pending: snap && snap.enAttente != null ? snap.enAttente : null,

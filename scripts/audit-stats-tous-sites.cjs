@@ -1,0 +1,271 @@
+// ═══════════════════════════════════════════════════════════════════════════
+//  AUDIT — LES STATISTIQUES COMPTENT TOUS LES SITES (17 déc. 2026, lot stats-tous-sites)
+//         node scripts/audit-stats-tous-sites.cjs [--prouve]
+// ═══════════════════════════════════════════════════════════════════════════
+// Julien, 17 déc. : « Sur le chiffre d'affaires, prends bien en compte eBay, Vinted, Vestiaire Collective et Leboncoin.
+// Si tu isoles une application, ça ne marchera jamais. Pour toutes les statistiques, pour les annonces, les impressions,
+// tu prends absolument tous les sites. »
+// Récit et inventaire : docs/passation/2026-12-17-stats-tous-sites.md.
+//
+// Données INVENTÉES (le dépôt est public), quatre sites, aucun réseau. Les VRAIES règles sont EXÉCUTÉES :
+//   I · inventaire : chaque appel de `ventesFaites` / `ventesDeclarables` d'un écran « tous les sites » (Aujourd'hui et
+//       la coque, Argent, Compta, bilan de la semaine) passe Leboncoin, eBay ET Vestiaire — jamais un site oublié ;
+//   V · VENDU (date de vente) et REÇU (date de l'argent reçu) recalculés ICI À LA MAIN sur les quatre sites, comparés
+//       à `ventesFaites` / `ventesDeclarables` (api/_lib/ventes-regle.js = App.jsx, `audit-bilan-semaine --recopie`) :
+//       annulée et remboursée (PAS_UNE_VENTE) hors, autre devise et frais eBay inconnus écartés ET nommés, sans date
+//       d'argent reçu « à dater », compte exclu hors, 0 vente ⇒ 0 et rien de nommé, la somme par site = le total ;
+//   E · « Annonces en ligne » sur TOUS les sites (src/enLigneSites.js, carte des chiffres, widget) : Vinted de la
+//       coque + les autres sites de l'écran Annonces ; un site pas lu NOMMÉ (« au moins »), un site prouvé absent pas
+//       manquant, une publication de plus de 24 h ne compte pas, aucun site su ⇒ « — » ;
+//   F · vues et favoris PAR SITE (src/vuesFavoris.js) : Σ par site = le total, Vestiaire « pas fourni » (= PARITE.vues) ;
+//   C · « Tes comptes » : les comptes Leboncoin, eBay et Vestiaire ont leur ligne, leurs offres « pas fournies » ;
+//   W · le widget : « en ligne » = la règle de tous les sites ; le repli sur les e-mails (Vinted seul) dit « au moins ».
+//   M · `--prouve` (aussi par défaut) : chaque règle réaffaiblie dans une COPIE de l'arbre ⇒ l'audit rougit.
+// ═══════════════════════════════════════════════════════════════════════════
+'use strict';
+const fs = require('fs'), path = require('path'), os = require('os');
+const { pathToFileURL } = require('url');
+const { execFileSync } = require('child_process');
+const R = process.env.VRM_RACINE || path.join(__dirname, '..');
+const PROUVE = !process.env.VRM_RACINE && !process.argv.includes('--sans-preuve');
+
+globalThis.localStorage = globalThis.localStorage || (() => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; })();
+globalThis.window = globalThis.window || { dispatchEvent: () => true };
+
+let ok = 0, ko = 0;
+const muet = !!process.env.AUDIT_MUET;
+const dit = (c, m, d) => { if (c) ok++; else ko++; if (!muet) console.log((c ? '  ✅ ' : '  ❌ ') + m + (!c && d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 300) : '')); };
+const lire = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } catch (_) { return ''; } };
+const imp = (f) => import(pathToFileURL(path.join(R, f)).href + '?v=' + Math.random());
+const c = (x) => Math.round(Number(x) * 100);
+
+// ── I · INVENTAIRE ─────────────────────────────────────────────────────────
+// Le texte complet d'un appel (parenthèses équilibrées), à partir de l'index de la parenthèse ouvrante.
+function appel(src, i) {
+  let p = 0;
+  for (let k = i; k < src.length; k++) { if (src[k] === '(') p++; else if (src[k] === ')') { p--; if (!p) return src.slice(i, k + 1); } }
+  return src.slice(i);
+}
+function inventaire() {
+  console.log('I · inventaire des appels « tous les sites »');
+  // Écrans voulus PAR SITE (un seul site, par conception) : l'espace eBay.
+  const PAR_SITE = new Set(['src/ebay/ChiffresEbay.jsx']);
+  const fichiers = ['src/App.jsx', 'src/ecrans/Compta.jsx', 'src/ecrans/Comptabilite.jsx', 'api/_lib/bilan-semaine.js', 'src/ebay/ChiffresEbay.jsx'];
+  let n = 0;
+  for (const f of fichiers) {
+    const src = lire(f);
+    const re = /\b(ventesFaites|ventesDeclarables)\(\{/g; let m;
+    while ((m = re.exec(src))) {
+      // une DÉFINITION (`const ventesFaites = (`) n'est pas un appel
+      const avant = src.slice(Math.max(0, m.index - 30), m.index);
+      if (/(const|function)\s+$/.test(avant)) continue;
+      const a = appel(src, m.index + m[1].length);
+      // `caUrssafParMois` (App.jsx) : le point d'entrée de scripts/audit-urssaf.cjs (Vinted seul, une règle de statut) —
+      // AUCUN écran ne l'appelle ; s'il en appelait un, il oublierait trois sites.
+      if (/const caUrssafParMois = \([^)]*\) => caDeclarableParMois\($/.test(src.slice(Math.max(0, m.index - 120), m.index))) {
+        const usages = (src.match(/caUrssafParMois\(/g) || []).length;
+        dit(usages === 0, 'caUrssafParMois (Vinted seul) : aucun écran ne l’appelle', usages + ' appel(s)');
+        continue;
+      }
+      if (PAR_SITE.has(f)) { dit(/\bebay\b/.test(a), `${f} : écran eBay, compte eBay`); continue; }
+      n++;
+      const manque = ['lbc', 'ebay', 'vestiaire'].filter((k) => !new RegExp('\\b' + k + '\\b\\s*[:,}]').test(a));
+      const ligne = src.slice(0, m.index).split('\n').length;
+      dit(!manque.length, `${f}:${ligne} ${m[1]} passe Leboncoin, eBay et Vestiaire`, 'manque ' + manque.join(', '));
+    }
+  }
+  dit(n >= 8, `au moins 8 appels « tous les sites » trouvés (${n})`);
+}
+
+// ── V · VENDU ET REÇU SUR LES QUATRE SITES ──────────────────────────────────
+const D = (j, h = 12) => new Date(Date.UTC(2026, 11, j, h - 1)).toISOString();   // décembre 2026, heure de Paris
+const acc = (uid, login) => ({ vinted_user_id: uid, login });
+const FIN = 'Commande finalisée';
+const vinted = [
+  { transaction_id: 1, status: FIN, date: D(2), price: { amount: '100', currency_code: 'EUR' }, _acc: acc('11', 'atelier') },          // vendu + reçu le 5
+  { transaction_id: 2, status: 'Le paiement a été validé', date: D(9), price: { amount: '50', currency_code: 'EUR' }, _acc: acc('11', 'atelier') },   // vendu, pas reçu
+  { transaction_id: 3, status: 'Commande annulée', date: D(3), price: { amount: '70', currency_code: 'EUR' }, _acc: acc('11', 'atelier') },   // PAS_UNE_VENTE
+  { transaction_id: 4, status: 'Remboursement effectué', date: D(4), price: { amount: '30', currency_code: 'EUR' }, _acc: acc('11', 'atelier') },   // PAS_UNE_VENTE
+  { transaction_id: 5, status: FIN, date: D(6), price: { amount: '40', currency_code: 'EUR' }, _acc: acc('22', 'perso') },             // compte exclu
+  { transaction_id: 6, status: FIN, date: D(7), price: { amount: '20', currency_code: 'GBP' }, _acc: acc('11', 'atelier') },           // autre devise
+  { transaction_id: 7, status: FIN, date: D(8), price: { amount: '60', currency_code: 'EUR' }, _acc: acc('11', 'atelier') },           // finalisée, argent reçu pas daté
+];
+const versements = { 1: D(5), 5: D(8), 6: D(9) };
+const lbc = [
+  { txId: 'L1', isSeller: true, price: 4000, dateVente: D(4), parcelColor: 'finished', account: 'lbc_pro', title: 'Samba' },        // vendu + reçu (date de vente)
+  { txId: 'L2', isSeller: true, price: 2500, parcelColor: 'finished', account: 'lbc_pro' },                                         // sans date
+  { txId: 'L3', isSeller: true, price: 3000, dateVente: D(5), stepStatus: 'cancelled', account: 'lbc_pro' },                        // annulée
+];
+const eur = (v) => ({ value: String(v), currency: 'EUR' });
+const ebay = [
+  { orderId: 'E1', orderPaymentStatus: 'PAID', creationDate: D(6), paymentSummary: { totalDueSeller: eur(120) }, totalMarketplaceFee: eur(15), _pseudo: 'kicks_eu' },   // 105
+  { orderId: 'E2', orderPaymentStatus: 'PAID', creationDate: D(7), paymentSummary: { totalDueSeller: { value: '90', currency: 'USD' } }, totalMarketplaceFee: { value: '9', currency: 'USD' }, _pseudo: 'kicks_eu' },   // devise USD
+  { orderId: 'E3', orderPaymentStatus: 'PAID', creationDate: D(8), paymentSummary: { totalDueSeller: eur(80) }, _pseudo: 'kicks_eu' },   // frais inconnus
+  { orderId: 'E4', orderPaymentStatus: 'FULLY_REFUNDED', creationDate: D(3), paymentSummary: { totalDueSeller: eur(60) }, totalMarketplaceFee: eur(6), _pseudo: 'kicks_eu' },   // remboursée
+];
+const vc = [
+  { id: 'V1', compte: 'vc_maison', date: '2026-12-01T10:00:00Z', etat: 'Payout done', verseLe: '2026-12-10', montant: { valeur: 150, cle: 'sellerEarning', devise: 'EUR' } },   // vendu le 1er, reçu le 10
+  { id: 'V2', compte: 'vc_maison', date: '2026-12-11T10:00:00Z', etat: 'Shipped', montant: { valeur: 90, cle: 'sellerEarning', devise: 'EUR' } },                           // vendue, pas reçue
+  { id: 'V3', compte: 'vc_maison', date: '2026-12-02T10:00:00Z', etat: 'Cancelled', montant: { valeur: 70, cle: 'sellerEarning', devise: 'EUR' } },                         // annulée
+  { id: 'V4', compte: 'vc_maison', date: '2026-12-03T10:00:00Z', etat: 'Completed', montant: { valeur: 65, cle: 'sellerEarning', devise: 'EUR' } },                         // finalisée sans date ⇒ à dater
+];
+// À LA MAIN : VENDU de décembre (date de vente), par site.
+const ATTENDU_VENDU = { Vinted: 100 + 50 + 60, Leboncoin: 40, eBay: 105, Vestiaire: 150 + 90 + 65 };
+// REÇU de décembre (date de l'argent reçu), par site.
+const ATTENDU_RECU = { Vinted: 100, Leboncoin: 40, eBay: 105, Vestiaire: 150 };
+
+async function argent(VR) {
+  console.log('V · vendu et reçu sur les quatre sites (règle exécutée, total refait à la main)');
+  const cachee = (o) => String(o && o._acc && o._acc.vinted_user_id) === '22';
+  const vf = VR.ventesFaites({ vinted, lbc, ebay, vestiaire: vc, cachee, versements });
+  const parSite = {}; for (const l of vf.lignes) parSite[l.plateforme] = (parSite[l.plateforme] || 0) + c(l.eur);
+  for (const s of Object.keys(ATTENDU_VENDU)) dit(parSite[s] === c(ATTENDU_VENDU[s]), `VENDU ${s} = ${ATTENDU_VENDU[s]} €`, `${(parSite[s] || 0) / 100}`);
+  const total = vf.lignes.reduce((t, l) => t + c(l.eur), 0), attendu = Object.values(ATTENDU_VENDU).reduce((t, v) => t + c(v), 0);
+  dit(total === attendu, `VENDU tous sites = ${attendu / 100} € = Σ par site`, total / 100);
+  const nc = vf.nonComptees.map((x) => x.plateforme + '|' + x.raison).sort();
+  dit(nc.includes('Vinted|prix pas lu') && nc.includes('eBay|devise USD') && nc.includes('eBay|frais eBay inconnus'), 'autre devise (Vinted £, eBay $) et frais eBay inconnus : écartés ET nommés', nc);
+  dit(vf.sansDate === 1, 'Leboncoin sans date de vente : comptée « sans date », dans aucun jour', vf.sansDate);
+  dit(!vf.lignes.some((l) => /^(3|4|5)$/.test(l.tx) || l.tx === 'E4' || l.tx === 'V3' || l.tx === 'L3'), 'annulées, remboursées et compte exclu : hors du vendu');
+
+  const vd = VR.ventesDeclarables({ vinted, lbc, ebay, vestiaire: vc, exclu: cachee, versements });
+  const recu = {}; for (const l of vd.lignes) if (l.ym === '2026-12') recu[l.plateforme] = (recu[l.plateforme] || 0) + c(l.eur);
+  for (const s of Object.keys(ATTENDU_RECU)) dit(recu[s] === c(ATTENDU_RECU[s]), `REÇU ${s} = ${ATTENDU_RECU[s]} €`, `${(recu[s] || 0) / 100}`);
+  const aDater = vd.aDater.map((l) => l.plateforme + ':' + l.id).sort();
+  dit(aDater.includes('Vinted:vinted:7') && aDater.includes('Vestiaire:vestiaire:V4') && aDater.includes('Leboncoin:lbc:L2'), 'sans date d’argent reçu : « à dater » (Vinted, Vestiaire, Leboncoin), dans aucun mois', aDater);
+  dit(vd.exclues === 1, 'compte exclu : compté à part, dans aucun total', vd.exclues);
+  const ec = vd.ecartees.map((x) => x.plateforme + '|' + x.raison).sort();
+  dit(ec.includes('eBay|devise USD') && ec.includes('eBay|frais eBay inconnus') && ec.includes('Vinted|prix pas lu'), 'reçu : autre devise et frais inconnus écartés et nommés', ec);
+  // Vendu ≠ reçu : une vente en cours est vendue, jamais reçue.
+  dit(vf.lignes.some((l) => l.tx === '2') && !vd.lignes.some((l) => l.id === 'vinted:2'), 'vente en cours : vendue, pas reçue');
+  // 0 vente : 0, rien de nommé.
+  const zero = VR.ventesFaites({ vinted: [], lbc: [], ebay: [], vestiaire: [] });
+  dit(zero.lignes.length === 0 && zero.nonComptees.length === 0 && zero.sansDate === 0, '0 vente : aucune ligne, rien de nommé');
+}
+
+// ── E · ANNONCES EN LIGNE, TOUS LES SITES ──────────────────────────────────
+async function enLigne(EL, CC) {
+  console.log('E · annonces en ligne sur tous les sites');
+  const T = Date.UTC(2026, 11, 17, 11);
+  const pub = { nAnnonces: 31, parSite: { vinted: { n: 20 }, leboncoin: { n: 6 }, ebay: { n: 4 }, vestiaire: { n: 1 } }, manqueSites: [], at: T - 3600e3 };
+  const a = EL.enLigneTousSites({ vinted: 18, pub, sitesRelies: { leboncoin: true, ebay: true, vestiaire: true }, maintenant: T });
+  dit(a.valeur === 18 + 6 + 4 + 1 && !a.partiel, 'tous les sites : Vinted (coque) 18 + Leboncoin 6 + eBay 4 + Vestiaire 1 = 29', a);
+  const b = EL.enLigneTousSites({ vinted: 18, pub: { ...pub, parSite: { vinted: { n: 20 }, ebay: { n: 4 }, vestiaire: { n: 1 } }, manqueSites: ['leboncoin'] }, maintenant: T });
+  dit(b.valeur === 23 && b.partiel && b.manque.join() === 'Leboncoin', 'Leboncoin pas lu : « au moins 23 », Leboncoin nommé', b);
+  const d = EL.enLigneTousSites({ vinted: 18, pub: { ...pub, at: T - 30 * 3600e3 }, sitesRelies: { leboncoin: true, ebay: false, vestiaire: false }, maintenant: T });
+  dit(d.valeur === 18 && d.partiel && d.manque.join() === 'Leboncoin', 'publication de plus de 24 h : ne compte pas ; site prouvé absent pas manquant', d);
+  const e = EL.enLigneTousSites({ vinted: 18, pub: null, sitesRelies: { leboncoin: false, ebay: false, vestiaire: false }, maintenant: T });
+  dit(e.valeur === 18 && !e.partiel, 'vendeur Vinted seul (sites prouvés absents) : complet, rien ne change pour lui', e);
+  const f = EL.enLigneTousSites({ vinted: null, pub: null, sitesRelies: null, maintenant: T });
+  dit(f.valeur === null && f.manque.length === 4, 'rien su : « — » (null), jamais 0, les quatre sites nommés', f);
+  // La carte des chiffres : « Annonces en ligne » sur « Tous les sites » et par site.
+  const S = { live: { online: 18, annEnLigne: { 11: 18 }, sitesRelies: { leboncoin: true, ebay: true, vestiaire: true } }, annoncesSites: pub };
+  const v = (site) => CC.valeurChiffre('enligne', { id: 'enligne' }, S, { site, compte: null, periode: null }, {}, T);
+  dit(v('toutes').valeur === 29 && !v('toutes').partiel, 'carte : « Annonces en ligne · Tous les sites » = 29 (plus Vinted seul)', v('toutes'));
+  dit(v('leboncoin').valeur === 6 && v('ebay').valeur === 4 && v('vestiaire').valeur === 1 && v('vinted').valeur === 18, 'carte : chaque site a sa part (Leboncoin, eBay, Vestiaire, Vinted)', [v('leboncoin'), v('ebay'), v('vestiaire'), v('vinted')].map((x) => x.valeur));
+  dit((CC.CHIFFRES.enligne.sites || []).length === 5 && !CC.CHIFFRES.enligne.vinted, 'le catalogue propose « Annonces en ligne » sur les cinq sélections (plus « Vinted seul »)');
+  // L'écoulement 30 j de Ma journée lit la même case.
+  const br = lire('src/aujourdhui/Branche.jsx');
+  dit(/const EL = v\('enligne'\)/.test(br) && /V30\.valeur \/ EL\.valeur/.test(br), 'écoulement 30 j = ventes de tous les sites ÷ annonces en ligne de tous les sites (la même case)');
+}
+
+// ── F · VUES ET FAVORIS PAR SITE ────────────────────────────────────────────
+async function vues(VF, MOD) {
+  console.log('F · vues et favoris par site');
+  const an = (site, id, vues, favoris) => ({ site, id, etat: 'enligne', vues, favoris });
+  const articles = [{ annonces: [an('vinted', 1, 120, 4), an('leboncoin', 9, 30, 2)] }, { annonces: [an('ebay', 5, 15, 1), an('vestiaire', 7, null, 3)] }, { annonces: [an('vinted', 2, 80, 6), { site: 'vinted', id: 3, etat: 'vendue', vues: 999 }] }];
+  const r = VF.vuesFavorisEnLigne(articles, null, { manqueSites: [] });
+  const somme = Object.values(r.parSite).reduce((t, x) => t + x.n, 0);
+  dit(somme === r.nAnnonces && r.nAnnonces === 5, 'Σ annonces par site = le total (5, la vendue hors)', r.parSite);
+  dit(r.parSite.vinted.vues.total === 200 && r.parSite.leboncoin.vues.total === 30 && r.parSite.ebay.vues.total === 15, 'vues par site : Vinted 200, Leboncoin 30, eBay 15', r.parSite);
+  dit(r.parSite.vestiaire.vuesFournies === false && r.parSite.vestiaire.vues.total === null, 'Vestiaire : vues « pas fournies », jamais 0', r.parSite.vestiaire);
+  dit(r.vues.total === 245 && r.favoris.total === 16, 'totaux : vues 245, favoris 16 (Vestiaire compte ses favoris)', [r.vues.total, r.favoris.total]);
+  const p = VF.vuesFavorisEnLigne(articles, null, { manqueSites: ['ebay'] });
+  dit(p.manque === true && p.manqueSites.join() === 'ebay' && !p.parSite.ebay, 'eBay pas lu : nommé, aucune ligne (pas 0)', p);
+  const paritee = Object.fromEntries(Object.entries(MOD.PARITE.vues).map(([s, v]) => [s, v !== 'non']));
+  dit(JSON.stringify(paritee) === JSON.stringify({ ...VF.VUES_FOURNIES }), 'VUES_FOURNIES = PARITE.vues (une vérité)', [paritee, VF.VUES_FOURNIES]);
+  const aj = lire('src/natif/ecrans/Aujourdhui.jsx');
+  dit(/data-v2-vues-sites/.test(aj) && /sts\.pasFourni/.test(aj), 'Aujourd’hui : la carte Vues dit chaque site, « pas fourni par … »');
+  const eg = lire('src/ecrans/AnnoncesEgalite.jsx');
+  dit(/manqueSites:\s*Array\.isArray\(lu\.manque\)/.test(eg), 'Annonces publie les sites pas lus (nommés)');
+}
+
+// ── C · TES COMPTES, TOUS LES SITES ─────────────────────────────────────────
+async function comptes(CV) {
+  console.log('C · « Tes comptes » sur tous les sites');
+  const T = Date.UTC(2026, 11, 17, 11);
+  const l = (plateforme, compte, uid, j, e) => ({ plateforme, compte, uid, ts: Date.UTC(2026, 11, j, 11), eur: e });
+  const vendu = [l('Vinted', 'atelier', '11', 3, 50), l('Vinted', 'atelier', '11', 4, 60), l('Leboncoin', 'lbc_pro', '', 5, 40), l('eBay', 'kicks_eu', '', 6, 105), l('Vestiaire', 'vc_maison', '', 7, 150)];
+  const t = CV.tableauComptesVinted({ comptes: [{ uid: '11', nom: 'atelier' }], vendu, manque: [], releve: [], offres: null, de: Date.UTC(2026, 11, 1), a: T, maintenant: T });
+  const parNom = Object.fromEntries(t.lignes.map((x) => [x.site + ':' + x.nom, x]));
+  dit(!!parNom['Vinted:atelier'] && parNom['Vinted:atelier'].n === 2, 'Vinted : 2 ventes', parNom['Vinted:atelier']);
+  dit(!!parNom['Leboncoin:lbc_pro'] && !!parNom['eBay:kicks_eu'] && !!parNom['Vestiaire:vc_maison'], 'Leboncoin, eBay et Vestiaire ont chacun leur ligne', Object.keys(parNom));
+  dit(parNom['eBay:kicks_eu'] && parNom['eBay:kicks_eu'].offresRaison === 'nonfourni', 'offres d’un compte eBay : « pas fournies » (lues sur Vinted seulement), jamais 0');
+  const t2 = CV.tableauComptesVinted({ comptes: [{ uid: '11', nom: 'atelier' }], vendu: vendu.filter((x) => x.plateforme !== 'Leboncoin'), manque: ['Leboncoin'], releve: [], offres: null, de: Date.UTC(2026, 11, 1), a: T, maintenant: T });
+  const lb = t2.lignes.find((x) => x.site === 'Leboncoin');
+  dit(!!lb && lb.pasLu === true && lb.n === null, 'Leboncoin pas lu : une ligne « pas lu » (—), jamais absente ni 0', lb);
+}
+
+// ── W · LE WIDGET ───────────────────────────────────────────────────────────
+function widget() {
+  console.log('W · le widget');
+  const app = lire('src/App.jsx');
+  dit(/enLigneTousSites\(\{ vinted: base0\.online, pub: annoncesSitesW, sitesRelies: liveStatsVus\.sitesRelies \}\)/.test(app), 'widget : « en ligne » = la règle de tous les sites (src/enLigneSites.js)');
+  dit(/if \(E\.valeur != null && !E\.partiel\) base0\.online = E\.valeur;\s*else \{ base0\.online = null;/.test(app), 'widget : un site pas su ⇒ aucun nombre (« — »), jamais Vinted seul');
+  const w = lire('api/widget.js');
+  dit(/moneyAuMoins: moneyNonComptees > 0 \|\| moneySource === 'emails'/.test(w) && /moneyManque: moneySource === 'emails' \? \['Leboncoin', 'eBay', 'Vestiaire'\]/.test(w), 'widget : le repli e-mails (Vinted seul) dit « au moins » et nomme les autres sites');
+}
+
+async function main() {
+  console.log(`Audit stats-tous-sites — racine ${R}`);
+  inventaire();
+  // Un module absent (l'arbre d'avant ce lot) : la section rougit, l'audit continue.
+  const section = async (nom, fn, fichiers) => {
+    let mods; try { mods = await Promise.all(fichiers.map(imp)); } catch (e) { dit(false, `${nom} : module introuvable`, e.message.split('\n')[0]); return; }
+    try { await fn(...mods); } catch (e) { dit(false, `${nom} : la règle a levé une erreur`, e.message.split('\n')[0]); }
+  };
+  await section('V', argent, ['api/_lib/ventes-regle.js']);
+  await section('E', enLigne, ['src/enLigneSites.js', 'src/design/carteChiffres.js']);
+  await section('F', vues, ['src/vuesFavoris.js', 'src/articles/modele.js']);
+  await section('C', comptes, ['src/comptesVinted.js']);
+  widget();
+  console.log(`\n${ok} verts, ${ko} rouges`);
+  if (PROUVE) prouver();
+  process.exit(ko ? 1 : 0);
+}
+
+// ── M · MUTATIONS ───────────────────────────────────────────────────────────
+function prouver() {
+  console.log('\nM · mutations (chacune doit rougir)');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stats-sites-'));
+  for (const d of ['src', 'api']) fs.cpSync(path.join(R, d), path.join(tmp, d), { recursive: true });
+  const MUTS = [
+    ['un appel oublie Vestiaire', 'src/ecrans/Compta.jsx', /(const vf = ventesFaites\(\{ vinted: ventesVendu \|\| ventes, lbc, ebay), vestiaire,/, '$1,'],
+    ['la règle du vendu oublie Vestiaire', 'api/_lib/ventes-regle.js', 'for (const v of (vestiaire || [])) {\n    if (!v || !v.id || vcVenteAnnulee(v) || (excluAutre', 'for (const v of ([])) {\n    if (!v || !v.id || vcVenteAnnulee(v) || (excluAutre'],
+    ['la règle du reçu oublie eBay', 'api/_lib/ventes-regle.js', "    if (!commandeEbayEngagee(e)) continue;\n    const id = 'ebay:' + e.orderId;\n    const recu = montantRecuEbay(e);", "    continue;\n    const id = 'ebay:' + e.orderId;\n    const recu = montantRecuEbay(e);"],
+    ['en ligne = Vinted seul', 'src/enLigneSites.js', 'const valeur = sus.reduce((t, s) => t + parSite[s], 0);', 'const valeur = parSite.vinted || 0;'],
+    ['un site pas lu compté 0', 'src/enLigneSites.js', '    parSite[s] = null;\n  }', '    parSite[s] = 0;\n  }'],
+    ['publication vieille acceptée', 'src/enLigneSites.js', 'maintenant - at < PUB_ANNONCES_MAX_MS', 'true'],
+    ['la carte revient au dressing Vinted', 'src/design/carteChiffres.js', "      if (E.valeur == null) return vide('pasSu', { manque: E.manque });", "      if (Number.isFinite(L.online)) return { valeur: L.online, partiel: false, manque: [], hors: '', p: null, raison: '' };\n      if (E.valeur == null) return vide('pasSu', { manque: E.manque });"],
+    ['vues sans part par site', 'src/vuesFavoris.js', "      if (ps) { ps.n += 1;", "      if (false) { ps.n += 1;"],
+    ['Vestiaire « fournit » des vues', 'src/vuesFavoris.js', 'vestiaire: false });', 'vestiaire: true });'],
+    ['Tes comptes : Vinted seul', 'src/comptesVinted.js', "    if (!SITES_AUTRES.includes(l.plateforme)) continue;", "    continue;"],
+    ['widget : repli e-mails complet', 'api/widget.js', "moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails'", 'moneyAuMoins: moneyNonComptees > 0'],
+  ];
+  let rouges = 0;
+  for (const [nom, f, avant, apres] of MUTS) {
+    const p = path.join(tmp, f), orig = fs.readFileSync(p, 'utf8');
+    const mute = typeof avant === 'string' ? orig.replace(avant, apres) : orig.replace(avant, apres);
+    if (mute === orig) { console.log(`  ❌ mutation impossible (motif absent) : ${nom}`); ko++; continue; }
+    fs.writeFileSync(p, mute);
+    let rouge = false;
+    try { execFileSync(process.execPath, [__filename], { env: { ...process.env, VRM_RACINE: tmp, AUDIT_MUET: '1' }, stdio: 'pipe' }); } catch (_) { rouge = true; }
+    fs.writeFileSync(p, orig);
+    if (rouge) rouges++;
+    dit(rouge, `mutation « ${nom} » ⇒ rouge`);
+  }
+  console.log(`  ${rouges}/${MUTS.length} mutations rouges`);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log(`\n${ok} verts, ${ko} rouges (mutations comprises)`);
+}
+
+main().catch((e) => { console.error(e); process.exit(2); });

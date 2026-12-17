@@ -26,6 +26,7 @@
 // feuille ne le propose pas). Exécuté par scripts/audit-carte-chiffres.cjs.
 
 import { aVenirPour } from '../argentAVenir.js';
+import { enLigneTousSites } from '../enLigneSites.js';   // (17 déc.) les annonces en ligne de TOUS les sites
 import { dateLocale } from '../formatsDate.js';   // (9 nov., vitesse) un format créé une fois
 
 export const CLE_CARTE_STATS = 'vrm_carte_stats';
@@ -68,7 +69,8 @@ export const CHIFFRES = {
   // (les réglages rangés le gardent) ; il ne lit plus le seul porte-monnaie Vinted.
   attente:    { nom: 'Argent à venir', court: 'à venir', type: 'eur', periodes: null, sites: SITES, compte: true, aller: 'cat_ventes' },
   dispo:      { nom: 'Disponible', court: 'disponible', type: 'eur', periodes: null, sites: ['toutes', 'vinted'], compte: true, vinted: true, aller: 'cat_ventes' },
-  enligne:    { nom: 'Annonces en ligne', court: 'en ligne', type: 'n', periodes: null, sites: ['toutes', 'vinted'], compte: true, vinted: true, aller: 'annonces' },
+  // (17 déc., lot stats-tous-sites) TOUS les sites : Vinted (la coque) + Leboncoin, eBay, Vestiaire (l'écran Annonces) — src/enLigneSites.js.
+  enligne:    { nom: 'Annonces en ligne', court: 'en ligne', type: 'n', periodes: null, sites: SITES, compte: true, aller: 'annonces' },
   masquees:   { nom: 'Annonces masquées', court: 'masquées', type: 'n', periodes: null, sites: ['toutes', 'vinted'], compte: true, vinted: true, aller: 'annonces', titre: 'Masquées par Vinted : toujours chez toi, pas en ligne. Une lecture de plus de 24 h est à confirmer (« au moins »).' },
   dorment:    { nom: 'Annonces qui dorment', court: 'qui dorment', type: 'n', periodes: null, sites: ['toutes', 'vinted'], compte: false, vinted: true, aller: 'annonces' },
   // (11 nov., lot stats-plus) Trois chiffres de plus pour la carte : chacun LU de la
@@ -96,7 +98,7 @@ export const AIDE_CHIFFRES = {
   retirer: 'Les colis à aller chercher, en tête d’Achats (e-mails des transporteurs et suivis Vinted).',
   attente: 'L’argent que tes sites te doivent encore : les ventes en cours, en attente.',
   dispo: 'Le solde disponible de ton porte-monnaie Vinted, relu par l’extension.',
-  enligne: 'Tes annonces en ligne, d’après la dernière lecture complète de ton dressing (de moins de 24 h).',
+  enligne: 'Tes annonces en ligne sur tous tes sites, d’après la dernière lecture complète de chacun (de moins de 24 h).',
   masquees: CHIFFRES.masquees.titre,
   dorment: 'Tes annonces en ligne depuis plus de 30 jours (l’écran Annonces).',
   get stock() { const m = motsVendeur(); return `Le prix d’achat de ${m.tes} encore chez toi, calculé par l’écran Annonces. ${m.Un} sans prix d’achat n’y est pas : le montant est alors un minimum.`; },
@@ -471,7 +473,17 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
       const x = Array.isArray(L.walletParCompte) ? L.walletParCompte.find((w) => String(w.uid) === uid) : null;
       return x && x.dispo != null ? { valeur: x.dispo, partiel: false, manque: [], hors: '', p: null, raison: '' } : vide('pasSu');
     }
-    if (!uid) return Number.isFinite(L.online) ? { valeur: L.online, partiel: false, manque: [], hors: '', p: null, raison: '' } : vide('pasSu');
+    // (17 déc., lot stats-tous-sites) Sans compte choisi : la règle de TOUS les sites (src/enLigneSites.js) ; un site
+    // choisi = sa part ; un site pas su ⇒ « — », un site manquant dans « Tous les sites » ⇒ « au moins » et son nom.
+    if (!uid) {
+      const E = enLigneTousSites({ vinted: Number.isFinite(L.online) ? L.online : null, pub: S.annoncesSites || null, sitesRelies: L.sitesRelies, maintenant });
+      if (site && site !== 'toutes') {
+        const n = E.parSite[site];
+        return Number.isFinite(n) ? { valeur: n, partiel: false, manque: [], hors: '', p: null, raison: '' } : vide(n === undefined ? 'aucune' : 'pasSu', { manque: n === undefined ? [] : [NOM_SITE[site]] });
+      }
+      if (E.valeur == null) return vide('pasSu', { manque: E.manque });
+      return { valeur: E.valeur, partiel: E.partiel, manque: E.manque, hors: '', p: null, raison: '', parSite: E.parSite };
+    }
     const n = L.annEnLigne && Object.prototype.hasOwnProperty.call(L.annEnLigne, uid) ? L.annEnLigne[uid] : null;
     return Number.isFinite(n) ? { valeur: n, partiel: false, manque: [], hors: '', p: null, raison: '' } : vide('pasSu');
   }

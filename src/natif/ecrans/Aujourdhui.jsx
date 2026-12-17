@@ -20,6 +20,7 @@ import React from 'react';
 import { PlaceRobot } from '../../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { Anneau, TuilePaire, CaseInventaire, useArrive } from '../Jeu.jsx';   // (24 nov., visuel-jeu) l'anneau des colis prêts, les ventes en tuiles
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site de chaque colis
+const NOM_SITE_VUES = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
 import { Actions, Glyphe, Page, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Vide, Segmente, Colonnes, Colonne, Carte, Tuiles, Tuile, TuileUne, Pastille, Faits, Fait, Feuille, Courbe, Progression, Champ, ListeOrdonnee, Editable, Toast, useOrdinateur, GrapheJours, Etincelle, Repartition, Heros, ActionsRondes, CasesChiffres, LienEntete } from '../index.js';
 import { CARTES_AUJOURDHUI, CARTES_DEFAUT, cartesChoisies } from '../../aujourdhui/modele.js';
@@ -765,6 +766,25 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             {fait('vues', W && W.vues)}
             {fait('favoris', W && W.favoris)}
           </Faits>
+          {/* (17 déc., lot stats-tous-sites) PAR SITE : les vues de chaque site lu ; un site qui ne les donne pas le dit (« pas
+              fourni par Vestiaire »), un site pas lu dit « pas lu » — jamais 0. Même publication (`parSite`), même somme. */}
+          {W && W.parSite ? (
+            <ul className="n-v2-vues-sites" aria-label={tr('sts.parSite')} data-v2-vues-sites="">
+              {['vinted', 'leboncoin', 'ebay', 'vestiaire'].filter((s) => (W.parSite[s] && W.parSite[s].n > 0) || (W.manqueSites || []).includes(s)).map((s) => {
+                const X = W.parSite[s];
+                const pasLu = !X;
+                const fourni = !pasLu && X.vuesFournies !== false;
+                const v = !pasLu && fourni && X.vues && X.vues.total != null ? X.vues.total : null;
+                return (
+                  <li key={s} data-v2-vues-site={s} data-v2-vues-site-total={v == null ? '' : String(v)}>
+                    <LogoSite site={s} taille={16}/>
+                    <span className="n-v2-vues-site-val">{v != null ? nombre(v) : '—'}</span>
+                    <span className="n-v2-vues-site-dit">{pasLu ? tr('sts.pasLu') : !fourni ? tr('sts.pasFourni', { site: NOM_SITE_VUES[s] }) : v == null ? tr('sts.pasLu') : tr('sts.vues.sur', { n: X.n })}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
         </Carte>
       );
     },

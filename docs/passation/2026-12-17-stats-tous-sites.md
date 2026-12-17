@@ -1,0 +1,83 @@
+# 17 déc. 2026 · Toutes les statistiques sur tous les sites (lot `stats-tous-sites`)
+
+Julien, 17 déc. : « Recopie les dashboards professionnels, tout doit être parfait, les statistiques doivent être
+irréprochables, surtout les données. Sur le chiffre d'affaires, prends bien en compte eBay, Vinted, Vestiaire Collective
+et Leboncoin, tout de tous les sites. Si tu isoles une application, ça ne marchera jamais. Pour toutes les statistiques,
+pour absolument tout, pour les annonces, les impressions (vues), tu prends absolument tous les sites. »
+
+Branche `claude/stats-tous-sites-17dec` (depuis `origin/main` 43d957382). Aucune écriture en base, aucune donnée réelle.
+
+## 1. L'audit : chaque statistique, sa source, ses sites (avant ce lot)
+
+Lu dans le code (`grep` des appels, lecture des règles). ✅ = les quatre sites ; ❌ = un site manque ; ➖ = notion d'un
+seul site par nature (dite comme telle à l'écran).
+
+| statistique | où | source (propriétaire) | Vinted | Leboncoin | eBay | Vestiaire | constat |
+|---|---|---|---|---|---|---|---|
+| CA vendu (jour, semaine, mois…) | Aujourd'hui, carte des chiffres, Statistiques | `ventesFaites` (coque, `liveStats.venduLignes`) | ✅ | ✅ date lue ou saisie | ✅ `montantRecuEbay` | ✅ `montantRecuVc` | conforme |
+| Nombre de ventes, panier moyen | idem | mêmes lignes | ✅ | ✅ | ✅ | ✅ | conforme |
+| CA vendu, Argent (Mois, Année) | `src/ecrans/Compta.jsx:1701` | `ventesFaites` | ✅ | ✅ | ✅ | ✅ | conforme |
+| CA reçu / déclaré, URSSAF | Compta, Argent, `vinted_urssaf_mois` | `ventesDeclarables` (`Comptabilite.jsx:11688`, `:11711`, `:20328`, `Compta.jsx:1704`, `:1969`) | ✅ jour où l'argent est reçu | ✅ date de vente | ✅ commande payée | ✅ `verseLe` (frise `sellerPayment`) | conforme |
+| Bénéfice (jours, mois) | Argent, Aujourd'hui, bilan | `vrm_benefice_jours` (`joursBenefice`, Vinted + `ventesAutresBenefice` lbc/ebay/vc) | ✅ | ✅ | ✅ | ✅ (montant sûr ; sinon `horsVestiaire` dit) | conforme |
+| Relevé vente par vente (marges, délais, export) | Statistiques, Ma journée, export | `vrm_stats_ventes` (`releveVentes` + `autresBenefice`) | ✅ | ✅ | ✅ (hors euro compté à part) | ✅ | conforme |
+| Bilan de la semaine (serveur) | `api/_lib/bilan-semaine.js:229`, `:250` | copie refabriquée `api/_lib/ventes-regle.js` | ✅ | ✅ | ✅ | ✅ | conforme |
+| Widget : CA du mois | `api/widget.js` | photo `widget_stats.caMois` (coque, tous sites) | ✅ | ✅ | ✅ | ✅ | conforme… |
+| Widget : repli quand la photo manque | `api/widget.js` (`moneySource: 'emails'`) | e-mails de vente Vinted | ✅ | ❌ | ❌ | ❌ | **présenté complet** (« au moins » seulement pour un prix manquant) |
+| Widget : annonces en ligne | `widget_stats.online` | dressing Vinted de la coque | ✅ | ❌ | ❌ | ❌ | **Vinted seul présenté comme le total** |
+| Annonces en ligne (carte des chiffres, Aujourd'hui « En ligne », page Annonces de la carte) | `src/design/carteChiffres.js` `enligne` (`vinted: true`) | `liveStats.online` | ✅ | ❌ | ❌ | ❌ | **Vinted seul sur « Tous les sites »** |
+| Taux d'écoulement 30 j | Aujourd'hui (`src/aujourdhui/Branche.jsx`) | ventes 30 j ÷ `enligne` | ✅ | ventes ✅ / annonces ❌ | idem | idem | **deux écrans en désaccord** : numérateur tous sites, dénominateur Vinted |
+| Vues et favoris (totaux) | Aujourd'hui (carte Vues) | `vrm_vues_favoris` (écran Annonces, `vuesFavorisEnLigne`) | ✅ | ✅ (page Statistiques de l'annonce) | ✅ (vues, observateurs) | favoris ✅ / vues : pas fournies | totaux justes, **aucun détail par site, Vestiaire jamais dit** ; « au moins » sans nommer le site |
+| Entonnoir vues → favoris → ventes | Sneakers, cote | `entonnoirSites` (`FOURNIT`) | ✅ | ✅ | ✅ | ✅ (vues « — ») | conforme |
+| Délai de vente par site | Argent → Statistiques, fiche | `src/vitesseSites.js` | ✅ | ✅ | ✅ | ✅ | conforme |
+| « Tes comptes Vinted » (quel compte vend le mieux) | Statistiques (`src/comptesVinted.js`) | lignes de `ventesFaites` filtrées `plateforme === 'Vinted'` | ✅ | ❌ | ❌ | ❌ | **comptes des autres sites absents** |
+| Répartition par site / par compte | Statistiques (panorama), Aujourd'hui | `venduLignes` | ✅ | ✅ | ✅ | ✅ | conforme |
+| Ce qui part vite, marges par marque | Statistiques | relevé + `delaisPar`, `margesPar` | ✅ | ✅ (date par identité) | ✅ montant / délai « — » (date de mise en ligne absente du relevé) | ✅ | couverture dite (k/n) |
+| Top marque, « Par catégorie » | Ma journée, Statistiques | marque LUE de l'annonce Vinted (`marqueLue`), `catalog_id` | ✅ | ➖ marque pas lue | ➖ | ➖ | dit « — » ; la marque d'un titre n'est jamais prise (décision de Julien) |
+| Annonces qui dorment, masquées, disponible | carte des chiffres | dressing / porte-monnaie Vinted | ✅ | ➖ | ➖ | ➖ | notions Vinted, la case dit « Vinted » (`vinted: true`) |
+| Statistiques d'achats | Ma journée → Achats | `vrm_achats_stats` (règle « Dépensé » de l'écran Achats) | ✅ | ✅ | ➖ eBay « en cours » | ✅ | inchangé |
+
+`caUrssafParMois` (App.jsx) n'appelle `ventesDeclarables` qu'avec Vinted : c'est le point d'entrée de
+`scripts/audit-urssaf.cjs`, **aucun écran ne l'appelle** (l'audit de ce lot le vérifie).
+
+**Deux écrans en désaccord** trouvés : l'écoulement 30 j (ventes de tous les sites ÷ annonces Vinted) et
+« Annonces en ligne » de la carte (Vinted) ≠ la page Annonces (tous les sites). Le CA, le reçu, le bénéfice et l'URSSAF
+passaient déjà les quatre sites partout (l'audit le prouve aussi sur `origin/main` : sections I et V vertes).
+
+**Banc `chiffres-croises` rouge sur main** (PR #2015 bloquée) : voir §4.
+
+## 2. Ce qui change (PR « règle »)
+
+- **Une règle, `src/enLigneSites.js` `enLigneTousSites`** : Vinted = le nombre de la coque (inchangé) ; Leboncoin, eBay,
+  Vestiaire = la publication de l'écran Annonces (`vrm_vues_favoris.parSite`, l'état de chaque annonce par SA règle) si
+  elle a moins de 24 h ; un site pas lu ⇒ nommé (« au moins ») ; un site que la base prouve inutilisé (`sitesRelies`,
+  la même lecture que « premier jour ») n'est jamais manquant ; rien su ⇒ « — ».
+- **Carte des chiffres** `enligne` : proposée sur les cinq sélections ; « Tous les sites » = la règle ; un site = sa part.
+  Aujourd'hui « En ligne » et l'écoulement 30 j lisent cette case ⇒ le même dénominateur que le numérateur.
+- **Widget** : `online` = la règle de tous les sites, seulement complet ; un site pas su ⇒ `online: null` + la raison
+  (« Leboncoin pas lu »), jamais Vinted seul ; `onlineParSite` publié à côté. Repli sur les e-mails (Vinted seul) ⇒
+  `moneyAuMoins: true`, `moneyManque: ['Leboncoin', 'eBay', 'Vestiaire']`.
+- **Vues et favoris** : la publication porte `parSite` (annonces, vues, favoris par site lu, `vuesFournies`) et
+  `manqueSites` (noms). Aujourd'hui, carte Vues : une ligne par site (« Vinted 1 240 · sur 18 annonces »,
+  « Vestiaire — pas fourni par Vestiaire », « pas lu »). `VUES_FOURNIES` = `PARITE.vues` (vérifié).
+- **« Tes comptes, tous sites »** (`src/comptesVinted.js`) : un compte Leboncoin, eBay ou Vestiaire = une ligne
+  (`plateforme:compte`, la marque du site devant le nom) ; offres « pas fournies » (lues sur Vinted seulement, dit une
+  fois) ; un site pas lu ⇒ une ligne « — ». Ventes importées, par e-mail ou « ailleurs » : pas de compte, hors tableau.
+
+## 3. Preuves
+
+- `node scripts/audit-stats-tous-sites.cjs` : 54 verts (I inventaire des 11 appels ; V vendu/reçu des quatre sites
+  refaits à la main avec annulée, remboursée, £ et $, frais eBay inconnus, sans date, compte exclu, 0 vente ; E annonces
+  en ligne ; F vues par site ; C comptes ; W widget) ; **11/11 mutations rouges** (un appel oublie Vestiaire, la règle du
+  vendu oublie Vestiaire, le reçu oublie eBay, en ligne = Vinted seul, site pas lu = 0, publication vieille acceptée, la
+  carte revient au dressing, vues sans part par site, Vestiaire « fournit » des vues, comptes Vinted seuls, repli e-mails
+  complet). **Sur `origin/main` (git archive) : 9 rouges.**
+- `audit-comptes-vinted` mis à jour (T3, T5, T18 : le compte Leboncoin a sa ligne) : 36 verts. `audit-carte-chiffres`
+  214 verts, `audit-vues-stock` 20 verts + 8/8 mutations, `audit-urssaf`, `audit-enligne`, `audit-identite` verts.
+
+## 4. Reste et rouges connus
+
+- `chiffres-croises` sur main : voir la ligne ajoutée en fin de lot (mesure sur le build de main).
+- Délai de vente eBay dans le relevé : la date de mise en ligne eBay n'y est pas (le délai par site de
+  `vitesseSites.js` la lit, lui) — couverture dite « k/n ».
+- Top marque et « Par catégorie » : marque et catégorie LUES de Vinted seulement (Leboncoin, eBay, Vestiaire ne les
+  rangent pas aujourd'hui) — « — » et jamais la marque d'un titre.

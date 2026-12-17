@@ -1779,6 +1779,9 @@ import { aExpedierPourCarte } from "./resumeCarte.js";
 import './argent-plus.css'; // (8 nov.) style de ./ArgentPlus.jsx, gardé à sa place (son écran est chargé à la demande)
 import { CLE_OBJECTIF, lireObjectif, lireSaisieObjectif, objectifAEnregistrer, progressionObjectif } from "./objectifMois.js";
 import { useValeurStock as useValeurStockCarte } from "./CascadeVente.jsx";
+// (17 déc., lot stats-tous-sites) Les annonces en ligne de TOUS les sites : la publication d'Annonces (par site) + la règle.
+import { lireVuesFavoris, EVT_VUES_FAVORIS } from "./vuesFavoris.js";
+import { enLigneTousSites } from "./enLigneSites.js";
 // ⟦→ ecrans/Comptabilite.jsx #78⟧
 import Frise from "./design/Frise.jsx";
 import { friseVenteFusion, friseColisFusion, friseVenteLue, ETAPES_VENTE_FUSION } from "./design/friseFusion.js";
@@ -29206,6 +29209,9 @@ function useSourcesCarte(liveStats) {
   const [colisARetirer] = useLigneSynchro('vrm_colis_retirer', lireColisARetirer);
   const [dorment] = useLigneSynchro('vrm_paires_dorment', lirePairesDorment);
   const prep = useEnPreparation(CLES_PREPAREES);
+  // (17 déc., lot stats-tous-sites) Les annonces en ligne de Leboncoin, eBay et Vestiaire : publiées par l'écran Annonces
+  // (`vrm_vues_favoris.parSite`, cet appareil) ; relues à chaque publication neuve, sans requête.
+  const annoncesSites = useAnnoncesSites();
   // (11 nov., états vides) Aucun compte relié, PROUVÉ par la coque : « aucun compte relié », pas « lecture… ».
   const sansCompte = React.useContext(SansCompteCarte);
   // (24 nov., livrable-2) La coque n'a pas encore ses ventes : l'écran qui publie (Ventes, `usePreparation`) n'a pas
@@ -29223,10 +29229,16 @@ function useSourcesCarte(liveStats) {
     vendu: venduEtat(liveStats) !== 'lu' ? (venduEtat(liveStats) === 'pasSu' ? null : undefined)
       : { lignes: liveStats.venduLignes, manque: liveStats.venduManque || [], enAttente: !!liveStats.venduEnAttente, nonComptees: liveStats.venduNonComptees || [] },
     beneficeDe: (p) => ({ B: beneficeDe({ pub, compta, ligneUrssaf, regime }, p), etat }),
-    joursBenef: pub, etatBenef: etat, ligneUrssaf, colisAPoster, colisARetirer, dorment, live: liveStats || null,
+    joursBenef: pub, etatBenef: etat, ligneUrssaf, colisAPoster, colisARetirer, dorment, live: liveStats || null, annoncesSites,
     // (6 nov.) Une publication absente que l'écran ouvert est en train de préparer : « lecture… ».
     enPreparation: { dorment: prep.has('vrm_paires_dorment') || coqueEnCours, retirer: prep.has('vrm_colis_retirer') || coqueEnCours, urssaf: prep.has('vinted_urssaf_mois') || coqueEnCours || !pret },
-  }), [liveStats, pub, pret, etat, compta, ligneUrssaf, regime, colisAPoster, colisARetirer, dorment, prep, sansCompte, coqueEnCours]);
+  }), [liveStats, pub, pret, etat, compta, ligneUrssaf, regime, colisAPoster, colisARetirer, dorment, prep, sansCompte, coqueEnCours, annoncesSites]);
+}
+// (17 déc., lot stats-tous-sites) La publication d'Annonces (tous les sites) pour CE compte VRM ; null = jamais publiée.
+function useAnnoncesSites() {
+  const [p, setP] = useState(() => lireVuesFavoris(AUTH.user?.id || ''));
+  useEffect(() => { const f = () => setP(lireVuesFavoris(AUTH.user?.id || '')); window.addEventListener(EVT_VUES_FAVORIS, f); return () => window.removeEventListener(EVT_VUES_FAVORIS, f); }, []);
+  return p;
 }
 // ⟦→ ecrans/Comptabilite.jsx #248⟧
 // (9 déc., onglets-au-choix) Les outils du choix de la barre (src/ongletsChoix.js) : le chemin des réglages synchronisés.
@@ -35078,12 +35090,15 @@ function AppCoeur() {
         // seconde règle (§11).
         venduLignes: v.lignes,
         venduManque, venduEnAttente: lbcCoqueLu === undefined || ebayCommandes === undefined || ventesVcCoque === undefined,
+        // (17 déc., lot stats-tous-sites) Les sites dont la base PROUVE qu'ils sont utilisés (ou pas) : un site prouvé
+        // absent n'est jamais « manquant » dans les annonces en ligne de tous les sites (src/enLigneSites.js).
+        sitesRelies: sitesLus && typeof sitesLus === 'object' ? { leboncoin: !!sitesLus.leboncoin, vestiaire: !!sitesLus.vestiaire, ebay: !!sitesLus.ebay || (Array.isArray(comptesEbay) && comptesEbay.some((c) => c && !c.implicite)) } : null,
         aVenir: aVenirCoque({ vinted: ventesCoque, lbc: lbcCoqueLu === undefined ? undefined : lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : null,
           ebay: ebayCommandes, vestiaire: ventesVcCoque, versements: versementsCoque, cachee: (o) => ecarte(o && o._acc && o._acc.vinted_user_id), excluAutre: excluAutreCoque,
           manqueVinted: ventesKO.filter(uid => !ecarte(uid)).map(loginDe) }) };
     } catch (_) { return liveStats; }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveStats, ventesCoque, ventesCoqueEmail, ventesKO, lbcVentes, lbcCoqueLu, ebayCommandes, panelOffCoque, nuagePret, masquesTick, jourCle, vintedAccounts, datesLbcTick, ventesVcCoque, excluAutreCoque, versementsCoque, decAilleursCoque, txnVerCoque, ventesEmailSitesCoque]);
+  }, [liveStats, ventesCoque, ventesCoqueEmail, ventesKO, lbcVentes, lbcCoqueLu, ebayCommandes, panelOffCoque, nuagePret, masquesTick, jourCle, vintedAccounts, datesLbcTick, ventesVcCoque, excluAutreCoque, versementsCoque, decAilleursCoque, txnVerCoque, ventesEmailSitesCoque, sitesLus, comptesEbay]);
   // (9 déc., lot ebay-import-reussite) LA PREMIÈRE VENTE eBAY, fêtée UNE fois pour toutes (marqueur synchronisé,
   // posé dès l'ouverture) : seulement quand les commandes eBay sont LUES, le nuage arrivé, hors mode exemple ;
   // plusieurs ventes eBay déjà là ⇒ marqué en silence, jamais fêté en retard (src/ebay/premiereVente.js). Une CARTE dans
@@ -35143,18 +35158,30 @@ function AppCoeur() {
   // ou un compte manquant ⇒ on n'écrit pas, l'iPhone garde la dernière photo
   // complète plutôt qu'un chiffre plus petit présenté comme le bon (§5).
   const widgetEcrit = React.useRef('');
+  const annoncesSitesW = useAnnoncesSites();   // (17 déc., lot stats-tous-sites) « en ligne » du widget = tous les sites
   useEffect(() => {
     if (!widgetBase || !liveStatsVus) return;
     if (liveStatsVus.venduPasSu || liveStatsVus.venduEnAttente || (liveStatsVus.venduManque || []).length || liveStatsVus.caMois == null) return;
     // (1er nov.) Des ventes du mois dont l'argent ne se lit pas : le widget dit « au moins ».
     const { onlinePasSu, ...base0 } = widgetBase;
+    // (17 déc., lot stats-tous-sites — Julien : « pour les annonces, tu prends absolument tous les sites ») « En ligne » du
+    // widget : la règle de TOUS les sites (src/enLigneSites.js), la même que la carte des chiffres d'Aujourd'hui. Vinted
+    // complet mais un autre site pas su ⇒ aucun nombre (`null` + la raison : « — » sur l'iPhone), jamais Vinted seul
+    // présenté comme le total. Vinted pas su : la règle d'avant (le nombre déjà publié reste).
+    let onlineRaisonSites = '';
+    if (!onlinePasSu && Number.isFinite(base0.online)) {
+      const E = enLigneTousSites({ vinted: base0.online, pub: annoncesSitesW, sitesRelies: liveStatsVus.sitesRelies });
+      base0.onlineParSite = Object.fromEntries(Object.entries(E.parSite).filter(([, n]) => n !== undefined));
+      if (E.valeur != null && !E.partiel) base0.online = E.valeur;
+      else { base0.online = null; onlineRaisonSites = E.manque.join(', ') + ' pas lu'; }
+    }
     // (4 nov.) « En attente » du widget = l'argent à venir (la règle de la coque),
     // seulement complet ; sinon la valeur d'avant reste (jamais un minimum présenté complet).
     const aV = aVenirPour(liveStatsVus.aVenir);
     if (aV.valeur != null && !aV.partiel) base0.enAttente = Math.round(aV.valeur);
     // (30 nov., lot benefices-jours) `ym` : le mois que `caMois` / `ventesMois` comptent (calendrier de l'appareil, celui de
     // `resumeVendu`) — le widget compare ce mois au mois de Paris (api/_lib/mois-widget.js) au lieu de l'heure UTC de la photo.
-    const data = { ...base0, ym: moisCalendrier(new Date()), caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(onlinePasSu ? { onlineRaison: onlinePasSu } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
+    const data = { ...base0, ym: moisCalendrier(new Date()), caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(onlinePasSu ? { onlineRaison: onlinePasSu } : onlineRaisonSites ? { onlineRaison: onlineRaisonSites } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
     const cle = JSON.stringify(data);
     if (cle === widgetEcrit.current) return;
     widgetEcrit.current = cle;
@@ -35184,7 +35211,7 @@ function AppCoeur() {
         if (!rw || !rw.ok) { if (widgetEcrit.current === cle) widgetEcrit.current = ''; }
       } catch (_) { if (widgetEcrit.current === cle) widgetEcrit.current = ''; }
     });
-  }, [widgetBase, liveStatsVus, colisCarte]);
+  }, [widgetBase, liveStatsVus, colisCarte, annoncesSitesW]);
 
   // (11 déc., lot coherence-donnees) LA GARDE DE COHÉRENCE : ce que la coque vient de calculer (Ma journée, widget, colis,
   // N°) est CONFRONTÉ avant d'être pris pour vrai (src/coherence/invariants.js). Le résultat va dans le journal de
