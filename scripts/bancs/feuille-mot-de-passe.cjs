@@ -13,7 +13,8 @@
 //  P3 l'invite du champ du code (« Code reçu par e-mail ») prenait l'espacement large des chiffres : champ VIDE,
 //     interlettrage normal (celui de l'invite) ; chiffres tapés, espacés ;
 //  P5 (Julien n'aime pas les contours) les champs : un fond calme, AUCUNE bordure ; touchés, le fond se marque, aucun anneau ;
-//     au clavier (`html[data-vrm-clavier]`), un anneau fin (≤ 2 px) sans ombre ;
+//     même drapeau « clavier » posé au toucher d'un champ (lot boutons-propres) ; en navigation au clavier
+//     (`html[data-vrm-clavier="nav"]`), un anneau fin (≤ 2 px) sans ombre ;
 //  P6 la phrase d'aide tient sur UNE ligne.
 // Tout se lit sur la forme RENDUE (boîtes, styles calculés, attributs data-*), jamais sur un libellé.
 // `SHOTS=<dossier>` : les captures (à REGARDER, §6.2). `LARGEURS=390,1512` restreint.
@@ -220,8 +221,15 @@ const crochets = (pg) => pg.evaluate(() => [...document.querySelectorAll('button
         dit(!!codeC && codeC.focus && sansAnneau(codeC), `P5 ${T} champ touché : aucun anneau`, JSON.stringify(codeC));
         dit(!!codeC && !!pwC && codeC.focus && !pwC.focus && codeC.fond !== pwC.fond, `P5 ${T} champ touché : son fond se marque`, JSON.stringify({ focus: codeC, autre: pwC }));
         await capture(pg, `5-champ-touche-${W}`);
-        // au clavier (le drapeau du lot boutons-propres) : un anneau FIN, sans ombre large
-        await pg.evaluate(() => document.documentElement.setAttribute('data-vrm-clavier', ''));
+        // champ touché quand le lot boutons-propres a posé son drapeau (sans valeur, ou « champ ») : toujours AUCUN anneau
+        for (const v of ['', 'champ']) {
+          await pg.evaluate((v) => document.documentElement.setAttribute('data-vrm-clavier', v), v);
+          await pg.waitForTimeout(150);
+          const c = await champ(pg, '[data-mdp-code] input');
+          dit(!!c && c.focus && sansAnneau(c), `P5 ${T} champ touché, drapeau « ${v || 'vide'} » : aucun anneau`, JSON.stringify(c));
+        }
+        // en NAVIGATION au clavier (data-vrm-clavier="nav") : un anneau FIN, sans ombre large
+        await pg.evaluate(() => document.documentElement.setAttribute('data-vrm-clavier', 'nav'));
         await pg.waitForTimeout(150);
         const kb = await champ(pg, '[data-mdp-code] input');
         dit(!!kb && kb.focus && kb.anneau > 0 && kb.anneau <= 2 && (kb.ombre === 'none' || !kb.ombre), `P5 ${T} au clavier : un anneau fin (≤ 2 px), sans ombre`, JSON.stringify(kb));
