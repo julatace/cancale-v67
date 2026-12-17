@@ -323,6 +323,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // (15 nov., maquette « Verre dépoli » validée) « Toutes · Offres · Non lues » : un filtre, rien d'autre (aucune lecture).
   // (12 déc., lot messages) les MÊMES mots au téléphone et à l'ordinateur : « Tous · Offres · Non lus » (maquette v4) — l'ordinateur
   // disait « Toutes · Non lues » (banc messages-justes).
+  // (16 déc., décision) « Toutes · Offres · Non lues » (ce sont des conversations), le même mot au téléphone et à l'ordinateur.
   const [vue, setVue] = React.useState('toutes');
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : « Choisir une action ▾ » et le filtre Site (sur les fils DÉJÀ lus : un fil
   // est d'un site s'il porte une conversation de ce site) ; l'avatar de la personne et la vignette de l'article sur chaque fil.
