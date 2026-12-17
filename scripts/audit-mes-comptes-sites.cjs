@@ -30,6 +30,8 @@ const MUTATIONS = {
   'connexions-badge-partout': ['src/connexions/EcranConnexions.jsx', '<BadgeLectureSeule forme="icone" site={c.site} compte={c.id}/>', '<BadgeLectureSeule site={c.site} compte={c.id}/>'],
   'connexions-aucun-ici': ['src/connexions/EcranConnexions.jsx', ': !N.length ? (extIci ?', ': !N.length ? (false ?'],
   'espace-liste-seule': ['src/ecrans/EspaceSite.jsx', "return SITES_ESPACE_RICHE.includes(site) ?", 'return false ?'],
+  'ajouter-sans-site': ['src/aDistance/EcranADistance.jsx', "onClick={() => ajouterSurSite(x.site)}", 'onClick={() => setAjoutOuvert(true)}'],
+  'stock-sans-geste': ['src/ecrans/Stock.jsx', 'data-stock-ajouter-compte=""', 'data-stock-rien=""'],
   'nom-brancher': ['src/i18n/langues/fr/extension.js', '"nav.extension": "Extension"', '"nav.extension": "Brancher VRM"'],
 };
 const arg = process.argv.slice(2);
@@ -129,6 +131,10 @@ async function charger(rel, remplacer = (s) => s) {
   dit(/groupesParSite\(vente, plateformes\)/.test(ecran), 'E1 « Mes comptes » range par site (`groupesParSite`)');
   dit(/etiquette: tr\('mc\.totaux'\)/.test(ecran) && /libelle: tr\('mc\.totaux\.aria'/.test(ecran), 'E2 l\'interrupteur porte son MOT visible « Dans les totaux » et un nom qui le contient');
   dit(/onNav\('messites'\)/.test(ecran), 'E3 un site sans compte mène à Mes sites');
+  dit(/onClick=\{\(\) => ajouterSurSite\(x\.site\)\}/.test(ecran) && /if \(site === 'ebay'\) \{ relierEbay\(\{ ajout: true \}\)/.test(ecran) && /siteInitial=\{ajoutSite\}/.test(ecran),
+    'E3b « Ajouter un compte » dans le groupe de CHAQUE site : eBay ⇒ sa connexion officielle, les autres ⇒ la feuille partie de ce site');
+  const stock = sansCommentaires(lire('src/ecrans/Stock.jsx'));
+  dit(/data-stock-ajouter-compte=""[^>]*onClick=\{\(\) => \{ try \{ window\.dispatchEvent\(new CustomEvent\('vrm:aller', \{ detail: '\?tab=vintedaccounts' \}\)\)/.test(stock), 'E3c Stock sans compte Vinted : le geste « Ajouter un compte » (audit des textes n° 20)');
   dit(/publierNombreComptes\(AUTH\.user\.id, nListe, undefined, nSitesListe\)/.test(ecran), 'E4 « Mes comptes » publie aussi le nombre de sites');
   const rangee = sansCommentaires(lire('src/natif/Rangee.jsx'));
   dit(/interrupteur\.etiquette \?/.test(rangee), 'E5 `Rangee` dessine le mot de l\'interrupteur');

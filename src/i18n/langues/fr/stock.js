@@ -201,7 +201,7 @@ export default {
   "stock.importerMesAnnonces2": "Importer mes annonces en ligne",
   "stock.chargeAnnoncesLigne": "Charge tes annonces en ligne, donne à chacune son numéro, puis « Associer ».",
   "stock.titreContientDeja": "Si le titre contient déjà « nXX », le numéro est pré-rempli (tu peux le corriger).",
-  "stock.aucunCompteVinted": "Aucun compte Vinted lié.",
+  "stock.aucunCompteVinted": "Aucun compte Vinted.",
   "stock.chargerAnnonces": "Charger les annonces",
   "stock.aucuneAnnonceLigne3": "Aucune annonce en ligne sur ce compte.",
   "stock.associee": "✓ Associée",

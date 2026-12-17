@@ -60,6 +60,7 @@ import { sourcesComptes, kopsSeul, infosOutil, etiquetteOutil, lignesOutilPosees
 import { groupesParSite, sousCompte } from './comptesParSite.js';   // (17 déc., sites-suite) un groupe par site
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
 import { nomMarqueSite } from '../plateformes/MarqueSite.jsx';
+import { relierEbay } from '../mesSites/MesSites.jsx';   // (17 déc., sites-suite) « Ajouter un compte » eBay : la connexion officielle
 import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comptes-exclus.js';   // (9 déc., v4 30) « dans les totaux » des autres sites
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
@@ -645,6 +646,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const horsOffreDe = (r) => horsOffreCompte(r, { venteHorsPlan, venteAutreHorsPlan, regle: reglePlanCourante(), role: (uid) => roleCompte(roles, uid) });
   const [segComptes, setSegComptes] = React.useState('tous');
   const [ajoutOuvert, setAjoutOuvert] = React.useState(false);
+  const [ajoutSite, setAjoutSite] = React.useState('');   // (17 déc., sites-suite) le site du groupe d'où part l'ajout
   const [aConnecter, setAConnecter] = React.useState(null);
   // La réussite : un compte vu « Pas encore connecté » (ici, ou à une visite d'avant : mémoire de CET appareil, une
   // commodité, `vrm_aj_en_attente`) qui passe « Connecté » ⇒ la coche se dessine, la rangée glisse vers « Connectés ».
@@ -795,6 +797,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const plateformes = (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null;
     const groupes = groupesParSite(vente, plateformes);
     const allerMesSites = () => { if (onNav) { try { onNav('messites'); } catch (_) {} } };
+    const ajouterSurSite = (site) => { if (site === 'ebay') { relierEbay({ ajout: true }); return; } setAjoutSite(site); setAjoutOuvert(true); };
     return <>
       {/* (16 déc., onboarding) AUCUN compte du tout : le vide parle seul, sans titre de groupe. */}
       {!toutes.length && ajoutes !== null ? <Groupe attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vide' }}>
@@ -805,7 +808,11 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         {groupes.filter((x) => x.vide).length ? <Rangee titre={tr('ms.titre')} sousTitre={tr('ms.vide.tous')} fin="chevron" onClick={allerMesSites} attrs={{ 'data-mc-vers-mes-sites': '' }}/> : null}
       </Groupe> : groupes.map((x, k) => (
         <Groupe key={x.site} titre={x.site === 'autre' ? tr('v4.comptes.autres') : nomMarqueSite(x.site)} attrs={{ 'data-adist-groupe': k === 0 ? 'comptes' : undefined, 'data-v4-comptes': x.site, 'data-mc-site': x.site, 'data-mc-n': String(x.lignes.length) }}>
-          {x.vide ? <Rangee titre={tr('ms.e.pasrelie')} valeur={tr('ms.g.relier')} fin="chevron" onClick={allerMesSites} attrs={{ 'data-mc-vide': x.site }}/> : x.lignes.map(ligneCompteV4)}
+          {x.vide ? null : x.lignes.map(ligneCompteV4)}
+          {/* (17 déc., sites-suite — audit des textes n° 20) « Ajouter un compte » DANS le groupe de chaque site : eBay ⇒ sa connexion officielle ;
+              les autres ⇒ la feuille d'ajout, partie de CE site. Un site sans compte le dit sous le verbe (« Pas relié »). */}
+          {x.site !== 'autre' ? <Rangee icone={<Icon name="plus" size={20}/>} titre={tr('aj.ajouter')} sousTitre={x.vide ? tr('ms.e.pasrelie') : ''} fin="chevron"
+            onClick={() => ajouterSurSite(x.site)} attrs={{ 'data-mc-ajouter': x.site, ...(x.vide ? { 'data-mc-vide': x.site } : {}) }}/> : null}
           {k === 0 && ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
         </Groupe>
       ))}
@@ -936,7 +943,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         {aAnnuler ? <Groupe><Rangee titre={phraseEtat(aAnnuler, ordis, maintenant).texte} lignes={2}/></Groupe> : null}
       </Feuille>
       <FeuilleCompteMail compte={compteMail} comptesVinted={Array.isArray(comptesVinted) ? comptesVinted : []} emails={mails.emails} onFermer={() => setCompteMail(null)} onChoix={choixMail}/>
-      <FeuilleAjout ouverte={ajoutOuvert} onFermer={() => setAjoutOuvert(false)} onAjouter={ajouterCompteIci}/>
+      <FeuilleAjout ouverte={ajoutOuvert} siteInitial={ajoutSite} onFermer={() => { setAjoutOuvert(false); setAjoutSite(''); }} onAjouter={ajouterCompteIci}/>
       <FeuilleConnecter compte={aConnecter} propositions={propositionsCompte(aConnecter, toutes)} horsOffre={aConnecter ? horsOffreDe(aConnecter) : false}
         onFermer={() => setAConnecter(null)} onRetirer={retirerCompteIci} onConfirmer={confirmerCompteIci}/>
       {toastAjout ? <Toast key={toastAjout.id} message={toastAjout.message} duree={toastAjout.annuler ? 6000 : 2500} onAnnuler={toastAjout.annuler || undefined} onFin={() => setToastAjout(null)}/> : null}

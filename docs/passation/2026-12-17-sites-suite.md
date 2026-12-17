@@ -15,6 +15,15 @@ utilisateurs vont savoir qu'il faut se connecter à Leboncoin, eBay, Vestiaire �
 | barre latérale | « Mon compte · 3 comptes Vinted » | « 5 comptes · 3 sites » : le total publié par Mes comptes (son propriétaire, `vrm_comptes_total`, + `sites`) ; pas encore publié sur cet appareil ⇒ « 3 comptes Vinted », dit comme tel | `src/aDistance/comptesTotal.js` `phraseComptesLaterale` |
 | Connexions | « Aucun navigateur » sous « Tu as la 5.500 » ; « 5.375.0 → 5.647.0 » ; « Lecture seule » sur chaque compte | l'extension de CE navigateur répond sans installation publiée ⇒ « Ce navigateur : l'extension est là… » ; « À jour » / « À mettre à jour » (les numéros au survol) ; un cadenas par compte (sa raison au survol et au lecteur d'écran) et la raison commune UNE fois ; « Une nouvelle version est prête » (MajExtension) | `src/connexions/EcranConnexions.jsx` |
 
+## Ajouter un compte, par site (audit des textes n° 20, demandé ensuite)
+
+- Mes comptes : dans le groupe de CHAQUE site, une rangée « Ajouter un compte » (eBay ⇒ la connexion officielle `relierEbay({ ajout: true })` ;
+  Vinted, Leboncoin, Vestiaire ⇒ la feuille d'ajout, partie de ce site : `FeuilleAjout` `siteInitial`). Un site choisi sans compte : la même
+  rangée, « Pas relié » dessous.
+- Stock, import sans compte Vinted : « Aucun compte Vinted. » + « Ajouter un compte » (→ Mes comptes).
+- ⚠️ À trancher par Julien : le grand bouton « Ajouter un compte » du bas de Mes comptes reste (audit-ajout-compte, une-verite l'exigent) ;
+  avec les rangées par site, le verbe se lit deux fois.
+
 ## Les nombres des cases (aucune règle neuve)
 
 - **En ligne** : `lireAutresSitesStats().enLigne` (src/lectureAutresSites.js — la règle de Statistiques, `enLigneAutres`).

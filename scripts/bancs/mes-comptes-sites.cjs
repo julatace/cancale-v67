@@ -102,7 +102,7 @@ async function scenario(nav, nom, W, th) {
       const pret = await H.attendre(pg, () => pg.evaluate(() => document.querySelectorAll('[data-mc-site]').length >= 4 && !!document.querySelector('[data-mc-site="vestiaire"] [data-adist-compte]')), 25000);
       await pg.waitForTimeout(800);
       const x = await pg.evaluate(() => {
-        const g = [...document.querySelectorAll('[data-mc-site]')].map((e) => ({ site: e.getAttribute('data-mc-site'), n: e.getAttribute('data-mc-n'), vide: !!e.querySelector('[data-mc-vide]'), titres: [...e.querySelectorAll('.n-rangee-titre')].map((t) => t.textContent.trim()) }));
+        const g = [...document.querySelectorAll('[data-mc-site]')].map((e) => ({ site: e.getAttribute('data-mc-site'), n: e.getAttribute('data-mc-n'), vide: !!e.querySelector('[data-mc-vide]'), ajouter: (() => { const a = e.querySelector('[data-mc-ajouter]'); return a ? Math.round(a.getBoundingClientRect().height) : 0; })(), titres: [...e.querySelectorAll('.n-rangee-titre')].map((t) => t.textContent.trim()) }));
         const sw = [...document.querySelectorAll('[data-ecran-comptes="liste"] input[role="switch"]')].map((i) => { const b = i.closest('.n-rangee-bascule'); const z = (b || i).getBoundingClientRect(); const lib = b ? b.querySelector('.n-rangee-bascule-lib') : null;
           return { nom: i.getAttribute('aria-label') || '', mot: lib ? lib.textContent.trim() : '', visible: !!(lib && lib.getBoundingClientRect().width > 0), h: Math.round(z.height), w: Math.round(z.width) }; });
         return { g, sw, pleins: [...document.querySelectorAll('.vrm-main .sb-btn-plein')].filter((b) => b.getBoundingClientRect().width > 0).length };
@@ -110,6 +110,7 @@ async function scenario(nav, nom, W, th) {
       dit(pret, `${T0} C0 « Mes comptes » s'affiche avec ses groupes`, x.g);
       dit(x.g.map((y) => y.site).join(',') === 'vinted,leboncoin,ebay,vestiaire', `${T0} C1 un groupe par site, ordre fixe`, x.g.map((y) => y.site));
       dit(x.g.find((y) => y.site === 'leboncoin') && x.g.find((y) => y.site === 'leboncoin').n === '2' && x.g.find((y) => y.site === 'ebay').n === '1' && x.g.find((y) => y.site === 'vestiaire').n === '1', `${T0} C1b eBay et Vestiaire ont leurs comptes, Leboncoin ses deux`, x.g);
+      dit(x.g.length >= 4 && x.g.every((y) => y.ajouter >= 44), `${T0} C1c « Ajouter un compte » dans le groupe de chaque site (≥ 44)`, x.g.map((y) => y.site + ':' + y.ajouter));
       dit(!x.g.some((y) => y.titres.some((t) => /^moi$/i.test(t))), `${T0} C2 aucun compte nommé « Moi »`, x.g.map((y) => y.titres));
       dit(x.g.some((y) => y.titres.includes('sneakers_lyon')) && x.g.some((y) => y.titres.includes('maison_basket')) && x.g.some((y) => y.titres.includes('boutique_ebay')), `${T0} C2b chaque compte avec son vrai pseudo`, x.g.map((y) => y.titres));
       dit(x.sw.length >= 4 && x.sw.every((i) => i.visible && i.mot === 'Dans les totaux' && i.nom.includes(i.mot)), `${T0} C3 chaque interrupteur porte « Dans les totaux », visible, dans son nom`, x.sw);

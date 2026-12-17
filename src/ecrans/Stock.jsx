@@ -2843,7 +2843,11 @@ function Inventory({ inventory, setInventory, accounts, garageGrid, labels, onLo
             {tr('stock.chargeAnnoncesLigne')}
             {' '}<Pourquoi>{tr('stock.titreContientDeja')}</Pourquoi>
           </div>
-          {accounts.length === 0 && <div style={{fontSize:13,color:C.muted}}>{tr('stock.aucunCompteVinted')}</div>}
+          {/* (17 déc., sites-suite — audit des textes n° 20) Un état vide dit SON geste : « Ajouter un compte » (Mes comptes). */}
+          {accounts.length === 0 && <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}} data-stock-sans-compte="">
+            <span style={{fontSize:13,color:C.muted}}>{tr('stock.aucunCompteVinted')}</span>
+            <button type="button" className="sb-touche" data-stock-ajouter-compte="" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }}>{tr('aj.ajouter')}</button>
+          </div>}
           {accounts.map(acc => {
             const st = importState[acc.vinted_user_id] || {};
             return (
