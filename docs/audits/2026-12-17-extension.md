@@ -250,7 +250,7 @@ l'extension** :
 | `audit-preuve-vente` | 3 rouges / 94 | environnement : historique git illisible (clone superficiel) — « les versions PUBLIÉES se lisent dans l'historique de main » ; les 91 contrôles de comportement sont verts |
 | `recettes-signer` | échec | outil de signature : `VRM_RECETTES_CLE_PRIVEE` absente (attendu hors de son poste) |
 | `audit-marque-cle-lue` | délai 180 s | relancé sans limite : **23 verts, 0 rouge** (3 min 40) |
-| `audit-numeros-filigrane` | délai 180 s | relancé sans limite : voir ligne ajoutée ci-dessous |
+| `audit-numeros-filigrane` | délai 180 s | relancé sans limite : **50 verts, 0 rouge** |
 | `audit-vc-ventes-lecture` | 1 rouge (T4) | **faux rouge intermittent** : voir constat 13 ; relancé deux fois : vert |
 
 `audit-portee-modules.cjs` (noms hors portée, §4.8) : vert.
