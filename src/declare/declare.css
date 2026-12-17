@@ -1,0 +1,173 @@
+/* ══ vrm.center/combien-je-declare (15 déc. 2026, 2e jet) ══════════════════════════════════════════════════════
+   Julien : « c'est éteint, c'est moche ». Sobre mais vivant : les JETONS de l'app (--n-*, docs/design/NATIF.md), aux valeurs de
+   la v4 (src/natif/v4-ordinateur.css : clair #F2F2F4 / cartes blanches ; sombre #0B0B0D / cartes #17171A — jamais les gris
+   #2E3339, #22262B, #383E45), un GRAND chiffre héros, des cartes de site à leur marque, des capsules d'état, de l'air.
+   UN seul bouton plein (l'encre), aucun bleu vif, aucun orange, aucun violet, aucun titre en capitales.
+   Gris de texte ≥ 4,5:1 (AA) sur la page ET sur les cartes, dans les deux thèmes. Cibles au doigt 44 px, champs à 16 px. */
+.cd {
+  --n-fond: #F2F2F4; --n-carte: #FFFFFF; --n-carte-2: #F4F4F6; --n-bord: #E4E4E8; --n-trait: #E6E6EA; --n-bord-controle: #8A8A8A;
+  --n-encre: #0B0B0D; --n-texte: #16181D; --n-encre-2: #55565C; --n-encre-3: #8A8A8A;
+  --n-plein: #0B0B0D; --n-sur-plein: #FFFFFF; --n-pilule-actif: #16181D; --n-sur-pilule-actif: #F2F2F5; --n-appui: #EDEDF0;
+  --n-gris: #4A4A4A; --n-gris-fond: #EDEDF0; --n-gris-bord: #E2E2E6;
+  --n-ombre-carte: 0 1px 2px rgb(11 11 13 / .04), 0 8px 24px -12px rgb(11 11 13 / .12);
+  --n-heros-reflet: radial-gradient(120% 90% at 100% 0%, rgb(11 11 13 / .045), transparent 60%);
+  --n-police: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh; overflow-x: hidden; background: var(--n-fond); color: var(--n-texte);
+  font: 15px/1.47 var(--n-police); -webkit-font-smoothing: antialiased;
+}
+:root[data-theme="dark"] .cd {
+  --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-trait: #26262B; --n-bord-controle: #5C5C63;
+  --n-encre: #F5F5F7; --n-texte: #E9EDEA; --n-encre-2: #A1A1A8; --n-encre-3: #8E8E95;
+  --n-plein: #F5F5F7; --n-sur-plein: #0B0B0D; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #0B0B0D; --n-appui: #202024;
+  --n-gris: #D0D0D7; --n-gris-fond: #202024; --n-gris-bord: #303036;
+  --n-ombre-carte: none;
+  --n-heros-reflet: radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / .05), transparent 60%);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .cd {
+  --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-trait: #26262B; --n-bord-controle: #5C5C63;
+  --n-encre: #F5F5F7; --n-texte: #E9EDEA; --n-encre-2: #A1A1A8; --n-encre-3: #8E8E95;
+  --n-plein: #F5F5F7; --n-sur-plein: #0B0B0D; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #0B0B0D; --n-appui: #202024;
+  --n-gris: #D0D0D7; --n-gris-fond: #202024; --n-gris-bord: #303036;
+  --n-ombre-carte: none;
+  --n-heros-reflet: radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / .05), transparent 60%); } }
+.cd *, .cd *::before, .cd *::after { box-sizing: border-box; }
+.cd-nav, .cd-in, .cd-pied { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+@media (min-width: 900px) { .cd-nav, .cd-in, .cd-pied { padding-left: 32px; padding-right: 32px; } }
+.cd-nav { display: flex; align-items: center; min-height: 64px; padding-top: env(safe-area-inset-top); }
+.cd-marque { display: inline-flex; align-items: center; gap: 10px; color: var(--n-encre); text-decoration: none; min-height: 44px; }
+.cd-marque img { border-radius: 8px; }
+.cd-marque b { font-size: 17px; letter-spacing: -.01em; }
+.cd a:focus-visible, .cd input:focus-visible, .cd button:focus-visible, .cd summary:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.cd-statut input:focus-visible + span { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.cd-visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── L'en-tête ── */
+.cd-hero { padding: 16px 0 24px; }
+@media (min-width: 900px) { .cd-hero { padding: 36px 0 32px; } }
+.cd-surtitre { display: inline-flex; align-items: center; min-height: 26px; margin: 0 0 14px; padding: 0 10px; border-radius: 999px;
+  background: var(--n-gris-fond); color: var(--n-gris); box-shadow: inset 0 0 0 1px var(--n-gris-bord); font-size: 13px; font-weight: 600; }
+.cd-h1 { margin: 0; color: var(--n-encre); font-size: clamp(34px, 8vw, 56px); line-height: 1.04; font-weight: 700; letter-spacing: -.035em; }
+.cd-chapo { margin: 12px 0 0; font-size: 18px; line-height: 1.4; color: var(--n-encre-2); }
+
+/* ── Deux colonnes à l'ordinateur : la saisie, le résultat qui suit ── */
+.cd-grille { display: grid; gap: 16px; }
+@media (min-width: 900px) { .cd-grille { grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
+  .cd-colonne { position: sticky; top: 24px; } }
+.cd-form { display: grid; gap: 16px; }
+.cd-colonne { display: grid; gap: 16px; }
+.cd-carte { margin: 0; min-width: 0; border: 0; border-radius: 20px; background: var(--n-carte); box-shadow: 0 0 0 1px var(--n-bord), var(--n-ombre-carte); padding: 20px 16px; }
+@media (min-width: 640px) { .cd-carte { padding: 24px; } }
+.cd-h2 { display: flex; align-items: center; gap: 10px; padding: 0; margin: 0 0 16px; color: var(--n-encre); font-size: 19px; font-weight: 700; letter-spacing: -.015em; }
+fieldset.cd-carte > legend.cd-h2 { float: left; width: 100%; }
+fieldset.cd-carte > legend.cd-h2 + * { clear: both; }
+.cd-etape { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: var(--n-plein); color: var(--n-sur-plein); font-size: 13px; font-weight: 700; flex: 0 0 auto; }
+.cd-h3 { margin: 0 0 6px; color: var(--n-encre); font-size: 15px; font-weight: 700; }
+
+/* ── 1 · Le statut ── */
+.cd-statuts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (min-width: 640px) { .cd-statuts { grid-template-columns: repeat(4, 1fr); } }
+.cd-statut { position: relative; display: block; cursor: pointer; }
+.cd-statut input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cd-statut span { display: flex; flex-direction: column; gap: 4px; height: 100%; min-height: 76px; padding: 12px 14px; border-radius: 14px; background: var(--n-carte-2);
+  box-shadow: inset 0 0 0 1px var(--n-bord); transition: background .14s ease-out, box-shadow .14s ease-out, transform .09s ease-out; }
+.cd-statut:active span { transform: scale(.98); }
+.cd-statut b { color: var(--n-encre); font-size: 15px; font-weight: 650; }
+.cd-statut small { font-size: 13px; line-height: 1.3; color: var(--n-encre-2); }
+.cd-statut input:checked + span { background: var(--n-pilule-actif); box-shadow: none; }
+.cd-statut input:checked + span b, .cd-statut input:checked + span small { color: var(--n-sur-pilule-actif); }
+
+/* ── 2 · Les sites, chacun sa carte à sa marque ── */
+.cd-sites { display: grid; gap: 12px; }
+@media (min-width: 640px) { .cd-sites { grid-template-columns: 1fr 1fr; } }
+.cd-site { min-width: 0; padding: 14px; border-radius: 16px; background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-bord); }
+.cd-site-tete { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.cd-site-logo { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-bord); --n-encre-2: var(--n-encre); }
+.cd-site-tete h3 { margin: 0 auto 0 0; color: var(--n-encre); font-size: 16px; font-weight: 700; }
+.cd-site-champs { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 10px; }
+.cd-champ { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cd-champ label { font-size: 13px; font-weight: 600; color: var(--n-encre-2); }
+.cd-champ-boite { position: relative; }
+.cd-champ input { width: 100%; min-height: 48px; padding: 0 34px 0 14px; border-radius: 12px; border: 1px solid var(--n-bord-controle); background: var(--n-carte); color: var(--n-encre);
+  font: inherit; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cd-champ input::placeholder { color: var(--n-encre-3); font-weight: 500; }
+.cd-champ-suffixe { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--n-encre-2); font-weight: 600; pointer-events: none; }
+.cd-champ input[aria-invalid="true"] { border-color: var(--n-encre); border-width: 2px; }
+.cd-erreur { margin: 0; font-size: 13px; font-weight: 600; color: var(--n-encre); }
+.cd-segment { display: flex; flex-direction: column; gap: 6px; margin: -2px 0 12px; }
+.cd-segment-lab { font-size: 13px; font-weight: 600; color: var(--n-encre-2); }
+/* Un segment iOS : une piste, deux choix côte à côte, jamais à la ligne. */
+.cd-segment-piste { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 3px; border-radius: 999px; background: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-bord-controle); }
+.cd-segment-choix { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 0; background: transparent; color: var(--n-encre); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background-color .18s ease, color .18s ease; }
+.cd-segment-choix[aria-checked="true"] { background: var(--n-pilule-actif); color: var(--n-sur-pilule-actif); }
+
+/* ── Les capsules d'état ── */
+.cd-capsule { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; line-height: 1.25; font-weight: 600;
+  background: var(--n-gris-fond); color: var(--n-gris); box-shadow: inset 0 0 0 1px var(--n-gris-bord); }
+.cd-capsule[data-ton="encre"] { background: var(--n-pilule-actif); color: var(--n-sur-pilule-actif); box-shadow: none; }
+
+/* ── 3 · Le taux ── */
+.cd-taux { display: grid; gap: 14px; }
+.cd-taux .cd-champ { max-width: 180px; }
+.cd-pilules { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (min-width: 640px) { .cd-pilules { grid-template-columns: repeat(4, 1fr); } }
+.cd-pilule { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 64px; padding: 8px 12px; border-radius: 14px; border: 0;
+  background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-bord); color: var(--n-encre); font: inherit; text-align: left; cursor: pointer; transition: transform .09s ease-out; }
+.cd-pilule:active { transform: scale(.98); }
+.cd-pilule span { font-size: 13px; line-height: 1.25; color: var(--n-encre-2); }
+.cd-pilule b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cd-pilule[aria-pressed="true"] { background: var(--n-pilule-actif); box-shadow: none; }
+.cd-pilule[aria-pressed="true"] span, .cd-pilule[aria-pressed="true"] b { color: var(--n-sur-pilule-actif); }
+
+/* ── Le résultat : LE chiffre héros, puis site par site ── */
+.cd-resultat { border-radius: 24px; background-color: var(--n-carte); background-image: var(--n-heros-reflet); box-shadow: 0 0 0 1px var(--n-bord), var(--n-ombre-carte); padding: 24px 20px 20px; }
+@media (min-width: 900px) { .cd-resultat { padding: 28px 24px 24px; } }
+.cd-heros-lab { margin: 0; font-size: 14px; font-weight: 600; color: var(--n-encre-2); }
+.cd-heros-aumoins { margin: 8px 0 -4px; font-size: 14px; font-weight: 600; color: var(--n-encre-2); }
+.cd-heros-chiffre { margin: 6px 0 0; color: var(--n-encre); font-size: clamp(48px, 13vw, 64px); line-height: 1.02; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cd-heros-sous { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
+.cd-attente { margin: 0; color: var(--n-encre); font-size: 20px; line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
+.cd-attente-petit { font-size: 15px; margin-top: 16px; }
+.cd-bloc { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--n-trait); }
+.cd-rangees { list-style: none; margin: 0; padding: 0; }
+.cd-rangee { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 10px 0; }
+.cd-rangee + .cd-rangee { border-top: 1px solid var(--n-trait); }
+.cd-rangee-logo { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-bord); --n-encre-2: var(--n-encre); }
+.cd-rangee-nom { display: flex; flex-direction: column; min-width: 0; }
+.cd-rangee-nom b { color: var(--n-encre); font-weight: 650; }
+.cd-rangee-nom small, .cd-rangee-valeur small { font-size: 13px; color: var(--n-encre-2); }
+.cd-rangee-valeur { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; min-width: 0; }
+.cd-rangee-valeur b { color: var(--n-encre); font-size: 17px; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.cd-rangee-seuil { grid-template-columns: minmax(0, 1fr) auto; }
+.cd-jauge { grid-column: 1 / -1; display: block; height: 6px; border-radius: 999px; background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-bord); overflow: hidden; }
+.cd-jauge > span { display: block; height: 100%; border-radius: inherit; background: var(--n-encre); min-width: 4px; }
+.cd-jauge:is([data-etat="depasse"], [data-etat="base_depasse"], [data-etat="majore_depasse"]) > span { background: var(--n-encre); }
+
+/* ── L'appel : UN bouton plein ── */
+.cd-cta { border-radius: 20px; padding: 20px; background: var(--n-carte); box-shadow: 0 0 0 1px var(--n-bord), var(--n-ombre-carte); }
+.cd-cta-titre { margin: 0; color: var(--n-encre); font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.cd-cta-sous { margin: 4px 0 14px; font-size: 14px; color: var(--n-encre-2); }
+.cd-plein { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 20px; border-radius: 999px; background: var(--n-plein); color: var(--n-sur-plein);
+  font-size: 16px; font-weight: 650; text-decoration: none; text-align: center; transition: transform .09s ease-out, opacity .14s ease-out; }
+.cd-plein:active { transform: scale(.98); }
+@media (hover: hover) { .cd-plein:hover { opacity: .9; } }
+
+/* ── « Pourquoi ? » ── */
+.cd-pq { margin-top: 10px; }
+.cd-pq > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--n-encre-2); font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+.cd-pq > summary::-webkit-details-marker { display: none; }
+.cd-pq > summary::after { content: ""; width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .14s ease-out; }
+.cd-pq[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }
+.cd-pq-texte { padding: 2px 0 2px; font-size: 14px; line-height: 1.5; color: var(--n-encre-2); }
+.cd-pq-texte p { margin: 0 0 8px; }
+.cd-liens { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.cd-liens a, .cd-liens span { color: var(--n-encre-2); text-underline-offset: 2px; min-height: 32px; display: inline-flex; align-items: center; }
+
+/* ── Le pied ── */
+.cd-fin { padding: 32px 0 8px; }
+.cd-mention { margin: 0; color: var(--n-encre); font-size: 14px; font-weight: 650; }
+.cd-prive { margin: 4px 0 0; color: var(--n-encre-2); font-size: 14px; }
+.cd-pied { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding-top: 16px; padding-bottom: max(24px, env(safe-area-inset-bottom)); border-top: 1px solid var(--n-trait); margin-top: 24px; }
+.cd-pied nav { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.cd-pied a { color: var(--n-encre-2); text-decoration: none; font-size: 13px; min-height: 44px; display: inline-flex; align-items: center; }
+.cd-langue { color: var(--n-encre-2); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .cd-statut span, .cd-pilule, .cd-segment-choix, .cd-plein, .cd-pq > summary::after { transition: none; } .cd-statut:active span, .cd-pilule:active, .cd-plein:active { transform: none; } }

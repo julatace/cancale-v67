@@ -359,7 +359,7 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     dit(r.code === 200 && session && /checkout\.stripe\.com/.test((r.corps && r.corps.url) || ''), 'l’autre sens : 16,99 € par mois en euros → le paiement s’ouvre', `HTTP ${r.code}`);
   });
 
-  // ── Essai gratuit : 7 jours, UNE seule fois par e-mail ET par compte Vinted ─
+  // ── Essai gratuit : 3 jours (15 déc., décision de Julien ; 7 avant), UNE seule fois par e-mail ET par compte Vinted ─
   console.log('\n── Essai gratuit (une fois par e-mail ET par compte Vinted)');
   const checkoutDeA = async () => {
     const r = faireRes();
@@ -369,11 +369,11 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     const s = appelsStripe.find((x) => x.chemin === 'checkout/sessions');
     return { r, corps: decodeURIComponent((s && s.corps) || '') };
   };
-  await essaie('éligible : 7 jours d’essai demandés à Stripe', async () => {
+  await essaie('éligible : 3 jours d’essai demandés à Stripe', async () => {
     reset(); vintedIds = ['V1', 'V2'];
     const { r, corps } = await checkoutDeA();
-    dit(r.code === 200 && /subscription_data\[trial_period_days\]=7/.test(corps), 'aucune clé consommée ⇒ la session Stripe demande 7 jours d’essai', (corps.match(/trial_period_days\]=\d+/) || ['absent'])[0]);
-    dit(/subscription_data\[metadata\]\[essai\]=7j/.test(corps), '… et l’essai est marqué dans les métadonnées (le webhook le consommera)');
+    dit(r.code === 200 && /subscription_data\[trial_period_days\]=3(&|$)/.test(corps), 'aucune clé consommée ⇒ la session Stripe demande 3 jours d’essai', (corps.match(/trial_period_days\]=\d+/) || ['absent'])[0]);
+    dit(/subscription_data\[metadata\]\[essai\]=3j/.test(corps), '… et l’essai est marqué dans les métadonnées (le webhook le consommera)');
   });
   await essaie('même e-mail déjà essayé ⇒ pas de 2e essai', async () => {
     reset(); vintedIds = ['V9']; essaiConsomme = ['email:a@exemple.test'];
