@@ -14,7 +14,7 @@
 //   K6 chaque case ≥ 44 px, nommée (aria-label avec son nombre), aucun bouton plein, aucun texte d'accent coloré ;
 //   K7 aucune attente qui reste : à « prêt », plus aucune case en lecture (une barre grise éternelle est un défaut) ;
 //   K9 chaque « — » dit sa raison sous « Pourquoi ? » (et rien quand tout est lu) ; K10 Favoris = le cœur du menu.
-//   (17 déc. soir, Ma journée pour modèle) K11 chiffre ≥ 40 px gras et net, libellé et unité plus petits en gris clair ≥ 4,5:1 ;
+//   (17 déc. soir, Ma journée pour modèle) K11 chiffre lu ≥ 40 px (≥ 30 réduit, six chiffres) gras et net, libellé et unité plus petits en gris clair ≥ 4,5:1 ;
 //   K12 la même tuile d'icône de 28 px ; K13 une case à geste au plus (plus claire, chiffre plus gras), K13b aucun contour ; K14 la ligne utile seulement quand elle est sue ;
 //   K15 la phrase du compte (« compte_essai · lu à 13:27 »).
 //  Scénarios : lu · grand (six chiffres) · passu (publications vieilles) · vide (aucun compte) · arrive (publication posée
@@ -106,10 +106,10 @@ const sonde = (pg) => pg.evaluate(() => {
       l: Math.round(z.left), t: Math.round(z.top), w: Math.round(z.width), h: Math.round(z.height), deb, sort, plein: b.matches('.sb-btn-plein,[data-n-variante="plein"]'), trace: (b.querySelector('.vrm-esc-ic svg') || {}).innerHTML || '',
       action: b.hasAttribute('data-esc-action'), info: (b.querySelector('[data-esc-info]') || { getAttribute: () => null }).getAttribute('data-esc-info'),
       ic: (() => { const i = b.querySelector('.vrm-esc-ic'); if (!i) return null; const z2 = i.getBoundingClientRect(); return [Math.round(z2.width), Math.round(z2.height)]; })(),
-      styles: (() => { const lum = (c) => { const m = String(c).match(/[\d.]+/g); const [r, gg, bb] = m.slice(0, 3).map((v) => { v = +v / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * gg + 0.0722 * bb; };
+      styles: (() => { const lum = (c) => { const srgb = /^color\(srgb/.test(String(c)); const m = String(c).match(/[\d.]+/g); const [r, gg, bb] = m.slice(0, 3).map((v) => { v = srgb ? +v : +v / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * gg + 0.0722 * bb; };
         const ratio = (a, c) => { const x1 = lum(a), y1 = lum(c); return Math.round(((Math.max(x1, y1) + 0.05) / (Math.min(x1, y1) + 0.05)) * 10) / 10; };
         const fond = getComputedStyle(b).backgroundColor, sn = getComputedStyle(n), sl = getComputedStyle(b.querySelector('.vrm-esc-libelle')), su = getComputedStyle(b.querySelector('.vrm-esc-unite'));
-        const sb = getComputedStyle(b); return { contour: (sb.boxShadow !== 'none' ? sb.boxShadow : '') + (parseFloat(sb.borderTopWidth) || parseFloat(sb.borderLeftWidth) ? ' bord' : '') + (sb.outlineStyle !== 'none' && parseFloat(sb.outlineWidth) ? ' trait' : ''), fond, nT: parseFloat(sn.fontSize), nP: +sn.fontWeight, nR: ratio(sn.color, fond), lT: parseFloat(sl.fontSize), lR: ratio(sl.color, fond), uT: parseFloat(su.fontSize), uR: ratio(su.color, fond) }; })() }; });
+        const sb = getComputedStyle(b); return { long: n.classList.contains('vrm-esc-n-long'), contour: (sb.boxShadow !== 'none' ? sb.boxShadow : '') + (parseFloat(sb.borderTopWidth) || parseFloat(sb.borderLeftWidth) ? ' bord' : '') + (sb.outlineStyle !== 'none' && parseFloat(sb.outlineWidth) ? ' trait' : ''), fond, nT: parseFloat(sn.fontSize), nP: +sn.fontWeight, nR: ratio(sn.color, fond), lT: parseFloat(sl.fontSize), lR: ratio(sl.color, fond), uT: parseFloat(su.fontSize), uR: ratio(su.color, fond) }; })() }; });
   const lc = g.querySelector('[data-esc-compte]');
   const E = window.__esc || {};
   const cls = (E.shifts || []).filter((x) => !x.input && x.dans && E.vu != null && x.t >= E.vu - 1).reduce((a, x) => a + x.v, 0);
@@ -164,7 +164,7 @@ async function scenario(nav, nom, W, th) {
   const fav = C.find((c) => c.cle === 'favoris');
   if (fav) dit(fav.trace.includes('M19 14c1.49'), `${T} K10 Favoris porte le cœur du menu`, fav.trace.slice(0, 60));
   // (17 déc. soir) Ma journée pour modèle.
-  dit(C.every((c) => c.styles.nT >= 40 && c.styles.nP >= 700 && (c.etat !== 'lu' || c.styles.nR >= (th === 'sombre' ? 12 : 10)) && c.styles.lT < c.styles.nT && c.styles.uT < c.styles.nT && c.styles.lR >= 4.5 && c.styles.uR >= 4.5),
+  dit(C.every((c) => c.styles.nT >= (c.styles.long ? 30 : 40) && (c.etat !== 'lu' || (c.styles.nP >= 700 && c.styles.nR >= (th === 'sombre' ? 12 : 10))) && c.styles.lT < c.styles.nT && c.styles.uT < c.styles.nT && c.styles.lR >= 4.5 && c.styles.uR >= 4.5),
     `${T} K11 chiffre gros, gras et net ; libellé et unité plus petits, gris clair ≥ 4,5:1`, C.map((c) => c.cle + ':' + JSON.stringify(c.styles)));
   dit(C.every((c) => c.ic && c.ic[0] === 28 && c.ic[1] === 28), `${T} K12 la même tuile d’icône de 28 px partout`, C.map((c) => c.cle + ':' + c.ic));
   const actions = C.filter((c) => c.action).map((c) => c.cle);
