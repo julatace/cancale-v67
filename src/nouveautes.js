@@ -45,6 +45,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'tuto-ecran-accueil', date: '2026-12-17', titre: 'VRM sur ton écran d’accueil', phrase: 'Trois gestes dessinés, cochés seuls une fois faits.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pp-gestes]' },
   // (17 déc., accompagnement-app) docs/passation/2026-12-17-accompagnement-app.md : premiers gestes cochés seuls, astuces une fois, tout coupable.
   { id: 'accompagnement-app', date: '2026-12-17', titre: 'Premiers pas : prix, bordereau, URSSAF', phrase: 'Chaque geste se coche seul ; tout se coupe dans Aide.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-pp-gestes]' },
+  // (17 déc., partager-mois) src/partageMois.js, src/natif/partageMoisImage.js, src/natif/ecrans/PartagerMois.jsx : l'image du mois
+  { id: 'partager-mois', date: '2026-12-17', titre: 'Partager mon mois en une image', phrase: 'Montants ou pourcentages, sans nom ni pseudo.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'repub-main-galerie', date: '2026-12-16', titre: 'Photos dans ta galerie, en un toucher', phrase: 'Republier à la main : l’iPhone les enregistre, le suivi dit tout.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
