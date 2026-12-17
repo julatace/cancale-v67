@@ -28,6 +28,7 @@ const MUTATIONS = {
   sans_id_jete: (s) => s.replace('  for (const cas of sansId) ranger(cas);', ''),
   num_ecrase: (s) => s.replace('if (!cas.num && str(l.num)) cas.num = str(l.num);', 'if (str(l.num)) cas.num = str(l.num);'),
   tri_limite: (s) => s.replace('|| t(a) - t(b) ||', '|| t(b) - t(a) ||'),
+  presse_endormie: (s) => s.replace("if (cas.groupe === 'attente' && (cas.presse || cas.depassee)) cas.groupe = 'agir';", ''),
   passu_lu: (s) => s.replace("if (etatL !== 'lu' && etatR !== 'lu') return { etat: 'passu'", "if (false) return { etat: 'passu'"),
 };
 
@@ -80,6 +81,9 @@ async function audit(src, bavard) {
   const r4 = C(L([carte('500', { limite: '2026-12-30', limiteTexte: '30 déc.' }), carte('501', { limite: '2026-12-20', limiteTexte: '20 déc.' }), carte('502'), carte('503', { limite: '2026-12-25', limiteTexte: '25 déc.', presse: true })]), { etat: 'lu', lignes: [] });
   dit(r4.groupes.agir.map((c) => c.tx).join(',') === '503,501,500,502', 'C4 pressée d’abord, puis la date limite la plus proche, sans date à la fin', r4.groupes.agir.map((c) => c.tx));
   dit(de(r4, 'vinted:502').limiteTexte === '' && de(r4, 'vinted:502').limite === null, 'C4 date limite pas lue ⇒ vide (jamais inventée)');
+
+  const r4b = C(L([carte('510', { genre: 'retour', num: '70', limite: '2026-12-19', limiteTexte: '19 déc.', presse: true }), carte('511', { genre: 'retour', num: '71' })]), { etat: 'lu', lignes: [ligne('510', { num: '70', etape: 'en-route' }), ligne('511', { num: '71', etape: 'en-route' })] });
+  dit(de(r4b, 'vinted:510').groupe === 'agir' && de(r4b, 'vinted:511').groupe === 'attente', 'C4 retour en route MAIS date limite lue pressée ⇒ « À faire », jamais endormi dans « En attente »', [de(r4b, 'vinted:510').groupe, de(r4b, 'vinted:511').groupe]);
 
   // ── C5 ANCIENS, ÉTATS ──
   const r5 = C(L([carte('600')], [carte('601')]), { etat: 'lu', lignes: [ligne('602', { etape: 'rembourse', ancien: true, num: '3' })] });

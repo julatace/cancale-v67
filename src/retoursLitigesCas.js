@@ -108,6 +108,8 @@ export function casRetoursLitiges({ litiges, retours, aReceptionner = null } = {
       const e = etatRetour(cas.ligne, aReceptionner);
       cas.etape = e.etape; cas.prochain = e.prochain; cas.geste = e.geste;
       cas.groupe = cas.ancien && !cas.recu ? 'anciens' : e.groupe;
+      // Une date limite LUE et proche (ou passée) sur la carte du litige ne s'endort jamais dans « En attente ».
+      if (cas.groupe === 'attente' && (cas.presse || cas.depassee)) cas.groupe = 'agir';
     } else {
       cas.etape = cas.aConfirmer ? 'aconfirmer' : cas.genre || 'litige';
       cas.prochain = cas.aConfirmer ? 'confirmer' : PROCHAIN_GENRE[cas.genre] || 'ouvrir';
