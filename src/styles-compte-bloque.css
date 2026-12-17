@@ -28,7 +28,7 @@
 .vrm-cb-titre { margin: 0; font-size: 17px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
 .vrm-cb-question { margin: 4px 0 0; font-size: 17px; line-height: 22px; font-weight: 400; color: var(--n-ambre, var(--n-ambre)); }
 .vrm-cb-texte { margin: 6px 0 0; font-size: 15px; line-height: 20px; color: var(--n-encre-2, #6C6C70); }
-.vrm-cb-preuve { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2, #6C6C70); font-variant-numeric: tabular-nums; }
+.vrm-cb-preuve { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2, #6C6C70); }
 .vrm-cb-gestes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .vrm-cb-btn {
   min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; cursor: pointer;
