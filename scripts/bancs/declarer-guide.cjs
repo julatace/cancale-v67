@@ -146,7 +146,7 @@ const lire = (pg) => pg.evaluate(() => {
       const lum = ([r, v, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(v) + 0.0722 * f(b); };
       let fond = null; for (let x = e; x && !fond; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.5)) fond = c; }
       const coul = rgb(getComputedStyle(e).color); if (!fond) fond = [0, 0, 0];
-      const a = lum(coul), b = lum(fond); return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100; }), interdites: interdites.slice(0, 4), pleins, deborde, pourquoi, cibles,
+      const a = lum(coul), b = lum(fond); return { tuile: e.getAttribute('data-ms-forme') === 'tuile', c: Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100 }; }), interdites: interdites.slice(0, 4), pleins, deborde, pourquoi, cibles,
     // Rien de l'ancien parcours n'est montré en double sous le guide (une notion, une place).
     doublons: ['[data-prevision-carte]:not([data-dg])', '[data-compta-chiffre="urssaf-mois"]', '[data-arg-v4-declarer]', '[data-urssaf-parcours]:not([data-dg])'].filter((s) => [...document.querySelectorAll(s)].some(vu)),
   };
@@ -191,7 +191,7 @@ const lire = (pg) => pg.evaluate(() => {
             dit(L.manqueN > 0 ? Number(n) === L.manqueN && /pas encore dedans · voir 2$/.test(L.couverture.trim()) && (L.manqueSites ? new RegExp(`et ${L.manqueSites} sites?`).test(L.couverture) : true) : /pas encore dedans · voir 2$/.test(L.couverture.trim()),
               `${tag} : sous le montant, « N ventes pas encore dedans · voir 2 », N = l'étape 2`, { c: L.couverture, n: L.manqueN, s: L.manqueSites }); dit(L.couvVers === 'manque', `${tag} : la ligne mène à l'étape 2`, L.couvVers); }
           dit(L.sites !== 1 || L.valsSites.length === 0, `${tag} : un seul site ⇒ sa rangée sans montant (le total n'est jamais écrit deux fois)`, L.valsSites);
-          dit(L.logos.length > 0 ? L.logos.every((c) => c >= 3) : true, `${tag} : le logo de chaque site lisible (contraste ≥ 3:1 sur sa tuile)`, L.logos);
+          dit(L.logos.length > 0 ? L.logos.every((x) => x.tuile && x.c >= 3) : true, `${tag} : le logo de chaque site sur sa tuile (celle de « Mes sites »), contraste ≥ 3:1`, L.logos);
           if (A.sites) dit(L.sites === A.sites, `${tag} : ${A.sites} sites dans le détail`, L.sites);
           dit(L.manque === !!A.manque, `${tag} : « Ce qui manque » ${A.manque ? 'montré' : 'caché'}`, L.manque);
           if (A.adater) dit(L.adater === String(A.adater) && L.gestesManque >= 1, `${tag} : ${A.adater} ventes à dater, avec leur geste`, L);
