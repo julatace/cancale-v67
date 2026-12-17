@@ -82,3 +82,22 @@ Aucun.
   de coupé au bord droit de la barre d'outils, le tri garde sa place. Juste après un rechargement, le premier toucher sur « × » peut
   tomber pendant l'arrivée de la liste (le banc le dit et retouche) ; une sonde (`SONDE=1`) montre qu'une fois la page posée, les
   filtres tiennent et un seul toucher suffit (586 ms).
+
+## Revue du coordinateur, 2e tour (17 déc., fin d'après-midi)
+
+- **« Nouvel article » monte dans l'île du titre** (ordinateur), à côté de la cloche : `.sb-touche.n-af-publier-tete`, icône +,
+  posé par portail dans le slot de la barre du haut (`BarreHautSlot`, lu par `AnnoncesEgalite`, prop `slotTete` de la vue ;
+  sans slot — écran gardé caché, tablette — il reste dans la barre d'outils). La barre d'outils d'Annonces tient sur UNE ligne
+  à 1280 et 1512 ; elle ne passe à la ligne qu'entre 1024 et 1279 px (`v4-annonces.css`).
+- **390** : une seule rangée qui passe à la ligne — les puces, « × » en dernière, puis le tri poussé à droite (`margin-left:auto`,
+  `.n-af-actifs { display: contents }`) : il tient à droite des puces quand il y a la place, il descend seul sinon. Plus de
+  ligne de 44 px réservée au tri au-dessus des puces (le trou de 70 px).
+- **Le premier toucher sur « × » ignoré après un rechargement — la cause** : la COPIE de l'écran (`src/CopieEcran.jsx`,
+  « affichage instantané ») tient la place de l'écran vrai pendant sa relecture ; elle est INERTE et elle avait été prise sans
+  filtre (ou avec des puces copiées). Le toucher tombait sur la copie : rien. Correctif : une copie d'Annonces n'est jamais
+  peinte quand des filtres sont posés, ni quand elle en portait (`copieDAutreCase`, `src/achats/caseAchats.js`, lu par la
+  coque ET par la peinture d'avant React) ; et poser un filtre périme la copie pour la visite (`vrm:copie-perimee`).
+- **Banc** : F7 ne retouche plus — un seul toucher dès que le « × » est visible, aucun délai de confort ; nouveaux contrôles F9
+  (« Nouvel article » dans l'île à ≤ 16 px de la cloche ; barre d'outils sur une ligne, aucun outil seul, à 1512 et 1280) et
+  F5 (tri sur la ligne des puces, collé à droite ; pilules → puces 8 à 16 px). Rouge sur le code d'avant le correctif
+  (`git archive b76a19e5a8`, banc lancé depuis cet arbre) : voir le résultat ci-dessous.
