@@ -492,6 +492,10 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // Le choix est retenu sur CET appareil (localStorage, try/catch : illisible ⇒ rien de coché).
   const [facettes, poserFacettesBrut] = React.useState(lireChoixFacettes);
   const poserFacettes = React.useCallback((c) => { const p = choixPropreF(c); poserFacettesBrut(p); ecrireChoixFacettes(p); }, []);
+  // (revue 3) Des filtres posés : la copie de l'écran (src/copieEcran.js) n'est plus prise pendant cette visite, et celle qui
+  // existe part — la prochaine ouverture ne peint jamais des puces inertes (src/achats/caseAchats.js `copieDAutreCase`).
+  const nFacettesAE = nombreChoixF(facettes);
+  React.useEffect(() => { if (nFacettesAE) { try { window.dispatchEvent(new CustomEvent('vrm:copie-perimee', { detail: 'annonces' })); } catch (_) {} } }, [nFacettesAE > 0]);   // eslint-disable-line react-hooks/exhaustive-deps
   const indexF = React.useMemo(() => (modele ? indexerFacettes(modele.articles) : null), [modele]);
   const sigF = signatureF(facettes);
   const modeleF = React.useMemo(() => {
