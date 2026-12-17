@@ -406,7 +406,8 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
 
 // (17 déc., ci-vrai-design D5) Le bouton dit le MÊME nombre que Ventes (ventes prêtes + retours cochés) ET que l'un d'eux est un
 // retour (« · dont 1 retour ») — src/lotSelection.js `libelleImprimer`, la règle du 17 nov. ; `plein.nRetours` absent ⇒ le libellé d'avant.
-const texteImprimer = (plein) => { const nR = Number(plein && plein.nRetours) || 0; return libelleImprimer(tr, 'v2.imprimer', Math.max(0, (Number(plein && plein.n) || 0) - nR), nR); };
+// Avec un retour, la forme courte (« Imprimer 4 · dont 1 retour ») : la longue était coupée au téléphone (« … dont 1 ret… »).
+const texteImprimer = (plein) => { const nR = Number(plein && plein.nRetours) || 0; return libelleImprimer(tr, nR > 0 ? 'v2v.imprimerCourt' : 'v2.imprimer', Math.max(0, (Number(plein && plein.n) || 0) - nR), nR); };
 
 export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
