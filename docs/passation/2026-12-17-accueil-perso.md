@@ -19,7 +19,7 @@ site » (`Aujourdhui.jsx` `ParSite`) est une répartition déjà rangée par mon
   allumé par défaut ; éteint, « Monter » range. Un choix à la main ne fait paraître aucun site sans compte ni vente.
 - **Rien ne saute** : le dernier ordre calculé est gardé sur l'appareil (`vrm_ordre_sites_cache`, localStorage direct, lu au
   premier rendu) ; « pas su » (lecture ratée) ne le remplace jamais — ni par l'ordre des sites reliés : ventes pas sues ⇒ aucun ordre calculé ; rien de su du tout ⇒ aucune case (jamais un ordre deviné
-  qui changerait). Les cases ont des places fixes : la valeur de la semaine arrive DANS sa case (« — » tant qu'elle n'est pas lue,
+  qui changerait). Les cases montrées restent à leur place pendant toute la vie de la page (le calcul frais, gardé, sert à la prochaine ouverture ; seul un nouveau choix à la main range tout de suite). Les cases ont des places fixes : la valeur de la semaine arrive DANS sa case (« — » tant qu'elle n'est pas lue,
   « 0 » si lue et nulle).
 
 ## Coordination
