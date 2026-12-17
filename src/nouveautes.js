@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., urssaf-accompagne) docs/passation/2026-12-17-urssaf-accompagne.md : Argent → Déclarer en cinq étapes, une seule place.
+  { id: 'declarer-guide', date: '2026-12-17', titre: 'Déclarer : un guide pas à pas', phrase: 'Le montant, ce qui manque, les cotisations, où, « J’ai déclaré ».', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['tous'], cible: '[data-dg]' },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.

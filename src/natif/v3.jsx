@@ -72,7 +72,9 @@ const TRACES_V3 = {
   grille: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   loupe: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   euro: '<path d="M17 6a7 7 0 100 12M4 10h9M4 14h9"/>',
-  retour: '<path d="M15 5l-7 7 7 7"/>',   // (8 déc.) le retour de la tête v3 (Paramètres → Menu)
+  retour: '<path d="M15 5l-7 7 7 7"/>',
+  copier: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 011-1h10"/>',   // (17 déc.) Déclarer : « Copier » le montant
+  externe: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',   // (17 déc.) Déclarer : le site officiel s'ouvre ailleurs   // (8 déc.) le retour de la tête v3 (Paramètres → Menu)
 };
 export function IconeV3({ nom, taille = 15 }) {
   const t = TRACES_V3[nom]; if (!t) return null;

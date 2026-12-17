@@ -1,0 +1,178 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  ARGENT → DÉCLARER, PAS À PAS (17 déc., lot urssaf-accompagne)
+//  Julien : « Il doit y avoir un accompagnement pour la déclaration URSSAF. Ça doit être beau, clair, précis. Actuellement
+//  c'est encore trop flou : des données un peu partout, mal arrangé, mal isolé. Fais quelque chose de sobre, minimaliste. »
+//  UN endroit, cinq étapes, toujours dans le même ordre et à la même place :
+//    1 · le montant à déclarer (la case du formulaire nommée, « Copier », le détail par site replié) ;
+//    2 · ce qui manque (ventes sans date, non comptées, site pas lu — chacune avec SON geste ; absente quand rien ne manque) ;
+//    3 · les cotisations estimées (montant × taux, le taux et le statut nommés) ;
+//    4 · où déclarer (la date limite, le site officiel) ;
+//    5 · « J'ai déclaré » (SON clic — le relevé du mois dans Ventes, `demanderDeclaration` —, puis la confirmation et l'historique).
+//  AUCUN CALCUL ICI : tout arrive calculé par src/ecrans/Compta.jsx (`GuideDeclarerCompta`) depuis le propriétaire unique — la
+//  ligne publiée `vinted_urssaf_mois` (datée au VERSEMENT, comptes choisis seulement), `previsionUrssaf`, `sitesDeclarer`,
+//  `estimeSurMois`, `groupesNonComptees`, le registre `vrm_urssaf_declare`. Trois états : `undefined` en lecture · `null` pas su
+//  (« — ») · la valeur. Une phrase par étape (≤ 8 mots), le reste sous « Pourquoi ? ». Jamais « encaissé », jamais « ≥ ».
+//  Chargé à la demande (morceau à part) ; sa place est réservée par la même boîte (`.n-dg`) : rien ne bouge quand il arrive.
+// ════════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { tr } from '../../i18n/index.js';
+import { Pourquoi } from '../index.js';
+import { BoutonBlanc, Lab } from '../v4.jsx';
+import { ListeGroupee, LigneListe, IconeV3 } from '../v3.jsx';
+import { LogoSite } from '../LogoSite.jsx';
+import { cx } from '../outils.js';
+
+const NOM_SITE = { Vinted: 'Vinted', eBay: 'eBay', Leboncoin: 'Leboncoin', Vestiaire: 'Vestiaire Collective' };
+const LOGO_SITE = { Vinted: 'vinted', eBay: 'ebay', Leboncoin: 'leboncoin', Vestiaire: 'vestiaire' };
+const cts = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
+
+// Le montant en grand : chiffres tabulaires, « € » plus petit, gris. `null` ⇒ « — » à la taille du texte.
+function Montant({ valeur, montant, attrs = null }) {
+  if (valeur === undefined) return <span className="n-dg-gros" aria-busy="true"><span className="n-v4-os n-dg-os" aria-hidden="true"/></span>;
+  if (valeur == null) return <span className="n-dg-gros" {...(attrs || {})}><span className="n-dg-inconnu">—</span></span>;
+  const t = montant(valeur);
+  const m = String(t).match(/^(.*?)[\s\u00a0\u202f]*€$/);
+  return <span className="n-dg-gros" {...(attrs || {})}>{m ? <>{m[1]}<small>€</small></> : t}</span>;
+}
+
+// Une étape : son numéro, son titre, UNE phrase, son contenu, son « Pourquoi ? ».
+function Etape({ n, cle, titre, phrase, pourquoi = null, fait = false, children, attrs = null }) {
+  return (
+    <section className={cx('n-dg-etape', fait && 'is-fait')} data-dg-etape={cle} aria-labelledby={`dg-t-${cle}`} {...(attrs || {})}>
+      <header className="n-dg-tete">
+        <span className="n-dg-num" aria-hidden="true">{fait ? <IconeV3 nom="coche" taille={14}/> : n}</span>
+        <div className="n-dg-tete-txt">
+          <h3 className="n-dg-titre" id={`dg-t-${cle}`}>{titre}</h3>
+          {phrase ? <p className="n-dg-phrase" data-dg-phrase="">{phrase}</p> : null}
+        </div>
+      </header>
+      {children ? <div className="n-dg-corps">{children}</div> : null}
+      {pourquoi ? <Pourquoi attrs={{ 'data-dg-pq': cle }}>{pourquoi}</Pourquoi> : null}
+    </section>
+  );
+}
+
+// Une question qui bloque tout le reste (statut, rythme, Ventes jamais ouvert, statut sans déclaration URSSAF).
+function Question({ D }) {
+  const q = D.question;
+  return (
+    <div className="n-dg" data-dg={D.etat}>
+      <Etape n={1} cle="question" titre={q.titre} phrase={q.phrase} pourquoi={q.pourquoi || null} attrs={{ 'data-dg-question': D.etat }}>
+        {Array.isArray(q.choix) ? (
+          <div className="n-dg-choix" role="group" aria-label={q.titre}>
+            {q.choix.map((c) => <button key={c.cle} type="button" className="sb-touche n-dg-touche n-dg-choix-b" onClick={c.onClick} data-dg-rythme={c.cle}>{c.libelle}</button>)}
+          </div>
+        ) : q.geste ? <button type="button" className="sb-touche n-dg-touche n-dg-large" onClick={q.geste.onClick} data-dg-question-geste={D.etat}>{q.geste.libelle}</button> : null}
+      </Etape>
+      <Plus D={D}/>
+    </div>
+  );
+}
+
+function Plus({ D }) {
+  const P = Array.isArray(D.plus) ? D.plus.filter(Boolean) : [];
+  if (!P.length) return null;
+  return <>
+    <Lab attrs={{ 'data-dg-plus-titre': '' }}>{tr('dg.plus.titre')}</Lab>
+    <ListeGroupee className="n-v4a-liste n-dg-plus" attrs={{ 'data-dg-plus': String(P.length) }}>
+      {P.map((p) => <LigneListe key={p.cle} titre={p.titre} valeur={p.valeur == null ? null : p.valeur} fin="chevron" onClick={p.onClick} attrs={{ 'data-dg-plus-ligne': p.cle, ...(p.attrs || {}) }}/>)}
+    </ListeGroupee>
+  </>;
+}
+
+export default function DeclarerGuide({ D, montant }) {
+  const [copie, setCopie] = React.useState(false);
+  const [sitesOuverts, setSitesOuverts] = React.useState(false);
+  React.useEffect(() => { if (!copie) return undefined; const t = setTimeout(() => setCopie(false), 1800); return () => clearTimeout(t); }, [copie]);
+  if (!D || D.etat === 'lecture') return <div className="n-dg n-dg-attente" data-dg="lecture" aria-busy="true"><span className="n-v4-os n-dg-os-bloc" aria-hidden="true"/></div>;
+  if (D.question) return <Question D={D}/>;
+
+  const enCours = D.etat === 'encours';
+  const manque = Array.isArray(D.manque) ? D.manque : [];
+  const sites = Array.isArray(D.sites) ? D.sites : [];
+  const copier = async () => { if (D.copier && (await D.copier.faire())) setCopie(true); };
+  let n = 0;
+  const num = () => { n += 1; return n; };
+  return (
+    <div className="n-dg" data-dg={D.etat} data-prevision-ca-v4={cts(D.ca)} data-arg-partiel={D.partiel ? '1' : undefined}>
+      {/* La période et sa date limite, une ligne. */}
+      <header className="n-dg-periode" data-dg-periode={D.yms ? D.yms.join(',') : ''}>
+        <p className="n-dg-periode-nom">{D.periodeTitre}</p>
+        <p className="n-dg-periode-quand" data-dg-echeance={D.joursRestants == null ? '' : String(D.joursRestants)}>{D.quand}</p>
+      </header>
+
+      {/* 1 · LE MONTANT À DÉCLARER */}
+      <Etape n={num()} cle="montant" titre={tr('dg.e1.titre')} phrase={enCours ? tr('dg.e1.phraseEnCours') : tr('dg.e1.phrase')} pourquoi={D.pqMontant}>
+        <p className="n-dg-case" data-dg-case="">{D.caseNom}</p>
+        <div className="n-dg-ligne-montant" data-dg-ca={cts(D.ca)} data-urssaf-ligne="ca" data-eur={D.ca == null ? '' : String(D.ca)}>
+          <Montant valeur={D.ca} montant={montant} attrs={{ 'data-dg-ca-val': '' }}/>
+          {D.copier && !enCours && D.ca != null ? (
+            <button type="button" className="sb-touche n-dg-touche n-dg-copier" onClick={copier} data-dg-copier={D.copier.texte} aria-label={tr('dg.copierAria', { m: D.copier.texte })} aria-live="polite">
+              <IconeV3 nom={copie ? 'coche' : 'copier'} taille={16}/><span>{copie ? tr('dg.copie') : tr('dg.copier')}</span>
+            </button>
+          ) : null}
+        </div>
+        {D.couverture ? <p className="n-dg-couv" data-arg-couverture={D.couverture}>{D.couverture}</p> : null}
+        {sites.length ? <>
+          <button type="button" className="n-dg-replie" aria-expanded={sitesOuverts} onClick={() => setSitesOuverts((v) => !v)} data-dg-sites-ouvrir="" data-arg-v4-sites={String(sites.length)}>
+            <span>{tr('dg.sites')}</span><span className="n-dg-replie-n">{String(sites.length)}</span><span className={cx('n-dg-chev', sitesOuverts && 'is-ouvert')} aria-hidden="true">›</span>
+          </button>
+          <ul className="n-dg-sites" hidden={!sitesOuverts}>
+            {sites.map((s) => {
+              const pasLu = s.etat === 'pasLu';
+              return <li key={s.site} className="n-dg-site" data-dg-site={s.site} data-arg-v4-site={s.site} data-etat={s.etat} data-cts={s.centimes == null ? '' : String(s.centimes)}>
+                <span className="n-dg-site-logo">{LOGO_SITE[s.site] ? <LogoSite site={LOGO_SITE[s.site]} taille={18}/> : null}</span>
+                <span className="n-dg-site-nom">{NOM_SITE[s.site] || s.site}<small>{pasLu ? tr('dg.site.pasLu') : tr('dg.site.ventes', { n: s.n })}</small></span>
+                <span className="n-dg-site-val">{pasLu || s.centimes == null ? '—' : montant(s.centimes / 100)}</span>
+              </li>;
+            })}
+          </ul>
+        </> : null}
+      </Etape>
+
+      {/* 2 · CE QUI MANQUE — absente quand rien ne manque. */}
+      {manque.length ? (
+        <Etape n={num()} cle="manque" titre={tr('dg.e2.titre')} phrase={tr('dg.e2.phrase')} pourquoi={tr('dg.e2.pq')} attrs={{ 'data-urssaf-manque': String(manque.length) }}>
+          <ul className="n-dg-manques">
+            {manque.map((m) => (
+              <li key={m.cle} className="n-dg-manque" {...(m.attrs || {})}>
+                <span className="n-dg-manque-txt"><b>{m.titre}</b>{m.sous ? <small>{m.sous}</small> : null}</span>
+                {m.geste ? (m.geste.href
+                  ? <a className="sb-touche n-dg-touche" href={m.geste.href} target="_blank" rel="noopener noreferrer" data-dg-geste={m.cle}>{m.geste.libelle}</a>
+                  : <button type="button" className="sb-touche n-dg-touche" onClick={m.geste.onClick} data-dg-geste={m.cle}>{m.geste.libelle}</button>) : null}
+              </li>
+            ))}
+          </ul>
+        </Etape>
+      ) : null}
+
+      {/* 3 · LES COTISATIONS ESTIMÉES */}
+      <Etape n={num()} cle="cotis" titre={tr('dg.e3.titre')} phrase={tr('dg.e3.phrase')} pourquoi={D.pqCotis}>
+        <div className="n-dg-ligne-cotis" data-dg-cotis={cts(D.cotis)}>
+          <span className="n-dg-moyen">{D.cotis == null ? '—' : montant(D.cotis)}</span>
+          <span className="n-dg-taux-bloc"><span className="n-dg-taux" data-dg-taux="">{tr('dg.e3.taux', { taux: D.taux })}</span><span className="n-dg-regime" data-dg-regime="">{D.regimeNom}</span></span>
+        </div>
+      </Etape>
+
+      {/* 4 · OÙ DÉCLARER */}
+      <Etape n={num()} cle="ou" titre={tr('dg.e4.titre')} phrase={D.limiteTexte ? tr('dg.e4.phrase', { date: D.limiteTexte }) : ''} pourquoi={D.pqOu}>
+        <a className="sb-touche n-dg-touche n-dg-large n-dg-lien" href={D.lien} target="_blank" rel="noopener noreferrer" data-dg-lien="" data-dg-limite={D.limiteIso || ''} data-declarer-urssaf="" data-urssaf-site="">
+          <span>{tr('dg.e4.lien')}</span><IconeV3 nom="externe" taille={15}/>
+        </a>
+      </Etape>
+
+      {/* 5 · J'AI DÉCLARÉ */}
+      <Etape n={num()} cle="declarer" titre={tr('dg.e5.titre')} fait={!!D.confirme && !D.declarer}
+        phrase={D.declarer ? tr('dg.e5.phrase') : D.confirme ? tr('dg.e5.phraseFait') : D.ouvreLe ? tr('dg.e5.pasEncore', { date: D.ouvreLe }) : ''} pourquoi={tr('dg.e5.pq')}>
+        {D.confirme ? <p className="n-dg-confirme" data-dg-confirme={D.confirme.ym}><IconeV3 nom="coche" taille={16}/><span>{D.confirme.texte}</span></p> : null}
+        {D.declarer ? <div className="n-dg-geste"><BoutonBlanc icone={<IconeV3 nom="coche" taille={18}/>} onClick={D.declarer.onClick}
+          attrs={{ 'data-dg-declare': D.declarer.ym, 'data-urssaf-cest-declare': D.declarer.ym, 'data-fu-geste': '' }}>{D.declarer.libelle}</BoutonBlanc></div> : null}
+        {Array.isArray(D.historique) && D.historique.length ? <ul className="n-dg-hist" data-dg-historique={String(D.historique.length)}>
+          {D.historique.map((h) => <li key={h.ym} data-dg-hist={h.ym}><span>{h.libelle}</span><span className="n-dg-hist-val">{h.ca == null ? '—' : montant(h.ca)}</span><span className="n-dg-hist-coche" aria-hidden="true"><IconeV3 nom="coche" taille={14}/></span></li>)}
+        </ul> : null}
+      </Etape>
+
+      <Plus D={D}/>
+    </div>
+  );
+}
