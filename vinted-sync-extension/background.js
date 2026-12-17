@@ -7765,6 +7765,14 @@ function estPdfB64(b64) {
   try { const t = atob(String(b64 || '').slice(0, 8)); return t.length >= 4 && t.slice(0, 4) === '%PDF'; } catch (_) { return false; }
 }
 
+// 17 déc. (constat 4) : le n° de transaction porté par l'ADRESSE d'un bordereau Vinted (`…/transactions/{tx}/…`), sur un
+// hôte de Vinted seulement ; sinon '' (aucune identité : jamais déduite d'autre chose).
+function txDeLAdresseBordereau(url) {
+  let u = null; try { u = new URL(String(url || ''), 'https://www.vinted.fr'); } catch (_) { return ''; }
+  if (!/(^|\.)vinted\.(fr|com|it|de|net)$/i.test(u.hostname)) return '';
+  const m = /\/transactions\/(\d{4,20})(?:\/|$)/.exec(u.pathname);
+  return m ? m[1] : '';
+}
 // Range le dernier bordereau (PDF) telecharge, pour que l'app le tamponne.
 // Rend true si la base l'a RANGÉ, false sinon.
 async function storeLabel(domain, url, b64) {
@@ -7772,20 +7780,25 @@ async function storeLabel(domain, url, b64) {
   const uid = await activeAccountId(domain);
   if (!uid) return false;
   // À quel colis appartient ce PDF ? Le téléchargement ne le dit pas. On ne
-  // DEVINE pas (§24) : soit on l'a envoyé télécharger CETTE vente-là (rendez-
-  // vous ci-dessus, identité certaine), soit il n'y a QU'UN SEUL colis possible
-  // pour ce compte — là ce n'est plus une supposition, c'est le seul candidat.
+  // DEVINE pas (§24, §5 identité) : soit on l'a envoyé télécharger CETTE vente-là
+  // (rendez-vous ci-dessus, identité certaine), soit l'ADRESSE du PDF porte le n°
+  // de transaction d'une vente LUE de ce compte (`/transactions/{tx}/…`).
+  // ⚠️⚠️ 17 déc. (audit extension, constat 4) — « LE SEUL CANDIDAT » EST RETIRÉ. Avant : sans rendez-vous, le PDF
+  //    était relié à la vente si elle était la SEULE « à expédier » sans bordereau — une identité par élimination
+  //    (une vente neuve pas encore lue ⇒ le PDF de la neuve relié à l'ancienne, mauvais N° tamponné), et une
+  //    lecture ratée des bordereaux déjà captés valait « aucun ». Désormais : identité de la vente ou rien ; et une
+  //    lecture ratée de la liste des ventes est « pas su » : RIEN n'est écrit (pas même `label_latest`).
   let tx = await bordereauAttendu(uid);
-  if (!tx) try {
-    // §4.4 : la liste des ventes seulement, jamais la ligne entière.
-    const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=ventes:data->payload->my_orders`);
-    const ventes = (rows && rows[0] && Array.isArray(rows[0].ventes) && rows[0].ventes) || [];
-    const dejaCapte = new Set();
-    const cur = await sbGetTout(`app_data?id=like.harvest_${uid}_label_*&select=tx:meta->>tx`); // §4.5 : un compte à fort volume dépasse 1000 bordereaux — sbGet tronquait en silence
-    for (const r of (cur || [])) if (r && r.tx) dejaCapte.add(String(r.tx));
-    const cands = ventes.filter(o => o && o.transaction_id != null && A_EXPEDIER(o) && !dejaCapte.has(String(o.transaction_id)));
-    if (cands.length === 1) tx = String(cands[0].transaction_id);
-  } catch (_) { /* sans certitude, le PDF reste simplement « le dernier capté » */ }
+  if (!tx) {
+    const txUrl = txDeLAdresseBordereau(url);
+    if (txUrl) {
+      // §4.4 : la liste des ventes seulement, jamais la ligne entière.
+      const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=ventes:data->payload->my_orders`);
+      if (rows === null) { await noterDiag('label_ventes_pas_su'); logActivity('⚠️ Bordereau lu, mais la liste des ventes n\'a pas pu être relue : rien n\'est rangé (réessaie)'); return false; }
+      const ventes = (rows && rows[0] && Array.isArray(rows[0].ventes) && rows[0].ventes) || [];
+      if (ventes.some((o) => o && o.transaction_id != null && String(o.transaction_id) === txUrl)) tx = txUrl;
+    }
+  }
   const data = { uid, url, capturedAt: new Date().toISOString(), pdfB64: b64, ...(tx ? { tx } : {}) };
   const lignes = [{ id: `harvest_${uid}_label_latest`, data }];
   if (tx) lignes.unshift({ id: `harvest_${uid}_label_${tx}`, data });
@@ -8827,6 +8840,18 @@ async function noterUrlLabel(url, ok) {
   } catch (_) {}
 }
 
+// 17 déc. (constat 5) : d'où vient un PDF téléchargé ? 'vinted' : l'hôte EST Vinted (ancré) ; 'transporteur' : l'hôte est un
+// transporteur connu ET la page de départ est Vinted (ancré) ; sinon null (ce n'est pas un bordereau de Vinted).
+const HOTE_VINTED_BORD = /(^|\.)vinted\.(fr|com|it|de|net)$/i;
+const HOTE_TRANSP_BORD = /(^|\.)(mondialrelay\.(fr|be|com|es|nl)|chronopost\.fr|vintedgo\.com|inpost\.(fr|eu|pl)|laposte\.fr|colissimo\.fr|relaiscolis\.com|dpd\.(fr|com)|ups\.com|shop2shop\.fr)$/i;
+function origineTelechargementBordereau(url, ref) {
+  let h = '', hr = '';
+  try { const u = new URL(String(url || '')); if (u.protocol !== 'https:') return null; h = u.hostname; } catch (_) { return null; }
+  try { hr = ref ? new URL(String(ref)).hostname : ''; } catch (_) { hr = ''; }
+  if (HOTE_VINTED_BORD.test(h)) return 'vinted';
+  if (hr && /(^|\.)vinted\.(fr|com|it|de)$/i.test(hr) && HOTE_TRANSP_BORD.test(h)) return 'transporteur';
+  return null;
+}
 // Un téléchargement vient de démarrer. Est-ce un bordereau Vinted ?
 async function capterTelechargement(item) {
   try {
@@ -8839,9 +8864,12 @@ async function capterTelechargement(item) {
     // Un PDF téléchargé depuis Vinted (ou par un lien venant de Vinted). Le
     // label peut être hébergé par le transporteur : on accepte aussi un
     // référent Vinted, sinon on raterait Mondial Relay / Chronopost.
+    // ⚠️ 17 déc. (audit extension, constat 5) : jugé sur l'HÔTE, ancré. Avant, `vinted\.fr` cherché N'IMPORTE OÙ
+    //    dans l'adresse ou le référent : `…/guide-vinted.fr.pdf`, une recherche Google « vinted.fr bordereau »,
+    //    `notvinted.fr` passaient pour Vinted, et leur PDF devenait « le bordereau ».
     const ref = String((item && item.referrer) || '');
-    const deVinted = /vinted\.(fr|com|it|de|net)/i.test(url) || /vinted\.(fr|com|it|de)/i.test(ref);
-    if (!deVinted) return;
+    const origineBord = origineTelechargementBordereau(url, ref);
+    if (!origineBord) return;
     // Un reçu / une facture n'est pas un bordereau (même distinction qu'inject.js).
     const estRecu = /invoice|receipt|facture|re[çc]u|billing/i.test(url);
     let b64 = null;
@@ -8849,9 +8877,16 @@ async function capterTelechargement(item) {
       // On relit le fichier depuis son URL, avec la session du navigateur.
       // Si le lien est à usage unique ou hors permissions, on n'insiste pas :
       // l'URL apprise sert quand même (c'est elle qui manquait).
-      const res = await fetch(url, { credentials: 'include' });
-      if (res.ok) {
-        const buf = await res.arrayBuffer();
+      // 17 déc. (constat 5) : une adresse de Vinted se relit PAR LA FILE (`requeteVinted` : une à la fois, pause
+      //    429/403, arrêt anti-robot, prudence) ; celle d'un transporteur (lien venu de Vinted) directement.
+      const relire = async () => { const res = await fetch(url, { credentials: 'include' }); let buf = null; if (res.ok) { try { buf = await res.arrayBuffer(); } catch (_) { buf = null; } } return { status: res.status, ok: res.ok, json: null, buf, retryAfter: (res.headers && typeof res.headers.get === 'function' && res.headers.get('retry-after')) || null }; };
+      let hoteBord = 'www.vinted.fr'; try { hoteBord = new URL(url).hostname; } catch (_) {}
+      const lu = origineBord === 'vinted'
+        ? await requeteVinted('bordereau', () => relire().catch(() => ({ status: 0, ok: false, json: null, buf: null })), { domain: hoteBord }, formeRequete('GET', url))
+        : await relire();
+      if (lu && lu.pause) noterDiag('label_relecture_en_pause');
+      if (lu && lu.ok && lu.buf) {
+        const buf = lu.buf;
         if (buf.byteLength && buf.byteLength < 4000000 && estPdfOctets(new Uint8Array(buf, 0, Math.min(8, buf.byteLength)))) {
           const bytes = new Uint8Array(buf);
           let bin = '';
@@ -9134,7 +9169,7 @@ let _fileRequetes = Promise.resolve();
 //    compris). Au-delà de `FILE_VINTED.maxMs` (la moisson entière : `maxMoissonMs`),
 //    la place est rendue avec une issue « incertaine » (status 0, `delai`), et
 //    c'est noté. Le minuteur est `AbortSignal.timeout` (horloge du navigateur).
-const FILE_VINTED = { maxMs: 90000, maxMoissonMs: 240000 };
+const FILE_VINTED = { maxMs: 90000, maxMoissonMs: 240000, maxTardiveMs: 300000 };   // 17 déc. : une tardive garde la place 5 min de plus au plus
 function delaiFile(p, ms) {
   return new Promise((ok, ko) => {
     let fini = false;
@@ -9196,28 +9231,48 @@ function requeteVinted(quoi, fn, qui, req) {
     //    (capture passive, aucune requête) ou SA reprise — comme avant.
     const rb = await robotDeLaRequete(qui);
     if (rb) { noterDiag('vinted_robot_refus_file'); return { status: 0, ok: false, json: null, text: '', pause: true, robot: true, raison: rb }; }
-    const r = await delaiFile(fn(), quoi === 'page' ? FILE_VINTED.maxMoissonMs : FILE_VINTED.maxMs);
-    if (r && r.delai) noterDiag(`file_vinted_delai_${String(quoi || '').replace(/[^a-z]/g, '').slice(0, 12)}`);
-    if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()), req || null);
-    if (r && freinVinted(r.status)) noterRefusVinted(quoi, req || null, r, qui);   // 5.568 : la forme du refus, pour en prouver la cause
-    // (Un 403 sur le dressing PUBLIC d'un autre membre parle de CE membre — profil fermé —, pas de la
-    //  session qui lit : il a sa propre règle, `vrmEnLigneFreins`. Un 429 ou un captcha, si.)
-    const surAutreMembre = quoi === 'public' && Number(r && r.status) === 403;
-    if (r && refusDeVinted(r) && !surAutreMembre) await poserPrudence(qui, Number(r.status) || 0, quoi);
-    // 5.370 (discrétion) : le carnet des 7 jours (403/429 + la pause), et l'ARRÊT NET sur une
-    //    vérification demandée (captcha) — jusqu'à SA reprise.
-    if (r && freinVinted(r.status) && !surAutreMembre) { const u = await uidDeQui(qui).catch(() => null); if (u) { noterCarnet(u, String(Number(r.status))); noterCarnet(u, 'pause'); } }
-    if (r && !surAutreMembre && estCaptchaVinted(r)) await poserCaptcha(qui, Number(r.status) || 0);
-    // (ajout validé) 6. Une requête de L'ONGLET refusée 401 : la session Vinted du compte a
-    //    expiré ⇒ arrêt de ses gestes automatiques (aucune nouvelle tentative en boucle) ;
-    //    une réponse réussie de l'onglet sur ce compte le lève.
-    if (r && r.viaPage && Number(r.status) === 401) await poserArret(qui, 'deconnecte', 401);
-    else if (r && r.viaPage && r.ok) await leverDeconnecte(qui);
+    // ⚠️⚠️ 17 déc. (audit extension, constat 6) — UNE REQUÊTE EN RETARD GARDE SA PLACE.
+    //    Avant : au bout de `maxMs`, la place était rendue alors que la requête volait encore (rien ne l'annule) :
+    //    deux requêtes Vinted en vol (§3 « une à la fois »), et le 429/403 de la tardive n'était vu de personne
+    //    (ni pause, ni prudence, la suivante partait). Désormais l'appelant reçoit toujours « délai » (pas su) au
+    //    bout de `maxMs`, mais la FILE attend la fin réelle de la requête (bornée par `maxTardiveMs` : un onglet
+    //    gelé ne bloque pas le worker pour toujours), et sa réponse tardive passe par les MÊMES freins.
+    let enVol;
+    try { enVol = Promise.resolve(fn()); } catch (e) { enVol = Promise.reject(e); }
+    const r = await delaiFile(enVol, quoi === 'page' ? FILE_VINTED.maxMoissonMs : FILE_VINTED.maxMs);
+    if (r && r.delai) {
+      noterDiag(`file_vinted_delai_${String(quoi || '').replace(/[^a-z]/g, '').slice(0, 12)}`);
+      const fin = enVol.then((rt) => (rt && !rt.delai ? freinsReponseVinted(rt, quoi, qui, req) : null)).catch(() => null);
+      tardive = delaiFile(fin.then(() => ({ status: 0 })), FILE_VINTED.maxTardiveMs)
+        .then((x) => { if (x && x.delai) noterDiag('file_vinted_tardive_lachee'); }, () => {});
+      return r;
+    }
+    await freinsReponseVinted(r, quoi, qui, req);
     return r;
   };
+  let tardive = null;
   const suite = _fileRequetes.then(tour, tour);
-  _fileRequetes = suite.then(() => {}, () => {});
+  _fileRequetes = suite.then(() => tardive, () => tardive).then(() => {}, () => {});
   return suite;
+}
+// Les freins d'une réponse de Vinted (pause 429/403, prudence, carnet, captcha, session expirée) — la même règle pour une
+// réponse à l'heure et pour une réponse tardive (17 déc., constat 6).
+async function freinsReponseVinted(r, quoi, qui, req) {
+  if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()), req || null);
+  if (r && freinVinted(r.status)) noterRefusVinted(quoi, req || null, r, qui);   // 5.568 : la forme du refus, pour en prouver la cause
+  // (Un 403 sur le dressing PUBLIC d'un autre membre parle de CE membre — profil fermé —, pas de la
+  //  session qui lit : il a sa propre règle, `vrmEnLigneFreins`. Un 429 ou un captcha, si.)
+  const surAutreMembre = quoi === 'public' && Number(r && r.status) === 403;
+  if (r && refusDeVinted(r) && !surAutreMembre) await poserPrudence(qui, Number(r.status) || 0, quoi);
+  // 5.370 (discrétion) : le carnet des 7 jours (403/429 + la pause), et l'ARRÊT NET sur une
+  //    vérification demandée (captcha) — jusqu'à SA reprise.
+  if (r && freinVinted(r.status) && !surAutreMembre) { const u = await uidDeQui(qui).catch(() => null); if (u) { noterCarnet(u, String(Number(r.status))); noterCarnet(u, 'pause'); } }
+  if (r && !surAutreMembre && estCaptchaVinted(r)) await poserCaptcha(qui, Number(r.status) || 0);
+  // (ajout validé) 6. Une requête de L'ONGLET refusée 401 : la session Vinted du compte a
+  //    expiré ⇒ arrêt de ses gestes automatiques (aucune nouvelle tentative en boucle) ;
+  //    une réponse réussie de l'onglet sur ce compte le lève.
+  if (r && r.viaPage && Number(r.status) === 401) await poserArret(qui, 'deconnecte', 401);
+  else if (r && r.viaPage && r.ok) await leverDeconnecte(qui);
 }
 
 // Un GET Vinted authentifie pour un compte donne (depuis le navigateur).
