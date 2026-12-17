@@ -6,46 +6,40 @@ comme les apps d'iPhone et comme le style de VRM sur l'onglet Ma Journée, des c
 
 Deux lots, deux branches, deux PR (aucune fusionnée par la session).
 
-## B. L'onglet d'un site en cases carrées — `claude/onglet-vinted-carre-17dec`
+## B. L'onglet d'un site en cases carrées — `claude/onglet-vinted-carre-17dec` (PR #2169)
 
 **Fait**
-- `src/ecrans/EspaceSite.jsx` réécrit : une grille de cases carrées (2 colonnes au téléphone, 3 à l'ordinateur,
-  max 760 px), hauteur FIXE (112 / 124 px), marge de l'écran `--n-marge`. Chaque case : icône, libellé court,
-  UN nombre vivant, son unité (« à envoyer », « non lus », « à retirer », « en ligne »).
-- Ordre de l'usage du jour. Vinted : Ventes · Messages · Achats · Annonces · Favoris · Republier.
-  Leboncoin et Vestiaire : Ventes · Messages · Annonces.
-- Les nombres viennent des propriétaires existants, jamais recalculés (`src/ecrans/espaceNombres.js`, pur) :
-  Ventes = `vrm_colis_aposter[site]` (frais < 12 h, `publicationColisFraiche`) ; Achats (Vinted) =
-  `vrm_colis_retirer.total` (< 12 h, la règle du badge) ; Messages (Vinted) = non lus de la coque ;
-  Annonces (Vinted) = `liveStats.online` ; Annonces Leboncoin/Vestiaire = `src/plateformes/nombresAnnonces.js`.
-  Trois états : squelette de la taille du chiffre (en cours) · « — » (pas su : publication absente une fois le
-  nuage lu, trop vieille, base KO, aucun compte) · le nombre. Jamais 0 pour « pas su ».
-- Rien ne bouge quand les nombres arrivent : la ligne du chiffre est réservée, un nombre de plus de 5 signes passe
-  à 22 px (123 456 tient).
-- Aucun accent : chiffres à l'encre, jetons de Ma journée v3/v4 ; 4 formes de bouton respectées (la case entière
-  est le bouton) ; cibles ≥ 44 ; nom accessible « Ventes, 18 à envoyer ».
-- `tr()` en 5 langues (`langues/*/espaceCarre.js`), ligne « Quoi de neuf » `espace-carre`.
+- `src/ecrans/EspaceSite.jsx` réécrit : des cases CARRÉES (`aspect-ratio: 1`), comme les widgets d'iPhone — l'icône en haut,
+  le gros chiffre (34 px), le libellé et son unité en bas. 2 colonnes au téléphone (173 × 173 à 390) ; à l'ordinateur des cases
+  de ~190 px qui remplissent la colonne de la page (les 6 de Vinted sur une rangée à 1512), alignées sur le titre, 24 px d'air
+  sous lui.
+- Ordre de l'usage du jour. Vinted : Ventes · Messages · Achats · Annonces · Favoris · Republier. Leboncoin et Vestiaire :
+  Ventes · Messages · Annonces. Favoris porte le CŒUR du menu (`coeur`, même tracé que `ICON_PATHS.heart`).
+- Chaque nombre vient d'un propriétaire existant, jamais recalculé (`src/ecrans/espaceNombres.js`, pur) :
+  Ventes = `vrm_colis_aposter[site]` (< 12 h, `publicationColisFraiche`) ; Achats (Vinted) = `vrm_colis_retirer.total` (< 12 h) ;
+  Messages (Vinted) = non lus de la coque ; Annonces (Vinted) = `liveStats.online` ; Annonces Leboncoin/Vestiaire =
+  `src/plateformes/nombresAnnonces.js` ; Favoris = `vrm_favoris_nouveaux.n` (« N nouveaux depuis hier » : les annonces de la
+  carte de Ma journée, `useNouveauxFavoris`) ; Republier = `vrm_republier_proposees.n` (« N proposées » : LA règle
+  `quoiRepublier`). Ces deux clés sont PUBLIÉES par Ma journée (`src/ecrans/Comptabilite.jsx`, `publierSiNeuf`), seulement
+  quand la lecture a abouti.
+- Trois états : squelette de la taille du chiffre (en cours, il finit) · « — » (pas su) · le nombre. Jamais 0 pour « pas su ».
+  Chaque « — » dit sa raison sous « Pourquoi ? », sous les cases (rien ne bouge quand il apparaît). Leboncoin/Vestiaire :
+  aucun propriétaire ne publie leurs non lus ⇒ « — » dit, plus une attente sans fin (défaut trouvé à la revue).
+- Aucun accent, jetons de Ma journée v3/v4 ; la case entière est le bouton (≥ 44, « Ventes, 18 à envoyer ») ; `tr()` en 5 langues ;
+  « Quoi de neuf » `espace-carre`.
 
 **Preuves**
-- `node scripts/audit-espace-carre.cjs` : 19 verts ; `--prouve` : 6 mutations de la règle, toutes rouges ;
-  sur un arbre d'origin/main (`--arbre=`) : rouge (la règle n'existe pas).
-- Banc `scripts/bancs/espace-site-carre.cjs` (390 et 1512, clair et sombre) : scénarios lu, grand
-  (123 456 / 987 654), passu (14 h), vide (0 compte), arrive (publication posée page ouverte), lbc ; contrôles
-  K1 ordre, K2 même taille, K2b colonnes, K3 aucun mouvement de la première image à « prêt » (suivi image par
-  image + CLS), K4 nombres des propriétaires, K4b « — », K5 rien ne déborde, K5b marge de l'écran, K6 cibles,
-  K6b nombre dit au lecteur d'écran, K8 le nom du site en titre visible (ordinateur compris). Mutations
-  `BANC_MUTATION=hauteur|coupe`. Lancé avec `BANC_DESIGN_V2=defaut`.
-- Corrigé grâce aux captures : cases collées aux bords (K5b, rouge avant) ; la boîte du chiffre rétrécissait
-  quand « — » arrivait (K3, `flex: 1 1 0`) ; aucun titre à l'ordinateur (K8, `espace_*` dans
-  `ECRANS_TITRE_PAGE_ORDI`). Un contrôle « K7 » (aucun squelette restant) a été retiré : le squelette de
-  `liveStats` est légitime tant que la coque lit.
-
-**Limites connues**
-- Messages et Annonces de Vinted restent en squelette tant que la lecture de la coque (`liveStats`) n'a pas fini —
-  la même attente que sur Aujourd'hui (même propriétaire). Dans le banc la coque ne finit pas sa lecture ;
-  ces deux cases y restent donc en squelette (attendu).
-- La machine de la session était saturée (plusieurs builds d'autres agents) : des onglets du banc ont été tués
-  (« Target crashed »). Le banc rejoue une fois un onglet tué ; les scénarios non joués sont dits dans la PR.
+- `node scripts/audit-espace-carre.cjs` : 22 verts ; `--prouve` : 8 mutations, toutes rouges ; rouge sur un arbre d'origin/main.
+- Banc `scripts/bancs/espace-site-carre.cjs` (390 et 1512, clair et sombre, `BANC_DESIGN_V2=defaut`) : scénarios lu, grand
+  (123 456 / 987 654), passu (14 h), vide (0 compte), arrive (publications posées page ouverte), lbc. Le banc sert les lignes
+  `harvest_*` (dressing, boîte, ventes) à la forme de `_base-volume.cjs` : sans elles la coque ne finit jamais sa lecture (c'était
+  la « pastille grise éternelle » de la 1re capture). Contrôles : K1 ordre, K2 carrées et de même taille, K2b colonnes / une rangée,
+  K3 aucun mouvement image par image + CLS 0, K4 nombres des propriétaires, K4b « — », K5 rien ne déborde, K5b marge, K6 cibles,
+  K6b nombre lu, K7 aucune attente qui reste, K8 titre visible, K8b 20 px d'air sous lui, K9 raison de chaque « — », K10 cœur.
+  Mutations `BANC_MUTATION=hauteur|coupe`.
+- Corrigé grâce aux captures et à la revue : cases collées aux bords ; boîte du chiffre qui rétrécissait ; pas de titre à
+  l'ordinateur ; cases pas carrées ; grille en haut à gauche avec un grand vide ; Favoris en étiquette ; Favoris et Republier sans
+  nombre ; « aimées depuis hier » sans nom ; titre collé aux cases à l'ordinateur.
 
 ## A. « Mes sites » — `claude/brancher-sites-17dec` (basée sur #2134, `claude/onboarding-nouveaux`)
 
@@ -70,7 +64,11 @@ Deux lots, deux branches, deux PR (aucune fusionnée par la session).
 **Preuves** : `node scripts/audit-mes-sites.cjs` 51 verts, `--prouve` 9/9 mutations, rouge sur origin/main ;
 banc `scripts/bancs/mes-sites.cjs` (S1–S7, voir l'en-tête ; `BANC_DESIGN_V2=defaut`). Corrigé grâce au banc : le verbe
 de droite était collé en haut (S1f, centré comme le chevron) ; le titre de la carte d'Aujourd'hui décalé de la
-marque (S5e) ; extension « pas su » ⇒ le geste reste « l'extension », jamais « Ouvrir » (règle).
+marque (S5e : l'en-tête est désormais une rangée sans icône, alignée par construction) ; 24 px d'air sous le grand titre à
+l'ordinateur (S1g) ; extension « pas su » ⇒ le geste reste « l'extension », jamais « Ouvrir » (règle).
+
+Avec #2158 (accompagnement) : la branche fusionnée en second met la rangée « Mes sites » des premiers pas en dernière
+rangée du groupe `data-pp-sites` (convenu entre les deux agents).
 
 **Pas fait ici — repris par la pile `claude/sites-suite-17dec` (session distante, posée sur cette branche)** — de l'audit UX : Mes comptes groupé par site (S1.5 : Leboncoin « Moi », eBay et
 Vestiaire absents, interrupteur sans libellé) ; espaces Leboncoin/Vestiaire au gabarit d'eBay (S1.6 : le lot B leur
