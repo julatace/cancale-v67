@@ -66,6 +66,7 @@ const { lancer } = require('./_navigateur.cjs');
 const { metaVersData } = require('./_meta.cjs');
 const { getPath } = require('./_minipgrest.cjs');
 const TIENT = require('./_journee-tient.cjs');
+const { vraiDesign } = require('./_vrai-design.cjs');
 const fs = require('fs'), http = require('http');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 7951;
@@ -114,6 +115,7 @@ const appareil = async (b, mode, local = {}) => {
   const tel = mode !== 'ordi';
   const vp = mode === 'se' ? { width: 375, height: 667 } : tel ? { width: 390, height: 844 } : { width: 1512, height: 950 };
   const ctx = await b.newContext(tel ? { viewport: vp, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: vp });
+  await vraiDesign(ctx);   // (17 déc., ci-vrai-design) l'écran que voit le vendeur, pas le DOM d'avant le 17 nov.
   await ctx.addInitScript((loc) => { try { if (!localStorage.getItem('__banc_pose__')) { localStorage.setItem('__banc_pose__', '1'); localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_prenom', JSON.stringify('Julien')); localStorage.setItem('vrm_bascule_mineral_v1', '1'); localStorage.setItem('vrm_bienvenue_vue', JSON.stringify({ at: '2026-10-01T00:00:00Z' })); for (const [k, v] of Object.entries(loc || {})) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } } catch (_) {} }, local);
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await ctx.route('**/rest/v1/**', (route) => {
@@ -245,6 +247,17 @@ const allerOnglet = async (pg, id) => {
   return ok;
 };
 const allerPaire = async (pg, id) => { await allerOnglet(pg, 'paires'); if (await pg.locator(`[data-paires-segment="${id}"]`).count()) return toucher(pg, `[data-paires-segment="${id}"]`); return true; };
+// (17 déc., ci-vrai-design) La feuille « ⋯ » d'Achats (vrai design, téléphone) : ouverte seulement si le choix de compte n'est pas déjà vu.
+const ouvrirPlusSiCache = async (pg) => {
+  if (await pg.evaluate(() => [...document.querySelectorAll('[data-compte-puce-choisi]')].some((x) => x.getClientRects().length))) return;
+  // Le « ⋯ » VU de la tête v4 ([data-v4-rond="menu"] : l'écran Achats prend `vrm:v4-plus` et ouvre SA feuille) ; l'ancien
+  // déclencheur [data-ach-plus] reste monté mais caché (0 × 0) dans la tête v4.
+  const sel = (await pg.locator('[data-v4-rond="menu"]:visible').count()) ? '[data-v4-rond="menu"]:visible' : '[data-ach-plus]:visible';
+  if (!(await pg.locator(sel).count())) return;
+  await toucher(pg, sel);
+  await pg.waitForFunction(() => [...document.querySelectorAll('[data-compte-puce-choisi]')].some((x) => x.getClientRects().length), null, { timeout: 5000 }).catch(() => {});
+};
+const fermerPlus = async (pg) => { if (await pg.locator('[data-ach-plus-feuille]').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500); } };
 const toucher = async (pg, sel) => { const l = pg.locator(sel).first(); if (!(await l.count())) { console.log(`     (absent : ${sel})`); return false; } await require('./_ile-ecarter.cjs').ecarterIlesSur(pg, sel); await l.tap({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(800);
   // (8 nov.) L'écran se calcule en tâche interruptible (startTransition) : on attend la fin du calcul
   // (`data-en-cours` de la barre, 4 s au plus), jamais un délai fixe seul (CLAUDE.md §6.5).
@@ -476,25 +489,39 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // la rangée des comptes `[data-compte-puce]` vit dans Achats : la reprise du compte choisi y est jugée.
         await allerOnglet(pg, 'achats');
         // (4 déc., lot selecteur-comptes) la rangée de puces est devenue LE choix de compte : on l'ouvre, puis on touche la ligne.
+        // (17 déc., ci-vrai-design) Dans le vrai design au téléphone (v4, App.jsx : « la rangée Sites · Comptes va dans le ⋯ d'Achats »),
+        // le choix de compte vit dans la feuille « ⋯ » ([data-ach-plus]) : on l'ouvre comme le vendeur, puis LE même choix de compte.
+        await ouvrirPlusSiCache(pg);
         await toucher(pg, '[data-compte-puce-choisi]'); await toucher(pg, '[data-cc-feuille] [data-compte-puce="222"] button');
+        await ouvrirPlusSiCache(pg);
         await pg.waitForFunction(() => [...document.querySelectorAll('[data-compte-puce-choisi="222"]')].some((x) => x.getClientRects().length), null, { timeout: 4000 }).catch(() => {});
         const r1bavant = await ecran(pg);
         await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(3000);
         // (27 nov., WebKit) l'écran de démarrage parti, puis la rangée des comptes montrée (10 s au plus) — une puce perdue reste « * ».
-        await pg.waitForFunction(() => !document.getElementById('vrm-demarrage') && [...document.querySelectorAll('[data-compte-puce-choisi]')].some((x) => x.getClientRects().length), null, { timeout: 10000 }).catch(() => {});
+        await pg.waitForFunction(() => !document.getElementById('vrm-demarrage') && ([...document.querySelectorAll('[data-compte-puce-choisi]')].some((x) => x.getClientRects().length) || document.querySelector('[data-ach-plus]')), null, { timeout: 10000 }).catch(() => {});
+        await ouvrirPlusSiCache(pg);
+        await pg.waitForFunction(() => [...document.querySelectorAll('[data-compte-puce-choisi]')].some((x) => x.getClientRects().length), null, { timeout: 10000 }).catch(() => {});
         const r1b = await ecran(pg);
         dit(r1bavant.puce === '222' && r1b.ecran === 'achats' && r1b.puce === '222', `R1 ${qui} : rechargé, même compte choisi`, JSON.stringify({ avant: r1bavant, apres: r1b }));
         await toucher(pg, '[data-compte-puce-choisi]'); await toucher(pg, '[data-cc-feuille] [data-compte-puce="*"] button');
+        await fermerPlus(pg);
         // R2 · Colis · À retirer, app rouverte
         // (16 nov., barre-achats) Achats a son onglet dans la barre.
         await allerOnglet(pg, 'achats');
-        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' }))); /* (11 nov., lot DJ3) « À retirer » est en tête d'Achats */ await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 });
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' }))); /* (11 nov., lot DJ3) « À retirer » est en tête d'Achats */ /* (17 déc., ci-vrai-design) dans le vrai design l'ancre est vide (0 px, Comptabilite.jsx `achatsSec && designV2`) : attachée, pas « visible » */ await pg.locator('[data-colis-section="achats"]').first().waitFor({ state: 'attached', timeout: 30000 });
         const r2avant = await ecran(pg);
         await pg.close();
         ({ pg } = await ouvrirPage(ctx));
         const r2 = await ecran(pg);
         await capture(pg, `reprise-colis-${sombre ? 'sombre' : 'clair'}`);
-        dit(r2avant.colis === 'retirer' && r2.ecran === 'achats' && r2.colis === 'retirer', `R2 ${qui} : rouverte, même écran (Achats, « À retirer » en tête — lot DJ3) et même liste (À retirer)`, JSON.stringify({ avant: r2avant.colis, apres: r2 }));
+        // (17 déc., ci-vrai-design) « même liste (À retirer) » se juge sur ce qui est MONTRÉ : `colis` lit un repère qui peut être monté
+        // caché (vrai design : `data-colis-onglet="retirer"` vide, 0 px). La liste À retirer VUE : l'onglet d'avant visible, ou le bloc
+        // « À retirer » de la vitrine v4 (`[data-av3-points]`, src/natif/ecrans/AchatsV3.jsx). L'achat 8002 est au point relais.
+        // (lectures d'Achats : jusqu'à 20 s, jamais un délai fixe seul)
+        await pg.waitForFunction(() => [...document.querySelectorAll('[data-colis-onglet="retirer"], [data-av3-points]')].some((x) => x.getClientRects().length && x.getBoundingClientRect().height > 4), null, { timeout: 20000 }).catch(() => {});
+        await capture(pg, `reprise-colis-20s-${sombre ? 'sombre' : 'clair'}`);
+        const r2vu = await pg.evaluate(() => [...document.querySelectorAll('[data-colis-onglet="retirer"], [data-av3-points]')].some((x) => x.getClientRects().length && x.getBoundingClientRect().height > 4));
+        dit(r2avant.colis === 'retirer' && r2.ecran === 'achats' && r2.colis === 'retirer' && r2vu, `R2 ${qui} : rouverte, même écran (Achats, « À retirer » en tête — lot DJ3) et même liste (À retirer), montrée`, JSON.stringify({ avant: r2avant.colis, apres: r2, vu: r2vu }));
         // R3 · Annonces : recherche + défilement, app rouverte
         // (26 nov., bancs natifs) Annonces natif : un seul site dans ces données ⇒ pas de rangée de filtre (src/filtrePlateforme.js,
         // moins de deux sites) ; le filtre retenu par écran est jugé en R1 (même règle, `lireChoixPlateforme`). Ici : le filtre
@@ -574,7 +601,10 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
           // O3 (27 nov.) AUJOURD'HUI TIENT DANS SES COLONNES : à 1008 × 633 (Edge à 150 %), trois colonnes de ~210 px
           // rognaient « 2 146 € », posaient le compte sous le prix, cassaient « nouvea / ux » et le « S » de la semaine
           // (_journee-tient.cjs). Chaque fenêtre d'ordinateur, chaque thème.
-          await pg.waitForSelector('.sj-journee[data-sj-ordi="1"] .sj-grille-colonnes .sj-v-ligne', { timeout: 8000 }).catch(() => {});
+          // (17 déc., ci-vrai-design) Le vrai Aujourd'hui (v4) : attendu RENDU — le grand chiffre lu (ni squelette `aria-busy`, ni
+          // attente `data-v2-attente`), 20 s au plus (§6.5, jamais un délai fixe seul) ; l'ancienne grille reste attendue sous l'échafaudage.
+          await pg.waitForFunction(() => document.querySelector('.sj-journee[data-sj-ordi="1"] .sj-grille-colonnes .sj-v-ligne')
+            || [...document.querySelectorAll('.n-v4-journee > .n-v4-j-gauche .n-v4-heros')].some((h) => h.getClientRects().length && h.getAttribute('aria-busy') !== 'true'), null, { timeout: 20000 }).catch(() => {});
           await pg.evaluate(() => (document.fonts ? document.fonts.ready : null)).catch(() => {});
           const tient = await pg.evaluate(TIENT.mesureTient);
           TIENT.juger(dit, tient, `O3 ${qui} :`);
@@ -582,7 +612,12 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
           // semaine auto » écrasait « 80 € » à 8 px ; une rangée qui passe à la ligne la remplace (src/design/verre-journee.css). Chaque
           // morceau de texte du chiffre (montant, « vendu aujourd'hui · … ») ne croise aucune barre ni lettre de la semaine.
           const croise = await pg.evaluate(() => {
-            const a = [...document.querySelectorAll('.sj-journee[data-sj-ordi="1"] .vrm-jv2-argent')].find((x) => x.getClientRects().length); if (!a) return null;
+            // (17 déc., ci-vrai-design) Vrai design : le grand chiffre est `.n-v4-heros` (montant `.n-v4-gros`, phrase `.n-v4-sous`) et la
+            // semaine les lettres de la courbe (`.n-v4-graphe .n-v4-jours > span`) dans la MÊME colonne (`.n-v4-j-gauche`). Même règle.
+            // (sous ~1100 px la colonne est `display: contents` : le conteneur est alors `.n-v4-journee` lui-même)
+            const v4 = [...document.querySelectorAll('.n-v4-journee > .n-v4-j-gauche')].find((x) => x.getClientRects().length)
+              || [...document.querySelectorAll('.n-v4-journee')].find((x) => x.getClientRects().length && x.querySelector(':scope > .n-v4-j-gauche .n-v4-heros'));
+            const a = v4 || [...document.querySelectorAll('.sj-journee[data-sj-ordi="1"] .vrm-jv2-argent')].find((x) => x.getClientRects().length); if (!a) return null;
             // (5 déc., webkit-vert) Ce qui est PEINT : une boîte de texte est coupée par chaque ancêtre qui cache ce qui dépasse
             // (overflow ≠ visible), et un texte rangé pour les lecteurs d'écran (`clip: rect(0 0 0 0)`, `clip-path: inset(50%)`)
             // ne se voit pas. Avant, la boîte du TEXTE entier était jugée : pendant une lecture, « versé : lecture… » et
@@ -595,8 +630,8 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
               for (let p = e; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.overflowX !== 'visible' || c.overflowY !== 'visible') { const b = p.getBoundingClientRect(); q = { left: Math.max(q.left, b.left), right: Math.min(q.right, b.right), top: Math.max(q.top, b.top), bottom: Math.min(q.bottom, b.bottom) }; } }
               return { left: q.left, right: q.right, top: q.top, bottom: q.bottom, width: q.right - q.left, height: q.bottom - q.top }; };
             const boites = (sel) => [...a.querySelectorAll(sel)].filter((e) => !cache(e)).flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].map((q) => coupe(e, q)); }).filter((q) => q.width > 0.5 && q.height > 0.5);
-            const chiffre = boites('.vrm-jv2-corps .vrm-jv2-grand, .vrm-jv2-corps .vrm-jv2-faits > span');
-            const semaine = boites('.vrm-jv2-frise .vrm-jv2-jour');
+            const chiffre = boites(v4 ? '.n-v4-heros .n-v4-gros, .n-v4-heros .n-v4-sous' : '.vrm-jv2-corps .vrm-jv2-grand, .vrm-jv2-corps .vrm-jv2-faits > span');
+            const semaine = boites(v4 ? '.n-v4-graphe .n-v4-jours > span' : '.vrm-jv2-frise .vrm-jv2-jour');
             const x = [];
             for (const p of chiffre) for (const q of semaine) if (p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5) x.push([Math.round(p.left), Math.round(p.right), Math.round(q.left), Math.round(q.right)]);
             return { n: chiffre.length, x };

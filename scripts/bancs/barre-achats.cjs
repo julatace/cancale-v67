@@ -30,6 +30,7 @@ const { chromium } = PW;
 const { lancer } = require('./_navigateur.cjs');
 const { metaVersData } = require('./_meta.cjs');
 const { getPath } = require('./_minipgrest.cjs');
+const { vraiDesign } = require('./_vrai-design.cjs');
 const fs = require('fs'), http = require('http');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 7963;
@@ -78,6 +79,7 @@ const appareil = async (b, mode, local = {}) => {
   const tel = mode !== 'ordi';
   const vp = mode === 'p320' ? { width: 320, height: 568 } : mode === 'se' ? { width: 375, height: 667 } : tel ? { width: 390, height: 844 } : { width: 1512, height: 950 };
   const ctx = await b.newContext(tel ? { viewport: vp, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: vp });
+  await vraiDesign(ctx);   // (17 déc., ci-vrai-design) l'écran que voit le vendeur, pas le DOM d'avant le 17 nov.
   await ctx.addInitScript((loc) => { try { if (!localStorage.getItem('__banc_pose__')) { localStorage.setItem('__banc_pose__', '1'); localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_prenom', JSON.stringify('Julien')); localStorage.setItem('vrm_bascule_mineral_v1', '1'); localStorage.setItem('vrm_bienvenue_vue', JSON.stringify({ at: '2026-10-01T00:00:00Z' })); for (const [k, v] of Object.entries(loc || {})) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } } catch (_) {} }, local);
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await ctx.route('**/rest/v1/**', (route) => {
@@ -348,7 +350,9 @@ const ECRANS = [
         // (24 nov., main-vert) Depuis onglets-menu (21 nov.) le menu est un ÉCRAN (`menu`, ouvert par la photo du compte,
         // [data-n-coque-plus]) : « retour » depuis le Menu revient à Argent ; un écran ouvert DEPUIS le Menu y revient.
         await toucher(pg, 'nav[data-n-onglets] [data-nav-entree="compta"]');
-        const ouvreMenu = '[data-n-coque-plus]';
+        // (17 déc., ci-vrai-design) Dans le vrai design (v4, maquette 49), le « ⋯ » d'Argent ([data-n-coque-plus]) ouvre la feuille
+        // d'Argent ; le MENU s'ouvre par le rond « grille » de la tête ([data-v4-grille-menu], App.jsx `rondGrille`). Même règle : le Menu.
+        const ouvreMenu = (await pg.locator('[data-v4-grille-menu]').count()) ? '[data-v4-grille-menu]' : '[data-n-coque-plus]';
         await toucher(pg, ouvreMenu);
         const feuille = (await etat(pg).catch(() => ({ ecran: '' }))).ecran === 'menu';
         await pg.goBack({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(800);
