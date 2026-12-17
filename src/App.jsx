@@ -393,6 +393,7 @@ import PorteConfidentialite from './PorteConfidentialite.jsx';
 import { AlerteDejaRelie } from './AlerteDejaRelie.jsx';
 import { REQUETE_LITIGES, requetePseudos, litigesDeLignes, pseudosDeLignes } from './vintedDejaRelie.js';
 import { installerGardeHorsLigne, horsLigneActif, etatHorsLigne, noterAbonnement, effacerLaissezPasser, suivreHorsLigne } from './porteHorsLigne.js';
+import * as MEMOIRE_LECTURES from './memoireLectures.js';   // (17 déc., hors-ligne-pareil) src/memoireLectures.js
 import { useHorsLigneEtat } from './horsLigneEtat.js';   // (9 déc., hors ligne propre)
 import { installerLectureBornee } from './lectureBornee.js';
 import { installerJetonFrais } from './jetonFrais.js';   // (14 nov., fiabilité prod) jamais une requête avec un jeton déjà expiré
@@ -2860,7 +2861,7 @@ installerGardeEcriture(SUPABASE_URL);
 // (9 nov.) Ouvert HORS LIGNE à froid (src/porteHorsLigne.js) : tant que la porte
 // n'a pas refait la vérification, aucune requête vers la base ou nos routes ne
 // part et aucun message n'est envoyé à l'extension (lecture seule de l'appareil).
-installerGardeHorsLigne(SUPABASE_URL);
+installerGardeHorsLigne(SUPABASE_URL, MEMOIRE_LECTURES);   // (17 déc., hors-ligne-pareil) + la dernière réponse de chaque lecture, pour le hors ligne
 // (10 déc., chargement-rapide) Les lignes qu'un SEUL écran montre attendent que l'écran ouvert soit montré (src/lecturesEcran.js,
 // `RETENUES`) : posée la dernière, au-dessus de tout, une lecture retenue ne touche ni le partage ni le magasin avant de partir.
 installerPorteEcran(SUPABASE_URL);
@@ -2955,7 +2956,7 @@ const writeSession = (s) => {
   }
   try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch (_) {}
   // (9 nov.) Plus de session (refusée, déconnectée) : plus de laissez-passer hors ligne.
-  if (!s) { try { effacerLaissezPasser(localStorage); } catch (_) {} try { effacerCopies(); } catch (_) {} try { effacerCopiesEcrans(); } catch (_) {} rangerSessionOnglets(null); }
+  if (!s) { try { effacerLaissezPasser(localStorage); } catch (_) {} try { effacerCopies(); } catch (_) {} try { effacerCopiesEcrans(); } catch (_) {} try { MEMOIRE_LECTURES.effacerLectures(); } catch (_) {} rangerSessionOnglets(null); }
   AUTH = { ...AUTH, session: s || null, user: (s && s.user) || null, ready: true };
   // Changement d'identité sur ce navigateur → on fait le ménage AVANT que
   // quoi que ce soit ne soit relu ou repoussé (voir ensureLocalOwner).
@@ -3869,6 +3870,7 @@ const wipeLocalData = (avantCompte) => {
   try { oublierPhotosHl(); } catch (_) {}
   // (10 nov., lot K) Et les listes gardées sur l'appareil (src/copieLignes.js).
   try { effacerCopies(); } catch (_) {}
+  try { MEMOIRE_LECTURES.effacerLectures(); } catch (_) {}   // (17 déc.) les réponses gardées pour le hors ligne partent avec le vendeur
   // (1er déc., lot retraits-hors-ligne) Et le coffre des codes de retrait : sa mémoire et TOUTES ses clés (src/coffreHorsLigne.js).
   try { effacerCoffre(); } catch (_) {}
   // (20 nov.) Et les copies des écrans (src/copieEcran.js) : jamais la copie d'un autre compte.
@@ -9968,6 +9970,16 @@ const fetchHarvestOrders = async (uid, side, opts = {}) => {
 };
 
 const fetchHarvestOrdersBrut = async (uid) => {
+  // (17 déc., hors-ligne-pareil — Julien : « je veux pouvoir voir toutes les infos quand même ») HORS LIGNE : ses deux lignes depuis
+  // la copie de l'appareil (src/copieLignes.js, famille `commandes`, la même que la lecture de toutes les commandes) — rien ne part.
+  if (horsLigneMaintenant() && AUTH.user?.id && /^\d{1,20}$/.test(String(uid))) {
+    try {
+      const r = await lireAvecCopie({ uid: AUTH.user.id, famille: 'commandes', ids: idsCommandes([uid]), stockage: stockageApp(), local: localStorage, horsLigne: horsLigneMaintenant,
+        lireVersions: async () => null, lireLignes: async () => null });
+      if (r && r.ok && Array.isArray(r.rows)) { await annuleesEmailPretes(); return r.rows.map(ligneCommandes); }
+    } catch (_) {}
+    return null;
+  }
   // (20 nov., lectures-legeres) Ses deux lignes par la route légère ; indisponible ⇒ la lecture d'avant.
   if (/^\d{1,20}$/.test(String(uid))) { const [r] = await Promise.all([lireCommandesRoute(idsCommandes([uid])), annuleesEmailPretes()]); if (Array.isArray(r)) return r.map(ligneCommandes); }
   try {

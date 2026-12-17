@@ -65,6 +65,8 @@ const jour = (d) => { const x = new Date(Date.now() + d * 864e5); return `${x.ge
 const meta = (data) => { const m = {}; for (const [k, v] of Object.entries(data || {})) if (v == null || typeof v !== 'object') { if (String(v).length <= 600) m[k] = v; } return m; };
 const ligne = (id, data) => ({ id, owner: UID_A, data, meta: meta(data), updated_at: iso(Date.now()) });
 
+// Une image PNG réelle (8×8, grise) pour les photos des annonces.
+const PNG_BANC = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGNoaGhgwA6Yh5QEAN5ZA/UFPq9aAAAAAElFTkSuQmCC', 'base64');
 const VENTE = { transaction_id: 70001, title: 'Nike Air Max 1 banc', status: 'Le paiement a été validé', transaction_user_status: 'needs_action',
   price: { amount: '60.0', currency_code: 'EUR' }, date: iso(Date.now() - 2 * 864e5) };
 const TRACK = { status: 'available', statusLabel: 'Arrivé au point de retrait', code: '4321', lieu: 'Tabac du Port Cancale', carrier: 'mondial_relay',
@@ -78,6 +80,11 @@ const ROWS = [
   ligne('email_track_mondial_relay_MR999000111', TRACK),
   ligne('email_track_vinted_VGSBANC000001', TRACK_VG),
   ligne('panel_colis_relais', {}),
+  // (17 déc., hors-ligne-pareil) Deux annonces EN LIGNE avec leur photo (Vinted) : hors ligne, la liste et les photos doivent rester.
+  ligne(`harvest_${COMPTE.vinted_user_id}_listings`, { capturedAt: iso(Date.now()), complet: true, payload: { items: [
+    { id: 8100001, title: 'Asics Gel Kayano banc', price: { amount: '70.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: 'https://images1.vinted.net/t/banc/f800/1.jpeg', brand_title: 'Asics', size_title: '42', created_at_ts: Math.floor(Date.now() / 1000) - 86400 },
+    { id: 8100002, title: 'New Balance 550 banc', price: { amount: '85.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: 'https://images1.vinted.net/t/banc/f800/2.jpeg', brand_title: 'New Balance', size_title: '43', created_at_ts: Math.floor(Date.now() / 1000) - 2 * 86400 },
+  ], pagination: { total_entries: 2 } } }),
 ];
 // (revue du 23 oct., défauts 9 et 13) Deux colis « à vérifier » de plus : un
 // Mondial Relay SANS date limite arrivé il y a 10 jours (plus que la garde de
@@ -98,7 +105,11 @@ const bord = (tx, titre) => ligne('email_bord_' + tx, { type: 'bordereau', trans
 const ROWS_E = ROWS.map((r) => (r.id === `harvest_${COMPTE.vinted_user_id}_orders_sold` ? ligne(r.id, { capturedAt: iso(Date.now()), payload: { my_orders: [VENTE, VENTE_2] } }) : r))
   .concat([bord(70001, VENTE.title), bord(70002, VENTE_2.title)]);
 
+// (17 déc., hors-ligne-pareil) P3 « connexion morte » : le serveur de l'app coupe ses `/api/` (une requête qui passe par le service
+// worker échappe aux routes de Playwright : la coupure se fait ici, comme un réseau mort que le navigateur croit vivant).
+const SRV = { coupe: false };
 const srv = http.createServer((q, r) => {
+  if (SRV.coupe && /^\/api\//.test(q.url)) { try { q.socket.destroy(); } catch (_) {} return; }
   let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(DIST, f);
   if (!p.startsWith(DIST) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); }
@@ -140,6 +151,9 @@ async function brancher(ctx, etat) {
   await ctx.route(/qr\.exemple\.test/, (route) => { etat.qrServis = (etat.qrServis || 0) + 1; return etat.hors ? route.abort('internetdisconnected') : route.fulfill({ status: 200, contentType: 'image/png', body: PNG }); });
   await ctx.route(/^https?:\/\/p\.vintedgo\.com\//, (route) => { const k = route.request().url().startsWith('https:') ? 'vgHttps' : 'vgHttp'; etat[k] = (etat[k] || 0) + 1; return etat.hors ? route.abort('internetdisconnected') : route.fulfill({ status: 200, contentType: 'image/png', body: PNG }); });
   await ctx.route(/vinted\.net|fonts\.(googleapis|gstatic)\.com|jsdelivr|cdnjs/, (route) => route.abort());
+  // (17 déc., hors-ligne-pareil) Les photos Vinted : servies en ligne (une vraie image), coupées hors ligne — le service worker doit
+  // alors rendre celles qu'il a gardées. Posée APRÈS la coupure générale : Playwright prend la dernière route d'abord (§6.6).
+  await ctx.route(/images\d*\.vinted\.net\//, (route) => { if (etat.hors) return route.abort('internetdisconnected'); etat.photos = (etat.photos || 0) + 1; return route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG_BANC }); });
 }
 
 async function ouvrirEnLigne(pg) {
@@ -203,7 +217,9 @@ async function main() {
         await pg.waitForTimeout(Number(process.env.ATTENTE_HL || 3000));
         if (process.env.SONDE_HL) console.log('SONDE', JSON.stringify(await pg.evaluate(async () => {
           const dbs = indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : [];
-          return { dbs, attente: [...document.querySelectorAll('[data-attente]')].map((x) => x.getAttribute('data-attente') + ':' + (x.getAttribute('data-attente-manque') || '')), main: (document.querySelector('.vrm-main') || { innerText: '' }).innerText.slice(0, 300) };
+          const cles = await new Promise((res) => { const o = indexedDB.open('vrm_copies'); o.onsuccess = () => { const db = o.result; const out = {}; const st = [...db.objectStoreNames]; if (!st.length) return res(out); const t = db.transaction(st, 'readonly'); let n = st.length; st.forEach((nom) => { const r = t.objectStore(nom).getAllKeys(); r.onsuccess = () => { out[nom] = r.result.map(String).slice(0, 40); if (!--n) res(out); }; r.onerror = () => { if (!--n) res(out); }; }); }; o.onerror = () => res({ err: 1 }); });
+          const lect = await new Promise((res) => { const o = indexedDB.open('vrm-lectures'); o.onsuccess = () => { try { const r = o.result.transaction('r', 'readonly').objectStore('r').getAllKeys(); r.onsuccess = () => res(r.result.map((k) => String(k).replace(/^[^|]*\|https?:\/\/[^/]+/, '').slice(0, 160))); r.onerror = () => res([]); } catch (_) { res(['x']); } }; o.onerror = () => res([]); });
+          return { lect, manquees: (window.__vrmLecturesManquees || []).map((u) => u.replace(/^https?:\/\/[^/]+/, '').slice(0, 200)), dbs, cles, attente: [...document.querySelectorAll('[data-attente]')].map((x) => x.getAttribute('data-attente') + ':' + (x.getAttribute('data-attente-manque') || '')), main: (document.querySelector('.vrm-main') || { innerText: '' }).innerText.slice(0, 300) };
         })));
         const p1 = await coque(pg);
         await pg.screenshot({ path: path.join(SHOTS, `hlp-2-hors-ligne-${vp.width}.png`) }).catch(() => {});
@@ -215,9 +231,20 @@ async function main() {
         // P2 — Annonces hors ligne : ses rangées, lues de l'appareil.
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=annonces' })));
         await pg.waitForTimeout(4000);
-        const p2 = await pg.evaluate(() => ({ ecran: (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran'), texte: (document.querySelector('.vrm-main') || { innerText: '' }).innerText.slice(0, 400), badge: !!document.querySelector('[data-hors-ligne-badge]') }));
+        await pg.waitForFunction(() => /Asics Gel Kayano banc/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
+        await pg.waitForTimeout(1500);
+        const p2 = await pg.evaluate(() => {
+          const main = document.querySelector('.vrm-main') || document.body;
+          const imgs = [...main.querySelectorAll('img')].filter((i) => /vinted\.net/.test(i.currentSrc || i.src || '') && i.getClientRects().length);
+          return { ecran: (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran'), badge: !!document.querySelector('[data-hors-ligne-badge]'),
+            sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller), cadres: [...main.querySelectorAll('[data-photo-vinted], [data-photo-origine]')].map((x) => (x.getAttribute('data-photo-vinted') || '') + ':' + (x.getAttribute('data-photo-origine') || x.getAttribute('src') || '').slice(0, 80)).slice(0, 4),
+            annonces: ['Asics Gel Kayano banc', 'New Balance 550 banc'].filter((t) => main.innerText.includes(t)).length,
+            photos: imgs.length, photosVues: imgs.filter((i) => i.complete && i.naturalWidth > 0).length, pasLu: /pas pu lire tes annonces/.test(main.innerText) };
+        });
+        p2.vues = await pg.evaluate(async () => { try { return (await (await caches.open('vrm-hl-vues')).keys()).map((r) => r.url.slice(0, 90)); } catch (e) { return String(e); } }); p2.photosServies = etat.photos || 0;
         await pg.screenshot({ path: path.join(SHOTS, `hlp-3-annonces-hors-ligne-${vp.width}.png`) }).catch(() => {});
-        dit(p2.ecran === 'annonces' && p2.badge, `${T} P2 Annonces s'ouvre hors ligne, le badge reste`, JSON.stringify(p2).slice(0, 300));
+        dit(p2.ecran === 'annonces' && p2.badge && p2.annonces === 2 && !p2.pasLu, `${T} P2 Annonces hors ligne : les deux annonces, comme en ligne`, JSON.stringify(p2));
+        dit(p2.photos > 0 && p2.photosVues === p2.photos, `${T} P2 leurs photos s'affichent sans réseau (gardées par le service worker)`, JSON.stringify(p2));
 
         // P4 — le réseau revient : « Recharger » (le geste du vendeur) ⇒ le badge part.
         etat.hors = false; await ctx.setOffline(false);
@@ -228,7 +255,7 @@ async function main() {
 
         // P3 — connexion MORTE que le navigateur croit vivante : onLine reste vrai, toute requête avorte.
         await pg.waitForTimeout(3000);
-        etat.hors = true;
+        etat.hors = true; SRV.coupe = true;
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })));
         await pg.evaluate(() => window.dispatchEvent(new Event('vrm:sonde-reseau')));
         await pg.waitForFunction(() => document.querySelector('[data-hors-ligne-badge]'), null, { timeout: 20000 }).catch(() => {});
