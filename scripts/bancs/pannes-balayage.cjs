@@ -168,8 +168,10 @@ const lireEcran = (pg) => pg.evaluate(() => {
   const attente = enAttente.length;
   const attenteQui = [...new Set(enAttente.map((x) => { const p = x.closest('[class]:not(.n-os)'); return (p ? String(p.className).split(' ')[0] : '') + '>' + String(x.className || x.tagName).split(' ')[0]; }))].slice(0, 5).join(', ');
   const bloc = document.querySelector('[data-base-injoignable]');
+  // (17 déc., audit F2) L'état « — » d'une liste qui ne sera pas lue (visible, pas dans une partie cachée par le design).
+  const tirets = [...m.querySelectorAll('[data-panne-dite-en-haut], [data-vn-pas-su], [data-tt-pas-su]')].filter(vis).length;
   const r = window.__rejets.splice(0);
-  return { enPlus, attente, attenteQui, cause: bloc ? (bloc.getAttribute('data-panne-cause') || bloc.getAttribute('data-base-injoignable') || '') : '', texteBloc: bloc ? (bloc.innerText || '').replace(/\s+/g, ' ').slice(0, 200) : '',
+  return { enPlus, attente, attenteQui, tirets, cause: bloc ? (bloc.getAttribute('data-panne-cause') || bloc.getAttribute('data-base-injoignable') || '') : '', texteBloc: bloc ? (bloc.innerText || '').replace(/\s+/g, ' ').slice(0, 200) : '',
     reprise: !!document.querySelector('[data-panne-reprise]'), recharger: !!(bloc && [...bloc.querySelectorAll('button')].some((x) => /Recharger/.test(x.innerText || ''))),
     coque: !!document.querySelector('.vrm-app-shell'), demarrage: !!document.getElementById('vrm-demarrage'), garde, texte: texte.length, images, rejets: r, boites, zeros,
     bandeau: !!document.querySelector('[data-base-injoignable]'), session: !!document.querySelector('[data-session-expiree] [data-session-reconnecter]') };
@@ -217,7 +219,9 @@ const lireEcran = (pg) => pg.evaluate(() => {
         // (17 déc., etats-erreur — audit F4/F5) La panne dite UNE fois : sous le bloc, aucun message local de lecture ratée.
         if (e.bandeau && e.enPlus.length) noter({ ...base, ecran, sorte: 'panne dite deux fois (bloc + message local)', detail: [...new Set(e.enPlus)].join(' | ') }); else ok(`${mode}/${taille}/${ecran} : panne dite une fois`);
         // (audit F2) Ventes et Argent : plus aucun squelette quand rien n'arrivera (« — » et la raison).
-        if (['ventes', 'compta', 'achats', 'messages', 'annonces'].includes(ecran)) { if (e.attente) noter({ ...base, ecran, sorte: 'squelette pour toujours sous une panne', detail: e.attente + ' élément(s) en attente : ' + e.attenteQui }); else ok(`${mode}/${taille}/${ecran} : aucune attente sans fin`); }
+        if (['journee', 'ventes', 'compta', 'achats', 'messages', 'annonces'].includes(ecran)) { if (e.attente) noter({ ...base, ecran, sorte: 'squelette pour toujours sous une panne', detail: e.attente + ' élément(s) en attente : ' + e.attenteQui }); else ok(`${mode}/${taille}/${ecran} : aucune attente sans fin`); }
+        // (audit F2) Ventes et Annonces : sous le bloc, la liste dit « — » et sa raison UNE fois (jamais un écran vide, jamais deux fois).
+        if (['ventes', 'annonces'].includes(ecran)) { if (e.tirets !== 1) noter({ ...base, ecran, sorte: 'liste sans « — » (ou deux fois) sous une panne', detail: e.tirets + ' ligne(s) « — »' }); else ok(`${mode}/${taille}/${ecran} : « — » une fois`); }
         // (audit F7) La bonne cause : 429 ⇒ « ça reprend seul à HH:MM » sans « Recharger » ; quota ⇒ jamais « vérifie ta connexion ».
         if (mode === 'p429') { if (e.cause !== 'trop' || !e.reprise || e.recharger || /Vérifie ta connexion/.test(e.texteBloc)) noter({ ...base, ecran, sorte: '429 dit comme une coupure réseau', detail: e.cause + ' · ' + e.texteBloc }); else ok(`p429/${taille}/${ecran} : « ça reprend seul à … »`); }
         if (mode === 'quota') { if (e.cause !== 'quota' || /Vérifie ta connexion/.test(e.texteBloc)) noter({ ...base, ecran, sorte: 'quota dit comme une coupure réseau', detail: e.cause + ' · ' + e.texteBloc }); else ok(`quota/${taille}/${ecran} : la vraie cause`); }

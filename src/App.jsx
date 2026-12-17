@@ -36427,6 +36427,9 @@ function AppCoeur() {
         {/* (6 nov., filet 2) La section d'un site tombe seule : le titre et le filtre des sites restent, on change de site. */}
         {/* (17 nov., nouveau design) Ventes : la liste des ventes est la vue « Toutes » du segmenté ; sur « À envoyer » et
             « En route », elle reste MONTÉE mais cachée (ses nombres publiés), jamais posée sous les colis. */}
+        {/* (17 déc., etats-erreur — audit F2, design réel) Base injoignable : la section d'en dessous est cachée par le design
+            (`v2-cache`) ; sa ligne « — » ne se voyait pas, l'écran restait vide sous le bloc. Elle est dite ici, une fois. */}
+        {baseKO && designV2App && (t === 'ventes' || t === 'annonces') ? <div style={{padding:'8px 16px'}} data-tache-pas-su="base"><PanneDiteEnHaut/></div> : null}
         <CacheSiV2 si={(natifV || lbcNatif || (designV2App && t === 'ventes' && v2VentesColis)) && !estListeVentes(ongletColis)}>
         <GardeEcran nom={t+':'+site} resetKey={platSub}>
         {/* (10 nov., lot AB) Messages · Tous : un fil par acheteur et par paire (src/filUnique.js). */}

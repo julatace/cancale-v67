@@ -17,6 +17,7 @@
 //  AUCUNE règle ici : tout arrive calculé (src/aujourdhui/modele.js, les cartes de Ma journée dans src/App.jsx).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { useBaseKO } from '../../baseJoignable.js';
 import { PlaceRobot } from '../../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { Anneau, TuilePaire, CaseInventaire, useArrive } from '../Jeu.jsx';   // (24 nov., visuel-jeu) l'anneau des colis prêts, les ventes en tuiles
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site de chaque colis
@@ -437,6 +438,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   const [defait, setDefait] = React.useState(null);   // le choix d'avant « Remettre par défaut » (annulable 10 s)
   const [pChoisi, setP] = React.useState(null);
   const [fen, setFen] = React.useState(7);   // (22 nov., style-clarte) la fenêtre du graphique : 7 ou 30 jours
+  const baseKOJ = useBaseKO();   // (17 déc., etats-erreur) base injoignable : « Vendu cette semaine » dit « — », jamais un squelette sans fin
   const [jourPil, setJourPil] = React.useState(null);
   const aPilotage = !!(courbe && Array.isArray(courbe.jours));
   const [jour, setJour] = React.useState(null);
@@ -890,7 +892,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     const S = lu ? chiffres.stats.semaine : null;
     const V = S ? S.vendu : null;
     const [nV, uV] = V && V.valeur != null ? coupe(montant(V.valeur)) : [null, ''];
-    const valeurV = chiffres && chiffres.etat === 'encours' && !lu ? undefined : nV;
+    const valeurV = baseKOJ && !lu ? null : chiffres && chiffres.etat === 'encours' && !lu ? undefined : nV;
     const nbV = S && S.ventes && S.ventes.valeur != null ? S.ventes.valeur : null;
     const signe = (x) => (x > 0 ? '+' : x < 0 ? '\u2212' : '\u00b1') + nombre(Math.abs(x)) + ' %';
     const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0 } : null;
