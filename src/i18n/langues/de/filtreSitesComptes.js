@@ -20,6 +20,8 @@ export default {
   "vq.auMoinsN": "mindestens {n}",
   "vq.manque": "Noch nicht gelesen: {sites}.",
   "vq.aEnvoyer": "Zu versenden · {n}",
+  "vq.montantsInconnus": {"one": "{n} Betrag unbekannt", "other": "{n} Beträge unbekannt"},
+  "vq.montantEnvoyer": "Wert der zu versendenden Artikel",
   "vq.cours": "Laufend",
   "vq.terminees": "Abgeschlossen",
   "vq.annulees": "Storniert",

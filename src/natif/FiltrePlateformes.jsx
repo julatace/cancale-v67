@@ -295,7 +295,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
         {/* Les sites défilent de côté ; « Comptes » reste FIXE à droite (jamais caché derrière un défilement). */}
         <div ref={refDefile} className="n-ad-puces n-fsc-defile" data-fsc-rangement={rangement}>
         {/* (8 déc., Achats v3 — coordinateur) Un SEUL site lu : sa pilule seule (allumée), « Toutes » ne double pas le même nombre. */}
-        {unSeul || ensemble ? null : <>
+        {/* (17 déc., revue UX n° 28) AUCUN site encore (compte neuf) : « Tous » seul sur sa rangée ne choisit rien — il n'est pas posé ;
+            la rangée garde sa place (le bouton Comptes à droite), rien ne bouge quand le premier site arrive (sa pilule vient à cette place). */}
+        {unSeul || ensemble || !sites.length ? null : <>
         <Puce className="n-ad-puce" presse={!choixSites.length} onClick={() => { if (choixSites.length) onSites([]); }}
           attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'data-fp-n': nT == null ? undefined : String(nT), 'aria-label': (serre ? tr('fsc.toutesCourt') : tr('fsc.toutes')) + (nT == null ? '' : ' · ' + nT) }}>
           {/* (8 déc., cases-fixes-2) Le nombre de « Toutes » a sa place dès la première image (3 chiffres, `n-fsc-n-toutes`) : il

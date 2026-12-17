@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., places-fixes) docs/passation/2026-12-17-places-fixes-icones.md : le montant des articles à envoyer, Ventes et Aujourd'hui.
+  { id: 'montant-a-envoyer', date: '2026-12-17', titre: 'Le montant de ce qui reste à envoyer', phrase: 'À envoyer · 18 · 612 € : la somme des articles à expédier.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vq-montant-texte]' },
   // (17 déc., objectif-mois-17dec) docs/passation/2026-12-17-objectif-recap.md : l'anneau de l'objectif du mois sur Aujourd'hui.
   { id: 'objectif-mois-17dec', date: '2026-12-17', titre: 'Ton objectif du mois, en anneau', phrase: 'Vendu sur l’objectif, le pourcentage, les jours qui restent.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-oma]' },
   // (17 déc., squelette-entete) docs/passation/2026-12-17-squelette-entete.md : le vrai titre et la barre d'onglets dès la première image.

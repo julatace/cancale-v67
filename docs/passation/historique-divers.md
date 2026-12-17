@@ -3828,8 +3828,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/iphone-12dec)
 
-- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
-- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/automatismes-clairs-17dec)
 
 
@@ -4012,3 +4010,14 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/securite-revue-17dec)
 
 - **17 déc. · Revue de sécurité : rien de critique, aucun secret dans l'historique ; changer son mot de passe demande un code par e-mail (#2148, après #2136) ; aucune capture du compte connecté en pièce jointe publique (#2149) ; serveur #2166, #2168** · `2026-12-17-securite.md` · geste : « Secure password change » allumé après #2148.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/places-fixes-17dec)
+
+- **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/places-fixes-17dec)
+
+- **16 déc. · Achats dans Ma journée, marques par identité ; litige : coût net (20 − 5 = 15 €)** · `2026-12-16-achats-journee-litiges.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/places-fixes-17dec)
+
+- **17 déc. · Pilule d'un site choisi : plus de rectangle noir (`color`, pas un fond) ; « À envoyer · 18 · 612 € » (`montantAExpedier`, jamais ≥) ; bancs S6 places, S7 marques** · `2026-12-17-places-fixes-icones.md` · geste : aucun.

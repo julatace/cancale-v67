@@ -121,6 +121,9 @@ export function rangeeEnvoyer(f = {}) {
     // rangeeVente.jsx `enAttente`) — le N° qui arrivait poussait la taille et la date limite sous le doigt.
     numPasSu: !str(f.num) && f.numPasSu === true,
     titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
+    // (17 déc., places-fixes) LE MONTANT de la rangée en euros (le même que `prix`, lu par l'écran avec src/ventes/montantAExpedier.js),
+    //    null = inconnu ; `horsTotaux` : la vente d'un compte écarté ou personnel (hors de « À envoyer · N · 612 € »).
+    eur: Number.isFinite(f.eur) && f.eur > 0 ? f.eur : null, horsTotaux: f.horsTotaux === true,
     prix: str(f.prix), transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t),
     vendueLe: tempsVente(f.vendueLe),   // (9 déc., v4 07) « Vendue le … » : la date de la VENTE seule, jamais celle du bordereau
     annonce: annonceDe(f.annonce),   // (2 déc.) 'reliee' (identité automatique) · 'attente' (Vinted pas encore lu) · '' (pas dit)

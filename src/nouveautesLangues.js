@@ -252,6 +252,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il tuo obiettivo del mese, ad anello', 'Venduto rispetto all’obiettivo, la percentuale, i giorni rimasti.'],
     de: ['Dein Monatsziel als Ring', 'Verkauft gegenüber dem Ziel, der Prozentsatz, die verbleibenden Tage.'],
   },
+  'montant-a-envoyer': {
+    en: ['The value of what’s left to send', 'To send · 18 · €612: the total of items to ship.'],
+    es: ['El importe de lo que queda por enviar', 'Por enviar · 18 · 612 €: la suma de los artículos.'],
+    it: ['L’importo di ciò che resta da spedire', 'Da spedire · 18 · 612 €: il totale degli articoli.'],
+    de: ['Der Wert dessen, was noch zu versenden ist', 'Zu versenden · 18 · 612 €: Summe der Artikel.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
