@@ -25,6 +25,7 @@ import { EtatSite, etatVisuelSite } from '../../plateformes/MarqueSite.jsx';   /
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
 import { AvatarCompte } from '../CompteV4.jsx';
+import { IconeV3 } from '../v3.jsx';   // (17 déc.) le « ⋯ » de la fiche, le même que celui de la vente ouverte
 import BoutonRelie from '../BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
 import '../encre-tableaux.css';
 import Puce from '../Puce.jsx';   // (29 nov., idees-29) les puces de marge de la calculette du prix mini
@@ -344,7 +345,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     const achatVente = !A && sans && sans.contexte !== 'achat' && sans.achatVente ? sans.achatVente : null;
     const rondsV4 = <span className="n-v4f-ronds">
       <BoutonIcone className="n-v4f-rond" libelle={T.partager} icone={<IcoV4 nom="partager" taille={18}/>} onClick={partager} indisponible={!partager} attrs={{ 'data-fd-v4-partager': '' }}/>
-      <BoutonIcone className="n-v4f-rond" libelle={T.choisirAction} icone={<IcoV4 nom="plus3" taille={18}/>} onClick={() => setV4Plus(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-fd-actions-ouvrir': '', 'data-fd-v4-plus': '' }}/>
+      <BoutonIcone className="n-v4f-rond" libelle={T.choisirAction} icone={<IconeV3 nom="points" taille={18}/>} onClick={() => setV4Plus(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-fd-actions-ouvrir': '', 'data-fd-v4-plus': '' }}/>
     </span>;
     return (
       <PagePoussee ouverte titre="" libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche n-v4f" attrs={{ 'aria-label': [marque, modele].filter(Boolean).join(' ') || titre, ...(attrs || {}) }} actions={rondsV4}>
@@ -357,7 +358,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
             <div className="n-v4f-tete-t">
               <h2 className="n-v4f-titre" data-fd-titre="">{modele}</h2>
               {sousT ? <p className="n-v4f-sous" data-fd-v4-sous="">{sousT}</p> : null}
-              {blocs.relie ? <div data-fd-relie-par="">{blocs.relie}</div> : null}
+              {/* (17 déc., argent-fiche-achats) La plaque à côté dit déjà le N° : la ligne « relié par … » ne le redit pas seul (`plaqueVisible`). */}
+              {blocs.relie ? <div data-fd-relie-par="">{React.isValidElement(blocs.relie) ? React.cloneElement(blocs.relie, { plaqueVisible: true }) : blocs.relie}</div> : null}
             </div>
             {A ? <span className="n-v4f-plaque" data-fiche-grand-num=""><Plaque numero={A.num} doublon={A.double} grand/></span>
               : sansNumero ? <span className="n-v4f-plaque" data-fiche-grand-num="" data-fiche-sans-num="">{sansNumero}</span> : null}
@@ -371,7 +373,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
             {rangees.map((s, i) => {
               const publier = s.publier && publierSur;
               const lead = s.compte ? <AvatarCompte compte={{ login: s.compte, site: s.site }} taille={30}/> : <LettreSite site={s.site}/>;
-              return <RangV4 key={s.site + i} av={lead} t={s.compte ? T.site(s.site) + ' · ' + s.compte : T.site(s.site)}
+              // (17 déc., argent-fiche-achats) Le site, puis le compte ENTIER sur sa ligne (« atelier_sneak… » était coupé par l'état à droite).
+              return <RangV4 key={s.site + i} av={lead} t={s.compte ? <span className="n-v4f-site-t" aria-label={T.site(s.site) + ' · ' + s.compte}><span aria-hidden="true">{T.site(s.site)}</span><small aria-hidden="true" data-fd-site-compte="">{s.compte}</small></span> : T.site(s.site)}
                 val={publier ? <span className="n-v4f-publier">{T.publier}</span> : (etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s))}
                 onClick={publier ? () => publierSur(s.site) : s.lien ? () => { try { window.open(s.lien, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null}
                 attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;

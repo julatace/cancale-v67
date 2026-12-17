@@ -57,6 +57,8 @@ export default {
   "v4g.vide": "No completed sale in {p}",
   "v4g.rienNote": "nothing noted",
   "v4g.pasPublie": "Open Sales once: the chart is calculated there.",
+  "v4g.pasPublieComptes": {"one": "{n} account not read: open it on vinted.fr", "other": "{n} accounts not read: open them on vinted.fr"},
+  "v4g.pasCalcule": "Not calculated yet",
   "v4g.beneficeParMois": "Profit by month",
   "v4g.avantDep": "profit before your expenses",
   "v4g.memeQueVendu": "same as sold",

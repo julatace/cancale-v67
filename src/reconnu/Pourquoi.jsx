@@ -5,12 +5,15 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { pourquoiAnnonce, clesPourquoi, lueDe } from './pourquoi.js';
 
-export default function PourquoiNumero({ ids = [], numeros = {}, majDue = false, max = 3 }) {
+// (17 déc., argent-fiche-achats) `plaqueVisible` : la plaque du N° est à côté (la fiche) — une ligne qui ne dirait QUE « N° 96 » (aucune raison,
+// aucun conseil) se tait : le N° n'est écrit qu'une fois.
+export default function PourquoiNumero({ ids = [], numeros = {}, majDue = false, max = 3, plaqueVisible = false }) {
   const lignes = [];
   for (const id of ids) {
     const f = numeros && numeros[String(id)];
     if (!f || !String(f.numero || '').trim()) continue;
     const p = pourquoiAnnonce({ item: id, fiche: f, lueMs: lueDe(f.accountId), majDue });
+    if (plaqueVisible && clesPourquoi(p).t0 === 'rel.numero' && !clesPourquoi(p).t1) continue;
     lignes.push(p);
     if (lignes.length >= max) break;
   }

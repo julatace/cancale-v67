@@ -57,6 +57,8 @@ export default {
   "v4g.vide": "Aucune vente finalisée en {p}",
   "v4g.rienNote": "rien de noté",
   "v4g.pasPublie": "Ouvre Ventes une fois : le graphique s’y calcule.",
+  "v4g.pasPublieComptes": {"one": "{n} compte pas lu : ouvre-le sur vinted.fr", "other": "{n} comptes pas lus : ouvre-les sur vinted.fr"},
+  "v4g.pasCalcule": "Pas encore calculé",
   "v4g.beneficeParMois": "Bénéfice par mois",
   "v4g.avantDep": "bénéfice avant tes dépenses",
   "v4g.memeQueVendu": "comme le vendu",

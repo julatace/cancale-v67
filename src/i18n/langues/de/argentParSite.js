@@ -57,6 +57,8 @@ export default {
   "v4g.vide": "Kein abgeschlossener Verkauf im {p}",
   "v4g.rienNote": "nichts notiert",
   "v4g.pasPublie": "Öffne Verkäufe einmal: Das Diagramm wird dort berechnet.",
+  "v4g.pasPublieComptes": {"one": "{n} Konto nicht gelesen: öffne es auf vinted.fr", "other": "{n} Konten nicht gelesen: öffne sie auf vinted.fr"},
+  "v4g.pasCalcule": "Noch nicht berechnet",
   "v4g.beneficeParMois": "Gewinn pro Monat",
   "v4g.avantDep": "Gewinn vor deinen Ausgaben",
   "v4g.memeQueVendu": "wie verkauft",

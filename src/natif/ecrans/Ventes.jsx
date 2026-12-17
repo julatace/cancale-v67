@@ -9,6 +9,7 @@
 // (src/ventes/modeleVentes.js range, scripts/audit-ventes-modele.cjs juge) ; `g` porte les gestes, les fonctions d'avant.
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
 import React from 'react';
+import { montant } from '../../format.js';
 import { tr, localeCourante, date as dateLangue } from '../../i18n/index.js';
 import { nomFormatImpression } from '../../impression/nomFormat.js';   // (9 déc., lot thermique-imprimante) le VRAI papier
 import { AlerteFeuille, ListeGroupee, LigneListe, IconeV3, Tuiles, Tuile } from '../v3.jsx';
@@ -516,9 +517,11 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
   const G = r.gestes || {};
   const route = Array.isArray(r.etapes);
   const quand = d.quand ? String(d.quand).split(' · ')[0] : dateCourteV4(r.vendueLe);
-  const prixTxt = r.prix ? String(r.prix).replace(/\s*€\s*/g, '').replace(/[,.]00$/, '').trim() : null;
+  // (17 déc., argent-fiche-achats) Le grand prix garde ses centimes (« 53,00 € », comme la liste et le grand chiffre d'Aujourd'hui) : la règle
+  // unique des montants (src/format.js), « € » posé à part par `GrandChiffre`.
+  const prixTxt = r.prix ? String(r.prix).replace(/\s*€\s*/g, '').trim() : null;
   const marge = r.achat && Number.isFinite(r.achat.marge) ? r.achat.marge : null;
-  const margeTxt = marge == null ? '' : (marge > 0 ? '+' : marge < 0 ? '−' : '') + Math.abs(marge).toLocaleString(localeCourante(), { maximumFractionDigits: 2 }) + ' €';
+  const margeTxt = marge == null ? '' : (marge > 0 ? '+' : marge < 0 ? '−' : '') + montant(Math.abs(marge));
   const suivi = r.lienSuivi || (typeof G.suivre === 'string' ? G.suivre : '');
   const site = r.site && Logo && Logo.nom ? Logo.nom(r.site) : '';
   const imprimer = G.imprimer || G.recupererEbay || null;
