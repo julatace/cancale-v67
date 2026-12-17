@@ -16,6 +16,7 @@ import ecran_agent_favoris_14dec from './fr/agentFavoris14dec.js';   // (14 déc
 import ecran_bilan_dimanche from './fr/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './fr/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './fr/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
+import ecran_automatismes_clairs from './fr/automatismesClairs.js';   // (13 déc., automatismes-clairs) l'écran Automatismes
 import ecran_une_verite from './fr/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_stats_achats from './fr/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './fr/decisions.js';   // (11 déc.) « VRM a décidé »
@@ -621,7 +622,8 @@ export default {
   "auth.champ.emailPlaceholder": "toi@exemple.fr",
   "auth.champ.facultatif": "(facultatif)",
   "auth.champ.mdp": "Mot de passe",
-  "auth.champ.nouveauMdpPlaceholder": "Nouveau mot de passe (8 caractères min.)",
+  "auth.champ.nouveauMdpPlaceholder": "Nouveau mot de passe ({n} caractères min.)",
+  "reglages.mdp.aide": "{n} caractères minimum, lettres et chiffres. Tu restes connecté.",
   "auth.champ.prenom": "Prénom",
   "auth.champ.prenomPlaceholder": "Comment on t’appelle ?",
   "auth.confirmer.apres": " avec le lien reçu par email.",
@@ -647,12 +649,15 @@ export default {
   "auth.dejaCompte": "J’ai déjà un compte",
   "auth.delai.bouton": "Par sécurité, un nouvel e-mail ne peut partir que dans un instant. Regarde ta boîte (et les indésirables) : le précédent est peut-être déjà arrivé.",
   "auth.delai.secondes": { one: "Par sécurité, un nouvel e-mail ne peut partir que dans {n} seconde. Regarde ta boîte (et les indésirables) : le précédent est peut-être déjà arrivé.", other: "Par sécurité, un nouvel e-mail ne peut partir que dans {n} secondes. Regarde ta boîte (et les indésirables) : le précédent est peut-être déjà arrivé." },
-  "auth.err.court": "Le mot de passe doit faire au moins 8 caractères.",
+  "auth.err.court": "Le mot de passe doit faire au moins {n} caractères.",
   "auth.err.mdpDoubleVerif": "Ton compte a la double vérification : redemande l’e-mail « Mot de passe oublié » et ouvre-le, il te demandera ton code.",
   "auth.err.demande": "La demande n’a pas pu être confirmée. Réessaie dans un instant.",
   "auth.err.email": "Indique ton email.",
   "auth.err.envoiLien": "L’envoi du lien n’est pas confirmé. Réessaie dans quelques minutes ; si tu as déjà reçu un e-mail, utilise le lien le plus récent.",
   "auth.err.melange": "Mélange lettres et chiffres — ce mot de passe protège ta compta.",
+  "auth.err.long": "Mot de passe trop long : 72 caractères au plus.",
+  "auth.err.courant": "Ce mot de passe est trop connu : choisis-en un autre.",
+  "auth.err.adresse": "Ton mot de passe ne doit pas contenir ton adresse e-mail.",
   "auth.err.motDePasse": "Indique ton mot de passe.",
   "auth.err.ouverture": "Impossible d’ouvrir cette connexion. Réessaie.",
   "auth.fournisseur.continuer": "Continuer avec {nom}",
@@ -662,7 +667,7 @@ export default {
   "auth.info.compteConfirme": "Compte confirmé. Connexion en cours…",
   "auth.info.compteCree": "Ton compte est créé. Confirme ton e-mail, puis connecte-toi ici : inutile de quitter cette page.",
   "auth.info.emailEnvoye": "On t’a envoyé un e-mail à {adresse}. Ouvre-le sur cet appareil.",
-  "auth.info.lienEnvoye": "Lien de connexion envoyé. Ouvre le lien du mail pour continuer. S’il ne s’ouvre pas, utilise l’aide « Le lien de confirmation ne s’ouvre pas ? ».",
+  "auth.info.lienEnvoye": "Si un compte existe à cette adresse, le lien de connexion vient de partir. Ouvre-le pour continuer. S’il ne s’ouvre pas, utilise l’aide « Le lien de confirmation ne s’ouvre pas ? ».",
   "auth.info.mdpEnregistre": "Mot de passe enregistré. Tu es connecté.",
   "auth.info.nouvelEmail": "Nouvel e-mail envoyé — utilise le plus récent.",
   "auth.inscriptionsBientot": "Inscriptions bientôt ouvertes",
@@ -713,9 +718,9 @@ export default {
   "auth.point3.texte": ", prêts pour l’URSSAF, mois par mois.",
   "auth.point3.titre": "Tes chiffres",
   "auth.reessaieDans": "Réessaie dans {s} s",
-  "auth.regles.huit": "8 caractères minimum",
+  "auth.regles.longueur": "{n} caractères minimum",
   "auth.regles.label": "Conditions du mot de passe",
-  "auth.regles.melange": "Mélange de caractères",
+  "auth.regles.lettresChiffres": "Lettres et chiffres",
   "auth.renvoyerDans": "Renvoyer dans {s} s",
   "auth.renvoyerEmail": "Renvoyer l’e-mail",
   "auth.sansCompte.creer": "Créer un nouveau compte avec {nom}",
@@ -2847,4 +2852,5 @@ export default {
   ...ecran_vitesse_sites,
   ...ecran_compte_pro_siret,
   ...ecran_mentor,
+  ...ecran_automatismes_clairs,
 };
