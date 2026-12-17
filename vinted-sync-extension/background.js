@@ -27207,10 +27207,43 @@ async function noterLuNormal(uid) {
   if (!/^\d{1,20}$/.test(String(uid || ''))) return;
   try {
     const m = await lireLocal(LU_NORMAL), t = Date.now();
-    if (Number(m[uid]) > t - 5000) return;          // au plus une écriture toutes les 5 s
+    if (Number(m[uid]) > t - 5000) { await leverArretSurLecture(String(uid), t); return; }          // au plus une écriture toutes les 5 s
     m[uid] = t;
     await chrome.storage.local.set({ [LU_NORMAL]: bornerRegistre(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Number(v) || 0])), 7 * 864e5, 100) });
+    await leverArretSurLecture(String(uid), t);
   } catch (_) {}
+}
+// ⚠️⚠️ 5.685 (17 déc., Julien : « Vinted a demandé une vérification. Ça ne marche plus, les messages favoris… ça marchait
+// avant », puis « ça me dit de me connecter » alors qu'il l'était) — MESURÉ dans sa base (Chrome 1ce54e…, 5.635) :
+// `actions_compte_3175765377_*` : `arret: "deconnecte"` posé à 20:31:44 (un 401 rendu à une requête de l'onglet juste après
+// la vérification : le jeton de la page avait expiré), TOUJOURS posé à 21:41:58 alors que sa page rendait ses données (profil,
+// dressing, favoris rangés à 21:38–21:41) ; la série des favoris arrêtée par lui à 21:42, 0 sur 4. Cause : l'arrêt
+// `deconnecte` ne tombait QUE sur une réponse réussie d'une requête de L'ONGLET (`requeteVinted`), et les favoris — la seule
+// série qui en fait — sont justement bloqués par cet arrêt (`arretAvantMessageFavori` : `vinted_robot`) : il ne tombait
+// jamais. Désormais la PREUVE est la même que pour la vérification (5.520) : la page de CE compte a rendu ses données plus de
+// 15 s après l'arrêt (capture rangée par `storeHarvest`, compte lu sur la page — une page déconnectée n'en rend aucune) ⇒
+// l'arrêt `captcha` ou `deconnecte` tombe, le robot dit « c'est reparti », la file des favoris est relancée (dans ses limites
+// habituelles : prudence de 24 h, 15/h, 50 actions/h). La modération garde sa règle (SA reprise). Rien n'est deviné.
+const ARRETS_LEVES_SUR_LECTURE = ['captcha', 'deconnecte'];
+async function leverArretSurLecture(uid, t) {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return false;
+  let e = null; try { e = (await lireLocal('vrmCaptcha'))[uid] || null; } catch (_) { return false; }
+  if (!e || !(Number(e.depuis) > 0) || !ARRETS_LEVES_SUR_LECTURE.includes(e.quoi || 'captcha')) return false;
+  if (!(Number(t) > Number(e.depuis) + LU_NORMAL_MARGE_MS)) return false;           // une réponse déjà en vol au moment de l'arrêt ne prouve rien
+  let leve = false;
+  await surDiscretion(async () => {
+    const m2 = await lireLocal('vrmCaptcha');
+    if (m2[uid] && Number(m2[uid].depuis) === Number(e.depuis)) { delete m2[uid]; try { await chrome.storage.local.set({ vrmCaptcha: m2 }); leve = true; } catch (_) {} }
+  });
+  if (!leve) return false;
+  const quoi = e.quoi || 'captcha';
+  noterDiag(quoi === 'captcha' ? 'captcha_leve_lecture_normale' : 'arret_deconnecte_leve_lecture');
+  noterCarnet(uid, 'reprise');
+  sansRejet(noterRobot('verif_passee', {}, 'vinted', String(uid)), 'robot_journal');
+  logActivity('✅ Vinted répond normalement sur ce compte : c’est reparti (doucement, dans les limites habituelles).');
+  Promise.resolve().then(() => publierJaugeMaintenant(String(uid))).catch(() => {});
+  try { relancerFavorisApresReprise(); } catch (_) {}
+  return true;
 }
 async function luNormalDepuis(uid, depuis) {
   const t = Number((await lireLocal(LU_NORMAL))[String(uid)]) || 0;
@@ -27223,7 +27256,7 @@ async function captchaEnCours(uid, autres) {
   let local = m[uid] && Number(m[uid].depuis) > 0 ? Number(m[uid].depuis) : 0;
   let ailleurs = autres && Number(autres.captcha) > 0 ? Number(autres.captcha) : 0;
   // 5.520 : une vérification passée (la page de ce compte répond normalement depuis) ne retient plus rien.
-  if (local && (!m[uid].quoi || m[uid].quoi === 'captcha') && await luNormalDepuis(uid, local)) {
+  if (local && ARRETS_LEVES_SUR_LECTURE.includes(m[uid].quoi || 'captcha') && await luNormalDepuis(uid, local)) {   // 5.685 : la déconnexion aussi
     await surDiscretion(async () => { const m2 = await lireLocal('vrmCaptcha'); if (m2[uid] && Number(m2[uid].depuis) === local) { delete m2[uid]; try { await chrome.storage.local.set({ vrmCaptcha: m2 }); } catch (_) {} } });
     noterDiag('captcha_leve_lecture_normale'); noterCarnet(uid, 'reprise');
     sansRejet(noterRobot('verif_passee', {}, 'vinted', String(uid)), 'robot_journal');   // 5.670
@@ -30464,7 +30497,7 @@ async function repriseVerifSeule(st, autres) {
   }
   if (!prouve) return false;
   // La preuve vaut aussi pour l'arrêt « captcha » de ce compte (local) : levé ici, comme dans la porte.
-  if (cap && Number(cap.depuis) > 0 && (!cap.quoi || cap.quoi === 'captcha')) await surDiscretion(async () => { const m = await lireLocal('vrmCaptcha'); if (m[uid] && (!m[uid].quoi || m[uid].quoi === 'captcha')) { delete m[uid]; try { await chrome.storage.local.set({ vrmCaptcha: m }); } catch (_) {} } });
+  if (cap && Number(cap.depuis) > 0 && ARRETS_LEVES_SUR_LECTURE.includes(cap.quoi || 'captcha')) await surDiscretion(async () => { const m = await lireLocal('vrmCaptcha'); if (m[uid] && ARRETS_LEVES_SUR_LECTURE.includes(m[uid].quoi || 'captcha')) { delete m[uid]; try { await chrome.storage.local.set({ vrmCaptcha: m }); } catch (_) {} } });   // 5.685 : la déconnexion aussi
   if (await captchaEnCours(uid, autres)) return false;
   if (await robotDeLaRequete(uid)) return false;
   const g = await apiFavorisCarte(uid, null);
@@ -51462,7 +51495,7 @@ ${desc}`);
     "e_verification": "Vinted demande une vérification",
     "e_moderation": "Vinted a modéré ce compte",
     "e_deconnecte": "Compte déconnecté de vinted.fr",
-    "e_verif_passee": "Vérification passée : je reprends doucement",
+    "e_verif_passee": "Vinted répond : c’est reparti",
     "e_arret": "Tout arrêté (ton choix)",
     "e_reprise": "Tout reprend (ton choix)",
     "e_restreint": "Vinted restreint ce compte jusqu’à {h}",
@@ -51495,7 +51528,7 @@ ${desc}`);
     "m_restreint_0": "Compte restreint par Vinted : j’attends",
     "m_suspendu": "Compte suspendu jusqu’à {h} : j’attends",
     "m_suspendu_0": "Compte suspendu par Vinted : j’attends",
-    "m_verification": "Vinted demande une vérification : fais-la",
+    "m_verification": "Vinted demande une vérification · fais-la sur vinted.fr",
     "m_moderation": "Vinted a modéré ce compte : regarde",
     "m_deconnecte": "Reconnecte-toi sur vinted.fr",
     "m_pause_429": "En pause jusqu’à {h} · trop de requêtes · rien à faire, ça reprend seul",
@@ -51612,7 +51645,7 @@ ${desc}`);
     "e_verification": "Vinted asks for a check",
     "e_moderation": "Vinted moderated this account",
     "e_deconnecte": "Account signed out of vinted.fr",
-    "e_verif_passee": "Check passed: resuming gently",
+    "e_verif_passee": "Vinted answers: back on",
     "e_arret": "Everything stopped (your choice)",
     "e_reprise": "Everything resumes (your choice)",
     "e_restreint": "Vinted restricts this account until {h}",
@@ -51645,7 +51678,7 @@ ${desc}`);
     "m_restreint_0": "Account restricted by Vinted: I’m waiting",
     "m_suspendu": "Account suspended until {h}: I’m waiting",
     "m_suspendu_0": "Account suspended by Vinted: I’m waiting",
-    "m_verification": "Vinted asks for a check: do it",
+    "m_verification": "Vinted asks for a check · do it on vinted.fr",
     "m_moderation": "Vinted moderated this account: take a look",
     "m_deconnecte": "Sign back in on vinted.fr",
     "m_pause_429": "Paused until {h} · too many requests · nothing to do, it resumes by itself",
@@ -51762,7 +51795,7 @@ ${desc}`);
     "e_verification": "Vinted pide una verificación",
     "e_moderation": "Vinted moderó esta cuenta",
     "e_deconnecte": "Cuenta desconectada de vinted.fr",
-    "e_verif_passee": "Verificación superada: retomo despacio",
+    "e_verif_passee": "Vinted responde: seguimos",
     "e_arret": "Todo parado (tu elección)",
     "e_reprise": "Todo se reanuda (tu elección)",
     "e_restreint": "Vinted restringe esta cuenta hasta las {h}",
@@ -51795,7 +51828,7 @@ ${desc}`);
     "m_restreint_0": "Cuenta restringida por Vinted: espero",
     "m_suspendu": "Cuenta suspendida hasta las {h}: espero",
     "m_suspendu_0": "Cuenta suspendida por Vinted: espero",
-    "m_verification": "Vinted pide una verificación: hazla",
+    "m_verification": "Vinted pide una verificación · hazla en vinted.fr",
     "m_moderation": "Vinted moderó esta cuenta: échale un ojo",
     "m_deconnecte": "Vuelve a iniciar sesión en vinted.fr",
     "m_pause_429": "En pausa hasta las {h} · demasiadas solicitudes · nada que hacer, se reanuda solo",
@@ -51912,7 +51945,7 @@ ${desc}`);
     "e_verification": "Vinted chiede una verifica",
     "e_moderation": "Vinted ha moderato questo account",
     "e_deconnecte": "Account disconnesso da vinted.fr",
-    "e_verif_passee": "Verifica superata: riprendo piano",
+    "e_verif_passee": "Vinted risponde: si riparte",
     "e_arret": "Tutto fermo (tua scelta)",
     "e_reprise": "Tutto riprende (tua scelta)",
     "e_restreint": "Vinted limita questo account fino alle {h}",
@@ -51945,7 +51978,7 @@ ${desc}`);
     "m_restreint_0": "Account limitato da Vinted: aspetto",
     "m_suspendu": "Account sospeso fino alle {h}: aspetto",
     "m_suspendu_0": "Account sospeso da Vinted: aspetto",
-    "m_verification": "Vinted chiede una verifica: falla",
+    "m_verification": "Vinted chiede una verifica · falla su vinted.fr",
     "m_moderation": "Vinted ha moderato l’account: controlla",
     "m_deconnecte": "Rientra su vinted.fr",
     "m_pause_429": "In pausa fino alle {h} · troppe richieste · niente da fare, riprende da solo",
@@ -52062,7 +52095,7 @@ ${desc}`);
     "e_verification": "Vinted verlangt eine Prüfung",
     "e_moderation": "Vinted hat dieses Konto moderiert",
     "e_deconnecte": "Konto von vinted.fr abgemeldet",
-    "e_verif_passee": "Prüfung bestanden: ich mache langsam weiter",
+    "e_verif_passee": "Vinted antwortet: es geht weiter",
     "e_arret": "Alles gestoppt (deine Wahl)",
     "e_reprise": "Alles läuft wieder (deine Wahl)",
     "e_restreint": "Vinted schränkt dieses Konto bis {h} ein",
@@ -52095,7 +52128,7 @@ ${desc}`);
     "m_restreint_0": "Konto von Vinted eingeschränkt: ich warte",
     "m_suspendu": "Konto bis {h} gesperrt: ich warte",
     "m_suspendu_0": "Konto von Vinted gesperrt: ich warte",
-    "m_verification": "Vinted verlangt eine Prüfung: mach sie",
+    "m_verification": "Vinted verlangt eine Prüfung · mach sie auf vinted.fr",
     "m_moderation": "Vinted hat das Konto moderiert: schau nach",
     "m_deconnecte": "Melde dich wieder auf vinted.fr an",
     "m_pause_429": "Pause bis {h} · zu viele Anfragen · nichts zu tun, es geht von selbst weiter",
