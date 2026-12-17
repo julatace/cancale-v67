@@ -79,3 +79,7 @@ Filtrer) est sa seule rangée — le banc le dit tel quel (M « tableau »).
 | « … · 47 » coupé au milieu | `line-clamp: 2` sur `.n-ar-titre` | `titreUneLigne` dans la rangée v4 d'Annonces : le modèle se raccourcit, la taille reste entière |
 | le rond « Filtrer » arrivait 6–10 s après la barre (onglets-v3 V1) | il naissait dans un portail de l'écran, après les lectures | la barre le pose dès le premier dessin (`RondFiltrer`, `App.jsx`) ; l'écran y écrit son nombre et son nom (`FiltrePlateformes.jsx`, mode « statique ») |
 | 1512 : le nombre du segment choisi à 2,3:1 | 55 % d'encre sur le gris relevé | l'encre pleine dans le segment choisi (`v4.css`) |
+| les segments « Terminées 90 », « En ligne 262 » décalaient leurs voisins quand le nombre arrivait (onglets-v3 V1) | largeur de chaque segment = son texte | au téléphone, segments égaux (`flex: 1 1 0`, `v4.css`) |
+
+Bancs (build b11) : `ventes-entete` 112 OK / 0 KO ; `annonces-facettes` 57 verts / 0 rouge ; `onglets-v3` (Ventes, Annonces, 390 clair et sombre) 0 défaut.
+Reste hors lot : à 1512, Annonces (tableau) a « Nouvel article » qui grandit dans l'île à 7 s (V1, déjà là avant ce tour).
