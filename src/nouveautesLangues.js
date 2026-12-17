@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'sans-moderation': {
+    en: ['No more “account moderated” alert', 'No message, no notification, the robot no longer stops for it.'],
+    es: ['Se acabó la alerta «cuenta moderada»', 'Ni mensaje ni notificación, el robot ya no se detiene por eso.'],
+    it: ['Basta avviso «account moderato»', 'Né messaggio né notifica, il robot non si ferma più per questo.'],
+    de: ['Kein Hinweis „Konto moderiert“ mehr', 'Keine Nachricht, keine Mitteilung, der Roboter hält dafür nicht mehr an.'],
+  },
   'messages-offre-raison': {
     en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
     es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],
