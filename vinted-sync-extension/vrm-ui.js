@@ -1221,6 +1221,8 @@
     a_grille: { fr: "Grille", en: "Grid", es: "Cuadrícula", it: "Griglia", de: "Raster" },
     a_colonnes: { fr: "Colonnes", en: "Columns", es: "Columnas", it: "Colonne", de: "Spalten" },
     a_statut: { fr: "Statut", en: "Status", es: "Estado", it: "Stato", de: "Status" },
+    // 5.691 (`filtrestatut`) : le filtre de statut — rien de coché = tout montré ; « Tout » remet à zéro.
+    fs_tout: { fr: "Tout", en: "All", es: "Todo", it: "Tutto", de: "Alle" },
     a_statuts_pas_su: { fr: "Les statuts (brouillon, masqué, réservé, vendu) arrivent avec la prochaine lecture de ton dressing.", en: "Statuses (draft, hidden, reserved, sold) arrive with the next read of your wardrobe.", es: "Los estados (borrador, oculto, reservado, vendido) llegan con la próxima lectura de tu armario.", it: "Gli stati (bozza, nascosto, riservato, venduto) arrivano con la prossima lettura del tuo guardaroba.", de: "Die Status (Entwurf, ausgeblendet, reserviert, verkauft) kommen mit dem nächsten Lesen deines Kleiderschranks." },
     a_tout: { fr: "Tout cocher", en: "Tick all", es: "Marcar todo", it: "Seleziona tutto", de: "Alle auswählen" },
     a_lues: { fr: "Dressing lu {quand}", en: "Wardrobe read {quand}", es: "Armario leído {quand}", it: "Guardaroba letto {quand}", de: "Kleiderschrank gelesen {quand}" },
@@ -1699,7 +1701,7 @@
     c_maj_depassee: { fr: 'Extension dépassée · mise à jour nécessaire', en: 'Extension out of date · update needed', es: 'Extensión desfasada · hay que actualizar', it: 'Estensione superata · aggiornamento necessario', de: 'Erweiterung veraltet · Update nötig' },
     c_maj_comment: { fr: 'Comment ?', en: 'How?', es: '¿Cómo?', it: 'Come?', de: 'Wie?' },
     c_maj_orion1: { fr: 'Touche « Mettre à jour ».', en: 'Tap “Update”.', es: 'Toca «Actualizar».', it: 'Tocca «Aggiorna».', de: 'Tippe auf „Aktualisieren“.' },
-    c_maj_orion2: { fr: 'Orion → Extensions → + → ce fichier.', en: 'Orion → Extensions → + → this file.', es: 'Orion → Extensiones → + → este archivo.', it: 'Orion → Estensioni → + → questo file.', de: 'Orion → Erweiterungen → + → diese Datei.' },
+    c_maj_orion2: { fr: 'Fichiers : touche le zip, puis Orion → Extensions → + → le dossier VRM-Orion.', en: 'Files: tap the zip, then Orion → Extensions → + → the VRM-Orion folder.', es: 'Archivos: toca el zip, luego Orion → Extensiones → + → la carpeta VRM-Orion.', it: 'File: tocca lo zip, poi Orion → Estensioni → + → la cartella VRM-Orion.', de: 'Dateien: Tippe auf das ZIP, dann Orion → Erweiterungen → + → den Ordner VRM-Orion.' },
     c_maj_orion3: { fr: 'Recharge cette page.', en: 'Reload this page.', es: 'Recarga esta página.', it: 'Ricarica questa pagina.', de: 'Lade diese Seite neu.' },
     c_maj_chrome1: { fr: 'Ouvre le fichier : il se dézippe.', en: 'Open the file: it unzips.', es: 'Abre el archivo: se descomprime.', it: 'Apri il file: si decomprime.', de: 'Öffne die Datei: sie wird entpackt.' },
     c_maj_chrome2: { fr: 'Remplace l’ancien dossier VRM.', en: 'Replace the old VRM folder.', es: 'Sustituye la carpeta VRM antigua.', it: 'Sostituisci la vecchia cartella VRM.', de: 'Ersetze den alten VRM-Ordner.' },

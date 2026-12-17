@@ -4487,6 +4487,55 @@ function vrmVerifVisible(sel) {
   const W6 = { prix: '76px', date: '148px', vues: '60px', favoris: '72px', statut: '150px', mini: '84px', achat: '84px', place: '140px' };
   const W6V = { prix: '72px', date: '96px', transporteur: '156px', limite: '112px', statut: '216px', bordereau: '128px' };   // 5.545 : statut 216 px (« À vérifier · date limite passée » entier)
   const STATUTS5 = ['en_vente', 'brouillon', 'masque', 'reserve', 'vendu', 'ferme', 'a_confirmer'];
+  // ══ 5.691 (17 déc., `filtrestatut`) — LE FILTRE DE STATUT : RIEN DE COCHÉ D'OFFICE, LE MÊME SUR CHAQUE SITE ══════════════
+  //    Julien (17 déc.) : « je ne veux pas que d'office tout soit validé, je veux pouvoir valider tout moi-même. Je veux valider
+  //    par exemple « en vente » et là ça m'affiche les ventes, mais pas devoir tout décocher ». AVANT : chaque liste partait de
+  //    TOUS les statuts cochés (annonces : 7 cases, commandes : 7) — pour ne voir que « En vente » il fallait en décocher six.
+  // <filtre-statut-regle>
+  //   · par défaut AUCUN statut choisi ⇒ tout est montré, aucune case cochée, « Tout » est la case cochée ;
+  //   · toucher un statut ⇒ seulement lui ; un autre ⇒ ajouté ; le retoucher ⇒ retiré (le dernier retiré ⇒ « Tout ») ;
+  //   · « Tout » remet à zéro ;
+  //   · le choix est retenu PAR LISTE ET PAR SITE (`vrmFiltresStatut` : « annonces:vinted », « ventes:leboncoin »…), dans
+  //     chrome.storage.local (jamais le stockage de la page du site), lu et écrit sous try/catch ; un statut retenu qui
+  //     n'existe plus dans la liste est ignoré (jamais une liste vide par un vieux choix) ;
+  //   · UN composant (`fsMenu`, `fsBrancher`, `fsGarde`) pour toutes les listes et tous les sites (Vinted, Leboncoin,
+  //     Vestiaire, eBay).
+  // </filtre-statut-regle>
+  const FS_CLE = 'vrmFiltresStatut';
+  let fsChoix = {};
+  try {
+    chrome.storage.local.get(FS_CLE, (g) => {
+      try { void chrome.runtime.lastError; const v = g && g[FS_CLE]; if (v && typeof v === 'object' && !Array.isArray(v)) { fsChoix = v; if (listes && carte && carte.classList.contains('on')) rendre(); } } catch (_) {}
+    });
+  } catch (_) {}
+  const fsSite = () => String((listes && listes.plateforme) || 'vinted');
+  // Les statuts choisis pour CETTE liste sur CE site, seulement parmi `etats` (vide = tout).
+  function fsActifs(liste, etats) {
+    let l = null; try { l = fsChoix[liste + ':' + fsSite()]; } catch (_) { l = null; }
+    return new Set((Array.isArray(l) ? l : []).filter((k) => typeof k === 'string' && etats.includes(k)));
+  }
+  function fsPoser(liste, set) {
+    try { fsChoix = Object.assign({}, fsChoix, { [liste + ':' + fsSite()]: [...set] }); } catch (_) {}
+    try { chrome.storage.local.set({ [FS_CLE]: fsChoix }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); } catch (_) {}
+  }
+  const fsGarde = (actifs, k) => actifs.size === 0 || actifs.has(k);
+  // Le menu : « Statut · Tout » (ou le statut choisi, ou leur nombre) ; dedans « Tout » puis chaque statut et son compteur.
+  function fsMenu(liste, etats, libelle, compteur, ouvert, attrMenu, attrStatut) {
+    const actifs = fsActifs(liste, etats);
+    const resume = actifs.size === 0 ? TU('fs_tout') : actifs.size === 1 ? libelle([...actifs][0]) : String(actifs.size);
+    return `<details class="cols5 statut6" ${attrMenu} data-fs-liste="${esc(liste)}" data-fs-choix="${esc([...actifs].join(','))}"${ouvert ? ' open' : ''}><summary>${esc(TU('a_statut'))} · <span data-fs-resume>${esc(resume)}</span></summary><div class="cols5-l">`
+      + `<label data-fs-tout-l><input type="checkbox" data-fs-tout="${esc(liste)}"${actifs.size === 0 ? ' checked' : ''}> <span>${esc(TU('fs_tout'))}</span><b></b></label>`
+      + etats.map((k) => `<label><input type="checkbox" ${attrStatut}="${esc(k)}" data-fs-statut="${esc(k)}" data-fs-de="${esc(liste)}"${actifs.has(k) ? ' checked' : ''}> <span>${esc(libelle(k))}</span><b data-fs-n="${esc(k)}">${compteur(k)}</b></label>`).join('')
+      + '</div></details>';
+  }
+  function fsBrancher(racine, liste, etats) {
+    racine.querySelectorAll(`[data-fs-statut][data-fs-de="${liste}"]`).forEach((c) => c.addEventListener('change', () => {
+      const k = c.getAttribute('data-fs-statut'); const a = fsActifs(liste, etats);
+      if (a.has(k)) a.delete(k); else a.add(k);
+      fsPoser(liste, a); rendre();
+    }));
+    racine.querySelectorAll(`[data-fs-tout="${liste}"]`).forEach((c) => c.addEventListener('change', () => { fsPoser(liste, new Set()); rendre(); }));
+  }
   let annConfirme = null, annEnVol = false, annResultat = null, annActionPre = '';
   // 5.470 (`supprimervinted`) : « Supprimer » UNE annonce — Leboncoin (5.410) ou Vinted, selon le site du panneau. Le fond rend
   //    d'abord SA confirmation « sans retour » (rien ne part) ; seul « Oui, supprimer de … » renvoie avec `sansRetour`.
@@ -5479,7 +5528,7 @@ function vrmVerifVisible(sel) {
   //    droite | Statut en étiquette douce | ⋯ (la fiche). Rien ne part d'ici sans SON toucher de confirmation.
   const dateCourte5 = (t) => { const n = Number(t); if (!(n > 0)) return '—'; try { const d = new Date(n); const p = (x) => String(x).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; } catch (_) { return '—'; } };
   const jourCourt5 = (t) => dateCourte5(t).split(' ')[0];
-  let annStatuts = null, annStatutOuvert = false, annTri = { col: 'date', sens: -1 };
+  let annStatutOuvert = false, annTri = { col: 'date', sens: -1 };
   const valeurTri5 = (x, c) => (c === 'prix' ? Number(x.prix) || 0 : c === 'date' ? Number(x.depuis) || 0 : c === 'vues' ? Number(x.vues) || 0 : c === 'favoris' ? Number(x.favoris) || 0 : c === 'mini' ? Number(x.mini) || 0 : c === 'achat' ? Number(x.achat) || 0 : c === 'statut' ? String(x.statut || '') : c === 'num' ? String(x.num || '') : String(x.titre || '').toLowerCase());
   const trier5 = (l, tri) => l.slice().sort((a, b) => { const va = valeurTri5(a, tri.col), vb = valeurTri5(b, tri.col); return (va > vb ? 1 : va < vb ? -1 : 0) * tri.sens; });
   const etiquette5 = (k, texte, ton) => `<span class="et6" data-statut="${esc(k)}"${ton ? ` data-ton="${ton}"` : ''}>${esc(texte)}</span>`;
@@ -5542,10 +5591,10 @@ function vrmVerifVisible(sel) {
     const st = a.statuts || null;
     const q = annCherche.trim().toLowerCase();
     const toutes = Array.isArray(a.toutes) ? a.toutes : a.liste.map((x) => Object.assign({ statut: a.aConfirmer ? 'a_confirmer' : 'en_vente' }, x));
-    const choisis = annStatuts || new Set(STATUTS5);
+    const choisis = fsActifs('annonces', STATUTS5);   // 5.691 (<filtre-statut-regle>) : vide = tout
     const tronque6 = Number(a.nTous) > toutes.length;
     const nIci6 = (k) => toutes.filter((x) => (x.statut || 'a_confirmer') === k).length;
-    const vus = trier5(toutes.filter((x) => choisis.has(x.statut || 'a_confirmer') && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)), annTri);
+    const vus = trier5(toutes.filter((x) => fsGarde(choisis, x.statut || 'a_confirmer') && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)), annTri);
     for (const id of [...annSel]) if (!toutes.some((x) => x.id === id)) annSel.delete(id);
     const nSel = [...annSel].length;
     const cols = COLS6.filter((c) => annCols.has(c));
@@ -5562,7 +5611,9 @@ function vrmVerifVisible(sel) {
     // Vestiaire : tant que le geste n'est pas appris, « Supprimer » est éteint et le geste à faire UNE fois est dit.
     const vcPasAppris = site === 'vestiaire' && vcSuppr6 && !vcApprisOk ? `<p class="note5" data-vc-suppr-pas-appris>${esc(TU('a_vc_suppr_pas_appris'))}</p>` : '';
     // 5.571 : « Fermée » (5.564) comme « À confirmer » : montrée seulement quand une annonce l'est (jamais un « 0 » inutile).
-    const statutMenu = `<details class="cols5 statut6" data-ann-statut-menu${annStatutOuvert ? ' open' : ''}><summary>${esc(TU('a_statut'))}${annStatuts ? ` · ${annStatuts.size}` : ''}</summary><div class="cols5-l">${STATUTS5.filter((k) => (k !== 'a_confirmer' && k !== 'ferme') || (st && st[k])).map((k) => `<label><input type="checkbox" data-ann-statut="${k}"${choisis.has(k) ? ' checked' : ''}> <span>${esc(TU(k === 'a_confirmer' ? 's_pas_revues' : 's_' + k))}</span><b data-ann-statut-n="${k}">${st ? (tronque6 && nIci6(k) !== Number(st[k] || 0) ? `${nIci6(k).toLocaleString('fr-FR')} / ${Number(st[k] || 0).toLocaleString('fr-FR')}` : Number(st[k] || 0).toLocaleString('fr-FR')) : '—'}</b></label>`).join('')}</div></details>`
+    // 5.691 (<filtre-statut-regle>) : le composant commun — aucun statut coché d'office.
+    const etatsA6 = STATUTS5.filter((k) => (k !== 'a_confirmer' && k !== 'ferme') || (st && st[k]));
+    const statutMenu = fsMenu('annonces', etatsA6, (k) => TU(k === 'a_confirmer' ? 's_pas_revues' : 's_' + k), (k) => (st ? (tronque6 && nIci6(k) !== Number(st[k] || 0) ? `${nIci6(k).toLocaleString('fr-FR')} / ${Number(st[k] || 0).toLocaleString('fr-FR')}` : Number(st[k] || 0).toLocaleString('fr-FR')) : '—'), annStatutOuvert, 'data-ann-statut-menu', 'data-ann-statut');
       // ⚠️ 5.583 (revue du panneau, défaut 6) : au-delà de 300 annonces, les lignes montrées ne sont pas toutes : « 300 sur 400 » est DIT
       //    (et chaque compteur « n / total »), « Tout sélectionner » ne choisit que celles qui sont montrées.
       + (tronque6 ? `<p class="note5" data-ann-sur="${toutes.length}" data-ann-tous="${Number(a.nTous)}">${esc(TU('ann_sur', { n: toutes.length.toLocaleString('fr-FR'), m: Number(a.nTous).toLocaleString('fr-FR') }))}</p>` : '');
@@ -5724,7 +5775,7 @@ function vrmVerifVisible(sel) {
     const vn = racine.querySelector('[data-ven-confirme-non]'); if (vn) vn.addEventListener('click', () => { venConfirme = null; rendre(); });
     const vy = racine.querySelector('[data-ven-confirme-ok]'); if (vy) vy.addEventListener('click', () => { if (venConfirme && venConfirme.k === 'commander') commanderBordereaux(venConfirme.txs); });
   }
-  let venStatuts = null, venStatutOuvert = false, venTri = { col: 'afaire', sens: 1 }, venCherche = '';   // 5.583 : par défaut, ce qui est à faire d'abord (l'ordre du fond)
+  let venStatutOuvert = false, venTri = { col: 'afaire', sens: 1 }, venCherche = '';   // 5.583 : par défaut, ce qui est à faire d'abord (l'ordre du fond)
   // ══ 5.419 (Julien, 21 nov. : « dans les Commandes, je veux pouvoir sélectionner les commandes et faire des choses
   //    dessus, par exemple sélectionner celles qui ne sont pas encore expédiées pour imprimer les bordereaux ») ════════
   //    · une case sur CHAQUE commande (identité : son n° de transaction), « tout sélectionner » sur le filtre montré ;
@@ -5783,7 +5834,7 @@ function vrmVerifVisible(sel) {
     const q = venCherche.trim().toLowerCase();
     const etats = ['a_expedier', 'a_verifier', 'en_route', 'livree', 'finalisee', 'annulee', 'pas_su'];
     const compte = Object.fromEntries(etats.map((k) => [k, v.liste.filter((x) => (x.etat || 'pas_su') === k).length]));
-    const choisis = venStatuts || new Set(etats);
+    const choisis = fsActifs('ventes', etats);   // 5.691 (<filtre-statut-regle>) : vide = tout
     const valeur = (x, c) => (c === 'afaire' ? (Number.isFinite(Number(x.ordre)) ? Number(x.ordre) : 1e9) : c === 'prix' ? Number(x.prix) || 0 : c === 'date' ? Number(x.date) || 0 : c === 'transporteur' ? String(x.transporteur || '') : c === 'statut' ? String(x.etat || '') : String(x.titre || '').toLowerCase());
     const nF = Object.fromEntries(FILTRES_V9.map((k) => [k, v.liste.filter((x) => filtreV9(x, k)).length]));
     if (!FILTRES_V9.includes(venFiltre) && !(venFiltre === 'relancer' && listes.plateforme === 'vinted')) venFiltre = 'tous';
@@ -5794,8 +5845,8 @@ function vrmVerifVisible(sel) {
     // 5.583 : la liste lue est plus courte que le total ⇒ « n sur N montrées », jamais un total qui se dit complet.
     const surV = v.partiel ? `<p class="note5" data-ven-partiel="${v.liste.length}:${Number(v.total) || 0}">${esc(TU('ann_sur', { n: v.liste.length, m: Number(v.total) || 0 }))}</p>` : '';
     if (venFiltre === 'relancer') return segV + relancesAcheteursHtml();
-    const vus = v.liste.filter((x) => filtreV9(x, venFiltre) && choisis.has(x.etat || 'pas_su') && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)).slice().sort((a2, b2) => { const va = valeur(a2, venTri.col), vb = valeur(b2, venTri.col); return (va > vb ? 1 : va < vb ? -1 : 0) * venTri.sens; });
-    const menu = `<details class="cols5 statut6" data-ven-statut-menu${venStatutOuvert ? ' open' : ''}><summary>${esc(TU('a_statut'))}${venStatuts ? ` · ${venStatuts.size}` : ''}</summary><div class="cols5-l">${etats.map((k) => `<label><input type="checkbox" data-ven-statut="${k}"${choisis.has(k) ? ' checked' : ''}> <span>${esc(TU(ETAT_V6[k][0]))}</span><b>${compte[k]}</b></label>`).join('')}</div></details>`;
+    const vus = v.liste.filter((x) => filtreV9(x, venFiltre) && fsGarde(choisis, x.etat || 'pas_su') && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)).slice().sort((a2, b2) => { const va = valeur(a2, venTri.col), vb = valeur(b2, venTri.col); return (va > vb ? 1 : va < vb ? -1 : 0) * venTri.sens; });
+    const menu = fsMenu('ventes', etats, (k) => TU(ETAT_V6[k][0]), (k) => compte[k], venStatutOuvert, 'data-ven-statut-menu', 'data-ven-statut');   // 5.691 (<filtre-statut-regle>)
     const prets = v.liste.filter(imprimable);
     for (const t of [...venSel]) if (!v.liste.some((x) => String(x.tx) === t)) venSel.delete(t);
     const aImprimer = venSel.size ? [] : prets;   // 5.419 : une sélection ⇒ la barre du bas ; sinon « Imprimer les N » prêts, comme avant
@@ -5805,7 +5856,7 @@ function vrmVerifVisible(sel) {
     // 14 déc. (extension sobre) : « 5 commande(s) » répétait le nombre du filtre choisi (« Toutes 5 ») — il ne s'écrit que
     //    quand une recherche ou le menu Statut réduit la liste (un nombre qui n'est nulle part ailleurs).
     const nSeg = venFiltre === 'relancer' ? null : nF[venFiltre];
-    const ligneN = `<div class="n6"${!q && !venStatuts && nSeg === vus.length ? ' hidden' : ''}><span data-ven-n="${vus.length}">${esc(TU('v_n_commandes', { n: vus.length }))}</span></div>` + (impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : '');
+    const ligneN = `<div class="n6"${!q && !choisis.size && nSeg === vus.length ? ' hidden' : ''}><span data-ven-n="${vus.length}">${esc(TU('v_n_commandes', { n: vus.length }))}</span></div>` + (impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : '');
     if (!vus.length) return outils + ligneN + `<div class="val gris vide6" data-ventes-filtre="0">${esc(TU('a_aucune'))}</div>` + barreVentesHtml(prets);
     const toutV = vus.every((x) => venSel.has(String(x.tx)));
     const cellule = (x, c) => (c === 'prix' ? `<b>${esc(eurosL(x.prix))}</b>` : c === 'date' ? esc(jourCourt5(x.date)) : c === 'transporteur' ? transpHtml6(x) : c === 'limite' ? limiteHtml6(x) : c === 'bordereau' ? (x.depose ? `<span class="dep7" data-depose="${esc(x.tx)}">${esc(TU('dep7_court'))}</span>` : boutonImp6(x, true)) : x.cmd ? etiquette5(x.cmd, TU('cmd_' + x.cmd), ['payee', 'bordereau_a_creer', 'bordereau_pret', 'litige', 'retour', 'a_verifier'].includes(x.cmd) ? 'ambre' : '') + `<span hidden data-ven-cmd="${esc(x.cmd)}"></span>` + (x.aConfirmer ? `<span class="v6-conf" data-ven-a-confirmer="${esc(x.aConfirmer)}" title="${esc(TU('v9_a_confirmer_r'))}">${esc(TU('v9_a_confirmer'))}</span>` : '') : x.depose ? etiquette5('depose', deposeTxt7(x), '') : etiquette5(x.etat || 'pas_su', TU(ETAT_V6[x.etat || 'pas_su'] ? ETAT_V6[x.etat || 'pas_su'][0] : 'v_pas_su'), (ETAT_V6[x.etat] || [])[1] || '') + (x.aConfirmer ? `<span class="v6-conf" data-ven-a-confirmer="${esc(x.aConfirmer)}" title="${esc(TU('v9_a_confirmer_r'))}" aria-label="${esc(TU('v9_a_confirmer') + ' · ' + TU('v9_a_confirmer_r'))}">${esc(TU('v9_a_confirmer'))}</span>` : ''));
@@ -5986,10 +6037,10 @@ function vrmVerifVisible(sel) {
     return l.sort((a, b) => { const ca = tcEtat.par.get(String(a.conv)), cb = tcEtat.par.get(String(b.conv)); return (ca ? ca.rangTri : 1e9) - (cb ? cb.rangTri : 1e9); });
   }
   function brancherAnnonces(racine) {
-    racine.querySelectorAll('[data-ann-statut]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-ann-statut'); const base = annStatuts || new Set(STATUTS5); if (c.checked) base.add(k); else base.delete(k); annStatuts = base; rendre(); }));
+    fsBrancher(racine, 'annonces', STATUTS5);   // 5.691 (<filtre-statut-regle>)
     const sm = racine.querySelector('[data-ann-statut-menu]'); if (sm) sm.addEventListener('toggle', () => { annStatutOuvert = sm.open; });
     racine.querySelectorAll('[data-ann-tri]').forEach((b) => b.addEventListener('click', () => { const c = b.getAttribute('data-ann-tri'); annTri = annTri.col === c ? { col: c, sens: -annTri.sens } : { col: c, sens: c === 'titre' ? 1 : -1 }; rendre(); }));
-    racine.querySelectorAll('[data-ven-statut]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-ven-statut'); const base = venStatuts || new Set(['a_expedier', 'en_route', 'finalisee', 'annulee', 'pas_su']); if (c.checked) base.add(k); else base.delete(k); venStatuts = base; rendre(); }));
+    fsBrancher(racine, 'ventes', ['a_expedier', 'a_verifier', 'en_route', 'livree', 'finalisee', 'annulee', 'pas_su']);   // 5.691 (<filtre-statut-regle>)
     const vm = racine.querySelector('[data-ven-statut-menu]'); if (vm) vm.addEventListener('toggle', () => { venStatutOuvert = vm.open; });
     racine.querySelectorAll('[data-ven-tri]').forEach((b) => b.addEventListener('click', () => { const c = b.getAttribute('data-ven-tri'); venTri = venTri.col === c ? { col: c, sens: -venTri.sens } : { col: c, sens: c === 'titre' ? 1 : -1 }; rendre(); }));
     const vc = racine.querySelector('[data-ven-cherche]'); if (vc) vc.addEventListener('input', () => { venCherche = vc.value; const pos = vc.selectionStart; rendre(); const n = carte.querySelector('[data-ven-cherche]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } });
@@ -8267,13 +8318,13 @@ function vrmVerifVisible(sel) {
   }
   // « Nouvelle version disponible » : seulement installée À LA MAIN (zip, fichier
   // Orion) et plus ancienne que celle servie. Boutique ⇒ rien (elle se met à jour).
-  const LIENS_PAQUET = ['https://vrm.center/VRM-extension.zip', 'https://vrm.center/VRM-Orion.xpi'];
+  const LIENS_PAQUET = ['https://vrm.center/VRM-extension.zip', 'https://vrm.center/VRM-Orion.xpi', 'https://vrm.center/VRM-Orion-dossier.zip'];
   // 5.406 : un bandeau FIN (« Version 5.406 disponible · Mettre à jour ») ; les étapes ne
   // s'ouvrent qu'au toucher (« Comment ? »). Plus le bloc qui prenait la moitié de la carte.
   function majHtml(m) {
     const depassee = !!(m && Array.isArray(m.depassees) && m.depassees.length);   // 5.613 : la configuration distante la dit trop ancienne
     if (!m || !(m.nouvelle === true || depassee) || m.origine === 'boutique' || !LIENS_PAQUET.includes(String(m.lien || ''))) return '';
-    const orion = m.moteur === 'firefox';
+    const orion = m.paquet === 'orion';   // 5.691 (`etatunique`) : le PAQUET dit par le fond — un ordinateur n'a jamais le pas à pas d'Orion
     const etapes = orion ? ['c_maj_orion1', 'c_maj_orion2', 'c_maj_orion3'] : ['c_maj_chrome1', 'c_maj_chrome2', 'c_maj_chrome3'];
     return `<div class="maj5" data-maj="${esc(m.servie || '')}"${depassee ? ` data-maj-depassee="${esc(m.depassees.join(','))}"` : ''}><div class="vu-bandeau"><span>${esc(depassee ? TU('c_maj_depassee') : TU('c_maj', { v: m.servie }))}</span>`
       + `<a class="vu-btn" data-maj-telecharger href="${esc(m.lien)}" target="_blank" rel="noopener" download>${esc(TU('c_maj_b'))}</a></div>`
@@ -8453,7 +8504,8 @@ function vrmVerifVisible(sel) {
     // nous-mêmes (page de réparation) ; le geste manuel n'est dit qu'en secours.
     // Firefox (5.188) n'a ni chrome://extensions ni ⟳ : on y désactive puis
     // réactive l'extension dans about:addons.
-    const FIREFOX = (() => { try { return typeof browser !== 'undefined' && !!browser.runtime; } catch (_) { return false; } })();
+    // 5.691 : par le PAQUET (manifeste gecko), jamais `typeof browser` — Chrome l'expose aussi (il disait « about:addons » sur Chrome).
+    const FIREFOX = (() => { try { if (globalThis.__vrmOrionCompat === true) return false; const m = chrome.runtime.getManifest(); return !!(m && m.browser_specific_settings && m.browser_specific_settings.gecko); } catch (_) { return false; } })();
     const SI_MUETTE = FIREFOX
       ? "L'extension ne répond pas pour l'instant. Si ça dure, ouvre about:addons, désactive puis réactive VRM (dans ce Firefox)."
       : "L'extension ne répond pas pour l'instant. Si ça dure, ouvre chrome://extensions et clique ⟳ sur VRM (dans ce navigateur).";
@@ -8615,7 +8667,8 @@ function vrmVerifVisible(sel) {
     const avecListes = connecte && ['vinted', 'leboncoin', 'vestiaire'].includes(e.plateforme) && !(e.plateforme === 'vinted' && (!e.site || !e.site.id || e.site.choix === 'non'));
     const gestes = (connecte
       ? (avecListes ? '\u0000LISTES\u0000' : '')
-      : (v && v.connecte) || formulaire ? '' : `<button class="b" data-montrer-connexion>Me connecter</button>`) + (formulaire ? '' : liensHtml(e, fileFav));
+      // 5.691 (`etatunique`) : « Me connecter » seulement quand « pas relié » est PROUVÉ ; « pas su » (`vrm: null`) n'en propose aucun.
+      : (v && v.connecte) || formulaire || !v ? '' : `<button class="b" data-montrer-connexion>Me connecter</button>`) + (formulaire ? '' : liensHtml(e, fileFav));
     const resume = resumeEtat(e);
     // Leboncoin (5.335, sa décision du 9 nov.) : les trois lignes Compte · Annonces ·
     // Ventes SONT le message principal — visibles, jamais repliées, pas doublées.
@@ -9828,6 +9881,11 @@ function vrmVerifVisible(sel) {
     //    le formulaire (e-mail + mot de passe VRM, dessiné dans la carte en
     //    5.329 ; Google / Discord seulement en petite fenêtre). Aucun onglet.
     //    (11 octobre, retiré : le logo ouvrait VRM, qui adressait sa session.)
+    // ⚠️ 5.691 (`etatunique`, Julien le 17 déc. : « quand je clique […] ça met me connecter ») : SEULEMENT quand « pas
+    //    relié » est PROUVÉ (`connecte === false`, <lien-unique-regle> du fond). « Pas su » (`vrm: null` : jeton en cours
+    //    de renouvellement, fond réveillé à froid) ⇒ la carte s'ouvre et dit « — · pas su », le lien est relu 2 s plus
+    //    tard ; jamais le formulaire de connexion à quelqu'un qui est relié.
+    if (!v) { doigt = true; carte.classList.add('on'); rendre(); setTimeout(() => { rafraichir().catch(() => {}); }, 2000); return; }
     ouvrirConnexion();
   }
   // Le type d'entrée du DERNIER geste (souris, doigt, stylet) : c'est lui qui
