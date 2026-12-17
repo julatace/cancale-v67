@@ -2198,13 +2198,31 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .vx6 .vu-seg button, .carte[data-grand] .vx6 .seg6 button { min-height: 44px; border: 0 !important; border-radius: 10px; background-color: transparent; box-shadow: none; color: var(--n-encre-2); font: 600 13px/18px var(--n-police); transition: transform 90ms ease-out; }
   .carte[data-grand] .vx6 .vu-seg button[aria-pressed="true"], .carte[data-grand] .vx6 .vu-seg button[aria-selected="true"], .carte[data-grand] .vx6 .seg6 button[aria-pressed="true"], .carte[data-grand] .vx6 .seg6 button[aria-selected="true"] {
     background-color: var(--n-carte) !important; color: var(--n-encre) !important; box-shadow: 0 1px 2px rgb(0 0 0 / .25) !important; }
-  /* 17 déc. (robot-accompagne) : « Le robot parle » = le segment de la maison (puces, la choisie à l'encre), 4 cases égales,
-     2 × 2 au téléphone ; puis les deux interrupteurs. Sélecteur plus fort que « .corps6 .vu-btn » (vrm-ui.js), qui effaçait la
-     choisie (les 4 cases au même gris). */
-  .carte[data-grand].carte .vx6 [data-robot-reglage].grp5 .seg6 { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px !important; padding: 0 !important; margin: 4px 0 8px; background: transparent !important; box-shadow: none !important; }
-  .carte[data-grand].carte .vx6 [data-robot-reglage].grp5 .seg6 button.vu-btn { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; margin: 0; padding: 0 10px !important; border: 0 !important; border-radius: 999px !important; background: var(--n-carte-2) !important; box-shadow: none !important; color: var(--n-encre-2) !important; font: 600 13px/16px var(--n-police) !important; }
-  .carte[data-grand].carte .vx6 [data-robot-reglage].grp5 .seg6 button.vu-btn[aria-pressed="true"] { background: var(--n-plein, var(--n-encre)) !important; color: var(--n-sur-plein, var(--n-carte)) !important; }
-  @media (max-width: 560px) { .carte[data-grand].carte .vx6 [data-robot-reglage].grp5 .seg6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* 17 déc. (robot-accompagne) : une page de Paramètres = la grille de l'Accueil. En tête : UN retour (rond, chevron) + le titre
+     de la page. « Affichage » : sections à 28, titre gris 13 décalé de 4, groupe arrondi 22, rangées 56 séparées (filet décalé de 16),
+     « Pourquoi ? » sous le groupe. « Le robot parle » : un segment sur une ligne, la case choisie à l'encre (sélecteur plus fort que
+     « .corps6 .vu-btn » de vrm-ui.js, qui effaçait la choisie). */
+  .carte[data-grand] .par7-tete { display: flex; align-items: center; gap: 4px; padding: 4px 16px 0 8px; }
+  .carte[data-grand] .par7-retour { width: 44px; height: 44px; flex: none; display: grid; place-items: center; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--n-encre); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 90ms ease-out; }
+  .carte[data-grand] .par7-retour:hover { background: var(--n-carte-2); }
+  .carte[data-grand] .par7-retour:active { transform: scale(.94); }
+  .carte[data-grand] .par7-retour:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .carte[data-grand] .par7-tete h2 { margin: 0; font: 600 20px/26px var(--n-police); letter-spacing: -.01em; color: var(--n-encre); }
+  .carte[data-grand].carte .vx6 [data-par-affichage] { display: flex; flex-direction: column; gap: 28px; padding: 12px 16px 24px; }
+  .carte[data-grand].carte .vx6 [data-par-affichage] .grp7 { margin: 0 !important; }
+  .carte[data-grand].carte .vx6 [data-par-affichage] .grp7 > h3 { margin: 0 0 8px !important; padding: 0 4px; font: 500 13px/18px var(--n-police) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--n-encre-2) !important; }
+  .carte[data-grand].carte .vx6 [data-par-affichage] .grp7-g { background: var(--n-carte); border-radius: 22px; overflow: hidden; }
+  .carte[data-grand].carte .vx6 [data-par-affichage] .grp7-g > * { position: relative; box-sizing: border-box; width: 100%; min-height: 56px; margin: 0 !important; padding: 8px 16px !important; border: 0 !important; border-radius: 0 !important; background: transparent; }
+  .carte[data-grand].carte .vx6 [data-par-affichage] .grp7-g > * + *::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--n-trait); }
+  .carte[data-grand].carte .vx6 [data-par-affichage] .grp7-g > .rg5 { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; text-decoration: none; color: var(--n-encre); font: 500 15px/20px var(--n-police) !important; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .carte[data-grand].carte .vx6 [data-par-affichage] .grp7-g > .rg5:hover { background: var(--n-carte-2); }
+  .carte[data-grand].carte .vx6 [data-par-affichage] .grp7-g > .rg5 i { color: var(--n-encre-3); font-size: 18px; }
+  .carte[data-grand].carte .vx6 [data-par-affichage] .grp7-g > .rg6 b { font: 500 15px/20px var(--n-police) !important; }
+  .carte[data-grand].carte .vx6 [data-par-affichage] .grp7-g > .rg6 small { font: 400 13px/18px var(--n-police) !important; color: var(--n-encre-2) !important; }
+  .carte[data-grand].carte .vx6 [data-par-affichage] .grp7 > .pq7 { margin: 4px 4px 0; }
+  .carte[data-grand].carte .vx6 [data-par-affichage] [data-robot-reglage].grp5 .seg6 { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 4px !important; min-height: 0; padding: 8px !important; background: transparent !important; box-shadow: none !important; }
+  .carte[data-grand].carte .vx6 [data-par-affichage] [data-robot-reglage].grp5 .seg6 button.vu-btn { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 44px; margin: 0; padding: 0 4px !important; border: 0 !important; border-radius: 999px !important; background: var(--n-carte-2) !important; box-shadow: none !important; color: var(--n-encre-2) !important; font: 600 13px/16px var(--n-police) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .carte[data-grand].carte .vx6 [data-par-affichage] [data-robot-reglage].grp5 .seg6 button.vu-btn[aria-pressed="true"] { background: var(--n-plein, var(--n-encre)) !important; color: var(--n-sur-plein, var(--n-carte)) !important; }
   /* L'interrupteur : la forme de l'app (51 × 31 dans une cible de 44). Allumé = l'encre ; éteint = le creux. */
   .carte[data-grand] .sw7 { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 51px !important; height: 31px !important; margin: 6px 0; padding: 0; border: 0; border-radius: 16px;
     background: var(--n-gris-bord, var(--n-trait)); cursor: pointer; transition: background-color 160ms ease-out, transform 90ms ease-out; }
@@ -6928,7 +6946,7 @@ function vrmVerifVisible(sel) {
   function parametresHtml6(e, blocs, apres) {
     const titreDe = (x) => (x.titre ? esc(x.titre) : ((/<h3[^>]*>([\s\S]*?)<\/h3>/.exec(x.h) || [])[1] || '').replace(/<[^>]+>/g, '').trim());
     if (parSous) {
-      for (const [, l] of blocs) { const x = l.find((y) => y.k === parSous && y.h); if (x) return `<div class="par5" data-parametres data-par-sous="${esc(x.k)}"><div class="au6-haut"><button type="button" class="vu-lien par6-retour" data-par-retour>‹ ${esc(TU('c_parametres'))}</button></div>${x.h}</div>`; }
+      for (const [, l] of blocs) { const x = l.find((y) => y.k === parSous && y.h); if (x) return `<div class="par5" data-parametres data-par-sous="${esc(x.k)}"><div class="au6-haut par7-tete"><button type="button" class="par7-retour" data-par-retour aria-label="${esc(TU('par6_retour'))}" title="${esc(TU('par6_retour'))}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>${titreDe(x)}</h2></div>${x.titre ? x.h : x.h.replace(/<h3[^>]*>[\s\S]*?<\/h3>/, '')}</div>`; }
       parSous = '';
     }
     const au = listes && listes.automatisations;
@@ -8677,10 +8695,15 @@ function vrmVerifVisible(sel) {
     // 12 déc. (Julien : « Paramètres simple ») : un MENU de rangées — Automatisations (4 groupes), Ce compte, L'extension —, chaque
     //    rangée ouvre SA page (« ‹ Paramètres » pour revenir). Les réglages eux-mêmes sont ceux d'avant, inchangés.
     const parSec6 = (k, h, titre) => ({ k, h: String(h || '').trim(), titre });
-    const parAffichage6 = `<div data-par-affichage><section class="grp5"><h3>${esc(TU('r_logo'))}</h3>${pq7(`<p>${esc(TU('r_logo_note'))}</p>`)}<div class="outils">${`<button class="lien" data-mini-logo>${mini ? 'Agrandir le logo' : 'Réduire le logo'}</button>`}${`<button class="lien" data-replacer-logo>${esc(TU('r_remettre'))}</button>`}</div></section>
-      <section class="grp5" data-robot-reglage="${esc(robotReglage)}"><h3>${esc(TU('ro_titre'))}</h3>${pq7(`<p>${esc(TU('ro_note'))}</p>`)}<div class="seg6" role="group" aria-label="${esc(TU('ro_titre'))}">${['tout', 'essentiel', 'ventes', 'non'].map((v) => `<button type="button" class="vu-btn" data-robot="${v}" aria-pressed="${robotReglage === v ? 'true' : 'false'}">${esc(TU('ro_' + v))}</button>`).join('')}</div>${robotReglage === 'non' ? '' : [['vrmRobotSuite', robotSuite, 'ro_suite'], ['vrmRobotActions', robotActions, 'ro_actions']].map(([k, on, lib]) => `<div class="rg6 sw7-l" data-robot-int="${k}"><span><b>${esc(TU(lib))}</b><small>${esc(TU(lib + '_n'))}</small></span><button type="button" class="sw7 sw7-b" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(TU(lib))}" data-robot-sw="${k}"></button></div>`).join('')}</section>
-      <section class="grp5"><h3>${esc(TU('r_arrivee'))}</h3><div class="outils">${e.capteCoupe === true || e.capteCoupe === false ? `<button class="lien" data-capte-reglage="${e.capteCoupe ? 'allumer' : 'couper'}">${e.capteCoupe ? 'Dire ce que VRM capte' : 'Ne plus dire ce que VRM capte'}</button>` : ''}${moisMasque ? '<button class="lien" data-mois-afficher>Afficher le résumé du mois</button>' : ''}</div></section>
-      <section class="grp5"><h3>${esc(TU('r_vrm'))}</h3>${lienVrm('?tab=settings&section=notifications', 'r_notifs')}${lienVrm('?tab=settings', 'r_langue')}</section></div>`;
+    // 17 déc. (robot-accompagne) : la page « Affichage » en LISTE GROUPÉE, la grille de l'Accueil (sections à 28, titre gris 13,
+    //   groupe arrondi 22, rangées 56 séparées) : un oui/non = un interrupteur, un geste = une rangée ; « Pourquoi ? » sous le groupe.
+    const sw7b = (attrs, on, lib, note) => `<div class="rg6 sw7-l"><span><b>${esc(lib)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span><button type="button" class="sw7 sw7-b" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${esc(lib)}" ${attrs}></button></div>`;
+    const rangee7 = (attrs, lib) => `<button type="button" class="rg5 par6-r" ${attrs}><span>${esc(lib)}</span></button>`;
+    const groupe7 = (titre, rangees, pied, attrs) => `<section class="grp5 grp7"${attrs || ''}><h3>${esc(titre)}</h3><div class="grp7-g">${rangees}</div>${pied || ''}</section>`;
+    const parAffichage6 = `<div data-par-affichage>${groupe7(TU('r_logo'), sw7b('data-mini-logo', mini, TU('r_logo_petit')) + rangee7('data-replacer-logo', TU('r_remettre')), pq7(`<p>${esc(TU('r_logo_note'))}</p>`))}
+      ${groupe7(TU('ro_titre'), `<div class="seg6" role="group" aria-label="${esc(TU('ro_titre'))}">${['tout', 'essentiel', 'ventes', 'non'].map((v) => `<button type="button" class="vu-btn" data-robot="${v}" aria-pressed="${robotReglage === v ? 'true' : 'false'}">${esc(TU('ro_' + v))}</button>`).join('')}</div>${robotReglage === 'non' ? '' : [['vrmRobotSuite', robotSuite, 'ro_suite'], ['vrmRobotActions', robotActions, 'ro_actions']].map(([k, on, lib]) => `<div class="rg6 sw7-l" data-robot-int="${k}"><span><b>${esc(TU(lib))}</b><small>${esc(TU(lib + '_n'))}</small></span><button type="button" class="sw7 sw7-b" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(TU(lib))}" data-robot-sw="${k}"></button></div>`).join('')}`, pq7(`<p>${esc(TU('ro_note'))}</p>`), ` data-robot-reglage="${esc(robotReglage)}"`)}
+      ${e.capteCoupe === true || e.capteCoupe === false || moisMasque ? groupe7(TU('r_arrivee'), (e.capteCoupe === true || e.capteCoupe === false ? sw7b(`data-capte-reglage="${e.capteCoupe ? 'allumer' : 'couper'}"`, !e.capteCoupe, TU('r_capte_dire'), TU('r_capte_dire_n')) : '') + (moisMasque ? rangee7('data-mois-afficher', TU('r_mois_afficher')) : '')) : ''}
+      ${groupe7(TU('r_vrm'), lienVrm('?tab=settings&section=notifications', 'r_notifs') + lienVrm('?tab=settings', 'r_langue'))}</div>`;
     const parDetails6 = detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? '<button class="lien" data-changer-vrm>Changer de compte VRM</button>' : '', v && v.connecte ? '<button class="lien" data-rapport>Envoyer un rapport</button>' : ''].join('') + '</div>');
     const parametres5 = grand5 ? parametresHtml6(e, [
       ['compte', [parSec6('vacances', vacancesHtml(e)), parSec6('cadence', cadenceHtml()), parSec6('precieux', `${precieuxHtml()}`), parSec6('gardeprix', gardePrixHtml())]],
