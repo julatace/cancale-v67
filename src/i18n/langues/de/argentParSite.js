@@ -15,7 +15,7 @@ export default {
   "v4ps.raisonFrais": "Verkaufsgebühren noch nicht abgerufen",
   "v4ps.raisonPublie": "Beträge pro Plattform noch nicht berechnet",
   "v4ns.partiel": "ein Teil noch nicht abgerufen",
-  "v4ns.aDater": { one: "{n} Verkauf ohne Zahlungsdatum", other: "{n} Verkäufe ohne Zahlungsdatum" },
+  "v4ns.aDater": { one: "{n} Verkauf ohne Eingangsdatum", other: "{n} Verkäufe ohne Eingangsdatum" },
   "v4ns.moisPasLus": { one: "{n} Monat noch nicht abgerufen", other: "{n} Monate noch nicht abgerufen" },
   "v4ns.prixConnus": "Preis bekannt {k}/{n}",
   "v4ns.fraisPasLus": { one: "{n} Gebühr unbekannt", other: "{n} Gebühren unbekannt" },

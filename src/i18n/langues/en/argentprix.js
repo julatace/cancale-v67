@@ -66,7 +66,7 @@ export default {
   "ap.rev.versement": "receipt dates",
   "ap.rev.relier": "not linked",
   "ap.rev.m.achat": "purchase price",
-  "ap.rev.m.versement": "payment date unknown",
+  "ap.rev.m.versement": "receipt date unknown",
   "ap.rev.m.relier": "not linked",
   "ap.rev.plus": "+ {n}",
   "ap.rev.comment": "The month’s completed sales, by their sale date. Purchase price: not entered. Receipt date: not read, the sale is in no declared month. Not linked: no No., so no purchase price possible. Each row opens the usual entry.",

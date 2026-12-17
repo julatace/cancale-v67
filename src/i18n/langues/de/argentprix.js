@@ -66,7 +66,7 @@ export default {
   "ap.rev.versement": "Eingangsdaten",
   "ap.rev.relier": "nicht verknüpft",
   "ap.rev.m.achat": "Einkaufspreis",
-  "ap.rev.m.versement": "Zahlungsdatum unbekannt",
+  "ap.rev.m.versement": "Eingangsdatum unbekannt",
   "ap.rev.m.relier": "nicht verknüpft",
   "ap.rev.plus": "+ {n}",
   "ap.rev.comment": "Die abgeschlossenen Verkäufe des Monats, nach Verkaufsdatum. Einkaufspreis: nicht eingegeben. Eingangsdatum: nicht gelesen, der Verkauf ist in keinem erklärten Monat. Nicht verknüpft: keine Nr., also kein Einkaufspreis möglich. Jede Zeile öffnet die übliche Eingabe.",

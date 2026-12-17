@@ -67,7 +67,7 @@ export default {
   "ap.rev.versement": "dates de réception",
   "ap.rev.relier": "pas reliées",
   "ap.rev.m.achat": "prix d’achat",
-  "ap.rev.m.versement": "date de paiement inconnue",
+  "ap.rev.m.versement": "date de réception inconnue",
   "ap.rev.m.relier": "pas reliée",
   "ap.rev.plus": "+ {n}",
   "ap.rev.comment": "Les ventes finalisées du mois, par leur date de vente. Prix d’achat : pas saisi. Date de réception : pas lue, la vente n’est dans aucun mois déclaré. Pas reliée : aucun N°, donc aucun prix d’achat possible. Chaque ligne ouvre la saisie habituelle.",

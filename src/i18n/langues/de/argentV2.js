@@ -59,7 +59,7 @@ export default {
   "v2.pm.texte.desc": "Vergrößert nur den Text.",
   "arn.vendu": "Verkauft",
   "arn.aVenir": "Kommendes Geld",
-  "arn.aDaterN": "{n} ohne Zahlungsdatum",
+  "arn.aDaterN": "{n} ohne Eingangsdatum",
   "arn.aDaterPourquoi": "In jenem Monat abgeschlossen ohne gelesenes Datum: in keinem Monat, bis die Erweiterung ihre Details auf vinted.fr neu gelesen hat",
   "arn.coutsSaisis": "{v} Kosten erfasst",
   "arn.voirTous": "Alle {n} ansehen",

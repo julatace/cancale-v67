@@ -15,7 +15,7 @@ export default {
   "v4ps.raisonFrais": "frais de vente pas encore récupérés",
   "v4ps.raisonPublie": "montants par site pas encore calculés",
   "v4ns.partiel": "une partie pas encore récupérée",
-  "v4ns.aDater": { one: "{n} vente sans date de paiement", other: "{n} ventes sans date de paiement" },
+  "v4ns.aDater": { one: "{n} vente sans date de réception", other: "{n} ventes sans date de réception" },
   "v4ns.moisPasLus": { one: "{n} mois pas encore récupéré", other: "{n} mois pas encore récupérés" },
   "v4ns.prixConnus": "prix connu {k}/{n}",
   "v4ns.fraisPasLus": { one: "{n} frais inconnu", other: "{n} frais inconnus" },

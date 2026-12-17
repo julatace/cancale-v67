@@ -59,7 +59,7 @@ export default {
   "v2.pm.texte.desc": "Enlarges only the text.",
   "arn.vendu": "Sold",
   "arn.aVenir": "Money to come",
-  "arn.aDaterN": "{n} without payment date",
+  "arn.aDaterN": "{n} with no receipt date",
   "arn.aDaterPourquoi": "Completed that month with no date read: in no month until the extension has re-read their details on vinted.fr",
   "arn.coutsSaisis": "{v} costs entered",
   "arn.voirTous": "See all {n}",

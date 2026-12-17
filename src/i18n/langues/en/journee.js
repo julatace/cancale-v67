@@ -119,7 +119,7 @@ export default {
   "journee.recu": "Received in",
   "journee.lu": "not read",
   "journee.mettreCote": "To set aside",
-  "journee.dater": "{x} without payment date",
+  "journee.dater": "{x} with no receipt date",
   "journee.nonComptees": "not counted",
   "journee.semaine": "This week",
   "journee.moinsSans2": "At least — without {x}",

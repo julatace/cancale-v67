@@ -15,7 +15,7 @@ export default {
   "v4ps.raisonFrais": "commissioni di vendita non ancora recuperate",
   "v4ps.raisonPublie": "importi per sito non ancora calcolati",
   "v4ns.partiel": "una parte non ancora recuperata",
-  "v4ns.aDater": { one: "{n} vendita senza data di pagamento", other: "{n} vendite senza data di pagamento" },
+  "v4ns.aDater": { one: "{n} vendita senza data di ricezione", other: "{n} vendite senza data di ricezione" },
   "v4ns.moisPasLus": { one: "{n} mese non ancora recuperato", other: "{n} mesi non ancora recuperati" },
   "v4ns.prixConnus": "prezzo noto {k}/{n}",
   "v4ns.fraisPasLus": { one: "{n} commissione sconosciuta", other: "{n} commissioni sconosciute" },

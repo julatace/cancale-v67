@@ -66,7 +66,7 @@ export default {
   "ap.rev.versement": "date di ricezione",
   "ap.rev.relier": "non collegate",
   "ap.rev.m.achat": "prezzo d’acquisto",
-  "ap.rev.m.versement": "data di pagamento sconosciuta",
+  "ap.rev.m.versement": "data di ricezione sconosciuta",
   "ap.rev.m.relier": "non collegata",
   "ap.rev.plus": "+ {n}",
   "ap.rev.comment": "Le vendite concluse del mese, per data di vendita. Prezzo d’acquisto: non inserito. Data di ricezione: non letta, la vendita non è in nessun mese dichiarato. Non collegata: nessun N°, quindi nessun prezzo d’acquisto possibile. Ogni riga apre l’inserimento abituale.",

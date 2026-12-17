@@ -15,7 +15,7 @@ export default {
   "v4ps.raisonFrais": "selling fees not retrieved yet",
   "v4ps.raisonPublie": "amounts per site not calculated yet",
   "v4ns.partiel": "part not retrieved yet",
-  "v4ns.aDater": { one: "{n} sale without payment date", other: "{n} sales without payment date" },
+  "v4ns.aDater": { one: "{n} sale with no receipt date", other: "{n} sales with no receipt date" },
   "v4ns.moisPasLus": { one: "{n} month not retrieved yet", other: "{n} months not retrieved yet" },
   "v4ns.prixConnus": "price known {k}/{n}",
   "v4ns.fraisPasLus": { one: "{n} fee unknown", other: "{n} fees unknown" },
