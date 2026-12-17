@@ -91,6 +91,13 @@ html body button.vrm-fs-croix {
 @media (hover: hover) and (pointer: fine) { html body button.vrm-fs-croix:hover .vrm-fs-croix-rond { background: var(--fu-remplir-fort, rgba(118,118,128,.2)); } }
 html body button.vrm-fs-croix:active .vrm-fs-croix-rond { transform: scale(.94); }
 html body button.vrm-fs-croix:focus-visible { outline: 2px solid var(--vrm-accent, #16181D) !important; outline-offset: -4px; }
+/* (17 déc., feuille du mot de passe) LA CROIX RESTE DANS LA FEUILLE, au retrait du contenu. La règle générale des boutons
+   « Fermer » hors de #root (`button[aria-label^=Fermer]` : `margin: -8px !important`, pour agrandir une petite croix) prenait
+   aussi celle-ci, déjà de 44 × 44 : son rond collait au bord droit (2 px) et dépassait l'arrondi de la feuille au téléphone.
+   Ici : aucune marge négative, et le rond aligné sur le bord du contenu (les 18 px du corps). Le `:not(#_)` égale l'identifiant
+   que la règle générale porte (`body>:not(#root)`). Banc : scripts/bancs/feuille-mot-de-passe.cjs (P2). */
+:root:root:root:root:root:root:root:root:root:root body .vrm-fs[data-feuille] > .vrm-fs-tete { padding-right: 18px !important; }
+:root:root:root:root:root:root:root:root:root:root body .vrm-fs[data-feuille] > .vrm-fs-tete > button.vrm-fs-croix[data-feuille-croix]:not(#_) { margin: 0 !important; }
 /* Le corps défile seul (la poignée et la croix restent à leur place). */
 .vrm-fs-corps {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
