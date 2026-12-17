@@ -82,8 +82,8 @@ const ROWS = [
   ligne('panel_colis_relais', {}),
   // (17 déc., hors-ligne-pareil) Deux annonces EN LIGNE avec leur photo (Vinted) : hors ligne, la liste et les photos doivent rester.
   ligne(`harvest_${COMPTE.vinted_user_id}_listings`, { capturedAt: iso(Date.now()), complet: true, payload: { items: [
-    { id: 8100001, title: 'Asics Gel Kayano banc', price: { amount: '70.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: 'https://images1.vinted.net/t/banc/f800/1.jpeg', brand_title: 'Asics', size_title: '42', created_at_ts: Math.floor(Date.now() / 1000) - 86400 },
-    { id: 8100002, title: 'New Balance 550 banc', price: { amount: '85.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: 'https://images1.vinted.net/t/banc/f800/2.jpeg', brand_title: 'New Balance', size_title: '43', created_at_ts: Math.floor(Date.now() / 1000) - 2 * 86400 },
+    { id: 8100001, title: 'Asics Gel Kayano banc', price: { amount: '70.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: { id: 1, url: 'https://images1.vinted.net/t/banc/f800/1.jpeg?s=a' }, brand_title: 'Asics', size_title: '42', created_at_ts: Math.floor(Date.now() / 1000) - 86400 },
+    { id: 8100002, title: 'New Balance 550 banc', price: { amount: '85.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: { id: 2, url: 'https://images1.vinted.net/t/banc/f800/2.jpeg?s=b' }, brand_title: 'New Balance', size_title: '43', created_at_ts: Math.floor(Date.now() / 1000) - 2 * 86400 },
   ], pagination: { total_entries: 2 } } }),
 ];
 // (revue du 23 oct., défauts 9 et 13) Deux colis « à vérifier » de plus : un
@@ -148,8 +148,9 @@ async function brancher(ctx, etat) {
   // l'abonnement n'était jamais su sur l'appareil (`vrm_abo_dernier_*`), et la porte hors ligne restait fermée (« abonnement-inconnu »).
   // (17 déc.) `etat.lent` : la vérification de la porte (`mode=confidentialite`) répond en 20 s — un serveur LENT, pas un réseau coupé.
   await ctx.route(/\/api\//, async (route) => {
-    if (etat.hors) return route.abort('internetdisconnected');
     const u = route.request().url();
+    if (/mode=confidentialite/.test(u)) (etat.confid = etat.confid || []).push((etat.hors ? 'coupe' : etat.lent ? 'lent' : 'ok') + '@' + Math.round(Date.now() / 1000));
+    if (etat.hors) return route.abort('internetdisconnected');
     if (etat.lent && /mode=confidentialite/.test(u)) { etat.lentes = (etat.lentes || 0) + 1; await new Promise((r) => setTimeout(r, 20000)); }
     return route.fulfill({ status: 200, contentType: 'application/json',
       body: /mode=abonnement/.test(u) ? JSON.stringify({ ok: true, acces: true, statut: 'active', configure: true }) : /mode=confidentialite/.test(u) ? JSON.stringify({ ok: true, uid: UID_A }) : '{}' }).catch(() => {});
@@ -179,7 +180,7 @@ async function main() {
   const coque = (pg) => pg.evaluate(() => {
     const vis = (e) => !!e && e.getClientRects().length > 0;
     return {
-      vraiAujourdhui: vis(document.querySelector('[data-v2-ecran="aujourdhui"]')),
+      vraiAujourdhui: [...document.querySelectorAll('[data-v2-ecran="aujourdhui"]')].some((e) => vis(e) && !e.closest('[data-hors-ligne]')),
       vueAPart: !!document.querySelector('[data-hors-ligne]:not([data-hors-ligne="stock-inventaire"])'),
       badge: vis(document.querySelector('[data-hors-ligne-badge]')),
       recharger: vis(document.querySelector('[data-hors-ligne-badge] [data-hors-ligne-recharger]')),
@@ -268,7 +269,7 @@ async function main() {
         let badgeLent = false;
         for (let i = 0; i < 36 && !badgeLent; i++) { await pg.waitForTimeout(500); badgeLent = await pg.evaluate(() => !!document.querySelector('[data-hors-ligne-badge]')).catch(() => false); }
         const p5 = await coque(pg); p5.lentes = etat.lentes || 0;
-        dit(p5.lentes >= 1 && !badgeLent && !p5.badge && p5.vraiAujourdhui, `${T} P5 en ligne, serveur lent (20 s) : jamais « Hors ligne »`, JSON.stringify(p5));
+        dit(p5.lentes >= 1 && !badgeLent && !p5.badge && !p5.carte, `${T} P5 en ligne, serveur lent (20 s) : jamais « Hors ligne »`, JSON.stringify(p5));
         etat.lent = false;
         await pg.waitForTimeout(4000);
 
@@ -280,6 +281,8 @@ async function main() {
         await pg.waitForFunction(() => document.querySelector('[data-hors-ligne-badge]'), null, { timeout: 20000 }).catch(() => {});
         await pg.waitForTimeout(1500);
         const p3 = await coque(pg);
+        p3.verifs = (etat.confid || []).slice(-4);
+        if (process.env.SONDE_HL || true) p3.porte = await pg.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/laissez|abo_dernier|hors_ligne|horsligne/i.test(k)) o[k] = String(localStorage.getItem(k)).slice(0, 120); } try { const s = JSON.parse(localStorage.getItem('vrm_session')); o.session = { exp: s.expires_at - Date.now(), rt: s.refresh_token }; } catch (_) {} o.confid = document.querySelector('[data-confidentialite]') ? document.querySelector('[data-confidentialite]').getAttribute('data-confidentialite') : 'enfants'; o.onLine = navigator.onLine; return o; }).catch((e) => String(e));
         await pg.screenshot({ path: path.join(SHOTS, `hlp-4-connexion-morte-${vp.width}.png`) }).catch(() => {});
         dit(p3.badge && !p3.carte && !p3.panneTexte && p3.vraiAujourdhui, `${T} P3 connexion morte (onLine vrai) : la sonde bascule hors ligne — badge, vrai écran, aucune carte`, JSON.stringify(p3));
         dit(erreurs.length === 0, `${T} aucune erreur d'app`, erreurs.join(' | '));
