@@ -7,3 +7,6 @@
    une ligne courte, le gris du texte secondaire, la gouttière de la liste. */
 .n-auto-fait { margin: 0 0 12px; padding: 0 var(--n-marge, 16px); font-size: 15px; line-height: 1.4; color: var(--n-encre-2); }
 .n-auto-refus { margin: 0 0 16px; padding: 0 var(--n-marge, 16px); font-size: 13px; line-height: 1.35; color: var(--n-encre-2); }
+/* (17 déc., fusion avec #2066) « Aujourd'hui : … » en tête : une ligne qui passe à la ligne, la gouttière de la liste. */
+.n-auto-jour { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 12px; padding: 0 var(--n-marge, 16px); font-size: 15px; color: var(--n-encre-2); }
+.n-auto-jour strong { color: var(--n-encre); font-weight: 600; }

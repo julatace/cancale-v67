@@ -17,7 +17,7 @@ export default {
   "mparf.statut.verifie": "comprobado a las {h}",
   "mparf.statut.revoir": "Volver a comprobar",
   "mparf.panneau.repondre": "Responder en la extensión",
-  "mparf.panneau.offre": "Responder a la oferta en la extensión",
+  "mparf.panneau.offre": "Abrir la extensión",
   "mparf.panneau.ouvert": "La conversación se abre en el panel de la extensión, en vinted.fr: hazlo allí.",
   "mparf.contre.autre": "Otro precio…",
   "mparf.contre.champ": "Tu precio",

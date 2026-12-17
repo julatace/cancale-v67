@@ -45,7 +45,7 @@ function ApercuBaisse({ uids, regle, load, lireDressing }) {
   );
 }
 
-export default function FeuilleGuide({ a, allumer = false, etat, load, uids = [], nomDe = (u) => u, lireDressing = null, Icon = null, onFermer, onConfirmer, onEteindre }) {
+export default function FeuilleGuide({ a, allumer = false, etat, load, uids = [], nomDe = (u) => u, lireDressing = null, Icon = null, trace = null, onJournal = null, onFermer, onConfirmer, onEteindre }) {
   const parCompte = a.sorte === 'compte';
   const [choisis, setChoisis] = React.useState(() => new Set(uids));
   const regle0 = a.reglage === REGLE_CLE ? regleDuCompte(load(REGLE_CLE, null), uids[0] || '') : null;
@@ -114,6 +114,13 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, uids = []
       {(reglable || serveur) && on ? (
         <Groupe attrs={{ 'data-auto-bloc': 'etat' }}>
           <Rangee titre={tr('ac.f.allume')} interrupteur={{ actif: true, onChange: (v) => { if (!v) { onEteindre({}); onFermer(); } }, libelle: tr('ac.a.' + a.cle + '.t'), attrs: { 'data-auto-feuille-switch': a.cle } }}/>
+        </Groupe>
+      ) : null}
+      {/* (17 déc., fusion avec #2066) La trace : son dernier geste (ou son arrêt) lu dans le journal du serveur, par SA clé ; toucher ⇒ LE journal filtré. */}
+      {trace && typeof onJournal === 'function' ? (
+        <Groupe titre={tr('autoT.journal')} attrs={{ 'data-auto-bloc': 'trace' }}>
+          <Rangee titre={trace.ligne || tr(trace.r.dernier === undefined ? 'autoT.lecture' : 'autoT.passu')} lignes={2} fin="chevron" onClick={() => onJournal(trace.cle)}
+            attrs={{ 'data-auto-trace-ligne': trace.cle }}/>
         </Groupe>
       ) : null}
       <Pourquoi attrs={{ 'data-auto-feuille-pourquoi': '' }}>{serveur && etat && etat.actif === null ? <p data-auto-serveur-passu="">{tr('ac.f.serveur.passu')}</p> : null}<p>{tr('ac.a.' + a.cle + '.pq')}</p></Pourquoi>

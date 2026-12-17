@@ -52,6 +52,12 @@ export const AUTOMATISMES = Object.freeze([
   { cle: 'eval5', groupe: 'apresvente', sorte: 'compte', reglage: 'vinted_bleam', section: 'eval5', journal: [] },
 ]);
 export const automatisme = (cle) => AUTOMATISMES.find((a) => a.cle === cle) || null;
+// (17 déc., fusion avec #2066) LA TRACE : chaque automatisme d'ici et SA clé dans la liste fermée (src/automatisations/cles.js),
+// celle que portent les gestes du journal tracé par le serveur (`cleAuto`). `null` : aucune clé de la liste ne le désigne seul
+// (« Refuser » vit dans la clé des offres ; Vestiaire, eBay ont leur propre écran) — jamais une clé voisine prêtée.
+export const TRACE = Object.freeze({ offres: 'offres_accepter', refus: null, paliers: 'offres_paliers', relanceOffres: 'offres_relance', baisse: 'prix_baisse',
+  masquer: 'masquer_ailleurs', retirerLbc: 'retirer_partout', retirerVc: null, ebay: null, favorisAuto: 'favoris_messages', lotFavoris: 'favoris_lot',
+  bordereau: 'av_bordereau', msgVente: 'av_msg_vente', msgEvaluation: 'av_msg_evaluation', eval5: 'av_eval5' });
 
 const lireSur = (load, k, d) => { try { const v = load(k, d); return v === undefined ? d : v; } catch (_) { return undefined; } };
 const uidsVinted = (comptes) => [...new Set((Array.isArray(comptes) ? comptes : []).map((c) => String(c && (c.vinted_user_id != null ? c.vinted_user_id : c.uid) || '')).filter((u) => /^\d{1,20}$/.test(u)))];
