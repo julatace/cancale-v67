@@ -25,6 +25,7 @@ import { CASES_ACHATS, CASE_DEFAUT, lireCaseAchats, ecrireCaseAchats, sorteRetou
 import { rangeesAchats } from '../../achats/vitrineRetraits.js';   // (13 déc.) « Photos · Liste » à l'ordinateur   // (10 déc.) les cases
 import { mentionVerif } from '../../retraitsVue.js';
 import { nomPlateforme } from '../../plateformes.js';
+import { mentionRecu } from '../../mentor/mention.js';   // (15 déc., mentor) « Pas de reçu » sur la ligne
 import './achats-v3.css';
 import { Lab, useGlisseAction, SilhouetteV4, titreTaille } from '../v4.jsx';
 import { Attente } from '../Attente.jsx';
@@ -43,6 +44,7 @@ const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><Sil
 // Une rangée d'achat (En route, À relier) : photo, titre · taille, icône + point (ou transporteur) · date, prix.
 function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false }) {
   const l = t.ligne;
+  const mention = l ? mentionRecu(l.recuEtat) : null;   // (15 déc., mentor) « Pas de reçu » : dans une ligne qui existe déjà
   const lieu = l ? ((l.point && l.point.nom) || (l.transporteur && !l.transporteur.raison && l.transporteur.nom) || '') : '';
   // (9 déc., maquette v4 10-achats-en-route.png) au téléphone : « Salomon XT-6 · 44 » puis « Colissimo · 32 € » — ni icône ni prix à droite.
   if (v4) {
@@ -60,15 +62,15 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false }) {
       {point ? <span className="n-v4-relais" data-av-relais="" aria-label={tr('av.arriveA', { point: [point, pointLieu].filter(Boolean).join(', ') })}><PointRelaisIc/><span className="n-v4-relais-nom">{point}</span></span> : null}
     </span>;
     return <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}
-      sous={t.prix || null} sous2={transport} onClick={onToucher || null} className="av3-ligne-transport"
-      attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-av-etat': t.etat || undefined }}/>;
+      sous={[t.prix, mention].filter(Boolean).join(' · ') || null} sous2={transport} onClick={onToucher || null} className="av3-ligne-transport"
+      attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-av-etat': t.etat || undefined, 'data-mentor-mention': mention ? l.recuEtat : undefined }}/>;
   }
   const ic = t.cat === 'route' || t.cat === 'confirmer' ? 'camion' : t.cat === 'relier' ? 'lien' : 'colis';
-  const sous = [t.cat === 'route' && lieu ? lieu : t.etat, jourMs(t.t)].filter(Boolean).join(' · ');
+  const sous = [t.cat === 'route' && lieu ? lieu : t.etat, jourMs(t.t), mention].filter(Boolean).join(' · ');
   return (
     <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}
       sous={<><IconeV3 nom={ic}/><span>{sous}</span></>} valeur={t.prix || null} onClick={onToucher || null}
-      attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '' }}/>
+      attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-mentor-mention': mention ? l.recuEtat : undefined }}/>
   );
 }
 
@@ -149,6 +151,7 @@ function EnteteTableau() {
 }
 function RangeeTableau({ t, Photo, onToucher }) {
   const l = t.ligne || null;
+  const mention = l ? mentionRecu(l.recuEtat) : null;
   const trOk = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
   const point = l ? ((l.point && l.point.nom) || (l.arrivee && l.arrivee.nom) || '') : '';
   const suivi = l && l.suivi && l.suivi.n ? String(l.suivi.n) : '';
@@ -158,7 +161,7 @@ function RangeeTableau({ t, Photo, onToucher }) {
       <span className="av3-tt-photo">{t.photo && Photo ? Photo(t.photo) : <SansPhoto/>}</span>
       <span className="av3-tt-texte"><span className="av3-tt-titre">{t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}</span>{sousArt ? <span className="av3-tt-sous">{sousArt}</span> : null}</span>
     </span>
-    <span role="cell" className="av3-tt-c av3-tt-prix">{t.prix || ''}</span>
+    <span role="cell" className="av3-tt-c av3-tt-prix">{t.prix || ''}{mention ? <span className="av3-tt-sous" data-mentor-mention={l.recuEtat}>{mention}</span> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-transp" data-av-transport={trOk ? (trOk.cle || '') : ''}>{trOk ? <>{trOk.cle ? <LogoTransporteur cle={trOk.cle} taille={18}/> : null}<span className="av3-tt-texte"><span>{trOk.nom}</span>{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span></> : suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-point" data-av-relais={point ? '' : undefined}>{point ? <><PointRelaisIc/><span className="n-v4-relais-nom">{point}</span></> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-date">{jourMs(t.t)}</span>
