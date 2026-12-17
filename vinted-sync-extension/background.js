@@ -38161,9 +38161,11 @@ async function robotFaits(site, compte, relie, journal) {
         }
       }
     }
-    try { const p = await pauseVinted(); f.pause = p ? { jusqua: Number(p.jusqua) || 0, statut: Number(p.statut) || 0 } : null; } catch (_) { f.pause = undefined; }
     try { const m = (await chrome.storage.local.get(CAPTURE_COMPLETE_STORE))[CAPTURE_COMPLETE_STORE] || {}; f.dressingAt = /^\d{1,20}$/.test(String(compte || '')) ? Number(m[String(compte)]) || 0 : null; } catch (_) { f.dressingAt = null; }
   }
+  // La pause posée par Vinted vaut pour tout le navigateur : lue aussi pour l'Accueil et la ligne générale (site '') — 17 déc. :
+  //   sans elle, l'Accueil disait « Rien en cours · tout va bien » pendant une pause 429 (banc robot-accompagne S3).
+  if (site === 'vinted' || site === '') { try { const p = await pauseVinted(); f.pause = p ? { jusqua: Number(p.jusqua) || 0, statut: Number(p.statut) || 0 } : null; } catch (_) { f.pause = undefined; } }
   if (compte) { try { const g = (await chrome.storage.local.get(DERNIERS_LUS))[DERNIERS_LUS]; const e = g && g.v === 1 && g.c ? g.c[site + ':' + cleCompteCapte(compte)] : null; f.envoiAt = e ? Number(e.at) || 0 : 0; } catch (_) { f.envoiAt = null; } }
   else f.envoiAt = null;
   return f;
@@ -51583,10 +51585,10 @@ ${desc}`);
     "m_cours": "En cours : {s}",
     "m_cours_n": "En cours : {s} · N° {n}",
     "m_cours_apres": "En cours : {s} · pause après",
-    "m_cours_n_apres": "En cours : {s} · N° {n} · pause après",
-    "m_prochaine": "Prochaine action : {s} à {h}",
-    "m_prochaine_n": "Prochaine : {s} · N° {n} à {h}",
-    "m_prochaine_0": "Prochaine action : {s}",
+    "m_cours_n_apres": "{s} · N° {n} · pause après",
+    "m_prochaine": "Prochaine : {s} à {h}",
+    "m_prochaine_n": "Prochaine : {s} · N° {n} · {h}",
+    "m_prochaine_0": "Prochaine : {s}",
     "m_prochaine_n_0": "Prochaine : {s} · N° {n}",
     "m_depassee": "Nouvelle version de l’extension prête",
     "m_prudence": "Prudence jusqu’à {h} · moins d’actions",
@@ -51750,9 +51752,9 @@ ${desc}`);
     "m_cours_n": "In progress: {s} · No. {n}",
     "m_cours_apres": "In progress: {s} · pause after",
     "m_cours_n_apres": "In progress: {s} · No. {n} · pause after",
-    "m_prochaine": "Next action: {s} at {h}",
+    "m_prochaine": "Next: {s} at {h}",
     "m_prochaine_n": "Next: {s} · No. {n} at {h}",
-    "m_prochaine_0": "Next action: {s}",
+    "m_prochaine_0": "Next: {s}",
     "m_prochaine_n_0": "Next: {s} · No. {n}",
     "m_depassee": "New extension version ready",
     "m_prudence": "Caution until {h} · fewer actions",
@@ -51916,9 +51918,9 @@ ${desc}`);
     "m_cours_n": "En curso: {s} · N.º {n}",
     "m_cours_apres": "En curso: {s} · pausa después",
     "m_cours_n_apres": "En curso: {s} · N.º {n} · pausa después",
-    "m_prochaine": "Próxima acción: {s} a las {h}",
+    "m_prochaine": "Siguiente: {s} a las {h}",
     "m_prochaine_n": "Próxima: {s} · N.º {n} a las {h}",
-    "m_prochaine_0": "Próxima acción: {s}",
+    "m_prochaine_0": "Siguiente: {s}",
     "m_prochaine_n_0": "Próxima: {s} · N.º {n}",
     "m_depassee": "Nueva versión de la extensión lista",
     "m_prudence": "Prudencia hasta las {h} · menos acciones",
@@ -52082,9 +52084,9 @@ ${desc}`);
     "m_cours_n": "In corso: {s} · N. {n}",
     "m_cours_apres": "In corso: {s} · pausa dopo",
     "m_cours_n_apres": "In corso: {s} · N. {n} · pausa dopo",
-    "m_prochaine": "Prossima azione: {s} alle {h}",
+    "m_prochaine": "Prossima: {s} alle {h}",
     "m_prochaine_n": "Prossima: {s} · N. {n} alle {h}",
-    "m_prochaine_0": "Prossima azione: {s}",
+    "m_prochaine_0": "Prossima: {s}",
     "m_prochaine_n_0": "Prossima: {s} · N. {n}",
     "m_depassee": "Nuova versione dell’estensione pronta",
     "m_prudence": "Prudenza fino alle {h} · meno azioni",
@@ -52248,9 +52250,9 @@ ${desc}`);
     "m_cours_n": "Läuft: {s} · Nr. {n}",
     "m_cours_apres": "Läuft: {s} · danach Pause",
     "m_cours_n_apres": "Läuft: {s} · Nr. {n} · danach Pause",
-    "m_prochaine": "Nächste Aktion: {s} um {h}",
+    "m_prochaine": "Als Nächstes: {s} um {h}",
     "m_prochaine_n": "Nächste: {s} · Nr. {n} um {h}",
-    "m_prochaine_0": "Nächste Aktion: {s}",
+    "m_prochaine_0": "Als Nächstes: {s}",
     "m_prochaine_n_0": "Nächste: {s} · Nr. {n}",
     "m_depassee": "Neue Version der Erweiterung bereit",
     "m_prudence": "Vorsicht bis {h} · weniger Aktionen",

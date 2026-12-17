@@ -6,13 +6,13 @@ require('./_porte-banc.cjs');
 //  L'app RENDUE (dist/), base INVENTÉE (dépôt public) : un ordinateur ALLUMÉ dont la présence porte `data.robot` tel que
 //  l'extension le pose (`robotPourPresence`). Il juge (data-* et nombres rendus) :
 //    A1  la phrase la plus urgente : un compte EN PAUSE l'emporte sur « rien en cours » ⇒ « shop_sophie · En pause jusqu’à
-//        HH:MM · trop de requêtes · rien à faire, ça reprend seul » (l'heure = `v.h` posé, en heure de Paris) ; data-rj-app-ton = attente ;
+//        HH:MM · trop de requêtes » + « Rien à faire : ça reprend seul » (l'heure = `v.h` posé, en heure de Paris) ; data-rj-app-ton = attente ;
 //    A2  « Pourquoi ? » : les chiffres (« Actions cette heure : 3/50 », « Pause Vinted (trop de requêtes) jusqu’à HH:MM »),
 //        « Vu à HH:MM », et « Ce qu’il a fait » : les faits avec LEUR heure (« Refusé : Republier · N° B12 · limite de l’heure »)
 //    A3  une phrase inconnue de la règle (forme d'une autre version) ⇒ « Ce que je fais : pas su », jamais « tout va bien » ;
 //    A4  aucune présence ne porte de robot (extension < 5.670) ⇒ RIEN n'est montré (pas une carte de reproche) ;
 //    A5  la lecture de la base échoue ⇒ « Ce que je fais : pas su » ;
-//    A7  Aujourd'hui : un geste à faire (« Tout est arrêté : touche Reprendre ») compte parmi les « choses à régler » et s'y voit ;
+//    A7  Aujourd'hui : un geste à faire (« Tout est arrêté (ton choix) » + « Touche « Reprendre » … ») compte parmi les « choses à régler » et s'y voit ;
 //        une pause (rien à faire) n'en fabrique pas ;
 //    A6  la lecture est projetée : `select=id,robot:data->robot` des présences allumées seulement (jamais `select=data`).
 //  `SHOTS=<dossier>` : captures 1512 clair, 390 clair, 390 sombre à REGARDER. `BANC_DIST` : un autre build (l'AVANT : rouge).
@@ -57,7 +57,7 @@ const LIRE = () => {
   const vu = (e) => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().width > 1;
   const r = [...document.querySelectorAll('[data-rj-app]')].find(vu) || null;
   const p = document.querySelector('[data-rj-app-pourquoi]');
-  return { la: !!r, ecran: !!r && !!r.closest('[data-rj-ecran]'), ton: r ? r.getAttribute('data-rj-app-ton') : '', cle: r ? r.getAttribute('data-rj-app-cle') : '', compte: r ? r.getAttribute('data-rj-app-compte') : '', coupe: !!r && [...r.querySelectorAll('.n-rangee-titre')].some((t) => t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1), titre: r ? (r.querySelector('.n-rangee-titre') || r).innerText.trim() : '',
+  return { la: !!r, ecran: !!r && !!r.closest('[data-rj-ecran]'), ton: r ? r.getAttribute('data-rj-app-ton') : '', cle: r ? r.getAttribute('data-rj-app-cle') : '', compte: r ? r.getAttribute('data-rj-app-compte') : '', coupe: !!r && [...r.querySelectorAll('.n-rangee-titre')].some((t) => t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1), titre: r ? (r.querySelector('.n-rangee-titre') || r).innerText.trim() : '', geste: r ? r.getAttribute('data-rj-app-geste') : '', sous: r && r.querySelector('.n-rangee-sous') ? r.querySelector('.n-rangee-sous').innerText.trim() : '',
     details: [...document.querySelectorAll('[data-rj-app-detail]')].map((e) => e.innerText.trim()), vu: (document.querySelector('[data-rj-app-vu]') || {}).innerText || '',
     faits: [...document.querySelectorAll('[data-rj-app-fait]')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()), pourquoi: !!p, ordi: !!document.querySelector('[data-adist-jour="allume"]') || !!document.querySelector('[data-ecran-adistance]'),
     debord: document.documentElement.scrollWidth > window.innerWidth + 1 };
@@ -86,9 +86,11 @@ async function ouvrir(nav, { W, sombre, b, lectures, url = '/?tab=adistance' }) 
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre, b, lectures });
       try {
         let e = await pg.evaluate(LIRE);
-        const attendu = `En pause jusqu’à ${hParis(PAUSE_H)} · trop de requêtes · rien à faire, ça reprend seul`;
+        const attendu = `En pause jusqu’à ${hParis(PAUSE_H)} · trop de requêtes`;
         dit(e.la && e.ecran && e.titre === attendu && e.compte === 'shop_sophie' && e.ton === 'attente', `A1 ${nom} : Mes comptes, en tête, VISIBLE : « ${attendu} » · shop_sophie (le plus urgent, l’heure posée)`, e);
         dit(e.la && !e.coupe, `A1 ${nom} : la phrase n’est pas coupée (l’heure se lit)`, e);
+        // (17 déc., robot-accompagne) la suite, sous la phrase : le nom du compte puis quoi faire.
+        dit(e.la && e.geste === 'g_seul' && e.sous === 'shop_sophie · Rien à faire : ça reprend seul', `A8 ${nom} : sous la phrase « shop_sophie · Rien à faire : ça reprend seul »`, e);
         await pg.screenshot({ path: path.join(SHOTS, `a1-${nom}.png`) });
         await pg.locator('[data-rj-app-pourquoi] summary').first().click().catch(() => {});
         await pg.waitForTimeout(400);
@@ -110,7 +112,7 @@ async function ouvrir(nav, { W, sombre, b, lectures, url = '/?tab=adistance' }) 
     for (const [W, sombre] of [[1512, false]]) {
       const { ctx, pg } = await ouvrir(nav, { W, sombre, b: baseAvec(ROBOT_GESTE), url: '/?tab=journee' });
       const e = await pg.evaluate(LIRE);
-      dit(e.la && e.titre === 'Tout est arrêté : touche Reprendre' && e.ton === 'geste', `A7 ${W}${sombre ? ' sombre' : ''} : « Tout est arrêté : touche Reprendre » VISIBLE dans « choses à régler »`, e);
+      dit(e.la && e.titre === 'Tout est arrêté (ton choix)' && e.ton === 'geste' && e.geste === 'g_reprendre' && e.sous === 'Touche « Reprendre » dans le panneau VRM', `A7 ${W}${sombre ? ' sombre' : ''} : « Tout est arrêté (ton choix) » + « Touche « Reprendre » dans le panneau VRM » VISIBLE dans « choses à régler »`, e);
       await pg.screenshot({ path: path.join(SHOTS, `a7-${W}-${sombre ? 'sombre' : 'clair'}-aujourdhui.png`) });
       await ctx.close();
     }

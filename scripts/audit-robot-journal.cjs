@@ -138,12 +138,15 @@ const journal = async (f) => { for (let i = 0; i < 30; i++) { const j = await f.
   console.log('J8 · chaque phrase a sa suite, courte, dans les 5 langues');
   { const R = await import(REGLE);
     const L = {}; for (const l of ['fr', 'en', 'es', 'it', 'de']) L[l] = (await import(path.join(__dirname, '..', 'src', 'i18n', 'langues', l, 'robotJournal.js'))).default;
-    const mots = (t) => (String(t).replace(/[→·:«»“”„()]/g, ' ').match(/[\p{L}\p{N}{}’'.\-]+/gu) || []).length;
+    const mots = (t) => (String(t).replace(/(\d\d):(\d\d)/g, '$1h$2').replace(/[→·:«»“”„()]/g, ' ').match(/[\p{L}\p{N}{}’'.\-]+/gu) || []).length;
     const ms = Object.keys(L.fr).filter((k) => /^rj\.m_/.test(k)).map((k) => k.slice(3));
     const sans = ms.filter((k) => { const g = R.rjGeste({ cle: k }); return !g || !L.fr['rj.' + g.cle]; });
     dit(ms.length >= 30 && !sans.length, `J8 chaque phrase de « Maintenant » (${ms.length}) a sa suite`, sans);
-    const longs = Object.keys(L.fr).filter((k) => /^rj\.[mg]_/.test(k) && mots(L.fr[k]) > 8).map((k) => k + ' : ' + L.fr[k] + ' (' + mots(L.fr[k]) + ')');
-    dit(!longs.length, 'J8 phrase et suite ≤ 8 mots (français)', longs);
+    // Les variables remplies comme à l'écran, avec la sorte la PLUS longue (« Message à un favori ») : « {s} » n'est pas un mot.
+    const sMax = Object.keys(L.fr).filter((k) => /^rj\.s\./.test(k)).map((k) => L.fr[k]).sort((x, y) => mots(y) - mots(x))[0];
+    const rempli = (t) => String(t).split('{s}').join(sMax).split('{h}').join('14:05').split('{n}').join('B12');
+    const longs = Object.keys(L.fr).filter((k) => /^rj\.[mg]_/.test(k) && mots(rempli(L.fr[k])) > 8).map((k) => k + ' : ' + rempli(L.fr[k]) + ' (' + mots(rempli(L.fr[k])) + ')');
+    dit(!longs.length, `J8 phrase et suite ≤ 8 mots (français, variables remplies, sorte la plus longue : « ${sMax} »)`, longs);
     const vagues = Object.keys(L.fr).filter((k) => /^rj\.[mg]_/.test(k) && /\b(bientôt|quelques|peut-être|un moment|parfois|plus tard)\b/i.test(L.fr[k]));
     dit(!vagues.length, 'J8 aucun mot vague (bientôt, quelques, peut-être, un moment…)', vagues);
     const manque = []; for (const l of ['en', 'es', 'it', 'de']) for (const k of Object.keys(L.fr)) if (/^rj\.(g_|m_abonnement|ui\.ensuite)/.test(k) && !L[l][k]) manque.push(l + ':' + k);
