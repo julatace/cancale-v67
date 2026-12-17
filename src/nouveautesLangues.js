@@ -156,6 +156,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblicare più semplice, foto come l’iPhone', 'Scegli, conferma, segui ogni articolo; ritocco a tutto schermo.'],
     de: ['Einfacher neu einstellen, Foto wie am iPhone', 'Wählen, bestätigen, jeden Artikel verfolgen; Foto im Vollbild bearbeiten.'],
   },
+  'lots-achetes': {
+    en: ['Track the lots you bought', '€160 recovered of €300, item by item, slot by slot.'],
+    es: ['Seguimiento de tus lotes comprados', '160 € recuperados de 300 €, artículo por artículo, casilla por casilla.'],
+    it: ['Monitoraggio dei lotti acquistati', '160 € recuperati su 300 €, articolo per articolo, casella per casella.'],
+    de: ['Deine gekauften Lots verfolgen', '160 € von 300 € zurück, Artikel für Artikel, Feld für Feld.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],

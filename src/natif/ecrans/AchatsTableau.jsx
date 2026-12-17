@@ -15,7 +15,7 @@
 // Props : lignes [{ cle, o, titre, photo, prix (texte), prixNombre, t, num, compte, transporteur: { cle, nom, logo }, code, suivi,
 // etape, statut, limite 'AAAA-MM-JJ', manque, point { cle, nom, adresse, pointId, horaires, consigne, conflit }, groupe, champs }]
 // · undefined · null ; filtres ; menusPlus ; actions ; onAction ; compte ; majLe ; onRafraichir ; onOuvrir(l) ; onCode(l) ; haut ;
-// pied ; Icon ; peutRelier/onRelier ; lotDe/libelleDiviser/onDiviser.
+// pied ; Icon ; peutRelier/onRelier ; lotDe/libelleDiviser/onDiviser ; suiviLotDe/onSuiviLot (17 déc., le suivi d'un lot acheté).
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
 import { TableauTravail } from '../TableauTravail.jsx';
@@ -220,7 +220,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
   );
 }
 
-export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], actions = [], onAction = null, compte = '', majLe, onRafraichir = null, onOuvrir = null, onCode = null, haut = null, pied = '', Icon = null, peutRelier = null, onRelier = null, lotDe = null, libelleDiviser = null, onDiviser = null, total = null, lireFrise = null, onExporter = null }) {
+export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], actions = [], onAction = null, compte = '', majLe, onRafraichir = null, onOuvrir = null, onCode = null, haut = null, pied = '', Icon = null, peutRelier = null, onRelier = null, lotDe = null, libelleDiviser = null, onDiviser = null, suiviLotDe = null, onSuiviLot = null, total = null, lireFrise = null, onExporter = null }) {
   const [onglet, setOngletBrut] = React.useState(lireOnglet);
   const setOnglet = (o) => { setOngletBrut(o); try { localStorage.setItem(MEMO_ONGLET, o); } catch (_) {} };
   const [suiviDe, setSuiviDe] = React.useState(null);
@@ -235,11 +235,11 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
     return { ...l, statut, statutLibelle: court, statutTitre: plein && plein !== court ? plein : '',
       // (2 déc.) Sous le titre, comme Kops : le prix payé, le vendeur (lu), le compte.
       // (3 déc., lot import-achats-csv) un achat venu d'un fichier importé le dit, discrètement, au bout de la ligne.
-      sous: [l.prix || '', mentionRecu(l.recuEtat) || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', l.compte || '', l.importe ? tr('aic.pastille') : '', l.via === 'kops' ? tr('kops.pastille') : l.via === 'vtools' ? tr('vtools.pastille') : ''].filter(Boolean).join(' · '),   // (15 déc., mentor) « Pas de reçu » juste après le prix : un long nom de compte ne la coupe jamais
+      sous: [l.prix || '', mentionRecu(l.recuEtat) || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', suiviLotDe ? suiviLotDe(l) : '', l.compte || '', l.importe ? tr('aic.pastille') : '', l.via === 'kops' ? tr('kops.pastille') : l.via === 'vtools' ? tr('vtools.pastille') : ''].filter(Boolean).join(' · '),   // (15 déc., mentor) « Pas de reçu » juste après le prix : un long nom de compte ne la coupe jamais
       delai: statut === 'retirer' ? delaiRetrait({ limite: l.limite || '', arriveeMs: l.arriveeMs || null, transporteur: (l.transporteur && l.transporteur.cle) || '' }, maintenant) : null,
       texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num : '', l.compte, l.transporteur && l.transporteur.nom, l.suivi && l.suivi.n, l.code, l.point && l.point.nom, l.point && l.point.adresse, l.champs && l.champs.vendeur, l.cle].filter(Boolean).join(' '),
       prixGrille: l.prix, attrs: { 'data-achat-tx': l.cle, 'data-achat-statut': statut, 'data-achat-onglet': l.onglet || 'averifier', 'data-achat-importe': l.importe ? '1' : undefined, 'data-achat-via': l.via || undefined, 'data-mentor-mention': mentionRecu(l.recuEtat) ? l.recuEtat : undefined } };
-  }) : lignes), [lignes, lotDe, maintenant]);
+  }) : lignes), [lignes, lotDe, suiviLotDe, maintenant]);
   const comptes = React.useMemo(() => compterOnglets(Array.isArray(rangees) ? rangees : []), [rangees]);
   const dansOnglet = React.useMemo(() => (Array.isArray(rangees) ? lignesDeLOnglet(rangees, onglet) : rangees), [rangees, onglet]);
   // (2 déc., comme Kops) Article (photo, titre, prix, vendeur) · Transporteur (logo, n° de suivi cliquable) · Point relais · Statut ·
@@ -273,6 +273,8 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
       // (21 nov., lot relier-code) « Relier à une vente / annonce » : la feuille inverse de « Lier à un achat » (un achat arrivé, libre).
       menuLigne={onOuvrir ? (l) => [{ cle: 'ouvrir', libelle: tr('tableau.ouvrir'), onClick: () => onOuvrir(l) }, ...(l.code && onCode ? [{ cle: 'code', libelle: tr('tableau.col.code'), onClick: () => onCode(l) }] : []),
         ...(onRelier && peutRelier && peutRelier(l) ? [{ cle: 'relier', libelle: tr('achats.relierA'), onClick: () => onRelier(l) }] : []),
+        // (17 déc., lot lots-achetes) « Suivi du lot » : la feuille du lot (src/natif/ecrans/LotAchete.jsx).
+        ...(onSuiviLot && suiviLotDe && suiviLotDe(l) ? [{ cle: 'suivi-lot', libelle: tr('lotsuivi.titre'), onClick: () => onSuiviLot(l) }] : []),
         ...(onDiviser && l.etape && l.etape.step !== 0 ? [{ cle: 'diviser', libelle: libelleDiviser ? libelleDiviser(l) : tr('lotachat.diviser'), onClick: () => onDiviser(l) }] : [])] : null}
       onOuvrir={onOuvrir} unite={(n) => tr('tableau.achats', { n })} uniteSur={(n, tot) => tr('as.nSur', { n: n.toLocaleString(localeCourante()), total: tr('tableau.achats', { n: total != null && total > tot ? total : tot }) })} placeholder={tr('tableau.chercherAchat')} haut={haut} pied={pied}
       ligneTel={(l) => ({ sousTitre: [l.statutLibelle, (l.point && l.point.nom) || (l.transporteur && l.transporteur.nom) || '', l.t != null ? dateCourte(l.t) : ''].filter(Boolean).join(' · '), valeur: l.prix || null, detailValeur: l.code || l.compte, ton: l.statut === 'retirer' ? 'accent' : 'neutre' })}

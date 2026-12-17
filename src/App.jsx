@@ -469,6 +469,7 @@ import './styles-reprise-ecrans.css'; // (11 nov.) le bandeau « Affiché avec �
 import './styles-achats-outils.css';
 import './styles-relier-tout.css';
 // ⟦→ ecrans/GestesDifferes.js #4⟧
+import { lotDeLArticle } from "./lotsAchetes.js";   // (17 déc., lot lots-achetes) « Fait partie du lot … » dans la fiche
 // ⟦→ ecrans/Comptabilite.jsx #32⟧
 // ⟦→ ecrans/Stats.jsx #4⟧
 import { requeteDeLaVoix, ficheDeLaVoix, ventesDuMois } from "./rechercheVocale.js";
@@ -36798,7 +36799,19 @@ function AppCoeur() {
               if (c === 'autre') { fermer(); setGsOpen(false); poserCible({ type: 'vente', tx: String(pf.tx), depuisFiche: true }, redirigerOnglet('ventes', null, ONGLETS_DEPLACES).tab); setTab('ventes'); }
             } } : null;
           const lienF = p ? lienAchatDe(numF) : null;
-          const achatRelieFiche = lienF ? { tx: lienF.tx, recu: recuFicheDispo && recuFicheDispo.tx === lienF.tx ? !recuFicheDispo.aucun : undefined, onRecu: ouvrirRecuFiche, onDelier: () => delierAchatFiche(lienF) } : null;
+          // (17 déc., lot lots-achetes) Le LOT de l'achat relié (identité seulement : les articles reliés au même n° d'achat, l'achat déclaré lot,
+          // un titre « Lot … » de l'achat, le lien marqué lot) — « Fait partie du lot … », « Voir le lot » ouvre son suivi dans Achats.
+          const lotF = lienF ? (() => { try { const ach = lienF.e.buyFrom || {}; const decl = load('vrm_lots_declares', {}) || {};
+            const l = lotDeLArticle(lienF.e, { fiches: load('vinted_annonce_numeros', {}) || {}, saleOv: load('vinted_sale_overrides', {}) || {}, achatEstLot: !!decl[lienF.tx] || /^lot\b/i.test(String(ach.title || '').trim()), cle: (lienF.ou === 'fiche' ? 'f:' : 'v:') + lienF.id });
+            if (!l) return null;
+            // (17 déc., maquette) « Lot de 4 · Nike — Case 3 › » : le nombre de cases (posé par lui, sinon écrit dans le titre « Lot de 4 »,
+            // sinon ses articles reliés), la marque lue dans le titre de l'achat ; et « Prix d'achat — compté dans le lot ».
+            const dN = Number(decl[lienF.tx]); const mT = /^lot\s+(?:de\s+)?(\d{1,3})\b/i.exec(String(ach.title || '').trim());
+            const nC = Math.max(l.n, Number.isInteger(dN) && dN > 1 ? dN : mT && Number(mT[1]) > 1 ? Number(mT[1]) : 0);
+            const nomL = [tr('lotsuivi.nom', { n: nC }), extractBrand(ach.title || '') || ''].filter(Boolean).join(' · ');
+            return { tx: l.tx, nom: nomL, caseTexte: l.caseK ? tr('lotsuivi.fiche.case', { k: l.caseK }) : '', prixLibelle: tr('lotsuivi.fiche.prixAchat'), prixTexte: tr('lotsuivi.fiche.compte'),
+              onVoir: () => { try { window.__vrmLotAOuvrir = l.tx; } catch (_) {} fermer(); setTab('achats'); setTimeout(() => { try { window.dispatchEvent(new CustomEvent('vrm:lot-ouvrir', { detail: l.tx })); } catch (_) {} }, 400); } }; } catch (_) { return null; } })() : null;
+          const achatRelieFiche = lienF ? { tx: lienF.tx, recu: recuFicheDispo && recuFicheDispo.tx === lienF.tx ? !recuFicheDispo.aucun : undefined, onRecu: ouvrirRecuFiche, onDelier: () => delierAchatFiche(lienF), lot: lotF } : null;
           // (3 déc., lot gestes-partout) « Partout » : les annonces de CE N° (par identité) ; pas encore lu (`ex`) ⇒ les sites sont « pas lus ».
           // `enCours` : les lectures en plus pas encore arrivées (`ex`) ⇒ rien n'est dit « pas lu » (en cours n'est pas raté).
           const partoutFiche = p && rn && !p.double && !p.ancienNumero ? (() => { try { const r = partoutDe(numF, rn, ex); return { ...r, enCours: !ex }; } catch (_) { return null; } })() : null;

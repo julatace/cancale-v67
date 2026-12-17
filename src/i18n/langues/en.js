@@ -25,6 +25,7 @@ import ecran_robot_favoris_15dec from './en/robotFavoris15dec.js';   // (15 déc
 import ecran_robot_journal from './en/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_automatismes_clairs from './en/automatismesClairs.js';   // (13 déc., automatismes-clairs) l'écran Automatismes
 import ecran_une_verite from './en/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
+import ecran_lots_achetes from './en/lotsAchetes.js';   // (17 déc., lots-achetes) le suivi des lots achetés
 import ecran_stats_achats from './en/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './en/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_supprimer_compte from './en/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
@@ -2887,6 +2888,7 @@ export default {
   ...ecran_langues13dec,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
+  ...ecran_lots_achetes,
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,

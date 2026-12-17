@@ -186,6 +186,11 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               {achatRelie.recu ? <Bouton variante="texte" taille="compact" className="nf-lien" onClick={achatRelie.onRecu} attrs={{ 'data-fd-recu': achatRelie.tx }}>{T.recu}</Bouton> : null}
               <Bouton variante="texte" ton="ambre" taille="compact" className="nf-lien" onClick={achatRelie.onDelier} attrs={{ 'data-fd-delier': achatRelie.tx, 'data-fd-achat-relie': achatRelie.tx }}>{T.delier}</Bouton>
             </div> : null}
+            {/* (17 déc., lot lots-achetes) Le même bloc à l'ordinateur (sous « Relié ») : « Lot de 4 · Nike — Case 3 › », « Prix d'achat — compté dans le lot ». */}
+            {achatRelie && achatRelie.lot ? <Groupe className="nf-lot" attrs={{ 'data-fd-lot': achatRelie.lot.tx }}>
+              <Rangee titre={achatRelie.lot.nom} valeur={achatRelie.lot.caseTexte || null} fin={achatRelie.lot.onVoir ? 'chevron' : null} onClick={achatRelie.lot.onVoir || null} attrs={{ 'data-fd-lot-voir': achatRelie.lot.tx }}/>
+              <Rangee titre={achatRelie.lot.prixLibelle} valeur={achatRelie.lot.prixTexte} attrs={{ 'data-fd-lot-prix': '' }}/>
+            </Groupe> : null}
             {tous.length > HISTOIRE_REPLIEE || blocs.toutVoir ? <span className="nf-tout"><Bouton variante="texte" onClick={() => setToutHist((x) => !x)} attrs={{ 'data-fd-tout-voir': '', 'aria-expanded': toutHist ? 'true' : 'false' }}>{toutHist ? T.replier : T.toutVoir}</Bouton></span> : null}
           </section> : null}
           {histoire && toutHist && blocs.toutVoir ? <Herite attrs={{ 'data-fiche-plus': '' }}>{blocs.toutVoir}</Herite> : null}
@@ -367,6 +372,13 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
             { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : prixLigne, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
             { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : (achatLigne || (achatVente ? achatVente.prix : null)), ...(achatVente && achatVente.sous !== undefined ? { sous: achatVente.sous } : {}), onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) : null },
           ]}/>
+          {/* (17 déc., lot lots-achetes ; maquette) L'achat relié est un LOT (par identité, src/lotsAchetes.js `lotDeLArticle`) : « Lot de 4 · Nike —
+              Case 3 › » ouvre le suivi du lot dans Achats ; « Prix d'achat — compté dans le lot » (le prix du lot n'est jamais divisé). Textes
+              passés tout traduits par la coque (src/App.jsx). */}
+          {achatRelie && achatRelie.lot ? <GroupeV4 attrs={{ 'data-fd-lot': achatRelie.lot.tx }}>
+            <RangV4 t={achatRelie.lot.nom} val={achatRelie.lot.caseTexte || null} onClick={achatRelie.lot.onVoir || null} attrs={{ 'data-fd-lot-voir': achatRelie.lot.tx }}/>
+            <RangV4 t={achatRelie.lot.prixLibelle} val={achatRelie.lot.prixTexte} fin="none" attrs={{ 'data-fd-lot-prix': '' }}/>
+          </GroupeV4> : null}
           {rangees.length ? <GroupeV4 attrs={{ 'data-fd-sites': rangees.length, 'data-fiche-sites': rangees.length }}>
             {rangees.map((s, i) => {
               const publier = s.publier && publierSur;

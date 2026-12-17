@@ -295,3 +295,7 @@
   .gp-pourquoi { margin: -4px var(--n-marge) 12px; }
   .gp-pourquoi .n-pourquoi-texte p { margin: 0 0 6px; font: var(--n-t-second); color: var(--n-encre-2); }
 }
+/* (17 déc., lot lots-achetes) Les rangées du lot sous « Relié » (fiche à l'ordinateur). */
+@layer vrm-natif {
+  .nf-lot { margin: 8px 0 0; }
+}

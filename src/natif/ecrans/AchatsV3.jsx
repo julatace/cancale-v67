@@ -44,8 +44,19 @@ const PointRelaisIc = () => <svg className="n-v4-relais-ic" viewBox="0 0 24 24" 
 const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><SilhouetteV4/></span>;   // (9 déc., v4) la silhouette des maquettes
 
 // Une rangée d'achat (En route, À relier) : photo, titre · taille, icône + point (ou transporteur) · date, prix.
+// (17 déc., maquette des cases) La rangée d'un LOT acheté : vignettes empilées (ses articles reliés), « Lot de 4 · Nike », le prix à droite,
+// la barre fine, « 160 € récupérés · 3 cases sur 4 » (src/lotsAchetes.js, calculé par la coque). « Reçu attendu » n'y est pas.
+function RangeeLot({ t, Photo, onToucher }) {
+  const lot = t.ligne.lot;
+  const pile = <span className="n-v4-lot-pile" aria-hidden="true">{(lot.photos.length ? lot.photos : ['']).slice(0, 3).map((p, i) => <span key={`${p || 'vide'}#${i}`}>{p && Photo ? Photo(p) : <SansPhoto/>}</span>)}</span>;
+  return <LigneListe image={pile} titre={lot.nom} valeur={t.prix || null} onClick={onToucher || null} className="av3-ligne-lot"
+    sous={<span className="n-v4-lot-ligne"><span className="n-v4-lot-barre" aria-hidden="true"><span style={{ width: (lot.pct == null ? 0 : lot.pct) + '%' }}/></span><span className="n-v4-lot-suivi" data-achat-lot-suivi-texte="">{lot.texte}</span></span>}
+    attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-achat-lot-suivi': t.ligne.lotSuiviEtat || 'lu', 'data-achat-lot-pct': lot.pct == null ? '' : String(lot.pct) }}/>;
+}
+
 function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false }) {
   const l = t.ligne;
+  if (l && l.lot) return <RangeeLot t={t} Photo={Photo} onToucher={onToucher}/>;
   const mention = l ? mentionRecu(l.recuEtat) : null;   // (15 déc., mentor) « Pas de reçu » : dans une ligne qui existe déjà
   const lieu = l ? ((l.point && l.point.nom) || (l.transporteur && !l.transporteur.raison && l.transporteur.nom) || '') : '';
   // (9 déc., maquette v4 10-achats-en-route.png) au téléphone : « Salomon XT-6 · 44 » puis « Colissimo · 32 € » — ni icône ni prix à droite.
@@ -169,9 +180,9 @@ function RangeeTableau({ t, Photo, onToucher }) {
   const contenu = <>
     <span role="cell" className="av3-tt-c av3-tt-article">
       <span className="av3-tt-photo">{t.photo && Photo ? Photo(t.photo) : <SansPhoto/>}</span>
-      <span className="av3-tt-texte"><span className="av3-tt-titre">{t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}</span>{sousArt ? <span className="av3-tt-sous">{sousArt}</span> : null}</span>
+      <span className="av3-tt-texte"><span className="av3-tt-titre">{l && l.lot ? l.lot.nom : t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}</span>{l && l.lot ? <span className="av3-tt-sous" data-achat-lot-suivi={l.lotSuiviEtat || 'lu'}>{l.lot.texte}</span> : sousArt ? <span className="av3-tt-sous">{sousArt}</span> : null}</span>
     </span>
-    <span role="cell" className="av3-tt-c av3-tt-prix">{t.prix || ''}{mention ? <span className="av3-tt-sous" data-mentor-mention={l.recuEtat}>{mention}</span> : null}</span>
+    <span role="cell" className="av3-tt-c av3-tt-prix">{t.prix || ''}{mention && !(l && l.lot) ? <span className="av3-tt-sous" data-mentor-mention={l.recuEtat}>{mention}</span> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-transp" data-av-transport={trOk ? (trOk.cle || '') : ''}>{trOk ? <>{trOk.cle ? <LogoTransporteur cle={trOk.cle} taille={18}/> : null}<span className="av3-tt-texte"><span>{trOk.nom}</span>{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span></> : suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-point" data-av-relais={point ? '' : undefined}>{point ? <><PointRelaisIc/><span className="n-v4-relais-nom">{point}</span></> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-date">{jourMs(t.t)}</span>
