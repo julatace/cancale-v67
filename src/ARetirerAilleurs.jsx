@@ -16,7 +16,7 @@
 import React from 'react';
 import { tr, date } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
-import MarquePlateforme from './plateformes/Marque.jsx';
+import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
 import { PhotoVide } from './composants/PhotoVide.jsx';
 import { AccAvant, AccPendant } from './ui/Accompagne.jsx';
 import { SITE_MARQUE, LIEN_SITE } from './aRetirerAilleurs.js';
@@ -127,7 +127,7 @@ export default function ARetirerAilleurs({ liste, onGeste, onMarquer, onToutReti
             {art.sites.map((s) => (
               <li key={s.cle} className={'rx-site is-' + s.etat} data-rx-site={s.cle} data-rx-plateforme={s.plateforme} data-rx-etat={s.etat} data-ra-statut={s.etat === 'retire' ? (s.relu ? 'relu' : 'retire') : s.etat}
                 aria-busy={s.etat === 'encours' ? 'true' : undefined}>
-                <span className="rx-marque" aria-hidden="true"><MarquePlateforme site={SITE_MARQUE[s.plateforme] || ''} taille={20} carre/></span>
+                <span className="rx-marque" aria-hidden="true"><MarqueSite site={SITE_MARQUE[s.plateforme] || ''} taille={20}/></span>
                 <span className="rx-site-txt">
                   <b>{s.plateforme}{s.compteNom && s.compteNom !== s.plateforme ? <span className="rx-compte"> · {s.compteNom}</span> : null}</b>
                   <small data-rx-phrase="">{s.etat === 'retire' || s.etat === 'note' ? <span className="rx-ok" aria-hidden="true">✓ </span> : (s.etat === 'refuse' || s.etat === 'onglet' || s.etat === 'incertain') ? <span className="rx-point" aria-hidden="true"/> : null}{texteSite(s)}</small>

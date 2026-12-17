@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.671.0';
+const CODE_VERSION = '5.677.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -2961,6 +2961,149 @@ async function effacerCommandesAbsentes(type) {
     noterDiag(`lecture_commandes_revenues_${type}`);
   } catch (_) {}
 }
+// ══ 5.676 (`boiteapprise`, 16 déc.) — LA BOÎTE DE MESSAGES : `/api/v2/inbox` RÉPOND 404 DEPUIS LE 14 DÉC. ══════════════
+// Récit : `docs/passation/2026-12-16-boite-404.md`. L'alerte « Lectures de Vinted en panne » (sonde des captures) : les
+// messages ne sont plus lus sur 3 comptes, `GET /api/v2/inbox` répond 404. La nouvelle adresse n'est PAS devinée et rien
+// n'est martelé : elle est APPRISE de SA page (`inject.js` → `noteBoitePage`) quand il ouvre ses messages sur vinted.fr —
+// la requête GET que la page fait elle-même, sur un hôte Vinted, dont la réponse porte une liste de conversations
+// identifiées. Ensuite les lectures de la boîte (visite, veille de l'ordinateur allumé, commandes par la boîte) passent
+// par la route apprise.
+//   · l'ancienne adresse en 404/410 ⇒ notée (`vrmBoiteAbsente`), plus redemandée pendant 24 h (un essai par jour : si
+//     Vinted la rend, tout repart seul) ;
+//   · rien d'appris et l'ancienne morte ⇒ RIEN ne part ; la raison : « Ouvre tes messages sur vinted.fr une fois » ;
+//   · la route apprise en 404/410 ⇒ oubliée (Vinted l'a encore changée : la page la réapprendra) ;
+//   · la réponse lue défensivement (`boiteNormalisee`) : la liste `conversations`, sinon la première liste d'objets
+//     identifiés (n° numérique, `core_id_deprecated` ou uuid) ; forme pas comprise ⇒ `null` (jamais `[]`) et sa FORME
+//     notée (clés et types, aucune valeur : `empreinteForme`).
+// Aucun identifiant ni valeur n'est gardé de l'adresse : hôte (www/api), chemin fait de mots, noms des paramètres de page.
+const BOITE_ROUTE = 'vrmRouteBoite', BOITE_ABSENTE = 'vrmBoiteAbsente', BOITE_FORME = 'vrmFormeBoite';
+const BOITE_PAUSE_MS = 24 * 3600000;
+const PHRASE_BOITE_INCONNUE = 'Ouvre tes messages sur vinted.fr une fois : VRM y apprendra la nouvelle adresse de ta boîte.';
+const RE_BOITE_ANCIENNE = /^\/api\/v\d+\/(?:inbox|conversations)\/?$/;
+const RE_HOTE_BOITE = /^(www|api)\.vinted\.(?:fr|com|it|de)$/;
+const RE_SEG_BOITE = /^[a-z][a-z0-9_-]{0,39}$/;
+const RE_UUID_BOITE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const RE_N_BOITE = /^[1-9]\d{0,19}$/;
+// L'identité d'une conversation de la boîte : son n° (`id` numérique, sinon `core_id_deprecated`), sinon son uuid. Rien d'autre.
+function idConvBoite(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
+  const n = (v) => ((typeof v === 'number' && Number.isSafeInteger(v) && v > 0) || (typeof v === 'string' && RE_N_BOITE.test(v)) ? String(v) : '');
+  const id = n(c.id) || n(c.core_id_deprecated);
+  if (id) return id;
+  return typeof c.id === 'string' && RE_UUID_BOITE.test(c.id) ? c.id.toLowerCase() : null;
+}
+// La liste des conversations : `conversations`, sinon la première liste (trois niveaux au plus) dont un objet est identifié.
+function conversationsDeBoite(j) {
+  if (Array.isArray(j)) return j.some(idConvBoite) ? { liste: j, chemin: '[]' } : null;
+  if (!j || typeof j !== 'object') return null;
+  if (Array.isArray(j.conversations)) return { liste: j.conversations, chemin: 'conversations' };
+  const file = [[j, '', 0]];
+  while (file.length) {
+    const [o, ch, d] = file.shift();
+    for (const k of Object.keys(o).slice(0, 40)) {
+      const v = o[k], c = ch ? ch + '.' + k : k;
+      if (Array.isArray(v)) { if (v.some(idConvBoite)) return { liste: v, chemin: c.slice(0, 80) }; }
+      else if (v && typeof v === 'object' && d < 2) file.push([v, c, d + 1]);
+    }
+  }
+  return null;
+}
+// `{ conversations, pagination? }` (la forme que tout le reste lit) · null (pas comprise : rien n'est rangé, jamais []).
+function boiteNormalisee(j) {
+  const t = conversationsDeBoite(j);
+  if (!t) return null;
+  const pag = j && !Array.isArray(j) && j.pagination && typeof j.pagination === 'object' && !Array.isArray(j.pagination) ? { pagination: j.pagination } : {};
+  if (!t.liste.length) return t.chemin === 'conversations' ? Object.assign({ conversations: [] }, pag) : null;
+  const conversations = [];
+  for (const c of t.liste) {
+    const id = idConvBoite(c); if (!id) continue;
+    const o = Object.assign({}, c);
+    if (RE_N_BOITE.test(id)) { if (!(typeof c.id === 'number' && String(c.id) === id)) o.id = Number(id); if (typeof c.id === 'string' && RE_UUID_BOITE.test(c.id)) o.uuid = c.id.toLowerCase(); }
+    else { o.id = id; o.uuid = id; }
+    conversations.push(o);
+  }
+  return conversations.length ? Object.assign({ conversations }, pag) : null;
+}
+// La route d'une adresse que la PAGE a demandée : hôte www/api de Vinted, chemin fait de mots (aucun n°, aucun uuid),
+// noms des paramètres de page ; quelques paramètres fixes faits de mots (jamais un nombre). L'ancienne adresse n'est pas une route apprise.
+function routeBoiteDepuis(adresse) {
+  let u; try { u = new URL(String(adresse || ''), 'https://www.vinted.fr/'); } catch (_) { return null; }
+  const h = RE_HOTE_BOITE.exec(u.hostname);
+  if (!h || u.protocol !== 'https:' || u.username || u.password || RE_BOITE_ANCIENNE.test(u.pathname)) return null;
+  const segs = u.pathname.replace(/\/+$/, '').split('/').slice(1);
+  if (!segs.length || segs.length > 6 || !segs.every((s) => RE_SEG_BOITE.test(s)) || !segs.some((s) => /inbox|conversation|messag|thread/i.test(s)) || segs.some((s) => /notification/i.test(s))) return null;
+  let page = '', parPage = ''; const fixes = {};
+  for (const [k, v] of u.searchParams) {
+    if (k === 'page') page = k;
+    else if (/^(?:per_page|perPage|limit)$/.test(k)) parPage = k;
+    else if (/^[a-z][a-z0-9_]{0,29}$/.test(k) && /^[a-z][a-z0-9_-]{0,19}$/i.test(v) && Object.keys(fixes).length < 4) fixes[k] = v;
+  }
+  return { v: 1, hote: h[1], chemin: '/' + segs.join('/'), page, parPage, fixes };
+}
+async function routeBoiteApprise() {
+  try { const r = (await chrome.storage.local.get(BOITE_ROUTE))[BOITE_ROUTE]; return r && r.v === 1 && routeBoiteDepuis(`https://${r.hote}.vinted.fr${r.chemin}`) ? r : null; } catch (_) { return null; }
+}
+// Apprise d'une réponse que la page a reçue (déjà comprise par `boiteNormalisee`) : la route, sa date, la forme (clés seules).
+async function apprendreRouteBoite(adresse, brut) {
+  const r = routeBoiteDepuis(adresse); if (!r) return false;
+  const avant = await routeBoiteApprise();
+  const t = conversationsDeBoite(brut);
+  try { await chrome.storage.local.set({ [BOITE_ROUTE]: Object.assign(r, { at: Date.now(), liste: t ? t.chemin : '', forme: empreinteForme(brut, 24) }) }); } catch (_) { return false; }
+  if (!avant || avant.chemin !== r.chemin || avant.hote !== r.hote) { noterDiag('lecture_boite_apprise'); panneLectureRevenue('boite').catch(() => {}); }
+  return true;
+}
+async function oublierRouteBoite() { try { await chrome.storage.local.remove(BOITE_ROUTE); } catch (_) {} }
+async function boiteAncienneMorte() {
+  try { const s = (await chrome.storage.local.get(BOITE_ABSENTE))[BOITE_ABSENTE]; const age = Date.now() - (Number(s && s.at) || 0); return !!(s && s.at) && age >= 0 && age < BOITE_PAUSE_MS; } catch (_) { return false; }   // pas su ⇒ on lit, comme avant
+}
+async function noterBoiteAbsente(st) {
+  try { await chrome.storage.local.set({ [BOITE_ABSENTE]: { at: Date.now(), st: Number(st) || 0 } }); } catch (_) {}
+  noterDiag('lecture_boite_absente');
+  noterPanneLecture('boite', Number(st) || 404, '/api/v2/inbox').catch(() => {});
+}
+async function effacerBoiteAbsente() {
+  try { const s = (await chrome.storage.local.get(BOITE_ABSENTE))[BOITE_ABSENTE]; if (!s) return; await chrome.storage.local.remove(BOITE_ABSENTE); noterDiag('lecture_boite_revenue'); } catch (_) {}
+  panneLectureRevenue('boite').catch(() => {});
+}
+// L'adresse à lire pour la page `page` de la boîte : { hote, chemin, url, appris } · { code, raison } (rien ne part).
+async function adresseBoite(domaine, page = 1, parPage = 30) {
+  const dom = String(domaine || 'www.vinted.fr').toLowerCase();
+  const base = dom.replace(/^(?:www|api)\./, '');
+  const r = await routeBoiteApprise();
+  if (r && /^vinted\.(?:fr|com|it|de)$/.test(base)) {
+    if (page > 1 && !r.page) return { code: 'boite-une-page', raison: 'La boîte apprise de ta page ne se lit qu’en une page.' };
+    const q = Object.entries(r.fixes || {}).map(([k, v]) => [k, String(v)]);
+    if (r.page) q.push([r.page, String(page)]);
+    if (r.parPage) q.push([r.parPage, String(parPage)]);
+    const s = q.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&'), hote = `${r.hote}.${base}`, chemin = r.chemin + (s ? '?' + s : '');
+    return { hote, chemin, url: `https://${hote}${chemin}`, appris: true };
+  }
+  if (await boiteAncienneMorte()) { noterDiag('lecture_boite_route_inconnue'); return { code: 'boite-inconnue', raison: PHRASE_BOITE_INCONNUE }; }
+  const chemin = `/api/v2/inbox?page=${page}&per_page=${parPage}`;
+  return { hote: dom, chemin, url: chemin, appris: false };
+}
+// Après une lecture de la boîte : la réponse comprise (`{ conversations }`) · null (404 noté, forme notée, rien lu).
+async function apresLectureBoite(adr, status, json, uid) {
+  const st = Number(status) || 0;
+  if (!adr || !adr.chemin) return null;
+  if (st === 404 || st === 410) {
+    if (adr.appris) { await oublierRouteBoite(); noterDiag('lecture_boite_apprise_' + st); }
+    else await noterBoiteAbsente(st);
+    return null;
+  }
+  if (!json || typeof json !== 'object' || (st && (st < 200 || st >= 300))) return null;
+  const n = boiteNormalisee(json);
+  if (!n) { await noterFormeBoite(json, uid); return null; }
+  if (!adr.appris) await effacerBoiteAbsente(); else panneLectureRevenue('boite').catch(() => {});
+  return n;
+}
+// Une réponse de boîte pas comprise : sa FORME (clés et types, aucune valeur), gardée ici et dite à l'app (ligne `forme_inconnue`).
+async function noterFormeBoite(brut, uid) {
+  const forme = empreinteForme(brut, 30);
+  noterDiag('lecture_boite_forme_inconnue');
+  try { await chrome.storage.local.set({ [BOITE_FORME]: { at: Date.now(), forme } }); } catch (_) {}
+  if (uid) signalerForme(uid, { type: 'inbox', page: 'messagerie', champ: 'conversations', attendu: 'liste', vu: 'inconnue', forme }).catch(() => {});
+}
 // Un envoi vers la route. Rend { j, octets } (réponse `ok`), 'absent' (route
 // inconnue de ce `vrm.center`), ou `null` (refus, coupure, session : rien rangé,
 // et le refus est noté comme ceux de `supabaseUpsert`, pour la carte).
@@ -4543,6 +4686,17 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   // (5.366) Sa page Vinted a rendu ses données : la vérification anti-robot est passée.
   secuLectureNormale('vinted', String(uid)).catch(() => {});
   noterLuNormal(String(uid)).catch(() => {});   // 5.520 : l'heure de cette réponse normale, PAR COMPTE (la vérification passée lève l'arrêt seule)
+  // 5.676 (`boiteapprise`) : la boîte que la PAGE a reçue, lue défensivement (forme pas comprise ⇒ notée, rien rangé) ; reçue
+  //    d'une autre adresse que l'ancienne (`/api/v2/inbox`, 404 depuis le 14 déc.) ⇒ cette adresse est APPRISE pour les lectures.
+  if (type === 'inbox') {
+    const st = Number(httpStatus) || 0;
+    if (st && (st < 200 || st >= 300)) { noterDiag('ignore_inbox_statut'); return; }
+    const nb = boiteNormalisee(parsed);
+    if (!nb) { await noterFormeBoite(parsed, uid); return; }
+    if (routeBoiteDepuis(sourceUrl)) await apprendreRouteBoite(sourceUrl, parsed);
+    else if (st && (() => { try { return RE_BOITE_ANCIENNE.test(new URL(String(sourceUrl || ''), 'https://www.vinted.fr/').pathname); } catch (_) { return false; } })()) await effacerBoiteAbsente();
+    parsed = nb;
+  }
   // 5.357 : une forme inattendue sur un champ dont dépend une règle ⇒ rien n'est rangé (dit à l'app).
   if (await formeBloque(uid, type, parsed)) return;
   if(type==='conversation'&&scopeNotif?.user_id)await capterLectureFavori(uid,domain,id,parsed,sourceUrl,tabId,scopeNotif.user_id,sourceMethod,httpStatus);
@@ -6374,6 +6528,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     // On rattache le csrf au compte actif (mise a jour legere).
     captureDomain(domain);
   } else if (msg.kind === 'harvest' && msg.body) {
+    // 5.676 (`boiteapprise`) : une adresse de boîte APPRISE (elle guide les lectures suivantes) ne vient jamais d'un canal douteux.
+    if (msg.type === 'inbox' && msg.url && routeBoiteDepuis(msg.url) && canalPageDouteux(msg)) { noterDiag('page_canal_douteux_boite'); return; }
     storeHarvest(domain,msg.type,msg.id,msg.body,msg.url,sender?.frameId>0?null:sender?.tab?.id,msg.method,msg.httpStatus).then(()=>sendResponse({recu:true}),()=>sendResponse({recu:false}));
     return true;
   } else if (msg.kind === 'label' && msg.b64) {
@@ -9066,9 +9222,13 @@ function requeteVinted(quoi, fn, qui, req) {
 
 // Un GET Vinted authentifie pour un compte donne (depuis le navigateur).
 async function vintedGet(acc, endpoint, options = {}) {
+  // 5.676 (`boiteapprise`) : une adresse ABSOLUE d'un hôte de Vinted (la boîte apprise) part telle quelle ; toute autre est refusée.
+  const absG = /^https:\/\/(?:www|api)\.vinted\.(?:fr|com|it|de)\//.test(String(endpoint || ''));
+  if (/^https?:/i.test(String(endpoint || '')) && !absG) return { status: 0, ok: false, json: null };
+  const cibleG = absG ? String(endpoint) : `https://${acc.domain || 'www.vinted.fr'}${endpoint}`;
   return requeteVinted('api', async () => {
     try {
-      const res = await fetch(`https://${acc.domain || 'www.vinted.fr'}${endpoint}`, {
+      const res = await fetch(cibleG, {
         ...(options.timeoutMs?{signal:AbortSignal.timeout(options.timeoutMs)}:{}),
         method: 'GET',
         credentials: 'omit',
@@ -9090,7 +9250,22 @@ async function vintedGet(acc, endpoint, options = {}) {
       noterCasseCommandes(endpoint, res.status);   // 5.502 (#1601) : la liste des commandes en 404/410, comptée (rien d'autre ne change)
       return { status: res.status, ok: res.ok, json, retryAfter: ent['retry-after'] || null };
     } catch (_) { return { status: 0, ok: false, json: null }; }
-  }, acc, formeRequete('GET', `https://${acc.domain || 'www.vinted.fr'}${endpoint}`));
+  }, acc, formeRequete('GET', cibleG));
+}
+// 5.676 (`boiteapprise`) : la boîte demandée par l'app (Messages → relire) suit la même adresse que l'extension (apprise de SA
+//    page, sinon l'ancienne) ; rien d'appris et l'ancienne morte ⇒ rien ne part, la raison est rendue. Réponse comprise ⇒
+//    `{ conversations }` ; pas comprise ⇒ `ok:false` (jamais une liste vide). La route apprise n'est oubliée que sur la lecture
+//    de la page (un 404 rendu à un jeton n'est pas la preuve que la page ne s'en sert plus).
+async function lireBoitePourApp(acc, endpoint, uid) {
+  let page = 1, pp = 20;
+  try { const u = new URL(String(endpoint || ''), 'https://www.vinted.fr/'); page = Math.max(1, Math.min(50, parseInt(u.searchParams.get('page') || '1', 10) || 1)); pp = Math.max(1, Math.min(50, parseInt(u.searchParams.get('per_page') || '20', 10) || 20)); } catch (_) {}
+  const adr = await adresseBoite(acc.domain || 'www.vinted.fr', page, pp);
+  if (!adr.chemin) return { status: 0, ok: false, json: null, code: adr.code, raison: adr.raison, error: adr.raison };
+  const r = await vintedGet(acc, adr.appris ? adr.url : adr.chemin);
+  if (!r || r.pause) return r;
+  const st = Number(r.status) || 0;
+  const nb = adr.appris && (st === 404 || st === 410) ? null : await apresLectureBoite(adr, st, r.json, uid);
+  return Object.assign({}, r, { ok: !!(r.ok && nb), json: nb });
 }
 
 // Renouvelle le token d'un compte — MAIS uniquement s'il est celui actuellement
@@ -9492,7 +9667,7 @@ function alleger(type, payload) {
     }
     if (type === 'inbox' && Array.isArray(payload.conversations)) {
       return { pagination: payload.pagination, conversations: payload.conversations.map(c => ({
-        id: c.id, description: c.description, unread: c.unread, updated_at: c.updated_at,
+        id: c.id, ...(typeof c.uuid === 'string' ? { uuid: c.uuid } : {}), description: c.description, unread: c.unread, updated_at: c.updated_at,
         opposite_user: c.opposite_user ? { id: c.opposite_user.id, login: c.opposite_user.login, photo:
           (c.opposite_user.photo && { url: c.opposite_user.photo.url }) || null } : null,
         item_photos: Array.isArray(c.item_photos) ? c.item_photos.slice(0, 1).map(p => ({ url: p && p.url })) : null,
@@ -16037,9 +16212,14 @@ async function lastProfileId(uid) {
   try { const v = await profilIdRange(uid); return v || null; } catch (_) { return null; }
 }
 async function vintedGetCookie(domain, endpoint) {
+  // 5.676 (`boiteapprise`) : une adresse ABSOLUE (la boîte apprise, sur l'hôte de l'API de Vinted) part telle quelle, comptée
+  //    pour le compte de `domain` (pause, prudence, compte de l'onglet) ; seul un hôte de Vinted est accepté.
+  const abs = /^https:\/\/(?:www|api)\.vinted\.(?:fr|com|it|de)\//.test(String(endpoint || ''));
+  if (/^https?:/i.test(String(endpoint || '')) && !abs) return { status: 0, ok: false, json: null };
+  const cible = abs ? String(endpoint) : `https://${domain}${endpoint}`;
   return requeteVinted('cookie', async () => {
     try {
-      const res = await fetch(`https://${domain}${endpoint}`, {
+      const res = await fetch(cible, {
         method: 'GET',
         credentials: 'include', // ← cookies du compte actif (host permission accordee)
         headers: {
@@ -16052,7 +16232,7 @@ async function vintedGetCookie(domain, endpoint) {
       let json = null; try { json = await res.json(); } catch (_) {}
       return { status: res.status, ok: res.ok, json };
     } catch (_) { return { status: 0, ok: false, json: null }; }
-  }, { domain }, formeRequete('GET', `https://${domain}${endpoint}`));
+  }, { domain }, formeRequete('GET', cible));
 }
 async function fetchAllOrdersCookie(domain, type, maxPages = 8) {
   let all = []; let pagination = null;
@@ -16223,7 +16403,9 @@ async function pageActiveFetch() {
     nouvelle: await parametresNouvelleListe(),
     // 5.583 (panne des ventes et achats, mesurée le 8 déc.) : la liste de « Mes commandes » est servie par l'hôte de l'API
     //   (`api.vinted.fr` : 200 pour la page de Vinted), JAMAIS par l'hôte de la page (`www.vinted.fr` : 404, observateur).
-    hoteApi: hoteApiCommandes(domain) };
+    hoteApi: hoteApiCommandes(domain),
+    // 5.676 (`boiteapprise`) : l'adresse de la boîte (apprise de SA page, sinon l'ancienne ; rien si l'ancienne est morte).
+    boite: await adresseBoite(domain, 1, 30) };
   // 5.541 (`recettes`) : la nouvelle adresse de « Mes commandes » servie par une recette SIGNÉE (sinon les modèles appris de SA page, 5.533).
   try { await recetteRangee(); const ad = adresseRecette('commandes'); if (ad) incPage.nouvelle.adresse = ad; } catch (_) {}
   // ⚠️ 5.162 : toute la série faite dans la page occupe UNE place de la file
@@ -16420,7 +16602,10 @@ async function pageActiveFetch() {
         };
         const sold = await commandesDe('sold', incArg && incArg.sold);
         const bought = await commandesDe('purchased', incArg && incArg.purchased);
-        const inbox = await get('/api/v2/inbox?page=1&per_page=30');
+        // 5.676 (`boiteapprise`) : la boîte à l'adresse donnée par le fond (apprise de la page) ; aucune ⇒ rien ne part.
+        const boiteUrl = incArg && incArg.boite && typeof incArg.boite.url === 'string' ? incArg.boite.url : '';
+        const inbox = boiteUrl ? await get(boiteUrl) : null;
+        const boiteStatut = boiteUrl ? dernierStatut : 0;
         // PORTE-MONNAIE. Julien : « l'extension n'a pas moyen de capter tout
         // Vinted sans que j'aie besoin de tout ouvrir ? » — si, justement.
         // Le solde (dispo + BLOQUE) vient de /users/{id}/payouts. Sans ca, il
@@ -16434,7 +16619,7 @@ async function pageActiveFetch() {
         //    (toujours UN appel, le même que la page) — le relevé du mois en cours
         //    (`storeReleve`), et le solde s'il le porte.
         const wallet = await get('/api/v2/wallet/invoices/current');
-        return { who: who || null, listings: listings || null, listingsComplet, dressingEchec, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, wallet: wallet || null, frein, fin, nouv, casse: casse.slice(0, 4) };
+        return { who: who || null, listings: listings || null, listingsComplet, dressingEchec, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, boiteStatut, wallet: wallet || null, frein, fin, nouv, casse: casse.slice(0, 4) };
       }, [csrf, knownPid, incPage]);
     const o = res && res[0] && res[0].result;
     if (o && Array.isArray(o.casse)) for (const c of o.casse) if (Array.isArray(c)) noterCasseCommandes(c[0], c[1]);   // 5.502 (#1601)
@@ -16529,7 +16714,10 @@ async function pageActiveFetch() {
   }
   if (plein(out.sold, 'my_orders')) await rangeCmd('orders_sold', out.sold, 'sold');
   if (plein(out.bought, 'my_orders')) await rangeCmd('orders_purchased', out.bought, 'purchased');
-  if (plein(out.inbox, 'conversations')) await range('inbox', out.inbox);
+  if (incPage.boite && incPage.boite.url && !(out.frein && !out.inbox)) {
+    const nb = await apresLectureBoite(incPage.boite, out.boiteStatut || (out.inbox ? 200 : 0), out.inbox, uid);
+    if (plein(nb, 'conversations')) await range('inbox', nb);
+  }
   // Le solde n'est pas une liste : on le range des qu'il porte un montant.
   // `payouts` renvoie `{balance}` là où le porte-monnaie renvoie `{main,escrow}` :
   // sans ce troisième cas, la lecture ajoutée en 4.26 était jetée à l'arrivée.
@@ -16662,8 +16850,13 @@ async function activeFetchActiveAccount() {
     if (bought && bought.my_orders.length) await range('orders_purchased', bought);
     await wait(1200);
     if (change || await pauseVinted()) return fin();
-    const inbox = await vintedGetCookie(domain, '/api/v2/inbox?page=1&per_page=30');
-    if (inbox.ok && inbox.json) await range('inbox', inbox.json);
+    // 5.676 (`boiteapprise`) : la boîte à l'adresse apprise de SA page (sinon l'ancienne ; morte et rien d'appris ⇒ rien ne part).
+    const adrBoite = await adresseBoite(domain, 1, 30);
+    if (adrBoite.chemin) {
+      const inbox = await vintedGetCookie(domain, adrBoite.appris ? adrBoite.url : adrBoite.chemin);
+      const nb = inbox && !inbox.pause ? await apresLectureBoite(adrBoite, inbox.status, inbox.json, uid) : null;
+      if (nb && Array.isArray(nb.conversations) && nb.conversations.length) await range('inbox', nb);
+    }
     return fin();
   } finally { cookieFetchRunning = false; }
 }
@@ -28513,6 +28706,7 @@ async function executerPourAppCoeur(msg) {
     if(permis.favorisOuvrir)return ouvrirFavoriNatif(msg.uid,acc,msg.body);
     if(permis.favorisListe)return lirePageFavoris(msg.uid,acc,msg.body);
     if(permis.favori)return executerMessageFavori(msg.uid,acc,msg.body,{manuel:msg.__manuel===true,premier:msg.__premier===true,texte:typeof msg.__texte==='string'?msg.__texte:null});
+    if (methode === 'GET' && /^\/api\/v\d+\/inbox(?:\?|$)/.test(String(msg.endpoint || ''))) return lireBoitePourApp(acc, msg.endpoint, msg.uid);   // 5.676
     if (methode === 'GET') return vintedGet(acc, msg.endpoint);
     // (5.369) SA réponse, sur SON clic « Envoyer » : il a déjà tapé le texte lui-même
     // dans l'app (le vrai temps d'écriture est déjà passé) ⇒ seulement 2 à 6 s, le
@@ -41829,9 +42023,18 @@ async function serveurTickUn(source) {
   const plafondVeille = rapide ? SRV_RAPIDE_PLAFOND : SRV_PLAFOND_LECTURES;
   const ecart = srvIntervalle(Math.random(), Number(etat.precedent) || 0, rapide);
   await serveurNoterEtat({ prochain: t + ecart, precedent: ecart });
+  // 5.676 (`boiteapprise`) : l'adresse de la boîte (apprise de SA page). L'ancienne morte et rien d'appris ⇒ rien ne part,
+  //    aucune lecture comptée, et le panneau dit le geste : « Ouvre tes messages sur vinted.fr une fois ».
+  const adrB = await adresseBoite('www.vinted.fr', 1, SRV_CONVS_LUES);
+  if (!adrB.chemin) { await serveurNoterEtat({ code: 'boite' }); noterDiag('serveur_boite_inconnue'); await publierPresence(moi, true).catch(() => {}); return { lu: false, saute: 'boite-inconnue', raison: adrB.raison }; }
+  if (etat.code === 'boite') await serveurNoterEtat({ code: 'pret' });
   const L = await compterLecture(u, plafondVeille);
   if (!L || !L.ok) { await serveurNoterEtat({ code: 'budget', prochain: t + 60000 + Math.floor(Math.random() * 60000) }); await publierPresence(moi, true).catch(() => {}); return { saute: 'budget' }; }
-  const r = await vintedGetCookie('www.vinted.fr', `/api/v2/inbox?page=1&per_page=${SRV_CONVS_LUES}`);
+  const r0 = await vintedGetCookie('www.vinted.fr', adrB.appris ? adrB.url : adrB.chemin);
+  // La réponse lue défensivement (`apresLectureBoite`) : comprise ⇒ `{ conversations }` ; 404 ⇒ noté (route oubliée ou ancienne
+  //    en pause) ; forme inconnue ⇒ notée — jamais une liste vide à la place.
+  const nbB = r0 && !r0.pause ? await apresLectureBoite(adrB, r0.status, r0.json, u) : null;
+  const r = r0 && !r0.pause ? Object.assign({}, r0, { ok: !!(r0.ok && nbB), json: nbB }) : r0;
   // 5.561 : une lecture REFUSÉE AVANT DE PARTIR (pause de Vinted posée entre-temps, sas des favoris) n'est pas une lecture ratée :
   //    rien n'a été demandé à Vinted ⇒ jamais comptée dans `echecs`, jamais un rechargement de l'onglet pour elle.
   if (r && r.pause) { noterDiag('serveur_lecture_retenue_' + (r.sas ? 'sas' : r.robot ? 'robot' : 'pause')); await publierPresence(moi, true).catch(() => {}); return { lu: false, saute: r.sas ? 'favoris' : 'pause' }; }
@@ -41849,7 +42052,7 @@ async function serveurTickUn(source) {
   }
   // Le compte n'a pas changé pendant la lecture (§5 : jamais les messages de B rangés sous A).
   if (String((await compteConnecte('www.vinted.fr').catch(() => null)) || '') !== u) { noterDiag('serveur_compte_change'); return { lu: false, saute: 'compte-change' }; }
-  try { await storeHarvest('www.vinted.fr', 'inbox', null, JSON.stringify(r.json), '/api/v2/inbox'); } catch (_) {}
+  try { await storeHarvest('www.vinted.fr', 'inbox', null, JSON.stringify(r.json), adrB.appris ? adrB.url : '/api/v2/inbox'); } catch (_) {}
   const bases = (await serveurLire(SRV_BASE)) || {};
   const ch = srvChangees(bases[u], r.json.conversations, t);
   bases[u] = ch.base;
@@ -41902,7 +42105,7 @@ async function serveurPourPresence() {
   const p = await pauseVinted();
   return { on: true, rapide: r.rapide !== false, uid, nom: String(e.nom || '').slice(0, 60), lu: Number(e.lu) || 0, prochain: Number(e.prochain) || 0, actions, cap,
     pause: !!p || e.code === 'pause', jusqua: p ? Number(p.jusqua) || 0 : 0, captcha: e.code === 'captcha', prudence: e.code === 'prudence', budget: e.code === 'budget',
-    deconnecte: e.code === 'deconnecte', code: String(e.code || ''), ...(favoris ? { favoris: true } : {}) };
+    ...(e.code === 'boite' ? { boite: true } : {}), deconnecte: e.code === 'deconnecte', code: String(e.code || ''), ...(favoris ? { favoris: true } : {}) };
 }
 // Le panneau : l'état, l'interrupteur (SON toucher).
 async function serveurCarte(msg) {
@@ -44543,6 +44746,7 @@ async function lireParPage(acc, chemin) {
   const p = await vintedPage(acc, 'GET', chemin, null, { timeoutMs: 15000, travail: false });
   if (p && !p.sansPage && !p.horsVinted) return { status: p.status, ok: !!p.ok, json: p.json, parPage: true };
   noterDiag('versement_sans_page');
+  if (/^https?:/i.test(String(chemin || ''))) return { status: 0, ok: false, json: null };   // 5.676 : une adresse absolue ne passe que par la page
   return vintedGet(acc, chemin);
 }
 // L'étape que dit le TEXTE de la liste (`my_orders[].status`) et celle que dit le CODE du détail (+ le titre de l'envoi).
@@ -44992,14 +45196,21 @@ async function commandesBoiteUn() {
       if (refus) { if (refus.code !== 'vinted-pause') noterDiag(`cmd_boite_garde_${String(refus.code || '').replace(/[^a-z-]/g, '').slice(0, 20)}`); return null; }
       lus++;
       const r = await lireParPage(acc, chemin);
+      dernierLu = r;
       if (!r || !r.ok || !r.json || typeof r.json !== 'object') { noterDiag(`cmd_boite_refuse_${Number(r && r.status) || 0}`); return null; }
       return r.json;
     };
+    let dernierLu = null;
     // 1. La boîte (quand la file est vide) : les conversations qui ont bougé depuis la dernière lecture, depuis la panne.
     if (!e.file.length) {
       const p = e.fondFini ? 1 : Math.max(1, e.page || 1);
-      const j = await lire(`/api/v2/inbox?page=${p}&per_page=${CMD_BOITE_PAR_PAGE}`);
-      if (!j) { await ecrireEtatCmdBoite(uid, e); return lus; }
+      // 5.676 (`boiteapprise`) : la boîte à l'adresse apprise de SA page ; l'ancienne morte et rien d'appris ⇒ rien ne part.
+      const adrB = await adresseBoite(acc.domain || 'www.vinted.fr', p, CMD_BOITE_PAR_PAGE);
+      if (!adrB.chemin) { noterDiag('cmd_boite_route_inconnue'); await ecrireEtatCmdBoite(uid, e); return lus; }
+      dernierLu = null;
+      const j0 = await lire(adrB.appris ? adrB.url : adrB.chemin);
+      const j = dernierLu && !dernierLu.pause ? await apresLectureBoite(adrB, dernierLu.status, j0, uid) : null;
+      if (!j) { if (j0) noterDiag('cmd_boite_boite_forme'); await ecrireEtatCmdBoite(uid, e); return lus; }
       const convs = Array.isArray(j.conversations) ? j.conversations : null;
       if (!convs) { noterDiag('cmd_boite_boite_forme'); await ecrireEtatCmdBoite(uid, e); return lus; }
       if (convs.length) { try { await storeHarvestRow(uid, 'inbox', j, acc.domain || 'www.vinted.fr'); } catch (_) {} }
