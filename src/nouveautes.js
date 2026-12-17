@@ -49,6 +49,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.
   { id: 'fiche-sites-arbres', date: '2026-12-16', titre: 'Catégories de chaque site à toucher', phrase: 'Catégorie, état, couleur : on choisit dans la liste du site.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
+  // (16 déc., achats-journee) docs/passation/2026-12-16-achats-journee-litiges.md : les achats dans la forme des indicateurs.
+  { id: 'achats-journee', date: '2026-12-16', titre: 'Achats du jour, semaine, mois', phrase: 'Panier moyen, bâtons, marques achetées et vendues, marges.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-aj]' },
+  // (16 déc., litiges-cout) un remboursement lu (litige, indemnité) baisse le coût d'achat ; un prix tapé, sur SON toucher.
+  { id: 'litiges-cout', date: '2026-12-16', titre: 'Remboursement retiré du coût d’achat', phrase: 'Acheté 20 €, remboursé 5 € : l’achat compte 15 €.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., repub-reconnu) src/reconnu/pourquoi.js : ce qui a relié l'annonce à son N°, sur la page Vinted (robot) et sur la fiche.
   { id: 'repub-relie-par', date: '2026-12-16', titre: 'Le robot dit ce qui relie le N°', phrase: 'Filigrane, photo, annonce, e-mail ou toi : dit sur l’annonce.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., repub-reconnu) src/reconnu/ancienne.js : « N° X reconnu » et l'ancienne encore en ligne, dans l'app et par le robot (ext. 5.667).
