@@ -222,8 +222,9 @@ import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) les composa
 import { RangeeTouchable } from '../designV2/BoutonV2.jsx';   // (17 nov., phase 2) les rangées de Paramètres
 import { Bouton as BoutonNatif, BoutonIcone as BoutonIconeNatif } from '../natif/Bouton.jsx';
 import TelephoneOuOrdinateur from '../aide/TelephoneOuOrdinateur.jsx';   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
-import { EVENEMENTS_SITES, SITES_NOTIF, siteNotifActif, basculerSite } from '../../api/_lib/notif-sites.js';   // (17 déc.) « Notifications au choix »
+import { EVENEMENTS_SITES, SITES_NOTIF, siteNotifActif, basculerSite, evtNotifActif, basculerEvt } from '../../api/_lib/notif-sites.js';   // (17 déc.) « Notifications au choix »
 import { LogoSite } from '../natif/LogoSite.jsx';
+import { Feuille } from '../natif/Feuille.jsx';   // (17 déc.) « Notifications au choix » : la feuille d'un événement
 import { Pourquoi as PourquoiNatif } from '../natif/Actions.jsx';   // (1er déc., lot debutant-5) les replis des Numéros de rangement
 import SchemaNumero from '../composants/SchemaNumero.jsx';   // (1er déc., lot debutant-5) carton → annonce → bordereau
 import { Glyphe as GlypheNatif } from '../natif/icones.jsx';
@@ -2133,35 +2134,49 @@ function PushPrefsSetting({ comptes, onMuets }) {
 // grise le dit (« Autres sites : pas encore possible »). Inventaire : docs/passation/2026-12-17-notifications-accueil.md.
 const NOM_SITE_NOTIF = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' };
 function NotifParSite({ prefs, busy, ecrirePrefs }) {
+  // (17 déc., revue — « comme l'iPhone ») UNE rangée par événement : son interrupteur, et dessous une ligne grise qui dit les
+  // sites (« Tous les sites », « Vinted, eBay »). Toucher la rangée ouvre une feuille : un interrupteur par site, et « Autres
+  // sites : pas encore possible » là seulement. Les listes groupées posées sur la page, sans carte autour.
   const lu = prefs && typeof prefs === 'object';
-  const tous = EVENEMENTS_SITES.flatMap((e) => e.sites.map((s) => [e.id, s]));
-  const n = lu ? tous.filter(([e, s]) => siteNotifActif(prefs, e, s)).length : null;
+  const [ouvert, setOuvert] = useState(null);   // l'id de l'événement dont la feuille est ouverte
+  const sitesOn = (e) => (lu ? e.sites.filter((s) => siteNotifActif(prefs, e.id, s)) : []);
+  const resume = (e) => {
+    if (!lu) return prefs === undefined ? '…' : REGLAGE_PAS_LU;
+    const on = sitesOn(e);
+    if (!on.length) return tr('notifSites.aucun');
+    if (on.length === SITES_NOTIF.length) return tr('notifSites.tous');
+    return on.map((s) => NOM_SITE_NOTIF[s]).join(', ');
+  };
+  const evtOuvert = EVENEMENTS_SITES.find((e) => e.id === ouvert) || null;
   return (
-    <details data-notif-sites="" className="vrm-np-repli" style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'10px 14px',marginTop:12,color:C.text}}>
-      <summary style={{cursor:'pointer',listStyle:'none',display:'flex',alignItems:'center',gap:8,minHeight:'var(--d-h-ctrl)'}}>
-        <div style={{flex:1,minWidth:0}}>
-          <div style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('notifSites.titre')}</div>
-          <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.4}} data-notif-sites-resume={n == null ? 'pas-su' : String(n)}>{prefs === undefined ? '…' : n == null ? REGLAGE_PAS_LU : tr('notifSites.resume', { n, total: tous.length })}</div>
-        </div>
-        <span className="vrm-np-chev" style={{color:C.muted,flexShrink:0,display:'inline-flex'}} aria-hidden="true"><Icon name="chevronBas" size={16}/></span>
-      </summary>
-      <div className="vrm-notif-groupes">
-        {EVENEMENTS_SITES.map((e) => { const nomEvt = tr('notifSites.evt.' + e.id); return (
-          <section key={e.id} className="vrm-notif-groupe" data-notif-site-evt={e.id}>
-            <h4 className="vrm-notif-groupe-titre">{nomEvt}</h4>
-            <div className="vrm-notif-groupe-corps" style={{padding:'0 12px'}}>
+    <section data-notif-sites="" className="vrm-notif-groupe vrm-np-sites" data-notif-sites-resume={lu ? String(EVENEMENTS_SITES.filter((e) => evtNotifActif(prefs, e.id)).length) : 'pas-su'}>
+      <h4 className="vrm-notif-groupe-titre">{tr('notifSites.titre')}</h4>
+      <div className="vrm-notif-groupe-corps vrm-np-sites-corps">
+        {EVENEMENTS_SITES.map((e, i) => { const nomEvt = tr('notifSites.evt.' + e.id); const on = lu ? !!evtNotifActif(prefs, e.id) : false; return (
+          <div key={e.id} className="vrm-np-ligne vrm-np-evt" data-notif-site-evt={e.id} data-np-evt-etat={!lu ? 'pas-su' : on ? 'on' : 'off'} style={i === 0 ? {borderTop:0} : undefined}>
+            <button type="button" className="vrm-np-evt-ouvrir" onClick={() => setOuvert(e.id)} aria-haspopup="dialog" data-np-evt-ouvrir={e.id}>
+              <span className="vrm-np-lib">{nomEvt}<small data-np-evt-resume={e.id}>{resume(e)}</small></span>
+              <span className="vrm-np-evt-chev" aria-hidden="true"><Icon name="chevron" size={14}/></span>
+            </button>
+            <Interrupteur on={on} onClick={() => ecrirePrefs(basculerEvt(prefs, e.id), `« ${nomEvt} »`)} disabled={!lu || busy} label={tr('notifSites.etatEvt', { evt: nomEvt, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
+          </div>); })}
+      </div>
+      <Feuille ouverte={!!evtOuvert} onFermer={() => setOuvert(null)} titre={evtOuvert ? tr('notifSites.evt.' + evtOuvert.id) : ''} terminer={tr('notifSites.ok')} attrs={{ 'data-np-feuille': evtOuvert ? evtOuvert.id : '' }}>
+        {evtOuvert ? (() => { const e = evtOuvert; const nomEvt = tr('notifSites.evt.' + e.id); return (
+          <div className="vrm-np-feuille">
+            <div className="vrm-notif-groupe-corps vrm-np-sites-corps">
               {e.sites.map((s, i) => { const on = lu ? siteNotifActif(prefs, e.id, s) : false; const nom = NOM_SITE_NOTIF[s]; return (
                 <div key={s} className="vrm-np-ligne vrm-np-site" data-np-site={`${e.id}:${s}`} data-np-site-etat={!lu ? 'pas-su' : on ? 'on' : 'off'} style={i === 0 ? {borderTop:0} : undefined}>
                   <span className="vrm-np-site-logo" aria-hidden="true"><LogoSite site={s} taille={20}/></span>
                   <span className="vrm-np-lib">{nom}</span>
                   <Interrupteur on={on} onClick={() => ecrirePrefs(basculerSite(prefs, e.id, s), `« ${nomEvt} · ${nom} »`)} disabled={!lu || busy} label={tr('notifSites.etat', { evt: nomEvt, site: nom, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
                 </div>); })}
-              {e.sites.length < SITES_NOTIF.length ? <div className="vrm-np-site-absent" data-np-site-absent={e.id}>{tr('notifSites.autres')}</div> : null}
             </div>
-          </section>); })}
-        <div style={{fontSize:12,color:C.muted,lineHeight:1.4,padding:'2px 0'}}><PourquoiNatif attrs={{ 'data-notif-pourquoi': 'sites' }}>{tr('notifSites.pourquoi')}</PourquoiNatif></div>
-      </div>
-    </details>
+            {e.sites.length < SITES_NOTIF.length ? <p className="vrm-np-site-absent" data-np-site-absent={e.id}>{tr('notifSites.autres')}</p> : null}
+            <div className="vrm-np-feuille-pourquoi"><PourquoiNatif attrs={{ 'data-notif-pourquoi': 'sites' }}>{tr('notifSites.pourquoi')}</PourquoiNatif></div>
+          </div>); })() : null}
+      </Feuille>
+    </section>
   );
 }
 // (5 nov., Julien : « une meilleure interface des notifications, plus pro ») Les

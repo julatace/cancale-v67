@@ -1,7 +1,10 @@
 // en · « Notifications au choix » (17 déc.) — src/ecrans/Reglages.jsx `NotifParSite`, api/_lib/notif-sites.js.
 export default {
   "notifSites.titre": "By site",
-  "notifSites.resume": "{n} of {total} on",
+  "notifSites.tous": "All sites",
+  "notifSites.aucun": "No site",
+  "notifSites.etatEvt": "{evt}: {etat}",
+  "notifSites.ok": "Done",
   "notifSites.evt.vente": "Sale made",
   "notifSites.evt.offre": "Offer received",
   "notifSites.evt.retirer": "Parcel to collect",

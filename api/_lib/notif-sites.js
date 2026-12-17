@@ -69,3 +69,23 @@ export function basculerSite(prefs, evt, site) {
   if (Object.keys(tous).length) suite.sites = tous; else delete suite.sites;
   return suite;
 }
+
+// (17 déc., revue) L'interrupteur d'un ÉVÉNEMENT (une rangée, comme l'iPhone) : allumé si au moins un site sonne.
+// L'éteindre pose `false` sur chacun de ses sites ; le rallumer retire le réglage de l'événement (tous ses sites, le défaut).
+// La règle du serveur ne change pas : ce ne sont que des `false` par site.
+export function evtNotifActif(prefs, evt) {
+  const e = evtDe(evt);
+  if (!e) return null;
+  const r = reglage(prefs, evt);
+  return e.sites.some((s) => r[s] !== false);
+}
+export function basculerEvt(prefs, evt) {
+  const e = evtDe(evt);
+  const p = prefs && typeof prefs === 'object' ? prefs : {};
+  if (!e) return p;
+  const tous = p.sites && typeof p.sites === 'object' ? { ...p.sites } : {};
+  if (evtNotifActif(p, evt)) tous[evt] = Object.fromEntries(e.sites.map((s) => [s, false])); else delete tous[evt];
+  const suite = { ...p };
+  if (Object.keys(tous).length) suite.sites = tous; else delete suite.sites;
+  return suite;
+}

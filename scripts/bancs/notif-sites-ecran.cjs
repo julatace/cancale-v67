@@ -2,12 +2,16 @@
 //  BANC « NOTIFICATIONS AU CHOIX » — l'écran (17 déc., choix de Julien)
 //  Paramètres → Notifications → « Par site » : un interrupteur par événement et par site (api/_lib/notif-sites.js).
 //  Vendeur INVENTÉ (`_base-volume.cjs`), vrai `dist/` (`BANC_DIST`), 390 tactile et 1512, clair et sombre.
-//   S1 la rangée « Par site » existe et dit « N sur N allumées » (rien posé ⇒ tout allumé, le défaut d'aujourd'hui) ;
-//   S2 cinq événements, dans l'ordre : vente, offre, colis à retirer, bordereau, paiement ;
-//   S3 vente et offre : quatre sites ; retirer, bordereau, paiement : Vinted seul + « pas encore possible » ;
-//   S4 chaque rangée tient sur UNE ligne (≤ 64 px, comme les autres rangées de Notifications), cible ≥ 44 px, l'interrupteur est un vrai `role=switch` nommé ;
-//   S5 toucher « Vente · eBay » écrit `push_prefs` avec `sites.vente.ebay = false` (et rien d'autre de changé) ;
-//   S6 la ligne `push_prefs` porte déjà `sites.offre.leboncoin = false` ⇒ l'interrupteur est éteint à l'ouverture.
+//   S1 la liste « Par site » existe, posée sur la page (aucune carte autour), et dit combien d'événements sonnent (5 sur 5) ;
+//   S2 UNE rangée par événement, dans l'ordre : vente, offre, colis à retirer, bordereau, paiement — et aucun interrupteur de
+//      site ni « pas encore possible » hors de la feuille ;
+//   S3 la ligne grise : « Tous les sites » pour vente et offre, « Vinted » pour les autres ;
+//   S4 chaque rangée ≤ 64 px, un vrai interrupteur nommé ;
+//   S5 toucher la rangée « Vente faite » ouvre la feuille : 4 sites ; y couper eBay écrit `sites.vente.ebay = false` seul,
+//      et la ligne grise devient « Vinted, Leboncoin, Vestiaire Collective » ;
+//   S6 la feuille « Colis à retirer » : Vinted seul + « Autres sites : pas encore possible » ;
+//   S7 `sites.offre.leboncoin = false` déjà posé ⇒ la ligne grise de l'offre ne nomme plus Leboncoin, l'interrupteur reste allumé ;
+//      éteindre l'interrupteur de l'offre pose `false` sur ses 4 sites.
 //  BANC_DIST=<dist d'origin/main> : rouge (la rangée n'existe pas). SHOTS=<dossier> : les captures.
 // ═════════════════════════════════════════════════════════════════════════════
 const path = require('path'), fs = require('fs');
@@ -45,46 +49,74 @@ async function ouvrirNotifs(nav, ICI, vue, prefs) {
   return o;
 }
 
+const lire = (pg) => pg.evaluate(() => {
+  const d = [...document.querySelectorAll('[data-notif-sites]')].find((e) => e.getClientRects().length);
+  if (!d) return null;
+  const evts = [...d.querySelectorAll('[data-notif-site-evt]')].map((l) => { const b = l.getBoundingClientRect(); const sw = l.querySelector('[role="switch"]');
+    return { id: l.dataset.notifSiteEvt, etat: l.dataset.npEvtEtat, resume: (l.querySelector('[data-np-evt-resume]') || {}).textContent || '', h: Math.round(b.height), sw: !!sw, nom: sw ? sw.getAttribute('aria-label') || '' : '' }; });
+  // Un seul niveau de fond : aucun ancêtre du titre « Par site » jusqu'au panneau ne porte de fond ni de bordure de carte.
+  let carteAutour = false;
+  for (let e = d; e && !e.classList.contains('vrm-set-panneau') && e !== document.body; e = e.parentElement) {
+    const cs = getComputedStyle(e); if (e !== d && (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') && cs.borderTopWidth !== '0px') carteAutour = true;
+    if (e === d && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') carteAutour = true;
+  }
+  return { n: d.dataset.notifSitesResume, evts, carteAutour, sitesHors: d.querySelectorAll('[data-np-site]').length, absentHors: d.querySelectorAll('[data-np-site-absent]').length };
+}).catch(() => null);
+const feuille = (pg) => pg.evaluate(() => {
+  const f = [...document.querySelectorAll('[data-np-feuille]')].find((e) => e.getClientRects().length && e.getAttribute('data-np-feuille'));
+  if (!f) return null;
+  return { id: f.getAttribute('data-np-feuille'), sites: [...f.querySelectorAll('[data-np-site]')].map((l) => ({ k: l.dataset.npSite, etat: l.dataset.npSiteEtat, sw: !!l.querySelector('[role="switch"]') })), absent: !!f.querySelector('[data-np-site-absent]') };
+}).catch(() => null);
+const fermer = async (pg) => { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500); };
+
 (async () => {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   try {
     for (const vue of VUESL) {
       { const o = await ouvrirNotifs(nav, ICI, vue, null); const pg = o.pg;
-        const r1 = await pg.evaluate(() => { const d = document.querySelector('[data-notif-sites]'); if (!d) return null; const s = d.querySelector('[data-notif-sites-resume]'); return { resume: s && s.dataset.notifSitesResume, texte: s && s.innerText.trim() }; }).catch(() => null);
-        J.dit(vue, 'S1 « Par site » : rien posé ⇒ 11 sur 11 allumées', r1 && r1.resume === '11', JSON.stringify(r1));
-        await pg.evaluate(() => { const d = document.querySelector('[data-notif-sites]'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }).catch(() => {});
+        await pg.evaluate(() => { const d = [...document.querySelectorAll('[data-notif-sites]')].find((e) => e.getClientRects().length); if (d) d.scrollIntoView({ block: 'start' }); }).catch(() => {});
         await pg.waitForTimeout(500);
-        const r = await pg.evaluate(() => {
-          const evts = [...document.querySelectorAll('[data-notif-sites] [data-notif-site-evt]')].map((s) => ({ id: s.dataset.notifSiteEvt,
-            sites: [...s.querySelectorAll('[data-np-site]')].map((l) => { const b = l.getBoundingClientRect(); const sw = l.querySelector('[role="switch"]'); const sb = sw && sw.getBoundingClientRect();
-              return { k: l.dataset.npSite, etat: l.dataset.npSiteEtat, h: Math.round(b.height), sw: !!sw, nom: sw ? sw.getAttribute('aria-label') || '' : '', cible: sb ? Math.round(Math.max(sb.height, parseFloat(getComputedStyle(sw).minHeight) || 0)) : 0 }; }),
-            absent: !!s.querySelector('[data-np-site-absent]') }));
-          return evts;
-        }).catch(() => null);
-        J.dit(vue, 'S2 cinq événements, dans l’ordre', r && r.map((e) => e.id).join(',') === 'vente,offre,retirer,bordereau,argent', r && r.map((e) => e.id).join(','));
+        const r = await lire(pg);
+        J.dit(vue, 'S1 « Par site » posé sur la page (aucune carte autour) ; rien posé ⇒ 5 événements sur 5', r && r.n === '5' && !r.carteAutour, JSON.stringify(r && { n: r.n, carteAutour: r.carteAutour }));
+        J.dit(vue, 'S2 une rangée par événement, dans l’ordre ; aucun site ni « pas encore possible » hors de la feuille', r && r.evts.map((e) => e.id).join(',') === 'vente,offre,retirer,bordereau,argent' && r.sitesHors === 0 && r.absentHors === 0, JSON.stringify(r && { ids: r.evts.map((e) => e.id), sitesHors: r.sitesHors, absentHors: r.absentHors }));
         if (r) {
-          const n = Object.fromEntries(r.map((e) => [e.id, e.sites.length]));
-          J.dit(vue, 'S3 vente et offre : 4 sites ; retirer, bordereau, paiement : Vinted + « pas encore possible »', n.vente === 4 && n.offre === 4 && n.retirer === 1 && n.bordereau === 1 && n.argent === 1 && r.filter((e) => e.absent).map((e) => e.id).join(',') === 'retirer,bordereau,argent', JSON.stringify(n));
-          const lignes = r.flatMap((e) => e.sites);
-          J.dit(vue, 'S4 une ligne par rangée (≤ 64 px), un vrai interrupteur nommé', lignes.length === 11 && lignes.every((l) => l.h <= 64 && l.h >= 44 && l.sw && l.nom.length > 5), JSON.stringify(lignes.filter((l) => !(l.h <= 64 && l.h >= 44 && l.sw && l.nom.length > 5)).slice(0, 3)));
-          J.dit(vue, 'S4 rien posé ⇒ chaque interrupteur allumé', lignes.every((l) => l.etat === 'on'), lignes.filter((l) => l.etat !== 'on').map((l) => l.k).join(','));
+          const R = Object.fromEntries(r.evts.map((e) => [e.id, e.resume]));
+          J.dit(vue, 'S3 ligne grise : « Tous les sites » (vente, offre), « Vinted » (les autres)', R.vente === 'Tous les sites' && R.offre === 'Tous les sites' && R.retirer === 'Vinted' && R.bordereau === 'Vinted' && R.argent === 'Vinted', JSON.stringify(R));
+          J.dit(vue, 'S4 rangées ≤ 64 px, un vrai interrupteur nommé, tous allumés', r.evts.length === 5 && r.evts.every((l) => l.h <= 64 && l.h >= 44 && l.sw && l.nom.length > 5 && l.etat === 'on'), JSON.stringify(r.evts.filter((l) => !(l.h <= 64 && l.h >= 44 && l.sw && l.nom.length > 5 && l.etat === 'on'))));
         }
-        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true });
-          const el = await pg.$('[data-notif-sites]');
-          if (el) await el.screenshot({ path: path.join(SHOTS, `notif-sites-${vue}.png`) }).catch(() => {});
-          await pg.screenshot({ path: path.join(SHOTS, `notif-sites-page-${vue}.png`) }).catch(() => {}); }
-        // S5 — toucher « Vente · eBay »
-        await pg.locator('[data-notif-sites] [data-np-site="vente:ebay"] [role="switch"]').first().click({ timeout: 4000 }).catch(() => {});
+        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `notif-sites-page-${vue}.png`) }).catch(() => {}); }
+        // S5 — la feuille « Vente faite »
+        await pg.locator('[data-notif-sites] [data-np-evt-ouvrir="vente"]:visible').first().click({ timeout: 4000 }).catch(() => {});
+        await pg.waitForTimeout(700);
+        const f = await feuille(pg);
+        J.dit(vue, 'S5 toucher la rangée « Vente faite » ouvre sa feuille : 4 sites, chacun son interrupteur', f && f.id === 'vente' && f.sites.length === 4 && f.sites.every((x) => x.sw && x.etat === 'on') && !f.absent, JSON.stringify(f));
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `notif-sites-feuille-vente-${vue}.png`) }).catch(() => {});
+        await pg.locator('[data-np-feuille="vente"] [data-np-site="vente:ebay"] [role="switch"]').first().click({ timeout: 4000 }).catch(() => {});
         await pg.waitForTimeout(1500);
         const der = o.ecrits[o.ecrits.length - 1];
         const d = der && der.data;
-        J.dit(vue, 'S5 toucher « Vente · eBay » écrit sites.vente.ebay = false', !!(d && d.sites && d.sites.vente && d.sites.vente.ebay === false && Object.keys(d.sites).length === 1 && Object.keys(d.sites.vente).length === 1), String(JSON.stringify(d)).slice(0, 200));
-        const etat = await pg.evaluate(() => (document.querySelector('[data-notif-sites] [data-np-site="vente:ebay"]') || { dataset: {} }).dataset.npSiteEtat).catch(() => null);
-        J.dit(vue, 'S5 l’interrupteur montre « éteint »', etat === 'off', etat);
+        J.dit(vue, 'S5 couper eBay écrit sites.vente.ebay = false, rien d’autre', !!(d && d.sites && d.sites.vente && d.sites.vente.ebay === false && Object.keys(d.sites).length === 1 && Object.keys(d.sites.vente).length === 1), String(JSON.stringify(d)).slice(0, 200));
+        await fermer(pg);
+        const r2 = await lire(pg);
+        const v2 = r2 && r2.evts.find((e) => e.id === 'vente');
+        J.dit(vue, 'S5 la ligne grise devient « Vinted, Leboncoin, Vestiaire Collective », l’interrupteur reste allumé', v2 && v2.resume === 'Vinted, Leboncoin, Vestiaire Collective' && v2.etat === 'on', JSON.stringify(v2));
+        // S6 — la feuille « Colis à retirer »
+        await pg.locator('[data-notif-sites] [data-np-evt-ouvrir="retirer"]:visible').first().click({ timeout: 4000 }).catch(() => {});
+        await pg.waitForTimeout(700);
+        const f6 = await feuille(pg);
+        J.dit(vue, 'S6 « Colis à retirer » : Vinted seul + « Autres sites : pas encore possible » (dans la feuille)', f6 && f6.id === 'retirer' && f6.sites.length === 1 && f6.sites[0].k === 'retirer:vinted' && f6.absent, JSON.stringify(f6));
+        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `notif-sites-feuille-retirer-${vue}.png`) }).catch(() => {});
+        await fermer(pg);
         await o.ctx.close(); }
-      { const o = await ouvrirNotifs(nav, ICI, vue, { sites: { offre: { leboncoin: false } } });
-        const r = await o.pg.evaluate(() => ({ e: (document.querySelector('[data-notif-sites] [data-np-site="offre:leboncoin"]') || { dataset: {} }).dataset.npSiteEtat, v: (document.querySelector('[data-notif-sites] [data-np-site="offre:vinted"]') || { dataset: {} }).dataset.npSiteEtat, n: (document.querySelector('[data-notif-sites] [data-notif-sites-resume]') || { dataset: {} }).dataset.notifSitesResume })).catch(() => null);
-        J.dit(vue, 'S6 sites.offre.leboncoin = false lu ⇒ éteint, Vinted allumé, 10 sur 11', r && r.e === 'off' && r.v === 'on' && r.n === '10', JSON.stringify(r));
+      { const o = await ouvrirNotifs(nav, ICI, vue, { sites: { offre: { leboncoin: false } } }); const pg = o.pg;
+        const r = await lire(pg);
+        const of = r && r.evts.find((e) => e.id === 'offre');
+        J.dit(vue, 'S7 sites.offre.leboncoin = false lu ⇒ « Vinted, eBay, Vestiaire Collective », interrupteur allumé', of && of.resume === 'Vinted, eBay, Vestiaire Collective' && of.etat === 'on', JSON.stringify(of));
+        await pg.locator('[data-notif-sites] [data-notif-site-evt="offre"] [role="switch"]:visible').first().click({ timeout: 4000 }).catch(() => {});
+        await pg.waitForTimeout(1500);
+        const der = o.ecrits[o.ecrits.length - 1]; const d = der && der.data;
+        const of2 = ((await lire(pg)) || { evts: [] }).evts.find((e) => e.id === 'offre');
+        J.dit(vue, 'S7 éteindre « Offre reçue » pose false sur ses 4 sites ; la ligne dit « Aucun site »', !!(d && d.sites && d.sites.offre && ['vinted', 'ebay', 'leboncoin', 'vestiaire'].every((x) => d.sites.offre[x] === false)) && of2 && of2.etat === 'off' && of2.resume === 'Aucun site', JSON.stringify({ d: d && d.sites, of2 }));
         await o.ctx.close(); }
     }
   } finally { await nav.close().catch(() => {}); srv.close(); }
