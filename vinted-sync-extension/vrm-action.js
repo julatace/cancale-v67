@@ -506,7 +506,7 @@
     for (const x of l) { if (x.etat === 'envoye') c.envoye++; else if (dejaFav(x)) c.deja++; else if (x.etat === 'saute') c.saute++; else if (x.etat === 'pas') c.pas++; else if (x.etat === 'verifier') c.verifier++; else if (x.etat === 'annule') c.annule++; else c.reste++; }
     return c;
   }
-  const ATTENTES_FAV = { tout_arrete: 'fa_e_att_tout_arrete', reseau: 'fa_e_att_reseau', autre_compte: 'fa_e_att_autre_compte', onglet: 'fa_e_att_onglet', vrm: 'fa_e_att_vrm', garde: 'fa_e_att_garde' };
+  const ATTENTES_FAV = { tout_arrete: 'fa_e_att_tout_arrete', reseau: 'fa_e_att_reseau', autre_compte: 'fa_e_att_autre_compte', onglet: 'fa_e_att_onglet', vrm: 'fa_e_att_vrm', garde: 'fa_e_att_garde', vrm_attend: 'fa_r_vrm_attend' };
   // ══ 5.473 (Julien, 1er déc. : « c'est quoi la pause ») — LA PAUSE DITE EN CLAIR ══════════════════════════════════════
   //  Une attente qui retient la file a UNE cause, telle que le fond l'a posée (jamais devinée) : Vinted a refusé (429/403 :
   //  `pauseVintedJusqua` + `pauseVintedCause`), un plafond (l'heure de TA cadence, 15/h au plus ; les actions de l'heure ; le

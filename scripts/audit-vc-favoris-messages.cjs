@@ -35,6 +35,7 @@ const F = {
   inject: arg('--inject', path.join(racine, 'vinted-sync-extension/vc-inject.js')),
   relais: arg('--relais', path.join(racine, 'vinted-sync-extension/vc.js')),
   app: arg('--app', path.join(racine, 'src/App.jsx')),
+  ui: arg('--ui', path.join(racine, 'vinted-sync-extension/vrm-ui.js')),
 };
 
 if (process.argv.includes('--prouve')) {
@@ -82,6 +83,12 @@ if (process.argv.includes('--prouve')) {
     ['diagCheminBrut', 'src', "chemin: CHEMINS_VCF[etape] || '',", "chemin: (CHEMINS_VCF[etape] || '') + ' ' + JSON.stringify(rep),"],
     ['gesteVcPerdu', 'src', "f.suivi.geste = gesteVcFav(raison);", ""],
     ['courtRefusPerdu', 'src', "await avancer('arret', r, false, refus ? 'refus' : '');", "await avancer('arret', r, false, '');"],
+    // 5.685 (17 déc.) : la forme de la page, la relecture, l'arrêt au premier refus de la forme mesurée.
+    ['recetteIgnoree', 'inject', "    const r = recetteCanalGardee();\n    if (r) {", "    const r = null;\n    if (r) {"],
+    ['recettePasApprise', 'inject', "res.clone().text().then((t) => noteCanalRecette(url, meth, corpsEnvoye, ent, t))", "Promise.resolve()"],
+    ['reluRetire', 'inject', "      if (message) {\n        await attendreFav(1200", "      if (false) {\n        await attendreFav(1200"],
+    ['canalMesureeSaute', 'src', "if (refus && rep.etape === 'channel' && rep.canal !== 'page' &&", "if (false &&"],
+    ['recetteAvecIds', 'inject', "const ids = [['acheteur', m[1]], ['produit', m[2]], ['vendeur', vendeur]];", "const ids = [['acheteur', m[1]], ['produit', m[2]]].filter(() => false);"],
     ['robotLuCapteMuet', 'src', "    if (!coupe) sansRejet(robotLu(plateforme, c, sorte, parId.size, connu ? nouveaux.length : null), 'robot_lu');   // 5.621 (`robotlu`)\n", ''],
   ];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-vc-favoris-messages-'));
@@ -139,7 +146,7 @@ function chrome2(bus, opts = {}) {
   const etat = Object.assign({ cloche: [], bloque: {}, deja: {}, nego: {}, envoyes: {}, bornes: { min: 20000, max: 24000 }, statutMessage: () => 201, statutChannel: (c, u, h) => 200, captcha: false }, opts);
   const etape = (m, u, b) => {
     if (/\/notification-feed\/v2/.test(u)) return 'cloche';
-    if (/\/chat\/channel\/$/.test(u)) return 'channel';
+    if (/\/chat\/channel\/(\?|$)/.test(u)) return 'channel';
     if (/\/chat\/user\/token$/.test(u)) return 'token';
     if (/stream-chat\.com\/channels\/messaging\/[\w-]+\/query/.test(u)) return b && /"watch":true/.test(b) ? 'watch' : 'messages';
     if (/stream-chat\.com\/channels\/messaging\/[\w-]+\/read/.test(u)) return 'read';
@@ -336,9 +343,9 @@ async function principal() {
   const e6 = await finEnvoi(O);
   const so = sequence(O, `${P1}-${ART}`);
   const of = O.ch.appels.find((a) => a.e === 'offre');
-  dit(JSON.stringify(so) === JSON.stringify(['channel', 'token', 'watch', 'messages', 'read', 'message', 'conditions', 'active', 'offre']), 'V6 · sans annonce dans le texte : message, PUIS bornes lues, négociation vérifiée, offre', JSON.stringify(so));
+  dit(JSON.stringify(so) === JSON.stringify(['channel', 'token', 'watch', 'messages', 'read', 'message', 'messages', 'conditions', 'active', 'offre']), 'V6 · sans annonce dans le texte : message, relu (5.685), PUIS bornes lues, négociation vérifiée, offre', JSON.stringify(so));
   dit(of && JSON.stringify(JSON.parse(of.b)) === JSON.stringify({ offerInWholeNumber: 230, buyerId: P1, sellerCurrency: 'EUR' }) && /\/products\/66668888\/negotiations\?isoCountry=FR/.test(of.u), 'V6 · −10 % de 249 € = 224,10 € remontée au prix mini (230 €), entière, dans les bornes 200–240 €', JSON.stringify(of && of.b));
-  dit(O.ch.attentesPage.some((x) => x.apres === 'message' && x.ms >= 3400), 'V6 · ≥ 3,4 s avant l’offre', JSON.stringify(O.ch.attentesPage));
+  dit(O.ch.attentesPage.slice(Math.max(0, O.ch.attentesPage.findIndex((x) => x.apres === 'message'))).some((x) => ['message', 'messages'].includes(x.apres) && x.ms >= 3400), 'V6 · ≥ 3,4 s avant l’offre', JSON.stringify(O.ch.attentesPage));
   dit(e6 && e6.faits === 1 && (O.fond.store.vrmVcFavFaits || {})[`${P1}-${ART}`].offre === 23000 && ((O.fond.store.vrmActions || {})['vc:' + MOI] || []).length === 2, 'V6 · message + offre : deux actions comptées, l’offre rangée', JSON.stringify([e6, O.fond.store.vrmActions]));
   const B = systeme({ bornes: { min: 21000, max: 22000 } }); await pret(B, { personnes: [P1], plancher: '150' });
   await B.panneau('vcFavLire'); await B.panneau('vcFavListe');
@@ -376,7 +383,7 @@ async function principal() {
   await A.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true }); await finEnvoi(A);
   const sa = sequence(A, `${P1}-${ART}`);
   const ma = A.ch.appels.find((a) => a.e === 'message');
-  dit(JSON.stringify(sa) === JSON.stringify(['channel', 'token', 'watch', 'messages', 'read', 'conditions', 'active', 'offre', 'message']) && ma && JSON.parse(ma.b).message.text.includes('230 €'), 'V7 · le texte annonce l’offre : offre D’ABORD, puis le message avec son prix (230 €)', JSON.stringify({ sa, t: ma && ma.b }));
+  dit(JSON.stringify(sa) === JSON.stringify(['channel', 'token', 'watch', 'messages', 'read', 'conditions', 'active', 'offre', 'message', 'messages']) && ma && JSON.parse(ma.b).message.text.includes('230 €'), 'V7 · le texte annonce l’offre : offre D’ABORD, puis le message avec son prix (230 €)', JSON.stringify({ sa, t: ma && ma.b }));
   A.ch.etat.nego = { [ART]: true };
   await A.panneau('vcFavListe');
   const nA = A.ch.appels.filter((a) => a.e === 'message').length;
@@ -527,7 +534,7 @@ async function principal() {
     const D = systeme({ statutChannel: (c) => (c.buyerId === '39999999' ? 200 : 400) }); await D.ch.ws(URL_WS);
     await pret3(D, [P1, P2, P3]); await apprendre(D);
     const rd = await envoyer(D, [P1, P2, P3]);
-    dit(rd.f && rd.f.fin === 'arret' && nb(D, 'channel') === 2 && nb(D, 'message') === 0 && /deux conversations de suite/.test(rd.f.raison) && /recharge la page/i.test(rd.f.raison), 'V12 · deux conversations refusées de suite : la série s’arrête, la troisième n’est pas ouverte, le geste est dit', JSON.stringify(rd.f));
+    dit(rd.f && rd.f.fin === 'arret' && D.ch.appels.filter((a) => a.e === 'channel' && !a.b.includes('39999999')).length === 2 && nb(D, 'message') === 0 && /deux conversations de suite/.test(rd.f.raison) && /recharge la page/i.test(rd.f.raison), 'V12 · deux conversations refusées de suite : la série s’arrête, la troisième n’est pas ouverte, le geste est dit', JSON.stringify(rd.f));
     // e. la clé de la messagerie refusée (400 au token) : dit, rien ne part.
     const E = systeme({ statutToken: 400 }); await E.ch.ws(URL_WS);
     await pret3(E, [P1]);
@@ -569,6 +576,58 @@ async function principal() {
     dit(![MOI, P1, P2, P3, ART, PSEUDO, JETON, CLE, 'conn-'].some((x) => tout.includes(x)), 'V12 · Santé : aucun identifiant (compte, personne, article), aucun pseudo, aucun jeton ni connexion', tout);
     const lcB = (B.fond.store.vrmVcFavFile && B.fond.store.vrmVcFavFile.suivi) || {};
     dit(lcB.geste === 'recharger' && Object.values(lcB.lignes || {}).some((l) => l.court === 'messagerie'), 'V12 · la série arrêtée porte son geste (« recharger ») ; la rangée refusée dit son étape en court (« messagerie », 5.685) — refus » en court', JSON.stringify({ g: lcB.geste, l: lcB.lignes }));
+  }
+  // ── V15 / V16 (5.685, 17 déc. — mesuré : `panel_diag_capture.vc_fav_channel_400 = 3`, la toute PREMIÈRE requête de la série,
+  //    `POST apiv2 /chat/channel/` avec le corps du 28 nov., refusée 400 avant tout message ; la page, elle, ouvre ses
+  //    conversations en 200 — `vc_recon` : `POST /chat/channel/ → 200`). Le faux Vestiaire n'accepte QUE la forme de la page
+  //    (identifiants en nombres, adresse avec ses paramètres, un en-tête à elle) — formes inventées, valeurs inventées.
+  {
+    const URL_WS = `wss://chat.stream-chat.com/connect?json=%7B%7D&api_key=${CLE}&authorization=jwt-de-la-page&stream-auth-type=jwt`;
+    const pret3 = async (X, personnes) => {
+      await X.ch.page('GET', `${API}/users/me${Q}`, { 'x-vc-auth': SECRET }); await X.ch.page('GET', URL_LISTE, { 'x-vc-auth': SECRET }); await attendre(60);
+      X.ch.etat.cloche = personnes.map((p) => carteAime(p, ART));
+      X.fond.lignes.vrm_crm_exclus = { liste: [] };
+      X.fond.lignes.main = Object.assign({}, X.fond.lignes.main || {}, { vrm_articles_sites: { ['Vestiaire:' + ART]: { min: '230' } } });
+      await X.panneau('vcFavLire'); await X.panneau('vcFavListe');
+    };
+    const envoyer = async (X, ps) => { const r = await X.panneau('vcFavEnvoyer', { cles: ps.map((p) => `${p}-${ART}`), confirme: true }); const f = await finEnvoi(X); return { r, f }; };
+    const nb = (X, e) => X.ch.appels.filter((a) => a.e === e).length;
+    const motsCourt = (() => { const m = /vf_court_canal: \{ fr: ["']([^"']*)["']/.exec(fs.readFileSync(F.ui, 'utf8')); return m ? m[1].split(/\s+/).filter((w) => w && w !== '·').length : 99; })();
+    // V15 : la forme mesurée refusée (400), aucune recette de la page : la série s'arrête à la PREMIÈRE personne, rien n'est
+    //       parti, la rangée dit l'étape et LE geste en ≤ 8 mots.
+    const A = systeme({ statutChannel: () => 400 }); await A.ch.ws(URL_WS);
+    await pret3(A, [P1, P2, P3]);
+    const ra = await envoyer(A, [P1, P2, P3]);
+    const la = (ra.f && ra.f.lignes) || {};
+    dit(ra.f && ra.f.fin === 'arret' && nb(A, 'channel') === 1 && nb(A, 'message') === 0 && ra.f.faits === 0, 'V15 · conversation refusée (400) sans recette de la page : arrêt à la PREMIÈRE personne, rien ne part, les autres pas tentées', JSON.stringify({ f: ra.f, c: nb(A, 'channel') }));
+    dit(la[`${P1}-${ART}`] && la[`${P1}-${ART}`].court === 'canal' && /cloche/.test(String(ra.f.raison || '')) && /rien n’est parti/.test(String(ra.f.raison || '')), 'V15 · la rangée dit l’étape (« canal ») et le geste : ouvrir UN j’aime dans la cloche', JSON.stringify({ l: la[`${P1}-${ART}`], r: ra.f && ra.f.raison }));
+    dit(motsCourt <= 8, 'V15 · le geste court tient en 8 mots au plus', motsCourt);
+    // V16 : la forme de la PAGE.
+    const ENT_PAGE = 'x-vc-chat', VAL_PAGE = 'jeton-chat-page-invente';
+    const formePage = (c, u, h) => (c && c.buyer && typeof c.buyer.id === 'number' && c.product && typeof c.product.id === 'number' && /[?&]isoCountry=FR(&|$)/.test(u) && h && h[ENT_PAGE] === VAL_PAGE ? 200 : 400);
+    const apprendre = (X) => X.ch.pageOuvre(`${API}/chat/channel/?isoCountry=FR&x-siteid=1`, { 'x-vc-auth': SECRET, [ENT_PAGE]: VAL_PAGE }, { buyer: { id: 39999999 }, product: { id: Number(ART) }, seller: { id: Number(MOI) } });
+    //  a. avant d'avoir vu la page ouvrir une conversation : refus 400 à l'ouverture, le geste est donné.
+    const B = systeme({ statutChannel: formePage }); await B.ch.ws(URL_WS);
+    await pret3(B, [P1, P2]);
+    const rb = await envoyer(B, [P1, P2]);
+    dit(rb.f && rb.f.fin === 'arret' && nb(B, 'message') === 0 && /cloche/.test(String(rb.f.raison || '')), 'V16 · forme de la page pas encore vue : refus 400 à l’ouverture, rien ne part, « ouvre UN j’aime dans la cloche »', JSON.stringify(rb.f));
+    //  b. la page ouvre UNE conversation (son clic dans la cloche) : VRM rejoue SA forme — chaque message part, relu, « envoyé ».
+    const C = systeme({ statutChannel: formePage }); await C.ch.ws(URL_WS);
+    await pret3(C, [P1, P2]); await apprendre(C);
+    const recette = JSON.stringify(C.ch.stockPage);
+    const rc = await envoyer(C, [P1, P2]);
+    const canaux = C.ch.appels.filter((a) => a.e === 'channel' && !/39999999/.test(a.b));
+    dit(rc.f && rc.f.fin === 'fini' && rc.f.faits === 2 && nb(C, 'message') === 2, 'V16 · après la conversation ouverte par la page : les deux messages PARTENT', JSON.stringify({ f: rc.f, c: canaux.map((a) => [a.u, a.b]) }));
+    dit(canaux.length === 2 && canaux.every((a) => { const b = JSON.parse(a.b); return typeof b.buyer.id === 'number' && /isoCountry=FR/.test(a.u) && a.h && a.h[ENT_PAGE] === VAL_PAGE; }) && canaux.some((a) => JSON.parse(a.b).buyer.id === Number(P1)) && canaux.some((a) => JSON.parse(a.b).buyer.id === Number(P2)), 'V16 · l’ouverture rejoue la forme de la page (nombres, ses paramètres, son en-tête) avec CETTE personne et CET article', JSON.stringify(canaux.map((a) => [a.u, a.b])));
+    const seqC = C.ch.appels.filter((a) => a.e !== 'autre' && a.e !== 'cloche' && a.e !== 'channel').map((a) => a.e);
+    dit(seqC.filter((e) => e === 'message').length === 2 && seqC.lastIndexOf('messages') > seqC.lastIndexOf('message'), 'V16 · chaque message est RELU dans le fil après l’envoi (« envoyé » seulement relu)', JSON.stringify(seqC));
+    dit(/\$vrm/.test(recette) && ![MOI, ART, '39999999', P1, P2, VAL_PAGE, SECRET].some((x) => recette.includes(x)), 'V16 · la recette gardée dans la page ne contient AUCUN identifiant ni valeur d’en-tête (des noms seulement)', recette);
+    //  c. le message ne se relit pas dans le fil : jamais « envoyé ».
+    const D = systeme({ statutChannel: formePage, perdus: true }); await D.ch.ws(URL_WS);
+    await pret3(D, [P1]); await apprendre(D);
+    const rd = await envoyer(D, [P1]);
+    const fd = (D.fond.store.vrmVcFavFaits || {})[`${P1}-${ART}`];
+    dit(nb(D, 'message') === 1 && rd.f && rd.f.faits === 0 && (!fd || fd.etat !== 'envoye') && /confirm/.test(String(rd.f.raison || '')), 'V16 · message pas relu dans le fil : « pas confirmé », jamais « envoyé »', JSON.stringify({ f: rd.f, fd }));
   }
   // ── V13 (5.621, Julien : « Un acheteur » sur chaque rangée, deux rangées du même article sans dire qui) : le pseudo vient de SA
   //    page — la cloche lue AU PASSAGE (pas seulement « Relire »), la conversation que Vestiaire ouvre ; il reste dans CE navigateur.

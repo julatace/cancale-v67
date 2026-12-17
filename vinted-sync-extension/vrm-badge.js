@@ -2648,7 +2648,7 @@ function vrmVerifVisible(sel) {
   function listeFavTriee(a) { return triFav(a && a.liste); }
   const photoFav = (u) => (u && /^https:\/\/[\w.-]*vinted\.net\//.test(String(u)) ? `<img class="vig" src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '<span class="vig" aria-hidden="true"></span>');
   // 5.406 : en cinq langues (vrm-ui.js) ; `verification` et `garde` (une garde qui ne repart pas seule).
-  const ATTENTES_FAV = new Proxy({}, { get: (o, k) => (['tout_arrete', 'reseau', 'pause', 'autre_compte', 'onglet', 'vrm', 'verification', 'garde'].includes(k) ? TU('fa_' + k) : undefined) });
+  const ATTENTES_FAV = new Proxy({}, { get: (o, k) => (['tout_arrete', 'reseau', 'pause', 'autre_compte', 'onglet', 'vrm', 'verification', 'garde', 'vrm_attend'].includes(k) ? TU('fa_' + k) : undefined) });
 
   // L'écran de VRM où s'écrit le message aux favoris (Messages → Favoris) : la MÊME adresse
   // que l'app reconnaît (`tab=messages&vue=favoris`), dans un NOUVEL onglet — l'onglet Vinted
