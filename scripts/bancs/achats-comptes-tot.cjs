@@ -6,6 +6,7 @@
 //  nombres des sites attendent, à leur place, et rien ne bouge quand ils arrivent.
 //  Base inventée au volume (9 comptes Vinted), achats lus en RETARD (`LECTURE_LENTE` ms, 15 000 par défaut : un runner chargé).
 //  À 1512 (sombre) et à 390 tactile (sombre, la rangée est dans la feuille du « ⋯ » de la tête) :
+//    T0 · au téléphone, le « ⋯ » touché dès l'ouverture ouvre la feuille d'Achats (pas le Menu) ;
 //    T1 · « Comptes » montré et touchable (visible, pointer-events, au-dessus à son centre) moins d'1 s après l'OUVERTURE de l'écran
 //         (1512) ou de la feuille du « ⋯ » (390), achats encore en lecture (avant : caché jusqu'à la fin de la lecture, 20 s au plus) ;
 //    T2 · le toucher ouvre sa feuille pendant la lecture : « Tous les comptes », et « Lecture en cours » (jamais « aucun compte ») ;
@@ -69,7 +70,7 @@ const ETAT = () => {
         if (rq.method() !== 'GET') return route.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
         const lent = /orders_purchased/.test(decodeURIComponent(rq.url()));
         if (lent) await new Promise((r) => setTimeout(r, LENTE));
-        const h = await rq.allHeaders();
+        let h; try { h = await rq.allHeaders(); } catch (_) { return; }   // page déjà fermée (la lecture lente survit au cas)
         const rep = repondre(rq.url(), h.range, base);
         if (lent) achatsLus++;
         return route.fulfill({ status: rep.status, contentType: 'application/json', headers: { ...(rep.headers || {}) }, body: JSON.stringify(rep.body) }).catch(() => {});
@@ -92,7 +93,8 @@ const ETAT = () => {
         const plus = pg.locator('[data-n-coque-plus]:visible').first();
         await plus.waitFor({ state: 'visible', timeout: 10000 });
         await plus.click();
-        await pg.waitForSelector('[data-ach-plus-feuille]', { state: 'visible', timeout: 10000 }).catch(() => {});
+        const feuille = await pg.waitForSelector('[data-ach-plus-feuille]', { state: 'visible', timeout: 5000 }).then(() => true).catch(() => false);
+        dit(feuille, `T0 ${nom} : le « ⋯ » touché dès l'ouverture ouvre la feuille d'Achats (pas le Menu)`, await pg.evaluate(() => (document.querySelector('h1') || {}).textContent || ''));
       }
       const t0 = Date.now();
       console.log(`  · ${nom} : écran Achats ouvert ${tEcran} ms après sa tête (achats lus : ${achatsLus})`);
