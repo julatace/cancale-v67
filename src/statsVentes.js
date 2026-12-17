@@ -232,7 +232,7 @@ export const bornesPeriode = (type, maintenant = Date.now()) => {
   // (5 déc., Argent lisible) La FENÊTRE glissante de Statistiques natif (« 7 · 30 · 90 j », src/aujourdhui/pilotage.js `fenetre`) :
   // 'j7' | 'j30' | 'j90' ⇒ de minuit (aujourd'hui compris) − n jours jusqu'à demain minuit, les mêmes bornes que `fenetre` ; la
   // période d'avant = les n jours juste avant, ENTIERS (même longueur ⇒ comparable, pas de coupe). Aucune règle de somme ne change.
-  const fj = /^j(7|30|90)$/.exec(String(type || ''));
+  const fj = /^j(7|30|90|365)$/.exec(String(type || ''));
   if (fj) { const n = Number(fj[1]), a = minuitLocal(maintenant, 1), de = minuitLocal(a, -n), prevDe = minuitLocal(de, -n); return { type: 'j' + n, de, a, prevDe, prevA: de, prevCoupe: de, jours: n }; }
   const m0 = minuitLocal(maintenant), d = new Date(m0);
   const ty = PERIODES[type] ? type : 'mois';

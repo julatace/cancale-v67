@@ -81,3 +81,35 @@ export const echelleRonde = (min, max) => {
   const pas = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= brut) || 10 * p;
   return { lo: Math.floor(lo / pas) * pas, hi: Math.ceil(hi / pas) * pas, pas };
 };
+
+// (17 déc., stats-tous-sites — Julien : « recopie les dashboards professionnels ») LA PETITE COURBE D'UNE TUILE : le vendu
+// de la période, pas à pas — par jour jusqu'à 31 jours, par semaine jusqu'à 120, sinon par mois du calendrier. Les MÊMES
+// lignes et la MÊME somme que la tuile « Vendu » (`liveStats.venduLignes`, date de vente, tous les sites lus) : la somme
+// des pas = la tuile. Rien après aujourd'hui (un mois en cours ne finit pas par des zéros inventés). Moins de trois pas,
+// ou des lignes pas lues ⇒ null (pas de courbe, jamais une courbe plate inventée). La tuile la cache quand le total est
+// partiel (un site pas lu dessinerait une fausse forme).
+export const serieTuile = (lignes, b, maintenant = Date.now()) => {
+  if (!Array.isArray(lignes) || !b || !(b.a > b.de)) return null;
+  const fin = Math.min(b.a, maintenant + 1);
+  if (!(fin > b.de)) return null;
+  const jours = (fin - b.de) / 86400000;
+  const grain = jours <= 31 ? 'jour' : jours <= 120 ? 'semaine' : 'mois';
+  const pas = [];
+  let d = new Date(b.de);
+  while (d.getTime() < fin && pas.length < 400) {
+    const s = grain === 'jour' ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
+      : grain === 'semaine' ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)
+        : new Date(d.getFullYear(), d.getMonth() + 1, 1);
+    pas.push({ de: d.getTime(), a: Math.min(s.getTime(), b.a) });
+    d = s;
+  }
+  if (pas.length < 3) return null;
+  const c = pas.map(() => 0);
+  for (const l of lignes) {
+    const ts = Number(l && l.ts), eur = Number(l && l.eur);
+    if (!l || !Number.isFinite(ts) || !(ts > 0) || !Number.isFinite(eur)) continue;   // le filtre de `venduPeriode` (src/statsVentes.js `valide`)
+    const k = pas.findIndex((p) => ts >= p.de && ts < p.a);
+    if (k >= 0) c[k] += Math.round(eur * 100);
+  }
+  return { grain, valeurs: c.map((x) => x / 100), pas };
+};

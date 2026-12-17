@@ -250,6 +250,35 @@ async function trous(FP) {
   dit(!!p2 && p2.resume.vente === null && p2.resume.benefice === null && !!p2.resume.raisonBenef, 'D2 : montant pas sûr (prix, pas versé) ⇒ « — » et la raison, jamais deviné', p2 && p2.resume);
 }
 
+// ── G · LA PETITE COURBE DES TUILES ET « 12 MOIS » (design du 17 déc.) ───────
+async function graphique(SP, SV) {
+  console.log('G · la courbe de la tuile « Vendu » et la fenêtre « 12 mois »');
+  const J = 86400000, now = new Date(2026, 11, 17, 15, 0).getTime();
+  const L = [];
+  ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'].forEach((site, k) => { for (let d = 0; d < 400; d += 3 + k) L.push({ plateforme: site, ts: now - d * J - 3600e3, eur: 10 + k * 7.35 + (d % 5) }); });
+  L.push({ plateforme: 'eBay', ts: now - 2 * J, eur: null });   // un montant pas lu : la tuile le compte 0 (règle `valide`), la courbe aussi
+  for (const [type, grain, nMin] of [['j30', 'jour', 30], ['j90', 'semaine', 13], ['j365', 'mois', 12], ['annee', 'mois', 12], ['mois', 'jour', 17]]) {
+    const b = SV.bornesPeriode(type, now);
+    const S = SP.serieTuile(L, b, now), V = SV.venduPeriode(L, b);
+    const somme = S ? S.valeurs.reduce((t, x) => t + Math.round(x * 100), 0) : null;
+    dit(!!S && S.grain === grain && S.valeurs.length >= nMin, `${type} : pas « ${grain} » (${S ? S.valeurs.length : '—'} pas)`, S && { grain: S.grain, n: S.valeurs.length });
+    dit(!!S && somme === Math.round(V.eur * 100), `${type} : la somme des pas = la tuile « Vendu » (${V && V.eur} €, quatre sites)`, { somme, tuile: V && V.eur });
+    dit(!!S && S.pas.every((p) => p.de <= now), `${type} : aucun pas après aujourd’hui (jamais des zéros inventés)`, S && S.pas.slice(-2));
+  }
+  dit(SP.serieTuile(null, SV.bornesPeriode('j30', now), now) === null && SP.serieTuile(undefined, SV.bornesPeriode('j30', now), now) === null, 'ventes pas lues ⇒ pas de courbe (null), jamais une courbe plate');
+  dit(SP.serieTuile(L, SV.bornesPeriode('mois', new Date(2026, 11, 2, 9).getTime()), new Date(2026, 11, 2, 9).getTime()) === null, 'moins de trois pas (le 2 du mois) ⇒ pas de courbe');
+  const bA = SV.bornesPeriode('j365', now);
+  dit(bA.jours === 365 && bA.type === 'j365' && bA.prevA === bA.de && bA.de - bA.prevDe > 360 * J, '« 12 mois » : 365 jours glissants, comparés aux 365 d’avant', bA);
+  const sv = lire('src/ecrans/Stats.jsx');
+  dit(/courbeVendu && !partielVendu \? <div className="vrm-sv-tuile-courbe"/.test(sv), 'un total partiel (site pas lu) ne dessine pas de courbe (fausse forme)');
+  dit(/aria-label=\{tr\('sts\.courbe\.' \+ courbeVendu\.grain/.test(sv), 'la courbe se dit au lecteur d’écran (pas à pas, combien de pas)');
+  dit(/FENETRES = \['7', '30', '90', '365'\]/.test(lire('src/aujourdhui/pilotage.js')) && /const FENETRES = \['7', '30', '90', '365'\]/.test(sv), '« 12 mois » est offert (Aperçu et Statistiques, la même liste)');
+  for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+    const t = lire(`src/i18n/langues/${l}/journeeStats.js`), u = lire(`src/i18n/langues/${l}/statsSites.js`);
+    dit(/"v2\.ps\.court\.365"/.test(t) && /"v2\.ps\.fenetre\.365"/.test(t) && ['jour', 'semaine', 'mois'].every((g) => u.includes(`"sts.courbe.${g}"`)), `${l} : « 12 mois » et la courbe traduits`);
+  }
+}
+
 // ── W · LE WIDGET ───────────────────────────────────────────────────────────
 function widget() {
   console.log('W · le widget');
@@ -276,6 +305,7 @@ async function main() {
   await section('C', comptes, ['src/comptesVinted.js']);
   await section('D', trous, ['src/fichePaire.js']);
   await section('B', marques, ['api/_lib/marque-lue.js', 'src/marqueLue.js', 'src/ceQuiRapporte.js']);
+  await section('G', graphique, ['src/statsPanorama.js', 'src/statsVentes.js']);
   widget();
   console.log(`\n${ok} verts, ${ko} rouges`);
   if (PROUVE) prouver();
@@ -307,6 +337,10 @@ function prouver() {
     ['Argent par site : « net de frais » muet', 'src/natif/ecrans/ArgentParSite.jsx', "filter((k) => k === 'eBay' || k === 'Vestiaire')", "filter(() => false)"],
     ['Ventes : Vestiaire sans marque', 'src/ecrans/Comptabilite.jsx', "marqueDe['vestiaire:' + v.id] = v.marque.trim();", "void 0;"],
     ['Statistiques : En ligne = Vinted seul', 'src/ecrans/Stats.jsx', '  const ELs = texteEnLigneSites(liveStats, annoncesSitesSv);', '  const ELs = { txt: texteEnLigne(liveStats), n: liveStats && liveStats.online };'],
+    ['courbe : des pas après aujourd’hui', 'src/statsPanorama.js', 'const fin = Math.min(b.a, maintenant + 1);', 'const fin = b.a;'],
+    ['courbe : un site oublié', 'src/statsPanorama.js', "    if (!l || !Number.isFinite(ts)", "    if (!l || l.plateforme === 'Vestiaire' || !Number.isFinite(ts)"],
+    ['courbe dessinée sur un total partiel', 'src/ecrans/Stats.jsx', 'courbeVendu && !partielVendu ? <div className="vrm-sv-tuile-courbe"', 'courbeVendu ? <div className="vrm-sv-tuile-courbe"'],
+    ['« 12 mois » sans bornes', 'src/statsVentes.js', '/^j(7|30|90|365)$/', '/^j(7|30|90)$/'],
     ['widget : repli e-mails complet', 'api/widget.js', "moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails'", 'moneyAuMoins: moneyNonComptees > 0'],
   ];
   let rouges = 0;

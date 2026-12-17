@@ -18,6 +18,9 @@
 .vrm-stats-vitrine .vrm-sv-tuile-val { font-size: 20px; font-weight: 700; letter-spacing: -.02em; color: var(--vrm-ink); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; line-height: 1.25; }
 .vrm-stats-vitrine .vrm-sv-tuile-val[data-vide] { color: var(--vrm-muted); }
 .vrm-stats-vitrine .vrm-sv-tuile-sous { font-size: 11px; color: var(--vrm-muted); margin-top: 4px; line-height: 1.4; }
+/* (17 déc., stats-tous-sites) La petite courbe de la tuile « Vendu » (src/natif/Graphe.jsx `Etincelle`) : une série, l'encre, sans axe. */
+.vrm-stats-vitrine .vrm-sv-tuile-courbe { margin-top: 6px; height: 30px; }
+.vrm-stats-vitrine .vrm-sv-tuile-courbe .n-etincelle { width: 96px; height: 30px; }
 
 /* Les cartes : fond de page, filet fin. */
 .vrm-stats-vitrine .vrm-sv-rangee { display: grid; gap: 14px; align-items: stretch; }

@@ -8,4 +8,7 @@ export default {
   "sts.marqueNonFournie": "Marca no facilitada por {sites}",
   "sts.netDeFrais": "{sites}: neto de comisiones",
   "sts.auMoins": "al menos",
+  "sts.courbe.jour": "Vendido día a día, en {n} días",
+  "sts.courbe.semaine": "Vendido semana a semana, en {n} semanas",
+  "sts.courbe.mois": "Vendido mes a mes, en {n} meses",
 };

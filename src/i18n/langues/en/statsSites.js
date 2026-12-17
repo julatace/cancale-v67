@@ -8,4 +8,7 @@ export default {
   "sts.marqueNonFournie": "Brand not provided by {sites}",
   "sts.netDeFrais": "{sites}: net of fees",
   "sts.auMoins": "at least",
+  "sts.courbe.jour": "Sold day by day, over {n} days",
+  "sts.courbe.semaine": "Sold week by week, over {n} weeks",
+  "sts.courbe.mois": "Sold month by month, over {n} months",
 };
