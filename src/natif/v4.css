@@ -92,6 +92,9 @@
 :root:root body .n-v4-r + .n-v4-r { border-top: 1px solid var(--n-v3-trait) !important; }
 :root:root body .n-v4-r > span { color: var(--n-v3-gris-2) !important; }
 :root:root body .n-v4-r > b { font-weight: 600 !important; font-variant-numeric: tabular-nums !important; }
+/* (17 déc., onglets-v3 V1) Le montant a une PLACE FIXE, alignée à droite : « — » puis « 1 911 € » à l'arrivée de la base ne déplace
+   plus rien (avant, la boîte grandissait vers la gauche : layout-shift sur la première rangée d'Argent). */
+:root:root body .n-v4-r > b { display: inline-block !important; flex: none !important; min-width: 9ch !important; text-align: right !important; white-space: nowrap !important; }
 :root:root body button.n-v4-r { cursor: pointer !important; }
 
 /* ═══ Aujourd'hui au téléphone : la colonne de la maquette (marges 22) ═══ */
