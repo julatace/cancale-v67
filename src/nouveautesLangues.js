@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Condividi il mio mese in un’immagine', 'Importi o percentuali, senza nomi né utenti.'],
     de: ['Meinen Monat als Bild teilen', 'Beträge oder Prozente, ohne Namen.'],
   },
+  'noir-vivant': {
+    en: ['Black, more alive', 'White text, readable greys, logos on light tiles.'],
+    es: ['El negro, más vivo', 'Texto blanco, grises legibles, logos en fichas claras.'],
+    it: ['Il nero, più vivo', 'Testo bianco, grigi leggibili, loghi su tessere chiare.'],
+    de: ['Schwarz, lebendiger', 'Weißer Text, lesbare Grautöne, Logos auf hellen Kacheln.'],
+  },
   'boutons-sans-contour': {
     en: ['No more outline on tapped buttons', 'The button presses in; the selected one is filled.'],
     es: ['Sin contorno en los botones tocados', 'El botón se hunde; el elegido está relleno.'],

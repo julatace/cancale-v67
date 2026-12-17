@@ -46,6 +46,7 @@ export const NOUVEAUTES = Object.freeze([
   // (17 déc., partager-mois) src/partageMois.js, src/natif/partageMoisImage.js, src/natif/ecrans/PartagerMois.jsx : l'image du mois
   { id: 'partager-mois', date: '2026-12-17', titre: 'Partager mon mois en une image', phrase: 'Montants ou pourcentages, sans nom ni pseudo.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
   // (17 déc., boutons-propres) scripts/bancs/boutons-sans-anneau.cjs : aucun contour au doigt, le choisi plein, l'anneau seulement au clavier.
+  { id: 'noir-vivant', date: '2026-12-17', titre: 'Le noir, plus vivant', phrase: 'Texte blanc, gris lisibles, logos sur tuile claire.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'boutons-sans-contour', date: '2026-12-17', titre: 'Plus de contour sur les boutons touchés', phrase: 'Le bouton s’enfonce ; le choisi est plein.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'repub-main-galerie', date: '2026-12-16', titre: 'Photos dans ta galerie, en un toucher', phrase: 'Republier à la main : l’iPhone les enregistre, le suivi dit tout.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },

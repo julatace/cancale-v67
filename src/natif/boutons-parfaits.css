@@ -104,4 +104,13 @@
      `--n-v3-plaque` passait devant le fond du choisi : les deux boutons avaient le même fond). */
   html:root:root:root body :is([role="tab"][aria-selected="true"], [role="radio"][aria-checked="true"], button[aria-pressed="true"], button.is-actif):not(:focus-visible) { outline: none !important; }
   html:root:root:root:root:root body .vrm-app-shell .n-tt-vues .n-tt-bouton[aria-pressed="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; box-shadow: none !important; }
+
+  /* B23 (17 déc., coordinateur — Julien : « change moi ces boutons de merde ») À l'ordinateur, la nuit, le CHAMP DE RECHERCHE
+     (Annonces, Ventes, Achats…) n'a plus de trait clair de 1 px : un aplat calme, rond, comme les pilules à côté. Le repère du
+     focus reste celui du clavier (`:focus-within` laissé aux règles de focus, gardées par le drapeau `data-vrm-clavier`). */
+  @media (min-width: 760px) {
+    html:root:root:root:root[data-theme="dark"] body .vrm-main :is(form.n-recherche, .vrm-champ-recherche, .vrm-ui-outils-champ, .av3-cherche):not(:focus-within) {
+      border-color: transparent !important; box-shadow: none !important; outline: none !important;
+      background-color: var(--n-v3-surface) !important; background-clip: padding-box !important; border-radius: 999px !important; }
+  }
 }

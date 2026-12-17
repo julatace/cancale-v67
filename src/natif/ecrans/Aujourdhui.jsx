@@ -33,7 +33,7 @@ import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er d
 import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la feuille doit s'ouvrir HORS LIGNE au dépôt (un morceau à charger pourrait manquer)   // (9 déc., envois sans impression) le QR de dépôt, en grand
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';
-import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, VideV4 } from '../v4.jsx';
+import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, VideV4, SilhouetteV4 } from '../v4.jsx';
 import IndicateursPeriodes from './IndicateursJournee.jsx';   // (13 déc.) jour · semaine · mois, à l'ordinateur aussi
 import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
 import { useAucunCompte } from '../../aucunCompte.js';
@@ -97,12 +97,20 @@ const PERIODES = ['jour', 'semaine', 'mois'];
 let LIGNES_V_VUES = null;
 // (9 déc., capture iPhone de Julien : 2 des 4 « Dernières ventes » en carrés gris vides) LA VIGNETTE D'UNE VENTE, v4 : la photo
 // trouvée par identité (Comptabilite.jsx `dernieresJ`) ; sans photo, ou photo qui ne vient pas (cassée, perdue, en attente de
-// l'extension), une vignette sobre : le N° de la paire, sinon l'initiale de sa marque, sinon celle du site — jamais un carré vide.
+// l'extension), une vignette sobre — jamais un carré vide.
 function VignetteVenteV4({ l, Photo = null }) {
   const [ko, setKo] = React.useState(false);
   React.useEffect(() => { setKo(false); }, [l.photo]);
-  const sorte = l.num ? 'num' : l.marque ? 'marque' : 'site';
-  const repli = <span className="n-v4-repli" data-v4-repli={sorte}>{l.num ? 'N° ' + l.num : String(l.marque || l.site || '·').trim().charAt(0).toUpperCase()}</span>;
+  // (17 déc., noir-vivant — Julien refuse les vignettes à lettre « E », « L ») Sans photo : la silhouette de chaussure de toute
+  // l'app (`SilhouetteV4`), le petit logo du site dans un coin, et le N° en petit (le pied ne montre que le prix).
+  const cleSite = (() => { const s = String(l.site || '').toLowerCase(); return s.startsWith('vinted') ? 'vinted' : s.startsWith('leboncoin') ? 'leboncoin' : s.startsWith('ebay') ? 'ebay' : s.startsWith('vestiaire') ? 'vestiaire' : ''; })();
+  const repli = (
+    <span className="n-v4-repli" data-v4-repli={l.num ? 'num' : 'silhouette'}>
+      <SilhouetteV4/>
+      {cleSite ? <span className="n-v4-repli-site"><LogoSite site={cleSite} taille={14}/></span> : null}
+      {l.num ? <span className="n-v4-repli-num">{'N° ' + l.num}</span> : null}
+    </span>
+  );
   if (!l.photo || ko) return repli;
   return Photo
     ? <Photo className="n-vignette" src={l.photo} alt="" loading="lazy" decoding="async" repli={repli} onError={() => setKo(true)}/>

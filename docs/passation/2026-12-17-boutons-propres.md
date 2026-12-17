@@ -28,11 +28,39 @@ Mesuré sur origin/main (banc `scripts/bancs/boutons-sans-anneau.cjs`, base inve
   l'arrondi (plus de liseré de 5 px).
 - `src/natif/boutons-parfaits.css` : B20 (filet de sécurité : sans le drapeau, aucun `outline` sur un élément focalisé ;
   plus de surbrillance WebKit), B21 (appui iOS : 0,97 pendant 100 ms, sans contour), B22 (le choisi est plein, jamais cerné).
-- `src/natif/v3.css` : les cases de Ventes / Achats choisies redeviennent pleines (fond clair, texte sombre la nuit).
+- `src/natif/v3.css` : les cases de Ventes / Achats choisies prennent un fond gris RELEVÉ (encre à 22 % sur la surface), pas le
+  blanc : un blanc aurait fait un second « plein » à côté d'« Imprimer » (boutons-net-plat B7).
+- Suite (#2209, 1f68add247) : `saisie.js` retient la NAVIGATION au clavier (Tab partout ; flèches, Entrée, Échap hors d'un
+  champ) ; écrire dans un champ lui garde son repère, mais le focus rendu ensuite à un bouton (Calculette, scanner) n'allume
+  l'anneau que si l'on navigue au clavier. Favoris : les puces de compte et « + Pseudo » sans trait (`pilote.css`).
 
 ## Preuve
 
 - `node scripts/bancs/boutons-sans-anneau.cjs` : 100 verts sur la branche (10 écrans × 390/1512 : A0 touché, A1 aucun anneau,
-  A2 choisi par le fond, A3 anneau au clavier, A4 pas de surbrillance). Sur origin/main : A1 rouge sur Aujourd'hui, Annonces,
+  A2 choisi par le fond, A3 anneau au clavier, A4 pas de surbrillance, A5 chaque pilule / onglet / segment touché puis
+  relu dans l'état focus de Safari : ni bordure visible, ni outline, ni anneau d'ombre — Julien : « change moi ces boutons de merde »). Sur origin/main : A1 rouge sur Aujourd'hui, Annonces,
   Ventes, Achats, Argent, Messages ; A2 rouge sur Ventes et Achats. Mutations : `BANC_MUTATION=anneau` ⇒ A1 rouge ;
   `BANC_MUTATION=clavier` ⇒ A3 rouge.
+
+
+# Noir vivant (17 déc., PR 2 — branche `claude/noir-vivant-17dec`, sur la PR 1)
+
+Julien : « garder le noir, plus vivant » ; « le mieux réussi est Ma journée ». Tout passe par les JETONS (src/natif/v3.css,
+sombre du téléphone), pas écran par écran :
+
+- `--n-v3-encre` (et icône) #F5F5F7 → **#FFFFFF** ; `--n-v3-gris` #8E8E95 → **#9A9AA1** (6,4:1 sur la carte #17171A) ;
+  `--n-v3-faible` #5C5C63 → **#8A8A91** (5,2:1 ; il tenait 2,7:1) ; chevrons `--n-v3-gt` → #6E6E76 (3,6:1) ; libellés des
+  onglets #9A9AA1. La page #0B0B0D et la carte #17171A ne changent pas (décision de palette du 10 déc.).
+- Au téléphone, `--n-encre / --n-texte / --n-encre-2 / --n-encre-3` reçoivent les valeurs v4 (plus le gris verdâtre #A8B1AC de
+  jetons.css : Mes comptes, Connexions).
+- Le bloc « V13 » (8 déc.) posait des cartes #232327 sur Messages, Réglages, Mes comptes : elles prennent la carte de Ma journée
+  (#17171A, surface 2 #202024, filet #26262B).
+- Logos des sites dans les LISTES (Annonces, Ventes, rangées) : une petite tuile claire (`--n-v3-logo-fond` #ECECEF, logo #0B0B0D
+  la nuit), peinte par une ombre pleine (aucune place prise).
+- Noms des comptes (Mes comptes) en 600. Le « — » d'un grand chiffre pas su RESTE gris et fin (décision de Julien du 11 déc. :
+  « jamais une grande barre blanche ») — essayé en blanc gras puis retiré.
+- Ma journée : seul changement voulu, « Dernières ventes » sans photo = la silhouette de chaussure (`SilhouetteV4`), le logo du
+  site sur sa tuile claire en haut à gauche, le N° en petit en bas (plus de grosse lettre « E », « L » — refusée par Julien).
+  Banc `imprimer-compte-exact` C7 suit : photo chargée, sinon la silhouette.
+- À l'ordinateur, la nuit, le champ de recherche (Annonces, Ventes, Achats…) n'a plus de trait clair : un aplat rond comme les
+  pilules, repère au clavier seulement (`boutons-parfaits.css` B23).
