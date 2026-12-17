@@ -1,0 +1,25 @@
+/* (17 déc., brancher-sites) « Mes sites » : la page, l'entrée d'Aujourd'hui, l'espace à relier. Jetons natifs seulement :
+   aucun orange, aucun violet, aucun vert (le vert = une hausse) ; l'état se dit par un MOT et un point d'encre.
+   Toutes les rangées ont la même hauteur (état + phrase sur une ligne chacun) : un site qui passe « Relié » ne pousse rien. */
+@layer vrm-natif {
+  .ms-etat { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .ms-point { flex: none; width: 7px; height: 7px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--n-encre-3, var(--n-encre-2)); }
+  [data-ms-etat="relie"] .ms-point { background: var(--n-encre); border-color: var(--n-encre); }
+  [data-ms-etat="arouvrir"] .ms-point, [data-ms-etat="arelier"] .ms-point { background: transparent; border-color: var(--n-encre); }
+  [data-ms-etat="arouvrir"] .ms-etat, [data-ms-etat="arelier"] .ms-etat { color: var(--n-encre); font-weight: 600; }
+  .ms-verbe { font-weight: 600; color: var(--n-encre); white-space: nowrap; }
+  .ms-rangee .n-rangee-sous, .ms-rangee .n-rangee-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ms-pile { display: inline-flex; align-items: center; }
+  .ms-pile > .vrm-marque-site + .vrm-marque-site { margin-left: -8px; box-shadow: 0 0 0 2px var(--n-carte, var(--n-surface)); border-radius: 8px; }
+  .ms-carte-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 4px 4px 0 16px; box-sizing: content-box; }
+  .ms-carte-titre { margin: 0; min-width: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-ms-carte] .n-rangee-sous { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* Dans la couche du dessin v3/v4 (elle l'emporte sur vrm-natif) : mêmes règles que la carte « Premiers pas » (src/premiersPas/premiers-pas.css),
+   l'écart au bloc d'avant = celui de la page ; la place d'icône de la rangée tient la pile de marques. */
+@layer vrm-v3 {
+  :root:root body .vrm-main:not([data-espace="autres"]) [data-ms-carte] .n-rangee-icone { flex: 0 0 auto !important; width: auto !important; min-width: 24px !important; height: 24px !important; }
+  :root:root body .vrm-main:not([data-espace="autres"]) .ms-rangee .n-rangee-icone { flex: 0 0 32px !important; width: 32px !important; height: 32px !important; }
+  :root:root body .vrm-main:not([data-espace="autres"]) .ms-rangee .n-rangee-note { color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+  :root:root body .vrm-main:not([data-espace="autres"]) .ms-verbe { color: var(--n-v3-encre, var(--n-encre)) !important; }
+}
