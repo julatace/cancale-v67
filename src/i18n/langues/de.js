@@ -2048,6 +2048,7 @@ export default {
   // ── hors ligne (11 nov.)
   "horsligne.coque.attente": { one: "Offline · {n} Aktion ausstehend", other: "Offline · {n} Aktionen ausstehend" },
   "horsligne.coque.vu": "Offline · Stand {heure}",
+  "horsligne.badge": "Offline",
   "horsligne.coque.vuInconnu": "Offline · letzter Stand auf diesem Gerät",
   "horsligne.coque.envoi": { one: "{n} Aktion wird gesendet…", other: "{n} Aktionen werden gesendet…" },
   "horsligne.coque.envoyes": "Gesendet ✓",

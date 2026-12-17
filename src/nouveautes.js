@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., hors-ligne-pareil) Julien : hors ligne, l'app reste EXACTEMENT la même (écrans, photos déjà vues), un badge Wi-Fi barré « Hors ligne » et « Recharger ».
+  { id: 'hors-ligne-pareil', date: '2026-12-17', titre: 'Hors ligne, la même app', phrase: 'Tes écrans et photos restent, un badge dit « Hors ligne ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.

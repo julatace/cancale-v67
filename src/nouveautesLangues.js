@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'hors-ligne-pareil': {
+    en: ['Offline, the same app', 'Your screens and photos stay; a badge says “Offline”.'],
+    es: ['Sin conexión, la misma app', 'Tus pantallas y fotos se quedan; una insignia dice «Sin conexión».'],
+    it: ['Offline, la stessa app', 'Schermate e foto restano; un badge dice «Offline».'],
+    de: ['Offline, dieselbe App', 'Deine Ansichten und Fotos bleiben; ein Hinweis zeigt „Offline“.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],

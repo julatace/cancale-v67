@@ -181,4 +181,6 @@ async function pomper() {
 export function oublierPhotosHl() {
   _faites.clear(); _file.length = 0;
   try { if (typeof caches !== 'undefined') caches.delete(CACHE_PHOTOS).catch(() => {}); } catch (_) {}
+  // (17 déc., hors-ligne-pareil) …et les photos gardées par le service worker pour le hors ligne (public/sw.js, `CACHE_VUES`).
+  try { if (typeof caches !== 'undefined') caches.delete('vrm-hl-vues').catch(() => {}); } catch (_) {}
 }

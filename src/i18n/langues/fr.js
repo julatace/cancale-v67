@@ -2053,6 +2053,7 @@ export default {
   // ── hors ligne (11 nov.)
   "horsligne.coque.attente": { one: "Hors ligne · {n} geste en attente", other: "Hors ligne · {n} gestes en attente" },
   "horsligne.coque.vu": "Hors ligne · vu à {heure}",
+  "horsligne.badge": "Hors ligne",
   "horsligne.coque.vuInconnu": "Hors ligne · dernier état gardé sur cet appareil",
   "horsligne.coque.envoi": { one: "Envoi de {n} geste…", other: "Envoi de {n} gestes…" },
   "horsligne.coque.envoyes": "Envoyés ✓",
