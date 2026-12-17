@@ -57,7 +57,8 @@ sombre du téléphone), pas écran par écran :
   (#17171A, surface 2 #202024, filet #26262B).
 - Logos des sites dans les LISTES (Annonces, Ventes, rangées) : une petite tuile claire (`--n-v3-logo-fond` #ECECEF, logo #0B0B0D
   la nuit), peinte par une ombre pleine (aucune place prise).
-- Noms des comptes (Mes comptes) en 600 ; le « — » d'un grand chiffre pas su (Argent) gras et blanc comme ceux de Ma journée.
+- Noms des comptes (Mes comptes) en 600. Le « — » d'un grand chiffre pas su RESTE gris et fin (décision de Julien du 11 déc. :
+  « jamais une grande barre blanche ») — essayé en blanc gras puis retiré.
 - Ma journée : seul changement voulu, « Dernières ventes » sans photo = la silhouette de chaussure (`SilhouetteV4`), le logo du
   site sur sa tuile claire en haut à gauche, le N° en petit en bas (plus de grosse lettre « E », « L » — refusée par Julien).
   Banc `imprimer-compte-exact` C7 suit : photo chargée, sinon la silhouette.
