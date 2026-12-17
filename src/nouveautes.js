@@ -69,6 +69,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'articles-dorment', date: '2026-12-17', titre: 'Articles qui dorment : agir en un toucher', phrase: 'Republier, baisser au plancher, publier ailleurs, un ou plusieurs.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
   // (17 déc., annonces-filtres) docs/passation/2026-12-17-annonces-filtres.md : Filtrer par marque, taille, couleur, compte, plateforme ; trier par prix.
   { id: 'annonces-filtres', date: '2026-12-17', titre: 'Filtrer par marque, taille et couleur', phrase: 'Annonces → Filtrer ; trier par prix, compte ou plateforme.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-af-filtrer]' },
+  // (17 déc., lot-annule) docs/passation/2026-12-17-lot-annule.md : « Vente annulée sur Vinted ? », « Peut-être faux » sous le chiffre.
+  { id: 'vente-annulee-vinted', date: '2026-12-17', titre: 'Vente annulée sur Vinted ? Un toucher', phrase: 'Elle sort des envois et du chiffre d’affaires, réversible.', tab: 'cat_ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'achats-comptes-tot', date: '2026-12-17', titre: 'Achats : « Comptes » tout de suite', phrase: 'Le filtre des comptes se touche dès l’ouverture.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., retours-litiges) src/retoursLitigesCas.js, src/natif/ecrans/CasRetours.jsx : un cas par vente, tous sites, « À vérifier » visible

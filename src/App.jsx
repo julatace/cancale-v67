@@ -2164,7 +2164,10 @@ import { BoutonTraduire } from './TraduireLocal.jsx';   // (22 nov., intégratio
 import { publierPlanchersEbay as publierPlanchersEbayDe } from './ebay/publierPlanchers.js';   // (28 nov., lot ebay-automatismes)
 import { pairesAuGarage } from './pairesGarage.js';   // (1er déc., audit fiabilité des données) « pas su » n'est jamais 0
 import './retrait/lien.js';   // (9 déc., retirer-partout-auto) le lien de la notification « à retirer » capté tôt
-import { REQ_ANNULEES, indexAnnulees, annulerParEmail } from '../api/_lib/annulation-email-regle.js';   // (13 déc., annulation-email) « l'acheteur a annulé », lu dans l'e-mail
+import { REQ_ANNULEES, indexAnnulees, annulerParEmail } from '../api/_lib/annulation-email-regle.js';
+import { CLE_ANNULEES_LUI, indexDecisions, appliquerDecisions, poserDecision, retirerDecision, annuleeParDecision } from './venteAnnuleeLui.js';   // (17 déc., lot-annule) « Vente annulée sur Vinted ? » : SA décision, par transaction
+import { requetesAnnulEmails, lireAnnulEmails, suggestionsAnnulation, avertissementAnnulation, ventesVieilles } from './annulationNonReliee.js';   // (17 déc., lot-annule) e-mail non relié, « Peut-être faux », ventes pas relues
+import { publierAnnulations, poserGestesAnnulee, annulationsPubliees } from './ventes/annulationsPub.js';   // (13 déc., annulation-email) « l'acheteur a annulé », lu dans l'e-mail
 import { statutFr, commandesStatutFr } from './statutVinted.js';   // (11 déc., urgence ventes) le statut Vinted lu dans n'importe quelle langue
 import { useCoherence } from './coherence/useCoherence.js';   // (11 déc., lot coherence-donnees) la garde avant l'affichage
 import { FAMILLES as FAMILLES_COHERENCE } from './coherence/invariants.js';
@@ -4041,7 +4044,56 @@ function payloadStatutFr(p, cap, id) {
   let l = commandesStatutFr(p.my_orders);
   const uidVentes = (/^harvest_(\d+)_orders_sold$/.exec(String(id || '')) || [])[1];
   if (uidVentes) l = annulerParEmail(l, _annuleesEmail, cap, uidVentes);
+  // (17 déc., lot-annule) + SA décision « Vente annulée sur Vinted ? » (par transaction) ; défaite ⇒ la commande lue revient.
+  if (uidVentes) l = appliquerDecisions(l, decisionsLui(), uidVentes, cap);
   return l === p.my_orders ? p : { ...p, my_orders: l };
+}
+// ── (17 déc., lot-annule) SA DÉCISION « VENTE ANNULÉE SUR VINTED ? » ──────────────────────────────────────────────────
+// Lue de la clé synchronisée (`vrm_ventes_annulees_lui`, src/venteAnnuleeLui.js) ; la valeur d'un geste en attente d'écriture
+// (`save` écrit après 500 ms) est gardée en mémoire, le nuage la remplace quand il arrive.
+let _decisionsLuiBrut = null, _decisionsLuiIdx = null;
+const decisionsLuiBrut = () => (_decisionsLuiBrut || (typeof load === 'function' ? load(CLE_ANNULEES_LUI, {}) : {}) || {});
+function decisionsLui() { if (!_decisionsLuiIdx) _decisionsLuiIdx = indexDecisions(decisionsLuiBrut()); return _decisionsLuiIdx; }
+const oublierDecisionsLui = () => { _decisionsLuiBrut = null; _decisionsLuiIdx = null; };
+try { window.addEventListener('vrm:save', (e) => { if (e && e.detail && e.detail.k === CLE_ANNULEES_LUI && e.detail.distant) oublierDecisionsLui(); }); } catch (_) {}
+// Après SON geste : les commandes de CE compte sont relues (la décision posée à la lecture), la coque recompte.
+const apresDecisionLui = (uid) => {
+  try { if (uid) oublierCommandesCompte(uid); } catch (_) {}
+  try { window.dispatchEvent(new CustomEvent('vrm:ext', { detail: { type: 'maj', quoi: 'ventes', uid: uid || undefined } })); } catch (_) {}
+  try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {}
+  try { window.dispatchEvent(new Event('vrm:annulees-lui')); } catch (_) {}
+};
+const ecrireDecisionsLui = (v) => { _decisionsLuiBrut = v; _decisionsLuiIdx = null; save(CLE_ANNULEES_LUI, v); };
+// SON toucher, après une confirmation courte. Rend true quand la décision est rangée.
+async function annulerVenteLui({ tx, uid = '', titre = '' } = {}) {
+  if (tx == null || !/^\d{4,20}$/.test(String(tx))) return false;
+  const ok = await askConfirm({ title: tr('lan.conf.titre'), desc: tr('lan.conf.desc'), ok: tr('lan.conf.ok') });
+  if (ok !== true) return false;
+  ecrireDecisionsLui(poserDecision(decisionsLuiBrut(), { tx: String(tx), uid: String(uid || ''), titre: String(titre || '') }));
+  apresDecisionLui(String(uid || ''));
+  toast('✓ ' + tr('lan.fait'));
+  return true;
+}
+// « Elle n'est pas annulée » : sans confirmation (rien de risqué, tout revient comme lu).
+async function defaireVenteLui(tx) {
+  const t = String(tx == null ? '' : tx); const d = decisionsLui().get(t);
+  if (!d) return false;
+  ecrireDecisionsLui(retirerDecision(decisionsLuiBrut(), t));
+  apresDecisionLui(d.uid);
+  toast('✓ ' + tr('lan.defait'));
+  return true;
+}
+poserGestesAnnulee({ annuler: annulerVenteLui, defaire: defaireVenteLui });
+// Un toucher de plus de tous les lecteurs mémorisés : la clé changée (ici ou par un autre appareil) ⇒ un tic.
+function useDecisionsLuiTick() {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    const f = (e) => { if (!e || e.type !== 'vrm:save' || (e.detail && e.detail.k === CLE_ANNULEES_LUI)) setT((x) => x + 1); };
+    window.addEventListener('vrm:save', f); window.addEventListener('vrm:annulees-lui', f);
+    const off = onCloudReady(() => { oublierDecisionsLui(); setT((x) => x + 1); });
+    return () => { window.removeEventListener('vrm:save', f); window.removeEventListener('vrm:annulees-lui', f); if (typeof off === 'function') off(); };
+  }, []);
+  return t;
 }
 // ── (13 déc., annulation-email) LES VENTES ANNULÉES PAR E-MAIL ──────────────────
 // Julien : « l'acheteur a annulé, je veux que ça soit mis à jour avant de capter sur Vinted ». Le serveur range une ligne
@@ -4510,6 +4562,8 @@ const ENTREPRISE_VIDE = {
 // Compta, Vendu, Colis, widget, rappels). UNE règle pour tous les lecteurs (§11).
 const VENTES_MASQUEES_AUCUNE = () => [];
 const SYNC_KEYS = [
+  // (17 déc., lot-annule) « Vente annulée sur Vinted ? » : { [tx]: { at, uid, titre } } — SON toucher seulement (src/venteAnnuleeLui.js).
+  CLE_ANNULEES_LUI,
   // (1er déc., lot baisse-notif) « Ne plus proposer » une baisse (SON toucher) et la période de chaque proposition (src/baisseProposee.js) — par identité vinted:compte:id.
   'vrm_baisse_jamais', 'vrm_baisse_proposees',
   // (28 nov., lot sneakers-cote) La référence fabricant, la pointure, la marque et les étiquettes de SES N° (src/sneakers/stockage.js) — SON geste seulement.
@@ -9401,9 +9455,54 @@ function useVentesEmailFraiches(ventes, ko, comptes, ecarte, cleEcarte) {
   const cleKo = (Array.isArray(ko) ? ko : []).map(String).sort().join(',');
   const cleComptesV = (comptes || []).map((a) => String((a && a.vinted_user_id) || '')).join(',');
   // (13 déc., annulation-email) Une vente vue par e-mail que l'e-mail d'annulation a défaite (même n°) n'entre pas.
-  return useMemo(() => ventesEmailFraiches({ mails: Array.isArray(mails) ? mails.filter((m) => !annuleeParEmailTx(m && m.tx)) : mails, comptes, ecarte, ventes, ko, lectures: lecturesVentesVinted(comptes) }),
+  // (17 déc., lot-annule) Ni celle qu'IL a dite annulée (SA décision, même n° — un lot entier part avec sa transaction).
+  const tickLui = useDecisionsLuiTick();
+  return useMemo(() => ventesEmailFraiches({ mails: Array.isArray(mails) ? mails.filter((m) => !annuleeParEmailTx(m && m.tx) && !annuleeParDecision(decisionsLui(), m && m.tx, m && m.uid)) : mails, comptes, ecarte, ventes, ko, lectures: lecturesVentesVinted(comptes) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mails, ventes, cleKo, cleComptesV, cleEcarte]);
+    [mails, ventes, cleKo, cleComptesV, cleEcarte, tickLui]);
+}
+// ── (17 déc., lot-annule) LE PROPRIÉTAIRE : e-mails d'annulation non reliés ⇒ suggestions, « Peut-être faux », ventes pas relues ──
+// Lit les e-mails (deux lectures de scalaires, `lireTout` strict : une lecture ratée ⇒ `null`, rien n'est dit — jamais un faux
+// « tout va bien »), relus toutes les 2 min tant que l'app est visible et au retour ; calcule avec les ventes COMPTÉES de la coque
+// (`ventes` : Vinted lues + vues par e-mail, `_acc` posé), les lectures des listes (`lecturesVentesVinted`) et SES décisions ; publie.
+function useAnnulationsProprietaire({ ventes, comptes, ecarte, cleEcarte }) {
+  const [lignes, setLignes] = useState(undefined);
+  useEffect(() => {
+    let mort = false;
+    const relire = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const [q1, q2] = requetesAnnulEmails(Date.now());
+      Promise.all([lireTout(q1, { strict: true }), lireTout(q2, { strict: true })])
+        .then(([a, b]) => { if (mort) return; const r = Array.isArray(a) && Array.isArray(b) ? [...a, ...b] : null; setLignes((av) => (Array.isArray(av) && Array.isArray(r) && JSON.stringify(av) === JSON.stringify(r) ? av : r)); })
+        .catch(() => { if (!mort) setLignes(null); });
+    };
+    const t = setTimeout(relire, 1200);
+    const it = setInterval(relire, 120000);
+    const auRetour = () => relire();
+    window.addEventListener('focus', auRetour);
+    return () => { mort = true; clearTimeout(t); clearInterval(it); window.removeEventListener('focus', auRetour); };
+  }, []);
+  const tickLui = useDecisionsLuiTick();
+  const cleComptes = (comptes || []).map((a) => String((a && a.vinted_user_id) || '')).join(',');
+  useEffect(() => {
+    const decid = decisionsLui();
+    const vivants = (comptes || []).filter((a) => a && a.vinted_user_id != null && !(typeof ecarte === 'function' && ecarte(String(a.vinted_user_id))));
+    const lectures = lecturesVentesVinted(comptes || []);
+    const vieilles = Array.isArray(comptes) ? ventesVieilles({ comptes: vivants, lectures, nomDe: (a) => { const lb = load('vinted_account_labels', {}) || {}; return lb[a.vinted_user_id] || a.login || ''; } }) : undefined;
+    if (!Array.isArray(ventes) || lignes === undefined) { publierAnnulations({ decidees: decid, vieilles, ...(lignes === null ? { avert: null, suggestions: new Map() } : {}) }); return; }
+    const emails = lireAnnulEmails(lignes, { adresses: load('vinted_account_emails', {}) || {} });
+    // Les ventes COMPTÉES (ni annulées, ni d'un compte écarté) et, parmi elles, celles à envoyer.
+    const comptees = ventes.filter((o) => o && o.transaction_id != null && classifyOrderStatus(o.status) !== 'cancelled'
+      && !(o._acc && typeof ecarte === 'function' && ecarte(String(o._acc.vinted_user_id))));
+    const forme = (o) => ({ tx: String(o.transaction_id), uid: String((o._acc && o._acc.vinted_user_id) || ''), titre: String(o.title || ''), ts: Number(o._t) || tsCommande(o) || null });
+    const ctx = { emails, lectures, comptes: vivants.map((a) => String(a.vinted_user_id)), decidees: decid, marqueDe: extractBrand };
+    publierAnnulations({
+      decidees: decid, vieilles,
+      suggestions: emails ? suggestionsAnnulation({ ...ctx, ventes: comptees.filter((o) => aExpedier(o)).map(forme) }) : new Map(),
+      avert: emails ? avertissementAnnulation({ ...ctx, ventes: comptees.map(forme) }) : null,
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ventes, lignes, cleComptes, cleEcarte, tickLui]);
 }
 // ⟦→ ecrans/Comptabilite.jsx #141⟧
 // ⚠️ LA DESCRIPTION QUE L'APP NE VOYAIT PAS (23 août).
@@ -27496,7 +27595,7 @@ const lirePreuvesVenteVinted = async (opts = {}) => {
       // `typeof` : ce lecteur est aussi exécuté SEUL par audit-preuve-vente (sans les annulations : rien ne change).
       const avecAnnul = typeof annuleesEmailPretes === 'function' && typeof annulerParEmail === 'function';
       const [l] = await Promise.all([lireTout(`id=in.(${uids.map((u) => `harvest_${u}_orders_sold`).join(',')})&select=id,cap:data->>capturedAt,v:data->payload->my_orders`, { strict: true }), avecAnnul ? annuleesEmailPretes() : null]);
-      return Array.isArray(l) && avecAnnul ? l.map((r) => { const u = (/^harvest_(\d+)_orders_sold$/.exec(String((r && r.id) || '')) || [])[1]; return r && Array.isArray(r.v) && u ? { ...r, v: annulerParEmail(r.v, _annuleesEmail, r.cap, u) } : r; }) : l;
+      return Array.isArray(l) && avecAnnul ? l.map((r) => { const u = (/^harvest_(\d+)_orders_sold$/.exec(String((r && r.id) || '')) || [])[1]; return r && Array.isArray(r.v) && u ? { ...r, v: annulerParEmail(r.v, _annuleesEmail, r.cap, u) } : r; }).map((r) => { const u = (/^harvest_(\d+)_orders_sold$/.exec(String((r && r.id) || '')) || [])[1]; return r && Array.isArray(r.v) && u ? { ...r, v: appliquerDecisions(r.v, decisionsLui(), u, r.cap) } : r; }) : l;   // (17 déc., lot-annule) + SA décision
     };
     // Les ventes dont une PREUVE dépend (bordereau à juger, transaction à un état
     // non terminal) : leur panne vaut « pas su » — jamais une demi-preuve.
@@ -34823,6 +34922,9 @@ function AppCoeur() {
   const ventesEmailCoque = useVentesEmailFraiches(ventesCoque, ventesKO, vintedAccounts,
     (u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {}), hAccCoqueCle + '|' + JSON.stringify(panelOffCoque || {}) + '|' + masquesTick);
   const ventesCoqueEmail = useMemo(() => avecVentesEmail(ventesCoque, ventesEmailCoque), [ventesCoque, ventesEmailCoque]);
+  // (17 déc., lot-annule) LE PROPRIÉTAIRE des annulations non reliées, de « Peut-être faux » et des ventes pas relues : une
+  // règle (src/annulationNonReliee.js), calculée ICI sur les ventes comptées de la coque, publiée (src/ventes/annulationsPub.js).
+  useAnnulationsProprietaire({ ventes: ventesCoqueEmail, comptes: vintedAccounts, ecarte: (u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {}), cleEcarte: hAccCoqueCle + '|' + JSON.stringify(panelOffCoque || {}) });
   // (3 déc., lot gestes-partout — « un filtre par site ») Les sites dont les VENTES n'ont pas pu être lues (`null`), parmi ceux
   // qu'il utilise (`PROFIL_VENDEUR.plateformes` ; pas su ⇒ rien n'est dit) : le filtre de Ventes les montre « — pas lu », jamais 0.
   const profilPl = useProfilVendeur().plateformes;

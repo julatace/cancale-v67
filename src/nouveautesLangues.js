@@ -174,6 +174,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Filtra per marca, taglia e colore', 'Annunci → Filtra; ordina per prezzo, account o piattaforma.'],
     de: ['Nach Marke, Größe und Farbe filtern', 'Anzeigen → Filtern; nach Preis, Konto oder Plattform sortieren.'],
   },
+  'vente-annulee-vinted': {
+    en: ['Sale cancelled on Vinted? One tap', 'It leaves shipments and revenue, and can be undone.'],
+    es: ['¿Venta cancelada en Vinted? Un toque', 'Sale de los envíos y de la facturación, reversible.'],
+    it: ['Vendita annullata su Vinted? Un tocco', 'Esce dalle spedizioni e dal fatturato, reversibile.'],
+    de: ['Verkauf auf Vinted storniert? Ein Tipp', 'Er verlässt Versand und Umsatz, umkehrbar.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],

@@ -242,7 +242,8 @@ import ecran_assistant_litige from './it/assistantLitige.js';   // (9 déc.) lot
 import ecran_popupsApp from './it/popupsApp.js';   // (7 déc.) lot fix-popups-app
 import ecran_relierSimple from './it/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_vestiaireAnnonces from './it/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
-import ecran_annulees from './it/annulees.js';   // (22 nov., annulées + validation Vestiaire)
+import ecran_annulees from './it/annulees.js';
+import ecran_lotAnnule from './it/lotAnnule.js';   // (17 déc., lot-annule)   // (22 nov., annulées + validation Vestiaire)
 import ecran_relancesVentes from './it/relancesVentes.js';   // (21 nov., ext. 5.425, relances)   // (19 nov., lot compte-bloque)
 import ecran_favorisSites from './it/favorisSites.js';   // (15 nov., lot favoris-sites)
 import ecran_vestiaireMessages from './it/vestiaireMessages.js';   // (21 nov., lot vestiaire-messages)
@@ -2708,6 +2709,7 @@ export default {
   ...ecran_compteBloque,
   ...ecran_relancesVentes,
   ...ecran_annulees,
+  ...ecran_lotAnnule,
   ...ecran_vestiaireAnnonces,
   ...ecran_ceQuiManque,
   ...ecran_favorisSites,

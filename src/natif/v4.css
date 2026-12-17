@@ -712,3 +712,10 @@
 /* l'anneau sur la ligne du transporteur : il ne rétrécit jamais, le nom du transporteur se coupe avant lui. */
 :root body .av3-sous-logo > span:not(.av3-sous-anneau) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root body .av3-sous-logo > .av3-sous-anneau { display: inline-flex !important; flex: none; overflow: visible; margin-left: 6px; }
+/* (17 déc., lot-annule — revue du coordinateur) « 1 vente peut-être annulée › » : une pilule COMPACTE, alignée sur la marge
+   du chiffre qu'elle commente (« 3 ventes » au-dessus), jamais centrée, jamais coupée (texte court, la phrase entière sous
+   « Pourquoi ? »). La ligne d'alerte v3 garde sa forme ; seules sa largeur et sa marge changent ici. */
+@layer vrm-v3 {
+  :root:root body .n-v3-alerte[data-lan-avert] { width: fit-content !important; max-width: 100% !important; margin: 6px 0 12px !important; }
+  :root:root body .n-v3-alerte[data-lan-avert] .n-v3-alerte-texte { flex: 0 1 auto !important; }
+}

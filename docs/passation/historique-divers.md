@@ -3813,6 +3813,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/favoris-app-17dec)
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/chiffres-alignes-12dec)
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/lot-annule-17dec)
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec)
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/retours-litiges-17dec)
@@ -3882,3 +3883,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/annonces-filtres-17dec)
 
 - **17 déc. · Annonces : filtrer par marque, taille, couleur (champs des annonces, JAMAIS le titre ; « Non renseignée » comptée), compte, plateforme ; trier prix ↑/↓ (sans prix à la fin), compte, plateforme ; puces posées, rangée fixe** · `2026-12-17-annonces-filtres.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/lot-annule-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/lot-annule-17dec)
+
+- **17 déc. · « Vente annulée sur Vinted ? » (lot-annule)** : SON geste dans « ⋯ » range la TRANSACTION (`vrm_ventes_annulees_lui`), réversible ; elle sort des envois, bordereaux, CA, widget ; e-mail d'annulation non relié ⇒ indice sur la rangée (suggestion seule) et « Peut-être faux » sous le chiffre, inchangé ; ventes pas relues > 3 j dites · `2026-12-17-lot-annule.md` · geste : marquer le lot annulé.
