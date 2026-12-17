@@ -25,7 +25,9 @@ import { CLE_NUMERO_ECRIT } from '../numeroEcrit.js';
 import VisiteBulles from '../VisiteBulles.jsx';
 import { lireImportDepart } from '../importDepart.js';
 import './accueil-reste.css';
-import { BoutonBase } from '../composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { BoutonBase } from '../composants/Bouton.jsx';
+import { Interrupteur as InterrupteurNatif } from '../natif/Rangee.jsx';   // (17 déc.) l'interrupteur partagé
+import { CLE_BIEN_DEMARRER } from '../bienDemarrer/regle.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const FEUILLES = '[aria-modal="true"], .vrm-visite, .vrm-bienvenue, .vrm-menu-voile, .vrm-garde-feuille, .vrm-conseil-bulle, [data-parcours], [data-configuration-ouverte]';
 const feuilleOuverte = () => { try { return !!document.querySelector(FEUILLES); } catch (_) { return false; } };
@@ -300,15 +302,24 @@ export function ReglagesAidesAccueil({ proprietaire = false }) {
   const [aides, ecrire] = useAides();
   const r = lireAides(aides);
   const lienRange = useCle(CLE_APPEL, null);
+  const bienDemarrer = useCle(CLE_BIEN_DEMARRER, null);
   const [lien, setLien] = React.useState(() => lireAppel(lienRange));
   const [dit, setDit] = React.useState('');
   const { appel } = useEssai();
+  // (17 déc., accompagnement-app — Julien : « de beaux interrupteurs », « pouvoir tout contrôler soi-même ») L'interrupteur
+  // PARTAGÉ de l'app (src/natif/Rangee.jsx), le même que partout ; toute la rangée reste lisible, l'interrupteur bascule.
+  // « Premiers pas » : allumé = la carte d'Aujourd'hui peut revenir (son « × » est levé) ; éteint = elle se tait pour de bon.
+  const bdMasque = !!(bienDemarrer && typeof bienDemarrer === 'object' && bienDemarrer.masque);
   const Interrupteur = ({ a }) => {
-    const on = !r.off[a];
+    const on = a === 'premiersPas' ? !r.off[a] && !bdMasque : !r.off[a];
+    const basculer = (v) => {
+      ecrire((x) => basculerAide(x, a, v));
+      if (a === 'premiersPas' && v && bdMasque) { try { OUTILS.save(CLE_BIEN_DEMARRER, null); } catch (_) {} }
+    };
     return (
       <div className="vrm-ar-reglage" data-aide-reglage={a} data-on={on ? '1' : '0'}>
         <span className="vrm-ar-rang-texte"><b>{tr(`aides.${a}`)}</b><small>{tr(`aides.${a}.desc`)}</small></span>
-        <button type="button" role="switch" aria-checked={on} className="vrm-ar-switch" data-aide-bascule={a} aria-label={tr(`aides.${a}`)} onClick={() => ecrire((x) => basculerAide(x, a, !on))}><span /></button>
+        <InterrupteurNatif actif={on} onChange={basculer} libelle={tr(`aides.${a}`)} attrs={{ 'data-aide-bascule': a }}/>
       </div>
     );
   };
@@ -322,6 +333,8 @@ export function ReglagesAidesAccueil({ proprietaire = false }) {
       <Interrupteur a="visite" />
       <Interrupteur a="glossaire" />
       <Interrupteur a="conseil" />
+      <Interrupteur a="astuces" />
+      <Interrupteur a="premiersPas" />
       <div className="vrm-ar-reglage">
         <span className="vrm-ar-rang-texte"><b>{tr('aides.revoir')}</b><small>{tr('aides.revoir.desc')}</small></span>
         <BoutonBase variante="secondaire"  data-aide-revoir-visites="" onClick={() => { ecrire((x) => oublierVisites(x)); setDit(tr('aides.revoir.ok')); }}>{tr('aides.revoir.geste')}</BoutonBase>

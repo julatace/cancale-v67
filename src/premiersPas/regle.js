@@ -203,8 +203,9 @@ export function etatPremiersPas(etapes) {
 // `parcours` : le parcours plein écran d'un nouveau (src/parcoursNouveau/, tel que `lireParcoursNouveau` le rend). UN accueil à la
 // fois (revue de #2117) : tant qu'il est commencé et pas fini (ni mis de côté), c'est LUI l'accueil — la carte se tait ; à sa
 // fin il mène à la page « Premiers pas » (App.jsx, `fermerParcoursNouveau`), puis la carte prend le relais.
-export function carteAMontrer({ etat, reglage = null, proprietaire, inscritLe = '', exemple = false, bienDemarrer = false, parcours = null, debut = DEBUT_PREMIERS_PAS } = {}) {
-  if (exemple || proprietaire !== false || bienDemarrer) return false;
+// `coupe` (17 déc.) : Paramètres → Aide → « Premiers pas » éteint (`vrm_aides_accueil.off.premiersPas`) ⇒ jamais.
+export function carteAMontrer({ etat, reglage = null, proprietaire, inscritLe = '', exemple = false, bienDemarrer = false, parcours = null, coupe = false, debut = DEBUT_PREMIERS_PAS } = {}) {
+  if (coupe || exemple || proprietaire !== false || bienDemarrer) return false;
   if (parcours && typeof parcours === 'object' && parcours.fini !== true && !parcours.plusTard) return false;
   const j = (/^(\d{4}-\d{2}-\d{2})/.exec(String(inscritLe || '')) || [])[1] || '';
   if (!j || j < debut) return false;

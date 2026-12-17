@@ -153,4 +153,12 @@ export default {
   "aides.revoirEcran": "Replay this screen’s tour",
   "reglages.aidesAccueil.lib": "Tours, words explained, tip of the day",
   "reglages.aidesAccueil.desc": "The first days’ help, to turn on or off.",
+  "aides.astuces": "Gesture tips",
+  "aides.astuces.desc": "A hidden gesture explained, once per screen.",
+  "aides.premiersPas": "First steps",
+  "aides.premiersPas.desc": "The list of steps, on Today.",
+  "astuce.annonces": "Swipe a listing left: its actions",
+  "astuce.ventes": "Swipe a sale left: print",
+  "astuce.achats": "Swipe a parcel left: picked up",
+  "astuce.ok": "OK",
 };

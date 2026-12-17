@@ -25,6 +25,9 @@ import Robot from '../mentor/Robot.jsx';
 import '../mentor/conseiller.css';
 import { LIENS_PREMIERS_PAS, ETAPES_GESTES, carteAMontrer, clePhrase, requise } from './regle.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau } from '../parcoursNouveau/regle.js';
+import { CLE_AIDES, lireAides } from '../accueilReste/aides.js';
+// (17 déc.) Paramètres → Aide → « Premiers pas » : éteint, la carte se tait.
+const coupeeParReglage = () => { try { return !!lireAides(load(CLE_AIDES, null)).off.premiersPas; } catch (_) { return false; } };
 import './premiers-pas.css';
 
 const SITES = new Set(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
@@ -124,7 +127,7 @@ function CarteLue({ comptesVinted, onMasquer, onFini }) {
   useLangue();
   const etat = usePremiersPas({ comptesVinted });
   const proprio = useEstProprietaire();
-  const base = { reglage: load(CLE_BIEN_DEMARRER, null), proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), parcours: lireParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null)) };
+  const base = { reglage: load(CLE_BIEN_DEMARRER, null), coupe: coupeeParReglage(), proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), parcours: lireParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null)) };
   const montrer = carteAMontrer({ etat, ...base });
   // Pendant la lecture, la carte tient DÉJÀ sa place (même hauteur, le robot qui regarde) : rien ne saute quand elle se
   // remplit (CLS 0). Rien n'est coché ni compté pendant ce temps (« Je vérifie… »).
@@ -152,12 +155,14 @@ function CarteLue({ comptesVinted, onMasquer, onFini }) {
 export function CartePremiersPas({ comptesVinted, bienDemarrer = false }) {
   const proprio = useEstProprietaire();
   const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
+  const [aides, setAides] = useStateCle(CLE_AIDES, () => load(CLE_AIDES, null));
+  React.useEffect(() => { const f = () => setAides(load(CLE_AIDES, null)); window.addEventListener('vrm:aides-accueil', f); return () => window.removeEventListener('vrm:aides-accueil', f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Les conditions qui ne demandent aucune lecture, d'abord : rien n'est lu pour Julien, un compte d'avant ou une carte fermée.
   // Le parcours plein écran d'un nouveau, relu quand il avance (sa fin rend la main à la carte sans recharger).
   const [, majParcours] = React.useReducer((n) => n + 1, 0);
   React.useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.k === CLE_PARCOURS_NOUVEAU) majParcours(); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
   const parcours = load(CLE_PARCOURS_NOUVEAU, null);
-  const avant = carteAMontrer({ etat: { total: 1 }, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), bienDemarrer, parcours: lireParcoursNouveau(parcours) });
+  const avant = carteAMontrer({ etat: { total: 1 }, reglage, coupe: !!lireAides(aides).off.premiersPas, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), bienDemarrer, parcours: lireParcoursNouveau(parcours) });
   if (!avant) return null;
   const fermer = () => { const v = reglageMasque(); save(CLE_BIEN_DEMARRER, v); setReglage(v); };
   return <CarteLue comptesVinted={comptesVinted} onMasquer={fermer} onFini={fermer}/>;

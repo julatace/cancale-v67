@@ -153,4 +153,12 @@ export default {
   "aides.revoirEcran": "Rivedi la visita di questa schermata",
   "reglages.aidesAccueil.lib": "Visita, parole spiegate, consiglio del giorno",
   "reglages.aidesAccueil.desc": "L’aiuto dei primi giorni, da attivare o disattivare.",
+  "aides.astuces": "Suggerimenti dei gesti",
+  "aides.astuces.desc": "Un gesto nascosto spiegato, una volta per schermata.",
+  "aides.premiersPas": "Primi passi",
+  "aides.premiersPas.desc": "L’elenco dei passi, su Oggi.",
+  "astuce.annonces": "Scorri un annuncio a sinistra: le sue azioni",
+  "astuce.ventes": "Scorri una vendita a sinistra: stampa",
+  "astuce.achats": "Scorri un pacco a sinistra: ritirato",
+  "astuce.ok": "OK",
 };
