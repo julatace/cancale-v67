@@ -46,7 +46,12 @@ simples, sans trop de mots. » Puis : « tout doit être parfait, un design de n
 - Banc **`scripts/bancs/republier-simple.cjs`** (S1–S9 ; 390 tactile et 1512, clair et sombre) : tête de l'article,
   écran de confirmation avec l'ordre, rien avant SON « oui », une commande, suivi attente → pris → fait servis
   (jamais « Fait » avant), éditeur (un plein, 44 px, redresser 8° ⇒ échelle > 1,2, filigrane montré, « OK » garde).
-  Rouge sur origin/main (aucun `data-rs-*`, aucun `data-rsp`, aucun `data-ed`).
+  **Rouge sur origin/main** (même banc copié dans l'arbre de `main`, dist de `main` : 16 rouges, S1 à S7).
+  **Mutation** : `etatSuiviRepub` qui rend « fait » avant la première relecture ⇒ S5 rouge (les états sont relevés toutes
+  les 30 ms dès le toucher, premier rendu compris). Les quatre vues vertes, `republier-modes` vert.
+- Finitions vues aux captures : éditeur qui débordait à droite (cadre 4:5 calculé sur la scène, `cqw/cqh`), « Annuler »
+  illisible en clair (le jeton `--n-v3-encre` en `!important` de couche gagnait : redéfini dans `.vrm-ed`), « Réinitialiser »
+  au milieu de la barre du haut (comme Photos), un filtre garde le cadrage déjà fait, barre de suivi teal à la prise.
 - Bancs mis à jour : `republier-modes` (M5 ferme le suivi, M7 = `data-rs-confirmer-ok`).
 - Audits mis à jour sur la nouvelle forme, même règle : `audit-republier-choix` (C3, C4 : « en ligne → en ligne » ne part
   que par `data-rs-confirmer-ok`, R2), `audit-republier-modes` (M8), `audit-agir-boutons` (porte, inventaire 12),
