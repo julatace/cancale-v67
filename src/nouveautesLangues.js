@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Rimborso tolto dal costo d’acquisto', 'Comprato a 20 €, rimborsati 5 €: l’acquisto conta 15 €.'],
     de: ['Erstattung vom Einkaufspreis abgezogen', 'Für 20 € gekauft, 5 € erstattet: der Einkauf zählt 15 €.'],
   },
+  'ouverture-apres-mise-a-jour': {
+    en: ['Opens instantly, even after an update', 'Your latest figures right away, then refreshed in place.'],
+    es: ['Se abre al instante, incluso tras una actualización', 'Tus últimas cifras enseguida, luego actualizadas en su sitio.'],
+    it: ['Si apre subito, anche dopo un aggiornamento', 'Le tue ultime cifre subito, poi aggiornate sul posto.'],
+    de: ['Öffnet sofort, auch nach einem Update', 'Deine letzten Zahlen sofort, dann an Ort und Stelle aktualisiert.'],
+  },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
     es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],
