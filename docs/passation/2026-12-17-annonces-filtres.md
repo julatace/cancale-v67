@@ -100,4 +100,9 @@ Aucun.
 - **Banc** : F7 ne retouche plus — un seul toucher dès que le « × » est visible, aucun délai de confort ; nouveaux contrôles F9
   (« Nouvel article » dans l'île à ≤ 16 px de la cloche ; barre d'outils sur une ligne, aucun outil seul, à 1512 et 1280) et
   F5 (tri sur la ligne des puces, collé à droite ; pilules → puces 8 à 16 px). Rouge sur le code d'avant le correctif
-  (`git archive b76a19e5a8`, banc lancé depuis cet arbre) : voir le résultat ci-dessous.
+  (`git archive b76a19e5a8`, banc lancé depuis cet arbre) : « ❌ F7 390 : UN toucher sur « × » dès son apparition efface
+  tout (15 006 ms) — remonte: true » (le « × » touché était celui de la copie) ; après le correctif : vert à 390, 1512 et 1280
+  (75 à 160 ms). Le banc attend 9 s sur l'écran filtré avant de recharger : le temps qu'une copie soit prise sur le code d'avant.
+- À 390, avec des puces posées, le tri se resserre en un rond de 44 (son nom reste dit au lecteur d'écran) pour tenir à droite
+  des puces ; sans puce il garde son nom. Pilules → puces : 14 px vus. Sous 1440, « Tout l'écran eBay » se dit par son icône
+  (nom au survol) : la barre tient sur une ligne à 1280.
