@@ -81,6 +81,6 @@
 /* (17 déc., « Notifications au choix ») Par site : le logo de la marque à gauche (20, couleur du texte), le nom, l'interrupteur ;
    la ligne grise d'un site sans source. Rien d'autre : pas d'accent, pas de fond. */
 .vrm-np-site { flex-wrap: nowrap; }
-.vrm-np-site-logo { display: inline-flex; width: 28px; justify-content: center; flex: 0 0 auto; color: var(--fu-encre, currentColor); }
+.vrm-np-site-logo { display: inline-flex; width: 40px; justify-content: center; flex: 0 0 auto; color: var(--fu-encre, currentColor); }
 .vrm-np-site > .vrm-np-lib { font-weight: 500; font-size: 15px; }
 .vrm-np-site-absent { font: 400 12px/1.4 var(--vrm-police); color: var(--fu-gris2); padding: 8px 0 10px; border-top: 1px solid var(--fu-filet); }
