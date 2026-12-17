@@ -56,6 +56,17 @@ La racine du guide porte la prévision telle quelle (`data-prevision-*`), pour l
 Style : v4 sombre, une carte par étape, rond numéroté, une phrase par étape (≤ 8 mots), le reste sous « Pourquoi ? »,
 chiffres tabulaires, rien qui bouge ; aucun orange ni violet ; un seul plein (« J'ai déclaré ») ; cibles 44 px.
 
+### Corrections après la première capture (revue du coordinateur, même jour)
+- Au téléphone, la rangée de pilules « Mois · Année · Déclarer » doublait la tête d'Argent (Résumé · Statistiques · Déclarer ·
+  Factures) : retirée de Déclarer, une seule rangée de navigation.
+- « 2 ventes pas encore comptées » sous le montant redisait le nombre de l'étape 2 : sous le montant, « Incomplet : voir « Ce qui
+  manque » » (un lien vers l'étape), le nombre une seule fois.
+- « Par site 1 › » : un seul site ⇒ sa ligne tout de suite (logo, « Vinted », montant) ; plusieurs ⇒ replié, avec leurs logos.
+- Le guide commence dans la colonne des onglets à l'ordinateur (plus centré).
+- Plus aucun « versement » (la date qui compte est celle où l'argent est reçu, décision du 15 déc.), « impôt libératoire ».
+- Période en cours sans mois publié : la règle dit « pas su » ; le guide dit « Aucune vente lue pour cette période, pour l'instant »,
+  plus « Ouvrir Ventes ».
+
 ## 3. Faits officiels
 
 Les sites officiels (urssaf.fr, autoentrepreneur.urssaf.fr, service-public.fr) n'étaient pas joignables depuis la session
