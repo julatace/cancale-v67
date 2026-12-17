@@ -94,8 +94,30 @@
     f_achats: { fr: 'Tes achats {s}', en: 'Your {s} purchases', es: 'Tus compras de {s}', it: 'I tuoi acquisti {s}', de: 'Deine {s}-Käufe' },
     f_messages: { fr: 'Tes messages {s}', en: 'Your {s} messages', es: 'Tus mensajes de {s}', it: 'I tuoi messaggi {s}', de: 'Deine {s}-Nachrichten' },
     f_annonces: { fr: 'Tes annonces {s}', en: 'Your {s} listings', es: 'Tus anuncios de {s}', it: 'I tuoi annunci {s}', de: 'Deine {s}-Anzeigen' },
+    // 17 déc. (robot-accompagne) — le robot en tête, et les premiers pas (4 étapes, chacune ≤ 8 mots).
+    rb_passu: { fr: 'Ce que je fais : pas su', en: 'What I’m doing: unknown', es: 'Lo que hago: no se sabe', it: 'Cosa faccio: non noto', de: 'Was ich tue: unbekannt' },
+    rb_passu_g: { fr: 'Rouvre cette fenêtre dans un instant', en: 'Reopen this window in a moment', es: 'Vuelve a abrir esta ventana enseguida', it: 'Riapri questa finestra tra poco', de: 'Öffne dieses Fenster gleich erneut' },
+    pp_t: { fr: 'Premiers pas', en: 'First steps', es: 'Primeros pasos', it: 'Primi passi', de: 'Erste Schritte' },
+    pp_intro: { fr: 'Je lis tes sites et range tout dans VRM', en: 'I read your sites and file everything in VRM', es: 'Leo tus sitios y lo guardo todo en VRM', it: 'Leggo i tuoi siti e metto tutto in VRM', de: 'Ich lese deine Seiten und lege alles in VRM ab' },
+    pp_fin: { fr: '{n} sur {m} faits', en: '{n} of {m} done', es: '{n} de {m} hechos', it: '{n} di {m} fatti', de: '{n} von {m} erledigt' },
+    pp_1: { fr: 'Connecte-moi à ton compte VRM', en: 'Connect me to your VRM account', es: 'Conéctame a tu cuenta VRM', it: 'Collegami al tuo account VRM', de: 'Verbinde mich mit deinem VRM-Konto' },
+    pp_1s: { fr: 'Un toucher, avec ton e-mail VRM', en: 'One tap, with your VRM email', es: 'Un toque, con tu correo de VRM', it: 'Un tocco, con la tua e-mail VRM', de: 'Ein Tipp, mit deiner VRM-E-Mail' },
+    pp_2: { fr: 'Ouvre ton site, connecté à ton compte', en: 'Open your site, signed in', es: 'Abre tu sitio, con tu sesión', it: 'Apri il tuo sito, con l’accesso', de: 'Öffne deine Seite, angemeldet' },
+    pp_2s: { fr: 'Vinted, Leboncoin ou Vestiaire', en: 'Vinted, Leboncoin or Vestiaire', es: 'Vinted, Leboncoin o Vestiaire', it: 'Vinted, Leboncoin o Vestiaire', de: 'Vinted, Leboncoin oder Vestiaire' },
+    pp_3: { fr: 'Laisse l’onglet ouvert : je range tout', en: 'Keep the tab open: I file everything', es: 'Deja la pestaña abierta: lo guardo todo', it: 'Lascia la scheda aperta: metto tutto in ordine', de: 'Lass den Tab offen: ich lege alles ab' },
+    pp_3s: { fr: 'Ventes, achats, messages, annonces', en: 'Sales, purchases, messages, listings', es: 'Ventas, compras, mensajes, anuncios', it: 'Vendite, acquisti, messaggi, annunci', de: 'Verkäufe, Käufe, Nachrichten, Anzeigen' },
+    pp_4: { fr: 'Ajoute tes autres sites dans VRM', en: 'Add your other sites in VRM', es: 'Añade tus otros sitios en VRM', it: 'Aggiungi gli altri tuoi siti in VRM', de: 'Füge deine anderen Seiten in VRM hinzu' },
+    pp_4s: { fr: 'Si tu vends ailleurs', en: 'If you sell elsewhere', es: 'Si vendes en otro sitio', it: 'Se vendi altrove', de: 'Wenn du anderswo verkaufst' },
+    pp_connecter: { fr: 'Me connecter', en: 'Sign in', es: 'Conectarme', it: 'Accedi', de: 'Anmelden' },
+    pp_maintenant: { fr: 'Maintenant', en: 'Now', es: 'Ahora', it: 'Ora', de: 'Jetzt' },
+    pp_fait: { fr: 'Fait', en: 'Done', es: 'Hecho', it: 'Fatto', de: 'Erledigt' },
+    pp_passu: { fr: 'Pas su', en: 'Not known', es: 'No se sabe', it: 'Non noto', de: 'Unbekannt' },
+    pp_mes_sites: { fr: 'Mes sites', en: 'My sites', es: 'Mis sitios', it: 'I miei siti', de: 'Meine Seiten' },
+    pp_fermer: { fr: 'Ranger les premiers pas', en: 'Hide first steps', es: 'Ocultar primeros pasos', it: 'Nascondi primi passi', de: 'Erste Schritte ausblenden' },
     ajoute: { fr: 'Ajouté à VRM', en: 'Added to VRM', es: 'Añadido a VRM', it: 'Aggiunto a VRM', de: 'Zu VRM hinzugefügt' },
   };
+  // « Mes sites » de VRM (l'écran qui relie chaque site) : un seul endroit à changer quand l'écran change de nom.
+  const LIEN_MES_SITES = 'https://vrm.center/?tab=premierspas';
   const SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
   // Les logos des sites : les MÊMES tracés que l'app (src/plateformes/marques.js → public/brands/*.svg), en SVG dans la page
   // (aucune image chargée : la CSP des sites n'a rien à refuser), à la couleur du site.
@@ -122,9 +144,62 @@
 
   const ICO = {
     coche: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    croix: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    // Le visage du robot (le même dessin que le robot des pages, vrm-capte.js, réduit : tête, deux yeux, antenne).
+    robot: '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 3.5v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="3.5" r="1.8" fill="currentColor"/><rect x="5" y="8.5" width="22" height="18" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17" r="2.2" fill="currentColor"/><circle cx="20" cy="17" r="2.2" fill="currentColor"/><path d="M12.5 22h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    suite: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     chevron: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
   };
 
+  // ── LE ROBOT EN TÊTE (17 déc.) : « Maintenant » (une phrase) et sa suite (une ligne) — tout vient du fond (`robotAccueil`,
+  //    règle src/robotJournal.js) ; rien de lu ⇒ « pas su », jamais « tout va bien ». Hauteur fixe : rien ne bouge en dessous.
+  function robotHtml(e) {
+    const r = e && e.robot;
+    const ton = r ? String(r.ton || '') : 'passu';
+    const texte = r ? r.texte : T('rb_passu');
+    const suite = r ? (r.geste && r.geste.texte) || '' : T('rb_passu_g');
+    return `<section class="ac-robot" data-ac-robot="${esc(r ? r.cle : 'passu')}" data-ac-robot-ton="${esc(ton)}" role="status">
+      <i class="ac-robot-ic" aria-hidden="true">${ICO.robot}</i>
+      <div class="ac-robot-m"><b data-ac-robot-texte>${esc(texte)}</b>${suite ? `<span class="ac-robot-g" data-ac-robot-geste="${esc(r && r.geste ? r.geste.cle : 'passu')}">${ICO.suite}<span>${esc(suite)}</span></span>` : ''}</div></section>`;
+  }
+  // ── LES PREMIERS PAS (17 déc.) : 4 étapes, cochées sur ce que l'Accueil a LU — jamais sur un clic.
+  //   1 lien avec VRM · 2 un compte connecté sur un site de ce navigateur · 3 une écriture acceptée par VRM (« Depuis ta dernière
+  //   visite » > 0, ou tout à jour) · 4 (facultative) un second site. Une étape pas lue ⇒ « Pas su », jamais cochée.
+  //   Visibles tant que 1–3 ne sont pas faites et que « × » n'a pas été touché (`premiers.vu`) ; `premiers` illisible ⇒ rien.
+  function etapesPremiers(e) {
+    const l = e && e.lien, s = Array.isArray(e && e.sites) ? e.sites : [];
+    const lien = !l ? null : l.etat === 'connecte' || l.etat === 'renouvellement';
+    const comptes = s.filter((x) => x && x.compte).length;
+    const site = comptes > 0 ? true : s.some((x) => x && x.onglets == null) ? null : false;
+    const d = e && e.depuis, r = e && e.reste;
+    const lu = d && Number(d.total) > 0 ? true : Array.isArray(r) && r.length && r.every((x) => x.etat === 'ok') ? true : (!d || (Array.isArray(r) && r.some((x) => x.etat === null))) ? null : false;
+    return [
+      { k: 1, fait: lien, t: 'pp_1', s: 'pp_1s', geste: lien === false ? 'connecter' : '' },
+      { k: 2, fait: site, t: 'pp_2', s: 'pp_2s' },
+      { k: 3, fait: lien && site ? lu : false, t: 'pp_3', s: 'pp_3s' },
+      { k: 4, fait: comptes > 1, t: 'pp_4', s: 'pp_4s', facultatif: true, lien: LIEN_MES_SITES },
+    ];
+  }
+  function premiersHtml(e) {
+    const p = e && e.premiers;
+    if (!p || p.vu) return '';
+    const et = etapesPremiers(e);
+    const oblig = et.filter((x) => !x.facultatif);
+    if (oblig.every((x) => x.fait === true)) return '';
+    const cour = et.find((x) => x.fait !== true && !x.facultatif);
+    const faits = oblig.filter((x) => x.fait === true).length;
+    const rang = (x) => {
+      const etat = x.fait === true ? 'fait' : x.fait === null ? 'passu' : x === cour ? 'cours' : 'afaire';
+      const marque = etat === 'fait' ? `<i class="ac-pp-n" data-etat="fait" role="img" aria-label="${esc(T('pp_fait'))}">${ICO.coche}</i>` : `<i class="ac-pp-n" data-etat="${etat}" aria-hidden="true">${x.k}</i>`;
+      const sous = etat === 'cours' ? T('pp_maintenant') + ' · ' + T(x.s) : etat === 'passu' ? T('pp_passu') : T(x.s);
+      const fin = x.geste === 'connecter' ? `<button type="button" class="ac-touche ac-petit" data-ac-connecter>${esc(T('pp_connecter'))}</button>`
+        : x.lien && etat !== 'fait' ? `<a class="ac-touche ac-petit" href="${esc(x.lien)}" target="_blank" rel="noopener" data-ac-pp-lien>${esc(T('pp_mes_sites'))}</a>` : '';
+      return `<li class="ac-pp-r" data-ac-pp="${x.k}" data-etat="${etat}"${x.facultatif ? ' data-facultatif' : ''}>${marque}<span class="ac-rg-m"><b>${esc(T(x.t))}</b><small>${esc(sous)}</small></span>${fin}</li>`;
+    };
+    return `<section class="ac-sec ac-pp" data-ac-premiers="${faits}"><div class="ac-pp-tete"><h3>${esc(T('pp_t'))} · ${esc(T('pp_fin', { n: faits, m: oblig.length }))}</h3>
+      <button type="button" class="ac-pp-x" data-ac-pp-fermer aria-label="${esc(T('pp_fermer'))}" title="${esc(T('pp_fermer'))}">${ICO.croix}</button></div>
+      <div class="ac-groupe"><p class="ac-pp-intro"><i aria-hidden="true">${ICO.robot}</i><span>${esc(T('pp_intro'))}</span></p><ol class="ac-pp-l">${et.map(rang).join('')}</ol></div></section>`;
+  }
   // ── LE DESSIN ─────────────────────────────────────────────────────────────────────────────────────────────────────────
   function lienHtml(e) {
     const l = e && e.lien;
@@ -221,7 +296,7 @@
   }
   // `avant` : la dernière réponse DESSINÉE dans cette racine (pour l'animation : seulement ce qui MONTE).
   function html(e, avant, ici) {
-    return `<div class="ac" data-ac-accueil data-ac-t="${Number(e && e.t) || 0}">${lienHtml(e)}${peuxHtml(e, ici)}${sitesHtml(e)}${depuisHtml(e, avant && avant.depuis)}${resteHtml(e)}</div>`;
+    return `<div class="ac" data-ac-accueil data-ac-t="${Number(e && e.t) || 0}">${robotHtml(e)}${premiersHtml(e)}${lienHtml(e)}${peuxHtml(e, ici)}${sitesHtml(e)}${depuisHtml(e, avant && avant.depuis)}${resteHtml(e)}</div>`;
   }
 
   // ── L'ANIMATION : le compteur monte, la tuile glisse d'un cran, la coche s'allume. Seulement ce qui a MONTÉ. ──────────
@@ -300,10 +375,34 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac-peux small{flex:none;font-size:13px;color:var(--n-encre-2,#8E8E95);white-space:nowrap}
 .ac-v{display:grid;place-items:center;flex:none;width:22px;height:22px;color:var(--n-encre,#F5F5F7)}
 @media (min-width: 761px){.ac-peux{display:flex;flex-wrap:wrap;gap:0 4px;padding:6px 8px}.ac-peux li{min-height:40px;padding:0 10px;gap:6px;justify-content:flex-start}.ac-peux li+li{border-top:0}}
+.ac-robot{display:flex;align-items:flex-start;gap:12px;min-height:84px;box-sizing:border-box;padding:16px 18px;border-radius:22px;background:var(--n-carte,#17171A)}
+.ac-robot-ic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--n-carte-2,#202024);color:var(--n-encre,#F5F5F7)}
+.ac-robot[data-ac-robot-ton="passu"] .ac-robot-ic,.ac-robot[data-ac-robot-ton="repos"] .ac-robot-ic{color:var(--n-encre-2,#8E8E95)}
+.ac-robot-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding-top:1px}
+.ac-robot-m b{font-size:16px;line-height:1.3;font-weight:600;color:var(--n-encre,#F5F5F7);letter-spacing:-.01em;overflow-wrap:anywhere}
+.ac-robot-g{display:flex;align-items:flex-start;gap:6px;font-size:14px;line-height:1.35;color:var(--n-encre-2,#8E8E95)}
+.ac-robot-g svg{flex:none;margin-top:2px}
+.ac-robot[data-ac-robot-ton="geste"] .ac-robot-g{color:var(--n-encre,#F5F5F7);font-weight:600}
+.ac-pp-tete{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
+.ac-pp-tete h3{margin:0}
+.ac-pp-x{width:44px;height:44px;margin:-10px -6px -10px 0;border:0;border-radius:50%;background:transparent;color:var(--n-encre-2,#8E8E95);display:grid;place-items:center;cursor:pointer}
+.ac-pp-x:active{background:var(--n-carte-2,#202024)}
+.ac-pp-intro{display:flex;align-items:center;gap:10px;margin:0;padding:14px 16px 6px;font-size:14px;color:var(--n-encre-2,#8E8E95)}
+.ac-pp-intro i{display:grid;place-items:center;color:var(--n-encre-2,#8E8E95)}
+.ac-pp-intro svg{width:20px;height:20px}
+.ac-pp-l{list-style:none;margin:0;padding:0 0 4px}
+.ac-pp-r{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 16px;box-sizing:border-box;position:relative}
+.ac-pp-r+.ac-pp-r::before{content:"";position:absolute;top:0;left:56px;right:0;height:1px;background:var(--n-trait,#26262B)}
+.ac-pp-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700;box-sizing:border-box;border:1.5px solid var(--n-encre-3,#5C5C63);color:var(--n-encre-2,#8E8E95)}
+.ac-pp-n[data-etat="cours"]{border-color:var(--n-encre,#F5F5F7);color:var(--n-encre,#F5F5F7)}
+.ac-pp-n[data-etat="fait"]{border:0;background:var(--n-plein,#F5F5F7);color:var(--n-sur-plein,#000)}
+.ac-pp-r[data-etat="fait"] b{color:var(--n-encre-2,#8E8E95);font-weight:500}
+.ac-pp-r[data-etat="cours"] b{color:var(--n-encre,#F5F5F7)}
+.ac-pp-r .ac-rg-m b{white-space:normal}
 .ac a:focus-visible,.ac button:focus-visible{outline:2px solid var(--n-encre,#F5F5F7);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){.ac-tu,.ac-touche{transition:none}}
 `;
   // `lien` seul : la fenêtre le pose AVANT la réponse du fond (l'état de connexion est déjà connu ; le reste se charge).
-  const lien = (e) => `<div class="ac" data-ac-accueil data-ac-charge aria-busy="true">${lienHtml(e)}<div style="min-height:300px"></div></div>`;
-  G.VRM_ACCUEIL = { html, lien, apres, peux, CSS, T, MOTS, LOGOS, SITES };
+  const lien = (e) => `<div class="ac" data-ac-accueil data-ac-charge aria-busy="true"><section class="ac-robot" data-ac-robot="charge" aria-hidden="true"></section>${lienHtml(e)}<div style="min-height:300px"></div></div>`;
+  G.VRM_ACCUEIL = { html, lien, apres, peux, CSS, T, MOTS, LOGOS, SITES, langue, etapesPremiers, LIEN_MES_SITES };
 })();

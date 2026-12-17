@@ -274,6 +274,9 @@
     .fiche-rj .x svg{position:relative;width:16px;height:16px;display:block}
     .fiche-rj .lbl{display:block;font-size:12px;color:#8E8E95;font-weight:500;margin:0 10px 2px 0}
     .fiche-rj .mtn{display:block;font-size:15px;line-height:1.35;font-weight:600;margin-right:10px}
+    .fiche-rj .geste{margin:10px 10px 0 0;padding:10px 12px;border-radius:14px;background:#17171A;font-size:14px;line-height:1.35;color:#F5F5F7}
+    .fiche-rj .geste .lbl{margin-bottom:2px}
+    .fiche-rj[data-rj-ton="geste"] .geste span:last-child{font-weight:600}
     .fiche-rj .pq{align-self:flex-start;min-height:44px;margin-top:6px;padding:0 16px;border:0;border-radius:22px;background:#202024;color:#F5F5F7;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
     .fiche-rj .pq:active,.fiche-rj .x:active{transform:scale(.97)}
     .fiche-rj .pq svg{width:12px;height:12px;display:block}
@@ -528,6 +531,8 @@
       if (e && e.ok && e.maintenant && ['geste', 'attente'].includes(e.maintenant.ton) && e.maintenant.cle !== 'm_pas_relie' && e.maintenant.cle !== 'm_depassee' && e.maintenant.texte) {
         coin.setAttribute('data-rj-bonjour', e.maintenant.cle);
         etapes.push({ texte: e.maintenant.texte, humeur: humeurRj(e.maintenant.ton), ms: 3600 });
+        // 17 déc. (robot-accompagne) : puis la suite — quoi faire, ou « rien à faire » et pourquoi (`rjGeste`, même phrase).
+        if (e.geste && e.geste.texte) { coin.setAttribute('data-rj-geste', e.geste.cle || ''); etapes.push({ texte: e.geste.texte, ms: 3200 }); }
       }
     }
     await dire(etapes);
@@ -749,6 +754,13 @@
     const lb = document.createElement('span'); lb.className = 'lbl'; lb.textContent = u.maintenant || '';
     const m = document.createElement('b'); m.className = 'mtn'; m.textContent = e.maintenant.texte; m.setAttribute('data-rj-maintenant', e.maintenant.cle || '');
     ficheRj.append(haut, lb, m);
+    // 17 déc. (robot-accompagne) : « Ensuite » — UNE ligne : le geste à faire, ou « rien à faire » et pourquoi (`rjGeste`).
+    if (e.geste && e.geste.texte) {
+      const g = document.createElement('p'); g.className = 'geste'; g.setAttribute('data-rj-geste', e.geste.cle || '');
+      const gl = document.createElement('span'); gl.className = 'lbl'; gl.textContent = u.ensuite || '';
+      const gt = document.createElement('span'); gt.textContent = e.geste.texte;
+      g.append(gl, gt); ficheRj.appendChild(g);
+    }
     const pq = document.createElement('button'); pq.type = 'button'; pq.className = 'pq'; pq.setAttribute('data-rj-pourquoi', ''); pq.setAttribute('aria-expanded', rjDeplie ? 'true' : 'false');
     pq.textContent = u.pourquoi || '';
     pq.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${rjDeplie ? 'M3 7.5l3-3 3 3' : 'M3 4.5l3 3 3-3'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`);

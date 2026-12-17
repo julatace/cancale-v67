@@ -14,7 +14,16 @@
 //   J5  journal illisible ⇒ journal `null` (« Journal : pas su »), aucun fait inventé ;
 //   J6  la présence (`robotPourPresence`) se relit par la règle de l'app (`rjPresenceLue`) SANS rien perdre : la phrase du
 //       compte en pause (clé à chiffres « m_pause_429 ») et ses chiffres ;
-//   J7  « Tout arrêter » ⇒ fait `arret` à dire, et « Tout est arrêté : touche Reprendre ».
+//   J7  « Tout arrêter » ⇒ fait `arret` à dire, et « Tout est arrêté (ton choix) » + suite « Touche « Reprendre » … ».
+//   (17 déc., robot-accompagne — Julien : « que le robot parle plus […] que tout soit beaucoup plus accompagné »)
+//   J8  chaque phrase de « Maintenant » a SA suite (`rjGeste`) ; phrase et suite ≤ 8 mots en français, aucun mot vague ; les
+//       5 langues portent chaque clé ; la suite vient de la MÊME phrase (pause ⇒ « rien à faire », arrêt ⇒ « Reprendre ») ;
+//   J9  abonnement fini, lu dans la DERNIÈRE réponse de la base gardée par la porte (`vrmAboCoupe`, ce compte VRM) ⇒ « Abonnement
+//       VRM fini » + « Reprends-le … » ; réponse d'un AUTRE compte VRM ou périmée ⇒ rien n'est dit (jamais deviné) ;
+//   J10 l'Accueil (`accueilEtat`) commence par le robot (phrase + suite, dans la langue demandée) et porte `premiers` ; « × »
+//       (`premiersVus`) les range pour de bon ;
+//   J11 les premiers pas (vrm-accueil.js, `etapesPremiers`) ne se cochent que sur ce qui a été LU : rien lu ⇒ rien coché,
+//       « pas su » ⇒ jamais coché ; tout fait ⇒ le bloc disparaît.
 // `--prouve` : chaque mutation doit rendre l'audit ROUGE.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
@@ -29,6 +38,10 @@ const MUTATIONS = {
   'refus-pause-oublie': ["e.site === 'vinted' && pauseIci === true", 'false'],
   'parle-tout': ['var rjParle = (e) => !!e && RJ_PARLE.includes(e.k);', 'var rjParle = (e) => !!e;'],
   // La règle de l'APP (src/robotJournal.js, celle qui relit la présence) : une clé à chiffres (« m_pause_429 ») refusée.
+  'geste-muet': ['const g = RJ_GESTES.find(([re]) => re.test(c));', 'const g = null;'],
+  'abo-devine': ["return Date.now() - Number(lu.at || 0) < ABO_COUPE_GARDE_MS ? lu.v : null;", 'return true;'],
+  'abo-autre-compte': ['lu.owner !== String(s.user_id) ||', ''],
+  'premiers-sans-preuve': ["const lu = d && Number(d.total) > 0 ? true :", 'const lu = true ? true :', 'accueil'],
   'cle-sans-chiffre': ["/^[a-z][a-z0-9_]{1,40}$/.test(String(p.cle || ''))", "/^[a-z_]{2,40}$/.test(String(p.cle || ''))", 'src'],
 };
 if (process.argv.includes('--prouve')) {
@@ -42,12 +55,21 @@ if (process.argv.includes('--prouve')) {
   process.exit(rate ? 1 : 0);
 }
 const mut = arg('mutation');
+let ACCUEIL = path.join(__dirname, '..', 'vinted-sync-extension', 'vrm-accueil.js');
+if (mut && MUTATIONS[mut] && MUTATIONS[mut][2] === 'accueil') {
+  const M = MUTATIONS[mut]; const s0 = fs.readFileSync(ACCUEIL, 'utf8');
+  if (!s0.includes(M[0])) { console.log('mutation introuvable : ' + mut); process.exit(2); }
+  const dest = path.join(os.tmpdir(), `accueil-${mut}-${process.pid}.js`); fs.writeFileSync(dest, s0.split(M[0]).join(M[1])); ACCUEIL = dest;
+  process.on('exit', () => { try { fs.unlinkSync(dest); } catch (_) {} });
+}
 let REGLE = path.join(__dirname, '..', 'src', 'robotJournal.js');
 if (mut && MUTATIONS[mut] && MUTATIONS[mut][2] === 'src') {
   const M = MUTATIONS[mut]; const s = fs.readFileSync(REGLE, 'utf8');
   if (!s.includes(M[0])) { console.log('mutation introuvable : ' + mut); process.exit(2); }
   const dest = path.join(os.tmpdir(), `regle-robot-journal-${mut}-${process.pid}.mjs`); fs.writeFileSync(dest, s.split(M[0]).join(M[1])); REGLE = dest;
   process.on('exit', () => { try { fs.unlinkSync(dest); } catch (_) {} });
+} else if (mut && MUTATIONS[mut] && MUTATIONS[mut][2] === 'accueil') {
+  // (déjà posée plus haut)
 } else if (mut) {
   const M = MUTATIONS[mut]; const s = fs.readFileSync(BG, 'utf8');
   if (!M || !s.includes(M[0])) { console.log('mutation introuvable : ' + mut); process.exit(2); }
@@ -84,7 +106,7 @@ const journal = async (f) => { for (let i = 0; i < 30; i++) { const j = await f.
     dit(j2.length === 1 && j2[0].id === (e[0] || {}).id, 'J1 la même pause reposée ⇒ même fait (même id : jamais redit)', j2);
     const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
     const pp = await f.ctx.pauseVinted();
-    dit(r && r.maintenant && r.maintenant.texte === `En pause jusqu’à ${hm(pp.jusqua)} · trop de requêtes · rien à faire, ça reprend seul`, 'J2 « Maintenant » ⇒ « En pause jusqu’à HH:MM · trop de requêtes · rien à faire, ça reprend seul »', r && r.maintenant);
+    dit(r && r.maintenant && r.maintenant.texte === `En pause jusqu’à ${hm(pp.jusqua)} · trop de requêtes` && r.geste && r.geste.texte === 'Rien à faire : ça reprend seul', 'J2 « Maintenant » ⇒ « En pause jusqu’à HH:MM · trop de requêtes » + suite « Rien à faire : ça reprend seul »', r && { m: r.maintenant, g: r.geste });
     dit(r && r.aDire.length === 1 && r.aDire[0].texte === `Vinted : trop de requêtes · pause jusqu’à ${hm(Number(e[0] && e[0].v.h))} · rien à faire, ça reprend seul`, 'J2 la pause est à dire, une fois', r && r.aDire);
     await f.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: UID, num: 'B12' }, async () => ({ ok: false, code: 'plafond', error: 'limite' }));
     const j3 = await f.ctx.lireJournalRobot();
@@ -112,7 +134,63 @@ const journal = async (f) => { for (let i = 0; i < 30; i++) { const j = await f.
     await f.ctx.poserToutArrete(true);
     await journal(f);
     const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
-    dit(r && r.maintenant.texte === 'Tout est arrêté : touche Reprendre' && r.aDire.some((x) => x.k === 'arret' && x.texte === 'Tout arrêté (ton choix)'), 'J7 « Tout arrêté (ton choix) » dit ; « Tout est arrêté : touche Reprendre »', r && { m: r.maintenant, aDire: r.aDire }); }
+    dit(r && r.maintenant.texte === 'Tout est arrêté (ton choix)' && r.geste && r.geste.texte === 'Touche « Reprendre » dans le panneau VRM' && r.aDire.some((x) => x.k === 'arret' && x.texte === 'Tout arrêté (ton choix)'), 'J7 « Tout arrêté (ton choix) » dit ; suite « Touche « Reprendre » dans le panneau VRM »', r && { m: r.maintenant, g: r.geste, aDire: r.aDire }); }
+  console.log('J8 · chaque phrase a sa suite, courte, dans les 5 langues');
+  { const R = await import(REGLE);
+    const L = {}; for (const l of ['fr', 'en', 'es', 'it', 'de']) L[l] = (await import(path.join(__dirname, '..', 'src', 'i18n', 'langues', l, 'robotJournal.js'))).default;
+    const mots = (t) => (String(t).replace(/[→·:«»“”„()]/g, ' ').match(/[\p{L}\p{N}{}’'.\-]+/gu) || []).length;
+    const ms = Object.keys(L.fr).filter((k) => /^rj\.m_/.test(k)).map((k) => k.slice(3));
+    const sans = ms.filter((k) => { const g = R.rjGeste({ cle: k }); return !g || !L.fr['rj.' + g.cle]; });
+    dit(ms.length >= 30 && !sans.length, `J8 chaque phrase de « Maintenant » (${ms.length}) a sa suite`, sans);
+    const longs = Object.keys(L.fr).filter((k) => /^rj\.[mg]_/.test(k) && mots(L.fr[k]) > 8).map((k) => k + ' : ' + L.fr[k] + ' (' + mots(L.fr[k]) + ')');
+    dit(!longs.length, 'J8 phrase et suite ≤ 8 mots (français)', longs);
+    const vagues = Object.keys(L.fr).filter((k) => /^rj\.[mg]_/.test(k) && /\b(bientôt|quelques|peut-être|un moment|parfois|plus tard)\b/i.test(L.fr[k]));
+    dit(!vagues.length, 'J8 aucun mot vague (bientôt, quelques, peut-être, un moment…)', vagues);
+    const manque = []; for (const l of ['en', 'es', 'it', 'de']) for (const k of Object.keys(L.fr)) if (/^rj\.(g_|m_abonnement|ui\.ensuite)/.test(k) && !L[l][k]) manque.push(l + ':' + k);
+    dit(!manque.length, 'J8 les 5 langues portent chaque suite', manque);
+    const g = (c) => (R.rjGeste({ cle: c }) || {}).cle;
+    dit(g('m_pause_429') === 'g_seul' && g('m_plafond_jour') === 'g_demain' && g('m_arrete') === 'g_reprendre' && g('m_verification') === 'g_verifier' && g('m_repos') === 'g_repos' && g('m_inconnue') === undefined, 'J8 la suite vient de la MÊME phrase (pause ⇒ seul, limite du jour ⇒ demain, arrêt ⇒ Reprendre ; inconnue ⇒ rien)', ['m_pause_429', 'm_plafond_jour', 'm_arrete', 'm_verification', 'm_repos', 'm_inconnue'].map(g)); }
+  console.log('J9 · abonnement fini, lu dans la dernière réponse de la base');
+  { const f = monter();
+    const moi = String((await f.ctx.loadSession()).user_id);   // la session du banc (celle que le fond garde en mémoire)
+    await f.ctx.chrome.storage.local.set({ vrmAboCoupe: { owner: moi, v: true, at: Date.now() - 60000 } });
+    const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
+    dit(r && r.maintenant.cle === 'm_abonnement' && r.maintenant.texte === 'Abonnement VRM fini : je n’agis plus' && r.geste && r.geste.texte === 'Reprends-le : VRM → Paramètres → Abonnement', 'J9 réponse de la base « fini » pour CE compte ⇒ « Abonnement VRM fini : je n’agis plus » + « Reprends-le … »', r && { m: r.maintenant, g: r.geste }); }
+  { const f = monter();
+    await f.ctx.chrome.storage.local.set({ vrmAboCoupe: { owner: 'u-autre-compte-vrm', v: true, at: Date.now() - 60000 } });
+    const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
+    dit(r && r.maintenant.cle !== 'm_abonnement', 'J9 réponse d’un AUTRE compte VRM ⇒ rien n’est dit de l’abonnement', r && r.maintenant); }
+  { const f = monter();
+    const moi = String((await f.ctx.loadSession()).user_id);
+    await f.ctx.chrome.storage.local.set({ vrmAboCoupe: { owner: moi, v: true, at: Date.now() - 2 * 3600000 } });
+    const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
+    dit(r && r.maintenant.cle !== 'm_abonnement', 'J9 réponse périmée (2 h) ⇒ rien n’est dit (jamais deviné)', r && r.maintenant); }
+  console.log('J10 · l’Accueil commence par le robot ; les premiers pas se rangent');
+  { const f = monter();
+    f.ctx.etatConnexion = async () => ({ etat: 'connecte', email: 'banc@vrm.test', vinted: { uid: UID, login: 'banc_sophie' } });
+    await f.ctx.poserToutArrete(true); await journal(f);
+    const a = await f.ctx.accueilEtat('en');
+    dit(a && a.robot && a.robot.cle === 'm_arrete' && a.robot.texte === 'Everything is stopped (your choice)' && a.robot.geste && a.robot.geste.texte === 'Tap “Resume” in the VRM panel', 'J10 l’Accueil (anglais) ⇒ le robot : « Everything is stopped (your choice) » + « Tap “Resume” … »', a && a.robot);
+    dit(a && a.premiers && a.premiers.vu === false, 'J10 premiers pas pas encore rangés ⇒ premiers.vu = false', a && a.premiers);
+    await f.ctx.premiersPasVus();
+    const a2 = await f.ctx.accueilEtat('fr');
+    dit(a2 && a2.premiers && a2.premiers.vu === true && a2.robot && a2.robot.texte === 'Tout est arrêté (ton choix)', 'J10 « × » ⇒ premiers.vu = true (pour de bon) ; le robot en français', a2 && { p: a2.premiers, r: a2.robot }); }
+  console.log('J11 · premiers pas cochés sur ce qui est LU');
+  { const vm = require('vm'); const ctx = { window: {}, globalThis: null, navigator: { language: 'fr-FR' }, matchMedia: () => ({ matches: false }), performance: { now: () => 0 }, requestAnimationFrame: () => 0 };
+    ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(fs.readFileSync(ACCUEIL, 'utf8'), ctx);
+    const A = ctx.VRM_ACCUEIL;
+    const etats = (e) => A.etapesPremiers(e).map((x) => x.fait);
+    const rien = { lien: { etat: 'deconnecte' }, sites: [{ site: 'vinted', onglets: 0, compte: null }, { site: 'leboncoin', onglets: 0, compte: null }], depuis: { total: 0, n: {} }, reste: null, premiers: { vu: false } };
+    dit(JSON.stringify(etats(rien)) === JSON.stringify([false, false, false, false]), 'J11 rien lu ⇒ rien coché', etats(rien));
+    const passu = { lien: { etat: 'connecte' }, sites: [{ site: 'vinted', onglets: 1, compte: { id: UID } }], depuis: null, reste: null, premiers: { vu: false } };
+    dit(etats(passu)[0] === true && etats(passu)[1] === true && etats(passu)[2] === null, 'J11 « Depuis » pas lu ⇒ étape 3 « pas su », jamais cochée', etats(passu));
+    const h = A.html(passu, passu, null);
+    dit(/data-ac-premiers="2"/.test(h) && /data-ac-pp="3" data-etat="passu"/.test(h) && h.indexOf('data-ac-robot=') < h.indexOf('data-ac-premiers') && h.indexOf('data-ac-premiers') < h.indexOf('data-ac-lien='), 'J11 dessin : robot, puis premiers pas (2 sur 3), puis le lien ; étape 3 « pas su »', h.slice(0, 600));
+    const fait = { lien: { etat: 'connecte' }, sites: [{ site: 'vinted', onglets: 1, compte: { id: UID } }], depuis: { total: 3, n: { ventes: 3 } }, reste: [], premiers: { vu: false } };
+    dit(!/data-ac-premiers/.test(A.html(fait, fait, null)), 'J11 tout fait (lien, site, une écriture acceptée) ⇒ le bloc disparaît');
+    dit(!/data-ac-premiers/.test(A.html(Object.assign({}, passu, { premiers: { vu: true } }), null, null)) && !/data-ac-premiers/.test(A.html(Object.assign({}, passu, { premiers: null }), null, null)), 'J11 rangé par « × » ou illisible ⇒ rien');
+    const sansRobot = A.html(Object.assign({}, fait, { robot: null }), null, null);
+    dit(/data-ac-robot="passu"/.test(sansRobot) && /Ce que je fais : pas su/.test(sansRobot) && !/tout va bien/.test(sansRobot), 'J11 robot pas lu ⇒ « Ce que je fais : pas su » (jamais « tout va bien »)'); }
   console.log(ko ? `\n❌ robot-journal : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ robot-journal : ${ok} contrôles`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ J? ' + (e && e.stack || e)); process.exit(1); });

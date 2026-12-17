@@ -2353,10 +2353,11 @@ function vrmVerifVisible(sel) {
   const connexion = carte.querySelector('.connexion');
   // 5.594 (`accueiletat`) : les deux gestes de l'état en un coup d'œil (« Réessayer », « Se connecter avec VRM »).
   contenu.addEventListener('click', (ev) => {
-    const b = ev.target && ev.target.closest ? ev.target.closest('[data-ac-reessayer], [data-ac-connecter]') : null;
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-ac-reessayer], [data-ac-connecter], [data-ac-pp-fermer]') : null;
     if (!b) return;
     b.disabled = true;
-    const action = b.hasAttribute('data-ac-reessayer') ? 'renouvelerMaintenant' : 'lierAvecVRM';
+    // 17 déc. : « × » des premiers pas (rangés pour de bon, seulement par son toucher).
+    const action = b.hasAttribute('data-ac-reessayer') ? 'renouvelerMaintenant' : b.hasAttribute('data-ac-pp-fermer') ? 'premiersVus' : 'lierAvecVRM';
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action }, () => { void chrome.runtime.lastError; b.disabled = false; try { lireAccueil(true); } catch (_) {} }); } catch (_) { b.disabled = false; }
   });
   const question = ombre.querySelector('.question');
@@ -7806,7 +7807,7 @@ function vrmVerifVisible(sel) {
     const garde = accueilV; accueilV = garde === undefined ? 'lecture' : garde;
     accueilLuAt = Date.now();
     try {
-      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accueilEtat' }, (r) => {
+      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accueilEtat', langue: (globalThis.VRM_ACCUEIL && globalThis.VRM_ACCUEIL.langue && globalThis.VRM_ACCUEIL.langue()) || 'fr' }, (r) => {
         void chrome.runtime.lastError;
         accueilV = r && r.ok ? r : null;
         if (!accueilVuEnvoye && r && r.ok) { accueilVuEnvoye = true; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accueilVu' }, () => { void chrome.runtime.lastError; }); } catch (_) {} }

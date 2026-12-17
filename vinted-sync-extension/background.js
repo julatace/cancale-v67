@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.676.0';
+const CODE_VERSION = '5.680.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -5520,7 +5520,12 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     }
     // 5.594 (`accueiletat`) : l'Accueil en un coup d'œil (fenêtre de l'icône et grand panneau) ; la visite déplacée.
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup' || msg.from === 'vrm-capte') && msg.action === 'accueilEtat') {
-      accueilEtat().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      accueilEtat(['fr', 'en', 'es', 'it', 'de'].includes(msg.langue) ? msg.langue : 'fr').then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    // 17 déc. (robot-accompagne) : « × » des premiers pas — posé seulement par son toucher dans l'Accueil.
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'premiersVus') {
+      premiersPasVus().then((v) => sendResponse({ ok: !!v }), () => sendResponse({ ok: false }));
       return true;
     }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'accueilVu') {
@@ -37875,7 +37880,7 @@ function accueilResteLocal(site, lus, pages) {
     return { site, famille: f, etat: lus === null ? null : !lu ? 'jamais' : Date.now() - lu > ACCUEIL_ANCIEN_MS ? 'ancien' : 'ok', lu, url: pages[f] };
   });
 }
-async function accueilEtat() {
+async function accueilEtat(langue) {
   const t = Date.now();
   let local = null; try { local = await chrome.storage.local.get(['vrmLbcCompte', 'vrmLbcLecture', 'vrmVcCapte', VC_ONGLETS, DIST_RETENUES, 'vrmToutArrete', 'vrmAvatarsSites']); } catch (_) { local = null; }
   const [cx, flux, fileC, fileR, ici, depuis] = await Promise.all([
@@ -37920,7 +37925,38 @@ async function accueilEtat() {
     reste = [...rv, ...rl, ...rc];
   }
   const retenues = Array.isArray(l[DIST_RETENUES]) ? l[DIST_RETENUES].length : 0;
-  return { ok: true, v: 1, t, code: CODE_VERSION, lien, sites, depuis, reste, vrm: { enCours: !!_distEnCours, retenues } };
+  const [robot, premiers] = await Promise.all([avecDelai(robotAccueil(langue, cx), 2500, null).catch(() => null), premiersPasExt()]);
+  return { ok: true, v: 1, t, code: CODE_VERSION, lien, sites, depuis, reste, vrm: { enCours: !!_distEnCours, retenues }, robot, premiers };
+}
+// ══ 17 déc. (robot-accompagne) — LE ROBOT EN TÊTE DE L'ACCUEIL, ET LES PREMIERS PAS <robot-accueil-regle> ════════════════
+// Julien (17 déc.) : « je veux que le robot parle plus, qu'il donne un peu plus d'infos, que tout soit beaucoup plus accompagné
+// pour l'utilisateur ». L'Accueil (fenêtre de l'icône, grand panneau) commence par le robot :
+//   · « Maintenant » du NAVIGATEUR (`robotFaits('')` : tout arrêté, file, version, abonnement — la règle partagée), et sa
+//     suite (`rjGeste`) ; pas lu ⇒ null : le bloc dit « pas su », jamais « tout va bien » ;
+//   · les PREMIERS PAS (`premiers.vu`) : 4 étapes cochées sur ce que l'Accueil a LU (lien, compte d'un site, une écriture
+//     acceptée), jamais sur un clic ; « × » les range pour de bon (`vrmPremiersPasExt`, posé seulement par son toucher).
+// Rien ici n'envoie de requête à un site : tout est relu dans ce que le fond a déjà posé.
+// </robot-accueil-regle>
+const PREMIERS_PAS_EXT = 'vrmPremiersPasExt';
+async function premiersPasExt() {
+  try { const g = (await chrome.storage.local.get(PREMIERS_PAS_EXT))[PREMIERS_PAS_EXT]; return { vu: !!(g && Number(g.at) > 0) }; } catch (_) { return null; }
+}
+async function premiersPasVus() {
+  try { await chrome.storage.local.set({ [PREMIERS_PAS_EXT]: { at: Date.now() } }); return true; } catch (_) { return false; }
+}
+async function robotAccueil(langue, cx) {
+  const lg = RJ_LOCALES[langue] ? langue : 'fr';
+  const t = Date.now();
+  const brut = await lireJournalRobot();
+  // Le lien : la MÊME source que le bloc « Connecté » juste en dessous (`etatConnexion`) ; inconnu ⇒ pas su.
+  const relie = !cx ? null : cx.etat === 'connecte' ? true : (cx.etat === 'deconnecte' || cx.etat === 'expiree') ? false : null;
+  const f = await robotFaits('', '', relie, brut);
+  const m = GARDES_APP.rjMaintenant(f, t);
+  const tx = (p) => rjEnTexte(p, lg, t);
+  const texte = tx(m);
+  if (!texte) return null;
+  const g = GARDES_APP.rjGeste(m);
+  return { cle: m.cle, ton: m.ton, texte, geste: g ? { cle: g.cle, texte: tx(g) } : null, titre: rjTraduire(lg)('ui.titre'), ensuite: rjTraduire(lg)('ui.ensuite') };
 }
 // ══ 5.594 (10 déc., `captevol`) — « VRM EST ALLUMÉ ICI » ET LE VOL VERS VRM, SUR LES TROIS SITES ══════════════════════
 // Julien, 10 déc. : « Quand je connecte l'extension à Vestiaire Collective, ça me dit “l'extension est allumée sur Vestiaire
@@ -38106,7 +38142,7 @@ async function robotFaits(site, compte, relie, journal) {
   let mj = null; try { mj = await avecDelai(etatMiseAJour(), 2500, null); } catch (_) { mj = null; }
   const dep = mj && Array.isArray(mj.depassees) && mj.depassees.length > 0;
   const depassee = !mj ? null : mj.origine === 'boutique' ? (dep ? true : mj.nouvelle == null ? null : false) : (mj.nouvelle === true || dep) ? true : mj.nouvelle === false ? false : null;
-  const f = { site, relie, ta, file, depassee, version: (mj && mj.installee) || CODE_VERSION, servie: mj ? mj.servie : null };
+  const f = { site, relie, ta, file, depassee, version: (mj && mj.installee) || CODE_VERSION, servie: mj ? mj.servie : null, abo: await robotAboCoupe() };
   if (site === 'vinted') {
     f.sante = null;
     if (/^\d{1,20}$/.test(String(compte || ''))) {
@@ -38132,6 +38168,17 @@ async function robotFaits(site, compte, relie, journal) {
   else f.envoiAt = null;
   return f;
 }
+// 17 déc. (robot-accompagne) : l'abonnement fini, lu dans la DERNIÈRE réponse de la base que la porte a gardée (`vrmAboCoupe`,
+//   `abonnementCoupeExt`) — aucune requête de plus. Vrai seulement si cette réponse est pour CE compte VRM et encore fraîche ;
+//   sinon `null` (pas su : le robot ne dit rien d'un abonnement qu'il n'a pas lu).
+async function robotAboCoupe() {
+  try {
+    const lu = (await chrome.storage.local.get(ABO_COUPE_CLE))[ABO_COUPE_CLE];
+    const s = await loadSession().catch(() => null);
+    if (!lu || !s || !s.user_id || lu.owner !== String(s.user_id) || typeof lu.v !== 'boolean') return null;
+    return Date.now() - Number(lu.at || 0) < ABO_COUPE_GARDE_MS ? lu.v : null;
+  } catch (_) { return null; }
+}
 // Un fait du journal concerne-t-il ce site et ce compte ? (un fait sans site — « Tout arrêter » — concerne toutes les pages)
 const rjPourIci = (e, site, compte) => !e.p || (e.p === site && (!e.c || !compte || cleCompteCapte(e.c) === cleCompteCapte(compte)));
 // Ce que la page demande au robot (le compte de L'ONGLET, jamais celui du message) : Maintenant, Pourquoi ?, le journal, et
@@ -38152,13 +38199,17 @@ async function robotEtat(url, tabId, langue) {
   const ici = brut === null ? null : GARDES_APP.rjLu(brut, t).filter((e) => rjPourIci(e, site, compte));
   const tx = (p) => rjEnTexte(p, langue, t);
   const T = rjTraduire(langue);
+  const mt = tx(m) ? m : { cle: 'm_passu', v: {}, ton: 'passu' };
+  const g = GARDES_APP.rjGeste(mt);
   return {
     ok: true, site, compte, version: CODE_VERSION,
     maintenant: { cle: m.cle, ton: m.ton, texte: tx(m) || tx({ cle: 'm_passu', v: {} }) },
+    // 17 déc. : la suite — quoi faire, ou « rien à faire » et pourquoi (une ligne, de la même phrase).
+    geste: g ? { cle: g.cle, texte: tx(g) } : null,
     details: GARDES_APP.rjDetails(faits).map((d) => ({ cle: d.cle, texte: tx(d) })).filter((d) => d.texte),
     journal: ici === null ? null : ici.slice(0, GARDES_APP.RJ_VUS).map((e) => ({ id: e.id, at: e.at, k: e.k, x: e.x, texte: tx(GARDES_APP.rjPhrase(e)), heure: GARDES_APP.rjHeure(e.at, RJ_LOCALES[langue] || 'fr-FR', t) })).filter((e) => e.texte),
     aDire: ici === null ? [] : ici.filter((e) => GARDES_APP.rjParle(e) && t - e.at < ROBOT_JOURNAL_DIRE_MS).slice(0, 3).map((e) => ({ id: e.id, k: e.k, texte: tx(GARDES_APP.rjPhrase(e)) })).filter((e) => e.texte),
-    ui: { titre: T('ui.titre'), maintenant: T('ui.maintenant'), pourquoi: T('ui.pourquoi'), journal: T('ui.journal'), vide: T('ui.vide'), journal0: T('ui.journal_0'), fermer: T('ui.fermer') },
+    ui: { titre: T('ui.titre'), maintenant: T('ui.maintenant'), pourquoi: T('ui.pourquoi'), journal: T('ui.journal'), vide: T('ui.vide'), journal0: T('ui.journal_0'), fermer: T('ui.fermer'), ensuite: T('ui.ensuite') },
   };
 }
 // Pour la présence (l'app) : en CODES, l'app les traduit. Le navigateur (sans compte) puis chaque compte ouvert (4 au plus).
@@ -48180,6 +48231,7 @@ var __gardesApp = (() => {
     rfSuivante: () => rfSuivante,
     rjDetails: () => rjDetails,
     rjFait: () => rjFait,
+    rjGeste: () => rjGeste,
     rjHeure: () => rjHeure,
     rjLu: () => rjLu,
     rjMaintenant: () => rjMaintenant,
@@ -51346,6 +51398,7 @@ ${desc}`);
     const fi = x.file && typeof x.file === "object" ? x.file : null;
     const h = (ms2) => rjMs(ms2) && rjMs(ms2) > t ? { h: rjMs(ms2) } : null;
     if (x.relie === false) return { cle: "m_pas_relie", v: {}, ton: "geste" };
+    if (x.abo === true) return { cle: "m_abonnement", v: {}, ton: "geste" };
     if (Number(x.ta) > 0) return { cle: "m_arrete", v: {}, ton: "geste" };
     if (s2 && typeof s2 === "object") {
       if (s2.raison === "bloque") return { cle: "m_banni", v: {}, ton: "geste" };
@@ -51387,6 +51440,28 @@ ${desc}`);
     }
     if (!fi || x.relie == null || x.ta == null || x.site === "vinted" && (s2 === null || s2 === void 0 || x.pause === void 0)) return { cle: "m_passu", v: {}, ton: "passu" };
     return { cle: "m_repos", v: {}, ton: "repos" };
+  }
+  var RJ_GESTES = [
+    [/^m_pas_relie$/, "g_relier"],
+    [/^m_abonnement$/, "g_abonnement"],
+    [/^m_(arrete|file_pause)$/, "g_reprendre"],
+    [/^m_(banni|moderation)$/, "g_lire"],
+    [/^m_(restreint|suspendu)/, "g_attendre"],
+    [/^m_verification$/, "g_verifier"],
+    [/^m_deconnecte$/, "g_connecter"],
+    [/^m_pause/, "g_seul"],
+    [/^m_plafond_jour$/, "g_demain"],
+    [/^m_plafond/, "g_seul"],
+    [/^m_(cours|prochaine)/, "g_ouvert"],
+    [/^m_depassee$/, "g_maj"],
+    [/^m_prudence/, "g_prudence"],
+    [/^m_passu$/, "g_passu"],
+    [/^m_repos$/, "g_repos"]
+  ];
+  function rjGeste(m) {
+    const c = m && typeof m === "object" ? String(m.cle || "") : "";
+    const g = RJ_GESTES.find(([re]) => re.test(c));
+    return g ? { cle: g[1], v: {} } : null;
   }
   function rjDetails(f) {
     const x = f && typeof f === "object" ? f : {};
@@ -51488,23 +51563,23 @@ ${desc}`);
     "e_dressing_0": "Dressing lu en entier",
     "e_marque": "Marque reconnue · N° {n}",
     "e_marque_0": "Marque reconnue",
-    "m_pas_relie": "Pas relié à VRM : connecte-moi",
-    "m_arrete": "Tout est arrêté : touche Reprendre",
+    "m_pas_relie": "Pas relié à VRM",
+    "m_arrete": "Tout est arrêté (ton choix)",
     "m_banni": "Compte banni par Vinted : rien ne part",
-    "m_restreint": "Compte restreint jusqu’à {h} : j’attends",
-    "m_restreint_0": "Compte restreint par Vinted : j’attends",
-    "m_suspendu": "Compte suspendu jusqu’à {h} : j’attends",
-    "m_suspendu_0": "Compte suspendu par Vinted : j’attends",
-    "m_verification": "Vinted demande une vérification : fais-la",
-    "m_moderation": "Vinted a modéré ce compte : regarde",
-    "m_deconnecte": "Reconnecte-toi sur vinted.fr",
-    "m_pause_429": "En pause jusqu’à {h} · trop de requêtes · rien à faire, ça reprend seul",
-    "m_pause_403": "En pause jusqu’à {h} · Vinted a refusé · rien à faire, ça reprend seul",
-    "m_pause": "En pause jusqu’à {h} · demandé par Vinted · rien à faire, ça reprend seul",
-    "m_plafond": "Limite de l’heure · je reprends à {h}",
-    "m_plafond_0": "Limite de l’heure · je reprends seul",
-    "m_plafond_jour": "Limite du jour · je reprends demain",
-    "m_file_pause": "File en pause : touche Reprendre",
+    "m_restreint": "Compte restreint jusqu’à {h}",
+    "m_restreint_0": "Compte restreint par Vinted",
+    "m_suspendu": "Compte suspendu jusqu’à {h}",
+    "m_suspendu_0": "Compte suspendu par Vinted",
+    "m_verification": "Vinted demande une vérification",
+    "m_moderation": "Vinted a modéré ce compte",
+    "m_deconnecte": "Déconnecté de vinted.fr",
+    "m_pause_429": "En pause jusqu’à {h} · trop de requêtes",
+    "m_pause_403": "En pause jusqu’à {h} · Vinted a refusé",
+    "m_pause": "En pause jusqu’à {h} · demandé par Vinted",
+    "m_plafond": "Limite de l’heure · reprise à {h}",
+    "m_plafond_0": "Limite de l’heure atteinte",
+    "m_plafond_jour": "Limite du jour atteinte",
+    "m_file_pause": "File d’actions en pause",
     "m_cours": "En cours : {s}",
     "m_cours_n": "En cours : {s} · N° {n}",
     "m_cours_apres": "En cours : {s} · pause après",
@@ -51513,9 +51588,9 @@ ${desc}`);
     "m_prochaine_n": "Prochaine : {s} · N° {n} à {h}",
     "m_prochaine_0": "Prochaine action : {s}",
     "m_prochaine_n_0": "Prochaine : {s} · N° {n}",
-    "m_depassee": "Je suis dépassé : mets-moi à jour",
-    "m_prudence": "Rien en cours · prudence jusqu’à {h}",
-    "m_prudence_0": "Rien en cours · prudence 24 h",
+    "m_depassee": "Nouvelle version de l’extension prête",
+    "m_prudence": "Prudence jusqu’à {h} · moins d’actions",
+    "m_prudence_0": "Prudence 24 h · moins d’actions",
     "m_passu": "Ce que je fais : pas su",
     "m_repos": "Rien en cours · tout va bien",
     "d_actions": "Actions cette heure : {a}/{b}",
@@ -51596,7 +51671,23 @@ ${desc}`);
     "ui.journal_0": "Journal : pas su",
     "ui.fois": "×{x}",
     "ui.fermer": "Fermer",
-    "ui.vu": "Vu à {h}"
+    "ui.vu": "Vu à {h}",
+    "m_abonnement": "Abonnement VRM fini : je n’agis plus",
+    "g_relier": "Touche l’icône VRM, puis « Se connecter »",
+    "g_abonnement": "Reprends-le : VRM → Paramètres → Abonnement",
+    "g_reprendre": "Touche « Reprendre » dans le panneau VRM",
+    "g_lire": "Lis le message de Vinted sur vinted.fr",
+    "g_attendre": "Rien à faire : je reprends après",
+    "g_verifier": "Fais-la dans l’onglet vinted.fr, puis reviens",
+    "g_connecter": "Reconnecte-toi : je reprends seul",
+    "g_seul": "Rien à faire : ça reprend seul",
+    "g_demain": "Rien à faire : je reprends demain",
+    "g_ouvert": "Laisse le navigateur ouvert, je m’en occupe",
+    "g_maj": "Installe-la : VRM → Extension",
+    "g_prudence": "Rien à faire : je ralentis exprès",
+    "g_passu": "Ouvre l’onglet du site pour que je vérifie",
+    "g_repos": "Rien à faire : je veille sur tes onglets",
+    "ui.ensuite": "Ensuite"
   };
 
   // src/i18n/langues/en/robotJournal.js
@@ -51638,23 +51729,23 @@ ${desc}`);
     "e_dressing_0": "Whole wardrobe read",
     "e_marque": "Mark recognised · No. {n}",
     "e_marque_0": "Mark recognised",
-    "m_pas_relie": "Not linked to VRM: connect me",
-    "m_arrete": "Everything is stopped: tap Resume",
+    "m_pas_relie": "Not linked to VRM",
+    "m_arrete": "Everything is stopped (your choice)",
     "m_banni": "Account banned by Vinted: nothing is sent",
-    "m_restreint": "Account restricted until {h}: I’m waiting",
-    "m_restreint_0": "Account restricted by Vinted: I’m waiting",
-    "m_suspendu": "Account suspended until {h}: I’m waiting",
-    "m_suspendu_0": "Account suspended by Vinted: I’m waiting",
-    "m_verification": "Vinted asks for a check: do it",
-    "m_moderation": "Vinted moderated this account: take a look",
-    "m_deconnecte": "Sign back in on vinted.fr",
-    "m_pause_429": "Paused until {h} · too many requests · nothing to do, it resumes by itself",
-    "m_pause_403": "Paused until {h} · Vinted refused · nothing to do, it resumes by itself",
-    "m_pause": "Paused until {h} · asked by Vinted · nothing to do, it resumes by itself",
+    "m_restreint": "Account restricted until {h}",
+    "m_restreint_0": "Account restricted by Vinted",
+    "m_suspendu": "Account suspended until {h}",
+    "m_suspendu_0": "Account suspended by Vinted",
+    "m_verification": "Vinted is asking for a check",
+    "m_moderation": "Vinted moderated this account",
+    "m_deconnecte": "Signed out of vinted.fr",
+    "m_pause_429": "Paused until {h} · too many requests",
+    "m_pause_403": "Paused until {h} · Vinted refused",
+    "m_pause": "Paused until {h} · asked by Vinted",
     "m_plafond": "Hourly limit · resuming at {h}",
-    "m_plafond_0": "Hourly limit · I’ll resume on my own",
-    "m_plafond_jour": "Daily limit · resuming tomorrow",
-    "m_file_pause": "Queue paused: tap Resume",
+    "m_plafond_0": "Hourly limit reached",
+    "m_plafond_jour": "Daily limit reached",
+    "m_file_pause": "Action queue paused",
     "m_cours": "In progress: {s}",
     "m_cours_n": "In progress: {s} · No. {n}",
     "m_cours_apres": "In progress: {s} · pause after",
@@ -51663,9 +51754,9 @@ ${desc}`);
     "m_prochaine_n": "Next: {s} · No. {n} at {h}",
     "m_prochaine_0": "Next action: {s}",
     "m_prochaine_n_0": "Next: {s} · No. {n}",
-    "m_depassee": "I’m out of date: update me",
-    "m_prudence": "Nothing running · caution until {h}",
-    "m_prudence_0": "Nothing running · caution for 24 h",
+    "m_depassee": "New extension version ready",
+    "m_prudence": "Caution until {h} · fewer actions",
+    "m_prudence_0": "Caution 24 h · fewer actions",
     "m_passu": "What I’m doing: unknown",
     "m_repos": "Nothing running · all good",
     "d_actions": "Actions this hour: {a}/{b}",
@@ -51746,7 +51837,23 @@ ${desc}`);
     "ui.journal_0": "Log: unknown",
     "ui.fois": "×{x}",
     "ui.fermer": "Close",
-    "ui.vu": "Seen at {h}"
+    "ui.vu": "Seen at {h}",
+    "m_abonnement": "VRM subscription ended: I no longer act",
+    "g_relier": "Tap the VRM icon, then “Sign in”",
+    "g_abonnement": "Renew it: VRM → Settings → Subscription",
+    "g_reprendre": "Tap “Resume” in the VRM panel",
+    "g_lire": "Read Vinted’s message on vinted.fr",
+    "g_attendre": "Nothing to do: I resume afterwards",
+    "g_verifier": "Do it in the vinted.fr tab, then return",
+    "g_connecter": "Sign back in: I resume by myself",
+    "g_seul": "Nothing to do: it resumes by itself",
+    "g_demain": "Nothing to do: I resume tomorrow",
+    "g_ouvert": "Keep the browser open, I’m on it",
+    "g_maj": "Install it: VRM → Extension",
+    "g_prudence": "Nothing to do: slowing down on purpose",
+    "g_passu": "Open the site’s tab so I can check",
+    "g_repos": "Nothing to do: I’m watching your tabs",
+    "ui.ensuite": "Next"
   };
 
   // src/i18n/langues/es/robotJournal.js
@@ -51788,23 +51895,23 @@ ${desc}`);
     "e_dressing_0": "Armario leído entero",
     "e_marque": "Marca reconocida · N.º {n}",
     "e_marque_0": "Marca reconocida",
-    "m_pas_relie": "Sin vincular a VRM: conéctame",
-    "m_arrete": "Todo está parado: toca Reanudar",
+    "m_pas_relie": "Sin vincular a VRM",
+    "m_arrete": "Todo está parado (tu elección)",
     "m_banni": "Cuenta bloqueada por Vinted: no sale nada",
-    "m_restreint": "Cuenta restringida hasta las {h}: espero",
-    "m_restreint_0": "Cuenta restringida por Vinted: espero",
-    "m_suspendu": "Cuenta suspendida hasta las {h}: espero",
-    "m_suspendu_0": "Cuenta suspendida por Vinted: espero",
-    "m_verification": "Vinted pide una verificación: hazla",
-    "m_moderation": "Vinted moderó esta cuenta: échale un ojo",
-    "m_deconnecte": "Vuelve a iniciar sesión en vinted.fr",
-    "m_pause_429": "En pausa hasta las {h} · demasiadas solicitudes · nada que hacer, se reanuda solo",
-    "m_pause_403": "En pausa hasta las {h} · Vinted rechazó · nada que hacer, se reanuda solo",
-    "m_pause": "En pausa hasta las {h} · lo pide Vinted · nada que hacer, se reanuda solo",
-    "m_plafond": "Límite por hora · sigo a las {h}",
-    "m_plafond_0": "Límite por hora · sigo solo",
-    "m_plafond_jour": "Límite diario · sigo mañana",
-    "m_file_pause": "Cola en pausa: toca Reanudar",
+    "m_restreint": "Cuenta restringida hasta las {h}",
+    "m_restreint_0": "Cuenta restringida por Vinted",
+    "m_suspendu": "Cuenta suspendida hasta las {h}",
+    "m_suspendu_0": "Cuenta suspendida por Vinted",
+    "m_verification": "Vinted pide una verificación",
+    "m_moderation": "Vinted ha moderado esta cuenta",
+    "m_deconnecte": "Sesión cerrada en vinted.fr",
+    "m_pause_429": "En pausa hasta las {h} · demasiadas peticiones",
+    "m_pause_403": "En pausa hasta las {h} · Vinted rechazó",
+    "m_pause": "En pausa hasta las {h} · pedido por Vinted",
+    "m_plafond": "Límite de la hora · sigo a las {h}",
+    "m_plafond_0": "Límite de la hora alcanzado",
+    "m_plafond_jour": "Límite del día alcanzado",
+    "m_file_pause": "Cola de acciones en pausa",
     "m_cours": "En curso: {s}",
     "m_cours_n": "En curso: {s} · N.º {n}",
     "m_cours_apres": "En curso: {s} · pausa después",
@@ -51813,9 +51920,9 @@ ${desc}`);
     "m_prochaine_n": "Próxima: {s} · N.º {n} a las {h}",
     "m_prochaine_0": "Próxima acción: {s}",
     "m_prochaine_n_0": "Próxima: {s} · N.º {n}",
-    "m_depassee": "Estoy desfasado: actualízame",
-    "m_prudence": "Nada en curso · prudencia hasta las {h}",
-    "m_prudence_0": "Nada en curso · prudencia 24 h",
+    "m_depassee": "Nueva versión de la extensión lista",
+    "m_prudence": "Prudencia hasta las {h} · menos acciones",
+    "m_prudence_0": "Prudencia 24 h · menos acciones",
     "m_passu": "Lo que hago: no se sabe",
     "m_repos": "Nada en curso · todo bien",
     "d_actions": "Acciones esta hora: {a}/{b}",
@@ -51896,7 +52003,23 @@ ${desc}`);
     "ui.journal_0": "Registro: no se sabe",
     "ui.fois": "×{x}",
     "ui.fermer": "Cerrar",
-    "ui.vu": "Visto a las {h}"
+    "ui.vu": "Visto a las {h}",
+    "m_abonnement": "Suscripción a VRM terminada: ya no actúo",
+    "g_relier": "Toca el icono de VRM y «Conectarse»",
+    "g_abonnement": "Renuévala: VRM → Ajustes → Suscripción",
+    "g_reprendre": "Toca «Reanudar» en el panel de VRM",
+    "g_lire": "Lee el mensaje de Vinted en vinted.fr",
+    "g_attendre": "Nada que hacer: sigo después",
+    "g_verifier": "Hazla en la pestaña vinted.fr y vuelve",
+    "g_connecter": "Vuelve a entrar: sigo solo",
+    "g_seul": "Nada que hacer: sigue solo",
+    "g_demain": "Nada que hacer: sigo mañana",
+    "g_ouvert": "Deja el navegador abierto, yo me encargo",
+    "g_maj": "Instálala: VRM → Extensión",
+    "g_prudence": "Nada que hacer: voy más despacio a propósito",
+    "g_passu": "Abre la pestaña del sitio para comprobar",
+    "g_repos": "Nada que hacer: vigilo tus pestañas",
+    "ui.ensuite": "Después"
   };
 
   // src/i18n/langues/it/robotJournal.js
@@ -51938,23 +52061,23 @@ ${desc}`);
     "e_dressing_0": "Guardaroba letto tutto",
     "e_marque": "Marchio riconosciuto · N. {n}",
     "e_marque_0": "Marchio riconosciuto",
-    "m_pas_relie": "Non collegato a VRM: collegami",
-    "m_arrete": "Tutto è fermo: tocca Riprendi",
+    "m_pas_relie": "Non collegato a VRM",
+    "m_arrete": "Tutto è fermo (tua scelta)",
     "m_banni": "Account bannato da Vinted: non parte nulla",
-    "m_restreint": "Account limitato fino alle {h}: aspetto",
-    "m_restreint_0": "Account limitato da Vinted: aspetto",
-    "m_suspendu": "Account sospeso fino alle {h}: aspetto",
-    "m_suspendu_0": "Account sospeso da Vinted: aspetto",
-    "m_verification": "Vinted chiede una verifica: falla",
-    "m_moderation": "Vinted ha moderato l’account: controlla",
-    "m_deconnecte": "Rientra su vinted.fr",
-    "m_pause_429": "In pausa fino alle {h} · troppe richieste · niente da fare, riprende da solo",
-    "m_pause_403": "In pausa fino alle {h} · Vinted ha rifiutato · niente da fare, riprende da solo",
-    "m_pause": "In pausa fino alle {h} · chiesto da Vinted · niente da fare, riprende da solo",
-    "m_plafond": "Limite orario · riprendo alle {h}",
-    "m_plafond_0": "Limite orario · riprendo da solo",
-    "m_plafond_jour": "Limite giornaliero · riprendo domani",
-    "m_file_pause": "Coda in pausa: tocca Riprendi",
+    "m_restreint": "Account limitato fino alle {h}",
+    "m_restreint_0": "Account limitato da Vinted",
+    "m_suspendu": "Account sospeso fino alle {h}",
+    "m_suspendu_0": "Account sospeso da Vinted",
+    "m_verification": "Vinted chiede una verifica",
+    "m_moderation": "Vinted ha moderato questo account",
+    "m_deconnecte": "Disconnesso da vinted.fr",
+    "m_pause_429": "In pausa fino alle {h} · troppe richieste",
+    "m_pause_403": "In pausa fino alle {h} · Vinted ha rifiutato",
+    "m_pause": "In pausa fino alle {h} · chiesto da Vinted",
+    "m_plafond": "Limite dell’ora · riprendo alle {h}",
+    "m_plafond_0": "Limite dell’ora raggiunto",
+    "m_plafond_jour": "Limite del giorno raggiunto",
+    "m_file_pause": "Coda di azioni in pausa",
     "m_cours": "In corso: {s}",
     "m_cours_n": "In corso: {s} · N. {n}",
     "m_cours_apres": "In corso: {s} · pausa dopo",
@@ -51963,9 +52086,9 @@ ${desc}`);
     "m_prochaine_n": "Prossima: {s} · N. {n} alle {h}",
     "m_prochaine_0": "Prossima azione: {s}",
     "m_prochaine_n_0": "Prossima: {s} · N. {n}",
-    "m_depassee": "Sono superato: aggiornami",
-    "m_prudence": "Niente in corso · prudenza fino alle {h}",
-    "m_prudence_0": "Niente in corso · prudenza 24 h",
+    "m_depassee": "Nuova versione dell’estensione pronta",
+    "m_prudence": "Prudenza fino alle {h} · meno azioni",
+    "m_prudence_0": "Prudenza 24 h · meno azioni",
     "m_passu": "Cosa sto facendo: non si sa",
     "m_repos": "Niente in corso · tutto bene",
     "d_actions": "Azioni in quest’ora: {a}/{b}",
@@ -52046,7 +52169,23 @@ ${desc}`);
     "ui.journal_0": "Registro: non si sa",
     "ui.fois": "×{x}",
     "ui.fermer": "Chiudi",
-    "ui.vu": "Visto alle {h}"
+    "ui.vu": "Visto alle {h}",
+    "m_abonnement": "Abbonamento VRM finito: non agisco più",
+    "g_relier": "Tocca l’icona VRM, poi «Accedi»",
+    "g_abonnement": "Rinnovalo: VRM → Impostazioni → Abbonamento",
+    "g_reprendre": "Tocca «Riprendi» nel pannello VRM",
+    "g_lire": "Leggi il messaggio di Vinted su vinted.fr",
+    "g_attendre": "Niente da fare: riprendo dopo",
+    "g_verifier": "Falla nella scheda vinted.fr, poi torna",
+    "g_connecter": "Rientra: riprendo da solo",
+    "g_seul": "Niente da fare: riprende da solo",
+    "g_demain": "Niente da fare: riprendo domani",
+    "g_ouvert": "Lascia il browser aperto, ci penso io",
+    "g_maj": "Installala: VRM → Estensione",
+    "g_prudence": "Niente da fare: rallento apposta",
+    "g_passu": "Apri la scheda del sito per verificare",
+    "g_repos": "Niente da fare: controllo le tue schede",
+    "ui.ensuite": "Poi"
   };
 
   // src/i18n/langues/de/robotJournal.js
@@ -52088,23 +52227,23 @@ ${desc}`);
     "e_dressing_0": "Ganzer Kleiderschrank gelesen",
     "e_marque": "Markierung erkannt · Nr. {n}",
     "e_marque_0": "Markierung erkannt",
-    "m_pas_relie": "Nicht mit VRM verbunden: verbinde mich",
-    "m_arrete": "Alles gestoppt: tippe auf Fortsetzen",
+    "m_pas_relie": "Nicht mit VRM verbunden",
+    "m_arrete": "Alles gestoppt (deine Wahl)",
     "m_banni": "Konto von Vinted gesperrt: nichts geht raus",
-    "m_restreint": "Konto bis {h} eingeschränkt: ich warte",
-    "m_restreint_0": "Konto von Vinted eingeschränkt: ich warte",
-    "m_suspendu": "Konto bis {h} gesperrt: ich warte",
-    "m_suspendu_0": "Konto von Vinted gesperrt: ich warte",
-    "m_verification": "Vinted verlangt eine Prüfung: mach sie",
-    "m_moderation": "Vinted hat das Konto moderiert: schau nach",
-    "m_deconnecte": "Melde dich wieder auf vinted.fr an",
-    "m_pause_429": "Pause bis {h} · zu viele Anfragen · nichts zu tun, es geht von selbst weiter",
-    "m_pause_403": "Pause bis {h} · Vinted hat abgelehnt · nichts zu tun, es geht von selbst weiter",
-    "m_pause": "Pause bis {h} · von Vinted verlangt · nichts zu tun, es geht von selbst weiter",
+    "m_restreint": "Konto eingeschränkt bis {h}",
+    "m_restreint_0": "Konto von Vinted eingeschränkt",
+    "m_suspendu": "Konto gesperrt bis {h}",
+    "m_suspendu_0": "Konto von Vinted gesperrt",
+    "m_verification": "Vinted verlangt eine Prüfung",
+    "m_moderation": "Vinted hat dieses Konto moderiert",
+    "m_deconnecte": "Von vinted.fr abgemeldet",
+    "m_pause_429": "Pause bis {h} · zu viele Anfragen",
+    "m_pause_403": "Pause bis {h} · Vinted hat abgelehnt",
+    "m_pause": "Pause bis {h} · von Vinted verlangt",
     "m_plafond": "Stundenlimit · weiter um {h}",
-    "m_plafond_0": "Stundenlimit · ich mache selbst weiter",
-    "m_plafond_jour": "Tageslimit · weiter morgen",
-    "m_file_pause": "Warteschlange pausiert: tippe auf Fortsetzen",
+    "m_plafond_0": "Stundenlimit erreicht",
+    "m_plafond_jour": "Tageslimit erreicht",
+    "m_file_pause": "Aktionswarteschlange pausiert",
     "m_cours": "Läuft: {s}",
     "m_cours_n": "Läuft: {s} · Nr. {n}",
     "m_cours_apres": "Läuft: {s} · danach Pause",
@@ -52113,9 +52252,9 @@ ${desc}`);
     "m_prochaine_n": "Nächste: {s} · Nr. {n} um {h}",
     "m_prochaine_0": "Nächste Aktion: {s}",
     "m_prochaine_n_0": "Nächste: {s} · Nr. {n}",
-    "m_depassee": "Ich bin veraltet: aktualisiere mich",
-    "m_prudence": "Nichts läuft · Vorsicht bis {h}",
-    "m_prudence_0": "Nichts läuft · Vorsicht 24 Std.",
+    "m_depassee": "Neue Version der Erweiterung bereit",
+    "m_prudence": "Vorsicht bis {h} · weniger Aktionen",
+    "m_prudence_0": "Vorsicht 24 Std. · weniger Aktionen",
     "m_passu": "Was ich tue: unbekannt",
     "m_repos": "Nichts läuft · alles gut",
     "d_actions": "Aktionen diese Stunde: {a}/{b}",
@@ -52196,7 +52335,23 @@ ${desc}`);
     "ui.journal_0": "Protokoll: unbekannt",
     "ui.fois": "×{x}",
     "ui.fermer": "Schließen",
-    "ui.vu": "Gesehen um {h}"
+    "ui.vu": "Gesehen um {h}",
+    "m_abonnement": "VRM-Abo beendet: ich handle nicht mehr",
+    "g_relier": "Tippe auf das VRM-Symbol, dann „Anmelden“",
+    "g_abonnement": "Verlängere es: VRM → Einstellungen → Abo",
+    "g_reprendre": "Tippe im VRM-Panel auf „Fortsetzen“",
+    "g_lire": "Lies die Nachricht von Vinted auf vinted.fr",
+    "g_attendre": "Nichts zu tun: ich mache danach weiter",
+    "g_verifier": "Erledige sie im vinted.fr-Tab, dann zurück",
+    "g_connecter": "Melde dich an: ich mache selbst weiter",
+    "g_seul": "Nichts zu tun: es geht von selbst weiter",
+    "g_demain": "Nichts zu tun: morgen geht es weiter",
+    "g_ouvert": "Lass den Browser offen, ich kümmere mich",
+    "g_maj": "Installiere sie: VRM → Erweiterung",
+    "g_prudence": "Nichts zu tun: ich bremse absichtlich",
+    "g_passu": "Öffne den Tab der Seite zum Prüfen",
+    "g_repos": "Nichts zu tun: ich behalte deine Tabs im Blick",
+    "ui.ensuite": "Danach"
   };
 
   // src/reconnu/ancienne.js

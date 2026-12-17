@@ -15,7 +15,7 @@ import { Rangee } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { relireSiVisible } from '../rythmeLectures.js';
 import { signalFrais } from '../aDistance.js';
-import { rjPresenceLue, rjTexte, rjPhrase, rjHeure } from '../robotJournal.js';
+import { rjPresenceLue, rjTexte, rjPhrase, rjHeure, rjGeste } from '../robotJournal.js';
 
 // Le plus urgent d'abord : un geste à faire, puis une attente, puis un travail, puis « pas su », puis le repos.
 const RANG = { geste: 0, attente: 1, travail: 2, passu: 3, repos: 4 };
@@ -62,11 +62,15 @@ export default function RobotMaintenant({ presences, base, entetes, Icon = null,
   const ton = phrase && a.choix ? a.choix.m.ton : 'passu';
   const nom = a && a.choix && a.choix.nom && phrase ? a.choix.nom : '';
   const titre = texte;
+  // 17 déc. (robot-accompagne) : la suite, sous la phrase — quoi faire, ou « rien à faire » et pourquoi (`rjGeste`, même clé).
+  const gp = phrase && a.choix ? rjGeste(a.choix.m) : rjGeste({ cle: 'm_passu' });
+  const geste = gp ? rjTexte(gp, tr, loc, now) : '';
+  const sous = geste ? [nom, geste].filter(Boolean).join(' · ') : (nom ? `${tr('rj.ui.maintenant')} · ${nom}` : tr('rj.ui.maintenant'));
   const faits = a ? a.j.map((e) => ({ id: e.id, heure: rjHeure(e.at, loc, now), x: e.x || 1, texte: rjTexte(rjPhrase(e), tr, loc, now) })).filter((e) => e.texte) : [];
   return (
     <>
-      <Rangee icone={Icon ? <Icon name="pulse" size={22}/> : null} titre={titre} lignes={2} sousTitre={nom ? `${tr('rj.ui.maintenant')} · ${nom}` : tr('rj.ui.maintenant')} sousLignes={1} ton={ton === 'geste' ? 'ambre' : 'neutre'}
-        attrs={{ 'data-rj-app': '', 'data-rj-app-ton': ton, 'data-rj-app-cle': a && a.choix ? a.choix.m.cle : 'm_passu', 'data-rj-app-compte': nom, 'aria-label': [tr('rj.ui.maintenant'), nom, titre].filter(Boolean).join(' · ') }}/>
+      <Rangee icone={Icon ? <Icon name="pulse" size={22}/> : null} titre={titre} lignes={2} sousTitre={sous} sousLignes={2} ton={ton === 'geste' ? 'ambre' : 'neutre'}
+        attrs={{ 'data-rj-app': '', 'data-rj-app-ton': ton, 'data-rj-app-cle': a && a.choix ? a.choix.m.cle : 'm_passu', 'data-rj-app-compte': nom, 'data-rj-app-geste': gp ? gp.cle : '', 'aria-label': [tr('rj.ui.maintenant'), nom, titre, geste].filter(Boolean).join(' · ') }}/>
       {a ? <Pourquoi attrs={{ 'data-rj-app-pourquoi': '' }}>
         <p data-rj-app-vu="">{tr('rj.ui.vu', { h: rjHeure(a.at, loc, now) })}</p>
         {a.lignes.map((l) => {

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'robot-accompagne': {
+    en: ['The robot also says what to do next', 'Under each line: the step, or “nothing to do”.'],
+    es: ['El robot también dice qué hacer después', 'Bajo cada frase: el gesto, o «nada que hacer».'],
+    it: ['Il robot dice anche cosa fare dopo', 'Sotto ogni frase: il gesto, o «niente da fare».'],
+    de: ['Der Roboter sagt auch, was als Nächstes zu tun ist', 'Unter jedem Satz: der Schritt oder „nichts zu tun“.'],
+  },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
     es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],
