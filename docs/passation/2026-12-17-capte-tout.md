@@ -63,16 +63,29 @@ l'interception existante, rangée au nom du compte de l'onglet.
 Dans l'app : Santé des comptes (Paramètres → Mes comptes, Statistiques) déplie « Vu sur Vinted » : évaluations
 captées, abonnés, favoris, restrictions, badges — « — » quand rien n'a été lu.
 
-## Ce qui demande une décision de Julien (pas construit)
+## Décision de Julien (17 déc., « que l'extension capte absolument tout et que tout soit parfait »)
 
-- **Évaluations laissées par lui** et **évaluations d'un autre membre** (un acheteur) : la page ne les charge que sur le
-  profil de ce membre. Les garder voudrait dire ranger des données d'autres personnes ; la note d'un acheteur est déjà
-  lue dans la conversation (`opposite_user`).
-- **Tout ce que la page ne charge pas seule** (toutes les pages d'évaluations, la liste des abonnés sans l'ouvrir) :
-  il faudrait une **nouvelle requête** de VRM à Vinted — refusé sans sa décision (§3, budget de lecture).
+Les deux points ouverts sont tranchés « oui », dans ces bornes (construit) :
+
+1. **La suite de SES données, lue activement dans le budget** (`capterSuiteCompte`, après `capterAvis` à chaque visite) :
+   toutes les pages de ses évaluations reçues (l'adresse déjà utilisée par `capterAvis`) et la liste complète de ses
+   abonnés (l'adresse **apprise** de sa page, `vrmRouteAbonnes` ; pas apprise ⇒ aucune requête). Une page par sorte et
+   par visite, 15 min au moins entre deux pages, une requête à la fois (`requeteVinted`), chaque page comptée par
+   `gardeLecture` (20/h, 40/h en veille rapide), arrêt à la vérification / 403 / 429, compte de l'onglet ; curseur
+   `vrmCapteSuite` dans `chrome.storage.local` (reprise où elle s'était arrêtée ; liste finie ⇒ nouveau tour dans 24 h).
+   L'app dit « 120 sur 340, la suite plus tard ».
+2. **Les évaluations qu'il a LAISSÉES** (son écriture) : gardées en passif quand la page d'un membre les montre (auteur =
+   son profil, par identifiant) dans `harvest_{uid}_avis_laisses`, avec `pour` = l'id du membre évalué. Aucune adresse
+   « évaluations laissées » n'a été apprise : pas de lecture active.
+3. **Les autres membres** : seulement en PASSIF, ce que la page charge quand IL ouvre le profil d'un membre (note, nombre
+   d'évaluations, évaluations montrées), dans `harvest_{uid}_membres` sous l'**id** du membre (jamais son nom ni sa
+   photo), 500 membres au plus. Aucun parcours, aucune requête pour eux.
+
+App : « Vu sur Vinted » ajoute « Évaluations laissées » et « Membres vus ». La note d'un acheteur dans une vente ou une
+conversation peut désormais se lire dans `membres` par son id (branchement dans ces écrans : prochain lot).
 
 ## Preuve
 
 `scripts/audit-capte-tout.cjs` exécute le vrai `background.js` (`_fond-vm.cjs`) et lui sert des réponses de la FORME
 de Vinted (données inventées) : chaque sorte est rangée, aucune requête ne part, le profil d'un autre membre est refusé,
-une page partielle n'écrase pas, une lecture ratée n'écrit rien. Rouge sur le code d'avant (`--src`) et sous mutation.
+une page partielle n'écrase pas, une lecture ratée n'écrit rien. Rouge sur le code d'avant (`--src`) et sous 10 mutations, dont « budget » (la suite lue sans passer par le budget).

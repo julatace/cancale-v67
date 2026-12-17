@@ -40,7 +40,7 @@ export async function lireSourcesSante() {
     lireAlertesAvisBas(get),
     // (17 déc., ext. 5.692 `captetout`) Ce que SA page Vinted a chargé et que l'extension garde désormais : abonnés, ses favoris,
     // restrictions du compte, badges obtenus — des SCALAIRES projetés (jamais `select=data`), une seule requête.
-    get('app_data?or=(id.like.harvest_*_abonnes,id.like.harvest_*_mesfavoris,id.like.harvest_*_restrictions,id.like.harvest_*_badges_obtenus)&select=id,n:data->>nItems,t:data->payload->total,r:data->payload->n'),
+    get('app_data?or=(id.like.harvest_*_abonnes,id.like.harvest_*_mesfavoris,id.like.harvest_*_restrictions,id.like.harvest_*_badges_obtenus,id.like.harvest_*_avis_laisses,id.like.harvest_*_membres)&select=id,n:data->>nItems,t:data->payload->total,r:data->payload->n'),
   ]);
   let profils = null;
   if (p) {
@@ -64,14 +64,16 @@ export async function lireSourcesSante() {
 const entier = (v) => { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isInteger(n) && n >= 0 ? n : null; };
 export function vuSurVinted(p, f, cv) {
   const vu = {};
-  const de = (uid) => (vu[uid] = vu[uid] || { avis: null, avisTotal: null, abonnes: null, favoris: null, restrictions: null, badges: null });
+  const de = (uid) => (vu[uid] = vu[uid] || { avis: null, avisTotal: null, abonnes: null, abonnesLus: null, favoris: null, restrictions: null, badges: null, laisses: null, membres: null });
   for (const x of p || []) { const u = String((x && x.id) || '').match(/^harvest_(\d+)_profile$/); if (u) de(u[1]).abonnes = entier(x.ab); }
   for (const x of f || []) { const u = String((x && x.id) || '').match(/^harvest_(\d+)_feedbacks$/); if (u && Array.isArray(x.avis)) { const o = de(u[1]); o.avis = x.avis.length; o.avisTotal = x.pag && typeof x.pag === 'object' ? entier(x.pag.total_entries) : null; } }
   for (const x of cv || []) {
-    const u = String((x && x.id) || '').match(/^harvest_(\d+)_(abonnes|mesfavoris|restrictions|badges_obtenus)$/);
+    const u = String((x && x.id) || '').match(/^harvest_(\d+)_(abonnes|mesfavoris|restrictions|badges_obtenus|avis_laisses|membres)$/);
     if (!u) continue;
     const o = de(u[1]);
-    if (u[2] === 'abonnes') { const t = entier(x.t); if (t != null) o.abonnes = t; }
+    if (u[2] === 'abonnes') { const t = entier(x.t); if (t != null) o.abonnes = t; o.abonnesLus = entier(x.n); }
+    else if (u[2] === 'avis_laisses') o.laisses = entier(x.n);
+    else if (u[2] === 'membres') o.membres = entier(x.n);
     else if (u[2] === 'mesfavoris') o.favoris = entier(x.t) != null ? entier(x.t) : entier(x.n);
     else if (u[2] === 'restrictions') o.restrictions = entier(x.r);
     else o.badges = entier(x.r);
@@ -227,7 +229,9 @@ function VuSurVinted({ v }) {
   const o = v || {};
   const n = (x) => (x == null ? '—' : nombre(x));
   const avis = o.avis == null ? '—' : o.avisTotal != null && o.avisTotal > o.avis ? tr('sante.vu.sur', { n: nombre(o.avis), total: nombre(o.avisTotal) }) : nombre(o.avis);
-  const lignes = [['avis', avis, o.avis], ['abonnes', n(o.abonnes), o.abonnes], ['favoris', n(o.favoris), o.favoris], ['restrictions', n(o.restrictions), o.restrictions], ['badges', n(o.badges), o.badges]];
+  // « 120 sur 340, la suite plus tard » : la suite se lit dans le budget, page par page (décision de Julien, 17 déc.).
+  const abonnes = o.abonnes == null ? '—' : o.abonnesLus != null && o.abonnesLus < o.abonnes ? tr('sante.vu.sur', { n: nombre(o.abonnesLus), total: nombre(o.abonnes) }) : nombre(o.abonnes);
+  const lignes = [['avis', avis, o.avis], ['laisses', n(o.laisses), o.laisses], ['abonnes', abonnes, o.abonnes], ['favoris', n(o.favoris), o.favoris], ['membres', n(o.membres), o.membres], ['restrictions', n(o.restrictions), o.restrictions], ['badges', n(o.badges), o.badges]];
   return (
     <div className="n-arg-sc-vu" data-sc-vu="">
       <Rangee titre={tr('sante.vu.titre')} sousTitre={tr('sante.vu.pourquoi')} attrs={{ 'data-sc-vu-tete': '' }}/>
