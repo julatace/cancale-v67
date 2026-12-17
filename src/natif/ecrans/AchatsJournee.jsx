@@ -11,7 +11,7 @@
 //    jamais recalculée) et les achats — sur une même échelle : l'évolution et la comparaison se lisent d'un regard.
 //  AUCUN calcul ici : src/achats/statsAchats.js `indicateursAchats` (LA règle de « Dépensé », par la date de l'achat, comptes
 //  sélectionnés) ; les ventes viennent de `indicateursPeriodes` / `seriesBatons` (leur propriétaire).
-//  Couverture (§5) : un prix pas lu ne compte jamais pour 0 — la case dit « au moins · N sans prix › » et OUVRE Achats, où il se
+//  Couverture (§5) : un prix pas lu ne compte jamais pour 0 — la case dit « N sans prix › » et OUVRE Achats, où il se
 //  complète ; jamais « ≥ » devant un chiffre (décision du 10 déc.). Trois états : `undefined` lecture · `null` « — » · la valeur.
 //  Le détail (coefficient, marques, sites, rythme) reste dans la feuille d'avant (src/natif/ecrans/StatsAchats.jsx), UNE ligne.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -235,7 +235,7 @@ function MarquesAchats({ p, pub, lignesV }) {
         {M == null ? <p className="n-v4-ind-legende">—</p>
           : !M.total ? <p className="n-v4-ind-legende" data-aj-marques-vide="">{tr(M.sansPrix ? 'aj.m.queSansPrix' : qui === 'ventes' ? 'aj.m.videV' : 'aj.m.vide', { n: M.sansPrix })}</p>
           : <Donut parts={parts} libelle={tr('aj.m.titre') + ' · ' + tr(qui === 'ventes' ? 'aj.ventes' : 'aj.achats')} centre={mesure === 'eur' ? eur(M.total) : nombre(M.total)}
-              sousCentre={mesure === 'eur' ? (M.sansPrix ? tr('aj.auMoins') : '') : tr(qui === 'ventes' ? 'aj.m.ventes' : 'aj.m.achats', { n: M.total })}
+              sousCentre={mesure === 'eur' ? '' : tr(qui === 'ventes' ? 'aj.m.ventes' : 'aj.m.achats', { n: M.total })}
               valeurDe={(g) => (mesure === 'eur' ? eur(g.v) : nombre(g.v))}/>}
         {M && M.total && mesure === 'eur' && M.sansPrix ? <p className="n-v4-ind-legende" data-aj-marques-note="">{tr('aj.m.sansPrix', { n: M.sansPrix })}</p> : null}
       </div>
@@ -247,8 +247,9 @@ function MarquesAchats({ p, pub, lignesV }) {
 function BlocAchats({ p, A, serieVentes, ouvrirDetail, ouvrirAchats, pub, lignesV }) {
   const D = A.depense, N = A.achats, P = A.panier, Pc = A.partCa, E = A.ecartPanier;
   const sp = D ? D.sansPrix : N ? N.sansPrix : 0;
-  // Un prix manque : la case le NOMME (« au moins · 2 sans prix › ») et ouvre Achats, où il se complète ; sinon le détail.
-  const sousDep = sp > 0 ? (D ? tr('aj.auMoins') + ' · ' : '') + tr('aj.sansPrix', { n: sp }) + ' ›' : '';
+  // Un prix manque : la case le NOMME (« 2 sans prix › ») et ouvre Achats, où il se complète ; sinon le détail.
+  // (17 déc., finitions — « fais pas le inférieur ou égal ») La somme connue, et le manque NOMMÉ (« 2 sans prix › ») : plus « au moins ».
+  const sousDep = sp > 0 ? tr('aj.sansPrix', { n: sp }) + ' ›' : '';
   const partielCourt = (x) => (x && (x.partiel || x.auMoins) ? tr('v4ns.partielCourt') : '');
   return (
     <section className="n-v4-ind-bloc" data-aj-periode={p} aria-label={tr('aj.titre') + ' · ' + tr(TITRE_IND[p])}>
