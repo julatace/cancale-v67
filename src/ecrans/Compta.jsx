@@ -4584,6 +4584,8 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const [activite] = useLigneSynchro('vrm_micro_options', lireActiviteMicro);
   const act = (pf && pf.activite === 'services') || activite === 'services' ? 'services' : 'vente';
   const J = React.useMemo(() => (ligne ? jaugeSeuils({ ligne, now: new Date(), activite: act }) : null), [ligne, act]);
+  // (12 déc., ext. 5.624 `datesetat`) l'extension relit les dates de ces ventes : « Lecture en cours » sur la ligne à dater.
+  const etatDates = useEtatDates(extSait('datesetat') === 'ok');
   const loc = localeCourante();
   const maj = (t) => (t ? t.charAt(0).toLocaleUpperCase(loc) + t.slice(1) : t);
   const nomMois = (ym, an = false) => { try { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(loc, an ? { month: 'long', year: 'numeric' } : { month: 'long' }); } catch (_) { return String(ym || ''); } };
@@ -4627,9 +4629,10 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
       for (const [site, v] of par) {
         const n = Number(v.n) || 0;
         const geste = site === 'Vinted' ? { libelle: tr('dg.g.ouvrirVinted'), href: 'https://www.vinted.fr/my_orders/sold' } : { libelle: site === 'Leboncoin' ? tr('dg.g.dater') : tr('dg.g.ouvrir'), onClick: () => sitesOuvrir(site) };
-        const sous = site === 'Vinted' && est && est.c > 0 ? tr('cest.plusEstimes', { m: montant(est.c / 100) }) : site === 'Vinted' ? tr('dg.m.aDaterVinted') : site === 'Leboncoin' ? tr('dg.m.aDaterLbc') : tr('dg.m.aDaterSous');
+        const enLecture = site === 'Vinted' && lectureDatesEnCours(etatDates, comptesADater(ad));
+        const sous = enLecture ? tr('v4a.dec.aDaterEnCours') : site === 'Vinted' && est && est.c > 0 ? tr('cest.plusEstimes', { m: montant(est.c / 100) }) : site === 'Vinted' ? tr('dg.m.aDaterVinted') : site === 'Leboncoin' ? tr('dg.m.aDaterLbc') : tr('dg.m.aDaterSous');
         manque.push({ cle: 'adater-' + site, titre: tr('dg.m.aDater', { n, site: NOM_SITE_DG[site] || site }), sous, geste,
-          attrs: { 'data-dg-adater': String(n), 'data-dg-adater-site': site, ...(site === 'Vinted' && est && est.c > 0 ? { 'data-arg-v4-estime-c': String(est.c), 'data-arg-v4-estime-n': String(est.n), 'data-urssaf-estime-c': String(est.c), 'data-urssaf-estime-n': String(est.n) } : {}) } });
+          attrs: { 'data-dg-adater': String(n), 'data-dg-adater-site': site, ...(enLecture ? { 'data-arg-v4-adater-encours': '' } : {}), ...(site === 'Vinted' && est && est.c > 0 ? { 'data-arg-v4-estime-c': String(est.c), 'data-arg-v4-estime-n': String(est.n), 'data-urssaf-estime-c': String(est.c), 'data-urssaf-estime-n': String(est.n) } : {}) } });
       }
     }
     const nc = ligne && ligne.nonComptees ? groupesNonComptees({ par: ligne.nonComptees.par, parC: ligne.nonComptees.parC }) : [];

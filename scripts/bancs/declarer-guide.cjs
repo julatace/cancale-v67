@@ -148,7 +148,7 @@ const lire = (pg) => pg.evaluate(() => {
           dit(L.ca === String(A.ca), `${tag} : le montant ${A.ca} c (la ligne publiée, période du ${YM})`, L.ca);
           dit(/tabular-nums/.test(L.tab), `${tag} : chiffres tabulaires`, L.tab);
           dit(/Ventes de marchandises \(BIC\)/.test(L.caseTxt), `${tag} : la case du formulaire nommée`, L.caseTxt);
-          dit(L.copier === String(A.ca / 100).replace('.', ','), `${tag} : « Copier » copie le montant tel qu'il se tape`, L.copier);
+          dit(L.copier === (A.ca / 100).toFixed(2).replace(/\.00$/, '').replace('.', ','), `${tag} : « Copier » copie le montant tel qu'il se tape`, L.copier);
           dit(L.sitesOuverts === 0, `${tag} : le détail par site est replié`, L.sitesOuverts);
           if (A.sites) dit(L.sites === A.sites, `${tag} : ${A.sites} sites dans le détail`, L.sites);
           dit(L.manque === !!A.manque, `${tag} : « Ce qui manque » ${A.manque ? 'montré' : 'caché'}`, L.manque);
