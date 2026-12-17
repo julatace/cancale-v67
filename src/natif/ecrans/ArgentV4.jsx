@@ -54,6 +54,23 @@ export function GrapheLazy(props) {
   return <React.Suspense fallback={<GrapheReserve mode={props.mode} titre={props.titre}/>}><GrapheMorceau {...props}/></React.Suspense>;
 }
 
+// (17 déc., « Partager mon mois » — choix de Julien) L'entrée, en bas du Mois : une rangée ; la feuille et l'image (canvas) sont des
+// morceaux À LA DEMANDE (src/natif/ecrans/PartagerMois.jsx, src/natif/partageMoisImage.js) : rien au démarrage, rien à l'ouverture.
+const PartagerMoisMorceau = lazySur(() => import('./PartagerMois.jsx'), { raison: 'fond' });
+export function EntreePartageMois({ V, montant }) {
+  const [ouverte, setOuverte] = React.useState(false);
+  const [vu, setVu] = React.useState(false);
+  if (!V || V.mode !== 'mois' || !(V.vendu || V.R)) return null;
+  return (
+    <div className="n-v4a-b-partage">
+      <ListeChiffres attrs={{ 'data-partage-entree': '' }} lignes={[{ cle: 'partage', onClick: () => { setVu(true); setOuverte(true); },
+        libelle: <span className="n-v4a-lib2">{tr('partage.entree')}<small>{tr('partage.entree.sous')}</small></span>,
+        valeur: <span className="n-v4a-partage-chev" aria-hidden="true">›</span>, attrs: { ...lignesBenefice(true, false), 'aria-haspopup': 'dialog' } }]}/>
+      {vu ? <React.Suspense fallback={null}><PartagerMoisMorceau V={V} ouverte={ouverte} onFermer={() => setOuverte(false)} montant={montant}/></React.Suspense> : null}
+    </div>
+  );
+}
+
 // ── LA VUE D'ARGENT v4 (Mois et Année, téléphone et ordinateur) — 10 déc. après-midi. AUCUN calcul : tout arrive de
 // src/ecrans/Compta.jsx (`ArgentMoisV2`) par les règles d'hier (`beneficePeriode`, `herosBenefice`, `recuPublieEntre`).
 // En haut le BÉNÉFICE (sa marge, ou son manque NOMMÉ « 2 prix manquants » — la porte de la saisie, jamais « ≥ » ni « au moins »),
@@ -164,6 +181,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
             valeur: <span className="n-v4a-benef">{A.passu ? '—' : A.n ? montant(A.c / 100) : tr('v4.ventes', { n: 0 })}{!A.passu && A.n ? <small>{[tr('v4.ventes', { n: A.n }), A.pasLu ? tr('v4g.annuleesPasLu', { n: A.pasLu }) : ''].filter(Boolean).join(' · ')}</small> : null}</span>,
             attrs: { ...lignesBenefice(true, false), 'data-arg-annulees-c': A.passu ? '' : String(A.c) } }]}/></div> : null}
           {avant}
+          <EntreePartageMois V={V} montant={montant}/>
         </div>
       </div>
     </div>

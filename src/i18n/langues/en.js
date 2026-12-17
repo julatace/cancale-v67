@@ -10,6 +10,7 @@ import ecran_agent_favoris_14dec from './en/agentFavoris14dec.js';   // (14 déc
 import ecran_bilan_dimanche from './en/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './en/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './en/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
+import ecran_automatismes_clairs from './en/automatismesClairs.js';   // (13 déc., automatismes-clairs) l'écran Automatismes
 import ecran_une_verite from './en/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_stats_achats from './en/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './en/decisions.js';   // (11 déc.) « VRM a décidé »
@@ -77,7 +78,8 @@ import ecran_journee_stats from './en/journeeStats.js';   // (21 nov.) Ma journ�
 import ecran_rentabilite from './en/rentabilite.js';   // (21 nov.) rentabilité : ce que tu vends le mieux, coût réel
 import ecran_gains from './en/gains.js';   // (24 nov.) ce que tu gagnes vraiment
 import ecran_export_compta from './en/exportCompta.js';   // (27 nov.) export comptable et URSSAF
-import ecran_paires_dorment from './en/pairesDorment.js';   // (27 nov.) « Paires qui dorment », le plan
+import ecran_paires_dorment from './en/pairesDorment.js';
+import ecran_partage_mois from './en/partageMois.js';   // (17 déc.) « Partager mon mois » : l’image du mois   // (27 nov.) « Paires qui dorment », le plan
 import ecran_boutons_donnees from './en/boutonsDonnees.js';   // (28 nov.) boutons et données parfaits
 import ecran_essouffle from './en/essouffle.js';   // (28 nov.) « S’essouffle »
 import ecran_sneakers from './en/sneakers.js';   // (28 nov.) « Sneakers » : référence, cote VRM, étiquettes, en masse
@@ -616,7 +618,8 @@ export default {
   "auth.champ.emailPlaceholder": "you@example.com",
   "auth.champ.facultatif": "(optional)",
   "auth.champ.mdp": "Password",
-  "auth.champ.nouveauMdpPlaceholder": "New password (8 characters min.)",
+  "auth.champ.nouveauMdpPlaceholder": "New password ({n} characters min.)",
+  "reglages.mdp.aide": "{n} characters minimum, letters and numbers. You stay signed in.",
   "auth.champ.prenom": "First name",
   "auth.champ.prenomPlaceholder": "What should we call you?",
   "auth.confirmer.apres": " with the link we emailed you.",
@@ -642,12 +645,15 @@ export default {
   "auth.dejaCompte": "I already have an account",
   "auth.delai.bouton": "For security, a new email can only be sent in a moment. Check your inbox (and spam): the previous one may already be there.",
   "auth.delai.secondes": { one: "For security, a new email can only be sent in {n} second. Check your inbox (and spam): the previous one may already be there.", other: "For security, a new email can only be sent in {n} seconds. Check your inbox (and spam): the previous one may already be there." },
-  "auth.err.court": "The password must be at least 8 characters.",
+  "auth.err.court": "The password must be at least {n} characters.",
   "auth.err.mdpDoubleVerif": "Your account has two-step verification: request the “Forgot password” email again and open it, it will ask for your code.",
   "auth.err.demande": "The request couldn’t be confirmed. Try again in a moment.",
   "auth.err.email": "Enter your email.",
   "auth.err.envoiLien": "Sending the link isn’t confirmed. Try again in a few minutes; if you already got an email, use the most recent link.",
   "auth.err.melange": "Mix letters and numbers — this password protects your accounting.",
+  "auth.err.long": "Password too long: 72 characters at most.",
+  "auth.err.courant": "This password is too common: choose another one.",
+  "auth.err.adresse": "Your password must not contain your email address.",
   "auth.err.motDePasse": "Enter your password.",
   "auth.err.ouverture": "Couldn’t open this sign-in. Try again.",
   "auth.fournisseur.continuer": "Continue with {nom}",
@@ -657,7 +663,7 @@ export default {
   "auth.info.compteConfirme": "Account confirmed. Signing in…",
   "auth.info.compteCree": "Your account is created. Confirm your email, then sign in here: no need to leave this page.",
   "auth.info.emailEnvoye": "We sent an email to {adresse}. Open it on this device.",
-  "auth.info.lienEnvoye": "Sign-in link sent. Open the link in the email to continue. If it doesn’t open, use the help “Confirmation link won’t open?”.",
+  "auth.info.lienEnvoye": "If an account exists for this address, the sign-in link is on its way. Open it to continue. If it doesn’t open, use the help “Confirmation link won’t open?”.",
   "auth.info.mdpEnregistre": "Password saved. You’re signed in.",
   "auth.info.nouvelEmail": "New email sent — use the most recent one.",
   "auth.inscriptionsBientot": "Sign-ups opening soon",
@@ -708,9 +714,9 @@ export default {
   "auth.point3.texte": ", ready for URSSAF, month by month.",
   "auth.point3.titre": "Your numbers",
   "auth.reessaieDans": "Try again in {s} s",
-  "auth.regles.huit": "8 characters minimum",
+  "auth.regles.longueur": "{n} characters minimum",
   "auth.regles.label": "Password requirements",
-  "auth.regles.melange": "Mix of characters",
+  "auth.regles.lettresChiffres": "Letters and numbers",
   "auth.renvoyerDans": "Resend in {s} s",
   "auth.renvoyerEmail": "Resend the email",
   "auth.sansCompte.creer": "Create a new account with {nom}",
@@ -2768,6 +2774,7 @@ export default {
   ...ecran_debutant2,
   ...ecran_export_compta,
   ...ecran_paires_dorment,
+  ...ecran_partage_mois,
   ...ecran_boutons_donnees,
   ...ecran_essouffle,
   ...ecran_sneakers,
@@ -2842,4 +2849,5 @@ export default {
   ...ecran_vitesse_sites,
   ...ecran_mentor,
   ...ecran_stats_sites,
+  ...ecran_automatismes_clairs,
 };

@@ -383,8 +383,12 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
     const partiel = manque.length > 0 || attente || nc.length > 0;
     const val = id === 'vendu' ? r.eur : r.n;
     // « Au moins 0 » ne se dit jamais (§5) : rien de lu ⇒ « — ».
-    if (partiel && !(val > 0)) return vide('partiel', { p, manque: [...manque, ...nc.map((x) => x.plateforme)] });
-    return { valeur: val, partiel, manque: [...new Set([...manque, ...nc.map((x) => x.plateforme)])], hors: '', p, raison: '' };
+    // (17 déc., finitions — Julien : « fais pas le inférieur ou égal ») Ce qui manque, en NOMBRES et en NOMS pour l'écran : les
+    // comptes et sites pas lus (`pasLus`), les ventes de la période au montant pas lu (`sansMontant`), une lecture en cours
+    // (`attente`). Rien ne change la valeur ni `partiel` : l'écran montre la somme connue et NOMME le manque dessous (§5).
+    const dit = { pasLus: manque, sansMontant: nc.length, attente };
+    if (partiel && !(val > 0)) return vide('partiel', { p, manque: [...manque, ...nc.map((x) => x.plateforme)], ...dit });
+    return { valeur: val, partiel, manque: [...new Set([...manque, ...nc.map((x) => x.plateforme)])], hors: '', p, raison: '', ...dit };
   }
   if (id === 'benefice' || id === 'declarer' || id === 'urssaf') {
     const L = S.beneficeDe ? S.beneficeDe(p) : null;
