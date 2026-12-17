@@ -1700,7 +1700,7 @@ function RelancesEssaiSetting({ signaler } = {}) {
   useEffect(() => { if (signaler && r !== undefined) signaler('relances', passu); }, [signaler, r, passu]);
   if (r === undefined) return null;
   if (r === null) return signaler
-    ? <div data-relances-essai="passu"><div className="vrm-np-ligne"><span className="vrm-np-lib">{tr('mcy.conseils.titre')}</span></div></div>
+    ? <div data-relances-essai="passu"><div className="vrm-np-ligne"><span className="vrm-np-lib">{tr('mcy.conseils.titre')}</span><InterrupteurPasSu label={tr('mcy.conseils.titre')}/></div></div>
     : <div data-relances-essai="passu" className="vrm-np-relance" style={{marginTop:12}}>{tr('mcy.conseils.passu')}</div>;
   // (7 déc., fix-mails-cycle) L'interrupteur à TOUT compte : il coupe aussi l'inscription (ins-*), l'essai fini et le retour,
   // pas seulement l'essai. Avant : rendu null hors essai, l'inscrit ou l'ex-essai ne trouvait aucun réglage.
@@ -1725,11 +1725,18 @@ function RelancesEssaiSetting({ signaler } = {}) {
       ) : null}
       <div className="vrm-np-ligne" data-relances-abonne={r.abonne === null ? 'passu' : r.abonne ? 'on' : 'off'}>
         <span className="vrm-np-lib">{tr('mcy.conseils.lib')}<small>{!r.configure ? tr('mcy.conseils.nonConfigure') : tr('mcy.conseils.liste')}</small></span>
-        {r.abonne === null ? (signaler ? null : <span className="vrm-np-relance">—</span>)
+        {r.abonne === null ? (signaler ? <InterrupteurPasSu label={tr('mcy.conseils.lib')}/> : <span className="vrm-np-relance">—</span>)
           : <Interrupteur on={!!r.abonne} onClick={basculer} disabled={busy} label={tr(r.abonne ? 'mcy.conseils.on' : 'mcy.conseils.off')}/>}
       </div>
     </div>
   );
+}
+
+// (17 déc., finitions) « Pas su » dans la carte des e-mails : l'interrupteur partagé reste à SA place, éteint, le pouce au
+// milieu (`aria-checked="mixed"`, rien ne se touche) — une rangée sans interrupteur avait l'air cassée. La raison est dite
+// UNE fois, sous le titre de la carte (`CarteMails`). Jamais allumé ni éteint : il ne ment pas.
+function InterrupteurPasSu({ label }) {
+  return <InterrupteurVRM element="bouton" actif={null} disabled label={label} className="vrm-switch" attrs={{ 'data-np-pas-su': '' }}/>;
 }
 
 // ── LE BILAN DU MOIS PAR E-MAIL (8 nov., api/_lib/bilan-mois.js) ─────────────
@@ -1776,7 +1783,7 @@ function BilanMoisSetting({ signaler } = {}) {
         <span className="vrm-np-lib">{tr('reglages.bilanMois.titre')}{signaler && etat === 'passu' ? null : <small>{!r ? tr('reglages.bilanMois.pasSu')
           : !r.configure ? tr('reglages.bilanMois.nonConfigure')
           : [tr('reglages.bilanMois.sous'), dernier ? tr('reglages.bilanMois.dernier', { mois: dernier }) : ''].filter(Boolean).join(' ')}</small>}</span>
-        {etat === 'passu' ? (signaler ? null : <span className="vrm-np-relance">—</span>)
+        {etat === 'passu' ? (signaler ? <InterrupteurPasSu label={tr('reglages.bilanMois.titre')}/> : <span className="vrm-np-relance">—</span>)
           : <Interrupteur on={!!r.actif} onClick={basculer} disabled={busy} label={tr(r.actif ? 'reglages.bilanMois.on' : 'reglages.bilanMois.off')}/>}
       </div>
     </div>
@@ -1819,7 +1826,7 @@ function SemaineMailSetting({ signaler } = {}) {
         <span className="vrm-np-lib">{tr('reglages.bilanSemaine.titre')}{signaler && etat === 'passu' ? null : <small>{!r ? tr('reglages.bilanSemaine.pasSu')
           : !r.configure ? tr('reglages.bilanSemaine.nonConfigure')
           : [tr('reglages.bilanSemaine.sous'), dernier ? tr('reglages.bilanSemaine.dernier', { semaine: dernier }) : ''].filter(Boolean).join(' ')}</small>}</span>
-        {etat === 'passu' ? (signaler ? null : <span className="vrm-np-relance">—</span>)
+        {etat === 'passu' ? (signaler ? <InterrupteurPasSu label={tr('reglages.bilanSemaine.titre')}/> : <span className="vrm-np-relance">—</span>)
           : <Interrupteur on={!!r.actif} onClick={basculer} disabled={busy} label={tr(r.actif ? 'reglages.bilanSemaine.on' : 'reglages.bilanSemaine.off')}/>}
       </div>
     </div>
