@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Messaggi più chiari e brevi', 'Guasti, vendite non aggiornate, salvataggio: detto semplice.'],
     de: ['Klarere, kürzere Meldungen', 'Störungen, veraltete Verkäufe, Speichern: einfach gesagt.'],
   },
+  'achats-comptes-tot': {
+    en: ['Purchases: “Accounts” right away', 'The account filter can be tapped as soon as it opens.'],
+    es: ['Compras: «Cuentas» al instante', 'El filtro de cuentas se toca nada más abrir.'],
+    it: ['Acquisti: «Account» subito', 'Il filtro degli account si tocca appena si apre.'],
+    de: ['Käufe: „Konten“ sofort', 'Der Kontofilter ist gleich beim Öffnen antippbar.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],

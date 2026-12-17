@@ -7,7 +7,7 @@
 // (5 déc., Julien : « On ne peut sélectionner par plate-forme nulle part » ; « je veux que ça soit en haut de la page à chaque
 // fois ») La MÊME rangée que Ventes et Annonces : « Toutes », le logo de chaque site (plusieurs se cochent), « Comptes » à droite.
 import React from 'react';
-import { useFiltreSites, useFiltreComptes, BarreSitesComptes } from '../natif/FiltrePlateformes.jsx';
+import { useFiltreSites, useFiltreComptes, BarreSitesComptes, RangeeComptes } from '../natif/FiltrePlateformes.jsx';
 import { ORDRE_FILTRE, sitesEffectifs, optionsComptes, comptesEffectifs, filtrerSites, cleCompteLigne } from '../filtrePlateforme.js';
 import { useNombresAchats, usePasLusAchats, useLignesComptesAchats } from './nombresAchatsSites.js';
 import { useTuilesSites } from './tuilesAchatsSites.js';
@@ -63,6 +63,28 @@ export function FiltreAchats({ fin = null } = {}) {
     <BarreSitesComptes ecran="achats" total={c.total} sites={montrer ? c.optSites : []} choixSites={c.sites} onSites={c.poserSites}
       comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes}/>   {/* (8 déc. soir) « Toutes » d'abord, comme la maquette v3 et Annonces */}
     {fin}
+  </div>;
+}
+
+// (17 déc., achats-comptes — coordinateur : « Comptes Tous » flottait seul entre deux groupes de la feuille du « ⋯ ») AU TÉLÉPHONE,
+// dans la feuille d'Achats : « Comptes » est une RANGÉE de la feuille (`ComptesAchatsRangee`, en tête du groupe Chercher · Trier),
+// et les pilules de sites ne se posent que s'il y a PLUSIEURS sites à choisir (`SitesAchatsFeuille`) — un seul site, rien à choisir.
+export function ComptesAchatsRangee({ icone = null } = {}) {
+  const c = useChoixAchats();
+  const pasLus = usePasLusAchats();
+  const nombres = useNombresAchats();
+  // En lecture tant que Vinted n'a pas dit son nombre (lu, 0 compris, ou « pas lu ») — la même attente que la rangée de pilules.
+  const lu = Number.isFinite(nombres.vinted) || pasLus.includes('vinted');
+  return <RangeeComptes ecran="achats" comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes} attente={!lu} icone={icone}/>;
+}
+export function SitesAchatsFeuille() {
+  const c = useChoixAchats();
+  const pasLus = usePasLusAchats();
+  const nombres = useNombresAchats();
+  const vintedDit = Number.isFinite(nombres.vinted) || pasLus.includes('vinted');
+  if (!vintedDit || c.optSites.length < 2) return null;
+  return <div className="n-fsc-colle" data-fsc-haut="" data-achats-barre="">
+    <BarreSitesComptes ecran="achats" total={c.total} sites={c.optSites} choixSites={c.sites} onSites={c.poserSites} comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes} sansComptes/>
   </div>;
 }
 
