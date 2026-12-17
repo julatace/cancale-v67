@@ -85,3 +85,23 @@ L'audit visait −400 Ko de JS et −250 Ko de CSS. Mesuré ici, ce n'est pas at
   emporte `histoireArticle`, `fichePaire`, `fournisseurs`…), puis une cascade CSS en couches par écran.
 - `decouper-app.cjs --async` reste l'outil sûr pour une fonction async appelée d'un geste : vérifier d'abord, par le
   graphe avec `Comptabilite.jsx` comme racine, que le code quitte VRAIMENT le démarrage.
+
+## Suite du 17 déc. (demandes de la session d'audit) — quatre points
+
+| point | fait | mesure avant → après | contrôle rouge sur `main` |
+|---|---|---|---|
+| prédicat de Ma journée (`vitesse.cjs`) | le vrai héros `[data-v2-bloc=chiffres]` « lu » / « passu » ; l'histoire du héros lit `data-v4-vendu` | sous `BANC_DESIGN_V2=defaut` : « jamais affiché (30 s) » → l'écran s'affiche, mesuré | budget-vitesse sous `defaut` sur `main` : rouge (jamais affiché) |
+| Ma journée relit 593 Ko | les articles des dressings par `lireAvecCopie` (versions d'abord) | 2ᵉ ouverture : 579 → 376 Ko ; lecture des articles 208 600 → 1 081 o | octets 2ᵉ ouverture sous `defaut` : `main` 579 Ko > 539 (rouge), branche 376 (vert) |
+| Achats, tâche longue | `lignesAchatsCalc` + clé générée (audit-cle-verifier `--cible=achats`) | calculs 22/22 → 9-10/22 ; plus longue tâche 2 225 / 1 743 / 1 494 → 1 388 / 1 608 / 1 187 ms (×4) | `--prouve` : 20/20 entrées retirées ⇒ rouge |
+| budget-vitesse bimodal | **cause trouvée, non corrigée (plafonds)** | voir ci-dessous | — |
+
+**Le double mode du `js`** : à l'ouverture « appareil neuf », le service worker s'installe et réchauffe tous les morceaux
+(`rechaufferMorceaux`, `Sec-Fetch-Dest: empty`, non comptés). Selon la course, Comptabilite et ~70 morceaux arrivent à la
+page par le service worker (non comptés : 15 fichiers, 1 558 Ko) ou par le serveur (85 fichiers, 2 024 Ko) — même build,
+même page (≈ 173 ressources demandées dans les deux cas). Le remède existe déjà : `VITESSE_HONNETE=1` (le script du service
+worker retenu pendant la 1re ouverture). Mesuré sous le vrai design, branche : Ma journée 2 438 Ko, Ventes 2 428, Annonces
+2 368, Achats 2 334, Stock 2 288, Messages 2 296, Argent 2 056, E-mails 2 214 — **80 à 427 Ko au-dessus des plafonds**.
+Compter seulement ce que la page demande AVANT le premier écran utile est stable aussi (2 367–2 371 Ko, 172–174 fichiers,
+3 passages) et tout autant au-dessus. Les plafonds d'aujourd'hui ont été posés sur le mode bas, qui est l'artefact.
+Rendre la mesure déterministe = la passer en mesure honnête ET de nouveaux plafonds (interdit de les relever sans
+décision) ou ≈ 400 Ko de moins au démarrage. Décision demandée à la session d'audit.
