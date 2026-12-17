@@ -6,7 +6,7 @@ require('./_porte-banc.cjs');
 //  vue à part `[data-hors-ligne]`), le badge `[data-hors-ligne-badge]` et « Recharger », aucune autre pastille ni bandeau ;
 //  P2 Annonces hors ligne ⇒ ses rangées (lues de l'appareil) ; P3 connexion MORTE que le navigateur croit vivante (onLine vrai,
 //  tout avorte) ⇒ la sonde bascule hors ligne : même badge, aucune carte « Je n'arrive pas à joindre » ; P4 le réseau revient ⇒
-//  le badge part.
+//  le badge part ; P5 en ligne avec un serveur LENT (20 s) : jamais de badge (lent n'est pas hors ligne).
 //  (Récit d'origine du harnais ci-dessous.)
 //  BANC « MA JOURNÉE HORS LIGNE » (21 octobre)
 //
@@ -146,8 +146,14 @@ async function brancher(ctx, etat) {
   });
   // (20 nov., chasse-bugs-2) La vraie forme : `/api/compte?mode=abonnement` rend l'état de l'abonnement. Avant, `{}` partout :
   // l'abonnement n'était jamais su sur l'appareil (`vrm_abo_dernier_*`), et la porte hors ligne restait fermée (« abonnement-inconnu »).
-  await ctx.route(/\/api\//, (route) => etat.hors ? route.abort('internetdisconnected') : route.fulfill({ status: 200, contentType: 'application/json',
-    body: /mode=abonnement/.test(route.request().url()) ? JSON.stringify({ ok: true, acces: true, statut: 'active', configure: true }) : '{}' }));
+  // (17 déc.) `etat.lent` : la vérification de la porte (`mode=confidentialite`) répond en 20 s — un serveur LENT, pas un réseau coupé.
+  await ctx.route(/\/api\//, async (route) => {
+    if (etat.hors) return route.abort('internetdisconnected');
+    const u = route.request().url();
+    if (etat.lent && /mode=confidentialite/.test(u)) { etat.lentes = (etat.lentes || 0) + 1; await new Promise((r) => setTimeout(r, 20000)); }
+    return route.fulfill({ status: 200, contentType: 'application/json',
+      body: /mode=abonnement/.test(u) ? JSON.stringify({ ok: true, acces: true, statut: 'active', configure: true }) : /mode=confidentialite/.test(u) ? JSON.stringify({ ok: true, uid: UID_A }) : '{}' }).catch(() => {});
+  });
   await ctx.route(/qr\.exemple\.test/, (route) => { etat.qrServis = (etat.qrServis || 0) + 1; return etat.hors ? route.abort('internetdisconnected') : route.fulfill({ status: 200, contentType: 'image/png', body: PNG }); });
   await ctx.route(/^https?:\/\/p\.vintedgo\.com\//, (route) => { const k = route.request().url().startsWith('https:') ? 'vgHttps' : 'vgHttp'; etat[k] = (etat[k] || 0) + 1; return etat.hors ? route.abort('internetdisconnected') : route.fulfill({ status: 200, contentType: 'image/png', body: PNG }); });
   await ctx.route(/vinted\.net|fonts\.(googleapis|gstatic)\.com|jsdelivr|cdnjs/, (route) => route.abort());
@@ -252,6 +258,19 @@ async function main() {
         let parti = false;
         for (let i = 0; i < 40 && !parti; i++) { await pg.waitForTimeout(500); parti = await pg.evaluate(() => !document.querySelector('[data-hors-ligne-badge]') && !!document.querySelector('.vrm-main')).catch(() => false); }
         dit(parti, `${T} P4 le réseau revient, « Recharger » : le badge part`);
+
+        // P5 — (17 déc., Julien a lu « part au retour du réseau » EN LIGNE) LENT n'est pas HORS LIGNE : la vérification de la porte
+        // met 20 s à répondre (au-delà de ses 15 s), la sonde aussi (au-delà de ses 8 s), une écriture traîne — aucun badge, la porte
+        // reste « en ligne » (`horsLigneActif` faux), et la vérification suivante passe.
+        await pg.waitForTimeout(2000);
+        etat.lent = true;
+        await pg.evaluate(() => { window.dispatchEvent(new Event('online')); window.dispatchEvent(new Event('vrm:sonde-reseau')); });
+        let badgeLent = false;
+        for (let i = 0; i < 36 && !badgeLent; i++) { await pg.waitForTimeout(500); badgeLent = await pg.evaluate(() => !!document.querySelector('[data-hors-ligne-badge]')).catch(() => false); }
+        const p5 = await coque(pg); p5.lentes = etat.lentes || 0;
+        dit(p5.lentes >= 1 && !badgeLent && !p5.badge && p5.vraiAujourdhui, `${T} P5 en ligne, serveur lent (20 s) : jamais « Hors ligne »`, JSON.stringify(p5));
+        etat.lent = false;
+        await pg.waitForTimeout(4000);
 
         // P3 — connexion MORTE que le navigateur croit vivante : onLine reste vrai, toute requête avorte.
         await pg.waitForTimeout(3000);
