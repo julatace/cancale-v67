@@ -217,7 +217,15 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
         fs.writeFileSync(path.join(SORTIE, 'nom-extension-tel.txt'), u.ext);
       } else {
         await racine('journee');
-        const nomOrdi = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-nav-entree="extension"]')].find((x) => x.getClientRects().length); return e ? e.innerText.trim() : ''; });
+        // (16 déc.) main a rangé « Brancher VRM » dans le menu de la carte du compte (tête de la colonne) : on l'ouvre pour lire le nom.
+        await pg.locator('[data-nav-compte-ouvre="menu"]').first().click().catch(() => {}); await pg.waitForTimeout(400);
+        const nomOrdi = await pg.evaluate(() => {
+          const e = [...document.querySelectorAll('[data-nav-entree="extension"]')].find((x) => x.getClientRects().length);
+          if (e) return e.innerText.trim();
+          const m = document.getElementById('vrm-menu-compte'); const l = m ? [...m.querySelectorAll('[role^="menuitem"]')] : [];
+          const x = l.find((b) => b.getAttribute('data-menu-entree') === 'extension'); return x ? x.innerText.trim() : '';
+        });
+        await pg.keyboard.press('Escape').catch(() => {});
         let nomTel = ''; try { nomTel = fs.readFileSync(path.join(SORTIE, 'nom-extension-tel.txt'), 'utf8'); } catch (_) {}
         if (nomTel) J.dit(vue, 'U l’extension porte le même nom au Menu du téléphone et dans la colonne', nomTel.split('\n')[0] === nomOrdi.split('\n')[0], JSON.stringify({ nomTel, nomOrdi }));
       }

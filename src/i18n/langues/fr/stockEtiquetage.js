@@ -49,6 +49,7 @@ export default {
   "etq.support.imprimee": "Imprimée",
   "etq.enregistre": "Méthode enregistrée. Aucun numéro n’a changé.",
   "etq.qui.titre": "Qui numérote ?",
+  "etq.qui.aucun": "Pas encore choisi",
   "etq.qui.vrm": "VRM numérote",
   "etq.qui.vrm.sous": "Chaque nouvel article reçoit un N°.",
   "etq.qui.moi": "Je numérote moi-même",
