@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'envoi-en-ligne-montants': {
+    en: ['Amounts hidden whole, sending shown right', 'Online: “Sending”, tap for details.'],
+    es: ['Importes ocultos enteros, envío bien dicho', 'En línea: «Enviando», toca para ver el detalle.'],
+    it: ['Importi nascosti interi, invio ben detto', 'Online: «Invio in corso», tocca per i dettagli.'],
+    de: ['Beträge ganz verborgen, Senden klar gesagt', 'Online: „Wird gesendet“, tippen für Details.'],
+  },
   'messages-offre-raison': {
     en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
     es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],

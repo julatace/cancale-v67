@@ -402,6 +402,11 @@
 :root:root body .n-v4-pastille-ic { display: inline-flex; flex: none; color: var(--n-v3-gris, #8E8E95); }
 :root:root body .n-v4-pastille-texte { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 8px 4px 8px 0; }
 :root:root body .n-v4-pastille-texte b { font-weight: 600; }
+:root:root body .n-v4-pastille-tap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 44px; justify-content: center; margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; white-space: normal; }
+:root:root body .n-v4-pastille-tap .n-v4-pastille-ligne { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:root body .n-v4-pastille-tap:focus-visible { outline: 2px solid var(--n-v3-encre, #F5F5F7); outline-offset: 2px; border-radius: 12px; }
+:root:root body .n-v4-pastille-detail { display: block; max-width: 100%; white-space: normal; font-size: 13px; line-height: 18px; color: var(--n-v3-gris, #8E8E95); }
+:root:root body .n-v4-pastille[data-pastille-ouverte] { border-radius: 20px !important; }
 :root:root body .n-v4-pastille-texte > span, :root:root body .vrm-maj-texte { color: var(--n-v3-gris, #8E8E95) !important; }
 :root:root body .n-v4-pastille-geste, :root:root body .vrm-maj-oui {
   position: relative; flex: none; min-height: 40px !important; padding: 0 16px !important; border: 0 !important; border-radius: 20px !important;

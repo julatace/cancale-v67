@@ -1977,7 +1977,8 @@ import { CLE_PRIX_PARTOUT, reglagePrix, CLE_PARAMS_PARTOUT, reglageParams, ligne
 import { optionsSelecteur, nomCompteVente, identiteCompteVente, annuaireLbc, ongletSansDonnee, nomPlateforme, logoPlateforme } from "./plateformes.js";
 // ⟦→ ecrans/Comptabilite.jsx #104⟧
 import { lireFile, noterSaisie, instantane, acquitter, compterEnAttente, nuagePlusRecent, fusionAuChargement, oublierCle, CLE_FILE, HORS_FILE } from "./fileEnvoi.js";
-import { fetchBorne, raisonStatut, DELAI_ECRITURE_MS, DELAI_LECTURE_MS, NOM_DELAI } from "./reseauBorne.js";
+import { changementParesseux, PAUSE_PARESSEUSE_MS } from "./envoiParesseux.js";
+import { fetchBorne, raisonStatut, raisonEstReseau, delaiEcriturePour, DELAI_ECRITURE_MS, DELAI_LECTURE_MS, NOM_DELAI } from "./reseauBorne.js";
 import { noterGestes, noterLigne, lireGestes, rejouer as rejouerRegistre, trancher as trancherRegistre, compter as compterGestes, attenteSur as attenteSurGestes, stockageIdbGestes, stockageMemoireGestes, REGLES_GESTES, poserA as poserGeste, valeurA as valeurGeste, CLE_FAITS as CLE_GESTES_FAITS } from "./gestesHorsLigne.js";   // (11 nov.) hors ligne : la file des gestes
 import { deconnecterSansPerte, TEXTES_DECONNEXION } from "./deconnexionSure.js";
 import { sessionAAdopter, sousVerrou, VERROU_RENOUVELLEMENT, rangerSessionOnglets, lireSessionOnglets } from "./sessionOnglets.js";
@@ -6250,11 +6251,12 @@ const cloudPush = () => {
           // Premier jour : la ligne n'existe pas. Une INSERTION sans fusion —
           // 409 ⇒ un autre appareil l'a créée entre-temps : on relit.
           // (5 déc., échelle — lot 0-M de R8) La base rend l'heure qu'ELLE a posée (`updated_at`) : c'est elle qu'on garde.
+          const corpsIns = JSON.stringify([withOwner({ id: SUPABASE_ROW, data, updated_at: maj })]);
           res = await fetchBorne(fetch, `${SUPABASE_URL}/rest/v1/app_data?select=id,updated_at`, {
             method: 'POST',
             headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
-            body: JSON.stringify([withOwner({ id: SUPABASE_ROW, data, updated_at: maj })]),
-          }, DELAI_ECRITURE_MS);
+            body: corpsIns,
+          }, delaiEcriturePour(corpsIns.length));
           if (res.status === 409) res = { ok: true, devance: true };
           else if (res.ok) { let out = null; try { out = await res.json(); } catch (_) { out = null; } res = { ok: true, majBase: majRendue(out) }; }
         } else {
@@ -6270,7 +6272,8 @@ const cloudPush = () => {
             body: corps,
             // L'app se ferme : la requête survit à la page (le navigateur borne `keepalive` à 64 Ko).
             ...(_enSortie && corps.length < 60000 ? { keepalive: true } : {}),
-          }, DELAI_ECRITURE_MS);
+            // (17 déc.) La borne suit le poids de la ligne (src/reseauBorne.js `delaiEcriturePour` : 668 Ko ⇒ 54 s, pas 20).
+          }, delaiEcriturePour(corps.length));
           if (r.ok) { let out = null; try { out = await r.json(); } catch (_) { out = null; } res = Array.isArray(out) ? (out.length >= 1 ? { ok: true, majBase: majRendue(out) } : { ok: true, devance: true }) : { ok: false, status: 0 }; }
           else res = r;
         }
@@ -6591,7 +6594,9 @@ const save = (k,v,quand) => {
     // l'écran se relit.
     if (r.fusionne && !egalStable(r.v, v)) emettreClesRelues([k]);
     if (r.conflit) { conflitNumerosNuage(r.conflit); return; }
-    if (SYNC_KEYS.includes(k)) cloudPush(); // declenche la synchro cloud
+    // (17 déc., égress) La reprise des écrans, ou une publication dont SEULE l'heure `at` a changé, ne fait plus repartir les
+    // 668 Ko de `main` à elle seule (src/envoiParesseux.js) : elle voyage avec le prochain vrai geste (au plus 10 min).
+    if (SYNC_KEYS.includes(k)) { if (changementParesseux(k, avantTxt, r.v)) planifierEnvoiParesseux(); else cloudPush(); } // declenche la synchro cloud
   };
   _saveRun[k] = executer;
   _saveEnAttente[k] = v;
@@ -6624,9 +6629,14 @@ const viderSave = (k) => { const f = _saveRun[k]; if (_saveTimers[k] && f) { cle
 //    de suite — navigateur ET file d'envoi (rejouée au prochain chargement) — puis
 //    l'envoi au nuage part sans attendre ses 800 ms. Un prix tapé puis l'app fermée
 //    dans la demi-seconde n'est plus perdu sans trace.
+// (17 déc., égress) L'envoi PARESSEUX : au plus un toutes les 10 min, s'il n'est pas déjà parti avec un vrai geste
+// (`cloudPush` envoie tout ce qui a changé ; s'il n'y a plus rien de neuf, il n'écrit rien). À la fermeture, il part avec le reste.
+let _paresseuxT = null;
+const planifierEnvoiParesseux = () => { if (_paresseuxT) return; _paresseuxT = setTimeout(() => { _paresseuxT = null; cloudPush(); }, PAUSE_PARESSEUSE_MS); };
 const viderAvantFermeture = () => {
   _enSortie = true;
   for (const k of Object.keys(_saveTimers)) { try { viderSave(k); } catch (_) {} }
+  if (_paresseuxT) { clearTimeout(_paresseuxT); _paresseuxT = null; try { cloudPush(); } catch (_) {} }
   if (_cloudTimer && _cloudRun) { clearTimeout(_cloudTimer); const f = _cloudRun; f(); }
 };
 
@@ -20220,9 +20230,15 @@ function EnAttenteEnvoi() {
   // (11 nov.) Hors ligne, la pastille des gestes (« Hors ligne · N gestes en attente ») le dit déjà :
   // le même nombre ne s'écrit pas deux fois (§7).
   if (horsLigneMesure && _gestesHL.owner === AUTH.user?.id && _gestesHL.attente > 0) return null;
-  const reseau = horsLigneMesure || /connexion|répondu|réponse|réessaie|ne répond pas/.test(_syncInfo.raison || '');
-  // Gardé sur cet appareil, même si l'app se ferme (src/fileEnvoi.js) : la pastille le tait (peu de texte), la file le garantit.
-  return <PastilleEtat icone={<Icon name="sync" size={16}/>} texte={tr('pastille.envoi.n', { n })} sous={tr(reseau ? 'pastille.envoi.reseau' : 'pastille.envoi.base')} attrs={{ 'data-file-envoi': n }}/>;
+  // (17 déc., capture de Julien à 14:49, EN LIGNE : « 8 changements en attente · part au retour du r… », coupé à 390) « Réseau »
+  // seulement quand l'appareil se SAIT hors ligne (`raisonEstReseau`) : « la base n'a pas répondu (à temps) » contenait
+  // « répondu » et se disait « part au retour du réseau ». En ligne : « Envoi en cours · nouvel essai », court (jamais coupé) ;
+  // un toucher dit le détail (combien, la raison, gardé sur cet appareil) et relance l'envoi tout de suite.
+  const reseau = raisonEstReseau(_syncInfo.raison, horsLigneMesure);
+  const detail = tr('pastille.envoi.detail', { n }) + (_syncInfo.raison ? ' · ' + raisonSyncTr(_syncInfo.raison) : '');
+  // Gardé sur cet appareil, même si l'app se ferme (src/fileEnvoi.js) : la file le garantit.
+  return <PastilleEtat icone={<Icon name="sync" size={16}/>} texte={reseau ? tr('pastille.envoi.n', { n }) : tr('pastille.envoi.enCours')} sous={tr(reseau ? 'pastille.envoi.horsLigne' : 'pastille.envoi.reessai')}
+    detail={detail} onToucher={reseau ? null : () => { try { cloudPush(); } catch (_) {} }} attrs={{ 'data-file-envoi': n, 'data-file-envoi-reseau': reseau ? '1' : '0' }}/>;
 }
 // ── (11 nov.) « HORS LIGNE · 3 GESTES EN ATTENTE » (src/gestesHorsLigne.js) ────
 // UNE pastille discrète sur la coque : hors ligne, l'heure du dernier état lu
