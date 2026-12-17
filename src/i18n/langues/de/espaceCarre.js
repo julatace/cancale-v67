@@ -7,7 +7,7 @@ export default {
     "other": "ungelesen"
   },
   "esc.u.annonces": "online",
-  "esc.u.favoris": {"one": "seit gestern gemerkt", "other": "seit gestern gemerkt"},
+  "esc.u.favoris": {"one": "neu seit gestern", "other": "neu seit gestern"},
   "esc.u.republier": "vorgeschlagen",
   "esc.r.ventes": "Verkäufe: seit 12 h nicht gezählt. Öffne Verkäufe zum Neuladen.",
   "esc.r.achats": "Käufe: Abholungen seit 12 h nicht gelesen. Öffne Käufe.",

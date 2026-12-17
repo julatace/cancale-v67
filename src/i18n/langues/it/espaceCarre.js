@@ -7,7 +7,7 @@ export default {
     "other": "non letti"
   },
   "esc.u.annonces": "online",
-  "esc.u.favoris": {"one": "piaciuto da ieri", "other": "piaciuti da ieri"},
+  "esc.u.favoris": {"one": "nuovo da ieri", "other": "nuovi da ieri"},
   "esc.u.republier": "proposte",
   "esc.r.ventes": "Vendite: non contate da 12 h. Apri Vendite per rileggere.",
   "esc.r.achats": "Acquisti: ritiri non letti da 12 h. Apri Acquisti.",

@@ -7,7 +7,8 @@
 //      de ~190 px sur UNE rangée qui remplit la colonne de la page (K2b) ;
 //   K3 AUCUN MOUVEMENT depuis la première image de l'espace jusqu'à « prêt » (chaque case et chaque chiffre gardent leur
 //      rectangle à chaque image ; CLS de l'espace = 0), y compris quand une publication ARRIVE page ouverte ;
-//   K5b les cases ne touchent pas le bord de l'écran ; K8 le nom du site en titre visible (téléphone ET ordinateur) ;
+//   K5b les cases ne touchent pas le bord de l'écran ; K8 le nom du site en titre visible (téléphone ET ordinateur), K8b 20 px
+//      d'air au moins sous lui ;
 //   K4 les nombres sont ceux des propriétaires (`vrm_colis_aposter[site]`, `vrm_colis_retirer.total`), « — » quand pas su ;
 //   K5 rien ne déborde : un chiffre à six chiffres tient dans sa case (jamais coupé), le libellé et l'unité aussi ;
 //   K6 chaque case ≥ 44 px, nommée (aria-label avec son nombre), aucun bouton plein, aucun texte d'accent coloré ;
@@ -103,7 +104,11 @@ const sonde = (pg) => pg.evaluate(() => {
   const E = window.__esc || {};
   const cls = (E.shifts || []).filter((x) => !x.input && x.dans && E.vu != null && x.t >= E.vu - 1).reduce((a, x) => a + x.v, 0);
   const pq = g.querySelector('[data-esc-pourquoi]');
-  return { pourquoi: pq ? pq.getAttribute('data-esc-pourquoi') : null, pourquoiTexte: pq ? [...pq.querySelectorAll('p')].map((p) => p.textContent) : [], cases, bouge: E.bouge, quoi: E.quoi, images: E.images, cls: +cls.toFixed(4), titre: (g.querySelector('h1,h2') || {}).textContent || '', titreVu: [...document.querySelectorAll('.vrm-main h1, .vrm-main h2')].some((h) => { const z = h.getBoundingClientRect(); const st = getComputedStyle(h); return z.width > 0 && z.height > 0 && st.visibility !== 'hidden' && +st.opacity > 0 && /\S/.test(h.textContent) && z.top < (g.querySelector('.vrm-esc-grille') || g).getBoundingClientRect().top; }) };
+  const hs = [...document.querySelectorAll('.vrm-main h1, .vrm-main h2')].filter((h) => { const z = h.getBoundingClientRect(); return z.width > 0 && z.height > 0 && getComputedStyle(h).visibility !== 'hidden' && /\S/.test(h.textContent); });
+  const gz = (g.querySelector('.vrm-esc-grille') || g).getBoundingClientRect();
+  const au = hs.map((h) => h.getBoundingClientRect()).filter((z) => z.bottom <= gz.top + 1).sort((p, q) => q.bottom - p.bottom)[0];
+  const titreEcart = au ? Math.round(gz.top - au.bottom) : null;
+  return { titreEcart, pourquoi: pq ? pq.getAttribute('data-esc-pourquoi') : null, pourquoiTexte: pq ? [...pq.querySelectorAll('p')].map((p) => p.textContent) : [], cases, bouge: E.bouge, quoi: E.quoi, images: E.images, cls: +cls.toFixed(4), titre: (g.querySelector('h1,h2') || {}).textContent || '', titreVu: [...document.querySelectorAll('.vrm-main h1, .vrm-main h2')].some((h) => { const z = h.getBoundingClientRect(); const st = getComputedStyle(h); return z.width > 0 && z.height > 0 && st.visibility !== 'hidden' && +st.opacity > 0 && /\S/.test(h.textContent) && z.top < (g.querySelector('.vrm-esc-grille') || g).getBoundingClientRect().top; }) };
 });
 
 async function scenario(nav, nom, W, th) {
@@ -140,6 +145,7 @@ async function scenario(nav, nom, W, th) {
   const gMin = Math.min(...C.map((c) => c.l)), dMax = Math.max(...C.map((c) => c.l + c.w));
   dit(gMin >= 12 && dMax <= W - 12, `${T} K5b les cases gardent la marge de l'écran (${gMin} · ${W - dMax})`, { gauche: gMin, droite: W - dMax });
   dit(x.titreVu, `${T} K8 le nom du site est un titre visible au-dessus des cases`, x.titre);
+  dit(x.titreEcart != null && x.titreEcart >= 20, `${T} K8b de l'air entre le titre et les cases (${x.titreEcart} px ≥ 20)`, x.titreEcart);
   dit(C.every((c) => c.w >= 44 && c.h >= 44 && c.aria.length > 2 && !c.plein), `${T} K6 cibles ≥ 44, nommées, aucun plein`, C.map((c) => c.aria));
   dit(!C.some((c) => c.etat === 'lecture'), `${T} K7 aucune attente qui reste (${C.filter((c) => c.etat === 'lecture').map((c) => c.cle)})`, C.map((c) => c.cle + '=' + c.etat));
   const sansC = C.filter((c) => c.etat === 'passu').map((c) => c.cle);

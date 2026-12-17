@@ -7,7 +7,7 @@ export default {
     "other": "unread"
   },
   "esc.u.annonces": "live",
-  "esc.u.favoris": {"one": "liked since yesterday", "other": "liked since yesterday"},
+  "esc.u.favoris": {"one": "new since yesterday", "other": "new since yesterday"},
   "esc.u.republier": "suggested",
   "esc.r.ventes": "Sales: not counted in the last 12 h. Open Sales to refresh.",
   "esc.r.achats": "Purchases: pickups not read in 12 h. Open Purchases.",

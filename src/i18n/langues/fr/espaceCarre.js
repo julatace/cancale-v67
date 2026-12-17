@@ -7,7 +7,7 @@ export default {
     "other": "non lus"
   },
   "esc.u.annonces": "en ligne",
-  "esc.u.favoris": {"one": "aimée depuis hier", "other": "aimées depuis hier"},
+  "esc.u.favoris": {"one": "nouveau depuis hier", "other": "nouveaux depuis hier"},
   "esc.u.republier": "proposées",
   "esc.r.ventes": "Ventes : pas compté depuis 12 h. Ouvre Ventes pour relire.",
   "esc.r.achats": "Achats : retraits pas relus depuis 12 h. Ouvre Achats.",

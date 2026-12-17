@@ -40,7 +40,8 @@
 :root:root body .vrm-esc-unite { height: 17px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 :root:root body .vrm-esc-pourquoi { margin: 0 var(--n-marge, 16px) 24px !important; }
 @media (min-width: 700px) {
-  :root:root body .vrm-esc-grille { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)) !important; gap: 16px !important; }
+  /* (17 déc.) à l'ordinateur le titre est plus près du haut : 24 px d'air sous lui, comme au téléphone, avant les cases. */
+  :root:root body .vrm-esc-grille { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)) !important; gap: 16px !important; margin-top: 24px !important; }
   :root:root body .vrm-esc-case { padding: 18px !important; }
 }
 @media (prefers-reduced-motion: reduce) { :root:root body .vrm-esc-case { transition: none !important; } :root:root body .vrm-esc-case:active { transform: none !important; } }
