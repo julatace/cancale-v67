@@ -933,11 +933,15 @@ function clocheFavorisNative(activer=false,origine){
   const RE_SEG_BOITE = /^[a-z][a-z0-9_-]{0,39}$/;
   const RE_UUID_BOITE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const idBoite = (c) => !!c && typeof c === 'object' && !Array.isArray(c) && ((typeof c.id === 'number' && c.id > 0) || (typeof c.id === 'string' && (/^[1-9]\d{0,19}$/.test(c.id) || RE_UUID_BOITE.test(c.id))) || /^[1-9]\d{0,19}$/.test(String(c.core_id_deprecated == null ? '' : c.core_id_deprecated)));
+  // 5.681 (revue F4) : une CONVERSATION (identifiée, la personne d'en face, un champ de fil), jamais un objet numéroté quelconque
+  //    (modèles de messages…) — la même règle que le fond (`estConvBoite`).
+  const persBoite = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.id != null && x.id !== '';
+  const convBoite = (c) => idBoite(c) && (persBoite(c.opposite_user) || (Array.isArray(c.opposite_users) && c.opposite_users.some(persBoite))) && ['updated_at', 'unread', 'description', 'last_message'].some((k) => c[k] !== undefined);
   const listeBoite = (j) => {
-    if (Array.isArray(j)) return j.some(idBoite);
+    if (Array.isArray(j)) return j.some(convBoite);
     if (!j || typeof j !== 'object') return false;
     const file = [[j, 0]];
-    while (file.length) { const [o, d] = file.shift(); for (const k of Object.keys(o).slice(0, 40)) { const v = o[k]; if (Array.isArray(v)) { if (v.some(idBoite)) return true; } else if (v && typeof v === 'object' && d < 2) file.push([v, d + 1]); } }
+    while (file.length) { const [o, d] = file.shift(); for (const k of Object.keys(o).slice(0, 40)) { const v = o[k]; if (Array.isArray(v)) { if (v.some(convBoite)) return true; } else if (v && typeof v === 'object' && d < 2) file.push([v, d + 1]); } }
     return false;
   };
   const adresseBoitePage = (url) => {

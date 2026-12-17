@@ -2182,7 +2182,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.676.0';
+const EXT_ATTENDUE = '5.681.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -10754,11 +10754,8 @@ const moisDeVente = (o) => {
   try { return (moisDeVente._f || (moisDeVente._f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }))).format(new Date(t)).slice(0, 7); } catch (_) { return null; }
 };
 const venteFinalisee = (o) => classifyOrderStatus(o && o.status) === 'completed';
-// Répartition par mois du CA déclarable. `masquee(o)` sert UNIQUEMENT à compter
-// à part ce que l'app cache à l'écran : le total, lui, ne l'écarte jamais.
-// (Vinted seul — l'enveloppe d'avant, gardée pour ses lecteurs ; la règle est
-// `ventesDeclarables` juste en dessous, §11.)
-const caUrssafParMois = (ventes, masquee, versements) => caDeclarableParMois(ventesDeclarables({ vinted: ventes, masquee, versements }).lignes);
+// (17 déc.) `caUrssafParMois` (l'enveloppe Vinted seule d'avant) est retirée : plus aucun appelant. La règle est
+// `ventesDeclarables` + `caDeclarableParMois`, juste en dessous (§11).
 // ══════════════════════════════════════════════════════════════════════════════
 // LE CA DÉCLARÉ, TOUTES PLATEFORMES — UNE SEULE RÈGLE (3 octobre)
 // ══════════════════════════════════════════════════════════════════════════════

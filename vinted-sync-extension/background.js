@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.676.0';
+const CODE_VERSION = '5.681.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -2992,17 +2992,28 @@ function idConvBoite(c) {
   if (id) return id;
   return typeof c.id === 'string' && RE_UUID_BOITE.test(c.id) ? c.id.toLowerCase() : null;
 }
-// La liste des conversations : `conversations`, sinon la première liste (trois niveaux au plus) dont un objet est identifié.
+// 5.681 (revue F4) : une CONVERSATION de la boîte, pas seulement un objet numéroté (des modèles de messages, une liste de
+//    fils sans personne seraient sinon appris comme la boîte) : identifiée, AVEC la personne d'en face (`opposite_user.id`, ou
+//    `opposite_users[].id` de la nouvelle messagerie) ET un champ de fil que VRM lit (`updated_at`, `unread`, `description`,
+//    `last_message`). Même règle dans inject.js (`convBoite`). Forme inconnue ⇒ null.
+function personneBoite(c) {
+  const p = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.id != null && x.id !== '';
+  return p(c.opposite_user) || (Array.isArray(c.opposite_users) && c.opposite_users.some(p));
+}
+function estConvBoite(c) {
+  return !!idConvBoite(c) && personneBoite(c) && ['updated_at', 'unread', 'description', 'last_message'].some((k) => c[k] !== undefined);
+}
+// La liste des conversations : `conversations`, sinon la première liste (trois niveaux au plus) dont un objet est une conversation.
 function conversationsDeBoite(j) {
-  if (Array.isArray(j)) return j.some(idConvBoite) ? { liste: j, chemin: '[]' } : null;
+  if (Array.isArray(j)) return j.some(estConvBoite) ? { liste: j, chemin: '[]' } : null;
   if (!j || typeof j !== 'object') return null;
-  if (Array.isArray(j.conversations)) return { liste: j.conversations, chemin: 'conversations' };
+  if (Array.isArray(j.conversations)) return !j.conversations.length || j.conversations.some(estConvBoite) ? { liste: j.conversations, chemin: 'conversations' } : null;
   const file = [[j, '', 0]];
   while (file.length) {
     const [o, ch, d] = file.shift();
     for (const k of Object.keys(o).slice(0, 40)) {
       const v = o[k], c = ch ? ch + '.' + k : k;
-      if (Array.isArray(v)) { if (v.some(idConvBoite)) return { liste: v, chemin: c.slice(0, 80) }; }
+      if (Array.isArray(v)) { if (v.some(estConvBoite)) return { liste: v, chemin: c.slice(0, 80) }; }
       else if (v && typeof v === 'object' && d < 2) file.push([v, c, d + 1]);
     }
   }
@@ -13520,8 +13531,9 @@ function A_EXPEDIER(o) {
 // domicile, finalisé, annulé, remboursé, retour). Lire une conversation de trop
 // est une LECTURE bornée sans risque ; en manquer une fait perdre un colis —
 // l'asymétrie penche vers l'élargissement. EXPRESSION IDENTIQUE à
-// `isAtRelayStatus` (src/App.jsx), §11 : les deux comparées par audit-coherence.
-const AT_RELAY = (s) => !!(s) && !/livr[ée]\s+(?:chez|à\s+(?:ton|votre|son)\s+domicile|à\s+domicile)/i.test(s) && !/finalis|termin|annul|rembours|retour/i.test(s) && ((/d[ée]pos[ée]|arriv[ée]/i.test(s) && /point\s+relais|bureau\s+de\s+poste|casier|consigne|locker|vinted\s*go|point\s+de\s+retrait/i.test(s)) || /pr[êe]t\s+à\s+[êe]tre\s+retir/i.test(s) || (/disponible|à\s+retirer|au\s+point\s+de\s+retrait/i.test(s) && /relais|bureau\s+de\s+poste|casier|consigne|point|retrait|locker|vinted\s*go/i.test(s)));
+// `isAtRelayStatus` (src/App.jsx), §11 : les deux comparées par audit-coherence. 5.681 (17 déc., D7) : + `cancel|refund`, qui
+// manquaient ici (le corpus élargi d'audit-coherence l'a vu).
+const AT_RELAY = (s) => !!(s) && !/livr[ée]\s+(?:chez|à\s+(?:ton|votre|son)\s+domicile|à\s+domicile)/i.test(s) && !/finalis|termin|annul|rembours|retour|cancel|refund/i.test(s) && ((/d[ée]pos[ée]|arriv[ée]/i.test(s) && /point\s+relais|bureau\s+de\s+poste|casier|consigne|locker|vinted\s*go|point\s+de\s+retrait/i.test(s)) || /pr[êe]t\s+à\s+[êe]tre\s+retir/i.test(s) || (/disponible|à\s+retirer|au\s+point\s+de\s+retrait/i.test(s) && /relais|bureau\s+de\s+poste|casier|consigne|point|retrait|locker|vinted\s*go/i.test(s)));
 // ══════════════════════════════════════════════════════════════════════════════
 // LE CODE DE RETRAIT VINTED GO EST DANS LA CONVERSATION, PAS DANS UN EMAIL
 // ══════════════════════════════════════════════════════════════════════════════
@@ -38493,6 +38505,10 @@ const RETOURS_MAX = 12, RETOURS_MS = 24 * 3600000;
 async function lireRetours() {
   try { const l = (await chrome.storage.local.get(RETOURS_CLE))[RETOURS_CLE]; return (Array.isArray(l) ? l : []).filter((x) => x && Date.now() - Number(x.at || 0) < RETOURS_MS); } catch (_) { return null; }
 }
+// 5.681 (revue F3) : les écritures de la liste passent UNE à UNE (deux retours simultanés en perdaient un), et une lecture ratée
+//    n'écrit RIEN (§5) — jamais la liste remplacée par une seule entrée. La chaîne n'est qu'un ordre d'exécution (aucune donnée).
+let _retoursChaine = Promise.resolve();
+function avecRetoursEnOrdre(fn) { const p = _retoursChaine.then(fn, fn); _retoursChaine = p.catch(() => {}); return p; }
 async function publierRetour(r, opts = {}) {
   const x = retourRange(r);
   if (!x) return null;
@@ -38501,23 +38517,31 @@ async function publierRetour(r, opts = {}) {
     origine: ['clic', 'app', 'auto'].includes(o.origine) ? o.origine : 'clic', vu: false,
     ...(/^\d{1,20}$/.test(String(o.uid || '')) ? { uid: String(o.uid) } : {}), ...(/^[\w-]{1,40}$/.test(String(o.cible || '')) ? { cible: String(o.cible) } : {}),
     ...(o.titre ? { titre: String(o.titre).slice(0, 80) } : {}), ...(o.refaire && typeof o.refaire === 'object' ? { refaire: o.refaire } : {}) });
-  try {
-    const l = (await lireRetours()) || [];
-    l.push(ent);
-    await chrome.storage.local.set({ [RETOURS_CLE]: l.slice(-RETOURS_MAX) });
-  } catch (_) { return null; }
+  const ecrit = await avecRetoursEnOrdre(async () => {
+    try {
+      const l = await lireRetours();
+      if (l === null) return false;                            // lecture ratée : rien d'écrit
+      l.push(ent);
+      await chrome.storage.local.set({ [RETOURS_CLE]: l.slice(-RETOURS_MAX) });
+      return true;
+    } catch (_) { return false; }
+  });
+  if (!ecrit) return null;
   try { Promise.resolve(notifierApp({ type: 'maj', quoi: 'retour-action', id: ent.id })).catch(() => {}); } catch (_) {}
   return ent;
 }
 async function retourVu(id) {
-  try {
-    const l = (await lireRetours()) || [];
-    const x = l.find((y) => y && y.id === String(id || ''));
-    if (!x) return { ok: false };
-    x.vu = true;
-    await chrome.storage.local.set({ [RETOURS_CLE]: l });
-    return { ok: true };
-  } catch (_) { return { ok: false }; }
+  return avecRetoursEnOrdre(async () => {
+    try {
+      const l = await lireRetours();
+      if (l === null) return { ok: false };                    // 5.681 (revue F3) : lecture ratée ⇒ rien d'écrit
+      const x = l.find((y) => y && y.id === String(id || ''));
+      if (!x) return { ok: false };
+      x.vu = true;
+      await chrome.storage.local.set({ [RETOURS_CLE]: l });
+      return { ok: true };
+    } catch (_) { return { ok: false }; }
+  });
 }
 // Pour l'app : la forme rangée, sans `refaire` (le message d'origine ne quitte pas ce navigateur).
 async function retoursPourApp() {
@@ -40320,14 +40344,20 @@ async function ecrireDistVus(vus) {
 // L'issue : notée ICI d'abord (un redémarrage ne la perd pas), puis écrite dans la ligne ; ratée ⇒ rejouée au passage suivant.
 async function finirDist(id, moi, d, etat, res, cond) {
   const data = Object.assign({}, d, { etat }, res || {}, etat === 'attente' ? {} : { finiLe: Date.now() });
-  const vus = (await lireDistVus()) || {};
-  vus[id] = Object.assign({}, vus[id] || {}, { at: (vus[id] && vus[id].at) || Date.now(), d: data, cond: cond || null, ecrit: false });
-  await ecrireDistVus(vus);
+  // 5.681 (revue F2, §5 « une lecture ratée n'écrit RIEN ») : un registre illisible n'est JAMAIS réécrit avec cette seule entrée
+  //    (il effacerait les commandes déjà prises, qui seraient alors REJOUÉES) — l'issue part seulement vers la ligne.
+  const vus = await lireDistVus();
+  if (vus !== null) {
+    vus[id] = Object.assign({}, vus[id] || {}, { at: (vus[id] && vus[id].at) || Date.now(), d: data, cond: cond || null, ecrit: false });
+    await ecrireDistVus(vus);
+  } else noterDiag('distance_registre_illisible');
   const ok = await relaisEcrire(id, moi, data, cond || null);
   if (ok === null) { noterDiag('distance_issue_ecriture_ratee'); return null; }
-  const v2 = (await lireDistVus()) || {};
-  if (etat === 'attente') delete v2[id]; else v2[id] = { at: (v2[id] && v2[id].at) || Date.now(), ecrit: true };
-  await ecrireDistVus(v2);
+  const v2 = await lireDistVus();
+  if (v2 !== null) {
+    if (etat === 'attente') delete v2[id]; else v2[id] = { at: (v2[id] && v2[id].at) || Date.now(), ecrit: true };
+    await ecrireDistVus(v2);
+  }
   if (etat !== 'attente' && etat !== 'pris') distanceAvertir(id);
   if (etat === 'fait' || etat === 'refuse') sansRejet(poserBandeau(id, etat === 'fait' ? 'ok' : 'geste', etat === 'fait' ? '' : String((res && res.raison) || '')), 'bandeau');   // 5.594 (`captevol`)
   return ok;
@@ -40340,7 +40370,8 @@ async function viderDistIssues(moi) {
     if (!v || v.ecrit !== false || !v.d || !ADIST_RE_ID.test(id)) continue;
     const ok = await relaisEcrire(id, moi, v.d, v.cond || null);
     if (ok === null) continue;
-    const v2 = (await lireDistVus()) || {};
+    const v2 = await lireDistVus();
+    if (v2 === null) return;                                   // 5.681 (revue F2) : registre illisible ⇒ rien réécrit
     if (v.d.etat === 'attente') delete v2[id]; else v2[id] = { at: v.at || Date.now(), ecrit: true };
     await ecrireDistVus(v2);
   }
@@ -40764,7 +40795,7 @@ async function distanceTickUn(source) {
   const rendreTour = async () => { if (!pilote) await tourRendre().catch(() => false); };
   const pris = await relaisEcrire(x.id, moi, dPris, 'attente');
   if (pris !== true) { issues.push(pris === null ? 'pas-su' : 'annulee'); await rendreTour(); return { lu: true, n: rows.length, issues, retenues }; }
-  { const v = (await lireDistVus()) || {}; v[x.id] = { at: Date.now() }; if (!(await ecrireDistVus(v))) { issues.push('stockage'); await rendreTour(); return { lu: true, n: rows.length, issues }; } }   // AVANT d'agir
+  { const v = await lireDistVus(); if (v !== null) v[x.id] = { at: Date.now() }; if (v === null || !(await ecrireDistVus(v))) { issues.push('stockage'); await rendreTour(); return { lu: true, n: rows.length, issues }; } }   // AVANT d'agir
   _distEnCours = x.id;
   await publierPresence(moi, true, ouverts).catch(() => {});
   noterDiag('distance_' + x.c.site + '_' + x.c.geste);
