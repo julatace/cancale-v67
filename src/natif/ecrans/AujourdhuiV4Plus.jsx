@@ -10,6 +10,9 @@ import { choisirPlateformeDe } from '../FiltrePlateformes.jsx';   // « Par site
 import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
 import IndicateursPeriodes from './IndicateursJournee.jsx';
 import { useOrdreSites } from '../../accueilSites.js';   // (17 déc.) « Accueil personnalisé »
+import { lazySur } from '../../chargementSur.js';
+// (17 déc., objectif-mois-17dec) L'anneau de l'objectif du mois : SON morceau, chargé seulement quand un objectif est posé.
+const ObjectifMoisAnneau = lazySur(() => import('./ObjectifMoisAnneau.jsx'), { raison: 'fond' });
 
 const SITES_V4 = [['Vinted', 'vinted'], ['Leboncoin', 'leboncoin'], ['eBay', 'ebay'], ['Vestiaire', 'vestiaire']];
 
@@ -20,7 +23,7 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   const ind = indicateursPeriodes({ stats: SM, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, bornes, enLecture: enCours || !SM });
   // (14 déc.) Les bâtons CA + bénéfice des périodes passées (src/aujourdhui/indicateurs.js `seriesBatons`, sources déjà publiées).
   const series = seriesBatons({ ind, courbe, enLecture: enCours || !SM });
-  const barreObj = objectif && objectif.etat && objectif.etat !== 'aucun' && Number.isFinite(objectif.pct) ? objectif.pct : null;
+  // (17 déc., revue) Plus de barre fine d'objectif sous « CA » : l'anneau au-dessus la remplace (deux objectifs sur un écran, c'est trop).
   // (17 déc., accueil-perso) LES CASES PAR SITE, À PLACES FIXES, dans l'ordre de CE vendeur (src/accueilSites.js : là où il vend le
   // plus sur 90 jours, sinon ses sites reliés, sinon son choix dans Réglages) — l'ordre est connu au premier rendu (gardé sur
   // l'appareil) ; la valeur de la semaine arrive DANS sa case (« — » tant qu'elle n'est pas lue). Avant : Vinted toujours d'abord.
@@ -46,8 +49,12 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   ].filter(Boolean);
   return (
     <>
+      {/* (17 déc., objectif-mois-17dec) L'OBJECTIF DU MOIS, une tuile à taille fixe (120 px, sa place tenue pendant le chargement) —
+          seulement quand il est posé ; sans objectif, rien (l'entrée est dans Réglages et Argent, §2.10). */}
+      {objectif && objectif.etat && objectif.etat !== 'aucun' && objectif.cible != null
+        ? <React.Suspense fallback={<div className="n-oma-place" aria-hidden="true" style={{ height: 120, marginTop: 14, marginBottom: 34 }}/>}><ObjectifMoisAnneau objectif={objectif} montant={montant}/></React.Suspense> : null}
       {/* (13 déc.) Les indicateurs par période remplacent « Ce mois · Bénéfice semaine » (les mêmes chiffres, dedans). */}
-      <IndicateursPeriodes ind={ind} series={series} montant={montant} barreMois={barreObj} onNav={onNav}/>
+      <IndicateursPeriodes ind={ind} series={series} montant={montant} onNav={onNav}/>
       {parSite.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSite.map((s) => s.cle + ':' + (s.n == null ? '' : s.n)).join(','), 'data-v4-sites-ordre': ordre.source }}
         sites={parSite.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + (s.n == null ? '—' : tr('v4.ventes', { n: s.n })), icone: <LogoSite site={s.cle} taille={18}/>, texte: s.n == null ? '—' : nombre(s.n) }))}/></> : null}
       {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}
