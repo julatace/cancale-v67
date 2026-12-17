@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti: «Account» subito', 'Il filtro degli account si tocca appena si apre.'],
     de: ['Käufe: „Konten“ sofort', 'Der Kontofilter ist gleich beim Öffnen antippbar.'],
   },
+  'compte-pro-siret': {
+    en: ['Business account: your invoice filled from your SIRET', 'Official register read, nothing saved without your “Yes, that’s me”.'],
+    es: ['Cuenta pro: tu factura rellenada con tu SIRET', 'Registro oficial leído, nada se guarda sin tu «Sí, soy yo».'],
+    it: ['Account pro: fattura compilata dal tuo SIRET', 'Registro ufficiale letto, nulla salvato senza il tuo «Sì, sono io».'],
+    de: ['Geschäftskonto: Rechnung per SIRET ausgefüllt', 'Amtliches Register gelesen, nichts ohne dein „Ja, das bin ich“.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],

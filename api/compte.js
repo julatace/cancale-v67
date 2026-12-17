@@ -2332,6 +2332,9 @@ async function factureAutre(req, res) {
 async function entreprise(req, res) {
   const vendeur = await vendeurExige(req, res);
   if (!vendeur) return;
+  // (16 déc., lot compte-pro-siret) un vendeur ne vide pas le quota du registre public pour les autres.
+  const d = prendreDebit('entreprise', vendeur.id);
+  if (!d.ok) return refuserTropVite(res, d);
   const r = await routeEntreprise(req.query && req.query.siret);
   return repondre(res, r.status, r.body);
 }
