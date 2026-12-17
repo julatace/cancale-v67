@@ -53,4 +53,11 @@ export default {
   "v4h.demain": "Kommen morgen · {n}",
   "v4h.plusTard": "Später · {n}",
   "v4h.arrivee": "Paketankunft",
+  // (15 déc., combien-je-declare dans l’app) Déclarer → Par site : lu sur chaque site, rien à saisir.
+  "v4a.ds.titre": "Nach Seite",
+  "v4a.ds.ventes": "{n} Verkäufe",
+  "v4a.ds.vente": "{n} Verkauf",
+  "v4a.ds.pasLu": "Nicht gelesen: nicht gezählt",
+  "v4a.ds.ouvrir": "{site} öffnen",
+  "v4a.ds.pq": "Jeder Betrag ist das im Zeitraum auf dieser Seite erhaltene Geld, von VRM gelesen, nichts einzugeben. Eine noch nicht gelesene Seite wird nicht gezählt: öffne sie einmal und VRM liest sie.",
 };

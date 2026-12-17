@@ -8,7 +8,7 @@ import { tr } from '../i18n/index.js';
 import { relierFusion } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) l'aimant, après l'écriture
 import { _gestes, AUTH, Bouton, FeuilleFusionLazy, Icon, InfosPaireFeuilleP, MAG_FUSIONS, PhotoVinted, SB_CONFLICT, STUDIO_BASE, SUPABASE_URL, Segmente, SheetShellSurFiche, aLaDemande, aLaDemandeDiscret, askConfirm, cleNum, commandeEbayEngagee, ecrireInfosPaire, gesteVrm, lecturePrixPro, load, ouvrirAtelier, paireIdentifiable, proposerFusion, rangementDuNum, sbAuth, toast, useInfosPaire, useProfilVendeur, withOwner } from '../App.jsx';
 
-import { fraisVintedSelon, statutVinted, tauxEbay, tauxVestiaire } from '../ouVendre.js';
+import { fraisVintedSelon, statutVinted, tauxEbay, tauxVestiaire, FRAIS_LEBONCOIN } from '../ouVendre.js';
 // ⟦← App.jsx #3⟧
 import { cleCertificat } from '../certificatPaire.js';
 
@@ -86,7 +86,7 @@ function OuVendreCoque({ annonces = [], prixC = null, stats = null, comptes = nu
   }, [cle]);
   const sites = React.useMemo(() => ({
     vinted: { relie: relies.vinted, frais: fraisVintedSelon(statutVinted(statuts)) },
-    leboncoin: { relie: relies.leboncoin, frais: { regle: 'aucune' } },
+    leboncoin: { relie: relies.leboncoin, frais: FRAIS_LEBONCOIN },
     ebay: { relie: relies.ebay, frais: tauxEbay(Array.isArray(ebay) ? ebay : null, commandeEbayEngagee) },
     vestiaire: { relie: relies.vestiaire, frais: tauxVestiaire(Array.isArray(vc) ? vc : null, fraisVc) },
   }), [relies.vinted, relies.leboncoin, relies.ebay, relies.vestiaire, statuts, ebay, vc]);

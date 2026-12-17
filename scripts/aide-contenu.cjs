@@ -179,9 +179,9 @@ const ARTICLES = [
   },
   {
     slug: 'abonnement', titre: 'L’abonnement',
-    resume: 'Solo 16,99 €, Pro 19,99 € par mois, 7 jours d’essai, sans engagement.',
+    resume: 'Solo 16,99 €, Pro 19,99 € par mois, 3 jours d’essai, sans engagement.',
     mots: 'abonnement prix payer carte stripe essai gratuit résilier facture sans engagement remboursement solo pro flou extrait',
-    chapo: '**Solo : 16,99 € par mois** (un compte vendeur par plateforme, comptes d’achat illimités). **Pro : 19,99 € par mois** (comptes vendeurs illimités). **7 jours d’essai gratuit** la première fois. Sans engagement.',
+    chapo: '**Solo : 16,99 € par mois** (un compte vendeur par plateforme, comptes d’achat illimités). **Pro : 19,99 € par mois** (comptes vendeurs illimités). **3 jours d’essai gratuit** la première fois. Sans engagement.',
     blocs: [
       'Tant que VRM est offert sur ton installation, l’écran **Paramètres → Mon compte → Mon abonnement** le dit : rien à payer.',
       { liste: [
