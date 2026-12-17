@@ -36,6 +36,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Tutti i tuoi preferiti, e a chi scrivere', 'Filtra, seleziona, scrivi: offerta e ritmo prima dell’invio.'],
     de: ['Alle deine Favoriten, und wem schreiben', 'Filtern, ankreuzen, schreiben: Angebot und Tempo vorab.'],
   },
+  'accueil-sites': {
+    en: ['Your best-selling site first', 'Today sorts your sites by your sales; manually too.'],
+    es: ['Tu sitio que más vende, primero', 'Hoy ordena tus sitios según tus ventas; también a mano.'],
+    it: ['Il sito che vende di più, per primo', 'Oggi ordina i siti in base alle vendite; anche a mano.'],
+    de: ['Deine stärkste Website zuerst', 'Heute sortiert deine Websites nach Verkäufen; auch von Hand.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],

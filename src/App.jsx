@@ -1106,6 +1106,7 @@ import { BoutonBase, SegmenteBase } from "./composants/Bouton.jsx";
 const PartageAidant = lazySur(() => import("./PartageAidant.jsx").then((m) => ({ default: m.PartageAidant })));
 import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeBarre, badgePaires } from "./navPaires.js";
 // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») La barre du bas au choix.
+import { publierVentesAccueil, brancherOutilsAccueil } from "./accueilSites.js";   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
 import { CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe, poserContexteOnglets, ONGLETS_DEFAUT, annoncerSiteEnCours, poserSiteEnCours, suivreSiteEnCours, siteAllumePour, useSiteEnCours } from "./ongletsChoix.js";
 import { entreeHistorique } from "./navHistorique.js";   // (16 nov., barre-achats) passer d'un onglet de la barre à un autre n'empile rien   // (14 nov., n° 61) l'onglet « Paires »
 // (14 nov., Studio bleu clair) L'espace d'un écran, le disque et son éventail, l'ondulation au changement d'espace.
@@ -4925,6 +4926,8 @@ const SYNC_KEYS = [
   'vrm_ebay_marketing_actif',
   // (9 déc., onglets-au-choix) La barre d'onglets du bas qu'il a choisie ({ v, barre, rev, at }, src/ongletsChoix.js `CLE_ONGLETS`) : absente = la barre d'aujourd'hui.
   'vrm_onglets_barre',
+  // (17 déc., accueil-perso) L'ordre des sites choisi à la main (Réglages → « Ordre des sites ») : { v, ordre, at } ; absent = automatique (src/accueilSites.js).
+  'vrm_ordre_sites',
   // (15 déc., lot stats-achats-2) Le parcours du coefficient moyen : SA réponse (« relier moi-même » / « estimer », « tous mes comptes
   // d'achat sont connectés » + les comptes vus à ce moment) — src/achats/parcoursCoef.js ; écrite seulement par SES touchers.
   'vrm_coef_parcours',
@@ -6636,6 +6639,7 @@ const save = (k,v,quand) => {
 // EN ATTENTE de sa clé (500 ms), jamais de la carte d'avant le geste précédent.
 // Une écriture calculée sur la valeur COURANTE (le geste annulable, `_ecrivainVrm`) : `save`, sans la garde des liens.
 const saveFrais = (k, v, quand) => save(k, v, Object.assign((ok, raison) => { if (typeof quand === 'function') quand(ok, raison); }, { frais: true }));
+brancherOutilsAccueil({ load, save });   // (17 déc.) l'ordre des sites choisi à la main est un réglage synchronisé
 // La garde, branchée sur `save` (voir plus haut) : l'état des liens voulus, de la sauvegarde en attente et de son vendeur.
 save.garde = {
   garderEnAttente: (k, enAttente, v) => garderLiensSauvegarde(k, enAttente, v),
@@ -34854,6 +34858,9 @@ function AppCoeur() {
   }, [liveStatsVus, nuagePret, ebayCommandes]);
   // (9 nov., lot AC) « À trancher » : les lignes et leur somme (badge de la navigation, écran).
   const aTrancherBrut = useATrancher(liveStatsVus);
+  // (17 déc., accueil-perso) Les ventes de « Vendu » (la même population, comptes sélectionnés) : l'ordre des sites d'Aujourd'hui
+  // (src/accueilSites.js, 90 jours). Pas su ⇒ null : l'ordre gardé ne bouge pas.
+  useEffect(() => { if (!liveStatsVus) return; publierVentesAccueil(liveStatsVus.venduPasSu ? null : Array.isArray(liveStatsVus.venduLignes) ? liveStatsVus.venduLignes : undefined); }, [liveStatsVus]);
   // (10 nov., cartes) Un geste tranché ICI (« Oui, chez moi ») sort sa carte tout de suite
   // (« cle:id ») ; « Annuler » la remet. Le propriétaire republie ensuite le vrai nombre.
   const [tranchesAT, setTranchesAT] = useState(() => new Set());
