@@ -9,7 +9,7 @@
 //   R5 « à dater » et sites pas lus NOMMÉS dans la méthode ; coût d'achat avec sa couverture « k / n » ; rien deviné ;
 //   R6 le PDF : se fabrique, dit les mêmes nombres (lu par pdf.js), jamais « encaissé », la mention « pas un document comptable
 //      officiel » sur CHAQUE page, aucune vente vide.
-// `--mutation` : la règle affaiblie (le vendu re-sommé depuis la liste, la mention retirée, la méthode coupée) doit rendre l'audit ROUGE.
+// `--mutation` : la règle affaiblie (le vendu re-sommé depuis la liste, la mention retirée, la méthode coupée, le reçu inconnu écrit 0) doit rendre l'audit ROUGE.
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
 const RACINE = path.join(__dirname, '..');
@@ -20,6 +20,7 @@ async function charger(mutation) {
   let src = fs.readFileSync(path.join(RACINE, 'src', 'recapPeriode.js'), 'utf8');
   if (mutation === 'resomme') src = src.replace("c: V && V.valeur != null ? c(V.valeur) : null,", "c: Array.isArray(lignes) ? lignes.reduce((t, l) => t + c(l.eur), 0) : null,");
   if (mutation === 'methode') src = src.replace('if (hMethode <= H - M - BAS) place(hMethode);', '');
+  if (mutation === 'zero') src = src.replace('(pasLu || aDaterIci) && t === 0 ?', 'false ?');
   if (mutation === 'mention') src = src.replace(/p\.drawText\(m, \{/, 'void (m, {');
   if (mutation && src === fs.readFileSync(path.join(RACINE, 'src', 'recapPeriode.js'), 'utf8')) throw new Error('mutation sans effet : ' + mutation);
   // Le module importe ses propriétaires (registres, exportComptable, dateParis…) : esbuild les assemble tels quels (stdin = la source,
@@ -40,7 +41,7 @@ const lirePdf = async (octets) => {
 
 (async () => {
   const mutation = process.argv.includes('--mutation');
-  const lots = mutation ? ['resomme', 'mention', 'methode'] : [null];
+  const lots = mutation ? ['resomme', 'mention', 'methode', 'zero'] : [null];
   let rougesMut = 0;
   for (const m of lots) {
     const koAvant = ko;
@@ -70,7 +71,7 @@ const lirePdf = async (octets) => {
       leboncoin: { vendu: { valeur: 47 }, ventes: { valeur: 1 } }, vestiaire: { vendu: { valeur: 203.23 }, ventes: { valeur: 1 } } };
     const valeur = (id, sel) => (VAL[sel.site] || {})[id] || null;
     const ligneUrssaf = { at: NOW, mois: [{ ym: '2026-12', ca: 300.5, n: 3, par: { Vinted: { n: 1, ca: 120 }, eBay: { n: 1, ca: 130.5 }, Leboncoin: { n: 1, ca: 50 } } }, { ym: '2026-11', ca: 99, n: 1, par: { Vinted: { n: 1, ca: 99 } } }],
-      aDater: { n: 2, parMois: { '2026-12': 2 } }, sources: { Vinted: 'lu', Leboncoin: 'lu', eBay: 'lu', Vestiaire: 'pasSu' } };
+      aDater: { n: 2, parMois: { '2026-12': 2 }, par: { Vestiaire: { n: 1, ca: 203.23 }, Leboncoin: { n: 1, ca: 47 } } }, sources: { Vinted: 'lu', Leboncoin: 'lu', eBay: 'lu', Vestiaire: 'pasSu' } };
     const achats = { n: 3, nCout: 2, cout: 85, ca: 297.5 };
     const releve = [['Vinted', 'atelier', '81001', t(2), 120, 45, 0, 'Baskets inventées 81001'], ['eBay', '', 'ebay:27-1', t(3), 130.5, null, 0, 'Paire inventée eBay']];
     const d = R.donneesRecapPeriode({ periode: per, valeur, lignes, ligneUrssaf, achats, releve, cotis: (ca) => Math.round(ca * 0.124 * 100) / 100, taux: 12.4, vendeur: { nom: 'Boutique inventée', siret: '' }, maintenant: NOW });
@@ -82,7 +83,17 @@ const lirePdf = async (octets) => {
     dit(d.ventes[2].titre === '' && d.ventes.every((v) => v.c > 0), 'R3 un titre inconnu reste vide (jamais deviné)');
     dit(d.listeAccord === true && !d.notes.some((n) => /ne correspond pas/.test(n)), 'R3 la somme de la liste = le vendu (accord)', d.ventes.reduce((x, v) => x + v.c, 0));
     dit(d.urssaf.length === 1 && d.urssaf[0].c === 30050 && d.urssaf[0].cotis === 3726, 'R4 base URSSAF de décembre = la ligne publiée, cotisations par la règle', JSON.stringify(d.urssaf[0]));
-    dit(d.recu.c === 30050 && d.recu.parSite.find((s) => s.site === 'Vestiaire').c === 0 && d.recu.parSite.find((s) => s.site === 'eBay').c === 13050, 'R4 reçu et détail par site = `par` publié');
+    dit(d.recu.c === 30050 && d.recu.parSite.find((s) => s.site === 'eBay').c === 13050 && d.recu.parSite.find((s) => s.site === 'Vinted').c === 12000, 'R4 reçu et détail par site = `par` publié');
+    // « 0,00 € » ne veut jamais dire « on ne sait pas » : Vestiaire (pas lu, à dater, rien de publié) ⇒ « — » ; Leboncoin, à dater
+    // mais 50 € LUS, garde son montant ; un site lu sans rien d'à dater et sans vente garde son vrai 0.
+    const ves = d.recu.parSite.find((s) => s.site === 'Vestiaire'), lbc = d.recu.parSite.find((s) => s.site === 'Leboncoin');
+    dit(ves.c === null && lbc.c === 5000, 'R4 un site au reçu pas connu (à dater, pas lu) : « — » (null), jamais 0', `Vestiaire ${ves.c} · Leboncoin ${lbc.c}`);
+    const pubLu = { ...ligneUrssaf, sources: { Vinted: 'lu', Leboncoin: 'lu', eBay: 'lu', Vestiaire: 'lu' } };
+    const dL = R.donneesRecapPeriode({ periode: per, valeur, lignes, ligneUrssaf: pubLu, achats, releve, maintenant: NOW });
+    dit(dL.recu.parSite.find((s) => s.site === 'Vestiaire').c === null, 'R4 Vestiaire lu mais sa vente à dater : toujours « — »');
+    const pubSans = { ...pubLu, aDater: { n: 0, parMois: {}, par: {} } };
+    const dS = R.donneesRecapPeriode({ periode: per, valeur, lignes, ligneUrssaf: pubSans, achats, releve, maintenant: NOW });
+    dit(dS.recu.parSite.find((s) => s.site === 'Vestiaire').c === 0, 'R4 rien à dater, site lu : le vrai 0 reste 0', String(dS.recu.parSite.find((s) => s.site === 'Vestiaire').c));
     const dT = R.donneesRecapPeriode({ periode: P.trimestre[0], valeur, lignes, ligneUrssaf, achats, releve, cotis: null, taux: null, maintenant: NOW });
     dit(dT.urssaf.map((u) => u.c).join() === '0,9900,30050' && dT.recu.c === 39950, 'R4 trimestre : octobre 0 (rien publié ce mois-là), novembre, décembre', dT.urssaf.map((u) => u.c).join());
     const dV = R.donneesRecapPeriode({ periode: per, valeur, lignes, ligneUrssaf: null, achats: null, releve: null, maintenant: NOW });
@@ -97,6 +108,7 @@ const lirePdf = async (octets) => {
     const pages = await lirePdf(octets);
     const tout = pages.join('\n').replace(/\s+/g, ' ');
     dit(pages.length >= 1 && /Récap comptable/.test(tout) && /Décembre 2026/.test(tout) && /Boutique inventée/.test(tout), 'R6 en-tête : titre, période, vendeur', pages.length + ' page(s)');
+    dit(/(?<!·\s)\b2 à dater/.test(tout), 'R6 la ligne Total du reçu porte « 2 à dater »');
     dit(/500,73 €/.test(tout) && /300,50 €/.test(tout) && /203,23 €/.test(tout) && /37,26 €/.test(tout) && /85,00 €/.test(tout) && /2 \/ 3/.test(tout), 'R6 les mêmes nombres dans le PDF (vendu, reçu, site, cotisations, achats, couverture)');
     dit(!/encaiss/i.test(tout), 'R6 jamais « encaissé »');
     dit(pages.every((p) => /pas un document comptable officiel/.test(p.replace(/\s+/g, ' '))), 'R6 la mention sur chaque page');

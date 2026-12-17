@@ -83,14 +83,21 @@ export function donneesRecapPeriode({ periode, valeur, lignes = null, ligneUrssa
     return { ym: k, mois: libelleYm(k), c: ca, n: !pub ? null : m ? m.n : 0, cotis: ca == null || typeof cotis !== 'function' ? null : c(cotis(ca / 100)),
       aDater: AD && AD.parMois && typeof AD.parMois === 'object' ? (Number(AD.parMois[k]) || 0) : 0, par: m && m.par ? m.par : {} };
   });
-  const recuParSite = SITES.map(([, nom]) => {
+  // (17 déc., revue) Un site au reçu NUL qu'on ne connaît pas encore n'écrit jamais « 0,00 € » (« 0 » voudrait dire « rien reçu ») :
+  // site pas lu (`sources` = pasSu), ou des ventes de la période sans date de versement chez lui (`aDater.par`, et des « à dater »
+  // dans les mois de la période) ⇒ « — ». Un montant reçu et lu reste écrit ; le Total porte la couverture (« 2 à dater »).
+  const adPeriode = urssaf.reduce((t, u) => t + u.aDater, 0);
+  const recuParSite = SITES.map(([cle, nom]) => {
     if (!pub) return { site: nom, c: null, n: null };
     let t = 0, n = 0; for (const u of urssaf) { const p = u.par[nom]; if (p) { t += c(p.ca) || 0; n += Number(p.n) || 0; } }
-    return { site: nom, c: t, n };
+    const pasLu = !!(pub.sources && pub.sources[nom] === 'pasSu');
+    const vSite = vendu.parSite.find((x) => x.site === nom);
+    const aDaterIci = adPeriode > 0 && !!(AD && AD.par && AD.par[nom] && Number(AD.par[nom].n) > 0) && !!(vSite && vSite.n > 0);
+    return (pasLu || aDaterIci) && t === 0 ? { site: nom, c: null, n: null, aDater: aDaterIci, pasLu } : { site: nom, c: t, n, aDater: aDaterIci, pasLu };
   });
   const manqueRecu = pub && pub.sources && typeof pub.sources === 'object' ? Object.entries(pub.sources).filter(([, x]) => x === 'pasSu').map(([k]) => k) : [];
   const recu = { c: pub ? urssaf.reduce((t, u) => t + (u.c || 0), 0) : null, n: pub ? urssaf.reduce((t, u) => t + (u.n || 0), 0) : null, parSite: recuParSite,
-    aDater: urssaf.reduce((t, u) => t + u.aDater, 0), manque: manqueRecu, lueLe: pub && Number(pub.at) > 0 ? jour(Number(pub.at)) : '' };
+    aDater: adPeriode, manque: manqueRecu, lueLe: pub && Number(pub.at) > 0 ? jour(Number(pub.at)) : '' };
   const cotisTotal = urssaf.some((u) => u.cotis == null) ? null : urssaf.reduce((t, u) => t + u.cotis, 0);
   // ── COÛT D'ACHAT DES ARTICLES VENDUS (finalisés, au jour de la vente) ──
   const A = achats && Number.isFinite(Number(achats.n)) ? { n: Number(achats.n), nCout: Number(achats.nCout) || 0, c: achats.nCout > 0 ? c(achats.cout) : null, ca: c(achats.ca) } : null;
@@ -177,7 +184,10 @@ export async function pdfRecapPeriode(d, { PDFLib } = {}) {
     y -= 7; filet(y); y -= 12;
   });
   txt('Total', cS[0], y, { font: fb, t: 9.5 }); txt(d.vendu.n == null ? '—' : String(d.vendu.n), cS[2], y, { font: fb, t: 9.5, droite: true });
-  txt(eurosC(d.vendu.c), cS[3], y, { font: fb, t: 9.5, droite: true }); txt(eurosC(d.recu.c), cS[4], y, { font: fb, t: 9.5, droite: true }); y -= 22;
+  txt(eurosC(d.vendu.c), cS[3], y, { font: fb, t: 9.5, droite: true }); txt(eurosC(d.recu.c), cS[4], y, { font: fb, t: 9.5, droite: true });
+  // La couverture du reçu, sous son total : « 2 à dater » (le « — » d'un site plus haut dit pourquoi), jamais un 0 qui ferait croire « rien ».
+  if (d.recu.c != null && d.recu.aDater > 0) { y -= 12; txt(`${d.recu.aDater} à dater`, cS[4], y, { t: 8, c: GRIS, droite: true }); }
+  y -= 22;
   // ── Coût d'achat ──
   titreSection('Achats des articles vendus');
   const ligne2 = (k, v, fort = false) => { place(20); txt(k, M, y, { t: 9.5, font: fort ? fb : f }); txt(v, W - M, y, { t: 9.5, font: fort ? fb : f, droite: true }); y -= 7; filet(y); y -= 12; };

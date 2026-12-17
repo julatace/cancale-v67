@@ -134,6 +134,9 @@ const rendrePng = (f, prefixe) => {
         const PS = parSite(pages[0]);
         const sommeSites = Object.values(PS).reduce((t, l) => t + (enCents(l[1]) || 0), 0);
         dit(Object.keys(PS).length === 4 && sommeSites === vPdf, 'P2 le détail par site (quatre sites) somme au vendu', `${sommeSites} · ${JSON.stringify(PS)}`);
+        // Vestiaire : sa vente n'a pas encore de date de versement ⇒ son reçu s'écrit « — », jamais « 0,00 € » ; le Total dit « 2 à dater ».
+        dit(PS.Vestiaire && PS.Vestiaire[2] === '—' && !Object.values(PS).some((l) => l[2] === '0,00 €'), 'P2 un reçu pas encore daté : « — », jamais « 0,00 € »', JSON.stringify(PS.Vestiaire));
+        dit(/(?<!·\s)\b2 à dater/.test(pages[0].join(' ').replace(/\s+/g, ' ')), 'P2 la ligne Total du reçu dit « 2 à dater »');
         dit(/atelier_sneak/.test(pages[0]) && /paris_kicks/.test(pages[0]), 'P2 en-tête : sans « Ma facture », ses comptes vendeurs (le compte exclu jamais nommé)');
         dit(!/9 999,99/.test(tout) && !/compte_exclu/.test(tout) && !/81004|500,00 €/.test(tout), 'P2 ni le compte exclu ni la vente annulée');
         dit(pages.every((p) => /pas un document comptable officiel/.test(p.join(' '))), 'P2 la mention sur CHAQUE page');
