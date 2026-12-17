@@ -313,6 +313,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     for (const largeur of [390, 1512]) {
       await essaie('compte neuf ' + largeur, async () => {
         const { ctx, pg, appels } = await ouvrir(nav, { abo: { ...base, essaiDispo: true }, largeur, nouveau: true });
+        // Le parcours d'arrivée s'attend (il vient après la lecture du compte), jamais compté à l'aveugle au premier rendu.
+        await pg.locator('[data-configuration-plus-tard]').first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
         const cfg = await pg.locator('[data-configuration-plus-tard]').count();
         dit(cfg > 0, `${largeur} px : compte neuf ⇒ « Tu vends quoi ? » d’abord (le parcours d’arrivée n’est pas cassé)`);
         if (cfg) { await pg.locator('[data-configuration-plus-tard]').first().click(); await pg.locator('.vrm-cfg').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {}); }
