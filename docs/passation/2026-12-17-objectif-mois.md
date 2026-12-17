@@ -16,7 +16,8 @@ dans le style iPhone de « Ma journée », peu de mots.
   (`ajouterTextes`, `src/i18n/langues/<l>/objectifAnneau.js`, 5 langues) : une tuile de **taille fixe (120 px)**, posée sur
   Aujourd'hui v4 au-dessus des indicateurs, **seulement quand un objectif est posé** (sans objectif : rien, aucune invitation, §2.10).
   - l'anneau (88 px, trait d'encre sur le trait gris de la page, aucun accent coloré, aucun orange) et le **%** au centre ;
-  - « Objectif de décembre », le **vendu du mois**, « sur 3 000 € », « 14 jours restants » (aujourd'hui compris ; « dernier jour » ;
+  - « Objectif de décembre », le **vendu du mois**, « sur 3 000 € » (à l'euro près dès 100 €, la règle des indicateurs juste dessous :
+    « 649,73 € sur 3 000 € » coupait la cible à 390 px), « 14 jours restants » (aujourd'hui compris ; « dernier jour » ;
     « atteint ») ;
   - total partiel ⇒ UNE ligne de couverture sous le montant, qui **nomme** le manque (« Pas lu : paris_kicks »), jamais « ≥ » ni
     « au moins » ; lecture en cours ⇒ « — » et « lecture… » ; pas su ⇒ « — » et la raison ;
@@ -34,8 +35,9 @@ dans le style iPhone de « Ma journée », peu de mots.
   0 % ; O5 la feuille : rien écrit à l'ouverture, 5 000 + Enregistrer écrit `{ type: 'ca', valeur: 5000 }`, Retirer fait disparaître.
 - Le banc sert l'app comme en vrai : session inventée, routes d'authentification servies, drapeau `vrm_banc_dom_ancien` retiré
   (sinon `_garde-reseau` remonte l'ancien écran d'avant le 17 nov. et le banc mesure une fiction), Ventes ouvert d'abord.
-- Rouge sur `origin/main` (aucune tuile) et sous mutation (ligne de couverture retirée du code) : sur `origin/main` 19 rouges (aucune tuile), sous mutation 3 rouges (couverture absente, non nommée) ; sur la
-  branche 116 verts aux quatre réglages (390/1512, clair/sombre) avant la retouche d'espacement.
+- Rouge sur `origin/main` (aucune tuile) et sous mutation (ligne de couverture retirée du code) : sur `origin/main` 19 rouges (aucune tuile), sous mutation 3 rouges (couverture absente, non nommée), sur le
+  premier jet (« sur 3 000… » coupé à 390 px) 1 rouge ; sur la branche **124 verts** aux quatre réglages (390/1512, clair/sombre).
+  Le banc mesure la largeur du texte posé (Range) avec la vraie police : l'ellipse d'un élément flex échappe à `scrollWidth`.
 - `audit-traduction`, `audit-quoi-de-neuf`, `audit-boutons`, `audit-style-vintex`, `audit-icones`, `audit-article-pas-paire` verts.
 
 ## À savoir
