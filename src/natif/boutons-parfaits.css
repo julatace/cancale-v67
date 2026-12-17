@@ -74,12 +74,10 @@
      C'étaient des anneaux de focus : une feuille qui se ferme rend le focus au bouton qui l'a ouverte (« Filtrer »), un onglet
      touché garde le focus (« Terminées »), et le navigateur les dit `:focus-visible`. Le build attache désormais chaque règle
      `:focus` / `:focus-visible` au drapeau `html[data-vrm-clavier]` (scripts/_anneaux-clavier.cjs, posé par src/natif/saisie.js
-     à la première touche Tab ou flèche). Ici le filet de sécurité : sans ce drapeau, l'anneau propre du navigateur
-     (`outline: auto`) et toute règle restée hors du build (les feuilles écrites dans le JS, index.html) ne dessinent rien sur
-     un élément focalisé qui n'est pas un champ de texte. Au clavier, l'anneau fin d'accessibilite.css revient. */
-  html:not([data-vrm-clavier]) :focus:not(input:not([type="button"],[type="submit"],[type="reset"],[type="checkbox"],[type="radio"],[type="range"],[type="file"],[type="color"],[type="image"]), textarea, [contenteditable]:not([contenteditable="false"])) {
-    outline: none !important;
-  }
+     à la première touche Tab ou flèche, ou quand un champ de texte prend le focus). Ici le filet de sécurité : sans ce drapeau,
+     l'anneau propre du navigateur (`outline: auto`) et toute règle restée hors du build (les feuilles écrites dans le JS,
+     index.html) ne dessinent rien. Au clavier, l'anneau fin d'accessibilite.css revient. */
+  html:not([data-vrm-clavier]) :focus { outline: none !important; }
   /* La surbrillance grise que WebKit pose sous le doigt (un rectangle gris autour d'un bouton rond) : jamais. La propriété
      s'hérite de la racine (aucune feuille ne la redéfinit autrement qu'à `transparent`). */
   html { -webkit-tap-highlight-color: transparent !important; }

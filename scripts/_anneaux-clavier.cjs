@@ -4,9 +4,12 @@
 //
 //  Greffon PostCSS (vite.config.js `greffonsCss`) : chaque sélecteur qui porte `:focus` ou `:focus-visible` reçoit, juste
 //  derrière la pseudo-classe, la condition
-//      :where([data-vrm-clavier] *,input,textarea)
-//  — la règle ne s'applique plus qu'après une touche de navigation (src/natif/saisie.js pose `data-vrm-clavier` sur <html>),
-//  ou sur un champ (input, textarea : le repère du champ où l'on écrit reste au toucher).
+//      :where([data-vrm-clavier] *)
+//  — la règle ne s'applique plus qu'au clavier : src/natif/saisie.js pose `data-vrm-clavier` sur <html> après une touche de
+//  navigation, ou quand un champ de texte prend le focus (le repère du champ où l'on écrit reste donc au toucher), et le
+//  retire au premier doigt / clic ailleurs.
+//  `:focus-within` n'est attaché que si la règle ne fait que DESSINER un contour (outline, ombre, bordure, fond, couleur) : une
+//  règle qui montre ou cache quelque chose au focus (opacité, affichage…) reste telle quelle (la case photo d'une série).
 //  Pourquoi au build : ~900 règles de focus dans ~245 feuilles, d'époques différentes (anneaux en `outline`, en `box-shadow`,
 //  en bordure). Après un doigt, le code pose souvent le focus sur un bouton (une feuille le rend au bouton qui l'a ouverte) et
 //  le navigateur le dit `:focus-visible` : chaque anneau se dessinait. Les réécrire à la main toucherait chaque écran.
@@ -14,22 +17,23 @@
 //  Ce qui ne change pas :
 //   · la SPÉCIFICITÉ : `:where()` compte zéro ; l'ordre des règles et leurs déclarations ne bougent pas ;
 //   · au clavier, tout est comme avant (la condition est vraie dès la première touche Tab) ;
-//   · `:focus-within` n'est pas touché (la pilule de recherche s'éclaire quand on tape dedans) ;
 //   · une règle qui nomme déjà `data-vrm-clavier` (src/natif/boutons-parfaits.css, l'effacement des anneaux au doigt)
 //     reste telle quelle.
 //  `VRM_ANNEAUX_PARTOUT=1` livre les feuilles sans la réécriture (mesure avant/après, banc boutons-sans-anneau).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 
-// Court exprès : la condition se répète ~900 fois dans les feuilles livrées (chaque octet compte au budget-vitesse). Un champ
-// (input, textarea) garde ses règles de focus ; une case à cocher focalisée par le code reste couverte par le filet de
-// boutons-parfaits.css (B20 : aucun `outline` au doigt hors d'un champ de texte).
-const CONDITION = ':where([data-vrm-clavier] *,input,textarea)';
-// `:focus` ou `:focus-visible`, jamais `:focus-within` ; hors chaînes et crochets d'attribut.
+// Court exprès : la condition se répète ~900 fois dans les feuilles livrées (chaque octet compte au budget-vitesse).
+const CONDITION = ':where([data-vrm-clavier] *)';
+// `:focus`, `:focus-visible` (et `:focus-within` pour une règle de contour seulement) ; hors chaînes et crochets d'attribut.
 const PSEUDO = /:focus(?:-visible)?(?![-\w])/g;
+const PSEUDO_DEDANS = /:focus(?:-visible|-within)?(?![-\w])/g;
+// Une règle de CONTOUR : chaque déclaration dessine (aucune ne montre, ne cache, ne déplace ni ne redimensionne).
+const DESSIN = /^(outline|box-shadow|border|background|color|transition|text-decoration|fill|stroke|caret-color|--)/;
 
-function attacher(sel) {
+function attacher(sel, dedansAussi = false) {
   if (!sel || sel.indexOf(':focus') < 0 || sel.indexOf('data-vrm-clavier') >= 0) return sel;
+  const re = dedansAussi ? PSEUDO_DEDANS : PSEUDO;
   let out = '', i = 0, crochet = 0, q = null;
   while (i < sel.length) {
     const c = sel[i];
@@ -38,8 +42,8 @@ function attacher(sel) {
     if (c === '[') crochet++;
     else if (c === ']') crochet--;
     if (c === ':' && crochet === 0) {
-      PSEUDO.lastIndex = i;
-      const m = PSEUDO.exec(sel);
+      re.lastIndex = i;
+      const m = re.exec(sel);
       if (m && m.index === i) { out += m[0] + CONDITION; i += m[0].length; continue; }
     }
     out += c; i++;
@@ -54,7 +58,9 @@ function greffonPostcss() {
     OnceExit(root) {
       root.walkRules((r) => {
         if (r.parent && r.parent.type === 'atrule' && /keyframes$/i.test(r.parent.name)) return;
-        const s = attacher(r.selector);
+        let dessin = r.nodes && r.nodes.length > 0;
+        if (dessin) r.each((d) => { if (d.type !== 'decl' || !DESSIN.test(d.prop)) dessin = false; });
+        const s = attacher(r.selector, dessin);
         if (s !== r.selector) r.selector = s;
       });
     },
