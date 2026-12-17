@@ -452,7 +452,7 @@ import { motEtatVente, lignesAVenir, comptesQuiAnnulent, fenetreAnnulations, ban
 import './ventes-e2.css';
 // ⟦→ ecrans/Stats.jsx #2⟧
 import {journalSemaine,repliePourSemaine} from './journalSemaine.js';
-import {semainePassee} from '../api/_lib/bilan-semaine.js';
+import {semainePassee} from '../api/_lib/semaine-paris.js';   // (17 déc., budget-ventes) la semaine seule, pas tout le bilan
 // ⟦→ ecrans/Comptabilite.jsx #29⟧
 // ⟦→ ecrans/Reglages.jsx #9⟧
 import { poserLienVc, defaireLienVc, numerosABarrer, marquerBarre, lienDe, produitDeVinted, vcReliable, suggestionsLienVc } from "./lienVestiaire.js";
