@@ -78,6 +78,7 @@ const SEULS = String(process.env.BANCS_SEULS || '').split(/[\s,]+/).filter(Boole
 // d'abord) ; un banc absent compte pour 120 s. Aucune ne borne ni ne juge un banc.
 const DUREES_CI = {
   'pannes-balayage': 1000,   // (12 déc.) 16 passages de ~60 s, coupé en 4 morceaux (MODES)
+  'traduction-rendue': 450,   // (17 déc.) une langue par morceau (LANGUES), ~70 écrans à 390 px
   'budget-vitesse': 1200, 'accessibilite': 1158, 'charge-navigateur': 500, 'ventes-e2': 1710, 'navigation-tache': 754, 'argent-mois': 577,
   'accessibilite-clavier': 370, 'chiffres-coherents': 365, 'defilement-navigation': 311, 'nouveau-vendeur': 294,
   'ventes-ligne-propre': 276, 'imprimer-compte-exact': 233, 'iphone-reprise': 179, 'annonces-actions': 173,

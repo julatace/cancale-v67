@@ -63,7 +63,7 @@ export function MesModeles({ modeles, onChange, confirmer }) {
           )}
         </div>
       ))}
-      <button type="button" className="vrm-ao-second" onClick={ajouter} data-modele-ajouter="">Nouveau modèle</button>
+      <button type="button" className="vrm-ao-second" onClick={ajouter} data-modele-ajouter="">{tr('per.nouveauModele')}</button>
     </div>
   );
 }

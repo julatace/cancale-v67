@@ -62,20 +62,20 @@ export function MesuresTerrain({ entetes, nomEcran = (e) => e, Bouton = BoutonBa
       const r = await fetcher('/api/compte?mode=mesures', { headers: entetes ? entetes() : {} });
       const j = await r.json().catch(() => null);
       if (r.ok && j && j.ok === true && Array.isArray(j.jours)) { setJours(j.jours); setI(0); return; }
-      setRaison(r.status === 403 ? 'Réservé au propriétaire de l’installation.' : 'Le serveur n’a pas rendu les mesures.');
-    } catch (_) { setRaison('Pas de connexion.'); }
+      setRaison(r.status === 403 ? tr('rg17.mt.reserve') : tr('rg17.mt.mesuresKo'));
+    } catch (_) { setRaison(tr('rg17.mt.pasCo')); }
     setJours(null);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { lire(); }, [lire]);
   const tete = (
     <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--vrm-line)' }}>
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--vrm-ink)' }}>Temps réels des vendeurs</div>
-      <div style={S.petit}>Mesurés sur leurs appareils, anonymes et additionnés par jour : aucun vendeur, aucun appareil n’y est reconnaissable.</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--vrm-ink)' }}>{tr('rg17.mt.tempsTitre')}</div>
+      <div style={S.petit}>{tr('rg17.mt.tempsD')}</div>
     </div>
   );
-  if (jours === undefined) return <div data-mesures="lecture">{tete}<p style={S.muet}>Lecture des mesures…</p></div>;
-  if (jours === null) return <div data-mesures="pas-su">{tete}{PanneEl ? <PanneEl quoi="Les temps réels" raison={raison} onReessayer={lire}/> : <p style={S.muet}>Les temps réels : pas su pour l’instant. {raison} <button type="button" className="vrm-lien-action" onClick={lire}>Réessayer</button></p>}</div>;
-  if (!jours.length) return <div data-mesures="vide">{tete}<p style={S.muet}>Aucune mesure reçue pour l’instant : elles arrivent au fil des ouvertures de l’app.</p></div>;
+  if (jours === undefined) return <div data-mesures="lecture">{tete}<p style={S.muet}>{tr('rg17.mt.lectureMesures')}</p></div>;
+  if (jours === null) return <div data-mesures="pas-su">{tete}{PanneEl ? <PanneEl quoi={tr('rg17.mt.tempsQuoi')} raison={raison} onReessayer={lire}/> : <p style={S.muet}>{tr('rg17.mt.tempsPasSu')} {raison} <button type="button" className="vrm-lien-action" onClick={lire}>{tr('rg17.mt.reessayer')}</button></p>}</div>;
+  if (!jours.length) return <div data-mesures="vide">{tete}<p style={S.muet}>{tr('rg17.mt.mesuresVide')}</p></div>;
   const jour = jours[Math.min(i, jours.length - 1)];
   const veille = jours[Math.min(i, jours.length - 1) + 1] || null;
   const enHausse = hausses(jour, veille);

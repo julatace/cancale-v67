@@ -10,15 +10,19 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { montant } from './format.js';
-import { motsVendeur } from './profilVendeur.js';
 import { raisonCourte } from './design/carteChiffres.js';
-import { tr, localeCourante } from './i18n/index.js';
+import { tr, localeCourante, langueCourante, date as dateI18n } from './i18n/index.js';
 import './styles-ma-semaine.css';
 
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const jm = (ymd) => { const [, m, d] = String(ymd).split('-').map(Number); return { d: d === 1 ? '1er' : String(d), m: MOIS[m - 1] || '' }; };
 // « 2 – 8 nov. » ; « 27 oct. – 2 nov. ».
+// (17 déc., traductions) hors français, l'écriture de la langue (Intl) : « 14 Dec – 20 Dec ».
+const midi = (ymd) => new Date(String(ymd) + 'T12:00:00');
+const jourCourt = (ymd) => (langueCourante() === 'fr' ? `${jm(ymd).d} ${jm(ymd).m}` : dateI18n(midi(ymd), { day: 'numeric', month: 'short' }));
+const initiale = (ymd, repli) => { try { return dateI18n(midi(ymd), { weekday: 'narrow' }) || repli; } catch (_) { return repli; } };
 export const periodeCourte = (lundi, dimanche) => {
+  if (langueCourante() !== 'fr') return `${jourCourt(lundi)} – ${jourCourt(dimanche)}`;
   const a = jm(lundi), b = jm(dimanche);
   return a.m === b.m ? `${a.d} – ${b.d} ${b.m}` : `${a.d} ${a.m} – ${b.d} ${b.m}`;
 };
@@ -37,7 +41,7 @@ const Fleche = ({ sens }) => (
 function Ecart({ e, t }) {
   if (!e) return <span className="vrm-ms-ecart is-vide" data-ms-ecart="" aria-hidden="true"/>;
   const v = t === 'eur' ? montant(e.delta, { centimes: 'jamais', signe: true }) : (e.delta > 0 ? '+' : '') + nFr(e.delta);
-  const txt = e.sens === 'egal' ? 'comme la semaine d’avant' : `${v} vs semaine d’avant`;
+  const txt = e.sens === 'egal' ? tr('ms17.commeAvant') : tr('ms17.vsAvant', { v });
   return <span className="vrm-ms-ecart" data-ms-ecart={cents(e.delta)} data-sens={e.sens}><Fleche sens={e.sens}/>{txt}</span>;
 }
 
@@ -47,16 +51,16 @@ function Valeur({ x, t, grand = false }) {
   const corps = vide ? '—' : t === 'eur' ? eur(x.valeur) : nFr(x.valeur);
   return (
     <b className={'vrm-ms-v' + (grand ? ' is-grand' : '') + (vide ? ' is-vide' : '')} data-ms-valeur={vide ? '' : t === 'eur' ? cents(x.valeur) : String(x.valeur)} data-partiel={x && x.partiel ? '1' : undefined}>
-      {!vide && x.partiel ? <span className="vrm-ms-borne">au moins </span> : null}{corps}
+      {!vide && x.partiel ? <span className="vrm-ms-borne">{tr('ms17.auMoins')}</span> : null}{corps}
     </b>
   );
 }
 const sousDe = (x) => {
   if (!x) return '';
   if (x.valeur == null) return raisonCourte(x.raison === 'aDater' ? { ...x, raison: 'a-dater', aDater: x.nAd } : x);
-  if (x.couverture) return `${x.couverture} prix d’achat`;
+  if (x.couverture) return tr('ms17.prixAchat', { c: x.couverture });
   // « envois pas notés » (colis sans geste « Colis fait ») n'est pas une source manquante : il se dit tel quel.
-  if (x.partiel && x.manque && x.manque.length) return /^envois /.test(x.manque[0]) ? `des ${x.manque[0]}` : `sans ${x.manque[0]}`;
+  if (x.partiel && x.manque && x.manque.length) return /^envois /.test(x.manque[0]) ? tr('ms17.des', { x: tr('cc.raison.nonNotes') }) : tr('ms17.sans', { x: x.manque[0] });
   return '';
 };
 
@@ -122,8 +126,8 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
           <svg width="9" height="15" viewBox="0 0 8 14" aria-hidden="true"><path d="M6.8 1.2 1.2 7l5.6 5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
         <div className="vrm-ms-quand">
-          <b data-ms-periode={periode}>{M.enCours ? 'Cette semaine' : periode}</b>
-          <span>{M.enCours ? periode : M.titre}</span>
+          <b data-ms-periode={periode}>{M.enCours ? tr('ms17.cetteSemaine') : periode}</b>
+          <span>{M.enCours ? periode : (langueCourante() === 'fr' ? M.titre : tr('ms17.semaineDu', { d: jourCourt(M.lundi) }))}</span>
         </div>
         <button type="button" className="vrm-ms-nav-b" aria-label={tr('td.semaineApres')} data-ms-suiv={M.lundiApres || ''} disabled={!M.lundiApres} onClick={() => M.lundiApres && onSemaine && onSemaine(M.lundiApres)}>
           <svg width="9" height="15" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.2 1.2 6.8 7l-5.6 5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
@@ -131,7 +135,7 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
       </nav>
 
       <section className="vrm-ms-w vrm-ms-hero" data-ms-chiffre="vendu" aria-label={tr('v4.vendu.semaine')}>
-        <span className="vrm-ms-l">Vendu</span>
+        <span className="vrm-ms-l">{tr('ms17.vendu')}</span>
         <Valeur x={c.vendu} t="eur" grand/>
         {sousDe(c.vendu) ? <small className="vrm-ms-sous">{sousDe(c.vendu)}</small> : null}
         <Ecart e={e.vendu} t="eur"/>
@@ -139,25 +143,25 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
           {M.jours.map((j) => (
             <li key={j.iso} className="vrm-ms-jour" data-ms-jour={j.iso} data-futur={j.futur ? '' : undefined} data-auj={j.aujourdhui ? '' : undefined}
               data-ms-jour-valeur={j.valeur == null ? '' : cents(j.valeur)}
-              title={j.futur ? undefined : `${j.lettre} ${jm(j.iso).d} · ${j.valeur == null ? '—' : eur(j.valeur)}`}>
+              title={j.futur ? undefined : `${initiale(j.iso, j.lettre)} ${langueCourante() === 'fr' ? jm(j.iso).d : jourCourt(j.iso)} · ${j.valeur == null ? '—' : eur(j.valeur)}`}>
               <i className="vrm-ms-barre" aria-hidden="true" style={{ '--h': j.valeur > 0 && max > 0 ? (0.08 + 0.92 * j.valeur / max).toFixed(3) : 0 }}/>
-              <span aria-hidden="true">{j.lettre}</span>
+              <span aria-hidden="true">{initiale(j.iso, j.lettre)}</span>
             </li>
           ))}
         </ol>
       </section>
 
       <div className="vrm-ms-grille">
-        <Widget cle="ventes" l="Ventes" x={c.ventes} t="n" e={e.ventes} onClick={onNav ? () => onNav('cat_ventes') : null}/>
-        <Widget cle="brut" l="Bénéfice brut" x={c.brut} t="eur" e={e.brut}
-          porte={brutPorte ? 'Saisir les prix d’achat' : ''} onClick={onNav ? () => onNav('cat_ventes') : null}/>
-        <Widget cle="recu" l="Reçu" x={c.recu} t="eur" e={e.recu} onClick={onNav ? () => onNav(c.recu && c.recu.valeur != null ? 'compta' : 'cat_ventes') : null}/>
-        <Widget cle="colis" l="Colis envoyés" x={c.colis} t="n" e={e.colis} onClick={onNav ? () => onNav('cat_bord') : null}/>
+        <Widget cle="ventes" l={tr('ms17.ventes')} x={c.ventes} t="n" e={e.ventes} onClick={onNav ? () => onNav('cat_ventes') : null}/>
+        <Widget cle="brut" l={tr('ms17.brut')} x={c.brut} t="eur" e={e.brut}
+          porte={brutPorte ? tr('ms17.saisirPrix') : ''} onClick={onNav ? () => onNav('cat_ventes') : null}/>
+        <Widget cle="recu" l={tr('ms17.recu')} x={c.recu} t="eur" e={e.recu} onClick={onNav ? () => onNav(c.recu && c.recu.valeur != null ? 'compta' : 'cat_ventes') : null}/>
+        <Widget cle="colis" l={tr('ms17.colis')} x={c.colis} t="n" e={e.colis} onClick={onNav ? () => onNav('cat_bord') : null}/>
         {/* (15 déc., relecture) Le nombre qui dort n'a qu'UNE place : la rangée « N articles qui dorment » de « Pour la
             semaine » quand elle est là (elle ouvre Annonces), sinon cette tuile (« — », 0, ou une semaine ancienne). */}
-        {M.gestes && M.gestes.liste.some((g) => g.id === 'dorment') ? null : <Widget cle="dorment" l={`${motsVendeur().Noms} qui dorment`} large t="n"
-          x={d.etat === 'su' ? { valeur: d.n, partiel: d.auMoins, manque: [] } : { valeur: null, hors: 'ouvre Annonces' }}
-          sous={tr('ta17.d.enLigne30')}
+        {M.gestes && M.gestes.liste.some((g) => g.id === 'dorment') ? null : <Widget cle="dorment" l={tr('ms17.dorment')} large t="n"
+          x={d.etat === 'su' ? { valeur: d.n, partiel: d.auMoins, manque: [] } : { valeur: null, hors: tr('ms17.ouvreAnnonces') }}
+          sous={tr('ms17.depuis30')}
           onClick={onNav ? () => onNav('annonces') : null}/>}
         {/* (15 déc., « Bilan du dimanche ») vendu, bénéfice brut, ce qui dort… puis les gestes de la semaine. */}
         <GestesSemaine gestes={M.gestes} onNav={onNav} Icone={Icone}/>
@@ -182,7 +186,7 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
         {vitesse}
       </div>
       {M.ebay && M.ebay.etat !== 'rien' ? <p className="vrm-ms-pied" data-ms-ebay-hors="">{tr('eimp.semaine.hors')}</p> : null}
-      <p className="vrm-ms-pied">Vendu : jour de la vente. Reçu : jour où l’argent arrive.</p>
+      <p className="vrm-ms-pied">{tr('ms17.pied')}</p>
     </div>
   );
 }

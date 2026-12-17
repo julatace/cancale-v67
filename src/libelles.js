@@ -20,6 +20,9 @@
 // Exécuté par scripts/audit-composants.cjs.
 // ═══════════════════════════════════════════════════════════════════════════
 
+// francais-differe: repli dit   (17 déc. : le français est dans NOTIONS / VERBES, ses clés n'ont rien à faire au démarrage)
+import { trOu } from './i18n/index.js';
+
 // ── Les notions ──────────────────────────────────────────────────────────────
 export const NOTIONS = Object.freeze({
   // Les colis, dans l'ordre de leur vie.
@@ -43,15 +46,20 @@ export const NOTIONS = Object.freeze({
   relierBoite: Object.freeze({ titre: 'Relier ma boîte', bas: 'relier ma boîte', ecartes: [] }),
 });
 
+// (17 déc., audit des traductions S2-4) Le mot est rendu dans la LANGUE de l'app à chaque lecture (`tr('notion.<k>')`),
+// jamais figé à l'import ; `NOTIONS` reste la règle du vocabulaire (le français). Une clé pas encore chargée (un module
+// lu hors de l'app) ⇒ le mot français de `NOTIONS`, jamais la clé brute.
+const dit = (cle, repli, vars) => trOu(cle, repli, vars);
+const parGetters = (entrees, lire) => Object.freeze(Object.defineProperties({}, Object.fromEntries(entrees.map(([k, repli]) => [k, { enumerable: true, get: () => lire(k, repli) }]))));
 // Le mot d'un titre ou d'un bouton : `L.aEnvoyer` ⇒ « À envoyer ».
-export const L = Object.freeze(Object.fromEntries(Object.entries(NOTIONS).map(([k, v]) => [k, v.titre])));
+export const L = parGetters(Object.entries(NOTIONS).map(([k, v]) => [k, v.titre]), (k, repli) => dit('notion.' + k, repli));
 // Le même mot DANS une phrase : `Lbas.aEnvoyer` ⇒ « à envoyer ».
-export const Lbas = Object.freeze(Object.fromEntries(Object.entries(NOTIONS).map(([k, v]) => [k, v.bas])));
+export const Lbas = parGetters(Object.entries(NOTIONS).map(([k, v]) => [k, v.bas]), (k, repli) => dit('notion.' + k + '.bas', repli));
 
 // ── Les verbes d'action communs ─────────────────────────────────────────────
 // Un geste = un verbe, le même sur tous les écrans (« Voir », pas « Ouvrir »
 // ici et « Afficher » là).
-export const VERBES = Object.freeze({
+const VERBES_FR = Object.freeze({
   voir: 'Voir',
   toutVoir: 'Tout voir',
   ouvrirSur: (site) => `Ouvrir sur ${site}`,
@@ -78,6 +86,9 @@ export const VERBES = Object.freeze({
   enGrand: 'En grand',
   plus: 'Plus d’actions',      // le nom (lu) du bouton « … » d'une carte
 });
+// (17 déc.) Dans la langue de l'app, à chaque lecture (`tr('verbe.<k>')`) ; `ouvrirSur(site)` aussi.
+export const VERBES = Object.freeze(Object.defineProperties({}, Object.fromEntries(Object.entries(VERBES_FR).map(([k, v]) => [k, { enumerable: true,
+  get: () => (typeof v === 'function' ? (site) => dit('verbe.' + k, v('{site}'), { site }) : dit('verbe.' + k, v)) }]))));
 
 // ── Les mots de l'état « pas su » (§5) ──────────────────────────────────────
 // « Pas su » ne vaut pas « oui », « rien lu » ne vaut pas « rien » : un chiffre

@@ -11,10 +11,21 @@
 // Julien voit), jamais en millisecondes UTC (une vente de 0 h 30 à Paris est le
 // jour d'après en UTC).
 
+import { trOu, langueCourante, localeCourante, date as dateI18n } from './i18n/index.js';
+const FR = { 'toute': 'Toute la période', 'r.j7': '7 jours', 'r.j30': '30 jours', 'r.mois': 'Ce mois', 'r.dernier': 'Mois dernier', 'r.annee': 'Cette année', 'r.jour': 'Aujourd’hui', 'r.semaine': 'Cette semaine', 'r.trimestre': 'Ce trimestre', 'depuis': 'depuis le {d}', 'jusqua': 'jusqu’au {d}', 'annee': 'année {a}', 'surToute': 'sur toute la période' };
+const direPer = (k, v) => trOu('per.' + k, FR[k] || k, v);
+
 export const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 export const MOIS_COURT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 export const JOURS_COURTS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
 export const JOURS_INITIALES = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+// (17 déc., audit des traductions) Hors français, l'écriture de la LANGUE de l'app (Intl) ; le français ne change pas
+// (ses règles ci-dessous : « 1er », « du … au … »). Les VALEURS rangées (`label`) restent celles d'avant.
+const horsFr = () => langueCourante() !== 'fr';
+const dCourt = (d, annee = true) => dateI18n(d, annee ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+const plageIntl = (f, t, opts) => { try { const F = new Intl.DateTimeFormat(localeCourante(), opts); return F.formatRange ? F.formatRange(f, t) : `${F.format(f)} – ${F.format(t)}`; } catch (_) { return `${dCourt(f)} – ${dCourt(t)}`; } };
+// Les initiales des jours, du lundi au dimanche, dans la langue de l'app.
+export const joursInitiales = () => (horsFr() ? [0, 1, 2, 3, 4, 5, 6].map((i) => dateI18n(new Date(2026, 10, 2 + i, 12), { weekday: 'narrow' })) : JOURS_INITIALES);
 
 const pad = (n) => String(n).padStart(2, '0');
 export const cleJour = (d) => (d instanceof Date && !isNaN(d.getTime())) ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : '';
@@ -41,7 +52,7 @@ export function grilleMois(annee, mois) {
   return semaines;
 }
 
-export const nomMois = (annee, mois) => `${MOIS_LONG[mois]} ${annee}`;
+export const nomMois = (annee, mois) => (horsFr() ? dateI18n(new Date(annee, mois, 1, 12), { month: 'long', year: 'numeric' }) : `${MOIS_LONG[mois]} ${annee}`);
 export const decalerMois = (annee, mois, n) => { const d = new Date(annee, mois + n, 1); return { annee: d.getFullYear(), mois: d.getMonth() }; };
 
 // Combien de jours, bornes comprises.
@@ -58,7 +69,16 @@ export function nbJours(from, to) {
 export function libellePlage(from, to) {
   const f = from instanceof Date && !isNaN(from) ? jourSeul(from) : null;
   const t = to instanceof Date && !isNaN(to) ? jourSeul(to) : null;
-  if (!f && !t) return 'Toute la période';
+  if (!f && !t) return direPer('toute');
+  if (horsFr()) {
+    if (f && !t) return direPer('depuis', { d: dCourt(f) });
+    if (!f && t) return direPer('jusqua', { d: dCourt(t) });
+    if (memeJour(f, t)) return dCourt(f);
+    const fm = new Date(f.getFullYear(), f.getMonth() + 1, 0);
+    if (f.getDate() === 1 && memeJour(t, fm)) return nomMois(f.getFullYear(), f.getMonth());
+    if (f.getMonth() === 0 && f.getDate() === 1 && t.getMonth() === 11 && t.getDate() === 31 && f.getFullYear() === t.getFullYear()) return direPer('annee', { a: String(f.getFullYear()) });
+    return plageIntl(f, t, { day: 'numeric', month: 'short', year: 'numeric' });
+  }
   const court = (d, annee = true) => `${d.getDate()}${d.getDate() === 1 ? 'er' : ''} ${MOIS_COURT[d.getMonth()]}${annee ? ' ' + d.getFullYear() : ''}`;
   if (f && !t) return `depuis le ${court(f)}`;
   if (!f && t) return `jusqu'au ${court(t)}`;
@@ -78,6 +98,7 @@ export function libellePlage(from, to) {
 // 2026 ») — collé après un nom, il donnait « finalisée octobre 2026 ».
 export function phrasePlage(from, to) {
   const l = libellePlage(from, to);
+  if (horsFr()) return from || to ? l : direPer('surToute');
   if (l === 'Toute la période') return 'sur toute la période';
   if (/^année \d{4}$/.test(l)) return 'en ' + l.slice(6);
   if (/^(le |du |depuis |jusqu)/.test(l)) return l;
@@ -95,11 +116,11 @@ export function raccourcisPeriode(maintenant = new Date()) {
     return { from: d, to: new Date(d.getFullYear(), d.getMonth() + 1, 0), label: nomMois(d.getFullYear(), d.getMonth()) };
   };
   return [
-    { cle: 'j7', nom: '7 jours', valeur: jours(7) },
-    { cle: 'j30', nom: '30 jours', valeur: jours(30) },
-    { cle: 'mois', nom: 'Ce mois', valeur: mois(0) },
-    { cle: 'dernier', nom: 'Mois dernier', valeur: mois(-1) },
-    { cle: 'annee', nom: 'Cette année', valeur: { from: new Date(auj.getFullYear(), 0, 1), to: new Date(auj.getFullYear(), 11, 31), label: `année ${auj.getFullYear()}` } },
+    { cle: 'j7', nom: direPer('r.j7'), valeur: jours(7) },
+    { cle: 'j30', nom: direPer('r.j30'), valeur: jours(30) },
+    { cle: 'mois', nom: direPer('r.mois'), valeur: mois(0) },
+    { cle: 'dernier', nom: direPer('r.dernier'), valeur: mois(-1) },
+    { cle: 'annee', nom: direPer('r.annee'), valeur: { from: new Date(auj.getFullYear(), 0, 1), to: new Date(auj.getFullYear(), 11, 31), label: `année ${auj.getFullYear()}` } },
   ];
 }
 
@@ -177,12 +198,12 @@ export function raccourcisCarte(maintenant = new Date()) {
   const t0 = Math.floor(auj.getMonth() / 3) * 3;
   const md = new Date(auj.getFullYear(), auj.getMonth() - 1, 1);
   return [
-    { cle: 'jour', nom: 'Aujourd’hui', valeur: { from: auj, to: auj, label: 'aujourd’hui' } },
-    { cle: 'semaine', nom: 'Cette semaine', valeur: { from: lundi, to: new Date(lundi.getFullYear(), lundi.getMonth(), lundi.getDate() + 6), label: 'cette semaine' } },
-    { cle: 'mois', nom: 'Ce mois', valeur: { from: new Date(auj.getFullYear(), auj.getMonth(), 1), to: new Date(auj.getFullYear(), auj.getMonth() + 1, 0), label: nomMois(auj.getFullYear(), auj.getMonth()) } },
-    { cle: 'dernier', nom: 'Mois dernier', valeur: { from: md, to: new Date(md.getFullYear(), md.getMonth() + 1, 0), label: nomMois(md.getFullYear(), md.getMonth()) } },
-    { cle: 'trimestre', nom: 'Ce trimestre', valeur: { from: new Date(auj.getFullYear(), t0, 1), to: new Date(auj.getFullYear(), t0 + 3, 0), label: `T${t0 / 3 + 1} ${auj.getFullYear()}` } },
-    { cle: 'annee', nom: 'Cette année', valeur: { from: new Date(auj.getFullYear(), 0, 1), to: new Date(auj.getFullYear(), 11, 31), label: `année ${auj.getFullYear()}` } },
+    { cle: 'jour', nom: direPer('r.jour'), valeur: { from: auj, to: auj, label: 'aujourd’hui' } },
+    { cle: 'semaine', nom: direPer('r.semaine'), valeur: { from: lundi, to: new Date(lundi.getFullYear(), lundi.getMonth(), lundi.getDate() + 6), label: 'cette semaine' } },
+    { cle: 'mois', nom: direPer('r.mois'), valeur: { from: new Date(auj.getFullYear(), auj.getMonth(), 1), to: new Date(auj.getFullYear(), auj.getMonth() + 1, 0), label: nomMois(auj.getFullYear(), auj.getMonth()) } },
+    { cle: 'dernier', nom: direPer('r.dernier'), valeur: { from: md, to: new Date(md.getFullYear(), md.getMonth() + 1, 0), label: nomMois(md.getFullYear(), md.getMonth()) } },
+    { cle: 'trimestre', nom: direPer('r.trimestre'), valeur: { from: new Date(auj.getFullYear(), t0, 1), to: new Date(auj.getFullYear(), t0 + 3, 0), label: `T${t0 / 3 + 1} ${auj.getFullYear()}` } },
+    { cle: 'annee', nom: direPer('r.annee'), valeur: { from: new Date(auj.getFullYear(), 0, 1), to: new Date(auj.getFullYear(), 11, 31), label: `année ${auj.getFullYear()}` } },
   ];
 }
 // L'étiquette COURTE d'une plage en tête de carte : « 3–17 nov. », « 28 oct.–3 nov. »,
@@ -193,6 +214,7 @@ export function etiquettePlage(from, to) {
   if (!f) return '';
   const finMois = new Date(f.getFullYear(), f.getMonth() + 1, 0);
   if (f.getDate() === 1 && memeJour(t, finMois)) return nomMois(f.getFullYear(), f.getMonth());
+  if (horsFr()) return memeJour(f, t) ? dCourt(f, false) : plageIntl(f, t, f.getFullYear() !== t.getFullYear() ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
   if (memeJour(f, t)) return `${f.getDate()} ${MOIS_COURT[f.getMonth()]}`;
   const an = f.getFullYear() !== t.getFullYear();
   if (!an && f.getMonth() === t.getMonth()) return `${f.getDate()}–${t.getDate()} ${MOIS_COURT[t.getMonth()]}`;
@@ -203,7 +225,7 @@ export function etiquettePlage(from, to) {
 export function libellePeriodeAffichee(valeur, maintenant = new Date()) {
   const label=typeof valeur?.label==='string'?valeur.label.trim():'';
   const exact=()=>libellePlage(valeur?.from,valeur?.to);
-  if(!label)return exact();
+  if(!label||horsFr())return exact();
   const cle=s=>s.replace(/’/g,"'").toLocaleLowerCase('fr-FR');
   const l=cle(label);
   if(!/^(?:\d+ derniers jours|aujourd'hui|cette semaine|ce mois|mois dernier|ce trimestre|cette année)$/.test(l))return label;

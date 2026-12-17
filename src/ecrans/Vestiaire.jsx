@@ -122,9 +122,9 @@ function ClePhotoroom({ cadre = true }) {
     setS(undefined);
     const j = await lirePhotoroom(enTeteSession());
     setS(j);
-    if (j && j.ancienneEffacee === false) setMsg({ ton: 'attention', texte: "Ta clé est rangée chiffrée dans le coffre du serveur, mais son ancienne copie, lisible par ton navigateur, n'a pas pu être effacée cette fois. Je réessaie à chaque ouverture de cette carte." });
-    else if (j && j.migree && j.ancienneEffacee === true) setMsg({ ton: 'neutre', texte: "Ta clé, rangée jusqu'ici lisible par ton navigateur, est maintenant chiffrée dans le coffre du serveur." });
-    else if (j && j.ancienneEffacee === true) setMsg({ ton: 'neutre', texte: "L'ancienne copie de ta clé, lisible par ton navigateur, est maintenant effacée." });
+    if (j && j.ancienneEffacee === false) setMsg({ ton: 'attention', texte: tr('dv17.pr.ancienneRestee') });
+    else if (j && j.migree && j.ancienneEffacee === true) setMsg({ ton: 'neutre', texte: tr('dv17.pr.migree') });
+    else if (j && j.ancienneEffacee === true) setMsg({ ton: 'neutre', texte: tr('dv17.pr.ancienneEffacee') });
   }, []);
   useEffect(() => { if (owner && MULTI_USER) relire(); }, [owner, relire]);
   if (!MULTI_USER || !owner) return null;
@@ -135,8 +135,8 @@ function ClePhotoroom({ cadre = true }) {
     setOccupe('poser'); setMsg(null);
     const { code, j } = await appelPhotoroom(enTeteSession(), { action: 'poser', cle });
     setOccupe('');
-    if (code === 200 && j.ok) { setS(j); setVal(''); setRemplacer(false); setMsg({ ton: 'ok', texte: `✓ Clé rangée (se termine par ${j.fin}). Elle est chiffrée sur le serveur : VRM ne te la remontrera jamais en entier.` + (j.ancienneEffacee === false ? " Son ancienne copie lisible par ton navigateur n'a pas pu être effacée : je réessaie à la prochaine ouverture de cette carte." : '') }); return; }
-    setMsg({ ton: 'attention', texte: code === 0 ? "Pas de réponse du serveur : je ne sais pas si ta clé a été rangée. Rouvre cet écran pour le voir." : (j.message || "La clé n'a pas pu être rangée — réessaie dans un moment.") });
+    if (code === 200 && j.ok) { setS(j); setVal(''); setRemplacer(false); setMsg({ ton: 'ok', texte: tr('dv17.pr.rangee', { fin: j.fin }) + (j.ancienneEffacee === false ? ' ' + tr('dv17.pr.rangeeAncienne') : '') }); return; }
+    setMsg({ ton: 'attention', texte: code === 0 ? tr('dv17.pr.poserMuet') : (j.message || tr('dv17.pr.poserRate')) });
   };
   const verifier = async () => {
     setOccupe('verifier'); setMsg(null);
@@ -146,15 +146,15 @@ function ClePhotoroom({ cadre = true }) {
     // réponse connue reste (un refus reste un refus) — et on le dit.
     if (code === 200 && j.ok) { setS(j); if (j.sansReponse) setMsg({ ton: 'neutre', texte: phraseSansReponse(j) }); return; }
     if (code === 409 && j.erreur === 'changee') { await relire(); setMsg({ ton: 'attention', texte: j.message }); return; }
-    setMsg({ ton: 'attention', texte: code === 0 ? "Pas de réponse du serveur — réessaie." : (j.message || "La vérification n'a pas abouti — réessaie.") });
+    setMsg({ ton: 'attention', texte: code === 0 ? tr('dv17.pr.verifMuet') : (j.message || tr('dv17.pr.verifRate')) });
   };
   const retirer = async () => {
-    if (!(await askConfirm({ title: 'Retirer ta clé Photoroom ?', desc: "Elle est effacée du coffre de VRM. Plus aucune photo ne sera détourée avec ton compte Photoroom (la clé reste valable chez Photoroom : désactive-la là-bas si tu ne t'en sers plus).", ok: 'Retirer la clé', cancel: 'Annuler', danger: true }))) return;
+    if (!(await askConfirm({ title: tr('dv17.pr.retirerQ'), desc: tr('dv17.pr.retirerDesc'), ok: tr('dv17.pr.retirerOk'), cancel: tr('verbe.annuler'), danger: true }))) return;
     setOccupe('retirer'); setMsg(null);
     const { code, j } = await appelPhotoroom(enTeteSession(), { action: 'retirer', confirme: true });
     setOccupe('');
-    if (code === 200 && j.ok) { setS(j); setRemplacer(false); setMsg({ ton: 'neutre', texte: 'Clé retirée de VRM.' }); return; }
-    setMsg({ ton: 'attention', texte: code === 0 ? "Pas de réponse du serveur : ta clé est peut-être toujours rangée. Rouvre cet écran pour le voir." : (j.message || "La clé n'a pas pu être retirée — réessaie.") });
+    if (code === 200 && j.ok) { setS(j); setRemplacer(false); setMsg({ ton: 'neutre', texte: tr('dv17.pr.retiree') }); return; }
+    setMsg({ ton: 'attention', texte: code === 0 ? tr('dv17.pr.retirerMuet') : (j.message || tr('dv17.pr.retirerRate')) });
   };
 
   const etat = s === undefined ? 'chargement' : s === null ? 'pas-su' : s.etat;
@@ -168,7 +168,7 @@ function ClePhotoroom({ cadre = true }) {
   const pastille = etat === 'chargement' ? null : (
     <span data-photoroom-pastille={aRevoir ? 'a-revoir' : posee ? 'rangee' : etat === 'pas-su' ? 'pas-su' : 'aucune'}
       style={{ fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 999, border: `1px solid ${aRevoir ? C.warn + '66' : C.border}`, color: aRevoir ? C.warn : posee ? C.text : C.muted, background: aRevoir ? `${C.warn}12` : 'transparent', whiteSpace: 'nowrap' }}>
-      {aRevoir ? 'À revoir' : posee ? 'Rangée' : etat === 'pas-su' ? 'Pas lue' : 'Aucune clé'}
+      {aRevoir ? tr('dv17.pr.aRevoir') : posee ? tr('dv17.pr.rangeeCourt') : etat === 'pas-su' ? tr('dv17.pr.pasLue') : tr('dv17.pr.aucune')}
     </span>
   );
   const bloc = (titre, enfants, data) => (
@@ -183,16 +183,16 @@ function ClePhotoroom({ cadre = true }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center', background: `${C.text}0d`, color: C.text, flex: '0 0 auto' }}><Icon name="image" size={20}/></span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-.01em' }}>Ta clé Photoroom</span>
+          <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-.01em' }}>{tr('dv17.pr.titre')}</span>
         </span>
         {pastille}
       </div>
 
-      {etat === 'chargement' && <div style={ligneFine}>Lecture de ta clé…</div>}
+      {etat === 'chargement' && <div style={ligneFine}>{tr('dv17.pr.lecture')}</div>}
       {etat === 'pas-su' && (
         <div data-photoroom-passu="" style={{ ...ligneFine, color: C.text }}>
-          Je n'ai pas pu lire si une clé est rangée — la base n'a pas répondu. Rien n'est changé.
-          <div style={{ marginTop: 8 }}><button type="button" data-photoroom-relire="" onClick={relire} style={bouton(false)}>Réessayer</button></div>
+          {tr('dv17.pr.passu')}
+          <div style={{ marginTop: 8 }}><button type="button" data-photoroom-relire="" onClick={relire} style={bouton(false)}>{tr('verbe.reessayer')}</button></div>
         </div>
       )}
 
@@ -200,35 +200,35 @@ function ClePhotoroom({ cadre = true }) {
         <div data-photoroom-etat-cle="" style={{ display: 'grid', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <span data-photoroom-fin={s.fin || ''} style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 15, letterSpacing: '.08em', color: C.text, background: `${C.text}0a`, border: `1px solid ${C.border}`, borderRadius: 12, padding: '6px 10px' }}>•••• {s.fin || '····'}</span>
-            <span style={ligneFine}>{s.at ? `rangée le ${dateCourte(s.at)}` : 'rangée'}{etat === 'posee' ? ' · chiffrée sur le serveur' : ''}</span>
+            <span style={ligneFine}>{s.at ? tr('dv17.pr.rangeeLe', { d: dateCourte(s.at) }) : tr('dv17.pr.rangeeBas')}{etat === 'posee' ? ' · ' + tr('dv17.pr.chiffree') : ''}</span>
           </div>
           {etat === 'en-clair' && <div data-photoroom-en-clair={s.cause || 'pas-su'} style={{ ...ligneFine, color: C.warn }}>{s.cause === 'coffre-absent'
-            ? "Elle sert, mais n'est pas encore chiffrée : le coffre du serveur n'est pas configuré."
+            ? tr('dv17.pr.clairSansCoffre')
             : s.cause === 'rangement-rate'
-              ? "Elle sert, pas encore chiffrée : nouvel essai à la prochaine ouverture."
-              : "Elle sert, mais n'est pas encore chiffrée dans le coffre du serveur."}</div>}
+              ? tr('dv17.pr.clairRate')
+              : tr('dv17.pr.clair')}</div>}
           {verif && <div data-photoroom-verif={s.verif} style={{ ...ligneFine, color: verif.ton === 'attention' ? C.warn : C.text }}>{verif.texte}</div>}
           {!remplacer && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {etat === 'posee' && <button type="button" data-photoroom-verifier="" disabled={!!occupe} onClick={verifier} style={bouton(false)}>{occupe === 'verifier' ? 'Vérification…' : 'Vérifier chez Photoroom'}</button>}
-              {s.coffre !== false && <button type="button" data-photoroom-remplacer="" disabled={!!occupe} onClick={() => { setRemplacer(true); setMsg(null); }} style={bouton(false)}>Remplacer</button>}
-              <button type="button" data-photoroom-retirer="" disabled={!!occupe} onClick={retirer} style={{ ...bouton(false), color: C.muted }}>{occupe === 'retirer' ? 'Retrait…' : 'Retirer'}</button>
+              {etat === 'posee' && <button type="button" data-photoroom-verifier="" disabled={!!occupe} onClick={verifier} style={bouton(false)}>{occupe === 'verifier' ? tr('dv17.pr.verification') : tr('dv17.pr.verifier')}</button>}
+              {s.coffre !== false && <button type="button" data-photoroom-remplacer="" disabled={!!occupe} onClick={() => { setRemplacer(true); setMsg(null); }} style={bouton(false)}>{tr('dv17.pr.remplacer')}</button>}
+              <button type="button" data-photoroom-retirer="" disabled={!!occupe} onClick={retirer} style={{ ...bouton(false), color: C.muted }}>{occupe === 'retirer' ? tr('dv17.pr.retrait') : tr('dv17.pr.retirer')}</button>
             </div>
           )}
         </div>
       )}
-      {etat === 'illisible' && <div data-photoroom-illisible="" style={{ ...ligneFine, color: C.warn }}>Ta clé ne se lit plus côté serveur (la clé du coffre a changé) : colle-la de nouveau.</div>}
-      {s && s.coffre === false && !posee && <div data-photoroom-sans-coffre="" style={ligneFine}>Le coffre du serveur n'est pas configuré : aucune clé ne peut être rangée pour l'instant.</div>}
+      {etat === 'illisible' && <div data-photoroom-illisible="" style={{ ...ligneFine, color: C.warn }}>{tr('dv17.pr.illisible')}</div>}
+      {s && s.coffre === false && !posee && <div data-photoroom-sans-coffre="" style={ligneFine}>{tr('dv17.pr.sansCoffre')}</div>}
 
       {formulaire && (
         <form data-photoroom-form="" onSubmit={(e) => { e.preventDefault(); poser(); }} style={{ display: 'grid', gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}><label htmlFor="vrm-photoroom-cle">{remplacer ? 'Colle ta nouvelle clé' : 'Colle ta clé API Photoroom'}</label>{' '}<Pourquoi titre={tr('td.clePhotoroom')}>VRM la vérifie chez Photoroom (sans dépenser d'image), puis la range chiffrée. Tu n'en reverras que les 4 derniers caractères.</Pourquoi></span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}><label htmlFor="vrm-photoroom-cle">{remplacer ? tr('dv17.pr.colleNouvelle') : tr('dv17.pr.colle')}</label>{' '}<Pourquoi titre={tr('td.clePhotoroom')}>{tr('dv17.pr.pourquoi')}</Pourquoi></span>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <input id="vrm-photoroom-cle" data-photoroom-champ="" value={val} onChange={(e) => setVal(e.target.value)} type="password" autoComplete="off" spellCheck={false} autoCapitalize="off"
               placeholder={tr('td.clePhotoroom')} aria-label={tr('td.cleApiPhotoroom')}
               style={{ flex: '1 1 200px', minWidth: 0, minHeight: 44, boxSizing: 'border-box', padding: '0 12px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.bg, color: C.text, fontSize: 17, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}/>
-            <button type="submit" data-photoroom-enregistrer="" disabled={!!occupe || !val.trim()} style={{ ...bouton(true), opacity: (occupe || !val.trim()) ? 0.55 : 1 }}>{occupe === 'poser' ? 'Vérification…' : 'Vérifier et ranger'}</button>
-            {remplacer && <Bouton variante="discret" onClick={() => { setRemplacer(false); setVal(''); }} style={bouton(false)}>Annuler</Bouton>}
+            <button type="submit" data-photoroom-enregistrer="" disabled={!!occupe || !val.trim()} style={{ ...bouton(true), opacity: (occupe || !val.trim()) ? 0.55 : 1 }}>{occupe === 'poser' ? tr('dv17.pr.verification') : tr('dv17.pr.verifierRanger')}</button>
+            {remplacer && <Bouton variante="discret" onClick={() => { setRemplacer(false); setVal(''); }} style={bouton(false)}>{tr('verbe.annuler')}</Bouton>}
           </div>
         </form>
       )}
@@ -237,20 +237,20 @@ function ClePhotoroom({ cadre = true }) {
 
       {/* (3 nov., critique #4) Coût, usages, où la trouver : derrière un repli, plus étalés sous la carte. */}
       <details className="vrm-repli vrm-photoroom-aide" data-photoroom-aide="">
-      <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 15, fontWeight: 600, color: C.text }}>Coût et aide</summary>
+      <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 15, fontWeight: 600, color: C.text }}>{tr('dv17.pr.coutAide')}</summary>
       <div className="vrm-photoroom-blocs" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14 }}>
-        {bloc('Ce que ça coûte', <>C'est <b style={{ color: C.text }}>ton</b> compte Photoroom qui paie, à la photo — jamais VRM, jamais un autre vendeur. Environ 0,02 $ la photo avec leur formule de base (relevé le 4 octobre). Une photo gardée par VRM n'est pas repayée. Clé « sandbox » : gratuite, avec filigrane.
-          <a data-photoroom-tarifs="" href={LIEN_TARIFS} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', width: 'fit-content', minHeight: 44, color: C.text, fontWeight: 600, textDecoration: 'none' }}>Leurs tarifs ↗</a></>, 'cout')}
-        {bloc('Où elle sert', <>
-          <span style={{ display: 'block' }}>· <b style={{ color: C.text }}>Vestiaire Collective</b> : les photos que l'extension prépare pour ton annonce (fond net exigé).</span>
-          <span style={{ display: 'block' }}>· <b style={{ color: C.text }}>Studio photo</b> (Annonces → Outils) : le bouton « Détourer avec Photoroom ».</span>
-          <span style={{ display: 'block', marginTop: 4 }}>Leboncoin et eBay gardent tes photos d'origine.</span>
+        {bloc(tr('dv17.pr.cout'), <>{tr('dv17.pr.coutTexte')}
+          <a data-photoroom-tarifs="" href={LIEN_TARIFS} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', width: 'fit-content', minHeight: 44, color: C.text, fontWeight: 600, textDecoration: 'none' }}>{tr('dv17.pr.tarifs')}</a></>, 'cout')}
+        {bloc(tr('dv17.pr.ouSert'), <>
+          <span style={{ display: 'block' }}>· <b style={{ color: C.text }}>Vestiaire Collective</b> : {tr('dv17.pr.usageVc')}</span>
+          <span style={{ display: 'block' }}>· <b style={{ color: C.text }}>{tr('dv17.pr.studio')}</b> {tr('dv17.pr.usageStudio')}</span>
+          <span style={{ display: 'block', marginTop: 4 }}>{tr('dv17.pr.usageAutres')}</span>
         </>, 'usages')}
-        {bloc('Où la trouver', <>
-          <span style={{ display: 'block' }}>1. Connecte-toi sur Photoroom.</span>
-          <span style={{ display: 'block' }}>2. « API dashboard » → « API keys ».</span>
-          <span style={{ display: 'block' }}>3. Copie la clé et colle-la ici.</span>
-          <a data-photoroom-lien="" href={LIEN_CLE} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: C.accentTexte, fontWeight: 600, textDecoration: 'none' }}>Ouvrir Photoroom ↗</a>
+        {bloc(tr('dv17.pr.ouTrouver'), <>
+          <span style={{ display: 'block' }}>{tr('dv17.pr.etape1')}</span>
+          <span style={{ display: 'block' }}>{tr('dv17.pr.etape2')}</span>
+          <span style={{ display: 'block' }}>{tr('dv17.pr.etape3')}</span>
+          <a data-photoroom-lien="" href={LIEN_CLE} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: C.accentTexte, fontWeight: 600, textDecoration: 'none' }}>{tr('dv17.pr.ouvrir')}</a>
         </>, 'trouver')}
       </div>
       </details>

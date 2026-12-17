@@ -89,6 +89,8 @@ function png(w = 16, h = 12) {
 
 (async () => {
   let D, V, N, PL, PJ;
+  // (17 déc., traductions) les textes passent par tr() : le français de l'app posé, comme App.jsx le fait au chargement.
+  try { const I = await import(url('i18n/index.js')); I.ajouterSourceApp((await import(url('i18n/langues/fr.js'))).default); } catch (_) {}
   try { D = await import(url('dossierLitige.js')); V = await import(url('vitesseEnvoi.js')); N = await import(url('notesRecues.js')); }
   catch (e) { dit(false, 'src/dossierLitige.js, src/vitesseEnvoi.js, src/notesRecues.js existent et se chargent', e.message); console.log(`\n${ok} verts, ${ko} rouges`); process.exit(1); }
   PL = await import('pdf-lib');

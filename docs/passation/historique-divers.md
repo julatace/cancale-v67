@@ -3849,3 +3849,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/traductions-17dec)
 
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/traductions-17dec-ecrans)
+
+- **17 déc. · Traductions : montants (`montant()` par Intl, « €183.00 » en anglais, l'euro jamais converti), 427 dates/nombres sur `localeCourante()` (plus `'fr-FR'` ni la langue du navigateur), titre « Achats »; écrans (Ma semaine, ~25 sous-pages de Paramètres, Vestiaire, sites, sources) ; gardes `audit-traduction-formats`, `audit-traduction-restes` (props `l=`/`desc=`, modules .js) et banc `traduction-rendue` (français compté à l'écran, plafonds qui ne font que baisser) ; `trOu` garde le démarrage FR ≤ 86 Ko** · `docs/passation/2026-12-17-traductions.md` · geste : aucun.
