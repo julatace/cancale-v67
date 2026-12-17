@@ -39,7 +39,7 @@ function relever() {
     const d = e.classList.contains('n-switch') ? e : e.querySelector('.n-switch-dessin');
     const r = e.getBoundingClientRect();
     const o = { nom: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 40), dessin: !!d, tag: e.tagName.toLowerCase(), classe: String(e.className).slice(0, 40),
-      sur: e.matches(':checked, [aria-checked="true"]'), w: px(r.width), h: px(r.height) };
+      sur: e.matches(':checked, [aria-checked="true"]'), mixte: e.getAttribute('aria-checked') === 'mixed', w: px(r.width), h: px(r.height) };
     if (d) {
       const av = getComputedStyle(d, '::before'), ap = getComputedStyle(d, '::after'), rd = d.getBoundingClientRect();
       Object.assign(o, { zw: px(rd.width), zh: px(rd.height), pw: px(av.width), ph: px(av.height), pr: px(av.borderTopLeftRadius), piste: av.backgroundColor,
@@ -73,8 +73,16 @@ const dit = (ok, quoi, d) => { if (ok) verts++; else rouges++; console.log((ok ?
       dit(!forme.length, `S2 ${ou} : zone 51 × 44, piste 51 × 31, pouce 27`, forme);
       const pistes = (s) => [...new Set(l.filter((x) => x.dessin && x.sur === s).map((x) => x.piste))];
       dit(pistes(false).length <= 1 && pistes(true).length <= 1, `S3 ${ou} : un seul dessin (éteints ${pistes(false).length}, allumés ${pistes(true).length} couleur(s))`, { eteints: pistes(false), allumes: pistes(true) });
-      const pos = l.filter((x) => x.dessin && x.pouce !== (x.sur ? 20 : 0));
-      dit(!pos.length, `S4a ${ou} : le pouce est à sa place (0 éteint, 20 allumé)`, pos);
+      const pos = l.filter((x) => x.dessin && x.pouce !== (x.mixte ? 10 : x.sur ? 20 : 0));
+      dit(!pos.length, `S4a ${ou} : le pouce est à sa place (0 éteint, 20 allumé, 10 pas su)`, pos);
+      // S6 (17 déc.) Une rangée de réglage de la carte des e-mails porte TOUJOURS son interrupteur, même « pas su » (éteint,
+      // pouce au milieu) : une rangée sans interrupteur avait l'air cassée. La rangée du bouton d'essai n'en a pas.
+      if (ecran === 'notifications') {
+        const nues = await o.pg.evaluate(() => [...document.querySelectorAll('[data-np-mails] .vrm-np-ligne')]
+          .filter((li) => li.getBoundingClientRect().height > 0 && !li.querySelector('button:not([role="switch"]), a'))
+          .filter((li) => !li.querySelector('[role="switch"]')).map((li) => li.textContent.trim().slice(0, 40)));
+        dit(!nues.length, `S6 ${ou} : chaque réglage des e-mails a son interrupteur, même « pas su »`, nues);
+      }
     } catch (e) { dit(false, `${ou} : banc interrompu`, String(e.message || e).slice(0, 160)); }
     finally { if (o) await o.ctx.close().catch(() => {}); }
   }
