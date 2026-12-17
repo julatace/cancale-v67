@@ -556,7 +556,8 @@ const AtelierVente = lazySur(() => import("./atelier/Atelier.jsx"));
 function HoteAtelierVente() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false, depart: null, n: 0 });
   React.useEffect(() => { const f = (e) => setEtat((o) => ({ monte: true, ouverte: true, depart: (e && e.detail) || {}, n: o.n + 1 })); window.addEventListener(EVT_ATELIER_VENTE, f); return () => window.removeEventListener(EVT_ATELIER_VENTE, f); }, []);
-  const M = React.useMemo(() => ({ load, save, emettreClesRelues, creerArticleEnAttente, modifierArticleEnAttente, cleNum, STUDIO_BASE, SUPABASE_URL, sbAuth }), []);
+  // (17 déc., studio-suite) `chargerPublie` : « En préparation » relit la valeur EN ATTENTE de `save` (l'article créé à l'instant).
+  const M = React.useMemo(() => ({ load, save, chargerPublie, emettreClesRelues, creerArticleEnAttente, modifierArticleEnAttente, cleNum, STUDIO_BASE, SUPABASE_URL, sbAuth }), []);
   // (15 déc., publier-prepare-robot) L'article en préparation revient après un rechargement (src/reprise/ : 'atelier-article',
   // noté par l'atelier) : rouvert sur SA fiche (« Publier »), s'il existe encore ; sinon dit, jamais deviné.
   useReprendreFeuille('atelier-article', true, (p) => { const f = (load('vrm_fiches_neuves', {}) || {})[p.id]; if (!f || typeof f !== 'object') return false; setEtat((o) => ({ monte: true, ouverte: true, depart: { ficheId: String(p.id), vue: 'publier' }, n: o.n + 1 })); return true; });
@@ -17575,6 +17576,10 @@ async function creerArticleEnAttente(champs) {
   }
   // Marquée pour de vrai (toutes les photos) : la fiche le dit — seule une fiche marquée peut être reconnue par sa marque.
   if (finales !== photos) { const t2 = chargerPublie('vrm_fiches_neuves', {}) || {}; if (t2[id]) { fiche.marquees = true; save('vrm_fiches_neuves', { ...t2, [id]: { ...t2[id], marquees: true } }); } }
+  // (17 déc., studio-suite — Julien : « après le filigrane je suis bloqué ici, on ne me propose plus rien ») La fiche EXISTE (N°
+  // réservé, marque posée) : l'atelier montre la suite TOUT DE SUITE (`surFiche`), pendant que le registre et le rangement des
+  // photos (`ajouterPhotosDossier`, des secondes sur un téléphone) continuent ; leur issue arrive ensuite avec le retour.
+  if (typeof c.surFiche === 'function') { try { c.surFiche({ ok: true, numero, id, fiche: { ...fiche, ...(c.atelier === 'article' || c.atelier === 'vrac' ? { numeroPar: saisi0 ? 'moi' : 'vrm' } : {}) }, finales, enCours: true }); } catch (_) {} }
   // (11 déc., lot studio-photo-11dec) LE REGISTRE : chaque photo produite, inscrite sur SA fiche (id de la photo, SHA-256 des octets
   // exacts, empreinte perceptuelle) — src/atelier/reconnaissance.js. Le N° et l'identifiant du filigrane sont ceux de la fiche ;
   // d'où vient le N° (`numeroPar` : 'vrm' | 'moi') et quand (`creeAt`) se lisent sur elle.

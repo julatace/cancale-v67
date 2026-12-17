@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'studio-suite': {
+    en: ['After the watermark: prepare the listing', 'Or later: the item waits “In progress” in the studio.'],
+    es: ['Tras la marca: preparar el anuncio', 'O más tarde: el artículo espera «En preparación» en el estudio.'],
+    it: ['Dopo la filigrana: prepara l’annuncio', 'O più tardi: l’articolo aspetta «In preparazione» nello studio.'],
+    de: ['Nach dem Wasserzeichen: Anzeige vorbereiten', 'Oder später: der Artikel wartet „In Vorbereitung“ im Studio.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],

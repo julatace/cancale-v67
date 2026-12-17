@@ -242,6 +242,12 @@ export default {
   "stu.galerie": "Galerie",
   "stu.publierTitre": "Veröffentlichen",
   "stu.publierSous": "Wähle einen Ordner",
+  // (17 déc., studio-suite) la suite après le filigrane, « En préparation »
+  "stu.range": "Fotos werden gespeichert…",
+  "stu.preparer": "Anzeige vorbereiten",
+  "stu.plusTard": "Später",
+  "stu.prep.titre": "In Vorbereitung · {n}",
+  "stu.prep.tout": "Alle ansehen · {n}",
   "ea.refus.saisi": "Diese Nr. ist nicht lesbar: Ziffern, höchstens mit einem Buchstaben davor.",
   "ea.refus.archive": "Eine „B“-Nr. ist das Archiv: sie wird nie neu vergeben.",
   "ea.refus.pris": "Diese Nr. ist schon vergeben: eine Nr. wird nie zweimal vergeben.",

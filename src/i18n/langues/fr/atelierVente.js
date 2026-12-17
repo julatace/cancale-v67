@@ -242,6 +242,12 @@ export default {
   "stu.galerie": "Galerie",
   "stu.publierTitre": "Publier",
   "stu.publierSous": "Choisis un dossier",
+  // (17 déc., studio-suite) la suite après le filigrane, « En préparation »
+  "stu.range": "Je range les photos…",
+  "stu.preparer": "Préparer l’annonce",
+  "stu.plusTard": "Plus tard",
+  "stu.prep.titre": "En préparation · {n}",
+  "stu.prep.tout": "Tout voir · {n}",
   "ea.refus.saisi": "Ce N° n’est pas lisible : des chiffres, avec une lettre devant au plus.",
   "ea.refus.archive": "Un N° « B » est l’archive : il ne se redonne jamais.",
   "ea.refus.pris": "Ce N° est déjà servi : un N° ne se redonne jamais.",
