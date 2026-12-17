@@ -20,7 +20,8 @@
 //   E5 · langue choisie (`vrm_langue` = "de") ⇒ le titre allemand ; langue notée (`vrm_langue_detectee`) ⇒ la sienne ;
 //   E6 · une barre CHOISIE (`vrm_onglets_barre`) ou un compte eBay gardé (`vrm_barre_ebay:*` = 1) ⇒ la barre reste grise ;
 //   E7 · un écran inconnu (?tab=settings : pas de forme) ⇒ rien ; ?tab=messages ⇒ le titre sous la barre (forme « d ») ;
-//   E8 · index.html charge le script APRÈS la forme d'attente et avant l'app ; il ne lit jamais le contenu de la session.
+//   E8 · index.html charge le script APRÈS la forme d'attente et avant l'app ; il ne lit jamais le contenu de la session ;
+//   E9 · les noms des onglets d'état (Ventes, Achats, Annonces) sont écrits dans la langue de l'app, au téléphone seulement.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -82,7 +83,10 @@ async function dictionnaires() {
   return out;
 }
 
-function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...BARRE.map((x) => x.k)])].sort(); }
+// (17 déc., squelette-a-sa-place) Les noms des onglets d'état, écrits dans la forme d'attente (index.html `data-bs-texte`) : les
+// MÊMES clés que l'écran (Ventes.jsx `CASES_V`, AchatsV3.jsx `LIB`, Annonces.jsx `optionsV4`) — leurs nombres restent gris.
+const ONGLETS_ETAT = ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'a3.cours', 'a3.finalises', 'a3.annules', 'a3.retoursCourt', 'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes'];
+function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...BARRE.map((x) => x.k), ...ONGLETS_ETAT])].sort(); }
 
 // La partie EXÉCUTÉE (copiée telle quelle dans le fichier servi) : aucune dépendance, ES5, rien d'écrit dans le stockage.
 function corps() {
@@ -113,6 +117,9 @@ function corps() {
   titre.className = 'bs-t';
   titre.textContent = D[E.k] || TEXTES.fr[E.k];
   if (mm('(max-width: 759px)')) {
+    // Les noms des onglets d'état (Ventes, Achats, Annonces) : leur texte, dans la langue de l'app.
+    var et = sq.querySelectorAll('[data-bs-texte]');
+    for (var t = 0; t < et.length; t++) { var kt = et[t].getAttribute('data-bs-texte'); et[t].textContent = D[kt] || TEXTES.fr[kt] || ''; }
     var html = '';
     var rond = function (pos, nom) { return '<span class="bs-rond" style="' + pos + '">' + (nom === 'plus' ? svg('points', 34, 1.5) : svg(nom, nom === 'retour' ? 15 : 18, 1.5)) + '</span>'; };
     if (E.d) html += rond('left:19px', 'retour');
@@ -177,7 +184,8 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   const attrs = forme ? { 'data-vrm-boot-forme': forme } : {};
   const fait = (tag) => ({ tag, style: {}, attrs: {}, enfants: [], className: '', _html: '', textContent: '', setAttribute(k, v) { this.attrs[k] = String(v); }, appendChild(e) { this.enfants.push(e); return e; }, get lastChild() { return this._dernier; }, set innerHTML(v) { this._html = v; this._dernier = { textContent: '' }; }, get innerHTML() { return this._html; } });
   const cases = [0, 1, 2, 3, 4].map(() => fait('span'));
-  const sq = fait('div'); sq.querySelectorAll = (s) => (s === '.bs-onglets > span' ? cases : []);
+  const textes = ['vq.cours', 'vq.terminees', 'a3.retoursCourt', 'v4a.brouillons'].map((k) => { const e = fait('em'); e.cle = k; e.getAttribute = () => k; return e; });
+  const sq = fait('div'); sq.querySelectorAll = (s) => (s === '.bs-onglets > span' ? cases : s === '[data-bs-texte]' ? textes : []);
   const store = { ...ls };
   const stockage = { getItem: (k) => (k in store ? store[k] : null), key: (i) => Object.keys(store)[i] || null, get length() { return Object.keys(store).length; } };
   const doc = {
@@ -189,7 +197,8 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   vm.runInNewContext(code, { window: win, document: doc, location: { search }, navigator: { languages: nav, language: nav[0] }, URLSearchParams, JSON, String, Math, Array });
   const tete = sq.enfants[0] || null;
   const titre = tete ? tete.enfants.find((e) => e.className === 'bs-t') : null;
-  return { attrs, tete, titre: titre ? titre.textContent : null, top: titre ? titre.style.top : null, left: titre ? titre.style.left : null, ronds: tete ? (tete._html.match(/class="bs-rond"/g) || []).length : 0, cases: cases.map((c) => ({ txt: c._dernier ? c._dernier.textContent : '', actif: 'data-bs-actif' in c.attrs })) };
+  const etats = textes.map((e) => e.textContent);
+  return { etats, attrs, tete, titre: titre ? titre.textContent : null, top: titre ? titre.style.top : null, left: titre ? titre.style.left : null, ronds: tete ? (tete._html.match(/class="bs-rond"/g) || []).length : 0, cases: cases.map((c) => ({ txt: c._dernier ? c._dernier.textContent : '', actif: 'data-bs-actif' in c.attrs })) };
 }
 
 (async () => {
@@ -226,6 +235,9 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   const mail = executer(code, { ls: session, search: '?tab=emails', largeur: 1512 });
   dit(ordi.titre === D.fr['nav.achats'] && ordi.left === '438px' && ordi.top === '23.5px' && !('data-vrm-boot-barre' in ordi.attrs) && !places.length && !mail.tete,
     'E7b ordinateur ⇒ le titre à sa place mesurée (1100, 1280, 1512) ; E-mails non posé', { ordi, places, mail: !!mail.tete });
+  const attenduEt = (L) => ['vq.cours', 'vq.terminees', 'a3.retoursCourt', 'v4a.brouillons'].map((k) => D[L][k]).join('|');
+  dit(v.etats.join('|') === attenduEt('fr') && de.etats.join('|') === attenduEt('de') && !ordi.etats.some(Boolean),
+    'E9 les noms des onglets d’état sont écrits dans la langue de l’app (téléphone) ; leurs nombres restent gris', { fr: v.etats, de: de.etats });
   const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
   const iSq = html.indexOf('data-boot-squelette'), iT = html.indexOf('src="/demarrage-titres.js"'), iApp = html.indexOf('src="/src/main.jsx"');
   dit(iSq > 0 && iT > iSq && iT < iApp && !/getItem\('vrm_session'\)\s*\)\s*\./.test(code) && !/JSON\.parse\(lire\('vrm_session'/.test(code),
