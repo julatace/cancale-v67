@@ -44,11 +44,15 @@ const LIRE_STATS = () => {
     const cs = b ? getComputedStyle(b) : null;
     return { mois: c.getAttribute('data-sg-mois'), vv: c.getAttribute('data-sg-v'), h: r ? r.height : 0, bas: r ? r.bottom : null, haut: r ? r.top : null, t: t ? t.textContent.trim() : '', courant: c.hasAttribute('data-courant'),
       fondCol: transparent(c), plein: cs ? !transparent(b) : null, contour: cs ? (cs.boxShadow !== 'none' || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || ['Top', 'Right', 'Bottom', 'Left'].some((k) => parseFloat(cs['border' + k + 'Width']) > 0 && !/rgba\([^)]*,\s*0\)|transparent/.test(cs['border' + k + 'Color']))) : null, op: cs ? Number(cs.opacity) : null, encours: !!c.querySelector('[data-sg-encours]'),
+      // (17 déc.) En liste, le texte de la rangée est en retrait du bord de la carte, comme la phrase dessous (jamais collé au bord).
+      retrait: (() => { const k = c.closest('.n-carte'); const m = c.firstElementChild; const v = c.querySelector('[data-sg-val]'); if (!k || !m || !v || !c.matches('li')) return null; const K = k.getBoundingClientRect(); return Math.min(m.getBoundingClientRect().left - K.left, K.right - v.getBoundingClientRect().right); })(),
       // (17 déc.) La couverture du bénéfice n'est plus une rangée sous les colonnes : elle est dans « Pourquoi ? », par mois.
       couv: (document.querySelector(`[data-sa-benef-couv-mois="${c.getAttribute('data-sg-mois')}"]`) || { getAttribute: () => null }).getAttribute('data-sa-benef-couv'),
       couvTxt: ((document.querySelector(`[data-sa-benef-couv-mois="${c.getAttribute('data-sg-mois')}"]`) || {}).textContent || '').trim(),
       sousCouv: !!c.querySelector('[data-sa-benef-couv]') }; });
   const ca = colonnes('[data-sa-ca]'), benef = colonnes('[data-sa-benef]');
+  const reperesCa = [...document.querySelectorAll('[data-sa-ca] .n-sg-repere:not([data-zero]), [data-sa-ca] .n-sg-repere-v')].length;
+  const formeCa = at('[data-sa-ca]', 'data-sa-forme'), formeBenef = at('[data-sa-benef]', 'data-sa-forme');
   const barres = ca.length, m6 = ca;
   const rails = [...document.querySelectorAll('[data-sa-bloc="mois"] *, [data-sa-bloc="benefice"] *')].filter((e) => /piste|rail/.test(String(e.className || ''))).length;
   const ry = document.querySelector('[data-sa-rythme]');
@@ -69,16 +73,19 @@ const LIRE_STATS = () => {
   // (17 déc., 2e revue) AUCUN CONTOUR : ni sur les rubriques, ni sur la période (la boîte VISIBLE : le menu s'il se voit, sinon son
   // libellé), ni sur les barres — bordure peinte (épaisseur > 0 et couleur non transparente), outline, ombre. Et la taille des rubriques.
   const peint = (c) => c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c);
-  const contours = (e) => { const cs = getComputedStyle(e); const o = [];
+  const contours = (e, ps) => { const cs = getComputedStyle(e, ps || null); const o = [];
     for (const k of ['Top', 'Right', 'Bottom', 'Left']) if (parseFloat(cs['border' + k + 'Width']) > 0 && cs['border' + k + 'Style'] !== 'none' && peint(cs['border' + k + 'Color'])) o.push('border' + k);
     if (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) o.push('outline'); if (cs.boxShadow && cs.boxShadow !== 'none') o.push('ombre'); return o; };
   const choixPer = document.querySelector('[data-ps-fenetre-choix]');
   const boitePer = choixPer ? (Number(getComputedStyle(choixPer).opacity) > 0 ? choixPer : (choixPer.closest('label') || choixPer.parentElement)) : null;
-  const aContour = [...document.querySelectorAll('.n-ps-barre [role="radio"]'), boitePer, ...document.querySelectorAll('[data-sa-bloc] [data-sg-barre]')].filter((e) => e && vu(e))
-    .map((e) => ({ e: (e.getAttribute('data-ps-seg-choix') || e.className || e.tagName).toString().slice(0, 40), c: contours(e) })).filter((x) => x.c.length);
+  // (17 déc., 3e revue) … et le rail lui-même, et les cartes (En bref, Chiffre d'affaires, Bénéfice…), pseudo-éléments compris.
+  const contoursPs = (e, ps) => { const cs = getComputedStyle(e, ps); return (cs.content === 'none' || cs.content === 'normal') ? [] : contours.call(null, e, ps); };
+  const aContour = [...document.querySelectorAll('.n-ps-barre [role="radio"]'), boitePer, ...document.querySelectorAll('[data-sa-bloc] [data-sg-barre]'),
+    ...document.querySelectorAll('.n-ps-barre, .n-ps-barre .n-segmente, [data-ps] .n-carte, [data-ps] .n-carte-corps')].filter((e) => e && vu(e))
+    .flatMap((e) => [null, '::before', '::after'].map((ps) => ({ e: (e.getAttribute('data-ps-seg-choix') || e.className || e.tagName).toString().slice(0, 40) + (ps || ''), c: ps ? contoursPs(e, ps) : contours(e) }))).filter((x) => x.c.length);
   const tailleSeg = [...document.querySelectorAll('.n-ps-barre [role="radio"]')].map((e) => parseFloat(getComputedStyle(e).fontSize));
   const rangeeCouv = [...document.querySelectorAll('[data-sa-benef] [data-sa-benef-couv]')].filter(vu).length;
-  return { aContour, tailleSeg, rangeeCouv, periode: !!boitePer, ca, benef, rails, rythme, cpt, totalComptes, svPer, tuiles, selMois, fenetre, m6, seg: ps ? ps.getAttribute('data-ps-seg') : null, mois6: at('[data-sa-bloc="mois"]', 'data-sa-mois6'), blocs, barres, sites, comptes, vide, zeros, cibles,
+  return { reperesCa, formeCa, formeBenef, aContour, tailleSeg, rangeeCouv, periode: !!boitePer, ca, benef, rails, rythme, cpt, totalComptes, svPer, tuiles, selMois, fenetre, m6, seg: ps ? ps.getAttribute('data-ps-seg') : null, mois6: at('[data-sa-bloc="mois"]', 'data-sa-mois6'), blocs, barres, sites, comptes, vide, zeros, cibles,
     pano: at('[data-pano-ecart]', 'data-pano-ecart'), hero: at('[data-ps-mois]', 'data-ps-mois'), nSitesModele: Number(at('[data-sa-bloc="mois"]', 'data-sa-n-sites') || 0), deborde: document.documentElement.scrollWidth > window.innerWidth + 1 };
 };
 // Les cartes à 2 valeurs « — » ou plus (Pilotage : `.n-carte` du bloc ; Leboncoin/Vestiaire : `[data-pa-site]`).
@@ -115,7 +122,7 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
     await pg.screenshot({ path: path.join(SHOTS, `${nomBase}-${W}-${sombre ? 'sombre' : 'clair'}-apercu.png`) });
     dit(s.seg === 'apercu', `A ${ou} : Statistiques s'ouvre sur « Aperçu »`, s.seg);
     if (nomBase !== 'nonlu') {
-      dit(s.periode && !s.aContour.length, `N ${ou} : aucun contour — rubriques, période, barres (bordure peinte, outline, ombre)`, s.aContour);
+      dit(s.periode && !s.aContour.length, `N ${ou} : aucun contour — rubriques, rail, période, cartes, barres (bordure peinte, outline, ombre, ::before/::after)`, s.aContour);
       dit(s.tailleSeg.length === 5 && (W >= 760 || s.tailleSeg.every((t) => t >= 15)), `N ${ou} : les rubriques ${W < 760 ? 'en 15 px au moins (rail qui défile)' : 'toutes rendues'}`, s.tailleSeg);
       dit(!s.rangeeCouv, `N ${ou} : bénéfice — aucune rangée de couverture sous les mois`, s.rangeeCouv);
     }
@@ -127,6 +134,12 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       // G. LES GRAPHIQUES (5 déc., « les graphiques sont pas ouf ») : jugés sur les MESURES, jamais sur un libellé.
       const nAttendu = W < 1024 ? 6 : 12;
       const C0 = s.ca;
+      // (17 déc., 3e revue) Sous 4 mois au montant : une LISTE (mois · montant, le plus récent d'abord, « en cours ») — pas de graphique.
+      const avecMontant = C0.filter((x) => x.vv !== '' && x.vv !== '0');
+      if (avecMontant.length < 4) {
+        dit(s.formeCa === 'liste' && C0.length >= 1 && C0.every((x) => x.vv !== '' && /\d/.test(x.t) && x.h === 0) && C0.filter((x) => x.courant).every((x) => x.encours) && C0.every((x, k) => k === 0 || x.mois < C0[k - 1].mois) && C0.every((x) => x.retrait != null && x.retrait >= 12),
+          `G ${ou} : ${avecMontant.length} mois au montant ⇒ le chiffre d'affaires en LISTE (mois · montant, le plus récent d'abord, « en cours »), aucune colonne, texte en retrait du bord (≥ 12 px)`, { forme: s.formeCa, C0 });
+      } else {
       dit(C0.length >= 1 && C0.length <= nAttendu && C0[0].vv !== '' && C0[C0.length - 1].courant && C0.filter((x) => x.courant).length === 1,
         `G ${ou} : chiffre d'affaires en colonnes, ${nAttendu} mois au plus, la série commence au 1er mois qui a des données, le mois en cours en dernier`, C0.map((x) => x.mois + ':' + x.vv));
       dit(!s.rails && C0.every((x) => x.fondCol), `G ${ou} : aucune colonne sur un rail ni une capsule de fond`, { rails: s.rails });
@@ -135,10 +148,12 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
       const ecartsH = pos.map((x) => Math.abs(x.h - (Number(x.vv) / kMax) * hMax));
       dit(pos.length >= 2 && ecartsH.every((e) => e <= 1.5), `G ${ou} : la hauteur de chaque colonne est PROPORTIONNELLE à son montant (à 1,5 px près)`, pos.map((x, k) => `${x.mois} ${x.vv} → ${x.h.toFixed(1)} (écart ${ecartsH[k].toFixed(2)})`));
       dit(pos.every((x) => Math.abs(x.bas - pos[0].bas) <= 0.5), `G ${ou} : toutes posées sur la même ligne de base`, pos.map((x) => x.bas));
-      dit(C0.every((x) => (x.vv === '' ? x.t === '' && x.h === 0 : /\d/.test(x.t))), `G ${ou} : un montant au-dessus de chaque colonne ; pas su ⇒ ni tiret ni colonne`, C0.map((x) => x.mois + ':' + x.t));
+      { const mx = pos.reduce((a, x) => (Number(x.vv) > Number(a.vv) ? x : a), pos[0] || {}); const veut = new Set([mx.mois, ...C0.filter((x) => x.courant && x.vv !== '').map((x) => x.mois)]);
+        dit(C0.every((x) => (x.vv === '' ? x.t === '' && x.h === 0 : veut.has(x.mois) ? /\d/.test(x.t) : x.t === '')) && s.reperesCa === 0, `G ${ou} : le montant sur la plus haute colonne et le mois en cours seulement ; ni grille ni graduation ; pas su ⇒ ni tiret ni colonne`, { t: C0.map((x) => x.mois + ':' + x.t), reperes: s.reperesCa }); }
       const cour = C0.find((x) => x.courant);
       dit(!!cour && cour.encours && (cour.vv === '' || (cour.plein && !cour.contour && cour.op > 0.3 && cour.op < 0.6)), `G ${ou} : le mois en cours rempli à ~45 %, sans contour, « en cours »`, cour);
       dit(C0.filter((x) => !x.courant && x.vv !== '').every((x) => x.plein), `G ${ou} : les mois finis pleins, d'une seule encre`, C0);
+      }
       // Le rythme du mois : deux séries (ce mois, le mois d'avant aux mêmes jours), la pastille = l'écart d'Argent · Mois.
       const R = s.rythme;
       dit(!!R && R.lCur > 0 && (R.prev ? R.lPrev > 0 : true) && R.legendes === 2, `G ${ou} : « Rythme du mois », la courbe de ce mois et celle du mois d'avant (légende des deux)`, R);
@@ -185,7 +200,9 @@ async function unEcran(nav, nomBase, b, taille, sombre) {
           const ok = g.n > 0 && g.nNet > 0 ? x.vv === g.net && x.couv === `${g.nNet}/${g.n}` && x.couvTxt.replace(/[\s  ]/g, '').includes(`${g.nNet}/${g.n}`) : x.vv === '' && x.t === '' && x.h === 0 && (g.n > 0 ? x.couv === `0/${g.n}` : true);
           return { mois: x.mois, ok: ok && !x.sousCouv, ecran: x.vv, couv: x.couv, sousCouv: x.sousCouv, gains: g }; });
         dit(juge.length && juge.every((x) => x.ok) && Object.keys(vb).length > 0, `G ${ou} : le bénéfice mois par mois = Gains · Par mois au centime, la couverture dans « Pourquoi ? » (aucune rangée sous les colonnes), 0 % ⇒ aucune colonne`, juge);
-        dit(s.benef.map((x) => x.mois).join(',') === s.ca.map((x) => x.mois).join(','), `G ${ou} : bénéfice et chiffre d'affaires sur les MÊMES mois`, { ca: s.ca.map((x) => x.mois), benef: s.benef.map((x) => x.mois) });
+        if (s.formeCa === 'colonnes' && s.formeBenef === 'colonnes') dit(s.benef.map((x) => x.mois).join(',') === s.ca.map((x) => x.mois).join(','), `G ${ou} : bénéfice et chiffre d'affaires sur les MÊMES mois`, { ca: s.ca.map((x) => x.mois), benef: s.benef.map((x) => x.mois) });
+        // (17 déc., 3e revue) En liste, chaque mois du bénéfice est un mois du chiffre d'affaires (jamais un mois sans vente).
+        else dit(s.benef.every((x) => s.ca.some((c) => c.mois === x.mois)) && (s.formeBenef === 'liste' ? s.benef.every((x) => x.h === 0) : true), `G ${ou} : chaque mois du bénéfice est un mois du chiffre d'affaires (formes ${s.formeCa}/${s.formeBenef})`, { ca: s.ca.map((x) => x.mois), benef: s.benef.map((x) => x.mois) });
       } else dit(false, `G ${ou} : le graphique du bénéfice est montré (relevé lu)`, s.blocs);
     }
     dit(!s.deborde, `X ${ou} : la page ne déborde pas`);

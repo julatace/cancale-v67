@@ -258,6 +258,7 @@
      les mois finis, le mois en cours en contour seul ; le négatif sous la base, en gris (jamais de rouge). */
   .n-sg-col, .n-sg-rythme { --n-sg-h: 150px; --n-sg-axe: 40px; --n-sg-repere: var(--n-trait); padding: 26px 16px 4px; position: relative; }
   .n-sg-trace { position: relative; height: var(--n-sg-h); margin-left: var(--n-sg-axe); }
+  .n-sg-col { --n-sg-axe: 0px; }   /* (17 déc., 3e revue) plus de graduations à gauche des colonnes : la place leur revient */
   .n-sg-col .n-sg-trace { margin-bottom: 44px; }
   .n-sg-repere { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--n-sg-repere); }
   .n-sg-repere[data-zero] { border-top-color: var(--n-encre-3); }
@@ -330,4 +331,13 @@
   .n-colonne.n-sa-paire { align-self: stretch; display: flex; flex-direction: column; }
   .n-colonne.n-sa-paire > .n-carte { flex: 1 1 auto; display: flex; flex-direction: column; }
   .n-colonne.n-sa-paire > .n-carte > .n-carte-corps { flex: 1 1 auto; }   /* la boîte visible est le corps, pas la section */
+}
+@layer vrm-natif {
+  /* (17 déc., 3e revue) Moins de 4 mois : la liste des mois (StatsGraphes `ListeMois`) — rangées calmes, montant à droite, chiffres tabulaires. */
+  .n-sg-liste { list-style: none; margin: 0; padding: 0 16px; font-variant-numeric: tabular-nums; }
+  .n-sg-liste-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .n-sg-liste-ligne + .n-sg-liste-ligne { box-shadow: inset 0 0.5px 0 var(--n-bord); }
+  .n-sg-liste-mois { font: var(--n-t-corps); color: var(--n-encre); min-width: 0; }
+  .n-sg-liste-encours { color: var(--n-encre-2); }
+  .n-sg-liste-v { font: var(--n-t-corps-fort); color: var(--n-encre); white-space: nowrap; text-align: end; }
 }

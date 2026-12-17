@@ -326,10 +326,17 @@ function lisible() {
     'la période est le libellé du chiffre (« … ⌄ », menu natif dessus), plus de boîte bordée « 30 j »');
   dit(!/Etincelle/.test(sp) && !/n-ps-mois-courbe/.test(sp + cssS), 'plus de petite courbe sous le chiffre (la tendance est le graphique du dessous)');
   dit(/\.n-sg-colonne\[data-courant\] \.n-sg-barre \{ opacity: \.45; box-shadow: none; \}/.test(cssS) && !/\.n-sg-colonne\[data-courant\] \.n-sg-barre \{[^}]*(inset|outline|border:)/.test(cssS), 'le mois en cours : rempli à 45 %, aucun contour');
-  dit(/const lib = p\.v == null \? '' : etiquette\(p\);/.test(lire('src/natif/ecrans/StatsGraphes.jsx')), 'un mois pas su : ni barre ni tiret au-dessus');
+  dit(/const lib = p\.v == null \|\| \(p !== plusHaut && !p\.courant\) \? '' : etiquette\(p\);/.test(lire('src/natif/ecrans/StatsGraphes.jsx')), 'un mois pas su : ni barre ni tiret au-dessus');
   const blocB = (sa.match(/<Carte titre=\{tr\('sg\.benef\.titre'\)\}[\s\S]*?<\/Carte>/) || [''])[0];
   dit(!!blocB && !/sousEtiquette=/.test(blocB) && /<Pourquoi attrs=\{\{ 'data-sa-benef-pourquoi': '' \}\}>[\s\S]{0,300}data-sa-benef-couv-mois=\{p\.cle\} data-sa-benef-couv=/.test(blocB), 'bénéfice : plus de rangée « 0/1 — 1/1 » sous les mois, la couverture par mois sous « Pourquoi ? »');
   dit(/<Faits colonnes=\{3\} className="n-sa-bref">/.test(sa) && /@media \(max-width: 759px\) \{\s*\.n-faits\.n-sa-bref \{ display: flex; flex-direction: column;/.test(cssS) && /\.n-sa-bref > \.n-fait > \.n-fait-valeur \{[^}]*text-align: end;/.test(cssS), 'En bref : trois rangées au téléphone (valeur à droite), trois colonnes à l’ordinateur');
+  // (17 déc., 3e revue) Sous 4 mois au montant : une liste ; dès 4, des colonnes sans grille ni graduation, le montant sur la plus haute et le mois en cours.
+  const sg = lire('src/natif/ecrans/StatsGraphes.jsx');
+  dit(/export const MOIS_POUR_GRAPHIQUE = 4;/.test(sg) && /export const moisAvecMontant = \(points\) => points\.filter\(\(p\) => p\.v != null && p\.v !== 0\);/.test(sg)
+    && (sa.match(/moisAvecMontant\((?:vus|ptsB)\)\.length < MOIS_POUR_GRAPHIQUE/g) || []).length === 2, 'moins de 4 mois au montant ⇒ une liste (chiffre d’affaires et bénéfice)');
+  dit(!/G\.reperes\.map/.test(sg.split('export function ColonnesMois')[1].split('export function ListeMois')[0]) && /const lib = p\.v == null \|\| \(p !== plusHaut && !p\.courant\) \? '' : etiquette\(p\);/.test(sg) && /\.n-sg-col \{ --n-sg-axe: 0px; \}/.test(cssS),
+    'colonnes : ni grille ni graduation, le montant sur la plus haute et sur le mois en cours seulement');
+  dit(/html:root:root:root body \.n-ps :is\(\.n-carte, \.n-carte-corps, \.n-ps-barre, \.n-ps-barre \.n-segmente\) \{ border-color: transparent !important; box-shadow: none !important; outline: 0 !important; \}/.test(sob), 'Statistiques : aucun filet sur le rail ni sur les cartes (couche vrm-v3)');
   const ap = lire('src/App.jsx');
   dit(/\{seg !== 'resume' && !sansComptes \? <BoutonComptesArgent/.test(ap) && /sansComptes=\{!premierJour\}/.test(ap) && /const comptesLien = large && onNav \? <BoutonComptesArgent/.test(ap) && /\{comptesLien\}/.test(sp), 'ordinateur : « Comptes · N › » sur la ligne de la période, plus seul en haut de Statistiques');
   dit(/data-sg-dense=\{N > 8 \? '1' : undefined\}/.test(lire('src/natif/ecrans/StatsGraphes.jsx')) && /\.n-sg-col\[data-sg-dense\] :is\(\.n-sg-mois, \.n-sg-sous\) \{ font-size: 10\.5px;/.test(cssS) && /@media \(min-width: 1024px\) \{ \.n-sg-col \{ padding-right: 32px; \} \}/.test(cssS), 'douze mois : les mois ne se touchent pas, « en cours » reste dans la carte');
@@ -417,8 +424,8 @@ function prouver() {
     ['rubrique choisie hors de la vue', 'src/natif/ecrans/StatsPilotage.jsx', 'ref={barreRef}', ''],
     ['période en boîte bordée', 'src/natif/ecrans/stats.css', '.n-ps-periode { position: relative;', '.n-ps-periode { border: 1px solid var(--n-bord); position: relative;'],
     ['mois en cours en contour', 'src/natif/ecrans/stats.css', '.n-sg-colonne[data-courant] .n-sg-barre { opacity: .45; box-shadow: none; }', '.n-sg-colonne[data-courant] .n-sg-barre { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }'],
-    ['mois pas su : un tiret', 'src/natif/ecrans/StatsGraphes.jsx', "const lib = p.v == null ? '' : etiquette(p);", "const lib = p.v == null ? '—' : etiquette(p);"],
-    ['bénéfice : rangée de couverture', 'src/natif/ecrans/StatsApercu.jsx', "nomSerie={tr('sg.benef.titre')} attrs={{ 'data-sa-benef': '' }}/>", "nomSerie={tr('sg.benef.titre')} sousEtiquette={(p) => p.n} attrs={{ 'data-sa-benef': '' }}/>"],
+    ['mois pas su : un tiret', 'src/natif/ecrans/StatsGraphes.jsx', "const lib = p.v == null || (p !== plusHaut && !p.courant) ? '' : etiquette(p);", "const lib = p.v == null ? '—' : (p !== plusHaut && !p.courant) ? '' : etiquette(p);"],
+    ['bénéfice : rangée de couverture', 'src/natif/ecrans/StatsApercu.jsx', "nomSerie={tr('sg.benef.titre')} attrs={{ 'data-sa-benef': '', 'data-sa-forme': 'colonnes' }}/>", "nomSerie={tr('sg.benef.titre')} sousEtiquette={(p) => p.n} attrs={{ 'data-sa-benef': '', 'data-sa-forme': 'colonnes' }}/>"],
     ['En bref en grille au téléphone', 'src/natif/ecrans/StatsApercu.jsx', '<Faits colonnes={3} className="n-sa-bref">', '<Faits colonnes={3}>'],
     ['Comptes seul en haut de Statistiques', 'src/App.jsx', "{seg !== 'resume' && !sansComptes ? <BoutonComptesArgent", "{seg !== 'resume' ? <BoutonComptesArgent"],
     ['douze mois serrés', 'src/natif/ecrans/StatsGraphes.jsx', "data-sg-dense={N > 8 ? '1' : undefined}", ''],
@@ -426,6 +433,11 @@ function prouver() {
     ['axe en centimes', 'src/natif/ecrans/StatsApercu.jsx', "const montantAxe = (v) => (v < 0 ? '\\u2212' : '') + nombre(Math.round(Math.abs(v))) + ' €';", 'const montantAxe = (v) => montant(Math.round(v));'],
     ['marge à une décimale', 'src/natif/ecrans/StatsApercu.jsx', "nombre(Math.round(Mg.pct)) + ' %'", "nombre(Mg.pct) + ' %'"],
     ['téléphone : deux tuiles et des liens', 'src/ecrans/Stats.jsx', '{pilotage ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}\n      <StatsVitrine', '<StatsVitrine'],
+    ['liste dès 2 mois seulement', 'src/natif/ecrans/StatsGraphes.jsx', 'export const MOIS_POUR_GRAPHIQUE = 4;', 'export const MOIS_POUR_GRAPHIQUE = 2;'],
+    ['chiffre d’affaires toujours en colonnes', 'src/natif/ecrans/StatsApercu.jsx', '{moisAvecMontant(vus).length < MOIS_POUR_GRAPHIQUE', '{false'],
+    ['montant sur chaque colonne', 'src/natif/ecrans/StatsGraphes.jsx', "const lib = p.v == null || (p !== plusHaut && !p.courant) ? '' : etiquette(p);", "const lib = p.v == null ? '' : etiquette(p);"],
+    ['grille remise', 'src/natif/ecrans/StatsGraphes.jsx', '<div className="n-sg-repere" data-zero="1" style={{ top: base + \'%\' }} aria-hidden="true"/>', '{G.reperes.map((r) => <div key={r} className="n-sg-repere" style={{ top: y(r) + \'%\' }}/>)}'],
+    ['filet sur les cartes de Statistiques', 'src/natif/ordi-sobre.css', 'body .n-ps :is(.n-carte, .n-carte-corps, .n-ps-barre, .n-ps-barre .n-segmente) { border-color: transparent !important; box-shadow: none !important; outline: 0 !important; }', 'body .n-ps .n-aucun { }'],
     ['petite courbe remise', 'src/natif/ecrans/StatsPilotage.jsx', "import { FENETRES, SEGMENTS_STATS }", "import Etincelle from '../Etincelle.jsx';\nimport { FENETRES, SEGMENTS_STATS }"],
     ['widget : repli e-mails complet', 'api/widget.js', "moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails'", 'moneyAuMoins: moneyNonComptees > 0'],
   ];

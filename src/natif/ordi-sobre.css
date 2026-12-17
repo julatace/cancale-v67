@@ -298,3 +298,12 @@
   html:root:root:root body .n-eg-prop[data-eg-prop-forme="cellule"] :is([data-eg-autre], [data-eg-propre]) { position: relative !important; }
   html:root:root:root body .n-eg-prop[data-eg-prop-forme="cellule"] :is([data-eg-autre], [data-eg-propre])::before { content: "" !important; position: absolute !important; top: -4px !important; bottom: -4px !important; left: 0 !important; right: 0 !important; }
 }
+
+/* (17 déc., 3e revue — Julien déteste les contours) Statistiques : le rail des rubriques et les cartes (En bref, Chiffre d'affaires,
+   Bénéfice…) n'ont AUCUN filet, ni bordure ni ombre ni pseudo-élément qui en dessine un : un aplat calme seul, comme Ma journée.
+   Banc argent-lisible N (bordure peinte, outline, ombre, ::before/::after, calculés). */
+@layer vrm-v3 {
+  html:root:root:root body .n-ps :is(.n-carte, .n-carte-corps, .n-ps-barre, .n-ps-barre .n-segmente) { border-color: transparent !important; box-shadow: none !important; outline: 0 !important; }
+  html:root:root:root body .n-ps :is(.n-carte, .n-carte-corps, .n-ps-barre, .n-ps-barre .n-segmente)::before,
+  html:root:root:root body .n-ps :is(.n-carte, .n-carte-corps, .n-ps-barre, .n-ps-barre .n-segmente)::after { border-color: transparent !important; box-shadow: none !important; }
+}

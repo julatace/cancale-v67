@@ -124,6 +124,12 @@ const aller=async(pg,tab,repere,ms=1500)=>{
     }
   }
   if(repere) await pg.waitForFunction((r)=>document.querySelector(r)||/pas pu s'afficher/.test(document.body.innerText),repere,{timeout:20000}).catch(()=>{});
+  // (17 déc.) Course au téléphone : la feuille « Par compte » s'ouvre parce que le repère n'était pas encore là, puis le repère
+  // arrive dans la page, SOUS la feuille, qui intercepte alors chaque toucher. Le repère n'est pas dans la feuille ⇒ on la ferme.
+  if(tab==='dashboard'&&repere&&await pg.evaluate((r)=>{ const f=document.querySelector('[data-n-portail] .n-feuille-couche'); return !!f&&!f.querySelector(r)&&!!document.querySelector(r); },repere)){
+    await pg.keyboard.press('Escape').catch(()=>{});
+    await pg.waitForFunction(()=>!document.querySelector('[data-n-portail] .n-feuille-couche'),null,{timeout:5000}).catch(()=>{});
+  }
   await pg.waitForTimeout(ms);
 };
 const publier=async(pg)=>{
@@ -206,11 +212,14 @@ const vue=async(pg,cle)=>{
         { const b=pg.locator('[data-ps-seg-choix="apercu"]').first(); if(await b.count()){ await b.click(); await pg.waitForSelector('[data-sa-benef]',{timeout:15000}).catch(()=>{}); } }
         const G=await pg.evaluate(()=>Object.fromEntries([...document.querySelectorAll('[data-sa-benef] [data-sg-mois]')].map(c=>{ const b=c.querySelector('[data-sg-barre]'); const k=document.querySelector(`[data-sa-benef-couv-mois="${c.getAttribute('data-sg-mois')}"]`);
           return [c.getAttribute('data-sg-mois'),{ v:c.getAttribute('data-sg-v'), barre:!!b&&b.getBoundingClientRect().height>0, t:(c.querySelector('[data-sg-val]')||{}).textContent||'', couv:k?k.getAttribute('data-sa-benef-couv'):null, couvTxt:k?k.textContent.trim():'', sous:!!c.querySelector('[data-sa-benef-couv]') }]; })));
+        G.__forme=await pg.evaluate(()=>{ const e=document.querySelector('[data-sa-benef]'); return e?e.getAttribute('data-sa-forme'):null; });
+        G.__couv=await pg.evaluate(()=>Object.fromEntries([...document.querySelectorAll('[data-sa-benef-couv-mois]')].map((e)=>[e.getAttribute('data-sa-benef-couv-mois'),e.getAttribute('data-sa-benef-couv')])));
         G.__auPlus=await pg.evaluate(()=>{ const e=document.querySelector('[data-sa-benef-auplus]'); return e?e.getAttribute('data-sa-benef-auplus'):null; });
         console.log('   aperçu',JSON.stringify(G));
         const G1=G[YM1], G2=G[YM2];
-        dit(!!G1&&!!M1&&G1.v===M1.net&&G1.barre&&G1.couv===`${M1.nNet}/${M1.n}`&&G1.couvTxt.replace(/[\s\u00a0\u202f]/g,'').includes(`${M1.nNet}/${M1.n}`)&&!G1.sous&&!/au plus/.test(G1.t)&&Number(G.__auPlus)>=1,'V7 · '+YM1+' : le graphique Bénéfice = Gains au centime (54,50), couverture 2/4 dans « Pourquoi ? » (17 déc.) ; « au plus » dit UNE fois sous le graphe (12 déc.), jamais sur la barre',{ ...G1, auPlus: G.__auPlus });
-        dit(!!G2&&G2.v===''&&!G2.barre&&G2.t.trim()===''&&!G2.sous&&G2.couv===`0/${M2?M2.n:'?'}`,'V7 · '+YM2+' : aucun prix d’achat connu ⇒ pas de colonne, ni tiret ni 0 €, la couverture 0/n dans « Pourquoi ? »',G2);
+        dit(!!G1&&!!M1&&G1.v===M1.net&&(G1.barre||G.__forme==='liste')&&G1.couv===`${M1.nNet}/${M1.n}`&&G1.couvTxt.replace(/[\s\u00a0\u202f]/g,'').includes(`${M1.nNet}/${M1.n}`)&&!G1.sous&&!/au plus/.test(G1.t)&&Number(G.__auPlus)>=1,'V7 · '+YM1+' : le graphique Bénéfice = Gains au centime (54,50), couverture 2/4 dans « Pourquoi ? » (17 déc.) ; « au plus » dit UNE fois sous le graphe (12 déc.), jamais sur la barre',{ ...G1, auPlus: G.__auPlus });
+        // (17 déc., 3e revue) Sous 4 mois au montant, le bénéfice est une LISTE : le mois sans prix connu n'y a pas de rangée du tout.
+        dit(G.__forme==='liste' ? (!G2 && G.__couv[YM2]===`0/${M2?M2.n:'?'}`) : (!!G2&&G2.v===''&&!G2.barre&&G2.t.trim()===''&&!G2.sous&&G2.couv===`0/${M2?M2.n:'?'}`),'V7 · '+YM2+' : aucun prix d’achat connu ⇒ pas de colonne, ni tiret ni 0 €, la couverture 0/n dans « Pourquoi ? »',G2);
         { const b=pg.locator('[data-ps-seg-choix="gains"]').first(); if(await b.count()){ await b.click(); await pg.waitForSelector('[data-ps-bloc="gains"]',{timeout:15000}).catch(()=>{}); } }
         await vue(pg,'mois').catch(()=>{}); await pg.waitForSelector('[data-vb-mois]',{timeout:15000}).catch(()=>{});
         dit(!/compte_exclu|91007/.test(S.carte),'V5 · le compte exclu n’est pas dans « Par mois »');

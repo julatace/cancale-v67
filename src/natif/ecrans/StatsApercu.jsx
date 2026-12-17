@@ -11,7 +11,7 @@ import React from 'react';
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
 import { detailMarge } from './margeCouverture.js';   // (13 déc., n° 20) la couverture lue sur le total des ventes
 import { Colonne, Carte, Vide, Bouton, Faits, Fait, Pourquoi } from '../index.js';
-import { ColonnesMois, CourbeRythme, ComptesPart, bulleCa, useLarge } from './StatsGraphes.jsx';
+import { ColonnesMois, ListeMois, moisAvecMontant, MOIS_POUR_GRAPHIQUE, CourbeRythme, ComptesPart, bulleCa, useLarge } from './StatsGraphes.jsx';
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 const nomMois = (t, forme = 'long') => { try { return new Date(t).toLocaleDateString(localeCourante(), { month: forme }); } catch (_) { return ''; } };
@@ -108,7 +108,10 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
           <Colonne pleine={!(ptsB && large)} className={ptsB && large ? 'n-sa-paire' : ''}>
             <Carte titre={tr('sg.ca.titre')} attrs={{ 'data-sa-bloc': 'mois', 'aria-busy': lecture ? 'true' : undefined, 'data-sa-mois6': M6.map((x) => cents(x.v)).join(','), 'data-sa-mois-vus': vus.map((x) => x.cle).join(','), 'data-sa-n-sites': sites ? String(sites.length) : '' }}>
               {vus.length ? <>
-                <ColonnesMois points={vus} montant={montantAxe} etiquette={etiq} texteBulle={bulleCa(montant)} nomSerie={tr('sg.ca.titre')} attrs={{ 'data-sa-ca': '' }}/>
+                {/* (17 déc., 3e revue) Sous 4 mois qui ont un montant : une liste de rangées, pas un graphique presque vide. */}
+                {moisAvecMontant(vus).length < MOIS_POUR_GRAPHIQUE
+                  ? <ListeMois points={vus} etiquette={(p) => (p.v === 0 ? '0 €' : etiq(p))} nomSerie={tr('sg.ca.titre')} attrs={{ 'data-sa-ca': '', 'data-sa-forme': 'liste' }}/>
+                  : <ColonnesMois points={vus} montant={montantAxe} etiquette={etiq} texteBulle={bulleCa(montant)} nomSerie={tr('sg.ca.titre')} attrs={{ 'data-sa-ca': '', 'data-sa-forme': 'colonnes' }}/>}
                 <p className="n-sa-note">{tr('sa.mois.note')}</p>
               </> : <p className="n-sa-note" data-sa-raison="mois">{lecture ? tr('v2.jour.lecture') : tr('sa.mois.vide')}</p>}
             </Carte>
@@ -120,7 +123,9 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
               <Carte titre={tr('sg.benef.titre')} attrs={{ 'data-sa-bloc': 'benefice' }}>
                 {/* (17 déc., revue du coordinateur) Plus de rangée « 0/1 — — 1/1 … 3/4 » sous les mois (du bruit) : la couverture de chaque
                     mois est sous « Pourquoi ? » (`data-sa-benef-couv-mois`) ; un mois sans prix d'achat connu n'a ni barre ni tiret. */}
-                {ptsB.some((x) => x.v != null) ? <ColonnesMois points={ptsB} montant={montantAxe} etiquette={etiqB} texteBulle={bulleB} nomSerie={tr('sg.benef.titre')} attrs={{ 'data-sa-benef': '' }}/>
+                {ptsB.some((x) => x.v != null) ? (moisAvecMontant(ptsB).length < MOIS_POUR_GRAPHIQUE
+                  ? <ListeMois points={ptsB} etiquette={etiqB} nomSerie={tr('sg.benef.titre')} attrs={{ 'data-sa-benef': '', 'data-sa-forme': 'liste' }}/>
+                  : <ColonnesMois points={ptsB} montant={montantAxe} etiquette={etiqB} texteBulle={bulleB} nomSerie={tr('sg.benef.titre')} attrs={{ 'data-sa-benef': '', 'data-sa-forme': 'colonnes' }}/>)
                   : <p className="n-sa-note" data-sa-raison="benefice">{tr('sg.benef.aucun')}</p>}
                 <p className="n-sa-note">{tr('sg.benef.note')}</p>
                 {ptsB.some((p) => p.n > 0) || nAuPlus > 0 ? <Pourquoi attrs={{ 'data-sa-benef-pourquoi': '' }}>
