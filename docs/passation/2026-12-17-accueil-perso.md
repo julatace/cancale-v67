@@ -15,10 +15,10 @@ site » (`Aujourdhui.jsx` `ParSite`) est une répartition déjà rangée par mon
   l'ordre habituel ; puis les sites reliés sans vente.
 - **Aucune vente** : les sites où un compte est relié (`CompteRelie.jsx` publie `presents`, comptes écartés exclus), dans
   l'ordre habituel.
-- **À la main** : Réglages → Affichage → « Ordre des sites » (`vrm_ordre_sites`, SYNC_KEYS : un réglage du compte). « Automatique »
+- **À la main** : Réglages → Apparence → Écrans → « Ordre des sites » (`src/parametres/categories.js`) (`vrm_ordre_sites`, SYNC_KEYS : un réglage du compte). « Automatique »
   allumé par défaut ; éteint, « Monter » range. Un choix à la main ne fait paraître aucun site sans compte ni vente.
 - **Rien ne saute** : le dernier ordre calculé est gardé sur l'appareil (`vrm_ordre_sites_cache`, localStorage direct, lu au
-  premier rendu) ; « pas su » (lecture ratée) ne le remplace jamais ; rien de su du tout ⇒ aucune case (jamais un ordre deviné
+  premier rendu) ; « pas su » (lecture ratée) ne le remplace jamais — ni par l'ordre des sites reliés : ventes pas sues ⇒ aucun ordre calculé ; rien de su du tout ⇒ aucune case (jamais un ordre deviné
   qui changerait). Les cases ont des places fixes : la valeur de la semaine arrive DANS sa case (« — » tant qu'elle n'est pas lue,
   « 0 » si lue et nulle).
 
@@ -30,8 +30,10 @@ site » (`Aujourdhui.jsx` `ParSite`) est une répartition déjà rangée par mon
   garder les lignes des deux).
 
 ## Preuves
-`scripts/bancs/accueil-sites.cjs` : la règle (R1), Aujourd'hui à 390 clair et sombre (A1–A4 : ordre calculé, ordre gardé au
-premier rendu, choix à la main, aucun réordonnancement), Réglages à 390 et 1512 clair et sombre (O1). `BANC_DIST` d'origin/main :
-rouge.
+`scripts/bancs/accueil-sites.cjs` : la règle (R1 : 90 jours, tri, reliés, pas su, choix, ordre gardé montré avant toute
+lecture et jamais remplacé par « pas su »), Aujourd'hui à 390 clair et sombre (A1–A4 : ordre calculé, ordre gardé périmé remplacé
+d'emblée sans saut, choix à la main, un seul ordre vu du début à la fin du chargement), Réglages à 390 et 1512 clair et sombre (O1).
+Rouge sur origin/main (banc copié dans l'arbre d'origin/main, son build) ; mutations rouges : « pas su » ⇒ reliés, tri retiré,
+choix ignoré, ordre gardé ignoré.
 
 Geste de Julien : aucun.
