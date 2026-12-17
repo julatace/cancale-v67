@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Condividi il mio mese in un’immagine', 'Importi o percentuali, senza nomi né utenti.'],
     de: ['Meinen Monat als Bild teilen', 'Beträge oder Prozente, ohne Namen.'],
   },
+  'plus-vivant': {
+    en: ['Stronger numbers, green for a gain', 'Listings: slightly bigger photos, 7 rows kept.'],
+    es: ['Cifras más fuertes, verde para una ganancia', 'Anuncios: fotos algo más grandes, se mantienen 7 filas.'],
+    it: ['Cifre più forti, verde per un guadagno', 'Annunci: foto un po’ più grandi, 7 righe mantenute.'],
+    de: ['Stärkere Zahlen, Grün für einen Gewinn', 'Anzeigen: etwas größere Fotos, 7 Zeilen bleiben.'],
+  },
   'noir-vivant': {
     en: ['Black, more alive', 'White text, readable greys, logos on light tiles.'],
     es: ['El negro, más vivo', 'Texto blanco, grises legibles, logos en fichas claras.'],

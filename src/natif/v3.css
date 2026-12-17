@@ -50,6 +50,11 @@
   --n-v3-puits: #FFFFFF;             /* les compteurs d'Achats : des cases-cartes */
   --n-v3-code: #EDEDF0;              /* la plaque du code de retrait */
   --n-v3-vert: #1E8A52;              /* un écart positif, un bénéfice — SEULEMENT */
+  --n-v3-photo-liste: 56px;          /* (17 déc., plus-vivant) la photo d'un article dans une LISTE (Ventes, Achats, Annonces) — seul propriétaire.
+                                        56 et pas 64 : à 64, Ventes coupait la date (« demain · En atte… ») et Annonces perdait une rangée (6 au lieu de 7). */
+  --n-v3-photo-liste-r: 14px;
+  --n-v3-heros-graisse: 800;         /* (17 déc., plus-vivant) LE grand chiffre d'un écran, comme celui de Ma journée */
+  --n-v3-heros-serre: -.045em;
   --n-v3-logo-fond: #EDEDF0;         /* (17 déc., noir-vivant) la petite tuile du logo d'un site dans une liste */
   --n-v3-logo-encre: #16181D;
 }
@@ -919,3 +924,37 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   /* Les NOMS (un compte, une personne) en 600, comme les noms des listes de Ma journée et de Ventes : Mes comptes. */
   :root:root:root body .vrm-main [data-v4-compte-rangee] .n-rangee-titre { font-weight: 600 !important; color: var(--n-v3-encre) !important; }
 }
+
+/* ── (17 déc., plus-vivant — coordinateur : « Ma journée est la mieux réussie ; plus vivant ») ───────────────────────────────────
+   1 · Les photos des listes à `--n-v3-photo-liste` (56), posées sur l'image ELLE-MÊME (la case, l'image, la vignette v4 dedans) :
+       Ventes, Achats (rangées .n-v3-liste), Annonces (.n-v4a-liste). Le QR d'un achat (.av3-ligne-qr) garde sa taille.
+   2 · Un seul style de grand chiffre (`.n-v4-gros` : Ma journée, Argent) : blanc, 800, serré (`--n-v3-heros-*`).
+   3 · Une seule surface, la carte #17171A de Ma journée, SANS filet clair (Argent : replis et surfaces ; Messages : l'état de
+       lecture, la rangée d'alerte).
+   4 · Le vert d'un gain se lit sur `data-signe="+"` (et nulle part ailleurs) : voir src/natif/v4.css et v4-argent.css. */
+@layer vrm-v3 {
+  @media (max-width: 759px) {
+    html:root:root:root:root body .vrm-main .n-v3-liste .n-v3-ligne:not(.av3-ligne-qr) .n-v3-vignette {
+      width: var(--n-v3-photo-liste) !important; height: var(--n-v3-photo-liste) !important; min-width: var(--n-v3-photo-liste) !important;
+      max-width: none !important; flex: 0 0 var(--n-v3-photo-liste) !important; border-radius: var(--n-v3-photo-liste-r) !important; }
+    html:root:root:root:root body .vrm-main .n-v3-liste .n-v3-ligne:not(.av3-ligne-qr) .n-v3-vignette :is(img, .n-vignette, .n-v4-vig) {
+      width: 100% !important; height: 100% !important; min-width: 0 !important; border-radius: inherit !important; }
+    html:root:root:root:root[data-theme="dark"] body .vrm-main :is(.vrm-repli, .vrm-compta-replis, .vrm-surface, .vrm-etat-lecture, .n-rangee) {
+      box-shadow: none !important; }
+  }
+  /* Annonces (la liste du téléphone, jusqu'à 1023 px comme v4-annonces.css) : la photo à 56 (elle était à 50), sa colonne + 12 px
+     d'air avant le titre, la rangée RESTE à 76 (10 px dessus et dessous : 7 rangées à 390) — le pas `LIGNE_ANNONCE` de
+     src/natif/ecrans/Annonces.jsx, à garder égal. */
+  @media (max-width: 1023px) {
+    html:root:root:root:root body .vrm-main .n-v4a-liste .n-ar-photo,
+    html:root:root:root:root body .vrm-main .n-v4a-liste .n-ar-photo :is(img, .n-vignette, .n-v4-vig),
+    html:root:root:root:root body .vrm-main .n-v4a-liste .n-ar-os .n-ar-os-photo {
+      width: var(--n-v3-photo-liste) !important; height: var(--n-v3-photo-liste) !important; min-width: var(--n-v3-photo-liste) !important;
+      max-width: none !important; flex: 0 0 var(--n-v3-photo-liste) !important; border-radius: var(--n-v3-photo-liste-r) !important; }
+    html:root:root:root:root body .vrm-main .n-v4a-liste :is(.n-ar-corps, .n-ar-os) { height: 76px !important; padding-top: 10px !important; padding-bottom: 10px !important; }
+    html:root:root:root:root body .vrm-main [data-ad-v4]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-corps {
+      grid-template-columns: calc(var(--n-v3-photo-liste) + 12px) minmax(0, 1fr) auto !important; }
+  }
+  html:root:root:root:root body .n-v4-gros { font-weight: var(--n-v3-heros-graisse) !important; letter-spacing: var(--n-v3-heros-serre) !important; color: var(--n-v3-encre) !important; }
+}
+

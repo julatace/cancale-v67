@@ -230,7 +230,7 @@
   :root:root body .n-v4a-manque:focus-visible { outline: none !important; } :root:root body .n-v4a-manque:focus-visible .n-v4a-manque-pil { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
   :root:root body .n-v4a-vue [data-arg-recu-liste] { margin: 0 0 30px !important; }
   :root:root body .n-v4a-vue [data-arg-recu-liste] .n-v4-r > span { white-space: nowrap !important; }
-  :root:root body .n-v4a-vue .n-v4a-vs.n-v4-bon { color: var(--n-v3-vert) !important; font-weight: 600 !important; }
+  :root:root body .n-v4a-vue .n-v4a-vs[data-signe="+"] { color: var(--n-v3-vert) !important; font-weight: 600 !important; }
   :root:root body .n-v4a-vue .n-v4a-b-sorties > .n-v4-lab, :root:root body .n-v4a-vue .n-v4a-b-avenir > .n-v4-lab { margin: 30px 0 10px !important; }
   :root:root body .n-v4a-vue .n-v4a-b-sorties .n-v4-rep, :root:root body .n-v4a-vue .n-v4a-b-avenir .n-v4-rep { margin-top: 0 !important; }
   :root:root body .n-v4a-vue .n-v4a-b-annulees { margin-top: 30px !important; }
@@ -253,7 +253,7 @@
   /* (14 déc., chiffres-coherents) Reçu = vendu : l'écart au mois d'avant sur la ligne du total (jamais une 2e ligne : la boîte garde
      sa hauteur) ; trop long, il s'abrège plutôt que de pousser le total. */
   :root:root body .n-v4a-gr-total > .n-v4a-gr-vs { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; font: 500 15px/30px var(--n-police) !important; color: var(--n-v3-gris) !important; }
-  :root:root body .n-v4a-gr-total > .n-v4a-gr-vs.n-v4-bon { color: var(--n-v3-vert) !important; font-weight: 600 !important; }
+  :root:root body .n-v4a-gr-total > .n-v4a-gr-vs[data-signe="+"] { color: var(--n-v3-vert) !important; font-weight: 600 !important; }
   :root:root body .n-v4a-os-total { width: 120px !important; height: 22px !important; }
   :root:root body .n-v4a-gr-zone { position: relative !important; box-sizing: content-box !important; height: 150px !important; margin: 30px 0 0 !important; touch-action: pan-y !important; -webkit-user-select: none !important; user-select: none !important; -webkit-tap-highlight-color: transparent !important; outline: none !important; }
   :root:root body .n-v4a-gr.is-annee .n-v4a-gr-zone { height: 244px !important; }

@@ -540,7 +540,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
           lu »), jamais un « — » géant suivi d'une bande vide. Montant lu : le grand chiffre, comme avant. */}
       {prixTxt ? <div className="n-v4-col n-vn-v4-heros">
         <GrandChiffre libelle={quand ? tr('v4v.vendueLe', { date: quand }) : tr('v4v.vendue')} valeur={prixTxt} unite="€"
-          sous={margeTxt ? <>{tr('v4v.benefice')} <b className={marge > 0 ? 'n-v4-bon' : undefined}>{margeTxt}</b></> : ''}
+          sous={margeTxt ? <>{tr('v4v.benefice')} <b className={marge > 0 ? 'n-v4-bon' : undefined} data-signe={marge > 0 ? '+' : undefined}>{margeTxt}</b></> : ''}
           attrs={{ 'data-vn-v4-prix': r.prix || '', 'data-vn-v4-marge': marge == null ? '' : String(marge) }}/>
       </div> : <div className="n-v4-col"><p className="n-v4-lab" data-vn-v4-prix="" data-vn-v4-montant="pas-lu">{(quand ? tr('v4v.vendueLe', { date: quand }) : tr('v4v.vendue')) + ' · ' + tr('v4v.montantPasLu')}</p></div>}
       {!route ? <div className="n-v4-col n-vn-v4-geste">
