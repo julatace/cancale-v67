@@ -168,6 +168,27 @@ async function passe(nav, faitsBase, { largeur, hauteur, tactile, theme }, { cou
     dit(x.publier && x.publier.off && x.publier.sites === '', `${nom} V1 « Publier » éteint tant qu'aucun site n'est prêt`, x.publier);
     dit(['leboncoin', 'vestiaire', 'ebay'].every((s) => x.sites[s].mode === 'ok'), `${nom} V1 la VRAIE porte : Leboncoin lbcA, Vestiaire vcA, eBay — chacun servi maintenant`, x.sites);
     await shot('V1-ouverture'); await visuel('V1');
+    // (17 déc., revue) QUEL article (photo, titre, la plaque de N° d'Annonces, le prix) ; aucun « N°127 » collé hors de la plaque ;
+    // l'interrupteur partagé de l'app (`n-switch`) ; « Site par site » est une rangée qui ouvre (chevron), pas un titre vide ;
+    // la feuille épouse son contenu (aucun grand vide entre la dernière rangée et le bouton).
+    const rv = await page.evaluate(() => {
+      const art = document.querySelector('[data-vp-article]');
+      const f = document.querySelector('[data-vp-feuille]');
+      const hors = f ? [...f.querySelectorAll('*')].filter((x) => !x.closest('.n-plaque') && [...x.childNodes].some((c) => c.nodeType === 3 && /N°\s?\d/.test(c.textContent))).map((x) => x.textContent.trim()) : ['?'];
+      const sw = [...document.querySelectorAll('[data-vp-coche]')];
+      const une = document.querySelector('[data-vp-une]');
+      const pied = document.querySelector('[data-vp-publier]');
+      const rangs = [...document.querySelectorAll('[data-vp-feuille] .n-rangee')];
+      const bas = rangs.length ? Math.max(...rangs.map((r) => r.getBoundingClientRect().bottom)) : 0;
+      return { plaque: art && art.querySelector('.n-plaque') ? art.querySelector('.n-plaque').textContent.replace(/\s+/g, '') : null, titre: art ? art.textContent : '', prix: art ? art.getAttribute('data-vp-article') && (art.querySelector('[data-vp-prix]') || {}).textContent : '',
+        hors, switchs: sw.map((s) => s.classList.contains('n-switch')), une: !!(une && une.querySelector('.n-rangee-chevron')),
+        vide: pied && bas ? Math.round(pied.getBoundingClientRect().top - bas) : null };
+    });
+    dit(rv.plaque === 'N°127' && /€/.test(rv.prix || '') && rv.titre.length > 8, `${nom} V1 l'article en tête : photo, titre, la plaque de N° d'Annonces, le prix`, rv);
+    dit(!rv.hors.length, `${nom} V1 aucun « N°127 » écrit à la main hors de la plaque`, rv.hors);
+    dit(rv.switchs.length === 3 && rv.switchs.every(Boolean), `${nom} V1 l'interrupteur partagé de l'app (n-switch)`, rv.switchs);
+    dit(rv.une, `${nom} V1 « Site par site » : une rangée qui ouvre (chevron)`, rv);
+    dit(rv.vide != null && rv.vide < 160, `${nom} V1 la feuille épouse son contenu (aucun grand vide avant le bouton)`, rv.vide);
     // V2 · Vestiaire
     await toucher(page, tactile, '[data-vp-site="vestiaire"] .n-rangee-corps, [data-vp-site="vestiaire"]');
     x = await attendre(page, (e) => e.haut === 'site:vestiaire');

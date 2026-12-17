@@ -1,7 +1,7 @@
 // it · «Vendi ovunque» (17 dic.)
 export default {
   "vp.titre": "Vendi ovunque",
-  "vp.sites": "N. {n} · su ogni sito",
+  "vp.sites": "Su ogni sito",
   "vp.deja": "Già online",
   "vp.enFile": "In coda",
   "vp.pasSu": "Non si sa",

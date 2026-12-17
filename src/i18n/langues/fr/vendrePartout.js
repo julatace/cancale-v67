@@ -1,7 +1,7 @@
 // fr · « Vendre partout » (17 déc.)
 export default {
   "vp.titre": "Vendre partout",
-  "vp.sites": "N°{n} · sur chaque site",
+  "vp.sites": "Sur chaque site",
   "vp.deja": "Déjà en ligne",
   "vp.enFile": "En file",
   "vp.pasSu": "Pas su",

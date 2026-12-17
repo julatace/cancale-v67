@@ -1,7 +1,7 @@
 // en · "Sell everywhere" (17 Dec.)
 export default {
   "vp.titre": "Sell everywhere",
-  "vp.sites": "No. {n} · on each site",
+  "vp.sites": "On each site",
   "vp.deja": "Already live",
   "vp.enFile": "Queued",
   "vp.pasSu": "Unknown",

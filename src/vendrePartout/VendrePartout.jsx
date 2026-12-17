@@ -9,7 +9,7 @@
 // Un site déjà porteur de l'article (par identité) est dit « Déjà en ligne » et ne repart jamais ; « pas su » ne part pas.
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Feuille, Groupe, Rangee, Bouton } from '../natif/index.js';
+import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette } from '../natif/index.js';
 import { LogoSite } from '../natif/LogoSite.jsx';
 import { FeuilleSite, useChampsSite, phraseEtat } from '../publier/FicheSites.jsx';
 import { useFaitsAgir, agirMaintenant } from '../agir/porte.js';
@@ -18,6 +18,8 @@ import { useFileAussi } from '../enAttente/fileAussiApp.js';
 import { SITES_VP, CLE_VP, fichePartout, poserSite, avecFiche, etatsVendre, sitesPartants, demandesVendre, ebayVendre } from './regle.js';
 
 const NOMS = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
+// Le prix en euros, à la façon de la langue de l'app (« 85,00 € ») ; pas su ⇒ « — ».
+const prixTexte = (v) => { const n = Number(v); if (!(n > 0)) return '—'; try { return new Intl.NumberFormat((typeof document !== 'undefined' && document.documentElement.lang) || 'fr-FR', { style: 'currency', currency: 'EUR' }).format(n); } catch (_) { return n.toFixed(2).replace('.', ',') + ' €'; } };
 const MODE_PASSAGER = /^(aucune|pas-ouvert|autre-compte|ici-absente|ici-seulement|nav-[a-z-]+|captcha|pause|session|lecture|passu)$/;
 // Les comptes connus d'un site (jamais deviné) : ceux que l'extension a vus dans ses onglets (Leboncoin, Vestiaire), le registre eBay.
 export function comptesSite(faits, site) {
@@ -100,11 +102,18 @@ export default function VendrePartout({ M, source, sur = {}, ebayBrouillon = nul
     : <Bouton variante="plein" large onClick={publier} chargement={envoi} indisponible={!nb} raison={nb ? '' : refus ? tr('vp.refus.' + refus) : tr('vp.rienAPublier')} attrs={{ 'data-vp-publier': partants.join(',') }}>
       {nb ? tr('vp.publierN', { n: nb }) : tr('vp.publier')}</Bouton>;
   return (
-    <Feuille ouverte onFermer={onFermer} titre={tr('vp.titre')} detente="pleine" pied={pied}
+    <Feuille ouverte onFermer={onFermer} titre={tr('vp.titre')} detente="auto" pied={pied}
       attrs={{ 'data-vp-feuille': fiche ? String(fiche.numero) : '', 'data-vp-refus': refus }}>
       {refus ? <Groupe attrs={{ 'data-vp-raison': refus, role: 'status' }}><Rangee titre={tr('vp.refus.' + refus)}/></Groupe> : null}
+      {/* (17 déc., revue) QUEL article : sa photo, son titre, SA plaque de N° (celle d'Annonces), son prix. */}
       {fiche ? (
-        <Groupe titre={tr('vp.sites', { n: String(fiche.numero) })} pied={issue ? '' : tr('vp.note')} attrs={{ 'data-vp-sites': '' }}>
+        <Groupe attrs={{ 'data-vp-article': String(fiche.numero) }}>
+          <Rangee vignette={<Vignette src={(fiche.photosOrigine && fiche.photosOrigine[0]) || ''} alt="" taille={56}/>} plaque={<Plaque numero={fiche.numero}/>}
+            titre={fiche.titre || ''} lignes={2} valeur={prixTexte(fiche.prix)} attrs={{ 'data-vp-prix': String(fiche.prix) }}/>
+        </Groupe>
+      ) : null}
+      {fiche ? (
+        <Groupe titre={tr('vp.sites')} pied={issue ? '' : tr('vp.note')} attrs={{ 'data-vp-sites': '' }}>
           {SITES_VP.map((site) => {
             const e = etats[site];
             const m = mode(site);
@@ -128,7 +137,8 @@ export default function VendrePartout({ M, source, sur = {}, ebayBrouillon = nul
           })}
         </Groupe>
       ) : null}
-      {onUneAUne && !issue ? <Bouton variante="texte" onClick={onUneAUne} attrs={{ 'data-vp-une': '' }}>{tr('vp.uneAUne')}</Bouton> : null}
+      {/* « Site par site » : une rangée qui OUVRE l'ancien parcours (chevron), pas un titre sans rien dessous. */}
+      {onUneAUne && !issue ? <Groupe><Rangee titre={tr('vp.uneAUne')} fin="chevron" onClick={onUneAUne} attrs={{ 'data-vp-une': '' }}/></Groupe> : null}
       {ouvert && fiche ? <FeuilleSite M={M} site={ouvert} s={(fiche.sites && fiche.sites[ouvert]) || null} onChanger={(p) => changerSite(ouvert, p)} onFermer={() => setOuvert('')}/> : null}
     </Feuille>
   );

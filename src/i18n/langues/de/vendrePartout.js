@@ -1,7 +1,7 @@
 // de · „Überall verkaufen“ (17. Dez.)
 export default {
   "vp.titre": "Überall verkaufen",
-  "vp.sites": "Nr. {n} · auf jeder Seite",
+  "vp.sites": "Auf jeder Seite",
   "vp.deja": "Bereits online",
   "vp.enFile": "In der Warteschlange",
   "vp.pasSu": "Unbekannt",

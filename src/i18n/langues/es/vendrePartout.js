@@ -1,7 +1,7 @@
 // es · «Vender en todas partes» (17 dic.)
 export default {
   "vp.titre": "Vender en todas partes",
-  "vp.sites": "N.º {n} · en cada sitio",
+  "vp.sites": "En cada sitio",
   "vp.deja": "Ya publicado",
   "vp.enFile": "En cola",
   "vp.pasSu": "No se sabe",
