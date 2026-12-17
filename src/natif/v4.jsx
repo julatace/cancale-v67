@@ -139,6 +139,15 @@ export function titreTailleColle(titre, taille) {
   return <>{m[1]}<span className="n-titre-fin" style={{ whiteSpace: 'nowrap' }}>{m[2]}</span></>;
 }
 
+// (17 déc., revue : « Asics / Gel-1130 · 42 » sur deux lignes) Le titre d'une rangée sur UNE ligne : le modèle se raccourcit (…), la
+// taille reste entière à sa fin — jamais coupée, jamais seule sur une ligne. Le texte lu reste « Modèle · taille ».
+export function titreUneLigne(titre, taille) {
+  const t = titreTaille(titre, taille);
+  const i = t.lastIndexOf(' · ');
+  if (i <= 0) return <span className="n-titre-1l"><span className="n-titre-1l-m">{t}</span></span>;
+  return <span className="n-titre-1l"><span className="n-titre-1l-m">{t.slice(0, i)}</span><span className="n-titre-1l-t">{t.slice(i)}</span></span>;
+}
+
 // LE BOUTON BLANC : le seul plein de l'écran (54, rayon plein). Sans geste (rien à faire, ou en lecture) il reste à SA place,
 // désactivé — jamais un bouton qui part et fait remonter l'écran.
 export function BoutonBlanc({ icone = null, onClick = null, attrs = null, children }) {

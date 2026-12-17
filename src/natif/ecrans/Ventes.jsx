@@ -45,7 +45,7 @@ import { DonneesDu, useIncidentsFraicheur } from '../../DonneesDu.jsx';
 import { dateDonneesDu } from '../../fraicheurIncidents.js';
 import { jourParis } from '../../dateParis.js';
 import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la feuille doit s'ouvrir HORS LIGNE au dépôt (un morceau à charger pourrait manquer)   // (9 déc., envois sans impression) le QR de dépôt, en grand   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
-import { BoutonBlanc, Lab, useGlisseAction, titreTailleColle, GrandChiffre, SilhouetteV4 } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
+import { BoutonBlanc, Lab, useGlisseAction, titreTailleColle, titreUneLigne, GrandChiffre, SilhouetteV4 } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
 import { rondSelection, motChoix } from '../../ventes/choixBordereaux.js';   // (11 déc.) le rond de sélection d'« À envoyer » au téléphone
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
 import RembAchat from '../RembAchat.jsx';   // (16 déc., lot litiges-cout) « 20 € − 5 € remboursés = 15 € »
@@ -283,9 +283,6 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   // Toujours posée (« Transporteur inconnu » en gris s'il n'est pas su) : les rangées d'une liste gardent la même hauteur (onglets-v3 V11).
   const trCle = r.transporteurCle || '';
   const trNom = (trCle && nomDuTransporteur(trCle)) || r.transporteur || '';
-  const transport = <span className="n-v4-transport" data-vr-transport={trCle || ''}>
-    <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu">{tr('v2.pt.inconnu')}</span>}</span>
-  </span>;
   const num = r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span>
     : !route && r.numAttendu ? <b className="n-v3-a-poser" data-vn-num-a-poser={r.site || 'vinted'}
       {...(r.site && r.site !== 'vinted' ? { 'data-vl-sans-num': r.site } : { 'data-vl-attente-vinted': '' })}>{tr('vn.numAPoser')}</b> : null;
@@ -300,17 +297,25 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   // « imprimé » : une petite imprimante après la plaque (le mot pour le lecteur d'écran) — la date limite garde sa place sur la ligne.
     const imprimeMarque = cleMot && sel.rond ? <span className="n-v4-choix-imprime" data-vn-choix-mot="imprime" title={tr(cleMot)}><IconeV3 nom="imprimer" taille={14}/><span className="n-lu-seul">{tr(cleMot)}</span></span> : null;
   // (12 déc., revue des captures) La limite passe AVANT la raison et ne se coupe jamais ; la raison suit, en un mot court (« En attente »).
-  const etatChoix = cleMot && !sel.rond ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
+  // (17 déc., revue : « vers le 23 déc. · En … » coupé, « Transporteur inconnu » sur chaque rangée) La raison sans rond quitte la 2e ligne
+  // (la date limite s'y lit en entier) pour la ligne du transport : « Mondial Relay · En attente », ou seule « Bordereau en attente ».
+  // Transporteur pas su et rien à dire : la ligne reste VIDE (jamais « Transporteur inconnu » répété) ; elle se replie si aucune rangée
+  // de la liste n'a de transport (v4.css, `.is-vide`), sinon elle garde la hauteur des voisines.
+  const raisonMot = cleMot && !sel.rond ? sel.raison : '';
+  const etatChoix = raisonMot ? <span className="n-v4-choix-mot" data-vn-choix-mot={raisonMot}>{trNom ? ' · ' + tr(cleMot) : tr(raisonMot === 'ebay' ? 'bc.sans.ebayLong' : 'bc.sans.attenteLong')}</span> : null;
+  const transport = <span className={'n-v4-transport' + (!trNom && !etatChoix ? ' is-vide' : '')} data-vr-transport={trCle || ''} aria-hidden={!trNom && !etatChoix ? 'true' : undefined}>
+    <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : null}{etatChoix}</span>
+  </span>;
   return (
     // (17 déc., Julien : « augmenter la largeur des annonces pour mettre le prix ») Photo 56 (52 à côté du rond d'« À envoyer »), le prix
     // TOUJOURS à droite de la 1re ligne : le montant de la vente (la même source qu'avant), « — » s'il n'est pas su (jamais 0).
-    <LigneListe image={vignette(r, Photo, !route && g ? 52 : 56)} titre={titreV4(r)} valeur={<span className="n-vr-prix" data-vt-prix="">{r.prix || '—'}</span>} onClick={() => onOuvrir(r.cle)}
+    <LigneListe image={vignette(r, Photo, !route && g ? 52 : 56)} titre={titreUneLigne(r && r.titre, r && r.taille)} valeur={<span className="n-vr-prix" data-vt-prix="">{r.prix || '—'}</span>} onClick={() => onOuvrir(r.cle)}
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
       // (11 déc., banc vestiaire-messages-comptes B) Les ventes de TOUS les sites sont mélangées : la rangée porte le logo de SON
       // site avant la plaque (§2.11, LogoSite du 20 nov.), comme la colonne « Site » de l'ordinateur — nommé pour le lecteur d'écran.
-      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{r.site ? <span className="n-vt-site-tel" data-vt-logo-site={r.site}><LogoSite site={r.site} taille={16} nom={NOMS_SITE_V3[r.site] || r.site}/></span> : null}{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span className="n-v4-ech" data-vn-echeance="" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech ? (route ? ech : <span className="n-v4-ech" data-vn-echeance="">{ech}</span>) : ech}{motCache ? <span className="n-lu-seul" data-vn-a-verifier-cache="">{motCache}</span> : null}{r.parEmail ? <span className="n-v4-sous-reste">{(ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')}</span> : null}{etatChoix}</span></span>}
+      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{r.site ? <span className="n-vt-site-tel" data-vt-logo-site={r.site}><LogoSite site={r.site} taille={16} nom={NOMS_SITE_V3[r.site] || r.site}/></span> : null}{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span className="n-v4-ech" data-vn-echeance="" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech ? (route ? ech : <span className="n-v4-ech" data-vn-echeance="">{ech}</span>) : ech}{motCache ? <span className="n-lu-seul" data-vn-a-verifier-cache="">{motCache}</span> : null}{r.parEmail ? <span className="n-v4-sous-reste">{(ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')}</span> : null}</span></span>}
       sous2={transport}
       className="n-vt-rang"
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }

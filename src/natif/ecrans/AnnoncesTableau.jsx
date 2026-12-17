@@ -16,6 +16,7 @@ import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (25 nov., logo-vin
 import { PropositionLiaison } from './PropositionLiaison.jsx';   // (20 nov.) relier depuis la liste
 import { STATUTS_TABLEAU, STATUTS_EN_LIGNE, statutTableau } from '../../articles/modele.js';
 import { groupesParCompte } from './annoncesComptes.js';   // (20 nov.) un intertitre par compte
+import { titreTaille } from '../v4.jsx';   // (17 déc.) « Modèle · taille », la taille dite une fois
 import { CarteAnnonce, seulementBloque, ebayTermineeSeule, traceDe, texteTrace, idCarteAnnonce } from './AnnoncesCartes.jsx';   // (21 nov.) la grille « Dressing », le compte bloqué
 
 const TON = { corriger: 'ambre', attente: 'neutre', refusee: 'neutre', enligne: 'vert', masquee: 'neutre', pause: 'neutre', aconfirmer: 'ambre', bloque: 'neutre', brouillon: 'neutre', vendue: 'vert', retiree: 'neutre' };
@@ -41,15 +42,20 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     for (const g of groupesParCompte(garde, site)) {
       // (23 nov., revue UX P2) Le nombre du groupe = ses lignes AFFICHÉES (filtres compris), « 36 sur 82 » quand un filtre en cache : la
       // même règle et le même mot (« annonces ») que le nombre en tête du tableau.
-      const titre = (n, total) => <span className="n-eg-compte" data-eg-compte-cle={g.cle}>{Logo && g.site ? <span className="n-eg-compte-logo" aria-hidden="true">{Logo(g.site)}</span> : null}{g.cle !== 'sans' ? <AvatarCompte pseudo={g.pseudo || ('#' + g.compte)} cle={g.cle} petit/> : null}{g.cle === 'sans' ? tr('egalite.groupe.sansCompte') : (g.pseudo || ('#' + g.compte))}<span className="n-tt-intertitre-n" data-eg-groupe-n={String(n)} data-eg-groupe-total={String(total)}>{n < total ? tr('egalite.groupe.nSur', { k: n, n: total }) : tr('egalite.groupe.n', { n })}</span>{['vinted', 'leboncoin', 'vestiaire'].includes(g.site) && g.compte ? <> <BadgeLectureSeule site={g.site} compte={g.compte}/></> : null}</span>;
+      // (17 déc., revue : « 214 sur 309 annonces » sous « 262 annonces ») Plus de « sur N » : le total d'avant les filtres (vendues et
+      // retirées comprises) n'est le nombre de rien à l'écran. Une règle, un propriétaire : TableauTravail compte les lignes affichées,
+      // la somme des groupes = le nombre en tête (banc revue-ux C22) ; `total` reste dans `data-eg-groupe-total`.
+      const titre = (n, total) => <span className="n-eg-compte" data-eg-compte-cle={g.cle}>{Logo && g.site ? <span className="n-eg-compte-logo" aria-hidden="true">{Logo(g.site)}</span> : null}{g.cle !== 'sans' ? <AvatarCompte pseudo={g.pseudo || ('#' + g.compte)} cle={g.cle} petit/> : null}{g.cle === 'sans' ? tr('egalite.groupe.sansCompte') : (g.pseudo || ('#' + g.compte))}<span className="n-tt-intertitre-n" data-eg-groupe-n={String(n)} data-eg-groupe-total={String(total)}>{tr('egalite.groupe.n', { n })}</span>{['vinted', 'leboncoin', 'vestiaire'].includes(g.site) && g.compte ? <> <BadgeLectureSeule site={g.site} compte={g.compte}/></> : null}</span>;
       // (22 nov., Julien : « les filtres ne sont pas précis ») La rangée d'un COMPTE porte l'état de SON annonce (vendue sur Vinted,
       // en ligne sur Leboncoin : deux rangées, « Vendue » et « En ligne ») — le compteur de chaque statut = ses rangées.
       for (const a of g.articles) out.push({ a, statut: (g.cle !== 'sans' && statutTableau(a, { site: g.site, compte: g.compte })) || statutDe.get(a.cle), groupe: { cle: g.cle, titre } });
     }
     return out.map(({ a, statut, groupe }) => ({
-    cle: a.cle + '|' + groupe.cle, groupe, a, statut, titre: a.titre || tr('egalite.sansTitre'), photo: a.photo || '',
+    // (17 déc., revue : « taille 42 » dans le titre ET « T. 42 » dessous) La taille se dit UNE fois, à la fin du titre (« Modèle · 42 »,
+    // la pièce du téléphone `titreTaille`) ; la ligne du dessous garde l'état.
+    cle: a.cle + '|' + groupe.cle, groupe, a, statut, titre: a.titre ? titreTaille(a.titre, a.taille) : tr('egalite.sansTitre'), photo: a.photo || '',
     // (21 nov.) Une annonce d'un compte bloqué dit sa dernière trace (« Lu le 21 nov. ») à la place de son état.
-    sous: [a.taille ? tr('egalite.taille', { t: a.taille }) : '', a.condition, statut === 'bloque' ? texteTrace(traceDe(a)) : ''].filter(Boolean).join(' · '),
+    sous: [a.condition, statut === 'bloque' ? texteTrace(traceDe(a)) : ''].filter(Boolean).join(' · '),
     nonCochable: seulementBloque(a) && !ebayTermineeSeule(a),   // (1er déc., ebay-parite) une terminée eBay se coche pour « Remettre en vente »
     texte: [a.titre, a.numero ? 'n' + a.numero + ' n°' + a.numero + ' ' + a.numero : '', a.taille, ...a.annonces.map((x) => x.pseudo + ' ' + nomSite(x.site))].join(' '),
     prixGrille: a.prix != null ? euros(a.prix) : '',

@@ -49,7 +49,7 @@ import { quatreCases, caseVente } from "../ventes/quatreCases.js";   // (10 déc
 // ⟦← App.jsx #1⟧
 // (21 nov., ventes-lisibles) Terminées au téléphone : la rangée native de Ventes (vignette 64, titre entier, l'achat en un toucher).
 import { ListeGroupee, LigneListe } from '../natif/v3.jsx';   // (10 déc., bugs iPhone) la liste du téléphone en rangées v4
-import { titreTaille } from '../natif/v4.jsx';
+import { titreUneLigne } from '../natif/v4.jsx';
 const FiltreSeulVentes = aLaDemandeDiscret(() => import('../natif/ecrans/VentesTableau.jsx').then((m) => ({ default: m.FiltreSeul })));
 // ⟦← App.jsx #6⟧
 // (1er déc., « Vestiaire nickel », repris le 5 déc. — #1576) Le tout des ventes Vestiaire (en cours · finalisées · annulées, vendu,
@@ -589,7 +589,7 @@ function RangeeToutesV4({ l, prix, jour, onOuvrir, attrs, sansMot = false }) {
   const p = prix(l);
   return (
     <LigneListe image={<Natif.Vignette src={photo} alt="" taille={56} icone={<Natif.SilhouetteV4/>} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async" repli={<Natif.SilhouetteV4/>}/> : null}/>}
-      titre={titreTaille(l.titre, l.taille)} valeur={<span className="n-vr-prix" data-vt-prix="">{p || '—'}</span>} onClick={() => onOuvrir(l)} className="n-vt-rang"
+      titre={titreUneLigne(l.titre, l.taille)} valeur={<span className="n-vr-prix" data-vt-prix="">{p || '—'}</span>} onClick={() => onOuvrir(l)} className="n-vt-rang"
       // (11 déc., banc vestiaire-messages-comptes B) « Toutes » mélange les sites : chaque rangée porte le logo de SON site (§2.11,
       // src/natif/LogoSite.jsx), Vinted compris, comme la rangée d'avant 709d815c9d (`MetaVente`) — nommé pour le lecteur d'écran.
       sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.site ? <span className="n-vt-site-tel" data-vt-logo-site={l.site}><LogoSiteN site={l.site} taille={16} nom={NOMS_SITE_RANGEE[l.site] || l.site}/></span> : null}{l.num ? <span className="n-v3-n" data-vn-plaque="">{l.num}</span> : null}<span className="n-v3-sous-texte n-vt-sous-ligne">{mot ? <span className={'n-vr-etat' + (sansMot ? ' n-lu-seul' : '')} data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span>{sansMot ? null : <span aria-hidden="true">{' · '}</span>}</span> : null}{l.compte ? <span className="n-vt-compte">{l.compte}</span> : null}{l.compte && jour(l.t) ? <span className="n-vt-sep" aria-hidden="true">{' · '}</span> : null}{jour(l.t) ? <span className="n-vt-jour" data-vt-jour="">{jour(l.t)}</span> : null}</span></span>}

@@ -110,7 +110,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     // (14 déc.) La colonne Statut se tait quand elle dirait la MÊME chose sur chaque ligne montrée (« À envoyer » ×30 sous « À envoyer ») :
     // c'est le segment choisi. Une ligne qui diffère (« Reçue par e-mail », « À vérifier ») la fait revenir pour toutes.
     ...(statutUniforme ? [] : [{ cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => l.statut }]),
-    ...(surEnvoyer ? [{ cle: 'limite', apresStatut: true, libelle: tr('vt.col.limite'), titreCourt: presses > 0 ? tr('vt.col.limiteN', { n: presses }) : '', tri: (l) => rangLimite(l.r.echeance),
+    ...(surEnvoyer ? [{ cle: 'limite', apresStatut: true, libelle: tr('vt.col.limite'), titreCourt: presses > 0 && !ouverte ? tr('vt.col.limiteN', { n: presses }) : '',   /* (17 déc., revue : « Date limite · 4 avant demain » sur deux lignes, détail ouvert) le tableau étroit garde « Date limite » ; les proches restent en gras sur leur ligne */ tri: (l) => rangLimite(l.r.echeance),
       // (23 nov.) « à vérifier » (aucune date lue) répété sur chaque rangée ne disait rien : la case reste vide (« — » du tableau) et
       // l'en-tête dit combien sont à vérifier ; une date lue ou estimée s'écrit comme avant.
       // (28 nov., Julien : « la colonne ⋯ est coupée, il faut faire glisser ») La date limite sur DEUX lignes courtes (« avant le 3 déc. »

@@ -769,3 +769,17 @@
   html:root:root:root body .n-fsc-puce-tout .n-fsc-puce-forme { background: transparent; color: color-mix(in srgb, var(--n-v3-encre) 70%, transparent); }
   html:root:root:root body .n-fsc-rond-n { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--n-v3-encre); color: var(--n-v3-fond); font: 600 10px/16px var(--n-police); text-align: center; }
 }
+
+/* (17 déc., revue des rangées de Ventes au téléphone)
+   · Le titre tient sur UNE ligne : le modèle se raccourcit (…), la taille reste entière (`titreUneLigne`, v4.jsx).
+   · La ligne du transport : « Mondial Relay · En attente », « Bordereau en attente » seul, ou VIDE (jamais « Transporteur inconnu »
+     répété) ; vide dans une liste où aucune rangée n'a de transport, elle se replie (les rangées restent régulières). */
+@layer vrm-v3 {
+  html:root:root:root body .vrm-main[data-ecran="ventes"] .n-vt-rang.n-v3-ligne .n-v3-ligne-titre:has(> .n-titre-1l) { display: block !important; -webkit-line-clamp: unset !important; line-clamp: none !important; white-space: nowrap !important; overflow: hidden !important; }
+  html:root:root:root body .n-titre-1l { display: flex !important; align-items: baseline !important; min-width: 0 !important; max-width: 100% !important; white-space: nowrap !important; }
+  html:root:root:root body .n-titre-1l-m { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  html:root:root:root body .n-titre-1l-t { flex: none !important; white-space: pre !important; }
+  html:root:root:root body .n-v4-transport .n-v4-choix-mot { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: pre !important; color: var(--n-v3-gris) !important; font-weight: 400 !important; }
+  html:root:root:root body .n-v4-transport-nom + .n-v4-choix-mot { margin-left: -8px !important; }
+  html:root:root:root body .n-v3-liste:not(:has(.n-v4-transport:not(.is-vide))) .n-v3-ligne-sous2:has(> .n-v4-transport.is-vide) { display: none !important; }
+}

@@ -169,4 +169,6 @@ export default {
   "bc.imprime": "imprimé",
   "bc.sans.attente": "En attente",
   "bc.sans.ebay": "Sur eBay",
+  "bc.sans.attenteLong": "Bordereau en attente",
+  "bc.sans.ebayLong": "Étiquette sur eBay",
 };

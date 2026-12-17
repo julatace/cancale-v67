@@ -169,4 +169,6 @@ export default {
   "bc.imprime": "gedruckt",
   "bc.sans.attente": "Wartet",
   "bc.sans.ebay": "Bei eBay",
+  "bc.sans.attenteLong": "Etikett ausstehend",
+  "bc.sans.ebayLong": "Etikett bei eBay",
 };
