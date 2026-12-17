@@ -48,7 +48,7 @@
   .n-pdo-serie .n-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px calc(var(--n-marge) - 4px); }
   .n-pdo-serie .n-bouton { min-height: 56px; flex-direction: column; gap: 2px; padding: 6px 4px; font: var(--n-t-legende); font-weight: 600; white-space: nowrap; }
   .n-pdo-serie .n-bouton > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  :root:root body .n-pdo-serie .n-bouton { font-size: 15px !important; line-height: 20px !important; }
+  :root:root body .n-pdo-serie .n-bouton { font-size: 15px !important; line-height: 20px !important; height: auto !important; min-height: 56px !important; }
   /* La fin « … » de la rangée : discrète (la rangée entière se touche). */
   .n-pdo-plus { color: var(--n-encre-3); }
   .n-pdo-detail { padding: 4px 0 16px; }

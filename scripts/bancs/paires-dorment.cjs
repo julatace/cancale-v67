@@ -101,7 +101,7 @@ const MESURE = () => {
   const T = document.querySelector('[data-pdo-total]'); r.total = T ? T.textContent.trim() : '';
   r.volets = F ? F.getAttribute('data-pdo-volets') : '';
   // Un libellé de la barre de série coupé (« Publier aus… ») : le texte déborde de son bouton.
-  r.serieCoupee = [...document.querySelectorAll('[data-pdo-serie-geste]')].filter((b) => [b, ...b.querySelectorAll('*')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible' || x.getBoundingClientRect().right > b.getBoundingClientRect().right + 1)).map((b) => b.textContent.trim());
+  r.serieCoupee = [...document.querySelectorAll('[data-pdo-serie-geste]')].filter((b) => [b, ...b.querySelectorAll('*')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible' || x.getBoundingClientRect().right > b.getBoundingClientRect().right + 1 || x.getBoundingClientRect().bottom > b.getBoundingClientRect().bottom + 1)).map((b) => b.textContent.trim());
   r.gestes = (window.__gestes || []).slice();
   r.tri = F ? F.getAttribute('data-pdo-tri') : '';
   r.serie = [...document.querySelectorAll('[data-pdo-serie-geste]')].map((b) => ({ k: b.getAttribute('data-pdo-serie-geste'), ok: Number(b.getAttribute('data-pdo-serie-ok')), dis: b.getAttribute('aria-disabled') === 'true' }));
