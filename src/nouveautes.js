@@ -61,6 +61,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-finalisees-passu', date: '2026-12-17', titre: 'Montant illisible : « — », plus 0 €', phrase: 'Argent ne compte jamais un montant pas lu.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (17 déc., ebay-seul) Aujourd'hui et Argent d'un vendeur sans Vinted : commandes eBay à expédier, marque du site, un nombre une fois.
   { id: 'ebay-seul-journee', date: '2026-12-17', titre: 'Commandes eBay à expédier sur Aujourd’hui', phrase: 'eBay fournit l’étiquette : le bouton ouvre tes commandes.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (17 déc., republier-simple) docs/passation/2026-12-17-republier-simple.md : republier en trois écrans calmes, éditeur de photo comme Photos.
+  { id: 'republier-simple', date: '2026-12-17', titre: 'Republier plus simple, photo comme l’iPhone', phrase: 'Choisir, confirmer, suivre chaque article ; retouche en grand.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-choix-republier]' },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'achats-comptes-tot', date: '2026-12-17', titre: 'Achats : « Comptes » tout de suite', phrase: 'Le filtre des comptes se touche dès l’ouverture.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., retours-litiges) src/retoursLitigesCas.js, src/natif/ecrans/CasRetours.jsx : un cas par vente, tous sites, « À vérifier » visible

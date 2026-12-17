@@ -41,7 +41,7 @@ const BOUTONS = [
   // « Avec l'extension » que la porte éteint (« à la main » ne demande pas l'extension). scripts/audit-republier-choix.cjs.
   // (15 déc., republier-modes) « Avec l'extension » devient « Automatique » : en ligne → brouillon (SA porte `republierBrouillon`
   // en plus) et en ligne → en ligne ; « Valider » un brouillon prêt (src/agir/BrouillonsAValider.jsx) passe la porte du compte.
-  ['Choix « Republier » : la voie « Automatique »', 'agir/ChoixRepublier.jsx', "const autoOk = !!(ext && ext.ok && j.ok && typeof onExtension === 'function');", "const autoOk = !!(ext && ext.ok && typeof onExtension === 'function');"],
+  ['Choix « Republier » : la voie « Automatique »', 'agir/ChoixRepublier.jsx', "const autoOk = !!(ext && ext.ok && j.ok && peutEnvoyer);", "const autoOk = !!(ext && ext.ok && peutEnvoyer);"],
   ['Choix « Republier » : « En ligne → brouillon »', 'agir/ChoixRepublier.jsx', "const brouillonOk = autoOk && jB.ok;", 'const brouillonOk = autoOk;'],
   ['Brouillon prêt : « Valider »', 'agir/BrouillonsAValider.jsx', "const ok = j.ok && !envoye;", 'const ok = !envoye;'],
   ['Choix « Republier » : la ligne courte et le geste', 'agir/ChoixRepublier.jsx', "<PasConnectee verdict={j.verdict}/>", "{null}"],
@@ -107,7 +107,7 @@ const BOUTONS = [
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
 const DEPARTS = {
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1, 'agir/BrouillonsAValider.jsx': 1,
-  'ecrans/AnnoncesEgalite.jsx': 6, 'ecrans/GestesDifferes.js': 1,   /* (17 déc., demarrage-leger) « Retirer partout » (retirerUnSiteRA) déplacé d'App.jsx tel quel */ 'ecrans/Comptabilite.jsx': 11,   /* (14 déc.) « Republier » : le choix (src/agir/ChoixRepublier.jsx) */ 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
+  'ecrans/AnnoncesEgalite.jsx': 6, 'ecrans/GestesDifferes.js': 1,   /* (17 déc., demarrage-leger) « Retirer partout » (retirerUnSiteRA) déplacé d'App.jsx tel quel */ 'ecrans/Comptabilite.jsx': 12,   /* (14 déc.) « Republier » : le choix (src/agir/ChoixRepublier.jsx) ; (17 déc.) + `envoyer` de la feuille (republierDansApp, la porte) */ 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
   'vacances/VacancesPartout.jsx': 3, 'retourAction/RetoursAction.jsx': 1, 'decisions/DecisionsPorte.jsx': 1,
 };

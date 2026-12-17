@@ -35352,8 +35352,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const rec = acts.find(x=>x.k==='recreer'), mn = acts.find(x=>x.k==='main');
         const cibles = [...new Set(ch.filter(a=>a.etat==='en-ligne').map(a=>String(a.uid)))].map(u=>({ site:'vinted', compte:u }));
         return <ChoixRepublier n={ch.length} cibles={cibles} ext={rec ? { ok: rec.ok, raison: rec.raison } : null} main={mn ? { ok: mn.ok, raison: mn.raison } : null}
+          articles={ch.map(a=>({ compte:String(a.uid), id:String(a.id), photo:a.photo||'', titre:a.titre||'', numero:a.numero||'' }))}
           onFermer={()=>setChoixRepub(null)}
           onExtension={(mode)=>{ setChoixRepub(null); lancerActionSel('recreer', ch, mode==='brouillon' ? 'brouillon' : ''); }}   /* (15 déc., republier-modes) en ligne → brouillon | en ligne → en ligne */
+          /* (17 déc., republier-simple) LA FEUILLE confirme elle-même « en ligne → en ligne » (l'ordre dessiné, SON « Oui, republier »)
+             puis SUIT chaque article ; la porte dépose (`republierDansApp`, sans seconde confirmation). Refus de toutes ⇒ la raison. */
+          envoyer={(mode)=>republierDansApp(ch.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), null, mode==='brouillon' ? 'brouillon' : '')}
+          onRefus={(r)=>{ setChoixRepub(null); toast(texteRaisonAgir(r && r.verdict) || tr('rs.raison.pasParti')); }}
           onMain={()=>{ setChoixRepub(null); lancerActionSel('main', ch); }}/>;
       })()}
       {repubMainOuvert && (()=>{

@@ -36,6 +36,7 @@ import '../republier-feuille.css';   // (23 nov.) Republier / Publier à la main
 import { numeroACopier, texteKit, couvertureKit } from '../republierKit.js';
 // (1er déc.) Republier à la main sans extension : l'ordre, la suppression, l'identité par la marque à clé (src/republierMain.js).
 import { photosChezLui, etatSuppression } from '../republierMain.js';
+import { lazySur } from '../chargementSur.js';   // (17 déc.) audit-ouverture : un morceau qui rate est relancé
 import { poserMarqueCle, lireMarqueCle } from '../enAttente/filigraneCle.js';
 import { usePeutAgir, useSuiviCommande, useCompteAgir } from '../agir/porte.js';
 import { voieSuppression } from '../republierMain.js';
@@ -62,6 +63,8 @@ import { empreinteDepuisPixels, COTE_EMPREINTE } from '../photoEmpreinte.js';   
 import { ajouterAuRegistre, CLE_PHOTOS_VRM } from '../republieTelephone.js';
 import '../natif/v4-annonces.css';
 import { useOrdinateur, Bouton as BoutonN, BoutonIcone } from '../natif/index.js';
+// (17 déc., republier-simple) l'éditeur de photo plein écran, chargé au premier « Modifier »
+const EditeurPhotoParesseux = lazySur(() => import('../republier/EditeurPhoto.jsx'));
 import { CompteV4 } from '../natif/CompteV4.jsx';
 import { GroupeV4, RangV4, FeuilleV4, IcoV4 } from '../natif/ecrans/AnnoncesV4.jsx';
 import { BoutonBlanc, VignetteV4, titreTaille } from '../natif/v4.jsx';   // (9 déc., maquette v4 47) l'atelier au fond v4   // (14 nov.) les quatre moments du geste
@@ -1545,13 +1548,23 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   // (15 déc., repub-main-photos) Il CHOISIT sa retouche en voyant le rendu de SA photo (`ChoixRetouche`) ; les curseurs restent
   // dessous, repliés (« Réglages fins »). Le choix est gardé (synchronisé) : il vaut pour les articles suivants de la série.
   const retoucheVue = retoucheDe(regs.photo);
-  const reglagePhotos = photos.length > 0 ? (<>
-    <ChoixRetouche couverture={choisies[0] || photos[0] || ''} regs={regs} poserRegs={poserRegs}/>
-    <details className="rg2-repli" data-main-reglages="" data-main-memes-reglages={resumeGardes(regs).join(' · ')}>
-      <summary><span>{tr('rg2.ret.fins')}</span><span className="rg2-repli-etat">{retoucheVue ? tr(`rg2.ret.${retoucheVue}`) : tr(regNeutre ? 'rg2.retouche.aucune' : 'rg2.retouche.oui')}</span><Icon name="chevron" size={16}/></summary>
-      <CurseursPresentation regs={regs} poserRegs={poserRegs} presets={presets} couverture={choisies[0] || photos[0] || ''} mode={mode}/>
-      {/* Mêmes réglages que Republier (l'atelier) : dit dans LE « Pourquoi ? » de l'étape (14 déc. : un seul, plus deux empilés). */}
-    </details></>) : null;
+  const [editeur, setEditeur] = useState(false);
+  // (17 déc., republier-simple — Julien : « la modification de la photo est pas top […] fais comme les apps d'iPhone ») LA PHOTO,
+  // en une carte : la couverture en grand, la retouche appliquée (le même calcul que les photos préparées), son nom, le filigrane
+  // dit en une ligne, et « Modifier » qui ouvre l'éditeur plein écran (src/republier/EditeurPhoto.jsx : Ajuster · Filtres ·
+  // Recadrer, comme Photos). Un réglage pour toutes les photos, gardé pour la série (aucun réglage par photo, aucun « Varier »).
+  const reglagePhotos = photos.length > 0 ? (
+    <div className="vrm-rsp" data-rsp="" data-main-reglages="" data-main-memes-reglages={resumeGardes(regs).join(' · ')} data-rg-retouches={retoucheVue || 'fine'}>
+      <span className="vrm-rsp-photo" data-rsp-photo="">{choisies[0] || photos[0] ? <PhotoVinted src={choisies[0] || photos[0]} alt="" style={cssApercuPhoto(regs.photo)}/> : <PhotoVide remplir/>}</span>
+      <div className="vrm-rsp-corps">
+        <span className="vrm-rsp-etiquette">{tr('rg2.retouche')}</span>
+        <span className="vrm-rsp-valeur" data-rsp-retouche={retoucheVue || 'fine'}><b>{retoucheVue ? tr(`rg2.ret.${retoucheVue}`) : tr(regNeutre ? 'rg2.retouche.aucune' : 'rg2.retouche.oui')}</b></span>
+        {mode === 'republier' && filigrane ? <span className="vrm-rsp-ligne" data-rsp-filigrane=""><Icon name="lock" size={16}/>{tr('ed.filigrane.ligne')}</span> : null}
+        <BoutonN variante="teinte" large className="sb-touche vrm-rsp-modifier" icone={<Icon name="pencil" size={18}/>} onClick={() => setEditeur(true)} attrs={{ 'data-rsp-modifier': '' }}>{tr('ed.modifier')}</BoutonN>
+      </div>
+      {editeur ? <React.Suspense fallback={null}><EditeurPhotoParesseux photo={choisies[0] || photos[0] || ''} reglage={regs.photo} numero={paire.numero || ''} filigrane={mode === 'republier' && !!filigrane} lirePhoto={lirePhotoGuide}
+        onAnnuler={() => setEditeur(false)} onValider={(r) => { poserRegs((x) => ({ photo: { ...x.photo, ...r } })); setEditeur(false); }}/></React.Suspense> : null}
+    </div>) : null;
   // Le gros geste de chaque étape est LE plein du pied tant qu'il n'est pas fait ; fait, c'est « Suivant » qui devient plein.
   const faitIci = etats[etape] === 'fait' || etats[etape] === 'sans';
   const ouvrirAncienne = () => { debut(); setOuvertes((o) => new Set(o).add('ancienne')); };
