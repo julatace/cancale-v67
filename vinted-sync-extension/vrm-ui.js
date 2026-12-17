@@ -2579,6 +2579,7 @@
     os_c_captcha: { fr: '{nom} · vérification Vinted', en: '{nom} · Vinted check', es: '{nom} · verificación de Vinted', it: '{nom} · verifica Vinted', de: '{nom} · Vinted-Prüfung' },
     os_c_pause: { fr: '{nom} · en pause', en: '{nom} · paused', es: '{nom} · en pausa', it: '{nom} · in pausa', de: '{nom} · pausiert' },
     os_c_prudence: { fr: '{nom} · en prudence', en: '{nom} · in caution mode', es: '{nom} · en prudencia', it: '{nom} · in prudenza', de: '{nom} · im Vorsichtsmodus' },
+    os_c_boite: { fr: '{nom} · ouvre tes messages sur vinted.fr une fois', en: '{nom} · open your messages on vinted.fr once', es: '{nom} · abre tus mensajes en vinted.fr una vez', it: '{nom} · apri i tuoi messaggi su vinted.fr una volta', de: '{nom} · öffne einmal deine Nachrichten auf vinted.fr' },
     os_c_budget: { fr: '{nom} · lectures de l’heure atteintes', en: '{nom} · hourly reads reached', es: '{nom} · lecturas de la hora agotadas', it: '{nom} · letture dell’ora esaurite', de: '{nom} · Lesungen der Stunde erreicht' },
     os_c_off: { fr: '{nom} · mode éteint', en: '{nom} · mode off', es: '{nom} · modo apagado', it: '{nom} · modalità spenta', de: '{nom} · Modus aus' },
     os_c_eteint: { fr: '{nom} · ne répond plus', en: '{nom} · not responding', es: '{nom} · no responde', it: '{nom} · non risponde', de: '{nom} · antwortet nicht' },
