@@ -155,6 +155,8 @@ async function scenario(nav, nom, W, th) {
     dit(!!r && r.h >= 44 && r.t.length > 2 && r.vers, `${T0} S6b son bouton ≥ 44, nommé, et la rangée vers « Mes sites »`, r);
     await capture(pg, `ms-espace-${W}-${th}`);
   } else if (nom === 'menu') {
+    // À l'ordinateur, « Mes sites » vit dans le menu du compte (la carte en bas de la barre latérale) : on l'ouvre d'abord.
+    if (!tel) { await H.attendre(pg, () => pg.evaluate(() => !!document.querySelector('[data-nav-compte]')), 20000); await pg.click('[data-nav-compte]').catch(() => {}); await pg.waitForTimeout(500); }
     const vu = await H.attendre(pg, () => pg.evaluate(() => [...document.querySelectorAll('[data-ms-menu]')].some((e) => e.getBoundingClientRect().width > 0)), 20000);
     dit(vu, `${T0} S7 « Mes sites » est dans le Menu`);
     if (vu) { await pg.evaluate(() => [...document.querySelectorAll('[data-ms-menu]')].find((e) => e.getBoundingClientRect().width > 0).click()); }
