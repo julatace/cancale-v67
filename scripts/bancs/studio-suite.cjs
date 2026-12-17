@@ -32,6 +32,8 @@ const esbuild = require(path.join(NM, 'esbuild'));
 const J = require('./_comme-julien.cjs');
 const PORT = Number(process.env.BANC_PORT) || 8974;
 const PROUVE = process.argv.includes('--prouve');
+// 390 sombre tactile par défaut (le téléphone de Julien) ; BANC_LARGEUR=1512 BANC_THEME=light pour les autres captures.
+const LARGEUR = Number(process.env.BANC_LARGEUR) || 390, THEME = process.env.BANC_THEME === 'light' ? 'light' : 'dark', TACTILE = LARGEUR < 600;
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-studio-suite');
 const DOSSIER = path.join(os.tmpdir(), 'banc-studio-suite-build-' + process.pid);
 fs.mkdirSync(SHOTS, { recursive: true }); fs.mkdirSync(DOSSIER, { recursive: true });
@@ -135,22 +137,23 @@ const TEINTES = () => { const mal = [];
 const visible = (sel) => { const e = document.querySelector(sel); if (!e) return false; const b = e.getBoundingClientRect(); if (!(b.width > 1 && b.height > 1 && b.bottom <= innerHeight + 0.5 && b.top >= -0.5) || getComputedStyle(e).visibility === 'hidden') return false;
   const x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!x && (x === e || e.contains(x)); };
 
+const toucher = (page, sel, o) => (TACTILE ? page.tap(sel, o || { force: true }) : page.click(sel, o || { force: true }));
 async function ajouterPhotos(page, b64) {
   for (let i = 0; i < b64.length; i++) {
     const fichier = { name: `p${i}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(b64[i], 'base64') };
     if (i === 0) await page.setInputFiles('[data-atv-galerie-bouton] input[type=file]', fichier);
-    else { await page.tap('[data-atv-plus]', { force: true }); await page.waitForSelector('[data-atv-imp="galerie"] input[type=file]', { state: 'attached', timeout: 8000 }); await page.setInputFiles('[data-atv-imp="galerie"] input[type=file]', fichier); }
+    else { await toucher(page, '[data-atv-plus]', { force: true }); await page.waitForSelector('[data-atv-imp="galerie"] input[type=file]', { state: 'attached', timeout: 8000 }); await page.setInputFiles('[data-atv-imp="galerie"] input[type=file]', fichier); }
     await page.waitForFunction((n) => { const e = document.querySelector('[data-atv-ecran="photos"]'); return e && e.getAttribute('data-atv-n') === String(n); }, i + 1, { timeout: 15000 });
   }
   await page.waitForFunction(() => { const b = document.querySelector('[data-stu-enregistrer-bouton]'); return b && !b.disabled; }, null, { timeout: 15000 });
 }
 
 async function passe(nav) {
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'dark', ...(J.contexte(390, pw) || {}) });
+  const ctx = await nav.newContext({ viewport: { width: LARGEUR, height: TACTILE ? 844 : 900 }, hasTouch: TACTILE, isMobile: TACTILE, colorScheme: THEME, deviceScaleFactor: TACTILE ? 2 : 1, ...(J.contexte(LARGEUR, pw) || {}) });
   const page = await ctx.newPage();
   const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
-  const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `390-sombre-${n}.png`) }); };
-  await page.goto(`http://127.0.0.1:${PORT}/?theme=dark`);
+  const shot = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${LARGEUR}-${THEME === 'dark' ? 'sombre' : 'clair'}-${n}.png`) }); };
+  await page.goto(`http://127.0.0.1:${PORT}/?theme=${THEME}`);
   await page.waitForSelector('[data-banc-ouvrir]');
   await page.evaluate(() => window.__ouvrir({ appareil: false }));
   await page.waitForSelector('[data-atv-ecran="photos"]', { timeout: 15000 });
@@ -159,11 +162,11 @@ async function passe(nav) {
   await shot('00-photos');
   // Le rangement des photos (réseau) est RETENU : la suite doit se montrer sans l'attendre.
   await page.evaluate(() => { window.__lachers = []; window.__tenirRangement = () => new Promise((r) => window.__lachers.push(r)); });
-  await page.tap('[data-stu-enregistrer-bouton]', { force: true });
+  await toucher(page, '[data-stu-enregistrer-bouton]', { force: true });
   await page.waitForSelector('[data-stu-go]');
-  await page.tap('[data-stu-go]', { force: true });
+  await toucher(page, '[data-stu-go]', { force: true });
   await page.waitForFunction(() => { const g = document.querySelector('[data-stu-gravure]'); return (g && g.getAttribute('data-stu-gravure') === '8/8') || document.querySelector('[data-stu-suite]'); }, null, { timeout: 40000 }).catch(() => {});
-  if (PROUVE) { const p = await page.$('[data-stu-passer]'); if (p) await p.tap({ force: true }).catch(() => {}); }
+  if (PROUVE) { const p = await page.$('[data-stu-passer]'); if (p) await (TACTILE ? p.tap({ force: true }) : p.click({ force: true })).catch(() => {}); }
   // La gravure de la dernière photo, puis le temps qu'un humain regarde : la suite est là, ou l'écran reste muet.
   let suite = true; try { await page.waitForSelector('[data-stu-preparer]', { state: 'visible', timeout: 6000 }); } catch (_) { suite = false; }
   await page.waitForTimeout(400);
@@ -182,7 +185,7 @@ async function passe(nav) {
   const c = await page.evaluate(CIBLES, '[data-stu-suite]'); dit(suite && !c.length, 'A cibles de la suite ≥ 44 px', c);
   if (!suite) { dit(!erreurs.length, 'aucune erreur de page', erreurs); await ctx.close(); return; }
   // P — « Préparer l'annonce » : la fiche de CET article, avec SES photos filigranées.
-  await page.tap('[data-stu-preparer]', { force: true });
+  await toucher(page, '[data-stu-preparer]', { force: true });
   await page.waitForSelector('[data-atv-ecran="fiche"]', { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(300);
   const P = await page.evaluate(() => ({ fiche: !!document.querySelector('[data-atv-ecran="fiche"]'), imgs: [...document.querySelectorAll('.atv-mini-bande img')].map((i) => i.src) }));
@@ -193,7 +196,7 @@ async function passe(nav) {
   await page.waitForTimeout(900);
   dit(await page.evaluate(() => !!document.querySelector('[data-atv-ecran="fiche"]')), 'P le rangement qui finit ensuite ne quitte pas la fiche');
   // R — retour ⇒ l'accueil du studio, « En préparation ».
-  await page.tap('[data-atv-ecran="fiche"] [data-atv-fermer]', { force: true });
+  await toucher(page, '[data-atv-ecran="fiche"] [data-atv-fermer]', { force: true });
   await page.waitForSelector('[data-stu-prep-ligne]', { timeout: 6000 }).catch(() => {});
   await page.waitForTimeout(300);
   const Rr = await page.evaluate((n) => { const l = document.querySelector(`[data-stu-prep-ligne="${n}"]`); const e = document.querySelector('[data-atv-ecran]');
@@ -206,7 +209,7 @@ async function passe(nav) {
   await shot('03-en-preparation');
   // T — toucher la rangée ⇒ la fiche reprend : ses photos, amenée sur ce qui manque.
   if (Rr.ligne) {
-    await page.tap(`[data-stu-prep-ligne="${A.numero}"]`, { force: true });
+    await toucher(page, `[data-stu-prep-ligne="${A.numero}"]`, { force: true });
     await page.waitForSelector('[data-atv-ecran="fiche"]', { timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(700);
     const T = await page.evaluate((m) => ({ fiche: !!document.querySelector('[data-atv-ecran="fiche"]'), imgs: [...document.querySelectorAll('.atv-mini-bande img')].map((i) => i.src),
@@ -214,19 +217,19 @@ async function passe(nav) {
     dit(T.fiche && T.imgs.length === 6 && T.imgs[0] === A.finale0, 'T toucher la rangée ⇒ la fiche reprend, avec SES photos', { fiche: T.fiche, n: T.imgs.length });
     dit(!T.champ || T.vise, `T la fiche est amenée sur ce qui manque (« ${Rr.manque} »)`, T);
     await shot('04-reprise');
-    await page.tap('[data-atv-ecran="fiche"] [data-atv-fermer]', { force: true });
+    await toucher(page, '[data-atv-ecran="fiche"] [data-atv-fermer]', { force: true });
     await page.waitForSelector('[data-stu-prep-ligne]', { timeout: 6000 }).catch(() => {});
   }
   // L — un autre article, « Plus tard » ⇒ l'accueil du studio, les deux « En préparation ».
   const b2 = await page.evaluate(PHOTOS, [J.vignette('studio-suite-390-a'), J.vignette('studio-suite-390-b')]);
   await ajouterPhotos(page, b2);
-  await page.tap('[data-stu-enregistrer-bouton]', { force: true });
+  await toucher(page, '[data-stu-enregistrer-bouton]', { force: true });
   await page.waitForSelector('[data-stu-go]');
-  await page.tap('[data-stu-go]', { force: true });
+  await toucher(page, '[data-stu-go]', { force: true });
   await page.waitForSelector('[data-stu-passer], [data-stu-plus-tard]', { timeout: 20000 }).catch(() => {});
-  { const p = await page.$('[data-stu-passer]'); if (p) await p.tap({ force: true }).catch(() => {}); }
+  { const p = await page.$('[data-stu-passer]'); if (p) await (TACTILE ? p.tap({ force: true }) : p.click({ force: true })).catch(() => {}); }
   let pt = true; try { await page.waitForSelector('[data-stu-plus-tard]', { state: 'visible', timeout: 8000 }); } catch (_) { pt = false; }
-  if (pt) await page.tap('[data-stu-plus-tard]', { force: true });
+  if (pt) await toucher(page, '[data-stu-plus-tard]', { force: true });
   await page.waitForTimeout(500);
   const L = await page.evaluate((n1) => { const e = document.querySelector('[data-atv-ecran]'); const n2 = (window.__creations[1] || {}).numero;
     return { ouvert: !!document.querySelector('.atv-couche'), ecran: e && e.getAttribute('data-atv-ecran'), n1: !!document.querySelector(`[data-stu-prep-ligne="${n1}"]`), n2: !!document.querySelector(`[data-stu-prep-ligne="${n2}"]`), numero2: n2 }; }, A.numero);
