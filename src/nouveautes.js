@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., dernieres-ventes-trois) Aujourd'hui : 3 ventes = 3 vignettes, plus de 4e carré gris vide.
+  { id: 'dernieres-ventes-sans-vide', date: '2026-12-17', titre: 'Dernières ventes : plus de carré vide', phrase: 'Une vignette par vente, rien d’autre.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (17 déc., vestiaire-passu) Argent : un montant versé illisible ne fait plus « 0,00 € · 0 vente » — « — » et la raison.
   { id: 'argent-finalisees-passu', date: '2026-12-17', titre: 'Montant illisible : « — », plus 0 €', phrase: 'Argent ne compte jamais un montant pas lu.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (17 déc., ebay-seul) Aujourd'hui et Argent d'un vendeur sans Vinted : commandes eBay à expédier, marque du site, un nombre une fois.

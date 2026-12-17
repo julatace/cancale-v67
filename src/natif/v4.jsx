@@ -8,7 +8,7 @@
 //   <CourbeSept jours={[{cle,de,v}]}/>                    la courbe blanche 2 px sur 7 jours, léger dégradé, jours en 12 px
 //   <BoutonBlanc icone onClick>…</BoutonBlanc>            LE geste du jour (54, rayon plein, blanc, texte noir) ; sans geste : désactivé, à sa place
 //   <DuoCases cases={[{cle,valeur,libelle}]}/>            deux cases (rayon 22) : chiffre 26/700, libellé 13 gris DESSOUS
-//   <PhotosQuatre>…</PhotosQuatre>                        quatre photos carrées (rayon 16, 8 entre deux), les cases vides gardent leur place
+//   <PhotosQuatre>…</PhotosQuatre>                        quatre photos carrées (rayon 16, 8 entre deux), lue, une case sans vente n’est pas rendue
 //   <BarresMois mois={[{cle,libelle,v,courant}]}/>        6 barres (rayon 8), gris #2A2A30, le mois en cours blanc
 //   <ListeChiffres lignes={[{cle,libelle,valeur,bon}]}/>  le détail en liste groupée (filet #26262B), le bénéfice en vert s'il est positif
 //
@@ -205,13 +205,15 @@ export function DuoCases({ cases = [], attrs = null }) {
 export function Lab({ children, attrs = null }) { return <p className="n-v4-lab n-v4-lab-section" {...(attrs || {})}>{children}</p>; }
 
 // QUATRE PHOTOS : la rangée est réservée dès la première image. (9 déc., capture de Julien : des carrés gris vides) Une case sans
-// vente n'est dessinée qu'en lecture (`attente` : le squelette) ; lue, elle garde sa place sans rien peindre — jamais un carré vide.
+// vente n'est dessinée qu'en lecture (`attente` : le squelette) ; lue, elle n'existe pas (17 déc.) — jamais un carré vide.
 export function PhotosQuatre({ children, attrs = null, attente = false, pied = null }) {
   const enfants = React.Children.toArray(children).slice(0, 4);
   return (
     <>
       <div className="n-v4-photos" role="list" {...(attrs || {})}>
-        {[0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className={cx('n-v4-ph', 'n-v4-ph-vide', !attente && 'n-v4-ph-rien')} aria-hidden="true"/>)}
+        {/* (17 déc., revue du coordinateur : un 4e carré gris vide à côté de 3 ventes) Lue, une case sans vente n'est PAS rendue : 3 ventes
+            = 3 cases (la grille garde ses 4 pistes, les cases leur taille) ; le squelette (`attente`) seul tient les 4 places. */}
+        {attente ? [0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className="n-v4-ph n-v4-ph-vide" aria-hidden="true"/>) : enfants}
       </div>
       {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{[0, 1, 2, 3].map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
     </>
