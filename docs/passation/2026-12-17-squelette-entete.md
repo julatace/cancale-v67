@@ -75,3 +75,17 @@ Bancs : `scripts/bancs/squelette-a-sa-place.cjs` (S1 à 0,8 s, S2 toute image, S
 11 défauts) et `scripts/bancs/parties-fixes-touchables.cjs` (P1 « Comptes » touchable < 1 s après `load`, P2 la feuille
 s'ouvre pendant la lecture, P3 même place + CLS 0 ; rouge avant : 5/5 jamais touchable avant l'écran prêt). P1 mesuré
 1,1 à 1,6 s sur la machine partagée (le temps du morceau de l'écran) : voir la PR.
+
+### Trois retouches mesurées (fin du 17 déc.)
+
+- **Jamais une forme sans son titre** : `public/demarrage-titres.js` est chargé dans `<head>` (après le thème). Une page
+  peut être PEINTE pendant que l'analyseur attend (mesuré : T1 « autre » à 390, première image à 61–94 ms sans texte) ;
+  le script pose `data-vrm-boot-attend`, garde la forme invisible tant qu'elle n'est pas écrite entière (sa barre du
+  bas), puis la remplit par un observateur (appelé avant toute peinture) et pose `data-vrm-boot-pose`. Script absent ⇒
+  rien n'est caché ; erreur ⇒ `-pose` quand même. `audit-demarrage-titres` E8 le joue (script parti avant la forme).
+  Le banc ouverture T1 ne compte plus une forme invisible comme image peinte.
+- **Annonces à l'ordinateur** : `src/design/studio-paires.css` met `.vrm-attente` en `static !important` dans
+  `@layer vrm-premium` dès que « À faire » est monté ; un `!important` de couche passe devant tout `!important` hors
+  couche. La règle qui garde l'attente pour repère vit donc dans la même couche, plus forte (P2 et CLS 0 revenus).
+- **Onglets d'état de Ventes** : le bouton vrai centre son corps (36 px dans 44) ; la tuile de la forme le pose 4 px plus
+  bas (le nom sautait de 4 px à l'arrivée de l'écran, sous la tolérance du banc).
