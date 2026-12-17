@@ -93,7 +93,7 @@ async function journee(nav, ICI, vue, init) {
         J.dit(vue, 'O1 « Ordre des sites » : automatique par défaut, 4 sites, une ligne par rangée', a && a.etat === 'auto' && a.liste.split(',').length === 4 && a.lignes.every((h) => h >= 44 && h <= 60), JSON.stringify(a));
         if (SHOTS) { const el = await o.pg.$('[data-ordre-sites]'); if (el) await el.screenshot({ path: path.join(SHOTS, `ordre-sites-auto-${vue}.png`) }).catch(() => {}); }
         await o.pg.locator('[data-ordre-sites-auto]').first().click({ timeout: 4000 }).catch(() => {});
-        await o.pg.waitForTimeout(400);
+        await o.pg.waitForSelector('[data-ordre-sites="main"] [data-ordre-monter]', { timeout: 5000 }).catch(() => {});
         const dernier = await o.pg.evaluate(() => { const b = [...document.querySelectorAll('[data-ordre-monter]')].pop(); if (!b) return null; const s = b.dataset.ordreMonter; b.click(); return s; }).catch(() => null);
         await o.pg.waitForTimeout(600);
         const b = await o.pg.evaluate(() => { let v = null; try { v = JSON.parse(localStorage.getItem('vrm_ordre_sites') || 'null'); } catch (_) {} const e = document.querySelector('[data-ordre-sites]'); return { etat: e && e.dataset.ordreSites, liste: e && e.dataset.ordreSitesListe, choix: v && v.ordre }; }).catch(() => null);
