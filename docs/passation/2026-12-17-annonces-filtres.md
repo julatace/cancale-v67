@@ -1,0 +1,62 @@
+# 17 déc. 2026 — Annonces : filtrer par marque, taille, couleur ; trier par prix, compte, plateforme
+
+Branche `claude/annonces-filtres-17dec`.
+
+Julien : « dans Annonces, je veux pouvoir filtrer par marque. Tu prends les marques des annonces Vinted, PAS les marques
+des titres, les marques qui figurent sur les annonces ; les tailles, les couleurs. Et les prix : trier par prix croissant,
+décroissant, par compte, par plateforme aussi. Il faut que ce soit très bien fait […] beaucoup plus intuitif. »
+
+## Ce qui est mesuré (forme des données)
+
+| site | marque | taille | couleur | prix |
+|---|---|---|---|---|
+| Vinted (dressing) | `brand` (texte) ou `brand_title`, parfois `brand.title` / `brand_dto.title` | `size` / `size_title` | `color1` / `color2` (texte ou `{title}`), parfois `null` | `{ amount, currency_code }` (aplati par `mapWardrobeItem`) |
+| Leboncoin (`lbc_listings`) | absente | absente | absente | nombre |
+| eBay (`ebay_listings`) | absente (pas d'« item specifics » relus) | absente | absente | nombre |
+| Vestiaire (`vc_listings`) | absente | absente | absente | nombre |
+
+Seul Vinted porte une marque, une taille et une couleur STRUCTURÉES aujourd'hui. Les autres sites passent par les mêmes
+lecteurs (`marqueLue`, `couleursLues`) : le jour où un champ y apparaît, il est lu sans rien changer.
+
+## La règle (`src/articles/facettes.js`, pur)
+
+- Valeurs lues **uniquement** sur les champs (`annonce.marque`, `taille`, `couleurs`), Vinted d'abord ; **jamais le titre**.
+  Une marque écrite seulement dans un titre (« Salomon XT-6 », marque vide) va dans « Non renseignée », comptée.
+- Clé = texte NFC, espaces resserrés, minuscules, apostrophes unifiées : « Nike », « nike », « NIKE » = une puce ; le
+  libellé affiché est l'orthographe la plus fréquente.
+- **ET entre sections, OU dans une section.** Les nombres d'une section ignorent SON propre choix (facettes classiques) ;
+  une valeur cochée reste visible même à 0.
+- Les facettes s'appliquent APRÈS la plateforme et le compte (`modeleSC` → `modeleF` dans `AnnoncesEgalite.jsx`) ; les
+  valeurs viennent de l'article entier (par identité), donc filtrer « Leboncoin » ne fait pas perdre la marque lue sur Vinted.
+- Tri : `trierParPrix` sur le montant (nombre), **sans prix à la fin** dans les deux sens ; `trierParCompte`,
+  `trierParPlateforme` (Vinted, Leboncoin, eBay, Vestiaire), stables.
+- Mémoire : `localStorage` `vrm_annonces_facettes`, lecture/écriture sous try/catch (par spectateur, pas synchronisé).
+  Le tri passe par la synchro existante (`annonces-tri`, `src/repriseSynchro.js` : `account`, `platform` ajoutés).
+- Pastilles de couleur : teintes d'aperçu ADOUCIES (la palette refuse bleu vif, orange, violet, rouge franc) ; couleur
+  inconnue ⇒ rond vide cerclé, jamais une couleur inventée.
+
+## L'écran
+
+- Téléphone : « Filtrer » (rond 44 px, pastille du nombre de filtres) à côté de la recherche — le rond « Filtres » du
+  haut est retiré (même `data-ad-v4-rond-filtres`). La feuille : Plateforme · Compte · Marque (recherche au-delà de
+  12 marques, 12 premières + « Voir les N ») · Taille · Couleur, puis État / Trier / Ancienneté / Photo comme avant ;
+  « Voir N annonces » en pied, le nombre dit une fois.
+- Sous le titre, une rangée FIXE de 44 px : les filtres posés en puces « Nike × », « Tout effacer », et le tri à droite
+  (Plus récentes, Prix croissant, Prix décroissant, Par compte, Par plateforme, …). La liste ne bouge pas quand on pose
+  un filtre.
+- Ordinateur (1512) : bouton « Filtrer » dans la barre du tableau, puces posées à côté, même feuille (560 px) ; le
+  tri reste celui des colonnes (Prix, Site ajouté).
+- Aucun filtre ne donne rien ⇒ « Aucune annonce » + « Tout effacer ».
+- La feuille est chargée à la demande (`lazySur`).
+
+## Preuves
+
+- `node scripts/audit-annonces-facettes.cjs` : 24 verts ; `--prouve` : 5 mutations (titre lu, OU→ET, casse, prix absent
+  en tête, objet non lu) rougissent toutes. 2 000 articles / 150 marques en ~110 ms.
+- `scripts/bancs/annonces-facettes.cjs` (390 et 1512, sombre et clair ; mixte, 2 000 annonces, 0 annonce) : F1–F8.
+- Audits verts : boutons, couleurs-anciens-écrans, style-vintex, violet, rouge-doublon, traduction, identite,
+  quoi-de-neuf, icones, article-pas-paire, has-non-sujet.
+
+## Geste de Julien
+
+Aucun.

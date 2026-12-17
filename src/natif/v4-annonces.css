@@ -342,8 +342,7 @@
 :root:root body .n-af-rech > :first-child { flex: 1 1 auto !important; min-width: 0 !important; }
 :root:root body .n-af-filtrer { position: relative !important; flex: none !important; width: 44px !important; height: 44px !important; margin: -2px -2px -2px 0 !important; padding: 0 !important; border: 0 !important; background: none !important; color: var(--n-v3-encre) !important; }
 :root:root body .n-af-filtrer::before { content: "" !important; position: absolute !important; inset: 2px !important; border-radius: 50% !important; background: var(--n-v3-surface) !important; transition: background-color .15s ease, transform .09s ease !important; }
-:root:root body .n-af-filtrer[aria-pressed="true"]::before { background: var(--n-v3-actif) !important; }
-:root:root body .n-af-filtrer[aria-pressed="true"] { color: var(--n-v3-sur-actif) !important; }
+/* (polish) Filtres posés : le rond garde sa surface ; la pastille du nombre est la diode (une seule marque d'état, pas deux). */
 :root:root body .n-af-filtrer:active::before { transform: scale(.94) !important; }
 :root:root body .n-af-filtrer > .n-bouton-icone { position: relative !important; z-index: 1 !important; display: grid !important; place-items: center !important; }
 :root:root body .n-af-pastille-n { display: inline-grid !important; place-items: center !important; box-sizing: border-box !important; min-width: 18px !important; height: 18px !important; padding: 0 5px !important; border-radius: 9px !important;
@@ -355,8 +354,8 @@
 :root:root body .n-af-actifs::-webkit-scrollbar { display: none !important; }
 :root:root body .n-af-actifs:empty { -webkit-mask-image: none !important; mask-image: none !important; }
 :root:root body .n-af-actif { appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important; display: flex !important; align-items: center !important; gap: 4px !important; height: 44px !important; margin: 0 !important; padding: 6px 8px 6px 12px !important;
-  border: 0 !important; background: none !important; color: var(--n-v3-sur-actif) !important; font: 600 14px/18px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
-:root:root body .n-af-actif::before { content: "" !important; position: absolute !important; inset: 6px 0 !important; border-radius: 16px !important; background: var(--n-v3-actif) !important; transition: transform .09s ease !important; }
+  border: 0 !important; background: none !important; color: var(--n-v3-encre) !important; font: 600 14px/18px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
+:root:root body .n-af-actif::before { content: "" !important; position: absolute !important; inset: 6px 0 !important; border-radius: 16px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; transition: transform .09s ease !important; }
 :root:root body .n-af-actif:active::before { transform: scale(.96) !important; }
 :root:root body .n-af-actif > * { position: relative !important; z-index: 1 !important; }
 :root:root body .n-af-actif-t { max-width: 160px !important; overflow: hidden !important; text-overflow: ellipsis !important; }

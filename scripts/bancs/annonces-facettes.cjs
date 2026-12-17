@@ -163,10 +163,12 @@ async function principal() {
         const non = e.marque.find((p) => p.cle === '__nr');
         if (sc === 'mixte') {
           // ── F3 ──
-          dit(!e.marque.some((p) => /salomon|vans|baskets|collab|air force/i.test(p.t)), `F3 ${ou} : aucune marque lue dans un titre (Salomon, Vans, « Baskets »)`, e.marque.map((p) => p.t));
+          dit(!e.marque.some((p) => /^(salomon|vans|baskets|collab rare|air force 1?)$/i.test(p.t.trim())), `F3 ${ou} : aucune marque lue dans un titre (Salomon, Vans, « Baskets »)`, e.marque.map((p) => p.t));
           const nikes = e.marque.filter((p) => p.cle === 'nike');
           dit(nikes.length === 1 && nikes[0].t === 'Nike' && nikes[0].n === 4, `F3 ${ou} : « Nike », « nike », « NIKE » = UNE puce « Nike » (4)`, nikes);
-          dit(!!non && non.n === 3, `F3 ${ou} : « Non renseignée » compte 3 articles (Salomon, Vans, sans marque)`, non);
+          // « Non renseignée » = tout ce qui n'a pas de marque lue : les 3 Vinted (Salomon, Vans, sans marque) + Leboncoin, eBay, Vestiaire.
+          const somme = e.marque.filter((p) => p.cle !== '__nr').reduce((t, p) => t + p.n, 0);
+          dit(!!non && non.n >= 3 && non.n + somme === e.voir, `F3 ${ou} : « Non renseignée » compte ${non && non.n} articles = total ${e.voir} − ${somme} marqués`, { non, somme, voir: e.voir });
           dit(e.marque.some((p) => p.t.startsWith('Maison Mihara')), `F3 ${ou} : la marque très longue est une puce`, e.marque.map((p) => p.t));
         } else {
           dit(e.cherche, `F8 ${ou} : 150 marques ⇒ une recherche dans Marque`);

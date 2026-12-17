@@ -44,7 +44,7 @@ import { issueTexte as issueTexteAgir } from '../agir/Agir.jsx';
 import { Bouton as BoutonNatifAE } from '../natif/Bouton.jsx';   // (21 nov., ux-reglages) le geste de l'état vide
 import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp) le logo du site dans l'en-tête de chaque compte : le MÊME V que sur Ventes (couleur de marque, 20 px) — l'ancien (SelecteurSites, à l'encre) sortait noir
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
-import { indexer as indexerFacettes, filtrerFacettes, optionsFacettes, choixPropre as choixPropreF, choixVide as choixVideF, signature as signatureF, lireChoix as lireChoixFacettes, ecrireChoix as ecrireChoixFacettes, libelleChoix as libelleFacette } from '../articles/facettes.js';   // (17 déc., annonces-filtres)
+import { indexer as indexerFacettes, filtrerFacettes, filtrerFacettes as filtrerFacettesF, nombreChoix as nombreChoixF, optionsFacettes, choixPropre as choixPropreF, choixVide as choixVideF, signature as signatureF, lireChoix as lireChoixFacettes, ecrireChoix as ecrireChoixFacettes, libelleChoix as libelleFacette } from '../articles/facettes.js';   // (17 déc., annonces-filtres)
 import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES, STATUTS_EN_LIGNE } from '../articles/modele.js';
 import { profilsVcDe } from '../vestiaire/compteVc.js';   // (12 déc., lot vestiaire) le pseudo LU d'un compte Vestiaire
 import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues, compteVcAnnonce, etatLbcHorsVente } from '../articles/sources.js';
@@ -504,7 +504,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const filtre = { ...filtreE, site: siteP };
   const filtreT = { ...filtreT0, site: siteP };
   // Les nombres de la rangée : ceux du SEGMENT montré (`compterArticles`), comptes compris (au site coché).
-  const comptesTous = React.useMemo(() => (modele ? compterArticles(modele.articles, opts) : null), [modele, seuil, minuteRendu]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (17 déc.) Marque, taille, couleur comprises : la rangée des sites et la feuille disent le MÊME nombre.
+  const comptesTous = React.useMemo(() => (modele ? compterArticles(nombreChoixF(facettes) ? filtrerFacettesF(modele.articles, facettes, indexF) : modele.articles, opts) : null), [modele, seuil, minuteRendu, sigF, indexF]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nSeg = (c) => (c && Number.isFinite(c[filtre.etat]) ? c[filtre.etat] : null);
   // À l'ordinateur, le tableau montre TOUS les statuts : chaque site dit son nombre de RANGÉES (une par article et par compte,
   // `groupesParCompte`, Ancienneté appliquée — la règle du 22 nov.) ; au téléphone, le nombre du segment montré.
@@ -703,8 +704,16 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       : filtrerArticles(arts, { ...opts, site: 'tous', etat: filtre.etat, recherche: qListe }));
     const base = dans(modeleSC.articles);
     const options = optionsFacettes(base, facettes, indexF);
-    const tous = filtrerFacettes(dans(modele.articles), facettes, indexF);
     const nSite = new Map(), nCompte = new Map();
+    if (!ordiF) {
+      // (téléphone) le MÊME compte que les puces de sites de l'écran : l'annonce de CE site dans l'état choisi (`filtrerArticles`).
+      const f = filtrerFacettes(modele.articles, facettes, indexF);
+      const q = { ...opts, etat: filtre.etat, recherche: qListe };
+      for (const o of optionsSitesA) nSite.set(o.cle, nSeg(comptesTous && comptesTous[o.cle]) ?? filtrerArticles(f, { ...q, site: o.cle }).length);
+      for (const c of comptesA) nCompte.set(c.cle, filtrerArticles(f, { ...q, site: c.site, compte: c.compte }).length);
+      return { options, nSite, nCompte };
+    }
+    const tous = filtrerFacettes(dans(modele.articles), facettes, indexF);
     for (const a of tous) {
       const ss = new Set(), cs = new Set();
       for (const x of a.annonces) { ss.add(x.site); if (x.compte) cs.add(x.site + ':' + String(x.compte)); }
@@ -713,7 +722,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     }
     return { options, nSite, nCompte };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modele, modeleSC, indexF, sigF, ordiF, sigStatuts, filtre.etat, qListe, minuteRendu, seuil]);
+  }, [modele, modeleSC, indexF, sigF, ordiF, sigStatuts, filtre.etat, qListe, minuteRendu, seuil, optionsSitesA, comptesA, comptesTous]);
   const facettesVue = {
     choix: facettes, onChoix: poserFacettes, sig: sigF,
     options: donneesFiltres ? donneesFiltres.options : null,
