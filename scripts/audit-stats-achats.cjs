@@ -170,7 +170,7 @@ function prouver() {
   for (const [f, a, b] of MUT) {
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-mut-'));
     for (const d of ['src/achats', 'src/natif/ecrans', 'src/ecrans']) fs.mkdirSync(path.join(t, d), { recursive: true });
-    for (const g of ['src/achats/statsAchats.js', 'src/natif/ecrans/StatsAchats.jsx', 'src/natif/ecrans/ArgentV4.jsx', 'src/ecrans/Comptabilite.jsx', 'src/ecrans/Stats.jsx', 'src/App.jsx', 'src/natif/ecrans/Aujourdhui.jsx', 'src/natif/ecrans/AchatsJournee.jsx', 'src/natif/ecrans/AchatsJourneePlace.jsx']) fs.copyFileSync(path.join(RACINE, g), path.join(t, g));
+    for (const g of ['src/achats/statsAchats.js', 'src/achats/statsAchatsLigne.js', 'src/natif/ecrans/StatsAchats.jsx', 'src/natif/ecrans/ArgentV4.jsx', 'src/ecrans/Comptabilite.jsx', 'src/ecrans/Stats.jsx', 'src/App.jsx', 'src/natif/ecrans/Aujourdhui.jsx', 'src/natif/ecrans/AchatsJournee.jsx', 'src/natif/ecrans/AchatsJourneePlace.jsx']) fs.copyFileSync(path.join(RACINE, g), path.join(t, g));
     fs.writeFileSync(path.join(t, 'package.json'), JSON.stringify({ type: 'module' }));
     const p = path.join(t, f), s = fs.readFileSync(p, 'utf8');
     if (!s.includes(a)) { console.log('❌ mutation introuvable : ' + a.slice(0, 80)); fs.rmSync(t, { recursive: true, force: true }); continue; }

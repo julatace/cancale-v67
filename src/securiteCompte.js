@@ -21,21 +21,9 @@ export async function deconnecterPartout({ fetch: f, url, apikey, jeton }) {
   } catch (_) { return 'injoignable'; }
 }
 
-// (16 déc., securite-connexion) « Se déconnecter » fermait la session DANS CE NAVIGATEUR seulement : le jeton de
-// renouvellement restait valable chez Supabase (des semaines), et une copie volée (ordinateur prêté, sauvegarde du
-// navigateur) rouvrait le compte après la déconnexion. Désormais Supabase ferme AUSSI cette session (`scope=local` :
-// CELLE-CI, pas les autres appareils ni la session à part de l'extension). `keepalive` : la demande part même si la
-// page se recharge juste après. Au mieux : une panne ne retient pas la déconnexion locale (on ne garde jamais
-// quelqu'un connecté parce que le réseau est coupé). Rend 'ok' · 'refuse' · 'injoignable'.
-export async function fermerCetteSession({ fetch: f, url, apikey, jeton }) {
-  if (!jeton || typeof f !== 'function') return 'refuse';
-  try {
-    const r = await f(`${url}/auth/v1/logout?scope=local`, { method: 'POST', keepalive: true, headers: { apikey, Authorization: `Bearer ${jeton}` } });
-    if (r && (r.status === 204 || r.status === 200)) return 'ok';
-    if (r && (r.status === 401 || r.status === 403)) return 'refuse';
-    return 'injoignable';
-  } catch (_) { return 'injoignable'; }
-}
+// (16 déc., securite-connexion) `fermerCetteSession` (« Se déconnecter » ferme AUSSI cette session chez Supabase) : dans
+// src/securiteSession.js, réexportée d'ici (17 déc., budget-ventes : App ne charge plus tout ce module pour elle seule).
+export { fermerCetteSession } from './securiteSession.js';
 
 // (11 nov., lot connexions-oauth) « Déconnecter les autres appareils » : Supabase
 // ferme toutes les sessions SAUF celle de ce jeton (`scope=others`). Même trois

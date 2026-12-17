@@ -23,6 +23,7 @@
 // Pur : aucune lecture, aucune écriture.
 // ────────────────────────────────────────────────────────────────────────────
 import { ageLecture } from '../../src/comptesLies.js';
+import { comparerVersions, versionOk, versionCourte, etatVersion, LIENS_PAQUET } from './version-extension.js';
 
 export const PANNE_MS = 12 * 3600e3;            // pas relu depuis plus de 12 h…
 export const ACTIF_MS = 12 * 3600e3;            // …alors que l'extension a travaillé depuis moins de 12 h
@@ -46,23 +47,11 @@ const ms = (v) => { const n = typeof v === 'string' && !/^\d+$/.test(v) ? Date.p
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 // ── LES VERSIONS ────────────────────────────────────────────────────────────
-export function comparerVersions(a, b) {
-  const x = String(a || '').split('.').map(Number), y = String(b || '').split('.').map(Number);
-  for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; }
-  return 0;
-}
-const versionOk = (v) => /^\d+\.\d+\.\d+$/.test(String(v || ''));
-export const versionCourte = (v) => String(v || '').replace(/\.0$/, '');
-// 'a-jour' · 'ancienne' · 'pas-su' (version illisible, ou attendue inconnue).
-// Le CODE fait foi (un manifeste neuf sur un code ancien ne sait rien de plus).
-export function etatVersion(app, attendue) {
-  const v = app && (versionOk(app.code) ? app.code : app.ver);
-  if (!versionOk(v) || !versionOk(attendue)) return 'pas-su';
-  return comparerVersions(v, attendue) >= 0 ? 'a-jour' : 'ancienne';
-}
+// (17 déc., budget-ventes) Dans api/_lib/version-extension.js, réexportées d'ici telles quelles : src/fiabilite/regles.js n'en lit
+// que ces quatre-là, et les importer d'ici emportait tout ce module dans chaque ouverture de Ventes et de Ma journée.
+export { comparerVersions, versionCourte, etatVersion, LIENS_PAQUET };
 
 // ── LE PAQUET À INSTALLER, ET SES TROIS GESTES ─────────────────────────────
-export const LIENS_PAQUET = Object.freeze({ chromium: '/VRM-extension.zip', orion: '/VRM-Orion.xpi' });
 export function gestesMiseAJour(app, attendue) {
   const v = versionCourte(attendue);
   if (app && app.paquet === 'orion') return {

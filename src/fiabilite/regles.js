@@ -18,7 +18,7 @@
 //                          La ligne discrète de Ma journée (chantier `refonte-journee`) le lit.
 // Les mots passent par `tr()` dans les composants : ici, des CLÉS et des nombres.
 // ════════════════════════════════════════════════════════════════════════════
-import { etatVersion, versionCourte, LIENS_PAQUET } from '../../api/_lib/garde-capture.js';
+import { etatVersion, versionCourte, LIENS_PAQUET } from '../../api/_lib/version-extension.js';   // (17 déc., budget-ventes) pas tout garde-capture.js
 import { etatControle } from '../controleNuit.js';
 import { jaugeDuCompte } from '../jaugeActions.js';
 import { verificationEnCours } from '../discretion.js';

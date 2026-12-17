@@ -8,7 +8,7 @@ import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.37
 import { signalDelai } from './compatSafari.js';
 import { PR_CHAMPS as PR_CHAMPS_FICHE, prPoserDescriptionType, prAvecDescriptionType } from './publier/pretRobot.js';
 import { CLE_PUBLIER_REGLAGES, descriptionTypePour } from './publier/reglagesPublier.js';   // (15 déc.) les champs que le panneau prépare aussi
-import { EVT_OUVRIR_STATS_ACHATS, PERIODES_JOURNEE } from './achats/statsAchats.js';   // (13 déc., lot stats-achats) le signal qui ouvre la feuille
+import { EVT_OUVRIR_STATS_ACHATS, PERIODES_JOURNEE } from './achats/statsAchatsLigne.js';   // (17 déc., budget-ventes) les noms seuls, pas les calculs   // (13 déc., lot stats-achats) le signal qui ouvre la feuille
 import { poserOutilsAchats } from './achats/outilsJournee.js';   // (15 déc. soir) les outils de la section « Achats » de Ma journée
 // ⟦→ ecrans/ReglagesPanneaux.jsx #1⟧
 import './styles-choix-plateformes.css'; // (8 nov.) style de ./ChoixPlateformes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -45,7 +45,8 @@ import { chargerCssArgentV4, chargerCssMenuV4, cssMenuV4Pret } from './natif/css
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from './BoutonExtension.jsx';
 // (16 déc., automatismes-clairs fusionné) à la demande : son tableau et ses textes ne pèsent plus sur le démarrage (audit-francais-differe).
 const EcranAutomatismes = aLaDemande(() => import('./automatisations/EcranAutomatismes.jsx').then((m) => ({ default: m.EcranAutomatismes })));
-import { evenementsRetraitsPartout as evenementsRetraitsPartoutJ } from './journalVrmPlus.js';   // (13 déc., automatismes-clairs)   // (12 déc., une-verite) l'écran Automatismes
+// (13 déc., automatismes-clairs) `evenementsRetraitsPartout` (src/journalVrmPlus.js) : chargé à la demande par `lireJournalAutomatismes`
+// (17 déc., budget-ventes : seul l'écran Automatismes le lit)   // (12 déc., une-verite) l'écran Automatismes
 // ⟦→ ecrans/Comptabilite.jsx #3⟧
 import {lienAnnonceLeboncoin,etatAnnonceLeboncoin} from './etatAnnonceLeboncoin.js';
 // ⟦→ ecrans/Comptabilite.jsx #4⟧
@@ -342,7 +343,7 @@ import './natif/ecrans/annonces.css';
 import {preparerLiaisonOAuth,lireLiaisonOAuth,resultatLiaisonPermis} from './auth/liaisonOAuth.js';
 import {poserIntention as poserIntentionOAuth,lireIntention as lireIntentionOAuth,CLE_INTENTION as CLE_INTENTION_OAUTH} from './auth/compteNeuf.js';
 import {messageErreurOAuth} from './auth/erreursOAuth.js';   // (11 nov., lot connexions-oauth)
-import { fermerCetteSession } from './securiteCompte.js';   // (16 déc., securite-connexion)
+import { fermerCetteSession } from './securiteSession.js';   // (16 déc., securite-connexion) · (17 déc., budget-ventes) son seul module, pas tout securiteCompte.js
 import {nouvelIdEssai,poserEssai,prendreEssais,oterEssai,candidatsVerificateur,ESSAIS_MAX} from './auth/essaisPkce.js';   // (11 nov., lot DJ6)
 import {poserReconnexion,lireReconnexion,reconnexionPermise,RETOUR_RECONNEXION,CLE_RECONNEXION} from './auth/reconnexion.js';   // (11 nov., lot suppression-oauth)
 import PorteSansCompte from './auth/PorteSansCompte.jsx';
@@ -31234,7 +31235,8 @@ const lireJournalAutomatismes = async () => {
     const j = await r.json().catch(() => null);
     if (!j || !Array.isArray(j.evenements)) return null;
     const rp = await lireTout('id=eq.vrm_retraits_partout&select=items:data->items', { strict: true }).catch(() => null);
-    const retraits = Array.isArray(rp) ? evenementsRetraitsPartoutJ((rp[0] && rp[0].items) || {}) : null;
+    const J = await import('./journalVrmPlus.js').catch(() => null);   // un morceau qui n'arrive pas ⇒ « retraits » pas lus, le reste montré
+    const retraits = J && Array.isArray(rp) ? J.evenementsRetraitsPartout((rp[0] && rp[0].items) || {}) : null;
     const evenements = [...j.evenements, ...(retraits || [])].sort((a, b) => (b.at || 0) - (a.at || 0));
     return { evenements, pasLu: [...(Array.isArray(j.pasLu) ? j.pasLu : []), ...(retraits ? [] : ['retraits'])], etatsAuto: j.etatsAuto && typeof j.etatsAuto === 'object' ? j.etatsAuto : null };
   } catch (_) { return null; } finally { clearTimeout(delai); }
