@@ -19,6 +19,12 @@
 :root:root body .vrm-set .vrm-settings-status { font: 400 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; margin: 0 0 12px !important; }
 :root:root body .vrm-set[data-reglages-disposition="telephone"] .ux-pm-barre { display: none !important; }
 :root:root body .vrm-set[data-reglages-disposition="telephone"] .ux-pm-titre { display: none !important; }
+/* (17 déc., audit tablette T1) Dans la coque d'ORDINATEUR étroite (iPad en portrait : Paramètres en sommaire PUIS page, Reglages.jsx),
+   aucune barre v3 ne porte le titre ni le retour : le grand titre et la barre de la page ouverte (son « ‹ ») restent dans la page. */
+:root:root body .vrm-app-shell[data-n-volets] .vrm-set[data-reglages-disposition="telephone"] .vrm-set-tete { margin: 14px 0 16px !important; }
+:root:root body .vrm-app-shell[data-n-volets] .vrm-set[data-reglages-disposition="telephone"] .vrm-set-tete > .vrm-set-h1 { display: block !important; margin: 0 !important; font: 700 34px/41px var(--n-police) !important; letter-spacing: -.85px !important; color: var(--n-v3-encre) !important; }
+:root:root body .vrm-app-shell[data-n-volets] .vrm-set[data-reglages-disposition="telephone"] .ux-pm-barre { display: flex !important; }
+:root:root body .vrm-app-shell[data-n-volets] .vrm-set[data-reglages-disposition="telephone"] .ux-pm-titre { display: block !important; margin: 4px 0 16px !important; font: 700 34px/41px var(--n-police) !important; letter-spacing: -.85px !important; color: var(--n-v3-encre) !important; }
 
 /* ═══ Le champ « Chercher un réglage » (maquette : 40, rayon 20, fond carte, loupe 17 grise, texte 15 gris faible) ═══ */
 :root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche { box-sizing: border-box !important; display: flex !important; align-items: center !important; height: 44px !important; min-height: 44px !important;

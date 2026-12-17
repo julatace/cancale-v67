@@ -96,7 +96,7 @@ import { articlesParAchat, delaisMiseEnLigne, dateReception, estLot as estLotAch
 import { estLotSuivi, suiviLot, ecritureAjoutLot, indexRecus, etatArgentVente, rattacherVentes, candidatsMemeAchat } from '../lotsAchetes.js';   // (17 déc., lot lots-achetes) le suivi des lots achetés
 import { requeteDeLaVoix } from '../rechercheVocale.js';
 import { ouvrirCompleter, poserCompteurs as poserCompteursCpl, abonnerCompteurs as abonnerCompteursCpl, lireCompteurs as lireCompteursCpl } from '../completer/porte.js';
-import { MQ_ORDINATEUR } from '../coque.js';
+import { MQ_ORDINATEUR, MQ_TELEPHONE } from '../coque.js';
 import { beneficeSiVendue, gesteDormante, classerDormantes } from '../dormantes.js';
 import { versementsParReleve, relevesNonVerifies } from '../versementReleve.js';
 import { masqueesParCompte } from '../annoncesMasquees.js';
@@ -3320,12 +3320,12 @@ function BarresSemaine({ jours }) {
   const ref = React.useRef(null);
   const [W, setW] = React.useState(340);
   const [Hdispo, setHdispo] = React.useState(0);
-  const [compact, setCompact] = React.useState(() => { try { return window.matchMedia('(max-width:767px)').matches; } catch (_) { return false; } });
+  const [compact, setCompact] = React.useState(() => { try { return window.matchMedia(MQ_TELEPHONE).matches; } catch (_) { return false; } });
   React.useLayoutEffect(() => {
     const el = ref.current; if (!el) return undefined;
     // La hauteur aussi : côte à côte avec « Vendu », la carte est plus haute que
     // le graphique ; les barres prennent la place (jusqu'à 240 px) au lieu d'un vide.
-    const mesure = () => { let mobile = false; try { mobile = window.matchMedia('(max-width:767px)').matches; } catch (_) {} const w = el.clientWidth, h = el.clientHeight; setCompact(mobile); if (w > 0) setW((v) => (Math.abs(v - w) > 1 ? w : v)); setHdispo((v) => (Math.abs(v - h) > 1 ? h : v)); };
+    const mesure = () => { let mobile = false; try { mobile = window.matchMedia(MQ_TELEPHONE).matches; } catch (_) {} const w = el.clientWidth, h = el.clientHeight; setCompact(mobile); if (w > 0) setW((v) => (Math.abs(v - w) > 1 ? w : v)); setHdispo((v) => (Math.abs(v - h) > 1 ? h : v)); };
     mesure();
     if (typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(mesure); ro.observe(el);

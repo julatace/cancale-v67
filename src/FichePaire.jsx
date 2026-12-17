@@ -4,6 +4,7 @@
 // pleine. Pas su : « — » et la raison. Pas (encore) arrivée : grisée — jamais
 // inventée. Aucune couleur (§7) sauf le rouge de deux paires sous ce N° (§5).
 import React from 'react';
+import { MQ_ORDINATEUR } from './coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import { motsVendeur, vendReel } from './profilVendeur.js';
 import {HistoriqueModifications} from './OutilsParcours.jsx';
 import './styles-fiche-paire.css';
@@ -149,7 +150,7 @@ function EscalierPrix({ points }) {
   );
 }
 // Ordinateur (la même borne que le téléphone de src/ui/AFaire.jsx, inversée).
-const planOrdinateur = () => { try { return window.matchMedia('(min-width: 768px)').matches; } catch (_) { return false; } };
+const planOrdinateur = () => { try { return window.matchMedia(MQ_ORDINATEUR).matches; } catch (_) { return false; } };
 const dateCourte = (iso) => {
   const t = Date.parse(iso || ''); if (!Number.isFinite(t)) return '—';
   const d = new Date(t);

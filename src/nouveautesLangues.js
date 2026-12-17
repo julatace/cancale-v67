@@ -180,6 +180,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Vendita annullata su Vinted? Un tocco', 'Esce dalle spedizioni e dal fatturato, reversibile.'],
     de: ['Verkauf auf Vinted storniert? Ein Tipp', 'Er verlässt Versand und Umsatz, umkehrbar.'],
   },
+  'tablette-portrait': {
+    en: ['iPad in portrait: everything fits', 'Item page, Settings, Messages and Money at the right width.'],
+    es: ['iPad en vertical: todo cabe', 'Ficha, Ajustes, Mensajes y Dinero con el ancho correcto.'],
+    it: ['iPad in verticale: tutto ci sta', 'Scheda, Impostazioni, Messaggi e Soldi alla larghezza giusta.'],
+    de: ['iPad hochkant: alles passt', 'Artikel, Einstellungen, Nachrichten und Geld in richtiger Breite.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],

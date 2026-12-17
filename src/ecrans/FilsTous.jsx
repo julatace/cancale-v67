@@ -581,7 +581,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
       : chargement ? <div className="n-fsc-colle vrm-ms-fsc" data-fsc-haut="" data-msg-site="" aria-busy="true">
         <BarreSitesComptes ecran="messages" total={null} sites={[]} choixSites={[]} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>
       </div> : null}
-      <div className="vrm-message-workspace" ref={refEspace}>
+      {/* (17 déc., audit tablette T2) `data-fils-espace` / `data-fil-ouvert` : dans la coque d'ordinateur étroite (iPad en portrait), la
+          liste OU la conversation (styles-mineral.css) — côte à côte, la conversation tombait à 136 px. */}
+      <div className="vrm-message-workspace" ref={refEspace} data-fils-espace="" data-fil-ouvert={choisi ? '' : undefined}>
         <div className="vrm-inbox-column vrm-ms-colonne">
           {/* (14 nov., refonte — AJOUT 3) Les questions « Peut-être la même paire ? » passent dans UNE ligne
               « À faire · N › » : la feuille montre la question du moment avec SES deux gestes (Oui / Non),

@@ -1,3 +1,6 @@
+/* (17 déc., audit tablette T12) Les seuils « 760 / 759 px » de ce fichier sont LA règle de coque (src/coque.js MQ_ORDINATEUR /
+   MQ_TELEPHONE, recopiées mot pour mot) : un iPhone couché (932 × 430, coque téléphone) ne reçoit plus les règles de l'ordinateur,
+   un iPad mini en portrait (744–759 px, coque ordinateur) ne reçoit plus celles du téléphone. */
 /* ── src/natif/v3.css — LE DESSIN « v3 » DES ONGLETS (8 déc., validé par Julien) ─────────────────────────────────────────
    Julien (8 déc.) : « Tu appliques exactement ce que j'ai validé, je ne tolère pas autre chose » ; « il ne doit pas y avoir de
    bug visuel, que ça ne bouge pas au chargement ». Maquette : v3.html (Aujourd'hui, Annonces, Ventes, Achats, À retirer,
@@ -101,7 +104,7 @@
    valeurs neutres de la v3 (fond #18181B, surface #25252A, relief #2E2E35 ; le jour : page #F2F2F5, cartes blanches), et un fond posé
    EN LIGNE à l'une des trois ardoises prend le même neutre. Hors couche (les jetons d'avant le sont aussi), plus précis qu'eux.
    L'ordinateur n'est pas touché (la v3 n'y est pas encore). Banc v3-derniers-ecrans §K. */
-@media (max-width: 759px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   /* Les mêmes jetons que premium-ecrans.css (et les familles d'hier) reposent la nuit sur <html>, sur chaque écran (.vrm-main), le volet
      de détail et la barre d'onglets : chacun reçoit ici l'équivalent neutre de la v3 (l'ardoise → #18181B / #25252A / #2E2E35 / #3A3A42). */
   html:root:root[data-theme="dark"], html:root:root[data-theme="dark"] [data-style]:not([data-style=""]),
@@ -119,7 +122,7 @@
 @layer vrm-v3 {
 /* (8 déc.) Les FONDS neutres de la v3 au téléphone (voir le bloc des jetons juste au-dessus) : dans la couche v3, la seule dont les
    `!important` passent devant ceux des couches d'avant (vrm-vintex…) — le premier ordre des couches gagne pour un `!important`. */
-@media (max-width: 759px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   html:root[data-theme="dark"] body .vrm-app-shell, html:root:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-app-shell > .vrm-main.vrm-main.vrm-main { background: var(--n-v3-fond) !important; background-image: none !important; }
   html:root:not([data-theme="dark"]) body .vrm-app-shell, html:root:not([data-theme="dark"]) body .vrm-main { background: var(--n-v3-fond) !important; background-image: none !important; }
   html:root[data-theme="dark"] body [style*="background: rgb(34, 38, 43)"], html:root[data-theme="dark"] body [style*="background-color: rgb(34, 38, 43)"] { background: #0B0B0D !important; }
@@ -368,7 +371,7 @@
 /* (11 déc., vestiaire-finitions) La fin de l'écran défile AU-DESSUS de la ligne flottante (jamais une rangée cachée dessous) :
    l'espace de sa hauteur + 18 px d'écart + 8 px d'air, posé par EtatLecture.jsx (`data-etat-flotte`, `--vrm-etat-flotte-h`). */
 html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block !important; height: calc(var(--vrm-etat-flotte-h, 44px) + 26px) !important; pointer-events: none; }
-@media (min-width: 760px) { :root body .vrm-etat-lecture[data-etat-lecture-flottante] { left: auto !important; width: 420px !important; } }
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { :root body .vrm-etat-lecture[data-etat-lecture-flottante] { left: auto !important; width: 420px !important; } }
 /* (10 déc., chargement-rapide) « Retirée partout » arrivé APRÈS la 1re image de Ma journée : la rangée flotte au-dessus de la barre
    d'onglets (rien ne s'insère au-dessus d'un écran montré) ; sa section ne prend alors aucune place dans le flux. */
 /* (13 déc., Julien : « le pop-up doit être en haut et noir ») EN HAUT, à la place de l'île, opaque (la carte du thème : noire en sombre),
@@ -380,7 +383,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 @keyframes rpg-pop-haut { from { transform: translateY(-120%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { :root body .rpg-place[data-rpg-place="flottante"] { animation: none; } }
 :root body .sj-alertes:has(> .rpg-place[data-rpg-place="flottante"]:only-child) { margin: 0 !important; height: 0; }
-@media (min-width: 760px) { :root body .rpg-place[data-rpg-place="flottante"] { right: auto; width: 420px; left: calc(50% + var(--n-l-laterale, 240px) / 2 - 210px); top: 14px; } }
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { :root body .rpg-place[data-rpg-place="flottante"] { right: auto; width: 420px; left: calc(50% + var(--n-l-laterale, 240px) / 2 - 210px); top: 14px; } }
 
 /* (11 déc., entete-fixe) Le bloc « barre + titre dessous » (Page.jsx) n'existe pour la mise en page qu'au téléphone (plus bas). */
 .n-v3-bloc { display: contents; }
@@ -388,7 +391,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
    bloc opaque collé en haut (aucun ::before translucide, aucun fondu, aucun petit titre). v3 : titre à 47 + 6, barre de 55. ── */
 /* (8 déc.) Un choix de segmenté fait 44 de large au moins (« 7 j », « Mois » : 30 avant) — 44 px au doigt, partout. */
 :root body .n-segmente-choix { min-width: 44px !important; }
-@media (max-width: 759px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   :root body .n-barre-titre.n-v3-tete {
     position: sticky !important; top: 0 !important; z-index: 60 !important; box-sizing: border-box !important;
     display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important;
@@ -474,7 +477,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
    Les écrans gardent leurs composants (Groupe, Rangee, Tuiles, Carte, CasesChiffres, Heros) : ici ils prennent les mesures de
    la v3 — page #18181B / #F2F2F5, sections 14 × 20 × 8 en 13 gris, listes rayon 18 à 16 px des bords, rangées 11 × 14,
    vignette 48 rayon 11, filet à 74 (14 sans image), tuiles rayon 18 et 14 px, chiffre 24/700, héros rayon 20. */
-@media (max-width: 759px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   html, html body { background: var(--n-v3-fond) !important; background-image: none !important; }   /* la page entière (index.html pose la même au démarrage) */
   :root body .vrm-main:not([data-espace="autres"]) { background: var(--n-v3-fond) !important; background-image: none !important; --n-fond: var(--n-v3-fond); }
   :root body .vrm-main:not([data-espace="autres"]) .n-page, :root body .vrm-main:not([data-espace="autres"]) .n-coque-ecran, :root body .vrm-main:not([data-espace="autres"]) .n-colonne { background: transparent !important; background-image: none !important; }
@@ -681,7 +684,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 :root:root body .vrm-main:not([data-espace="autres"]) .n-ad-tete-compte.n-inv-tete-os { height: 46px !important; box-sizing: border-box !important; }
 /* (8 déc., maquette v3 — Aujourd'hui au téléphone) « Dernières ventes » : QUATRE photos carrées, la rangée réservée dès la première
    image (une case vide garde sa place) ; le porte-monnaie et les tuiles ont leur hauteur finale (« — » tant que rien n'est lu). */
-@media (max-width: 759px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   /* l'écart de la maquette : 32 px de la ligne d'alerte au porte-monnaie ; 16 du titre « Dernières ventes » aux photos */
   :root body .vrm-main [data-v3-journee] :is([data-v2-bloc="portemonnaie"], [data-v2-bloc-attente="portemonnaie"]) { margin-top: -12px !important; }
   :root body .vrm-main [data-v3-journee] [data-v3-photos] .n-carte-corps.n-carte-corps.n-carte-corps { margin-top: -14px !important; }
@@ -695,7 +698,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 /* (8 déc., V13 — coordinateur : « Argent 390 sombre, 140 000 px² de l'ancienne ardoise bleutée ») Au téléphone, la nuit, les jetons de
    surface d'AVANT (#2E3339, #383E45 : l'ardoise bleutée) sont rendus dans les gris de la v3 pour tout ce que porte l'écran — une carte,
    une rangée, un bouton dessinés sur `--n-carte` ou `--p-carte` prennent la surface v3 sans règle par écran. Banc onglets-v3 V13. */
-@media (max-width: 759px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   :root[data-theme="dark"] body .vrm-main, :root[data-theme="dark"] body .n-onglets, :root[data-theme="dark"] body .n-feuille {
     /* (17 déc., noir-vivant — « Ma journée est la mieux réussie ») les cartes de tous les écrans = celles de Ma journée (v4 : #17171A
        sur la page #0B0B0D, surface 2 #202024) ; plus le #232327 d'avant la v4 (Messages, Mes comptes, Réglages). */
@@ -714,7 +717,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
    à hauteur fixe dès la 1re image ; la liste À revenir · Disponible · Comptes · Gains et versements ; le détail d'Argent se tait
    tant que « À venir » est choisi (drapeau `data-arg-q-v3` posé par ArgentMois, jamais un `:has`). */
 @layer vrm-v3 {
-@media (max-width: 759px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   :root body .vrm-main .n-arg-etapes-v3 { display: block; margin-top: 18px; }
   :root body .vrm-main .n-arg-etapes-barre { display: flex; gap: 4px; height: 8px; }
   :root body .vrm-main .n-arg-etape-part { display: block; flex-basis: 0; min-width: 6px; height: 8px; border-radius: 4px; background: var(--n-v3-barre-trace, rgb(255 255 255 / .35)); }
@@ -730,7 +733,9 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 @layer vrm-v3 {
 /* (8 déc., « aucun ancien design » — Julien) PARAMÈTRES au téléphone : le titre de la page est DANS la barre du haut (la tête v3, son
    rond de retour à gauche) ; le grand titre d'avant posé sous la barre se tait (lu par le lecteur d'écran : le h1 caché reste). */
-@media (max-width: 1023px) {
+/* (17 déc., audit tablette T1) LA règle de coque (src/coque.js MQ_TELEPHONE, mot pour mot) : sous « 1023 » seule, le titre se taisait
+   aussi dans la coque d'ordinateur d'un iPad en portrait, qui ne dessine pas de tête pour cet écran — Paramètres sans titre. */
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   :root body .vrm-set .vrm-set-tete > .vrm-set-h1,
   :root body .vrm-set .ux-pm-titre { display: none !important; }
   /* Le « ? » de l'aide : le rond de la tête v3 (36 dessinés, 44 au doigt), à droite de « Sur cet appareil seulement ». */
@@ -747,7 +752,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   :root body .vrm-set .vrm-set-tete .vrm-aide-bouton svg { width: 15px !important; height: 15px !important; }
 }
 /* Le rond de RETOUR de la tête v3 (Paramètres → Menu) : le même rond que les icônes de droite, à gauche du titre. */
-@media (max-width: 759px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   :root body .n-v3-tete .n-barre-gauche > button[data-v3-retour] {
     position: relative !important; box-sizing: border-box !important; flex: none !important; display: grid !important; place-items: center !important;
     width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 4px 0 -4px !important; padding: 0 !important;
@@ -775,11 +780,12 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   :root body .vrm-set[data-reglages-disposition="telephone"] { scroll-margin-top: calc(106px + env(safe-area-inset-top, 0px)) !important; }
 }
 /* ARGENT dès 760 px : la rangée de pilules (questions, puis pages) court sur toute la ligne, alignée sur le titre. */
-@media (min-width: 760px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   :root body .n-v3-pilules[data-arg-pilules] { align-self: stretch !important; padding-left: 0 !important; padding-right: 0 !important; }
 }
-/* À l'ordinateur, le titre de Paramètres a la taille du grand titre des autres écrans (30/700, premium-ecrans.css), plus 26. */
-@media (min-width: 1024px) {
+/* À l'ordinateur, le titre de Paramètres a la taille du grand titre des autres écrans (30/700, premium-ecrans.css), plus 26.
+   (17 déc.) Dans toute la coque d'ordinateur (src/coque.js MQ_ORDINATEUR), iPad en portrait compris. */
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   :root body .vrm-set .vrm-set-tete > .vrm-set-h1 { font: 700 30px/36px var(--n-police) !important; letter-spacing: -.025em !important; }
 }
 }
@@ -846,12 +852,12 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 @layer vrm-v3 {
   :root:root body .vq-toutes-ligne .n-bouton.vq-toutes[data-n-variante] { min-height: 44px !important; padding: 0 4px !important; color: var(--n-v3-gris) !important; font-size: 15px !important; font-weight: 500 !important; background-color: transparent !important; }
   :root:root body .vq-toutes-ligne .n-bouton.vq-toutes[data-n-variante][aria-pressed="true"] { color: var(--n-v3-encre) !important; font-weight: 600 !important; }
-  @media (max-width: 759px) { :root:root body .vq-toutes-ligne .n-bouton.vq-toutes[data-n-variante] { padding-left: 0 !important; } }
+  @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) { :root:root body .vq-toutes-ligne .n-bouton.vq-toutes[data-n-variante] { padding-left: 0 !important; } }
 }
 /* (14 déc.) Ventes à l'ordinateur : la rangée « En cours · Terminées · Annulées · Retours et litiges · Toutes » était bornée à 560 px
    (tableau.css) — « Toutes 180 » coupé sous le fondu. Elle prend la largeur de l'écran ; rien d'autre ne bouge. */
 @layer vrm-v3 {
-  @media (min-width: 760px) { :root:root body .n-tt-colle .n-vt-segment { max-width: none !important; } }
+  @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { :root:root body .n-tt-colle .n-vt-segment { max-width: none !important; } }
 }
 /* (14 déc., audit #23) Le tableau de Ventes : « 🔗 » et « + prix » sur CHAQUE rangée étaient deux mini-boutons cerclés. Ils restent
    (le geste « Relier » et la saisie du prix d'achat, §2.5), mais SANS cadre, en gris : la rangée reste une rangée ; la matière ne
@@ -878,7 +884,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 /* (14 déc., audit #23 — « 4 étages de contrôles avant la liste ») Ventes à l'ordinateur : « En cours · Terminées · Annulées · Retours ·
    Toutes » et, sous En cours, « À envoyer · En route » sur UNE ligne (un filet fin les sépare) ; elle passe à la ligne si elle ne tient pas. */
 @layer vrm-v3 {
-  @media (min-width: 760px) {
+  @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
     :root:root body .n-tt-colle .n-vt-segment { display: flex !important; flex-wrap: wrap !important; align-items: center !important; column-gap: 14px !important; }
     :root:root body .n-tt-colle .n-vt-segment > .n-segmente { flex: 0 1 auto !important; width: auto !important; max-width: 100% !important; }
     :root:root body .n-tt-colle .n-vt-segment > .n-segmente + .n-segmente { position: relative !important; padding-left: 15px !important; }

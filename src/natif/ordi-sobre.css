@@ -1,3 +1,5 @@
+/* (17 déc., audit tablette T12, suite) Les seuils « 760 / 759 px » de ce fichier sont LA règle de coque (src/coque.js MQ_ORDINATEUR /
+   MQ_TELEPHONE, recopiées mot pour mot) : l'iPad mini en portrait (744 px, coque ordinateur) ne reçoit plus les règles du téléphone. */
 /* ════════════════════════════════════════════════════════════════════════════
    L'ORDINATEUR, SIMPLE ET SOBRE COMME LE TÉLÉPHONE (14 déc. — Julien, photo d'Argent → Statistiques sur son MacBook :
    « ça pue la merde » ; le design de l'ordinateur ne respecte pas celui de l'iPhone, « simple et sobre »).
@@ -43,12 +45,12 @@
   html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix:focus-visible{
     outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; }
   /* Quatre choix ou plus au téléphone : 13 px et moins d'air, le libellé entier tient jusqu'à 375 px. */
-  @media (max-width: 759px) {
+  @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
     html:root:root:root body :is(.n-segmente[data-v3-forme="capsule"][data-n-seg-n]:not(.vrm-cp-regles) > .n-segmente-choix) {
       padding: 0 4px !important; font-size: 13px !important; }
   }
   /* À l'ordinateur : la largeur de ses libellés (cases égales, 96 px au moins), jamais une pastille de 400 px. */
-  @media (min-width: 760px) {
+  @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
     html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles){
       width: fit-content !important; grid-auto-columns: minmax(96px, 1fr) !important; }
     html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix{ padding: 0 16px !important; }
@@ -111,7 +113,7 @@
    l'ordinateur la pilule tombait à 32 px, 13 px de texte, sans fond. Les MÊMES déclarations, à toutes les largeurs (l'ordinateur ne
    change que la mise en page, jamais le dessin d'un bouton). Banc : ordi-sobre P. */
 @layer vrm-v3 {
-@media (min-width: 760px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html:root:root:root:root:root:root body :is(.n-v3-pilule, .n-contour), html:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix {
     box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: -4px 0 !important; padding: 0 15px !important; border: solid transparent !important; border-width: 4px 0 !important; border-radius: 999px !important;
     background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important; color: var(--n-v3-pilule-texte) !important; font: 400 15px/18px var(--n-police) !important; letter-spacing: 0 !important; }
@@ -132,7 +134,7 @@
 /* 6 · LE ROND DE TÊTE (chercher, cloche, actualiser) = celui du téléphone (v3.css 414-421 + v4.css 204) : 44 au doigt, 38 peint,
    rayon 999, fond surface, aucun contour. Au téléphone il est peint par ::before (inset 3) ; ici par 3 px transparents. */
 @layer vrm-v3 {
-@media (min-width: 760px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html:root:root:root:root:root:root body .vrm-app-shell :is(.n-bouton-icone-seule.n-tb-rond, .n-bouton-icone-seule[aria-label]:not(.n-tt-bouton-icone), .n-v3-pilule.n-v3-rond) {
     box-sizing: border-box !important; width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important;
     border: 3px solid transparent !important; border-radius: 999px !important; background: var(--n-v3-surface) !important; background-clip: padding-box !important;
@@ -201,7 +203,7 @@
 /* 11 · LA BARRE LATÉRALE AU LANGAGE DU TÉLÉPHONE (14 déc.) : « Nouveau » = la pilule ; une entrée = le texte d'une rangée (16, 400),
    l'active sur la surface d'une carte ; un titre de groupe = le `Lab` (13, 400, gris). Hauteurs inchangées (la colonne tient à 900). */
 @layer vrm-v3 {
-@media (min-width: 760px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html:root:root:root:root body .n-laterale .n-laterale-entree { font: 400 16px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; border-radius: 14px !important; letter-spacing: 0 !important; }
   html:root:root:root:root body .n-laterale .n-laterale-entree:is([aria-current="page"], .is-actif) { background: var(--n-v3-surface) !important; font-weight: 600 !important; }
   html:root:root:root:root body .n-laterale .n-laterale-titre { font: 400 13px/16px var(--n-police) !important;   /* 16 px de ligne (comme avant) : à 900 px de haut toute la colonne tient sans défiler (navigation-tache J) */ color: var(--n-v3-gris) !important; letter-spacing: 0 !important; text-transform: none !important; }

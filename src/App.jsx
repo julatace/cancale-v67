@@ -482,7 +482,7 @@ import { VOIX, ecouter, annulerVoix, arreterVoix, ecouteEnCours } from "./dictee
 import { useEtatVoix, LigneVoix, phraseVoix, alignerLangueVoix } from "./composants/voix.jsx";   // (1er déc.) phrases traduites, langue de l'app
 import { lireDemandeAchat, lireRechercheLien, poserDemandeAchat } from "./raccourcisSiri.js";
 import RaccourcisClavier from "./RaccourcisClavier.jsx";
-import { MQ_ORDINATEUR, MQ_TABLETTE_LARGE, MQ_TABLETTE_ETROITE, dispositionTablette } from "./coque.js";
+import { MQ_ORDINATEUR, MQ_TELEPHONE, MQ_TABLETTE_LARGE, MQ_TABLETTE_ETROITE, dispositionTablette } from "./coque.js";
 // ⟦→ ecrans/Comptabilite.jsx #33⟧
 import { beneficeSiVendue, gesteDormante, classerDormantes } from "./dormantes.js";   // (13 nov., points 14-15) « si vendue » et UN geste par paire qui dort
 // ⟦→ ecrans/Vestiaire.jsx #2⟧
@@ -18261,7 +18261,7 @@ function Toaster() {
   const enBas = !dansFiche && !enHaut && !!placeBas;
   // À l'ordinateur (pas de barre en bas) : en HAUT, centré sur le contenu (à droite de la barre latérale) — la bande au-dessus des
   // titres ne porte ni chiffre ni bouton ; en bas, il couvrait la dernière rangée de cartes.
-  const ordiPile = !dansFiche && !enBas && typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(min-width: 1024px)').matches;
+  const ordiPile = !dansFiche && !enBas && typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches;
   const pile = (
     <div className="vrm-toasts" data-toasts-place={dansFiche ? 'fiche' : enBas ? 'place-bas' : enHaut || ordiPile ? 'haut' : 'bas'} role="status" aria-live="polite" aria-atomic="false" style={{...(dansFiche || enBas ? {position:'relative'} : {position:'fixed',left:ordiPile ? 'var(--n-l-laterale, 240px)' : 0,right:0,...(enHaut || ordiPile ? {top:'calc(12px + env(safe-area-inset-top))'} : {bottom:'max(calc(92px + env(safe-area-inset-bottom)), calc(var(--vrm-clavier, 0px) + 12px))'}),zIndex:Z_MESSAGES}),
       display:'flex',flexDirection:'column',alignItems:'center',gap:8,padding:dansFiche ? 0 : '0 14px',pointerEvents:'none'}}
@@ -21948,8 +21948,8 @@ function ArgentNav({ seg, setTab, comptes = null, panelOff = null }) {
 // la liste (ventes par défaut) est juste en dessous. Consomme liveStats (§11).
 // Sur téléphone, les chiffres laissent la première place aux articles.
 function ResumePlateforme({children,title='Chiffres de la plateforme',className=''}) {
-  const [open,setOpen]=useState(()=>window.matchMedia('(min-width:768px)').matches);
-  useEffect(()=>{const mq=window.matchMedia('(min-width:768px)');const change=()=>setOpen(mq.matches);mq.addEventListener('change',change);return()=>mq.removeEventListener('change',change);},[]);
+  const [open,setOpen]=useState(()=>window.matchMedia(MQ_ORDINATEUR).matches);
+  useEffect(()=>{const mq=window.matchMedia(MQ_ORDINATEUR);const change=()=>setOpen(mq.matches);mq.addEventListener('change',change);return()=>mq.removeEventListener('change',change);},[]);
   return <details className={`vrm-platform-summary ${className}`} open={open} onToggle={e=>setOpen(e.currentTarget.open)}><summary>{title==='Chiffres de la plateforme'?<><span className="vrm-summary-short">Chiffres</span><span className="vrm-summary-accessible"> de la plateforme</span></>:title}</summary>{children}</details>;
 }
 // ⟦→ ecrans/Comptabilite.jsx #216⟧
@@ -22315,7 +22315,7 @@ function LigneVenteCompacte({ photo, photoNoeud = null, titre: titreNom, numTitr
     let posee=false;
     const raf=requestAnimationFrame(()=>{
       try{
-        if(!window.matchMedia('(max-width: 767px)').matches)return;
+        if(!window.matchMedia(MQ_TELEPHONE).matches)return;
         const tiroir=document.getElementById(panneau);const ligne=declencheur.current&&declencheur.current.closest('[data-ligne-ouverte]');
         if(!tiroir||!ligne)return;
         const haut=tiroir.getBoundingClientRect().top,r=ligne.getBoundingClientRect();
@@ -30997,7 +30997,7 @@ const applyZoom = (z) => {
     let f = parseFloat(z) || 1;
     // Un téléphone garde sa largeur réelle et des commandes lisibles, même
     // lorsqu'un ancien réglage « Minus » est encore enregistré sur l'appareil.
-    const telephone = window.matchMedia('(max-width: 767px)').matches;
+    const telephone = window.matchMedia(MQ_TELEPHONE).matches;
     if (telephone && f < 1) f = 1;
     f = Math.round(f * g * 100) / 100;
     if (f && f !== 1) {
@@ -33422,8 +33422,18 @@ function AppCoeur() {
   // que la coque dit aux pages (`ContexteCoque`). Un écran d'avant : pas de détail, le contexte reste figé (aucun rendu de plus).
   const [fenteDetail, setFenteDetail] = React.useState(null);
   // (19 nov. soir) La barre latérale réduite aux icônes : un confort de CET appareil (jamais synchronisé).
-  const [lateraleReduite, setLateraleReduite] = React.useState(() => { try { return localStorage.getItem('vrm_laterale_reduite') === '1'; } catch (_) { return false; } });
-  const poserLateraleReduite = (v) => { setLateraleReduite(!!v); try { localStorage.setItem('vrm_laterale_reduite', v ? '1' : '0'); } catch (_) {} };
+  // (17 déc., audit tablette T7) Sans choix posé sur cet appareil, l'iPad en PORTRAIT (`tablette === 'etroite'`, 744–1023 px au doigt)
+  // ouvre la barre réduite — icône et libellé court, 88 px (v4-ordinateur.css) : la barre de 240 px prenait 31 % de 768 px. Un choix
+  // posé (« Réduire » / « Déplier ») gagne toujours.
+  const [lateraleReduiteChoix, setLateraleReduiteChoix] = React.useState(() => { try { const v = localStorage.getItem('vrm_laterale_reduite'); return v === '1' ? true : v === '0' ? false : null; } catch (_) { return null; } });
+  const lateraleReduite = lateraleReduiteChoix == null ? tablette === 'etroite' : lateraleReduiteChoix;
+  const poserLateraleReduite = (v) => { setLateraleReduiteChoix(!!v); try { localStorage.setItem('vrm_laterale_reduite', v ? '1' : '0'); } catch (_) {} };
+  // La largeur de la barre sur la RACINE (`data-n-lat`) : la fiche et l'île, posées dans le portail hors de la coque, se placent à sa
+  // droite (`--n-l-laterale`). Posé seulement quand la largeur change, jamais au changement d'onglet.
+  const largeurLaterale = ordi && lateraleReduite ? (tablette === 'etroite' ? '88' : '72') : '';
+  React.useEffect(() => {
+    try { const h = document.documentElement; if (largeurLaterale) h.setAttribute('data-n-lat', largeurLaterale); else h.removeAttribute('data-n-lat'); } catch (_) {}
+  }, [largeurLaterale]);
   // Ventes · Terminées garde la liste d'avant (sa fiche s'ouvre ailleurs) : deux volets, pas de détail vide à droite.
   const troisVolets = !!(ordi && ECRANS_NATIFS.has(tab) && !ECRANS_TABLEAU.has(tab) && !(tab === 'ventes' && estListeVentes(ongletColis)));
   // (1er déc., lot debutant-1) À l'ordinateur, la coque ne pose pas de tête native hors ECRANS_NATIFS : un écran dont la coque
@@ -36773,7 +36783,7 @@ function AppCoeur() {
             // « Vendu ailleurs » est un GESTE (pas une question) : dans « ⋯ » ; les questions (« Tu l'as encore ? », à retirer
             // ailleurs, même photo) restent sous les yeux, et ne rendent rien quand il n'y a rien à trancher.
             gestes: blocVenduAilleurs(p, rn, etat),
-            relie: (() => { const ids = Object.keys(numeros || {}).filter((id) => numeros[id] && rn.cle && cleNum(numeros[id].numero) === rn.cle && !String(id).includes(':')); return ids.length ? <PourquoiNumero ids={((rn.annonces || []).length ? (rn.annonces || []).map((a) => String(a.id)).filter((id) => ids.includes(id)) : ids)} numeros={numeros} majDue={extSait('reconnurepub') === 'retard'}/> : null; })(),
+            relie: (() => { const ids = Object.keys(numeros || {}).filter((id) => numeros[id] && rn.cle && cleNum(numeros[id].numero) === rn.cle && !String(id).includes(':')); return ids.length ? <PourquoiNumero ids={((rn.annonces || []).length ? (rn.annonces || []).map((a) => String(a.id)).filter((id) => ids.includes(id)) : ids)} numeros={numeros} majDue={extSait('reconnurepub') === 'retard'} surPlaque/> : null; })(),
             questions: <>{questionChezToiFiche(p.num)}<BlocARetirerAilleurs numero={p.num} PhotoVinted={PhotoVinted}/><LigneMemePhotoNumero numero={p.num} cle={cleNum} charger={chargerMemePhotoUI}/></>,
             note: <NotePaireCoque numero={p.num} variante="bloc" ajout dicter/>,
             // (19 nov., fiche directe) La note DÉJÀ écrite est une information : sous l'en-tête, sans rien toucher (rien quand il n'y en a pas).

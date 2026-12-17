@@ -848,6 +848,10 @@
     .n-coque[data-n-defile="ecran"] > .n-coque-ecran[data-n-volets="trois"] { flex: 1 1 auto; width: var(--n-l-liste); max-width: var(--n-l-liste); border-right: .5px solid var(--n-trait); }
     .n-coque[data-n-defile="ecran"] > .n-coque-detail { position: fixed; z-index: 1; top: 0; bottom: 0; right: 0; left: calc(var(--n-l-laterale) + var(--n-l-liste)); height: auto; }
     .n-coque-detail { position: relative; height: 100dvh; min-width: 0; overflow: hidden; background: var(--n-fond); }
+    /* (17 déc., audit tablette T11) iPad installé (« Sur l'écran d'accueil », viewport-fit=cover) : la barre d'accueil réserve ~20 px
+       en bas ; le détail et la fin de la liste s'arrêtent au-dessus (`--n-bas-sur` = env(safe-area-inset-bottom), 0 partout ailleurs). */
+    .n-coque-detail { box-sizing: border-box; padding-bottom: var(--n-bas-sur, 0px); }
+    .n-coque[data-n-defile="ecran"] > .n-coque-ecran::after { height: calc(var(--n-toast-reserve, 0px) + var(--n-bas-sur, 0px)); }
     .n-coque-fente { display: contents; }
     .n-coque-detail-vide { display: none; height: 100%; align-items: center; justify-content: center; }
     .n-coque-fente:empty ~ .n-coque-detail-vide { display: flex; }
@@ -900,6 +904,10 @@
   .n-laterale-reduire:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
     .n-coque[data-n-reduite="1"] { --n-l-laterale: 72px; }
+    /* (17 déc., audit tablette T7) La largeur réduite aussi sur la racine (`data-n-lat`, App.jsx) : la fiche et l'île vivent dans le
+       portail, hors de la coque ; elles lisaient 240 px et s'ouvraient loin de la barre réduite. iPad en portrait : 88 px (libellé). */
+    :root[data-n-lat="72"] { --n-l-laterale: 72px; }
+    :root[data-n-lat="88"], .n-coque[data-n-reduite="1"][data-tablette="etroite"] { --n-l-laterale: 88px; }
     .n-laterale[data-n-reduite="1"] { padding-inline: 8px; }
     .n-laterale[data-n-reduite="1"] .n-laterale-tete { justify-content: center; padding-inline: 0; }
     .n-laterale[data-n-reduite="1"] .n-marque-vrm { width: 50px; height: auto; margin: 0; }

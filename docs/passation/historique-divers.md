@@ -3814,6 +3814,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/chiffres-alignes-12dec)
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/lot-annule-17dec)
+### Lignes de CLAUDE.md §9 déplacées le 17 déc. (tablette-17dec)
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec)
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/retours-litiges-17dec)
@@ -3888,3 +3889,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/lot-annule-17dec)
 
 - **17 déc. · « Vente annulée sur Vinted ? » (lot-annule)** : SON geste dans « ⋯ » range la TRANSACTION (`vrm_ventes_annulees_lui`), réversible ; elle sort des envois, bordereaux, CA, widget ; e-mail d'annulation non relié ⇒ indice sur la rangée (suggestion seule) et « Peut-être faux » sous le chiffre, inchangé ; ventes pas relues > 3 j dites · `2026-12-17-lot-annule.md` · geste : marquer le lot annulé.
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/tablette-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/tablette-17dec)
+
+- **17 déc. · Tablette : UNE règle de coque pour les écrans et la coque (`useOrdinateur` lit `MQ_ORDINATEUR`, deux colonnes = `MQ_CONTENU_LARGE` de `src/coque.js`) ; iPad en portrait : fiche à droite de la barre, Paramètres sommaire puis page, Messages liste OU conversation, Argent et Stats tiennent ; banc `ipad.cjs` refait sur le DOM v4** · `2026-12-17-tablette.md` · geste : aucun.

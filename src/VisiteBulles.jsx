@@ -8,11 +8,12 @@
 // phrase), focus gardé DANS la bulle (Tab boucle), cibles de 44 px, et
 // « réduire les animations » coupe tout mouvement (styles-visite.css).
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { MQ_ORDINATEUR } from './coque.js';
 import { createPortal } from 'react-dom';
 import { etapesPour, etapeMontrable, elementVisible, placerBulle } from './visiteBulles.js';
 import { tr } from './i18n/index.js';
 
-const telephoneMaintenant = () => { try { return !window.matchMedia('(min-width: 1024px)').matches; } catch (_) { return true; } };
+const telephoneMaintenant = () => { try { return !window.matchMedia(MQ_ORDINATEUR).matches; } catch (_) { return true; } };
 
 // (14 nov., idée d'accueil 136) `etapes` : la visite d'un ÉCRAN (src/accueilReste/visiteEcrans.js),
 // la même bulle ; sans elles, la visite d'arrivée de toujours.
