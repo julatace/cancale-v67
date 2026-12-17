@@ -34,6 +34,7 @@ import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { moisPhotoWidget, moisVenteEmail } from './_lib/mois-widget.js';   // (30 nov., lot benefices-jours) le mois de PARIS   // (11 nov.) chaque appel sortant a un délai
 import { prefixeLike } from '../src/motifLike.js';
 import { commandesStatutFr } from '../src/statutVinted.js';   // (11 déc., urgence ventes) statut Vinted dans n'importe quelle langue
+import { reglesColis, isAtRelayStatus } from './_lib/statuts-regle.js';   // (17 déc., D4) les règles de l'app, recopiées par script
 import { enLigneWidget } from './_lib/enligne-widget.js';
 import { requeteVentesEmailSites, ventesEmailSites, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail   // (1er déc.) « en ligne » : jamais un nombre de plus de 2 jours sans le dire
 // api/widget.js
@@ -362,6 +363,13 @@ async function comptesAExpedierOuRetirer(kind, vivants) {
     const out = [...vus]; Object.defineProperty(out, 'ligneDe', { value: ligneDe }); Object.defineProperty(out, 'capDe', { value: capDe }); Object.defineProperty(out, 'capParUid', { value: capParUid }); Object.defineProperty(out, 'lueParUid', { value: lueParUid }); Object.defineProperty(out, 'dateDe', { value: dateDe }); return out;
   } catch (_) { return null; }
 }
+// (17 déc., D4) Les états des transactions des ventes lues (repli seulement) : `null` = pas su.
+async function etatsTxnRepli(sold) {
+  try {
+    if (!Array.isArray(sold) || !sold.length) return [];
+    return await fetchPaginated(scoped('app_data?id=like.harvest_%25_txn_%25&select=tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt'));
+  } catch (_) { return null; }
+}
 async function harvestOrders(kind, vivants) {
   try {
     const j = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_orders_${kind}&select=id,my_orders:data->payload->my_orders,cap:data->>capturedAt`));
@@ -373,7 +381,8 @@ async function harvestOrders(kind, vivants) {
       { const u = uidDeLigne(row.id); if (u && Number.isFinite(c)) lueParUid[u] = Math.max(lueParUid[u] || 0, c); }
       // Projeté (§4.4) : seule la liste des commandes voyage, jamais la ligne entière.
       const items = Array.isArray(row.my_orders) ? commandesStatutFr(row.my_orders) : [];
-      for (const o of items) if (o && o.transaction_id != null) { out[o.transaction_id] = o; if (Number.isFinite(c)) capDe[String(o.transaction_id)] = c; } // dédoublonne par transaction
+      const uidL = uidDeLigne(row.id);
+      for (const o of items) if (o && o.transaction_id != null) { if (uidL && !o._acc) Object.defineProperty(o, '_acc', { value: { vinted_user_id: uidL } }); out[o.transaction_id] = o; if (Number.isFinite(c)) capDe[String(o.transaction_id)] = c; } // dédoublonne par transaction
     }
     const liste = Object.values(out); Object.defineProperty(liste, 'lueParUid', { value: lueParUid }); Object.defineProperty(liste, 'capDe', { value: capDe }); return liste;
   } catch (_) { return null; }
@@ -440,33 +449,12 @@ async function colisVentesEmailDuWidget({ txSold, sold, vivants, masques, bordsP
 // d'abord, le texte seulement pour une vieille capture (§11, comparées par
 // `scripts/audit-statuts.cjs`). Ne sert qu'en repli : d'habitude le widget lit
 // le résumé que l'extension a posé avec cette même règle.
-const awaitingShip = (s) => /bordereau\s+envoy[ée]\s+au\s+vendeur|bordereau\s+d.envoi\s+command|commande\s+du\s+bordereau/i.test(s || '') || /paiement.*valid/i.test(s || '');
-const PAS_UN_ENVOI = /annul|cancel|refus|rembours|retour|suspend|finalis|paiement\s+a\s+[ée]chou|[ée]chec\s+du\s+paiement/i;
-function besoinBordereauTexte(status) {
-  const s = String(status || '').toLowerCase();
-  if (!s) return true;
-  if (/annul|refus|rembours|cancel|retour|suspend/.test(s)) return false;
-  if (/paiement\s+a\s+[ée]chou|[ée]chec\s+du\s+paiement/.test(s)) return false;
-  if (/finalis|termin|complet|cl[oô]tur/.test(s)) return false;
-  if (awaitingShip(s)) return true;
-  if (/exp[eé]di|envoy|transit|achemin|en route|livr|remis|r[ée]ception/.test(s)) return false;
-  return true;
-}
-// `needs_action` + un statut qui dit que le colis a déjà bougé (déposé,
-// expédié, livré…) : c'est l'action « marquer le retour reçu » d'un LITIGE, pas
-// un envoi (17 oct., la vente nB546). MÊME RÈGLE que l'app (`COLIS_DEJA_BOUGE`).
-const COLIS_DEJA_BOUGE = /d[ée]pos[ée]|exp[ée]di[ée]|achemin|transit|livr[ée]e?\b|non\s+r[ée]clam|r[ée]ceptionn/i;
-export function aExpedier(o) {
-  if (!o) return false;
-  const s = String(o.status || '');
-  if (PAS_UN_ENVOI.test(s)) return false;
-  const t = String(o.transaction_user_status || '').toLowerCase();
-  if (t === 'needs_action') return !COLIS_DEJA_BOUGE.test(s);
-  if (t === 'waiting' || t === 'completed' || t === 'failed') return false;
-  return besoinBordereauTexte(s);
-}
-// À retirer : l'achat est déposé au point relais, en attente que tu le récupères.
-const atRelay = (s) => /d[ée]pos[ée]/i.test(s || '') && /point\s+relais|bureau\s+de\s+poste/i.test(s || '');
+// (17 déc., constat D4) PLUS DE COPIE À LA MAIN : « à expédier » et « au point relais » sont LES règles de l'app
+// (`aExpedier`, `isAtRelayStatus`), recopiées par script dans api/_lib/statuts-regle.js — statut en toute langue,
+// détail de transaction plus frais (litige, retour, annulation, colis parti), casier / consigne / Vinted Go.
+// `aExpedier` exporté ici (api/ship-reminders.js) = la règle sans table des transactions (rien caché de plus).
+export function aExpedier(o) { return reglesColis().aExpedier(o); }
+const atRelay = isAtRelayStatus;
 // ⚠️⚠️ CETTE ROUTE RAPATRIAIT 197 Ko POUR EN LIRE 1. Mesuré le 15 septembre sur
 // sa vraie base : la ligne `main` pèse **197 Ko** (127 Ko rien que pour
 // `vinted_annonce_numeros`) et cette fonction la lisait ENTIÈRE, à chaque
@@ -937,7 +925,11 @@ export default async function handler(req, res) {
     const bKey0 = (b) => String(b.transaction || b.suivi || b.numero || '');
     const cachees0 = (m.vinted_bords_hidden && typeof m.vinted_bords_hidden === 'object') ? m.vinted_bords_hidden : {};
     const bordsTx0 = bordsParTransaction(bords, (b) => !!cachees0[bKey0(b)]);
-    const txsVinted = (txSold ? txSold : sold.filter(o => aExpedier(o)).map(o => String(o.transaction_id))).map(String).filter((t) => !ventesMasquees.has(t));
+    // (17 déc., D4) En repli (aucun résumé de l'extension), la règle ENTIÈRE de l'app : le détail relu de chaque transaction
+    // (scalaires `meta->>`, §4.4) et l'heure de lecture de chaque liste — l'état le plus frais gagne. Lecture ratée ⇒ table
+    // vide (« pas su » ne cache rien de plus qu'avant).
+    const regleRepli = txSold ? null : reglesColis({ etats: await etatsTxnRepli(sold), listesLues: Object.fromEntries(Object.entries(sold.lueParUid || {}).map(([u, t]) => [`${u}_orders_sold`, t])) });
+    const txsVinted = (txSold ? txSold : sold.filter(o => regleRepli.aExpedier(o)).map(o => String(o.transaction_id))).map(String).filter((t) => !ventesMasquees.has(t));
     const preuves = await lirePreuvesDepart((p) => fetchPaginated(scoped(p)), (x) => avecSuiviDuSujet(relireLigneMeta(x)));
     const partisVinted = ventesPartiesParPreuve({ txs: txsVinted, bordsParTx: bordsTx0, shipDone, bordsShipped, panelBordsDone: preuves.panelBordsDone || {}, lignesEmail: preuves.lignesEmail, departs, entrants: preuves.entrants, etiquettes: preuves.etiquettes || null, finalisees: preuves.finalisees || null,
       // (11 déc., colis-deduits) « <acheteur> a reçu sa commande » : relié par transaction, conversation, ou pseudo unique.
