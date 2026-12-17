@@ -3704,6 +3704,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **16 déc. · Republiée : « N° X reconnu » et « l'ancienne annonce est encore en ligne » (repub-reconnu, ext. 5.667)** : marque lue ⇒ app (île) et robot le disent une fois ; ancienne PROUVÉE en ligne (lecture complète < 24 h) ⇒ « Voir l'ancienne », jamais supprimée seule ; sur l'annonce et la fiche : « N° · relié par … » (`src/reconnu/pourquoi.js`) · `src/reconnu/ancienne.js`, `audit-repub-reconnu` · geste : installer 5.667.0.
 - **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
 - **16 déc. · Le robot dit tout (robot-infos, 5.670.0)** : « Maintenant » (pause et son heure, file, refus, « pas su »), « Pourquoi ? » + 20 derniers faits, arrêts dits une fois ; app en tête de Mes comptes ; brouillon refusé 429/403/captcha dit l'heure et le geste · `2026-12-16-robot-infos.md` · geste : extension 5.670
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/favoris-app-17dec)
+
 - **12 déc. · Aperçu des bordereaux flou = mode stream (apercu-net-12dec)** : l'interrupteur Stream de nouveau caché du Menu tant qu'il n'est pas choisi (montré à tous depuis le 9 déc.) ; pastille « Stream » au téléphone (un toucher l'éteint) ; l'aperçu flouté le dit, « Montrer » le rend net ici ; banc `apercu-net`. `2026-12-12-apercu-net.md`. Geste : aucun.
 
 (Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
@@ -3791,6 +3794,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **16 déc. · Fiche : catégorie et champs dans le VRAI arbre de chaque site (fiche-sites-arbres)** : crans + recherche, eBay sur SON toucher, « Sur chaque site » Prête / Il manque / pas su · `2026-12-16-fiche-sites.md` · geste : ouvrir « Vendre »/« Déposer » une fois par site.
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/objectif-mois-17dec et claude/recap-pdf-17dec)
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/favoris-app-17dec)
 
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/republier-galerie-16dec)
 
@@ -3808,3 +3812,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/recap-pdf-17dec)
 
 - **17 déc. · Récap comptable PDF (Argent → ⋯ ou Rapports à partager)** : mois, trimestre, année ; vendu, reçu, par site, achats k/n, base URSSAF, ventes, méthode ; fait dans le navigateur · `2026-12-17-recap-pdf.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/favoris-app-17dec)
+
+## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/favoris-app-17dec)
+
+- **17 déc. · Favoris dans l'app : tout voir (état, offre, 4 sites), filtres, « Tout sélectionner », feuille « Écrire » (offre jamais sous le plancher) ; 3 volets / feuille ; bornes inchangées** · `2026-12-17-favoris-automatismes.md` · geste : aucun.

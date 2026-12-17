@@ -61,6 +61,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'bouton-plein-unique', date: '2026-12-17', titre: 'Le même bouton principal partout', phrase: 'Rond, à l’encre du thème, sur chaque écran.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., recap-pdf-17dec) docs/passation/2026-12-17-recap-pdf.md : Argent → ⋯ → Récap comptable : un mois, un trimestre, une année, en PDF.
   { id: 'recap-pdf-periode', date: '2026-12-17', titre: 'Ton récap comptable en PDF', phrase: 'Argent, ⋯ : un mois, un trimestre ou une année.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., favoris-centre) docs/passation/2026-12-17-favoris-automatismes.md : tous les favoris dans l'app, choisir et écrire.
+  { id: 'favoris-centre', date: '2026-12-17', titre: 'Tous tes favoris, et à qui écrire', phrase: 'Filtre, coche, écris : offre et rythme dits avant l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'vestiaire', 'leboncoin', 'ebay'], cible: '[data-fc-ecrire]' },
   // (17 déc., finitions) Un total incomplet : la somme connue, et ce qui manque nommé dessous (plus « au moins » ni « pas tout lu »).
   { id: 'manque-nomme', date: '2026-12-17', titre: 'Ce qui manque, dit en clair', phrase: 'La somme connue, et dessous : 3 ventes sans montant.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., onglet-vinted-carre) docs/passation/2026-12-17-sites-et-vinted.md : l'onglet d'un site en cases carrées, un nombre vivant chacune.

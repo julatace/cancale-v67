@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Account pro: fattura compilata dal tuo SIRET', 'Registro ufficiale letto, nulla salvato senza il tuo «Sì, sono io».'],
     de: ['Geschäftskonto: Rechnung per SIRET ausgefüllt', 'Amtliches Register gelesen, nichts ohne dein „Ja, das bin ich“.'],
   },
+  'favoris-centre': {
+    en: ['All your favourites, and who to message', 'Filter, tick, write: offer and pace shown before sending.'],
+    es: ['Todos tus favoritos, y a quién escribir', 'Filtra, marca, escribe: oferta y ritmo antes del envío.'],
+    it: ['Tutti i tuoi preferiti, e a chi scrivere', 'Filtra, seleziona, scrivi: offerta e ritmo prima dell’invio.'],
+    de: ['Alle deine Favoriten, und wem schreiben', 'Filtern, ankreuzen, schreiben: Angebot und Tempo vorab.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],
