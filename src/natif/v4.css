@@ -730,6 +730,11 @@
      rond de la barre comme les autres (règles `.n-barre-droite > .n-fsc-tete-place > button`, v3.css / v4.css) ; l'ordre du DOM est
      l'ordre vu (Tab, lecteur d'écran, banc onglets-v3 V8 : le Menu reste le dernier). */
   .n-fsc-tete-place { display: contents; }
+  /* Le nombre de filtres posés sur le rond posé par la barre (`RondFiltrer`, App.jsx) : écrit par l'écran dans `data-fsc-rond-n`. */
+  html:root:root:root:root body button[data-fsc-tete-place][data-fsc-rond-n]:not([data-fsc-rond-n="0"])::after {
+    content: attr(data-fsc-rond-n) !important; position: absolute !important; top: 0 !important; right: 0 !important; z-index: 2 !important; inset: 0 0 auto auto !important;
+    min-width: 17px !important; height: 17px !important; padding: 0 4px !important; box-sizing: border-box !important; border: 0 !important; border-radius: 9px !important;
+    background: var(--n-v3-encre) !important; color: var(--n-v3-fond) !important; font: 600 10px/17px var(--n-police) !important; text-align: center !important; }
   html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] {
     display: flex !important; align-items: stretch !important; gap: 0 !important; width: max-content !important; max-width: 100% !important; box-sizing: border-box !important;
     height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 3px !important; border: 0 !important; border-radius: 12px !important;
@@ -749,6 +754,8 @@
   html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] > .n-segmente-choix:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; }
   html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] .n-segmente-n {
     min-width: 0 !important; opacity: 1 !important; color: color-mix(in srgb, var(--n-v3-encre) 55%, transparent) !important; font-size: 14px !important; font-weight: 500 !important; background: none !important; padding: 0 !important; }
+  /* (17 déc. soir, banc onglets-v3 V7 à 1512 : le nombre du segment choisi à 2,3:1 sur son fond) Dans le choisi, le nombre prend l'encre. */
+  html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] > .n-segmente-choix[aria-checked="true"] .n-segmente-n { color: var(--n-v3-encre) !important; }
   html:root:root:root:root:root:root:root body .n-segmente.n-seg-statut[data-v3-forme] .n-segmente-n.n-segmente-n-place:empty { display: none !important; }
   /* Au téléphone, le rail prend la largeur (les segments se partagent la place, comme un segmenté d'iPhone). */
   @media (max-width: 759px) {
@@ -776,6 +783,8 @@
      répété) ; vide dans une liste où aucune rangée n'a de transport, elle se replie (les rangées restent régulières). */
 @layer vrm-v3 {
   html:root:root:root body .vrm-main[data-ecran="ventes"] .n-vt-rang.n-v3-ligne .n-v3-ligne-titre:has(> .n-titre-1l) { display: block !important; -webkit-line-clamp: unset !important; line-clamp: none !important; white-space: nowrap !important; overflow: hidden !important; }
+  /* (17 déc. soir, capture iPhone d'Annonces : « … · 47 » coupé au milieu) La rangée d'Annonces aussi : UNE ligne, la taille entière. */
+  html:root:root:root body [data-ad-v4] .n-v4a-liste .n-ar-titre:has(> .n-titre-1l) { display: block !important; -webkit-line-clamp: unset !important; line-clamp: none !important; white-space: nowrap !important; overflow: hidden !important; }
   html:root:root:root body .n-titre-1l { display: flex !important; align-items: baseline !important; min-width: 0 !important; max-width: 100% !important; white-space: nowrap !important; }
   html:root:root:root body .n-titre-1l-m { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
   html:root:root:root body .n-titre-1l-t { flex: none !important; white-space: pre !important; }

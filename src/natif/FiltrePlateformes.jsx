@@ -284,7 +284,21 @@ function FiltreRond({ ecran, sites = [], choixSites = [], onSites, comptes = [],
   ];
   // `onEffacerAutres` : l'écran efface SES filtres d'un coup (retirer puce après puce partirait d'un état périmé à chaque fois).
   const effacerTout = () => { if (choixSites.length) onSites([]); if (choixComptes.length) onComptes([]); if ((puces || []).length && onEffacerAutres) onEffacerAutres(); };
-  const rond = aFiltrer && place ? createPortal(
+  // (17 déc. soir) La barre pose elle-même le rond (src/App.jsx `RondFiltrer`, dès le premier dessin) : l'écran lui écrit son nombre de
+  // filtres posés, son nom et ses repères — rien ne naît plus tard dans la barre (banc onglets-v3 V1).
+  const statique = !!place && place.tagName === 'BUTTON';
+  const libRond = nPoses ? tr('fsc.filtrerN', { n: nPoses }) : tr('fsc.filtrer');
+  React.useEffect(() => {
+    if (!statique) return;
+    try {
+      place.setAttribute('data-fsc-rond-n', String(nPoses));
+      place.setAttribute('aria-label', libRond);
+      place.setAttribute('title', libRond);
+      place.classList.toggle('is-actif', nPoses > 0);
+      for (const [k, v] of Object.entries(attrsRond || {})) { if (v == null || v === false) place.removeAttribute(k); else place.setAttribute(k, String(v)); }
+    } catch (_) { /* rien */ }
+  });
+  const rond = aFiltrer && place && !statique ? createPortal(
     <BoutonIcone className="n-fsc-rond" libelle={nPoses ? tr('fsc.filtrerN', { n: nPoses }) : tr('fsc.filtrer')} actif={nPoses > 0} onClick={ouvrir}
       icone={<svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M7 12h10M10 17h4"/></svg>}
       pastille={nPoses ? <span className="n-fsc-rond-n" aria-hidden="true">{nFr(nPoses)}</span> : null}
@@ -303,7 +317,7 @@ function FiltreRond({ ecran, sites = [], choixSites = [], onSites, comptes = [],
       </div>
       {rond}
       {feuilleExterne ? null : <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre={tr('fsc.filtrer')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'filtrer' }}>
-        {sitesLus.length > 1 || choixSites.length || sites.some((o) => o.pasLu) ? <Groupe titre={tr('fsc.sites')} attrs={{ 'data-fsc-groupe': 'sites' }}
+        {sites.length || choixSites.length ? <Groupe titre={tr('fsc.sites')} attrs={{ 'data-fsc-groupe': 'sites' }}
           pied={plusieurs ? <Pourquoi attrs={{ 'data-fsc-plusieurs': String(sommeSites - nT) }}>{tr('site.plusieurs')}</Pourquoi> : null}>
           <Rangee titre={tr('fsc.toutes')} valeur={nT != null ? nFr(nT) : null} fin={!choixSites.length ? 'coche' : null} onClick={() => onSites([])} attrs={{ 'data-fsc-choix': 'toutes', 'aria-pressed': !choixSites.length ? 'true' : 'false' }}/>
           {sitesMontres.map((o) => o.pasLu

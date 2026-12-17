@@ -7,7 +7,7 @@
 // l'écran avec la règle du segment « Dorment » (`dortDe`) — jamais un conseil inventé : pas de donnée ⇒ pas d'étiquette.
 // Aucun geste de plateforme ici : le « ⋯ » ouvre la feuille des gestes EXISTANTS de l'écran (les mêmes que « Actions »).
 import React from 'react';
-import { titreTaille, VignetteV4 } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
+import { titreTaille, titreUneLigne, VignetteV4 } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
 import { tr } from '../../i18n/index.js';
 import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';
@@ -219,7 +219,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
             <span className="n-ar-texte">
               {/* (14 déc.) titre sur 2 lignes : « · 42 » reste collé au dernier mot du modèle (jamais en tête de ligne — banc
                   nouveau-vendeur), par une boîte insécable ; le TEXTE reste le même, espaces ordinaires (banc studio-photo) */}
-              <span className="n-ar-titre">{a.titre ? titreColle(titreTaille(a.titre, a.taille)) : tr('egalite.sansTitre')}</span>
+              <span className="n-ar-titre">{a.titre ? (v4 ? titreUneLigne(a.titre, a.taille) : titreColle(titreTaille(a.titre, a.taille))) : tr('egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
                 {a.numero ? (a.doublon ? <Plaque numero={a.numero} doublon/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
                 {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur

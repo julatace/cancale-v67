@@ -690,7 +690,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   }
   const pilV4 = (e, libelle) => { const k = nCompte(e); const ch = Math.max(2, Math.min(5, Number(chiffresVus[e]) || 2));
     // (17 déc.) un nombre seulement s'il vaut plus que 0 (« Brouillons », jamais « Brouillons 0 ») ; pas encore su ⇒ sa place, vide.
-    return { cle: e, libelle, n: k != null && k > 0 ? nombreI18n(k) : undefined, place: k == null, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': segN(e), style: { '--n-seg-ch': ch } } }; };
+    // (17 déc. soir, capture iPhone de Julien : « Toutes 60 » à côté de « 71 », « En ligne 262 · Toutes 262 ») « Toutes » est la somme :
+    // jamais un second total à côté des autres, sans nombre (comme « Toutes » de Ventes) ; `data-eg-segment-n` le garde pour les bancs.
+    const sansN = e === 'toutes';
+    return { cle: e, libelle, n: !sansN && k != null && k > 0 ? nombreI18n(k) : undefined, place: !sansN && k == null, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': segN(e), style: { '--n-seg-ch': ch } } }; };
   const optionsV4 = [
     pilV4('enligne', tr('egalite.etat.enligne')),
     pilV4('apublier', tr('v4a.brouillons')),

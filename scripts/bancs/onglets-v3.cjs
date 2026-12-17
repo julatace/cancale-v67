@@ -267,7 +267,11 @@ function juger({ W, sombre, onglet }) {
           const ri = ics.map(dessin);
           // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») Un onglet de la barre du bas porte, en DERNIER
           // à droite, le rond qui ouvre le Menu (`data-v4-rond="grille"`) : 3 ronds au plus (les 2 de la maquette + le Menu).
-          if (!dessous && !ics[ics.length - 1].matches('[data-v4-rond="grille"]')) out.geo.push('le rond du Menu n’est pas le dernier à droite');
+          // (17 déc. soir, capture iPhone de Julien : « le ⊞ à côté de ⋯ est en trop ») Ventes et Annonces n'ont plus ce rond (« Plus » en bas) :
+          // il ne doit pas y être ; ailleurs, il est le dernier.
+          const sansGrille = /^(ventes|annonces)$/.test(main.getAttribute('data-ecran') || '');
+          if (sansGrille) { if (ics.some((b) => b.matches('[data-v4-rond="grille"]'))) out.geo.push('un rond Menu ⊞ sur Ventes / Annonces (retiré le 17 déc.)'); }
+          else if (!dessous && !ics[ics.length - 1].matches('[data-v4-rond="grille"]')) out.geo.push('le rond du Menu n’est pas le dernier à droite');
           // (17 déc., ventes-entete — Julien : « les boutons de merde en haut de Ventes et Annonces ») Les sites et les comptes sont
           // UN rond « Filtrer » dans la barre (`data-v4-rond="filtrer"`), quand il y a de quoi filtrer : un rond de plus permis pour lui seul.
           const maxRonds = (dessous ? 2 : 3) + (ics.some((b) => b.matches('[data-v4-rond="filtrer"]')) ? 1 : 0);
@@ -298,8 +302,14 @@ function juger({ W, sombre, onglet }) {
       const cse = getComputedStyle(e); if (parseFloat(cse.borderTopWidth) > 0 && !/^rgba\(0, 0, 0, 0\)$|transparent/.test(cse.borderTopColor)) out.geo.push(quoi + ' : bordure ' + cse.borderTopColor + ' (la v4 n’en a aucune)');
     }
     const ligne = [...main.querySelectorAll('.n-v3-liste .n-v3-vignette')].find(vis);
-    if (ligne) { const r = ligne.getBoundingClientRect(); ecart('vignette : côté', r.width, 50, 0.6); // (13 déc., Julien, capture de Kops) une vente porte sa LIGNE DU TRANSPORT (logo + transporteur · point relais) : 76 + 32.
-      const lg = ligne.closest('.n-v3-ligne'); ecart('ligne : haut', lg.getBoundingClientRect().height, lg.querySelector(':scope .n-v3-ligne-sous2') ? 108 : 76, 1); }
+    if (ligne) { const r = ligne.getBoundingClientRect(); const lg = ligne.closest('.n-v3-ligne');
+      // (17 déc., ventes-entete — Julien : « augmenter la largeur des annonces pour mettre le prix ») une rangée de VENTE : photo 56,
+      // 52 à côté du rond d'« À envoyer » ; le titre sur UNE ligne (`n-titre-1l`, revue du soir) ôte la 2e ligne de titre : 108 − 8.
+      const vente = lg.classList.contains('n-vt-rang');
+      ecart('vignette : côté', r.width, vente ? (lg.classList.contains('n-v3-ligne-debut') ? 52 : 56) : 50, 0.6); // (13 déc., Julien, capture de Kops) une vente porte sa LIGNE DU TRANSPORT (logo + transporteur · point relais) : 76 + 32.
+      const sous2 = [...lg.querySelectorAll(':scope .n-v3-ligne-sous2')].some(vis); const uneLigne = !!lg.querySelector(':scope .n-titre-1l');
+      if (!vente) ecart('ligne : haut', lg.getBoundingClientRect().height, sous2 ? 108 : 76, 1);
+      else { const h = lg.getBoundingClientRect().height; if (h < 64 || h > (sous2 ? (uneLigne ? 100 : 108) : 80) + 1) out.geo.push(`ligne : haut ${Math.round(h)} (vente ${sous2 ? (uneLigne ? 100 : 108) : '≤ 80'})`); } }
   }
   if (tel) {
     // V9 · une alerte = une ligne de 44 au plus ; pas de paragraphe de plus de deux lignes

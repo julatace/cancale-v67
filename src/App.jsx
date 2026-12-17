@@ -17947,13 +17947,21 @@ function BarreHaut({ champ, poserSlot, ronds = null }) {
 // et la cloche avec son nombre (publié par la cloche de la coque, src/notifsCompte.js) — comme l'en-tête d'Aujourd'hui.
 // (30 nov., coque-ordi-boutons) `sansLoupe` : un écran qui porte SA recherche (ECRANS_AVEC_RECHERCHE — Annonces, Messages…) n'a pas
 // une seconde loupe au-dessus de son champ (un doublon, §7) ; ⌘K et « / » ouvrent toujours la recherche globale.
-function RondsBarreHaut({ onChercher, sansLoupe = false }) {
+// (17 déc. soir) LE ROND « FILTRER » de Ventes et d'Annonces, posé par la barre dès le premier dessin. Il ouvre la feuille de l'écran
+// (`vrm:fsc-ouvrir`) ; l'écran y écrit son nombre de filtres posés et son nom (src/natif/FiltrePlateformes.jsx `FiltreRond`).
+function RondFiltrer({ ecran, className = undefined }) {
+  return <Natif.BoutonIcone libelle={tr('fsc.filtrer')} className={className} icone={<svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M7 12h10M10 17h4"/></svg>}
+    onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:fsc-ouvrir', { detail: { ecran, quoi: 'filtrer' } })); } catch (_) {} }}
+    attrs={{ 'data-fsc-tete-place': ecran, 'data-fsc-rond': ecran, 'data-fsc-rond-n': '0', 'data-v4-rond': 'filtrer', 'aria-haspopup': 'dialog' }}/>;
+}
+function RondsBarreHaut({ onChercher, sansLoupe = false, filtrer = '' }) {
   const hl = useHorsLigneEtat();
   const [n, setN] = React.useState(() => notifsNonLues());
   React.useEffect(() => suivreNotifsNonLues((v) => setN(v)), []);
   const nb = Number.isFinite(n) && n > 0 ? n : 0;
   return (
     <div className="vrm-barre-haut-ronds" data-barre-haut-ronds="">
+      {filtrer ? <RondFiltrer ecran={filtrer} className="n-tb-rond"/> : null}
       {sansLoupe ? null : <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={18}/>} onClick={onChercher} className="n-tb-rond" attrs={{ 'data-tete-chercher': '', 'data-recherche-zone': '' }}/>}
       <Natif.BoutonIcone libelle={tr('menu.notifications') + (hl ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Icon name="bell2" size={18}/>} onClick={ouvrirCentreNotifs} className="n-tb-rond"
         pastille={<>{nb ? <span className="n-tb-rond-n" aria-hidden="true">{nb > 9 ? '9+' : String(nb)}</span> : null}{hl ? <span className="vrm-cn-hl" data-coin-hors-ligne="" aria-hidden="true"/> : null}</>} attrs={{ 'data-tete-cloche': String(nb), 'data-hors-ligne-point': hl ? '' : undefined }}/>
@@ -19119,13 +19127,17 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
         la recherche s'ouvre sous le titre ; puis, sur les deux écrans, LA PLACE du rond « Filtrer » (sites et comptes : une feuille),
         rendu par l'écran (src/natif/FiltrePlateformes.jsx, forme « rond ») : sous le titre, une seule rangée, celle des statuts. */}
     {ongletV4 === 'annonces' ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-chercher', { detail: { tab: 'annonces' } })); } catch (_) {} }} attrs={{ 'data-v4-rond': 'chercher', 'data-ad-v4-loupe': '' }}/> : null}
-    {ongletV4 === 'ventes' || ongletV4 === 'annonces' ? <span className="n-fsc-tete-place" data-fsc-tete-place={ongletV4}/> : null}
+    {/* (17 déc. soir, banc onglets-v3 V1) Le rond « Filtrer » est posé PAR LA BARRE, dès le premier dessin (il naissait avec les
+        lectures, 6 à 10 s plus tard, et poussait la loupe) ; l'écran lui donne son nombre et son nom (FiltrePlateformes `FiltreRond`). */}
+    {ongletV4 === 'ventes' || ongletV4 === 'annonces' ? <RondFiltrer ecran={ongletV4}/> : null}
     {ongletV4 !== 'journee' && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus) ? rondMenu : null}
     {/* (10 déc., Julien : « en haut, je n'ai plus l'onglet pour pouvoir voir tous les derniers onglets ») LE MENU, en haut à droite
         de chaque grand titre de la barre du bas : un rond « grille » qui ouvre le Menu (Stock, Messages, E-mails, Paramètres, eBay,
         Leboncoin, Vestiaire…) d'un toucher — le « ⋯ » garde la feuille de l'écran. Les sous-pages (Stock, Messages…) y reviennent
         par leur rond de retour. */}
-    {ongletV4 && ongletV4 !== 'garage' ? rondGrille : null}
+    {/* (17 déc. soir, capture iPhone de Julien : « le ⊞ à côté de ⋯ est en trop ») Ventes et Annonces : la barre du bas porte « Plus »
+        (le Menu) ; le rond grille n'y est plus. */}
+    {ongletV4 && ongletV4 !== 'garage' && ongletV4 !== 'ventes' && ongletV4 !== 'annonces' ? rondGrille : null}
   </>));
   // (9 déc., maquettes v4 23 et 25–45 VALIDÉES) Paramètres et ses pages : la barre ne porte QUE le rond de retour (la maquette n'a
   // aucun autre bouton) ; le Menu : son titre et la croix qui le ferme (retour à l'écran d'avant). Le scanner, le « + » et Messages
@@ -37237,7 +37249,7 @@ function AppCoeur() {
         {/* (20 nov.) Ventes en tableau : sa recherche est dans sa barre d'outils (une seule recherche) ; ⌘K garde le panneau ci-dessous. */}
         {/* (11 déc., décision de Julien : la cloche dans l'île du titre, sur CHAQUE écran) Ventes reçoit la sienne, sans loupe
             (sa recherche est dans sa barre d'outils) ; à l'ordinateur la barre flotte sur la ligne du titre (src/natif/finitions.css). */}
-        {ordi && !troisVolets && tab !== 'journee' && <BarreHaut champ={null} ronds={<RondsBarreHaut onChercher={ouvrirRecherche} sansLoupe={ECRANS_AVEC_RECHERCHE.has(tab) || tab === 'ventes'}/>} poserSlot={setSlotBarre}/>}
+        {ordi && !troisVolets && tab !== 'journee' && <BarreHaut champ={null} ronds={<RondsBarreHaut onChercher={ouvrirRecherche} sansLoupe={ECRANS_AVEC_RECHERCHE.has(tab) || tab === 'ventes'} filtrer={tab === 'ventes' ? 'ventes' : ''}/>} poserSlot={setSlotBarre}/>}
         {/* (1er déc., recherche vocale) Le micro ({micLoupe}) est dans CE champ : c'est la seule recherche montée à l'ordinateur
             (`champRechercheOrdi` n'est rendu nulle part) — sans lui, Chrome ordinateur n'avait plus de recherche à la voix. */}
         {/* (19 nov., intégration) Trois volets (Ventes, Annonces natifs) : pas de barre du haut, mais la recherche (⌘K, « / »,
