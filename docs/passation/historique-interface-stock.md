@@ -4709,6 +4709,14 @@ pour toute police : **« tnum » sur l'élément qui porte le nombre, jamais sur
   `.vrm-fc`, `.rpg-section`, `.vrm-vieux-page`, `.v2l`, la rangée Messages v2.
 - Compatible avec les remises locales de #2134 (connexion) et #2140 (feuille Pro) : elles deviennent redondantes, sans conflit.
 
+**Suite (17 déc.).** `jetons-coherence` J4 (texte en tnum) a nommé d'autres sources, retirées : la barre latérale de l'ordinateur
+(`v4-ordinateur.css`, `.n-laterale-entree`), `.vrm-sv-tuile-sous`, `.vrm-sv-note`, `.vrm-rpf-delai-txt`, `.vrm-pop-resume`,
+`.vrm-ap-ligne-t`, `.vrm-cb-preuve`, `.vg-fil-quand`, `.vrm-set-val` (valeur de réglage d'Argent : « Micro-entreprise »),
+`.vrm-sv-brut-compte`. Inventaire des NOMBRES main ↔ branche (12 écrans, 390 et 1512) : 63 feuilles de texte à chiffres ont perdu
+le tnum hérité — des phrases (« 20 j sans vente », « Extension 5.375 »), voulu — sauf deux montants rendus à eux-mêmes :
+`.n-arg-recu-chiffre` / `.n-arg-m6-v` (Argent ; le chiffre touchable est un `<button>` : règle HORS couche, sinon
+`button { font: inherit }` gagne ; banc `visuel-argent` F) et `.vrm-sp-rec .vrm-display` (record des stats).
+
 **Preuve.** Banc `traits-union` : rouge sur origin/main (rangée, champ, feuille, tableaux, texte : +2 à +3,5 px), vert après ;
 colonnes d'argent alignées avant et après (Argent 2 couples, Statistiques 10) ; `MUTATION=sans-tnum` ⇒ A et N rouges,
 `MUTATION=tnum-partout` ⇒ T rouge. Inventaire hors banc (16 écrans + chaque catégorie et sous-page de Paramètres) : 0 mot à
