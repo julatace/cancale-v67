@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'montants-caches-pastille': {
+    en: ['Hidden amounts: shown at the top', 'The « ••• » no longer look like loading; one tap shows them.'],
+    es: ['Importes ocultos: se indica arriba', 'Los « ••• » ya no parecen una carga; un toque los muestra.'],
+    it: ['Importi nascosti: lo dice in alto', 'I « ••• » non sembrano più un caricamento; un tocco li mostra.'],
+    de: ['Ausgeblendete Beträge: oben angezeigt', 'Die « ••• » sehen nicht mehr nach Laden aus; ein Tippen zeigt sie.'],
+  },
   'retrait-carte-ou': {
     en: ['Sold: see where it is still listed', 'The card names the site where the item is still online.'],
     es: ['Vendida: ves dónde sigue', 'La tarjeta dice el sitio donde el artículo sigue en línea.'],

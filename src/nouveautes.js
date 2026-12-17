@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., aujourdhui-reel) Julien prenait les « ••• » de l'œil pour un chargement bloqué : la pastille le dit au téléphone.
+  { id: 'montants-caches-pastille', date: '2026-12-17', titre: 'Montants cachés : c’est dit en haut', phrase: 'Les « ••• » ne sont plus pris pour un chargement ; un toucher les remontre.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., aujourdhui-reel) La carte « Vendue sur » en tête d'Aujourd'hui dit où l'article est encore en ligne (avant : « 0 sur 1 »).
   { id: 'retrait-carte-ou', date: '2026-12-17', titre: 'Vendue : on voit où elle reste', phrase: 'La carte dit le site où l’article est encore en ligne.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-rpg-carte-reste]' },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.

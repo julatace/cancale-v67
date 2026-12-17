@@ -13,6 +13,9 @@ require('./_porte-banc.cjs');
 //  montants-unite-ensemble). Ici M1 rejoue ce cas sur le réglage « comme Julien » : il n'est vert qu'avec #2210.
 //
 //    M1 montants cachés, après une mutation de la page : aucun chiffre lisible dans « Vendu cette semaine » ni dans les cases ;
+//    M2 l'œil allumé, au téléphone : une pastille « Montants cachés ✕ » en haut (portail fixe : rien ne bouge), ≥ 44 px au
+//       doigt ; un toucher éteint l'œil et les montants reviennent ; l'œil éteint ⇒ aucune pastille ; à l'ordinateur, aucune
+//       (l'œil coché de la colonne le dit) ;
 //    M3 montants montrés : « Vendu cette semaine » porte son « € » ; les deux cases du porte-monnaie (la VRAIE forme
 //       `balance` / `pending_balance`, trois comptes) disent un montant en € en moins de 15 s, jamais un squelette éternel ;
 //    R1 la carte « Vendue sur Vinted » dit OÙ l'article est encore en ligne (« Encore sur · Leboncoin »), jamais « 0 sur 1 ».
@@ -25,6 +28,7 @@ const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'
 const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Number).filter(Boolean);
 const URL = () => `http://localhost:${P.PORT}`;
 let ko = 0;
+const yGros = {};
 const dire = (ok, l) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} ${l}`); };
 const cap = async (o, nom) => { if (process.env.SHOTS) await o.pg.screenshot({ path: path.join(process.env.SHOTS, nom + '.png') }).catch(() => {}); };
 
@@ -37,7 +41,11 @@ async function journee(o) {
 const lire = (o) => o.pg.evaluate(() => {
   const g = document.querySelector('[data-v4-journee] [data-v4-gros]');
   const cases = [...document.querySelectorAll('[data-v4-journee] [data-pm-case]')].map((c) => { const v = c.querySelector('.n-v4-case-v'); return { cle: c.getAttribute('data-pm-case'), txt: v ? v.textContent : '', os: !!(v && v.querySelector('.n-v4-os')) }; });
-  return { gros: g ? g.textContent : null, cases };
+  const p = document.querySelector('[data-pastille-montants]'); const r = p && p.getClientRects().length ? p.getBoundingClientRect() : null;
+  const a = p ? getComputedStyle(p, '::after') : null;
+  const t = document.querySelector('.vrm-main h1, .n-page-titre, .n-grand-titre'); const rt = t ? t.getBoundingClientRect() : null;
+  return { gros: g ? g.textContent : null, cases, titreY: rt ? Math.round(rt.top) : null,
+    pastille: r ? { h: Math.round(r.height + (parseFloat(a.top) < 0 ? -2 * parseFloat(a.top) : 0)), bas: Math.round(r.bottom), txt: p.textContent.trim(), nom: p.getAttribute('aria-label') } : null };
 });
 // Une mutation quelconque de la page (comme en vrai : une lecture qui arrive, une horloge qui tourne).
 const muter = (o) => o.pg.evaluate(() => { const s = document.createElement('span'); s.textContent = 'x'; s.setAttribute('aria-hidden', 'true'); s.style.cssText = 'position:fixed;left:-99px'; document.body.appendChild(s); });
@@ -56,6 +64,8 @@ const chiffre = /\d/;
         await o.pg.waitForFunction(() => [...document.querySelectorAll('[data-v4-journee] [data-pm-case] .n-v4-case-v')].every((e) => !e.querySelector('.n-v4-os') && /€|—/.test(e.textContent)), null, { timeout: 15000 }).catch(() => {});
         await o.pg.waitForTimeout(1500);
         const e = await lire(o);
+        yGros[W] = await o.pg.evaluate(() => { const g = document.querySelector('[data-v4-journee] [data-v4-gros]'); return g ? Math.round(g.getBoundingClientRect().top + window.scrollY) : null; });
+        dire(!e.pastille, `${v} · M2 montants montrés : aucune pastille`);
         dire(!!e.gros && /€/.test(e.gros) && chiffre.test(e.gros), `${v} · M3 « Vendu cette semaine » porte son € (« ${e.gros} »)`);
         dire(e.cases.length === 2 && e.cases.every((c) => !c.os && /\d.*€/.test(c.txt)), `${v} · M3 En attente · Disponible : un montant en € (${JSON.stringify(e.cases)})`);
         const rc = await o.pg.evaluate(() => { const c = document.querySelector('[data-rpg-carte-num]'); if (!c) return null; const p = c.querySelector('[data-rpg-carte-progres]'); return { txt: c.innerText.replace(/\s+/g, ' ').trim(), droite: p ? p.innerText.replace(/\s+/g, ' ').trim() : '' }; });
@@ -65,7 +75,7 @@ const chiffre = /\d/;
         if (o.erreurs.length) dire(false, `${v} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
         await o.ctx.close().catch(() => {});
       }
-      // ── Montants CACHÉS : M1 (vert avec la PR #2210) ──
+      // ── Montants CACHÉS : M1 (vert avec la PR #2210), M2 la pastille ──
       {
         const o = await J.ouvrir(P, nav, { W, ls: { vrm_montants_caches: '1' } });
         await journee(o);
@@ -75,6 +85,17 @@ const chiffre = /\d/;
         dire(e.gros != null && !chiffre.test(e.gros), `${v} · M1 montants cachés : « Vendu cette semaine » sans chiffre lisible (« ${e.gros} »)`);
         dire(e.cases.length === 2 && e.cases.every((c) => !chiffre.test(c.txt)), `${v} · M1 montants cachés : cases sans chiffre lisible (${JSON.stringify(e.cases)})`);
         await cap(o, `${W}-sombre-aujourdhui-montants-caches`);
+        if (tel) {
+          // M2 la pastille, et l'écran ne bouge pas : le grand chiffre est au même y qu'avec les montants montrés (M3 l'a relevé).
+          const yG = await o.pg.evaluate(() => { const g = document.querySelector('[data-v4-journee] [data-v4-gros]'); return g ? Math.round(g.getBoundingClientRect().top + window.scrollY) : null; });
+          dire(!!e.pastille && e.pastille.h >= 44 && /Montants cachés/.test(e.pastille.txt) && /Montrer les montants/.test(e.pastille.nom || '') && yG === yGros[W], `${v} · M2 la pastille « Montants cachés » se voit, ≥ 44 px, l'écran ne bouge pas (${JSON.stringify({ ...e.pastille, yG, avant: yGros[W] })})`);
+          await o.pg.locator('[data-pastille-montants]').first().tap({ timeout: 5000 }).catch(() => {});
+          await o.pg.waitForTimeout(1200);
+          const a = await lire(o);
+          const cle = await o.pg.evaluate(() => localStorage.getItem('vrm_montants_caches'));
+          dire(!cle && !a.pastille && a.cases.length === 2 && a.cases.every((c) => /\d.*€/.test(c.txt)) && /€/.test(a.gros || ''), `${v} · M2 un toucher sur la pastille ⇒ montants remontrés (${JSON.stringify({ cle, gros: a.gros, cases: a.cases.map((c) => c.txt) })})`);
+          await cap(o, `${W}-sombre-aujourdhui-pastille-touchee`);
+        } else dire(!e.pastille, `${v} · M2 à l'ordinateur, pas de pastille (l'œil coché de la colonne le dit)`);
         if (o.erreurs.length) dire(false, `${v} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
         await o.ctx.close().catch(() => {});
       }

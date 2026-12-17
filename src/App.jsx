@@ -31808,12 +31808,23 @@ function BoutonStream() {
 function PastillePresentation({ ordi = false }) {
   const on = usePresentation();
   const stream = useStream();
+  const montantsCaches = useMontantsCaches();
   if (typeof document === 'undefined') return null;
   if (stream && !ordi) return createPortal(
     <button type="button" className="vrm-pastille-presentation vrm-pastille-stream" data-pastille-stream="" data-stream-libre=""
       aria-label={tr('stream.quitter')} title={tr('stream.quitter')} onClick={() => poserStream(false)}>
       <span className="vrm-pastille-presentation-pt" aria-hidden="true"/>
       <span>{tr('stream.pastille')}</span>
+      <Icon name="close" size={13}/>
+    </button>, document.body);
+  // (17 déc., capture de Julien : « En attente » et « Disponible » restés sur « ••• ») L'ŒIL « Cacher les montants » allumé au
+  // TÉLÉPHONE ne se disait nulle part : ses « ••• » se lisaient comme un chargement qui ne finit jamais. La même pastille, un toucher
+  // remontre les montants. À l'ordinateur, l'œil de la colonne le dit déjà (coché). Banc : aujourdhui-reel (M2).
+  if (montantsCaches && !on && !ordi) return createPortal(
+    <button type="button" className="vrm-pastille-presentation vrm-pastille-montants" data-pastille-montants="" data-stream-libre=""
+      aria-label={tr('montants.quitter')} title={tr('montants.quitter')} onClick={() => poserMontants(false)}>
+      <Icon name="eyeOff" size={13}/>
+      <span>{tr('montants.pastille')}</span>
       <Icon name="close" size={13}/>
     </button>, document.body);
   if (!on) return null;
