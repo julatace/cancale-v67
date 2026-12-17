@@ -6,7 +6,8 @@
 //   · Vinted : `brand` de l'annonce reliée par SA transaction (l'index du dressing) ;
 //   · eBay : la caractéristique « Marque » de SON annonce, reliée par le n° d'annonce (api/_lib/marque-lue.js),
 //     rangée en [13] de la ligne du relevé (`releveVentes`, src/ceQuiRapporte.js) ;
-//   · Leboncoin, Vestiaire : [13] aussi, dès qu'une lecture du site la range ; aucune aujourd'hui.
+//   · Leboncoin : l'attribut `brand` de SON annonce (carte `marques` de `lbc_listings`, ext. 5.677.0, par `itemId`) ;
+//   · Vestiaire : `marque` de la vente (`brandName`, ext. 5.677.0) — les deux rangés en [13] eux aussi.
 // Un site dont aucune vente de la période ne porte de marque lue est NOMMÉ (« marque non fournie par … »),
 // jamais compté comme une marque. Pur : exécuté par scripts/audit-stats-tous-sites.cjs (section M).
 // ═══════════════════════════════════════════════════════════════════════════

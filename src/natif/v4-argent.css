@@ -179,6 +179,7 @@
   :root:root body .n-v4a-ps-seg { background: var(--ps-c) !important; }
   :root:root body .n-v4a-ps-r { appearance: none !important; display: flex !important; align-items: flex-start !important; gap: 12px !important; width: 100% !important; min-height: 44px !important; margin: 0 !important; padding: 14px 0 !important; border: 0 !important; background: none !important; color: inherit !important; font: inherit !important; text-align: left !important; cursor: default !important; }
   :root:root body button.n-v4a-ps-r { cursor: pointer !important; }
+  :root:root body .n-v4a-ps-net { margin: 6px 0 0 !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .n-v4a-ps-r + .n-v4a-ps-r { border-top: 1px solid var(--n-v3-trait) !important; }
   :root:root body .n-v4a-ps-r:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; border-radius: 12px !important; }
   :root:root body .n-v4a-ps-mono { flex: none !important; display: grid !important; place-items: center !important; width: 30px !important; height: 30px !important; margin-top: -3px !important; border-radius: 50% !important; background: var(--ps-c) !important; color: var(--ps-t) !important; font: 700 12px/1 var(--n-police) !important; letter-spacing: -0.02em !important; }

@@ -7194,6 +7194,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // ICI, avant tout `useMemo` qui les lit (§4.6, piège TDZ).
   const vcBrut = useVentesVestiaireBrut();
   const ventesVc = ventesVcDeMemo(vcBrut);
+  // (17 déc., stats-tous-sites) LES MARQUES LUES DES ANNONCES LEBONCOIN (attribut `brand`, ext. 5.677.0) : la petite carte
+  // `marques` de `lbc_listings` seule (jamais la ligne entière, §4.4). Pas lue ⇒ {} (les ventes Leboncoin restent sans marque).
+  const [lbcMarques, setLbcMarques] = useState({});
+  useEffect(() => { let mort = false;
+    lireTout('id=eq.lbc_listings&select=m:data->marques').then((r) => { if (mort || !Array.isArray(r)) return; const m = {}; for (const x of r) if (x && x.m && typeof x.m === 'object') Object.assign(m, x.m); setLbcMarques(m); }).catch(() => {});
+    return () => { mort = true; }; }, []);
   // (10 déc., ventes-email-plateformes) Les ventes Leboncoin / eBay / Vestiaire connues PAR E-MAIL seulement (src/ventesEmailSites.js) :
   // le groupe « Reçues par e-mail » d'À envoyer et VENDU (entrée `importees`) ; la capture du même n° les fait sortir.
   const ventesEmailSites = useVentesEmailSites({ vc: ventesVc, lbc: lbcLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : null, ebay: ebayCmd });
@@ -17472,6 +17478,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // relié par le n° d'annonce) — rangée en [13] du relevé ; jamais devinée du titre (Statistiques, Aujourd'hui).
       const marqueDe = {};
       for (const c of (ebayCmd || [])) if (c && c.orderId && c._marqueEbay) marqueDe['ebay:' + c.orderId] = String(c._marqueEbay);
+      // Leboncoin : la marque de SON annonce (`itemId` de la vente) ; Vestiaire : `marque` de la vente (`brandName`, ext. 5.677.0).
+      for (const v of ((lbcVentes && lbcVentes.ventes) || [])) if (v && v.txId && v.itemId != null && typeof lbcMarques[String(v.itemId)] === 'string') marqueDe['lbc:' + v.txId] = lbcMarques[String(v.itemId)];
+      for (const v of (ventesVc || [])) if (v && v.id != null && typeof v.marque === 'string' && v.marque.trim()) marqueDe['vestiaire:' + v.id] = v.marque.trim();
       const releve = releveVentes({ vinted: sales.items, estMasquee: horsTotauxOf, estFinalisee: (o) => classifyOrderStatus(o.status) === 'completed', an0,
         montant: montantCommandeLu, achat: (o) => achatDe(entreeVenteLot(o, effEntry(o))), frais: (o) => chargesVente(effEntry(o)),
         fraisDetail: (o) => detailFraisFiche(effEntry(o)),   // (11 nov.) [11] : boost, port, commission (src/coutPlateformes.js)
@@ -17495,7 +17504,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!(r0 && JSON.stringify(r0.l) === JSON.stringify(releveSur) && (r0.ebayHorsEuro ?? null) === ebayHorsEuro)) save('vrm_stats_ventes', { v: 1, l: releveSur, ebayHorsEuro, at: Date.now() });
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, sales.failedUids, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts, autresBenefice, autresEnCoursBenefice, comptesPersoS, ventesVc, versements, excluAutre, lotsTx, lotLiens, forfaitSig, ebayCmd]);
+  }, [sales.items, sales.failedUids, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts, autresBenefice, autresEnCoursBenefice, comptesPersoS, ventesVc, versements, excluAutre, lotsTx, lotLiens, forfaitSig, ebayCmd, lbcMarques]);
 
   // ── Achats HORS VINTED (brocante, fournisseur, particulier…) ──────────
   // Paires/objets achetés ailleurs que sur Vinted. Saisie manuelle : désignation,

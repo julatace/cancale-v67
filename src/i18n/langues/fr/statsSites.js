@@ -6,4 +6,5 @@ export default {
   "sts.vues.sur": {"one": "sur {n} annonce", "other": "sur {n} annonces"},
   "sts.cv.offresVinted": "Offres : lues sur Vinted seulement.",
   "sts.marqueNonFournie": "Marque non fournie par {sites}",
+  "sts.netDeFrais": "{sites} : net de frais",
 };

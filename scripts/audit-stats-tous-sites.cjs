@@ -227,6 +227,10 @@ async function marques(ML, MA, CQ) {
   dit(/marque: mq, marqueLue: mq/.test(lr) && /marque: mq2, marqueLue: mq2/.test(lr) && /marqueLue: mq, modele: modeleSur\(mq/.test(le), 'Statistiques et Aujourd’hui : la marque = la marque lue (plus de repli sur le titre)');
   dit(/nonFournie: marquesNonFournies\(L\)/.test(mo) && /sts\.marqueNonFournie/.test(au), 'Aujourd’hui : « Marque non fournie par … » sous les marques');
   dit(/marqueCommandeEbay\(o, marquesE\)/.test(co) && /titreDe, marqueDe,/.test(co), 'Ventes : la marque eBay posée par n° d’annonce, rangée au relevé');
+  dit(/marqueDe\['lbc:' \+ v\.txId\] = lbcMarques\[String\(v\.itemId\)\]/.test(co) && /marqueDe\['vestiaire:' \+ v\.id\] = v\.marque\.trim\(\)/.test(co) && /select=m:data->marques/.test(co), 'Ventes : Leboncoin (attribut `brand` de SON annonce) et Vestiaire (`brandName`) rangés au relevé, carte lue seule');
+  const ps = lire('src/natif/ecrans/ArgentParSite.jsx'), av = lire('src/i18n/langues/fr/avenir.js'), sf = lire('src/i18n/langues/fr/statsSites.js');
+  dit(/k === 'eBay' \|\| k === 'Vestiaire'/.test(ps) && /data-arg-par-site-net=/.test(ps) && /"sts\.netDeFrais": "\{sites\} : net de frais"/.test(sf), 'Argent par site : « eBay, Vestiaire : net de frais », une fois sous le groupe');
+  dit(/"avenir\.court\.envoyer": "argent de \{n\} ventes à envoyer"/.test(av), 'À venir : le compte d’argent est nommé (« argent de N ventes à envoyer »), distinct des colis « À envoyer »');
   dit((eb.match(/await rangerMarquesEbay\(ctx, /g) || []).length === 2, 'synchro eBay : la carte des marques rangée par les deux synchros');
 }
 
@@ -298,6 +302,8 @@ function prouver() {
     ['« non fournie » muet', 'src/marqueLue.js', "return Object.keys(n).filter((s) => !lues[s])", "return Object.keys(n).filter(() => false)"],
     ['D1 : Argent par période sans les e-mails', 'src/ecrans/Compta.jsx', "importees: [...lireVentesImportees(), ...venduEmailSitesCa], main: ventesAilleursDe(ventesVendu || ventes)", "importees: lireVentesImportees(), main: ventesAilleursDe(ventesVendu || ventes)"],
     ['D2 : la fiche oublie Vestiaire', 'src/fichePaire.js', "  const { vinted = [], lbc = [], ebay = [], vc = [] } = rn.ventes || {};", "  const { vinted = [], lbc = [], ebay = [] } = rn.ventes || {}; const vc = [];"],
+    ['Argent par site : « net de frais » muet', 'src/natif/ecrans/ArgentParSite.jsx', "filter((k) => k === 'eBay' || k === 'Vestiaire')", "filter(() => false)"],
+    ['Ventes : Vestiaire sans marque', 'src/ecrans/Comptabilite.jsx', "marqueDe['vestiaire:' + v.id] = v.marque.trim();", "void 0;"],
     ['widget : repli e-mails complet', 'api/widget.js', "moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails'", 'moneyAuMoins: moneyNonComptees > 0'],
   ];
   let rouges = 0;
