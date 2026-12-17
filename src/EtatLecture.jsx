@@ -73,19 +73,6 @@ function ecranMontre() {
   try { return [...document.querySelectorAll('.vrm-main .vrm-attente')].some((x) => x.getClientRects().length); } catch (_) { return false; }
 }
 const copiePerimee = (ecran) => { try { window.dispatchEvent(new CustomEvent('vrm:copie-perimee', { detail: ecran })); } catch (_) {} };
-// (17 déc., ouverture-instantanee — audit de performance §4 : Messages n'avait JAMAIS de copie) La copie de CET écran montrée en ce
-// moment porte-t-elle la ligne, et où ? 'tete' (dans le flux) · 'flotte' · 'aucune' · undefined (pas de copie montrée).
-// À l'ouverture de l'app le morceau arrive toujours `tard` : la ligne gardée flottait ET déclarait la copie périmée, donc la copie
-// n'était jamais reprise, à chaque visite. Désormais la ligne prend la place que la copie lui a gardée — la copie montrée et
-// l'écran vrai ont la même forme — et la copie reprise pendant la visite porte la ligne là où elle est.
-function ligneDeLaCopie(ecran) {
-  try {
-    const c = [...document.querySelectorAll('[data-copie-ecran="' + ecran + '"]')].find((x) => x.getClientRects().length);
-    if (!c) return undefined;
-    const l = c.querySelector('.vrm-etat-lecture');
-    return !l ? 'aucune' : l.hasAttribute('data-etat-lecture-flottante') ? 'flotte' : 'tete';
-  } catch (_) { return undefined; }
-}
 
 //   tard     : le morceau est arrivé après le premier rendu de l'écran (App.jsx). Une ligne qui arrive quand l'écran a déjà
 //              montré quelque chose est dite FLOTTANTE au-dessus de la barre d'onglets (rien ne bouge, « rien lu » reste dit),
@@ -142,16 +129,9 @@ export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typ
   const cleComptes = (Array.isArray(comptes) ? comptes : []).map((c) => c && c.uid).join(',');
   const comptesPasLus = comptes == null;   // les comptes pas encore lus : la dernière ligne de l'écran, rien de relu
   const cleVu = ecran + '|' + (comptesPasLus ? '*' : cleComptes);
-  const [flotte, setFlotte] = React.useState(() => {
-    if (!dernierVu(cleVu)) return false;
-    const lc = ligneDeLaCopie(ecran);
-    if (lc === 'tete') return false;                 // la copie lui a gardé sa place en tête
-    if (lc === 'flotte' || lc === 'aucune') return true;   // en tête, elle pousserait la copie montrée
-    return !!(tard && ecranMontre());
-  });
+  const [flotte, setFlotte] = React.useState(() => { const f = !!(tard && dernierVu(cleVu) && ecranMontre()); if (f) copiePerimee(ecran); return f; });
   const [etat, setEtat] = React.useState(() => dernierVu(cleVu) || undefined);
   const montree = React.useRef(!!etat); montree.current = !!etat;
-  const flotteRef = React.useRef(flotte); flotteRef.current = flotte;
   React.useEffect(() => {
     let vivant = true;
     const types = TYPES_ECRAN[ecran] || [];
@@ -166,12 +146,10 @@ export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typ
       // sous le doigt : (10 déc.) elle FLOTTE au-dessus de la barre d'onglets — « rien lu » reste dit tout de suite — et la
       // prochaine ouverture la dit en tête dès la première image. Une ligne qui s'en va part tout de suite.
       if (e && !montree.current && ecranMontre()) {
-        // (17 déc.) Elle FLOTTE : la copie reprise pendant la visite la porte flottante, et la prochaine ouverture la redit à la
-        // même place (`ligneDeLaCopie`) — plus de copie périmée ici (elle l'était à chaque visite : Messages n'en avait jamais).
+        // (8 déc., cases-fixes-2) Gardée pour la prochaine ouverture : la copie de cet écran (sans elle) ne doit plus être montrée.
+        copiePerimee(ecran);
         setFlotte(true);
       }
-      // (17 déc.) Une ligne montrée EN TÊTE qui s'en va : la copie qui la porte en tête n'a plus la forme de l'écran.
-      if (!e && montree.current && !flotteRef.current) copiePerimee(ecran);
       setEtat(e);
     }).catch(() => { if (vivant) setEtat(null); });
     return () => { vivant = false; };
