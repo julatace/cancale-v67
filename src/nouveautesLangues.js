@@ -48,6 +48,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica su Leboncoin ed eBay, ogni categoria', 'Criteri letti su Leboncoin, nessuna ripubblicazione eBay a pagamento senza scelta.'],
     de: ['Neu einstellen auf Leboncoin und eBay, alle Kategorien', 'Kriterien von Leboncoin gelesen, kein kostenpflichtiges eBay-Angebot ohne Wahl.'],
   },
+  'essai-trois-jours': {
+    en: ['Free trial: three days', 'A trial already started keeps its end date.'],
+    es: ['Prueba gratuita: tres días', 'Una prueba ya empezada conserva su fecha de fin.'],
+    it: ['Prova gratuita: tre giorni', 'Una prova già iniziata mantiene la sua data di fine.'],
+    de: ['Kostenloser Test: drei Tage', 'Ein laufender Test behält sein Enddatum.'],
+  },
+  'telephone-ou-ordinateur': {
+    en: ['Phone or computer: who does what', 'Settings, Help: what each device does.'],
+    es: ['Teléfono u ordenador: quién hace qué', 'Ajustes, Ayuda: lo que hace cada aparato.'],
+    it: ['Telefono o computer: chi fa cosa', 'Impostazioni, Aiuto: cosa fa ogni dispositivo.'],
+    de: ['Telefon oder Computer: wer macht was', 'Einstellungen, Hilfe: was jedes Gerät kann.'],
+  },
+  'combien-je-declare': {
+    en: ['How much do I declare? A page to share', 'Calculator, no account: vrm.center/combien-je-declare.'],
+    es: ['¿Cuánto declaro? Una página para compartir', 'Calculadora sin cuenta: vrm.center/combien-je-declare.'],
+    it: ['Quanto dichiaro? Una pagina da condividere', 'Calcolatore senza account: vrm.center/combien-je-declare.'],
+    de: ['Wie viel melde ich? Eine Seite zum Teilen', 'Rechner ohne Konto: vrm.center/combien-je-declare.'],
+  },
   'repub-main-photos': {
     en: ['Relist by hand: several items', 'Before / after, photos ready in advance, counter; no white corners.'],
     es: ['Republicar a mano: varios artículos', 'Antes / después, fotos listas de antemano, contador; sin esquinas blancas.'],

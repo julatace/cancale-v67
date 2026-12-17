@@ -15,6 +15,7 @@ import { cx } from '../outils.js';
 import '../v4-argent.css';
 import { lazySur } from '../../chargementSur.js';
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo
+import { LogoSite } from '../LogoSite.jsx';   // (15 déc., combien-je-declare dans l’app) Déclarer → Par site
 import ParSiteMorceau from './ArgentParSite.jsx';   // (10 déc. après-midi) avec la vue : rien ne bouge quand il arrive
 
 // (10 déc., argent-benefice) « Par site » : un morceau à part (src/natif/ecrans/ArgentParSite.jsx), demandé par Mois et Année.
@@ -266,6 +267,33 @@ export function AnneeV4({ A, montant }) {
   );
 }
 
+// (15 déc., combien-je-declare dans l’app — Julien : « ça ne doit pas demander le relevé, ça doit aller le chercher ») Le montant
+// de la période DÉCOMPOSÉ par site, lu dans la ligne publiée (src/declare/declareSites.js `sitesDeclarer`) : chaque site à sa
+// marque, l'argent reçu et le nombre de ventes ; un site pas lu ⇒ « — », « Pas lu : non compté », et la rangée ouvre SON écran
+// (le geste qui le lit). Aucun champ, aucune saisie.
+const LOGO_SITE = { Vinted: 'vinted', Leboncoin: 'leboncoin', eBay: 'ebay', Vestiaire: 'vestiaire' };
+const NOM_SITE = { Vinted: 'Vinted', Leboncoin: 'Leboncoin', eBay: 'eBay', Vestiaire: 'Vestiaire Collective' };
+function SitesDeclarer({ D, montant }) {
+  const S = D && Array.isArray(D.sites) ? D.sites : null;
+  if (!S || !S.length) return null;
+  return <>
+    <Lab>{tr('v4a.ds.titre')}</Lab>
+    <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-sites': String(S.length) }}>
+      {S.map((s) => {
+        const pasLu = s.etat === 'pasLu';
+        const nom = NOM_SITE[s.site] || s.site;
+        const ouvrir = pasLu && typeof D.ouvrirSite === 'function' ? () => D.ouvrirSite(s.site) : null;
+        return <LigneListe key={s.site} icone={LOGO_SITE[s.site] ? <LogoSite site={LOGO_SITE[s.site]} taille={20}/> : null} titre={nom}
+          sous={pasLu ? tr('v4a.ds.pasLu') : tr(s.n === 1 ? 'v4a.ds.vente' : 'v4a.ds.ventes', { n: nb(s.n) })}
+          valeur={pasLu || s.centimes == null ? '—' : montant(s.centimes / 100)} fin={ouvrir ? 'chevron' : null} onClick={ouvrir}
+          attrsCorps={ouvrir ? { 'aria-label': tr('v4a.ds.ouvrir', { site: nom }) } : null}
+          attrs={{ 'data-arg-v4-site': s.site, 'data-etat': s.etat, 'data-cts': s.centimes == null ? '' : String(s.centimes) }}/>;
+      })}
+    </ListeGroupee>
+    <Pourquoi attrs={{ 'data-arg-v4-sites-pq': '' }}>{tr('v4a.ds.pq')}</Pourquoi>
+  </>;
+}
+
 // ── 14 · DÉCLARER. `D` : { lu, periode, ca, partiel, cotis, taux, geste: { libelle, onClick|null, attrs }, aDater, plafond, declares,
 // ouvrirDetail } (src/ecrans/Compta.jsx `DeclarerV4Compta`). Les rangées ouvrent le détail d'hier (la feuille « Déclaration »).
 export function DeclarerV4({ D, montant }) {
@@ -311,6 +339,7 @@ export function DeclarerV4({ D, montant }) {
         <LigneListe titre={tr('v4a.dec.plafond')} valeur={!lu ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : D.plafond == null ? '—' : nb(D.plafond) + ' %'} fin="chevron" onClick={D ? D.ouvrirDetail : null}
           attrs={{ 'data-arg-v4-plafond': lu && D.plafond != null ? String(D.plafond) : '' }}/>
       </ListeGroupee>
+      <SitesDeclarer D={D} montant={montant}/>
       {D && Array.isArray(D.declares) && D.declares.length ? <>
         <Lab>{String(D.annee)}</Lab>
         <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-declares': String(D.declares.length) }}>

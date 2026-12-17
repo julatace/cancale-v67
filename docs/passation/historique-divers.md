@@ -3678,6 +3678,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **15 déc. · Boutons parfaits (boutons-parfaits)** : chaque touchable répond à l'appui (cases, pilules, barres 0,97 ; rangées, cellules gris d'appui), aucune cible sous une autre (poignée des feuilles, Stock, fiche), gestes de la fiche sans ardoise au clair ; banc `boutons-parfaits.cjs` · `docs/passation/2026-12-15-boutons-parfaits.md` · geste : aucun.
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, declare-aide-essai)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, annonces-suite)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, rendu-sites)
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, revue-a)
@@ -3690,6 +3691,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, revue-parfaite-c, cinquième merge)
 
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
 
 
 
@@ -3766,9 +3768,20 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, repub-sites-3)
 
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, publier-prepare-robot-4)
+
+- **15 déc. · Republier à la main : plus de coins blancs, plusieurs articles guidés, retouches montrées (repub-main-photos)** : photo tournée agrandie juste assez (`couvrirRotation`, app = extension 5.658) ; la file des articles gardée au rechargement (identités) et visible « Article 2/3 · N° 13 » ; 5 retouches modérées rendues sur SA photo, filigrane toujours relu ; feuille au langage v4, étapes repliées, avant/après, photos des suivants préparées d'avance, compteur mesuré, kit marqué, reprise à chaque étape · `docs/passation/2026-12-15-repub-main-photos.md` · geste : installer 5.664.0.
+
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, declare-aide-essai, fusion)
+
+- **15 déc. · Essai 3 jours · aide « Téléphone ou ordinateur ? » · page « Combien je déclare ? » (declare-aide-essai)** : essai = `api/_lib/essai-regle.js` (un essai en cours garde `trial_end`) ; Aide : chaque ligne prouvée (`audit-telephone-ordinateur`) ; /combien-je-declare importe les règles de l'app (`audit-combien-declare`) · `docs/passation/2026-12-15-declare-aide-essai.md` · geste : aucun (Stripe : voir le récit).
 
 
 
+
+
+- **15 déc. · Republier sur Leboncoin et eBay (repub-sites, 5.665.0)** : Leboncoin toutes catégories, critères relus chez Leboncoin AVANT de supprimer (pas sûr ⇒ SA réponse, rien supprimé), ordre, espacement au hasard, compteur, « Reprendre » ; eBay sans frais par défaut, compteur, reprise ; Vestiaire : rien (revue) · `docs/passation/2026-12-15-repub-sites.md` · geste : extension 5.665.0.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, publier-prepare-robot-4)
 
 
@@ -3807,5 +3820,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **16 déc. · Vente par e-mail : Annonces écoute le signal et sort SON annonce d'« En ligne » sans rechargement (7 s, 50 identiques, identité photo/marque, jamais le titre), #2126** · `historique-interface-stock.md` · geste : aucun.
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/inbox-404-16dec)
+
+- **16 déc. · Republiée : « N° X reconnu » et « l'ancienne annonce est encore en ligne » (repub-reconnu, ext. 5.667)** : marque lue ⇒ app (île) et robot le disent une fois ; ancienne PROUVÉE en ligne (lecture complète < 24 h) ⇒ « Voir l'ancienne », jamais supprimée seule ; sur l'annonce et la fiche : « N° · relié par … » (`src/reconnu/pourquoi.js`) · `src/reconnu/ancienne.js`, `audit-repub-reconnu` · geste : installer 5.667.0.
 (Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
 - **15 déc. · Ventes sur iPhone (ventes-iphone)** : rangée des sites entière (plus de défilement en hauteur), chaque site coché = « Tous », cases à la ligne (aucune coupée), date d'abord, N° des ventes par identité (« N° ? » sinon), « Suspendue » (430) ⇒ Retours et litiges, loupe qui referme, « Comptes » sans « Tous » · `docs/passation/2026-12-15-ventes-iphone.md` · geste : aucun.
