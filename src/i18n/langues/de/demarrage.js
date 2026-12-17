@@ -49,6 +49,7 @@ export default {
   "dm.ext.ajouter": "Erweiterung hinzufügen",
   "dm.ext.fichierOrion": "In Orion installieren",
   "dm.ext.installerOrion": "Orion installieren",
+  "dm.ext.orionQuoi": "Orion: ein kostenloser iPhone-Browser, der die Erweiterung akzeptiert.",
   "dm.comptes.titre": "Öffne deine Seiten",
   "dm.comptes.phrase": "Öffne jede Seite einmal, mit deinem Verkäuferkonto angemeldet. VRM erkennt es von selbst.",
   "dm.comptes.groupe": "Deine Verkäuferkonten",

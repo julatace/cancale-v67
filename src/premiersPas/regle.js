@@ -72,6 +72,9 @@ const vendSur = (plateformes, site) => (Array.isArray(plateformes) ? plateformes
 // Une étape de src/brancher/etatBrancher.js traduite (mêmes preuves, mêmes états).
 function depuisBrancher(cle, b, x = {}) {
   if (!b || typeof b !== 'object' || b.etat === 'lecture') return e(cle, 'lecture', x);
+  // (17 déc., audit UX n° 3 — « pas su » ou dépassée ne s'affiche jamais « Fait ») Une extension qui répond mais n'est pas à la
+  // version attendue (`maj`, la même règle que la fenêtre « Mets ton extension à jour » de l'ordinateur) : à mettre à jour.
+  if (b.etat === 'fait' && b.raison === 'maj') return e(cle, 'afaire', { ...x, raison: 'maj' });
   if (b.etat === 'fait') return e(cle, 'fait', { ...x, raison: b.raison || '' });
   if (b.etat === 'passu') return e(cle, 'passu', { ...x, raison: b.raison || '' });
   if (b.attend || b.raison === 'attend') return e(cle, 'attend', x);
@@ -231,7 +234,7 @@ export function clePhrase(x) {
   if (!x) return 'pp.s.lecture';
   if (x.etat === 'fait') return x.cle === 'abonnement' && /^essai/.test(x.raison) ? 'pp.s.abonnement.essai' : x.cle === 'extension' && x.telephone ? 'pp.s.extension.telephone' : 'pp.s.fait';
   if (x.etat === 'afaire') {
-    if (x.raison === 'aucun' || x.raison === 'aucune' || x.raison === 'aprouver' || x.raison === 'delie') return `pp.s.${x.cle}.${x.raison}`;
+    if (x.raison === 'aucun' || x.raison === 'aucune' || x.raison === 'aprouver' || x.raison === 'delie' || x.raison === 'maj') return `pp.s.${x.cle}.${x.raison}`;
     if (x.raison === 'manque' || x.raison === 'jamais') return x.compte ? 'pp.s.compte' : 'pp.s.compteSans';
     return `pp.s.${x.cle}.afaire`;
   }

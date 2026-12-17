@@ -10,9 +10,14 @@
 //   X  PAS SU — la base ne répond pas (503) : les trois gestes disent « pas su », jamais « à faire » ni « fait ».
 //   A  L'ASTUCE — une liste d'annonces au doigt, compte neuf : l'astuce du glisser se montre UNE fois, avec la liste ; « OK » la
 //      range ; rechargée, elle ne revient pas ; à l'ordinateur (souris) jamais.
+//   T  LE TUTO « ÉCRAN D'ACCUEIL » (au téléphone) — iPhone Safari (iOS 18 : Partager en bas ; Safari 26 : « ⋯ puis Partager ») :
+//      l'étape « Sur ton écran d'accueil » est à faire, son toucher ouvre la feuille (chargée à la demande) avec TROIS étapes
+//      dessinées et la flèche vers le bas ; Chrome sur iPhone : « Ouvre vrm.center dans Safari » + « Copier le lien » ;
+//      Android : « ⋮ puis Installer » ; ouverte depuis l'écran d'accueil (`navigator.standalone`) : l'étape est COCHÉE seule.
+//      À l'ordinateur : pas d'étape.
 //  Chaque fois : aucune erreur de page ; cibles touchées ≥ 44 px.
 //  `BANC_DIST` (un autre build : avant/après), `LARGEURS=390,1512`, `THEMES=clair,sombre`, `PARTIES=N,P,F,X,A`, `SHOTS=<dossier>`.
-//  `BANC_MUTATION=aide` cache le « ? » (N doit rougir) ; `BANC_MUTATION=astuce` cache l'astuce (A doit rougir).
+//  `BANC_MUTATION=aide` cache le « ? » (N doit rougir) ; `astuce` cache l'astuce (A doit rougir) ; `tuto` cache le tuto (T rougit).
 //  Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -25,9 +30,9 @@ const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
-const PARTIES = liste('PARTIES', 'N,P,F,X,A');
+const PARTIES = liste('PARTIES', 'N,P,F,X,A,T');
 const MUTATION = process.env.BANC_MUTATION || '';
-const CSS_MUTATION = { aide: '[data-v3-aide]{display:none!important}', astuce: '[data-astuce]{display:none!important}' }[MUTATION] || '';
+const CSS_MUTATION = { tuto: '[data-tuto-installer]{display:none!important}', aide: '[data-v3-aide]{display:none!important}', astuce: '[data-astuce]{display:none!important}' }[MUTATION] || '';
 let ko = 0, ok = 0; const rouges = [];
 const dit = (bon, quoi, det) => { if (bon) ok++; else { ko++; rouges.push(quoi); } console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 400) : ''}`); };
 const capture = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
@@ -132,8 +137,8 @@ async function partieF(nav, W, th) {
     if (!r[1].absent) {
       await o.pg.click('[data-aide-bascule="premiersPas"]', { force: true });
       await o.pg.waitForTimeout(500);
-      const off = await o.pg.evaluate(() => { try { const m = JSON.parse(localStorage.getItem('vrm_aides_accueil') || 'null'); return !!(m && m.off && m.off.premiersPas); } catch (_) { return null; } });
-      dit(off === true, `F4 ${v} toucher l'interrupteur « Premiers pas » l'éteint (rangé dans les aides du compte)`, off);
+      const off = await o.pg.evaluate(() => { const r = document.querySelector('[data-aide-reglage="premiersPas"]'), b = document.querySelector('[data-aide-bascule="premiersPas"]'); return { on: r && r.getAttribute('data-on'), coche: b && b.checked }; });
+      dit(off.on === '0' && off.coche === false, `F4 ${v} toucher l'interrupteur « Premiers pas » l'éteint`, off);
     }
     await o.pg.evaluate(() => { const el = document.querySelector('[data-reglages-aides-accueil]'); if (el) el.scrollIntoView({ block: 'center' }); });
     await capture(o.pg, `F-reglages-aide-${v}`);
@@ -187,6 +192,66 @@ async function partieA(nav, W, th) {
   }
 }
 
+// ── T : le tuto « écran d'accueil » ─────────────────────────────────────────
+const UA = {
+  ios18: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
+  ios26: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1',
+  crios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1',
+  android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+};
+async function partieT(nav, W, th) {
+  const v = `${W}-${th}`;
+  const base = () => ({ lignes: [main()], comptes: [], panne: null });
+  if (W >= 600) {
+    const o = await ouvrirH(nav, W, th, base(), 'premierspas');
+    await gestesLus(o.pg);
+    const n = await o.pg.evaluate(() => document.querySelectorAll('[data-pp-etape="installer"]').length);
+    dit(n === 0, `T0 ${v} ordinateur : pas d'étape « écran d'accueil »`, n);
+    await o.pg.context().close();
+    return;
+  }
+  const cas = [['ios18', 'iphone-safari', 3, 'partager'], ['ios26', 'iphone-safari', 3, 'points'], ['crios', 'iphone-autre', 1, 'safari'], ['android', 'android', 2, 'menu']];
+  for (const [nom, attendu, nEtapes, premiere] of cas) {
+    const o = await ouvrirH(nav, W, th, base(), 'premierspas', { ua: UA[nom] });
+    await gestesLus(o.pg);
+    const etat = await o.pg.evaluate(() => { const r = document.querySelector('[data-pp-gestes] [data-pp-etape="installer"]'); return r ? r.getAttribute('data-pp-etat') : null; });
+    dit(etat === 'afaire', `T1 ${v} ${nom} : « Sur ton écran d'accueil » à faire, en tête des premiers gestes`, etat);
+    const avant = await o.pg.evaluate(() => !!document.querySelector('[data-tuto-installer]'));
+    dit(!avant, `T2 ${v} ${nom} : rien ne s'ouvre seul`);
+    await o.pg.evaluate(() => { const r = document.querySelector('[data-pp-etape="installer"]'); if (r) r.scrollIntoView({ block: 'center' }); });
+    await o.pg.click('[data-pp-etape="installer"]').catch(() => {});
+    await attendre(o.pg, () => o.pg.evaluate(() => { const f = document.querySelector('[data-tuto-installer]'); return !!f && f.getBoundingClientRect().height > 0 && (!f.checkVisibility || f.checkVisibility({ checkVisibilityCSS: true })); }), 15000);
+    await o.pg.waitForTimeout(900);
+    const r = await o.pg.evaluate(() => {
+      const f = document.querySelector('[data-tuto-installer]');
+      const vis = !!f && f.getBoundingClientRect().height > 0 && (!f.checkVisibility || f.checkVisibility({ checkVisibilityCSS: true }));
+      const et = [...document.querySelectorAll('[data-ti-etape]')].map((e) => e.getAttribute('data-ti-etape'));
+      const dessins = document.querySelectorAll('[data-ti-etape] svg.ti-dessin').length;
+      const touches = [...document.querySelectorAll('[data-tuto-installer] button')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => { const q = b.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; });
+      return { cas: f && f.getAttribute('data-tuto-installer'), vis, et, dessins, fleche: !!document.querySelector('[data-ti-fleche]'), copier: !!document.querySelector('[data-ti-copier]'), touches };
+    });
+    dit(r.vis && r.cas === attendu, `T3 ${v} ${nom} : la feuille s'ouvre au toucher (${attendu})`, r);
+    dit(r.et.length === nEtapes && r.et[0] === premiere && r.dessins === nEtapes, `T4 ${v} ${nom} : ${nEtapes} étape(s) dessinée(s), la première « ${premiere} »`, r);
+    if (attendu === 'iphone-safari') dit(r.fleche && r.et.join() === premiere + ',accueil,ajouter', `T5 ${v} ${nom} : Partager → « Sur l'écran d'accueil » → « Ajouter », la flèche vers la barre de Safari`, r);
+    if (attendu === 'iphone-autre') dit(r.copier, `T6 ${v} ${nom} : « Copier le lien » (ouvrir dans Safari)`, r);
+    dit(r.touches.every(([w, h]) => w >= 44 && h >= 44), `T7 ${v} ${nom} : chaque bouton de la feuille ≥ 44 px`, r.touches);
+    await capture(o.pg, `T-tuto-${nom}-${v}`);
+    dit(!o.journal.erreurs.length, `T8 ${v} ${nom} : aucune erreur de page`, o.journal.erreurs);
+    await o.pg.context().close();
+  }
+  // Ouverte depuis l'écran d'accueil : cochée seule.
+  { const o = await ouvrirH(nav, W, th, base(), 'premierspas', { ua: UA.ios18 });
+    await o.pg.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true }); } catch (_) {} });
+    await o.pg.reload({ waitUntil: 'domcontentloaded' });
+    await o.pg.waitForSelector('.vrm-main', { timeout: 25000 }).catch(() => {});
+    await gestesLus(o.pg);
+    const etat = await o.pg.evaluate(() => { const r = document.querySelector('[data-pp-etape="installer"]'); return r ? r.getAttribute('data-pp-etat') : null; });
+    dit(etat === 'fait', `T9 ${v} ouverte depuis l'écran d'accueil (standalone) : l'étape est cochée seule`, etat);
+    await o.pg.evaluate(() => { const r = document.querySelector('[data-pp-gestes]'); if (r) r.scrollIntoView({ block: 'center' }); });
+    await capture(o.pg, `T-installee-${v}`);
+    await o.pg.context().close(); }
+}
+
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  pas de build : ' + DIST); process.exit(1); }
   const srv = H.serveur(DIST); await new Promise((r) => srv.listen(PORT, r));
@@ -199,6 +264,7 @@ async function partieA(nav, W, th) {
     if (PARTIES.includes('F')) await essaie(`F ${W}-${th}`, () => partieF(nav, W, th));
     if (PARTIES.includes('X')) await essaie(`X ${W}-${th}`, () => partieX(nav, W, th));
     if (PARTIES.includes('A')) await essaie(`A ${W}-${th}`, () => partieA(nav, W, th));
+    if (PARTIES.includes('T')) await essaie(`T ${W}-${th}`, () => partieT(nav, W, th));
   }
   await nav.close(); srv.close(); if (srvP) srvP.close();
   console.log(`\n${ok} OK, ${ko} KO${ko ? '\n  ' + rouges.join('\n  ') : ''}`);

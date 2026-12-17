@@ -21226,7 +21226,12 @@ function GuideDemarrageApp(props) {
   // (14 nov., n° 135) Sans Vinted : le parcours de SES plateformes (étapes prouvées, un
   // geste chacune) ; la liste « Relie tes comptes » ne reste que pour les sites qui restent
   // une fois ce parcours fini (eBay à côté de Leboncoin, par exemple).
-  const relierListe = sansVinted && aRelier.length > 0 ? <section className="vrm-choix-plateformes" data-guide-sites="" aria-label={tr('td.relierMesPlateformes')}><h2 style={{fontSize:17,margin:'0 0 8px'}}>Relie tes comptes</h2><p className="vrm-cp-note">Tes plateformes sont prêtes. Voici comment faire arriver tes données.</p><ul style={{fontSize:13,lineHeight:1.6,paddingLeft:18}}>{aRelier.map(id => <li key={id}><b>{nomPlateforme(id)}</b> : {id === 'ebay' ? 'Paramètres → Plateformes → Comptes eBay → Relier un compte.' : `ouvre ton compte sur ${id === 'leboncoin' ? 'leboncoin.fr' : 'vestiairecollective.com'} dans le navigateur avec l’extension VRM.`}</li>)}</ul><Bouton variante="secondaire" onClick={()=>props.onNav?.('settings')}>Ouvrir les paramètres</Bouton></section> : null;
+  // (17 déc., accompagnement-app — audit UX n° 8) Chaque site à relier est UN bouton qui fait le geste (plus de chemin écrit
+  // « Paramètres → Plateformes → … ») : eBay ⇒ sa connexion officielle ; Leboncoin, Vestiaire ⇒ leur page, où l'extension lit.
+  const SITE_RELIER = { leboncoin: 'https://www.leboncoin.fr/compte/part/mes-annonces', vestiaire: 'https://www.vestiairecollective.com/' };
+  const relierListe = sansVinted && aRelier.length > 0 ? <Natif.Groupe titre={tr('td.relier.titre')} attrs={{ 'data-guide-sites': '', 'aria-label': tr('td.relierMesPlateformes') }}>{aRelier.map(id => id === 'ebay'
+    ? <Natif.Rangee key={id} titre={tr('td.relier.ebay')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&reglage=ebay' })); } catch (_) {} }} attrs={{ 'data-guide-site': id }}/>
+    : <Natif.Rangee key={id} titre={tr('td.relier.ouvrir', { site: id === 'leboncoin' ? 'leboncoin.fr' : 'vestiairecollective.com' })} sousTitre={tr('td.relier.avecExtension')} fin="chevron" onClick={() => { try { window.open(SITE_RELIER[id] || 'https://vrm.center', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-guide-site': id }}/>)}</Natif.Groupe> : null;
   return <><LangueDetecteeCarte save={save}/><AlerteDejaRelie lire={lireLitigesVinted} comptes={props.comptes} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="journee"/>
     <CarteParcoursApp comptes={props.comptes} plein={!!props.plein} sinon={relierListe}/></>;
 }
@@ -21680,7 +21685,7 @@ function StatsNouveau({ etat, onNav, sousNav = null }) {
         : etat === 'pasSu' ? <div className="ux-vide-hote" data-ux-vide=""><Natif.Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('af.stats.pasSu')} detail={tr('af.stats.pasSuDetail')}
             action={<Bouton variante="secondaire" icone="sync" data-stats-reessayer="" onClick={() => { try { window.location.reload(); } catch (_) {} }}>{tr('af.stats.reessayer')}</Bouton>}/></div>
         : <div className="ux-vide-hote" data-ux-vide="" data-ux-vide-ecran="stats"><Natif.Vide icone={<Icon name="chart" size={40}/>} phrase={tr('af.stats.vide')} detail={tr('af.stats.videDetail')}
-            action={onNav ? <Bouton variante="secondaire" icone="link" data-stats-relier="" onClick={() => onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton> : null}/></div>}
+            action={onNav ? <div className="vrm-vide-plein" data-vide-geste="relier"><Natif.BoutonBlanc attrs={{ 'data-stats-relier': '' }} onClick={() => onNav('vintedaccounts')}>{tr('commun.relierCompte')}</Natif.BoutonBlanc></div> : null}/></div>}
     </div>
   );
 }

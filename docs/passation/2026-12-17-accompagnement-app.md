@@ -51,7 +51,26 @@ suit sans changement). Deux interrupteurs neufs : « Astuces des gestes » (`off
 (`off.premiersPas` ; le rallumer efface aussi le masque `CLE_BIEN_DEMARRER`). Coupé ⇒ la carte d'Aujourd'hui ne se montre
 plus (`carteAMontrer(..., coupe)`), la page « Premiers pas » reste joignable.
 
-### 5. États vides
+### 5. Le tuto « VRM sur l'écran d'accueil » (demande ajoutée par Julien le 17 déc.)
+« quand la personne crée son compte, un tuto pour mettre l'application sur l'écran d'accueil, c'est souvent sur Safari sur
+iPhone ». Bâti sur l'existant (`src/aideInstallation.js`, `src/guideIphone.js`, `beforeinstallprompt` gardé par
+`src/main.jsx` dans `window.__vrmInviteInstallation`), sans le remplacer.
+- Règle pure `src/installer/tuto.js` : `casInstallation` → `installee` · `iphone-safari` (iPhone, iPod, iPad en « Macintosh »
+  tactile) · `iphone-autre` (Chrome/Firefox/Edge sur iPhone, Instagram, Facebook, l'app Google, Gmail…) · `android-invite` ·
+  `android` · `null` (ordinateur). `menuSafari` : `Version/26` ⇒ « ⋯ puis Partager » (iOS 26 range Partager sous « ⋯ ») ;
+  plus ancien ⇒ Partager en bas ; pas su ⇒ les deux dits.
+- Étape `installer` de « Premiers pas » (`etapesInstaller`), en tête des premiers gestes, seulement au téléphone/tablette ;
+  `installee` ⇒ « fait », seule (relue sur `appinstalled`, `display-mode` qui change, retour sur la page).
+- La feuille `src/installer/TutoInstaller.jsx` (+ `tuto-installer.css`), chargée à la demande par `src/installer/Hote.jsx`
+  (React.lazy) au premier toucher, depuis « Premiers pas » ou Paramètres → Aide → « Installer l'app » (à l'ordinateur, une
+  ligne : l'icône d'installation de Chrome). iPhone Safari : 3 étapes, chacune un dessin de Safari (SVG, aucun logo ni
+  capture) + une ligne ; l'encre seulement sur le bouton du geste, halo qui respire ; flèche « En bas de Safari » ; autre
+  navigateur : « Ouvre vrm.center dans Safari » + « Copier le lien » ; Android : « Installer » (l'invite du navigateur) ou
+  « ⋮ puis Installer l'application ». Mouvement réduit ⇒ tout posé.
+- Preuves : `audit-premiers-pas` §I (I1–I13) + 6 mutations ; banc §T (UA iPhone Safari 18 et 26, Chrome iOS, Android,
+  `navigator.standalone`), `BANC_MUTATION=tuto`.
+
+### 6. États vides
 Déjà faits (banc `etats-vides.cjs`, « pas su » ≠ « rien » sur Annonces v4, Ventes, Achats). Rien de plus ici.
 
 ## Mots partagés (avec les agents « brancher les sites » et « robot accompagne »)

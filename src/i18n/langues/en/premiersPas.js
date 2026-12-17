@@ -37,6 +37,7 @@ export default {
   "pp.s.abonnement.essai": "Trial running",
   "pp.s.extension.telephone": "Read-only on iPhone (Orion)",
   "pp.s.extension.afaire": "On a computer, or Orion on iPhone",
+  "pp.s.extension.maj": "Needs an update",
   "pp.s.brancher.afaire": "Link the extension to this account",
   "pp.s.abonnement.afaire": "Start your free trial",
   "pp.s.vinted.aucun": "Open vinted.fr, signed in",

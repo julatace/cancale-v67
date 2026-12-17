@@ -43,6 +43,7 @@ const MUTATIONS = {
   'bordereau-a-poster': ["const bord = n(g.imprimes) ? e('bordereau', 'fait'", "const bord = (n(g.imprimes) || n(g.aPoster)) ? e('bordereau', 'fait'"],
   'urssaf-devine': ["const urssaf = typeof g.regime === 'string' && g.regime ?", "const urssaf = true ?"],
   'nuage-ko-fait': ["if (!g || typeof g !== 'object') return ETAPES_GESTES.map((cle) => e(cle, 'passu'", "if (!g || typeof g !== 'object') return ETAPES_GESTES.map((cle) => e(cle, 'fait'"],
+  'maj-vaut-fait': ["if (b.etat === 'fait' && b.raison === 'maj') return e(cle, 'afaire'", "if (b.etat === 'fait' && b.raison === 'maj') return e(cle, 'fait'"],
   'installee-pas-faite': ["if (i.cas === 'installee') return [e('installer', 'fait')];", "if (i.cas === 'installee') return [e('installer', 'afaire')];"],
   'installer-ordinateur': ["if (!i || typeof i !== 'object' || !i.cas) return [];", "if (!i || typeof i !== 'object') return [];"],
   'carte-proprio': ['if (exemple || proprietaire !== false || bienDemarrer) return false;', 'if (exemple || proprietaire === true) return false;'],
@@ -160,6 +161,9 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     dit(de(g({}), 'urssaf').etat === 'afaire' && de(g({ regime: 'micro' }), 'urssaf').etat === 'fait' && de(g({ regime: '' }), 'urssaf').etat === 'afaire', 'G5 statut pas choisi ⇒ à faire (jamais deviné) ; choisi ⇒ coché');
     const s = R.etatPremiersPas(et(g({})));
     dit(!s.fini && s.courante === 'prix', 'G6 sites faits, gestes pas faits ⇒ pas fini, l’étape en cours = le prix d’achat', JSON.stringify(s.courante)); }
+
+  // (17 déc., audit UX n° 3) Une extension dépassée ne s'affiche jamais « Fait ».
+  dit(de(tout({ brancher: { installer: { etat: 'fait', raison: 'maj' }, connecter: ok } }), 'extension').etat === 'afaire' && R.clePhrase(de(tout({ brancher: { installer: { etat: 'fait', raison: 'maj' }, connecter: ok } }), 'extension')) === 'pp.s.extension.maj', 'A13 extension pas à la version attendue ⇒ « À mettre à jour », jamais cochée');
 
   // ── I. Mettre VRM sur l'écran d'accueil (17 déc.) ───────────────────────────
   { dit(et(tout()).every((x) => x.cle !== 'installer') && et(tout({ installer: { cas: null } })).every((x) => x.cle !== 'installer'), 'I1 ordinateur (ou appareil pas lu) ⇒ pas d’étape « écran d’accueil »');

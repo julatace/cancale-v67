@@ -69,9 +69,12 @@ export function ChecklistBrancher({ etat, onGeste, onEtape = null, Icon, details
     <section className="n-br-progression" aria-label={tr('br.groupe.etapes')} data-br-etapes={String(etat.etapes.length)}>
       <ol className="n-br-pas">
         {etat.etapes.map((e) => {
-          const fait = e.etat === 'fait';
+          // (17 déc., audit UX n° 3) Une extension pas à la version attendue ne s'affiche jamais « Fait » : « À mettre à jour »,
+          // au téléphone comme à l'ordinateur (la même règle que la fenêtre de mise à jour).
+          const aMettreAJour = e.cle === 'installer' && e.etat === 'fait' && e.raison === 'maj';
+          const fait = e.etat === 'fait' && !aMettreAJour;
           const ici = e.cle === premier;
-          const vue = fait ? 'fait' : ici ? 'ici' : e.cle === 'serveur' && e.etat !== 'afaire' ? 'facultatif' : e.etat === 'passu' ? 'passu' : 'attente';
+          const vue = aMettreAJour ? 'maj' : fait ? 'fait' : ici ? 'ici' : e.cle === 'serveur' && e.etat !== 'afaire' ? 'facultatif' : e.etat === 'passu' ? 'passu' : 'attente';
           const toucher = onEtape && (e.cle === 'comptes' || e.cle === 'serveur') ? () => onEtape(e.cle) : null;
           const contenu = (
             <>

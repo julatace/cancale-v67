@@ -37,6 +37,7 @@ export default {
   "pp.s.abonnement.essai": "Prueba en curso",
   "pp.s.extension.telephone": "Solo lectura en iPhone (Orion)",
   "pp.s.extension.afaire": "En ordenador, u Orion en iPhone",
+  "pp.s.extension.maj": "Hay que actualizarla",
   "pp.s.brancher.afaire": "Vincula la extensión a esta cuenta",
   "pp.s.abonnement.afaire": "Empieza tu prueba gratis",
   "pp.s.vinted.aucun": "Abre vinted.fr con tu cuenta",

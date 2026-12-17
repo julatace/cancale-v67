@@ -58,6 +58,10 @@
   }
   @media (min-width: 1024px) {
     .dm-titre { margin-top: 24px; }
+    /* (17 déc., audit UX n° 27) À l'ordinateur, le plein se pose SOUS le contenu (plus collé au bas de la fenêtre, à 350 px
+       de ce qu'il fait) : le corps prend sa hauteur, jamais plus (un contenu long garde son défilement, le pied reste visible). */
+    .dm-corps { flex: 0 1 auto; }
+    .dm-pied { border-top: 0; }
   }
 
 /* ── (10 déc., nouveau-vendeur-parfait) LE DESIGN v4 (docs/passation/2026-12-09-design-v4.md) ─────────────────────────────

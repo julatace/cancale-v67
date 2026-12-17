@@ -33,6 +33,9 @@ import { Interrupteur as InterrupteurNatif } from '../natif/Rangee.jsx';   // (1
 import { CLE_BIEN_DEMARRER } from '../bienDemarrer/regle.js';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const FEUILLES = '[aria-modal="true"], .vrm-visite, .vrm-bienvenue, .vrm-menu-voile, .vrm-garde-feuille, .vrm-conseil-bulle, [data-parcours], [data-configuration-ouverte]';
+// (17 déc., audit UX n° 8) Les cartes de démarrage : tant que l'une est à l'écran, la visite ne part pas seule (une couche à la fois).
+const SEL_GUIDAGE = '[data-pn-carte], [data-ux-bien-demarrer], [data-pp-carte], [data-pp-carte-place], [data-guide-sites]';
+const guidageVisible = () => { try { return !!document.querySelector(SEL_GUIDAGE); } catch (_) { return false; } };
 const feuilleOuverte = () => { try { return !!document.querySelector(FEUILLES); } catch (_) { return false; } };
 const Chevron = () => <svg className="vrm-ar-chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" /></svg>;
 const Croix = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>;
@@ -104,7 +107,7 @@ export function VisiteEcranHote({ tab, z = 20000, arrivee = false }) {
     // Laisser l'écran se poser (ses données, ses boutons), puis revérifier : aucune
     // feuille, aucun geste urgent, au moins un bouton présent.
     const t = setTimeout(() => {
-      if (!visiteAuto(lireAides(OUTILS.load('vrm_aides_accueil', null)), ecran, { ...ctx, feuilleOuverte: feuilleOuverte(), urgent: gesteUrgent() })) return;
+      if (!visiteAuto(lireAides(OUTILS.load('vrm_aides_accueil', null)), ecran, { ...ctx, feuilleOuverte: feuilleOuverte(), urgent: gesteUrgent(), guidage: guidageVisible() })) return;
       setEnCours({ ecran, etapes: etapesVisite(ecran, tr), cle: Date.now() });
     }, 2200);
     return () => clearTimeout(t);
