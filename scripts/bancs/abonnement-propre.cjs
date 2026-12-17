@@ -224,9 +224,11 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         deborde: document.documentElement.scrollWidth - window.innerWidth,
       };
     }, tab);
-    for (const [tab, largeur, sombre] of [['ventes', 1512, false], ['achats', 1512, false], ['annonces', 390, true], ['ventes', 390, false], ['dashboard', 1512, true]]) {
+    for (let [tab, largeur, sombre] of [['ventes', 1512, false], ['achats', 1512, false], ['annonces', 390, true], ['ventes', 390, false], ['dashboard', 1512, true]]) {
       if (SEUL && !SEUL.split(',').includes(tab)) continue;
       await essaie(`aperçu ${tab} ${largeur}`, async () => {
+        // (17 déc.) `BANC_SOMBRE=1` : toutes les vues en sombre (les captures à regarder, §6.2).
+        if (process.env.BANC_SOMBRE === '1') sombre = true;
         const { ctx, pg, rest, erreurs } = await ouvrir(nav, { abo: ETATS.expire, tab, vue: 'reglages', largeur, sombre, donnees: true });
         await pg.waitForTimeout(1500);
         const a = await lireApercu(pg, tab);
