@@ -36292,7 +36292,7 @@ function AppCoeur() {
                       </Natif.Groupe> : null}
                       {/* (8 déc. soir, maquette v3) Au téléphone, ce qu'Achats avait sous la liste s'ouvre d'ici, en feuille (src/ecrans/Comptabilite.jsx `secV3`). */}
                       {vitrineAchatsCoque && !ordi ? <Natif.Groupe>
-                        {[['hors', 'box', tr('achats.achatsHorsPlateforme')], ['sources', 'chart', tr('av3.sources')], ['plus', 'users', tr('av3.pourAcheter')], ['recus', 'mail', tr('emails.recusAchatE')]].map(([cle, ic, titre]) =>
+                        {[['hors', 'box', tr('achats.achatsHorsPlateforme')], ['sources', 'chart', tr('av3.sources')], ['plus', 'journal', tr('av3.pourAcheter')], ['recus', 'mail', tr('emails.recusAchatE')]].map(([cle, ic, titre]) =>
                           gesteA('sec-' + cle, ic, titre, () => { try { window.dispatchEvent(new CustomEvent('vrm:achats-section', { detail: cle })); } catch (_) {} }, { 'data-av3-section': cle }))}
                       </Natif.Groupe> : null}
                       {/* (9 déc., v4) ce qui était sur la rangée des outils d'Achats (Chercher, Récents ⌄, Liste) et le Menu (le « ⋯ » du haut ouvre cette feuille) */}
