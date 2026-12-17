@@ -3234,3 +3234,65 @@ retiré ; domicile ; deux codes ; sans lien ; pub « SAVE20 » ; ancienne forme 
 lieu, date limite). Rien à rejouer. Si Julien veut le voir rangé lui aussi, le geste existant est de le refaire
 passer par le script Gmail (le transfert rejoue la route) — aucune écriture SQL.
 **Geste de Julien** : aucun.
+
+### Le point relais et le transporteur de chaque achat dans la Liste (16 déc., branche `claude/relais-photo-achat`)
+Demande de Julien (relayée) : voir DANS QUEL point arrive chaque colis acheté, les bons transporteurs, la photo de l'annonce à côté
+de chaque colis à retirer.
+- **Vérifié, déjà juste** : la photo à côté d'un colis « À retirer » est celle de SA commande, reliée par identité (conversation,
+  n° de suivi lu dans l'expédition Vinted depuis la 5.372/5.403, code de retrait — `commandeDuColisRegle`) ; sans identité, pas de
+  photo et « Contenu pas encore lu · ouvre vinted.fr sur … » (banc `retirer-nom-paire` 44/44 vert, captures regardées). La « photo du
+  CODE » reste impossible (§ ci-dessus) ; la chaîne colis → transaction → photo, elle, existe.
+- **Trouvé (sonde sur la forme du banc `achats-suivi-complet`, build de main)** : Achats → Liste (le tableau d'AchatsV3, ordinateur)
+  laissait VIDES la case transporteur d'un achat sans n° lu et la case point d'un achat dont seul le TRANSPORTEUR donne le point
+  (Mondial Relay « disponible » au Tabac du Banc, sans e-mail) — alors que « Points relais » le comptait à ce point.
+  ⇒ `Comptabilite.jsx` : sans lieu d'e-mail, le point de la ligne vient de la ligne du transporteur de SON n°
+  (`lieuCompleteParTransporteur`, disponible ou retiré) ; `AchatsV3.jsx` `RangeeTableau` : le point avec son adresse (horaires lus en
+  infobulle), « Pas encore dit » + SA raison au survol, « Pas encore connu » pour un achat en route sans point (raison au survol) ;
+  téléphone : « Point pas encore connu » gris sur la ligne du transport (jamais pour un achat fini). Rien n'est deviné.
+- **Transporteurs** : `cleTransporteur` rangeait « DPD Pickup » chez Chronopost (« pickup » testé avant les marques) ; idem
+  `carrierLisible`, `lienPublic` et une copie dans `extractPickupPoints` (qui mettait DPD chez Chronopost en dur, remplacée par la
+  règle commune). « Pickup » seul reste Chronopost, testé en dernier ; `carrierKey` (App.jsx) le connaît aussi.
+- **Preuves** : `audit-transporteurs-parfaits` P1–P3 (3 rouges sur origin/main, 22 verts) ; banc `achats-suivi-complet` C1/C2 réécrits
+  pour la Liste d'AchatsV3 (les anciens sélecteurs `[data-achats-tableau]` ne trouvaient plus rien : 0/12) — verts aux deux tailles ;
+  R1/A1 (« Argent à revenir », l'écran a bougé) restent rouges, antérieurs, non traités ici.
+
+## « Pickup » : Chronopost ou DPD, et de vraies statistiques par point relais (16 déc., suite)
+
+Julien : « Les DPD pickup, souvent, c'est Chronopost. Donc fais-le bien. Et fais des vraies statistiques par relais. Et fais
+mieux. » Puis : « Juste le plus utilisé » et « Une répartition en camembert ».
+
+**Le réseau Pickup.** « Pickup » est le réseau de relais de Geopost, partagé par Chronopost et DPD : le mot ne prouve aucun des
+deux. Mesure : la base de production n'était pas joignable depuis cette session (le seul projet Supabase visible n'est pas celui
+de VRM) ; on s'est appuyé sur la mesure déjà faite le 13 nov. (`2026-11-13-lot89-suivi-transporteurs.md`) : DPD et Chronopost
+Pickup rangés en **14 chiffres** (aux deux), seule la forme XW/ZW + 9 chiffres + TS/SP est PROPRE à Chronopost (le S10 « …FR »
+est aussi Colissimo). Aucune forme nouvelle n'a été ajoutée sans mesure.
+- `cleTransporteur('Pickup')` ⇒ `null` (« Chronopost Pickup » ⇒ chronopost, « DPD Pickup » ⇒ dpd : la marque NOMMÉE) ;
+  `estPickupAmbigu`, `CLE_PICKUP`, `NOM_PICKUP` (src/transporteursVisuels.js, clé i18n `transp.pickupAmbigu`).
+- `transporteurDuColis` sur le réseau Pickup : la réponse de SA page de suivi (ligne `transp_` LUE) → la forme propre du n° →
+  l'e-mail du MÊME n° → la marque écrite par la plateforme → sinon `{ cle: null, nom: « Pickup (Chronopost ou DPD) », ambigu:
+  'pickup' }` ; `cleStatTransporteur` le range à part (`pickup`), jamais « Chronopost ».
+- api/email-inbound.js `transporteurPickupDuMail` : le DOMAINE de l'expéditeur (chronopost.fr / dpd.*), puis le LIEN de suivi
+  du corps quand un seul des deux domaines paraît, dans un e-mail dont le sujet parle de colis ; un e-mail Vinted hors adresse de
+  suivi ne compte pas. Un e-mail de DPD qui cite Chronopost reste DPD.
+- `carrierLisible('Pickup', n)` DEMANDE toujours Chronopost (sa réponse est la preuve) ; `lienPublic` ne donne le lien Chronopost
+  à « Pickup » que sur SA forme propre ; `carrierKey` (App.jsx) ne range plus « Pickup » en Chronopost, `carrierName` le dit.
+- Contrôle : `audit-transporteurs-parfaits.cjs` bloc « P le réseau Pickup » (P1–P12), 4 mutations attrapées (`--prouve`).
+
+**Achats → Points relais.** src/statsPointsRelais.js : par point, la tendance (colis et part sur 30 j, 90 j, 4 mois, comptés
+depuis maintenant ; « en hausse / en baisse » à 5 points d'écart, 3 colis au moins), la courbe (colis par semaine sur 17 semaines,
+à la date de SA commande — la date d'arrivée n'est pas toujours lue), les retours (seulement sur les lignes qui portent `ret`,
+publié depuis ce lot ; sinon « — »), le dernier colis, ses transporteurs ; `plusUtilise` (seul en tête, sinon rien) ; le donut
+(5 points + « Autres » + « point pas encore lu », le cercle = tous les colis : les parts sont celles de la liste). « 4 mois » vaut
+maintenant 120 j (c'était « tout »). Le plus rapide / le plus lent : retirés à sa demande. Donut (PointsRelais.jsx) : midi, sens
+horaire, écart de la couleur de la carte, crans d'ardoise `--pr-d0..4` (clair et sombre, validés par le skill dataviz : écart
+voisin ≥ 15 en vision normale), « Autres » hachuré, légende nom · nombre · % ; toucher une part ou une ligne de légende met le
+point en avant dans la liste (ouvert, amené à l'écran). Aucun point lu ⇒ « — » et la raison. Sous la rangée d'Achats, plus de
+« Ouvre Achats pour compter tes colis » (on y est) ; le trou de 80 px sous la rangée est retiré (v4.css).
+Revue « plus qualitatif » : la légende EST la liste (une rangée par point : pastille, nom, « Le plus utilisé » en petite étiquette,
+adresse, nombre, % ; touchée, elle déplie le détail) ; « 13 colis » n'est plus écrit qu'au centre du donut (en-tête et « sur 13 colis »
+retirés) ; chaque durée = un seul chiffre nommé (« Acheminement médian 2 j ») et, dessous, « sur 3 · moy. 2 j » ; filtres pleine
+largeur au téléphone, dessinés comme le sélecteur de période ; courbe bornée à 320 px.
+Banc : `achats-suivi-complet.cjs` P1 « chaque nombre une fois », P3 (donut, légende, plus utilisé seul, tendance, courbe, retours,
+dernier, transporteurs, mise en avant). Déjà rouges sur origin/main AVANT ce lot (mesuré sur l'arbre de main, 16 déc.) : R1 ×3 et
+A1 (« Argent à revenir », la carte a quitté Achats) à 390 et 1512, et P2 à 390 (la navigation du banc ne trouve pas
+« Statistiques » au téléphone) ; banc hors CI.

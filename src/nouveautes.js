@@ -47,6 +47,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'partager-mois', date: '2026-12-17', titre: 'Partager mon mois en une image', phrase: 'Montants ou pourcentages, sans nom ni pseudo.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'repub-main-galerie', date: '2026-12-16', titre: 'Photos dans ta galerie, en un toucher', phrase: 'Republier à la main : l’iPhone les enregistre, le suivi dit tout.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (16 déc., relais-photo-achat) historique-colis-retraits.md : le point de chaque achat (Vinted, sinon le transporteur par SON n°), « pas encore connu » écrit.
+  // (16 déc.) Achats → Points relais : le donut des colis par point, la tendance 30 j / 90 j / 4 mois, la courbe, les retours.
+  { id: 'points-relais-stats', date: '2026-12-16', titre: 'Tes points relais en camembert', phrase: 'Colis par point, tendance, retours, dernier colis.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'achats-point-relais', date: '2026-12-16', titre: 'Le point relais de chaque achat', phrase: 'Nom et adresse lus ; sinon « pas encore connu ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   // (16 déc., messages-restes) repris de #2031 : la raison sur la carte d'offre, « Toutes · Non lues » partout.
   { id: 'messages-offre-raison', date: '2026-12-16', titre: 'L’offre dit pourquoi elle est grisée', phrase: 'Une ligne sur la carte ; filtres « Toutes · Non lues ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },

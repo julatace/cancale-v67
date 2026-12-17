@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'points-relais-stats': {
+    en: ['Your pickup points as a pie chart', 'Parcels per point, trend, returns, last parcel.'],
+    es: ['Tus puntos de recogida en un gráfico circular', 'Paquetes por punto, tendencia, devoluciones, último paquete.'],
+    it: ['I tuoi punti di ritiro a torta', 'Pacchi per punto, tendenza, resi, ultimo pacco.'],
+    de: ['Deine Abholpunkte als Kreisdiagramm', 'Pakete pro Punkt, Trend, Rücksendungen, letztes Paket.'],
+  },
+  'achats-point-relais': {
+    en: ['The pickup point of every purchase', 'Name and address read; otherwise “not known yet”.'],
+    es: ['El punto de recogida de cada compra', 'Nombre y dirección leídos; si no, «aún no conocido».'],
+    it: ['Il punto di ritiro di ogni acquisto', 'Nome e indirizzo letti; altrimenti «non ancora noto».'],
+    de: ['Der Abholpunkt jedes Kaufs', 'Name und Adresse gelesen; sonst „noch nicht bekannt“.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],

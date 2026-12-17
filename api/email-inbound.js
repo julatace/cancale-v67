@@ -2193,6 +2193,22 @@ async function mettreEnQuarantaine(mail, adresses, raison, extra = null) {
 // Sortie : la clé du transporteur, ou null si ce n'est pas un email de colis.
 // ⚠️ Aucune devinette métier ici : on ne fait que reconnaître l'expéditeur et
 // des mots de colis. Un email de vente / offre / message n'en est jamais un.
+// (16 déc.) Chronopost ou DPD par l'IDENTITÉ de l'e-mail : le domaine de l'expéditeur, sinon le domaine du lien de suivi quand
+// un seul des deux paraît (un e-mail de Vinted ne compte que s'il vient de son adresse de suivi). Rien ⇒ null.
+const DOMAINE_CHRONO = /(?:^|\.)chronopost\.fr$/i;
+const DOMAINE_DPD = /(?:^|\.)dpd(?:group)?\.(?:fr|com|de|be|nl|at|co\.uk)$/i;
+export function transporteurPickupDuMail(mail, { fromVinted = false, isVintedShipping = false } = {}) {
+  const dom = (/@([a-z0-9.-]+)/i.exec(String((mail && mail.from) || '')) || [])[1] || '';
+  if (DOMAINE_CHRONO.test(dom)) return 'chronopost';
+  if (DOMAINE_DPD.test(dom)) return 'dpd';
+  if (fromVinted && !isVintedShipping) return null;
+  // Le lien ne compte que dans un e-mail de colis (le SUJET le dit) : une lettre d'information qui cite DPD n'est pas un suivi.
+  if (!/colis|suivi|relais|pickup|livr|parcel|track|envoi|retrait/i.test(String((mail && mail.subject) || ''))) return null;
+  const brut = `${(mail && mail.text) || ''} ${(mail && mail.html) || ''}`;
+  const hotes = [...brut.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1].toLowerCase());
+  const chrono = hotes.some((h) => DOMAINE_CHRONO.test(h)), dpd = hotes.some((h) => DOMAINE_DPD.test(h));
+  return chrono && !dpd ? 'chronopost' : dpd && !chrono ? 'dpd' : null;
+}
 export function detecterTransporteur(mail) {
   const subject = (mail && mail.subject) || '';
   // ⚠️ La fonction est PURE : elle relit le texte utile elle-même. Une première
@@ -2205,9 +2221,13 @@ export function detecterTransporteur(mail) {
   const carrierSrc = ((fromVinted && !isVintedShipping)
     ? mail.from
     : `${mail.from} ${subject} ${corpsTexte.slice(0, 1200)}`).toLowerCase();
+  // (16 déc., Julien : « Les DPD pickup, souvent, c'est Chronopost. Donc fais-le bien. ») Chronopost et DPD partagent le réseau
+  // Pickup : leurs e-mails se ressemblent et l'un nomme parfois l'autre. Le DOMAINE de l'expéditeur décide d'abord, puis le LIEN de
+  // suivi du corps (un seul des deux domaines) — jamais le mot « Pickup » (src/transporteursVisuels.js `transporteurDuColis`).
+  const parPickup = transporteurPickupDuMail(mail, { fromVinted, isVintedShipping });
   // Détection élargie : TOUS les transporteurs courants (pas seulement Mondial
   // Relay / Chronopost). L'ordre n'a pas d'importance, chaque test est distinct.
-  let carrier =
+  let carrier = parPickup || (
     // ⚠️ Vinted Go AVANT le reste : son nom contient « vinted », donc sans ce
     // test il retombait sur le filet `isVintedShipping` (ou sur rien du tout
     // quand l'expéditeur est `@vintedgo.com`). Julien : « aucune erreur du
@@ -2225,7 +2245,7 @@ export function detecterTransporteur(mail) {
     : /\bgls\b/.test(carrierSrc) ? 'gls'
     : /\bdhl\b/.test(carrierSrc) ? 'dhl'
     : /\bfedex\b/.test(carrierSrc) ? 'fedex'
-    : null;
+    : null);
   if (!carrier && isVintedShipping) carrier = 'vinted'; // suivi Vinted (Vinted Go...)
   // Filet générique : un email de colis d'un transporteur NON listé (point
   // relais / à retirer / suivi) est quand même traité comme un suivi, pour

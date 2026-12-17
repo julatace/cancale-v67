@@ -59,7 +59,8 @@ function RangeeAchat({ t, Photo, onToucher, v4 = false, fini = false }) {
     // sur chaque ligne : la ligne du transport ne se pose que pour un achat en cours, ou quand on sait quelque chose.
     const transport = fini && !trNom && !point ? null : <span className="n-v4-transport" data-av-transport={trCle || ''}>
       <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu">{tr('v2.pt.inconnu')}</span>}</span>
-      {point ? <span className="n-v4-relais" data-av-relais="" aria-label={tr('av.arriveA', { point: [point, pointLieu].filter(Boolean).join(', ') })}><PointRelaisIc/><span className="n-v4-relais-nom">{point}</span></span> : null}
+      {point ? <span className="n-v4-relais" data-av-relais="" aria-label={tr('av.arriveA', { point: [point, pointLieu].filter(Boolean).join(', ') })}><PointRelaisIc/><span className="n-v4-relais-nom">{point}</span></span>
+        : !fini ? <span className="n-v4-relais n-v4-relais-inconnu" data-av-relais="inconnu" title={tr('av.pointPasConnu')}><span className="n-v4-relais-nom">{tr('v2.retirer.pointInconnu')}</span></span> : null}
     </span>;
     return <LigneListe image={t.photo && Photo ? Photo(t.photo) : <SansPhoto/>} titre={t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}
       sous={[t.prix, mention].filter(Boolean).join(' · ') || null} sous2={transport} onClick={onToucher || null} className="av3-ligne-transport"
@@ -153,7 +154,15 @@ function RangeeTableau({ t, Photo, onToucher }) {
   const l = t.ligne || null;
   const mention = l ? mentionRecu(l.recuEtat) : null;
   const trOk = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
+  // (16 déc., Julien : « on doit avoir toutes les bonnes informations ») Le transporteur « pas encore dit » et le point « pas encore
+  // connu » s'ÉCRIVENT (gris, la raison au survol) au lieu d'une case vide qui ne disait rien ; un achat fini ou annulé n'en parle pas.
+  const trPasDit = l && l.transporteur && l.transporteur.raison && l.transporteur.nom ? String(l.transporteur.raison) : '';
   const point = l ? ((l.point && l.point.nom) || (l.arrivee && l.arrivee.nom) || '') : '';
+  const pointSource = l && l.point && l.point.nom ? 'colis' : 'vinted';
+  // L'adresse du point (LUE : le colis arrivé, sinon l'expédition de SA commande) et ses horaires s'ils sont lus — jamais devinés.
+  const pointAdresse = l ? (l.point && l.point.nom ? (l.point.adresse || '') : l.arrivee ? [l.arrivee.cp, l.arrivee.ville].filter(Boolean).join(' ') : '') : '';
+  const pointHoraires = l && l.point && l.point.nom && l.point.horaires ? String(l.point.horaires) : '';
+  const pointInconnu = !point && !!l && (t.cat === 'route' || t.cat === 'confirmer');
   const suivi = l && l.suivi && l.suivi.n ? String(l.suivi.n) : '';
   const sousArt = [t.compte, t.site && t.site !== 'vinted' ? nomPlateforme(t.site) : ''].filter(Boolean).join(' · ');
   const contenu = <>
@@ -162,8 +171,12 @@ function RangeeTableau({ t, Photo, onToucher }) {
       <span className="av3-tt-texte"><span className="av3-tt-titre">{t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}</span>{sousArt ? <span className="av3-tt-sous">{sousArt}</span> : null}</span>
     </span>
     <span role="cell" className="av3-tt-c av3-tt-prix">{t.prix || ''}{mention ? <span className="av3-tt-sous" data-mentor-mention={l.recuEtat}>{mention}</span> : null}</span>
-    <span role="cell" className="av3-tt-c av3-tt-transp" data-av-transport={trOk ? (trOk.cle || '') : ''}>{trOk ? <>{trOk.cle ? <LogoTransporteur cle={trOk.cle} taille={18}/> : null}<span className="av3-tt-texte"><span>{trOk.nom}</span>{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span></> : suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span>
-    <span role="cell" className="av3-tt-c av3-tt-point" data-av-relais={point ? '' : undefined}>{point ? <><PointRelaisIc/><span className="n-v4-relais-nom">{point}</span></> : null}</span>
+    <span role="cell" className="av3-tt-c av3-tt-transp" data-av-transport={trOk ? (trOk.cle || trOk.ambigu || '') : trPasDit ? 'pas-dit' : ''} data-av-transport-raison={trPasDit || undefined}
+      title={trPasDit ? tr('asc.raison.' + trPasDit) : trOk && trOk.ambigu ? tr('transp.pickupPourquoi') : undefined}>{trOk ? <>{trOk.cle ? <LogoTransporteur cle={trOk.cle} taille={18}/> : null}<span className="av3-tt-texte"><span>{trOk.nom}</span>{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span></>
+        : <span className="av3-tt-texte">{trPasDit ? <span className="av3-tt-pas-dit">{tr('asc.pasDitCourt')}</span> : null}{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span>}</span>
+    <span role="cell" className="av3-tt-c av3-tt-point" data-av-relais={point ? pointSource : pointInconnu ? 'inconnu' : undefined} title={point ? [point, pointAdresse, pointHoraires].filter(Boolean).join(' · ') : pointInconnu ? tr('av.pointPasConnu') : undefined}>
+      {point ? <><PointRelaisIc/><span className="av3-tt-texte"><span className="n-v4-relais-nom">{point}</span>{pointAdresse ? <span className="av3-tt-sous" data-av-relais-adresse="">{pointAdresse}</span> : null}</span></>
+        : pointInconnu ? <span className="av3-tt-pas-dit" data-av-relais-inconnu="">{tr('av.pointPasConnuCourt')}</span> : null}</span>
     <span role="cell" className="av3-tt-c av3-tt-date">{jourMs(t.t)}</span>
     <span role="cell" className="av3-tt-c av3-tt-etat">{t.etat || ''}</span>
   </>;

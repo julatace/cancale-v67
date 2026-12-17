@@ -150,6 +150,9 @@
 /* ═══ Achats au téléphone (09-achats.png, 10-achats-en-route.png) ═══ */
 @media (max-width: 759px) {
   :root:root body .av3-v4 { padding-top: 28px !important; }
+  /* (16 déc.) Sous la rangée « Points relais » (ouverte ou non), plus de trou de ~56 px avant les cases : son espace suffit. */
+  :root:root body .vrm-achats-pr ~ .av3-v4 { padding-top: 12px !important; }
+  :root:root body .vrm-main:not([data-espace="autres"]) .vrm-achats-pr > .n-carte.n-pr { margin-bottom: 0 !important; }
   :root:root body .av3-v4 .av3-tuiles.n-v3-tuiles { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; margin: 0 22px 28px !important; }
   :root:root body .av3-v4 .av3-tuiles .n-v3-tuile { box-sizing: border-box !important; height: 92px !important; min-width: 0 !important; padding: 9px 14px 22px !important; border: 0 !important; border-radius: 20px !important; text-align: left !important; }
   :root:root body .av3-v4 .av3-tuiles .n-v3-tuile-corps { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; }
@@ -631,6 +634,7 @@
   :root:root body .n-v4-transport-tr { display: flex !important; align-items: center !important; gap: 8px !important; flex: 0 1 auto !important; min-width: 0 !important; }
   :root:root body .n-v4-transport-tr > :first-child { flex: none !important; }
   :root:root body .n-v4-transport-inconnu { color: var(--n-v3-gris) !important; font-weight: 400 !important; }
+  :root:root body .n-v4-relais-inconnu .n-v4-relais-nom { color: var(--n-v3-gris) !important; font-weight: 400 !important; }   /* (16 déc.) « Point pas encore connu » : écrit, discret */
   :root:root body .n-v4-relais { display: flex !important; align-items: center !important; gap: 6px !important; flex: 0 1 auto !important; min-width: 0 !important; font-weight: 600 !important; }
   :root:root body .n-v4-relais-ic { flex: none !important; color: var(--n-v3-gris) !important; }
   :root:root body .n-v4-transport-nom, :root:root body .n-v4-relais-nom { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }

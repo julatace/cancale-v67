@@ -1789,10 +1789,8 @@ const extractPickupPoints = (payload) => {
     if (lat != null && lon != null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat !== 0 || lon !== 0)) {
       const nom = pick(node, ['name', 'title', 'label', 'shop_name']) || (node.carrier && node.carrier.name) || 'Point relais';
       const carrierRaw = String((node.carrier && (node.carrier.code || node.carrier.name)) || pick(node, ['carrier_name', 'carrier_code', 'shipping_provider', 'provider']) || '').toLowerCase();
-      let carrier = null;
-      if (/mondial/.test(carrierRaw)) carrier = 'mondialrelay'; else if (/chrono|pickup|dpd/.test(carrierRaw)) carrier = 'chronopost';
-      else if (/relais\s*colis/.test(carrierRaw)) carrier = 'relaiscolis'; else if (/\bups\b/.test(carrierRaw)) carrier = 'ups';
-      else if (/coliss|poste/.test(carrierRaw)) carrier = 'colissimo'; else if (/vinted/.test(carrierRaw)) carrier = 'vinted';
+      // (16 déc.) LA règle commune des transporteurs (src/transporteursVisuels.js) : l'ancienne copie rangeait DPD chez Chronopost.
+      const carrier = cleTransporteur(carrierRaw) || null;
       // Dédup par COORDONNÉES (pas par nom) : un nœud qui porte ses coordonnées
       // dans un enfant (location/geo) serait sinon ré-extrait en doublon anonyme
       // au même endroit. Le parent nommé est traité en premier → l'enfant est
@@ -29343,6 +29341,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const trLigne = su && transpMap && typeof transpMap.get === 'function' ? (transpMap.get(normaliserSuivi(su)) || null) : null;
               let lieuL = null;
               if (lieuBrut) { const cl = cleanLieu(lieuBrut); lieuL = lieuCompleteParTransporteur({ lieuNom: cl.nom || '', lieuAdresse: cl.adresse || '' }, trLigne, Date.parse((tk && (tk.emailAt || tk.receivedAt)) || '') || null); }
+              // (16 déc., Julien : « on doit voir dans quel point relais les colis arrivent ») Aucun e-mail ne nomme le point, mais le
+              // TRANSPORTEUR le donne pour SON n° (disponible ou retiré, `lieuCompleteParTransporteur`) : c'est le point de CET achat
+              // (même identité, §5). Avant, la Liste laissait la case vide alors que « Points relais » le comptait à ce point.
+              else if (st.step >= 2 && !st.retour && trLigne) { const lt = lieuCompleteParTransporteur({ lieuNom: '', lieuAdresse: '' }, trLigne, null); if (lt && (lt.lieuNom || lt.lieuAdresse)) lieuL = lt; }
               const horairesL = (() => { try { const h = horairesDuPoint([tk && tk.horaires ? { horaires: tk.horaires, ms: Date.parse((tk.emailAt || tk.receivedAt) || '') } : null, trLigne && trLigne.horaires ? { horaires: trLigne.horaires, ms: Date.parse(trLigne.horairesAt || '') } : null].filter(Boolean), (c) => c.ms); return h ? (texteHoraires(h) || '') : ''; } catch (_) { return ''; } })();
               const limite = st.step === 3 && tk && /^\d{4}-\d{2}-\d{2}/.test(String(tk.limite || '')) ? String(tk.limite).slice(0, 10) : '';
               const manque = st.step === 0 || st.retour ? '' : su ? '' : st.step === 1 ? 'pas-expedie' : 'suivi-pas-lu';
