@@ -85,17 +85,23 @@
   // Chargé dans <head> : la forme d'attente n'existe pas encore. Une page dont l'analyse s'arrête (script à télécharger, réseau
   // lent) peut être PEINTE à moitié : la forme est posée dès que l'analyseur l'a écrite (sa dernière pièce, la barre du bas),
   // par un observateur dont l'appel passe avant toute peinture — jamais une forme grise sans son titre à l'écran.
-  var fait = false;
-  var essai = function () {
+  // Une forme encore à moitié écrite par l'analyseur reste invisible (index.html : « data-vrm-boot-attend » sans « -pose ») : elle
+  // apparaît d'un coup, entière, son titre posé. Script absent ou en erreur ⇒ l'attribut n'est jamais posé, ou « -pose » l'est.
+  var h0 = document.documentElement, fait = false;
+  var essai = function (fin) {
     if (fait) return true;
-    if (!document.querySelector('#vrm-demarrage .bs-onglets')) return false;
+    if (!fin && !document.querySelector('#vrm-demarrage .bs-onglets')) return false;
     fait = true;
     try { poser(); } catch (e) { /* la forme grise reste : jamais une erreur au démarrage */ }
+    try { h0.setAttribute('data-vrm-boot-pose', ''); } catch (e) {}
     return true;
   };
-  if (!essai() && window.MutationObserver) {
-    var mo = new window.MutationObserver(function () { if (essai()) mo.disconnect(); });
-    mo.observe(document.documentElement, { childList: true, subtree: true });
-    document.addEventListener('DOMContentLoaded', function () { essai(); mo.disconnect(); });
+  if (!essai(false)) {
+    if (window.MutationObserver && h0.hasAttribute('data-vrm-boot-forme')) {
+      try { h0.setAttribute('data-vrm-boot-attend', ''); } catch (e) {}
+      var mo = new window.MutationObserver(function () { if (essai(false)) mo.disconnect(); });
+      mo.observe(h0, { childList: true, subtree: true });
+    }
+    document.addEventListener('DOMContentLoaded', function () { essai(true); if (mo) mo.disconnect(); });
   }
 })();

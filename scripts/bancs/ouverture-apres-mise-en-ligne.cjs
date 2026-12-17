@@ -207,9 +207,10 @@ const SONDE = ([uid, onglet]) => {
       S.apercu = String(window.__vrmApercuCopie || '');
       // T1 · (17 déc., Julien : « pourquoi tu mets pas les choses qui sont là d'office ? ») la PREMIÈRE image peinte (le squelette
       // de démarrage, une copie ou l'app) : ses textes du haut de l'écran, à leur place (le titre doit y être, à sa place finale).
+      // Une forme encore invisible (à moitié écrite par l'analyseur, index.html `data-vrm-boot-attend`) n'est pas une image peinte.
       if (!S.premiere) {
         const sq = document.querySelector('#vrm-demarrage .vrm-boot-sq');
-        const peint = (sq && sq.getClientRects().length && getComputedStyle(sq).display !== 'none') || document.querySelector('[data-copie-ecran], [data-squelette], [data-attente-ecran]');
+        const peint = (sq && sq.getClientRects().length && getComputedStyle(sq).display !== 'none' && getComputedStyle(sq).visibility !== 'hidden') || document.querySelector('[data-copie-ecran], [data-squelette], [data-attente-ecran]');
         if (peint) S.premiere = { t, textes: textesDuHaut() };
       }
     } catch (_) {}

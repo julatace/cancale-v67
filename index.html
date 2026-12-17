@@ -724,6 +724,9 @@
     .vrm-boot-sq .bs-rond{position:absolute;top:19.5px;display:grid;place-items:center;width:44px;height:44px;color:var(--bs-tete-encre)}
     .vrm-boot-sq .bs-rond::before{content:"";position:absolute;inset:3px;border-radius:999px;background:var(--bs-tete-rond)}
     .vrm-boot-sq .bs-rond > *{position:relative}
+    /* Une forme à moitié écrite par l'analyseur (une page peut être peinte pendant qu'il attend) ne se montre pas : elle apparaît
+       entière, son titre posé (public/demarrage-titres.js, chargé dans <head>, pose `data-vrm-boot-attend` puis `-pose`). */
+    html[data-vrm-boot-attend]:not([data-vrm-boot-pose]) #vrm-demarrage .vrm-boot-sq { visibility: hidden; }
     /* La place du titre est réservée dès la première image (`data-vrm-boot-ecran`, posé dans <head> par public/demarrage-theme.js) :
        le titre écrit ensuite ne fait rien bouger (CLS 0). */
     html[data-vrm-boot-ecran] .vrm-boot-sq .bs-haut::before,html[data-vrm-boot-ecran] .vrm-boot-sq .bs-haut i{visibility:hidden}

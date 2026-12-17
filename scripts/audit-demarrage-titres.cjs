@@ -186,18 +186,24 @@ ${src}
   // Chargé dans <head> : la forme d'attente n'existe pas encore. Une page dont l'analyse s'arrête (script à télécharger, réseau
   // lent) peut être PEINTE à moitié : la forme est posée dès que l'analyseur l'a écrite (sa dernière pièce, la barre du bas),
   // par un observateur dont l'appel passe avant toute peinture — jamais une forme grise sans son titre à l'écran.
-  var fait = false;
-  var essai = function () {
+  // Une forme encore à moitié écrite par l'analyseur reste invisible (index.html : « data-vrm-boot-attend » sans « -pose ») : elle
+  // apparaît d'un coup, entière, son titre posé. Script absent ou en erreur ⇒ l'attribut n'est jamais posé, ou « -pose » l'est.
+  var h0 = document.documentElement, fait = false;
+  var essai = function (fin) {
     if (fait) return true;
-    if (!document.querySelector('#vrm-demarrage .bs-onglets')) return false;
+    if (!fin && !document.querySelector('#vrm-demarrage .bs-onglets')) return false;
     fait = true;
     try { poser(); } catch (e) { /* la forme grise reste : jamais une erreur au démarrage */ }
+    try { h0.setAttribute('data-vrm-boot-pose', ''); } catch (e) {}
     return true;
   };
-  if (!essai() && window.MutationObserver) {
-    var mo = new window.MutationObserver(function () { if (essai()) mo.disconnect(); });
-    mo.observe(document.documentElement, { childList: true, subtree: true });
-    document.addEventListener('DOMContentLoaded', function () { essai(); mo.disconnect(); });
+  if (!essai(false)) {
+    if (window.MutationObserver && h0.hasAttribute('data-vrm-boot-forme')) {
+      try { h0.setAttribute('data-vrm-boot-attend', ''); } catch (e) {}
+      var mo = new window.MutationObserver(function () { if (essai(false)) mo.disconnect(); });
+      mo.observe(h0, { childList: true, subtree: true });
+    }
+    document.addEventListener('DOMContentLoaded', function () { essai(true); if (mo) mo.disconnect(); });
   }
 })();
 `;
@@ -223,13 +229,13 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   const win = { localStorage: stockage, innerWidth: largeur, matchMedia: (m) => ({ matches: m === '(max-width: 759px)' ? largeur < 760 : largeur >= 1024 }),
     MutationObserver: function (f) { this.observe = () => obs.push(f); this.disconnect = () => { obs.length = 0; }; } };
   vm.runInNewContext(code, { window: win, document: doc, location: { search }, navigator: { languages: nav, language: nav[0] }, URLSearchParams, JSON, String, Math, Array });
-  const avantForme = sq.enfants.length;
+  const avantForme = sq.enfants.length; const attendAvant = 'data-vrm-boot-attend' in attrs && !('data-vrm-boot-pose' in attrs);
   if (tard) { ecrite = true; for (const f of obs.slice()) f([]); }
   const tete = sq.enfants[0] || null;
   const titre = tete ? tete.enfants.find((e) => e.className === 'bs-t') : null;
   const etats = textes.map((e) => e.textContent);
   const pourApp = win.__vrmTextesEtats || null;
-  return { avantForme, pourApp, etats, attrs, tete, titre: titre ? titre.textContent : null, top: titre ? titre.style.top : null, left: titre ? titre.style.left : null, ronds: tete ? (tete._html.match(/class="bs-rond"/g) || []).length : 0, cases: cases.map((c) => ({ txt: c._dernier ? c._dernier.textContent : '', actif: 'data-bs-actif' in c.attrs })) };
+  return { attendAvant, avantForme, pourApp, etats, attrs, tete, titre: titre ? titre.textContent : null, top: titre ? titre.style.top : null, left: titre ? titre.style.left : null, ronds: tete ? (tete._html.match(/class="bs-rond"/g) || []).length : 0, cases: cases.map((c) => ({ txt: c._dernier ? c._dernier.textContent : '', actif: 'data-bs-actif' in c.attrs })) };
 }
 
 (async () => {
@@ -272,9 +278,11 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
   const iTh = html.indexOf('src="/demarrage-theme.js"'), iT = html.indexOf('src="/demarrage-titres.js"'), iBody = html.indexOf('<body'), iSq = html.indexOf('data-boot-squelette');
   const tard = executer(code, { ls: session, search: '?tab=ventes', tard: true });
+  const cache = /html\[data-vrm-boot-attend\]:not\(\[data-vrm-boot-pose\]\) #vrm-demarrage \.vrm-boot-sq\s*\{\s*visibility:\s*hidden/.test(html);
   dit(iTh > 0 && iT > iTh && iT < iBody && iBody < iSq && tard.avantForme === 0 && tard.titre === D.fr['nav.ventes'] && 'data-vrm-boot-etats' in tard.attrs
+    && tard.attendAvant && 'data-vrm-boot-pose' in tard.attrs && cache && !('data-vrm-boot-attend' in rien.attrs)
     && !/getItem\('vrm_session'\)\s*\)\s*\./.test(code) && !/JSON\.parse\(lire\('vrm_session'/.test(code),
-    'E8 index.html charge le script dans <head>, après le thème : la forme est posée dès que l’analyseur l’écrit (jamais peinte sans son titre) ; la session n’est jamais lue', { iTh, iT, iBody, iSq, tard: { avant: tard.avantForme, titre: tard.titre } });
+    'E8 index.html charge le script dans <head>, après le thème : la forme est posée dès que l’analyseur l’écrit (jamais peinte sans son titre) ; la session n’est jamais lue', { iTh, iT, iBody, iSq, cache, tard: { avant: tard.avantForme, attend: tard.attendAvant, titre: tard.titre } });
   console.log(`\n${verts} vert(s), ${rouges} rouge(s)`);
   process.exit(rouges ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
