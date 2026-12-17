@@ -119,8 +119,13 @@ function detailsMasqueesModeration(items) {
 // vinted.fr dans ce Chrome) ont masquées depuis la lecture d'avant : ce n'est pas Vinted ⇒ aucune alerte. `null` = pas
 // su (journal illisible) ⇒ aucune « masquée » (jamais d'alerte sur « pas su ») ; absent = rien de connu.
 // `details` (5.428) : { [id]: { ti, ta, r } } posés sur l'événement (affichage, raison).
-function evenementsDressingModeration({ avant, apres, supprimees, vacances, masquesConnus, details } = {}) {
-  const rien = (raison) => ({ evenements: [], raison });
+// `ventesRelues` (17 déc., ext. 5.677) : true SEULEMENT si la liste des ventes de CE compte a été relue APRÈS la lecture
+// `apres`. Une annonce qui n'est plus dans le dressing peut être VENDUE (un lot de 4 sorti d'un coup, mesuré le 14 déc. :
+// ventes du compte pas relues depuis le 21 nov. ⇒ 4 « disparues » ⇒ « Vinted a modéré ce compte » et VRM arrêté, à
+// tort). « Jamais déduit d'une ABSENCE » (CLAUDE.md §5) vaut pour « modéré » comme pour « vendue » : sans ventes
+// relues après, aucune « disparue » n'est rangée — elles sont REPORTÉES (`reportees`), rejugées à la lecture suivante.
+function evenementsDressingModeration({ avant, apres, supprimees, vacances, masquesConnus, details, ventesRelues } = {}) {
+  const rien = (raison) => ({ evenements: [], raison, reportees: [] });
   if (!apres || !apres.etats || typeof apres.etats !== 'object' || !Number.isFinite(Number(apres.at))) return rien('lecture');
   if (!avant || !avant.etats || typeof avant.etats !== 'object' || !Number.isFinite(Number(avant.at))) return rien('premiere-lecture');
   const at = Number(apres.at), av = Number(avant.at);
@@ -141,6 +146,8 @@ function evenementsDressingModeration({ avant, apres, supprimees, vacances, masq
   else disparues = disparues.filter((id) => !(supprimees[id] != null && supprimees[id] !== ''));
   const restants = Object.keys(B).filter((id) => B[id] === 'o' || B[id] === 'h' || B[id] === 'r');
   if (disparues.length >= 3 && !restants.length) { disparues = []; raisons.push('tout-disparu'); }
+  let reportees = [];
+  if (disparues.length && ventesRelues !== true) { reportees = disparues.sort(); disparues = []; raisons.push('ventes-pas-relues'); }
   const evenements = [];
   for (const id of masquees.sort()) {
     const d = details && typeof details === 'object' && details[id] ? details[id] : null;
@@ -151,7 +158,7 @@ function evenementsDressingModeration({ avant, apres, supprimees, vacances, masq
     evenements.push(e);
   }
   for (const id of disparues.sort()) evenements.push({ k: `disparue:${id}:${at}`, s: 'disparue', t: at, a: id, av });
-  return { evenements, raison: raisons.join(',') };
+  return { evenements, raison: raisons.join(','), reportees };
 }
 // Un événement du COMPTE (banni, restreint) — `null` si la sorte est inconnue.
 function evenementCompteModeration(sorte, at, { raison = '', jusqua = null } = {}) {

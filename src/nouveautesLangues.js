@@ -48,6 +48,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Foto nella galleria, con un tocco', 'Ripubblica a mano: l’iPhone le salva, l’avanzamento dice tutto.'],
     de: ['Fotos in deiner Galerie, mit einem Tippen', 'Von Hand neu einstellen: das iPhone sichert sie, der Stand sagt alles.'],
   },
+  'moderation-ventes': {
+    en: ['No more false “account moderated” alert', 'A missing listing may be sold: VRM waits for your sales.'],
+    es: ['Sin falsa alerta de «cuenta moderada»', 'Un anuncio ausente quizá se vendió: VRM espera tus ventas.'],
+    it: ['Niente più falso avviso «account moderato»', 'Un annuncio assente forse è venduto: VRM aspetta le vendite.'],
+    de: ['Kein falscher Alarm „Konto moderiert“ mehr', 'Eine fehlende Anzeige ist vielleicht verkauft: VRM wartet.'],
+  },
   'messages-offre-raison': {
     en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
     es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],
