@@ -57,7 +57,8 @@ export default {
   // (17 déc., fiche de l’article : les gestes hors de la liste)
   "pdo.favorisOffre.long": "Offer to favourites",
   "pdo.raison.porte": "Extension needed",
-  "pdo.detail.achat": "cost",
+  "pdo.detail.achatN": "cost {m}",
+  "pdo.detail.achatInconnu": "Cost unknown",
   "pdo.detail.gestes": "What to do?",
   "pdo.detail.vide": "Tap an item to act",
   "pdo.detail.titre": "Item",

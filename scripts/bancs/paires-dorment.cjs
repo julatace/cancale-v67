@@ -119,7 +119,9 @@ async function ouvrir(nav, opts, q) {
 }
 // (17 déc.) La FICHE d'un article : les gestes vivent là (le toucher de la rangée l'ouvre ; feuille au téléphone, volet à l'ordinateur).
 const FICHE = () => { const d = document.querySelector('[data-pdo-detail]'); if (!d) return null;
-  return { cle: d.getAttribute('data-pdo-detail'), saisir: !!d.querySelector('[data-pdo-saisir]'), lecture: (d.querySelector('[data-pdo-lecture]') || { getAttribute: () => '' }).getAttribute('data-pdo-lecture'),
+  const a = d.querySelector('[data-pdo-achat]'); let achat = null;
+  if (a) { const b = a.getBoundingClientRect(), lh = parseFloat(getComputedStyle(a).lineHeight) || 20; achat = { etat: a.getAttribute('data-pdo-achat'), t: (a.textContent || '').trim(), lignes: Math.round(b.height / lh) }; }
+  return { achat, cle: d.getAttribute('data-pdo-detail'), saisir: !!d.querySelector('[data-pdo-saisir]'), lecture: (d.querySelector('[data-pdo-lecture]') || { getAttribute: () => '' }).getAttribute('data-pdo-lecture'),
     gestes: [...d.querySelectorAll('[data-pdo-geste]')].map((g) => ({ k: g.getAttribute('data-pdo-geste'), ok: g.getAttribute('data-pdo-ok'), raison: g.getAttribute('data-pdo-raison') || '', vers: g.getAttribute('data-pdo-vers') || '',
       dis: g.getAttribute('aria-disabled') === 'true' || g.getAttribute('data-n-indisponible') === '1' || !g.matches('button, [role="button"], a') && !g.querySelector('button, [role="button"]'), dit: (g.textContent || '').trim() })) }; };
 async function ouvrirFiche(pg, cle) {
@@ -174,8 +176,10 @@ const toucher = async (pg, sel) => { const ok = await pg.evaluate((s) => { const
         dit(r.total && !/au moins|≥|at least/i.test(r.total), `P ${ou} : l'en-tête dit le montant CONNU, la couverture dessous (jamais « au moins »)`, r.total);
         dit(V === ORDI ? r.volets === '2' : r.volets === '1', `P ${ou} : ${V === ORDI ? 'deux volets à l\'ordinateur (liste · fiche)' : 'la fiche en feuille au téléphone'}`, r.volets);
         const FX = await fiches(pg, r.lignes.map((l) => l.cle));
-        for (const l of r.lignes) { const f = FX[l.cle]; l.gestes = f ? f.gestes : []; l.saisir = !!(f && f.saisir); l.lecture = f ? f.lecture : ''; l.ficheOk = !!(f && f.cle === l.cle); }
+        for (const l of r.lignes) { const f = FX[l.cle]; l.gestes = f ? f.gestes : []; l.saisir = !!(f && f.saisir); l.lecture = f ? f.lecture : ''; l.ficheOk = !!(f && f.cle === l.cle); l.achatFiche = f ? f.achat : null; }
         dit(r.lignes.every((l) => l.ficheOk), `P ${ou} : toucher une rangée ouvre la fiche de CET article`, r.lignes.filter((l) => !l.ficheOk).map((l) => l.id));
+        { const fautes = r.lignes.filter((l) => { const a = l.achatFiche, R = regle.lignes.find((x) => String(x.id) === String(l.id)); return !a || !R || a.etat !== (R.achatC != null ? 'connu' : 'inconnu') || a.lignes !== 1 || !/\p{L}/u.test(a.t) || a.t === '—'; });
+          dit(fautes.length === 0, `P ${ou} : la fiche dit l’achat sur UNE ligne (« achat 45,00 € » ou « Achat inconnu »), jamais un « — » seul`, fautes.slice(0, 4).map((l) => ({ id: l.id, a: l.achatFiche }))); }
         const eb = r.lignes.find((l) => l.site === 'ebay');
         dit(eb && eb.gestes.find((g) => g.k === 'baisser').raison === 'site' && eb.gestes.find((g) => g.k === 'aussi').ok === '1', `S ${ou} : eBay — « Baisser » éteint et dit, « Publier aussi » allumé`, eb && eb.gestes);
         const x2 = regle.lignes.find((l) => l.id === '10002');

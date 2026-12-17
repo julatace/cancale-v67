@@ -57,7 +57,8 @@ export default {
   // (17 déc., fiche de l’article : les gestes hors de la liste)
   "pdo.favorisOffre.long": "Oferta a favoritos",
   "pdo.raison.porte": "Falta la extensión",
-  "pdo.detail.achat": "compra",
+  "pdo.detail.achatN": "compra {m}",
+  "pdo.detail.achatInconnu": "Compra desconocida",
   "pdo.detail.gestes": "¿Qué hacer?",
   "pdo.detail.vide": "Toca un artículo para actuar",
   "pdo.detail.titre": "Artículo",

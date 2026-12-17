@@ -91,7 +91,7 @@ export function DetailPlan({ l, juger, euros, Photo, onRepublier, onBaisser, onF
           pastilleSous={<span className="n-pdo-site"><LogoSite site={l.site} taille={14} nom={NOM_SITE_PDO[l.site] || l.site}/></span>}
           vignette={<Vignette taille={64} src={(l.annonce && l.annonce.photo) || ''} alt="" image={Photo && l.annonce && l.annonce.photo ? Photo(l.annonce.photo) : null}/>}
           plaque={l.numero ? <Plaque numero={l.numero}/> : null}
-          valeur={l.achatC != null ? eurosC(euros, l.achatC) : '—'} detailValeur={tr('pdo.detail.achat')}/>
+          valeur={<span className="n-pdo-achat" data-pdo-achat={l.achatC != null ? 'connu' : 'inconnu'}>{l.achatC != null ? tr('pdo.detail.achatN', { m: eurosC(euros, l.achatC) }) : tr('pdo.detail.achatInconnu')}</span>}/>
       </Groupe>
       {porteNon ? <p className="n-pdo-raison" role="status" data-pdo-lecture={porteNon.verdict.raison}><Glyphe nom="lock" taille={14}/><span>{texteRaison(porteNon.verdict)}</span></p> : null}
       <Groupe titre={tr('pdo.detail.gestes')} attrs={{ 'data-pdo-gestes': String(gs.length) }}>

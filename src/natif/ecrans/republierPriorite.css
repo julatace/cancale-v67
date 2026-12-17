@@ -52,6 +52,8 @@
   /* La fin « … » de la rangée : discrète (la rangée entière se touche). */
   .n-pdo-plus { color: var(--n-encre-3); }
   .n-pdo-detail { padding: 4px 0 16px; }
+  /* L'achat de la fiche sur UNE ligne (« achat 45,00 € » / « Achat inconnu ») : jamais un « — » flottant au-dessus de son mot. */
+  .n-pdo-achat { white-space: nowrap; font: var(--n-t-corps); color: var(--n-encre-2); }
   /* Un geste éteint reste LISIBLE (sa raison dit pourquoi) : encre seconde, jamais un voile qui l'efface (4,5:1 tenu). */
   :root:root body [data-pdo-gestes] .n-rangee-corps[aria-disabled="true"] { opacity: 1 !important; }
   :root:root body [data-pdo-gestes] .n-rangee-corps[aria-disabled="true"] :is(.n-rangee-titre, .n-rangee-sous, .n-rangee-sous-texte) { color: var(--n-encre-2) !important; opacity: 1 !important; }
