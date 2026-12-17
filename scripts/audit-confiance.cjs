@@ -199,7 +199,7 @@ async function verifier(R, { silencieux = false } = {}) {
       dit(types.length >= 12 && !malRanges.length, 'B11 chaque type de geste a son libellé et UNE puce de filtre', malRanges);
     }
     const reg = lire('src/ecrans/Reglages.jsx') || '';
-    const journal = (/function JournalVrm\(\) \{[\s\S]*?\n\}\n/.exec(reg) || [''])[0];
+    const journal = (/function JournalVrm\([^)]*\) \{[\s\S]*?\n\}\n/.exec(reg) || [''])[0];
     const boucle = (/g\.l\.map\(\(e, i\) => \{[\s\S]*?\); \}\)\}/.exec(journal) || [''])[0];
     dit(/data-journal-preuve=\{L\.preuve \? 'oui' : 'pas-su'\}/.test(boucle) && /\{L\.preuve \|\|/.test(boucle), 'B12 l’écran affiche la preuve sur CHAQUE ligne (et « pas su » si elle manque)');
   }

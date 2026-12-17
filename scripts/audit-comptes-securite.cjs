@@ -172,7 +172,13 @@ async function audit(fichiers, bavard) {
     const j = await V.lireJournal({ userId: A, neutre: '00000000-0000-0000-0000-000000000000',
       lireVendeur: async (c) => { lus.push(c); if (/vinted_accounts/.test(c)) return [{ vinted_user_id: '111' }]; return []; },
       lireService: async (c) => { lus.push('SERVICE ' + c); return [{ id: 'favoris_file_' + require('crypto').createHash('sha256').update('111').digest('hex'), groupe: { jobs: [{ etat: 'envoye', envoyeLe: 1793019613888, itemId: '5', message: 'secret', recipientId: '99' }] } }]; } });
-    const serv = lus.filter((x) => /^SERVICE/.test(x));
+    // (13 déc., automatismes-clairs) une 2e lecture de service : le journal des automatismes eBay (`ebay_tokens_automatismes`,
+    // invisible à sa session, migration 058) — SA ligne seulement (owner=eq.), projetée (jamais `select=data` : la famille
+    // `ebay_tokens*` porte ses jetons).
+    const servEbay = lus.filter((x) => /^SERVICE/.test(x) && /ebay_tokens_automatismes/.test(x));
+    dit(servEbay.length === 1 && servEbay[0].includes(`owner=eq.${A}`) && /id=eq\.ebay_tokens_automatismes/.test(servEbay[0]) && !/select=[^&]*\bdata(&|,|$)/.test(servEbay[0]) && /journal:data->journal/.test(servEbay[0]),
+      '4.17b le journal des automatismes eBay : SA ligne, par la clé de service, projetée', servEbay);
+    const serv = lus.filter((x) => /^SERVICE/.test(x) && /favoris_file_/.test(x));
     dit(serv.length === 1 && serv[0].includes(`proprietaires=cs.${encodeURIComponent(JSON.stringify([A]))}`) && serv[0].includes(`data->groupes->${encodeURIComponent('"' + A + '"')}`), '4.17 la file des favoris : seulement celles où il est propriétaire, seulement SA part', serv[0]);
     dit(lus.filter((x) => /^app_data/.test(x)).every((x) => x.includes(`owner=eq.${A}`)), '4.18 chaque ligne lue en son nom porte AUSSI le filtre sur son identifiant', JSON.stringify(lus));
     dit(!lus.some((x) => /select=[^&]*\bdata(&|,|$)/.test(x)), '4.19 jamais `select=data` (un bordereau porte son PDF)', JSON.stringify(lus));
@@ -185,7 +191,8 @@ async function audit(fichiers, bavard) {
       '4.23 chaque famille lue avec `limit` est ordonnée (bordereaux et republications : les plus récents d\'abord)', JSON.stringify(bornees.filter((x) => !/[?&]order=/.test(x))));
     const j2 = await V.lireJournal({ userId: A, neutre: 'n', lireVendeur: async () => null, lireService: async () => null });
     // (20 nov., chasse-bugs) 19 nov. : « Changer le prix » en attente (`prixAttente`) est une 9e source du journal : sa lecture ratée est nommée aussi.
-    dit(j2.pasLu.length === 9 && j2.pasLu.includes('prixAttente') && j2.pasLu.includes('relais') && j2.pasLu.includes('extension') && j2.pasLu.includes('moderation') && j2.evenements.length === 0, '4.22 rien lu ⇒ « pas lu » nommé, jamais « rien »', JSON.stringify(j2.pasLu));
+    // (13 déc., automatismes-clairs) + Vestiaire (`journal_vc_*`), les automatismes eBay et les offres Leboncoin/Vestiaire : 12 sources.
+    dit(j2.pasLu.length === 12 && j2.pasLu.includes('oas') && j2.pasLu.includes('ebayAuto') && j2.pasLu.includes('vestiaire') && j2.pasLu.includes('prixAttente') && j2.pasLu.includes('relais') && j2.pasLu.includes('extension') && j2.pasLu.includes('moderation') && j2.evenements.length === 0, '4.22 rien lu ⇒ « pas lu » nommé, jamais « rien »', JSON.stringify(j2.pasLu));
   }
 
   // ── 5. SQL et branchement de la route ──────────────────────────────────────

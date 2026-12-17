@@ -20,6 +20,8 @@ de louer l'outil — donc sans rien arrondir.
 | double vérification (TOTP) | renforcement côté base prévu : brouillon 059, NON appliqué (préalable : l'extension) |
 | jetons eBay | écrits et lus par le serveur seul (014 ; 058 appliquée le 10 déc.) |
 | liaison d'un compte Vinted | preuve exigée par la base (029, appliquée le 10 déc.) |
+| connexion (16 déc.) | anti-robot Turnstile sur les six portes ; mot de passe 10 signes, lettres et chiffres ; « Se déconnecter » ferme la session chez Supabase ; aucune réponse ne dit si une adresse a un compte ; réglages Supabase à poser : `docs/passation/2026-12-16-securite-connexion.md` §4 |
+| historique du dépôt (16 déc.) | parcouru (20 071 commits) pour les motifs de clés : seulement des valeurs de banc inventées |
 
 Ce qui reste à faire avant d'ouvrir à des milliers de vendeurs est listé, dans l'ordre, au §4 de
 `docs/passation/2026-12-10-securite-milliers.md`.
