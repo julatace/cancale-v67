@@ -1,4 +1,5 @@
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
+import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { PlateformesSetting } from '../App.jsx';
 import { lazySur, versionChargee } from '../chargementSur.js';
 // (1er déc.) « Tout supprimer » un compte Vinted : la feuille et la règle chargées à la demande.
@@ -891,8 +892,7 @@ function CarteCompteLie({ plateforme, id, nom, photo, etat, age, type, inclus, o
         </div>
         {inclus != null && (
           <label className="vrm-cl-inclus" title={tr('v4.comptes.totaux')}>
-            <input type="checkbox" role="switch" checked={!!inclus} onChange={onInclus} aria-label={`${nom} dans les totaux`} data-compte-inclus-bouton=""/>
-            <span aria-hidden="true"/>
+            <InterrupteurVRM actif={!!inclus} onChange={(_, e) => onInclus(e)} label={`${nom} dans les totaux`} attrs={{ 'data-compte-inclus-bouton': '' }}/>
           </label>
         )}
       </div>
@@ -5331,11 +5331,9 @@ function NumeroSurVinted() {
 // L'interrupteur des Paramètres — UNE forme pour tous (16 octobre : les
 // « ON / OFF » en boutons pleins faisaient « page bricolée »). Un vrai
 // `role="switch"` : les bancs le cherchent ainsi, et un lecteur d'écran le dit.
+// (17 déc., finitions) Le dessin : L'interrupteur partagé (src/natif/Interrupteur.jsx), un bouton `role="switch"`.
 function Interrupteur({ on, onClick, label, disabled, ...rest }) {
-  return (
-    <button type="button" role="switch" aria-checked={!!on} aria-label={label} onClick={onClick} disabled={disabled}
-      className="vrm-switch" style={{'--vrm-sw': on ? C.accent : `${C.text}26`}} {...rest}/>
-  );
+  return <InterrupteurVRM element="bouton" on={!!on} onClick={onClick} label={label} disabled={disabled} className="vrm-switch" {...rest}/>;
 }
 // ⟦← App.jsx #42⟧
 // ── LE PROGRAMME DU MODE STREAM (5 nov.) ────────────────────────────────────
