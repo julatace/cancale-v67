@@ -139,6 +139,7 @@ import { modifierNeutre } from './_lib/neutre-cas.js';   // (11 nov., H14) le ba
 import { passageColisFrequent, MAX_LECTURES_VENDEUR, MAX_DEPARTS_VENDEUR, BUDGET_VENDEUR_MS, passageEtiquettes, MAX_PDF_VENDEUR_FREQUENT, BUDGET_ETIQUETTES_MS } from './_lib/colis-frequent.js';
 // (9 nov.) Les sondes de vrm.center/statut et leurs incidents automatiques (api/_lib/statut-sondes.js).
 import { passageSondes } from './_lib/statut-sondes.js';
+export const BAIL_SONDES_MS = 4 * 60e3;   // (17 déc., S3-3) l'espacement minimal des passages des sondes
 // (1er déc.) La sonde des captures : un type de lecture Vinted muet partout, une adresse morte (api/_lib/sonde-captures.js).
 import { passageSondeCaptures, requetesLignes, REQ_REPONSES, REQ_DIAGS, ID_SONDE, NEUTRE as NEUTRE_SONDE } from './_lib/sonde-captures.js';
 import { jourParis as jourParisSonde } from '../src/mesuresTerrain.js';
@@ -2261,6 +2262,13 @@ export default async function handler(req, res) {
   // (9 nov.) `?moment=sondes` : les sondes de /statut, RIEN d'autre (aucun vendeur).
   // État pas lu ou pas écrit ⇒ 503 (le workflow GitHub échoue : GitHub prévient).
   if (moment === 'sondes') {
+    // (17 déc., securite-serveur, S3-3) AU PLUS un passage des sondes par 4 min, toutes instances confondues : /api/sante
+    // (route PUBLIQUE) relance ce passage quand l'état est vieux, et son frein vivait en mémoire (chaque instance froide en
+    // relançait un). Un bail en base (`cron_bail_sondes`, propriétaire neutre, comparer-et-échanger), PAS rendu à la fin :
+    // c'est l'espacement. 4 min < les 10 min de GitHub : un passage prévu n'est jamais sauté. Tenu ⇒ rien n'est relancé
+    // (200, dit). Pas su (base muette) ⇒ comme avant.
+    const bailS = await prendreBail({ moment: 'sondes', jeton: crypto.randomUUID(), modifier: modifierNeutre, maintenant: Date.now(), dureeMs: BAIL_SONDES_MS });
+    if (bailS.pris === false) { res.status(200).json({ ok: true, moment: 'sondes', saute: 'passage-recent', jusqua: new Date(bailS.jusqua).toISOString() }); return; }
     let s = null;
     try { s = await sondesStatut(); } catch (e) { s = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; }
     res.status(s && s.fait ? 200 : 503).json({ ok: !!(s && s.fait), moment: 'sondes', sondes: s });

@@ -132,6 +132,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il robot dice tutto ciò che invia', 'Ogni invio a VRM, rifiuto o lettura saltata, con l’ora.'],
     de: ['Der Roboter sagt alles, was er sendet', 'Jedes Senden an VRM, Ablehnung oder übersprungenes Lesen, mit Uhrzeit.'],
   },
+  'widget-nouvelle-cle': {
+    en: ['iPhone widget: new key', 'The old address stops; paste the new one.'],
+    es: ['Widget de iPhone: nueva clave', 'La dirección antigua deja de funcionar; pega la nueva.'],
+    it: ['Widget iPhone: nuova chiave', 'Il vecchio indirizzo smette; incolla il nuovo.'],
+    de: ['iPhone-Widget: neuer Schlüssel', 'Die alte Adresse endet; neue einfügen.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
