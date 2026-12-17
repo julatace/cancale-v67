@@ -34,6 +34,8 @@ const EXCEPTIONS = {
   'src/ecrans/Impression.js': 'idem : « Établi le … » d’un document imprimé en français',
   'src/accueil-demo.js': 'page publique (budget de l’accueil, sa propre langue)',
   'src/tvaMarge.js': 'mention légale de facture (régime de la marge), en français',
+  'src/calculetteAchat.js': 'copié tel quel dans l’extension (vrm-regles-achat.js, scripts/regles-achat-extension.cjs) : la copie publiée ne change pas',
+  'src/coutVente.js': 'idem : copié dans l’extension avec la calculette (vrm-regles-achat.js)',
   'src/format.js': 'la règle elle-même (le français y est écrit à la main, les autres langues par Intl)',
 };
 const exceptionDe = (rel) => (rel.startsWith('src/facturePro/') ? 'facture : document légal en français' : EXCEPTIONS[rel] || null);

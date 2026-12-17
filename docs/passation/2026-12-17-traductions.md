@@ -38,7 +38,7 @@ Les montants et les dates n'entrent pas dans ce compte : ils ne portent pas de m
   - `_francais-differe.cjs` saute ces clés.
   - Mesuré : 85,4 Ko (85,1 Ko sur origin/main ; 88,5 Ko avant cette règle).
 - Les audits qui copient des modules ailleurs posent la langue avec `scripts/_i18n-copie.cjs`.
-- **Les plafonds ne font que baisser** : `scripts/bancs/traduction-rendue.json` (par langue et par écran) et `scripts/traduction-restes-plafonds.json` (par fichier). Après un lot de traduction, relever :
+- **Les plafonds ne font que baisser** : `scripts/traduction-rendue-plafonds.json` (par langue et par écran) et `scripts/traduction-restes-plafonds.json` (par fichier). Après un lot de traduction, relever :
   - `TRAD_RELEVER=1 node scripts/bancs/traduction-rendue.cjs` ;
   - `node scripts/audit-traduction-restes.cjs --relever`.
 - **CI** : `traduction-rendue` tourne une langue par morceau (`@LANGUES=en`, …), réparti sur les trois parts.
