@@ -380,7 +380,7 @@ import './design/sms-colis.css'; // (8 nov.) style de ./SmsColis.jsx, gardé à 
 import './design/studio-ventes.css';
 import { TeteStudio, BoutonPlein, Rond, TuilesFiltres } from './design/StudioVentes.jsx';
 // ⟦→ ecrans/Comptabilite.jsx #15⟧
-import { transporteurRelu, ligneRelueDe, ID_BORD_TRANSPORTEURS } from '../api/_lib/transporteur-anciens.js';
+import { transporteurRelu, ligneRelueDe, ID_BORD_TRANSPORTEURS } from '../api/_lib/transporteur-relu.js';   // (17 déc., budget-ventes) pas les passes de rattrapage
 // ⟦→ ecrans/Comptabilite.jsx #16⟧
 import { revenirSurOnglet, prendreRetourOnglet, positionAOuvrir, cleDefilement } from './defilementNavigation.js';
 // ⟦→ ecrans/Comptabilite.jsx #17⟧

@@ -33,6 +33,10 @@ const A_LA_DEMANDE = [
   'src/InfosSms.jsx', 'src/AchatsEnDouble.jsx', 'src/RecusEmail.jsx', 'src/AnnoncesACompleter.jsx', 'src/SynchronisationVinted.jsx',
   'src/design/QuiDorment.jsx', 'src/design/QuoiRepublier.jsx', 'src/VuesVentes.jsx',
   'api/_lib/texte-pdf.js',
+  // (17 déc., budget-ventes) le JS « appareil neuf » de Ventes au-dessus de son plafond : App n'importe plus que la part qu'il
+  // lit (src/securiteSession.js, src/achats/statsAchatsLigne.js, api/_lib/semaine-paris.js, api/_lib/transporteur-relu.js) ;
+  // le journal des retraits se charge dans `lireJournalAutomatismes`.
+  'src/securiteCompte.js', 'src/achats/statsAchats.js', 'api/_lib/bilan-semaine.js', 'api/_lib/transporteur-anciens.js', 'src/journalVrmPlus.js',
 ];
 
 const EXTS = ['', '.js', '.jsx', '.mjs', '/index.js', '/index.jsx'];
@@ -98,12 +102,17 @@ function juger(textes, dire) {
 if (process.argv.includes('--prouve')) {
   const lire = (r) => fs.readFileSync(path.join(R, r), 'utf8');
   const MUTS = [
-    ['texte-pdf de nouveau importé en statique par transporteur-pdf', 'api/_lib/transporteur-pdf.js', (s) => "import { texteDuPdf } from './texte-pdf.js';\n" + s],
+    // (17 déc., budget-ventes) App n'atteint plus transporteur-pdf.js (seulement transporteur-relu.js) : la même recolle, par le
+    // module du chemin de serveur qui reste dans le morceau.
+    ['texte-pdf de nouveau importé en statique par le chemin des transporteurs', 'api/_lib/transporteur-relu.js', (s) => "import { texteDuPdf } from './texte-pdf.js';\n" + s],
     ['pdf-lib importé en statique par App.jsx', 'src/App.jsx', (s) => "import { PDFDocument as _P } from 'pdf-lib';\n" + s],
     ['la calculette réimportée en statique', 'src/App.jsx', (s) => "import _Calc from './CalculetteAchat.jsx';\n" + s],
     ['VentesToutes réimportée en statique', 'src/App.jsx', (s) => "import { VentesToutes as _VT } from './ecrans/VentesToutes.jsx';\n" + s],
     ['VentesToutes plus chargée à la demande', 'src/App.jsx', (s) => s.replace("import('./ecrans/VentesToutes.jsx')", "import('./ecrans/Autre.jsx')")],
     ['un module à la demande réimporté par un module du morceau', 'src/OutilsParcours.jsx', (s) => "import _I from './InfosSms.jsx';\n" + s],
+    ['(17 déc.) App reprend le bilan de la semaine entier', 'src/App.jsx', (s) => s.replace("from '../api/_lib/semaine-paris.js'", "from '../api/_lib/bilan-semaine.js'")],
+    ['(17 déc.) App reprend les passes de rattrapage des transporteurs', 'src/App.jsx', (s) => s.replace("from '../api/_lib/transporteur-relu.js'", "from '../api/_lib/transporteur-anciens.js'")],
+    ['(17 déc.) le journal des retraits réimporté en statique', 'src/App.jsx', (s) => "import { evenementsRetraitsPartout as _ERP } from './journalVrmPlus.js';\n" + s],
   ];
   let rouges = 0;
   for (const [nom, f, mut] of MUTS) {
