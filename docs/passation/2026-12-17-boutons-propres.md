@@ -69,18 +69,24 @@ sombre du téléphone), pas écran par écran :
 
 Quatre gestes, tous par jetons ou composants partagés (src/natif/v3.css, bloc « plus-vivant », en fin de fichier) :
 
-1. **Photos des listes à 64 px** (`--n-v3-photo-liste`, seul propriétaire ; l'agent de Ventes lit le même jeton). Posée sur
-   l'image elle-même (Ventes, Achats : `.n-v3-vignette` ; Annonces : `.n-ar-photo`) ; le QR d'un achat garde sa taille.
-   Annonces : la colonne de la photo = photo + 12 px d'air avant le titre, la rangée passe de 76 à **88 px** (12 px dessus et
-   dessous) — le pas `LIGNE_ANNONCE` de `src/natif/ecrans/Annonces.jsx` (la liste fenêtrée place ses rangées à ce pas) et la
-   hauteur CSS changent ENSEMBLE.
+1. **Photos des listes : un seul jeton, `--n-v3-photo-liste` = 56 px** (seul propriétaire ; l'agent de Ventes lit le même jeton),
+   posé sur l'image elle-même (Ventes, Achats : `.n-v3-vignette` ; Annonces : `.n-ar-photo`, 50 → 56). **64 a été essayé et
+   refusé par le coordinateur** : à 64, Ventes coupait la date (« demain · En atte… ») et repliait plus de titres, Annonces
+   tombait de 7 à 6 rangées. Annonces garde sa rangée de 76 (10 px dessus et dessous) et laisse 12 px d'air avant le titre ; le
+   pas `LIGNE_ANNONCE` de `src/natif/ecrans/Annonces.jsx` (la liste fenêtrée place ses rangées à ce pas) et la hauteur CSS
+   doivent rester égaux.
 2. **Un seul style de grand chiffre** (`.n-v4-gros` : Ma journée, Argent) : blanc, 800, serré (`--n-v3-heros-graisse`,
    `--n-v3-heros-serre`).
 3. **Une seule surface**, la carte #17171A de Ma journée, sans filet clair (replis d'Argent, état de lecture, rangées).
 4. **Le vert ne dit qu'un gain** : il se lit sur `data-signe="+"` (posé à côté des 5 `n-v4-bon` de v4.jsx, Ventes.jsx,
    ArgentV4.jsx ; règles de v4.css et v4-argent.css), nulle part ailleurs.
 
-Banc `scripts/bancs/plus-vivant.cjs` (base de démonstration : semaine +32 %, bénéfice d'Argent réel 578 €) : V1 photos à
-64 et ≥ 8 px d'air avant le titre, V2 grand chiffre lu blanc 800 serré et le même sur Ma journée et Argent, V3 aucun filet
-clair, V4 tout vert est un `data-signe="+"` et le gain de la semaine est vert. Rouge sur « Noir vivant » ; mutations
-`photo`, `air`, `heros`, `filet`, `vert` ⇒ chacune son contrôle rouge.
+Banc `scripts/bancs/plus-vivant.cjs` (base de démonstration : semaine +32 %, bénéfice d'Argent réel 578 €) : V1 photos au
+jeton (≥ 56) et ≥ 8 px d'air avant le titre ; V1c Ventes et Achats — la date et l'état jamais coupés ; V1d Annonces — 7 rangées
+au premier écran de 390, chacune dans sa place (hauteur CSS = pas JS) ; V2 grand chiffre lu blanc 800 serré, le même sur Ma
+journée et Argent ; V3 aucun filet clair ; V4 tout vert est un `data-signe="+"` et le gain de la semaine est vert. Rouge sur
+« Noir vivant » ; mutations `photo` (64 ⇒ V1c), `petite` (48 ⇒ V1), `air`, `dense` (rangée 88 ⇒ V1d), `heros`, `filet`,
+`vert` ⇒ chacune son contrôle rouge.
+
+Captures : avec la barre du bas de Julien (Aujourd'hui · Annonces · Ventes · Vinted · Plus, `vrm_onglets_barre`), jamais la
+barre générique.

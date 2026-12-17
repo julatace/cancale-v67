@@ -66,9 +66,9 @@ import { Lab, BoutonBlanc } from '../v4.jsx';   // (24 nov., visuel-annonces) le
 import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (24 nov.) le rond du compte, le même que sur ses tuiles   // (24 nov., lot visuel-annonces) la grille d'inventaire virtualisée
 
 const PAR_PAGE = 60;
-// (17 déc., plus-vivant) Le pas d'une rangée de la liste du téléphone : la photo de 64 (`--n-v3-photo-liste`) + 12 px dessus et
-// dessous. La MÊME hauteur est posée en CSS (src/natif/v3.css, bloc plus-vivant) : les deux changent ensemble.
-const LIGNE_ANNONCE = 88;
+// (17 déc., plus-vivant) Le pas d'une rangée de la liste du téléphone : 76 (la photo de 56, `--n-v3-photo-liste`, + 10 px dessus et
+// dessous ; 7 rangées à 390). La MÊME hauteur est posée en CSS (src/natif/v3.css, bloc plus-vivant) : les deux changent ensemble.
+const LIGNE_ANNONCE = 76;
 // Les segments (audit d'utilité du 19 nov.) : En ligne · À publier · Dorment.
 const ETATS = ['enligne', 'apublier', 'dorment'];
 // (21 nov.) « Bloqués » : le segment n'apparaît que s'il y a la dernière trace d'un compte bloqué (jamais un segment vide).

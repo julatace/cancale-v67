@@ -7,10 +7,10 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'plus-vivant': {
-    en: ['Bigger photos, stronger numbers', 'Green only means a gain.'],
-    es: ['Fotos más grandes, cifras más fuertes', 'El verde solo indica una ganancia.'],
-    it: ['Foto più grandi, cifre più forti', 'Il verde indica solo un guadagno.'],
-    de: ['Größere Fotos, stärkere Zahlen', 'Grün zeigt nur einen Gewinn.'],
+    en: ['Stronger numbers, green for a gain', 'Listings: slightly bigger photos, 7 rows kept.'],
+    es: ['Cifras más fuertes, verde para una ganancia', 'Anuncios: fotos algo más grandes, se mantienen 7 filas.'],
+    it: ['Cifre più forti, verde per un guadagno', 'Annunci: foto un po’ più grandi, 7 righe mantenute.'],
+    de: ['Stärkere Zahlen, Grün für einen Gewinn', 'Anzeigen: etwas größere Fotos, 7 Zeilen bleiben.'],
   },
   'noir-vivant': {
     en: ['Black, more alive', 'White text, readable greys, logos on light tiles.'],

@@ -3,14 +3,16 @@ require('./_porte-banc.cjs');
 //  PLUS VIVANT (17 déc., lot plus-vivant — Julien : « garder le noir, plus vivant » ; « le mieux réussi est Ma journée »).
 //  Le design RÉEL (`BANC_DESIGN_V2=defaut`), SOMBRE, 390 tactile, sur la base de DÉMONSTRATION v4 (entièrement inventée :
 //  une semaine en hausse, un bénéfice d'Argent calculé sur de vrais prix d'achat) — un écran qui dit « — » ne juge rien.
-//    V1 les photos des LISTES (Ventes, Annonces) mesurent `--n-v3-photo-liste` (64 px), l'image elle-même, et ne touchent
-//       pas le titre (au moins 8 px d'air entre la photo et le titre de sa rangée) ;
+//    V1 les photos des LISTES (Ventes, Annonces) mesurent `--n-v3-photo-liste` (56 px), l'image elle-même, et ne touchent
+//       pas le titre (au moins 8 px d'air entre la photo et le titre de sa rangée) ; la photo ne se paie pas en usage :
+//       V1c Ventes et Achats — la ligne de la date et de l'état n'est JAMAIS coupée (« demain · En atte… » à 64 px) ;
+//       V1d Annonces — au moins 7 rangées au premier écran de 390 (la densité avec le prix) ;
 //    V2 LE grand chiffre (`.n-v4-gros` : Ma journée, Argent) : un nombre lu (pas « — »), blanc, graisse ≥ 800, serré
 //       (interlettrage ≤ −0,04 em) — le même style sur les deux écrans ;
 //    V3 une seule surface : aucune carte (≥ 150 px de large) ne porte de filet clair (ombre ou bordure blanche translucide) ;
 //    V4 le vert ne dit qu'un GAIN : tout texte peint au vert de la v3 porte `data-signe="+"`, et le gain de la semaine de
 //       Ma journée (en hausse dans la base) est vert.
-//  `ECRANS=…` ; `BANC_DIST=<build>` ; `SHOTS=<dossier>` ; `BANC_MUTATION=photo|air|heros|filet|vert` (chacune ⇒ son contrôle rouge).
+//  `ECRANS=…` ; `BANC_DIST=<build>` ; `SHOTS=<dossier>` ; `BANC_MUTATION=photo|petite|air|dense|heros|filet|vert` (chacune ⇒ son contrôle rouge).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
@@ -25,7 +27,9 @@ const MUTATION = process.env.BANC_MUTATION || '';
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d ? ' — ' + String(d).slice(0, 700) : '')); } };
 const MUTER = {
-  photo: '@layer vrm-v3{:root,:root[data-theme="dark"]{--n-v3-photo-liste:50px!important}}',
+  photo: '@layer vrm-v3{:root,:root[data-theme="dark"]{--n-v3-photo-liste:64px!important}}',
+  petite: '@layer vrm-v3{:root,:root[data-theme="dark"]{--n-v3-photo-liste:48px!important}}',
+  dense: '@layer vrm-v3{html:root:root:root:root:root:root body .vrm-main .n-v4a-liste :is(.n-ar-corps,.n-ar-os){height:88px!important}}',
   air: '@layer vrm-v3{html:root:root:root:root:root:root body .vrm-main [data-ad-v4] .n-v4a-liste .n-ar-corps{grid-template-columns:var(--n-v3-photo-liste) minmax(0,1fr) auto!important}}',
   heros: '@layer vrm-v3{html:root:root:root:root:root:root body .n-v4-gros{font-weight:700!important}}',
   filet: '@layer vrm-v3{html:root:root:root:root:root:root body .vrm-main .n-v3-liste{box-shadow:0 0 0 1px rgba(255,255,255,.08)!important}}',
@@ -45,6 +49,19 @@ const MESURER = () => {
     // Le texte lui-même (un conteneur en `display: contents` rend un rectangle nul).
     const rg = document.createRange(); rg.selectNodeContents(ti); const rs = [...rg.getClientRects()].filter((r) => r.width > 0);
     if (!rs.length) return null; return Math.round(Math.min(...rs.map((r) => r.left)) - ph.getBoundingClientRect().right); }).filter((x) => x !== null);
+  // V1c : une ligne de date / d'état coupée (le texte déborde de sa boîte), dans les rangées entières du premier écran.
+  const barreH = (() => { const b = document.querySelector('.n-barre-onglets, [data-n-barre-onglets], nav.n-onglets'); return b ? b.getBoundingClientRect().top : innerHeight; })();
+  const coupes = [];
+  for (const l of racine.querySelectorAll('.n-v3-liste .n-v3-ligne')) {
+    const r = l.getBoundingClientRect(); if (r.height === 0 || r.top < 0 || r.bottom > barreH) continue;
+    for (const e of l.querySelectorAll('.n-v3-ligne-sous, .n-v3-ligne-sous *, .n-v3-ligne-sous2, .n-v3-ligne-sous2 *')) {
+      if (e.getBoundingClientRect().width > 0 && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0) coupes.push((l.querySelector('.n-v3-ligne-titre') || l).textContent.trim().slice(0, 24) + ' « ' + e.textContent.trim().slice(0, 30) + ' »');
+    }
+  }
+  // V1d : les rangées d'Annonces vues au premier écran (au moins 20 px au-dessus de la barre du bas — on les compte comme Julien).
+  // … et chaque rangée tient dans SA place (la hauteur CSS = le pas `LIGNE_ANNONCE` de la liste fenêtrée ; sinon elles se chevauchent).
+  const debordent = [...racine.querySelectorAll('.n-v4a-liste .n-ar')].filter((e) => { const c = e.querySelector('.n-ar-corps'); return c && e.getBoundingClientRect().height > 0 && c.getBoundingClientRect().height > e.getBoundingClientRect().height + 1; }).length;
+  const rangeesEntieres = [...racine.querySelectorAll('.n-v4a-liste .n-ar')].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.top <= barreH - 20; }).length;
   const attendu = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--n-v3-photo-liste')) || 0;
   const gros = [...racine.querySelectorAll('.n-v4-gros')].filter(vis).map((e) => { const s = getComputedStyle(e); const inconnu = !!e.querySelector('.n-v4-inconnu, [data-v4-inconnu]');
     return { texte: e.textContent.trim().slice(0, 14), inconnu, graisse: Number(s.fontWeight), serre: parseFloat(s.letterSpacing) / parseFloat(s.fontSize), couleur: s.color }; });
@@ -59,7 +76,7 @@ const MESURER = () => {
   const verts = [...racine.querySelectorAll('b, span, strong, small, p, div')].filter((e) => e.childElementCount === 0 && (e.textContent || '').trim() && vis(e) && getComputedStyle(e).color === vert);
   const vertsSansSigne = verts.filter((e) => !e.closest('[data-signe="+"]')).map((e) => (e.className.toString().split(' ')[0] || e.tagName) + ' « ' + e.textContent.trim().slice(0, 16) + ' »');
   const signes = [...racine.querySelectorAll('[data-signe="+"]')].filter(vis).map((e) => ({ texte: e.textContent.trim().slice(0, 14), vert: getComputedStyle(e).color === vert }));
-  return { photos, airs, attendu, gros, filets: [...new Set(filets)], vertsSansSigne, signes, vert };
+  return { photos, airs, coupes: [...new Set(coupes)], rangeesEntieres, debordent, barreH: Math.round(barreH), attendu, gros, filets: [...new Set(filets)], vertsSansSigne, signes, vert };
 };
 
 (async () => {
@@ -80,9 +97,11 @@ const MESURER = () => {
       const m = await o.pg.evaluate(MESURER);
       if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${ecran}-390.png`) });
       if (ecran === 'ventes' || ecran === 'annonces') {
-        dit(m.photos.length >= 3 && m.attendu >= 60 && m.photos.every((x) => Math.abs(x - m.attendu) <= 1), `${T} · V1 les photos de la liste mesurent ${m.attendu || '?'} px`, JSON.stringify(m.photos));
+        dit(m.photos.length >= 3 && m.attendu >= 56 && m.photos.every((x) => Math.abs(x - m.attendu) <= 1), `${T} · V1 les photos de la liste mesurent ${m.attendu || '?'} px`, JSON.stringify(m.photos));
         dit(m.airs.length >= 3 && m.airs.every((x) => x >= 8), `${T} · V1 la photo ne touche pas le titre (≥ 8 px d'air)`, JSON.stringify(m.airs));
       }
+      if (ecran === 'ventes' || ecran === 'achats') dit(!m.coupes.length, `${T} · V1c la date et l'état ne sont jamais coupés`, m.coupes.join(' · '));
+      if (ecran === 'annonces') dit(m.rangeesEntieres >= 7 && !m.debordent, `${T} · V1d ${m.rangeesEntieres} rangées au premier écran (≥ 7), chacune dans sa place`, 'barre à ' + m.barreH + ', ' + m.debordent + ' rangée(s) qui débordent');
       if (ecran === 'journee' || ecran === 'argent') {
         const g = m.gros[0];
         dit(!!g && !g.inconnu && /\d/.test(g.texte) && g.graisse >= 800 && g.serre <= -0.04 && /255, 255, 255/.test(g.couleur), `${T} · V2 le grand chiffre : lu, blanc, 800, serré`, JSON.stringify(m.gros));
