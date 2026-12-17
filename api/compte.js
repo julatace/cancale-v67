@@ -669,6 +669,8 @@ async function enregistrerEssai(owner, email, ids, subId) {
 async function vintedPris(req, res) {
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
+  // (17 déc., securite-serveur, S3-7) un frein par vendeur (20/h) : la réponse oui/non ne doit pas servir à sonder en série.
+  { const d = prendreDebit('vinted-pris', u.id); if (!d.ok) return refuserTropVite(res, d); }
   const id = String((req.query && req.query.id) || '').trim();
   if (!/^[0-9]{1,20}$/.test(id)) return repondre(res, 400, { ok: false, raison: 'id' });
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';

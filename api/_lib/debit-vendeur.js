@@ -20,6 +20,9 @@ export const DEBITS = {
   widget: { parMinute: 12, parHeure: 120 },      // le widget iPhone se rafraîchit ~4 fois par heure
   commandes: { parMinute: 40, parHeure: 400 },   // l'extension : quelques envois par compte et par visite
   aidant: { parMinute: 20, parHeure: 200 },      // (16 nov.) le lien de l'aidant (route publique) : par adresse et par jeton
+  // (17 déc., securite-serveur, S3-7) « ce compte Vinted est-il déjà relié ailleurs ? » : l'app demande UNE fois par compte
+  // Vinted vu dans le Chrome du vendeur ; au-delà, c'est quelqu'un qui teste des identifiants en série.
+  'vinted-pris': { parMinute: 10, parHeure: 20 },
 };
 const MAX_CLES = 5000;   // mémoire bornée : au-delà, les plus anciennes clés partent
 const fenetres = new Map();
