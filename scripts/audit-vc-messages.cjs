@@ -136,10 +136,12 @@ const LISTE = { channels: [
 function pageVc() {
   const INJ = fs.readFileSync(F.inject, 'utf8');
   const posts = [], ecoutes = [], appels = [];
+  let canalBanc = null;
   const routes = {};   // 'METHODE url' → { status, body }
   const rep = (m, u) => routes[m + ' ' + u] || routes['* ' + u] || { status: 404, body: { message: 'introuvable' } };
   const win = {
-    postMessage: (m) => { if (m && m.__tag === 'CANCALE_VC_ORDRE') { for (const f of ecoutes.slice()) f({ source: win, data: copie(m) }); return; } posts.push(copie(m)); },
+    // 17 déc. (5.690) : le capteur remet son PORT PRIVÉ au chargement ; ce qui y passe est noté dans `posts`, les ordres y partent.
+    postMessage: (m, _o, ports) => { if (ports && ports[0]) { canalBanc = ports[0]; canalBanc.on('message', (x) => posts.push(copie(x))); return; } if (m && m.__tag === 'CANCALE_VC_ORDRE') { if (canalBanc) canalBanc.postMessage(copie(m)); return; } posts.push(copie(m)); },
     fetch: async (u, init) => {
       const m = String((init && init.method) || 'GET').toUpperCase();
       appels.push({ u: String(u), m });
@@ -167,7 +169,8 @@ function pageVc() {
   win.XMLHttpRequest = FauxXhr;
   const ctx = { window: win, XMLHttpRequest: FauxXhr, document: { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, getElementById: () => null, readyState: 'complete' },
     location: { origin: ORIGINE, hostname: 'fr.vestiairecollective.com', pathname: '/chat/', href: ORIGINE + '/chat/' }, history: { pushState() {}, replaceState() {} },
-    URL, console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date, Math, Map, Set, Promise, encodeURIComponent, btoa: (x) => Buffer.from(x, 'latin1').toString('base64'), Uint8Array, ArrayBuffer, String };
+    URL, console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date, Math, Map, Set, Promise, encodeURIComponent, btoa: (x) => Buffer.from(x, 'latin1').toString('base64'), Uint8Array, ArrayBuffer, String,
+    MessageChannel: require('./_canal-banc.cjs').MessageChannelBanc };
   vm.createContext(ctx); vm.runInContext(INJ, ctx, { filename: 'vc-inject.js' });
   const appel = async (m, url, corps, status = 200, viaXhr = false, envoye) => {
     routes[m + ' ' + url] = { status, body: corps };
@@ -185,9 +188,13 @@ function relais() {
   const envois = []; let ecoute = null;
   const win = { addEventListener: (t, f) => { if (t === 'message') ecoute = f; }, postMessage() {} };
   win.top = win;
-  const ctx = { window: win, self: {}, chrome: { runtime: { id: 'banc', sendMessage: (m, cb) => { envois.push(copie(m)); if (cb) cb(); }, lastError: null, onMessage: { addListener() {} } } }, location: { href: ORIGINE + '/chat/' }, URL, console, setTimeout, clearTimeout, JSON, Date, Math, Map, Set };
+  const ctx = { window: win, self: {}, chrome: { runtime: { id: 'banc', sendMessage: (m, cb) => { envois.push(copie(m)); if (cb) cb(); }, lastError: null, onMessage: { addListener() {} } } }, location: { origin: ORIGINE, href: ORIGINE + '/chat/' }, URL, console, setTimeout, clearTimeout, JSON, Date, Math, Map, Set };
   vm.createContext(ctx); vm.runInContext(RELAIS, ctx, { filename: 'vc.js' });
-  return (d) => { const n = envois.length; if (ecoute) ecoute({ source: win, data: d }); return envois.slice(n); };
+  // 17 déc. (5.690) : vc.js ne croit que le port privé remis au chargement ; on le lui remet, puis chaque message passe par
+  // le gestionnaire que vc.js a posé sur CE port (livré tout de suite, comme avant).
+  const canalR = new (require('./_canal-banc.cjs').MessageChannelBanc)();
+  if (ecoute) ecoute({ source: win, origin: ORIGINE, data: { __tag: 'CANCALE_VC_CANAL' }, ports: [canalR.port2] });
+  return (d) => { const n = envois.length; if (typeof canalR.port2.onmessage === 'function') canalR.port2.onmessage({ data: copie(d) }); return envois.slice(n); };
 }
 const senderVc = (tab) => ({ tab: { id: tab, url: ORIGINE + '/chat/' }, frameId: 0, url: ORIGINE + '/chat/' });
 const de = (posts, k) => posts.filter((x) => x.kind === k);

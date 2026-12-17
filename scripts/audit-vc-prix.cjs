@@ -103,7 +103,9 @@ function chrome2(bus) {
   const rep = (m, u) => routes[m + ' ' + u] || routes['* ' + u] || { status: 404, body: { message: 'introuvable' } };
   const ecoutesPage = [], ecoutesRel = [];
   const winP = {}, winR = {};
-  const diffuser = (m) => { const d = copie(m); posts.push(d); for (const f of ecoutesPage.slice()) f({ source: winP, data: copie(d) }); for (const f of ecoutesRel.slice()) f({ source: winR, data: copie(d) }); };
+  // 17 déc. (5.690) : le capteur remet son PORT PRIVÉ par `window` (origine, ports transmis, livré au tour suivant comme
+  // `window.postMessage` : le relais est posé juste après le capteur) ; ce qui passe ensuite sur ce port est noté dans `posts`.
+  const diffuser = (m, _o, ports) => { const d = copie(m); posts.push(d); setTimeout(() => { for (const f of ecoutesPage.slice()) f({ source: winP, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const f of ecoutesRel.slice()) f({ source: winR, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const pt of (ports || [])) { try { pt.on('message', (x) => posts.push(copie(x))); } catch (_) {} } }, 0); };   // (noté APRÈS la remise : un port démarré ne livre qu'aux écouteurs présents)
   Object.assign(winP, { postMessage: diffuser, addEventListener: (t, f) => { if (t === 'message') ecoutesPage.push(f); },
     fetch: async (u, init) => {
       const m = String((init && init.method) || 'GET').toUpperCase();
@@ -114,7 +116,7 @@ function chrome2(bus) {
       return { status: r.status, ok: r.status >= 200 && r.status < 300, headers: { get: () => ct }, clone() { return this; }, text: async () => texte, arrayBuffer: async () => new ArrayBuffer(0) };
     } });
   winP.top = winP; winP.self = winP;
-  const ctxP = { window: winP, document: { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, getElementById: () => null, readyState: 'complete' },
+  const ctxP = { MessageChannel: require('./_canal-banc.cjs').MessageChannelBanc, window: winP, document: { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, getElementById: () => null, readyState: 'complete' },
     location: { origin: ORIGINE, hostname: 'fr.vestiairecollective.com', pathname: '/my-account/items/', href: ORIGINE + '/my-account/items/' }, history: { pushState() {}, replaceState() {} },
     URL, console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date, Math, Map, Set, Promise, encodeURIComponent, btoa: (x) => Buffer.from(x, 'latin1').toString('base64'), Uint8Array, ArrayBuffer, String, Number };
   vm.createContext(ctxP); vm.runInContext(INJ, ctxP, { filename: 'vc-inject.js' });
@@ -123,7 +125,7 @@ function chrome2(bus) {
   winR.top = winR;
   const ctxR = { window: winR, self: { crypto: { randomUUID: () => 'aaaaaaaa-bbbb-cccc-dddd-' + String(Math.floor(Math.random() * 1e12)).padStart(12, '0') } }, crypto: { randomUUID: () => 'aaaaaaaa-bbbb-cccc-dddd-' + String(Math.floor(Math.random() * 1e12)).padStart(12, '0') },
     chrome: { runtime: { id: 'banc', sendMessage: (m, cb) => { if (bus) bus(copie(m)); if (cb) cb(); }, lastError: null, onMessage: { addListener(f) { ecouteOrdre.push(f); } } } },
-    location: { href: ORIGINE + '/my-account/items/' }, URL, console, setTimeout, clearTimeout, JSON, Date, Math, Map, Set, Number, String };
+    location: { href: ORIGINE + '/my-account/items/', origin: ORIGINE }, URL, console, setTimeout, clearTimeout, JSON, Date, Math, Map, Set, Number, String };
   vm.createContext(ctxR); vm.runInContext(REL, ctxR, { filename: 'vc.js' });
   const ordre = (m) => new Promise((res) => {
     let rendu = false;

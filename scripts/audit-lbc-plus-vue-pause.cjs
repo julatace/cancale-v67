@@ -104,7 +104,10 @@ const URL_PAUSE = `${API}/pintad/v1/public/manual/pause/ads`;
 
 // ── La page leboncoin.fr : le capteur (MAIN) et le relais (isolé) sur la MÊME fenêtre ──
 // 5.362 : un MessageChannel de banc (deux ports, messages copiés, livrés au tour suivant).
-class CanalBanc { constructor() { const a = {}, b = {}; const livre = (vers) => (m) => setTimeout(() => { if (typeof vers.onmessage === 'function') vers.onmessage({ data: JSON.parse(JSON.stringify(m)) }); }, 0); a.postMessage = livre(b); b.postMessage = livre(a); this.port1 = a; this.port2 = b; } }
+// 17 déc. (5.690) : la méthode `postMessage` est sur le PROTOTYPE des ports, comme dans un navigateur (le capteur la fige au
+// chargement : une méthode posée sur l'objet seul ne serait plus jamais lue).
+class PortBanc { constructor() { this.autre = null; this.onmessage = null; } postMessage(m) { const vers = this.autre; setTimeout(() => { if (vers && typeof vers.onmessage === 'function') vers.onmessage({ data: JSON.parse(JSON.stringify(m)) }); }, 0); } }
+class CanalBanc { constructor() { const a = new PortBanc(), b = new PortBanc(); a.autre = b; b.autre = a; this.port1 = a; this.port2 = b; } }
 const manu = (x) => x.appels.filter((y) => y.url.indexOf('/manual/') > 0);
 function page({ reseau = () => null, top = true, hote = 'www.leboncoin.fr', fond = null } = {}) {
   const ecouteurs = [], posts = [], appels = [], envoyes = [], onMsg = [];

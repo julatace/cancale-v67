@@ -176,7 +176,9 @@ function chrome2(bus, opts = {}) {
   };
   const ecoutesPage = [], ecoutesRel = [];
   const winP = {}, winR = {};
-  const diffuser = (m) => { const d = copie(m); posts.push(d); for (const f of ecoutesPage.slice()) f({ source: winP, data: copie(d) }); for (const f of ecoutesRel.slice()) f({ source: winR, data: copie(d) }); };
+  // 17 déc. (5.690) : le capteur remet son PORT PRIVÉ par `window` (origine, ports transmis, livré au tour suivant comme
+  // `window.postMessage` : le relais est posé juste après le capteur) ; ce qui passe ensuite sur ce port est noté dans `posts`.
+  const diffuser = (m, _o, ports) => { const d = copie(m); posts.push(d); setTimeout(() => { for (const f of ecoutesPage.slice()) f({ source: winP, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const f of ecoutesRel.slice()) f({ source: winR, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const pt of (ports || [])) { try { pt.on('message', (x) => posts.push(copie(x))); } catch (_) {} } }, 0); };   // (noté APRÈS la remise : un port démarré ne livre qu'aux écouteurs présents)
   // 5.562 : la messagerie Stream de la page passe par WebSocket ; le 1er message (`health.check`) donne la connexion.
   const wsCrees = [];
   class FauxWS {
@@ -198,7 +200,7 @@ function chrome2(bus, opts = {}) {
   winP.top = winP; winP.self = winP;
   // Les attentes de la PAGE (≥ 1 s) sont notées puis tenues en 1 ms : l'audit juge leur durée sans l'attendre.
   const stP = (f, ms) => { if (Number(ms) >= 1000) { attentesPage.push({ ms: Number(ms), apres: appels.length ? appels[appels.length - 1].e : '' }); return setTimeout(f, 1); } return setTimeout(f, ms); };
-  const ctxP = { window: winP, document: { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, getElementById: () => null, readyState: 'complete',
+  const ctxP = { MessageChannel: require('./_canal-banc.cjs').MessageChannelBanc, window: winP, document: { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, getElementById: () => null, readyState: 'complete',
       querySelectorAll: () => (etat.captcha ? [{ getBoundingClientRect: () => ({ width: 300, height: 300 }) }] : []) },
     location: { origin: ORIGINE, hostname: 'fr.vestiairecollective.com', pathname: '/chat/', href: ORIGINE + '/chat/', search: '' }, history: { pushState() {}, replaceState() {} },
     URL, console: { log() {}, warn() {}, error() {} }, setTimeout: stP, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date: datePage(etat), Math, Map, Set, Promise, encodeURIComponent, btoa: (x) => Buffer.from(x, 'latin1').toString('base64'), Uint8Array, ArrayBuffer, String, Number };

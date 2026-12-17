@@ -38,7 +38,31 @@
   } catch (_) {}
   if (window.__vrmVcInjected) return; window.__vrmVcInjected = true;
   const TAG = 'CANCALE_VC';
-  const post = (payload) => { try { window.postMessage(Object.assign({ __tag: TAG }, payload), '*'); } catch (_) {} };
+  // ⚠️⚠️ 17 déc. (audit extension, constat 3) — UN CANAL PRIVÉ AVEC vc.js, COMME VINTED ET LEBONCOIN.
+  //    Avant : les ORDRES du fond (texte du message, offre, jeton) et les RÉSULTATS (« envoyé », annonces, identité
+  //    `moi`) passaient par `window.postMessage` : un script de vestiairecollective.com lisait le jeton puis postait
+  //    `{etape:'fini', message:true}` — VRM notait « envoyé » sans que rien ne soit parti. Désormais, dès le chargement
+  //    (document_start, monde MAIN, AVANT tout script de la page), un `MessageChannel` ; son second port est remis UNE
+  //    fois à vc.js, qui ne croit que lui. Références natives figées (comme inject.js) : `canal.postMessage(…)` et
+  //    `e.data` ne sont jamais relus sur le prototype. « Envoyé » reste ce que la page a RELU (inchangé) : le canal
+  //    empêche seulement qu'un tiers le dise à sa place.
+  const RA = Reflect.apply;
+  let PM = null, LIRE_DATA = null;
+  try { PM = MessagePort.prototype.postMessage; } catch (_) { PM = null; }
+  try { const ds = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data'); LIRE_DATA = ds && typeof ds.get === 'function' ? ds.get : null; } catch (_) { LIRE_DATA = null; }
+  const lireEvenement = (e) => (LIRE_DATA ? RA(LIRE_DATA, e, []) : (e && e.data));
+  let canalVc = null;
+  const ecoutesOrdresVc = [];
+  try {
+    const mc = new MessageChannel();
+    canalVc = mc.port1;
+    if (typeof PM !== 'function') PM = Object.getPrototypeOf(canalVc).postMessage;   // (bancs sans `MessagePort` global : figé ici, au chargement)
+    // Chaque écoute d'ordre reçoit `{ source: window, data }` (la forme d'avant) : seul ce port en apporte.
+    canalVc.onmessage = (e) => { let d = null; try { d = lireEvenement(e); } catch (_) { return; } if (!d || typeof d !== 'object' || d.__tag !== 'CANCALE_VC_ORDRE') return; const ev = { source: window, data: d }; for (let i = 0; i < ecoutesOrdresVc.length; i++) { try { const r = ecoutesOrdresVc[i](ev); if (r && typeof r.catch === 'function') r.catch(() => {}); } catch (_) {} } };
+    window.postMessage({ __tag: 'CANCALE_VC_CANAL' }, location.origin, [mc.port2]);
+  } catch (_) { canalVc = null; }
+  const surOrdreVc = (fn) => { ecoutesOrdresVc[ecoutesOrdresVc.length] = fn; };
+  const post = (payload) => { if (!canalVc) return; try { RA(PM, canalVc, [Object.assign({ __tag: TAG }, payload)]); } catch (_) {} };
   const NOISE = /(datadome|captcha|track|metric|telemetr|analytic|consent|pixel|gtm|beacon|sentry|hotjar|optimizely|segment\.io)/i;
   const DE_VC = (url) => { try { return /(^|\.)vestiairecollective\.com$/i.test(new URL(url, location.origin).hostname); } catch (_) { return false; } };
   const hoteDe = (url) => { try { return new URL(url, location.origin).hostname; } catch (_) { return ''; } };
@@ -1026,7 +1050,7 @@
     } catch (_) {}
   }
   let importEnCours = false;
-  try { window.addEventListener('message', async (event) => {
+  try { surOrdreVc(async (event) => {
     const d = event && event.data;
     if (event.source !== window || !d || d.__tag !== 'CANCALE_VC_ORDRE' || d.kind !== 'importpage') return;
     const jeton = String(d.jeton || '');
@@ -1079,7 +1103,7 @@
   }
   const estSuiviVc = (u) => /\/contents\/timeline\/seller\/?$/i.test(u.pathname) && /^\d{3,15}$/.test(String(u.searchParams.get('product') || ''));
   let veilleEnCours = false;
-  try { window.addEventListener('message', async (event) => {
+  try { surOrdreVc(async (event) => {
     const d = event && event.data;
     if (event.source !== window || !d || d.__tag !== 'CANCALE_VC_ORDRE' || d.kind !== 'veillepage') return;
     const jeton = String(d.jeton || '');
@@ -1384,7 +1408,7 @@
   // (`…/channels/{type}/{id}/query`) ou ouverte chez Vestiaire (`POST /chat/channel/`). vc-ecrire.js la demande
   // avant d'écrire (le bon destinataire, par identifiant) ; rien ne sort de ce navigateur.
   let convOuverte = '', convOuverteAt = 0;
-  try { window.addEventListener('message', (event) => {
+  try { surOrdreVc((event) => {
     const d = event && event.data;
     if (event.source !== window || !d || d.__tag !== 'CANCALE_VC_ORDRE' || d.kind !== 'convouverte' || typeof d.jeton !== 'string') return;
     post({ kind: 'vcconvouverte', jeton: d.jeton.slice(0, 64), conv: convOuverte, at: convOuverteAt, moi: moiId });
@@ -1866,7 +1890,7 @@
   }
   // ── 5.467 (`vcaccepteroffre`) : CE QUE CETTE PAGE SAIT D'UNE OFFRE, demandé par vc-offre-ui.js avant et après le clic ──
   //    (vue par la page, encore à toi, le prix de l'acheteur, l'article, sa conversation, le compte de la page). Lecture seule.
-  try { window.addEventListener('message', (event) => {
+  try { surOrdreVc((event) => {
     const d = event && event.data;
     if (event.source !== window || !d || d.__tag !== 'CANCALE_VC_ORDRE' || d.kind !== 'offreetat' || typeof d.jeton !== 'string') return;
     const nego = String(d.nego || '');
@@ -1901,14 +1925,14 @@
     } catch (_) {}
   }
   // Le compte ouvert dans CETTE page (vc-suppr-ui.js le demande avant de toucher quoi que ce soit). Lecture seule.
-  try { window.addEventListener('message', (event) => {
+  try { surOrdreVc((event) => {
     const d = event && event.data;
     if (event.source !== window || !d || d.__tag !== 'CANCALE_VC_ORDRE' || d.kind !== 'moietat' || typeof d.jeton !== 'string') return;
     post({ kind: 'vcmoietat', jeton: d.jeton.slice(0, 64), moi: moiId });
   }); } catch (_) {}
   // ── RÉPONDRE À UNE OFFRE, SUR SON CLIC (l'ordre vient du fond par vc.js) ──
   let offreEnCours = false;
-  try { window.addEventListener('message', async (event) => {
+  try { surOrdreVc(async (event) => {
     const d = event && event.data;
     if (event.source !== window || !d || d.__tag !== 'CANCALE_VC_ORDRE' || d.kind !== 'offre') return;
     const jeton = String(d.jeton || ''), nego = String(d.nego || ''), geste = String(d.geste || '');
@@ -2157,7 +2181,7 @@
   }
   // ── BAISSER UN PRIX, SUR SON CLIC (l'ordre vient du fond par vc.js) ──
   let prixVcEnCours = false;
-  try { window.addEventListener('message', async (event) => {
+  try { surOrdreVc(async (event) => {
     const d = event && event.data;
     if (event.source !== window || !d || d.__tag !== 'CANCALE_VC_ORDRE' || d.kind !== 'prix') return;
     const jeton = String(d.jeton || ''), produit = String(d.produit || '');
@@ -2565,7 +2589,7 @@
       finir({ etape: 'fini', statut: r.statut, message, offre });
     } finally { favEnCours = false; }
   }
-  try { window.addEventListener('message', (event) => {
+  try { surOrdreVc((event) => {
     const d = event && event.data;
     if (event.source !== window || !d || d.__tag !== 'CANCALE_VC_ORDRE' || d.kind !== 'vcfav') return;
     const jeton = String(d.jeton || '');
@@ -2617,7 +2641,7 @@
     return [...par.values()];
   }
   let lectureVcEnCours = false;
-  try { window.addEventListener('message', async (event) => {
+  try { surOrdreVc(async (event) => {
     const d = event && event.data;
     if (event.source !== window || !d || d.__tag !== 'CANCALE_VC_ORDRE' || d.kind !== 'vclecture') return;
     const jeton = String(d.jeton || '');

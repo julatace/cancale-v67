@@ -65,7 +65,7 @@ const fuite = (o) => { const s = JSON.stringify(o == null ? null : o); return PE
       });
       await p.goto('https://fr.vestiairecollective.com/messages/');
       await p.addScriptTag({ content: 'window.__msgs=[];window.addEventListener("message",(e)=>{if(e.data&&e.data.__tag==="CANCALE_VC")window.__msgs.push(e.data)});' });
-      await p.addScriptTag({ content: inj });
+      await p.addScriptTag({ content: require('./_canal-banc.cjs').pontPage('vc') + inj /* 17 déc. (5.690) : pont de banc du port privé */ });
       return { c, p, recues, msgs: (k) => p.evaluate((kk) => window.__msgs.filter((m) => m.kind === kk), k) };
     };
     const A = await ouvrir();

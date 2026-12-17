@@ -73,8 +73,13 @@
   //   ses messages comptent pour les résultats et la recette « apprise » : un script de
   //   la page ne lit plus le jeton ni le texte, et ne peut plus poster un faux résultat.
   let canalOrdres=null;
+  // 17 déc. (audit extension, constat 2) : TOUT ce que le capteur envoie (données, version, résultats) arrive par le
+  // canal privé, le premier port remis au chargement ; `window` n'est plus écouté pour `CANCALE_LBC` (une page qui imite
+  // le capteur n'est plus relayée : ni fausse identité de compte, ni fausse vente).
   const traiterCanal=d=>{
-    if(!d||typeof d!=='object'||d.__tag!=='CANCALE_LBC')return;
+    if(!d||typeof d!=='object'||Array.isArray(d))return;
+    if(d.__tag==='CANCALE_LBC_CAPTEUR'){if(d.kind==='actif')diagnostic(true,/^[\d.]{1,20}$/.test(String(d.version||''))?String(d.version):'');return;}
+    if(d.__tag!=='CANCALE_LBC')return;
     // 5.416 : ce que la PAGE a envoyé (preuve d'un geste par l'interface), la conversation qu'elle a chargée,
     // et l'état lu (compte privé, dernière conversation) — pour lbc-ecrire.js seulement (même monde isolé).
     if(d.kind==='lbcgestevu'||d.kind==='lbcconvvue'){for(const f of ecoutesEcrire.slice())try{f(d);}catch(_){}return;}
@@ -83,6 +88,7 @@
     if(d.kind==='lbcimportmodele'&&typeof d.url==='string'){try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcImportModele',url:d.url.slice(0,600),moi:/^[a-z0-9_-]{1,64}$/i.test(String(d.moi||''))?String(d.moi):''});}catch(_){}}
     else if(d.kind==='lbclectureresultat'&&typeof d.jeton==='string'){const r=lecturesEnAttente.get(d.jeton);if(r){lecturesEnAttente.delete(d.jeton);r({ok:true,statut:Number(d.statut)||0,erreur:/^[a-z-]{1,30}$/.test(String(d.erreur||''))?String(d.erreur):'',quoi:d.quoi==='profil'||d.quoi==='conversations'||d.quoi==='annonce'||d.quoi==='grille'?d.quoi:'',annonce:d.quoi==='annonce'&&typeof d.annonce==='string'&&d.annonce.length<=300000?d.annonce:undefined,grille:d.quoi==='grille'&&typeof d.grille==='string'&&d.grille.length<=600000?d.grille:undefined,uuid:/^[0-9a-f-]{36}$/i.test(String(d.uuid||''))?String(d.uuid).toLowerCase():'',overall:typeof d.overall==='number'&&isFinite(d.overall)?d.overall:null,n:typeof d.n==='number'&&isFinite(d.n)?d.n:null,forme:(Array.isArray(d.forme)?d.forme:[]).slice(0,60).map(c=>String(c).slice(0,80)),convs:Array.isArray(d.convs)?d.convs.slice(0,60):undefined,moi:/^[a-z0-9_-]{1,64}$/i.test(String(d.moi||''))?String(d.moi):''});}}
     else if(d.kind==='lbcimportresultat'&&typeof d.jeton==='string'){const r=importsEnAttente.get(d.jeton);if(r){importsEnAttente.delete(d.jeton);r({ ok: true, statut: Number(d.statut) || 0, erreur: String(d.erreur || '').slice(0, 40), url: typeof d.url === 'string' ? d.url.slice(0, 600) : '', corps: typeof d.corps === 'string' ? d.corps.slice(0, 200000) : '', session: typeof d.session === 'string' ? d.session.slice(0, 80) : '', moi: /^[a-z0-9_-]{1,64}$/i.test(String(d.moi || '')) ? String(d.moi) : '' }); } }
+    else traiterDonnee(d);
   };
   window.addEventListener('message',event=>{
     try{
@@ -114,7 +120,7 @@
       }),
     }),configurable:false,writable:false});
   }catch(_){}
-  const diagnostic=(capteur,capteurVersion)=>{try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcTransport',capteur,relaisVersion:'5.689.0',capteurVersion});}catch(_){}};
+  const diagnostic=(capteur,capteurVersion)=>{try{chrome.runtime.sendMessage({from:'cancale-lbc',action:'lbcTransport',capteur,relaisVersion:'5.690.0',capteurVersion});}catch(_){}};
   diagnostic(false);
   // Enregistrer l'identité avant de traiter les annonces arrivées ensuite.
   const file=[];let enCours=false,tailleFile=0,identiteRefusee=false;
@@ -160,7 +166,7 @@
     const {m,taille}=file.shift();tailleFile-=taille;
     let fini=false;const suite=(ok,sansSession)=>{
       if(fini)return;fini=true;clearTimeout(timer);
-      if(m.action==='lbcVente'&&Number.isSafeInteger(m.sequence))try{window.postMessage({__tag:'CANCALE_LBC_ACCUSE',sequence:m.sequence,ok:ok===true},'*');}catch(_){}
+      if(m.action==='lbcVente'&&Number.isSafeInteger(m.sequence))versCapteur({__tag:'CANCALE_LBC_ACCUSE',sequence:m.sequence,ok:ok===true});   // 17 déc. : par le canal privé
       if(!ok&&sansSession===true&&REJOUABLES.includes(m.action)){
         garderPourSession(m,taille);
         if(m.action==='lbcSessionPrivee')signaler('session');
@@ -178,10 +184,7 @@
   // L'observateur réseau MAIN world (lbc-inject.js) est injecté via le manifest
   // (content_script world:MAIN) → immunisé à la CSP de Leboncoin. Ici on ne fait
   // que RELAYER au background ce qu'il capte (window.postMessage).
-  window.addEventListener('message', (event) => {
-    if (event.source !== window) return;
-    const d = event.data;
-    if(d?.__tag==='CANCALE_LBC_CAPTEUR'){diagnostic(true,d.version);if(d.kind==='pret')window.postMessage({__tag:'CANCALE_LBC_RELAY',kind:'pret'},'*');return;}
+  function traiterDonnee(d) {   // 17 déc. : appelée par `traiterCanal` seulement (canal privé), jamais par `window`
     if (!d || d.__tag !== 'CANCALE_LBC') return;
     if(Number.isSafeInteger(d.__vrmSequence)){if(vus.has(d.__vrmSequence))return;vus.add(d.__vrmSequence);if(vus.size>256)vus.delete(vus.values().next().value);}
     if(d.kind==='lbcsessionprivee'&&d.preuve){try{transmettre({from:'cancale-lbc',action:'lbcSessionPrivee',url:d.url,preuve:d.preuve});}catch(_){}return;}
@@ -225,7 +228,7 @@
     }
     // 5.362 : la recette apprise et le résultat d'un envoi ne viennent QUE du canal privé (`traiterCanal`).
     else if (d.kind === 'lbccomptes' && Array.isArray(d.comptes)) { try { chrome.runtime.sendMessage({ from: 'cancale-lbc', action: 'lbcComptes', comptes: d.comptes.slice(0, 10).map((c) => ({ id: String(c.id || '').slice(0, 64), name: String(c.name || '').slice(0, 60), pro: !!c.pro })) }); } catch (_) {} }
-  }, false);
+  }
   // 5.365 : UNE page de l'historique (liste ou détail), commandée par le fond seulement ;
   // pas de réponse en 25 s ⇒ « muet » (rien n'avance).
   try{chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
@@ -255,5 +258,4 @@
     if(!sender||sender.id!==chrome.runtime.id||window.top!==window)return;
     sendResponse({ok:true,n:rejouer()});
   });}catch(_){}
-  window.postMessage({__tag:'CANCALE_LBC_RELAY',kind:'pret'},'*');
 })();

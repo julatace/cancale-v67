@@ -34,7 +34,11 @@
   const gestesVus = [];             // { nego, action, cents, t } — TON geste de vendeur lu dans une réponse de Vestiaire
   let ordreEnCours = false;
   try {
-    window.addEventListener('message', (event) => {
+    // 17 déc. (audit extension, constat 3) : les messages de la page n'arrivent plus que par le canal privé de vc.js
+    // (`__vrmCanalVc`, monde isolé : la page ne le voit pas) ; un script de la page qui imite `CANCALE_VC` sur `window`
+    // n'est plus entendu. Pas de canal ⇒ rien n'est cru.
+    const canal = globalThis.__vrmCanalVc;
+    if (canal && typeof canal.ecouter === 'function') canal.ecouter((event) => {
       const d = event && event.data;
       if (event.source !== window || !d || d.__tag !== 'CANCALE_VC') return;
       if (d.kind === 'vcoffregestevu') {
@@ -57,7 +61,8 @@
     const j = jeton();
     const t = setTimeout(() => { if (attentesEtat.delete(j)) res(null); }, 3000);
     attentesEtat.set(j, (r) => { clearTimeout(t); res(r); });
-    window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'offreetat', jeton: j, nego }, location.origin);
+    const c = globalThis.__vrmCanalVc;   // 17 déc. : canal privé, sinon « pas su » tout de suite
+    if (!c || typeof c.envoyer !== 'function' || !c.envoyer({ __tag: 'CANCALE_VC_ORDRE', kind: 'offreetat', jeton: j, nego })) { if (attentesEtat.delete(j)) { clearTimeout(t); res(null); } }
   });
 
   // ── Une vérification VISIBLE de Vestiaire (DataDome / captcha) : rien n'est touché ──

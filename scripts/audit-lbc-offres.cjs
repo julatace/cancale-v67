@@ -61,7 +61,7 @@ const PERSO = ['Acheteur Test', 'avatar.exemple.test', 'acheteur@exemple.test'];
     });
     await p.goto('https://www.leboncoin.fr/messages/id/' + CONV);
     await p.addScriptTag({ content: 'window.__msgs=[];window.addEventListener("message",(e)=>{if(e.data&&e.data.__tag==="CANCALE_LBC")window.__msgs.push(e.data);});' });
-    await p.addScriptTag({ content: inj });
+    await p.addScriptTag({ content: require('./_canal-banc.cjs').pontPage('lbc') + inj });   // 17 déc. : le pont de banc recopie le port privé sur `window`
     await p.evaluate(() => window.postMessage({ __tag: 'CANCALE_LBC_RELAY', kind: 'pret' }, '*'));
     const H = { 'x-lbc-auth': 'jeton-banc', 'content-type': 'application/json' };
     await p.evaluate(async ([h, uf]) => {

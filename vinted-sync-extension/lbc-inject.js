@@ -59,7 +59,7 @@
   }
   if (window.__vrmLbcInjected) return; window.__vrmLbcInjected = true;
   const TAG = 'CANCALE_LBC';
-  const CAPTEUR_VERSION='5.689.0';
+  const CAPTEUR_VERSION='5.690.0';
   // ⚠️⚠️ 5.362 (revue, moyennes 60 et 63) — UN CANAL PRIVÉ AVEC lbc-relay.js POUR
   //    LES ORDRES. Les ordres du fond (pause, suppression, réponse — leur jeton, le
   //    texte du message) et leurs résultats passaient par `window.postMessage(…,'*')` :
@@ -68,31 +68,40 @@
   //    « apprise ». Dès le chargement (document_start, monde MAIN, AVANT tout script
   //    de la page), un `MessageChannel` ; son second port est remis UNE fois au
   //    relais, qui ne croit que lui pour les ordres, les résultats et les recettes.
+  // ⚠️⚠️ 17 déc. (audit extension, constats 1 et 2) — LES DONNÉES AUSSI, ET LES RÉFÉRENCES NATIVES FIGÉES.
+  //    (1) Les DONNÉES (ventes, identité du compte de l'onglet, annonces, boîte…) partaient encore par
+  //        `window.postMessage(m,'*')` : un script de la page pouvait poser une fausse identité Leboncoin sur
+  //        l'onglet, ou une fausse vente (qui déclenche « retirée partout »). Elles passent désormais par le
+  //        canal privé, comme les ordres ; le relais n'écoute plus `window` pour `CANCALE_LBC`.
+  //    (2) Comme inject.js : `Reflect.apply`, `MessagePort.prototype.postMessage` et le getter `data` des
+  //        événements sont copiés au chargement (document_start, avant la page) ; `canalOrdres.postMessage(…)`
+  //        et `e.data` ne sont plus jamais relus sur le prototype (une page qui les remplace ne vole pas le port).
+  const RA = Reflect.apply;
+  let PM = null, LIRE_DATA = null;
+  try { PM = MessagePort.prototype.postMessage; } catch (_) { PM = null; }
+  try { const ds = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data'); LIRE_DATA = ds && typeof ds.get === 'function' ? ds.get : null; } catch (_) { LIRE_DATA = null; }
+  const lireEvenement = (e) => (LIRE_DATA ? RA(LIRE_DATA, e, []) : (e && e.data));
   let canalOrdres = null;
   const ecoutesOrdres = [];
   try {
     const mc = new MessageChannel();
     canalOrdres = mc.port1;
-    canalOrdres.onmessage = (e) => { const d = e && e.data; if (!d || typeof d !== 'object') return; for (const f of ecoutesOrdres) { try { f(d); } catch (_) {} } };
+    if (typeof PM !== 'function') PM = Object.getPrototypeOf(canalOrdres).postMessage;   // (bancs sans `MessagePort` global : figé ici, au chargement)
+    canalOrdres.onmessage = (e) => { let d = null; try { d = lireEvenement(e); } catch (_) { return; } if (!d || typeof d !== 'object') return; for (let i = 0; i < ecoutesOrdres.length; i++) { try { ecoutesOrdres[i](d); } catch (_) {} } };
     window.postMessage({ __tag: 'CANCALE_LBC_CANAL' }, location.origin, [mc.port2]);
   } catch (_) { canalOrdres = null; }
-  const surOrdre = (fn) => { ecoutesOrdres.push(fn); };
-  const versRelais = (payload) => { try { if (canalOrdres) canalOrdres.postMessage(Object.assign({ __tag: 'CANCALE_LBC' }, payload)); } catch (_) {} };
-  // Le monde MAIN peut précéder le relais isolé, même à document_start.
-  // Rejouer uniquement en mémoire, borné, sans requête ni persistance locale.
-  let relaisPret=false,sequence=0,octetsAttente=0;
-  const attente=[];
+  const envoyerCanal = (m) => { if (!canalOrdres) return false; try { RA(PM, canalOrdres, [m]); return true; } catch (_) { return false; } };
+  const surOrdre = (fn) => { ecoutesOrdres[ecoutesOrdres.length] = fn; };
+  const versRelais = (payload) => { envoyerCanal(Object.assign({ __tag: 'CANCALE_LBC' }, payload)); };
+  // Le monde MAIN peut précéder le relais isolé, même à document_start : un port garde ses messages jusqu'à ce que le
+  // relais l'ouvre (aucun rejeu sur `window`, aucune persistance). Pas de canal ⇒ rien ne part.
+  let sequence=0;
   const post = (payload) => {
     const m=Object.assign({__tag:TAG,__vrmSequence:++sequence},payload);
-    if(!relaisPret){const taille=JSON.stringify(m).length;if(taille<=1500000){attente.push({m,taille});octetsAttente+=taille;while(attente.length>64||octetsAttente>4000000)octetsAttente-=attente.shift().taille;}}
-    try{window.postMessage(m,'*');}catch(_){}
+    envoyerCanal(m);
     return m.__vrmSequence;
   };
-  try{window.addEventListener('message',event=>{
-    if(event.source!==window||event.data?.__tag!=='CANCALE_LBC_RELAY'||event.data.kind!=='pret')return;
-    if(!relaisPret)try{window.postMessage({__tag:'CANCALE_LBC_CAPTEUR',kind:'actif',version:CAPTEUR_VERSION},'*');}catch(_){}
-    relaisPret=true;for(const {m} of attente.splice(0))try{window.postMessage(m,'*');}catch(_){}octetsAttente=0;
-  });window.postMessage({__tag:'CANCALE_LBC_CAPTEUR',kind:'pret',version:CAPTEUR_VERSION},'*');}catch(_){}
+  envoyerCanal({__tag:'CANCALE_LBC_CAPTEUR',kind:'actif',version:CAPTEUR_VERSION});
 
 
   // Une réponse « intéressante » = du JSON qui parle d'annonces. On reste large
@@ -302,8 +311,8 @@
   const ecrireMemo = (m) => { try { localStorage.setItem('vrm_lbc_detail_vus', JSON.stringify(m)); } catch (_) {} };
   let detailEnCours = false;
   const detailsTentes=new Map(),accusesTransactions=new Map();
-  window.addEventListener('message',event=>{
-    const d=event.data;if(event.source!==window||d?.__tag!=='CANCALE_LBC_ACCUSE'||!Number.isSafeInteger(d.sequence))return;
+  surOrdre(d=>{   // 17 déc. : l'accusé du relais arrive par le canal privé (une page ne peut plus marquer un détail « intégré »)
+    if(d?.__tag!=='CANCALE_LBC_ACCUSE'||!Number.isSafeInteger(d.sequence))return;
     const a=accusesTransactions.get(d.sequence);if(!a)return;clearTimeout(a.timer);accusesTransactions.delete(d.sequence);
     if(d.ok===true){const memo=memoDetail();memo[a.id]={t:Date.now(),st:a.st,preuve:'detail-integre-v1'};ecrireMemo(memo);}
   });

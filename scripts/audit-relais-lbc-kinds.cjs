@@ -67,7 +67,7 @@ const exemple = {
 let ecoute = null; const envois = [];
 const ctx = {
   console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, TextEncoder, JSON,
-  crypto: { randomUUID: () => 'j' }, location: { href: 'https://www.leboncoin.fr/mes-annonces' },
+  crypto: { randomUUID: () => 'j' }, location: { href: 'https://www.leboncoin.fr/mes-annonces', origin: 'https://www.leboncoin.fr' },
   window: null,
   chrome: { runtime: { id: 'ext', lastError: null, sendMessage: (m, cb) => { envois.push(m); if (typeof cb === 'function') cb({ ok: true }); }, onMessage: { addListener() {} } } },
 };
@@ -76,22 +76,28 @@ ctx.window.top = ctx.window; ctx.self = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
 try { vm.runInContext(REL, ctx, { filename: 'lbc-relay.js' }); } catch (e) { dit(false, 'le relais se charge', e.message); }
 dit(typeof ecoute === 'function', 'le relais écoute les messages de la page');
+// 17 déc. (5.690, audit extension constat 2) : le capteur parle au relais par le PORT PRIVÉ remis au chargement — on le remet
+// comme le capteur (même fenêtre, même origine), puis chaque message passe par ce port (plus jamais par `window`).
+const { MessageChannelBanc } = require('./_canal-banc.cjs');
+const canalBanc = new MessageChannelBanc();
+try { ecoute({ source: ctx.window, origin: 'https://www.leboncoin.fr', data: { __tag: 'CANCALE_LBC_CANAL' }, ports: [canalBanc.port2] }); } catch (e) { dit(false, 'le relais prend le port privé', e.message); }
+const envoyerCanal = (d) => canalBanc.port1.postMessage(d);
 
 (async () => {
   for (const k of [...kinds].sort()) {
     if (k === REPONSE) continue;
     if (!exemple[k]) { dit(false, `kind « ${k} » : un exemple de message existe dans ce contrôle`, 'ajoute-le à `exemple` (et vérifie que le relais le transporte)'); continue; }
     const avant = envois.length;
-    try { ecoute({ source: ctx.window, data: { __tag: 'CANCALE_LBC', kind: k, ...exemple[k] } }); } catch (e) { dit(false, `kind « ${k} »`, e.message); continue; }
-    await new Promise((r) => setTimeout(r, 5));
+    try { envoyerCanal({ __tag: 'CANCALE_LBC', kind: k, ...exemple[k] }); } catch (e) { dit(false, `kind « ${k} »`, e.message); continue; }
+    await new Promise((r) => setTimeout(r, 15));
     const parti = envois.slice(avant);
     dit(parti.length > 0 && parti.every((m) => m && m.from === 'cancale-lbc'), `kind « ${k} » envoyé par le capteur ⇒ relayé au fond`,
       parti.length ? parti.map((m) => m.action).join(',') : 'MORT dans le relais — le fond ne le reçoit jamais');
   }
   // Et l'autre sens : la page ne dicte pas l'action (un kind inconnu ne part pas).
   const avant = envois.length;
-  ecoute({ source: ctx.window, data: { __tag: 'CANCALE_LBC', kind: 'inventeparlapage', action: 'lbcPublier' } });
-  await new Promise((r) => setTimeout(r, 5));
+  envoyerCanal({ __tag: 'CANCALE_LBC', kind: 'inventeparlapage', action: 'lbcPublier' });
+  await new Promise((r) => setTimeout(r, 15));
   dit(envois.length === avant, 'un kind inconnu de la page ne part pas au fond', envois.slice(avant).map((m) => m.action).join(','));
   console.log(ko ? `\n${ko} contrôle(s) en échec.` : '\nChaque capture du capteur Leboncoin arrive au fond.');
   process.exit(ko ? 1 : 0);

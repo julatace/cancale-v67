@@ -103,6 +103,9 @@ function monter(src, { orion = true, store = {} } = {}) {
   const lignes = {
     [`harvest_${UID}_profile`]: { type: 'profile', capturedAt: VIEUX, payload: { user: { id: PID, login: 'compte_banc' } } },
     [`harvest_${UID}_listings`]: { type: 'listings', uid: UID, capturedAt: VIEUX, nItems: 0, payload: { items: [], pagination: { current_page: 1, per_page: 96, total_pages: 1, total_entries: 0 } } },
+    // 17 déc. (5.690, audit extension constat 4) : le bordereau `/shipments/1/label` se relie par IDENTITÉ — la transaction rangée
+    // qui porte CE n° d'expédition (plus jamais « la seule vente à expédier »).
+    [`harvest_${UID}_txn_11100001`]: { type: 'transaction', uid: UID, capturedAt: VIEUX, payload: { transaction: { id: 11100001, shipment: { id: 1 } } } },
   };
   const t = Date.now();
   const st = Object.assign({ vrmMinuteries: Object.fromEntries(['cancale-sync', 'cancale-active', 'vrm-session', 'vrm-photos', 'vrm-relais', 'vrm-lbc', 'vrm-offres', 'vrm-transp', 'vrm-versement', 'vrm-import', 'vrm-empreintes'].map((k) => [k, t])) }, store);

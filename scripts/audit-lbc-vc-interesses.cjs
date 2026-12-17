@@ -122,7 +122,8 @@ function chrome2(bus) {
   const INJ = fs.readFileSync(F.inject, 'utf8'), REL = fs.readFileSync(F.relais, 'utf8');
   const posts = [], routes = {};
   const ecoutesPage = [], ecoutesRel = [], winP = {}, winR = {};
-  const diffuser = (m) => { const d = copie(m); posts.push(d); for (const f of ecoutesPage.slice()) f({ source: winP, data: copie(d) }); for (const f of ecoutesRel.slice()) f({ source: winR, data: copie(d) }); };
+  // 17 déc. (5.690) : le capteur remet son PORT PRIVÉ par `window` (origine, ports transmis) ; ce qui y passe est noté dans `posts`.
+  const diffuser = (m, _o, ports) => { const d = copie(m); posts.push(d); setTimeout(() => { for (const f of ecoutesPage.slice()) f({ source: winP, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const f of ecoutesRel.slice()) f({ source: winR, origin: ORIGINE, data: copie(d), ports: ports || [] }); for (const pt of (ports || [])) { try { pt.on('message', (x) => posts.push(copie(x))); } catch (_) {} } }, 0); };   // (noté APRÈS la remise : un port démarré ne livre qu'aux écouteurs présents)   // (livré au tour suivant, comme `window.postMessage` : le relais est posé juste après le capteur)
   Object.assign(winP, { postMessage: diffuser, addEventListener: (t, f) => { if (t === 'message') ecoutesPage.push(f); },
     fetch: async (u, init) => {
       const m = String((init && init.method) || 'GET').toUpperCase();
@@ -133,14 +134,15 @@ function chrome2(bus) {
   winP.top = winP; winP.self = winP;
   const ctxP = { window: winP, document: { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, getElementById: () => null, readyState: 'complete' },
     location: { origin: ORIGINE, hostname: 'fr.vestiairecollective.com', pathname: '/my-account/items/', href: ORIGINE + '/my-account/items/' }, history: { pushState() {}, replaceState() {} },
-    URL, console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date, Math, Map, Set, Promise, encodeURIComponent, btoa: (x) => Buffer.from(x, 'latin1').toString('base64'), Uint8Array, ArrayBuffer, String, Number };
+    URL, console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date, Math, Map, Set, Promise, encodeURIComponent, btoa: (x) => Buffer.from(x, 'latin1').toString('base64'), Uint8Array, ArrayBuffer, String, Number,
+    MessageChannel: require('./_canal-banc.cjs').MessageChannelBanc };
   vm.createContext(ctxP); vm.runInContext(INJ, ctxP, { filename: 'vc-inject.js' });
   Object.assign(winR, { postMessage: diffuser, addEventListener: (t, f) => { if (t === 'message') ecoutesRel.push(f); } });
   winR.top = winR;
   const uuid = () => 'aaaaaaaa-bbbb-cccc-dddd-' + String(Math.floor(Math.random() * 1e12)).padStart(12, '0');
   const ctxR = { window: winR, self: { crypto: { randomUUID: uuid } }, crypto: { randomUUID: uuid },
     chrome: { runtime: { id: 'banc', sendMessage: (m, cb) => { if (bus) bus(copie(m)); if (cb) cb(); }, lastError: null, onMessage: { addListener() {} } } },
-    location: { href: ORIGINE + '/my-account/items/' }, URL, console, setTimeout, clearTimeout, JSON, Date, Math, Map, Set, Number, String };
+    location: { href: ORIGINE + '/my-account/items/', origin: ORIGINE }, URL, console, setTimeout, clearTimeout, JSON, Date, Math, Map, Set, Number, String };
   vm.createContext(ctxR); vm.runInContext(REL, ctxR, { filename: 'vc.js' });
   const appel = async (m, url, corps, status = 200) => { routes[m + ' ' + url] = { status, body: corps }; const k = posts.length; await winP.fetch(url, { method: m }); await attendre(30); return posts.slice(k); };
   return { appel, posts };
@@ -247,14 +249,14 @@ const C1 = 'conv-0001', C2 = 'conv-0002', C3 = 'conv-0003', C4 = 'conv-0004';
 function capteurLbc() {
   const INJ = fs.readFileSync(F.lbcinject, 'utf8');
   const posts = [], ecoutes = [], win = {};
-  win.postMessage = (m) => { posts.push(copie(m)); for (const f of ecoutes.slice()) f({ source: win, data: copie(m), origin: LBC }); };
+  win.postMessage = (m, _o, ports) => { posts.push(copie(m)); for (const pt of (ports || [])) { try { pt.on('message', (x) => posts.push(copie(x))); } catch (_) {} } for (const f of ecoutes.slice()) f({ source: win, data: copie(m), origin: LBC, ports: ports || [] }); };   // 17 déc. : port privé
   win.addEventListener = (t, f) => { if (t === 'message') ecoutes.push(f); };
   win.top = win; win.self = win;
   let reponse = null;
   win.fetch = async () => ({ status: 200, ok: true, headers: { get: () => 'application/json' }, clone() { return this; }, text: async () => JSON.stringify(reponse), json: async () => reponse });
   const doc = { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], readyState: 'complete', cookie: '' };
   const ctx = { window: win, document: doc, location: { origin: LBC, hostname: 'www.leboncoin.fr', pathname: '/messages/id/' + C1, href: LBC + '/messages/id/' + C1 }, history: { pushState() {}, replaceState() {} },
-    URL, URLSearchParams, console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date, Math, Map, Set, Promise, encodeURIComponent, decodeURIComponent, atob: (x) => Buffer.from(x, 'base64').toString('latin1'), btoa: (x) => Buffer.from(x, 'latin1').toString('base64'), Uint8Array, ArrayBuffer, String, Number, Object, Array, RegExp, Error, TextDecoder, TextEncoder, crypto: { randomUUID: () => 'aaaaaaaa-0000-0000-0000-000000000000', getRandomValues: (a) => a } };
+    URL, URLSearchParams, MessageChannel: require('./_canal-banc.cjs').MessageChannelBanc, console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date, Math, Map, Set, Promise, encodeURIComponent, decodeURIComponent, atob: (x) => Buffer.from(x, 'base64').toString('latin1'), btoa: (x) => Buffer.from(x, 'latin1').toString('base64'), Uint8Array, ArrayBuffer, String, Number, Object, Array, RegExp, Error, TextDecoder, TextEncoder, crypto: { randomUUID: () => 'aaaaaaaa-0000-0000-0000-000000000000', getRandomValues: (a) => a } };
   vm.createContext(ctx);
   try { vm.runInContext(INJ, ctx, { filename: 'lbc-inject.js' }); } catch (e) { return { erreur: String(e) }; }
   return { ctx, posts, win, servir: (r) => { reponse = r; } };

@@ -124,12 +124,14 @@ function pageVc() {
   const posts = [];
   const reponses = {};
   const win = {
-    postMessage: (m) => posts.push(copie(m)),
+    // 17 déc. (5.690) : le capteur parle par son PORT PRIVÉ (remis par `window` au chargement) — ce qui y passe est noté ici.
+    postMessage: (m, _o, ports) => { if (ports && ports[0]) { ports[0].on('message', (x) => posts.push(copie(x))); return; } posts.push(copie(m)); },
     fetch: async (u) => { const b = reponses[u] || '{}'; return { status: 200, headers: { get: () => 'application/json' }, clone() { return this; }, text: async () => b }; },
     addEventListener() {},
   };
   const ctx = { window: win, document: { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {} }, location: { origin: 'https://fr.vestiairecollective.com', pathname: '/members/profile/', href: 'https://fr.vestiairecollective.com/members/profile/' },
-    URL, console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date, Math };
+    URL, console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date, Math,
+    MessageChannel: require('./_canal-banc.cjs').MessageChannelBanc };
   vm.createContext(ctx); vm.runInContext(INJ, ctx, { filename: 'vc-inject.js' });
   const charge = async (url, corps) => { reponses[url] = JSON.stringify(corps); await win.fetch(url); await attendre(15); return posts.filter((p) => p.__tag === 'CANCALE_VC').pop(); };
   return { charge, posts };
