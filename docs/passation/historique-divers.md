@@ -3663,6 +3663,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **15 déc. · Zéro défaut (zero-defaut-15dec)** : revue des écrans 390/1512 clair/sombre ; textes (… , « ex. », apostrophes, « » insécables, Retours traduit), Organisation, guichet, titres · `2026-12-15-zero-defaut.md` · geste : aucun.
 
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, mentor-accompagnement)
+
+- **15 déc. · iPhone : un tout petit panneau ; le robot dit les bordereaux (orion-mini-panneau, 5.655.0)** : iPhone ⇒ plus de grand panneau, « Mis à jour à HH:MM · N annonces · N ventes · N bordereaux » (écritures acceptées, « pas su » = —, jetons du panneau) ; ordinateur : « Lu, dans VRM : 1 bordereau » ; coffre Orion des pages assemblées réparé · `docs/passation/2026-12-15-orion-mini-panneau.md` · geste : installer 5.655.0.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, dates-argent)
 ## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, republier-modes, 2)
 
@@ -3701,10 +3704,13 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **15 déc. · Relier : d'abord les articles en vente (relier-en-vente)** : en vente seuls par défaut ; « à confirmer » (> 24 h) à part ; vendus (PROUVÉS) repliés, « Vendu sur Vinted — supprime l'annonce Leboncoin », relier un vendu = question, puis SON geste de suppression · `2026-12-15-relier-en-vente.md` · geste : aucun.
 
+
 - **15 déc. · Annonces et Vestiaire : chaque nombre = sa liste (annonces-vc-parfait)** : sites de l'ordinateur = rangées du tableau (statuts) ; « à confirmer » jamais En ligne (`ETATS_FILTRE`) ; rangées Leboncoin lisibles ; gouttières, pilules entières · `2026-12-15-annonces-vc-parfait.md` · geste : aucun.
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, reprise-partout, fusion)
 
 - **15 déc. · Achats dans Ma journée (stats-achats-2)** : section « Achats » (tuiles, période de la page), plus de feuille à part ; coefficient ESTIMÉ par marque LUE par défaut (repli < 5 dit), jamais le prix d'un article ; parcours avant le calcul (relier ? comptes ?) ; « Dépense » dans le « + » · `docs/passation/2026-12-15-stats-achats.md` · geste : aucun.
+
+
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, reprise-partout, fusion)
 
 
@@ -3825,3 +3831,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **16 déc. · Republiée : « N° X reconnu » et « l'ancienne annonce est encore en ligne » (repub-reconnu, ext. 5.667)** : marque lue ⇒ app (île) et robot le disent une fois ; ancienne PROUVÉE en ligne (lecture complète < 24 h) ⇒ « Voir l'ancienne », jamais supprimée seule ; sur l'annonce et la fiche : « N° · relié par … » (`src/reconnu/pourquoi.js`) · `src/reconnu/ancienne.js`, `audit-repub-reconnu` · geste : installer 5.667.0.
 (Déplacées de CLAUDE.md §9 le 16 déc., tri des PR ouvertes : CLAUDE.md sous 60 Ko)
 - **14 déc. · Finition journée+fiche** : « — » en rangées, vendu = 7 derniers jours partout (indicateur « 7 jours » compris), une vignette sans photo (`SansPhoto.jsx`). `docs/passation/2026-12-14-finition-journee-fiche.md`.
+### Lignes de CLAUDE.md §9 déplacées le 13 déc. (rattrapage veille-reprise-11dec)
+
+- **11 déc. · La veille reprend à sa dernière lecture** : un bordereau (ou toute ligne) écrit pendant que l'app était cachée > 10 min n'était plus signalé au retour ; `borneSonde` (src/tempsReel.js), 24 h au plus. `2026-12-11-veille-reprise.md`. Geste : aucun.

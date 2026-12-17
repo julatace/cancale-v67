@@ -341,6 +341,9 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     const prixDeLaLigne = !A && sans && sans.prix ? String(sans.prix) : null;
     const prixLigne = prixDeLaLigne && sans.contexte !== 'achat' ? prixDeLaLigne : null;
     const achatLigne = prixDeLaLigne && sans.contexte === 'achat' ? prixDeLaLigne : null;
+    // (16 déc., lot litiges-cout) Une VENTE sans paire : son achat par identité (`achatVente`, posé par l'hôte : le même prix que la
+    // carte de l'indemnisation ; appliqué ⇒ le net, et « 20,00 € − 5,00 € » dessous). Pas connu ⇒ « — », et la carte ne cite rien.
+    const achatVente = !A && sans && sans.contexte !== 'achat' && sans.achatVente ? sans.achatVente : null;
     const rondsV4 = <span className="n-v4f-ronds">
       <BoutonIcone className="n-v4f-rond" libelle={T.partager} icone={<IcoV4 nom="partager" taille={18}/>} onClick={partager} indisponible={!partager} attrs={{ 'data-fd-v4-partager': '' }}/>
       <BoutonIcone className="n-v4f-rond" libelle={T.choisirAction} icone={<IcoV4 nom="plus3" taille={18}/>} onClick={() => setV4Plus(true)} attrs={{ 'aria-haspopup': 'dialog', 'data-fd-actions-ouvrir': '', 'data-fd-v4-plus': '' }}/>
@@ -367,7 +370,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
             // sous la case sue, avec son geste (« Ajouter » pour le prix d'achat qu'il saisit lui-même) ; la case sue prend la largeur.
             const cases = [
               { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : prixLigne, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
-              { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : achatLigne, onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) : null },
+              { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : (achatLigne || (achatVente ? achatVente.prix : null)), ...(achatVente && achatVente.sous !== undefined ? { sous: achatVente.sous } : {}), onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) : null },
             ];
             const connues = cases.filter((c) => c.valeur != null);
             const repliees = cases.filter((c) => c.valeur == null);
