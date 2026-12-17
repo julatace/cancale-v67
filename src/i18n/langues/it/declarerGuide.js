@@ -12,7 +12,7 @@ export default {
   "dg.e1.titre": "L’importo da dichiarare",
   "dg.e1.phrase": "Copialo in questa casella del sito.",
   "dg.e1.phraseEnCours": "Il totale finora. Ancora niente da copiare.",
-  "dg.e1.couvVoir": "Incompleto: vedi «Cosa manca».",
+  "dg.e1.couvVoir": "Incompleto (almeno questo importo): vedi «Cosa manca».",
   "dg.e1.pasEncore": "Nessuna vendita letta per questo periodo, per ora.",
   "dg.e1.pq": "Il denaro ricevuto durante {periode}, tutte le piattaforme, sugli account scelti. Una vendita conta il giorno in cui il denaro viene ricevuto: Vinted all’ordine completato, Leboncoin alla data di vendita, eBay per ciò che ricevi, commissioni dedotte. Una vendita di cui VRM non è sicuro non viene mai contata: è indicata in «Cosa manca».",
   "dg.e1.pqEnCours": "Il periodo {periode} non è finito: questo totale cresce fino al suo ultimo giorno. Lo copierai a periodo chiuso.",
