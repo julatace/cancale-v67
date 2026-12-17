@@ -97,7 +97,8 @@
 
   /* ── B22 · Le CHOISI est plein, jamais cerné (17 déc., lot boutons-propres) ─────────────────────────────────────────
      Une seule règle pour chaque onglet, pilule, segment et case de choix : choisi = PLEIN (fond clair, texte sombre la nuit ;
-     l'inverse le jour — `--n-v3-actif` / `--n-v3-sur-actif`), non choisi = simple. Jamais un `outline` pour dire « choisi »
+     l'inverse le jour — `--n-v3-actif` / `--n-v3-sur-actif`), non choisi = simple ; une case large posée à côté du plein de
+     l'écran (Ventes, Achats : « Imprimer N ») prend un fond gris relevé, pour qu'il n'y ait jamais deux pleins (v3.css). Jamais un `outline` pour dire « choisi »
      (au clavier, l'anneau de focus reste, lui). Les cas mesurés (banc boutons-sans-anneau A2) : les cases « En cours ·
      Terminées · … » de Ventes et Achats (v3.css), la bascule « En liste / En grille » d'Annonces à l'ordinateur (son fond
      `--n-v3-plaque` passait devant le fond du choisi : les deux boutons avaient le même fond). */
