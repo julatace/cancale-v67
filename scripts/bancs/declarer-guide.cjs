@@ -84,6 +84,7 @@ async function ouvrirCas(nav, W, sombre, cle) {
 
 const lire = (pg) => pg.evaluate(() => {
   const vu = (x) => !!(x && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
+  const navDeclarer = () => [...document.querySelectorAll('button, a, [role="tab"]')].filter(vu).filter((b) => !b.closest('[data-dg]') && b.textContent.trim() === 'Déclarer');
   const g = [...document.querySelectorAll('[data-dg]')].find(vu);
   if (!g) return null;
   const q = (s) => [...g.querySelectorAll(s)].find(vu) || null;
@@ -122,9 +123,10 @@ const lire = (pg) => pg.evaluate(() => {
     replieTxt: (q('[data-dg-sites-ouvrir]') || {}).textContent || '',
     // (17 déc., revue du coordinateur) une seule rangée de navigation dit « Déclarer » ; à l'ordinateur, le guide est dans la colonne des onglets.
     // (un hôte `display: contents` n'a pas de boîte : il compte s'il a un enfant visible)
-    navs: [...document.querySelectorAll('[role="tablist"], [data-arg-pilules], [data-v2-argent-seg]')].filter((x) => vu(x) || [...x.children].some(vu)).filter((x) => !x.parentElement.closest('[role="tablist"], [data-arg-pilules], [data-v2-argent-seg]')).filter((x) => /Déclarer/.test(x.textContent)).length,
+    // une rangée de navigation = UN bouton visible qui dit exactement « Déclarer » (hors du guide) : la forme de la rangée (segment, pilules, hôte sans boîte) ne compte pas.
+    navs: navDeclarer().length,
     gaucheGuide: Math.round(g.getBoundingClientRect().left),
-    gaucheNav: (() => { const boite = (x) => (vu(x) ? x : [...x.children].find(vu)); const n = [...document.querySelectorAll('[data-v2-argent-seg], [data-arg-nav-large]')].map(boite).find(Boolean); return n ? Math.round(n.getBoundingClientRect().left) : null; })(),
+    gaucheNav: (() => { const b = navDeclarer()[0]; return b ? Math.round(b.parentElement.getBoundingClientRect().left) : null; })(),
     encaisse: /encaiss/i.test(txt), superieur: /≥/.test(txt), interdites: interdites.slice(0, 4), pleins, deborde, pourquoi, cibles,
     // Rien de l'ancien parcours n'est montré en double sous le guide (une notion, une place).
     doublons: ['[data-prevision-carte]:not([data-dg])', '[data-compta-chiffre="urssaf-mois"]', '[data-arg-v4-declarer]', '[data-urssaf-parcours]:not([data-dg])'].filter((s) => [...document.querySelectorAll(s)].some(vu)),
