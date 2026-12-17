@@ -91,6 +91,7 @@ function jugerCablage({ regle, compta, ventes, journee, modele }) {
   const zoneJ = J.slice(Math.max(0, J.indexOf('function LigneAEnvoyer')), J.indexOf('function LigneAEnvoyer') + 1800);
   ok(!/≥|\\u2265|auMoins/.test(zoneV) && !/≥|\\u2265|auMoins/.test(zoneJ), 'C3 aucun « ≥ » ni « au moins » sur les deux lignes');
   ok(/className="n-v4-espace-geste n-v4-a-envoyer"/.test(J), 'C4 Aujourd’hui : la ligne vit DANS la place du geste (28 px, toujours posée : rien ne bouge)');
+  ok(/tr\('vq\.montantEnvoyer'\)/.test(zoneJ) && !/tr\('vq\.aEnvoyer'|nombre\(nT\)|\{nT\}/.test(zoneJ), 'C5 Aujourd’hui : le montant SANS le nombre (la section « À envoyer » le dit déjà : un nombre une fois par écran)');
   return fautes;
 }
 
@@ -116,6 +117,7 @@ function jugerCablage({ regle, compta, ventes, journee, modele }) {
     ['Ventes somme toutes les rangées (filtre ignoré)', 'ventes', (s) => remplacer(s, 'montantAExpedier(eRangsP)', 'montantAExpedier(E.rangs)')],
     ['Ventes sans le manque nommé', 'ventes', (s) => remplacer(s, "tr('vq.montantsInconnus', { n: mE.inconnus })", "''")],
     ['Aujourd’hui hors de la place fixe', 'journee', (s) => remplacer(s, 'className="n-v4-espace-geste n-v4-a-envoyer"', 'className="n-v4-a-envoyer"')],
+    ['Aujourd’hui répète le nombre', 'journee', (s) => remplacer(s, "<span>{tr('vq.montantEnvoyer')}</span>", "<span>{tr('vq.aEnvoyer', { n: nombre(nT) })}</span>")],
     ['site pas lu sommé quand même', 'compta', (s) => remplacer(s, 'if (!eb || !lb || !vc) v.montant = null;', 'if (false) v.montant = null;')],
   ];
   let tues = 0;

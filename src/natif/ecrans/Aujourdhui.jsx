@@ -419,7 +419,8 @@ function usePubEnvoyer() {
   }, []);
   return v;
 }
-// La ligne « À envoyer · 18 · 612 € » sous la courbe, dans la place du geste (28 px, toujours là : rien ne bouge quand elle arrive).
+// La ligne « Montant des articles à envoyer · 612 € » sous la courbe, dans la place du geste (28 px, toujours là : rien ne bouge
+// quand elle arrive). Le NOMBRE n'y est pas : la section « À envoyer » plus bas le dit déjà (un nombre ne s'écrit qu'une fois par écran).
 // Rien à envoyer, ou pas su ⇒ la place reste vide (le bouton dit déjà « Aucun bordereau à imprimer »). Un montant inconnu est nommé.
 export function LigneAEnvoyer({ pub }) {
   const nT = pub && Number.isFinite(pub.total) ? pub.total : null;
@@ -428,8 +429,8 @@ export function LigneAEnvoyer({ pub }) {
   return (
     <div className="n-v4-espace-geste n-v4-a-envoyer" data-v4-a-envoyer={dit ? String(nT) : ''} data-v4-montant={dit && m.centimes != null ? String(m.centimes) : ''} data-v4-montant-inconnus={dit ? String(m.inconnus) : ''}
       aria-hidden={dit ? undefined : 'true'}>
-      {dit ? <p className="n-v4-a-envoyer-l" title={tr('vq.montantEnvoyer')}>
-        <span>{tr('vq.aEnvoyer', { n: nombre(nT) })}</span><span aria-hidden="true">{' · '}</span><b className="n-v4-a-envoyer-m">{texteMontant(m)}</b>
+      {dit ? <p className="n-v4-a-envoyer-l">
+        <span>{tr('vq.montantEnvoyer')}</span><span aria-hidden="true">{' · '}</span><b className="n-v4-a-envoyer-m">{texteMontant(m)}</b>
         {m.inconnus > 0 ? <><span aria-hidden="true">{' · '}</span><span className="n-v4-a-envoyer-i">{tr('vq.montantsInconnus', { n: m.inconnus })}</span></> : null}
       </p> : null}
     </div>
