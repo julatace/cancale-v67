@@ -72,6 +72,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Resi e controversie: un caso per vendita', 'Il passo successivo, la scadenza letta, ritorno in stock.'],
     de: ['Rücksendungen und Streitfälle: ein Fall pro Verkauf', 'Der nächste Schritt, die gelesene Frist, zurück in den Bestand.'],
   },
+  'anneau-delai': {
+    en: ['The deadline at a glance', 'A small ring and “4 d”: to pick up, to send.'],
+    es: ['El plazo de un vistazo', 'Un pequeño anillo y «4 d»: por recoger, por enviar.'],
+    it: ['La scadenza a colpo d’occhio', 'Un piccolo anello e «4 g»: da ritirare, da spedire.'],
+    de: ['Die Frist auf einen Blick', 'Ein kleiner Ring und „4 T“: abholen, versenden.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],

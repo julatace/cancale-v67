@@ -2079,6 +2079,12 @@ export default {
   // ── hors ligne (11 nov.)
   "horsligne.coque.attente": { one: "Hors ligne · {n} geste en attente", other: "Hors ligne · {n} gestes en attente" },
   "horsligne.coque.vu": "Hors ligne · vu à {heure}",
+  "delai.jours": "{n} j",
+  "delai.aujourdhui": "Auj.",
+  "delai.aria.retrait": {"one": "Encore {n} jour pour le retirer, jusqu’au {date}", "other": "Encore {n} jours pour le retirer, jusqu’au {date}"},
+  "delai.aria.retraitEstime": {"one": "Environ {n} jour pour le retirer (date estimée), vers le {date}", "other": "Environ {n} jours pour le retirer (date estimée), vers le {date}"},
+  "delai.aria.envoi": {"one": "Encore {n} jour pour l’envoyer, jusqu’au {date}", "other": "Encore {n} jours pour l’envoyer, jusqu’au {date}"},
+  "delai.aria.envoiEstime": {"one": "Environ {n} jour pour l’envoyer (date estimée), vers le {date}", "other": "Environ {n} jours pour l’envoyer (date estimée), vers le {date}"},
   "horsligne.coque.vuInconnu": "Hors ligne · dernier état gardé sur cet appareil",
   "horsligne.coque.envoi": { one: "Envoi de {n} geste…", other: "Envoi de {n} gestes…" },
   "horsligne.coque.envoyes": "Envoyés ✓",

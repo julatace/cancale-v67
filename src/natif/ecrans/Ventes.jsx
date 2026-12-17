@@ -9,6 +9,8 @@
 // (src/ventes/modeleVentes.js range, scripts/audit-ventes-modele.cjs juge) ; `g` porte les gestes, les fonctions d'avant.
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
 import React from 'react';
+import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'envoi en anneau
+import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { tr, localeCourante, date as dateLangue } from '../../i18n/index.js';
 import { nomFormatImpression } from '../../impression/nomFormat.js';   // (9 déc., lot thermique-imprimante) le VRAI papier
 import { AlerteFeuille, ListeGroupee, LigneListe, IconeV3, Tuiles, Tuile } from '../v3.jsx';
@@ -219,6 +221,10 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir, communEch = '', poi
     // (7 déc.) « sans bordereau » : la ligne « À faire · N sans bordereau » le dit en tête (`sansDit`) et la rangée n'a pas de case ;
     // le mot reste pour le lecteur d'écran seulement.
     !r.num && r.numAttendu ? numAPoser(r) : '', sansBordereau(r) ? (sansDit ? <span key="sans" className="n-lu-seul" data-vt-sans-dit="">{tr('vt.sansBordMeta')}</span> : tr('vt.sansBordMeta')) : '',
+    // (17 déc., Julien : « la date limite comme ça ») LE DÉLAI EN ANNEAU quand les jours restants sont sus (lue ou estimée — « ≈ » et
+    // pointillés) ; sinon la date courte d'avant. La date entière reste le nom accessible de l'anneau.
+    r.echeance && r.echeance.jours != null ? <AnneauDelai key="limite" sorte="envoi" jours={r.echeance.jours} fenetre={DELAI_EXPEDITION_J} estimee={r.echeance.sorte === 'estimee'} date={r.echeance.texte}
+      attrs={{ 'data-vt-limite-rangee': '', 'data-vt-anneau': '', 'data-vt-ambre': r.echeance.ambre ? '1' : undefined }}/> :
     ech ? (echPoint ? <PointDit key="limite" texte={ech} ambre={!!(r.echeance && r.echeance.ambre)} attrs={{ 'data-vt-limite-rangee': '', 'data-vt-limite-point': '', 'data-vt-ambre': r.echeance && r.echeance.ambre ? '1' : undefined }}/>
       : <span key="limite" className="n-vt-limite" data-vt-limite-rangee="" data-vt-ambre={r.echeance && r.echeance.ambre ? '1' : undefined}>{ech}</span>) : '',
     // (9 déc., lot ebay-heure-delai) eBay : le temps qui reste jusqu'à la date LUE (« Reste 1 j 4 h ») ; pas lue ⇒ rien ici.
@@ -303,7 +309,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
       // (11 déc., banc vestiaire-messages-comptes B) Les ventes de TOUS les sites sont mélangées : la rangée porte le logo de SON
       // site avant la plaque (§2.11, LogoSite du 20 nov.), comme la colonne « Site » de l'ordinateur — nommé pour le lecteur d'écran.
-      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{r.site ? <span className="n-vt-site-tel" data-vt-logo-site={r.site}><LogoSite site={r.site} taille={16} nom={NOMS_SITE_V3[r.site] || r.site}/></span> : null}{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span className="n-v4-ech" data-vn-echeance="" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech ? (route ? ech : <span className="n-v4-ech" data-vn-echeance="">{ech}</span>) : ech}{motCache ? <span className="n-lu-seul" data-vn-a-verifier-cache="">{motCache}</span> : null}{r.parEmail ? <span className="n-v4-sous-reste">{(ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')}</span> : null}{etatChoix}</span></span>}
+      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{r.site ? <span className="n-vt-site-tel" data-vt-logo-site={r.site}><LogoSite site={r.site} taille={16} nom={NOMS_SITE_V3[r.site] || r.site}/></span> : null}{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span className="n-v4-ech" data-vn-echeance="" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech ? (route ? ech : <span className="n-v4-ech" data-vn-echeance="">{r.echeance && r.echeance.jours != null ? <AnneauDelai sorte="envoi" jours={r.echeance.jours} fenetre={DELAI_EXPEDITION_J} estimee={r.echeance.sorte === 'estimee'} date={r.echeance.texte} attrs={{ 'data-vt-anneau': '' }}/> : ech}</span>) : ech}{motCache ? <span className="n-lu-seul" data-vn-a-verifier-cache="">{motCache}</span> : null}{r.parEmail ? <span className="n-v4-sous-reste">{(ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')}</span> : null}{etatChoix}</span></span>}
       sous2={transport}
       className="n-vt-rang"
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }

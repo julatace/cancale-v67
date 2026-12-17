@@ -2074,6 +2074,12 @@ export default {
   // ── hors ligne (11 nov.)
   "horsligne.coque.attente": { one: "Offline · {n} Aktion ausstehend", other: "Offline · {n} Aktionen ausstehend" },
   "horsligne.coque.vu": "Offline · Stand {heure}",
+  "delai.jours": "{n} T",
+  "delai.aujourdhui": "Heute",
+  "delai.aria.retrait": {"one": "Noch {n} Tag zum Abholen, bis {date}", "other": "Noch {n} Tage zum Abholen, bis {date}"},
+  "delai.aria.retraitEstime": {"one": "Etwa {n} Tag zum Abholen (geschätzt), um den {date}", "other": "Etwa {n} Tage zum Abholen (geschätzt), um den {date}"},
+  "delai.aria.envoi": {"one": "Noch {n} Tag zum Versenden, bis {date}", "other": "Noch {n} Tage zum Versenden, bis {date}"},
+  "delai.aria.envoiEstime": {"one": "Etwa {n} Tag zum Versenden (geschätzt), um den {date}", "other": "Etwa {n} Tage zum Versenden (geschätzt), um den {date}"},
   "horsligne.coque.vuInconnu": "Offline · letzter Stand auf diesem Gerät",
   "horsligne.coque.envoi": { one: "{n} Aktion wird gesendet…", other: "{n} Aktionen werden gesendet…" },
   "horsligne.coque.envoyes": "Gesendet ✓",

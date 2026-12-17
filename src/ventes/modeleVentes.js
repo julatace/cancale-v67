@@ -41,6 +41,9 @@ export function echeanceRangee(ec, { estimee = false, presse = false } = {}) {
     code,
     texte: str(ec.texte),
     dans: date && !estimee && Number.isFinite(ec.ecart) && ec.ecart > 1 ? ec.ecart : null,
+    // (17 déc., anneau-delai) Les jours restants, TELS QUE LA RÈGLE LES COMPTE (`ec.ecart`), pour l'anneau de la rangée
+    // (src/natif/AnneauDelai.jsx) — lue ou estimée (l'anneau dit « ≈ » pour une estimée) ; rien de su ou dépassé ⇒ null.
+    jours: date && Number.isFinite(ec.ecart) && ec.ecart >= 0 ? Math.round(ec.ecart) : null,
     ambre: !!presse && code !== 'estimee-depassee',
   };
 }
