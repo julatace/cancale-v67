@@ -27,6 +27,11 @@
 //  (14 déc.) C3. Une baisse notée « en-cours » puis coupée : au-delà de 30 min, tranchée par une relecture (prix voulu ⇒ fait,
 //  prix d'avant ⇒ refusée « coupée »), jamais rejouée dans le passage ; avant, dite « en-cours ». Mutations `encours`,
 //  `encoursrelu`, `encoursmuet`.
+//  (13 déc., automatismes-clairs) T. TRAÇABLE : le journal que le VRAI passage range (`ebay_tokens_automatismes.journal`) est
+//  relu par la VRAIE route du journal (`lireJournal`, api/_lib/securite-compte.js) — chaque geste avec SA clé (`ebay_baisse`…),
+//  le N°, avant → après, le plancher ; chaque sauté avec SA raison ; l'état allumé lu ; jamais un jeton ; puis la règle de
+//  l'écran (src/automatisations/tableau.js) : « dernier geste » de la baisse, « rien fait encore » de la remise en vente.
+//  Mutations `tracejournal` (le journal eBay n'est plus lu), `tracecle` (le geste perd sa clé), `traceprojection` (select=data).
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path'), fs = require('fs'), os = require('os');
 let RACINE = path.join(__dirname, '..');
@@ -55,6 +60,9 @@ if (MUT) {
   if (MUT === 'encours') remplace(L, "if (!(t - (Number(der.at) || 0) > EN_COURS_COUPE_MS)) { await saute('baisse', a.itemId, num, 'en-cours'); continue; }", 'continue;');
   if (MUT === 'encoursrelu') remplace(L, "const etat = luC != null && luC === der.a ? 'fait'", "const etat = true ? 'fait'");
   if (MUT === 'encoursmuet') remplace(L, "{ await saute('baisse', a.itemId, num, 'en-cours'); continue; }", '{ continue; }');
+  if (MUT === 'tracejournal') remplace('api/_lib/securite-compte.js', '  for (const ev of evenementsEbayAuto(s.ebayAuto)) out.push(ev);', '');
+  if (MUT === 'tracecle') remplace('api/_lib/securite-compte.js', "const cleAuto = CLE_MOTEUR_EBAY[e.moteur] || null;", "const cleAuto = e.moteur ? 'ebay' : null;");
+  if (MUT === 'traceprojection') remplace('api/_lib/securite-compte.js', 'select=journal:data->journal,comptes:data->comptes', 'select=data');
   if (MUT === 'sku') remplace(L, "etat = l2 && l2.itemId === neuf && l2.sku === j.sku &&", 'etat = l2 && l2.itemId === neuf &&');
   RACINE = tmp;
 }
@@ -254,6 +262,39 @@ const tousLesCorps = [];
     const p3 = await passer(T0 + 15 * JOUR);
     const r3 = p3.journal.filter((x) => x.appel === 'ReviseInventoryStatus');
     dit(r3.length === 1 && /<StartPrice>81\.00<\/StartPrice>/.test(r3[0].corps), '15 j plus tard : 90 € −10 % = 81 € ; l’annonce au plancher (80 €) ne bouge plus', r3.map((x) => x.corps).join(' | '));
+  });
+  await essaie('T. traçable : le journal des automatismes eBay relu par la route du journal', async () => {
+    remettreBase(); remettreEbay();
+    await allumer({ baisse: { actif: true, pct: 10, jours: 14 } });
+    await passer(T0);
+    const S = await import('file://' + path.join(RACINE, 'api', '_lib', 'securite-compte.js'));
+    const TB = await import('file://' + path.join(RACINE, 'src', 'automatisations', 'tableau.js'));
+    const lus = [];
+    const j = await S.lireJournal({ userId: J, neutre: '00000000-0000-0000-0000-000000000000',
+      lireVendeur: async (c) => { lus.push(c); return []; },
+      lireService: async (c) => { lus.push('SERVICE ' + c); return /ebay_tokens_automatismes/.test(c) ? lire(c) : []; } });
+    const evs = (j.evenements || []).filter((e) => e.source === 'ebay_automatismes');
+    const de = (id) => evs.find((e) => e.cle && e.cle.item === id && e.resultat === 'ok');
+    const b1 = de('120000000001'), b2 = de('120000000002');
+    dit(b1 && b1.cleAuto === 'ebay_baisse' && b1.num === '41' && b1.prix && b1.prix.de === 100 && b1.prix.vers === 90 && b1.plancher === 80 && b1.auto === true,
+      'T1 la baisse du N°41 est au journal : clé ebay_baisse, 100 € → 90 €, plancher 80 €', JSON.stringify(b1));
+    dit(b2 && b2.prix && b2.prix.vers === 80 && b2.cleAuto === 'ebay_baisse', 'T2 la baisse ramenée au plancher (85 € → 80 €) aussi', JSON.stringify(b2));
+    const s3 = evs.find((e) => e.cle && e.cle.item === '120000000003'), s4 = evs.find((e) => e.cle && e.cle.item === '120000000004');
+    dit(s3 && s3.resultat === 'saute' && s3.raison === 'sans_identite' && s4 && s4.resultat === 'saute' && s4.raison === 'sans_plancher',
+      'T3 ce qui a été SAUTÉ est dit, avec SA raison (sans N°, sans plancher)', JSON.stringify([s3, s4]));
+    dit(j.etatsAuto && j.etatsAuto.ebay_baisse === true && j.etatsAuto.ebay_offres === false && j.etatsAuto.ebay_relance === false,
+      'T4 l’état est LU : baisse allumée, offres et remise en vente éteintes', JSON.stringify(j.etatsAuto));
+    const sv = lus.filter((x) => /ebay_tokens_automatismes/.test(x));
+    dit(sv.length === 1 && /owner=eq\./.test(sv[0]) && !/select=[^&]*\bdata(&|,|$)/.test(sv[0]) && !/rt-de-J|refresh_token/.test(JSON.stringify(j)),
+      'T5 lu par la clé de service sur SA ligne, projeté : jamais un jeton dans la réponse', sv.join(' | '));
+    const g = TB.tableauAutomatismes({ journal: j, etatsAuto: j.etatsAuto, load: () => null, bleam: null });
+    const rang = (k) => g.flatMap((x) => x.rangees).find((r) => r.a.cle === k);
+    const rb = rang('ebay_baisse'), rr = rang('ebay_relance');
+    dit(rb && rb.etat === true && rb.dernier && rb.dernier.cleAuto === 'ebay_baisse' && rb.dernier.resultat === 'ok' && rr && rr.etat === false && rr.dernier === false,
+      'T6 l’écran : baisse allumée + son dernier geste ; remise en vente éteinte, « rien fait encore » (jamais 0)', JSON.stringify({ b: rb && { e: rb.etat, d: rb.dernier && rb.dernier.at }, r: rr && { e: rr.etat, d: rr.dernier } }));
+    const pasLu = TB.tableauAutomatismes({ journal: { evenements: [], pasLu: ['ebayAuto'] }, etatsAuto: null, load: () => null, bleam: null });
+    const rp = pasLu.flatMap((x) => x.rangees).find((r) => r.a.cle === 'ebay_baisse');
+    dit(rp && rp.dernier === null && rp.etat === null, 'T7 journal eBay pas lu ⇒ « — » (jamais « rien fait encore », jamais « éteint »)', JSON.stringify(rp && { e: rp.etat, d: rp.dernier }));
   });
   await essaie('C2. E1 : prix changé, plancher périmé, majoration', async () => {
     remettreBase(); remettreEbay();
