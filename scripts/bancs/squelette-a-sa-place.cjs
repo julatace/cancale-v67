@@ -42,7 +42,7 @@ const VRAI = {
   plein: '.n-v4-plein', lab: '.n-v4-lab', liste: '.n-v3-liste, .n-v4a-liste', recherche: '.n-eg-recherche', segment: '.n-v3-pilules .n-segmente',
   rangee: '.n-v3-liste > .n-v3-ligne, .n-v4a-liste .n-inv-case', vignette: '.n-v3-ligne .n-v3-vignette, .n-inv-case .n-ar-photo',
   rtitre: '.n-v3-ligne .n-v3-ligne-titre, .n-inv-case .n-ar-titre', rsous: '.n-v3-ligne .n-v3-ligne-sous, .n-inv-case .n-ar-meta',
-  gros: '.n-v4-gros', sous: '.n-v4-heros .n-v4-sous', graphe: '.n-v4-graphe', case: '.n-v4-duo > *', photo: '.n-v4-photos > *',
+  indseg: '.n-v4-ind-seg', gros: '.n-v4-gros', sous: '.n-v4-heros .n-v4-sous', graphe: '.n-v4-graphe', case: '.n-v4-duo > *', photo: '.n-v4-photos > *',
 };
 // Un trait de texte (sa largeur suit le texte lu) : DANS son bloc vrai, même bord gauche. Les autres : les quatre bords.
 const TEXTE = new Set(['lab', 'gros', 'sous', 'filtre', 'rtitre', 'rsous']);

@@ -98,7 +98,8 @@ const V4 = {
     ['graphe', 165, 22, 346, 115, 16], ['plein', 308, 22, 346, 54, 27],
     ['case', 396, 22, 167, 97, 22], ['case', 396, 201, 167, 97, 22],
     ['lab', 530, 22, 120, 13, 6], ...[0, 1, 2, 3].map((i) => ['photo', 556, 22 + i * 88, 81, 81, 14]),
-    ['case', 690, 22, 167, 97, 22], ['case', 690, 201, 167, 97, 22],
+    // (17 déc., squelette-a-sa-place) sous les photos, le choix Jour · Semaine · Mois des indicateurs (plus deux cases : mesuré)
+    ['indseg', 692, 22, 346, 38, 19],
   ] },
 };
 // « Retirée partout » (Aujourd'hui) : quand une liste est rangée sur l'appareil, l'écran réserve sa rangée de 72 px en tête
