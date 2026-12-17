@@ -42,3 +42,15 @@ recharger l'application, comme sur les applications classiques ».
    src/copieLignes.js, `horsLigne` passé) — à faire lecture par lecture, sans jamais présenter « pas su » comme « rien ».
 2. Les anciens bancs des vues hors ligne (hors-ligne, hors-ligne-froid, codes-hors-ligne, gestes-hors-ligne, hors-reseau,
    stock-hors-reseau — aucun en CI) jugent des vues retirées : à réécrire sur le badge.
+
+## Revue du 17 déc. (coordinateur) — deux corrections
+- **« Vu à 17:14 » à moitié sous les pastilles d'Annonces (390)** : la mention de la copie (`src/CopieEcran.jsx`) cherche sa
+  ligne en tenant compte de l'écran qui la porte (`.vrm-main`, pas seulement la copie) et se RE-VÉRIFIE sur son vrai
+  rectangle (avant la première image, puis à chaque changement de taille) : si elle couvre quelque chose, autre ligne, sinon
+  en bas. HORS LIGNE elle ne se dessine plus : le badge est le seul signe (Julien : « et c'est tout ») ; l'heure des
+  dernières informations captées est dans son « pourquoi » (`title`/nom accessible, `horsligne.badge.vuA`, 5 langues).
+- **Aujourd'hui en squelette sans fin (connexion morte)** : avec un instantané, l'écran vrai attendait jusqu'à 20 s
+  (`PLAFOND_INSTANTANE_MS`). Hors ligne, la coque passe le plafond court (`PLAFOND_ATTENTE_MS`, 2,5 s ; un changement en
+  cours d'attente relance le plafond) : l'écran vrai s'ouvre avec la copie de l'appareil, « — » là où il n'y en a pas.
+- Banc : P6 (aucun squelette 5 s après le passage hors ligne, 390 et 1512) et le recouvrement de la mention (rectangles
+  comparés toutes les 120 ms) — rouges sur 7e2e644aa3, verts après ; mutation (plafond court retiré) : P6 rouge.
