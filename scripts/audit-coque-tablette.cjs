@@ -92,7 +92,8 @@ function evalue(q, env) {
     const parcourir = (d) => { for (const e of fs.readdirSync(path.join(R, d), { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) parcourir(p); else if (/\.css$/.test(e.name)) fichiers.push(p); } };
     parcourir('src'); fichiers.push('index.html');
     const norm = (s) => s.replace(/\s+/g, ' ').replace(/\s*:\s*/g, ': ').replace(/\s*,\s*/g, ', ').trim();
-    const ATTENDUES = new Set([norm(MQ_ORDINATEUR), norm(MQ_TELEPHONE)]);
+    // (17 déc., audit tablette) La tablette en portrait (MQ_TABLETTE_ETROITE) est une recopie permise elle aussi (l'île, ile.css).
+    const ATTENDUES = new Set([norm(MQ_ORDINATEUR), norm(MQ_TELEPHONE), norm(MQ_TABLETTE_ETROITE)]);
     let copies = 0; const perimees = [];
     // (16 nov.) Hors de la coque : la page publique des tarifs (src/main.jsx la monte SANS l'app, comme l'accueil) — ses
     // « ≥ 744 px » sont la mise en page d'une page web, pas une décision téléphone / ordinateur.
@@ -144,6 +145,29 @@ function evalue(q, env) {
     dit(/@layer vrm-premium\s*\{/.test(sansCom), 'dans la couche de la colonne (@layer vrm-premium)');
     dit(/min-height: 44px !important/.test(sansCom), 'le rail garde 44 px au doigt');
   }
+  // (17 déc., audit tablette — docs/audits/2026-12-17-tablette.md, la cause commune) Les ÉCRANS lisent la même règle que la coque :
+  // src/natif/Coque.jsx gardait `(min-width: 1024px)` en dur — de 744 à 1023 px au doigt, des écrans « téléphone » dans une coque
+  // d'ordinateur (fiche par-dessus la barre latérale, Paramètres à 94 px, Messages à 136 px).
+  console.log('\n── 5. Les écrans et la coque lisent UNE règle');
+  const sansCommentaires = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  const coque = sansCommentaires(lire('src/natif/Coque.jsx') || '');
+  dit(/import \{[^}]*\bMQ_ORDINATEUR\b[^}]*\} from '\.\.\/coque\.js'/.test(coque) && /const REQUETE = MQ_ORDINATEUR;/.test(coque), 'useOrdinateur (src/natif/Coque.jsx) lit MQ_ORDINATEUR de src/coque.js');
+  dit(!/LARGEUR_ORDINATEUR|min-width: \$\{|['"`]\(min-width: 1024px\)['"`]/.test(coque), 'aucun seuil en dur dans src/natif/Coque.jsx');
+  // Ailleurs dans le code des écrans : aucun matchMedia sur « 1024 » écrit à la main (le contenu large passe par MQ_CONTENU_LARGE).
+  const js = [];
+  const parcourirJs = (d) => { for (const e of fs.readdirSync(path.join(R, d), { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) parcourirJs(p); else if (/\.(jsx?|mjs)$/.test(e.name)) js.push(p); } };
+  parcourirJs('src');
+  const enDur = [];
+  for (const f of js) {
+    if (f === path.join('src', 'coque.js')) continue;
+    const src = sansCommentaires(lire(f) || '');
+    for (const m of src.matchAll(/matchMedia\(\s*['"`]\(min-width: ?1024px\)['"`]\s*\)|const q = ['"`]\(min-width: ?1024px\)['"`]/g)) enDur.push(`${f}:${src.slice(0, m.index).split('\n').length}`);
+  }
+  dit(enDur.length === 0, 'aucun « (min-width: 1024px) » en dur dans un matchMedia des écrans', enDur.slice(0, 6).join(' | '));
+  if (C) dit(C.MQ_CONTENU_LARGE === '(min-width: 1024px)', 'le contenu large (deux colonnes dans la coque d\'ordinateur) est défini dans src/coque.js', String(C.MQ_CONTENU_LARGE));
+  const reg = lire('src/ecrans/Reglages.jsx') || '';
+  dit(/MQ_CONTENU_LARGE/.test(reg) && !/const q = '\(max-width: 767px\)';/.test(reg), 'Paramètres : sommaire et page côte à côte seulement dans le contenu large');
+
   console.log(`\n${ok} conformes · ${ko} non conformes`);
   process.exit(ko ? 1 : 0);
 })();

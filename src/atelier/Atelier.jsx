@@ -16,6 +16,7 @@
 //     navigateur (src/atelier/iaFiche.js) — sur iPhone, AUCUNE mention d'IA.
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MQ_ORDINATEUR } from '../coque.js';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
@@ -62,7 +63,7 @@ const estImage = (f) => f && (/^image\//.test(f.type || '') || /\.(jpe?g|png|hei
 const lireLocal = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const ecrireLocal = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
 function useOrdinateur() {
-  const q = '(min-width: 1024px)';
+  const q = MQ_ORDINATEUR;   // (17 déc.) la règle de coque, src/coque.js
   const [o, setO] = React.useState(() => (typeof matchMedia === 'function' ? matchMedia(q).matches : false));
   React.useEffect(() => { if (typeof matchMedia !== 'function') return undefined; const m = matchMedia(q); const f = () => setO(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
   return o;

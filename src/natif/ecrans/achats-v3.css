@@ -108,6 +108,9 @@
 }
 :root body .av3-colonnes { display: grid !important; grid-template-columns: minmax(0, 1fr) 360px !important; gap: 20px !important; align-items: start !important; }
 @media (max-width: 1279px) { :root body .av3-colonnes { grid-template-columns: minmax(0, 1fr) 260px !important; } }
+/* (17 déc., audit tablette) Dans la coque d'ordinateur étroite (iPad en portrait : 468 à 594 px à droite de la barre latérale), deux
+   colonnes laissaient 188 px à la liste (« A… », « S… ») : une seule colonne, la colonne de droite passe dessous. */
+@media (max-width: 1023px) { :root body .av3-colonnes { grid-template-columns: minmax(0, 1fr) !important; } }
 :root body .av3-ordi .n-v3-liste { margin: 0 0 12px !important; }
 :root body .av3-ordi .av3-point { padding: 6px 4px 8px !important; }
 :root body .av3-ordi .av3-point-sous { padding-left: 25px !important; }

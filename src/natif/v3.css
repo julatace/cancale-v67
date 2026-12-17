@@ -716,7 +716,9 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 @layer vrm-v3 {
 /* (8 déc., « aucun ancien design » — Julien) PARAMÈTRES au téléphone : le titre de la page est DANS la barre du haut (la tête v3, son
    rond de retour à gauche) ; le grand titre d'avant posé sous la barre se tait (lu par le lecteur d'écran : le h1 caché reste). */
-@media (max-width: 1023px) {
+/* (17 déc., audit tablette T1) LA règle de coque (src/coque.js MQ_TELEPHONE, mot pour mot) : sous « 1023 » seule, le titre se taisait
+   aussi dans la coque d'ordinateur d'un iPad en portrait, qui ne dessine pas de tête pour cet écran — Paramètres sans titre. */
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   :root body .vrm-set .vrm-set-tete > .vrm-set-h1,
   :root body .vrm-set .ux-pm-titre { display: none !important; }
   /* Le « ? » de l'aide : le rond de la tête v3 (36 dessinés, 44 au doigt), à droite de « Sur cet appareil seulement ». */
@@ -764,8 +766,9 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 @media (min-width: 760px) {
   :root body .n-v3-pilules[data-arg-pilules] { align-self: stretch !important; padding-left: 0 !important; padding-right: 0 !important; }
 }
-/* À l'ordinateur, le titre de Paramètres a la taille du grand titre des autres écrans (30/700, premium-ecrans.css), plus 26. */
-@media (min-width: 1024px) {
+/* À l'ordinateur, le titre de Paramètres a la taille du grand titre des autres écrans (30/700, premium-ecrans.css), plus 26.
+   (17 déc.) Dans toute la coque d'ordinateur (src/coque.js MQ_ORDINATEUR), iPad en portrait compris. */
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   :root body .vrm-set .vrm-set-tete > .vrm-set-h1 { font: 700 30px/36px var(--n-police) !important; letter-spacing: -.025em !important; }
 }
 }

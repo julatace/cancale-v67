@@ -104,6 +104,14 @@
   .vrm-message-workspace { grid-template-columns:minmax(220px,300px) minmax(0,1fr); }
   .vrm-finance-metric.is-primary { grid-column:1/-1; }
 }
+@media(max-width:1023px) {
+  /* (17 déc., audit tablette T2) Dans la coque d'ORDINATEUR étroite (iPad en portrait : 468 à 594 px à droite de la barre latérale,
+     `data-n-volets` posé par la coque), la liste OU la conversation — comme au téléphone, avec le « ‹ » de la conversation pour
+     revenir. Côte à côte, la conversation tombait à 136 px (« Propo / ser / une / offre »). Le téléphone n'a pas `data-n-volets`. */
+  .vrm-app-shell[data-n-volets] .vrm-message-workspace[data-fils-espace] { grid-template-columns:minmax(0,1fr); }
+  .vrm-app-shell[data-n-volets] .vrm-message-workspace[data-fils-espace]:not([data-fil-ouvert]) > .vrm-chat-column,
+  .vrm-app-shell[data-n-volets] .vrm-message-workspace[data-fils-espace][data-fil-ouvert] > .vrm-inbox-column { display:none; }
+}
 @media(max-width:767px) {
   .vrm-message-workspace { display:block; }
   .vrm-chat-empty { display:none; }

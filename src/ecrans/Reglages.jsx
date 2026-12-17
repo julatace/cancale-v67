@@ -1,3 +1,4 @@
+import { MQ_CONTENU_LARGE } from '../coque.js';
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
 import { PlateformesSetting } from '../App.jsx';
 import { lazySur, versionChargee } from '../chargementSur.js';
@@ -3328,8 +3329,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
 // Téléphone (< 768 px) : les panneaux longs passent dans un sous-écran.
 // `matchMedia` qui lève ⇒ « pas su » ⇒ la disposition d'ordinateur, où tout
 // reste déplié (rien n'est caché sur une mesure ratée).
+// (17 déc., audit tablette T1) Le sommaire ET la page côte à côte demandent le contenu large (src/coque.js MQ_CONTENU_LARGE,
+// ≥ 1024 px) : à 768 px dans la coque d'ordinateur (iPad en portrait, souris en demi-écran) il ne reste que 468 px à droite de la
+// barre latérale — la page ouverte tombait à 94 px. En dessous : le sommaire, puis la page poussée (la disposition du téléphone).
 function useEtroitReglages() {
-  const q = '(max-width: 767px)';
+  const q = `not all and ${MQ_CONTENU_LARGE}`;
   const lire = () => { try { return window.matchMedia(q).matches; } catch (_) { return false; } };
   const [v, setV] = React.useState(lire);
   React.useEffect(() => {

@@ -37,7 +37,7 @@ export { Toast } from './Toast.jsx';
 export { Page, TetePage, PagePoussee, ChampRecherche, ContexteCoque } from './Page.jsx';
 export { BarreOnglets } from './BarreOnglets.jsx';
 export { BarreLaterale } from './BarreLaterale.jsx';
-export { Coque, CoqueRacine, CoqueEcran, ActionsCoque, FeuillePlus, Avatar, useOrdinateur, LARGEUR_ORDINATEUR } from './Coque.jsx';
+export { Coque, CoqueRacine, CoqueEcran, ActionsCoque, FeuillePlus, Avatar, useOrdinateur, useContenuLarge } from './Coque.jsx';
 export { TIRET, estVide, cx } from './outils.js';
 export { Barres } from './Barres.jsx';
 export { Vignettes, CodeRetrait } from './Vignettes.jsx';   // (19 nov.) ajoutés pour « Aujourd'hui » : src/natif/complements.css

@@ -18332,7 +18332,7 @@ function Toaster() {
   const enBas = !dansFiche && !enHaut && !!placeBas;
   // À l'ordinateur (pas de barre en bas) : en HAUT, centré sur le contenu (à droite de la barre latérale) — la bande au-dessus des
   // titres ne porte ni chiffre ni bouton ; en bas, il couvrait la dernière rangée de cartes.
-  const ordiPile = !dansFiche && !enBas && typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(min-width: 1024px)').matches;
+  const ordiPile = !dansFiche && !enBas && typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches;
   const pile = (
     <div className="vrm-toasts" data-toasts-place={dansFiche ? 'fiche' : enBas ? 'place-bas' : enHaut || ordiPile ? 'haut' : 'bas'} role="status" aria-live="polite" aria-atomic="false" style={{...(dansFiche || enBas ? {position:'relative'} : {position:'fixed',left:ordiPile ? 'var(--n-l-laterale, 240px)' : 0,right:0,...(enHaut || ordiPile ? {top:'calc(12px + env(safe-area-inset-top))'} : {bottom:'max(calc(92px + env(safe-area-inset-bottom)), calc(var(--vrm-clavier, 0px) + 12px))'}),zIndex:Z_MESSAGES}),
       display:'flex',flexDirection:'column',alignItems:'center',gap:8,padding:dansFiche ? 0 : '0 14px',pointerEvents:'none'}}

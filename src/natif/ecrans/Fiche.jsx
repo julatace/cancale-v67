@@ -18,7 +18,7 @@
 // VUE PURE : elle ne lit aucune donnée et ne porte aucune règle — elle dessine l'objet de `articleFiche`
 // (src/ficheProduit.js) et les gestes que lui passe `FichePaire.jsx`. Aucun style en ligne : src/natif/fiche.css.
 import React from 'react';
-import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Photos, Herite, Glyphe, useOrdinateur } from '../index.js';
+import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Photos, Herite, Glyphe, useContenuLarge } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
 import { EtatSite, etatVisuelSite } from '../../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) l'état d'un site dit par un mot et un point
@@ -60,7 +60,9 @@ export default function Fiche(props) {
 }
 function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', libelleRetour = '', onRetour, attrs = null, textes: T, rendre, portes = {}, edition = null, setEdition, calculMini = null,
   contexteBarre = '', publierSur = null, plein = null, proposition = null, ligneAction = null, gestes = [], rares = [], histoire = null, achatRelie = null, blocs = {}, sansNumero = '', suiteEtat = null }) {
-  const ordi = useOrdinateur();
+  // (17 déc., audit tablette T3) Deux colonnes seulement quand la place y est (≥ 1024 px, src/coque.js MQ_CONTENU_LARGE) ; de 744 à
+  // 1023 px la coque est celle de l'ordinateur (la fiche s'ouvre à droite de la barre latérale, fiche.css) avec la colonne unique.
+  const ordi = useContenuLarge();
   const [grand, setGrand] = React.useState(null);        // l'indice de la photo montrée en plein écran
   const [menu, setMenu] = React.useState(false);         // « Choisir une action »
   const [toutHist, setToutHist] = React.useState(false);
