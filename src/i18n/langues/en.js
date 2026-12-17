@@ -78,7 +78,8 @@ import ecran_journee_stats from './en/journeeStats.js';   // (21 nov.) Ma journ�
 import ecran_rentabilite from './en/rentabilite.js';   // (21 nov.) rentabilité : ce que tu vends le mieux, coût réel
 import ecran_gains from './en/gains.js';   // (24 nov.) ce que tu gagnes vraiment
 import ecran_export_compta from './en/exportCompta.js';   // (27 nov.) export comptable et URSSAF
-import ecran_paires_dorment from './en/pairesDorment.js';   // (27 nov.) « Paires qui dorment », le plan
+import ecran_paires_dorment from './en/pairesDorment.js';
+import ecran_partage_mois from './en/partageMois.js';   // (17 déc.) « Partager mon mois » : l’image du mois   // (27 nov.) « Paires qui dorment », le plan
 import ecran_boutons_donnees from './en/boutonsDonnees.js';   // (28 nov.) boutons et données parfaits
 import ecran_essouffle from './en/essouffle.js';   // (28 nov.) « S’essouffle »
 import ecran_sneakers from './en/sneakers.js';   // (28 nov.) « Sneakers » : référence, cote VRM, étiquettes, en masse
@@ -2774,6 +2775,7 @@ export default {
   ...ecran_debutant2,
   ...ecran_export_compta,
   ...ecran_paires_dorment,
+  ...ecran_partage_mois,
   ...ecran_boutons_donnees,
   ...ecran_essouffle,
   ...ecran_sneakers,

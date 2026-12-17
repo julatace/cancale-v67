@@ -57,6 +57,11 @@ export default {
   "av3.rienArrive": "Nichts angekommen.",
   // (9 déc., v4 validée par Julien)
   "v4.vendu.semaine": "Diese Woche verkauft",
+  // (17 déc., finitions) ce qui manque à un total partiel, nommé sous la somme connue
+  "v4.manque.sansMontant": {"one": "+{n} ohne Betrag", "other": "+{n} ohne Betrag"},
+  "v4.manque.sitesPasLus": {"one": "{n} Seite nicht gelesen", "other": "{n} Seiten nicht gelesen"},
+  "v4.manque.pasLus": {"one": "{n} Konto nicht gelesen", "other": "{n} Konten nicht gelesen"},
+  "v4.manque.lecture": "wird gelesen",
   "v4.vide.compte.titre": "Verbinde dein erstes Konto",
   "v4.vide.compte.ligne": "Deine Verkäufe und dein Geld erscheinen hier.",
   "v4.vendu.semaineMoins": "Diese Woche verkauft · nicht alles gelesen",
