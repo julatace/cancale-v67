@@ -43,7 +43,17 @@ const dit = (c, m, d) => { if (!c) ko++; console.log((c ? '✅ ' : '❌ ') + m +
 const SECOURS=['Bordereau envoyé au vendeur','Paiement validé','Commande expédiée et en cours d\'acheminement !',
  'Commande livrée !','Commande finalisée - l\'acheteur a validé la commande','Remboursement effectué',
  'Remboursement validé','Retour initié','Transaction suspendue - en attente de vérification.',
- 'Commande non réclamée - Retournée à l\'expéditeur.rice'];
+ 'Commande non réclamée - Retournée à l\'expéditeur.rice',
+ // (17 déc., constat D7) Corpus ÉLARGI : 10 statuts ne voyaient ni les échecs, ni les casiers, ni une capture en langue
+ // étrangère (d'avant 5.611), ni les tournures qu'une règle seule reconnaît. Libellés seulement, aucun acheteur.
+ 'Le paiement a échoué','Échec du paiement','Transaction refusée','Commande annulée','Commande annulée - article indisponible',
+ 'Bordereau d\'envoi commandé','Commande du bordereau d\'envoi validée','Le paiement a été validé',
+ 'La livraison n\'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais',
+ 'Ton colis est disponible dans le casier Vinted Go','Colis déposé à la consigne','Ton colis est prêt à être retiré',
+ 'Colis arrivé au point de retrait','Livré à domicile','Commande annulée - colis déposé en point relais',
+ 'Order cancelled','Refund completed','Payment failed','Shipping label sent to seller','Order completed!',
+ 'Order cancelled - parcel dropped off at a pick-up point','Refund issued - parcel at the locker',
+ 'Pedido cancelado','Rückerstattung abgeschlossen','Cancelled - colis déposé en point relais','Refund requested - colis disponible au casier Vinted Go','Préparation de la commande en cours',''];
 let S=SECOURS.slice();
 const APPSRC=APP;
 const URLB=(/const SUPABASE_URL = [^"\n]*"([^"]+)"/.exec(APPSRC)||[])[1];
@@ -55,7 +65,7 @@ async function corpus(){
     if(!r.ok) return;
     const st=new Set();
     for(const row of await r.json()) for(const o of (((row.data||{}).payload||{}).my_orders||[])) if(o&&o.status) st.add(String(o.status));
-    if(st.size) S=[...st].sort();
+    if(st.size) S=[...new Set([...SECOURS,...st])].sort();   // (17 déc., D7) la base ÉLARGIT le corpus, elle ne le remplace plus
   }catch(_){}
 }
 
@@ -69,14 +79,38 @@ const bloc=(src,nom)=>{ const i=src.indexOf('const '+nom+' = ('); if(i<0) return
   const txt=src.slice(src.indexOf('(',i), x);
   try { return eval('('+txt+')'); } catch(e){ console.log('eval KO',nom,e.message); return null; } };
 const appClassify = bloc(APP,'classifyOrderStatus');
-const extClassify = extraire(BG, /const classifySale = (\(st\) => [\s\S]*?);\n/);
+// (17 déc., constat D7) `classifySale` et `awaitingShip` n'existent plus dans l'extension : l'audit les cherchait encore,
+// affichait « non extraits » et SAUTAIT deux comparaisons sans rougir. Ré-ancré sur les fonctions d'aujourd'hui :
+//   · « vente revenue ? » — l'app `classifyOrderStatus(s) === 'cancelled'` ⇔ l'extension `PAS_UNE_VENTE.test(s)` ;
+//   · « à expédier ? » sur une VENTE (objet, avec et sans le champ machine) — l'app `aExpedier` (table des transactions
+//     vide) ⇔ l'extension `A_EXPEDIER`.
+// Et un extrait qui manque est désormais ROUGE : un contrôle qui ne peut pas échouer est pire qu'absent (§6.1).
+globalThis.classifyOrderStatus = appClassify;   // elle se nomme elle-même (sa mémoire par chaîne)
+const appPasVente = appClassify ? ((s) => appClassify(s) === 'cancelled') : null;
+const bgPasVenteRe = extraire(BG, /^const PAS_UNE_VENTE = (\/[^\n]*\/[a-z]*);$/m);
+const bgPasVente = bgPasVenteRe ? ((s) => bgPasVenteRe.test(s)) : null;
 const appShip = extraire(APP, /^const isAwaitingShipStatus = (\(s\) => [^\n]*?);$/m);
 const appRelay = extraire(APP, /^const isAtRelayStatus = (\(s\) => [^\n]*?);$/m);
 const bgShipConst = extraire(BG, /const AWAITING_SHIP = (\(s\) => [^\n]*?);\n/);
 const bgRelayConst = extraire(BG, /const AT_RELAY = (\(s\) => [^\n]*?);\n/);
-const bgShipLocal = extraire(BG, /const awaitingShip = (\(s\) => [^\n]*?);\n/);
 globalThis.isAwaitingShipStatus = appShip; globalThis.isAtRelayStatus = appRelay;
 const appNeedsBord = bloc(APP,'needsBordereau');
+// L'« à expédier » de l'app, avec ses voisines (table des transactions VIDE : la liste seule, comme l'extension).
+const appAExp = (() => {
+  const re = (nom) => extraire(APP, new RegExp('^const ' + nom + ' = (\\/[^\\n]*\\/[a-z]*);$', 'm'));
+  globalThis.needsBordereau = appNeedsBord; globalThis.PAS_UN_ENVOI = re('PAS_UN_ENVOI'); globalThis.COLIS_DEJA_BOUGE = re('COLIS_DEJA_BOUGE');
+  globalThis.tusDe = (o) => String((o && o.transaction_user_status) || '').toLowerCase();
+  globalThis.txnBloqueEnvoi = () => false; globalThis.txnPartiPlusFrais = () => false;
+  return globalThis.PAS_UN_ENVOI && globalThis.COLIS_DEJA_BOUGE ? bloc(APP,'aExpedier') : null;
+})();
+const bgAExp = (() => {
+  const i = BG.indexOf('function A_EXPEDIER(o) {'); if (i < 0) return null;
+  const j = BG.indexOf('\n}\n', i);
+  const dep = ['PAS_UN_ENVOI','COLIS_DEJA_BOUGE'].map((n) => (new RegExp('^const ' + n + ' = [^\\n]*$', 'm').exec(BG) || [''])[0]).join('\n');
+  const aw = (/^const AWAITING_SHIP = [^\n]*$/m.exec(BG) || [''])[0];
+  const bb = (() => { const a = BG.indexOf('function besoinBordereauTexte(status) {'); return a < 0 ? '' : BG.slice(a, BG.indexOf('\n}\n', a) + 2); })();
+  try { return new Function(dep + '\n' + aw + '\n' + bb + '\n' + BG.slice(i, j + 2) + '\nreturn A_EXPEDIER;')(); } catch (_) { return null; }
+})();
 // « faut-il GÉNÉRER le bordereau ? » — écrite dans les deux fichiers (l'app pour
 // l'afficher, l'extension pour agir). Deux copies = deux comportements possibles.
 const appGen = bloc(APP,'aGenererBordereau');
@@ -87,12 +121,12 @@ const bgNorm = extraire(BG, /const normT = (\(t\) => [^\n]*?);\n/);
 // `bgNorm` vivait dans le panneau (buildPanelData, retiré en 5.130) : sans lui
 // l'extension ne rapproche plus aucun titre, il n'y a donc plus deux règles à
 // comparer. S'il revient, la comparaison revient avec lui.
-const dispo={appClassify,extClassify,appShip,appRelay,bgShipConst,bgRelayConst,bgShipLocal,appNeedsBord,appNorm,appGen,bgGen};
+const dispo={appPasVente,bgPasVente,appShip,appRelay,bgShipConst,bgRelayConst,appNeedsBord,appAExp,bgAExp,appGen,bgGen};
 const manquants=Object.entries(dispo).filter(([k,v])=>!v).map(([k])=>k);
-if(manquants.length) console.log('⚠️ non extraits :', manquants.join(', '));
+dit(!manquants.length, 'chaque règle comparée est extraite de son fichier (un extrait qui manque ne saute plus en silence)', manquants.join(', '));
 
 const cmp=(nom,a,b)=>{
-  if(!a||!b) return;
+  if(!a||!b){ dit(false, nom, 'une des deux règles n\'a pas été extraite — rien n\'est comparé'); return; }
   const ecarts=S.filter(s=>String(a(s))!==String(b(s)));
   dit(ecarts.length===0, nom, `${ecarts.length} désaccord(s) sur ${S.length} statuts`);
   ecarts.slice(0,8).forEach(s=>console.log(`     « ${s} » → app=${a(s)} / ext=${b(s)}`));
@@ -100,9 +134,14 @@ const cmp=(nom,a,b)=>{
 (async()=>{
 await corpus();
 console.log('Statuts distincts en base :', S.length);
-cmp('classification vente (annulée/finalisée/en cours)', appClassify, extClassify);
-cmp('à expédier (app vs extension)', appShip, bgShipConst);
-cmp('à expédier (les DEUX copies internes de l\'extension)', bgShipConst, bgShipLocal);
+cmp('vente REVENUE (annulée, refusée, remboursée, paiement échoué) : app vs extension', appPasVente, bgPasVente);
+cmp('bordereau en attente d\'envoi (texte) : app vs extension', appShip, bgShipConst);
+// Sur des VENTES (objets), avec chaque valeur du champ machine et sans lui.
+for (const tus of [undefined, 'needs_action', 'waiting', 'completed', 'failed']) {
+  const a = appAExp && ((s) => appAExp(tus === undefined ? { status: s } : { status: s, transaction_user_status: tus }));
+  const b = bgAExp && ((s) => bgAExp(tus === undefined ? { status: s } : { status: s, transaction_user_status: tus }));
+  cmp(`à expédier, vente ${tus ? '`' + tus + '`' : 'sans champ machine'} : app aExpedier vs extension A_EXPEDIER`, a, b);
+}
 cmp('au point relais (app vs extension)', appRelay, bgRelayConst);
 cmp('bordereau À GÉNÉRER (app vs extension)', appGen, bgGen);
 const titres=['Nike  Air   MAX 1','  adidas Spezial ','ÉTÉ  Blanc'];
