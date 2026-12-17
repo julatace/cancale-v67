@@ -4702,6 +4702,8 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   // (5.366) Sa page Vinted a rendu ses données : la vérification anti-robot est passée.
   secuLectureNormale('vinted', String(uid)).catch(() => {});
   noterLuNormal(String(uid)).catch(() => {});   // 5.520 : l'heure de cette réponse normale, PAR COMPTE (la vérification passée lève l'arrêt seule)
+  // 5.691 (`captetout`) : évaluations, abonnés, ses favoris, restrictions, badges — la réponse que SA page a reçue.
+  if (RE_CAPTE_TOUT.test(String(type || ''))) { await rangerCapteTout(uid, domain, type, id, parsed, httpStatus); return; }
   // 5.676 (`boiteapprise`) : la boîte que la PAGE a reçue, lue défensivement (forme pas comprise ⇒ notée, rien rangé) ; reçue
   //    d'une autre adresse que l'ancienne (`/api/v2/inbox`, 404 depuis le 14 déc.) ⇒ cette adresse est APPRISE pour les lectures.
   if (type === 'inbox') {
@@ -10194,6 +10196,127 @@ function historiqueAvis(avant, point, maintenant = Date.now()) {
   l.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   return l.slice(-AVIS_HISTO_MAX);
 }
+// ══════════════════════════════════════════════════════════════════════════════
+// 5.691 (`captetout`, Julien, 17 déc. : « je veux vraiment que l'extension capte absolument tout ») — CE QUE LA PAGE
+// CHARGE ET QUE L'EXTENSION LAISSAIT PASSER. Adresses MESURÉES dans `seen_urls` (17 déc.) ; reconnues par inject.js
+// (`HARVEST`, GET 2xx seulement) ; aucune requête de plus. Règles :
+//  · le compte est celui de l'onglet (`activeAccountId`), jamais un champ du message ;
+//  · une adresse qui nomme un membre (`user_id`, `/users/{id}/`) n'est rangée que si c'est SON profil (`profilIdRange`) :
+//    profil pas lu ⇒ rien (rattrapé à la visite suivante), un autre membre ⇒ rien (§5) ;
+//  · lire-fusionner-réécrire : une lecture ratée de la ligne n'écrit RIEN ; une liste ne rétrécit jamais sauf réponse
+//    COMPLÈTE (items ≥ total annoncé, page 1) ;
+//  · une forme inconnue ⇒ rien rangé, la diag le dit (« pas su » ≠ « rien »).
+const RE_CAPTE_TOUT = /^(?:feedbacks_summary|feedbacks_page|followers|mesfavoris|restrictions|badges)$/;
+const CAPTE_TOUT_MAX = { avis: 1000, abonnes: 2000, favoris: 1000 };
+function fusionAvis(avant, nouveaux) {
+  const par = new Map();
+  for (const a of Array.isArray(avant) ? avant : []) { const p = avisPropre(a); if (p && p.id) par.set(p.id, p); }
+  for (const a of Array.isArray(nouveaux) ? nouveaux : []) { const p = avisPropre(a); if (p && p.id) par.set(p.id, p); }
+  const t = (a) => { const x = Date.parse(a.created_at || ''); return Number.isFinite(x) ? x : (Number(a.created_at_ts) || 0) * (Number(a.created_at_ts) > 1e11 ? 1 : 1000); };
+  return [...par.values()].sort((a, b) => t(b) - t(a)).slice(0, CAPTE_TOUT_MAX.avis);
+}
+// Une réponse d'une forme jamais mesurée, élaguée : profondeur 4, 50 éléments par liste, 40 clés par objet, textes de
+// 300 caractères — assez pour la lire, jamais une page entière.
+function elaguerCapte(v, d = 0) {
+  if (v == null || typeof v === 'number' || typeof v === 'boolean') return v;
+  if (typeof v === 'string') return v.slice(0, 300);
+  if (d >= 4) return null;
+  if (Array.isArray(v)) return v.slice(0, 50).map((x) => elaguerCapte(x, d + 1));
+  if (typeof v === 'object') { const o = {}; for (const k of Object.keys(v).slice(0, 40)) if (/^[A-Za-z_][\w-]{0,39}$/.test(k)) o[k] = elaguerCapte(v[k], d + 1); return o; }
+  return null;
+}
+// La PREMIÈRE liste d'objets de la réponse (à deux niveaux) : son nombre, ou null (aucune liste reconnue ⇒ « pas su »).
+function nombreListeCapte(j) {
+  if (Array.isArray(j)) return j.length;
+  if (!j || typeof j !== 'object') return null;
+  const file = [[j, 0]];
+  while (file.length) { const [o, d] = file.shift(); for (const k of Object.keys(o).slice(0, 40)) { const v = o[k]; if (Array.isArray(v) && (!v.length || v.some((x) => x && typeof x === 'object'))) return v.length; if (v && typeof v === 'object' && !Array.isArray(v) && d < 1) file.push([v, d + 1]); } }
+  return null;
+}
+const totalPagination = (j) => { const p = j && j.pagination; const n = p && Number(p.total_entries); return Number.isInteger(n) && n >= 0 ? n : null; };
+const pageDe = (j) => { const p = j && j.pagination; const n = p && Number(p.current_page); return Number.isInteger(n) && n > 0 ? n : null; };
+function abonnePropre(u) {
+  if (!u || typeof u !== 'object') return null;
+  const id = String(u.id == null ? '' : u.id);
+  if (!/^[1-9]\d{0,19}$/.test(id)) return null;
+  return { id, login: typeof u.login === 'string' ? u.login.slice(0, 60) : '' };
+}
+function favoriPropre(it) {
+  if (!it || typeof it !== 'object') return null;
+  const id = String(it.id == null ? '' : it.id);
+  if (!/^[1-9]\d{0,19}$/.test(id)) return null;
+  const o = { id, title: typeof it.title === 'string' ? it.title.slice(0, 200) : '' };
+  const pr = it.price && typeof it.price === 'object' ? it.price.amount : it.price;
+  if (pr != null && Number.isFinite(Number(pr))) o.price = Number(pr);
+  if (typeof it.url === 'string' && /^https:\/\/(?:www\.)?vinted\.[a-z.]{2,6}\//.test(it.url)) o.url = it.url.slice(0, 400);
+  const ph = it.photo && typeof it.photo === 'object' ? it.photo.url : null;
+  if (typeof ph === 'string' && /^https:\/\//.test(ph)) o.photo = ph.slice(0, 400);
+  return o;
+}
+// Fusion d'une liste par id : réponse COMPLÈTE (page 1, tout le total) ⇒ elle remplace ; sinon union (jamais plus pauvre).
+function fusionListeCapte(avant, nouveaux, complete, max) {
+  if (complete) return nouveaux.slice(0, max);
+  const par = new Map();
+  for (const x of Array.isArray(avant) ? avant : []) if (x && x.id) par.set(String(x.id), x);
+  for (const x of nouveaux) par.set(String(x.id), x);
+  return [...par.values()].slice(0, max);
+}
+async function rangerCapteTout(uid, domain, type, id, j, httpStatus) {
+  const st = Number(httpStatus) || 0;
+  if (st && (st < 200 || st >= 300)) { noterDiag('capte_tout_statut_' + type); return false; }
+  const dom = domain || 'www.vinted.fr';
+  const maintenant = new Date().toISOString();
+  const ecrire = async (suffixe, n, payload) => {
+    const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_${suffixe}`, data: { type: suffixe, uid: String(uid), domain: dom, capturedAt: maintenant, nItems: n, payload } }], 'id');
+    noterDiag(ok === false ? 'capte_tout_ecriture_ratee_' + type : 'capte_tout_ecrit_' + type);
+    return ok !== false;
+  };
+  // Une adresse qui nomme un membre : SON profil seulement (§5 — l'évaluation, les abonnés d'un autre ne sont pas les siens).
+  if (/^(?:feedbacks_summary|feedbacks_page|followers|mesfavoris)$/.test(type)) {
+    const pid = await profilIdRange(uid);
+    if (pid === null) { noterDiag('capte_tout_profil_pas_lu_' + type); return false; }
+    if (!pid || id == null || String(id) !== pid) { noterDiag('capte_tout_autre_membre_' + type); return false; }
+  }
+  if (type === 'feedbacks_page' || type === 'feedbacks_summary') {
+    const liste = type === 'feedbacks_page' ? (j && Array.isArray(j.user_feedbacks) ? j.user_feedbacks : null) : [];
+    if (liste === null) { noterDiag('capte_tout_forme_feedbacks'); return false; }
+    let resume = null;
+    if (type === 'feedbacks_summary') { resume = elaguerCapte(j); if (!resume || typeof resume !== 'object' || Array.isArray(resume)) { noterDiag('capte_tout_forme_summary'); return false; } }
+    const hr = await sbGet(`app_data?id=eq.harvest_${uid}_feedbacks&select=h:data->payload->historique,a:data->payload->user_feedbacks,p:data->payload->pagination,s:data->payload->summary`);
+    if (hr === null) { noterDiag('capte_tout_lecture_ratee_feedbacks'); return false; }
+    const r = (hr && hr[0]) || {};
+    const fusion = fusionAvis(r.a, liste);
+    const tot = totalPagination(j);
+    const pag = tot != null ? { total_entries: tot, total_pages: Number(j.pagination.total_pages) || null } : (r.p && typeof r.p === 'object' ? r.p : null);
+    const summary = resume || (r.s && typeof r.s === 'object' ? r.s : null);
+    const historique = Array.isArray(r.h) ? r.h : [];
+    const ok = await ecrire('feedbacks', fusion.length, { user_feedbacks: fusion, ...(pag ? { pagination: pag } : {}), historique, ...(summary ? { summary } : {}) });
+    if (ok && liste.length) await signalerAvisLus(uid);   // le serveur sonne une fois par avis bas (api/_lib/avis-negatif.js)
+    return ok;
+  }
+  if (type === 'followers' || type === 'mesfavoris') {
+    const brute = type === 'followers' ? (j && (Array.isArray(j.users) ? j.users : Array.isArray(j.followers) ? j.followers : null)) : (j && Array.isArray(j.items) ? j.items : null);
+    if (!brute) { noterDiag('capte_tout_forme_' + type); return false; }
+    const propres = brute.map(type === 'followers' ? abonnePropre : favoriPropre).filter(Boolean);
+    const suffixe = type === 'followers' ? 'abonnes' : 'mesfavoris';
+    const cle = type === 'followers' ? 'users' : 'items';
+    const hr = await sbGet(`app_data?id=eq.harvest_${uid}_${suffixe}&select=l:data->payload->${cle},t:data->payload->total`);
+    if (hr === null) { noterDiag('capte_tout_lecture_ratee_' + type); return false; }
+    const tot = totalPagination(j);
+    const complete = (pageDe(j) || 1) === 1 && tot != null && propres.length >= tot;
+    const liste = fusionListeCapte(hr && hr[0] && hr[0].l, propres, complete, type === 'followers' ? CAPTE_TOUT_MAX.abonnes : CAPTE_TOUT_MAX.favoris);
+    const total = tot != null ? tot : (hr && hr[0] && Number.isInteger(hr[0].t) ? hr[0].t : null);
+    return ecrire(suffixe, liste.length, { [cle]: liste, total, complete });
+  }
+  if (type === 'restrictions' || type === 'badges') {
+    if (!j || typeof j !== 'object') { noterDiag('capte_tout_forme_' + type); return false; }
+    const suffixe = type === 'restrictions' ? 'restrictions' : (id === 'achieved' ? 'badges_obtenus' : 'badges');
+    const n = nombreListeCapte(j);
+    // Une réponse COMPLÈTE de l'état du compte : la plus fraîche fait foi (une liste vide lue = « aucune », pas « pas su »).
+    return ecrire(suffixe, n == null ? null : n, { n, brut: elaguerCapte(j) });
+  }
+  return false;
+}
 async function capterAvis(uid) {
   try {
     if (!uid) return false;
@@ -10224,11 +10347,15 @@ async function capterAvis(uid) {
     const pag = rep.json.pagination && typeof rep.json.pagination === 'object' ? { total_entries: Number(rep.json.pagination.total_entries) || null, total_pages: Number(rep.json.pagination.total_pages) || null } : null;
     // 5.340 — L'HISTORIQUE DATÉ (lire-fusionner-réécrire) : l'historique d'avant, projeté
     // en scalaire ; une lecture ratée n'écrit RIEN (sinon elle effacerait l'historique).
-    const hr = await sbGet(`app_data?id=eq.harvest_${uid}_feedbacks&select=h:data->payload->historique`);
+    // 5.691 (`captetout`) : la ligne entière d'avant (avis vus par la page, résumé), projetée ; l'écriture FUSIONNE par id :
+    //    cette page 1 n'efface plus les pages 2, 3… que SA page a chargées (une capture partielle n'écrase jamais, §4.2).
+    const hr = await sbGet(`app_data?id=eq.harvest_${uid}_feedbacks&select=h:data->payload->historique,a:data->payload->user_feedbacks,s:data->payload->summary`);
     if (hr === null) { noterDiag('avis_historique_lecture_ratee'); return false; }
     const maintenant = new Date().toISOString();
     const historique = historiqueAvis(hr && hr[0] && hr[0].h, pointAvis(maintenant, user_feedbacks, pag));
-    const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_feedbacks`, data: { type: 'feedbacks', uid: String(uid), domain: acc.domain || 'www.vinted.fr', capturedAt: maintenant, nItems: user_feedbacks.length, payload: { user_feedbacks, ...(pag ? { pagination: pag } : {}), historique } } }], 'id');
+    const fusion = fusionAvis(hr && hr[0] && hr[0].a, user_feedbacks);
+    const resume = hr && hr[0] && hr[0].s && typeof hr[0].s === 'object' ? hr[0].s : null;
+    const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_feedbacks`, data: { type: 'feedbacks', uid: String(uid), domain: acc.domain || 'www.vinted.fr', capturedAt: maintenant, nItems: fusion.length, payload: { user_feedbacks: fusion, ...(pag ? { pagination: pag } : {}), historique, ...(resume ? { summary: resume } : {}) } } }], 'id');
     noterDiag(ok === false ? 'avis_ecriture_ratee' : 'avis_ecrits');
     if (ok !== false) await signalerAvisLus(uid);   // 5.352 : seulement une écriture réussie
     return ok !== false;
@@ -38394,7 +38521,7 @@ const SORTES_LIGNES = [
   [/^harvest_(\d{1,20})_txn_.+$/, 'vinted', 'transactions'],
   [/^harvest_(\d{1,20})_label_(?!latest$).+$/, 'vinted', 'bordereaux'],   // `label_latest` : la copie du dernier, pas un bordereau de plus
   [/^harvest_(\d{1,20})_(?:suivi_.+|ship_.+|retour_.+|litige_.+)$/, 'vinted', 'colis'],
-  [/^harvest_(\d{1,20})_profile$/, 'vinted', 'profil'],
+  [/^harvest_(\d{1,20})_(?:profile|abonnes|mesfavoris|restrictions|badges|badges_obtenus)$/, 'vinted', 'profil'],   // 5.691 (`captetout`) : l'état du compte
   [/^harvest_(\d{1,20})_feedbacks$/, 'vinted', 'avis'],
   [/^lbc_(?:listings|publiees|a_retirer)$/, 'leboncoin', 'annonces'],
   [/^lbc_ventes$/, 'leboncoin', 'ventes'],
