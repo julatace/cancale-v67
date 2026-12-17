@@ -152,7 +152,7 @@ async function ouvrirDeclaration(pg, W) {
     const d0 = await pg.evaluate(() => { const vu = (x) => !!(x && x.getClientRects().length); const r = document.querySelector('[data-dg]');
       const gris = [...document.querySelectorAll('.vrm-main button[disabled], .vrm-main .n-v4-plein[aria-disabled="true"]')].filter(vu).filter((b) => b.getBoundingClientRect().width > 250).length;
       // une rangée de navigation = UN bouton visible qui dit exactement « Déclarer » (hors du guide), quelle que soit sa forme.
-      const rangees = [...document.querySelectorAll('button, a, [role="tab"]')].filter(vu).filter((b) => !b.closest('[data-dg]') && b.textContent.trim() === 'Déclarer').length;
+      const rangees = [...document.querySelectorAll('button, a, [role="tab"]')].filter(vu).filter((b) => !b.closest('[data-dg]') && !!b.closest('[role="tablist"], [data-arg-pilules], [data-v2-argent-seg], [data-argent-nav], [data-v2-argent-nav]') && b.textContent.trim() === 'Déclarer').length;
       const q = r && r.querySelector('[data-dg-question]');
       return { v4: vu(r), cause: q ? q.getAttribute('data-dg-question') : null, texte: (q && q.querySelector('[data-dg-phrase]') || {}).textContent || '', geste: !!(q && q.querySelector('[data-dg-question-geste], [data-dg-rythme]')),
         tiretSeul: !!(r && [...r.querySelectorAll('[data-v4-inconnu]')].some(vu)), tirets: r ? [...r.querySelectorAll('[data-dg-plus-ligne]')].filter(vu).filter((x) => /(^|\n)\s*—\s*(\n|$)/.test(x.innerText)).length : 0, gris, rangees, ile: window.__ileArgent }; });

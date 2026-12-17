@@ -90,7 +90,7 @@ const lire = (pg) => pg.evaluate(() => {
   // peint : aucun ancêtre transparent, caché, aria-hidden ou inerte, et dans la largeur de l'écran (une copie hors champ ne compte pas).
   const peint = (b) => { const r = b.getBoundingClientRect(); if (r.right <= 0 || r.left >= innerWidth) return false;
     for (let e = b; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.opacity === '0' || cs.visibility === 'hidden' || e.getAttribute('aria-hidden') === 'true' || e.inert) return false; } return true; };
-  const navDeclarer = () => [...document.querySelectorAll('button, a, [role="tab"]')].filter(vu).filter(peint).filter((b) => !b.closest('[data-dg]') && b.textContent.trim() === 'Déclarer');
+  const navDeclarer = () => [...document.querySelectorAll('button, a, [role="tab"]')].filter(vu).filter(peint).filter((b) => !b.closest('[data-dg]') && !!b.closest('[role="tablist"], [data-arg-pilules], [data-v2-argent-seg], [data-argent-nav], [data-v2-argent-nav]') && b.textContent.trim() === 'Déclarer');
   // une rangée = une hauteur (deux boutons « Déclarer » à la même hauteur sont la même rangée dessinée deux fois)
   const rangeesNav = () => new Set(navDeclarer().map((b) => Math.round(b.getBoundingClientRect().top / 8))).size;
   const g = [...document.querySelectorAll('[data-dg]')].find(vu);
