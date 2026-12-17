@@ -229,7 +229,8 @@ async function partieB(nav, viewport, tactile, sombre) {
           // Achats montre sa rangée au plus tard 20 s après l'ouverture : 30 s couvrent la règle de l'app sans deviner un délai.
           let trouve = await attendrePret(ecran === 'achats' && w < 600 ? 8000 : 30000);
           if (!trouve && ecran === 'achats' && w < 600) {
-            const plus = pg.locator('[data-v4-plus="achats"]:visible').first();
+            // Le « ⋯ » de la tête (v4 : `data-n-coque-plus`, qui ouvre la feuille d'Achats ; ancien : `data-v4-plus`).
+            const plus = pg.locator('[data-v4-plus="achats"]:visible, [data-n-coque-plus]:visible').first();
             if (await plus.count()) { await plus.click(); trouve = await attendrePret(30000); }
           }
           const vu = await pg.evaluate(({ src, s }) => (new Function('return ' + src)())(s), { src: ETAT.toString(), s: SEL });
