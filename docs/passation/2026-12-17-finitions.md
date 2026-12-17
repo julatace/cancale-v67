@@ -35,7 +35,7 @@ Colonne « propriétaire » : « — » veut dire que le fichier est libre. Sino
 | # | défaut | écran | propriétaire | état |
 |---|---|---|---|---|
 | 1 | **Six dessins d'interrupteur.** Menu : pouce gris sur piste grise, presque invisible. Mes comptes : piste blanche, pouce noir. Communauté : vert iOS `#34C759`, or le vert est réservé à une hausse. Profil : case native de 44 × 26 (`accent-color`). Réglages : `vrm-switch`. eBay : un dessin en style en ligne. Discrétion : 44 × 26. | partout | — | **corrigé** (`claude/finitions-interrupteurs-17dec`) |
-| 2 | **L'attente des écrans de « Plus » colle aux bords.** Le squelette va de 0 à 390 px. Les cartes de l'écran fini sont dans la marge de 22 px. À l'arrivée, tout rentre de 22 px d'un coup. Cause : `.vrm-skeleton.is-lignes > .n-groupe-carte { margin: 0 }`, et la règle v4 des marges exclut `data-espace="autres"`. | Paramètres, Connexions, Communauté, Extension | — | à corriger (banc `finitions-chargement.cjs`) |
+| 2 | **L'attente des écrans de « Plus » colle aux bords.** Le squelette va de 0 à 390 px. Les cartes de l'écran fini sont dans la marge de 22 px. À l'arrivée, tout rentre de 22 px d'un coup. Cause : `.vrm-skeleton.is-lignes > .n-groupe-carte { margin: 0 }`, et la règle v4 des marges exclut `data-espace="autres"`. | Paramètres, Connexions, Communauté, Extension | — | **artefact de l'ancien DOM** : sous `defaut`, Paramètres attend avec la forme de l'écran (voir dessous) |
 | 3 | **L'attente de Messages n'a pas la forme de la liste.** Elle montre une carte par rangée, alors que la liste arrive en un seul groupe. Ses pilules n'ont pas non plus la largeur des vraies. | Messages | #2141, #2031, #2034 (FilsTous.jsx) | noté |
 | 4 | **Des cases dont la valeur est « — » en grand.** La vrm-design les interdit (AJOUT 3.3) : une carte sans valeur ne se montre pas, une ligne grise la remplace. Le « pas su » de §5 reste dit, mais en une ligne. Exemples : Favoris (« — Cette semaine », « — Écrits »), Aujourd'hui (« — En attente », « — Disponible »), Argent (« Reçu — »), fiche (« — Achat »). | Favoris, Aujourd'hui, Argent, fiche | #2080 (Aujourd'hui, fiche) ; Favoris : `RelanceFavorisCarte.jsx` (2 PR) | noté |
 | 5 | **États vides disparates.** Annonces : petit bouton gris centré à mi-hauteur. Ventes, Achats et Messages : grand plein blanc pleine largeur, icône en haut. Stock : texte aligné à gauche, plein noir. Favoris vide : cases vides et « Envoyer » éteint. L'icône est posée entre 130 et 300 px selon l'écran. | vides | Annonces : `claude/annonces-filtres-17dec` | à unifier par `src/natif/Vide.jsx` |
@@ -49,6 +49,16 @@ Colonne « propriétaire » : « — » veut dire que le fichier est libre. Sino
 | 13 | **E-mails : la pastille du code (« 300 000 ») coupe le titre** (« Votre colis 418000… »). | E-mails | — | noté |
 | 14 | **Annonces et Argent restent en squelette plus de 4 s** quand la machine est chargée. C'est une question de vitesse, pas de dessin ; `budget-vitesse` n'a pas été touché. | Annonces, Argent | `claude/annonces-filtres-17dec` | noté |
 | 15 | **« Bordereaux auto » (Compta, ancien écran) est encore un bouton texte** « … : activés », avec du français écrit en dur. Il garde son `role="switch"` (permis par l'audit) en attendant d'être traduit et redessiné. | Compta | — | noté |
+| 16 | **« Vendu cette semaine · pas tout lu »** : la somme connue, sans dire ce qui manque ; Argent « au moins X € » au-dessus de « N prix manquants » ; Achats du jour « au moins · 2 sans prix » (Julien : « fais pas le inférieur ou égal »). | Aujourd'hui, Argent | — | **corrigé** (`claude/finitions-au-moins-17dec`) : la somme connue, le manque nommé dessous |
+| 17 | **Trois rayons et deux encres pour le bouton plein** (27, 999 et 8 px ; noir pur #000 au téléphone sur Connexions, Extension, eBay). | Connexions, Extension, eBay | — | **corrigé** (`claude/finitions-plein-17dec`) : 999 px, 54 / 44, le jeton |
+| 18 | **Paramètres : deux squelettes de suite** (celui de l'écran, puis trois rangées génériques du morceau chargé à la demande), aucun à la forme de l'écran. | Paramètres | — | **corrigé** (`claude/finitions-chargement-17dec`) : une seule attente, recherche · compte · rubriques au pixel |
+
+### Revérifié sous `defaut` : ce qui n'existe pas chez Julien
+
+Ces défauts venaient de captures prises sans `BANC_DESIGN_V2=defaut` (ancien DOM) ; rien n'a été changé pour eux :
+- audit visuel #2 (bénéfice coupé « 578,00 ( »), #3 (deux h1), #5 (accent du plein différent à l'ordinateur) ;
+- audit UX #19 (le squelette d'Achats qui ne finit pas), #22 (grille d'icônes de Réglages), #26 (l'île « Mis à jour » sur la ligne d'alerte : dans la v4 l'alerte est à y ≈ 90, sous le titre) ;
+- la capture « Vendu · mois … au moins », photos sur la courbe, bénéfice sur 3 lignes (ancien Aujourd'hui).
 
 ## Ce qui est fait
 
