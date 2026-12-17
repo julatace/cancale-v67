@@ -127,8 +127,8 @@ Demandé par la session qui a lancé l'audit (relance sous `defaut`, `claude/aud
 ### Preuves (`BANC_DESIGN_V2=defaut`)
 | contrôle | origin/main | branche |
 |---|---|---|
-| `accessibilite.cjs` (A, B, C, E, 390 et 1512) | voir la PR (relancé sur origin/main) | **348 ✅ · 0 ❌** |
-| `accessibilite-clavier.cjs` | voir la PR | **233 ✅ · 0 ❌** |
+| `accessibilite.cjs` (A, B, C, E, 390 et 1512) | 327 ✅ · **19 ❌** (A-18, A-19, A-6, A-16, « Nouvel achat ») | **348 ✅ · 0 ❌** |
+| `accessibilite-clavier.cjs` | 220 ✅ · **13 ❌** (A-21, Achats K2, K3/K4) | **233 ✅ · 0 ❌** |
 | constats F15 | ❌ 1,66 / 2,01:1 | ✅ 3,32 / 5,02:1 |
 | feuilles : 44 px d'Imprimante | ❌ S 40 px, L 38 px | ✅ |
 | pannes p500 : héros squelette | ❌ 1 | ✅ 0 |
