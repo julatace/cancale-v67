@@ -108,7 +108,10 @@ const lireFiltre = (pg, liste) => pg.evaluate((liste) => {
     resume: menu ? menu.querySelector('summary').innerText.replace(/\s+/g, ' ').trim() : '',
     lignes: liste === 'annonces' ? Array.from(r.querySelectorAll('.table6 [data-annonce]')).map((x) => x.getAttribute('data-annonce')) : Array.from(r.querySelectorAll('[data-vente]')).map((x) => x.getAttribute('data-vente')),
     ranges: window.__ranges.filter((o) => o.vrmFiltresStatut).map((o) => o.vrmFiltresStatut),
-    resumeBrut: menu ? menu.querySelector('summary').innerText.trim() : '',
+    // L'écart AFFICHÉ entre le « · » et le statut choisi (px) : une espace avalée par la mise en page vaut 0.
+    ecartPoint: (() => { try { const sm = menu && menu.querySelector('summary'); const sp = sm && sm.querySelector('[data-fs-resume]'); if (!sp) return null;
+      for (const nd of sm.childNodes) { if (nd.nodeType !== 3) continue; const i = nd.data.lastIndexOf('·'); if (i < 0) continue; const rg = document.createRange(); rg.setStart(nd, i); rg.setEnd(nd, i + 1);
+        return Math.round(sp.getBoundingClientRect().left - rg.getBoundingClientRect().right); } } catch (_) {} return null; })(),
     compte: (() => { const n = r.querySelector('[data-ann-n]'); return n ? n.innerText.trim() : ''; })(),
   };
 }, liste);
@@ -168,7 +171,7 @@ const majLue = (pg) => pg.evaluate(() => { const r = document.getElementById('vr
         await cap(t.pg, `filtres-${site}-2-en-vente`);
         dit(f.coches.join() === 'en_vente' && f.lignes.length === enVente.length && f.lignes.every((id) => enVente.includes(id)) && f.tout === false, `${site} : « En vente » touché ⇒ seulement les ${enVente.length} en vente`, JSON.stringify(f));
         // (17 déc., revue) « Statut · En vente » : une espace de chaque côté du point, telle que l'écran la MONTRE (innerText brut).
-        dit(/\S\s·\s\S/.test(f.resumeBrut), `${site} : le menu dit « Statut · En vente » (espaces autour du point)`, JSON.stringify(f.resumeBrut));
+        dit(f.ecartPoint != null && f.ecartPoint >= 2, `${site} : le menu dit « Statut · En vente » (une espace VISIBLE après le point)`, JSON.stringify({ ecart: f.ecartPoint }));
         if (f.compte) dit(!/\(s\)|\/i\b/.test(f.compte) && new RegExp('^' + enVente.length + ' ').test(f.compte), `${site} : « ${enVente.length} articles », un vrai pluriel (jamais « article(s) »)`, JSON.stringify(f.compte));
         if (brouillons.length) {
           await cocher(t.pg, '[data-ann-statut="brouillon"]');
