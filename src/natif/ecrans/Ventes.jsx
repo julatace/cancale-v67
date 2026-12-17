@@ -906,7 +906,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // (avant le 20 nov., la page natif de « Toutes » était cachée par cette règle : on ne revenait plus à « À envoyer »).
   // (10 déc. après-midi) Sous « Retours et litiges », les retours à suivre (étiquettes, colis qui reviennent, litiges : le bloc
   // `RetoursVentes`, les mêmes gestes) passent AVANT la liste des ventes de la case ; « À régler » reste dans « ⋯ ».
-  if (surListe) return <><div className="vv-tete" data-vq-tete-colle="">{barreHaut}<div className={ordinateur ? 'n-vt-segment n-vt-segment-seul' : 'n-vt-segment n-vt-segment-tel vq-cases-tel'} data-vn="ventes" data-vn-onglet={m.onglet}>{ordinateur ? segment : tuilesCases}{ordinateur ? filtre : null}{ordinateur ? <BoutonIcone libelle={tr('vn.plus')} icone={<Icon name="more" size={22}/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/> : null}</div></div>{m.onglet === 'retours' && retoursBloc ? <div className="vq-retours-bloc" data-vq-retours-bloc="">{retoursBloc}</div> : null}<DonneesDu flux={['ventes', 'commandes']}/>{children}{feuilles}</>;
+  if (surListe) return <><div className="vv-tete" data-vq-tete-colle=""><div className={ordinateur ? 'n-vt-segment n-vt-segment-seul' : 'n-vt-segment n-vt-segment-tel vq-cases-tel'} data-vn="ventes" data-vn-onglet={m.onglet}>{ordinateur ? segment : tuilesCases}{ordinateur ? filtre : null}{ordinateur ? <BoutonIcone libelle={tr('vn.plus')} icone={<Icon name="more" size={22}/>} onClick={() => setFeuilleGestes(true)} attrs={{ 'data-vn-plus': '' }}/> : null}</div>{barreHaut}</div>{m.onglet === 'retours' && retoursBloc ? <div className="vq-retours-bloc" data-vq-retours-bloc="">{retoursBloc}</div> : null}<DonneesDu flux={['ventes', 'commandes']}/>{children}{feuilles}</>;
   // ── AU TÉLÉPHONE : LE DESSIN v3 VALIDÉ (8 déc.) ─────────────────────────────────────────────────────────────────────────────
   // « Pas relues… › » (la feuille dit tout), les pilules À envoyer · En route · Toutes · Annulées (+ « ⋯ » au bout de la rangée),
   // la carte « N avant demain » avec « Imprimer N bordereaux », la liste groupée, « À régler et retours › ». Ce que la v3 ne dessine
@@ -948,8 +948,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {/* (17 déc., Julien : au défilement, la rangée des sites passait sur les onglets) L'en-tête collé est UN bloc opaque : la
               rangée des sites et les onglets ensemble, sous la barre du titre ; rien ne défile au travers (v4.css « en-tête de Ventes »). */}
           <div className="vq-tete-colle" data-vq-tete-colle="">
-          {barre ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
           <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
+          {/* (17 déc.) Sous les statuts, seulement les filtres POSÉS (« Vinted × ») : les statuts ne bougent jamais quand on filtre. */}
+          {barre ? <div className="n-fsc-colle" data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
           </div>
           <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/>
           {surEnvoyer && boutonImprimerVu ? <div className="n-v4-col">

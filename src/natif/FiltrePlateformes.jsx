@@ -260,6 +260,21 @@ function FiltreRond({ ecran, sites = [], choixSites = [], onSites, comptes = [],
     return () => window.removeEventListener(EVT_O, f);
   }, [ecran, feuilleExterne]);
   const ouvrir = () => { if (feuilleExterne) ouvrirFiltreSitesComptes(ecran, 'filtrer'); else setOuverte(true); };
+  // Les puces commencent au bord gauche du titre de l'écran (chaque écran pose la ligne dans un hôte à lui : 0, 16, 22 px…).
+  const nPuces = choixSites.length + choixComptes.length + (puces || []).length;
+  React.useLayoutEffect(() => {
+    const el = ref.current; if (!el || !nPuces || el.closest('.n-feuille, [data-n-feuille], [role="dialog"]')) return;
+    try {
+      const t = [...document.querySelectorAll('h1')].find((h) => h.getClientRects().length && !h.closest('[hidden], [inert], .n-feuille, [data-n-feuille], [role="dialog"]'));
+      const premier = el.firstElementChild; if (!t || !premier) return;
+      const g = document.createRange(); g.selectNodeContents(t); const lt = [...g.getClientRects()].find((x) => x.width > 0);
+      const xt = lt ? lt.left : t.getBoundingClientRect().left;
+      const forme = premier.querySelector('.n-fsc-puce-forme') || premier;
+      const actuel = parseFloat(getComputedStyle(el).paddingLeft) || 0;
+      const v = Math.round((actuel + xt - forme.getBoundingClientRect().left) * 2) / 2;
+      if (v >= 0 && v <= 64 && Math.abs(v - actuel) >= 0.5) el.style.setProperty('padding-left', v + 'px', 'important');
+    } catch (_) { /* rien */ }
+  });
   const libCompte = (c) => (((comptes || []).find((x) => x.cle === c) || {}).libelle || c);
   const toutes = [
     ...choixSitesVus.map((c) => ({ cle: 'site:' + c, lib: nomPlateforme(c), logo: c, onRetirer: () => onSites(choixSites.filter((x) => x !== c)), attrs: { 'data-fsc-puce-site': c } })),

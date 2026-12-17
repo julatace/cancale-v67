@@ -754,10 +754,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       recherche={cherche || recherche ? <div className="n-eg-recherche n-af-rech"><ChampRecherche valeur={recherche} onChange={onRecherche} placeholder={tr('v4a.chercher')} libelle={tr('egalite.chercherNom')} micro={false} attrs={{ 'data-ad-v4-champ': '' }}/></div> : null}>
       {/* (14 déc., Julien : « on ne peut pas cliquer sur les onglets […] Vinted, Leboncoin, eBay, Vestiaire ») La rangée des sites, la
           MÊME qu'à l'ordinateur (BarreSitesComptes, choix retenu par écran) : au téléphone elle n'était que dans la feuille Filtres. */}
+      {teteV4}
       {/* (17 déc.) Les sites et comptes : le rond « Filtrer » de la barre du titre ; ici, seulement les filtres POSÉS (« Vinted × »,
           « Nike × »), une petite ligne qui n'existe que s'il y en a. */}
       {barreSites && !A ? <div className="n-fsc-colle" data-fsc-haut="">{React.cloneElement(barreSites, { feuilleExterne: true, puces: pucesFacettes, nAutres: nFacettes, attrsRond: { 'data-af-filtrer': String(nFiltres), 'data-ad-v4-rond-filtres': '' }, attrsPuces: { 'data-af-barre': '', 'data-af-actifs': String(pucesFacettes.length) }, attrsEffacer: { 'data-af-effacer': '' }, onEffacerAutres: facettes ? () => facettes.onChoix({}) : null })}</div> : null}
-      {teteV4}
       {!enPrio ? parMailHaut : null}
       {filtre.etat === 'apublier' && enAttente && !A ? enAttente : null}
       {dorment && dorment.entree && !A && !enPrio ? dorment.entree : null}

@@ -37,10 +37,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Erstattung vom Einkaufspreis abgezogen', 'Für 20 € gekauft, 5 € erstattet: der Einkauf zählt 15 €.'],
   },
   'ventes-entete-sites': {
-    en: ['Sales: wider, price visible', 'The price on every sale, a fixed header, buttons without outlines.'],
-    es: ['Ventas: más ancho, precio visible', 'El precio en cada venta, una cabecera fija, botones sin contorno.'],
-    it: ['Vendite: più larghe, prezzo visibile', 'Il prezzo su ogni vendita, un’intestazione fissa, pulsanti senza contorno.'],
-    de: ['Verkäufe: breiter, Preis sichtbar', 'Der Preis bei jedem Verkauf, ein fester Kopf, Knöpfe ohne Rahmen.'],
+    en: ['Sales and Listings: a simple header', 'Statuses on one line, sites and accounts under Filter.'],
+    es: ['Ventas y Anuncios: una cabecera simple', 'Los estados en una línea, sitios y cuentas en Filtrar.'],
+    it: ['Vendite e Annunci: un’intestazione semplice', 'Gli stati su una riga, siti e account in Filtra.'],
+    de: ['Verkäufe und Anzeigen: ein einfacher Kopf', 'Status in einer Zeile, Seiten und Konten unter Filtern.'],
   },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],

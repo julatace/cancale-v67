@@ -42,7 +42,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (17 déc., ventes-entete) capture iPhone de Julien : le logo du site choisi (pilule, barre du bas) se voit ; un seul site ⇒ pas de « Tous ».
-  { id: 'ventes-entete-sites', date: '2026-12-17', titre: 'Ventes : plus large, prix visible', phrase: 'Le prix sur chaque vente, un en-tête fixe, des boutons sans contour.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'ventes-entete-sites', date: '2026-12-17', titre: 'Ventes et Annonces : un en-tête simple', phrase: 'Les statuts sur une ligne, sites et comptes sous Filtrer.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., annonces-filtres) docs/passation/2026-12-17-annonces-filtres.md : Filtrer par marque, taille, couleur, compte, plateforme ; trier par prix.
   { id: 'annonces-filtres', date: '2026-12-17', titre: 'Filtrer par marque, taille et couleur', phrase: 'Annonces → Filtrer ; trier par prix, compte ou plateforme.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-af-filtrer]' },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.

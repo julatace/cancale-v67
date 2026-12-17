@@ -125,13 +125,15 @@ const etat = (pg) => pg.evaluate(() => {
   const triB = [...document.querySelectorAll('[data-af-barre] [data-ad-v4-tri]')].find(v);
   const premiere = lignes[0] ? r(lignes[0]) : null;
   const corpsF = f && f.closest('.n-feuille-corps');
-  return { btn: btn ? { ...r(btn), n: btn.getAttribute('data-af-filtrer') } : null, champ: champ ? r(champ) : null, feuille: !!f, sections,
+  return { btn: btn ? { ...r(btn), n: btn.getAttribute('data-af-filtrer'), barre: !!btn.closest('.n-barre-droite, header.n-barre-titre') } : null, champ: champ ? r(champ) : null, feuille: !!f, sections,
     marque: puces('marque'), taille: puces('taille'), couleur: puces('couleur'), plateforme: f ? [...f.querySelectorAll('[data-af-site]')].length : 0, compte: f ? [...f.querySelectorAll('[data-af-compte]')].length : 0,
     cherche: !!(f && f.querySelector('[data-af-cherche-marque]')), voir: voir ? Number(voir.getAttribute('data-ad-v4-voir') || voir.getAttribute('data-af-voir')) : null,
     n: lignes.length, nTab, nArt: new Set(lignes.map((e) => e.getAttribute('data-eg-article'))).size, prix, comptes: lignes.map((e) => e.getAttribute('data-eg-compte') || ''), tri: triB ? r(triB) : null, eff: effacer ? r(effacer) : null, lignesOutils: Object.values(lignesOutils), pubTete, pubOutils, pubCloche, pilules: pil, actifs, effDernier, outilsCoupes, barre: barre ? r(barre) : null, premiere,
     debordeF: !!(corpsF && corpsF.scrollWidth > corpsF.clientWidth + 1), debord: document.documentElement.scrollWidth > innerWidth + 1, vide: !!document.querySelector('[data-af-vide]') };
 });
 const capture = (pg, nom) => pg.screenshot({ path: path.join(SORTIE, nom + '.png') }).catch(() => {});
+// (17 déc.) Le tri au téléphone : la feuille « Filtrer » → « Trier par » → le choix → « Voir ».
+async function trierTel(pg, tri) { await ouvrirFeuille(pg, true); await toucher(pg, true, '[data-ad-v4-r="tri"]'); await toucher(pg, true, `[data-ad-v4-choix-cle="${tri}"]`); await pg.waitForTimeout(400); await toucher(pg, true, '[data-ad-v4-voir]'); await pg.waitForTimeout(500); }
 async function ouvrirFeuille(pg, tel) { await toucher(pg, tel, '[data-af-filtrer]'); await pg.locator('[data-af-feuille]').filter({ visible: true }).first().waitFor({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(500); }
 // Fermer au clavier rend le focus au bouton « Filtrer » (anneau visible, légitime) : on l'ôte avant la capture, l'état = la pastille seule.
 async function fermerFeuille(pg) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} }); }
@@ -157,7 +159,8 @@ async function principal() {
         // ── F1 ──
         dit(!!e.btn, `F1 ${ou} : « Filtrer » est là`, e.btn);
         if (!e.btn) { await capture(o.pg, nom + '-0-sans-bouton'); continue; }
-        if (tel) dit(e.champ && Math.abs((e.champ.y + e.champ.h / 2) - (e.btn.y + e.btn.h / 2)) <= 4 && e.btn.x > e.champ.x, `F1 ${ou} : à côté de la recherche, sur la même ligne`, { champ: e.champ, btn: e.btn });
+        // (17 déc., en-tête de Ventes et Annonces — « les boutons de merde en haut ») « Filtrer » est un rond de la barre du titre, à côté de la loupe.
+        if (tel) dit(e.btn.barre, `F1 ${ou} : « Filtrer » est dans la barre du titre`, e.btn);
         dit(e.btn.h >= 44 || !tel, `F1 ${ou} : 44 px au doigt (${e.btn.w}×${e.btn.h})`, e.btn);
         const ligneOutils = (e, quand) => {
           if (tel) return;
@@ -229,16 +232,9 @@ async function principal() {
         if (tel) {
           dit(e.actifs.every((a) => a.h >= 44), `F5 ${ou} : puces posées 44 au doigt`, e.actifs);
           dit(e.n === nAttendu || (nAttendu > 12 && e.n > 0), `F5 ${ou} : la liste montre ${e.n} rangées (attendu ${nAttendu})`, { n: e.n, nAttendu });
-          // (revue 2) le tri à droite de la rangée des puces quand il y tient (trois puces courtes : oui), collé au bord droit ;
-          // et l'écart pilules → rangée suit le rythme de 16 (12 à 16 px), plus de trou de 70 px.
+          // (17 déc.) le tri n'est plus sous le titre (une seule rangée de contrôles) : il est dans la feuille « Filtrer » (F6).
+          dit(!e.tri, `F5 ${ou} : aucun bouton de tri sous le titre`, e.tri);
           const yP = e.actifs.length ? Math.min(...e.actifs.map((a) => a.y)) : null;
-          const yDerniere = e.actifs.length ? Math.max(...e.actifs.map((a) => a.y)) : null;   // le tri suit la DERNIÈRE ligne de puces
-          // tient-il à droite du « × » ? (× + 4 + 44 ≤ bord droit − 22) ⇒ même ligne ; sinon SEUL, dessous, à droite.
-          const tient = e.eff && e.barre ? e.eff.x + e.eff.w + 4 + 44 <= e.barre.x + e.barre.w - 22 : null;
-          const aDroite = e.tri && e.barre && Math.abs((e.tri.x + e.tri.w) - (e.barre.x + e.barre.w - 22)) <= 6;
-          const memeLigne = e.tri && yDerniere != null && Math.abs(e.tri.y + e.tri.h / 2 - (yDerniere + 22)) <= 4;
-          const dessous = e.tri && yDerniere != null && e.tri.y >= yDerniere + 40;
-          dit(aDroite && (tient ? memeLigne : dessous), `F5 ${ou} : le tri ${tient ? 'tient à droite des puces, sur leur ligne' : 'ne tient pas : seul, dessous, à droite'} (tri y ${e.tri && e.tri.y}, dernière ligne y ${yDerniere})`, { tri: e.tri, eff: e.eff, yDerniere, barre: e.barre });
           // écart VU : bas des pilules → haut DESSINÉ de la première puce (la zone de 44 déborde de 6 px au-dessus du dessin)
           const ecart = e.pilules && yP != null ? (yP + 6) - (e.pilules.y + e.pilules.h) : null;
           dit(ecart != null && ecart >= 12 && ecart <= 16, `F5 ${ou} : pilules → puces : ${ecart} px vus (rythme 12–16)`, { pilules: e.pilules, yP });
@@ -278,8 +274,7 @@ async function principal() {
         // ── F6 : le tri par prix (téléphone : la feuille du tri ; l'ordinateur trie par la colonne Prix) ──
         if (tel) {
           for (const [tri, sens] of [['prixBas', 1], ['prixHaut', -1]]) {
-            await toucher(o.pg, tel, '[data-af-barre] [data-ad-v4-tri]');
-            await toucher(o.pg, tel, `[data-ad-menu-tri] [data-ad-tri-choix="${tri}"]`);
+            await trierTel(o.pg, tri);
             await o.pg.waitForTimeout(700);
             e = await etat(o.pg);
             const p = e.prix.filter((x) => x !== undefined);
@@ -289,14 +284,12 @@ async function principal() {
             dit(p.length > 3 && ordre && nullsFin, `F6 ${ou} : ${tri} par le montant (${nums.slice(0, 6).join(', ')}…), sans prix à la fin`, p.slice(0, 14));
             if (tri === 'prixBas') await capture(o.pg, nom + '-5-tri-prix');
           }
-          await toucher(o.pg, tel, '[data-af-barre] [data-ad-v4-tri]');
-          await toucher(o.pg, tel, '[data-ad-menu-tri] [data-ad-tri-choix="compte"]');
+          await trierTel(o.pg, 'compte');
           await o.pg.waitForTimeout(700);
           e = await etat(o.pg);
           const c = e.comptes.filter(Boolean); const grp = c.filter((x, i) => i === 0 || x !== c[i - 1]);
           dit(c.length > 3 && new Set(grp).size === grp.length, `F6 ${ou} : par compte, chaque compte d'un seul tenant`, grp.slice(0, 8));
-          await toucher(o.pg, tel, '[data-af-barre] [data-ad-v4-tri]');
-          await toucher(o.pg, tel, '[data-ad-menu-tri] [data-ad-tri-choix="recent"]');
+          await trierTel(o.pg, 'recent');
         } else {
           await ouvrirFeuille(o.pg, tel);
           const e3 = await etat(o.pg);

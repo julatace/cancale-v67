@@ -262,7 +262,7 @@ const TETE = () => {
     return op > 0.05 && !!ici && (ici === e || e.contains(ici) || ici.contains(e)); });
   const rangs = [];
   for (const e of ctrls) { const r = e.getBoundingClientRect(); const cy = r.top + r.height / 2; let x = rangs.find((y) => Math.abs(y.cy - cy) <= 12); if (!x) { x = { cy, els: [] }; rangs.push(x); } x.els.push(e); }
-  const nom = (e) => { const r = e.getBoundingClientRect(); return (e.getAttribute('aria-label') || e.textContent || e.getAttribute('placeholder') || e.tagName).replace(/\s+/g, ' ').trim().slice(0, 28) + (process.env.DUMP ? ` <${String(e.className || '').slice(0, 40)} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}>` : ''); };
+  const nom = (e) => { const r = e.getBoundingClientRect(); return (e.getAttribute('aria-label') || e.textContent || e.getAttribute('placeholder') || e.tagName).replace(/\s+/g, ' ').trim().slice(0, 28) + ` <${String(e.className || '').slice(0, 40)} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}>`; };
   const zeros = ctrls.concat([...document.querySelectorAll('[data-fsc] [data-fsc-site]')].filter(vis)).filter((e) => [...e.querySelectorAll('*')].concat([e]).some((x) => x.children.length === 0 && /^0$/.test((x.textContent || '').trim()) && vis(x))).map(nom);
   const seg = [...document.querySelectorAll('.n-segmente')].filter((e) => vis(e) && !exclu(e) && hb && e.getBoundingClientRect().top > hb.bottom - 2);
   const statut = seg.find((e) => e.querySelector('[data-vq-case], [data-eg-segment]')) || null;
