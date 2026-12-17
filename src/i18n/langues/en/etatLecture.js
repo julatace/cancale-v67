@@ -9,7 +9,7 @@ export default {
   "lecture.panne.achats": "Purchases not read since {date}. Open “My orders” on Vinted.",
   "lecture.panne.argent": "Wallet can’t be read since {date}. We’re on it.",
   "lecture.panne.favoris": "Favourites can’t be read since {date}. We’re on it.",
-  "lecture.panne.boite": "Messages can’t be read since {date}. We’re on it.",
+  "lecture.panne.boite": "Messages not read since {date}. Open your messages on vinted.fr once.",
   "lecture.comptesN": "your {n} accounts",
   "lecture.pro.titre": "Vinted reads",
   "lecture.pro.pied": "Checked morning and evening on all active accounts.",
