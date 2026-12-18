@@ -33,7 +33,7 @@ import './argent.css';
 // (8 déc., v3) La question choisie, partagée avec la rangée de pilules de la tête d'Argent.
 import { QUESTIONS_ARGENT, useQuestionArgent, useArgentLarge } from './argentQuestion.js';
 import { GrandChiffre, BarresMois, ListeChiffres } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
-import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice, couvrir, LigneCouverture, VueArgentV4 } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
+import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice, couvrir, LigneCouverture, VueArgentV4, chiffreHeros } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
 import { Feuille, Groupe, Rangee } from '../index.js';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 import { useFeuilleEtat } from '../../reprise/useReprise.js';   // (15 déc., reprise-partout)
@@ -498,7 +498,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
         </div>
         {vues ? <VueArgentV4 key={vueV4} V={vueV4 === 'annee' ? vues.annee : vues.mois} montant={montant}/>
           : vueV4 === 'annee' ? <AnneeV4 A={annee} montant={montant}/> : <div className="n-v4-col">
-          <GrandChiffre libelle={tr('v4.recu', { mois: moisLong })} valeur={!lu ? undefined : valeur == null ? null : nb(valeur)} unite="€"
+          <GrandChiffre libelle={tr('v4.recu', { mois: moisLong })} valeur={!lu ? undefined : valeur == null ? null : chiffreHeros(valeur)} unite="€"
             sous={lu && valeur != null && partiel ? <LigneCouverture texte={couvertureRecu || tr('v4ns.partiel')}/> : ''} ecart={vsMois && vsMois.texte ? { texte: vsMois.texte, suite: vsMois.suite, bon: vsMois.bon } : null}
             attrs={{ 'data-arg-panneau': 'recu', 'data-arg-recu': cents(valeur), 'data-arg-partiel': partiel ? '1' : undefined, 'data-arg-vs': vsMois && vsMois.pct != null ? String(vsMois.pct) : '', 'data-arg-vs-raison': vsMois ? vsMois.raison || '' : 'absent' }}/>
           <BarresMois libelle={tr('v4.mois6')} mois={barres.slice(-6).map((b, i, a) => ({ cle: b.cle, libelle: moisCourt(b.cle), v: b.v, courant: i === a.length - 1 }))}/>

@@ -5,6 +5,7 @@
 // inventée. Aucune couleur (§7) sauf le rouge de deux paires sous ce N° (§5).
 import React from 'react';
 import { MQ_ORDINATEUR } from './coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
+import { montant } from './format.js';
 import { motsVendeur, vendReel } from './profilVendeur.js';
 import {HistoriqueModifications} from './OutilsParcours.jsx';
 import './styles-fiche-paire.css';
@@ -58,7 +59,8 @@ const ICONE = { achat: 'bag', numero: 'pencil', stock: 'home', annonces: 'vitrin
 // `histoireArticle` par identité). Le mot dit OÙ l'on va.
 const LIB_SOURCE_ETAPE = { achats: 'fpx.src.achats', ventes: 'fpx.src.ventes', cat_bord: 'fpx.src.cat_bord', compta: 'fpx.src.compta', cat_annonces: 'fpx.src.cat_annonces' };   // clés tr() (4 déc.)
 const tv = (k, p) => tr(motsVendeur().nom === 'paire' ? k : k + '.art', p);
-const eur = (c) => (c == null ? '—' : `${(c / 100).toFixed(Number.isInteger(c / 100) ? 0 : 2).replace('.', ',')}\u00a0€`);
+// (17 déc., argent-fiche-achats) La règle unique des montants (src/format.js `montant`) : « 40,00 € » sur la fiche comme dans les listes.
+const eur = (c) => (c == null ? '—' : montant(c / 100));
 const signe = (c) => (c == null ? '—' : `${c > 0 ? '+' : c < 0 ? '−' : ''}${eur(Math.abs(c))}`);
 const quand = (iso) => {
   const t = Date.parse(iso || ''); if (!Number.isFinite(t)) return '';

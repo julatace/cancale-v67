@@ -17,6 +17,10 @@
 :root:root body .n-v4-heros { margin: 0 0 28px !important; padding: 0 !important; background: none !important; }
 :root:root body .n-v4-gros { display: flex !important; align-items: baseline !important; height: 64px !important; margin: 0 !important;
   font: 700 64px/64px var(--n-police) !important; letter-spacing: -.04em !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; }
+/* (17 déc., règle des prix) Le grand chiffre garde ses centimes comme les listes (« 8 147,46 € ») : il rapetisse avec sa colonne au lieu
+   d'être coupé (banc argent-graphiques « six chiffres ») — jamais plus grand que 64 px, la hauteur de la pièce ne change pas. */
+:root:root body .n-v4-heros { container-type: inline-size !important; }
+:root:root body .n-v4-heros > .n-v4-gros { font-size: min(64px, 18.5cqi) !important; }   /* 64 px dès 346 px de large (le téléphone) */
 /* (11 déc., décision de Julien) Un chiffre pas su est un « — » d'encre grise à la taille du texte, jamais une grande barre blanche
    (le tiret à 64 px gras se lisait comme un trait plein) ; la hauteur de la pièce ne change pas. */
 :root:root body .n-v4a-gr-total b[data-v4-inconnu] { font-weight: 400 !important; color: var(--n-v3-gris) !important; }
@@ -691,7 +695,9 @@
    (≥ 44 au doigt) ; plus rien de coupé au bord, plus rien à faire glisser. */
 @layer vrm-v3 { @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   :root:root body .av3-tel .n-v3-tuiles.n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; overflow: visible !important; margin: 0 22px 20px !important; padding: 0 !important; }   /* (14 déc., intégration) à la gouttière de 22 des rangées dessous (banc onglets-v3 V4/V10) */
-  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile { width: auto !important; min-width: 0 !important; height: 48px !important; padding: 0 10px !important; border-radius: 16px !important; justify-content: flex-start !important; }
+  /* (17 déc., revue « Améliore tout ») la même FORME que les pilules de Ventes (rondes, 22 de rayon, la choisie cerclée d'encre) : les
+     quatre restent dans la largeur (13 déc.), le nombre au-dessus du nom ; plus de rectangle cerclé à part. */
+  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile { width: auto !important; min-width: 0 !important; height: 48px !important; padding: 0 14px !important; border-radius: 24px !important; justify-content: flex-start !important; }
   :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-corps { flex-direction: column-reverse !important; align-items: flex-start !important; justify-content: center !important; gap: 1px !important; width: 100% !important; }
   :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-libelle { font: 500 12px/15px var(--n-police) !important; max-width: 100% !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
   /* (14 déc., intégration) le nombre et le nom partent du BORD GAUCHE de la case : un nombre qui arrive (« 12 » → « 123 ») grandit vers la

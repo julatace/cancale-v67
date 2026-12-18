@@ -95,6 +95,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Favoritos: Vestiaire funciona, Vinted sigue solo', 'Abre un me gusta en la campana de Vestiaire y envía.'],
     it: ['Preferiti: Vestiaire riparte, Vinted riprende da solo', 'Apri un mi piace nella campanella Vestiaire, poi invia.'],
     de: ['Favoriten: Vestiaire läuft, Vinted macht allein weiter', 'Öffne ein Like in der Vestiaire-Glocke, dann senden.'],
+  'argent-fiche-clair': {
+    en: ['Money and item card, easier to read', 'Profit explained, bottom list grouped, purchase price in one tap.'],
+    es: ['Dinero y ficha, más legibles', 'Beneficio explicado, lista inferior agrupada, precio de compra en un toque.'],
+    it: ['Soldi e scheda più leggibili', 'Utile spiegato, elenco in basso raggruppato, prezzo d’acquisto in un tocco.'],
+    de: ['Geld und Artikelkarte, klarer', 'Gewinn erklärt, untere Liste gruppiert, Einkaufspreis mit einem Tipp.'],
   },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],

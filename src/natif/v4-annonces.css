@@ -178,6 +178,12 @@
      se dessinait en gélule. Le rayon des cartes (`--n-r-carte`), un cran plus précis que la règle des boutons. */
   :root:root:root:root body .n-v4f .n-v4f-photo.n-bouton[data-n-variante] { border-radius: var(--n-r-carte, 22px) !important; }
   :root:root body .n-v4f .n-v4f-photo .n-v4-vig img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+  /* (17 déc., argent-fiche-achats — revue : « la photo est découpée en pilule ») Le bouton de la photo prenait le rayon des boutons (999px) :
+     le rayon de 24 de la maquette, plus fort que la règle des boutons. */
+  html:root:root:root:root:root:root:root:root body .n-v4f .n-v4f-photo.n-v4f-photo { border-radius: 24px !important; }
+  /* (17 déc.) Une rangée de site : le site, puis le compte entier sur sa ligne (jamais coupé par l'état à droite). */
+  :root:root body .n-v4f .n-v4f-site-t { display: flex !important; flex-direction: column !important; min-width: 0 !important; line-height: 20px !important; }
+  :root:root body .n-v4f .n-v4f-site-t > small { display: block !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; overflow-wrap: anywhere !important; white-space: normal !important; }
   :root:root body .n-v4f .n-v4f-tete { display: flex !important; align-items: flex-start !important; gap: 14px !important; min-height: 58px !important; margin: 0 0 26px !important; }
   :root:root body .n-v4f .n-v4f-tete-t { flex: 1 1 auto !important; min-width: 0 !important; }
   :root:root body .n-v4f .n-v4f-titre { margin: 0 !important; font: 700 28px/34px var(--n-police) !important; letter-spacing: -.025em !important; color: var(--n-v3-encre) !important; overflow-wrap: anywhere !important; }
