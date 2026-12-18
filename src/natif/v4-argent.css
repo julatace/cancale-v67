@@ -375,7 +375,7 @@
     :root:root body .n-v4a-tete2 > [data-arg-heros] { margin: 0 !important; }
     :root:root body .n-v4a-tete2 > [data-arg-recu-liste] { margin: 0 0 6px !important; }
   }
-  :root:root body .n-v4a-vue .n-v4-rep, :root:root body .vrm-main .vrm-argent-partie .n-arg-seuils .n-carte-corps { background: var(--n-carte) !important; border: 1px solid var(--n-bord) !important; box-shadow: var(--n-ombre-carte) !important; }
+  :root:root body .n-v4a-vue .n-v4-rep, :root:root body .vrm-main .vrm-argent-partie .n-arg-seuils .n-carte-corps { background: var(--n-carte) !important; border: 0 !important; box-shadow: none !important; }   /* (17 déc.) un aplat, sans contour */
 }
 }
 

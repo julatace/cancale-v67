@@ -255,7 +255,7 @@
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree .n-laterale-icone svg { width: 20px !important; height: 20px !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree:is(:hover, :active) { background: var(--lat-survol) !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree:is([aria-current="page"], .is-actif) { background: var(--n-v3-surface) !important; font-weight: 600 !important;
-    box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
+    box-shadow: none !important; }   /* (17 déc., sans-bordures) l'entrée active : un aplat calme, plus de filet #26262B */
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree:is([aria-current="page"], .is-actif) .n-laterale-icone { color: var(--n-v3-encre) !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; }
   /* Le nombre : 13/500, chiffres alignés, collé au bord droit (une colonne pour tous) ; à l'encre sur l'entrée active. */
@@ -273,7 +273,7 @@
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-compte { width: 100% !important; min-height: 52px !important; gap: 10px !important; padding: 6px 12px 6px 6px !important; border-radius: 12px !important;
     background: transparent !important; box-shadow: none !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-compte:hover { background: var(--lat-survol) !important; }
-  html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-compte:is([aria-current="page"], [aria-expanded="true"]) { background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
+  html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-compte:is([aria-current="page"], [aria-expanded="true"]) { background: var(--n-v3-surface) !important; box-shadow: none !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-compte:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-compte-textes { display: flex !important; flex-direction: column !important; min-width: 0 !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-compte-nom { display: block !important; font: 600 14px/18px var(--n-police) !important; color: var(--n-v3-encre) !important;
@@ -470,5 +470,16 @@
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html:root:root:root:root:root:root:root body .vrm-app-shell .vrm-main .n-v4-journee > .n-tb-tete { padding-left: 0 !important; padding-right: 0 !important; }
   html:root:root:root:root:root:root:root body .vrm-app-shell .vrm-main .n-v4-journee > div > section.n-groupe { margin-left: 0 !important; margin-right: 0 !important; }
+}
+}
+
+/* ── (17 déc., sans-bordures — revue « tout ») LE VOLET D'UNE VENTE À L'ORDINATEUR ─────────────────────────────────────────────
+   La passe premium (premium-ecrans.css) découpait chaque groupe en pilules séparées, chacune cernée d'un filet : l'annonce, l'achat
+   et CHAQUE étape de « Où en est le colis » étaient autant de cartes bordées. Ici, un groupe = UNE surface calme (l'aplat de la
+   carte, rayon 22), ses rangées posées dessus sans fond ni contour ; aucun filet autour. */
+@layer vrm-v3 {
+@media (min-width: 760px) {
+  html:root:root:root:root body .n-vt-volet .n-groupe-carte { gap: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; overflow: hidden !important; }
+  html:root:root:root:root body .n-vt-volet .n-groupe-carte > * { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 }
 }
