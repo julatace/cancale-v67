@@ -84,6 +84,23 @@ async function passe(nav, { code, hote, url, nom, largeur, hauteur, mobile, rate
       await passe(nav, { code: 't2', url: 'https://v-tools.com/mes-commandes', nom: 'V-tools', largeur, hauteur, mobile });
     }
     await passe(nav, { code: 't3', url: 'https://kops.gg/purchases', nom: 'Kops', largeur: 1512, hauteur: 900, mobile: false, rate: true });
+    // T5 la carte « Lire Kops dans VRM ? » (tiers.html, fenêtre de l'icône) : « Autoriser » appelle chrome.permissions.request.
+    for (const [outil, scheme] of [['kops', 'dark'], ['vtools', 'light']]) {
+      const ctx = await nav.newContext({ viewport: { width: 380, height: 560 }, colorScheme: scheme });
+      const pg = await ctx.newPage();
+      await pg.addInitScript(() => { window.__demandes = []; window.chrome = { runtime: { id: 'ext-banc', lastError: null, getURL: (x) => x, sendMessage: (m, cb) => { if (cb) cb({ ok: true }); } },
+        permissions: { request: (o, cb) => { window.__demandes.push(o); const p = Promise.resolve(true); if (cb) cb(true); return p; }, contains: (o, cb) => { if (cb) cb(false); return Promise.resolve(false); } }, i18n: { getUILanguage: () => 'fr' } }; });
+      await pg.goto('file://' + path.join(P.EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), 'tiers.html') + '?outil=' + outil);
+      await pg.waitForTimeout(400);
+      const titre = await pg.evaluate(() => (document.getElementById('titre') || {}).textContent || '');
+      dit(/Kops|V-?tools/i.test(titre), `T5 carte ${outil} : un titre qui nomme l’outil`, titre);
+      await photo(pg, `carte-${outil}-${scheme}`);
+      await pg.click('#autoriser'); await pg.waitForTimeout(300);
+      const d = await pg.evaluate(() => window.__demandes);
+      dit(Array.isArray(d) && d.length === 1 && (d[0].origins || []).length > 0, `T5 carte ${outil} : « Autoriser » demande le droit (dans SON geste)`, JSON.stringify(d));
+      await photo(pg, `carte-${outil}-${scheme}-ok`);
+      await ctx.close();
+    }
   } finally { await nav.close(); }
   console.log(`\n${ko ? '❌' : '✅'} robot-kops-totaux : ${ok} vert(s), ${ko} rouge(s) — images : ${SORTIE}`);
   process.exit(ko ? 1 : 0);
