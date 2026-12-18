@@ -3930,3 +3930,10 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 18 déc. (taille)
 - **17 déc. · L'onglet d'un site en cases carrées** : un nombre vivant par case (propriétaires existants, « — » = pas su), taille fixe, rien ne bouge · `2026-12-17-sites-et-vinted.md`
+
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/publier-extension-18dec)
+
+- **17 déc. · Automatismes clairs (automatismes-clairs-17dec)** : un interrupteur par automatisme (groupes du panneau + « Vendu ailleurs »), allumer = feuille guidée (maintenant, gardes, « Allumer »), journal du robot + la trace serveur de #2066 (« Aujourd'hui », dernier geste, journal filtré) ; plancher prouvé (`audit-automatismes-clairs`) · `2026-12-17-automatismes-clairs.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 18 déc. (taille, fusion de claude/regressions-vintex-18dec)
+- **17 déc. · Morceau raté, même version ⇒ 1 rechargement muet ; 1 carte par page ; /assets/ absent ⇒ 404 no-store** · `2026-12-17-urgence-ecran.md`
