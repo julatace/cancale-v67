@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'aider-ameliorer': {
+    en: ['Help improve VRM', 'The screens and buttons used, never your data. Turn it off in Settings.'],
+    es: ['Ayudar a mejorar VRM', 'Las pantallas y botones usados, nunca tus datos. Se desactiva en Ajustes.'],
+    it: ['Aiuta a migliorare VRM', 'Le schermate e i pulsanti usati, mai i tuoi dati. Si disattiva in Impostazioni.'],
+    de: ['VRM verbessern helfen', 'Genutzte Bildschirme und Tasten, nie deine Daten. In den Einstellungen abschaltbar.'],
+  },
   'ventes-email-annonces': {
     en: ['Sales received by email, also in Listings', 'Shown even without a read listing; one tap opens the sale.'],
     es: ['Ventas recibidas por correo, también en Anuncios', 'Visibles aunque el anuncio no se haya leído; un toque abre la venta.'],

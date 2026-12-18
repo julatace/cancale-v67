@@ -41,14 +41,6 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
-  // (17 déc., favoris-marchent, ext. 5.690) Vestiaire : la conversation s'ouvre comme la page l'ouvre ; Vinted reprend seul après une attente.
-  { id: 'favoris-marchent', date: '2026-12-17', titre: 'Favoris : Vestiaire repart, Vinted reprend seul', phrase: 'Ouvre un j’aime dans la cloche Vestiaire, puis envoie.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'vestiaire'] },
-  // (17 déc., orion-annonces, ext. 5.691) docs/passation/2026-12-17-orion-annonces.md : l'iPhone relit toutes ses annonces.
-  { id: 'orion-annonces', date: '2026-12-17', titre: 'iPhone : toutes tes annonces relues', phrase: 'Le robot ne parle plus de modération.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
-  // (17 déc., capte-tout) docs/passation/2026-12-17-capte-tout.md : évaluations, abonnés, favoris, restrictions, badges captés (ext. 5.692.0).
-  // (17 déc., capte-tout) la note d'un membre ouvert sur vinted.fr, par SON identifiant, dans la fiche d'une vente et le fil.
-  { id: 'note-acheteur-vu', date: '2026-12-17', titre: 'La note de l’acheteur dans la vente', phrase: 'Un membre ouvert sur Vinted montre sa note ici.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  { id: 'capte-tout-vinted', date: '2026-12-17', titre: 'Vinted : évaluations, abonnés, restrictions captés', phrase: 'Ce que tes pages Vinted montrent arrive dans Santé des comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-sc-vu]' },
   // (18 déc., ventes-email-annonces) Julien : « dans Annonces, les vendus par e-mail, je ne vois pas cette vente ».
   { id: 'ventes-email-annonces', date: '2026-12-18', titre: 'Ventes reçues par e-mail, aussi dans Annonces', phrase: 'Visibles même sans annonce lue ; un toucher ouvre la vente.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vm-annonces]' },
   // (18 déc., scanner-colis) src/lecteurCodesOptions.js, src/ScannerRetrouver.jsx : plusieurs codes par étiquette, QR en négatif, cadre sobre.
@@ -81,6 +73,14 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'controles-sans-notification', date: '2026-12-18', titre: 'Plus de « chiffre à vérifier » en notification', phrase: 'Les contrôles internes restent dans « Tout va bien ? ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (18 déc., republier-main-propre) Julien : une Puma republiée à la main, VRM lui proposait des Nike. Même compte, apparue après, même marque.
   { id: 'republier-main-propre', date: '2026-12-18', titre: 'Republier à la main, en trois pas', phrase: 'VRM retrouve seul la nouvelle annonce.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (17 déc., favoris-marchent, ext. 5.690) Vestiaire : la conversation s'ouvre comme la page l'ouvre ; Vinted reprend seul après une attente.
+  { id: 'favoris-marchent', date: '2026-12-17', titre: 'Favoris : Vestiaire repart, Vinted reprend seul', phrase: 'Ouvre un j’aime dans la cloche Vestiaire, puis envoie.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'vestiaire'] },
+  // (17 déc., orion-annonces, ext. 5.691) docs/passation/2026-12-17-orion-annonces.md : l'iPhone relit toutes ses annonces.
+  { id: 'orion-annonces', date: '2026-12-17', titre: 'iPhone : toutes tes annonces relues', phrase: 'Le robot ne parle plus de modération.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (17 déc., capte-tout) docs/passation/2026-12-17-capte-tout.md : évaluations, abonnés, favoris, restrictions, badges captés (ext. 5.692.0).
+  // (17 déc., capte-tout) la note d'un membre ouvert sur vinted.fr, par SON identifiant, dans la fiche d'une vente et le fil.
+  { id: 'note-acheteur-vu', date: '2026-12-17', titre: 'La note de l’acheteur dans la vente', phrase: 'Un membre ouvert sur Vinted montre sa note ici.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'capte-tout-vinted', date: '2026-12-17', titre: 'Vinted : évaluations, abonnés, restrictions captés', phrase: 'Ce que tes pages Vinted montrent arrive dans Santé des comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-sc-vu]' },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.
@@ -157,7 +157,7 @@ export const NOUVEAUTES = Object.freeze([
   // (17 déc., sans-bordures-feuilles) La nuit, plus de contour autour des cartes, champs et cases ; les « ⋯ » au même style.
   { id: 'sans-bordures', date: '2026-12-17', titre: 'Plus de contours, des menus pareils', phrase: 'Cartes en aplat ; chaque « ⋯ » a le même style.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., vinted-menu-journee) src/ecrans/EspaceSite.jsx : l'onglet Vinted en tuiles, chacune avec son nombre ; « Plus » nommé « Plus »
-  { id: 'espace-vinted-tuiles', date: '2026-12-17', titre: 'L’onglet Vinted, en tuiles', phrase: 'Annonces, ventes, messages : chacun avec son nombre.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-espace-site-grille]' },
+  { id: 'espace-vinted-tuiles', date: '2026-12-17', titre: 'L’onglet Vinted, en tuiles', phrase: 'Annonces, ventes, messages : chacun avec son nombre.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-espace-site-rubriques]' },
   // (17 déc., finitions) Un total incomplet : la somme connue, et ce qui manque nommé dessous (plus « au moins » ni « pas tout lu »).
   { id: 'filtre-statut-libre', date: '2026-12-17', titre: 'Extension : filtre de statut libre', phrase: 'Rien coché d’office : touche « En vente », seules elles restent.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'extension-coherente', date: '2026-12-17', titre: 'Extension : une seule vérité partout', phrase: 'Robot, panneau, fenêtre disent pareil ; l’ordinateur télécharge son paquet.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
@@ -176,19 +176,19 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'interrupteurs-ios', date: '2026-12-17', titre: 'De beaux interrupteurs, les mêmes partout', phrase: 'Le dessin de l’iPhone, qui glisse en douceur.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., brancher-sites) docs/passation/2026-12-17-sites-et-vinted.md : un endroit dit quel site est relié et le geste de chacun.
   { id: 'mes-sites', date: '2026-12-17', titre: 'Mes sites : relier chaque site', phrase: 'Un site, un état, un geste.', tab: 'messites', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., objectif-mois-17dec) docs/passation/2026-12-17-objectif-recap.md : l'anneau de l'objectif du mois sur Aujourd'hui.
+  { id: 'objectif-mois-17dec', date: '2026-12-17', titre: 'Ton objectif du mois, en anneau', phrase: 'Vendu sur l’objectif, le pourcentage, les jours qui restent.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-oma]' },
+  // (17 déc., vendre-partout) docs/passation/2026-12-17-vendre-partout.md : depuis la fiche, Leboncoin, Vestiaire, eBay d'un toucher (ext. 5.677.0).
+  { id: 'vendre-partout', date: '2026-12-17', titre: 'Vendre partout depuis la fiche', phrase: 'Leboncoin, Vestiaire, eBay : ce qui manque, puis un toucher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'vestiaire', 'ebay'], cible: '[data-fiche-publier-ailleurs]' },
   // (16 déc., onboarding) Un nouveau compte : code de l'e-mail tapé faux dit comme tel, Annonces et Messages sans compte ne disent plus « rien ne correspond » ni « eBay : pas pu lire ».
   { id: 'nouveau-compte-propre', date: '2026-12-16', titre: 'Premiers pas plus clairs', phrase: 'Le code de l’e-mail en six cases, validé tout seul.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'repub-main-galerie', date: '2026-12-16', titre: 'Photos dans ta galerie, en un toucher', phrase: 'Republier à la main : l’iPhone les enregistre, le suivi dit tout.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   // (16 déc., compte-pro-siret) docs/passation/2026-12-16-compte-pro-siret.md : compte Vinted Pro ⇒ SIRET ⇒ registre officiel ⇒ Ma facture + URSSAF sur SON « C'est bien moi ».
   { id: 'compte-pro-siret', date: '2026-12-16', titre: 'Compte pro : ta facture remplie par ton SIRET', phrase: 'Registre officiel lu, rien écrit sans ton « C’est bien moi ».', tab: 'invoices', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (17 déc., objectif-mois-17dec) docs/passation/2026-12-17-objectif-recap.md : l'anneau de l'objectif du mois sur Aujourd'hui.
-  { id: 'objectif-mois-17dec', date: '2026-12-17', titre: 'Ton objectif du mois, en anneau', phrase: 'Vendu sur l’objectif, le pourcentage, les jours qui restent.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-oma]' },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   // (16 déc., messages-restes) repris de #2031 : la raison sur la carte d'offre, « Toutes · Non lues » partout.
   { id: 'messages-offre-raison', date: '2026-12-16', titre: 'L’offre dit pourquoi elle est grisée', phrase: 'Une ligne sur la carte ; filtres « Toutes · Non lues ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (17 déc., vendre-partout) docs/passation/2026-12-17-vendre-partout.md : depuis la fiche, Leboncoin, Vestiaire, eBay d'un toucher (ext. 5.677.0).
-  { id: 'vendre-partout', date: '2026-12-17', titre: 'Vendre partout depuis la fiche', phrase: 'Leboncoin, Vestiaire, eBay : ce qui manque, puis un toucher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'vestiaire', 'ebay'], cible: '[data-fiche-publier-ailleurs]' },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.
