@@ -1301,7 +1301,7 @@ async function notifierVenduRetirer(v) {
     }
     const notif = notifVenduRetirer(plan, { titre: v.titre || '', rediger: (r) => redigerNotif(r) });
     if (!notif) return plan;
-    const envoye = await pushOnce({ ...notif, evt: 'doublevente', site: venduSur }, 'doublevente');
+    const envoye = await pushOnce({ ...notif, site: venduSur }, 'doublevente');
     if (envoye === true) {
       const t = Date.now();
       await modifierCas('vrm_retraits_bilans', (d) => {

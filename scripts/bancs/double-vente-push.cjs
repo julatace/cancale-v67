@@ -31,7 +31,7 @@ if (MUT) {
     titre: ['api/email-inbound.js', "numeroLu = jn.parTitre ? '' : jn.numero;", 'numeroLu = jn.numero;'],
     passu: ['api/email-inbound.js', "    if (!r.ok) return null;\n    let j; try { j = await r.json(); } catch (_) { return null; }\n    if (!Array.isArray(j)) return null;\n    out.push(...j);",
       "    if (!r.ok) return [];\n    let j; try { j = await r.json(); } catch (_) { return null; }\n    if (!Array.isArray(j)) return null;\n    out.push(...j);"],
-    dedup: ['api/email-inbound.js', "const envoye = await pushOnce({ ...notif, evt: 'doublevente', site: venduSur }, 'doublevente');", 'const envoye = await sendPushToAll(notif);'],
+    dedup: ['api/email-inbound.js', "const envoye = await pushOnce({ ...notif, site: venduSur }, 'doublevente');", 'const envoye = await sendPushToAll(notif);'],
     lecture: ['api/_lib/double-vente.js', "    if (etat !== 'enligne') {", "    if (etat === 'sortie') {"],
   };
   const m = MUTS[MUT];

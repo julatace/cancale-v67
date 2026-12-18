@@ -476,6 +476,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **18 déc. · Vendu sur un site ⇒ « à retirer sur les autres », dès l'e-mail (vendue-retirer-partout)** : UNE notification par vente (« Vendu : N°125 · … » / « À retirer sur Leboncoin, eBay · vu par e-mail : ouvre Vinted pour confirmer », « à vérifier » quand « en ligne » n'est pas prouvé) ; ventes Leboncoin / eBay sûres par e-mail branchées ; ligne `vrm_vendu_email` jointe par l'app (prouvée ⇒ `items`, vue par e-mail ⇒ `pasSurs`, rien d'auto). ⚠️ `ebay_tokens_vendu_direct` illisible par l'app depuis 058. `2026-12-18-vendue-retirer-partout.md`. Geste : aucun.
 - **17 déc. · Morceau raté, même version ⇒ 1 rechargement muet ; 1 carte par page ; /assets/ absent ⇒ 404 no-store** · `2026-12-17-urgence-ecran.md`
 - **17 déc. · L'onglet d'un site en cases carrées** : un nombre vivant par case (propriétaires existants, « — » = pas su), taille fixe, rien ne bouge · `2026-12-17-sites-et-vinted.md`
 - **17 déc. · Annonce publiée sans filigrane : « N° posé tout seul » (décision de Julien)** : plus de question ni de feuille « VRM propose le N° » ; le prochain N° libre, lu et changé dans la fiche ; un N° posé ne change jamais · `2026-12-17-sans-filigrane-seul.md` · geste : aucun.
