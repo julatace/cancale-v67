@@ -476,7 +476,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **18 déc. · Revue des experts B4/B5** : l'offre publique en UNE phrase (`src/offrePublique.js`, `audit-offre-publique`) ; `parcours-iphone` joue le VRAI design du téléphone, vert, au CI des PR. `2026-12-18-parcours-iphone-vert.md`. Geste : aucun.
+- **18 déc. · Revue des experts B4/B5** : l'offre publique en UNE phrase (`src/offrePublique.js`, `audit-offre-publique`) ; `parcours-iphone` joue le VRAI design du téléphone, vert ici (CI : WebKit, non bloquant). `2026-12-18-parcours-iphone-vert.md`. Geste : aucun.
 - **18 déc. · Publier l'extension (Chrome, Edge, Safari)** : fiches à jour (Edge recopiée), refus probables + correctifs (consentement avant l'envoi des jetons Vinted d'abord), Safari pas maintenant. `2026-12-18-publier-extension.md`. Geste : editeur.js, puis les pas à pas.
 - **17 déc. · Morceau raté, même version ⇒ 1 rechargement muet ; 1 carte par page ; /assets/ absent ⇒ 404 no-store** · `2026-12-17-urgence-ecran.md`
 - **17 déc. · L'onglet d'un site en cases carrées** : un nombre vivant par case (propriétaires existants, « — » = pas su), taille fixe, rien ne bouge · `2026-12-17-sites-et-vinted.md`

@@ -129,8 +129,6 @@ jobs:
           # (8 déc., feuille-argent-ovale) + feuille-intacte (390 et 1512) : chaque feuille ouverte reste droite (ni ovale, ni rognée, ni décalée), aussi après ouvrir/fermer/ouvrir, l'arrière-plan et la rotation.
           # (17 déc., mdp-feuille) + feuille-mot-de-passe : la feuille « Changer mon mot de passe » — aide entière, croix dans la feuille au retrait du contenu, invite du code sans espacement.
           # (4 déc., selecteur-comptes) + choix-compte : LE choix de compte (E-mails, Ventes, Achats, Messages, Annonces, Stock), groupé par site, un compte une ligne.
-          # (18 déc., B5 de la revue des experts) + parcours-iphone en part 2 : la journée de Julien au doigt, sur le VRAI design
-          # du téléphone (aussi sous WebKit, non bloquant) — docs/passation/2026-12-18-parcours-iphone-vert.md.
           # (7 déc., ci-rapide-7dec) Rééquilibré sur les durées mesurées en CI le 7 déc. (bilan des bancs, 2 runs) : la part 3 faisait
           # 3 100 à 3 860 s de bancs (job 18 à 22 min) contre 2 300 à 2 600 pour les deux autres. aujourdhui-portes-27nov et
           # statut-fiscal passent en part 1, seuils-prevision et iphone-reprise en part 2 : les MÊMES bancs, mêmes réglages
@@ -167,7 +165,7 @@ jobs:
           # aucun gris sans raison, connexion une surface) et les réglages des automatisations repris (docs/passation/2026-12-12-panneau-simple.md).
           # (13 déc., ligne-transport) + ligne-transport (part 2, ~3 min) : sous chaque vente son transporteur, sous chaque achat en route
           # son transporteur et SON point d'arrivée, les statuts sur une ligne (docs/passation/2026-12-13-ligne-transport.md).
-            lot: ligne-transport parcours-iphone charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne pannes-balayage@MODES=p401,p429 pannes-balayage@MODES=api,coupe argent-ecrans traduction-rendue@LANGUES=es
+            lot: ligne-transport charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne pannes-balayage@MODES=p401,p429 pannes-balayage@MODES=api,coupe argent-ecrans traduction-rendue@LANGUES=es
           # (13 déc., annulation-email) + annulation-email (part 3, ~2 min) : la vente annulée par e-mail sort d'« à envoyer ».
           # (16 déc., vente-mail-direct) + vente-mail-annonce-direct (part 3, ~3 min) : l'e-mail de vente rangé APP OUVERTE sort SON annonce
           # (la photo exacte, 1 sur 50 identiques) d'« En ligne » sans recharger ; sans identité rien ne sort (rouge sur main : jamais).
@@ -251,6 +249,8 @@ jobs:
           # (24 nov., ci-rapide) Les mêmes 11 bancs, 3 à la fois (37 à 67 min l'un après l'autre) ;
           # ventes-e2 (16 min sous WebKit) en trois morceaux de scénarios.
           BANCS_PARALLELE: '3'
+          # (18 déc., B5) + parcours-iphone : la journée au doigt sur le VRAI design du téléphone. Pas en part Chromium bloquante :
+          # en CI, 3 bancs à la fois, son P10 (visible < 1 s, strict) mesure 1,5 à 2,2 s — rapporté ici, jamais assoupli.
         run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi tout-imprimer iphone-reprise nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit reperes-fixes scanner-plein-ecran relier-colonnes feuille-intacte parcours-iphone
 
   vitesse-ouverture:

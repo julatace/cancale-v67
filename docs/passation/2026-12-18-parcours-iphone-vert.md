@@ -49,6 +49,8 @@ Fait (le banc joue la vraie app, ses règles P1–P11 gardées) :
   `src/numerotationEtat.js`) : budget de 9 s pour cet écran, dit à part. Sur la machine chargée :
   9,5 s à la première visite, ~1 s ensuite — à regarder (lot vitesse, Jour 5 de la revue).
 - `SAUTS_CONNUS` vidé : dans le vrai design, aucun saut (CLS 0, deux passages).
-- `parcours-iphone` ajouté au CI des PR (Chromium bloquant, part 2 ; WebKit non bloquant).
+- `parcours-iphone` ajouté au CI des PR sous WebKit (non bloquant). Essayé en part Chromium bloquante : son P10
+  strict (visible < 1 s) y mesure 1,5 à 2,2 s (Ventes, Paramètres, Messages ; Annonces 10,7 s) avec 3 bancs à la
+  fois sur la machine de GitHub — le seuil n'est pas assoupli ; à rendre bloquant quand la vitesse (Jour 5) y est.
 
 Résultat : 0 rouge, 390 clair et sombre (Chromium). Planche avant/après : scratchpad de la session.
