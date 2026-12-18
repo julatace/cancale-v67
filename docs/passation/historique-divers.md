@@ -3928,6 +3928,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **17 déc. · Capte tout (ext. 5.692 `captetout`)** : évaluations (pages vues + résumé, fusion), abonnés, ses favoris, restrictions, badges captés en PASSIF ; « Vu sur Vinted » dans Santé des comptes · `2026-12-17-capte-tout.md` · geste : installer 5.693.
 
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 18 déc. (taille)
+- **17 déc. · L'onglet d'un site en cases carrées** : un nombre vivant par case (propriétaires existants, « — » = pas su), taille fixe, rien ne bouge · `2026-12-17-sites-et-vinted.md`
 
 ## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/publier-extension-18dec)
 
@@ -3942,3 +3944,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/anti-abus-18dec)
 ### Déplacé de CLAUDE.md §9 le 18 déc. (tel quel)
 ## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/lancement-corrections-18dec)
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 18 déc. (taille, fusion de claude/regressions-vintex-18dec)
+- **17 déc. · Morceau raté, même version ⇒ 1 rechargement muet ; 1 carte par page ; /assets/ absent ⇒ 404 no-store** · `2026-12-17-urgence-ecran.md`
+- **17 déc. · Extension cohérente (5.691.0, `etatunique` + `filtrestatut`) : UN état (`lienVrm`/`etatExtension` : robot, panneau, fenêtre, Accueil disent pareil, « pas su » jamais « connecte-toi ») ; le paquet se lit sur le PAQUET (`PAQUET_EXT`, jamais `typeof browser`, que Chrome expose aussi : l'ordinateur recevait le paquet Orion) ; filtre de statut sans case cochée d'office, « Tout » remet à zéro, retenu par site** · `docs/passation/2026-12-17-extension-coherente.md` · geste : télécharger https://vrm.center/VRM-extension.zip une fois (la 5.676 propose encore Orion).
