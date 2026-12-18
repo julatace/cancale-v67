@@ -1,7 +1,11 @@
 # 18 déc. — Statuts d'Annonces, Ventes et Achats : trois maquettes à choisir
 
 Julien (17 déc.) : « j'aime pas trop le design des boutons et la configuration des boutons, par exemple pour Annonces avec
-En cours, Annulé… pour les achats annulés ». **Rien n'est fusionné : Julien choisit.**
+En cours, Annulé… pour les achats annulés ». Les trois maquettes ont été posées côte à côte (branches `claude/statuts-{a,b,c}-18dec`). Puis, sur « lance tout »,
+**B est livrée par défaut** (`claude/filtres-statut-18dec`) : une ligne, tous les statuts visibles avec leur nombre — sa
+demande du 13 déc. (« sur une seule ligne », comme Kops), et la seule qui garde chaque choix à l'écran (aucun filtre caché
+derrière une feuille, les bancs des cases inchangés). A et C restent essayables : `localStorage.vrm_statuts_forme` = `a` | `c`
+(`aucune` = l'ancien dessin).
 
 ## Défauts relevés sur main (390 tactile sombre, réglage « comme Julien », données inventées)
 1. Trois dessins pour la même chose : Annonces = pilules (nombre à côté), Ventes = pilules à pastille-compteur qui
