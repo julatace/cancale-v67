@@ -6,7 +6,8 @@
 //  Il CAPTURE les quatre espaces et MESURE, pour chaque direction :
 //   I1 le bloc d'identité est là, porte SA direction et SON site ; I2 il ne déborde pas de l'écran, garde la marge ;
 //   I3 aucun bouton plein dans le bloc, cible ≥ 44 px quand il se touche ; I4 le texte du bloc ≥ 4,5:1 sur son fond ;
-//   I5 « pas su » ne s'écrit jamais 0 (A : pas de grand chiffre quand on ne sait pas) ; I6 aucune erreur de page.
+//   I5 « pas su » ne s'écrit jamais 0 (A : pas de grand chiffre quand on ne sait pas) ; I6 aucune erreur de page ;
+//   I8 (A) aucune case vide : Annonces montre ses dernières annonces en photo, Achats son chiffre et la pile de ses achats.
 //  `VARIANTES=avant,a,b,c` (avant = aucun réglage posé : ce que la branche montre par défaut), `SITES=vinted,leboncoin,ebay,vestiaire`,
 //  `THEMES=sombre`, `LARGEURS=390`, `SHOTS=<dossier>`.
 // ════════════════════════════════════════════════════════════════════════════
@@ -62,6 +63,10 @@ const moisson = () => {
     { id: `harvest_${UIDV}_listings`, data: { capturedAt: lu(60e3), nItems: items.length, payload: { items, pagination: { total_entries: items.length } } } },
     { id: `harvest_${UIDV}_enligne`, data: { capturedAt: lu(60e3), complet: true, n: 12, ids: items.map((x) => x.id), items: items.map((x) => ({ id: x.id, title: x.title })) } },
     { id: `harvest_${UIDV}_orders_sold`, data: { capturedAt: lu(120e3), nItems: 3, payload: { my_orders: Array.from({ length: 3 }, (_, i) => ({ transaction_id: 6100 + i, item_id: 7100 + i, title: 'Vente ' + i, price: { amount: '40.0', currency_code: 'EUR' }, status: 'Le paiement a été validé', transaction_user_status: 'needs_action', date: lu(60e3 * (i + 1)) })) } } },
+    // (18 déc. soir) Ses ACHATS : trois au point relais (la pile de la case Achats quand elle compte des retraits), deux en route.
+    { id: `harvest_${UIDV}_orders_purchased`, data: { capturedAt: lu(120e3), nItems: 5, payload: { my_orders: Array.from({ length: 5 }, (_, i) => ({ transaction_id: 6300 + i, item_id: 7300 + i, title: 'Achat ' + i,
+      price: { amount: '30.0', currency_code: 'EUR' }, status: i < 3 ? 'Le colis est arrivé au point relais' : 'Le colis est en route', date: lu(3600e3 * (i + 1)),
+      photo: { url: 'https://images1.vinted.net/t/' + (7300 + i) + '/f800/p.jpeg?s=abc' } })) } } },
     { id: `harvest_${UIDV}_inbox`, data: { capturedAt: lu(60e3), payload: { conversations: convs, pagination: { current_page: 1 } } } },
   ];
 };
@@ -162,6 +167,12 @@ async function un(nav, site, variante, W, th) {
     o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [main(), ...moisson(), ...autresSites()], comptes: H.COMPTE, panne: null }, tab: 'espace_' + site, local, creeLe: iso(90) });
   }
   const pg = o.pg;
+  // Les photos Vinted inventées (images1.vinted.net/t/<id>/…) : une photo d'exemple du dépôt, servie ici (rien ne sort). La route
+  // posée après l'ouverture passe AVANT le refus général du harnais (Playwright prend la dernière) ; la page est relue pour elle.
+  if (site !== 'ebay') {
+    await pg.route(/images1\.vinted\.net\/t\/(\d+)\//, (r) => { const m = /\/t\/(\d+)\//.exec(r.request().url()); return r.fulfill({ status: 200, contentType: 'image/webp', body: exemple(Number(m[1])) }); });
+    await pg.reload({ waitUntil: 'domcontentloaded' });
+  }
   const sel = site === 'ebay' ? '[data-espace-ebay="jour"] [data-ebe-accueil]' : '[data-espace-site] .vrm-esc-case';
   await H.attendre(pg, () => pg.evaluate((s) => !!document.querySelector(s), sel), 30000);
   await pg.waitForTimeout(3500);
@@ -171,7 +182,8 @@ async function un(nav, site, variante, W, th) {
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `${variante}-${site}-${W}-${th}.png`) }).catch(() => {}); }
   const barre = await pg.evaluate(() => { const m = document.querySelector('.n-onglets [aria-current="page"] .vrm-marque-site'); if (!m) return null; const p = m.querySelector('path'); const b = m.closest('.n-onglets'); return { filtre: getComputedStyle(m).filter, marque: getComputedStyle(m).color, trace: p ? getComputedStyle(p).fill + '/' + getComputedStyle(p).stroke : '', fond: getComputedStyle(b).backgroundColor, libelle: getComputedStyle(m.closest('[aria-current]')).color }; }).catch(() => null);
   console.log('    barre ' + T + ' ' + JSON.stringify(barre));
-  dit(!!barre && !/invert/.test(barre.filtre || ''), `${T} I7 la marque du site dans la barre du bas n'est pas inversée (noir sur noir)`, barre);
+  // La barre du bas n'existe qu'au téléphone (à l'ordinateur, la colonne de gauche) : I7 se juge là où elle est.
+  if (W < 700) dit(!!barre && !/invert/.test(barre.filtre || ''), `${T} I7 la marque du site dans la barre du bas n'est pas inversée (noir sur noir)`, barre);
   const tete = await pg.evaluate(() => { const h = [...document.querySelectorAll('h1')].find((e) => e.getBoundingClientRect().width > 0); if (!h) return null; const z = h.getBoundingClientRect(); const ronds = [...document.querySelectorAll('[data-v4-rond], .n-barre-droite button, [data-n-coque-compte]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top < 140; }).map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('data-v4-rond') || e.getAttribute('aria-label'), Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }); let p = h; const chaine = []; for (let i = 0; i < 6 && p; i++, p = p.parentElement) chaine.push(p.tagName + '.' + String(p.className).split(' ').slice(0, 2).join('.')); return { titre: [Math.round(z.left), Math.round(z.top), Math.round(z.right), Math.round(z.bottom)], ronds, chaine }; }).catch(() => null);
   console.log('    tete ' + T + ' ' + JSON.stringify(tete));
   if (variante !== 'avant') {
@@ -182,6 +194,21 @@ async function un(nav, site, variante, W, th) {
       dit(x.pleins === 0 && (x.cible == null || x.cible >= 44), `${T} I3 aucun plein, cible ≥ 44`, x);
       dit(x.textes.every((t) => t.r >= 4.5), `${T} I4 textes ≥ 4,5:1 (${x.textes.length} lus)`, x.textes);
       dit(x.chiffre == null || /^[\d\u202f\s]+$/.test(x.chiffre), `${T} I5 le grand chiffre est un nombre lu (jamais « — » ni 0 deviné)`, x.chiffre);
+    }
+  }
+  // I8 (18 déc. soir, « Achats et Annonces ont l'air vides ») : en A, aucune case sans contenu — la case Annonces (chiffre dans le bloc)
+  // montre ses photos lues ; la case Achats son chiffre et la pile de ses achats au point relais ; jamais une case réduite à son libellé.
+  if (variante === 'a' && site !== 'ebay') {
+    const cs = await pg.evaluate(() => [...document.querySelectorAll('[data-espace-site] .vrm-esc-case')].map((b) => ({ cle: b.getAttribute('data-espace-site-rubrique'),
+      vue: b.getAttribute('data-esc-vue'), photos: b.getAttribute('data-esc-photos'), imgs: [...b.querySelectorAll('img.vrm-esc-vg')].filter((i) => i.complete && i.naturalWidth > 0).length,
+      chiffre: (b.querySelector('[data-esc-chiffre]') || { textContent: '' }).textContent.trim(), info: (b.querySelector('.vrm-esc-info') || { textContent: '' }).textContent.trim() })));
+    const vides = cs.filter((c) => !c.chiffre && !c.imgs && c.vue !== 'ajour');
+    dit(!vides.length, `${T} I8 aucune case vide (${cs.map((c) => c.cle + ':' + (c.chiffre || c.imgs + ' photo(s)' || c.vue)).join(' · ')})`, vides);
+    if (site === 'vinted') {
+      const an = cs.find((c) => c.cle === 'annonces'), ac = cs.find((c) => c.cle === 'achats');
+      dit(!!an && an.vue === 'ailleurs' && an.imgs === 3, `${T} I8b Annonces : ses 3 dernières annonces en photo (le chiffre est dans le bloc)`, an);
+      // Le chiffre est celui de SA publication (`vrm_colis_retirer`) : lu ⇒ « 3 » ; relu par l'app plus vieux ⇒ « — » ET sa raison sur la case.
+      dit(!!ac && (ac.chiffre === '3' || (ac.chiffre === '—' && ac.info.length > 4)) && ac.imgs === 3, `${T} I8c Achats : son chiffre (ou « — » et sa raison) et la pile de ses 3 achats`, ac);
     }
   }
   dit(!o.journal.erreurs.length, `${T} I6 aucune erreur de page`, o.journal.erreurs);

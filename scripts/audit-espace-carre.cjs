@@ -23,6 +23,10 @@ const MUTATIONS = {
   'heure-inventee': ["if (lu == null || lu > maintenant + 60e3) return { cle: base, vars: qui };", ''],
   'dernieres-sans-age': ["!(maintenant - (Number(pub.at) || 0) < RETIRER_MAX_MS)", 'false'],
   'annonces-autre-zero': ['out.annonces = a === undefined ? null : nb(a);', 'out.annonces = a === undefined ? 0 : nb(a);'],
+  'apercu-rien-lu-vide': ['  if (!lues.length) return null;\n  let tous', '  if (!lues.length) return [];\n  let tous'],
+  'apercu-http': ["/^https:\\/\\/[^\\s\"'<>]+$/i", "/^https?:\\/\\/[^\\s\"'<>]+$/i"],
+  'apercu-sans-limite': ['    if (out.length >= APERCU_MAX) break;\n', ''],
+  'pile-quelconque': ['  if (Number.isFinite(n) && n > 0) return ap.relais;', '  if (Number.isFinite(n) && n > 0) return ap.derniers;'],
 };
 const arg = process.argv.slice(2);
 const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
@@ -108,6 +112,18 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   { const P = { at: T - 60e3, parSite: { vinted: [{ cle: 'Vinted:1', prix: '40 €' }, { cle: 'Vinted:2' }, { cle: 'Vinted:3' }, { cle: 'Vinted:4' }, { cle: 'Vinted:5' }], leboncoin: [] } };
     const a = R.dernieresDuSite(P, 'vinted', T), b = R.dernieresDuSite(P, 'leboncoin', T), c = R.dernieresDuSite({ ...P, at: T - 13 * 3600e3 }, 'vinted', T), d = R.dernieresDuSite(null, 'vinted', T);
     dit(a.length === 4 && b.length === 0 && c.length === 0 && d.length === 0, 'E24 « Dernières ventes » de CE site : la publication de Ma journée < 12 h, 4 au plus ; vieille ou absente ⇒ rien (bande cachée)', JSON.stringify({ a: a.length, b, c, d })); }
+  // (18 déc. soir) Les vignettes des cases : les photos LUES de ses articles, 3 au plus, https, sans doublon ; rien lu ⇒ null (pas su),
+  // jamais [] ; la pile d'Achats sous « N à retirer » = les achats au point relais seulement.
+  { const ph = (it) => it.p;
+    const L = [{ ok: true, items: [{ p: 'https://a/1' }, { p: 'http://b/2' }, { p: 'https://a/1' }, { p: 'javascript:x' }, { p: 'https://c/3' }, { p: 'https://d/4' }, { p: 'https://e/5' }] }];
+    const a = R.apercuPhotos(L, ph), b = R.apercuPhotos([{ ok: false, items: [] }, null], ph), c = R.apercuPhotos([{ ok: true, items: [] }], ph);
+    const d = R.apercuPhotos([{ ok: true, items: [{ p: 'https://x/1', t: 1, s: 'annulée' }, { p: 'https://x/2', t: 3 }, { p: 'https://x/3', t: 2 }] }], ph, { garder: (o) => o.s !== 'annulée', trier: (x, y) => y.t - x.t });
+    dit(JSON.stringify(a) === '["https://a/1","https://c/3","https://d/4"]' && b === null && Array.isArray(c) && !c.length && JSON.stringify(d) === '["https://x/2","https://x/3"]',
+      'E25 vignettes : 3 photos lues au plus, https seulement, sans doublon, triées ; rien lu ⇒ null (pas su), lu vide ⇒ []', JSON.stringify({ a, b, c, d })); }
+  { const ap = { relais: ['https://r/1'], derniers: ['https://d/1', 'https://d/2'] };
+    dit(JSON.stringify(R.pileAchats(3, ap)) === '["https://r/1"]' && JSON.stringify(R.pileAchats(0, ap)) === '["https://d/1","https://d/2"]' && R.pileAchats(null, ap).length === 2
+      && R.pileAchats(3, undefined) === undefined && R.pileAchats(3, null) === null,
+      'E26 la pile d’Achats sous « 3 à retirer » = ses achats au point relais ; 0 ou « — » ⇒ ses derniers achats ; on lit / pas su gardés'); }
   // L'écran ne recompte rien : aucun calcul de liste dans EspaceSite.jsx.
   const ecran = (lire('src/ecrans/EspaceSite.jsx') || '').replace(/\/\/[^\n]*/g, '');
   dit(/nombresEspace\(/.test(ecran) && !/\.filter\(|\.reduce\(/.test(ecran), 'E16 l’écran lit `nombresEspace`, il ne compte rien lui-même');

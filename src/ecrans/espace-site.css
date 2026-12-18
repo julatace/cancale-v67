@@ -88,7 +88,9 @@
 :root:root body .vrm-ids[data-ids-site="leboncoin"], :root:root body .vrm-ids[data-ids-site="ebay"], :root:root body .vrm-ids[data-ids-site="vestiaire"] { --ids-teinte: var(--n-v3-encre); }
 
 /* ── A · L'ENSEIGNE : la carte héros de Ma journée, la marque en filigrane, SON grand chiffre ─────────────────────────────── */
-:root:root body .vrm-ids-a { min-height: 152px !important; padding: 18px 18px 16px !important; background: var(--n-v3-surface) !important; }
+/* (18 déc. soir) La hauteur ENTIÈRE réservée (tête 40 + chiffre 18+56+4+20 + marges 34) : les cases ne descendent plus de 20 px quand
+   « en ligne » arrive (banc espace-site-carre K3). */
+:root:root body .vrm-ids-a { min-height: 172px !important; padding: 18px 18px 16px !important; background: var(--n-v3-surface) !important; }
 :root:root body .vrm-ids-a .vrm-ids-halo {
   position: absolute !important; inset: 0 !important; z-index: -1 !important; pointer-events: none !important;
   background: radial-gradient(120% 110% at 100% 0%, color-mix(in srgb, var(--ids-teinte) 30%, transparent) 0%, color-mix(in srgb, var(--ids-teinte) 8%, transparent) 45%, transparent 75%) !important;
