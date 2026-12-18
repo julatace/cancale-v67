@@ -478,7 +478,7 @@
    et CHAQUE étape de « Où en est le colis » étaient autant de cartes bordées. Ici, un groupe = UNE surface calme (l'aplat de la
    carte, rayon 22), ses rangées posées dessus sans fond ni contour ; aucun filet autour. */
 @layer vrm-v3 {
-@media (min-width: 760px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html:root:root:root:root body .n-vt-volet .n-groupe-carte { gap: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; overflow: hidden !important; }
   html:root:root:root:root body .n-vt-volet .n-groupe-carte > * { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 }

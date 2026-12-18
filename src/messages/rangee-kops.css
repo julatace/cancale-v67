@@ -55,8 +55,8 @@
 [data-fils-tous] .vrm-kr .vrm-kr-plaque { font-size: 11px; line-height: 16px; padding: 0 5px; max-width: calc(var(--kr-art) + 10px); white-space: nowrap; overflow: hidden; }
 [data-fils-tous] .vrm-kr .vrm-kr-plaque small { font-size: 9px; margin-right: 1px; }
 
-/* Au téléphone (la v4, ≤ 759 px) : la même rangée, un peu plus serrée. */
-@media (max-width: 759px) {
+/* Au téléphone (la coque téléphone, src/coque.js MQ_TELEPHONE) : la même rangée, un peu plus serrée. */
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   [data-fils-tous] .vrm-kr { --kr-av: 44px; --kr-art: 46px; }
   [data-fils-tous] .vrm-kr .vrm-kr-nom { font-size: 15.5px; }
   /* Le pseudo garde la place : pseudo · heure en haut, l'aperçu, puis l'étiquette du compte avec l'offre (une grille, le même DOM). */

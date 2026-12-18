@@ -2968,7 +2968,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         data:{ 'data-reglage-conseils': conseilsOn === true ? 'on' : conseilsOn === false ? 'off' : 'pas-su' } },
       { id:'conseils-revoir', type:'action', ic:'sync', lib:tr('reglages.conseils-revoir.lib'), desc:tr('reglages.conseils-revoir.desc'), onClick:()=>{ revoirLesConseils().then((r)=>toast(r.etat==='ok' ? tr('reglages.conseils.reviendront') : tr('commun.pasPuEnregistrer'))); }, data:{ 'data-reglage-conseils-revoir':'' } },
       // (18 déc.) La mesure d'usage : les écrans et boutons touchés, jamais un contenu (src/usage/regle.js) ; coupée ⇒ rien ne part.
-      { id:'usage-aide', type:'switch', ic:'spark', lib:tr('reglages.usageAide.lib'), desc: usageOn ? tr('reglages.usageAide.desc') : tr('reglages.usageAide.off'), on: usageOn, onClick: basculerUsage, data:{ 'data-reglage-usage-aide': usageOn ? 'on' : 'off' } },
+      { id:'usage-aide', type:'switch', ic:'donnees', lib:tr('reglages.usageAide.lib'), desc: usageOn ? tr('reglages.usageAide.desc') : tr('reglages.usageAide.off'), on: usageOn, onClick: basculerUsage, data:{ 'data-reglage-usage-aide': usageOn ? 'on' : 'off' } },
       // (6 nov.) Un bouton : le message part avec l'écran, les versions, le navigateur
       // et les plantages de cet appareil — et il voit tout avant d'envoyer.
       // (11 nov.) « Quoi de neuf » : les nouveautés qui le concernent depuis son inscription (src/nouveautes.js).
@@ -2994,7 +2994,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // voit l'entrée, et la route refuse tout autre compte (403).
       proprioInst && { id:'pilotage', type:'panneau', nu:true, ic:'euro', lib:tr('reglages.pilotage.lib'), desc:tr('reglages.pilotage.desc'), data:{ 'data-reglage-pilotage':'' }, el:<TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne}/> },
       // (18 déc.) « Pilotage » : comment VRM est utilisé (src/composants/PilotageUsage.jsx) — la route refuse tout autre compte (403).
-      proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'chart', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
+      proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'usage', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
       // (12 nov.) « Ouvrir les paiements » : chaque prérequis LU (src/ouverturePaiements.js), propriétaire seul.
       proprioInst && { id:'paiements', type:'panneau', nu:true, ic:'cart', lib:tr('reglages.paiements.lib'), desc:tr('reglages.paiements.desc'), data:{ 'data-reglage-paiements':'' }, el:<OuvrirPaiements entetes={enTeteSession}/> },
       // (18 déc., idée 3) « Bandeau d'incident » : une phrase vue par TOUS, posée par le propriétaire seul (403 sinon).

@@ -17,6 +17,7 @@
 // d'article ou de transaction, aucune adresse de page, aucune heure précise (l'heure ronde seule).
 // Toute autre propriété du corps est jetée ; une clé hors liste est jetée ; chaque nombre est borné.
 // Le serveur remplace l'identité par un PSEUDONYME (empreinte à clé secrète) et range un jour par ligne.
+import { jourParis } from '../dateParis.js';
 import { ECRANS } from '../../api/_lib/signalement.js';
 import { BOUTONS_USAGE } from './boutons.js';
 
@@ -88,7 +89,7 @@ export function jourHeureParis(ms) {
     if (RE_JOUR.test(jour) && Number.isInteger(heure) && heure >= 0 && heure < 24) return { jour, heure };
   } catch (_) {}
   const d = new Date(ms);
-  return { jour: d.toISOString().slice(0, 10), heure: d.getUTCHours() };
+  return { jour: jourParis(ms), heure: d.getUTCHours() };   // secours : le jour de Paris de src/dateParis.js
 }
 
 export const lotUsageVide = (jour) => ({ v: VERSION_USAGE, j: jour });
