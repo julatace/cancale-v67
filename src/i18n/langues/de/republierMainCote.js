@@ -94,4 +94,6 @@ export default {
   "rgm.titre.supprimer": "Lösche die alte Anzeige",
   "rgm.titre.creer": "Erstelle die Anzeige auf Vinted",
   "rgm.titre.fini": "Warte auf deine neue Anzeige",
+  // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
+  "rgm.cand.aucune": "Noch nicht gesehen · veröffentliche sie, dann Neu lesen.",
 };

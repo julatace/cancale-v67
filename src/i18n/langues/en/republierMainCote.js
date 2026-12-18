@@ -94,4 +94,6 @@ export default {
   "rgm.titre.supprimer": "Delete the old listing",
   "rgm.titre.creer": "Create the listing on Vinted",
   "rgm.titre.fini": "Waiting for your new listing",
+  // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
+  "rgm.cand.aucune": "Not seen yet · publish it, then Reload.",
 };

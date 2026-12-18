@@ -1362,12 +1362,15 @@ const RELECTURES_AUTO_MAX = 20, RELECTURE_AUTO_MS = 45000;
 // effet que les boutons de ses étapes (`ouvrirAncienne`, `ouvrirVinted`). Les autres rangées restent du texte.
 function SuiviPublication({ lignes, numero = '', compte = '', liens = {} }) {
   const ici = lignes.findIndex((x) => x.etat !== 'fait' && x.etat !== 'sans');
+  // (18 déc., republier-main-propre — Julien : les pas à venir portaient un point plein dans un anneau, lu « choisi ») TROIS
+  // icônes distinctes : fait = coche ; le pas EN COURS (le premier non prouvé) = anneau d'accent ; à venir = anneau pâle, vide.
+  const icone = (x, j) => (x.etat === 'fait' || x.etat === 'sans' ? 'coche' : j === ici ? 'anneau' : 'vide');
   return (
     <ol className="rgm-suivi" data-rgm-suivi="" aria-label={tr('rgm.suivi.aria')}>
       {lignes.map((x, j) => {
         const lien = j === ici ? liens[x.k] : null;
         const corps = <>
-          <span className="rgm-suivi-point" aria-hidden="true">{x.etat === 'fait' ? <Icon name="check" size={12}/> : null}</span>
+          <span className="rgm-suivi-point" aria-hidden="true" data-rgm-suivi-icone={icone(x, j)}>{x.etat === 'fait' ? <Icon name="check" size={12}/> : null}</span>
           <span className="rgm-suivi-texte">
             <b>{tr(`rgm.suivi.${x.k}`)}</b>
             <span className="rg2-muet">{tr(x.k === 'photos' && x.etat === 'fait' && !x.n ? 'rgm.suivi.photos.faitSans' : `rgm.suivi.${x.k}.${x.etat}`, { n: x.n, m: x.m, num: numero, compte })}</span>
@@ -1540,6 +1543,8 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
     }, relectures === 0 ? 1500 : RELECTURE_AUTO_MS);
     return () => clearTimeout(t);
   }, [lectureAuto, relectures]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (18 déc., republier-main-propre) Les candidates « C'est celle-ci » : seulement l'ancienne supprimée (ou rien à supprimer).
+  const montrerCands = mode !== 'republier' || etats.supprimer === 'fait';
   const lignesSuivi = suiviPublication(mode, { etats, envoyees: ph && ph.envoyees ? Math.min(ph.envoyees, ph.fichiers.length) : 0, pretes: ph && ph.fichiers ? ph.fichiers.length : nPh, supp: etatSupp, nouvelle, lecture: lectureAuto });
   // UNE étape à la fois : son titre, UNE ligne courte, son contenu ; le détail sous « Pourquoi ? » (23 nov.).
   // (16 déc., revue 2) « C'est republié ? » sous le titre d'état était redondant : la section Fini se nomme sans titre visible.
@@ -1734,13 +1739,16 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
             <div className="rg2-rangee"><Bouton variante="discret" icone="undo" data-main-delier="" onClick={onDelier}>{tr('rg.fini.pasElle')}</Bouton></div>
           </div>
           : nouvelle === 'attente' && (paire.numero || paire.annulee) ? <>
-              {(candidats || []).length ? <ul className="vrm-sel-liste" data-main-candidats={candidats.length}>{candidats.slice(0, 12).map((c) => (
-                <li key={c.id}><div className="vrm-sel-ligne" style={{ cursor: 'default' }} data-main-candidat={c.id}>
+              {/* (18 déc., republier-main-propre) « C'est celle-ci » n'a de sens qu'une fois l'ancienne supprimée : avant, la liste
+                  attend (l'étape dite est « Supprime l'ancienne annonce »). Les candidates : même compte, apparues après le début,
+                  même marque, un mot de modèle commun (src/annoncesActions.js `candidatsNouvelle`). Aucune ⇒ UNE ligne. */}
+              {!montrerCands ? null : (candidats || []).length ? <ul className="vrm-sel-liste rgm-cands" data-main-candidats={candidats.length}>{candidats.slice(0, 12).map((c) => (
+                <li key={c.id}><div className="vrm-sel-ligne rgm-cand" style={{ cursor: 'default' }} data-main-candidat={c.id}>
                   <span className="vrm-sel-photo vrm-rm-cadre">{c.photo ? <PhotoVinted src={c.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }}/> : <PhotoVide remplir/>}</span>
-                  <span className="vrm-sel-centre"><span className="vrm-sel-nom">{c.titre || tr('rg.sansTitre')}</span><span className="vrm-sel-sous">{c.prix != null ? montant(c.prix) : tr('rg.sansPrix')}{c.numero ? ` · ${tr('rg.numAuto', { num: c.numero })}` : ''}</span></span>
-                  <Bouton variante="secondaire" icone="link" data-main-lier={c.id} onClick={() => onLier(c)}>{tr('rg.fini.cestElle')}</Bouton>
+                  <span className="vrm-sel-centre"><span className="vrm-sel-nom rgm-cand-titre" data-rgm-cand-titre="">{c.titre || tr('rg.sansTitre')}</span><span className="vrm-sel-sous">{c.prix != null ? montant(c.prix) : tr('rg.sansPrix')}{c.numero ? <Numero n={c.numero} taille="petit"/> : null}</span></span>
+                  <Bouton variante="secondaire" taille="petit" className="rgm-cand-lier" data-main-lier={c.id} aria-label={`${tr('rg.fini.cestElle')} · ${c.titre || tr('rg.sansTitre')}`} onClick={() => onLier(c)}>{tr('rg.fini.cestElle')}</Bouton>
                 </div></li>))}</ul>
-                : null}
+                : <p className="rg2-muet" data-main-candidats="0">{tr('rgm.cand.aucune')}</p>}
               {!lectureAuto ? <div className="rg2-rangee"><Bouton variante="discret" icone="sync" data-main-relire="" onClick={() => { setRelectures(0); if (typeof onRelire === 'function') onRelire(); }}>{tr('rg2.relire')}</Bouton></div> : null}
             </> : null}
         <Pourquoi ecrit label={tr('rg2.pourquoi')}>{tr(fin.cle, { num: paire.numero || '', compte: paire.compte || '' })} {nouvelle === 'lie' ? (paire.annulee ? tr('rg.fini.passeLecture', { num: paire.numero || '' }) : tr('rg.fini.passeQuand', { num: paire.numero || '' })) : ''} {nouvelle === 'fait' ? tr('rg.fini.journal') : ''}</Pourquoi>

@@ -108,6 +108,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Resi e controversie: un caso per vendita', 'Il passo successivo, la scadenza letta, ritorno in stock.'],
     de: ['Rücksendungen und Streitfälle: ein Fall pro Verkauf', 'Der nächste Schritt, die gelesene Frist, zurück in den Bestand.'],
   },
+  'republier-main-propre': {
+    en: ['The right new listing suggested', 'Same account, same brand, posted after you started.'],
+    es: ['El anuncio nuevo correcto, propuesto', 'Misma cuenta, misma marca, publicado después del inicio.'],
+    it: ['Proposto il nuovo annuncio giusto', 'Stesso account, stessa marca, pubblicato dopo l’inizio.'],
+    de: ['Die richtige neue Anzeige vorgeschlagen', 'Gleiches Konto, gleiche Marke, nach dem Start veröffentlicht.'],
+  },
   'anneau-delai': {
     en: ['The deadline at a glance', 'A small ring and “4 d”: to pick up, to send.'],
     es: ['El plazo de un vistazo', 'Un pequeño anillo y «4 d»: por recoger, por enviar.'],

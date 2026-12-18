@@ -94,4 +94,6 @@ export default {
   "rgm.titre.supprimer": "Elimina il vecchio annuncio",
   "rgm.titre.creer": "Crea l’annuncio su Vinted",
   "rgm.titre.fini": "In attesa del nuovo annuncio",
+  // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
+  "rgm.cand.aucune": "Non ancora vista · pubblicala, poi Rileggi.",
 };

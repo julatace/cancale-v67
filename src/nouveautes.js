@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (18 déc., republier-main-propre) Julien : une Puma republiée à la main, VRM lui proposait des Nike. Même compte, apparue après, même marque.
+  { id: 'republier-main-propre', date: '2026-12-18', titre: 'La bonne nouvelle annonce proposée', phrase: 'Même compte, même marque, publiée après le début.', tab: 'paires', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.

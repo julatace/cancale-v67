@@ -297,9 +297,10 @@ html body .rg2-feuille .rg2-titre { margin: 6px 0 2px; font: 700 22px/28px var(-
 html body .rg2-feuille .rg2-ligne { font: 400 15px/22px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
 html body .rg2-feuille .rg2-muet { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-v3-gris, #6B6B73); }
 
-/* Les cartes du contenu (préparation, champs à copier, replis, compte) : surface, contour fin, rayon 14, pas d'ombre. */
+/* Les cartes du contenu (préparation, champs à copier, replis, compte) : surface, rayon 14, pas d'ombre.
+   (18 déc., republier-main-propre — §7 « aucun contour sur les cartes ») : plus de contour, la surface seule les détache du fond. */
 html body .rg2-feuille .rgm-prep, html body .rg2-feuille .rg2-repli, html body .rg2-feuille .rg2-dest, html body .rg2-feuille .vrm-rg-champ,
-html body .rg2-feuille .vrm-acc-apres, html body .rg2-feuille .vrm-sel-ligne { background: var(--n-v3-surface, #FFFFFF) !important; border: 1px solid var(--n-v3-bord, #E4E4E8) !important; border-radius: 14px !important; box-shadow: none !important; }
+html body .rg2-feuille .vrm-acc-apres, html body .rg2-feuille .vrm-sel-ligne { background: var(--n-v3-surface, #FFFFFF) !important; border: 0 !important; border-radius: 14px !important; box-shadow: none !important; }
 html body .rg2-feuille .rg2-repli > summary { min-height: 52px; font: 600 15px/20px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
 html body .rg2-feuille .rg2-repli-etat { color: var(--n-v3-gris, #6B6B73); font-weight: 400; }
 
@@ -434,14 +435,16 @@ html body .rg2-feuille .rgm-tuile-num { position: absolute; top: 6px; left: 6px;
 /* LE SUIVI DE LA PUBLICATION : une liste verticale, un pas par ligne, reliés par un trait fin. Fait = rond d'encre coché ;
    en cours = point qui RESPIRE (opacity) ; à faire = rond vide. Rien ne se dit « publié » sans la lecture (src/republierGuide.js). */
 html body .rg2-feuille .rgm-suivi { list-style: none; margin: 0 0 12px; padding: 12px 14px; display: grid; gap: 0;
-  border: .5px solid var(--n-v3-trait, #E6E6EA); border-radius: 12px; background: var(--n-v3-surface, #fff); }
+  border: 0; border-radius: 12px; background: var(--n-v3-surface, #fff); }
 html body .rg2-feuille .rgm-suivi-pas { position: relative; display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start; padding: 8px 0; }
 html body .rg2-feuille .rgm-suivi-pas + .rgm-suivi-pas::before { content: ''; position: absolute; left: 10.5px; top: -10px; height: 18px; width: 1px; background: var(--n-v3-trait, #E6E6EA); }
 html body .rg2-feuille .rgm-suivi-point { width: 22px; height: 22px; border-radius: 999px; display: inline-grid; place-items: center; box-sizing: border-box;
   border: 1.5px solid var(--n-v3-gris-2, #C9C9CF); color: var(--n-v3-sur-actif, #fff); background: transparent; }
-html body .rg2-feuille .rgm-suivi-pas[data-rgm-suivi-etat="fait"] .rgm-suivi-point { border-color: var(--n-v3-actif, #16181D); background: var(--n-v3-actif, #16181D); animation: rgm-pose 260ms cubic-bezier(.2,.8,.2,1) both; }
-html body .rg2-feuille .rgm-suivi-pas:is([data-rgm-suivi-etat="ouvert"], [data-rgm-suivi-etat="attente"], [data-rgm-suivi-etat="lie"], [data-rgm-suivi-etat="lecture"]) .rgm-suivi-point { border-color: var(--n-v3-actif, #16181D); }
-html body .rg2-feuille .rgm-suivi-pas:is([data-rgm-suivi-etat="ouvert"], [data-rgm-suivi-etat="attente"], [data-rgm-suivi-etat="lie"], [data-rgm-suivi-etat="lecture"]) .rgm-suivi-point::after { content: ''; width: 8px; height: 8px; border-radius: 999px; background: var(--n-v3-actif, #16181D); animation: rgm-souffle 1.6s ease-in-out infinite; }
+/* (18 déc., republier-main-propre) Trois icônes, sur la POSITION du pas (`data-rgm-suivi-icone`, Republier.jsx) : fait = rond
+   d'encre coché ; EN COURS = anneau d'accent (2 px), vide ; à venir = anneau pâle (1 px), vide. Plus de point plein, lu « choisi ». */
+html body .rg2-feuille .rgm-suivi-point[data-rgm-suivi-icone="coche"] { border-color: var(--n-v3-actif, #16181D); background: var(--n-v3-actif, #16181D); animation: rgm-pose 260ms cubic-bezier(.2,.8,.2,1) both; }
+html body .rg2-feuille .rgm-suivi-point[data-rgm-suivi-icone="anneau"] { border: 2px solid var(--n-v3-actif, #16181D); background: transparent; }
+html body .rg2-feuille .rgm-suivi-point[data-rgm-suivi-icone="vide"] { border: 1px solid var(--n-v3-gris-2, #C9C9CF); background: transparent; opacity: .7; }
 html body .rg2-feuille .rgm-suivi-texte { display: grid; gap: 1px; min-width: 0; }
 html body .rg2-feuille .rgm-suivi-texte b { font: 600 15px/1.3 var(--n-police, system-ui); color: var(--n-v3-encre, var(--n-encre, #16181D)); }
 html body .rg2-feuille .rgm-suivi-pas[data-rgm-suivi-etat="a-faire"] .rgm-suivi-texte b { color: var(--n-v3-gris, #6B6B73); font-weight: 500; }
@@ -456,6 +459,13 @@ html body .rg2-feuille a.rgm-suivi-lien { grid-column: 1 / -1; display: grid; gr
 html body .rg2-feuille a.rgm-suivi-lien:active { background: var(--n-v3-surface-2, rgb(127 127 127 / .10)); }
 html body .rg2-feuille a.rgm-suivi-lien:focus-visible { outline: 2px solid var(--n-v3-actif, #16181D); outline-offset: 2px; }
 html body .rg2-feuille .rgm-suivi-pas[data-rgm-suivi-ici] .rgm-suivi-texte > b { color: var(--n-v3-encre, var(--n-encre, #16181D)); }
+/* (18 déc., republier-main-propre) Les candidates « C'est celle-ci » : le titre sur DEUX lignes, le bouton compact (44 px). */
+html body .rg2-feuille .rgm-cand { align-items: center; gap: 12px; }
+html body .rg2-feuille .rgm-cand .vrm-sel-centre { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+html body .rg2-feuille .rgm-cand-titre { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal !important;
+  overflow: hidden; text-overflow: clip; overflow-wrap: anywhere; font: 600 15px/20px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
+html body .rg2-feuille .rgm-cand .vrm-sel-sous { gap: 4px 8px; font-variant-numeric: tabular-nums; }
+html body .rg2-feuille .rgm-cand-lier.n-bouton { flex: none; min-height: 44px !important; padding: 0 12px !important; font-size: 14px !important; white-space: nowrap; }
 html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px system-ui, -apple-system, sans-serif; color: var(--n-v3-encre, var(--n-encre, #16181D)); }
 
 /* (17 déc., republier-simple) L'ÉDITEUR DE PHOTO, comme Photos sur iPhone (src/republier/EditeurPhoto.jsx) : écran noir plein,
