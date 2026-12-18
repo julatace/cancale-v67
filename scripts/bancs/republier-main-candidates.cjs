@@ -196,8 +196,8 @@ const formesDistinctes = (ic) => { const m = {}; ic.forEach((x) => { (m[x.icone]
 
 (async () => {
   const b = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-  const scene = async (T, sombre, nom, suivi, f) => {
-    etat.partie = false; etat.marque = false; etat.suivi = suivi;
+  const scene = async (T, sombre, nom, suivi, f, o = {}) => {
+    etat.partie = false; etat.marque = !!o.marque; etat.suivi = suivi;
     const { ctx, pg, errs } = await contexte(b, { width: 390, height: 844 }, sombre);
     const cap = (x) => path.join(SHOTS, `republier-main-candidates-390-${sombre ? 'sombre' : 'clair'}-${x}.png`);
     try {
@@ -277,19 +277,20 @@ const formesDistinctes = (ic) => { const m = {}; ic.forEach((x) => { (m[x.icone]
         await pg.screenshot({ path: cap('3-pas3-pas-vue') });
       });
       // ── S3 : la nouvelle porte la MARQUE de l'article ⇒ reliée seule, sans question ──
-      etat.marque = true;
       await scene(T, sombre, 'S3', SUIVI({ marqueId: 4242 }), async (pg, F, cap) => {
-        etat.marque = true; etat.partie = true;
+        etat.partie = true;
         await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
         let vuQ = false;
         const ret = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rgs-retrouvee]`); if (document.querySelector(`${f} [data-rgs-question]`)) window.__vuQ = true; return x ? x.textContent.trim() : null; }, 30000, F);
         vuQ = await pg.evaluate(() => !!window.__vuQ);
         const s3 = await lireSuivi(pg);
         dit(!!ret && /Retrouvée/.test(ret) && !vuQ, `S3 ${T} la nouvelle porte la marque de l’article : « Retrouvée · N° 152 », reliée SANS question`, { ret, vuQ, s3: s3 && { nouvelId: s3.nouvelId, par: s3.par } });
-        await pg.screenshot({ path: cap('4-retrouvee') });
+        // L'explication « Ton N° te suit » s'ouvre UNE fois par-dessus (src/reconnu/) : « Compris », comme lui, avant la capture.
+        for (let k = 0; k < 6; k++) { const c = pg.locator('button', { hasText: /^\s*Compris\s*$/ }).filter({ visible: true }).first(); if (await c.count()) { await c.click().catch(() => {}); await pg.waitForTimeout(400); } else break; }
+        if (await pg.$(F)) await pg.screenshot({ path: cap('4-retrouvee') });
         const ferme = await attendre(pg, (f) => (document.querySelector(f) ? null : 1), 12000, F);
         dit(true, `S3 ${T} (info) la feuille se ferme seule une fois le N° passé : ${ferme ? 'oui' : 'pas dans les 12 s (le N° attend la reprise)'}`);
-      });
+      }, { marque: true });
     }
   } finally { await b.close(); srv.close(); }
   console.log(ko ? `\n❌ ${ko} contrôle(s) rouge(s)` : '\n✅ republier à la main : simple, et jamais la mauvaise annonce');

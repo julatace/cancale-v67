@@ -109,10 +109,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Rücksendungen und Streitfälle: ein Fall pro Verkauf', 'Der nächste Schritt, die gelesene Frist, zurück in den Bestand.'],
   },
   'republier-main-propre': {
-    en: ['The right new listing suggested', 'Same account, same brand, posted after you started.'],
-    es: ['El anuncio nuevo correcto, propuesto', 'Misma cuenta, misma marca, publicado después del inicio.'],
-    it: ['Proposto il nuovo annuncio giusto', 'Stesso account, stessa marca, pubblicato dopo l’inizio.'],
-    de: ['Die richtige neue Anzeige vorgeschlagen', 'Gleiches Konto, gleiche Marke, nach dem Start veröffentlicht.'],
+    en: ['Repost by hand, in three steps', 'VRM finds the new listing by itself.'],
+    es: ['Republicar a mano, en tres pasos', 'VRM encuentra solo el anuncio nuevo.'],
+    it: ['Ripubblicare a mano, in tre passi', 'VRM ritrova da solo il nuovo annuncio.'],
+    de: ['Von Hand neu einstellen, in drei Schritten', 'VRM findet die neue Anzeige selbst.'],
   },
   'anneau-delai': {
     en: ['The deadline at a glance', 'A small ring and “4 d”: to pick up, to send.'],

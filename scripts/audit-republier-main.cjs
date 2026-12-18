@@ -440,7 +440,10 @@ async function sectionC(src, dit, app) {
   const hook = tranche(app, 'function usePhotosReglees(', '\nfunction PublierALaMain(');
   const compta = tranche(app, 'const supprimerM = async', 'return <RepublierALaMain');
   const iGarde = compta.indexOf('if (!peutSupprimer(s1).ok)'), iConf = compta.indexOf('askConfirm('), iDep = Math.min(...['envoyerGesteC(', 'deposerSuppressionDifferee('].map((k) => { const i = compta.indexOf(k); return i < 0 ? 1e9 : i; }));
-  dit(/etape === 'supprimer' \? \(mode === 'republier' && !photosOk \? \(nPh > 0 \?/.test(main) && /data-rgm-supprimer=\{voieSupp\}/.test(main), 'C7 le bouton « Supprimer » n’existe qu’une fois ses photos chez lui (sinon : « Enregistrer les photos d’abord »)');
+  dit(/etapeG? === 'supprimer' \? \(mode === 'republier' && !photosOk \? \(nPh > 0 \?/.test(main) && /data-rgm-supprimer=\{voieSupp\}/.test(main), 'C7 le bouton « Supprimer » n’existe qu’une fois ses photos chez lui (sinon : « Enregistrer les photos d’abord »)');
+  // (18 déc., republier-main-propre) L'écran simple : le pas 2 (supprimer l'ancienne : « Ouvrir sur Vinted », « C'est fait ») n'existe
+  // qu'une fois les photos chez lui — `pasSimple` vaut 1 tant qu'elles ne le sont pas.
+  dit(/const pasSimple = !photosFaites \? 1 : etats\.supprimer !== 'fait' \? 2 :/.test(main) && /pas === 2 && typeof onFaitMoi === 'function'/.test(app), 'C7g écran simple : « Supprime l’ancienne » seulement après les photos (pas 1 tant qu’elles ne sont pas chez lui)');
   dit(iGarde >= 0 && iConf > iGarde && iDep > iConf && iDep < 1e9 && /irreversible: true/.test(compta), 'C7b avant tout dépôt : la garde de l’ordre relue, puis SA confirmation « sans retour », puis la commande', JSON.stringify({ iGarde, iConf, iDep }));
   const iReg = hook.indexOf('dessinerPhotoReglee(ctx'), iMar = hook.indexOf('marquerOctets(dm'), iBlob = hook.indexOf("cv.toBlob(ok, 'image/jpeg', QUALITE_JPEG)"), iLu = hook.indexOf('let lu = await relireMarque(blob, marque.cle);');
   dit(iReg >= 0 && iMar > iReg && iBlob > iMar && iLu > iBlob && /lu !== Number\(marque\.id\)\) \{ echecs\+\+/.test(hook), 'C7c la marque est posée APRÈS le réglage, puis RELUE sur le JPEG produit ; une relecture ratée ⇒ photo signalée', JSON.stringify({ iReg, iMar, iBlob, iLu }));
