@@ -46,7 +46,7 @@ export default {
   "rj.m_suspendu": "Account sospeso da Vinted fino al {d} · niente di automatico, rispondere resta possibile",
   "rj.m_suspendu_0": "Account sospeso da Vinted · niente di automatico, rispondere resta possibile",
   "rj.m_verification": "Vinted chiede una verifica · falla su vinted.fr",
-  "rj.m_moderation": "Vinted ha moderato l’account: controlla",
+  "rj.m_moderation": "Vinted ha moderato l’account: controlla i tuoi annunci su Vinted",
   "rj.m_deconnecte": "VRM attende: ricarica la pagina vinted.fr",
   "rj.m_pause_429": "In pausa fino alle {h} · troppe richieste · niente da fare, riprende da solo",
   "rj.m_pause_403": "In pausa fino alle {h} · Vinted ha rifiutato · niente da fare, riprende da solo",

@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'orion-annonces': {
+    en: ['iPhone: all your listings read', 'The robot no longer talks about moderation.'],
+    es: ['iPhone: todos tus anuncios leídos', 'El robot ya no habla de moderación.'],
+    it: ['iPhone: tutti i tuoi annunci letti', 'Il robot non parla più di moderazione.'],
+    de: ['iPhone: alle deine Anzeigen gelesen', 'Der Roboter spricht nicht mehr von Moderation.'],
+  },
+  'filtre-statut-libre': {
+    en: ['Extension: free status filter', 'Nothing ticked by default: tap “For sale”, only those remain.'],
+    es: ['Extensión: filtro de estado libre', 'Nada marcado de entrada: toca «En venta», solo quedan esos.'],
+    it: ['Estensione: filtro di stato libero', 'Niente spuntato di default: tocca «In vendita», restano solo quelli.'],
+    de: ['Erweiterung: freier Statusfilter', 'Nichts vorab angehakt: Tippe „Zum Verkauf“, nur diese bleiben.'],
+  },
+  'extension-coherente': {
+    en: ['Extension: one truth everywhere', 'Robot, panel, window agree; the computer downloads its own package.'],
+    es: ['Extensión: una sola verdad', 'Robot, panel y ventana coinciden; el ordenador descarga su paquete.'],
+    it: ['Estensione: una sola verità', 'Robot, pannello, finestra concordano; il computer scarica il suo pacchetto.'],
+    de: ['Erweiterung: eine Wahrheit überall', 'Roboter, Panel, Fenster sagen dasselbe; der Computer lädt sein Paket.'],
+  },
   'favoris-marchent': {
     en: ['Favourites: Vestiaire works, Vinted resumes alone', 'Open one like in the Vestiaire bell, then send.'],
     es: ['Favoritos: Vestiaire funciona, Vinted sigue solo', 'Abre un me gusta en la campana de Vestiaire y envía.'],

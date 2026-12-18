@@ -1926,6 +1926,18 @@ function nettoyerRelaisSuivi(r) {
   // que la fonction injectée aurait fait sur Chrome (même page, mêmes cookies).
   // Seulement un chemin relatif de l'API Vinted, seulement en lecture ; la
   // réponse repart par le même canal. Sur Chrome personne ne l'appelle.
+  // <relais-jeton-regle> le jeton CSRF que la page tient maintenant ; aucun ⇒ ''.
+  const RE_JETON_PAGE = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
+  const jetonDeLaPage = () => {
+    try {
+      const mt = document.querySelector && document.querySelector('meta[name="csrf-token"]');
+      const v = (mt && mt.getAttribute('content')) || ''; if (RE_JETON_PAGE.test(v)) return v;
+      const re = /\\?["']CSRF_TOKEN\\?["']\s*:\s*\\?["']([A-Za-z0-9_\-+/=.:]{16,300})\\?["']/;
+      for (const sc of document.scripts || []) { const m = re.exec(String(sc.textContent || '')); if (m) return m[1]; }
+    } catch (_) {}
+    return typeof lastCsrf === 'string' && RE_JETON_PAGE.test(lastCsrf) ? lastCsrf : '';
+  };
+  // </relais-jeton-regle>
   surCanal(async (d) => {
     try {
       if (!d || d.__tag !== 'CANCALE_VINTED_REQ') return;
@@ -1939,6 +1951,12 @@ function nettoyerRelaisSuivi(r) {
       const h = {};
       const src = d.h && typeof d.h === 'object' ? d.h : {};
       for (const k of Object.keys(src)) if (/^(accept|x-csrf-token)$/i.test(k)) h[k] = String(src[k]);
+      // 5.687 (17 déc., <relais-jeton-regle>, Orion : « — annonces », chaque requête relayée rendait « rien ») : le jeton
+      //   que la PAGE tient MAINTENANT (balise meta, puis sa config CSRF_TOKEN, puis le dernier que ses requêtes ont envoyé)
+      //   remplace celui du fond — lui peut dater d'une session d'avant (403 ACCESS_DENIED mesuré le 8 déc.). C'est
+      //   exactement ce que fait la fonction injectée sur Chrome (monde MAIN, 5.583) ; rien de la page ⇒ celui du fond.
+      const jeton = jetonDeLaPage();
+      if (jeton) { for (const k of Object.keys(h)) if (/^x-csrf-token$/i.test(k)) delete h[k]; h['x-csrf-token'] = jeton; }
       let out = { status: 0, ok: false, json: null };
       try {
         const r = await window.fetch(p, { credentials: 'include', headers: h });
