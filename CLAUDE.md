@@ -476,6 +476,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **17 déc. · Studio : après le filigrane, « Préparer l'annonce » (seul plein) ou « Plus tard » ; la fiche existe dès la marque posée (`surFiche`), le rangement réseau des photos ne bloque plus l'écran « 8 sur 8 » ; « En préparation · N » à l'accueil du studio (reprend la fiche sur ce qui manque)** · `docs/passation/2026-12-17-studio-suite.md` · banc `studio-suite` · geste : aucun.
 - **17 déc. · États d'erreur (audit F1–F7, F13 ; F11 = artefact du banc)** : abonnement fini ⇒ 1 à 3 lignes nettes ; base injoignable dite UNE fois, « — » (plus de squelette ni « lecture… ») ; 429 ⇒ heure de reprise, quota ⇒ vrai geste ; compte vide ⇒ « — » ; hors ligne ⇒ « Pas de connexion » · `docs/audits/2026-12-17-erreurs.md` · bancs en `BANC_DESIGN_V2=defaut` · geste : aucun.
 - **17 déc. · Accessibilité (audit du 17 déc.)** : connexion délimitée en sombre, annonces Leboncoin/Vestiaire au clavier, gris faible sombre #86868D, « Branché » annoncé, « Ajouter un achat » et lien « À trancher » réparés au téléphone, bancs a11y verts sous `defaut` · `docs/passation/2026-12-17-accessibilite.md` · geste : aucun.
 - **17 déc. · Audit de l'extension (6 S2, ext. 5.690) : canal Vinted aux références natives figées ; données Leboncoin et ordres/résultats Vestiaire par canal privé ; bordereau relié par identité seule (lecture ratée = rien) ; téléchargements ancrés, relus par la file ; une requête tardive garde sa place, son 429 pose la pause** · `2026-12-17-audit-extension.md` · geste : installer 5.690.0.
@@ -483,7 +484,6 @@ sans la fonction.
 - **17 déc. · Fiabilité des données : notification « vendu » et widget en repli sur LES règles de l'app (copie refabriquée `api/_lib/statuts-regle.js`), « à dater » au mois de Paris, prix par N° par `cleNum`, audit-coherence qui peut échouer, remboursement > prix tapé, ext. 5.688 (lectures ratées, boîte)** · `docs/passation/2026-12-17-fiabilite-donnees.md` · geste : installer 5.688.0.
 - **17 déc. · Morceau raté, même version ⇒ 1 rechargement muet ; 1 carte par page ; /assets/ absent ⇒ 404 no-store** · `2026-12-17-urgence-ecran.md`
 - **17 déc. · L'onglet d'un site en cases carrées** : un nombre vivant par case (propriétaires existants, « — » = pas su), taille fixe, rien ne bouge · `2026-12-17-sites-et-vinted.md`
-- **17 déc. · Annonce publiée sans filigrane : « N° posé tout seul » (décision de Julien)** : plus de question ni de feuille « VRM propose le N° » ; le prochain N° libre, lu et changé dans la fiche ; un N° posé ne change jamais · `2026-12-17-sans-filigrane-seul.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

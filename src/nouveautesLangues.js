@@ -54,6 +54,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Importi e date nella tua lingua', 'In inglese «€183.00», in tedesco «1.680,50 €».'],
     de: ['Beträge und Daten in deiner Sprache', 'Auf Englisch „€183.00“, auf Deutsch „1.680,50 €“.'],
   },
+  'studio-suite': {
+    en: ['After the watermark: prepare the listing', 'Or later: the item waits “In progress” in the studio.'],
+    es: ['Tras la marca: preparar el anuncio', 'O más tarde: el artículo espera «En preparación» en el estudio.'],
+    it: ['Dopo la filigrana: prepara l’annuncio', 'O più tardi: l’articolo aspetta «In preparazione» nello studio.'],
+    de: ['Nach dem Wasserzeichen: Anzeige vorbereiten', 'Oder später: der Artikel wartet „In Vorbereitung“ im Studio.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],

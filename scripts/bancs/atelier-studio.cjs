@@ -39,7 +39,7 @@ const MUTATIONS = {
   'cree-avant': ['src/atelier/Atelier.jsx', "const continuerPhotos = () => { setRaison(''); setRaisonEnr(''); setFeuilleEnr(true); };", "const continuerPhotos = () => { setRaison(''); setRaisonEnr(''); setFeuilleEnr(true); M.creerArticleEnAttente({ photos: [], marquer: false }); };"],
   'camera-vivante': ['src/atelier/Studio.jsx', 'return () => { vivant = false; document.removeEventListener(\'visibilitychange\', vis); const f = refFlux.current; refFlux.current = null; if (f) f.getTracks().forEach((t) => t.stop());', 'return () => { vivant = false; document.removeEventListener(\'visibilitychange\', vis); const f = refFlux.current; refFlux.current = null; if (f) void 0;'],
   'guide-en-haut': ['src/atelier/atelier-vente.css', '.stu-cadre > .pg-cadre { left: 8%; top: 8%; width: 84%; height: 84%; }', ''],
-  'reduit-ignore': ['src/atelier/Studio.jsx', 'export function Gravure({ poses, total, numero, fini, onFini }) {\n  const reduit = mouvementReduit();', 'export function Gravure({ poses, total, numero, fini, onFini }) {\n  const reduit = false;'],
+  'reduit-ignore': ['src/atelier/Studio.jsx', 'export function Gravure({ poses, total, numero, fini, onFini, attente = '' }) {\n  const reduit = mouvementReduit();', 'export function Gravure({ poses, total, numero, fini, onFini, attente = '' }) {\n  const reduit = false;'],
 };
 
 function construire(mutation) {
