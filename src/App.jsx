@@ -11385,7 +11385,27 @@ const ventesFaites = ({ vinted: vintedListe, lbc, ebay, vestiaire, cachee, exclu
 // appel des règles (§11).
 // (4 déc., chasse chiffres) Table pas encore lue et des ventes Vinted à côté ⇒ AUCUNE vente « ailleurs » : on ne sait
 // pas encore laquelle est AUSSI une vente Vinted (un blanc plutôt qu'un double compte, §5).
-const ventesAilleursDe = (vinted) => ((_txnItemLu || !Array.isArray(vinted) || !vinted.length) ? ventesAilleursPour(lireObjet(CYCLE_DECISIONS), vinted, _txnItemConnu, classifyOrderStatus) : []);
+// (18 déc., revue de lancement B2) « Vendu ailleurs » puis la MÊME paire lue vendue sur Leboncoin, eBay ou Vestiaire : la vente
+// était comptée deux fois (vendu, CA déclaré, URSSAF gonflés). `sites` ({ lbc, ebay, vestiaire }, les listes que la règle des
+// totaux reçoit à côté) : une décision dont le N° a une vente COMPTÉE sur un autre site, par IDENTITÉ (SKU `VRM-{n°}` eBay
+// relu par `numerosLigneEbay`, annonce Leboncoin reliée `numeroLbcIdentite`, N° de vente Vestiaire `ventesVcDe`), ne compte
+// plus — la vente du site la compte. Jamais un titre (§5). Tenu par scripts/audit-vendu-ailleurs.cjs.
+const numerosVendusSites = ({ lbc, ebay, vestiaire } = {}) => {
+  const m = new Map();
+  const pose = (n, ou) => { const k = cleNum(n == null ? '' : n); if (k && !m.has(k)) m.set(k, ou); };
+  for (const o of (Array.isArray(ebay) ? ebay : [])) {
+    if (!o || String(o.orderPaymentStatus || '').toUpperCase() !== 'PAID' || !commandeEbayEngagee(o)) continue;
+    for (const li of (Array.isArray(o.lineItems) ? o.lineItems : [])) for (const n of numerosLigneEbay(o, li)) pose(n, 'eBay');
+  }
+  for (const v of (Array.isArray(vestiaire) ? vestiaire : [])) if (v && !vcVenteAnnulee(v) && v.num != null) pose(v.num, 'Vestiaire');
+  const L = Array.isArray(lbc) ? lbc : (lbc && typeof lbc === 'object' ? Object.values(lbc) : []);
+  if (L.length) {
+    const liens = load('vrm_lbc_liens', {}) || {}, items = (_lbcAnnoncesSession && _lbcAnnoncesSession.items) || null;
+    for (const v of L) if (v && v.isSeller === true && v.txId && !lbcAnnulee(v)) pose(numeroLbcIdentite(v, items, liens), 'Leboncoin');
+  }
+  return m;
+};
+const ventesAilleursDe = (vinted, sites) => ((_txnItemLu || !Array.isArray(vinted) || !vinted.length) ? ventesAilleursPour(lireObjet(CYCLE_DECISIONS), vinted, _txnItemConnu, classifyOrderStatus, sites ? numerosVendusSites(sites) : null) : []);
 // Les écrans qui appellent `ventesAilleursDe` dans un useMemo y ajoutent ce numéro : il change quand la table arrive
 // (le calcul est refait) ; le premier écran monté lance la lecture (une seule à la fois).
 const useTxnItemVer = () => {
@@ -35002,7 +35022,7 @@ function AppCoeur() {
       const hAcc = comptesHorsTotauxLus(load);   // (21 nov.) + les comptes PERSONNELS
       const ecarte = (uid) => compteEcarte(uid, hAcc, panelOffCoque);
       const cachee = (o) => hTx.has(String(o && o.transaction_id)) || ecarte(o && o._acc && o._acc.vinted_user_id);
-      const v = ventesFaites({ vinted: ventesCoqueEmail, lbc: lbcCoqueLu === true ? avecDatesLbc(((lbcVentes && lbcVentes.ventes) || []), lireDatesLbc()) : [], ebay: Array.isArray(ebayCommandes) ? ebayCommandes : [], vestiaire: ventesVcCoque || [], cachee, excluAutre: excluAutreCoque, importees: importeesVendu(ventesEmailSitesCoque), main: ventesAilleursDe(ventesCoque), versements: versementsCoque || undefined });
+      const v = ventesFaites({ vinted: ventesCoqueEmail, lbc: lbcCoqueLu === true ? avecDatesLbc(((lbcVentes && lbcVentes.ventes) || []), lireDatesLbc()) : [], ebay: Array.isArray(ebayCommandes) ? ebayCommandes : [], vestiaire: ventesVcCoque || [], cachee, excluAutre: excluAutreCoque, importees: importeesVendu(ventesEmailSitesCoque), main: ventesAilleursDe(ventesCoque, { lbc: lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : [], ebay: ebayCommandes, vestiaire: ventesVcCoque }), versements: versementsCoque || undefined });
       const r = resumeVendu(v.lignes);
       const loginDe = (uid) => { const a = (vintedAccounts || []).find(x => String(x.vinted_user_id) === String(uid)); return (a && a.login) || String(uid); };
       const venduManque = [
