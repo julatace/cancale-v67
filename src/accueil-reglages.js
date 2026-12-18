@@ -59,6 +59,13 @@ export const ESSAI_JOURS = '3';
 // (api/_lib/parrainage-regle.js : REMISE_FILLEUL_POURCENT, −10 % sur le 1er mois payé).
 export const PARRAINAGE_PUBLIC = true;
 
+// (18 déc., revue de lancement n°9) La mesure d'audience Vercel Web Analytics (public/stats.js). Décidée le 1er déc.,
+// mais JAMAIS activée sur le projet Vercel (lu le 18 déc.) : la politique de confidentialité et la page des cookies
+// n'en parlent plus, et l'app ne charge plus le script. Pour l'allumer : activer Web Analytics sur Vercel, passer ici à
+// `true`, et remettre sa ligne dans public/legal/confidentialite.html (sous-traitants) et public/legal/cookies.html —
+// scripts/audit-confidentialite-sous-traitants.cjs exige que les trois disent la même chose.
+export const MESURE_AUDIENCE = false;
+
 // (1er déc., passe conversion) « Sans carte bancaire », sous le bouton du haut. VRAI tant que l'abonnement n'est pas
 // exigé (`vrm_reglages.abonnement_obligatoire` = '0', MESURÉ le 1er déc.) : l'inscription ne passe alors par aucun
 // paiement. Le jour où l'abonnement est exigé, l'essai passe par Stripe, qui demande une carte : la phrase disparaît
