@@ -327,3 +327,9 @@ form.vrm-cm-discord-moi { display: block !important; }
 .vrm-cm-liste li.vrm-dd-rangee > .vrm-cm-ligne-boutons { flex: 0 0 auto; flex-wrap: nowrap; align-items: center; gap: 4px; }
 .vrm-cm-liste li.vrm-dd-rangee .vrm-dd-demander, .vrm-cm-liste li.vrm-dd-rangee .vrm-dd-etat { white-space: nowrap; }
 .vrm-cm-liste li.vrm-dd-rangee > .vrm-cm-avatar { flex: 0 0 auto; }
+/* « Près de toi » (avec avatar) : avatar | nom, puis les boutons sous le nom, toujours sur une ligne. */
+.vrm-cm-liste li.vrm-dd-pres { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 4px; justify-content: stretch; }
+.vrm-cm-liste li.vrm-dd-pres > div:not(.vrm-cm-ligne-boutons) { min-width: 0; }
+.vrm-cm-liste li.vrm-dd-pres > div:not(.vrm-cm-ligne-boutons) > b { overflow-wrap: anywhere; }
+.vrm-cm-liste li.vrm-dd-pres > .vrm-cm-ligne-boutons { grid-column: 2; flex-wrap: nowrap; align-items: center; gap: 4px; }
+.vrm-cm-liste li.vrm-dd-pres .vrm-dd-demander, .vrm-cm-liste li.vrm-dd-pres .vrm-dd-etat { white-space: nowrap; }

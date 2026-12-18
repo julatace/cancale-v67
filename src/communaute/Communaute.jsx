@@ -506,7 +506,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
 
     {pres.length > 0 && <div className="vrm-cm-carton" data-cm-pres={pres.length}>
       <h3>{tr('l13.cm.presDeToi')}</h3>
-      <ul className="vrm-cm-liste">{pres.slice(0, 8).map((p) => <li key={p.pid} className="vrm-dd-rangee"><AvatarProfil profil={p}/><div><b>{p.pseudo}</b>{p.premier && <span className="vrm-cm-badge"> 🥇</span>}<small>{p.ville}</small></div>
+      <ul className="vrm-cm-liste">{pres.slice(0, 8).map((p) => <li key={p.pid} className="vrm-dd-pres"><AvatarProfil profil={p}/><div><b>{p.pseudo}</b>{p.premier && <span className="vrm-cm-badge"> 🥇</span>}<small>{p.ville}</small></div>
         <div className="vrm-cm-ligne-boutons">
           {moi ? <BoutonDemandeDiscord p={p} dd={dd} onDemander={demander} onPlus={setDdPlus} /> : null}
         </div></li>)}</ul>
