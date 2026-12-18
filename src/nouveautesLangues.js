@@ -209,6 +209,17 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Comunidad: ¿me agregas en Discord?', 'Una pregunta, Sí o No, y luego Discord. Sin mensajes.'],
     it: ['Community: mi aggiungi su Discord?', 'Una domanda, Sì o No, poi Discord. Niente più messaggi.'],
     de: ['Community: Auf Discord hinzufügen?', 'Eine Frage, Ja oder Nein, dann Discord. Keine Nachrichten mehr.'],
+  'achats-kops-comptes': {
+    en: ['Kops in Purchases, pick its accounts', 'Tap Kops, then choose one or more accounts.'],
+    es: ['Kops en Compras, elige sus cuentas', 'Toca Kops y elige una o varias cuentas.'],
+    it: ['Kops negli Acquisti, scegli i suoi account', 'Tocca Kops, poi scegli uno o più account.'],
+    de: ['Kops in Käufe, Konten auswählen', 'Tippe auf Kops, dann ein oder mehrere Konten.'],
+  },
+  'kops-messages-comptes': {
+    en: ['Kops in Messages, account by account', 'Its conversations read, nothing driven on Kops.'],
+    es: ['Kops en Mensajes, cuenta por cuenta', 'Sus conversaciones leídas, sin manejar nada en Kops.'],
+    it: ['Kops nei Messaggi, account per account', 'Le sue conversazioni lette, senza pilotare nulla su Kops.'],
+    de: ['Kops in Nachrichten, Konto für Konto', 'Seine Unterhaltungen gelesen, nichts auf Kops gesteuert.'],
   },
   'widget-nouvelle-cle': {
     en: ['iPhone widget: new key', 'The old address stops; paste the new one.'],

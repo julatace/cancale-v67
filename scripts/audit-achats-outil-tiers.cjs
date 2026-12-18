@@ -133,7 +133,8 @@ async function juger(dir) {
   // 5.594 (`captevol`) : un 5e, isolé, le robot (vrm-ui.js, vrm-accueil.js, vrm-capte.js : dessin et parole, aucun clic retenu) — rien d'autre.
   const sRb = scripts.find((s) => (s.js || []).includes('vrm-capte.js'));
   ok(sRb && sRb.world !== 'MAIN' && JSON.stringify(sRb.js) === JSON.stringify(['vrm-ui.js', 'vrm-accueil.js', 'vrm-capte.js']), 'C · le robot (5.594), monde isolé : ' + JSON.stringify(sRb || null));
-  ok(scripts.length === 5 && sB && sB.world !== 'MAIN' && JSON.stringify(sB.js) === JSON.stringify(['vrm-bilan.js']) && sP && sP.world !== 'MAIN' && JSON.stringify(sP.js) === JSON.stringify(['vrm-ui.js', 'tiers-parcours.js']), 'C · le parcours (5.577) et le bilan (5.584), mondes isolés : ' + JSON.stringify(scripts.map((s) => [s.id, s.js, s.world])));
+  // 5.700 (18 déc., `kopsrequetes`) : le parcours qui cliquait (tiers-parcours.js) n'est PLUS enregistré — lecture par requêtes.
+  ok(scripts.length === 4 && sB && sB.world !== 'MAIN' && JSON.stringify(sB.js) === JSON.stringify(['vrm-bilan.js']) && !sP, 'C · le bilan (5.584) isolé, et AUCUN parcours qui clique (5.700) : ' + JSON.stringify(scripts.map((s) => [s.id, s.js, s.world])));
   ok(scripts.every((s) => JSON.stringify((s.matches || []).slice().sort()) === JSON.stringify(MOTIFS.slice().sort()) && s.allFrames === false), 'C · scripts sur d’autres adresses que les 6 motifs : ' + JSON.stringify(scripts.map((s) => s.matches)));
 
   // ── D / E / G : la fausse page de l'outil ─────────────────────────────────
@@ -199,7 +200,7 @@ async function juger(dir) {
 
   // ── H : éteindre ──────────────────────────────────────────────────────────
   const h1 = await envoyer({ from: 'vrm-badge', action: 'tiers', quoi: 'eteindre' }, { id: 'x' });
-  ok(h1 && h1.on === false && desenregistres.flat().includes('vrm-tiers-forme') && desenregistres.flat().includes('vrm-tiers-relais') && desenregistres.flat().includes('vrm-tiers-parcours'), 'H · scripts pas désenregistrés ' + JSON.stringify(desenregistres));
+  ok(h1 && h1.on === false && desenregistres.flat().includes('vrm-tiers-forme') && desenregistres.flat().includes('vrm-tiers-relais'), 'H · scripts pas désenregistrés ' + JSON.stringify(desenregistres));
   ok(retraits.length && JSON.stringify(retraits[retraits.length - 1].slice().sort()) === JSON.stringify(MOTIFS.slice().sort()), 'H · droit pas rendu');
   ok(store.vrmTiersActif === undefined, 'H · état allumé resté');
   const nAvant = JSON.stringify(lignes[`harvest_${OWNER}_forme_tiers_t1`]);
@@ -235,8 +236,8 @@ const MUTATIONS = [
   ['droit pas rendu', 'background.js', '  try { if (tiersSait() && !globalThis.VRM_KOPS_SEUL) await chrome.permissions.remove({ origins: TIERS_MOTIFS }); } catch (_) {}', ''],
   ['activer hors tiers.html', 'background.js', "String(sender.url || '').startsWith(chrome.runtime.getURL('tiers.html'))", 'true'],
   ['achat sans identité gardé', 'background.js', '    if (!o.tx && !o.items) return null;', '    if (!o.tx && !o.items) o.items = [\'0000\'];'],
-  ['parcours absent', 'background.js', "js: ['vrm-ui.js', 'tiers-parcours.js']", "js: ['vrm-ui.js']"],
-  ['table de pseudos gardée', 'tiers-forme.js', "if (ks.length > 40 || homogene || (ks.length && noms.every((n) => n === '#')))", 'if (false)'],
+  ['parcours qui clique remis', 'background.js', "    { id: 'vrm-tiers-bilan', matches: TIERS_MOTIFS,", "    { id: 'vrm-tiers-parcours', matches: TIERS_MOTIFS, js: ['vrm-ui.js', 'tiers-parcours.js'], runAt: 'document_idle', allFrames: false, persistAcrossSessions: true },\n    { id: 'vrm-tiers-bilan', matches: TIERS_MOTIFS,"],
+  ['table de pseudos gardée', 'tiers-forme.js', "if (ks.length > plafond || homogene || (ks.length && noms.every((n) => n === '#')))", 'if (false)'],
   ['clé à chiffres gardée', 'tiers-forme.js', "/^[A-Za-z_$][A-Za-z_$-]{0,39}$/.test(t) ? t : '#'", "/^[A-Za-z_$][A-Za-z0-9_$-]{0,39}$/.test(t) ? t : '#'"],
   ['pseudo après users accepté au fond', 'background.js', ' || !tiersApresNomMasque(chemin)', ''],
   ['nom d’outil visible', 'vrm-ui.js', 'tt_titre: { fr: "Achats d’un autre outil"', 'tt_titre: { fr: "Achats de Kops"'],

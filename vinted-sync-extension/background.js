@@ -5074,6 +5074,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     return true;
   }
   // 5.577 (`kopscapte`) : les achats, comptes et compléments sûrs ; l'hôte d'API d'un autre domaine (son nom seul).
+  // 5.700 (`kopsmessages`) : les conversations de ses comptes d'achat lues sur l'outil.
+  if (msg && msg.from === 'vrm-tiers' && msg.action === 'discussions') {
+    tiersRecevoirDiscussions(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
   if (msg && msg.from === 'vrm-tiers' && (msg.action === 'achats' || msg.action === 'ailleurs')) {
     (msg.action === 'achats' ? tiersRecevoirAchats(msg, sender) : tiersRecevoirAchats({ ailleurs: msg.hote }, sender)).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
@@ -38620,7 +38625,8 @@ async function capteIci(url, tabId, essai = 0) {
     const lien = await lienVrmRobot();
     const site = outil.code === 't2' ? 'vtools' : 'kops';
     let premier = false;
-    try { const m = (await chrome.storage.local.get(CAPTE_ALLUME))[CAPTE_ALLUME] || {}; if (!(Date.now() - Number(m[site] || 0) < CAPTE_ALLUME_MS)) { premier = true; m[site] = Date.now(); await chrome.storage.local.set({ [CAPTE_ALLUME]: m }); } } catch (_) { premier = false; }
+    // 5.700 (18 déc., Julien : « je n'ai pas le robot qui me dit qu'il capte ») : sur l'outil, le bonjour revient après 10 min (pas 4 h).
+    try { const m = (await chrome.storage.local.get(CAPTE_ALLUME))[CAPTE_ALLUME] || {}; if (!(Date.now() - Number(m[site] || 0) < 10 * 60000)) { premier = true; m[site] = Date.now(); await chrome.storage.local.set({ [CAPTE_ALLUME]: m }); } } catch (_) { premier = false; }
     return { ok: true, site, outil: true, compte: '', nom: '', relie: lien.relie, lien: lien.preuve, premier, garde: null, coupe: await capteCoupe() };
   }
   const o = await compteOngletCapte(url, tabId).catch(() => ({ p: plateformeDe(url), id: '' }));
@@ -64429,6 +64435,43 @@ const TIERS_MOTIFS = TIERS_OUTILS.flatMap((o) => o.motifs);
 const TIERS_ACTIF = 'vrmTiersActif';        // { on: true, at } — absent ⇒ éteint
 const TIERS_FORMES = 'vrmTiersFormes';      // { [code]: { hote, chemins: { [sig]: {...} }, ecrit } }
 const TIERS_SCRIPTS = ['vrm-tiers-forme', 'vrm-tiers-relais', 'vrm-tiers-parcours', 'vrm-tiers-bilan', 'vrm-tiers-robot'];   // 5.594 : + le robot   // 5.584 : + le bilan « Ajouté à VRM »
+// 5.700 : ceux qui sont ENREGISTRÉS (le parcours ne l'est plus : `vrm-tiers-parcours` n'est gardé que pour être retiré).
+const TIERS_SCRIPTS_ACTIFS = TIERS_SCRIPTS.filter((id) => id !== 'vrm-tiers-parcours');
+// 5.700 (18 déc., Julien : « le robot apparaît aussitôt sur la page sans recharger ») : le droit accordé, les onglets de l'outil
+// DÉJÀ ouverts reçoivent tout de suite les mêmes scripts (la page n'est pas rechargée, rien n'y est cliqué). Les réponses déjà
+// reçues avant ne sont pas relues ; la première liste que la page redemande (ou le rafraîchissement) les apporte.
+async function tiersInjecterOuverts() {
+  let onglets = []; try { onglets = await chrome.tabs.query({ url: TIERS_MOTIFS }); } catch (_) { return 0; }
+  let n = 0;
+  for (const t of Array.isArray(onglets) ? onglets : []) {
+    if (!t || !Number.isInteger(t.id)) continue;
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['tiers-forme.js'], world: 'MAIN' });
+      await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['tiers-relais.js', 'vrm-bilan.js', 'vrm-ui.js', 'vrm-accueil.js', 'vrm-capte.js'] });
+      n++;
+    } catch (_) {}
+    tiersBadge(t.id, false);
+  }
+  noterDiag('tiers_injecte_' + Math.min(n, 9));
+  return n;
+}
+// 5.700 (18 déc., Julien : « il faut accepter dans Vinted et pas dans Kops ») : sur un onglet de l'outil SANS le droit, l'icône
+// VRM porte un badge « ! » et son clic ouvre la carte « Lire Kops dans VRM ? » (tiers.html, fenêtre de l'icône de CET onglet).
+// Le droit donné ⇒ badge et fenêtre retirés (l'icône refait ce qu'elle fait partout : ouvrir VRM).
+function tiersBadge(tabId, manque, outil = 'kops') {
+  if (!Number.isInteger(tabId) || !(chrome.action)) return;
+  try { chrome.action.setBadgeText({ tabId, text: manque ? '!' : '' }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); } catch (_) {}
+  try { if (manque) chrome.action.setBadgeBackgroundColor({ tabId, color: '#F5F5F7' }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); } catch (_) {}
+  try { chrome.action.setPopup({ tabId, popup: manque ? 'tiers.html?outil=' + (outil === 'vtools' ? 'vtools' : 'kops') : '' }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); } catch (_) {}
+  try { chrome.action.setTitle({ tabId, title: manque ? (outil === 'vtools' ? 'VRM · Lire V-Tools' : 'VRM · Lire Kops') : 'VRM' }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); } catch (_) {}
+}
+// 5.700 : un parcours resté « en marche » d'une version d'avant est ARRÊTÉ (et son onglet de fond refermé) — plus aucun pilotage.
+async function tiersPilotageArreter() {
+  let p = null; try { p = (await chrome.storage.local.get('vrmTiersParcours')).vrmTiersParcours; } catch (_) { return; }
+  if (!p || typeof p !== 'object' || p.etat !== 'marche' && p.etat !== 'pause') return;
+  try { await chrome.storage.local.set({ vrmTiersParcours: { ...p, etat: 'arrete', arretPar: 'requetes', maj: Date.now() } }); } catch (_) {}
+  if (p.fermer && Number.isInteger(p.tabId)) { try { await chrome.tabs.remove(p.tabId); } catch (_) {} }
+}
 const TIERS_MAX_CHEMINS = 40;
 const RE_TIERS_LIGNE = /^[A-Za-z0-9_$#.\[\]()-]{1,200}:(?:objet|liste\[\d{1,4}\]|table\[\d{1,4}\]|null|texte|texte-vide|texte-chiffres|texte-uuid|texte-date|texte-adresse|texte-nombre|texte-code3|entier|nombre|booleen|autre)$/;
 const RE_TIERS_CHEMIN = /^\/(?:(?:[a-z][a-z_-]{0,29}|v\d{1,2}|:x)(?:\/(?:[a-z][a-z_-]{0,29}|v\d{1,2}|:x)){0,11})?(?:\?[A-Za-z_][\w.-]{0,29}(?:&[A-Za-z_][\w.-]{0,29}){0,11})?$/;
@@ -64460,9 +64503,10 @@ async function tiersEnregistrer() {
   await chrome.scripting.registerContentScripts([
     { id: 'vrm-tiers-forme', matches: TIERS_MOTIFS, js: ['tiers-forme.js'], runAt: 'document_start', world: 'MAIN', allFrames: false, persistAcrossSessions: true },
     { id: 'vrm-tiers-relais', matches: TIERS_MOTIFS, js: ['tiers-relais.js'], runAt: 'document_start', allFrames: false, persistAcrossSessions: true },
-    // 5.577 (`kopsparcours`) : le parcours « Tout lire » (monde isolé) ; il ne fait rien hors de l'onglet dédié, sauf poser
-    // la pastille « Tout lire » de VRM sur l'outil.
-    { id: 'vrm-tiers-parcours', matches: TIERS_MOTIFS, js: ['vrm-ui.js', 'tiers-parcours.js'], runAt: 'document_idle', allFrames: false, persistAcrossSessions: true },
+    // 5.700 (18 déc., `kopsrequetes`) : le parcours « Tout lire » (tiers-parcours.js, qui cliquait dans l'outil) n'est PLUS
+    // enregistré — Julien : « ça prend le contrôle de l'ordi […] je préférais que ça fasse des requêtes ». La lecture se fait
+    // par les réponses de la page et la même requête rejouée (tiers-forme.js) ; son id reste dans TIERS_SCRIPTS pour être
+    // désenregistré chez qui l'avait.
     // 5.584 (`bilanlecture`) : la carte « Ajouté à VRM » et l'animation de la lecture (ombre fermée, rien de cliquable bloqué).
     { id: 'vrm-tiers-bilan', matches: TIERS_MOTIFS, js: ['vrm-bilan.js'], runAt: 'document_idle', allFrames: false, persistAcrossSessions: true },
     // 5.594 (`captevol`) : le robot (Julien : « tout ce qu'il capte sur Kops et VToolz ») — il parle du bilan ci-dessus, rien de plus.
@@ -64481,6 +64525,7 @@ async function tiersAllumer() {
   await tiersArmerRelecture();
   await tiersArmerRelectureVt();
   await tiersArmerBattement(true);
+  await tiersInjecterOuverts();   // 5.700 : le robot sur les onglets déjà ouverts, sans recharger
   noterDiag('tiers_allume');
   tiersSuiviNoter(null, { autorise: Date.now(), erreur: '' }, true).catch(() => {});   // 5.578 : « autorisation accordée »
   return { ok: true };
@@ -64509,8 +64554,11 @@ async function tiersPoserMode(mode) {
 // Au démarrage / à l'installation / au droit donné ou retiré : l'état, les scripts, le droit et le réveil restent d'accord.
 async function tiersAccorder() {
   if (!tiersSait()) return;
+  await tiersPilotageArreter();
   if (await tiersEnService()) {
-    try { const r = await chrome.scripting.getRegisteredContentScripts({ ids: TIERS_SCRIPTS }); if (!r || r.length !== TIERS_SCRIPTS.length) await tiersEnregistrer(); } catch (_) {}
+    let neuf = false;
+    try { const r = await chrome.scripting.getRegisteredContentScripts({ ids: TIERS_SCRIPTS }); if (!r || r.length !== TIERS_SCRIPTS_ACTIFS.length || r.some((x) => x && x.id === 'vrm-tiers-parcours')) { await tiersEnregistrer(); neuf = true; } } catch (_) {}
+    if (neuf) await tiersInjecterOuverts();   // 5.700 : le droit vient d'être donné (fenêtre de l'icône) ⇒ le robot tout de suite
     await tiersArmerRelecture();
     await tiersArmerRelectureVt();
     await tiersArmerBattement(true);
@@ -64546,7 +64594,9 @@ async function tiersVisite(tabId, url) {
   if (!tiersOutilDe(hote)) return { ok: false };
   if (!tiersSait() || !(await tiersActif())) return { ok: true, rien: 'eteint' };
   try { await chrome.storage.local.set({ [TIERS_VU]: { at: Date.now() } }); } catch (_) {}
-  if (await tiersPermis()) return { ok: true, rien: 'permis' };
+  if (await tiersPermis()) { tiersBadge(tabId, false); return { ok: true, rien: 'permis' }; }
+  // 5.700 : LÀ OÙ IL EST — le badge et la carte sur l'icône de CET onglet, à chaque visite tant que le droit manque.
+  tiersBadge(tabId, true, (tiersOutilDe(hote) || {}).code === 't2' ? 'vtools' : 'kops');
   let deja = null; try { deja = (await chrome.storage.local.get(TIERS_DEMANDE))[TIERS_DEMANDE]; } catch (_) { return { ok: false }; }
   if (deja) return { ok: true, rien: 'deja' };
   try { await chrome.storage.local.set({ [TIERS_DEMANDE]: { at: Date.now() } }); } catch (_) { return { ok: false }; }
@@ -64565,7 +64615,7 @@ function tiersReleveNet(msg) {
   const chemin = String((msg && msg.chemin) || '');
   const hoteApi = String((msg && msg.hote) || '').toLowerCase();
   if (!RE_TIERS_CHEMIN.test(chemin) || !tiersApresNomMasque(chemin) || !/^[a-z0-9.-]{3,80}$/.test(hoteApi)) return null;
-  const forme = (Array.isArray(msg.forme) ? msg.forme : []).slice(0, 120).map(String).filter((l) => RE_TIERS_LIGNE.test(l));
+  const forme = (Array.isArray(msg.forme) ? msg.forme : []).slice(0, 200).map(String).filter((l) => RE_TIERS_LIGNE.test(l));
   if (!forme.length) return null;
   const methode = /^(?:GET|POST|PUT|PATCH|DELETE)$/.test(String(msg.methode)) ? String(msg.methode) : 'GET';
   const op = /^[A-Za-z_]\w{0,59}$/.test(String(msg.op || '')) ? String(msg.op) : '';
@@ -64760,11 +64810,115 @@ async function tiersRecevoirAchats(msg, sender) {
   _tiersAchatsFil = p.catch(() => {});
   // 5.584 (<bilan-lecture>) : « Ajouté à VRM » sur CET onglet de l'outil, du résultat réel de l'écriture.
   p.then((r) => { if (r && r.ok && r.bilan && !r.tais) poserBilanLecture(r.bilan, sender.tab.id, r.bilan.lignes); }).catch(() => {});
+  p.then((r) => { if (r && r.ok && !r.tais && r.code !== 'vide') tiersDireTotaux(outil.code, sender.tab.id, r.code === 'lecture' ? 'lecture' : r.ecrit === false && r.bilan && r.bilan.pasSu ? r.bilan.pasSu : ''); }).catch(() => {});
   // 5.578 (`outilsuivi`) : le suivi de connexion — page lue, comptes et achats rangés, ou l'erreur et SON geste.
   p.then((r) => tiersSuiviNoter(outil.code, r && r.ok
     ? { pageLue: Date.now(), ...(Number.isInteger(r.n) ? { achats: r.n } : {}), ...(Number.isInteger(r.comptes) ? { comptes: r.comptes } : {}), erreur: r.code === 'lecture' ? 'lecture' : '', ...(r.ecrit ? { range: Date.now() } : {}) }
     : { erreur: r && r.code === 'session' ? 'session' : '' })).catch(() => {});
   return p;
+}
+// ══ 5.700 (18 déc., `kopsmessages`) — LES CONVERSATIONS DE SES COMPTES D'ACHAT, LUES SUR L'OUTIL ═════════════════════════
+// Julien (18 déc.) : « dans les messages, je veux retrouver la partie Kops avec les différents comptes ». tiers-forme.js tire
+// des réponses de la PAGE (forme mesurée : /api/buying/inbox/scroll) chaque conversation : son n° Vinted, le compte (pseudo
+// que l'outil écrit), l'autre personne (pseudo seul), l'aperçu du dernier message, la date, « non lu ». ICI tout est
+// revérifié puis rangé dans `harvest_{compte VRM}_messages_tiers_{t2|t3}` = { type:'messages_tiers', outil, v:1,
+// conversations: { [n°]: rec }, n } — lire-fusionner-réécrire : la ligne RELUE avant la première écriture de cet appareil,
+// lecture ratée ⇒ RIEN écrit (gardé ici, réessayé au paquet suivant) ; la plus FRAÎCHE (`maj`) gagne, une case vide ne vide
+// rien ; rien n'est jamais retiré (3000 au plus, les plus récentes). Jamais un e-mail, une adresse, un jeton.
+const TIERS_MSGS = 'vrmTiersMessages';     // { owner, [code]: { conv: { [id]: rec }, base, ecrit } }
+const TIERS_MSGS_MAX = 3000;
+function tiersDiscussionNette(x) {
+  if (!x || typeof x !== 'object') return null;
+  const id = String(x.id || ''); if (!/^\d{5,20}$/.test(id)) return null;
+  const o = { id };
+  for (const k of ['compte', 'autre']) { const v = String(x[k] || ''); if (RE_TIERS_PSEUDO.test(v) && !/@/.test(v)) o[k] = v; }
+  if (!o.compte && !o.autre) return null;
+  if (/^\d{1,20}$/.test(String(x.autreId || ''))) o.autreId = String(x.autreId);
+  if (/^\d{5,20}$/.test(String(x.tx || ''))) o.tx = String(x.tx);
+  const t = tiersTexte(x.texte, 300); if (t && !/@/.test(t)) o.texte = t;
+  const m = Date.parse(String(x.maj || '')); if (Number.isFinite(m)) o.maj = new Date(m).toISOString();
+  if (typeof x.nonLu === 'boolean') o.nonLu = x.nonLu;
+  if (x.fantome === true) o.fantome = true;
+  if (Number.isSafeInteger(x.nb) && x.nb > 0 && x.nb < 1000) o.nb = x.nb;
+  if (typeof x.etape === 'string' && /^[a-z][a-z_]{1,29}$/.test(x.etape)) o.etape = x.etape;
+  if (typeof x.photo === 'string' && /^https:\/\/[^\s"'<>]{4,600}$/i.test(x.photo)) o.photo = x.photo;
+  return o;
+}
+function tiersDiscussionFusion(a, n) {
+  if (!a) return { ...n };
+  const an = Date.parse(a.maj || ''), nn = Date.parse(n.maj || '');
+  const neuf = !Number.isFinite(an) || (Number.isFinite(nn) && nn >= an);
+  const out = { ...a };
+  for (const [k, v] of Object.entries(n)) { if (v === '' || v == null) continue; if (!neuf && ['texte', 'maj', 'nonLu', 'etape', 'nb'].includes(k)) continue; out[k] = v; }
+  return out;
+}
+let _tiersMsgsFil = Promise.resolve();
+async function tiersRecevoirDiscussions(msg, sender) {
+  if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
+  let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
+  const outil = tiersOutilDe(hote);
+  if (!outil) return { ok: false, code: 'hote' };
+  if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
+  if (!(await tiersJeLis(outil.code))) return { ok: true, tais: true, code: 'autre-lit' };
+  const l = (Array.isArray(msg && msg.discussions) ? msg.discussions.slice(0, 100) : []).map(tiersDiscussionNette).filter(Boolean);
+  if (!l.length) return { ok: false, code: 'vide' };
+  const p = _tiersMsgsFil.then(() => tiersRangerDiscussions(outil.code, l));
+  _tiersMsgsFil = p.catch(() => {});
+  p.then((r) => { if (r && r.ok) tiersDireTotaux(outil.code, sender.tab.id, r.code === 'lecture' ? 'lecture' : r.ecrit === false && r.code === 'ecriture' ? 'ecriture' : '', r.nouvelles || 0); }).catch(() => {});
+  return p;
+}
+async function tiersRangerDiscussions(code, l) {
+  const owner = ownerDeSession(await loadSession());
+  if (!/^[0-9a-f-]{20,40}$/i.test(owner)) { noterDiag('tiers_msgs_sans_session'); return { ok: false, code: 'session' }; }
+  let tout; try { tout = (await chrome.storage.local.get(TIERS_MSGS))[TIERS_MSGS] || {}; } catch (_) { return { ok: false, code: 'stockage' }; }
+  if (tout.owner !== owner) tout = { owner };
+  const o = tout[code] && typeof tout[code] === 'object' ? tout[code] : {};
+  o.conv = o.conv && typeof o.conv === 'object' ? o.conv : {};
+  const id = `harvest_${owner}_messages_tiers_${code}`;
+  let nouvelles = 0, change = false;
+  const poser = (n) => { const a = o.conv[n.id]; const f = tiersDiscussionFusion(a, n); if (!a) nouvelles++; if (JSON.stringify(a) !== JSON.stringify(f)) change = true; o.conv[n.id] = f; };
+  if (!o.base) {
+    let lu;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${encodeURIComponent(id)}&owner=eq.${encodeURIComponent(owner)}&select=c:data->conversations`, { headers: await sbHeaders(), signal: signalDelai(SB_DELAI_LECTURE_MS) });
+      lu = r.ok ? await r.json() : null;
+    } catch (_) { lu = null; }
+    if (!Array.isArray(lu)) {
+      noterDiag('tiers_msgs_lecture_ratee');
+      for (const n of l) poser(n);
+      tout[code] = o; try { await chrome.storage.local.set({ [TIERS_MSGS]: tout }); } catch (_) {}
+      return { ok: true, ecrit: false, code: 'lecture', n: Object.keys(o.conv).length, nouvelles: 0 };
+    }
+    const base = lu[0] && lu[0].c && typeof lu[0].c === 'object' ? lu[0].c : {};
+    const ici = o.conv; o.conv = {};
+    for (const rec of Object.values(base)) { const n = tiersDiscussionNette(rec); if (n) o.conv[n.id] = n; }
+    for (const n of Object.values(ici)) o.conv[n.id] = tiersDiscussionFusion(o.conv[n.id], n);
+    o.base = true; change = true;
+  }
+  for (const n of l) poser(n);
+  const ids = Object.keys(o.conv);
+  if (ids.length > TIERS_MSGS_MAX) for (const k of ids.sort((x, y) => (Date.parse(o.conv[y].maj || '') || 0) - (Date.parse(o.conv[x].maj || '') || 0)).slice(TIERS_MSGS_MAX)) delete o.conv[k];
+  tout[code] = o; try { await chrome.storage.local.set({ [TIERS_MSGS]: tout }); } catch (_) {}
+  if (!change && o.ecrit) return { ok: true, ecrit: false, n: Object.keys(o.conv).length, nouvelles: 0 };
+  const tourIci = await tiersBattement(code);
+  if (!(tourIci && tourIci.lis)) { o.base = false; tout[code] = o; try { await chrome.storage.local.set({ [TIERS_MSGS]: tout }); } catch (_) {} return { ok: true, ecrit: false, tais: true, code: 'autre-lit' }; }
+  const data = { type: 'messages_tiers', outil: code, v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, lecteur: tiersQui(), n: Object.keys(o.conv).length, conversations: o.conv };
+  const r = await supabaseUpsert('app_data', [{ id, data }], 'id');
+  noterDiag(r === false ? 'tiers_msgs_rates' : 'tiers_msgs_ranges');
+  if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_MSGS]: tout }); } catch (_) {} }
+  return { ok: true, ecrit: r !== false, code: r === false ? 'ecriture' : '', n: Object.keys(o.conv).length, nouvelles: r === false ? 0 : nouvelles };
+}
+// 5.700 (18 déc., Julien : « qu'on VOIE que ça capte ») : après chaque écriture ACCEPTÉE, le robot de CET onglet dit les
+// TOTAUX de ce qui est dans VRM pour cet outil — « Lu dans Kops : 7 comptes · 54 conversations · 68 achats ». Un nombre jamais
+// lu ici, ou une écriture ratée, est « pas su » (null ⇒ « — »), jamais 0. Des nombres seulement (aucun pseudo, aucune valeur).
+async function tiersDireTotaux(code, tabId, rate = '', nouvelles = 0) {
+  if (!Number.isInteger(tabId)) return null;
+  let g = {}; try { g = await chrome.storage.local.get([TIERS_ACHATS, TIERS_MSGS]); } catch (_) { return null; }
+  const A = g[TIERS_ACHATS] && g[TIERS_ACHATS][code], M = g[TIERS_MSGS] && g[TIERS_MSGS][code];
+  const nb = (o, k) => (o && o.base && o[k] && typeof o[k] === 'object' ? Object.keys(o[k]).length : null);
+  const totaux = rate ? { comptes: null, achats: null, conversations: null, pasSu: rate } : { comptes: nb(A, 'comptes'), achats: nb(A, 'achats'), conversations: nb(M, 'conv'), nouvellesConversations: Number.isSafeInteger(nouvelles) && nouvelles > 0 ? nouvelles : 0 };
+  try { chrome.tabs.sendMessage(tabId, { from: 'vrm-bilan-fond', action: 'totaux', source: code, totaux }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); } catch (_) {}
+  return totaux;
 }
 // Le paquet reçu, revérifié (le relais ne fait jamais foi).
 function tiersPaquet(msg) {
@@ -65008,6 +65162,9 @@ const tiersEtapesDe = (p) => (Array.isArray(p && p.etapes) && p.etapes.length ? 
 const tiersOrigineDe = (p) => (p && p.origine) || (tiersOutilCode(p && p.code) || {}).origine || TIERS_PARCOURS_ORIGINE;
 const tiersVivantFrais = (p, maintenant = Date.now()) => !!(p && p.etat === 'marche' && maintenant - (Number(p.maj) || 0) < TIERS_FRAIS_MS);
 async function tiersArmerRelecture() {
+  // 5.700 : plus de relecture de fond par un onglet ouvert (pilotage retiré) — le réveil est retiré.
+  try { if (chrome.alarms && chrome.alarms.clear) await chrome.alarms.clear(TIERS_ALARME); } catch (_) {}
+  if (TIERS_SANS_PILOTAGE) return;
   try {
     if (!chrome.alarms || !chrome.alarms.create) return;
     if ((await tiersMode()) !== 'auto' || !(await tiersPermis())) { if (chrome.alarms.clear) await chrome.alarms.clear(TIERS_ALARME); return; }
@@ -65019,6 +65176,14 @@ async function tiersArmerRelecture() {
 async function tiersFermerOnglet(p) { if (p && p.fermer && p.tabId != null) { try { await chrome.tabs.remove(p.tabId); } catch (_) {} } }
 // Lancer (ou reprendre) un parcours. o : { reprendre, actif, fermer, etapes, auto, visiteTab }.
 async function tiersLancer(o) {
+  // 5.700 (18 déc., `kopsrequetes` — Julien : « ça prend le contrôle de l'ordi […] faut pas que ça prenne le contrôle comme ça.
+  // Faut que ça soit fait avec des requêtes ») : AUCUN parcours n'est plus lancé — ni à sa visite, ni en relecture de fond, ni
+  // en secours, ni par un bouton : aucun onglet ouvert, aucune adresse changée, aucun clic. La lecture se fait par les réponses
+  // que la page reçoit et la même requête rejouée DANS la page (tiers-forme.js). Le code d'avant reste pour être lu, plus appelé.
+  void o; await tiersPilotageArreter(); noterDiag('tiers_pilotage_refuse');
+  return { ok: false, code: 'requetes' };
+}
+async function tiersLancerAvant(o) {
   if (!(await tiersEnService())) return { ok: false, code: 'eteint' };
   const p = await tiersParcoursLire();
   // 5.578 (`vtoolscapte`) : l'outil (t3 Kops, t2 VTools). Une reprise d'un AUTRE outil que celui demandé n'est pas reprise.
@@ -65196,7 +65361,9 @@ async function tiersSuiviRanger(s) {
   } catch (_) { return false; }
 }
 // La relecture de fond (mode 'auto') : réveil 20–40 min au hasard ; chaque réveil réarme le suivant.
+const TIERS_SANS_PILOTAGE = true;   // 5.700 (18 déc.) : la lecture se fait par requêtes, jamais par un onglet piloté
 async function tiersRelectureTick(maintenant = Date.now()) {
+  if (TIERS_SANS_PILOTAGE) return { ok: true, rien: 'requetes' };
   try { if (chrome.alarms && chrome.alarms.create && (await tiersMode()) === 'auto' && (await tiersPermis())) chrome.alarms.create(TIERS_ALARME, { delayInMinutes: 20 + Math.random() * 20 }); } catch (_) {}
   if ((await tiersMode()) !== 'auto') return { ok: true, rien: 'mode' };
   if (!(await tiersEnService())) return { ok: true, rien: 'droit' };
@@ -65220,6 +65387,8 @@ async function tiersRelectureTick(maintenant = Date.now()) {
 // seulement, et seulement par l'extension qui tient le tour `vtools_lecteur` (la grande).
 const TIERS_ALARME_VT = 'vrm-tiers-relecture-vt';
 async function tiersArmerRelectureVt() {
+  try { if (chrome.alarms && chrome.alarms.clear) await chrome.alarms.clear(TIERS_ALARME_VT); } catch (_) {}   // 5.700 : retiré
+  if (TIERS_SANS_PILOTAGE) return;
   try {
     if (!chrome.alarms || !chrome.alarms.create || !tiersOutilCode('t2')) return;
     if ((await tiersMode()) !== 'auto' || !(await tiersPermis())) { if (chrome.alarms.clear) await chrome.alarms.clear(TIERS_ALARME_VT); return; }
@@ -65228,6 +65397,7 @@ async function tiersArmerRelectureVt() {
   } catch (_) {}
 }
 async function tiersRelectureVtTick(maintenant = Date.now()) {
+  if (TIERS_SANS_PILOTAGE) return { ok: true, rien: 'requetes' };
   if (!tiersOutilCode('t2')) return { ok: true, rien: 'outil' };
   if ((await tiersMode()) !== 'auto') return { ok: true, rien: 'mode' };
   if (!(await tiersEnService())) return { ok: true, rien: 'droit' };

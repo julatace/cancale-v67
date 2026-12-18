@@ -215,6 +215,10 @@ html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu .n-fsc-nom { display: none 
    (« Vinted »), jamais une pastille d'encre muette ; le logo d'une pilule choisie prend l'encre de son texte (gris sur noir, il ne se
    voyait pas — mode-clair N). */
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour[data-fsc-seul] .n-fsc-nom { display: inline !important; }
+/* (18 déc., kops-capte) Kops et V-Tools (outils de comptes d'achat) : une initiale ne se reconnaît pas (« V » = Vinted ?) — leur
+   pilule dit leur NOM, sans l'initiale. */
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([data-fsc-site="kops"], [data-fsc-site="vtools"]) .n-fsc-nom { display: inline !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([data-fsc-site="kops"], [data-fsc-site="vtools"]) .n-logo-outil { display: none !important; }
 /* (18 déc., chasse-defauts) La marque est un DESSIN (src/plateformes/MarqueSite.jsx, `fill: currentColor`), plus un masque : le fond
    « currentColor » d'avant peignait la boîte entière ⇒ un rectangle plein (« ▮ 72 ») à la place du V. Le dessin prend l'encre de la
    pilule, la boîte reste sans fond. */

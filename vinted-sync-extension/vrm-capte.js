@@ -76,6 +76,9 @@
     sorte_achats: { fr: 'Achat', en: 'Purchase', es: 'Compra', it: 'Acquisto', de: 'Kauf' },
     bravo: { fr: 'Bravo, {x} !', en: 'Nice, {x}!', es: '¡Bien, {x}!', it: 'Ottimo, {x}!', de: 'Super, {x}!' },
     envoie: { fr: 'Je l’envoie à VRM…', en: 'Sending it to VRM…', es: 'Lo envío a VRM…', it: 'Lo invio a VRM…', de: 'Ich sende es an VRM…' },
+    // 5.700 (18 déc., `kopsrequetes`) : les TOTAUX dans VRM pour l'outil, après chaque écriture acceptée (« — » = pas su).
+    tot_lu: { fr: 'Lu dans {o} : {c} comptes · {m} conversations · {a} achats', en: 'Read in {o}: {c} accounts · {m} conversations · {a} purchases', es: 'Leído en {o}: {c} cuentas · {m} conversaciones · {a} compras', it: 'Letto in {o}: {c} account · {m} conversazioni · {a} acquisti', de: 'In {o} gelesen: {c} Konten · {m} Unterhaltungen · {a} Käufe' },
+    tot_msgs: { fr: ['Nouvelle conversation lue', '{n} nouvelles conversations lues'], en: ['New conversation read', '{n} new conversations read'], es: ['Conversación nueva leída', '{n} conversaciones nuevas leídas'], it: ['Nuova conversazione letta', '{n} nuove conversazioni lette'], de: ['Neue Unterhaltung gelesen', '{n} neue Unterhaltungen gelesen'] },
     dans_vrm: { fr: 'C’est dans VRM.', en: 'It’s in VRM.', es: 'Ya está en VRM.', it: 'È in VRM.', de: 'Es ist in VRM.' },
     garde: { fr: 'Gardé ici, renvoyé plus tard.', en: 'Kept here, resent later.', es: 'Guardado aquí, reenvío luego.', it: 'Tenuto qui, rinvio dopo.', de: 'Hier behalten, später gesendet.' },
     reparti: { fr: 'Renvoyé : c’est dans VRM.', en: 'Resent: it’s in VRM.', es: 'Reenviado: está en VRM.', it: 'Rinviato: è in VRM.', de: 'Gesendet: in VRM.' },
@@ -1082,6 +1085,30 @@
         if (ratee) { dire([{ texte: T('outil_garde'), ms: 2600 }]); return; }
         const etapes = phrasesOutil(b);
         if (etapes.length) dire(etapes.concat([{ texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]));
+      } catch (_) {}
+    });
+  } catch (_) {}
+  // 5.700 (18 déc., Julien : « qu'on VOIE que ça capte ») : les TOTAUX dans VRM, envoyés par le fond APRÈS une écriture
+  //  acceptée (« pas su » = « — », jamais 0). Dits au plus une fois toutes les 20 s, et la même phrase pas avant 3 min.
+  let totDit = '', totAt = 0;
+  try {
+    chrome.runtime.onMessage.addListener((m, s) => {
+      try {
+        if (!m || m.from !== 'vrm-bilan-fond' || m.action !== 'totaux' || !s || s.id !== chrome.runtime.id || s.tab) return;
+        if (!['t2', 't3'].includes(m.source) || reglage === 'non' || reglage === 'ventes') return;
+        const t = m.totaux || {};
+        const nb = (v) => (Number.isSafeInteger(v) && v >= 0 ? String(v) : '—');
+        const texte = T('tot_lu', { o: NOM_SITE[m.source === 't2' ? 'vtools' : 'kops'], c: nb(t.comptes), m: nb(t.conversations), a: nb(t.achats) });
+        const maintenant = Date.now();
+        if (maintenant - totAt < 20000 || (texte === totDit && maintenant - totAt < 180000)) return;
+        totDit = texte; totAt = maintenant;
+        coin.setAttribute('data-totaux', [t.comptes, t.conversations, t.achats].map((v) => (Number.isSafeInteger(v) ? v : '-')).join('/'));
+        const etapes = [];
+        const nm = Number.isSafeInteger(t.nouvellesConversations) && t.nouvellesConversations > 0 ? t.nouvellesConversations : 0;
+        if (nm) etapes.push({ texte: T('tot_msgs', { n: nm }), humeur: 'content', ms: 2000 });
+        etapes.push({ texte, humeur: t.pasSu ? 'doute' : 'content', ms: 3200 });
+        etapes.push(t.pasSu ? { texte: T('outil_garde'), ms: 2400 } : { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 });
+        dire(etapes);
       } catch (_) {}
     });
   } catch (_) {}
