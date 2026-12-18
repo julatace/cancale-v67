@@ -296,3 +296,23 @@ form.vrm-cm-discord-moi { display: block !important; }
 @layer vrm-v3 { :root body .vrm-cm-aide .vrm-aide-bouton { background: transparent !important; box-shadow: none !important; border-radius: 999px !important; } }
 @media (min-width: 1024px) { .vrm-communaute:not(.vrm-cm-portail) { margin: 0; } }
 
+
+/* (18 déc.) « Veux-tu m'ajouter sur Discord ? » — la phrase, Oui / Non, puis Discord.
+   Aucun champ de texte. Le « Oui » est le seul bouton plein d'une demande. */
+.vrm-dd h4.vrm-dd-sous { margin: 14px 0 6px; font-size: 13px; color: var(--cm-doux); font-weight: 600; }
+.vrm-dd-recue { animation: vrm-dd-arrive .32s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes vrm-dd-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-dd-recue { animation: none; } }
+.vrm-communaute .vrm-dd-oui { background: var(--cm-accent); color: #fff; min-width: 64px; }
+.vrm-communaute .vrm-dd-non { min-width: 64px; }
+.vrm-communaute .vrm-dd-plus, .vrm-cm-portail .vrm-dd-plus { min-width: 44px; padding: 0 8px; font-weight: 700; letter-spacing: 1px; }
+.vrm-communaute .vrm-dd-demander { display: inline-flex; align-items: center; gap: 6px; }
+.vrm-dd-logo { width: 14px; height: 14px; border-radius: 4px; background: #5865F2; display: inline-block; flex: none; }
+.vrm-dd-etat { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--cm-doux); font-weight: 600; }
+.vrm-dd-etat[data-etat="contact"] { color: var(--cm-accent); }
+.vrm-dd-pseudo { display: block; font-size: 13px; color: var(--cm-encre); font-weight: 600; user-select: all; }
+.vrm-communaute a.vrm-dd-ouvrir, .vrm-communaute button.vrm-dd-ouvrir { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px; background: #5865F2; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; border: 0; }
+.vrm-dd-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.vrm-dd-actions > button { min-height: 44px; width: 100%; }
+.vrm-dd-regle { margin-top: 10px; }
+.vrm-dd-bloques { margin-top: 8px; }

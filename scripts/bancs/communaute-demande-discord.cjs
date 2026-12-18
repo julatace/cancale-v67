@@ -1,27 +1,28 @@
 require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC « COMMUNAUTÉ : AUCUN MESSAGE DANS L'APP, LE COUCOU VA SUR DISCORD » (17 nov.)
-//  BANC_PORT=7993 CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/bancs/communaute-sans-message.cjs
-//  (CAPTURES=dossier ; BANC_MUTATION=paire-un-sens | sans-sourdine : le faux base réaffaiblit ⇒ ROUGE)
+//  BANC « COMMUNAUTÉ : VEUX-TU M'AJOUTER SUR DISCORD ? » (18 déc., brouillon 066)
+//  BANC_PORT=7993 CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/bancs/communaute-demande-discord.cjs
+//  (CAPTURES=dossier ; BANC_THEME=390-sombre ; BANC_MUTATION=discord-avant-oui | sans-blocage |
+//   repondre-par-autrui : le faux base réaffaiblit une règle ⇒ ROUGE)
 //
-//  Julien : « que les personnes puissent se faire coucou, mais pas échanger des
-//  messages dans mon app, mais sur Discord ». Le VRAI api/compte.js est exécuté ;
-//  le faux PostgREST applique les règles de la 018 (carte), 025, 046 et 047.
-//  Juge, à 390 px tactile (clair, sombre) et 1512 px :
-//   · dans TOUTES les vues de Communauté (Carte, Classement, Groupes, la feuille
-//     des personnes d'un endroit, les coucous reçus) : AUCUN champ de message —
-//     ni zone de texte, ni champ éditable, ni bouton « Écrire » / « Envoyer », ni
-//     liste de conversations ou « non lus » ; un champ de saisie visible n'est
-//     permis que s'il est sur la liste des champs de FORMULAIRE (pseudo, ville,
-//     pseudo Discord, nom et phrase d'un groupe, code, lien Discord d'un groupe) ;
-//   · le « 👋 Coucou » de la carte : la requête ne porte QUE le pid public ;
-//     aucun message n'est écrit (la route d'avant n'est plus appelée) ;
-//   · celui qui le reçoit : « Pas de Discord lié » (rien d'autre), puis — l'auteur
-//     a relié son Discord (signé) — « Lui écrire sur Discord » vers SON profil ;
-//   · une paire, un coucou par 24 h (il ne peut pas le rendre) ; couper ⇒ plus rien ;
-//   · sans la 047 : « Coucou : bientôt », et toujours aucun champ de message.
-// ════════════════════════════════════════════════════════════════════════════
+//  Julien (18 déc.) : « les gens pouvaient se parler. Évite de faire ça. Mets
+//  simplement des messages genre "veux-tu m'ajouter sur Discord ?". Et après la
+//  personne dit oui ou non. » Le VRAI api/compte.js est exécuté ; le faux
+//  PostgREST applique les règles de la 018 (carte) et du 066 (demandes).
+//  Juge, à 390 px tactile SOMBRE (et 390 clair, 1512) :
+//   · dans TOUTES les vues de Communauté : AUCUN champ de message (ni zone de
+//     texte, ni « Écrire » / « Envoyer », ni conversation) ;
+//   · AVANT le Oui : aucun pseudo Discord d'un autre n'est montré (carte, feuille
+//     d'un endroit, « Près de toi », demandes reçues), ni compte, ni e-mail ;
+//   · DEMANDE : « M'ajouter sur Discord ? » sur une personne ; la requête ne porte
+//     que le pid public ; le bouton devient « Demandé » ;
+//   · OUI : Bruno répond Oui ⇒ chacun voit le Discord de l'autre, « Ouvrir dans
+//     Discord » vers SON profil (relié) ou « Copier et ouvrir Discord » ;
+//   · NON : Carla répond Non ⇒ l'autre voit « Pas pour l'instant », aucun Discord ;
+//   · BLOQUER : « ⋯ » ⇒ Bloquer ⇒ la personne disparaît de la carte, sa demande
+//     aussi, et elle ne peut plus demander ; signaler sans texte libre ;
+//   · sans le 066 : « bientôt », et toujours aucun champ de message.
 const path = require('path'), http = require('http'), fs = require('fs');
 const RACINE = path.join(__dirname, '..', '..');
 let chromium;
@@ -53,7 +54,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAACiElEQVR
 
 // ── La base : les RÈGLES de la 025 et de la 046, en JS ───────────────────────
 let B;
-const reset = (o = {}) => { B = { carte47: true, profils: {}, ccarte: [], msgs: 0, installe: true, coucou: true, groupes: [], membres: [], partages: {}, habillage: {}, coucous: [], sourdines: [], ouverts: {}, discordComptes: {}, n: 1, reponses: [], envois: [], lectures: [], ...o }; };
+const reset = (o = {}) => { B = { dd066: true, demandes: [], blocages: [], signalements: [], carte47: true, profils: {}, ccarte: [], msgs: 0, installe: true, coucou: true, groupes: [], membres: [], partages: {}, habillage: {}, coucous: [], sourdines: [], ouverts: {}, discordComptes: {}, n: 1, reponses: [], envois: [], lectures: [], ...o }; };
 const uuid = () => `00000000-0000-4000-8000-${String(B.n++).padStart(12, '0')}`;
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const codeNeuf = () => { let c = ''; for (let i = 0; i < 8; i++) c += ALPHA[(B.n * 7 + i * 13 + B.groupes.length * 3) % 32]; B.n++; return c; };
@@ -66,10 +67,59 @@ const ouvert = (mid) => B.ouverts[mid] === true;
 const recent = (x, y) => B.coucous.some((c) => (MUTATION === 'paire-un-sens' ? (c.de === x && c.a === y) : ((c.de === x && c.a === y) || (c.de === y && c.a === x))) && Date.now() - c.t < H24);
 const nomDans = (g, o) => { const x = gDe(g); if (x && x.cree_par === o) return x.createur; const m = B.membres.find((y) => y.groupe === g && y.owner === o); return m ? m.nom : ''; };
 const muet = (qui, de) => B.sourdines.some((s) => s.owner === qui && s.muet === de && s.actif);
+const bloque1 = (qui, b) => B.blocages.some((x) => x.qui === qui && x.bloque === b);
+const P0 = (o) => (B.profils[o] || {}).pseudo;
 function rpc(fn, a, uid, service) {
   if (fn === 'vrm_communaute_carte') {
+    // Comme la PRODUCTION du 18 déc. (020) : le Discord de chacun est rendu à tous — la route doit le retirer.
     const pr = (o) => ({ ...B.profils[o], moi: o === uid, premier: false });
-    return { acces: true, moi: B.profils[uid] ? { ...B.profils[uid] } : null, profils: Object.keys(B.profils).map(pr), groupes: [] };
+    return { acces: true, moi: B.profils[uid] ? { ...B.profils[uid] } : null, profils: Object.keys(B.profils).filter((o) => !bloque1(uid, o)).map(pr), groupes: [] };
+  }
+  if (/^vrm_communaute_(discord_(demander|repondre|demandes|ouverts|effacer)|bloquer_pid|signaler_pid)$/.test(fn)) {
+    if (!B.dd066) return undefined;
+    const ownerDe = (pid) => Object.keys(B.profils).find((o) => B.profils[o].pid === pid);
+    const bl = (x, y) => MUTATION !== 'sans-blocage' && (bloque1(x, y) || bloque1(y, x));
+    if (fn === 'vrm_communaute_discord_ouverts') { if (!service) return 'refus'; return B.demandes.filter((d) => (d.de === a.p_a || d.a === a.p_a) && d.etat === 'oui').map((d) => ({ id: d.id, de: d.de === a.p_a ? d.a : d.de })); }
+    if (service) return 'refus';
+    if (fn === 'vrm_communaute_discord_demander') {
+      B.envois.push({ uid, a, dd: true });
+      if (!B.profils[uid]) return { ok: false, raison: 'invisible' };
+      const cible = ownerDe(a.p_pid); if (!cible) return { ok: false, raison: 'introuvable' };
+      if (cible === uid) return { ok: false, raison: 'soi' };
+      if (bl(uid, cible)) return { ok: false, raison: 'introuvable' };
+      if (B.demandes.some((d) => d.de === uid && d.a === cible)) return { ok: false, raison: 'deja' };
+      if (B.demandes.some((d) => d.de === cible && d.a === uid)) return { ok: false, raison: 'il-a-demande' };
+      if (B.demandes.filter((d) => d.de === uid).length >= 10) return { ok: false, raison: 'plafond' };
+      const d = { id: uuid(), de: uid, a: cible, etat: 'attente', t: Date.now() }; B.demandes.push(d); return { ok: true, id: d.id };
+    }
+    if (fn === 'vrm_communaute_discord_repondre') {
+      const d = B.demandes.find((x) => x.id === a.p_id && (MUTATION === 'repondre-par-autrui' || x.a === uid) && x.etat === 'attente' && !bl(x.de, x.a));
+      if (!d) return { ok: false, raison: 'demande' };
+      d.etat = a.p_oui ? 'oui' : 'non'; d.r = Date.now(); return { ok: true, etat: d.etat };
+    }
+    if (fn === 'vrm_communaute_discord_demandes') {
+      const P = (o) => B.profils[o] || {};
+      const iso = (t) => new Date(t).toISOString();
+      const autre = (d) => (d.de === uid ? d.a : d.de);
+      return { acces: true, plafond: 10, envoyees24h: B.demandes.filter((d) => d.de === uid).length,
+        recues: B.demandes.filter((d) => d.a === uid && d.etat === 'attente' && !bl(d.de, uid)).map((d) => ({ id: d.id, pid: P(d.de).pid, pseudo: P(d.de).pseudo, ville: P(d.de).ville, le: iso(d.t) })),
+        envoyees: B.demandes.filter((d) => d.de === uid && d.etat !== 'oui' && !bl(d.a, uid)).map((d) => ({ id: d.id, pid: P(d.a).pid, pseudo: P(d.a).pseudo, etat: d.etat, le: iso(d.t) })),
+        contacts: B.demandes.filter((d) => (d.de === uid || d.a === uid) && (MUTATION === 'discord-avant-oui' || d.etat === 'oui') && !bl(d.de, d.a)).map((d) => ({ id: d.id, pid: P(autre(d)).pid, pseudo: P(autre(d)).pseudo, ville: P(autre(d)).ville, discord: P(autre(d)).discord || null, le: iso(d.r || d.t) })),
+        bloques: B.blocages.filter((b) => b.qui === uid).map((b) => ({ pid: P(b.bloque).pid, pseudo: P(b.bloque).pseudo })),
+        deja: B.demandes.filter((d) => d.de === uid || d.a === uid).map((d) => P(autre(d)).pid) };
+    }
+    if (fn === 'vrm_communaute_bloquer_pid') {
+      const c = ownerDe(a.p_pid); if (!c) return { ok: false, raison: 'introuvable' };
+      B.blocages = B.blocages.filter((b) => !(b.qui === uid && b.bloque === c));
+      if (a.p_oui !== false) B.blocages.push({ qui: uid, bloque: c });
+      return { ok: true, bloque: a.p_oui !== false };
+    }
+    if (fn === 'vrm_communaute_signaler_pid') {
+      if (!['insulte', 'spam', 'arnaque', 'autre'].includes(a.p_raison)) return { ok: false, raison: 'motif' };
+      const c = ownerDe(a.p_pid); if (!c) return { ok: false, raison: 'introuvable' };
+      B.signalements.push({ par: uid, contre: c, raison: a.p_raison }); return { ok: true, pseudo: P0(c) };
+    }
+    return undefined;
   }
   if (fn === 'vrm_communaute_conversations' || fn === 'vrm_communaute_fil') return [];
   if (fn === 'vrm_communaute_ecrire') { B.msgs++; return { ok: true, conv: uuid() }; }
@@ -308,68 +358,132 @@ const ouvrirPersonnes = async (pg) => {
     B.profils[A] = { pid: '11111111-aaaa-4aaa-8aaa-111111111111', pseudo: 'alice_carte', ville: 'Cancale', pays: 'FR', lat: 48.7, lon: -1.85, depuis: '2026-11-01T00:00:00Z', discord: null };
     B.profils[Bu] = { pid: '22222222-bbbb-4bbb-8bbb-222222222222', pseudo: 'bruno_carte', ville: 'Cancale', pays: 'FR', lat: 48.7, lon: -1.85, depuis: '2026-11-02T00:00:00Z', discord: null };
   };
+  // Carla : une troisième personne de Cancale (pour le Non et le blocage).
+  const avecCarla = () => { B.profils[Ca] = { pid: '33333333-cccc-4ccc-8ccc-333333333333', pseudo: 'carla_carte', ville: 'Cancale', pays: 'FR', lat: 48.7, lon: -1.85, depuis: '2026-11-03T00:00:00Z', discord: 'carla.discord' }; };
+  const DISCORDS = ['alice.discord', 'bruno.discord', 'carla.discord'];
+  const discordsVus = async (pg) => { const t = await texte(pg); const h = await pg.content(); return DISCORDS.filter((d) => t.includes(d) || h.includes(d)); };
+  const attendreDd = (pg) => pg.waitForFunction(() => { const e = document.querySelector('[data-dd-carte]'); return !!e; }, null, { timeout: 10000 }).catch(() => {});
+  const ddReponses = (action) => B.reponses.filter((r) => r.action === action);
   try {
-    for (const [largeur, sombre, nomTheme] of [[390, false, '390-clair'], [390, true, '390-sombre'], [1512, false, '1512-clair']].filter((x) => !process.env.BANC_THEME || x[2] === process.env.BANC_THEME)) {
-      console.log(`\n── ${nomTheme} · Alice fait coucou à Bruno sur la carte`);
-      reset(); surCarte();
-      // Un groupe (025/046) où Bruno est membre : la page Groupes est jugée aussi.
-      B.groupes.push({ id: '33333333-cccc-4ccc-8ccc-333333333333', nom: 'Groupe du banc', description: '', code: 'ABCDEFGH', cree_par: A, createur: 'Coach Alice', cree_le: new Date().toISOString() });
-      B.membres.push({ id: '44444444-dddd-4ddd-8ddd-444444444444', groupe: '33333333-cccc-4ccc-8ccc-333333333333', owner: Bu, nom: 'Bruno', statut: 'accepte', partage: 'rien', demande_le: new Date().toISOString() });
-      await essaie(`coucou ${nomTheme}`, async () => {
+    for (const [largeur, sombre, nomTheme] of [[390, true, '390-sombre'], [390, false, '390-clair'], [1512, false, '1512-clair']].filter((x) => !process.env.BANC_THEME || x[2] === process.env.BANC_THEME)) {
+      console.log(`\n── ${nomTheme} · Alice demande à Bruno ; Bruno dit Oui`);
+      reset(); surCarte(); avecCarla();
+      B.profils[A].discord = 'alice.discord'; B.profils[Bu].discord = 'bruno.discord';
+      await essaie(`demande ${nomTheme}`, async () => {
         const { ctx, pg, erreurs } = await ouvrir(nav, { qui: A, largeur, sombre });
+        await attendreDd(pg);
         const trouves = await toutesLesVues(pg, nomTheme);
         dit(trouves.length === 0, 'Carte, Classement, Groupes : AUCUN champ de message, aucun « Écrire », aucune conversation', trouves.slice(0, 4).join(' | '));
+        const avant = (await discordsVus(pg)).filter((d) => d !== 'alice.discord');
+        dit(avant.length === 0, 'AVANT tout Oui : aucun Discord d’un autre n’est montré', avant.join(', '));
         await ouvrirPersonnes(pg);
         const f = await champsMessage(pg);
-        dit(f.length === 0 && !!(await pg.$(`[data-cm-coucou="${B.profils[Bu].pid}"]`)), 'la feuille d’un endroit : un bouton « 👋 Coucou », aucun champ de message', f.join(' | '));
-        if (nomTheme !== '1512-clair') await capture(pg, 'carte-personnes-' + nomTheme);
-        await pg.click(`[data-cm-personnes] [data-cm-coucou="${B.profils[Bu].pid}"]`);
-        await pg.waitForFunction(() => /Coucou envoyé/.test(document.body.innerText), null, { timeout: 6000 }).catch(() => {});
-        const req = B.reponses.filter((r) => r.action === 'carte-coucou');
-        dit(B.ccarte.length === 1 && req.length === 1 && Object.keys(req[0].corps).sort().join() === 'action,pid', 'le coucou part : la requête ne porte que le pid public', req[0] && JSON.stringify(req[0].corps));
+        dit(f.length === 0 && await attr(pg, `[data-cm-personnes] [data-dd-bouton="${B.profils[Bu].pid}"]`, 'data-etat') === 'pret', 'la feuille d’un endroit : « M’ajouter sur Discord ? », aucun champ de message', f.join(' | '));
+        dit((await discordsVus(pg)).filter((d) => d !== 'alice.discord').length === 0, 'la feuille d’un endroit : aucun Discord d’un autre');
+        await capture(pg, '1-demande-personnes-' + nomTheme);
+        await pg.click(`[data-cm-personnes] [data-dd-bouton="${B.profils[Bu].pid}"]`);
+        await pg.waitForFunction((pid) => { const e = document.querySelector(`[data-dd-bouton="${pid}"]`); return e && e.getAttribute('data-etat') === 'demande'; }, B.profils[Bu].pid, { timeout: 8000 }).catch(() => {});
+        const req = ddReponses('dd-demander');
+        dit(B.demandes.length === 1 && req.length === 1 && Object.keys(req[0].corps).sort().join() === 'action,pid', 'la demande part : la requête ne porte que le pid public', req[0] && JSON.stringify(req[0].corps));
+        dit(await attr(pg, `[data-dd-bouton="${B.profils[Bu].pid}"]`, 'data-etat') === 'demande', 'le bouton devient « Demandé »', await attr(pg, `[data-dd-bouton="${B.profils[Bu].pid}"]`, 'data-etat'));
         dit(B.msgs === 0 && !B.reponses.some((r) => ['ecrire', 'fil'].includes(r.action)), 'aucun message écrit, aucune conversation lue');
-        dit(B.lectures.some((u) => /push_(subs|prefs|journal)/.test(u) && u.includes('owner=eq.' + Bu)), 'la notification part chez Bruno');
+        await capture(pg, '2-demandee-' + nomTheme);
         dit(erreurs.length === 0, 'aucune erreur de page', erreurs.join(' | '));
         await ctx.close();
       });
-      await essaie(`recevoir ${nomTheme}`, async () => {
-        const { ctx, pg } = await ouvrir(nav, { qui: Bu, largeur, sombre });
-        await pg.waitForSelector('[data-cm-coucou-recu]', { timeout: 8000 });
-        dit(/alice_carte t’a fait coucou/.test(await texte(pg)) && await attr(pg, '[data-cm-coucou-ecrire]', 'data-cm-coucou-ecrire') === 'aucun' && !(await pg.$('[data-cm-coucou-recu] a')), 'Bruno : « alice_carte t’a fait coucou » — pas de Discord relié ⇒ « Pas de Discord lié », AUCUN autre geste');
-        await pg.waitForFunction((pid) => { const e = document.querySelector(`[data-cm-coucou="${pid}"]`); return e && e.getAttribute('data-etat') !== 'charge'; }, B.profils[A].pid, { timeout: 8000 }).catch(() => {});
-        dit(await attr(pg, `[data-cm-coucou="${B.profils[A].pid}"]`, 'data-etat') === 'deja', 'il ne peut pas le rendre dans les 24 h (une paire, un coucou) : « Coucou fait ✓ »', await attr(pg, `[data-cm-coucou="${B.profils[A].pid}"]`, 'data-etat'));
-        await pg.keyboard.press('Escape').catch(() => {}); await pg.goto(`http://localhost:${PORT}/?tab=communaute`, { waitUntil: 'domcontentloaded' });
-        if (AV.signerIdDiscord) B.discordComptes[A] = { discord: 'alice_banc', did: DID_A, signatureId: AV.signerIdDiscord(A, 'alice_banc', DID_A), avatar: null, pid: '', signatureAvatar: null };
-        await pg.waitForSelector('[data-cm-coucou-recu]', { timeout: 15000 });
-        dit(await attr(pg, '[data-cm-coucou-ecrire]', 'data-cm-coucou-ecrire') === 'profil' && await attr(pg, '[data-cm-coucou-ecrire]', 'href') === `https://discord.com/users/${DID_A}`, 'Alice a relié son Discord ⇒ « Lui écrire sur Discord » ouvre SON profil', await attr(pg, '[data-cm-coucou-ecrire]', 'href'));
-        await capture(pg, 'carte-recu-' + nomTheme);
-        const trouves = await toutesLesVues(pg, nomTheme);
-        dit(trouves.length === 0, 'chez Bruno non plus, aucun champ de message', trouves.slice(0, 4).join(' | '));
-        await pg.click('[data-cm-coucou-plus]');
-        await pg.waitForSelector('[data-cm-coucou-sourdine]', { timeout: 5000 });
-        await pg.click('[data-cm-coucou-sourdine]');
-        await pg.waitForFunction(() => !document.querySelector('[data-cm-coucou-recu]'), null, { timeout: 6000 }).catch(() => {});
-        dit(!(await pg.$('[data-cm-coucou-recu]')), 'couper Alice : son coucou disparaît');
-        for (const c of B.ccarte) c.t -= 25 * 3600e3;
-        const x = await pg.evaluate(async ([pid, jeton]) => { const r = await fetch('/api/compte?mode=communaute', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + jeton }, body: JSON.stringify({ action: 'carte-coucou', pid }) }); return r.status; }, [B.profils[Bu].pid, jetonDe(A)]);
-        dit(x !== 200 && B.ccarte.length === 1, '25 h plus tard, Alice coupée ne passe pas', x);
-        const y = await pg.evaluate(async (jeton) => { const r = await fetch('/api/compte?mode=communaute', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + jeton }, body: JSON.stringify({ action: 'ecrire', pid: '11111111-aaaa-4aaa-8aaa-111111111111', texte: 'Salut' }) }); return r.status; }, jetonDe(Bu));
+      await essaie(`oui ${nomTheme}`, async () => {
+        const { ctx, pg, erreurs } = await ouvrir(nav, { qui: Bu, largeur, sombre });
+        await pg.waitForSelector('[data-dd-recue]', { timeout: 10000 });
+        const t = await texte(pg);
+        dit(/alice_carte : veux-tu m’ajouter sur Discord \?/.test(t), 'Bruno lit « alice_carte : veux-tu m’ajouter sur Discord ? »');
+        dit((await discordsVus(pg)).filter((d) => d !== 'bruno.discord').length === 0 && secretsDans(await pg.content(), A).length === 0, 'AVANT son Oui : ni le Discord d’Alice, ni son compte, ni son e-mail');
+        await capture(pg, '3-recue-' + nomTheme);
+        if (AV.signerIdDiscord) B.discordComptes[A] = { discord: 'alice.discord', did: DID_A, signatureId: AV.signerIdDiscord(A, 'alice.discord', DID_A), avatar: null, pid: '', signatureAvatar: null };
+        await pg.click('[data-dd-oui]');
+        await pg.waitForSelector('[data-dd-contact]', { timeout: 8000 });
+        dit(B.demandes[0].etat === 'oui', 'Oui est rangé');
+        dit(await attr(pg, '[data-dd-discord]', 'data-dd-discord') === 'alice.discord', 'APRÈS le Oui : Bruno voit le Discord d’Alice', await attr(pg, '[data-dd-discord]', 'data-dd-discord'));
+        const href = await attr(pg, '[data-dd-ouvrir="profil"]', 'href');
+        dit(href === `https://discord.com/users/${DID_A}`, '« Ouvrir dans Discord » vers SON profil (relié, signé)', href);
+        await capture(pg, '4-oui-' + nomTheme);
+        dit(erreurs.length === 0, 'aucune erreur de page', erreurs.join(' | '));
+        await ctx.close();
+      });
+      await essaie(`alice voit ${nomTheme}`, async () => {
+        const { ctx, pg } = await ouvrir(nav, { qui: A, largeur, sombre });
+        await pg.waitForSelector('[data-dd-contact]', { timeout: 10000 });
+        dit(await attr(pg, '[data-dd-discord]', 'data-dd-discord') === 'bruno.discord' && await attr(pg, '[data-dd-contact]', 'data-ouvrir') === 'pseudo', 'Alice voit le Discord de Bruno (pas relié : « Copier et ouvrir Discord »)');
+        await ctx.close();
+      });
+
+      console.log(`\n── ${nomTheme} · Carla demande à Alice ; Alice dit Non, puis bloque`);
+      await essaie(`non ${nomTheme}`, async () => {
+        B.demandes.push({ id: uuid(), de: Ca, a: A, etat: 'attente', t: Date.now() });
+        const { ctx, pg, erreurs } = await ouvrir(nav, { qui: A, largeur, sombre });
+        await pg.waitForSelector('[data-dd-recue]', { timeout: 10000 });
+        dit(!(await discordsVus(pg)).includes('carla.discord'), 'la demande de Carla : son Discord n’est pas montré');
+        await pg.click('[data-dd-non]');
+        await pg.waitForFunction(() => !document.querySelector('[data-dd-recue]'), null, { timeout: 8000 }).catch(() => {});
+        dit(B.demandes[1].etat === 'non' && !(await pg.$('[data-dd-recue]')), 'Non : rangé, la demande disparaît');
+        dit(!(await discordsVus(pg)).includes('carla.discord'), 'Non : rien de Carla n’apparaît');
+        await capture(pg, '5-non-' + nomTheme);
+        dit(erreurs.length === 0, 'aucune erreur de page', erreurs.join(' | '));
+        await ctx.close();
+      });
+      await essaie(`carla voit non ${nomTheme}`, async () => {
+        const { ctx, pg } = await ouvrir(nav, { qui: Ca, largeur, sombre });
+        await attendreDd(pg);
+        await ouvrirPersonnes(pg);
+        await pg.waitForFunction((pid) => { const e = document.querySelector(`[data-dd-bouton="${pid}"]`); return e && e.getAttribute('data-etat') !== 'charge'; }, B.profils[A].pid, { timeout: 8000 }).catch(() => {});
+        dit(await attr(pg, `[data-cm-personnes] [data-dd-bouton="${B.profils[A].pid}"]`, 'data-etat') === 'non' && /Pas pour l’instant/.test(await texte(pg)), 'Carla voit « Pas pour l’instant », rien d’autre');
+        dit(!(await discordsVus(pg)).includes('alice.discord'), 'Carla ne voit pas le Discord d’Alice');
+        await capture(pg, '6-pas-pour-linstant-' + nomTheme);
+        await ctx.close();
+      });
+      await essaie(`bloquer ${nomTheme}`, async () => {
+        B.demandes = B.demandes.filter((d) => d.de !== Ca);   // une nouvelle demande de Carla, à bloquer
+        B.demandes.push({ id: uuid(), de: Ca, a: A, etat: 'attente', t: Date.now() });
+        const { ctx, pg, erreurs } = await ouvrir(nav, { qui: A, largeur, sombre });
+        await pg.waitForSelector('[data-dd-recue]', { timeout: 10000 });
+        await pg.click(`[data-dd-recue] [data-dd-plus="${B.profils[Ca].pid}"]`);
+        await pg.waitForSelector('[data-dd-feuille]', { timeout: 5000 });
+        await capture(pg, '7-bloquer-feuille-' + nomTheme);
+        await pg.click('[data-dd-signaler]'); await pg.waitForSelector('[data-dd-motif="insulte"]', { timeout: 4000 });
+        const champs = await pg.$$eval('[data-dd-feuille] textarea, [data-dd-feuille] input', (e) => e.length);
+        dit(champs === 0, 'signaler : une raison de la liste, aucun texte libre');
+        await pg.click('[data-dd-motif="insulte"]');
+        await pg.waitForFunction(() => !document.querySelector('[data-dd-feuille]'), null, { timeout: 5000 }).catch(() => {});
+        dit(B.signalements.length === 1 && B.signalements[0].raison === 'insulte', 'le signalement est rangé (raison « insulte »)');
+        await pg.click(`[data-dd-recue] [data-dd-plus="${B.profils[Ca].pid}"]`);
+        await pg.waitForSelector('[data-dd-bloquer]', { timeout: 5000 });
+        await pg.click('[data-dd-bloquer]');
+        await pg.waitForFunction(() => !document.querySelector('[data-dd-recue]'), null, { timeout: 8000 }).catch(() => {});
+        dit(B.blocages.some((b) => b.qui === A && b.bloque === Ca) && !(await pg.$('[data-dd-recue]')), 'bloquer : sa demande disparaît');
+        await pg.waitForTimeout(600);
+        dit(!(await pg.evaluate(() => document.body.innerText)).includes('carla_carte') || !!(await pg.$('[data-dd-voir-bloques]')), 'Carla n’est plus sur la carte d’Alice (seulement dans « bloquées »)');
+        await capture(pg, '8-bloquee-' + nomTheme);
+        const x = await pg.evaluate(async ([pid, jeton]) => { const r = await fetch('/api/compte?mode=communaute', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + jeton }, body: JSON.stringify({ action: 'dd-demander', pid }) }); return [r.status, (await r.json()).erreur]; }, [B.profils[A].pid, jetonDe(Ca)]);
+        dit(x[0] === 404 && x[1] === 'introuvable', 'Carla bloquée ne peut plus demander (même refus que « introuvable »)', JSON.stringify(x));
+        const y = await pg.evaluate(async (jeton) => { const r = await fetch('/api/compte?mode=communaute', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + jeton }, body: JSON.stringify({ action: 'ecrire', pid: '22222222-bbbb-4bbb-8bbb-222222222222', texte: 'Salut' }) }); return r.status; }, jetonDe(A));
         dit(y === 410 && B.msgs === 0, 'écrire un message par la route : retiré (410), rien n’est écrit', y);
+        const z = await pg.evaluate(async ([id, jeton]) => { const r = await fetch('/api/compte?mode=communaute', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + jeton }, body: JSON.stringify({ action: 'dd-repondre', id, oui: true }) }); return r.status; }, [B.demandes.find((d) => d.de === Ca).id, jetonDe(Bu)]);
+        dit(z === 404, 'Bruno ne répond pas à une demande adressée à Alice', z);
+        dit(erreurs.length === 0, 'aucune erreur de page', erreurs.join(' | '));
         await ctx.close();
       });
     }
 
-    console.log('\n── 390 px sombre · sans la 047');
-    reset({ carte47: false }); surCarte();
-    await essaie('sans 047', async () => {
+    console.log('\n── 390 px sombre · sans le 066');
+    reset({ dd066: false }); surCarte();
+    await essaie('sans 066', async () => {
       const { ctx, pg, erreurs } = await ouvrir(nav, { qui: A, largeur: 390, sombre: true });
-      await pg.waitForSelector('[data-cm-coucous-carte="non-installe"]', { timeout: 8000 }).catch(() => {});
-      dit(!!(await pg.$('[data-cm-coucous-carte="non-installe"]')), 'la carte dit « Le coucou de la carte arrive bientôt »');
+      await pg.waitForSelector('[data-dd-carte="non-installe"]', { timeout: 8000 }).catch(() => {});
+      dit(!!(await pg.$('[data-dd-carte="non-installe"]')), 'la carte dit « Les demandes Discord arrivent bientôt »');
       await ouvrirPersonnes(pg);
-      dit(!!(await pg.$('[data-cm-coucou-bientot]')) && !(await pg.$('[data-cm-coucou]')), 'la personne : « Coucou : bientôt », aucun bouton');
+      dit(await attr(pg, `[data-dd-bouton="${B.profils[Bu].pid}"]`, 'data-etat') === 'bientot', 'la personne : « Bientôt », aucun bouton');
       const f = await champsMessage(pg);
       dit(f.length === 0 && B.msgs === 0, 'et AUCUN repli vers un message', f.join(' | '));
-      await capture(pg, 'carte-sans-047-390-sombre');
+      await capture(pg, '9-sans-066-390-sombre');
       dit(erreurs.length === 0, 'aucune erreur de page', erreurs.join(' | '));
       await ctx.close();
     });

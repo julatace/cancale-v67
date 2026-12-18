@@ -144,6 +144,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il robot dice tutto ciò che invia', 'Ogni invio a VRM, rifiuto o lettura saltata, con l’ora.'],
     de: ['Der Roboter sagt alles, was er sendet', 'Jedes Senden an VRM, Ablehnung oder übersprungenes Lesen, mit Uhrzeit.'],
   },
+  'communaute-demande-discord': {
+    en: ['Community: add me on Discord?', 'One question, Yes or No, then Discord. No more messages.'],
+    es: ['Comunidad: ¿me agregas en Discord?', 'Una pregunta, Sí o No, y luego Discord. Sin mensajes.'],
+    it: ['Community: mi aggiungi su Discord?', 'Una domanda, Sì o No, poi Discord. Niente più messaggi.'],
+    de: ['Community: Auf Discord hinzufügen?', 'Eine Frage, Ja oder Nein, dann Discord. Keine Nachrichten mehr.'],
+  },
   'widget-nouvelle-cle': {
     en: ['iPhone widget: new key', 'The old address stops; paste the new one.'],
     es: ['Widget de iPhone: nueva clave', 'La dirección antigua deja de funcionar; pega la nueva.'],

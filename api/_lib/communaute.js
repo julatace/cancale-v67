@@ -47,8 +47,9 @@ import { rpcEquipe } from './equipe.js';
 import { routeAccompagnement, effacerAccompagnement } from './accompagnement.js';
 import { effacerCoucous, routeCarteCoucou, effacerCoucousCarte } from './coucou.js';
 export const MESSAGES_RETIRES = new Set(['ecrire', 'fil', 'bloquer', 'signaler']);
-export const MESSAGES_RETIRES_TEXTE = 'Les messages se font sur Discord : VRM n’a plus de messagerie. Fais-lui coucou sur la carte.';
+export const MESSAGES_RETIRES_TEXTE = 'Les messages se font sur Discord : VRM n’a plus de messagerie. Demande-lui « Veux-tu m’ajouter sur Discord ? ».';
 import { routeFormateur, effacerFormateur } from './formateur.js';
+import { routeDemandeDiscord, effacerDemandesDiscord } from './demande-discord.js';
 import { routeGroupesPro, effacerGroupesPro } from './groupesPro.js';
 import { discordConfigure, lirePreuve } from './discord.js';
 import {lireIdentiteDiscord,signerAvatarPublic,avatarPublicVerifie,ajouterAvatars,urlAvatarDiscord,signerIdDiscord} from './avatar-discord.js';
@@ -240,7 +241,11 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
     if (!Array.isArray(carte.profils)) return pasSu();
     await lierAvatarAuProfil(utilisateur.id,qui,objet(carte.moi));
     await lierPhotoAuProfil(utilisateur.id,objet(carte.moi)?.pid).catch(()=>{});
-    const profils=await ajouterPhotosPersonnelles(await ajouterAvatars(carte.profils));
+    // (18 déc., Julien : « aucune donnée personnelle avant le Oui ») Le Discord des AUTRES
+    // n'est plus rendu par la route, même par une base sans le 066 : il ne se voit
+    // qu'après un Oui (action `dd-lire`, contacts acceptés).
+    const sansDiscord = carte.profils.map((p) => (p && typeof p === 'object' && p.moi !== true ? { ...p, discord: null } : p));
+    const profils=await ajouterPhotosPersonnelles(await ajouterAvatars(sansDiscord));
     const moi=objet(carte.moi);
     const c2 = { moi: moi?{...moi,avatar:profils.find(p=>p.pid===moi.pid)?.avatar||''}:null, profils };
     if (Array.isArray(carte.groupes)) c2.groupes = carte.groupes;   // 020 installée
@@ -282,6 +287,8 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
   }
   // (17 nov.) Le coucou de la carte (047) ; et PLUS AUCUN message : écrire, lire un
   // fil, bloquer ou signaler depuis un fil sont retirés (410), l'historique reste en base.
+  // (18 déc.) « Veux-tu m'ajouter sur Discord ? » : Oui / Non, bloquer, signaler (066).
+  if (action.startsWith('dd-')) return routeDemandeDiscord(req, res, { corps, qui, action, utilisateur });
   if (action.startsWith('carte-coucou')) return routeCarteCoucou(req, res, { corps, qui, action, utilisateur });
   if (MESSAGES_RETIRES.has(action)) return dire(410, { ok: false, erreur: 'retire', message: MESSAGES_RETIRES_TEXTE });
   if (action === 'ecrire') {
@@ -431,9 +438,12 @@ export async function effacerCommunaute(owner, SERVICE) {
   if (k === null) return null;
   const kc = await effacerCoucousCarte(owner, SERVICE);
   if (kc === null) return null;
+  // (18 déc.) + les demandes Discord (066) : détachées, jamais effacées.
+  const dd = await effacerDemandesDiscord(owner, SERVICE, sbCle);
+  if (dd === null) return null;
   // (1er déc.) + les groupes « pro » (051) : AVANT la 025 (ses ajouts se relisent par le compte).
   const gp = await effacerGroupesPro(owner, SERVICE);
   if (gp === null) return null;
   const a = await effacerAccompagnement(owner, SERVICE);
-  return a === null ? null : n + f + k + kc + gp + a;
+  return a === null ? null : n + f + k + kc + dd + gp + a;
 }
