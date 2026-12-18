@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ventes-email-annonces': {
+    en: ['Sales received by email, also in Listings', 'Shown even without a read listing; one tap opens the sale.'],
+    es: ['Ventas recibidas por correo, también en Anuncios', 'Visibles aunque el anuncio no se haya leído; un toque abre la venta.'],
+    it: ['Vendite ricevute per e-mail, anche in Annunci', 'Visibili anche senza annuncio letto; un tocco apre la vendita.'],
+    de: ['Per E-Mail erhaltene Verkäufe, auch in Anzeigen', 'Sichtbar auch ohne gelesene Anzeige; ein Tippen öffnet den Verkauf.'],
+  },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
     es: ['Últimas ventas: ya no hay cuadros vacíos', 'Una miniatura por venta, nada más.'],

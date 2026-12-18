@@ -49,6 +49,8 @@ export const NOUVEAUTES = Object.freeze([
   // (17 déc., capte-tout) la note d'un membre ouvert sur vinted.fr, par SON identifiant, dans la fiche d'une vente et le fil.
   { id: 'note-acheteur-vu', date: '2026-12-17', titre: 'La note de l’acheteur dans la vente', phrase: 'Un membre ouvert sur Vinted montre sa note ici.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'capte-tout-vinted', date: '2026-12-17', titre: 'Vinted : évaluations, abonnés, restrictions captés', phrase: 'Ce que tes pages Vinted montrent arrive dans Santé des comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-sc-vu]' },
+  // (18 déc., ventes-email-annonces) Julien : « dans Annonces, les vendus par e-mail, je ne vois pas cette vente ».
+  { id: 'ventes-email-annonces', date: '2026-12-18', titre: 'Ventes reçues par e-mail, aussi dans Annonces', phrase: 'Visibles même sans annonce lue ; un toucher ouvre la vente.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vm-annonces]' },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.
