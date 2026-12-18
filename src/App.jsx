@@ -37535,7 +37535,9 @@ function AppCoeur() {
             se DIT en une ligne au-dessus de l'écran — jamais une liste vide présentée comme sue. */}
         {/* (8 déc., cases-fixes-2) Montée AVANT les comptes (`comptes={null}`) : elle redit sa dernière ligne dès la première image ;
             montée à leur arrivée (≈ 6 s au chaud), elle naissait au-dessus de l'écran déjà peint et le poussait de 40 px. */}
-        {['ventes','achats','compta','messages'].includes(tab) && !baseKO && (!accountsLoaded || (Array.isArray(vintedAccounts) && vintedAccounts.length))
+        {/* (18 déc., chasse-defauts-suite) Elle parle des comptes VINTED (« ouvre Vinted sur … ») : sur l'écran d'un AUTRE site
+            (Ventes · eBay, Leboncoin, Vestiaire) elle doublait le « pas encore lu » de ce site — elle se tait (Vinted et « Tous » la gardent). */}
+        {['ventes','achats','compta','messages'].includes(tab) && !baseKO && !(siteCourant && siteCourant!==tab && !['vinted','toutes'].includes(siteCourant)) && (!accountsLoaded || (Array.isArray(vintedAccounts) && vintedAccounts.length))
           ? <GardeEcran nom="etat-lecture"><EtatLecture ecran={tab} lire={(q)=>lireTout(q,{ strict: true }).catch(()=>null)}
               comptes={!accountsLoaded || !Array.isArray(vintedAccounts) ? null : (()=>{ const masques=new Set((load('vinted_accounts_hidden',[])||[]).map(String)); return vintedAccounts.filter(a=>a && !compteEcarteChoix(a.vinted_user_id, masques, panelOffCoque)).map(a=>({ uid: String(a.vinted_user_id), nom: (accountLabels && accountLabels[a.vinted_user_id]) || a.login || '' })); })()}/></GardeEcran>
           : null}
