@@ -596,6 +596,7 @@
 :root:root body .n-stq .n-v4-lab-section { margin-top: 26px !important; }
 :root:root body .n-stq-pq { margin: 14px 2px 0 !important; }
 @media (prefers-reduced-motion: reduce) { :root:root body button.n-stq-carte { transition: none !important; } :root:root body button.n-stq-carte:active { transform: none !important; } }
+}
 
 /* (17 déc., argent-fiche-achats — revue : « en bas, quatre cartes séparées d'un autre gris, Partager décalé ») LE BAS D'ARGENT EST UNE LISTE
    GROUPÉE : Gains et argent reçu · Dépenses et frais · Rapports à partager · Partager mon mois (posée dans `data-arg-partage-slot` par
