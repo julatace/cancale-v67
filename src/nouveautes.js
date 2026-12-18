@@ -42,6 +42,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
+  { id: 'ca-prix-de-vente', date: '2026-12-18', titre: 'CA déclaré au prix de vente', phrase: 'eBay et Vestiaire : les frais comptent en charges.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['ebay', 'vestiaire'] },
+  { id: 'accueil-une-carte', date: '2026-12-18', titre: 'Un seul accueil pour commencer', phrase: 'Une carte, un geste, l’étape où tu en es.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-guide-rang]' },
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.
   { id: 'anneau-delai', date: '2026-12-17', titre: 'Le délai en un coup d’œil', phrase: 'Un petit anneau et « 4 j » : à retirer, à envoyer.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-anneau], [data-vt-anneau]' },

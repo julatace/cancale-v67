@@ -144,6 +144,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il robot dice tutto ciò che invia', 'Ogni invio a VRM, rifiuto o lettura saltata, con l’ora.'],
     de: ['Der Roboter sagt alles, was er sendet', 'Jedes Senden an VRM, Ablehnung oder übersprungenes Lesen, mit Uhrzeit.'],
   },
+  'ca-prix-de-vente': {
+    en: ['Declared revenue at sale price', 'eBay and Vestiaire: fees count as expenses.'],
+    es: ['Ingresos declarados al precio de venta', 'eBay y Vestiaire: las comisiones cuentan como gastos.'],
+    it: ['Ricavi dichiarati al prezzo di vendita', 'eBay e Vestiaire: le commissioni contano come spese.'],
+    de: ['Gemeldeter Umsatz zum Verkaufspreis', 'eBay und Vestiaire: Gebühren zählen als Ausgaben.'],
+  },
+  'accueil-une-carte': {
+    en: ['One welcome card to start', 'One card, one action, the step you are on.'],
+    es: ['Una sola bienvenida para empezar', 'Una tarjeta, un gesto, el paso en el que estás.'],
+    it: ['Un solo benvenuto per iniziare', 'Una scheda, un gesto, il passo in cui sei.'],
+    de: ['Ein einziger Start-Hinweis', 'Eine Karte, ein Schritt, dort wo du stehst.'],
+  },
   'widget-nouvelle-cle': {
     en: ['iPhone widget: new key', 'The old address stops; paste the new one.'],
     es: ['Widget de iPhone: nueva clave', 'La dirección antigua deja de funcionar; pega la nueva.'],
