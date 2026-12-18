@@ -868,8 +868,11 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         <div className="n-v4-journee">
           {haut || null}
           {/* (12 déc., premier-contact — revue) Avec « Bien démarrer » au-dessus, le titre et la ligne de l'état vide redisaient
-              « Relie ton premier compte » : il ne reste que LE plein. Sans la liste (fermée par sa croix), l'état vide entier. */}
-          <VideV4 titre={haut ? null : tr('v4.vide.compte.titre')} ligne={haut ? '' : tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
+              « Relie ton premier compte » : il ne reste que LE plein. Sans la liste (fermée par sa croix), l'état vide entier.
+              (17 déc., banc bugs-iphone-10dec B9) `haut` est un fragment toujours posé (retraits, reprise, Bien démarrer), même
+              quand rien n'y est rendu : le tester cachait le titre et la ligne sans liste au-dessus (un bouton seul, muet). C'est
+              la liste RENDUE qui les cache (src/natif/v4.css, `[data-ux-bien-demarrer]`). */}
+          <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
             onClick={onNav ? () => onNav('vintedaccounts') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
         </div>
       </Page>
@@ -992,7 +995,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         <Colonnes className="n-colonnes-tb">
           {haut ? <Colonne pleine>{haut}</Colonne> : null}
           <Colonne pleine>
-            <VideV4 titre={haut ? null : tr('v4.vide.compte.titre')} ligne={haut ? '' : tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
+            <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>}
               onClick={onNav ? () => onNav('vintedaccounts') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
           </Colonne>
         </Colonnes>

@@ -85,6 +85,9 @@ const numerosIntacts = (avant, apres) => {
 const champPrenom = async (pg) => {
   let champ = pg.locator('input[aria-label="Ton prénom"]');
   if (!(await champ.count())) { const t = pg.getByText('Mon compte', { exact: false }).first(); if (await t.count()) { await t.click().catch(() => {}); await pg.waitForTimeout(800); } }
+  // (17 déc., bancs réparés) Réglages v4 : le prénom vit dans la sous-page « Photo et prénom » de « Mon compte »
+  // (`data-sous-ouvrir="mon-profil"`, src/parametres/categoriesV4.js) — le même champ, une rangée plus loin.
+  if (!(await pg.locator('input[aria-label="Ton prénom"]').count())) { const s = pg.locator('[data-sous-ouvrir="mon-profil"]').first(); if (await s.count()) { await s.click().catch(() => {}); await pg.waitForTimeout(800); } }
   champ = pg.locator('input[aria-label="Ton prénom"]');
   return champ;
 };

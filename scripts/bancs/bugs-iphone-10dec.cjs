@@ -126,6 +126,9 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       // B5 — une feuille : Préparer mes photos (Menu → Photos)
       await aller(o, 'menu');
       await o.pg.getByText('Photos', { exact: true }).first().click({ timeout: 8000 }).catch(() => {});
+      // (17 déc., bancs réparés) depuis le 9 déc. (photos-guidees), « Photos » ouvre l'appareil de VRM PAR-DESSUS la feuille
+      // « Nouvel article » (src/enAttente/EnAttente.jsx `appareil`) : sa croix (`data-ea-raf-fermer`, rien de pris) rend la feuille.
+      await o.pg.locator('[data-ea-raf-fermer]').first().click({ timeout: 8000 }).catch(() => {});
       await o.pg.waitForSelector('.n-feuille [data-ea-reserver]', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 800);
       const plein = await o.pg.evaluate(() => { const b = document.querySelector('.n-feuille [data-ea-reserver]'); return b ? getComputedStyle(b).backgroundColor : null; });
