@@ -261,6 +261,12 @@ const TXT = {
     // (11 déc., ebay-vendue-ailleurs-serveur) Vendue ailleurs, encore achetable sur eBay (api/_lib/ebay-encore-serveur.js).
     ebayEncore: (f) => (f === 'pause' ? 'Article en pause sur eBay' : f === 'fin' ? 'Article retiré d’eBay' : 'Encore en vente sur eBay'),
     ebayEncoreCorps: (site, f) => joindre(site ? `vendu sur ${site}` : 'vendu ailleurs', f ? 'plus achetable' : 'retire-le d’eBay'),
+    // (18 déc., vendue-retirer-partout) Vendu sur un site ⇒ à retirer sur les autres (api/_lib/vendu-retirer.js).
+    vr: (n) => `Vendu : ${n}`,
+    vrRetirer: (s) => `à retirer sur ${s}`,
+    vrRetire: (s) => `retiré ${/^[aeiouy]/i.test(s) ? 'd’' : 'de '}${s} ✓`,
+    vrVerifier: (s) => `à vérifier sur ${s}`,
+    vrEmail: (s) => `vu par e-mail : ouvre ${s} pour confirmer`,
     offre: (e) => (e ? `Offre de ${e}` : 'Nouvelle offre'),
     offreCorps: 'Accepte, refuse ou contre-propose',
     expire24: 'expire dans 24 h',
@@ -322,6 +328,11 @@ const TXT = {
     envoiRetireCorps: 'The money comes once they confirm all is well.',
     ebayEncore: (f) => (f === 'pause' ? 'Paused on eBay' : f === 'fin' ? 'Ended on eBay' : 'Still for sale on eBay'),
     ebayEncoreCorps: (site, f) => joindre(site ? `sold on ${site}` : 'sold elsewhere', f ? 'no longer buyable' : 'take it off eBay'),
+    vr: (n) => `Sold: ${n}`,
+    vrRetirer: (s) => `remove it from ${s}`,
+    vrRetire: (s) => `removed from ${s} ✓`,
+    vrVerifier: (s) => `check ${s}`,
+    vrEmail: (s) => `seen by e-mail: open ${s} to confirm`,
     offre: (e) => (e ? `Offer of ${e}` : 'New offer'),
     offreCorps: 'Accept, decline or counter',
     expire24: 'expires in 24 h',
@@ -382,6 +393,11 @@ const TXT = {
     envoiRetireCorps: 'El dinero llega cuando confirme que todo está bien.',
     ebayEncore: (f) => (f === 'pause' ? 'En pausa en eBay' : f === 'fin' ? 'Retirado de eBay' : 'Aún en venta en eBay'),
     ebayEncoreCorps: (site, f) => joindre(site ? `vendido en ${site}` : 'vendido en otro sitio', f ? 'ya no se puede comprar' : 'retíralo de eBay'),
+    vr: (n) => `Vendido: ${n}`,
+    vrRetirer: (s) => `retíralo de ${s}`,
+    vrRetire: (s) => `retirado de ${s} ✓`,
+    vrVerifier: (s) => `comprueba ${s}`,
+    vrEmail: (s) => `visto por e-mail: abre ${s} para confirmar`,
     offre: (e) => (e ? `Oferta de ${e}` : 'Nueva oferta'),
     offreCorps: 'Acepta, rechaza o contraoferta',
     expire24: 'caduca en 24 h',
@@ -442,6 +458,11 @@ const TXT = {
     envoiRetireCorps: 'Il denaro arriva quando conferma che va tutto bene.',
     ebayEncore: (f) => (f === 'pause' ? 'In pausa su eBay' : f === 'fin' ? 'Ritirato da eBay' : 'Ancora in vendita su eBay'),
     ebayEncoreCorps: (site, f) => joindre(site ? `venduto su ${site}` : 'venduto altrove', f ? 'non più acquistabile' : 'ritiralo da eBay'),
+    vr: (n) => `Venduto: ${n}`,
+    vrRetirer: (s) => `ritiralo da ${s}`,
+    vrRetire: (s) => `ritirato da ${s} ✓`,
+    vrVerifier: (s) => `controlla ${s}`,
+    vrEmail: (s) => `visto via e-mail: apri ${s} per confermare`,
     offre: (e) => (e ? `Offerta di ${e}` : 'Nuova offerta'),
     offreCorps: 'Accetta, rifiuta o fai una controfferta',
     expire24: 'scade tra 24 h',
@@ -502,6 +523,11 @@ const TXT = {
     envoiRetireCorps: 'Das Geld kommt, sobald er bestätigt, dass alles passt.',
     ebayEncore: (f) => (f === 'pause' ? 'Auf eBay pausiert' : f === 'fin' ? 'Von eBay genommen' : 'Noch auf eBay im Verkauf'),
     ebayEncoreCorps: (site, f) => joindre(site ? `verkauft auf ${site}` : 'woanders verkauft', f ? 'nicht mehr kaufbar' : 'nimm ihn von eBay'),
+    vr: (n) => `Verkauft: ${n}`,
+    vrRetirer: (s) => `nimm ihn von ${s}`,
+    vrRetire: (s) => `von ${s} entfernt ✓`,
+    vrVerifier: (s) => `prüfe ${s}`,
+    vrEmail: (s) => `per E-Mail: in ${s} bestätigen`,
     offre: (e) => (e ? `Angebot über ${e}` : 'Neues Angebot'),
     offreCorps: 'Annehmen, ablehnen oder Gegenangebot',
     expire24: 'läuft in 24 h ab',
@@ -698,6 +724,18 @@ const SORTES = {
     const f = ['pause', 'fin'].includes(str(d.fait)) ? str(d.fait) : '';
     const site = PLATEFORME_COURTE[str(d.venduSur).toLowerCase()] || '', n = num(d.numero), a = nomCourt(d.titre);
     return { title: T.ebayEncore(f), body: joindre(n, a, T.ebayEncoreCorps(site, f)), ligne: joindre(n, a) };
+  },
+  // (18 déc., vendue-retirer-partout) « Vendu : N°125 · Air Max 90 » / « À retirer sur Leboncoin · retiré d’eBay ✓ · vu par
+  // e-mail : ouvre Vinted pour confirmer ». Les sites et le N° seulement (jamais un identifiant d'annonce, jamais un pseudo).
+  venduRetirer: (d, T) => {
+    const nums = (Array.isArray(d.numeros) ? d.numeros : []).map(num).filter(Boolean);
+    if (!nums.length) return null;
+    const noms = (l) => (Array.isArray(l) ? l : []).map((x) => PLATEFORME_COURTE[str(x)]).filter(Boolean).join(', ');
+    const a = nomCourt(d.titre), site = PLATEFORME_COURTE[str(d.venduSur)] || 'Vinted';
+    const en = noms(d.enLigne), ret = (Array.isArray(d.retires) ? d.retires : []).map((x) => PLATEFORME_COURTE[str(x)]).filter(Boolean), ver = noms(d.aVerifier);
+    if (!en && !ret.length && !ver) return null;
+    const corps = joindre(en ? T.vrRetirer(en) : '', ...ret.map((x) => T.vrRetire(x)), ver ? T.vrVerifier(ver) : '', d.email ? T.vrEmail(site) : '');
+    return { title: joindre(T.vr(nums.join(', ')), a), body: corps.charAt(0).toUpperCase() + corps.slice(1), ligne: joindre(nums.join(', '), a) };
   },
   litige: (d, T, ctx) => {
     const a = nomCourt(d.article);

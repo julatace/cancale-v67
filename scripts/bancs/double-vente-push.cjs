@@ -31,8 +31,8 @@ if (MUT) {
     titre: ['api/email-inbound.js', "numeroLu = jn.parTitre ? '' : jn.numero;", 'numeroLu = jn.numero;'],
     passu: ['api/email-inbound.js', "    if (!r.ok) return null;\n    let j; try { j = await r.json(); } catch (_) { return null; }\n    if (!Array.isArray(j)) return null;\n    out.push(...j);",
       "    if (!r.ok) return [];\n    let j; try { j = await r.json(); } catch (_) { return null; }\n    if (!Array.isArray(j)) return null;\n    out.push(...j);"],
-    dedup: ['api/email-inbound.js', "if (notif) await pushOnce(notif, 'doublevente');", 'if (notif) await sendPushToAll(notif);'],
-    lecture: ['api/_lib/double-vente.js', "lectures: lectures || null, maintenant }).etat !== 'enligne') continue;", "lectures: lectures || null, maintenant }).etat === 'sortie') continue;"],
+    dedup: ['api/email-inbound.js', "const envoye = await pushOnce({ ...notif, evt: 'doublevente', site: venduSur }, 'doublevente');", 'const envoye = await sendPushToAll(notif);'],
+    lecture: ['api/_lib/double-vente.js', "    if (etat !== 'enligne') {", "    if (etat === 'sortie') {"],
   };
   const m = MUTS[MUT];
   if (!m) { console.log('mutation inconnue : ' + MUT); process.exit(2); }
@@ -179,7 +179,7 @@ const vente = (to, article, prix = '60,00') => ({ from: "\"L'équipe Vinted\" <n
   // « VRM-230 » à la coupure (= la B230), la 7778 « VRM-553 » provisoire (= la 12).
   const FICHES = { v9: { numero: '230', title: 'Nike Air Max 90 n230' }, v1: { numero: '12', title: 'Adidas Samba n12' } };
   const MK = { version: 2, archive: 'B', coupure: '2026-10-09T00:00:00Z', ebayAnnonces: { 7777: { 230: 'B230' }, 7778: { 553: '12' } } };
-  const dv = (qui) => pushes.filter((p) => String(p.tag || '').startsWith('dv-') && (!qui || p.endpoint.includes('/' + qui + '-')));
+  const dv = (qui) => pushes.filter((p) => /^(dv|vr)-/.test(String(p.tag || '')) && (!qui || p.endpoint.includes('/' + qui + '-')));
 
   // ══ 1. eBay : le N° sur une annonce active ⇒ une notification ═══════════════
   console.log('\n── 1. Vendue sur Vinted, N°230 encore en vente sur eBay');
@@ -195,8 +195,11 @@ const vente = (to, article, prix = '60,00') => ({ from: "\"L'équipe Vinted\" <n
     dit(/N°230/.test(p.title || '') && /eBay/.test(`${p.title} ${p.body}`), 'elle nomme le N° et la plateforme (8 nov. : « encore en ligne sur … » en tête du corps)', JSON.stringify(p.title));
     // (3 nov., Julien : aucun texte explicatif) le titre dit le fait et le geste
     // (« vendu sur Vinted · encore en ligne sur eBay »), le corps nomme l'article.
-    dit(/Nike Air Max 90/.test(p.body || '') && /vendue sur Vinted$/.test(p.title || '') && /^À retirer d'eBay · /.test(p.body || ''), 'elle nomme l’article, le site de la vente et celui où il reste en ligne', JSON.stringify(p.title + ' / ' + p.body));
-    dit(p.url === '/?tab=journee&cible=ailleurs&num=230', 'elle ouvre « À retirer ailleurs » (Ma journée), sur la N°230 (15 nov.)', p.url);
+    // (18 déc., vendue-retirer-partout — Julien : « attention, j'ai remarqué que le N°125 est vendu (vu par e-mail) : va vérifier,
+    // et retire-le sur Leboncoin / eBay ») « Vendu : N°230 · l'article » / « À retirer sur eBay · vu par e-mail : ouvre Vinted… ».
+    dit(/^Vendu : N°230 · Nike Air Max 90/.test(p.title || '') && /^À retirer sur eBay/.test(p.body || ''), 'elle nomme le N°, l’article et le site où il reste en ligne', JSON.stringify(p.title + ' / ' + p.body));
+    dit(/vu par e-mail : ouvre Vinted pour confirmer/.test(p.body || ''), 'vente vue par e-mail SEULEMENT (transaction pas captée) : elle le dit, avec le geste', JSON.stringify(p.body));
+    dit(p.url === '/?tab=journee&cible=retirerpartout&num=230', 'elle ouvre la feuille « Retirée partout » de la N°230 (18 déc.)', p.url);
     dit(dv('B').length === 0, 'le téléphone du vendeur B ne reçoit rien');
   });
 
@@ -217,20 +220,25 @@ const vente = (to, article, prix = '60,00') => ({ from: "\"L'équipe Vinted\" <n
     const n = dv('A');
     dit(n.length === 1, 'lue en entier il y a 2 h et montrée : UNE notification « double vente »', `${n.length}`);
     dit(/N°231/.test((n[0] || {}).title || '') && /Leboncoin/.test(`${(n[0] || {}).title} ${(n[0] || {}).body}`), 'elle nomme N°231 et Leboncoin', JSON.stringify((n[0] || {}).title));
-    dit((n[0] || {}).url === '/?tab=journee&cible=ailleurs&num=231', 'elle ouvre « À retirer ailleurs » (Ma journée), sur la N°231 (15 nov.)', (n[0] || {}).url);
+    dit((n[0] || {}).url === '/?tab=journee&cible=retirerpartout&num=231', 'elle ouvre la feuille « Retirée partout » de la N°231 (18 déc.)', (n[0] || {}).url);
   });
-  console.log('\n── 2 bis. Leboncoin pas prouvé en ligne (< 24 h, lecture complète) ⇒ rien');
-  const lbcSans = async (nom, listing) => {
+  // (18 déc., vendue-retirer-partout) AVANT : « pas prouvé en ligne » ⇒ SILENCE — c'est le cas réel de Julien (vente vue par
+  // e-mail, rien dit). MAINTENANT : son annonce Leboncoin existe, « en ligne » pas prouvé ⇒ « à vérifier sur Leboncoin »
+  // (jamais « à retirer » : pas su ne vaut pas oui). Sortie prouvée ou lecture illisible ⇒ rien, comme avant.
+  console.log('\n── 2 bis. Leboncoin pas prouvé en ligne (< 24 h, lecture complète) ⇒ « à vérifier », jamais « à retirer »');
+  const lbcSans = async (nom, listing, attendu) => {
     reset();
     pose(A, 'lbc_listings', listing);
     pose(A, 'lbc_ventes', { ventes: {} });
     await recoit(vente('a@vrm.test', 'Adidas Samba noire n231'));
-    dit(dv('A').length === 0, nom, `${dv('A').length}`);
+    const n = dv('A');
+    if (attendu === 'verifier') dit(n.length === 1 && /À vérifier sur Leboncoin/.test(n[0].body || '') && !/retirer/i.test(n[0].body || ''), nom, JSON.stringify(n.map((x) => x.body)));
+    else dit(n.length === 0, nom, `${n.length}`);
   };
-  await essaie('lbc-vieille', () => lbcSans('dernière lecture complète il y a 25 h : aucune notification (« à confirmer »)', { items: { L5, L6 }, lectures: lecture(25) }));
-  await essaie('lbc-jamais', () => lbcSans('« Mes annonces » jamais lue en entier : aucune notification', { items: { L5, L6 } }));
+  await essaie('lbc-vieille', () => lbcSans('dernière lecture complète il y a 25 h : « à vérifier sur Leboncoin »', { items: { L5, L6 }, lectures: lecture(25) }, 'verifier'));
+  await essaie('lbc-jamais', () => lbcSans('« Mes annonces » jamais lue en entier : « à vérifier sur Leboncoin »', { items: { L5, L6 } }, 'verifier'));
   await essaie('lbc-absente', () => lbcSans('lue en entier il y a 1 h SANS elle (supprimée depuis) : aucune notification', { items: { L5, L6 }, lectures: lecture(1, ['L6']) }));
-  await essaie('lbc-partielle', () => lbcSans('lecture partielle (1 page sur 2) : aucune notification', { items: { L5, L6 }, lectures: { 84420: { at: new Date(Date.now() - 3600e3).toISOString(), total: 40, n: 35 } } }));
+  await essaie('lbc-partielle', () => lbcSans('lecture partielle (1 page sur 2) : « à vérifier sur Leboncoin »', { items: { L5, L6 }, lectures: { 84420: { at: new Date(Date.now() - 3600e3).toISOString(), total: 40, n: 35 } } }, 'verifier'));
   await essaie('lbc-illisible', () => lbcSans('lectures de forme inconnue (pas su) : aucune notification', { items: { L5, L6 }, lectures: 'pas-un-objet' }));
 
   // ══ 3. Rien ailleurs ⇒ rien ═════════════════════════════════════════════════

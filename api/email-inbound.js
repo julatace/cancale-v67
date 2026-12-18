@@ -55,7 +55,10 @@ import { modifierNeutre } from './_lib/neutre-cas.js';
 import { normaliserEntrant, formeRecue, demasquerRelais } from './_lib/lire-email.js';
 import { sbCle } from './_lib/cle.js';
 import { numeroDuTitreApresCoupure, lireMarqueur, archiveDe, estArchive } from './_lib/numerotation.js';
-import { numerosDeVente, annoncesEbayParNumero, annoncesLbcParNumero, annoncesVcEnLigne, annoncesVintedParNumero, numerosRetiresEbay, doubleVenteApprise, notificationDoubleVente } from './_lib/double-vente.js';
+import { numerosDeVente, annoncesEbayParNumero, annoncesLbcParNumero, annoncesVcEnLigne, annoncesVintedParNumero, numerosRetiresEbay, numerosAnnonceLbc, numeroAnnonceEbay } from './_lib/double-vente.js';
+// (18 déc., vendue-retirer-partout) Vendu sur un site ⇒ à retirer sur les autres, dès l'e-mail (une notification par vente, la ligne que l'app joint).
+import { planVenduRetirer, notifVenduRetirer, entreeVenduEmail, venduEmailApres, LIGNE_VENDU_EMAIL } from './_lib/vendu-retirer.js';
+import { rediger as redigerNotif } from './_lib/notif-redaction.js';
 import { numVcVente, numerosVcAvecLiens } from './_lib/vestiaire-regle.js';
 import { normaliserRegistre, comptesActifs, lireReglageVendeur as lireReglageEbay, lireComptes as lireComptesEbay, accessToken as jetonEbayVendeur, modifierDonnee as modifierDonneeEbay, lireDonnee as lireDonneeEbay } from './_lib/ebay.js';
 // (30 nov., ebay-publication-complete) Vendue sur Vinted / Vestiaire ⇒ retirée d'eBay PAR LE SERVEUR, app fermée (réglage allumé).
@@ -1180,14 +1183,18 @@ export async function lireAnnoncesAilleurs() {
   const mk = mainL[0] ? objetJson(mainL[0].mk) : null;
   if (mk === undefined) return { ebay: null, lbc: null, vc, vinted, retraitsEbay };
   const liens = mainL[0] ? objetJson(mainL[0].liens) : null;
-  let ebay = null;
+  let ebay = null, numEbay = () => '';
   if (reg && ebayL) {
     const ids = comptesActifs(normaliserRegistre(reg[0] || null)).map((c) => 'ebay_listings' + c.suffixe);
     const liensEbay = mainL[0] ? objetJson(mainL[0].liensEbay) : null;
     // Fiches illisibles : on ne sait pas si un SKU désigne encore sa paire ⇒ rien.
-    if (fiches !== undefined && liensEbay !== undefined) ebay = annoncesEbayParNumero(ebayL, ids, mk, fiches || {}, liensEbay || {});
+    if (fiches !== undefined && liensEbay !== undefined) {
+      ebay = annoncesEbayParNumero(ebayL, ids, mk, fiches || {}, liensEbay || {});
+      // (18 déc.) Le N° d'UNE annonce eBay vendue (e-mail de vente eBay) : par identité (SKU traduit, lien posé), jamais le titre.
+      numEbay = (itemId) => { for (const l of ebayL) for (const a of (l && Array.isArray(l.items) ? l.items : [])) if (a && String(a.itemId) === String(itemId)) return numeroAnnonceEbay(a, mk, fiches || {}, liensEbay || {}) || ''; return ''; };
+    }
   }
-  let lbc = null;
+  let lbc = null, lbcAConfirmer = null, numLbc = () => [];
   if (lbcL && ventesL && comptesLbc && liens !== undefined) {
     const items = lbcL[0] ? objetJson(lbcL[0].items) : null;
     const ventes = ventesL[0] ? objetJson(ventesL[0].ventes) : null;
@@ -1195,9 +1202,14 @@ export async function lireAnnoncesAilleurs() {
     // Lectures absentes (`null`) ⇒ jamais lue en entier ⇒ rien n'est « en ligne » ;
     // forme inconnue (`undefined`) ⇒ pas su ⇒ Leboncoin ne dit RIEN.
     const lectures = lbcL[0] ? objetJson(lbcL[0].lectures) : null;
-    if (items !== undefined && ventes !== undefined && accounts !== undefined && lectures !== undefined) lbc = annoncesLbcParNumero(items || {}, ventes || {}, liens || {}, mk, accounts||{}, lectures || {}, Date.now());
+    if (items !== undefined && ventes !== undefined && accounts !== undefined && lectures !== undefined) {
+      // (18 déc.) + les annonces À LUI dont « en ligne » n'est pas prouvé (lecture de plus de 24 h…) : « à vérifier », jamais « en ligne ».
+      lbcAConfirmer = new Map();
+      lbc = annoncesLbcParNumero(items || {}, ventes || {}, liens || {}, mk, accounts||{}, lectures || {}, Date.now(), lbcAConfirmer);
+      numLbc = (id) => numerosAnnonceLbc(items && items[String(id)], liens || {}, mk);
+    }
   }
-  return { ebay, lbc, vc, vinted, retraitsEbay, mk, fiches };
+  return { ebay, lbc, vc, vinted, retraitsEbay, mk, fiches, lbcAConfirmer, numLbc, numEbay };
 }
 // Une vente vient d'être apprise sur `venduSur` (vinted · vestiaire ; leboncoin et
 // ebay le jour où leur e-mail de vente est appris — aucun n'est arrivé au
@@ -1246,22 +1258,65 @@ export async function retirerDEbayServeur(v, deps = {}) {
       // (9 déc., lot ebay-europe) les copies eBay.de/.it/.es d'une paire (une famille) se retirent TOUTES.
       lireFamillesEurope: async (o) => { const reg = await lireComptesEbay(o); if (!reg) return null; const rs = []; for (const c of comptesActifs(reg)) { const r = await lireDonneeEbay(LIGNE_EUROPE + (c.suffixe || ''), o); if (r) rs.push(r); } return famillesParNumero(rs); },
       ...deps,
-    }, { numeros, venteMs: Number(v.venteMs) || Date.now(), ou: v.site === 'vestiaire' ? 'Vestiaire' : 'Vinted', ebay: lu.ebay, mk: lu.mk, raisonAvant,
+    }, { numeros, venteMs: Number(v.venteMs) || Date.now(), ou: v.site === 'vestiaire' ? 'Vestiaire' : v.site === 'leboncoin' ? 'Leboncoin' : 'Vinted', ebay: lu.ebay, mk: lu.mk, raisonAvant,
       // (9 déc.) L'identité de CETTE vente : un lot à plusieurs exemplaires ne baisse qu'une fois par vente.
       cleVente: /^\d{3,20}$/.test(String(v.tx || '')) ? String(v.site || 'vinted') + ':' + String(v.tx) : '' });
   } catch (_) { return null; }
 }
-async function notifierDoubleVente(numero, titre, venduSur = 'vinted') {
+// (18 déc., vendue-retirer-partout — Julien : « dès qu'un article est vendu sur un site, il faut le retirer sur les autres »,
+// et « recevoir la notification » : « j'ai remarqué que le N°125 est vendu (vu par e-mail) : va vérifier, et retire-le sur
+// Leboncoin / eBay ») UNE NOTIFICATION PAR VENTE, et la ligne que l'app joint à « Retirée partout » (api/_lib/vendu-retirer.js).
+// Remplace l'alerte « double vente » d'avant, qui se taisait dès que Leboncoin n'était pas PROUVÉ en ligne :
+//   · le N° : Vinted — celui de SA transaction captée (annonce ⇒ fiche, `numeroVenteVinted`) qui PROUVE la vente ; sinon
+//     celui qu'il a écrit dans le titre (lu dans l'e-mail, jamais retrouvé par ressemblance) et la vente est « vue par
+//     e-mail » seulement ; Leboncoin / eBay — l'annonce vendue ⇒ son N° par identité ; Vestiaire — `numeroVenteVc` ;
+//   · ce qu'elle rencontre ailleurs : en ligne (prouvé), déjà retiré d'eBay par VRM (journal relu après le retrait du
+//     serveur), à vérifier (son annonce Leboncoin, « en ligne » pas prouvé) ; un site « pas su » ne dit rien ;
+//   · la ligne `vrm_vendu_email` (seulement si `cle`) : PROUVÉE ⇒ l'app la met dans `items` (l'extension retire, ses gardes) ;
+//     vue par e-mail ⇒ `pasSurs` (rien d'automatique, la feuille le dit) ;
+//   · la notification (famille « double vente ») : étiquette `vr-{site}-{N°}` (le bordereau et l'e-mail « vendu » d'une même
+//     vente : une seule), le N° noté dans `vrm_retraits_bilans` (le bilan de l'extension ne la redit pas) ; elle ouvre la
+//     feuille « Retirée partout » de CE N°. Rien en rejeu en lot ; toute panne se tait (l'app reprend à l'ouverture).
+// `v` : { venduSur, numeroLu, titre, tx, uid, prouve, cle }
+async function notifierVenduRetirer(v) {
   try {
-    if ((contexteVendeur.getStore() || {}).silence) return;
-    const nums = numerosDeVente(numero);
-    if (!nums.length) return;
-    if (!(await pushCategorieActive('doublevente'))) return;
-    const { ebay, lbc, vc, vinted, retraitsEbay } = await lireAnnoncesAilleurs();
-    const retires = retraitsEbay ? numerosRetiresEbay(retraitsEbay, Date.now() - 48 * 3600e3) : new Set();
-    const notif = notificationDoubleVente(doubleVenteApprise(numero, ebay, lbc, vc, vinted, venduSur), titre, { venduSur, retiresEbay: retires, numeros: nums });
-    if (notif) await pushOnce(notif, 'doublevente');
-  } catch (_) {}
+    if ((contexteVendeur.getStore() || {}).silence) return null;
+    const owner = proprietaireCourant();
+    if (!owner || owner === PROPRIETAIRE_NEUTRE) return null;   // quarantaine : jamais au nom de personne
+    let numeros = numerosDeVente(v.numeroLu);
+    if (!numeros.length) return null;
+    const lu = await lireAnnoncesAilleurs();
+    const venduSur = ['vinted', 'leboncoin', 'ebay', 'vestiaire'].includes(v.venduSur) ? v.venduSur : 'vinted';
+    let prouve = venduSur !== 'vinted' && v.prouve === true;
+    if (venduSur === 'vinted' && lu.fiches !== undefined) {
+      const txn = await lireTxnVinted(v.uid, v.tx);
+      if (txn) { const r = numeroVenteVinted({ txn, fiches: lu.fiches || {}, numeroLu: v.numeroLu || '' }); if (r.numero) { prouve = true; numeros = [r.numero]; } }
+    }
+    const retires = lu.retraitsEbay ? numerosRetiresEbay(lu.retraitsEbay, Date.now() - 48 * 3600e3) : new Set();
+    const plan = planVenduRetirer({ numeros, venduSur, prouve, ailleurs: { vinted: lu.vinted, ebay: lu.ebay, leboncoin: lu.lbc, vestiaire: lu.vc },
+      aConfirmer: { leboncoin: lu.lbcAConfirmer }, retiresEbay: retires });
+    if (v.cle) {
+      const e = entreeVenduEmail({ cle: v.cle, venduSur, plan, titre: v.titre || '' });
+      if (e) await modifierCas(LIGNE_VENDU_EMAIL, (d) => venduEmailApres(d, e)).catch(() => null);
+    }
+    const notif = notifVenduRetirer(plan, { titre: v.titre || '', rediger: (r) => redigerNotif(r) });
+    if (!notif) return plan;
+    const envoye = await pushOnce({ ...notif, evt: 'doublevente', site: venduSur }, 'doublevente');
+    if (envoye === true) {
+      const t = Date.now();
+      await modifierCas('vrm_retraits_bilans', (d) => {
+        const it = { ...((d && d.items && typeof d.items === 'object') ? d.items : {}) };
+        if (plan.numeros.every((n) => it[n])) return undefined;
+        for (const n of plan.numeros) if (!it[n]) it[n] = t;
+        return { ...(d || {}), items: it, capturedAt: new Date(t).toISOString() };
+      }).catch(() => null);
+    }
+    return plan;
+  } catch (_) { return null; }
+}
+// L'ancien nom (appelé par les branches Vinted et Vestiaire) : le même chemin.
+async function notifierDoubleVente(numero, titre, venduSur = 'vinted', o = {}) {
+  return notifierVenduRetirer({ ...o, venduSur, numeroLu: numero, titre });
 }
 // Le N° d'une vente Vestiaire, par IDENTITÉ seulement (lien posé par VRM sur
 // l'annonce, référence VRM-n°, N° donné par VRM — `numVcVente`, la règle de
@@ -2771,11 +2826,25 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
         prixVente: prix ? { valeur: prix.valeur, devise: 'EUR' } : null, titre: c.titre || '', photo: '', etiquette: cls.evenement === 'etiquette' ? true : null };
       const rv = await modifierCas('vc_ventes', (cur) => { const f = fusionnerVenteEmailVc(cur, v, now); nouvelleVc = f.nouvelle; return f.change ? f.data : undefined; });
       if (rv === null) { await ko503(); return true; }
-      if (nouvelleVc) { try { const nVc = await numeroVenteVc(v); await retirerDEbayServeur({ site: 'vestiaire', numeroLu: nVc, venteMs: Date.parse(now) }); await notifierDoubleVente(nVc, v.titre, 'vestiaire'); } catch (_) {} }
+      if (nouvelleVc) { try { const nVc = await numeroVenteVc(v); await retirerDEbayServeur({ site: 'vestiaire', numeroLu: nVc, venteMs: Date.parse(now) }); await notifierDoubleVente(nVc, v.titre, 'vestiaire', { prouve: true }); } catch (_) {} }
     } else if (estFin) {
       const rv = await modifierCas('vc_ventes', (cur) => annulerVenteEmailVc(cur, String(c.annonce), now));
       if (rv === null) { await ko503(); return true; }
     }
+  }
+  // (18 déc., vendue-retirer-partout) UNE VENTE LEBONCOIN OU eBAY SÛRE (expéditeur signé) : l'annonce vendue ⇒ son N° par
+  // identité (lien posé, référence VRM, SKU traduit — jamais le titre) ⇒ retirée d'eBay par le serveur (vente Leboncoin), et
+  // « à retirer sur les autres » (la ligne que l'app joint, la notification). Pas de N° prouvé ⇒ rien, la vente reste dite.
+  if (estVente && cls.issue === 'sure' && nouvelle && (cls.site === 'leboncoin' || cls.site === 'ebay') && /^[\w-]{3,40}$/.test(String(c.annonce || ''))) {
+    try {
+      const lu = await lireAnnoncesAilleurs();
+      const nums = cls.site === 'leboncoin' ? (lu.numLbc(c.annonce) || []) : [lu.numEbay(c.annonce)].filter(Boolean);
+      if (nums.length === 1) {
+        if (cls.site === 'leboncoin') await retirerDEbayServeur({ site: 'leboncoin', numeroLu: nums[0], venteMs: Date.parse(emailAt) || Date.now() });
+        const cleV = cls.site + '-' + String(cls.site === 'ebay' && /^[\w-]{1,64}$/.test(String(c.commande || '')) ? c.commande : c.annonce);
+        await notifierVenduRetirer({ venduSur: cls.site, numeroLu: nums[0], titre: c.titre || '', prouve: true, cle: cleV });
+      }
+    } catch (_) {}
   }
   // « Nouvelle vente Vestiaire · 120 € » : une fois par vente (son identité), seulement pour une vente SÛRE qui naît.
   if (estVente && cls.issue === 'sure' && nouvelle) {
@@ -3117,7 +3186,7 @@ export async function traiterEmail(req, res) {
         if (r === null) { marquerEcritureRatee(); await repondre(res, 503, { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu ranger cette vente Vestiaire : renvoie l'email." }); return; }
         { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: v.titre }; }
         if (nouvelle) {
-          try { const nVc = await numeroVenteVc(v); await retirerDEbayServeur({ site: 'vestiaire', numeroLu: nVc, venteMs: Date.parse(now) }); await notifierDoubleVente(nVc, v.titre, 'vestiaire'); } catch (_) {}
+          try { const nVc = await numeroVenteVc(v); await retirerDEbayServeur({ site: 'vestiaire', numeroLu: nVc, venteMs: Date.parse(now) }); await notifierDoubleVente(nVc, v.titre, 'vestiaire', { prouve: true }); } catch (_) {}
           try { await pushOnce({ ...texteVenduVestiaire({ titre: v.titre, montant: v.montant ? v.montant.valeur : null, limite: v.limite }), tag: `vc-vente-${v.productId}`, url: DESTINATIONS.vcVente({ id: v.productId }), evt: 'vente', site: 'vestiaire' }, 'vente'); } catch (_) {}
         }
         await logEmail({ type: 'vente-vestiaire', subject, from: mail.from, productId: v.productId, nouvelle });
@@ -3593,7 +3662,7 @@ export async function traiterEmail(req, res) {
       // seul N° serait le bon (src/bordereauVenteEmail.js). L'app tamponne par identité.
       try { await pushOnce({ ...texteBordereau({ modele: data.modele, numero: numeroLu, tamponne: !!pdfTamponneB64, dateLimite: data.dateLimite }), tag: `bord-${data.transaction}`, url: DESTINATIONS.colis({ tx: data.transaction }), evt: 'bordereau', site: 'vinted' }, 'expedier'); } catch (_) {}
       await retirerDEbayServeur({ site: 'vinted', numeroLu, tx: data.transaction, uid: acc.uid || '', venteMs: Date.parse(now) });
-      await notifierDoubleVente(numeroLu, data.modele || data.article);
+      await notifierDoubleVente(numeroLu, data.modele || data.article, 'vinted', { tx: data.transaction, uid: acc.uid || '', cle: /^\d{3,20}$/.test(String(data.transaction || '')) ? 'vinted-' + data.transaction : '' });
       { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { parTitre: !!(data.numero && !numeroLu), article: data.modele || data.article }; }
       await logEmail({ type: 'bordereau', subject, from: mail.from, numero: data.numero, transaction: data.transaction, tamponne: !!pdfTamponneB64 });
       await repondre(res, 200, { ok: true, type: 'bordereau', transaction: data.transaction, numero: data.numero, pdf: !!pdf, tamponne: !!pdfTamponneB64 });
@@ -3777,7 +3846,7 @@ export async function traiterEmail(req, res) {
       // rangée (rien n'est jeté) mais ne sonne pas ; pas su ⇒ elle sonne.
       if (!(await venteHorsPlanServeur(proprietaireCourant(), acc.uid))) try { await pushOnce({ ...texteVendu({ article: data.designation, prix: data.prix, compte: acc.login, verification: !!data.verification }), tag: `sale-${key}`, url: DESTINATIONS.vente({ tx: data.transaction }), evt: 'vente', site: 'vinted', ...(data.photo ? { photo: { url: data.photo, preuve: 'meme-email' } } : {}) }, 'vente'); } catch (_) {}
       await retirerDEbayServeur({ site: 'vinted', numeroLu: numeroSuites, tx: data.transaction, uid: acc.uid || '', venteMs: Date.parse(now) });
-      await notifierDoubleVente(numeroSuites, data.designation);
+      await notifierDoubleVente(numeroSuites, data.designation, 'vinted', { tx: data.transaction, uid: acc.uid || '', cle: /^\d{3,20}$/.test(String(data.transaction || '')) ? 'vinted-' + data.transaction : '' });
       // Vente PRO (la mention de Vinted) avec l'e-mail de l'acheteur et sa
       // transaction : on garde le formulaire de retour pour la facture que le
       // vendeur émettra d'un clic sur la vente (api/_lib/facture-pro.js). Un
