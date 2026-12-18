@@ -118,6 +118,8 @@ import { envoyerSignalement, listerSignalements, marquerTraite, repondreSignalem
 import { routeParcoursComptes } from './_lib/parcours-comptes.js';   // (15 nov.) Réglages → Nouveaux comptes : où les inscrits s'arrêtent (anonyme)
 // (13 nov., lot 55) « Écrire au support » : la question, cinq faits techniques, rangée chez LUI (api/_lib/demande-aide.js).
 import { envoyerDemandeAide, listerDemandesAide, marquerDemandeTraitee, configAide } from './_lib/demande-aide.js';
+// (18 déc., lot chat-aide) Le CHAT d'aide : un fil par vendeur, la boîte du propriétaire (api/_lib/aide-chat.js, règle src/aideChat.js).
+import { routeAideChat } from './_lib/aide-chat.js';
 import { normaliserAvis, aDemander, debutPaye, lireAvis, ecrireAvis, lirePublies, ecrirePublies, tousLesAvis, avisPublics } from './_lib/avis-clients.js';   // (1er déc., lot avis-clients)
 import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.js';   // (12 nov., ext. 5.371) « Envoyer un rapport »
 import { routeAlertes } from './_lib/alertes-production.js';
@@ -2561,6 +2563,20 @@ async function demandeAide(req, res) {
   return repondre(res, r.code, r.corps);
 }
 
+// ── LE CHAT D'AIDE (18 déc., lot chat-aide, api/_lib/aide-chat.js) ─────────────
+// Session exigée. Le vendeur : SON fil (l'owner vient de SA session). Le propriétaire de l'installation (vérifié dans
+// api/_lib/aide-chat.js, 403 sinon) : la boîte, un fil, répondre, lu, résolu, réponses rapides. Chaque notification part
+// dans le contexte de son destinataire (le propriétaire pour un message, le vendeur pour une réponse).
+async function aideChat(req, res) {
+  const utilisateur = await vendeurExige(req, res);
+  if (!utilisateur) return;
+  res.setHeader('Cache-Control', 'no-store');
+  const corps = req.method === 'POST' ? await lireCorpsJson(req) : null;
+  if (req.method === 'POST' && (!corps || typeof corps !== 'object')) return repondre(res, 400, { ok: false, raison: 'corps' });
+  const r = await routeAideChat({ methode: req.method, utilisateur, query: req.query || {}, corps, pousser: (notif, owner) => contexteVendeur.run({ owner }, () => sendPushToAll(notif)) });
+  return repondre(res, r.code, r.corps);
+}
+
 // ── LES AVIS DE VRAIS CLIENTS (1er déc., lot avis-clients, api/_lib/avis-clients.js) ─────────────────────────────
 // GET `vue=publics` SANS session : les avis CHOISIS par Julien ET acceptés par leur auteur (prénom, note, texte, mois).
 // GET (session) : faut-il poser la question, et SON avis. GET `vue=tous` : la liste, au PROPRIÉTAIRE seul (403 sinon).
@@ -2805,6 +2821,7 @@ export default async function handler(req, res) {
   if (mode === 'mes-donnees') return m === 'GET' ? mesDonnees(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'signalement') return (m === 'GET' || m === 'POST') ? signalement(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'aide') return (m === 'GET' || m === 'POST') ? demandeAide(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  if (mode === 'aide-chat') return (m === 'GET' || m === 'POST') ? aideChat(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (18 déc., lot chat-aide)
   if (mode === 'avis') return (m === 'GET' || m === 'POST') ? avisClients(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (1er déc., lot avis-clients)
   if (mode === 'rapport-extension') return (m === 'GET' || m === 'POST') ? rapportExtension(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   // (6 nov., v36) Les temps réels (anonymes, agrégés) : recevoir un lot, lire les agrégats (propriétaire).
