@@ -700,6 +700,7 @@ import { aRepondreEbay, encoreSurEbay } from '../ebay/apresVente.js';   // (11 d
 import { journalEbayParId } from '../../api/_lib/retrait-guide.js';
 import { FeuilleARepondreEbay, FeuilleEncoreSurEbay } from '../ebay/ApresVenteFeuilles.jsx';
 import { LIGNE_VENDU_DIRECT, fusionnerVenduDirect } from '../ebay/venduDirect.js';   // (11 déc.) la vente eBay vue en secondes, lue par l'app
+import { LIGNE_VENDU_EMAIL, fusionnerVenduEmail } from '../../api/_lib/vendu-retirer.js';   // (18 déc.) la vente vue par E-MAIL, jointe à « Retirée partout »
 import { NUM_RETRAIT_LIEN, EBAY_ENCORE_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale ; 11 déc. : la notification eBay)
 let _eavLienPris = false;   // le lien de la notification n'ouvre la liste qu'une fois par chargement
 // (9 déc.) « Retirée partout » (src/retrait/FeuilleRetrait.jsx) À LA DEMANDE : son morceau ne part que s'il y a une vente à
@@ -24630,7 +24631,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (11 déc., eBay sans extension) les n° de commande eBay LUS (annulées comprises) : la ligne du serveur
     // `ebay_tokens_vendu_direct` n'ajoute rien pour une commande que l'app a lue (src/ebay/venduDirect.js).
     const commandesEbay = new Set((ev?.items || []).map((o) => String((o && o.orderId) || '')).filter(Boolean));
-    return { numeros, annonces, ventes, manques, completes, memes, commandesEbay };
+    // (18 déc., vendue-retirer-partout) Les ventes que l'app a LUES elle-même (annulées comprises), dans la forme des clés de la
+    // ligne `vrm_vendu_email` : une vente vue par e-mail puis lue ici ne compte plus que par la liste de l'app.
+    const ventesLues = new Set([
+      ...(sales.items || []).map((o) => (o && o.transaction_id != null ? 'vinted-' + String(o.transaction_id) : '')),
+      ...Object.values(ventesL || {}).map((v) => (v && v.isSeller === true && v.itemId != null ? 'leboncoin-' + String(v.itemId) : '')),
+      ...[...commandesEbay].map((x) => 'ebay-' + x),
+    ].filter(Boolean));
+    return { numeros, annonces, ventes, manques, completes, memes, commandesEbay, ventesLues };
   };
   // (2 nov., audit « plateformes » P2, GRAVE) LA GARDE DES OFFRES AUTOMATIQUES.
   // Moteur allumé ⇒ l'app publie les annonces Vinted vendues AILLEURS (eBay,
@@ -24671,6 +24679,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const o = AUTH.user?.id;
           const rows = o ? await lireTout(`owner=eq.${encodeURIComponent(o)}&id=eq.${LIGNE_VENDU_DIRECT}&select=masquer:data->masquer,retirer:data->retirer`, { strict: true }) : null;
           if (Array.isArray(rows) && rows[0]) { const f = fusionnerVenduDirect(l, rp, rows[0], dataRp.commandesEbay); l = f.masq; rp = f.rp; }
+        } catch (_) {}
+        // (18 déc., vendue-retirer-partout) Une vente vue par E-MAIL (api/_lib/vendu-retirer.js, ligne du serveur) : PROUVÉE ⇒ ses
+        // annonces ailleurs rejoignent la liste (l'extension agit, ses gardes) ; vue par e-mail seulement ⇒ « pas sûr » (rien
+        // d'automatique, la feuille le dit). Une vente que l'app a lue elle-même (`ventesLues`) : SA liste fait foi. Lecture ratée ⇒ rien.
+        try {
+          const o = AUTH.user?.id;
+          const rows = o ? await lireTout(`owner=eq.${encodeURIComponent(o)}&id=eq.${LIGNE_VENDU_EMAIL}&select=ventes:data->ventes`, { strict: true }) : null;
+          if (Array.isArray(rows) && rows[0]) { const f = fusionnerVenduEmail(l, rp, rows[0], dataRp.ventesLues); l = f.masq; rp = f.rp; }
         } catch (_) {}
       }
       // (22 nov., « beaucoup plus fluide ») Republiées à chaque passage avec une heure neuve (`at`), ces deux listes rendaient les

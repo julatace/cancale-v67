@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vendu-email-retirer': {
+    en: ['Sold by e-mail: take it down elsewhere', 'A notification gives the number and where it is still listed.'],
+    es: ['Vendido por e-mail: retíralo en otros sitios', 'Una notificación indica el N° y dónde sigue en venta.'],
+    it: ['Venduto via e-mail: ritiralo altrove', 'Una notifica indica il N° e dove è ancora in vendita.'],
+    de: ['Per E-Mail verkauft: woanders entfernen', 'Eine Mitteilung nennt die Nr. und wo er noch online ist.'],
+  },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
     es: ['Últimas ventas: ya no hay cuadros vacíos', 'Una miniatura por venta, nada más.'],
