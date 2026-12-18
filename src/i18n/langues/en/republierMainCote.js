@@ -95,7 +95,7 @@ export default {
   "rgm.titre.creer": "Create the listing on Vinted",
   "rgm.titre.fini": "Waiting for your new listing",
   // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
-  "rgm.cand.aucune": "Not seen yet · publish it, then Reload.",
+  "rgm.cand.aucune": "We’ll find it on our own.",
   // (18 déc., republier-main-propre) l’écran simple : trois pas, une question, « Retrouvée »
   "rgs.aria": "Repost by hand, three steps",
   "rgs.p1": "Save the photos",
@@ -108,7 +108,7 @@ export default {
   "rgs.ouvrirAncienne": "Open on Vinted",
   "rgs.ouvrirVinted": "Open Vinted",
   "rgs.textes": "Title, description, price",
-  "rgs.question": "Is this it?",
+  "rgs.question": "Is this your new listing?",
   "rgs.oui": "Yes",
   "rgs.non": "No",
   "rgs.retrouvee": "Found · No. {num}",

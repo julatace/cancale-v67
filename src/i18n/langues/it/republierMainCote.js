@@ -95,7 +95,7 @@ export default {
   "rgm.titre.creer": "Crea l’annuncio su Vinted",
   "rgm.titre.fini": "In attesa del nuovo annuncio",
   // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
-  "rgm.cand.aucune": "Non ancora vista · pubblicala, poi Rileggi.",
+  "rgm.cand.aucune": "Lo ritroveremo da soli.",
   // (18 déc., republier-main-propre) l’écran simple : trois pas, une question, « Retrouvée »
   "rgs.aria": "Ripubblicare a mano, tre passi",
   "rgs.p1": "Salva le foto",
@@ -108,7 +108,7 @@ export default {
   "rgs.ouvrirAncienne": "Apri su Vinted",
   "rgs.ouvrirVinted": "Apri Vinted",
   "rgs.textes": "Titolo, descrizione, prezzo",
-  "rgs.question": "È questo?",
+  "rgs.question": "È il tuo nuovo annuncio?",
   "rgs.oui": "Sì",
   "rgs.non": "No",
   "rgs.retrouvee": "Ritrovato · N. {num}",

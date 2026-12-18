@@ -255,6 +255,9 @@ const formesDistinctes = (ic) => { const m = {}; ic.forEach((x) => { (m[x.icone]
         const s1 = await lireSuivi(pg);
         const a3 = await aideDuPas(pg, F);
         dit(!!a3 && /^3/.test(a3.k) && a3.mots >= 3 && a3.mots <= 8, `K8 ${T} pas 3 : une ligne dit le geste (photos de la galerie, titre), 8 mots au plus`, a3);
+        // (18 déc., Julien : « ça me propose de la relier à une autre qui est en ligne… c'est débile ») jamais le mot « relier » sur l'écran.
+        const relierVu = await pg.evaluate((f) => { const x = document.querySelector(f); return x ? (x.innerText.match(/\breli(?:er|e|ée|ez)\b[^\n]{0,40}/i) || [null])[0] : 'feuille absente'; }, F);
+        dit(relierVu === null, `K9 ${T} pas 3 : jamais le mot « relier » — une question « ta nouvelle annonce ? », pas une liste à relier`, relierVu);
         dit(q1 === ATTENDUE && nQ === 1 && !(s1 && s1.nouvelId), `K3 ${T} UNE question « C’est elle ? » sur la vraie nouvelle (Puma MB.01, même compte, après le début), aucun lien sans SON « Oui »`, { q1, nQ, nouvelId: s1 && s1.nouvelId });
         // K5 le titre sur deux lignes, les boutons de 44 px.
         const geo = await pg.evaluate((f) => {
