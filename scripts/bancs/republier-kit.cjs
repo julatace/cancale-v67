@@ -25,15 +25,23 @@ const PORT = Number(process.env.BANC_PORT || process.env.PORT) || 9937;
 const SHOTS = process.env.SHOTS || os.tmpdir();
 const CHROMIUM = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium';
 const auj = new Date(); const s = Math.floor(auj / 1000);
-// Une vraie petite image (PNG 40×50, deux bandes inventées) servie pour les photos du CDN :
-// l'aperçu réglé se mesure sur un <img> réel, comme chez lui.
+// (18 déc.) Une photo INVENTÉE de taille réelle (600 × 750, texture et forme), comme republier-simple : depuis le filigrane
+// OBLIGATOIRE (déc.), une image de 40 × 50 ne porte pas de marque relisible — la préparation restait « Pas vérifiée » et rien
+// ne s'enregistrait (rouge avant ce lot, masqué par la vue disparue). L'aperçu réglé se mesure toujours sur un <img> réel.
 const PNG = (() => {
-  const zlib = require('zlib'); const W = 40, H = 50;
-  const crc = (b) => { let c, t = []; for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } let x = 0xffffffff; for (const v of b) x = t[(x ^ v) & 255] ^ (x >>> 8); return (x ^ 0xffffffff) >>> 0; };
+  const zlib = require('zlib'); const W = 600, H = 750, k = 1;
+  const crc = (b) => { let c, t = []; for (let n = 0; n < 256; n++) { c = n; for (let q = 0; q < 8; q++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } let x = 0xffffffff; for (const v of b) x = t[(x ^ v) & 255] ^ (x >>> 8); return (x ^ 0xffffffff) >>> 0; };
   const bloc = (type, data) => { const l = Buffer.alloc(4); l.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 2;
-  const brut = Buffer.alloc((W * 3 + 1) * H);
-  for (let y = 0; y < H; y++) { brut[y * (W * 3 + 1)] = 0; for (let x = 0; x < W; x++) { const o = y * (W * 3 + 1) + 1 + x * 3; const haut = y < H * 0.6; brut[o] = haut ? 214 : 60; brut[o + 1] = haut ? 222 : 64; brut[o + 2] = haut ? 230 : 72; } }
+  const brut = Buffer.alloc((W * 3 + 1) * H); let g = 1234 + k * 977;
+  const rnd = () => { g = (Math.imul(g, 1103515245) + 12345) >>> 0; return g / 4294967296; };
+  const cx = W * 0.45, cy = H * 0.55, r = 190, teinte = [170, 40, 40];
+  for (let y = 0; y < H; y++) { brut[y * (W * 3 + 1)] = 0; for (let x = 0; x < W; x++) {
+    const o = y * (W * 3 + 1) + 1 + x * 3, dans = ((x - cx) ** 2) / (r * r * 2.2) + ((y - cy) ** 2) / (r * r * 0.45) < 1, semelle = dans && y > cy + r * 0.35;
+    const fond = 224 + 14 * Math.sin(x / 41 + k) * Math.cos(y / 33) + (rnd() - 0.5) * 10;
+    const c = semelle ? [240, 240, 236] : dans ? teinte.map((v) => v + 30 * Math.sin((x + y) / 7) + (rnd() - 0.5) * 24) : [fond, fond - 2, fond - 6];
+    for (let i = 0; i < 3; i++) brut[o + i] = Math.max(0, Math.min(255, Math.round(c[i])));
+  } }
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ihdr), bloc('IDAT', zlib.deflateSync(brut)), bloc('IEND', Buffer.alloc(0))]);
 })();
 const ann = (id, o) => Object.assign({ id, price: { amount: '49.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: null, brand_title: 'Nike', size_title: '42', status: 'Très bon état', view_count: 10, favourite_count: 1, nPhotos: 2, descLen: 60, color1: 'Blanc', catalog_id: 1242, created_at_ts: s - 40 * 86400 }, o);
@@ -42,7 +50,7 @@ const ITEMS_111 = [
   ann(9103, { title: 'Adidas Spezial noir taille 38', brand_title: 'Adidas', size_title: '38', price: { amount: '60.0', currency_code: 'EUR' } }),
 ];
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
-const MAIN = { vinted_annonce_numeros: { 9102: { numero: '42' }, 9103: { numero: '43' } }, vrm_num_vinted: { place: 'desc_fin', forme: 'numero' } };
+const MAIN = { vinted_annonce_numeros: { 9102: { numero: '42' }, 9103: { numero: '43' } }, vrm_num_vinted: { place: 'desc_fin', forme: 'numero' }, vrm_cle_marque: { v: 1, cle: 'ab'.repeat(32), at: auj.toISOString() } };
 const lignes = () => [
   { id: 'main', data: MAIN },
   { id: 'harvest_111_listings', data: { capturedAt: auj.toISOString(), payload: { items: ITEMS_111, pagination: { total_entries: ITEMS_111.length } } } },
@@ -193,7 +201,10 @@ const poseeLa = (pg, sel) => attendre(pg, `(() => { const f = document.querySele
           dit(cN === 'N°42', `K ${T} « Copier » le N° ⇒ « N°42 »`, JSON.stringify(cN));
           await clic(pg, '[data-kit-copier-desc="9103"]'); await pg.waitForTimeout(250);
           const cD = await pressePapier(pg);
-          dit(/^Spezial noires, semelle propre\.\n\nN°43$/.test(cD || ''), `K ${T} « Copier » la description ⇒ son texte, l’ancienne lettre retirée, le N°43 en bas`, JSON.stringify(cD));
+          // (18 déc.) Décision de Julien du 1er déc. (src/republierReglages.js) : la lettre au hasard est RETIRÉE et « une lettre
+          // d'avant n'est jamais retirée non plus » — la description part MOT POUR MOT. L'ancienne attente (« lettre retirée »)
+          // contredisait cette décision ; le N° posé par la règle d'étiquette (desc_fin) reste exigé, une fois.
+          dit(/^Spezial noires, semelle propre\.\n\n/.test(cD || '') && /\bq\b/.test(cD || '') && ((cD || '').match(/N°43/g) || []).length === 1, `K ${T} « Copier » la description ⇒ son texte mot pour mot (l’ancienne lettre gardée, décision du 1er déc.), le N°43 posé une fois`, JSON.stringify(cD));
           await clic(pg, '[data-kit-tout-copier]'); await pg.waitForTimeout(250);
           const cT = await pressePapier(pg) || '';
           dit(cT.indexOf('N°42 · Salomon') === 0 && cT.indexOf('N°43 · Adidas') > cT.indexOf('boîte d’origine'), `K ${T} « Tout copier » : N° + titre + description de chacune, dans l’ordre`, JSON.stringify(cT.slice(0, 40)));
@@ -212,10 +223,12 @@ const poseeLa = (pg, sel) => attendre(pg, `(() => { const f = document.querySele
           // ── (11 nov., lot DJ8) E : les gestes de chaque carte dans l'ORDRE où il les fait ──
           const ordre = await pg.evaluate(() => [...document.querySelectorAll('[data-kit-paire="9102"] [data-kit-etape]')].map((x) => x.getAttribute('data-kit-etape')).join(','));
           dit(ordre === 'photos,vinted,coller', `E ${T} chaque carte : 1 photos · 2 Vinted · 3 coller N° et description`, ordre);
-          // « Vinted ↗ » d'UNE carte note le suivi de CETTE paire seulement.
+          // « Vinted ↗ » d'UNE carte note le suivi de CETTE paire seulement. (18 déc.) Les photos enregistrées juste avant ont déjà
+          // pu ouvrir le suivi de la 1re (photosAt) : on juge ce que CE toucher ajoute (le suivi `at` de Vinted ouvert).
+          const ouvertsAvant = await pg.evaluate(() => { try { const v = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}'); return Object.keys(v).filter((k) => v[k] && v[k].at); } catch (_) { return []; } });
           const [pop1] = await Promise.all([pg.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), clic(pg, '[data-kit-ouvrir-paire="9103"]')]);
           if (pop1) await pop1.close().catch(() => {});
-          const un = await attendre(pg, () => { try { const v = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}'); return Object.keys(v).length ? Object.keys(v).sort().join(',') : null; } catch (_) { return null; } });
+          const un = await pg.evaluate(async (av) => { for (let i = 0; i < 40; i++) { try { const v = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}'); const n = Object.keys(v).filter((k) => v[k] && v[k].at && !av.includes(k)); if (n.length) { await new Promise((r) => setTimeout(r, 400)); const v2 = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}'); return Object.keys(v2).filter((k) => v2[k] && v2[k].at && !av.includes(k)).sort().join(','); } } catch (_) {} await new Promise((r) => setTimeout(r, 200)); } return null; }, ouvertsAvant);
           dit(un === '9103', `E ${T} « Vinted ↗ » d’une carte : le suivi de CETTE paire seulement (par son identifiant)`, un);
           // (11 nov., « gagner du temps ») le même clic a COPIÉ la description de CETTE paire.
           const descAttendue = await pg.evaluate(() => { const d = document.querySelector('[data-kit-paire="9103"] [data-kit-desc]'); return d ? d.innerText.trim() : null; });
