@@ -172,7 +172,7 @@ async function banc(racine, { captures = true, dire = true } = {}) {
         if (facture) {
           dit(/Atelier Démo des Baskets Anciennes EI/.test(x.tete), `${ou} F : le nom de la boutique en tête`, x.tete);
           const horsPied = x.corps.replace(x.pied, '');
-          dit(!/\bVRM\b/.test(x.tete + horsPied) && (/^Atelier Démo des Baskets Anciennes EI( · Envoyé via VRM\.center)?$/.test(x.pied)), `${ou} F : aucun mot « VRM » hors du pied, le pied « Boutique · Envoyé via VRM.center » (kit)`, { pied: x.pied, vrm: (x.tete + horsPied).match(/.{0,30}\bVRM\b.{0,30}/) });
+          dit(!/\bVRM\b/.test(x.tete + horsPied) && (/^Atelier Démo des Baskets Anciennes EI( · (?:Envoyé via|Sent via|Enviado a través de|Inviato tramite|Gesendet über) VRM\.center)?$/.test(x.pied)), `${ou} F : aucun mot « VRM » hors du pied, le pied « Boutique · Envoyé via VRM.center » (kit)`, { pied: x.pied, vrm: (x.tete + horsPied).match(/.{0,30}\bVRM\b.{0,30}/) });
           // (11 déc. nuit) le libellé du gros chiffre est en CAPITALES par la feuille (innerText les rend) : comparé sans la casse.
           dit(x.corps.includes(facture.montant) && x.corps.toLocaleLowerCase('fr').includes(facture.libelle.toLocaleLowerCase('fr')), `${ou} F : le montant et le libellé de la dernière ligne du PDF`, facture);
           dit(x.corps.includes(facture.fichier), `${ou} F : la pièce jointe nommée`, facture.fichier);
