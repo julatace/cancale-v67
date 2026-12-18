@@ -16,7 +16,7 @@ require('./_porte-banc.cjs');
 //    P1 SA barre porte « Plus » : aucun rond ⊞ (`data-v4-grille-menu`) en tête d'Aujourd'hui, d'Annonces, de Ventes ;
 //    P2 la page de l'onglet « Plus » s'appelle « Plus » (plus « Menu ») et aucune de ses sections ne s'appelle aussi « Plus » ;
 //    P3 la barre d'origine (sans « Plus ») garde le ⊞ : c'est sa seule porte du Menu ; à 1512 la colonne de gauche est là ;
-//    J1 un seul site a vendu : pas de case « Ventes de la semaine par site » (elle redisait « 18 ventes ») ;
+//    (J1 retiré à la fusion du train 1 : « Par site » suit accueil-perso, banc accueil-sites) ;
 //    J2 « En ligne » ne porte pas l'icône du cœur (celle des favoris) ;
 //    J3 ce qui manque au total se dit en 6 mots au plus, sans « pas lu », le détail sous « Pourquoi ? » ;
 //    J4 rien à retirer : « Retraits à jour » est UNE ligne discrète (coche + texte), pas une carte : fond transparent,
@@ -137,7 +137,9 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
           finG: (() => { const x = document.querySelector('.n-v4-j-gauche [data-v2-geste-jour]'); return x ? Math.round(x.getBoundingClientRect().bottom + scrollY) : contenu(g); })(), duoD: (() => { const x = document.querySelector('.n-v4-j-droite > .n-v4-duo'); return x ? Math.round(x.getBoundingClientRect().bottom + scrollY) : null; })(), labD: (() => { const x = document.querySelector('.n-v4-j-droite > .n-v4-lab-section'); return x ? Math.round(x.getBoundingClientRect().top + scrollY) : null; })(), deuxCol: !!(g && d && getComputedStyle(g).display !== 'contents' && getComputedStyle(d).display !== 'contents') };
       }, { coeur: COEUR });
       const nSites = a.sites ? a.sites.split(',').filter(Boolean).length : 0;
-      dire(a.sites === null || nSites >= 2, `${v} · J1 « Ventes par site » seulement à partir de deux sites`, a.sites);
+      // J1 (« Par site » seulement à partir de deux sites) RETIRÉ à la fusion du train 1 : la décision du coordinateur prend pour base
+      // les cases par site à places fixes d'accueil-perso (banc accueil-sites A1 : Vinted seul ⇒ SA case). Le nombre reste lu, pour trace.
+      console.log(`   ${v} · (J1 retiré, train 1) « Par site » :`, nSites, a.sites);
       dire(Array.isArray(a.traces) && a.traces.length > 0 && a.coeur === false, `${v} · J2 « En ligne » sans l'icône du cœur`, { coeur: a.coeur, n: a.traces && a.traces.length });
       const mots = a.manque ? a.manque.split(' · ').map((x) => x.trim().split(/\s+/).length) : [];
       dire(!a.manque || (!/pas lus?\b/i.test(a.manque) && mots.every((x) => x <= 6) && a.pourquoi), `${v} · J3 ce qui manque en 6 mots au plus, sans « pas lu », détail sous « Pourquoi ? »`, { manque: a.manque, pourquoi: a.pourquoi });
