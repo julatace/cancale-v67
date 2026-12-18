@@ -164,7 +164,7 @@ const lirePil = (pg) => pg.evaluate(() => {
   const p = [...document.querySelectorAll('[data-pilotage-usage]')].find((e) => e.getBoundingClientRect().height > 0);
   if (!p) return null;
   const cases = Object.fromEntries([...p.querySelectorAll('[data-pil-case]')].map((c) => [c.getAttribute('data-pil-case'), (c.querySelector('.n-v4-case-v') || {}).textContent || '']));
-  return { etat: p.getAttribute('data-pil-etat'), heros: p.getAttribute('data-pil-heros') === null ? null : (p.querySelector('[data-pil-heros]') || {}).getAttribute?.('data-pil-heros'),
+  return { etat: p.getAttribute('data-pil-etat'), heros: (p.querySelector('[data-pil-heros]') || { getAttribute: () => null }).getAttribute('data-pil-heros'),
     inconnu: !!p.querySelector('[data-v4-inconnu]'), batons: p.querySelectorAll('[data-pil-jour]').length, cases,
     parcours: p.querySelectorAll('[data-pil-parcours-cle]').length, versions: p.querySelectorAll('[data-pil-versions] .n-v4-r').length,
     cles: /\b(pil|reglages)\.[a-z]/i.test(p.textContent), deborde: [...p.querySelectorAll('.n-v4-case, .n-v4-r, .n-v4-ind-batons')].some((e) => e.scrollWidth > e.clientWidth + 1),
