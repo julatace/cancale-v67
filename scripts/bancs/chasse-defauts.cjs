@@ -13,7 +13,9 @@ require('./_porte-banc.cjs');
 //    V1 le même mot pour le même geste : la rangée d'Aujourd'hui qui OUVRE les ventes à envoyer dit le mot du groupe qu'elle
 //       ouvre dans Ventes (« À envoyer »), jamais « À expédier » d'un côté et « À envoyer » de l'autre ;
 //    P1 Prix du marché : un montant de 1 000 € ou plus sépare ses milliers comme partout (« 21 634,60 € », jamais « 21634,60 ») ;
-//    A1 Connexions de l'extension : le titre (et chaque texte de l'écran) porte l'apostrophe typographique « ’ », comme le reste.
+//    A1 Connexions de l'extension : le titre (et chaque texte de l'écran) porte l'apostrophe typographique « ’ », comme le reste ;
+//    L1 la pilule Vinted ALLUMÉE de la rangée des sites (Ventes, Annonces) : le V se dessine — la boîte de la marque sans fond, et
+//       dans sa capture l'encre couvre moins de 70 % des pixels (un V ≈ 40 %) ; avant : un rectangle plein « ▮ 30 » (100 %).
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path');
 const P = require('./design-passe.cjs');
@@ -59,6 +61,27 @@ const texte = (o, sel) => o.pg.evaluate((s) => { const e = document.querySelecto
         const val = await o.pg.evaluate(() => { const c = document.querySelector('[data-pm-valeur]'); return c ? Number(c.getAttribute('data-pm-valeur')) / 100 : null; });
         dire(t != null && val != null && val >= 1000 && !/\d{4}/.test(t) && /\d{1,3}[\s\u00a0\u202f]\d{3}/.test(t), `${v} · P1 Prix du marché : milliers séparés (« ${t} », valeur ${val})`);
         await cap(o, `${W}-prix-marche`); await o.ctx.close().catch(() => {}); }
+      // ── L1 la pilule Vinted allumée ──
+      let vusL1 = 0;
+      for (const tab of ['ventes', 'annonces']) {
+        const o = await ouvrir(nav, W); await aller(o, tab);
+        await o.pg.waitForSelector('[data-fsc-site="vinted"][aria-pressed="true"] .vrm-marque-site', { timeout: 20000 }).catch(() => {});
+        const r = await o.pg.evaluate(() => { const m = document.querySelector('[data-fsc-site="vinted"][aria-pressed="true"] .vrm-marque-site'); if (!m) return null; const b = m.getBoundingClientRect(); return { fond: getComputedStyle(m).backgroundColor, x: b.left, y: b.top, w: b.width, h: b.height }; });
+        let encre = null;
+        if (r && r.w > 2) {
+          const png = await o.pg.screenshot({ clip: { x: r.x - 3, y: r.y, width: r.w + 3, height: r.h } }).catch(() => null);
+          if (png) encre = await o.pg.evaluate(async (u) => { const im = new Image(); im.src = u; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data;
+            // la référence : le fond de la pilule, 3 px à GAUCHE de la boîte ; l'encre : les pixels de la boîte loin de ce fond
+            const o0 = Math.floor(c.height / 2) * c.width * 4; const ref = [d[o0], d[o0 + 1], d[o0 + 2]]; let n = 0, t = 0;
+            for (let y = 0; y < c.height; y++) for (let xx = 3; xx < c.width; xx++) { const i = (y * c.width + xx) * 4; t++; if (Math.abs(d[i] - ref[0]) + Math.abs(d[i + 1] - ref[1]) + Math.abs(d[i + 2] - ref[2]) > 120) n++; }
+            return t ? Math.round((n / t) * 100) : null; }, 'data:image/png;base64,' + png.toString('base64'));
+        }
+        if (!r) { console.log(`·  ${v} · L1 ${tab} : aucune pilule Vinted allumée sur cet écran (rien à juger)`); await o.ctx.close().catch(() => {}); continue; }
+        vusL1++;
+        dire(!!r && /rgba\(0, 0, 0, 0\)|transparent/.test(r.fond) && encre != null && encre < 70, `${v} · L1 ${tab} : la pilule Vinted allumée dessine son V (fond ${r && r.fond}, encre ${encre} %)`);
+        await cap(o, `${W}-${tab}-pilule`); await o.ctx.close().catch(() => {});
+      }
+      dire(vusL1 > 0, `${v} · L1 au moins un écran montre la pilule Vinted allumée (${vusL1})`);
       // ── A1 Connexions de l'extension ──
       { const o = await ouvrir(nav, W); await aller(o, 'connexions');
         await o.pg.waitForFunction(() => /Connexions de l/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
