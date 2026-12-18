@@ -11,13 +11,14 @@ import { ajouterSourceApp, tr } from '../../src/i18n/index.js';
 import frNatif from '../../src/i18n/langues/fr/natif.js';
 import frEgalite from '../../src/i18n/langues/fr/egalite.js';
 import frTableau from '../../src/i18n/langues/fr/tableau.js';
+import frAnnoncesV4 from '../../src/i18n/langues/fr/annoncesV4.js';   // (17 déc.) les textes d'Annonces v4 (9 déc.) : sans eux, « v4a.chercher » à l'écran
 import { poserIcone } from '../../src/natif/index.js';
 import VueAnnonces from '../../src/natif/ecrans/Annonces.jsx';
 import { annoncesVinted } from '../../src/articles/sources.js';
 import { construireArticles, filtrerArticles, compterArticles, trierArticles, statutTableau, NOM_SITE } from '../../src/articles/modele.js';
 import frInv from 'vrm-inv-fr';   // src/i18n/langues/fr/visuelAnnonces.js (un module vide sur l'arbre d'avant)
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEgalite); ajouterSourceApp(frTableau); if (frInv) ajouterSourceApp(frInv);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEgalite); ajouterSourceApp(frTableau); ajouterSourceApp(frAnnoncesV4); if (frInv) ajouterSourceApp(frInv);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);

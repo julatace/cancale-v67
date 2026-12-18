@@ -517,6 +517,8 @@
   :root:root body .n-v4-vide { display: block !important; padding: 28px 0 0 !important; }
   :root:root body .n-v4-vide-titre { margin: 0 0 6px !important; font: 700 22px/28px var(--n-police) !important; color: var(--n-v3-encre) !important; letter-spacing: -0.2px !important; }
   :root:root body .n-v4-vide-ligne { margin: 0 0 24px !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  /* (17 déc.) « Bien démarrer » rendu au-dessus de l'état vide sans compte : il dit déjà « relie ton premier compte », il ne reste que le plein. */
+  :root:root body :is(.n-v4-journee, .n-colonnes-tb):has([data-ux-bien-demarrer]) [data-v4-vide="sans-compte"] :is(.n-v4-vide-titre, .n-v4-vide-ligne) { display: none !important; }
 }
 /* (10 déc., bugs iPhone, point 4) « Toutes · N » de Ventes au téléphone : la liste en rangées v4 (src/ecrans/VentesToutes.jsx
    `RangeeToutesV4`) ; ce qui l'entoure (le filtre de statut, l'état des sites, les replis, « Afficher les N suivantes ») sur la

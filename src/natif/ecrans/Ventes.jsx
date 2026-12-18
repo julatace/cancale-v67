@@ -385,7 +385,7 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
           {!route && r.echeance ? <Fait libelle={tr('vv.col.limite')} valeur={texteEcheance(r.echeance) || null} ton={r.echeance && r.echeance.ambre ? 'ambre' : 'neutre'} detail={r.echeance && r.echeance.sorte === 'estimee' ? tr('vv.ech.estimee') : ''}/> : null}
           {/* (9 déc., lot ebay-heure-delai) eBay : le compte à rebours jusqu'à SA date limite lue ; pas lue ⇒ « — ». */}
           {!route && r.delai ? <Fait libelle={tr('ebd.titre')} valeur={r.delai.lu ? r.delai.texte : null} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
-          {!route && textePlace(r.place) ? <Fait libelle={tr('vv.col.ou')} valeur={textePlace(r.place)}/> : null}
+          {!route && textePlace(r.place) ? <Fait libelle={tr('vv.col.ou')} valeur={textePlace(r.place)} attrs={{ 'data-vn-ou': `${r.place.nom || ''}|${r.place.rangee}|${r.place.colonne}` }}/> : null}
           <Fait libelle={tr('vv.col.transport')} valeur={r.transporteur || null} detail={route ? (r.envoi ? '' : r.suivi) : texteBordereau(r.bordereau)}/>   {/* (24 nov.) la piste dit le n° (un nombre une fois, §7) */}
           {/* (11 déc., vestiaire-egalite) Vestiaire : la photo de profil de l'acheteur (sinon ses initiales) devant son pseudo, par SON identifiant. */}
           {r.acheteur || r.acheteurPhoto ? <Fait libelle={tr('vn.f.acheteur')} valeur={r.site === 'vestiaire' && (r.acheteurPhoto || r.acheteur)
@@ -499,7 +499,7 @@ function DetailVentePlusV4({ r, g, Icon, Generer }) {
     <div className="n-vn-v4-plus-corps" data-vn-v4-plus-corps={r.cle}>
       <ListeGroupee className="n-v4a-liste" plate attrs={{ 'data-vn-v4-plus-faits': r.cle }}>
         <LigneListe titre={tr('vv.fiche.pourToi')} valeur={pourToi || '—'} sous={!route && d.sansFrais ? tr('vv.fiche.sansFrais') : null} attrs={{ 'data-vn-v4-pour-toi': pourToi }}/>
-        {!route ? <LigneListe titre={tr('vv.col.ou')} valeur={place || '—'}/> : null}
+        {!route ? <LigneListe titre={tr('vv.col.ou')} valeur={place || '—'} attrs={{ 'data-vn-ou': r.place ? `${r.place.nom || ''}|${r.place.rangee}|${r.place.colonne}` : '' }}/> : null}
         {d.portAcheteur ? <LigneListe titre={tr('ebayLiv.port')} valeur={d.portAcheteur} sous={tr('ebayLiv.portInfo')}/> : null}
         {an ? <LigneListe icone={ic('tag')} titre={tr('vl.annonce')} valeur={tr(an === 'reliee' ? 'vl.reliee' : 'vl.attente')} attrs={{ 'data-vl-ligne': 'annonce', 'data-vl-annonce': an }}/> : null}
         {achatL}
