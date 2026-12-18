@@ -9500,10 +9500,10 @@ function useAnnulationsProprietaire({ ventes, comptes, ecarte, cleEcarte }) {
         .catch(() => { if (!mort) setLignes(null); });
     };
     const t = setTimeout(relire, 1200);
-    const it = setInterval(relire, 120000);
-    const auRetour = () => relire();
-    window.addEventListener('focus', auRetour);
-    return () => { mort = true; clearTimeout(t); clearInterval(it); window.removeEventListener('focus', auRetour); };
+    // (18 déc., train #2226) Plus un minuteur fixe de 2 min : la veille annonce un e-mail gardé (`annulmail`, src/tempsReel.js) ;
+    // veille muette ⇒ le tic reprend seul, onglet caché il dort, au retour il relit (`relireSiVisible`).
+    const stop = relireSiVisible(relire, 120000, { signal: 'annulmail' });
+    return () => { mort = true; clearTimeout(t); stop(); };
   }, []);
   const tickLui = useDecisionsLuiTick();
   const cleComptes = (comptes || []).map((a) => String((a && a.vinted_user_id) || '')).join(',');
