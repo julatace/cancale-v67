@@ -144,19 +144,40 @@ const poseeLa = (pg, sel) => attendre(pg, `(() => { const f = document.querySele
         console.log(`── ${T}`);
         const { ctx, pg, errs } = await contexte(b, vp, sombre);
         try {
-          // ── C : la vue Republier ──
-          await pg.goto(`http://localhost:${PORT}/?tab=annonces&vue=republier`, { waitUntil: 'domcontentloaded' });
-          await pg.waitForSelector('[data-selection-vue="republier"]', { timeout: 20000 });
-          for (let i = 0; i < 40; i++) { if (await pg.$('[data-selection-annonce="9103"]')) break; await pg.waitForTimeout(250); }
-          dit(await pg.locator('[data-republier-conseil="main"]').count() === 1, `C ${T} le conseil « À la main » est en tête de la vue Republier`);
-          await clic(pg, '[data-selection-annonce="9102"] input'); await clic(pg, '[data-selection-annonce="9103"] input');
-          const barre = await attendre(pg, () => { const m = document.querySelector('[data-republier-main-lancer]'); const v = document.querySelector('[data-republier-lancer]'); return m && v ? { m: m.getAttribute('data-republier-main-lancer'), mP: m.classList.contains('vrm-b-primaire'), v: v.getAttribute('data-republier-lancer'), vP: v.classList.contains('vrm-b-primaire') } : null; });
-          dit(barre && barre.m === '2' && barre.mP && barre.v === '2' && !barre.vP, `C ${T} deux paires cochées : « À la main · 2 » principal, « Par VRM · 2 » en second`, JSON.stringify(barre));
-          const vider = await pg.evaluate(() => document.querySelectorAll('[data-selection-vue="republier"] [data-selection-vider]').length);
-          dit(vider === 0, `C ${T} un seul compte : un seul « Tout décocher » (celui du compte)`, String(vider));
+          // ── C : « À la main » conseillé, en tête ──
+          // (18 déc.) La vue « Republier » d'Annonces (conseil en tête, « À la main · 2 » / « Par VRM · 2 », `?tab=republier`)
+          // n'est plus rendue depuis l'Annonces v4 (tableau à l'ordinateur, « Actions » au téléphone) : ce banc ne l'ouvrait plus
+          // (rouge avant ce lot). L'intention se juge où le choix vit aujourd'hui — deux annonces cochées ⇒ « Republier » ⇒ la
+          // feuille du CHOIX pour 2 : « À la main » d'abord, disponible ; « Par VRM » en second groupe. Retiré : « un seul
+          // " Tout décocher " » (la vue qui le portait n'existe plus).
+          await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+          await pg.waitForSelector('[data-tt-ligne*="9102"], [data-eg-article="vinted#9102"], [data-eg-actions], [data-v4-rond="menu"]', { timeout: 30000 }).catch(() => {});
+          await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000);
+          await pg.waitForTimeout(1200);
+          const coche = (id) => `[data-tt-ligne*="${id}"] input.n-tt-coche`;
+          if (await pg.$(coche('9102'))) {
+            for (const id of ['9102', '9103']) await pg.locator(coche(id)).first().check({ force: true, timeout: 5000 }).catch(() => {});
+            await pg.waitForSelector('[data-tt-action-directe="recreer"]', { timeout: 8000 }).catch(() => {});
+            if (!(await pg.$('[data-tt-action-directe="recreer"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="recreer"]', { timeout: 6000 }).catch(() => {}); }
+            for (let e = 0; e < 3 && !(await pg.$('[data-choix-republier]')); e++) { await pg.waitForTimeout(e ? 600 : 250); await clic(pg, '[data-tt-action-directe="recreer"], [data-tt-action="recreer"]'); await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 4000 }).catch(() => {}); }
+          } else {
+            if (!(await pg.locator('[data-eg-actions]:visible').count()) && await pg.locator('[data-v4-rond="menu"]:visible').count()) await clic(pg, '[data-v4-rond="menu"]');
+            await pg.locator('[data-eg-actions]:visible').first().waitFor({ timeout: 15000 }).catch(() => {});
+            await pg.locator('[data-eg-actions]:visible').first().click().catch(() => {});
+            await pg.waitForTimeout(500);
+            if (!(await pg.locator('[data-eg-action="recreer"]:visible').count())) { await pg.locator('[data-eg-avance]:visible').first().click().catch(() => {}); await pg.waitForTimeout(500); }
+            await pg.locator('[data-eg-action="recreer"]:visible').first().click().catch(() => {});
+            await pg.waitForSelector('[data-eg-article="vinted#9102"]', { timeout: 8000 }).catch(() => {});
+            for (const id of ['9102', '9103']) { await pg.locator(`[data-eg-article="vinted#${id}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(250); }
+            await attendre(pg, () => (document.querySelector('[data-eg-lancer="recreer"][data-eg-n="2"]') ? 1 : null), 6000);
+            await pg.locator('[data-eg-lancer="recreer"]:visible').first().click().catch(() => {});
+          }
+          await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 8000 }).catch(() => {});
+          const choix = await pg.evaluate(() => { const f = document.querySelector('[data-choix-republier]'); if (!f) return null; const g = [...f.querySelectorAll('[data-choix-groupe]')].map((x) => x.getAttribute('data-choix-groupe')); const m = f.querySelector('[data-choix-republier-option="main"]'); return { n: f.getAttribute('data-choix-republier'), groupes: g.join(','), mainOk: m && m.getAttribute('data-choix-ok') }; });
+          dit(choix && choix.n === '2' && /^main,auto/.test(choix.groupes) && choix.mainOk === '1', `C ${T} deux paires cochées ⇒ le choix pour 2 : « À la main » en tête, disponible ; « Par VRM » en second`, JSON.stringify(choix));
           await pg.waitForTimeout(600); await pg.screenshot({ path: nomF('1-vue') });
           // ── K : le kit ──
-          await clic(pg, '[data-republier-main-lancer]');
+          await clic(pg, '[data-choix-republier-option="main"]');
           // (15 nov., parcours guidé) « À la main · 2 » ouvre la feuille guidée (« Paire 1/2 ») ; le kit
           // (toutes d'un coup) est à un toucher dedans : « Voir les 2 d'un coup ».
           await pg.waitForSelector('[data-repub-main="9102"] [data-main-toutes="2"]', { timeout: 8000 });
@@ -231,12 +252,14 @@ const poseeLa = (pg, sel) => attendre(pg, `(() => { const f = document.querySele
           await pg.screenshot({ path: nomF('3-photo-seule') });
           await clic(pg, '[data-repub-main] button[aria-label="Fermer"]');
           await pg.waitForTimeout(400);
-          const rep = await attendre(pg, () => document.querySelectorAll('[data-suivi-main-reprendre]').length || null);
-          dit(rep === 2, `N ${T} la vue demande de désigner les deux nouvelles annonces (« Reprendre ») : le N° suit par son clic`, String(rep));
+          // Retiré le 18 déc. : « la vue demande de désigner les deux nouvelles annonces (" Reprendre ") » et « le conseil passe
+          // avant les suivis » — la vue « Republier » qui les portait n'est plus rendue (Annonces v4). Ce qu'ils gardaient reste
+          // exigé ailleurs : les deux suivis notés (N, ci-dessus) ; la feuille d'un suivi revient à SON pas (reprise-rechargement
+          // R3) ; le N° ne suit QUE par une identité (sa marque) ou SA réponse « C'est elle ? Oui » (republier-main-candidates :
+          // une ressemblance seule n'est jamais reliée).
+          const suivisN = await pg.evaluate(() => { try { const v = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}'); return ['9102', '9103'].filter((id) => v[id] && !v[id].nouvelId).length; } catch (_) { return -1; } });
+          dit(suivisN === 2, `N ${T} les deux suivis attendent leur nouvelle annonce : aucun N° passé sans identité ni son clic`, String(suivisN));
           await pg.screenshot({ path: nomF('4-suivis') });
-          // (11 nov., lot DJ8) En arrivant, « À la main » se voit d'abord : le conseil AVANT les suivis.
-          const avantSuivis = await pg.evaluate(() => { const c = document.querySelector('[data-republier-conseil="main"]'), s = document.querySelector('[data-suivi-main]'); return !!(c && s && (c.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING)); });
-          dit(avantSuivis, `C ${T} le conseil « À la main » passe avant les suivis à reprendre`);
           dit((await pg.evaluate(() => window.__envois.length)) === 0, `F ${T} rien n’est parti chez Vinted (c’est lui qui publie)`);
           const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
           dit(deb <= 1, `F ${T} aucun débordement horizontal`, deb);

@@ -1657,7 +1657,10 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
     </div>) : null;
   // Le gros geste de chaque étape est LE plein du pied tant qu'il n'est pas fait ; fait, c'est « Suivant » qui devient plein.
   const etapeG = simple ? (pasSimple === 1 || voirPh ? 'photos' : 'fini') : etape;   // (18 déc.) l'écran simple : le geste suit le pas prouvé
-  const faitIci = etats[etapeG] === 'fait' || etats[etapeG] === 'sans';
+  // (18 déc.) L'écran simple, photos ROUVERTES après coup : « fait » seulement si CE jeu de photos (retouché, ordre, choix) est
+  // déjà parti dans sa galerie — changé, « Enregistrer » revient (le suivi garde la date du premier envoi).
+  const faitIci = simple && voirPh && etapeG === 'photos' ? !!(ph && ph.enregistre && ph.fichiers && ph.fichiers.length && ph.envoyees >= ph.fichiers.length)
+    : etats[etapeG] === 'fait' || etats[etapeG] === 'sans';
   const ouvrirAncienne = () => { debut(); setOuvertes((o) => new Set(o).add('ancienne')); };
   const ouvrirVinted = () => { debut(); setOuvertes((o) => new Set(o).add('vinted')); if (ann.titre) copier('titre', ann.titre); };
   const gesteEtape = faitIci ? null
@@ -1858,7 +1861,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
       {simple ? <div className="rg2-pied" data-rg-pied="" data-rgs-pied={pasSimple}>
         {/* Une série : au pas 3, l'article suivant reste à portée (la nouvelle se reconnaîtra seule ensuite, par sa marque). */}
         {pasSimple === 3 && !derniere && onSuivante ? <Bouton variante="discret" data-main-suivante={`${rang.i + 2}/${rang.n}`} onClick={() => onSuivante({ prix: regs.prix, titre: regs.titre })}>{tr('rg2.file.suivant', { i: rang.i + 2, n: rang.n })}</Bouton> : <span/>}
-        {pasSimple === 1 ? gesteEtape
+        {pasSimple === 1 || (voirPh && gesteEtape) ? gesteEtape
           : pasSimple === 2 ? <Bouton variante="primaire" plein icone="link" data-rg-ouvrir-ancienne="" href={ancienneUrl} target="_blank" rel="noopener noreferrer" onClick={ouvrirAncienne}>{tr('rgs.ouvrirAncienne')}</Bouton>
           : pasSimple === 3 ? <Bouton variante="primaire" plein icone="link" data-main-ouvrir-vinted="" href={nouvelleUrl} target="_blank" rel="noopener noreferrer" onClick={ouvrirVinted}>{tr('rgs.ouvrirVinted')}</Bouton>
           : <Bouton variante="primaire" plein data-main-terminer="" {...(!derniere && onSuivante ? { 'data-main-suivante': `${rang.i + 2}/${rang.n}` } : {})} onClick={!derniere && onSuivante ? () => onSuivante({ prix: regs.prix, titre: regs.titre }) : onClose}>{!derniere && onSuivante ? tr('rg2.file.suivant', { i: rang.i + 2, n: rang.n }) : tr('rg.terminer')}</Bouton>}

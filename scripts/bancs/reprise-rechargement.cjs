@@ -252,6 +252,13 @@ const etatEcran = (pg) => pg.evaluate((cmd) => {
         // R6 la cible n'existe plus : l'annonce partie (lecture complète du compte), aucun suivi.
         etat.cmd = null; etat.partie = true;
         await pg.evaluate(() => { try { for (const s of [sessionStorage]) for (let i = s.length - 1; i >= 0; i--) { const k = s.key(i); if (/^vrm_acct_cache|^vrm_lect/.test(k)) s.removeItem(k); } } catch (_) {} });
+        // (18 déc., écran simple) R1 passe par SES photos enregistrées : un SUIVI existe. L'ancienne partie + ce suivi ⇒ la feuille
+        // revient, au pas 3 « Publie la nouvelle » (elle a bien été supprimée) — la reprise juste, pas une feuille fantôme.
+        await pg.reload({ waitUntil: 'domcontentloaded' });
+        const p6a = await attendre(pg, () => { const f = document.querySelector('[data-repub-main="9210"]'); return f && f.getAttribute('data-rgs-pas') === '3' ? 1 : null; }, 30000);
+        dit(!!p6a, `R6 ${T} l’ancienne partie, SON suivi gardé : la feuille revient au pas 3 « Publie la nouvelle »`, await etatEcran(pg));
+        // Puis, comme avant : aucun suivi (il l'a refermée sans rien garder) ⇒ pas de feuille, une phrase le dit.
+        await pg.evaluate(() => { try { const v = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}'); delete v['9210']; localStorage.setItem('vrm_repub_main', JSON.stringify(v)); for (let i = sessionStorage.length - 1; i >= 0; i--) { const k = sessionStorage.key(i); if (/^vrm_acct_cache|^vrm_lect/.test(k)) sessionStorage.removeItem(k); } } catch (_) {} });
         await pg.reload({ waitUntil: 'domcontentloaded' });
         const p6 = await attendre(pg, () => (document.querySelector('[data-reprise-feuille="partie"]') ? 1 : null), 30000);
         const e6 = await etatEcran(pg);
