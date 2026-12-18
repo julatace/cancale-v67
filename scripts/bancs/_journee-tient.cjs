@@ -21,10 +21,15 @@
 'use strict';
 
 function mesureTient() {
-  const grille = document.querySelector('.sj-journee[data-sj-ordi="1"] .sj-grille-colonnes');
+  // (17 déc., bancs réparés) Aujourd'hui v4 (src/natif/ecrans/Aujourdhui.jsx, maquette du 9 déc.) : la grille est `.n-colonnes-tb`,
+  // ses colonnes `.n-colonne` (repère `data-tb`), ses rangées `.n-rangee` et leur prix `.n-rangee-valeur` — les mêmes règles T1–T4.
+  const ancien = document.querySelector('.sj-journee[data-sj-ordi="1"] .sj-grille-colonnes');
+  const grille = ancien || [...document.querySelectorAll('.vrm-main .n-colonnes-tb')].find((e) => e.getClientRects().length && !e.closest('[hidden], [inert]'));
   if (!grille) return null;
-  const cols = [...grille.children].filter((c) => c.classList.contains('sj-col') && c.getClientRects().length);
-  const colonnes = cols.map((c) => { const r = c.getBoundingClientRect(); return { cle: c.getAttribute('data-sj-col'), g: Math.round(r.left), d: Math.round(r.right), l: Math.round(r.width), haut: Math.round(r.top) }; });
+  const COL = ancien ? 'sj-col' : 'n-colonne', LIGNE = ancien ? '.sj-v-ligne' : '.n-rangee', PRIX = ancien ? '.sj-v-ligne-prix' : '.n-rangee-valeur';
+  const cleCol = (c) => c.getAttribute('data-sj-col') || c.getAttribute('data-tb') || String(c.className).split(' ').slice(1).join('.') || 'col';
+  const cols = [...grille.children].filter((c) => c.classList.contains(COL) && c.getClientRects().length);
+  const colonnes = cols.map((c) => { const r = c.getBoundingClientRect(); return { cle: cleCol(c), g: Math.round(r.left), d: Math.round(r.right), l: Math.round(r.width), haut: Math.round(r.top) }; });
   const nColonnes = new Set(colonnes.map((c) => c.g)).size;   // côte à côte = des bords gauches différents
   const sortants = [], coupes = [], mots = [], dessus = [];
   const court = (s) => String(s).replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -55,11 +60,11 @@ function mesureTient() {
   for (let n = marche.nextNode(); n; n = marche.nextNode()) {
     const txt = n.nodeValue; if (!/\S/.test(txt)) continue;
     const el = n.parentElement; if (!el || !visible(el)) continue;
-    const col = el.closest('.sj-col'); if (!col) continue;
+    const col = el.closest('.' + COL); if (!col || !grille.contains(col)) continue;
     const rc = col.getBoundingClientRect();
     const rg = document.createRange(); rg.selectNodeContents(n);
     const lignes = [...rg.getClientRects()].filter((q) => q.width > 0.5 && q.height > 0.5);
-    const lieu = `${col.getAttribute('data-sj-col')} ${el.tagName.toLowerCase()}.${String(el.getAttribute('class') || '').split(' ')[0]}`;
+    const lieu = `${cleCol(col)} ${el.tagName.toLowerCase()}.${String(el.getAttribute('class') || '').split(' ')[0]}`;
     // T1
     for (const q of lignes) if (q.right > rc.right + 1 || q.left < rc.left - 1) { sortants.push({ lieu, texte: court(txt), ligne: [Math.round(q.left), Math.round(q.right)], colonne: [Math.round(rc.left), Math.round(rc.right)] }); break; }
     // T2
@@ -82,8 +87,8 @@ function mesureTient() {
     }
   }
   // T4
-  for (const ligne of grille.querySelectorAll('.sj-v-ligne')) {
-    const prix = ligne.querySelector('.sj-v-ligne-prix'); if (!prix || !visible(prix)) continue;
+  for (const ligne of grille.querySelectorAll(LIGNE)) {
+    const prix = ligne.querySelector(PRIX); if (!prix || !visible(prix)) continue;
     const rp = prix.getBoundingClientRect();
     const m2 = document.createTreeWalker(ligne, NodeFilter.SHOW_TEXT);
     for (let n = m2.nextNode(); n; n = m2.nextNode()) {
