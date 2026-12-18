@@ -65,7 +65,8 @@ try {
   U = ctx.VRM_UI;
 } catch (_) { U = null; }
 const V4 = {
-  sombre: { 'n-fond': '#0B0B0D', 'n-carte': '#17171A', 'n-carte-2': '#202024', 'n-trait': '#26262B', 'n-encre': '#F5F5F7', 'n-encre-2': '#8E8E95', 'n-plein': '#F5F5F7', 'n-sur-plein': '#000000' },
+  // (17 déc., train #2226) « Noir vivant » (src/natif/v3.css, sombre) : encre #FFFFFF, gris #9A9AA1 — la v4 d'aujourd'hui.
+  sombre: { 'n-fond': '#0B0B0D', 'n-carte': '#17171A', 'n-carte-2': '#202024', 'n-trait': '#26262B', 'n-encre': '#FFFFFF', 'n-encre-2': '#9A9AA1', 'n-plein': '#FFFFFF', 'n-sur-plein': '#000000' },
   clair: { 'n-fond': '#F2F2F4', 'n-carte': '#FFFFFF', 'n-carte-2': '#EDEDF0', 'n-trait': '#E6E6EA', 'n-encre': '#16181D', 'n-encre-2': '#6B6B73', 'n-plein': '#16181D', 'n-sur-plein': '#FFFFFF' },
 };
 console.log('\nV1. Les jetons de l’extension = ceux de la v4');

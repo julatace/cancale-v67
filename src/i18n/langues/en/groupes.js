@@ -1,6 +1,6 @@
 // en · groups (17 Nov.) — Community → Groups: three-step creation, group page, the wave (no text, Discord).
 export default {
-  "grp.pasSu": "I couldn’t read your groups — nothing is lost, only the reading failed.",
+  "grp.pasSu": "Groups unavailable. Nothing is lost. Try again.",
   "grp.lecture": "Reading your groups…",
   "grp.lectureCourte": "Reading…",
   "grp.tesGroupes": "Your groups",

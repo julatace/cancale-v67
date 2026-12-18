@@ -7,7 +7,7 @@ import { lirePhoto, listeDuSoir, joursAvantJour, heurePhoto, adresseQrLocale, qu
 import ModeRelais from '../ModeRelais.jsx';
 import { stockageCoffre, coffrePret, attendreCoffre, EVT_COFFRE } from '../coffreHorsLigne.js';   // (1er déc.) la copie chiffrée par compte
 import { lirePdfGarde } from '../bordereauxHorsLigne.js';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { trj } from '../i18n/react.js';
 import { BlocCodesHorsLigne, BlocInventaireHorsLigne, Bouton, C, FermeAuRetour, GardeEcranAllume, Icon, ONGLETS_COLIS_HL, PhotoVinted, SheetShell, Z_CONFIRMATION, _saveTimers, enFile, load, save } from '../App.jsx';
 
@@ -107,7 +107,7 @@ function GesteHorsLigne({ etat, libelle, fait, peut, onOui, onNon, attrs = {} })
 // (6 nov.) `sansLieu` : rangée dans la carte de SON point relais, le lieu est dit
 // par la carte ; « En grand » et « J'ai retiré » marchent sans réseau.
 function LigneRetraitHorsLigne({ r, i, quand, maintenant, verifier = false, sansLieu = false, gestes, onEnGrand }) {
-  const jj = (j) => new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { day:'numeric', month:'short' });
+  const jj = (j) => new Date(j + 'T12:00:00').toLocaleDateString(localeCourante(), { day:'numeric', month:'short' });
   const reste = !verifier && r.limite ? joursAvantJour(r.limite, maintenant) : null;
   const delai = verifier
     ? (r.raison === 'delai_depasse' ? `délai de retrait dépassé${r.limite ? ` le ${jj(r.limite)}` : ''}`
@@ -146,7 +146,7 @@ function EnGrandHorsLigne({ r, at, onClose }) {
   const titre = r.titre || (r.transporteur ? `Colis ${r.transporteur}` : 'Colis');
   const j = r.limite ? joursAvantJour(r.limite) : null;
   const lim = j == null ? null : j < 0 ? 'Délai de retrait dépassé' : j === 0 ? 'Dernier jour pour le retirer' : j === 1 ? 'À retirer demain au plus tard'
-    : `À retirer avant le ${new Date(r.limite + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
+    : `À retirer avant le ${new Date(r.limite + 'T12:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' })}`;
   return (
     <SheetShell lumineuse onClose={onClose} titre={titre} sousTitre={r.lieu || null} maxWidth={440} z={Z_CONFIRMATION - 3}
       className="vrm-eg" aria-label={tr('td.codeQrRetrait')} data-hl-en-grand="" data-hl-en-grand-code-v={r.code || ''}>
@@ -242,7 +242,7 @@ function JourneeHorsLigne({ uid, tab }) {
     if (j < 0) return 'date limite passée';
     if (j === 0) return "à poster aujourd'hui";
     if (j === 1) return 'à poster demain au plus tard';
-    return 'à poster avant le ' + new Date(e.limite + 'T12:00:00').toLocaleDateString('fr-FR', { day:'numeric', month:'short' });
+    return 'à poster avant le ' + new Date(e.limite + 'T12:00:00').toLocaleDateString(localeCourante(), { day:'numeric', month:'short' });
   };
   const blocEnvoyer = (<>
     {tete(tr('journee.deposer'), photo.nEnvoyer)}

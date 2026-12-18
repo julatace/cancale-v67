@@ -14,6 +14,7 @@
 // `seulement` : 'telephone' ou 'ordinateur' — deux places dans l'écran, une par appareil.
 // `capsule` : la ligne prend la forme d'une capsule de filtre (posée en tête de la rangée des vues : aucune ligne de plus).
 import React, { createContext, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { MQ_TELEPHONE } from '../coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { Feuille } from './Feuille.jsx';
@@ -21,7 +22,7 @@ import './ui.css';
 
 const Ctx = createContext(null);
 const Chevron = () => <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>;
-const telephone = () => { try { return window.matchMedia('(max-width: 767px)').matches; } catch (_) { return false; } };
+const telephone = () => { try { return window.matchMedia(MQ_TELEPHONE).matches; } catch (_) { return false; } };
 
 export function AFaireHote({ children }) {
   const conteneur = useMemo(() => { if (typeof document === 'undefined') return null; const d = document.createElement('div'); d.className = 'vrm-ui-afaire-corps'; d.setAttribute('data-ui-afaire-corps', ''); return d; }, []);
@@ -70,7 +71,7 @@ export function AFaireLigne({ titre, className = '', capsule = false, seulement 
   React.useEffect(() => { if (ouvert && (!nIci || !tel)) setOuvert(false); }, [ouvert, nIci, tel]);
   React.useEffect(() => {
     let mq = null; const f = () => setTel(telephone());
-    try { mq = window.matchMedia('(max-width: 767px)'); mq.addEventListener('change', f); } catch (_) {}
+    try { mq = window.matchMedia(MQ_TELEPHONE); mq.addEventListener('change', f); } catch (_) {}
     return () => { try { mq && mq.removeEventListener('change', f); } catch (_) {} };
   }, []);
   // Le conteneur va là où il doit être vu : la page (ordinateur), la feuille (ouverte), ou caché.

@@ -887,7 +887,15 @@
     // 5.655 (15 déc., `minitel`) : le tout petit panneau de l'iPhone (l'heure de la dernière écriture acceptée, ses nombres).
     mi_maj: { fr: "Mis à jour à {h}", en: "Updated at {h}", es: "Actualizado a las {h}", it: "Aggiornato alle {h}", de: "Aktualisiert um {h}" },
     mi_maj_j: { fr: "Mis à jour le {j}, {h}", en: "Updated {j}, {h}", es: "Actualizado el {j}, {h}", it: "Aggiornato il {j}, {h}", de: "Aktualisiert am {j}, {h}" },
-    mi_maj_pas: { fr: "Mis à jour : —", en: "Updated: —", es: "Actualizado: —", it: "Aggiornato: —", de: "Aktualisiert: —" },
+    mi_maj_pas: { fr: "Ouvre tes annonces", en: "Open your listings", es: "Abre tus anuncios", it: "Apri i tuoi annunci", de: "Öffne deine Anzeigen" },
+    mi_lecture: { fr: "Lecture en cours", en: "Reading now", es: "Leyendo", it: "Lettura in corso", de: "Wird gelesen" },
+    mi_lecture_pause: { fr: "Vinted en pause · reprise seule", en: "Vinted paused · resumes itself", es: "Vinted en pausa · se reanuda solo", it: "Vinted in pausa · riprende da sé", de: "Vinted pausiert · geht selbst weiter" },
+    mi_lecture_attente: { fr: "Lu en passant sur la page", en: "Read as pages load", es: "Se lee al abrir las páginas", it: "Letto aprendo le pagine", de: "Wird beim Öffnen gelesen" },
+    mi_ko_reseau: { fr: "Réseau coupé · réessai seul", en: "Offline · retries itself", es: "Sin red · reintenta solo", it: "Rete assente · riprova", de: "Offline · neuer Versuch" },
+    mi_ko_session: { fr: "Connecte-toi dans VRM", en: "Sign in to VRM", es: "Inicia sesión en VRM", it: "Accedi a VRM", de: "In VRM anmelden" },
+    mi_ko_jeton: { fr: "Reconnecte-toi dans VRM", en: "Sign in again", es: "Vuelve a entrar", it: "Riaccedi a VRM", de: "Neu anmelden" },
+    mi_ko_refus: { fr: "Mets l’extension à jour", en: "Update the extension", es: "Actualiza la extensión", it: "Aggiorna l’estensione", de: "Erweiterung aktualisieren" },
+    mi_ko_base: { fr: "VRM muet · réessai seul", en: "VRM silent · retries itself", es: "VRM no responde · reintenta", it: "VRM muto · riprova", de: "VRM stumm · neuer Versuch" },
     mi_annonces: { fr: "{n} annonces", en: "{n} listings", es: "{n} anuncios", it: "{n} annunci", de: "{n} Anzeigen" },
     mi_annonces1: { fr: "1 annonce", en: "1 listing", es: "1 anuncio", it: "1 annuncio", de: "1 Anzeige" },
     mi_ventes: { fr: "{n} ventes", en: "{n} sales", es: "{n} ventas", it: "{n} vendite", de: "{n} Verkäufe" },
@@ -3087,12 +3095,13 @@
     'n-inverse': '#16181D', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
     'n-accent': '#16181D', 'n-plein': '#16181D', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(22 24 29 / .06)', 'n-neutre': '#EDEDF0', 'n-filet': '#E6E6EA',
     'n-vert': '#16181D', 'n-vert-fond': '#EDEDF0', 'n-vert-bord': '#E6E6EA', 'n-teal': '#3A3A42', 'n-teal-fond': '#EDEDF0', 'n-teal-bord': '#E6E6EA', 'n-perle-1': '#16181D', 'n-perle-2': '#16181D', 'n-sur-perle': '#FFFFFF', 'n-laterale': '#F2F2F4' };
+  // (17 déc., train #2226) « Noir vivant » : l'encre, ses gris et le plein du sombre suivent v3.css (texte #FFFFFF, gris #9A9AA1, faible #8A8A91).
   const APP_SOMBRE = { 'n-fond': '#0B0B0D', 'n-carte': '#17171A', 'n-carte-2': '#202024', 'n-bord': '#26262B', 'n-trait': '#26262B',
-    'n-encre': '#F5F5F7', 'n-texte': '#F5F5F7', 'n-encre-2': '#8E8E95', 'n-encre-3': '#5C5C63', 'n-appui': '#202024',
-    'n-ambre': '#F5F5F7', 'n-ambre-fond': '#202024', 'n-ambre-bord': '#26262B', 'n-gris': '#C9C9CF', 'n-gris-fond': '#202024', 'n-gris-bord': '#26262B',
+    'n-encre': '#FFFFFF', 'n-texte': '#FFFFFF', 'n-encre-2': '#9A9AA1', 'n-encre-3': '#8A8A91', 'n-appui': '#202024',
+    'n-ambre': '#FFFFFF', 'n-ambre-fond': '#202024', 'n-ambre-bord': '#26262B', 'n-gris': '#D4D4D9', 'n-gris-fond': '#202024', 'n-gris-bord': '#26262B',
     'n-inverse': '#F5F5F7', 'n-sur-inverse': '#000000', 'n-doublon': '#FF7A6E',
-    'n-accent': '#F5F5F7', 'n-plein': '#F5F5F7', 'n-sur-plein': '#000000', 'n-teinte': 'rgb(245 245 247 / .08)', 'n-neutre': '#202024', 'n-filet': '#26262B',
-    'n-vert': '#F5F5F7', 'n-vert-fond': '#202024', 'n-vert-bord': '#26262B', 'n-teal': '#C9C9CF', 'n-teal-fond': '#202024', 'n-teal-bord': '#26262B', 'n-perle-1': '#F5F5F7', 'n-perle-2': '#F5F5F7', 'n-sur-perle': '#000000', 'n-laterale': '#0B0B0D' };
+    'n-accent': '#FFFFFF', 'n-plein': '#FFFFFF', 'n-sur-plein': '#000000', 'n-teinte': 'rgb(245 245 247 / .08)', 'n-neutre': '#202024', 'n-filet': '#26262B',
+    'n-vert': '#FFFFFF', 'n-vert-fond': '#202024', 'n-vert-bord': '#26262B', 'n-teal': '#C9C9CF', 'n-teal-fond': '#202024', 'n-teal-bord': '#26262B', 'n-perle-1': '#FFFFFF', 'n-perle-2': '#FFFFFF', 'n-sur-perle': '#000000', 'n-laterale': '#0B0B0D' };
   // Les jetons de l'extension (`--vu-*`, et ceux de la petite carte) tirés des mêmes valeurs.
   const derives = (c) => ({ 'vu-coque-uni': c['n-fond'], 'vu-coque': 'none', 'vu-sur': c['n-encre'], 'vu-sur-2': c['n-encre-2'], 'vu-plaque': c['n-carte'], 'vu-plaque-2': c['n-carte-2'],
     'vu-encre': c['n-encre'], 'vu-muet': c['n-encre-2'], 'vu-filet': c['n-trait'], 'vu-plein': c['n-plein'], 'vu-plein-appui': c['n-encre-2'], 'vu-plein-encre': c['n-sur-plein'],

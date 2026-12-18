@@ -10,6 +10,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Segmente, Pourquoi } from '../index.js';
 import { GrandChiffre, BoutonBlanc, DuoCases, Lab, ListeChiffres } from '../v4.jsx';
+import { AvertAnnulation, NoteVentesVieilles } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule)
 import { ListeGroupee, LigneListe, IconeV3, PiluleMenu } from '../v3.jsx';
 import { cx } from '../outils.js';
 import '../v4-argent.css';
@@ -119,7 +120,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
       'data-arg-vs': R.vs && R.vs.pct != null ? String(R.vs.pct) : '', 'data-arg-vs-raison': R.vs ? R.vs.raison || '' : 'absent' } }] : [];
   if (R && R.valeur != null && (R.couverture || (R.vs && R.vs.texte))) {
     const l = R.couverture || '';
-    const vs = R.vs && R.vs.texte ? <span className={cx('n-v4a-vs', R.vs.bon && 'n-v4-bon')}>{R.vs.texte}{R.vs.suite ? ' ' + R.vs.suite : ''}</span> : null;
+    const vs = R.vs && R.vs.texte ? <span className={cx('n-v4a-vs', R.vs.bon && 'n-v4-bon')} data-signe={R.vs.bon ? '+' : undefined}>{R.vs.texte}{R.vs.suite ? ' ' + R.vs.suite : ''}</span> : null;
     recuLigne[0] = { ...recuLigne[0], valeur: <span className="n-v4a-benef">{recuTexte(R.valeur)}{vs ? <small>{vs}</small> : null}{l ? <small data-arg-couverture={l}>{l}</small> : null}</span>,
       onClick: R.onCouverture || null, attrs: { ...recuLigne[0].attrs, ...lignesBenefice(!!vs, !!l), 'aria-label': [R.libelle, montant(R.valeur), R.vs && R.vs.texte ? R.vs.texte + ' ' + (R.vs.suite || '') : '', l].filter(Boolean).join(' · ') } };
   }
@@ -136,7 +137,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // le grand total du graphique est LE chiffre, la comparaison au mois d'avant (celle du reçu) passe sur sa ligne, et le panneau
   // garde ses repères (`data-arg-panneau="recu"`, montant, écart) sur une marque cachée — §7 : un nombre ne s'écrit qu'une fois.
   const recuFondu = (memeQueVendu || memeQueFinal) && !R.couverture;   // (intégration) « Vendu en … » ou le total des finalisées : le même nombre
-  const vsFondu = recuFondu && R.vs && R.vs.texte ? <span className={cx('n-v4a-vs', 'n-v4a-gr-vs', R.vs.bon && 'n-v4-bon')} data-arg-vs-fondu="">{R.vs.texte}{R.vs.suite ? ' ' + R.vs.suite : ''}</span> : null;
+  const vsFondu = recuFondu && R.vs && R.vs.texte ? <span className={cx('n-v4a-vs', 'n-v4a-gr-vs', R.vs.bon && 'n-v4-bon')} data-signe={R.vs.bon ? '+' : undefined} data-arg-vs-fondu="">{R.vs.texte}{R.vs.suite ? ' ' + R.vs.suite : ''}</span> : null;
   // (intégration) Avec « Vendu en … » en tête de liste, seule la rangée « Reçu » s'efface ; la rangée du vendu reste.
   const recuLigneR = recuLigne.find((l) => l.cle === 'recu') || null;
   const recuVisible = recuFondu ? recuLigne.filter((l) => l.cle !== 'recu') : recuLigne;
@@ -165,11 +166,14 @@ export function VueArgentV4({ V, montant, avant = null }) {
               valeur={!lu ? undefined : hv == null ? (pilEnHaut ? <><span className="n-v4-inconnu" data-v4-inconnu="">—</span>{pilManque}{raisonEl}</> : null) : (hv < 0 && Math.round(Math.abs(hv) * 100) ? '−' : '') + nb(Math.abs(hv))} unite={hv == null ? '' : '€'} sous={sous}
               attrs={{ 'data-arg-heros': 'benefice', 'data-arg-heros-inconnu': lu && hv == null ? '' : undefined, 'data-benef-notion': lu && H ? H.notion : '', 'data-arg-heros-cents': hv == null ? '' : String(Math.round(hv * 100)), 'data-arg-marge': lu && H && H.marge != null ? String(Math.round(H.marge * 1000) / 10) : '' }}/>
             {recuVisible.length ? <ListeChiffres lignes={recuVisible} attrs={{ 'data-arg-recu-liste': '' }}/> : null}
+            {/* (17 déc., lot-annule) « Peut-être faux : 1 vente annulée non reliée » : le chiffre ne change pas, la ligne le dit. */}
+            {V && V.cle ? <AvertAnnulation mois={String(V.cle)} lieu="argent"/> : null}
+            <NoteVentesVieilles lieu="argent"/>
           </div>
           <div className="n-v4a-b-graphe" data-arg-graphe-rien={G && (G.pasPublie || G.n === 0) ? '' : undefined}>
             {recuFondu && recuLigneR ? <span hidden {...recuLigneR.attrs} aria-label={undefined} data-arg-recu-fondu=""/> : null}
             <GrapheLazy mode={V ? V.mode : 'mois'} titre={V ? tr('v4g.venduEn', { p: V.periode }) : ''} points={G ? G.points : null} courbe={G ? G.courbe : null}
-              suite={vsFondu} total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.pasPublie ? tr('v4g.pasPublie') : G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>
+              suite={vsFondu} redit={!!(VD && VD.valeur != null && !VD.couverture && G && G.total != null && Math.round(VD.valeur * 100) === Math.round(G.total * 100))} total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.pasPublie ? tr('v4g.pasPublie') : G && G.passu ? tr('v4g.passu') : G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>
           </div>
           {plusieursSites ? blocsBas : null}
         </div>

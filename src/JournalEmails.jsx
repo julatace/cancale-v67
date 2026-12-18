@@ -14,10 +14,10 @@ import { lectureEmail, ETATS_JOURNAL, FILTRES_TYPE } from './journalEmail.js';
 import { requeteJsonBornee } from './requeteJsonBornee.js';
 import { EtatPanne } from './composants/EtatPanne.jsx';
 import './journal-emails.css';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { trj } from './i18n/react.js';
 
-const quand = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'date non lue'; };
+const quand = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'date non lue'; };
 const formeOk = (j) => j && j.ok === true && Array.isArray(j.emails) && j.compteurs && typeof j.compteurs.sur === 'number';
 
 function TexteEmail({ id, headers }) {

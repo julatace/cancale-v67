@@ -9,7 +9,7 @@ export default {
   "commun.actionsEcran": "Actions for this screen",
   "commun.impossibleChargerCes": "Couldn’t load this data",
   // ── App.jsx + ecrans/FilsTous.jsx + ecrans/MessagesLeboncoin.jsx + BilanSynchronisation.jsx + SynchronisationVinted.jsx + OffresAuto.jsx + ActionsClaires.jsx + composants/EtatPanne.jsx + composants/ChampRecherche.jsx + composants/Illustration.jsx
-  "commun.jeAiPu": "I couldn’t read your Vinted accounts — that’s not “no linked account”.",
+  "commun.jeAiPu": "Vinted accounts unavailable for now. Nothing is lost.",
   "commun.aucunCompteVinted": "No Vinted account linked",
   "commun.relierCompte": "Link an account",
   "commun.dicterRecherche": "Dictate the search",
@@ -27,10 +27,10 @@ export default {
   "commun.verifie2": "Checked",
   "commun.resteJour": " · the rest is up to date.",
   // (15 déc., revue parfaite C) EtatPanne et « Revoir l’accueil des comptes reliés » passent par tr()
-  "panne.passu": "{quoi}: not known for now.",
-  "panne.cetteLecture": "This read",
-  "panne.sansRaison": "The read did not answer.",
-  "panne.enCours": "Reading…",
+  "panne.passu": "{quoi}: couldn’t load.",
+  "panne.cetteLecture": "This content",
+  "panne.sansRaison": "The server didn’t answer.",
+  "panne.enCours": "Loading…",
   "cnx.revoirAccueil": "See the linked accounts welcome again",
   "reglages.statut.local": "On this device only",
   "reglages.statut.lectureSeule": "No subscription: nothing is saved for now",

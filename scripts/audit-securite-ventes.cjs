@@ -136,7 +136,7 @@ async function verifier(M, A, { silence = false } = {}) {
   const m2 = A.motsAnneau(progressionObjectif(obj, { valeur: null, manque: ['eBay'] }), quand);
   dit(m2.centre === '—' && m2.pct === null && m2.etat === 'passu' && !/0\s?%/.test(m2.centre + m2.ligne), 'A · vendu pas su ⇒ « — » et la raison, jamais « 0 % »', JSON.stringify(m2));
   const m3 = A.motsAnneau(progressionObjectif(obj, { valeur: 700, partiel: true, manque: ['Leboncoin'] }), quand);
-  dit(m3.centre === '≥ 35 %' && /au plus 1\s300/.test(m3.ligne), 'A · « au moins » ⇒ « ≥ 35 % » et « encore au plus … »', JSON.stringify(m3));
+  dit(m3.centre === 'au moins 35 %' && /au plus 1\s300/.test(m3.ligne), 'A · « au moins » ⇒ « au moins 35 % » (17 déc., textes-audit n° 27) et « encore au plus … »', JSON.stringify(m3));
   const m4 = A.motsAnneau(progressionObjectif(obj, { valeur: 2100 }), quand);
   dit(m4.etat === 'atteint' && m4.ligne === 'Objectif atteint', 'A · atteint ⇒ « Objectif atteint »', JSON.stringify(m4));
   const m5 = A.motsAnneau(progressionObjectif({ type: 'benefice', valeur: 500, cache: {} }, { valeur: 120 }), new Date(2026, 10, 30, 9).getTime());

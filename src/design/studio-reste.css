@@ -94,6 +94,9 @@
 :root[data-theme="dark"]:root:root:root:root:root body .vrm-cx[data-espace="autres"] { background-image: radial-gradient(90% 40% at 18% 0%, rgb(244 244 245 / .10), transparent 70%), linear-gradient(180deg, var(--sb-haut) 0%, var(--sb-aplat) 40%, var(--sb-bas) 100%) !important; }
 :root:root:root:root:root:root body .vrm-cx .vrm-cx-marque { background: transparent !important; color: var(--sb-encre) !important; }
 :root:root:root:root:root:root body .vrm-cx .vrm-cx-aurore { display: none !important; }
+/* (16 déc., onboarding) Le « tnum » de tout l'app élargit le trait d'union d'Inter (« e - mail », +5 px mesurés) :
+   l'écran de connexion est du texte, pas des colonnes de chiffres. */
+:root:root:root:root:root:root body .vrm-cx, :root:root:root:root:root:root body .vrm-cx * { font-feature-settings: "kern" 1, "cv11" 1 !important; font-variant-numeric: normal !important; }
 :root:root:root:root:root:root body .vrm-cx .vrm-cx-logo { min-height: 44px !important; }
 :root:root:root:root:root:root body .vrm-cx .vrm-cx-logo img { box-shadow: none !important; }
 :root:root:root:root:root:root body .vrm-cx .vrm-cx-retour { color: var(--sb-lien) !important; font-weight: 600 !important; }

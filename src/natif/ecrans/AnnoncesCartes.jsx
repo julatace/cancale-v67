@@ -8,7 +8,7 @@
 // Aucun geste de plateforme ici : le « ⋯ » ouvre la feuille des gestes EXISTANTS de l'écran (les mêmes que « Actions »).
 import React from 'react';
 import { titreTaille, VignetteV4 } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
-import { tr } from '../../i18n/index.js';
+import { tr, localeCourante } from '../../i18n/index.js';
 import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';
 import { Glyphe } from '../icones.jsx';
@@ -37,7 +37,7 @@ export function traceDe(a) {
   const t = l.slice().sort((x, y) => (y.bloque.le || 0) - (x.bloque.le || 0))[0].bloque;
   return { le: t.le, par: t.par };
 }
-const dateJour = (ms) => { try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+const dateJour = (ms) => { try { return new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 export const texteTrace = (t) => (!t ? '' : t.le == null ? tr('egalite.d.trace.inconnu') : tr('egalite.d.trace.' + (t.par === 'vu' ? 'vu' : t.par === 'numero' ? 'numero' : 'lecture'), { d: dateJour(t.le) }));
 // (1er déc., ebay-parite) Une annonce eBay TERMINÉE sans vente (`ebay_inactives`), d'un article au N° connu que rien ne dit vendu :
 // son seul geste est « Remettre en vente » (la règle complète : `relanceDansAnnonces`, src/ebayParite.js, jugée par l'action).
@@ -129,7 +129,7 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
         {grise && selection.raison ? <span className="n-ad-trace" data-ad-raison="">{selection.raison}</span> : null}
         <span className="n-ad-ligne">
           {(!groupe || a.sites.length > 1) && a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>)}
-          <span className="n-ad-prix" data-ad-prix={a.prix != null ? '1' : '0'}>{a.prix != null ? euros(a.prix) : '—'}</span>
+          <span className="n-ad-prix" data-ad-prix={a.prix != null ? '1' : '0'} data-ad-prix-v={a.prix != null ? String(a.prix) : ''}>{a.prix != null ? euros(a.prix) : '—'}</span>
           <span className="n-ad-espace"/>
           {onGestes && !selection ? <BoutonPlus a={a} onGestes={onGestes} className="n-ad-plus"/> : null}
         </span>
@@ -165,7 +165,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
   const trace = a.etat === 'bloque' ? traceDe(a) : null;
   const grise = selection && !selection.cochable;
   const ic = (n) => (Icon ? <Icon name={n} size={13}/> : null);
-  const prix = <span className="n-ar-prix" data-ad-prix={a.prix != null ? '1' : '0'}>{a.prix != null ? euros(a.prix) : '—'}</span>;
+  const prix = <span className="n-ar-prix" data-ad-prix={a.prix != null ? '1' : '0'} data-ad-prix-v={a.prix != null ? String(a.prix) : ''}>{a.prix != null ? euros(a.prix) : '—'}</span>;
   const bouts = [];
   if (trace) bouts.push(<span key="trace" className="n-ad-trace" data-ad-trace={trace.par}>{texteTrace(trace)}</span>);
   else {

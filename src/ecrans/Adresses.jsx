@@ -12,7 +12,7 @@ import { EtatPanne } from "../composants/EtatPanne.jsx";
 import { normAdresse, ADRESSE_COLLECTRICE, estAdresseCollectrice } from "../../api/_lib/proprietaire-email.js";
 // ⟦← App.jsx #3⟧
 import { adressesSansCompte, comptesSansAdresse, relierAdresse, CLE_ADRESSES_ACHETEUR } from "../adressesSansCompte.js";
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 
 // ⟦← App.jsx #4⟧
 // (10 nov.) `ComptesARelierColis` (le bandeau « N colis de X : ses e-mails n'arrivent pas ») est retiré :
@@ -72,7 +72,7 @@ function AdressesSansCompte({ comptes }) {
   };
   const annulerAcheteur = (adresse) => { const n = { ...(load(CLE_ADRESSES_ACHETEUR, {}) || {}) }; delete n[adresse]; save(CLE_ADRESSES_ACHETEUR, n); setAcheteurs(n); };
   const marquees = Object.keys(acheteurs || {});
-  const jour = (d) => { const t = Date.parse(d || ''); return Number.isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''; };
+  const jour = (d) => { const t = Date.parse(d || ''); return Number.isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''; };
   if (liste === undefined) return null;   // en cours : rien ne s'affirme, rien ne clignote
   if (liste === null) return <div className="vrm-sans-compte" data-adresses-sans-compte="pas-su"><EtatPanne compact quoi="Les adresses sans compte" raison="Tes e-mails ou tes adresses n’ont pas pu être lus. Rien n’est changé." onReessayer={charger}/></div>;
   if (!liste.length && !marquees.length) return null;

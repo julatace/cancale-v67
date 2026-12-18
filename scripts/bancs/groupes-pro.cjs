@@ -483,8 +483,8 @@ function attenduVentesMois() {
         await pg.click('[data-gp-periodes] [data-gp-seg="annee"]');
         await pg.waitForSelector('[data-gp-classement="lu"][data-gp-periode="annee"]', { timeout: 10000 });
         await pg.click('[data-gp-plus]').catch(() => {});
-        const partiel = await pg.$$eval('[data-gp-ligne]', (l) => l.filter((x) => /Membre (\d+)/.test(x.innerText) && Number(/Membre (\d+)/.exec(x.innerText)[1]) % 11 === 0).map((x) => /≥/.test(x.querySelector('.gp-ligne-valeur').textContent)));
-        dit(partiel.length > 0 && partiel.every(Boolean), 'année : une publication de janvier s’affiche « ≥ » (au moins), jamais comme complète', JSON.stringify(partiel.slice(0, 5)));
+        const partiel = await pg.$$eval('[data-gp-ligne]', (l) => l.filter((x) => /Membre (\d+)/.test(x.innerText) && Number(/Membre (\d+)/.exec(x.innerText)[1]) % 11 === 0).map((x) => /≥|au moins/.test(x.querySelector('.gp-ligne-valeur').textContent)));
+        dit(partiel.length > 0 && partiel.every(Boolean), 'année : une publication de janvier s’affiche « au moins », jamais comme complète', JSON.stringify(partiel.slice(0, 5)));
         // Bénéfice : couverture dite ; vitesse : croissante.
         await pg.click('[data-gp-periodes] [data-gp-seg="mois"]');
         await pg.click('[data-gp-metriques] [data-gp-seg="benefice"]');

@@ -64,7 +64,7 @@ const MAIN = () => ({ vinted_annonce_numeros: { 9210: { numero: '127' }, 9301: {
 const lignes = () => {
   const l = [
     { id: 'main', data: MAIN() },
-    { id: 'harvest_111_listings', data: { capturedAt: new Date().toISOString(), payload: { items: etat.phase === 3 ? [VIEILLE, ...ANN_N] : [VIEILLE], pagination: { total_entries: etat.phase === 3 ? 5 : 1 } } } },
+    { id: 'harvest_111_listings', data: { capturedAt: new Date().toISOString(), payload: { items: etat.phase === 3 ? [VIEILLE, ...ANN_N] : etat.vieillePartie ? [ANN_N[1]] : [VIEILLE], pagination: { total_entries: etat.phase === 3 ? 5 : 1 } } } },
     { id: 'harvest_222_listings', data: { capturedAt: new Date().toISOString(), payload: { items: etat.phase === 1 ? [] : [NOUVELLE, JUMELLE], pagination: { total_entries: etat.phase === 1 ? 0 : 2 } } } },
     { id: 'vinted_item_details', data: { 9210: { description: 'Air Max 90 portées trois fois, très propres, boîte d’origine.', photos: SIX }, ...Object.fromEntries(NOMBRES.map((n, k) => [9301 + k, { description: `Gel portées une fois, ${n} photos, boîte d’origine.`, photos: PHOTOS_N(n, k + 1) }])) } },
     { id: 'coffre_111_9210', data: { title: 'Nike Air Max 90 blanc taille 42', desc: 'Air Max 90 portées trois fois, très propres, boîte d’origine.', brand: 'Nike', size: '42', etat: 'Très bon état', price: 79, photos: SIX } },
@@ -151,6 +151,7 @@ const clic = async (pg, sel) => { const l = pg.locator(sel).first(); await l.scr
 const ls = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }, k);
 const pleinsVus = (pg, F) => pg.$$eval(`${F} [data-n-variante="plein"], ${F} .vrm-b-primaire`, (l) => l.filter((x) => !x.closest('[hidden]') && !x.closest('details:not([open])') && x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 40)));
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+let compris = false;
 const ouvrir = async (pg, id) => {
   await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
   const g = `[data-ad-gestes="vinted#${id}"]`;
@@ -159,6 +160,11 @@ const ouvrir = async (pg, id) => {
   // La copie gardée de l'écran s'affiche d'abord (« Dernière copie de cet écran… ») : on attend la lecture fraîche.
   await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000);
   await pg.waitForTimeout(800);
+  if (compris) for (let k = 0; k < 12; k++) {   // l'explication « Ton N° te suit » s'ouvre une fois, un peu après l'écran
+    const c = pg.locator('button', { hasText: /^\s*Compris\s*$/ }).filter({ visible: true }).first();
+    if (await c.count()) { await c.click().catch(() => {}); await pg.waitForTimeout(700); break; }
+    await pg.waitForTimeout(500);
+  }
   const coche = `[data-tt-ligne*="${id}"] input.n-tt-coche`;
   // (14 déc.) Le tableau se dessine APRÈS la barre (« Choisir une action ») : on attend la rangée de CET article (ou ses gestes).
   await pg.waitForSelector(`${g}, ${coche}`, { timeout: 20000 }).catch(() => {});
@@ -224,7 +230,7 @@ const ouvrir = async (pg, id) => {
       if (process.env.VUES && !process.env.VUES.split(',').includes(T.replace(' ', '-'))) continue;
       const tel = vp.width < 600, video = tel && !sombre ? path.join(SHOTS, 'video') : null;
       const cap = (x) => path.join(SHOTS, `republier-main-${vp.width}-${sombre ? 'sombre' : 'clair'}-${x}.png`);
-      etat.phase = 1; etat.ecrites = new Map(); etat.marqueId = null; etat.posts = [];
+      etat.phase = 1; etat.ecrites = new Map(); etat.marqueId = null; etat.posts = []; compris = false;
       console.log('── ' + T);
       const { ctx, pg, errs } = await contexte(b, vp, sombre, video);
       try {
@@ -295,7 +301,11 @@ const ouvrir = async (pg, id) => {
         // L'ancienne est encore en ligne (la suppression attend l'extension) : la feuille se rouvre depuis Annonces.
         // Une NOUVELLE visite (la mémoire de session des lectures est vidée, comme à la prochaine ouverture de l'app).
         await pg.evaluate(() => { try { sessionStorage.clear(); } catch (_) {} });
+        // (17 déc.) La nouvelle reconnue par sa marque, VRM l'explique UNE fois (« Ton N° te suit », src/reconnu/Explication.jsx,
+        // feuille par-dessus l'écran) : comme lui, « Compris » d'abord — sinon le toucher sur la rangée tombe sur la feuille.
+        compris = true;
         const F2 = await ouvrir(pg, 9210);
+        dit(!!F2, `P6 ${T} la feuille se rouvre sur l’article (après « Compris » de l’explication)`);
         const lien = F2 ? await attendre(pg, (f) => { const fin = document.querySelector(`${f} [data-main-aller="fini"]`); if (fin && document.querySelector(f).getAttribute('data-main-etape') !== 'fini') fin.click(); const x = document.querySelector(`${f} [data-rgm-par-marque]`); return x ? x.getAttribute('data-rgm-par-marque') : null; }, 20000, F2) : null;
         const s2 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210']);
         if (process.env.DEBUG_RM) console.log('    DBG ' + JSON.stringify(await pg.evaluate(() => window.__rmDebug || null)).slice(0, 600));
@@ -303,6 +313,21 @@ const ouvrir = async (pg, id) => {
         const deuxSous127 = await pg.evaluate(() => { const t = document.querySelector('[data-rg-fin]'); return t ? t.getAttribute('data-rg-fin') : null; });
         dit(deuxSous127 !== 'fait', `P6 ${T} l’ancienne encore en ligne : le N°127 attend (jamais deux annonces présentes sous un N°)`, deuxSous127);
         if (lien) await pg.screenshot({ path: cap('10-reconnue') });
+        // P8 (17 déc., repris de republier-guide R3/R5, retiré) l'extension a supprimé l'ancienne : la lecture du dressing ne la
+        // porte plus ⇒ relu SANS toucher (retour au premier plan) : « Supprimée », et le N°127 passe à la nouvelle (« C'est
+        // republié »), noté dans « Ce que VRM a fait ».
+        if (F2) {
+          etat.vieillePartie = true;
+          await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+          const partie = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rg-ancienne]`); return x && x.getAttribute('data-rg-ancienne') === 'partie' ? x.textContent.trim() : null; }, 30000, F2);
+          dit(partie && /Supprimée/.test(partie), `P8 ${T} l’ancienne n’est plus lue : « Supprimée », relu sans toucher`, partie || await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rg-ancienne]`); return x ? x.getAttribute('data-rg-ancienne') : null; }, F2));
+          const finR = await attendre(pg, (f) => { const fin = document.querySelector(`${f} [data-main-aller="fini"]`); if (fin && document.querySelector(f).getAttribute('data-main-etape') !== 'fini') fin.click(); const x = document.querySelector(`${f} [data-rg-fin]`); return x && x.getAttribute('data-rg-fin') === 'fait' ? (x.textContent.trim() || 'fait') : null; }, 30000, F2);
+          dit(!!finR, `P8 ${T} « C’est republié » : le N°127 a passé à la nouvelle (9290)`, finR || await pg.evaluate(() => { const x = document.querySelector('[data-rg-fin]'); return x ? x.getAttribute('data-rg-fin') : null; }));
+          const lireNum = () => { try { const v = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); return { n9290: v['9290'] && v['9290'].numero, n9291: v['9291'] && v['9291'].numero, n9210: v['9210'] && v['9210'].numero }; } catch (_) { return null; } };
+          const num = (await attendre(pg, `(${lireNum.toString()})()?.n9290 ? (${lireNum.toString()})() : null`, 15000)) || await pg.evaluate(lireNum);
+          dit(num && String(num.n9290) === '127' && String(num.n9291 || '') !== '127', `P8 ${T} le N°127 est sur 9290, jamais sur la jumelle`, num);
+          etat.vieillePartie = false;
+        }
         dit(!(await deborde(pg)), `P7 ${T} rien ne déborde`);
         dit(!errs.length, `P7 ${T} aucune erreur de page`, errs.slice(0, 3));
       } catch (e) { dit(false, `${T} le parcours se joue`, e.message); await pg.screenshot({ path: cap('erreur') }).catch(() => {}); }

@@ -5,9 +5,11 @@
    Mêmes règles que natif.css : la couche `vrm-natif`, que des jetons `--n-*`, aucune priorité forcée.
    ════════════════════════════════════════════════════════════════════════════ */
 @layer vrm-natif {
-  /* ── La page : au téléphone, toute la largeur ; à l'ordinateur, à droite de la barre latérale (qui reste visible) ── */
+  /* ── La page : au téléphone, toute la largeur ; à l'ordinateur, à droite de la barre latérale (qui reste visible) ──
+     (17 déc., audit tablette T3) LA règle de coque (src/coque.js MQ_ORDINATEUR, recopiée mot pour mot) : sous « 1024 » seule, un
+     iPad en portrait (coque d'ordinateur dès 744 px au doigt) recevait une fiche de toute la largeur, posée PAR-DESSUS la barre. */
   .n-poussee.n-fiche > .n-page-contenu { padding-top: 0; }
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
     .n-poussee.n-fiche:not([data-n-volet]) { left: var(--n-l-laterale); border-left: .5px solid var(--n-trait); }
     .n-poussee.n-fiche > .n-page-contenu { max-width: 1240px; }
   }
@@ -251,6 +253,10 @@
 }
 @layer vrm-natif {
   @media (min-width: 1024px) { .nf[data-nf-ordi] .nf-defile { max-height: none; } }
+  /* (17 déc., audit tablette T9) De 1024 à 1279 px (iPad Pro en portrait, 784 px à droite de la barre latérale) : à 45/55, le tableau
+     « Sur les sites » (Site · Prix · Vues · Favoris · Date · État) perdait sa colonne d'état (« En… », « Pub… »). La galerie prend
+     un tiers, les informations deux. */
+  @media (min-width: 1024px) and (max-width: 1279px) { .nf[data-nf-ordi] { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 24px; } }
 }
 
 /* ── (3 déc., lot gestes-partout) « PARTOUT », au style de l'ÎLE DYNAMIQUE (src/natif/ile.css, choix de Julien) ─────────────
@@ -294,4 +300,8 @@
   .gp-bandeau-pq .n-pourquoi-texte p { margin: 0 0 8px; font: 400 13px/18px system-ui, sans-serif; color: rgb(255 255 255 / .72); }
   .gp-pourquoi { margin: -4px var(--n-marge) 12px; }
   .gp-pourquoi .n-pourquoi-texte p { margin: 0 0 6px; font: var(--n-t-second); color: var(--n-encre-2); }
+}
+/* (17 déc., lot lots-achetes) Les rangées du lot sous « Relié » (fiche à l'ordinateur). */
+@layer vrm-natif {
+  .nf-lot { margin: 8px 0 0; }
 }

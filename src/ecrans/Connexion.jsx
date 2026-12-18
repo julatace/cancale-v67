@@ -8,6 +8,7 @@ import { CLE_PARRAIN, CODE_PARRAIN_RE } from '../abonnement/etatAbonnement.js';
 import { lireApercuParrain } from '../parrainage/parrainage.js';
 import { codePartenaireGarde } from '../partenaires/lien.js';
 import { langueNavigateur, LANGUES_COMPTE } from '../langueCompte.js';
+import { lazySur } from '../chargementSur.js';
 import { tr, langueCourante } from '../i18n/index.js';
 import { noterLienDemande } from '../lienEmail.js';
 // (16 déc., securite-connexion) UNE règle du mot de passe (10 signes, lettres et chiffres, pas un des plus courants).
@@ -19,6 +20,8 @@ import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTING
 // (11 nov., lot traduction) Les textes visibles passent par `tr()` (src/i18n/index.js) :
 // `t` est pris partout dans ce fichier comme nom de variable, d'où l'alias `tr`.
 import ChoixLangue from "../i18n/ChoixLangue.jsx";
+// (16 déc., onboarding) « Vérifie ton e-mail » : l'étape du code, à part (chargée quand elle sert, ses textes avec elle).
+const CodeEmail = lazySur(() => import('../codeEmail/CodeEmail.jsx'));
 
 // ⟦← App.jsx #2⟧   // (15 nov.) programme partenaire
 const codeParrainGarde = () => { try { const c = String(localStorage.getItem(CLE_PARRAIN) || ''); return CODE_PARRAIN_RE.test(c) ? c : ''; } catch (_) { return ''; } };
@@ -61,7 +64,9 @@ const authConfirmFromLink = async (raw, email) => {
   let q = null, typeFragment='';
   // (7 déc., fix-mails-cycle) Le code de l'e-mail s'écrit souvent « 123 456 » ou « 123-456 » : chiffres seuls d'abord.
   const chiffres = /^[\d\s-]+$/.test(txt) ? txt.replace(/\D/g, '') : '';
-  if (/^\d{6}$/.test(chiffres)) q = new URLSearchParams({ token: chiffres, type: 'signup' });  // code à 6 chiffres
+  // (16 déc., onboarding) 6 à 10 chiffres : la longueur du code se règle chez Supabase (6 par défaut).
+  const estCode = /^\d{6,10}$/.test(chiffres);
+  if (estCode) q = new URLSearchParams({ token: chiffres, type: 'signup' });  // le code de l'e-mail
   else {
     try { const u=new URL(txt);q=u.searchParams;typeFragment=new URLSearchParams(u.hash.slice(1)).get('type')||''; }
     catch (_) { const i = txt.indexOf('?'); if (i >= 0) q = new URLSearchParams(txt.slice(i + 1)); }
@@ -77,12 +82,13 @@ const authConfirmFromLink = async (raw, email) => {
   // à 6 chiffres (`{token, email}`), le serveur le hache une deuxième fois et le
   // rejette systématiquement. On ne prend ce format QUE pour un vrai code court
   // tapé à la main.
-  const body = (!hash && /^\d{6}$/.test(String(token)))
+  const body = (!hash && /^\d{6,10}$/.test(String(token)))
     ? { type, token, email: String(email || '').trim().toLowerCase() }
     : { type, token_hash: hash || token };
   const r = await authCall('verify', body);
   if (!r.ok) {
-    if (/expired|invalid/i.test(r.error)) return { ok: false, error: tr('cx.lien.expire') };
+    // (16 déc., onboarding) Un CODE tapé faux n'est pas « un lien expiré » : on dit le code, et le geste (relire, ou renvoyer).
+    if (/expired|invalid/i.test(r.error)) return { ok: false, error: tr(estCode ? 'cx.lien.codeFaux' : 'cx.lien.expire') };
     return { ok: false, error: erreurAuthLisible(r.error) };
   }
   const j=r.json;
@@ -433,6 +439,9 @@ function AuthScreen() {
   // la phrase dit le temps qui reste. Une autre adresse tapée remet à zéro.
   const [finAttente, setFinAttente] = React.useState(0);
   const resteAttente = useSecondesRestantes(finAttente);
+  // (16 déc., onboarding) L'attente du « Renvoyer le code » de l'étape du code (60 s après chaque envoi, comme Supabase).
+  const [finRenvoi, setFinRenvoi] = React.useState(0);
+  const resteRenvoi = useSecondesRestantes(finRenvoi);
   const enAttenteEmail = resteAttente > 0;
   const attendreEmail = (r) => { if (r && r.attente) { setFinAttente(Date.now() + r.attente * 1000); setErr(''); return true; } return false; };
   const captcha = useCaptcha();
@@ -486,20 +495,26 @@ function AuthScreen() {
     else if (moyensConnexion.statut === 'initial') loadAuthSettings();
   }, [moyensConnexion.statut]);
 
-  const actionConfirmation = async (action) => {
-    if(busy||demandeEnCours.current||(action!=='confirmer'&&enAttenteEmail))return;
-    demandeEnCours.current=true;setBusy(true);setErr('');setInfo('');
-    try {
-      const r=await (action==='confirmer'?authConfirmFromLink(confirmLink,email):action==='renvoyer'?authResendConfirm(email):authMagicLink(email));
-      if(!r.ok){if(r.recovery){setMode('reset');setNeedConfirm(false);setConfirmLink('');}if(!attendreEmail(r))setErr(r.error);return;}
-      if(action==='confirmer'){
-        setNeedConfirm(false);setConfirmLink('');
-        setInfo(r.connected?tr('auth.info.compteConfirme'):tr('auth.info.adresseConfirmee'));
-        if(r.connected)setTimeout(()=>location.reload(),800);
-      } else if(action==='renvoyer')setInfo(tr('auth.info.nouvelEmail'));
-      else setInfo(tr('auth.info.lienEnvoye'));
-    } catch (_) {setErr(tr('auth.err.demande'));}
-    finally {demandeEnCours.current=false;setBusy(false);}
+  // (16 déc., onboarding) L'étape du code (src/codeEmail/CodeEmail.jsx) : chaque geste rend son résultat à l'écran,
+  // qui tremble, dit, ou montre la roue. Un code bon ⇒ la session, l'app se recharge.
+  const confirmerCode = async (valeur) => {
+    const r = await authConfirmFromLink(valeur, email);
+    if (!r.ok) { if (r.recovery) { setMode('reset'); setNeedConfirm(false); setConfirmLink(''); } return r; }
+    if (r.connected) setTimeout(() => location.reload(), 400);
+    else { setNeedConfirm(false); setInfo(tr('auth.info.adresseConfirmee')); }
+    return r;
+  };
+  const renvoyerCode = async () => {
+    const r = await authResendConfirm(email);
+    if (!r.ok) { if (r.attente) { setFinRenvoi(Date.now() + r.attente * 1000); return null; } return r; }
+    setFinRenvoi(Date.now() + 60 * 1000);   // Supabase refuse un nouvel e-mail avant 60 s : l'attente se voit, sans essai raté
+    return r;
+  };
+  const lienConnexion = async () => {
+    const r = await authMagicLink(email);
+    if (!r.ok && r.attente) { setFinRenvoi(Date.now() + r.attente * 1000); return null; }
+    if (r.ok) setFinRenvoi(Date.now() + 60 * 1000);
+    return r;
   };
 
   const submit = async (e) => {
@@ -537,7 +552,7 @@ function AuthScreen() {
         try { if (prenom.trim()) { localStorage.setItem('vrm_prenom', JSON.stringify(prenom.trim())); save('vrm_prenom', prenom.trim()); } } catch (_) {}
         const r = await authSignUp(email, pw, prenom);
         if (!r.ok) { if(attendreEmail(r)){} else if(r.incertain){setMode('in');setInfo(r.error);}else setErr(r.error); }
-        else if (r.needsConfirm) { setNeedConfirm(true); setVientDeCreer(true); setMode('in'); setInfo(tr('auth.info.compteCree')); }
+        else if (r.needsConfirm) { setNeedConfirm(true); setVientDeCreer(true); setMode('in'); setInfo(''); setFinRenvoi(Date.now() + 60 * 1000); }
         else location.reload();
       } else {
         const r = await authSignIn(email, pw);
@@ -554,6 +569,19 @@ function AuthScreen() {
   // 16 px : sous 16 px, Safari iPhone ZOOME la page au toucher d'un champ.
   const field = { width:'100%', boxSizing:'border-box', border:`1px solid ${C.border}`, borderRadius:12,
     padding:'0 14px', height:50, fontSize:17, background:C.card, color:C.text, outline:'none', fontFamily:'inherit' };
+
+  // (16 déc., onboarding — Julien : « c'est horrible, appuie-toi sur Apple ») En attente de confirmation : l'étape du code,
+  // plein écran, à la place du formulaire (plus une boîte dans la carte de connexion).
+  if (needConfirm && mode === 'in') return (
+    <React.Suspense fallback={<div className="vrm-code" data-code-email-charge=""/>}>
+      <CodeEmail email={String(email).trim().toLowerCase()} resteAttente={Math.max(resteRenvoi, resteAttente)}
+        onValider={confirmerCode} onColler={confirmerCode} onRenvoyer={renvoyerCode} onLien={lienConnexion}
+        /* (16 déc.) « Renvoyer » et le lien de connexion sont des routes protégées (src/captcha.js) : le widget anti-robot
+           vit AUSSI sur cette étape (sinon ils partent sans jeton et GoTrue les refuse), et ils attendent qu'il soit prêt. */
+        antiRobot={captchaActif() ? <CaptchaConnexion etat={captcha}/> : null} antiRobotPret={!captchaActif() || captcha.statut === 'pret'}
+        onRetour={() => { setNeedConfirm(false); setVientDeCreer(false); setErr(''); setInfo(''); }}
+        onModifier={() => { setNeedConfirm(false); setVientDeCreer(false); setErr(''); setInfo(''); setMode('up'); }}/>
+    </React.Suspense>);
 
   // 21 oct. — « l'onglet connexion est nul » : un logo carré au milieu d'un
   // fond gris, sans dire où l'on est. Deux colonnes sur ordinateur (la marque
@@ -786,46 +814,6 @@ function AuthScreen() {
           {/* Le décompte vit sur le bouton qui envoie (inscription, mot de passe
               oublié, « Renvoyer » d'un compte pas confirmé) ; sinon dans la phrase. */}
           {enAttenteEmail && !(mode==='reset'&&resetEnvoye) && <div role="status" aria-live="polite" data-auth-attente={resteAttente} style={{fontSize:13,color:C.text,background:`${C.warn}12`,border:`1px solid ${C.warn}44`,borderRadius:12,padding:'9px 11px',marginBottom:10,lineHeight:1.4}}>{(mode==='up'||mode==='reset'||(mode==='in'&&needConfirm)) ? tr('auth.delai.bouton') : tr('auth.delai.secondes', { n: resteAttente })}</div>}
-          {needConfirm && mode==='in' && (
-            <div style={{fontSize:12,color:C.text,background:`${C.warn}10`,border:`1px solid ${C.warn}44`,borderRadius:12,padding:'10px 11px',marginBottom:10,lineHeight:1.5}}>
-              {tr('auth.attente.avant')}<b>{email}</b>{tr('auth.attente.apres')}
-              <div style={{display:'flex',gap:7,marginTop:8,flexWrap:'wrap'}}>
-                <button type="button" data-auth-renvoyer="" disabled={busy||enAttenteEmail}
-                  onClick={()=>actionConfirmation('renvoyer')}
-                  style={{border:`1px solid ${C.warn}`,background:'transparent',color:C.warn,
-                    borderRadius:12,padding:'9px 13px',fontSize:12,fontWeight:600,cursor:(busy||enAttenteEmail)?'default':'pointer',opacity:enAttenteEmail?0.5:1,fontFamily:'inherit'}}>
-                  {enAttenteEmail ? tr('auth.renvoyerDans', { s: resteAttente }) : tr('auth.renvoyerEmail')}
-                </button>
-                <button type="button" data-auth-lien-connexion="" disabled={busy||enAttenteEmail}
-                  onClick={()=>actionConfirmation('lien')}
-                  style={{border:`1px solid ${C.border}`,background:'transparent',color:C.text,
-                    borderRadius:12,padding:'9px 13px',fontSize:12,fontWeight:600,cursor:(busy||enAttenteEmail)?'default':'pointer',opacity:enAttenteEmail?0.5:1,fontFamily:'inherit'}}>
-                  {tr('auth.lienConnexion')}
-                </button>
-              </div>
-              {/* (7 déc., fix-mails-cycle) Ouvert : l'e-mail dit « à saisir dans VRM », le champ se voit sans chercher. */}
-              <details className="vrm-cx-aide-confirmation" open>
-                <summary>{tr('auth.lienAide.q')}</summary>
-              <div style={{marginTop:8,fontSize:12,color:C.muted,lineHeight:1.5}}>
-                {/* « il renvoie vers une adresse de test » : vrai le 5 octobre (Site URL
-                    resté sur localhost:3000, mesuré dans les journaux), faux dès que
-                    Julien règle Supabase. La phrase ne dit plus que ce qui reste vrai
-                    dans les deux cas. */}
-                {tr('auth.lienAide.1')}<i>{tr('auth.lienAide.2')}</i>{tr('auth.lienAide.3')}
-                <b style={{color:C.text}}>{tr('auth.lienAide.4')}</b>{tr('auth.lienAide.5')}
-              </div>
-              <input aria-label={tr('auth.lienAide.label')} value={confirmLink} onChange={e=>setConfirmLink(e.target.value)} placeholder={tr('auth.lienAide.placeholder')}
-                style={{width:'100%',boxSizing:'border-box',marginTop:8,border:`1px solid ${C.border}`,borderRadius:12,
-                  padding:'10px 11px',fontSize:17,background:C.card,color:C.text,outline:'none',fontFamily:'inherit'}}/>
-                <button type="button" disabled={busy||!confirmLink.trim()}
-                  onClick={()=>actionConfirmation('confirmer')}
-                  style={{border:'none',background:C.accent,color:C.onAccent||'#fff',borderRadius:12,padding:'9px 13px',
-                    fontSize:12,fontWeight:600,cursor:(busy||!confirmLink.trim())?'default':'pointer',opacity:(busy||!confirmLink.trim())?0.5:1,fontFamily:'inherit'}}>
-                  {tr('auth.lienAide.confirmer')}
-                </button>
-              </details>
-            </div>
-          )}
           {info && <div role="status" aria-live="polite" style={{fontSize:13,color:C.accentTexte,background:`${C.accent}12`,border:`1px solid ${C.accent}44`,borderRadius:12,padding:'9px 11px',marginBottom:10,lineHeight:1.4}}>{info}</div>}
 
           {/* (8 nov., Julien) « Tu as déjà un lien qui ne s'ouvre pas ? … colle le

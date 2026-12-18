@@ -29,6 +29,7 @@
 // « du futur », un écran hors liste blanche ⇒ la valeur par défaut, jamais devinée.
 import { lienRecu, formeReprise } from './repriseEcran.js';
 import { periodeReutilisable, cleParcours, lireParcours } from './parcoursQuotidien.js';
+import { localeCourante, trOu } from './i18n/index.js';
 
 export const CLE_REPRISE_ECRANS = 'vrm_reprise_ecrans';
 export const DUREE_ECRAN = 12 * 3600000;
@@ -116,8 +117,8 @@ export function filtreSiteReprise(carte, ecran) {
 // · `annonces-tri` : 'oldest' est le DÉFAUT de la vue (le moteur d'avant le monte avec ce défaut) ⇒ l'ordre par défaut de
 //   chaque écran (« Ordre de l'écran » au tableau, « Plus récentes » au téléphone). Les tris d'avant gardent leur mot ; un
 //   tri de colonne sans mot d'avant s'écrit « colonne:sens » (le tableau seul sait le montrer, le téléphone garde son défaut).
-const TRI_COLONNE = { recent: ['date', 'desc'], price_desc: ['prix', 'desc'], price_asc: ['prix', 'asc'], favs: ['favoris', 'desc'], views: ['vues', 'desc'] };
-const TRI_TEL = { recent: 'recent', price_desc: 'prixHaut', price_asc: 'prixBas', views: 'vues', favs: 'favoris', 'date:asc': 'anciennes' };
+const TRI_COLONNE = { platform: ['site', 'asc'], recent: ['date', 'desc'], price_desc: ['prix', 'desc'], price_asc: ['prix', 'asc'], favs: ['favoris', 'desc'], views: ['vues', 'desc'] };
+const TRI_TEL = { recent: 'recent', price_desc: 'prixHaut', price_asc: 'prixBas', views: 'vues', favs: 'favoris', 'date:asc': 'anciennes', account: 'compte', platform: 'plateforme' };
 const COL_TRI_OK = /^([a-zA-Z]{1,20}):(asc|desc)$/;
 export const TRI_ANNONCES_DEFAUT = 'oldest';
 export function triAnnoncesVersColonne(v) {
@@ -266,9 +267,11 @@ export function texteValeur(nom, v) {
   if (estRecherche(nom)) return typeof v === 'string' && v.trim() ? `« ${v.trim().slice(0, 40)} »` : '';
   if (v && typeof v === 'object' && v.from) {
     if (typeof v.label === 'string' && v.label) return v.label;
-    const f = (d) => { try { return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+    const f = (d) => { try { return new Date(d).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
     return `${f(v.from)} → ${f(v.to)}`;
   }
+  if (nom === 'annonces-tri' && v === 'account') return trOu('v4a.tri.compte', 'Par compte');   // (17 déc., train #2226) les mots de la liste du tri, traduits
+  if (nom === 'annonces-tri' && v === 'platform') return trOu('v4a.tri.plateforme', 'Par plateforme');
   if (nom === 'annonces-tri' && typeof v === 'string' && TRI_ANNONCES[v]) return TRI_ANNONCES[v];
   // (4 déc.) Un tri de colonne du tableau, une sélection de plusieurs statuts : dits avec les mots de l'écran.
   if (nom === 'annonces-tri' && typeof v === 'string' && COL_TRI_OK.test(v)) { const [c, s] = v.split(':'); return (COLONNES_TRI[c] || c) + (s === 'asc' ? ' ↑' : ' ↓'); }

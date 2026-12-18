@@ -18,6 +18,7 @@
 // Trois états : `undefined` en lecture · `null` pas su · valeur. Module PUR (scripts/audit-partage-mois.cjs l'exécute).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { trOu } from './i18n/index.js';   // (17 déc., train #2226) le nom du fichier passe par la langue
 export const MODES_PARTAGE = ['montants', 'pourcents'];
 const SITES = { Vinted: 'vinted', Leboncoin: 'leboncoin', eBay: 'ebay', Ebay: 'ebay', Vestiaire: 'vestiaire', 'Vestiaire Collective': 'vestiaire' };
 const ORDRE = ['vinted', 'leboncoin', 'ebay', 'vestiaire', 'ailleurs'];
@@ -57,4 +58,4 @@ export function donneesPartage(V, mode = 'montants') {
 }
 
 // Le nom du fichier de l'image (aucun nom, aucun pseudo).
-export const nomFichierPartage = (D) => `VRM-mois-${(D && D.cle) || 'mois'}.png`;
+export const nomFichierPartage = (D) => trOu('pm.fichier', 'VRM-mois-{c}.png', { c: (D && D.cle) || trOu('pm.fichierMois', 'mois') });   // (17 déc., train #2226) le nom du fichier dans la langue

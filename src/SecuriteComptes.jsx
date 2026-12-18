@@ -16,7 +16,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { GroupeIos, Interrupteur } from './composants/Ios.jsx';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { AvatarCompte } from './natif/CompteV4.jsx';   // (9 déc., v4) la photo de profil et le pseudo, partout où un compte s'affiche
 import {
   CLE_SECURITE, PREFIXE_ETAT_SECU, SELECT_ETAT_SECU, PREFIXES_JOURNAL, SECU_NOMS, SECU_TYPES_REGLABLES,
@@ -65,7 +65,7 @@ function Reglages({ tout, plateforme, compte, poser, conseilCalme }) {
   const propre = compte ? ((tout && tout.comptes && tout.comptes[secuCle(plateforme, compte)]) || null) : null;
   const p = (champ, valeur) => poser({ plateforme, compte: compte || null, champ, valeur });
   const jours = [1, 2, 3, 4, 5, 6, 0];
-  const nomJour = (d) => { try { return new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 10, 1 + d))); } catch (_) { return String(d); } };
+  const nomJour = (d) => { try { return new Intl.DateTimeFormat(localeCourante(), { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 10, 1 + d))); } catch (_) { return String(d); } };
   const aujourdhui = secuParis(Date.now()).jour;
   return (
     <div className="vrm-secu-reglages" data-secu-reglages={compte ? secuCle(plateforme, compte) : plateforme}>
@@ -172,7 +172,7 @@ export default function SecuriteComptes({ comptes = [] }) {
     );
   };
   const groupes = ['vinted', 'vestiaire'].map((pf) => ({ pf, comptes: liste.filter((c) => c.plateforme === pf) })).filter((g) => g.pf === 'vinted' || g.comptes.length);
-  const jourCourt = (j) => { try { return new Intl.DateTimeFormat(undefined, { weekday: 'narrow', timeZone: 'UTC' }).format(new Date(j + 'T12:00:00Z')); } catch (_) { return j.slice(8); } };
+  const jourCourt = (j) => { try { return new Intl.DateTimeFormat(localeCourante(), { weekday: 'narrow', timeZone: 'UTC' }).format(new Date(j + 'T12:00:00Z')); } catch (_) { return j.slice(8); } };
 
   return (
     <div className="vrm-secu" data-securite-comptes={liste.length} data-secu-arret={arret.arrete ? '1' : '0'}>

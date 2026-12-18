@@ -8,7 +8,7 @@
 // src/App.jsx, passées en `onRelier`). Un LOT reste ouvert après un lien : « 1 sur 3 relié · choisis la suivante » ; son prix
 // est demandé article par article par l'écriture d'avant (`ecritureRelierAchat`), jamais divisé (§2.5).
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr, localeCourante } from '../../i18n/index.js';
 import { phraseRaisons, TeteSerie } from './LierAchatGrille.jsx';
 import '../ventes-lisibles.css';
 import '../relier-facile.css';
@@ -20,7 +20,7 @@ export const CLE_VUE_LIER = 'vrm_lier_vue';
 export const lireVueLier = (stock = (typeof localStorage !== 'undefined' ? localStorage : null)) => { try { return stock && stock.getItem(CLE_VUE_LIER) === 'liste' ? 'liste' : 'grille'; } catch (_) { return 'grille'; } };
 const garderVueLier = (v) => { try { localStorage.setItem(CLE_VUE_LIER, v === 'liste' ? 'liste' : 'grille'); } catch (_) {} };
 const prixCourt = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : `${Number(n).toFixed(2).replace('.', ',')} €`);
-const jourCourt = (t) => { if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+const jourCourt = (t) => { if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 const sansAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 // articles : [{ key, genre: 'vente' | 'annonce', titre, photo, prix, t (ms), num, site }] — déjà sans achat (la règle de l'app).

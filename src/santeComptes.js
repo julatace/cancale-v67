@@ -40,6 +40,7 @@ import { notesParCompte } from './notesRecues.js';
 // (16 nov., lot extension-restes) Les avis bas DATÉS par leur arrivée : la mémoire du serveur (`vrm_avis_bas`,
 // lot avis-negatif — il sait QUAND il a vu chaque avis, Vinted ne date pas les avis). La règle de ses alertes.
 import { alertePropre, ALERTE_MAX_MS } from './avisNegatif.js';
+import { ALERTE_MODERATION } from './moderationVinted.js';
 
 const J = 86400000, H = 3600000;
 export const FENETRE_J = 30;
@@ -251,7 +252,9 @@ function indicAnnulees(ventes, estAnnulee, maintenant) {
 // Banni (profil) · restreint, masquées, disparues (ligne de modération, si elle existe).
 function indicModeration(etat, mod, maintenant) {
   const ev = etat && (etat.etat === 'banni' || etat.etat === 'actif') ? etat : null;
-  const e = mod && Array.isArray(mod.e) ? mod.e : null;
+  // 17 déc. (Julien : « Arrête la modération ») : la ligne de modération n'est plus lue (ni masquée, ni disparue, ni
+  // limité) ; seul le profil (compte fermé, `is_account_banned`) reste.
+  const e = ALERTE_MODERATION && mod && Array.isArray(mod.e) ? mod.e : null;
   if (!ev && !e) return pasLu('moderation', etat === undefined ? 'encours' : 'etat');
   const de = maintenant - FENETRE_J * J, de2 = de - FENETRE_J * J;
   const ts = (x) => (fini(x && x.t) ? x.t : null);

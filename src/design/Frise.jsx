@@ -20,11 +20,12 @@
 // `inline` : rendue DANS le bouton d'une ligne (Ventes) — des <span> (une liste n'a
 // rien à faire dans un bouton), mêmes attributs.
 import React from 'react';
+import { localeCourante } from '../i18n/index.js';
 
 const jourCourt = (t) => {
   if (t == null || t === '') return '';
   const d = new Date(typeof t === 'number' ? t : String(t));
-  return isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
 };
 
 // L'étape nommée sous la barre : la dernière faite (avec sa date si elle est prouvée et

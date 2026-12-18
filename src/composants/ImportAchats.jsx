@@ -9,11 +9,11 @@ import React from 'react';
 import { motsVendeur } from '../profilVendeur.js';
 import { lireFichierAchats, reconnaitreColonnes, colonnesSuffisantes, apercuImport, resumeImport, ecrituresImport, NOMS_CHAMPS, CHAMPS } from '../importAchats.js';
 import './import-achats.css';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 
 const LIGNES_AFFICHEES = 150;
 const prixTexte = (p) => (p ? `${p} €` : '—');
-const dateTexte = (d) => { const x = new Date(d + 'T12:00:00'); return isNaN(x) ? d : x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }); };
+const dateTexte = (d) => { const x = new Date(d + 'T12:00:00'); return isNaN(x) ? d : x.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }); };
 
 export function ImportAchatsFeuille({ onClose, onImporter, existants, numeroDe, etatNumero, Feuille, Bouton }) {
   const [fichier, setFichier] = React.useState(null);   // { nom, rows } | null

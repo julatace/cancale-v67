@@ -1,3 +1,4 @@
+import { localeCourante } from '../i18n/index.js';
 // ── LA CARTE DE LA COMMUNAUTÉ : les règles pures (testables sans écran) ──────
 // Une personne est une CELLULE (sa ville arrondie à 0,05°, ≈ 5 km — la base
 // n'en stocke jamais davantage). On regroupe les cellules par ville, on mesure
@@ -66,9 +67,9 @@ export const COUCOU = (ville) => `Coucou 👋 Je suis revendeur${ville ? ' à ' 
 export const quandCourt = (iso) => {
   const d = new Date(iso); if (!Number.isFinite(d.getTime())) return '';
   const auj = new Date(); const memeJour = d.toDateString() === auj.toDateString();
-  const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const h = d.toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' });
   if (memeJour) return h;
   const hier = new Date(auj); hier.setDate(auj.getDate() - 1);
   if (d.toDateString() === hier.toDateString()) return 'hier ' + h;
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + h;
+  return d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) + ' ' + h;
 };

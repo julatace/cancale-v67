@@ -272,7 +272,7 @@ export default {
   "annonces.retirerLibereNumero": "«Togli» libera il numero per un altro articolo. Se l’annuncio torna (account di nuovo visibile), ritroverà il numero d’origine grazie al riconoscimento della foto.",
   "annonces.annoncesOntEte": "I suoi annunci sono stati ritirati automaticamente (l’account non risponde più). Puoi scollegarlo definitivamente.",
   "annonces.deconnecter": "Scollegare «{accNameOf}»?",
-  "annonces.jetonsAnnoncesVentes": "I suoi token, annunci e vendite acquisite vengono eliminati, e l’estensione non lo ricatturerà più (prima tornava da solo dopo 10 minuti). Per un account bannato o chiuso. Reversibile da «Account rimossi».",
+  "annonces.jetonsAnnoncesVentes": "Questo account esce da VRM. Puoi rimetterlo da «Account rimossi».",
   "annonces.echecDeconnexionReessaie": "Scollegamento non riuscito — riprova",
   "annonces.deconnecteRechargeApp": "«{accNameOf}» scollegato — ricarica l’app per vederlo sparire",
   "annonces.deconnecteMaisBase": "«{accNameOf}» scollegato — ma il database non ha risposto per il promemoria. Se riappare, eliminalo di nuovo.",

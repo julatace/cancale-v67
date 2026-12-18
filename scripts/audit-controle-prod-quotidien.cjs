@@ -143,6 +143,11 @@ const srv = http.createServer((q, r) => {
     const js = fs.readFileSync(path.join(DIST, 'recuperation.js'), 'utf8').replace(/Ce lien a expiré ou a déjà servi\./g, 'Ce lien ne marche plus.');
     return envoyer(200, MIME['.js'], js);
   }
+  // (18 déc., train #2226) Comme Vercel : un FICHIER présent est servi AVANT les réécritures. Depuis la réécriture
+  // `/assets/(.*)` ⇒ `/api/compte?mode=asset-absent` (urgence-ecran, 404 no-store d'un morceau ABSENT), appliquer les
+  // réécritures d'abord renvoyait chaque /assets/ présent vers l'app (CSS en text/html, page jamais rendue) : l'audit
+  // attendait 900 s et la CI l'arrêtait.
+  { const f0 = path.join(DIST, p); if (p !== '/' && f0.startsWith(DIST) && fs.existsSync(f0) && fs.statSync(f0).isFile()) return envoyer(200, MIME[path.extname(f0)] || 'application/octet-stream', fs.readFileSync(f0)); }
   for (const rw of vercel.rewrites || []) {
     if (/^\/api\//.test(rw.source)) continue;
     const re = new RegExp('^' + rw.source + '$'); const m = re.exec(p);

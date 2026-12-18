@@ -31,22 +31,41 @@
   .n-pdo-tete-sous { font: var(--n-t-legende); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
   .n-pdo-ligne { border-bottom: .5px solid var(--n-trait); }
   .n-pdo-ligne:last-child { border-bottom: 0; }
-  .n-pdo-actions { padding: 0 var(--n-marge) 12px; }
-  .n-pdo-actions .n-bouton { min-height: var(--n-cible); }
-  /* Un geste que la porte (ou le plancher) refuse se voit éteint en clair comme en sombre : encre seconde, sans relief. */
-  .n-pdo-actions .n-bouton[aria-disabled="true"],
-  :root:not([data-theme="dark"]) .n-pdo-actions .n-bouton[data-n-variante="teinte"][aria-disabled="true"]:not([data-n-ton="ambre"]) {
-    background: var(--n-inactif); color: var(--n-sur-inactif); box-shadow: none; }
-  /* Au téléphone, « Baisser à 61 € » prend toute la largeur (le prix ne se coupe jamais), Republier et Favoris dessous. */
-  @media (max-width: 560px) {
-    .n-pdo-actions[data-n-actions="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .n-pdo-actions[data-n-actions="3"] > .n-bouton-bloc:nth-child(2) { grid-column: 1 / -1; order: -1; }
-  }
-  .n-pdo-porte { padding: 0 calc(var(--n-marge) - 8px) 4px; }
-  .n-pdo-porte .n-bouton { min-height: var(--n-cible); }
   .n-pdo-raison { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 0 var(--n-marge) 8px; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-pdo-raison-tete { padding: 0 var(--n-marge) 12px; }
   .n-pdo-raison .n-glyphe { flex: none; margin-top: 1px; }
+  /* (17 déc., articles-dorment) le tri et « Choisir » sur une ligne ; le logo du site sur la 2e ligne de la rangée ;
+     la barre de la sélection collée en bas de la feuille (fond de carte, filet, jamais d'ombre lourde). */
+  .n-pdo-outils { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 calc(var(--n-marge) - 8px) 8px var(--n-marge); }
+  .n-pdo-outils .n-bouton { min-height: var(--n-cible); flex: none; white-space: nowrap; }
+  .n-pdo-outils > :first-child { flex: 1 1 auto; min-width: 0; }
+  .n-pdo-tout { display: flex; align-items: center; gap: 8px; padding: 0 var(--n-marge) 8px calc(var(--n-marge) - 8px); }
+  .n-pdo-tout .n-bouton { min-height: var(--n-cible); }
+  .n-pdo-tout-n { font: var(--n-t-legende); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .n-pdo-site { display: inline-flex; align-items: center; color: var(--n-encre-2); margin-inline-end: 6px; }
+  .n-pdo-serie { position: sticky; bottom: 0; z-index: 2; background: var(--n-carte); border-top: .5px solid var(--n-trait); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  /* (17 déc., retour du coordinateur : « Publier aus » coupé) Trois colonnes égales, l'icône AU-DESSUS du verbe : tient à 390. */
+  .n-pdo-serie .n-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px calc(var(--n-marge) - 4px); }
+  .n-pdo-serie .n-bouton { min-height: 56px; flex-direction: column; gap: 2px; padding: 6px 4px; font: var(--n-t-legende); font-weight: 600; white-space: nowrap; }
+  .n-pdo-serie .n-bouton > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  :root:root body .n-pdo-serie .n-bouton { font-size: 15px !important; line-height: 20px !important; height: auto !important; min-height: 56px !important; }
+  /* La fin « … » de la rangée : discrète (la rangée entière se touche). */
+  .n-pdo-plus { color: var(--n-encre-3); }
+  .n-pdo-detail { padding: 4px 0 16px; }
+  /* L'achat de la fiche sur UNE ligne (« achat 45,00 € » / « Achat inconnu ») : jamais un « — » flottant au-dessus de son mot. */
+  .n-pdo-achat { white-space: nowrap; font: var(--n-t-corps); color: var(--n-encre-2); }
+  /* Un geste éteint reste LISIBLE (sa raison dit pourquoi) : encre seconde, jamais un voile qui l'efface (4,5:1 tenu). */
+  :root:root body [data-pdo-gestes] .n-rangee-corps[aria-disabled="true"] { opacity: 1 !important; }
+  :root:root body [data-pdo-gestes] .n-rangee-corps[aria-disabled="true"] :is(.n-rangee-titre, .n-rangee-sous, .n-rangee-sous-texte) { color: var(--n-encre-2) !important; opacity: 1 !important; }
+  .n-pdo-detail .n-pdo-raison { padding: 4px var(--n-marge) 8px; }
+  /* À l'ordinateur : une feuille large, deux volets — la liste à gauche, la fiche de l'article à droite. */
+  @media (min-width: 1024px) {
+    :root body .n-feuille.n-pdo-feuille { width: min(980px, calc(100vw - 48px)); }
+    .n-pdo[data-pdo-volets="2"] { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0; align-items: start; padding-bottom: 0; }
+    .n-pdo-gauche { min-width: 0; border-inline-end: .5px solid var(--n-trait); padding-bottom: 16px; }
+    .n-pdo-droite { position: sticky; top: 0; min-width: 0; padding: 4px 0 16px; }
+    .n-pdo[data-pdo-volets="2"] .n-rp-liste { margin: 0; border-inline: 0; }
+  }
 }
 
 /* (28 nov.) « S'essouffle » : sous la rangée, « Republier » (le bouton commun) et « Pourquoi ? », alignés sur le texte. */

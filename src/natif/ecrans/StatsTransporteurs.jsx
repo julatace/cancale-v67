@@ -7,7 +7,7 @@
 //  Chaque nombre porte `data-pt-*` (le banc lit les nombres, jamais un libellé).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr, nombre } from '../../i18n/index.js';
+import { tr, nombre, localeCourante } from '../../i18n/index.js';
 import { Colonne, Carte, Rangee, Faits, Fait, useOrdinateur, LogoSite, Segmente } from '../index.js';
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';
 import PointsRelais from './PointsRelais.jsx';
@@ -108,7 +108,7 @@ function Partie({ sens, P, etat, pasLus = [] }) {
 
 // ── (21 nov., lot relier-retires) « Colis non retirés » : les colis qu'il n'est pas allé chercher (src/statsTransporteurs.js
 // `statsNonRetires`). La période de l'écran, ou « Tout » (tous ses achats lus). Chaque nombre porte `data-nr-*`.
-const eurC = (c) => (c == null ? '—' : (c / 100).toLocaleString(undefined, { style: 'currency', currency: 'EUR', maximumFractionDigits: c % 100 ? 2 : 0 }));
+const eurC = (c) => (c == null ? '—' : (c / 100).toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR', maximumFractionDigits: c % 100 ? 2 : 0 }));
 function NonRetires({ NR = null, etat = 'encours', f = '30' }) {
   const [tout, setTout] = React.useState(false);
   const S = NR ? (tout ? NR.tout : NR.periode) : null;

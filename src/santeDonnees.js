@@ -26,8 +26,14 @@
 //  sont lues et à 0. Rien n'est corrigé ici : un bouton n'OUVRE qu'un écran.
 //  Pur (le stockage est passé en paramètre) : scripts/audit-sante-donnees.cjs l'exécute.
 // ══════════════════════════════════════════════════════════════════════════════
+// francais-differe: repli dire   (17 déc. : le français est dans le code, sa clé n'a rien à faire au démarrage)
 import { FRAIS_MS } from './aTrancher.js';
 import { beneficeParSource } from './sourceAchats.js';
+import { tr as trI18n, langueCourante } from './i18n/index.js';
+// (17 déc., traductions) hors français, la phrase dans la langue de l'app ; en français (ou clé pas chargée) la phrase
+// d'avant, telle quelle (scripts/audit-sante-donnees.cjs juge le français).
+const dire = (cle, vars, fr) => { if (langueCourante() === 'fr') return fr; const v = trI18n(cle, vars); return v === cle ? fr : v; };
+const ecranDe = (e) => dire('dv17.sante.ecran.' + e, null, e);
 
 export const CLE_SANTE = 'vrm_sante';
 export const SOURCES_SANTE = ['annonces-a-confirmer', 'colis-a-confirmer'];
@@ -123,12 +129,12 @@ export function aVoirCapture(etat, { etatVersion, attendue } = {}) {
 // capture    : `aVoirCapture(...)`
 // misDeCote  : `useMisDeCote()` (undefined · null · { emails: [] })
 // aVerifier  : le compteur du journal (undefined · null · entier)
-const ilYa = (ms) => { const h = Math.round(ms / 3600e3); return h < 48 ? `${h} h` : `${Math.round(h / 24)} j`; };
+const ilYa = (ms) => { const h = Math.round(ms / 3600e3); return h < 48 ? dire('ve17.h', { h: String(h) }, `${h} h`) : dire('ve17.j', { j: String(Math.round(h / 24)) }, `${Math.round(h / 24)} j`); };
 function etatPub(p, maintenant, ecran) {
-  if (!p || !Number.isFinite(Number(p.at))) return { n: null, raison: `pas encore compté sur cet appareil : ouvre ${ecran}` };
+  if (!p || !Number.isFinite(Number(p.at))) return { n: null, raison: dire('dv17.sante.pasCompte', { e: ecranDe(ecran) }, `pas encore compté sur cet appareil : ouvre ${ecran}`) };
   const age = maintenant - Number(p.at);
-  if (age > FRAIS_MS) return { n: null, raison: `compté il y a ${ilYa(age)} : ouvre ${ecran} pour le recompter` };
-  return Number.isInteger(Number(p.n)) ? { n: Number(p.n), raison: '' } : { n: null, raison: 'pas lu' };
+  if (age > FRAIS_MS) return { n: null, raison: dire('dv17.sante.compteIlYa', { d: ilYa(age), e: ecranDe(ecran) }, `compté il y a ${ilYa(age)} : ouvre ${ecran} pour le recompter`) };
+  return Number.isInteger(Number(p.n)) ? { n: Number(p.n), raison: '' } : { n: null, raison: dire('dv17.sante.pasLu', null, 'pas lu') };
 }
 export function lignesSante({ trancher, pubsSante = {}, sources, capture = {}, misDeCote, aVerifier, maintenant = Date.now() } = {}) {
   const tr = trancher && Array.isArray(trancher.lignes) ? new Map(trancher.lignes.map((l) => [l.cle, l])) : null;
@@ -142,9 +148,9 @@ export function lignesSante({ trancher, pubsSante = {}, sources, capture = {}, m
       e = etatPub(pubsSante[L.cle], maintenant, L.ecran);
     } else if (L.de === 'ventes') {
       if (sources === undefined) e = { n: undefined, raison: 'lecture…' };
-      else if (!sources || !Array.isArray(sources.lignes)) e = { n: null, raison: `pas encore compté sur cet appareil : ouvre ${L.ecran}` };
-      else if (!(maintenant - Number(sources.at) <= FRAIS_MS)) e = { n: null, raison: `compté il y a ${ilYa(maintenant - Number(sources.at) || 0)} : ouvre ${L.ecran} pour le recompter` };
-      else e = { n: beneficeParSource(sources.lignes).sansAchat, raison: sources.partiel ? 'une plateforme pas lue : au moins' : '' };
+      else if (!sources || !Array.isArray(sources.lignes)) e = { n: null, raison: dire('dv17.sante.pasCompte', { e: ecranDe(L.ecran) }, `pas encore compté sur cet appareil : ouvre ${L.ecran}`) };
+      else if (!(maintenant - Number(sources.at) <= FRAIS_MS)) e = { n: null, raison: dire('dv17.sante.compteIlYa', { d: ilYa(maintenant - Number(sources.at) || 0), e: ecranDe(L.ecran) }, `compté il y a ${ilYa(maintenant - Number(sources.at) || 0)} : ouvre ${L.ecran} pour le recompter`) };
+      else e = { n: beneficeParSource(sources.lignes).sansAchat, raison: sources.partiel ? dire('dv17.sante.plateformePasLue', null, 'une plateforme pas lue : au moins') : '' };
     } else if (L.cle === 'comptes-a-relire' || L.cle === 'extension-en-retard') {
       const [v, ps, quoi] = L.cle === 'comptes-a-relire' ? [capture.comptes, capture.comptesPasSu, 'la relecture de certains comptes'] : [capture.extensions, capture.extensionsPasSu, 'la liste des appareils'];
       // Un nombre lu > 0 se dit (« au moins » si une partie manque) ; 0 avec une partie pas lue = pas su.
@@ -159,7 +165,10 @@ export function lignesSante({ trancher, pubsSante = {}, sources, capture = {}, m
     } else e = { n: null, raison: 'pas lu' };
     const n = e.n;
     const etat = Number.isInteger(n) ? (n > 0 ? (L.ton === 'rouge' ? 'rouge' : 'geste') : 'ok') : n === null ? 'passu' : 'lecture';
-    return { cle: L.cle, ordre, nom: L.nom, n, etat, raison: e.raison, phrase: Number.isInteger(n) && n > 0 ? L.phrase(n) : '', geste: L.geste };
+    // le nom, la phrase et le geste dans la langue de l'app (la règle — LIGNES — reste en français)
+    const raison = e.raison === 'lecture…' ? dire('dv17.sante.lecture', null, e.raison) : e.raison === 'pas lu' ? dire('dv17.sante.pasLu', null, e.raison) : e.raison;
+    const geste = L.geste && { ...L.geste, libelle: dire(`dv17.sante.${L.cle}.geste`, null, L.geste.libelle) };
+    return { cle: L.cle, ordre, nom: dire(`dv17.sante.${L.cle}.nom`, null, L.nom), n, etat, raison, phrase: Number.isInteger(n) && n > 0 ? dire(`dv17.sante.${L.cle}.phrase`, { n }, L.phrase(n)) : '', geste };
   });
   // Par gravité : rouge, puis un geste (dans l'ordre de LIGNES), puis « pas lu », puis lecture, puis à jour.
   const rang = { rouge: 0, geste: 1, passu: 2, lecture: 3, ok: 4 };
@@ -174,13 +183,14 @@ export function lignesSante({ trancher, pubsSante = {}, sources, capture = {}, m
 
 // Le résumé : jamais « à jour » sur un « pas su ».
 export function resumeSante(r) {
-  if (!r) return { titre: 'Je vérifie…', sous: '', ton: 'passu' };
+  const verif = dire('dv17.sante.verif', null, 'Je vérifie…');
+  if (!r) return { titre: verif, sous: '', ton: 'passu' };
   if (r.nAFaire) {
-    const titre = r.nAFaire === 1 ? '1 chose à corriger' : `${r.nAFaire} choses à corriger`;
-    const sous = r.passu.length ? `Et ${r.passu.length} ${pl(r.passu.length, 'vérification', 'vérifications')} pas ${pl(r.passu.length, 'lue', 'lues')} : rien n’est affirmé pour ${pl(r.passu.length, 'elle', 'elles')}.` : 'Un bouton par ligne ouvre l’endroit où corriger.';
+    const titre = dire('dv17.sante.aCorriger', { n: r.nAFaire }, r.nAFaire === 1 ? '1 chose à corriger' : `${r.nAFaire} choses à corriger`);
+    const sous = r.passu.length ? dire('dv17.sante.etPasLues', { n: r.passu.length }, `Et ${r.passu.length} ${pl(r.passu.length, 'vérification', 'vérifications')} pas ${pl(r.passu.length, 'lue', 'lues')} : rien n’est affirmé pour ${pl(r.passu.length, 'elle', 'elles')}.`) : dire('dv17.sante.unBouton', null, 'Un bouton par ligne ouvre l’endroit où corriger.');
     return { titre, sous, ton: r.rouge ? 'rouge' : 'geste' };
   }
-  if (r.passu.length) return { titre: 'Je n’ai pas pu tout vérifier', sous: `Pas lu : ${r.passu.map((l) => l.nom).join(', ')}.`, ton: 'passu' };
-  if (r.enLecture) return { titre: 'Je vérifie…', sous: '', ton: 'passu' };
-  return { titre: 'Tout est à jour ✓', sous: 'Chaque vérification a été lue.', ton: 'ok' };
+  if (r.passu.length) return { titre: dire('dv17.sante.pasTout', null, 'Je n’ai pas pu tout vérifier'), sous: dire('dv17.sante.pasLuListe', { l: r.passu.map((l) => l.nom).join(', ') }, `Pas lu : ${r.passu.map((l) => l.nom).join(', ')}.`), ton: 'passu' };
+  if (r.enLecture) return { titre: verif, sous: '', ton: 'passu' };
+  return { titre: dire('dv17.sante.aJour', null, 'Tout est à jour ✓'), sous: dire('dv17.sante.toutLu', null, 'Chaque vérification a été lue.'), ton: 'ok' };
 }

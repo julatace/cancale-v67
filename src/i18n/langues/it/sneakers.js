@@ -170,5 +170,7 @@ export default {
   "prixPartout.ebayAjuste.sous": "La tua regolazione eBay: {base} → {prix}, solo su eBay",
   "prixPartout.ebayAjuste.sousVide": "La tua regolazione eBay, solo su eBay",
   "prixPartout.ebayAjuste.pied": "Gli altri siti mantengono il prezzo digitato. La soglia non cambia: il prezzo eBay non è mai più basso.",
-  "snk.ent.partielles": "Leboncoin e Vestiaire: apri Annunci perché i loro annunci contino qui."
+  "snk.ent.partielles": "Leboncoin e Vestiaire: apri Annunci perché i loro annunci contino qui.",
+  "fin17.ex.sneakers.titre": "Nike Air Max 90 bianche taglia 42",   // (17 déc.) l’annonce d’exemple du N° (Sneakers seulement)
+  "fin17.ex.sneakers.desc": "Indossate poche volte, ottime condizioni.\nSuola pulita, scatola originale.\nSpedizione rapida e curata.",   // (17 déc.) l’annonce d’exemple du N° (Sneakers seulement)
 };

@@ -16,7 +16,9 @@
 //    Leboncoin, eBay et Vestiaire que tu lui demandes de remplir).
 // ════════════════════════════════════════════════════════════════════════════
 
+// francais-differe: repli dit   (17 déc. : le français est dans le code, sa clé n'a rien à faire au démarrage)
 import { motsVendeur } from './profilVendeur.js';
+import { tr, langueCourante, localeCourante } from './i18n/index.js';
 const EXT = 'vinted-sync-extension/background.js';
 
 // Le plafond d'actions de l'extension, par heure et par compte (§3, sa décision
@@ -115,4 +117,29 @@ export function toutesLesPreuves() {
   for (const x of STOCKAGE) prendre('stockage:' + x.id, x.preuve);
   for (const x of ACCES) prendre('acces:' + x.id, x.preuve);
   return out;
+}
+
+// ── (17 déc., traductions-17dec) Dans la langue de l'app ───────────────────────
+// Chaque phrase ci-dessus reste la PROMESSE (en français, tenue par sa preuve) ; à l'écran, hors français, elle est rendue
+// par `tr('pp17.td.…')` à chaque lecture (un champ devient un accesseur, sa valeur française gardée en repli).
+const dit = (cle, fr, v) => { if (langueCourante() === 'fr') return fr; const t = tr(cle, v); return t === cle ? fr : t; };
+const traduire = (o, champ, cle, v) => {
+  const d = Object.getOwnPropertyDescriptor(o, champ); if (!d) return;
+  const lire = d.get ? d.get.bind(o) : () => d.value;
+  Object.defineProperty(o, champ, { enumerable: true, configurable: true, get: () => dit(cle, lire(), v) });
+};
+for (const x of CE_QUE_VRM_LIT) { traduire(x, 'detail', 'pp17.td.lit.' + x.id); if (x.id === 'emails') traduire(x, 'titre', 'pp17.td.lit.emails.titre'); }
+for (const g of GESTES) {
+  traduire(g, 'titre', 'pp17.td.g.' + g.id); traduire(g, 'pied', 'pp17.td.g.' + g.id + '.pied');
+  for (const l of g.lignes) traduire(l, 'texte', `pp17.td.g.${g.id}.${l.id}`, { n: l.id === 'plafond' ? PLAFOND_ACTIONS_HEURE : PLAFOND_SUPPRESSIONS_LBC });
+}
+for (const x of STOCKAGE) { traduire(x, 'titre', `pp17.td.st.${x.id}.titre`); traduire(x, 'detail', 'pp17.td.st.' + x.id); }
+for (const x of ACCES) { traduire(x, 'titre', `pp17.td.ac.${x.id}.titre`); traduire(x, 'detail', 'pp17.td.ac.' + x.id); }
+const CLE_SITE = { 'les transporteurs (suivi de tes colis)': 'transporteurs', 'les serveurs de photos et de bordereaux de ces sites': 'photos', 'ta base VRM': 'base', 'l’outil d’achat que tu autorises (s’il est allumé)': 'outil' };
+// La phrase des sites, dans la langue (la liste jointe par Intl : « A, B and C »).
+export function ceQueVrmNeLitPas() {
+  if (langueCourante() === 'fr') return CE_QUE_VRM_NE_LIT_PAS;
+  const noms = SITES_EXTENSION.map((x) => (CLE_SITE[x.nom] ? dit('pp17.td.site.' + CLE_SITE[x.nom], x.nom) : x.nom));
+  let sites; try { sites = new Intl.ListFormat(localeCourante(), { style: 'long', type: 'conjunction' }).format(noms); } catch (_) { sites = noms.join(', '); }
+  return dit('pp17.td.neLitPas', CE_QUE_VRM_NE_LIT_PAS, { sites });
 }

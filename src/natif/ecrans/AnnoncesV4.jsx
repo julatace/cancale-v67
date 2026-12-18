@@ -97,9 +97,9 @@ export function RangV4({ ic = null, site = null, av = null, t, val = null, fin, 
 
 // LA FEUILLE de la maquette : la feuille native (poignée, voile, retour, Échap), son en-tête redessiné ; `droite` remplace le ✕
 // (« Effacer » des Filtres).
-export function FeuilleV4({ ouverte, onFermer, titre, droite = null, attrs = null, children }) {
+export function FeuilleV4({ ouverte, onFermer, titre, droite = null, pied = null, attrs = null, children }) {
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={titre} className="n-v4a-feuille" droite={droite} attrs={attrs}>
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={titre} className="n-v4a-feuille" droite={droite} pied={pied} attrs={attrs}>
       {children}
     </Feuille>
   );
@@ -109,16 +109,24 @@ export function FeuilleV4({ ouverte, onFermer, titre, droite = null, attrs = nul
 // Chaque choix s'applique TOUT DE SUITE (la liste derrière bouge sous la feuille) ; le bouton ferme. « Effacer » remet tout au défaut.
 // `sous` : la feuille de choix d'une rangée (État, Trier par, Ancienneté) — une liste à coche, le choix ferme et revient ici.
 export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', onSite, etat, etats = [], onEtat, compte = '', onCompte, tri, tris = [], onTri,
-  anciennete, anciennetes = [], onAnciennete, photo = null, onPhoto, n, onEffacer }) {
+  anciennete, anciennetes = [], onAnciennete, photo = null, onPhoto, n, onEffacer, facettes = null }) {
+  // (17 déc., annonces-filtres) `facettes` : les sections Plateforme · Compte · Marque · Taille · Couleur (src/natif/ecrans/AnnoncesFacettes.jsx,
+  // chargées à l'ouverture), à choix multiples — elles remplacent les pilules « Site » et la rangée « Compte › ». « Voir N annonces »
+  // reste collé en bas de la feuille (la liste des marques peut être longue).
   const [sous, setSous] = React.useState('');
   React.useEffect(() => { if (!ouverte) setSous(''); }, [ouverte]);
   const lib = (l, v) => (l.find((o) => o.cle === v) || {}).libelle || '';
+  const voir = <button type="button" className="n-v4a-plein" onClick={onFermer} data-ad-v4-voir={n == null ? '' : String(n)}>
+    <span className="n-v4a-plein-txt">{n == null ? tr('v4a.voirAttente') : tr('v4a.voir', { n })}</span>
+  </button>;
   const choix = sous === 'etat' ? { titre: tr('v4a.etat'), l: etats, v: etat, f: onEtat } : sous === 'tri' ? { titre: tr('v4a.trierPar'), l: tris, v: tri, f: onTri }
     : sous === 'anciennete' ? { titre: tr('v4a.anciennete'), l: anciennetes, v: anciennete, f: onAnciennete } : null;
   return <>
     <FeuilleV4 ouverte={ouverte && !sous} onFermer={onFermer} titre={tr('v4a.filtres')} attrs={{ 'data-ad-v4-filtres': '' }}
-      droite={<button type="button" className="n-v4a-lien" onClick={onEffacer} data-ad-v4-effacer="">{tr('v4a.effacer')}</button>}>
-      {sites.length > 1 ? <>
+      droite={<button type="button" className="n-v4a-lien" onClick={onEffacer} data-ad-v4-effacer="">{tr('v4a.effacer')}</button>}
+      pied={facettes ? voir : null}>
+      {facettes}
+      {!facettes && sites.length > 1 ? <>
         <p className="n-v4a-lab">{tr('v4a.site')}</p>
         {/* (10 déc.) Les repères de la barre Plateformes (`data-fsc`, lus par les bancs : scripts/bancs/_fsc.cjs) : le même choix retenu. */}
         <div className="n-v4a-pilules" role="radiogroup" aria-label={tr('v4a.site')} data-fsc="annonces" data-fp-choix={site === 'tous' ? 'toutes' : site}
@@ -130,14 +138,12 @@ export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', o
       </> : null}
       <GroupeV4 attrs={{ 'data-ad-v4-rangees': '' }}>
         <RangV4 t={tr('v4a.etat')} val={lib(etats, etat)} onClick={() => setSous('etat')} attrs={{ 'data-ad-v4-r': 'etat' }}/>
-        {onCompte ? <RangV4 t={tr('v4a.compte')} val={compte || tr('v4a.tous')} onClick={onCompte} attrs={{ 'data-ad-v4-r': 'compte', 'data-fsc-ouvrir': 'comptes' }}/> : null}
+        {onCompte && !facettes ? <RangV4 t={tr('v4a.compte')} val={compte || tr('v4a.tous')} onClick={onCompte} attrs={{ 'data-ad-v4-r': 'compte', 'data-fsc-ouvrir': 'comptes' }}/> : null}
         <RangV4 t={tr('v4a.trierPar')} val={lib(tris, tri)} onClick={() => setSous('tri')} attrs={{ 'data-ad-v4-r': 'tri' }}/>
         <RangV4 t={tr('v4a.anciennete')} val={lib(anciennetes, anciennete)} onClick={() => setSous('anciennete')} attrs={{ 'data-ad-v4-r': 'anciennete' }}/>
         <RangV4 t={tr('v4a.photoDouble')} sw={!!photo} desactive={!onPhoto} onClick={onPhoto ? () => onPhoto(!photo) : () => {}} attrs={{ 'data-ad-v4-r': 'photo' }}/>
       </GroupeV4>
-      <button type="button" className="n-v4a-plein" onClick={onFermer} data-ad-v4-voir={n == null ? '' : String(n)}>
-        <span className="n-v4a-plein-txt">{n == null ? tr('v4a.voirAttente') : tr('v4a.voir', { n })}</span>
-      </button>
+      {!facettes ? voir : null}
     </FeuilleV4>
     <FeuilleV4 ouverte={ouverte && !!choix} onFermer={() => setSous('')} titre={choix ? choix.titre : ''} attrs={{ 'data-ad-v4-choix': sous || undefined }}>
       {choix ? <GroupeV4>{choix.l.map((o) => <RangV4 key={o.cle} t={o.libelle} val={o.n != null ? nombre(o.n) : null} fin={choix.v === o.cle ? 'ok' : 'none'}

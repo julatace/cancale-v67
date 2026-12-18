@@ -1,6 +1,6 @@
 // (19 nov. soir) Le tableau de travail des listes (src/natif/TableauTravail.jsx, NATIF.md §2 bis) et Automatisations.
 export default {
-  "tableau.maj.lecture": "Cargando…",
+  "tableau.maj.lecture": "Actualizando…",
   "tableau.maj.passu": "Aún sin leer",
   "tableau.maj.instant": "Ahora mismo",
   "tableau.maj.min": "Actualizado hace {n} min",

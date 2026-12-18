@@ -101,6 +101,8 @@ const NM = (() => { try { return fs.realpathSync(path.join(R0, 'node_modules'));
     fs.writeFileSync(path.join(dir, 'dateParis.js'), lire('src/dateParis.js'));
     fs.writeFileSync(path.join(dir, 'sommeConnue.js'), lire('src/sommeConnue.js'));   // (11 nov.) importé par exportComptable.js   // (11 nov.) jour/mois de Paris, importé par registres.js
     fs.writeFileSync(path.join(dir, 'registres.js'), REG);
+    // (12 déc., chiffres-alignes) le montant d'un achat vit dans src/achatsRetenus.js (importé par registres.js), qui lit les achats importés.
+    for (const f of ['achatsRetenus.js', 'importAchatsCsv.js', 'kopsEtats.js']) fs.writeFileSync(path.join(dir, f), lire('src/' + f));
     fs.writeFileSync(path.join(dir, 'profilVendeur.js'), lire('src/profilVendeur.js'));   // (11 nov., 5.355) importé par registres.js (« paire » / « article »)
     fs.writeFileSync(path.join(dir, 'exportComptable.js'), EXP);
     fs.writeFileSync(path.join(dir, 'statsVentes.js'), lire('src/statsVentes.js'));

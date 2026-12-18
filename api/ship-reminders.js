@@ -139,6 +139,7 @@ import { modifierNeutre } from './_lib/neutre-cas.js';   // (11 nov., H14) le ba
 import { passageColisFrequent, MAX_LECTURES_VENDEUR, MAX_DEPARTS_VENDEUR, BUDGET_VENDEUR_MS, passageEtiquettes, MAX_PDF_VENDEUR_FREQUENT, BUDGET_ETIQUETTES_MS } from './_lib/colis-frequent.js';
 // (9 nov.) Les sondes de vrm.center/statut et leurs incidents automatiques (api/_lib/statut-sondes.js).
 import { passageSondes } from './_lib/statut-sondes.js';
+export const BAIL_SONDES_MS = 4 * 60e3;   // (17 déc., S3-3) l'espacement minimal des passages des sondes
 // (1er déc.) La sonde des captures : un type de lecture Vinted muet partout, une adresse morte (api/_lib/sonde-captures.js).
 import { passageSondeCaptures, requetesLignes, REQ_REPONSES, REQ_DIAGS, ID_SONDE, NEUTRE as NEUTRE_SONDE } from './_lib/sonde-captures.js';
 import { jourParis as jourParisSonde } from '../src/mesuresTerrain.js';
@@ -154,6 +155,7 @@ import { notifierAlertesChiffres } from './_lib/veille-chiffres.js';
 import { CAT_VEILLE } from '../src/veilleChiffres.js';
 import { stripeApi, stripePret } from './_lib/stripe.js';
 import { prefixeLike } from '../src/motifLike.js';
+import { CLE_ANNULEES_LUI, indexDecisions, annuleeParDecision, appliquerDecisions } from '../src/venteAnnuleeLui.js';   // (17 déc., lot-annule) SA décision « annulée sur Vinted », la règle de l'app (un seul fichier)
 import { requeteVentesEmailSites, ventesEmailSites, pourVendu, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail
 // (7 nov.) Les e-mails de l'essai passent AVANT les vendeurs : après 60 s, aucun
 // ne COMMENCE (le reste part le lendemain ; les vendeurs gardent leur temps).
@@ -343,7 +345,7 @@ async function lireCommandesEbay() {
 // (21 nov., lot personnel-compta) + `vrm_roles_comptes` : un compte PERSONNEL sort des totaux du bilan (src/rolesComptes.js).
 // (15 déc., bilan du dimanche) + `vrm_benefice_jours` : la publication du bénéfice (Ventes, son propriétaire) — une clé
 // PROJETÉE de `main`, jamais `select=data`.
-const MAIN_BILAN = [MAIN_MOTS, 'vinted_accounts_hidden', 'vrm_roles_comptes', 'vinted_ship_done', 'vinted_bords_shipped', 'vrm_paires_dorment', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vrm_comptes_exclus', 'vrm_ventes_importees', 'vrm_benefice_jours', 'vrm_cycle_decisions'];
+const MAIN_BILAN = [MAIN_MOTS, 'vinted_accounts_hidden', 'vrm_roles_comptes', 'vinted_ship_done', 'vinted_bords_shipped', 'vrm_paires_dorment', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vrm_comptes_exclus', 'vrm_ventes_importees', 'vrm_benefice_jours', 'vrm_cycle_decisions', CLE_ANNULEES_LUI];
 const ensemble = (v) => new Set(Array.isArray(v) ? v.map(String) : []);
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
@@ -403,6 +405,8 @@ async function lireDonneesBilan() {
     await Promise.all(Object.entries(commandes).map(async ([u, c]) => { c.orders = await ventesAvecPrixPro(u, c.orders, lireP); }));
   }
   const mm = m === undefined ? null : objet(m);
+  // (17 déc., lot-annule) une vente qu'IL a dite « annulée sur Vinted » est « Commande annulée » pour le bilan, comme dans l'app.
+  if (commandes && mm) { const idx = indexDecisions(mm[CLE_ANNULEES_LUI]); if (idx.size) for (const [u, c] of Object.entries(commandes)) c.orders = appliquerDecisions(c.orders, idx, u, c.cap); }
   return {
     comptes, commandes,
     masquesTx: mm ? new Set() : null,   // (29 oct.) une vente ne se masque plus
@@ -452,6 +456,9 @@ function txsAExpedier(d) {
   const vivants = new Set(d.comptes.map((c) => c.uid));
   const shipDone = objet(d.main.vinted_ship_done), bordsShipped = objet(d.main.vinted_bords_shipped);
   const masquees = new Set();   // (29 oct.) une vente ne se masque plus
+  // (17 déc., lot-annule) une vente qu'IL a dite « annulée sur Vinted » (par SON n° de transaction) n'est plus à envoyer.
+  const decisionsLui = indexDecisions(d.main[CLE_ANNULEES_LUI]);
+  for (const t of decisionsLui.keys()) if (annuleeParDecision(decisionsLui, t)) masquees.add(String(t));
   // (8 nov.) + parti d'après le transporteur (le n° du bordereau de CETTE
   // transaction pris en charge, api/_lib/depart-colis.js — la règle de Colis).
   // (8 nov., « à envoyer » prouvé) LA RÈGLE DE COLIS (api/_lib/depart-vente.js) : + l'e-mail
@@ -485,7 +492,7 @@ function txsAExpedier(d) {
   const autres = resumeColisSites({ lbc: d.lbcVentes, vc: d.vc, fait: d.main.vrm_lbc_colis_done });
   const vinted = new Set(txs.map(String).filter(pasPartie));
   // (8 nov.) + les ventes vues par e-mail dont le bordereau est là — le nombre de Ma journée et du widget.
-  for (const t of ventesEmailColis(d).txs) vinted.add(String(t));
+  for (const t of ventesEmailColis(d).txs) if (!masquees.has(String(t))) vinted.add(String(t));
   // (10 déc.) + les colis Leboncoin / eBay connus PAR E-MAIL seulement (sûres, ni reçues, ni versées) ; pas su ⇒ rien ajouté.
   return { vinted, ebay: eb, leboncoin: autres.leboncoin, vestiaire: autres.vestiaire, email: colisEmailAEnvoyer(d.ventesEmail) };
 }
@@ -628,7 +635,7 @@ async function rappelsColisRetrait(maintenant = Date.now()) {
     // Sans elle, un jour calme rangeait « Dernier jour » jusqu'au lendemain (colis reparti). Le texte se refait dans
     // la langue du vendeur (`redaction`) ; rangé pour plus tard, il dit le JOUR en clair, jamais « aujourd'hui ».
     const echeance = x.limiteAt || finDuJourParis(x.limite) || null;
-    envoi = await sendPushToAll({ cat: 'colis', title: t.title, body: t.body, echeance, tag: 'retrait-' + x.cle, url: DESTINATIONS.retrait({ suivi: x.suivi, tx: txUniqueDe(txsPar, x.suivi) }),
+    envoi = await sendPushToAll({ cat: 'colis', evt: 'retirer', title: t.title, body: t.body, echeance, tag: 'retrait-' + x.cle, url: DESTINATIONS.retrait({ suivi: x.suivi, tx: txUniqueDe(txsPar, x.suivi) }),
       redaction: { sorte: 'retrait', etat: x.etat, article: x.article || '', transporteur: nomTransporteurSuivi(x.transporteur), lieu: lieuCourt(x.lieu), code: String(x.code || '').trim(), suivi: x.suivi, limite: x.limite || '', limiteAt: x.limiteAt || null } });
   }
   // Aucun n° de suivi ni lieu dans la réponse d'un cron : des nombres.
@@ -1477,7 +1484,7 @@ export function texteMatin(d) { return redigerColisMatin(d || {}, 'fr'); }
 // projeté, §4.4), ventes moissonnées (liste + résumé), commandes eBay, et les
 // bordereaux reçus par email (leur date limite, AVEC l'heure). Chaque source
 // vaut `null` quand sa lecture a échoué (« rien lu » ne vaut pas « rien »).
-const MAIN_COLIS = ['vinted_ship_done', 'vinted_bords_shipped', 'vinted_bords_hidden', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vinted_accounts_hidden'];
+const MAIN_COLIS = [CLE_ANNULEES_LUI, 'vinted_ship_done', 'vinted_bords_shipped', 'vinted_bords_hidden', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vinted_accounts_hidden'];
 // (9 nov.) Les bordereaux + ce qui a été RELU dans le texte de l'e-mail des anciens
 // (transporteur, n° Mondial Relay — api/_lib/transporteur-anciens.js), seulement là où
 // le bordereau n'a rien : la même fusion que le widget et l'app. Ligne illisible ⇒ rien fusionné.
@@ -1893,7 +1900,7 @@ async function notifsVentesSites(maintenant = Date.now()) {
       const res = await modifierCas('push_dedup', (d) => { const ks = (d && Array.isArray(d.keys)) ? d.keys.filter((x) => typeof x === 'string') : []; if (ks.includes(v.tag)) return undefined; return { ...(d || {}), keys: [v.tag, ...ks].slice(0, 300) }; });
       if (res !== true) continue;                                  // déjà sonnée (e-mail Vestiaire) ou pas su : rien
       const url = v.site === 'vestiaire' ? DESTINATIONS.vcVente({ id: v.id }) : v.site === 'leboncoin' ? lienNotif('ventes', { site: 'leboncoin', cible: 'lbcvente', tx: v.id }) : lienNotif('ventes', { site: 'ebay' });
-      await sendPushToAll({ ...texteVendu(donneesVendu(v)), tag: v.tag, url, cat: 'vente' });
+      await sendPushToAll({ ...texteVendu(donneesVendu(v)), tag: v.tag, url, cat: 'vente', evt: 'vente', site: v.site });
       envoyees++;
     }
     return { etat: 'envoye', n: r.nouvelles.length, envoyees };
@@ -2261,6 +2268,13 @@ export default async function handler(req, res) {
   // (9 nov.) `?moment=sondes` : les sondes de /statut, RIEN d'autre (aucun vendeur).
   // État pas lu ou pas écrit ⇒ 503 (le workflow GitHub échoue : GitHub prévient).
   if (moment === 'sondes') {
+    // (17 déc., securite-serveur, S3-3) AU PLUS un passage des sondes par 4 min, toutes instances confondues : /api/sante
+    // (route PUBLIQUE) relance ce passage quand l'état est vieux, et son frein vivait en mémoire (chaque instance froide en
+    // relançait un). Un bail en base (`cron_bail_sondes`, propriétaire neutre, comparer-et-échanger), PAS rendu à la fin :
+    // c'est l'espacement. 4 min < les 10 min de GitHub : un passage prévu n'est jamais sauté. Tenu ⇒ rien n'est relancé
+    // (200, dit). Pas su (base muette) ⇒ comme avant.
+    const bailS = await prendreBail({ moment: 'sondes', jeton: crypto.randomUUID(), modifier: modifierNeutre, maintenant: Date.now(), dureeMs: BAIL_SONDES_MS });
+    if (bailS.pris === false) { res.status(200).json({ ok: true, moment: 'sondes', saute: 'passage-recent', jusqua: new Date(bailS.jusqua).toISOString() }); return; }
     let s = null;
     try { s = await sondesStatut(); } catch (e) { s = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; }
     res.status(s && s.fait ? 200 : 503).json({ ok: !!(s && s.fait), moment: 'sondes', sondes: s });

@@ -17,6 +17,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { indexRecusParTransaction } from '../api/_lib/recu-achat.js';
 import { moisParis } from './dateParis.js';
+import { localeCourante } from './i18n/index.js';
 
 const str = (v) => (v == null ? '' : String(v)).trim();
 const ESTIME_STATUT_ECHEC = /^failed$/i;
@@ -60,7 +61,7 @@ export function justificatifsDuMois({ achats, recus, ym }) {
 
 const euros = (c) => (c == null ? '—' : `${(c / 100).toFixed(2).replace('.', ',')} €`);
 const centimesDe = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
-const dateFr = (iso) => { const t = Date.parse(str(iso)); if (!Number.isFinite(t)) return '—'; try { return new Date(t).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (_) { return '—'; } };
+const dateFr = (iso) => { const t = Date.parse(str(iso)); if (!Number.isFinite(t)) return '—'; try { return new Date(t).toLocaleDateString(localeCourante(), { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (_) { return '—'; } };
 
 // LE PDF. `j` = justificatifsDuMois(...) ; `acheteur` = { nom, adresse, siret } (l'entité des Factures, jamais devinée) ;
 // `ventiler(texte)` = la ventilation du reçu (src/App.jsx `ventilationRecuAchat` : { trouve, paye, lignes:[{libelle, centimes}] }) ;

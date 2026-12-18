@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // L'ARGENT À VENIR — CE QUE TES SITES TE DOIVENT ENCORE (4 novembre)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -310,5 +311,5 @@ export const texteDatePrevue = (t, maintenant = Date.now()) => {
   if (t == null || !Number.isFinite(t)) return '';
   const d = new Date(t);
   const memeAn = d.getFullYear() === new Date(maintenant).getFullYear();
-  return 'vers le ' + d.toLocaleDateString('fr-FR', memeAn ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+  return 'vers le ' + d.toLocaleDateString(localeCourante(), memeAn ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
 };

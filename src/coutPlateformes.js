@@ -24,6 +24,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { fraisParPlateforme } from './fraisPlateformes.js';
 import { centimes, coutsVente } from './beneficePaire.js';
+import { localeCourante } from './i18n/index.js';
 
 export const SITES_COUT = ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'];
 export const CATEGORIES_COUT = [
@@ -126,6 +127,6 @@ export const sitesMontresCout = (M) => SITES_COUT.filter((p) => (M || []).some((
 
 export const nomMois = (ym, court = false) => {
   const { de } = bornesMois(ym);
-  const m = new Date(de).toLocaleDateString('fr-FR', { month: court ? 'short' : 'long' }).replace('.', '');
+  const m = new Date(de).toLocaleDateString(localeCourante(), { month: court ? 'short' : 'long' }).replace('.', '');
   return court ? m.charAt(0).toUpperCase() + m.slice(1) : m;
 };
