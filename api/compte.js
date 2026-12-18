@@ -81,6 +81,7 @@ import { configurationRappel } from './_lib/rappel-prelevement.js';   // (16 nov
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
 import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
 import { sbCle } from './_lib/cle.js';
+import { concordanceVitrineMemo } from './_lib/vitrine-acces.js';   // (18 déc.) la vitrine (ACCES_OFFERT) = la base (abonnement_obligatoire)
 import { lirePhoto } from './_lib/photos.js';
 import { routeSuperPdp } from './_lib/superpdp.js';
 import { routePhotoroom } from './_lib/photoroom-cle.js';
@@ -2688,7 +2689,9 @@ async function sante(req, res) {
   const config = await configPourProprietaire(req);
   res.setHeader('Cache-Control', config ? 'private, no-store' : 'public, max-age=0, s-maxage=30');
   if (config) res.setHeader('Vary', 'Authorization');
-  const [etat, statut0, sonde] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null), lireSondeCaptures().catch(() => null)]);
+  const [etat, statut0, sonde, vitrine] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null), lireSondeCaptures().catch(() => null),
+    // (18 déc., revue de lancement n°5) La page publique promet-elle ce que la base applique ? ('ok' · 'diverge' · 'pas-su')
+    concordanceVitrineMemo({ url: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '' }).catch(() => null)]);
   // (14 nov., fiabilité prod) GitHub ne lance les sondes que 3 à 4 fois par jour : un état de plus
   // de 15 min est relancé ICI (api/_lib/statut-sondes.js `relancerSondesSiVieilles`), puis relu.
   let statut = statut0;
@@ -2705,6 +2708,7 @@ async function sante(req, res) {
     etat,
     statut,
     captures,
+    vitrine,
     config,
   });
 }

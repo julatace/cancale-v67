@@ -7,6 +7,9 @@
 // (`vrm_reglages.abonnement_obligatoire` = '0'). Le jour où Julien le passe à
 // '1' : mettre `false` ici — « Gratuit pour l'instant » et « Aucune carte
 // bancaire » disparaissent d'un coup de toute la page.
+// ⚠️ (18 déc., revue de lancement n°5) Les DEUX se basculent ensemble. /api/sante relit la base et compare à cette
+// valeur (api/_lib/vitrine-acces.js, qui l'IMPORTE) : en désaccord, la sonde après mise en ligne et la surveillance
+// horaire crient (« page publique et accès en désaccord »). scripts/audit-vitrine-acces.cjs le prouve.
 export const ACCES_OFFERT = true;
 
 // `true` le jour où la fiche de l'extension existe sur le Chrome Web Store
