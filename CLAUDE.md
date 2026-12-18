@@ -476,6 +476,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **18 déc. · eBay en direct allumé par défaut, sa demande** (« Active les notifications eBay en temps réel ») : à la connexion d'un compte eBay et, pour les comptes déjà reliés, par la veille de l'heure (une fois par compte, SON jeton) ; SON « éteint » jamais rallumé ; raté ⇒ noté, réessayé l'heure d'après ; relecture 15 min/heure gardée (filet), une notification par événement. `historique-ebay.md` (fin), `audit-ebay-direct-defaut`. Geste : aucun.
 - **18 déc. · Publier l'extension (Chrome, Edge, Safari)** : fiches à jour (Edge recopiée), refus probables + correctifs (consentement avant l'envoi des jetons Vinted d'abord), Safari pas maintenant. `2026-12-18-publier-extension.md`. Geste : editeur.js, puis les pas à pas.
 - **17 déc. · Morceau raté, même version ⇒ 1 rechargement muet ; 1 carte par page ; /assets/ absent ⇒ 404 no-store** · `2026-12-17-urgence-ecran.md`
 - **17 déc. · L'onglet d'un site en cases carrées** : un nombre vivant par case (propriétaires existants, « — » = pas su), taille fixe, rien ne bouge · `2026-12-17-sites-et-vinted.md`
