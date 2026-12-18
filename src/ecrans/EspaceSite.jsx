@@ -91,10 +91,11 @@ function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false
       <span className="vrm-esc-ic" aria-hidden="true"><IconeV3 nom={icone} taille={16}/></span>
       {pile ? <span className="vrm-esc-pile" aria-hidden="true" data-esc-pile={String(ph.length)}>{ph.map((u, i) => <Vignette key={u + i} src={u}/>)}</span> : null}
       <span className={'vrm-esc-n' + (c.texte.length > 5 ? ' vrm-esc-n-long' : '')} data-esc-chiffre="" aria-hidden="true">
-        {bande ? (Array.isArray(ph) && ph.length ? <span className="vrm-esc-bande" data-esc-bande={String(ph.length)}>{ph.map((u, i) => <Vignette key={u + i} src={u}/>)}</span>
-          : ph === undefined ? <span className="vrm-esc-bande" data-esc-bande="lecture">{[0, 1, 2].map((i) => <span key={i} className="vrm-esc-vg vrm-esc-vg-vide"/>)}</span>
-          : <span className="vrm-esc-voir">{tr('esc.voir')}</span>)
-          : c.etat === 'lecture' ? <span className="vrm-esc-attente"/> : c.etat === 'sans' ? null : c.etat === 'ajour' ? <span className="vrm-esc-ajour"><IconeV3 nom="coche" taille={20}/></span> : c.texte}
+        {bande ? (Array.isArray(ph) && ph.length ? <span key="bande" className="vrm-esc-bande" data-esc-bande={String(ph.length)}>{ph.map((u, i) => <Vignette key={u + i} src={u}/>)}</span>
+          : ph === undefined ? <span key="bande-attente" className="vrm-esc-bande" data-esc-bande="lecture">{[0, 1, 2].map((i) => <span key={i} className="vrm-esc-vg vrm-esc-vg-vide"/>)}</span>
+          : <span key="voir" className="vrm-esc-voir">{tr('esc.voir')}</span>)
+          // (clé : une attente qui devient la bande est un AUTRE élément, pas une barre qui grandit — rien ne « bouge »)
+          : c.etat === 'lecture' ? <span key="attente" className="vrm-esc-attente"/> : c.etat === 'sans' ? null : c.etat === 'ajour' ? <span className="vrm-esc-ajour"><IconeV3 nom="coche" taille={20}/></span> : c.texte}
       </span>
       <span className="vrm-esc-pied" aria-hidden="true">
         <span className="vrm-esc-libelle">{libelle}</span>
