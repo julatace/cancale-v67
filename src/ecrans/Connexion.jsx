@@ -505,12 +505,15 @@ function AuthScreen() {
     else { setNeedConfirm(false); setInfo(tr('auth.info.adresseConfirmee')); }
     return r;
   };
-  const renvoyerCode = async () => {
+  // (18 déc.) UN renvoi en vol à la fois, qu'il vienne du toucher ou de l'envoi automatique : un toucher pendant l'envoi
+  // automatique attend le MÊME envoi (jamais deux e-mails, le second invaliderait le premier code).
+  const renvoiEnVol = React.useRef(null);
+  const renvoyerCode = () => renvoiEnVol.current || (renvoiEnVol.current = (async () => {
     const r = await authResendConfirm(email);
     if (!r.ok) { if (r.attente) { setFinRenvoi(Date.now() + r.attente * 1000); return null; } return r; }
     setFinRenvoi(Date.now() + 60 * 1000);   // Supabase refuse un nouvel e-mail avant 60 s : l'attente se voit, sans essai raté
     return r;
-  };
+  })().finally(() => { renvoiEnVol.current = null; }));
   // (18 déc., inscription-connexion) LE LIEN TOUCHÉ AILLEURS CONNECTE ICI. Mesuré : un lien de confirmation ouvert dans
   // un autre navigateur (Mail de l'iPhone → Safari, alors que VRM est l'app de l'écran d'accueil ; ou sur un autre
   // appareil) confirme bien l'adresse chez Supabase, mais cette app restait sur « Vérifie ton e-mail », sans code à taper.
