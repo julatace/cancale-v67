@@ -326,7 +326,7 @@ const montrerCode = (pg) => pg.evaluate(() => { window.__scene = 'code'; });
         const e = await etat(pg);
         dit(e.resultat === 'un' && /a:16000000301/.test(e.fiche || e.achat || ''), 'C : Code 128 Mondial Relay (26 chiffres) ⇒ L’achat de ce n°', JSON.stringify(e));
         ficheEnMain(e, 'C');
-        await shot(pg, '2-trouve');
+        await pg.waitForTimeout(450); await shot(pg, '2-trouve');
       });
     }
     // D — 390 clair : caméra refusée ⇒ le panneau ; la saisie accepte le code de retrait ⇒ l'achat.
