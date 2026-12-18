@@ -1894,7 +1894,8 @@ import Accompagnement from './bienDemarrer/Accompagnement.jsx';   // (23 nov., l
 // récentes, quelques Ko) ; la liste complète (src/nouveautes.js, 67 Ko compressés) seulement pour Paramètres → Quoi de neuf.
 let M_NOUVEAUTES = null, M_ILES = null;
 const chargerNouveautes = () => import('./nouveautes.js').then((m) => { M_NOUVEAUTES = m; return m; });
-const chargerIles = () => import('./nouveautesIles.js').then((m) => { M_ILES = m; return m; });
+// (18 déc., train) Les îles arrivent AVEC les traductions de la langue de l'app (un morceau par langue) : jamais une île sans ses mots.
+const chargerIles = () => import('./nouveautesIles.js').then((m) => { const fin = () => { M_ILES = m; return m; }; return (m.chargerLangue ? m.chargerLangue(langueCourante()) : Promise.resolve()).then(fin, fin); });
 const nouveautesAVoir = (...a) => (M_ILES ? M_ILES.nouveautesAVoir(...a) : []);
 const nouveautesDuCompte = (...a) => (M_NOUVEAUTES ? M_NOUVEAUTES.nouveautesDuCompte(...a) : []);
 const lireVuesNouveautes = (r) => (M_ILES ? M_ILES.lireVues(r) : {});
@@ -32247,6 +32248,8 @@ function useQuoiDeNeuf() {
     pro: reg == null ? null : ['micro', 'societe', 'marge'].includes(reg) };
   const [, setCharge] = React.useState(0);
   React.useEffect(() => { if (!M_ILES) chargerIles().then(() => setCharge((n) => n + 1), () => {}); }, []);
+  // (18 déc., train) une langue changée : ses traductions d'abord (un morceau), puis la carte relue.
+  React.useEffect(() => { const l = ctx.langue; if (M_ILES && M_ILES.languePrete && !M_ILES.languePrete(l)) M_ILES.chargerLangue(l).then(() => setCharge((n) => n + 1), () => {}); }, [ctx.langue]);
   // « Vu » ne se marque qu'après un toucher sur la carte (donc la liste chargée) ; sinon, on attend la liste.
   const marquer = (ids) => { const faire = (m) => { const suite = m.marquerVues(load(CLE_NOUVEAUTES_VUES, null), ids); save(CLE_NOUVEAUTES_VUES, suite); setVues(suite); }; if (M_ILES) faire(M_ILES); else chargerIles().then(faire, () => {}); };
   // Le profil (Simple/Complet, ce qu'il vend) pas encore posé par la coque, ou le nuage pas encore lu (« vu » sur un

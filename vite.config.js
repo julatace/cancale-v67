@@ -72,7 +72,17 @@ const versionEtat = () => ({
 // entière (67 Ko compressés, ~1 700 lignes) à l'ouverture. Garde : scripts/audit-nouveautes-recentes.cjs.
 const nouveautesRecentes = () => ({
   name: 'vrm-nouveautes-recentes',
+  // (18 déc., train) un morceau de traductions PAR LANGUE, importé à la demande par le module fabriqué.
+  resolveId(id) { return id.startsWith('virtual:vrm-nouveautes-recentes/') ? '\0' + id : null; },
   async load(id) {
+    if (id.startsWith('\0virtual:vrm-nouveautes-recentes/')) {
+      const { recentesLangueSource, LANGUES_RECENTES } = await import('./src/nouveautesRecentesBuild.js');
+      const langue = id.slice('\0virtual:vrm-nouveautes-recentes/'.length);
+      if (!LANGUES_RECENTES.includes(langue)) return 'export default Object.freeze({});\n';
+      const { NOUVEAUTES } = await import('./src/nouveautes.js');
+      const { TRADUCTIONS_NOUVEAUTES } = await import('./src/nouveautesLangues.js');
+      return recentesLangueSource(NOUVEAUTES, TRADUCTIONS_NOUVEAUTES, Date.now(), langue);
+    }
     if (!/[\\/]src[\\/]nouveautesRecentes\.js$/.test(id.split('?')[0])) return null;
     const { recentesSource } = await import('./src/nouveautesRecentesBuild.js');
     const { NOUVEAUTES } = await import('./src/nouveautes.js');
