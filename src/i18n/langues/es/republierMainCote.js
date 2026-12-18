@@ -95,7 +95,7 @@ export default {
   "rgm.titre.creer": "Crea el anuncio en Vinted",
   "rgm.titre.fini": "Esperando tu nuevo anuncio",
   // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
-  "rgm.cand.aucune": "Lo encontraremos solos.",
+  "rgm.cand.aucune": "Aún no encontrado · VRM relee solo.",
   // (18 déc., republier-main-propre) l’écran simple : trois pas, une question, « Retrouvée »
   "rgs.aria": "Republicar a mano, tres pasos",
   "rgs.p1": "Guarda las fotos",
@@ -111,12 +111,16 @@ export default {
   "rgs.question": "¿Es tu nuevo anuncio?",
   "rgs.oui": "Sí",
   "rgs.non": "No",
-  "rgs.retrouvee": "Encontrado · N.º {num}",
-  "rgs.retrouveeSans": "Encontrado",
+  "rgs.retrouvee": "Anuncio republicado encontrado · N.º {num} · Bravo",
+  "rgs.retrouveeSans": "Anuncio republicado encontrado · Bravo",
   "rgs.pasElle": "No es este",
   // (18 déc., revue d’accompagnement) la ligne du pas en cours dit SON geste
   "rgs.p2.aide": "Bórrala y toca «Hecho».",
   "rgs.p2.aideSans": "Bórrala en Vinted y vuelve aquí.",
   "rgs.p3.aide": "Añade tus fotos desde tu galería.",
   "rgs.p3.aideOuvert": "Título copiado: pégalo y añade tus fotos.",
+  // (18 déc., Julien : « retrouvé automatiquement par le filigrane… attention, tu n’as pas supprimé l’ancienne ») 
+  "rgs.ancienne.question": "El antiguo sigue en línea. ¿Borrado?",
+  "rgs.ancienne.non": "Bórralo en Vinted y vuelve aquí.",
+  "rgs.ancienne.ouvrir": "Abrir el antiguo",
 };

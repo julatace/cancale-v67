@@ -95,7 +95,7 @@ export default {
   "rgm.titre.creer": "Erstelle die Anzeige auf Vinted",
   "rgm.titre.fini": "Warte auf deine neue Anzeige",
   // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
-  "rgm.cand.aucune": "Wir finden sie von selbst.",
+  "rgm.cand.aucune": "Noch nicht gefunden · VRM liest selbst neu.",
   // (18 déc., republier-main-propre) l’écran simple : trois pas, une question, « Retrouvée »
   "rgs.aria": "Von Hand neu einstellen, drei Schritte",
   "rgs.p1": "Speichere die Fotos",
@@ -111,12 +111,16 @@ export default {
   "rgs.question": "Ist das deine neue Anzeige?",
   "rgs.oui": "Ja",
   "rgs.non": "Nein",
-  "rgs.retrouvee": "Gefunden · Nr. {num}",
-  "rgs.retrouveeSans": "Gefunden",
+  "rgs.retrouvee": "Neu eingestellte Anzeige gefunden · Nr. {num} · Bravo",
+  "rgs.retrouveeSans": "Neu eingestellte Anzeige gefunden · Bravo",
   "rgs.pasElle": "Nicht diese",
   // (18 déc., revue d’accompagnement) la ligne du pas en cours dit SON geste
   "rgs.p2.aide": "Lösche sie, dann tippe auf „Erledigt“.",
   "rgs.p2.aideSans": "Lösche sie auf Vinted, dann komm zurück.",
   "rgs.p3.aide": "Füge deine Fotos aus der Galerie hinzu.",
   "rgs.p3.aideOuvert": "Titel kopiert: einfügen, Fotos hinzufügen.",
+  // (18 déc., Julien : « retrouvé automatiquement par le filigrane… attention, tu n’as pas supprimé l’ancienne ») 
+  "rgs.ancienne.question": "Die alte ist noch online. Gelöscht?",
+  "rgs.ancienne.non": "Lösche sie auf Vinted, dann komm zurück.",
+  "rgs.ancienne.ouvrir": "Alte öffnen",
 };

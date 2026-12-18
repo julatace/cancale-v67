@@ -95,7 +95,7 @@ export default {
   "rgm.titre.creer": "Create the listing on Vinted",
   "rgm.titre.fini": "Waiting for your new listing",
   // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
-  "rgm.cand.aucune": "We’ll find it on our own.",
+  "rgm.cand.aucune": "Not found yet · VRM rereads on its own.",
   // (18 déc., republier-main-propre) l’écran simple : trois pas, une question, « Retrouvée »
   "rgs.aria": "Repost by hand, three steps",
   "rgs.p1": "Save the photos",
@@ -111,12 +111,16 @@ export default {
   "rgs.question": "Is this your new listing?",
   "rgs.oui": "Yes",
   "rgs.non": "No",
-  "rgs.retrouvee": "Found · No. {num}",
-  "rgs.retrouveeSans": "Found",
+  "rgs.retrouvee": "Republished listing found · No. {num} · Well done",
+  "rgs.retrouveeSans": "Republished listing found · Well done",
   "rgs.pasElle": "Not this one",
   // (18 déc., revue d’accompagnement) la ligne du pas en cours dit SON geste
   "rgs.p2.aide": "Delete it, then tap “Done”.",
   "rgs.p2.aideSans": "Delete it on Vinted, then come back.",
   "rgs.p3.aide": "Add your photos from your gallery.",
   "rgs.p3.aideOuvert": "Title copied: paste it, add your photos.",
+  // (18 déc., Julien : « retrouvé automatiquement par le filigrane… attention, tu n’as pas supprimé l’ancienne ») 
+  "rgs.ancienne.question": "The old one is still online. Deleted?",
+  "rgs.ancienne.non": "Delete it on Vinted, then come back.",
+  "rgs.ancienne.ouvrir": "Open the old one",
 };

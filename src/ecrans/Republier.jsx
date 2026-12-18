@@ -1389,12 +1389,14 @@ function SuiviPublication({ lignes, numero = '', compte = '', liens = {} }) {
 // pour la meilleure candidate qui passe la règle de suggestion (même compte, apparue après le début, même marque, un mot de modèle
 // commun : src/annoncesActions.js `candidatsNouvelle`) — jamais de lien par ressemblance sans SON « Oui ». Aucune ⇒ « Pas
 // encore vue », relu seul. Retrouvée et son N° passé ⇒ l'écran le dit et se ferme peu après.
-const CLE_NON_SIMPLE = 'vrm_repub_main_non';   // { [ancienId]: [nouvelId…] } — SES « Non » (cet appareil)
-function RepublierSimple({ pas, voirPhotos = false, onVoirPhotos = null, numero, nouvelle, candidats, ancienne, suivi, onFaitMoi, onLier, onDelier, onRelire, onFin, textes, lectureAuto, vintedOuvert = false }) {
-  const [non, setNon] = useState(() => { const v = load(CLE_NON_SIMPLE, {}); return v && typeof v === 'object' ? v : {}; });
-  const refuses = new Set((Array.isArray(non[String(ancienne)]) ? non[String(ancienne)] : []).map(String));
-  const cand = pas === 3 ? (candidats || []).find((c) => !refuses.has(String(c.id))) || null : null;
-  const dire = (c) => { const v = { ...non, [String(ancienne)]: [...refuses, String(c.id)].slice(-20) }; setNon(v); try { save(CLE_NON_SIMPLE, v); } catch (_) {} };
+// (18 déc., Julien : « le principe de l'application, c'est que tout soit retrouvé automatiquement par le filigrane. Ça ne doit même
+// pas me proposer une annonce à relier : c'est elle que je republie ») AUCUNE proposition de liaison, ni avant ni après : la
+// nouvelle se retrouve SEULE par sa marque invisible (`liensParMarque`), puis « Annonce republiée retrouvée · N° 152 · Bravo ».
+// Si l'ancienne est encore en ligne (lecture complète la plus récente ; « pas su » ⇒ rien n'est dit) : « L'ancienne est encore
+// en ligne. Supprimée ? » Oui (SON « c'est fait ») / Non (ouvrir l'ancienne sur Vinted : supprimer reste SON geste, §3).
+function RepublierSimple({ pas, voirPhotos = false, onVoirPhotos = null, numero, nouvelle, suivi, onFaitMoi, onDelier, onRelire, onFin, textes, lectureAuto, vintedOuvert = false,
+  ancienneEnLigne = false, ancienneUrl = '', onOuvrirAncienne = null }) {
+  const [nonAncienne, setNonAncienne] = useState(false);
   // Retrouvée PENDANT que l'écran est ouvert, N° passé : l'écran se ferme seul peu après (jamais à la réouverture d'une finie).
   const finVue = React.useRef(nouvelle === 'fait');
   const finRef = React.useRef(onFin); finRef.current = onFin;
@@ -1404,10 +1406,12 @@ function RepublierSimple({ pas, voirPhotos = false, onVoirPhotos = null, numero,
     const t = setTimeout(() => { if (typeof finRef.current === 'function') finRef.current(); }, 2600);
     return () => clearTimeout(t);
   }, [nouvelle]);
-  const ic = (k) => (pas > k ? 'coche' : pas === k ? 'anneau' : 'vide');
+  // Un pas est fait quand SA preuve l'est : retrouvée avant la suppression ⇒ le pas 2 reste ouvert (l'ancienne encore en ligne).
+  const fait = (k) => pas > k && !(k === 2 && ancienneEnLigne);
+  const ic = (k) => (fait(k) ? 'coche' : pas === k || (k === 2 && pas > 2) ? 'anneau' : 'vide');
   const rangee = (k, texte, enfants = null) => (
-    <li className="rgm-suivi-pas" data-rgs-pas={k} data-rgm-suivi-pas={['', 'photos', 'ancienne', 'nouvelle'][k]} data-rgm-suivi-etat={pas > k ? 'fait' : pas === k ? 'ouvert' : 'a-faire'} data-rgm-suivi-ici={pas === k ? '1' : undefined}>
-      <span className="rgm-suivi-point" aria-hidden="true" data-rgm-suivi-icone={ic(k)}>{pas > k ? <Icon name="check" size={12}/> : null}</span>
+    <li className="rgm-suivi-pas" data-rgs-pas={k} data-rgm-suivi-pas={['', 'photos', 'ancienne', 'nouvelle'][k]} data-rgm-suivi-etat={fait(k) ? 'fait' : ic(k) === 'anneau' ? 'ouvert' : 'a-faire'} data-rgm-suivi-ici={pas === k ? '1' : undefined}>
+      <span className="rgm-suivi-point" aria-hidden="true" data-rgm-suivi-icone={ic(k)}>{fait(k) ? <Icon name="check" size={12}/> : null}</span>
       <span className="rgm-suivi-texte"><b>{texte}</b>{enfants}</span>
     </li>);
   return (
@@ -1425,7 +1429,7 @@ function RepublierSimple({ pas, voirPhotos = false, onVoirPhotos = null, numero,
           : rangee(1, tr(pas > 1 ? 'rgs.p1.fait' : 'rgs.p1'))}
         {/* (18 déc., revue d'accompagnement) Le pas en cours dit SON geste en une ligne : un vendeur qui republie pour la première
             fois sait quoi faire sur Vinted, et comment revenir (« C'est fait » ou la relecture). */}
-        {rangee(2, tr(pas > 2 ? 'rgs.p2.fait' : 'rgs.p2'), pas === 2 ? <>
+        {rangee(2, tr(fait(2) ? 'rgs.p2.fait' : 'rgs.p2'), pas === 2 ? <>
           <span className="rg2-muet" data-rgs-aide="2">{tr(typeof onFaitMoi === 'function' ? 'rgs.p2.aide' : 'rgs.p2.aideSans')}</span>
           {typeof onFaitMoi === 'function' ? <span className="rgs-geste"><Bouton variante="discret" icone="check" data-rgm-moi="" onClick={onFaitMoi}>{tr('rgs.faitMoi')}</Bouton></span> : null}
         </> : null)}
@@ -1433,32 +1437,33 @@ function RepublierSimple({ pas, voirPhotos = false, onVoirPhotos = null, numero,
       </ol>
       {pas === 3 ? <>
         {textes}
-        {cand ? (
-          <div className="rgs-question" data-rgs-question={cand.id} data-main-candidat={cand.id}>
-            <span className="rgs-question-photo">{cand.photo ? <PhotoVinted src={cand.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }}/> : <PhotoVide remplir/>}</span>
-            <div className="rgs-question-corps">
-              <b className="rgs-question-titre" data-rgm-cand-titre="">{cand.titre || tr('rg.sansTitre')}</b>
-              <span className="rg2-muet">{cand.prix != null ? montant(cand.prix) : tr('rg.sansPrix')}</span>
-              <span className="rgs-question-mots">{tr('rgs.question')}</span>
-              <div className="rgs-question-gestes">
-                <Bouton variante="secondaire" data-rgs-oui={cand.id} data-main-lier={cand.id} aria-label={`${tr('rgs.oui')} · ${cand.titre || ''}`} onClick={() => onLier(cand)}>{tr('rgs.oui')}</Bouton>
-                <Bouton variante="discret" data-rgs-non={cand.id} onClick={() => dire(cand)}>{tr('rgs.non')}</Bouton>
-              </div>
-            </div>
-          </div>)
-          : <div className="rgs-attente" data-rgs-pas-vue="" data-main-candidats="0">
-              <span className="rg2-muet">{tr('rgm.cand.aucune')}</span>
-              {/* 18 déc. : le texte dit « puis Relire » ⇒ le bouton est TOUJOURS là, même pendant la relecture seule. */}
-              <Bouton variante="discret" taille="petit" icone="sync" data-main-relire="" data-rgs-relire={lectureAuto ? 'auto' : 'main'} onClick={onRelire}>{tr('rg2.relire')}</Bouton>
-            </div>}
+        {/* Aucune liste, aucune question : la marque invisible la retrouvera ; VRM relit seul (« Relire » reste à portée). */}
+        <div className="rgs-attente" data-rgs-pas-vue="" data-main-candidats="0">
+          <span className="rg2-muet">{tr('rgm.cand.aucune')}</span>
+          <Bouton variante="discret" taille="petit" icone="sync" data-main-relire="" data-rgs-relire={lectureAuto ? 'auto' : 'main'} onClick={onRelire}>{tr('rg2.relire')}</Bouton>
+        </div>
       </> : null}
       {pas === 4 ? (
         <div className="rgs-retrouvee" data-rgs-retrouvee={nouvelle} data-rg-fin={nouvelle === 'fait' ? 'fait' : 'lie'} data-rgs-nouvelle={(suivi && suivi.nouvelId) || undefined}
-          data-rgm-par-marque={suivi && suivi.par === 'marque' && suivi.nouvelId ? suivi.nouvelId : undefined}>
+          data-rgm-par-marque={suivi && suivi.par === 'marque' && suivi.nouvelId ? suivi.nouvelId : undefined} role="status">
           <span className="rgs-retrouvee-icone" aria-hidden="true"><Icon name="check" size={20}/></span>
           <b>{numero ? tr('rgs.retrouvee', { num: numero }) : tr('rgs.retrouveeSans')}</b>
           {nouvelle === 'lie' && !(suivi && suivi.par === 'marque') && typeof onDelier === 'function'
             ? <Bouton variante="discret" taille="petit" icone="undo" data-main-delier="" onClick={onDelier}>{tr('rgs.pasElle')}</Bouton> : null}
+        </div>) : null}
+      {pas === 4 && ancienneEnLigne ? (
+        <div className="rgs-question" data-rgs-ancienne={nonAncienne ? 'non' : 'question'}>
+          <div className="rgs-question-corps">
+            <span className="rgs-question-mots">{tr(nonAncienne ? 'rgs.ancienne.non' : 'rgs.ancienne.question')}</span>
+            <div className="rgs-question-gestes">
+              {nonAncienne
+                ? <Bouton variante="secondaire" icone="link" data-rg-ouvrir-ancienne="" data-rgs-ancienne-ouvrir="" href={ancienneUrl} target="_blank" rel="noopener noreferrer" onClick={onOuvrirAncienne}>{tr('rgs.ancienne.ouvrir')}</Bouton>
+                : <>
+                  {typeof onFaitMoi === 'function' ? <Bouton variante="secondaire" data-rgs-ancienne-oui="" data-rgm-moi="" onClick={onFaitMoi}>{tr('rgs.oui')}</Bouton> : null}
+                  <Bouton variante="discret" data-rgs-ancienne-non="" onClick={() => setNonAncienne(true)}>{tr('rgs.non')}</Bouton>
+                </>}
+            </div>
+          </div>
         </div>) : null}
     </div>);
 }
@@ -1579,7 +1584,9 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const simple = mode === 'republier';
   const [voirPh, setVoirPh] = useState(false);   // l'écran simple : SES photos rouvertes après coup (la rangée « Photos enregistrées »)
   const photosFaites = photosOk || etats.photos === 'fait' || etats.photos === 'sans';
-  const pasSimple = !photosFaites ? 1 : etats.supprimer !== 'fait' ? 2 : (nouvelle === 'fait' || nouvelle === 'lie') ? 4 : 3;
+  // (18 déc.) Retrouvée par sa marque, même avant la suppression de l'ancienne : pas 4 (« Bravo »), puis la question sur l'ancienne.
+  const pasSimple = !photosFaites ? 1 : (nouvelle === 'fait' || nouvelle === 'lie') ? 4 : etats.supprimer !== 'fait' ? 2 : 3;
+  const ancienneEnLigne = simple && ancienne === 'en-ligne' && etats.supprimer !== 'fait';
   const l = etapesGuide(mode);
   const iE = Math.max(0, l.indexOf(etape));
   const aller = (k) => setEtape(k);
@@ -1777,9 +1784,9 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
       {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n && etapeG === 'fini' && derniere ? (
         <p className="rg2-ligne rg2-fort" data-main-file-bilan={`${file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length}/${rang.n}`}>
           {tr('rg2.file.bilan', { n: file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length, total: rang.n })}</p>) : null}
-      {simple ? <RepublierSimple pas={pasSimple} voirPhotos={voirPh} onVoirPhotos={() => setVoirPh((v) => !v)} numero={paire.numero || ''} nouvelle={nouvelle} candidats={candidats} ancienne={paire.id} suivi={suivi}
+      {simple ? <RepublierSimple pas={pasSimple} voirPhotos={voirPh} onVoirPhotos={() => setVoirPh((v) => !v)} numero={paire.numero || ''} nouvelle={nouvelle} suivi={suivi} ancienneEnLigne={ancienneEnLigne}
           ancienneUrl={ancienneUrl} nouvelleUrl={nouvelleUrl} onOuvrirAncienne={ouvrirAncienne} onOuvrirVinted={ouvrirVinted} lectureAuto={lectureAuto} vintedOuvert={ouvertes.has('vinted')}
-          onFaitMoi={typeof onSupprimer === 'function' ? () => { debut(); onSupprimer('moi'); } : null} onLier={onLier} onDelier={onDelier}
+          onFaitMoi={typeof onSupprimer === 'function' ? () => { debut(); onSupprimer('moi'); } : null} onDelier={onDelier}
           onRelire={() => { setRelectures(0); if (typeof onRelire === 'function') onRelire(); }} onFin={!derniere && onSuivante ? () => onSuivante({ prix: regs.prix, titre: regs.titre }) : onClose}
           textes={<details className="rg2-repli rgs-textes" data-rgs-textes="">
             <summary><span>{tr('rgs.textes')}</span><Icon name="chevron" size={16}/></summary>

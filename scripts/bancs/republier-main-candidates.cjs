@@ -21,7 +21,11 @@
 //    K4 aucune carte de la feuille n'a de contour (candidates, suivi, tête de l'article) ;
 //    K5 le titre d'une candidate a DEUX lignes (pas coupé à une), le bouton « C'est celle-ci » fait au moins 44 px ;
 //    K6 un seul bouton plein visible, rien ne déborde, aucune erreur de page.
-//  §6.1 : rouge sur le code d'avant (les Nike proposées dès l'étape 2) et sous mutation (marque, compte, date retirés).
+//  (18 déc., soir — Julien : « tout retrouvé automatiquement par le filigrane ; ça ne doit même pas me proposer une annonce à
+//  relier ») K3 devient : AUCUNE liste ni question au pas 3, même avec des annonces récentes ; S3 retrouvée (ancienne supprimée) ⇒
+//  « Bravo », aucune question ; S4 retrouvée, l'ancienne encore en ligne ⇒ « Supprimée ? » Oui / Non (« Non » ⇒ l'ouvrir,
+//  « Oui » ⇒ noté par lui, aucune commande) ; K8 chaque pas dit son geste (≤ 8 mots) ; K9 jamais le mot « relier ».
+//  §6.1 : rouge sur le code d'avant (les Nike proposées dès l'étape 2) et sur origin/main (c4e43f5c8f : la question « C'est elle ? »).
 // ════════════════════════════════════════════════════════════════════════════
 require('../_source-app.cjs').brancher();
 const path = require('path'), fs = require('fs'), http = require('http'), os = require('os');
@@ -56,7 +60,7 @@ const ACCS = [{ id: 1, vinted_user_id: '111', login: 'shop_banc', domain: 'www.v
 const SUIVI = (o = {}) => ({ 9500: { uid: '111', num: '152', titre: ANCIENNE.title, domain: 'www.vinted.fr', at: new Date(DEBUT).toISOString(), photosAt: new Date(DEBUT + 60000).toISOString(), marquees: true, idMax: 9500, ...o } });
 const MAIN = () => ({ vinted_annonce_numeros: { 9500: { numero: '152' }, 9601: { numero: '386', auto: true }, 9602: { numero: '369', auto: true }, 9604: { numero: '243', auto: true }, 9605: { numero: '391', auto: true } },
   vinted_used_numeros: [152, 243, 369, 386, 391], ...(etat.suivi ? { vrm_repub_main: etat.suivi } : {}), vrm_cle_marque: { v: 1, cle: 'ab'.repeat(32), at: auj.toISOString() } });
-const etat = { partie: false, suivi: SUIVI(), marque: false };
+const etat = { partie: false, suivi: SUIVI(), marque: false, posts: [] };
 const PHOTOS = Array.from({ length: 4 }, (_, i) => `https://images1.vinted.net/t/r/f800/${i}.jpeg`);
 const lignes = () => {
   const mnt = Math.floor(Date.now() / 1000);
@@ -117,7 +121,7 @@ async function contexte(b, vp, sombre) {
   await pg.route('**/rest/v1/**', (route) => {
     const req = route.request(); const u = decodeURIComponent(metaVersData(req.url()));
     const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
-    if (req.method() !== 'GET') return j([]);
+    if (req.method() !== 'GET') { try { const corps = JSON.parse(req.postData() || 'null'); for (const l of Array.isArray(corps) ? corps : corps ? [corps] : []) if (l && /^cmd_dist_/.test(String(l.id || ''))) etat.posts.push(l.id); } catch (_) {} return j([]); }
     if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCS);
     const rows = lignes();
@@ -199,7 +203,7 @@ const formesDistinctes = (ic) => { const m = {}; ic.forEach((x) => { (m[x.icone]
 (async () => {
   const b = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const scene = async (T, sombre, nom, suivi, f, o = {}) => {
-    etat.partie = false; etat.marque = !!o.marque; etat.suivi = suivi;
+    etat.partie = false; etat.marque = !!o.marque; etat.suivi = suivi; etat.posts = [];
     const { ctx, pg, errs } = await contexte(b, { width: 390, height: 844 }, sombre);
     const cap = (x) => path.join(SHOTS, `republier-main-candidates-390-${sombre ? 'sombre' : 'clair'}-${x}.png`);
     try {
@@ -250,68 +254,68 @@ const formesDistinctes = (ic) => { const m = {}; ic.forEach((x) => { (m[x.icone]
         await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
         const pas3 = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rgs]`); return x && x.getAttribute('data-rgs') === '3' ? 1 : null; }, 30000, F);
         dit(!!pas3, `K3 ${T} l’ancienne n’est plus lue : pas 3 « Publie la nouvelle » (relu sans toucher)`);
-        const q1 = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rgs-question]`); return x ? x.getAttribute('data-rgs-question') : null; }, 20000, F);
-        const nQ = await pg.$$eval(`${F} [data-rgs-question]`, (l) => l.length);
+        // K3 (18 déc., Julien : « ça ne doit même pas me proposer une annonce à relier : c'est elle que je republie ») des annonces
+        // récentes existent (dont la vraie nouvelle, sans marque lisible) : AUCUNE liste, AUCUNE question, jamais un lien ;
+        // on observe 12 s (plusieurs relectures seules).
+        await pg.evaluate((f) => { window.__vuListe = []; const o = new MutationObserver(() => { for (const x of document.querySelectorAll(`${f} [data-rgs-question], ${f} [data-main-candidat], ${f} [data-main-lier], ${f} [data-rgs-oui]`)) if (!x.closest('[hidden]')) window.__vuListe.push(x.getAttribute('data-rgs-question') || x.getAttribute('data-main-candidat') || x.getAttribute('data-main-lier') || 'oui'); }); o.observe(document.body, { subtree: true, childList: true, attributes: true }); }, F);
+        await pg.waitForTimeout(12000);
+        const vuListe = await pg.evaluate((f) => window.__vuListe.concat([...document.querySelectorAll(`${f} [data-rgs-question], ${f} [data-main-candidat], ${f} [data-main-lier]`)].filter((x) => !x.closest('[hidden]')).map((x) => 'dom')), F);
         const s1 = await lireSuivi(pg);
-        const a3 = await aideDuPas(pg, F);
-        dit(!!a3 && /^3/.test(a3.k) && a3.mots >= 3 && a3.mots <= 8, `K8 ${T} pas 3 : une ligne dit le geste (photos de la galerie, titre), 8 mots au plus`, a3);
-        // (18 déc., Julien : « ça me propose de la relier à une autre qui est en ligne… c'est débile ») jamais le mot « relier » sur l'écran.
+        dit(vuListe.length === 0 && !(s1 && s1.nouvelId), `K3 ${T} pas 3, des annonces récentes du même compte : AUCUNE liste ni question « relier », aucun lien posé`, { vuListe: [...new Set(vuListe)], nouvelId: s1 && s1.nouvelId });
+        // (18 déc.) jamais le mot « relier » sur l'écran.
         const relierVu = await pg.evaluate((f) => { const x = document.querySelector(f); return x ? (x.innerText.match(/\breli(?:er|e|ée|ez)\b[^\n]{0,40}/i) || [null])[0] : 'feuille absente'; }, F);
-        dit(relierVu === null, `K9 ${T} pas 3 : jamais le mot « relier » — une question « ta nouvelle annonce ? », pas une liste à relier`, relierVu);
-        dit(q1 === ATTENDUE && nQ === 1 && !(s1 && s1.nouvelId), `K3 ${T} UNE question « C’est elle ? » sur la vraie nouvelle (Puma MB.01, même compte, après le début), aucun lien sans SON « Oui »`, { q1, nQ, nouvelId: s1 && s1.nouvelId });
-        // K5 le titre sur deux lignes, les boutons de 44 px.
-        const geo = await pg.evaluate((f) => {
-          const q = document.querySelector(`${f} [data-rgs-question]`); if (!q) return null;
-          const t = q.querySelector('[data-rgm-cand-titre]'); const cs = getComputedStyle(t); const lh = parseFloat(cs.lineHeight) || 20;
-          const bs = [...q.querySelectorAll('button')].map((x) => Math.round(x.getBoundingClientRect().height));
-          return { lignes: Math.round(t.getBoundingClientRect().height / lh), bs };
-        }, F);
-        dit(geo && geo.lignes >= 2 && geo.bs.length === 2 && geo.bs.every((h) => h >= 44), `K5 ${T} le titre tient sur deux lignes, « Oui » et « Non » ≥ 44 px`, geo);
+        dit(relierVu === null, `K9 ${T} pas 3 : jamais le mot « relier »`, relierVu);
+        const vide = await pg.$(`${F} [data-rgs-pas-vue]`);
+        dit(!!vide, `K3 ${T} sans marque reconnue : « Pas encore retrouvée · VRM relit seul », rien à choisir`);
+        dit(!!(await attendre(pg, (f) => (document.querySelector(`${f} [data-rgs-relire="auto"]`) ? 1 : null), 5000, F)), `K3 ${T} … et VRM relit seul (relecture automatique en cours)`);
         const ct = await contours(pg, F);
         dit(Array.isArray(ct) && ct.length === 0, `K4 ${T} aucune carte de la feuille n’a de contour`, ct);
         const pl = await pleinsVus(pg, F);
         dit(pl.length <= 1, `K6 ${T} un seul bouton plein visible au plus`, pl);
-        await pg.waitForTimeout(500);
-        await pg.screenshot({ path: cap('2-pas3-question') });
-        // SES « Non » : chaque autre candidate demandée UNE à la fois — jamais une Nike, une autre compte, une plus vieille.
-        const demandees = [q1];
-        for (let k = 0; k < 8; k++) {
-          const cur = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgs-question]`); return x ? x.getAttribute('data-rgs-question') : null; }, F);
-          if (!cur) break;
-          await clic(pg, `${F} [data-rgs-non="${cur}"]`); await pg.waitForTimeout(400);
-          const nx = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgs-question]`); return x ? x.getAttribute('data-rgs-question') : null; }, F);
-          if (nx) demandees.push(nx);
-        }
-        const tout = Object.entries(INTERDITES).flatMap(([pourquoi, ids]) => ids.filter((x) => demandees.includes(x)).map((x) => `${x}:${pourquoi}`));
-        dit(!INTERDITES.marque.some((x) => demandees.includes(x)), `K3 ${T} aucune Nike (autre marque) demandée`, { demandees, tout });
-        dit(!INTERDITES.compte.some((x) => demandees.includes(x)), `K3 ${T} aucune annonce de l’autre compte demandée`, { demandees, tout });
-        dit(!INTERDITES.date.some((x) => demandees.includes(x)), `K3 ${T} aucune annonce plus vieille que le début demandée`, { demandees, tout });
-        dit(!INTERDITES.modele.some((x) => demandees.includes(x)) && !INTERDITES.ancienne.some((x) => demandees.includes(x)), `K3 ${T} ni sans mot de modèle commun (Suede), ni l’ancienne`, { demandees, tout });
-        const vide = await pg.$(`${F} [data-rgs-pas-vue]`);
-        dit(!!vide, `K3 ${T} après son « Non » : « Pas encore vue », rien à choisir`);
-        // K7 : le texte qui nomme « Relire » a toujours son bouton (relecture seule ou non), au doigt.
-        const relire = vide ? await vide.evaluate(el => {
-          const b = el.querySelector('[data-main-relire]'); const r = b && b.getBoundingClientRect();
-          return { dit: /relire|reread|releer|rileggi|neu lesen|aktualis/i.test(el.textContent || ''), b: !!b, h: r ? r.height : 0, vis: !!(r && r.width > 0) };
-        }) : null;
-        dit(!!relire && (!relire.dit || (relire.b && relire.vis)), `K7 ${T} « puis Relire » ⇒ le bouton Relire est là (${JSON.stringify(relire)})`);
-        dit(!!relire && relire.b && relire.h >= 44, `K7 ${T} Relire au doigt ≥ 44 px (${relire && relire.h})`);
+        // K7 : « Relire » reste à portée, au doigt.
+        const relire = vide ? await vide.evaluate(el => { const b = el.querySelector('[data-main-relire]'); const r = b && b.getBoundingClientRect(); return { b: !!b, h: r ? r.height : 0, vis: !!(r && r.width > 0) }; }) : null;
+        dit(!!relire && relire.b && relire.vis && relire.h >= 44, `K7 ${T} « Relire » à portée, au doigt ≥ 44 px (${relire && relire.h})`);
         await pg.screenshot({ path: cap('3-pas3-pas-vue') });
       });
-      // ── S3 : la nouvelle porte la MARQUE de l'article ⇒ reliée seule, sans question ──
+      // ── S3 : l'ancienne supprimée, la nouvelle porte la MARQUE de l'article ⇒ retrouvée seule, « Bravo », sans question ──
       await scene(T, sombre, 'S3', SUIVI({ marqueId: 4242 }), async (pg, F, cap) => {
         etat.partie = true;
         await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-        let vuQ = false;
-        const ret = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rgs-retrouvee]`); if (document.querySelector(`${f} [data-rgs-question]`)) window.__vuQ = true; return x ? x.textContent.trim() : null; }, 30000, F);
-        vuQ = await pg.evaluate(() => !!window.__vuQ);
+        const ret = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rgs-retrouvee]`); if (document.querySelector(`${f} [data-rgs-question], ${f} [data-main-candidat]`)) window.__vuQ = true; return x ? x.textContent.trim() : null; }, 30000, F);
+        const vuQ = await pg.evaluate(() => !!window.__vuQ);
         const s3 = await lireSuivi(pg);
-        dit(!!ret && /Retrouvée/.test(ret) && !vuQ, `S3 ${T} la nouvelle porte la marque de l’article : « Retrouvée · N° 152 », reliée SANS question`, { ret, vuQ, s3: s3 && { nouvelId: s3.nouvelId, par: s3.par } });
-        // L'explication « Ton N° te suit » s'ouvre UNE fois par-dessus (src/reconnu/) : « Compris », comme lui, avant la capture.
+        const nouv = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgs-nouvelle]`); return x ? x.getAttribute('data-rgs-nouvelle') : null; }, F);
+        dit(!!ret && /152/.test(ret) && nouv === ATTENDUE && !vuQ, `S3 ${T} retrouvée par sa marque : la vraie nouvelle (${ATTENDUE}), le N° 152 dit, AUCUNE question`, { ret, nouv, vuQ, s3: s3 && { nouvelId: s3.nouvelId, par: s3.par } });
+        dit(!(await pg.$(`${F} [data-rgs-ancienne]`)), `S3 ${T} l’ancienne supprimée : aucune question sur l’ancienne`);
         for (let k = 0; k < 6; k++) { const c = pg.locator('button', { hasText: /^\s*Compris\s*$/ }).filter({ visible: true }).first(); if (await c.count()) { await c.click().catch(() => {}); await pg.waitForTimeout(400); } else break; }
         if (await pg.$(F)) await pg.screenshot({ path: cap('4-retrouvee') });
         const ferme = await attendre(pg, (f) => (document.querySelector(f) ? null : 1), 12000, F);
         dit(true, `S3 ${T} (info) la feuille se ferme seule une fois le N° passé : ${ferme ? 'oui' : 'pas dans les 12 s (le N° attend la reprise)'}`);
+      }, { marque: true });
+      // ── S4 : retrouvée par sa marque AVANT que l'ancienne soit supprimée ⇒ « Bravo », puis « L'ancienne est encore en ligne.
+      //    Supprimée ? » Oui / Non ; « Non » ⇒ « Ouvrir l'ancienne » (items/9500) ; « Oui » ⇒ SON « c'est fait », noté « moi ». ──
+      await scene(T, sombre, 'S4', SUIVI({ marqueId: 4242 }), async (pg, F, cap) => {
+        const ret = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rgs-retrouvee]`); if (document.querySelector(`${f} [data-rgs-question]:not([data-rgs-ancienne]), ${f} [data-main-candidat]`)) window.__vuQ = true; return x ? x.textContent.trim() : null; }, 30000, F);
+        const vuQ = await pg.evaluate(() => !!window.__vuQ);
+        const q = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rgs-ancienne]`); return x ? x.getAttribute('data-rgs-ancienne') : null; }, 8000, F);
+        const bs = await pg.$$eval(`${F} [data-rgs-ancienne] a, ${F} [data-rgs-ancienne] button`, (l) => l.filter((x) => x.getBoundingClientRect().height > 0).map((x) => ({ k: x.hasAttribute('data-rgs-ancienne-oui') ? 'oui' : x.hasAttribute('data-rgs-ancienne-non') ? 'non' : '?', h: Math.round(x.getBoundingClientRect().height) })));
+        dit(!!ret && !vuQ && q === 'question' && bs.map((x) => x.k).join(',') === 'oui,non' && bs.every((x) => x.h >= 44), `S4 ${T} retrouvée, l’ancienne encore en ligne : « Bravo » puis UNE question sur l’ancienne, Oui / Non (≥ 44 px), aucune liste`, { ret, vuQ, q, bs });
+        const ic = await icones(pg, F);
+        dit(ic.map((x) => x.icone).join(',') === 'coche,anneau,coche', `S4 ${T} le pas « Supprime l’ancienne » reste ouvert (jamais coché sans preuve)`, ic.map((x) => x.icone));
+        const pl = await pleinsVus(pg, F);
+        dit(pl.length <= 1, `S4 ${T} un seul bouton plein visible au plus`, pl);
+        await pg.screenshot({ path: cap('5-retrouvee-ancienne-en-ligne') });
+        await clic(pg, `${F} [data-rgs-ancienne-non]`); await pg.waitForTimeout(300);
+        const lien = await pg.evaluate((f) => { const a = document.querySelector(`${f} [data-rgs-ancienne-ouvrir]`); return a ? a.getAttribute('href') : null; }, F);
+        dit(!!lien && /items\/9500/.test(lien) && etat.posts.length === 0, `S4 ${T} « Non » ⇒ « Ouvrir l’ancienne » sur Vinted (items/9500), rien n’est supprimé par VRM`, { lien, posts: etat.posts.length });
+      }, { marque: true });
+      // S4 bis : « Oui » ⇒ SON « c'est fait », noté « par lui », la question part.
+      await scene(T, sombre, 'S4b', SUIVI({ marqueId: 4242 }), async (pg, F) => {
+        await attendre(pg, (f) => (document.querySelector(`${f} [data-rgs-ancienne-oui]`) ? 1 : null), 30000, F);
+        await clic(pg, `${F} [data-rgs-ancienne-oui]`);
+        const s4 = await attendre(pg, () => { try { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9500']; return r && r.supp ? r.supp : null; } catch (_) { return null; } }, 5000);
+        const parti = await attendre(pg, (f) => (document.querySelector(`${f} [data-rgs-ancienne]`) ? null : 1), 5000, F);
+        dit(!!s4 && s4.voie === 'moi' && !!parti && etat.posts.length === 0, `S4 ${T} « Oui » ⇒ noté « supprimée par lui », la question part, aucune commande`, { s4, parti: !!parti, posts: etat.posts.length });
       }, { marque: true });
     }
   } finally { await b.close(); srv.close(); }

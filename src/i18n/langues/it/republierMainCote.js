@@ -95,7 +95,7 @@ export default {
   "rgm.titre.creer": "Crea l’annuncio su Vinted",
   "rgm.titre.fini": "In attesa del nuovo annuncio",
   // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
-  "rgm.cand.aucune": "Lo ritroveremo da soli.",
+  "rgm.cand.aucune": "Non ancora ritrovato · VRM rilegge da solo.",
   // (18 déc., republier-main-propre) l’écran simple : trois pas, une question, « Retrouvée »
   "rgs.aria": "Ripubblicare a mano, tre passi",
   "rgs.p1": "Salva le foto",
@@ -111,12 +111,16 @@ export default {
   "rgs.question": "È il tuo nuovo annuncio?",
   "rgs.oui": "Sì",
   "rgs.non": "No",
-  "rgs.retrouvee": "Ritrovato · N. {num}",
-  "rgs.retrouveeSans": "Ritrovato",
+  "rgs.retrouvee": "Annuncio ripubblicato ritrovato · N° {num} · Bravo",
+  "rgs.retrouveeSans": "Annuncio ripubblicato ritrovato · Bravo",
   "rgs.pasElle": "Non è questo",
   // (18 déc., revue d’accompagnement) la ligne du pas en cours dit SON geste
   "rgs.p2.aide": "Eliminalo, poi tocca «Fatto».",
   "rgs.p2.aideSans": "Eliminalo su Vinted, poi torna qui.",
   "rgs.p3.aide": "Aggiungi le foto dalla tua galleria.",
   "rgs.p3.aideOuvert": "Titolo copiato: incollalo, aggiungi le foto.",
+  // (18 déc., Julien : « retrouvé automatiquement par le filigrane… attention, tu n’as pas supprimé l’ancienne ») 
+  "rgs.ancienne.question": "Il vecchio è ancora online. Eliminato?",
+  "rgs.ancienne.non": "Eliminalo su Vinted, poi torna qui.",
+  "rgs.ancienne.ouvrir": "Apri il vecchio",
 };

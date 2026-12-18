@@ -95,7 +95,7 @@ export default {
   "rgm.titre.creer": "Crée l’annonce sur Vinted",
   "rgm.titre.fini": "En attente de ta nouvelle annonce",
   // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
-  "rgm.cand.aucune": "On la retrouvera seule.",
+  "rgm.cand.aucune": "Pas encore retrouvée · VRM relit seul.",
   // (18 déc., republier-main-propre) l’écran simple : trois pas, une question, « Retrouvée »
   "rgs.aria": "Republier à la main, trois pas",
   "rgs.p1": "Enregistre les photos",
@@ -111,12 +111,16 @@ export default {
   "rgs.question": "C’est ta nouvelle annonce ?",
   "rgs.oui": "Oui",
   "rgs.non": "Non",
-  "rgs.retrouvee": "Retrouvée · N° {num}",
-  "rgs.retrouveeSans": "Retrouvée",
+  "rgs.retrouvee": "Annonce republiée retrouvée · N° {num} · Bravo",
+  "rgs.retrouveeSans": "Annonce republiée retrouvée · Bravo",
   "rgs.pasElle": "Ce n’est pas elle",
   // (18 déc., revue d’accompagnement) la ligne du pas en cours dit SON geste
   "rgs.p2.aide": "Supprime-la, puis touche « C’est fait ».",
   "rgs.p2.aideSans": "Supprime-la sur Vinted, puis reviens ici.",
   "rgs.p3.aide": "Ajoute tes photos depuis ta galerie.",
   "rgs.p3.aideOuvert": "Titre copié : colle-le, ajoute tes photos.",
+  // (18 déc., Julien : « retrouvé automatiquement par le filigrane… attention, tu n’as pas supprimé l’ancienne ») 
+  "rgs.ancienne.question": "L’ancienne est encore en ligne. Supprimée ?",
+  "rgs.ancienne.non": "Supprime-la sur Vinted, puis reviens ici.",
+  "rgs.ancienne.ouvrir": "Ouvrir l’ancienne",
 };
