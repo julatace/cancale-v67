@@ -190,8 +190,11 @@
    onglets-v3 V7) ; « Comptes » garde son dessin. Les 44 px au doigt (téléphone) ne changent pas : seul le dessin s'allège. */
 /* Dans la couche vrm-v3 (celle du dessin des pilules) : un !important hors couche y perd toujours ; ici la spécificité tranche. */
 @layer vrm-v3 {
-html:root:root body .n-fsc-sec .n-fsc-defile { gap: 0 !important; }
-html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour { padding: 0 6px !important; gap: 4px !important; font-size: 14px !important; }
+/* (17 déc., Julien : « le Tous est moche ») Chaque pilule de la rangée a sa FORME (le filet de contour.css), « Tous » comme les sites :
+   même hauteur, même rond, 8 px entre elles ; la première commence au bord du titre. Avant : sans contour au repos, « Tous » n'était
+   qu'un mot gris flottant, décalé de 6 px du titre. */
+html:root:root body .n-fsc-sec .n-fsc-defile { gap: 8px !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour { padding: 0 12px !important; gap: 5px !important; font-size: 14px !important; }
 /* (14 déc., CI accessibilite 390 · nouveau-vendeur · ventes-e2 V9) Plus serrée, jamais sous les 44 px au doigt : un logo et un nombre
    d'un chiffre faisaient 42 px de large. */
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour { min-width: 44px !important; justify-content: center !important; }
@@ -200,7 +203,6 @@ html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour { min-width: 44px !imp
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif) .n-ad-puce-n { opacity: 1 !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif) { background: transparent !important; box-shadow: none !important; color: var(--n-encre-2, var(--n-v3-pilule-texte)) !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour .n-ad-puce-n { font-size: 13px !important; min-width: 0 !important; }
-html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif)::before { border-color: transparent !important; }
 html:root:root body .n-fsc-sec .n-ad-puce-n.n-fsc-n-site, html:root:root body .n-fsc-sec .n-ad-puce-n.n-fsc-n-toutes { min-width: 0 !important; }
 html:root:root body .n-fsc-sec > .n-fsc-b { padding: 0 9px !important; }
 /* « Tous » sans son nombre : c'est la somme des sites montrés juste à côté (dit dans `aria-label`, jamais deux fois à l'écran, §7). */
@@ -211,12 +213,25 @@ html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu .n-fsc-nom { display: none 
 /* (15 déc., intégration avec `seulSansNombre` de main) Un SEUL site sans son nombre (Stock) : sa pilule choisie dit le NOM du site
    (« Vinted »), jamais une pastille d'encre muette ; le logo d'une pilule choisie prend l'encre de son texte (gris sur noir, il ne se
    voyait pas — mode-clair N). */
-html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour[data-fsc-seul] .n-fsc-nom { display: inline !important; }
-/* (17 déc., places-fixes — Julien : « pour les icônes, pour les comptes, c'est pas beau ») La marque d'une pilule choisie prend l'encre
-   de son texte par `color` : le dessin est un SVG en ligne (src/plateformes/MarqueSite.jsx). Le fond « currentColor » d'avant (le réglage
-   du masque CSS) gagnait sur la protection de la marque (couche vrm-v3, la première déclarée) et peignait un RECTANGLE NOIR à la place
-   du logo sur chaque pilule choisie (Ventes, Annonces). Banc places-fixes P1. */
+/* (17 déc., revue du coordinateur : « Leboncoin : une icône et 4 ») CHAQUE pilule de site dit son logo ET son nom (eBay : son logo
+   est déjà le mot). Le nombre suit, sauf pour le site choisi seul (les onglets le disent déjà, §7). */
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour[data-fsc-site]:not([data-fsc-site="ebay"]) .n-fsc-nom { display: inline !important; }
+/* (17 déc., capture de Julien : un RECTANGLE NOIR à la place du « V » dans la pilule choisie) La marque est un tracé à `currentColor` :
+   c'est sa COULEUR qui suit la pilule. L'ancien `background: currentColor` (réglage du masque CSS d'avant le 15 déc.) peignait toute
+   la boîte, et cette couche (vrm-v3, la première) gagne les !important contre la garde de marque-site.css. */
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) .n-logo-site { color: currentColor !important; opacity: 1 !important; }
 html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule { box-shadow: none !important; border-color: transparent !important; outline: 0 !important; }
 html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule::before, html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu::before { border-color: transparent !important; box-shadow: none !important; }
+/* (17 déc., Julien : « change moi ces boutons de merde ») Les pilules de la rangée des sites au dessin des onglets d'état (lot
+   boutons-propres, v3.css « la case choisie ») : AUCUN contour, à aucun état. Au repos un fond calme (la carte), choisie un fond gris
+   RELEVÉ (22 % d'encre sur la carte) et le texte à l'encre — jamais la pilule blanche, jamais le logo en bloc. Le logo est le tracé du
+   site à la couleur du texte (monochrome clair). L'anneau du clavier reste (`:focus-visible`, contour.css). */
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not(.n-fp-paslu):not(.n-v3-pilule)::before { background: var(--n-v3-surface) !important; border-width: 0 !important; border-color: transparent !important; box-shadow: none !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not(.n-v3-pilule):is([aria-pressed="true"], .is-actif)::before { background: color-mix(in srgb, var(--n-v3-encre) 22%, var(--n-v3-surface)) !important; border-color: transparent !important; }
+/* Le dessin v3 (`.n-v3-pilule`, v3.css) peint la pilule sur le bouton lui-même (34 au milieu des 44, `background-clip: padding-box`,
+   les 5 px dessus et dessous sont la zone du doigt, transparente) et la cerclait d'un anneau `inset` de 1 px : l'anneau part. */
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour.n-v3-pilule:not(.n-fp-paslu):not([aria-pressed="true"]) { background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour.n-v3-pilule:is([aria-pressed="true"], .is-actif) { background: color-mix(in srgb, var(--n-v3-encre) 22%, var(--n-v3-surface)) !important; background-clip: padding-box !important; box-shadow: none !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) { color: var(--n-v3-encre) !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour .n-ad-puce-pilule { background: transparent !important; box-shadow: none !important; color: inherit !important; }
 }

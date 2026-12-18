@@ -32,6 +32,16 @@ const PAIRES = [
   ['New Balance 2002R', '43'], ['Nike Air Max 90', '42'], ['Salomon XT-6', '41'], ['Vans Old Skool', '40'],
 ];
 
+// (18 déc., coordinateur : la feuille Filtrer disait « New 47 » ET « New Balance 12 ») La MARQUE inventée d'une annonce, comme
+// Vinted la donne (`brand_title`, un champ entier : « New Balance », jamais « New ») — les marques de plusieurs mots d'abord. L'app,
+// elle, ne lit JAMAIS la marque dans le titre (décision de Julien, src/articles/facettes.js) : c'est la base du banc qui la coupait.
+const MARQUES_MOTS = ['New Balance', 'Onitsuka Tiger', 'Comme des Garçons', 'Maison Margiela', 'Stone Island', 'The North Face', 'Ralph Lauren', 'Air Jordan', 'Nike SB'];
+function marqueDuModele(modele) {
+  const t = String(modele || '').trim(); const bas = t.toLocaleLowerCase('fr');
+  const m = MARQUES_MOTS.find((x) => bas === x.toLocaleLowerCase('fr') || bas.startsWith(x.toLocaleLowerCase('fr') + ' '));
+  return m || t.split(/\s+/)[0] || '';
+}
+
 function fabriquerDemo() {
   const rows = [], numeros = {};
   let tx = 23000000000, item = 7100000000, num = 1;
@@ -100,7 +110,7 @@ function fabriquerDemo() {
   const items = [];
   for (let i = 0; i < 214; i++) {
     const id = item++; const [modele, taille] = PAIRES[i % PAIRES.length];
-    items.push({ id, title: `${modele} taille ${taille}`, brand_title: modele.split(' ')[0], size_title: taille, status: 'Très bon état', price: { amount: String(40 + (i * 7) % 80) + '.0', currency_code: 'EUR' },
+    items.push({ id, title: `${modele} taille ${taille}`, brand_title: marqueDuModele(modele), size_title: taille, status: 'Très bon état', price: { amount: String(40 + (i * 7) % 80) + '.0', currency_code: 'EUR' },
       is_closed: false, is_hidden: false, is_draft: false, favourite_count: i % 6, view_count: 12 + i % 50, created_at_ts: iso(ilYa(1 + i % 90)),
       photo: { url: `https://images1.vinted.net/t/${id}/f800/p.jpeg?s=demo`, high_resolution: { timestamp: Math.floor(ilYa(1 + i % 90) / 1000) } } });
     numeros[id] = { numero: String(num), num: String(num), accountId: UID, numberedAt: iso(ilYa(1 + i % 90)), title: items[i].title, photo: items[i].photo.url };
@@ -145,4 +155,4 @@ function fabriquerDemo() {
   return { accounts, rows, main };
 }
 
-module.exports = { fabriquerDemo };
+module.exports = { fabriquerDemo, marqueDuModele };

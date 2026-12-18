@@ -38,4 +38,11 @@ export default {
   "fsc.rangement.lib": "Ordenar pestañas por sitio",
   "fsc.rangement.site": "Todos los sitios · Vinted · Leboncoin · eBay · Vestiaire arriba de cada pestaña",
   "fsc.rangement.ensemble": "Todo junto: cada pestaña muestra todos tus sitios, con el logo del sitio en cada tarjeta",
+  // (17 déc., en-tête de Ventes et Annonces) le rond « Filtrer » de la barre du titre et ses puces retirables
+  "fsc.filtrer": "Filtrar",
+  "fsc.filtrerN": {"one": "Filtrar · {n} filtro activo", "other": "Filtrar · {n} filtros activos"},
+  "fsc.retirer": "Quitar el filtro {v}",
+  "fsc.toutEffacer": "Borrar todo",
+  "fsc.sites": "Sitios",
+  "fsc.pourquoiSites": "¿Por qué los números de los sitios superan el total?",
 };

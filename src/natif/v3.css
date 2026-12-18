@@ -432,28 +432,28 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   :root body .n-v3-tete .n-v3-titre[data-v3-serre="1"] { font-size: 26px !important; letter-spacing: -.6px !important; }
   :root body .n-v3-tete .n-v3-titre[data-v3-serre="2"] { font-size: 21px !important; letter-spacing: -.4px !important; }
   :root body .n-v3-tete .n-barre-droite { flex: none !important; display: flex !important; align-items: center !important; gap: 0 !important; min-width: 0 !important; margin: 0 -4px 0 0 !important; padding: 0 !important; }
-  :root body .n-v3-tete .n-barre-droite > button {
+  :root body .n-v3-tete .n-barre-droite > button, :root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button {
     position: relative !important; box-sizing: border-box !important; flex: none !important; display: grid !important; place-items: center !important;
     width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important;
     border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
     color: var(--n-v3-icone) !important; overflow: visible !important; transform: none !important;
   }
   /* (8 déc., CI) la cible EST le bouton (44 × 44, mesurée par les bancs) ; le rond de 36 est son trait dessiné dedans */
-  :root body .n-v3-tete .n-barre-droite > button::before { content: '' !important; position: absolute !important; inset: 4px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; pointer-events: none !important; }
-  :root body .n-v3-tete .n-barre-droite > button::after { content: none !important; }   /* 44 × 44 ; (8 déc.) écart de 8 entre les ronds : deux zones voisines se touchent sans se chevaucher */
-  :root body .n-v3-tete .n-barre-droite > button > .n-bouton-icone { display: grid !important; place-items: center !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: inherit !important; }
-  :root body .n-v3-tete .n-barre-droite > button svg { width: 15px !important; height: 15px !important; }
+  :root body .n-v3-tete .n-barre-droite > button::before, :root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button::before { content: '' !important; position: absolute !important; inset: 4px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; pointer-events: none !important; }
+  :root body .n-v3-tete .n-barre-droite > button::after, :root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button::after { content: none !important; }   /* 44 × 44 ; (8 déc.) écart de 8 entre les ronds : deux zones voisines se touchent sans se chevaucher */
+  :root body .n-v3-tete .n-barre-droite > button > .n-bouton-icone, :root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button > .n-bouton-icone { display: grid !important; place-items: center !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: inherit !important; }
+  :root body .n-v3-tete .n-barre-droite > button svg, :root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button svg { width: 15px !important; height: 15px !important; }
   /* la photo du compte (le Menu) : la photo remplit le rond */
-  :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] { overflow: hidden !important; }
-  :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] .n-bouton-icone, :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] .n-bouton-icone > * { width: 34px !important; height: 34px !important; border-radius: 999px !important; }
-  :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] img, :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] svg { width: 34px !important; height: 34px !important; border-radius: 999px !important; }
+  :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus], :root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button[data-n-coque-plus] { overflow: hidden !important; }
+  :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] .n-bouton-icone, :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] .n-bouton-icone > *, :root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button[data-n-coque-plus] .n-bouton-icone, :root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button[data-n-coque-plus] .n-bouton-icone > * { width: 34px !important; height: 34px !important; border-radius: 999px !important; }
+  :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] img, :root body .n-v3-tete .n-barre-droite > button[data-n-coque-plus] svg, :root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button[data-n-coque-plus] img, :root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button[data-n-coque-plus] svg { width: 34px !important; height: 34px !important; border-radius: 999px !important; }
   /* la pastille de Messages : en haut à droite du rond, encre sur la page */
-  :root body .n-v3-tete .n-barre-droite > button .n-coin-pastille {
+  :root body .n-v3-tete .n-barre-droite > button .n-coin-pastille, :root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button .n-coin-pastille {
     position: absolute !important; top: -1px !important; right: -3px !important; left: auto !important; bottom: auto !important; transform: none !important;
     min-width: 0 !important; height: auto !important; padding: 1px 5px !important; border: 2px solid var(--n-v3-fond) !important; border-radius: 99px !important;
     background: var(--n-v3-encre) !important; color: var(--n-v3-fond) !important; font: 700 10px/12px var(--n-police) !important; box-shadow: none !important;
   }
-  :root body .n-v3-tete .n-barre-droite > button .n-coin-point { position: absolute !important; top: 2px !important; right: 2px !important; width: 8px !important; height: 8px !important; border-radius: 9px !important; background: var(--n-v3-encre) !important; border: 2px solid var(--n-v3-fond) !important; }
+  :root body .n-v3-tete .n-barre-droite > button .n-coin-point, :root body .n-v3-tete .n-barre-droite > .n-fsc-tete-place > button .n-coin-point { position: absolute !important; top: 2px !important; right: 2px !important; width: 8px !important; height: 8px !important; border-radius: 9px !important; background: var(--n-v3-encre) !important; border: 2px solid var(--n-v3-fond) !important; }
   :root body .n-v3-tete .n-tete-nouveau[aria-expanded="true"] svg { transform: rotate(45deg) !important; }
 
   /* ── LA BARRE D'ONGLETS : 84 (50 + la zone du bas), libellés 10/500, l'icône active dans un rond de 56 × 34 ── */

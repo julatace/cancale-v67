@@ -9,7 +9,7 @@ import React from 'react';
 import { tr, nombre } from '../../i18n/index.js';
 import { cx } from '../outils.js';
 import { MarqueSite } from '../../plateformes/MarqueSite.jsx';
-import { NON, teinteCouleur } from '../../articles/facettes.js';
+import { NON, teinteCouleur, facetteUtile } from '../../articles/facettes.js';
 import './annonces-facettes.css';
 
 const NOMS_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
@@ -76,7 +76,7 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
             avant={<span className="n-af-site" aria-hidden="true"><MarqueSite site={c.site} taille={12}/></span>} attrs={{ 'data-af-compte': c.cle, 'data-fsc-compte': c.cle }}/>)}
         </div>
       </Section> : null}
-      <Section titre={tr('v4a.f.marque')} cle="marque" n={nSel('marque')}>
+      {facetteUtile(opt.marque, nSel('marque')) ? <Section titre={tr('v4a.f.marque')} cle="marque" n={nSel('marque')}>
         {cherche ? <label className="n-af-cherche">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4.5-4.5"/></svg>
           <input type="search" value={qMarque} onChange={(e) => setQMarque(e.target.value)} placeholder={tr('v4a.f.chercherMarque')} aria-label={tr('v4a.f.chercherMarque')} enterKeyHint="search" autoComplete="off" data-af-cherche-marque=""/>
@@ -88,18 +88,18 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
         {q && !marquesMontrees.length ? <p className="n-af-vide">{tr('v4a.f.aucuneMarque')}</p> : null}
         {cachees || (toutesMarques && !q && marquesV.length > MAX_MARQUES) ? <button type="button" className="n-af-lien" onClick={() => setToutesMarques((v) => !v)} data-af-toutes="">
           {cachees ? tr('v4a.f.voirTout', { n: nombre(marquesV.length) }) : tr('v4a.f.moins')}</button> : null}
-      </Section>
-      <Section titre={tr('v4a.f.taille')} cle="taille" n={nSel('taille')}>
+      </Section> : null}
+      {facetteUtile(opt.taille, nSel('taille')) ? <Section titre={tr('v4a.f.taille')} cle="taille" n={nSel('taille')}>
         {opt.taille.length ? <div className="n-af-puces" data-af-liste="taille">
           {opt.taille.map((o) => <Puce key={o.cle} non={!!o.non} libelle={o.non ? libNon : o.libelle} n={o.n} on={on('taille', o.cle)} onClick={() => basculer('taille', o.cle)} attrs={{ 'data-af-valeur': o.cle, 'data-af-n': String(o.n) }}/>)}
         </div> : <p className="n-af-vide">{tr('v4a.f.aucunChamp')}</p>}
-      </Section>
-      <Section titre={tr('v4a.f.couleur')} cle="couleur" n={nSel('couleur')}>
+      </Section> : null}
+      {facetteUtile(opt.couleur, nSel('couleur')) ? <Section titre={tr('v4a.f.couleur')} cle="couleur" n={nSel('couleur')}>
         {opt.couleur.length ? <div className="n-af-puces" data-af-liste="couleur">
           {opt.couleur.map((o) => <Puce key={o.cle} non={!!o.non} libelle={o.non ? libNon : o.libelle} n={o.n} on={on('couleur', o.cle)} onClick={() => basculer('couleur', o.cle)}
             avant={o.non ? null : <Pastille nom={o.libelle}/>} attrs={{ 'data-af-valeur': o.cle, 'data-af-n': String(o.n) }}/>)}
         </div> : <p className="n-af-vide">{tr('v4a.f.aucunChamp')}</p>}
-      </Section>
+      </Section> : null}
     </div>
   );
 }

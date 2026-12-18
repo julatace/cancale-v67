@@ -97,3 +97,16 @@
 @layer vrm-natif {
   .n-fsc-plusieurs { margin: 2px 0 8px; padding: 0; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--n-v3-gris, var(--n-encre-2)); }
 }
+
+/* (17 déc., capture iPhone de Julien) LA MÊME GARDE DANS LA PREMIÈRE COUCHE. Pour un !important, la couche déclarée la PREMIÈRE
+   gagne (index.html : `@layer vrm-v3, …`) : la garde ci-dessus (vrm-natif) perdait contre une règle de vrm-v3 qui peignait la boîte
+   (`background: currentColor` sur la pilule choisie ⇒ un rectangle noir à la place du « V »). Et un filtre (« invert(1) » la nuit,
+   `--vrm-brand-filter`) repeignait en noir le V blanc de l'onglet allumé. La marque ne se peint, ne se masque ni ne se filtre jamais :
+   seule sa couleur (`currentColor`) suit l'endroit où elle est posée. Le carré de la tuile garde son fond. */
+@layer vrm-v3 {
+  /* Le fond : interdit DANS un bouton choisi (pilule, segment, onglet allumé) — là où il faisait le bloc. Ailleurs, la petite tuile
+     claire des listes (noir-vivant, v3.css `--n-v3-logo-fond`) reste libre de se poser. */
+  html:root:root:root:root body :is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .is-actif) .vrm-marque-site.vrm-marque-site.vrm-marque-site[data-ms-taille]:not([data-ms-forme="tuile"]) { background: none !important; }
+  html:root:root:root:root body .vrm-marque-site.vrm-marque-site.vrm-marque-site[data-ms-taille] { -webkit-mask: none !important; mask: none !important; filter: none !important; }
+  html:root:root:root:root body .vrm-marque-site.vrm-marque-site.vrm-marque-site[data-ms-taille] .vrm-ms-dessin { filter: none !important; }
+}

@@ -54,6 +54,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Importi e date nella tua lingua', 'In inglese «€183.00», in tedesco «1.680,50 €».'],
     de: ['Beträge und Daten in deiner Sprache', 'Auf Englisch „€183.00“, auf Deutsch „1.680,50 €“.'],
   },
+  'ventes-entete-sites': {
+    en: ['Sales and Listings: a simple header', 'Statuses on one line, sites and accounts under Filter.'],
+    es: ['Ventas y Anuncios: una cabecera simple', 'Los estados en una línea, sitios y cuentas en Filtrar.'],
+    it: ['Vendite e Annunci: un’intestazione semplice', 'Gli stati su una riga, siti e account in Filtra.'],
+    de: ['Verkäufe und Anzeigen: ein einfacher Kopf', 'Status in einer Zeile, Seiten und Konten unter Filtern.'],
+  },
   'studio-suite': {
     en: ['After the watermark: prepare the listing', 'Or later: the item waits “In progress” in the studio.'],
     es: ['Tras la marca: preparar el anuncio', 'O más tarde: el artículo espera «En preparación» en el estudio.'],

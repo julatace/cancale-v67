@@ -94,6 +94,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'actions-groupees', date: '2026-12-17', titre: 'Sélectionner plusieurs articles d’un coup', phrase: 'Baisser, republier, masquer, modifier : jamais sous le plancher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire'], cible: '[data-ag-selectionner]' },
   // (17 déc., urssaf-accompagne) docs/passation/2026-12-17-urssaf-accompagne.md : Argent → Déclarer en cinq étapes, une seule place.
   { id: 'declarer-guide', date: '2026-12-17', titre: 'Déclarer : un guide pas à pas', phrase: 'Le montant, ce qui manque, les cotisations, où, « J’ai déclaré ».', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['tous'], cible: '[data-dg]' },
+  // (17 déc., ventes-entete) capture iPhone de Julien : le logo du site choisi (pilule, barre du bas) se voit ; un seul site ⇒ pas de « Tous ».
+  { id: 'ventes-entete-sites', date: '2026-12-17', titre: 'Ventes et Annonces : un en-tête simple', phrase: 'Les statuts sur une ligne, sites et comptes sous Filtrer.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., studio-suite) Julien : « après le filigrane, on ne me propose plus rien » : la suite, et « En préparation ».
   { id: 'studio-suite', date: '2026-12-17', titre: 'Après le filigrane : préparer l’annonce', phrase: 'Ou plus tard : l’article attend « En préparation » au studio.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., argent-fiche-achats) Argent : la raison d'un « — » dite, liste du bas groupée ; fiche : « Achat — » ouvre la saisie.

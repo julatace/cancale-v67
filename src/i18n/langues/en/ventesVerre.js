@@ -169,4 +169,6 @@ export default {
   "bc.imprime": "printed",
   "bc.sans.attente": "Waiting",
   "bc.sans.ebay": "On eBay",
+  "bc.sans.attenteLong": "Label pending",
+  "bc.sans.ebayLong": "Label on eBay",
 };

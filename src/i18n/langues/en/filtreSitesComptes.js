@@ -38,4 +38,11 @@ export default {
   "fsc.rangement.lib": "Sort tabs by site",
   "fsc.rangement.site": "All sites · Vinted · Leboncoin · eBay · Vestiaire at the top of each tab",
   "fsc.rangement.ensemble": "All together: each tab shows all your sites, the site badge on each card",
+  // (17 déc., en-tête de Ventes et Annonces) le rond « Filtrer » de la barre du titre et ses puces retirables
+  "fsc.filtrer": "Filter",
+  "fsc.filtrerN": {"one": "Filter · {n} filter on", "other": "Filter · {n} filters on"},
+  "fsc.retirer": "Remove filter {v}",
+  "fsc.toutEffacer": "Clear all",
+  "fsc.sites": "Sites",
+  "fsc.pourquoiSites": "Why do the site numbers exceed the total?",
 };
