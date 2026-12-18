@@ -98,6 +98,9 @@ const lireBandeau = (o) => o.pg.evaluate(() => {
         await o.pg.route('**/rest/v1/rpc/vrm_acces*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ obligatoire: false, proprietaire: true, acces: true, lecture: true }) }));
         await o.pg.goto(`${URL()}/?tab=settings`, { waitUntil: 'domcontentloaded' }).catch(() => {});
         await P.pret(o.pg);
+        // Paramètres s'ouvre sur ses catégories : la rangée vit dans Aide → Propriétaire (src/parametres/categories.js).
+        const cat = o.pg.locator('[data-categorie-ouvrir="aide"]').first();
+        if (await cat.waitFor({ timeout: 15000 }).then(() => true).catch(() => false)) { if (tel) await cat.tap(); else await cat.click(); await o.pg.waitForTimeout(600); }
         const entree = o.pg.locator('[data-reglage-annonce]').first();
         const vue = await entree.waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
         dire(vue, `${v} · B4 Réglages : l'entrée « Bandeau d'incident » (propriétaire)`);
