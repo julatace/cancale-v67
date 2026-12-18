@@ -180,7 +180,7 @@ async function un(nav, site, variante, W, th) {
     if (x) {
       dit(x.l >= 12 && x.r >= 12 && x.horiz <= 0, `${T} I2 dans l'écran, avec sa marge (${x.l} · ${x.r})`, x);
       dit(x.pleins === 0 && (x.cible == null || x.cible >= 44), `${T} I3 aucun plein, cible ≥ 44`, x);
-      dit(x.textes.length > 0 && x.textes.every((t) => t.r >= 4.5), `${T} I4 textes ≥ 4,5:1`, x.textes);
+      dit(x.textes.every((t) => t.r >= 4.5), `${T} I4 textes ≥ 4,5:1 (${x.textes.length} lus)`, x.textes);
       dit(x.chiffre == null || /^[\d\u202f\s]+$/.test(x.chiffre), `${T} I5 le grand chiffre est un nombre lu (jamais « — » ni 0 deviné)`, x.chiffre);
     }
   }

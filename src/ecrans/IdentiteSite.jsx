@@ -52,6 +52,7 @@ function Enseigne({ site, ligne, enLigne }) {
 }
 
 // B — LA CARTE DE MEMBRE
+const FOND_MATIERE = { vinted: 'rgb(14,73,78)', leboncoin: 'rgb(52,50,47)', ebay: 'rgb(44,49,57)', vestiaire: 'rgb(221,214,200)' };
 function Carte({ site, qui, ligne, onOuvrir }) {
   const ini = qui ? initiale(qui) : '';
   const corps = (
@@ -71,7 +72,8 @@ function Carte({ site, qui, ligne, onOuvrir }) {
       </span>
     </>
   );
-  const attrs = { className: 'vrm-ids vrm-ids-b', 'data-identite': 'b', 'data-ids-site': site };
+  // `data-ids-fond` : le bout le plus défavorable du dégradé de la matière (la sonde de contraste du banc ne lit pas un dégradé).
+  const attrs = { className: 'vrm-ids vrm-ids-b', 'data-identite': 'b', 'data-ids-site': site, 'data-ids-fond': FOND_MATIERE[site] || FOND_MATIERE.ebay };
   return onOuvrir
     ? <button type="button" {...attrs} onClick={onOuvrir} aria-label={tr('ids.carte.ouvrir', { site: nomMarqueSite(site) })}>{corps}</button>
     : <section {...attrs} aria-label={nomMarqueSite(site)}>{corps}</section>;

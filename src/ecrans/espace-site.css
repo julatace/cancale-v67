@@ -171,8 +171,8 @@
 :root:root body .vrm-ids-c .vrm-ids-motif > :nth-child(12n+10), :root:root body .vrm-ids-c .vrm-ids-motif > :nth-child(12n+11), :root:root body .vrm-ids-c .vrm-ids-motif > :nth-child(12n+12) { transform: translateX(28px) !important; }
 
 /* Dans l'espace eBay (colonne `n-v4-col`, qui porte déjà sa marge) : pleine largeur de la colonne, sans marge en plus — sinon un
-   bloc dont tout le contenu est posé en absolu (C) se réduit à rien. */
-:root:root body .vrm-ebe .vrm-ids { align-self: stretch !important; width: auto !important; margin-inline: 0 !important; flex: none !important; }
+   bloc dont tout le contenu est posé en absolu (C, un bouton) se réduit à rien. */
+:root:root body .vrm-ebe .vrm-ids { align-self: stretch !important; width: 100% !important; margin-inline: 0 !important; flex: none !important; }   /* un <button> en bloc ne s'étire pas seul */
 @media (min-width: 700px) {
   :root:root body .vrm-ids { max-width: 960px !important; margin-top: 16px !important; }
   :root:root body .vrm-ids-c .vrm-ids-qui { max-width: 60% !important; }
