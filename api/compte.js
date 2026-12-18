@@ -23,10 +23,6 @@ import {verifierConfidentialite} from './_lib/confidentialite.js';
 //                                 (plateforme agréée de facturation électronique) :
 //                                 statut · connecter · deconnecter · envoyer ·
 //                                 relire — voir api/_lib/superpdp.js
-//   /api/compte?mode=photoroom    (GET/POST, session) SA clé Photoroom, rangée
-//                                 chiffrée dans le coffre : statut (4 derniers
-//                                 caractères, date) · poser · verifier · retirer
-//                                 — voir api/_lib/photoroom-cle.js
 //   /api/compte?mode=facture-pro  (GET/POST, session) LA FACTURE PRO : sa boîte
 //                                 d'envoi (chiffrée), émettre, envoyer, avoir —
 //                                 voir api/_lib/facture-pro.js
@@ -83,7 +79,6 @@ import { etatOuverture, lireWebhooksStripe } from './_lib/ouverture-paiements.js
 import { sbCle } from './_lib/cle.js';
 import { lirePhoto } from './_lib/photos.js';
 import { routeSuperPdp } from './_lib/superpdp.js';
-import { routePhotoroom } from './_lib/photoroom-cle.js';
 import { routeFacturePro } from './_lib/facture-pro.js';
 import { routeFactureAutre } from './_lib/facture-autres.js';
 import { routeEntreprise } from './_lib/entreprise.js';
@@ -2306,14 +2301,6 @@ async function superpdp(req, res) {
   return routeSuperPdp(req, res, { vendeur, corps, acces: await accesVendeur(vendeur.id) });
 }
 
-// ── La clé Photoroom du vendeur : la session d'abord (api/_lib/photoroom-cle.js)
-async function photoroom(req, res) {
-  const vendeur = await vendeurExige(req, res);
-  if (!vendeur) return;
-  const corps = req.method === 'POST' ? await lireCorpsJson(req) : null;
-  return routePhotoroom(req, res, { vendeur, corps, acces: await accesVendeur(vendeur.id), cloisonnee: await baseCloisonnee() });
-}
-
 // ── La facture Pro : émettre, numéroter, envoyer depuis SA boîte (api/_lib/facture-pro.js)
 async function facturePro(req, res) {
   const vendeur = await vendeurExige(req, res);
@@ -2680,7 +2667,7 @@ async function configPourProprietaire(req) {
   const u = await utilisateurDe(req).catch(() => null);
   const proprio = u && u.id ? await proprioAlertes().catch(() => null) : null;
   if (!proprio || String(u.id).toLowerCase() !== proprio) return undefined;
-  return { detourage: !!process.env.PHOTOROOM_API_KEY, stripe: stripePret(), stripeWebhook: !!process.env.STRIPE_WEBHOOK_SECRET, relancesEssai: configurationRelances().pret };
+  return { stripe: stripePret(), stripeWebhook: !!process.env.STRIPE_WEBHOOK_SECRET, relancesEssai: configurationRelances().pret };
 }
 async function sante(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer');
@@ -2777,7 +2764,8 @@ export default async function handler(req, res) {
   if (mode === 'facture-lien') return m === 'GET' ? servirLienFacture(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'facture-autre') return m === 'POST' ? factureAutre(req, res) : repondre(res, 405, { erreur: 'POST' });
   if (mode === 'facture-pro') return (m === 'GET' || m === 'POST') ? facturePro(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
-  if (mode === 'photoroom') return (m === 'GET' || m === 'POST') ? photoroom(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  // (18 déc., sans-cle-detourage) La route de la clé du service de détourage tiers est RETIRÉE : le détourage se fait dans le
+  //    navigateur (src/studioPhoto.js), sans clé. Les clés déjà rangées restent en base (rien n'est effacé), plus jamais lues.
   // (28 nov., lot ia-sans-cle) `ia-cle` RETIRÉ : aucune clé IA n'existe plus (l'IA tourne dans le navigateur). Aucune ligne
   //    `ia_cle` n'avait été rangée (mesuré le 28 nov. : 0).
   if (mode === 'equipe') return (m === 'GET' || m === 'POST') ? equipe(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });

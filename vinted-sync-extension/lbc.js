@@ -400,24 +400,15 @@
       return true;
     } catch (_) { return false; }
   }
-  // La raison du serveur, dite en clair (§2.7 : il n'est pas développeur).
+  // La raison, dite en clair (§2.7 : il n'est pas développeur). 5.680 (18 déc.) : plus aucun service tiers ni clé ;
+  // une photo n'est détourée que dans le Studio photo de VRM (dans son navigateur).
   function raisonDetourage(r) {
     const t = {
-      'session': 'connecte l\'extension à ton compte VRM',
-      'no-key': 'la clé Photoroom n\'est pas encore posée',
-      'plafond': 'le plafond de détourage du mois est atteint',
-      'abonnement': 'ton abonnement VRM est à régulariser',
-      'reserve': 'le détourage est réservé au compte principal',
-      'compteur': 'le compteur du mois n\'a pas pu être lu, réessaie',
-      'photoroom-402': 'les crédits Photoroom sont épuisés',
-      'photoroom-403': 'la clé Photoroom est refusée',
-      'delai': 'Photoroom a mis trop de temps à répondre',
+      'studio': 'détoure-la dans le Studio photo de VRM',
       'pas-une-photo': `la couverture n'est pas une photo ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).de || 'de l’article'}`,
       'trop-lourde': 'la photo est trop lourde',
-      'cache': 'le serveur n\'a pas pu vérifier si elle était déjà détourée',
-      'acces': 'le serveur n\'a pas pu vérifier ton abonnement',
     };
-    return t[r] || 'le détourage n\'a pas marché cette fois';
+    return t[r] || 'détoure-la dans le Studio photo de VRM';
   }
   async function attacherPhotos(ad) {
     // ⚠️ Compte PARTICULIER : jusqu'à 15 photos. Compte PRO : 5 max sans le pack.
@@ -429,11 +420,8 @@
     const photos = (r && r.ok && Array.isArray(r.photos)) ? r.photos : [];
     const fichiers = fichiersDepuis(photos, ad.numero);
     const rates = photos.filter((p) => p && p.erreur).length;   // le CDN a refusé
-    // Détourage Photoroom (réglage de l'app) : le fond le fait AVANT de rendre les
-    // octets ; ici on ne fait que COMPTER ce qui est revenu détouré, pour le dire.
-    // La raison qui compte : une raison d'ARRÊT (clé, plafond, crédits…) passe
-    // avant « la couverture n'est pas une photo de la paire », qui ne vaut que
-    // pour une photo.
+    // Une photo détourée dans le Studio photo de VRM revient marquée `detoure` (le fond relit SA version choisie) ;
+    // ici on ne fait que COMPTER ce qui est revenu détouré, pour le dire.
     const raisons = photos.filter((p) => p && p.detoure === false && p.detourage).map((p) => p.detourage);
     const detourageRaison = raisons.find((r) => r !== 'pas-une-photo') || raisons[0] || '';
     if (!fichiers.length) return { n: 0, rates, raison: rates ? 'les photos n\'ont pas pu être lues' : 'aucune photo lisible' };
@@ -1580,7 +1568,7 @@
                 ? '📷 <b style="color:#E8ECF2">' + photosEtat.confirmees + '/' + photosEtat.total + ' photo' + (photosEtat.total > 1 ? 's' : '') + ' attachée' + (photosEtat.confirmees > 1 ? 's' : '') + '</b>'
                 : '📷 <b style="color:#E8ECF2">' + photosEtat.envoyees + ' photo' + (photosEtat.envoyees > 1 ? 's' : '') + ' envoyée' + (photosEtat.envoyees > 1 ? 's' : '') + '</b> au formulaire — <b style="color:#F5A524">vérifie qu\'elles y sont toutes</b> avant de publier')
               + (photosEtat.rates ? ' (' + photosEtat.rates + ' illisible' + (photosEtat.rates > 1 ? 's' : '') + ')' : '')
-              + (photosEtat.detourees ? ', dont <b style="color:#E8ECF2">' + photosEtat.detourees + ' détourée' + (photosEtat.detourees > 1 ? 's' : '') + '</b> (fond blanc)' : '')
+              + (photosEtat.detourees ? ', dont <b style="color:#E8ECF2">' + photosEtat.detourees + ' détourée' + (photosEtat.detourees > 1 ? 's' : '') + '</b> (ton fond)' : '')
               + (photosEtat.detourageRaison && !(photosEtat.detourees && photosEtat.detourageRaison === 'pas-une-photo')
                   ? '<br><span style="color:#8A93A3">Fond d\'origine gardé : ' + esc(raisonDetourage(photosEtat.detourageRaison)) + '.</span>' : '')
               + (photosEtat.total <= 6 ? '<br><span style="color:#F5A524">Seules ' + photosEtat.total + ' photos sont captées de Vinted : rouvre l\'annonce sur Vinted (extension à jour) pour les avoir toutes.</span>' : '')

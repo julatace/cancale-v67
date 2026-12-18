@@ -495,8 +495,6 @@ export default {
   "td.ordreListe": "Reihenfolge der Liste",
   "td.mesAutresComptes": "Und meine anderen Konten?",
   "td.tempsEntreDeuxArticles": "Zeit zwischen zwei Artikeln",
-  "td.clePhotoroom": "Dein Photoroom-Schlüssel",
-  "td.cleApiPhotoroom": "Photoroom-API-Schlüssel",
   "td.montantPasPrixVente": "Betrag unsicher: Verkaufspreis oder erhaltene Summe? Jede Summe sagt es daneben („mindestens“).",
   "td.vestiaireNeDitPas": "Vestiaire sagt nicht, ob es gelesen ist",
   "td.retirerEtape": "Diesen Schritt entfernen",

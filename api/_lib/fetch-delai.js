@@ -42,7 +42,6 @@ export const DELAIS_SORTANTS = [
   [/(^|\.)vinted\./i, 10000],
   [/overpass/i, 8000],
   [/nominatim/i, 8000],
-  [/(^|\.)photoroom\.com$/i, 30000],
 ];
 export const DELAI_DEFAUT_MS = 10000;
 

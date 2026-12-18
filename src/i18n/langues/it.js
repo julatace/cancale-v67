@@ -41,7 +41,8 @@ import ecran_connexion_erreurs from './it/connexionErreurs.js';   // (7 déc., f
 import ecran_achats_vitrine from './it/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import ecran_achats_outils_aox from './it/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './it/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
-import ecran_studio_photo from './it/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
+import ecran_studio_photo from './it/studioPhoto.js';
+import ecran_studio_tuto from './it/studioTuto.js';   // (18 déc., sans-cle-detourage) le tuto et le choix du fond   // (4 déc., audit-site-2) le studio photo
 import ecran_accueil_points from './it/accueilPoints.js';   // (1er déc.) points de l'ancienne page d'accueil
 import ecran_recherche_voix from './it/rechercheVoix.js';   // (1er déc.) la recherche à la voix
 import ecran_repub_lbc_suppr_vc from './it/repubLbcSupprVc.js';   // (4 déc., ext. 5.539) Republier sur Leboncoin, supprimer sur Vestiaire
@@ -320,6 +321,7 @@ export default {
   ...ecran_achats_outils_aox,
   ...ecran_fiche_textes,
   ...ecran_studio_photo,
+  ...ecran_studio_tuto,
   ...ecran_textes_restes,
   ...ecran_loupe_num,
   ...ecran_rangement,
@@ -1437,7 +1439,7 @@ export default {
   "vcPhotos.source.guide": "guida dei venditori",
   "vcPhotos.source.smart": "il tuo modulo Vestiaire",
   "vcPhotos.choisirEtiquette": "Scegli l'etichetta",
-  "vcPhotos.note": "VRM non vede cosa mostra una foto: «verificalo tu» spetta a te. Lo sfondo si scontorna con la tua chiave Photoroom (scheda «La tua chiave Photoroom»).",
+  "vcPhotos.note": "VRM non vede cosa mostra una foto: «da verificare» spetta a te. Scontorna lo sfondo nello Studio foto, senza chiave.",
   "vcPhotos.confirme.titre": {"one": "Manca {n} foto richiesta da Vestiaire", "other": "Mancano {n} foto richieste da Vestiaire"},
   "vcPhotos.confirme.ok": "Prepara comunque",
   "vcPhotos.confirme.annuler": "Completa prima",

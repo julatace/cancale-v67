@@ -46,7 +46,8 @@ import ecran_connexion_erreurs from './fr/connexionErreurs.js';   // (7 déc., f
 import ecran_achats_vitrine from './fr/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import ecran_achats_outils_aox from './fr/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './fr/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
-import ecran_studio_photo from './fr/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
+import ecran_studio_photo from './fr/studioPhoto.js';
+import ecran_studio_tuto from './fr/studioTuto.js';   // (18 déc., sans-cle-detourage) le tuto et le choix du fond   // (4 déc., audit-site-2) le studio photo
 import ecran_accueil_points from './fr/accueilPoints.js';   // (1er déc.) points de l'ancienne page d'accueil
 import ecran_recherche_voix from './fr/rechercheVoix.js';   // (1er déc.) la recherche à la voix
 import ecran_repub_lbc_suppr_vc from './fr/repubLbcSupprVc.js';   // (4 déc., ext. 5.539) Republier sur Leboncoin, supprimer sur Vestiaire
@@ -325,6 +326,7 @@ export default {
   ...ecran_achats_outils_aox,
   ...ecran_fiche_textes,
   ...ecran_studio_photo,
+  ...ecran_studio_tuto,
   ...ecran_textes_restes,
   ...ecran_loupe_num,
   ...ecran_rangement,
@@ -1442,7 +1444,7 @@ export default {
   "vcPhotos.source.guide": "guide de vendeurs",
   "vcPhotos.source.smart": "ton formulaire Vestiaire",
   "vcPhotos.choisirEtiquette": "Choisir l'étiquette",
-  "vcPhotos.note": "VRM ne voit pas ce que montre une photo : « à vérifier » reste à toi. Le fond se détoure avec ta clé Photoroom (carte « Ta clé Photoroom »).",
+  "vcPhotos.note": "VRM ne voit pas ce que montre une photo : « à vérifier » reste à toi. Le fond se détoure dans le Studio photo, sans clé.",
   "vcPhotos.confirme.titre": {"one": "{n} photo demandée par Vestiaire manque", "other": "{n} photos demandées par Vestiaire manquent"},
   "vcPhotos.confirme.ok": "Préparer quand même",
   "vcPhotos.confirme.annuler": "Compléter d’abord",

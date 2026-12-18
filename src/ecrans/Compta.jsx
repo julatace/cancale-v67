@@ -1584,7 +1584,6 @@ const ABONNEMENTS_COURANTS = [
   { nom: 'VRM', prix: () => (String(PRIX_CGV_LISIBLE).match(/\d+(?:,\d+)?/) || [''])[0] },
   { nom: 'Canva' },
   { nom: 'Lightroom' },
-  { nom: 'Photoroom' },
 ];
 const rCompId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 // (22 oct.) « Je n'ai pas de dépenses à noter » est une RÉPONSE, rangée dans la

@@ -17,8 +17,8 @@
 // la route eBay existante (aucune nouvelle fonction api/, plafond Hobby).
 //
 // Garde-fous :
-//   · des OCTETS D'IMAGE (JPEG, PNG, WebP, HEIC — `estUneImage`, la règle du
-//     détourage), sinon 400 et rien n'est envoyé à eBay ;
+//   · des OCTETS D'IMAGE (JPEG, PNG, WebP, HEIC — `estUneImage`,
+//     api/_lib/image-octets.js), sinon 400 et rien n'est envoyé à eBay ;
 //   · une taille bornée (base64 ≤ PHOTO_MAX_B64, sous les 4,5 Mo d'une requête
 //     Vercel ; l'app réduit la photo à 1600 px avant d'envoyer) ;
 //   · une adresse rendue qui n'est pas chez eBay (`i.ebayimg.com`) n'est JAMAIS
@@ -28,7 +28,7 @@
 // Non mesuré sur un vrai compte eBay (aucun appel réel depuis ce dépôt) : la
 // forme de la réponse suit la documentation Trading (SiteHostedPictureDetails).
 // ────────────────────────────────────────────────────────────────────────────
-import { estUneImage } from './detourage.js';
+import { estUneImage } from './image-octets.js';
 import { URL_PHOTO_EBAY } from '../../src/photosEbayAjout.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 

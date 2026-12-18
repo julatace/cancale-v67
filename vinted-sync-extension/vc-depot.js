@@ -3,8 +3,8 @@
 // Julien : « je veux pouvoir le faire sur VRM directement, pouvoir publier ».
 // Quand il clique « Préparer sur Vestiaire » dans l'app, l'extension ouvre
 // Vestiaire ; dans CET onglet seulement, ce fichier attend le formulaire de
-// dépôt, remplit les champs qu'il RECONNAÎT, attache les photos (détourées par
-// Photoroom avec SA clé quand elle est posée) et relève la structure de chaque
+// dépôt, remplit les champs qu'il RECONNAÎT, attache les photos (détourées dans le
+// Studio photo de VRM quand il l'a choisi — 5.680, sans clé ni service tiers) et relève la structure de chaque
 // étape (`panel_vc_form` : noms de champs, jamais un contenu saisi). Le bandeau
 // dit le CHIFFRE de ce qui est rempli.
 //
@@ -149,20 +149,16 @@
   // Jamais une photo d'origine du CDN (souvent WebP), jamais un autre format.
   const FORMAT_DES_OCTETS = (buf) => (buf.length > 3 && buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) ? 'jpg'
     : (buf.length > 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) ? 'png' : '';
-  // 28 oct. — « ça ne veut pas faire de smart listing » : sans clé Photoroom,
+  // 28 oct. — « ça ne veut pas faire de smart listing » : sans photo détourée,
   // AUCUNE photo n'était attachée, et le smart listing (qui commence par les
   // photos) ne démarrait jamais. La règle de Julien reste (détourées d'abord) ;
   // mais sur SON clic (« Attacher mes photos sans détourage »), les photos
   // d'origine partent, converties en JPEG si le CDN les sert en WebP.
+  // 5.680 (18 déc.) : plus de service tiers ni de clé — une photo se détoure dans le Studio photo de VRM.
   const RAISONS_DETOURAGE = {
-    'no-key': 'aucune clé Photoroom — colle la tienne dans VRM → Vestiaire',
-    session: 'pas de session VRM dans l\'extension', abonnement: 'abonnement VRM coupé',
-    reserve: 'détourage réservé — colle ta clé Photoroom dans VRM → Vestiaire',
-    plafond: 'plafond Photoroom du mois atteint', compteur: 'compteur Photoroom illisible',
-    cache: 'serveur de détourage indisponible', acces: 'accès au détourage pas vérifié',
-    'cle-pas-su': 'ta clé Photoroom n\'a pas pu être lue (la base de VRM n\'a pas répondu) — réessaie dans un instant',
+    studio: 'détoure-les dans le Studio photo de VRM (Annonces → Outils)',
   };
-  const raisonDetourageLisible = (r) => RAISONS_DETOURAGE[String(r || '')] || String(r || 'détourage pas fait');
+  const raisonDetourageLisible = (r) => RAISONS_DETOURAGE[String(r || '')] || 'détoure-les dans le Studio photo de VRM (Annonces → Outils)';
   async function enJpeg(buf) {
     try {
       const bmp = await createImageBitmap(new Blob([buf]));

@@ -41,7 +41,8 @@ import ecran_connexion_erreurs from './es/connexionErreurs.js';   // (7 déc., f
 import ecran_achats_vitrine from './es/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import ecran_achats_outils_aox from './es/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './es/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
-import ecran_studio_photo from './es/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
+import ecran_studio_photo from './es/studioPhoto.js';
+import ecran_studio_tuto from './es/studioTuto.js';   // (18 déc., sans-cle-detourage) le tuto et le choix du fond   // (4 déc., audit-site-2) le studio photo
 import ecran_accueil_points from './es/accueilPoints.js';   // (1er déc.) points de l'ancienne page d'accueil
 import ecran_recherche_voix from './es/rechercheVoix.js';   // (1er déc.) la recherche à la voix
 import ecran_repub_lbc_suppr_vc from './es/repubLbcSupprVc.js';   // (4 déc., ext. 5.539) Republier sur Leboncoin, supprimer sur Vestiaire
@@ -320,6 +321,7 @@ export default {
   ...ecran_achats_outils_aox,
   ...ecran_fiche_textes,
   ...ecran_studio_photo,
+  ...ecran_studio_tuto,
   ...ecran_textes_restes,
   ...ecran_loupe_num,
   ...ecran_rangement,
@@ -1437,7 +1439,7 @@ export default {
   "vcPhotos.source.guide": "guía de vendedores",
   "vcPhotos.source.smart": "tu formulario de Vestiaire",
   "vcPhotos.choisirEtiquette": "Elegir la etiqueta",
-  "vcPhotos.note": "VRM no ve lo que muestra una foto: «revísalo tú» te toca a ti. El fondo se recorta con tu clave Photoroom (tarjeta «Tu clave Photoroom»).",
+  "vcPhotos.note": "VRM no ve lo que muestra una foto: «por verificar» te toca a ti. Quita el fondo en el Estudio de fotos, sin clave.",
   "vcPhotos.confirme.titre": {"one": "Falta {n} foto que pide Vestiaire", "other": "Faltan {n} fotos que pide Vestiaire"},
   "vcPhotos.confirme.ok": "Preparar igualmente",
   "vcPhotos.confirme.annuler": "Completar primero",
