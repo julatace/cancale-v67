@@ -254,6 +254,7 @@ const chargerSession = (cle) => {
   return _sessions[cle];
 };
 
+const CALCUL_IMPOSSIBLE = 'calcul impossible dans ce navigateur';
 // Le masque du modèle `cle`, à la taille T × T (Float32 0..1).
 const masqueModele = async (im, cle) => {
   const m = MODELES[cle];
@@ -287,7 +288,7 @@ export const masqueLocal = async (srcDataUrl, { largeur = 1200 } = {}) => {
   for (const cle of (MODELE_PRECIS ? ['precis', 'rapide'] : ['rapide'])) {
     try { r = await masqueModele(im, cle); modele = cle; break; } catch (e) { r = { erreur: (e && e.message) || 'chargement impossible' }; }
   }
-  if (!r || r.erreur) return { ok: false, raison: (r && r.erreur) || 'calcul impossible dans ce navigateur' };
+  if (!r || r.erreur) return { ok: false, raison: (r && r.erreur) || CALCUL_IMPOSSIBLE };
   try {
     const T = r.T;
     const petit = document.createElement('canvas'); petit.width = T; petit.height = T;
@@ -304,7 +305,7 @@ export const masqueLocal = async (srcDataUrl, { largeur = 1200 } = {}) => {
     const masque = new Float32Array(w * h);
     for (let i = 0; i < w * h; i++) masque[i] = g[i * 4] / 255;
     return { ok: true, im, masque, w, h, modele };
-  } catch (_) { return { ok: false, raison: 'calcul impossible dans ce navigateur' }; }
+  } catch (_) { return { ok: false, raison: CALCUL_IMPOSSIBLE }; }
 };
 
 // LE détourage du studio : la photo posée sur SON fond. Rend { ok:true, img (JPEG), modele } ou { ok:false, raison }.
@@ -313,6 +314,6 @@ export const detourerSurFond = async (srcDataUrl, reglage, o = {}) => {
   if (!m.ok) return m;
   try {
     const img = await rendreSurFond(m.im, m.masque, m.w, m.h, reglage);
-    return img ? { ok: true, img, modele: m.modele } : { ok: false, raison: 'calcul impossible dans ce navigateur' };
-  } catch (_) { return { ok: false, raison: 'calcul impossible dans ce navigateur' }; }
+    return img ? { ok: true, img, modele: m.modele } : { ok: false, raison: CALCUL_IMPOSSIBLE };
+  } catch (_) { return { ok: false, raison: CALCUL_IMPOSSIBLE }; }
 };
