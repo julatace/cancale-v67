@@ -20,6 +20,7 @@ import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTING
 // (11 nov., lot traduction) Les textes visibles passent par `tr()` (src/i18n/index.js) :
 // `t` est pris partout dans ce fichier comme nom de variable, d'où l'alias `tr`.
 import ChoixLangue from "../i18n/ChoixLangue.jsx";
+import { Pourquoi } from '../natif/Actions.jsx';
 import './connexion-encre.css';   // (18 déc. soir) la direction « Encre » de la page de connexion
 // (16 déc., onboarding) « Vérifie ton e-mail » : l'étape du code, à part (chargée quand elle sert, ses textes avec elle).
 const CodeEmail = lazySur(() => import('../codeEmail/CodeEmail.jsx'));
@@ -768,8 +769,9 @@ function AuthScreen() {
                 qui n'a pas répondu (réseau, base lente) ne fait plus dire à une
                 personne qui s'inscrit que ses données seront partagées — seul un
                 « colonne absente » MESURÉ (400) le dit ; sinon, rien. */}
+            {/* (18 déc. soir, revue des planches) Une phrase de 8 mots au plus ; le détail sous « Pourquoi ? » (§7). */}
             {mode==='up' ? (CLOISONNE
-              ? tr('auth.sous.cloisonne')
+              ? <>{tr('auth.sous.cloisonne')}<Pourquoi attrs={{ 'data-cx-pourquoi': 'cloisonne' }}>{tr('auth.sous.cloisonne.pourquoi')}</Pourquoi></>
               : SCHEMA_MESURE ? tr('auth.sous.pasCloisonne') : null)
              : mode==='reset' ? tr('auth.sous.reset')
              : mode==='newpw' ? tr('auth.sous.newpw')
@@ -942,6 +944,7 @@ function AuthScreen() {
         {mode==='in' && !__lier && <div className="vrm-cx-exemple" data-cx-exemple="">
           <p>{tr('auth.exemple.note')}</p>
           <a href="/?exemple" data-cx-exemple-entrer="">{tr('auth.exemple')}</a>
+          <Pourquoi attrs={{ 'data-cx-pourquoi': 'exemple' }}>{tr('auth.exemple.pourquoi')}</Pourquoi>
         </div>}
         <LiensLegaux/>
         {/* (11 nov., lot traduction) La langue, avant même d'avoir un compte. */}
