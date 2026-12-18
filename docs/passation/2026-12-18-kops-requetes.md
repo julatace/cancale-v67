@@ -1,4 +1,4 @@
-# 18 déc. 2026 — Kops et V-Tools lus par REQUÊTES, plus aucun pilotage (ext. 5.700.0, `kopsrequetes`, `kopsmessages`)
+# 18 déc. 2026 — Kops et V-Tools lus par REQUÊTES, plus aucun pilotage (ext. 5.702.0, `kopsrequetes`, `kopsmessages`)
 
 Branche `claude/kops-capte-18dec`. Capacités : `kopsrequetes` (`tiersDireTotaux`), `kopsmessages` (`tiersRecevoirDiscussions`).
 
@@ -59,5 +59,5 @@ Branche `claude/kops-capte-18dec`. Capacités : `kopsrequetes` (`tiersDireTotaux
 - `audit-achats-outil-tiers` : 4 scripts, aucun parcours ; mutation « parcours qui clique remis ». 17/17.
 
 ## Geste de Julien
-Installer l'extension 5.700.0 (remplacer le dossier, ⟳). Ouvrir kops.gg : si l'icône VRM porte « ! », la toucher puis
+Installer l'extension 5.702.0 (remplacer le dossier, ⟳). Ouvrir kops.gg : si l'icône VRM porte « ! », la toucher puis
 « Autoriser ». Le robot apparaît aussitôt ; naviguer normalement dans Achats et Messages de Kops suffit.
