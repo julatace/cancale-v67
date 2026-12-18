@@ -19,6 +19,8 @@
 //   Q8  la porte (`vintedPageRepub`) refuse toute autre écriture (prix, mise à jour, favoris) : rien ne part
 //   Q9  403 sur une photo ⇒ pause posée, ni brouillon ni suppression ; « Dupliquer » ⇒ jamais de suppression
 //   Q10 `vrmRepubChemin: 'formulaire'` ⇒ le formulaire (réserve), aucune écriture fabriquée par le fond
+//   Q12 (18 déc.) la page sans meta : le jeton de SA config passe avant celui gardé par le fond (périmé) ; aucun jeton dans la
+//       page ⇒ celui du fond en dernier recours
 //   Q11 (16 déc., 5.670) brouillon refusé en 429, 403 ou par un captcha ⇒ la phrase dit quoi, jusqu'à quand (l'heure de la
 //       pause POSÉE) et le geste (« Captcha sur Vinted … Résous-le dans l'onglet Vinted, puis touche « Reprendre » ») ; un 422
 //       garde sa phrase ; aucune suppression
@@ -44,6 +46,7 @@ const MUTATIONS = {
   'dupliquer-supprime': ["if (!dupliquer) {\n    etapeRepub(id, 'suppression');", "if (true) {\n    etapeRepub(id, 'suppression');"],
   'refus-muet': ['async function phraseRefusRepub(rb, uid, frein, quoi) {\n  const st = Number(rb && rb.status) || 0;', 'async function phraseRefusRepub(rb, uid, frein, quoi) { return null;\n  const st = Number(rb && rb.status) || 0;'],
   'refus-sans-captcha': ['  if (captcha) return { code: \'verification\'', '  if (false) return { code: \'verification\''],
+  'jeton-fond-dabord': ["        const differe = !!(csrf && RE_J.test(String(csrfFond || '')) && String(csrfFond) !== csrf);\n        if (!csrf && RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }\n        // </jeton-page-repub-regle>", "        const differe = false; if (RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }\n        // </jeton-page-repub-regle>"],
   'push-up': ['return { draft: d, parcel: null, push_up: false, upload_session_id: temp };', 'return { draft: d, parcel: null, push_up: true, upload_session_id: temp };'],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -89,7 +92,10 @@ function monter(o = {}) {
       return { status: 404, body: {} };
     } });
   f.ctx.__vrmPausesVues = [];
-  if (!o.sansJeton) f.ctx.document = { cookie: 'anon_id=anon-banc', querySelector: (q) => (q === 'meta[name="csrf-token"]' ? { getAttribute: () => JETON } : null), scripts: [] };
+  // 18 déc. : la page de vinted.fr n'a plus de balise meta (mesuré chez Julien : `repub_csrf_entete` 17, `meta` 0) — `jetonConfig`
+  //    sert le jeton là où la page le tient maintenant (sa config CSRF_TOKEN), sans meta.
+  if (o.jetonConfig) f.ctx.document = { cookie: 'anon_id=anon-banc', querySelector: () => null, scripts: [{ textContent: 'self.__next_f.push([1,"{\\"CSRF_TOKEN\\":\\"' + JETON + '\\",\\"X\\":1}"])' }] };
+  else if (!o.sansJeton) f.ctx.document = { cookie: 'anon_id=anon-banc', querySelector: (q) => (q === 'meta[name="csrf-token"]' ? { getAttribute: () => JETON } : null), scripts: [] };
   else f.ctx.document = { cookie: '', querySelector: () => null, scripts: [] };
   return f;
 }
@@ -192,6 +198,21 @@ const pauses = (f) => (f.ctx.__vrmPausesVues || []).filter((p) => /^repubpage_/.
     dit(!/S/.test(seq(g)) && rr.etape === 'echec' && t.startsWith("Captcha sur Vinted (403) : le brouillon n'est pas parti. Résous-le dans l'onglet Vinted, puis touche « Reprendre ».") && rr.rjCode === 'verification', 'Q11 captcha ⇒ « Captcha sur Vinted (403) … Résous-le dans l’onglet Vinted, puis touche « Reprendre » »', t); }
   { const g = monter({ brouillon: { status: 422, body: { code: 99, message: 'refus' } } }); const rr = await republier(g); const t = String(rr.raison || '');
     dit(/^Vinted a refusé le brouillon \(422/.test(t) && !('rjCode' in rr), 'Q11 422 (un champ) ⇒ la phrase du refus, inchangée', t); }
+  console.log('Q12 · le jeton que la PAGE tient maintenant, jamais celui gardé par le fond (18 déc.)');
+  //  Mesuré chez Julien (diag de l'extension) : `repub_csrf_entete` 17 fois, `meta` 0, `config` 0 — chaque écriture de la
+  //  republication partait avec le jeton gardé par le fond, qui peut dater d'une session d'avant (le 403 ACCESS_DENIED des
+  //  favoris le 8 déc. : `2026-12-08-requetes-vintex.md`). La page tient son jeton dans sa config : il passe d'abord.
+  { const g = monter({ jetonConfig: true });
+    const PERIME = 'jeton-perime-d-une-session-d-avant-0000';
+    await g.envoyer({ from: 'cancale-content', domain: 'www.vinted.fr', canal: 'sur', kind: 'csrf', csrf: PERIME }, { tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, url: 'https://www.vinted.fr/inbox', frameId: 0 });
+    const rr = await republier(g); const W = ecr(g); const jetons = W.map((x) => (x.entetes || {})['x-csrf-token']);
+    dit(rr && rr.accepte === true && seq(g) === 'LAPPBS' && jetons.length === 5 && jetons.every((t) => t === JETON), 'Q12 sans meta : chaque écriture porte le jeton de la config de la PAGE, jamais l’en-tête périmé gardé par le fond', JSON.stringify(jetons));
+    const dg = JSON.stringify(g.j.diags.filter((k) => /csrf/.test(k)));
+    dit(/repub_csrf_config/.test(dg) && /repub_csrf_fond_perime/.test(dg) && !/repub_csrf_entete/.test(dg), 'Q12 diagnostic : source « config » et « fond périmé » notés, jamais « entete »', dg.slice(0, 300)); }
+  { const g = monter({ sansJeton: true }); g.ctx.document = { cookie: '', querySelector: () => null, scripts: [] };
+    await g.envoyer({ from: 'cancale-content', domain: 'www.vinted.fr', canal: 'sur', kind: 'csrf', csrf: 'jeton-garde-par-le-fond-0123456789' }, { tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, url: 'https://www.vinted.fr/inbox', frameId: 0 });
+    const rr = await republier(g); const W = ecr(g);
+    dit(W.length > 0 && W.every((x) => (x.entetes || {})['x-csrf-token'] === 'jeton-garde-par-le-fond-0123456789'), 'Q12 la page n’en tient aucun : le jeton gardé par le fond reste le dernier recours (rien inventé)', JSON.stringify(rr && rr.raison)); }
   console.log(ko ? `\n❌ republier comme Vintex : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ republier comme Vintex : ${ok} contrôles`);
   process.exit(ko ? 1 : 0);
 })();

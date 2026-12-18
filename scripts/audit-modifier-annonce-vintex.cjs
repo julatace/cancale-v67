@@ -30,6 +30,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), cp = requi
 const { faireFond } = require('./_fond-vm.cjs');
 let BG = process.env.AUDIT_BG || path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
 const MUTATIONS = {
+  'jeton-fond-dabord': ["        const differe = !!(csrf && RE_J.test(String(csrfFond || '')) && String(csrfFond) !== csrf);\n        if (!csrf && RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }\n        // </jeton-page-modif-regle>", "        const differe = false; if (RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }\n        // </jeton-page-modif-regle>"],
   // Les DEUX portes (le fond ET la page, défense en profondeur) ouvertes : une seule ouverte ne suffit pas à rougir.
   'porte-ouverte': [["function ecritureModifPermise(methode, adresse) { const m = String(methode || '').toUpperCase(), a = String(adresse || ''); return ECRITURES_MODIF.some((e) => e.m === m && e.re.test(a)); }", "function ecritureModifPermise(methode, adresse) { return true; }"],
     ["if (!permis) return { status: 0, ok: false, json: null, refuseePage: true, origine };", ""]],
@@ -97,7 +98,10 @@ function monter(o = {}) {
       return { status: 404, body: {} };
     } });
   const JETON = 'jeton-de-la-page-0123456789abcdef';
-  f.ctx.document = { cookie: 'anon_id=anon-banc', querySelector: (q) => (!o.sansJeton && q === 'meta[name="csrf-token"]' ? { getAttribute: () => JETON } : null), scripts: [] };
+  f.ctx.document = { cookie: 'anon_id=anon-banc', querySelector: (q) => (!o.sansJeton && !o.jetonConfig && q === 'meta[name="csrf-token"]' ? { getAttribute: () => JETON } : null),
+    // 18 déc. : la page sans meta tient son jeton dans sa config CSRF_TOKEN (mesuré chez Julien : la meta n'existe plus).
+    scripts: o.jetonConfig ? [{ textContent: 'self.__next_f.push([1,"{\\"CSRF_TOKEN\\":\\"' + JETON + '\\",\\"X\\":1}"])' }] : [] };
+  f.JETON = JETON;
   if (o.sansOnglet) f.ctx.pageVintedPour = async () => ({ refus: 'onglet' });
   f.clics = [];
   const bg = f.ctx.interfaceVinted;
@@ -199,6 +203,12 @@ const court = (f, r) => JSON.stringify({ r, v: f.j.vinted.map((x) => x.methode +
     dit(r1.refus === 'confirmation' && !r2.refus && r2.args.titre === 'Nouveau' && r3.refus === 'arguments', 'M13 file « À distance » : `modifier` exige SA confirmation et le prix vu', JSON.stringify({ r1, r2, r3 }));
     const ex = await f.ctx.distanceExecuter(r2, { confirme: true, num: '' }).catch((e) => ({ erreur: String(e) }));
     dit(ex && ex.etat === 'fait' && puts(f).length === 1, 'M13b exécutée par `modifierAnnonceVinted` (la séquence de Vintex)', JSON.stringify(ex)); }
+  // ── M14 (18 déc.) le jeton que la PAGE tient maintenant (sa config) passe avant celui gardé par le fond (peut-être périmé) :
+  //    le 403 ACCESS_DENIED des favoris du 8 déc. venait de là ; la modification gardait l'ancien ordre (meta, fond, config).
+  { const f = monter({ jetonConfig: true });
+    await f.envoyer({ from: 'cancale-content', domain: 'www.vinted.fr', canal: 'sur', kind: 'csrf', csrf: 'jeton-perime-d-une-session-d-avant-0000' }, { tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, url: 'https://www.vinted.fr/inbox', frameId: 0 });
+    const r = await modifier(f, { prix: 54 }); const W = ecr(f); const jetons = W.map((x) => (x.entetes || {})['x-csrf-token']);
+    dit(r && r.etape === 'fait' && W.length === 2 && jetons.every((t) => t === f.JETON) && f.j.diags.includes('modif_csrf_config') && f.j.diags.includes('modif_csrf_fond_perime'), 'M14 sans meta : attributs et PUT portent le jeton de la config de la PAGE, jamais l’en-tête périmé du fond', JSON.stringify({ jetons, d: f.j.diags.filter((k) => /csrf/.test(k)) })); }
   console.log(`\n${ko ? '❌' : '✅'} audit-modifier-annonce-vintex : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });

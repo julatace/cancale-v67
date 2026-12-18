@@ -20471,13 +20471,19 @@ async function vintedPageModif(acc, methode, adresse, corps, options = {}) {
         const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
         let csrf = '', source = '';
         try { const mt = typeof document !== 'undefined' && document.querySelector('meta[name="csrf-token"]'); const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) { csrf = v; source = 'meta'; } } catch (_) {}
-        if (!csrf && RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }
+        // <jeton-page-modif-regle> 18 déc. (mesuré chez Julien : pareil que la republication ; `modif_csrf_*` — la meta n'existe plus
+        //   sur vinted.fr) : comme les favoris depuis le 8 déc. (`<jeton-page-regle>`, 403 ACCESS_DENIED d'un jeton gardé d'une
+        //   session d'avant), le jeton que la PAGE tient MAINTENANT d'abord (meta, puis sa config CSRF_TOKEN) ; celui gardé par le
+        //   fond seulement en dernier. Jamais inventé.
         if (!csrf) {
           try {
             const re = /\\?["']CSRF_TOKEN\\?["']\s*:\s*\\?["']([A-Za-z0-9_\-+/=.:]{16,300})\\?["']/;
             for (const s of typeof document !== 'undefined' ? document.scripts : []) { const mm = re.exec(String(s.textContent || '')); if (mm) { csrf = mm[1]; source = 'config'; break; } }
           } catch (_) {}
         }
+        const differe = !!(csrf && RE_J.test(String(csrfFond || '')) && String(csrfFond) !== csrf);
+        if (!csrf && RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }
+        // </jeton-page-modif-regle>
         if (!csrf) return { status: 0, ok: false, json: null, sansJeton: true, origine };
         let anon = '';
         try { const mm = typeof document !== 'undefined' && /(?:^|;\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}
@@ -20492,7 +20498,7 @@ async function vintedPageModif(acc, methode, adresse, corps, options = {}) {
           try { for (const k of ['content-type', 'x-datadome', 'x-dd-b', 'cf-mitigated', 'retry-after']) { const v = r.headers && r.headers.get(k); if (v) ent[k] = String(v).slice(0, 200); } } catch (_) {}
           let brut = ''; try { brut = await r.text(); } catch (_) {}
           let j = null; try { j = brut ? JSON.parse(brut) : null; } catch (_) {}
-          return { status: r.status, ok: r.ok, json: j, origine, source, entetes: ent, texte: j == null ? String(brut || '').slice(0, 3000) : '' };
+          return { status: r.status, ok: r.ok, json: j, origine, source, differe, entetes: ent, texte: j == null ? String(brut || '').slice(0, 3000) : '' };
         } catch (_) { return { status: 0, ok: false, json: null, origine, source, reseau: true }; }
       }, [meth, String(adresse), corps, lastCsrfByDomain[(acc && acc.domain) || 'www.vinted.fr'] || '', Number(options.timeoutMs) || 30000]);
       const o = res && res[0] && res[0].result;
@@ -20502,6 +20508,7 @@ async function vintedPageModif(acc, methode, adresse, corps, options = {}) {
       if (o.refuseePage) { noterDiag('modif_req_refusee_page'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
       if (o.sansJeton) { noterDiag('modif_csrf_absent'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'jeton', raison: RAISON_JETON_MODIF }; }
       noterDiag('modif_csrf_' + (o.source || 'inconnu'));
+      if (o.differe) noterDiag('modif_csrf_fond_perime');
       const ent = o.entetes && typeof o.entetes === 'object' ? o.entetes : {};
       await secuObserver('vinted', acc && acc.vinted_user_id, { status: o.status, json: o.json, texte: o.texte, entetes: ent });
       try { if (meth === 'PUT') sansRejet(tracerRepub(acc, 'PUT', adresse, corps, o), 'trace_repub'); } catch (_) {}   // la FORME (jamais les valeurs)
@@ -24162,13 +24169,19 @@ async function vintedPageRepub(acc, adresse, corps, options = {}) {
         const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
         let csrf = '', source = '';
         try { const mt = typeof document !== 'undefined' && document.querySelector('meta[name="csrf-token"]'); const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) { csrf = v; source = 'meta'; } } catch (_) {}
-        if (!csrf && RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }
+        // <jeton-page-repub-regle> 18 déc. (mesuré chez Julien : `repub_csrf_entete` 17, `meta` 0, `config` 0 — la meta n'existe plus
+        //   sur vinted.fr) : comme les favoris depuis le 8 déc. (`<jeton-page-regle>`, 403 ACCESS_DENIED d'un jeton gardé d'une
+        //   session d'avant), le jeton que la PAGE tient MAINTENANT d'abord (meta, puis sa config CSRF_TOKEN) ; celui gardé par le
+        //   fond seulement en dernier. Jamais inventé.
         if (!csrf) {
           try {
             const re = /\\?["']CSRF_TOKEN\\?["']\s*:\s*\\?["']([A-Za-z0-9_\-+/=.:]{16,300})\\?["']/;
             for (const s of typeof document !== 'undefined' ? document.scripts : []) { const m = re.exec(String(s.textContent || '')); if (m) { csrf = m[1]; source = 'config'; break; } }
           } catch (_) {}
         }
+        const differe = !!(csrf && RE_J.test(String(csrfFond || '')) && String(csrfFond) !== csrf);
+        if (!csrf && RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }
+        // </jeton-page-repub-regle>
         if (!csrf) return { status: 0, ok: false, json: null, sansJeton: true, origine };
         let anon = '';
         try { const mm = typeof document !== 'undefined' && /(?:^|;\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}
@@ -24193,7 +24206,7 @@ async function vintedPageRepub(acc, adresse, corps, options = {}) {
           try { for (const k of ['content-type', 'x-datadome', 'x-dd-b', 'cf-mitigated', 'retry-after']) { const v = r.headers && r.headers.get(k); if (v) ent[k] = String(v).slice(0, 200); } } catch (_) {}
           let brut = ''; try { brut = await r.text(); } catch (_) {}
           let j = null; try { j = brut ? JSON.parse(brut) : null; } catch (_) {}
-          return { status: r.status, ok: r.ok, json: j, origine, source, entetes: ent, texte: j == null ? String(brut || '').slice(0, 3000) : '' };
+          return { status: r.status, ok: r.ok, json: j, origine, source, differe, entetes: ent, texte: j == null ? String(brut || '').slice(0, 3000) : '' };
         } catch (_) { return { status: 0, ok: false, json: null, origine, source, reseau: true }; }
       }, [String(adresse), corps == null ? null : corps, lastCsrfByDomain[acc.domain || 'www.vinted.fr'] || '', Number(options.timeoutMs) || 60000]);
       const o = res && res[0] && res[0].result;
@@ -24202,6 +24215,7 @@ async function vintedPageRepub(acc, adresse, corps, options = {}) {
       if (o.horsVinted) { noterDiag('page_hors_vinted'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'onglet' }; }
       if (o.sansJeton) { noterDiag('repub_csrf_absent'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'jeton', raison: RAISON_JETON_REPUB }; }
       noterDiag('repub_csrf_' + (o.source || 'inconnu'));
+      if (o.differe) noterDiag('repub_csrf_fond_perime');
       const ent = o.entetes && typeof o.entetes === 'object' ? o.entetes : {};
       await secuObserver('vinted', uid, { status: o.status, json: o.json, texte: o.texte, entetes: ent });
       try { sansRejet(tracerRepub(acc, 'POST', adresse, photo ? null : corps, o), 'trace_repub'); } catch (_) {}
