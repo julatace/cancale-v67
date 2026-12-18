@@ -84,7 +84,7 @@ const champ = (pg, quel) => pg.evaluate(([sel, quel]) => {
   const i = document.querySelector(`${sel} ${quel}`); if (!i) return null;
   const s = getComputedStyle(i);
   const bords = ['Top', 'Right', 'Bottom', 'Left'].map((c) => (s[`border${c}Style`] === 'none' ? 0 : parseFloat(s[`border${c}Width`]) || 0));
-  const alpha = (c) => { const m = String(c).match(/rgba?\(([^)]+)\)/) || String(c).match(/color\(srgb ([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
+  const alpha = (c) => { const m = String(c).match(/rgba?\(([^)]+)\)/) || String(c).match(/color\(srgb ([^)]+)\)/) || String(c).match(/(?:ok)?l(?:ab|ch)\(([^)]+)\)/);   // (18 déc.) le Chromium de la CI rend un color-mix en oklab(L a b / α) if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
   return { focus: document.activeElement === i, bordure: Math.max(...bords), fond: s.backgroundColor, fondAlpha: alpha(s.backgroundColor),
     anneau: s.outlineStyle === 'none' ? 0 : parseFloat(s.outlineWidth) || 0, ombre: s.boxShadow, clavier: document.documentElement.hasAttribute('data-vrm-clavier') };
 }, [FEUILLE, quel]);
