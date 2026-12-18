@@ -31,6 +31,7 @@ import { achatDuRetraitScan } from './arriveeAchat.js';
 import { achatParIdentite } from './scanAchatSuite.js';
 import { cleLigne, ouvrirLigne } from './ficheLigne.js';
 import { reconnaitre } from './scanUniversel.js';
+import { codeAPrendre } from './lecteurCodesOptions.js';
 import './design/scanner-retrouver.css';
 
 const ATTENTE_SOURCES_MS = 10000;
@@ -90,13 +91,23 @@ const phraseCamera = () => {
   const r = raisonCamera();
   return r === 'refus' ? tr('scan.r.camRefus') : r === 'occupee' ? tr('scan.r.camOccupee') : r === 'lecteur' ? tr('scan.r.camLecteur') : tr('scan.r.sansCamera');
 };
+// (18 déc.) La clé du panneau « sans caméra » : refus, occupée, lecteur, sinon « pas de caméra ».
+const cleCamera = () => { const r = raisonCamera(); return r === 'refus' || r === 'occupee' || r === 'lecteur' ? r : 'sans'; };
 const achatsLus = (S) => sourcePrincipalePresente() && !(S.manques || []).includes(tr('scan.r.manque.achats'));
+// (18 déc.) Ce code est-il, EN ENTIER, le n° de suivi ou le code de retrait d'un colis connu ? (égalité exacte, §5 ; sert
+// seulement à choisir lequel lire d'abord quand l'étiquette en porte plusieurs — la reconnaissance reste `reconnaitre`).
+const codeConnu = (x) => {
+  const n = normaliserN(x); if (n.length < 4) return false;
+  try { return (lireSourcesColis().enregistrements || []).some((e) => e && ((e.code && normaliserN(e.code) === n) || (Array.isArray(e.suivis) && e.suivis.some((s) => normaliserN(s) === n)))); } catch (_) { return false; }
+};
 const court = (s) => { const n = normaliserN(s); return n.length > 18 ? `${n.slice(0, 8)}…${n.slice(-6)}` : n; };
 
 function Icone({ d, taille = 22 }) {
   return <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{d}</svg>;
 }
 const I_FERMER = <path d="M6 6l12 12M18 6L6 18"/>;
+const I_COCHE = <path d="M5 12.5l4.5 4.5L19 7.5"/>;
+const I_CAMERA_BARREE = <><path d="M3 3l18 18"/><path d="M9.5 5h5l1.5 2H19a2 2 0 0 1 2 2v8.5M16.5 19H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1"/><path d="M9.3 10.3a3.5 3.5 0 0 0 4.4 4.4"/></>;
 const I_LAMPE = <><path d="M9 2.5h6l-1 5.5h-4z"/><path d="M10 8h4v11a2 2 0 0 1-4 0z"/><path d="M12 12v2"/></>;
 const I_CLAVIER = <><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14.2h8"/></>;
 const I_LOUPE = <><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></>;
@@ -479,6 +490,8 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
   // (12 déc., lot accessibilite) Fenêtre modale plein écran : le focus y ENTRE, Tab y reste, et revient au bouton « Scanner » à la
   // fermeture (mesuré avant : Tab sortait 7 fois sur 25 sous le voile, le focus tombait sur <body>). Échap reste le sien (plus bas).
   useModaleAccessible(null, true, racine);
+  const [image, setImage] = React.useState(false);
+  const [essai, setEssai] = React.useState(0);       // (18 déc.) « Réessayer » : la caméra est redemandée
   const [geo, setGeo] = React.useState(() => ({ vw: typeof window !== 'undefined' ? window.innerWidth : 0, vh: typeof window !== 'undefined' ? window.innerHeight : 0, W: 0, H: 0 }));
   React.useEffect(() => {
     const v = video.current;
@@ -487,9 +500,12 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
       const vw = r && r.clientWidth ? r.clientWidth : window.innerWidth, vh = r && r.clientHeight ? r.clientHeight : window.innerHeight;
       const W = v ? v.videoWidth : 0, H = v ? v.videoHeight : 0;
       setGeo((g) => (g.vw === vw && g.vh === vh && g.W === W && g.H === H ? g : { vw, vh, W, H }));
+      // (18 déc.) L'image se montre quand elle ARRIVE (taille connue, une image décodée) : plus d'écran noir ni de
+      // petite boîte avant la vraie image (vidéo de Julien, iPhone).
+      if (v && v.videoWidth > 0 && v.readyState >= 2) setImage(true);
     };
     lire();
-    const evs = ['loadedmetadata', 'resize', 'playing'];
+    const evs = ['loadedmetadata', 'loadeddata', 'resize', 'playing', 'timeupdate'];
     if (v) evs.forEach((e) => v.addEventListener(e, lire));
     window.addEventListener('resize', lire);
     const vv = window.visualViewport; if (vv) vv.addEventListener('resize', lire);
@@ -509,7 +525,11 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
   }, []);
   const zone0 = couv ? zonesDe(fen, couv, geo.vw, geo.vh)[0] : null;
   const opts = React.useMemo(() => ({
-    get zone() { return zonesMaintenant(); }, pause: 90,   // (ZXing en JavaScript seulement : le lecteur WebAssembly lit chaque image, sans pause)
+    essai,
+    get zone() { return zonesMaintenant(); }, pause: 90,
+    // (18 déc.) Plusieurs codes sur l'étiquette (un code de tri à côté du n° de suivi) : UN par image, celui qui est un
+    // n° de suivi d'une forme connue, ou le code ENTIER d'un colis connu (n° ou code de retrait, égalité exacte), d'abord.
+    choisir: (vals, n) => codeAPrendre(vals, (x) => !!lireCodeColis(x) || codeConnu(x), n),   // (ZXing en JavaScript seulement : le lecteur WebAssembly lit chaque image, sans pause)
     surFlux: (flux) => {
       try {
         const t = flux && flux.getVideoTracks ? flux.getVideoTracks()[0] : null; piste.current = t || null;
@@ -519,7 +539,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
         if (z && z.max >= ZOOM_LOIN) poserZoom(t, ZOOM_LOIN).then((v) => setZoom(v != null ? v : null)); else setZoom(null);
       } catch (_) { setLampe(null); setZoom(null); }
     },
-  }), [zonesMaintenant]);
+  }), [zonesMaintenant, essai]);
   const camera = useLectureCamera(video, traiter, opts);
 
   React.useEffect(() => () => { if (enCours.current) clearTimeout(enCours.current); }, []);
@@ -642,7 +662,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
   const genreBandeau = bandeau && res && res.brut === bandeau.code ? genreLu(res) : bandeau && derniere && derniere.brut === bandeau.code ? genreLu(derniere) : '';
 
   return createPortal(
-    <div className={'vrm-rtv' + (res && res.etat !== 'attente' ? ' a-resultat' : '') + (rafale && !arrivee && liste.length ? ' a-rafale' : '') + (sansCam ? ' sans-camera' : '')} role="dialog" aria-modal="true" aria-label={arrivee ? tr('arv.scan.titre') : tr('scan.r.titre')} data-scan-arrivee={arrivee ? '' : undefined}
+    <div className={'vrm-rtv' + (res && res.etat !== 'attente' ? ' a-resultat' : '') + (rafale && !arrivee && liste.length ? ' a-rafale' : '') + (sansCam ? ' sans-camera' : '') + (image && couv && !sansCam ? ' a-image' : '')} role="dialog" aria-modal="true" aria-label={arrivee ? tr('arv.scan.titre') : tr('scan.r.titre')} data-scan-arrivee={arrivee ? '' : undefined}
       data-scan-r="" data-scan-r-camera={camera} data-scan-r-etat={res ? res.etat : ''} data-scan-r-n={res ? res.n : 0} style={{ zIndex }}
       ref={racine} data-scan-r-zone={zone0 ? ['x', 'y', 'l', 'h'].map((k) => zone0[k].toFixed(4)).join(',') : undefined}>
       {children}
@@ -658,7 +678,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
         <div className={'vrm-rtv-viseur' + (res && (res.etat === 'un' || res.etat === 'plusieurs') ? ' is-trouve' : '') + (luAt || (res && res.etat === 'attente') ? ' is-lu' : '') + (flash ? ' is-flash' : '')} aria-hidden="true"
           data-scan-r-lu-vu={luAt ? '1' : ''} data-scan-r-fenetre="" data-scan-r-flash={flash ? '1' : '0'}
           style={{ left: fen.l + 'px', top: fen.t + 'px', width: fen.w + 'px', height: fen.h + 'px' }}>
-          <i/><i/><i/><i/><span className="vrm-rtv-ligne"/>
+          <i/><i/><i/><i/><span className="vrm-rtv-coche"><Icone d={I_COCHE} taille={26}/></span>
         </div>
       ) : null}
       {bandeau ? (
@@ -667,7 +687,12 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
         </p>
       ) : null}
       <div className="vrm-rtv-aide" role="status" aria-live="polite" style={sansCam ? undefined : { top: (fen.t + fen.h + 16) + 'px' }}>
-        {sansCam ? <p className="vrm-rtv-aide-txt" data-scan-r-sans-camera={raisonCamera() || ''}>{phraseCamera()}</p>
+        {sansCam ? <div className="vrm-rtv-sanscam" data-scan-r-sans-camera={raisonCamera() || ''}>
+            <span className="vrm-rtv-sanscam-icone" aria-hidden="true"><Icone d={I_CAMERA_BARREE} taille={26}/></span>
+            <p className="vrm-rtv-sanscam-titre">{tr('scan.r.cam.titre.' + cleCamera())}</p>
+            <p className="vrm-rtv-sanscam-sous" title={phraseCamera()}>{tr('scan.r.cam.sous.' + cleCamera())}</p>
+            {cleCamera() !== 'sans' ? <button type="button" className="vrm-rtv-touche" data-scan-r-reessayer="" onClick={() => setEssai((x) => x + 1)}>{tr('scan.r.reessayer')}</button> : null}
+          </div>
           : inconnu && !res ? <>
             <p className="vrm-rtv-aide-txt is-indice" data-acc-echec="colis.retrouver" data-acc-raison="pasReconnu" data-scan-u-inconnu={normaliserN(inconnu)}>{tr('scan.u.inconnu')} · <span className="vrm-rtv-mono">{court(inconnu)}</span></p>
             {onChercher ? <button type="button" className="vrm-rtv-indice-chercher" data-scan-u-chercher={normaliserN(inconnu)} onClick={() => chercherTexte(inconnu)}><Icone d={I_LOUPE} taille={18}/>{tr('scan.u.chercher')}</button> : null}
@@ -788,7 +813,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
             {zoom != null ? <button type="button" className={'vrm-rtv-rond vrm-rtv-zoom' + (zoom >= ZOOM_LOIN ? ' is-actif' : '')} data-scan-r-zoom={String(zoom)} aria-pressed={zoom >= ZOOM_LOIN ? 'true' : 'false'} aria-label={tr('scan.r.zoom')} onClick={basculerZoom}><span className="vrm-rtv-pil" aria-hidden="true">{zoom >= ZOOM_LOIN ? '2×' : '1×'}</span></button> : null}
             {clavier || sansCam ? (
               <form className="vrm-rtv-saisie" onSubmit={valider}>
-                <input ref={saisieRef} data-scan-r-saisie="" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={tr('scan.r.saisie')} aria-label={tr('scan.r.saisie')}
+                <input ref={saisieRef} data-scan-r-saisie="" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={arrivee ? tr('scan.r.saisie') : tr('scan.r.saisieDeux')} aria-label={tr('scan.r.saisieDeux')}
                   inputMode="text" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search"/>
                 <button type="submit" data-scan-r-ok="" disabled={!saisie.trim()} title={!saisie.trim() ? tr('scan.r.okRaison') : undefined}>{tr('scan.r.ok')}</button>
               </form>
