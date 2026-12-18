@@ -16,9 +16,10 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { ACCES_OFFERT } from '../../src/accueil-reglages.js';
 import { sbCle } from './cle.js';
+import { fetchAvecDelai } from './fetch-delai.js';   // chaque appel sortant a un délai
 
 // Rend 'exige' | 'offert' | null (pas su).
-export async function lireAccesBase({ url, cle, fetcher = fetch } = {}) {
+export async function lireAccesBase({ url, cle, fetcher = fetchAvecDelai } = {}) {
   if (!url || !cle) return null;
   let r;
   try {
