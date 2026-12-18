@@ -8,7 +8,7 @@
 // fois ») La MÊME rangée que Ventes et Annonces : « Toutes », le logo de chaque site (plusieurs se cochent), « Comptes » à droite.
 import React from 'react';
 import { useFiltreSites, useFiltreComptes, BarreSitesComptes, RangeeComptes } from '../natif/FiltrePlateformes.jsx';
-import { ORDRE_FILTRE, sitesEffectifs, optionsComptes, comptesEffectifs, filtrerSites, cleCompteLigne } from '../filtrePlateforme.js';
+import { ORDRE_CHOIX, sitesEffectifs, optionsComptes, comptesEffectifs, filtrerSites, cleCompteLigne } from '../filtrePlateforme.js';
 import { useNombresAchats, usePasLusAchats, useLignesComptesAchats } from './nombresAchatsSites.js';
 import { useTuilesSites } from './tuilesAchatsSites.js';
 // (5 déc.) Le vendeur (sa session VRM) : donné par la coque (`poserVendeurAchats`), jamais un import d'App.jsx — la vitrine et ce
@@ -20,7 +20,8 @@ export function poserVendeurAchats(f) { if (typeof f === 'function') lireVendeur
 export function optionsSitesAchats(nombres, pasLus = []) {
   const n = nombres && typeof nombres === 'object' ? nombres : {};
   const pl = new Set(Array.isArray(pasLus) ? pasLus : []);
-  return ORDRE_FILTRE.filter((s) => (Number.isFinite(n[s]) && n[s] > 0) || pl.has(s))
+  // (18 déc.) + Kops et V-Tools (ORDRE_CHOIX) : une pilule à eux quand ils ont des achats, comme un site.
+  return ORDRE_CHOIX.filter((s) => (Number.isFinite(n[s]) && n[s] > 0) || pl.has(s))
     .map((s) => (Number.isFinite(n[s]) && n[s] > 0 ? { cle: s, n: n[s] } : { cle: s, n: null, pasLu: true }));
 }
 // Montré ? — aucun site coché ⇒ tous ; aucun compte coché ⇒ tous. Une ligne sans compte lu n'entre dans aucun choix (la règle
@@ -99,9 +100,12 @@ export function useEffAchats() {
 // Un morceau d'Achats : montré si son site est coché (ou aucun), caché (monté) sinon. eBay se lit par compte : avec des comptes
 // cochés et aucun compte eBay parmi eux, le morceau eBay se tait aussi.
 // (4 déc. soir, A2) `toujours` : le morceau Vinted porte la VITRINE d'Achats, qui filtre elle-même ses tuiles — il reste montré.
-export function MorceauSite({ site, sites, comptes = [], children, toujours = false }) {
-  const compteOk = !comptes.length || comptes.some((k) => String(k).startsWith(site + ':'));
-  const vu = toujours || (voitSite(sites, site) && compteOk);
+// (18 déc.) `aussi` : les achats Kops et V-Tools vivent dans le morceau Vinted (ce sont des achats Vinted lus sur l'outil) — il se
+// montre aussi quand Kops (ou un compte Kops) est choisi.
+export function MorceauSite({ site, sites, comptes = [], children, toujours = false, aussi = [] }) {
+  const ss = [site, ...(Array.isArray(aussi) ? aussi : [])];
+  const compteOk = !comptes.length || comptes.some((k) => ss.some((x) => String(k).startsWith(x + ':')));
+  const vu = toujours || (ss.some((x) => voitSite(sites, x)) && compteOk);
   return <div hidden={!vu} data-achats-morceau={site} data-achats-morceau-vu={vu ? '1' : '0'} data-achats-morceau-vitrine={toujours ? '1' : undefined}>{children}</div>;
 }
 
