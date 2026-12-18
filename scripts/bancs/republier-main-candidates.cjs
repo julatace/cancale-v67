@@ -235,6 +235,12 @@ const formesDistinctes = (ic) => { const m = {}; ic.forEach((x) => { (m[x.icone]
         const pied = await pg.evaluate((f) => [...document.querySelectorAll(`${f} [data-rg-pied] a, ${f} [data-rg-pied] button`)].filter((x) => x.getBoundingClientRect().height > 0).map((x) => ({ t: x.textContent.trim(), href: x.getAttribute('href') || '' })), F);
         dit(pied.length === 1 && /items\/9500/.test(pied[0].href), `K2 ${T} pas 2 : UN bouton, « Ouvrir sur Vinted » sur l’ancienne annonce`, pied);
         await pg.screenshot({ path: cap('1-pas2-supprimer') });
+        // Ses photos restent à portée : « Photos enregistrées » se touche et rouvre la section des photos (retouche, ordre), puis la referme.
+        await clic(pg, `${F} [data-rgs-voir-photos]`); await pg.waitForTimeout(300);
+        const vu = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-main-section="photos"]`); return !!x && !x.hidden && x.getBoundingClientRect().height > 0; }, F);
+        await clic(pg, `${F} [data-rgs-voir-photos]`); await pg.waitForTimeout(300);
+        const ferme = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-main-section="photos"]`); return !x || x.hidden; }, F);
+        dit(vu && ferme, `K2 ${T} « Photos enregistrées » se touche : ses photos se rouvrent, puis se referment`, { vu, ferme });
         // L'ancienne supprimée : relue sans toucher (retour au premier plan).
         etat.partie = true;
         await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

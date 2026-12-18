@@ -1390,7 +1390,7 @@ function SuiviPublication({ lignes, numero = '', compte = '', liens = {} }) {
 // commun : src/annoncesActions.js `candidatsNouvelle`) — jamais de lien par ressemblance sans SON « Oui ». Aucune ⇒ « Pas
 // encore vue », relu seul. Retrouvée et son N° passé ⇒ l'écran le dit et se ferme peu après.
 const CLE_NON_SIMPLE = 'vrm_repub_main_non';   // { [ancienId]: [nouvelId…] } — SES « Non » (cet appareil)
-function RepublierSimple({ pas, numero, nouvelle, candidats, ancienne, suivi, onFaitMoi, onLier, onDelier, onRelire, onFin, textes, lectureAuto }) {
+function RepublierSimple({ pas, voirPhotos = false, onVoirPhotos = null, numero, nouvelle, candidats, ancienne, suivi, onFaitMoi, onLier, onDelier, onRelire, onFin, textes, lectureAuto }) {
   const [non, setNon] = useState(() => { const v = load(CLE_NON_SIMPLE, {}); return v && typeof v === 'object' ? v : {}; });
   const refuses = new Set((Array.isArray(non[String(ancienne)]) ? non[String(ancienne)] : []).map(String));
   const cand = pas === 3 ? (candidats || []).find((c) => !refuses.has(String(c.id))) || null : null;
@@ -1413,7 +1413,16 @@ function RepublierSimple({ pas, numero, nouvelle, candidats, ancienne, suivi, on
   return (
     <div className="rgs" data-rgs={pas}>
       <ol className="rgm-suivi rgs-pas" data-rgm-suivi="" aria-label={tr('rgs.aria')}>
-        {rangee(1, tr(pas > 1 ? 'rgs.p1.fait' : 'rgs.p1'))}
+        {pas > 1 && typeof onVoirPhotos === 'function'
+          // Ses photos enregistrées restent à portée : la rangée se touche et rouvre ses photos (retouche, ordre, « Modifier »).
+          ? <li className="rgm-suivi-pas" data-rgs-pas={1} data-rgm-suivi-pas="photos" data-rgm-suivi-etat="fait">
+              <button type="button" className="rgs-rangee-bouton" data-rgs-voir-photos={voirPhotos ? '1' : '0'} aria-expanded={voirPhotos} onClick={onVoirPhotos}>
+                <span className="rgm-suivi-point" aria-hidden="true" data-rgm-suivi-icone="coche"><Icon name="check" size={12}/></span>
+                <span className="rgm-suivi-texte"><b>{tr('rgs.p1.fait')}</b></span>
+                <Icon name="chevron" size={16}/>
+              </button>
+            </li>
+          : rangee(1, tr(pas > 1 ? 'rgs.p1.fait' : 'rgs.p1'))}
         {rangee(2, tr(pas > 2 ? 'rgs.p2.fait' : 'rgs.p2'), pas === 2 && typeof onFaitMoi === 'function'
           ? <span className="rgs-geste"><Bouton variante="discret" icone="check" data-rgm-moi="" onClick={onFaitMoi}>{tr('rgs.faitMoi')}</Bouton></span> : null)}
         {rangee(3, tr(pas > 3 ? 'rgs.p3.fait' : 'rgs.p3'))}
@@ -1562,6 +1571,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   // qui change avec le pas. `pasSimple` : 1 photos · 2 l'ancienne · 3 la nouvelle · 4 retrouvée. Une preuve fait avancer, jamais
   // une supposition (photos chez lui, ancienne relue partie ou SON « C'est fait », nouvelle reliée par identité ou SON « Oui »).
   const simple = mode === 'republier';
+  const [voirPh, setVoirPh] = useState(false);   // l'écran simple : SES photos rouvertes après coup (la rangée « Photos enregistrées »)
   const photosFaites = photosOk || etats.photos === 'fait' || etats.photos === 'sans';
   const pasSimple = !photosFaites ? 1 : etats.supprimer !== 'fait' ? 2 : (nouvelle === 'fait' || nouvelle === 'lie') ? 4 : 3;
   const l = etapesGuide(mode);
@@ -1621,7 +1631,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const lignesSuivi = suiviPublication(mode, { etats, envoyees: ph && ph.envoyees ? Math.min(ph.envoyees, ph.fichiers.length) : 0, pretes: ph && ph.fichiers ? ph.fichiers.length : nPh, supp: etatSupp, nouvelle, lecture: lectureAuto });
   // UNE étape à la fois : son titre, UNE ligne courte, son contenu ; le détail sous « Pourquoi ? » (23 nov.).
   // (16 déc., revue 2) « C'est republié ? » sous le titre d'état était redondant : la section Fini se nomme sans titre visible.
-  const section = (k, enfants) => <section className="vrm-rm-section rg2-section" data-main-section={k} hidden={simple ? !(k === 'photos' && pasSimple === 1) : etape !== k} {...(k === 'fini' ? { 'aria-label': tr(`rg.titre.${k}.${mode}`) } : { 'aria-labelledby': `vrm-rm-t-${k}` })}>{k === 'fini' ? null : <h3 className="rg2-titre" id={`vrm-rm-t-${k}`}>{tr(`rg.titre.${k}.${mode}`)}</h3>}{enfants}</section>;
+  const section = (k, enfants) => <section className="vrm-rm-section rg2-section" data-main-section={k} hidden={simple ? !(k === 'photos' && (pasSimple === 1 || voirPh)) : etape !== k} {...(k === 'fini' ? { 'aria-label': tr(`rg.titre.${k}.${mode}`) } : { 'aria-labelledby': `vrm-rm-t-${k}` })}>{k === 'fini' ? null : <h3 className="rg2-titre" id={`vrm-rm-t-${k}`}>{tr(`rg.titre.${k}.${mode}`)}</h3>}{enfants}</section>;
   // La retouche, repliée : « Retouche · Aucune / Retouchée » ; un réglage pour toutes (aucun « Varier », aucun réglage par annonce).
   // (15 déc., repub-main-photos) Il CHOISIT sa retouche en voyant le rendu de SA photo (`ChoixRetouche`) ; les curseurs restent
   // dessous, repliés (« Réglages fins »). Le choix est gardé (synchronisé) : il vaut pour les articles suivants de la série.
@@ -1644,7 +1654,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
         onAnnuler={() => setEditeur(false)} onValider={(r) => { poserRegs((x) => ({ photo: { ...x.photo, ...r } })); setEditeur(false); }}/></React.Suspense> : null}
     </div>) : null;
   // Le gros geste de chaque étape est LE plein du pied tant qu'il n'est pas fait ; fait, c'est « Suivant » qui devient plein.
-  const etapeG = simple ? (pasSimple === 1 ? 'photos' : 'fini') : etape;   // (18 déc.) l'écran simple : le geste suit le pas prouvé
+  const etapeG = simple ? (pasSimple === 1 || voirPh ? 'photos' : 'fini') : etape;   // (18 déc.) l'écran simple : le geste suit le pas prouvé
   const faitIci = etats[etapeG] === 'fait' || etats[etapeG] === 'sans';
   const ouvrirAncienne = () => { debut(); setOuvertes((o) => new Set(o).add('ancienne')); };
   const ouvrirVinted = () => { debut(); setOuvertes((o) => new Set(o).add('vinted')); if (ann.titre) copier('titre', ann.titre); };
@@ -1708,7 +1718,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
       {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n && etapeG === 'fini' && derniere ? (
         <p className="rg2-ligne rg2-fort" data-main-file-bilan={`${file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length}/${rang.n}`}>
           {tr('rg2.file.bilan', { n: file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length, total: rang.n })}</p>) : null}
-      {simple ? <RepublierSimple pas={pasSimple} numero={paire.numero || ''} nouvelle={nouvelle} candidats={candidats} ancienne={paire.id} suivi={suivi}
+      {simple ? <RepublierSimple pas={pasSimple} voirPhotos={voirPh} onVoirPhotos={() => setVoirPh((v) => !v)} numero={paire.numero || ''} nouvelle={nouvelle} candidats={candidats} ancienne={paire.id} suivi={suivi}
           ancienneUrl={ancienneUrl} nouvelleUrl={nouvelleUrl} onOuvrirAncienne={ouvrirAncienne} onOuvrirVinted={ouvrirVinted} lectureAuto={lectureAuto}
           onFaitMoi={typeof onSupprimer === 'function' ? () => { debut(); onSupprimer('moi'); } : null} onLier={onLier} onDelier={onDelier}
           onRelire={() => { setRelectures(0); if (typeof onRelire === 'function') onRelire(); }} onFin={!derniere && onSuivante ? () => onSuivante({ prix: regs.prix, titre: regs.titre }) : onClose}
