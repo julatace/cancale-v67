@@ -21,6 +21,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Vendido por e-mail: retíralo en otros sitios', 'Una notificación indica el N° y dónde sigue en venta.'],
     it: ['Venduto via e-mail: ritiralo altrove', 'Una notifica indica il N° e dove è ancora in vendita.'],
     de: ['Per E-Mail verkauft: woanders entfernen', 'Eine Mitteilung nennt die Nr. und wo er noch online ist.'],
+  'stats-comme-journee': {
+    en: ['Clear statistics, like My day', 'One question per card: sold, earned, what sells fast.'],
+    es: ['Estadísticas claras, como Mi día', 'Una pregunta por tarjeta: vendido, ganado, lo que vuela.'],
+    it: ['Statistiche chiare, come La mia giornata', 'Una domanda per scheda: venduto, guadagnato, cosa va via veloce.'],
+    de: ['Klare Statistiken, wie Mein Tag', 'Eine Frage pro Karte: verkauft, verdient, was schnell geht.'],
   },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],

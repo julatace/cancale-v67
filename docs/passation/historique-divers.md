@@ -3953,3 +3953,4 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne déplacée de CLAUDE.md §9 le 18 déc. (telle quelle)
 ## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/confort-annonce-18dec, fusion de main)
 ## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/pilotage-admin-18dec)
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/stats-comme-journee-18dec)
