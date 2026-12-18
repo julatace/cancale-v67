@@ -205,6 +205,12 @@ async function scenario(b, vp, sombre) {
     dit(cases.envoyer && cases.envoyer.n === '5' && cases.terminees && cases.terminees.n === '1' && seg.envoyer === '3' && (tel ? seg.route : cases.envoyes && cases.envoyes.n) === '2', `${nom} : S les nombres (3 à envoyer, 2 en route : la vente finalisée n'est plus en route, elle est dans Terminées)`, JSON.stringify(seg));
     // ⛔ RETIRÉ le 17 déc. 2026 (maquette v4 du 9 déc. validée par Julien) : le segment « À expédier · En route · Toutes » en verre fumé
     // (`[data-ventes-seg]`) — remplacé par les cases ci-dessus ; jugé avant : seg.choix.map(v).join() === 'envoyer,envoyes,toutes'.
+    // ── S : le filtre des sites (rangée `[data-fsc]`) : chaque logo est son DESSIN, jamais un pavé plein (17 déc. : la pilule choisie
+    //       peignait la boîte du logo en currentColor, une règle du logo en masque d'avant)
+    const logos = await pg.evaluate(() => [...document.querySelectorAll('[data-fsc] .vrm-marque-site')].filter((x) => x.getClientRects().length).map((x) => {
+      const m = /rgba?\(([^)]+)\)/.exec(getComputedStyle(x).backgroundColor); const p = m ? m[1].split(/[ ,/]+/).map(Number) : [0, 0, 0, 0];
+      return { site: x.getAttribute('data-site') || x.getAttribute('data-marque-site'), choisi: !!x.closest('[aria-pressed="true"], .is-actif'), fond: p.length > 3 ? p[3] : 1 }; }));
+    dit(logos.length > 0 && logos.some((l) => l.choisi) && logos.every((l) => l.fond === 0), `${nom} : S les logos du filtre des sites : leur dessin, jamais un pavé plein`, JSON.stringify(logos));
     // ── H : le nombre « à envoyer » = la publication `vrm_colis_aposter` (§11, un seul propriétaire)
     const h = await pg.evaluate(() => { const pub = (() => { try { return JSON.parse(localStorage.getItem('vrm_colis_aposter') || 'null'); } catch (_) { return null; } })();
       return { n: (document.querySelector('[data-vq-envoyer-n]') || { getAttribute: () => null }).getAttribute('data-vq-envoyer-n'), pub: pub && pub.total }; });

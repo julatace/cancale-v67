@@ -215,7 +215,10 @@ html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu .n-fsc-nom { display: none 
    (« Vinted »), jamais une pastille d'encre muette ; le logo d'une pilule choisie prend l'encre de son texte (gris sur noir, il ne se
    voyait pas — mode-clair N). */
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour[data-fsc-seul] .n-fsc-nom { display: inline !important; }
-html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) .n-logo-site { background: currentColor !important; opacity: 1 !important; }
+/* (17 déc.) « fond currentColor » ne vaut que pour un logo en MASQUE (d'avant) : sur la marque unique (`.vrm-marque-site`, son dessin
+   peint en currentColor), il remplissait la boîte d'un rectangle plein — la pilule choisie montrait un pavé au lieu du logo. */
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) .n-logo-site:not(.vrm-marque-site) { background: currentColor !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) .n-logo-site { opacity: 1 !important; }
 html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule { box-shadow: none !important; border-color: transparent !important; outline: 0 !important; }
 html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule::before, html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu::before { border-color: transparent !important; box-shadow: none !important; }
 }
