@@ -58,8 +58,11 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
   React.useEffect(() => { setNVus(PAS); }, [q]);
   const relier = async (el) => { if (envoi) return; setEnvoi(el.cle); try { await onRelier(el); } finally { setEnvoi(''); } };
   const ecarter = (el) => { setEcartes((x) => new Set([...x, el.cle])); if (onEcarter) onEcarter(el); };
+  // (18 déc., publier-relier-gestes n°8) La proposition « Très probable » (`propositions.meilleure.sur`, posé par l'app) se relie
+  // par « C'est le même » — le même toucher unique, le mot dit que c'est une confirmation.
+  const surCle = propositions && propositions.meilleure && propositions.meilleure.sur ? String(propositions.meilleure.cle) : '';
   const Relier = ({ el }) => (
-    <button type="button" className="n-fr-relier" data-fr-relier={el.cle} disabled={!!envoi} aria-label={tr('rsf.relierAria', { titre: el.titre || '—' })} onClick={() => relier(el)}>{tr('rsf.relier')}</button>
+    <button type="button" className="n-fr-relier" data-fr-relier={el.cle} data-fr-sur={surCle && el.cle === surCle ? '1' : undefined} disabled={!!envoi} aria-label={tr('rsf.relierAria', { titre: el.titre || '—' })} onClick={() => relier(el)}>{surCle && el.cle === surCle ? tr('fd.carteAchat.oui') : tr('rsf.relier')}</button>
   );
   return (
     <div className="n-fr" data-fr-feuille={sens} data-fr-charge={charge ? '1' : '0'}>

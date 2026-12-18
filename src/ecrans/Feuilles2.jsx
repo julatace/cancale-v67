@@ -3,6 +3,7 @@
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { publierLbcDepuisVrm } from '../agir/Agir.jsx';
+import { useEnFile } from '../agir/enFile.js';   // (18 déc., publier-relier-gestes n°3) « En file » lu dans la vraie file
 import { champsFacultatifs } from '../profilVendeur.js';
 import React from 'react';
 import { jourParis } from '../dateParis.js';
@@ -60,6 +61,8 @@ function HotePublierAilleurs({ comptes, num, site, sitesVus, manquesLecture, lec
   const k = num ? cleNum(num) : '';
   const paire = k && Array.isArray(liste) ? (liste.find((p) => cleNum(p.num) === k) || null) : null;
   const fiches = load('vinted_annonce_numeros', {}) || {};
+  // (18 déc., n°3) Une publication Leboncoin de CETTE annonce qui attend dans la file : la carte le dit, « Publier » éteint.
+  const fileLbc = useEnFile({ site: 'leboncoin', ids: paire ? [String(paire.id)] : [], base: `${SUPABASE_URL}/rest/v1`, entetes: sbAuth });
   const cartes = React.useMemo(() => {
     if (!paire) return [];
     const fiche = fiches[String(paire.id)] || {};
@@ -70,10 +73,11 @@ function HotePublierAilleurs({ comptes, num, site, sitesVus, manquesLecture, lec
     return SITES_PUBLIER.map((sx) => {
       const apercu = apercuEnvoi(sx, paire, { titreLbc: (m, t, ta) => lbcTitre(m, t, ta), titreVc: (m, t, ta) => lbcTitre(m, t, ta, 80), titreEbay: (t, ta) => ebayTitre(t || '', ta || ''),
         descriptionLbc: (o) => descriptionLbcDe(o), descriptionEbay: (pp) => (pp && pp.desc) || descriptionDeFaits(pp || {}) });
-      return { site: sx, apercu, manques: manquesEnvoi(sx, apercu, { achat, famille, mpLbc: mpChoisi(fiche, 'lbc'), horsVinted: paire.chezMoi === true, facultatifs: champsFacultatifs(vendActuel()) }), etat: etats[sx], lien: lienVu(sx, sitesVus) };
+      return { site: sx, apercu, manques: manquesEnvoi(sx, apercu, { achat, famille, mpLbc: mpChoisi(fiche, 'lbc'), horsVinted: paire.chezMoi === true, facultatifs: champsFacultatifs(vendActuel()) }), etat: etats[sx], lien: lienVu(sx, sitesVus),
+        enFile: sx === 'leboncoin' && fileLbc ? fileLbc[String(paire.id)] || '' : '' };
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paire, sitesVus, manquesLecture, lecture, jobs, postes, brouillons]);
+  }, [paire, sitesVus, manquesLecture, lecture, jobs, postes, brouillons, fileLbc]);
   const publier = (sx) => {
     if (!paire) return;
     const id = String(paire.id), at = Date.now();

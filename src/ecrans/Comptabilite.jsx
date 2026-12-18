@@ -321,6 +321,7 @@ import { etatAncienne } from "../republierGuide.js";   // (15 nov.) « Republier
 // ⟦→ ecrans/Republier.jsx #1⟧
 // (6 nov., vague 2) Remettre en vente une vente annulée avant l'envoi ; relier l'achat des annonces numérotées.
 import { annuleesChezToi, paireARemettre, fichesAnciennesAnnulees, ligneJournee as ligneAnnuleesJournee, etatRemise, VERDICT_MOTEUR as VERDICT_REMISE } from "../annuleesChezToi.js";
+import { serieSursDabord } from '../relier/serieSurs.js';   // (18 déc., n°8) la série des achats : les sûrs d'abord
 import { fileSansAchat, sansAchatRelie, aRelierJournee, meilleureSuggestion, texteSuggestion, cibleAnnonce } from "../achatsARelier.js";
 import { trierARefaire } from "../brouillonsARefaire.js";
 // ⟦← App.jsx #24⟧
@@ -19240,7 +19241,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const conv = (m) => (m && m.p ? { cle: m.key, morceaux: raisonsProposition(m.p, { prixVente: (parCle.get(m.key) || {}).prix, prixAchat: pa }) } : null);
     return { certains, elements: articlesDepuis.map((x) => ({ cle: x.key, titre: x.titre, photo: x.photo, prix: Number.isFinite(x.prix) ? x.prix : null, t: x.t, num: x.num,
       site: [tr(x.genre === 'vente' ? 'rsf.vente' : 'rsf.annonce'), x.site].filter(Boolean).join(' · '), x })),
-      propositions: propsDepuis ? { meilleure: conv(propsDepuis.meilleure), autres: (propsDepuis.autres || []).map(conv).filter(Boolean), egalite: !!propsDepuis.egalite } : null };
+      propositions: propsDepuis ? { meilleure: (() => { const m = conv(propsDepuis.meilleure); return m && propsDepuis.meilleure.p && propsDepuis.meilleure.p.niveau === 'tres-probable' ? { ...m, sur: true } : m; })(), autres: (propsDepuis.autres || []).map(conv).filter(Boolean), egalite: !!propsDepuis.egalite } : null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [relierDepuis, articlesDepuis, propsDepuis, numeros, saleOv, sales.items, achatDepuis]);
   const delierDepuisGeste = (el) => {
@@ -19264,6 +19265,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const achatLibreSerie = (o) => { if (!o) return false; const st = achatStage(o, trackForBuy(o));
     return !!(st && st.step === 4 && !st.retour && !achatHorsRelier(o, achatsHorsRelierRes) && achatDisponible(o, liensAchats)); };
   const achatsArrivesSansVente = () => ordreRecent((buysBase || []).filter(achatLibreSerie), (o) => quandCommandeVinted(o));
+  // (18 déc., publier-relier-gestes n°8) La série commence par les achats dont l'article est « Très probable » (l'affectation
+  // calculée, `liaison.parAchat`) — un ordre seulement, chacun relié par SON toucher « C'est le même ». Pas encore calculée ⇒ l'ordre d'avant.
+  const listeSerieAchats = () => serieSursDabord(achatsArrivesSansVente().map((o) => String(o.transaction_id)), liaison ? liaison.parAchat : null, (k) => articlesLiaison.has(k));
   const ouvrirSerieAchat = (S, i0) => {
     let i = i0;
     const parTx = new Map((buys.items || []).map((o) => [String(o.transaction_id), o]));
@@ -19273,14 +19277,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     setRelierDepuis({ tx: S.liste[i], serie: true });
   };
   const lancerSerieAchats = () => {
-    const liste = achatsArrivesSansVente().map((o) => String(o.transaction_id));
+    const liste = listeSerieAchats();
     if (!liste.length) { toast(tr('la.serie.rien')); return; }
     ouvrirSerieAchat({ liste, i: 0, faits: 0, passes: 0 }, 0);
   };
   const passerSerieAchat = () => { const S = serieAchRef.current; if (S) ouvrirSerieAchat({ ...S, passes: S.passes + 1 }, S.i + 1); };
   // (15 déc., reprise-partout) La série des achats arrivés revient sur L'ACHAT courant (SON n° de transaction).
   useFeuilleEtat('relier-achats', serieAch ? { lieu: lieuReprise, cur: String(serieAch.liste[serieAch.i] || '') } : null, (p) => {
-    const liste = achatsArrivesSansVente().map((o) => String(o.transaction_id));
+    const liste = listeSerieAchats();
     if (!liste.length) return false;
     const i = liste.indexOf(p.cur);
     ouvrirSerieAchat({ liste, i: 0, faits: 0, passes: 0 }, i >= 0 ? i : 0);

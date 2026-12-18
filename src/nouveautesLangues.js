@@ -1128,4 +1128,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Importa gli acquisti da un altro strumento', 'Acquisti → menu → Importa: il tuo file CSV, senza doppioni.'],
     de: ['Einkäufe aus einem anderen Tool importieren', 'Einkäufe → Menü → Importieren: deine CSV-Datei, ohne Dubletten.'],
   },
+  'fiche-achat-sur': {
+    en: ['Item page: the sure purchase in one tap', '“It’s the same” links it, “Queued” waits.'],
+    es: ['Ficha: la compra segura en un toque', '«Es el mismo» la vincula, «En cola» espera.'],
+    it: ['Scheda: l’acquisto sicuro in un tocco', '«È lo stesso» collega, «In coda» aspetta.'],
+    de: ['Artikelseite: der sichere Kauf mit einem Tipp', '„Es ist derselbe“ verknüpft, „Warteschlange“ wartet.'],
+  },
 });
