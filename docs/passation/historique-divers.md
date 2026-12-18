@@ -3940,3 +3940,4 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **17 déc. · Republier simple** : feuille en 3 écrans (article · ordre dessiné · suivi, « Fait » relu sur la commande) ; éditeur photo comme Photos, filigrane montré jamais enlevé · `2026-12-17-republier-simple.md` · geste : aucun.
 ## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/anti-abus-18dec)
+### Déplacé de CLAUDE.md §9 le 18 déc. (tel quel)

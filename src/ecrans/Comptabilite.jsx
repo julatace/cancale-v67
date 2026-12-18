@@ -18995,9 +18995,24 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const st = siteDeAchat(a);
     const site = st === 'vinted' ? ['Vinted', accounts.length > 1 ? accNameOf(a && a._acc) || '' : ''].filter(Boolean).join(' · ') : [NOM_SITE_ACHAT[st] || 'Vestiaire', (a && a.compteSite) || ''].filter(Boolean).join(' · ');
     const e = etatLot(a, liensAchats); const t = Date.parse((a && a.date) || '');
+    // (18 déc., relier-achat-suggestions) La date qui DIT l'achat : son arrivée ou son retrait LUS, sinon sa commande — et la
+    // fraîcheur des suggestions (`tFrais`) : les retraits les plus récents d'abord.
+    let rec = null; try { rec = receptionLiaison(a); } catch (_) { rec = null; }
+    const recMs = rec && Number.isFinite(Number(rec.ms)) ? Number(rec.ms) : null;
     return { cle: String(a.transaction_id), titre: (a && a.title) || '', photo: orderPhoto(a) || '', site, prix: prixPayeAchat(a), t: Number.isFinite(t) ? t : null,
+      quand: recMs != null ? (rec.source === 'clic' ? 'retire' : 'arrive') : 'commande', tQuand: recMs != null ? recMs : (Number.isFinite(t) ? t : null), tFrais: recMs != null ? recMs : (Number.isFinite(t) ? t : null),
       lot: e ? (e.n ? tr('la.lot.n', { k: String(e.relies), n: String(e.n) }) : tr('la.lot.sans', { k: String(e.relies) })) : '', a };
   };
+  // (18 déc., relier-achat-suggestions) Les règles de lecture de l'app (marque, couleurs, modèle) pour les articles PROCHES de la
+  // feuille (src/relier/prochesRelier.js) — une proposition seulement : c'est SON toucher sur « Relier » qui relie.
+  const lectureRelier = useMemo(() => ({ marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel }), []);
+  const ciblePickerLue = useMemo(() => {
+    if (!cibleRelier) return null;
+    const ref = Date.parse(cibleRelier.dateRef || '');
+    // « Pas celui-ci » (synchronisé) : un achat refusé pour CET article n'est plus proposé.
+    const refuses = new Set(Object.keys(liaisonRefus || {}).filter((k) => cibleRelier.key && k.startsWith(cibleRelier.key + '>')).map((k) => k.slice(cibleRelier.key.length + 1)));
+    return { titre: cibleRelier.titre, marque: cibleRelier.marque, taille: cibleRelier.taille, couleur: cibleRelier.couleur, photo: cibleRelier.photo || '', avantMs: Number.isFinite(ref) ? ref : null, refuses };
+  }, [cibleRelier, liaisonRefus]);
   const feuillePicker = useMemo(() => {
     if (!pickerFor) return null;
     const ent = entreePicker(pickerFor); const actuel = achatRelie(ent); const cur = String((ent && ent.buyFromId) || '');
@@ -19231,10 +19246,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const out = [];
     for (const x of vend) { if (!apres(x.ts)) continue; const o = x.o;
       out.push({ key: x.key, genre: 'vente', titre: o.title || '', photo: (x.cible && x.cible.photo) || '', prix: o.price && typeof o.price === 'object' ? Number(o.price.amount) : null, t: x.ts,
+        marque: '', taille: (x.cible && x.cible.taille) || '', couleur: '',
         num: x.fiche && x.fiche.numero ? String(x.fiche.numero) : '', site: accounts.length > 1 && o._acc ? accNameOf(o._acc) || '' : '', l: x }); }
     for (const x of fileAchat) { const it = x.item || {}; const f = x.fiche || numeros[String(x.id)] || {}; const t = Date.parse(f.numberedAt || '') || Number(it.createdTs) * (Number(it.createdTs) < 1e12 ? 1000 : 1) || NaN;
       if (!apres(t)) continue;
       out.push({ key: cleArticleAnnonce(x.id), genre: 'annonce', titre: it.title || '', photo: it.photo || '', prix: it.price != null ? Number(typeof it.price === 'object' ? it.price.amount : it.price) : null, t,
+        marque: it.brand || it.brand_title || '', taille: it.size || it.size_title || '', couleur: it.color1 || it.couleur || '',
         num: f.numero ? String(f.numero) : '', site: accounts.length > 1 && it._acc ? accNameOf(it._acc) || '' : '', item: it }); }
     return out.sort((a, b) => (Number.isFinite(b.t) ? b.t : -Infinity) - (Number.isFinite(a.t) ? a.t : -Infinity));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -19267,10 +19284,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const pa = achatDepuis ? prixPayeAchat(achatDepuis) : null;
     const conv = (m) => (m && m.p ? { cle: m.key, morceaux: raisonsProposition(m.p, { prixVente: (parCle.get(m.key) || {}).prix, prixAchat: pa }) } : null);
     return { certains, elements: articlesDepuis.map((x) => ({ cle: x.key, titre: x.titre, photo: x.photo, prix: Number.isFinite(x.prix) ? x.prix : null, t: x.t, num: x.num,
+      marque: x.marque || '', taille: x.taille || '', couleur: x.couleur || '', quand: x.genre === 'vente' ? 'vendu' : 'enLigne', tFrais: x.t,
       site: [tr(x.genre === 'vente' ? 'rsf.vente' : 'rsf.annonce'), x.site].filter(Boolean).join(' · '), x })),
       propositions: propsDepuis ? { meilleure: conv(propsDepuis.meilleure), autres: (propsDepuis.autres || []).map(conv).filter(Boolean), egalite: !!propsDepuis.egalite } : null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [relierDepuis, articlesDepuis, propsDepuis, numeros, saleOv, sales.items, achatDepuis]);
+  // (18 déc., relier-achat-suggestions) L'achat LU, cible des articles proches (même marque, un mot du modèle, les plus récents d'abord).
+  const cibleDepuisLue = useMemo(() => {
+    if (!achatDepuis) return null;
+    const tx = String(achatDepuis.transaction_id);
+    const refuses = new Set(Object.keys(liaisonRefus || {}).filter((k) => k.endsWith('>' + tx)).map((k) => k.slice(0, -(tx.length + 1))));
+    return { titre: achatDepuis.title || '', photo: orderPhoto(achatDepuis) || '', refuses };
+  }, [achatDepuis, liaisonRefus]);
   const delierDepuisGeste = (el) => {
     const d = el && el.d; if (!d) return;
     const k = d.ou === 'vente' ? 'vinted_sale_overrides' : 'vinted_annonce_numeros'; const e = (d.ou === 'vente' ? saleOv[d.cle] : numeros[d.cle]) || null;
@@ -34062,7 +34087,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 sous: [pickerFor.brand || extractBrand(String(pickerFor.title || '')) || '', pickerFor.size ? tr('vv.taille', { t: pickerFor.size }) : ''].filter(Boolean).join(' · '),
                 prix: pickerFor.price != null && Number.isFinite(Number(pickerFor.price)) ? eur(pickerFor.price) : null }}
               elements={feuillePicker.elements} certains={feuillePicker.certains} propositions={feuillePicker.propositions}
-              onRelier={(el)=>relierAchat(el.a)} onDelier={delierPickerGeste} couleurDe={motCouleur}
+              onRelier={(el)=>relierAchat(el.a)} onDelier={delierPickerGeste} couleurDe={motCouleur} cibleLue={ciblePickerLue} lecture={lectureRelier}
               onEcarter={cibleRelier && cibleRelier.key && cibleRelier.key !== '_' ? (el)=>refuserLiaison(cibleRelier.key, el.cle) : null}
               serie={pickerFor._serie && serieRel ? { i: serieRel.i, n: serieRel.liste.length, onPasser: passerSerie } : null}
               plus={{ libelle: tr('rsf.plus'), faire: ()=>setPickerFor((p)=>(p ? { ...p, _plus: true } : p)) }}
@@ -34125,7 +34150,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             <FeuilleRelier key={String(relierDepuis.tx)} sens="article" titre={tr('rsf.titreArticle')} onFermer={()=>setRelierDepuis(null)}
               cible={achatDepuis ? { titre: achatDepuis.title || '', photo: orderPhoto(achatDepuis) || '', sous: [tr('la.inv.achete'), accounts.length > 1 && achatDepuis._acc ? accNameOf(achatDepuis._acc) : ''].filter(Boolean).join(' · '), prix: prixPayeAchat(achatDepuis) } : null}
               elements={achatDepuis ? feuilleDepuis.elements : null} certains={feuilleDepuis.certains} propositions={feuilleDepuis.propositions}
-              onRelier={(el)=>relierDepuisArticle(el.x)} onDelier={delierDepuisGeste} couleurDe={motCouleur} onEcarter={(el)=>refuserLiaison(el.cle, String(relierDepuis.tx))}
+              onRelier={(el)=>relierDepuisArticle(el.x)} onDelier={delierDepuisGeste} couleurDe={motCouleur} cibleLue={cibleDepuisLue} lecture={lectureRelier} onEcarter={(el)=>refuserLiaison(el.cle, String(relierDepuis.tx))}
               serie={serieAch && relierDepuis.serie ? { i: serieAch.i, n: serieAch.liste.length, onPasser: passerSerieAchat } : null}
               Photo={PhotoVinted} Plaque={Natif.Plaque}/>
           </div>

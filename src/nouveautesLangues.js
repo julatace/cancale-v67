@@ -11,6 +11,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Ventas recibidas por correo, también en Anuncios', 'Visibles aunque el anuncio no se haya leído; un toque abre la venta.'],
     it: ['Vendite ricevute per e-mail, anche in Annunci', 'Visibili anche senza annuncio letto; un tocco apre la vendita.'],
     de: ['Per E-Mail erhaltene Verkäufe, auch in Anzeigen', 'Sichtbar auch ohne gelesene Anzeige; ein Tippen öffnet den Verkauf.'],
+  'relier-proches': {
+    en: ['Link: the right items first', 'Same brand, same model, newest on top.'],
+    es: ['Vincular: los artículos correctos primero', 'Misma marca, mismo modelo, los más recientes arriba.'],
+    it: ['Collega: prima gli articoli giusti', 'Stessa marca, stesso modello, i più recenti in cima.'],
+    de: ['Verknüpfen: die passenden Artikel zuerst', 'Gleiche Marke, gleiches Modell, die neuesten oben.'],
   },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],

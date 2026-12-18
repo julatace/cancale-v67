@@ -53,6 +53,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ventes-email-annonces', date: '2026-12-18', titre: 'Ventes reçues par e-mail, aussi dans Annonces', phrase: 'Visibles même sans annonce lue ; un toucher ouvre la vente.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vm-annonces]' },
   // (18 déc., scanner-colis) src/lecteurCodesOptions.js, src/ScannerRetrouver.jsx : plusieurs codes par étiquette, QR en négatif, cadre sobre.
   { id: 'scanner-colis-net', date: '2026-12-18', titre: 'Le scanner lit chaque code du colis', phrase: 'Code-barres, QR ou code de retrait : la bonne fiche.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (18 déc., relier-achat-suggestions) Julien : « que ça propose des vraies annonces qui ont un rapport » — docs/passation/2026-12-18-relier-achat-suggestions.md.
+  { id: 'relier-proches', date: '2026-12-18', titre: 'Relier : les bons articles d’abord', phrase: 'Même marque, même modèle, les plus récents en tête.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.
