@@ -489,8 +489,10 @@ const ouvrirPersonnes = async (pg) => {
         dit(x[0] === 404 && x[1] === 'introuvable', 'Carla bloquée ne peut plus demander (même refus que « introuvable »)', JSON.stringify(x));
         const y = await pg.evaluate(async (jeton) => { const r = await fetch('/api/compte?mode=communaute', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + jeton }, body: JSON.stringify({ action: 'ecrire', pid: '22222222-bbbb-4bbb-8bbb-222222222222', texte: 'Salut' }) }); return r.status; }, jetonDe(A));
         dit(y === 410 && B.msgs === 0, 'écrire un message par la route : retiré (410), rien n’est écrit', y);
-        const z = await pg.evaluate(async ([id, jeton]) => { const r = await fetch('/api/compte?mode=communaute', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + jeton }, body: JSON.stringify({ action: 'dd-repondre', id, oui: true }) }); return r.status; }, [B.demandes.find((d) => d.de === Ca).id, jetonDe(Bu)]);
-        dit(z === 404, 'Bruno ne répond pas à une demande adressée à Alice', z);
+        // Une demande NEUVE, en attente, de Bruno à Carla : Alice (pas la destinataire) tente d'y répondre Oui.
+        const autrui = { id: uuid(), de: Bu, a: Ca, etat: 'attente', t: Date.now() }; B.demandes.push(autrui);
+        const z = await pg.evaluate(async ([id, jeton]) => { const r = await fetch('/api/compte?mode=communaute', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + jeton }, body: JSON.stringify({ action: 'dd-repondre', id, oui: true }) }); return r.status; }, [autrui.id, jetonDe(A)]);
+        dit(z === 404 && autrui.etat === 'attente', 'Alice ne répond pas à une demande adressée à Carla (elle reste en attente)', z + ' ' + autrui.etat);
         dit(erreurs.length === 0, 'aucune erreur de page', erreurs.join(' | '));
         await ctx.close();
       });
