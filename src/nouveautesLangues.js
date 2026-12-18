@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stats-comme-journee': {
+    en: ['Clear statistics, like My day', 'One question per card: sold, earned, what sells fast.'],
+    es: ['Estadísticas claras, como Mi día', 'Una pregunta por tarjeta: vendido, ganado, lo que vuela.'],
+    it: ['Statistiche chiare, come La mia giornata', 'Una domanda per scheda: venduto, guadagnato, cosa va via veloce.'],
+    de: ['Klare Statistiken, wie Mein Tag', 'Eine Frage pro Karte: verkauft, verdient, was schnell geht.'],
+  },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
     es: ['Últimas ventas: ya no hay cuadros vacíos', 'Una miniatura por venta, nada más.'],

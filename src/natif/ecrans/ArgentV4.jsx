@@ -9,13 +9,12 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Segmente, Pourquoi } from '../index.js';
-import { GrandChiffre, BoutonBlanc, DuoCases, Lab, ListeChiffres } from '../v4.jsx';
+import { GrandChiffre, BoutonBlanc, Lab, ListeChiffres } from '../v4.jsx';
 import { AvertAnnulation, NoteVentesVieilles } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule)
 import { ListeGroupee, LigneListe, IconeV3, PiluleMenu } from '../v3.jsx';
 import { cx } from '../outils.js';
 import '../v4-argent.css';
 import { lazySur } from '../../chargementSur.js';
-import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo
 import { LogoSite } from '../LogoSite.jsx';   // (15 déc., combien-je-declare dans l’app) Déclarer → Par site
 import ParSiteMorceau from './ArgentParSite.jsx';   // (10 déc. après-midi) avec la vue : rien ne bouge quand il arrive
 
@@ -435,33 +434,4 @@ export function FacturesV4({ F, montant }) {
   );
 }
 
-// ── 16 · STATISTIQUES. `S` : { fenetre, setFenetre, delai, marge, rapides (undefined · null · [{ k, titre, mediane }]), compte,
-// parCompte(), prix(), boost(), semaine() }.
-export function StatsV4({ S }) {
-  const rapides = S ? S.rapides : undefined;
-  const jours = (n) => tr('v4a.st.jours', { n: nb(n) });
-  return (
-    <div className="n-v4-col" data-arg-v4-stats="" data-sv-v4-fenetre={S ? S.fenetre : ''}>
-      <div className="n-v3-pilules" data-st-v4-pilules="">
-        <Segmente forme="pilules" libelle={tr('stats.periode')} valeur={S ? S.fenetre : '30'} onChange={(k) => { if (S && S.setFenetre) S.setFenetre(k); }}
-          options={[{ cle: '30', libelle: tr('v4a.st.j30'), attrs: { 'data-st-v4': '30' } }, { cle: '90', libelle: tr('v4a.st.j90'), attrs: { 'data-st-v4': '90' } }, { cle: 'annee', libelle: tr('v4.ar.annee'), attrs: { 'data-st-v4': 'annee' } }]}/>
-      </div>
-      <DuoCases cases={[
-        { cle: 'delai', valeur: !S || S.delai === undefined ? undefined : S.delai == null ? null : jours(S.delai), libelle: tr('v4a.st.pourVendre'), attrs: { 'data-sv-v4': 'delai', 'data-sv-mediane': S && S.delai != null ? String(S.delai) : '' } },
-        { cle: 'marge', valeur: !S || S.marge === undefined ? undefined : S.marge == null ? null : nb(S.marge) + ' %', libelle: tr('v4a.st.marge'), attrs: { 'data-sv-v4': 'marge', 'data-sp-marge': S && S.marge != null ? String(S.marge) : '' } },
-      ]}/>
-      <Lab>{tr('stats.partVite')}</Lab>
-      <ListeGroupee className="n-v4a-liste" attrs={{ 'data-sv-v4-rapides': Array.isArray(rapides) ? String(rapides.length) : '' }}>
-        {rapides === undefined ? [0, 1].map((k) => <LigneListe key={k} titre={<span className="n-v4-os n-v4a-os-titre" aria-hidden="true"/>}/>)
-          : !rapides || !rapides.length ? <LigneListe titre={tr('v4a.st.pasAssez')} valeur="—"/>
-            : rapides.slice(0, 2).map((g) => <LigneListe key={g.k} titre={g.titre} valeur={jours(g.mediane)} fin="chevron" onClick={S.parModele || null} attrs={{ 'data-sv-v4-rapide': g.k }}/>)}
-      </ListeGroupee>
-      <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-sv-v4-pages': '' }}>
-        <LigneListe titre={tr('v4a.st.parCompte')} valeur={S && S.compteV4 ? <CompteV4 compte={S.compteV4} taille={22}/> : S && S.compte ? S.compte : null} fin="chevron" onClick={S ? S.parCompte : null} attrs={{ 'data-sv-v4-page': 'comptes' }}/>
-        {S && S.prix ? <LigneListe titre={tr('v4a.st.prix')} fin="chevron" onClick={S.prix} attrs={{ 'data-sv-v4-page': 'prix' }}/> : null}
-        <LigneListe titre={tr('stats.boostRentable')} fin="chevron" onClick={S ? S.boost : null} attrs={{ 'data-sv-v4-page': 'boost' }}/>
-        {S && S.semaine ? <LigneListe titre={tr('v4a.st.semaine')} fin="chevron" onClick={S.semaine} attrs={{ 'data-sv-v4-page': 'semaine', 'data-ouvre-ma-semaine': '' }}/> : null}
-      </ListeGroupee>
-    </div>
-  );
-}
+// ── 16 · STATISTIQUES : depuis le 18 déc. (stats-comme-journee), src/natif/ecrans/StatsQuestions.jsx.
