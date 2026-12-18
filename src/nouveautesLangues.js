@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'relier-proches': {
+    en: ['Link: the right items first', 'Same brand, same model, newest on top.'],
+    es: ['Vincular: los artículos correctos primero', 'Misma marca, mismo modelo, los más recientes arriba.'],
+    it: ['Collega: prima gli articoli giusti', 'Stessa marca, stesso modello, i più recenti in cima.'],
+    de: ['Verknüpfen: die passenden Artikel zuerst', 'Gleiche Marke, gleiches Modell, die neuesten oben.'],
+  },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
     es: ['Últimas ventas: ya no hay cuadros vacíos', 'Una miniatura por venta, nada más.'],

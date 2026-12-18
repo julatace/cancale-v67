@@ -27,8 +27,18 @@ function Vignette({ src, Photo }) {
   );
 }
 
+// (18 déc., relier-achat-suggestions) La date d'une rangée DIT ce qu'elle est : « en ligne aujourd'hui », « arrivé le 12 déc. »,
+// « vendu le… », « commandé le… » (`el.quand` : 'enLigne' | 'vendu' | 'arrive' | 'commande' ; `el.tQuand`, sinon `el.t`).
+const memeJour = (t, n = Date.now()) => { const a = new Date(t), b = new Date(n); return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
+export function dateDite(el) {
+  const t = Number.isFinite(Number(el && el.tQuand)) ? Number(el.tQuand) : Number(el && el.t);
+  if (!Number.isFinite(t)) return '';
+  if (!el.quand) return jourCourt(t);
+  return memeJour(t) ? tr('rsf.q.' + el.quand + 'Auj') : tr('rsf.q.' + el.quand, { date: jourCourt(t) });
+}
+
 function Rangee({ el, Photo, Plaque, raison = '', meilleure = false, sugg = false, children }) {
-  const meta = [el.site || '', jourCourt(el.t), el.deja || ''].filter(Boolean).join(' · ');
+  const meta = [el.site || '', dateDite(el), el.deja || ''].filter(Boolean).join(' · ');
   return (
     <div className={["n-fr-rangee", raison ? "n-fr-a-raison" : "", sugg ? "n-fr-sugg" : ""].filter(Boolean).join(" ")} data-fr-cle={el.cle} data-fr-meilleure={meilleure ? '1' : undefined}>
       <Vignette src={el.photo} Photo={Photo}/>
@@ -47,14 +57,21 @@ function Rangee({ el, Photo, Plaque, raison = '', meilleure = false, sugg = fals
 
 // cible : { titre, photo, sous, prix, num } · elements / certains : voir feuilleRelier.js · propositions : { meilleure, autres, egalite }
 // (entrées { cle, raison }) · onRelier(el) → Promise<bool> · onDelier(el) · onEcarter(el) · serie : { i, n, onPasser } | null.
+// cibleLue : { titre, marque, taille, couleur, photo, avantMs, apresMs } · lecture : { marqueDe, couleursDe, modeleDe } — les articles
+// PROCHES de la cible (src/relier/prochesRelier.js) complètent les suggestions ; « Voir tout » ouvre la liste et sa recherche.
 export default function FeuilleRelier({ titre, cible, elements, certains = [], propositions = null, onRelier, onDelier = null, onEcarter = null,
-  onFermer, Photo = null, Plaque = null, serie = null, sens = 'achat', plus = null, couleurDe = (c) => c }) {
+  onFermer, Photo = null, Plaque = null, serie = null, sens = 'achat', plus = null, couleurDe = (c) => c, cibleLue = null, lecture = null }) {
   const [q, setQ] = React.useState('');
+  const [toutVu, setToutVu] = React.useState(false);
+  const champ = React.useRef(null);
   const [ecartes, setEcartes] = React.useState(() => new Set());
   const [nVus, setNVus] = React.useState(PAS);
   const [envoi, setEnvoi] = React.useState('');
   const charge = Array.isArray(elements);
-  const s = React.useMemo(() => sectionsRelier({ elements: charge ? elements : [], certains, propositions, ecartes, q }), [elements, charge, certains, propositions, ecartes, q]);
+  const s = React.useMemo(() => sectionsRelier({ elements: charge ? elements : [], certains, propositions, ecartes, q, cible: cibleLue, lecture }), [elements, charge, certains, propositions, ecartes, q, cibleLue, lecture]);
+  // Des suggestions : la liste complète attend « Voir tout » (peu de choix, les meilleurs d'abord) ; aucune : elle est ouverte.
+  const listeOuverte = toutVu || !s.suggestions.length;
+  React.useEffect(() => { if (toutVu && champ.current) { try { champ.current.focus({ preventScroll: true }); } catch (_) {} } }, [toutVu]);
   React.useEffect(() => { setNVus(PAS); }, [q]);
   const relier = async (el) => { if (envoi) return; setEnvoi(el.cle); try { await onRelier(el); } finally { setEnvoi(''); } };
   const ecarter = (el) => { setEcartes((x) => new Set([...x, el.cle])); if (onEcarter) onEcarter(el); };
@@ -101,7 +118,7 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
         ) : null}
         {!charge ? <div className="n-fr-attente" data-fr-attente="">{tr('rsf.charge')}</div> : null}
         {s.suggestions.length ? (
-          <section className="n-fr-groupe" data-fr-suggestions={String(s.suggestions.length)}>
+          <section className="n-fr-groupe" data-fr-suggestions={String(s.suggestions.length)} data-fr-proches={String(s.suggestions.filter((x) => x.proche).length)}>
             <h3 className="n-fr-groupe-tete">{tr('rsf.suggestions')}</h3>
             {s.egalite ? <div className="n-fr-note" data-la-egalite="">{tr('rsf.egalite')}</div> : null}
             <div className="n-fr-liste">
@@ -116,12 +133,18 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
             </div>
           </section>
         ) : null}
-        {charge ? (
+        {charge && !listeOuverte ? (
+          <button type="button" className="n-fr-voir-tout" data-fr-voir-tout={String(s.liste.length)} onClick={() => setToutVu(true)}>
+            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M11 11 14.5 14.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+            <span>{tr('rsf.voirTout', { n: String(s.liste.length) })}</span>
+          </button>
+        ) : null}
+        {charge && listeOuverte ? (
           <section className="n-fr-groupe" data-fr-tous={String(s.liste.length)}>
             <h3 className="n-fr-groupe-tete">{tr(sens === 'article' ? 'rsf.tousArticles' : 'rsf.tousAchats')}</h3>
             <label className="n-fr-cherche">
               <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M11 11 14.5 14.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
-              <input type="search" data-fr-recherche="" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('rsf.chercher')} aria-label={tr('rsf.chercher')} enterKeyHint="search"/>
+              <input ref={champ} type="search" data-fr-recherche="" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('rsf.chercher')} aria-label={tr('rsf.chercher')} enterKeyHint="search"/>
             </label>
             {s.liste.length ? (
               <div className="n-fr-liste">

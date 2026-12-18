@@ -19,6 +19,8 @@
 // Aucune règle d'identité n'est réécrite : le module ne fait que RANGER ce que l'app lui passe.
 // Exécuté par scripts/audit-relier-simple.cjs (avec mutations) et la feuille src/relier/FeuilleRelier.jsx.
 
+import { prochesRelier, MAX_PROCHES } from './prochesRelier.js';
+
 const sansAccent = (s) => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const cleDe = (x) => (x && x.cle != null ? String(x.cle) : '');
 
@@ -35,8 +37,13 @@ export function correspond(el, q) {
 // certains : [{ cle, ... }] — reliés par identité (montrés en tête). propositions : { meilleure, autres, egalite } dont chaque
 // entrée porte `cle` (la clé d'un élément) et `morceaux` (sa raison, src/relierPropositions.js `raisonsProposition`) ; une proposition dont la clé n'est pas dans `elements` n'est pas montrée.
 // ecartes : Set des clés écartées pendant cette ouverture (« Pas celui-ci »).
-// Rend { certains, suggestions: [{ el, meilleure, raison }], egalite, liste, total }.
-export function sectionsRelier({ elements = [], certains = [], propositions = null, ecartes = null, q = '', max = 4 } = {}) {
+// (18 déc., lot relier-achat-suggestions — Julien : « que ça propose des vraies annonces qui ont un rapport ») `cible` (ce qu'on
+// relie, LU : { titre, marque, taille, couleur, photo, avantMs, apresMs }) et `lecture` ({ marqueDe, couleursDe, modeleDe }, les
+// règles de l'app) : après les propositions de la règle pondérée, les éléments PROCHES (src/relier/prochesRelier.js : même
+// marque, un mot du modèle en commun, rien de contradictoire), les plus proches et les plus récents d'abord — 5 au plus.
+// Rend { certains, suggestions: [{ el, meilleure, raison, morceaux, proche }], egalite, liste, total }.
+export function sectionsRelier({ elements = [], certains = [], propositions = null, ecartes = null, q = '', max = MAX_PROCHES,
+  cible = null, lecture = null, maintenant = Date.now() } = {}) {
   const els = Array.isArray(elements) ? elements.filter((x) => cleDe(x)) : [];
   const parCle = new Map(els.map((x) => [cleDe(x), x]));
   const cert = (Array.isArray(certains) ? certains : []).filter((x) => cleDe(x));
@@ -50,6 +57,15 @@ export function sectionsRelier({ elements = [], certains = [], propositions = nu
     if (!k || pris.has(k) || ec.has(k) || !parCle.has(k) || suggestions.length >= max) continue;
     pris.add(k);
     suggestions.push({ el: parCle.get(k), meilleure: !!s._meilleure, raison: s.raison || '', morceaux: Array.isArray(s.morceaux) ? s.morceaux : [] });
+  }
+  if (cible && lecture && suggestions.length < max) {
+    let proches = [];
+    try { proches = prochesRelier({ cible, elements: els.filter((x) => !pris.has(cleDe(x)) && !ec.has(cleDe(x))), ...lecture, maintenant, max: max - suggestions.length }); } catch (_) { proches = []; }
+    for (const p of proches) {
+      if (pris.has(p.cle) || suggestions.length >= max) continue;
+      pris.add(p.cle);
+      suggestions.push({ el: parCle.get(p.cle), meilleure: false, raison: '', morceaux: p.morceaux, proche: true });
+    }
   }
   const restants = els.filter((x) => !pris.has(cleDe(x)));
   const liste = restants.filter((x) => correspond(x, q))
