@@ -157,7 +157,9 @@ const venteLbc = (to) => ({ messageId: '<banc-vr-lbc@vr>', from: 'leboncoin <no-
 (async () => {
   const inbound = await import('file://' + path.join(RACINE, 'api', 'email-inbound.js'));
   const libPush = await import('file://' + path.join(RACINE, 'api', '_lib', 'push.js'));
-  const VR = await import('file://' + path.join(RACINE, 'api', '_lib', 'vendu-retirer.js'));
+  // Un banc ne meurt pas, il rapporte (§6) : sur un arbre d'avant, le module manque et chaque contrôle qui le lit est rouge.
+  let VR = { LIGNE_VENDU_EMAIL: 'vrm_vendu_email', fusionnerVenduEmail: () => { throw Error('api/_lib/vendu-retirer.js absent'); } };
+  try { VR = await import('file://' + path.join(RACINE, 'api', '_lib', 'vendu-retirer.js')); } catch (e) { ko++; console.log('❌ api/_lib/vendu-retirer.js introuvable — ' + String(e && e.code)); }
   const RP = await import('file://' + path.join(RACINE, 'src', 'retirerPartout.js'));
   const G = await import('file://' + path.join(RACINE, 'api', '_lib', 'retrait-guide.js'));
   const RED = await import('file://' + path.join(RACINE, 'api', '_lib', 'notif-redaction.js'));
