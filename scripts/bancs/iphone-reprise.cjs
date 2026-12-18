@@ -475,19 +475,39 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // (26 nov., bancs natifs) Ventes natif n'a plus de puces de compte (le compte est une colonne / un filtre du tableau) ;
         // la rangée des comptes `[data-compte-puce]` vit dans Achats : la reprise du compte choisi y est jugée.
         await allerOnglet(pg, 'achats');
-        // (17 déc., bancs réparés) Achats v4 : le compte se choisit dans la barre Plateformes · Comptes (src/achats/FiltreAchats.jsx
-        // `BarreSitesComptes ecran="achats"`, sa feuille « Comptes », clé `site:uid`) ; le choix est porté par `data-fsc-comptes`.
-        const FSC = require('./_fsc.cjs');
-        const compteChoisi = async () => { const l = await FSC.lire(pg, 'achats'); return l ? l.comptes : ''; };
-        await FSC.choisirCompte(pg, true, 'achats', 'vinted:222');
-        await pg.waitForFunction(() => [...document.querySelectorAll('[data-fsc="achats"]')].some((x) => x.getClientRects().length && x.getAttribute('data-fsc-comptes') === 'vinted:222'), null, { timeout: 6000 }).catch(() => {});
-        const r1bavant = { ...(await ecran(pg)), puce: await compteChoisi() };
+        // (17 déc., bancs réparés) Achats v4 au téléphone : le même choix de compte (`SelecteurCompte`, `[data-compte-puce-choisi]`)
+        // vit dans la feuille du « ⋯ » du titre (App.jsx `[data-ach-plus-feuille] [data-ach-compte]`, maquette v4 49 du 9 déc.).
+        // On l'ouvre pour choisir, et de nouveau après le rechargement pour lire le compte retenu.
+        const ouvrirPlusAchats = async () => {
+          // le « ⋯ » de la coque envoie `vrm:v4-plus` { tab: 'achats' } : Achats ouvre sa feuille (le rond caché `[data-ach-plus]` n'est plus touchable).
+          if (!(await pg.locator('[data-ach-plus-feuille] [data-compte-puce-choisi]').filter({ visible: true }).count())) {
+            await pg.locator('.vrm-main .av3').first().waitFor({ timeout: 10000 }).catch(() => {});
+            await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'achats' } })));
+          }
+          await pg.locator('[data-ach-plus-feuille] [data-compte-puce-choisi]').filter({ visible: true }).first().waitFor({ timeout: 6000 }).catch(() => {});
+        };
+        const compteChoisi = () => pg.evaluate(() => ([...document.querySelectorAll('[data-compte-puce-choisi]')].find((x) => x.getClientRects().length) || { getAttribute: () => '' }).getAttribute('data-compte-puce-choisi'));
+        await ouvrirPlusAchats();
+        await pg.locator('[data-ach-plus-feuille] [data-compte-puce-choisi]').filter({ visible: true }).first().click({ timeout: 5000 }).catch(() => {});
+        await pg.locator('[data-cc-feuille] [data-compte-puce="222"] button').first().waitFor({ timeout: 5000 }).catch(() => {});
+        await toucher(pg, '[data-cc-feuille] [data-compte-puce="222"] button');
+        await pg.waitForFunction(() => [...document.querySelectorAll('[data-compte-puce-choisi="222"]')].some((x) => x.getClientRects().length), null, { timeout: 4000 }).catch(() => {});
+        // le choix referme la feuille : on la rouvre pour LIRE le compte retenu (le même chemin qu'après le rechargement).
+        const r1bavantEcran = await ecran(pg);
+        await ouvrirPlusAchats();
+        const r1bavant = { ...r1bavantEcran, puce: await compteChoisi() };
         await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(3000);
-        // (27 nov., WebKit) l'écran de démarrage parti, puis la barre des comptes montrée (10 s au plus).
-        await pg.waitForFunction(() => !document.getElementById('vrm-demarrage') && [...document.querySelectorAll('[data-fsc="achats"]')].some((x) => x.getClientRects().length), null, { timeout: 10000 }).catch(() => {});
-        const r1b = { ...(await ecran(pg)), puce: await compteChoisi() };
-        dit(r1bavant.puce === 'vinted:222' && r1b.ecran === 'achats' && r1b.puce === 'vinted:222', `R1 ${qui} : rechargé, même compte choisi`, JSON.stringify({ avant: r1bavant, apres: r1b }));
-        await FSC.choisirCompte(pg, true, 'achats', 'tous');
+        // (27 nov., WebKit) l'écran de démarrage parti, puis Achats montré (10 s au plus).
+        await pg.waitForFunction(() => !document.getElementById('vrm-demarrage') && [...document.querySelectorAll('.vrm-main .av3')].some((x) => x.getClientRects().length), null, { timeout: 10000 }).catch(() => {});
+        const r1bEcran = await ecran(pg);
+        await ouvrirPlusAchats();
+        const r1b = { ...r1bEcran, puce: await compteChoisi() };
+        dit(r1bavant.puce === '222' && r1b.ecran === 'achats' && r1b.puce === '222', `R1 ${qui} : rechargé, même compte choisi`, JSON.stringify({ avant: r1bavant, apres: r1b }));
+        await pg.locator('[data-ach-plus-feuille] [data-compte-puce-choisi]').filter({ visible: true }).first().click({ timeout: 5000 }).catch(() => {});
+        await pg.locator('[data-cc-feuille] [data-compte-puce="*"] button').first().waitFor({ timeout: 5000 }).catch(() => {});
+        await toucher(pg, '[data-cc-feuille] [data-compte-puce="*"] button');
+        await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
+        await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
         // R2 · Colis · À retirer, app rouverte
         // (16 nov., barre-achats) Achats a son onglet dans la barre.
         await allerOnglet(pg, 'achats');
@@ -577,8 +597,8 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
           // O3 (27 nov.) AUJOURD'HUI TIENT DANS SES COLONNES : à 1008 × 633 (Edge à 150 %), trois colonnes de ~210 px
           // rognaient « 2 146 € », posaient le compte sous le prix, cassaient « nouvea / ux » et le « S » de la semaine
           // (_journee-tient.cjs). Chaque fenêtre d'ordinateur, chaque thème.
-          // (17 déc.) Aujourd'hui v4 : la grille `.n-colonnes-tb` (_journee-tient.cjs lit l'une ou l'autre).
-          await pg.waitForSelector('.sj-journee[data-sj-ordi="1"] .sj-grille-colonnes .sj-v-ligne, .vrm-main .n-colonnes-tb .n-colonne', { timeout: 8000 }).catch(() => {});
+          // (17 déc.) Aujourd'hui v4 : les deux colonnes `.n-v4-j-gauche` / `.n-v4-j-droite` (_journee-tient.cjs lit l'une ou l'autre forme).
+          await pg.waitForSelector('.sj-journee[data-sj-ordi="1"] .sj-grille-colonnes .sj-v-ligne, .vrm-main [data-v4-journee] .n-v4-j-droite, .vrm-main .n-colonnes-tb .n-colonne', { timeout: 8000 }).catch(() => {});
           await pg.evaluate(() => (document.fonts ? document.fonts.ready : null)).catch(() => {});
           const tient = await pg.evaluate(TIENT.mesureTient);
           TIENT.juger(dit, tient, `O3 ${qui} :`);

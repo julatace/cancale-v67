@@ -184,7 +184,7 @@ export function DuoCases({ cases = [], attrs = null }) {
       {cases.map((c) => {
         const Tag = c.onClick ? 'button' : 'div';
         return (
-          <Tag key={c.cle} type={c.onClick ? 'button' : undefined} className="n-v4-case" onClick={c.onClick || undefined} {...(c.attrs || {})}>
+          <Tag key={c.cle} type={c.onClick ? 'button' : undefined} className="n-v4-case" onClick={c.onClick || undefined} data-v4-case={c.cle || undefined} {...(c.attrs || {})}>
             <span className="n-v4-case-v">{c.valeur === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : c.valeur == null ? '—' : c.valeur}</span>
             <span className="n-v4-case-l">{c.libelle}</span>
             {/* (10 déc., onglet eBay) Une ligne de sens sous le libellé (« avant 17 h », « 12 observateurs »), place gardée quand `sous` vaut '' : rien ne bouge. */}
