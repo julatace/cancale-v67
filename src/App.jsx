@@ -3665,6 +3665,8 @@ const identiteRelieeAuto=(u,f)=>{
 // Les refus de Supabase au retour, en français, avec le geste (src/auth/erreursOAuth.js :
 // le CODE d'abord, jamais le texte anglais, jamais « annulée » pour un autre refus).
 const erreurRetourOAuth=(e,provider,liaison)=>messageErreurOAuth(e,provider,liaison?'liaison':'connexion');
+// (18 déc.) Le refus d'un LIEN D'E-MAIL déjà servi ou expiré (GoTrue : `error_code=otp_expired`, « Email link is invalid or has expired »).
+const lienEmailPerime=(e)=>String(e?.code||'').toLowerCase()==='otp_expired'||(!e?.code&&/email link is invalid|has expired/i.test(String(e?.description||'')));
 const consumeAuthRedirect = async () => {
   if (!MULTI_USER) return null;
   const q = new URLSearchParams(window.location.search);
@@ -3683,6 +3685,11 @@ const consumeAuthRedirect = async () => {
     const e={error:q.get('error')||hash.get('error')||'',code:q.get('error_code')||hash.get('error_code')||'',description:q.get('error_description')||hash.get('error_description')||''};
     cleanAuthUrl();
     if (re) return { error: tr('rt.oauth.reco', { fourn: nomFournisseurOAuth(re.provider) }), reconnexion: re.provider };
+    // (18 déc., inscription-connexion) Un lien d'E-MAIL (confirmation, connexion) ouvert une 2e fois — mesuré le 12 déc. :
+    // le lien touché à 15:08:44 a confirmé le compte, le même rouvert 13 s plus tard est revenu en `otp_expired`, et
+    // l'écran disait « Redemande un e-mail depuis la connexion » (aucun bouton ne le fait). Le compte, lui, était
+    // confirmé : le geste est « connecte-toi » ; un compte encore à confirmer reçoit alors un code neuf tout seul.
+    if (!li && lienEmailPerime(e)) return { info: tr('lien.dejaServi'), lienPerime: true };
     return { error: erreurRetourOAuth(e, li?.provider||it?.fournisseur||'', !!li), ...(li?{liaisonRatee:li.provider}:{}) };
   }
 
@@ -3768,6 +3775,11 @@ const consumeAuthRedirect = async () => {
     // `type=recovery`) ; exiger la marque casserait la récupération demandée depuis un autre appareil.
     const verdict=adopterJetonsDuLien({demandeIci:type==='recovery'||lienDemandeIci(localStorage),sessionId:avant&&avant.user&&avant.user.id,jetonId:me.id});
     if(verdict==='autre_session')return{error:MSG_LIEN_AUTRE_COMPTE};
+    // (18 déc., inscription-connexion) Lien de CONFIRMATION ouvert ailleurs (Mail de l'iPhone → Safari, alors que VRM
+    // est l'app de l'écran d'accueil) : Supabase a DÉJÀ confirmé l'adresse avant de renvoyer ici. La session du lien
+    // n'est toujours pas adoptée (règle du 11 nov.), mais l'écran dit la bonne nouvelle et pré-remplit l'adresse ;
+    // l'app où il s'est inscrit se connecte seule à son retour (Connexion.jsx, `confirmationAilleurs`).
+    if(verdict!=='oui'&&(type==='signup'||type==='invite'))return{info:tr('lien.confirmeAilleurs'),email:typeof me.email==='string'?me.email:''};
     if(verdict!=='oui')return{error:MSG_LIEN_PAS_DEMANDE};
     oublierLienDemande(localStorage);
     if (type === 'recovery') RECOVERY_PENDING = true;
