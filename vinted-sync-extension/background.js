@@ -10369,7 +10369,11 @@ async function rangerMembreVu(uid, dom, type, mid, pid, j, maintenant) {
   m[mid] = Object.assign({}, m[mid] && typeof m[mid] === 'object' ? m[mid] : {}, maj, { at: maintenant });
   const cles = Object.keys(m).sort((a, b) => String(m[a].at || '').localeCompare(String(m[b].at || '')));
   while (cles.length > MEMBRES_MAX) delete m[cles.shift()];
-  const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_membres`, data: { type: 'membres', uid: String(uid), domain: dom, capturedAt: maintenant, nItems: Object.keys(m).length, payload: { m } } }], 'id');
+  // `notes` : la note seule de chaque membre (rep, n, at), sans ses évaluations — ce que l'app projette pour la fiche d'une
+  // vente et l'en-tête d'une conversation (jamais `select=data`, jamais toute la carte `m`).
+  const notes = {};
+  for (const k of Object.keys(m)) { const e = m[k] || {}; const o = { at: e.at || null }; if (e.rep != null) o.rep = e.rep; if (e.n != null) o.n = e.n; notes[k] = o; }
+  const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_membres`, data: { type: 'membres', uid: String(uid), domain: dom, capturedAt: maintenant, nItems: Object.keys(m).length, payload: { m, notes } } }], 'id');
   noterDiag(ok === false ? 'capte_tout_ecriture_ratee_membres' : 'capte_tout_ecrit_membres');
   if (ok !== false && liste) await rangerAvisLaisses(uid, dom, liste, pid, mid, maintenant);
   return ok !== false;

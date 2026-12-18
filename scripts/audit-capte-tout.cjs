@@ -40,25 +40,39 @@ const MUTATIONS = {
   // un avis d'un autre auteur compté comme laissé par lui
   auteur: ['background', [[`.filter((f) => auteurAvis(f) === pid)`, `.filter((f) => auteurAvis(f) !== '')`]]],
   // inject.js laisserait passer un refus
+  // (note de l'acheteur) l'extension ne poserait plus la carte légère `notes`
+  notes: ['background', [[`payload: { m, notes } } }], 'id');`, `payload: { m } } }], 'id');`]]],
+  // la vente trouverait son acheteur par son PSEUDO (un nom) au lieu de son identifiant
+  nom: ['app', [[`opposite_user->>id\`;`, `opposite_user->>login\`;`], [`return v != null && ID_MEMBRE.test(String(v)) ? String(v) : null;`, `return v != null && String(v) ? String(v) : null;`]]],
+  // un membre jamais vu afficherait quand même quelque chose
+  jamaisvu: ['app', [[`  return index.get(k) || null;`, `  return index.get(k) || { rep: null, n: null };`]]],
+  // la fiche de la vente ne serait pas câblée
+  // la fiche v4 de Ventes ne serait pas câblée
+  ventes: ['ventes', [[` sous={noteAcheteurVu(r)}`, ``]]],
+  cablage: ['compta', [[` note={acc && o.conversation_id != null ? <NoteMembreVu uid={acc.vinted_user_id} conv={o.conversation_id} className="vv-fiche-note"/> : null}`, ``]]],
   refus: ['inject', [[`    if (CAPTE_TOUT.test(h.type) && (String(method).toUpperCase() !== 'GET' || !(Number(status) >= 200 && Number(status) < 300))) return;`, ``]]],
 };
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
 let SRC = cheminSource();
 let INJ = arg('--inject') ? path.resolve(arg('--inject')) : path.join(path.dirname(SRC), 'inject.js');
+const RACINE = path.join(__dirname, '..');
+let APP_REGLE = path.join(RACINE, 'src', 'noteMembreVu.js');
+let COMPTA = path.join(RACINE, 'src', 'ecrans', 'Comptabilite.jsx');
+let VENTES_V4 = path.join(RACINE, 'src', 'natif', 'ecrans', 'Ventes.jsx');
 const mutation = arg('--mutation') || '';
 if (mutation) {
   const m = MUTATIONS[mutation];
   if (!m) { console.log(`mutation inconnue : ${mutation} (${Object.keys(MUTATIONS).join(', ')})`); process.exit(2); }
-  const cible = m[0] === 'inject' ? INJ : SRC;
+  const cible = m[0] === 'inject' ? INJ : m[0] === 'app' ? APP_REGLE : m[0] === 'compta' ? COMPTA : m[0] === 'ventes' ? VENTES_V4 : SRC;
   let s = fs.readFileSync(cible, 'utf8');
   for (const [de, vers] of m[1]) {
     const n = s.split(de).length - 1;
     if (n !== 1) { console.log(`❌ mutation ${mutation} : ancre trouvée ${n} fois — mets la mutation à jour`); process.exit(1); }
     s = s.replace(de, vers);
   }
-  const f = path.join(os.tmpdir(), `vrm-mut-capte-${mutation}-${process.pid}.js`);
+  const f = path.join(os.tmpdir(), `vrm-mut-capte-${mutation}-${process.pid}.${m[0] === 'app' ? 'mjs' : (m[0] === 'compta' || m[0] === 'ventes') ? 'jsx' : 'js'}`);
   fs.writeFileSync(f, s);
-  if (m[0] === 'inject') INJ = f; else SRC = f;
+  if (m[0] === 'inject') INJ = f; else if (m[0] === 'app') APP_REGLE = f; else if (m[0] === 'compta') COMPTA = f; else if (m[0] === 'ventes') VENTES_V4 = f; else SRC = f;
 }
 console.log(`source : ${SRC}${mutation ? ` (mutation « ${mutation} »)` : ''}\ninject : ${INJ}`);
 
@@ -286,6 +300,38 @@ function monter({ lectureKO = () => false } = {}) {
     dit(ls.length === 1 && ls[0].id === '301' && ls[0].pour === AUTRE, 'H2. l’évaluation qu’IL a laissée est gardée (auteur = son profil), avec le membre évalué', JSON.stringify(ls));
     dit(!(((h.ligne('feedbacks') || {}).payload || {}).user_feedbacks || []).some((a) => a.id === '301' || a.id === '302'), 'H3. rien ne se mêle à SES évaluations reçues', '');
     dit(h.f.j.vinted.length === avant, 'H4. aucune requête (passif seulement)', '');
+    const nt = ((h.ligne('membres') || {}).payload || {}).notes || {};
+    dit(nt[AUTRE] && nt[AUTRE].rep === 0.9 && nt[AUTRE].n === 12 && !('avis' in nt[AUTRE]), 'H5. la carte légère `notes` porte la note du membre (sans ses évaluations)', JSON.stringify(nt));
+  });
+
+  console.log('\n── N. La note de l’acheteur dans la fiche d’une vente et l’en-tête d’une conversation (par SON identifiant)');
+  await essaie('N', async () => {
+    const R = await import('file://' + APP_REGLE);
+    // la vraie forme : une ligne par compte, `notes` projeté (data->payload->notes)
+    const rows = [{ id: `harvest_${UID}_membres`, notes: { [AUTRE]: { rep: 0.98, n: 120, at: '2026-12-17T10:00:00Z' }, '4242': { rep: 0.2, n: 3, at: '2026-12-16T10:00:00Z' } } },
+      { id: 'harvest_717171_membres', notes: { [AUTRE]: { rep: 0.5, n: 100, at: '2026-12-01T10:00:00Z' } } }];
+    const idx = R.indexNotesMembres(rows);
+    const e = R.noteMembreVue(idx, AUTRE);
+    dit(e && e.rep === 0.98 && e.n === 120, 'N1. la note du membre se trouve par SON identifiant (la plus fraîche de ses comptes)', JSON.stringify(e));
+    dit(R.noteMembreVue(idx, '5555') === null, 'N2. membre jamais vu ⇒ rien (null)', JSON.stringify(R.noteMembreVue(idx, '5555')));
+    dit(R.noteMembreVue(idx, 'pseudo_secret') === null && R.noteMembreVue(null, AUTRE) === null, 'N3. un pseudo n’est pas une identité ; notes pas lues ⇒ rien', '');
+    const q = R.requeteMembreConv(UID, '12345678');
+    dit(typeof q === 'string' && /opposite_user->>id$/.test(q) && !/select=data(&|$)/.test(q) && q.includes(`harvest_${UID}_conv_12345678`), 'N4. la vente trouve son acheteur par la conversation : l’identifiant seul, en scalaire', q);
+    dit(R.membreDeLignes([{ ou: AUTRE }]) === AUTRE && R.membreDeLignes([{ ou: 'pseudo_secret' }]) === null && R.membreDeLignes(null) === null, 'N5. seul un identifiant (chiffres) est accepté ; lecture ratée ⇒ null', '');
+    dit(R.requeteMembreConv('abc', '1') === null && /notes:data->payload->notes/.test(R.REQUETE_NOTES) && !/select=[^&]*\bdata(,|&|$)/.test(R.REQUETE_NOTES), 'N6. lecture légère : la carte `notes` seule, jamais select=data', R.REQUETE_NOTES);
+    const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+    const c = sansCom(fs.readFileSync(COMPTA, 'utf8'));
+    dit(/<FicheVenteBloc\b[^\n]*\bnote=\{[^\n]*<NoteMembreVu uid=\{acc\.vinted_user_id\} conv=\{o\.conversation_id\}/.test(c), 'N7. la fiche d’une vente porte la note de l’acheteur (compte + conversation de la vente)', '');
+    const tete = (c.match(/<NoteAcheteurOuVu u=\{openConv\.conversation\.opposite_user\}/g) || []).length;
+    dit(tete === 2, 'N8. l’en-tête de la conversation : la note portée, sinon celle du membre vu (téléphone et ordinateur)', String(tete));
+    const comp = sansCom(fs.readFileSync(path.join(RACINE, 'src', 'NoteMembreVuApp.jsx'), 'utf8'));
+    dit(/u && u\.id != null \? <NoteMembreVu membre=\{u\.id\}/.test(comp) && !/login/.test(comp) && /if \(!note\) return null;/.test(comp), 'N9. le composant : par u.id, jamais le pseudo ; jamais vu ⇒ rien rendu', '');
+    const vv = sansCom(fs.readFileSync(path.join(RACINE, 'src', 'ventes', 'VentesVerre.jsx'), 'utf8'));
+    dit(/note = null, vendu/.test(vv) && /\{note\}/.test(vv), 'N10. FicheVenteBloc rend la note sans l’habiller (rien quand elle se tait)', '');
+    const vn = sansCom(fs.readFileSync(VENTES_V4, 'utf8'));
+    dit((vn.match(/=\{noteAcheteurVu\(r\)\}/g) || []).length === 2 && /<NoteMembreVu uid=\{uid\} conv=\{r\.conv\}\/>/.test(vn) && /r\.site === 'vinted'/.test(vn), 'N11. la fiche v4 de Ventes (téléphone et ordinateur) : rangée « Acheteur » + note par la conversation de la vente', '');
+    const mv = sansCom(fs.readFileSync(path.join(RACINE, 'src', 'ventes', 'modeleVentes.js'), 'utf8'));
+    dit((mv.match(/conv: convDe\(f\.conv\)/g) || []).length === 2, 'N12. le modèle des rangées garde la conversation (à envoyer et en route)', '');
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-capte-tout : ${ok} vert(s), ${ko} rouge(s)`);

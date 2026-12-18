@@ -89,3 +89,20 @@ conversation peut désormais se lire dans `membres` par son id (branchement dans
 `scripts/audit-capte-tout.cjs` exécute le vrai `background.js` (`_fond-vm.cjs`) et lui sert des réponses de la FORME
 de Vinted (données inventées) : chaque sorte est rangée, aucune requête ne part, le profil d'un autre membre est refusé,
 une page partielle n'écrase pas, une lecture ratée n'écrit rien. Rouge sur le code d'avant (`--src`) et sous 10 mutations, dont « budget » (la suite lue sans passer par le budget).
+
+## La note de l'acheteur dans Ventes et Messages (17 déc., demande du coordinateur)
+
+- **Extension** : `rangerMembreVu` pose aussi `payload.notes[id] = { rep, n, at }` (la note seule, sans les évaluations) dans
+  `harvest_{uid}_membres` — ce que l'app projette (`select=id,notes:data->payload->notes`), jamais `select=data` ni la carte `m`.
+- **Règle** : `src/noteMembreVu.js` (sans dépendance) — identité = l'identifiant du membre (chiffres) ; la vente le trouve par
+  SA conversation (`harvest_{uid}_conv_{conv}`, `opposite_user->>id`, scalaire) ; jamais vu ⇒ `null` ; pseudo ⇒ `null`.
+- **Composant** : `src/NoteMembreVuApp.jsx` — `NoteMembreVu` (rien rendu si jamais vu) ; `NoteAcheteurOuVu` pour l'en-tête du fil
+  (la note portée par la conversation, sinon celle du membre vu : le même chiffre jamais deux fois). Libellés existants `na.note*` (5 langues).
+- **Câblage** : fiche v4 de Ventes, rangée « Acheteur » (téléphone : sous-titre ; ordinateur : légende du fait), par
+  `r.conv` (nouveau champ du modèle, `src/ventes/modeleVentes.js`) ; l'ancienne `FicheVenteBloc` (volet des colis) aussi ;
+  en-tête de conversation (téléphone et ordinateur). Une ligne vide se replie (`:empty`, `src/natif/v3.css`).
+- **Preuves** : `audit-capte-tout` 61 verts (H5, N1–N12), rouge sur le code d'avant (2) et sous les mutations `notes`, `nom`
+  (pseudo au lieu de l'identifiant), `jamaisvu`, `cablage`, `ventes`. Banc `scripts/bancs/note-acheteur-vu.cjs` : 12 verts
+  (390/1512, clair/sombre : « ★ 4,9 · 120 évaluations » sous « Acheteur » ; membre dont seul le pseudo est une clé ⇒ rien, aucun creux),
+  rouge (4/2) sur une construction sans le câblage. Captures regardées.
+- `ventes-verre.cjs` était déjà rouge avant ce lot (14 rouges sur le code d'avant : l'écran v4 n'a plus ses anciens sélecteurs).

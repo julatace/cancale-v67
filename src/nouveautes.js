@@ -42,6 +42,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (17 déc., capte-tout) docs/passation/2026-12-17-capte-tout.md : évaluations, abonnés, favoris, restrictions, badges captés (ext. 5.692.0).
+  // (17 déc., capte-tout) la note d'un membre ouvert sur vinted.fr, par SON identifiant, dans la fiche d'une vente et le fil.
+  { id: 'note-acheteur-vu', date: '2026-12-17', titre: 'La note de l’acheteur dans la vente', phrase: 'Un membre ouvert sur Vinted montre sa note ici.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'capte-tout-vinted', date: '2026-12-17', titre: 'Vinted : évaluations, abonnés, restrictions captés', phrase: 'Ce que tes pages Vinted montrent arrive dans Santé des comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-sc-vu]' },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },

@@ -964,3 +964,5 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   html:root:root:root:root body .n-v4-gros { font-weight: var(--n-v3-heros-graisse) !important; letter-spacing: var(--n-v3-heros-serre) !important; color: var(--n-v3-encre) !important; }
 }
 
+/* (17 déc., capte-tout) une ligne de dessous qui se tait (la note d'un acheteur jamais vu) ne laisse aucun creux */
+:root body .n-v3-ligne-sous:empty, :root body .n-fait-detail:empty { display: none !important; }
