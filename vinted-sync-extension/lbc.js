@@ -400,7 +400,7 @@
       return true;
     } catch (_) { return false; }
   }
-  // La raison, dite en clair (§2.7 : il n'est pas développeur). 5.680 (18 déc.) : plus aucun service tiers ni clé ;
+  // La raison, dite en clair (§2.7 : il n'est pas développeur). 5.690 (18 déc.) : plus aucun service tiers ni clé ;
   // une photo n'est détourée que dans le Studio photo de VRM (dans son navigateur).
   function raisonDetourage(r) {
     const t = {

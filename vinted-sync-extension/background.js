@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.684.0';
+const CODE_VERSION = '5.690.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -31899,7 +31899,7 @@ async function photosStudioToutes(cle) {
     .filter(Boolean).sort((a, b) => a.k - b.k);
   return [...(p1[0] && Array.isArray(p1[0].photos) ? p1[0].photos : []), ...pages.flatMap((x) => x.photos)];
 }
-// 5.680 (18 déc., sans-cle-detourage) LA VERSION DÉTOURÉE QU'IL A CHOISIE : le Studio photo de VRM détoure DANS SON NAVIGATEUR
+// 5.690 (18 déc., sans-cle-detourage) LA VERSION DÉTOURÉE QU'IL A CHOISIE : le Studio photo de VRM détoure DANS SON NAVIGATEUR
 //    (aucune clé, aucun service tiers) et range, À CÔTÉ de l'original (`img`, toujours gardé), la photo posée sur SON fond
 //    (`detoure`, un JPEG). Elle part à la place de l'original seulement s'il l'a choisie (`detoureChoisi !== false`) et si
 //    c'est un JPEG (un ancien détourage transparent n'est jamais publié tel quel). Rend [{ d, detoure }] · null (pas su).
@@ -61407,7 +61407,7 @@ async function photosEnOctets(urls, max) {
 async function photosPourVestiaire(urls, max) { return await detourerPhotos(await photosEnOctets(urls, max), 'toutes'); }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// LE DÉTOURAGE, SANS SERVICE TIERS NI CLÉ (5.680, 18 déc., sans-cle-detourage)
+// LE DÉTOURAGE, SANS SERVICE TIERS NI CLÉ (5.690, 18 déc., sans-cle-detourage)
 // ══════════════════════════════════════════════════════════════════════════════
 // Julien (18 déc.) : « si ça demande encore une clé, on l'enlève ». L'ancien détourage passait par le serveur de VRM,
 // qui appelait un service payant avec la clé du vendeur : RETIRÉ (la route répond 410). Le détourage se fait dans le

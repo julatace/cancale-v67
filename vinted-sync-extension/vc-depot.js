@@ -4,7 +4,7 @@
 // Quand il clique « Préparer sur Vestiaire » dans l'app, l'extension ouvre
 // Vestiaire ; dans CET onglet seulement, ce fichier attend le formulaire de
 // dépôt, remplit les champs qu'il RECONNAÎT, attache les photos (détourées dans le
-// Studio photo de VRM quand il l'a choisi — 5.680, sans clé ni service tiers) et relève la structure de chaque
+// Studio photo de VRM quand il l'a choisi — 5.690, sans clé ni service tiers) et relève la structure de chaque
 // étape (`panel_vc_form` : noms de champs, jamais un contenu saisi). Le bandeau
 // dit le CHIFFRE de ce qui est rempli.
 //
@@ -154,7 +154,7 @@
   // photos) ne démarrait jamais. La règle de Julien reste (détourées d'abord) ;
   // mais sur SON clic (« Attacher mes photos sans détourage »), les photos
   // d'origine partent, converties en JPEG si le CDN les sert en WebP.
-  // 5.680 (18 déc.) : plus de service tiers ni de clé — une photo se détoure dans le Studio photo de VRM.
+  // 5.690 (18 déc.) : plus de service tiers ni de clé — une photo se détoure dans le Studio photo de VRM.
   const RAISONS_DETOURAGE = {
     studio: 'détoure-les dans le Studio photo de VRM (Annonces → Outils)',
   };
