@@ -2018,7 +2018,7 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
                   photo s'écrit PENDANT la préparation, puis seulement sur une photo qui a raté ; « Filigrane vérifié » est dit
                   UNE fois sous la grille, le sceau de la pose s'efface. */}
               {encours || e0 === 'echec' || e0 === 'rate' || e0 === 'retiree' ? <span className="rgm-tuile-etat">{ETAPE_PREP_ICONE[e] ? <Icon name={ETAPE_PREP_ICONE[e]} size={12}/> : null}{tr(`rgm.prep.e.${e}`)}</span> : null}
-              {e0 === 'echec' && onRetirer ? <button type="button" className="rgm-tuile-retirer" data-rgm-retirer={i} onClick={() => onRetirer(u)}>{tr('rgm.prep.retirer')}</button> : null}
+              {e0 === 'echec' && onRetirer ? <Bouton variante="discret" taille="petit" data-rgm-retirer={i} onClick={() => onRetirer(u)}>{tr('rgm.prep.retirer')}</Bouton> : null}
             </li>); })}
       </ol>
       {!encours ? (etat === 'pret'

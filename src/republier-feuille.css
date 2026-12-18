@@ -570,6 +570,10 @@ html body .rg2-feuille .rgs-retrouvee { display: flex; align-items: center; gap:
   font: 700 17px/22px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); animation: rgm-pose 260ms cubic-bezier(.2,.8,.2,1) both; }
 html body .rg2-feuille .rgs-retrouvee-icone { width: 32px; height: 32px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--n-v3-actif, #16181D); color: var(--n-v3-sur-actif, #fff); }
 @media (prefers-reduced-motion: reduce) { html body .rg2-feuille .rgs-retrouvee { animation: none; } }
+/* (18 déc.) la question sur l'ancienne n'a pas de photo : une seule colonne ; « Oui » visible comme une touche ; « Bravo » à côté de la coche. */
+html body .rg2-feuille .rgs-question[data-rgs-ancienne] { grid-template-columns: 1fr; }
+html body .rg2-feuille .rgs-question-gestes [data-rgs-ancienne-oui] { background: var(--n-v3-surface-2, #EDEDF0) !important; }
+html body .rg2-feuille .rgs-retrouvee > b { flex: 1 1 0; min-width: 0; }
 html body .rg2-feuille .rgs-question-gestes [data-rgs-oui] { background: var(--n-v3-surface-2, #EDEDF0) !important; }
 /* La rangée « Photos enregistrées » se touche (rouvre ses photos) : toute la rangée, 44 px, un chevron qui tourne. */
 html body .rg2-feuille .rgs-rangee-bouton { grid-column: 1 / -1; display: grid; grid-template-columns: 22px 1fr 16px; gap: 12px; align-items: center; width: calc(100% + 16px); min-height: 44px;

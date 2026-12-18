@@ -34,3 +34,45 @@ que tout soit parfait ».
 - Banc `scripts/bancs/republier-main-candidates.cjs` (390 sombre « comme Julien » et clair) : 52 contrôles verts ; sur le code
   d'avant (git archive 11096dd419) 10 rouges ; mutations marque / compte / date retirées : chacune rouge sur SON contrôle.
 - `audit-annonces-actions` (C2, C2b, C2c), `audit-republier-main` (C7g), `audit-republiee-disparue` verts.
+
+## Suite du 18 déc. (bancs repris, revue d'accompagnement, plus aucune liaison proposée)
+### Pourquoi Julien voyait « Créer » sans ses photos (main d'avant ce lot)
+Sur main, la feuille reprend à `suivi ? 'creer' : 'photos'` : dès qu'un suivi existe (un premier passage, un rechargement), elle
+s'ouvre sur l'onglet « Créer », sans les photos filigranées ni « Enregistrer dans Photos ». Ici le pas suit la PREUVE : `pasSimple`
+vaut 1 (photos en grand, enregistrables en un toucher) tant qu'elles ne sont pas chez lui (`photosChezLui`), et la rangée « Photos
+enregistrées » les rouvre à tout pas.
+
+### Décision de Julien (18 déc., soir) : « tout retrouvé automatiquement par le filigrane ; ça ne doit même pas me proposer une
+annonce à relier : c'est elle que je republie »
+- Écran simple : AUCUNE proposition de liaison, ni liste ni question (« C'est elle ? » retirée le jour même). La nouvelle se
+  retrouve seule par la marque invisible (`liensParMarque`) ⇒ « Annonce republiée retrouvée · N° 152 · Bravo » (pas 4, même si
+  l'ancienne n'est pas encore supprimée).
+- Retrouvée et l'ancienne encore en ligne (lecture la plus récente ; « pas su » ⇒ rien n'est dit) : « L'ancienne est encore en
+  ligne. Supprimée ? » Oui = SON « c'est fait » (noté `supp.voie = 'moi'`, aucune commande) ; Non = « Ouvrir l'ancienne » sur Vinted
+  (supprimer reste SON geste, §3). Le pas « Supprime l'ancienne » reste ouvert (jamais coché sans preuve).
+- Pas retrouvée : « Pas encore retrouvée · VRM relit seul. », relecture seule (45 s, 20 fois), « Relire » à portée.
+- Mode « remettre » (vente annulée) : inchangé, sa liste reste (autre parcours).
+
+### Les bancs de l'ancien parcours, réécrits
+Verts ici (Chromium ; `republier-main-galerie` est sous WebKit par défaut, joué ici avec `NAVIGATEUR=chromium`), rouges sur
+11096dd419 (avant l'écran simple) : `republier-simple` (≥ 10 rouges), `republier-main-parcours` (≥ 21), `republier-main-file`
+(≥ 20), `republier-main-galerie` (3, + G6), `reprise-rechargement` (8), `republier-kit` (2). `republier-retouche` est vert sur les
+deux : il juge l'éditeur de retouche, inchangé ; il a seulement appris à rouvrir les photos par « Photos enregistrées ».
+`reprise-rechargement` à 1512 : « Republier » puis « À la main » (le choix du 14 déc.). `annonces-actions` (CI, scène M) : plus de
+liste « relier » ; la nouvelle 9120 retrouvée par la marque de ses photos, puis le N°42 qui suit seulement l'ancienne partie.
+`republier-main-candidates` : K3 (au pas 3, des annonces récentes du même compte : AUCUNE liste ni question), K8 (le pas dit son
+geste, ≤ 8 mots), K9 (jamais le mot « relier »), S3 (retrouvée, ancienne supprimée : « Bravo », aucune question), S4 (retrouvée,
+ancienne en ligne : Oui / Non ; Non ⇒ items/9500 ; Oui ⇒ noté par lui, aucune commande). Rouge sur origin/main c4e43f5c8f.
+
+Contrôles retirés, chacun parce que la fonction n'existe plus :
+- la barre d'étapes `rg3` et `data-main-aller` (« Retour », « Passer ») : plus de navigation entre étapes, le pas suit la preuve
+  (W8 de `republier-retouche` juge un pied sans chevauchement ni libellé coupé) ;
+- « Supprimer maintenant / à la prochaine ouverture » (suppression par l'extension) : supprimer reste SON geste sur Vinted ;
+- la liste « C'est celle-ci », puis la question « C'est elle ? » : décision de Julien ci-dessus (identité seule) ;
+- « SON clic relie la nouvelle » (`annonces-actions` M) : remplacé par « retrouvée seule par la marque ».
+
+### Revue d'accompagnement (vendeur qui republie pour la première fois sur iPhone)
+- Pas 2 : « Supprime-la, puis touche « C'est fait ». » ; pas 3 : « Ajoute tes photos depuis ta galerie. » puis, Vinted ouvert,
+  « Titre copié : colle-le, ajoute tes photos. ».
+- Partage refusé (même une photo) : « Partage refusé : télécharge-les plutôt. » et le PLEIN devient « Télécharger plutôt » (au lieu
+  de « Enregistrer les photos 1 à 1 », refusé encore) ; le bouton discret en double est retiré (G6, rouge sur 11096dd419).
