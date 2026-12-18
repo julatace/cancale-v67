@@ -280,6 +280,13 @@ const formesDistinctes = (ic) => { const m = {}; ic.forEach((x) => { (m[x.icone]
         dit(!INTERDITES.modele.some((x) => demandees.includes(x)) && !INTERDITES.ancienne.some((x) => demandees.includes(x)), `K3 ${T} ni sans mot de modèle commun (Suede), ni l’ancienne`, { demandees, tout });
         const vide = await pg.$(`${F} [data-rgs-pas-vue]`);
         dit(!!vide, `K3 ${T} après son « Non » : « Pas encore vue », rien à choisir`);
+        // K7 : le texte qui nomme « Relire » a toujours son bouton (relecture seule ou non), au doigt.
+        const relire = vide ? await vide.evaluate(el => {
+          const b = el.querySelector('[data-main-relire]'); const r = b && b.getBoundingClientRect();
+          return { dit: /relire|reread|releer|rileggi|neu lesen|aktualis/i.test(el.textContent || ''), b: !!b, h: r ? r.height : 0, vis: !!(r && r.width > 0) };
+        }) : null;
+        dit(!!relire && (!relire.dit || (relire.b && relire.vis)), `K7 ${T} « puis Relire » ⇒ le bouton Relire est là (${JSON.stringify(relire)})`);
+        dit(!!relire && relire.b && relire.h >= 44, `K7 ${T} Relire au doigt ≥ 44 px (${relire && relire.h})`);
         await pg.screenshot({ path: cap('3-pas3-pas-vue') });
       });
       // ── S3 : la nouvelle porte la MARQUE de l'article ⇒ reliée seule, sans question ──

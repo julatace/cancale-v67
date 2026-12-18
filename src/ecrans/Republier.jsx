@@ -1444,7 +1444,8 @@ function RepublierSimple({ pas, voirPhotos = false, onVoirPhotos = null, numero,
           </div>)
           : <div className="rgs-attente" data-rgs-pas-vue="" data-main-candidats="0">
               <span className="rg2-muet">{tr('rgm.cand.aucune')}</span>
-              {!lectureAuto ? <Bouton variante="discret" taille="petit" icone="sync" data-main-relire="" onClick={onRelire}>{tr('rg2.relire')}</Bouton> : null}
+              {/* 18 déc. : le texte dit « puis Relire » ⇒ le bouton est TOUJOURS là, même pendant la relecture seule. */}
+              <Bouton variante="discret" taille="petit" icone="sync" data-main-relire="" data-rgs-relire={lectureAuto ? 'auto' : 'main'} onClick={onRelire}>{tr('rg2.relire')}</Bouton>
             </div>}
       </> : null}
       {pas === 4 ? (
