@@ -83,3 +83,13 @@ Filtrer) est sa seule rangée — le banc le dit tel quel (M « tableau »).
 
 Bancs (build b11) : `ventes-entete` 112 OK / 0 KO ; `annonces-facettes` 57 verts / 0 rouge ; `onglets-v3` (Ventes, Annonces, 390 clair et sombre) 0 défaut.
 Reste hors lot : à 1512, Annonces (tableau) a « Nouvel article » qui grandit dans l'île à 7 s (V1, déjà là avant ce tour).
+
+## Feuille Filtrer, revue du coordinateur (18 déc.)
+
+| défaut vu | cause | correction |
+|---|---|---|
+| Marque : « New 47 » ET « New Balance 12 » | la BASE INVENTÉE des captures (`_base-demo-v4.cjs`) posait `brand_title` = premier mot du modèle ; l'app lit la marque du champ de l'annonce, jamais du titre (décision de Julien). Mesuré en base (lecture seule) : les vraies annonces portent « New Balance » (37), « The North Face », « Ralph Lauren »… entières | la base donne la marque entière (`marqueDuModele`, les marques de plusieurs mots d'abord) ; l'app n'est pas changée (lire le titre est interdit, `audit-annonces-facettes` mutation « titre ») |
+| Couleur : « Non renseignée 262 » seule | une section se montrait même sans aucune valeur connue | `facetteUtile` (`src/articles/facettes.js`) : une section sans valeur connue est cachée (une cochée la garde) — Marque, Taille, Couleur |
+
+`audit-annonces-facettes` : U1, U2, B1, B2 (rouges sur le code d'avant), mutation « utile » rougit. Bancs build b12 : `ventes-entete` 112/0,
+`annonces-facettes` 57/0, `onglets-v3` (Ventes, Annonces, 390) 0 défaut.
