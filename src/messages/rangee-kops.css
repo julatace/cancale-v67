@@ -47,12 +47,13 @@
 [data-fils-tous] .vrm-kr .vrm-kr-a-repondre { border-color: transparent; background: var(--n-encre); color: var(--n-inverse, #FFFFFF); font-weight: 700; }
 
 /* L'article, à droite : sa photo (par identité), sinon le glyphe « image » sur un carré neutre ; son N° gravé dessous. */
-[data-fils-tous] .vrm-kr .vrm-kr-art { flex: none; align-self: center; width: var(--kr-art); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+[data-fils-tous] .vrm-kr .vrm-kr-art { flex: none; align-self: center; position: relative; width: var(--kr-art); height: var(--kr-art); padding-bottom: 0; }
 [data-fils-tous] .vrm-kr .vrm-kr-art-ph { width: var(--kr-art); height: var(--kr-art); display: grid; place-items: center; overflow: hidden; border-radius: 10px;
   background: var(--n-carte-2, rgb(118 118 128 / .08)); box-shadow: inset 0 0 0 1px var(--n-bord); color: var(--n-encre-3, var(--n-encre-2)); }
 [data-fils-tous] .vrm-kr .vrm-kr-art-ph img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 10px; }
 [data-fils-tous] .vrm-kr .vrm-kr-art-ph .vrm-mb-repli { width: 20px; height: 20px; opacity: .7; }
-[data-fils-tous] .vrm-kr .vrm-kr-plaque { font-size: 11px; line-height: 16px; padding: 0 5px; max-width: calc(var(--kr-art) + 10px); white-space: nowrap; overflow: hidden; }
+/* (18 déc., suite) Le N° à cheval sur le bas de la vignette : la rangée garde la hauteur de la vignette (dense, 76 px). */
+[data-fils-tous] .vrm-kr .vrm-kr-plaque { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); font-size: 11px; line-height: 15px; padding: 0 5px; max-width: calc(var(--kr-art) + 10px); white-space: nowrap; overflow: hidden; }
 [data-fils-tous] .vrm-kr .vrm-kr-plaque small { font-size: 9px; margin-right: 1px; }
 
 /* Au téléphone (la v4, ≤ 759 px) : la même rangée, un peu plus serrée. */
@@ -60,13 +61,13 @@
   [data-fils-tous] .vrm-kr { --kr-av: 44px; --kr-art: 46px; }
   [data-fils-tous] .vrm-kr .vrm-kr-nom { font-size: 15.5px; }
   /* Le pseudo garde la place : pseudo · heure en haut, l'aperçu, puis l'étiquette du compte avec l'offre (une grille, le même DOM). */
-  [data-fils-tous] .vrm-kr .vrm-kr-mid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "nom nom quand" "ap ap ap" "compte marques marques"; column-gap: 6px; row-gap: 3px; align-items: center; }
+  [data-fils-tous] .vrm-kr .vrm-kr-mid { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "nom nom quand" "ap ap ap" "compte marques marques"; column-gap: 6px; row-gap: 3px; align-items: center; }
   [data-fils-tous] .vrm-kr .vrm-kr-1 { display: contents; }
   [data-fils-tous] .vrm-kr .vrm-kr-nom { grid-area: nom; }
   [data-fils-tous] .vrm-kr .vrm-kr-quand { grid-area: quand; margin-left: 0; }
   [data-fils-tous] .vrm-kr .vrm-kr-2 { grid-area: ap; }
   [data-fils-tous] .vrm-kr .vrm-kr-compte { grid-area: compte; justify-self: start; max-width: 100%; height: 20px; }
-  [data-fils-tous] .vrm-kr .vrm-kr-3 { grid-area: marques; margin-top: 0; }
+  [data-fils-tous] .vrm-kr .vrm-kr-3 { grid-area: marques; margin-top: 0; justify-self: end; }   /* l'offre entière, le compte se coupe */
   [data-fils-tous] .vrm-kr .vrm-kr-apercu { font-size: 14px; line-height: 19px; }
 }
 
