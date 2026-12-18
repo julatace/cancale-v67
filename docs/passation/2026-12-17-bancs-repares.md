@@ -1,44 +1,95 @@
-# Bancs réparés — 17 déc. 2026
+# Bancs réparés — 17 et 18 déc. 2026
 
-Branche `claude/bancs-reparés-17dec`, partie de `main` à d54d2a71 (avant le train #2226, pas encore fusionné au moment d'écrire).
-Règle suivie : pour chaque banc rouge, décider qui a tort. Si c'est l'écran, on corrige l'écran au plus court. Si le banc lit une ancienne forme d'un écran juste, on vérifie la MÊME exigence à sa nouvelle place. On n'affaiblit rien, on ne supprime rien, on ne monte aucun seuil. Un cas qui demande une décision reste rouge et il est nommé ici.
-Mesures : `dist/` de la branche, `BANC_DESIGN_V2=defaut`, `NODE_OPTIONS=--require=scripts/bancs/_garde-reseau.cjs` (comme la CI). « Avant » = l'arbre de `main` d54d2a71.
+Branche `claude/bancs-reparés-17dec` (PR #2233, train 3), partie de `main` à d54d2a71. Elle sera remise à jour par un vrai `git merge origin/main` une fois #2226 fusionnée.
 
-## Réparés
+Règle suivie, pour chaque banc rouge : décider qui a tort.
+- Si c'est l'écran, on corrige l'écran au plus court.
+- Si le banc lit une ancienne forme d'un écran juste, on vérifie la MÊME exigence à sa nouvelle place.
+- On n'affaiblit rien, on ne supprime aucun contrôle, on ne monte aucun seuil.
+- Ce que la v4 a retiré EXPRÈS n'est pas remis. Le contrôle reste dans le fichier, en commentaire, sous un bloc `⛔ RETIRÉ le 17 déc. 2026 (décision, date)` qui garde le jugement d'avant.
+- Une perte qui ressemble à un oubli plutôt qu'à une décision est marquée `⏸ EN ATTENTE` et listée plus bas, pour que Julien tranche.
 
-| banc | avant | après | cause | côté corrigé |
-|---|---|---|---|---|
-| numeros-remise-a-zero | 3 rouges | vert | Décision du 14 déc. « numeros-partout » : toute annonce reçoit un N° neuf, même avant la coupure ou sans date. Le banc attendait encore la règle d'avant. Le segment « lettres » est maintenant un `role="radio"`. | banc (section A réécrite sur la règle du 14 déc. : ordre de mise en ligne, jamais « B30 » redonné, N° distincts, pool brûlé ; section G : clic sur le radio) |
-| deux-appareils | plantage (« Ton prénom » introuvable) | A et B verts ; C rouge (6, voir plus bas) | (1) Le prénom vit dans la sous-page « Photo et prénom » (`data-sous-ouvrir="mon-profil"`). (2) **Défaut d'écran** : sur un appareil neuf, le thème venu du nuage (`vinted_dark`, `vrm_apparence`) n'était appliqué qu'au rechargement. | banc (1) ; **écran** (2) : `src/App.jsx` AppCoeur relit les deux clés dans `onCloudReady`, sans écraser un choix déjà posé |
-| bugs-iphone-10dec | 3 rouges (B5 ×2, B9 sombre) | vert | B5 : « Photos » (Menu et « + ») ouvre maintenant le studio photo, plus la feuille « Nouvel article ». B9 : **défaut d'écran**, l'état vide « sans compte » perdait son titre et sa ligne, parce que `haut` est un fragment toujours présent même quand rien ne s'y affiche. | banc B5 (même feuille, son plein `data-ea-reserver`, ouverte par « + » → Mes N° en attente → Nouvel article) ; **écran** B9 (`src/natif/ecrans/Aujourdhui.jsx` passe toujours titre et ligne ; `src/natif/v4.css` les cache seulement quand « Bien démarrer » est rendu) |
-| ordi-sobre | 2 rouges (H, clair et sombre) | vert | **Défaut d'écran** : dans le tableau des Ventes, le logo de la colonne « Site » était centré dans sa boîte de 24 px, 7 px à droite de l'en-tête. | **écran** : `src/plateformes/marque-site.css`, logo seul aligné au début dans `.n-tt-td[data-tt-col="site"]` |
-| visuel-annonces | 4 rouges + plantage | vert (96+) | (1) Le harnais n'avait pas l'ordre des couches CSS de l'app : la pilule active était encre sur encre (1,01:1), une fiction du harnais. (2) Il n'avait pas la source de textes `annoncesV4` : les clés brutes s'affichaient. (3) La rangée v4 porte l'étiquette N° en `.n-ar-etiq[data-inv-n]` et « ♡ n » en `.n-ar-v4-fav`. « Sans N° » est dans la feuille « ⋯ », « Trier par » dans Filtres, et le glisser ajoute « ⋯ » après Baisser et Republier. Le logo est sur chaque rangée depuis le 14 déc. (Julien : « laisse bien les logos »), car la liste v4 n'a plus d'intertitre de compte. | harnais (`outils/visuel-annonces/index.html` et `banc.jsx`) et banc (mêmes exigences aux nouvelles places ; l'étiquette doit aussi AFFICHER le N° de sa fiche, une exigence de plus) |
-| argent-graphiques | 16 rouges | 9 rouges | Une partie venait du banc : l'exemption « 0 € n'est pas un nombre redit » ne reconnaissait pas « 0,00 € ». Le reste, ce sont de vrais doublons (voir plus bas). | banc (zéro écrit au centime exempté, le même zéro) |
+Conditions de mesure : `dist/` de la branche, `BANC_DESIGN_V2=defaut`, `NODE_OPTIONS=--require=scripts/bancs/_garde-reseau.cjs` (comme la CI). « Avant » = l'arbre de `main` d54d2a71.
 
-Preuves « rouge avant » : les journaux de `main` d54d2a71 sont rouges sur chaque contrôle cité. Pour les corrections d'écran, les bancs n'ont pas été touchés (ordi-sobre H, bugs-iphone B9, deux-appareils B : le thème allait dans le mauvais sens avant le correctif `App.jsx` et va dans le bon après, même banc).
+## Résultats
 
-## Encore rouges : décision attendue ou travail plus long
+| banc | avant | après | côté corrigé |
+|---|---|---|---|
+| numeros-remise-a-zero | 3 rouges | vert | banc. Règle du 14 déc. « numeros-partout » : section A réécrite (ordre de mise en ligne, jamais « B30 » redonné, N° distincts, pool brûlé) ; section G clique le `role="radio"`. |
+| deux-appareils | plantage, puis 12 rouges | **33 verts** | **écran** ×2 et banc. (1) Le thème venu du nuage n'était appliqué qu'au rechargement (`src/App.jsx`, `onCloudReady`). (2) L'atelier « Compléter » ouvert sur un N° demandé partait sur un autre N° quand les annonces n'étaient pas encore lues (`src/completer/Completer.jsx`). Banc : prénom en sous-page ; C et D portés de `[data-fillbuy]` sur l'atelier ; « 41 » égale « 41,00 ». |
+| bugs-iphone-10dec | 3 rouges | vert | **écran** (B9) : l'état vide « sans compte » perdait titre et ligne (`src/natif/ecrans/Aujourdhui.jsx`, `src/natif/v4.css`). Banc (B5) : « Nouvel article » ouvert par « + » → Mes N° en attente. |
+| ordi-sobre | 2 rouges | vert | **écran** : logo de la colonne « Site » aligné sur son en-tête (`src/plateformes/marque-site.css`). |
+| visuel-annonces | 4 rouges + plantage | vert | harnais (ordre des couches CSS, textes `annoncesV4`) et banc (rangée v4 : étiquette N°, ♡, « Sans N° » dans ⋯, tri dans Filtres). Une exigence de plus : l'étiquette AFFICHE le N° de sa fiche. |
+| argent-graphiques | 16 rouges | **209 verts** | **écran** : « Vendu en {mois} » s'efface quand il égale « Ventes finalisées » (`src/natif/ecrans/ArgentV4.jsx`, `venduFondu`, décision du coordinateur). Banc : « 0,00 € » exempté comme « 0 € » ; donnée inventée e35 30 → 31 € (deux notions qui tombaient par hasard sur le même montant). La règle « aucun montant deux fois » est inchangée. |
+| argent-parrainage | 12 rouges | **52 verts** | banc : Statistiques v4 au téléphone. Retiré : la ligne de prévision de Ma journée. |
+| argent-a-venir | 29 rouges | **73 verts** | banc : la rangée Argent `[data-arg-avenir="attente"]` ouvre l'écran. Retirés : R1 (résumé sur Ventes) et R6 (résumé sur Ma journée). |
+| iphone-reprise | 14 rouges | **139 verts** | banc : R1 choisit le compte d'achat dans la feuille ⋯ d'Achats (`SelecteurCompte`) ; O3 lit la grille v4 (`_journee-tient.cjs` : `.n-v4-journee`, colonnes gauche/droite). Retiré : O3 « grand chiffre sous la semaine ». |
+| revue-ux | 11 rouges | **43 verts** | banc : Achats v4 (rangées `.av3`, ronds `[data-v4-rond]` nommés, ⋯ qui porte relier, points relais et calculette), fiche v4 (`[data-fd-v4-cases] [data-v4-case="achat"]`, attribut ajouté dans `src/natif/v4.jsx` DuoCases), Stock v4. Attentes sur un état, pas un délai. Retirés : A9 et A13. |
+| ventes-verre | tout rouge | **72 verts** (390 et 1512, clair et sombre) | banc porté sur Ventes v4, voir sa section. **Écran** ×2 : `data-vn-ou` sur la place du Stock (fiche et volet, `src/natif/ecrans/Ventes.jsx`) ; **logo de la pilule choisie du filtre des sites peint en pavé plein** (`src/natif/visuel/inventaire.css`). |
 
-- **argent-graphiques (9)** : G4 « aucun montant écrit deux fois ».
-  - Mois, 6 vues : « Vendu en décembre 524,80 € » (`venduM`, `src/ecrans/Compta.jsx` vers la l. 4511) est redit par le graphique « Ventes finalisées en décembre 524,80 € » quand rien n'est en attente. Faut-il cacher la ligne « Vendu » quand elle égale le finalisé ? C'est une décision produit.
-  - « 205,00 € » apparaît deux fois : les ventes d'un compte et les achats du mois (−205,00 €). Deux notions différentes qui tombent sur le même montant dans les données inventées.
-  - « 269,00 € » dans un cas, « 240 000 € » dans le cas six chiffres : même nature.
-  - Je n'ai ni changé les données du banc ni affaibli la règle.
-- **deux-appareils C (6)** : « ⋯ Outils → Compléter les prix d'achat » / `[data-fillbuy]` n'existe plus dans Annonces v4, remplacé par l'atelier « Compléter » (`ouvrirCompleter`, `src/completer/`). Porter C demande de réécrire le scénario sur l'atelier. Pas fait.
-- **argent-parrainage (12)** : la prévision « À ce rythme, … finira vers » (`PrevisionLigne`, `PrevisionMoisCarte`, `src/ArgentPlus.jsx`) n'est rendue que par l'ancienne journée (`Comptabilite.jsx`) et l'ancien Statistiques (`Stats.jsx`). Ni Aujourd'hui v4 ni Argent v4 ne la montrent. La remettre (et où) est une décision produit.
-- **argent-a-venir (29)** : le résumé `section.vrm-a-venir` n'existe plus sur Ventes et Ma journée v4. Argent v4 a « À venir » (`AVenirCartes`, `ArgentMois.jsx`). R1 et R6 sur Ventes et Journée demandent une décision. La partie Argent pourrait se porter.
-- **iphone-reprise (14)** : `[data-compte-puce-choisi]` est absent d'Achats v4 (R1) ; `[data-colis-section="achats"]` est absent ; O3 lit l'ancienne grille `.sj-journee[data-sj-ordi]` (10). Pas porté.
-- **revue-ux (11)** : c'est la forme d'avant la v4 (A7, A9, A13, F11, M, S30). Pas porté.
-- **ventes-verre (14)** : ce sont les maquettes « verre » du 15 nov. (segment À expédier · En route · Toutes, cases cochées d'office, « Imprimer les N », place dans le Stock, étapes sur preuve, fiche, code de retrait).
-  - `ventes-entete` (branche `claude/ventes-entete-17dec`, pas sur `main`) couvre l'en-tête et les rangées de Ventes. Il ne couvre PAS K, E, P, R, F, A.
-  - `note-acheteur-vu` n'existe pas sur `main`.
-  - Il n'est donc pas « entièrement couvert ». Je ne l'ai ni porté ni supprimé : le coordinateur décide.
-- **vc-favoris-robot (2, W5)** : défaut d'écran dans l'extension. Depuis le 12 déc. (Santé fondue dans Accueil, `MIGRE_ONGLET6`), le diagnostic du dernier refus (`vcFavDiagHtml`) ne s'affiche que dans `noteAccueilHtml` → `santeHtml`. `noteAccueilHtml` rend '' sans compte Vinted, donc sur une page Vestiaire le dernier refus n'est dit nulle part (`vinted-sync-extension/vrm-badge.js` vers les l. 7557–7632). La correction demande une version et un zip. #2229 (favoris, ext. 5.690) touche cette zone, donc à re-mesurer après #2229 (train 2). Pas touché ici.
-- **ventes-largeur** : vert sur mon passage (25 ✅). Les rouges vus par le coordinateur sont aléatoires et je ne les ai pas reproduits.
+Preuves « rouge avant » :
+- Les journaux de `main` d54d2a71 sont rouges sur chaque contrôle cité.
+- Pour les corrections d'écran, le même banc a tourné avant et après le correctif :
+  - thème : rouge avant, vert après ;
+  - Compléter : l'atelier ouvrait sur N°5 quand N°1 était demandé ;
+  - logo des sites : fond opaque avant, transparent après, sur les 4 variantes ;
+  - Argent : la ligne était redite avant ;
+  - ordi-sobre H : 7 px de décalage avant.
+
+## ventes-verre : ce qui est porté, ce qui est retiré
+
+Porté sur Ventes v4.
+- **Téléphone** : les cases du haut, les rangées et leur rond, la fiche v4 et son ⋯.
+- **Ordinateur** : le tableau de travail et son volet à droite.
+- Mêmes exigences qu'avant : S (cases, 44 px, nombres), H (= publication `vrm_colis_aposter`), K (cases cochées d'office), O (tableau : en-têtes, une ligne par colis), E (la place du Stock de chaque colis, par son N°), F (prix, « Imprimer », étapes jusqu'au versement, place, « Je l'ai sortie »), P (un plein, « Imprimer les 3 », décocher ⇒ 2 sans ouvrir la fiche), L (première rangée, débordement, contraste AA), T, V et A.
+- **R** : la fiche d'un colis parti montre la piste `ParcoursEnvoi` (règle `api/_lib/suivi-envoi.js`, lot du 24 nov.). Chaque étape y est faite sur SA preuve, jamais déduite d'une étape suivante. Le banc exige exactement les étapes prouvées : « en route » pour « Colis en transit », « reçu » pour « Colis livré ». C'est la même exigence « cochée sur preuve, rien sans preuve ».
+- **V** : la vente touchée dans « Toutes » ouvre la fiche de l'article. L'achat 7001 y est proposé (« Relier · 70 € »), d'un toucher, jamais relié seul.
+- **A** : le comptoir est le Guichet. Le code doit y être le plus grand texte de l'écran, avec « Retiré ».
+- **Ajouté** : les logos du filtre des sites sont leur dessin, jamais un pavé plein.
+
+Retirés (maquette v4 du 9 déc. et tableaux « comme Vintex » du 7 déc.) :
+- le segment « À expédier · En route · Toutes » en verre ;
+- le grand chiffre ≥ 48 px en tête ;
+- « À déposer » marqué en geste parmi les étapes ;
+- le plein « en barre sous la liste », et à l'ordinateur sa largeur ≥ 300 px ;
+- le code de retrait ≥ 26 px dans la liste, et à l'ordinateur la colonne des codes à gauche ;
+- « un chiffre par case » et « chaque case ≥ 56 px » au comptoir. La maquette v4 « 11 · le comptoir » écrit le code en 46 px chasse fixe sous un QR de 236.
+
+## Autres contrôles retirés (décisions)
+
+- **argent-parrainage** : la ligne de prévision de Ma journée. Ma journée v4 n'en a plus ; la prévision vit dans Statistiques.
+- **argent-a-venir** : R1 (Ventes) et R6 (Ma journée). Ventes v4 et Aujourd'hui v4 n'ont plus le résumé `section.vrm-a-venir` ; « À venir » est dans Argent v4.
+- **iphone-reprise** : O3 « grand chiffre sous la semaine » (grille d'avant).
+- **revue-ux** :
+  - A9 « le bouton de la bande » (maquette v4 du 9 déc. : les ronds de la coque) ;
+  - A13 « pas de Choisir une action en haut ». Décision inverse du 7 déc. : « fais comme Vintex », le menu en haut des tableaux est voulu.
+
+## À trancher par Julien : pertes possibles, pas des décisions écrites
+
+1. **La place dans le Stock n'est plus visible sur les rangées « À envoyer »** au téléphone. Elle n'apparaît que dans le ⋯ de la fiche. À l'ordinateur, le tableau n'a plus la colonne « où dans le stock » ; elle n'apparaît que dans le volet. Le banc la juge là (E) ; `⏸` dans `ventes-verre.cjs`.
+2. **Le Guichet n'a plus de bouton « Copier » le code de retrait.** L'ancienne feuille au comptoir en avait un. `⏸` dans `ventes-verre.cjs`.
+3. La prévision de Ma journée et les résumés « À venir » de Ventes et Ma journée : retirés plus haut parce que le reste vit ailleurs (Statistiques, Argent). Je les signale quand même.
+4. Sur Aujourd'hui à l'ordinateur (données inventées d'iphone-reprise), deux cases « En attente / Disponible » sont vides. Ce n'est pas étudié.
+
+## Encore rouges ou en attente
+
+- **vc-favoris-robot W5** : défaut de l'extension.
+  - Sur une page Vestiaire sans compte Vinted, le dernier refus (`vcFavDiagHtml`) n'est dit nulle part : `noteAccueilHtml` rend '' (`vinted-sync-extension/vrm-badge.js`).
+  - Ce sera corrigé après #2229 (train 2), avec le numéro de version suivant donné par l'intendant, plus le zip.
+- **journee-coherence** : 4 rouges, « E0 l'écran Ma journée est rendu ». Il lit l'ancien `.vrm-fu-journee` (avant la v4). Il n'était pas dans ma liste et il est probablement rouge aussi sur `main`. Pas porté.
+- **chiffres-une-source C16/C17** : rouges, probablement déjà rouges sur `main` (pas vérifié).
 - **sante-comptes** : laissé à l'agent intendant.
 
 ## Fichiers touchés
 
-Écran : `src/App.jsx` (thème relu du nuage), `src/natif/ecrans/Aujourdhui.jsx` et `src/natif/v4.css` (état vide), `src/plateformes/marque-site.css` (colonne Site).
-Harnais : `outils/visuel-annonces/index.html`, `outils/visuel-annonces/banc.jsx`.
-Bancs : `numeros-remise-a-zero`, `deux-appareils`, `bugs-iphone-10dec`, `visuel-annonces`, `argent-graphiques`.
+- **Écran** :
+  - `src/App.jsx` (thème) ;
+  - `src/completer/Completer.jsx` (N° demandé) ;
+  - `src/natif/ecrans/Aujourdhui.jsx` et `src/natif/v4.css` (état vide) ;
+  - `src/plateformes/marque-site.css` (colonne Site) ;
+  - `src/natif/ecrans/ArgentV4.jsx` (Vendu fondu) ;
+  - `src/natif/v4.jsx` (`data-v4-case`) ;
+  - `src/natif/ecrans/Ventes.jsx` (`data-vn-ou`) ;
+  - `src/natif/visuel/inventaire.css` (logo des sites).
+- **Harnais** : `outils/visuel-annonces/`.
+- **Bancs** : `numeros-remise-a-zero`, `deux-appareils`, `bugs-iphone-10dec`, `visuel-annonces`, `argent-graphiques`, `argent-parrainage`, `argent-a-venir`, `iphone-reprise`, `_journee-tient`, `revue-ux`, `ventes-verre`.
