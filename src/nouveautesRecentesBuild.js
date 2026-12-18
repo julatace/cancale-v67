@@ -13,7 +13,8 @@ export function nouveautesRecentes(liste, traductions, maintenant = Date.now(), 
 // avec les îles pour la langue de l'app (src/nouveautesIles.js `chargerLangue`). Mesuré : les quatre langues pesaient 34 Ko des
 // 46 Ko compressés des îles ; un vendeur n'en lit qu'une (le français : aucune). Mêmes lignes, mêmes textes.
 export const LANGUES_RECENTES = ['en', 'es', 'it', 'de'];
-export const ID_LANGUE_RECENTE = 'virtual:vrm-nouveautes-recentes/';
+// (le nom du morceau vient du dernier segment : « nouveautes-en-… », jamais « en-… », le nom des dictionnaires — audit-langue-hors-ligne)
+export const ID_LANGUE_RECENTE = 'virtual:vrm-nouveautes-recentes/nouveautes-';
 export function recentesSource(liste, traductions, maintenant = Date.now()) {
   const r = nouveautesRecentes(liste, traductions, maintenant);
   const cas = LANGUES_RECENTES.map((l) => `    case '${l}': return import('${ID_LANGUE_RECENTE}${l}');`).join('\n');

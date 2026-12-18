@@ -61,7 +61,7 @@ let ko = 0, ok = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.l
     }
     const tri = (o) => JSON.stringify(Object.keys(o).sort().map((id) => [id, Object.keys(o[id]).sort().map((l) => [l, o[id][l]])]));
     const attendu = Object.fromEntries(Object.entries(rr.traductions).map(([id, o]) => [id, Object.fromEntries(Object.entries(o).filter(([l]) => B.LANGUES_RECENTES.includes(l)))]).filter(([, o]) => Object.keys(o).length));
-    dit(typeof m.chargerTraductionsRecentes === 'function' && /case 'en': return import\('virtual:vrm-nouveautes-recentes\/en'\)/.test(src) && !melange && tri(reunies) === tri(attendu),
+    dit(typeof m.chargerTraductionsRecentes === 'function' && /case 'en': return import\('virtual:vrm-nouveautes-recentes\/nouveautes-en'\)/.test(src) && !melange && tri(reunies) === tri(attendu),
       'R1 les traductions des îles : un morceau par langue, réunis = les traductions récentes exactement');
     const I = fs.readFileSync(path.join(R, 'src/nouveautesIles.js'), 'utf8').replace(/\/\/[^\n]*/g, '');
     dit(/languePrete\(ctx && ctx\.langue\) \? R\.nouveautesAVoir\(ctx, vuesBrut, NOUVEAUTES_RECENTES, TRAD\) : \[\]/.test(I), 'R1 une langue pas encore chargée ⇒ rien (jamais du français à sa place)');
