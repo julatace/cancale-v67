@@ -189,6 +189,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Un aviso de incidencia para todos', 'Tu frase arriba en la app, para cada vendedor.'],
     it: ['Un avviso di incidente per tutti', 'La tua frase in alto nell’app, per ogni venditore.'],
     de: ['Ein Störungsbanner für alle', 'Dein Satz oben in der App, bei jedem Verkäufer.'],
+  'communaute-demande-discord': {
+    en: ['Community: add me on Discord?', 'One question, Yes or No, then Discord. No more messages.'],
+    es: ['Comunidad: ¿me agregas en Discord?', 'Una pregunta, Sí o No, y luego Discord. Sin mensajes.'],
+    it: ['Community: mi aggiungi su Discord?', 'Una domanda, Sì o No, poi Discord. Niente più messaggi.'],
+    de: ['Community: Auf Discord hinzufügen?', 'Eine Frage, Ja oder Nein, dann Discord. Keine Nachrichten mehr.'],
   },
   'widget-nouvelle-cle': {
     en: ['iPhone widget: new key', 'The old address stops; paste the new one.'],
