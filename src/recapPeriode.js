@@ -7,7 +7,7 @@ import { periodesExport } from './exportComptable.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien : Argent → « Récap comptable » ⇒ un mois, un trimestre ou une année ⇒ « Télécharger le PDF ». Sobre, imprimable :
 // en-tête (son nom s'il est connu, la période, la date), VENDU et REÇU avec le détail par site, le coût d'achat des articles
-// vendus avec sa couverture, la base URSSAF de chaque mois, la liste des ventes, la méthode (daté au versement, ce qui manque).
+// vendus avec sa couverture, la base URSSAF de chaque mois, la liste des ventes, la méthode (daté au jour où la vente est finalisée, ce qui manque).
 //
 // AUCUNE RÈGLE ICI (§5 « une seule règle par notion, un seul propriétaire ») : ce module RANGE ce que les propriétaires rendent,
 // passés par l'écran (src/ecrans/Compta.jsx, `ArgentMoisV2`) —
@@ -85,7 +85,7 @@ export function donneesRecapPeriode({ periode, valeur, lignes = null, ligneUrssa
       aDater: AD && AD.parMois && typeof AD.parMois === 'object' ? (Number(AD.parMois[k]) || 0) : 0, par: m && m.par ? m.par : {} };
   });
   // (17 déc., revue) Un site au reçu NUL qu'on ne connaît pas encore n'écrit jamais « 0,00 € » (« 0 » voudrait dire « rien reçu ») :
-  // site pas lu (`sources` = pasSu), ou des ventes de la période sans date de versement chez lui (`aDater.par`, et des « à dater »
+  // site pas lu (`sources` = pasSu), ou des ventes de la période sans date de réception chez lui (`aDater.par`, et des « à dater »
   // dans les mois de la période) ⇒ « — ». Un montant reçu et lu reste écrit ; le Total porte la couverture (« 2 à dater »).
   const adPeriode = urssaf.reduce((t, u) => t + u.aDater, 0);
   const recuParSite = SITES.map(([cle, nom]) => {
@@ -105,9 +105,9 @@ export function donneesRecapPeriode({ periode, valeur, lignes = null, ligneUrssa
   // ── LA MÉTHODE : ce qui est compté, ce qui ne l'est pas, et pourquoi (chaque phrase vient de la donnée qu'elle explique) ──
   const notes = [];
   notes.push(trOu('rpt.n.vendu', 'Vendu : les ventes faites dans la période (date de la vente), sur Vinted, eBay, Leboncoin et Vestiaire, pour les comptes choisis dans VRM. Ventes annulées exclues.'));
-  notes.push(trOu('rpt.n.recu', 'Reçu : l’argent versé dans la période, daté au jour du versement. C’est la base de la déclaration URSSAF (micro-entreprise).'));
+  notes.push(trOu('rpt.n.recu', 'Reçu : l’argent entré dans le porte-monnaie dans la période (ventes finalisées), daté au jour où la vente est finalisée. C’est la base de la déclaration URSSAF (micro-entreprise).'));
   if (vendu.partiel) notes.push(vendu.manque.length ? trOu('rpt.n.venduPartielPour', 'Vendu partiel : pas encore lu ou pas compté pour {l}. Le total est un minimum.', { l: vendu.manque.join(', ') }) : trOu('rpt.n.venduPartiel', 'Vendu partiel : des ventes ne sont pas encore lues. Le total est un minimum.'));
-  if (recu.aDater > 0) notes.push(recu.aDater > 1 ? trOu('rpt.n.aDaterP', '{n} ventes de la période sans date de versement connue : comptées dans aucun mois tant que la date n’est pas lue.', { n: recu.aDater }) : trOu('rpt.n.aDater1', '{n} vente de la période sans date de versement connue : comptée dans aucun mois tant que la date n’est pas lue.', { n: recu.aDater }));
+  if (recu.aDater > 0) notes.push(recu.aDater > 1 ? trOu('rpt.n.aDaterP', '{n} ventes de la période sans date de réception connue : comptées dans aucun mois tant que la date n’est pas lue.', { n: recu.aDater }) : trOu('rpt.n.aDater1', '{n} vente de la période sans date de réception connue : comptée dans aucun mois tant que la date n’est pas lue.', { n: recu.aDater }));
   if (manqueRecu.length) notes.push(trOu('rpt.n.recuPartiel', 'Reçu partiel : {l} pas encore lu.', { l: manqueRecu.join(', ') }));
   if (!pub) notes.push(trOu('rpt.n.recuPasLu', 'Reçu et base URSSAF pas encore lus sur cet appareil : ouvre Ventes une fois.'));
   if (A && A.nCout < A.n) notes.push(A.n - A.nCout > 1 ? trOu('rpt.n.coutP', 'Coût d’achat : {n} articles vendus sans prix d’achat connu, non comptés (jamais deviné).', { n: A.n - A.nCout }) : trOu('rpt.n.cout1', 'Coût d’achat : {n} article vendu sans prix d’achat connu, non compté (jamais deviné).', { n: A.n - A.nCout }));
@@ -171,7 +171,7 @@ export async function pdfRecapPeriode(d, { PDFLib } = {}) {
   const nV = d.vendu.n == null ? '—' : `${d.vendu.n} vente${d.vendu.n > 1 ? 's' : ''}`;
   boite(M, trOu('rpt.b.vendu', 'Vendu (date de la vente)'), d.vendu.c, d.vendu.partiel ? `${nV} · total partiel` : nV);
   const nR = d.recu.n == null ? '—' : `${d.recu.n} vente${d.recu.n > 1 ? 's' : ''}`;
-  boite(M + larg + 12, trOu('rpt.b.recu', 'Reçu (date du versement)'), d.recu.c, d.recu.aDater > 0 ? `${nR} · ${d.recu.aDater} à dater` : nR);
+  boite(M + larg + 12, trOu('rpt.b.recu', 'Reçu (date de réception)'), d.recu.c, d.recu.aDater > 0 ? `${nR} · ${d.recu.aDater} à dater` : nR);
   y -= 84;
   // ── Par site ──
   titreSection('Par site');
@@ -200,7 +200,7 @@ export async function pdfRecapPeriode(d, { PDFLib } = {}) {
   // ── Base URSSAF par mois ──
   titreSection(trOu('rpt.s.urssaf', 'Base URSSAF, mois par mois'));
   const cU = [M, W - M - 190, W - M - 95, W - M];
-  txt(trOu('rpt.c.moisVersement', 'Mois du versement'), cU[0], y, { font: fb, t: 8.5, c: GRIS }); txt('Ventes', cU[1], y, { font: fb, t: 8.5, c: GRIS, droite: true });
+  txt(trOu('rpt.c.moisVersement', 'Mois de réception'), cU[0], y, { font: fb, t: 8.5, c: GRIS }); txt('Ventes', cU[1], y, { font: fb, t: 8.5, c: GRIS, droite: true });
   txt(trOu('rpt.c.recuDeclarable', 'Reçu déclarable'), cU[2], y, { font: fb, t: 8.5, c: GRIS, droite: true }); txt(d.taux != null ? `Cotisations ${String(d.taux).replace('.', ',')} %` : 'Cotisations', cU[3], y, { font: fb, t: 8.5, c: GRIS, droite: true });
   y -= 6; filet(y); y -= 13;
   for (const u of d.urssaf) {

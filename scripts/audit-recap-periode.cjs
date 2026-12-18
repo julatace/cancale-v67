@@ -98,7 +98,7 @@ const lirePdf = async (octets) => {
     dit(dT.urssaf.map((u) => u.c).join() === '0,9900,30050' && dT.recu.c === 39950, 'R4 trimestre : octobre 0 (rien publié ce mois-là), novembre, décembre', dT.urssaf.map((u) => u.c).join());
     const dV = R.donneesRecapPeriode({ periode: per, valeur, lignes, ligneUrssaf: null, achats: null, releve: null, maintenant: NOW });
     dit(dV.recu.c === null && dV.urssaf.every((u) => u.c === null) && dV.achats === null, 'R4 publication absente : « — » (null), jamais 0');
-    dit(d.recu.aDater === 2 && d.notes.some((n) => /2 ventes de la période sans date de versement/.test(n)), 'R5 « à dater » nommé dans la méthode');
+    dit(d.recu.aDater === 2 && d.notes.some((n) => /2 ventes de la période sans date de réception/.test(n)), 'R5 « à dater » nommé dans la méthode');   // (18 déc., train #2226) « réception », jamais « versement » (Julien, 15 déc. ; audit-argent-recu)
     dit(d.notes.some((n) => /Reçu partiel : Vestiaire/.test(n)), 'R5 un site pas lu est nommé');
     dit(d.achats.c === 8500 && d.achats.nCout === 2 && d.achats.n === 3 && d.notes.some((n) => /1 article vendu sans prix d’achat/.test(n)), 'R5 coût d’achat 85 € · 2 / 3, le manque dit');
     dit(dT.notes.some((n) => /régime fiscal pas choisi/.test(n)) && dT.cotisTotal === null, 'R5 régime pas choisi : aucune cotisation estimée');
