@@ -40,3 +40,14 @@ La feuille unique « Relier » (`src/relier/FeuilleRelier.jsx`, 12 déc.) a troi
   une « Nike x Sacai », une « Sacai ») : la 1re suggestion est la Puma d'aujourd'hui, aucune Sacai/Nike, « Voir tout » trouve
   la Sacai, 1 toucher relie. `scripts/bancs/relier-simple.cjs` suit « Voir tout ».
 - `scripts/audit-relier-simple.cjs` : ses imports relatifs pointent vers le vrai dossier (le module importe le nouveau).
+
+## Suite (18 déc., soir) — banc vert, un vrai défaut corrigé
+- La base du banc était fausse : la lecture publique complète du compte (`harvest_{uid}_enligne`, plus fraîche) ne portait pas
+  les annonces neuves, donc la règle « en ligne » les disait absentes, à juste titre. Le banc pose maintenant ces annonces dans
+  cette lecture, avec des fiches à la forme réelle (`formeReelle`). L'app n'avait rien à corriger sur ce point.
+- **Un vrai défaut de l'app** se voyait une fois la base juste : une AUTRE proposition de la règle pondérée (pas « meilleure »)
+  passait devant l'article mis en ligne aujourd'hui (Puma d'il y a 5 j avant celle d'aujourd'hui). Corrigé dans
+  `sectionsRelier` : la meilleure reste en tête ; les autres et les proches sont rangées ensemble par l'ordre des proches
+  (ressemblance + fraîcheur). Audit P6 bis + mutation `autresDevant`.
+- Banc `relier-proches` 390 sombre : 11 verts après ; 3 rouges sur `origin/main` (ancienne en tête, pas de « Voir tout »,
+  le toucher relie l'ancienne). La Sacai était en tête de « Tous mes articles » sur le code d'avant.
