@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'statuts-une-ligne': {
+    en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],
+    es: ['Estados en una línea, igual en todas partes', 'Anuncios, Ventas y Compras: cada estado con su número.'],
+    it: ['Stati su una riga, uguali ovunque', 'Annunci, Vendite e Acquisti: ogni stato con il suo numero.'],
+    de: ['Status in einer Zeile, überall gleich', 'Anzeigen, Verkäufe und Käufe: jeder Status mit seiner Zahl.'],
+  },
   'aider-ameliorer': {
     en: ['Help improve VRM', 'The screens and buttons used, never your data. Turn it off in Settings.'],
     es: ['Ayudar a mejorar VRM', 'Las pantallas y botones usados, nunca tus datos. Se desactiva en Ajustes.'],

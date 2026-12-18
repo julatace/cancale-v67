@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (18 déc., Julien : « j'aime pas trop la configuration des boutons ») Annonces, Ventes, Achats : un seul choix de statut — docs/passation/2026-12-18-statuts-maquettes.md.
+  { id: 'statuts-une-ligne', date: '2026-12-18', titre: 'Statuts sur une ligne, partout pareil', phrase: 'Annonces, Ventes et Achats : chaque statut avec son nombre.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stc]' },
   // (18 déc., ventes-email-annonces) Julien : « dans Annonces, les vendus par e-mail, je ne vois pas cette vente ».
   { id: 'ventes-email-annonces', date: '2026-12-18', titre: 'Ventes reçues par e-mail, aussi dans Annonces', phrase: 'Visibles même sans annonce lue ; un toucher ouvre la vente.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vm-annonces]' },
   // (18 déc., scanner-colis) src/lecteurCodesOptions.js, src/ScannerRetrouver.jsx : plusieurs codes par étiquette, QR en négatif, cadre sobre.
