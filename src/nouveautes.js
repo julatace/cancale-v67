@@ -43,6 +43,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   // (18 déc., identite-sites) src/ecrans/IdentiteSite.jsx : chaque espace de site a son bloc d'identité (proposition, Julien choisit).
+  // (18 déc. soir, identite-sites A) Les cases Achats et Annonces d'un espace de site montrent les photos de leurs articles.
+  { id: 'cases-photos', date: '2026-12-18', titre: 'Tes articles en photo', phrase: 'Annonces et Achats montrent leurs dernières photos.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin'], cible: '[data-esc-photos]' },
   { id: 'identite-sites', date: '2026-12-18', titre: 'Chaque site a son visage', phrase: 'Vinted, Leboncoin, eBay, Vestiaire : on sait où on est.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], cible: '[data-identite]' },
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.

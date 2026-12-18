@@ -101,3 +101,40 @@ export function dernieresDuSite(pub, site, maintenant = Date.now()) {
   const L = pub.parSite[site];
   return Array.isArray(L) ? L.filter((l) => l && l.cle).slice(0, 4) : [];
 }
+
+// ── (18 déc. soir, « les cases Achats et Annonces ont l'air vides ») LES VIGNETTES D'UNE CASE : les photos de SES articles, LUES
+// dans ce que l'app a déjà (le dressing capté, les achats captés, les annonces Leboncoin) — jamais une photo devinée ni rapprochée
+// par ressemblance : chaque photo est celle de l'article lu lui-même. Trois états (§5) : `undefined` on lit · `null` pas su (aucune
+// lecture n'a répondu) · la liste (3 au plus, sans doublon, adresses https seulement ; [] = rien à montrer).
+//   lectures : [{ ok, items }] (une par compte) · photoDe(item) → adresse · garder(item) → bool · trier(a, b) → ordre.
+export const APERCU_MAX = 3;
+const adresseSure = (u) => (typeof u === 'string' && u.length <= 2000 && /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : '');
+export function apercuPhotos(lectures, photoDe, { garder = null, trier = null } = {}) {
+  if (!Array.isArray(lectures) || typeof photoDe !== 'function') return null;
+  const lues = lectures.filter((r) => r && r.ok && Array.isArray(r.items));
+  if (!lues.length) return null;
+  let tous = [];
+  for (const r of lues) for (const it of r.items) { if (it && (!garder || garder(it))) tous.push(it); }
+  if (trier) tous = tous.slice().sort(trier);
+  const vus = new Set(), out = [];
+  for (const it of tous) {
+    let u = ''; try { u = adresseSure(photoDe(it)); } catch (_) { u = ''; }
+    if (!u || vus.has(u)) continue;
+    vus.add(u); out.push(u);
+    if (out.length >= APERCU_MAX) break;
+  }
+  return out;
+}
+
+// La pile d'une case Achats : les achats que Vinted dit « au point relais » quand la case compte des retraits ; sinon (0 ou pas su)
+// les derniers achats — jamais des photos d'achats quelconques sous « 3 à retirer » (elles diraient : ce sont ceux-là).
+export function pileAchats(n, ap) {
+  if (!ap) return ap === null ? null : undefined;
+  if (Number.isFinite(n) && n > 0) return ap.relais;
+  return ap.derniers;
+}
+
+// Le bloc d'identité : les comptes Leboncoin / Vestiaire dont l'extension a LU le pseudo (jamais un compte « non identifié » nommé),
+// et les photos des dernières ventes du site (les lignes de `dernieresDuSite`).
+export const comptesIdentifies = (liste) => (Array.isArray(liste) ? liste.filter((c) => c && !c.nonIdentifie) : null);
+export const photosDesVentes = (dvs) => (Array.isArray(dvs) ? dvs.map((x) => x && x.photo).filter(Boolean) : []);

@@ -32,5 +32,10 @@ export default {
   "ids.carte.membre": "Tu cuenta",
   "ids.carte.ouvrir": "Mis cuentas de {site}",
   "ids.vitrine.titre": "Últimas ventas",
-  "ids.vitrine.ouvrir": "Ventas de {site}"
+  "ids.vitrine.ouvrir": "Ventas de {site}",
+  "esc.i.relire": "Toca para releer",
+  "esc.voir": "Ver la lista",
+  "esc.a.annonces": {"one": "{n} foto: tu último anuncio", "other": "{n} fotos: tus últimos anuncios"},
+  "esc.a.relais": {"one": "{n} foto: una compra en el punto de recogida", "other": "{n} fotos: tus compras en el punto de recogida"},
+  "esc.a.achats": {"one": "{n} foto: tu última compra", "other": "{n} fotos: tus últimas compras"}
 };

@@ -23,9 +23,10 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Page, Pourquoi } from '../natif/index.js';
 import { IconeV3 } from '../natif/v3.jsx';
-import { load, onCloudReady, lireCapturesDetail, useComptesAutresSites } from '../App.jsx';
+import { load, onCloudReady, lireCapturesDetail, useComptesAutresSites, fetchVintedListings, fetchVintedOrders, orderPhoto, classifyOrderStatus, isAtRelayStatus, tsCommande, lbcListingsSession, annonceLbcEnVente } from '../App.jsx';
+import { photoArticle } from '../photosArticles.js';
 import { abonnerNombresAnnonces, lireNombresAnnonces } from '../plateformes/nombresAnnonces.js';
-import { nombresEspace, chiffreCase, clesPasSu, infosEspace, caseAction, phraseCompte, dernieresDuSite } from './espaceNombres.js';
+import { nombresEspace, chiffreCase, clesPasSu, infosEspace, caseAction, phraseCompte, dernieresDuSite, apercuPhotos, pileAchats, APERCU_MAX, comptesIdentifies, photosDesVentes } from './espaceNombres.js';
 import { Lab, PhotosQuatre, VignetteVenteV4 } from '../natif/v4.jsx';
 import { CaseInventaire } from '../natif/Jeu.jsx';
 import './espace-site.css';
@@ -58,7 +59,16 @@ function usePublications() {
 // (17 déc. soir) Ma journée pour modèle : le chiffre gros et blanc, le libellé et l'unité plus petits en gris clair, UNE petite
 // ligne utile quand elle est sue (`info`), l'icône dans une tuile claire de 28 px ; la case qui demande un geste (`action`) se
 // distingue à l'encre seule. La ligne utile a sa hauteur réservée : rien ne bouge quand elle arrive.
-function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false }) {
+// (18 déc. soir, « Achats et Annonces ont l'air vides ») LES VIGNETTES d'une case (`photos` : undefined on lit · null pas su · liste) :
+//   · la case dont le chiffre est déjà dans le bloc d'identité (Annonces en A) montre, à la place du chiffre, la BANDE des dernières
+//     annonces en ligne (3 photos de 40 px, leur place réservée : rien ne bouge quand elles arrivent) ;
+//   · une case qui garde son chiffre (Achats) porte une PILE de ses articles en haut à droite (décor, aria-hidden).
+function Vignette({ src }) {
+  const [ko, setKo] = React.useState(false);
+  return ko ? <span className="vrm-esc-vg vrm-esc-vg-vide"/> : <img className="vrm-esc-vg" src={src} alt="" width="40" height="40" loading="lazy" decoding="async" onError={() => setKo(true)}/>;
+}
+const RELIRE_EN_OUVRANT = new Set(['ventes', 'achats']);
+function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false, photos }) {
   const c0 = chiffreCase(cle, nombre);
   // (18 déc., capture de Julien : « 0 Republier proposées » ne sert à rien) un 0 SANS geste (favoris, republier) ne s'écrit pas en
   // grand : la case dit « à jour ». Un chiffre déjà écrit dans le bloc d'identité (A) ne s'écrit pas une seconde fois (§7).
@@ -67,18 +77,28 @@ function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false
   const libelle = tr('onglets.espace.' + cle);
   const unite = c.unite ? tr(c.unite, { n: Number.isFinite(c.n) ? c.n : 2 }) : '';
   const lu = c.etat === 'ajour' ? tr('esc.ajour') : c.etat === 'ailleurs' ? c0.texte + ' ' + unite : c.etat === 'lu' ? c.texte + ' ' + unite : c.etat === 'passu' ? tr('esc.passu') : c.etat === 'lecture' ? tr('esc.lecture') : '';
-  const ligne = info ? tr(info.cle, { n: info.n }) : '';
+  // « — » dit sa raison SUR la case quand toucher la case la relit (Ventes, Achats) ; le détail reste sous « Pourquoi ? ».
+  const ligne = info ? tr(info.cle, { n: info.n }) : c.etat === 'passu' && RELIRE_EN_OUVRANT.has(cle) ? tr('esc.i.relire') : '';
+  const ph = Array.isArray(photos) ? photos.slice(0, APERCU_MAX) : photos;
+  const bande = c.etat === 'ailleurs';
+  const pile = !bande && Array.isArray(ph) && ph.length > 0;
+  const dit = Array.isArray(ph) && ph.length ? tr(cle === 'achats' ? (Number.isFinite(c0.n) && c0.n > 0 ? 'esc.a.relais' : 'esc.a.achats') : 'esc.a.annonces', { n: ph.length }) : '';
   return (
-    <button type="button" className="vrm-esc-case" onClick={onClick} aria-label={libelle + (lu ? ', ' + lu : '') + (ligne ? ', ' + ligne : '')}
-      data-espace-site-rubrique={cle} data-esc-etat={c0.etat} data-esc-vue={c.etat !== c0.etat ? c.etat : undefined} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''} data-esc-action={action ? '' : undefined}>
+    <button type="button" className={'vrm-esc-case' + (pile ? ' vrm-esc-case-pile' : '')} onClick={onClick} aria-label={libelle + (lu ? ', ' + lu : '') + (ligne ? ', ' + ligne : '') + (dit ? ', ' + dit : '')}
+      data-espace-site-rubrique={cle} data-esc-etat={c0.etat} data-esc-vue={c.etat !== c0.etat ? c.etat : undefined} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''} data-esc-action={action ? '' : undefined}
+      data-esc-photos={Array.isArray(ph) ? String(ph.length) : ph === null ? 'passu' : photos === undefined && bande ? 'lecture' : undefined}>
       <span className="vrm-esc-ic" aria-hidden="true"><IconeV3 nom={icone} taille={16}/></span>
+      {pile ? <span className="vrm-esc-pile" aria-hidden="true" data-esc-pile={String(ph.length)}>{ph.map((u, i) => <Vignette key={u + i} src={u}/>)}</span> : null}
       <span className={'vrm-esc-n' + (c.texte.length > 5 ? ' vrm-esc-n-long' : '')} data-esc-chiffre="" aria-hidden="true">
-        {c.etat === 'lecture' ? <span className="vrm-esc-attente"/> : c.etat === 'sans' || c.etat === 'ailleurs' ? null : c.etat === 'ajour' ? <span className="vrm-esc-ajour"><IconeV3 nom="coche" taille={20}/></span> : c.texte}
+        {bande ? (Array.isArray(ph) && ph.length ? <span className="vrm-esc-bande" data-esc-bande={String(ph.length)}>{ph.map((u, i) => <Vignette key={u + i} src={u}/>)}</span>
+          : ph === undefined ? <span className="vrm-esc-bande" data-esc-bande="lecture">{[0, 1, 2].map((i) => <span key={i} className="vrm-esc-vg vrm-esc-vg-vide"/>)}</span>
+          : <span className="vrm-esc-voir">{tr('esc.voir')}</span>)
+          : c.etat === 'lecture' ? <span className="vrm-esc-attente"/> : c.etat === 'sans' ? null : c.etat === 'ajour' ? <span className="vrm-esc-ajour"><IconeV3 nom="coche" taille={20}/></span> : c.texte}
       </span>
       <span className="vrm-esc-pied" aria-hidden="true">
         <span className="vrm-esc-libelle">{libelle}</span>
         <span className="vrm-esc-unite">{c.etat === 'sans' ? '\u00a0' : c.etat === 'ajour' ? tr('esc.ajour') : unite || '\u00a0'}</span>
-        <span className="vrm-esc-info" data-esc-info={info ? String(info.n) : ''}>{ligne || '\u00a0'}</span>
+        <span className="vrm-esc-info" data-esc-info={info ? String(info.n) : ''} data-esc-raison={!info && ligne ? '' : undefined}>{ligne || '\u00a0'}</span>
       </span>
     </button>
   );
@@ -104,6 +124,39 @@ function LigneCompte({ comptes, onComptes }) {
   return <p className="vrm-esc-compte" data-esc-compte="un" translate="no">{texte}</p>;
 }
 
+// LES PHOTOS DES CASES (18 déc. soir) : relues dans ce que l'app a DÉJÀ capté — le dressing (`fetchVintedListings`, ses annonces en
+// ligne), les achats (`fetchVintedOrders`, « purchased »), les annonces Leboncoin en vente (`lbcListingsSession`, la règle
+// `annonceLbcEnVente`). Moisson seule (`harvestOnly`) : jamais un appel à Vinted pour une vignette. Les mêmes lectures (cachées)
+// que la coque et les écrans : aucun octet de plus en temps normal. Vestiaire : aucune photo lue ici ⇒ null (la case dit « Voir la
+// liste »). Rend { annonces, achats: { relais, derniers } } (undefined on lit · null pas su).
+function useApercus(site, comptes, actif) {
+  const [ap, setAp] = React.useState({ annonces: undefined, achats: undefined });
+  const cle = site + '|' + (Array.isArray(comptes) ? comptes.map((c) => String(c && c.vinted_user_id)).join(',') : String(comptes));
+  React.useEffect(() => {
+    let vivant = true;
+    const poser = (k, v) => { if (vivant) setAp((p) => ({ ...p, [k]: v })); };
+    if (!actif) return () => { vivant = false; };
+    if (site === 'vinted') {
+      if (!Array.isArray(comptes)) { if (comptes === null) { poser('annonces', null); poser('achats', null); } return () => { vivant = false; }; }
+      if (!comptes.length) { poser('annonces', null); poser('achats', null); return () => { vivant = false; }; }
+      Promise.all(comptes.map((a) => fetchVintedListings(a, 1, { harvestOnly: true }).catch(() => null)))
+        .then((L) => poser('annonces', apercuPhotos(L, (it) => it.photo))).catch(() => poser('annonces', null));
+      Promise.all(comptes.map((a) => fetchVintedOrders(a, 'purchased', 1, 'all', { harvestOnly: true }).catch(() => null)))
+        .then((L) => {
+          const regle = { garder: (o) => classifyOrderStatus(o.status) !== 'cancelled', trier: (x, y) => tsCommande(y) - tsCommande(x) };
+          const derniers = apercuPhotos(L, orderPhoto, regle);
+          const relais = apercuPhotos(L, orderPhoto, { ...regle, garder: (o) => regle.garder(o) && isAtRelayStatus(String(o.status || '')) });
+          poser('achats', derniers == null ? null : { relais: relais || [], derniers });
+        }).catch(() => poser('achats', null));
+    } else if (site === 'leboncoin') {
+      Promise.resolve(lbcListingsSession()).then((ls) => poser('annonces', ls && ls.items && typeof ls.items === 'object'
+        ? apercuPhotos([{ ok: true, items: Object.values(ls.items) }], photoArticle, { garder: (ad) => annonceLbcEnVente(ad) }) : null)).catch(() => poser('annonces', null));
+    } else poser('annonces', null);
+    return () => { vivant = false; };
+  }, [cle, actif]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return ap;
+}
+
 // `vivants` : ce que la coque sait déjà, passé par App.jsx — { online, nonLus, ventesJour, aConfirmer, comptes } (undefined on lit · null pas su · nombre).
 export default function EspaceSite({ site, onAller, vivants = null }) {
   useLangue();
@@ -123,14 +176,15 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
   // Leboncoin, Vestiaire : les comptes que l'extension a lus (src/comptesLies.js, le même registre que Mes sites) ; un compte sans
   // pseudo lu ne s'invente pas (le bloc dit « Ton compte »).
   const [autres] = useComptesAutresSites(!!dir && site !== 'vinted');
-  const ca = site !== 'vinted' && autres && Array.isArray(autres[site]) ? autres[site].filter((c) => c && !c.nonIdentifie) : null;
+  const ca = site !== 'vinted' && autres && Array.isArray(autres[site]) ? comptesIdentifies(autres[site]) : null;
   const qui = site === 'vinted'
     ? (Array.isArray(comptes) && comptes.length ? (comptes.length === 1 ? String(comptes[0].login || '') : tr('esc.c.plusieurs', { n: comptes.length })) : '')
     : (ca && ca.length ? (ca.length === 1 ? String(ca[0].nom || '') : tr('esc.c.plusieurs', { n: ca.length })) : '');
   const dvs = dernieresDuSite(pubs.dernieres, site);
-  const photos = dvs.map((x) => x.photo).filter(Boolean);
+  const photos = photosDesVentes(dvs);
   const enLigneHeros = dir === 'a' && Number.isFinite(n.annonces);
   const ventesDansVitrine = dir === 'c' && photos.length > 0;
+  const ap = useApercus(site, comptes, dir === 'a');
   const allerComptes = site === 'vinted' && Array.isArray(comptes) && comptes.length > 1 && onAller ? () => onAller({ vue: 'vintedaccounts' }) : null;
   return (
     <Page titre={tr('onglets.site.' + site)} attrs={{ 'data-espace-site': site, 'data-esc-identite': dir || undefined }}>
@@ -138,7 +192,8 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
       {site === 'vinted' && !dir ? <LigneCompte comptes={comptes} onComptes={() => onAller && onAller({ vue: 'vintedaccounts' })}/> : null}
       <div className="vrm-esc-grille" data-espace-site-rubriques={site} data-esc-cases={String(l.length)}>
         {l.map(([cle, icone, ou]) => (
-          <CaseRubrique key={cle} cle={cle} icone={icone} nombre={n[cle]} info={infos[cle]} action={action === cle} cache={cle === 'annonces' && enLigneHeros} onClick={() => onAller && onAller(ou)}/>
+          <CaseRubrique key={cle} cle={cle} icone={icone} nombre={n[cle]} info={infos[cle]} action={action === cle} cache={cle === 'annonces' && enLigneHeros}
+            photos={dir !== 'a' ? undefined : cle === 'annonces' ? ap.annonces : cle === 'achats' ? pileAchats(n.achats, ap.achats) : undefined} onClick={() => onAller && onAller(ou)}/>
         ))}
       </div>
       {/* (17 déc. soir) « Dernières ventes » de CE site : la bande de Ma journée (mêmes vignettes, le prix dessous), cachée sans vente. */}

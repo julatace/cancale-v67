@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'cases-photos': {
+    en: ['Your items in photos', 'Listings and Purchases show their latest photos.'],
+    es: ['Tus artículos en fotos', 'Anuncios y Compras muestran sus últimas fotos.'],
+    it: ['I tuoi articoli in foto', 'Annunci e Acquisti mostrano le ultime foto.'],
+    de: ['Deine Artikel in Fotos', 'Anzeigen und Käufe zeigen ihre neuesten Fotos.'],
+  },
+  'identite-sites': {
+    en: ['Each site has its own face', 'Vinted, Leboncoin, eBay, Vestiaire: you know where you are.'],
+    es: ['Cada sitio tiene su cara', 'Vinted, Leboncoin, eBay, Vestiaire: sabes dónde estás.'],
+    it: ['Ogni sito ha il suo volto', 'Vinted, Leboncoin, eBay, Vestiaire: sai dove sei.'],
+    de: ['Jede Seite hat ihr Gesicht', 'Vinted, Leboncoin, eBay, Vestiaire: du weißt, wo du bist.'],
+  },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
     es: ['Últimas ventas: ya no hay cuadros vacíos', 'Una miniatura por venta, nada más.'],

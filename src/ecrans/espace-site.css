@@ -217,3 +217,26 @@
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   }
 }
+
+/* ── LES VIGNETTES DES CASES (18 déc. soir, « Achats et Annonces ont l'air vides », src/ecrans/EspaceSite.jsx) ─────────────────────
+   La BANDE : à la place d'un chiffre déjà écrit dans le bloc d'identité, les 3 dernières annonces en ligne (40 px, rayon 10), dans la
+   ligne du chiffre (48 px, réservée : rien ne bouge quand elles arrivent ; l'attente = trois carrés gris). La PILE : en haut à droite
+   d'une case qui garde son chiffre (Achats), ses articles en éventail serré (30 px, cerclés de la couleur de la case), décor seul. */
+:root:root body .vrm-esc-bande { display: flex !important; align-items: center !important; gap: 6px !important; height: 48px !important; }
+:root:root body .vrm-esc-vg { display: block !important; flex: none !important; width: 40px !important; height: 40px !important; border-radius: 10px !important; object-fit: cover !important;
+  background: color-mix(in srgb, var(--n-v3-encre) 8%, var(--n-v3-surface)) !important; }
+:root:root body .vrm-esc-vg-vide { background: var(--n-squelette, color-mix(in srgb, var(--n-v3-encre) 8%, transparent)) !important; }
+:root:root body .vrm-esc-voir { display: inline-block !important; font: 600 17px/48px var(--n-police) !important; letter-spacing: -.2px !important; color: var(--n-v3-encre) !important; }
+:root:root body .vrm-esc-voir::after { content: ' ›' !important; color: var(--n-v3-gris-2) !important; }
+:root:root body .vrm-esc-pile { position: absolute !important; top: 14px !important; right: 14px !important; display: flex !important; flex-direction: row-reverse !important; pointer-events: none !important; }
+:root:root body .vrm-esc-pile .vrm-esc-vg { width: 30px !important; height: 30px !important; border-radius: 9px !important; box-shadow: 0 0 0 2px var(--n-v3-surface) !important; }
+:root:root body .vrm-esc-pile .vrm-esc-vg + .vrm-esc-vg { margin-right: -10px !important; }
+:root:root body .vrm-esc-case[data-esc-action] .vrm-esc-pile .vrm-esc-vg { box-shadow: 0 0 0 2px color-mix(in srgb, var(--n-v3-encre) 7%, var(--n-v3-surface)) !important; }
+/* La raison d'un « — » sur la case (« Touche pour relire ») : au gris de l'unité, pas à l'encre d'un fait. */
+:root:root body .vrm-esc-info[data-esc-raison] { font-weight: 400 !important; color: var(--n-v3-gris-2) !important; }
+@media (min-width: 700px) {
+  :root:root body .vrm-esc-pile { top: 16px !important; right: 16px !important; }
+  :root:root body .vrm-esc-pile .vrm-esc-vg { width: 36px !important; height: 36px !important; border-radius: 10px !important; }
+  :root:root body .vrm-esc-bande { gap: 8px !important; }
+  :root:root body .vrm-esc-bande .vrm-esc-vg { width: 44px !important; height: 44px !important; border-radius: 11px !important; }
+}

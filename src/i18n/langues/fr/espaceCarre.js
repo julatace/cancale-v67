@@ -32,5 +32,10 @@ export default {
   "ids.carte.membre": "Ton compte",
   "ids.carte.ouvrir": "Mes comptes {site}",
   "ids.vitrine.titre": "Dernières ventes",
-  "ids.vitrine.ouvrir": "Ventes {site}"
+  "ids.vitrine.ouvrir": "Ventes {site}",
+  "esc.i.relire": "Touche pour relire",
+  "esc.voir": "Voir la liste",
+  "esc.a.annonces": {"one": "{n} photo : ta dernière annonce", "other": "{n} photos : tes dernières annonces"},
+  "esc.a.relais": {"one": "{n} photo : un achat au point relais", "other": "{n} photos : tes achats au point relais"},
+  "esc.a.achats": {"one": "{n} photo : ton dernier achat", "other": "{n} photos : tes derniers achats"}
 };
