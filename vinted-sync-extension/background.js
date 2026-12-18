@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.693.0';
+const CODE_VERSION = '5.694.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -29552,7 +29552,10 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   const causeDe=(resultat,status,raison,cause)=>cause||(['envoye','ignore'].includes(resultat)?'':frein?'frein':Number(status)>=400&&Number(status)<600?'http_'+Number(status):raison==='vinted_refus'||raison==='vrm_attend'?'garde':'');
   // 14 déc. (constat 2) : `finRes` = l'issue du dernier accusé fabriqué (celui qui part au serveur), lue dans le `finally`.
   let finRes='';
-  const rep=(resultat,status=0,raison=resultat==='incertain'?'reponse_inconnue':resultat==='refuse'?(Number(status)>=400&&Number(status)<500?'vinted_refus':'vrm_attend'):'',cause='')=>(finRes=resultat,{ok:['envoye','ignore'].includes(resultat),status,json:{resultat,raison:frein&&!['envoye','ignore'].includes(resultat)?frein:raison,etape:etapeNom,...(causeDe(resultat,status,raison,cause)?{cause:causeDe(resultat,status,raison,cause)}:{}),ecrits,...(apresMs>0&&ecrits===0?{apresMs}:{}),...(resultat==='envoye'&&Number.isInteger(variante)?{variante}:{})}});
+  // 5.694 (18 déc.) : un 401 (la session de la PAGE a expiré, rien n'est créé) n'est pas un refus de Vinted : « VRM attend »
+  //    (une attente de la file : la personne reste à servir), jamais « Vinted a refusé » (la personne perdue).
+  const raisonRefusFavori=(s)=>Number(s)===401?'vrm_attend':Number(s)>=400&&Number(s)<500?'vinted_refus':'vrm_attend';
+  const rep=(resultat,status=0,raison=resultat==='incertain'?'reponse_inconnue':resultat==='refuse'?raisonRefusFavori(status):'',cause='')=>(finRes=resultat,{ok:['envoye','ignore'].includes(resultat),status,json:{resultat,raison:frein&&!['envoye','ignore'].includes(resultat)?frein:raison,etape:etapeNom,...(causeDe(resultat,status,raison,cause)?{cause:causeDe(resultat,status,raison,cause)}:{}),ecrits,...(apresMs>0&&ecrits===0?{apresMs}:{}),...(resultat==='envoye'&&Number.isInteger(variante)?{variante}:{})}});
   if(typeof body?.jeton!=='string'||!/^[0-9a-f-]{36}$/.test(body.jeton))return rep('refuse',400);
   const jeton=body.jeton;
   const session=await authToken();if(!session?.access_token)return rep('refuse',401,'session_extension');
@@ -29684,6 +29687,14 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     let q=await vintedPageFavori(acc,adrQ,corpsDemandeFavori(body.itemId,body.recipientId));
     // 5.459.1 : rien n'est parti (la page n'a pas répondu) ⇒ la page ramenée une fois, la demande refaite (Vinted rend la MÊME conversation).
     if(q&&q.rienParti&&(q.sansPage==='onglet'||q.sansPage==='jeton')&&await rechargerPageFavori(acc)){q=await vintedPageFavori(acc,adrQ,corpsDemandeFavori(body.itemId,body.recipientId));if(q&&!q.rienParti)noterDiag('favori_page_rechargee');}
+    // ⚠️ 5.694 (18 déc., Julien : « on avait une extension qui marchait parfaitement… ça ne marche plus ») — MESURÉ dans sa base :
+    //    `arret: "deconnecte"` posé par un 401 rendu à une requête de la page (`arret_deconnecte` = 65), la série arrêtée, la
+    //    personne perdue (« Vinted a refusé »). Un 401 sur la DEMANDE ne crée rien : c'est le jeton d'accès de la page qui a
+    //    expiré pendant qu'elle dormait (la page de Vinted le renouvelle d'elle-même à son prochain chargement). Comme pour un
+    //    jeton absent : l'onglet de travail rechargé UNE fois, la demande refaite UNE fois ; réussie ⇒ l'arrêt tombe
+    //    (`leverDeconnecte`, réponse réussie de la page) et la série continue. Toujours 401 ⇒ « VRM attend » (rien d'usé).
+    //    Aucun garde-fou touché : même liste blanche, même file (une requête à la fois), même compte, jamais sur un frein.
+    if(q&&!q.rienParti&&Number(q.status)===401&&!frein&&await rechargerPageFavori(acc)){noterDiag('favori_401_page_rechargee');q=await vintedPageFavori(acc,adrQ,corpsDemandeFavori(body.itemId,body.recipientId));if(q&&q.ok)noterDiag('favori_401_repare');}
     {const f=fin(q);if(f)return f;}
     // 5.564 (revue, défaut 7) : la demande sans réponse lue — au plus la conversation ouverte (Vinted rend la même) : rien d'autre
     //    n'est parti ⇒ refus « pas envoyé », envoyable (jamais un « à vérifier » que rien ne relira).
