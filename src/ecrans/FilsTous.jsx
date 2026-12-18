@@ -56,6 +56,9 @@ import { useEcranGardeMontre } from '../ecransGardes.jsx';
 import '../messages/messages-parfaits.css';   // (14 nov., refonte) les briques communes des écrans de liste
 import { useTelephoneV4, chargerCssConversationV4 } from '../messages/v4Messages.js';   // (9 déc.) la maquette v4 19 au téléphone
 import '../natif/v4-messages.css';   // (10 déc., budget de vitesse) la liste v4 arrive AVEC cet écran (chargé à la demande), plus au démarrage
+import { MiniatureArticle } from '../messages/MiniatureArticle.jsx';   // (18 déc., rangée façon Kops) l'article en vignette, à droite
+import { QuandRelatif } from '../messages/QuandRelatif.jsx';         // « il y a 6 min »
+import '../messages/rangee-kops.css';   // (18 déc.) le dessin de la rangée, arrivé avec l'écran
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
@@ -678,51 +681,45 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                         const motif = d ? motifDeLApercu(d.apercu, d.deMoi) : null;
                         const titreF = (f.convs.find((c) => c.titre) || {}).titre || '';
                         return (
-                          <button key={f.cle} type="button" className={'vg-fil' + (ouvert === f.cle ? ' is-current' : '')} style={i < 12 ? { '--i': i } : undefined}
+                          <button key={f.cle} type="button" className={'vg-fil' + ' vrm-kr' + (f.nonLu === true ? ' is-nonlu' : '') + (ouvert === f.cle ? ' is-current' : '')} style={i < 12 ? { '--i': i } : undefined}
                             data-fil={f.cle} data-fil-convs={String(f.convs.length)} data-fil-sites={f.plateformes.join(',')} data-fil-num={f.num || undefined} data-nonlu={f.nonLu === true ? '1' : undefined}
                             data-fil-at={f.at != null ? String(f.at) : ''} data-fil-offre={offre ? String(offre.prix) : undefined} data-fil-attente={attenteARepondre(f) != null ? '1' : undefined}
                             data-cible={attrCible(...f.convs.flatMap((c) => [['conv', c.conv], c.compte != null && c.compte !== '' ? ['conv', String(c.compte).replace(/^lbc-account:/, ''), c.conv] : null]).filter(Boolean))}
                             onClick={() => ouvrir(f)}>
-                            {/* (24 nov., visuel-argent) La PAIRE en tuile (sa photo vient de la fiche reliée PAR IDENTITÉ, `convVinted` ⇒
-                                `paire.photo` ; jamais l'avatar de l'acheteur ; sans photo, un médaillon) et l'AVATAR DU COMPTE (l'initiale du
-                                groupe) sur son coin — au téléphone comme à l'ordinateur (la vignette de droite est devenue cette tuile). */}
-                            {/* (28 nov., messages-parfaits — Julien) LA PHOTO DE PROFIL de la personne (la boîte Vinted la donne,
-                                `opposite_user.photo` ⇒ `avatar`), sinon son INITIALE — plus la bulle générique. La PAIRE, quand sa
-                                photo est connue PAR IDENTITÉ, passe sur le coin (sinon l'initiale du compte, comme avant). Tailles fixes. */}
-                            {/* (5 déc., Julien : « un avatar A et une pastille qui se chevauchent mal ») Quand la personne n'est PAS
-                                nommée (Vestiaire, Leboncoin : « Acheteur Vestiaire »), plus d'initiale « A » couverte d'une pastille : la
-                                PAIRE en grand si sa photo est connue PAR IDENTITÉ. Une personne nommée garde sa photo de profil ou son
-                                initiale, la paire sur le coin (décision du 28 nov.). */}
-                            {inconnu && photo ? <span className="vg-fil-tuile vg-fil-avatar" aria-hidden="true" data-fil-tuile="paire">
-                              <span className="vg-fil-paire" data-fil-paire=""><PhotoVinted src={photo} alt="" loading="lazy" width={52} height={52} style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 12, display: 'block' }}/></span>
-                            </span> : <span className="vg-fil-tuile vg-fil-avatar" aria-hidden="true" data-fil-tuile={avatar ? 'avatar' : 'initiale'} data-fil-coin={photo ? '' : undefined}>
-                              <AvatarPersonne photo={avatar} nom={nomF} taille={telV4 ? 50 : 52} Photo={PhotoVinted} sensible={sensible} deux={telV4}/>
-                              {/* (8 déc., cases-fixes-2) Deux CLÉS : React réutilisait la pastille du compte pour le coin de la paire (même balise, même rang),
-                                  et le navigateur voyait la pastille « glisser » de 3 px en devenant le coin (layout-shift). */}
-                              {photo ? <span key="coin" className="vg-fil-paire-coin" data-fil-paire-coin=""><PhotoVinted src={photo} alt="" loading="lazy" width={24} height={24} style={{ width: 24, height: 24, objectFit: 'cover', borderRadius: 6, display: 'block' }}/></span>
-                                : !inconnu && (g.nom || NOM_SITE[g.plateforme]) ? <span key="compte" className={'vg-fil-compte-av' + (g.plateforme === 'vinted' ? ' vrm-sensible' : '')} data-fil-compte-av="" data-stream-type="compte">{initialeCompte(g.nom || NOM_SITE[g.plateforme])}</span> : null}
-                            </span>}
-                            <span className="vg-fil-mid">
-                              <span className="vg-fil-1">
-                                <b className={sensible ? 'vrm-sensible' : undefined} data-stream-type={sensible ? 'acheteur' : undefined}>{nomF}</b>
-                                {/* (9 déc., maquette v4 19) au téléphone : « pseudo · paire » sur la ligne du nom (la paire par identité, jamais le titre deviné) */}
-                                {telV4 && titreF && titreF !== nomF ? <span className="vg-fil-v4-ti" data-fil-v4-titre="">{' · ' + titreTaille(titreF)}</span> : null}
-                                {f.num ? <span className="sb-plaque vg-fil-plaque"><small>N°</small>{f.num}</span> : null}
-                                <span className="vg-fil-quand">{f.nonLu === true ? <i className="vg-fil-nl" aria-label={tr('messages.nonLu')}/> : null}{f.at ? heureListe(f.at) : ''}</span>
+                            {/* (18 déc., Julien : « le même visuel que Kops pour les cases avec les articles ») LA RANGÉE FAÇON KOPS :
+                                à gauche la PERSONNE (sa photo de profil, sinon son initiale ; pas nommée ⇒ le logo du site), au milieu
+                                « pseudo · compte VRM concerné · il y a 6 min », puis l'aperçu du dernier message, et à DROITE l'ARTICLE en
+                                vignette (sa photo PAR IDENTITÉ, `convVinted` ⇒ `paire.photo` ; jamais devinée) avec son N° posé dessous.
+                                Les mêmes valeurs qu'hier (aperçu, offre, à répondre, non lu) : rien n'est calculé ici. Les anciennes
+                                classes `vg-fil-*` ne sont plus posées dans la rangée (leurs règles, en `!important` dans six couches,
+                                tiraient chacune leur dessin) : `vrm-kr-*`, src/messages/rangee-kops.css. */}
+                            <span className="vrm-kr-av" aria-hidden="true" data-fil-tuile={inconnu ? 'site' : avatar ? 'avatar' : 'initiale'}>
+                              {inconnu ? <span className="vrm-kr-av-site"><LogoSite site={f.plateformes[0]} taille={22}/></span>
+                                : <AvatarPersonne photo={avatar} nom={nomF} taille={telV4 ? 44 : 46} Photo={PhotoVinted} sensible={sensible} deux/>}
+                            </span>
+                            <span className="vrm-kr-mid">
+                              <span className="vrm-kr-1">
+                                <b className={'vrm-kr-nom' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible ? 'acheteur' : undefined} data-plein={nomF}>{nomF}</b>
+                                {g.nom || NOM_SITE[g.plateforme] ? <span className="vrm-kr-compte" data-fil-compte={g.compte != null ? String(g.compte).replace(/^lbc-account:/, '') : g.plateforme} data-plein={g.nom || NOM_SITE[g.plateforme]}>
+                                  {f.plateformes.length > 1 ? <Marques plateformes={f.plateformes}/> : <LogoSite site={g.plateforme || f.plateformes[0]} taille={13}/>}
+                                  <span className={g.plateforme === 'vinted' ? 'vrm-sensible' : undefined} data-stream-type={g.plateforme === 'vinted' ? 'compte' : undefined}>{g.nom || NOM_SITE[g.plateforme]}</span>
+                                </span> : null}
+                                <span className="vrm-kr-quand">{f.at ? <QuandRelatif at={f.at}/> : null}{f.nonLu === true ? <i className="vrm-kr-nl" data-fil-nl="" aria-label={tr('messages.nonLu')}/> : null}</span>
                               </span>
-                              {/* (9 déc., maquette v4 19) au téléphone, la 2ᵉ ligne : l'offre s'il y en a une, sinon le dernier message */}
-                              {telV4 ? <span className="vg-fil-v4-2" data-fil-v4-2={offre ? 'offre' : d && d.apercu ? 'apercu' : 'vide'}>{/* le geste à faire reste vu (§7) */attenteARepondre(f) != null ? <span className="vg-fil-etat vg-fil-a-repondre" data-fil-a-repondre="">{tr('verre2.msg.aRepondre')}</span> : null}<span className="vg-fil-v4-tx">{offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) }) : d && d.apercu ? <>{d.deMoi === true ? tr('messages.toi') + ' ' : ''}{d.apercu}</> : tr('messages.apercuPasLu')}</span><PastilleArnaque motif={motif}/></span> : null}
-                              <span className="vg-fil-2" hidden={telV4 || undefined}>
-                                {/* (3 déc., messages-beaux 2) L'APERÇU du dernier message toujours (une ligne), l'offre en badge calme à droite (texte,
-                                    sans puce) ; le N° est passé sur la ligne du nom. */}
-                                <span className="vg-fil-extrait vg-fil-apercu" data-fil-apercu={d && d.apercu ? 'lu' : 'pas-lu'}>{d && d.apercu ? <>{d.deMoi === true ? <span className="vg-fil-toi">{tr('messages.toi')} </span> : null}{d.apercu}</> : offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })
-                                  : (() => { const ti = (f.convs.find((c) => c.titre) || {}).titre || ''; return ti && ti !== nomF ? ti : tr('messages.apercuPasLu'); })()}</span>
-                                {offre ? <span className="vg-fil-badge-offre" data-fil-badge-offre="" data-fil-offre-puce="">{tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })}</span> : null}
-                                {!telV4 && attenteARepondre(f) != null ? <span className="vg-fil-etat vg-fil-a-repondre" data-fil-a-repondre="">{tr('verre2.msg.aRepondre')}</span> : null}
-                                {f.convs.length > 1 ? <span className="vrm-msg-etat vg-fil-etat" data-fil-relie="">{trj('messages.conv', { x: f.convs.length })}</span> : null}
+                              <span className="vrm-kr-2">
+                                <span className="vrm-kr-apercu" data-fil-apercu={d && d.apercu ? 'lu' : 'pas-lu'} data-plein={d && d.apercu ? d.apercu : undefined}>{d && d.apercu ? <>{d.deMoi === true ? <span className="vrm-kr-toi">{tr('messages.toi')} </span> : null}{d.apercu}</> : offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })
+                                  : (titreF && titreF !== nomF ? titreF : tr('messages.apercuPasLu'))}</span>
+                              </span>
+                              {offre || attenteARepondre(f) != null || f.convs.length > 1 || motif ? <span className="vrm-kr-3">
+                                {offre ? <span className="vrm-kr-offre" data-fil-badge-offre="" data-fil-offre-puce="">{Icon ? <Icon name="tag" size={12}/> : null}{tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })}</span> : null}
+                                {attenteARepondre(f) != null ? <span className="vrm-kr-etat vrm-kr-a-repondre" data-fil-a-repondre="">{tr('verre2.msg.aRepondre')}</span> : null}
+                                {f.convs.length > 1 ? <span className="vrm-kr-etat" data-fil-relie="">{trj('messages.conv', { x: f.convs.length })}</span> : null}
                                 <PastilleArnaque motif={motif}/>
-                                {f.plateformes.length > 1 ? <Marques plateformes={f.plateformes}/> : null}
-                              </span>
+                              </span> : null}
+                            </span>
+                            <span className="vrm-kr-art" aria-hidden="true" data-fil-article={photo ? 'photo' : 'aucune'}>
+                              <MiniatureArticle photo={photo} Photo={PhotoVinted} className="vrm-kr-art-ph"/>
+                              {f.num ? <span className="sb-plaque vrm-kr-plaque" data-fil-plaque={f.num}><small>N°</small>{f.num}</span> : null}
                             </span>
                           </button>
                         );
