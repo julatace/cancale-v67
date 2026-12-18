@@ -61,7 +61,7 @@ async function lire(nav, ICI, vue) {
     seules: [...document.querySelectorAll('[data-vem-seule]')].map((e) => ({ tx: e.getAttribute('data-vem-seule-tx'), texte: e.innerText.replace(/\s+/g, ' ').slice(0, 160) })),
   })).catch(() => null);
   out.annonces = await groupe();
-  await pg.evaluate(() => { const g = document.querySelector('[data-vm-annonces]'); if (g) g.scrollIntoView({ block: 'start' }); }).catch(() => {});
+  await pg.evaluate(() => { const g = document.querySelector('[data-vm-annonces]'); if (g) { g.scrollIntoView({ block: 'start' }); window.scrollBy(0, -170); const m = document.querySelector('.vrm-main'); if (m) m.scrollBy(0, -170); } }).catch(() => {});
   await pg.waitForTimeout(400);
   await cap('2-annonces');
   // Le toucher : la vente seule ouvre SA fiche.
