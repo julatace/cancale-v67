@@ -7,7 +7,8 @@
 // preuve d'adresse, e-mail d'essai, essai de la boîte des factures, avis avant
 // suppression, suppression demandée, compte supprimé, facture et avoir Pro) dans
 // les CINQ langues de l'app, sur des données inventées, et juge :
-//   B1 la forme commune (api/_lib/mail-verre.js) : fond, tête, carte, feuille commune ;
+//   B1 la forme commune (api/_lib/mail-verre.js, le kit du 18 déc.) : le noir, la colonne, « VRM.center » (ou la
+//      boutique), le titre, la feuille commune ;
 //   B2 le nombre de boutons : UN (zéro seulement pour ce qui n'a rien à ouvrir) — et
 //      chaque bouton est « à toute épreuve » sous Outlook (un `v:roundrect` VML, même
 //      adresse, même mot) ;
@@ -20,8 +21,8 @@
 //   B7 la langue : `lang` du document, aucun trou `{…}` resté, le titre et le sujet
 //      changent avec la langue (sauf la facture : langue de l'acheteur), et la table
 //      api/_lib/mail-textes.js a les MÊMES clés, non vides, dans les cinq langues ;
-//   B8 qui envoie : la signature « VRM · vrm.center » au pied de chaque e-mail de VRM,
-//      jamais dans la facture d'un vendeur ; « Gérer mes e-mails » sur les facultatifs.
+//   B8 qui envoie : « VRM.center » au pied de chaque e-mail de VRM (le kit, 18 déc.) ; la facture d'un vendeur : SON
+//      nom, et VRM seulement au pied (« Envoyé via VRM.center », le kit) ; « Gérer mes e-mails » sur les facultatifs.
 // `--mutations` : chaque règle doit rougir sur un e-mail abîmé exprès.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -68,11 +69,11 @@ const PIED = 'data-vv="pied"';
         const h = m.html, t = m.texte;
         const sansOutlook = h.replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, '');
         // B1
-        exige(h.includes(FEUILLE) && h.includes('data-vv="toile"') && h.includes('data-vv="carte"') && h.includes('data-vv="tete"') && h.includes('data-vv="titre"'), `B1 ${n} : la forme commune (mail-verre.js) n’est pas utilisée`);
+        exige(h.includes(FEUILLE) && h.includes('data-vv="toile"') && h.includes('data-vv="carte"') && h.includes('data-vv="marque"') && h.includes('data-vv="titre"') && new RegExp(`data-vv="toile"[^>]*bgcolor="${V.toile}"`).test(h), `B1 ${n} : la forme commune (mail-verre.js) n’est pas utilisée`);
         // B2
-        // (11 déc. nuit) Le pied commence DANS la carte (`data-vv="raison"` : pourquoi, Ouvrir VRM, Gérer mes e-mails) et
-        // continue sous elle (`data-vv="pied"` : la signature) ; le corps s'arrête avant.
-        const coupe = sansOutlook.includes('data-vv="raison"') ? 'data-vv="raison"' : PIED;
+        // (18 déc., le kit) Le pied est UN paragraphe sous un filet (`data-vv="pied"` : VRM.center, gérer, ne plus recevoir) ;
+        // le corps s'arrête avant.
+        const coupe = PIED;
         const corps = sansOutlook.split(coupe)[0];
         const liens = (corps.match(/<a\s/g) || []).length;
         const pleins = (h.match(/<td[^>]*data-vv="plein"/g) || []).length;
@@ -109,22 +110,24 @@ const PIED = 'data-vv="pied"';
             exige(fr && fr.sujet !== m.sujet && !t.includes(fr.texte.split('\n')[0]), `B7 ${n} : sujet ou titre resté en français`);
           }
         }
-        // B10 (1er déc. soir — Julien a rejeté plusieurs versions pour « trop de texte ») : la phrase sous le titre fait
-        // 10 mots au plus ; un chapitre : un titre de 3 mots, une phrase de 6 ; le pied tient en 2 lignes (+ les mentions
+        // B10 (1er déc. soir — Julien a rejeté plusieurs versions pour « trop de texte ») : la phrase sous le titre est
+        // UNE phrase courte. (18 déc.) Le kit de Julien porte des phrases jusqu'à 30 mots (« Nouvelle connexion détectée ») :
+        // 32 mots au plus en français, 36 ailleurs — jamais un paragraphe ; un chapitre : un titre de 3 mots, une phrase de 6 ; le pied tient en 2 lignes (+ les mentions
         // de l'éditeur, si elles sont remplies) ; la facture d'un vendeur porte SON message, jamais raccourci.
         if (!m.marque) {
           const mots = (x) => dec(x.replace(/<[^>]+>/g, ' ')).replace(/&nbsp;|\u00a0/g, ' ').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-          const phrase = (/data-vv="phrase"[^>]*>([\s\S]*?)<\/td>/.exec(h) || [])[1] || '';
-          exige(mots(phrase) <= (l === 'fr' ? 10 : 12), `B10 ${n} : la phrase sous le titre fait ${mots(phrase)} mots (10 au plus)`);
+          const phrase = (/data-vv="phrase"[^>]*>([\s\S]*?)<\/p>/.exec(h) || [])[1] || '';
+          exige(mots(phrase) <= (l === 'fr' ? 32 : 36), `B10 ${n} : la phrase sous le titre fait ${mots(phrase)} mots (32 au plus)`);
           for (const c of h.matchAll(/data-vv="chapitre"[^>]*>([\s\S]*?)<img/g)) {
             const t2 = (/<h2[^>]*>([\s\S]*?)<\/h2>/.exec(c[1]) || [])[1] || '', p2 = (/<p[^>]*>([\s\S]*?)<\/p>/.exec(c[1]) || [])[1] || '';
             exige(mots(t2) <= 3 && mots(p2) <= 6, `B10 ${n} : chapitre trop long (${mots(t2)} + ${mots(p2)} mots ; 3 + 6 au plus)`);
           }
-          exige(((sansOutlook.split(PIED)[1] || '').match(/<p class="vv-pied"/g) || []).length <= 2, `B10 ${n} : le pied fait plus de 2 lignes`);
+          const piedP = (sansOutlook.split(PIED)[1] || '').split('</p>')[0];
+          exige((piedP.match(/<br>/g) || []).length <= 1 + (piedP.includes('SIRET') ? 1 : 0), `B10 ${n} : le pied fait plus de 2 lignes`);
         }
         // B8
         const pied = sansOutlook.includes(coupe) ? sansOutlook.slice(sansOutlook.indexOf(coupe)) : '';
-        exige(m.marque ? !/VRM/.test(h.replace(/xmlns:[a-z]="[^"]*"/g, '')) : (/>vrm\.center<\/a>/.test(pied) && /VRM/.test(pied) && /vrm\.center$/m.test(t.split('\n—\n')[1] || '')), `B8 ${n} : ${m.marque ? 'VRM nommé dans la facture d’un vendeur' : 'qui envoie (VRM · vrm.center) absent du pied'}`);
+        exige(m.marque ? !/VRM/.test(h.replace(/xmlns:[a-z]="[^"]*"/g, '').replace(/ · [^<·]*VRM\.center<\/p>/, '</p>')) : (/^[^>]*>VRM\.center(<br>|<\/p>)/.test(pied) && /^VRM\.center$/m.test(t.split('\n—\n')[1] || '')), `B8 ${n} : ${m.marque ? 'VRM nommé dans la facture d’un vendeur ailleurs qu’au pied' : 'qui envoie (VRM.center) absent du pied'}`);
         if (!m.marque) exige(/section=notifications/.test(pied) === (FACULTATIFS.has(m.id) || m.facultatif === true), `B8 ${n} : « Gérer mes e-mails » ${(FACULTATIFS.has(m.id) || m.facultatif === true) ? 'absent d’un e-mail facultatif' : 'sur un e-mail obligatoire'}`);
       }
     }
@@ -149,10 +152,10 @@ const PIED = 'data-vv="pied"';
     const T2 = JSON.parse(JSON.stringify(MT.TEXTES_MAIL));
     const mutations = [
       ['B1 forme commune retirée', () => regles(muter((m) => (m.id === 'preuve' ? { ...m, html: m.html.split('data-vv="carte"').join('data-x="carte"') } : m)))],
-      ['B2 deux boutons', () => regles(muter((m) => (m.id === 'essai-j1' ? { ...m, html: m.html.replace(/(<td class="vv-plein" data-vv="plein"[\s\S]*?<\/td>)/, '$1$1') } : m)))],
+      ['B2 deux boutons', () => regles(muter((m) => (m.id === 'essai-j1' ? { ...m, html: m.html.replace(/(<td data-vv="plein"[\s\S]*?<\/td>)/, '$1$1') } : m)))],
       ['B2 bouton VML d’Outlook retiré', () => regles(muter((m) => (m.id === 'bilan' ? { ...m, html: m.html.replace(/<!--\[if mso\]><v:roundrect[\s\S]*?<!\[endif\]-->/g, '') } : m)))],
       ['B3 texte brut vide', () => regles(muter((m) => (m.id === 'mail-essai' ? { ...m, texte: '' } : m)))],
-      ['B10 phrase trop longue', () => regles(muter((m) => (m.id === 'cycle-impaye-j0' ? { ...m, html: m.html.replace(/(data-vv="phrase"[^>]*><p[^>]*>)/, '$1Le prélèvement n’est pas passé, règle-le en un toucher pour garder VRM. ') } : m)))],
+      ['B10 phrase trop longue', () => regles(muter((m) => (m.id === 'cycle-impaye-j0' ? { ...m, html: m.html.replace(/(data-vv="phrase"[^>]*>)/, '$1Le prélèvement n’est pas passé, règle-le en un toucher pour garder VRM, puis relis ta facture, vérifie ta carte, ouvre ton espace, regarde tes ventes et tes colis, et reviens quand tu veux. ') } : m)))],
       ['B4 logo en image remis', () => regles(muter((m) => (m.id === 'cycle-impaye-j0' ? { ...m, html: m.html.replace('</h1>', '</h1><img src="https://vrm.center/mails/vrm-logo-plaque.png" width="88" height="30" alt="VRM" style="display:block">') } : m)))],
       ['B4 pixel espion', () => regles(muter((m) => (m.id === 'demande' ? { ...m, html: m.html.replace('</body>', '<img src="https://suivi.exemple.test/o.gif" width="1" height="1" alt=""></body>') } : m)))],
       ['B5 montant changé (bilan)', () => regles(muter((m) => (m.id === 'bilan' ? { ...m, texte: m.texte.split(MT.eurosMail(1842.5, 'fr')).join(MT.eurosMail(1842, 'fr')) } : m)))],
@@ -161,7 +164,7 @@ const PIED = 'data-vv="pied"';
       ['B7 clé allemande absente', () => { const T = JSON.parse(JSON.stringify(T2)); delete T.de['bilan.bouton']; return regles(parLangue, T); }],
       ['B7 sujet resté en français', () => regles(muter((m, l) => (m.id === 'essai-j3' && l === 'it' ? { ...m, sujet: parLangue.fr.find((x) => x.id === 'essai-j3').sujet } : m)))],
       ['B7 trou pas rempli', () => regles(muter((m) => (m.id === 'demande' ? { ...m, texte: m.texte + ' {quand}' } : m)))],
-      ['B8 signature retirée', () => regles(muter((m) => (m.id === 'supprime' ? { ...m, html: m.html.split('>vrm.center</a>').join('></a>') } : m)))],
+      ['B8 signature retirée', () => regles(muter((m) => (m.id === 'supprime' ? { ...m, html: m.html.replace(/(data-vv="pied"[^>]*>)VRM\.center/, '$1') } : m)))],
       ['B8 VRM dans la facture', () => regles(muter((m) => (m.id === 'facture' ? { ...m, html: m.html.replace('</body>', '<p style="margin:0">Envoyé par VRM</p></body>') } : m)))],
     ];
     for (const [nom, fn] of mutations) {
