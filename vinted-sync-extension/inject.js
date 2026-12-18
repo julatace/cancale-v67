@@ -50,6 +50,21 @@
   // ne captaient plus rien pour les annonces / commandes / boîte de réception
   // (moisson bloquée pendant 18 jours sans que personne ne s'en aperçoive).
   const HARVEST = [
+    // ══ 5.692 (`captetout`, Julien, 17 déc. : « capte absolument tout… du simple favori, de l'évaluation d'un membre ») ══
+    //  Ce que la PAGE charge déjà et que l'extension laissait passer (adresses MESURÉES dans `seen_urls`, 17 déc.) : les
+    //  évaluations (toutes les pages qu'il ouvre, et leur résumé), ses abonnés, ses favoris à lui, les restrictions de
+    //  son compte, ses badges vendeur. Aucune requête de plus : la réponse que la page a reçue (GET 2xx, `CAPTE_TOUT`).
+    //  L'identifiant capté est celui du MEMBRE de l'adresse : le fond ne range que SON profil (jamais un autre membre).
+    //  Placées EN TÊTE : le motif large « billing » plus bas avalerait sinon une adresse qui contient `payments`.
+    { re: /\/api\/v\d+\/user_feedbacks\/summary\?(?:[^#]*&)?user_id=(\d+)/, type: 'feedbacks_summary' },
+    { re: /\/api\/v\d+\/user_feedbacks\?(?:[^#]*&)?user_id=(\d+)/, type: 'feedbacks_page' },
+    { re: /\/api\/v\d+\/users\/(\d+)\/followers\/?(?:\?|$)/, type: 'followers' },
+    { re: /\/api\/v\d+\/users\/(\d+)\/items\/favourites\/?(?:\?|$)/, type: 'mesfavoris' },
+    { re: /\/restrictions\/api\/v\d+\/user-restrictions\/?(?:\?|$)/, type: 'restrictions' },
+    // (17 déc.) Le profil d'un membre qu'IL ouvre (note, nombre d'évaluations) : rangé sous l'id du membre, jamais son nom.
+    { re: /\/api\/v\d+\/users\/(\d+)\/?(?:\?|$)/, type: 'membre' },
+    { re: /\/seller_insights\/api\/v\d+\/seller_badges\/(achieved)\/?(?:\?|$)/, type: 'badges' },
+    { re: /\/seller_insights\/api\/v\d+\/seller_badges\/?(?:\?|$)/, type: 'badges' },
     { re: /\/api\/v\d+\/wardrobe\/(\d+)\/items/, type: 'listings' },
     // Variante « dressing » : certaines versions listent les articles d'un
     // utilisateur via /items?user_id=… au lieu de /wardrobe/{id}/items.
@@ -126,6 +141,7 @@
     // que ce motif les avale.
     { re: /\/api\/v\d+\/shipments\/(\d+)(?:\?|$)/, type: 'shipment' },
   ];
+  const CAPTE_TOUT = /^(?:feedbacks_summary|feedbacks_page|followers|mesfavoris|restrictions|badges|membre)$/;
   const adresseNotificationsVinted = (url) => {
     try {
       const u = new URL(url, location.origin);
@@ -967,6 +983,8 @@ function clocheFavorisNative(activer=false,origine){
     if (!h) return;
     if (h.type === 'notifications' && (String(method).toUpperCase() !== 'GET' || (status != null && (status < 200 || status >= 300)))) return;
     if (h.type === 'escrow_orders' && (String(method).toUpperCase() !== 'GET' || (status != null && (status < 200 || status >= 300)))) return;
+    // 5.692 (`captetout`) : seulement une LECTURE réussie de la page (GET 2xx) ; un refus n'est jamais une capture.
+    if (CAPTE_TOUT.test(h.type) && (String(method).toUpperCase() !== 'GET' || !(Number(status) >= 200 && Number(status) < 300))) return;
     // On limite la taille pour ne pas saturer (les reponses Vinted sont petites).
     if (text && text.length < 800000) post({ kind: 'harvest', type: h.type, id: h.id, url, body: text,method:String(method).toUpperCase(),httpStatus:status });
   };

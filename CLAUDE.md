@@ -480,6 +480,7 @@ sans la fonction.
 - **17 déc. · Extension cohérente (5.691.0, `etatunique` + `filtrestatut`) : UN état (`lienVrm`/`etatExtension` : robot, panneau, fenêtre, Accueil disent pareil, « pas su » jamais « connecte-toi ») ; le paquet se lit sur le PAQUET (`PAQUET_EXT`, jamais `typeof browser`, que Chrome expose aussi : l'ordinateur recevait le paquet Orion) ; filtre de statut sans case cochée d'office, « Tout » remet à zéro, retenu par site** · `docs/passation/2026-12-17-extension-coherente.md` · geste : télécharger https://vrm.center/VRM-extension.zip une fois (la 5.676 propose encore Orion).
 - **17 déc. · Morceau raté, même version ⇒ 1 rechargement muet ; 1 carte par page ; /assets/ absent ⇒ 404 no-store** · `2026-12-17-urgence-ecran.md`
 - **17 déc. · L'onglet d'un site en cases carrées** : un nombre vivant par case (propriétaires existants, « — » = pas su), taille fixe, rien ne bouge · `2026-12-17-sites-et-vinted.md`
+- **17 déc. · Capte tout (ext. 5.692 `captetout`)** : évaluations (pages vues + résumé, fusion), abonnés, ses favoris, restrictions, badges captés en PASSIF ; « Vu sur Vinted » dans Santé des comptes · `2026-12-17-capte-tout.md` · geste : installer 5.692.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

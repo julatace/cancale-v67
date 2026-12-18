@@ -138,6 +138,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Venduta: vedi dove resta', 'La scheda dice il sito dove l’articolo è ancora online.'],
     de: ['Verkauft: du siehst, wo es bleibt', 'Die Karte nennt die Seite, auf der der Artikel noch online ist.'],
   },
+  'note-acheteur-vu': {
+    en: ['The buyer’s rating in the sale', 'A member opened on Vinted shows their rating here.'],
+    es: ['La valoración del comprador en la venta', 'Un miembro abierto en Vinted muestra aquí su valoración.'],
+    it: ['La valutazione dell’acquirente nella vendita', 'Un membro aperto su Vinted mostra qui la sua valutazione.'],
+    de: ['Die Bewertung des Käufers im Verkauf', 'Ein auf Vinted geöffnetes Mitglied zeigt hier seine Bewertung.'],
+  },
+  'capte-tout-vinted': {
+    en: ['Vinted: reviews, followers, restrictions captured', 'What your Vinted pages show now reaches Account health.'],
+    es: ['Vinted: valoraciones, seguidores, restricciones captadas', 'Lo que muestran tus páginas de Vinted llega a Salud de las cuentas.'],
+    it: ['Vinted: valutazioni, follower, restrizioni acquisite', 'Ciò che mostrano le tue pagine Vinted arriva in Salute degli account.'],
+    de: ['Vinted: Bewertungen, Follower, Beschränkungen erfasst', 'Was deine Vinted-Seiten zeigen, landet in Kontogesundheit.'],
+  },
   'sans-moderation': {
     en: ['No more “account moderated” alert', 'No message, no notification, the robot no longer stops for it.'],
     es: ['Se acabó la alerta «cuenta moderada»', 'Ni mensaje ni notificación, el robot ya no se detiene por eso.'],
