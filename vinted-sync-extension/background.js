@@ -16705,6 +16705,7 @@ function surAlarme(a) {
   // 29 oct. : une mise en ligne planifiée (republier « à la suite », comme Vintex)
   // dont l'heure est passée pendant que le service worker dormait repart ici.
   lance('miseenligne', () => miseEnLigneTick());
+  lance('suiviverif', () => suiviVerifTick());   // 18 déc. : une mise en ligne acceptée que Vinted vérifie, relue par son identifiant
   // 5.327 : le signe de vie de CET appareil (version, flux, comptes vus), borné à 30 min.
   lance('appareil', () => publierAppareil(false));
 }
@@ -22446,6 +22447,7 @@ async function refaireBrouillon(msg) {
   if (!vb || typeof vb.corps !== 'string') return { accepte: false, code: 'rien', raison: "VRM n'a rien enregistré pour refaire ce brouillon — rien n'a été touché" };
   if (vb.uid && String(vb.uid) !== uid) return { accepte: false, code: 'autre-compte', raison: "ce brouillon n'est pas sur ce compte — rien n'a été touché" };
   if (vb.etat === 'fait') return { accepte: false, code: 'deja', raison: 'déjà fait — regarde tes brouillons ou ton dressing sur Vinted' };
+  if (vb.etat === 'verification') return { accepte: false, code: 'deja', raison: 'publiée : Vinted la vérifie — VRM la relit seul, rien n’est renvoyé' };   // 18 déc.
   if (vb.etat === 'mise-en-ligne-incertaine') return { accepte: false, code: 'incertaine', raison: "la mise en ligne de ce brouillon est partie sans réponse claire : il est PEUT-ÊTRE en ligne. Regarde ton dressing ; s'il n'y est pas, « Voir mes brouillons » le remet en ligne. Rien n'a été touché." };
   const atMs = Date.parse(vb.majAt || vb.at || '');
   if (vb.etat === 'enregistre' && isFinite(atMs) && Date.now() - atMs < REFAIRE_INTERROMPU_MS) return { accepte: false, code: 'en-cours', raison: 'ce passage en brouillon a commencé il y a moins de 10 min — attends sa fin avant de le refaire' };
@@ -22593,6 +22595,7 @@ async function reprendreRepub(msg) {
   //    la fiche, suppression refusée) n'est PAS une paire finie : l'ancienne est toujours en ligne. « Reprendre » ne la compte
   //    jamais « en ligne ✓ » : il redit le geste, rien ne part.
   if (vb.etat === 'fait' && !er.enVol && er.etat !== 'en-ligne' && CAUSES_FAIT_ECHEC.test(String(vb.cause || ''))) { noterDiag('reprise_fait_echec'); return { accepte: false, code: 'a-corriger', draftId: vb.draftId || undefined, raison: `elle n'a pas été republiée (${String(vb.cause).startsWith('suppression-refusee') ? 'Vinted a refusé de retirer l’ancienne' : 'le brouillon n’a pas pu être vérifié'}) : ton annonce est toujours en ligne. Supprime le brouillon en trop dans tes brouillons Vinted, puis relance Republier. Rien n'est parti.` }; }
+  if (vb.etat === 'verification') return { accepte: true, etape: 'verification', deja: true, draftId: vb.draftId || undefined, nouvelId: vb.nouvelId || undefined, raison: 'Publiée : Vinted la vérifie. VRM la relit seul — rien n’est renvoyé.' };   // 18 déc. : jamais reprise
   if (vb.etat === 'fait' && !er.enVol) return { accepte: true, etape: 'fait', deja: true, draftId: vb.draftId || undefined, nouvelId: vb.nouvelId || undefined, raison: 'déjà fait — rien n’a été renvoyé.' };
   // 5.410.3 : une paire faite par le formulaire se reprend par le formulaire (rien de ce qui est prouvé n'est refait).
   // 5.464 : UNE reprise à la fois par annonce ; la suite (relancer · refaire depuis le coffre) part APRÈS la file Vinted.
@@ -25945,7 +25948,7 @@ async function finAttentePublication(job, r) {
   const item = Object.assign({ id: String(job.id), num: String(job.num || '') }, a.item || {});
   const fm = finModif('republier', a, item, r, null, null);
   const fini = a.pubFin === true;
-  const ok = !!(r && r.etape === 'fait');
+  const ok = !!(r && (r.etape === 'fait' || (r.etape === 'verification' && r.accepte === true)));   // 18 déc. : acceptée, Vinted vérifie
   await poserAction(Object.assign({}, a, fm, { attente: '', prochain: null, pubDe: null, actif: !fini, enCours: false, fait: Number(a.fait || 0) + (ok ? 1 : 0), ...(fini ? { fin: { at: Date.now(), raison: 'fini' } } : {}) }));
 }
 function miseEnLigneTick() {
@@ -26114,6 +26117,90 @@ async function relireBrouillonRepris(job) {
     return it.is_draft ? 'brouillon' : 'en-ligne';
   } catch (_) { return null; }
 }
+// ══ 18 déc. (Julien, capture de 15:32 : « Faites : 0 · à reprendre : 1 », « En ligne · arrêtée ici » alors que Vinted avait
+//    ACCEPTÉ la mise en ligne) — UNE MISE EN LIGNE ACCEPTÉE SE SUIT PAR SON IDENTIFIANT ═══════════════════════════════════
+//  Mesuré (repub_trace, 18 déc. 15:09 UTC) : completion 200, `code` 0, `item.id` rendu ; la lecture du dressing (page 1 par
+//  pertinence, 20 annonces, ~10 s après, comme Vintex) ne la montrait pas encore. « Pas vue dans la page 1 » n'est pas « pas en
+//  ligne » : l'annonce est RELUE PAR SON IDENTIFIANT (`item_upload/items/{id}`, la lecture que Vintex fait aussi) ;
+//  `is_draft: false` ⇒ en ligne (même règle que `relireBrouillonRepris`) ; sinon « Publiée, Vinted vérifie » — jamais « à
+//  reprendre » ni « arrêtée ici » — et VRM la relit SEUL, espacé au hasard (3 à 8 min), dans le budget de lecture, au nom du
+//  compte de l'onglet seulement, 6 fois au plus. Aucune écriture : rien n'est jamais renvoyé.
+const REPUB_VERIF = 'vrmRepubVerif';
+const ALARME_SUIVI_VERIF = 'vrm-suivi-verif';
+const SUIVI_VERIF_MAX = 6;
+const suiviVerifDelai = () => tirerEntre(180000, 480000);
+let _suiviVerifTimer = null, _suiviVerifEnCours = null;
+// La nouvelle annonce relue par SON identifiant : 'en-ligne' · 'brouillon' · null (pas su).
+async function annonceParId(acc, nouvelId) {
+  try {
+    const r = await vintedPage(acc, 'GET', `/api/v2/item_upload/items/${nouvelId}`, null, { timeoutMs: 20000 });
+    const it = r && r.ok && r.json && typeof r.json === 'object' ? (r.json.item || r.json.draft || null) : null;
+    if (!it || typeof it !== 'object' || typeof it.is_draft !== 'boolean' || (it.id != null && String(it.id) !== String(nouvelId))) { noterDiag('repub_verif_id_pas_su'); return null; }
+    noterDiag(it.is_draft ? 'repub_verif_id_brouillon' : 'repub_verif_id_en_ligne');
+    return it.is_draft ? 'brouillon' : 'en-ligne';
+  } catch (_) { return null; }
+}
+async function planifierSuiviVerif(job) {
+  try {
+    const cur = (await chrome.storage.local.get(REPUB_VERIF))[REPUB_VERIF] || {};
+    cur[String(job.id)] = { id: String(job.id), uid: String(job.uid), nouvelId: String(job.nouvelId), draftId: String(job.draftId || ''), n: Number(job.n) || 0, du: Date.now() + suiviVerifDelai(), prix: Number(job.prix) || null };
+    await chrome.storage.local.set({ [REPUB_VERIF]: cur });
+  } catch (_) {}
+  armerSuiviVerif();
+}
+async function armerSuiviVerif() {
+  try {
+    const cur = (await chrome.storage.local.get(REPUB_VERIF))[REPUB_VERIF] || {};
+    const dus = Object.values(cur).map((j) => Number(j && j.du)).filter(Number.isFinite);
+    if (_suiviVerifTimer) { clearTimeout(_suiviVerifTimer); _suiviVerifTimer = null; }
+    if (!dus.length) return;
+    const ms = Math.max(0, Math.min(...dus) - Date.now());
+    _suiviVerifTimer = setTimeout(() => { _suiviVerifTimer = null; suiviVerifTick(); }, ms + 50);
+    try { if (chrome.alarms && typeof chrome.alarms.create === 'function') chrome.alarms.create(ALARME_SUIVI_VERIF, { when: Date.now() + ms + 1000 }); } catch (_) {}
+  } catch (_) {}
+}
+// La ligne du bilan de CETTE annonce passe de « Vinted vérifie » à « En ligne » (l'écran et le panneau la relisent).
+async function bilanVerifEnLigne(id, nouvelId) {
+  await _chaineEtapeAction.catch(() => {});
+  const a = await lireActionEnCours();
+  if (!a || !Array.isArray(a.bilan)) return;
+  const t = Date.now();
+  const bilan = a.bilan.map((b) => (b && String(b.id) === String(id) && b.verif === true ? Object.assign({}, b, { verif: false, preuves: Object.assign({}, b.preuves || {}, { enligne: t }), apres: Object.assign({}, b.apres || {}, { depuis: t, statut: 'en_vente', id: String(nouvelId) }) }) : b));
+  await poserAction(Object.assign({}, a, { bilan }));
+}
+function suiviVerifTick() {
+  if (_suiviVerifEnCours) return _suiviVerifEnCours;
+  _suiviVerifEnCours = (async () => {
+    try {
+      const cur = (await chrome.storage.local.get(REPUB_VERIF))[REPUB_VERIF] || {};
+      const t = Date.now();
+      for (const job of Object.values(cur).filter((j) => j && Number(j.du) <= t)) {
+        const accts = await getStoredAccounts().catch(() => []);
+        const acc = (accts || []).find((x) => String(x.vinted_user_id) === String(job.uid));
+        const actif = acc ? await compteConnecte(acc.domain || 'www.vinted.fr') : null;
+        // Le compte de l'onglet seulement, dans le budget de lecture ; sinon plus tard (le tour n'est pas compté).
+        const stop = acc && actif && String(actif) === String(job.uid) ? await gardeLecture(String(job.uid), acc, 'suivi').catch(() => ({ error: 'garde' })) : { error: 'onglet' };
+        if (stop) { cur[job.id] = { ...job, du: Date.now() + suiviVerifDelai() }; continue; }
+        const lu = await avecVinted(() => annonceParId(acc, job.nouvelId));
+        if (lu === 'en-ligne') {
+          delete cur[job.id];
+          noterDiag('repub_verif_suivi_en_ligne');
+          try { await majVersBrouillon(job.uid, job.id, { etat: 'fait', draftId: job.draftId, nouvelId: job.nouvelId }); } catch (_) {}
+          try { await bilanVerifEnLigne(job.id, job.nouvelId); } catch (_) {}
+          try { await noterJournal(job.uid, 'republiee', { a: job.id, b: job.nouvelId, vers: job.prix || undefined }); } catch (_) {}
+          try { notifierApp({ type: 'maj', quoi: 'repub', id: String(job.id), etape: 'fin', fin: { accepte: true, etape: 'fait', nouvelId: job.nouvelId } }); } catch (_) {}
+          continue;
+        }
+        const n = (Number(job.n) || 0) + 1;
+        if (n >= SUIVI_VERIF_MAX) { delete cur[job.id]; noterDiag('repub_verif_suivi_fini'); continue; }   // l'état reste « Vinted vérifie » : jamais « à reprendre »
+        cur[job.id] = { ...job, n, du: Date.now() + suiviVerifDelai() };
+      }
+      await chrome.storage.local.set({ [REPUB_VERIF]: cur });
+    } catch (_) {}
+    finally { _suiviVerifEnCours = null; armerSuiviVerif(); }
+  })();
+  return _suiviVerifEnCours;
+}
 async function finRepubBrouillon(acc, job) {
   const { id, uid, draftId, titre, prix, urls, sauve, description } = job;
     // Sa place est réservée depuis le départ de la paire : ici on ne revérifie que le
@@ -26193,7 +26280,17 @@ async function finRepubBrouillon(acc, job) {
     try { await coffreDeLaNouvelle(uid, nouvelIdV, id, { ...(sauve || {}), title: titre, price: prix, desc: description, photos: urls }); } catch (_) {}
     // 5.571 (`repubrequetes`) : « fait » seulement VU dans son dressing (8.) ; lue sans elle ⇒ « à vérifier », jamais « fait ».
     if (job.chemin === 'requetes') {
-      const vu = await vueDansDressing(acc, uid, nouvelIdV);
+      let vu = await vueDansDressing(acc, uid, nouvelIdV);
+      // 18 déc. : pas vue dans la page 1 du dressing ⇒ relue par SON identifiant (rendu par Vinted) : en ligne ⇒ « fait ».
+      const idRendu = !!(itV && itV.id != null && /^\d{4,15}$/.test(String(itV.id)));
+      if (vu !== true && idRendu && (await annonceParId(acc, nouvelIdV)) === 'en-ligne') vu = true;
+      // Vinted a ACCEPTÉ la mise en ligne et rendu l'identifiant ⇒ « Publiée, Vinted vérifie », suivie seule — jamais « à reprendre ».
+      if (vu !== true && idRendu) {
+        noterDiag('repub_verif_vinted_verifie');
+        await majVersBrouillon(uid, id, { etat: 'verification', draftId, nouvelId: nouvelIdV });
+        await planifierSuiviVerif({ id, uid, nouvelId: nouvelIdV, draftId, prix });
+        return { accepte: true, etape: 'verification', draftId, nouvelId: nouvelIdV, nouveau: prix, raison: "Publiée : Vinted la vérifie. VRM la relit seul et dira « En ligne » dès qu'elle y est — rien n'est renvoyé." };
+      }
       if (vu !== true) {   // « pas su » ne vaut pas « oui »
         await majVersBrouillon(uid, id, { etat: 'mise-en-ligne-incertaine', draftId, nouvelId: nouvelIdV });
         return { accepte: true, etape: 'incertain', draftId, nouvelId: nouvelIdV, raison: vu === false ? "Vinted a accepté la mise en ligne, mais VRM ne voit pas encore la nouvelle annonce dans ton dressing (peut-être « en vérification ») — « Reprendre » relit le brouillon, rien n'est renvoyé." : "Vinted a accepté la mise en ligne, mais VRM n'a pas pu relire ton dressing — « Reprendre » relit le brouillon, rien n'est renvoyé." };
@@ -31338,9 +31435,11 @@ async function apercuModif(uid, id) {
 function finModif(sorte, a, item, r, ap, msg) {
   const m0 = a && a.modif && String(a.modif.id || '') === item.id ? a.modif : { id: item.id, sorte, preuves: {} };
   const pr = m0.preuves || {};
-  const reussi = sorte === 'republier' ? !!(r && r.accepte === true && r.etape === 'fait' && Number(pr.enligne) > 0)
+  // 18 déc. : republier, mise en ligne ACCEPTÉE (identifiant rendu), Vinted la vérifie ⇒ comptée faite, dite « Vinted vérifie ».
+  const verif = sorte === 'republier' && !!(r && r.accepte === true && r.etape === 'verification' && /^\d{4,15}$/.test(String(r.nouvelId || '')));
+  const reussi = verif || (sorte === 'republier' ? !!(r && r.accepte === true && r.etape === 'fait' && Number(pr.enligne) > 0)
     : sorte === 'baisse' ? !!(r && r.accepte === true && r.etape === 'fait' && Number(pr.verifie) > 0)
-      : !!(r && r.ok === true && Number(pr.verifie) > 0);
+      : !!(r && r.ok === true && Number(pr.verifie) > 0));
   const raison = reussi ? '' : String((r && (r.raison || r.error)) || (a && a.fin && a.fin.raison === 'arret' ? 'Arrêté par toi : rien d’autre n’est parti.' : 'Pas de réponse claire de Vinted : regarde l’annonce.')).slice(0, 300);
   // « Reprendre » seulement quand il y a quelque chose à finir (un brouillon rangé, ou Vinted l'a dit) ; un brouillon à l'issue
   // INCERTAINE n'est jamais repris (« Ouvrir sur Vinted » : regarder d'abord) ; rien de créé ⇒ l'annonce est intacte.
@@ -31349,12 +31448,12 @@ function finModif(sorte, a, item, r, ap, msg) {
   //    plafond…) se reprend aussi — « Reprendre » la relance entière (rien n'avait bougé chez Vinted). « À reprendre » d'avant aussi.
   const relancable = sorte === 'republier' && !!(r && (ARRETS_RELANCABLES.has(String(r.code || '')) || r.code === 'a-reprendre'));
   const geste = reussi ? '' : sorte === 'republier' && (aFinir || relancable) && !(r && r.etape === 'incertain' && r.refaire !== true) ? 'reprendre' : 'vinted';
-  const m = Object.assign({}, m0, { fin: Date.now(), ok: reussi, ...(reussi ? {} : { erreur: { raison, geste } }) });
+  const m = Object.assign({}, m0, { fin: Date.now(), ok: reussi, ...(verif ? { verif: true, nouvelId: String(r.nouvelId) } : {}), ...(reussi ? {} : { erreur: { raison, geste } }) });
   const avant = { prix: ap && ap.prix != null ? ap.prix : (Number(m0.prixLu) > 0 ? m0.prixLu : (msg && Number(msg.prixAvant) > 0 ? Number(msg.prixAvant) : null)), depuis: ap ? ap.depuis : null, statut: ap ? ap.statut : null };
-  const apres = !reussi ? {} : sorte === 'republier' ? { prix: r && Number(r.nouveau) > 0 ? Number(r.nouveau) : avant.prix, depuis: Number(pr.enligne), statut: 'en_vente', id: m0.nouvelId || (r && r.nouvelId ? String(r.nouvelId) : '') }
+  const apres = !reussi ? {} : verif ? { prix: r && Number(r.nouveau) > 0 ? Number(r.nouveau) : avant.prix, depuis: null, statut: 'verification', id: String(r.nouvelId) } : sorte === 'republier' ? { prix: r && Number(r.nouveau) > 0 ? Number(r.nouveau) : avant.prix, depuis: Number(pr.enligne), statut: 'en_vente', id: m0.nouvelId || (r && r.nouvelId ? String(r.nouvelId) : '') }
     : sorte === 'baisse' ? { prix: Number(m0.prixRelu) > 0 ? m0.prixRelu : null, depuis: avant.depuis, statut: avant.statut, id: item.id }
       : { prix: avant.prix, depuis: avant.depuis, statut: msg && msg.voulu === false ? 'en_vente' : 'masque', id: item.id };
-  const ligne = { id: item.id, sorte, ok: reussi, at: Date.now(), titre: item.titre || '', photo: item.photo || '', num: item.num || '', avant, apres, preuves: Object.assign({}, pr), ...(reussi ? {} : { erreur: { raison, geste } }) };
+  const ligne = { id: item.id, sorte, ok: reussi, ...(verif ? { verif: true } : {}), at: Date.now(), titre: item.titre || '', photo: item.photo || '', num: item.num || '', avant, apres, preuves: Object.assign({}, pr), ...(reussi ? {} : { erreur: { raison, geste } }) };
   const bilan = (Array.isArray(a && a.bilan) ? a.bilan : []).filter((x) => x && String(x.id) !== item.id).concat([ligne]).slice(-BILAN_MODIF_MAX);
   return { modif: m, bilan };
 }

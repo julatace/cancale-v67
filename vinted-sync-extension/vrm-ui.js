@@ -2484,6 +2484,10 @@
     m3_ecoule_seul: { fr: 'Écoulé {e}', en: 'Elapsed {e}', es: 'Transcurrido {e}', it: 'Trascorso {e}', de: 'Vergangen {e}' },
     m3_bilan: { fr: 'Faites : {ok} · à reprendre : {ko}', en: 'Done: {ok} · to resume: {ko}', es: 'Hechas: {ok} · por retomar: {ko}', it: 'Fatte: {ok} · da riprendere: {ko}', de: 'Erledigt: {ok} · fortzusetzen: {ko}' },
     m3_bilan_ok: { fr: 'Faites : {ok}', en: 'Done: {ok}', es: 'Hechas: {ok}', it: 'Fatte: {ok}', de: 'Erledigt: {ok}' },
+    // 18 déc. : republication ACCEPTÉE par Vinted (identifiant rendu) que Vinted vérifie encore — jamais « à reprendre ».
+    m3_verif: { fr: 'Vinted vérifie', en: 'Vinted is checking', es: 'Vinted revisa', it: 'Vinted controlla', de: 'Vinted prüft' },
+    m3_verif_resume: { fr: 'Publiée · Vinted vérifie', en: 'Published · Vinted is checking', es: 'Publicado · Vinted revisa', it: 'Pubblicato · Vinted controlla', de: 'Veröffentlicht · Vinted prüft' },
+    m3_verif_dit: { fr: 'Vinted a accepté la mise en ligne et la vérifie. VRM la relit seul et dira « En ligne » dès qu’elle y est — rien n’est renvoyé.', en: 'Vinted accepted the listing and is checking it. VRM rereads it on its own and will say “Live” as soon as it is — nothing is sent again.', es: 'Vinted aceptó la publicación y la está revisando. VRM la vuelve a leer solo y dirá «En línea» en cuanto lo esté — no se reenvía nada.', it: 'Vinted ha accettato la pubblicazione e la sta controllando. VRM la rilegge da solo e dirà «Online» appena lo è — non viene rinviato nulla.', de: 'Vinted hat die Veröffentlichung angenommen und prüft sie. VRM liest sie selbst erneut und sagt „Online“, sobald sie es ist — nichts wird erneut gesendet.' },
     m3_voir: { fr: 'Voir sur Vinted', en: 'See on Vinted', es: 'Ver en Vinted', it: 'Vedi su Vinted', de: 'Auf Vinted ansehen' },
     m3_ouvrir: { fr: 'Ouvrir sur Vinted', en: 'Open on Vinted', es: 'Abrir en Vinted', it: 'Apri su Vinted', de: 'Auf Vinted öffnen' },
     m3_reprendre: { fr: 'Reprendre', en: 'Resume', es: 'Retomar', it: 'Riprendi', de: 'Fortsetzen' },
@@ -2682,6 +2686,7 @@
     sr_s_note: { fr: 'Note des acheteurs', en: 'Buyer rating', es: 'Valoración de compradores', it: 'Valutazione acquirenti', de: 'Käuferbewertung' },
     sr_s_autre: { fr: 'Réglage', en: 'Setting', es: 'Ajuste', it: 'Impostazione', de: 'Einstellung' },
     m3_suivi_fin: { fr: 'Modifications terminées', en: 'Changes finished', es: 'Cambios terminados', it: 'Modifiche terminate', de: 'Änderungen fertig' },
+    m3_suivi_fin_republier: { fr: 'Republication terminée', en: 'Relisting finished', es: 'Republicación terminada', it: 'Ripubblicazione terminata', de: 'Neu einstellen fertig' },   // 18 déc. : le titre d'une republication
     // 5.430 (21 nov., Julien, choix n° 75) — LA NOTE DES ACHETEURS.
     na_note: { fr: "★ {e} · {n} évaluations", en: "★ {e} · {n} reviews", es: "★ {e} · {n} valoraciones", it: "★ {e} · {n} recensioni", de: "★ {e} · {n} Bewertungen" },
     na_note_1: { fr: "★ {e} · 1 évaluation", en: "★ {e} · 1 review", es: "★ {e} · 1 valoración", it: "★ {e} · 1 recensione", de: "★ {e} · 1 Bewertung" },
@@ -3034,6 +3039,7 @@
   .vu-fr-t b { display: block; font-weight: 600; }
   .vu-frise [data-etat="faite"] .vu-fr-t b, .vu-frise [data-etat="encours"] .vu-fr-t b { color: var(--n-encre, currentColor); }
   .vu-frise [data-etat="erreur"] .vu-fr-t { color: var(--vu-ambre); }
+  .vu-frise [data-etat="verif"] .vu-fr-i { background: var(--n-carte, var(--vu-plaque)); color: var(--n-encre, var(--vu-encre)); box-shadow: 0 0 0 2px var(--vu-barre); }
   .vu-fr-t small { display: block; font-size: 11px; font-weight: 500; }
   @keyframes vu-fr-pouls { 0%, 100% { box-shadow: 0 0 0 2px var(--vu-barre); } 50% { box-shadow: 0 0 0 5px var(--vu-teinte); } }
   .vu-aa, .vu-bl { max-width: 880px; }
@@ -3325,7 +3331,8 @@
     return ETAPES_MODIF[sorte].map((k) => {
       const at = Number(pr[k]);
       if (Number.isFinite(at) && at > 0) return { k, etat: 'faite', at };
-      const etat = premier ? (err ? 'erreur' : fini ? 'attente' : 'encours') : 'attente';
+      // 18 déc. : republication acceptée que Vinted vérifie ⇒ l'étape « En ligne » dit « Vinted vérifie », jamais « arrêtée ici ».
+      const etat = premier ? (sorte === 'republier' && k === 'enligne' && m.verif === true ? 'verif' : err ? 'erreur' : fini ? 'attente' : 'encours') : 'attente';
       premier = false;
       return { k, etat, at: null };
     });
@@ -3353,7 +3360,7 @@
     const f = friseModif(m);
     if (!f.length) return '';
     const es = m.essai && !m.fin && essaiTxt(m.essai) ? `<p class="vu-fr-essai" role="status" data-frise-essai="${esc(m.essai.quoi)}">${esc(essaiTxt(m.essai))}</p>` : '';
-    return es + `<ol class="vu-frise" data-frise="${esc(m.sorte)}" aria-label="${esc(T('r_etapes'))}">${f.map((e) => `<li data-etape="${e.k}" data-etat="${e.etat}" data-preuve="${e.at ? Math.round(e.at) : ''}"><span class="vu-fr-i">${e.etat === 'faite' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 12.5l4 4L18 8"/></svg>' : icone(e.k)}</span><span class="vu-fr-t"><b>${esc(nomEtape(m.sorte, e.k))}</b><small>${e.etat === 'faite' ? esc(heure(e.at)) : e.etat === 'encours' ? esc(T('m3_en_cours')) : e.etat === 'erreur' ? esc(T('m3_a_reprendre')) : '&nbsp;'}</small></span></li>`).join('')}</ol>`;
+    return es + `<ol class="vu-frise" data-frise="${esc(m.sorte)}" aria-label="${esc(T('r_etapes'))}">${f.map((e) => `<li data-etape="${e.k}" data-etat="${e.etat}" data-preuve="${e.at ? Math.round(e.at) : ''}"><span class="vu-fr-i">${e.etat === 'faite' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 12.5l4 4L18 8"/></svg>' : icone(e.k)}</span><span class="vu-fr-t"><b>${esc(nomEtape(m.sorte, e.k))}</b><small>${e.etat === 'faite' ? esc(heure(e.at)) : e.etat === 'encours' ? esc(T('m3_en_cours')) : e.etat === 'erreur' ? esc(T('m3_a_reprendre')) : e.etat === 'verif' ? esc(T('m3_verif')) : '&nbsp;'}</small></span></li>`).join('')}</ol>`;
   }
   // ── AVANT | APRÈS ─────────────────────────────────────────────────────────────────────────────────────────────
   const euro = (n) => (Number(n) > 0 ? (Math.round(Number(n) * 100) % 100 ? (Math.round(Number(n) * 100) / 100).toLocaleString(LANGUE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : String(Math.round(Number(n)))) + ' €' : '');
@@ -3447,10 +3454,11 @@
       const voir = ok ? lien(ap.id || b.id) : lien(b.id);
       const fr = friseModif({ sorte: b.sorte, preuves: b.preuves, erreur: b.erreur || { raison: '' }, fin: 1 });
       const ou = fr.find((e) => e.etat === 'erreur');
-      const resume = ok ? (sorte === 'republier' ? `${depuisTxt(av.depuis, t) || '—'} → ${depuisTxt(ap.depuis, t) || '—'}` : resumeLigne(l, t)) : `${ou ? nomEtape(b.sorte, ou.k) + ' · ' : ''}${T('m3_a_reprendre')}`;
+      const vf = ok && b.sorte === 'republier' && b.verif === true;   // 18 déc. : acceptée, Vinted vérifie
+      const resume = vf ? T('m3_verif_resume') : ok ? (sorte === 'republier' ? `${depuisTxt(av.depuis, t) || '—'} → ${depuisTxt(ap.depuis, t) || '—'}` : resumeLigne(l, t)) : `${ou ? nomEtape(b.sorte, ou.k) + ' · ' : ''}${T('m3_a_reprendre')}`;
       const ouvert = !ok || B.length === 1;
-      return `<details class="vu-aa-l vu-bl-l" data-bilan-ligne="${esc(b.id)}" data-ok="${ok ? '1' : '0'}"${ouvert ? ' open' : ''}><summary>${photoAa(b.photo)}<span class="vu-aa-ti"><b>${esc(b.titre || '—')}</b><small>${b.num ? etiquette(b.num) : ''}${ok && b.sorte === 'republier' && ap.id && String(ap.id) !== String(b.id) ? `<span data-bilan-nouveau="${esc(ap.id)}">${esc(T('m3_lien_nouveau'))} · ${esc(ap.id)}</span>` : ''}</small></span><span class="vu-aa-d"${ok ? '' : ' data-ton="ambre"'} data-bilan-resume>${esc(resume)}</span></summary><div class="vu-bl-c">`
-        + (ok ? tableAaHtml(l, t, { photo: false, titre: false, compact: true }) : friseHtml({ sorte: b.sorte, preuves: b.preuves, erreur: b.erreur || { raison: '' }, fin: 1 }) + (b.erreur && b.erreur.raison ? `<p class="vu-bl-r" data-bilan-raison>${esc(b.erreur.raison)}</p>` : ''))
+      return `<details class="vu-aa-l vu-bl-l" data-bilan-ligne="${esc(b.id)}" data-ok="${ok ? '1' : '0'}"${vf ? ' data-verif="1"' : ''}${ouvert ? ' open' : ''}><summary>${photoAa(b.photo)}<span class="vu-aa-ti"><b>${esc(b.titre || '—')}</b><small>${b.num ? etiquette(b.num) : ''}${ok && b.sorte === 'republier' && ap.id && String(ap.id) !== String(b.id) ? `<span data-bilan-nouveau="${esc(ap.id)}">${esc(T('m3_lien_nouveau'))} · ${esc(ap.id)}</span>` : ''}</small></span><span class="vu-aa-d"${ok ? '' : ' data-ton="ambre"'} data-bilan-resume>${esc(resume)}</span></summary><div class="vu-bl-c">`
+        + (vf ? friseHtml({ sorte: b.sorte, preuves: b.preuves, verif: true, fin: 1 }) + `<p class="vu-bl-r" data-bilan-verif>${esc(T('m3_verif_dit'))}</p>` : ok ? tableAaHtml(l, t, { photo: false, titre: false, compact: true }) : friseHtml({ sorte: b.sorte, preuves: b.preuves, erreur: b.erreur || { raison: '' }, fin: 1 }) + (b.erreur && b.erreur.raison ? `<p class="vu-bl-r" data-bilan-raison>${esc(b.erreur.raison)}</p>` : ''))
         + `<div class="vu-bl-g">${!ok && b.erreur && b.erreur.geste === 'reprendre' ? `<button type="button" class="vu-btn vu-sec" data-modif-reprendre="${esc(b.id)}">${esc(T('m3_reprendre'))}</button>` : ''}${voir ? `<a class="vu-btn vu-sec" href="${esc(voir)}" target="_blank" rel="noopener" data-modif-voir="${esc(ok ? (ap.id || b.id) : b.id)}">${esc(T(ok ? 'm3_voir' : 'm3_ouvrir'))}</a>` : ''}</div></div></details>`; }).join('')}</div>`;
   }
   const MODIF = Object.freeze({ ETAPES: ETAPES_MODIF, frise: friseModif, friseHtml, avantApresHtml, bilanHtml, totalModifs, resumeLigne, euro, essaiTxt });

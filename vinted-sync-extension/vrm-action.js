@@ -796,7 +796,7 @@
     const b = a.bilan.filter((x) => x && x.sorte === a.sorte);
     const h = `<div class="voile" data-action-bilan="${esc(lotDe(a))}" data-fin="${arret ? 'arret' : encore ? 'suite' : 'fini'}" role="dialog" aria-modal="true" aria-label="${esc(nom)}"><div class="boite vu-coque vu-sur-coque">
         <div class="h"><span class="vu-point"${arret ? ' data-k="arrete"' : ''}></span><span>VRM · ${esc(nom)} · ${esc(compte(a))}</span></div>
-        <div class="titre">${esc(arret ? T('a_arrete') : encore ? T('m3_suivi', { i: Number(a.fait) || 0, n: Number(a.total) || 0 }) : T('m3_suivi_fin'))}</div>
+        <div class="titre">${esc(arret ? T('a_arrete') : encore ? T('m3_suivi', { i: Number(a.fait) || 0, n: Number(a.total) || 0 }) : T(a.sorte === 'republier' ? 'm3_suivi_fin_republier' : 'm3_suivi_fin'))}</div>
         ${M.bilanHtml(b, { domaine: location.hostname })}
         ${repriseModif ? `<div class="dit" role="status" data-modif-reprise-ko>${esc(repriseModif)}</div>` : ''}
         ${encore ? pauseDitHtml() : ''}
