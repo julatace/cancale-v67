@@ -749,6 +749,9 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       {teteV4}
       {!enPrio ? parMailHaut : null}
       {/* (17 déc., ci-vrai-design D3) « À régler » publié pour Annonces (src/designV2/ARegler.jsx), quel que soit le filtre. */}
+      {onPublier && !A && !enPrio ? <div className="n-annonces-journee-cta">
+        <BoutonBlanc icone={<IcoV4 nom="ajouter" taille={20}/>} onClick={onPublier} attrs={{ 'data-ad-nouvel-article': '' }}>{tr('egalite.publier')}</BoutonBlanc>
+      </div> : null}
       {aReglerV2 && !A && !enPrio ? aReglerV2 : null}
       {filtre.etat === 'apublier' && enAttente && !A ? enAttente : null}
       {dorment && dorment.entree && !A && !enPrio ? dorment.entree : null}
@@ -821,7 +824,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       tri={tri} tris={trisV4} onTri={setTri} anciennete={ancienneteV4} anciennetes={anciennetesV4} onAnciennete={(c) => onFiltre({ ...filtre, etat: c === 'toutes' ? etatV4 : c })}
       photo={filtre.etat === 'photodouble'} onPhoto={photoDouble ? () => onFiltre({ ...filtre, etat: filtre.etat === 'photodouble' ? 'enligne' : 'photodouble' }) : null}
       n={Array.isArray(articles) ? listeVue.length : null} onEffacer={effacerV4}
-      facettes={facettes && v4Filtres ? <React.Suspense fallback={<div className="n-af-attente" aria-busy="true"/>}><SectionsFiltres choix={facettes.choix} onChoix={facettes.onChoix} options={facettes.options}
+      facettes={facettes && v4Filtres ? <React.Suspense fallback={<div className="n-af-attente" aria-busy="true"/>}><SectionsFiltres compacte choix={facettes.choix} onChoix={facettes.onChoix} options={facettes.options}
         sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}}/></React.Suspense> : null}/>
     <FeuilleCompte ouverte={v4Compte} onFermer={() => setV4Compte(false)} comptes={sc ? (sc.comptes || []).map((c) => ({ cle: c.cle, site: c.site, uid: c.uid, login: c.login, libelle: c.libelle, n: c.n })) : []} valeur={compteV4}
       onChoisir={(c) => { if (sc) sc.onComptes(c ? [c] : []); setV4Compte(false); }}/>

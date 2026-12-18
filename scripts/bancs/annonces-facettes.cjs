@@ -62,7 +62,7 @@ function baseMixte() {
     // [titre, brand (champ), taille, couleur (champ), prix]
     ['Nike Dunk Low Panda', 'Nike', '42', 'Noir', 85], ['Nike Air Max 1', 'nike', '43', { title: 'Blanc' }, 120], ['Air Force 1 blanche', 'NIKE ', '42', 'Blanc', 9],
     ['Adidas Samba OG', 'Adidas', '40', 'Blanc', 95], ['Adidas Gazelle bleue', 'Adidas', '42', 'Bleu marine', 70], ['Salomon XT-6 comme neuves', '', '44', 'Gris', 140],
-    ['Collab rare', LONGUE, '41', 'Multicolore', 310], ['Asics Gel-1130', 'Asics', '41,5', undefined, null], ['Vans Old Skool', { id: 77 }, '', undefined, 35],
+    ['Collab rare', LONGUE, '41', 'Multicolore', 310], ['Asics Gel-1130', 'Asics', '41,5', undefined, null], ['Vans Old Skool', { id: 77 }, '41.5', undefined, 35],
     ['New Balance 550', 'New Balance', '42', 'Beige', 110], ['Baskets sans marque', '', '39', 'Rose', 25], ['Nike Cortez', 'Nike', '38', 'Rouge', 60],
   ];
   const parCompte = [[], [], []];
@@ -139,7 +139,7 @@ const puce = (s, cle) => `[data-af-feuille] [data-af-section="${s}"] [data-af-va
 
 async function principal() {
   await new Promise((r) => P.srv.listen(P.PORT, r));
-  const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+  const nav = await P.chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
     for (const sc of SCENARIOS) for (const fen of FENETRES) for (const theme of THEMES) {
       if (sc !== 'mixte' && theme !== 'sombre') continue;
@@ -181,9 +181,24 @@ async function principal() {
         }
         dit(e.sections.includes('plateforme') && e.plateforme >= 2 && e.sections.includes('compte') && e.compte >= 2, `F2 ${ou} : Plateforme (${e.plateforme}) et Compte (${e.compte}) en puces`, e.sections);
         dit(e.marque.length > 0 && e.marque.every((p) => Number.isFinite(p.n) && p.n > 0), `F2 ${ou} : chaque marque a son nombre`, e.marque.slice(0, 5));
-        if (tel) { const basses = [...e.marque, ...e.taille, ...e.couleur].filter((p) => p.h < 44); dit(!basses.length, `F2 ${ou} : puces 44 au doigt`, basses.slice(0, 3)); }
+        
         dit(e.couleur.filter((p) => p.cle !== '__nr').every((p) => p.pastille), `F2 ${ou} : chaque couleur a sa pastille`, e.couleur);
         dit(!e.debordeF && !e.debord, `F8 ${ou} : rien ne déborde (marques longues comprises)`);
+        if (tel) {
+          const accord = o.pg.locator('[data-af-section="taille"][open]');
+          dit(await accord.count() === 0 && await o.pg.locator('[data-af-section="taille"] > summary').isVisible(), `N1 ${ou} : les filtres détaillés sont repliés à l’ouverture`);
+          await o.pg.locator('[data-af-section="taille"] > summary').tap();
+          dit(await accord.count() === 1, `N2 ${ou} : Taille s’ouvre en un toucher`);
+          await capture(o.pg, nom + '-2c-tailles');
+          // Ouvrir les autres accordéons pour continuer les scénarios du banc initial.
+          await o.pg.locator('[data-af-feuille] details:not([open])').evaluateAll((els) => els.forEach((el) => { el.open = true; }));
+          e = await etat(o.pg);
+          dit([...e.marque, ...e.taille, ...e.couleur].every((p) => p.h >= 44), `N3 ${ou} : les options ouvertes gardent une cible 44 px`);
+        }
+        if (sc === 'mixte') {
+          const tailles = e.taille.filter((p) => /^41[.,]5$/.test(p.cle));
+          dit(tailles.length === 1 && tailles[0].t === '41,5' && tailles[0].n === 2, `N4 ${ou} : 41,5 et 41.5 sont une seule pointure, 2 annonces`, tailles);
+        }
         const non = e.marque.find((p) => p.cle === '__nr');
         if (sc === 'mixte') {
           // ── F3 ──
