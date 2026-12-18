@@ -7,6 +7,9 @@
 // (`vrm_reglages.abonnement_obligatoire` = '0'). Le jour où Julien le passe à
 // '1' : mettre `false` ici — « Gratuit pour l'instant » et « Aucune carte
 // bancaire » disparaissent d'un coup de toute la page.
+// ⚠️ (18 déc., revue de lancement n°5) Les DEUX se basculent ensemble. /api/sante relit la base et compare à cette
+// valeur (api/_lib/vitrine-acces.js, qui l'IMPORTE) : en désaccord, la sonde après mise en ligne et la surveillance
+// horaire crient (« page publique et accès en désaccord »). scripts/audit-vitrine-acces.cjs le prouve.
 export const ACCES_OFFERT = true;
 
 // `true` le jour où la fiche de l'extension existe sur le Chrome Web Store
@@ -55,6 +58,13 @@ export const ESSAI_JOURS = '3';
 // et la ligne « Invité par un vendeur ? » disparaît. Ce que la ligne dit vient de la règle
 // (api/_lib/parrainage-regle.js : REMISE_FILLEUL_POURCENT, −10 % sur le 1er mois payé).
 export const PARRAINAGE_PUBLIC = true;
+
+// (18 déc., revue de lancement n°9) La mesure d'audience Vercel Web Analytics (public/stats.js). Décidée le 1er déc.,
+// mais JAMAIS activée sur le projet Vercel (lu le 18 déc.) : la politique de confidentialité et la page des cookies
+// n'en parlent plus, et public/stats.js ne fait rien. Pour l'allumer : activer Web Analytics sur Vercel, passer ici ET dans
+// public/stats.js à `true`, et remettre sa ligne dans public/legal/confidentialite.html (sous-traitants) et public/legal/cookies.html —
+// scripts/audit-confidentialite-sous-traitants.cjs exige que les trois disent la même chose.
+export const MESURE_AUDIENCE = false;
 
 // (1er déc., passe conversion) « Sans carte bancaire », sous le bouton du haut. VRAI tant que l'abonnement n'est pas
 // exigé (`vrm_reglages.abonnement_obligatoire` = '0', MESURÉ le 1er déc.) : l'inscription ne passe alors par aucun

@@ -79,8 +79,9 @@ import { utilisateurDe, jetonDe, vendeurExige, baseCloisonnee, lireCommeVendeur 
 import { stripeApi, stripePret, stripeModeTest, signatureValide, finPeriode } from './_lib/stripe.js';
 import { configurationRappel } from './_lib/rappel-prelevement.js';   // (16 nov.) le rappel 3 jours avant un prélèvement
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
-import { etatOuverture, lireWebhooksStripe } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
+import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
 import { sbCle } from './_lib/cle.js';
+import { concordanceVitrineMemo } from './_lib/vitrine-acces.js';   // (18 déc.) la vitrine (ACCES_OFFERT) = la base (abonnement_obligatoire)
 import { lirePhoto } from './_lib/photos.js';
 import { routeSuperPdp } from './_lib/superpdp.js';
 import { routePhotoroom } from './_lib/photoroom-cle.js';
@@ -732,8 +733,9 @@ const ligneDeLAbonnement = (sub, livemode) => ({
 async function mailCycleBorne(f) {
   try { return await Promise.race([f(), new Promise((ok) => setTimeout(() => ok(null), 20000))]); } catch (_) { return null; }
 }
-// (15 nov.) Les événements qui annulent une commission partenaire (à cocher chez Stripe).
-export const EVENEMENTS_ANNULATION = ['charge.refunded', 'refund.created', 'charge.refund.updated', 'charge.dispute.created', 'credit_note.created'];
+// (15 nov.) Les événements qui annulent une commission partenaire (à cocher chez Stripe). (18 déc.) Leur liste vit dans
+// api/_lib/ouverture-paiements.js avec TOUS les événements à cocher (EVENEMENTS_WEBHOOK) : une seule source.
+export { EVENEMENTS_ANNULATION };
 async function webhook(req, res) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET || '';
   if (!secret) return repondre(res, 503, { erreur: 'webhook non configuré' });
@@ -804,7 +806,7 @@ async function webhook(req, res) {
     if (!ag.ok) return repondre(res, 503, { erreur: 'annulation de parrainage non rangée', reessayer: true });
     return repondre(res, 200, { recu: true });
   } else {
-    // invoice.* : le statut qui compte arrive par customer.subscription.updated.
+    // Les autres (invoice.finalized…) : acquittés sans effet ; le statut qui compte arrive par customer.subscription.updated.
     return repondre(res, 200, { recu: true, ignore: type });
   }
 
@@ -2689,7 +2691,9 @@ async function sante(req, res) {
   const config = await configPourProprietaire(req);
   res.setHeader('Cache-Control', config ? 'private, no-store' : 'public, max-age=0, s-maxage=30');
   if (config) res.setHeader('Vary', 'Authorization');
-  const [etat, statut0, sonde] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null), lireSondeCaptures().catch(() => null)]);
+  const [etat, statut0, sonde, vitrine] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null), lireSondeCaptures().catch(() => null),
+    // (18 déc., revue de lancement n°5) La page publique promet-elle ce que la base applique ? ('ok' · 'diverge' · 'pas-su')
+    concordanceVitrineMemo({ url: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '' }).catch(() => null)]);
   // (14 nov., fiabilité prod) GitHub ne lance les sondes que 3 à 4 fois par jour : un état de plus
   // de 15 min est relancé ICI (api/_lib/statut-sondes.js `relancerSondesSiVieilles`), puis relu.
   let statut = statut0;
@@ -2706,6 +2710,7 @@ async function sante(req, res) {
     etat,
     statut,
     captures,
+    vitrine,
     config,
   });
 }

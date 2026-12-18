@@ -745,8 +745,9 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     // ici une requête publique : absente ou nulle.
     // (1er déc., lot sonde-captures) `captures` : les lectures Vinted en panne (api/_lib/sonde-captures.js `capturesPubliques`) —
     // des types et des dates, null quand pas encore sondé. Jugé comme `statut` : jamais un secret.
-    const { etat, statut, captures, config, ...oui } = r.corps || {};
-    const statutPropre = [statut, captures].every((x) => x === undefined || x === null || (typeof x === 'object' && !/eyJ|sk_|rk_|whsec_|@|service_role/i.test(JSON.stringify(x))));
+    // (18 déc.) `vitrine` : la concordance page publique / base (api/_lib/vitrine-acces.js) — trois mots, jamais un secret.
+    const { etat, statut, captures, vitrine, config, ...oui } = r.corps || {};
+    const statutPropre = [statut, captures, vitrine].every((x) => x === undefined || x === null || (typeof x === 'object' && !/eyJ|sk_|rk_|whsec_|@|service_role/i.test(JSON.stringify(x))));
     const valeurs = Object.values(oui);
     const etatPropre = etat === undefined || (etat && typeof etat === 'object' && JSON.stringify(Object.keys(etat)) === JSON.stringify(['base', 'emails', 'notifications', 'verifieA'])
       && ['base', 'emails', 'notifications'].every((k) => ['ok', 'panne', 'inconnu'].includes(etat[k])) && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(etat.verifieA));
