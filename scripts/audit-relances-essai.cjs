@@ -218,7 +218,7 @@ const decoder = (brut) => {
     monde(); configurer(true);
     await lancerCron();
     const m1 = decoder(recus[0] ? recus[0].brut : '');
-    dit(/Bienvenue/.test(m1.sujet) && /premier geste/i.test(m1.texte), 'S1 jour 1 : « Bienvenue » et le premier geste', m1.sujet);
+    dit(/Bienvenue|est prêt/.test(m1.sujet) && /Bienvenue/.test(m1.texte) && /premier geste/i.test(m1.texte), 'S1 jour 1 : « Bienvenue » et le premier geste', m1.sujet);
     await lancerCron();
     dit(recus.length === 1, 'S2 relancé le même jour : rien de plus (une fois par étape)');
     const env = { ...process.env };
