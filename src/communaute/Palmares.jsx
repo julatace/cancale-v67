@@ -66,10 +66,14 @@ export default function Palmares({ api, periode, critere, groupe, Avatar }) {
   if (etat !== 'lu') return <div className="vrm-cm-carton vrm-pm" data-pm={etat}><b>{tr('pm.pasSu')}</b>{msg && <p className="vrm-cm-note">{msg}</p>}
     <button type="button" className="vrm-cm-lien" onClick={lire} data-pm-reessayer="">{tr('acc.reessayer')}</button></div>;
 
-  const montants = critere !== 'ventes';
+  // Le critère LU (rendu par la base) — jamais celui du bouton tant que la lecture n'est pas revenue : un instant, l'écran
+  // montrait les montants du critère d'avant sous le titre du nouveau.
+  const cr = p.critere || critere;
+  if (cr !== critere) return <div className="vrm-cm-carton vrm-pm" data-pm="charge"><p role="status" className="vrm-cm-note">{tr('pm.lecture')}</p></div>;
+  const montants = cr !== 'ventes';
   const classes = p.lignes.filter((l) => l.rang !== null);
   const podium = p.n >= 2 ? classes.filter((l) => l.rang <= 3).slice(0, 3) : [];
-  return <div className="vrm-pm" data-pm="lu" data-pm-de={critere} data-pm-n={p.n} data-pm-masques={p.masques}>
+  return <div className="vrm-pm" data-pm="lu" data-pm-de={cr} data-pm-n={p.n} data-pm-masques={p.masques}>
     {montants && p.inscrit && !groupe && (!p.partage
       ? <div className="vrm-cm-carton vrm-pm-partage" data-pm-partage="non">
         <b>{tr('pm.partagerTitre')}</b>
@@ -80,16 +84,16 @@ export default function Palmares({ api, periode, critere, groupe, Avatar }) {
         <button type="button" className="vrm-cm-lien" onClick={() => partager(false)} disabled={occupe} data-pm-ne-plus="">{tr('pm.retirerPartage')}</button></div>)}
     {msg && <p className="vrm-cm-msg" role="alert">{msg}</p>}
     <div className="vrm-cm-carton">
-      <div className="vrm-cm-palmares-tete"><div><h2 data-pm-titre="">{tr('pm.titre.' + critere)}</h2><p>{tr('l13.cm.per.' + periode)} · {tr('l13.cm.nMembres', { n: p.n })}</p></div></div>
+      <div className="vrm-cm-palmares-tete"><div><h2 data-pm-titre="">{tr('pm.titre.' + cr)}</h2><p>{tr('l13.cm.per.' + periode)} · {tr('l13.cm.nMembres', { n: p.n })}</p></div></div>
       {p.n === 0 ? <p className="vrm-cm-note vrm-pm-vide" data-pm-vide="">{tr('pm.vide')}</p> : <>
-        {p.moi && <div className="vrm-cm-rang-moi" data-pm-moi={p.moi.rang === null ? 'sans-rang' : p.moi.rang}><span>{tr('pm.taPlace')} <b>{rangCourt(p.moi.rang)} <small>/ {p.n}</small></b></span><Valeur critere={critere} l={p.moi} /></div>}
+        {p.moi && <div className="vrm-cm-rang-moi" data-pm-moi={p.moi.rang === null ? 'sans-rang' : p.moi.rang}><span>{tr('pm.taPlace')} <b>{rangCourt(p.moi.rang)} <small>/ {p.n}</small></b></span><Valeur critere={cr} l={p.moi} /></div>}
         {podium.length > 0 && <div className="vrm-cm-podium vrm-pm-podium" aria-label={tr('td.premieresPlaces')}>{podium.map((l) => <div className={'vrm-cm-laureat place-' + l.rang} key={l.pid} data-pm-podium={l.rang}>
           <span className="vrm-cm-place">{rangCourt(l.rang)}</span>{Avatar && <Avatar profil={l} grand />}<b title={l.pseudo}>{l.pseudo}</b><small>{l.ville}</small>
-          <span className="vrm-cm-score">{valeurTexte(critere, l.valeur)}</span></div>)}</div>}
+          <span className="vrm-cm-score">{valeurTexte(cr, l.valeur)}</span></div>)}</div>}
         <ol className="vrm-cm-classement vrm-pm-liste">{p.lignes.map((l) => <li key={l.pid} className={l.moi ? 'moi' : ''} data-pm-ligne={l.pid} data-pm-rang={l.rang === null ? 'sans' : l.rang}>
           <span className="vrm-cm-rang">{rangCourt(l.rang)}</span>
           <span className="vrm-cm-qui">{Avatar && <Avatar profil={l} />}<span><b>{l.pseudo}</b>{l.moi && <span className="vrm-cm-badge"> {tr('l13.cm.toi')}</span>}<small>{l.ville}</small></span></span>
-          <Valeur critere={critere} l={l} />
+          <Valeur critere={cr} l={l} />
         </li>)}</ol>
       </>}
       {montants && p.masques > 0 && <p className="vrm-cm-note" data-pm-masques-dit={p.masques}>{p.masques === 1 ? tr('pm.masques1') : tr('pm.masques', { n: p.masques })}</p>}
