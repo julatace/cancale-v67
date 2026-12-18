@@ -136,5 +136,5 @@ export default {
   "scan.r.cam.titre.sans": "Nessuna fotocamera",
   "scan.r.cam.sous.sans": "Scrivi il numero o il codice.",
   "scan.r.reessayer": "Riprova",
-  "scan.r.saisieDeux": "N. di tracciamento o codice di ritiro",
+  "scan.r.saisieDeux": "Tracciamento o codice",
 };

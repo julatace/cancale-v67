@@ -136,5 +136,5 @@ export default {
   "scan.r.cam.titre.sans": "Keine Kamera hier",
   "scan.r.cam.sous.sans": "Sendungsnummer oder Code eintippen.",
   "scan.r.reessayer": "Erneut versuchen",
-  "scan.r.saisieDeux": "Sendungsnummer oder Abholcode",
+  "scan.r.saisieDeux": "Sendungsnr. oder Code",
 };

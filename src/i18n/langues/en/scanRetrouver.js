@@ -136,5 +136,5 @@ export default {
   "scan.r.cam.titre.sans": "No camera here",
   "scan.r.cam.sous.sans": "Type the tracking number or code.",
   "scan.r.reessayer": "Try again",
-  "scan.r.saisieDeux": "Tracking number or pickup code",
+  "scan.r.saisieDeux": "Tracking no. or code",
 };

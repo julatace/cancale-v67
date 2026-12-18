@@ -136,5 +136,5 @@ export default {
   "scan.r.cam.titre.sans": "Pas de caméra ici",
   "scan.r.cam.sous.sans": "Tape le n° de suivi ou le code.",
   "scan.r.reessayer": "Réessayer",
-  "scan.r.saisieDeux": "N° de suivi ou code de retrait",
+  "scan.r.saisieDeux": "N° de suivi ou code",
 };

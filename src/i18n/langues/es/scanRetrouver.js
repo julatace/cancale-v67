@@ -136,5 +136,5 @@ export default {
   "scan.r.cam.titre.sans": "Sin cámara aquí",
   "scan.r.cam.sous.sans": "Escribe el número o el código.",
   "scan.r.reessayer": "Reintentar",
-  "scan.r.saisieDeux": "N.º de seguimiento o código de recogida",
+  "scan.r.saisieDeux": "Seguimiento o código",
 };
