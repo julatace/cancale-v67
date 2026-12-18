@@ -33,6 +33,8 @@ export function etapesPaiement({ serveur, cgv = null, proAccueil = false, propri
   if (serveur === undefined) return undefined;
   const s = serveur && serveur.etapes ? serveur.etapes : null;
   const e = (k) => (s && s[k] ? ETAT(s[k].etat) : 'pas-su');
+  // (18 déc.) La liste COMPLÈTE des événements à cocher vient du serveur (EVENEMENTS_WEBHOOK, api/_lib/ouverture-paiements.js).
+  const evts = s && s.webhook && Array.isArray(s.webhook.evenements) ? s.webhook.evenements.map(String) : [];
   const cgvM = cgvManquants(cgv);
   const liste = [
     { cle: 'mentions', titre: 'Mentions légales', etat: e('mentions'),
@@ -61,9 +63,9 @@ export function etapesPaiement({ serveur, cgv = null, proAccueil = false, propri
       ou: 'Stripe → Webhooks → ton point → Secret de signature ; Vercel → STRIPE_WEBHOOK_SECRET.' },
     { cle: 'webhook', titre: 'Webhook chez Stripe', etat: e('webhook'),
       geste: s && s.webhook && s.webhook.desactive ? 'Le webhook est désactivé : réactive-le.'
-        : s && s.webhook && s.webhook.absent ? 'Ajoute le point vrm.center/api/stripe-webhook.'
+        : s && s.webhook && s.webhook.absent ? `Ajoute le point vrm.center/api/stripe-webhook${evts.length ? ` avec : ${evts.join(', ')}` : ''}.`
         : s && s.webhook && Array.isArray(s.webhook.manquants) && s.webhook.manquants.length ? `Ajoute : ${s.webhook.manquants.join(', ')}.`
-        : 'Adresse vrm.center/api/stripe-webhook, 5 événements.',
+        : `Adresse vrm.center/api/stripe-webhook${evts.length ? `, ${evts.length} événements` : ''}.`,
       ou: 'Stripe → Développeurs → Webhooks.' },
     { cle: 'proAccueil', titre: 'Offre Pro sur l’accueil', etat: proAccueil === true ? 'ok' : 'manque',
       geste: 'Prix Pro ✓ ? Dis à Claude : « ouvre Pro sur l’accueil ».',

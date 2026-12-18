@@ -120,7 +120,7 @@ async function controles(IN) {
       const e = IN.candidatDuJour({ owner: A, creeLe: cree(j), maintenant: T0 });
       if ((e && e.type) !== (t || undefined) && !(e === null && t === null)) f.push(`N6 jour ${j} : ${e ? e.type : 'rien'} au lieu de ${t || 'rien'}`);
     }
-    const sujets = { 'ins-j1': /premier compte/i, 'ins-j30': /dernier mot/i };
+    const sujets = { 'ins-j1': /premier compte|première plateforme/i, 'ins-j30': /dernier mot/i };
     const a = await passe(IN, { comptes: [[A, 1]], relie: { [A]: false } });
     dit(a.deps.envoyes[0] && sujets['ins-j1'].test(a.deps.envoyes[0].sujet), 'N6 J+1 : pas « Branche ton premier compte »');
   }

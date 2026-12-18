@@ -1,7 +1,7 @@
 // it · la barre d'onglets au choix (9 déc., src/ongletsChoix.js, src/onglets/ModifierBarre.jsx).
 export default {
   "onglets.plus": "Altro",
-  "onglets.plus.groupe": "Altro",
+  "onglets.plus.groupe": "Altre schermate",
   "onglets.modifier": "Modifica",
   "onglets.modifier.titre": "Schede della barra",
   "onglets.termine": "Fine",
@@ -28,5 +28,7 @@ export default {
   "onglets.espace.achats": "Acquisti",
   "onglets.espace.messages": "Messaggi",
   "onglets.espace.favoris": "Preferiti",
-  "onglets.espace.republier": "Ripubblica"
+  "onglets.espace.republier": "Ripubblica",
+  "onglets.espace.comptes": "I miei account · online",
+  "onglets.espace.comptesEnLigne": "{n} online"
 };

@@ -23,7 +23,7 @@ import { lireControleNuit, lireControleInstallation } from '../veilleLigne.js';
 import { nomPlateforme } from '../plateformes.js';
 import { lireLignesActions } from '../JaugeActions.jsx';
 import { CLE_DISCRETION, reglageDiscretion } from '../discretion.js';
-import { installerExtensionIci, nomNavigateurIci, navigateurIci } from '../navigateurExtension.js';
+import { installerExtensionIci, nomNavigateurIci, navigateurIci, mobileIci } from '../navigateurExtension.js';
 import { EXT_ATTENDUE, vmrExtPresent, vmrExtVersion, onVmrExt, load, FermeAuRetour, enTeteSession } from '../App.jsx';
 import { tr, dateRelative, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
@@ -45,9 +45,9 @@ export function useRetardIci() {
   const [ext, setExt] = React.useState(() => ({ on: vmrExtPresent(), v: vmrExtVersion() }));
   React.useEffect(() => onVmrExt(() => setExt({ on: vmrExtPresent(), v: vmrExtVersion() })), []);
   return React.useMemo(() => {
-    let nav = '', nomNav = '', inst = null;
-    try { nav = navigateurIci(); nomNav = nomNavigateurIci(); inst = installerExtensionIci(); } catch (_) {}
-    return retardIci({ on: ext.on, v: ext.v, attendue: EXT_ATTENDUE, nav, nomNav, inst });
+    let nav = '', nomNav = '', inst = null, ordinateur = true;
+    try { nav = navigateurIci(); nomNav = nomNavigateurIci(); inst = installerExtensionIci(); ordinateur = !/^ios/.test(mobileIci()); } catch (_) {}
+    return retardIci({ on: ext.on, v: ext.v, attendue: EXT_ATTENDUE, nav, nomNav, inst, ordinateur });
   }, [ext.on, ext.v]);
 }
 // La phrase, une fois (la ligne de fraîcheur et « Tout va bien ? » la disent pareil).

@@ -13,7 +13,7 @@
 //   livree    95 + 120           = 215,00 € (2)
 //   total                         = 847,23 € (8)  ·  bloquée (retour 440) 110 € À PART
 //   compte vendeuse_b écarté ⇒ 847,23 − 120 − 85 = 642,23 € (6)
-// R1 le résumé (Ventes · Tous) : le total, ses étapes en une ligne, un toucher ⇒ l'écran ;
+// R1 (RETIRÉ le 17 déc. : Ventes v4 n'a plus le résumé) le résumé (Ventes · Tous) : le total, ses étapes, un toucher ⇒ l'écran ;
 // R2 l'écran : le total = la somme des étapes ; chaque étape = la somme de ses ventes
 //    dépliées ; la bloquée hors total ; la date « vers le … » seulement là où le site
 //    l'écrit (Vestiaire), « — » + la raison pour Vinted ;
@@ -21,7 +21,7 @@
 // R4 par site puis par compte : Vinted = la somme de ses comptes ; Vestiaire 353,23 € ;
 // R5 les deux autres sommes (porte-monnaie, reçu) nommées, jamais additionnées :
 //    aucun texte n'écrit total + l'une d'elles ; le total n'est écrit qu'UNE fois ;
-// R6 Ma journée et Argent montrent le résumé, et il ouvre le même écran ;
+// R6 Argent (v4 : la rangée « À venir ») montre le total et ouvre le même écran ; Ma journée : RETIRÉ le 17 déc. (Aujourd'hui v4) ;
 // R7 compte écarté ⇒ hors total ;
 // R8 à 390 px : rien ne déborde, cibles ≥ 44 px dans l'écran ; aucune erreur, ni NaN.
 // `SHOTS=<dossier>` : les captures (390 et 1512, clair et sombre).
@@ -98,6 +98,22 @@ const ouvrirEcran = async (pg) => {
   await pg.waitForTimeout(500);
   return !!(await pg.$('[data-argent-a-venir-ecran]'));
 };
+// (17 déc., bancs réparés) Argent v4 : la rangée « À venir » (`data-arg-avenir="attente"`, src/ecrans/Compta.jsx `aVenirL`) porte le
+// total (`data-v2-argent-valeur`, centimes) et ouvre le MÊME écran « Argent à venir » (src/ArgentAVenirEcran.jsx).
+const ligneArgent = (pg) => pg.evaluate(() => {
+  const e = [...document.querySelectorAll('[data-arg-avenir="attente"]')].find((x) => x.getClientRects().length);
+  return e ? { total: e.getAttribute('data-v2-argent-valeur'), texte: e.innerText.replace(/\s+/g, ' ').trim(), h: Math.round(e.getBoundingClientRect().height) } : null;
+});
+const ouvrirDepuisArgent = async (pg) => {
+  await aller(pg, 'compta', 3000);
+  await pg.waitForSelector('[data-arg-avenir="attente"]', { timeout: 20000 }).catch(() => {});
+  await pg.waitForTimeout(800);
+  const r = await ligneArgent(pg);
+  if (r) { const b = await pg.$$('[data-arg-avenir="attente"]'); for (const x of b) { if (await x.isVisible()) { await x.click(); break; } } }
+  await pg.waitForSelector('[data-argent-a-venir-ecran]', { timeout: 6000 }).catch(() => {});
+  await pg.waitForTimeout(500);
+  return { r, ouvert: !!(await pg.$('[data-argent-a-venir-ecran]')) };
+};
 const fermerEcran = async (pg) => { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500); };
 const lireEcran = (pg) => pg.evaluate(() => {
   const E = document.querySelector('[data-argent-a-venir-ecran]');
@@ -125,16 +141,18 @@ const fr = (c) => (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(
       const o = await NV.ouvrir(nav, { W, sombre, base: jeu(false), tab: 'cat_ventes' });
       const pg = o.pg;
       try {
-        await pg.waitForSelector('section.vrm-a-venir[data-a-venir]', { timeout: 25000 }).catch(() => {});
-        await pg.waitForTimeout(1500);
         // ── R1 le résumé ──
-        const R = await resume(pg);
-        // Ventes s'ouvre sur Vinted : le résumé y dit SA part (la même règle, `aVenirPour`).
-        dit(!!R && R.total === '49400' && R.n === '6', `R1 ${T} Ventes · Vinted : le résumé dit la part Vinted, 494 € pour 6 ventes`, JSON.stringify(R));
-        dit(!!R && R.etapes === 'envoyer=2 route=2 livree=2 bloquee=1', `R1 ${T} les étapes Vinted en une ligne (2 à envoyer, 2 en route, 2 livrées, 1 en litige hors total)`, R && R.etapes);
-        await capture(pg, `av-ventes-${W}-${sombre ? 'sombre' : 'clair'}`);
-        const ouvert = await ouvrirEcran(pg);
-        dit(ouvert, `R1 ${T} un toucher sur le résumé ouvre l'écran « Argent à venir »`);
+        // ⛔ RETIRÉ le 17 déc. 2026 (bancs réparés, décision du coordinateur) : Ventes v4 n'a plus le résumé `section.vrm-a-venir`
+        // (retiré exprès avec la refonte v4 de Ventes, 9-10 déc.) ; on ne le remet pas. Contrôles retirés, gardés pour mémoire :
+        //   dit(R.total === '49400' && R.n === '6', 'R1 Ventes · Vinted : le résumé dit la part Vinted, 494 € pour 6 ventes');
+        //   dit(R.etapes === 'envoyer=2 route=2 livree=2 bloquee=1', 'R1 les étapes Vinted en une ligne');
+        //   dit(ouvrirEcran(pg), 'R1 un toucher sur le résumé ouvre l'écran « Argent à venir »');
+        // L'écran lui-même (R2–R5, R8) reste exigé : il s'ouvre depuis Argent v4 (R6 Argent, porté).
+        const A0 = await ouvrirDepuisArgent(pg);
+        dit(!!A0.r && A0.r.total === '84723', `R6 ${T} Argent : la rangée « À venir » dit le total (847,23 €)`, JSON.stringify(A0.r));
+        if (tel) dit(!!A0.r && A0.r.h >= 44, `R8 ${T} Argent : la rangée « À venir » se touche (≥ 44 px)`, A0.r && String(A0.r.h));
+        dit(A0.ouvert, `R6 ${T} Argent : un toucher sur « À venir » ouvre l'écran « Argent à venir »`);
+        await capture(pg, `av-compta-${W}-${sombre ? 'sombre' : 'clair'}`);
         const E = await lireEcran(pg);
         if (E) {
           // ── R2 les étapes ──
@@ -185,16 +203,11 @@ const fr = (c) => (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(
           await fermerEcran(pg);
         }
         // ── R6 Ma journée et Argent ──
-        for (const [ecran, q] of [['Ma journée', 'journee'], ['Argent', 'compta']]) {
-          await aller(pg, q, 4000);
-          const r = await resume(pg);
-          dit(!!r && r.total === '84723', `R6 ${T} ${ecran} montre le résumé (847,23 €)`, JSON.stringify(r));
-          const ok2 = r ? await ouvrirEcran(pg) : false;
-          const e = ok2 ? await lireEcran(pg) : null;
-          dit(!!e && e.total === 84723, `R6 ${T} ${ecran} : un toucher ouvre le même écran, le même total`, e && e.total);
-          if (ok2) { if (ecran === 'Ma journée') await capture(pg, `av-journee-ecran-${W}-${sombre ? 'sombre' : 'clair'}`); await fermerEcran(pg); }
-          await capture(pg, `av-${q}-${W}-${sombre ? 'sombre' : 'clair'}`);
-        }
+        // Argent : porté plus haut (la rangée « À venir » d'Argent v4 ouvre l'écran, le même total — jugé par R2 sur cet écran).
+        // ⛔ RETIRÉ le 17 déc. 2026 (bancs réparés, décision du coordinateur) : Ma journée v4 (Aujourd'hui, maquette du 9 déc.) n'a plus
+        // le résumé `section.vrm-a-venir` (le porte-monnaie « En attente · Disponible » le remplace) ; on ne le remet pas. Retirés :
+        //   dit(resume(journee).total === '84723', 'R6 Ma journée montre le résumé (847,23 €)');
+        //   dit(lireEcran(après toucher).total === 84723, 'R6 Ma journée : un toucher ouvre le même écran, le même total');
         const errs = [...o.journal.erreurs, ...o.journal.console];
         dit(!errs.length, `R8 ${T} aucune erreur d'app`, errs.join(' | '));
       } finally { await o.ctx.close(); }
@@ -203,10 +216,8 @@ const fr = (c) => (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(
     {
       const o = await NV.ouvrir(nav, { W: 1512, sombre: false, base: jeu(true), tab: 'cat_ventes' });
       try {
-        await o.pg.waitForSelector('section.vrm-a-venir[data-a-venir]', { timeout: 25000 }).catch(() => {});
-        await o.pg.waitForTimeout(1500);
-        const R = await resume(o.pg);
-        const ouv = R ? await ouvrirEcran(o.pg) : false;
+        // (17 déc.) ouvert depuis Argent v4 (le résumé de Ventes est retiré, voir R1).
+        const ouv = (await ouvrirDepuisArgent(o.pg)).ouvert;
         const E = ouv ? await lireEcran(o.pg) : null;
         dit(!!E && E.total === 64223 && E.n === 6 && !/vendeuse_b/.test(E.texte), 'R7 vendeuse_b écartée : 642,23 € pour 6 ventes, ni son argent ni son nom', JSON.stringify(E && { t: E.total, n: E.n }));
       } finally { await o.ctx.close(); }

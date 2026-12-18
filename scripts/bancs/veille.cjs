@@ -1,10 +1,13 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// BANC : LA VEILLE DANS MA JOURNÉE (11 nov., lot agent2-veille)
+// BANC : LA VEILLE DANS « TOUT VA BIEN ? », JAMAIS DANS MA JOURNÉE (11 nov., lot agent2-veille ; 18 déc.)
 //        npm run build && BANC_PORT=$((20000+RANDOM%20000)) node -r ./scripts/bancs/_porte-banc.cjs scripts/bancs/veille.cjs
 // ═══════════════════════════════════════════════════════════════════════════
 // La VRAIE Ma journée sur une base INVENTÉE (aucune donnée réelle) : les lignes
 // `vrm_veille_chiffres` (forme de src/veilleChiffres.js, fabriquée par ses propres
 // fonctions) et `vrm_controle_nuit` / `vrm_controle_installation` (src/controleNuit.js).
+//   ⚠️ (18 déc., Julien : « encore un truc de débile ») La carte QUITTE Ma journée : un contrôle interne n'est ni une
+//      notification ni une carte récurrente. A0 : une vraie alerte ⇒ RIEN dans Ma journée. A et E se jouent dans
+//      Réglages → « Tout va bien ? », où elle reste, en silence.
 //   A. Le stock passé de 180 à 120 en une nuit : une carte AMBRE, le titre, « Vérifie »,
 //      le geste (44 px) ; « C'est vérifié » écrit `vus` en comparer-et-échanger
 //      (`data->>rev=eq.`) et la carte s'en va ; contrôle tout lu à 0 ⇒ « Tout est en ordre ✓ ».
@@ -95,8 +98,9 @@ async function page(b, T, { sombre = false } = {}) {
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
   return { ctx, pg, errs, ecrits, lus };
 }
-const ouvrir = async (pg, attendre = true) => {
-  await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
+const TOUT_VA_BIEN = '?tab=settings&section=toutvabien';
+const ouvrir = async (pg, attendre = true, ou = '?tab=journee') => {
+  await pg.goto(`http://localhost:${PORT}/${ou}`, { waitUntil: 'domcontentloaded' });
   if (attendre) await pg.waitForSelector('[data-veille]', { timeout: 30000 }).catch(() => {});
   else await pg.waitForTimeout(6000);
   await pg.waitForTimeout(500);
@@ -155,7 +159,10 @@ const capture = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { rec
         await essaie('A' + suf, async () => {
           ROWS = [ligneStock(), ctlOk()]; PANNE = null;
           const { ctx, pg, errs, ecrits, lus } = await page(b, T, { sombre });
-          await ouvrir(pg);
+          await ouvrir(pg, false);
+          const s0 = await lire(pg);
+          dit(s0 === null, 'A0 (18 déc.) une vraie alerte du stock ⇒ RIEN dans Ma journée (contrôle interne)', s0 && s0.texte);
+          await ouvrir(pg, true, TOUT_VA_BIEN);
           const s = await lire(pg);
           const a = s && s.alertes[0];
           dit(s && s.alertes.length === 1 && a.type === 'stock' && /Ton stock est passé de 180 à 120 en une nuit/.test(a.titre), 'A1 la carte du stock : « Ton stock est passé de 180 à 120 en une nuit »', s && JSON.stringify(s.alertes.map((x) => x.titre)));
@@ -172,7 +179,7 @@ const capture = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { rec
           const s2 = await lire(pg);
           const patch = ecrits.find((e) => /vrm_veille_chiffres/.test(e.u) && e.data);
           dit(patch && /data->>rev=eq\.3/.test(patch.u) && patch.data.vus && patch.data.vus[a.k] && patch.data.rev === 4, 'A8 « C’est vérifié » écrit `vus` en comparer-et-échanger (rev 3 → 4)', patch && patch.u.slice(-80));
-          dit(s2 === null || s2.alertes.length === 0, 'A9 la carte s’en va (rien d’autre de la veille dans Ma journée)', s2 && JSON.stringify(s2.alertes));
+          dit(s2 === null || s2.alertes.length === 0, 'A9 la carte s’en va (rien d’autre de la veille)', s2 && JSON.stringify(s2.alertes));
           dit(!errs.length, 'A10 aucune erreur de page', errs.join(' | ').slice(0, 200));
           await ctx.close();
         });
@@ -210,14 +217,17 @@ const capture = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { rec
         await essaie('E' + suf, async () => {
           ROWS = [ligneMois(), ctlOk()]; PANNE = null;
           const { ctx, pg } = await page(b, T, { sombre });
-          await ouvrir(pg);
+          await ouvrir(pg, false);
+          const s0 = await lire(pg);
+          dit(s0 === null, 'E0 (18 déc.) le CA d’un mois passé qui baisse ⇒ RIEN dans Ma journée', s0 && s0.texte);
+          await ouvrir(pg, true, TOUT_VA_BIEN);
           const s = await lire(pg);
           const a = s && s.alertes[0];
           dit(a && a.type === 'mois' && /Ton CA d’octobre 2026 est passé de 1.240.€ à 980.€/.test(a.titre), 'E1 le CA d’octobre (mois passé) qui baisse : sa carte', a && a.titre);
           await capture(pg, `journee-mois-${suf}`);
           await pg.locator('[data-veille-geste="mois"]').click();
           await pg.waitForFunction(() => !document.querySelector('[data-veille]'), null, { timeout: 8000 }).catch(() => {});
-          dit(await pg.evaluate(() => !document.querySelector('[data-veille]')), 'E2 « Voir le mois » quitte Ma journée vers Argent');
+          dit(await pg.evaluate(() => !document.querySelector('[data-veille]')), 'E2 « Voir le mois » quitte « Tout va bien ? » vers Argent');
           await ctx.close();
         });
       }

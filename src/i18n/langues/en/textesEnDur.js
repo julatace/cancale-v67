@@ -495,8 +495,6 @@ export default {
   "td.ordreListe": "List order",
   "td.mesAutresComptes": "And my other accounts?",
   "td.tempsEntreDeuxArticles": "Time between two items",
-  "td.clePhotoroom": "Your Photoroom key",
-  "td.cleApiPhotoroom": "Photoroom API key",
   "td.montantPasPrixVente": "Amount not sure: sale price or sum received? Each total says so alongside (“at least”).",
   "td.vestiaireNeDitPas": "Vestiaire doesn’t say whether it’s read",
   "td.retirerEtape": "Remove this step",

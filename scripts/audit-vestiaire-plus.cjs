@@ -12,7 +12,7 @@
 //   V4  l'argent : versé le … ⇒ le mois du CA (heure de Paris) ; estimé ⇒ pas dans le CA ; rien ⇒ dit.
 //   F1  photos : étiquette pas choisie ⇒ manque ; trop peu de photos (chaussures) ⇒ manque ;
 //       ce que VRM ne peut pas voir (semelle, n° de série) ⇒ « à vérifier », jamais « ok » ni « manque ».
-//   F2  sans clé Photoroom : le fond est CONSEILLÉ, il n'arrête pas « Préparer ».
+//   F2  photos pas détourées (Studio photo) : le fond est CONSEILLÉ, il n'arrête pas « Préparer ».
 //   O1  Ma journée : les offres à toi, celle qui expire le plus tôt d'abord, au plus 4, le reste COMPTÉ ;
 //       une expirée, une offre envoyée par toi, une offre « pas lue » ⇒ jamais.
 //   C1  le code : Ma journée lit `vc_offres` et pousse « vestiaire-offre » ; le récapitulatif
@@ -105,13 +105,13 @@ const etats = (p) => p.etapes.map((x) => x.etat).join(',');
   dit(pd2.direct === true && pd2.etapes[1].etat === 'encours', 'V5 · la frise seule (`sellerDelivery: ongoing`) suffit, sans le statut', [cles(pd2), etats(pd2)]);
   dit(!P.parcoursVenteVc(MES).direct && !P.parcoursVenteVc(ctl).direct, 'V5 · une vente à envoyer, ou au contrôle chez Vestiaire, garde le parcours par Vestiaire', [cles(P.parcoursVenteVc(MES)), cles(P.parcoursVenteVc(ctl))]);
 
-  const f1 = Ph.photosExigeesVc({ famille: 'chaussures', nPhotos: 2, etiquette: 'pas-choisie', photoroom: true });
+  const f1 = Ph.photosExigeesVc({ famille: 'chaussures', nPhotos: 2, etiquette: 'pas-choisie', detourees: true });
   dit(f1.manque.includes('etiquette2') && f1.manque.includes('nombre') && f1.liste === 'faq', 'F1 · chaussures, 2 photos, étiquette pas choisie ⇒ manquent : l’étiquette en 2ᵉ, le nombre (au moins 4)', f1.manque);
   const vs = Object.fromEntries(f1.vues.map((v) => [v.k, v.etat]));
   dit(vs.semelle === 'a-verifier' && vs.serie === 'a-verifier' && vs.origine === 'a-verifier' && vs.pointure === 'a-verifier', 'F1 · ce que VRM ne voit pas (semelle, n° de série, preuve d’origine) ⇒ « à vérifier », jamais « ok »', vs);
-  const f2 = Ph.photosExigeesVc({ famille: 'chaussures', nPhotos: 6, etiquette: 'choisie', photoroom: false });
-  dit(f2.manque.length === 0 && f2.conseille.includes('fond'), 'F2 · sans clé Photoroom : le fond est CONSEILLÉ, rien ne bloque', f2);
-  const f3 = Ph.photosExigeesVc({ famille: 'vetements', nPhotos: 5, etiquette: 'choisie', photoroom: null });
+  const f2 = Ph.photosExigeesVc({ famille: 'chaussures', nPhotos: 6, etiquette: 'choisie', detourees: false });
+  dit(f2.manque.length === 0 && f2.conseille.includes('fond'), 'F2 · photos pas détourées : le fond est CONSEILLÉ, rien ne bloque', f2);
+  const f3 = Ph.photosExigeesVc({ famille: 'vetements', nPhotos: 5, etiquette: 'choisie', detourees: null });
   dit(f3.liste === 'pas-relue' && f3.vues.find((v) => v.k === 'nombre').etat === 'a-verifier', 'F1 · une catégorie dont la liste n’a pas été relue le DIT (pas d’« ok » inventé)', f3);
 
   const T = Date.parse('2026-11-11T10:00:00Z');

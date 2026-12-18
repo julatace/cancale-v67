@@ -129,7 +129,7 @@ async function verifier(racine, { muet = false } = {}) {
   await I.choisirLangue('fr', () => {});
 
   // ── P : panne longue chez un vendeur (50) ──
-  const BI = sansCom(fonction(APP, 'function BaseInjoignable() {'));
+  const BI = sansCom(fonction(APP, 'function BaseInjoignable('));
   const vend = FR['popups.panne.vendeurLongue'] || '';
   dit(/\{depuis\}/.test(vend) && !/quelques minutes|momentanément/.test(vend) && /tr\('popups\.panne\.vendeurLongue', \{ depuis \}\)/.test(BI), 'panne longue, vendeur : « VRM est indisponible depuis 2 jours. » (sa durée réelle, jamais « dans quelques minutes »)', vend);
   dit(/data-panne-statut[^>]*|href="\/statut"[^>]*data-panne-statut/.test(BI) && /tr\('popups\.panne\.codesPlusBas'\)/.test(BI), 'panne longue, vendeur : où suivre le retour (/statut) et ses codes de retrait restent lisibles');

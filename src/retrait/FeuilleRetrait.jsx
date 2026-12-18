@@ -17,7 +17,7 @@
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { Feuille, Plaque, titreTaille } from '../natif/index.js';
+import { Feuille, Plaque, titreTaille, Glyphe } from '../natif/index.js';
 import { guideRetraits, journalEbayParId, cleMarque, aRemettreEbay, NOM_SITE, BOUTON_SITE } from '../../api/_lib/retrait-guide.js';
 import { RETIRER_CLE, RETRAITS_REGISTRE, RETIRER_REGLAGE_CLE } from '../retirerPartout.js';
 import { agirMaintenant, useFaitsAgir, envoyerSerie } from '../agir/porte.js';
@@ -156,7 +156,7 @@ function motDe(l, envoi) {
   if (l.etat === 'vu') return tr('rpg.ligne.' + l.mot);
   if (l.etat === 'note') return tr('rpg.etat.note');
   if (l.etat === 'verifier') return tr('rpg.etat.verifier');
-  if (l.etat === 'pasSur') return tr('rpg.etat.pasSur');
+  if (l.etat === 'pasSur') return tr(l.raison === 'email' ? 'rpg.etat.email' : 'rpg.etat.pasSur');
   if (l.etat === 'aToi') return tr('rpg.etat.aToi');
   // (11 déc.) La ligne dit le SITE puis ce qui s'y passe (« Leboncoin · encore en ligne ») : sans le mot, « Leboncoin » seul
   // à côté d'un prix se lisait « vendue sur Leboncoin » (capture de Julien).
@@ -348,8 +348,10 @@ export function CarteRetraits({ marge = false, rangee = false } = {}) {
   // `rangee` : UNE rangée de hauteur fixe (72 px), réservée dès la 1re image par Ma journée (src/ecrans/Comptabilite.jsx) ; les
   // ventes défilent de côté. Le compte peut changer (lectures du registre), la place jamais : rien de lu ⇒ la même rangée vide,
   // plus rien à faire ⇒ « Retraits à jour » à la même place jusqu'à la prochaine ouverture.
+  // (17 déc., revue) « Retraits à jour » n'est plus une carte pleine largeur (rien à faire ne pèse pas comme un geste) : UNE ligne
+  // discrète, coche + texte, sans fond ; la place réservée se rend (un retrait, jamais une poussée). Une vente à retirer garde sa carte.
   if (rangee && !l.length) return lu
-    ? <section className="rpg-carte rpg-carte-rangee" aria-label={tr('rpg.nom')} data-rpg-carte="0"><div className="rpg-carte-l rpg-carte-ajour" data-rpg-ajour=""><span className="rpg-photo" aria-hidden="true"/><span className="rpg-ligne-titre">{tr('rpg.aJour')}</span><span/></div></section>
+    ? <p className="rpg-ajour-ligne" data-rpg-carte="0" data-rpg-ajour=""><Glyphe nom="check" taille={16}/><span>{tr('rpg.aJour')}</span></p>
     : <section className="rpg-carte rpg-carte-rangee" aria-hidden="true" data-rpg-carte=""><div className="rpg-carte-l rpg-carte-attente"/></section>;
   return (
     <>

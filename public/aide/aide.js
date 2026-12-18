@@ -1,5 +1,5 @@
 // Centre d'aide VRM (8 nov.) — servi par VRM (la politique de contenu n'autorise
-// aucun script en ligne). Deux choses :
+// aucun script en ligne). Trois choses :
 //   1. le thème choisi dans l'app (`vinted_dark`), sinon celui du système ;
 //   2. la recherche de la page d'accueil : dans le navigateur, sur
 //      index-recherche.json (titre, résumé, texte des articles), sans accents ni
@@ -38,5 +38,17 @@
     if (form) form.addEventListener('submit', function (e) { e.preventDefault(); var vus = lignes.filter(function (l) { return !l.hidden; }); if (vus.length === 1) { var a = vus[0].querySelector('a'); if (a) location.href = a.href; } });
     try { var q = new URLSearchParams(location.search).get('q'); if (q) { champ.value = q; filtrer(); } } catch (e) {}
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', brancher); else brancher();
+  // 3. (18 déc.) La version de l'extension SERVIE (public/extension-version.json, montée avec chaque version) :
+  //    jamais un numéro figé dans la page. Illisible ⇒ « la plus récente » reste (jamais un faux numéro).
+  function versionServie() {
+    var cases = document.querySelectorAll('[data-version-extension]');
+    if (!cases.length || typeof fetch !== 'function') return;
+    fetch('/extension-version.json', { cache: 'no-store', credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var v = j && String(j.version || '');
+      if (!/^\d+(\.\d+){1,3}$/.test(v)) return;
+      for (var i = 0; i < cases.length; i++) { cases[i].textContent = v; cases[i].setAttribute('data-version-extension', v); }
+    }).catch(function () {});
+  }
+  function demarrer() { brancher(); versionServie(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();
 })();

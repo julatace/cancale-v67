@@ -365,6 +365,8 @@ function Racine() {
 
 // (1er déc., décision de Julien « active les stats ») La mesure d'audience sans cookie (public/stats.js : Vercel Web
 // Analytics servi par vrm.center, adresse nettoyée avant l'envoi) — sur vrm.center SEULEMENT, jamais ailleurs.
+// (18 déc.) public/stats.js ne fait rien tant que MESURE_AUDIENCE (src/accueil-reglages.js, recopiée dans stats.js et
+// comparée par scripts/audit-confidentialite-sous-traitants.cjs) est éteinte.
 try { if (window.location.hostname === 'vrm.center') { const st = document.createElement('script'); st.src = '/stats.js'; st.defer = true; document.head.appendChild(st); } } catch (_) {}
 const monter = () => ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode><DernierFilet><Racine /></DernierFilet></React.StrictMode>

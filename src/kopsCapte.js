@@ -74,8 +74,18 @@ export function achatsDeLignesTiers(lignes) {
   for (const l of lignes) {
     const via = viaDeLigne(l && l.id);
     const a = l && l.achats && typeof l.achats === 'object' && !Array.isArray(l.achats) ? l.achats : {};
+    // (18 déc., Julien : « les 7 comptes doivent apparaître ») L'achat lu porte le PSEUDO de son compte d'achat, rarement son
+    // identifiant : sans lui, tous les achats de l'outil tombaient sous UN compte « import ». L'identifiant est repris de la
+    // liste des comptes de LA MÊME ligne, par pseudo EXACT et seulement s'il est unique (deux identifiants ⇒ rien posé).
+    const idsParPseudo = new Map();
+    for (const c of Object.values(l && l.comptes && typeof l.comptes === 'object' ? l.comptes : {})) {
+      const ps = c && typeof c.pseudo === 'string' ? c.pseudo : '', id = c && /^\d{1,20}$/.test(String(c.id || '')) ? String(c.id) : '';
+      if (!ps || !id) continue;
+      const e = idsParPseudo.get(ps) || new Set(); e.add(id); idsParPseudo.set(ps, e);
+    }
     for (const brut of Object.values(a)) {
       const r = recCapte(brut, via); if (!r) continue;
+      if (!r.compteId && r.compte && idsParPseudo.has(r.compte) && idsParPseudo.get(r.compte).size === 1) r.compteId = [...idsParPseudo.get(r.compte)][0];
       const k = identitesRec(r).map((x) => idx.get(x)).find(Boolean);
       const fus = k ? fusionnerRec(out[k], r) : r;
       if (k && k !== fus.cle) delete out[k];

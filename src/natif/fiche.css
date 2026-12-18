@@ -305,3 +305,16 @@
 @layer vrm-natif {
   .nf-lot { margin: 8px 0 0; }
 }
+/* (18 déc., publier-relier-gestes n°5) La carte « Acheté 38 € le 9 déc. ? » · « C'est le même » (fiche d'une annonce sans achat),
+   et (n°3) « En file » à la place de « Publier ». Jetons seulement ; cibles 44 px par les boutons natifs. */
+@layer vrm-natif {
+  .nf-carte-achat { display: flex; flex-direction: column; gap: 12px; margin: 0 0 16px; padding: 14px; border-radius: 16px; background: var(--n-carte); }
+  .nf-carte-achat-tete { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .nf-carte-achat-photo { flex: none; }
+  .nf-carte-achat-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .nf-carte-achat-q { font-weight: 600; font-size: 17px; line-height: 22px; color: var(--n-encre); }
+  .nf-carte-achat-titre { font-size: 13px; line-height: 18px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nf-carte-achat-gestes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .nf-carte-achat-gestes .n-bouton { min-height: 44px; }
+  .nf-en-file { font-size: 13px; line-height: 18px; color: var(--n-encre-2); }
+}

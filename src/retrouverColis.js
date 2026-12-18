@@ -43,10 +43,11 @@ export function lireSourcesColis() {
 // (17 nov., lot scan-bordereau-vente) Un code lu qui n'est pas un n° de suivi connu : chaque source qui sait
 // chercher dans ses étiquettes (`chercher(code)` ⇒ { etat, enregistrements, pasLus }) le cherche ; les trouvés
 // sont réunis (sorte + clé une fois). Rend { etat: 'un' | 'plusieurs' | 'aucun' | 'pasSu', trouves }.
-export async function chercherCodeSources(code, chercheurs) {
+// (18 déc.) `opts` : { brut, suivi } — le code tel que lu et le n° de suivi qu'on en a tiré (les codes-barres du PDF).
+export async function chercherCodeSources(code, chercheurs, opts = {}) {
   const vus = new Map(); let pasSu = false;
   for (const f of (Array.isArray(chercheurs) ? chercheurs : [])) {
-    let r = null; try { r = await f(code); } catch (_) { r = null; }
+    let r = null; try { r = await f(code, opts); } catch (_) { r = null; }
     if (!r) { pasSu = true; continue; }
     if (r.etat === 'pasSu') pasSu = true;
     for (const e of (Array.isArray(r.enregistrements) ? r.enregistrements : [])) if (e && e.cle != null) vus.set(`${e.sorte || ''}:${e.cle}`, e);

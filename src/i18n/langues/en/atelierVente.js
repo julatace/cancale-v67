@@ -242,6 +242,13 @@ export default {
   "stu.galerie": "Gallery",
   "stu.publierTitre": "Publish",
   "stu.publierSous": "Pick a folder",
+  // (17 déc., studio-suite) la suite après le filigrane, « En préparation »
+  "stu.range": "Saving the photos…",
+  "stu.preparer": "Prepare the listing",
+  "stu.plusTard": "Later",
+  "stu.prep.titre": "In progress · {n}",
+  "stu.prep.tout": "See all · {n}",
+  "stu.prep.sansTitre": "Untitled item",
   "ea.refus.saisi": "This number can’t be read: digits, with at most one letter prefix.",
   "ea.refus.archive": "A “B” number is the archive: it is never given again.",
   "ea.refus.pris": "This number is already used: a number is never given twice.",

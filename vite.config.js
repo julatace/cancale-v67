@@ -72,7 +72,17 @@ const versionEtat = () => ({
 // entière (67 Ko compressés, ~1 700 lignes) à l'ouverture. Garde : scripts/audit-nouveautes-recentes.cjs.
 const nouveautesRecentes = () => ({
   name: 'vrm-nouveautes-recentes',
+  // (18 déc., train) un morceau de traductions PAR LANGUE, importé à la demande par le module fabriqué.
+  resolveId(id) { return id.startsWith('virtual:vrm-nouveautes-recentes/') ? '\0' + id : null; },
   async load(id) {
+    if (id.startsWith('\0virtual:vrm-nouveautes-recentes/')) {
+      const { recentesLangueSource, LANGUES_RECENTES } = await import('./src/nouveautesRecentesBuild.js');
+      const langue = id.slice('\0virtual:vrm-nouveautes-recentes/nouveautes-'.length);
+      if (!LANGUES_RECENTES.includes(langue)) return 'export default Object.freeze({});\n';
+      const { NOUVEAUTES } = await import('./src/nouveautes.js');
+      const { TRADUCTIONS_NOUVEAUTES } = await import('./src/nouveautesLangues.js');
+      return recentesLangueSource(NOUVEAUTES, TRADUCTIONS_NOUVEAUTES, Date.now(), langue);
+    }
     if (!/[\\/]src[\\/]nouveautesRecentes\.js$/.test(id.split('?')[0])) return null;
     const { recentesSource } = await import('./src/nouveautesRecentesBuild.js');
     const { NOUVEAUTES } = await import('./src/nouveautes.js');
@@ -314,7 +324,12 @@ const prechargerApp = () => ({
         for (const f of [c.fileName, ...(c.imports || [])]) if (!deja.has(f) && !js.includes(f) && !ensuite.includes(f) && !l.includes(f)) l.push(f);
       }
       const ouverture = Object.entries(parEcran).map(([e, l]) => e + '=' + l.map(base).join(',')).join(';');
-      const attrs = { src: '/demarrage-app.js', 'data-js': js.map(base).join(','), 'data-css': css.filter((f) => !deja.has(f)).map(base).join(','), 'data-js-ensuite': ensuite.map(base).join(','), 'data-js-ouverture': ouverture };
+      // (17 déc., ouverture instantanée) Les feuilles de CE build par nom de morceau (`App-<empreinte>`, sans `assets/` ni `.css`) :
+      // une copie d'écran prise par la version d'avant pose les feuilles d'ici sous les mêmes noms (src/copieEcran.js `feuillesIci`).
+      const cssPoses = css.filter((f) => !deja.has(f));
+      // (17 déc.) Toutes les autres feuilles du build, la feuille d'entrée (`<link>` d'index.html, dans `deja`) comprise.
+      const cssNoms = Object.keys(bundle).filter((f) => /^assets\/[\w.-]+\.css$/.test(f) && !cssPoses.includes(f)).sort().map((f) => f.slice(7, -4));
+      const attrs = { src: '/demarrage-app.js', 'data-js': js.map(base).join(','), 'data-css': cssPoses.map(base).join(','), 'data-js-ensuite': ensuite.map(base).join(','), 'data-js-ouverture': ouverture, 'data-css-noms': cssNoms.join(',') };
       // ⚠️ (8 nov., CI verte) JAMAIS avant `<meta name="referrer">` : posée en
       // `head-prepend`, cette balise (et les préchargements qu'elle pose) partait
       // avant que la page ait lu sa politique de référent — avec l'en-tête de Vercel

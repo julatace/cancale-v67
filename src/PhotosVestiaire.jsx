@@ -4,8 +4,8 @@
 // Une ligne courte (« Photos Vestiaire : 1 manque · 6 à vérifier ») qui déplie la
 // liste ; chaque vue dit son état (manque · ok · à vérifier) et d'où vient la
 // demande (aide de Vestiaire, ton formulaire, guide de vendeurs). Le geste
-// « Choisir l'étiquette » ouvre le choix déjà là ; le fond renvoie à la carte
-// « Ta clé Photoroom » de cet écran (le détourage existant, Vestiaire seul).
+// « Choisir l'étiquette » ouvre le choix déjà là ; le fond se détoure dans le
+// Studio photo de VRM (dans le navigateur, sans clé — 18 déc.).
 import React from 'react';
 import { photosExigeesVc } from './photosVestiaire.js';
 import { tr } from './i18n/index.js';
@@ -15,9 +15,9 @@ export function textePhotosManquantes(r) {
   return r.manque.map((k) => tr('vcPhotos.vue.' + k)).join(', ');
 }
 
-export default function PhotosVestiaire({ id, famille, nPhotos, etiquette, photoroom, onEtiquette }) {
+export default function PhotosVestiaire({ id, famille, nPhotos, etiquette, detourees = null, onEtiquette }) {
   const [ouvert, setOuvert] = React.useState(false);
-  const r = photosExigeesVc({ famille, nPhotos, etiquette, photoroom });
+  const r = photosExigeesVc({ famille, nPhotos, etiquette, detourees });
   const aVerifier = r.vues.filter((v) => v.etat === 'a-verifier').length;
   const resume = [r.manque.length ? tr('vcPhotos.resume.manque', { n: r.manque.length }) : tr('vcPhotos.resume.rienManque'), aVerifier ? tr('vcPhotos.resume.aVerifier', { n: aVerifier }) : ''].filter(Boolean).join(' · ');
   return (

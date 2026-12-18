@@ -7,6 +7,7 @@
 // l'abonnement, « propriétaire ») : on ne redemande pas à qui a déjà répondu.
 // Une écriture non confirmée ⇒ la rangée le dit et reste (« pas écrit » ≠ « écrit »).
 import React from 'react';
+import { noterUsage } from '../usage/noter.js';
 import { questionDue, etatApres, doitNoterPaye, MOT_MAX } from '../satisfaction.js';
 import { tr } from '../i18n/index.js';   // (7 déc., revue n° 49) chaque texte dans SA langue
 
@@ -46,6 +47,8 @@ export function NoteSatisfaction({ compteCreeLe, lireEtat, ecrireEtat, lireAbonn
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const d = questionDue({ maintenant: maintenant(), compteCreeLe, proprietaire: abo ? abo.proprietaire : undefined, statut: abo ? abo.statut : undefined, etat });
+  const montree = !fini && d.montrer;
+  React.useEffect(() => { if (montree) noterUsage('satisfaction-vue'); }, [montree]);   // (18 déc., pilotage-admin) parcours : question vue
   if (fini === 'merci') return <p style={{ ...S.muet, textAlign: 'center', margin: '24px 0 8px' }} data-note-satisfaction="merci">{tr('popups.note.merci')}</p>;
   if (fini || !d.montrer) return null;
 
@@ -59,6 +62,7 @@ export function NoteSatisfaction({ compteCreeLe, lireEtat, ecrireEtat, lireAbonn
     setEnvoi(false);
     if (!ok) { setErreur(true); return; }
     setEtat(n);
+    if (g === 'repondre') noterUsage('satisfaction-repondue');   // un compte, jamais la note ni le mot (ils vivent dans SA ligne)
     setFini(g === 'repondre' ? 'merci' : g);
   };
 

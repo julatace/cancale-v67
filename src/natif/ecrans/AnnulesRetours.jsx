@@ -13,10 +13,10 @@ import { tr, monnaie } from '../../i18n/index.js';
 import { Feuille } from '../Feuille.jsx';
 import { ListeGroupee, LigneListe, BoutonTexteV3 } from '../v3.jsx';
 import { argentARevenir } from '../../argentARevenir.js';
-import { SilhouetteV4 } from '../v4.jsx';   // (10 déc.) la MÊME vignette vide que les autres rangées d'Achats
+import { VignetteV4 } from '../v4.jsx';   // (10 déc.) la MÊME vignette vide que les autres rangées d'Achats
 
 const euros = (c) => (c == null ? '—' : monnaie(c / 100));
-const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><SilhouetteV4/></span>;
+const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><VignetteV4 src="" taille={0}/></span>;   // (17 déc.) la vignette de Ventes (case grise, silhouette), plus un trait sur le fond
 
 function Trace({ l }) {
   const faites = l.etat === 'rembourse' ? 3 : 2;
