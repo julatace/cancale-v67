@@ -160,6 +160,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tus artículos en filas claras', 'Precio y cuenta bajo el título, «hace 4 h».'],
     it: ['I tuoi articoli in righe pulite', 'Prezzo e account sotto il titolo, «4 h fa».'],
     de: ['Deine Artikel in klaren Zeilen', 'Preis und Konto unter dem Titel, „vor 4 Std.“.'],
+  'republier-main-propre': {
+    en: ['Repost by hand, in three steps', 'VRM finds the new listing by itself.'],
+    es: ['Republicar a mano, en tres pasos', 'VRM encuentra solo el anuncio nuevo.'],
+    it: ['Ripubblicare a mano, in tre passi', 'VRM ritrova da solo il nuovo annuncio.'],
+    de: ['Von Hand neu einstellen, in drei Schritten', 'VRM findet die neue Anzeige selbst.'],
   },
   'anneau-delai': {
     en: ['The deadline at a glance', 'A small ring and “4 d”: to pick up, to send.'],

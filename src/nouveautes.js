@@ -81,6 +81,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'fiche-achat-sur', date: '2026-12-18', titre: 'Fiche : l’achat sûr en un toucher', phrase: '« C’est le même » relie, « En file » attend.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (18 déc., veille-chiffres-silence) Julien : « encore un truc de débile » — la veille des chiffres et le contrôle de nuit ne sonnent plus.
   { id: 'controles-sans-notification', date: '2026-12-18', titre: 'Plus de « chiffre à vérifier » en notification', phrase: 'Les contrôles internes restent dans « Tout va bien ? ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (18 déc., republier-main-propre) Julien : une Puma republiée à la main, VRM lui proposait des Nike. Même compte, apparue après, même marque.
+  { id: 'republier-main-propre', date: '2026-12-18', titre: 'Republier à la main, en trois pas', phrase: 'VRM retrouve seul la nouvelle annonce.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.
