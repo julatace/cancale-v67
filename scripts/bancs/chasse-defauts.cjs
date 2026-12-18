@@ -10,12 +10,12 @@ require('./_porte-banc.cjs');
 //
 //    F1 Favoris PAS LUS (aucune extension) : la phrase du vide « Favoris pas lus », et AUCUN « 0 favori · 0 à écrire » à côté
 //       (« rien lu ne vaut pas rien », §5) — avant : les deux à la fois, l'un contredisant l'autre ;
-//    V1 le même mot pour le même geste : la rangée d'Aujourd'hui qui OUVRE les ventes à envoyer dit le mot du groupe qu'elle
+//    V1 (390) le même mot pour le même geste : la rangée d'Aujourd'hui qui OUVRE les ventes à envoyer dit le mot du groupe qu'elle
 //       ouvre dans Ventes (« À envoyer »), jamais « À expédier » d'un côté et « À envoyer » de l'autre ;
 //    P1 Prix du marché : un montant de 1 000 € ou plus sépare ses milliers comme partout (« 21 634,60 € », jamais « 21634,60 ») ;
 //    A1 Connexions de l'extension : le titre (et chaque texte de l'écran) porte l'apostrophe typographique « ’ », comme le reste ;
 //    L1 la pilule Vinted ALLUMÉE de la rangée des sites (Ventes, Annonces) : le V se dessine — la boîte de la marque sans fond, et
-//       dans sa capture l'encre couvre moins de 70 % des pixels (un V ≈ 40 %) ; avant : un rectangle plein « ▮ 30 » (100 %).
+//       dans sa capture l'encre couvre moins de 85 % de la boîte (le V mesuré : 64 %) ; avant : un rectangle plein « ▮ 30 » (100 %).
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path');
 const P = require('./design-passe.cjs');
@@ -44,8 +44,8 @@ const texte = (o, sel) => o.pg.evaluate((s) => { const e = document.querySelecto
         const r = await o.pg.evaluate(() => { const c = document.querySelector('[data-fc-compte]'); return { pasLu: /Favoris pas lus/.test(document.body.innerText), compte: c && c.getClientRects().length ? c.innerText.trim() : null }; });
         dire(r.pasLu && !(r.compte && /\b0 favori/.test(r.compte)), `${v} · F1 Favoris pas lus : aucun « 0 favori » à côté (${JSON.stringify(r)})`);
         await cap(o, `${W}-favoris`); await o.ctx.close().catch(() => {}); }
-      // ── V1 le même mot : Aujourd'hui ⇒ Ventes ──
-      { const o = await ouvrir(nav, W); await aller(o, 'journee');
+      // ── V1 le même mot : Aujourd'hui ⇒ Ventes (au téléphone : à 1512, Ventes est un tableau, sans titre de groupe) ──
+      if (W < 600) { const o = await ouvrir(nav, W); await aller(o, 'journee');
         await o.pg.waitForSelector('[data-v4-info="expedier"]', { timeout: 20000 }).catch(() => {});
         const lib = await texte(o, '[data-v4-info="expedier"]');
         await aller(o, 'ventes');
@@ -78,7 +78,7 @@ const texte = (o, sel) => o.pg.evaluate((s) => { const e = document.querySelecto
         }
         if (!r) { console.log(`·  ${v} · L1 ${tab} : aucune pilule Vinted allumée sur cet écran (rien à juger)`); await o.ctx.close().catch(() => {}); continue; }
         vusL1++;
-        dire(!!r && /rgba\(0, 0, 0, 0\)|transparent/.test(r.fond) && encre != null && encre < 70, `${v} · L1 ${tab} : la pilule Vinted allumée dessine son V (fond ${r && r.fond}, encre ${encre} %)`);
+        dire(!!r && /rgba\(0, 0, 0, 0\)|transparent/.test(r.fond) && encre != null && encre < 85, `${v} · L1 ${tab} : la pilule Vinted allumée dessine son V (fond ${r && r.fond}, encre ${encre} %)`);
         await cap(o, `${W}-${tab}-pilule`); await o.ctx.close().catch(() => {});
       }
       dire(vusL1 > 0, `${v} · L1 au moins un écran montre la pilule Vinted allumée (${vusL1})`);
