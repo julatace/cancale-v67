@@ -95,7 +95,7 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
           {choisi && texteNCourt(choisi.n) ? <span className="stc-titre-n">{texteNCourt(choisi.n)}</span> : null}
           <svg className="stc-titre-chevron" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
-        <FeuilleStatuts ouverte={feuille} onFermer={() => setFeuille(false)} titre={libelle || tr('stc.titre')} options={options} valeur={valeur} choisir={choisir}/>
+        <FeuilleStatuts ouverte={feuille} onFermer={() => setFeuille(false)} titre={tr('stc.titre')} options={options} valeur={valeur} choisir={choisir}/>
       </div>
     );
   }
