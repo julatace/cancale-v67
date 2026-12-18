@@ -156,7 +156,7 @@ function motDe(l, envoi) {
   if (l.etat === 'vu') return tr('rpg.ligne.' + l.mot);
   if (l.etat === 'note') return tr('rpg.etat.note');
   if (l.etat === 'verifier') return tr('rpg.etat.verifier');
-  if (l.etat === 'pasSur') return tr('rpg.etat.pasSur');
+  if (l.etat === 'pasSur') return tr(l.raison === 'email' ? 'rpg.etat.email' : 'rpg.etat.pasSur');
   if (l.etat === 'aToi') return tr('rpg.etat.aToi');
   // (11 déc.) La ligne dit le SITE puis ce qui s'y passe (« Leboncoin · encore en ligne ») : sans le mot, « Leboncoin » seul
   // à côté d'un prix se lisait « vendue sur Leboncoin » (capture de Julien).

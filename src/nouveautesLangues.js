@@ -16,6 +16,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Vincular: los artículos correctos primero', 'Misma marca, mismo modelo, los más recientes arriba.'],
     it: ['Collega: prima gli articoli giusti', 'Stessa marca, stesso modello, i più recenti in cima.'],
     de: ['Verknüpfen: die passenden Artikel zuerst', 'Gleiche Marke, gleiches Modell, die neuesten oben.'],
+  'vendu-email-retirer': {
+    en: ['Sold by e-mail: take it down elsewhere', 'A notification gives the number and where it is still listed.'],
+    es: ['Vendido por e-mail: retíralo en otros sitios', 'Una notificación indica el N° y dónde sigue en venta.'],
+    it: ['Venduto via e-mail: ritiralo altrove', 'Una notifica indica il N° e dove è ancora in vendita.'],
+    de: ['Per E-Mail verkauft: woanders entfernen', 'Eine Mitteilung nennt die Nr. und wo er noch online ist.'],
   },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
