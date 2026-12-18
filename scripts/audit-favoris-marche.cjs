@@ -285,7 +285,10 @@ const capturePage = (f) => f.ctx.storeHarvest('www.vinted.fr', 'listings', null,
     f.store.vrmCaptcha = { [UID]: { depuis: t0, statut: 403, quoi: 'moderation' } };
     await capturePage(f);
     await tours(f, sv, 3);
-    dit(repliques(f).length === 0 && (f.store.vrmCaptcha || {})[UID] && (f.store.vrmCaptcha || {})[UID].quoi === 'moderation', 'M7 · un arrêt « modération » n’est PAS levé par une lecture (son geste à lui)', JSON.stringify({ n: repliques(f).length, cap: f.store.vrmCaptcha }));
+    // 18 déc. (trio 5.693) : la modération est RETIRÉE (Julien le 17 déc. : « Arrête la modération », `ALERTE_MODERATION` false,
+    // audit-sans-moderation, audit-orion-relais-moderation) — un arrêt « modération » rangé par une version d'avant est retiré
+    // et ne bloque plus rien ; la file repart. (Avant le train, ce contrôle exigeait l'inverse : l'arrêt gardé.)
+    dit(repliques(f).length >= 1 && !((f.store.vrmCaptcha || {})[UID] && (f.store.vrmCaptcha || {})[UID].quoi === 'moderation'), 'M7 · un arrêt « modération » d’avant (modération retirée) est retiré et ne bloque plus la file', JSON.stringify({ n: repliques(f).length, cap: f.store.vrmCaptcha }));
   }
   {
     const { f } = await monde();
