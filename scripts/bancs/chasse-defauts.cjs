@@ -17,6 +17,16 @@ require('./_porte-banc.cjs');
 //    A1 Connexions de l'extension : le titre (et chaque texte de l'écran) porte l'apostrophe typographique « ’ », comme le reste ;
 //    L1 la pilule Vinted ALLUMÉE de la rangée des sites (Ventes, Annonces) : le V se dessine — la boîte de la marque sans fond, et
 //       dans sa capture l'encre couvre moins de 85 % de la boîte (le V mesuré : 64 %) ; avant : un rectangle plein « ▮ 30 » (100 %).
+//  SUITE (18 déc. soir, « fais tout bien ») :
+//    M1 (les textes) le même mot partout : aucun texte français visible ne dit « à expédier » (on dit « à envoyer », le mot de
+//       Ventes) ; le Stock vide dit « meuble » comme l'ordinateur et « Mes meubles », jamais « étagère » ;
+//    S2 Ventes · eBay : la ligne « Ventes en cours de lecture » (qui parle des comptes VINTED) ne s'y montre pas — elle doublait le
+//       « pas encore lu » du site ; sur Ventes (« Tous ») elle est toujours là (sinon le contrôle ne jugerait rien) ;
+//    S3 (1512) Aujourd'hui : jamais l'île « Mis à jour à hh:mm » à côté de « ● Mis à jour à l'instant » de l'en-tête ;
+//    S4 (1512) Paramètres : la carte du compte CHOISIE (son détail « Mon compte » à droite) se voit choisie, comme une catégorie ;
+//    S5 (390) Automatismes : les titres de toutes les rangées (à chevron ou à interrupteur à part) commencent au même pixel ;
+//    S6 Prix du marché : les modèles s'écrivent comme leur marque (« XT-6 », « Gel-Kayano », jamais « Xt 6 », « Gel Kayano ») ;
+//       la carte, le titre « Top ventes » et « Par modèle » commencent au même bord que le grand titre.
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path');
 const P = require('./design-passe.cjs');
@@ -32,6 +42,20 @@ const cap = async (o, nom) => { if (process.env.SHOTS) await o.pg.screenshot({ p
 const ouvrir = (nav, W) => { const cx = J.contexte(W); if (cx) cx.deviceScaleFactor = 1; return P.ouvrir(nav, { W, sombre: true, dsf: 1, b: J.base(), url: '/manifest.webmanifest', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: cx }); };
 const aller = async (o, tab) => { await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }).catch(() => {}); await P.pret(o.pg); };
 const texte = (o, sel) => o.pg.evaluate((s) => { const e = document.querySelector(s); return e && e.getClientRects().length ? e.innerText.replace(/\s+/g, ' ').trim() : null; }, sel);
+
+// ── M1 les textes (la source, une fois) : le mot de Ventes partout ──
+{ const fs = require('fs'); const dos = path.join(__dirname, '..', '..', 'src', 'i18n', 'langues', 'fr'); const fautes = []; let vide = null;
+  // `vt.expedier` n'est rendu nulle part : c'est l'ancien mot que la mutation d'audit-statut-commandes remet dans la liste native.
+  const SAUF = new Set(['vt.expedier']);
+  const valeurs = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(valeurs) : []);
+  for (const f of fs.readdirSync(dos).filter((x) => x.endsWith('.js'))) {
+    let src = fs.readFileSync(path.join(dos, f), 'utf8').replace(/^export default /m, 'module.exports = ').replace(/^export const \w+ = /m, 'module.exports = ');
+    let o = null; try { const m = { exports: {} }; new Function('module', 'exports', src)(m, m.exports); o = m.exports; } catch (_) { o = null; }
+    if (!o || typeof o !== 'object') continue;
+    for (const [k, v] of Object.entries(o)) { if (SAUF.has(k)) continue; for (const t of valeurs(v)) if (/(^|[^’'\p{L}])à expédier/iu.test(t)) fautes.push(k); if (/^v4st\.vide\./.test(k)) vide = (vide || '') + ' ' + valeurs(v).join(' '); }
+  }
+  dire(!fautes.length, `M1 aucun texte visible ne dit « à expédier » (le mot de Ventes : « à envoyer ») (${fautes.slice(0, 8).join(', ')})`);
+  dire(!!vide && /meuble/i.test(vide) && !/étagère/i.test(vide), `M1 le Stock vide dit « meuble » comme l'ordinateur (« ${(vide || '').trim()} »)`); }
 
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
@@ -93,6 +117,49 @@ const texte = (o, sel) => o.pg.evaluate((s) => { const e = document.querySelecto
         const r = await o.pg.evaluate(() => { const m = document.querySelector('.vrm-main') || document.body; const droites = (m.innerText.match(/\p{L}'\p{L}/gu) || []); return { titre: /Connexions de l’extension/.test(m.innerText), droites }; });
         dire(r.titre && !r.droites.length, `${v} · A1 Connexions : « ’ » partout (${JSON.stringify(r)})`);
         await o.ctx.close().catch(() => {}); }
+      // ── S2 la ligne de lecture Vinted : sur Ventes (Tous) oui, sur Ventes · eBay non ──
+      { const o = await ouvrir(nav, W); await aller(o, 'ventes');
+        const vu = (o2) => o2.pg.evaluate(() => [...document.querySelectorAll('[data-etat-lecture]')].some((e) => e.getClientRects().length));
+        await o.pg.waitForFunction(() => [...document.querySelectorAll('[data-etat-lecture]')].some((e) => e.getClientRects().length), null, { timeout: 15000 }).catch(() => {});
+        const tous = await vu(o);
+        await aller(o, 'plat_ebay'); await o.pg.waitForTimeout(4000);
+        const ebay = await vu(o);
+        dire(tous, `${v} · S2 Ventes (Tous) : la ligne « Ventes en cours de lecture » est là (ce que S2 juge existe)`);
+        dire(tous && !ebay, `${v} · S2 Ventes · eBay : pas de ligne de lecture VINTED (${JSON.stringify({ tous, ebay })})`);
+        await cap(o, `${W}-ventes-ebay`); await o.ctx.close().catch(() => {}); }
+      // ── S3 Aujourd'hui (1512) : une seule heure de mise à jour ──
+      if (W >= 1024) { const o = await ouvrir(nav, W); await aller(o, 'journee');
+        let deux = 0, tete = 0; const t0 = Date.now();
+        while (Date.now() - t0 < 9000) { const r = await o.pg.evaluate(() => ({ ile: [...document.querySelectorAll('[data-temps-reel-neuf]')].some((e) => e.getClientRects().length), tete: [...document.querySelectorAll('[data-tete-lu]:not(html)')].some((e) => e.getClientRects().length) })); if (r.tete) tete++; if (r.ile && r.tete) deux++; await o.pg.waitForTimeout(150); }
+        dire(tete > 0 && deux === 0, `${v} · S3 Aujourd'hui : jamais l'île « Mis à jour à » à côté de l'heure de l'en-tête (${JSON.stringify({ tete, deux })})`);
+        await o.ctx.close().catch(() => {}); }
+      // ── S4 Paramètres (1512) : la carte du compte choisie se voit choisie ──
+      if (W >= 1024) { const o = await ouvrir(nav, W); await aller(o, 'settings');
+        await o.pg.waitForSelector('.vrm-pm-sommaire .vrm-pm-moi', { timeout: 15000 }).catch(() => {}); await o.pg.waitForTimeout(600);
+        const r = await o.pg.evaluate(() => { const fond = (e) => { while (e) { const c = getComputedStyle(e).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; e = e.parentElement; } return null; };
+          const moi = document.querySelector('.vrm-pm-sommaire .vrm-pm-moi'); const autre = document.querySelector('.vrm-pm-sommaire .vrm-set-ligne:not(.vrm-pm-moi):not([aria-current="true"])');
+          const droite = document.querySelector('.vrm-pm-contenu .vrm-pm-cat-h'); return { choisie: moi ? moi.getAttribute('aria-current') : null, droite: droite ? droite.textContent.trim() : null, fondMoi: fond(moi), fondAutre: fond(autre) }; });
+        dire(r.choisie === 'true' && !!r.fondMoi && r.fondMoi !== r.fondAutre, `${v} · S4 Paramètres : la carte du compte choisie se distingue (${JSON.stringify(r)})`);
+        await cap(o, `${W}-parametres`); await o.ctx.close().catch(() => {}); }
+      // ── S5 Automatismes (390) : un seul retrait de titre ──
+      if (W < 600) { const o = await ouvrir(nav, W); await aller(o, 'automatisations');
+        await o.pg.waitForSelector('.n-rangee .n-rangee-titre', { timeout: 15000 }).catch(() => {}); await o.pg.waitForTimeout(600);
+        const r = await o.pg.evaluate(() => { const l = [...document.querySelectorAll('.n-rangee')].filter((x) => x.getClientRects().length && x.querySelector('.n-rangee-icone')).map((x) => ({ ouvre: !!x.querySelector('.n-rangee-ouvre'), t: Math.round(x.querySelector('.n-rangee-titre').getBoundingClientRect().left * 10) / 10 }));
+          return { n: l.length, ouvre: l.filter((x) => x.ouvre).length, gauches: [...new Set(l.map((x) => x.t))] }; });
+        dire(r.n >= 4 && r.ouvre > 0 && r.ouvre < r.n && r.gauches.length === 1, `${v} · S5 Automatismes : titres alignés, chevron ou interrupteur (${JSON.stringify(r)})`);
+        await cap(o, `${W}-automatismes`); await o.ctx.close().catch(() => {}); }
+      // ── S6 Prix du marché : noms des modèles, un seul bord ──
+      { const o = await ouvrir(nav, W); await aller(o, 'prixmarche');
+        await o.pg.waitForSelector('[data-pm-chiffre]', { timeout: 20000 }).catch(() => {}); await o.pg.waitForTimeout(600);
+        const r = await o.pg.evaluate(() => { const L = (e) => (e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().left) : null);
+          const noms = [...document.querySelectorAll('.n-pm-graphe-nom, .n-pm-top-nom, .n-pm-modele-nom')].map((e) => e.textContent.trim());
+          const h1 = [...document.querySelectorAll('.vrm-main h1')].find((e) => e.getClientRects().length);
+          const sections = [...document.querySelectorAll('.n-pm .n-pm-section')].map(L);
+          return { noms: noms.filter((t) => /\bXt 6\b|\bGel (Kayano|Nimbus|Lyte|Resolution)\b|\bP 6000\b|\bSl 72\b/.test(t)), xt: noms.some((t) => /XT-6/.test(t)), titre: L(h1), carte: L(document.querySelector('[data-pm-valeur]')), sections }; });
+        dire(r.xt && !r.noms.length, `${v} · S6 Prix du marché : les modèles s'écrivent comme leur marque (${JSON.stringify(r.noms)})`);
+        const bords = [r.titre, r.carte, ...r.sections].filter((x) => x != null);
+        dire(r.titre != null && r.carte != null && r.sections.length > 0 && bords.every((x) => Math.abs(x - r.titre) <= 1), `${v} · S6 Prix du marché : un seul bord à gauche (${JSON.stringify({ titre: r.titre, carte: r.carte, sections: r.sections })})`);
+        await cap(o, `${W}-prix-marche-suite`); await o.ctx.close().catch(() => {}); }
     }
   } finally { await nav.close().catch(() => {}); P.srv.close(); }
   console.log(ko ? `\n❌ chasse-defauts : ${ko} rouge(s)` : '\n✅ chasse-defauts : tout est vert');
