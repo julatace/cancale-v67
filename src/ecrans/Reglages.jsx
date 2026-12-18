@@ -2987,7 +2987,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (12 nov.) « Ouvrir les paiements » : chaque prérequis LU (src/ouverturePaiements.js), propriétaire seul.
       proprioInst && { id:'paiements', type:'panneau', nu:true, ic:'cart', lib:tr('reglages.paiements.lib'), desc:tr('reglages.paiements.desc'), data:{ 'data-reglage-paiements':'' }, el:<OuvrirPaiements entetes={enTeteSession}/> },
       // (18 déc., idée 3) « Bandeau d'incident » : une phrase vue par TOUS, posée par le propriétaire seul (403 sinon).
-      proprioInst && { id:'annonce-incident', type:'panneau', nu:true, ic:'info', lib:tr('annonce.proprio.lib'), desc:tr('annonce.proprio.desc'), data:{ 'data-reglage-annonce':'' }, el:<AnnonceProprietaire entetes={enTeteSession} Bouton={Bouton}/> },
+      proprioInst && { id:'annonce-incident', type:'panneau', nu:true, ic:'cloudOff', lib:tr('annonce.proprio.lib'), desc:tr('annonce.proprio.desc'), data:{ 'data-reglage-annonce':'' }, el:<AnnonceProprietaire entetes={enTeteSession} Bouton={Bouton}/> },
       proprioInst && { id:'signalements', type:'panneau', nu:true, ic:'menu', lib:tr('reglages.signalements.lib'), data:{ 'data-reglage-signalements':'' }, el:<SignalementsRecus entetes={enTeteSession} Bouton={Bouton} PanneEl={EtatPanne}/> },
       // (13 nov., lot 55) Les demandes « Écrire au support » de tous les vendeurs : au PROPRIÉTAIRE seul (403 sinon).
       // (1er déc., lot avis-clients) Son avis (note, accord, retrait) ; les avis de tous, et le choix de la page d'accueil (propriétaire seul, 403 sinon).

@@ -94,6 +94,8 @@ const lireBandeau = (o) => o.pg.evaluate(() => {
       {
         const etat = { servie: null, postes: [] };
         const o = await J.ouvrir(P, nav, { W, api: apiAvec(etat), ls: { vrm_reglages_vue: 'reglages' } });
+        // Le propriétaire de l'installation : la même réponse que lot5355 (`rpc/vrm_acces`), posée en dernier (servie la première).
+        await o.pg.route('**/rest/v1/rpc/vrm_acces*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ obligatoire: false, proprietaire: true, acces: true, lecture: true }) }));
         await o.pg.goto(`${URL()}/?tab=settings`, { waitUntil: 'domcontentloaded' }).catch(() => {});
         await P.pret(o.pg);
         const entree = o.pg.locator('[data-reglage-annonce]').first();
