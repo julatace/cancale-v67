@@ -815,8 +815,44 @@ function montrerMiseAJour() {
   } catch (_) {}
 }
 
+// 18 déc. (Chrome Web Store) : partager ou non la session Vinted avec VRM — le
+// même accord que la carte du logo sur vinted.fr (`accordJetons`, background.js).
+// Pas répondu ⇒ aucun jeton ne part ; « Refuser » ⇒ fonctions du serveur éteintes.
+async function montrerAccordJetons() {
+  const r = await demander('accordJetons', { lire: true }, 5000);
+  if (!r || !r.ok) return;                       // pas su ⇒ rien d'affiché
+  const choix = r.choix === 'oui' || r.choix === 'non' ? r.choix : null;
+  let bloc = document.getElementById('accord-jetons');
+  if (!bloc) {
+    bloc = document.createElement('section');
+    bloc.id = 'accord-jetons';
+    bloc.className = 'maj';
+    const auth = document.getElementById('auth');
+    if (auth && auth.parentNode) auth.parentNode.insertBefore(bloc, auth.nextSibling); else document.body.appendChild(bloc);
+  }
+  bloc.setAttribute('data-accord-jetons', choix || 'aucun');
+  const t = document.createElement('div'); t.style.fontWeight = '600';
+  t.textContent = choix === 'oui' ? 'Session Vinted partagée avec VRM' : choix === 'non' ? 'Session Vinted gardée ici' : 'Partager ta session Vinted avec VRM ?';
+  const d = document.createElement('div'); d.className = 'gris';
+  d.textContent = choix === 'non' ? 'Fonctions du serveur éteintes.' : 'Pour lire tes comptes depuis l’app VRM.';
+  const boutons = [];
+  const bouton = (texte, val) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lien'; b.textContent = texte; b.setAttribute('data-accord-jetons-choix', val);
+    b.addEventListener('click', async () => {
+      boutons.forEach((x) => { x.disabled = true; });
+      const ok = await demander('accordJetons', { choix: val }, 5000);
+      if (!ok || !ok.ok) { d.textContent = 'Pas noté. Réessaie dans un moment.'; boutons.forEach((x) => { x.disabled = false; }); return; }
+      montrerAccordJetons();
+    });
+    boutons.push(b); return b;
+  };
+  if (choix !== 'oui') bouton('Autoriser', 'oui');
+  if (choix !== 'non') bouton(choix === 'oui' ? 'Retirer l’accord' : 'Refuser', 'non');
+  bloc.replaceChildren(t, d, ...boutons);
+}
+
 if ((REPARER || CARTE) && !cadreAutorise()) { try { document.body.setAttribute('data-cadre', 'refuse'); document.body.replaceChildren(); } catch (_) {} }
 else if (REPARER) reparerSiPerime().then((r) => { try { document.body.setAttribute('data-reparation', r); } catch (_) {} });
 else if (CARTE) lancerCadre();
 else if (ONGLET && !globalThis.__vrmOrionCompat) versLePanneauOuCharger();
-else { charger(); montrerMiseAJour(); if (VUE_ETAT) lancerListes(); }
+else { charger(); montrerMiseAJour(); montrerAccordJetons(); if (VUE_ETAT) lancerListes(); }

@@ -8819,8 +8819,51 @@ function vrmVerifVisible(sel) {
       });
     } catch (_) { questionErreur = "Je n'ai pas pu le noter — rien n'a changé."; rendre(); }
   }
+  // ══ PARTAGER LA SESSION VINTED (18 déc., Chrome Web Store) ═══════════════
+  // Une fois, avant qu'aucun jeton ne parte : « Autoriser » ou « Refuser ».
+  // Pas répondu ⇒ aucun jeton ne part (le fond le garde, `accordJetons`).
+  let jetonsFermee = false, jetonsErreur = '', jetonsRefus = false;
+  const aDemanderJetons = (e) => !!(e && e.plateforme === 'vinted' && e.capte && e.site && e.site.id
+    && !e.site.jetons && !jetonsFermee && !(e.vrm && e.vrm.connecte === false));
+  function envoyerAccord(choix) {
+    const s = etat && etat.site;
+    if (!s || !s.id) return;
+    jetonsErreur = '';
+    ombre.querySelectorAll('[data-jetons]').forEach((b) => { b.disabled = true; });
+    try {
+      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accordJetons', choix }, (r) => {
+        let err = null; try { err = chrome.runtime.lastError; } catch (_) {}
+        if (!err && r && r.ok) { s.jetons = choix; jetonsRefus = choix === 'non'; }
+        else jetonsErreur = "Pas noté. Réessaie dans un moment.";
+        rendre();
+      });
+    } catch (_) { jetonsErreur = "Pas noté. Réessaie dans un moment."; rendre(); }
+  }
+  function rendreJetons() {
+    poserHtml(question, `<button class="fermer" data-jetons-plus-tard title="Plus tard" aria-label="Plus tard">×</button>
+      <div class="tete"><b>VRM</b></div>
+      <div class="q" data-jetons-question>Partager ta session Vinted avec VRM ?</div>
+      <div class="val gris">Pour lire tes comptes depuis l'app VRM.</div>
+      <button class="b" data-jetons="oui">Autoriser</button>
+      <button class="b sec" data-jetons="non">Refuser</button>
+      ${jetonsErreur ? `<div class="err">${esc(jetonsErreur)}</div>` : ''}`);
+    question.querySelector('[data-jetons="oui"]').addEventListener('click', () => envoyerAccord('oui'));
+    question.querySelector('[data-jetons="non"]').addEventListener('click', () => envoyerAccord('non'));
+    question.querySelector('[data-jetons-plus-tard]').addEventListener('click', () => { jetonsFermee = true; rendre(); });
+    carte.classList.remove('on');
+  }
+  function rendreRefusJetons() {
+    poserHtml(question, `<button class="fermer" data-jetons-vu title="Fermer" aria-label="Fermer">×</button>
+      <div class="tete"><b>VRM</b></div>
+      <div class="q" data-jetons-refus>Refusé : ta session reste ici.</div>
+      <div class="val gris">Fonctions du serveur éteintes. Modifiable dans l'extension.</div>`);
+    question.querySelector('[data-jetons-vu]').addEventListener('click', () => { jetonsRefus = false; rendre(); });
+    carte.classList.remove('on');
+  }
   function rendreQuestion() {
     const e = etat;
+    if (jetonsRefus) { question.classList.add('on'); rendreRefusJetons(); return; }
+    if (aDemanderJetons(e)) { question.classList.add('on'); rendreJetons(); return; }
     const montrer = aDemander(e);
     question.classList.toggle('on', montrer);
     if (!montrer) { if (question.childNodes.length) question.replaceChildren(); return; }
