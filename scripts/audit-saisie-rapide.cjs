@@ -309,8 +309,9 @@ async function audit(mut, bavard) {
     dit(b.recu.eur === 115, 'B2 bilan : reçu = 115 € (main propre payée le jour même)', JSON.stringify(b.recu));
     const sans = BS.calculerBilan({ ...base, decisions: null });
     dit(sans.vendu.eur === 70, 'B3 décisions illisibles ⇒ seulement ce qui est lu (jamais deviné)', JSON.stringify(sans.vendu));
+    // (17 déc., train #2226) MAIN_BILAN se termine désormais par CLE_ANNULEES_LUI (annulées par toi) : la clé des décisions y reste.
     const src = lire('api/ship-reminders.js');
-    dit(/'vrm_cycle_decisions'\]/.test(src) && /it:meta->>item_id'\)/.test(src) && /demandesPrixAchat\(\)/.test(src), 'B4 le cron lit les décisions et la table transaction → annonce, et demande les prix (filet)');
+    dit(/'vrm_cycle_decisions'(?:, CLE_ANNULEES_LUI)?\]/.test(src) && /it:meta->>item_id'\)/.test(src) && /demandesPrixAchat\(\)/.test(src), 'B4 le cron lit les décisions et la table transaction → annonce, et demande les prix (filet)');
   });
 
   // ── R · la voix ──────────────────────────────────────────────────────────

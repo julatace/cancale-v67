@@ -631,7 +631,7 @@ function MorceauAttente({ feuille = false, ecran = null }) {
 //   · le mode automatique des favoris d'un compte (la file du serveur : `vue.auto.reglages.actif`) ; l'éteindre = `auto_stop`.
 // Une lecture ratée rend `null` (« pas su »), jamais `[]` ni `false`.
 async function lireJournalAutomatismes() {
-  try { const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.presence_*&select=id,robot:data->robot&limit=12`, { headers: sbAuth(), cache: 'no-store' });
+  try { const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.presence_*&select=id,robot:data->robot&order=meta->>atMs.desc.nullslast,id.asc&limit=12`, { headers: sbAuth(), cache: 'no-store' });
     if (!r.ok) return null; const x = await r.json(); return Array.isArray(x) ? x : null; } catch (_) { return null; }
 }
 async function lireDressingAutomatismes(comptes, uid) {

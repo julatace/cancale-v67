@@ -32,6 +32,7 @@ import { Glyphe } from '../icones.jsx';
 import { gestesLignePlan, lectureSeulePlan, SEUIL_PLAN_JOURS, trierPlan, selectionPlan } from '../../pairesDorment.js';
 import { Segmente } from '../Segmente.jsx';   // (17 déc., articles-dorment) le tri : Plus anciens · Argent
 import { LogoSite } from '../LogoSite.jsx';   // (17 déc.) le site de chaque rangée (les quatre sites)
+import { MQ_CONTENU_LARGE } from '../../coque.js';
 import './republierPriorite.css';
 
 const eurosC = (euros, c) => (c == null ? '—' : euros(c / 100));
@@ -115,7 +116,7 @@ export function DetailPlan({ l, juger, euros, Photo, onRepublier, onBaisser, onF
 
 // À l'ordinateur (≥ 1024) : la liste à gauche, la fiche à droite (les volets de l'app) ; au téléphone : la fiche dans une feuille.
 function useLarge() {
-  const q = '(min-width: 1024px)';
+  const q = MQ_CONTENU_LARGE;   // (17 déc., train) la règle de src/coque.js, pas un seuil en dur
   const lire = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(q).matches : false);
   const [oui, setOui] = React.useState(lire);
   React.useEffect(() => {
