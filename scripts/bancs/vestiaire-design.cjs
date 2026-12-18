@@ -16,8 +16,8 @@
 //   D5 UN geste au plus par rangée (`data-vcx-geste`), ≥ 44 px au doigt, dans la rangée ;
 //      à corriger ⇒ « Corriger » vers Vestiaire ;
 //   D6 rien ne déborde (page, rangée, titre long, prix à 4 chiffres) ; contrastes du texte ≥ 4,5:1 ;
-//   D7 la carte « Ta clé Photoroom » reste sur l'écran Vestiaire, dans SON groupe titré (`data-vcx-outils`), son contenu à
-//      12 px au moins du bord de sa carte (une règle globale des `.vrm-surface` le collait au bord) ;
+//   D7 le groupe titré des outils Vestiaire (`data-vcx-outils`) est là ; (18 déc.) la carte « Ta clé Photoroom » est RETIRÉE :
+//      aucune carte de clé de détourage, nulle part (le détourage se fait dans le Studio photo, sans clé) ;
 //   D8 aucune erreur de page.
 // `BANC_CAPTURES=/dossier` : les captures (vestiaire-{390,1512}-{clair,sombre}.png). `--court` : 390 clair. `FORMES=1512-clair,…`.
 const path = require('path');
@@ -208,16 +208,16 @@ const RELEVE = () => {
       const bas = L.filter((x) => x.contrasteMin < 4.5);
       dit(!bas.length, `${nom} D6 : le texte des rangées ≥ 4,5:1 sur son fond`, JSON.stringify(bas.map((x) => [x.id, x.contrasteMin.toFixed(2)])));
       // D7
-      const outils = await o.pg.evaluate(() => { const g = document.querySelector('[data-vcx-outils]'); const c = document.querySelector('[data-photoroom-cle]'); const k = c && c.parentElement; const marge = c && k ? c.getBoundingClientRect().left - k.getBoundingClientRect().left : 0;
-        return { groupe: !!g, dedans: !!(g && c && g.contains(c)), titre: g ? (g.querySelector('[data-vcx-outils-titre]') || {}).textContent || '' : '', marge: Math.round(marge) }; });
-      dit(outils.groupe && outils.dedans && outils.titre.length > 0 && outils.marge >= 12, `${nom} D7 : la clé Photoroom dans le groupe titré des outils Vestiaire`, JSON.stringify(outils));
+      const outils = await o.pg.evaluate(() => { const g = document.querySelector('[data-vcx-outils]');
+        return { groupe: !!g, cle: document.querySelectorAll('[data-photoroom-cle], [data-photoroom-bloc]').length, mot: /photoroom/i.test(document.body.innerText), titre: g ? (g.querySelector('[data-vcx-outils-titre]') || {}).textContent || '' : '' }; });
+      dit(outils.groupe && outils.titre.length > 0 && outils.cle === 0 && !outils.mot, `${nom} D7 : le groupe titré des outils Vestiaire, sans carte de clé de détourage`, JSON.stringify(outils));
       dit(o.errs.length === 0, `${nom} D8 : aucune erreur de page`, o.errs.join(' | '));
       if (CAPTURES) {
         fs.mkdirSync(CAPTURES, { recursive: true });
         await o.pg.evaluate(() => { const e = document.querySelector('[data-pf-vc]'); if (e) e.scrollIntoView({ block: 'start' }); });
         await o.pg.waitForTimeout(500);
         await o.pg.screenshot({ path: path.join(CAPTURES, `vestiaire-${nom}.png`) }).catch(() => {});
-        await o.pg.evaluate(() => { const e = document.querySelector('[data-vcx-outils]') || document.querySelector('[data-photoroom-cle]'); if (e) e.scrollIntoView({ block: 'start' }); });
+        await o.pg.evaluate(() => { const e = document.querySelector('[data-vcx-outils]'); if (e) e.scrollIntoView({ block: 'start' }); });
         await o.pg.waitForTimeout(400);
         await o.pg.screenshot({ path: path.join(CAPTURES, `vestiaire-outils-${nom}.png`) }).catch(() => {});
       }
