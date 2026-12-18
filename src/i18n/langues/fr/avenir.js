@@ -6,7 +6,7 @@ export default {
   "avenir.auMoins": "au moins",
   "avenir.sansLu": "sans {x} (pas lu)",
   "avenir.devise": { one: "{n} vente dans une autre devise ({d}) : hors total, jamais convertie", other: "{n} ventes dans une autre devise ({d}) : hors total, jamais converties" },
-  "avenir.illisible": { one: "{n} vente au prix pas lu (défaut de lecture) : hors total", other: "{n} ventes au prix pas lu (défaut de lecture) : hors total" },
+  "avenir.illisible": { one: "{n} vente sans prix, hors total : ouvre-la sur Vinted", other: "{n} ventes sans prix, hors total : ouvre-les sur Vinted" },
   "avenir.estime": { one: "dont {m} pour {n} commande eBay avant ses frais (frais eBay à déduire, pas encore lus)", other: "dont {m} pour {n} commandes eBay avant leurs frais (frais eBay à déduire, pas encore lus)" },
   "avenir.trois.titre": "Deux autres sommes, jamais ajoutées à l’argent à venir",
   "avenir.frise.tout": "tout",

@@ -2400,7 +2400,7 @@ export async function notifierRetraitConversation(tx) {
   if (!n) return { status: 200, envoye: false, raison: 'sans-code' };
   const at = Date.parse(e.at || '');
   if (!(at > Date.now() - RETRAIT_NOTIF_AGE_MAX_MS)) return { status: 200, envoye: false, raison: 'ancien' };
-  const envoye = await pushOnce(n.payload, 'colis', [], n.aussi);
+  const envoye = await pushOnce({ ...n.payload, evt: 'retirer', site: 'vinted' }, 'colis', [], n.aussi);
   return { status: 200, envoye: !!envoye };
 }
 
@@ -2782,7 +2782,7 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
     const m = c.montant || {};
     const montant = [m.net, m.prix, m.total].find((x) => x && x.devise === 'EUR');
     const tagId = String(id).slice(PREFIXE_VENTE_EMAIL.length);
-    try { await pushOnce({ ...texteVenduSite({ site: cls.site, titre: c.titre || '', montant: montant ? montant.valeur : null }), tag: `vente-email-${tagId}`,
+    try { await pushOnce({ ...texteVenduSite({ site: cls.site, titre: c.titre || '', montant: montant ? montant.valeur : null }), tag: `vente-email-${tagId}`, evt: 'vente', site: cls.site,
       url: cls.site === 'vestiaire' && c.annonce ? DESTINATIONS.vcVente({ id: c.annonce }) : DESTINATIONS.venteSite({ site: cls.site }) }, 'vente', cls.site === 'vestiaire' && c.annonce ? [`vc-vente-${c.annonce}`] : []); } catch (_) {}
   }
   if (cls.issue === 'probable') {
@@ -3118,7 +3118,7 @@ export async function traiterEmail(req, res) {
         { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: v.titre }; }
         if (nouvelle) {
           try { const nVc = await numeroVenteVc(v); await retirerDEbayServeur({ site: 'vestiaire', numeroLu: nVc, venteMs: Date.parse(now) }); await notifierDoubleVente(nVc, v.titre, 'vestiaire'); } catch (_) {}
-          try { await pushOnce({ ...texteVenduVestiaire({ titre: v.titre, montant: v.montant ? v.montant.valeur : null, limite: v.limite }), tag: `vc-vente-${v.productId}`, url: DESTINATIONS.vcVente({ id: v.productId }) }, 'vente'); } catch (_) {}
+          try { await pushOnce({ ...texteVenduVestiaire({ titre: v.titre, montant: v.montant ? v.montant.valeur : null, limite: v.limite }), tag: `vc-vente-${v.productId}`, url: DESTINATIONS.vcVente({ id: v.productId }), evt: 'vente', site: 'vestiaire' }, 'vente'); } catch (_) {}
         }
         await logEmail({ type: 'vente-vestiaire', subject, from: mail.from, productId: v.productId, nouvelle });
         await repondre(res, 200, { ok: true, type: 'vente-vestiaire', productId: v.productId, nouvelle, gain: v.montant ? v.montant.valeur.toFixed(2) : '', prixVente: v.prixVente ? v.prixVente.valeur.toFixed(2) : '', limite: v.limite, date: v.date });
@@ -3289,7 +3289,7 @@ export async function traiterEmail(req, res) {
         if (!retire && arr.code) try { const t = texteArrivee({ article: arr.titre, lieu: arr.lieu, code: arr.code }); await pushOnce({
           title: t.title, body: t.body,
           redaction: { sorte: 'arrivee', article: arr.titre || '', lieu: lieuCourtNotif(arr.lieu), code: codeAffichable(arr.code) },   // (7 déc.) cinq langues
-          tag: `relais-conv-${arr.conv || rowId}`, url: DESTINATIONS.retrait({}),
+          tag: `relais-conv-${arr.conv || rowId}`, url: DESTINATIONS.retrait({}), evt: 'retirer', site: 'vinted',
         }, 'colis', [], [cleCodeRetrait(arr.code)]); } catch (_) {}
         if (st) st.resumeExtra = { code: arr.code, lieu: arr.lieu, article: arr.titre };
         await logEmail({ type: 'suivi', subject, from: mail.from, carrier: 'autre', statut: 'achat arrivé', conv: arr.conv || '' });
@@ -3502,6 +3502,7 @@ export async function traiterEmail(req, res) {
         title: notifColis.title, body: notifColis.body, ...(redColis ? { redaction: redColis } : {}),
         tag: cleNotifColis(track, rowId), url: track.status === 'available' ? DESTINATIONS.retrait({ suivi: track.suivi })
           : (track.status === 'retour' && sensLigne === 'sortant' ? DESTINATIONS.vente({ tx: txLigne }) : DESTINATIONS.achat({})),
+        ...(track.status === 'available' ? { evt: 'retirer' } : {}),   // (17 déc.) le site de l'achat n'est pas dit : coupé seulement si tous le sont
       }, 'colis', [],
       track.status === 'available' ? [cleCodeRetrait(track.code)] : []); } catch (_) {}
       // (3 nov.) « Action requise : le colis semble avoir été perdu — <article> »
@@ -3590,7 +3591,7 @@ export async function traiterEmail(req, res) {
       // (8 nov.) La notification ne nomme que le N° LU dans l'e-mail (écrit par lui dans le titre) —
       // jamais celui retrouvé par ressemblance de titre (`parTitre`) : 50 paires au même titre, un
       // seul N° serait le bon (src/bordereauVenteEmail.js). L'app tamponne par identité.
-      try { await pushOnce({ ...texteBordereau({ modele: data.modele, numero: numeroLu, tamponne: !!pdfTamponneB64, dateLimite: data.dateLimite }), tag: `bord-${data.transaction}`, url: DESTINATIONS.colis({ tx: data.transaction }) }, 'expedier'); } catch (_) {}
+      try { await pushOnce({ ...texteBordereau({ modele: data.modele, numero: numeroLu, tamponne: !!pdfTamponneB64, dateLimite: data.dateLimite }), tag: `bord-${data.transaction}`, url: DESTINATIONS.colis({ tx: data.transaction }), evt: 'bordereau', site: 'vinted' }, 'expedier'); } catch (_) {}
       await retirerDEbayServeur({ site: 'vinted', numeroLu, tx: data.transaction, uid: acc.uid || '', venteMs: Date.parse(now) });
       await notifierDoubleVente(numeroLu, data.modele || data.article);
       { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { parTitre: !!(data.numero && !numeroLu), article: data.modele || data.article }; }
@@ -3649,7 +3650,7 @@ export async function traiterEmail(req, res) {
       // Notif push : l'argent arrive dans le porte-monnaie.
       if (!(await venteHorsPlanServeur(proprietaireCourant(), acc.uid))) try { await pushOnce({
         ...texteArgentRecu({ montant, article, compte: acc.login }),
-        tag: `final-${key}`, url: DESTINATIONS.vente({}),
+        tag: `final-${key}`, url: DESTINATIONS.vente({}), evt: 'argent', site: 'vinted',
         _cat: 'argent',
       }); } catch (_) {}
       await logEmail({ type: 'finalisation', subject, from: mail.from, montant, article, account: acc.login || '' });
@@ -3774,7 +3775,7 @@ export async function traiterEmail(req, res) {
       // Notif push : vente en temps réel, même app fermée et ordi éteint.
       // (9 nov.) Solo : la vente d'un compte qui n'est pas le compte vendeur est
       // rangée (rien n'est jeté) mais ne sonne pas ; pas su ⇒ elle sonne.
-      if (!(await venteHorsPlanServeur(proprietaireCourant(), acc.uid))) try { await pushOnce({ ...texteVendu({ article: data.designation, prix: data.prix, compte: acc.login, verification: !!data.verification }), tag: `sale-${key}`, url: DESTINATIONS.vente({ tx: data.transaction }), ...(data.photo ? { photo: { url: data.photo, preuve: 'meme-email' } } : {}) }, 'vente'); } catch (_) {}
+      if (!(await venteHorsPlanServeur(proprietaireCourant(), acc.uid))) try { await pushOnce({ ...texteVendu({ article: data.designation, prix: data.prix, compte: acc.login, verification: !!data.verification }), tag: `sale-${key}`, url: DESTINATIONS.vente({ tx: data.transaction }), evt: 'vente', site: 'vinted', ...(data.photo ? { photo: { url: data.photo, preuve: 'meme-email' } } : {}) }, 'vente'); } catch (_) {}
       await retirerDEbayServeur({ site: 'vinted', numeroLu: numeroSuites, tx: data.transaction, uid: acc.uid || '', venteMs: Date.parse(now) });
       await notifierDoubleVente(numeroSuites, data.designation);
       // Vente PRO (la mention de Vinted) avec l'e-mail de l'acheteur et sa
@@ -3889,7 +3890,7 @@ export async function traiterEmail(req, res) {
       if (!dejaServeurOffre) try { await pushOnce({
         // (15 nov.) Sans le pseudo de l'acheteur ; le conseil du copilote, court (« à vérifier »).
         ...texteOffre({ montant, article, juge }),
-        tag: `offer-${key}`, url: DESTINATIONS.offre({ conv: conversationDeLEmail(mail), compte: acc.uid }),
+        tag: `offer-${key}`, url: DESTINATIONS.offre({ conv: conversationDeLEmail(mail), compte: acc.uid }), evt: 'offre', site: 'vinted',
         _cat: 'offre',
       }); } catch (_) {}
       // Archive l'offre + le conseil pour le panneau « Copilote d'offres » de l'app.

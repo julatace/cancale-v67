@@ -1,0 +1,68 @@
+/* ── L'ESPACE D'UN SITE EN CASES CARRÉES (17 déc., onglet-vinted-carre — src/ecrans/EspaceSite.jsx) ─────────────────────────
+   Julien : « beaucoup plus carré, comme les apps d'iPhone et le style de Ma journée ». Des cases CARRÉES (aspect-ratio 1), comme
+   les widgets d'iPhone : l'icône en haut à gauche, le gros chiffre, puis le libellé et son unité. Les jetons de Ma journée v4
+   (surface, relief, encre, gris : src/natif/v3.css, v4.css). 2 colonnes au téléphone ; à l'ordinateur, des cases de ~190 px qui
+   remplissent la colonne de la page (6 de front pour Vinted à 1512), alignées sur le titre.
+   Chaque ligne a une HAUTEUR FIXE et celle du chiffre est réservée (attente = une barre de la taille du chiffre) : rien ne
+   bouge quand les nombres arrivent (banc espace-site-carre). Aucune couleur d'accent : le chiffre est à l'encre. */
+:root:root body .vrm-esc-grille {
+  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important;
+  margin: 8px var(--n-marge, 16px) 16px !important; padding: 0 !important;
+}
+:root:root body .vrm-esc-case {
+  appearance: none !important; -webkit-appearance: none !important; box-sizing: border-box !important; position: relative !important;
+  display: flex !important; flex-direction: column !important; justify-content: flex-start !important; align-items: stretch !important;
+  aspect-ratio: 1 / 1 !important; height: auto !important; min-width: 0 !important; margin: 0 !important; padding: 16px !important; overflow: hidden !important;
+  border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important;
+  color: var(--n-v3-encre) !important; font: inherit !important; text-align: left !important; cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important; transition: transform 90ms ease-out, background-color 90ms ease-out !important;
+}
+:root:root body .vrm-esc-case:active { transform: scale(.97) !important; }
+@media (hover: hover) { :root:root body .vrm-esc-case:hover { background: color-mix(in srgb, var(--n-v3-encre) 4%, var(--n-v3-surface)) !important; } }
+:root:root body .vrm-esc-case:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+:root:root body .vrm-esc-ic {
+  flex: none !important; display: grid !important; place-items: center !important; width: 28px !important; height: 28px !important; border-radius: 8px !important;
+  background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important;
+}
+/* (17 déc. soir) En sombre, la tuile d'icône est CLAIRE et l'icône à l'encre de la carte (comme Réglages d'iPhone, comme « Mes sites »). */
+:root:root[data-theme="dark"] body .vrm-esc-ic { background: var(--n-v3-encre) !important; color: var(--n-v3-surface) !important; }
+:root:root body .vrm-esc-ic svg { width: 16px !important; height: 16px !important; }
+/* Le chiffre est poussé vers le bas (margin-top: auto) : icône en haut, chiffre + libellé + unité en bas, comme un widget. */
+:root:root body .vrm-esc-n {
+  display: block !important; flex: none !important; margin-top: auto !important; min-width: 0 !important; height: 48px !important;
+  overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important;
+  font: 700 44px/48px var(--n-police) !important; letter-spacing: -1.4px !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important;
+}
+:root:root body .vrm-esc-n-long { font-size: 32px !important; letter-spacing: -.5px !important; }
+:root:root body .vrm-esc-case[data-esc-etat="passu"] .vrm-esc-n { color: var(--n-v3-gris) !important; font-weight: 500 !important; }
+:root:root body .vrm-esc-attente { display: block !important; width: 44px !important; height: 22px !important; margin-top: 13px !important; border-radius: 7px !important; background: var(--n-squelette, color-mix(in srgb, var(--n-v3-encre) 8%, transparent)) !important; }
+:root:root body .vrm-esc-pied { display: flex !important; flex-direction: column !important; gap: 1px !important; min-width: 0 !important; margin-top: 2px !important; }
+:root:root body .vrm-esc-libelle, :root:root body .vrm-esc-unite, :root:root body .vrm-esc-info { display: block !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .vrm-esc-libelle { height: 18px !important; font: 600 14px/18px var(--n-police) !important; color: var(--n-v3-gris-2) !important; letter-spacing: -.1px !important; }
+:root:root body .vrm-esc-unite { height: 17px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris-2) !important; }
+/* La petite ligne utile (« +3 aujourd'hui », « 2 à confirmer ») : à l'encre, sa hauteur réservée. */
+:root:root body .vrm-esc-info { height: 17px !important; margin-top: 2px !important; font: 600 13px/17px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+/* LA case qui demande un geste (une au plus) : une carte un peu plus claire et son chiffre plus gras — AUCUN contour (Julien : « les
+   contours moches »), aucune couleur. */
+:root:root body .vrm-esc-case[data-esc-action] { background: color-mix(in srgb, var(--n-v3-encre) 7%, var(--n-v3-surface)) !important; }
+:root:root body .vrm-esc-case[data-esc-action] .vrm-esc-n { font-weight: 800 !important; }
+/* La phrase du haut : le compte et l'heure de sa lecture. */
+:root:root body .vrm-esc-compte { margin: -4px var(--n-marge, 16px) 16px !important; min-height: 20px !important; font: 500 15px/20px var(--n-police) !important; color: var(--n-v3-gris-2) !important; }
+:root:root body .vrm-esc-compte-lien { font: inherit !important; color: inherit !important; padding: 12px 0 !important; margin: -12px 0 !important; min-height: 44px !important; }
+:root:root body .vrm-esc-pourquoi { margin: 0 var(--n-marge, 16px) 24px !important; }
+:root:root body .vrm-esc-ventes { margin: 8px var(--n-marge, 16px) 24px !important; }
+:root:root body .vrm-esc-ventes .n-v4-lab { margin: 0 0 10px !important; }
+/* Une case vide (moins de 4 ventes) ne se dessine pas : jamais un cadre gris vide. Sa place reste (la grille garde ses 4 colonnes). */
+:root:root body .vrm-esc-ventes .n-v4-ph-vide { visibility: hidden !important; }
+@media (min-width: 700px) {
+  /* (17 déc.) à l'ordinateur le titre est plus près du haut : 24 px d'air sous lui, comme au téléphone, avant les cases. */
+  /* (17 déc. soir) À l'ordinateur : 3 colonnes × 2 rangées de grandes cases (~180 px de haut), 960 px au plus — six cases fines sur
+     une rangée laissaient la page vide. Puis la bande « Dernières ventes » de ce site, à la même largeur. */
+  :root:root body .vrm-esc-grille { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 16px !important; margin-top: 24px !important; max-width: 960px !important; }
+  :root:root body .vrm-esc-case { aspect-ratio: auto !important; height: 180px !important; padding: 18px !important; }
+  :root:root body .vrm-esc-ventes, :root:root body .vrm-esc-pourquoi, :root:root body .vrm-esc-compte { max-width: 960px !important; }
+  /* Les vignettes des ventes restent des vignettes (~130 px) : à 960 px elles faisaient 234 px et écrasaient les cases. */
+  :root:root body .vrm-esc-ventes .n-v4-photos, :root:root body .vrm-esc-ventes .n-v4-photos-pied { max-width: 560px !important; }
+  :root:root body .vrm-esc-compte { margin-top: 4px !important; margin-bottom: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) { :root:root body .vrm-esc-case { transition: none !important; } :root:root body .vrm-esc-case:active { transform: none !important; } }

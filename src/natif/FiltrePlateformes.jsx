@@ -8,7 +8,7 @@
 // `useFiltrePlateforme(ecran)` : [choix, choisir] — le choix de CET appareil pour CET écran, partagé entre les morceaux d'un
 // même écran (Ventes : À envoyer, En route, Terminées), relu au retour sur l'écran ; il ne touche à aucune donnée.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Puce } from './Puce.jsx';
 import { LogoSite } from './LogoSite.jsx';
 import { nomPlateforme } from '../plateformes.js';
@@ -201,8 +201,8 @@ const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !=
 
 // (15 déc., rendu-sites) Les nombres de la rangée s'écrivent comme ceux des segments (« En ligne 1 073 ») : séparateur des
 // milliers français (espace fine insécable). Les `data-*` gardent le nombre brut.
-const nFr = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString('fr-FR') : String(n));
-export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false }) {
+const nFr = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString(localeCourante()) : String(n));
+export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false, sansComptes = false, plusieursFixe = null }) {
   // (5 déc., Julien : « je veux que ça soit en haut de la page à chaque fois, vu qu'on voit bien le logo de chaque plate-forme »)
   // UNE rangée de puces : « Toutes », puis le LOGO de chaque site (son nombre ; plusieurs se cochent), puis « Comptes » à droite
   // (un menu à cases). Elle défile de côté si elle déborde ; l'écran la pose tout en haut, collée au défilement.
@@ -221,7 +221,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
   const nT = Number.isFinite(total) ? total : null;
   const sommeSites = sites.reduce((n, o) => n + (!o.pasLu && Number.isFinite(Number(o.n)) ? Number(o.n) : 0), 0);
-  const plusieurs = Number.isFinite(nT) && sites.filter((o) => !o.pasLu).length > 1 && sommeSites > nT;
+  // (17 déc., annonces-filtres) `plusieursFixe` : l'écran décide sur ses nombres SANS filtre, pour que la ligne ne vienne ni ne parte
+  // quand une marque est cochée (la liste ne bouge pas).
+  const plusieurs = typeof plusieursFixe === 'boolean' && !ensemble ? plusieursFixe : Number.isFinite(nT) && sites.filter((o) => !o.pasLu).length > 1 && sommeSites > nT;
   // La ligne s'aligne sur les pilules : elle reprend le retrait de la rangée (il change d'un écran à l'autre).
   const [retrait, setRetrait] = React.useState(null);
   React.useLayoutEffect(() => {
@@ -318,26 +320,20 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
           );
         })}
         </div>
-        <Puce className={'n-ad-puce n-fsc-b' + (choixComptes.length ? ' is-actif' : '')} onClick={() => setOuverte('comptes')}
+        {/* (17 déc., achats-comptes) `sansComptes` : l'écran pose « Comptes » ailleurs, en rangée (`RangeeComptes`, la feuille du « ⋯ » d'Achats). */}
+        {sansComptes ? null : <Puce className={'n-ad-puce n-fsc-b' + (choixComptes.length ? ' is-actif' : '')} onClick={() => setOuverte('comptes')}
           attrs={{ 'data-fsc-ouvrir': 'comptes', 'data-fsc-actif': choixComptes.length ? '1' : '0', 'aria-haspopup': 'dialog', 'aria-label': tr('fsc.comptes') + ' : ' + valComptes }}>
           <span className="n-ad-puce-pilule">
             <svg className="n-fsc-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.2c2.4-.2 4.2 1.4 4.7 4.3"/></svg>
             <span className="n-fsc-l">{tr('fsc.comptes')}</span>{' '}<span className="n-fsc-v">{valComptes}</span>
             <svg className="n-fsc-chevron n-contour-menu" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
           </span>
-        </Puce>
+        </Puce>}
       </div>
       {/* (15 déc., rendu-sites) Les nombres des sites dépassent celui de « Tous » quand un article est en ligne sur plusieurs
           sites (il compte pour chacun ; « Tous » le compte une fois, `compterArticles`) : la rangée le dit, jamais un écart muet. */}
       {plusieurs ? <p className="n-fsc-plusieurs" data-fsc-plusieurs={String(sommeSites - nT)} style={retrait ? { paddingInlineStart: retrait } : undefined}>{tr('site.plusieurs')}</p> : null}
-      <Feuille ouverte={ouverte === 'comptes'} onFermer={() => setOuverte(null)} titre={tr('fsc.comptes')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'comptes' }}>
-        <Groupe>
-          <Rangee titre={tr('fsc.tousComptes')} fin={!choixComptes.length ? 'coche' : null} onClick={() => onComptes([])} attrs={{ 'data-fsc-choix': 'tous', 'aria-pressed': !choixComptes.length ? 'true' : 'false' }}/>
-          {comptes.map((c) => <Rangee key={c.cle} icone={c.site ? <LogoSite site={c.site} taille={22}/> : null} titre={c.libelle} valeur={nFr(c.n)} fin={choixComptes.includes(c.cle) ? 'coche' : null}
-            onClick={() => onComptes(basculer(choixComptes, c.cle))} attrs={{ 'data-fsc-compte': c.cle, 'data-fsc-n': String(c.n), 'aria-pressed': choixComptes.includes(c.cle) ? 'true' : 'false' }}/>)}
-          {!comptes.length ? <Rangee titre={tr('fsc.aucunCompte')} indisponible attrs={{ 'data-fsc-aucun': '' }}/> : null}
-        </Groupe>
-      </Feuille>
+      {sansComptes ? null : <FeuilleComptes ouverte={ouverte === 'comptes'} onFermer={() => setOuverte(null)} comptes={comptes} choixComptes={choixComptes} onComptes={onComptes} attente={attente}/>}
     </>
   );
 }
@@ -354,3 +350,36 @@ export function CachesParFiltre({ n, cle = 'envoyer', onToutVoir }) {
 }
 
 export default FiltrePlateformes;
+
+// (17 déc., achats-comptes) LA FEUILLE « Comptes » : « Tous les comptes », puis chaque compte (son nombre) ; pendant la lecture,
+// « Lecture en cours… » (jamais « aucun compte » : rien lu ne vaut pas rien, §5). Partagée par la rangée de pilules et `RangeeComptes`.
+function FeuilleComptes({ ouverte, onFermer, comptes = [], choixComptes = [], onComptes, attente = false }) {
+  return (
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('fsc.comptes')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'comptes' }}>
+      <Groupe>
+        <Rangee titre={tr('fsc.tousComptes')} fin={!choixComptes.length ? 'coche' : null} onClick={() => onComptes([])} attrs={{ 'data-fsc-choix': 'tous', 'aria-pressed': !choixComptes.length ? 'true' : 'false' }}/>
+        {comptes.map((c) => <Rangee key={c.cle} icone={c.site ? <LogoSite site={c.site} taille={22}/> : null} titre={c.libelle} valeur={nFr(c.n)} fin={choixComptes.includes(c.cle) ? 'coche' : null}
+          onClick={() => onComptes(basculer(choixComptes, c.cle))} attrs={{ 'data-fsc-compte': c.cle, 'data-fsc-n': String(c.n), 'aria-pressed': choixComptes.includes(c.cle) ? 'true' : 'false' }}/>)}
+        {!comptes.length ? (attente ? <Rangee titre={tr('panne.enCours')} indisponible attrs={{ 'data-fsc-lecture': '' }}/> : <Rangee titre={tr('fsc.aucunCompte')} indisponible attrs={{ 'data-fsc-aucun': '' }}/>) : null}
+      </Groupe>
+    </Feuille>
+  );
+}
+
+// (17 déc., achats-comptes — coordinateur : « une rangée normale de la feuille, comme Chercher et Trier par ») « Comptes » en RANGÉE :
+// icône, « Comptes », la valeur (« Tous », le compte, « 2 comptes ») à droite, chevron ; elle ouvre la même feuille. Partie fixe :
+// montrée et touchable dès la première image, sa feuille dit « Lecture en cours… » tant que les comptes ne sont pas lus (`attente`,
+// au plus 20 s, comme la rangée de pilules d'Achats).
+export function RangeeComptes({ ecran, comptes = [], choixComptes = [], onComptes, attente = false, icone = null }) {
+  const [ouverte, setOuverte] = React.useState(false);
+  const [attenteFinie, setAttenteFinie] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), 20000); return () => clearTimeout(t); }, []);
+  const valeur = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
+  return (
+    <>
+      <Rangee icone={icone} titre={tr('fsc.comptes')} valeur={valeur} fin="chevron" onClick={() => setOuverte(true)}
+        attrs={{ 'data-fsc-ouvrir': 'comptes', 'data-fsc-rangee': ecran, 'data-fsc-actif': choixComptes.length ? '1' : '0', 'aria-haspopup': 'dialog' }}/>
+      <FeuilleComptes ouverte={ouverte} onFermer={() => setOuverte(false)} comptes={comptes} choixComptes={choixComptes} onComptes={onComptes} attente={attente && !attenteFinie}/>
+    </>
+  );
+}

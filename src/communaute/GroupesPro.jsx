@@ -11,6 +11,7 @@
 //  rien d'un membre n'est montré aux autres sans SON interrupteur ; « — » jamais 0.
 // ════════════════════════════════════════════════════════════════════════════
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { tr, date as dateLoc, dateRelative, monnaie, nombre } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
@@ -61,7 +62,7 @@ export function ChoixPartagePro({ valeur, onChange, desactive }) {
 function Interrupteur({ coche, onChange, titre, aide, desactive, data }) {
   return <label className="gp-bascule" {...data}>
     <span><b>{titre}</b><small>{aide}</small></span>
-    <input type="checkbox" role="switch" checked={!!coche} disabled={desactive} onChange={(e) => onChange(e.target.checked)} />
+    <InterrupteurVRM actif={!!coche} disabled={desactive} onChange={(oui) => onChange(oui)} />
   </label>;
 }
 

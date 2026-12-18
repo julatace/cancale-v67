@@ -116,6 +116,10 @@ const REGLES = [
   [/^lbc_(?:listings|ventes|accounts|messages)$/, 'lbc'],
   [/^vc_(?:listings|ventes|session|offres|messages|achats)$/, 'vestiaire'],
   [/^email_reception_[0-9a-f]{16,64}$/, 'emails'],
+  // (18 déc., train #2226) Un e-mail gardé par le serveur (`email_inconnu_*`, écrit par api/email-inbound.js) : les e-mails
+  // d'annulation non reliés (src/annulationNonReliee.js, `useAnnulationsProprietaire`) relisent sur CE signal au lieu de toutes
+  // les 2 min (charge-navigateur « coupe » : la veille + au plus 1 lecture/min). L'app ne fait que LIRE sur ce signal.
+  [/^email_inconnu_[A-Za-z0-9_]{4,80}$/, 'annulmail'],
   // (19 nov., retraits parfaits — Julien : « je dois voir dans l'app quand un nouveau QR code ou colis à retirer a été
   // détecté ») Un e-mail de colis rangé par le serveur (`email_track_*`) et un code de retrait lu dans une conversation
   // par l'extension (`panel_colis_relais`) : l'app relit CETTE famille (`lireSuivis`, `relireColisRelais`) ; la liste
@@ -159,7 +163,7 @@ const REGLES = [
   [/^vrm_blocked_accounts$/, 'comptes'],
   [/^harvest_(\d{1,20})_profile$/, 'comptes'],
 ];
-const SANS_COMPTE = new Set(['transp', 'lbc', 'vestiaire', 'emails', 'colis', 'retrait', 'retours', 'bordereaux', 'capte', 'nuage', 'presence', 'appareil', 'ventesmail', 'etatcompte', 'diag']);
+const SANS_COMPTE = new Set(['transp', 'lbc', 'vestiaire', 'emails', 'annulmail', 'colis', 'retrait', 'retours', 'bordereaux', 'capte', 'nuage', 'presence', 'appareil', 'ventesmail', 'etatcompte', 'diag']);
 export function quoiDe(id) {
   const s = String(id == null ? '' : id);
   for (const [re, quoi] of REGLES) { const m = re.exec(s); if (m) return { quoi, uid: SANS_COMPTE.has(quoi) ? null : m[1] }; }

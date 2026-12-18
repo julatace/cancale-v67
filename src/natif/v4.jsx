@@ -8,7 +8,7 @@
 //   <CourbeSept jours={[{cle,de,v}]}/>                    la courbe blanche 2 px sur 7 jours, léger dégradé, jours en 12 px
 //   <BoutonBlanc icone onClick>…</BoutonBlanc>            LE geste du jour (54, rayon plein, blanc, texte noir) ; sans geste : désactivé, à sa place
 //   <DuoCases cases={[{cle,valeur,libelle}]}/>            deux cases (rayon 22) : chiffre 26/700, libellé 13 gris DESSOUS
-//   <PhotosQuatre>…</PhotosQuatre>                        quatre photos carrées (rayon 16, 8 entre deux), les cases vides gardent leur place
+//   <PhotosQuatre>…</PhotosQuatre>                        quatre photos carrées (rayon 16, 8 entre deux), lue, une case sans vente n’est pas rendue
 //   <BarresMois mois={[{cle,libelle,v,courant}]}/>        6 barres (rayon 8), gris #2A2A30, le mois en cours blanc
 //   <ListeChiffres lignes={[{cle,libelle,valeur,bon}]}/>  le détail en liste groupée (filet #26262B), le bénéfice en vert s'il est positif
 //
@@ -19,19 +19,22 @@ import React from 'react';
 import { tr, localeCourante, monnaie, date as dateLoc } from '../i18n/index.js';
 import { cx } from './outils.js';
 import { vendReel } from '../profilVendeur.js';   // (12 déc., lot stock) la silhouette d'un article sans photo : selon ce qu'il vend
+import { LogoSite } from './LogoSite.jsx';
 import './v4.css';
 
 // LE GRAND CHIFFRE. `valeur` undefined = en lecture (squelette), null = pas su (« — »), sinon le texte du montant (sans l'unité).
-export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecart = null, attrs = null }) {
+// (17 déc.) `coin` : un élément posé à DROITE de la rangée du chiffre, en position absolue (la pastille « Montants cachés ») — rien ne bouge.
+export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecart = null, attrs = null, coin = null }) {
   const lecture = valeur === undefined;
   return (
     <section className="n-v4-heros" aria-busy={lecture ? 'true' : undefined} {...(attrs || {})}>
       <p className="n-v4-lab">{libelle}</p>
       <div className="n-v4-gros" data-v4-gros="">
         {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? <span className="n-v4-inconnu" data-v4-inconnu="">—</span> : valeur}{valeur != null && unite ? <small>{unite}</small> : null}</>}
+        {coin ? <span className="n-v4-heros-coin">{coin}</span> : null}
       </div>
       <div className="n-v4-sous">
-        {lecture ? <span className="n-v4-os n-v4-os-sous" aria-hidden="true"/> : <>{sous}{sous && ecart ? ' · ' : ''}{ecart ? <><b className={ecart.bon ? 'n-v4-bon' : undefined}>{ecart.texte}</b>{ecart.suite ? <span className="n-v4-sous-suite"> {ecart.suite}</span> : null}</> : null}{!sous && !ecart ? ' ' : null}</>}
+        {lecture ? <span className="n-v4-os n-v4-os-sous" aria-hidden="true"/> : <>{sous}{sous && ecart ? ' · ' : ''}{ecart ? <><b className={ecart.bon ? 'n-v4-bon' : undefined} data-signe={ecart.bon ? '+' : undefined}>{ecart.texte}</b>{ecart.suite ? <span className="n-v4-sous-suite"> {ecart.suite}</span> : null}</> : null}{!sous && !ecart ? ' ' : null}</>}
       </div>
     </section>
   );
@@ -205,17 +208,40 @@ export function DuoCases({ cases = [], attrs = null }) {
 export function Lab({ children, attrs = null }) { return <p className="n-v4-lab n-v4-lab-section" {...(attrs || {})}>{children}</p>; }
 
 // QUATRE PHOTOS : la rangée est réservée dès la première image. (9 déc., capture de Julien : des carrés gris vides) Une case sans
-// vente n'est dessinée qu'en lecture (`attente` : le squelette) ; lue, elle garde sa place sans rien peindre — jamais un carré vide.
+// vente n'est dessinée qu'en lecture (`attente` : le squelette) ; lue, elle n'existe pas (17 déc.) — jamais un carré vide.
 export function PhotosQuatre({ children, attrs = null, attente = false, pied = null }) {
   const enfants = React.Children.toArray(children).slice(0, 4);
   return (
     <>
       <div className="n-v4-photos" role="list" {...(attrs || {})}>
-        {[0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className={cx('n-v4-ph', 'n-v4-ph-vide', !attente && 'n-v4-ph-rien')} aria-hidden="true"/>)}
+        {/* (17 déc., revue du coordinateur : un 4e carré gris vide à côté de 3 ventes) Lue, une case sans vente n'est PAS rendue : 3 ventes
+            = 3 cases (la grille garde ses 4 pistes, les cases leur taille) ; le squelette (`attente`) seul tient les 4 places. */}
+        {attente ? [0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className="n-v4-ph n-v4-ph-vide" aria-hidden="true"/>) : enfants}
       </div>
       {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{[0, 1, 2, 3].map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
     </>
   );
+}
+
+// (17 déc., déplacée d'Aujourdhui.jsx) LA VIGNETTE D'UNE VENTE : sa photo, sinon la silhouette, le logo du site et le N° (#2212) — jamais
+// un carré vide. Ma journée et l'onglet d'un site (src/ecrans/EspaceSite.jsx) dessinent la même.
+export function VignetteVenteV4({ l, Photo = null }) {
+  const [ko, setKo] = React.useState(false);
+  React.useEffect(() => { setKo(false); }, [l.photo]);
+  // (17 déc., noir-vivant — Julien refuse les vignettes à lettre « E », « L ») Sans photo : la silhouette de chaussure de toute
+  // l'app (`SilhouetteV4`), le petit logo du site dans un coin, et le N° en petit (le pied ne montre que le prix).
+  const cleSite = (() => { const s = String(l.site || '').toLowerCase(); return s.startsWith('vinted') ? 'vinted' : s.startsWith('leboncoin') ? 'leboncoin' : s.startsWith('ebay') ? 'ebay' : s.startsWith('vestiaire') ? 'vestiaire' : ''; })();
+  const repli = (
+    <span className="n-v4-repli" data-v4-repli={l.num ? 'num' : 'silhouette'}>
+      <SilhouetteV4/>
+      {cleSite ? <span className="n-v4-repli-site"><LogoSite site={cleSite} taille={14}/></span> : null}
+      {l.num ? <span className="n-v4-repli-num">{'N° ' + l.num}</span> : null}
+    </span>
+  );
+  if (!l.photo || ko) return repli;
+  return Photo
+    ? <Photo className="n-vignette" src={l.photo} alt="" loading="lazy" decoding="async" repli={repli} onError={() => setKo(true)}/>
+    : <img className="n-vignette" src={l.photo} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" onError={() => setKo(true)}/>;
 }
 
 // LES 6 BARRES DES MOIS : hauteur relative au plus haut ; un mois pas su = une barre vide (pointillé), jamais une barre à 0 inventée.
@@ -247,7 +273,7 @@ export function ListeChiffres({ lignes = [], attrs = null }) {
         const Tag = l.onClick ? 'button' : 'div';
         return (
           <Tag key={l.cle} type={l.onClick ? 'button' : undefined} className="n-v4-r" onClick={l.onClick || undefined} {...(l.attrs || {})}>
-            <span>{l.libelle}</span><b className={l.bon ? 'n-v4-bon' : undefined}>{l.valeur == null ? '—' : l.valeur}</b>
+            <span>{l.libelle}</span><b className={l.bon ? 'n-v4-bon' : undefined} data-signe={l.bon ? '+' : undefined}>{l.valeur == null ? '—' : l.valeur}</b>
           </Tag>
         );
       })}

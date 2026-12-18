@@ -21,6 +21,7 @@ import { faitsRetour, suivisPartages, normaliserSuiviRetour } from '../api/_lib/
 // MÊME — fichier identique à `claude/scanner-colis`) : S10 à clé UPU JUSTE + préfixes/suffixes Chronopost
 // mesurés (187 n° rangés sur 187), 8 chiffres Mondial Relay. Seulement quand l'étiquette n'a rien dit.
 import { lireCodeColis } from './scanColis.js';
+import { localeCourante } from './i18n/index.js';
 const transporteurDeLaForme = (n) => { try { const l = lireCodeColis(str(n).toUpperCase().replace(/[\s-]+/g, '')); return l && l.transporteur && l.transporteur !== 'postal' ? l.transporteur : ''; } catch (_) { return ''; } };
 
 const str = (v) => String(v == null ? '' : v);
@@ -60,7 +61,7 @@ export function avecRemboursementsProuves(achats, remb, montantDe) {
   return change ? out : achats;
 }
 
-const jourCourt = (iso) => { const t = Date.parse(str(iso)); if (!isFinite(t)) return null; try { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return null; } };
+const jourCourt = (iso) => { const t = Date.parse(str(iso)); if (!isFinite(t)) return null; try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return null; } };
 
 // ════════════════════════════════════════════════════════════════════════════
 //  (15 nov., lot retours) « À RENVOYER » : UNE RÈGLE, UNE CARTE PAR RETOUR
@@ -91,7 +92,7 @@ const norme = (s) => str(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase
 export function heureParis(iso) {
   const t = Date.parse(str(iso)); if (!isFinite(t)) return '';
   try {
-    const p = Object.fromEntries(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+    const p = Object.fromEntries(new Intl.DateTimeFormat(localeCourante(), { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t)).map((x) => [x.type, x.value]));
     const h = String(Number(p.hour)), m = p.minute;
     return m === '00' ? `${h} h` : `${h} h ${m}`;
   } catch (_) { return ''; }

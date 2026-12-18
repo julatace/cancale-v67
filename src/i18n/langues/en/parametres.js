@@ -47,7 +47,7 @@ export default {
   "pm6.lib.automatisations-ext": "Extension automations",
   "pm6.lib.securite-comptes": "Account pace",
   "pm6.lib.apparence": "Theme",
-  "pm6.lib.ma-journee": "My day cards",
+  "pm6.lib.ma-journee": "“Today” cards",
   "pm6.lib.configuration": "Redo my setup",
   "pm6.lib.modeles": "My description templates",
   "pm6.d.abonnement": "Plan, card, invoices, cancel",

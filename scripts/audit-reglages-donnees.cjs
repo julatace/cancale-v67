@@ -152,7 +152,8 @@ console.log('D. Photos d’un N° : la ligne exacte et ses pages, rien d’autre
 // ── E ───────────────────────────────────────────────────────────────────────
 console.log('E. Marquer mes photos : le réglage est suivi, « Réessayer » réécrit les images marquées');
 {
-  const app = lire('src/App.jsx');
+  // (17 déc., demarrage-leger) App.jsx RECOLLÉ (scripts/_source-app.cjs) : creerArticleEnAttente vit dans src/ecrans/GestesDifferes.js, même code.
+  const app = require('./_source-app.cjs').sourceAppCode(R);
   const debut = app.indexOf('async function creerArticleEnAttente(');
   // La fonction entière : de sa déclaration à l'accolade qui ferme son corps.
   const src = (() => { if (debut < 0) return ''; const a = app.indexOf('{', debut); let n = 0; for (let k = a; k < app.length; k++) { if (app[k] === '{') n++; else if (app[k] === '}') { n--; if (!n) return app.slice(debut, k + 1); } } return ''; })();

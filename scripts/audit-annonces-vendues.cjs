@@ -81,7 +81,8 @@ const imp = async (f) => { try { return await import('file://' + path.join(R, f)
   const eg = lire('src/ecrans/AnnoncesEgalite.jsx'), an = lire('src/natif/ecrans/Annonces.jsx'), at = lire('src/natif/ecrans/AnnoncesTableau.jsx');
   dit(/annoncesVintedVendues\(\{/.test(eg) && /fetchTxnItemIds\(\)/.test(eg) && /lirePreuvesVenteVinted\(\)/.test(eg), 'V5 Annonces branche « Vendue » sur les preuves et le n° de transaction');
   dit(/retirees: bl \? \[\] : \(r\.autres \|\| \[\]\)/.test(eg), 'V5 les annonces Vinted retirées (fermées sans vente) sont montrées « Retirée »');
-  dit(!/pied=\{\[manque, \.\.\.limites\]/.test(an) && !/plein=\{onPublier \? <Bouton variante="plein"/.test(an) && /onPublier=\{onPublier \|\| null\}/.test(an), 'V5 plus de note des limites en pied, plus de bouton plein « Publier un article » sous le tableau');
+  // (17 déc., train #2226) « Nouvel article » peut monter dans l'île du titre (slotTete, #2181) : le tableau le reçoit sinon.
+  dit(!/pied=\{\[manque, \.\.\.limites\]/.test(an) && !/plein=\{onPublier \? <Bouton variante="plein"/.test(an) && /onPublier=\{(?:slotTete \? null : \()?onPublier \|\| null\)?\}/.test(an), 'V5 plus de note des limites en pied, plus de bouton plein « Publier un article » sous le tableau');
   // (5 déc.) Le filtre de site est la rangée Plateformes · Comptes du haut (src/natif/FiltrePlateformes.jsx) : à l'ordinateur, chaque
   // puce dit le nombre de RANGÉES de son site (tous statuts, la même règle `nRangeesSite`).
   dit(/<BarreSitesComptes ecran="annonces"/.test(eg) && /ordiAE \? nRangeesSite\(o\.cle\)/.test(eg) && /total=\{ordiAE \? nRangeesSite\('tous'\)/.test(eg), 'V5 le filtre de site (la rangée du haut) dit le nombre de rangées de chaque site');

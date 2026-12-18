@@ -300,7 +300,7 @@ export const R = {
   const jp = t('jaugesPartiel');
   // (10 déc., décision de Julien : plus de « ≥ » sur Argent) Un CA partiel : le pourcentage SANS « ≥ » ni « au moins », et la ligne
   // de couverture À LA PLACE (« une partie pas encore lue ») — la franchise de §5 reste, rouge si elle disparaît.
-  dit(/data-agv-partiel="1"/.test(jp) && /0,5 %/.test(jp) && !/≥/.test(jp) && !/au moins|journee\.moins/.test(jp) && /data-arg-couverture/.test(jp) && /v4ns\.partiel|pas encore lue/.test(jp), 'S CA partiel ⇒ sans « ≥ », la couverture dite dessous', jp.slice(0, 400));
+  dit(/data-agv-partiel="1"/.test(jp) && /0,5 %/.test(jp) && !/≥/.test(jp) && !/au moins|journee\.moins/.test(jp) && /data-arg-couverture/.test(jp) && /v4ns\.partiel|pas encore lue|pas encore récupérée/.test(jp), 'S CA partiel ⇒ sans « ≥ », la couverture dite dessous', jp.slice(0, 400));
   const ap = t('anneauPasSu');
   dit(/data-n-anneau-su="0"/.test(ap) && !/n-anneau-plein/.test(ap) && /—/.test(ap) && !/data-n-anneau-part="0/.test(ap), 'S objectif pas su ⇒ anneau en pointillé « — », ni plein ni 0', ap.slice(0, 300));
   dit(t('anneauAucun') === '', 'S pas d\'objectif ⇒ rien (aucune invitation)');

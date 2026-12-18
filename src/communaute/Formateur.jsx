@@ -11,13 +11,14 @@
 //  Tant que la 032 manque : une ligne le dit, rien n'est proposé.
 // ════════════════════════════════════════════════════════════════════════════
 import React, { useEffect, useState } from 'react';
+import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { adresseDepuisNom, adresseOk, lienPage, suiviGroupe } from './formateur.js';
 import { NIVEAUX } from './accompagnement.js';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 
 const PAS_SU = "Je n'ai pas pu joindre la base — rien n'a changé.";
-const eurC = (c) => (c == null ? '—' : (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }));
-const jour = (x) => { const t = Date.parse(x || ''); return isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''; };
+const eurC = (c) => (c == null ? '—' : (c / 100).toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }));
+const jour = (x) => { const t = Date.parse(x || ''); return isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''; };
 const copier = async (t) => { try { await navigator.clipboard.writeText(t); return true; } catch (_) { return false; } };
 const libNiveau = (p) => (NIVEAUX.find((n) => n[0] === p) || NIVEAUX[0])[1];
 
@@ -25,7 +26,7 @@ const libNiveau = (p) => (NIVEAUX.find((n) => n[0] === p) || NIVEAUX[0])[1];
 function Interrupteur({ coche, onChange, children, data, desactive }) {
   return <label className="vrm-cm-inter" {...data}>
     <span>{children}</span>
-    <input type="checkbox" role="switch" checked={!!coche} disabled={desactive} onChange={(e) => onChange(e.target.checked)} />
+    <InterrupteurVRM actif={!!coche} disabled={desactive} onChange={(oui) => onChange(oui)} />
   </label>;
 }
 

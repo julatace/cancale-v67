@@ -41,6 +41,9 @@ export function echeanceRangee(ec, { estimee = false, presse = false } = {}) {
     code,
     texte: str(ec.texte),
     dans: date && !estimee && Number.isFinite(ec.ecart) && ec.ecart > 1 ? ec.ecart : null,
+    // (17 déc., anneau-delai) Les jours restants, TELS QUE LA RÈGLE LES COMPTE (`ec.ecart`), pour l'anneau de la rangée
+    // (src/natif/AnneauDelai.jsx) — lue ou estimée (l'anneau dit « ≈ » pour une estimée) ; rien de su ou dépassé ⇒ null.
+    jours: date && Number.isFinite(ec.ecart) && ec.ecart >= 0 ? Math.round(ec.ecart) : null,
     ambre: !!presse && code !== 'estimee-depassee',
   };
 }
@@ -138,6 +141,8 @@ export function rangeeEnvoyer(f = {}) {
     fiche: f.fiche || null,     // les `data-fl-*` de la rangée (src/ficheLigne.js) : l'identité qui ouvre SA fiche
     detail: f.detail || null,   // ce que le détail montre (vendu, pour toi, étapes…) — rempli par l'écran
     gestes: f.gestes || {},
+    // (17 déc., lot-annule) un e-mail d'annulation NON RELIÉ qui pourrait être celui de cette vente (suggestion, rien retiré)
+    annulEmail: Array.isArray(f.annulEmail) && f.annulEmail.length ? f.annulEmail : null,
     preuve: preuveDe(f.preuve, str(f.site) || 'vinted'),   // (9 déc.) la « Photo du colis » de CETTE vente
     // (11 déc., lot ebay-tout-dans-vrm) eBay : SA commande (n° lu, compte) — « Annuler la commande » dans la fiche. Rien d'autre.
     ebayCommande: f.ebayCommande && str(f.ebayCommande.orderId) ? { orderId: str(f.ebayCommande.orderId), compte: str(f.ebayCommande.compte) || 'principal' } : null,

@@ -78,6 +78,7 @@ const SEULS = String(process.env.BANCS_SEULS || '').split(/[\s,]+/).filter(Boole
 // d'abord) ; un banc absent compte pour 120 s. Aucune ne borne ni ne juge un banc.
 const DUREES_CI = {
   'pannes-balayage': 1000,   // (12 déc.) 16 passages de ~60 s, coupé en 4 morceaux (MODES)
+  'traduction-rendue': 450,   // (17 déc.) une langue par morceau (LANGUES), ~70 écrans à 390 px
   'budget-vitesse': 1200, 'accessibilite': 1158, 'charge-navigateur': 500, 'ventes-e2': 1710, 'navigation-tache': 754, 'argent-mois': 577,
   'accessibilite-clavier': 370, 'chiffres-coherents': 365, 'defilement-navigation': 311, 'nouveau-vendeur': 294,
   'ventes-ligne-propre': 276, 'imprimer-compte-exact': 233, 'iphone-reprise': 179, 'annonces-actions': 173,
@@ -88,6 +89,7 @@ const DUREES_CI = {
   'panneau-simple': 240,   // (12 déc., panneau-simple) 12 écrans du vrai panneau + la connexion — mesuré ici, seul : ~2 min
   'panneau-reglages-conserves': 90,   // (12 déc., panneau-simple) les réglages des automatisations repris — mesuré ici, seul : ~50 s
   'accessibilite-contrat': 300,   // (12 déc., accessibilite) fenêtres au clavier, annonce dans une feuille, gestes au clavier (G/H/I), mouvement réduit (J)
+  'coherence-donnees': 200, 'argent': 480, 'chiffres-croises': 280,   // (12 déc., chiffres-alignes) mesurés ici par le lanceur, un à la fois, machine chargée : 195 / 483 / 276 s
   'studio-photo': 150,   // (12 déc., studio-ouverture) le studio : fiche → Photos, deux touchers, cadre, détourage local — mesuré ici par le lanceur, seul : 87 s
   'ventes-une-voix': 60,   // (11 déc., urgence ventes) une seule voix sur la fraîcheur d'un compte — mesuré ici, seul : ~40 s
   'prix-mini-en-ligne': 180,   // (8 déc.) 390 et 1512 px, clair et sombre : ~80 s par largeur
@@ -102,6 +104,7 @@ const DUREES_CI = {
   'registres': 240, 'seuils-prevision': 180, 'statut-fiscal': 150, 'urssaf': 60, 'export-donnees': 60,
   'compta-finitions': 240,
   'vestiaire-messages-comptes': 90,   // (11 déc., vc-messages-banc) mesuré ici, seul
+  'compte-pro-siret': 330,   // (16 déc., lot compte-pro-siret) mesuré ici, seul : ~5 min par largeur (2 thèmes × 5 scénarios)
   'traits-union': 150,   // (16 déc.) mesuré ici : ~2 min (2 thèmes × 7 ouvertures)
   'vestiaire-fiche-compte': 200,   // (12 déc., lot vestiaire) mesuré ici, seul : ~3 min (2 thèmes × 5 ouvertures)
   'chiffres-une-source': 240,   // (13 déc.) estimé ici, seul : 4 vues × 3 visites

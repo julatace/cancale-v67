@@ -47,7 +47,7 @@ export default {
   "pm6.lib.automatisations-ext": "Automatiken der Erweiterung",
   "pm6.lib.securite-comptes": "Tempo der Konten",
   "pm6.lib.apparence": "Design",
-  "pm6.lib.ma-journee": "Karten von Mein Tag",
+  "pm6.lib.ma-journee": "Karten von „Heute“",
   "pm6.lib.configuration": "Einrichtung neu machen",
   "pm6.lib.modeles": "Meine Beschreibungsvorlagen",
   "pm6.d.abonnement": "Tarif, Karte, Rechnungen, Kündigung",

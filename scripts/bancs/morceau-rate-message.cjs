@@ -116,7 +116,8 @@ const etat = (pg) => pg.evaluate(() => {
         dit(!e.texte.includes(PHRASE_NOUVELLE) && !/nouvelle version/i.test(e.texte), `M ${L} jamais « une nouvelle version est en ligne »`, e.texte.slice(0, 200));
         dit(e.texte.includes(PHRASE_MEME), `M ${L} la phrase dit que VRM est à jour`, e.texte.slice(0, 200));
         dit(e.boutons.length === 1 && e.boutons[0] === FR['maj.ecran.bouton'], `M ${L} UN bouton « ${FR['maj.ecran.bouton']} »`, JSON.stringify(e.boutons));
-        dit(chargements === 1, `M ${L} aucun rechargement tout seul`, chargements + ' chargement(s)');
+        // (17 déc., urgence-ecran) Même version : UN rechargement silencieux d'abord (Safari garde le module raté pour la page), puis la carte.
+        dit(chargements <= 2, `M ${L} au plus UN rechargement tout seul (jamais une boucle)`, chargements + ' chargement(s)');
         await ctx.close();
       }
       if (veut('N')) {

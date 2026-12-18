@@ -154,7 +154,7 @@ export default {
   "ext.sante.r.passu": "No se pudo leer el contador de acciones.",
   "ext.sante.r.bloque": "Vinted bloqueó esta cuenta.",
   "ext.sante.r.captcha": "Vinted pidió una verificación: hazla en vinted.fr y luego «Reanudar».",
-  "ext.sante.r.moderation": "Vinted moderó esta cuenta: mira Mi día y luego «Reanudar».",
+  "ext.sante.r.moderation": "Vinted moderó esta cuenta: mira «Hoy» y luego «Reanudar».",
   "ext.sante.r.deconnecte": "Ya no conectado en vinted.fr: vuelve a conectarte.",
   "ext.sante.r.pause_vinted": "Vinted pidió ir más despacio: VRM sigue solo a las {h}.",
   "ext.sante.r.plafond_heure": "Límite por hora alcanzado: VRM sigue solo.",

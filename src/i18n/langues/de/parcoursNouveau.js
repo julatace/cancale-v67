@@ -85,10 +85,10 @@ export default {
   "pn.historique.passu": "Unbekannt: der Importstand wurde nicht gelesen",
   "pn.historique.souci": "Angehalten: öffne vinted.fr angemeldet, um fortzufahren",
   "pn.historique.inutile": "Leboncoin, Vestiaire, eBay: VRM liest, was du öffnest, nichts abzuwarten",
-  "pn.historique.ou": "Den Fortschritt siehst du unter Mein Tag.",
+  "pn.historique.ou": "Den Fortschritt siehst du unter „Heute“.",
 
   "pn.journee.titre": "Dein Tag, jeden Morgen",
-  "pn.journee.phrase": "Zu versenden, abzuholen, Nachrichten, die Zahl des Tages: alles beginnt bei Mein Tag.",
+  "pn.journee.phrase": "Zu versenden, abzuholen, Nachrichten, die Zahl des Tages: alles beginnt bei „Heute“.",
   "pn.journee.l1": "Zu versenden: das Etikett druckt mit einem Tipp.",
   "pn.journee.l2": "Abzuholen: der Abholcode, auch ohne Netz.",
   "pn.journee.l3": "Ein Problem? Das „?“ jedes Bildschirms, dann „Problem melden“.",

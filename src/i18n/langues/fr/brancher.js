@@ -27,6 +27,9 @@ export default {
   "br.g.af.comptes.verif": "Reprends {compte}",
   "br.g.af.comptes.delie": "Relie {compte}",
   "br.g.af.comptes.aucun": "Ouvre Vinted",
+  "br.g.af.comptes.aucun-leboncoin": "Ouvre Leboncoin",
+  "br.g.af.comptes.aucun-vestiaire": "Ouvre Vestiaire",
+  "br.g.af.comptes.aucun-ebay": "Relie eBay",
   "br.g.af.arret": "Reprends les actions",
   "br.g.pourquoiPasSu": "Pourquoi « pas su » ?",
   // Les boutons (un verbe)

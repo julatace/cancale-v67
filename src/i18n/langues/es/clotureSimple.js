@@ -139,7 +139,7 @@ export default {
   "clo.rSeuilsAnnee": "umbrales de este año sin comprobar",
   "clo.rInvPublication": "lista aún sin leer: abre Anuncios",
   "clo.rSeuilsPartiel": "sobre una facturación mínima",
-  "clo.rPasSu": "sin saber",
+  "clo.rPasSu": "—",
   "clo.fini": "He terminado",
   "clo.faite": "{annee} cerrado el {date}",
   "clo.rouvrir": "Reabrir la lista",

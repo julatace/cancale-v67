@@ -14,7 +14,7 @@ export default {
   "prixPartout.raisonSite": "Marca al menos un sitio.",
   "prixPartout.passu": "no leído",
   "prixPartout.etat.fait": "Hecho",
-  "prixPartout.etat.faitRelu": "Hecho · leído {prix}",
+  "prixPartout.etat.faitRelu": "Hecho · {prix} ✓",
   "prixPartout.etat.deja": "Ya a este precio",
   "prixPartout.etat.attente": "En espera: saldrá cuando {site} esté abierto en {compte}",
   "prixPartout.etat.attenteSans": "En espera: saldrá cuando {site} esté abierto en esta cuenta",

@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ═══════════════════════════════════════════════════════════════════════════
 // « CE COMPTE VINTED EST DÉJÀ RELIÉ À UN AUTRE COMPTE VRM » (9 nov.)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -58,7 +59,7 @@ export function litigesAAfficher(litiges, comptes, masques) {
   return litiges.filter((l) => !relies.has(l.vid) && m[l.vid] !== l.at);
 }
 export const CLE_MASQUES = 'vrm_deja_relie_vu';
-const dateCourte = (iso) => { try { return iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : ''; } catch (_) { return ''; } };
+const dateCourte = (iso) => { try { return iso ? new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : ''; } catch (_) { return ''; } };
 // Les mots : quel compte, ce que ça veut dire, le geste. Jamais l'autre compte.
 export function texteDejaRelie(l, pseudo) {
   const nom = pseudo ? `« ${pseudo} »` : `n° ${l.vid}`;

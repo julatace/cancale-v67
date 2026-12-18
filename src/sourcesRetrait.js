@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ════════════════════════════════════════════════════════════════════════════
 //  D'OÙ VIENT CHAQUE INFORMATION D'UN COLIS À RETIRER (10 nov., retraits irréprochables)
 //  Julien : « il faut vraiment quelque chose de parfait, d'irréprochable, il doit y avoir aucune
@@ -116,12 +117,13 @@ export const parQui = (par) => (par ? (PAR[par] || (par === 'vinted' ? 'par Vint
 // `Intl.DateTimeFormat` NEUF à chaque appel (~0,5 ms) : appelée par chaque ligne de retrait à chaque rendu, elle prenait
 // 7 s sur 25 s de calcul à l'ouverture d'Achats (profil, volume de sa base : 12 comptes, ~2 700 achats, processeur ×4).
 // Mêmes options, mêmes textes (`scripts/audit-texte-verifie.cjs` compare à l'ancienne écriture).
-let _fmtHm = null, _fmtJour = null, _fmtCourt = null;
+let _fmtHm = null, _fmtJour = null, _fmtCourt = null, _fmtLoc = null;
 const fmt = () => {
-  if (!_fmtHm) {
-    _fmtHm = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
-    _fmtJour = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris' });
-    _fmtCourt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
+  if (!_fmtHm || _fmtLoc !== localeCourante()) {
+    _fmtLoc = localeCourante();
+    _fmtHm = new Intl.DateTimeFormat(localeCourante(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+    _fmtJour = new Intl.DateTimeFormat(localeCourante(), { timeZone: 'Europe/Paris' });
+    _fmtCourt = new Intl.DateTimeFormat(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
   }
   return { hm: _fmtHm, jour: _fmtJour, court: _fmtCourt };
 };
@@ -141,5 +143,5 @@ const CONFIRMATION_MAX_MS = 48 * 3600e3;
 export const verifieAncien = (ms, maintenant = Date.now()) => Number.isFinite(ms) && maintenant - ms > CONFIRMATION_MAX_MS;
 export function texteNonConfirme(ms) {
   if (!Number.isFinite(ms)) return '';
-  return `pas confirmé depuis le ${new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })}`;
+  return `pas confirmé depuis le ${new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })}`;
 }

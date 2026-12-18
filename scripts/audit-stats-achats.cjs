@@ -126,7 +126,7 @@ async function main() {
   const compta = lire('src/ecrans/Comptabilite.jsx');
   const i = compta.indexOf('save(CLE_STATS_ACHATS');
   const bloc = i > 0 ? compta.slice(Math.max(0, i - 6000), i + 200) : '';
-  dit(/annule: achatAnnule\(o\)/.test(bloc) && /coutAchatNet\(o, montantCommandeLu\)/.test(bloc), 'B Achats publie la règle de « Dépensé » (annulé par `achatAnnule`, coût net par `coutAchatNet`)');
+  dit(/annule: achatAnnule\(o\)/.test(bloc) && /coutAchatLu\(o\)/.test(bloc), 'B Achats publie la règle de « Dépensé » (annulé par `achatAnnule`, coût du registre par `coutAchatLu`, chiffres-alignes A8)');
   dit(/annule: !!lbcAnnulee\(o\)/.test(bloc) && /EBAY_ANNULE\.test/.test(bloc) && /owner, depuis, L/.test(bloc), 'B Leboncoin et eBay : leurs annulations ; la publication porte SON compte VRM et SA couverture');
   const ecran = lire('src/natif/ecrans/StatsAchats.jsx');
   dit(/statsAchats\(P, \{ periode/.test(ecran) && /lirePubStatsAchats\(owner\)/.test(ecran), 'B l’écran lit LA règle sur LA publication (aucun calcul à lui)');

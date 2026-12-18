@@ -15,8 +15,8 @@
 // widget ; un achat que Vinted dit « au point relais » sans preuve d'arrivée n'est pas « à retirer » : il reste « En route »
 // (« arrivée à confirmer »), jamais compté deux fois. Code et relais par identité seulement (ceux du colis du point).
 import React from 'react';
-import { tr } from '../../i18n/index.js';
-import { colisDuPoint, trierPoints, grouperParPointTransporteur } from '../../retraitsVue.js';
+import { tr, localeCourante } from '../../i18n/index.js';
+import { colisDuPoint as colisDesCartes, colisCompte, trierPoints, grouperParPointTransporteur } from '../../retraitsVue.js';
 import { rangeeRetrait } from '../../contenuColis.js';
 import { Guichet } from '../Guichet.jsx';
 import { lireRetraitsVitrine, abonnerRetraitsVitrine, poserVitrineMontee } from '../../achats/vitrineRetraits.js';
@@ -27,7 +27,16 @@ import './achats-vitrine.css';
 import AchatsV3 from './AchatsV3.jsx';
 import { troisCases } from '../../achats/troisEtats.js';
 
-const jourCourt = (jour) => { try { return new Date(jour + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return jour; } };
+// (17 déc., ci-vrai-design D7 — §5 « un colis caché est un colis perdu ») Les colis d'UN point pour la vitrine : comptés, puis TOUS les
+// « à vérifier » (raison dite sur la rangée), avec ou sans code. Les cartes et le comptoir (`colisDesCartes`, src/retraitsVue.js) gardent
+// la règle du 14 nov. (« pas de colis sans code » sur une carte) ; mais la vitrine n'a pas « Tout le détail des retraits » à côté : un colis
+// arrivé sans code lu y disparaissait (« À vérifier · 3 » quand `vrm_colis_retirer` en publie 5). Ici il est dit, replié sous « À vérifier ».
+const colisDuPoint = (p) => {
+  const l = ((p && p.arrives) || []).filter((x) => x && !x.redirige);
+  return { comptes: l.filter(colisCompte), verif: l.filter((x) => !colisCompte(x)) };
+};
+
+const jourCourt = (jour) => { try { return new Date(jour + 'T12:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return jour; } };
 
 // Les colis à retirer d'UN point, tels que la section les montre : comptés d'abord, puis les « à vérifier » qui gardent un code.
 function colisVitrine(p, aides) {
@@ -92,7 +101,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // des codes : par POINT (nom, le point inconnu en dernier), puis par TRANSPORTEUR du colis, puis le plus récent
   // (src/retraitsVue.js `grouperParPointTransporteur`, la même règle que la liste des points). Aucun colis écarté.
   const nomTransp = (k) => { try { return (aides && aides.nomTransporteur ? aides.nomTransporteur(k) : '') || ''; } catch (_) { return ''; } };
-  const groupesPoints = points ? grouperParPointTransporteur(points, { nomTransporteur: nomTransp }) : [];
+  const groupesPoints = points ? grouperParPointTransporteur(points, { nomTransporteur: nomTransp, colisDe: colisDuPoint }) : [];
   // (8 déc.) Un colis du bloc « Annulés et retours » (reparti chez le vendeur, ou SA commande annulée — par SON n°) n'est ni à retirer
   // ni en route : il vit dans ce bloc seulement.
   const hors = (tx) => !!(tx && txHors && txHors.has(String(tx)));
@@ -141,11 +150,15 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // Pas lus (Vinted vu, colis pas encore lus) : « En cours » ne se dit pas (« — ») ; la case ouverte, elle, ne change pas.
   const nCours = vintedVu && !points ? null : P.n.cours;
 
-  const ouvrirGuichet = (c) => setGuichet({ p: c.p, depart: c.cle });
+  // (17 déc., D7) Un colis « à vérifier » sans code ni QR n'a rien à montrer au comptoir : son toucher ouvre SA fiche (« Détails »).
+  const ouvrirGuichet = (c) => {
+    if (c && !c.compte && !c.code && !c.qr && aides && typeof aides.details === 'function') { let f = null; try { f = aides.details(c.x); } catch (_) { f = null; } if (f) { f(); return; } }
+    setGuichet({ p: c.p, depart: c.cle });
+  };
   const toucher = (t) => (t.colis || (t.ligne && onOuvrir) ? () => { if (t.colis) ouvrirGuichet(t.colis); else onOuvrir(t.ligne); } : null);
   const nomPoint = (p) => p.nom || tr('av.pointRelais');
 
-  const feuilleGuichet = guichet && aides ? (() => { const d = colisDuPoint(guichet.p); const nomT = ((guichet.p.transporteurs || [])[0] && aides.nomTransporteur) ? aides.nomTransporteur(guichet.p.transporteurs[0]) : '';
+  const feuilleGuichet = guichet && aides ? (() => { const d = colisDesCartes(guichet.p); const nomT = ((guichet.p.transporteurs || [])[0] && aides.nomTransporteur) ? aides.nomTransporteur(guichet.p.transporteurs[0]) : '';
     return <Guichet point={guichet.p} colis={[...d.comptes, ...d.verif]} depart={guichet.depart} aides={aides} Photo={ret.Photo || Photo} Icon={Icon} Logo={ret.Logo}
       nomPoint={guichet.p.nom || nomT || tr('retraits.p.pointRelais')} onFermer={() => setGuichet(null)}/>; })() : null;
 

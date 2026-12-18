@@ -1,3 +1,4 @@
+import { localeCourante } from './i18n/index.js';
 // ── TA CLÉ PHOTOROOM, CÔTÉ APP (29 octobre) ─────────────────────────────────
 // La carte « Ta clé Photoroom » parle à /api/compte?mode=photoroom. Le
 // navigateur n'a JAMAIS la clé : il l'envoie une fois (`poser`), puis il ne sait
@@ -56,7 +57,7 @@ export function raisonSansPhotoroom(s) {
 const dateCourte = (iso) => {
   const t = Date.parse(iso || '');
   if (!Number.isFinite(t)) return '';
-  try { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return ''; }
+  try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return ''; }
 };
 export { dateCourte };
 

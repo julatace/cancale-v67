@@ -1,6 +1,7 @@
 import React from 'react';
 import { reventeDuModele, phraseRevente, euroCourt } from './reventeModele.js';
 import { phraseMoitie } from './ceQuiRapporte.js';
+import { localeCourante } from './i18n/index.js';
 
 // « Ce que tu as revendu ce modèle » (10 nov., lot AV). Une INFORMATION sur le
 // passé (src/reventeModele.js) : toucher déplie prix médian, bénéfice médian,
@@ -77,7 +78,7 @@ export function ReventeModele({ cible, lireReleve, lireExtras = null, dateEnLign
       <div data-revente-liste="" style={{ display: 'flex', flexDirection: 'column' }}>
         {res.ventes.map((v, i) => (
           <div key={v.id || i} data-revente-vente={v.id} style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 12, padding: '4px 0', borderTop: i ? `1px solid ${C.border}` : 'none' }}>
-            <span style={{ color: C.muted, whiteSpace: 'nowrap' }}>{new Date(v.ts).toLocaleDateString('fr-FR', new Date(v.ts).getFullYear() === new Date().getFullYear() ? J_FMT : { ...J_FMT, year: 'numeric' })}</span>
+            <span style={{ color: C.muted, whiteSpace: 'nowrap' }}>{new Date(v.ts).toLocaleDateString(localeCourante(), new Date(v.ts).getFullYear() === new Date().getFullYear() ? J_FMT : { ...J_FMT, year: 'numeric' })}</span>
             <span style={{ flex: 1, minWidth: 0, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.compte || v.plateforme}</span>
             <b style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{euroCourt(v.eur)}</b>
             <span style={{ width: 70, textAlign: 'right', color: C.muted, fontVariantNumeric: 'tabular-nums' }}>{v.benefice == null ? '—' : (v.benefice >= 0 ? '+' : '') + euroCourt(v.benefice)}</span>

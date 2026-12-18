@@ -6,7 +6,7 @@ export default {
   "avenir.auMoins": "almeno",
   "avenir.sansLu": "senza {x} (non letto)",
   "avenir.devise": { one: "{n} vendita in un’altra valuta ({d}): fuori dal totale, mai convertita", other: "{n} vendite in un’altra valuta ({d}): fuori dal totale, mai convertite" },
-  "avenir.illisible": { one: "{n} vendita con prezzo non letto (errore di lettura): fuori dal totale", other: "{n} vendite con prezzo non letto (errore di lettura): fuori dal totale" },
+  "avenir.illisible": { one: "{n} vendita senza prezzo, fuori totale: aprila su Vinted", other: "{n} vendite senza prezzo, fuori totale: aprile su Vinted" },
   "avenir.estime": { one: "di cui {m} per {n} ordine eBay prima delle commissioni (commissioni eBay da detrarre, non ancora lette)", other: "di cui {m} per {n} ordini eBay prima delle commissioni (commissioni eBay da detrarre, non ancora lette)" },
   "avenir.trois.titre": "Altri due importi, mai sommati ai soldi in arrivo",
   "avenir.frise.tout": "tutto",

@@ -1910,7 +1910,12 @@ function nettoyerRelaisSuivi(r) {
     try {
       if (!d || d.__tag !== 'CANCALE_VINTED_REQ') return;
       const id = String(d.id || ''), p = String(d.p || '');
-      if (!id || !/^\/(api|web\/api)\//.test(p)) return;
+      // 5.684 (17 déc., Orion : ventes et achats jamais relus, `lecture_commandes_essai_sold_0`) : la liste de « Mes commandes » est
+      //   servie par l'hôte de l'API (`api.vinted.fr`, comme SA page l'appelle) — une adresse ENTIÈRE, que ce relais jetait sans
+      //   répondre (statut 0). Permise : CETTE liste seule, sur l'hôte d'API du MÊME domaine que la page, en lecture.
+      let okApi = false;
+      try { const u = new URL(p); const m = /^(?:www\.)?vinted\.([a-z]{2,3}(?:\.[a-z]{2})?)$/.exec(location.hostname); okApi = !!m && u.protocol === 'https:' && u.hostname === 'api.vinted.' + m[1] && !u.username && !u.password && /^\/escrow-orders\/api\/v\d+\/current-user\/escrow-orders\/?$/.test(u.pathname); } catch (_) { okApi = false; }
+      if (!id || !(/^\/(api|web\/api)\//.test(p) || okApi)) return;
       const h = {};
       const src = d.h && typeof d.h === 'object' ? d.h : {};
       for (const k of Object.keys(src)) if (/^(accept|x-csrf-token)$/i.test(k)) h[k] = String(src[k]);

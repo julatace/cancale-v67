@@ -30,6 +30,7 @@
 // (9 nov., soir) La clé, la lecture, l'écriture, l'âge et la carte des chiffres sont la règle
 // COMMUNE des instantanés (src/instantaneEcran.js : Ma journée, Colis, Ventes). Ici : ce que
 // Ma journée range, et comment il se montre.
+import { SALUTS_TOUTES_LANGUES } from './salutation.js';   // (16 déc., onboarding) le bonjour de chaque langue
 import {
   VERSION_INSTANTANE, AGE_MAX_INSTANTANE_MS, PREFIXES_INSTANTANE, cleInstantaneEcran, jourLocalIso, moisLocalIso,
   propre, attr, txt, enLecture, ageTexte, capturerCases, capturerObjectif, enTeteInstantane,
@@ -53,7 +54,7 @@ export function capturerJournee(racine, { uid, maintenant = Date.now(), largeur 
   const snap = enTeteInstantane('journee', uid, maintenant, largeur);
   // Le prénom : SON prénom (vrm_prenom), celui qui suit le bonjour.
   const bj = txt(tete.querySelector('.vrm-fu-bonjour'));
-  snap.prenom = propre(bj.replace(/^(Bonjour|Bon après-midi|Bonsoir)\s*/, '')).slice(0, 24);
+  snap.prenom = propre(bj.replace(SALUTS_TOUTES_LANGUES, '')).slice(0, 24);
   // La phrase du jour (des compteurs mis en mots par src/phraseJour.js).
   const ph = tete.querySelector('[data-phrase-jour]');
   snap.phrase = ph ? { texte: propre(attr(ph, 'data-phrase-jour')), env: attr(ph, 'data-phrase-jour-env') || '', ret: attr(ph, 'data-phrase-jour-ret') || '' } : null;

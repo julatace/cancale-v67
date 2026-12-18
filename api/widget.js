@@ -33,6 +33,7 @@ import { comptesHorsTotaux } from '../src/rolesComptes.js';   // (21 nov.) compt
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { moisPhotoWidget, moisVenteEmail } from './_lib/mois-widget.js';   // (30 nov., lot benefices-jours) le mois de PARIS   // (11 nov.) chaque appel sortant a un délai
 import { prefixeLike } from '../src/motifLike.js';
+import { CLE_ANNULEES_LUI, indexDecisions, annuleeParDecision } from '../src/venteAnnuleeLui.js';   // (17 déc., lot-annule) « Vente annulée sur Vinted ? » : SA décision, la règle de l'app (un seul fichier)
 import { commandesStatutFr } from '../src/statutVinted.js';   // (11 déc., urgence ventes) statut Vinted dans n'importe quelle langue
 import { enLigneWidget } from './_lib/enligne-widget.js';
 import { requeteVentesEmailSites, ventesEmailSites, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail   // (1er déc.) « en ligne » : jamais un nombre de plus de 2 jours sans le dire
@@ -428,10 +429,20 @@ async function colisVentesEmailDuWidget({ txSold, sold, vivants, masques, bordsP
     const r = colisVentesEmailServeur({ ...base, connues });
     if (!txSold || !r.txs.length) return r;
     const uids = [...new Set(r.txs.map((t) => String((r.ventes[t] && r.ventes[t]._acc && r.ventes[t]._acc.vinted_user_id) || '')).filter(Boolean))];
-    const j = await fetchPaginated(scoped(`app_data?id=in.(${uids.map((u) => encodeURIComponent(`harvest_${u}_orders_sold`)).join(',')})&select=id,my_orders:data->payload->my_orders`));
+    // (17 déc., securite-serveur, S2) les n° seulement : `resume.tx` (api/_lib/commandes-leger.js), pas la liste entière à
+    // chaque rafraîchissement ; une ligne sans ce résumé ⇒ SA liste, comme avant.
+    const ids = (us) => us.map((u) => encodeURIComponent(`harvest_${u}_orders_sold`)).join(',');
+    const j = await fetchPaginated(scoped(`app_data?id=in.(${ids(uids)})&select=id,tx:data->resume->tx`));
     if (!j) return colisVentesEmailServeur({ ...base, connues, ko: uids });
-    const lus = new Set();
-    for (const row of j) { lus.add(uidDeLigne(row.id)); connues = connues.concat(txsDeCommandes(row.my_orders)); }
+    const lus = new Set(), sansResume = [];
+    for (const row of j) {
+      if (Array.isArray(row.tx)) { lus.add(uidDeLigne(row.id)); connues = connues.concat(row.tx.map(String)); }
+      else sansResume.push(uidDeLigne(row.id));
+    }
+    if (sansResume.length) {
+      const j2 = await fetchPaginated(scoped(`app_data?id=in.(${ids(sansResume)})&select=id,my_orders:data->payload->my_orders`));
+      if (j2) for (const row of j2) { lus.add(uidDeLigne(row.id)); connues = connues.concat(txsDeCommandes(row.my_orders)); }
+    }
     return colisVentesEmailServeur({ ...base, connues, ko: uids.filter((u) => !lus.has(u)) });
   } catch (_) { return vide; }
 }
@@ -494,7 +505,7 @@ const atRelay = (s) => /d[ée]pos[ée]/i.test(s || '') && /point\s+relais|bureau
 // achats Vinted « déposé en point relais » : mesuré le 23 oct., « 1 à retirer »
 // (une Salomon sans doute repartie) quand l'app en comptait 7, et AUCUN colis
 // venu d'un e-mail (le Mondial Relay du 21 octobre compris).
-const MAIN_WIDGET = ['vrm_widget_token', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vinted_pickup_done', 'vinted_bords_hidden', 'vinted_ship_done', 'vinted_bords_shipped', 'vinted_urssaf_mois', 'vrm_colis_retirer', 'vrm_colis_collected', 'vinted_accounts_hidden', 'vrm_roles_comptes'];
+const MAIN_WIDGET = ['vrm_widget_token', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vinted_pickup_done', 'vinted_bords_hidden', 'vinted_ship_done', 'vinted_bords_shipped', 'vinted_urssaf_mois', 'vrm_colis_retirer', 'vrm_colis_collected', 'vinted_accounts_hidden', 'vrm_roles_comptes', CLE_ANNULEES_LUI];
 // (21 nov., lot personnel-compta) `vrm_roles_comptes` : un compte PERSONNEL (et un compte écarté) n'entre pas dans le CA
 // du mois du REPLI sur les e-mails — la règle de l'app (`comptesHorsTotaux`, src/rolesComptes.js), importée telle quelle.
 // (23 oct.) LES COLIS ARRIVÉS PAR E-MAIL APRÈS LA DERNIÈRE PUBLICATION DE L'APP.
@@ -861,7 +872,11 @@ export default async function handler(req, res) {
   // widget (lecture seule, et servie sans clé à un vendeur unique en transition).
   // (16 nov.) Lien public à jeton (widget, SMS) : un débit par adresse et par jeton AVANT toute
   // lecture — une clé inventée ne fait plus travailler la base en boucle.
-  { const d = prendreDebitPublic(String((req.query && req.query.mode) || '') === 'sms' ? 'sms' : 'widget', req, String((req.query && (req.query.k || req.query.key)) || (req.headers && req.headers['x-vrm-key']) || '')); if (!d.ok) return refuserTropVite(res, d); }
+  // (17 déc., securite-serveur, S3-2) la clé passée en EN-TÊTE compte aussi (widget : `x-vrm-key` ; SMS : `x-vrm-sms` ou
+  // `Authorization: Bearer`, ce que lit routeSms) — avant, la forme en-tête du SMS n'avait que le frein par adresse.
+  { const sms = String((req.query && req.query.mode) || '') === 'sms'; const h = req.headers || {};
+    const cleEnTete = sms ? (h['x-vrm-sms'] || String(h.authorization || '').replace(/^Bearer\s+/i, '')) : h['x-vrm-key'];
+    const d = prendreDebitPublic(sms ? 'sms' : 'widget', req, String((req.query && (req.query.k || req.query.key)) || cleEnTete || '')); if (!d.ok) return refuserTropVite(res, d); }
   if (String((req.query && req.query.mode) || '') === 'sms') return routeSms(req, res, { url: SUPABASE_URL, key: SUPABASE_KEY });
   try {
     // ⚠️ MULTI-VENDEURS : on résout SON owner par la clé AVANT toute lecture, et
@@ -929,6 +944,9 @@ export default async function handler(req, res) {
     const shipDone = (m.vinted_ship_done && typeof m.vinted_ship_done === 'object') ? m.vinted_ship_done : {};
     const bordsShipped = (m.vinted_bords_shipped && typeof m.vinted_bords_shipped === 'object') ? m.vinted_bords_shipped : {};
     const ventesMasquees = new Set();   // (29 oct.) une vente ne se masque plus
+    // (17 déc., lot-annule) une vente qu'IL a dite « annulée sur Vinted » (par SON n° de transaction) n'est plus à envoyer.
+    const decisionsLui = indexDecisions(m[CLE_ANNULEES_LUI]);
+    const pasAnnuleeLui = (t) => !annuleeParDecision(decisionsLui, t);
     // (8 nov., « à envoyer » prouvé) LA RÈGLE DE COLIS (api/_lib/depart-vente.js) : Colis
     // fait, expédié à la main, traité depuis le panneau, e-mail du transporteur pour le n°
     // EXACT du bordereau de CETTE transaction, prise en charge lue (`depart_*`) — n° ambigu
@@ -937,7 +955,7 @@ export default async function handler(req, res) {
     const bKey0 = (b) => String(b.transaction || b.suivi || b.numero || '');
     const cachees0 = (m.vinted_bords_hidden && typeof m.vinted_bords_hidden === 'object') ? m.vinted_bords_hidden : {};
     const bordsTx0 = bordsParTransaction(bords, (b) => !!cachees0[bKey0(b)]);
-    const txsVinted = (txSold ? txSold : sold.filter(o => aExpedier(o)).map(o => String(o.transaction_id))).map(String).filter((t) => !ventesMasquees.has(t));
+    const txsVinted = (txSold ? txSold : sold.filter(o => aExpedier(o)).map(o => String(o.transaction_id))).map(String).filter((t) => !ventesMasquees.has(t) && pasAnnuleeLui(t));
     const preuves = await lirePreuvesDepart((p) => fetchPaginated(scoped(p)), (x) => avecSuiviDuSujet(relireLigneMeta(x)));
     const partisVinted = ventesPartiesParPreuve({ txs: txsVinted, bordsParTx: bordsTx0, shipDone, bordsShipped, panelBordsDone: preuves.panelBordsDone || {}, lignesEmail: preuves.lignesEmail, departs, entrants: preuves.entrants, etiquettes: preuves.etiquettes || null, finalisees: preuves.finalisees || null,
       // (11 déc., colis-deduits) « <acheteur> a reçu sa commande » : relié par transaction, conversation, ou pseudo unique.
@@ -946,7 +964,7 @@ export default async function handler(req, res) {
     const shipTxns = new Set(txsVinted.filter((t) => !partisVinted.has(t)));
     // (8 nov.) + les ventes vues par e-mail dont le bordereau est là (le nombre de Ma journée).
     const venteEmail = await colisVentesEmailDuWidget({ txSold, sold, vivants, masques: m.vinted_accounts_hidden, bordsParTx: bordsTx0, preuves, departs, shipDone, bordsShipped });
-    for (const t of venteEmail.txs) shipTxns.add(String(t));
+    for (const t of venteEmail.txs) if (pasAnnuleeLui(t)) shipTxns.add(String(t));
     const enRetour = await txEnRetourDuWidget(purchased, vivants);
     const pasEnRetour = (t) => !(enRetour && enRetour.has(String(t)));
     const pickupVinted = txBuy

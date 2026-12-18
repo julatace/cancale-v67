@@ -104,7 +104,7 @@ if (arg.includes('--prouve')) {
   let R = null;
   if (regleSrc != null) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-en-ligne-deux-fois-'));
-    fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
+    fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}'); require('./_i18n-copie.cjs').copierI18n(dir);
     fs.writeFileSync(path.join(dir, 'enLigneDeuxFois.js'), regleSrc);
     fs.copyFileSync(path.join(__dirname, '..', 'src', 'profilVendeur.js'), path.join(dir, 'profilVendeur.js'));   // (lot vocabulaire-article) le mot du vendeur, importé par la règle
     try { R = await import(pathToFileURL(path.join(dir, 'enLigneDeuxFois.js')).href); } catch (e) { dit(false, 'la règle ne se charge pas : ' + e.message); }

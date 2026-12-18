@@ -1,3 +1,6 @@
+/* (17 déc., audit tablette T12) Les seuils « 760 / 759 px » de ce fichier sont LA règle de coque (src/coque.js MQ_ORDINATEUR /
+   MQ_TELEPHONE, recopiées mot pour mot) : un iPhone couché (932 × 430, coque téléphone) ne reçoit plus les règles de l'ordinateur,
+   un iPad mini en portrait (744–759 px, coque ordinateur) ne reçoit plus celles du téléphone. */
 /* ════════════════════════════════════════════════════════════════════════════
    LA v4 À L'ORDINATEUR ET SUR L'iPAD (10 déc. — Julien : « Est-ce que tu as aussi mis le design sur l'ordi ? Fais tout
    parfaitement »). La v4 (sobre, sombre par défaut : page #0B0B0D, cartes #17171A, surface #202024, filet #26262B, encre
@@ -13,7 +16,7 @@
 
 /* ── 1 · LES JETONS (hors couche, appuyés comme ceux du téléphone dans v3.css) : chaque écran d'avant qui lit --n-* / --p-* /
    --fu-* … prend les valeurs v4 sans règle par écran. ── */
-@media (min-width: 760px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html:root:root[data-theme="dark"], html:root:root[data-theme="dark"] [data-style]:not([data-style=""]),
   html:root:root[data-theme="dark"] body .vrm-main.vrm-main, html:root:root[data-theme="dark"] body .n-coque-detail.n-coque-detail,
   html:root:root[data-theme="dark"] body .n-fiche.n-fiche[data-fiche-paire] {   /* (10 déc.) la fiche d’une paire : premium-ecrans.css y reposait l’ardoise (#383E45 sous le gris v4 : 3,3:1, banc accessibilite 1512) */
@@ -46,7 +49,7 @@
 }
 
 @layer vrm-v3 {
-@media (min-width: 760px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   /* ── 2 · LES FONDS : la coque, l'écran et le volet de détail sur la page v4 ; la barre latérale du même noir, un filet à droite. ── */
   html:root body .vrm-app-shell, html:root:root:root:root:root:root:root:root body .vrm-app-shell > .vrm-main.vrm-main.vrm-main,
   html:root body .n-coque-detail { background: var(--n-v3-fond) !important; background-image: none !important; }
@@ -65,6 +68,12 @@
      coupés à 1920 px. Chaque choix part de la largeur de son mot (banc ordi-bugs-10dec S1). */
   html:root body .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix { flex: 1 1 auto !important; }
   html:root body .n-ps-barre .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix { padding-inline: 10px !important; }
+  /* (17 déc., audit tablette T4) Dans la coque d'ordinateur étroite (iPad en portrait), les cinq rubriques tiennent dans la colonne :
+     moins d'air autour de chaque mot (« Livreurs » sortait de sa piste, à droite de l'écran). */
+  @media (max-width: 1023px) {
+    html:root:root:root:root body .vrm-app-shell[data-n-volets] .n-ps-barre .n-segmente[data-v3-forme="capsule"] { grid-auto-columns: minmax(max-content, 1fr) !important; }
+    html:root body .vrm-app-shell[data-n-volets] .n-ps-barre .n-segmente[data-v3-forme="capsule"] > .n-segmente-choix { padding-inline: 4px !important; min-width: 0 !important; }
+  }
   html:root body nav.n-laterale { background: var(--n-v3-fond) !important; background-image: none !important; border-right: 1px solid var(--n-v3-trait) !important; box-shadow: none !important; }
   /* Les ardoises d'avant posées EN LIGNE par le thème `C` (src/themeMineral.js) : la même correspondance qu'au téléphone. */
   html:root[data-theme="dark"] body [style*="background: rgb(34, 38, 43)"], html:root[data-theme="dark"] body [style*="background-color: rgb(34, 38, 43)"] { background-color: #0B0B0D !important; }
@@ -168,7 +177,7 @@
 
 /* (10 déc., v4-ordinateur-noir) Le jour, la valeur d'une puce de filtre (« Comptes · Tous ») sur la page #F2F2F4 : 4,33:1 à l'opacité .7 ⇒
    .8 (≥ 4,5:1, banc accessibilite 1512 clair). */
-@media (min-width: 760px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html:root:root:not([data-theme="dark"]) body .n-contour .n-fsc-v { opacity: .8 !important; }
   html:root:root:not([data-theme="dark"]) body .n-fsc .n-ad-puce .n-ad-puce-n { opacity: .85 !important; }   /* le nombre d’une puce de site, même raison (4,32:1 ⇒ ≥ 4,5:1) */
 }
@@ -186,10 +195,10 @@
    Banc : scripts/bancs/barre-laterale.cjs.
    ════════════════════════════════════════════════════════════════════════════ */
 @layer vrm-v3 {
-@media (min-width: 760px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html:root:root:root:root body nav.n-laterale[data-n-laterale] {
     --lat-survol: color-mix(in srgb, var(--n-v3-encre) 6%, transparent); --lat-h: 44px; --lat-entre: 2px; --lat-groupe: 20px; --lat-titre: 6px; --lat-tete: 16px; --lat-pied: 12px;
-    padding: 16px 12px 12px !important; }
+    padding: 16px 12px calc(12px + var(--n-bas-sur, 0px)) !important; }   /* (17 déc., audit tablette T11) la barre d'accueil d'un iPad installé (0 ailleurs) */
   @media (max-height: 900px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 40px; --lat-groupe: 16px; } }
   @media (max-height: 820px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 36px; --lat-groupe: 14px; --lat-titre: 4px; --lat-tete: 12px; --lat-pied: 8px; padding-block: 12px 8px !important; } }
   @media (max-height: 720px) and (hover: hover) and (pointer: fine) { html:root:root:root:root body nav.n-laterale[data-n-laterale] { --lat-h: 32px; --lat-entre: 1px; --lat-groupe: 10px; --lat-titre: 2px; --lat-tete: 8px; --lat-pied: 6px; padding-block: 8px 6px !important; } }
@@ -336,7 +345,7 @@
    AU DÉFILEMENT : la rangée des sites (`.n-fsc-colle`) et la barre d'outils d'un tableau (`.n-tt-colle`) collaient à ~70 px du haut
    (la barre de titre, elle, ne colle pas ici) ; le contenu passait AU-DESSUS d'elles et à leurs côtés (des moitiés de rangées entre
    deux bandes). Elles défilent avec la page ; le téléphone garde ses barres collées (v3.css). Banc : achats-ordi-propre. ── */
-@media (min-width: 760px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html:root:root body .vrm-main :is(.n-fsc-colle, .n-tt-colle, .n-vn-colle) { position: static !important; top: auto !important; box-shadow: none !important; }
 }
 
@@ -347,7 +356,7 @@
    dans 44 au doigt grâce à 4 px transparents), un geste icône seule = un ROND plein de la même plaque ; aucun contour. L'action
    principale (« Imprimer… ») reste la pilule d'encre. Le noir reste le noir (« Non laisse en noir »). Banc : boutons-ordi. ── */
 @layer vrm-v3 {
-@media (min-width: 760px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   /* (14 déc., ordi-sobre) la pilule de l'ordinateur (500 14px sur plaque) et le rond de tête (36 plein, rayon 50 %) RETIRÉS : à toutes
      les largeurs, le dessin du téléphone (ordi-sobre.css §5 : pilule 36 dans 44, 400 15px, fond surface ; rond 38 dans 44). Seuls les
      tableaux de l'ordinateur (n-tt-bouton, sans équivalent au téléphone) gardent leur pilule pleine. Banc : ordi-sobre P. */
@@ -383,7 +392,7 @@
    la cloche (`.vrm-barre-haut`) est à droite, sur la ligne du titre, sur TOUS les écrans ; la barre de titre vide (52 px) d'Annonces,
    Ventes, Automatismes n'existe plus. Banc : titres-ordi. ── */
 @layer vrm-v3 {
-@media (min-width: 760px) {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html:root:root:root:root body .vrm-app-shell .vrm-main { position: relative !important; }
   /* la barre de titre du téléphone, vide à l'ordinateur */
   html:root:root:root:root body .vrm-app-shell .vrm-main.n-coque-ecran:has(> h1.n-grand-titre) > .n-barre-titre { display: none !important; }
@@ -420,10 +429,46 @@
   html:root:root:root:root body .vrm-app-shell .vrm-main .n-colonnes-tb .n-groupe { margin-left: 8px !important; margin-right: 8px !important; }
   /* Mes comptes et les pages v4 : le groupe à 16 (22 ailleurs), donc au bord du titre */
   html:root:root:root:root body .vrm-app-shell .vrm-main .n-page-contenu > .n-groupe { margin-left: 16px !important; margin-right: 16px !important; }
-  /* Paramètres : comme Réglages sur iPad — le sommaire à gauche (340), le détail occupe TOUT le reste (avant : 620 px, 200 px vides à droite) */
-  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-set.vrm-pm[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] { grid-template-columns: 340px minmax(0, 1fr) !important; }
+  /* Paramètres : comme Réglages sur iPad — le sommaire à gauche (340), le détail occupe TOUT le reste (avant : 620 px, 200 px vides à droite)
+     (17 déc., audit tablette T1) Le sommaire cède jusqu'à 200 px et la page garde 280 px : « 340px » fixe laissait 94 px à la page
+     ouverte dans un iPad en portrait. (Sous 1024 px, Paramètres passe d'ailleurs en sommaire PUIS page : Reglages.jsx.) */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-set.vrm-pm[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] { grid-template-columns: minmax(200px, 340px) minmax(280px, 1fr) !important; }
   html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu { max-width: none !important; }
   /* Paramètres */
   html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-set > .vrm-set-tete { padding-top: 12px !important; }
+}
+}
+/* (17 déc., audit tablette T10) AU DOIGT dans la coque d'ordinateur (iPad, `data-tablette`) : les commandes de l'ordinateur dessinées
+   à 36–42 px gardent 44 px. La souris (1512) et le téléphone (390) n'ont pas `data-tablette` : rien n'y change. « Jour · Semaine ·
+   Mois » (32 + 2 × 6) et le bandeau « … en cours de lecture » (40 + 2 × 2) ont déjà leur zone de 44 px par `::after`. */
+@layer vrm-v3 {
+  html:root:root:root:root body .vrm-app-shell[data-tablette] :is(.av3-cherche, .av3-tri) { height: 44px !important; min-height: 44px !important; }
+  html:root:root:root:root body .vrm-app-shell[data-tablette] .av3-outils .n-v3-pilule { min-height: 44px !important; }
+  html:root:root:root:root body .vrm-app-shell[data-tablette] .n-ps-fenetre select { min-height: 44px !important; }
+  html:root:root:root:root body .vrm-app-shell[data-tablette] .n-eg-cellule { min-height: 44px !important; }
+  html:root:root:root:root body .vrm-app-shell[data-tablette] .n-tt-tri { min-width: 44px !important; }
+}
+/* (17 déc., audit tablette T7) iPad en PORTRAIT, barre réduite (le défaut sans choix posé, App.jsx) : 88 px, l'icône PUIS un libellé
+   court de 11 px sous elle (deux lignes au plus, « État des / actions ») — la barre de 240 px prenait 31 % de 768 px. Le nombre reste en
+   pastille au coin de l'icône. À la souris et en paysage, la barre réduite reste celle de 72 px, icônes seules. */
+@layer vrm-v3 {
+  html:root:root:root:root body .vrm-app-shell[data-tablette="etroite"] nav.n-laterale[data-n-laterale][data-n-reduite="1"] { padding-inline: 4px !important; }
+  /* (T11) la barre réduite garde elle aussi la place de la barre d'accueil d'un iPad installé (0 ailleurs) */
+  html:root:root:root:root:root body nav.n-laterale[data-n-laterale][data-n-reduite="1"] { padding-bottom: calc(10px + var(--n-bas-sur, 0px)) !important; }
+  html:root:root:root:root body .vrm-app-shell[data-tablette="etroite"] nav.n-laterale[data-n-laterale][data-n-reduite="1"] .n-laterale-entree {
+    flex-direction: column !important; justify-content: center !important; align-items: center !important; gap: 3px !important;
+    height: auto !important; min-height: 52px !important; padding: 6px 0 !important; }
+  html:root:root:root:root body .vrm-app-shell[data-tablette="etroite"] nav.n-laterale[data-n-laterale][data-n-reduite="1"] .n-laterale-entree .n-laterale-libelle {
+    position: static !important; width: auto !important; height: auto !important; max-width: 100% !important; clip-path: none !important; overflow: hidden !important;
+    white-space: normal !important; text-align: center !important; font: 500 11px/13px var(--n-police) !important; letter-spacing: -.2px !important;
+    display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow-wrap: normal !important; hyphens: none !important; }
+}
+/* (17 déc., tablette — demande de relecture) AUJOURD'HUI, UNE seule marge gauche dans la coque d'ordinateur : le titre « Aujourd'hui »
+   (16 px de retrait sous 1024 px — la règle `padding: 0` d'ordi-sobre.css ne vaut qu'à partir de 1024) et la barre « 1 alerte »
+   (`.n-groupe`, 16 px de marge, à toutes les largeurs) commencent au bord de « Vendu cette semaine », du graphe et du bouton. */
+@layer vrm-v3 {
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
+  html:root:root:root:root:root:root:root body .vrm-app-shell .vrm-main .n-v4-journee > .n-tb-tete { padding-left: 0 !important; padding-right: 0 !important; }
+  html:root:root:root:root:root:root:root body .vrm-app-shell .vrm-main .n-v4-journee > div > section.n-groupe { margin-left: 0 !important; margin-right: 0 !important; }
 }
 }
