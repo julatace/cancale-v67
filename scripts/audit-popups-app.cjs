@@ -17,6 +17,9 @@
 //     existe dans les cinq langues.
 //  `--prouve` : chaque mutation doit rendre l'audit ROUGE. Aucune donnée réelle (dépôt public).
 // ════════════════════════════════════════════════════════════════════════════
+// (18 déc., B6) Le choix de la langue est caché au lancement (src/i18n/index.js `choixLangueOuvert`) : ce contrôle juge les
+// cinq langues, il ouvre le crochet de banc (le verrou lui-même : scripts/audit-langue-lancement.cjs).
+globalThis.__vrmBancLangues = true;
 const fs = require('fs'), path = require('path'), os = require('os'), vm = require('vm');
 const { pathToFileURL } = require('url');
 const RACINE = path.join(__dirname, '..');

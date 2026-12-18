@@ -122,7 +122,10 @@ function poser(pw) {
   // (12 déc., notifs-iphone) Les conseils arrivent en notification d'iPhone (en haut, quelques secondes) : un banc qui ne les
   // juge pas les tait (`window.__vrmBancSansConseils`, src/conseils/LigneConseil.jsx) ; `BANC_CONSEILS=1` les garde (notifs-iphone,
   // ventes-une-voix, espace-ebay). La mémoire « dite une fois » s'écrit pareil.
-  const sansConseils = () => process.env.BANC_CONSEILS === '1' ? '' : ';window.__vrmBancSansConseils = true;';
+  // (18 déc., B6) Le choix de la langue est caché au lancement (src/i18n/index.js `choixLangueOuvert`) : les bancs gardent
+  // les cinq langues ouvertes (`window.__vrmBancLangues`) pour juger les traductions ; `BANC_LANGUE_LANCEMENT=1` juge le verrou.
+  const langues = () => process.env.BANC_LANGUE_LANCEMENT === '1' ? '' : ';window.__vrmBancLangues = true;';
+  const sansConseils = () => (process.env.BANC_CONSEILS === '1' ? '' : ';window.__vrmBancSansConseils = true;') + langues();
   const surContexte = (ctx) => { try { ctx.addInitScript(script() + sansConseils()); tracer(ctx); } catch (_) {} return ctx; };
   // Un banc écrit sur une autre machine vise parfois /usr/bin/chromium : absent,
   // on prend le Chromium installé ici (même moteur, rien d'autre ne change).
