@@ -23,10 +23,10 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Page, Pourquoi } from '../natif/index.js';
 import { IconeV3 } from '../natif/v3.jsx';
-import { load, onCloudReady, lireCapturesDetail, useComptesAutresSites, fetchVintedListings, fetchVintedOrders, orderPhoto, classifyOrderStatus, isAtRelayStatus, tsCommande, lbcListingsSession, annonceLbcEnVente } from '../App.jsx';
+import { load, onCloudReady, lireCapturesDetail, useComptesAutresSites, fetchVintedListings, fetchVintedOrders, orderPhoto, classifyOrderStatus, isAtRelayStatus, tsCommande, lbcListingsSession, annonceLbcEnVente, PhotoVinted } from '../App.jsx';
 import { photoArticle } from '../photosArticles.js';
 import { abonnerNombresAnnonces, lireNombresAnnonces } from '../plateformes/nombresAnnonces.js';
-import { nombresEspace, chiffreCase, clesPasSu, infosEspace, caseAction, phraseCompte, dernieresDuSite, apercuPhotos, pileAchats, APERCU_MAX, comptesIdentifies, photosDesVentes } from './espaceNombres.js';
+import { nombresEspace, chiffreCase, clesPasSu, infosEspace, caseAction, phraseCompte, dernieresDuSite, apercuPhotos, pileAchats, PHOTOS_CASE_MAX, comptesIdentifies, photosDesVentes } from './espaceNombres.js';
 import { Lab, PhotosQuatre, VignetteVenteV4 } from '../natif/v4.jsx';
 import { CaseInventaire } from '../natif/Jeu.jsx';
 import './espace-site.css';
@@ -65,7 +65,8 @@ function usePublications() {
 //   · une case qui garde son chiffre (Achats) porte une PILE de ses articles en haut à droite (décor, aria-hidden).
 function Vignette({ src }) {
   const [ko, setKo] = React.useState(false);
-  return ko ? <span className="vrm-esc-vg vrm-esc-vg-vide"/> : <img className="vrm-esc-vg" src={src} alt="" width="40" height="40" loading="lazy" decoding="async" onError={() => setKo(true)}/>;
+  // Par PhotoVinted (audit-photos-vinted) : une photo de Vinted part sans référent, avec le secours de l'extension.
+  return ko ? <span className="vrm-esc-vg vrm-esc-vg-vide"/> : <PhotoVinted className="vrm-esc-vg" src={src} width="40" height="40" loading="lazy" onError={() => setKo(true)}/>;
 }
 const RELIRE_EN_OUVRANT = new Set(['ventes', 'achats']);
 function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false, photos }) {
@@ -80,7 +81,7 @@ function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false
   const lu = c.etat === 'ajour' ? c0.texte + ' ' + unite + ', ' + tr('esc.ajour') : c.etat === 'ailleurs' ? c0.texte + ' ' + unite : c.etat === 'lu' ? c.texte + ' ' + unite : c.etat === 'passu' ? tr('esc.passu') : c.etat === 'lecture' ? tr('esc.lecture') : '';
   // « — » dit sa raison SUR la case quand toucher la case la relit (Ventes, Achats) ; le détail reste sous « Pourquoi ? ».
   const ligne = info ? tr(info.cle, { n: info.n }) : c.etat === 'passu' && RELIRE_EN_OUVRANT.has(cle) ? tr('esc.i.relire') : '';
-  const ph = Array.isArray(photos) ? photos.slice(0, APERCU_MAX) : photos;
+  const ph = Array.isArray(photos) ? photos.slice(0, PHOTOS_CASE_MAX) : photos;
   const bande = c.etat === 'ailleurs';
   const pile = !bande && Array.isArray(ph) && ph.length > 0;
   const dit = Array.isArray(ph) && ph.length ? tr(cle === 'achats' ? (Number.isFinite(c0.n) && c0.n > 0 ? 'esc.a.relais' : 'esc.a.achats') : 'esc.a.annonces', { n: ph.length }) : '';

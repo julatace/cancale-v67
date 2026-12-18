@@ -107,7 +107,7 @@ export function dernieresDuSite(pub, site, maintenant = Date.now()) {
 // par ressemblance : chaque photo est celle de l'article lu lui-même. Trois états (§5) : `undefined` on lit · `null` pas su (aucune
 // lecture n'a répondu) · la liste (3 au plus, sans doublon, adresses https seulement ; [] = rien à montrer).
 //   lectures : [{ ok, items }] (une par compte) · photoDe(item) → adresse · garder(item) → bool · trier(a, b) → ordre.
-export const APERCU_MAX = 3;
+export const PHOTOS_CASE_MAX = 3;
 const adresseSure = (u) => (typeof u === 'string' && u.length <= 2000 && /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : '');
 export function apercuPhotos(lectures, photoDe, { garder = null, trier = null } = {}) {
   if (!Array.isArray(lectures) || typeof photoDe !== 'function') return null;
@@ -121,7 +121,7 @@ export function apercuPhotos(lectures, photoDe, { garder = null, trier = null } 
     let u = ''; try { u = adresseSure(photoDe(it)); } catch (_) { u = ''; }
     if (!u || vus.has(u)) continue;
     vus.add(u); out.push(u);
-    if (out.length >= APERCU_MAX) break;
+    if (out.length >= PHOTOS_CASE_MAX) break;
   }
   return out;
 }

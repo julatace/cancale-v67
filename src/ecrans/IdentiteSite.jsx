@@ -20,6 +20,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { MarqueSite, nomMarqueSite } from '../plateformes/MarqueSite.jsx';
 import { texteNombre } from './espaceNombres.js';
+import { PhotoVinted } from '../App.jsx';
 import './espace-site.css';
 
 import { directionIdentite } from './identiteDirection.js';
@@ -83,7 +84,7 @@ function Carte({ site, qui, ligne, onOuvrir }) {
 function Photo({ src, className }) {
   const [ko, setKo] = React.useState(false);
   if (ko || !src) return <span className={className + ' vrm-ids-photo-vide'}/>;
-  return <img className={className} src={src} alt="" loading="lazy" decoding="async" onError={() => setKo(true)}/>;
+  return <PhotoVinted className={className} src={src} loading="lazy" onError={() => setKo(true)}/>;
 }
 function Vitrine({ site, ligne, photos, onOuvrir }) {
   const ph = (Array.isArray(photos) ? photos : []).filter((p) => typeof p === 'string' && p).slice(0, 4);

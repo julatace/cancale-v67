@@ -25,7 +25,7 @@ const MUTATIONS = {
   'annonces-autre-zero': ['out.annonces = a === undefined ? null : nb(a);', 'out.annonces = a === undefined ? 0 : nb(a);'],
   'apercu-rien-lu-vide': ['  if (!lues.length) return null;\n  let tous', '  if (!lues.length) return [];\n  let tous'],
   'apercu-http': ["/^https:\\/\\/[^\\s\"'<>]+$/i", "/^https?:\\/\\/[^\\s\"'<>]+$/i"],
-  'apercu-sans-limite': ['    if (out.length >= APERCU_MAX) break;\n', ''],
+  'apercu-sans-limite': ['    if (out.length >= PHOTOS_CASE_MAX) break;\n', ''],
   'pile-quelconque': ['  if (Number.isFinite(n) && n > 0) return ap.relais;', '  if (Number.isFinite(n) && n > 0) return ap.derniers;'],
 };
 const arg = process.argv.slice(2);
