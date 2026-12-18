@@ -1921,6 +1921,7 @@ async function passageVeilleEbay({ rapide = false } = {}) {
   const owners = vendeursAvecEbay(lignes, [PROPRIETAIRE_NEUTRE]);
   if (!owners) return { fait: false, raison: 'pas su' };
   let comptes = 0, lus = 0, aReconnecter = 0, poussees = 0, echecs = 0, budgetAtteint = false, enDirect = 0, enAttente = 0;
+  const direct = { allumes: 0, echecs: 0, choisis: 0 };   // (18 déc., ebay-direct-defaut) « eBay en direct » allumé par défaut : des NOMBRES
   const tour = await passerTour({ owners, cle: 'ebay|' + (rapide ? 'r' : 'p') + '|' + creneauPassage(), budgetMs: 80000, parallele: VENDEURS_EN_PARALLELE, debut,
     surErreur: () => ({ fait: false, raison: 'erreur' }),
     traiter: (o) => contexteVendeur.run({ owner: o }, async () => {
@@ -1931,10 +1932,11 @@ async function passageVeilleEbay({ rapide = false } = {}) {
   {
     for (const r of tour.resultats) {
       if (!r || !r.fait) { if (r && r.raison !== 'abonnement') echecs++; continue; }
+      if (r.directAllume) { direct.allumes += r.directAllume.allumes || 0; direct.echecs += r.directAllume.echecs || 0; direct.choisis += r.directAllume.choisis || 0; }
       for (const c of r.comptes || []) { if (c && c.saute) { if (c.raison === 'direct') enDirect++; else enAttente++; continue; } comptes++; if (c.commandes) lus++; if (['reconnecter', 'refuse-ebay', 'refresh-failed'].includes(c.raison)) aReconnecter++; poussees += c.poussees || 0; }
     }
   }
-  return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint, ...(rapide ? { rapide: true, enDirect, enAttente } : {}) };
+  return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint, ...(rapide ? { rapide: true, enDirect, enAttente } : { direct }) };
 }
 async function passageVentesSites(maintenant = Date.now(), { jusqua = Infinity } = {}) {
   const debut = Date.now();
