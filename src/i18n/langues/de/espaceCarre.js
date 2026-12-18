@@ -34,6 +34,7 @@ export default {
   "ids.vitrine.titre": "Letzte Verkäufe",
   "ids.vitrine.ouvrir": "{site}-Verkäufe",
   "esc.i.relire": "Tippen zum Neuladen",
+  "esc.i.pasLu": "Noch nicht gelesen",
   "esc.voir": "Liste ansehen",
   "esc.a.annonces": {"one": "{n} Foto: deine neueste Anzeige", "other": "{n} Fotos: deine neuesten Anzeigen"},
   "esc.a.relais": {"one": "{n} Foto: ein Kauf im Paketshop", "other": "{n} Fotos: deine Käufe im Paketshop"},

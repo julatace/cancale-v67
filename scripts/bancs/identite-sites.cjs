@@ -7,7 +7,8 @@
 //   I1 le bloc d'identité est là, porte SA direction et SON site ; I2 il ne déborde pas de l'écran, garde la marge ;
 //   I3 aucun bouton plein dans le bloc, cible ≥ 44 px quand il se touche ; I4 le texte du bloc ≥ 4,5:1 sur son fond ;
 //   I5 « pas su » ne s'écrit jamais 0 (A : pas de grand chiffre quand on ne sait pas) ; I6 aucune erreur de page ;
-//   I8 (A) aucune case vide : Annonces montre ses dernières annonces en photo, Achats son chiffre et la pile de ses achats.
+//   I8 (A) aucune case vide : Annonces montre ses dernières annonces en photo, Achats son chiffre et la pile de ses achats ;
+//   I8d chaque « — » dit sa raison sur la case.
 //  `VARIANTES=avant,a,b,c` (avant = aucun réglage posé : ce que la branche montre par défaut), `SITES=vinted,leboncoin,ebay,vestiaire`,
 //  `THEMES=sombre`, `LARGEURS=390`, `SHOTS=<dossier>`.
 // ════════════════════════════════════════════════════════════════════════════
@@ -204,6 +205,9 @@ async function un(nav, site, variante, W, th) {
       chiffre: (b.querySelector('[data-esc-chiffre]') || { textContent: '' }).textContent.trim(), info: (b.querySelector('.vrm-esc-info') || { textContent: '' }).textContent.trim() })));
     const vides = cs.filter((c) => !c.chiffre && !c.imgs && c.vue !== 'ajour');
     dit(!vides.length, `${T} I8 aucune case vide (${cs.map((c) => c.cle + ':' + (c.chiffre || c.imgs + ' photo(s)' || c.vue)).join(' · ')})`, vides);
+    // I8d : un « — » n'est jamais seul — chaque case pas sue dit sa raison sur elle (§5 : « pas su » se dit avec sa raison).
+    const muets = cs.filter((c) => c.chiffre === '—' && c.info.length < 5);
+    dit(!muets.length, `${T} I8d chaque « — » dit sa raison sur la case`, muets);
     if (site === 'vinted') {
       const an = cs.find((c) => c.cle === 'annonces'), ac = cs.find((c) => c.cle === 'achats');
       dit(!!an && an.vue === 'ailleurs' && an.imgs === 3, `${T} I8b Annonces : ses 3 dernières annonces en photo (le chiffre est dans le bloc)`, an);

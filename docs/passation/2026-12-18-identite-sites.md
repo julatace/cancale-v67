@@ -12,7 +12,7 @@ Achats n'avait qu'un nombre seul.
   Pendant la lecture : 3 carrés gris. Rien lu ou aucune photo : « Voir la liste ». Aucune autre source.
 - Case **Achats** : son nombre reste ; une pile de 3 vignettes en haut à droite. Des achats sont au point
   relais : ceux-là ; sinon les derniers achats (non annulés, triés par `tsCommande`).
-- Nombre « pas su » (ventes, achats) : « — » + « Touche pour relire » (`data-esc-raison`).
+- Nombre « pas su » : « — » et sa raison sur la case (`data-esc-raison`) : « Touche pour relire » (ventes, achats), sinon « Pas encore lu » ; banc I8d (rouge sur e2d8d04).
 - Les règles sont dans `src/ecrans/espaceNombres.js` (`apercuPhotos`, `pileAchats`) : seulement des https, 3 au
   plus, sans doublon ; `null` = pas su, `[]` = lu sans photo.
 - La hauteur de l'enseigne est réservée (172 px), et des clés React séparent l'attente des photos : aucun saut

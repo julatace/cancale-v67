@@ -34,6 +34,7 @@ export default {
   "ids.vitrine.titre": "Dernières ventes",
   "ids.vitrine.ouvrir": "Ventes {site}",
   "esc.i.relire": "Touche pour relire",
+  "esc.i.pasLu": "Pas encore lu",
   "esc.voir": "Voir la liste",
   "esc.a.annonces": {"one": "{n} photo : ta dernière annonce", "other": "{n} photos : tes dernières annonces"},
   "esc.a.relais": {"one": "{n} photo : un achat au point relais", "other": "{n} photos : tes achats au point relais"},

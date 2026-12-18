@@ -79,8 +79,8 @@ function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false
   const unite = c.unite ? tr(c.unite, { n: Number.isFinite(c.n) ? c.n : 2 }) : '';
   // « à jour » se dit au lecteur d'écran AVEC son 0 (« 0 proposées, à jour ») : le nombre lu n'est jamais tu.
   const lu = c.etat === 'ajour' ? c0.texte + ' ' + unite + ', ' + tr('esc.ajour') : c.etat === 'ailleurs' ? c0.texte + ' ' + unite : c.etat === 'lu' ? c.texte + ' ' + unite : c.etat === 'passu' ? tr('esc.passu') : c.etat === 'lecture' ? tr('esc.lecture') : '';
-  // « — » dit sa raison SUR la case quand toucher la case la relit (Ventes, Achats) ; le détail reste sous « Pourquoi ? ».
-  const ligne = info ? tr(info.cle, { n: info.n }) : c.etat === 'passu' && RELIRE_EN_OUVRANT.has(cle) ? tr('esc.i.relire') : '';
+  // « — » dit TOUJOURS sa raison sur la case : « Touche pour relire » quand toucher la case la relit (Ventes, Achats), sinon « Pas encore lu » ; le détail reste sous « Pourquoi ? ».
+  const ligne = info ? tr(info.cle, { n: info.n }) : c.etat === 'passu' ? tr(RELIRE_EN_OUVRANT.has(cle) ? 'esc.i.relire' : 'esc.i.pasLu') : '';
   const ph = Array.isArray(photos) ? photos.slice(0, PHOTOS_CASE_MAX) : photos;
   const bande = c.etat === 'ailleurs';
   const pile = !bande && Array.isArray(ph) && ph.length > 0;
