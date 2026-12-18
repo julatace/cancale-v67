@@ -366,6 +366,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'republier-choix': {
+    en: ['Republish: right away or as draft', 'One tap: live fast, after your delay, or draft.'],
+    es: ['Republicar: ahora mismo o en borrador', 'Un toque: en línea ya, tras tu plazo, o borrador.'],
+    it: ['Ripubblica: subito o in bozza', 'Un tocco: online subito, dopo il tuo intervallo, o bozza.'],
+    de: ['Neu einstellen: sofort oder als Entwurf', 'Ein Tipp: sofort online, nach deiner Wartezeit, oder Entwurf.'],
+  },
   'scanner-colis-net': {
     en: ['The scanner reads every parcel code', 'Barcode, QR or pickup code: the right card.'],
     es: ['El escáner lee cada código del paquete', 'Código de barras, QR o de recogida: la ficha correcta.'],

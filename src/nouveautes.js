@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
+  { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (18 déc., ventes-email-annonces) Julien : « dans Annonces, les vendus par e-mail, je ne vois pas cette vente ».
   { id: 'ventes-email-annonces', date: '2026-12-18', titre: 'Ventes reçues par e-mail, aussi dans Annonces', phrase: 'Visibles même sans annonce lue ; un toucher ouvre la vente.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vm-annonces]' },
   // (18 déc., scanner-colis) src/lecteurCodesOptions.js, src/ScannerRetrouver.jsx : plusieurs codes par étiquette, QR en négatif, cadre sobre.

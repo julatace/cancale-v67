@@ -24124,7 +24124,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const panneau = () => ouvrirPanneau({ site:'vinted', compte: u1.length===1 ? u1[0] : '*', page:a.page, ids:choisies.map(x=>String(x.id)), action:a.action });
       // (15 déc., republier-modes) « En ligne → brouillon » : par la file seulement (le panneau ferait la séquence entière) ;
       //    la porte dit non ⇒ la raison, rien ne part.
-      if (k==='recreer') { republierAgir(choisies.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), modeRepub==='brouillon' ? null : panneau, modeRepub); return; }
+      if (k==='recreer') { republierAgir(choisies.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), modeRepub ? null : panneau, modeRepub); return; }
       // (7 déc., Julien : « tu fais tout comme Vintex ») « Modifier les articles » : la feuille « Éditer les annonces » de VRM
       //    quand l'extension a le compte d'au moins une annonce cochée (la porte) ; sinon le panneau de l'extension, comme avant.
       if (k==='modifier') { const enL = choisies.filter(a=>a.etat==='en-ligne'); if (enL.length && jugerCiblesC(enL.map(a=>({ site:'vinted', compte:String(a.uid) })), 'modifier', ['file']).ok) { const idx4 = new Map((listings.items||[]).map((it)=>[String((it._acc&&it._acc.vinted_user_id)||'')+':'+String(it.id), it])); setModifSel(enL.map(a=>{ const it=idx4.get(a.uid+':'+a.id); return it ? annonceBaisse(it) : { id:a.id, uid:a.uid, compte:a.compte, numero:a.numero, titre:a.titre, photo:a.photo, prix:null }; })); return; } }
@@ -35651,10 +35651,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         return <ChoixRepublier n={ch.length} cibles={cibles} ext={rec ? { ok: rec.ok, raison: rec.raison } : null} main={mn ? { ok: mn.ok, raison: mn.raison } : null}
           articles={ch.map(a=>({ compte:String(a.uid), id:String(a.id), photo:a.photo||'', titre:a.titre||'', numero:a.numero||'' }))}
           onFermer={()=>setChoixRepub(null)}
-          onExtension={(mode)=>{ setChoixRepub(null); lancerActionSel('recreer', ch, mode==='brouillon' ? 'brouillon' : ''); }}   /* (15 déc., republier-modes) en ligne → brouillon | en ligne → en ligne */
+          onExtension={(mode)=>{ setChoixRepub(null); lancerActionSel('recreer', ch, mode==='vite' || mode==='horsligne' ? mode : ''); }}   /* (18 déc., republier-choix) tout de suite | brouillon puis en ligne | laisser en brouillon */
           /* (17 déc., republier-simple) LA FEUILLE confirme elle-même « en ligne → en ligne » (l'ordre dessiné, SON « Oui, republier »)
              puis SUIT chaque article ; la porte dépose (`republierDansApp`, sans seconde confirmation). Refus de toutes ⇒ la raison. */
-          envoyer={(mode)=>republierDansApp(ch.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), null, mode==='brouillon' ? 'brouillon' : '')}
+          envoyer={(mode)=>republierDansApp(ch.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), null, mode==='vite' || mode==='horsligne' ? mode : '')}   /* (18 déc., republier-choix) tout de suite · brouillon puis en ligne · laisser en brouillon */
           onRefus={(r)=>{ setChoixRepub(null); toast(texteRaisonAgir(r && r.verdict) || tr('rs.raison.pasParti')); }}
           onMain={()=>{ setChoixRepub(null); lancerActionSel('main', ch); }}/>;
       })()}
