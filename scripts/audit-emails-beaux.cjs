@@ -138,7 +138,8 @@ const PIED = 'data-vv="pied"';
   // email-inbound.js reconnaît son sujet dans les cinq langues.
   const PA = await import(pathToFileURL(path.join(RACINE, 'api/_lib/preuve-adresse.js')).href);
   const inbound = require('fs').readFileSync(path.join(RACINE, 'api/email-inbound.js'), 'utf8');
-  const reconnus = (PA.SUJETS_PREUVE || []).filter((x) => /confirme ton adresse/i.test(x) || inbound.includes(x));
+  // (18 déc.) le sujet français au vouvoiement est reconnu par une regex insensible à la casse de email-inbound.js.
+  const reconnus = (PA.SUJETS_PREUVE || []).filter((x) => /confirme ton adresse/i.test(x) || (/^Confirmez votre adresse de réception VRM$/.test(x) && inbound.includes('confirmez votre adresse de r[ée]ception VRM')) || inbound.includes(x));
   const fautesB9 = (PA.SUJETS_PREUVE || []).length === 5 && reconnus.length === 5 ? [] : ['B9 email-inbound.js ne reconnaît pas les cinq sujets du lien de preuve d’adresse'];
   const fautes = regles(parLangue);
   fautes.push(...fautesB9);

@@ -522,7 +522,8 @@ export function emailFacture(cfg, contenu, { via = 'vrm', lien = '' } = {}) {
   // la note « Répondez à cet e-mail » (la réponse arrive chez lui : Reply-To ou sa propre boîte) et au pied
   // « Boutique · Envoyé via VRM.center » quand VRM l'envoie (via 'vrm'), son nom seul depuis sa boîte.
   const avoir = contenu.type === 'avoir';
-  const paras = corps.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
+  // SON message entier d'abord (jamais une case glissée entre « Bonjour » et sa signature, 14 déc.), puis les faits.
+  const paras = [corps.trim()].filter(Boolean);
   const art = Array.isArray(contenu.lignes) && contenu.lignes.length === 1 ? String(contenu.lignes[0].designation || '').split('\n')[0].trim() : '';
   const rangees = [[en(libDoc), contenu.numero], [en('Date d’émission'), contenu.emiseJour]].filter(([, v]) => v);
   if (avoir && contenu.origine) rangees.push([en('Facture d’origine'), contenu.origine]);

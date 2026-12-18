@@ -184,7 +184,7 @@ async function banc(R, { silencieux = false } = {}) {
       await envoyer({ a: 'vendeur@exemple.test', sujet: e.sujet, texte: e.texte, html: e.html });
       const m = dernier();
       forme('preuve d’adresse', m, { facultatif: false });
-      dit(/confirme ton adresse/i.test(m.sujet), 'preuve d’adresse : le sujet garde « confirme ton adresse » (email-inbound le reconnaît)', m.sujet);
+      dit(/confirme ton adresse|confirmez votre adresse de r[ée]ception VRM/i.test(m.sujet), 'preuve d’adresse : le sujet reste reconnu par email-inbound (« confirmez votre adresse de réception VRM »)', m.sujet);
       dit(/&lt;script&gt;/.test(m.html), 'preuve d’adresse : l’adresse injectée est échappée');
     });
 
