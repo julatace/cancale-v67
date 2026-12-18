@@ -144,6 +144,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il robot dice tutto ciò che invia', 'Ogni invio a VRM, rifiuto o lettura saltata, con l’ora.'],
     de: ['Der Roboter sagt alles, was er sendet', 'Jedes Senden an VRM, Ablehnung oder übersprungenes Lesen, mit Uhrzeit.'],
   },
+  'kops-messages-comptes': {
+    en: ['Kops in Messages, account by account', 'Its conversations read, nothing driven on Kops.'],
+    es: ['Kops en Mensajes, cuenta por cuenta', 'Sus conversaciones leídas, sin manejar nada en Kops.'],
+    it: ['Kops nei Messaggi, account per account', 'Le sue conversazioni lette, senza pilotare nulla su Kops.'],
+    de: ['Kops in Nachrichten, Konto für Konto', 'Seine Unterhaltungen gelesen, nichts auf Kops gesteuert.'],
+  },
   'widget-nouvelle-cle': {
     en: ['iPhone widget: new key', 'The old address stops; paste the new one.'],
     es: ['Widget de iPhone: nueva clave', 'La dirección antigua deja de funcionar; pega la nueva.'],
