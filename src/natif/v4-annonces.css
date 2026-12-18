@@ -247,6 +247,8 @@
   :root:root body .n-v4a-sel :is(.n-v4a-sel-pilule, .n-v4a-sel-rond):focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
   :root:root body .n-v4a-sel .n-v4-plein { margin: 0 22px 26px !important; width: auto !important; }
   :root:root body .n-v4a-sel .n-v4a-sel-segments { margin: 0 0 18px !important; padding-inline: 22px !important; }
+  /* (17 déc., revue) 16 px entre les pilules d'état et « Comptes · Tout » (la rangée défilante gardait ses 32 px de bas + 18 : ~46 px). */
+  :root:root body .n-v4a-sel .n-v4a-sel-segments.n-v3-pilules.n-v3-defile { padding-bottom: 4px !important; margin-bottom: 16px !important; }
   :root:root body .n-v4a-sel .n-v4a-sel-lancer { display: flex !important; flex-direction: column !important; align-items: stretch !important; }
   :root:root body .n-v4a-sel .n-v4a-sel-raison { margin: -16px 22px 18px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; text-align: center !important; }
   :root:root body .n-v4a-sel .n-v4a-liste { margin-bottom: 26px !important; }

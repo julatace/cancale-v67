@@ -303,6 +303,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Sin conexión, la misma app', 'Tus pantallas y fotos se quedan; una insignia dice «Sin conexión».'],
     it: ['Offline, la stessa app', 'Schermate e foto restano; un badge dice «Offline».'],
     de: ['Offline, dieselbe App', 'Deine Ansichten und Fotos bleiben; ein Hinweis zeigt „Offline“.'],
+  'actions-groupees': {
+    en: ['Select several items at once', 'Lower, relist, hide, edit: never below the floor.'],
+    es: ['Seleccionar varios artículos a la vez', 'Bajar, republicar, ocultar, editar: nunca bajo el suelo.'],
+    it: ['Seleziona più articoli insieme', 'Abbassa, ripubblica, nascondi, modifica: mai sotto la soglia.'],
+    de: ['Mehrere Artikel auf einmal wählen', 'Senken, neu einstellen, ausblenden, bearbeiten: nie unter der Grenze.'],
   },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
