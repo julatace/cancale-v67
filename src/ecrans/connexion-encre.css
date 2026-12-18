@@ -116,6 +116,11 @@
 
   /* Ce qui suit le formulaire : petit, gris, centré — l'iPhone (QR), l'exemple, les liens légaux, la langue. */
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-qr { margin: 22px auto 0 !important; }
+  /* « Montrer le QR » (repli ouvert) : en contour, comme Google — « Se connecter » reste le SEUL plein de la page. */
+  :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-qr .vrm-cf-primaire {
+    min-height: 50px !important; border: 0 !important; border-radius: 999px !important; background: transparent !important;
+    box-shadow: inset 0 0 0 1px var(--n-bord-controle, #8A8A8A) !important; color: var(--n-v3-encre) !important; font: 600 15px/1.2 var(--n-police, inherit) !important;
+  }
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-qr > summary { justify-content: center !important; font: 500 15px/1.2 var(--n-police, inherit) !important; color: var(--n-v3-gris) !important; }
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-exemple { margin: 6px 0 0 !important; }
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-exemple p { color: var(--n-v3-gris) !important; }
