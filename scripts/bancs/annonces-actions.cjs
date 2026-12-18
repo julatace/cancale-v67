@@ -192,10 +192,20 @@ const articles = (pg) => pg.evaluate(() => { const vus = new Set(); return [...d
     etat: x.getAttribute('data-ad-etat') || x.getAttribute('data-tt-statut-ligne') || '', coche: x.getAttribute('data-eg-coche') || x.getAttribute('data-tt-coche') || '0', grise: x.getAttribute('data-ad-grise') === '1', numero: x.getAttribute('data-eg-numero') || '' };
 }); });
 // (9 déc., v4 — maquettes 03/24) Le filtre de compte du téléphone : rond Filtres → « Compte » → le compte ('' = tous les comptes).
+// (18 déc., train #2226) Depuis #2156 (annonces-filtres), la feuille « Filtrer » porte le Compte en PUCES (`data-af-compte`, choix
+// multiple, `aria-pressed`) et la rangée « Compte » n'y est plus : on décoche tout, on coche le compte voulu ('' = aucun = tous),
+// puis « Voir » ferme la feuille. Le chemin change ; ce qui est jugé ensuite (les rangées montrées, leur compte) ne change pas.
 const choisirCompte = async (pg, cle) => {
   await geste(pg, true, '[data-ad-v4-rond-filtres]');
-  await geste(pg, true, '[data-ad-v4-r="compte"]');
-  await geste(pg, true, `[data-ad-v4-compte-choix="${cle}"]`);
+  if (await pg.locator('[data-ad-v4-r="compte"]:visible').count()) {
+    await geste(pg, true, '[data-ad-v4-r="compte"]');
+    await geste(pg, true, `[data-ad-v4-compte-choix="${cle}"]`);
+  } else {
+    await pg.locator('[data-af-compte]:visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+    for (let k = 0; k < 6; k++) { const on = pg.locator('[data-af-compte][aria-pressed="true"]:visible'); if (!(await on.count())) break; await geste(pg, true, '[data-af-compte][aria-pressed="true"]'); }
+    if (cle) await geste(pg, true, `[data-af-compte="${cle}"]`);
+    await geste(pg, true, '[data-ad-v4-voir]');
+  }
   await pg.waitForTimeout(800); };
 // Le segment montré (`[data-eg-ecran][data-eg-etat]`) : un toucher pendant le calcul de l'écran peut se perdre — attendu, un 2ᵉ au plus (§6.5).
 const segment = async (pg, tel, e) => { for (let k = 0; k < 2; k++) { await geste(pg, tel, `[data-eg-segment="${e}"]`);
@@ -246,7 +256,11 @@ const selection = async (pg, tel, k, ids) => {
 };
 const choisir = async (pg, tel, k) => { await geste(pg, tel, `[data-choix-republier-option="${k}"]`); await pg.waitForTimeout(400); };
 // La confirmation d'un geste : un dialogue visible qui n'est PAS la feuille du choix.
-const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].find((x) => x.getClientRects().length && !x.closest('[data-choix-republier]') && !x.querySelector('[data-choix-republier]'));
+// (18 déc., train #2226) Depuis #2171 (republier-simple), SA confirmation est le 2ᵉ écran de la MÊME feuille que le choix
+// (`data-rs-ecran="confirmer"`, « Oui, republier » `data-rs-confirmer-ok`, « Retour » `data-rs-retour`) : elle compte comme la
+// confirmation ; l'écran « choix » ne compte toujours pas.
+const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].find((x) => { if (!x.getClientRects().length) return false;
+  const c = x.closest('[data-choix-republier]') || x.querySelector('[data-choix-republier]'); return !c || (c.getAttribute('data-rs-ecran') === 'confirmer' && !!c.querySelector('[data-rs-confirmer-ok]')); });
 
 (async () => {
   let b;
@@ -330,8 +344,11 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
             const conf = await pg.evaluate(`(() => { const d = (${dialogueHorsChoix.toString()})(); return d ? d.innerText.replace(/\\s+/g, ' ').slice(0, 160) : ''; })()`);
             await pg.screenshot({ path: nomF('confirmer') });
             dit(/2/.test(conf) && ecrituresDe(ecrits) === avant && (await pg.evaluate(() => window.__envois.length)) === 0, `R ${T} lancer demande SA confirmation (« · 2 ») — rien n’est parti avant`, conf);
-            const annuler = pg.locator('[role="dialog"]:visible:not([data-choix-republier]) button, [role="alertdialog"]:visible button').first();
-            await annuler.click().catch(() => {}); await pg.waitForTimeout(800);
+            // (18 déc.) la confirmation dans la feuille du choix (#2171) : « Retour » puis la feuille fermée ; sinon l'ancienne boîte.
+            if (await pg.locator('[data-rs-retour]:visible').count()) { await geste(pg, tel, '[data-rs-retour]'); await fermerChoix(pg, tel); }
+            else { const annuler = pg.locator('[role="dialog"]:visible:not([data-choix-republier]) button, [role="alertdialog"]:visible button').first();
+              await annuler.click().catch(() => {}); }
+            await pg.waitForTimeout(800);
             dit(ecrituresDe(ecrits) === avant && (await pg.evaluate(() => window.__envois.length)) === 0, `R ${T} « Annuler » ⇒ rien n’est parti`, ecrits.slice(-3).join(' | '));
             // A — « Remettre en ligne » : seuls les brouillons se cochent.
             await reouvrirAnnonces(pg);
