@@ -1,0 +1,90 @@
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+//  BANC — LE ROBOT DIT CE QUI EST LU SUR KOPS ET V-TOOLS (18 déc., ext. 5.700, `kopsrequetes` `kopsmessages`)
+//
+//  Julien, 18 déc. : « je n'ai pas le logo de l'extension, même le robot qui me dit qu'il capte les informations […] je
+//  veux qu'on puisse voir que c'est vraiment en train de capter les données ». Le VRAI fond (background.js en vm, pont
+//  `_pont-panneau.cjs`) range des achats, des comptes et des conversations INVENTÉS (dépôt public) ; ses totaux
+//  (`tiersDireTotaux`, ce que l'écriture a vraiment fait) partent vers le VRAI vrm-capte.js d'une fausse page kops.gg /
+//  v-tools.com, qui doit dire « Lu dans Kops : 2 comptes · 3 conversations · 3 achats », puis « C'est dans VRM ».
+//   T1  Kops : la phrase des totaux, attribut `data-totaux` = 2/3/3 ; nouvelles conversations dites ;
+//   T2  V-Tools : la même, « Lu dans V-tools : … » ;
+//   T3  « pas su » (lecture ratée) ⇒ « — », jamais 0 ;
+//   T4  aucune navigation, aucun clic : l'adresse de la page ne change pas pendant tout le banc.
+//  Images : 390 (tactile) et 1512.  `--sortie=<dossier>`.
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+'use strict';
+require('./_porte-banc.cjs');
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+const P = require('./_pont-panneau.cjs');
+const arg = (n) => { const a = process.argv.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : null; };
+const SORTIE = arg('sortie') || path.join(__dirname, 'captures', 'robot-kops-totaux');
+let ko = 0, ok = 0;
+const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + String(detail).slice(0, 400) : ''}`); } };
+const OWNER = '00000000-0000-4000-8000-0000000000b7';
+const LIRE = () => {
+  const h = document.querySelector('vrm-robot'); const r = h && h.shadowRoot;
+  if (!r) return null;
+  const q = (s) => r.querySelector(s);
+  return { parle: q('[data-coin]').hasAttribute('data-parle'), dit: (q('[data-dit]') || {}).textContent || '', coche: !!q('[data-dit] .ok'), totaux: q('[data-coin]').getAttribute('data-totaux') || '', href: location.href };
+};
+async function attendre(pg, cond, max = 9000) {
+  const fin = Date.now() + max; let e = null;
+  while (Date.now() < fin) { e = await pg.evaluate(LIRE).catch(() => null); if (e && cond(e)) return e; await pg.waitForTimeout(60); }
+  return e;
+}
+const photo = async (pg, n) => { fs.mkdirSync(SORTIE, { recursive: true }); await pg.screenshot({ path: path.join(SORTIE, n + '.png') }); };
+// La fausse page « Achats » d'un outil (inventée : aucune vraie donnée, aucun pseudo réel).
+const PAGE = (nom) => `<div style="font:14px/1.4 -apple-system,Helvetica,Arial,sans-serif;color:#e8e8ea;background:#111114;min-height:820px;padding:24px">
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:18px"><b style="font-size:20px">${nom}</b><span style="opacity:.6">Achats</span></div>
+  <div style="display:flex;gap:8px;margin-bottom:16px">${['Toutes', 'Préparation', 'En livraison', 'À retirer', 'À valider', 'Terminées', 'Litige', 'Annulées'].map((t, i) => `<span style="padding:6px 12px;border-radius:16px;background:${i ? '#1d1d22' : '#2f2f36'}">${t}</span>`).join('')}</div>
+  <table style="width:100%;border-collapse:collapse">${[['Article banc A', 'achat_lea', 'Mondial Relay', 'Étiquette prête'], ['Article banc B', 'achat_lea', 'Colissimo', 'En livraison'], ['Article banc C', 'achat_max', 'Relais Colis', 'Terminé']]
+    .map((r) => `<tr style="border-bottom:1px solid #26262b">${r.map((c) => `<td style="padding:12px 8px">${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+
+async function passe(nav, { code, hote, url, nom, largeur, hauteur, mobile, rate = false }) {
+  const m = await P.monde({ url, store: { vrmSession: { access_token: 'jeton.banc', refresh_token: 'r', user_id: OWNER, expires_at: Date.now() + 3600e3 }, vrmCapteAllume: { vinted: Date.now() } }, lignes: {} });
+  m.f.ctx.tiersBattement = async () => ({ lis: true });
+  m.f.ctx.tiersJeLis = async () => true;
+  m.f.ctx.chrome.permissions = Object.assign({}, m.f.ctx.chrome.permissions, { contains: async () => true });
+  const t = await P.ouvrir(nav, m, { largeur, hauteur, mobile, robot: true, corps: PAGE(nom), url });
+  try {
+    await t.pg.waitForTimeout(1200); await attendre(t.pg, (x) => !x.parle, 9000);
+    const avant = await t.pg.evaluate(() => location.href);
+    const q = m.f.ctx.tiersPaquet({ achats: [
+      { tx: '6200001', items: ['62001'], compte: 'achat_lea', compteId: '7201', prixC: 1500 },
+      { tx: '6200002', items: ['62002'], compte: 'achat_lea', compteId: '7201', prixC: 900 },
+      { tx: '6200003', items: ['62003'], compte: 'achat_max', compteId: '7202', prixC: 2000 }] });
+    await m.f.ctx.tiersRangerAchats(code, q);
+    const sender = { id: m.f.ctx.chrome.runtime.id, tab: { id: 77, url }, frameId: 0, url };
+    const conv = (i, c) => ({ id: String(7400000000 + i), compte: c, autre: 'vendeur_banc_' + i, texte: 'Message banc ' + i, nonLu: i === 1, maj: new Date(Date.now() - i * 3600e3).toISOString() });
+    const r = await m.f.ctx.tiersRecevoirDiscussions({ discussions: [conv(1, 'achat_lea'), conv(2, 'achat_lea'), conv(3, 'achat_max')] }, sender);
+    let totaux = await m.f.ctx.tiersDireTotaux(code, 77, rate ? 'lecture' : '', r && r.nouvelles);
+    await t.pg.evaluate((x) => { for (const f of window.__ecoutesMsg || []) { try { f({ from: 'vrm-bilan-fond', action: 'totaux', source: x.code, totaux: x.totaux }, { id: 'ext-banc' }, () => {}); } catch (_) {} } }, { code, totaux });
+    const attendu = rate ? `Lu dans ${nom} : — comptes · — conversations · — achats` : `Lu dans ${nom} : 2 comptes · 3 conversations · 3 achats`;
+    if (!rate) {
+      const e0 = await attendre(t.pg, (x) => /nouvelles conversations lues/.test(x.dit), 6000);
+      dit(!!e0 && e0.dit === '3 nouvelles conversations lues', `${nom} ${largeur} : « 3 nouvelles conversations lues »`, e0 && e0.dit);
+      await photo(t.pg, `${code}-${largeur}-nouvelles`);
+    }
+    const e = await attendre(t.pg, (x) => x.dit === attendu, 8000);
+    dit(!!e && e.dit === attendu && (rate || e.totaux === '2/3/3'), `${nom} ${largeur} : « ${attendu} »`, e && [e.dit, e.totaux, JSON.stringify(totaux)]);
+    await t.pg.waitForTimeout(150); await photo(t.pg, `${code}-${largeur}-${rate ? 'passu' : 'totaux'}`);
+    if (!rate) { const f = await attendre(t.pg, (x) => /C’est dans VRM\./.test(x.dit) && x.coche, 8000); dit(!!f, `${nom} ${largeur} : puis « C'est dans VRM. »`); await photo(t.pg, `${code}-${largeur}-dans-vrm`); }
+    const apres = await t.pg.evaluate(() => location.href);
+    dit(apres === avant && !(m.f.j.ongletsCrees || []).length && !(m.f.j.navigations || []).length, `${nom} ${largeur} : aucune navigation ni onglet ouvert`, [avant, apres]);
+    dit(t.erreurs.length === 0, `${nom} ${largeur} : aucune erreur de page`, t.erreurs.join(' | '));
+  } finally { await t.fermer(); }
+}
+
+(async () => {
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  try {
+    for (const [largeur, hauteur, mobile] of [[1512, 900, false], [390, 844, true]]) {
+      await passe(nav, { code: 't3', url: 'https://kops.gg/purchases', nom: 'Kops', largeur, hauteur, mobile });
+      await passe(nav, { code: 't2', url: 'https://v-tools.com/mes-commandes', nom: 'V-tools', largeur, hauteur, mobile });
+    }
+    await passe(nav, { code: 't3', url: 'https://kops.gg/purchases', nom: 'Kops', largeur: 1512, hauteur: 900, mobile: false, rate: true });
+  } finally { await nav.close(); }
+  console.log(`\n${ko ? '❌' : '✅'} robot-kops-totaux : ${ok} vert(s), ${ko} rouge(s) — images : ${SORTIE}`);
+  process.exit(ko ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
