@@ -363,6 +363,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Sin contornos, menús iguales', 'Tarjetas planas; cada «⋯» tiene el mismo estilo.'],
     it: ['Niente contorni, menu uguali', 'Schede piatte; ogni «⋯» ha lo stesso stile.'],
     de: ['Keine Umrandungen, gleiche Menüs', 'Flache Karten; jedes „⋯“ hat denselben Stil.'],
+  'espace-vinted-tuiles': {
+    en: ['The Vinted tab, in tiles', 'Listings, sales, messages: each with its number.'],
+    es: ['La pestaña Vinted, en mosaicos', 'Anuncios, ventas, mensajes: cada uno con su número.'],
+    it: ['La scheda Vinted, a riquadri', 'Annunci, vendite, messaggi: ognuno con il suo numero.'],
+    de: ['Der Vinted-Tab, in Kacheln', 'Anzeigen, Verkäufe, Nachrichten: jeweils mit ihrer Zahl.'],
   },
   'manque-nomme': {
     en: ['What is missing, said plainly', 'The known total, and below: 3 sales without an amount.'],

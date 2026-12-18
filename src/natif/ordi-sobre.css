@@ -105,6 +105,12 @@
     html:root:root:root:root:root:root body .vrm-main .n-v4-journee > .n-tb-tete { box-sizing: border-box !important; width: 100% !important; margin: 0 0 12px !important; padding: 0 !important; }
     html:root:root:root body .n-v4-journee > .n-tb-tete .n-tb-gauche { padding: 0 !important; margin: 0 !important; }
     html:root:root:root body .n-v4-journee .n-v4-ind-seg { max-width: 420px !important; }   /* le rail Jour · Semaine · Mois : la largeur de ses mots, pas 1 100 px */
+    /* (17 déc., revue) La barre « 1 alerte » sur la colonne du contenu : son groupe gardait la marge du téléphone (16 px de chaque
+       côté, plus étroit que la carte et les colonnes dessous). */
+    html:root:root:root:root body .vrm-main .n-v4-journee > [data-tb="alertes"] > .n-groupe { margin-left: 0 !important; margin-right: 0 !important; }
+    /* (17 déc., revue 2) « Dernières ventes » juste sous les cases du porte-monnaie, à l'espacement normal (24 px) : ni la
+       colonne étirée, ni la bande vide qu'elle laissait entre les cases et les photos. */
+    html:root:root:root:root body .vrm-main .n-v4-journee > .n-v4-j-droite > .n-v4-duo { margin-bottom: 24px !important; }
   }
 }
 
