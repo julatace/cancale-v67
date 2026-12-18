@@ -49,7 +49,7 @@ Source : la synthèse de la revue des experts (B1, B2, B3, B6 ; Chrome Web Store
 - Mesuré (banc `nouveau-vendeur` avec une date d'inscription) : « Configure VRM » + « Démarrer avec VRM 1 sur 3 »
   sur l'étape 2 + « Importer » + « Exemples », deux pleins, et la visite en bulles par-dessus.
 - `CarteParcoursApp` ne pose plus `ReprendreConfiguration` à côté de la carte du parcours (seulement quand elle se
-  tait) ; la carte dit « Étape 2 sur 3 » (`dm.rang`) ; « Importer mon stock » est rangé dans « Les 3 étapes ».
+  tait) ; la carte dit « Étape 2 sur 3 » (`dm.rang`) ; « Configure VRM » devient un lien « Ma configuration » DANS la carte (un seul plein).
 - Fin de Bienvenue d'un compte neuf (`finBienvenue`) : la visite est notée vue (comme à la fin du parcours d'un
   nouveau) ; elle se rejoue par le « ? ».
 - « Voir » du conseil du jour : 44 px de large.
