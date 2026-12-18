@@ -59,7 +59,7 @@ export default {
   "rgm.galerie.suite": "Tippe erneut für den Rest.",
   "rgm.galerie.verifie": "Prüfe Fotos, dann „Weiter“.",
   "rgm.galerie.telecharge": "In deinen Downloads.",
-  "rgm.galerie.erreur": "Dein Telefon verweigert das Teilen.",
+  "rgm.galerie.erreur": "Teilen abgelehnt: lade sie stattdessen herunter.",
   "rgm.galerie.telechargerPlutot": "Lieber herunterladen",
   "rgm.galerie.echecAutres": "Die anderen {n} sind bereit.",
   "rgm.galerie.echecAutres.un": "Das andere ist bereit.",
@@ -114,4 +114,9 @@ export default {
   "rgs.retrouvee": "Gefunden · Nr. {num}",
   "rgs.retrouveeSans": "Gefunden",
   "rgs.pasElle": "Nicht diese",
+  // (18 déc., revue d’accompagnement) la ligne du pas en cours dit SON geste
+  "rgs.p2.aide": "Lösche sie, dann tippe auf „Erledigt“.",
+  "rgs.p2.aideSans": "Lösche sie auf Vinted, dann komm zurück.",
+  "rgs.p3.aide": "Füge deine Fotos aus der Galerie hinzu.",
+  "rgs.p3.aideOuvert": "Titel kopiert: einfügen, Fotos hinzufügen.",
 };

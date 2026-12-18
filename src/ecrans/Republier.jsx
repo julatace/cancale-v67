@@ -1390,7 +1390,7 @@ function SuiviPublication({ lignes, numero = '', compte = '', liens = {} }) {
 // commun : src/annoncesActions.js `candidatsNouvelle`) — jamais de lien par ressemblance sans SON « Oui ». Aucune ⇒ « Pas
 // encore vue », relu seul. Retrouvée et son N° passé ⇒ l'écran le dit et se ferme peu après.
 const CLE_NON_SIMPLE = 'vrm_repub_main_non';   // { [ancienId]: [nouvelId…] } — SES « Non » (cet appareil)
-function RepublierSimple({ pas, voirPhotos = false, onVoirPhotos = null, numero, nouvelle, candidats, ancienne, suivi, onFaitMoi, onLier, onDelier, onRelire, onFin, textes, lectureAuto }) {
+function RepublierSimple({ pas, voirPhotos = false, onVoirPhotos = null, numero, nouvelle, candidats, ancienne, suivi, onFaitMoi, onLier, onDelier, onRelire, onFin, textes, lectureAuto, vintedOuvert = false }) {
   const [non, setNon] = useState(() => { const v = load(CLE_NON_SIMPLE, {}); return v && typeof v === 'object' ? v : {}; });
   const refuses = new Set((Array.isArray(non[String(ancienne)]) ? non[String(ancienne)] : []).map(String));
   const cand = pas === 3 ? (candidats || []).find((c) => !refuses.has(String(c.id))) || null : null;
@@ -1423,9 +1423,13 @@ function RepublierSimple({ pas, voirPhotos = false, onVoirPhotos = null, numero,
               </button>
             </li>
           : rangee(1, tr(pas > 1 ? 'rgs.p1.fait' : 'rgs.p1'))}
-        {rangee(2, tr(pas > 2 ? 'rgs.p2.fait' : 'rgs.p2'), pas === 2 && typeof onFaitMoi === 'function'
-          ? <span className="rgs-geste"><Bouton variante="discret" icone="check" data-rgm-moi="" onClick={onFaitMoi}>{tr('rgs.faitMoi')}</Bouton></span> : null)}
-        {rangee(3, tr(pas > 3 ? 'rgs.p3.fait' : 'rgs.p3'))}
+        {/* (18 déc., revue d'accompagnement) Le pas en cours dit SON geste en une ligne : un vendeur qui republie pour la première
+            fois sait quoi faire sur Vinted, et comment revenir (« C'est fait » ou la relecture). */}
+        {rangee(2, tr(pas > 2 ? 'rgs.p2.fait' : 'rgs.p2'), pas === 2 ? <>
+          <span className="rg2-muet" data-rgs-aide="2">{tr(typeof onFaitMoi === 'function' ? 'rgs.p2.aide' : 'rgs.p2.aideSans')}</span>
+          {typeof onFaitMoi === 'function' ? <span className="rgs-geste"><Bouton variante="discret" icone="check" data-rgm-moi="" onClick={onFaitMoi}>{tr('rgs.faitMoi')}</Bouton></span> : null}
+        </> : null)}
+        {rangee(3, tr(pas > 3 ? 'rgs.p3.fait' : 'rgs.p3'), pas === 3 ? <span className="rg2-muet" data-rgs-aide={vintedOuvert ? '3-ouvert' : '3'}>{tr(vintedOuvert ? 'rgs.p3.aideOuvert' : 'rgs.p3.aide')}</span> : null)}
       </ol>
       {pas === 3 ? <>
         {textes}
@@ -1667,6 +1671,9 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
     // (16 déc., republier-galerie) Jamais éteint sans issue : une photo ratée ⇒ « Enregistrer sans la photo 3 » (SON toucher) ;
     // éteint seulement pendant la préparation, pendant que la feuille de partage est ouverte, ou quand AUCUNE photo n'est prête
     // (alors « Réessayer » est dans le bloc, dit).
+    // (18 déc., revue d'accompagnement) Le téléphone refuse tout partage, même une photo : le plein DEVIENT le geste qui marche
+    // (« Télécharger plutôt »), au lieu de « Enregistrer les photos 1 à 1 » qui serait refusé encore ; un seul bouton, pas de doublon.
+    : etapeG === 'photos' && nPh > 0 && ph && ph.erreur && !ph.encours && ph.fichiers && ph.fichiers.length ? <Bouton variante="primaire" plein icone="download" data-main-telecharger={nPh} data-rgm-telecharger="" onClick={telechargerSecours}>{tr('rgm.galerie.telechargerPlutot')}</Bouton>
     : etapeG === 'photos' ? (nPh > 0 ? <Bouton variante="primaire" plein icone="image" data-main-telecharger={nPh} data-rg-photos-pretes={pretes || pretesSans ? ph.fichiers.length : 0} data-rgm-lot={lotPhotos && ph && lotPhotos < ph.fichiers.length ? lotPhotos : undefined} data-rgm-sans={pretesSans ? echecsNums.join(',') : undefined} occupe={!!(ph && ph.encours) || envoiOuvert} data-rgm-bloque={ph && !ph.encours && ph.echecs > 0 && !pretesSans ? ph.echecs : undefined} disabled={!!(ph && ph.encours) || envoiOuvert || !(ph && ph.fichiers && ph.fichiers.length) && !!(ph && !ph.encours && (ph.rate || ph.echecs))} onClick={enregistrer}>{boutonPhotos}</Bouton> : null)
     // (1er déc.) L'ORDRE (§3) : tant que ses photos ne sont pas chez lui, le seul geste est de les enregistrer ; ensuite
     // « Supprimer » (SON clic, confirmé « sans retour » par l'appelant) : tout de suite si l'extension est connectée à CE
@@ -1771,7 +1778,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
         <p className="rg2-ligne rg2-fort" data-main-file-bilan={`${file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length}/${rang.n}`}>
           {tr('rg2.file.bilan', { n: file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length, total: rang.n })}</p>) : null}
       {simple ? <RepublierSimple pas={pasSimple} voirPhotos={voirPh} onVoirPhotos={() => setVoirPh((v) => !v)} numero={paire.numero || ''} nouvelle={nouvelle} candidats={candidats} ancienne={paire.id} suivi={suivi}
-          ancienneUrl={ancienneUrl} nouvelleUrl={nouvelleUrl} onOuvrirAncienne={ouvrirAncienne} onOuvrirVinted={ouvrirVinted} lectureAuto={lectureAuto}
+          ancienneUrl={ancienneUrl} nouvelleUrl={nouvelleUrl} onOuvrirAncienne={ouvrirAncienne} onOuvrirVinted={ouvrirVinted} lectureAuto={lectureAuto} vintedOuvert={ouvertes.has('vinted')}
           onFaitMoi={typeof onSupprimer === 'function' ? () => { debut(); onSupprimer('moi'); } : null} onLier={onLier} onDelier={onDelier}
           onRelire={() => { setRelectures(0); if (typeof onRelire === 'function') onRelire(); }} onFin={!derniere && onSuivante ? () => onSuivante({ prix: regs.prix, titre: regs.titre }) : onClose}
           textes={<details className="rg2-repli rgs-textes" data-rgs-textes="">
@@ -1792,7 +1799,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
             {comptes.map((c) => <option key={c.uid} value={String(c.uid)}>{c.nom}</option>)}
           </select>
         </label>) : null}
-      {section('photos', <>{sansMarque ? <p className="rg2-ligne rg2-fort" data-rgm-sans-marque="">{tr('rgm.sansMarque')}</p> : null}{mode === 'republier' && filigrane && nPh > 0 ? <PreparationPhotos ph={ph} photos={choisies} numero={paire.numero} annulee={prepAnnulee} onAnnuler={annulerPrep} onRelancer={relancerPrep} onRefaire={() => { annulerPrep(); setTimeout(relancerPrep, 0); }} onRetirer={basculerPhoto} envoiOuvert={envoiOuvert} tel={partageRepublierPossible()} lot={lotPhotos} onTelecharger={telechargerSecours}/> : null}<SectionPhotos dansPrep={mode === 'republier' && !!filigrane && nPh > 0} photos={photos} choisies={choisies} onBasculer={basculerPhoto} onDeplacer={deplacer} lecture={lecturePh} lienAnnonce={ancienneUrl} onOuvrirAnnonce={() => setAttendPhotos(Date.now())} regsPhoto={regs.photo} ph={ph} pretes={pretes} enregistrer={enregistrer} reglage={reglagePhotos} pourquoiReglages={photos.length > 0 ? `${tr('rg.memes')} ${tr('rg.memes.pas')} ${tr('rg.pres.aide')}` : ''} mode={mode}/></>)}
+      {section('photos', <>{sansMarque ? <p className="rg2-ligne rg2-fort" data-rgm-sans-marque="">{tr('rgm.sansMarque')}</p> : null}{mode === 'republier' && filigrane && nPh > 0 ? <PreparationPhotos ph={ph} photos={choisies} numero={paire.numero} annulee={prepAnnulee} onAnnuler={annulerPrep} onRelancer={relancerPrep} onRefaire={() => { annulerPrep(); setTimeout(relancerPrep, 0); }} onRetirer={basculerPhoto} envoiOuvert={envoiOuvert} tel={partageRepublierPossible()} lot={lotPhotos}/> : null}<SectionPhotos dansPrep={mode === 'republier' && !!filigrane && nPh > 0} photos={photos} choisies={choisies} onBasculer={basculerPhoto} onDeplacer={deplacer} lecture={lecturePh} lienAnnonce={ancienneUrl} onOuvrirAnnonce={() => setAttendPhotos(Date.now())} regsPhoto={regs.photo} ph={ph} pretes={pretes} enregistrer={enregistrer} reglage={reglagePhotos} pourquoiReglages={photos.length > 0 ? `${tr('rg.memes')} ${tr('rg.memes.pas')} ${tr('rg.pres.aide')}` : ''} mode={mode}/></>)}
 
       {mode === 'republier' && !simple && section('supprimer', <>
         {/* (1er déc.) L'ORDRE : photos chez lui d'abord ; puis SA suppression (VRM ou lui-même), et son état relu. */}
@@ -1927,7 +1934,7 @@ function etatGalerie(ph, { envoiOuvert = false, tel = true } = {}) {
   if (ph.auto === 'envoi') return 'envoi';
   return tel ? 'pret' : 'envoi';
 }
-function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer, annulee, onRelancer, envoiOuvert = false, tel = true, lot = 0, onTelecharger = null }) {
+function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer, annulee, onRelancer, envoiOuvert = false, tel = true, lot = 0 }) {
   const [maintenant, setMaintenant] = useState(() => Date.now());
   const encours = !!(ph && ph.encours);
   useEffect(() => { if (!encours) return undefined; const t = setInterval(() => setMaintenant(Date.now()), 250); return () => clearInterval(t); }, [encours]);
@@ -2009,7 +2016,7 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
       </ol>
       {!encours ? (etat === 'pret'
         // (15 déc., revue) Toutes vérifiées : chaque vignette le dit déjà, la ligne ne recompte pas (« Filigrane vérifié », sans nombre).
-        ? <><p className={verifEnTete ? 'rg2-muet rgm-recap vrm-sr' : 'rg2-muet rgm-recap'} data-rgm-recap="" data-rgm-recap-tete={verifEnTete ? '1' : undefined}>{verif ? <span className="vrm-sr">{trN('rgm.anim.annonce', verif) + ' '}</span> : null}{verif === n && ph.fichiers.length === n ? tr('rg3.prep.verifie') : tr(ph.fichiers.length === 1 ? (numero ? 'rgm.prep.recapUneNum' : 'rgm.prep.recapUne') : (numero ? 'rgm.prep.recapNum' : 'rgm.prep.recap'), { n: ph.fichiers.length, v: verif, m: n, num: numero })}</p>{gal === 'erreur' && onTelecharger ? <div className="rg2-rangee"><Bouton variante="discret" icone="download" data-rgm-telecharger="" onClick={onTelecharger}>{tr('rgm.galerie.telechargerPlutot')}</Bouton></div> : null}</>
+        ? <><p className={verifEnTete ? 'rg2-muet rgm-recap vrm-sr' : 'rg2-muet rgm-recap'} data-rgm-recap="" data-rgm-recap-tete={verifEnTete ? '1' : undefined}>{verif ? <span className="vrm-sr">{trN('rgm.anim.annonce', verif) + ' '}</span> : null}{verif === n && ph.fichiers.length === n ? tr('rg3.prep.verifie') : tr(ph.fichiers.length === 1 ? (numero ? 'rgm.prep.recapUneNum' : 'rgm.prep.recapUne') : (numero ? 'rgm.prep.recapNum' : 'rgm.prep.recap'), { n: ph.fichiers.length, v: verif, m: n, num: numero })}</p></>
         // (16 déc.) Une photo sans filigrane relu : LAQUELLE (son numéro sur la miniature), et deux issues — le plein du pied
         // « Enregistrer sans la photo 3 » (les autres, vérifiées) ou « Réessayer » ici (tout est refait). Jamais bloqué sans issue.
         : <div className="rgm-recap-ko" data-rgm-recap-ko={echecs} data-rgm-echecs-nums={nums.join(',') || undefined}>

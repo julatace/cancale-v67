@@ -59,7 +59,7 @@ export default {
   "rgm.galerie.suite": "Tap again for the rest.",
   "rgm.galerie.verifie": "Check Photos, then “Next”.",
   "rgm.galerie.telecharge": "In your downloads.",
-  "rgm.galerie.erreur": "Your phone refuses to share.",
+  "rgm.galerie.erreur": "Sharing refused: download them instead.",
   "rgm.galerie.telechargerPlutot": "Download instead",
   "rgm.galerie.echecAutres": "The other {n} are ready.",
   "rgm.galerie.echecAutres.un": "The other one is ready.",
@@ -114,4 +114,9 @@ export default {
   "rgs.retrouvee": "Found · No. {num}",
   "rgs.retrouveeSans": "Found",
   "rgs.pasElle": "Not this one",
+  // (18 déc., revue d’accompagnement) la ligne du pas en cours dit SON geste
+  "rgs.p2.aide": "Delete it, then tap “Done”.",
+  "rgs.p2.aideSans": "Delete it on Vinted, then come back.",
+  "rgs.p3.aide": "Add your photos from your gallery.",
+  "rgs.p3.aideOuvert": "Title copied: paste it, add your photos.",
 };

@@ -132,6 +132,8 @@ async function contexte(b, vp, sombre) {
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
   return { ctx, pg, errs };
 }
+// (18 déc., revue d'accompagnement) K8 : le pas en cours dit SON geste en une ligne de 8 mots au plus (data-rgs-aide, jamais un libellé jugé).
+const aideDuPas = (pg, F) => pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-suivi-ici] [data-rgs-aide]`); if (!x || x.getBoundingClientRect().height <= 0) return null; const t = x.textContent.trim(); return { k: x.getAttribute('data-rgs-aide'), mots: t.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length, t }; }, F);
 const attendre = async (pg, f, ms = 8000, arg) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await pg.evaluate(f, arg).catch(() => null); if (v) return v; await pg.waitForTimeout(200); } return v; };
 const clic = async (pg, sel) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); await l.click({ timeout: 5000 }).catch(async () => { await pg.$eval(sel, (x) => x.click()).catch(() => {}); }); };
 const { decouvrirGestes } = require('./_gestes-rangee.cjs');
@@ -234,6 +236,8 @@ const formesDistinctes = (ic) => { const m = {}; ic.forEach((x) => { (m[x.icone]
         dit(ic.map((x) => x.icone).join(',') === 'coche,anneau,vide' && formesDistinctes(ic) && !ic.some((x) => x.point), `K2 ${T} icônes : fait = coche, en cours = anneau, à venir = vide (trois formes distinctes, aucun point plein)`, ic);
         const pied = await pg.evaluate((f) => [...document.querySelectorAll(`${f} [data-rg-pied] a, ${f} [data-rg-pied] button`)].filter((x) => x.getBoundingClientRect().height > 0).map((x) => ({ t: x.textContent.trim(), href: x.getAttribute('href') || '' })), F);
         dit(pied.length === 1 && /items\/9500/.test(pied[0].href), `K2 ${T} pas 2 : UN bouton, « Ouvrir sur Vinted » sur l’ancienne annonce`, pied);
+        const a2 = await aideDuPas(pg, F);
+        dit(!!a2 && a2.k === '2' && a2.mots >= 3 && a2.mots <= 8, `K8 ${T} pas 2 : une ligne dit le geste (supprimer, puis « C’est fait »), 8 mots au plus`, a2);
         await pg.screenshot({ path: cap('1-pas2-supprimer') });
         // Ses photos restent à portée : « Photos enregistrées » se touche et rouvre la section des photos (retouche, ordre), puis la referme.
         await clic(pg, `${F} [data-rgs-voir-photos]`); await pg.waitForTimeout(300);
@@ -249,6 +253,8 @@ const formesDistinctes = (ic) => { const m = {}; ic.forEach((x) => { (m[x.icone]
         const q1 = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rgs-question]`); return x ? x.getAttribute('data-rgs-question') : null; }, 20000, F);
         const nQ = await pg.$$eval(`${F} [data-rgs-question]`, (l) => l.length);
         const s1 = await lireSuivi(pg);
+        const a3 = await aideDuPas(pg, F);
+        dit(!!a3 && /^3/.test(a3.k) && a3.mots >= 3 && a3.mots <= 8, `K8 ${T} pas 3 : une ligne dit le geste (photos de la galerie, titre), 8 mots au plus`, a3);
         dit(q1 === ATTENDUE && nQ === 1 && !(s1 && s1.nouvelId), `K3 ${T} UNE question « C’est elle ? » sur la vraie nouvelle (Puma MB.01, même compte, après le début), aucun lien sans SON « Oui »`, { q1, nQ, nouvelId: s1 && s1.nouvelId });
         // K5 le titre sur deux lignes, les boutons de 44 px.
         const geo = await pg.evaluate((f) => {

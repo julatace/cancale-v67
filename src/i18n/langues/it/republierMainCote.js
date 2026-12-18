@@ -59,7 +59,7 @@ export default {
   "rgm.galerie.suite": "Tocca di nuovo per il resto.",
   "rgm.galerie.verifie": "Controlla in Foto, poi «Avanti».",
   "rgm.galerie.telecharge": "Nei tuoi download.",
-  "rgm.galerie.erreur": "Il telefono rifiuta la condivisione.",
+  "rgm.galerie.erreur": "Condivisione rifiutata: scaricale invece.",
   "rgm.galerie.telechargerPlutot": "Scarica invece",
   "rgm.galerie.echecAutres": "Le altre {n} sono pronte.",
   "rgm.galerie.echecAutres.un": "L’altra è pronta.",
@@ -114,4 +114,9 @@ export default {
   "rgs.retrouvee": "Ritrovato · N. {num}",
   "rgs.retrouveeSans": "Ritrovato",
   "rgs.pasElle": "Non è questo",
+  // (18 déc., revue d’accompagnement) la ligne du pas en cours dit SON geste
+  "rgs.p2.aide": "Eliminalo, poi tocca «Fatto».",
+  "rgs.p2.aideSans": "Eliminalo su Vinted, poi torna qui.",
+  "rgs.p3.aide": "Aggiungi le foto dalla tua galleria.",
+  "rgs.p3.aideOuvert": "Titolo copiato: incollalo, aggiungi le foto.",
 };

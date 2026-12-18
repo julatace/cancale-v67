@@ -15,7 +15,10 @@
 //       « Réessayer » ; le plein n'est jamais éteint sans issue ; un toucher enregistre les 5 vérifiées ;
 //    G4 le suivi de la publication : photos (fait, N dans la galerie) → ancienne → créer → nouvelle annonce « en attente
 //       de lecture », dit honnêtement (jamais « publiée » sans preuve) ;
-//    G5 un seul plein visible, rien ne déborde à 390, aucune erreur de page.
+//    G5 un seul plein visible, rien ne déborde à 390, aucune erreur de page ;
+//    G6 (18 déc., revue d'accompagnement) le téléphone refuse TOUT partage, même une photo : l'écran le dit en 8 mots au plus
+//       ET nomme son geste (télécharger) ; le PLEIN devient « Télécharger plutôt » (44 px, jamais « 1 à 1 » refusé encore, un seul
+//       bouton) ; un toucher range les photos (photosAt).
 //  §6.1 : sur origin/main (avant), G1 (titre ⇒ pas enregistrable, pas d'état « galerie »), G2 (bloqué sur 6), G3 (plein
 //  éteint) et G4 (aucun suivi) sont rouges.
 // ════════════════════════════════════════════════════════════════════════════
@@ -254,7 +257,7 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
 (async () => {
   const b = await lancer(pw, { executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const vp = { width: 390, height: 844 };
-  const SC = (process.env.SCENARIOS || 'g1,g2,g3').split(',');
+  const SC = (process.env.SCENARIOS || 'g1,g2,g3,g6').split(',');
   try {
     for (const sombre of (process.env.THEMES || 'clair,sombre').split(',').map((x) => x === 'sombre')) for (const sc of SC) {
       const T = `${sc} 390 ${sombre ? 'sombre' : 'clair'}`;
@@ -263,6 +266,7 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
       console.log('── ' + T + (estWebkit ? ' (WebKit)' : ' (Chromium)'));
       const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
       if (sc === 'g2') await pg.addInitScript(() => { window.__iosMax = 4; });
+      if (sc === 'g6') await pg.addInitScript(() => { window.__iosMax = 0; });   // tout partage refusé, même une seule photo
       if (sc === 'g3') await pg.addInitScript(() => { window.__rateesVerif = [3, 4]; });   // le 3e appel et sa reprise ratés : UNE photo (laquelle dépend de l'ordre des relectures, lu ci-dessous)
       try {
         const F = await ouvrir(pg, 9210);
@@ -341,6 +345,21 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
           const s2 = await suivi(pg);
           dit(!!(s2 && s2.photosAt), `G2 ${T} enregistrées (photosAt) une fois TOUTES passées`, s2 && { photosAt: !!s2.photosAt });
           await pg.screenshot({ path: cap('2-fini') });
+        } else if (sc === 'g6') {
+          let n = 0;
+          for (; n < 8 && !(await pg.$(`${F} [data-rgm-galerie="erreur"]`)); n++) { const p = await plein(pg, F); if (!p || p.dis) break; await toucher(pg, F); }
+          await pg.waitForTimeout(300);
+          const err = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-galerie="erreur"]`); const b = document.querySelector(`${f} [data-rgm-telecharger]`);
+            const t = x ? x.textContent.trim() : ''; return { t, mots: t.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length, b: b && b.getBoundingClientRect().height > 0 ? Math.round(b.getBoundingClientRect().height) : 0 }; }, F);
+          // Le geste est NOMMÉ dans la phrase : le mot de « Télécharger plutôt » (sa racine, dans la langue de l'écran) y figure.
+          const racine = await pg.evaluate((f) => { const b = document.querySelector(`${f} [data-rgm-telecharger]`); return b ? b.textContent.trim().split(/\s+/)[0].slice(0, 7).toLowerCase() : ''; }, F);
+          dit(!!err.t && err.mots <= 8 && !!racine && err.t.toLowerCase().includes(racine), `G6 ${T} partage refusé : l'écran le dit en ${err.mots} mots ET nomme le geste (« ${racine}… »)`, { err, racine, touchers: n });
+          const pl6 = await pleinsVus(pg, F); const tl = await pg.$$eval(`${F} [data-rgm-telecharger]`, (l) => l.filter((x) => x.getBoundingClientRect().height > 0).map((x) => ({ plein: !!x.closest('[data-rg-pied]'), t: x.textContent.trim() })));
+          dit(err.b >= 44 && tl.length === 1 && tl[0].plein && pl6.length === 1, `G6 ${T} le plein DEVIENT « Télécharger plutôt » (${err.b} px), un seul bouton pour ce geste`, { err, tl, pl6 });
+          await pg.screenshot({ path: cap('1-refuse') });
+          await pg.locator(`${F} [data-rgm-telecharger]`).first().click({ timeout: 5000 }).catch(() => {});
+          const s6 = await attendre(pg, () => { try { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210']; return r && r.photosAt ? r : null; } catch (_) { return null; } }, 8000);
+          dit(!!(s6 && s6.photosAt), `G6 ${T} un toucher sur « Télécharger plutôt » range ses photos (photosAt)`, s6 && { photosAt: !!s6.photosAt });
         } else if (sc === 'g3') {
           const ko = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-recap-ko]`); const tt = document.querySelector(`${f} [data-rgm-prep] [data-rgm-titre]`); return x ? { titre: tt ? tt.textContent.trim() : '', refaire: !!x.querySelector('[data-rgm-refaire]'), laquelle: x.getAttribute('data-rgm-echecs-nums') } : null; }, F);
           const kE = avant.prep && Array.isArray(avant.prep.tuiles) ? avant.prep.tuiles.indexOf('echec') : -1, nE = kE + 1;
