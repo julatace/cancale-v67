@@ -60,6 +60,9 @@
 /* (18 déc., vidéo iPhone de Julien : image noire, puis une petite boîte, puis l'image) La vidéo ne se montre qu'une fois
    l'image ARRIVÉE et posée à sa taille (`a-image`, src/ScannerRetrouver.jsx) : un fondu court, rien avant. */
 .vrm-rtv.a-image .vrm-rtv-vue video { opacity: 1; }
+/* (18 déc.) La caméra rendue pendant qu'une fiche est montrée : l'image du moment reste, figée, à la même place. */
+.vrm-rtv-vue .vrm-rtv-figee { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.vrm-rtv.a-figee .vrm-rtv-vue .vrm-rtv-figee { opacity: 1; }
 .vrm-rtv.sans-camera .vrm-rtv-vue video { display: none; }
 .vrm-rtv.sans-camera { background:
   radial-gradient(120% 60% at 15% 0%, rgb(244 244 245 / .10) 0%, transparent 55%),

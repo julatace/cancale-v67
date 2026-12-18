@@ -69,7 +69,9 @@ export const zoneDe = (r, c, k = 0) => {
 // l'écran entier (un bordereau tenu de travers déborde des coins) — jamais ce qui n'est pas à l'écran.
 export const zonesDe = (f, c, vw, vh) => {
   const m = { l: f.l + f.w * 0.1, t: f.t + f.h * 0.2, w: f.w * 0.8, h: f.h * 0.6 };
-  return [zoneDe(f, c), zoneDe(m, c, 2), zoneDe({ l: 0, t: 0, w: vw, h: vh }, c)];
+  // (18 déc., Julien : « un petit cadre ») L'écran ENTIER est lu une image sur deux : un code hors du cadre se lit aussi.
+  const tout = zoneDe({ l: 0, t: 0, w: vw, h: vh }, c);
+  return [tout, zoneDe(f, c), tout, zoneDe(m, c, 2)];
 };
 // Le zoom posé à l'ouverture quand la caméra en a un (Safari 17+, Chrome Android) : on vise de deux fois plus loin.
 const ZOOM_LOIN = 2;
@@ -523,9 +525,21 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
     const c = v ? couvertureDe(vw, vh, v.videoWidth, v.videoHeight) : null;
     return c ? zonesDe(fenetreDe(vw, vh, hautRef.current), c, vw, vh) : ZONE;
   }, []);
-  const zone0 = couv ? zonesDe(fen, couv, geo.vw, geo.vh)[0] : null;
+  const zone0 = couv ? zoneDe(fen, couv) : null;   // la fenêtre (data-scan-r-zone)
+  // (18 déc.) Un résultat montré (hors rafale) : la caméra est RENDUE (Julien : le témoin rouge de l'iPhone) ; l'image du
+  // moment reste, figée (`figee`), sous la fiche. « Scanner un autre colis » la reprend.
+  const actif = !haut;
+  const figee = React.useRef(null);
+  const [aFigee, setAFigee] = React.useState(false);
+  React.useLayoutEffect(() => {
+    if (actif) return;
+    const v = video.current, c = figee.current;
+    try { if (v && c && v.videoWidth > 0 && v.readyState >= 2) { c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); setAFigee(true); } } catch (_) {}
+    setImage(false);
+  }, [actif]);
+  React.useEffect(() => { if (image) setAFigee(false); }, [image]);
   const opts = React.useMemo(() => ({
-    essai,
+    essai, actif,
     get zone() { return zonesMaintenant(); }, pause: 90,
     // (18 déc.) Plusieurs codes sur l'étiquette (un code de tri à côté du n° de suivi) : UN par image, celui qui est un
     // n° de suivi d'une forme connue, ou le code ENTIER d'un colis connu (n° ou code de retrait, égalité exacte), d'abord.
@@ -535,11 +549,13 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
         const t = flux && flux.getVideoTracks ? flux.getVideoTracks()[0] : null; piste.current = t || null;
         const caps = t && typeof t.getCapabilities === 'function' ? t.getCapabilities() : null;
         setLampe(caps && caps.torch ? false : null);
+        // (18 déc., Julien : « un petit cadre et après ça zoome ») Plus de zoom posé tout seul : l'image reste à l'échelle
+        // où elle s'ouvre ; « 2× » seulement sur SON toucher.
         const z = zoomDe(t);
-        if (z && z.max >= ZOOM_LOIN) poserZoom(t, ZOOM_LOIN).then((v) => setZoom(v != null ? v : null)); else setZoom(null);
+        setZoom(z && z.max >= ZOOM_LOIN ? z.valeur : null);
       } catch (_) { setLampe(null); setZoom(null); }
     },
-  }), [zonesMaintenant, essai]);
+  }), [zonesMaintenant, essai, actif]);
   const camera = useLectureCamera(video, traiter, opts);
 
   React.useEffect(() => () => { if (enCours.current) clearTimeout(enCours.current); }, []);
@@ -662,12 +678,13 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
   const genreBandeau = bandeau && res && res.brut === bandeau.code ? genreLu(res) : bandeau && derniere && derniere.brut === bandeau.code ? genreLu(derniere) : '';
 
   return createPortal(
-    <div className={'vrm-rtv' + (res && res.etat !== 'attente' ? ' a-resultat' : '') + (rafale && !arrivee && liste.length ? ' a-rafale' : '') + (sansCam ? ' sans-camera' : '') + (image && couv && !sansCam ? ' a-image' : '')} role="dialog" aria-modal="true" aria-label={arrivee ? tr('arv.scan.titre') : tr('scan.r.titre')} data-scan-arrivee={arrivee ? '' : undefined}
+    <div className={'vrm-rtv' + (res && res.etat !== 'attente' ? ' a-resultat' : '') + (rafale && !arrivee && liste.length ? ' a-rafale' : '') + (sansCam ? ' sans-camera' : '') + (image && couv && !sansCam ? ' a-image' : '') + (aFigee ? ' a-figee' : '')} role="dialog" aria-modal="true" aria-label={arrivee ? tr('arv.scan.titre') : tr('scan.r.titre')} data-scan-arrivee={arrivee ? '' : undefined}
       data-scan-r="" data-scan-r-camera={camera} data-scan-r-etat={res ? res.etat : ''} data-scan-r-n={res ? res.n : 0} style={{ zIndex }}
       ref={racine} data-scan-r-zone={zone0 ? ['x', 'y', 'l', 'h'].map((k) => zone0[k].toFixed(4)).join(',') : undefined}>
       {children}
       {/* (8 déc.) La caméra plein écran : la boîte de l'image calculée (`couvertureDe`), aucun logo, aucun titre dessus. */}
       <div className="vrm-rtv-vue" aria-hidden="true">
+        <canvas ref={figee} className="vrm-rtv-figee" style={couv ? { left: couv.l + 'px', top: couv.t + 'px', width: couv.w + 'px', height: couv.h + 'px' } : undefined}/>
         <video ref={video} playsInline muted autoPlay data-scan-r-video=""
           style={couv ? { left: couv.l + 'px', top: couv.t + 'px', width: couv.w + 'px', height: couv.h + 'px', right: 'auto', bottom: 'auto' } : undefined}/>
       </div>

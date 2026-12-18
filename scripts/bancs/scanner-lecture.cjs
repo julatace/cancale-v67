@@ -112,8 +112,9 @@ function camera({ images, cw, ch, refus, noir, delai }) {
   const md = navigator.mediaDevices || {};
   if (!navigator.mediaDevices) { try { Object.defineProperty(navigator, 'mediaDevices', { value: md, configurable: true }); } catch (_) {} }
   const gum0 = md.getUserMedia ? md.getUserMedia.bind(md) : null;
-  window.__pistes = [];
+  window.__pistes = []; window.__gum = 0;
   md.getUserMedia = async (k) => {
+    window.__gum += 1;
     if (refus) throw new DOMException('refusé', 'NotAllowedError');
     if (!k || !k.video) throw new DOMException('pas de vidéo', 'NotFoundError');
     if (delai) await new Promise((r) => setTimeout(r, delai));
@@ -181,7 +182,8 @@ const etat = (pg) => pg.evaluate(() => {
     fiche: a('[data-scan-r-fiche]', 'data-scan-r-fiche'), achat: a('[data-scan-a-fiche]', 'data-scan-a-fiche') || a('[data-scan-r-cle]', 'data-scan-r-cle'),
     code: a('[data-scan-r-code]', 'data-scan-r-code'), image: !!(s && s.classList.contains('a-image')), opaciteVideo: v ? Number(getComputedStyle(v).opacity) : null,
     flash: a('[data-scan-r-flash]', 'data-scan-r-flash'), coche: (() => { const c = s && s.querySelector('.vrm-rtv-coche'); return c ? Number(getComputedStyle(c).opacity) : null; })(),
-    vibre: (window.__vibre || []).length, noirs: window.__noirs || 0 };
+    vibre: (window.__vibre || []).length, noirs: window.__noirs || 0,
+    gum: window.__gum || 0, vivantes: (window.__pistes || []).filter((t) => t.readyState === 'live').length };
 });
 const attendre = (pg, f, ms = 30000) => pg.waitForFunction(f, null, { timeout: ms }).then(() => true, () => false);
 const attendreResultat = (pg, ms = 30000) => attendre(pg, () => { const r = document.querySelector('[data-scan-r-resultat]'); return r && r.getAttribute('data-scan-r-resultat') !== 'attente'; }, ms);
@@ -243,10 +245,12 @@ const montrerCode = (pg) => pg.evaluate(() => { window.__scene = 'code'; });
       await pg.waitForTimeout(500); await shot(pg, '1-vise');
       await communs(pg, nom + ' (vise)');
     };
-    const trouveVente = async (o, shot, nom) => {
+    const trouveVente = async (o, shot, nom, rester = false) => {
       const { pg } = o;
       await montrerCode(pg);
       dit(await attendreResultat(pg), `${nom} : un résultat`);
+      // « Rester ici » : la fiche d'une vente s'ouvrirait seule au bout d'1 s (entrée universelle).
+      if (rester) await pg.click('[data-scan-u-rester]', { timeout: 3000 }).catch(() => {});
       const e = await etat(pg);
       dit(e.resultat === 'un' && e.fiche === 'vente:v:' + TX_V, `${nom} : DataMatrix de tri + Code 128 S10 ⇒ LA vente de ce n°`, JSON.stringify(e));
       dit(e.vibre >= 1 && (e.flash === '1' || e.coche > 0.5), `${nom} : retour net (vibration, cadre allumé, coche)`, JSON.stringify({ vibre: e.vibre, flash: e.flash, coche: e.coche }));
@@ -263,7 +267,29 @@ const montrerCode = (pg) => pg.evaluate(() => { window.__scene = 'code'; });
         dit(!avant.image && avant.opaciteVideo === 0, 'A : avant l’image, la vidéo est cachée (ni noir ni petite boîte)', JSON.stringify(avant));
         await shot(pg, '0-demarrage');
         await vise(o, shot, 'A');
-        await trouveVente(o, shot, 'A');
+        // L'app dessous vit (données, onglets) : le scanner ne doit PAS rouvrir la caméra à chaque rendu.
+        await pg.waitForTimeout(2500);
+        const g = await etat(pg);
+        dit(g.gum === 1 && g.vivantes === 1, 'A : UN seul flux de caméra pendant la visée (jamais rouvert)', JSON.stringify({ gum: g.gum, vivantes: g.vivantes }));
+        // L'app passe en arrière-plan : la caméra est rendue au système ; au retour, elle revient.
+        await pg.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+        await pg.waitForTimeout(600);
+        const h = await etat(pg);
+        dit(h.vivantes === 0, 'A : app en arrière-plan ⇒ aucune piste de caméra vivante', JSON.stringify({ vivantes: h.vivantes }));
+        await pg.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+        const revenue = await attendre(pg, () => (window.__pistes || []).filter((t) => t.readyState === 'live').length === 1, 10000);
+        dit(revenue, 'A : de retour au premier plan ⇒ la caméra revient (une piste)', JSON.stringify((await etat(pg)).vivantes));
+        await trouveVente(o, shot, 'A', true);
+        const t = await etat(pg);
+        dit(t.vivantes === 0, 'A : un code lu et trouvé ⇒ la caméra est coupée (l’image figée reste)', JSON.stringify({ vivantes: t.vivantes }));
+        await pg.click('[data-scan-r-autre]');
+        const rouverte = await attendre(pg, () => (window.__pistes || []).filter((t) => t.readyState === 'live').length === 1, 10000);
+        dit(rouverte, 'A : « Scanner un autre colis » ⇒ la caméra reprend');
+        await pg.click('[data-scan-r-fermer]');
+        await attendre(pg, () => !document.querySelector('[data-scan-r]'), 5000);
+        await pg.waitForTimeout(400);
+        const f = await etat(pg);
+        dit(!f.ouvert && f.vivantes === 0, 'A : la croix ⇒ aucune piste de caméra vivante (le témoin de l’iPhone s’éteint)', JSON.stringify({ ouvert: f.ouvert, vivantes: f.vivantes, pistes: f.gum }));
       });
     }
     // B — 390 clair : le code de retrait en QR NÉGATIF ⇒ l'achat de ce code (jamais son sosie).

@@ -210,14 +210,36 @@ const brancher = (v, flux) => {
 // (15 nov., scanner pour retrouver) `opts.surFlux(flux)` : le flux ouvert est donné à l'appelant (la lampe
 // lit la piste) ; `opts.pause` : le temps entre deux lectures (220 ms par défaut) ; `opts.zone` : { x, y, l, h } en fractions de l'image — ZXing ne lit que la zone visée
 // (moins de pixels, lecture plus rapide). Sans `opts`, rien ne change.
+//
+// (18 déc., Julien : « ça prend même la caméra en haut, le gros logo rouge » ; « un petit cadre et après ça zoome »)
+// MESURÉ (banc scanner-lecture, A) : la caméra était ROUVERTE à chaque rendu de l'écran qui porte le scanner — l'effet
+// dépendait de `traiter`, recréé dès que l'app dessous changeait (un `onArrivee` neuf à chaque rendu) : nouveau
+// `getUserMedia`, image noire, mise au point et zoom repartis de zéro, encore et encore. Désormais :
+//  - `traiter` est lu par une référence : la caméra n'est ouverte qu'UNE fois par ouverture ;
+//  - `opts.actif === false` (un résultat montré) ⇒ la caméra est RENDUE (pistes arrêtées), reprise quand il rescanne ;
+//  - l'app en arrière-plan (`visibilitychange`, `pagehide`) ⇒ la caméra est rendue, reprise au retour ;
+//  - au démontage, chaque piste est arrêtée et `srcObject` vidé (le témoin de l'iPhone s'éteint).
 export function useLectureCamera(video, traiter, opts = null) {
   const [camera, setCamera] = React.useState('demarrage');
   const optsRef = React.useRef(opts); optsRef.current = opts;
+  const traiterRef = React.useRef(traiter); traiterRef.current = traiter;
+  const actif = !opts || opts.actif !== false;
+  const [premierPlan, setPremierPlan] = React.useState(() => typeof document === 'undefined' || document.visibilityState !== 'hidden');
   React.useEffect(() => {
+    const vu = () => setPremierPlan(document.visibilityState !== 'hidden');
+    const cache = () => setPremierPlan(false);
+    document.addEventListener('visibilitychange', vu); window.addEventListener('pagehide', cache); window.addEventListener('pageshow', vu);
+    return () => { document.removeEventListener('visibilitychange', vu); window.removeEventListener('pagehide', cache); window.removeEventListener('pageshow', vu); };
+  }, []);
+  const marche = actif && premierPlan;
+  const departs = React.useRef(0);
+  React.useEffect(() => {
+    if (!marche) return undefined;
     let vivant = true, flux = null, minuterie = null, rvfc = null, nImage = 0;
     const nouveau = filtreRepetition(2500);
+    const traiter = (x) => { try { traiterRef.current(x); } catch (_) {} };
     derniereRaison = '';
-    if (opts && opts.essai) setCamera('demarrage');
+    if (departs.current++ > 0) setCamera('demarrage');
     // (17 nov., lot scan-instantane) Le lecteur se prépare EN MÊME TEMPS que la caméra (avant : après elle).
     prechargerLecteur();
     const lecteurP = creerLecteur();
@@ -265,10 +287,12 @@ export function useLectureCamera(video, traiter, opts = null) {
     return () => {
       vivant = false; if (minuterie) clearTimeout(minuterie);
       try { if (rvfc && rvfc.v.cancelVideoFrameCallback) rvfc.v.cancelVideoFrameCallback(rvfc.id); } catch (_) {}
-      if (flux) flux.getTracks().forEach((t) => t.stop()); try { if (v0) v0.srcObject = null; } catch (_) {}
+      if (flux) flux.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+      const v1 = video.current;
+      for (const v of [v0, v1]) { try { if (v && v.srcObject) { const s0 = v.srcObject; if (s0 && s0.getTracks) s0.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} }); v.srcObject = null; } } catch (_) {} }
     };
-  // (18 déc.) `opts.essai` : « Réessayer » (caméra refusée, occupée) redemande la caméra.
-  }, [traiter, opts && opts.essai]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (18 déc.) `opts.essai` : « Réessayer » (caméra refusée, occupée) redemande la caméra. Jamais `traiter` (lu par sa référence).
+  }, [marche, opts && opts.essai]);   // eslint-disable-line react-hooks/exhaustive-deps
   return camera;
 }
 // (17 nov., lot scan-instantane) La mise au point CONTINUE quand la caméra la propose (Android, ordinateur) :
