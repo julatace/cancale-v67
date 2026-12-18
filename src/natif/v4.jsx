@@ -266,6 +266,11 @@ export function BarresMois({ mois = [], libelle = '', attrs = null }) {
 }
 
 // LE DÉTAIL EN LISTE GROUPÉE : libellé à gauche, montant à droite ; `bon` (un bénéfice positif) en vert, seul vert de l'écran.
+// (18 déc., banc onglets-v3 V1 — Argent 1512) Le « — » d'un montant pas encore lu est SON nœud : quand le montant arrive, il le
+// REMPLACE. Écrit en texte nu, React réécrivait le même nœud texte (« — » → « 3 630 € ») ; aligné à droite dans sa case de 9ch, son
+// début glissait vers la gauche et Chromium comptait un décalage de mise en page (« Argent à venir », layout-shift > 0). Rien ne change
+// à l'écran : le même tiret, au même endroit.
+const Tiret = () => <span data-v4-tiret="">—</span>;
 export function ListeChiffres({ lignes = [], attrs = null }) {
   return (
     <div className="n-v4-rep" {...(attrs || {})}>
@@ -273,7 +278,7 @@ export function ListeChiffres({ lignes = [], attrs = null }) {
         const Tag = l.onClick ? 'button' : 'div';
         return (
           <Tag key={l.cle} type={l.onClick ? 'button' : undefined} className="n-v4-r" onClick={l.onClick || undefined} {...(l.attrs || {})}>
-            <span>{l.libelle}</span><b className={l.bon ? 'n-v4-bon' : undefined} data-signe={l.bon ? '+' : undefined}>{l.valeur == null ? '—' : l.valeur}</b>
+            <span>{l.libelle}</span><b className={l.bon ? 'n-v4-bon' : undefined} data-signe={l.bon ? '+' : undefined}>{l.valeur == null || l.valeur === '—' ? <Tiret/> : l.valeur}</b>
           </Tag>
         );
       })}
