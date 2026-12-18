@@ -1911,6 +1911,8 @@ async function sessionNeuvePour(uid, email) {
 async function qrConnexion(req, res) {
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   if (!SERVICE) return repondre(res, 503, { erreur: 'non-configure' });
+  // (18 déc., anti-abus) Route SANS session : un débit par adresse IP AVANT tout (rien lu, rien écrit si refusé).
+  { const d = prendreDebitPublic('qr', req, null); if (!d.ok) return refuserTropVite(res, d); }
   const corps = await lireCorpsJson(req);
   if (!corps || typeof corps !== 'object' || Array.isArray(corps)) return repondre(res, 400, { erreur: 'corps-invalide' });
   const r = await routeQrConnexion({
