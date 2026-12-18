@@ -63,7 +63,7 @@ function etatFin() {
   const r = { accepte: true, etape: 'verification', draftId: '88001', nouvelId: '88001', nouveau: 54, raison: 'Publiée : Vinted la vérifie.' };
   const fm = f.ctx.finModif('republier', a0, a0.item, r, { prix: 60, depuis: t - 12 * 864e5, statut: 'en_vente' }, null);
   const okR = !!(fm && fm.bilan && fm.bilan[0] && fm.bilan[0].ok === true);
-  return Object.assign({}, a0, fm, { actif: false, enCours: false, fait: okR ? 1 : 0, nFini: 1, fin: { at: t, raison: 'fini' }, maj: t });
+  return { pendant: Object.assign({}, a0, { maj: t - 1000 }), final: Object.assign({}, a0, fm, { actif: false, enCours: false, fait: okR ? 1 : 0, nFini: 1, fin: { at: t, raison: 'fini' }, maj: t }) };
 }
 
 (async () => {
@@ -75,8 +75,11 @@ function etatFin() {
       const T = `${vp.largeur} ${vp.scheme}`;
       console.log(`\n${T}`);
       const t = await page(nav, vp); const pg = t.pg;
-      await fauxChrome(pg, a);
+      // Comme sur Vinted : l'écran voit la série EN COURS, puis l'état de fin du vrai fond arrive (onChanged).
+      await fauxChrome(pg, a.pendant);
       await injecter(pg, [UI, MOTS, ACTION]);
+      await pg.waitForTimeout(500);
+      await pg.evaluate((x) => window.__poser(x), a.final);
       await pg.waitForTimeout(600);
       const v = await pg.evaluate(() => {
         const o = document.getElementById('vrm-action') && document.getElementById('vrm-action').shadowRoot; if (!o) return null;
