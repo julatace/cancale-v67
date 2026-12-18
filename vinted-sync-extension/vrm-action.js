@@ -494,7 +494,7 @@
   // ══ 5.440 — LA FENÊTRE DES MESSAGES AUX FAVORIS (lignes de la file + étape en mots simples) ═════════════════════════
   const favLignes = (a) => (a && a.sorte === 'favoris' && Array.isArray(a.lignes) && a.lignes.length ? a.lignes.slice(0, 15) : null);
   const ETAPES_FAV = { autorisation: 'fa_e_preparation', cloche: 'fa_e_cloche', conversation: 'fa_e_conversation', verification: 'fa_e_verification', historique: 'fa_e_verification', attente_offre: 'fa_e_offre', offre: 'fa_e_offre', ecriture: 'fa_e_ecriture', envoi: 'fa_e_envoi', confirmation: 'fa_e_envoye' };
-  const RAISONS_FAV = ['annonce_indisponible', 'article_vendu', 'favori_trop_ancien', 'notification_pas_trouvee', 'conversation_deja_contactee', 'conversation_existante', 'offre_sous_plancher', 'conversation_refusee', 'filtre', 'element_introuvable', 'identite_non_confirmee', 'fil_non_relu', 'destinataire_different', 'article_different', 'variable_manquante', 'onglet_vinted', 'compte_vinted_different', 'compte_vinted_absent', 'pause_vinted', 'vinted_robot', 'texte_refuse', 'telephone_a_verifier', 'texte_interdit', 'offre_refusee', 'offre_prix_inconnu', 'quota_extension', 'tout_arrete', 'autorisation_expiree', 'creation_non_confirmee', 'reponse_inconnue', 'offre_incertaine', 'offre_apres_message', 'historique_non_verifie'];
+  const RAISONS_FAV = ['annonce_indisponible', 'article_vendu', 'favori_trop_ancien', 'notification_pas_trouvee', 'conversation_deja_contactee', 'conversation_existante', 'offre_sous_plancher', 'conversation_refusee', 'filtre', 'element_introuvable', 'identite_non_confirmee', 'fil_non_relu', 'destinataire_different', 'article_different', 'variable_manquante', 'onglet_vinted', 'compte_vinted_different', 'compte_vinted_absent', 'pause_vinted', 'vinted_robot', 'texte_refuse', 'telephone_a_verifier', 'texte_interdit', 'offre_refusee', 'offre_prix_inconnu', 'quota_extension', 'tout_arrete', 'autorisation_expiree', 'creation_non_confirmee', 'reponse_inconnue', 'offre_incertaine', 'offre_apres_message', 'historique_non_verifie', 'vrm_attend'];
   // 5.554 (Julien, 5 déc.) : un favori SAUTÉ parce que la conversation avec CET acheteur existait déjà (raison posée par le
   //    fond, lue de la conversation ou du registre « jamais deux fois » — jamais du titre) se dit « Déjà contacté » : un fait,
   //    pas un saut. Compté à part (« 1 déjà contacté »), jamais dans « sauté ».
@@ -506,7 +506,7 @@
     for (const x of l) { if (x.etat === 'envoye') c.envoye++; else if (dejaFav(x)) c.deja++; else if (x.etat === 'saute') c.saute++; else if (x.etat === 'pas') c.pas++; else if (x.etat === 'verifier') c.verifier++; else if (x.etat === 'annule') c.annule++; else c.reste++; }
     return c;
   }
-  const ATTENTES_FAV = { tout_arrete: 'fa_e_att_tout_arrete', reseau: 'fa_e_att_reseau', autre_compte: 'fa_e_att_autre_compte', onglet: 'fa_e_att_onglet', vrm: 'fa_e_att_vrm', garde: 'fa_e_att_garde' };
+  const ATTENTES_FAV = { tout_arrete: 'fa_e_att_tout_arrete', reseau: 'fa_e_att_reseau', autre_compte: 'fa_e_att_autre_compte', onglet: 'fa_e_att_onglet', vrm: 'fa_e_att_vrm', garde: 'fa_e_att_garde', vrm_attend: 'fa_r_vrm_attend' };
   // ══ 5.473 (Julien, 1er déc. : « c'est quoi la pause ») — LA PAUSE DITE EN CLAIR ══════════════════════════════════════
   //  Une attente qui retient la file a UNE cause, telle que le fond l'a posée (jamais devinée) : Vinted a refusé (429/403 :
   //  `pauseVintedJusqua` + `pauseVintedCause`), un plafond (l'heure de TA cadence, 15/h au plus ; les actions de l'heure ; le

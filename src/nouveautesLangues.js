@@ -54,6 +54,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Importi e date nella tua lingua', 'In inglese «€183.00», in tedesco «1.680,50 €».'],
     de: ['Beträge und Daten in deiner Sprache', 'Auf Englisch „€183.00“, auf Deutsch „1.680,50 €“.'],
   },
+  'favoris-marchent': {
+    en: ['Favourites: Vestiaire works, Vinted resumes alone', 'Open one like in the Vestiaire bell, then send.'],
+    es: ['Favoritos: Vestiaire funciona, Vinted sigue solo', 'Abre un me gusta en la campana de Vestiaire y envía.'],
+    it: ['Preferiti: Vestiaire riparte, Vinted riprende da solo', 'Apri un mi piace nella campanella Vestiaire, poi invia.'],
+    de: ['Favoriten: Vestiaire läuft, Vinted macht allein weiter', 'Öffne ein Like in der Vestiaire-Glocke, dann senden.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],

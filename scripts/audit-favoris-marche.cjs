@@ -42,6 +42,12 @@ const MUTATIONS = {
   lu: ["  noterLuNormal(String(uid)).catch(() => {});   // 5.520", "  void 0;   // 5.520"],
   // le tour d'écriture n'est plus pris avant de réserver
   tour: ["        if (tr && tr.refus) { const ms = Math.max(5000", "        if (false) { const ms = Math.max(5000"],
+  // 5.690 : l'arrêt « déconnecté » n'est plus levé par une lecture normale (il restait pour toujours)
+  deconnecte: ["const ARRETS_LEVES_SUR_LECTURE = ['captcha', 'deconnecte'];", "const ARRETS_LEVES_SUR_LECTURE = ['captcha'];"],
+  // 5.690 : l'arrêt « déconnecté » redit « vérification de Vinted »
+  etiquette: ["return (c.quoi || 'captcha') === 'captcha' ? 'vinted_robot' : 'vrm_attend'; } catch (_) {}", "return 'vinted_robot'; } catch (_) {}"],
+  // 5.690 : une porte de VRM (statut 0) redevient « Vinted a refusé »
+  refus0: ["resultat==='refuse'?(Number(status)>=400&&Number(status)<500?'vinted_refus':'vrm_attend'):''", "resultat==='refuse'?'vinted_refus':''"],
   // la pause n'est plus bornée
   pause: ["const fin = Math.min(Number(p.jusqua || 0), dep + PAUSE_VINTED_MAX_MS);", "const fin = Number(p.jusqua || 0);"],
 };
@@ -105,7 +111,7 @@ async function monde(o = {}) {
   sv.lancer(3, o.lancer || {});
   const store = Object.assign({ vrmFavorisCarte: etatFile(), __commeBleamDefaut: true }, o.store || {});
   const lignes = { main: { vinted_annonce_numeros: { '9000': { numero: '41', min: '40' }, '9001': { numero: '42', min: '40' }, '9002': { numero: '43' } } } };
-  const f = faireFond({ src: SRC, connecte: UID, comptes: [{ vinted_user_id: UID, domain: 'www.vinted.fr', access_token: 'jeton' }], store, lignes: Object.assign(lignes, o.lignes || {}), vrm: sv.vrm, vinted, lectureKO: (u) => !!(o.lectureKO && o.lectureKO(u)), ...(o.onglets ? { onglets: o.onglets } : {}) });
+  const f = faireFond({ src: SRC, connecte: UID, comptes: [{ vinted_user_id: UID, domain: 'www.vinted.fr', access_token: 'jeton' }], store, lignes: Object.assign(lignes, o.lignes || {}), vrm: (req) => sv.vrm(req), vinted: o.vinted || vinted, lectureKO: (u) => !!(o.lectureKO && o.lectureKO(u)), ...(o.onglets ? { onglets: o.onglets } : {}) });
   f.ctx.notifierApp = async () => {};
   f.ctx.__vrmPausesVues = [];
   return { f, sv };
@@ -247,6 +253,73 @@ const capturePage = (f) => f.ctx.storeHarvest('www.vinted.fr', 'listings', null,
     onglets.push({ id: 7, url: 'https://www.vinted.fr/', status: 'complete' });
     await tours(f, sv, 6);
     dit(repliques(f).length >= 1, 'M6 · l’onglet revenu, l’envoi part seul', repliques(f).length);
+  }
+  console.log('\nM7. (17 déc., mesuré : arrêt « déconnecté » posé par un 401 de la page, jamais levé) — « VRM attend », puis reprise SEULE');
+  {
+    const { f, sv } = await monde();
+    const t0 = Date.now() - 60000;
+    f.store.vrmCaptcha = { [UID]: { depuis: t0, statut: 401, quoi: 'deconnecte' } };
+    await tours(f, sv, 3);
+    const a = f.store.vrmActionEnCours || {};
+    dit(repliques(f).length === 0 && lireSt(f).attente === 'vrm_attend' && a.verification !== true && a.robot !== true, 'M7 · arrêt « déconnecté » : rien ne part ; la carte dit « VRM attend », jamais « vérification de Vinted »', JSON.stringify({ n: repliques(f).length, att: lireSt(f).attente, v: a.verification, r: a.robot }));
+    dit(await f.ctx.arretAvantMessageFavori(UID, { vinted_user_id: UID, domain: 'www.vinted.fr' }) === 'vrm_attend', 'M7 · la porte de l’envoi nomme « vrm_attend » (pas « vinted_robot »)');
+    dit(!sv.terminer.some((t) => ['vinted_refus', 'vinted_robot'].includes(t.raison)), 'M7 · aucun compte rendu « Vinted a refusé » ni « vérification » envoyé à la file', JSON.stringify(sv.terminer.map((t) => t.raison)));
+    await capturePage(f);   // sa page vinted.fr rend à nouveau ses données (lecture normale)
+    await tours(f, sv, 6);
+    const jr = Array.isArray(f.store.vrmRobotJournal) ? f.store.vrmRobotJournal : [];
+    dit(!(f.store.vrmCaptcha || {})[UID], 'M7 · une lecture normale > 15 s après lève l’arrêt « déconnecté »', JSON.stringify(f.store.vrmCaptcha));
+    dit(repliques(f).length >= 1 && !lireSt(f).robot, 'M7 · la MÊME file reprend seule (aucun bouton)', JSON.stringify({ n: repliques(f).length, att: lireSt(f).attente, robot: lireSt(f).robot }));
+    dit(jr.some((e) => e && e.k === 'verif_passee'), 'M7 · le robot dit « c’est reparti » (verif_passee)', JSON.stringify(jr.map((e) => e && e.k)));
+  }
+  {
+    const { f, sv } = await monde();
+    const t0 = Date.now() - 2000;
+    f.store.vrmCaptcha = { [UID]: { depuis: t0, statut: 401, quoi: 'deconnecte' } };
+    await capturePage(f);
+    await tours(f, sv, 3);
+    dit(repliques(f).length === 0 && (f.store.vrmCaptcha || {})[UID], 'M7 · une réponse arrivée 2 s après l’arrêt ne lève rien', JSON.stringify({ n: repliques(f).length, cap: f.store.vrmCaptcha }));
+  }
+  {
+    const { f, sv } = await monde();
+    const t0 = Date.now() - 60000;
+    f.store.vrmCaptcha = { [UID]: { depuis: t0, statut: 403, quoi: 'moderation' } };
+    await capturePage(f);
+    await tours(f, sv, 3);
+    dit(repliques(f).length === 0 && (f.store.vrmCaptcha || {})[UID] && (f.store.vrmCaptcha || {})[UID].quoi === 'moderation', 'M7 · un arrêt « modération » n’est PAS levé par une lecture (son geste à lui)', JSON.stringify({ n: repliques(f).length, cap: f.store.vrmCaptcha }));
+  }
+  {
+    const { f } = await monde();
+    f.store.vrmCaptcha = { [UID]: { depuis: Date.now() - 60000, statut: 403, quoi: 'captcha' } };
+    dit(await f.ctx.arretAvantMessageFavori(UID, { vinted_user_id: UID, domain: 'www.vinted.fr' }) === 'vinted_robot', 'M7 · un VRAI captcha reste « vinted_robot » (vérification de Vinted)');
+  }
+  console.log('\nM8. « Vinted a refusé » seulement sur un vrai 4xx de Vinted, avec sa raison ; une porte de VRM dit « VRM attend »');
+  {
+    const { sv } = await monde();
+    const P = sv.P;
+    const a = P.traduireResultatFavori({ ok: false, status: 0, data: { resultat: 'refuse', ecrits: 0 } });
+    const b = P.traduireResultatFavori({ ok: false, status: 400, data: { resultat: 'refuse', ecrits: 2 } });
+    dit(a.raison === 'vrm_attend', 'M8 · refus sans réponse de Vinted (statut 0) ⇒ « vrm_attend »', JSON.stringify(a));
+    dit(b.raison === 'vinted_refus', 'M8 · refus 400 de Vinted ⇒ « vinted_refus »', JSON.stringify(b));
+    dit(/^VRM attend/.test(P.RAISONS_FAVORIS.vrm_attend || '') && /recharge/i.test(P.RAISONS_FAVORIS.vrm_attend), 'M8 · la phrase se nomme « VRM attend » et donne le geste', P.RAISONS_FAVORIS.vrm_attend);
+    dit(sv.F.ATTENTES_FILE.includes('vrm_attend'), 'M8 · la file du serveur tient « vrm_attend » pour une attente (rien parti), pas un refus');
+  }
+  {
+    // une porte de VRM dans l'extension (l'autorisation rendue pour un AUTRE compte : rien ne part, aucune réponse de Vinted)
+    const { f, sv } = await monde();
+    const vrm0 = sv.vrm;
+    f.ctx.__vrmBanc = true;
+    sv.vrm = async (req) => (req.corps && req.corps.action === 'consommer' ? { status: 200, body: { ok: true, uid: '999999', travail: { itemId: '9000' } } } : vrm0(req));
+    let r = null; try { r = await f.ctx.executerPourAppCoeur({ uid: UID, method: 'POST', endpoint: '/vrm/favoris', body: { jeton: '00000000-0000-4000-8000-000000000999' } }); } catch (e) { r = { leve: String(e && e.message) }; }
+    const j = r && (r.json || (r.data && r.data.json) || r.data) || {};
+    dit(j.resultat === 'refuse' && j.raison === 'vrm_attend' && !(Number(r.status) >= 400), 'M8 · une porte de VRM dans l’extension (statut 0) ⇒ « vrm_attend », jamais « Vinted a refusé »', JSON.stringify(r).slice(0, 400));
+    dit(f.j.vinted.length === 0 || !f.j.vinted.some((v) => v.methode === 'POST'), 'M8 · rien n’est parti chez Vinted');
+  }
+  {
+    // un VRAI refus de Vinted : la réponse au message est un 400 avec son message ⇒ « vinted_refus », cause http_400
+    const { f, sv } = await monde({ vinted: (req) => (req.methode === 'POST' && /\/replies$/.test(req.chemin) ? { status: 400, body: { code: 99, message: 'refus de test' } } : vinted(req)) });
+    await tours(f, sv, 3);
+    const t = sv.terminer.find((x) => x.resultat === 'refuse');
+    dit(t && ['vinted_refus', 'texte_refuse'].includes(t.raison) && t.cause === 'http_400', 'M8 · un 400 de Vinted au message ⇒ un refus DE VINTED (« texte refusé par Vinted », cause http_400), jamais « VRM attend »', JSON.stringify(sv.terminer));
   }
   console.log(ko ? `\n❌ les favoris marchent : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ les favoris marchent : ${ok} vert(s)`);
   process.exit(ko ? 1 : 0);
