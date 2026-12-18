@@ -18,7 +18,7 @@
 // pied ; Icon ; peutRelier/onRelier ; lotDe/libelleDiviser/onDiviser ; suiviLotDe/onSuiviLot (17 déc., le suivi d'un lot acheté).
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
-import { TableauTravail } from '../TableauTravail.jsx';
+import { TableauTravail, CelluleQuand, quandRelatif, IconeCompte } from '../TableauTravail.jsx';
 import { useOrdinateur } from '../Coque.jsx';
 import { Plaque } from '../Plaque.jsx';
 import { Bouton, BoutonIcone } from '../Bouton.jsx';
@@ -199,7 +199,8 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
         <span className="ak-ct-photo">{x.vignette}</span>
         <span className="ak-ct-texte">
           <button type="button" className="n-ct-ouvrir ak-ct-titre ak-ct-ouvrir" onClick={() => x.ouvrir(l)} aria-pressed={x.selection ? (x.coche ? 'true' : 'false') : undefined}>{l.titre || tr('tableau.sansTitre')}</button>
-          <span className="ak-ct-sous">{l.sous}</span>
+          {/* (18 déc., rangees-articles) au téléphone aussi : « 32 € · 👤 compte · le reste » (le compte : plusieurs comptes seulement) */}
+          <span className="ak-ct-sous" data-tt-meta="">{l.prixArticle ? <b className="n-tt-article-prix" data-tt-prix-article="">{l.prixArticle}</b> : null}{x.plusieursComptes && l.compteArticle ? <span className="n-tt-article-qui" data-tt-compte-article={l.compteArticle}><IconeCompte/><span className="n-tt-article-qui-nom">{l.compteArticle}</span></span> : null}{l.sous ? <span className="n-tt-article-reste">{l.sous}</span> : null}</span>
         </span>
         {x.selection ? <span className="n-tt-rond" data-coche={x.coche ? '1' : undefined} aria-hidden="true"/> : <BoutonIcone libelle={tr('ak.suivi.titre')} icone={ic('truck')} onClick={(e) => { if (e) e.stopPropagation(); onSuivi(l); }} attrs={{ 'data-ak-geste': 'suivi' }}/>}
       </span>
@@ -208,7 +209,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
         <AnneauDelai d={l.delai}/>
         {l.transporteur && l.transporteur.nom ? <span className={'ak-ct-transp' + (l.transporteur.raison ? ' is-pas-dit' : '')} data-achat-transporteur={l.transporteur.cle || ''}
           data-achat-transporteur-raison={l.transporteur.raison || undefined} title={l.transporteur.raison ? tr('asc.raison.' + l.transporteur.raison) : undefined}>{l.transporteur.logo}<span>{l.transporteur.nom}</span></span> : null}
-        {l.t != null ? <span className="ak-ct-date">{jourCourtMs(l.t)}</span> : null}
+        {l.t != null ? <span className="ak-ct-date">{quandRelatif(l.t) || jourCourtMs(l.t)}</span> : null}
       </span>
       {l.statut === 'retirer' || l.suivi || (l.point && !(l.groupe && l.groupe.sorte === 'point' && l.groupe.point)) ? (
         <span className="ak-ct-bas">
@@ -235,7 +236,10 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
     return { ...l, statut, statutLibelle: court, statutTitre: plein && plein !== court ? plein : '',
       // (2 déc.) Sous le titre, comme Kops : le prix payé, le vendeur (lu), le compte.
       // (3 déc., lot import-achats-csv) un achat venu d'un fichier importé le dit, discrètement, au bout de la ligne.
-      sous: [l.prix || '', mentionRecu(l.recuEtat) || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', suiviLotDe ? suiviLotDe(l) : '', l.compte || '', l.importe ? tr('aic.pastille') : '', l.via === 'kops' ? tr('kops.pastille') : l.via === 'vtools' ? tr('vtools.pastille') : ''].filter(Boolean).join(' · '),   // (15 déc., mentor) « Pas de reçu » juste après le prix : un long nom de compte ne la coupe jamais
+      // (18 déc., rangees-articles — Kops) le prix et le compte forment la ligne sous le titre (`prixArticle`, `compteArticle`, dessinés
+      // par le tableau : prix à l'encre, silhouette + pseudo) ; le reste suit en gris.
+      prixArticle: l.prix || '', compteArticle: l.compte || '',
+      sous: [mentionRecu(l.recuEtat) || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', suiviLotDe ? suiviLotDe(l) : '', l.importe ? tr('aic.pastille') : '', l.via === 'kops' ? tr('kops.pastille') : l.via === 'vtools' ? tr('vtools.pastille') : ''].filter(Boolean).join(' · '),   // (15 déc., mentor) « Pas de reçu » juste après le prix : un long nom de compte ne la coupe jamais
       delai: statut === 'retirer' ? delaiRetrait({ limite: l.limite || '', arriveeMs: l.arriveeMs || null, transporteur: (l.transporteur && l.transporteur.cle) || '' }, maintenant) : null,
       texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num : '', l.compte, l.transporteur && l.transporteur.nom, l.suivi && l.suivi.n, l.code, l.point && l.point.nom, l.point && l.point.adresse, l.champs && l.champs.vendeur, l.cle].filter(Boolean).join(' '),
       prixGrille: l.prix, attrs: { 'data-achat-tx': l.cle, 'data-achat-statut': statut, 'data-achat-onglet': l.onglet || 'averifier', 'data-achat-importe': l.importe ? '1' : undefined, 'data-achat-via': l.via || undefined, 'data-mentor-mention': mentionRecu(l.recuEtat) ? l.recuEtat : undefined } };
@@ -257,7 +261,7 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
     { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => CATEGORIES_ACHAT.indexOf(l.statut) },
     { cle: 'delai', libelle: tr('ak.col.delai'), titreCourt: true, apresStatut: true, replieVide: true, vide: (l) => !l.delai, tri: (l) => (l.delai && Number.isFinite(l.delai.jours) ? l.delai.jours : l.delai && l.delai.depasse ? -1 : null), rendu: (l) => <AnneauDelai d={l.delai}/> },
     { cle: 'code', libelle: tr('tableau.col.code'), apresStatut: true, replieVide: true, vide: (l) => l.statut !== 'retirer', tri: (l) => l.code || null, rendu: (l) => <CelluleCode l={l} onCode={onCode} Icon={Icon}/> },
-    { cle: 'date', libelle: tr('ak.col.commande'), num: true, apresStatut: true, trierMenu: true, tri: (l) => valeurTriArticle(l, 'date'), rendu: (l) => (l.t != null ? <span className="ak-date" title={dateCourte(l.t)}>{jourCourtMs(l.t)}</span> : null) },
+    { cle: 'date', libelle: tr('ak.col.commande'), num: true, apresStatut: true, trierMenu: true, tri: (l) => valeurTriArticle(l, 'date'), rendu: (l) => (l.t != null ? <span className="ak-date"><CelluleQuand ms={l.t} maintenant={maintenant}/></span> : null) },   // (18 déc.) « il y a 26 min », comme Kops
     { cle: 'gestes', libelle: tr('ak.col.gestes'), titreCourt: true, apresStatut: true, tri: false, rendu: (l) => <Gestes l={l} onSuivi={setSuiviDe} onOuvrir={onOuvrir} Icon={Icon}/> },
   ];
   const statuts = CATEGORIES_ACHAT.map((c) => ({ cle: c, libelle: tr('tableau.achat.' + c), ton: TON[c] }));

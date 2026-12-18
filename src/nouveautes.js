@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (18 déc., rangees-articles) docs/passation/2026-12-18-rangees-articles.md : les cases des articles comme Kops.
+  { id: 'rangees-articles', date: '2026-12-18', titre: 'Tes articles en rangées nettes', phrase: 'Prix et compte sous le titre, « il y a 4 h ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-tt-meta]' },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.

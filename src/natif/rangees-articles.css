@@ -1,0 +1,39 @@
+/* ── src/natif/rangees-articles.css — les cases des articles comme Kops (18 déc. 2026) ─────────────────────────────────────
+   Julien, capture de la page Achats de Kops à l'ordinateur : « je veux que tu fasses le même visuel plutôt pour les cases avec les
+   articles, pas le reste ». Le tableau de travail (src/natif/TableauTravail.jsx) d'Achats, Ventes et Annonces : une rangée dense
+   par article — vignette de 44, le titre sur UNE ligne (abrégé « … », entier au survol), dessous le prix à l'encre puis le compte
+   (silhouette + pseudo, seulement s'il y a plusieurs comptes), le reste en gris ; le moment « il y a 26 min » en gris.
+   Jetons --n-* seulement ; aucune couleur nouvelle (les étiquettes de statut gardent leur règle : le vert ne dit que l'argent). */
+@layer vrm-natif {
+  .n-tt-ordi .n-tt-td-article .n-vignette { width: 44px; height: 44px; border-radius: 10px; }
+  .n-tt-ordi .n-tt-article { gap: 12px; }
+  .n-tt-ordi .n-tt-article-texte { gap: 3px; }
+  .n-tt-ordi .n-tt-article-titre { font: 600 14px/18px var(--n-police); white-space: nowrap; display: block; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: unset; }
+
+  /* La ligne sous le titre : « 32,00 € · 👤 compte · le reste ». */
+  .n-tt-article-meta { display: flex; align-items: center; gap: 0; min-width: 0; font: 400 13px/16px var(--n-police); color: var(--n-encre-2); white-space: nowrap; overflow: hidden; }
+  .n-tt-article-meta > * { flex: 0 0 auto; min-width: 0; }
+  .n-tt-article-meta > * + *::before { content: '·'; display: inline-block; margin: 0 6px; color: var(--n-encre-3, var(--n-encre-2)); }
+  .n-tt-article-meta > .n-tt-article-reste { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+  .n-tt-article-prix { font-weight: 600; color: var(--n-encre); font-variant-numeric: tabular-nums; }
+  .n-tt-article-qui { display: inline-flex; align-items: center; gap: 4px; max-width: 160px; }
+  .n-tt-article-qui-nom { overflow: hidden; text-overflow: ellipsis; }
+  .n-tt-qui-ic { flex: 0 0 auto; color: var(--n-encre-2); }
+
+  /* Le moment (« il y a 4 h ») : gris, chiffres alignés, jamais coupé. */
+  .n-tt-quand { color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* Ailleurs (la carte d'un achat au téléphone, les rangées d'Achats v3) : la même ligne. */
+  [data-tt-meta]:not(.n-tt-article-meta) { display: flex; align-items: center; min-width: 0; white-space: nowrap; overflow: hidden; }
+  [data-tt-meta]:not(.n-tt-article-meta) > * { flex: 0 0 auto; min-width: 0; }
+  [data-tt-meta]:not(.n-tt-article-meta) > * + *::before { content: '·'; display: inline-block; margin: 0 6px; color: var(--n-encre-2); font-weight: 400; }
+  [data-tt-meta]:not(.n-tt-article-meta) > :last-child:not(:first-child) { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+  [data-tt-meta] .n-tt-article-prix { font-weight: 600; color: var(--n-encre); }
+}
+/* Ventes avait son titre sur deux lignes (ventes-lisibles, 21 nov.) : une ligne comme Kops, le titre entier au survol (`title`).
+   Hors couche : il passe devant la règle de Ventes, couchée. La hauteur de rangée et la vignette (64 / 44) restent celles
+   d'ordi-sobre. */
+.n-tt-ordi:is([data-vn="ventes"], [data-ventes-tableau]) .n-tt-article-titre { white-space: nowrap; display: block; -webkit-line-clamp: unset; overflow: hidden; text-overflow: ellipsis; line-height: 18px; }
+/* Ventes au téléphone : le compte à droite de la ligne du transport (là où un achat a son point relais), gris, il s'abrège. */
+:root:root body .n-v4-transport .n-v4-qui { display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 45%; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
+:root:root body .n-v4-transport .n-v4-qui .n-tt-article-qui-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
