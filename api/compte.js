@@ -122,6 +122,7 @@ import { normaliserAvis, aDemander, debutPaye, lireAvis, ecrireAvis, lirePublies
 import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.js';   // (12 nov., ext. 5.371) « Envoyer un rapport »
 import { routeAlertes } from './_lib/alertes-production.js';
 import { routePilotage, lireTout as lireToutPilotage } from './_lib/pilotage.js';
+import { recevoirUsage, routeUsageAdmin, effacerUsage } from './_lib/usage-pilotage.js';   // (18 déc., lot pilotage-admin) la mesure d'usage
 import { routeAdmin } from './_lib/admin-comptes.js';
 import { routeTableauAdmin } from './_lib/admin-tableau.js';   // (7 déc.) Administration lot 3 : « tout ce qui se passe »
 import { recevoirVisite } from './_lib/visites-accueil.js';   // (5 déc.) Administration lot 2   // (5 déc.) Administration, lot 1
@@ -2222,6 +2223,9 @@ async function supprimerCompte(req, res) {
   // 3) Tout le reste, compte de connexion en dernier.
   const r = await effacerCompte({ url: SUPABASE_URL, service: SERVICE, owner: u.id, proprio, inv });
   Object.assign(etapes, r.etapes);
+  // (18 déc., lot pilotage-admin) Sa mesure d'usage (pseudonyme recalculé avec la clé secrète) part aussi ; table absente ou
+  // effacement raté ⇒ dit dans les étapes, l'issue du reste ne change pas (les lignes partent de toute façon après 13 mois).
+  etapes.usage = await effacerUsage(u.id).catch(() => 'non-efface');
   const fait = [];
   if (etapes.abonnement === 'resilie' || etapes.abonnement === 'deja-resilie') fait.push('abonnement résilié (aucun nouveau prélèvement)');
   if (etapes.abonnement === 'arrete') fait.push('abonnement arrêté');
@@ -2820,10 +2824,19 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     // (15 nov.) `&quoi=parcours` : Réglages → Nouveaux comptes (api/_lib/parcours-comptes.js), même garde.
     const quoi = req.query && req.query.quoi;
-    const r = quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : quoi === 'admin' ? await routeAdmin({ utilisateur }) : quoi === 'tableau' ? await routeTableauAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : await routePilotage({ utilisateur, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } });
+    const r = quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : quoi === 'admin' ? await routeAdmin({ utilisateur }) : quoi === 'tableau' ? await routeTableauAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'usage' ? await routeUsageAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : await routePilotage({ utilisateur, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } });
     return repondre(res, r.code, r.corps);
   }
   if (mode === 'mesures') return (m === 'GET' || m === 'POST') ? mesures(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  // (18 déc., lot pilotage-admin) « Aider à améliorer VRM » : un lot de compteurs (clés fermées, src/usage/regle.js), jeton vérifié,
+  // pseudonyme rangé (api/_lib/usage-pilotage.js). Lu par le propriétaire seul : `mode=pilotage&quoi=usage`.
+  if (mode === 'usage') {
+    if (m !== 'POST') return repondre(res, 405, { erreur: 'POST seulement' });
+    res.setHeader('Cache-Control', 'no-store');
+    const brut = await corpsBrut(req);
+    const r = await recevoirUsage({ corps: brut || (req.body && typeof req.body === 'object' ? req.body : null), verifierJeton: (j) => utilisateurDe({ headers: { authorization: 'Bearer ' + j } }) });
+    return repondre(res, r.code, r.corps);
+  }
   // (5 déc., Administration lot 2) Les visites de l'accueil public : SANS session, listes fermées,
   // aucun identifiant ni IP rangé (api/_lib/visites-accueil.js, src/visitesAccueil.js).
   if (mode === 'visite') {

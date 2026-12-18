@@ -19,6 +19,7 @@
 //  par le chemin des notifications (`vrm:aller`, `?tab=…&cible=…`).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { noterUsage } from './usage/noter.js';
 import { createPortal } from 'react-dom';
 import { tr, monnaie, date as dateLangue } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
@@ -299,6 +300,7 @@ function FicheAchat({ e, lu, Photo, onOuvrir, onRanger, onPasCa, onRelierVente }
 // ACHATS répondent (`achatDuScan`, src/arriveeAchat.js : n° de suivi exact) ; un seul ⇒ `onArrivee(achat, lu)` (l'écran
 // d'arrivée s'ouvre), plusieurs ⇒ la liste (SON toucher choisit), aucun ⇒ dit. Les étiquettes de VENTES ne sont pas fouillées.
 export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = null, onAttendreSources = null, onRelier = null, codeInitial = '', zIndex = 18000, children = null, arrivee = false, onArrivee = null, indexHorsLigne = null, depuis = '', onAbandon = null }) {
+  React.useEffect(() => { noterUsage('scan-ouvert'); }, []);   // (18 déc., pilotage-admin) parcours du scanner : ouvert
   useLangue();
   const video = React.useRef(null);
   const saisieRef = React.useRef(null);
@@ -346,6 +348,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
   const [inconnu, setInconnu] = React.useState('');
   const direInconnu = (brut) => { if (arrivee) setIndice(court(brut)); else { setIndice(''); setInconnu(String(brut)); } };
   const resoudre = React.useCallback((brut, { tape = false } = {}) => {
+    noterUsage('scan-lu');   // (18 déc., pilotage-admin) parcours du scanner : un code lu (un compte, jamais le code)
     const lu = lireCodeColis(brut);
     // (17 nov., lot scan-bordereau-vente) Un code qui n'est pas un n° de suivi (le grand code d'une étiquette
     // Mondial Relay / InPost, un code de dépôt…) est cherché, tel quel, dans le texte des étiquettes de SES ventes
