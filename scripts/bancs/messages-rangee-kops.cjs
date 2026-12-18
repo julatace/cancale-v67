@@ -199,8 +199,12 @@ function lireRangees() {
       dit([r2, r3, rb, rl].every((r) => r.article === 'aucune' && !r.plaque), `${nom} : sans article relié ⇒ le carré neutre, aucun N° deviné`, JSON.stringify([r2, r3, rb, rl].map((r) => [r.article, r.plaque])));
       dit(r1.tuile === 'avatar' && r2.tuile === 'initiale' && rl.tuile === 'site' && rl.logo, `${nom} : la personne (photo, sinon initiales) ; pas nommée (Leboncoin) ⇒ le logo du site`, JSON.stringify([r1.tuile, r2.tuile, rl.tuile, rl.logo]));
       dit(/boutique_a/.test(r1.compte || '') && /boutique_a/.test(r3.compte || '') && /atelier_b/.test(rb.compte || '') && /Julie/.test(rl.compte || ''), `${nom} : l'étiquette du compte VRM concerné sur chaque rangée`, JSON.stringify([r1.compte, rb.compte, rl.compte]));
-      dit([r1, rb].every((r) => r.compteBx && r.nomBx && r.quandBx && Math.abs(r.compteBx.t - r.nomBx.t) < 12 && Math.abs(r.quandBx.t - r.nomBx.t) < 12 && r.compteBx.l >= r.nomBx.r - 1 && r.quandBx.l >= r.compteBx.r - 1),
+      // À l'ordinateur : pseudo · compte · heure sur UNE ligne. Au téléphone : pseudo · heure en haut (le pseudo garde sa place),
+      // l'étiquette du compte en bas de la rangée, sous l'aperçu.
+      if (!mobile) dit([r1, rb].every((r) => r.compteBx && r.nomBx && r.quandBx && Math.abs(r.compteBx.t - r.nomBx.t) < 12 && Math.abs(r.quandBx.t - r.nomBx.t) < 12 && r.compteBx.l >= r.nomBx.r - 1 && r.quandBx.l >= r.compteBx.r - 1),
         `${nom} : pseudo · compte · heure sur UNE ligne, dans cet ordre`, JSON.stringify([r1, rb].map((r) => [r.nomBx, r.compteBx, r.quandBx])));
+      else dit([r1, rb].every((r) => r.compteBx && r.nomBx && r.quandBx && Math.abs(r.quandBx.t - r.nomBx.t) < 12 && r.compteBx.t > r.nomBx.b && r.nomTxt && r.nomBx.w >= 60),
+        `${nom} : pseudo · heure en haut (pseudo lisible), le compte sous l'aperçu`, JSON.stringify([r1, rb].map((r) => [r.nomBx, r.compteBx, r.quandBx])));
       dit(/^il y a 4\s?min/.test(r1.quand || '') && /^il y a 2\s?min/.test(rb.quand || '') && /^il y a 5\s?h/.test(r3.quand || '') && /^il y a 50\s?min/.test(r2.quand || ''),
         `${nom} : l'heure dite « il y a … » depuis l'horodatage (4 min, 2 min, 50 min, 5 h)`, JSON.stringify([r1.quand, rb.quand, r2.quand, r3.quand]));
       dit(r1.point && rb.point && !r2.point && !r3.point, `${nom} : le point « non lu » sur les seules non lues`, JSON.stringify([r1.point, rb.point, r2.point, r3.point]));

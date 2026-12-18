@@ -17,7 +17,7 @@
 [data-fils-tous] .vrm-kr .vrm-kr-av-site { width: var(--kr-av); height: var(--kr-av); border-radius: 50%; display: grid; place-items: center; background: var(--n-gris-fond, rgb(118 118 128 / .12)); }
 
 /* Le milieu : trois lignes au plus, rien ne passe à la ligne, tout se coupe proprement. */
-[data-fils-tous] .vrm-kr .vrm-kr-mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+[data-fils-tous] .vrm-kr .vrm-kr-mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 [data-fils-tous] .vrm-kr .vrm-kr-1 { display: flex; align-items: center; gap: 8px; min-width: 0; height: 20px; }
 [data-fils-tous] .vrm-kr .vrm-kr-nom { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   font: 600 15px/20px var(--n-police, system-ui); color: var(--n-encre); letter-spacing: -.1px; }
@@ -40,7 +40,7 @@
 [data-fils-tous] .vrm-kr .vrm-kr-toi { color: var(--n-encre-3, var(--n-encre-2)); }
 
 /* Les marques : l'offre en attente, « à répondre » (le geste : gras, l'encre), plusieurs conversations reliées. */
-[data-fils-tous] .vrm-kr .vrm-kr-3 { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; overflow: hidden; }
+[data-fils-tous] .vrm-kr .vrm-kr-3 { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 1px; overflow: hidden; }
 [data-fils-tous] .vrm-kr :is(.vrm-kr-offre, .vrm-kr-etat) { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 999px;
   font: 600 11.5px/20px var(--n-police, system-ui); white-space: nowrap; border: 1px solid var(--n-bord); color: var(--n-encre-2); background: transparent; }
 [data-fils-tous] .vrm-kr .vrm-kr-offre { color: var(--n-encre); }
@@ -59,7 +59,14 @@
 @media (max-width: 759px) {
   [data-fils-tous] .vrm-kr { --kr-av: 44px; --kr-art: 46px; }
   [data-fils-tous] .vrm-kr .vrm-kr-nom { font-size: 15.5px; }
-  [data-fils-tous] .vrm-kr .vrm-kr-compte { max-width: 42%; }
+  /* Le pseudo garde la place : pseudo · heure en haut, l'aperçu, puis l'étiquette du compte avec l'offre (une grille, le même DOM). */
+  [data-fils-tous] .vrm-kr .vrm-kr-mid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "nom nom quand" "ap ap ap" "compte marques marques"; column-gap: 6px; row-gap: 3px; align-items: center; }
+  [data-fils-tous] .vrm-kr .vrm-kr-1 { display: contents; }
+  [data-fils-tous] .vrm-kr .vrm-kr-nom { grid-area: nom; }
+  [data-fils-tous] .vrm-kr .vrm-kr-quand { grid-area: quand; margin-left: 0; }
+  [data-fils-tous] .vrm-kr .vrm-kr-2 { grid-area: ap; }
+  [data-fils-tous] .vrm-kr .vrm-kr-compte { grid-area: compte; justify-self: start; max-width: 100%; height: 20px; }
+  [data-fils-tous] .vrm-kr .vrm-kr-3 { grid-area: marques; margin-top: 0; }
   [data-fils-tous] .vrm-kr .vrm-kr-apercu { font-size: 14px; line-height: 19px; }
 }
 

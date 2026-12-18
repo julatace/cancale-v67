@@ -680,6 +680,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                         const sensible = f.convs.some((c) => c.plateforme === 'vinted');
                         const motif = d ? motifDeLApercu(d.apercu, d.deMoi) : null;
                         const titreF = (f.convs.find((c) => c.titre) || {}).titre || '';
+                        // (18 déc.) Une PERSONNE nommée : son pseudo Vinted ou Vestiaire, ou sa photo de profil. Leboncoin et eBay ne la nomment pas
+                        // (le `nom` d'une conversation Leboncoin est celui du COMPTE) : le logo du site, jamais les initiales d'« Acheteur Leboncoin ».
+                        const nommee = f.convs.some((c) => ((c.plateforme === 'vinted' || c.plateforme === 'vestiaire') && c.nom) || c.avatar);
                         return (
                           <button key={f.cle} type="button" className={'vg-fil' + ' vrm-kr' + (f.nonLu === true ? ' is-nonlu' : '') + (ouvert === f.cle ? ' is-current' : '')} style={i < 12 ? { '--i': i } : undefined}
                             data-fil={f.cle} data-fil-convs={String(f.convs.length)} data-fil-sites={f.plateformes.join(',')} data-fil-num={f.num || undefined} data-nonlu={f.nonLu === true ? '1' : undefined}
@@ -693,8 +696,8 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                                 Les mêmes valeurs qu'hier (aperçu, offre, à répondre, non lu) : rien n'est calculé ici. Les anciennes
                                 classes `vg-fil-*` ne sont plus posées dans la rangée (leurs règles, en `!important` dans six couches,
                                 tiraient chacune leur dessin) : `vrm-kr-*`, src/messages/rangee-kops.css. */}
-                            <span className="vrm-kr-av" aria-hidden="true" data-fil-tuile={inconnu ? 'site' : avatar ? 'avatar' : 'initiale'}>
-                              {inconnu ? <span className="vrm-kr-av-site"><LogoSite site={f.plateformes[0]} taille={22}/></span>
+                            <span className="vrm-kr-av" aria-hidden="true" data-fil-tuile={!nommee ? 'site' : avatar ? 'avatar' : 'initiale'}>
+                              {!nommee ? <span className="vrm-kr-av-site"><LogoSite site={f.plateformes[0]} taille={22}/></span>
                                 : <AvatarPersonne photo={avatar} nom={nomF} taille={telV4 ? 44 : 46} Photo={PhotoVinted} sensible={sensible} deux/>}
                             </span>
                             <span className="vrm-kr-mid">
