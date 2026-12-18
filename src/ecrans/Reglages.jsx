@@ -2976,7 +2976,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'statut', type:'nav', ic:'cloud', lib:tr('reglages.statut.lib'), desc:tr('reglages.statut.desc'), onClick:()=>{ try { window.open('/statut', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-statut':'' } },
       // (13 nov., lot 55) La question au support : le texte et cinq faits techniques, rien d'autre (src/demandeAide.js).
       // (18 déc., lot chat-aide) LE CHAT D'AIDE : une conversation avec VRM, la réponse arrive ICI (src/composants/AideChat.jsx).
-      AUTH.user && { id:'aide-chat', type:'action', ic:'chat', lib:tr('aidechat.reglage.lib'), desc:tr('aidechat.reglage.desc'), onClick:()=>{ try { window.dispatchEvent(new CustomEvent('vrm:aide-chat', { detail: { ecran: 'settings' } })); } catch (_) {} }, data:{ 'data-reglage-aide-chat':'' } },
+      AUTH.user && { id:'aide-chat', type:'action', ic:'discussion', lib:tr('aidechat.reglage.lib'), desc:tr('aidechat.reglage.desc'), onClick:()=>{ try { window.dispatchEvent(new CustomEvent('vrm:aide-chat', { detail: { ecran: 'settings' } })); } catch (_) {} }, data:{ 'data-reglage-aide-chat':'' } },
       { id:'support', type:'action', ic:'chat', lib:tr('reglages.support.lib'), desc:tr('reglages.support.desc'), onClick:()=>setSupport(true), data:{ 'data-reglage-support':'' } },
       { id:'signaler', type:'action', ic:'info', lib:tr('reglages.signaler.lib'), desc:tr('reglages.signaler.desc'), onClick:()=>setSignaler(true), data:{ 'data-reglage-signaler':'' } },
       // (15 nov.) Ce qu'IL a signalé, « Reçu · on te répond ici », et la réponse de Julien (api/_lib/signalement.js `suiviSignalements`).
@@ -2994,7 +2994,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       AUTH.user && !proprioInst && { id:'mon-avis', type:'panneau', nu:true, ic:'avisBulle', lib:tr('avis.mien.lib'), desc:tr('avis.mien.desc'), data:{ 'data-reglage-mon-avis':'' }, el:<MonAvisApp/> },
       proprioInst && { id:'avis-clients', type:'panneau', nu:true, ic:'avisListe', lib:tr('avis.proprio.lib'), desc:tr('avis.proprio.desc'), data:{ 'data-reglage-avis-clients':'' }, el:<AvisProprioApp/> },
       // (18 déc., lot chat-aide) La boîte du chat d'aide : toutes les conversations, au PROPRIÉTAIRE seul (le serveur refuse tout autre compte, 403).
-      proprioInst && { id:'aide-boite', type:'panneau', nu:true, ic:'chat', lib:tr('aidechat.boite.lib'), desc:tr('aidechat.boite.desc'), data:{ 'data-reglage-aide-boite':'' }, el:<div style={{padding:'4px 16px 12px'}}><AideBoiteParesseuse entetes={enTeteSession}/></div> },
+      proprioInst && { id:'aide-boite', type:'panneau', nu:true, ic:'boiteReception', lib:tr('aidechat.boite.lib'), desc:tr('aidechat.boite.desc'), data:{ 'data-reglage-aide-boite':'' }, el:<div style={{padding:'4px 16px 12px'}}><AideBoiteParesseuse entetes={enTeteSession}/></div> },
       proprioInst && { id:'demandes-aide', type:'panneau', nu:true, ic:'more', lib:tr('reglages.demandesAide.lib'), desc:tr('reglages.demandesAide.desc'), data:{ 'data-reglage-demandes-aide':'' }, el:<><ConfigDiscordAide entetes={enTeteSession}/><DemandesAideRecues entetes={enTeteSession} Bouton={Bouton} PanneEl={EtatPanne}/></> },
       // (11 nov., agent2-cloisonnement) Le parcours d'un nouveau vendeur joué sur des comptes FICTIFS (src/simulationCompte.js) : propriétaire seul.
       // (15 nov.) « Ce que voit un nouveau » : l'aperçu en bac à sable et où s'arrêtent les vrais inscrits (403 à tout autre compte).
