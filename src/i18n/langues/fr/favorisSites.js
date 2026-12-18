@@ -44,6 +44,8 @@ export default {
   "fav.bilan.r.texte_interdit": "texte contenant un lien, un e-mail, un téléphone ou un paiement hors Vinted",
   "fav.bilan.r.texte_refuse": "texte refusé par Vinted",
   "fav.bilan.r.vrm_attend": "VRM attend : recharge ta page vinted.fr",
+  "fav.etat.vrmAttend.texte": "VRM attend : ta page vinted.fr doit répondre",
+  "fav.etat.vrmAttend.geste": "Recharge ta page vinted.fr : VRM reprend seul.",
   "fav.bilan.r.vinted_robot": "vérification anti-robot de Vinted",
   "fav.bilan.r.pause_vinted": "Vinted demande de ralentir",
   "fav.bilan.r.offre_refusee": "offre refusée par Vinted",
