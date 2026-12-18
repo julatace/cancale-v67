@@ -416,3 +416,14 @@
   /* (polish) l'anneau de focus suit la forme : rond pour « Filtrer » et « × ». */
   :root:root body .n-af-filtrer:focus-visible, :root:root body .n-af-effacer:focus-visible { outline-offset: 0 !important; border-radius: 50% !important; }
 }
+
+/* Le rythme de Ma journée : un geste principal, des réglages regroupés et aucune animation ajoutée. */
+@layer vrm-v3 {
+:root:root body [data-ad-v4] .n-annonces-journee-cta { padding: 4px 22px 10px !important; }
+:root:root body [data-ad-v4-filtres] .n-feuille-barre { margin-bottom: 8px !important; }
+:root:root body [data-ad-v4-filtres] .n-feuille-corps { padding-bottom: 12px !important; }
+:root:root body [data-ad-v4-filtres] .n-v4a-g { margin-bottom: 12px !important; }
+:root:root body [data-ad-v4-filtres] .n-v4a-g .n-v4a-r { min-height: 49px !important; }
+:root:root body [data-ad-v4-choix] .n-v4a-lien { display: inline-grid !important; place-content: center !important; min-width: 44px !important; }
+:root:root body [data-ad-v4-plus-feuille] .n-v4a-lab { margin-bottom: 6px !important; }
+}

@@ -26,6 +26,12 @@ export const propre = (v) => {
 // La clé d'identité d'une valeur : casse et espaces ignorés, apostrophes typographiques unifiées.
 export const cleValeur = (v) => propre(v).replace(/[\u2018\u2019\u02BC]/g, "'").toLocaleLowerCase('fr');
 
+// Les écritures décimales équivalentes d’une pointure sont une seule entrée.
+// Ne pas confondre EU et US, ni arrondir les fractions ⅓/⅔ ou les tailles de vêtements.
+const cleTaille = (v) => cleValeur(v).replace(/(\d)\.(?=\d)/g, '$1,');
+const cleFacette = (s, v) => s === 'taille' ? cleTaille(v) : cleValeur(v);
+const libelleTaille = (v) => v.replace(/(\d)\.(?=\d)/g, '$1,');
+
 // Les valeurs d'UN article, par section. Lues sur SES annonces, dans l'ordre des sites (Vinted d'abord) : la première annonce
 // qui porte le champ le donne. Les couleurs : celles de cette annonce-là (jamais un mélange de deux sites).
 export function valeursArticle(a) {
@@ -49,8 +55,8 @@ export function indexer(articles) {
     const ent = {};
     for (const s of SECTIONS) {
       const l = s === 'couleur' ? v.couleur : (v[s] ? [v[s]] : []);
-      ent[s] = l.length ? l.map(cleValeur) : [NON];
-      for (const brut of l) { const k = cleValeur(brut); if (!vus[s].has(k)) vus[s].set(k, new Map()); const m = vus[s].get(k); m.set(brut, (m.get(brut) || 0) + 1); }
+      ent[s] = l.length ? l.map((v) => cleFacette(s, v)) : [NON];
+      for (const brut of l) { const k = cleFacette(s, brut); if (!vus[s].has(k)) vus[s].set(k, new Map()); const m = vus[s].get(k); m.set(brut, (m.get(brut) || 0) + 1); }
     }
     parArticle.set(a.cle, ent);
   }
@@ -61,7 +67,7 @@ export function indexer(articles) {
     for (const [k, m] of vus[s]) {
       const score = (t) => (t !== t.toUpperCase() && t !== t.toLowerCase() ? 1 : 0);
       const best = [...m.entries()].sort((x, y) => (y[1] - x[1]) || (score(y[0]) - score(x[0])) || x[0].localeCompare(y[0], 'fr'))[0][0];
-      libelles[s].set(k, best);
+      libelles[s].set(k, s === 'taille' ? libelleTaille(best) : best);
     }
   }
   return { parArticle, libelles };
@@ -71,7 +77,7 @@ export function indexer(articles) {
 export function choixPropre(c) {
   const o = c && typeof c === 'object' ? c : {};
   const out = {};
-  for (const s of SECTIONS) out[s] = [...new Set(arr(o[s]).filter((x) => typeof x === 'string' && x.length > 0 && x.length <= 80))].slice(0, 200);
+  for (const s of SECTIONS) out[s] = [...new Set(arr(o[s]).filter((x) => typeof x === 'string' && x.length > 0 && x.length <= 80).map((x) => s === 'taille' ? cleTaille(x) : x).filter(Boolean))].slice(0, 200);
   return out;
 }
 export const choixVide = (c) => SECTIONS.every((s) => !arr(c && c[s]).length);

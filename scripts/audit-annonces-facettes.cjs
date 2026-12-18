@@ -115,6 +115,12 @@ async function principal(mutation) {
   dit(X.trierParPlateforme(T).map((a) => a.cle).join('') === '4312', 'T2 par plateforme (Vinted, Leboncoin, eBay, Vestiaire) puis compte', X.trierParPlateforme(T).map((a) => a.cle).join(''));
   const tl = X.optionsFacettes([art('a', { taille: '44' }), art('b', { taille: '9' }), art('c', { taille: '42,5' }), art('d', { taille: 'Unique' })], {}).taille.map((x) => x.libelle).join('|');
   dit(tl === '9|42,5|44|Unique', 'T3 tailles rangées par leur nombre, sans nombre après', tl);
+  const tailles = [art('point', { taille: '38.5' }), art('virgule', { taille: '38,5' }), art('us', { taille: 'US 38.5' }), art('fraction', { taille: '38 2/3' }), art('plage', { taille: '38-39' }), art('inconnue')];
+  const valeurs = X.optionsFacettes(tailles, {}).taille;
+  const demi = valeurs.filter((p) => /^38[.,]5$/.test(p.cle));
+  dit(demi.length === 1 && demi[0].n === 2 && demi[0].libelle === '38,5' && valeurs.length === 5, 'T4 une seule pointure 38,5, sans fusionner les systèmes, fractions, plages ni taille manquante', valeurs);
+  const ancien = X.lireChoix({ getItem: () => JSON.stringify({ taille: ['38.5', '38,5'] }) });
+  dit(ancien.taille.join() === '38,5' && ancien.taille.length === 1 && X.filtrerFacettes(tailles, ancien).map((a) => a.cle).join() === 'point,virgule', 'T5 les anciennes sélections point/virgule reviennent sous la même clé, avec les deux annonces', ancien);
   // ── S : le choix retenu ──
   const casse = { getItem() { throw new Error('bloqué'); }, setItem() { throw new Error('bloqué'); }, removeItem() { throw new Error('bloqué'); } };
   let ok = true; try { X.ecrireChoix({ marque: ['nike'] }, casse); } catch (_) { ok = false; }
