@@ -60,8 +60,11 @@ parquet, collier or sur parquet). Prétraitements de rembg (MIT).
 | IS-Net q8 (quantifié) | 46 Mo | 0,882 | **dégradé** (trous dans le sac, voiles) : à écarter |
 | BiRefNet-lite (MIT, code et poids) | 224 Mo | **0,922** | le meilleur partout, gros plan compris ; **6,7 Go de mémoire** en calcul sur processeur |
 
-Temps (processeur partagé très chargé, à lire comme un ordre de grandeur) et mesure Chromium 390 : voir
-`temps-navigateur-390.json` dans le dossier des captures de la session.
+Temps mesurés dans Chromium à 390 px (onnxruntime-web 1.22, WebAssembly, 1 fil, sans WebGPU ; machine partagée chargée,
+ordre de grandeur) : **U²-Netp 1,3 à 1,4 s** par photo (tas JS 14 Mo) ; **IS-Net fp16 10 à 11 s** (tas JS 354 Mo,
+session 0,5 s) ; IS-Net q8 9 à 10 s (310 Mo). Sur processeur (Python) : BiRefNet-lite 19 s et **6,7 Go de mémoire** ⇒ hors
+de portée d'un téléphone. Estimation iPhone (A15 ou plus récent, Safari, WebAssembly sans fils) : U²-Netp ~1 à 2 s,
+IS-Net fp16 ~8 à 15 s et ~0,4 à 0,6 Go (risque de rechargement de l'onglet sur les modèles à 4 Go de mémoire).
 
 **Recommandation (une seule)** : garder **U²-Netp** comme socle (servi par VRM, 4,6 Mo, marche sur iPhone) avec l'affinage
 des bords livré ici ; comme modèle PRÉCIS, **IS-Net general-use en fp16 (91 Mo)**, téléchargé une fois puis gardé en cache

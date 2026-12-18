@@ -240,7 +240,7 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
   let ort;
   try { ort = dossierOrt(); } catch (e) { console.log('KO  moteur onnxruntime-web introuvable (BANC_ORT_DIR ?) — ' + e.message); srv.close(); process.exit(1); }
   let b;
-  const ctxDe = (vp, o = {}) => b.newContext({ locale: 'fr-FR', viewport: vp, colorScheme: 'dark', ...(o.camera === false ? {} : { permissions: ['camera'] }), ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+  const ctxDe = (vp, o = {}) => b.newContext({ locale: 'fr-FR', viewport: vp, colorScheme: 'dark', ...(o.sansSw ? { serviceWorkers: 'block' } : {}), ...(o.camera === false ? {} : { permissions: ['camera'] }), ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium',
       args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
@@ -301,7 +301,8 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
         await pg.locator('[data-tuto-fond-fichier]').setInputFiles(path.join(__dirname, '..', '..', 'public', 'icon-512.png'));
         const img = await pg.waitForSelector('[data-tuto-fond="image"]', { timeout: 6000 }).then(() => true).catch(() => false);
         dit(img && (await apercu()) === 'image', 'SON image importée devient le fond, aperçu compris', await apercu());
-        const sortis = journal.slice(avantImport).filter((r) => r.m !== 'GET' || !/^https?:\/\/(localhost|127\.)/.test(r.url));
+        // Rien n'est ÉCRIT nulle part et aucun hôte hors de VRM n'est contacté (les lectures de fond de l'app vers sa base restent permises).
+        const sortis = journal.slice(avantImport).filter((r) => r.m !== 'GET' || !/^https?:\/\/(localhost|127\.|[a-z0-9]+\.supabase\.co\/)/.test(r.url));
         dit(sortis.length === 0, 'l’image importée ne part NULLE PART pendant l’aperçu', sortis.map((r) => r.m + ' ' + r.url).slice(0, 3).join(' '));
         const ombre0 = await pg.locator('[data-tuto-ombre]').getAttribute('data-tuto-ombre');
         await pg.locator('[data-tuto-ombre]').click();
@@ -455,7 +456,7 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
     {
       const vp = { width: 390, height: 844 };
       console.log('── 390 px — changer de paire pendant un détourage');
-      const ctx5 = await ctxDe(vp);
+      const ctx5 = await ctxDe(vp, { sansSw: true });   // le service worker servirait le modèle sans passer par la route du banc
       await cspBanc(ctx5, `http://localhost:${PORT}`, 'studio course');
       const rows5 = departRows(), journal5 = [];
       let lacher; const tenir = { appels: 0, attente: new Promise((ok) => { lacher = ok; }) };
