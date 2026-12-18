@@ -36,6 +36,7 @@ export default {
   "pm.nb1": "1 order",
   "cm.enListeCourt": "The map didn't load.",
   "cm.enListePourquoi": "Network, or a browser without WebGL. Here is the same community as a list.",
+  "cm.regleCourt": "Vinted sales count, never an amount.",
   "cm.groupePourquoi": "Map and ranking among you. Your mentees: Groups tab.",
   "gc.creeTitre": "Group created!",
   "gc.creeSous": "Share this code with your members.",

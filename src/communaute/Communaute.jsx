@@ -611,8 +611,8 @@ function Classement({ api, moi, groupe }) {
   const choix = <div className="vrm-cm-onglets vrm-cm-periodes" role="group" aria-label={tr('fc.periode')}>
     {PERIODES.map(([k]) => <button key={k} type="button" className="vrm-cm-onglet" aria-pressed={periode === k} onClick={() => setPeriode(k)} data-cm-periode={k}>{tr('l13.cm.per.' + k)}</button>)}
   </div>;
-  const note = <div className="vrm-cm-note" data-cm-classement-regle>{tr('l13.cm.regle')}{' '}
-    <details className="vrm-pourquoi" data-pourquoi><summary aria-label={tr('ms.stock.commentCompte')} title={tr('ms.stock.commentCompte')}>ⓘ</summary><div>{tr('l13.cm.regleSous')}</div></details></div>;
+  const note = <div className="vrm-cm-note" data-cm-classement-regle>{tr('cm.regleCourt')}{' '}
+    <details className="vrm-pourquoi" data-pourquoi><summary aria-label={tr('ms.stock.commentCompte')} title={tr('ms.stock.commentCompte')}>ⓘ</summary><div>{tr('l13.cm.regle')} {tr('l13.cm.regleSous')}</div></details></div>;
 
   // (5 nov., chantier G, revue 1.10) La panne du classement : `EtatPanne` (« pas su » n'est pas « personne »).
   if (etat === 'pas-su') return <div data-cm-classement={etat}>{choix}<EtatPanne quoi={tr('l13.cm.leClassement')} raison={`${CLASSEMENT_PAS_SU()} ${tr('l13.cm.pasClassementVide')}`} onReessayer={() => lire(periode)}/></div>;

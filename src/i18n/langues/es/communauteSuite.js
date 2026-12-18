@@ -36,6 +36,7 @@ export default {
   "pm.nb1": "1 pedido",
   "cm.enListeCourt": "El mapa no ha cargado.",
   "cm.enListePourquoi": "Red, o navegador sin WebGL. Aquí está la misma comunidad en lista.",
+  "cm.regleCourt": "Número de ventas Vinted, nunca un importe.",
   "cm.groupePourquoi": "Mapa y clasificación entre vosotros. Tus acompañados: pestaña Grupos.",
   "gc.creeTitre": "¡Grupo creado!",
   "gc.creeSous": "Comparte este código con tus miembros.",

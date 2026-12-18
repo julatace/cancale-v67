@@ -36,6 +36,7 @@ export default {
   "pm.nb1": "1 commande",
   "cm.enListeCourt": "La carte n’a pas chargé.",
   "cm.enListePourquoi": "Réseau ou navigateur sans WebGL. Voici la même communauté en liste.",
+  "cm.regleCourt": "Nombre de ventes Vinted, jamais un montant.",
   "cm.groupePourquoi": "Carte et classement entre vous. Tes accompagnés : onglet Groupes.",
   "gc.creeTitre": "Groupe créé !",
   "gc.creeSous": "Partage ce code à tes membres.",

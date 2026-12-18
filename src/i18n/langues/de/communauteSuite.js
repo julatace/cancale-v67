@@ -36,6 +36,7 @@ export default {
   "pm.nb1": "1 Bestellung",
   "cm.enListeCourt": "Die Karte hat nicht geladen.",
   "cm.enListePourquoi": "Netz oder Browser ohne WebGL. Hier dieselbe Community als Liste.",
+  "cm.regleCourt": "Anzahl der Vinted-Verkäufe, nie ein Betrag.",
   "cm.groupePourquoi": "Karte und Rangliste unter euch. Deine Begleiteten: Tab Gruppen.",
   "gc.creeTitre": "Gruppe erstellt!",
   "gc.creeSous": "Teile diesen Code mit deinen Mitgliedern.",
