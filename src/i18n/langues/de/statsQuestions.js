@@ -17,7 +17,6 @@ export default {
   "stq.batons.annee": "Monat für Monat",
   "stq.pasLu": "Verkäufe noch nicht gelesen",
   "stq.brut": "brutto",
-  "stq.marge": "Marge {m} %",
   "stq.prixConnus": "Einkaufspreise {k}/{n}",
   "stq.raison.achats": "Einkaufspreise fehlen",
   "stq.raison.frais": "eBay-Gebühren noch nicht gelesen",
@@ -40,4 +39,6 @@ export default {
   "stq.feuille.rapides": "Was schnell verkauft",
   "stq.feuille.sites": "Nach Plattform",
   "stq.pq": "Verkauft: deine Verkäufe im Zeitraum, nach Verkaufsdatum, alle gewählten Plattformen und Konten. Gewinn: die Regel der Buchhaltung für Monat und Jahr; pro Woche der Bruttogewinn (Verkauf − Einkaufspreis). Dauer: vom Einstellen bis zum Verkauf, der Median. Eine unvollständige Zahl nennt, was fehlt – nie ein „mindestens“.",
+  "stq.prixManquent": {"one": "{n} von {sur} Einkaufspreisen fehlt", "other": "{n} von {sur} Einkaufspreisen fehlen"},
+  "stq.marge": "Marge {m} % bei bekannten Preisen",
 };

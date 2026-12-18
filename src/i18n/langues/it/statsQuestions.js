@@ -17,7 +17,6 @@ export default {
   "stq.batons.annee": "Mese per mese",
   "stq.pasLu": "Vendite non ancora lette",
   "stq.brut": "lordo",
-  "stq.marge": "margine {m}%",
   "stq.prixConnus": "prezzi d’acquisto {k}/{n}",
   "stq.raison.achats": "prezzi d’acquisto mancanti",
   "stq.raison.frais": "commissioni eBay non ancora lette",
@@ -40,4 +39,6 @@ export default {
   "stq.feuille.rapides": "Cosa si vende in fretta",
   "stq.feuille.sites": "Per sito",
   "stq.pq": "Venduto: le tue vendite del periodo, per data di vendita, tutti i siti e account scelti. Utile: la regola della Contabilità per mese e anno; per settimana, l’utile lordo (vendita − prezzo d’acquisto). Tempo: dalla pubblicazione alla vendita, la mediana. Una cifra incompleta dice cosa manca, mai un «almeno».",
+  "stq.prixManquent": {"one": "manca {n} prezzo d’acquisto su {sur}", "other": "mancano {n} prezzi d’acquisto su {sur}"},
+  "stq.marge": "margine {m}% sui prezzi noti",
 };

@@ -17,7 +17,6 @@ export default {
   "stq.batons.annee": "Mois par mois",
   "stq.pasLu": "Ventes pas encore lues",
   "stq.brut": "brut",
-  "stq.marge": "marge {m} %",
   "stq.prixConnus": "prix d’achat {k}/{n}",
   "stq.raison.achats": "prix d’achat manquants",
   "stq.raison.frais": "frais eBay pas encore lus",
@@ -40,4 +39,6 @@ export default {
   "stq.feuille.rapides": "Ce qui part vite",
   "stq.feuille.sites": "Par site",
   "stq.pq": "Vendu : tes ventes de la période, au jour de la vente, tous sites et comptes choisis. Bénéfice : la règle de Comptabilité au mois et à l’année ; à la semaine, le bénéfice brut (vente − prix d’achat). Délai : de la mise en ligne à la vente, la médiane. Un chiffre incomplet dit ce qui manque, jamais un « au moins ».",
+  "stq.prixManquent": {"one": "{n} prix d’achat manquant sur {sur}", "other": "{n} prix d’achat manquants sur {sur}"},
+  "stq.marge": "marge {m} % sur les prix connus",
 };

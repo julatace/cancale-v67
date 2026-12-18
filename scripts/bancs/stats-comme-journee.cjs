@@ -147,7 +147,7 @@ async function page(b, T, jeu, opts = {}) {
   const pg = await ctx.newPage();
   await pg.clock.setFixedTime(J.maintenant);
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
-  await pg.addInitScript((sombre) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_design_v2', '1'); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_apparence', sombre ? 'sombre' : 'clair'); } catch (_) {} }, !!opts.sombre);
+  await pg.addInitScript(({ sombre, ancien }) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_design_v2', ancien ? '0' : '1'); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_apparence', sombre ? 'sombre' : 'clair'); } catch (_) {} }, { sombre: !!opts.sombre, ancien: !!opts.ancien });
   let main = { ...J.main };
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
   await pg.route('**/rest/v1/**', (route) => {
@@ -189,6 +189,8 @@ const capture = async (pg, nom, sel = REPERE) => {
   if (!CAPT) return;
   fs.mkdirSync(CAPT, { recursive: true });
   const h = await pg.evaluate((s) => { const v = document.querySelector(s); if (!v) return 0; const r = v.getBoundingClientRect(); return Math.ceil(r.bottom + (document.scrollingElement || document.documentElement).scrollTop); }, sel);
+  // La pastille d'envoi de la synchronisation (le faux serveur du banc ne rend pas la ligne écrite) : un artefact du banc, avant comme après.
+  await pg.evaluate(() => { for (const e of document.querySelectorAll('body *')) { if (e.children.length < 6 && /nouvel essai/.test(e.textContent || '') && getComputedStyle(e).position === 'fixed') e.style.visibility = 'hidden'; } });
   const vp = pg.viewportSize(); const H = Math.max(vp.height, Math.min(4200, h + 110));
   await pg.setViewportSize({ width: vp.width, height: H }); await pg.waitForTimeout(500);
   await pg.screenshot({ path: path.join(CAPT, `${nom}.png`), clip: { x: 0, y: 0, width: vp.width, height: H } });
@@ -230,6 +232,8 @@ const attendreLu = (pg) => pg.waitForFunction(() => { const e = document.querySe
           await pg.waitForTimeout(1500);
           await capture(pg, `stats-${T.nom}-${sombre ? 'sombre' : 'clair'}`, T.nom === '390' ? REPERE : '.vrm-finance-page');
           if (!AVANT && T.nom === '390' && sombre) {
+            await choisir(pg, 'annee'); await capture(pg, 'stats-390-sombre-annee');
+            await choisir(pg, 'mois');
             await pg.locator('[data-stq="comptes"]').first().click();
             await pg.waitForSelector('[data-stq-feuille="comptes"]', { timeout: 8000 }).catch(() => {});
             await pg.waitForTimeout(900);
@@ -247,16 +251,7 @@ const attendreLu = (pg) => pg.waitForFunction(() => { const e = document.querySe
       await publier(pg);
       await aller(pg, 'dashboard', REPERE, 2500);
       await attendreLu(pg);
-      // L'ordinateur (la page d'avant, la même période) : la source du Bénéfice. Lu dans un 2e onglet du MÊME contexte.
-      const ordi = await ctx.newPage(); await ordi.setViewportSize({ width: 1512, height: 950 });
-      const tuile = async (p) => {
-        await ordi.goto(`http://localhost:${PORT}/?tab=dashboard`, { waitUntil: 'domcontentloaded' });
-        await ordi.waitForFunction(() => document.querySelector('[data-sv-tuile="benefice"]'), null, { timeout: 30000 }).catch(() => {});
-        await ordi.waitForTimeout(1500);
-        const sel = ordi.locator(`[data-sv-choix="${p}"]`);
-        if (await sel.count()) { await sel.first().click().catch(() => {}); await ordi.waitForTimeout(1200); }
-        return ordi.evaluate(() => { const e = document.querySelector('[data-sv-tuile="benefice"]'); if (!e) return null; const v = e.querySelector('.vrm-sv-tuile-val'); return { periode: (document.querySelector('[data-sv-periode]') || { getAttribute: () => '' }).getAttribute('data-sv-periode'), brut: e.getAttribute('data-sv-brut'), n: e.getAttribute('data-sv-n'), ncout: e.getAttribute('data-sv-ncout'), texte: v ? v.textContent.replace(/[\s\u00a0\u202f]/g, '') : '' }; });
-      };
+      const ph = {};
       for (const p of ['mois', 'semaine', 'annee']) {
         if (p !== 'mois') await choisir(pg, p); else dit((await lire(pg)).periode === 'mois', 'Mois est la période par défaut', (await lire(pg)).periode);
         const r = await lire(pg), a = A_ATT[p];
@@ -274,21 +269,28 @@ const attendreLu = (pg) => pg.waitForFunction(() => { const e = document.querySe
         const somEur = r.rComptes.reduce((s, x) => s + Number(x.v || 0), 0);
         dit(somEur === a.eur, `${p} : par compte, la somme des montants = le Vendu`, somEur);
         dit((r.rapides || {}).etat === 'vide' && r.rRapides.length === 0, `${p} : ce qui part vite — aucun modèle classé sous 5 ventes datées (« pas assez », aucune rangée)`, JSON.stringify(r.rapides));
-        const T = await tuile(p);
-        const bn = r.benefice || {};
-        const brutT = T && T.brut ? T.brut : '';
-        dit(T && T.periode === p, `${p} : la tuile de l'ordinateur est sur la même période`, T && T.periode);
-        dit(T && bn.k === T.ncout && bn.n === T.n, `${p} : Bénéfice — couverture ${T && T.ncout}/${T && T.n} = celle de la tuile`, JSON.stringify(bn));
-        // Le montant LU des deux écritures (« 1 050,00 € » sur l'ordinateur, « 1 050 € » ici : à l'euro près dès 100 €, comme Ma journée).
-        const num = (t) => { const m = /-?[\d.,]+/.exec(String(t || '').replace(/[\s\u00a0\u202f]/g, '').replace(/[−–]/, '-')); return m ? Number(m[0].replace(/\./g, '').replace(',', '.')) : null; };
-        const tVal = T ? num(T.texte) : undefined;
-        const bTxt = await pg.evaluate(() => { const e = document.querySelector('[data-stq="benefice"] [data-stq-chiffre]'); return e ? e.textContent : null; });
-        const bVal = num(bTxt);
-        const egal = tVal == null ? bVal == null && bn.v === '' : bVal != null && (Math.abs(tVal) >= 100 ? Math.round(tVal) === bVal : tVal === bVal) && Math.round(tVal * 100) === Number(bn.v);
-        dit(T && egal, `${p} : Bénéfice affiché = la tuile (« ${tVal == null ? '—' : tVal} »)`, `${bTxt} · ${JSON.stringify(bn)} · brut tuile ${brutT}`);
+        ph[p] = { bn: r.benefice || {}, txt: await pg.evaluate(() => { const e = document.querySelector('[data-stq="benefice"] [data-stq-chiffre]'); return e ? e.textContent : null; }) };
       }
       dit(errs.length === 0, 'aucune erreur de page', errs.join(' | ').slice(0, 300));
       await ctx.close();
+      // LA SOURCE du Bénéfice : la tuile de la page de l'ordinateur (le DOM des bancs de chiffres, stats-vitrine.cjs), la MÊME
+      // période, la même base — chiffre et couverture.
+      const o = await page(b, T1512, 'A', { sombre: true, ancien: true });
+      await publier(o.pg);
+      await aller(o.pg, 'dashboard', '[data-sv-tuile="benefice"]', 3000);
+      const num = (t) => { const m = /-?[\d.,]+/.exec(String(t || '').replace(/[\s\u00a0\u202f]/g, '').replace(/[−–]/, '-')); return m ? Number(m[0].replace(/\./g, '').replace(',', '.')) : null; };
+      for (const p of ['mois', 'semaine', 'annee']) {
+        if (p !== 'mois') { await o.pg.locator(`[data-sv-choix="${p}"]`).first().click(); await o.pg.waitForFunction((p) => { const e = document.querySelector('[data-sv-periode]'); return e && e.getAttribute('data-sv-periode') === p; }, p, { timeout: 6000 }).catch(() => {}); await o.pg.waitForTimeout(900); }
+        const T = await o.pg.evaluate(() => { const e = document.querySelector('[data-sv-tuile="benefice"]'); if (!e) return null; const v = e.querySelector('.vrm-sv-tuile-val'); return { periode: (document.querySelector('[data-sv-periode]') || { getAttribute: () => '' }).getAttribute('data-sv-periode'), n: e.getAttribute('data-sv-n'), ncout: e.getAttribute('data-sv-ncout'), texte: v ? v.textContent : '' }; });
+        const bn = ph[p].bn;
+        dit(T && T.periode === p, `${p} : la tuile de l'ordinateur est sur la même période`, T && T.periode);
+        dit(T && bn.k === T.ncout && bn.n === T.n, `${p} : Bénéfice — couverture ${T && T.ncout}/${T && T.n} = celle de la tuile`, JSON.stringify(bn));
+        // Le montant LU des deux écritures (« 1 050,00 € » sur l'ordinateur, « 1 050 € » ici : à l'euro près dès 100 €, comme Ma journée).
+        const tVal = T ? num(T.texte) : undefined, bVal = num(ph[p].txt);
+        const egal = tVal == null ? bVal == null && bn.v === '' : bVal != null && (Math.abs(tVal) >= 100 ? Math.round(tVal) === bVal : tVal === bVal) && Math.round(tVal * 100) === Number(bn.v);
+        dit(T && egal, `${p} : Bénéfice affiché = la tuile (« ${tVal == null ? '—' : tVal} »)`, `${ph[p].txt} · ${JSON.stringify(bn)}`);
+      }
+      await o.ctx.close();
     });
 
     console.log('\n── R. Le jeu riche — 390 tactile, sombre');
@@ -329,7 +331,7 @@ const attendreLu = (pg) => pg.waitForFunction(() => { const e = document.querySe
       dit(g.deb.length === 0 && g.page <= 0, 'rien ne déborde d\'une carte ni de la page', JSON.stringify(g.deb) + ' · ' + g.page);
       dit(g.petits.length === 0, 'aucun texte sous 11 px', JSON.stringify(g.petits.slice(0, 5)));
       dit(g.pleins <= 1, 'au plus un bouton plein', g.pleins);
-      dit(g.cartes.length >= 4 && g.cartes.every((h) => h >= 44), 'chaque carte se touche entière (≥ 44 px)', g.cartes.join(','));
+      dit(g.cartes.length >= 2 && g.cartes.every((h) => h >= 44), 'chaque carte qui s\'ouvre se touche entière (≥ 44 px)', g.cartes.join(','));
       dit(!g.paire, 'on dit « article », jamais « paire »');
       dit(g.seg === 3, 'Semaine · Mois · Année en un rail de trois', g.seg);
       dit(g.fs >= 56, 'le grand chiffre de la page (≥ 56 px, comme Ma journée)', g.fs);

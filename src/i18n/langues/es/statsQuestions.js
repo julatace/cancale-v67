@@ -17,7 +17,6 @@ export default {
   "stq.batons.annee": "Mes a mes",
   "stq.pasLu": "Ventas aún no leídas",
   "stq.brut": "bruto",
-  "stq.marge": "margen {m} %",
   "stq.prixConnus": "precios de compra {k}/{n}",
   "stq.raison.achats": "faltan precios de compra",
   "stq.raison.frais": "comisiones de eBay aún no leídas",
@@ -40,4 +39,6 @@ export default {
   "stq.feuille.rapides": "Lo que se vende rápido",
   "stq.feuille.sites": "Por sitio",
   "stq.pq": "Vendido: tus ventas del periodo, por fecha de venta, todos los sitios y cuentas elegidos. Beneficio: la regla de Contabilidad por mes y año; por semana, el beneficio bruto (venta − precio de compra). Plazo: de la publicación a la venta, la mediana. Una cifra incompleta dice lo que falta, nunca un «al menos».",
+  "stq.prixManquent": {"one": "falta {n} precio de compra de {sur}", "other": "faltan {n} precios de compra de {sur}"},
+  "stq.marge": "margen {m} % sobre precios conocidos",
 };

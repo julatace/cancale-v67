@@ -17,7 +17,6 @@ export default {
   "stq.batons.annee": "Month by month",
   "stq.pasLu": "Sales not read yet",
   "stq.brut": "gross",
-  "stq.marge": "margin {m}%",
   "stq.prixConnus": "purchase prices {k}/{n}",
   "stq.raison.achats": "purchase prices missing",
   "stq.raison.frais": "eBay fees not read yet",
@@ -40,4 +39,6 @@ export default {
   "stq.feuille.rapides": "What sells fast",
   "stq.feuille.sites": "By site",
   "stq.pq": "Sold: your sales in the period, by sale date, all chosen sites and accounts. Profit: the Accounting rule for the month and year; for the week, gross profit (sale − purchase price). Time: from listing to sale, the median. An incomplete figure says what is missing, never an “at least”.",
+  "stq.prixManquent": {"one": "{n} purchase price missing out of {sur}", "other": "{n} purchase prices missing out of {sur}"},
+  "stq.marge": "margin {m}% on known prices",
 };

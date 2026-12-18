@@ -92,13 +92,14 @@ function Rang({ k, nom, valeur, part, on = false, logo = null, attrs = null }) {
 }
 
 // ── Une question = une carte entière qui se touche. ──
-function Question({ k, question, reponse, sous = '', etat, onClick = null, attrs = null, children }) {
+function Question({ k, question, reponse, sous = '', sous2 = null, etat, onClick = null, attrs = null, children }) {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag type={onClick ? 'button' : undefined} className="n-stq-carte" onClick={onClick || undefined} data-stq={k} data-stq-etat={etat} aria-busy={etat === 'lecture' ? 'true' : undefined} {...(attrs || {})}>
       <span className="n-stq-q">{question}{onClick ? <span className="n-stq-chevron" aria-hidden="true">›</span> : null}</span>
       <span className="n-stq-rep" data-stq-chiffre="">{etat === 'lecture' ? <span className="n-v4-os n-stq-os" aria-hidden="true"/> : reponse == null ? <span className="n-stq-inconnu">—</span> : reponse}</span>
       <span className="n-stq-sous">{etat === 'lecture' ? '\u00a0' : sous || '\u00a0'}</span>
+      {sous2 != null ? <span className="n-stq-sous" data-stq-sous2="">{etat === 'lecture' || !sous2 ? '\u00a0' : sous2}</span> : null}
       {children ? <span className="n-stq-rangs">{children}</span> : null}
     </Tag>
   );
@@ -133,12 +134,10 @@ export function StatsQuestions({ S }) {
   const B = s.benefice, M = s.marge;
   const bEtat = B === undefined ? 'lecture' : B === null ? 'passu' : B.valeur == null ? 'passu' : B.k < B.n ? 'partiel' : 'lu';
   const bRep = B && B.valeur != null ? (() => { const [c, u] = separer(eur(B.valeur)); return <>{c}{u ? <small>{u}</small> : null}</>; })() : null;
-  const bSous = B === null ? tr('stq.raison.pasSu') : !B ? '' : [
-    B.valeur == null && B.raison ? tr('stq.raison.' + B.raison) : '',
-    B.brut ? tr('stq.brut') : '',
-    M && M.marge != null ? tr('stq.marge', { m: nombre(M.marge, { maximumFractionDigits: 1 }) }) : '',
-    B.n > 0 ? tr('stq.prixConnus', { k: B.k, n: B.n }) : '',
-  ].filter(Boolean).join(' · ');
+  // Une ligne : ce qui manque (NOMMÉ) ou la couverture ; la seconde : la marge des prix connus (`margeConnue`).
+  const bSous = B === null ? tr('stq.raison.pasSu') : !B ? '' : B.valeur == null && B.raison === 'achats' && B.n > B.k ? tr('stq.prixManquent', { n: B.n - B.k, sur: B.n })
+    : [B.valeur == null && B.raison ? tr('stq.raison.' + B.raison) : '', B.brut ? tr('stq.brut') : '', B.n > 0 && B.k < B.n ? tr('stq.prixConnus', { k: B.k, n: B.n }) : ''].filter(Boolean).join(' · ');
+  const bSous2 = M && M.marge != null ? tr('stq.marge', { m: nombre(M.marge, { maximumFractionDigits: 1 }) }) : '';
 
   // 3. EN COMBIEN DE TEMPS JE VENDS ?
   const Dl = s.delai;
@@ -167,9 +166,9 @@ export function StatsQuestions({ S }) {
   const coSous = Co === null ? tr('stq.pasLu') : coEtat === 'vide' ? tr('stq.aucune') : meilleur ? tr('stq.ventes', { n: meilleur.n }) : coListe.length > 1 ? tr('stq.egaliteDit') : '';
   const coCinq = cinqEtAutres(coListe, true);
 
-  const lignesFeuille = feuille === 'comptes' ? coListe.map((c) => ({ cle: c.k, titre: c.nom, sous: c.site || '', valeur: tr('stq.ventes', { n: c.n }) + ' · ' + eur(c.eur), n: c.n }))
+  const lignesFeuille = feuille === 'comptes' ? coListe.map((c) => ({ cle: c.k, titre: c.nom, sous: [c.site, eur(c.eur)].filter(Boolean).join(' · '), valeur: tr('stq.ventes', { n: c.n }), n: c.n }))
     : feuille === 'rapides' ? (s.rapidesTout || rListe).map((g) => ({ cle: g.k, titre: majuscules(g.titre || g.k), sous: tr('stq.datees', { k: g.nDelai, n: g.nDelai }), valeur: joursTxt(g.mediane), n: g.nDelai }))
-      : feuille === 'sites' ? siListe.map((x) => ({ cle: x.k, titre: x.k, valeur: x.eur == null ? '—' : eur(x.eur) + (x.part != null ? ' · ' + nombre(x.part, { maximumFractionDigits: 1 }) + ' %' : ''), n: x.n || 0 }))
+      : feuille === 'sites' ? siListe.map((x) => ({ cle: x.k, titre: x.k, sous: x.part != null ? nombre(x.part, { maximumFractionDigits: 1 }) + ' %' : '', valeur: x.eur == null ? '—' : eur(x.eur), n: x.n || 0 }))
         : [];
 
   return (
@@ -187,7 +186,7 @@ export function StatsQuestions({ S }) {
         <Batons key={p} p={p} serie={s.batons} eur={eur}/>
       </section>
 
-      <Question k="benefice" question={tr('stq.q.gagne')} reponse={bRep} sous={bSous} etat={bEtat} onClick={s.onBenefice || null}
+      <Question k="benefice" question={tr('stq.q.gagne')} reponse={bRep} sous={bSous} sous2={bSous2} etat={bEtat} onClick={s.onBenefice || null}
         attrs={{ 'data-stq-v': B ? cents(B.valeur) : '', 'data-stq-k': B ? String(B.k) : '', 'data-stq-n': B ? String(B.n) : '', 'data-stq-marge': M && M.marge != null ? String(M.marge) : '' }}>
         {B && B.n > 0 ? <span className="n-stq-jauge" aria-hidden="true"><i style={{ width: Math.round((B.k / B.n) * 100) + '%' }}/></span> : null}
       </Question>
@@ -230,7 +229,7 @@ export function StatsQuestions({ S }) {
       </ListeGroupee>
       <div className="n-stq-pq"><Pourquoi>{tr('stq.pq')}</Pourquoi></div>
 
-      <Feuille ouverte={!!feuille} onFermer={() => setFeuille('')} titre={feuille ? tr('stq.feuille.' + feuille) : ''} detente="pleine" attrs={{ 'data-stq-feuille': feuille }}>
+      <Feuille ouverte={!!feuille} onFermer={() => setFeuille('')} titre={feuille ? tr('stq.feuille.' + feuille) : ''} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-stq-feuille': feuille }}>
         <ListeGroupee className="n-v4a-liste">
           {lignesFeuille.map((l) => <LigneListe key={l.cle} titre={l.titre} sous={l.sous || null} valeur={l.valeur} attrs={{ 'data-stq-ligne': l.cle, 'data-stq-ligne-n': String(l.n) }}/>)}
         </ListeGroupee>
