@@ -16,7 +16,7 @@
 // Aucune retouche ici ne sert à tromper la détection de doublons de Vinted (§3 refuse les photos « anti-doublon ») : présentation.
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Bouton, Interrupteur } from '../natif/index.js';
 import { FermeAuRetourUi } from '../ui/retour.jsx';
 import { PHOTO_NEUTRE, CURSEURS_PHOTO, PAS_REDRESSER, RETOUCHES_PHOTO, bornerPhoto, retoucheDe, cssApercuPhoto, dessinerPhotoReglee, appliquerCouleursPixels } from '../republierReglages.js';
@@ -41,8 +41,8 @@ export function appliquerFiltre(b, r) {
 // La valeur montrée, à la manière de Photos : −100 … +100 pour les couleurs, des degrés pour redresser, « ×1,20 » pour le zoom.
 export function valeurEditeur(cle, v) {
   const n = Number(v);
-  if (cle === 'rot') return `${n > 0 ? '+' : ''}${(Math.round(n * 10) / 10).toLocaleString('fr-FR')}°`;
-  if (cle === 'zoom') return `×${(Math.round(n * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 })}`;
+  if (cle === 'rot') return `${n > 0 ? '+' : ''}${(Math.round(n * 10) / 10).toLocaleString(localeCourante())}°`;
+  if (cle === 'zoom') return `×${(Math.round(n * 100) / 100).toLocaleString(localeCourante(), { minimumFractionDigits: 2 })}`;
   const c = curseur(cle); const ecart = n - PHOTO_NEUTRE[cle]; const demi = Math.max(c.max - PHOTO_NEUTRE[cle], PHOTO_NEUTRE[cle] - c.min);
   const p = Math.round((ecart / demi) * 100);
   return p === 0 ? '0' : `${p > 0 ? '+' : ''}${p}`;

@@ -62,7 +62,7 @@ async function juger(src) {
 
   const statiques = (A, AM, AJ) => {
     const a = sansCommentaires(A), am = sansCommentaires(AM), aj = sansCommentaires(AJ);
-    const heros = (a.match(/<GrandChiffre libelle=\{[^}]*\}[\s\S]{0,1500}?\/>/) || [''])[0];
+    const heros = (a.match(/<GrandChiffre libelle=\{[^}]*\}[\s\S]{0,2500}?\/>(?=[ \t]*\n)/) || [''])[0];   // (17 déc., train #2226) la fin du héros, pas celle de la pastille posée dans son coin (`coin={<PastilleMontants …/>}`)
     dit(/<GrandChiffre libelle=\{tr\('v4\.vendu\.semaine'\)\}/.test(a) && !/semaineMoins/.test(a), 'M3 le héros dit toujours « Vendu cette semaine » (plus « · pas tout lu »)');
     dit(/manqueV\s*=\s*V && V\.partiel \? texteManque\(V\.manque\)/.test(a) && /sous=\{\[[^\]]*manqueV\]/.test(heros), 'M3 le manque est nommé dans la ligne du dessous du héros');
     dit(!/journee\.moins|auMoinsCourt|≥/.test(heros), 'M3 aucun « au moins » ni « ≥ » dans le héros');

@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (18 déc., veille-chiffres-silence) Julien : « encore un truc de débile » — la veille des chiffres et le contrôle de nuit ne sonnent plus.
+  { id: 'controles-sans-notification', date: '2026-12-18', titre: 'Plus de « chiffre à vérifier » en notification', phrase: 'Les contrôles internes restent dans « Tout va bien ? ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., capte-tout) la note d'un membre ouvert sur vinted.fr, par SON identifiant, dans la fiche d'une vente et le fil.
   { id: 'note-acheteur-vu', date: '2026-12-17', titre: 'La note de l’acheteur dans la vente', phrase: 'Un membre ouvert sur Vinted montre sa note ici.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'capte-tout-vinted', date: '2026-12-17', titre: 'Vinted : évaluations, abonnés, restrictions captés', phrase: 'Ce que tes pages Vinted montrent arrive dans Santé des comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-sc-vu]' },

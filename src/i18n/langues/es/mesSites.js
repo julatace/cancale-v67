@@ -11,7 +11,7 @@ export default {
   "ms.s.maj": "Actualiza la extensión",
   "ms.s.extension": "Con la extensión",
   "ms.s.arouvrir": "Vuelve a abrir",
-  "ms.f.texte": "VRM lee {site} con la extensión, en tu ordenador. Abre {site} en Chrome, con la sesión iniciada: esta línea se actualiza sola.",
+  "ms.f.texte": "VRM lee {site} con la extensión, en tu ordenador. Abre {site} en tu navegador, con la sesión iniciada: esta línea se actualiza sola.",
   "ms.f.extension": "Ver la extensión",
   "ms.p.extPasSu": "Con la extensión VRM, conectada",
   "ms.pp": "Cómo va cada sitio",

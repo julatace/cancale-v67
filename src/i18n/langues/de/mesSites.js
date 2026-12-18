@@ -11,7 +11,7 @@ export default {
   "ms.s.maj": "Erweiterung aktualisieren",
   "ms.s.extension": "Mit der Erweiterung",
   "ms.s.arouvrir": "Erneut öffnen",
-  "ms.f.texte": "VRM liest {site} über die Erweiterung am Computer. Öffne {site} in Chrome, angemeldet: Diese Zeile aktualisiert sich selbst.",
+  "ms.f.texte": "VRM liest {site} über die Erweiterung am Computer. Öffne {site} in deinem Browser, angemeldet: Diese Zeile aktualisiert sich selbst.",
   "ms.f.extension": "Erweiterung ansehen",
   "ms.p.extPasSu": "Mit der VRM-Erweiterung, verbunden",
   "ms.pp": "Wie es bei jeder Seite steht",

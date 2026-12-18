@@ -49774,7 +49774,7 @@ var __gardesApp = (() => {
     validerReglagesFavoris: () => validerReglagesFavoris
   });
 
-  // ../src/offresGarde.js
+  // src/offresGarde.js
   var GARDE_OFFRES_VERSION = 1;
   var GARDE_OFFRES_MAX_AGE_MS = 48 * 3600 * 1e3;
   function gardeRefuse(garde, item, maintenant = Date.now()) {
@@ -49795,7 +49795,7 @@ var __gardesApp = (() => {
     return { pasSu: true, texte: "VRM n'a pas pu vérifier tes autres sites : vérifie qu'elle n'y est pas vendue." };
   }
 
-  // ../src/numeroEcrit.js
+  // src/numeroEcrit.js
   var cleNumero = (v2) => {
     let s2 = String(v2 == null ? "" : v2).trim().toUpperCase().replace(/[\s\-_.]/g, "");
     if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
@@ -49879,7 +49879,7 @@ var __gardesApp = (() => {
     return { actif: o.actif === true, depuis: typeof o.depuis === "string" ? o.depuis : null, ou: ou.length ? ou : OU_NUMERO.slice() };
   }
 
-  // ../src/profilVendeur.js
+  // src/profilVendeur.js
   var CATEGORIES_VENDS = [
     { v: "sneakers", titre: "Sneakers" },
     { v: "vetements", titre: "Vêtements" },
@@ -50021,7 +50021,7 @@ var __gardesApp = (() => {
   };
   var motsVendeur = () => motsArticle(vendCourant());
 
-  // ../src/messageSur.js
+  // src/messageSur.js
   var NOMS_SITES = { vinted: "Vinted", leboncoin: "Leboncoin", lbc: "Leboncoin", vestiaire: "Vestiaire", ebay: "eBay" };
   var nomSite = (site) => NOMS_SITES[site] || "Vinted";
   var estLbc = (site) => site === "leboncoin" || site === "lbc";
@@ -50113,7 +50113,7 @@ var __gardesApp = (() => {
     return r.length ? `${r[0].texte}. ${TEXTE_AUTO_REFUSE}` : "";
   }
 
-  // ../src/verifAnnonce.js
+  // src/verifAnnonce.js
   var TITRE_MAX = { lbc: 50, ebay: 80, vinted: 100 };
   var PHOTOS_MIN = 3;
   var SANS_TAILLE = /* @__PURE__ */ new Set(["sacs", "accessoires", "bijoux"]);
@@ -50191,7 +50191,7 @@ var __gardesApp = (() => {
     return out;
   }
 
-  // ../src/photosVestiaire.js
+  // src/photosVestiaire.js
   var VUES_VC = {
     chaussures: [
       { k: "entiere", source: "guide", exige: false },
@@ -50230,7 +50230,7 @@ var __gardesApp = (() => {
     return { vues, manque, conseille, famille: f, liste: f === "chaussures" ? "faq" : f === "sacs" ? "guide" : "pas-relue" };
   }
 
-  // ../src/actionsExtensionGardes.js
+  // src/actionsExtensionGardes.js
   function confirmationSupprimerLbc(liste) {
     const l = (Array.isArray(liste) ? liste : []).filter((r) => r && r.id);
     if (!l.length) return null;
@@ -50239,7 +50239,7 @@ var __gardesApp = (() => {
     return { titre, lignes, reste: "L’article reste dans ton stock, avec son N°.", sansRetour: "C’est sans retour : Leboncoin ne rend pas une annonce supprimée.", ok: "Oui, supprimer de Leboncoin", irreversible: true };
   }
 
-  // ../src/repubProgramme.js
+  // src/repubProgramme.js
   var LIGNE_PROGRAMME = "vrm_repub_programme";
   var FENETRE_DEPART_MS = 10 * 6e4;
   var ATTENTE_AUTRE_APPAREIL_MS = 9e4;
@@ -50359,7 +50359,7 @@ var __gardesApp = (() => {
     return { attentes, prochaineFin: fin == null ? null : new Date(fin).toISOString() };
   }
 
-  // ../src/etiquetteNumero.js
+  // src/etiquetteNumero.js
   var TITRE_MAX_VINTED = 100;
   var PLACES = [
     { v: "aucune", ou: "nulle part", l: "Nulle part", court: "Nulle part", d: "Le texte de l’annonce ne change pas. Le N° reste là où l’article est rangé, dans VRM et sur la pastille de l’extension (dans ton navigateur seulement)." },
@@ -50496,7 +50496,7 @@ ${lettre[1]}`;
     prix: "45,00 €"
   });
 
-  // ../src/republierReglages.js
+  // src/republierReglages.js
   var TITRE_VINTED_MAX = 100;
   var PHOTO_NEUTRE = Object.freeze({ rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1 });
   var CURSEURS_PHOTO = Object.freeze([
@@ -50682,7 +50682,7 @@ ${lettre[1]}`;
     return { titre, prix, plancher: !!(np && np.sousPlancher), tropLong: !!(titre && titre.length > TITRE_VINTED_MAX), invalide: !!(changeT && !nt) };
   }
 
-  // ../src/favorisMessage.js
+  // src/favorisMessage.js
   var VARIABLES_FAVORI = ["username", "pseudo", "article", "prix"];
   function erreurVariablesFavori(modele) {
     const texte = String(modele || "");
@@ -50698,7 +50698,7 @@ ${lettre[1]}`;
     return "";
   }
 
-  // ../src/favorisVinted.js
+  // src/favorisVinted.js
   function preparerMessageFavori(message, pourcentage = "") {
     const base = typeof message === "string" ? message.trim() : "";
     const brut = String(pourcentage ?? "").trim();
@@ -50712,14 +50712,14 @@ ${lettre[1]}`;
     return { message: base, pourcentage: p, erreur: "" };
   }
 
-  // ../src/variantesMessage.js
+  // src/variantesMessage.js
   var VARIANTES_MAX = 5;
   function variantesARanger(autres) {
     const l = (Array.isArray(autres) ? autres : []).filter((t) => typeof t === "string").map((t) => t.slice(0, 2e3));
     return l.filter((t) => t.trim()).slice(0, VARIANTES_MAX - 1);
   }
 
-  // ../src/favorisDefauts.js
+  // src/favorisDefauts.js
   var BANQUE = {
     fr: {
       avant: ["Du coup", "Alors", "Bonne nouvelle", "Petite info", "Au fait", "Pour info", "D’ailleurs", "Et puis", "Ah et", "En plus", "En tout cas", "Petit plus"],
@@ -50857,7 +50857,7 @@ ${lettre[1]}`;
     return out;
   }
 
-  // ../src/reglagesFavoris.js
+  // src/reglagesFavoris.js
   var RYTHMES_REGLAGE = Object.freeze(["normal", "prudent", "perso"]);
   var MESSAGE_PAR_DEFAUT = "Bonjour ! Tu as mis cet article en favori : je te propose une offre dessus.";
   var MONTANT = /^\d{1,5}(?:[.,]\d{1,2})?$/;
@@ -50908,7 +50908,7 @@ ${lettre[1]}`;
     return { version: 1, message: texte.trim(), ...autres.length ? { variantes: autres.map((v2) => v2.trim()) } : {}, ...o, intervalleMinutes: Number(intervalle), intervalleMaxMinutes: max, rythme, envoisActifs: false };
   }
 
-  // ../src/favorisAuto.js
+  // src/favorisAuto.js
   var AUTO_DEFAUT = Object.freeze({ actif: false, attenteMin: 10, attenteMax: 60, heureDebut: 0, heureFin: 24, jours: [1, 2, 3, 4, 5, 6, 7], parJour: 30, parHeure: 12, lot: true });
   var AUTO_JOUR_MS = 24 * 3600 * 1e3;
   var AUTO_HEURE_MS = 3600 * 1e3;
@@ -50948,7 +50948,7 @@ ${lettre[1]}`;
   })();
   var AUTO_DRESSING_MAX_MS = 24 * 3600 * 1e3;
 
-  // ../src/correspondances.js
+  // src/correspondances.js
   var str2 = (v2) => String(v2 == null ? "" : v2).trim();
   var norm = (v2) => str2(v2).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
   var SOURCES = Object.freeze({
@@ -51401,7 +51401,7 @@ ${lettre[1]}`;
     return { categorie: fiche && fiche.ambigu ? "" : str2(v2.sousNom || v2.sous) || "", criteres: crit };
   }
 
-  // ../src/annonceVinted.js
+  // src/annonceVinted.js
   var str3 = (v2) => String(v2 == null ? "" : v2).trim();
   var PHOTOS_MAX = 20;
   function texteAnnonceVinted(fiche, { etiquette = null, numeroEcrit = null } = {}) {
@@ -51443,7 +51443,7 @@ ${lettre[1]}`;
     return out;
   }
 
-  // ../src/publier/listes.js
+  // src/publier/listes.js
   var LISTES_LUES = Object.freeze({
     lbcMarques: "lbc_catalogue · fdata v7 · shoe_brand_a (19 nov. 2026)",
     vcDepot: "vc_catalogue · deposit_catalog (28 oct. 2026)",
@@ -51481,7 +51481,7 @@ ${lettre[1]}`;
     absentes: L("Nike SB|On Cloud|no marque|Nike x sacai x UNDERCOVER|Nike x Sacai|Nike x Patta|Nike x Sacai x Fragment Design|J.M. Weston|adidas Stan Smith")
   });
 
-  // ../src/publier/tables.js
+  // src/publier/tables.js
   var str4 = (v2) => String(v2 == null ? "" : v2).trim();
   var norm2 = (v2) => str4(v2).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
   var chercheExact2 = (liste, v2) => {
@@ -51612,7 +51612,7 @@ ${lettre[1]}`;
     return c && TABLE_VINTED[c.vinted] ? TABLE_VINTED[c.vinted].chemin : "";
   };
 
-  // ../src/publier/agent.js
+  // src/publier/agent.js
   var str5 = (v2) => String(v2 == null ? "" : v2).trim();
   var arr = (a) => Array.isArray(a) ? a : [];
   var obj = (v2) => v2 && typeof v2 === "object" && !Array.isArray(v2) ? v2 : null;
@@ -52143,7 +52143,7 @@ ${lettre[1]}`;
     }
   }
 
-  // ../src/publier/aussi.js
+  // src/publier/aussi.js
   var str6 = (v2) => String(v2 == null ? "" : v2).trim();
   var arr2 = (a) => Array.isArray(a) ? a : [];
   var obj2 = (v2) => v2 && typeof v2 === "object" && !Array.isArray(v2) ? v2 : null;
@@ -52426,7 +52426,7 @@ ${lettre[1]}`;
     return ETAPES_AUSSI.map((k, j) => ({ k, etat: e[k] ? "fait" : j === i ? "en-cours" : "a-venir", at: e[k] || null }));
   }
 
-  // ../src/repubVerif.js
+  // src/repubVerif.js
   var ETATS_VERIF = Object.freeze(["ok", "corrige", "a-corriger", "absente", "pas-verifie"]);
   var str7 = (v2) => String(v2 == null ? "" : v2);
   var champOk = (c) => /^[a-z_]{1,40}$/.test(str7(c));
@@ -52482,12 +52482,14 @@ ${lettre[1]}`;
     return Object.keys(o).length ? o : void 0;
   }
 
-  // ../src/favorisProgression.js
+  // src/favorisProgression.js
+  var dit = (cle, francais) => francais;
+  var RAISONS_FAVORIS = { vrm_attend: dit("fp.vrmAttend.raison", "VRM attend que ta page vinted.fr réponde : rien n’est parti. Recharge ta page vinted.fr, VRM reprend seul."), notification_pas_trouvee: "Notification de ce favori en recherche : rien n’est parti pour lui, VRM la cherche encore et réessaie seul.", element_introuvable: "Vinted n’a pas montré la conversation de ce favori : rien n’est parti pour lui, la file continue avec les suivants. Laisse vinted.fr ouvert sur ce compte et relance « Envoyer » pour lui.", tout_arrete: "« Tout arrêter » pendant l’attente : l’offre est faite, le message n’est PAS parti.", trop_tard: "L’extension s’est arrêtée trop longtemps : l’offre est faite, le message n’est PAS parti.", offre_refusee: "Vinted a refusé l’offre de réduction : le message n’a PAS été envoyé (il annonçait une offre qui n’existe pas). La file est arrêtée.", offre_prix_inconnu: "Le prix de l’article n’a pas pu être lu en euros : l’offre n’a pas été faite et le message n’a PAS été envoyé à ce favori.", offre_incertaine: "Vinted n’a pas répondu clairement à l’offre : le message n’a PAS été envoyé. Vérifie la conversation sur Vinted avant toute suite.", offre_annonce_demande: "Sur cette page Vinted, le message part AVANT l’offre (Vinted ne crée la conversation qu’au premier message) : un texte qui annonce l’offre partirait seul. Rien n’est parti. Ajoute dans Favoris → Réglages une version qui ne parle pas de l’offre.", offre_apres_message: "Le message est parti (la page de Vinted crée la conversation au premier message), mais l’offre n’a pas suivi : fais-la à la main dans la conversation sur Vinted. Rien n’est renvoyé.", article_vendu: "Article vendu : aucun message envoyé à ce favori.", annonce_indisponible: "Annonce réservée, masquée, fermée ou supprimée (lu sur Vinted ou dans ton dressing) : aucun message ni offre envoyés à ce favori.", ecran_inactif: "L’écran des favoris a été quitté avant l’envoi. Aucun message envoyé pour cette tentative.", compte_vinted_absent: "Connecte-toi à Vinted avec le compte sélectionné dans ce navigateur.", quota_extension: "Le plafond d’actions de l’extension est atteint. Attends avant de relancer.", pause_vinted: "Vinted demande de ralentir. La file est arrêtée.", conversation_deja_contactee: "Conversation avec des messages : aucun message aux favoris envoyé.", historique_non_verifie: "L’historique du fil n’a pas pu être vérifié. Aucun message envoyé.", identite_non_confirmee: "L’article ou le destinataire du fil n’a pas été confirmé. Aucun message envoyé.", fil_non_relu: "Vinted n’a pas laissé relire la conversation ouverte : rien envoyé à ce favori, la file continue.", destinataire_different: "Vinted montre une autre personne dans la conversation : rien envoyé à ce favori, la file continue.", article_different: "Vinted montre un autre article (ou une autre transaction) dans la conversation : rien envoyé à ce favori, la file continue.", variable_manquante: "Une variable de ton message n’est pas connue pour cet article : rien envoyé à ce favori, la file continue.", autorisation_expiree: "La file a été arrêtée ou son autorisation a expiré.", compte_vinted_different: "Connecte le compte Vinted sélectionné dans ce navigateur.", extension_indisponible: "L’extension ne répond pas ou doit être rechargée.", session_extension: "Reconnecte l’extension au même compte VRM que l’application.", vinted_refus: "Vinted a refusé la demande. La file est arrêtée.", creation_non_confirmee: "Vinted n’a pas confirmé l’ouverture du fil. Aucun renvoi automatique.", reponse_inconnue: "L’accusé de réception est incertain. Vérifie le fil sur Vinted avant toute suite.", conversation_existante: "Une conversation existe déjà avec cette personne : rien envoyé (mode automatique).", vinted_frein: "Vinted a demandé de ralentir : le mode automatique est en pause 24 h sur ce compte.", vinted_robot: "Vinted a parlé d’activité automatisée ou demandé un captcha : le mode automatique est en pause 24 h sur ce compte.", texte_interdit: "Ton message contient un lien, un e-mail, un téléphone ou un paiement hors de Vinted : Vinted le refuse, rien n’a été envoyé. Corrige le texte (et tes autres versions) dans l’éditeur.", texte_refuse: "Vinted a refusé ce texte : cette version n’est plus utilisée. Change-la, ou ajoute d’autres versions du message.", offre_sous_plancher: "L’offre serait sous ton prix mini : ni offre ni message pour ce favori.", telephone_a_verifier: "Vinted demande de vérifier le numéro de téléphone de ce compte : rien n’a été envoyé. Ouvre Vinted sur ce compte, il te le propose (code par SMS), puis relance.", conversation_refusee: "Vinted refuse d’ouvrir la conversation avec cette personne (elle t’a peut-être bloqué, ou son compte est fermé) : rien envoyé.", favori_trop_ancien: "Pas trouvé dans tes notifications Vinted (toute la liste lue jusqu’au bout) : rien envoyé à ce favori, la file continue.", acheteur_a_repondu: "L’acheteur a répondu dans la conversation (après ton offre) : le message préparé n’est PAS envoyé, réponds-lui sur Vinted.", onglet_vinted: "Ouvre vinted.fr dans le navigateur où est l’extension VRM, connecté sur ce compte, et laisse l’onglet ouvert : les messages partent de la page Vinted. Rien n’a été envoyé." };
   var RAISONS_LOCALES = Object.freeze(["notification_pas_trouvee", "element_introuvable", "offre_annonce_demande", "identite_non_confirmee", "historique_non_verifie", "destinataire_different", "article_different", "variable_manquante", "offre_prix_inconnu"]);
   var SAUTS_SUSPECTS = Object.freeze(["fil_non_relu", "historique_non_verifie"]);
   var RAISONS_SAUT = Object.freeze(["acheteur_a_repondu", "favori_trop_ancien", "annonce_indisponible", "article_vendu", "conversation_deja_contactee", "conversation_existante", "offre_sous_plancher", "conversation_refusee"]);
   var MOTS_SAUT = Object.freeze({ favori_trop_ancien: "pas trouvés dans tes notifications", annonce_indisponible: "vendus ou indisponibles", conversation_deja_contactee: "déjà en conversation", offre_sous_plancher: "offre sous le prix mini", conversation_refusee: "conversation refusée par Vinted", acheteur_a_repondu: "l’acheteur a répondu", fil_non_relu: "conversation pas relue chez Vinted", historique_non_verifie: "conversation pas vérifiée", autre: "autres" });
-  var MOTS_REFUS = Object.freeze({ vrm_attend: "VRM attend : recharge ta page vinted.fr", notification_pas_trouvee: "notification en recherche (VRM réessaie seul)", offre_annonce_demande: "ton message annonce l’offre : ajoute une version sans offre", element_introuvable: "conversation pas montrée par Vinted : relance « Envoyer »", identite_non_confirmee: "article ou destinataire pas confirmé", destinataire_different: "autre personne dans la conversation", article_different: "autre article dans la conversation", variable_manquante: "variable du message inconnue pour cet article", historique_non_verifie: "conversation pas vérifiée", fil_non_relu: "conversation pas relue chez Vinted", offre_prix_inconnu: "prix introuvable", texte_interdit: "texte contenant un lien, un e-mail, un téléphone ou un paiement hors Vinted", texte_refuse: "texte refusé par Vinted", vinted_robot: "vérification anti-robot de Vinted", pause_vinted: "Vinted demande de ralentir", vinted_frein: "Vinted demande de ralentir", offre_refusee: "offre refusée par Vinted", autre: "autre refus" });
+  var MOTS_REFUS = Object.freeze({ vrm_attend: dit("fp.vrmAttend.mot", "VRM attend : recharge ta page vinted.fr"), notification_pas_trouvee: "notification en recherche (VRM réessaie seul)", offre_annonce_demande: "ton message annonce l’offre : ajoute une version sans offre", element_introuvable: "conversation pas montrée par Vinted : relance « Envoyer »", identite_non_confirmee: "article ou destinataire pas confirmé", destinataire_different: "autre personne dans la conversation", article_different: "autre article dans la conversation", variable_manquante: "variable du message inconnue pour cet article", historique_non_verifie: "conversation pas vérifiée", fil_non_relu: "conversation pas relue chez Vinted", offre_prix_inconnu: "prix introuvable", texte_interdit: "texte contenant un lien, un e-mail, un téléphone ou un paiement hors Vinted", texte_refuse: "texte refusé par Vinted", vinted_robot: "vérification anti-robot de Vinted", pause_vinted: "Vinted demande de ralentir", vinted_frein: "Vinted demande de ralentir", offre_refusee: "offre refusée par Vinted", autre: "autre refus" });
   function phraseBilanFavoris(b, mot) {
     if (!b) return "";
     const m = (c, f) => typeof mot === "function" && mot(c, f) || (f === "saut" ? MOTS_SAUT : MOTS_REFUS)[c] || c;
@@ -52502,7 +52504,7 @@ ${lettre[1]}`;
     return p.join(" · ");
   }
 
-  // ../src/depot/regles.js
+  // src/depot/regles.js
   var str8 = (v2) => String(v2 == null ? "" : v2).trim();
   var plat = (s2) => str8(s2).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
   var PHOTOS_DEPOT_MAX = 20;
@@ -52609,7 +52611,7 @@ ${desc}`);
   }
   var VARIABLES_MODELE = Object.freeze(["marque", "modele", "taille", "pointure_eu", "etat", "couleur", "couleurs", "colis", "prix", "N°", "numero"]);
 
-  // ../src/robotFavoris.js
+  // src/robotFavoris.js
   var RF_ECART_MIN = [Math.round(AUTO_ECART_MS[0] / 6e4), Math.round(AUTO_ECART_MS[1] / 6e4)];
   var RF_MAINTENANT_MS = AUTO_ECART_MS[1];
   var RF_PREMIER_S = [Math.round(AUTO_PREMIER_MS[0] / 1e3), Math.round(AUTO_PREMIER_MS[1] / 1e3)];
@@ -53104,7 +53106,7 @@ ${desc}`);
     return t;
   }
 
-  // ../src/i18n/langues/fr/robotJournal.js
+  // src/i18n/langues/fr/robotJournal.js
   var robotJournal_default = {
     "e_pause_429": "Vinted : trop de requêtes · pause jusqu’à {h} · rien à faire, ça reprend seul",
     "e_pause_403": "Vinted a refusé (403) · pause jusqu’à {h} · rien à faire, ça reprend seul",
@@ -53285,7 +53287,7 @@ ${desc}`);
     "e_cmd_lues": "Relu sur Vinted · {l} : {q}"
   };
 
-  // ../src/i18n/langues/en/robotJournal.js
+  // src/i18n/langues/en/robotJournal.js
   var robotJournal_default2 = {
     "e_pause_429": "Vinted: too many requests · paused until {h} · nothing to do, it resumes by itself",
     "e_pause_403": "Vinted refused (403) · paused until {h} · nothing to do, it resumes by itself",
@@ -53466,7 +53468,7 @@ ${desc}`);
     "e_cmd_lues": "Read again on Vinted · {l}: {q}"
   };
 
-  // ../src/i18n/langues/es/robotJournal.js
+  // src/i18n/langues/es/robotJournal.js
   var robotJournal_default3 = {
     "e_pause_429": "Vinted: demasiadas solicitudes · pausa hasta las {h} · nada que hacer, se reanuda solo",
     "e_pause_403": "Vinted rechazó (403) · pausa hasta las {h} · nada que hacer, se reanuda solo",
@@ -53647,7 +53649,7 @@ ${desc}`);
     "e_cmd_lues": "Releído en Vinted · {l}: {q}"
   };
 
-  // ../src/i18n/langues/it/robotJournal.js
+  // src/i18n/langues/it/robotJournal.js
   var robotJournal_default4 = {
     "e_pause_429": "Vinted: troppe richieste · pausa fino alle {h} · niente da fare, riprende da solo",
     "e_pause_403": "Vinted ha rifiutato (403) · pausa fino alle {h} · niente da fare, riprende da solo",
@@ -53828,7 +53830,7 @@ ${desc}`);
     "e_cmd_lues": "Riletto su Vinted · {l}: {q}"
   };
 
-  // ../src/i18n/langues/de/robotJournal.js
+  // src/i18n/langues/de/robotJournal.js
   var robotJournal_default5 = {
     "e_pause_429": "Vinted: zu viele Anfragen · Pause bis {h} · nichts zu tun, es geht von selbst weiter",
     "e_pause_403": "Vinted hat abgelehnt (403) · Pause bis {h} · nichts zu tun, es geht von selbst weiter",
@@ -54009,7 +54011,7 @@ ${desc}`);
     "e_cmd_lues": "Erneut auf Vinted gelesen · {l}: {q}"
   };
 
-  // ../src/reconnu/ancienne.js
+  // src/reconnu/ancienne.js
   var str9 = (v2) => String(v2 == null ? "" : v2).trim();
   var cleDefaut = (v2) => {
     let s2 = str9(v2).toUpperCase().replace(/[\s\-_.]/g, "");
@@ -54074,10 +54076,10 @@ ${desc}`);
     };
   }
 
-  // ../src/reconnu/pourquoiTrace.js
+  // src/reconnu/pourquoiTrace.js
   var RAISONS_RELIE = Object.freeze(["filigrane", "photo", "annonce", "reprise", "toi", "email", "reference", "ecrit", "neuf"]);
 
-  // ../src/reconnu/pourquoi.js
+  // src/reconnu/pourquoi.js
   var str10 = (v2) => String(v2 == null ? "" : v2).trim();
   var cleDefaut2 = (v2) => {
     let s2 = str10(v2).toUpperCase().replace(/[\s\-_.]/g, "");
@@ -54113,7 +54115,7 @@ ${desc}`);
     return { t0, t1: p.conseil === "maj" ? "rel.maj" : p.conseil === "recharger" ? "rel.recharger" : "" };
   }
 
-  // ../src/publier/pretRobot.js
+  // src/publier/pretRobot.js
   var PR_ID = "vrm_fiches_modifs";
   var PR_CHAMPS = ["titre", "description", "categorie", "marque", "modele", "taille", "etat", "couleurs", "matieres", "colis", "prix", "min"];
   var PR_COLIS = ["petit", "moyen", "grand"];

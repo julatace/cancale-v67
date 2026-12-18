@@ -948,7 +948,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
        lecture, la rangée d'alerte).
    4 · Le vert d'un gain se lit sur `data-signe="+"` (et nulle part ailleurs) : voir src/natif/v4.css et v4-argent.css. */
 @layer vrm-v3 {
-  @media (max-width: 759px) {
+  @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {   /* (17 déc., train) la coque téléphone de src/coque.js, pas un seuil en dur */
     html:root:root:root:root body .vrm-main .n-v3-liste .n-v3-ligne:not(.av3-ligne-qr) .n-v3-vignette {
       width: var(--n-v3-photo-liste) !important; height: var(--n-v3-photo-liste) !important; min-width: var(--n-v3-photo-liste) !important;
       max-width: none !important; flex: 0 0 var(--n-v3-photo-liste) !important; border-radius: var(--n-v3-photo-liste-r) !important; }

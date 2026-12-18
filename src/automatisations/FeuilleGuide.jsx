@@ -8,13 +8,13 @@
 // Le reste sous « Pourquoi ? ». Rien n'est écrit sans SON toucher ; allumer passe le `confirme` que la règle exige.
 import React from 'react';
 import { Feuille, Groupe, Rangee, Segmente, Bouton, Pourquoi } from '../natif/index.js';
-import { tr, nombre } from '../i18n/index.js';
+import { tr, nombre, localeCourante } from '../i18n/index.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
 import { regleDuCompte, PALIERS_PCT, PALIERS_JOURS, REGLE_CLE } from '../reglesAuto.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { apercuOffres, baissesPrevues, resumeBaisse, effetAutomatisme } from './regle.js';
 
-const euros = (c) => (Number.isInteger(c) ? `${(c / 100).toLocaleString('fr-FR', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })} €` : '—');
+const euros = (c) => (Number.isInteger(c) ? `${(c / 100).toLocaleString(localeCourante(), { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })} €` : '—');
 const GARDES = { favorisAuto: 3, offres: 3, refus: 2, paliers: 3, relanceOffres: 2, baisse: 3, masquer: 3, retirerLbc: 3, retirerVc: 2, lotFavoris: 3, bordereau: 2, msgVente: 2, msgEvaluation: 2, eval5: 2 };
 
 const effetPhrase = (ef) => { const v = { n: Number(ef.n) || 0, nb: nombre(ef.n) }; return ef.k === 'mini' ? tr('ac.f.effet.mini', v) : ef.k === 'plancher' ? tr('ac.f.effet.plancher', v) : ef.k === 'refus' ? tr('ac.f.effet.refus', v) : tr('ac.f.effet.liste', v); };
@@ -85,7 +85,7 @@ export default function FeuilleGuide({ a, allumer = false, etat, load, uids = []
       </Groupe>
       {nGardes ? (
         <Groupe titre={tr('ac.f.gardes')} attrs={{ 'data-auto-bloc': 'gardes' }}>
-          {Array.from({ length: nGardes }, (_, i) => <Rangee key={i} icone={Icon ? <Icon name="shield" size={18}/> : null} titre={tr('ac.a.' + a.cle + '.g' + (i + 1))} lignes={2} attrs={{ 'data-auto-garde': String(i + 1) }}/>)}
+          {Array.from({ length: nGardes }, (_, i) => <Rangee key={a.cle + '.g' + (i + 1)} icone={Icon ? <Icon name="shield" size={18}/> : null} titre={tr('ac.a.' + a.cle + '.g' + (i + 1))} lignes={2} attrs={{ 'data-auto-garde': String(i + 1) }}/>)}
         </Groupe>
       ) : null}
       {a.cle === 'baisse' && regle ? (

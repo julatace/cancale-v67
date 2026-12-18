@@ -17,7 +17,7 @@
 //     le texte de la notification ni par ressemblance (§5).
 import {ageFavori} from './favorisVinted.js';
 import { motsNavigateur } from './navigateurExtension.js';
-import { tr, localeCourante } from './i18n/index.js';
+import { tr, trOu, localeCourante } from './i18n/index.js';
 // (5 nov.) Le navigateur d'ICI, nommé seulement s'il est su (jamais « Chrome » sur Orion).
 const NAV = motsNavigateur();
 
@@ -120,7 +120,7 @@ export const RAISONS_ECRAN={
   vinted_robot:{texte:'Vinted a parlé d’activité automatisée'},
   tout_arrete:{texte:'« Tout arrêter » : offre faite, message pas parti'},
   vinted_refus:{texte:'Vinted a refusé l’envoi'},
-  vrm_attend:{texte:'VRM attend : ta page vinted.fr doit répondre',geste:'Recharge ta page vinted.fr : VRM reprend seul.'},
+  vrm_attend:{get texte(){return trOu('fe.vrmAttend.t','VRM attend : ta page vinted.fr doit répondre');},get geste(){return trOu('fe.vrmAttend.g','Recharge ta page vinted.fr : VRM reprend seul.');}},
   historique:{texte:'VRM n’a pas pu relire la conversation avant d’écrire'},
   autre_personne:{texte:'Vinted montre une autre personne dans la conversation'},
   autre_article:{texte:'Vinted montre un autre article dans la conversation'},

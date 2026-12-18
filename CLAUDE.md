@@ -476,11 +476,10 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **18 déc. · Les contrôles internes (veille des chiffres, contrôle de nuit) ne font PLUS JAMAIS de notification ni de carte de Ma journée** (Julien : « encore un truc de débile ») ; `CATS_SILENCIEUSES` dans `api/_lib/push.js`, lus en silence dans « Tout va bien ? » ; le CA de juin « baissé » = ventes Pro pas encore lues sur un appareil, pas une perte · `2026-12-18-controles-silencieux.md` · geste : aucun.
 - **17 déc. · Capte tout (ext. 5.693 `captetout`)** : évaluations (pages vues + résumé, fusion), abonnés, ses favoris, restrictions, badges captés en PASSIF ; « Vu sur Vinted » dans Santé des comptes · `2026-12-17-capte-tout.md` · geste : installer 5.693.
 - **17 déc. · Orion relit toutes ses annonces : le relais pose le jeton CSRF de la PAGE (celui du fond pouvait être périmé : profil, dressing, commandes « statut 0 » mesurés sur son iPhone) ; un refus se note avec son statut ; faits « moderation » d'avant filtrés et retirés ; phrase du robot entière (ext. 5.692)** · `2026-12-17-orion-annonces.md` · geste : installer 5.692.0 (iPhone : `VRM-Orion-dossier.zip`).
 - **17 déc. · Extension cohérente (5.692.0, `etatunique` + `filtrestatut`) : UN état (`lienVrm`/`etatExtension` : robot, panneau, fenêtre, Accueil disent pareil, « pas su » jamais « connecte-toi ») ; le paquet se lit sur le PAQUET (`PAQUET_EXT`, jamais `typeof browser`, que Chrome expose aussi : l'ordinateur recevait le paquet Orion) ; filtre de statut sans case cochée d'office, « Tout » remet à zéro, retenu par site** · `docs/passation/2026-12-17-extension-coherente.md` · geste : télécharger https://vrm.center/VRM-extension.zip une fois (la 5.676 propose encore Orion).
-- **17 déc. · Favoris : Vestiaire ouvre la conversation comme SA page (400 mesuré à `chat/channel`), « envoyé » seulement relu ; Vinted : l'arrêt « déconnecté » tombe sur une lecture normale, « VRM attend » ≠ « Vinted refuse » (vrai 4xx seulement), ext. 5.691** · `docs/passation/2026-12-17-favoris-marchent.md` · geste : 5.691 dans SON Chrome (il était en 5.635), ouvrir UN j'aime dans la cloche Vestiaire, puis Envoyer.
-- **17 déc. · Prix : une écriture, avec centimes (`montant()`), héros compris ; Argent, fiche, Achats retouchés** · `2026-12-17-argent-fiche-achats.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

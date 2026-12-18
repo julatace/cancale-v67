@@ -138,30 +138,10 @@ async function controles() {
     dit(!(c4['totaux-mois'].ids || []).some((x) => /^widget/.test(x)), 'B10 un widget publié AVANT la dernière lecture des ventes n’est pas comparé', c4['totaux-mois']);
     const sansId = JSON.stringify(ecrits);
     dit(!/compte_a|compte_b|Paire|€/.test(sansId), 'B11 rien de personnel dans la ligne : ni pseudo, ni titre, ni montant');
-    // La notification du matin.
-    const memo = new Map();
+    // (18 déc., Julien : « encore un truc de débile ») Le contrôle de nuit NE SONNE PLUS : un écart réel ⇒ rien poussé.
     const envois = [];
-    let memoOk = true;
-    const getRow = async (id) => (memo.has(id) ? memo.get(id) : null);
-    const ecrireM = async (id, d) => { if (!memoOk) return false; memo.set(id, d); return true; };
-    const pousser = async (n) => { envois.push({ n, memo: memo.get('vrm_controle_nuit_dit') }); return { sent: 1 }; };
-    const data = { ...r.data };
-    const n1 = await S.notifierControle({ data, getRow, ecrire: ecrireM, pousser, maintenant: T0 });
-    dit(n1.envoye && envois.length === 1 && envois[0].memo && envois[0].n.redaction.sorte === 'controleNuit', 'B12 un écart réel ⇒ UNE notification, le mémo écrit AVANT l’envoi', n1);
-    dit(envois[0].n.redaction.lignes.every((l) => Object.keys(l).join() === 'cle,n') && envois[0].n.url === '/?tab=settings&section=toutvabien', 'B13 la notification ne porte que des clés et des nombres, et ouvre « Tout va bien ? »', envois[0].n);
-    const n2 = await S.notifierControle({ data, getRow, ecrire: ecrireM, pousser, maintenant: T0 + 60e3 });
-    dit(!n2.envoye && envois.length === 1, 'B14 le lendemain, le même écart ⇒ rien envoyé', n2);
-    memo.clear(); memoOk = false;
-    const n3 = await S.notifierControle({ data, getRow, ecrire: ecrireM, pousser, maintenant: T0 });
-    dit(!n3.envoye && envois.length === 1, 'B15 mémo pas écrit ⇒ rien envoyé', n3);
-    memoOk = true;
-    const n4 = await S.notifierControle({ data, getRow: async () => undefined, ecrire: ecrireM, pousser, maintenant: T0 });
-    dit(!n4.envoye && envois.length === 1, 'B16 mémo illisible ⇒ rien envoyé', n4);
-    const n5 = await S.notifierControle({ data, getRow, ecrire: ecrireM, pousser, active: async () => false, maintenant: T0 });
-    dit(!n5.envoye, 'B17 « Rappels » éteint par le vendeur ⇒ rien');
-    const sansEcart = { v: 1, at: new Date(T0).toISOString(), controles: { 'numeros-double': { n: 0, ids: [] }, 'totaux-mois': { n: 2, ids: ['widget-n', 'recu-ca'] }, 'versement-30j': { n: 900 } } };
-    const n6 = await S.notifierControle({ data: sansEcart, getRow, ecrire: ecrireM, pousser, maintenant: T0 });
-    dit(!n6.envoye, 'B18 des totaux à recompter ou des ventes à dater ne réveillent personne', n6);
+    const n1 = await S.notifierControle({ data: { ...r.data }, getRow: async () => null, ecrire: async () => true, pousser: async (n) => { envois.push(n); return { sent: 1 }; }, maintenant: T0 });
+    dit(!n1.envoye && envois.length === 0, 'B12 un écart réel ⇒ AUCUNE notification (contrôle interne, 18 déc.)', n1);
     const R = await imp('api/_lib/notif-redaction.js');
     const lignes = [{ cle: 'numeros-double', n: 2 }, { cle: 'vente-sans-numero', n: 1 }, { cle: 'enligne-24h', n: 3 }];
     let bon = true; const vus = [];
@@ -169,7 +149,7 @@ async function controles() {
     dit(bon && new Set(vus).size === 5, 'B19 le texte : titre ≤ 40, corps ≤ 90, 5 langues, aucun N° ni identifiant', vus);
     dit(R.rediger({ sorte: 'controleNuit', lignes: [{ cle: 'numeros-double', n: 0 }] }) === null, 'B20 rien à dire ⇒ aucun texte');
     const cron = fs.readFileSync(path.join(RACINE, 'api', 'ship-reminders.js'), 'utf8');
-    dit(cron.includes('lireBilan: lireDonneesBilan, calculer: calculerBilan })') && /notifierControle\(\{ data: controle && controle\.data/.test(cron), 'B21 le cron du MATIN (pas une 13ᵉ fonction) passe la lecture du bilan et notifie');
+    dit(cron.includes('lireBilan: lireDonneesBilan, calculer: calculerBilan })') && !/notifierControle\s*\(/.test(cron), 'B21 le cron du MATIN (pas une 13ᵉ fonction) passe la lecture du bilan, et ne notifie plus (18 déc.)');
   });
 
   // ── C. LES PLANTAGES ──────────────────────────────────────────────────────────
@@ -330,7 +310,6 @@ const MUTATIONS = [
   ['src/controleNuit.js', '  if (m && m.sig === sig) return null;\n', '', 'la même signature renvoyée'],
   ['src/controleNuit.js', 'export const CLES_CONTROLES = CONTROLES.map((c) => c.cle);', "CONTROLES.push({ cle: 'versement-30j', ou: 'vendeur', nom: 'Ventes sans versement', phrase: (n) => `${n} ventes à dater`, geste: { libelle: 'Voir', aller: '/?tab=compta' } });\nexport const CLES_CONTROLES = CONTROLES.map((c) => c.cle);", '« ventes à dater » redevenu un contrôle'],
   ['api/_lib/controle-nuit.js', '      ajouterMasquees(parNum,', '      void (parNum,', 'les masquées oubliées'],
-  ['api/_lib/controle-nuit.js', "  if (!(await ecrire(MEMO_CONTROLE, memoControleApres(n, maintenant)))) return", "  if (!(await ecrire(MEMO_CONTROLE, memoControleApres(n, maintenant))) && false) return", 'mémo pas écrit mais envoi'],
   ['src/alertesPlantages.js', 'export const PERSONNES_MIN = 3;', 'export const PERSONNES_MIN = 1;', 'une seule personne notifie'],
   ['src/alertesPlantages.js', ' || Number(t.bloque) > 0);', ');', 'l’ouverture bloquée ne notifie plus'],
   ['api/_lib/mesures-terrain.js', "const deProprio = String(u.id).toLowerCase() === String(proprio).toLowerCase();", 'const deProprio = false;', 'le propriétaire compté'],

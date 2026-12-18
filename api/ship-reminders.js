@@ -147,12 +147,10 @@ import { groupeProduction, SIGNAUX as SIGNAUX_PROD, ECHECS_COLIS, refusEnSerie, 
 import { pushConfigure } from './_lib/push.js';
 import { fetchAvecDelai, lectureCommune, brancherMemoLectures } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 // (11 nov., lot agent2-veille) Le contrôle de nuit (lecture seule) et la veille des chiffres.
-import { controleVendeur, controleInstallation, notifierControle } from './_lib/controle-nuit.js';
+import { controleVendeur, controleInstallation } from './_lib/controle-nuit.js';
 // (7 déc.) Le garde-fou des bilans (semaine, mois, notification) : « — » pour les ventes à côté d'une activité prouvée
 // ne part jamais ; noté dans `vrm_bilans_retenus` pour le contrôle de nuit.
 import { incoherenceVentes, raisonRetenue, noterRetenu, leverRetenu, ID_RETENUS } from './_lib/bilan-coherence.js';
-import { notifierAlertesChiffres } from './_lib/veille-chiffres.js';
-import { CAT_VEILLE } from '../src/veilleChiffres.js';
 import { stripeApi, stripePret } from './_lib/stripe.js';
 import { prefixeLike } from '../src/motifLike.js';
 import { CLE_ANNULEES_LUI, indexDecisions, annuleeParDecision, appliquerDecisions } from '../src/venteAnnuleeLui.js';   // (17 déc., lot-annule) SA décision « annulée sur Vinted », la règle de l'app (un seul fichier)
@@ -1235,15 +1233,11 @@ async function traiterVendeur() {
   // plus de 24 h, totaux du mois publiés comparés à leur source (la lecture et la règle du bilan).
   try { controle = await controleVendeur({ lireTout: (p) => fetchPaginated(scoped(p)), ecrire: ecrireDedup, lireRetenus: () => getRow(ID_RETENUS), lireBilan: lireDonneesBilan, calculer: calculerBilan }); }
   catch (e) { controle = { ecrit: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
-  // UNE notification du matin, seulement pour un écart RÉEL et NOUVEAU qui demande un geste.
-  let controleDit = null;
-  try { controleDit = await notifierControle({ data: controle && controle.data, getRow, ecrire: ecrireDedup, pousser: sendPushToAll, active: () => pushCategorieActive(CAT_VEILLE) }); }
-  catch (e) { controleDit = { envoye: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
-  if (controle) { delete controle.data; controle.dit = { envoye: !!controleDit.envoye, raison: controleDit.raison || null }; }
-  // Un chiffre qui a chuté sans raison et n'a pas encore sonné (le filet de `/api/push` action `veille`).
-  let veilleChiffres = null;
-  try { veilleChiffres = await notifierAlertesChiffres({ getRow, ecrire: ecrireDedup, pousser: sendPushToAll, active: () => pushCategorieActive(CAT_VEILLE) }); }
-  catch (e) { veilleChiffres = { envoye: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
+  // ⚠️⚠️ (18 déc., Julien : « encore un truc de débile ») Le contrôle de nuit et la veille des chiffres sont des
+  // contrôles INTERNES : ils rangent leurs lignes (lues en silence dans Réglages → « Tout va bien ? ») et ne font
+  // AUCUNE notification, aucun e-mail. Ni `notifierControle` ni `notifierAlertesChiffres` ne sont plus appelés ici ;
+  // `CATS_SILENCIEUSES` (api/_lib/push.js) coupe de toute façon la famille `veille`.
+  if (controle) delete controle.data;
   // (15 nov., lot retour-parfait) Les retours d'achat : « Dernier jour pour ton retour » (la limite est aujourd'hui), déposé/livré lus chez le transporteur.
   let retoursAchat = null;
   try { retoursAchat = await notifsRetoursAchat('matin'); } catch (e) { retoursAchat = { fait: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
@@ -1255,7 +1249,7 @@ async function traiterVendeur() {
   try { suiviEnvoi = await notifsSuiviEnvoi(); } catch (e) { suiviEnvoi = { fait: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
   const out = await traiterVendeurApresRelecture();
   const rappels = await rappelsPersoSur();
-  return { ...out, rappels, retoursAchat, colisDanger, suiviEnvoi, ...(bilanMois ? { bilanMois } : {}), ...(semaineMail ? { semaineMail } : {}), ...(bilanMoisPush ? { bilanMoisPush } : {}), seuils, ebayRelu: resumeRelecture(relu), crmEbay, transporteurs: transp, transporteursAnciens, transporteursPdf, purgeBordereaux, controle, veilleChiffres: { envoye: veilleChiffres.envoye, n: veilleChiffres.n || 0, raison: veilleChiffres.raison || null } };
+  return { ...out, rappels, retoursAchat, colisDanger, suiviEnvoi, ...(bilanMois ? { bilanMois } : {}), ...(semaineMail ? { semaineMail } : {}), ...(bilanMoisPush ? { bilanMoisPush } : {}), seuils, ebayRelu: resumeRelecture(relu), crmEbay, transporteurs: transp, transporteursAnciens, transporteursPdf, purgeBordereaux, controle };
 }
 async function traiterVendeurApresRelecture() {
     const today = parisDate(0);

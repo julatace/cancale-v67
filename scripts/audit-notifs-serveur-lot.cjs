@@ -20,7 +20,7 @@
 //   R38  « paire vendue encore en ligne » sonne la nuit, garde son geste (≤ 90), ouvre « À retirer ailleurs » ;
 //   R39  le bouton d'action parle la langue de la notification (seule et groupée) ;
 //   R40  vérification Vinted et essai dans la langue du compte ; l'essai dit « tes appareils » ;
-//   R41  contrôle de nuit : un problème réglé puis revenu est redit ;
+//   R41  contrôle de nuit : (18 déc.) plus jamais une notification, même revenu ;
 //   R42  « comptes pas relus depuis 24 h » ne sonne plus ;
 //   R43  liste des N° rétrécie de 50 : « 50 », pas « 1 », et toujours dite la nuit suivante ;
 //   R44  sans Vinted : les totaux sont comparés (les autres sites datent la source) ; nouvel inscrit sans liste ⇒ en ordre ;
@@ -59,7 +59,6 @@ const MUTATIONS = {
   'retraits-capture': ['api/_lib/retraits-retard-notif.js', "sendPushToAll({ cat: 'doublevente', urgent: true,", "sendPushToAll({ cat: 'capture', urgent: true,"],
   'bouton-francais': ['api/_lib/push.js', 'title: libelleAction(act.title, langue)', 'title: act.title'],
   'verification-francais': ['api/_lib/verification-vinted.js', "    redaction: { sorte: 'verification', compte: nom, quoi: ar.quoi } });", '  });'],
-  'memo-jamais-efface': ['api/_lib/controle-nuit.js', 'if (controleEnOrdre(data, maintenant) && memo && typeof memo === \'object\' && memo.sig) {', 'if (false) {'],
   'enligne-notifie': ['src/controleNuit.js', "  { cle: 'enligne-24h', ou: 'vendeur', nom: 'Annonces à confirmer',", "  { cle: 'enligne-24h', ou: 'vendeur', nom: 'Annonces à confirmer', notifie: true,"],
   'pool-longueur': ['api/_lib/controle-nuit.js', "valeurs['pool-retreci'] = { ids: r.ids, n: r.manque };", "valeurs['pool-retreci'] = r.ids;"],
   'source-vinted-seule': ['api/_lib/controle-nuit.js', "const autres = Array.isArray(autresL) ? autresL.flatMap((r) => [r && r.u, r && r.c]) : [];", 'const autres = [];'],
@@ -424,7 +423,7 @@ const FR_COLIS = /\bcolis\b|déposer|à envoyer|retard/i;
     await lancerN(0, { ...propre, 'numeros-double': ['12'] });
     await lancerN(10, propre);
     await lancerN(20, { ...propre, 'numeros-double': ['12'] });
-    dit(envois.length === 2, 'R41 le N°12 en double, réglé, puis de nouveau en double : redit (le mémo s’efface quand tout est en ordre)', `${envois.length} envoi(s) · mémo ${JSON.stringify(mem[CN.MEMO_CONTROLE] || null)}`);
+    dit(envois.length === 0, 'R41 (18 déc.) le N°12 en double, réglé, puis de nouveau en double : AUCUNE notification (contrôle interne, lu dans « Tout va bien ? »)', `${envois.length} envoi(s) · mémo ${JSON.stringify(mem[CN.MEMO_CONTROLE] || null)}`);
   });
   await essaie('R42', async () => {
     const C = await imp('src/controleNuit.js');

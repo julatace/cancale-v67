@@ -23,6 +23,12 @@
 //   T6  sur Chrome (sans `__vrmOrionCompat`), la même trace (le robot de l'ordinateur la lit pour les bordereaux) ;
 //   T7  le COFFRE d'une lecture assemblée page par page reçoit les 95 annonces, chacune avec toutes ses photos (avant :
 //       les 15 de la dernière page seulement — une capture qui se perdait sur Orion, corrigée en 5.655).
+//   T5 — L'ORDRE ATTENDU APRÈS #2200 (18 déc., Julien : « Arrête la modération ça me soule ») : avec ALERTE_MODERATION=false,
+//       la note du compte ne relit plus la ligne de modération (une lecture de la base en moins, voulue). Sur Orion, les deux
+//       écritures INDÉPENDANTES qui la suivent (`courbes_annonces_…`, `actions_compte_…`) partent alors dans l'ordre inverse.
+//       Tant que le fond d'avant relit encore la modération (il ne porte pas ALERTE_MODERATION), l'ordre attendu est celui
+//       d'avant avec CES deux-là échangées — rien d'autre ; tout le reste de la suite est comparé tel quel, et la base finale
+//       doit rester identique. Mutation `moderation` : la lecture remise ⇒ l'ordre d'avant revient ⇒ T5 rouge.
 //  Usage : node scripts/audit-orion-mini.cjs [--src background.js] [--avant ancien-background.js] [--mutation nom | --prouve]
 //  `--src` : le fichier d'avant (§6.1) ⇒ rouge. `--prouve` : chaque mutation doit passer au rouge.
 // ════════════════════════════════════════════════════════════════════════════
@@ -43,6 +49,8 @@ const MUTATIONS = {
   coffre: [[`    const brutsListe = dressingAssemble && Array.isArray(dressingAssemble.bruts) && dressingAssemble.bruts.length ? dressingAssemble.bruts : ((brut && brut.items) || []);`, `    const brutsListe = (brut && brut.items) || [];`]],
   // le panneau ne serait plus servi
   message: [[`    if (msg && msg.from === 'vrm-badge' && msg.action === 'miniEtat') {`, `    if (false) {`]],
+  // (18 déc.) la lecture de la ligne de modération remise dans la note du compte (l'ordre d'avant #2200 revient)
+  moderation: [[`  let masquees = ALERTE_MODERATION ? null : [];`, `  let masquees = null;`], ['  if (ALERTE_MODERATION) try { const rows = await sbGet(`app_data?id=eq.${MODERATION_LIGNE}', '  try { const rows = await sbGet(`app_data?id=eq.${MODERATION_LIGNE}']],
 };
 
 function sourceAJuger() {
@@ -141,6 +149,15 @@ const COFFRE = /^coffre_/;
 const ecritures = (f) => sansHasard(JSON.stringify(f.j.posts.map((l) => l.filter((id) => !COFFRE.test(id))).filter((l) => l.length)));
 const lignesBase = (f) => sansHasard(JSON.stringify(normaliser(Object.keys(f.lignes).filter((k) => !COFFRE.test(k)).sort().map((k) => [k, f.lignes[k]]))));
 const coffre = (f) => Object.keys(f.lignes).filter((k) => COFFRE.test(k)).sort();
+// (18 déc., #2200) L'ordre attendu : celui d'avant ; si le fond d'avant relit encore la modération (sans ALERTE_MODERATION), sur
+// Orion, les deux écritures indépendantes courbes_annonces → actions_compte échangées (et seulement si elles se suivent).
+function ordreAttendu(f, avantSrc, orion) {
+  const l = JSON.parse(ecritures(f));
+  if (!orion || /\bALERTE_MODERATION\b/.test(avantSrc)) return JSON.stringify(l);
+  const i = l.findIndex((x) => x.length === 1 && /^courbes_annonces_/.test(x[0]));
+  if (i >= 0 && l[i + 1] && l[i + 1].length === 1 && /^actions_compte_/.test(l[i + 1][0])) [l[i], l[i + 1]] = [l[i + 1], l[i]];
+  return JSON.stringify(l);
+}
 
 function fondAvant() {
   const i = process.argv.indexOf('--avant');
@@ -230,7 +247,8 @@ function fondAvant() {
       const a = monter(AVANT, { orion }), b = monter(SRC, { orion });
       await visite(a); await visite(b);
       const nom = orion ? 'Orion' : 'Chrome';
-      dit(a.j.posts.length > 0 && ecritures(a) === ecritures(b), `T5 ${nom} : hors coffre, les mêmes écritures envoyées à la base (${b.j.posts.length}), même ordre`, `${ecritures(a)} ≠ ${ecritures(b)}`);
+      const attendu = ordreAttendu(a, fs.readFileSync(AVANT, 'utf8'), orion);
+      dit(a.j.posts.length > 0 && attendu === ecritures(b), `T5 ${nom} : hors coffre, les mêmes écritures envoyées à la base (${b.j.posts.length}), même ordre`, `${attendu} ≠ ${ecritures(b)}`);
       if (process.env.MINI_DEBUG) { const A = JSON.parse(lignesBase(a)), B = JSON.parse(lignesBase(b)); for (let i = 0; i < Math.max(A.length, B.length); i++) if (JSON.stringify(A[i]) !== JSON.stringify(B[i])) console.log('   diff', (A[i] || [])[0], (B[i] || [])[0], JSON.stringify(A[i]).slice(0, 300), '\n   ', JSON.stringify(B[i]).slice(0, 300)); }
       dit(lignesBase(a) === lignesBase(b), `T5 ${nom} : hors coffre, la base finale est la même (annonces, ventes, bordereau, journal…)`);
       const ca = coffre(a), cb = coffre(b);

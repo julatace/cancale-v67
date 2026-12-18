@@ -4,6 +4,8 @@ const fs=require('fs'),assert=require('assert/strict');
 // sont tirés d'App.jsx. Ses voisins (journal des N°, file d'envoi, gestes hors ligne, fusion) sont posés neutres :
 // ce test juge la sauvegarde LOCALE ratée, le changement de vendeur et l'envoi au nuage.
 const app=fs.readFileSync('src/App.jsx','utf8');
+// (17 déc.) `save` décide par `changementParesseux` (src/envoiParesseux.js, module PUR) si un changement part seul : le VRAI module, tel quel.
+const paresseux=fs.readFileSync('src/envoiParesseux.js','utf8').replace(/^export /gm,'');
 const source=app.match(/const _rendreQuand = \(k, ok, raison\) => \{[^\n]*\n/)[0]+app.match(/const save = \(k,v,quand\) => \{[\s\S]*?\n};/)[0];
 let fail=true,pushes=0;const tasks=[],errors=[];const AUTH={user:{id:'vendeur-a'}};
 const api=new Function('AUTH','localStorage','setTimeout','clearTimeout','cloudPush','_emitSync',`
@@ -13,6 +15,8 @@ const api=new Function('AUTH','localStorage','setTimeout','clearTimeout','cloudP
  const fusionALaSauvegarde=(k,v)=>({v});const _lireJson=t=>{try{return t==null?undefined:JSON.parse(t);}catch(_){return undefined;}};const egalStable=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const sessionStorage={getItem:()=>null,setItem:()=>{}};const noterChangements=()=>false;const enFile=()=>false;const noterSaisie=()=>{};const signalerFile=()=>{};const emettreClesRelues=()=>{};
  const horsLigneMaintenant=()=>false;const gesteHLEnAttenteSur=()=>false;const noterGesteHL=()=>{};const noterJournalNumeros=()=>{};const ecrireReglagesAutoLigne=()=>{};const pousserReglageAuto=()=>{};const conflitNumerosNuage=()=>{};
+ const planifierEnvoiParesseux=()=>{throw Error('envoi paresseux inattendu pour un vrai réglage');};
+ ${paresseux}
  ${source};return {save,failed:_failedLocalSaves,revision:()=>_settingsRevision};
 `)(AUTH,{getItem:()=>null,setItem:()=>{if(fail)throw Error('quota');}},fn=>{tasks.push(fn);return tasks.length;},()=>{},()=>pushes++,(_,message)=>errors.push(message));
 let issue=null;api.save('reglage','valeur',(ok,raison)=>issue={ok,raison});tasks.shift()();assert.equal(issue&&issue.ok,false,'le geste apprend que l’appareil a refusé');assert.equal(pushes,0);assert.equal(api.failed.size,1);assert.match(errors[0],/stockage/);

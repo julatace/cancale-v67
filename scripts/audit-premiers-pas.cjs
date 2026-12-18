@@ -309,7 +309,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   { const ecritures = (jsxCode.match(/\bsave\(([^,)]*)/g) || []).map((x) => x.slice(5).trim());
     dit(ecritures.length >= 1 && ecritures.every((k) => k === 'CLE_BIEN_DEMARRER'), 'D5 l’écran n’écrit QUE son « × » (aucun « c’est fait »)', ecritures.join(', ')); }
   { const auj = lire('src/natif/ecrans/Aujourdhui.jsx') || '', compta = lire('src/ecrans/Comptabilite.jsx') || '';
-    dit(/\{pret && premiersPas \? <div className="n-v4-pp" data-pp-v4="">\{premiersPas\}<\/div> : null\}/.test(auj) && /premiersPas=\{!baseKO \? <CartePremiersPasApp/.test(compta),
+    dit(/\{pret && premiersPas \? <div className="n-v4-pp" data-pp-v4="">\{premiersPas\}<\/div> : null\}/.test(auj) && /premiersPas=\{!baseKO \? (?:<>)?<CartePremiersPasApp/.test(compta)   /* (17 déc., train #2226) suivie de la carte « Mes sites » dans un fragment */,
       'D4b avec des comptes reliés, Aujourd’hui pose la carte TOUT en bas (la grille v4 n’a pas « Bien démarrer »)'); }
   dit(!/etat\s*:\s*'fait'/.test(jsxCode) && !/setEtat|\.etat\s*=(?!=)/.test(jsxCode), 'D6 aucun toucher ne pose « fait » dans l’écran');
   dit(/const fermerParcoursNouveau=[\s\S]{0,1800}if\(comment==='fin'&&tab!=='premierspas'\) setTab\('premierspas'\)/.test(app), 'D8 la fin du parcours d’un nouveau MÈNE à « Premiers pas » (un accueil, rien de plus au démarrage)');

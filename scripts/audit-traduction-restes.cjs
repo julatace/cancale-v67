@@ -28,6 +28,18 @@ const PLAFONDS_F = path.join(__dirname, 'traduction-restes-plafonds.json');
 const PROPS = new Set(['l', 'desc', 'titre', 'libelle', 'sous', 'phrase', 'detail', 'resume', 'label', 'title', 'placeholder', 'aria-label', 'alt', 'porte', 'hors', 'texte', 'sousTitre', 'consigne', 'vide']);
 // Les modules qui ne sont PAS de l'interface : données, règles serveur recopiées, textes envoyés tels quels ailleurs.
 const HORS_MODULES = [/^src\/i18n\//, /^src\/nouveautes(Langues)?\.js$/, /^src\/legal\//, /\.test\.m?js$/];
+// (18 déc., train #2226) EXCEPTIONS APPROUVÉES PAR JULIEN le 18 déc. (question du coordinateur, réponse « Oui, ces 3 ») : plafond
+// EXACTEMENT 1, pour ces 3 fichiers seulement — des textes jamais montrés à l'écran, que le lexique prend pour du français.
+// Un plafond plus haut pour l'un d'eux, ou un autre fichier ajouté ici, est ROUGE (contrôle E plus bas).
+const EXCEPTIONS_JULIEN = {
+  // le CHEMIN d'une donnée (`chemin: 'comptes.*.actif'`, lu par l'app dans vinted_baisse_regle), jamais affiché
+  'src/automatisations/cles.js': 1,
+  // la liste de POLICES du canevas de l'image « Partager mon mois » (`system-ui, …, sans-serif`), jamais affichée
+  'src/natif/partageMoisImage.js': 1,
+  // PREFIXE_RAISON_ANNUL : le repère interne comparé aux raisons ENREGISTRÉES (« connu, sans action · annulation : ») —
+  // le traduire casserait la reconnaissance des ventes annulées déjà rangées
+  'src/annulationNonReliee.js': 1,
+};
 
 const norm = (s) => String(s).replace(/[\u00a0\u202f]/g, ' ').replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
 const mots = (s) => (norm(s).toLowerCase().match(/[a-zà-ÿœæ]+(?:'[a-zà-ÿœæ]+)?/g) || []);
@@ -130,6 +142,9 @@ function compter(sources, LEX) {
 
 function juger(C, PL, bavard) {
   const fautes = [];
+  // E — les exceptions de Julien (18 déc.) : chacune à 1 au plus, et la liste ne s'allonge pas en silence.
+  for (const [f, max] of Object.entries(EXCEPTIONS_JULIEN)) { const v = PL && PL.modules ? PL.modules[f] : undefined; if (v != null && v > max) fautes.push(`exception ${f} : plafond ${v} > ${max} approuvé par Julien le 18 déc.`); }
+  if (Object.keys(EXCEPTIONS_JULIEN).length !== 3) fautes.push('exceptions de Julien : exactement 3 fichiers approuvés le 18 déc.');
   for (const cat of ['props', 'modules']) {
     const pl = (PL && PL[cat]) || {};
     for (const [f, n] of Object.entries(C[cat])) if (n > (pl[f] || 0)) fautes.push(`${cat} ${f} : ${n} > plafond ${pl[f] || 0} (${(C.exemples[f] || []).join(' · ')})`);

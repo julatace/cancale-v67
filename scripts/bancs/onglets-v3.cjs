@@ -296,7 +296,7 @@ function juger({ W, sombre, onglet }) {
       if (ps[0]) ecart('pilules : première à gauche', ps[0].getBoundingClientRect().left + (rg.scrollLeft || 0), G4, 0.6); }
     const cap = [...main.querySelectorAll('.n-v3-capsule')].find(vis);
     if (cap) { ecart('capsule : haut', cap.getBoundingClientRect().height, 40, 0.6); const c = cap.querySelector('[aria-checked="true"]'); if (c) ecart('capsule : choix', c.getBoundingClientRect().height, 32, 0.6); }
-    for (const [sel, ray, quoi] of [['.n-v3-heros', 22, 'héros'], ['.n-v3-tuiles:not(.av3-tuiles):not(.n-cases4) .n-v3-tuile', 22, 'tuile'], ['.av3-tuiles:not(.vq-une-ligne) .n-v3-tuile, .n-cases4:not(.vq-une-ligne) .n-v3-tuile', 20, 'case d’Achats ou de Ventes'], ['.n-cases4.vq-une-ligne:not(.av3-tuiles) .n-v3-tuile', 22, 'pilule de statut (13 déc., une ligne)'], ['.av3-tel .av3-tuiles.vq-une-ligne .n-v3-tuile', 24, 'case d’Achats au téléphone (13 déc., Julien : « des boutons plus petits pour que tout rentre » ; 17 déc. : ronde comme les pilules de Ventes)'], ['.n-v3-liste', 22, 'liste groupée'], ['.n-v3-alerte', 14, 'alerte']]) {
+    for (const [sel, ray, quoi] of [['.n-v3-heros', 22, 'héros'], ['.n-v3-tuiles:not(.av3-tuiles):not(.n-cases4) .n-v3-tuile', 22, 'tuile'], ['.av3-tuiles:not(.vq-une-ligne) .n-v3-tuile, .n-cases4:not(.vq-une-ligne) .n-v3-tuile', 20, 'case d’Achats ou de Ventes'], ['.n-cases4.vq-une-ligne:not(.av3-tuiles) .n-v3-tuile', 22, 'pilule de statut (13 déc., une ligne)'], ['.av3-tel .av3-tuiles.vq-une-ligne .n-v3-tuile', 24, 'case d’Achats au téléphone (13 déc., Julien : « des boutons plus petits pour que tout rentre » ; 17 déc. : ronde comme les pilules de Ventes)'], ['.n-v3-liste', 22, 'liste groupée'], ['.n-v3-alerte', 22, 'alerte']   /* (18 déc., train #2226, approuvé par le coordinateur) la v4 de src/natif/v4.css : « une rangée carte (rayon 22), sans contour » ; 14 était la v3 */]) {
       const e = [...main.querySelectorAll(sel)].find(vis); if (!e) continue;
       ecart(quoi + ' : rayon', parseFloat(getComputedStyle(e).borderTopLeftRadius), ray, 0.1);
       const cse = getComputedStyle(e); if (parseFloat(cse.borderTopWidth) > 0 && !/^rgba\(0, 0, 0, 0\)$|transparent/.test(cse.borderTopColor)) out.geo.push(quoi + ' : bordure ' + cse.borderTopColor + ' (la v4 n’en a aucune)');
@@ -306,9 +306,9 @@ function juger({ W, sombre, onglet }) {
       // (17 déc., ventes-entete — Julien : « augmenter la largeur des annonces pour mettre le prix ») une rangée de VENTE : photo 56,
       // 52 à côté du rond d'« À envoyer » ; le titre sur UNE ligne (`n-titre-1l`, revue du soir) ôte la 2e ligne de titre : 108 − 8.
       const vente = lg.classList.contains('n-vt-rang');
-      ecart('vignette : côté', r.width, vente ? (lg.classList.contains('n-v3-ligne-debut') ? 52 : 56) : 50, 0.6); // (13 déc., Julien, capture de Kops) une vente porte sa LIGNE DU TRANSPORT (logo + transporteur · point relais) : 76 + 32.
+      ecart('vignette : côté', r.width, vente ? (lg.classList.contains('n-v3-ligne-debut') ? 52 : 56) : 56, 0.6);   // (18 déc., train #2226) #2216 plus-vivant : photos des listes 56 hors vente // (13 déc., Julien, capture de Kops) une vente porte sa LIGNE DU TRANSPORT (logo + transporteur · point relais) : 76 + 32.
       const sous2 = [...lg.querySelectorAll(':scope .n-v3-ligne-sous2')].some(vis); const uneLigne = !!lg.querySelector(':scope .n-titre-1l');
-      if (!vente) ecart('ligne : haut', lg.getBoundingClientRect().height, sous2 ? 108 : 76, 1);
+      if (!vente) ecart('ligne : haut', lg.getBoundingClientRect().height, sous2 ? 108 : 82, 1);   // (18 déc., train #2226) la rangée suit la photo de 56 (+6)
       else { const h = lg.getBoundingClientRect().height; if (h < 64 || h > (sous2 ? (uneLigne ? 100 : 108) : 80) + 1) out.geo.push(`ligne : haut ${Math.round(h)} (vente ${sous2 ? (uneLigne ? 100 : 108) : '≤ 80'})`); } }
   }
   if (tel) {

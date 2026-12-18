@@ -9,6 +9,7 @@ import ecran_fin17 from './fr/fin17.js';   // (17 déc., traductions-17dec) dern
 import ecran_pages17 from './fr/pages17.js';   // (17 déc., traductions-17dec) SMS de colis, N°, import, tes données, agenda, rappels
 import ecran_divers17 from './fr/divers17.js';   // (17 déc., traductions-17dec) Vestiaire, sites, sources d’achat, imprimante
 import ecran_periodes17 from './fr/periodes17.js';   // (17 déc., traductions-17dec) périodes, calendrier, Argent
+import ecran_trainRestes17 from './fr/trainRestes17.js';   // (17 déc., train #2226) textes des modules, repli trOu
 import ecran_reglages17 from './fr/reglages17.js';   // (17 déc., traductions-17dec) Paramètres : sous-pages
 import ecran_libelles17 from './fr/libelles17.js';   // (17 déc., traductions-17dec) les mots de l’app (src/libelles.js : notions et verbes)
 import ecran_maSemaine17 from './fr/maSemaine17.js';   // (17 déc., traductions-17dec) Ma semaine, raisons courtes des chiffres, vitesse d’envoi
@@ -2936,6 +2937,7 @@ export default {
   ...ecran_pages17,
   ...ecran_divers17,
   ...ecran_periodes17,
+  ...ecran_trainRestes17,
   ...ecran_reglages17,
   ...ecran_libelles17,
   ...ecran_maSemaine17,

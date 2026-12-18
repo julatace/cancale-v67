@@ -85,7 +85,8 @@ export function faireGesteSite(x, g, relire) {
   if (g.geste === 'ouvrir') { try { window.open(LIENS_MES_SITES[x.site], '_blank', 'noopener'); } catch (_) {} return undefined; }
   if (g.geste === 'extension') return aller('?tab=extension');
   // Relié : l'ESPACE du site (ses cases : ventes, messages, annonces…) — l'entrée de navigation de chaque site, Leboncoin et Vestiaire compris.
-  if (g.geste === 'comptes') return aller('?tab=espace_' + x.site);
+  // (17 déc., train #2226) Chaque lien écrit en entier : audit-liens-ecrans vérifie que chacun mène à un écran qui existe.
+  if (g.geste === 'comptes') { const lien = { vinted: '?tab=espace_vinted', leboncoin: '?tab=espace_leboncoin', vestiaire: '?tab=espace_vestiaire', ebay: '?tab=espace_ebay' }[x.site]; return lien ? aller(lien) : undefined; }
   if (g.geste === 'relire') return relire && relire();
   return undefined;
 }

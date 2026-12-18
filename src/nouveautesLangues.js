@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'controles-sans-notification': {
+    en: ['No more “figure to check” notifications', 'Internal checks stay in “All good?”.'],
+    es: ['Se acabaron las notificaciones «cifra que revisar»', 'Los controles internos se quedan en «¿Todo bien?».'],
+    it: ['Basta notifiche «cifra da verificare»', 'I controlli interni restano in «Tutto bene?».'],
+    de: ['Keine Mitteilung „Zahl prüfen“ mehr', 'Interne Kontrollen bleiben in „Alles okay?“.'],
+  },
   'note-acheteur-vu': {
     en: ['The buyer’s rating in the sale', 'A member opened on Vinted shows their rating here.'],
     es: ['La valoración del comprador en la venta', 'Un miembro abierto en Vinted muestra aquí su valoración.'],
