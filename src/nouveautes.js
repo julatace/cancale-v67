@@ -67,8 +67,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'stats-comme-journee', date: '2026-12-18', titre: 'Statistiques claires, comme Ma journée', phrase: 'Une question par carte : vendu, gagné, ce qui part vite.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stq="vendu"]' },
   // (18 déc., sans-cle-detourage) docs/passation/2026-12-18-sans-cle-detourage.md : plus aucune clé de détourage ; tuto + choix + fond.
   { id: 'studio-tuto-fond', date: '2026-12-18', titre: 'Studio photo : tuto et fond au choix', phrase: 'Détourer ou non, sur ton fond, sans clé.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (18 déc., lot chat-aide) Julien : « fais un chat dans lequel je pourrai répondre » — Paramètres → Aide, et « Une question ? ».
-  { id: 'chat-aide', date: '2026-12-18', titre: 'Discuter avec VRM, dans l’app', phrase: 'Ta question, une capture : la réponse arrive ici.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-aide-chat]' },
   // (18 déc., ext. 5.700, kops-requetes) Kops et V-Tools lus par requêtes, sans piloter ; leurs conversations par compte.
   // (18 déc., kops-capte) Julien : « dans les achats, un endroit Kops comme pour les comptes Vinted ».
   { id: 'achats-kops-comptes', date: '2026-12-18', titre: 'Kops dans Achats, ses comptes au choix', phrase: 'Touche Kops, puis choisis un ou plusieurs comptes.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fsc-site="kops"]' },

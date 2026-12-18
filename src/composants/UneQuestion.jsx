@@ -28,20 +28,18 @@ export function lireConfigAide(enTete) {
 }
 
 // « Pas trouvé ? » : les deux gestes humains. `onEcrire` ouvre « Écrire à VRM » ; la communauté n'existe que si son lien est posé.
-// (18 déc., lot chat-aide) « Discuter avec VRM » en tête : le chat d'aide (src/composants/AideChat.jsx), la réponse arrive DANS l'app.
-export function PasTrouve({ config, onEcrire, onDiscuter = null, fort = false, Icon = null }) {
+export function PasTrouve({ config, onEcrire, fort = false, Icon = null }) {
   const communaute = config && config.communaute;
   return (
     <Groupe titre={tr('question.pasTrouve')} attrs={{ 'data-question-pas-trouve': fort ? 'fort' : '' }}>
-      {onDiscuter ? <Rangee icone={Icon ? <Icon name="chat" size={22}/> : null} titre={tr('aidechat.reglage.lib')} sousTitre={tr('aidechat.reglage.desc')} fin="chevron" onClick={onDiscuter} attrs={{ 'data-question-discuter': '' }}/> : null}
-      <Rangee icone={Icon ? <Icon name="mail" size={22}/> : null} titre={tr('question.ecrire')} sousTitre={tr('question.ecrireDetail')} fin="chevron" onClick={onEcrire} attrs={{ 'data-question-ecrire': '' }}/>
+      <Rangee icone={Icon ? <Icon name="chat" size={22}/> : null} titre={tr('question.ecrire')} sousTitre={tr('question.ecrireDetail')} fin="chevron" onClick={onEcrire} attrs={{ 'data-question-ecrire': '' }}/>
       {communaute ? <Rangee icone={Icon ? <Icon name="users" size={22}/> : null} titre={tr('question.communaute')} sousTitre={tr('question.communauteDetail')} fin="chevron"
         onClick={() => { try { window.open(communaute, '_blank', 'noopener,noreferrer'); } catch (_) {} }} attrs={{ 'data-question-communaute': '' }}/> : null}
     </Groupe>
   );
 }
 
-export function UneQuestion({ ouverte, onFermer, onEcrire, onDiscuter = null, enTete, vend = 'sneakers', mode = 'complet', requete = '', Icon = null }) {
+export function UneQuestion({ ouverte, onFermer, onEcrire, enTete, vend = 'sneakers', mode = 'complet', requete = '', Icon = null }) {
   useLangue();
   const [q, setQ] = React.useState(requete);
   const [choisie, setChoisie] = React.useState(null);
@@ -81,7 +79,7 @@ export function UneQuestion({ ouverte, onFermer, onEcrire, onDiscuter = null, en
             {autres.map((e) => <Rangee key={cleDe(e)} titre={titreDe(e)} fin="chevron" onClick={() => setChoisie(e)} attrs={{ 'data-question-autre': cleDe(e) }}/>)}
           </Groupe>
         ) : null}
-        <PasTrouve config={config} onEcrire={onEcrire} onDiscuter={onDiscuter ? () => onDiscuter(q) : null} fort={!meilleure && !R.vide} Icon={Icon}/>
+        <PasTrouve config={config} onEcrire={onEcrire} fort={!meilleure && !R.vide} Icon={Icon}/>
       </div>
     </Feuille>
   );
