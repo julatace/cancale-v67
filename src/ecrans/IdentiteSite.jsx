@@ -22,13 +22,8 @@ import { MarqueSite, nomMarqueSite } from '../plateformes/MarqueSite.jsx';
 import { texteNombre } from './espaceNombres.js';
 import './espace-site.css';
 
-export const DIRECTIONS_IDENTITE = Object.freeze(['a', 'b', 'c']);
-// La direction de CETTE branche (claude/identite-sites-{a,b,c}-18dec).
-export const DIRECTION_IDENTITE = 'a';
-export function directionIdentite() {
-  try { const v = typeof localStorage !== 'undefined' ? localStorage.getItem('vrm_identite_banc') : null; if (v === 'aucune') return ''; if (DIRECTIONS_IDENTITE.includes(v)) return v; } catch (_) { /* rien */ }
-  return DIRECTION_IDENTITE;
-}
+import { directionIdentite } from './identiteDirection.js';
+export { directionIdentite, DIRECTION_IDENTITE, DIRECTIONS_IDENTITE } from './identiteDirection.js';
 
 const nbLu = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null);
 const initiale = (s) => (String(s || '').trim().charAt(0) || '').toUpperCase();

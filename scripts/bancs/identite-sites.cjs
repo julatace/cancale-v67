@@ -95,7 +95,8 @@ async function ouvrirEbay(nav, W, sombre, variante) {
     localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_ebay_guide_vu', '1'); localStorage.setItem('vrm_design_v2', '1');
     localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_bascule_mineral_v1', '1');
     localStorage.setItem('vrm_ebay_accompagnement', JSON.stringify({ mode: 'expert', vues: Object.fromEntries('jour publier annonces offres commandes argent acheteurs retours auto messages sante trafic promo analyse'.split(' ').map((k) => [k, true])) }));
-    if (variante && variante !== 'avant') localStorage.setItem('vrm_identite_banc', variante);
+    localStorage.setItem('vrm_identite_banc', variante === 'avant' ? 'aucune' : variante);
+    localStorage.setItem('vrm_onglets_barre', JSON.stringify({ v: 1, barre: ['journee', 'paires', 'ventes', 'ebay'], rev: 1, at: Date.now() }));
   } catch (_) {} }, [!!sombre, variante]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => { const m = /i\.ebayimg\.com\/images\/g\/p(\d+)\//.exec(r.request().url()); if (m) return r.fulfill({ status: 200, contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' }, body: exemple(+m[1] + 2) }); return r.abort(); });
   await pg.route('**/rest/v1/**', (route) => {
@@ -145,7 +146,8 @@ async function un(nav, site, variante, W, th) {
   let o;
   if (site === 'ebay') o = await ouvrirEbay(nav, W, th === 'sombre', variante);
   else {
-    const local = { ...pubs(), ...(variante !== 'avant' ? { vrm_identite_banc: variante } : {}) };
+    // La barre de Julien (sa capture du 18 déc.) : Aujourd'hui · Annonces · Ventes · <le site> · Plus.
+    const local = { ...pubs(), vrm_identite_banc: variante === 'avant' ? 'aucune' : variante, vrm_onglets_barre: { v: 1, barre: ['journee', 'paires', 'ventes', site], rev: 1, at: Date.now() } };
     o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [main(), ...moisson()], comptes: H.COMPTE, panne: null }, tab: 'espace_' + site, local, creeLe: iso(90) });
   }
   const pg = o.pg;
@@ -156,6 +158,10 @@ async function un(nav, site, variante, W, th) {
   await pg.evaluate(() => { window.scrollTo(0, 0); for (const el of document.querySelectorAll('*')) if (el.scrollTop) el.scrollTop = 0; }).catch(() => {});
   await pg.waitForTimeout(400);
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `${variante}-${site}-${W}-${th}.png`) }).catch(() => {}); }
+  const barre = await pg.evaluate(() => { const m = document.querySelector('.n-onglets [aria-current="page"] .vrm-marque-site'); if (!m) return null; const p = m.querySelector('path'); const b = m.closest('.n-onglets'); return { marque: getComputedStyle(m).color, trace: p ? getComputedStyle(p).fill + '/' + getComputedStyle(p).stroke : '', fond: getComputedStyle(b).backgroundColor, libelle: getComputedStyle(m.closest('[aria-current]')).color }; }).catch(() => null);
+  console.log('    barre ' + T + ' ' + JSON.stringify(barre));
+  const tete = await pg.evaluate(() => { const h = [...document.querySelectorAll('h1')].find((e) => e.getBoundingClientRect().width > 0); if (!h) return null; const z = h.getBoundingClientRect(); const ronds = [...document.querySelectorAll('[data-v4-rond], .n-barre-droite button, [data-n-coque-compte]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top < 140; }).map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('data-v4-rond') || e.getAttribute('aria-label'), Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }); let p = h; const chaine = []; for (let i = 0; i < 6 && p; i++, p = p.parentElement) chaine.push(p.tagName + '.' + String(p.className).split(' ').slice(0, 2).join('.')); return { titre: [Math.round(z.left), Math.round(z.top), Math.round(z.right), Math.round(z.bottom)], ronds, chaine }; }).catch(() => null);
+  console.log('    tete ' + T + ' ' + JSON.stringify(tete));
   if (variante !== 'avant') {
     const x = await sonde(pg);
     dit(!!x && x.variante === variante && x.site === site, `${T} I1 le bloc d'identité porte sa direction et son site`, x);
