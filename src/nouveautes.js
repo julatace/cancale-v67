@@ -163,13 +163,11 @@ export const NOUVEAUTES = Object.freeze([
   // (17 déc., finitions) Un total incomplet : la somme connue, et ce qui manque nommé dessous (plus « au moins » ni « pas tout lu »).
   { id: 'filtre-statut-libre', date: '2026-12-17', titre: 'Extension : filtre de statut libre', phrase: 'Rien coché d’office : touche « En vente », seules elles restent.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'extension-coherente', date: '2026-12-17', titre: 'Extension : une seule vérité partout', phrase: 'Robot, panneau, fenêtre disent pareil ; l’ordinateur télécharge son paquet.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
-  { id: 'manque-nomme', date: '2026-12-17', titre: 'Ce qui manque, dit en clair', phrase: 'La somme connue, et dessous : 3 ventes sans montant.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., onglet-vinted-carre) docs/passation/2026-12-17-sites-et-vinted.md : l'onglet d'un site en cases carrées, un nombre vivant chacune.
   { id: 'espace-carre', date: '2026-12-17', titre: 'L’onglet Vinted en cases carrées', phrase: 'À envoyer, non lus, à retirer, en ligne : d’un coup d’œil.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire'], cible: '[data-espace-site]' },
   // (17 déc., accueil-perso) docs/passation/2026-12-17-notifications-accueil.md : Aujourd'hui met d'abord le site qui vend le plus.
   { id: 'accueil-sites', date: '2026-12-17', titre: 'Ton site qui vend le plus, d’abord', phrase: 'Aujourd’hui range tes sites selon tes ventes ; à la main aussi.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-sites]' },
   // (17 déc., partager-mois) src/partageMois.js, src/natif/partageMoisImage.js, src/natif/ecrans/PartagerMois.jsx : l'image du mois
-  { id: 'partager-mois', date: '2026-12-17', titre: 'Partager mon mois en une image', phrase: 'Montants ou pourcentages, sans nom ni pseudo.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
   // (17 déc., boutons-propres) scripts/bancs/boutons-sans-anneau.cjs : aucun contour au doigt, le choisi plein, l'anneau seulement au clavier.
   { id: 'plus-vivant', date: '2026-12-17', titre: 'Chiffres plus forts, le vert pour un gain', phrase: 'Annonces : photos un peu plus grandes, 7 rangées gardées.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'noir-vivant', date: '2026-12-17', titre: 'Le noir, plus vivant', phrase: 'Texte blanc, gris lisibles, logos sur tuile claire.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },

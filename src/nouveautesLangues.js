@@ -11,31 +11,37 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Ventas recibidas por correo, también en Anuncios', 'Visibles aunque el anuncio no se haya leído; un toque abre la venta.'],
     it: ['Vendite ricevute per e-mail, anche in Annunci', 'Visibili anche senza annuncio letto; un tocco apre la vendita.'],
     de: ['Per E-Mail erhaltene Verkäufe, auch in Anzeigen', 'Sichtbar auch ohne gelesene Anzeige; ein Tippen öffnet den Verkauf.'],
+  },
   'relier-proches': {
     en: ['Link: the right items first', 'Same brand, same model, newest on top.'],
     es: ['Vincular: los artículos correctos primero', 'Misma marca, mismo modelo, los más recientes arriba.'],
     it: ['Collega: prima gli articoli giusti', 'Stessa marca, stesso modello, i più recenti in cima.'],
     de: ['Verknüpfen: die passenden Artikel zuerst', 'Gleiche Marke, gleiches Modell, die neuesten oben.'],
+  },
   'vendu-email-retirer': {
     en: ['Sold by e-mail: take it down elsewhere', 'A notification gives the number and where it is still listed.'],
     es: ['Vendido por e-mail: retíralo en otros sitios', 'Una notificación indica el N° y dónde sigue en venta.'],
     it: ['Venduto via e-mail: ritiralo altrove', 'Una notifica indica il N° e dove è ancora in vendita.'],
     de: ['Per E-Mail verkauft: woanders entfernen', 'Eine Mitteilung nennt die Nr. und wo er noch online ist.'],
+  },
   'stats-comme-journee': {
     en: ['Clear statistics, like My day', 'One question per card: sold, earned, what sells fast.'],
     es: ['Estadísticas claras, como Mi día', 'Una pregunta por tarjeta: vendido, ganado, lo que vuela.'],
     it: ['Statistiche chiare, come La mia giornata', 'Una domanda per scheda: venduto, guadagnato, cosa va via veloce.'],
     de: ['Klare Statistiken, wie Mein Tag', 'Eine Frage pro Karte: verkauft, verdient, was schnell geht.'],
+  },
   'studio-tuto-fond': {
     en: ['Photo studio: tutorial and your background', 'Remove the background or not, on your background, no key.'],
     es: ['Estudio de fotos: tutorial y fondo a elegir', 'Recortar o no, sobre tu fondo, sin clave.'],
     it: ['Studio foto: tutorial e sfondo a scelta', 'Scontornare o no, sul tuo sfondo, senza chiave.'],
     de: ['Fotostudio: Anleitung und Hintergrund nach Wahl', 'Freistellen oder nicht, auf deinem Hintergrund, ohne Schlüssel.'],
+  },
   'chat-aide': {
     en: ['Chat with VRM, in the app', 'Your question, a screenshot: the answer comes here.'],
     es: ['Habla con VRM, en la app', 'Tu pregunta, una captura: la respuesta llega aquí.'],
     it: ['Chatta con VRM, nell’app', 'La tua domanda, uno screenshot: la risposta arriva qui.'],
     de: ['Mit VRM chatten, in der App', 'Deine Frage, ein Bildschirmfoto: Die Antwort kommt hier.'],
+  },
   'messages-rangee-kops': {
     en: ['Messages: the item on the right, the account', 'Username, account, “6 min ago”, the item as a thumbnail.'],
     es: ['Mensajes: el artículo a la derecha, la cuenta', 'Usuario, cuenta, «hace 6 min», el artículo en miniatura.'],
@@ -95,11 +101,13 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Favoritos: Vestiaire funciona, Vinted sigue solo', 'Abre un me gusta en la campana de Vestiaire y envía.'],
     it: ['Preferiti: Vestiaire riparte, Vinted riprende da solo', 'Apri un mi piace nella campanella Vestiaire, poi invia.'],
     de: ['Favoriten: Vestiaire läuft, Vinted macht allein weiter', 'Öffne ein Like in der Vestiaire-Glocke, dann senden.'],
+  },
   'argent-fiche-clair': {
     en: ['Money and item card, easier to read', 'Profit explained, bottom list grouped, purchase price in one tap.'],
     es: ['Dinero y ficha, más legibles', 'Beneficio explicado, lista inferior agrupada, precio de compra en un toque.'],
     it: ['Soldi e scheda più leggibili', 'Utile spiegato, elenco in basso raggruppato, prezzo d’acquisto in un tocco.'],
     de: ['Geld und Artikelkarte, klarer', 'Gewinn erklärt, untere Liste gruppiert, Einkaufspreis mit einem Tipp.'],
+  },
   'studio-suite': {
     en: ['After the watermark: prepare the listing', 'Or later: the item waits “In progress” in the studio.'],
     es: ['Tras la marca: preparar el anuncio', 'O más tarde: el artículo espera «En preparación» en el estudio.'],
@@ -165,11 +173,13 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['iPhone: todos tus anuncios leídos', 'El robot ya no habla de moderación.'],
     it: ['iPhone: tutti i tuoi annunci letti', 'Il robot non parla più di moderazione.'],
     de: ['iPhone: alle deine Anzeigen gelesen', 'Der Roboter spricht nicht mehr von Moderation.'],
+  },
   'rangees-articles': {
     en: ['Your items in clean rows', 'Price and account under the title, “4 h ago”.'],
     es: ['Tus artículos en filas claras', 'Precio y cuenta bajo el título, «hace 4 h».'],
     it: ['I tuoi articoli in righe pulite', 'Prezzo e account sotto il titolo, «4 h fa».'],
     de: ['Deine Artikel in klaren Zeilen', 'Preis und Konto unter dem Titel, „vor 4 Std.“.'],
+  },
   'republier-main-propre': {
     en: ['Repost by hand, in three steps', 'VRM finds the new listing by itself.'],
     es: ['Republicar a mano, en tres pasos', 'VRM encuentra solo el anuncio nuevo.'],
@@ -211,6 +221,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Vinted: valoraciones, seguidores, restricciones captadas', 'Lo que muestran tus páginas de Vinted llega a Salud de las cuentas.'],
     it: ['Vinted: valutazioni, follower, restrizioni acquisite', 'Ciò che mostrano le tue pagine Vinted arriva in Salute degli account.'],
     de: ['Vinted: Bewertungen, Follower, Beschränkungen erfasst', 'Was deine Vinted-Seiten zeigen, landet in Kontogesundheit.'],
+  },
   'controles-sans-notification': {
     en: ['No more “figure to check” notifications', 'Internal checks stay in “All good?”.'],
     es: ['Se acabaron las notificaciones «cifra que revisar»', 'Los controles internos se quedan en «¿Todo bien?».'],
@@ -234,11 +245,13 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Un aviso de incidencia para todos', 'Tu frase arriba en la app, para cada vendedor.'],
     it: ['Un avviso di incidente per tutti', 'La tua frase in alto nell’app, per ogni venditore.'],
     de: ['Ein Störungsbanner für alle', 'Dein Satz oben in der App, bei jedem Verkäufer.'],
+  },
   'communaute-demande-discord': {
     en: ['Community: add me on Discord?', 'One question, Yes or No, then Discord. No more messages.'],
     es: ['Comunidad: ¿me agregas en Discord?', 'Una pregunta, Sí o No, y luego Discord. Sin mensajes.'],
     it: ['Community: mi aggiungi su Discord?', 'Una domanda, Sì o No, poi Discord. Niente più messaggi.'],
     de: ['Community: Auf Discord hinzufügen?', 'Eine Frage, Ja oder Nein, dann Discord. Keine Nachrichten mehr.'],
+  },
   'achats-kops-comptes': {
     en: ['Kops in Purchases, pick its accounts', 'Tap Kops, then choose one or more accounts.'],
     es: ['Kops en Compras, elige sus cuentas', 'Toca Kops y elige una o varias cuentas.'],
@@ -298,11 +311,13 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Automatismos: un interruptor, una explicación', 'Lo que haría ahora, sus protecciones, luego Activar.'],
     it: ['Automatismi: un interruttore, una spiegazione', 'Cosa farebbe ora, le sue protezioni, poi Accendi.'],
     de: ['Automatiken: ein Schalter, eine Erklärung', 'Was sie jetzt täte, ihre Schutzregeln, dann Einschalten.'],
+  },
   'hors-ligne-pareil': {
     en: ['Offline, the same app', 'Your screens and photos stay; a badge says “Offline”.'],
     es: ['Sin conexión, la misma app', 'Tus pantallas y fotos se quedan; una insignia dice «Sin conexión».'],
     it: ['Offline, la stessa app', 'Schermate e foto restano; un badge dice «Offline».'],
     de: ['Offline, dieselbe App', 'Deine Ansichten und Fotos bleiben; ein Hinweis zeigt „Offline“.'],
+  },
   'actions-groupees': {
     en: ['Select several items at once', 'Lower, relist, hide, edit: never below the floor.'],
     es: ['Seleccionar varios artículos a la vez', 'Bajar, republicar, ocultar, editar: nunca bajo el suelo.'],
@@ -338,6 +353,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tu objetivo del mes, en anillo', 'Vendido frente al objetivo, el porcentaje, los días que quedan.'],
     it: ['Il tuo obiettivo del mese, ad anello', 'Venduto rispetto all’obiettivo, la percentuale, i giorni rimasti.'],
     de: ['Dein Monatsziel als Ring', 'Verkauft gegenüber dem Ziel, der Prozentsatz, die verbleibenden Tage.'],
+  },
   'vendre-partout': {
     en: ['Sell everywhere from the item sheet', 'Leboncoin, Vestiaire, eBay: what’s missing, then one tap.'],
     es: ['Vender en todas partes desde la ficha', 'Leboncoin, Vestiaire, eBay: lo que falta, luego un toque.'],
@@ -379,11 +395,13 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Extensión: una sola verdad', 'Robot, panel y ventana coinciden; el ordenador descarga su paquete.'],
     it: ['Estensione: una sola verità', 'Robot, pannello, finestra concordano; il computer scarica il suo pacchetto.'],
     de: ['Erweiterung: eine Wahrheit überall', 'Roboter, Panel, Fenster sagen dasselbe; der Computer lädt sein Paket.'],
+  },
   'sans-bordures': {
     en: ['No more outlines, matching menus', 'Flat cards; every “⋯” has the same style.'],
     es: ['Sin contornos, menús iguales', 'Tarjetas planas; cada «⋯» tiene el mismo estilo.'],
     it: ['Niente contorni, menu uguali', 'Schede piatte; ogni «⋯» ha lo stesso stile.'],
     de: ['Keine Umrandungen, gleiche Menüs', 'Flache Karten; jedes „⋯“ hat denselben Stil.'],
+  },
   'espace-vinted-tuiles': {
     en: ['The Vinted tab, in tiles', 'Listings, sales, messages: each with its number.'],
     es: ['La pestaña Vinted, en mosaicos', 'Anuncios, ventas, mensajes: cada uno con su número.'],
@@ -419,16 +437,19 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Pedidos de eBay por enviar en Hoy', 'eBay da la etiqueta: el botón abre tus pedidos.'],
     it: ['Ordini eBay da spedire su Oggi', 'eBay fornisce l’etichetta: il pulsante apre i tuoi ordini.'],
     de: ['eBay-Bestellungen zu versenden auf Heute', 'eBay liefert das Etikett: der Knopf öffnet deine Bestellungen.'],
+  },
   'titre-des-l-ouverture': {
     en: ['Title and tabs right away', 'While loading, only your data stays grey.'],
     es: ['El título y las pestañas al instante', 'Mientras carga, solo tus datos quedan en gris.'],
     it: ['Titolo e schede subito', 'Durante il caricamento, solo i tuoi dati restano grigi.'],
     de: ['Titel und Tabs sofort', 'Beim Laden bleiben nur deine Daten grau.'],
+  },
   'messages-tout-de-suite': {
     en: ['Messages opens instantly', 'Your conversations show right away, with no jump.'],
     es: ['Mensajes se abre al instante', 'Tus conversaciones aparecen enseguida, sin saltos.'],
     it: ['Messaggi si apre subito', 'Le tue conversazioni appaiono subito, senza salti.'],
     de: ['Nachrichten öffnet sofort', 'Deine Unterhaltungen erscheinen sofort, ohne Sprung.'],
+  },
   'ouverture-apres-mise-a-jour': {
     en: ['Opens instantly, even after an update', 'Your latest figures right away, then refreshed in place.'],
     es: ['Se abre al instante, incluso tras una actualización', 'Tus últimas cifras enseguida, luego actualizadas en su sitio.'],

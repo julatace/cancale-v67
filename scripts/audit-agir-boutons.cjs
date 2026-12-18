@@ -45,7 +45,8 @@ const BOUTONS = [
   ['Choix « Republier » : « En ligne → brouillon »', 'agir/ChoixRepublier.jsx', "const brouillonOk = autoOk && jB.ok;", 'const brouillonOk = autoOk;'],
   ['Brouillon prêt : « Valider »', 'agir/BrouillonsAValider.jsx', "const ok = j.ok && !envoye;", 'const ok = !envoye;'],
   ['Choix « Republier » : la ligne courte et le geste', 'agir/ChoixRepublier.jsx', "<PasConnectee verdict={j.verdict}/>", "{null}"],
-  ['Annonces : gestes d\'un article (feuille)', 'natif/ecrans/Annonces.jsx', "indisponible={!!x.porte} raison={x.porte ? x.porte.raison : ''} onClick={x.porte ? undefined :", "indisponible={false} raison={''} onClick={"],
+  // (18 déc., train) la raison de la porte se tait quand le groupe dit déjà la sienne (`gr.raison`) ; la porte, elle, éteint toujours.
+  ['Annonces : gestes d\'un article (feuille)', 'natif/ecrans/Annonces.jsx', "indisponible={!!x.porte} raison={x.porte && !gr.raison ? x.porte.raison : ''} onClick={x.porte ? undefined :", "indisponible={false} raison={''} onClick={"],
   ['Annonces : gestes glissés (Baisser, Republier)', 'natif/ecrans/AnnoncesCartes.jsx', "e.stopPropagation(); if (x.porte) return;", 'e.stopPropagation();'],
   ['Republier N (plein)', 'natif/ecrans/RepublierPriorite.jsx', "const refus = j.ok && porte ? porte(j.compte) : null;", 'const refus = null;'],
   ['Republier UNE annonce', 'natif/ecrans/RepublierPriorite.jsx', "onClick={refus ? undefined : onClick}", 'onClick={onClick}'],
@@ -70,7 +71,11 @@ const BOUTONS = [
   // (App.jsx `ACTIONS_LIAISON.supprimerAnnonce` ⇒ `supprimerLbcAgir`, panneau sinon) — la porte du compte de CETTE annonce.
   ['Relier : supprimer l\'annonce d\'un article vendu', 'LiaisonSites.jsx', "const ok = !site || j.ok;", 'const ok = true;'],
   ['Leboncoin : Supprimer', 'AnnoncesLeboncoin.jsx', "onClick={j.ok?()=>onSupprimer(", 'onClick={(()=>onSupprimer('],
-  ['Publier ailleurs : Leboncoin / Vestiaire', 'PublierAilleurs.jsx', "const bloque = c.manques.some((m) => m.bloque) || !vP.ok;", 'const bloque = c.manques.some((m) => m.bloque);'],
+  // (18 déc., train, #2259) + « En file » lu dans la file : déjà en file ⇒ éteint aussi ; la porte (`vP.ok`) reste.
+  ['Publier ailleurs : Leboncoin / Vestiaire', 'PublierAilleurs.jsx', "const bloque = c.manques.some((m) => m.bloque) || !vP.ok || !!c.enFile;", 'const bloque = c.manques.some((m) => m.bloque) || !!c.enFile;'],
+  // (18 déc., train, #2181) Actions groupées : chaque article coché passe la porte (`agirMaintenant`, au nom du compte de SON annonce) ;
+  // « Lancer » n'envoie que les commandes des articles admis (`envoyerSerie` ×2 : baisser, masquer).
+  ['Actions groupées : Baisser · Masquer', 'agir/ActionsGroupees.jsx', "const juger = (site, compte, geste) => agirMaintenant(site, compte, geste, 'file');", "const juger = () => ({ ok: true });"],
   ['Sneakers : lien du panneau', 'sneakers/FeuilleSneakers.jsx', "<BoutonCibles key={x.site + x.compte}", '<Bouton key={x.site + x.compte}'],
   ['Prix partout : la rangée du panneau', 'PrixPartout.jsx', "onClick={vP.ok ? () => ouvrirPanneau(cible) : undefined}", 'onClick={() => ouvrirPanneau(cible)}'],
   ['Messages eBay : Envoyer', 'ecrans/FilsTous.jsx', '<BoutonAgir site="ebay"', '<BoutonNatif site="ebay"'],
@@ -112,7 +117,7 @@ const BOUTONS = [
 const DEPARTS = {
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1, 'agir/BrouillonsAValider.jsx': 1,
   'ecrans/AnnoncesEgalite.jsx': 7,   /* (17 déc.) la série « Baisser N » des articles qui dorment */ 'ecrans/GestesDifferes.js': 1,   /* (17 déc., demarrage-leger) « Retirer partout » (retirerUnSiteRA) déplacé d'App.jsx tel quel */ 'ecrans/Comptabilite.jsx': 12,   /* (14 déc.) « Republier » : le choix (src/agir/ChoixRepublier.jsx) ; (17 déc.) + `envoyer` de la feuille (republierDansApp, la porte) */ 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
-  'facturePro/EnvoiConversation.jsx': 1, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
+  'facturePro/EnvoiConversation.jsx': 1, 'agir/ActionsGroupees.jsx': 2, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
   'vacances/VacancesPartout.jsx': 3, 'retourAction/RetoursAction.jsx': 1, 'decisions/DecisionsPorte.jsx': 1,
 };
 const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi
