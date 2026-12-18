@@ -3927,3 +3927,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 18 déc. (taille du fichier, claude/favoris-regressions-18dec)
 
 - **17 déc. · Capte tout (ext. 5.692 `captetout`)** : évaluations (pages vues + résumé, fusion), abonnés, ses favoris, restrictions, badges captés en PASSIF ; « Vu sur Vinted » dans Santé des comptes · `2026-12-17-capte-tout.md` · geste : installer 5.693.
+
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/publier-extension-18dec)
+
+- **17 déc. · Automatismes clairs (automatismes-clairs-17dec)** : un interrupteur par automatisme (groupes du panneau + « Vendu ailleurs »), allumer = feuille guidée (maintenant, gardes, « Allumer »), journal du robot + la trace serveur de #2066 (« Aujourd'hui », dernier geste, journal filtré) ; plancher prouvé (`audit-automatismes-clairs`) · `2026-12-17-automatismes-clairs.md` · geste : aucun.
