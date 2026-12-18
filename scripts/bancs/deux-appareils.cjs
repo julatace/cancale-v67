@@ -91,24 +91,33 @@ const champPrenom = async (pg) => {
   champ = pg.locator('input[aria-label="Ton prénom"]');
   return champ;
 };
-const ouvrirSaisiePrix = async (pg, base) => {
+// (17 déc., bancs réparés) « ⋯ Outils → Compléter les prix d'achat » (la saisie en série `[data-fillbuy]`) n'existe plus dans
+// Annonces v4 : la porte est l'atelier « Compléter » (src/completer/porte.js `ouvrirCompleter({ sujet: 'achat', num })`, l'évènement
+// `vrm:completer` qu'envoient Annonces et la fiche) — une carte par article, le pavé, « OK ». La MÊME exigence : chaque appareil
+// ouvre la saisie AVANT le premier prix, pose le prix de SON N°, et personne n'efface celui de l'autre.
+const ouvrirSaisiePrix = async (pg, base, numero) => {
   await pg.goto(base + '/?tab=cat_annonces', { waitUntil: 'domcontentloaded' });
-  // « ⋯ Outils » → « Compléter les prix d'achat » (le chemin de l'écran).
-  await H.attendre(async () => (await pg.getByRole('button', { name: /Outils/ }).count()) > 0, 15000);
-  await pg.getByRole('button', { name: /Outils/ }).first().click().catch(() => {});
-  await H.attendre(async () => (await pg.getByText(/Compl[ée]ter les prix d'achat/).count()) > 0, 5000);
-  await pg.getByText(/Compl[ée]ter les prix d'achat/).first().click().catch(() => {});
-  return H.attendre(async () => (await pg.locator('[data-fillbuy]').count()) > 0, 8000);
+  await H.attendre(async () => (await pg.locator('[data-eg-ecran]').count()) > 0, 15000);
+  await pg.waitForTimeout(800);
+  await pg.evaluate((num) => window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet: 'achat', num: String(num), lot: false, at: Date.now() } })), numero);
+  return H.attendre(async () => pg.evaluate((num) => { const c = document.querySelector('[data-cp-carte]'); const q = document.querySelector('[data-cp-question="achat"]');
+    return !!(c && q && (c.querySelector('.vrm-cp-plaque') || {}).textContent && /\d+/.exec(c.querySelector('.vrm-cp-plaque').textContent)[0] === String(num)); }, numero), 10000);
 };
-// Saisit un prix dans la ligne du N° voulu de la saisie en série.
+// Saisit un prix sur la carte COURANTE de l'atelier, seulement si c'est celle du N° voulu (sa plaque) : le pavé, puis « OK ».
 const saisirPrix = async (pg, numero, prix) => {
-  const i = await pg.evaluate((n) => { const champs = [...document.querySelectorAll('[data-fillbuy]')]; const c = champs.find((x) => { let p = x; for (let k = 0; k < 8 && p; k++) { if (/N°\s*(\d+)/.test(p.innerText || '') && (p.innerText || '').match(/N°\s*(\d+)/)[1] === n) return true; p = p.parentElement; } return false; }); return c ? c.getAttribute('data-fillbuy') : null; }, String(numero));
-  if (i == null) return false;
-  const champ = pg.locator(`[data-fillbuy="${i}"]`);
-  await champ.click(); await champ.fill(String(prix)); await champ.press('Enter');
+  const ok = await pg.evaluate((n) => { const c = document.querySelector('[data-cp-carte]'); const p = c && c.querySelector('.vrm-cp-plaque'); const m = p && /\d+/.exec(p.textContent || ''); return !!m && m[0] === n; }, String(numero));
+  if (!ok) return false;
+  if (!(await pg.locator('[data-cp-question="achat"][data-cp-mode="pave"]').count())) { await pg.locator('[data-cp-taper]').first().click().catch(() => {}); await pg.waitForTimeout(300); }
+  for (const t of String(prix)) await pg.locator(`[data-cp-carte] [data-cp-touche="${t}"], [data-cp-question="achat"] [data-cp-touche="${t}"]`).first().click().catch(() => {});
+  const vu = await pg.evaluate(() => (document.querySelector('[data-cp-question="achat"] [data-cp-affiche]') || { getAttribute: () => '' }).getAttribute('data-cp-affiche'));
+  if (vu !== String(prix)) return false;
+  await pg.locator('[data-cp-ok]').first().click().catch(() => {});
   return true;
 };
-const prixFiche = (d, id) => String(((d && d.vinted_annonce_numeros) || {})[id]?.buyPrice || '');
+// (17 déc.) L'atelier Compléter range le montant écrit « à la française » (« 41,00 ») : on compare le MONTANT, pas son écriture
+// (« 41 » = « 41,00 » ; vide reste vide, et un autre montant reste différent).
+const montant = (v) => { const t = String(v == null ? '' : v).trim().replace(/\s/g, '').replace(',', '.'); return t === '' || !isFinite(Number(t)) ? t : String(Number(t)); };
+const prixFiche = (d, id) => montant(((d && d.vinted_annonce_numeros) || {})[id]?.buyPrice || '');
 
 (async () => {
   const srv = await H.serveur(process.env.BANC_PORT || process.env.PORT || 0);
@@ -157,8 +166,8 @@ const prixFiche = (d, id) => String(((d && d.vinted_annonce_numeros) || {})[id]?
   }
   // ── C (deux appareils, la même carte : les prix d'achat) ───────────────────
   if (joue('C')) {
-    const okA = await ouvrirSaisiePrix(pA.pg, srv.url);
-    const okB = await ouvrirSaisiePrix(pB.pg, srv.url);
+    const okA = await ouvrirSaisiePrix(pA.pg, srv.url, 1);
+    const okB = await ouvrirSaisiePrix(pB.pg, srv.url, 2);
     dit(okA && okB, 'C : la saisie en série des prix d\'achat s\'ouvre sur les deux appareils');
     await pA.pg.screenshot({ path: path.join(CAPT, 'C-A-saisie.png') });
     dit(await saisirPrix(pA.pg, 1, '41'), 'C : A saisit le prix du N°1');
@@ -175,8 +184,8 @@ const prixFiche = (d, id) => String(((d && d.vinted_annonce_numeros) || {})[id]?
   if (joue('D')) {
     // Les deux onglets ont la saisie en série OUVERTE avant le premier prix.
     const o2 = await A.ouvrir('A2'); errs.push(o2.errs);
-    const ok1 = await ouvrirSaisiePrix(pA.pg, srv.url);
-    const ok2 = await ouvrirSaisiePrix(o2.pg, srv.url);
+    const ok1 = await ouvrirSaisiePrix(pA.pg, srv.url, 3);
+    const ok2 = await ouvrirSaisiePrix(o2.pg, srv.url, 4);
     dit(ok1 && ok2, 'D : la saisie en série est ouverte dans les deux onglets');
     dit(await saisirPrix(pA.pg, 3, '43'), 'D : onglet 1 saisit le prix du N°3');
     await H.attendre(() => prixFiche(H.dataMain(base), IDS[2]) === '43', 6000);
@@ -187,7 +196,7 @@ const prixFiche = (d, id) => String(((d && d.vinted_annonce_numeros) || {})[id]?
     const d = H.dataMain(base) || {};
     dit(prixFiche(d, IDS[3]) === '44', 'D : le prix du N°4 (onglet 2) est en base');
     dit(prixFiche(d, IDS[2]) === '43', 'D : le prix du N°3 (onglet 1) reste en base', JSON.stringify(prixFiche(d, IDS[2])));
-    const ls = await o2.pg.evaluate((ids) => { try { const f = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); return ids.map((id) => (f[id] || {}).buyPrice || '').join('/'); } catch (_) { return 'illisible'; } }, [IDS[2], IDS[3]]);
+    const ls = await o2.pg.evaluate((ids) => { try { const f = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); return ids.map((id) => (f[id] || {}).buyPrice || ''); } catch (_) { return null; } }, [IDS[2], IDS[3]]).then((l) => (l ? l.map(montant).join('/') : 'illisible'));
     dit(ls === '43/44', 'D : et les deux dans le navigateur', JSON.stringify(ls));
     await o2.pg.close();
   }

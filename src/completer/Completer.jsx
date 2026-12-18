@@ -162,10 +162,16 @@ export default function Completer({ demande = null, entrees, achats, liens = nul
   const nPlusTard = liste0.filter((a) => questionsDe(a, sujet, res ? res.miniActif : true).some((q) => sautees.has(a.cle + '|' + q)) && !qDe(a).length).length;
 
   // Le départ : l'article de SON N° (ouvrirCompleter({ num })), sinon là où il s'est arrêté.
+  // (17 déc., banc deux-appareils C) Un N° demandé qui n'est pas encore dans la file parce que les annonces ne sont pas
+  // encore LUES (`res.etat.annonces`) : on attend leur lecture avant de choisir le départ. Avant, la file des ventes
+  // arrivait seule, le N° n'y était pas, et l'atelier partait sur le premier article (la demande était perdue).
   if (res && !pret.current) {
-    pret.current = true;
     const parNum = demande && demande.num ? indexNumero(liste, demande.num) : -1;
-    dernierIdx.current = parNum >= 0 ? parNum : indexReprise(liste, lireReprise(), sujet);
+    const attendreAnnonces = parNum < 0 && !!(demande && demande.num) && !(res.etat && res.etat.annonces === 'lu');
+    if (!attendreAnnonces) {
+      pret.current = true;
+      dernierIdx.current = parNum >= 0 ? parNum : indexReprise(liste, lireReprise(), sujet);
+    }
   }
   // L'entrée « prix mini » avec beaucoup d'annonces : la règle en lot d'abord (3 touchers : ouvrir, choisir, poser).
   // Jugé UNE fois, mais seulement sur des annonces LUES : une file encore vide (annonces pas encore là) donnait
