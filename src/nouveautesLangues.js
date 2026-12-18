@@ -333,6 +333,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tu objetivo del mes, en anillo', 'Vendido frente al objetivo, el porcentaje, los días que quedan.'],
     it: ['Il tuo obiettivo del mese, ad anello', 'Venduto rispetto all’obiettivo, la percentuale, i giorni rimasti.'],
     de: ['Dein Monatsziel als Ring', 'Verkauft gegenüber dem Ziel, der Prozentsatz, die verbleibenden Tage.'],
+  'vendre-partout': {
+    en: ['Sell everywhere from the item sheet', 'Leboncoin, Vestiaire, eBay: what’s missing, then one tap.'],
+    es: ['Vender en todas partes desde la ficha', 'Leboncoin, Vestiaire, eBay: lo que falta, luego un toque.'],
+    it: ['Vendi ovunque dalla scheda', 'Leboncoin, Vestiaire, eBay: cosa manca, poi un tocco.'],
+    de: ['Überall verkaufen aus dem Artikelblatt', 'Leboncoin, Vestiaire, eBay: was fehlt, dann ein Tippen.'],
   },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
