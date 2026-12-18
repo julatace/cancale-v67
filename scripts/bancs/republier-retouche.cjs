@@ -242,6 +242,8 @@ const prepFinie = (pg, F, ms = 120000) => attendre(pg, (f) => { const p = docume
         if (!F) { await pg.screenshot({ path: cap('erreur') }); throw new Error('feuille absente'); }
         await prepFinie(pg, F);
         await pg.waitForTimeout(1800);   // la pose, puis l'envoi seul
+        // (18 déc., écran simple) envoyées seules ⇒ pas 2 : la rangée « Photos enregistrées » rouvre ses photos (retouche comprise)
+        if (await pg.$(`${F} [data-rgs-voir-photos="0"]`)) { await clic(pg, `${F} [data-rgs-voir-photos="0"]`); await pg.waitForTimeout(400); }
         // W2 un seul « Pourquoi ? » à l'étape Photos (la carte photo à sa place).
         const pq = await pg.evaluate((f) => { const sec = document.querySelector(`${f} [data-main-section="photos"]`); if (!sec) return -1; const w = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT); const vus = new Set(); let n;
           while ((n = w.nextNode())) { if (/Pourquoi/.test(n.nodeValue) && n.parentElement && n.parentElement.getBoundingClientRect().height > 0 && !n.parentElement.closest('[hidden], details:not([open]) > :not(summary)')) vus.add(n.parentElement); } return vus.size; }, F);
@@ -317,13 +319,17 @@ const prepFinie = (pg, F, ms = 120000) => attendre(pg, (f) => { const p = docume
             dit(parts.length === 1 && parts[0].noms.length === 14 && !/ à 10\b/.test(lib) && !lots, `W6 ${T} 14 photos : UN partage de 14 (« ${lib.trim()} »)`, { parts: parts.map((p) => p.noms.length), lib });
           }
         }
-        // W8 (après W6 : la feuille ouverte, celle des 14 au téléphone) le pied : « Retour », « Passer » et le geste ne se chevauchent jamais (étape Supprimer, les trois présents).
-        await pg.$eval(`${FQ || F} [data-main-aller="supprimer"]`, (x) => x.click()).catch(() => {}); await pg.waitForTimeout(500);
+        // W8 (après W6 : la feuille ouverte, celle des 14 au téléphone) le pied : rien ne se chevauche ni ne sort. (18 déc., écran
+        // simple) Retiré : « Retour » et « Passer » (plus de navigation entre étapes) — le pied du pas 2 porte SON geste
+        // (« Ouvrir sur Vinted ») ; le pied le plus chargé (une série au pas 3 : « Article suivant » + « Ouvrir Vinted ») est jugé
+        // par republier-main-file (F13). Ses photos refermées, au pas où il est.
+        if (await pg.$(`${FQ || F} [data-rgs-voir-photos="1"]`)) { await clic(pg, `${FQ || F} [data-rgs-voir-photos="1"]`); await pg.waitForTimeout(400); }
+        await pg.waitForTimeout(500);
         const pied = await pg.evaluate((f) => { const p = document.querySelector(`${f} [data-rg-pied]`); if (!p) return null;
           const r = [...p.querySelectorAll('button')].filter((x) => x.getBoundingClientRect().width > 0).map((x) => { const b = x.getBoundingClientRect(); return { g: Math.round(b.left), d: Math.round(b.right), t: (x.textContent || '').trim().slice(0, 24), lib: x.querySelector('.n-bouton-libelle') ? x.querySelector('.n-bouton-libelle').scrollWidth > x.querySelector('.n-bouton-libelle').clientWidth + 1 : false }; });
           const chev = r.some((a, i) => r.some((b, j) => j > i && a.d > b.g - 4 && b.d > a.g - 4)); return { r, chev, pr: Math.round(p.getBoundingClientRect().right) }; }, FQ || F);
         await pg.screenshot({ path: cap('5-pied') });
-        dit(pied && pied.r.length >= 2 && !pied.chev && pied.r.every((x) => x.d <= pied.pr), `W8 ${T} le pied : rien ne se chevauche ni ne sort`, pied);
+        dit(pied && pied.r.length >= 1 && !pied.chev && pied.r.every((x) => x.d <= pied.pr && !x.lib), `W8 ${T} le pied : rien ne se chevauche ni ne sort, aucun libellé coupé`, pied);
         dit(!errs.length, `W7 ${T} aucune erreur de page`, errs.slice(0, 3));
       } catch (e) { dit(false, `${T} le parcours se joue`, e.message); await pg.screenshot({ path: cap('erreur') }).catch(() => {}); }
       finally { await ctx.close(); }

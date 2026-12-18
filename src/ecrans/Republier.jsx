@@ -1678,98 +1678,9 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
     : !derniere && onSuivante ? { data: { 'data-main-suivante': `${rang.i + 2}/${rang.n}` }, onClick: () => onSuivante({ prix: regs.prix, titre: regs.titre }), lib: tr('rg2.file.suivant', { i: rang.i + 2, n: rang.n }) }
     : { data: { 'data-main-terminer': '' }, onClick: onClose, lib: tr(faitIci ? 'rg.terminer' : 'rg.fermer') };
   const ligneAncienne = ancienne === 'partie' ? 'rg2.ancienne.partie' : ancienne === 'en-ligne' ? 'rg2.ancienne.enLigne' : 'rg2.ancienne.pasSu';
-  return (
-    <SheetShell onClose={onClose} maxWidth={600} className="vrm-rm-feuille vrm-rg-feuille rg2-feuille" titre={tr(`rg.feuille.${mode}`)}
-      // (15 déc., revue — « un nombre ne s'écrit jamais deux fois ») La tête ne dit QUE le compteur de la série : le N° est sur la
-      // plaque de la carte, le rang dans la file. Sans compteur (pas de série), le rang seul.
-      sousTitre={compteur ? <span className="rg3-compteur" data-main-compteur={`${compteur.f}/${compteur.n}`} data-main-compteur-min={compteur.min != null ? compteur.min : undefined} data-main-compteur-passes={compteur.passes || undefined}>{tr('rg3.cpt', { f: compteur.f, n: compteur.n })}{compteur.passes ? ' · ' + (compteur.passes > 1 ? tr('rg3.cpt.passes', { p: compteur.passes }) : tr('rg3.cpt.passe1')) : ''}{compteur.min != null ? ' · ' + tr('rg3.cpt.min', { m: compteur.min }) : ''}</span>
-        : rang && !(Array.isArray(file) && file.length === rang.n) ? tr('rg2.file.rang', { i: rang.i + 1, n: rang.n }) : undefined}
-      data-repub-main={paire.id} data-repub-main-etat={etatSuivi} data-main-etape={etape} data-main-rang={rang ? `${rang.i + 1}/${rang.n}` : undefined} data-rg-mode={mode}>
-      {/* La paire : sa photo, son N°, son titre, son compte — une ligne, en tête. */}
-      <div className="rg2-paire">
-        <span className="rg2-paire-photo">{photos[0] ? <PhotoVinted src={choisies[0] || photos[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }}/> : <PhotoVide remplir/>}</span>
-        <div className="rg2-paire-texte">
-          <div className="rg2-paire-nom">{numVu ? <Numero n={numVu} data-main-num={numVu}/> : null}<span>{titreLu || tr('rg.sansTitre')}</span></div>
-          <div className="rg2-muet">{paire.compte || ''}</div>
-        </div>
-      </div>
-      {/* (15 déc., repub-main-photos — Julien : « j'ai sélectionné plusieurs annonces, ça me propose que les photos pour celle-là »)
-          La FILE, visible : chaque article choisi, dans l'ordre, par SON N° ; celui-ci en encre, les faits cochés. Chaque article a SA
-          feuille, SES photos et SA marque (identité : son id et son compte, jamais un titre) ; « Article 2/3 » au bout du parcours. */}
-      <div className="rg3-file-ligne">
-      {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n ? (
-        <ol className="rg2-file" data-main-file={`${rang.i + 1}/${rang.n}`} aria-label={tr('rg2.file.aria', { n: rang.n })}>
-          {file.map((x, k) => {
-            // L'état de CHAQUE article vient de SON suivi (jamais de sa place dans la file) : republié · photos enregistrées · à faire.
-            const e = k === rang.i ? 'ici' : x.etat === 'fait' ? 'fait' : x.etat === 'photos' ? 'photos' : 'reste';
-            // (16 déc., revue) Chaque pastille dit SON N° — celle de l'article EN COURS aussi, pleine (une pastille vide se lisait
-            // « rien ») ; les republiées cochées. Plus de rang 1/2/3 (le compteur le dit).
-            const corps = <>{k !== rang.i && x.etat === 'fait' ? <Icon name="check" size={12}/> : null}<span className="rg2-file-num">{x.num ? `N° ${x.num}` : tr('rg2.file.sansNum')}</span></>;
-            return (
-              <li key={x.cle || k} className="rg2-file-pas" data-main-file-pas={k + 1} data-main-file-etat={e} data-main-file-fait={x.etat || 'reste'} data-main-file-num={x.num || ''}>
-                {k !== rang.i && typeof onAllerFile === 'function'
-                  ? <BoutonN variante="texte" bloc="contenu" className="rg2-file-bouton" attrs={{ 'aria-label': tr('rg2.file.aller', { i: k + 1, n: rang.n }) }} onClick={() => onAllerFile(k, { prix: regs.prix, titre: regs.titre })}>{corps}</BoutonN>
-                  : <span className="rg2-file-bouton" aria-current={k === rang.i ? 'step' : undefined} aria-label={tr('rg2.file.ici', { num: x.num || '' })}>{corps}</span>}
-              </li>);
-          })}
-        </ol>) : null}
-      {/* (15 déc.) « Tous d'un coup » sur la ligne de la file, à droite (dessous si ça ne tient pas) ; jamais dans l'en-tête de l'article. */}
-      {rang && rang.n > 1 && onToutes ? <div className="rg2-file-plus"><BoutonN variante="texte" taille="compact" bloc="contenu" className="rg3-toutes" attrs={{ 'data-main-toutes': rang.n }} onClick={onToutes}>{tr('rg2.toutes')}</BoutonN></div> : null}
-      </div>
-      {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n && etapeG === 'fini' && derniere ? (
-        <p className="rg2-ligne rg2-fort" data-main-file-bilan={`${file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length}/${rang.n}`}>
-          {tr('rg2.file.bilan', { n: file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length, total: rang.n })}</p>) : null}
-      {simple ? <RepublierSimple pas={pasSimple} voirPhotos={voirPh} onVoirPhotos={() => setVoirPh((v) => !v)} numero={paire.numero || ''} nouvelle={nouvelle} candidats={candidats} ancienne={paire.id} suivi={suivi}
-          ancienneUrl={ancienneUrl} nouvelleUrl={nouvelleUrl} onOuvrirAncienne={ouvrirAncienne} onOuvrirVinted={ouvrirVinted} lectureAuto={lectureAuto}
-          onFaitMoi={typeof onSupprimer === 'function' ? () => { debut(); onSupprimer('moi'); } : null} onLier={onLier} onDelier={onDelier}
-          onRelire={() => { setRelectures(0); if (typeof onRelire === 'function') onRelire(); }} onFin={!derniere && onSuivante ? () => onSuivante({ prix: regs.prix, titre: regs.titre }) : onClose}
-          textes={<details className="rg2-repli rgs-textes" data-rgs-textes="">
-            <summary><span>{tr('rgs.textes')}</span><Icon name="chevron" size={16}/></summary>
-            {champs.map((c) => <ChampACopier key={c.k} k={c.k} valeur={c.v} copie={copie} copies={copies} copier={copier} multi={c.k === 'description'}/>)}
-          </details>}/>
-        : <EtapesGuide mode={mode} etape={etape} etats={etats} aller={aller}/>}
-      {Array.isArray(suivantes) && (pretes || etapeG !== 'photos') ? suivantes.map((x) => <PrepFond key={`${x.paire.uid}:${x.paire.id}`} paire={x.paire} reglage={regs.photo} marque={x.marque}/>) : null}
-      {fiche === undefined && <p className="rg2-muet" data-main-lecture="">{tr('rg2.lecture')}</p>}
-      {fiche === null && <p className="rg2-ligne" data-main-passu="">{tr('rg2.ficheRatee')}</p>}
-
-      {mode === 'republier' && Array.isArray(comptes) && comptes.length > 1 && typeof onDest === 'function' && etapeG === 'photos' ? (
-        // (1er déc.) Le compte où il republie : le même par défaut, ou un autre de SES comptes vendeurs (un toucher, la liste native).
-        <label className="rg2-dest" data-rgm-dest={String(dest || paire.uid)}>
-          <span className="rg2-dest-lib"><Icon name="users" size={16}/>{tr('rgm.dest')}</span>
-          <select value={String(dest || paire.uid)} aria-label={tr('rgm.dest')} onChange={(ev) => onDest(ev.target.value)}>
-            {comptes.map((c) => <option key={c.uid} value={String(c.uid)}>{c.nom}</option>)}
-          </select>
-        </label>) : null}
-      {section('photos', <>{sansMarque ? <p className="rg2-ligne rg2-fort" data-rgm-sans-marque="">{tr('rgm.sansMarque')}</p> : null}{mode === 'republier' && filigrane && nPh > 0 ? <PreparationPhotos ph={ph} photos={choisies} numero={paire.numero} annulee={prepAnnulee} onAnnuler={annulerPrep} onRelancer={relancerPrep} onRefaire={() => { annulerPrep(); setTimeout(relancerPrep, 0); }} onRetirer={basculerPhoto} envoiOuvert={envoiOuvert} tel={partageRepublierPossible()} lot={lotPhotos} onTelecharger={telechargerSecours}/> : null}<SectionPhotos dansPrep={mode === 'republier' && !!filigrane && nPh > 0} photos={photos} choisies={choisies} onBasculer={basculerPhoto} onDeplacer={deplacer} lecture={lecturePh} lienAnnonce={ancienneUrl} onOuvrirAnnonce={() => setAttendPhotos(Date.now())} regsPhoto={regs.photo} ph={ph} pretes={pretes} enregistrer={enregistrer} reglage={reglagePhotos} pourquoiReglages={photos.length > 0 ? `${tr('rg.memes')} ${tr('rg.memes.pas')} ${tr('rg.pres.aide')}` : ''} mode={mode}/></>)}
-
-      {mode === 'republier' && section('supprimer', <>
-        {/* (1er déc.) L'ORDRE : photos chez lui d'abord ; puis SA suppression (VRM ou lui-même), et son état relu. */}
-        {!photosOk ? <div className="rg2-etat" data-rgm-supp-garde="photos">
-            <p className="rg2-ligne rg2-fort" data-rg-garde="photos">{tr('rgm.supp.photosAvant')}</p>
-            {typeof onPhotosOui === 'function' ? <Bouton variante="discret" icone="check" data-rgm-photos-oui="" onClick={onPhotosOui}>{tr('rgm.supp.jaiMesPhotos')}</Bouton> : null}
-          </div>
-          : typeof onSupprimer === 'function' ? <div className="rg2-etat" data-rgm-supp-etat={etatSupp} data-rgm-supp-voie={voieSupp}>
-            <p className="rg2-ligne">{etatSupp === 'a-faire' ? tr(voieSupp === 'ext' ? 'rgm.supp.ligneExt' : 'rgm.supp.ligneDiffere', { compte: paire.compte || '' }) : tr(`rgm.supp.etat.${etatSupp}`, { compte: paire.compte || '' })}</p>
-            {etatSupp === 'a-faire' || etatSupp === 'perimee' || etatSupp === 'refusee' ? <div className="rg2-rangee">
-              <Bouton variante="discret" icone="check" data-rgm-moi="" onClick={() => { debut(); onSupprimer('moi'); }}>{tr('rgm.supp.moi')}</Bouton>
-              <Bouton variante="discret" icone="link" data-rg-ouvrir-ancienne="" href={ancienneUrl} target="_blank" rel="noopener noreferrer" onClick={ouvrirAncienne}>{tr('rg2.supprimer.ouvrir')}</Bouton>
-            </div> : null}
-            {(etatSupp === 'refusee' || etatSupp === 'pas-su') && vueSupp && vueSupp.raison ? <p className="rg2-muet" data-rgm-supp-raison="">{String(vueSupp.raison).slice(0, 200)}</p> : null}
-          </div> : null}
-        {typeof onSupprimer !== 'function' ? <p className="rg2-ligne" data-acc-avant="republier.main">{tr('rg2.supprimer.ligne', { compte: paire.compte || '' })}</p> : null}
-        {fiche === null || (fiche && !String(f.desc || '').trim()) ? <p className="rg2-ligne rg2-fort" data-rg-garde="description">{tr('rg2.supprimer.descAvant')}</p> : null}
-        <div className="rg2-etat" data-rg-ancienne={ancienne === undefined ? 'pas-su' : ancienne}>
-          {ancienne === 'partie' ? <AccApres geste="republier.main" ensuite={null} texte={tr(ligneAncienne)}/> : <span className="rg2-muet">{tr(ligneAncienne)}</span>}
-          {ancienne !== 'partie' ? <Bouton variante="discret" icone="sync" data-main-relire="" onClick={onRelire}>{tr('rg2.relire')}</Bouton> : null}
-        </div>
-        <Pourquoi ecrit label={tr('rg2.pourquoi')}>{tr('rg.supprimer.avant', { compte: paire.compte || '' })} {tr('rg.supprimer.pas')} {tr('rg2.supprimer.pourquoi')}</Pourquoi>
-      </>)}
-
-      {section('creer', <>
-        <p className="rg2-ligne" data-acc-avant="republier.main">{tr('rg2.creer.ligne')}</p>
-        {paire.annulee ? <p className="rg2-muet" data-main-annulee={paire.tx || ''}>{tr(paire.retour ? 'rg2.creer.annuleeRetour' : 'rg2.creer.annulee')}</p> : null}
-        <p className="rg2-muet" data-rg-copies={`${cvC.faits}/${cvC.n}`}>{tr('rg.creer.copies', { n: cvC.faits, m: cvC.n })}</p>
-        {champs.map((c) => <ChampACopier key={c.k} k={c.k} valeur={c.v} copie={copie} copies={copies} copier={copier} multi={c.k === 'description'}/>)}
+  // (18 déc.) Le N° posé et « Prix et titre » : le MÊME bloc à l'étape Créer (mode remettre) et sous « Titre, description,
+  // prix » du pas 3 de l'écran simple — un seul exemplaire rendu à la fois (l'écran simple ne rend pas les étapes cachées).
+  const blocNumPrix = <>
         <p className="rg2-muet" data-main-etiquette={ann.etiquette.pose ? ann.etiquette.place : (ann.etiquette.refus ? 'refus' : 'aucune')}>
           {etq.place === 'aucune' && !ann.numeroEcritPose ? tr('rg2.num.aucune')
             : ann.etiquette.pose || ann.numeroEcritPose ? tr('rg2.num.pose', { num: ann.etiquette.texte || `N°${paire.numero}`, ou: ann.etiquette.pose ? placeN.ou : tr('rg.num.fin') })
@@ -1813,10 +1724,105 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
           </div>
           {!neutreTout && <Bouton variante="discret" data-main-reglages-zero="" onClick={() => poserRegs(lireReglagesRepub(null))}>{tr('rg.zero')}</Bouton>}
         </details>
+  </>;
+  return (
+    <SheetShell onClose={onClose} maxWidth={600} className="vrm-rm-feuille vrm-rg-feuille rg2-feuille" titre={tr(`rg.feuille.${mode}`)}
+      // (15 déc., revue — « un nombre ne s'écrit jamais deux fois ») La tête ne dit QUE le compteur de la série : le N° est sur la
+      // plaque de la carte, le rang dans la file. Sans compteur (pas de série), le rang seul.
+      sousTitre={compteur ? <span className="rg3-compteur" data-main-compteur={`${compteur.f}/${compteur.n}`} data-main-compteur-min={compteur.min != null ? compteur.min : undefined} data-main-compteur-passes={compteur.passes || undefined}>{tr('rg3.cpt', { f: compteur.f, n: compteur.n })}{compteur.passes ? ' · ' + (compteur.passes > 1 ? tr('rg3.cpt.passes', { p: compteur.passes }) : tr('rg3.cpt.passe1')) : ''}{compteur.min != null ? ' · ' + tr('rg3.cpt.min', { m: compteur.min }) : ''}</span>
+        : rang && !(Array.isArray(file) && file.length === rang.n) ? tr('rg2.file.rang', { i: rang.i + 1, n: rang.n }) : undefined}
+      data-repub-main={paire.id} data-repub-main-etat={etatSuivi} data-main-etape={etape} data-rgs-pas={simple ? pasSimple : undefined} data-main-rang={rang ? `${rang.i + 1}/${rang.n}` : undefined} data-rg-mode={mode}>
+      {/* La paire : sa photo, son N°, son titre, son compte — une ligne, en tête. */}
+      <div className="rg2-paire">
+        <span className="rg2-paire-photo">{photos[0] ? <PhotoVinted src={choisies[0] || photos[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }}/> : <PhotoVide remplir/>}</span>
+        <div className="rg2-paire-texte">
+          <div className="rg2-paire-nom">{numVu ? <Numero n={numVu} data-main-num={numVu}/> : null}<span>{titreLu || tr('rg.sansTitre')}</span></div>
+          <div className="rg2-muet">{paire.compte || ''}</div>
+        </div>
+      </div>
+      {/* (15 déc., repub-main-photos — Julien : « j'ai sélectionné plusieurs annonces, ça me propose que les photos pour celle-là »)
+          La FILE, visible : chaque article choisi, dans l'ordre, par SON N° ; celui-ci en encre, les faits cochés. Chaque article a SA
+          feuille, SES photos et SA marque (identité : son id et son compte, jamais un titre) ; « Article 2/3 » au bout du parcours. */}
+      <div className="rg3-file-ligne">
+      {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n ? (
+        <ol className="rg2-file" data-main-file={`${rang.i + 1}/${rang.n}`} aria-label={tr('rg2.file.aria', { n: rang.n })}>
+          {file.map((x, k) => {
+            // L'état de CHAQUE article vient de SON suivi (jamais de sa place dans la file) : republié · photos enregistrées · à faire.
+            const e = k === rang.i ? 'ici' : x.etat === 'fait' ? 'fait' : x.etat === 'photos' ? 'photos' : 'reste';
+            // (16 déc., revue) Chaque pastille dit SON N° — celle de l'article EN COURS aussi, pleine (une pastille vide se lisait
+            // « rien ») ; les republiées cochées. Plus de rang 1/2/3 (le compteur le dit).
+            const corps = <>{k !== rang.i && x.etat === 'fait' ? <Icon name="check" size={12}/> : null}<span className="rg2-file-num">{x.num ? `N° ${x.num}` : tr('rg2.file.sansNum')}</span></>;
+            return (
+              <li key={x.cle || k} className="rg2-file-pas" data-main-file-pas={k + 1} data-main-file-etat={e} data-main-file-fait={x.etat || 'reste'} data-main-file-num={x.num || ''}>
+                {k !== rang.i && typeof onAllerFile === 'function'
+                  ? <BoutonN variante="texte" bloc="contenu" className="rg2-file-bouton" attrs={{ 'aria-label': tr('rg2.file.aller', { i: k + 1, n: rang.n }) }} onClick={() => onAllerFile(k, { prix: regs.prix, titre: regs.titre })}>{corps}</BoutonN>
+                  : <span className="rg2-file-bouton" aria-current={k === rang.i ? 'step' : undefined} aria-label={tr('rg2.file.ici', { num: x.num || '' })}>{corps}</span>}
+              </li>);
+          })}
+        </ol>) : null}
+      {/* (15 déc.) « Tous d'un coup » sur la ligne de la file, à droite (dessous si ça ne tient pas) ; jamais dans l'en-tête de l'article. */}
+      {rang && rang.n > 1 && onToutes ? <div className="rg2-file-plus"><BoutonN variante="texte" taille="compact" bloc="contenu" className="rg3-toutes" attrs={{ 'data-main-toutes': rang.n }} onClick={onToutes}>{tr('rg2.toutes')}</BoutonN></div> : null}
+      </div>
+      {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n && etapeG === 'fini' && derniere ? (
+        <p className="rg2-ligne rg2-fort" data-main-file-bilan={`${file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length}/${rang.n}`}>
+          {tr('rg2.file.bilan', { n: file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length, total: rang.n })}</p>) : null}
+      {simple ? <RepublierSimple pas={pasSimple} voirPhotos={voirPh} onVoirPhotos={() => setVoirPh((v) => !v)} numero={paire.numero || ''} nouvelle={nouvelle} candidats={candidats} ancienne={paire.id} suivi={suivi}
+          ancienneUrl={ancienneUrl} nouvelleUrl={nouvelleUrl} onOuvrirAncienne={ouvrirAncienne} onOuvrirVinted={ouvrirVinted} lectureAuto={lectureAuto}
+          onFaitMoi={typeof onSupprimer === 'function' ? () => { debut(); onSupprimer('moi'); } : null} onLier={onLier} onDelier={onDelier}
+          onRelire={() => { setRelectures(0); if (typeof onRelire === 'function') onRelire(); }} onFin={!derniere && onSuivante ? () => onSuivante({ prix: regs.prix, titre: regs.titre }) : onClose}
+          textes={<details className="rg2-repli rgs-textes" data-rgs-textes="">
+            <summary><span>{tr('rgs.textes')}</span><Icon name="chevron" size={16}/></summary>
+            {champs.map((c) => <ChampACopier key={c.k} k={c.k} valeur={c.v} copie={copie} copies={copies} copier={copier} multi={c.k === 'description'}/>)}
+            {blocNumPrix}
+          </details>}/>
+        : <EtapesGuide mode={mode} etape={etape} etats={etats} aller={aller}/>}
+      {Array.isArray(suivantes) && (pretes || etapeG !== 'photos') ? suivantes.map((x) => <PrepFond key={`${x.paire.uid}:${x.paire.id}`} paire={x.paire} reglage={regs.photo} marque={x.marque}/>) : null}
+      {fiche === undefined && <p className="rg2-muet" data-main-lecture="">{tr('rg2.lecture')}</p>}
+      {fiche === null && <p className="rg2-ligne" data-main-passu="">{tr('rg2.ficheRatee')}</p>}
+
+      {mode === 'republier' && Array.isArray(comptes) && comptes.length > 1 && typeof onDest === 'function' && etapeG === 'photos' ? (
+        // (1er déc.) Le compte où il republie : le même par défaut, ou un autre de SES comptes vendeurs (un toucher, la liste native).
+        <label className="rg2-dest" data-rgm-dest={String(dest || paire.uid)}>
+          <span className="rg2-dest-lib"><Icon name="users" size={16}/>{tr('rgm.dest')}</span>
+          <select value={String(dest || paire.uid)} aria-label={tr('rgm.dest')} onChange={(ev) => onDest(ev.target.value)}>
+            {comptes.map((c) => <option key={c.uid} value={String(c.uid)}>{c.nom}</option>)}
+          </select>
+        </label>) : null}
+      {section('photos', <>{sansMarque ? <p className="rg2-ligne rg2-fort" data-rgm-sans-marque="">{tr('rgm.sansMarque')}</p> : null}{mode === 'republier' && filigrane && nPh > 0 ? <PreparationPhotos ph={ph} photos={choisies} numero={paire.numero} annulee={prepAnnulee} onAnnuler={annulerPrep} onRelancer={relancerPrep} onRefaire={() => { annulerPrep(); setTimeout(relancerPrep, 0); }} onRetirer={basculerPhoto} envoiOuvert={envoiOuvert} tel={partageRepublierPossible()} lot={lotPhotos} onTelecharger={telechargerSecours}/> : null}<SectionPhotos dansPrep={mode === 'republier' && !!filigrane && nPh > 0} photos={photos} choisies={choisies} onBasculer={basculerPhoto} onDeplacer={deplacer} lecture={lecturePh} lienAnnonce={ancienneUrl} onOuvrirAnnonce={() => setAttendPhotos(Date.now())} regsPhoto={regs.photo} ph={ph} pretes={pretes} enregistrer={enregistrer} reglage={reglagePhotos} pourquoiReglages={photos.length > 0 ? `${tr('rg.memes')} ${tr('rg.memes.pas')} ${tr('rg.pres.aide')}` : ''} mode={mode}/></>)}
+
+      {mode === 'republier' && !simple && section('supprimer', <>
+        {/* (1er déc.) L'ORDRE : photos chez lui d'abord ; puis SA suppression (VRM ou lui-même), et son état relu. */}
+        {!photosOk ? <div className="rg2-etat" data-rgm-supp-garde="photos">
+            <p className="rg2-ligne rg2-fort" data-rg-garde="photos">{tr('rgm.supp.photosAvant')}</p>
+            {typeof onPhotosOui === 'function' ? <Bouton variante="discret" icone="check" data-rgm-photos-oui="" onClick={onPhotosOui}>{tr('rgm.supp.jaiMesPhotos')}</Bouton> : null}
+          </div>
+          : typeof onSupprimer === 'function' ? <div className="rg2-etat" data-rgm-supp-etat={etatSupp} data-rgm-supp-voie={voieSupp}>
+            <p className="rg2-ligne">{etatSupp === 'a-faire' ? tr(voieSupp === 'ext' ? 'rgm.supp.ligneExt' : 'rgm.supp.ligneDiffere', { compte: paire.compte || '' }) : tr(`rgm.supp.etat.${etatSupp}`, { compte: paire.compte || '' })}</p>
+            {etatSupp === 'a-faire' || etatSupp === 'perimee' || etatSupp === 'refusee' ? <div className="rg2-rangee">
+              <Bouton variante="discret" icone="check" data-rgm-moi="" onClick={() => { debut(); onSupprimer('moi'); }}>{tr('rgm.supp.moi')}</Bouton>
+              <Bouton variante="discret" icone="link" data-rg-ouvrir-ancienne="" href={ancienneUrl} target="_blank" rel="noopener noreferrer" onClick={ouvrirAncienne}>{tr('rg2.supprimer.ouvrir')}</Bouton>
+            </div> : null}
+            {(etatSupp === 'refusee' || etatSupp === 'pas-su') && vueSupp && vueSupp.raison ? <p className="rg2-muet" data-rgm-supp-raison="">{String(vueSupp.raison).slice(0, 200)}</p> : null}
+          </div> : null}
+        {typeof onSupprimer !== 'function' ? <p className="rg2-ligne" data-acc-avant="republier.main">{tr('rg2.supprimer.ligne', { compte: paire.compte || '' })}</p> : null}
+        {fiche === null || (fiche && !String(f.desc || '').trim()) ? <p className="rg2-ligne rg2-fort" data-rg-garde="description">{tr('rg2.supprimer.descAvant')}</p> : null}
+        <div className="rg2-etat" data-rg-ancienne={ancienne === undefined ? 'pas-su' : ancienne}>
+          {ancienne === 'partie' ? <AccApres geste="republier.main" ensuite={null} texte={tr(ligneAncienne)}/> : <span className="rg2-muet">{tr(ligneAncienne)}</span>}
+          {ancienne !== 'partie' ? <Bouton variante="discret" icone="sync" data-main-relire="" onClick={onRelire}>{tr('rg2.relire')}</Bouton> : null}
+        </div>
+        <Pourquoi ecrit label={tr('rg2.pourquoi')}>{tr('rg.supprimer.avant', { compte: paire.compte || '' })} {tr('rg.supprimer.pas')} {tr('rg2.supprimer.pourquoi')}</Pourquoi>
+      </>)}
+
+      {!simple && section('creer', <>
+        <p className="rg2-ligne" data-acc-avant="republier.main">{tr('rg2.creer.ligne')}</p>
+        {paire.annulee ? <p className="rg2-muet" data-main-annulee={paire.tx || ''}>{tr(paire.retour ? 'rg2.creer.annuleeRetour' : 'rg2.creer.annulee')}</p> : null}
+        <p className="rg2-muet" data-rg-copies={`${cvC.faits}/${cvC.n}`}>{tr('rg.creer.copies', { n: cvC.faits, m: cvC.n })}</p>
+        {champs.map((c) => <ChampACopier key={c.k} k={c.k} valeur={c.v} copie={copie} copies={copies} copier={copier} multi={c.k === 'description'}/>)}
+        {blocNumPrix}
         <Pourquoi ecrit label={tr('rg2.pourquoi')}>{tr('rg.creer.avant', { compte: paire.compte || '' })} {tr('rg.creer.pas')}</Pourquoi>
       </>)}
 
-      {section('fini', <>
+      {!simple && section('fini', <>
         <SuiviPublication lignes={lignesSuivi} numero={paire.numero || ''} compte={(compteDest && compteDest.nom) || paire.compte || ''}
           liens={{ ...(mode === 'republier' ? { ancienne: { href: ancienneUrl, onClick: ouvrirAncienne } } : {}), creer: { href: nouvelleUrl, onClick: ouvrirVinted } }}/>
         <div data-rg-fin={fin.etat} data-rg-fin-cle={fin.cle}>
@@ -1849,11 +1855,12 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
 
       {/* Le pied, toujours en bas : revenir · passer · LE geste de l'étape (plein) ; fait ⇒ « Suivant » devient le plein. */}
       {simple ? <div className="rg2-pied" data-rg-pied="" data-rgs-pied={pasSimple}>
-        <span/>
+        {/* Une série : au pas 3, l'article suivant reste à portée (la nouvelle se reconnaîtra seule ensuite, par sa marque). */}
+        {pasSimple === 3 && !derniere && onSuivante ? <Bouton variante="discret" data-main-suivante={`${rang.i + 2}/${rang.n}`} onClick={() => onSuivante({ prix: regs.prix, titre: regs.titre })}>{tr('rg2.file.suivant', { i: rang.i + 2, n: rang.n })}</Bouton> : <span/>}
         {pasSimple === 1 ? gesteEtape
           : pasSimple === 2 ? <Bouton variante="primaire" plein icone="link" data-rg-ouvrir-ancienne="" href={ancienneUrl} target="_blank" rel="noopener noreferrer" onClick={ouvrirAncienne}>{tr('rgs.ouvrirAncienne')}</Bouton>
           : pasSimple === 3 ? <Bouton variante="primaire" plein icone="link" data-main-ouvrir-vinted="" href={nouvelleUrl} target="_blank" rel="noopener noreferrer" onClick={ouvrirVinted}>{tr('rgs.ouvrirVinted')}</Bouton>
-          : <Bouton variante="primaire" plein data-main-terminer="" onClick={!derniere && onSuivante ? () => onSuivante({ prix: regs.prix, titre: regs.titre }) : onClose}>{!derniere && onSuivante ? tr('rg2.file.suivant', { i: rang.i + 2, n: rang.n }) : tr('rg.terminer')}</Bouton>}
+          : <Bouton variante="primaire" plein data-main-terminer="" {...(!derniere && onSuivante ? { 'data-main-suivante': `${rang.i + 2}/${rang.n}` } : {})} onClick={!derniere && onSuivante ? () => onSuivante({ prix: regs.prix, titre: regs.titre }) : onClose}>{!derniere && onSuivante ? tr('rg2.file.suivant', { i: rang.i + 2, n: rang.n }) : tr('rg.terminer')}</Bouton>}
       </div> : null}
       {simple ? null : <div className="rg2-pied" data-rg-pied="">
         {iE > 0 ? <Bouton variante="discret" icone="undo" data-main-retour="" aria-label={tr('rg.retour')} onClick={() => aller(l[iE - 1])}>{tr('rg.retour')}</Bouton> : <span/>}

@@ -211,8 +211,10 @@ const poseeLa = (pg, sel) => attendre(pg, `(() => { const f = document.querySele
           await clic(pg, '[data-kit-pas-a-pas]');
           await pg.waitForSelector('[data-repub-main="9102"]', { timeout: 8000 });
           await poseeLa(pg, '[data-repub-main]');
-          dit((await pg.getAttribute('[data-repub-main]', 'data-main-rang')) === '1/2' && !(await pg.$('[data-kit-main]')), `P ${T} « Pas à pas » : la feuille en cinq étapes, « Paire 1/2 », le kit fermé`);
-          await clic(pg, '[data-main-aller="photos"]');
+          dit((await pg.getAttribute('[data-repub-main]', 'data-main-rang')) === '1/2' && !(await pg.$('[data-kit-main]')), `P ${T} « Pas à pas » : la feuille pas à pas, « Paire 1/2 », le kit fermé`);
+          // (18 déc., écran simple) plus d'onglet « Photos » à ouvrir : elles sont le pas 1 ; déjà enregistrées (parties seules juste
+          // après son toucher), la rangée « Photos enregistrées » les rouvre.
+          if (await pg.$('[data-repub-main] [data-rgs-voir-photos="0"]')) { await clic(pg, '[data-repub-main] [data-rgs-voir-photos="0"]'); await pg.waitForTimeout(400); }
           // (23 nov., Julien : « Une seule ? Touche son bouton sur la photo » — confus) Une photo seule : retirer l'autre
           //  d'un toucher dans la grille, puis LE bouton du pied ⇒ seule la 2e part (VRM-42-01.jpg : la 1re de celles qui restent).
           await attendre(pg, () => document.querySelector('[data-repub-main] [data-rg-photo-choix="0"]') ? 1 : null);
