@@ -10,7 +10,8 @@ import './rangees-articles.css';
 // elle n'est pas celle-ci). `ms` pas su ⇒ null (la cellule dit « — ») ; un moment à venir (horloge décalée) ⇒ la date, jamais
 // « il y a -3 min ».
 export function quandRelatif(ms, maintenant = Date.now()) {
-  const t = Number(ms);
+  // Un nombre (ms) ou une date écrite (« 2026-12-17 », ISO — Leboncoin, eBay) : la même lecture ; illisible ⇒ null.
+  const t = ms instanceof Date ? ms.getTime() : typeof ms === 'number' ? ms : /^\d+$/.test(String(ms || '').trim()) ? Number(ms) : Date.parse(String(ms || ''));
   if (ms == null || ms === '' || !Number.isFinite(t) || t <= 0) return null;
   const s = Math.round((maintenant - t) / 1000);
   if (s >= 0 && s < 60) return tr('tableau.quand.instant');
@@ -22,9 +23,10 @@ export function quandRelatif(ms, maintenant = Date.now()) {
 export function CelluleQuand({ ms, maintenant = Date.now() }) {
   const q = quandRelatif(ms, maintenant);
   if (!q) return null;
+  const t = ms instanceof Date ? ms.getTime() : typeof ms === 'number' ? ms : /^\d+$/.test(String(ms).trim()) ? Number(ms) : Date.parse(String(ms));
   let entier = '';
-  try { entier = new Date(Number(ms)).toLocaleString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (_) { /* rien */ }
-  return <time className="n-tt-quand" dateTime={new Date(Number(ms)).toISOString()} title={entier || undefined} data-tt-quand={String(Math.round(Number(ms)))}>{q}</time>;
+  try { entier = new Date(t).toLocaleString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (_) { /* rien */ }
+  return <time className="n-tt-quand" dateTime={new Date(t).toISOString()} title={entier || undefined} data-tt-quand={String(Math.round(t))}>{q}</time>;
 }
 // La petite silhouette du compte (Kops : « 👤 pseudo »), au trait, décorative (le pseudo est écrit).
 export const IconeCompte = ({ taille = 13 }) => <svg className="n-tt-qui-ic" viewBox="0 0 16 16" width={taille} height={taille} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="8" cy="5.5" r="2.75"/><path d="M2.75 14c.6-2.7 2.7-4.25 5.25-4.25S12.65 11.3 13.25 14"/></svg>;

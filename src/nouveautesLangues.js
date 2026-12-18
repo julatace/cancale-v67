@@ -108,6 +108,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Resi e controversie: un caso per vendita', 'Il passo successivo, la scadenza letta, ritorno in stock.'],
     de: ['Rücksendungen und Streitfälle: ein Fall pro Verkauf', 'Der nächste Schritt, die gelesene Frist, zurück in den Bestand.'],
   },
+  'rangees-articles': {
+    en: ['Your items in clean rows', 'Price and account under the title, “4 h ago”.'],
+    es: ['Tus artículos en filas claras', 'Precio y cuenta bajo el título, «hace 4 h».'],
+    it: ['I tuoi articoli in righe pulite', 'Prezzo e account sotto il titolo, «4 h fa».'],
+    de: ['Deine Artikel in klaren Zeilen', 'Preis und Konto unter dem Titel, „vor 4 Std.“.'],
+  },
   'anneau-delai': {
     en: ['The deadline at a glance', 'A small ring and “4 d”: to pick up, to send.'],
     es: ['El plazo de un vistazo', 'Un pequeño anillo y «4 d»: por recoger, por enviar.'],
