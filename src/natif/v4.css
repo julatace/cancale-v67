@@ -17,6 +17,10 @@
 :root:root body .n-v4-heros { margin: 0 0 28px !important; padding: 0 !important; background: none !important; }
 :root:root body .n-v4-gros { display: flex !important; align-items: baseline !important; height: 64px !important; margin: 0 !important;
   font: 700 64px/64px var(--n-police) !important; letter-spacing: -.04em !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; }
+/* (17 déc., règle des prix) Le grand chiffre garde ses centimes comme les listes (« 8 147,46 € ») : il rapetisse avec sa colonne au lieu
+   d'être coupé (banc argent-graphiques « six chiffres ») — jamais plus grand que 64 px, la hauteur de la pièce ne change pas. */
+:root:root body .n-v4-heros { container-type: inline-size !important; }
+:root:root body .n-v4-heros > .n-v4-gros { font-size: min(64px, 18.5cqi) !important; }   /* 64 px dès 346 px de large (le téléphone) */
 /* (11 déc., décision de Julien) Un chiffre pas su est un « — » d'encre grise à la taille du texte, jamais une grande barre blanche
    (le tiret à 64 px gras se lisait comme un trait plein) ; la hauteur de la pièce ne change pas. */
 :root:root body .n-v4a-gr-total b[data-v4-inconnu] { font-weight: 400 !important; color: var(--n-v3-gris) !important; }
@@ -44,6 +48,12 @@
 :root:root body .n-v4-jours { display: flex !important; justify-content: space-between !important; height: 17px !important; margin-top: 8px !important; font: 400 12px/17px var(--n-police) !important; color: var(--n-v3-faible) !important; }
 :root:root body .n-v4-jours span { flex: 0 0 auto !important; min-width: 12px !important; text-align: center !important; }
 :root:root body .n-v4-jours span.on { color: var(--n-v3-encre) !important; }
+/* (17 déc., revue) Chaque lettre CENTRÉE sous son point (x(i) de la courbe), plus « space-between » (la 1re et la dernière lettre
+   décalées de leur demi-largeur) ; le repère d'un jour pas su : un trait court sur la ligne de base, jamais un point à 0. */
+:root:root body .n-v4-jours { position: relative !important; display: block !important; }
+:root:root body .n-v4-jours span { position: absolute !important; top: 0 !important; transform: translateX(-50%) !important; }
+:root:root body .n-v4-point { position: absolute !important; width: 0 !important; height: 0 !important; pointer-events: none !important; }
+:root:root body .n-v4-point.is-passu { width: 10px !important; height: 2px !important; margin: -1px 0 0 -5px !important; border-radius: 1px !important; background: currentColor !important; opacity: .35 !important; }
 /* (9 déc.) graphiques à toucher : l'emplacement de la valeur est PRIS sur l'écart du dessus (18 px courbe, 26 px barres) —
    hauteur fixe, en position absolue, il ne pousse rien ; un trait vertical gris et un point blanc ; la barre touchée blanche. */
 :root:root body .n-v4-graphe, :root:root body .n-v4-barres { position: relative !important; touch-action: pan-y !important; -webkit-user-select: none !important; user-select: none !important; -webkit-tap-highlight-color: transparent !important; outline: none !important; }
@@ -517,6 +527,8 @@
   :root:root body .n-v4-vide { display: block !important; padding: 28px 0 0 !important; }
   :root:root body .n-v4-vide-titre { margin: 0 0 6px !important; font: 700 22px/28px var(--n-police) !important; color: var(--n-v3-encre) !important; letter-spacing: -0.2px !important; }
   :root:root body .n-v4-vide-ligne { margin: 0 0 24px !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  /* (17 déc.) « Bien démarrer » rendu au-dessus de l'état vide sans compte : il dit déjà « relie ton premier compte », il ne reste que le plein. */
+  :root:root body :is(.n-v4-journee, .n-colonnes-tb):has([data-ux-bien-demarrer]) [data-v4-vide="sans-compte"] :is(.n-v4-vide-titre, .n-v4-vide-ligne) { display: none !important; }
 }
 /* (10 déc., bugs iPhone, point 4) « Toutes · N » de Ventes au téléphone : la liste en rangées v4 (src/ecrans/VentesToutes.jsx
    `RangeeToutesV4`) ; ce qui l'entoure (le filtre de statut, l'état des sites, les replis, « Afficher les N suivantes ») sur la
@@ -689,7 +701,9 @@
    (≥ 44 au doigt) ; plus rien de coupé au bord, plus rien à faire glisser. */
 @layer vrm-v3 { @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   :root:root body .av3-tel .n-v3-tuiles.n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; overflow: visible !important; margin: 0 22px 20px !important; padding: 0 !important; }   /* (14 déc., intégration) à la gouttière de 22 des rangées dessous (banc onglets-v3 V4/V10) */
-  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile { width: auto !important; min-width: 0 !important; height: 48px !important; padding: 0 10px !important; border-radius: 16px !important; justify-content: flex-start !important; }
+  /* (17 déc., revue « Améliore tout ») la même FORME que les pilules de Ventes (rondes, 22 de rayon, la choisie cerclée d'encre) : les
+     quatre restent dans la largeur (13 déc.), le nombre au-dessus du nom ; plus de rectangle cerclé à part. */
+  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile { width: auto !important; min-width: 0 !important; height: 48px !important; padding: 0 14px !important; border-radius: 24px !important; justify-content: flex-start !important; }
   :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-corps { flex-direction: column-reverse !important; align-items: flex-start !important; justify-content: center !important; gap: 1px !important; width: 100% !important; }
   :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-libelle { font: 500 12px/15px var(--n-police) !important; max-width: 100% !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
   /* (14 déc., intégration) le nombre et le nom partent du BORD GAUCHE de la case : un nombre qui arrive (« 12 » → « 123 ») grandit vers la
@@ -720,4 +734,72 @@
 @layer vrm-v3 {
   :root:root body .n-v3-alerte[data-lan-avert] { width: fit-content !important; max-width: 100% !important; margin: 6px 0 12px !important; }
   :root:root body .n-v3-alerte[data-lan-avert] .n-v3-alerte-texte { flex: 0 1 auto !important; }
+}
+
+/* (18 déc., Pilotage — src/composants/PilotageUsage.jsx) Le langage de Ma journée, tel quel ; seules pièces en plus : les 30 bâtons
+   serrés, la carte de chaleur jour × heure (une teinte, l'encre, cinq paliers), les barres horizontales des parcours et la note. */
+:root:root body .n-v4-pil { padding: 8px 16px 20px !important; }
+:root:root body .n-v4-pil .n-v4-pil-graphe { margin: -8px 0 30px !important; }
+:root:root body .n-v4-pil .n-v4-ind-batons { gap: 3px !important; height: 112px !important; }
+:root:root body .n-v4-pil .n-v4-ind-col-zone > i { max-width: 14px !important; border-radius: 3px 3px 0 0 !important; background: var(--n-v3-barre-trace) !important; }
+:root:root body .n-v4-pil .n-v4-ind-col-zone > i > b { display: none !important; }
+:root:root body .n-v4-pil .n-v4-ind-col.on .n-v4-ind-col-zone > i, :root:root body .n-v4-pil .n-v4-ind-batons.is-touche .n-v4-ind-col.touche .n-v4-ind-col-zone > i { background: var(--n-v3-encre) !important; opacity: 1 !important; }
+:root:root body .n-v4-pil .n-v4-ind-col-l { overflow: visible !important; }
+:root:root body .n-v4-pil .n-v4-rep { margin: 0 0 30px !important; }
+:root:root body .n-v4-pil-chaleur { display: grid !important; grid-template-columns: 16px repeat(24, minmax(0, 1fr)) !important; gap: 2px !important; align-items: center !important; }
+:root:root body .n-v4-pil-chaleur > i { display: block !important; aspect-ratio: 1 !important; min-width: 0 !important; border-radius: 3px !important; background: var(--n-v3-barre-trace) !important; opacity: .45 !important; }
+:root:root body .n-v4-pil-chaleur > i[data-p="1"] { background: color-mix(in srgb, var(--n-v3-encre) 25%, var(--n-v3-surface)) !important; opacity: 1 !important; }
+:root:root body .n-v4-pil-chaleur > i[data-p="2"] { background: color-mix(in srgb, var(--n-v3-encre) 48%, var(--n-v3-surface)) !important; opacity: 1 !important; }
+:root:root body .n-v4-pil-chaleur > i[data-p="3"] { background: color-mix(in srgb, var(--n-v3-encre) 72%, var(--n-v3-surface)) !important; opacity: 1 !important; }
+:root:root body .n-v4-pil-chaleur > i[data-p="4"] { background: var(--n-v3-encre) !important; opacity: 1 !important; }
+:root:root body .n-v4-pil-chaleur-j, :root:root body .n-v4-pil-chaleur-h { font: 400 11px/15px var(--n-police) !important; color: var(--n-v3-faible) !important; white-space: nowrap !important; }
+:root:root body .n-v4-pil-chaleur-bloc { margin: 0 0 30px !important; }
+:root:root body .n-v4-pil-barres { display: grid !important; gap: 10px !important; margin: 0 0 30px !important; padding: 16px 18px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; }
+:root:root body .n-v4-pil-barre { display: grid !important; grid-template-columns: minmax(0, 9fr) minmax(0, 8fr) 44px !important; gap: 12px !important; align-items: center !important; min-height: 24px !important; }
+:root:root body .n-v4-pil-barre-l { font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .n-v4-pil-barre-t { display: block !important; height: 8px !important; border-radius: 4px !important; background: var(--n-v3-barre-trace) !important; overflow: hidden !important; }
+:root:root body .n-v4-pil-barre-t > i { display: block !important; height: 100% !important; border-radius: 4px !important; background: var(--n-v3-encre) !important; }
+:root:root body .n-v4-pil-barre-v { font: 600 14px/20px var(--n-police) !important; text-align: right !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .n-v4-pil-pied, :root:root body .n-v4-pil-note, :root:root body .n-v4-pil-jamais { margin: 0 0 12px !important; font: 400 12px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-v4-pil-jamais { margin-bottom: 30px !important; }
+:root:root body .n-v4-pil-mots { display: grid !important; gap: 8px !important; margin: 0 0 30px !important; }
+:root:root body .n-v4-pil-mots > p { margin: 0 !important; padding: 12px 16px !important; border-radius: 16px !important; background: var(--n-v3-surface) !important; font: 400 14px/20px var(--n-police) !important; }
+:root:root body .n-v4-pil-relire { appearance: none !important; display: block !important; min-height: 44px !important; margin: 0 auto !important; padding: 0 18px !important; border: 0 !important; border-radius: 999px !important; background: none !important; color: var(--n-v3-encre) !important; font: 600 15px/20px var(--n-police) !important; cursor: pointer !important; }
+:root:root body .n-v4-pil-relire:disabled { opacity: .35 !important; cursor: default !important; }
+:root:root body .n-v4-pil-relire:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+:root:root body .n-v4-pil-feuille .n-v4-rep, :root:root body .n-v4-pil-feuille .n-v4-pil-barres, :root:root body .n-v4-pil-feuille .n-v4-pil-mots > p { background: var(--n-v3-fond) !important; }
+/* (17 déc., sans-bordures-feuilles) LA FEUILLE DE LA MAQUETTE, déplacée telle quelle de v4-annonces.css (chargée avec Annonces seulement) :
+   les « ⋯ » d'Argent et les Alertes l'ouvrent sans être passés par Annonces. */
+@layer vrm-v3 {
+/* La feuille de la maquette : fond entre la page et la carte (#121215), rayon 30, padding 10 22 34, poignée 36 × 5, titre 22/700 à
+   gauche, rond ✕ de 38 (fond carte) à droite. */
+:root:root body .n-feuille.n-v4a-feuille { border: 0 !important; border-radius: 30px 30px 0 0 !important; background: color-mix(in srgb, var(--n-v3-fond) 55%, var(--n-v3-surface)) !important; box-shadow: none !important; }
+:root:root body .n-v4a-feuille .n-feuille-tete { padding: 10px 22px 0 !important; background: transparent !important; border: 0 !important; }
+:root:root body .n-v4a-feuille .n-feuille-poignee { height: 44px !important; min-height: 44px !important; padding: 0 0 39px !important; margin: 0 auto !important; }   /* (10 déc., bugs iPhone) 44 de haut au doigt (elle était à 23) ; posée en absolu sous la barre du titre : rien ne bouge */
+:root:root body .n-v4a-feuille .n-feuille-poignee-trait { width: 36px !important; height: 5px !important; border-radius: 3px !important; background: var(--n-v3-split-3) !important; }
+:root:root body .n-v4a-feuille .n-feuille-barre { display: flex !important; align-items: center !important; justify-content: space-between !important; min-height: 44px !important; margin: 0 0 22px !important; padding: 0 !important; }
+:root:root body .n-v4a-feuille .n-feuille-gauche { display: none !important; }
+:root:root body .n-v4a-feuille .n-feuille-titre { order: -1 !important; margin: 0 !important; text-align: left !important; font: 700 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-v4a-feuille .n-feuille-croix { position: relative !important; width: 44px !important; height: 44px !important; margin: 0 -3px 0 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: none !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-v4a-feuille .n-feuille-croix::before { content: "" !important; position: absolute !important; inset: 3px !important; border-radius: 50% !important; background: var(--n-v3-surface) !important; }
+:root:root body .n-v4a-feuille .n-feuille-croix > * { position: relative !important; z-index: 1 !important; width: 18px !important; height: 18px !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps { padding: 0 22px 34px !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps > .n-v4a-g:last-child { margin-bottom: 0 !important; }
+/* (17 déc., sans-bordures-feuilles — revue « tout ») LES « ⋯ » FAITS DE GROUPES NATIFS (Argent, « Plus » d'un article, Alertes) dans
+   la même feuille que Ventes et Annonces : grand titre à gauche (la tête ci-dessus), des groupes en aplat SANS contour (rayon 22,
+   gouttière 16), chaque icône dans sa case de 30, la phrase dessous ENTIÈRE (jamais « inventa… »), l'en-tête d'un groupe en
+   petit gris au-dessus. Une rangée éteinte garde son libellé lisible (la raison, une fois, dans l'en-tête du groupe). */
+:root:root body .n-v4a-feuille .n-feuille-corps .n-groupe { margin: 0 0 22px !important; padding: 0 !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps .n-groupe:last-child { margin-bottom: 0 !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-tete { margin: 0 0 6px !important; padding: 0 !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-titre { margin: 0 !important; font: 400 13px/19px var(--n-police) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte { display: block !important; margin: 0 !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; outline: 0 !important; overflow: hidden !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte > * { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte .n-rangee-corps { min-height: 56px !important; padding-left: 0 !important; padding-right: 0 !important; gap: 13px !important; background: transparent !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte .n-rangee-icone { box-sizing: border-box !important; display: grid !important; place-items: center !important; flex: none !important; width: 30px !important; height: 30px !important; margin: 0 !important; border-radius: 9px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte .n-rangee-icone svg { width: 17px !important; height: 17px !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte .n-rangee-titre { font: 400 16px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte :is(.n-rangee-sous, .n-rangee-sous-texte) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; -webkit-line-clamp: unset !important; display: block !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte .n-rangee + .n-rangee { border-top: 1px solid var(--n-v3-trait) !important; }
+:root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte .n-rangee + .n-rangee::before, :root:root body .n-v4a-feuille .n-feuille-corps .n-groupe-carte > .n-rangee::before { display: none !important; }
 }

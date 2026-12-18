@@ -99,7 +99,8 @@ const vintedVentes = (liste, total) => (req) => {
 
   console.log('── B. L’extension publie son appareil');
   await essaie('appareil Orion', async () => {
-    const f = faireFond({ src: SRC });
+    // 5.691 (<paquet-regle>) : le paquet se lit AU CHARGEMENT (compat-orion.js passe avant background.js dans le paquet Orion).
+    const f = faireFond({ src: SRC, globales: { __vrmOrionCompat: true } });
     f.ctx.navigator = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' };
     f.ctx.__vrmOrionCompat = true;
     await f.ctx.noterCompteVu('vinted', '222');

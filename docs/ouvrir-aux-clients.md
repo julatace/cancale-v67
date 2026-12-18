@@ -268,9 +268,19 @@ Vercel → projet → **Settings** → **Environment Variables** → **Add** :
 Stripe → **Développeurs** → **Webhooks** → **Ajouter une destination / un endpoint** :
 - URL : `https://vrm.center/api/stripe-webhook`
 - version d'API : `2026-08-26.dahlia` (celle du code)
-- événements : `checkout.session.completed`, `customer.subscription.created`,
-  `customer.subscription.updated`, `customer.subscription.deleted`
-  (les `invoice.*` sont acquittés et ignorés par le code : inutiles).
+- événements (les 12, tous traités par le code ; un oublié ⇒ son effet n'arrive jamais,
+  et Paramètres → « Ouvrir les paiements » le nomme) :
+<!-- evenements-webhook : la liste d'EVENEMENTS_WEBHOOK (api/_lib/ouverture-paiements.js), vérifiée par scripts/audit-webhook-evenements.cjs -->
+  - `checkout.session.completed` — le paiement de l'abonnement ;
+  - `customer.subscription.created`, `customer.subscription.updated`,
+    `customer.subscription.deleted` — l'abonnement commence, change, s'arrête ;
+  - `invoice.paid` — la semaine offerte du parrainage, les commissions, le reçu ;
+  - `invoice.payment_failed` — l'e-mail « ton paiement a été refusé » ;
+  - `invoice.created` — les gains de parrainage déduits de la facture suivante ;
+  - `charge.refunded`, `refund.created`, `charge.refund.updated`,
+    `charge.dispute.created`, `credit_note.created` — remboursement, litige ou avoir :
+    la commission et le gain de parrainage de cette facture sont annulés.
+<!-- /evenements-webhook -->
 Puis ouvrir l'endpoint → **Secret de signature** → **Révéler** → copier le
 `whsec_…` → Vercel → `STRIPE_WEBHOOK_SECRET` (Production) → Redeploy.
 

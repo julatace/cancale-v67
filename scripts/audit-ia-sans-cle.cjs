@@ -89,7 +89,9 @@ async function juger(racine, bavard = true) {
         dit(r.code === 410 && r.corps && r.corps.reason === 'retire' && r.corps.ready !== true && sorties.length === 0, `B ${nom} ⇒ 410 « retire », aucun appel sortant (même AI_API_KEY posée)`, `HTTP ${r.code} ${JSON.stringify(r.corps)} sorties=${JSON.stringify(sorties)}`);
       }
       const src = sansCommentaires(fs.readFileSync(path.join(racine, 'api', 'ai.js'), 'utf8'));
-      dit(/mode === 'detourage'\) return handleDetourage\(req, res\)/.test(src), 'B le détourage reste routé (/api/detourage)', '');
+      // (18 déc., sans-cle-detourage) Le détourage serveur (service tiers à clé) est RETIRÉ lui aussi : la route ne route plus
+      //    rien (scripts/audit-photoroom-cle.cjs l'EXÉCUTE : 410, aucun appel sortant).
+      dit(!/handleDetourage|import\s[^;]*detourage/.test(src), 'B plus aucun détourage serveur dans /api/ai (il se fait dans le navigateur)', '');
     }
     globalThis.fetch = fetchAvant;
     delete process.env.AI_API_KEY; delete process.env.ANTHROPIC_API_KEY;

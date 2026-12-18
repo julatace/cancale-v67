@@ -208,7 +208,9 @@ export default function Centre({ personnes, autres, lecture = false, pasSu = fal
           options={[{ cle: 'personnes', libelle: tr('fc.vue.personnes'), attrs: { 'data-fc-vue': 'personnes' } }, { cle: 'articles', libelle: tr('fc.vue.articles'), attrs: { 'data-fc-vue': 'articles' } }]}/>
         {!ordinateur ? <button type="button" className="sb-touche vfc-filtrer" data-fc-ouvrir-filtres="" aria-expanded={filtresOuverts} onClick={() => setFiltresOuverts(true)}><Icon name="filter" size={18}/><span>{tr('fc.filtres')}</span></button> : null}
       </div>
-      {vue === 'personnes' ? (
+      {/* (18 déc., chasse-defauts) Favoris PAS LUS ou en lecture, liste vide : aucun « 0 favori · 0 à écrire » (« rien lu ne vaut
+          pas rien », §5) — la phrase du vide dit déjà « Favoris pas lus ». */}
+      {vue === 'personnes' && !((pasSu || lecture) && !visibles.length && !nChoisis) ? (
         <div className="vfc-compte-sel" role="status" aria-live="polite" data-fc-compte={`${nChoisis}/${cochablesVisibles}/${visibles.length}`}>
           <span className="vfc-compte-texte">{nChoisis ? tr('fc.sel.n', { n: nChoisis, max: FC_MAX }) : tr('fc.l.resume', { n: visibles.length, k: cochablesVisibles })}</span>
           {cochablesVisibles || nChoisis ? <button type="button" className="sb-lien vfc-lien" data-fc-tout="" disabled={!!porte && !nChoisis} onClick={toutPrendre}>{nChoisis ? tr('fc.sel.aucun') : tr('fc.sel.tout')}</button> : null}

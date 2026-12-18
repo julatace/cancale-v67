@@ -191,6 +191,7 @@
 /* ── 7. LA FICHE D'UNE VENTE (dans la fiche de la paire) ───────────────────── */
 :root:root:root:root:root:root:root:root body .vv-fiche { display: flex !important; flex-direction: column !important; gap: 10px !important; margin: 4px 0 8px !important; color: var(--sv-encre) !important; }
 :root:root:root:root:root:root:root:root body .vv-fiche-qui { display: flex !important; align-items: center !important; gap: 6px !important; margin: 0 !important; font-size: 12.5px !important; font-weight: 600 !important; color: var(--sv-encre-2) !important; }
+:root:root:root:root:root:root:root:root body .vv-fiche-note { display: block !important; margin: -4px 0 0 !important; font-size: 12.5px !important; font-weight: 600 !important; color: var(--sv-encre-2) !important; }   /* (17 déc.) la note de l’acheteur vu, sous « qui » */
 :root:root:root:root:root:root:root:root body .vv-duo { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
 :root:root:root:root:root:root:root:root body .vv-duo-c { padding: 10px 14px !important; border-radius: 16px !important; background: rgb(255 255 255 / .55) !important; border: 1px solid rgb(255 255 255 / .8) !important; }
 :root:root:root:root:root:root:root:root[data-theme="dark"] body .vv-duo-c { background: rgb(255 255 255 / .06) !important; border-color: rgb(255 255 255 / .10) !important; }

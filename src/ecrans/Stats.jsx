@@ -13,7 +13,7 @@ import { LogoSite } from '../SelecteurSites.jsx';
 import { comptesQuiAnnulent, SEUILS_ANNULATIONS, pctFr } from '../ventesEcran.js';   // (27 nov.) « un compte annule plus que les autres », la règle du 5 nov.
 import { modeleSur, classementRapporte, eclaterReleveLots } from '../ceQuiRapporte.js';
 import { classerSansConclureTropVite, compteQuiVendLeMieux, brutParCompte, cleBrutCompte, SEUIL_CONCLUSION } from '../vendrePlus.js';   // (9 nov., « vendre plus »)
-import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, ventesPar } from '../statsVentes.js';
+import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, ventesPar, barresGrain } from '../statsVentes.js';
 import React, { useState, useMemo } from 'react';
 import { L } from '../libelles.js';
 import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
@@ -79,7 +79,7 @@ import { tr, nombre as nombreI18n, localeCourante } from '../i18n/index.js';
 import { useLectureBornee } from '../attenteBornee.js';
 import { trj } from '../i18n/react.js';
 import ObjectifDuMois from './ObjectifDuMois.jsx';
-import { StatsV4 } from '../natif/ecrans/ArgentV4.jsx';
+import { StatsQuestions } from '../natif/ecrans/StatsQuestions.jsx';   // (18 déc., stats-comme-journee) Statistiques au téléphone, comme Ma journée
 import { ListeGroupee as ListeV3, LigneListe as LigneV3 } from '../natif/v3.jsx';   // (13 déc., lot stats-achats) l'entrée « Statistiques d'achats »
 import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { useOrdinateur, Feuille as NFeuilleSt } from '../natif/index.js';   // (5 déc.) rendu dans Argent · Mois ; ici seulement l'écran d'avant le natif
@@ -378,9 +378,12 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   // (évolution, frais, prévision, comparer deux mois, les cartes de la vitrine…) dans une feuille, ouverte par « Par compte » et « Boost ».
   const ordiSt = useOrdinateur(), largeSt = useArgentLarge();
   const telSt = !ordiSt && !largeSt && !!pilotage;
-  const lireFenV4 = () => { try { const v = localStorage.getItem('vrm_stats_v4'); return ['30', '90', 'annee'].includes(v) ? v : '30'; } catch (_) { return '30'; } };
+  // (18 déc., stats-comme-journee) Julien : « beaucoup plus Apple, inspire-toi de Ma journée » ⇒ Semaine · Mois · Année (le rail de Ma
+  // journée), retenu sur l'appareil (`vrm_stats_v4_p`) : des périodes de CALENDRIER, celles qu'ont déjà toutes les règles (le Bénéfice de
+  // Comptabilité se compte au mois et à l'année, jamais sur 30 jours glissants). La feuille « Toutes les statistiques » garde sa fenêtre.
+  const lireFenV4 = () => { try { const v = localStorage.getItem('vrm_stats_v4_p'); return ['semaine', 'mois', 'annee'].includes(v) ? v : 'mois'; } catch (_) { return 'mois'; } };
   const [fenV4, setFenV4Etat] = useState(lireFenV4);
-  const setFenV4 = (v) => { setFenV4Etat(v); try { localStorage.setItem('vrm_stats_v4', v); } catch (_) {} };
+  const setFenV4 = (v) => { setFenV4Etat(v); try { localStorage.setItem('vrm_stats_v4_p', v); } catch (_) {} };
   const [detailSt, setDetailSt] = useState('');
   React.useEffect(() => {
     if (!detailSt) return undefined;
@@ -1198,8 +1201,9 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   if (!telSt) return pageAvant;
   return (
     <div className="vrm-finance-page n-arg-v4page" data-espace="argent" data-stats-v4="">
-      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={fenV4 === 'annee' ? 'annee' : 'j' + fenV4} onGo={onGo}
-        v4={{ fenetre: fenV4, setFenetre: setFenV4, parCompte: () => setDetailSt('comptes'), parModele: () => setDetailSt('rapides'), boost: () => setDetailSt('boost'), prix: versPrix, semaine: onGo ? () => onGo('semaine') : null }}/>
+      <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={fenV4} onGo={onGo}
+        v4={{ periode: fenV4, setPeriode: setFenV4, tout: () => setDetailSt('comptes'), boost: () => setDetailSt('boost'), prix: versPrix, semaine: onGo ? () => onGo('semaine') : null,
+          onBenefice: onGo ? () => onGo(fenV4 === 'semaine' ? 'semaine' : 'compta') : null }}/>
       <NFeuilleSt ouverte={!!detailSt} onFermer={() => setDetailSt('')} titre={tr('v4.ar.stats')} detente="pleine" attrs={{ 'data-stats-v4-detail': detailSt }}>{pageAvant}</NFeuilleSt>
     </div>
   );
@@ -2234,16 +2238,42 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   // (les DEUX premiers modèles classés par `classerSansConclureTropVite`, jamais un groupe à moins de 5 ventes datées) ; puis Par compte
   // (le compte qui vend le mieux, `compteQuiVendLeMieux`), Prix du marché, Boost rentable ?, Ma semaine. Aucune règle neuve.
   if (v4) {
-    const delai = lignes === undefined || extras === undefined ? undefined : datesPasSu || !Dl || !(Dl.nDelai > 0) ? null : Dl.mediane;
+    // (18 déc., stats-comme-journee) Les QUESTIONS (src/natif/ecrans/StatsQuestions.jsx). Chaque nombre ci-dessous est celui de la
+    // tuile ou de la carte d'hier, par la MÊME règle et la même période (`b`) — rien de neuf n'est calculé :
+    //   Vendu = `V` (`venduPeriode`, la tuile « Vendu ») ; bâtons = `barresGrain` (le propriétaire de l'Évolution) : la semaine et le
+    //   mois en cours sont le DERNIER bâton (= `V`), l'année est la somme de ses mois ; Bénéfice = la tuile (semaine : `chiffreBrut(B)`,
+    //   mois et année : `chiffreBenefice(BP)`) ; Marge = `margeConnue` ; Délai = `Dl` ; ce qui part vite = `classerSansConclureTropVite`
+    //   par modèle ; Où = `repartition` ; Par compte = `comptes` et `compteQuiVendLeMieux` (au nombre de ventes, la règle du 9 nov.).
+    const vendu4 = vendu === undefined ? undefined : V == null ? null
+      : { eur: V.eur, n: V.n, ecart: V.ecart == null ? null : ecartSur(V.eur, V.prec.eur), partiel: partielVendu, nomPrec };
+    const batons4 = (() => {
+      if (vendu === undefined) return undefined;
+      const grain = b.type === 'semaine' ? 'semaine' : 'mois';
+      const L = barresGrain(vendu, grain, maintenant);
+      if (!L) return null;
+      const an0 = new Date(new Date(maintenant).getFullYear(), 0, 1).getTime();
+      const garde = b.type === 'semaine' ? L.slice(-8) : b.type === 'mois' ? L.slice(-6) : L.filter((x) => x.debut >= an0);
+      // Un site pas lu ⇒ chaque bâton est un minimum (hachuré) ; une vente de la période à l'argent illisible ⇒ celui de la période.
+      return garde.map((x) => ({ de: x.debut, v: x.eur, courant: !!x.enCours, partiel: manque.length > 0 || (!!x.enCours && ncPeriode.length > 0) }));
+    })();
+    const benef4 = (() => {
+      if (b.type === 'semaine') { if (!benef) return null; const R = chiffreBrut(B); return B ? { valeur: R.valeur, k: B.nCout, n: B.n, brut: true, raison: R.valeur == null ? (B.n === 0 ? 'rien' : 'achats') : '' } : null; }
+      if (!BP) return etatBP === 'encours' ? undefined : null;
+      const CB = chiffreBenefice(BP, etatBP);
+      return { valeur: CB.valeur, k: BP.nCout, n: BP.n, brut: false, raison: CB.valeur == null ? (['achats', 'frais', 'cotisations', 'rien'].includes(CB.raison) ? CB.raison : 'pasSu') : '' };
+    })();
     const M4 = lp === undefined ? undefined : margeConnue(lp === null ? null : lp);
-    const marge = M4 === undefined ? undefined : !M4 || M4.marge == null ? null : M4.marge;
+    const marge4 = M4 === undefined ? undefined : !M4 || M4.marge == null ? null : { marge: M4.marge, k: M4.nCout, n: M4.n };
+    const delai4 = !releve ? null : extras === undefined ? undefined : datesPasSu ? null : !Dl ? null : { mediane: Dl.nDelai > 0 ? Dl.mediane : null, k: Dl.nDelai, n: Dl.n };
     const C4 = lv ? classerSansConclureTropVite(delaisPar(lv, CLE_VITE.modele), SEUIL_CONCLUSION, 5) : null;
-    const rapides4 = C4 ? (C4.classes || []).map((g) => ({ k: String(g.k), titre: String(g.k), mediane: g.mediane })) : lignes === undefined || extras === undefined ? undefined : null;
-    const nomC = (k) => { const c = Array.isArray(comptes) ? comptes.find((x) => x.k === k) : null; return c ? c.nom : ''; };
-    const compte = meilleurCompte ? nomC(meilleurCompte) : Array.isArray(comptes) && comptes.length === 1 ? comptes[0].nom : '';
-    const kC = meilleurCompte || (Array.isArray(comptes) && comptes.length === 1 ? comptes[0].k : '');
-    const compteV4 = compte ? { uid: /^\d{1,20}$/.test(String(kC || '')) ? String(kC) : '', login: compte, site: 'vinted' } : null;   // (9 déc.) photo ronde + pseudo (CompteV4)
-    return <StatsV4 S={{ ...v4, delai, marge, rapides: rapides4, compte, compteV4 }}/>;
+    const C4tout = lv ? classerSansConclureTropVite(delaisPar(lv, CLE_VITE.modele), SEUIL_CONCLUSION, 200) : null;
+    const versRapide = (g) => ({ k: String(g.k), titre: String(g.k), mediane: g.mediane, nDelai: g.nDelai });
+    const rapides4 = C4 ? (C4.classes || []).map(versRapide) : !lignes ? (releve ? undefined : null) : extras === undefined ? undefined : null;
+    const comptes4 = vendu === undefined ? undefined : !Array.isArray(comptes) ? null
+      : { liste: comptes.map((c) => ({ k: c.k, nom: c.nom, site: c.site || '', n: c.n, eur: c.eur })), meilleur: meilleurCompte };
+    return <StatsQuestions S={{ ...v4, periode: b.type, eur: (x) => (Math.abs(x) >= 100 ? fmt(Math.round(x)).replace(/[,.]00(?=\D*$)/, '') : fmt(x)),
+      vendu: vendu4, batons: batons4, benefice: benef4, marge: marge4, delai: delai4, rapides: rapides4, rapidesTout: C4tout ? (C4tout.classes || []).map(versRapide) : null,
+      sites: repartition, comptes: comptes4 }}/>;
   }
   return (
     <div className="vrm-stats-vitrine" data-sv-periode={b.type} data-sv-de={b.de} data-sv-a={b.a}>

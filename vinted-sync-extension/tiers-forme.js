@@ -29,7 +29,7 @@
   try { Object.defineProperty(window, '__vrmTiersForme', { value: true }); } catch (_) { return; }
   const ETIQ = '__vrmTiersForme1';
   const MAX_ENVOIS = 60;          // par page chargée
-  const MAX_FORME = 120;          // lignes de forme par réponse
+  const MAX_FORME = 200;          // lignes de forme par réponse (5.700 : 200, un ENREGISTREMENT de liste peut porter 55 champs)
   const MAX_OCTETS = 3e6;         // une réponse plus grosse n'est pas lue
   let envois = 0;
   const vus = new Set();
@@ -80,7 +80,11 @@
         // … ou des valeurs toutes des objets de MÊME forme, sous des clés qui ne sont pas des rôles connus.
         const sigs = ks.length >= 2 ? ks.map((k) => signature(x[k])) : [];
         const homogene = sigs.length >= 2 && sigs[0] !== null && sigs.every((g) => g === sigs[0]) && !ks.every((k) => ROLES.test(k));
-        if (ks.length > 40 || homogene || (ks.length && noms.every((n) => n === '#'))) {
+        // 5.700 (18 déc., mesuré : la commande de Kops a 55 champs, rangée « table[55] », ses NOMS restaient cachés) : un
+        // ENREGISTREMENT d'une liste (« items[] ») dont TOUTES les clés sont des noms de champ garde ses noms jusqu'à 120 clés ;
+        // une table de pseudos ou d'identifiants (clés « # ») reste une table.
+        const plafond = /\[\]$/.test(pre) && ks.length && noms.every((n) => n !== '#') ? 120 : 40;
+        if (ks.length > plafond || homogene || (ks.length && noms.every((n) => n === '#'))) {
           out.push(`${ici}:table[${Math.min(ks.length, 9999)}]`);
           if (prof < 7) walk(x[ks[0]], pre ? `${pre}.#` : '#', prof + 1);
           return;
@@ -141,6 +145,7 @@
       // 5.577 (`kopscapte`) : les achats, comptes et conversations SÛRS — à chaque réponse, de N'IMPORTE QUEL hôte que la
       // PAGE de l'outil interroge elle-même (son API peut vivre ailleurs) ; jamais une valeur hors liste blanche.
       capter(d, cheminCtx(url));
+      suivre(url, d);   // 5.700 (`kopsrequetes`) : la page suivante, par la MÊME requête que la page
       const c = chemin(url);
       if (!c) { noterAilleurs(url); return; }
       if (envois >= MAX_ENVOIS) return;
@@ -197,7 +202,11 @@
   const K_STATUT = N(['status', 'state', 'statuslabel', 'statustext', 'statut']);
   const K_GROUPE = N(['statusgroup', 'group', 'tab']);
   // 5.577 (7 déc.) Les CHAMPS MACHINE de l'état : le code de l'outil (texte) et le code Vinted (3 chiffres, sous un nom Vinted).
-  const K_CODE_STATUT = N(['statuskey', 'statusslug', 'statuscode', 'statusid', 'statusenum', 'statustype']);
+  const K_CODE_STATUT = N(['statuskey', 'statusslug', 'statuscode', 'statusid', 'statusenum', 'statustype', 'stage', 'orderstage', 'statusbucket', 'bucket', 'orderstatus', 'shipmentstatus']);
+  // 5.700 (18 déc., mesuré dans SA ligne : 63 achats sur 68 avaient pour « statut » « Très bon état », « Bon état »…) : l'ÉTAT DE
+  // L'ARTICLE (sa condition, `status` d'un article Vinted) n'est JAMAIS l'état d'une commande — refusé comme statut.
+  const ETAT_ARTICLE = /^(?:neuf avec etiquette|neuf sans etiquette|tres bon etat|bon etat|satisfaisant|new with tags|new without tags|very good|good|satisfactory|nuevo con etiquetas|nuevo sin etiquetas|muy bueno|bueno|satisfactorio|nuovo con cartellino|nuovo senza cartellino|ottime|ottimo|buone|buono|discreto|neu mit etikett|neu ohne etikett|sehr gut|gut|zufriedenstellend)$/;
+  const estEtatArticle = (v) => ETAT_ARTICLE.test(String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
   const K_CODE_VINTED = N(['vintedstatuscode', 'vintedstatus', 'vintedtransactionstatus', 'transactionstatus', 'transactionstatuscode', 'txstatus']);
   const K_COMMANDEE = N(['orderedat', 'orderdate', 'purchasedat', 'boughtat', 'createdat', 'paidat', 'date', 'commandele']);
   const K_EXPEDIEE = N(['shippedat', 'sentat']);
@@ -397,7 +406,7 @@
       nb: nb || 1,
       prixC: eur(prix), totalC: eur(total), protectionC: eur(prot), portC: eur(port), devise: 'EUR',
       montantIncertain: incertain || undefined,
-      formulation: g(K_FORMULATION, (v) => txt(v, 160)), statut: g(K_STATUT, (v) => (typeof v === 'string' ? txt(v, 80) : '')), groupe: g(K_GROUPE, (v) => (typeof v === 'string' ? txt(v, 60) : ''), 1),
+      formulation: g(K_FORMULATION, (v) => (estEtatArticle(v) ? '' : txt(v, 160))), statut: g(K_STATUT, (v) => (typeof v === 'string' && !estEtatArticle(v) ? txt(v, 80) : '')), groupe: g(K_GROUPE, (v) => (typeof v === 'string' ? txt(v, 60) : ''), 1),
       codeStatut: g(K_CODE_STATUT, (v) => (typeof v === 'string' && /^[A-Za-z][A-Za-z0-9_-]{1,39}$/.test(v.trim()) ? v.trim() : ''), 1),
       statutCode: g(K_CODE_VINTED, (v) => { const n = typeof v === 'number' ? v : /^\d{3}$/.test(String(v).trim()) ? Number(String(v).trim()) : NaN; return Number.isInteger(n) && n >= 100 && n <= 999 ? n : ''; }, 1),
       commandee: g(K_COMMANDEE, dateDe, 1), expediee: g(K_EXPEDIEE, dateDe), disponible: g(K_DISPO, dateDe), livree: g(K_LIVREE, dateDe), limite: g(K_LIMITE, dateDe),
@@ -431,6 +440,9 @@
         if (!v || typeof v !== 'object') continue;
         // La liste des COMPTES de l'outil (sous « accounts / comptes ») : chaque entrée est un compte, rien d'autre n'est lu.
         if (/^(?:accounts|comptes|vintedaccounts)$/.test(nk)) { walk(v, cles, prof + 1, true); continue; }
+        // 18 déc. (mesuré : `/api/buying/accounts/:x/scroll` rend `{ items: [ {username, vinted_user_id…} ], has_more }`) :
+        // sous une adresse de COMPTES, l'enveloppe de liste (`items`, `data`, `results`) garde le contexte « comptes ».
+        if (sousComptes && Array.isArray(v) && /^(?:items|data|results|list|rows|entries)$/.test(nk)) { walk(v, cles, prof + 1, true); continue; }
         if (INTERDIT.test(nk)) continue;
         walk(v, cles.concat(/^[A-Za-z_]{1,40}$/.test(k) ? [k] : []), prof + 1, false);
       }
@@ -451,17 +463,66 @@
       };
       try { walkC(d, 0); } catch (_) {}
     }
-    return { recs, comptes, convs, ecartes, ecartesIds };
+    // 5.700 (18 déc., `kopsmessages` — Julien : « dans les messages, je veux retrouver la partie Kops avec les différents
+    // comptes ») LES CONVERSATIONS de ses comptes d'achat, telles que la PAGE les reçoit (forme MESURÉE le 18 déc. dans SA
+    // ligne de forme : /api/buying/inbox/scroll → items[] { id, account_id, account_username, description, unread, updated_at,
+    // item_count, opposite_user { id, login, photo }, item_photos[], stage }). Une conversation = SON n° Vinted (chiffres) ;
+    // le compte = le pseudo EXACT que l'outil écrit ; l'autre personne = son pseudo seul (jamais son e-mail, son adresse) ;
+    // le texte = l'aperçu du dernier message que la page montre (300 caractères au plus). Rien d'autre n'est lu.
+    const discussions = [];
+    if (RE_CTX_CONV.test(cheminApi) || RE_CTX_CONV.test(page)) {
+      let n3 = 0;
+      const walkD = (x, prof) => {
+        if (n3++ > 20000 || prof > 5 || discussions.length >= 500) return;
+        if (Array.isArray(x)) { for (const e of x.slice(0, 1000)) walkD(e, prof + 1); return; }
+        if (!objet(x)) return;
+        const dsc = discussionDe(x);
+        if (dsc) { discussions.push(dsc); return; }
+        for (const k of Object.keys(x)) { const nk = NK(k); if (INTERDIT.test(nk) || /^(?:body|text|content|description)$/.test(nk)) continue; const v = x[k]; if (v && typeof v === 'object') walkD(v, prof + 1); }
+      };
+      try { walkD(d, 0); } catch (_) {}
+    }
+    return { recs, comptes, convs, ecartes, ecartesIds, discussions };
+  }
+  const K_APERCU = N(['description', 'lastmessage', 'lastmessagebody', 'lastmessagetext', 'preview', 'snippet', 'excerpt']);
+  const K_NONLU = N(['unread', 'isunread', 'hasunread']);
+  const K_MAJ = N(['updatedat', 'lastmessageat', 'lastmessagedate', 'lastactivityat']);
+  const K_ETAPE = N(['stage', 'conversationstage', 'phase']);
+  function discussionDe(x) {
+    const id = chiffres(x.id, 5, 20) || (() => { const k = Object.keys(x).find((y) => K_CONV.has(NK(y))); return k ? chiffres(x[k], 5, 20) : ''; })();
+    if (!id) return null;
+    const ou = Object.keys(x).find((y) => /^(?:oppositeuser|counterpart|counterparty|interlocutor|otheruser)$/.test(NK(y)));
+    const kc = Object.keys(x).find((y) => /^(?:accountusername|accountlogin|accountpseudo|accountname)$/.test(NK(y)));
+    // Une conversation se DIT : l'autre personne nommée, ou le compte de l'outil nommé à côté d'un aperçu / d'une date.
+    const kap = Object.keys(x).find((y) => K_APERCU.has(NK(y)));
+    const kmaj = Object.keys(x).find((y) => K_MAJ.has(NK(y)));
+    if (!(ou && objet(x[ou])) && !(kc && (kap || kmaj))) return null;
+    const autre = ou && objet(x[ou]) ? x[ou] : {};
+    const kl = Object.keys(autre).find((y) => /^(?:login|username|pseudo)$/.test(NK(y)));
+    const r = { id, compte: kc ? pseudoDe(x[kc]) : '', autre: kl ? pseudoDe(autre[kl]) : '', autreId: chiffres(autre.id, 1, 20) };
+    if (kap && typeof x[kap] === 'string') { const t = txt(x[kap], 300); if (t && !/@/.test(t)) r.texte = t; }
+    const knl = Object.keys(x).find((y) => K_NONLU.has(NK(y))); if (knl && typeof x[knl] === 'boolean') r.nonLu = x[knl];
+    if (kmaj) r.maj = dateDe(x[kmaj]);
+    const kn = Object.keys(x).find((y) => K_NB.has(NK(y))); if (kn && Number.isSafeInteger(x[kn]) && x[kn] > 0 && x[kn] < 1000) r.nb = x[kn];
+    const ke = Object.keys(x).find((y) => K_ETAPE.has(NK(y))); if (ke && typeof x[ke] === 'string' && /^[a-z][a-z_]{1,29}$/.test(x[ke])) r.etape = x[ke];
+    const kp = Object.keys(x).find((y) => /^(?:itemphotos|photos|itemphoto|photo)$/.test(NK(y))); if (kp) { const u = urlPhoto(x[kp]); if (u) r.photo = u; }
+    const kf = Object.keys(x).find((y) => NK(y) === 'isphantom'); if (kf && x[kf] === true) r.fantome = true;
+    const ktx = Object.keys(x).find((y) => K_TX.has(NK(y))); if (ktx) { const t = chiffres(x[ktx]); if (t) r.tx = t; }
+    for (const k of Object.keys(r)) if (r[k] === '' || r[k] == null) delete r[k];
+    return r;
   }
   const connus = new Map();   // n° de suivi / n° de transaction ⇒ clé (pour le complément lu à l'écran)
+  let achatsApi = 0;          // 5.700 : achats tirés des RÉPONSES sur cette page (l'écran n'est alors qu'un complément)
   const inconnuesVues = new Set();
   function capter(d, cheminApi) {
-    const { recs, comptes, convs, ecartes, ecartesIds } = capterDe(d, cheminApi);
+    const { recs, comptes, convs, ecartes, ecartesIds, discussions } = capterDe(d, cheminApi);
+    if (recs.length) achatsApi += recs.length;
     let inconnue = '';
     if (!recs.length && !comptes.length && !convs.length && (RE_INDICE.test(cheminApi) || RE_CTX_COMPTES.test(cheminApi))) {
       // La réponse parle d'achats ou de comptes, mais rien de SÛR n'en sort : son chemin réduit, une fois.
       if (!inconnuesVues.has(cheminApi) && inconnuesVues.size < 20) { inconnuesVues.add(cheminApi); inconnue = cheminApi; }
     }
+    if (discussions.length) for (let i = 0; i < discussions.length; i += 100) window.postMessage({ [ETIQ_A]: 1, discussions: discussions.slice(i, i + 100) }, location.origin);
     if (!recs.length && !comptes.length && !convs.length && !Object.keys(ecartes).length && !inconnue) return;
     for (const r of recs) { if (r.tx) connus.set(r.tx, r.cle); if (r.suivi) connus.set(r.suivi, r.cle); }
     for (const c of comptes) if (c.pseudo && comptesConnus.size < 500) comptesConnus.add(c.pseudo);
@@ -494,7 +555,7 @@
   // phrase (un titre « … terminée » ne dit rien). La table est celle de src/kopsEtats.js `LIBELLES` (audit-kops-capte
   // vérifie qu'elle n'en sort pas) ; c'est l'app qui en tire l'état.
   const LIBELLES_ETAT = new Set(['en cours', 'commande en cours', 'in progress', 'pending', 'paiement en attente', 'en attente de paiement',
-    'payee', 'paye', 'payees', 'paid', 'paiement valide', 'preparation', 'en preparation', 'a expedier',
+    'payee', 'paye', 'payees', 'paid', 'paiement valide', 'preparation', 'en preparation', 'a expedier', 'etiquette en attente', 'etiquette prete',
     'expediee', 'expedie', 'expediees', 'envoyee', 'envoye', 'shipped', 'colis expedie', 'colis envoye',
     'en transit', 'en livraison', 'in transit', 'in delivery', 'en route', 'colis en transit',
     'pret a retirer', 'prets a retirer', 'a retirer', 'ready for pickup', 'ready to pick up', 'disponible au point relais', 'colis disponible au point relais', 'au point relais',
@@ -504,7 +565,7 @@
     'remboursee', 'remboursees', 'rembourse', 'refunded', 'commande remboursee',
     'retour', 'retours', 'retour en cours', 'retour initie', 'return', 'returned item',
     'litige', 'litiges', 'en litige', 'litige en cours', 'dispute', 'suspendue',
-    'non reclamee', 'non reclamees', 'non reclame', 'not collected', 'unclaimed', 'commande non reclamee', 'retournee a l expediteur']);
+    'non reclamee', 'non reclamees', 'non reclame', 'not collected', 'unclaimed', 'commande non reclamee', 'retournee a l expediteur', 'retourne a l expediteur']);
   const normLib = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   // Le badge d'état d'un élément : UN seul libellé connu distinct parmi ses éléments courts ; deux différents ⇒ rien.
   function badgeEtat(el) {
@@ -660,8 +721,11 @@
         const cle = ids.size === 1 ? [...ids][0] : (() => { const k = new Set(tout.split(/[^A-Za-z0-9-]+/).map((x) => x.toUpperCase()).filter((x) => connus.has(x)).map((x) => connus.get(x))); return k.size === 1 ? [...k][0] : ''; })();
         if (cle && mc) complements.push({ cle, codeRetrait: mc[1] });
       }
-      if (achats.length || complements.length || comptes.length || sansIdentite) {
-        window.postMessage({ [ETIQ_A]: 1, achats: achats.slice(0, 100), comptes: comptes.slice(0, 500), complements: complements.slice(0, 200), ecartes: sansIdentite ? { 'sans-identite': sansIdentite } : {}, inconnue: '' }, location.origin);
+      // 5.700 (18 déc., photo de Julien : « Écartés 27 — sans n° de transaction ni d'article ») : quand les RÉPONSES de la page
+      // ont déjà donné ses achats (par identité), une rangée affichée sans lien n'est pas « écartée » — c'est la MÊME commande,
+      // déjà lue par sa réponse (mesuré : 68 achats rangés par identité, 26 rangées d'écran comptées en trop).
+      if (achats.length || complements.length || comptes.length || (sansIdentite && !achatsApi)) {
+        window.postMessage({ [ETIQ_A]: 1, achats: achats.slice(0, 100), comptes: comptes.slice(0, 500), complements: complements.slice(0, 200), ecartes: sansIdentite && !achatsApi ? { 'sans-identite': sansIdentite } : {}, inconnue: '' }, location.origin);
       }
     } catch (_) {}
   }
@@ -701,6 +765,98 @@
     }
   } catch (_) {}
 
+  // ══ 5.700 (18 déc., `kopsrequetes`) — LIRE PAR REQUÊTES, JAMAIS PAR L'ÉCRAN ════════════════════════════════════════════════
+  // Julien (18 déc.) : « ça prend le contrôle de l'ordi […] je préférais que ça fasse des requêtes ». Le parcours qui cliquait
+  // dans l'outil (tiers-parcours.js) est RETIRÉ. Ce qui le remplace, ICI, dans la page :
+  //   · on lit les réponses que la PAGE reçoit déjà (ci-dessus) ;
+  //   · une liste qui dit « il y en a d'autres » (`has_more: true` + `next_cursor`) : la page SUIVANTE est demandée par la
+  //     MÊME requête que la page vient de faire (même adresse, mêmes en-têtes, même session — rien n'est lu ni recopié par
+  //     nous), avec le curseur sous le nom de paramètre APPRIS (la page l'a elle-même utilisé) ou MESURÉ (Kops : `cursor`,
+  //     vu dans SA ligne de forme le 18 déc. : /api/buying/orders/scroll?cursor&limit) ; jamais deviné ailleurs ;
+  //   · toutes les 8 à 14 min, la première page de chaque liste déjà demandée par la page est redemandée (rafraîchir) ;
+  //   · GET seulement, au domaine de l'outil seulement, sur une liste blanche de LECTURES (jamais auth, paiement, envoi…) ;
+  //     une à la fois, 1,5 à 4 s au hasard entre deux ; budget 60 par page chargée (+20 à chaque rafraîchissement, 60 au plus) ;
+  //     une réponse refusée (401, 403, 429, 5xx) ARRÊTE tout sur cette page — aucun renouvellement de session de notre part.
+  //   · aucun clic, aucune navigation, aucun onglet, aucun voile : la page de l'outil ne bouge pas.
+  const LECTURE_OK = /(?:^|\/)(?:scroll|list|inbox|orders?|purchases?|accounts?|stats|commandes?|achats?|conversations?|messages?|comptes?|transactions?)(?:\/|$)/i;
+  const LECTURE_NON = /(?:^|\/)(?:auth|login|logout|refresh|token|tokens|telemetry|challenge|health|ws|socket|subscription|checkout|pay|payment|buy|send|accept|decline|delete|remove|update|create|settings|feed|capabilities)(?:\/|$)/i;
+  const CURSEUR_MESURE = { 'kops.gg': 'cursor' };
+  const BUDGET_PAGE = 60;
+  const lecture = { budget: BUDGET_PAGE, arret: '', rejouees: 0, file: [], enCours: false, enFile: new Set() };
+  const routes = new Map();        // clé de route (hôte + chemin) ⇒ { faire(url) }
+  const curseurAppris = new Map(); // clé de route ⇒ nom du paramètre que la PAGE a utilisé pour le curseur
+  const curseursVus = new Map();   // valeur de curseur ⇒ clé de route
+  const cleRoute = (u) => u.hostname.toLowerCase() + u.pathname;
+  const routeLisible = (u) => memeOutil(u.hostname) && u.protocol === 'https:' && LECTURE_OK.test(u.pathname) && !LECTURE_NON.test(u.pathname);
+  function noterRoute(f0, entree, init, url) {
+    try {
+      const u = new URL(String(url), location.href);
+      if (!routeLisible(u)) return;
+      const cle = cleRoute(u);
+      for (const [k, v] of u.searchParams) if (curseursVus.get(v) === cle && /^[A-Za-z_][\w.-]{0,29}$/.test(k)) curseurAppris.set(cle, k);
+      const pageInit = init && typeof init === 'object' ? Object.assign({}, init, { signal: undefined }) : undefined;
+      const req = entree && typeof entree === 'object' && 'url' in entree ? entree : null;
+      const base = new URL(u.href); const pc = curseurAppris.get(cle) || CURSEUR_MESURE[DOMAINE]; if (pc) base.searchParams.delete(pc);
+      routes.set(cle, { base: base.href, faire: (adr) => (req ? f0.call(window, new Request(adr, req)) : pageInit ? f0.call(window, adr, pageInit) : f0.call(window, adr)) });
+      if (routes.size > 20) routes.delete(routes.keys().next().value);
+    } catch (_) {}
+  }
+  function suivre(url, d) {
+    try {
+      const u = new URL(String(url), location.href);
+      const cle = cleRoute(u);
+      if (!routes.has(cle) || !d || typeof d !== 'object' || Array.isArray(d)) return;
+      const cur = typeof d.next_cursor === 'string' ? d.next_cursor : typeof d.nextCursor === 'string' ? d.nextCursor : '';
+      if (d.has_more !== true && d.hasMore !== true) return;
+      if (!cur || cur.length > 400) return;
+      curseursVus.set(cur, cle);
+      if (curseursVus.size > 400) curseursVus.delete(curseursVus.keys().next().value);
+      const nom = curseurAppris.get(cle) || CURSEUR_MESURE[DOMAINE];
+      if (!nom) return;   // le nom du curseur n'est ni appris ni mesuré : on attend que la page le montre
+      const s2 = new URL(u.href); s2.searchParams.set(nom, cur);
+      enfiler(cle, s2.href);
+    } catch (_) {}
+  }
+  function enfiler(cle, adr) {
+    if (lecture.arret || lecture.enFile.has(adr) || lecture.file.length > 200) return;
+    lecture.enFile.add(adr); lecture.file.push({ cle, adr });
+    pomper();
+  }
+  const attendreMs = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function pomper() {
+    if (lecture.enCours) return;
+    lecture.enCours = true;
+    try {
+      while (lecture.file.length && !lecture.arret) {
+        if (lecture.budget <= 0) { lecture.arret = 'budget'; break; }
+        const t = lecture.file.shift();
+        const r = routes.get(t.cle); if (!r) continue;
+        await attendreMs(1500 + Math.floor(Math.random() * 2500));
+        lecture.budget--; lecture.rejouees++;
+        let rep = null;
+        try { rep = await r.faire(t.adr); } catch (_) { lecture.arret = 'reseau'; break; }
+        if (!rep || !rep.ok) { lecture.arret = 'refus-' + (rep ? rep.status : 0); break; }
+        let texte = ''; try { texte = await rep.text(); } catch (_) { texte = ''; }
+        relever(t.adr, 'GET', rep.status, texte, '');
+        try { window.postMessage({ [ETIQ_A]: 1, lecture: { rejouees: lecture.rejouees, reste: lecture.file.length, arret: lecture.arret } }, location.origin); } catch (_) {}
+      }
+    } finally { lecture.enCours = false; }
+  }
+  // Rafraîchir : la première page de chaque liste déjà demandée par la page, toutes les 8 à 14 min.
+  function rafraichir() {
+    try {
+      lecture.budget = Math.min(BUDGET_PAGE, lecture.budget + 20);
+      if (lecture.arret === 'budget') lecture.arret = '';
+      lecture.enFile.clear();
+      for (const [cle, r] of routes) enfiler(cle, r.base);
+    } catch (_) {}
+    armerRafraichir();
+  }
+  // (un minuteur « unref » là où il existe — un banc sous Node ne reste pas ouvert pour lui ; dans Chrome, un nombre)
+  function armerRafraichir() { try { const t = setTimeout(rafraichir, (8 + Math.random() * 6) * 60000); if (t && typeof t.unref === 'function') t.unref(); } catch (_) {} }
+  armerRafraichir();
+  try { window.__vrmTiersLecture = () => ({ budget: lecture.budget, arret: lecture.arret, rejouees: lecture.rejouees, file: lecture.file.length, routes: routes.size }); } catch (_) {}
+
   // fetch : la réponse rendue à la page est l'ORIGINALE ; on lit un clone, après coup.
   try {
     const f0 = window.fetch;
@@ -711,6 +867,7 @@
           const url = entree && typeof entree === 'object' && 'url' in entree ? entree.url : entree;
           const methode = (init && init.method) || (entree && typeof entree === 'object' && entree.method) || 'GET';
           const op = operation(init && init.body);
+          if (String(methode).toUpperCase() === 'GET') noterRoute(f0, entree, init, url);
           p.then((r) => {
             try {
               if (!r || !r.ok) return;

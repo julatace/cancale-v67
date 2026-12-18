@@ -174,7 +174,7 @@ const GS = '\x1d';
 
   // ════════ B. BRANCHEMENTS ════════
   const sr = sansCommentaires(lire('src/ScannerRetrouver.jsx'));
-  dit(/const codeE = lu && normaliserCode\(lu\.suivi\)\.length >= CODE_MIN \? normaliserCode\(lu\.suivi\) : code;/.test(sr) && /chercherCodeSources\(codeE, S\.chercheurs\)/.test(sr), 'B1 dans les étiquettes, le scanner cherche le n° LU (l’ID13), pas la chaîne entière du code');
+  dit(/const codeE = lu && normaliserCode\(lu\.suivi\)\.length >= CODE_MIN \? normaliserCode\(lu\.suivi\) : code;/.test(sr) && /chercherCodeSources\(codeE, S\.chercheurs[,)]/.test(sr), 'B1 dans les étiquettes, le scanner cherche le n° LU (l’ID13), pas la chaîne entière du code');
   const cp = sansCommentaires(lire('src/ecrans/Comptabilite.jsx'));
   dit(/suivis: \[\.\.\.new Set\(\[b && b\.suivi, b && b\.suiviPdf, sEt\]\.filter\(Boolean\)\)\]/.test(cp), 'B2 une vente porte aussi le n° lu sur SON étiquette (règle du PDF)');
 

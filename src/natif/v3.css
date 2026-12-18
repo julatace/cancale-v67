@@ -315,7 +315,7 @@
   background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; color: var(--n-v3-encre) !important; text-align: left !important; font: inherit !important;
   display: block !important; -webkit-tap-highlight-color: transparent !important; }
 :root body button.n-v3-tuile { cursor: pointer !important; }
-:root body .n-v3-tuile.is-actif { box-shadow: inset 0 0 0 1px var(--n-v3-encre) !important; }
+:root body .n-v3-tuile.is-actif { box-shadow: none !important; }
 :root body .n-v3-tuile-corps { display: block !important; min-width: 0 !important; }
 :root body .n-v3-tuile-libelle { display: flex !important; align-items: center !important; gap: 4px !important; font: 500 13px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root body .n-v3-tuile-ic { display: inline-flex !important; }
@@ -977,8 +977,8 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 :root body .stc-a .n-segmente.stc-seg[data-v3-forme="capsule"] > .n-segmente-choix[aria-checked="true"] { background: var(--n-v3-plaque) !important; color: var(--n-v3-encre) !important; font-weight: 600 !important; }
 :root body .stc-a .stc-rond { flex: none !important; }
 :root body .stc-a .stc-seg-n { margin-left: 6px !important; font-weight: 400 !important; opacity: .7 !important; font-variant-numeric: tabular-nums !important; }
-:root body .stc-a .n-segmente.stc-seg > .n-segmente-choix .stc-seg-lib { color: var(--n-v3-encre) !important; opacity: 1 !important; font-weight: 600 !important; }
-:root body .stc-a .n-segmente.stc-seg > .n-segmente-choix .stc-seg-lib .stc-seg-n { color: var(--n-v3-gris) !important; opacity: 1 !important; font-weight: 400 !important; }
+:root body .stc-a .n-segmente.stc-seg > .n-segmente-choix .stc-seg-lib { color: inherit !important; opacity: 1 !important; font-weight: 600 !important; }
+:root body .stc-a .n-segmente.stc-seg > .n-segmente-choix .stc-seg-lib .stc-seg-n { color: inherit !important; opacity: .65 !important; font-weight: 400 !important; }
 :root body .stc-a .n-segmente.stc-seg > .n-segmente-choix[aria-checked="true"], :root body .stc-a .n-segmente.stc-seg > .n-segmente-choix[aria-checked="true"] .n-segmente-libelle { opacity: 1 !important; color: var(--n-v3-encre) !important; filter: none !important; }
 /* B : une ligne de puces qui défile, le nombre à côté du nom, la choisie à l'encre. */
 :root body .stc-b { display: block !important; margin-left: -16px !important; margin-right: -16px !important; width: auto !important; }
@@ -1009,3 +1009,5 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 :root body :is(.vq-cases-tel, .av3-tel) > .stc:not(.stc-b), :root body .vq-cases-tel > .stc-note { padding-left: 22px !important; padding-right: 22px !important; }
 :root body :is(.vq-cases-tel, .av3-tel) > .stc-b { margin-left: 0 !important; margin-right: 0 !important; }
 :root body :is(.vq-cases-tel, .av3-tel) > .stc-b .stc-defile { padding: 0 22px !important; scroll-padding: 0 22px !important; }
+/* (17 déc., capte-tout) une ligne de dessous qui se tait (la note d'un acheteur jamais vu) ne laisse aucun creux */
+:root body .n-v3-ligne-sous:empty, :root body .n-fait-detail:empty { display: none !important; }

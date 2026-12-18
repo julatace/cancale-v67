@@ -170,17 +170,34 @@ export function requeteAutoriseeHorsLigne(url, methode, base, origine) {
   // la donnée du vendeur : la page en a besoin pour s'afficher.
   return true;
 }
-export function creerGardeHorsLigne(fetchOrig, base, estActive, origine) {
+export function creerGardeHorsLigne(fetchOrig, base, estActive, origine, memoire = null) {
   return function (input, init) {
+    const url = typeof input === 'string' ? input : (input && typeof input.url === 'string' ? input.url : (typeof URL !== 'undefined' && input instanceof URL ? input.href : ''));
+    const methode = (init && init.method) || (input && typeof input === 'object' && input.method) || 'GET';
+    // (17 déc., hors-ligne-pareil) Les en-têtes de la requête (le jeton dit le vendeur, `Range` la page) : src/memoireLectures.js.
+    const entetes = (init && init.headers) || (input && typeof input === 'object' && input.headers) || null;
+    const lecture = !!memoire && memoire.estLectureBase(url, methode, base);
     if (estActive()) {
-      const url = typeof input === 'string' ? input : (input && typeof input.url === 'string' ? input.url : (typeof URL !== 'undefined' && input instanceof URL ? input.href : ''));
-      const methode = (init && init.method) || (input && typeof input === 'object' && input.method) || 'GET';
       if (!requeteAutoriseeHorsLigne(url, methode, base, typeof origine === 'function' ? origine() : origine)) {
         try { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('vrm:hors-ligne-refus')); } catch (_) {}
+        // (17 déc., Julien : « je veux pouvoir voir toutes les infos quand même ») Hors ligne, une LECTURE de la base reçoit sa
+        // dernière réponse gardée sur l'appareil (même requête, même vendeur) ; jamais lue en ligne ⇒ le refus d'avant (« pas su »).
+        if (lecture) {
+          const uid = memoire.uidDeRequete(entetes, subDuJeton);
+          return memoire.reponseGardee({ uid, url, entetes }).then((r) => {
+            if (r) return r;
+            // Une lecture sans réponse gardée : notée (les 50 dernières, `window.__vrmLecturesManquees`) — le diagnostic du hors ligne.
+            try { const l = (window.__vrmLecturesManquees = window.__vrmLecturesManquees || []); l.push(String(url).slice(0, 300)); if (l.length > 50) l.shift(); } catch (_) {}
+            return Promise.reject(new TypeError(CODE_HORS_LIGNE));
+          });
+        }
         return Promise.reject(new TypeError(CODE_HORS_LIGNE));
       }
     }
-    return fetchOrig(input, init);
+    const p = fetchOrig(input, init);
+    // En ligne : chaque lecture RÉUSSIE de la base est gardée (sa copie, sans attendre : la page reçoit sa réponse telle quelle).
+    if (lecture) p.then((r) => { try { if (r && r.ok) { const uid = memoire.uidDeRequete(entetes, subDuJeton); if (uid) memoire.garderReponse({ uid, url, entetes, reponse: r.clone() }); } } catch (_) {} }, () => {});
+    return p;
   };
 }
 // Les messages de l'app à l'extension (`{__vmr: …}`) : seul « es-tu là ? » passe.
@@ -191,10 +208,10 @@ export function creerGardeMessages(postOrig, estActive) {
     return postOrig(msg, ...reste);
   };
 }
-export function installerGardeHorsLigne(base) {
+export function installerGardeHorsLigne(base, memoire = null) {
   try {
     if (typeof window === 'undefined' || window.__vrmGardeHorsLigne) return;
-    if (typeof window.fetch === 'function') window.fetch = creerGardeHorsLigne(window.fetch.bind(window), base, horsLigneActif, () => window.location.origin);
+    if (typeof window.fetch === 'function') window.fetch = creerGardeHorsLigne(window.fetch.bind(window), base, horsLigneActif, () => window.location.origin, memoire);
     if (typeof window.postMessage === 'function') window.postMessage = creerGardeMessages(window.postMessage.bind(window), horsLigneActif);
     window.__vrmGardeHorsLigne = true;
   } catch (_) {}

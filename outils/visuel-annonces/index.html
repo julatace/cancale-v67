@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Inventaire Annonces — banc</title>
+<!-- (17 déc., bancs réparés) L'ORDRE DES COUCHES de l'app (index.html, ligne « @layer vrm-v3, … ») AVANT la feuille : leurs règles
+     sont `!important`, une couche déclarée plus tôt gagne. Sans lui, l'ordre suivait l'arrivée des règles dans banc.css et la
+     pilule choisie d'Annonces v4 sortait encre sur encre (1,01:1) — une fiction du banc, pas l'écran. -->
+<style>@layer vrm-v3, vrm-net, vrm-vintex, n-anciens, vrm-v2, vrm-a11y, vrm-verre, vrm-finition, sj-studio, vrm-studio, vrm-premium;</style>
 <link rel="stylesheet" href="banc.css">
 <style>html,body{margin:0;background:var(--n-fond)}</style>
 </head>

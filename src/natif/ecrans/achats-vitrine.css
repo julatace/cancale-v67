@@ -10,7 +10,7 @@ html[data-theme="dark"] .vrm-main[data-ecran="achats"][data-ecran] {
   --n-fond: #22262B; --n-carte: #2E3339; --n-carte-2: #383E45; --n-bord: #474E56; --n-trait: #474E56;
   --n-encre: #F4F4F5; --n-texte: #F4F4F5; --n-encre-2: #A3A8B0; --n-encre-3: #A3A8B0;
   --n-accent: #F4F4F5; --n-plein: #F4F4F5; --n-sur-plein: #22262B; --n-teinte: rgb(244 244 245 / .10);
-  --pr-surface: #2E3339; --pr-filet: 0 0 0 1px #474E56; --pr-ombre: none;
+  --pr-surface: #2E3339; --pr-filet: 0 0 0 0 transparent; --pr-ombre: none;
   --sv-verre: #2E3339; --sv-verre-2: #2E3339; --sv-porcelaine: #2E3339; --sv-porcelaine-2: #2E3339; --sb-porcelaine: #2E3339; --sb-porcelaine-2: #2E3339;
   /* la barre du haut collante à l'ordinateur (design-v2.css, `--sv-haut`) et les fonds d'hier : le même gris, jamais une bande noire */
   --sv-haut: #22262B; --sv-milieu: #22262B; --sv-bas: #22262B; --sv-colle: #22262B; --vrm-bg: #22262B; --ap-fond: #22262B; --d-fond: #22262B; --sb-haut: #22262B;

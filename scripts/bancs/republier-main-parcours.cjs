@@ -222,6 +222,14 @@ const ouvrir = async (pg, id) => {
   return ok ? F : null;
 };
 
+// (18 déc., republier-main-simple) L'écran simple : trois pas prouvés ([data-rgs] = 1 · 2 · 3 · 4). Ses photos enregistrées
+// se ROUVRENT par la rangée « Photos enregistrées » (retouche, ordre, grille).
+const clicPopupP = async (pg, sel) => { const [pop] = await Promise.all([pg.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), clic(pg, sel)]); if (pop) await pop.close().catch(() => {}); return pop; };
+const pasSimple = (pg, F) => pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgs]`); return x ? Number(x.getAttribute('data-rgs')) : null; }, F);
+const rouvrirPhotos = async (pg, F) => {
+  if (await pg.$(`${F} [data-rgs-voir-photos="0"]`)) { await clic(pg, `${F} [data-rgs-voir-photos="0"]`); await pg.waitForTimeout(400); }
+  return pg.evaluate((f) => { const s = document.querySelector(`${f} [data-main-section="photos"]`); return !!(s && !s.hidden && s.getBoundingClientRect().height > 0); }, F);
+};
 (async () => {
   const b = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
@@ -257,16 +265,16 @@ const ouvrir = async (pg, id) => {
         dit(pleinPret && !pleinPret.dis && !pleinPret.bloque, `P2 ${T} vérifiées : « Enregistrer » est disponible (bloqué seulement sur un échec de relecture)`, pleinPret);
         await pg.waitForTimeout(900);   // les fondus finis (capture nette)
         await pg.screenshot({ path: cap('3-photos-pretes') });
-        // P3 l'ORDRE : à l'étape Supprimer avant d'enregistrer, aucun bouton de suppression.
-        await clic(pg, `${F} [data-main-aller="supprimer"]`); await pg.waitForTimeout(300);
-        const g0 = await pg.evaluate((f) => ({ garde: !!document.querySelector(`${f} [data-rgm-photos-dabord]`), supp: !!document.querySelector(`${f} [data-rgm-supprimer]`), moi: !!document.querySelector(`${f} [data-rgm-moi]`) }), F);
+        // P3 l'ORDRE : avant d'enregistrer, aucun geste de suppression. (18 déc.) L'écran simple n'a plus d'onglet « Supprimer »
+        // à ouvrir d'avance : le pas 2 ne s'ouvre qu'une fois les photos PROUVÉES chez lui — tant qu'elles ne le sont pas, ni
+        // « C'est fait », ni « Ouvrir sur Vinted » (l'ancienne), ni suppression ; le seul plein est « Enregistrer ».
+        const g0 = await pg.evaluate((f) => ({ pas: Number((document.querySelector(`${f} [data-rgs]`) || { getAttribute: () => 0 }).getAttribute('data-rgs')), supp: !!document.querySelector(`${f} [data-rgm-supprimer]`), moi: !!document.querySelector(`${f} [data-rgm-moi]`), ancienne: !!document.querySelector(`${f} [data-rg-ouvrir-ancienne]`), enreg: !!document.querySelector(`${f} [data-rg-pied] [data-main-telecharger]`) }), F);
         // (14 déc., republier-main-cote) Les photos partent SEULES dans la galerie une fois prêtes : déjà enregistrées, la garde
         // n'a plus lieu d'être (l'ordre est tenu) ; pas encore, elle doit être là.
         // L'écran a pu montrer « enregistrées » une image avant que le suivi les écrive : on relit le suivi (≤ 3 s).
-        const dejaEnr = !!(await attendre(pg, () => { try { return (JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210'] || {}).photosAt ? 1 : null; } catch (_) { return null; } }, g0.garde ? 300 : 3000));
-        dit(dejaEnr ? !g0.garde : (g0.garde && !g0.supp && !g0.moi), `P3 ${T} avant d’enregistrer les photos : AUCUN bouton de suppression, « Enregistrer les photos d’abord » (ou déjà enregistrées seules)`, { ...g0, dejaEnr });
+        const dejaEnr = !!(await attendre(pg, () => { try { return (JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210'] || {}).photosAt ? 1 : null; } catch (_) { return null; } }, g0.pas === 1 ? 300 : 3000));
+        dit(dejaEnr ? g0.pas >= 2 : (g0.pas === 1 && g0.enreg && !g0.supp && !g0.moi && !g0.ancienne), `P3 ${T} avant d’enregistrer les photos : AUCUN geste de suppression, « Enregistrer » seul (ou déjà enregistrées seules ⇒ pas 2)`, { ...g0, dejaEnr });
         await pg.screenshot({ path: cap('4-garde-ordre') });
-        if (!dejaEnr) { await clic(pg, `${F} [data-rgm-photos-dabord]`); await pg.waitForTimeout(300); }
         // P4 enregistrer.
         await clic(pg, `${F} [data-main-telecharger]`);
         const enr = await attendre(pg, (f) => { try { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210']; return r && r.photosAt ? r : null; } catch (_) { return null; } }, 10000, F);
@@ -275,27 +283,26 @@ const ouvrir = async (pg, id) => {
         if (enr) etat.marqueId = Number(enr.marqueId);
         await pg.waitForTimeout(400);
         await pg.screenshot({ path: cap('5-enregistrees') });
-        // P5 la suppression différée, SON clic confirmé.
-        await clic(pg, `${F} [data-main-aller="supprimer"]`); await pg.waitForTimeout(300);
-        const v = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-supprimer]`); return x ? x.getAttribute('data-rgm-supprimer') : null; }, F);
-        dit(v === 'differe', `P5 ${T} sans extension : « Supprimer à la prochaine ouverture »`, v);
-        dit((await pleinsVus(pg, F)).length === 1, `P7 ${T} un seul plein à l’étape Supprimer`, await pleinsVus(pg, F));
+        // P5 la suppression : SON geste, sur Vinted. Retiré le 18 déc. (republier-main-simple, Julien : « fais des choses
+        // simples ») : « Supprimer à la prochaine ouverture » par l'extension, sa confirmation « sans retour » et la commande
+        // `supprimer` qu'elle déposait — l'écran simple ne propose plus de supprimer pour lui : le pas 2 OUVRE l'ancienne sur
+        // Vinted (il la supprime lui-même, §3 « Supprimer une annonce Vinted automatiquement : refusé ») puis il dit « C'est fait ».
+        // Ce que le contrôle gardait reste exigé : rien ne part chez Vinted sans lui, un seul plein, l'écran dit où il en est.
+        const p2 = await attendre(pg, (f) => (document.querySelector(`${f} [data-rgs="2"]`) ? 2 : null), 8000, F);
+        const v = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rg-pied] [data-rg-ouvrir-ancienne]`); return x ? x.getAttribute('href') : null; }, F);
+        dit(p2 === 2 && /\/items\/9210(\b|$)/.test(v || '') && !(await pg.$(`${F} [data-rgm-supprimer]`)), `P5 ${T} pas 2 : « Ouvrir sur Vinted » mène à l’ancienne (items/9210), aucune suppression par VRM`, { p2, v });
+        dit((await pleinsVus(pg, F)).length === 1, `P7 ${T} un seul plein au pas 2 (supprimer)`, await pleinsVus(pg, F));
         await pg.waitForTimeout(500);
         await pg.screenshot({ path: cap('6-suppression') });
-        await clic(pg, `${F} [data-rgm-supprimer]`);
-        const conf = await attendre(pg, () => { const t = document.body.innerText; return /sans retour/i.test(t) && /Oui, supprimer de Vinted/.test(t) ? 1 : null; }, 6000);
-        dit(!!conf && etat.posts.length === 0, `P5 ${T} SA confirmation « sans retour » d’abord — rien n’est parti`, { conf, posts: etat.posts.length });
-        await pg.screenshot({ path: cap('7-confirmation') });
-        await pg.locator('button', { hasText: 'Oui, supprimer de Vinted' }).last().click({ timeout: 5000 }).catch(() => {});
-        await attendre(pg, () => (JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210'] || {}).supp ? 1 : null, 8000);
-        const p0 = etat.posts[0] || null;
-        dit(etat.posts.length === 1 && p0 && p0.geste === 'supprimer' && p0.site === 'vinted' && p0.compte === '111' && p0.confirme === true && p0.args && p0.args.id === '9210', `P5 ${T} UNE commande : supprimer, Vinted, compte d’origine, l’annonce 9210, confirmée`, p0 && { geste: p0.geste, site: p0.site, compte: p0.compte, id: p0.args && p0.args.id, confirme: p0.confirme, n: etat.posts.length });
-        const att = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rgm-supp-etat]`); return x && x.getAttribute('data-rgm-supp-etat') === 'attente' ? x.textContent : null; }, 8000, F);
-        dit(!!att, `P5 ${T} l’écran dit « en attente de l’extension »`, att);
-        await pg.screenshot({ path: cap('8-attente') });
-        // Suivi : l'étape « C'est republié », la nouvelle pas encore vue.
-        await clic(pg, `${F} [data-main-aller="fini"]`); await pg.waitForTimeout(300);
-        await pg.screenshot({ path: cap('9-suivi') });
+        await clicPopupP(pg, `${F} [data-rg-pied] [data-rg-ouvrir-ancienne]`);
+        await pg.waitForTimeout(400);
+        dit(etat.posts.length === 0 && (await pasSimple(pg, F)) === 2, `P5 ${T} « Ouvrir sur Vinted » : rien n’est parti chez Vinted, le pas 2 attend SON « C’est fait »`, { posts: etat.posts.length });
+        await clic(pg, `${F} [data-rgm-moi]`);
+        const p3 = await attendre(pg, (f) => (document.querySelector(`${f} [data-rgs="3"]`) ? 3 : null), 8000, F);
+        const sMoi = await attendre(pg, () => { try { return (JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210'] || {}).supp || null; } catch (_) { return null; } }, 5000);
+        dit(p3 === 3 && etat.posts.length === 0 && sMoi && sMoi.voie === 'moi', `P5 ${T} SON « C’est fait » ⇒ pas 3, noté « par lui » dans le suivi, aucune commande`, { p3, posts: etat.posts.length, supp: sMoi });
+        dit((await pleinsVus(pg, F)).length === 1, `P7 ${T} un seul plein au pas 3 (publier)`, await pleinsVus(pg, F));
+        await pg.screenshot({ path: cap('7-publier') });
         // P6 phase 2 : la nouvelle annonce sur compte_deux porte la marque (lue par l'extension) ; la jumelle, un autre identifiant.
         etat.phase = 2;
         // L'ancienne est encore en ligne (la suppression attend l'extension) : la feuille se rouvre depuis Annonces.
@@ -306,7 +313,9 @@ const ouvrir = async (pg, id) => {
         compris = true;
         const F2 = await ouvrir(pg, 9210);
         dit(!!F2, `P6 ${T} la feuille se rouvre sur l’article (après « Compris » de l’explication)`);
-        const lien = F2 ? await attendre(pg, (f) => { const fin = document.querySelector(`${f} [data-main-aller="fini"]`); if (fin && document.querySelector(f).getAttribute('data-main-etape') !== 'fini') fin.click(); const x = document.querySelector(`${f} [data-rgm-par-marque]`); return x ? x.getAttribute('data-rgm-par-marque') : null; }, 20000, F2) : null;
+        // (18 déc.) Reconnue par sa marque ⇒ le pas 4 « Retrouvée », sans aucune question ; le lien est celui du SUIVI (par: 'marque').
+        // (le lien par marque est une LECTURE dérivée — `suivisAvecMarques`, rien n'est écrit — : il se lit sur l'écran)
+        const lien = F2 ? await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rgs-retrouvee][data-rgm-par-marque]`); if (!x || document.querySelector(`${f} [data-rgs-question]`)) return null; return x.getAttribute('data-rgm-par-marque'); }, 20000, F2) : null;
         const s2 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210']);
         if (process.env.DEBUG_RM) console.log('    DBG ' + JSON.stringify(await pg.evaluate(() => window.__rmDebug || null)).slice(0, 600));
         dit(lien === '9290', `P6 ${T} la nouvelle annonce de compte_deux reconnue par SA marque (9290), jamais la jumelle (9291)`, { lien, s2: s2 && { marqueId: s2.marqueId, dest: s2.dest } });
@@ -319,10 +328,14 @@ const ouvrir = async (pg, id) => {
         if (F2) {
           etat.vieillePartie = true;
           await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-          const partie = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rg-ancienne]`); return x && x.getAttribute('data-rg-ancienne') === 'partie' ? x.textContent.trim() : null; }, 30000, F2);
-          dit(partie && /Supprimée/.test(partie), `P8 ${T} l’ancienne n’est plus lue : « Supprimée », relu sans toucher`, partie || await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rg-ancienne]`); return x ? x.getAttribute('data-rg-ancienne') : null; }, F2));
-          const finR = await attendre(pg, (f) => { const fin = document.querySelector(`${f} [data-main-aller="fini"]`); if (fin && document.querySelector(f).getAttribute('data-main-etape') !== 'fini') fin.click(); const x = document.querySelector(`${f} [data-rg-fin]`); return x && x.getAttribute('data-rg-fin') === 'fait' ? (x.textContent.trim() || 'fait') : null; }, 30000, F2);
-          dit(!!finR, `P8 ${T} « C’est republié » : le N°127 a passé à la nouvelle (9290)`, finR || await pg.evaluate(() => { const x = document.querySelector('[data-rg-fin]'); return x ? x.getAttribute('data-rg-fin') : null; }));
+          // (18 déc.) La ligne « Supprimée » de l'ancienne étape Supprimer est retirée avec elle (l'écran simple ne la rend plus) :
+          // ce qu'elle prouvait — l'absence de l'ancienne relue SANS toucher — se juge sur ce qu'elle déclenche : le N° passe
+          // (« Retrouvée · N°127 », data-rg-fin = fait), puis l'écran se ferme seul.
+          const finR = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rg-fin]`); return x && x.getAttribute('data-rg-fin') === 'fait' ? (x.textContent.trim() || 'fait') : null; }, 30000, F2);
+          dit(!!finR && /N°\s*127/.test(finR), `P8 ${T} l’ancienne n’est plus lue, relu sans toucher : « Retrouvée · N°127 », le N° a passé à la nouvelle (9290)`, finR || await pg.evaluate(() => { const x = document.querySelector('[data-rg-fin]'); return x ? x.getAttribute('data-rg-fin') : null; }));
+          if (finR) await pg.screenshot({ path: cap('11-retrouvee') });
+          const ferme = await attendre(pg, (f) => (document.querySelector(f) ? null : 1), 8000, F2);
+          dit(ferme === 1, `P8 ${T} retrouvée pendant qu’il regarde : l’écran se ferme seul`, ferme);
           const lireNum = () => { try { const v = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); return { n9290: v['9290'] && v['9290'].numero, n9291: v['9291'] && v['9291'].numero, n9210: v['9210'] && v['9210'].numero }; } catch (_) { return null; } };
           const num = (await attendre(pg, `(${lireNum.toString()})()?.n9290 ? (${lireNum.toString()})() : null`, 15000)) || await pg.evaluate(lireNum);
           dit(num && String(num.n9290) === '127' && String(num.n9291 || '') !== '127', `P8 ${T} le N°127 est sur 9290, jamais sur la jumelle`, num);
@@ -345,6 +358,7 @@ const ouvrir = async (pg, id) => {
             if (!FQ) { if (process.env.DEBUG_RM) console.log('    toasts : ' + JSON.stringify(await pg.evaluate(() => window.__toasts || []))); dit(false, `Q ${T} ${n} photo(s) : la feuille s’ouvre`, errs.slice(-2)); await pg.screenshot({ path: cap(`q-${n}-erreur`) }).catch(() => {}); continue; }
             const finQ = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') !== 'encours' ? { etat: p.getAttribute('data-rgm-prep'), v: p.getAttribute('data-rgm-verifiees'), compte: (p.querySelector('.rgm-prep-compte') || {}).textContent, tuiles: p.querySelectorAll('[data-rgm-tuile]').length } : null; }, 240000, FQ);
             dit(finQ && finQ.etat === 'pret' && finQ.v === `${n}/${n}` && finQ.tuiles === n && (finQ.compte === `${n}/${n} photo${n > 1 ? 's' : ''}` || finQ.compte === (n > 1 ? `${n} photos prêtes` : '1 photo prête') || finQ.compte === (n > 1 ? `${n} photos · filigrane vérifié` : '1 photo · filigrane vérifié') || finQ.compte === (n > 1 ? `${n} photos dans ta galerie` : '1 photo dans ta galerie')), `Q ${T} ${n} photo(s) : toutes réglées, marquées et VÉRIFIÉES (« ${n} photo${n > 1 ? 's' : ''} prête${n > 1 ? 's' : ''} », 16 déc. : la tête dit l’état d’envoi)`, finQ);
+            await rouvrirPhotos(pg, FQ);   // (18 déc.) enregistrées seules (pas 2) : la rangée « Photos enregistrées » rouvre la grille
             const geom = await pg.evaluate((f) => { const g = document.querySelector(`${f} .rgm-prep-grille`); const fe = document.querySelector(f); const r = g && g.getBoundingClientRect(); const tu = [...g.querySelectorAll('.rgm-tuile')].map((t) => t.getBoundingClientRect()); return { dehors: tu.filter((t) => t.right > r.right + 0.5 || t.left < r.left - 0.5).length, larg: Math.round(Math.min(...tu.map((t) => t.width))), deb: document.documentElement.scrollWidth > innerWidth + 1, feuille: fe ? fe.scrollWidth > fe.clientWidth + 1 : null }; }, FQ);
             dit(geom && !geom.dehors && !geom.deb && geom.larg >= 80, `Q ${T} ${n} photo(s) : la grille s’adapte, rien ne déborde (miniatures ≥ 80 px)`, geom);
             await pg.waitForTimeout(700);

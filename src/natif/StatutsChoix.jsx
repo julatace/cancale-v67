@@ -21,7 +21,9 @@ import { Segmente } from './Segmente.jsx';
 import { Feuille } from './Feuille.jsx';
 import { Pilule, IconeV3 } from './v3.jsx';
 
-export const FORME_DEFAUT = '';
+// (18 déc., « lance tout ») B par défaut : une ligne, tous les statuts visibles avec leur nombre (sa demande du 13 déc. :
+// « sur une seule ligne », comme Kops) ; A et C restent essayables (`vrm_statuts_forme`), 'aucune' = l'ancien dessin.
+export const FORME_DEFAUT = 'b';
 export function formeStatuts() {
   try { const v = localStorage.getItem('vrm_statuts_forme'); if (v === 'a' || v === 'b' || v === 'c' || v === 'aucune') return v === 'aucune' ? '' : v; } catch (_) {}
   return FORME_DEFAUT;
@@ -49,7 +51,7 @@ function FeuilleStatuts({ ouverte, onFermer, titre, options, valeur, choisir }) 
   );
 }
 
-export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onChange, libelle = '', principaux = null, className = '' }) {
+export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onChange, libelle = '', principaux = null, className = '', attrs = null }) {
   const [feuille, setFeuille] = React.useState(false);
   const choisir = (cle) => { setFeuille(false); if (cle !== valeur && onChange) onChange(cle); };
   const choisi = options.find((o) => o.cle === valeur) || options[0] || null;
@@ -60,7 +62,7 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
     if (choisi && !vus.some((o) => o.cle === choisi.cle)) vus = [...vus.slice(0, 2), choisi];
     const autres = options.filter((o) => !vus.some((v) => v.cle === o.cle));
     return (
-      <div className={'stc stc-a ' + className} data-stc="a">
+      <div className={'stc stc-a ' + className} data-stc="a" {...(attrs || {})}>
         <Segmente forme="capsule" className="stc-seg" libelle={libelle} valeur={valeur} onChange={choisir}
           options={vus.map((o) => ({ cle: o.cle, n: undefined, attrs: o.attrs,
             // Le nombre dans le libellé (pas le `n` du segmenté : Ventes et Achats le collaient au nom, règles d'écran d'avant).
@@ -73,7 +75,7 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
   }
   if (forme === 'b') {
     return (
-      <div className={'stc stc-b ' + className} data-stc="b">
+      <div className={'stc stc-b ' + className} data-stc="b" {...(attrs || {})}>
         <div className="stc-defile" role="radiogroup" aria-label={libelle}>
           {options.map((o) => (
             <button key={o.cle} type="button" role="radio" aria-checked={o.cle === valeur ? 'true' : 'false'} className="stc-puce"
@@ -88,7 +90,7 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
   }
   if (forme === 'c') {
     return (
-      <div className={'stc stc-c ' + className} data-stc="c">
+      <div className={'stc stc-c ' + className} data-stc="c" {...(attrs || {})}>
         <button type="button" className="stc-titre" aria-haspopup="dialog" aria-label={libelle + ' : ' + (choisi ? choisi.libelle : '')}
           onClick={() => setFeuille(true)} data-stc-titre={choisi ? choisi.cle : ''}>
           <span className="stc-titre-lib">{choisi ? choisi.libelle : ''}</span>

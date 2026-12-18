@@ -78,6 +78,7 @@ const PERMIS = [
   ['src/i18n/langues/fr/avantPublier.js', /^"fa\.champ\.pointure"/, 'nom du champ pointure que le site demande (PublierAussi, liste des champs à choisir), montré seulement quand l’annonce porte ce champ (catégorie chaussure)', 'ligne'],
   ['src/i18n/langues/fr/correspondances.js', /^"corr\.champ\.pointure(EU)?"/, 'nom du champ pointure d’une correspondance, montré seulement quand la fiche porte ce champ (catégorie chaussure)', 'ligne'],
   ['src/i18n/langues/fr/plus.js', /^"plus\.(aide\.manque\.semelle|sujet\.mesures)"/, 'clés appelées par leur nom calculé : AideReponse.jsx écarte la semelle hors Sneakers (`sn`) et dit « mesures ? » (`.neutre`)', 'ligne'],
+  ['src/i18n/langues/fr/studioTuto.js', /^"tuto\.(angles\.pourquoi\.chaussures|famille\.chaussures|angle\.semelle)"/, '(18 déc., sans-cle-detourage) tuto du Studio photo : « Chaussures » est UNE famille parmi cinq (vêtements, sacs, bijoux, accessoires), déduite du titre de SON article ou choisie par lui — jamais imposée', 'ligne'],
   ['src/infosPaire.js', /^'Longueur de semelle : \{v\} cm\.'$/, 'phrase de la semelle saisie : le champ n’existe que chez Sneakers (InfosPaire.jsx, `sn`), AideReponse l’écarte sinon'],
   ['src/autreTaille/autreTaille.js', /^'\(\?:taille\|pointure/, 'expression de lecture d’un titre (aucun texte affiché)'],
   ['src/ventes/marqueTaille.js', /^'\(\?:\^\|\[\^a-z0-9\]\)\(\?:taille\|pointure/, 'expression de lecture d’un titre (aucun texte affiché)'],

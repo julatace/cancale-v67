@@ -47,8 +47,9 @@ import { rpcEquipe } from './equipe.js';
 import { routeAccompagnement, effacerAccompagnement } from './accompagnement.js';
 import { effacerCoucous, routeCarteCoucou, effacerCoucousCarte } from './coucou.js';
 export const MESSAGES_RETIRES = new Set(['ecrire', 'fil', 'bloquer', 'signaler']);
-export const MESSAGES_RETIRES_TEXTE = 'Les messages se font sur Discord : VRM n’a plus de messagerie. Fais-lui coucou sur la carte.';
+export const MESSAGES_RETIRES_TEXTE = 'Les messages se font sur Discord : VRM n’a plus de messagerie. Demande-lui « Veux-tu m’ajouter sur Discord ? ».';
 import { routeFormateur, effacerFormateur } from './formateur.js';
+import { routeDemandeDiscord, effacerDemandesDiscord } from './demande-discord.js';
 import { routeGroupesPro, effacerGroupesPro } from './groupesPro.js';
 import { discordConfigure, lirePreuve } from './discord.js';
 import {lireIdentiteDiscord,signerAvatarPublic,avatarPublicVerifie,ajouterAvatars,urlAvatarDiscord,signerIdDiscord} from './avatar-discord.js';
@@ -80,12 +81,17 @@ const RAISONS = {
   'trop-crees': 'Tu as déjà créé 5 groupes : c’est le maximum.',
   'trop-groupes': 'Tu es déjà dans 10 groupes : quittes-en un d’abord.',
   'groupe-plein': 'Ce groupe est complet (200 membres).',
-  'pas-createur': 'Seule la personne qui a créé le groupe peut changer son code.',
+  'pas-createur': 'Seule la personne qui a créé le groupe peut faire ça.',
+  'refuse-recemment': 'Ta demande a été refusée : tu pourras redemander dans 30 jours.',
+  'plafond-demandes': '10 demandes de groupe par jour au plus. Réessaie demain.',
+  demande: 'Cette demande n’attend plus de réponse.',
+  reponse: 'Réponds Oui ou Non.',
   groupe: 'Tu ne fais pas partie de ce groupe.',
   discord: 'Ce pseudo Discord ne va pas : 2 à 32 caractères, lettres minuscules, chiffres, « . » ou « _ », sans « @ ».',
 };
 export const CLASSEMENT_NON_INSTALLE = "Le classement n'est pas encore activé sur ta base.";
 export const GROUPES_NON_INSTALLE = "Les groupes ne sont pas encore activés sur ta base.";
+export const GROUPES_CONFIRMES_NON_INSTALLE = "La confirmation des entrées n’est pas encore activée sur ta base.";
 // Un code de groupe : 8 caractères parmi l'alphabet sans I, O, 0, 1 (la forme de la 020).
 export const codeGroupe = (x) => String(x || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 export const CODE_GROUPE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
@@ -240,7 +246,11 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
     if (!Array.isArray(carte.profils)) return pasSu();
     await lierAvatarAuProfil(utilisateur.id,qui,objet(carte.moi));
     await lierPhotoAuProfil(utilisateur.id,objet(carte.moi)?.pid).catch(()=>{});
-    const profils=await ajouterPhotosPersonnelles(await ajouterAvatars(carte.profils));
+    // (18 déc., Julien : « aucune donnée personnelle avant le Oui ») Le Discord des AUTRES
+    // n'est plus rendu par la route, même par une base sans le 066 : il ne se voit
+    // qu'après un Oui (action `dd-lire`, contacts acceptés).
+    const sansDiscord = carte.profils.map((p) => (p && typeof p === 'object' && p.moi !== true ? { ...p, discord: null } : p));
+    const profils=await ajouterPhotosPersonnelles(await ajouterAvatars(sansDiscord));
     const moi=objet(carte.moi);
     const c2 = { moi: moi?{...moi,avatar:profils.find(p=>p.pid===moi.pid)?.avatar||''}:null, profils };
     if (Array.isArray(carte.groupes)) c2.groupes = carte.groupes;   // 020 installée
@@ -282,6 +292,8 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
   }
   // (17 nov.) Le coucou de la carte (047) ; et PLUS AUCUN message : écrire, lire un
   // fil, bloquer ou signaler depuis un fil sont retirés (410), l'historique reste en base.
+  // (18 déc.) « Veux-tu m'ajouter sur Discord ? » : Oui / Non, bloquer, signaler (066).
+  if (action.startsWith('dd-')) return routeDemandeDiscord(req, res, { corps, qui, action, utilisateur });
   if (action.startsWith('carte-coucou')) return routeCarteCoucou(req, res, { corps, qui, action, utilisateur });
   if (MESSAGES_RETIRES.has(action)) return dire(410, { ok: false, erreur: 'retire', message: MESSAGES_RETIRES_TEXTE });
   if (action === 'ecrire') {
@@ -388,6 +400,17 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
   }
   if (action.startsWith('groupe-')) {
     const nonInst = () => dire(503, { ok: false, erreur: 'non-installe', message: GROUPES_NON_INSTALLE });
+    // (18 déc., brouillon 067) Le créateur CONFIRME chaque entrée : demandes à trancher, et l'état des miennes.
+    if (action === 'groupe-attente' || action === 'groupe-mes-demandes') {
+      const r = await rpcEquipe(action === 'groupe-attente' ? 'vrm_communaute_groupe_attente' : 'vrm_communaute_groupe_mes_demandes', {}, qui);
+      if (r.etat === 'absent') return dire(503, { ok: false, erreur: 'non-installe', message: GROUPES_CONFIRMES_NON_INSTALLE });
+      if (r.etat !== 'ok') return pasSu();
+      if (action === 'groupe-mes-demandes') return Array.isArray(r.data) ? dire(200, { ok: true, demandes: r.data }) : pasSu();
+      const d = objet(r.data);
+      if (!d) return refus('session');
+      if (d.acces === false) return refus('abonnement');
+      return Array.isArray(d.demandes) ? dire(200, { ok: true, demandes: d.demandes }) : pasSu();
+    }
     let nom, args;
     if (action === 'groupe-creer') {
       const n = String((corps && corps.nom) || '').trim();
@@ -397,13 +420,19 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
       const c = codeGroupe(corps && corps.code);
       if (!CODE_GROUPE_RE.test(c)) return refus('code');
       nom = 'vrm_communaute_groupe_rejoindre'; args = { p_code: c };
+    } else if (action === 'groupe-decider' || action === 'groupe-retirer') {
+      const g = String((corps && corps.groupe) || ''), pid = String((corps && corps.pid) || '');
+      if (!UUID_RE.test(g) || !UUID_RE.test(pid)) return refus('groupe', 404);
+      if (action === 'groupe-decider' && corps.oui !== true && corps.oui !== false) return refus('reponse');
+      nom = action === 'groupe-decider' ? 'vrm_communaute_groupe_decider' : 'vrm_communaute_groupe_retirer';
+      args = action === 'groupe-decider' ? { p_groupe: g, p_pid: pid, p_oui: corps.oui } : { p_groupe: g, p_pid: pid };
     } else if (action === 'groupe-quitter' || action === 'groupe-code') {
       const g = String((corps && corps.groupe) || '');
       if (!UUID_RE.test(g)) return refus('groupe', 404);
       nom = action === 'groupe-quitter' ? 'vrm_communaute_groupe_quitter' : 'vrm_communaute_groupe_code'; args = { p_groupe: g };
     } else return dire(400, { ok: false, erreur: 'action', message: 'Action inconnue.' });
     const r = await rpcEquipe(nom, args, qui);
-    if (r.etat === 'absent') return nonInst();
+    if (r.etat === 'absent') return (action === 'groupe-decider' || action === 'groupe-retirer') ? dire(503, { ok: false, erreur: 'non-installe', message: GROUPES_CONFIRMES_NON_INSTALLE }) : nonInst();
     if (r.etat !== 'ok' || !objet(r.data)) return pasSu();
     if (r.data.ok !== true) return refus(String(r.data.raison || 'inconnue'), 409);
     const { ok: _ok, ...reste } = r.data;
@@ -431,9 +460,12 @@ export async function effacerCommunaute(owner, SERVICE) {
   if (k === null) return null;
   const kc = await effacerCoucousCarte(owner, SERVICE);
   if (kc === null) return null;
+  // (18 déc.) + les demandes Discord (066) : détachées, jamais effacées.
+  const dd = await effacerDemandesDiscord(owner, SERVICE, sbCle);
+  if (dd === null) return null;
   // (1er déc.) + les groupes « pro » (051) : AVANT la 025 (ses ajouts se relisent par le compte).
   const gp = await effacerGroupesPro(owner, SERVICE);
   if (gp === null) return null;
   const a = await effacerAccompagnement(owner, SERVICE);
-  return a === null ? null : n + f + k + kc + gp + a;
+  return a === null ? null : n + f + k + kc + dd + gp + a;
 }

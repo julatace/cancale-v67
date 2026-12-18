@@ -36,7 +36,8 @@ import Pourquoi from '../composants/PourquoiReplie.jsx';
 import { lienFormateurLu } from './formateur.js';
 import { codeDuLien } from './accompagnement.js';
 import { cellules, resume, grouperParPixels, quandCourt, distanceKm, RAYON_PRES_KM } from './regles.js';
-import { BoutonCoucouCarte, CoucousCarte, FeuilleCoucouCarte, coucousCarteLus } from './CoucouCarte.jsx';
+// (18 déc.) Le coucou de la carte (047, jamais appliquée) est remplacé par « Veux-tu m'ajouter sur Discord ? » (066).
+import { BoutonDemandeDiscord, CarteDemandesDiscord, FeuillePersonneDiscord, demandesDiscordLues } from './DemandeDiscord.jsx';
 import { tr } from '../i18n/index.js';
 import './communaute.css';
 import './communaute-studio.css';   // (2 déc.) les règles du Studio pour cet écran, hors du démarrage
@@ -303,7 +304,7 @@ function Rejoindre({ api, moi, prenom, discordCompte = '', onFait, onAnnuler, Fe
 // sur Discord »). L'historique reste en base (018), l'app ne le montre plus.
 
 // ── LES PERSONNES D'UN ENDROIT ───────────────────────────────────────────────
-function Personnes({ cells, moi, cc, onCoucou, onFerme, FermeAuRetour }) {
+function Personnes({ cells, moi, dd, onDemander, onPlus, onFerme, FermeAuRetour }) {
   const personnes = cells.flatMap((c) => c.personnes);
   const villes = [...new Set(personnes.map((p) => p.ville))];
   return <div className="vrm-cm-voile" onClick={(e) => { if (e.target === e.currentTarget) onFerme(); }}>
@@ -311,11 +312,10 @@ function Personnes({ cells, moi, cc, onCoucou, onFerme, FermeAuRetour }) {
     <div className="vrm-cm-feuille" role="dialog" aria-modal="true" aria-label={tr('l13.cm.revendeursA', { villes: villes.join(', ') })} data-cm-personnes={personnes.length}>
       <div className="vrm-cm-feuille-tete"><h3>{villes.join(' · ')}</h3><button type="button" className="vrm-cm-x" onClick={onFerme} aria-label={tr('fd.fermer')}>×</button></div>
       <p className="vrm-cm-note">{tr('l13.cm.revendeursIci', { n: personnes.length })}</p>
-      <ul className="vrm-cm-liste">{personnes.map((p) => <li key={p.pid} data-cm-personne={p.pid}>
-        <div><b>{p.pseudo}</b>{p.moi && <span className="vrm-cm-badge"> {tr('l13.cm.toi')}</span>}{p.premier && <span className="vrm-cm-badge" data-cm-premier> {tr('l13.cm.premierDe', { ville: p.ville })}</span>}<small>{p.ville}</small>
-          {p.discord && <DiscordDe pseudo={p.discord} />}</div>
+      <ul className="vrm-cm-liste">{personnes.map((p) => <li key={p.pid} data-cm-personne={p.pid} className="vrm-dd-rangee">
+        <div><b>{p.pseudo}</b>{p.moi && <span className="vrm-cm-badge"> {tr('l13.cm.toi')}</span>}{p.premier && <span className="vrm-cm-badge" data-cm-premier> {tr('l13.cm.premierDe', { ville: p.ville })}</span>}<small>{p.ville}</small></div>
         {!p.moi && <div className="vrm-cm-ligne-boutons">
-          {moi ? <BoutonCoucouCarte p={p} cc={cc} onCoucou={onCoucou} /> : <small className="vrm-cm-note">{tr('cmc.metsToi')}</small>}
+          {moi ? <BoutonDemandeDiscord p={p} dd={dd} onDemander={onDemander} onPlus={onPlus} /> : <small className="vrm-cm-note">{tr('dd.metsToi')}</small>}
         </div>}
       </li>)}</ul>
     </div>
@@ -328,8 +328,8 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   const [etat, setEtat] = useState('charge');          // charge · pas-su · non-installe · abonnement · lu
   const [msgEtat, setMsgEtat] = useState('');
   const [carte, setCarte] = useState(null);
-  // (17 nov.) Le coucou de la carte (047) : undefined en cours · 'non-installe' · 'pas-su' · lu.
-  const [cc, setCc] = useState(undefined), [coucouPlus, setCoucouPlus] = useState(null);
+  // (18 déc.) Les demandes « Veux-tu m'ajouter sur Discord ? » (066) : undefined en cours · 'non-installe' · 'pas-su' · lu.
+  const [dd, setDd] = useState(undefined), [ddPlus, setDdPlus] = useState(null);
   const [discordPret, setDiscordPret] = useState(false);
   // Le Discord relié au COMPTE (Paramètres → Mon compte), proposé ici : jamais posé tout seul.
   const [discordCompte, setDiscordCompte] = useState('');
@@ -360,13 +360,14 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   useEffect(() => { vivant.current = true; lire(); return () => { vivant.current = false; }; }, []);
   useEffect(() => { api({ action: 'discord-compte' }).then((r) => { if (vivant.current && r && r.ok && typeof r.discord === 'string') setDiscordCompte(r.discord); }); }, []);
   useEffect(() => { const id = setInterval(() => { if (document.visibilityState === 'visible') lire(true); }, 30000); return () => clearInterval(id); }, [lire]);
-  const lireCoucou = useCallback(async () => {
-    const r = await api({ action: 'carte-coucou-lire' });
+  const lireDd = useCallback(async () => {
+    const r = await api({ action: 'dd-lire' });
     if (!vivant.current) return;
-    const lu = r.ok ? coucousCarteLus(r.coucou) : null;
-    if (lu) setCc(lu); else setCc((x) => (x && typeof x === 'object' && r.erreur !== 'non-installe' ? x : r.erreur === 'non-installe' ? 'non-installe' : 'pas-su'));
+    const lu = r.ok ? demandesDiscordLues(r.demandes) : null;
+    // Une relecture ratée garde ce qu'on montrait (« pas su » ne vaut pas « aucune demande »).
+    if (lu) setDd(lu); else setDd((x) => (x && typeof x === 'object' && r.erreur !== 'non-installe' ? x : r.erreur === 'non-installe' ? 'non-installe' : 'pas-su'));
   }, [api]);
-  useEffect(() => { lireCoucou(); }, []);
+  useEffect(() => { lireDd(); }, []);
   // (4 déc., « les pop-up nouveaux ») Le message passager passe par l'île noire (src/natif/ile.js), comme partout : plus de toast à part.
   useEffect(() => { if (!toast) return; montrerIle({ t1: toast, icone: 'info', sorte: 'toast', duree: dureeIle(toast), attrs: { 'data-cm-toast': '' } }); setToast(''); }, [toast]);
   // Retour de « Se connecter avec Discord » : le pseudo et sa preuve arrivent dans le
@@ -407,11 +408,27 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     if (!x.ok) { setToast(x.message || pasSu()); return; }
     setToast(tr('l13.cm.plusSurCarte')); lire(true);
   };
-  // (17 nov.) Un coucou de la carte : un SIGNE, aucun texte (le pid public, rien d'autre).
-  const coucou = async (p) => {
-    const x = await api({ action: 'carte-coucou', pid: p.pid });
-    setToast(x.ok ? tr('cmc.envoye', { nom: p.pseudo }) : (x.message || pasSu()));
-    lireCoucou();
+  // (18 déc.) « Veux-tu m'ajouter sur Discord ? » : la phrase, aucun texte (le pid public, rien d'autre).
+  const demander = async (p) => {
+    const x = await api({ action: 'dd-demander', pid: p.pid });
+    setToast(x.ok ? tr('dd.envoyee', { nom: p.pseudo }) : (x.message || pasSu()));
+    lireDd();
+  };
+  const repondre = async (r, oui) => {
+    const x = await api({ action: 'dd-repondre', id: r.id, oui });
+    setToast(x.ok ? (oui ? tr('dd.ouiFait', { nom: r.pseudo }) : tr('dd.nonFait')) : (x.message || pasSu()));
+    lireDd();
+  };
+  const bloquer = async (p, oui) => {
+    const x = await api({ action: 'dd-bloquer', pid: p.pid, oui });
+    setDdPlus(null);
+    setToast(x.ok ? tr(oui ? 'dd.bloqueFait' : 'dd.debloqueFait', { nom: p.pseudo }) : (x.message || pasSu()));
+    lireDd(); if (x.ok) lire(true);
+  };
+  const signaler = async (p, raison) => {
+    const x = await api({ action: 'dd-signaler', pid: p.pid, raison });
+    setDdPlus(null);
+    setToast(x.ok ? tr('dd.signaleFait') : (x.message || pasSu()));
   };
 
   // Les feuilles et le toast vivent sur <body> : l'écran est dans une coque
@@ -432,7 +449,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   const onglets = <div className="vrm-cm-onglets" role="group" aria-label={tr('nav.communaute')}>
     {['carte', 'classement', 'groupes'].map((k) => <button key={k} type="button" className="vrm-cm-onglet" aria-pressed={vue === k} onClick={() => setVue(k)} data-cm-vue={k}>{tr('l13.cm.o.' + k)}</button>)}
   </div>;
-  const blocGroupes = groupes && <Groupes api={api} moi={moi} groupes={groupes} actif={groupe} onChoisir={setGroupeId}
+  const blocGroupes = groupes && <Groupes api={api} moi={moi} groupes={groupes} actif={groupe} profils={tousProfils} onChoisir={setGroupeId}
     onFait={async (t, id) => { setToast(t); await lire(true); if (id !== undefined) setGroupeId(id); }} />;
   if (vue === 'groupes') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="lu" data-cm-vue-active="groupes">
     {entete}{onglets}
@@ -478,7 +495,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
       <p>{tr('l13.cm.donneCode', { code: codeLisible(groupe.code) })}</p>
     </div> : <div className="vrm-cm-carton vrm-cm-vide" data-cm-vide>
       <b>{moi ? tr('l13.cm.seulCarte') : tr('l13.cm.personneCarte')}</b>
-      <p>{moi ? tr('cmc.videMoi') : tr('l13.cm.soisPremier')}</p>
+      <p>{moi ? tr('dd.videMoi') : tr('l13.cm.soisPremier')}</p>
     </div>) : <ul className="vrm-cm-chiffres" aria-label={tr('td.communauteChiffres')}>
       <li data-cm-chiffre="total"><b>{r.total}</b> {groupe ? tr('l13.cm.membresDans', { n: r.total, nom: groupe.nom }) : tr('l13.cm.revendeursCarte', { n: r.total })}</li>
       <li data-cm-chiffre="villes"><b>{r.villes}</b> {tr('l13.cm.villes', { n: r.villes })}</li>
@@ -489,19 +506,19 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
 
     {pres.length > 0 && <div className="vrm-cm-carton" data-cm-pres={pres.length}>
       <h3>{tr('l13.cm.presDeToi')}</h3>
-      <ul className="vrm-cm-liste">{pres.slice(0, 8).map((p) => <li key={p.pid}><AvatarProfil profil={p}/><div><b>{p.pseudo}</b>{p.premier && <span className="vrm-cm-badge"> 🥇</span>}<small>{p.ville}</small>{p.discord && <DiscordDe pseudo={p.discord} />}</div>
+      <ul className="vrm-cm-liste">{pres.slice(0, 8).map((p) => <li key={p.pid} className="vrm-dd-pres"><AvatarProfil profil={p}/><div><b>{p.pseudo}</b>{p.premier && <span className="vrm-cm-badge"> 🥇</span>}<small>{p.ville}</small></div>
         <div className="vrm-cm-ligne-boutons">
-          {moi ? <BoutonCoucouCarte p={p} cc={cc} onCoucou={coucou} /> : null}
+          {moi ? <BoutonDemandeDiscord p={p} dd={dd} onDemander={demander} onPlus={setDdPlus} /> : null}
         </div></li>)}</ul>
     </div>}
 
-    {/* (17 nov.) Plus de « Messages » : les coucous reçus, et UN geste vers Discord. */}
-    <CoucousCarte cc={cc} onPlus={setCoucouPlus} />
+    {/* (18 déc.) Plus de messages : « Veux-tu m'ajouter sur Discord ? », Oui / Non, puis Discord. */}
+    <CarteDemandesDiscord dd={dd} monDiscord={(moi && moi.discord) || discordCompte} onRepondre={repondre} onPlus={setDdPlus} onDebloquer={(b) => bloquer(b, false)} onToast={setToast} />
 
     {rejoindre && portail(<Rejoindre api={api} moi={moi} prenom={prenom} discordCompte={discordCompte} FermeAuRetour={FermeAuRetour} onAnnuler={() => setRejoindre(false)} onFait={() => { setRejoindre(false); setToast(tr('l13.cm.teVoila')); lire(true); }} />)}
-    {cellsOuvertes && portail(<Personnes cells={cellsOuvertes} moi={moi} cc={cc} FermeAuRetour={FermeAuRetour} onFerme={() => setCellsOuvertes(null)} onCoucou={coucou} />)}
-    {coucouPlus && portail(<FeuilleCoucouCarte r={coucouPlus} FermeAuRetour={FermeAuRetour} onFerme={() => setCoucouPlus(null)}
-      onCouper={async () => { const x = await api({ action: 'carte-coucou-sourdine', coucou: coucouPlus.id, oui: true }); setCoucouPlus(null); setToast(x.ok ? tr('grp.coucou.sourdineFait', { nom: coucouPlus.de }) : (x.message || pasSu())); lireCoucou(); }} />)}
+    {cellsOuvertes && portail(<Personnes cells={cellsOuvertes} moi={moi} dd={dd} FermeAuRetour={FermeAuRetour} onFerme={() => setCellsOuvertes(null)} onDemander={demander} onPlus={(p) => { setCellsOuvertes(null); setDdPlus(p); }} />)}
+    {ddPlus && portail(<FeuillePersonneDiscord p={ddPlus} FermeAuRetour={FermeAuRetour} onFerme={() => setDdPlus(null)}
+      onBloquer={() => bloquer(ddPlus, true)} onSignaler={(m) => signaler(ddPlus, m)} />)}
   </section>;
 }
 
@@ -512,16 +529,6 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
 export const DISCORD_RE = /^[a-z0-9._]{2,32}$/;
 export const discordPropre = (x) => String(x || '').trim().replace(/^@/, '').toLowerCase();
 export const discordValide = (d) => DISCORD_RE.test(d) && !d.includes('..');
-
-function DiscordDe({ pseudo }) {
-  const [copie, setCopie] = useState('');
-  const copier = async () => {
-    try { await navigator.clipboard.writeText(pseudo); setCopie(tr('l13.cm.copie')); }
-    catch (_) { setCopie(tr('l13.cm.copieImpossible')); }
-  };
-  return <span className="vrm-cm-discord" data-cm-discord={pseudo}>{tr('l13.cm.discord')} <b className="vrm-cm-select">{pseudo}</b>
-    <button type="button" className="vrm-cm-lien" onClick={copier} data-cm-discord-copier>{copie || tr('l13.cm.copier')}</button></span>;
-}
 
 import { noterTicketDiscord } from './discordAttente.js';
 export { DISCORD_ERREURS };
@@ -653,7 +660,26 @@ export const codeLisible = (c) => (String(c || '').length === 8 ? c.slice(0, 4) 
 export const codeTape = (x) => String(x || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 export const CODE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
 
-function Groupes({ api, moi, groupes, actif, onChoisir, onFait }) {
+function Groupes({ api, moi, groupes, actif, profils = [], onChoisir, onFait }) {
+  // (18 déc., brouillon 067) Le créateur CONFIRME chaque entrée : undefined en cours · null pas activé/pas su · liste lue.
+  const [attente, setAttente] = useState(undefined), [mesDemandes, setMesDemandes] = useState([]);
+  const lireAttente = useCallback(async () => {
+    const [a, m] = await Promise.all([api({ action: 'groupe-attente' }), api({ action: 'groupe-mes-demandes' })]);
+    setAttente(a.ok && Array.isArray(a.demandes) ? a.demandes : null);
+    setMesDemandes(m.ok && Array.isArray(m.demandes) ? m.demandes.filter((d) => d && d.etat === 'attente') : []);
+  }, [api]);
+  useEffect(() => { if (moi) lireAttente(); }, [moi && moi.pid, groupes.length]);
+  const decider = async (d, oui) => {
+    const r = await api({ action: 'groupe-decider', groupe: d.groupe, pid: d.pid, oui });
+    if (!r.ok) { setMsg(r.message || pasSu()); return; }
+    await lireAttente(); onFait(oui ? tr('gc.accepteFait', { nom: d.pseudo, groupe: d.groupe_nom }) : tr('gc.refuseFait'));
+  };
+  const retirer = async (p) => {
+    if (!actif || !window.confirm(tr('gc.retirerQ', { nom: p.pseudo, groupe: actif.nom }))) return;
+    const r = await api({ action: 'groupe-retirer', groupe: actif.id, pid: p.pid });
+    if (!r.ok) { setMsg(r.message || pasSu()); return; }
+    onFait(tr('gc.retireFait', { nom: p.pseudo }));
+  };
   const [mode, setMode] = useState(''), [v, setV] = useState(''), [msg, setMsg] = useState(''), [occupe, setOccupe] = useState(false), [copie, setCopie] = useState('');
   const fermer = () => { setMode(''); setV(''); setMsg(''); };
   const entrer = async (e) => {
@@ -665,6 +691,8 @@ function Groupes({ api, moi, groupes, actif, onChoisir, onFait }) {
     const r = await api({ action: 'groupe-entrer', code: c });
     setOccupe(false);
     if (!r.ok) { setMsg(r.message || pasSu()); return; }
+    // (18 déc., 067) Un code ne fait plus entrer : la demande attend le Oui du créateur.
+    if (r.statut === 'attente') { fermer(); await lireAttente(); onFait(tr('gc.demandeEnvoyee', { nom: r.nom })); return; }
     fermer(); onFait(r.deja ? tr('l13.cm.dejaDans', { nom: r.nom }) : tr('l13.cm.bienvenue', { nom: r.nom }), r.id);
   };
   const creer = async (e) => {
@@ -708,6 +736,24 @@ function Groupes({ api, moi, groupes, actif, onChoisir, onFait }) {
         <button type="button" className="vrm-cm-lien" onClick={quitter} data-cm-groupe-quitter>{tr('l13.cm.quitterGroupe')}</button>
       </div>
     </div>}
+    {Array.isArray(attente) && attente.length > 0 && <div className="vrm-gc-attente" data-gc-attente={attente.length}>
+      <h4 className="vrm-dd-sous">{tr('gc.aConfirmer', { n: attente.length })}</h4>
+      <ul className="vrm-cm-liste">{attente.map((d) => <li key={d.groupe + d.pid} className="vrm-dd-recue" data-gc-demande={d.pid}>
+        <div><b>{tr('gc.veutEntrer', { nom: d.pseudo, groupe: d.groupe_nom })}</b><small>{d.ville}</small></div>
+        <div className="vrm-cm-ligne-boutons">
+          <button type="button" className="vrm-dd-oui" onClick={() => decider(d, true)} data-gc-accepter={d.pid}>{tr('gc.accepter')}</button>
+          <button type="button" className="vrm-dd-non" onClick={() => decider(d, false)} data-gc-refuser={d.pid}>{tr('gc.refuser')}</button>
+        </div>
+      </li>)}</ul>
+    </div>}
+    {mesDemandes.length > 0 && <p className="vrm-cm-note" data-gc-mes-demandes={mesDemandes.length}>{tr('gc.enAttenteDe', { noms: mesDemandes.map((d) => d.nom).join(', ') })}</p>}
+    {/* (18 déc., train) « Retirer » n'existe qu'avec la 067 : sans elle (ou pas su), la gestion des membres ne se montre pas. */}
+    {actif && actif.createur && Array.isArray(attente) && <details className="vrm-gc-membres" data-gc-membres={actif.membres.length}>
+      <summary>{tr('gc.gererMembres', { n: actif.membres.length })}</summary>
+      <ul className="vrm-cm-liste">{profils.filter((p) => actif.membres.includes(p.pid) && !p.moi).map((p) => <li key={p.pid} data-gc-membre={p.pid}>
+        <div><b>{p.pseudo}</b><small>{p.ville}</small></div>
+        <button type="button" className="vrm-cm-lien" onClick={() => retirer(p)} data-gc-retirer={p.pid}>{tr('gc.retirer')}</button></li>)}</ul>
+    </details>}
     {!moi ? <p className="vrm-cm-note" data-cm-groupe-carte-requise>{tr('l13.cm.groupeCarteRequise')}</p>
       : mode === '' ? <div className="vrm-cm-ligne-boutons">
         <button type="button" onClick={() => setMode('entrer')} data-cm-groupe-entrer>{tr('l13.cm.entrerCode')}</button>

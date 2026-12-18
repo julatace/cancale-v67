@@ -112,6 +112,8 @@ export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoy
             readOnly={envoi} spellCheck={false} autoCorrect="off" autoCapitalize="off"/>
           {cases}
         </label>
+        {/* (18 déc.) L'e-mail porte le code ET un bouton : le bouton touché (ici ou ailleurs) ouvre VRM ; cet écran se connecte seul au retour. */}
+        <p className="vrm-code-oulien" data-code-oulien="">{tr('code.ouLien')}</p>
 
         <div className="vrm-code-pied">
           {envoi ? <span className="vrm-code-roue" role="status" aria-label={tr('code.verification')} data-code-roue=""/> : null}

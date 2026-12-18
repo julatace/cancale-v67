@@ -118,7 +118,7 @@ label.vfp-rangee-in { cursor: pointer; }
   :root:root body .vfp.vfp-v4 .n-v3-ligne.is-choisie .n-v3-vignette { box-shadow: 0 0 0 2px var(--n-v3-encre) !important; border-radius: 14px !important; }
   :root:root body .vfp.vfp-v4 .n-v3-ligne-sous { display: flex !important; align-items: center !important; }
   /* (14 déc., simplifier 2) « Envoyer » éteint : la même forme, FINIE — contour fin, texte lisible, aucun gris sur gris ; sa raison dessous. */
-  :root:root body .vfp.vfp-v4 .n-v4-plein.is-eteint { opacity: 1 !important; background: transparent !important; color: var(--n-v3-gris) !important; box-shadow: inset 0 0 0 1px var(--n-v3-bord) !important; }
+  :root:root body .vfp.vfp-v4 .n-v4-plein.is-eteint { opacity: 1 !important; background: var(--n-v3-surface) !important; color: var(--n-v3-gris) !important; box-shadow: none !important; }   /* (17 déc., sans-bordures) éteint = un aplat calme, sans contour */
   :root:root body .vfp.vfp-v4 .n-v4-plein.is-eteint:has(+ .vfp-v4-raison) { margin-bottom: 8px !important; }
   :root:root body .vfp-v4-raison { margin: 0 0 30px !important; text-align: center !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 }

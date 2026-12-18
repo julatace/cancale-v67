@@ -49,6 +49,23 @@ let ko = 0, ok = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.l
   const src = B.recentesSource(N.NOUVEAUTES, L.TRADUCTIONS_NOUVEAUTES, Date.now());
   const m = await import('data:text/javascript,' + encodeURIComponent(src));
   dit(Array.isArray(m.NOUVEAUTES_RECENTES) && m.TRADUCTIONS_RECENTES && typeof m.TRADUCTIONS_RECENTES === 'object', 'R1 le module fabriqué se charge et porte la liste et les traductions');
+  // (18 déc., train) Les traductions partent PAR LANGUE : le module fabriqué sait charger chaque langue, et les morceaux réunis
+  // sont EXACTEMENT les traductions des nouveautés récentes (rien de perdu, rien en trop, aucune autre langue dans un morceau).
+  {
+    const rr = B.nouveautesRecentes(N.NOUVEAUTES, L.TRADUCTIONS_NOUVEAUTES, Date.now());
+    const reunies = {};
+    let melange = false;
+    for (const l of B.LANGUES_RECENTES) {
+      const ml = await import('data:text/javascript,' + encodeURIComponent(B.recentesLangueSource(N.NOUVEAUTES, L.TRADUCTIONS_NOUVEAUTES, Date.now(), l)));
+      for (const [id, o] of Object.entries(ml.default)) { if (Object.keys(o).some((x) => x !== l)) melange = true; reunies[id] = { ...(reunies[id] || {}), ...o }; }
+    }
+    const tri = (o) => JSON.stringify(Object.keys(o).sort().map((id) => [id, Object.keys(o[id]).sort().map((l) => [l, o[id][l]])]));
+    const attendu = Object.fromEntries(Object.entries(rr.traductions).map(([id, o]) => [id, Object.fromEntries(Object.entries(o).filter(([l]) => B.LANGUES_RECENTES.includes(l)))]).filter(([, o]) => Object.keys(o).length));
+    dit(typeof m.chargerTraductionsRecentes === 'function' && /case 'en': return import\('virtual:vrm-nouveautes-recentes\/en'\)/.test(src) && !melange && tri(reunies) === tri(attendu),
+      'R1 les traductions des îles : un morceau par langue, réunis = les traductions récentes exactement');
+    const I = fs.readFileSync(path.join(R, 'src/nouveautesIles.js'), 'utf8').replace(/\/\/[^\n]*/g, '');
+    dit(/languePrete\(ctx && ctx\.langue\) \? R\.nouveautesAVoir\(ctx, vuesBrut, NOUVEAUTES_RECENTES, TRAD\) : \[\]/.test(I), 'R1 une langue pas encore chargée ⇒ rien (jamais du français à sa place)');
+  }
   const sansCom = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
   const A = sansCom(fs.readFileSync(path.join(R, 'src/App.jsx'), 'utf8'));
   const imps = A.match(/import\(['"]\.\/nouveautes\.js['"]\)/g) || [];

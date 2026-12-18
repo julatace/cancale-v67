@@ -34,6 +34,7 @@ const TRAITS = {
   photo: 'M4 7h3l2-2h6l2 2h3v12H4zM12 16a3 3 0 100-6 3 3 0 000 6z',
   check: 'M5 12l5 5 9-10',
   prix: 'M12 3v18M16 7H10a3 3 0 000 6h4a3 3 0 010 6H7',
+  euro: 'M4 10h12M4 14h9M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2',   // (17 déc.) le tracé « euro » de ICON_PATHS : le prix d'achat (plus le « $ »)
   masquer: 'M3 3l18 18M10.6 6.1A10 10 0 0112 6c6 0 10 6 10 6a17 17 0 01-3 3.5M6.6 6.6A17 17 0 002 12s4 6 10 6a9 9 0 004-1',
   tag: 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01',
   graphique: 'M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3',

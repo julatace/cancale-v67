@@ -10,6 +10,7 @@
 // éteints, UNE pastille de raison ; rien n'est déposé. Lectures : la file du serveur (GET) et l'aperçu (POST `apercu`,
 // lecture seule) — jamais `lancer`, `suivant` ni `terminer` (audit-favoris-sans-vente).
 import React from 'react';
+import { noterUsage } from '../usage/noter.js';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Icon, askConfirm, sbAuth, load, lireBaseRelue, SUPABASE_URL } from '../App.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
@@ -144,6 +145,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const relireApercu = React.useCallback(async () => { if (!uid) return; const pour = uid; const a = await lireApercu(pour); if (uidRef.current !== pour) return; setApercu((x) => (a === null && x ? x : a)); setLuLe((t) => (a === null ? (t === undefined ? null : t) : Date.now())); }, [uid]);
   React.useEffect(() => { setApercu(undefined); setVue(undefined); setChoix(new Set()); setChoixC(new Set()); setLuLe(undefined); setRefus(null); relireFile(); relireApercu();
     setReponses(undefined); if (uid) { const pour = uid; lireReponses(pour).then((r) => { if (uidRef.current === pour) setReponses(r); }); } }, [uid, relireFile, relireApercu]);
+  React.useEffect(() => { noterUsage('fav-ouvert'); }, []);   // (18 déc., pilotage-admin) parcours des favoris : ouvert
   React.useEffect(() => { let vivant = true; lireAutresSites().then((r) => { if (vivant) setAutresSites(r); }, () => { if (vivant) setAutresSites(null); }); return () => { vivant = false; }; }, []);
 
   const p = vuePilote({ apercu, vue, presences, uid, porte, choix, maintenant });
@@ -180,6 +182,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     const pour = uid;
     const ok = await askConfirm({ title: tr(cle, { n: ids.length }), ok: tr('fp.confirmer.oui'), cancel: tr('fp.confirmer.non') });
     if (!ok || uidRef.current !== pour) return;   // (7 déc.) le compte a changé pendant la question : rien ne part
+    noterUsage('fav-lance');   // (18 déc., pilotage-admin) l'étape du parcours, un compte (src/usage/)
     const r = await deposer('favoris', { ids }, true);
     if (r && r.ok) setChoix(new Set());
   };
