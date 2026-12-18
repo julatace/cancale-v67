@@ -73,7 +73,7 @@ export function depuisMaj(majLe, maintenant = Date.now()) {
 }
 
 // (18 déc., rangees-articles) le moment d'une ligne et la silhouette du compte : ./RangeeArticle.jsx (partagés avec Achats v3).
-export { quandRelatif, CelluleQuand, IconeCompte } from './RangeeArticle.jsx';
+export { quandRelatif, CelluleQuand, quandOuRien, IconeCompte } from './RangeeArticle.jsx';
 
 // Le menu déroulant d'un bouton de la barre d'outils (à l'ordinateur) : posé sous le bouton, fermé par Échap, un clic
 // dehors ou un choix. Au téléphone, le même contenu passe dans une <Feuille>.

@@ -18,7 +18,7 @@
 // pied ; Icon ; peutRelier/onRelier ; lotDe/libelleDiviser/onDiviser ; suiviLotDe/onSuiviLot (17 déc., le suivi d'un lot acheté).
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
-import { TableauTravail, CelluleQuand, quandRelatif, IconeCompte } from '../TableauTravail.jsx';
+import { TableauTravail, quandOuRien, quandRelatif, IconeCompte } from '../TableauTravail.jsx';
 import { useOrdinateur } from '../Coque.jsx';
 import { Plaque } from '../Plaque.jsx';
 import { Bouton, BoutonIcone } from '../Bouton.jsx';
@@ -261,7 +261,7 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
     { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => CATEGORIES_ACHAT.indexOf(l.statut) },
     { cle: 'delai', libelle: tr('ak.col.delai'), titreCourt: true, apresStatut: true, replieVide: true, vide: (l) => !l.delai, tri: (l) => (l.delai && Number.isFinite(l.delai.jours) ? l.delai.jours : l.delai && l.delai.depasse ? -1 : null), rendu: (l) => <AnneauDelai d={l.delai}/> },
     { cle: 'code', libelle: tr('tableau.col.code'), apresStatut: true, replieVide: true, vide: (l) => l.statut !== 'retirer', tri: (l) => l.code || null, rendu: (l) => <CelluleCode l={l} onCode={onCode} Icon={Icon}/> },
-    { cle: 'date', libelle: tr('ak.col.commande'), num: true, apresStatut: true, trierMenu: true, tri: (l) => valeurTriArticle(l, 'date'), rendu: (l) => (l.t != null ? <span className="ak-date"><CelluleQuand ms={l.t} maintenant={maintenant}/></span> : null) },   // (18 déc.) « il y a 26 min », comme Kops
+    { cle: 'date', libelle: tr('ak.col.commande'), num: true, apresStatut: true, trierMenu: true, tri: (l) => valeurTriArticle(l, 'date'), rendu: (l) => { const q = quandOuRien(l.t, maintenant); return q ? <span className="ak-date">{q}</span> : null; } },   // (18 déc.) « il y a 26 min », comme Kops
     { cle: 'gestes', libelle: tr('ak.col.gestes'), titreCourt: true, apresStatut: true, tri: false, rendu: (l) => <Gestes l={l} onSuivi={setSuiviDe} onOuvrir={onOuvrir} Icon={Icon}/> },
   ];
   const statuts = CATEGORIES_ACHAT.map((c) => ({ cle: c, libelle: tr('tableau.achat.' + c), ton: TON[c] }));

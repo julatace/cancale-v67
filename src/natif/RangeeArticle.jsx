@@ -28,4 +28,5 @@ export function CelluleQuand({ ms, maintenant = Date.now() }) {
 }
 // La petite silhouette du compte (Kops : « 👤 pseudo »), au trait, décorative (le pseudo est écrit).
 export const IconeCompte = ({ taille = 13 }) => <svg className="n-tt-qui-ic" viewBox="0 0 16 16" width={taille} height={taille} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="8" cy="5.5" r="2.75"/><path d="M2.75 14c.6-2.7 2.7-4.25 5.25-4.25S12.65 11.3 13.25 14"/></svg>;
-
+// Pour une colonne de tableau : la cellule du moment, ou null quand il n'est pas su (le tableau écrit alors « — »).
+export const quandOuRien = (ms, maintenant = Date.now()) => (quandRelatif(ms, maintenant) ? <CelluleQuand ms={ms} maintenant={maintenant}/> : null);

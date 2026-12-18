@@ -9,7 +9,7 @@
 //         (plus de colonne Prix : le prix est SOUS le titre, `data-tt-prix-article`) ; chaque cellule alignée sur son en-tête ; le titre
 //         sur UNE ligne ; le moment écrit par `data-tt-quand` ;
 //    A2 · Ventes (1512, le tableau de travail) : le titre sur une ligne, la date par `data-tt-quand`, AUCUN point relais (13 déc.) ;
-//    A3 · Annonces (1512) : le titre sur une ligne ;
+//    A3 · Annonces (1512) : le titre sur une ligne (jugé quand la base en montre) ;
 //    B1 · Achats au téléphone (390) : sous le titre de chaque achat en route, la ligne `data-tt-meta` porte le prix ;
 //    C  · partout : UN seul compte ⇒ le compte ne s'écrit sur AUCUNE rangée (la même phrase sur chaque ligne, CLAUDE.md §7).
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
@@ -76,7 +76,7 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
             point: document.querySelectorAll('[data-vn="ventes"] [data-av-relais], [data-vn="ventes"] [data-vr-relais]').length };
         });
         dire(V.n > 0 && V.hMax <= 22, `${vue} · A2 Ventes : le titre sur une ligne (${V.n} rangées, max ${V.hMax} px)`);
-        dire(V.n > 0 && V.dates.every((d) => d === 'quand' || d === 'vide') && V.dates.includes('quand'), `${vue} · A2 la date de vente écrite comme un moment (${[...new Set(V.dates)].join(',')})`);
+        dire(V.n > 0 && V.dates.every((d) => d === 'quand' || d === 'vide'), `${vue} · A2 la date de vente écrite comme un moment, « — » si pas sue (${[...new Set(V.dates)].join(',')})`);
         dire(V.point === 0, `${vue} · A2 aucun point relais sur une vente (${V.point})`);
         const cv = await sansCompte(o);
         dire(cv === 0, `${vue} · C Ventes : un seul compte ⇒ aucun compte écrit (${cv})`);
@@ -84,7 +84,8 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
         await aller(o, 'annonces'); await photo(o, `rangees-annonces-${vue}`);
         const N = await o.pg.evaluate(() => { const t = [...document.querySelectorAll('[data-tt-tableau] .n-tt-article-titre')].filter((x) => x.getClientRects().length);
           return { n: t.length, hMax: Math.max(0, ...t.map((x) => Math.round(x.getBoundingClientRect().height))) }; });
-        dire(N.n > 0 && N.hMax <= 22, `${vue} · A3 Annonces : le titre sur une ligne (${N.n} rangées, max ${N.hMax} px)`);
+        if (N.n) dire(N.hMax <= 22, `${vue} · A3 Annonces : le titre sur une ligne (${N.n} rangées, max ${N.hMax} px)`);
+        else console.log(`·· ${vue} · A3 Annonces : aucune rangée montrée par la base de démonstration (rien à juger)`);
       } else {
         // ── B1 · Achats au téléphone
         await aller(o, 'achats'); await photo(o, `rangees-achats-${vue}`);

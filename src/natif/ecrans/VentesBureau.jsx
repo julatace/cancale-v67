@@ -5,7 +5,7 @@ import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Groupe, Rangee, Plaque, Bouton, BoutonIcone } from '../index.js';
 import { rangChoisi, statutRangee } from '../../ventes/modeleVentes.js';
-import { TableauTravail, CelluleQuand } from '../TableauTravail.jsx';
+import { TableauTravail, quandOuRien } from '../TableauTravail.jsx';
 import { gestePhotoPreuve } from '../../PhotosPreuve.jsx';
 import { FermeAuRetourUi } from '../../ui/retour.jsx';
 import { LogoSite } from '../LogoSite.jsx';
@@ -106,7 +106,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => { const n = parseFloat(String(l.prix || '').replace(/[^\d,.-]/g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; }, rendu: (l) => l.prix || null },
     // (20 nov.) Tableau étroit (1280 px, Site + Achat en plus) : la date de vente se replie (src/natif/tableau.css, requête de conteneur)
     // pour que le titre garde ≥ 200 px ; la date LIMITE reste.
-    { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => <CelluleQuand ms={l.t}/> },   // (18 déc.) « il y a 4 h », comme Kops
+    { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => quandOuRien(l.t) },   // (18 déc.) « il y a 4 h », comme Kops
     // (23 nov.) Une colonne vide sur TOUTES les rangées montrées (aucun transporteur lu) ne se montre pas (`replieVide`).
     { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), replieVide: true, tri: (l) => l.r.transporteur || null,
       rendu: (l) => (l.r.transporteur ? <span className="n-tt-transporteur" data-transporteur={l.r.transporteurCle || ''} title={l.r.transporteur}>{logoTr(l.r)}<span className="n-tt-transporteur-nom">{l.r.transporteur}</span></span> : null) },

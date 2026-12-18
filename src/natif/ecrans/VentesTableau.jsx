@@ -8,7 +8,7 @@
 // onOuvrir(l) ; onImprimer([l]) (le chemin EXISTANT de l'impression) ; imprimable(l) ; Icon.
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
-import { TableauTravail, CelluleQuand } from '../TableauTravail.jsx';
+import { TableauTravail, quandOuRien } from '../TableauTravail.jsx';
 export { FiltreSeul } from '../TableauTravail.jsx';   // (27 nov.) le filtre « Compte » de « Terminées » au téléphone
 import { Plaque } from '../Plaque.jsx';
 import { CATEGORIES_VENTE, categorieVente } from '../../ventesEcran.js';
@@ -53,7 +53,7 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
     // par l'app (`netDe`) ; « — » s'il n'est pas su, « au plus » tant que des frais ne sont pas confirmés. Une vue : rien calculé ici.
     ...(netDe ? [{ cle: 'net', libelle: tr('cr.col.net'), num: true, tri: (l) => { const n = netDe(l.v); return n && n.c != null ? n.c : null; },
       rendu: (l) => { const n = netDe(l.v); if (!n || n.etat === 'annulee') return null; return <span data-vt-net={n.c == null ? '' : String(n.c)} data-vt-net-etat={n.etat}>{texteNet(n.c, n.etat, euros || undefined)}</span>; } }] : []),
-    { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => <CelluleQuand ms={l.t}/> },   // (18 déc.) « il y a 4 h », comme Kops
+    { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => quandOuRien(l.t) },   // (18 déc.) « il y a 4 h », comme Kops
     { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), tri: (l) => (l.tr && l.tr.nom) || null,
       rendu: (l) => (l.tr && l.tr.nom ? <span className="n-tt-transporteur" data-transporteur={l.tr.cle || ''}>{logoTransporteur(l.tr)}<span>{l.tr.nom}</span></span> : null) },
     { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => CATEGORIES_VENTE.indexOf(l.statut) },
