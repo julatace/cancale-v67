@@ -113,7 +113,7 @@ export default {
   "fa.ach.sansId": "{site} no dice quién es el comprador: no se memoriza nada.",
   "fa.attente.titre": "En espera: tus ventas de Vinted no se leen desde el {date}",
   "fa.attente.titreJamais": "En espera: tus ventas de Vinted no se leen",
-  "fa.attente.n": {"one": "{n} factura espera la prueba de su comprador, saldrá sola.", "other": "{n} facturas esperan la prueba de su comprador, saldrán solas."},
+  "fa.attente.n": {"one": "{n} factura espera la prueba de su comprador y luego tu toque.", "other": "{n} facturas esperan la prueba de sus compradores y luego tu toque."},
   "fa.attente.geste": "Abre «Mis ventas» en Vinted, en cada cuenta.",
   // (30 nov., lot facture-acheteur-pro-bouton)
   "fa.revoir": "Volver a ver",
@@ -148,7 +148,7 @@ export default {
   "fa.pasEncore": "Aún no se puede hacer la factura",
   "fa.ouvrirConvVinted": "Abrir la conversación en Vinted",
   "fa.ouvrirVentesVinted": "Abrir mis ventas en Vinted",
-  "fa.partiraSeule": "El envío automático está activado: saldrá sola en cuanto se pruebe el comprador.",
+  "fa.partiraSeule": "Probado el comprador, pasa a «Por enviar»: un toque la envía.",
   "fa.prouveTransaction": "Comprador probado por Vinted: la transacción {tx} de esta cuenta, lado vendedor, y el correo Pro nombran al mismo comprador ({pseudo}).",
   "fa.prouveConversation": "Comprador probado por Vinted: la conversación de la transacción {tx}, lado vendedor, y el correo Pro nombran al mismo comprador ({pseudo}).",
   "fa.aEnvoyer.titre": "Por enviar",

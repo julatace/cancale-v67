@@ -3796,12 +3796,15 @@ export async function traiterEmail(req, res) {
       // doit être en automatique ») LA FACTURE PART DÈS L'E-MAIL : vente Pro authentique, brouillon gardé ⇒ le passage
       // automatique pour CETTE transaction seulement (api/_lib/factures-auto.js : mode du compte, mentions complètes, preuve relue
       // par le serveur, numéro par comparer-et-échanger, « en cours » avant l'envoi, journal). Un échec ici ne fait jamais
-      // rejouer l'e-mail (la vente est rangée) : le passage de 30 min reprend la vente, et l'app la DEMANDE si un compte l'exige.
+      // rejouer l'e-mail (la vente est rangée). (18 déc.) Plus aucun passage ne la reprend seul : elle attend SON toucher
+      // dans Argent → Factures (« À envoyer »).
       let factureEnvoi = null;
       if (facture && data.pro && ['authentifie', 'relais'].includes(expediteur)) {
         try {
           const { factureAutoVendeur } = await import('./_lib/factures-auto.js');
-          const r = await factureAutoVendeur(proprietaireCourant(), { seulement: [data.transaction] });
+          // (18 déc., décision de Julien) Seule CETTE vente, et seulement si son e-mail est NOUVEAU (reçu il y a quelques
+          // minutes, date d'origine comprise) : un vieil e-mail renvoyé ou rejoué n'envoie rien seul.
+          const r = await factureAutoVendeur(proprietaireCourant(), { seulement: [data.transaction], emailAt: dateDeLEmail(corpsBrut) });
           factureEnvoi = r ? { fait: !!r.fait, envoyees: r.envoyees || 0, refusees: r.refusees || 0, ...(r.pause ? { pause: r.pause } : {}), ...(r.eteint ? { eteint: true } : {}) } : null;
         } catch (e) { console.warn('email-inbound : envoi de la facture', e && e.name); factureEnvoi = { fait: false }; }
       }
