@@ -31,7 +31,8 @@ import { Pourquoi } from '../Actions.jsx';   // (8 déc.) « Pourquoi › » des
 import { rangerActions } from '../menuActionsAnnonces.js';   // (1er déc., lot debutant-1) Actions en 6 entrées au plus
 import { PropositionLiaison } from './PropositionLiaison.jsx';   // (20 nov.) relier depuis la liste
 import { tr, nombre as nombreI18n, localeCourante } from '../../i18n/index.js';
-import { ouvrirLigne, cleLigne } from '../../ficheLigne.js';   // (18 déc.) la vente vue par e-mail ouvre SA fiche (identité : n° de transaction, photo)
+import { ouvrirLigne, cleLigne } from '../../ficheLigne.js';
+import DansFiche from '../../DansFiche.jsx';   // (18 déc.) la fiche d'une vente vue par e-mail : sa date, son compte, « Ouvrir sur Vinted »   // (18 déc.) la vente vue par e-mail ouvre SA fiche (identité : n° de transaction, photo)
 import { Page, PagePoussee, ChampRecherche } from '../Page.jsx';
 import { Groupe } from '../Groupe.jsx';
 import { Rangee, Vignette } from '../Rangee.jsx';
@@ -478,21 +479,30 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const seulesM = Array.isArray(ventesMailSeules) ? ventesMailSeules : [];
   const lesMail = Array.isArray(parMail) ? parMail : [];
   const dateVente = (t) => { try { return Number.isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''; } catch (_) { return ''; } };
-  const ouvrirVenteMail = ({ tx, item, photo, titre, prix, cle }) => {
-    const l = { contexte: 'vente', site: 'vinted', cle: tx || cle, tx: tx || '', item: item || '', photo: photo || '', titre: titre || '', prix: prix != null ? euros(prix) : '', sous: tr('vm.statut') };
-    const k = cleLigne(l); if (k) ouvrirLigne({ ...l, cle: k, nums: [] });
-  };
+  const ligneVenteMail = ({ tx, item, photo, titre, prix, cle }) => ({ contexte: 'vente', site: 'vinted', cle: tx || cle, tx: tx || '', item: item || '', photo: photo || '', titre: titre || '', prix: prix != null ? euros(prix) : '', sous: tr('vm.statut') });
+  const ouvrirVenteMail = (x) => { const l = ligneVenteMail(x); const k = cleLigne(l); if (k) ouvrirLigne({ ...l, cle: k, nums: [] }); };
+  // Ce que la fiche de la vente dit d'elle (posé DANS la fiche, place « contexte », seulement quand elle est ouverte depuis CETTE rangée) :
+  // une phrase, la date et le compte, et UN bouton « Ouvrir sur Vinted » (la page de SA transaction, n° lu dans l'e-mail ; sans n° : aucun).
+  const ficheVenteMail = (v) => { const k = cleLigne(ligneVenteMail({ tx: v.tx, photo: v.photo, titre: v.titre, prix: v.prix, cle: v.cle })); if (!k) return null;
+    const url = /^\d{6,20}$/.test(String(v.tx || '')) ? 'https://www.vinted.fr/member/transactions/' + encodeURIComponent(v.tx) : '';
+    return <DansFiche cle={k} place="contexte" seulementFiche>
+      <div className="n-vea-fiche" data-vea-fiche={v.cle}>
+        <p className="n-vea-fiche-phrase">{tr('vea.fichePhrase')}</p>
+        <p className="n-vea-fiche-sous" data-vea-fiche-sous="">{[dateVente(v.t), v.pseudo].filter(Boolean).join(' · ')}</p>
+        {url ? <Bouton variante="teinte" large onClick={() => { try { window.open(url, '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-vea-ouvrir-vinted': v.tx }}>{tr('vea.ouvrirVinted')}</Bouton> : null}
+      </div>
+    </DansFiche>; };
   const nMail = lesMail.length + seulesM.length;
   const parMailHaut = nMail && ['enligne', 'toutes', 'vendue'].includes(filtre.etat) && !A ? <Groupe titre={tr('vm.statut')} attrs={{ 'data-vm-annonces': String(nMail), 'data-vem-seules': String(seulesM.length) }}>
     {lesMail.map((a) => { const an = (a.annonces || []).find((x) => x && x.site === 'vinted' && x.venteMail) || (a.annonces || [])[0] || {};
       return <Rangee key={a.cle} vignette={<Vignette src={a.photo || ''} alt="" taille={44} image={a.photo && Photo ? Photo(a.photo) : null}/>} titre={a.titre || tr('egalite.sansTitre')} lignes={2}
       plaque={a.numero ? <Plaque numero={a.numero}/> : null} sousTitre={[(a.annonces || []).map((x) => x.pseudo).filter(Boolean)[0] || '', an.venduLe ? dateVente(an.venduLe) : ''].filter(Boolean).join(' · ')} fin="chevron"
       onClick={onFiche && a.numero ? () => onFiche(a) : () => ouvrirVenteMail({ item: an.id, photo: a.photo, titre: a.titre, prix: a.prix, cle: a.cle })} attrs={{ 'data-vm-annonce': a.cle, 'data-vm-annonce-num': a.numero || '' }}/>; })}
-    {seulesM.map((v) => <Rangee key={'vem:' + v.cle} vignette={<Vignette src={v.photo || ''} alt="" taille={44} image={v.photo && Photo ? Photo(v.photo) : null}/>} titre={v.titre || tr('egalite.sansTitre')} lignes={2}
+    {seulesM.map((v) => <React.Fragment key={'vem:' + v.cle}>{ficheVenteMail(v)}<Rangee vignette={<Vignette src={v.photo || ''} alt="" taille={44} image={v.photo && Photo ? Photo(v.photo) : null}/>} titre={v.titre || tr('egalite.sansTitre')} lignes={2}
       plaque={v.numero ? <Plaque numero={v.numero}/> : null} valeur={v.prix != null ? euros(v.prix) : '—'}
-      sousTitre={[v.pseudo, dateVente(v.t), tr('vea.sansAnnonce')].filter(Boolean).join(' · ')} fin="chevron"
+      sousTitre={tr('vea.vueEmail')} fin="chevron"
       onClick={() => ouvrirVenteMail({ tx: v.tx, photo: v.photo, titre: v.titre, prix: v.prix, cle: v.cle })}
-      attrs={{ 'data-vem-seule': v.cle, 'data-vem-seule-num': v.numero || '', 'data-vem-seule-tx': v.tx || '' }}/>)}
+      attrs={{ 'data-vem-seule': v.cle, 'data-vem-seule-num': v.numero || '', 'data-vem-seule-tx': v.tx || '' }}/></React.Fragment>)}
   </Groupe> : null;
   const aReglerHaut = aRegler.length ? <Groupe titre={tr('egalite.aRegler')} repli={{ ouvert: reglerOuvert, onBascule: () => setReglerOuvert((o) => !o), n: aRegler.length }} attrs={{ 'data-eg-regler': String(aRegler.length) }}>
     {aRegler.map((r) => <Rangee key={r.cle} titre={r.titre} sousTitre={r.sousTitre || ''} valeur={r.valeur != null ? r.valeur : null} ton={r.doublon ? 'neutre' : 'ambre'} plaque={r.doublon ? <Plaque numero={r.doublon} doublon/> : null} fin={r.onClick ? 'chevron' : null} onClick={r.onClick || null} attrs={{ 'data-eg-regle': r.cle }}/>)}

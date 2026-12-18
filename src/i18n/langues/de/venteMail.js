@@ -14,4 +14,7 @@ export default {
   "fd.pourquoi.passu": "VRM hat noch nicht alle deine Vinted-Verkäufe neu gelesen. Bis dahin sagt es weder „verkauft“ noch „im Verkauf“, und die Zahlen bleiben „—“. Öffne Vinted im Browser, in dem die Erweiterung installiert ist: die Karte ergänzt sich selbst.",
   "fd.pourquoi.vendueMail": "Die Verkaufs-E-Mail verweist auf diese Anzeige (dasselbe Foto oder deine Wahl). Vinted wurde noch nicht neu gelesen: die Anzeige zählt nicht mehr als „online“, nichts wird gelöscht. Öffne Vinted, damit alles aktualisiert wird.",
   "vea.sansAnnonce": "Anzeige noch nicht gelesen",
+  "vea.vueEmail": "Per E-Mail gesehen",
+  "vea.fichePhrase": "Per E-Mail gesehen, noch nicht auf Vinted neu gelesen.",
+  "vea.ouvrirVinted": "Auf Vinted öffnen",
 };

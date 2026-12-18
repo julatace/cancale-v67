@@ -118,7 +118,8 @@ const lire = (f) => { try { return sansCommentaires(fs.readFileSync(path.join(R,
   dit(/publierVentesEmailCoque\(Array\.isArray\(ventesCoque\) \? ventesEmailCoque : undefined\)/.test(app) && /const ventesEmailCoque = useVentesEmailFraiches\(/.test(app), 'E8 la coque publie SA liste (`useVentesEmailFraiches`, la règle de Ventes)');
   dit(/const seulesM = Array\.isArray\(ventesMailSeules\) \? ventesMailSeules : \[\];/.test(an) && /ventesMailSeules = null/.test(an), 'E8 Annonces lit les ventes seules qu’on lui passe');
   dit(/const ventesEmailCoqueLues = \(\) => _ventesEmailCoquePub\.ventes;/.test(app) && /_ventesEmailCoquePub\.ventes = v;/.test(app), 'E8 la coque garde la liste publiée et la rend');
-  dit(/seulesM\.map\(\(v\) => <Rangee[\s\S]{0,900}onClick=\{\(\) => ouvrirVenteMail\(/.test(an), 'E8 chaque vente seule est une rangée qui se touche (SA fiche)');
+  dit(/seulesM\.map\(\(v\) => <React\.Fragment[\s\S]{0,200}<Rangee[\s\S]{0,900}onClick=\{\(\) => ouvrirVenteMail\(/.test(an), 'E8 chaque vente seule est une rangée qui se touche (SA fiche)');
+  dit(/<DansFiche cle=\{k\} place="contexte" seulementFiche>/.test(an) && /'https:\/\/www\.vinted\.fr\/member\/transactions\/' \+ encodeURIComponent\(v\.tx\)/.test(an) && /\^\\d\{6,20\}\$\/\.test\(String\(v\.tx/.test(an), 'E8 la fiche de la vente : date, compte, « Ouvrir sur Vinted » (SA transaction, n° lu seulement)');
   dit(/onClick=\{onFiche && a\.numero \? \(\) => onFiche\(a\) : \(\) => ouvrirVenteMail\(/.test(an), 'E8 une annonce reliée sans N° s’ouvre aussi');
   dit(/\['enligne', 'toutes', 'vendue'\]\.includes\(filtre\.etat\)/.test(an), 'E8 le groupe se voit sur « En ligne », « Toutes », « Vendues »');
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ tout vert');

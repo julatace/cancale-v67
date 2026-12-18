@@ -68,7 +68,8 @@ async function lire(nav, ICI, vue) {
   const seule = pg.locator(`[data-vem-seule-tx="${TX_B}"] button`).first();
   await seule.click({ timeout: 4000 }).catch(() => {});
   await pg.waitForTimeout(4000);
-  out.fiche = await pg.evaluate(() => { const f = document.querySelector('[data-fiche-paire]'); return f ? { cle: f.getAttribute('data-fiche-ligne-cle') || '', ident: f.getAttribute('data-fiche-identite') || '', texte: f.innerText.replace(/\s+/g, ' ').slice(0, 200) } : null; }).catch(() => null);
+  out.fiche = await pg.evaluate(() => { const f = document.querySelector('[data-fiche-paire]'); const sous = f && f.querySelector('[data-vea-fiche-sous]'); const b = f && f.querySelector('[data-vea-ouvrir-vinted]');
+    return f ? { cle: f.getAttribute('data-fiche-ligne-cle') || '', ident: f.getAttribute('data-fiche-identite') || '', sous: sous ? sous.innerText : '', vinted: b ? b.getAttribute('data-vea-ouvrir-vinted') : '', texte: f.innerText.replace(/\s+/g, ' ').slice(0, 200) } : null; }).catch(() => null);
   await cap('3-fiche-vente');
   out.err = [...new Set(J.erreurs)].filter((x) => !/Service Worker registration blocked|language detection/.test(x));
   await ctx.close();
@@ -87,6 +88,8 @@ async function main() {
       dit(vue, 'Annonces : la vente sans annonce lue est visible, seule', p.annonces && p.annonces.seules.some((s) => s.tx === String(TX_B) && s.texte.includes(TITRE_B)), JSON.stringify(p.annonces));
       dit(vue, 'Annonces : la vente reliée n’est pas redite seule', p.annonces && !p.annonces.seules.some((s) => s.tx === String(TX_A)), JSON.stringify(p.annonces));
       dit(vue, 'un toucher ouvre la fiche de CETTE vente', p.fiche && p.fiche.cle.includes(String(TX_B)), JSON.stringify(p.fiche));
+      dit(vue, 'la fiche dit la date et le compte, et « Ouvrir sur Vinted » mène à SA transaction', p.fiche && /vendeur_1/.test(p.fiche.sous) && p.fiche.vinted === String(TX_B), JSON.stringify(p.fiche));
+      dit(vue, 'la rangée seule tient sur sa ligne (« Vue par e-mail »)', p.annonces && p.annonces.seules.some((s) => s.tx === String(TX_B) && /Vue par e-mail/.test(s.texte) && !/annonce pas/.test(s.texte)), JSON.stringify(p.annonces));
       dit(vue, 'aucune erreur', !p.err.length, p.err.slice(0, 3).join(' ¦ '));
     }
   } finally { await nav.close(); srv.close(); }

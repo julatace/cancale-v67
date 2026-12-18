@@ -185,6 +185,9 @@
   :root:root body .n-v4f .n-v4f-plaque { flex: 0 0 auto !important; }
   :root:root body .n-v4f .n-v4f-plaque .n-plaque:not([data-n-doublon]) { min-width: 74px !important; height: 58px !important; padding: 0 16px !important; border: 0 !important; border-radius: 16px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; font: 700 30px/58px var(--n-police) !important; box-shadow: none !important; }
   :root:root body .n-v4f .n-v4f-plaque .n-plaque > :not(:last-child) { display: none !important; }
+  /* (18 déc., ventes-email-annonces) « Sans N° » en haut à droite d'une fiche sans article : une étiquette posée sur la ligne du titre
+     (elle flottait seule, en texte nu, plus bas que le titre). */
+  :root:root body .n-v4f .n-v4f-plaque[data-fiche-sans-num] { align-self: flex-start !important; margin-top: 4px !important; padding: 6px 12px !important; border-radius: 12px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-gris) !important; font: 600 14px/20px var(--n-police) !important; white-space: nowrap !important; }
   :root:root body .n-v4f .n-v4-duo { margin: 0 0 28px !important; }
   :root:root body .n-v4f .n-v4f-publier { color: var(--n-v3-encre) !important; }
   /* (10 déc., bugs iPhone) Le bloc « Actions » d'une fiche ouverte depuis Achats (`data-fiche-actions`) : quand sa ligne est vide
