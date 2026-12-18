@@ -8,12 +8,13 @@
 import React from 'react';
 import { vendReel } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
 import { C, Card, LignePanne, ScreenHead, Icon } from '../App.jsx';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Groupe, Rangee, Carte, Pourquoi, Anneau } from '../natif/index.js';
 import { ChampRecherche } from '../composants/ChampRecherche.jsx';   // (2 déc.) la recherche de Factures, la même forme   // (28 nov., lot sneakers-cote) l'entrée de la feuille « Sneakers »
 import '../natif/ecrans/stats.css';   // (1er déc., lot argent-simple) le chiffre et sa ligne (.n-pm-*)
 
-const eur2 = (n) => n.toFixed(n % 1 ? 2 : 0).replace('.', ',');
+// (18 déc., chasse-defauts) Les milliers séparés comme partout ailleurs (« 21 634,60 », jamais « 21634,60 ») ; mêmes décimales.
+const eur2 = (n) => { const d = n % 1 ? 2 : 0; try { return n.toLocaleString(localeCourante() || 'fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }); } catch (_) { return n.toFixed(d).replace('.', ','); } };
 const nomModele = (m) => String(m || '').replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 // La fourchette n'est dite que si elle en est une (« de 102 à 102 € » ne s'affiche jamais).
 const plage = (gr) => (gr.min !== gr.max ? tr('ars.pm.plage', { min: eur2(gr.min), max: eur2(gr.max) }) : '');
