@@ -36225,7 +36225,9 @@ function AppCoeur() {
             ? <div className="v2-titre-ligne" data-ann-titre-ligne="">{titreDansCoque ? null : <h1>{TITRES_TACHE[t]}</h1>}{site === 'leboncoin' || site === 'vestiaire' ? null : <BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} attrs={{ 'data-v2-principal': 'publier' }}
                 onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}>{tr('v2.ann.publierCourt')}</BoutonV2>}</div>
             /* (8 déc., v3) Au téléphone, le titre de Messages est DANS la barre du haut (la tête v3) : la ligne de titre d'avant se tait. */
-            : designV2App && t === 'messages' ? <div className="v2-titre-ligne" data-v2-msg-titre="" data-msg-titre-v3={ordi ? undefined : ''}><TitreMessages titre={TITRES_TACHE[t]}/></div>
+            : designV2App && t === 'messages' ? <><div className="v2-titre-ligne" data-v2-msg-titre="" data-msg-titre-v3={ordi ? undefined : ''}><TitreMessages titre={TITRES_TACHE[t]}/></div>
+              {/* (18 déc., kops-capte) À l'ordinateur, la partie Kops et V-Tools SOUS le titre « Messages » (au-dessus, elle passait avant lui). */}
+              {ordi && !baseKO ? <div data-msg-kops-ordi="" style={{ width: '100%', flexBasis: '100%', display: 'block', marginTop: 16 }}><GardeEcran nom="messages:kops"><Suspense fallback={null}><MessagesKops lireTout={lireTout}/></Suspense></GardeEcran></div> : null}</>
             : designV2App && t === 'ventes' && v2VentesColis && !baseKO
             /* (19 nov., Ventes « comme avant ») LA PLACE de la ligne du titre, remplie par l'écran des colis (Comptabilite, par
                portail) : au téléphone la recherche de la liste (le scanner dedans), à l'ordinateur le plein « Imprimer les N
@@ -37571,7 +37573,7 @@ function AppCoeur() {
             l'écran : posée SOUS les messages (elle poussait toute la liste de 71 px quand elle était au-dessus). */}
         {tab==='messages'&&designV2App&&!ordi&&<GardeEcran nom="messages:alertes"><LigneAlertes Icon={Icon}/></GardeEcran>}
         {/* (18 déc., Julien : « dans les messages, je veux retrouver la partie Kops avec les différents comptes ») lu seulement. */}
-        {tab==='messages'&&!baseKO&&<GardeEcran nom="messages:kops"><Suspense fallback={null}><MessagesKops lireTout={lireTout}/></Suspense></GardeEcran>}
+        {tab==='messages'&&!baseKO&&!(ordi&&designV2App)&&<GardeEcran nom="messages:kops"><Suspense fallback={null}><MessagesKops lireTout={lireTout}/></Suspense></GardeEcran>}
         {tab==='messages'&&<GardeEcran nom="messages">{rendreTache('messages')}</GardeEcran>}
         {tab==='messages'&&!baseKO&&carteConnexionEbayVisible(comptesEbay)&&<GardeEcran nom="messages:connexion-ebay"><CarteConnexionEbay lire={lireStatutEbayCarte} onReconnecter={allerComptesEbay} onReessayer={reessayerLectureEbay}/></GardeEcran>}
         {tab==='achats'&&<GardeEcran nom="achats">{rendreTache('achats')}</GardeEcran>}

@@ -61,3 +61,14 @@ Branche `claude/kops-capte-18dec`. Capacités : `kopsrequetes` (`tiersDireTotaux
 ## Geste de Julien
 Installer l'extension 5.702.0 (remplacer le dossier, ⟳). Ouvrir kops.gg : si l'icône VRM porte « ! », la toucher puis
 « Autoriser ». Le robot apparaît aussitôt ; naviguer normalement dans Achats et Messages de Kops suffit.
+
+## Suite du 18 déc. — Kops et V-Tools dans l'APP (Achats, Messages)
+
+Julien : « l'extension ne fait que capter, le robot dit ce qu'elle a capté ; dans les achats, un endroit Kops comme pour les
+comptes Vinted, et quand tu sélectionnes Kops, tu choisis ses comptes ». Fait :
+- **Achats** : Kops et V-Tools sont des choix de la rangée des sites (`ORDRE_CHOIX`, `src/filtrePlateforme.js`), avec leur
+  nombre ; Kops choisi ⇒ la liste ne montre que ses achats (`siteAchatDe`, `src/ecrans/Comptabilite.jsx` ; `MorceauSite aussi`)
+  et « Comptes » n'offre que les comptes Kops (`cleCompteAchatV` = `kops:{id}`). Au téléphone : « ⋯ » d'Achats (comme les autres sites).
+  La pilule d'un outil dit son NOM (une initiale « V » se confondait avec Vinted).
+- **Messages** : un groupe par outil (Kops, V-Tools), « Tous » ou un/plusieurs comptes ; à l'ordinateur sous le titre.
+- Banc `scripts/bancs/achats-kops-comptes.cjs` (390 et 1512 sombre, base inventée) : 14/14.
