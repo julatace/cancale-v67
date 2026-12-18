@@ -8,12 +8,15 @@ import { pourquoiAnnonce, clesPourquoi, lueDe } from './pourquoi.js';
 // (17 déc., tablette — relecture) `surPlaque` : la FICHE montre déjà le N° sur sa plaque ; le même nombre ne s'écrit pas deux fois
 // (CLAUDE.md §7). La raison seule (« Nouveau numéro », « Relié par la photo identique »…, clés `rel.f.*`) ; un N° d'avant ce lot
 // (raison inconnue, `rel.numero`) : rien. La RÈGLE (pourquoi.js) et le robot de l'extension ne changent pas.
-export default function PourquoiNumero({ ids = [], numeros = {}, majDue = false, max = 3, surPlaque = false }) {
+// (17 déc., argent-fiche-achats) `plaqueVisible` : la plaque du N° est à côté (la fiche) — une ligne qui ne dirait QUE « N° 96 » (aucune raison,
+// aucun conseil) se tait : le N° n'est écrit qu'une fois.
+export default function PourquoiNumero({ ids = [], numeros = {}, majDue = false, max = 3, surPlaque = false, plaqueVisible = false }) {
   const lignes = [];
   for (const id of ids) {
     const f = numeros && numeros[String(id)];
     if (!f || !String(f.numero || '').trim()) continue;
     const p = pourquoiAnnonce({ item: id, fiche: f, lueMs: lueDe(f.accountId), majDue });
+    if (plaqueVisible && clesPourquoi(p).t0 === 'rel.numero' && !clesPourquoi(p).t1) continue;
     lignes.push(p);
     if (lignes.length >= max) break;
   }

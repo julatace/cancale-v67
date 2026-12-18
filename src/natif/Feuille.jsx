@@ -60,7 +60,9 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
     if (!monte || !ouverte) return undefined;
     avant.current = document.activeElement;
     const el = ref.current;
-    if (el) { try { el.focus({ preventScroll: true }); } catch (_) {} }
+    // (17 déc., argent-fiche-achats) Un champ déjà focalisé DANS la feuille (le prix d'achat tapé sur place, `autoFocus`) garde le focus :
+    // le reprendre le faisait quitter aussitôt (blur ⇒ fin de la saisie) — « Achat — » ouvrait la feuille sans champ.
+    if (el && !el.contains(document.activeElement)) { try { el.focus({ preventScroll: true }); } catch (_) {} }
     // (17 déc., accessibilite-17dec) Le contenu change SOUS le focus (une carte remplacée quand ses données arrivent) : le navigateur
     // posait le focus sur <body>, derrière le voile (accessibilite-clavier K4 ; SheetShell le fait depuis le 1er déc.). La feuille du
     // dessus le reprend.

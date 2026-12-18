@@ -60,6 +60,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Dopo la filigrana: prepara l’annuncio', 'O più tardi: l’articolo aspetta «In preparazione» nello studio.'],
     de: ['Nach dem Wasserzeichen: Anzeige vorbereiten', 'Oder später: der Artikel wartet „In Vorbereitung“ im Studio.'],
   },
+  'argent-fiche-clair': {
+    en: ['Money and item card, easier to read', 'Profit explained, bottom list grouped, purchase price in one tap.'],
+    es: ['Dinero y ficha, más legibles', 'Beneficio explicado, lista inferior agrupada, precio de compra en un toque.'],
+    it: ['Soldi e scheda più leggibili', 'Utile spiegato, elenco in basso raggruppato, prezzo d’acquisto in un tocco.'],
+    de: ['Geld und Artikelkarte, klarer', 'Gewinn erklärt, untere Liste gruppiert, Einkaufspreis mit einem Tipp.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],

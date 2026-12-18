@@ -476,6 +476,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **17 déc. · Prix : une écriture, avec centimes (`montant()`), héros compris ; Argent, fiche, Achats retouchés** · `2026-12-17-argent-fiche-achats.md` · geste : aucun.
 - **17 déc. · Studio : après le filigrane, « Préparer l'annonce » (seul plein) ou « Plus tard » ; la fiche existe dès la marque posée (`surFiche`), le rangement réseau des photos ne bloque plus l'écran « 8 sur 8 » ; « En préparation · N » à l'accueil du studio (reprend la fiche sur ce qui manque)** · `docs/passation/2026-12-17-studio-suite.md` · banc `studio-suite` · geste : aucun.
 - **17 déc. · États d'erreur (audit F1–F7, F13 ; F11 = artefact du banc)** : abonnement fini ⇒ 1 à 3 lignes nettes ; base injoignable dite UNE fois, « — » (plus de squelette ni « lecture… ») ; 429 ⇒ heure de reprise, quota ⇒ vrai geste ; compte vide ⇒ « — » ; hors ligne ⇒ « Pas de connexion » · `docs/audits/2026-12-17-erreurs.md` · bancs en `BANC_DESIGN_V2=defaut` · geste : aucun.
 - **17 déc. · Accessibilité (audit du 17 déc.)** : connexion délimitée en sombre, annonces Leboncoin/Vestiaire au clavier, gris faible sombre #86868D, « Branché » annoncé, « Ajouter un achat » et lien « À trancher » réparés au téléphone, bancs a11y verts sous `defaut` · `docs/passation/2026-12-17-accessibilite.md` · geste : aucun.
@@ -483,7 +484,6 @@ sans la fonction.
 - **17 déc. · « Vendre partout, 1 fiche » (vendre-partout, ext. 5.689.0 `partoutfiche`)** : la tuile « Publier » de la fiche ⇒ Leboncoin, Vestiaire (file par site, porte `publierpartout`) et eBay (brouillon `VRM-{N°}`) d'un toucher, catégorie dans l'arbre du site, « Il manque » nommé ; fiche à part `vrm_partout_fiches` · `2026-12-17-vendre-partout.md` · geste : installer 5.689.0.
 - **17 déc. · Fiabilité des données : notification « vendu » et widget en repli sur LES règles de l'app (copie refabriquée `api/_lib/statuts-regle.js`), « à dater » au mois de Paris, prix par N° par `cleNum`, audit-coherence qui peut échouer, remboursement > prix tapé, ext. 5.688 (lectures ratées, boîte)** · `docs/passation/2026-12-17-fiabilite-donnees.md` · geste : installer 5.688.0.
 - **17 déc. · Morceau raté, même version ⇒ 1 rechargement muet ; 1 carte par page ; /assets/ absent ⇒ 404 no-store** · `2026-12-17-urgence-ecran.md`
-- **17 déc. · L'onglet d'un site en cases carrées** : un nombre vivant par case (propriétaires existants, « — » = pas su), taille fixe, rien ne bouge · `2026-12-17-sites-et-vinted.md`
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

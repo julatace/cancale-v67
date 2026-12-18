@@ -1,7 +1,7 @@
 // en · error states (17 Dec.) — see fr/etatsErreur17dec.js
 export default {
-  "ee.journee.verseLecture": "paid out: reading…",
-  "ee.journee.versePasSu": "paid out: {raison}",
+  "ee.journee.verseLecture": "received: reading…",
+  "ee.journee.versePasSu": "received: {raison}",
   "ee.journee.baseKO": "not read",
   "ee.journee.pasLu": "not read",
   "ee.ventes.pasLu": "Sales not read for now (see above).",

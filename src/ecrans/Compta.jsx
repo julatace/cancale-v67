@@ -4151,7 +4151,9 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
     if (q.aller === 'declarer') { if (allerVue) allerVue('declarer'); try { window.scrollTo({ top: 0 }); } catch (_) {} return; }
     ouvrirRepliCompta(q.aller);
   };
-  const somme = (x) => (Math.abs(Number(x)) < 1000 ? montant(x) : montant(x, { centimes: 'jamais' }));
+  // (17 déc., argent-fiche-achats) UNE écriture des montants : « 1 467,00 € » comme « 53,00 € » (la règle de `montant`, centimes toujours) ;
+  // au-delà de 1 000 €, l'arrondi à l'euro changeait le montant écrit (1 467,50 € ⇒ « 1 468 € »).
+  const somme = (x) => montant(x);
   // (14 nov., Studio) Le chiffre d'affiche : « 1 625 » puis « € » plus petit, remonté (rien d'autre ne change :
   // le même texte, le même `aria-label`, les mêmes data-*).
   const sommeAffiche = (t) => { const m = /^(.*?)[\s\u00a0\u202f]*€$/.exec(String(t)); return m ? <bdi className="sb-nb vrm-sensible" data-stream-type="montant">{m[1]}<span className="eur">{'\u00a0'}€</span></bdi> : t; };
@@ -4280,6 +4282,18 @@ async function donneesRecapArgent(periode, S, comptes = '') {
     achats, releve: rel && Array.isArray(rel.l) ? rel.l : null, cotis: micro ? (ca) => aPayerUrssaf(ca, tauxUrssaf()) : null, taux: micro ? tauxUrssaf() : null,
     vendeur: ent && String(ent.nom || '').trim() ? { nom: String(ent.nom).trim(), siret: String(ent.siret || '').trim() } : comptes ? { nom: comptes, siret: '' } : null });
 }
+// (17 déc., argent-fiche-achats) Ce qui manque à un total partiel, en NOMBRES (les mots d'Aujourd'hui, `v4.manque.*`) : les comptes
+// Vinted pas lus, les sites pas lus. « lecture en cours » n'est pas un compte.
+const SITES_MANQUE = ['Leboncoin', 'eBay', 'Vestiaire'];
+const manquants = (m) => (Array.isArray(m) ? m : []).filter((x) => x && x !== 'lecture en cours');
+// (17 déc., revue du coordinateur) Les comptes pas lus : leurs NOMS (sous « Pourquoi ? » du héros). `manque` vient de `venduManque`
+// (App.jsx), qui écarte déjà les comptes exclus ou retirés (`compteEcarte`) : un compte hors sélection n'est jamais compté ni nommé.
+const nomsPasLus = (x) => (x && x.partiel ? manquants(x.manque).filter((k) => !SITES_MANQUE.includes(k)) : []);
+// La phrase « N comptes pas lus : ouvre-les sur vinted.fr » s'écrit UNE fois (le héros) ; ailleurs, la marque courte du partiel.
+const manqueCourt = (m) => {
+  const l = manquants(m), sites = l.filter((k) => SITES_MANQUE.includes(k)).length;
+  return sites ? tr('v4.manque.sitesPasLus', { n: sites }) : tr('v4ns.partiel');
+};
 function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = true, depenses = null, aRegler = null, sansCompte = null }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const S = useSourcesCarte(liveStats || liveCoque);
@@ -4295,9 +4309,16 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   const v = (id) => zeroSansCompte(sansCompteSur(valeurChiffre(id, { id, p: 'mois' }, S, sel, REGLES_CARTE), S), S);   // (17 déc.) aucun compte relié : un 0 pas su ⇒ « — » (audit F6)
   const mois = new Date().toLocaleDateString(localeCourante(), { month: 'short' });
   const moisLong = new Date().toLocaleDateString(localeCourante(), { month: 'long' });
-  const Q = sousPanneQ(questionsArgent({ vendu: v('vendu'), recu: v('recu'), benefice: v('benefice'), prevision: P, profil, raisonCourte, mois, dateCourte: dateArgentCourte }), S);
+  const vVendu = v('vendu'), vRecu = v('recu'), vBenef = v('benefice');
+  const Q = sousPanneQ(questionsArgent({ vendu: vVendu, recu: vRecu, benefice: vBenef, prevision: P, profil, raisonCourte, mois, dateCourte: dateArgentCourte }), S);
   const qR = Q.find((x) => x.id === 'recu'), qB = Q.find((x) => x.id === 'benefice'), qV = Q.find((x) => x.id === 'vendu');
-  const somme = (x) => (Math.abs(Number(x)) < 1000 ? montant(x) : montant(x, { centimes: 'jamais' }));
+  // (17 déc., argent-fiche-achats) Un total partiel dit CE QUI MANQUE en mots de l'app (« 1 compte pas lu »), jamais le pseudo brut
+  // (« sans boutique_runner », la note de `questionsArgent`) : les mêmes mots que la ligne d'Aujourd'hui (`texteManque`).
+  const pasLusNoms = nomsPasLus(vVendu), nPasLus = pasLusNoms.length;
+  for (const [q, x] of [[qV, vVendu], [qR, vRecu], [qB, vBenef]]) { if (q && x && x.valeur != null && !(x.aDater > 0) && x.partiel && Array.isArray(x.manque) && x.manque.length) q.note = manqueCourt(x.manque); }
+  // (17 déc., argent-fiche-achats) UNE écriture des montants : « 1 467,00 € » comme « 53,00 € » (la règle de `montant`, centimes toujours) ;
+  // au-delà de 1 000 €, l'arrondi à l'euro changeait le montant écrit (1 467,50 € ⇒ « 1 468 € »).
+  const somme = (x) => montant(x);
   // La phrase de l'affiche : la note de la MÊME règle (le manque, les ventes à dater), sinon « au jour du versement ».
   const phrase = qR.valeur == null ? (qR.note || tr('v2.ar.pasSu')) : qR.note ? qR.note : tr('v2.ar.auVersement');
   // Les six mois : le mois en cours = l'affiche (la même valeur) ; avant, la ligne publiée, mois par mois.
@@ -4561,7 +4582,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     };
     // (17 déc., vestiaire-passu) Rien de finalisé lu (`n` 0) ET le reçu de la période pas su (`null`) ⇒ le total des finalisées est pas su.
     const passuFinal = (B, recu) => !!B && Number(B.n) === 0 && recu === null;
-    const herosDe = (B, etat) => (etat === 'encours' ? undefined : { ...herosBenefice(B), onPrix: versSaisiePrix });
+    const herosDe = (B, etat) => (etat === 'encours' ? undefined : { ...herosBenefice(B), onPrix: versSaisiePrix, pasLus: nPasLus, pasLusNoms });
     // À venir (pas lié à la période) : l'argent en attente des ventes en cours, et ce qui doit revenir des achats.
     const fA = faits.find((f) => f.id === 'attente');
     const aVenirL = [];
@@ -4600,7 +4621,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       recu: { ...recuM, libelle: tr('v4.recu', { mois: pM }) },
       // (17 déc., vestiaire-passu) Aucune vente finalisée LUE et le reçu du mois « pas su » (un montant versé illisible, une lecture
       // ratée) : le total n'est pas 0, il n'est pas su — « — », jamais « 0,00 € · 0 vente » (§5 : « rien lu » ne vaut pas « rien »).
-      graphe: pubV ? (passuFinal(BS, recuM.valeur) ? { points: serieJours(pubV.jours, ymSel, auj), total: null, n: null, passu: true } : { points: serieJours(pubV.jours, ymSel, auj), total: BS ? BS.ca : null, n: BS ? BS.n : null }) : (pubG || pubPret) && etatS !== 'encours' ? { points: serieJours(null, ymSel, auj), total: null, n: null, pasPublie: true } : undefined,   // jamais publié : « — » et le geste, jamais un squelette sans fin
+      graphe: pubV ? (passuFinal(BS, recuM.valeur) ? { points: serieJours(pubV.jours, ymSel, auj), total: null, n: null, passu: true } : { points: serieJours(pubV.jours, ymSel, auj), total: BS ? BS.ca : null, n: BS ? BS.n : null }) : (pubG || pubPret) && etatS !== 'encours' ? { points: serieJours(null, ymSel, auj), total: null, n: null, pasPublie: true, pasLus: nPasLus, pasLusNoms } : undefined,   // jamais publié : « — » et le geste, jamais un squelette sans fin
       R: RS, sorties: sorties(BS), aVenir: aVenirL,
       annulees: sansVintedArg ? null : pubG ? (annuleesPeriode(pubG.annulees, [ymSel]) || { passu: true }) : undefined };
     // ANNÉE (l'année civile en cours) : les douze mois vendus, et la petite courbe du bénéfice de chaque mois (la notion du héros ;
@@ -4611,10 +4632,19 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       const h = herosBenefice(beneficeDuMoisPub({ pub: pubG, compta: comptaG, ligneUrssaf: S.ligneUrssaf, regime }, ym));
       return h.valeur == null || h.notion === 'brut' ? null : Math.round(h.valeur * 100);
     });
+    // (17 déc., argent-fiche-achats) « Vendu en 2026 » à l'Année comme « Vendu en décembre » au Mois : la MÊME règle (`valeurChiffre('vendu')`,
+    // date de vente, `ventesFaites`) sur l'année civile ; partiel ⇒ ce qui manque, nommé dessous.
+    const venduA = (() => {
+      const x = sansCompteSur(valeurChiffre('vendu', { id: 'vendu', p: 'annee' }, S, sel, REGLES_CARTE), S);
+      if (!x) return null;
+      const nX = sansCompteSur(valeurChiffre('ventes', { id: 'ventes', p: 'annee' }, S, sel, REGLES_CARTE), S);
+      return { libelle: tr('v4g.venduMois', { p: String(yNow) }), valeur: x.valeur == null ? (S.vendu === undefined ? undefined : null) : x.valeur, partiel: !!x.partiel,
+        couverture: x.valeur != null && x.partiel ? (Array.isArray(x.manque) && x.manque.length ? manqueCourt(x.manque) : tr('v4ns.partiel')) : '', n: nX && nX.valeur != null && !nX.partiel ? Number(nX.valeur) : null, enCours: 0 };
+    })();
     const an = { mode: 'annee', cle: String(yNow), periode: String(yNow),
-      heros: herosDe(BA2, annee.etatB),
+      heros: herosDe(BA2, annee.etatB), vendu: venduA,
       recu: { libelle: tr('v4.recuAnnee', { annee: String(yNow) }), valeur: annee.lu ? annee.recu : undefined, partiel: !!annee.partiel, couverture: annee.recu != null && annee.partiel ? (annee.couverture || tr('v4ns.partiel')) : '', vs: annee.vs },
-      graphe: pubV ? (passuFinal(BA2, annee.lu ? annee.recu : undefined) ? { points: serieMois(pubV.jours, yNow, auj), courbe, total: null, n: null, passu: true } : { points: serieMois(pubV.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null }) : (pubG || pubPret) && annee.etatB !== 'encours' ? { points: serieMois(null, yNow, auj), courbe: null, total: null, n: null, pasPublie: true } : undefined,
+      graphe: pubV ? (passuFinal(BA2, annee.lu ? annee.recu : undefined) ? { points: serieMois(pubV.jours, yNow, auj), courbe, total: null, n: null, passu: true } : { points: serieMois(pubV.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null }) : (pubG || pubPret) && annee.etatB !== 'encours' ? { points: serieMois(null, yNow, auj), courbe: null, total: null, n: null, pasPublie: true, pasLus: nPasLus, pasLusNoms } : undefined,
       R: annee.repartition, sorties: sorties(BA2), aVenir: aVenirL,
       annulees: sansVintedArg ? null : pubG ? (annuleesPeriode(pubG.annulees, Array.from({ length: d0.getMonth() + 1 }, (_, i) => `${yNow}-${String(i + 1).padStart(2, '0')}`)) || { passu: true }) : undefined };
     return { mois, annee: an };
@@ -5873,6 +5903,9 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           </ComptaRepli>
             </div>
             </ComptaRepli>
+            {/* (17 déc., argent-fiche-achats) La place de « Partager mon mois » (src/natif/ecrans/ArgentV4.jsx `EntreePartageMois`) : la 4e rangée
+                de CETTE liste, jamais une carte à part. Vide hors du Mois. */}
+            <div className="vrm-compta-repli-slot" data-arg-partage-slot=""/>
           </div>
         </section>
         {/* (15 nov., lot argent-plus) Un seuil de l'année à 80 % ou 100 %, jusqu'à « Compris » (rien sinon).

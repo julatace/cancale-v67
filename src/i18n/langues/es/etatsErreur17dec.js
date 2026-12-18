@@ -1,7 +1,7 @@
 // es · estados de error (17 dic.) — ver fr/etatsErreur17dec.js
 export default {
-  "ee.journee.verseLecture": "abonado: leyendo…",
-  "ee.journee.versePasSu": "abonado: {raison}",
+  "ee.journee.verseLecture": "recibido: leyendo…",
+  "ee.journee.versePasSu": "recibido: {raison}",
   "ee.journee.baseKO": "sin leer",
   "ee.journee.pasLu": "sin leer",
   "ee.ventes.pasLu": "Ventas sin leer por ahora (ver arriba).",

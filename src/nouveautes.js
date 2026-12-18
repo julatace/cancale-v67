@@ -96,6 +96,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'declarer-guide', date: '2026-12-17', titre: 'Déclarer : un guide pas à pas', phrase: 'Le montant, ce qui manque, les cotisations, où, « J’ai déclaré ».', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['tous'], cible: '[data-dg]' },
   // (17 déc., studio-suite) Julien : « après le filigrane, on ne me propose plus rien » : la suite, et « En préparation ».
   { id: 'studio-suite', date: '2026-12-17', titre: 'Après le filigrane : préparer l’annonce', phrase: 'Ou plus tard : l’article attend « En préparation » au studio.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., argent-fiche-achats) Argent : la raison d'un « — » dite, liste du bas groupée ; fiche : « Achat — » ouvre la saisie.
+  { id: 'argent-fiche-clair', date: '2026-12-17', titre: 'Argent et fiche plus lisibles', phrase: 'Bénéfice expliqué, liste du bas groupée, prix d’achat en un toucher.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., finitions) Un total incomplet : la somme connue, et ce qui manque nommé dessous (plus « au moins » ni « pas tout lu »).
   { id: 'manque-nomme', date: '2026-12-17', titre: 'Ce qui manque, dit en clair', phrase: 'La somme connue, et dessous : 3 ventes sans montant.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., partager-mois) src/partageMois.js, src/natif/partageMoisImage.js, src/natif/ecrans/PartagerMois.jsx : l'image du mois
