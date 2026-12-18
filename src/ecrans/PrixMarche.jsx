@@ -70,7 +70,7 @@ function PrixMarche({ data, baseKO, sousNav = null }) {
   return (
     <div data-prix-marche="" data-espace="argent" className="n-pm" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 24 }}>
       <ScreenHead titreCoque icon="euro" title={tr('nav.compta')} sous={sousNav ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}</div> : null}
-        desc="Ce que tes ventes disent du prix — par modèle et taille, pour tarifer et racheter juste." />
+        desc={tr('ta17.d.prixMarche')} />
       {baseKO ? (
         <LignePanne>{tr('stats.ventesLuesPrix')}</LignePanne>
       ) : groups == null ? (

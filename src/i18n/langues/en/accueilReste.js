@@ -145,7 +145,7 @@ export default {
   "aides.glossaire": "Words explained",
   "aides.glossaire.desc": "Tapping an underlined word explains it in one sentence.",
   "aides.conseil": "Tip of the day",
-  "aides.conseil.desc": "One tip a day for 30 days, at the bottom of My day.",
+  "aides.conseil.desc": "One tip a day for 30 days, at the bottom of “Today”.",
   "aides.revoir": "Replay the tours",
   "aides.revoir.desc": "Each screen will show its tour again next time it opens.",
   "aides.revoir.geste": "Replay",

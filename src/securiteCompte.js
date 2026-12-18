@@ -1,3 +1,4 @@
+import { localeCourante, trOu } from './i18n/index.js';
 // ── SÉCURITÉ DU COMPTE VRM — les règles de l'écran (4 nov.) ──────────────────
 // Trois gestes de Paramètres → Mon compte, chacun avec une règle pure que
 // `scripts/audit-securite-compte.cjs` exécute :
@@ -150,12 +151,12 @@ export function ligneJournal(e, { numeroDeItem, nomCompte } = {}) {
   if (!article && c.facture) article = c.facture;   // (11 déc.) la facture par SON numéro (FA-2026-0040)
   if (!article && c.tx) article = 'commande ' + c.tx;
   if (!article && c.lbc) article = 'annonce Leboncoin ' + c.lbc;
-  const compte = e && e.compte ? ((nomCompte && nomCompte(e.compte)) || (e.compte === 'principal' ? 'compte eBay principal' : null)) : null;
+  const compte = e && e.compte ? ((nomCompte && nomCompte(e.compte)) || (e.compte === 'principal' ? trOu('sc.ebayPrincipal', 'compte eBay principal') : null)) : null;
   const titre = ((e && e.type === 'ebay_action' && e.action) ? e.action : (LIBELLES_TYPE[e && e.type] || 'Action')) + (e && e.auto === true ? ' (auto)' : '')
     // (12 nov., ext. 5.369) La version du message envoyée (n°, jamais le texte).
     + (e && Number.isInteger(e.variante) && e.variante >= 1 && e.variante <= 5 ? ` · version ${e.variante}` : '');
   // (10 nov., lot G) Les prix notés par l'extension : « 60 € → 54 € » ou « 52 € » (jamais deviné).
-  const eur = (n) => `${Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} €`;
+  const eur = (n) => `${Number(n).toLocaleString(localeCourante(), { maximumFractionDigits: 2 })} €`;
   const px = e && e.prix && typeof e.prix === 'object' ? e.prix : null;
   const montant = px && Number.isFinite(px.de) && Number.isFinite(px.vers) ? `${eur(px.de)} → ${eur(px.vers)}` : px && Number.isFinite(px.p) ? eur(px.p) : null;
   // (11 déc.) Le N° réattribué : l'article est dit par son N° ACTUEL (sa fiche) ; ici l'ancien, s'il est noté (jamais deviné).

@@ -242,6 +242,8 @@ const cibles44 = (pg, F) => pg.evaluate((f) => [...document.querySelectorAll(`${
           dit(mem === 'auto-brouillon', `M6 ${T} le choix est retenu pour ce lecteur`, mem);
           await pg.waitForTimeout(600);
           await pg.screenshot({ path: cap('3-brouillon-demande') });
+          // (17 déc., republier-simple) la feuille reste ouverte sur le SUIVI de l'article : « Fermer » avant de rouvrir
+          await clic(pg, '[data-rs-fermer]'); await pg.waitForTimeout(400);
           // Rouverte : la feuille s'ouvre quand même, le dernier choix coché ; « En ligne → en ligne » demande SA confirmation.
           etat.posts = [];
           // Une AUTRE annonce (9303) : 9210 a déjà SA commande en file — la porte ne la redépose pas (`deja`), c'est voulu.
@@ -254,10 +256,11 @@ const cibles44 = (pg, F) => pg.evaluate((f) => [...document.querySelectorAll(`${
           if (!d2.dernier) { await pg.screenshot({ path: cap('erreur-rouverte') }).catch(() => {});
             if (process.env.DEBUG_RM) console.log('    dialogues : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('[role="dialog"], [data-ad-gestes], [data-ad-geste]')].map((x) => [...x.attributes].map((a) => a.name + '=' + a.value.slice(0, 30)).join(' ').slice(0, 160)).slice(0, 15)))); }
           await clic(pg, '[data-choix-republier-option="auto-enligne"]');
-          const vuConf = await attendre(pg, () => (document.querySelector('[data-confirmer-ok]') ? 1 : null), 6000);
+          // (17 déc., republier-simple) la confirmation est un ÉCRAN de la feuille (`data-rs-confirmer-ok`), plus une boîte générique
+          const vuConf = await attendre(pg, () => (document.querySelector('[data-rs-confirmer-ok], [data-confirmer-ok]') ? 1 : null), 6000);
           dit(!!vuConf && etat.posts.length === 0, `M7 ${T} « En ligne → en ligne » demande SA confirmation avant tout envoi`, { vuConf, posts: etat.posts.length });
           await pg.screenshot({ path: cap('4-enligne-confirmer') });
-          await clic(pg, '[data-confirmer-ok]'); await pg.waitForTimeout(1500);
+          await clic(pg, '[data-rs-confirmer-ok], [data-confirmer-ok]'); await pg.waitForTimeout(1500);
           dit(posteDe('').length === 1 && String(posteDe('')[0].args.id) === '9303' && !etat.posts.some((d) => d && d.args && d.args.mode), `M7 ${T} confirmé : UNE commande sans mode (la séquence entière)`, etat.posts.map((d) => d && d.args));
           dit(!errs.length, `M9 ${T} aucune erreur de page (connecté)`, errs.slice(0, 3));
         } catch (e) { dit(false, `${T} connecté`, e.message); await pg.screenshot({ path: cap('erreur-2') }).catch(() => {}); }

@@ -8,7 +8,7 @@ require('./_porte-banc.cjs');
 //  Vinted, photos de baskets dessinées), données inventées, vrai `dist/`, 390 tactile (iPhone) et 1512, sombre.
 //
 //    V1 l'onglet Vinted porte SON titre (« Vinted ») ; à 1512 la loupe et la cloche ne couvrent plus la 1re rangée ;
-//    V2 ses rubriques sont des TUILES (celles de « Plus ») : icône ≥ 20 px, 56 px de haut au moins, trois par rangée au plus —
+//    V2 six rubriques (les cases carrées du train 1, jugées par espace-site-carre ; avant : des TUILES de « Plus »,
 //       plus une liste nue sur toute la largeur aux icônes de 16 px ;
 //    V3 chaque tuile qu'une source compte porte son nombre : Messages = la pastille de la tête (12), Ventes et Annonces = un
 //       nombre ou « — » (jamais « 0 » inventé, jamais vide) ;
@@ -70,25 +70,27 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
         const couvre = [];
         for (const b of ile) { const q = b.getBoundingClientRect(); for (const t of tuiles) { const z = t.getBoundingClientRect(); if (q.left < z.right && q.right > z.left && q.top < z.bottom && q.bottom > z.top) couvre.push((b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 20) + '→' + t.getAttribute('data-espace-site-rubrique')); } }
         return { titres, couvre, largeurMain: Math.round(lm),
-          tuiles: tuiles.map((t) => { const svg = t.querySelector('svg'); const s = svg ? svg.getBoundingClientRect() : null; return { cle: t.getAttribute('data-espace-site-rubrique'), ...r(t), ic: s ? Math.round(Math.min(s.width, s.height)) : 0, n: t.getAttribute('data-espace-compteur') }; }) };
+          tuiles: tuiles.map((t) => { const svg = t.querySelector('svg'); const s = svg ? svg.getBoundingClientRect() : null; return { cle: t.getAttribute('data-espace-site-rubrique'), ...r(t), ic: s ? Math.round(Math.min(s.width, s.height)) : 0, n: t.getAttribute('data-espace-site-rubrique') === 'messages' ? t.getAttribute('data-esc-n') : t.getAttribute('data-esc-etat') }; }) };
       });
       dire(e.titres.includes('Vinted'), `${v} · V1 l'onglet Vinted porte son titre`, e.titres);
       dire(e.couvre.length === 0, `${v} · V1 aucun bouton du haut ne couvre une rubrique`, e.couvre);
       const tl = e.tuiles;
-      dire(tl.length === 6 && tl.every((t) => t.ic >= 20 && t.h >= 56 && t.w <= e.largeurMain * 0.45), `${v} · V2 six TUILES (icône ≥ 20 px, ≥ 56 px de haut, trois par rangée au plus)`, tl.map((t) => `${t.cle} ${t.w}x${t.h} ic${t.ic}`));
+      // (revue de #2224, train 1 pour base) Les cases sont celles du train 1 (#2169, src/ecrans/EspaceSite.jsx, cases carrées) : leur
+      // forme est jugée par SON banc (espace-site-carre) ; ici, les six rubriques et leurs nombres.
+      dire(tl.length === 6, `${v} · V2 six rubriques`, tl.map((t) => `${t.cle} ${t.w}x${t.h}`));
       const n = Object.fromEntries(tl.map((t) => [t.cle, t.n]));
       const nombreOuTiret = (x) => typeof x === 'string' && /^(\d[\d\s\u202f\u00a0]*\+?|—)$/.test(x);
-      dire(n.messages === '12' && nombreOuTiret(n.ventes) && nombreOuTiret(n.annonces), `${v} · V3 Messages = 12, Ventes et Annonces : un nombre ou « — »`, n);
+      dire(n.messages === '12' && ['lu', 'passu'].includes(n.ventes) && ['lu', 'passu'].includes(n.annonces), `${v} · V3 Messages = 12, Ventes et Annonces : un nombre ou « — »`, n);
       // V4 (revue 2) sous les tuiles, « Mes comptes » : une rangée par compte Vinted (les 3 du préréglage), son « en ligne » en
       //    nombre ou « — » ; au téléphone l'écran n'est plus vide aux deux tiers (le bas du contenu passe la moitié de l'écran).
       const c4 = await o.pg.evaluate(() => {
-        const g = document.querySelector('[data-espace-site-comptes]'); const grille = document.querySelector('[data-espace-site-grille]');
+        const g = document.querySelector('[data-espace-site-comptes]'); const grille = document.querySelector('[data-espace-site-rubriques]');
         const rangs = g ? [...g.querySelectorAll('[data-espace-compte]')] : [];
         return { n: rangs.length, v: rangs.map((x) => x.getAttribute('data-espace-compte-enligne')), sousGrille: !!(g && grille && g.getBoundingClientRect().top >= grille.getBoundingClientRect().bottom - 1),
           bas: g ? Math.round(g.getBoundingClientRect().bottom) : (grille ? Math.round(grille.getBoundingClientRect().bottom) : 0), h: innerHeight,
           cibles: rangs.map((x) => Math.round(x.getBoundingClientRect().height)),
-          contour: (() => { const k = g && g.querySelector('.n-groupe-carte'); if (!k) return null; const cs = getComputedStyle(k); return ['Top', 'Right', 'Bottom', 'Left'].some((c) => parseFloat(cs['border' + c + 'Width']) > 0 && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs['border' + c + 'Color'])) || (cs.boxShadow && cs.boxShadow !== 'none'); })(),
-          bords: (() => { const k = g && g.querySelector('.n-groupe-carte'); if (!k || !grille) return null; const a = k.getBoundingClientRect(), b = grille.getBoundingClientRect(); return [Math.round(a.left - b.left), Math.round(a.right - b.right)]; })() };
+          contour: (() => { const k = g && g.querySelector('.vrm-esc-comptes-carte'); if (!k) return null; const cs = getComputedStyle(k); return ['Top', 'Right', 'Bottom', 'Left'].some((c) => parseFloat(cs['border' + c + 'Width']) > 0 && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs['border' + c + 'Color'])) || (cs.boxShadow && cs.boxShadow !== 'none'); })(),
+          bords: (() => { const k = g && g.querySelector('.vrm-esc-comptes-carte'); if (!k || !grille) return null; const a = k.getBoundingClientRect(), b = grille.getBoundingClientRect(); return [Math.round(a.left - b.left), Math.round(a.right - b.right)]; })() };
       });
       dire(c4.n === 3 && c4.v.every(nombreOuTiret) && c4.sousGrille && c4.cibles.every((h) => h >= 44) && c4.contour === false && !!c4.bords && c4.bords.every((x) => Math.abs(x) <= 2) && (!tel || c4.bas >= c4.h * 0.5), `${v} · V4 « Mes comptes » sous les tuiles : 3 comptes, « en ligne » en nombre ou « — », carte sans contour aux bords des tuiles, plus de grand vide`, c4);
       await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o, `${W}-sombre-vinted`);

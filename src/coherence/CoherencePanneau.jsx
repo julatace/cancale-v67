@@ -6,11 +6,11 @@
 //  propre ligne dans « Tout va bien ? » (`coherence-donnees`). Textes par tr().
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { INVARIANTS } from './invariants.js';
 import { useJournalCoherence } from './LigneAVerifier.jsx';
 
-const heure = (ms) => { try { return new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+const heure = (ms) => { try { return new Date(ms).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 
 export default function CoherencePanneau() {
   const j = useJournalCoherence();

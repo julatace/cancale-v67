@@ -281,7 +281,7 @@ export default {
   "l13.ps.coupees": "Benachrichtigungen auf diesem Gerät aus.",
   "l13.ps.testEnvoye": {"one": "✅ Test an {n} Gerät gesendet — die Benachrichtigung sollte erscheinen.", "other": "✅ Test an {n} Geräte gesendet — die Benachrichtigung sollte erscheinen."},
   "l13.ps.aboInactif": "Abo inaktiv: Benachrichtigungen pausiert, bis es wieder läuft.",
-  "l13.ps.poseCle": "⚠ Keine Benachrichtigung geht raus: Setze VAPID_PRIVATE_KEY auf Vercel.",
+  "l13.ps.poseCle": "Benachrichtigungen aus: Servereinstellung fehlt (VAPID-Schlüssel auf Vercel).",
   "l13.ps.pasActivees": "Benachrichtigungen sind auf VRM noch nicht aktiv: Vorerst geht keine raus. Du musst nichts tun.",
   "l13.ps.aucunAbonne": "⚠ Kein Gerät abonniert. Aktiviere zuerst Benachrichtigungen auf diesem Gerät.",
   "l13.ps.perimes": {"one": "⚠ {n} Gerät mit altem Schlüssel entfernt: Öffne die App dort erneut und teste nochmal.", "other": "⚠ {n} Geräte mit altem Schlüssel entfernt: Öffne die App dort erneut und teste nochmal."},

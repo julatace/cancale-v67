@@ -272,7 +272,7 @@ export default {
   "annonces.retirerLibereNumero": "«Quitar» libera el número para otro artículo. Si el anuncio vuelve (cuenta visible de nuevo), recuperará su número original gracias al reconocimiento por foto.",
   "annonces.annoncesOntEte": "Sus anuncios se retiraron automáticamente (la cuenta ya no responde). Puedes desconectarla definitivamente.",
   "annonces.deconnecter": "¿Desconectar «{accNameOf}»?",
-  "annonces.jetonsAnnoncesVentes": "Sus tokens, anuncios y ventas capturadas se eliminan, y la extensión ya no la volverá a capturar (antes volvía sola a los 10 minutos). Para una cuenta baneada o cerrada. Reversible desde «Cuentas retiradas».",
+  "annonces.jetonsAnnoncesVentes": "Esta cuenta sale de VRM. Puedes recuperarla desde «Cuentas retiradas».",
   "annonces.echecDeconnexionReessaie": "Falló la desconexión — reintenta",
   "annonces.deconnecteRechargeApp": "«{accNameOf}» desconectada — recarga la app para verla desaparecer",
   "annonces.deconnecteMaisBase": "«{accNameOf}» desconectada — pero la base no respondió para el memo. Si reaparece, vuelve a eliminarla.",

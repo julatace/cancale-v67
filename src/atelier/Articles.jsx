@@ -10,7 +10,7 @@
 // (La panne du 14 déc.) Un dossier dont les photos portent la marque mais que la fiche ne dit pas « marquées » est relu ici,
 // photo par photo, avec SA clé : prouvé ⇒ la fiche le dit (`marqueProuvee`), sinon rien n'est écrit.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { LogoSite } from '../natif/LogoSite.jsx';
 import { dossiersArticles, indexVinted, etatArticle, filtrerArticles, marqueProuvee, parcoursVinted, SITES_ARTICLE } from './articles.js';
@@ -22,7 +22,7 @@ import Robot from '../robot/Robot.jsx';
 import '../reconnu/reconnu.css';
 
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
-const eur = (v) => { const n = Number(v); if (!Number.isFinite(n) || n <= 0) return ''; try { return n.toLocaleString(undefined, { style: 'currency', currency: 'EUR', maximumFractionDigits: n % 1 ? 2 : 0 }); } catch (_) { return n + ' €'; } };
+const eur = (v) => { const n = Number(v); if (!Number.isFinite(n) || n <= 0) return ''; try { return n.toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR', maximumFractionDigits: n % 1 ? 2 : 0 }); } catch (_) { return n + ' €'; } };
 const physiquesDe = (p) => { const l = Array.isArray(p) ? p : (p && Array.isArray(p.nums) ? p.nums : null); return l; };
 
 function Historique({ liste, vig, cle, onVoir, onComment }) {

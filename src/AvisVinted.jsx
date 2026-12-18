@@ -12,10 +12,11 @@
 import React from 'react';
 import { texteCourtAvis } from './notesRecues.js';
 import './styles-vitesse-avis.css';
+import { localeCourante } from './i18n/index.js';
 
 const noteFr = (x) => (x == null ? '—' : String(x).replace('.', ','));
-const nFr = (n) => Number(n).toLocaleString('fr-FR');
-const jour = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const nFr = (n) => Number(n).toLocaleString(localeCourante());
+const jour = (t) => new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
 
 function Etoiles({ n }) {
   return (

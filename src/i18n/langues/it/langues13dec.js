@@ -281,7 +281,7 @@ export default {
   "l13.ps.coupees": "Notifiche disattivate su questo dispositivo.",
   "l13.ps.testEnvoye": {"one": "✅ Test inviato a {n} dispositivo — la notifica dovrebbe comparire.", "other": "✅ Test inviato a {n} dispositivi — la notifica dovrebbe comparire."},
   "l13.ps.aboInactif": "Abbonamento inattivo: notifiche in pausa fino alla ripresa.",
-  "l13.ps.poseCle": "⚠ Nessuna notifica parte: imposta VAPID_PRIVATE_KEY su Vercel.",
+  "l13.ps.poseCle": "Notifiche disattivate: manca un’impostazione del server (chiave VAPID su Vercel).",
   "l13.ps.pasActivees": "Le notifiche non sono ancora attive su VRM: per ora non ne parte nessuna. Non devi fare nulla.",
   "l13.ps.aucunAbonne": "⚠ Nessun dispositivo abbonato. Attiva prima le notifiche su questo dispositivo.",
   "l13.ps.perimes": {"one": "⚠ {n} dispositivo su una vecchia chiave, rimosso: riapri l’app su di esso, poi riprova.", "other": "⚠ {n} dispositivi su una vecchia chiave, rimossi: riapri l’app su di essi, poi riprova."},

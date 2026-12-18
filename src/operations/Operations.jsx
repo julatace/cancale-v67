@@ -3,7 +3,7 @@ import {messageErreur} from '../erreurLisible.js';   // (7 déc., revue n° 60) 
 import { passationMissions } from './syntheses.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {montantSaisi,etatReservation,echeanceActive,trierOperations,veillesDuFil,MAX_VEILLES_ACTIVES,SITES_REVENTE} from './metier.js';
-import {tr} from '../i18n/index.js';
+import {tr, localeCourante } from '../i18n/index.js';
 import './operations.css';
 import { DESCRIPTION_ORGANISATION } from './description.js';
 import Atelier from './Atelier.jsx';
@@ -11,9 +11,8 @@ import Pourquoi from '../composants/PourquoiReplie.jsx';
 import { jourParis } from '../dateParis.js';
 import { Vide } from '../natif/Vide.jsx';
 import { Bouton as BoutonNatif } from '../natif/Bouton.jsx';
-const EUR=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
-const euros=n=>EUR.format(n/100);
-const date=n=>n?new Date(n).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'Sans échéance';
+const euros=n=>new Intl.NumberFormat(localeCourante(),{style:'currency',currency:'EUR'}).format(n/100);
+const date=n=>n?new Date(n).toLocaleString(localeCourante(),{dateStyle:'short',timeStyle:'short'}):'Sans échéance';
 const dateLocale=v=>{const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
 const NOMS={attribuee:'À faire',en_cours:'En cours',terminee:'À valider',validee:'Validée',bloquee:'Bloquée',annulee:'Annulée',active:'Active',expiree:'Expirée',convertie:'Vente enregistrée',preparee:'Dans le fil',archivee:'Archivée',attendue:'Attendue',partielle:'Partielle',a_controler:'À contrôler',controlee:'Contrôlée',ouvert:'Ouvert',retour_attendu:'Retour attendu',retour_recu:'Retour reçu',controle:'Contrôle effectué',clos:'Clos'};
 const SECTIONS=[['atelier','Atelier'],['missions','Missions'],['reservations','Réservations'],['lots','Lots'],['consommables','Consommables'],['receptions','Réceptions'],['dossiers','Retours & litiges'],['veilles','Veille eBay']];
@@ -72,8 +71,10 @@ export default function Operations({headers,vendeur,initialSection,contexteEbay=
  const horloge=useRef({serveur:Date.now(),recu:performance.now()});
  const pending=useRef(null),vivant=useRef(true),verrou=useRef(false);
  const endpoint='/api/compte?mode=operations'+(vendeur?'&vendeur='+encodeURIComponent(vendeur):'');
+ // (17 déc., S3-9) l'écran de l'équipe nomme le vendeur dans `x-vrm-equipe` : la route l'exige (comme la base).
+ const enTetes=()=>({...headers(),...(vendeur?{'x-vrm-equipe':String(vendeur)}:{})});
  const recevoir=j=>{if(!vivant.current)return;setDonnees(j.donnees);try{window.dispatchEvent(new CustomEvent('vrm:veilles-maj',{detail:{veilles:j.donnees&&j.donnees.veilles,revision:j.donnees&&j.donnees.revision}}));}catch(_){}setEquipe(j.equipe||[]);if(Number.isFinite(Date.parse(j.serveur))){horloge.current={serveur:Date.parse(j.serveur),recu:performance.now()};setMaintenant(j.serveur);}};
- const charger=async()=>{setCharge(true);setErreur('');try{const r=await fetch(endpoint,{headers:headers(),cache:'no-store'});const j=await r.json().catch(()=>({ok:false,message:'Le serveur VRM n’a pas répondu — rien n’est perdu, réessaie dans un instant.'}));if(!r.ok||!j.ok){if([401,403].includes(r.status)){setDonnees(null);setEquipe([]);pending.current=null;}throw Error(j.message||'Organisation pas lue — rien n’est perdu. Réessaie dans un instant.');}recevoir(j);if(pending.current&&(j.confirmees||[]).includes(pending.current.id))pending.current=null;return j;}catch(e){if(vivant.current)setErreur(messageErreur(e,'Connexion interrompue.'));if(contexteEbay){try{window.dispatchEvent(new Event('vrm:veilles-echec'));}catch(_){}}}finally{if(vivant.current)setCharge(false);}};
+ const charger=async()=>{setCharge(true);setErreur('');try{const r=await fetch(endpoint,{headers:enTetes(),cache:'no-store'});const j=await r.json().catch(()=>({ok:false,message:'Le serveur VRM n’a pas répondu — rien n’est perdu, réessaie dans un instant.'}));if(!r.ok||!j.ok){if([401,403].includes(r.status)){setDonnees(null);setEquipe([]);pending.current=null;}throw Error(j.message||'Organisation pas lue — rien n’est perdu. Réessaie dans un instant.');}recevoir(j);if(pending.current&&(j.confirmees||[]).includes(pending.current.id))pending.current=null;return j;}catch(e){if(vivant.current)setErreur(messageErreur(e,'Connexion interrompue.'));if(contexteEbay){try{window.dispatchEvent(new Event('vrm:veilles-echec'));}catch(_){}}}finally{if(vivant.current)setCharge(false);}};
  useEffect(()=>{vivant.current=true;charger();return()=>{vivant.current=false;};},[endpoint]);
  // (29 octobre) Une recherche ajoutée depuis le fil eBay : on relit l'espace.
  useEffect(()=>{const f=()=>charger();window.addEventListener('vrm:operations-relire',f);return()=>window.removeEventListener('vrm:operations-relire',f);},[endpoint]);
@@ -82,7 +83,7 @@ export default function Operations({headers,vendeur,initialSection,contexteEbay=
   if(verrou.current)return false;
   if(pending.current&&!reprise){setErreur('Une sauvegarde reste à vérifier. Utilise « Vérifier / réessayer » avant une autre action.');return false;}
   verrou.current=true;setOccupe(true);setErreur('');const c=reprise?{...pending.current,revision:revisionReprise??donnees.revision}:{id:crypto.randomUUID(),revision:donnees.revision,type,donnees:contenu};pending.current=c;
-  try{const r=await fetch(endpoint,{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify(c)});const j=await r.json().catch(()=>({ok:false,message:'Le serveur VRM n’a pas répondu : je ne sais pas si c’est enregistré. Clique « Vérifier / réessayer ».'}));if(!r.ok||!j.ok){if([400,401,403,413].includes(r.status))pending.current=null;if([401,403].includes(r.status)){setDonnees(null);setEquipe([]);}throw Error(j.message||'Sauvegarde non confirmée.');}pending.current=null;recevoir(j);return true;}
+  try{const r=await fetch(endpoint,{method:'POST',headers:{...enTetes(),'Content-Type':'application/json'},body:JSON.stringify(c)});const j=await r.json().catch(()=>({ok:false,message:'Le serveur VRM n’a pas répondu : je ne sais pas si c’est enregistré. Clique « Vérifier / réessayer ».'}));if(!r.ok||!j.ok){if([400,401,403,413].includes(r.status))pending.current=null;if([401,403].includes(r.status)){setDonnees(null);setEquipe([]);}throw Error(j.message||'Sauvegarde non confirmée.');}pending.current=null;recevoir(j);return true;}
   catch(e){if(vivant.current)setErreur(messageErreur(e,'Sauvegarde non confirmée. Vérifie avant de poursuivre.'));return false;}
   finally{verrou.current=false;if(vivant.current)setOccupe(false);}
  };

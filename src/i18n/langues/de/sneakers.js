@@ -170,5 +170,7 @@ export default {
   "prixPartout.ebayAjuste.sous": "Deine eBay-Einstellung: {base} → {prix}, nur auf eBay",
   "prixPartout.ebayAjuste.sousVide": "Deine eBay-Einstellung, nur auf eBay",
   "prixPartout.ebayAjuste.pied": "Die anderen Seiten behalten den eingegebenen Preis. Die Untergrenze ändert sich nicht: der eBay-Preis ist nie niedriger.",
-  "snk.ent.partielles": "Leboncoin und Vestiaire: öffne Anzeigen, damit ihre Anzeigen hier zählen."
+  "snk.ent.partielles": "Leboncoin und Vestiaire: öffne Anzeigen, damit ihre Anzeigen hier zählen.",
+  "fin17.ex.sneakers.titre": "Weiße Nike Air Max 90 Größe 42",   // (17 déc.) l’annonce d’exemple du N° (Sneakers seulement)
+  "fin17.ex.sneakers.desc": "Wenige Male getragen, sehr guter Zustand.\nSaubere Sohle, Originalkarton.\nSchneller, sorgfältiger Versand.",   // (17 déc.) l’annonce d’exemple du N° (Sneakers seulement)
 };

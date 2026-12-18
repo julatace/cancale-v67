@@ -99,7 +99,7 @@ export function nouveautesEbay(memo, lus, maintenant = Date.now()) {
 // La notification d'une nouveauté (famille existante : Messages, Offres, Ventes). `compte` : SON pseudo eBay.
 export function notifVeille(x, compte = '') {
   if (x.sorte === 'messages') return { ...texteMessage({ paire: x.titre, compte: compte ? `eBay · ${compte}` : 'eBay', extrait: x.extrait }), cat: 'message', tag: `ebay-msg-${x.id}`, cle: `ebay-msg-${x.id}`, url: lienNotif('messages', { site: 'ebay' }) };
-  if (x.sorte === 'offres') return { ...texteOffre({ montant: x.eur != null ? String(x.eur) : '', article: x.titre }), cat: 'offre', tag: `ebay-offre-${x.id}`, cle: `ebay-offre-${x.id}`, url: lienNotif('ventes', { site: 'ebay', section: 'offres' }), ...(x.expire ? { echeance: x.expire } : {}) };
+  if (x.sorte === 'offres') return { ...texteOffre({ montant: x.eur != null ? String(x.eur) : '', article: x.titre }), cat: 'offre', evt: 'offre', site: 'ebay', tag: `ebay-offre-${x.id}`, cle: `ebay-offre-${x.id}`, url: lienNotif('ventes', { site: 'ebay', section: 'offres' }), ...(x.expire ? { echeance: x.expire } : {}) };
   // Un retour demandé : le texte français (aucune sorte de rédaction n'existe pour un retour de VENTE).
   const lim = x.limite ? new Date(x.limite).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' }) : '';
   return { title: 'Retour demandé sur eBay', body: [x.titre, lim ? `Réponds avant le ${lim}` : 'Réponds dans VRM'].filter(Boolean).join(' · '), cat: 'vente', tag: `ebay-retour-${x.id}`, cle: `ebay-retour-${x.id}`,

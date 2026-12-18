@@ -91,7 +91,10 @@ const MUTATIONS = {
   dit(!/tr\('rg2\.file\.rangNum'/.test(rep) && /sousTitre=\{compteur \?/.test(rep) && /tr\('rg2\.file\.ici'/.test(rep) && /data-main-file=/.test(rep) && /data-main-file-bilan=/.test(rep) && /onAllerFile\(k/.test(rep), 'C2 la tête ne dit que le compteur (le N° sur la plaque, une fois), la file visible, le retour à un article, le bilan');
   // C3 les retouches montrées.
   const reg = lireSrc('republierReglages.js');
-  dit(/export const RETOUCHES_PHOTO/.test(reg) && /function ChoixRetouche/.test(rep) && /<ChoixRetouche /.test(rep) && /dessinerPhotoReglee\(ctx, img, W, H, t\.r\)/.test(rep), 'C3 la retouche se choisit en voyant SA photo rendue par le vrai dessin');
+  // (17 déc., republier-simple) les retouches vivent dans l'éditeur plein écran (src/republier/EditeurPhoto.jsx « Filtres ») :
+  // chacune rendue sur SA photo par le même vrai dessin, l'éditeur ouvert depuis la carte photo de la feuille.
+  const edi = sansCom(lireSrc('republier/EditeurPhoto.jsx'));
+  dit(/export const RETOUCHES_PHOTO/.test(reg) && /RETOUCHES_PHOTO\.map/.test(edi) && /dessinerPhotoReglee\(ctx, img, W, H, t\.r\)/.test(edi) && /<EditeurPhotoParesseux [^>]*lirePhoto=\{lirePhotoGuide\}/.test(rep), 'C3 la retouche se choisit en voyant SA photo rendue par le vrai dessin');
   // C4 (15 déc., « le kit doit poser le filigrane, pas d'exception ») chaque carte du kit prépare SES photos AVEC SA marque
   // (jamais null : sans marque ⇒ 'manque', rien n'est préparé) ; Annonces donne une marque à chaque article et le suivi la porte.
   let repK = rep; if (MUT === 'kitsans') repK = repK.replace(/marque: marqueK \}/, 'marque: null }');

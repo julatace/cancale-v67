@@ -49,7 +49,8 @@ async function serveur() {
       if (m === 'POST') { for (const l of JSON.parse(o.body)) lignes.set(l.owner + '|' + l.id, { owner: l.owner, id: l.id, data: l.data, updated_at: l.updated_at }); return rep('', 201); }
       const ow = (/owner=eq\.([^&]+)/.exec(u) || [])[1], id = (/[?&]id=eq\.([^&]+)/.exec(u) || [])[1];
       const l = [...lignes.values()].filter((x) => (!ow || x.owner === ow) && (!id || x.id === id));
-      return rep(l.map((x) => ({ owner: x.owner, data: x.data })));
+      const plage = /^(\d+)-(\d+)$/.exec(String(h.Range || ''));   // (17 déc.) comme PostgREST : la plage demandée
+      return rep((plage ? l.slice(+plage[1], +plage[2] + 1) : l).map((x) => ({ owner: x.owner, data: x.data })));
     }
     if (u.includes('/rest/v1/')) return rep([]);
     if (u.startsWith('https://api.stripe.com/v1/subscriptions/')) { const id = u.split('/').pop().split('?')[0]; return subs[id] ? rep(subs[id]) : rep({ error: {} }, 404); }

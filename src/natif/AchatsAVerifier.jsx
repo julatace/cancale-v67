@@ -5,13 +5,13 @@
 // (aucune carte vide, aucune alerte « jamais arrivé » — refusée le 11 oct.).
 // Props : liste [{ o, tx, limite }] · photo(o) → url · Icon.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Groupe } from './Groupe.jsx';
 import { Rangee, Vignette } from './Rangee.jsx';
 import { lienSignaler } from '../achatsAVerifier.js';
 
 const quand = (ms) => {
-  try { return new Date(ms).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; }
+  try { return new Date(ms).toLocaleString(localeCourante(), { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; }
 };
 
 export default function AchatsAVerifier({ liste, photo = null }) {

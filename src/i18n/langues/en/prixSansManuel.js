@@ -14,7 +14,7 @@ export default {
   "prixPartout.raisonSite": "Tick at least one site.",
   "prixPartout.passu": "not read",
   "prixPartout.etat.fait": "Done",
-  "prixPartout.etat.faitRelu": "Done · checked {prix}",
+  "prixPartout.etat.faitRelu": "Done · {prix} ✓",
   "prixPartout.etat.deja": "Already at this price",
   "prixPartout.etat.attente": "Waiting: goes as soon as {site} is open on {compte}",
   "prixPartout.etat.attenteSans": "Waiting: goes as soon as {site} is open on this account",

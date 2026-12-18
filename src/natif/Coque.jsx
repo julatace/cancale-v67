@@ -1,7 +1,7 @@
 // ── src/natif/Coque.jsx — LA coque de l'app (contrat NATIF.md §2) ────────────────────────
 // Téléphone : barre de titre à grand titre qui se réduit · recherche sous le titre, qui part au défilement ·
 //   à droite DEUX icônes (Messages avec pastille, avatar → « Plus ») · barre d'onglets fixe en bas.
-// Ordinateur (≥ 1024) : barre latérale 240 (tous les écrans : onglets + « Plus ») · la liste · le détail.
+// Ordinateur (MQ_ORDINATEUR de src/coque.js) : barre latérale 240 (tous les écrans : onglets + « Plus ») · la liste · le détail.
 //   volets="deux"  (défaut) : barre latérale + l'écran sur tout le reste, la PAGE défile (les écrans d'avant).
 //   volets="trois" : barre latérale + liste 380–520 + détail borné à 760 ; chaque volet défile seul.
 //                    Une <PagePoussee> rendue par l'écran s'ouvre TOUTE SEULE dans le volet de détail ;
@@ -43,15 +43,25 @@ import { Groupe } from './Groupe.jsx';
 import { Rangee } from './Rangee.jsx';
 import { Pastille } from './Pastille.jsx';
 import { Page, ContexteCoque } from './Page.jsx';
+import { MQ_ORDINATEUR, MQ_CONTENU_LARGE } from '../coque.js';
 
-export const LARGEUR_ORDINATEUR = 1024;
-const REQUETE = `(min-width: ${LARGEUR_ORDINATEUR}px)`;
+// (17 déc., audit tablette T3) UNE seule règle de coque : `MQ_ORDINATEUR` de src/coque.js (≥ 1024, ≥ 768 à la souris, ≥ 744 au
+// doigt). L'ancien seuil `(min-width: 1024px)` en dur faisait croire aux écrans natifs, de 744 à 1023 px au doigt (iPad en
+// portrait), qu'ils étaient sur un téléphone alors que l'app les posait dans la coque d'ordinateur (fiche plein écran par-dessus
+// la barre latérale, Paramètres et Messages écrasés). Écrans et coque lisent la MÊME requête : ils sont toujours d'accord.
+const REQUETE = MQ_ORDINATEUR;
 const abonner = (fn) => {
   try { const m = window.matchMedia(REQUETE); m.addEventListener('change', fn); return () => m.removeEventListener('change', fn); } catch (_) { return () => {}; }
 };
 const lire = () => { try { return window.matchMedia(REQUETE).matches; } catch (_) { return false; } };
-// Vrai à l'ordinateur (≥ 1024 px). Un écran peut s'en servir pour choisir « deux » ou « trois » volets.
+// Vrai dans la coque d'ordinateur (src/coque.js : iPad au doigt dès 744 px compris). Un écran peut s'en servir pour choisir « deux » ou « trois » volets.
 export function useOrdinateur() { return React.useSyncExternalStore(abonner, lire, () => false); }
+// Vrai quand la coque d'ordinateur laisse assez de place pour deux colonnes (src/coque.js MQ_CONTENU_LARGE).
+const abonnerLarge = (fn) => {
+  try { const m = window.matchMedia(MQ_CONTENU_LARGE); m.addEventListener('change', fn); return () => m.removeEventListener('change', fn); } catch (_) { return () => {}; }
+};
+const lireLarge = () => { try { return window.matchMedia(MQ_ORDINATEUR).matches && window.matchMedia(MQ_CONTENU_LARGE).matches; } catch (_) { return false; } };
+export function useContenuLarge() { React.useSyncExternalStore(abonner, lire, () => false); return React.useSyncExternalStore(abonnerLarge, lireLarge, () => false); }
 
 const saisieEnCours = (el) => !!el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
 

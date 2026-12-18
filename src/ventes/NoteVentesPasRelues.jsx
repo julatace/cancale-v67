@@ -2,12 +2,12 @@
 // UNE ligne courte (comme la note « à confirmer » de Ventes) ; l'explication, le nombre de ventes connues par e-mail
 // depuis et le geste, mot pour mot, dans la feuille qu'elle ouvre. Textes par tr().
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { AlerteFeuille } from '../natif/v3.jsx';
 import { Bouton } from '../natif/index.js';
 
 // La date finit souvent par un point (« 21 nov. ») : dans une phrase qui finit après {date}, il est retiré (sinon « 21 nov.. »).
-const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 
 export default function NoteVentesPasRelues({ liste, lieu = '' }) {
   if (!Array.isArray(liste) || !liste.length) return null;

@@ -30,6 +30,7 @@ import { dateLocale } from '../formatsDate.js';   // (9 nov., vitesse) un format
 
 export const CLE_CARTE_STATS = 'vrm_carte_stats';
 import { motsVendeur } from '../profilVendeur.js';
+import { localeCourante, trOu } from '../i18n/index.js';
 
 export const SITES = ['toutes', 'vinted', 'vestiaire', 'leboncoin', 'ebay'];
 export const NOM_SITE = { toutes: 'Tous les sites', vinted: 'Vinted', vestiaire: 'Vestiaire', leboncoin: 'Leboncoin', ebay: 'eBay' };
@@ -552,7 +553,7 @@ export const RAISON_COURTE = {
   'a-dater': 'dates en lecture',
 };
 // (6 nov., onglets A) Un nombre de ventes s'écrit comme les autres (« 1 772 », jamais « 1772 »).
-const nFr = (n) => Number(n).toLocaleString('fr-FR');
+const nFr = (n) => Number(n).toLocaleString(localeCourante());
 export const raisonCourte = (x) => {
   if (!x) return '';
   // (9 nov., capture de Julien : « + 1756 » sans unité, € ou ventes ?) Le manque dit son UNITÉ :
@@ -561,14 +562,17 @@ export const raisonCourte = (x) => {
   // (survol) ne se voit pas au doigt — « Vendu · mois 30 € » se lisait complet avec une vente au prix inconnu.
   // (15 nov., extension 5.390) Julien : « Enlève les 1741 ventes à dater ». Un montant qui laisse
   // des ventes sans date de versement est un MINIMUM : « au moins » (§5), sans compteur ni geste.
-  if (x.valeur != null) return x.aDater > 0 || x.partiel ? 'au moins' : '';
+  // (17 déc., traductions) la raison dans la langue de l'app : `RAISON_COURTE` reste la règle (le français), le mot
+  // affiché passe par tr('cc.raison.<raison>').
+  const rc = (k) => (RAISON_COURTE[k] != null ? trOu('cc.raison.' + k, RAISON_COURTE[k]) : null);
+  if (x.valeur != null) return x.aDater > 0 || x.partiel ? trOu('cc.auMoins', 'au moins') : '';
   if (x.hors) return x.hors;
   // Une case PROPRE à la page dit sa raison elle-même (Compta : « À déclarer » sans statut).
-  if (x.raison === 'sansCompte') return RAISON_COURTE.sansCompte;
+  if (x.raison === 'sansCompte') return rc('sansCompte');
   if (x.def && x.def.local && x.def.raisonCourte) return x.def.raisonCourte;
-  if (x.raison === 'a-dater') return RAISON_COURTE['a-dater'];
-  if (x.raison === 'partiel') return x.manque && x.manque.length ? `sans ${x.manque[0]}` : 'pas tout lu';
-  return RAISON_COURTE[x.raison] || 'pas lu';
+  if (x.raison === 'a-dater') return rc('a-dater');
+  if (x.raison === 'partiel') return x.manque && x.manque.length ? trOu('cc.sans', 'sans {x}', { x: x.manque[0] }) : trOu('cc.pasToutLu', 'pas tout lu');
+  return rc(x.raison) || trOu('cc.raison.pasSu', 'pas lu');
 };
 
 // Toute la carte d'une page : le grand chiffre et les cases, avec le périmètre.

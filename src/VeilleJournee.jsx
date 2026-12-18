@@ -45,7 +45,7 @@ function CarteAlerte({ a, onVue }) {
     <div className="vrm-veille-alerte" data-veille-alerte={a.type} data-veille-cle={a.k} role="status">
       <p className="vrm-veille-titre">{t.titre}</p>
       <p className="vrm-veille-phrase">{t.phrase}</p>
-      <details className="vrm-veille-pourquoi"><summary>Pourquoi ?</summary><p>{t.pourquoi}</p></details>
+      <details className="vrm-veille-pourquoi"><summary>{tr('fin17.pourquoi')}</summary><p>{t.pourquoi}</p></details>
       <div className="vrm-veille-gestes">
         <BoutonBase variante="secondaire" data-veille-geste={a.type} onClick={() => aller(t.geste.aller)}>{t.geste.libelle}</BoutonBase>
         <BoutonBase variante="discret" occupe={occupe} data-veille-vu={a.k} onClick={async () => { setOccupe(true); const ok = await marquerAlerteVue(a.k); setOccupe(false); if (ok) onVue(); }}>C’est vérifié</BoutonBase>

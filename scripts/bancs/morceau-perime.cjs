@@ -177,7 +177,9 @@ async function scenario(nav, { W, panne, jsSeul = false }) {
   // Règle du 15 nov. : déploiement (autre version en ligne) ⇒ UN rechargement ; panne (même version) ⇒ AUCUN (l'écran relance
   // son morceau puis dit « Mettre à jour VRM ») — jamais une boucle.
   if (!panne) dit(chargements === 1, `${T} une autre version en ligne : la page s'est rechargée UNE fois (jamais une boucle)`, `${chargements} rechargement(s)`);
-  else dit(chargements === 0, `${T} même version (panne) : aucun rechargement (jamais une boucle)`, `${chargements} rechargement(s)`);
+  // (17 déc., urgence-ecran, docs/passation/2026-12-17-urgence-ecran.md) Même version : UN rechargement silencieux au plus
+  // (`relireUneFois`, garde `rechargementPermis`), puis la carte — la même règle que morceau-rate-message M ; jamais une boucle.
+  else dit(chargements <= 1, `${T} même version (panne) : au plus UN rechargement (jamais une boucle)`, `${chargements} rechargement(s)`);
   dit(!morceaux.length, `${T} aucun plantage noté pour un morceau d'un ancien déploiement`, JSON.stringify(morceaux));
   // (14 nov.) Ni « undefined is not an object » ni « reading 'default' » : l'import ne rend jamais `undefined`.
   const indefinis = vu.file.concat(enBase).filter((m) => /undefined|is not an object|reading 'default'/i.test(m || ''));

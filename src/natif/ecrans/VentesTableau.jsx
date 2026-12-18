@@ -7,7 +7,7 @@
 // onRafraichir ; compte ; filtres ; prix(l) ; jour(l.t) ; motEtat(etat) ; nomSite(site) ; logoSite(site) ; logoTransporteur(tr) ;
 // onOuvrir(l) ; onImprimer([l]) (le chemin EXISTANT de l'impression) ; imprimable(l) ; Icon.
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr, localeCourante } from '../../i18n/index.js';
 import { TableauTravail } from '../TableauTravail.jsx';
 export { FiltreSeul } from '../TableauTravail.jsx';   // (27 nov.) le filtre « Compte » de « Terminées » au téléphone
 import { Plaque } from '../Plaque.jsx';
@@ -29,7 +29,7 @@ const joint = (...x) => x.filter(Boolean).join(' · ');
 // (21 nov.) « Marque · T42 » : la marque de la ligne (lue, ou écrite dans le titre — pour l'affichage seulement) et sa taille.
 // Ce que le titre dit déjà ne se répète pas (src/ventes/marqueTaille.js).
 const marqueTaille = (l) => joint(...morceauxMarqueTaille(l, (t) => tr('vv.taille', { t })));
-const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (_) { return ''; } };
+const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString(localeCourante(), { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (_) { return ''; } };
 
 export default function VentesTableau({ lignes, haut = null, pied = '', majLe, onRafraichir = null, rafraichit = false, compte = '', onCompte = null, filtres = [],
   prix = (l) => (l.prix == null ? '' : String(l.prix) + ' €'), motEtat = (e) => e, nomSite = (s) => s, logoSite = () => null, logoTransporteur = () => null,

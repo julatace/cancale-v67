@@ -170,9 +170,19 @@ export async function demandesDuCron({ maintenant = instant() } = {}) {
   const [main, txn, ventesL] = await Promise.all([
     lire('app_data?id=eq.main&select=f:data->vinted_annonce_numeros,b:data->vinted_buyprice_by_num'),
     lireTout('app_data?id=like.harvest_%25_txn_%25&select=id,it:meta->>item_id,ti:meta->>status_title'),
-    lireTout('app_data?id=like.harvest_%25_orders_sold&select=id,orders:data->payload->my_orders,txns:data->resume->txns,cap:data->>capturedAt'),
+    // (17 déc., securite-serveur, S2) le RÉSUMÉ des ventes récentes (api/_lib/commandes-leger.js `recentes`) au lieu de
+    // la liste entière de chaque compte à chaque passage ; une ligne sans résumé complet ⇒ SA liste, comme avant.
+    lireTout('app_data?id=like.harvest_%25_orders_sold&select=id,rec:data->resume->recentes,rok:data->resume->recentesOk'),
   ]);
   if (main === null || txn === null || ventesL === null) return { status: 503, envoye: false, n: 0, raison: 'lecture ratée — rien demandé' };
+  const aRelire = ventesL.filter((l) => !(l && l.rok === true && l.rec && typeof l.rec === 'object' && !Array.isArray(l.rec))).map((l) => String((l && l.id) || '')).filter((id) => /^harvest_\d+_orders_sold$/.test(id));
+  for (const l of ventesL) if (l && aRelire.includes(String(l.id))) l.orders = null; else if (l) l.orders = Object.values(l.rec);
+  for (let i = 0; i < aRelire.length; i += 50) {
+    const paquet = aRelire.slice(i, i + 50);
+    const lus = await lireTout(`app_data?id=in.(${paquet.join(',')})&select=id,orders:data->payload->my_orders`);
+    if (lus === null) return { status: 503, envoye: false, n: 0, raison: 'lecture ratée — rien demandé' };
+    for (const r of lus) { const l = ventesL.find((x) => x && String(x.id) === String(r && r.id)); if (l) l.orders = r.orders; }
+  }
   const fiches = (main[0] && main[0].f && typeof main[0].f === 'object') ? main[0].f : {};
   const buy = (main[0] && main[0].b && typeof main[0].b === 'object') ? main[0].b : {};
   const paires = [];

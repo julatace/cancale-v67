@@ -9,7 +9,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { etatRepartition, partsEgales } from './achatsSourcing.js';
 import { motsVendeur } from './profilVendeur.js';
-import { tr } from './i18n/index.js';   // (4 déc., audit-site-2) tous les textes passent par tr()
+import { tr, localeCourante } from './i18n/index.js';   // (4 déc., audit-site-2) tous les textes passent par tr()
 const tv = (k, p) => tr(motsVendeur().nom === 'paire' ? k : k + '.art', p);
 import { etatSaisieGros, baseRepartition, eurosC, texteDepense, texteMoyen, texteBeneficeFournisseur, texteCouverture, texteRelies } from './fournisseurs.js';
 import ChoixPaiement from './composants/ChoixPaiement.jsx';   // (11 nov., lot livre-registre) « Payé en »
@@ -75,7 +75,7 @@ function Vignette({ src, Photo }) {
 // leur prix vient de SA répartition, et un prix saisi à la main n'est remplacé
 // que s'il dit oui (la question est posée par l'app).
 const jourLocal = () => jourParis();   // (11 nov.) jour de Paris
-const dateCourte = (d) => { const t = Date.parse(String(d || '') + 'T12:00:00'); return Number.isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : tr('aox.dateInconnue'); };
+const dateCourte = (d) => { const t = Date.parse(String(d || '') + 'T12:00:00'); return Number.isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }) : tr('aox.dateInconnue'); };
 const enSaisie = (c) => (c == null ? '' : (c / 100).toFixed(2).replace('.', ','));
 
 function Champ({ label, value, onChange, type = 'text', inputMode, placeholder, data, multi, autoComplete = 'off' }) {

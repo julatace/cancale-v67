@@ -1,6 +1,6 @@
 // fr · groupes (17 nov.) — Communauté → Groupes : créer en trois étapes, la page du groupe, le coucou (sans texte, Discord).
 export default {
-  "grp.pasSu": "Je n’ai pas pu lire tes groupes — rien n’est perdu, c’est la lecture qui a échoué.",
+  "grp.pasSu": "Groupes indisponibles. Rien n’est perdu. Réessaie.",
   "grp.lecture": "Lecture de tes groupes…",
   "grp.lectureCourte": "Lecture…",
   "grp.tesGroupes": "Tes groupes",
