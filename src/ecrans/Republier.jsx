@@ -1449,7 +1449,8 @@ function RepublierSimple({ pas, voirPhotos = false, onVoirPhotos = null, numero,
             </div>}
       </> : null}
       {pas === 4 ? (
-        <div className="rgs-retrouvee" data-rgs-retrouvee={nouvelle} data-rg-fin={nouvelle === 'fait' ? 'fait' : 'lie'}>
+        <div className="rgs-retrouvee" data-rgs-retrouvee={nouvelle} data-rg-fin={nouvelle === 'fait' ? 'fait' : 'lie'} data-rgs-nouvelle={(suivi && suivi.nouvelId) || undefined}
+          data-rgm-par-marque={suivi && suivi.par === 'marque' && suivi.nouvelId ? suivi.nouvelId : undefined}>
           <span className="rgs-retrouvee-icone" aria-hidden="true"><Icon name="check" size={20}/></span>
           <b>{numero ? tr('rgs.retrouvee', { num: numero }) : tr('rgs.retrouveeSans')}</b>
           {nouvelle === 'lie' && !(suivi && suivi.par === 'marque') && typeof onDelier === 'function'

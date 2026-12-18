@@ -164,7 +164,9 @@ const ouvrir = async (pg, id) => {
   } else if (await pg.$(g)) {
     await decouvrirGestes(pg, g); await clic(pg, g);
     if (process.env.DEBUG_RM) { await pg.waitForTimeout(800); console.log('    menu ' + id + ' : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 30))))); }
-    const r = pg.locator('button.n-rangee-corps:visible', { hasText: 'Republier à la main' }).last();
+    // (18 déc.) Depuis le 14 déc. le menu dit « Republier » (le CHOIX), puis « À la main » — comme republier-main-parcours.
+    // L'ancien libellé « Republier à la main » n'existe plus dans le menu : ce banc ne trouvait plus la feuille.
+    const r = { waitFor: (o) => pg.waitForSelector('[data-ad-geste="action:recreer"]', o), click: async (o) => { await pg.click('[data-ad-geste="action:recreer"]', o); await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 8000 }); await clic(pg, '[data-choix-republier-option="main"]'); } };
     if (process.env.DEBUG_RM) pg.evaluate(() => { window.__toasts = []; const o = new MutationObserver(() => { for (const x of document.querySelectorAll('[role=status], [role=alert], .vrm-toast')) { const t = x.textContent.trim(); if (t && !window.__toasts.includes(t)) window.__toasts.push(t.slice(0, 160)); } }); o.observe(document.body, { subtree: true, childList: true, characterData: true }); }).catch(() => {});
     await r.waitFor({ timeout: 8000 }).catch(() => {}); await r.click({ timeout: 5000 }).catch(async () => { if (process.env.DEBUG_RM) console.log('    menu : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.map((x) => x.textContent.trim().slice(0, 40))))); });
   } else if (await pg.$('[data-tt-ouvre="action"]')) {

@@ -362,6 +362,12 @@ async function enregistrer(pg, F, tel, dls) {
             await pg.waitForTimeout(6000); dls.splice(0); await pg.evaluate(() => { window.__partages = []; });
           }
           if (k === 1) {
+            // F12 la baisse choisie à la main pour l'article 1 (−10 %) vaut pour la suite de la SÉRIE : l'article 2 (80 €) est à −10 % ⇒ 72 €.
+            // (18 déc.) « Prix et titre » vit au pas 3 : SON « C'est fait », puis le prix — jugé AVANT le rechargement, comme avant.
+            await clic(pg, `${F} [data-rgm-moi]`); await attendre(pg, (f) => (document.querySelector(`${f}[data-rgs-pas="3"]`) ? 1 : null), 6000, F);
+            await ouvrirPrix(pg, F);
+            const ps = await pg.evaluate((f) => { const m = document.querySelector(`${f} [data-main-reduc="-10"]`), r = document.querySelector(`${f} [data-main-prix-resultat]`); return { moins10: m && m.getAttribute('aria-pressed'), res: r && r.getAttribute('data-main-prix-resultat') }; }, F);
+            dit(ps.moins10 === 'true' && ps.res === '7200', `F12 ${T} article 2 : la baisse de la série gardée (80 € − 10 % = 72 €)`, ps);
             // F4 rechargement au milieu : la feuille ET la file reviennent.
             await pg.screenshot({ path: cap('4-avant-rechargement') });
             await pg.reload({ waitUntil: 'domcontentloaded' });
@@ -384,12 +390,6 @@ async function enregistrer(pg, F, tel, dls) {
           // Vers l'article suivant. (18 déc., écran simple) SON « C'est fait » ⇒ pas 3 « Publie la nouvelle » ; la série y garde
           // « Article suivant » (la nouvelle se reconnaîtra seule ensuite, par sa marque).
           if (k < 2 || !(await pg.$(`${F}[data-rgs-pas="3"]`))) { if (await pg.$(`${F} [data-rgm-moi]`)) await clic(pg, `${F} [data-rgm-moi]`); await attendre(pg, (f) => (document.querySelector(`${f}[data-rgs-pas="3"]`) ? 1 : null), 6000, F); }
-          if (k === 1) {
-            // F12 la baisse choisie à la main pour l'article 1 (−10 %) vaut pour la suite de la SÉRIE : l'article 2 (80 €) est à −10 % ⇒ 72 €.
-            await ouvrirPrix(pg, F);
-            const ps = await pg.evaluate((f) => { const m = document.querySelector(`${f} [data-main-reduc="-10"]`), r = document.querySelector(`${f} [data-main-prix-resultat]`); return { moins10: m && m.getAttribute('aria-pressed'), res: r && r.getAttribute('data-main-prix-resultat') }; }, F);
-            dit(ps.moins10 === 'true' && ps.res === '7200', `F12 ${T} article 2 : la baisse de la série gardée (80 € − 10 % = 72 €)`, ps);
-          }
           if (k < 2) {
             const lib = await pg.$eval(`${F} [data-main-suivante]`, (x) => x.textContent.trim()).catch(() => null);
             const vers = await pg.$eval(`${F} [data-main-suivante]`, (x) => x.getAttribute('data-main-suivante')).catch(() => null);

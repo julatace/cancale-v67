@@ -145,7 +145,7 @@ const poseeLa = (pg, sel) => attendre(pg, `(() => { const f = document.querySele
         const { ctx, pg, errs } = await contexte(b, vp, sombre);
         try {
           // ── C : la vue Republier ──
-          await pg.goto(`http://localhost:${PORT}/?tab=cat_annonces&vue=republier`, { waitUntil: 'domcontentloaded' });
+          await pg.goto(`http://localhost:${PORT}/?tab=annonces&vue=republier`, { waitUntil: 'domcontentloaded' });
           await pg.waitForSelector('[data-selection-vue="republier"]', { timeout: 20000 });
           for (let i = 0; i < 40; i++) { if (await pg.$('[data-selection-annonce="9103"]')) break; await pg.waitForTimeout(250); }
           dit(await pg.locator('[data-republier-conseil="main"]').count() === 1, `C ${T} le conseil « À la main » est en tête de la vue Republier`);

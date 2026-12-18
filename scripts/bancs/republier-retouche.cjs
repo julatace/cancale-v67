@@ -326,7 +326,7 @@ const prepFinie = (pg, F, ms = 120000) => attendre(pg, (f) => { const p = docume
         if (await pg.$(`${FQ || F} [data-rgs-voir-photos="1"]`)) { await clic(pg, `${FQ || F} [data-rgs-voir-photos="1"]`); await pg.waitForTimeout(400); }
         await pg.waitForTimeout(500);
         const pied = await pg.evaluate((f) => { const p = document.querySelector(`${f} [data-rg-pied]`); if (!p) return null;
-          const r = [...p.querySelectorAll('button')].filter((x) => x.getBoundingClientRect().width > 0).map((x) => { const b = x.getBoundingClientRect(); return { g: Math.round(b.left), d: Math.round(b.right), t: (x.textContent || '').trim().slice(0, 24), lib: x.querySelector('.n-bouton-libelle') ? x.querySelector('.n-bouton-libelle').scrollWidth > x.querySelector('.n-bouton-libelle').clientWidth + 1 : false }; });
+          const r = [...p.querySelectorAll('button, a')].filter((x) => x.getBoundingClientRect().width > 0).map((x) => { const b = x.getBoundingClientRect(); return { g: Math.round(b.left), d: Math.round(b.right), t: (x.textContent || '').trim().slice(0, 24), lib: x.querySelector('.n-bouton-libelle') ? x.querySelector('.n-bouton-libelle').scrollWidth > x.querySelector('.n-bouton-libelle').clientWidth + 1 : false }; });
           const chev = r.some((a, i) => r.some((b, j) => j > i && a.d > b.g - 4 && b.d > a.g - 4)); return { r, chev, pr: Math.round(p.getBoundingClientRect().right) }; }, FQ || F);
         await pg.screenshot({ path: cap('5-pied') });
         dit(pied && pied.r.length >= 1 && !pied.chev && pied.r.every((x) => x.d <= pied.pr && !x.lib), `W8 ${T} le pied : rien ne se chevauche ni ne sort, aucun libellé coupé`, pied);

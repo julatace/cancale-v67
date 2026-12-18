@@ -299,7 +299,7 @@ const rouvrirPhotos = async (pg, F) => {
         dit(etat.posts.length === 0 && (await pasSimple(pg, F)) === 2, `P5 ${T} « Ouvrir sur Vinted » : rien n’est parti chez Vinted, le pas 2 attend SON « C’est fait »`, { posts: etat.posts.length });
         await clic(pg, `${F} [data-rgm-moi]`);
         const p3 = await attendre(pg, (f) => (document.querySelector(`${f} [data-rgs="3"]`) ? 3 : null), 8000, F);
-        const sMoi = await pg.evaluate(() => (JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210'] || {}).supp || null);
+        const sMoi = await attendre(pg, () => { try { return (JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210'] || {}).supp || null; } catch (_) { return null; } }, 5000);
         dit(p3 === 3 && etat.posts.length === 0 && sMoi && sMoi.voie === 'moi', `P5 ${T} SON « C’est fait » ⇒ pas 3, noté « par lui » dans le suivi, aucune commande`, { p3, posts: etat.posts.length, supp: sMoi });
         dit((await pleinsVus(pg, F)).length === 1, `P7 ${T} un seul plein au pas 3 (publier)`, await pleinsVus(pg, F));
         await pg.screenshot({ path: cap('7-publier') });
@@ -314,7 +314,8 @@ const rouvrirPhotos = async (pg, F) => {
         const F2 = await ouvrir(pg, 9210);
         dit(!!F2, `P6 ${T} la feuille se rouvre sur l’article (après « Compris » de l’explication)`);
         // (18 déc.) Reconnue par sa marque ⇒ le pas 4 « Retrouvée », sans aucune question ; le lien est celui du SUIVI (par: 'marque').
-        const lien = F2 ? await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rgs-retrouvee]`); if (!x || document.querySelector(`${f} [data-rgs-question]`)) return null; try { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210'] || {}; return r.par === 'marque' && r.nouvelId ? String(r.nouvelId) : null; } catch (_) { return null; } }, 20000, F2) : null;
+        // (le lien par marque est une LECTURE dérivée — `suivisAvecMarques`, rien n'est écrit — : il se lit sur l'écran)
+        const lien = F2 ? await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rgs-retrouvee][data-rgm-par-marque]`); if (!x || document.querySelector(`${f} [data-rgs-question]`)) return null; return x.getAttribute('data-rgm-par-marque'); }, 20000, F2) : null;
         const s2 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210']);
         if (process.env.DEBUG_RM) console.log('    DBG ' + JSON.stringify(await pg.evaluate(() => window.__rmDebug || null)).slice(0, 600));
         dit(lien === '9290', `P6 ${T} la nouvelle annonce de compte_deux reconnue par SA marque (9290), jamais la jumelle (9291)`, { lien, s2: s2 && { marqueId: s2.marqueId, dest: s2.dest } });
