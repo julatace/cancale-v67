@@ -29,7 +29,7 @@ export default {
   "dd.debloquer": "Entsperren",
   "dd.regle": "Hier keine Nachrichten: alles läuft über Discord.",
   "dd.fermer": "Schließen",
-  "dd.bloquerNote": "Blockiert sieht und fragt sie dich nicht mehr.",
+  "dd.bloquerNote": "Blockieren: Sie sieht dich nicht mehr und kann dich nicht mehr fragen.",
   "dd.bloquer": "Blockieren",
   "dd.signaler": "Melden",
   "dd.annuler": "Abbrechen",

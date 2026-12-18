@@ -312,7 +312,7 @@ function Personnes({ cells, moi, dd, onDemander, onPlus, onFerme, FermeAuRetour 
     <div className="vrm-cm-feuille" role="dialog" aria-modal="true" aria-label={tr('l13.cm.revendeursA', { villes: villes.join(', ') })} data-cm-personnes={personnes.length}>
       <div className="vrm-cm-feuille-tete"><h3>{villes.join(' · ')}</h3><button type="button" className="vrm-cm-x" onClick={onFerme} aria-label={tr('fd.fermer')}>×</button></div>
       <p className="vrm-cm-note">{tr('l13.cm.revendeursIci', { n: personnes.length })}</p>
-      <ul className="vrm-cm-liste">{personnes.map((p) => <li key={p.pid} data-cm-personne={p.pid}>
+      <ul className="vrm-cm-liste">{personnes.map((p) => <li key={p.pid} data-cm-personne={p.pid} className="vrm-dd-rangee">
         <div><b>{p.pseudo}</b>{p.moi && <span className="vrm-cm-badge"> {tr('l13.cm.toi')}</span>}{p.premier && <span className="vrm-cm-badge" data-cm-premier> {tr('l13.cm.premierDe', { ville: p.ville })}</span>}<small>{p.ville}</small></div>
         {!p.moi && <div className="vrm-cm-ligne-boutons">
           {moi ? <BoutonDemandeDiscord p={p} dd={dd} onDemander={onDemander} onPlus={onPlus} /> : <small className="vrm-cm-note">{tr('dd.metsToi')}</small>}
@@ -506,7 +506,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
 
     {pres.length > 0 && <div className="vrm-cm-carton" data-cm-pres={pres.length}>
       <h3>{tr('l13.cm.presDeToi')}</h3>
-      <ul className="vrm-cm-liste">{pres.slice(0, 8).map((p) => <li key={p.pid}><AvatarProfil profil={p}/><div><b>{p.pseudo}</b>{p.premier && <span className="vrm-cm-badge"> 🥇</span>}<small>{p.ville}</small></div>
+      <ul className="vrm-cm-liste">{pres.slice(0, 8).map((p) => <li key={p.pid} className="vrm-dd-rangee"><AvatarProfil profil={p}/><div><b>{p.pseudo}</b>{p.premier && <span className="vrm-cm-badge"> 🥇</span>}<small>{p.ville}</small></div>
         <div className="vrm-cm-ligne-boutons">
           {moi ? <BoutonDemandeDiscord p={p} dd={dd} onDemander={demander} onPlus={setDdPlus} /> : null}
         </div></li>)}</ul>

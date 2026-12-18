@@ -320,3 +320,10 @@ form.vrm-cm-discord-moi { display: block !important; }
 .vrm-gc-attente { margin: 8px 0; }
 .vrm-gc-membres { margin: 8px 0; }
 .vrm-gc-membres > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--cm-accent); }
+/* (18 déc.) « Près de toi » et la feuille des personnes : le nom prend la place, le bouton Discord reste sur la ligne. */
+.vrm-cm-liste li.vrm-dd-rangee { flex-wrap: nowrap; }
+.vrm-cm-liste li.vrm-dd-rangee > div:not(.vrm-cm-ligne-boutons) { flex: 1 1 0; min-width: 0; }
+.vrm-cm-liste li.vrm-dd-rangee > div:not(.vrm-cm-ligne-boutons) > b { overflow-wrap: anywhere; }
+.vrm-cm-liste li.vrm-dd-rangee > .vrm-cm-ligne-boutons { flex: 0 0 auto; flex-wrap: nowrap; align-items: center; gap: 4px; }
+.vrm-cm-liste li.vrm-dd-rangee .vrm-dd-demander, .vrm-cm-liste li.vrm-dd-rangee .vrm-dd-etat { white-space: nowrap; }
+.vrm-cm-liste li.vrm-dd-rangee > .vrm-cm-avatar { flex: 0 0 auto; }
