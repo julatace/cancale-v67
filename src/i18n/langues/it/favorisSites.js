@@ -43,6 +43,7 @@ export default {
   "fav.bilan.s.autre": "altri",
   "fav.bilan.r.texte_interdit": "testo con un link, un'e-mail, un telefono o un pagamento fuori da Vinted",
   "fav.bilan.r.texte_refuse": "testo rifiutato da Vinted",
+  "fav.bilan.r.vrm_attend": "VRM attende: ricarica la pagina vinted.fr",
   "fav.bilan.r.vinted_robot": "verifica anti-robot di Vinted",
   "fav.bilan.r.pause_vinted": "Vinted chiede di rallentare",
   "fav.bilan.r.offre_refusee": "offerta rifiutata da Vinted",

@@ -109,7 +109,8 @@
         favEnAttente.delete(String(d.jeton));
         f({ ok: true, etape: ETAPES_FAV.test(String(d.etape || '')) ? String(d.etape) : 'invalide', statut: Number(d.statut) || 0, erreur: MOT_FAV(d.erreur), saute: MOT_FAV(d.saute), sauteOffre: MOT_FAV(d.sauteOffre), motif: MOT_FAV(d.motif), code: /^(\d{1,3}|[A-Za-z][\w.:-]{0,39})$/.test(String(d.code || '')) && !/\d{4,}/.test(String(d.code)) ? String(d.code) : '', pseudo: PSEUDO_VC.test(String(d.pseudo || '')) ? String(d.pseudo) : '',
           defi: d.defi === true, ra: String(d.ra || '').slice(0, 40), message: d.message === true ? true : d.message === false ? false : null, offre: offreNette(d.offre),
-          trace: (Array.isArray(d.trace) ? d.trace : []).slice(0, 20).filter((x) => ETAPES_FAV.test(String(x)) || x === 'channel'),
+          trace: (Array.isArray(d.trace) ? d.trace : []).slice(0, 20).filter((x) => ETAPES_FAV.test(String(x)) || x === 'channel' || x === 'relu'),
+          canal: d.canal === 'page' || d.canal === 'mesuree' ? d.canal : '',   // 5.690 : la requête d'ouverture apprise de la page, ou la forme du 28 nov.
           aimes: Array.isArray(d.aimes) ? d.aimes.slice(0, 600).map(aimeNet).filter((x) => x.produit && x.acheteur) : undefined, lues: Number(d.lues) || 0, complet: d.complet === true });
       } catch (_) {}
     });

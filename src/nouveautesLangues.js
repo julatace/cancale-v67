@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'favoris-marchent': {
+    en: ['Favourites: Vestiaire works, Vinted resumes alone', 'Open one like in the Vestiaire bell, then send.'],
+    es: ['Favoritos: Vestiaire funciona, Vinted sigue solo', 'Abre un me gusta en la campana de Vestiaire y envía.'],
+    it: ['Preferiti: Vestiaire riparte, Vinted riprende da solo', 'Apri un mi piace nella campanella Vestiaire, poi invia.'],
+    de: ['Favoriten: Vestiaire läuft, Vinted macht allein weiter', 'Öffne ein Like in der Vestiaire-Glocke, dann senden.'],
+  },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
     es: ['Últimas ventas: ya no hay cuadros vacíos', 'Una miniatura por venta, nada más.'],
