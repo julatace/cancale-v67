@@ -137,7 +137,6 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
           <CaseRubrique key={cle} cle={cle} icone={icone} nombre={n[cle]} info={infos[cle]} action={action === cle} onClick={() => onAller && onAller(ou)}/>
         ))}
       </div>
-      {site === 'vinted' ? <ComptesEnLigne comptes={vivants ? vivants.comptes : undefined} enLigne={vivants ? vivants.enLigne : null} onComptes={() => onAller && onAller({ vue: 'vintedaccounts' })}/> : null}
       {/* (17 déc. soir) « Dernières ventes » de CE site : la bande de Ma journée (mêmes vignettes, le prix dessous), cachée sans vente. */}
       {(() => { const dv = dernieresDuSite(pubs.dernieres, site); return dv.length ? (
         <div className="vrm-esc-ventes" data-esc-dernieres={String(dv.length)}>
@@ -153,6 +152,9 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
       {/* « — » dit sa raison, repliée sous « Pourquoi ? » (sous les cases : rien ne bouge quand elle apparaît). */}
       {(() => { const sans = clesPasSu(l.map(([cle]) => cle), n); return sans.length ? (
         <div className="vrm-esc-pourquoi"><Pourquoi attrs={{ 'data-esc-pourquoi': sans.join(',') }}>{sans.map((cle) => <p key={cle}>{tr('esc.r.' + (cle === 'messages' && site !== 'vinted' ? 'messagesAutre' : cle))}</p>)}</Pourquoi></div>) : null; })()}
+      {/* (17 déc., revue de #2224) EN DERNIER, et seulement quand tout ce qui est au-dessus est posé (publications prêtes, chaque
+          nombre lu ou « — ») : elle ne pousse rien et rien ne la pousse ensuite (banc espace-site-carre K3, CLS 0). */}
+      {site === 'vinted' && pubs.pret && l.every(([cle]) => n[cle] !== undefined) ? <ComptesEnLigne comptes={vivants ? vivants.comptes : undefined} enLigne={vivants ? vivants.enLigne : null} onComptes={() => onAller && onAller({ vue: 'vintedaccounts' })}/> : null}
     </Page>
   );
 }
