@@ -22,7 +22,10 @@ Revue « Améliore tout » (captures du jeu « comme Julien », sombre, 390 et 1
   lues.** `vrm_benefice_jours` (Comptabilite.jsx) n'est PAS publié tant qu'un compte actif est dans `sales.failedUids` ; le jeu « comme
   Julien » a deux comptes sans `harvest_{uid}_sales`. Le consommateur disait donc une fausse raison : il dit maintenant « 2 comptes pas
   lus : ouvre-les sur vinted.fr » (`v4g.pasPublieComptes`), et « Pas encore calculé » sans compte manquant (`v4g.pasCalcule`).
-- « sans boutique_runner » (un pseudo brut) ⇒ « 2 comptes pas lus » (`manqueCourt`, `Compta.jsx`).
+- « sans boutique_runner » (un pseudo brut) ⇒ plus de pseudo. **La phrase « N comptes pas lus : ouvre-les sur vinted.fr » s'écrit UNE fois** (le héros
+  du bénéfice), les noms sous « Pourquoi ? » (bulle) ; le vendu partiel dit « une partie pas encore lue », le graphique « Pas encore calculé »,
+  plus de « — » seul sous « Ventes finalisées en … ». Les comptes viennent de `venduManque` (App.jsx), qui écarte les comptes exclus ou
+  retirés (`compteEcarte`) — banc A7 (une fois) et A8 (compte exclu ni compté ni nommé).
 - Année : la rangée « Vendu » comme Mois (`venduA`).
 - Le bas de Mois : UNE liste groupée (`v4-argent.css`, fin), « Partager mon mois » dedans (portail dans `[data-arg-partage-slot]`).
 - Les pilules Mois · Année · Déclarer à la même hauteur : téléphone (`.n-arg-v4dec` sans 34 px en haut) et ordinateur (la rangée de la

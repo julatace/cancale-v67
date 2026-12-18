@@ -160,7 +160,10 @@ const lum = (rgb) => { const m = String(rgb).match(/[\d.]+/g); if (!m) return nu
       let o;
       try {
         const cx = J.contexte(390);
-        o = await P.ouvrir(nav, { W: 390, sombre: true, dsf: 1, b: J.base(), url: '/manifest.webmanifest', api: B.apiVolume, ls: J.ls({ vinted_accounts_hidden: JSON.stringify(['3150000011']) }), vignette: J.vignette, contexte: cx ? { ...cx, deviceScaleFactor: 1 } : null });
+        // (le réglage est synchronisé : la ligne `main` du nuage le porte, le localStorage seul serait remplacé au chargement)
+        const bx = J.base(); const mainX = (bx.main || []).find((r) => r.id === 'main');
+        if (mainX) mainX.data = { ...mainX.data, vinted_accounts_hidden: ['3150000011'] }; else throw new Error('pas de ligne main dans le jeu');
+        o = await P.ouvrir(nav, { W: 390, sombre: true, dsf: 1, b: bx, url: '/manifest.webmanifest', api: B.apiVolume, ls: J.ls({ vinted_accounts_hidden: JSON.stringify(['3150000011']) }), vignette: J.vignette, contexte: cx ? { ...cx, deviceScaleFactor: 1 } : null });
         await aller(o.pg, 'ventes', 9000);
         await aller(o.pg, 'compta', 8000);
         await o.pg.evaluate(() => { for (const d of document.querySelectorAll('[data-arg-pas-lus-noms]')) d.open = true; });
