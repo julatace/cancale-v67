@@ -213,12 +213,12 @@ export function StatsQuestions({ S }) {
       ) : null}
 
       <Question k="comptes" question={tr('stq.q.comptes')} reponse={coRep} sous={coSous} etat={coEtat} onClick={coListe.length ? () => setFeuille('comptes') : null}>
-        {coEtat === 'lu' && coListe.length > 1 ? <>
+        {coEtat === 'lu' ? <>
           {coCinq.tete.map((c) => <Rang key={c.k} k={c.k} nom={c.nom} valeur={tr('stq.ventes', { n: c.n })} part={(c.n / coMax) * 100} on={!!meilleur && c.k === meilleur.k}
             attrs={{ 'data-stq-rang-v': cents(c.eur), 'data-stq-rang-n': String(c.n) }}/>)}
           {coCinq.autres ? <Rang k="autres" nom={tr('stq.autres', { n: coCinq.autres.nb })} valeur={tr('stq.ventes', { n: coCinq.autres.n })} part={(coCinq.autres.n / coMax) * 100}
             attrs={{ 'data-stq-rang-v': cents(coCinq.autres.eur), 'data-stq-rang-n': String(coCinq.autres.n) }}/> : null}
-        </> : coEtat === 'lu' ? coListe.map((c) => <span key={c.k} hidden data-stq-rang={c.k} data-stq-rang-v={cents(c.eur)} data-stq-rang-n={String(c.n)}/>) : null}
+        </> : null}
       </Question>
 
       <Lab>{tr('stq.plusLoin')}</Lab>

@@ -589,7 +589,7 @@
 :root:root body .n-stq-rang-piste > i { display: block !important; height: 100% !important; border-radius: 3px !important; background: var(--n-v4-ind-ca) !important; }
 :root:root body .n-stq-rang.is-on .n-stq-rang-piste > i { background: var(--n-v3-encre) !important; }
 :root:root body .n-stq-rang.is-on .n-stq-rang-val { color: var(--n-v3-encre) !important; font-weight: 600 !important; }
-:root:root body .n-stq-jauge { display: block !important; height: 4px !important; margin-top: 14px !important; border-radius: 2px !important; background: var(--n-v4-ind-ca) !important; overflow: hidden !important; }
+:root:root body .n-stq-jauge { display: block !important; height: 4px !important; margin-top: 0 !important; border-radius: 2px !important; background: var(--n-v4-ind-ca) !important; overflow: hidden !important; }
 :root:root body .n-stq-jauge > i { display: block !important; height: 100% !important; border-radius: 2px !important; background: var(--n-v3-encre) !important; }
 :root:root body .n-stq .n-v4-lab-section { margin-top: 26px !important; }
 :root:root body .n-stq-pq { margin: 14px 2px 0 !important; }
