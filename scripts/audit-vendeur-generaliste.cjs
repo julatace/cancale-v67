@@ -45,7 +45,10 @@ const PERMIS = [
   ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/enAttente.js`, /^"pg\.vue\.semelle"/, 'la vue « semelle » des seules photos guidées Sneakers', 'ligne']),
   // (17 déc., compte-pro-siret) Les libellés OFFICIELS de la nomenclature NAF (INSEE), montrés seulement quand le registre
   // dit que CE code est celui de l'entreprise du vendeur (src/compteProSiret.js `nafEnMots`) : le nom exact, jamais une catégorie.
-  ['src/compteProSiret.js', /^'47\.72A': 'Commerce de détail de la chaussure'|^'46\.42Z': "Commerce de gros d'habillement et de chaussures"/, 'libellés officiels NAF 47.72A et 46.42Z, montrés seulement pour SON code lu au registre', 'ligne'],
+  // (18 déc., train #2226) les mêmes libellés, passés par la langue (`trOu('naf.c.…', '<libellé officiel>')`) : la ligne du module
+  // et la clé de chaque dictionnaire (NACE rév. 2 dans les autres langues) — toujours ces deux codes seulement.
+  ['src/compteProSiret.js', /^'47\.72A': \(\) => trOu\('naf\.c\.47\.72A', 'Commerce de détail de la chaussure'\),$|^'46\.42Z': \(\) => trOu\('naf\.c\.46\.42Z', 'Commerce de gros d\\'habillement et de chaussures'\),$/, 'libellés officiels NAF 47.72A et 46.42Z, montrés seulement pour SON code lu au registre', 'ligne'],
+  ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/trainRestes17.js`, /^"naf\.c\.(47\.72A|46\.42Z)"/, 'libellés officiels NAF 47.72A et 46.42Z (traduits), montrés seulement pour SON code lu au registre', 'ligne']),
   ['src/ebayRecherche.jsx', /^(>Pointure<|"Pointure")$/, 'critère de recherche eBay (veille) : la donnée elle-même s’appelle pointure (2 chiffres)'],
   ['src/operations/Operations.jsx', /Pointure/, 'le même critère de veille eBay (Organisation, retirée du menu)'],
   ['src/operations/metier.js', /Pointure attendue/, 'la validation du critère de veille eBay'],

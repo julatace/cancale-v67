@@ -40,6 +40,7 @@
 import { verifierSiret, manquantsVendeur, REGIMES_TVA, emailValide } from './facturePro/regle.js';
 import { cleTvaIntra, etatRecherche, formeDeNature, rueDe, natureEI, natureSociete } from './entrepriseRecherche.js';
 import { tauxMicro } from './profilFiscal.js';
+import { trOu } from './i18n/index.js';   // (18 déc., train #2226) libellés NAF dans la langue choisie
 
 export { cleTvaIntra, verifierSiret };
 
@@ -106,29 +107,49 @@ export function nomCorrespond(nomRegistre, nomsVinted) {
 // Libellés de la nomenclature officielle NAF rév. 2 (INSEE) : les 21 sections, et les
 // codes du commerce de détail qu'un revendeur porte le plus souvent. Un code absent de
 // la table est montré tel quel, avec le libellé de SA section.
+// (18 déc., train #2226) Chaque libellé passe par la langue choisie (`trOu`, clés naf.s.* / naf.c.*) : en français, le libellé
+// officiel INSEE ; dans les autres langues, celui de la NACE rév. 2 (la nomenclature européenne dont la NAF est la déclinaison).
+// Une fonction par libellé : lu au moment où il est montré, jamais figé à l'ouverture.
 export const SECTIONS_NAF = {
-  A: 'Agriculture, sylviculture et pêche', B: 'Industries extractives', C: 'Industrie manufacturière',
-  D: "Production et distribution d'électricité, de gaz, de vapeur et d'air conditionné",
-  E: "Production et distribution d'eau ; assainissement, gestion des déchets et dépollution", F: 'Construction',
-  G: "Commerce ; réparation d'automobiles et de motocycles", H: 'Transports et entreposage', I: 'Hébergement et restauration',
-  J: 'Information et communication', K: "Activités financières et d'assurance", L: 'Activités immobilières',
-  M: 'Activités spécialisées, scientifiques et techniques', N: 'Activités de services administratifs et de soutien',
-  O: 'Administration publique', P: 'Enseignement', Q: 'Santé humaine et action sociale', R: 'Arts, spectacles et activités récréatives',
-  S: 'Autres activités de services', T: 'Activités des ménages en tant qu’employeurs', U: 'Activités extra-territoriales',
+  A: () => trOu('naf.s.A', 'Agriculture, sylviculture et pêche'),
+  B: () => trOu('naf.s.B', 'Industries extractives'),
+  C: () => trOu('naf.s.C', 'Industrie manufacturière'),
+  D: () => trOu('naf.s.D', 'Production et distribution d\'électricité, de gaz, de vapeur et d\'air conditionné'),
+  E: () => trOu('naf.s.E', 'Production et distribution d\'eau ; assainissement, gestion des déchets et dépollution'),
+  F: () => trOu('naf.s.F', 'Construction'),
+  G: () => trOu('naf.s.G', 'Commerce ; réparation d\'automobiles et de motocycles'),
+  H: () => trOu('naf.s.H', 'Transports et entreposage'),
+  I: () => trOu('naf.s.I', 'Hébergement et restauration'),
+  J: () => trOu('naf.s.J', 'Information et communication'),
+  K: () => trOu('naf.s.K', 'Activités financières et d\'assurance'),
+  L: () => trOu('naf.s.L', 'Activités immobilières'),
+  M: () => trOu('naf.s.M', 'Activités spécialisées, scientifiques et techniques'),
+  N: () => trOu('naf.s.N', 'Activités de services administratifs et de soutien'),
+  O: () => trOu('naf.s.O', 'Administration publique'),
+  P: () => trOu('naf.s.P', 'Enseignement'),
+  Q: () => trOu('naf.s.Q', 'Santé humaine et action sociale'),
+  R: () => trOu('naf.s.R', 'Arts, spectacles et activités récréatives'),
+  S: () => trOu('naf.s.S', 'Autres activités de services'),
+  T: () => trOu('naf.s.T', 'Activités des ménages en tant qu’employeurs'),
+  U: () => trOu('naf.s.U', 'Activités extra-territoriales'),
 };
 export const CODES_NAF = {
-  '47.91A': 'Vente à distance sur catalogue général', '47.91B': 'Vente à distance sur catalogue spécialisé',
-  '47.72A': 'Commerce de détail de la chaussure', '47.71Z': "Commerce de détail d'habillement en magasin spécialisé",
-  '47.79Z': "Commerce de détail de biens d'occasion en magasin", '47.89Z': 'Autres commerces de détail sur éventaires et marchés',
-  '47.99A': 'Vente à domicile', '47.99B': 'Vente par automates et autres commerces de détail hors magasin, éventaires ou marchés n.c.a.',
-  '46.42Z': "Commerce de gros d'habillement et de chaussures",
+  '47.91A': () => trOu('naf.c.47.91A', 'Vente à distance sur catalogue général'),
+  '47.91B': () => trOu('naf.c.47.91B', 'Vente à distance sur catalogue spécialisé'),
+  '47.72A': () => trOu('naf.c.47.72A', 'Commerce de détail de la chaussure'),
+  '47.71Z': () => trOu('naf.c.47.71Z', 'Commerce de détail d\'habillement en magasin spécialisé'),
+  '47.79Z': () => trOu('naf.c.47.79Z', 'Commerce de détail de biens d\'occasion en magasin'),
+  '47.89Z': () => trOu('naf.c.47.89Z', 'Autres commerces de détail sur éventaires et marchés'),
+  '47.99A': () => trOu('naf.c.47.99A', 'Vente à domicile'),
+  '47.99B': () => trOu('naf.c.47.99B', 'Vente par automates et autres commerces de détail hors magasin, éventaires ou marchés n.c.a.'),
+  '46.42Z': () => trOu('naf.c.46.42Z', 'Commerce de gros d\'habillement et de chaussures'),
 };
 export function nafEnMots(code, section) {
   const c = propre(code).toUpperCase();
   if (!c) return '';
-  if (CODES_NAF[c]) return `${c} · ${CODES_NAF[c]}`;
+  if (CODES_NAF[c]) return `${c} · ${CODES_NAF[c]()}`;
   const s = propre(section).toUpperCase();
-  return SECTIONS_NAF[s] ? `${c} · ${SECTIONS_NAF[s]}` : c;
+  return SECTIONS_NAF[s] ? `${c} · ${SECTIONS_NAF[s]()}` : c;
 }
 // Commerce (achat-revente) : section G, divisions 45 à 47. Rien d'autre n'est suggéré.
 export function activiteDeNaf(code, section) {
