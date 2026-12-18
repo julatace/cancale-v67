@@ -316,3 +316,7 @@ form.vrm-cm-discord-moi { display: block !important; }
 .vrm-dd-actions > button { min-height: 44px; width: 100%; }
 .vrm-dd-regle { margin-top: 10px; }
 .vrm-dd-bloques { margin-top: 8px; }
+/* (18 déc., 067) Le créateur confirme chaque entrée ; gérer les membres replié. */
+.vrm-gc-attente { margin: 8px 0; }
+.vrm-gc-membres { margin: 8px 0; }
+.vrm-gc-membres > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--cm-accent); }

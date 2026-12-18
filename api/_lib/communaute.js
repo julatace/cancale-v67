@@ -81,12 +81,17 @@ const RAISONS = {
   'trop-crees': 'Tu as déjà créé 5 groupes : c’est le maximum.',
   'trop-groupes': 'Tu es déjà dans 10 groupes : quittes-en un d’abord.',
   'groupe-plein': 'Ce groupe est complet (200 membres).',
-  'pas-createur': 'Seule la personne qui a créé le groupe peut changer son code.',
+  'pas-createur': 'Seule la personne qui a créé le groupe peut faire ça.',
+  'refuse-recemment': 'Ta demande a été refusée : tu pourras redemander dans 30 jours.',
+  'plafond-demandes': '10 demandes de groupe par jour au plus. Réessaie demain.',
+  demande: 'Cette demande n’attend plus de réponse.',
+  reponse: 'Réponds Oui ou Non.',
   groupe: 'Tu ne fais pas partie de ce groupe.',
   discord: 'Ce pseudo Discord ne va pas : 2 à 32 caractères, lettres minuscules, chiffres, « . » ou « _ », sans « @ ».',
 };
 export const CLASSEMENT_NON_INSTALLE = "Le classement n'est pas encore activé sur ta base.";
 export const GROUPES_NON_INSTALLE = "Les groupes ne sont pas encore activés sur ta base.";
+export const GROUPES_CONFIRMES_NON_INSTALLE = "La confirmation des entrées n’est pas encore activée sur ta base.";
 // Un code de groupe : 8 caractères parmi l'alphabet sans I, O, 0, 1 (la forme de la 020).
 export const codeGroupe = (x) => String(x || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 export const CODE_GROUPE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
@@ -395,6 +400,17 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
   }
   if (action.startsWith('groupe-')) {
     const nonInst = () => dire(503, { ok: false, erreur: 'non-installe', message: GROUPES_NON_INSTALLE });
+    // (18 déc., brouillon 067) Le créateur CONFIRME chaque entrée : demandes à trancher, et l'état des miennes.
+    if (action === 'groupe-attente' || action === 'groupe-mes-demandes') {
+      const r = await rpcEquipe(action === 'groupe-attente' ? 'vrm_communaute_groupe_attente' : 'vrm_communaute_groupe_mes_demandes', {}, qui);
+      if (r.etat === 'absent') return dire(503, { ok: false, erreur: 'non-installe', message: GROUPES_CONFIRMES_NON_INSTALLE });
+      if (r.etat !== 'ok') return pasSu();
+      if (action === 'groupe-mes-demandes') return Array.isArray(r.data) ? dire(200, { ok: true, demandes: r.data }) : pasSu();
+      const d = objet(r.data);
+      if (!d) return refus('session');
+      if (d.acces === false) return refus('abonnement');
+      return Array.isArray(d.demandes) ? dire(200, { ok: true, demandes: d.demandes }) : pasSu();
+    }
     let nom, args;
     if (action === 'groupe-creer') {
       const n = String((corps && corps.nom) || '').trim();
@@ -404,13 +420,19 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
       const c = codeGroupe(corps && corps.code);
       if (!CODE_GROUPE_RE.test(c)) return refus('code');
       nom = 'vrm_communaute_groupe_rejoindre'; args = { p_code: c };
+    } else if (action === 'groupe-decider' || action === 'groupe-retirer') {
+      const g = String((corps && corps.groupe) || ''), pid = String((corps && corps.pid) || '');
+      if (!UUID_RE.test(g) || !UUID_RE.test(pid)) return refus('groupe', 404);
+      if (action === 'groupe-decider' && corps.oui !== true && corps.oui !== false) return refus('reponse');
+      nom = action === 'groupe-decider' ? 'vrm_communaute_groupe_decider' : 'vrm_communaute_groupe_retirer';
+      args = action === 'groupe-decider' ? { p_groupe: g, p_pid: pid, p_oui: corps.oui } : { p_groupe: g, p_pid: pid };
     } else if (action === 'groupe-quitter' || action === 'groupe-code') {
       const g = String((corps && corps.groupe) || '');
       if (!UUID_RE.test(g)) return refus('groupe', 404);
       nom = action === 'groupe-quitter' ? 'vrm_communaute_groupe_quitter' : 'vrm_communaute_groupe_code'; args = { p_groupe: g };
     } else return dire(400, { ok: false, erreur: 'action', message: 'Action inconnue.' });
     const r = await rpcEquipe(nom, args, qui);
-    if (r.etat === 'absent') return nonInst();
+    if (r.etat === 'absent') return (action === 'groupe-decider' || action === 'groupe-retirer') ? dire(503, { ok: false, erreur: 'non-installe', message: GROUPES_CONFIRMES_NON_INSTALLE }) : nonInst();
     if (r.etat !== 'ok' || !objet(r.data)) return pasSu();
     if (r.data.ok !== true) return refus(String(r.data.raison || 'inconnue'), 409);
     const { ok: _ok, ...reste } = r.data;

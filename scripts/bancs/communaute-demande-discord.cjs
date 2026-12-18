@@ -54,7 +54,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAACiElEQVR
 
 // ── La base : les RÈGLES de la 025 et de la 046, en JS ───────────────────────
 let B;
-const reset = (o = {}) => { B = { dd066: true, demandes: [], blocages: [], signalements: [], carte47: true, profils: {}, ccarte: [], msgs: 0, installe: true, coucou: true, groupes: [], membres: [], partages: {}, habillage: {}, coucous: [], sourdines: [], ouverts: {}, discordComptes: {}, n: 1, reponses: [], envois: [], lectures: [], ...o }; };
+const reset = (o = {}) => { B = { g20: [], m20: [], d20: [], dd066: true, demandes: [], blocages: [], signalements: [], carte47: true, profils: {}, ccarte: [], msgs: 0, installe: true, coucou: true, groupes: [], membres: [], partages: {}, habillage: {}, coucous: [], sourdines: [], ouverts: {}, discordComptes: {}, n: 1, reponses: [], envois: [], lectures: [], ...o }; };
 const uuid = () => `00000000-0000-4000-8000-${String(B.n++).padStart(12, '0')}`;
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const codeNeuf = () => { let c = ''; for (let i = 0; i < 8; i++) c += ALPHA[(B.n * 7 + i * 13 + B.groupes.length * 3) % 32]; B.n++; return c; };
@@ -73,7 +73,30 @@ function rpc(fn, a, uid, service) {
   if (fn === 'vrm_communaute_carte') {
     // Comme la PRODUCTION du 18 déc. (020) : le Discord de chacun est rendu à tous — la route doit le retirer.
     const pr = (o) => ({ ...B.profils[o], moi: o === uid, premier: false });
-    return { acces: true, moi: B.profils[uid] ? { ...B.profils[uid] } : null, profils: Object.keys(B.profils).filter((o) => !bloque1(uid, o)).map(pr), groupes: [] };
+    const monPid = B.profils[uid] && B.profils[uid].pid;
+    const gs = B.g20.filter((g) => B.m20.some((m) => m.groupe === g.id && m.pid === monPid)).map((g) => ({ id: g.id, nom: g.nom, code: g.code, createur: g.cree_par === monPid, membres: B.m20.filter((m) => m.groupe === g.id).map((m) => m.pid) }));
+    return { acces: true, moi: B.profils[uid] ? { ...B.profils[uid] } : null, profils: Object.keys(B.profils).filter((o) => !bloque1(uid, o)).map(pr), groupes: gs };
+  }
+  // (18 déc.) Les groupes de la carte avec le 067 : un code dépose une DEMANDE, le créateur confirme.
+  if (/^vrm_communaute_groupe_(rejoindre|attente|decider|retirer|mes_demandes)$/.test(fn)) {
+    const monPid = B.profils[uid] && B.profils[uid].pid;
+    const pseudoDe = (pid) => Object.values(B.profils).find((p) => p.pid === pid) || {};
+    const createur = (gid) => { const g = B.g20.find((x) => x.id === gid); return g && g.cree_par === monPid; };
+    if (fn === 'vrm_communaute_groupe_rejoindre') {
+      const g = B.g20.find((x) => x.code === a.p_code); if (!g) return { ok: false, raison: 'code' };
+      if (B.m20.some((m) => m.groupe === g.id && m.pid === monPid)) return { ok: true, id: g.id, nom: g.nom, statut: 'membre', deja: true };
+      if (MUTATION === 'code-fait-entrer') { B.m20.push({ groupe: g.id, pid: monPid }); return { ok: true, id: g.id, nom: g.nom }; }
+      if (!B.d20.some((d) => d.groupe === g.id && d.pid === monPid)) B.d20.push({ groupe: g.id, pid: monPid, etat: 'attente' });
+      return { ok: true, id: g.id, nom: g.nom, statut: 'attente' };
+    }
+    if (fn === 'vrm_communaute_groupe_attente') return { acces: true, demandes: B.d20.filter((d) => d.etat === 'attente' && createur(d.groupe)).map((d) => ({ groupe: d.groupe, groupe_nom: B.g20.find((g) => g.id === d.groupe).nom, pid: d.pid, pseudo: pseudoDe(d.pid).pseudo, ville: pseudoDe(d.pid).ville, le: new Date().toISOString() })) };
+    if (fn === 'vrm_communaute_groupe_mes_demandes') return B.d20.filter((d) => d.pid === monPid).map((d) => ({ groupe: d.groupe, nom: B.g20.find((g) => g.id === d.groupe).nom, etat: d.etat }));
+    if (fn === 'vrm_communaute_groupe_decider') {
+      if (!createur(a.p_groupe)) return { ok: false, raison: 'pas-createur' };
+      const d = B.d20.find((x) => x.groupe === a.p_groupe && x.pid === a.p_pid && x.etat === 'attente'); if (!d) return { ok: false, raison: 'demande' };
+      d.etat = a.p_oui ? 'accepte' : 'refuse'; if (a.p_oui) B.m20.push({ groupe: a.p_groupe, pid: a.p_pid }); return { ok: true, statut: d.etat };
+    }
+    if (fn === 'vrm_communaute_groupe_retirer') { if (!createur(a.p_groupe)) return { ok: false, raison: 'pas-createur' }; B.m20 = B.m20.filter((m) => !(m.groupe === a.p_groupe && m.pid === a.p_pid)); return { ok: true, retire: true }; }
   }
   if (/^vrm_communaute_(discord_(demander|repondre|demandes|ouverts|effacer)|bloquer_pid|signaler_pid)$/.test(fn)) {
     if (!B.dd066) return undefined;
@@ -472,6 +495,35 @@ const ouvrirPersonnes = async (pg) => {
         await ctx.close();
       });
     }
+
+    console.log('\n── 390 px sombre · groupe de la carte : un code ne fait plus entrer, la créatrice confirme');
+    reset(); surCarte();
+    B.g20.push({ id: '55555555-eeee-4eee-8eee-555555555555', nom: 'Cancale vend', code: 'ABCDEFGH', cree_par: B.profils[A].pid });
+    B.m20.push({ groupe: '55555555-eeee-4eee-8eee-555555555555', pid: B.profils[A].pid });
+    await essaie('groupe confirme', async () => {
+      const { ctx, pg, erreurs } = await ouvrir(nav, { qui: Bu, largeur: 390, sombre: true });
+      await pg.waitForSelector('[data-cm-groupe-entrer]', { timeout: 10000 });
+      await pg.click('[data-cm-groupe-entrer]');
+      await pg.fill('[data-cm-groupe-champ]', 'ABCD-EFGH');
+      await pg.click('[data-cm-groupe-valider]');
+      await pg.waitForSelector('[data-gc-mes-demandes]', { timeout: 8000 }).catch(() => {});
+      dit(!B.m20.some((m) => m.pid === B.profils[Bu].pid) && B.d20.length === 1, 'Bruno tape le code : il N’ENTRE PAS, sa demande attend', JSON.stringify(B.m20));
+      dit(!!(await pg.$('[data-gc-mes-demandes]')), 'Bruno voit « En attente d’accord : Cancale vend »');
+      await capture(pg, 'g1-demande-groupe-390-sombre');
+      dit(erreurs.length === 0, 'aucune erreur de page', erreurs.join(' | '));
+      await ctx.close();
+    });
+    await essaie('groupe accepte', async () => {
+      const { ctx, pg, erreurs } = await ouvrir(nav, { qui: A, largeur: 390, sombre: true });
+      await pg.waitForSelector('[data-gc-demande]', { timeout: 10000 });
+      dit(/bruno_carte veut entrer dans « Cancale vend »/.test(await texte(pg)), 'Alice (créatrice) : « bruno_carte veut entrer dans « Cancale vend » »');
+      await capture(pg, 'g2-a-confirmer-390-sombre');
+      await pg.click('[data-gc-accepter]');
+      await pg.waitForFunction(() => !document.querySelector('[data-gc-demande]'), null, { timeout: 8000 }).catch(() => {});
+      dit(B.m20.some((m) => m.pid === B.profils[Bu].pid), 'Alice accepte : Bruno est membre');
+      dit(erreurs.length === 0, 'aucune erreur de page', erreurs.join(' | '));
+      await ctx.close();
+    });
 
     console.log('\n── 390 px sombre · sans le 066');
     reset({ dd066: false }); surCarte();
