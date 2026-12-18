@@ -84,7 +84,7 @@ function PrixMarche({ data, baseKO, sousNav = null }) {
               <div className="n-pm-tete-ligne">
                 <div className="n-pm-tete-chiffre">
                   <p className="n-pm-lib">{tr('ars.pm.valeur')}</p>
-                  <p className="n-pm-v" data-pm-chiffre="">≈ {eur2(valo.marche)}&nbsp;€</p>
+                  <p className="n-pm-v" data-pm-chiffre="">≈ <span className="n-pm-nb">{eur2(valo.marche)}&nbsp;€</span></p>
                   <p className="n-pm-sur" data-pm-couverture="">{tr('ars.pm.couverture', { n: valo.reconnu, total: valo.total })}</p>
                 </div>
                 <Anneau valeur={valo.reconnu} total={valo.total} taille={72} epaisseur={8} className="n-pm-anneau"

@@ -12,7 +12,8 @@ require('./_porte-banc.cjs');
 //       (« rien lu ne vaut pas rien », §5) — avant : les deux à la fois, l'un contredisant l'autre ;
 //    V1 (390) le même mot pour le même geste : la rangée d'Aujourd'hui qui OUVRE les ventes à envoyer dit le mot du groupe qu'elle
 //       ouvre dans Ventes (« À envoyer »), jamais « À expédier » d'un côté et « À envoyer » de l'autre ;
-//    P1 Prix du marché : un montant de 1 000 € ou plus sépare ses milliers comme partout (« 21 634,60 € », jamais « 21634,60 ») ;
+//    P1 Prix du marché : un montant de 1 000 € ou plus sépare ses milliers comme partout (« 21 634,60 € », jamais « 21634,60 »),
+//       sur UNE ligne avec son « € » (jamais « € » seul dessous), sans déborder de la carte ;
 //    A1 Connexions de l'extension : le titre (et chaque texte de l'écran) porte l'apostrophe typographique « ’ », comme le reste ;
 //    L1 la pilule Vinted ALLUMÉE de la rangée des sites (Ventes, Annonces) : le V se dessine — la boîte de la marque sans fond, et
 //       dans sa capture l'encre couvre moins de 85 % de la boîte (le V mesuré : 64 %) ; avant : un rectangle plein « ▮ 30 » (100 %).
@@ -60,6 +61,10 @@ const texte = (o, sel) => o.pg.evaluate((s) => { const e = document.querySelecto
         const t = await texte(o, '[data-pm-chiffre]');
         const val = await o.pg.evaluate(() => { const c = document.querySelector('[data-pm-valeur]'); return c ? Number(c.getAttribute('data-pm-valeur')) / 100 : null; });
         dire(t != null && val != null && val >= 1000 && !/\d{4}/.test(t) && /\d{1,3}[\s\u00a0\u202f]\d{3}/.test(t), `${v} · P1 Prix du marché : milliers séparés (« ${t} », valeur ${val})`);
+        // … et le montant ne se casse pas : « € » jamais seul sur sa ligne, rien ne déborde de la carte.
+        const g = await o.pg.evaluate(() => { const c = document.querySelector('[data-pm-chiffre]'); if (!c) return null; const r = document.createRange(); r.selectNodeContents(c); const lignes = new Set([...r.getClientRects()].filter((q) => q.width > 1).map((q) => Math.round(q.top))); const carte = c.closest('[data-pm-valeur]'); const rc = c.getBoundingClientRect(), rk = carte ? carte.getBoundingClientRect() : rc;
+          const nb = c.querySelector('.n-pm-nb'); const ligneNb = nb ? new Set([...nb.getClientRects()].map((q) => Math.round(q.top))).size : null; return { lignes: lignes.size, ligneNb, deborde: rc.right > rk.right + 1 || c.scrollWidth > c.clientWidth + 1 }; });
+        dire(!!g && !g.deborde && (g.ligneNb === 1 || (g.ligneNb == null && g.lignes === 1)), `${v} · P1 le montant et son € sur une ligne, sans déborder (${JSON.stringify(g)})`);
         await cap(o, `${W}-prix-marche`); await o.ctx.close().catch(() => {}); }
       // ── L1 la pilule Vinted allumée ──
       let vusL1 = 0;
