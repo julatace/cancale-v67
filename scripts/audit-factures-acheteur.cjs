@@ -327,18 +327,19 @@ const CFG = { nom: 'Atelier Exemple', forme: 'EI', siret: SIRET, adresse: '1 rue
     dit(ebayRefuse.code === 400, 'G9 une pièce eBay ne passe pas par cette route (messagerie eBay à part)');
   });
 
-  // ══ H : les ventes qui ATTENDENT leur preuve partent seules (aucun verrou) ; la commande de l'envoi auto ═══
+  // ══ H : (18 déc., décision de Julien) les ventes qui ATTENDENT leur preuve ne partent PLUS seules — son toucher ;
+  //       la commande de l'envoi auto (avant le 18 déc. : « partent seules », 30 jours — FA-0041/0042 le 18 déc. à 05:13) ═══
   await essaie('H', async () => {
     const maintenant = Date.parse('2026-11-30T12:00:00Z');
     const vieux = new Date(maintenant - 5 * 86400000).toISOString();
     const it = { etat: 'a-envoyer', venteLe: vieux, envois: 0 };
     const cfgA = { envoiAuto: true, envoiAutoDepuis: '2026-11-16T15:00:00Z' };
-    dit(REG.eligibleAuto(it, { cfg: cfgA, essai: { issue: 'pas-prouvee', at: new Date(maintenant - 3 * 3600000).toISOString() }, maintenant }) === true,
-      'H1 une vente de 5 jours notée « pas prouvée » dans sa fenêtre part seule quand la preuve revient');
+    dit(REG.eligibleAuto(it, { cfg: cfgA, essai: { issue: 'pas-prouvee', at: new Date(maintenant - 3 * 3600000).toISOString() }, maintenant, recuLe: new Date(maintenant - 60000).toISOString() }) === false,
+      'H1 (18 déc.) une vente de 5 jours notée « pas prouvée » ne part PLUS seule quand la preuve revient (même son e-mail relu à l’instant)');
     dit(REG.eligibleAuto(it, { cfg: cfgA, essai: null, maintenant }) === false && REG.eligibleAuto({ ...it, venteLe: new Date(maintenant - 31 * 86400000).toISOString() }, { cfg: cfgA, essai: { issue: 'pas-prouvee', at: vieux }, maintenant }) === false,
       'H2 une vente jamais vue dans sa fenêtre reste à SON clic ; au-delà de 30 jours, plus rien de seul');
     // Le passage complet (le VRAI factureAutoVendeur) : e-mail de vente vieux de 5 jours (hors fenêtre de 48 h), liste
-    // des ventes Vinted RELUE maintenant, journal « pas prouvée » ⇒ la facture est émise (l'envoi SMTP échoue ici : hôte inventé).
+    // des ventes Vinted RELUE maintenant, journal « pas prouvée » ⇒ (18 déc.) RIEN n'est émis ni envoyé : son toucher.
     const TXA = '7500000001';
     const venteT = Date.parse(vieux);
     base.set(`${A}|vrm_pro_facture`, { ...CFG, envoiAuto: true, envoiAutoDepuis: '2026-11-16T15:00:00Z', envoiPar: 'vrm' });
@@ -350,8 +351,10 @@ const CFG = { nom: 'Atelier Exemple', forme: 'EI', siret: SIRET, adresse: '1 rue
     const r = await AU.factureAutoVendeur(A, { maintenant, env, acces: async () => true });
     const f = base.get(`${A}|email_invoice_tx${TXA}`);
     const j = base.get(`${A}|vrm_facture_auto`);
-    dit(r.fait === true && f && f.contenu && f.emiseLe && j.essais[TXA] && j.essais[TXA].issue !== 'pas-prouvee',
-      'H3 le VRAI passage automatique reprend la vente en attente (hors fenêtre de 48 h) dès que la liste Vinted revient', JSON.stringify({ r, essai: j && j.essais[TXA], emise: !!(f && f.emiseLe) }));
+    dit(r.fait === true && r.envoyees === 0 && !(f && f.emiseLe) && j.essais[TXA] && j.essais[TXA].issue === 'pas-prouvee',
+      'H3 (18 déc.) le VRAI passage complet ne reprend PAS la vente en attente : rien d’émis, rien d’envoyé (son toucher)', JSON.stringify({ r, essai: j && j.essais[TXA], emise: !!(f && f.emiseLe) }));
+    // Pour H4 : la facture émise par SON toucher (la même forme qu'une pièce émise).
+    base.set(`${A}|email_invoice_tx${TXA}`, { type: 'facture_pro', number: 'FA-2026-0092', status: 'emise', contenu: contenu('FA-2026-0092'), emiseLe: new Date(maintenant).toISOString(), transaction: TXA, rev: 'h3' });
     // La commande déposée pour l'extension (réglage `convAuto`) : une par pièce, l'identité de la vente.
     const C = await imp('api/_lib/facture-conversation.js');
     const cfgC = { ...CFG, convAuto: true, convAutoDepuis: '2026-11-29T10:00:00Z' };
@@ -444,8 +447,9 @@ const CFG = { nom: 'Atelier Exemple', forme: 'EI', siret: SIRET, adresse: '1 rue
     ['api/_lib/facture-lien.js', 'une vue écrite à chaque ouverture (S3-10)', "    if (x.derniere && maintenant - Date.parse(x.derniere) < VUE_ESPACE_MS) return true;", ''],
     ['api/_lib/facture-lien.js', 'ouverture pas notée', "  await noterVue(String(ix.o), String(ix.i), maintenant);\n", ''],
     // (29 nov., lot factures-acheteur-2)
-    ['src/facturePro/registre.js', 'attente de preuve verrouillée à 48 h', "const attend = !!(essai && essai.issue === 'pas-prouvee');", 'const attend = false;'],
-    ['api/_lib/factures-auto.js', 'ventes en attente jamais relues', '...ventesEnAttente(journal, maintenant)', ''],
+    // (18 déc., factures-seulement-nouvelle — remplace « attente verrouillée à 48 h » et « ventes en attente jamais relues »)
+    ['src/facturePro/registre.js', 'vente de plus de 48 h envoyée seule', '  if (maintenant - vente > AUTO_FENETRE_MS) return false;\n', ''],
+    ['api/_lib/factures-auto.js', 'passage complet qui reprend les ventes', '  if (!Array.isArray(seulement)) {', '  if (false) {'],
     ['src/facturePro/messageConversation.js', 'variable inconnue acceptée', "  if (inconnues.length) return { ok: false, code: 'inconnue', inconnues };\n", ''],
     ['src/facturePro/messageConversation.js', 'texte refusé remplacé en silence par le défaut', '    if (!v.ok) return { refus: v };', '    if (!v.ok) return { modele: MESSAGES_CONV_DEFAUT[langue], langue, perso: false };'],
     ['src/facturePro/messageConversation.js', 'capacité inventée (clé absente = ok)', "!Object.prototype.hasOwnProperty.call(table, CAP_FACTURE_CONV)) return 'pas-encore';", "false) return 'pas-encore';"],

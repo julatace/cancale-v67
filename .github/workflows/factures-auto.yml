@@ -1,4 +1,11 @@
-name: Factures Pro automatiques (toutes les 30 min)
+name: Factures Pro automatiques (à la main seulement — n'envoie plus rien)
+# ⚠️⚠️ (18 déc., décision de Julien) CE PASSAGE N'ENVOIE PLUS AUCUNE FACTURE. Le 17 déc. 5 factures sont parties d'un coup,
+# le 18 déc. à 05:13 FA-0041 et FA-0042 (ventes du 29 nov. et du 2 déc.) : c'était ce passage complet. Désormais une facture
+# ne part seule QUE pour la vente dont l'e-mail vient d'arriver (api/email-inbound.js → factureAutoVendeur avec
+# `seulement`) ; tout le reste attend SON toucher (Argent → Factures, « À envoyer »), avoirs compris.
+# La tâche pg_cron `vrm-factures` est DÉSACTIVÉE depuis le 18 déc. et ce workflow aussi (plus de `schedule`) :
+# NE PAS LES RÉACTIVER (supabase/NOTE-2026-12-18-vrm-factures-desactive.md).
+# — Ce qui suit est l'historique. —
 # (10 nov., lot Q) L'envoi AUTOMATIQUE des factures Pro, ÉTEINT par défaut : seuls les
 # vendeurs qui l'ont allumé dans « Ma facture » sont visités
 # (api/ship-reminders.js?moment=factures → api/_lib/factures-auto.js). Une facture ne part
@@ -10,8 +17,7 @@ name: Factures Pro automatiques (toutes les 30 min)
 # passait qu'UNE fois par jour, à des heures fausses ; dépôt privé ⇒ chaque passage coûte des minutes.
 # Ce workflow reste en GARDE : un passage par jour (la route ne refait rien de déjà fait), et à la main.
 on:
-  schedule:
-    - cron: '13 14 * * *'   # garde quotidienne ; avant : '13,43 5-21 * * *' (maintenant pg_cron `vrm-factures`)
+  # (18 déc.) plus de `schedule` : avant, garde quotidienne '13 14 * * *', et '13,43 5-21 * * *' avant le 12 déc.
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Envoyer les factures prouvées des vendeurs qui l'ont allumé
+      - name: Noter les pauses de l'envoi automatique (aucun envoi)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
