@@ -247,9 +247,9 @@ const MUTATIONS = [
   ['M19 page en français', 'api/compte.js', '  if (owner) { try { const a = await adresseDuCompte(owner); if (a && a.etat === \'ok\' && a.langue) return langueMail(a.langue); } catch (_) {} }\n  return langueNavigateurReq(req);', "  return 'fr';"],
   ['M24 anciennes clés', 'scripts/configurer-auth-production.mjs', 'if(NOTIFICATIONS.includes(id)){', 'if(false){'],
   ['M25 Réglages', 'scripts/modeles-email.cjs', "  const vol = m.id === 'email_changed' && CONTACT;", '  const vol = false;'],
-  ['M27 capture partout', 'scripts/modeles-email.cjs', "  const piedCarte = piedCarteVerre(", "  const piedCarte = '<tr><td style=\"padding:0\"><img src=\"https://vrm.center/mails/v-securite.jpg\" alt=\"\" width=\"10\" height=\"10\"></td></tr>' + piedCarteVerre("],
+  ['M27 capture partout', 'scripts/modeles-email.cjs', "  const corps = teteVerre({ titreHtml: t.titre })", "  const corps = '<img src=\"https://vrm.center/mails/v-securite.jpg\" alt=\"\" width=\"10\" height=\"10\">' + teteVerre({ titreHtml: t.titre })"],
   ['M28 abonnement ignoré', 'api/_lib/factures-auto.js', '  if (ouvert !== true && ouvert !== false) return { fait: false, raison: \'pas-su\' };\n  if (ouvert === false) {', '  if (false) {'],
-  ['M29 relier Vinted', 'api/_lib/mail-textes.js', "'relier.compte': \"Ton compte de vente : installe l’extension, ouvre le site où tu vends.\",", "'relier.compte': \"Ton compte Vinted : installe l’extension, ouvre Vinted.\","],
+  ['M29 relier Vinted', 'api/_lib/mail-textes.js', "'relier.compte': \"Votre compte de vente : installez l’extension, ouvrez le site où vous vendez.\",", "'relier.compte': \"Votre compte Vinted : installez l’extension, ouvrez Vinted.\","],
   ['M30 avoir comme facture', 'src/facturePro/regle.js', "  const baseFr = avoir ? MESSAGE_DEFAUT_AVOIR_L.fr : MESSAGE_DEFAUT;", '  const baseFr = MESSAGE_DEFAUT;'],
   ['M31 total à payer', 'src/facturePro/regle.js', "export const MESSAGE_DEFAUT = 'Bonjour {prenom},\\nVoici votre facture {numero} de {montant}, en pièce jointe.", "export const MESSAGE_DEFAUT = 'Bonjour {prenom},\\nTotal à payer : {montant}."],
   // (16 déc., onboarding) le code a son étape (CodeEmail) : la mutation la retire de l'écran de connexion.
