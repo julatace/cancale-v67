@@ -46,6 +46,7 @@ async function passe(nav, { code, hote, url, nom, largeur, hauteur, mobile, rate
   m.f.ctx.tiersBattement = async () => ({ lis: true });
   m.f.ctx.tiersJeLis = async () => true;
   m.f.ctx.chrome.permissions = Object.assign({}, m.f.ctx.chrome.permissions, { contains: async () => true });
+  m.f.ctx.chrome.scripting = Object.assign({}, m.f.ctx.chrome.scripting, { registerContentScripts: async () => {}, getRegisteredContentScripts: async () => [], unregisterContentScripts: async () => {} });   // le droit donné (tiersSait)
   const t = await P.ouvrir(nav, m, { largeur, hauteur, mobile, robot: true, corps: PAGE(nom), url });
   try {
     await t.pg.waitForTimeout(1200); await attendre(t.pg, (x) => !x.parle, 9000);
