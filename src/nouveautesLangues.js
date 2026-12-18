@@ -36,6 +36,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Habla con VRM, en la app', 'Tu pregunta, una captura: la respuesta llega aquí.'],
     it: ['Chatta con VRM, nell’app', 'La tua domanda, uno screenshot: la risposta arriva qui.'],
     de: ['Mit VRM chatten, in der App', 'Deine Frage, ein Bildschirmfoto: Die Antwort kommt hier.'],
+  'messages-rangee-kops': {
+    en: ['Messages: the item on the right, the account', 'Username, account, “6 min ago”, the item as a thumbnail.'],
+    es: ['Mensajes: el artículo a la derecha, la cuenta', 'Usuario, cuenta, «hace 6 min», el artículo en miniatura.'],
+    it: ['Messaggi: l’articolo a destra, l’account', 'Utente, account, «6 min fa», l’articolo in miniatura.'],
+    de: ['Nachrichten: der Artikel rechts, das Konto', 'Name, Konto, „vor 6 Min.“, der Artikel als Vorschaubild.'],
   },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],

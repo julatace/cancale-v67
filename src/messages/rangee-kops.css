@@ -1,0 +1,87 @@
+/* ── src/messages/rangee-kops.css — la rangée d'une conversation « façon Kops » (18 déc.) ─────────────────────────────────────
+   Julien (18 déc., photo de kops.gg/inbox) : « fais le même visuel plutôt pour les cases avec les articles, pas le reste ».
+   NOTRE version, pas une copie : jetons --n-* seulement (sombre et clair), aucun violet, l'accent rare (le point « non lu »).
+     [personne]  pseudo · [logo + compte VRM] ············ il y a 6 min •
+                 aperçu du dernier message, sur une ligne…                    [article]
+                 [Offre de 80 €] [À répondre]                                   N°12
+   Le reste de l'écran (volets, filtres, conversation ouverte) ne change pas. Les classes `vrm-kr-*` ne sont portées que par
+   cette rangée (src/ecrans/FilsTous.jsx) : aucune règle d'avant ne les touche, aucun !important ici n'est nécessaire, sauf
+   la largeur du volet de liste (une règle de couche, `vrm-net`, qu'il faut battre dans SA couche). */
+
+[data-fils-tous] .vrm-kr { --kr-av: 46px; --kr-art: 52px; text-align: left; }
+
+/* La personne : sa photo de profil, sinon ses initiales ; pas nommée (Leboncoin, Vestiaire) ⇒ le logo du site, jamais un « A ». */
+[data-fils-tous] .vrm-kr .vrm-kr-av { flex: none; width: var(--kr-av); height: var(--kr-av); display: grid; place-items: center; align-self: center; }
+[data-fils-tous] .vrm-kr .vrm-kr-av > .vrm-av[data-avatar] { width: var(--kr-av); height: var(--kr-av); --av: var(--kr-av); }
+[data-fils-tous] .vrm-kr .vrm-kr-av .vrm-av-ini { font-size: calc(var(--kr-av) * .34); font-weight: 650; letter-spacing: .2px; }
+[data-fils-tous] .vrm-kr .vrm-kr-av-site { width: var(--kr-av); height: var(--kr-av); border-radius: 50%; display: grid; place-items: center; background: var(--n-gris-fond, rgb(118 118 128 / .12)); }
+
+/* Le milieu : trois lignes au plus, rien ne passe à la ligne, tout se coupe proprement. */
+[data-fils-tous] .vrm-kr .vrm-kr-mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+[data-fils-tous] .vrm-kr .vrm-kr-1 { display: flex; align-items: center; gap: 8px; min-width: 0; height: 20px; }
+[data-fils-tous] .vrm-kr .vrm-kr-nom { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font: 600 15px/20px var(--n-police, system-ui); color: var(--n-encre); letter-spacing: -.1px; }
+[data-fils-tous] .vrm-kr.is-nonlu .vrm-kr-nom { font-weight: 750; }
+/* L'étiquette du compte VRM concerné : le logo du site et le nom du compte, en petit, sur la ligne du pseudo. */
+[data-fils-tous] .vrm-kr .vrm-kr-compte { flex: 0 1 auto; min-width: 0; max-width: 48%; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px 0 5px;
+  border-radius: 6px; background: var(--n-gris-fond, rgb(118 118 128 / .12)); color: var(--n-encre-2);
+  font: 600 11.5px/20px var(--n-police, system-ui); white-space: nowrap; overflow: hidden; }
+[data-fils-tous] .vrm-kr .vrm-kr-compte > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+[data-fils-tous] .vrm-kr .vrm-kr-compte :is(svg, img) { flex: none; }
+[data-fils-tous] .vrm-kr .vrm-kr-quand { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: 400 12.5px/20px var(--n-police, system-ui); color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-fils-tous] .vrm-kr.is-nonlu .vrm-kr-quand { color: var(--n-encre); font-weight: 600; }
+[data-fils-tous] .vrm-kr .vrm-kr-nl { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--n-accent, #3D4B5B); flex: none; }
+:root[data-theme="dark"] [data-fils-tous] .vrm-kr .vrm-kr-nl { background: var(--n-encre); }
+
+[data-fils-tous] .vrm-kr .vrm-kr-2 { display: flex; min-width: 0; }
+[data-fils-tous] .vrm-kr .vrm-kr-apercu { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font: 400 13.5px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+[data-fils-tous] .vrm-kr.is-nonlu .vrm-kr-apercu { color: var(--n-encre); font-weight: 500; }
+[data-fils-tous] .vrm-kr .vrm-kr-toi { color: var(--n-encre-3, var(--n-encre-2)); }
+
+/* Les marques : l'offre en attente, « à répondre » (le geste : gras, l'encre), plusieurs conversations reliées. */
+[data-fils-tous] .vrm-kr .vrm-kr-3 { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 1px; overflow: hidden; }
+[data-fils-tous] .vrm-kr :is(.vrm-kr-offre, .vrm-kr-etat) { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 999px;
+  font: 600 11.5px/20px var(--n-police, system-ui); white-space: nowrap; border: 1px solid var(--n-bord); color: var(--n-encre-2); background: transparent; }
+[data-fils-tous] .vrm-kr .vrm-kr-offre { color: var(--n-encre); }
+[data-fils-tous] .vrm-kr .vrm-kr-a-repondre { border-color: transparent; background: var(--n-encre); color: var(--n-inverse, #FFFFFF); font-weight: 700; }
+
+/* L'article, à droite : sa photo (par identité), sinon le glyphe « image » sur un carré neutre ; son N° gravé dessous. */
+[data-fils-tous] .vrm-kr .vrm-kr-art { flex: none; align-self: center; width: var(--kr-art); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+[data-fils-tous] .vrm-kr .vrm-kr-art-ph { width: var(--kr-art); height: var(--kr-art); display: grid; place-items: center; overflow: hidden; border-radius: 10px;
+  background: var(--n-carte-2, rgb(118 118 128 / .08)); box-shadow: inset 0 0 0 1px var(--n-bord); color: var(--n-encre-3, var(--n-encre-2)); }
+[data-fils-tous] .vrm-kr .vrm-kr-art-ph img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 10px; }
+[data-fils-tous] .vrm-kr .vrm-kr-art-ph .vrm-mb-repli { width: 20px; height: 20px; opacity: .7; }
+[data-fils-tous] .vrm-kr .vrm-kr-plaque { font-size: 11px; line-height: 16px; padding: 0 5px; max-width: calc(var(--kr-art) + 10px); white-space: nowrap; overflow: hidden; }
+[data-fils-tous] .vrm-kr .vrm-kr-plaque small { font-size: 9px; margin-right: 1px; }
+
+/* Au téléphone (la v4, ≤ 759 px) : la même rangée, un peu plus serrée. */
+@media (max-width: 759px) {
+  [data-fils-tous] .vrm-kr { --kr-av: 44px; --kr-art: 46px; }
+  [data-fils-tous] .vrm-kr .vrm-kr-nom { font-size: 15.5px; }
+  /* Le pseudo garde la place : pseudo · heure en haut, l'aperçu, puis l'étiquette du compte avec l'offre (une grille, le même DOM). */
+  [data-fils-tous] .vrm-kr .vrm-kr-mid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "nom nom quand" "ap ap ap" "compte marques marques"; column-gap: 6px; row-gap: 3px; align-items: center; }
+  [data-fils-tous] .vrm-kr .vrm-kr-1 { display: contents; }
+  [data-fils-tous] .vrm-kr .vrm-kr-nom { grid-area: nom; }
+  [data-fils-tous] .vrm-kr .vrm-kr-quand { grid-area: quand; margin-left: 0; }
+  [data-fils-tous] .vrm-kr .vrm-kr-2 { grid-area: ap; }
+  [data-fils-tous] .vrm-kr .vrm-kr-compte { grid-area: compte; justify-self: start; max-width: 100%; height: 20px; }
+  [data-fils-tous] .vrm-kr .vrm-kr-3 { grid-area: marques; margin-top: 0; }
+  [data-fils-tous] .vrm-kr .vrm-kr-apercu { font-size: 14px; line-height: 19px; }
+}
+
+/* À l'ordinateur (≥ 1000 px, deux volets) : le volet de liste un peu plus large (300–400 ⇒ 340–460 px), pour que le pseudo,
+   le compte et l'heure tiennent sur UNE ligne à côté de l'article. Le filet entre deux rangées part après la personne. */
+@layer vrm-net {
+@media (min-width: 1000px) {
+  html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] > .vrm-message-workspace {
+    grid-template-columns: minmax(340px, 460px) minmax(400px, 1fr) !important;
+  }
+  html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil.vrm-kr {
+    display: flex !important; align-items: center !important; gap: 12px !important; padding: 10px 14px 10px 22px !important; min-height: 76px !important;
+  }
+  html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vrm-msg-list.vg-ms-liste > .vg-fil.vrm-kr + .vg-fil::before { inset: 0 0 auto 80px !important; left: 80px !important; }
+  /* Le point « non lu » dans la marge de gauche, comme hier à l'ordinateur ; l'heure reste seule à droite. */
+  html:root:root:root:root:root:root:root:root:root body .vrm-main[data-ecran="messages"] [data-fils-tous] .vg-fil.vrm-kr .vrm-kr-nl { position: absolute !important; left: 8px !important; top: 50% !important; margin-top: -4px !important; }
+}
+}
