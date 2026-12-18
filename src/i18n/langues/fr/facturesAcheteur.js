@@ -113,7 +113,7 @@ export default {
   "fa.ach.sansId": "{site} ne dit pas qui est l’acheteur : rien n’est mémorisé.",
   "fa.attente.titre": "En attente : tes ventes Vinted ne sont plus relues depuis le {date}",
   "fa.attente.titreJamais": "En attente : tes ventes Vinted ne sont pas relues",
-  "fa.attente.n": {"one": "{n} facture attend la preuve de son acheteur, elle partira seule.", "other": "{n} factures attendent la preuve de leur acheteur, elles partiront seules."},
+  "fa.attente.n": {"one": "{n} facture attend la preuve de son acheteur, puis ton toucher.", "other": "{n} factures attendent la preuve de leur acheteur, puis ton toucher."},
   "fa.attente.geste": "Ouvre « Mes ventes » sur Vinted, sur chaque compte.",
   // (30 nov., lot facture-acheteur-pro-bouton)
   "fa.revoir": "Revoir",
@@ -148,7 +148,7 @@ export default {
   "fa.pasEncore": "Pas encore de facture possible",
   "fa.ouvrirConvVinted": "Ouvrir la conversation sur Vinted",
   "fa.ouvrirVentesVinted": "Ouvrir mes ventes sur Vinted",
-  "fa.partiraSeule": "L’envoi automatique est allumé : elle partira seule dès que l’acheteur est prouvé.",
+  "fa.partiraSeule": "L’acheteur prouvé, elle passe dans « À envoyer » : un toucher l’envoie.",
   "fa.prouveTransaction": "Acheteur prouvé par Vinted : la transaction {tx} de ce compte, côté vendeur, et l’e-mail Pro nomment le même acheteur ({pseudo}).",
   "fa.prouveConversation": "Acheteur prouvé par Vinted : la conversation de la transaction {tx}, côté vendeur, et l’e-mail Pro nomment le même acheteur ({pseudo}).",
   "fa.aEnvoyer.titre": "À envoyer",

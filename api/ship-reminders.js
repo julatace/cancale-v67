@@ -2344,6 +2344,8 @@ async function passageDuCron(req, res, moment, bailEtat) {
   // (10 nov., lot Q) `?moment=factures` : l'envoi AUTOMATIQUE des factures Pro, et RIEN d'autre —
   // GitHub toutes les 30 min (.github/workflows/factures-auto.yml). Seuls les vendeurs qui l'ont
   // ALLUMÉ sont visités (api/_lib/factures-auto.js) ; sélection pas lue ⇒ 503, personne n'est visité.
+  // ⚠️ (18 déc., décision de Julien) Ce passage n'ENVOIE plus rien : il note seulement les pauses. Une facture ne part seule
+  // que pour la vente dont l'e-mail vient d'arriver (api/email-inbound.js). Le cron `vrm-factures` est DÉSACTIVÉ.
   // La réponse ne porte que des NOMBRES.
   if (moment === 'factures') {
     let r = null;
