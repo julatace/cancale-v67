@@ -747,7 +747,8 @@ function Groupes({ api, moi, groupes, actif, profils = [], onChoisir, onFait }) 
       </li>)}</ul>
     </div>}
     {mesDemandes.length > 0 && <p className="vrm-cm-note" data-gc-mes-demandes={mesDemandes.length}>{tr('gc.enAttenteDe', { noms: mesDemandes.map((d) => d.nom).join(', ') })}</p>}
-    {actif && actif.createur && <details className="vrm-gc-membres" data-gc-membres={actif.membres.length}>
+    {/* (18 déc., train) « Retirer » n'existe qu'avec la 067 : sans elle (ou pas su), la gestion des membres ne se montre pas. */}
+    {actif && actif.createur && Array.isArray(attente) && <details className="vrm-gc-membres" data-gc-membres={actif.membres.length}>
       <summary>{tr('gc.gererMembres', { n: actif.membres.length })}</summary>
       <ul className="vrm-cm-liste">{profils.filter((p) => actif.membres.includes(p.pid) && !p.moi).map((p) => <li key={p.pid} data-gc-membre={p.pid}>
         <div><b>{p.pseudo}</b><small>{p.ville}</small></div>
