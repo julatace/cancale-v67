@@ -144,6 +144,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il robot dice tutto ciò che invia', 'Ogni invio a VRM, rifiuto o lettura saltata, con l’ora.'],
     de: ['Der Roboter sagt alles, was er sendet', 'Jedes Senden an VRM, Ablehnung oder übersprungenes Lesen, mit Uhrzeit.'],
   },
+  'communaute-palmares': {
+    en: ['Community: six rankings', 'Sales, sold, purchases, average baskets. Amounts if you share.'],
+    es: ['Comunidad: seis clasificaciones', 'Ventas, vendido, compras, cestas medias. Importes si compartes.'],
+    it: ['Community: sei classifiche', 'Vendite, venduto, acquisti, carrelli medi. Importi se condividi.'],
+    de: ['Community: sechs Ranglisten', 'Verkäufe, verkauft, Käufe, Durchschnittskörbe. Beträge, wenn du teilst.'],
+  },
   'communaute-demande-discord': {
     en: ['Community: add me on Discord?', 'One question, Yes or No, then Discord. No more messages.'],
     es: ['Comunidad: ¿me agregas en Discord?', 'Una pregunta, Sí o No, y luego Discord. Sin mensajes.'],

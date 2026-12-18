@@ -37,6 +37,7 @@ import { lienFormateurLu } from './formateur.js';
 import { codeDuLien } from './accompagnement.js';
 import { cellules, resume, grouperParPixels, quandCourt, distanceKm, RAYON_PRES_KM } from './regles.js';
 // (18 déc.) Le coucou de la carte (047, jamais appliquée) est remplacé par « Veux-tu m'ajouter sur Discord ? » (066).
+import Palmares, { ChoixCritere } from './Palmares.jsx';
 import { BoutonDemandeDiscord, CarteDemandesDiscord, FeuillePersonneDiscord, demandesDiscordLues } from './DemandeDiscord.jsx';
 import { tr } from '../i18n/index.js';
 import './communaute.css';
@@ -466,7 +467,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
     {entete}{onglets}
     {/* La carte d'abord : sous trois blocs, elle tombait sous la barre du bas sur téléphone. */}
     {enListe ? <div className="vrm-cm-carton" data-cm-liste-secours>
-      <p className="vrm-cm-note">{tr('l13.cm.enListe')}</p>
+      <p className="vrm-cm-note" data-cm-en-liste="">{tr('cm.enListeCourt')}</p><Pourquoi>{tr('cm.enListePourquoi')}</Pourquoi>
       <ul className="vrm-cm-liste">{cells.map((c) => <li key={c.cle}><div><b>{c.villes.join(' · ')}</b><small>{tr('l13.cm.nRevendeurs', { n: c.personnes.length })}</small></div>
         <button type="button" onClick={() => setCellsOuvertes([c])}>{tr('l13.cm.voir')}</button></li>)}</ul>
     </div> : <Carte cells={cells} moi={moi} sombre={CARTE_TOUJOURS_CLAIRE ? false : sombre} onCellules={setCellsOuvertes} onEchec={() => setEnListe(true)} />}
@@ -585,6 +586,7 @@ const CLASSEMENT_PAS_SU = () => tr('l13.cm.classementPasSu');
 
 function Classement({ api, moi, groupe }) {
   const [periode, setPeriode] = useState('semaine');
+  const [critere, setCritere] = useState('ventes');   // (18 déc., 068) le palmarès par critère ; « ventes » = la 019
   const [etat, setEtat] = useState('charge'), [c, setC] = useState(null), [msg, setMsg] = useState(''), [occupe, setOccupe] = useState(false);
   const seq = useRef(0);
   const lire = useCallback(async (per) => {
@@ -632,7 +634,9 @@ function Classement({ api, moi, groupe }) {
       {msg && etat === 'lu' && <p className="vrm-cm-msg" role="alert">{msg}</p>}
     </div>}
     {choix}
-    {etat === 'charge' ? <p role="status" className="vrm-cm-note">{tr('l13.cm.lectureClassement')}</p>
+    <ChoixCritere critere={critere} onChoisir={setCritere} />
+    {critere !== 'ventes' ? <Palmares api={api} periode={periode} critere={critere} groupe={groupe} Avatar={AvatarProfil} />
+      : etat === 'charge' ? <p role="status" className="vrm-cm-note">{tr('l13.cm.lectureClassement')}</p>
       : c.n === 0 && !groupe ? <div className="vrm-cm-carton vrm-cm-vide" data-cm-classement-vide><b>{tr('l13.cm.personneClassement')}</b><p>{tr('l13.cm.premierEntrer')}</p></div>
       : <div className="vrm-cm-carton">
         <div className="vrm-cm-palmares-tete"><div><h2>{tr('l13.cm.classementVendeurs')}</h2><p>{tr('l13.cm.per.' + periode)} · {tr('l13.cm.nMembres', { n: c.n })}</p></div><span className="vrm-cm-palmares-metrique">{tr('l13.cm.ventesVinted')}</span></div>
@@ -648,7 +652,7 @@ function Classement({ api, moi, groupe }) {
         </li>)}</ol></>}
         {c.n<2&&c.moi&&<p className="vrm-cm-note" data-cm-seul="">{tr('l13.cm.seulClassement')}</p>}
       </div>}
-    {note}
+    {critere === 'ventes' && note}
   </div>;
 }
 
@@ -660,9 +664,41 @@ export const codeLisible = (c) => (String(c || '').length === 8 ? c.slice(0, 4) 
 export const codeTape = (x) => String(x || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 export const CODE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
 
+// (18 déc.) « Je veux une vraie animation quand tu crées un groupe » : le badge du groupe naît (fondu + échelle,
+// 360 ms, sans rebond), un éclat de 10 points s'ouvre une fois, le code s'écrit lettre à lettre (40 ms d'écart).
+// `prefers-reduced-motion` : un fondu seul (communaute.css). Copier · Partager (feuille du téléphone) · C'est bon.
+export const initialesGroupe = (nom) => String(nom || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((m) => Array.from(m)[0].toUpperCase()).join('') || '·';
+function GroupeCree({ g, onFini }) {
+  const [copie, setCopie] = useState('');
+  const code = codeLisible(g.code);
+  const copier = async () => { try { await navigator.clipboard.writeText(code); setCopie(tr('gc.copie')); } catch (_) { setCopie(tr('l13.cm.copieImpossible')); } };
+  const partager = async () => {
+    const text = tr('gc.partageTexte', { nom: g.nom, code });
+    if (navigator.share) { try { await navigator.share({ text }); } catch (_) {} return; }
+    copier();
+  };
+  return <div className="vrm-gc-cree" role="status" data-gc-cree={g.id}>
+    <div className="vrm-gc-cree-scene" aria-hidden="true">
+      <span className="vrm-gc-cree-eclat">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</span>
+      <span className="vrm-gc-cree-badge">{initialesGroupe(g.nom)}</span>
+    </div>
+    <h3>{tr('gc.creeTitre')}</h3>
+    <b className="vrm-gc-cree-nom">{g.nom}</b>
+    <p className="vrm-cm-note">{tr('gc.creeSous')}</p>
+    <div className="vrm-gc-cree-code vrm-cm-select" data-gc-cree-code={g.code} aria-label={code}>{Array.from(code).map((ch, i) => <span key={i} style={{ '--i': i }} aria-hidden="true">{ch}</span>)}</div>
+    <div className="vrm-cm-ligne-boutons vrm-gc-cree-actions">
+      <button type="button" onClick={copier} data-gc-cree-copier="">{copie || tr('gc.copier')}</button>
+      <button type="button" onClick={partager} data-gc-cree-partager="">{tr('gc.partager')}</button>
+      <button type="button" className="vrm-cm-lien" onClick={onFini} data-gc-cree-fini="">{tr('gc.fini')}</button>
+    </div>
+    <Pourquoi>{tr('gc.creePourquoi')}</Pourquoi>
+  </div>;
+}
+
 function Groupes({ api, moi, groupes, actif, profils = [], onChoisir, onFait }) {
   // (18 déc., brouillon 067) Le créateur CONFIRME chaque entrée : undefined en cours · null pas activé/pas su · liste lue.
   const [attente, setAttente] = useState(undefined), [mesDemandes, setMesDemandes] = useState([]);
+  const [cree, setCree] = useState(null);
   const lireAttente = useCallback(async () => {
     const [a, m] = await Promise.all([api({ action: 'groupe-attente' }), api({ action: 'groupe-mes-demandes' })]);
     setAttente(a.ok && Array.isArray(a.demandes) ? a.demandes : null);
@@ -703,7 +739,8 @@ function Groupes({ api, moi, groupes, actif, profils = [], onChoisir, onFait }) 
     const r = await api({ action: 'groupe-creer', nom: n });
     setOccupe(false);
     if (!r.ok) { setMsg(r.message || pasSu()); return; }
-    fermer(); onFait(tr('l13.cm.groupeCree', { code: codeLisible(r.code) }), r.id);
+    // (18 déc.) Une vraie célébration : le groupe naît, son code s'écrit lettre à lettre (mouvement réduit : un fondu).
+    fermer(); setCree({ id: r.id, nom: n, code: r.code }); onFait('', r.id);
   };
   const quitter = async () => {
     if (!actif || !window.confirm(tr('td.grp.quitterQ', { nom: actif.nom }))) return;
@@ -722,8 +759,9 @@ function Groupes({ api, moi, groupes, actif, profils = [], onChoisir, onFait }) 
     catch (_) { setCopie(tr('l13.cm.copieImpossible')); }
   };
   return <div className="vrm-cm-carton vrm-cm-groupes" data-cm-groupes={groupes.length}>
+    {cree && <GroupeCree g={cree} onFini={() => setCree(null)} />}
     <div className="vrm-cm-groupes-tete"><b>{tr('l13.cm.groupeComparaison')}</b>
-      <span className="vrm-cm-note"> {tr('l13.cm.groupeComparaisonSous')}</span></div>
+      <Pourquoi>{tr('cm.groupePourquoi')}</Pourquoi></div>
     {groupes.length > 0 && <div className="vrm-cm-onglets vrm-cm-choix-groupe" role="group" aria-label={tr('td.quiAfficher')}>
       <button type="button" className="vrm-cm-onglet" aria-pressed={!actif} onClick={() => onChoisir(null)} data-cm-groupe-choix="tous">{tr('l13.cm.tousMembres')}</button>
       {groupes.map((g) => <button key={g.id} type="button" className="vrm-cm-onglet" aria-pressed={!!actif && actif.id === g.id} onClick={() => onChoisir(g.id)} data-cm-groupe-choix={g.id}>{g.nom}</button>)}
