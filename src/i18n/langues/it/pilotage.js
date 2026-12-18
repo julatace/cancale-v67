@@ -15,6 +15,8 @@ export default {
   "pil.chaleur.vide": "Nessun minuto misurato",
   "pil.min": "{n} min",
   "pil.heures": "{n} h",
+  "pil.heure": "ore {h}",
+  "pil.surCinq": "{n}/5",
   "pil.jours": "{n} g",
   "pil.case.temps": "Per sessione",
   "pil.case.fonctions": "Funzioni usate",

@@ -57,10 +57,10 @@ function Chaleur({ grille }) {
         {G.map((r, d) => (
           <React.Fragment key={d}>
             <span className="n-v4-pil-chaleur-j">{lettreJour(d)}</span>
-            {r.map((v, h) => <i key={h} data-p={palier(v)} title={lettreJour(d) + ' ' + h + ' h · ' + nombre(v) + ' min'}/>)}
+            {r.map((v, h) => <i key={h} data-p={palier(v)} title={lettreJour(d) + ' ' + tr('pil.heure', { h }) + ' · ' + tr('pil.min', { n: nombre(v) })}/>)}
           </React.Fragment>
         ))}
-        <span/>{[0, 6, 12, 18].map((h) => <span key={h} className="n-v4-pil-chaleur-h" style={{ gridColumn: `${h + 2} / span 6` }}>{h} h</span>)}
+        <span/>{[0, 6, 12, 18].map((h) => <span key={h} className="n-v4-pil-chaleur-h" style={{ gridColumn: `${h + 2} / span 6` }}>{tr('pil.heure', { h })}</span>)}
       </div>
       <p className="n-v4-ind-legende">{pic ? tr('pil.chaleur.pic', { jour: lettreJour(pic.d), h: pic.h }) : tr('pil.chaleur.vide')}</p>
     </div>
@@ -121,7 +121,7 @@ export default function PilotageUsage({ entetes = () => ({}) }) {
       libelle: tr('pil.case.fonctions'), onClick: u ? () => setFeuille('fonctions') : null, attrs: { 'data-pil-case': 'fonctions' } },
     { cle: 'favoris', valeur: fav === undefined ? undefined : fav && fav.taux != null ? nombre(fav.taux) + ' %' : null,
       libelle: tr('pil.case.favoris'), onClick: fav ? () => setFeuille('favoris') : null, attrs: { 'data-pil-case': 'favoris' } },
-    { cle: 'satisfaction', valeur: sat === undefined ? undefined : sat && sat.moyenne != null ? nombre(sat.moyenne) + '/5' : null,
+    { cle: 'satisfaction', valeur: sat === undefined ? undefined : sat && sat.moyenne != null ? tr('pil.surCinq', { n: nombre(sat.moyenne) }) : null,
       libelle: tr('pil.case.satisfaction'), onClick: sat ? () => setFeuille('satisfaction') : null, attrs: { 'data-pil-case': 'satisfaction' } },
   ];
 
@@ -205,7 +205,7 @@ export default function PilotageUsage({ entetes = () => ({}) }) {
           <GrandChiffre libelle={tr('pil.sat.moyenne')} valeur={sat.moyenne == null ? null : nombre(sat.moyenne)} unite={sat.moyenne == null ? '' : '/5'} sous={tr('pil.sat.sur', { n: nombre(sat.n) })}/>
           <div className="n-v4-pil-barres">{[5, 4, 3, 2, 1].map((k) => <Barre key={k} libelle={tr('pil.sat.note', { n: k })} n={sat.repartition[k - 1] || 0} sur={sat.n}/>)}</div>
           {sat.commentaires.length ? <><Lab>{tr('pil.sat.mots')}</Lab>
-            <div className="n-v4-pil-mots">{sat.commentaires.map((c, k) => <p key={k}><b>{nombre(c.note)}/5</b> {c.mot}</p>)}</div></> : null}
+            <div className="n-v4-pil-mots">{sat.commentaires.map((c, k) => <p key={k}><b>{tr('pil.surCinq', { n: nombre(c.note) })}</b> {c.mot}</p>)}</div></> : null}
         </div> : null}
       </Feuille>
 
