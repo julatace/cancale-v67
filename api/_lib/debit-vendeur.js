@@ -25,6 +25,14 @@ export const DEBITS = {
   // (17 déc., securite-serveur, S3-7) « ce compte Vinted est-il déjà relié ailleurs ? » : l'app demande UNE fois par compte
   // Vinted vu dans le Chrome du vendeur ; au-delà, c'est quelqu'un qui teste des identifiants en série.
   'vinted-pris': { parMinute: 10, parHeure: 20 },
+  // (18 déc., anti-abus) Les routes à SESSION qui coûtaient sans frein :
+  // la recherche des points relais (3 miroirs Overpass en course par appel : une boucle ferait bannir l'adresse de
+  // Vercel chez OpenStreetMap, pour tous) — l'écran cherche une ville à la fois ;
+  relais: { parMinute: 10, parHeure: 60 },
+  // « Envoyer une notification d'essai » (son clic, ses appareils) ;
+  'push-test': { parMinute: 3, parHeure: 20 },
+  // le renouvellement des jetons Vinted de SES comptes (appelé une fois à l'ouverture de l'app).
+  'vinted-refresh': { parMinute: 6, parHeure: 30 },
 };
 const MAX_CLES = 5000;   // mémoire bornée : au-delà, les plus anciennes clés partent
 const fenetres = new Map();
@@ -68,6 +76,14 @@ export const DEBITS_PUBLICS = {
   ip: { parMinute: 30, parHeure: 300 },
   jeton: { parMinute: 20, parHeure: 200 },
 };
+// (18 déc., anti-abus) Les routes publiques SANS jeton qui ont leur propre rythme (par adresse IP) :
+// - `qr` : « Se connecter avec mon téléphone » — l'écran crée UN ticket puis le relit toutes les 2 s pendant 2 min
+//   (≈ 30 relectures / min) : 90 / min laisse trois onglets ouverts ; un script qui crée des tickets ou relit en
+//   boucle est arrêté (chaque relecture lit la base).
+// (Les photos de profil publiques n'en ont pas besoin : adresse SIGNÉE, 10 min, refusée sans lire la base.)
+export const DEBITS_PUBLICS_ROUTE = {
+  qr: { ip: { parMinute: 90, parHeure: 900 } },
+};
 export function ipDe(req) {
   const h = (req && req.headers) || {};
   const brut = String(h['x-real-ip'] || h['x-vercel-forwarded-for'] || String(h['x-forwarded-for'] || '').split(',')[0] || (req && req.socket && req.socket.remoteAddress) || '').trim();
@@ -77,7 +93,8 @@ const empreinteJeton = (j) => crypto.createHash('sha256').update(String(j)).dige
 // `route` : 'agenda' · 'catalogue' · 'comptable' · 'widget' · 'sms'. Rend { ok } ou { ok:false, reessayerS }.
 export function prendreDebitPublic(route, req, jeton, { maintenant = Date.now() } = {}) {
   const ip = ipDe(req);
-  const regles = { [`pub_ip_${route}`]: DEBITS_PUBLICS.ip, [`pub_jeton_${route}`]: DEBITS_PUBLICS.jeton };
+  const propre = DEBITS_PUBLICS_ROUTE[route] || {};
+  const regles = { [`pub_ip_${route}`]: propre.ip || DEBITS_PUBLICS.ip, [`pub_jeton_${route}`]: propre.jeton || DEBITS_PUBLICS.jeton };
   // Les deux fenêtres sont JUGÉES avant d'en compter une : un refus ne consomme rien.
   const essais = [];
   if (ip) essais.push([`pub_ip_${route}`, ip]);

@@ -3,6 +3,7 @@ import { sbCle } from './_lib/cle.js';
 import { vendeurExige } from './_lib/session.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
+import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (18 déc., anti-abus)
 import { renouvelerSousBail, bailRenouv } from './_lib/renouvellement-vinted.js';   // (16 nov., H21/H22)   // (11 nov.) chaque appel sortant a un délai
 // api/vinted-refresh.js
 //
@@ -134,6 +135,8 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const u = await vendeurExige(req, res);
   if (!u) return;
+  // (18 déc., anti-abus) chaque appel peut parler à Vinted pour chacun de SES comptes : un débit par vendeur.
+  { const d = prendreDebit('vinted-refresh', u.id); if (!d.ok) return refuserTropVite(res, d); }
   // (7 nov.) Sans clé de service, la clé publique ne voit rien sous RLS : 503 dit, jamais « rien à faire ».
   if (repondreSansCleService(res)) return;
   const filtre = `&owner=eq.${encodeURIComponent(u.id)}`;
