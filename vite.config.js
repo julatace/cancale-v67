@@ -77,7 +77,7 @@ const nouveautesRecentes = () => ({
   async load(id) {
     if (id.startsWith('\0virtual:vrm-nouveautes-recentes/')) {
       const { recentesLangueSource, LANGUES_RECENTES } = await import('./src/nouveautesRecentesBuild.js');
-      const langue = id.slice('\0virtual:vrm-nouveautes-recentes/'.length);
+      const langue = id.slice('\0virtual:vrm-nouveautes-recentes/nouveautes-'.length);
       if (!LANGUES_RECENTES.includes(langue)) return 'export default Object.freeze({});\n';
       const { NOUVEAUTES } = await import('./src/nouveautes.js');
       const { TRADUCTIONS_NOUVEAUTES } = await import('./src/nouveautesLangues.js');
