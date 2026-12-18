@@ -39,30 +39,30 @@ const IGNORES = new Set(['Serveur VRM']);
 // Paramètres → Langue) ; inconnue ⇒ le français, mot pour mot celui d'avant. Le nom de l'appareil (« Mac · Chrome ») reste tel quel.
 const MOTS = {
   fr: { sur: '{nav} sur {app}', inconnu: 'un appareil inconnu', surInconnu: '{nav} sur un appareil inconnu', titre: 'Nouvel appareil', pasToi: "{qui}. Ce n'est pas toi ?",
-    sujet: 'Nouvelle connexion à VRM — {sig} — {quand}', titreMail: 'Nouvelle connexion à VRM', surtitre: 'Sécurité',
-    para: 'Ton compte VRM vient d’être ouvert sur cet appareil jamais vu (heure de Paris). C’est toi ? Tu n’as rien à faire.', bouton: 'Voir mes appareils',
-    suite: 'Ce n’est pas toi ? Change ton mot de passe (Paramètres → Mon compte → Mot de passe), puis « Déconnecter » cet appareil dans Paramètres → Appareils connectés.',
-    pied: 'Tu reçois ce message parce qu’une nouvelle connexion à ton compte VRM a eu lieu. Jamais au premier appareil d’un compte.' },
+    sujet: "Nouvelle connexion à votre compte — {sig} — {quand}", titreMail: "Nouvelle connexion détectée", surtitre: 'Sécurité',
+    para: "Votre compte VRM vient d’être ouvert sur cet appareil jamais vu (heure de Paris). Si vous reconnaissez cette connexion, aucune action n’est nécessaire.", bouton: 'Voir mes appareils',
+    suite: "Sinon, ouvrez VRM.center directement, changez votre mot de passe (Paramètres → Mon compte → Mot de passe) et déconnectez cet appareil (Paramètres → Appareils connectés).", lAppareil: "Appareil", lDate: "Date",
+    pied: "Vous recevez ce message parce qu’une nouvelle connexion à votre compte VRM a eu lieu. Jamais au premier appareil d’un compte." },
   en: { sur: '{nav} on {app}', inconnu: 'an unknown device', surInconnu: '{nav} on an unknown device', titre: 'New device', pasToi: '{qui}. Not you?',
-    sujet: 'New sign-in to VRM — {sig} — {quand}', titreMail: 'New sign-in to VRM', surtitre: 'Security',
-    para: 'Your VRM account was just opened on this never-seen device (Paris time). Was it you? Then there’s nothing to do.', bouton: 'See my devices',
-    suite: 'Not you? Change your password (Settings → My account → Password), then “Sign out” this device in Settings → Connected devices.',
-    pied: 'You’re receiving this because a new sign-in to your VRM account took place. Never for an account’s first device.' },
+    sujet: "New sign-in to your account — {sig} — {quand}", titreMail: "New sign-in detected", surtitre: 'Security',
+    para: "Your VRM account was just opened on this never-seen device (Paris time). If you recognise this sign-in, no action is needed.", bouton: 'See my devices',
+    suite: "Otherwise, open VRM.center directly, change your password (Settings → My account → Password) and sign out this device (Settings → Connected devices).", lAppareil: "Device", lDate: "Date",
+    pied: "You’re receiving this because a new sign-in to your VRM account took place. Never for an account’s first device." },
   es: { sur: '{nav} en {app}', inconnu: 'un aparato desconocido', surInconnu: '{nav} en un aparato desconocido', titre: 'Nuevo aparato', pasToi: '{qui}. ¿No eres tú?',
-    sujet: 'Nuevo acceso a VRM — {sig} — {quand}', titreMail: 'Nuevo acceso a VRM', surtitre: 'Seguridad',
-    para: 'Tu cuenta VRM se acaba de abrir en este aparato nunca visto (hora de París). ¿Eres tú? No tienes que hacer nada.', bouton: 'Ver mis aparatos',
-    suite: '¿No eres tú? Cambia tu contraseña (Ajustes → Mi cuenta → Contraseña) y luego «Cerrar sesión» en este aparato en Ajustes → Aparatos conectados.',
-    pied: 'Recibes este mensaje porque ha habido un nuevo acceso a tu cuenta VRM. Nunca con el primer aparato de una cuenta.' },
+    sujet: "Nuevo acceso a su cuenta — {sig} — {quand}", titreMail: "Nuevo acceso detectado", surtitre: 'Seguridad',
+    para: "Su cuenta VRM se acaba de abrir en este aparato nunca visto (hora de París). Si reconoce este acceso, no tiene que hacer nada.", bouton: 'Ver mis aparatos',
+    suite: "Si no, abra VRM.center directamente, cambie su contraseña (Ajustes → Mi cuenta → Contraseña) y cierre la sesión de este aparato (Ajustes → Aparatos conectados).", lAppareil: "Aparato", lDate: "Fecha",
+    pied: "Recibe este mensaje porque ha habido un nuevo acceso a su cuenta VRM. Nunca con el primer aparato de una cuenta." },
   it: { sur: '{nav} su {app}', inconnu: 'un dispositivo sconosciuto', surInconnu: '{nav} su un dispositivo sconosciuto', titre: 'Nuovo dispositivo', pasToi: '{qui}. Non sei tu?',
-    sujet: 'Nuovo accesso a VRM — {sig} — {quand}', titreMail: 'Nuovo accesso a VRM', surtitre: 'Sicurezza',
-    para: 'Il tuo account VRM è stato appena aperto su questo dispositivo mai visto (ora di Parigi). Sei tu? Non devi fare niente.', bouton: 'Vedi i miei dispositivi',
-    suite: 'Non sei tu? Cambia la password (Impostazioni → Il mio account → Password), poi «Disconnetti» questo dispositivo in Impostazioni → Dispositivi connessi.',
-    pied: 'Ricevi questo messaggio perché c’è stato un nuovo accesso al tuo account VRM. Mai per il primo dispositivo di un account.' },
+    sujet: "Nuovo accesso al Suo account — {sig} — {quand}", titreMail: "Nuovo accesso rilevato", surtitre: 'Sicurezza',
+    para: "Il Suo account VRM è stato appena aperto su questo dispositivo mai visto (ora di Parigi). Se riconosce questo accesso, non deve fare niente.", bouton: 'Vedi i miei dispositivi',
+    suite: "Altrimenti apra VRM.center direttamente, cambi la password (Impostazioni → Il mio account → Password) e disconnetta questo dispositivo (Impostazioni → Dispositivi connessi).", lAppareil: "Dispositivo", lDate: "Data",
+    pied: "Riceve questo messaggio perché c’è stato un nuovo accesso al Suo account VRM. Mai per il primo dispositivo di un account." },
   de: { sur: '{nav} auf {app}', inconnu: 'ein unbekanntes Gerät', surInconnu: '{nav} auf einem unbekannten Gerät', titre: 'Neues Gerät', pasToi: '{qui}. Warst du das nicht?',
-    sujet: 'Neue Anmeldung bei VRM — {sig} — {quand}', titreMail: 'Neue Anmeldung bei VRM', surtitre: 'Sicherheit',
-    para: 'Dein VRM-Konto wurde gerade auf diesem noch nie gesehenen Gerät geöffnet (Pariser Zeit). Warst du das? Dann musst du nichts tun.', bouton: 'Meine Geräte ansehen',
-    suite: 'Warst du das nicht? Ändere dein Passwort (Einstellungen → Mein Konto → Passwort) und „Abmelden“ dann dieses Gerät unter Einstellungen → Verbundene Geräte.',
-    pied: 'Du bekommst diese Nachricht, weil es eine neue Anmeldung bei deinem VRM-Konto gab. Nie beim ersten Gerät eines Kontos.' },
+    sujet: "Neue Anmeldung bei Ihrem Konto — {sig} — {quand}", titreMail: "Neue Anmeldung erkannt", surtitre: 'Sicherheit',
+    para: "Ihr VRM-Konto wurde gerade auf diesem noch nie gesehenen Gerät geöffnet (Pariser Zeit). Wenn Sie diese Anmeldung erkennen, ist nichts zu tun.", bouton: 'Meine Geräte ansehen',
+    suite: "Sonst öffnen Sie VRM.center direkt, ändern Ihr Passwort (Einstellungen → Mein Konto → Passwort) und melden dieses Gerät ab (Einstellungen → Verbundene Geräte).", lAppareil: "Gerät", lDate: "Datum",
+    pied: "Sie erhalten diese Nachricht, weil es eine neue Anmeldung bei Ihrem VRM-Konto gab. Nie beim ersten Gerät eines Kontos." },
 };
 const mots = (langue) => MOTS[langue] || MOTS.fr;
 const remplir = (t, v) => String(t).replace(/\{(\w+)\}/g, (_, k) => (v[k] == null ? '' : String(v[k])));
@@ -97,13 +97,13 @@ export function mailNouvelAppareil({ signature, maintenant = Date.now(), langue 
   const sig = String(signature || 'Appareil inconnu').replace(/[\r\n<>]/g, ' ').slice(0, 60);
   const quand = quandParis(maintenant, langue);
   const sujet = remplir(M.sujet, { sig, quand });
+  // (18 déc., kit VRM.center « Appareil ») Une alerte de sécurité : les faits en rangées (l'appareil, l'heure de
+  // Paris), la phrase « si vous la reconnaissez, rien à faire », puis le geste sinon — et AUCUN bouton : le kit fait
+  // ouvrir VRM.center directement (une alerte de sécurité ne pousse jamais à cliquer un lien).
   const { texte, html } = gabaritMail({
-    titre: M.titreMail, surtitre: M.surtitre, langue,
-    preentete: `${sig}, ${quand}.`,
-    // (11 déc., lot emails-da-vrm) La phrase sous le titre : 10 mots au plus (la règle de tous les e-mails) — les mêmes
-    // faits (l'appareil, l'heure de Paris), le « jamais vu » dit juste après le bouton.
-    paras: [`${sig}, ${quand}.`, M.para],
-    bouton: { mot: M.bouton, url: LIEN_APPAREILS },
+    titre: M.titreMail, langue, famille: 'securite',
+    paras: [M.para],
+    chiffres: [[M.lAppareil, sig], [M.lDate, quand]],
     suite: [M.suite],
     pied: { texte: M.pied },
   });

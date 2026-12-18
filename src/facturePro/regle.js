@@ -516,15 +516,32 @@ export function emailFacture(cfg, contenu, { via = 'vrm', lien = '' } = {}) {
   const libDoc = contenu.type === 'avoir' ? 'Avoir' : 'Facture';
   const doc = lg !== 'fr' ? `${libDoc} / ${mot(libDoc, lg)}` : libDoc;
   const en = (fr) => (lg !== 'fr' ? `${fr} / ${mot(fr, lg)}` : fr);   // deux mots que le PDF n'a pas
+  // (18 déc., kit VRM.center de Julien) La forme du kit « Facture » / « Avoir » : le nom de la boutique en tête,
+  // « Votre facture », SON texte, les faits en rangées (n°, date d'émission, article, facture d'origine d'un avoir),
+  // le total du PDF en grand, la pièce jointe nommée (le PDF part toujours : sans lui rien ne part, facture-pro.js),
+  // la note « Répondez à cet e-mail » (la réponse arrive chez lui : Reply-To ou sa propre boîte) et au pied
+  // « Boutique · Envoyé via VRM.center » quand VRM l'envoie (via 'vrm'), son nom seul depuis sa boîte.
+  const avoir = contenu.type === 'avoir';
+  const paras = corps.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
+  const art = Array.isArray(contenu.lignes) && contenu.lignes.length === 1 ? String(contenu.lignes[0].designation || '').split('\n')[0].trim() : '';
+  const rangees = [[en(libDoc), contenu.numero], [en('Date d’émission'), contenu.emiseJour]].filter(([, v]) => v);
+  if (avoir && contenu.origine) rangees.push([en('Facture d’origine'), contenu.origine]);
+  else if (art) rangees.push([en('Article'), art.slice(0, 80)]);
+  // Le total : l'argent déjà réglé (« Total payé », facture acquittée) ou rendu (« Montant remboursé », en positif) —
+  // jamais « à payer » ; un total illisible ⇒ aucune rangée (jamais un « 0,00 € » qui voudrait dire « pas su »).
+  const T = contenu.totaux;
+  const total = T && Number.isInteger(T.ttc) ? [en(avoir ? 'Montant remboursé' : 'Total payé'), euros(Math.abs(T.ttc))] : null;
   const { html } = gabaritMail({
-    titre: `${doc} ${contenu.numero}`,
-    preentete: `${doc} ${contenu.numero} en pièce jointe (PDF)${lg !== 'fr' ? ` / ${mot('en pièce jointe (PDF)', lg)}` : ''}.`,
-    // Tout SON texte à la même taille (`suite` : aucune 1re phrase agrandie), le lien signé éventuel sous le titre.
-    suite: corps.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean),
-    apres: `${en('Pièce jointe')} : ${nomFichier(contenu)}`,
+    titre: en(avoir ? 'Votre avoir' : 'Votre facture'),
+    famille: avoir ? 'achat' : 'facture',
+    paras,
+    chiffres: total ? [...rangees, [total[0], total[1]]] : rangees,
+    pdf: `${en('PDF joint')} · ${nomFichier(contenu)}`,
     ...(/^https:\/\/vrm\.center\/f\/[A-Za-z0-9_.-]{40,80}$/.test(String(lien || '')) ? { bouton: { mot: en('Voir ma facture'), url: lien } } : {}),
+    apres: en('Une question sur ce document ? Répondez à cet e-mail pour joindre la boutique.'),
     pied: null,
-    marque: { nom },
+    marque: { nom, via: via === 'vrm' },
+    langue: lg,
   });
   return { sujet, texte, html, modeleRefuse, nomExpediteur: via === 'vrm' ? `${nom} via VRM`.slice(0, 120) : nom };
 }
