@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., orion-annonces, ext. 5.691) docs/passation/2026-12-17-orion-annonces.md : l'iPhone relit toutes ses annonces.
+  { id: 'orion-annonces', date: '2026-12-17', titre: 'iPhone : toutes tes annonces relues', phrase: 'Le robot ne parle plus de modération.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.
@@ -97,6 +99,8 @@ export const NOUVEAUTES = Object.freeze([
   // (17 déc., traductions-17dec) docs/audits/2026-12-17-traductions.md : montants, dates et titres dans la langue choisie (l'euro reste l'euro).
   { id: 'traductions-17dec', date: '2026-12-17', titre: 'Montants et dates dans ta langue', phrase: 'En anglais « €183.00 », en allemand « 1.680,50 € ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., finitions) Un total incomplet : la somme connue, et ce qui manque nommé dessous (plus « au moins » ni « pas tout lu »).
+  { id: 'filtre-statut-libre', date: '2026-12-17', titre: 'Extension : filtre de statut libre', phrase: 'Rien coché d’office : touche « En vente », seules elles restent.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'extension-coherente', date: '2026-12-17', titre: 'Extension : une seule vérité partout', phrase: 'Robot, panneau, fenêtre disent pareil ; l’ordinateur télécharge son paquet.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'manque-nomme', date: '2026-12-17', titre: 'Ce qui manque, dit en clair', phrase: 'La somme connue, et dessous : 3 ventes sans montant.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., onglet-vinted-carre) docs/passation/2026-12-17-sites-et-vinted.md : l'onglet d'un site en cases carrées, un nombre vivant chacune.
   { id: 'espace-carre', date: '2026-12-17', titre: 'L’onglet Vinted en cases carrées', phrase: 'À envoyer, non lus, à retirer, en ligne : d’un coup d’œil.', tab: 'espace_vinted', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire'], cible: '[data-espace-site]' },

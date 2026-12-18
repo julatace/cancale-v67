@@ -46,7 +46,7 @@ export default {
   "rj.m_suspendu": "Konto bis {h} gesperrt: ich warte",
   "rj.m_suspendu_0": "Konto von Vinted gesperrt: ich warte",
   "rj.m_verification": "Vinted verlangt eine Prüfung: mach sie",
-  "rj.m_moderation": "Vinted hat das Konto moderiert: schau nach",
+  "rj.m_moderation": "Vinted hat das Konto moderiert: schau dir deine Anzeigen auf Vinted an",
   "rj.m_deconnecte": "Melde dich wieder auf vinted.fr an",
   "rj.m_pause_429": "Pause bis {h} · zu viele Anfragen · nichts zu tun, es geht von selbst weiter",
   "rj.m_pause_403": "Pause bis {h} · Vinted hat abgelehnt · nichts zu tun, es geht von selbst weiter",

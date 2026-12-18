@@ -108,6 +108,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Resi e controversie: un caso per vendita', 'Il passo successivo, la scadenza letta, ritorno in stock.'],
     de: ['Rücksendungen und Streitfälle: ein Fall pro Verkauf', 'Der nächste Schritt, die gelesene Frist, zurück in den Bestand.'],
   },
+  'orion-annonces': {
+    en: ['iPhone: all your listings read', 'The robot no longer talks about moderation.'],
+    es: ['iPhone: todos tus anuncios leídos', 'El robot ya no habla de moderación.'],
+    it: ['iPhone: tutti i tuoi annunci letti', 'Il robot non parla più di moderazione.'],
+    de: ['iPhone: alle deine Anzeigen gelesen', 'Der Roboter spricht nicht mehr von Moderation.'],
+  },
   'anneau-delai': {
     en: ['The deadline at a glance', 'A small ring and “4 d”: to pick up, to send.'],
     es: ['El plazo de un vistazo', 'Un pequeño anillo y «4 d»: por recoger, por enviar.'],
@@ -233,6 +239,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tu resumen contable en PDF', 'Dinero, ⋯: un mes, un trimestre o un año.'],
     it: ['Il tuo riepilogo contabile in PDF', 'Soldi, ⋯: un mese, un trimestre o un anno.'],
     de: ['Deine Buchhaltungsübersicht als PDF', 'Geld, ⋯: ein Monat, ein Quartal oder ein Jahr.'],
+  },
+  'filtre-statut-libre': {
+    en: ['Extension: free status filter', 'Nothing ticked by default: tap “For sale”, only those remain.'],
+    es: ['Extensión: filtro de estado libre', 'Nada marcado de entrada: toca «En venta», solo quedan esos.'],
+    it: ['Estensione: filtro di stato libero', 'Niente spuntato di default: tocca «In vendita», restano solo quelli.'],
+    de: ['Erweiterung: freier Statusfilter', 'Nichts vorab angehakt: Tippe „Zum Verkauf“, nur diese bleiben.'],
+  },
+  'extension-coherente': {
+    en: ['Extension: one truth everywhere', 'Robot, panel, window agree; the computer downloads its own package.'],
+    es: ['Extensión: una sola verdad', 'Robot, panel y ventana coinciden; el ordenador descarga su paquete.'],
+    it: ['Estensione: una sola verità', 'Robot, pannello, finestra concordano; il computer scarica il suo pacchetto.'],
+    de: ['Erweiterung: eine Wahrheit überall', 'Roboter, Panel, Fenster sagen dasselbe; der Computer lädt sein Paket.'],
   },
   'manque-nomme': {
     en: ['What is missing, said plainly', 'The known total, and below: 3 sales without an amount.'],
