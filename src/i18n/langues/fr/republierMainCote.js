@@ -96,4 +96,22 @@ export default {
   "rgm.titre.fini": "En attente de ta nouvelle annonce",
   // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
   "rgm.cand.aucune": "Pas encore vue · publie-la, puis Relire.",
+  // (18 déc., republier-main-propre) l’écran simple : trois pas, une question, « Retrouvée »
+  "rgs.aria": "Republier à la main, trois pas",
+  "rgs.p1": "Enregistre les photos",
+  "rgs.p1.fait": "Photos enregistrées",
+  "rgs.p2": "Supprime l’ancienne sur Vinted",
+  "rgs.p2.fait": "Ancienne supprimée",
+  "rgs.p3": "Publie la nouvelle",
+  "rgs.p3.fait": "Nouvelle publiée",
+  "rgs.faitMoi": "C’est fait",
+  "rgs.ouvrirAncienne": "Ouvrir sur Vinted",
+  "rgs.ouvrirVinted": "Ouvrir Vinted",
+  "rgs.textes": "Titre, description, prix",
+  "rgs.question": "C’est elle ?",
+  "rgs.oui": "Oui",
+  "rgs.non": "Non",
+  "rgs.retrouvee": "Retrouvée · N° {num}",
+  "rgs.retrouveeSans": "Retrouvée",
+  "rgs.pasElle": "Ce n’est pas elle",
 };

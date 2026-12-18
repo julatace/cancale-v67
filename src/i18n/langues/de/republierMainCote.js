@@ -96,4 +96,22 @@ export default {
   "rgm.titre.fini": "Warte auf deine neue Anzeige",
   // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
   "rgm.cand.aucune": "Noch nicht gesehen · veröffentliche sie, dann Neu lesen.",
+  // (18 déc., republier-main-propre) l’écran simple : trois pas, une question, « Retrouvée »
+  "rgs.aria": "Von Hand neu einstellen, drei Schritte",
+  "rgs.p1": "Speichere die Fotos",
+  "rgs.p1.fait": "Fotos gespeichert",
+  "rgs.p2": "Lösche die alte auf Vinted",
+  "rgs.p2.fait": "Alte gelöscht",
+  "rgs.p3": "Stelle die neue ein",
+  "rgs.p3.fait": "Neue eingestellt",
+  "rgs.faitMoi": "Erledigt",
+  "rgs.ouvrirAncienne": "Auf Vinted öffnen",
+  "rgs.ouvrirVinted": "Vinted öffnen",
+  "rgs.textes": "Titel, Beschreibung, Preis",
+  "rgs.question": "Ist sie das?",
+  "rgs.oui": "Ja",
+  "rgs.non": "Nein",
+  "rgs.retrouvee": "Gefunden · Nr. {num}",
+  "rgs.retrouveeSans": "Gefunden",
+  "rgs.pasElle": "Nicht diese",
 };

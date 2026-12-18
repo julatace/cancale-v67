@@ -35582,12 +35582,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (18 déc., republier-main-propre) L'ANCIENNE telle que VRM la connaît (sa lecture du dressing, sinon son titre) : la règle de
         // suggestion de §5 écarte une autre marque, une autre taille, aucun mot de modèle commun (src/annoncesActions.js).
         const ancL = enLigneMap.find(x=>x.id===String(paire.id)) || null;
-        const ancienneM = { titre: (ancL && ancL.titre) || paire.titre || (s && s.titre) || '', marque: (ancL && ancL.marque) || '', taille: (ancL && ancL.taille) || '', prix: paire.prix ?? null };
+        const ancienneRef = { titre: (ancL && ancL.titre) || paire.titre || (s && s.titre) || '', marque: (ancL && ancL.marque) || '', taille: (ancL && ancL.taille) || '', prix: paire.prix ?? null };
         // Le plus grand identifiant lu (Vinted numérote dans l'ordre) : posé au début, il dit « apparue après » d'une annonce sans date.
         const idMaxLu = enLigneMap.reduce((m,x)=>{ const v=Number(x.id); return Number.isFinite(v)&&v>m?v:m; }, 0);
         // (1er déc.) Le compte où il republie : la destination choisie (le même par défaut) — ses candidats y sont cherchés.
         const destM = repubDestM && repubDestM.id === String(paire.id) ? repubDestM.uid : compteDestination(s, paire.uid);
-        const cands = candidatsNouvelle({ ancienId:paire.id, uid:destM, enLigne:enLigneMap, numeros, suivis:repubMainEff, recrees:recreesNum||{}, debut: s && s.at ? Date.parse(s.at) : 0, idMax: s && s.idMax, ancienne: ancienneM, marqueDe: extractBrand, tailleDe: extractSize });
+        const cands = candidatsNouvelle({ ancienId:paire.id, uid:destM, enLigne:enLigneMap, numeros, suivis:repubMainEff, recrees:recreesNum||{}, debut: s && s.at ? Date.parse(s.at) : 0, idMax: s && s.idMax, ancienne: ancienneRef, marqueDe: extractBrand, tailleDe: extractSize });
         // Une remise en vente se suit même sans N° à reprendre : désigner la nouvelle la clôt.
         const etatS = paire.annulee ? ({ 'a-remettre':'attente', 'en-cours': s && s.nouvelId ? 'lie' : 'attente', fait:'fait' })[etatRemise(s, { num:paire.numero, reprenable:numeroReprenable, numeros, cle:cleNum })] : etatSuiviMain(s, { numeros, cle: cleNum });
         const marque = paire.annulee ? { annulee:true, tx:paire.tx, ...(paire.archive && paire.numAffiche ? { numArchive:String(paire.numAffiche) } : {}) } : {};

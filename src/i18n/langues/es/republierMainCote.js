@@ -96,4 +96,22 @@ export default {
   "rgm.titre.fini": "Esperando tu nuevo anuncio",
   // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
   "rgm.cand.aucune": "Aún no vista · publícala y luego Releer.",
+  // (18 déc., republier-main-propre) l’écran simple : trois pas, une question, « Retrouvée »
+  "rgs.aria": "Republicar a mano, tres pasos",
+  "rgs.p1": "Guarda las fotos",
+  "rgs.p1.fait": "Fotos guardadas",
+  "rgs.p2": "Borra el antiguo en Vinted",
+  "rgs.p2.fait": "Antiguo borrado",
+  "rgs.p3": "Publica el nuevo",
+  "rgs.p3.fait": "Nuevo publicado",
+  "rgs.faitMoi": "Hecho",
+  "rgs.ouvrirAncienne": "Abrir en Vinted",
+  "rgs.ouvrirVinted": "Abrir Vinted",
+  "rgs.textes": "Título, descripción, precio",
+  "rgs.question": "¿Es este?",
+  "rgs.oui": "Sí",
+  "rgs.non": "No",
+  "rgs.retrouvee": "Encontrado · N.º {num}",
+  "rgs.retrouveeSans": "Encontrado",
+  "rgs.pasElle": "No es este",
 };

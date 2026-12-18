@@ -96,4 +96,22 @@ export default {
   "rgm.titre.fini": "Waiting for your new listing",
   // (18 déc., republier-main-propre) aucune candidate « C’est celle-ci » qui passe la règle
   "rgm.cand.aucune": "Not seen yet · publish it, then Reload.",
+  // (18 déc., republier-main-propre) l’écran simple : trois pas, une question, « Retrouvée »
+  "rgs.aria": "Repost by hand, three steps",
+  "rgs.p1": "Save the photos",
+  "rgs.p1.fait": "Photos saved",
+  "rgs.p2": "Delete the old one on Vinted",
+  "rgs.p2.fait": "Old one deleted",
+  "rgs.p3": "Post the new one",
+  "rgs.p3.fait": "New one posted",
+  "rgs.faitMoi": "Done",
+  "rgs.ouvrirAncienne": "Open on Vinted",
+  "rgs.ouvrirVinted": "Open Vinted",
+  "rgs.textes": "Title, description, price",
+  "rgs.question": "Is this it?",
+  "rgs.oui": "Yes",
+  "rgs.non": "No",
+  "rgs.retrouvee": "Found · No. {num}",
+  "rgs.retrouveeSans": "Found",
+  "rgs.pasElle": "Not this one",
 };
