@@ -70,7 +70,11 @@ const fichierDe = (url) => {
   return p;
 };
 const srv = http.createServer((q, r) => {
-  let f = fichierDe(q.url);
+  // (18 déc.) Comme Vercel : un FICHIER présent est servi d'abord, les réécritures ne jouent qu'ensuite — sinon
+  // `/assets/(.*)` (17 déc., morceau absent ⇒ 404) renvoyait chaque morceau en HTML et la page restait au chargement.
+  const brut = decodeURIComponent(q.url.split('?')[0].split('#')[0]);
+  const direct = brut !== '/' && path.extname(brut) && fs.existsSync(path.join(DIST, brut)) && path.join(DIST, brut).startsWith(DIST);
+  let f = direct ? brut : fichierDe(q.url);
   if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(DIST, f);
   if (!p.startsWith(DIST) || !fs.existsSync(p)) { r.writeHead(404); return r.end('nope'); }

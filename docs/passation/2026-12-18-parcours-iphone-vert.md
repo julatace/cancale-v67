@@ -21,6 +21,10 @@ Fait :
   `accueil-nouveaux`, `comptes-sup`, `declare-aide`.
 - /tarifs : les deux offres montent ENSEMBLE (le décalage de 80 ms de Pro retiré : src/CLAUDE.md,
   stagger ≤ 15 ms ; T2 « côte à côte » mesurait les cartes en pleine montée).
+- Banc `accueil` : son petit serveur sert un FICHIER présent avant les réécritures, comme Vercel (la
+  réécriture `/assets/(.*)` du 17 déc. renvoyait chaque morceau en HTML : la page restait à 12 %, rouge en masse,
+  déjà sur `main`). Restent rouges, comme sur `main` : plateformes sous le titre, captures, poids d'entrée, FAQ…
+  (hors B4) ; tout ce qui juge l'offre est vert. `accueil-nouveaux` T : 36/36 ; V6 et N rouges aussi sur `main`.
 - Inchangés : `PRO_OUVERT` / `COMPTE_SUP_OUVERT` (la liste d'ouverture des paiements de l'admin) et le
   supplément dans Paramètres (`OFFRES.solo.supplement`, l'app).
 
