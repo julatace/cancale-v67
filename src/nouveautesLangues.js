@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-direct-defaut': {
+    en: ['eBay live, on for everyone', 'eBay sales, offers and questions arrive right away.'],
+    es: ['eBay en directo, activado para todos', 'Ventas, ofertas y preguntas de eBay llegan al instante.'],
+    it: ['eBay in diretta, acceso per tutti', 'Vendite, offerte e domande eBay arrivano subito.'],
+    de: ['eBay live, für alle eingeschaltet', 'eBay-Verkäufe, Angebote und Fragen kommen sofort an.'],
+  },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
     es: ['Últimas ventas: ya no hay cuadros vacíos', 'Una miniatura por venta, nada más.'],
