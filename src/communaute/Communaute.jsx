@@ -685,7 +685,7 @@ function GroupeCree({ g, onFini }) {
     <h3>{tr('gc.creeTitre')}</h3>
     <b className="vrm-gc-cree-nom">{g.nom}</b>
     <p className="vrm-cm-note">{tr('gc.creeSous')}</p>
-    <div className="vrm-gc-cree-code vrm-cm-select" data-gc-cree-code={g.code} aria-label={code}>{Array.from(code).map((ch, i) => <span key={i} style={{ '--i': i }} aria-hidden="true">{ch}</span>)}</div>
+    <div className="vrm-gc-cree-code" data-gc-cree-code={g.code} aria-label={code}>{Array.from(code).map((ch, i) => <span key={i} style={{ '--i': i }} aria-hidden="true">{ch}</span>)}</div>
     <div className="vrm-cm-ligne-boutons vrm-gc-cree-actions">
       <button type="button" onClick={copier} data-gc-cree-copier="">{copie || tr('gc.copier')}</button>
       <button type="button" onClick={partager} data-gc-cree-partager="">{tr('gc.partager')}</button>
