@@ -56,3 +56,11 @@ Les contrôles qui jugeaient cette voie ont été **remplacés**, pas retirés :
   L2 SON délai ; L3 aucune mise en ligne, rien de planifié ; L4 la commande à distance ; L5 la feuille ; L6 le panneau.
   26/26 ici ; **20 rouges sur `claude/train-18dec`** ; `--prouve` : 8 mutations, toutes rouges.
 - `audit-republier-modes --prouve` : 10 mutations, toutes rouges.
+
+## En plus : la nouvelle annonce retrouvée au RETOUR dans VRM (republier à la main, #2234)
+
+Le banc `annonces-actions` (M « la nouvelle retrouvée SEULE par la marque ») était rouge en CI depuis #2234 : les marques
+lues par l'extension (`photo_marque_{uid}`) n'étaient lues qu'à l'ouverture de l'écran. Il republie sur Vinted puis revient
+dans VRM : rien ne se relisait. Désormais `src/ecrans/Comptabilite.jsx` relit les marques quand la page redevient visible
+(20 s au moins entre deux lectures ; une lecture ratée garde les marques déjà lues). Rouge en CI sur 6403612388, vert ici.
+`audit-agir-boutons` : la porte jugée est celle des nouvelles voies (`choixOk = autoOk && jC.ok`).
