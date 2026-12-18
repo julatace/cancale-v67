@@ -164,6 +164,7 @@ async function regleEcran(fichier) {
 
   const C = sansCommentaires(lire('src/ecrans/Comptabilite.jsx'));
   const bloc = (/listeRetirerPartout\(data\); \}[\s\S]{0,3000}?publierSiNeuf\(MASQUER_CLE, l\)/.exec(C) || [''])[0];
+  dit(/lireVenduDirect\(\(corps\) => fetch\('\/api\/ebay'[^;]*vrmEcritLignes: \['ebay_tokens_vendu_direct'\]/.test(bloc), 'S4 la demande déclare la seule ligne en jeu (`vrmEcritLignes`) : les lectures partagées ne sont pas vidées');
   dit(/lireVenduDirect\(\(corps\) => fetch\('\/api\/ebay'/.test(bloc) && /appliquerVenduDirect\(l, rp, lecture, dataRp\.commandesEbay\)/.test(bloc) && bloc.indexOf('appliquerVenduDirect') < bloc.indexOf('publierSiNeuf'), 'S4 Comptabilite demande au serveur et joint AVANT de publier');
 
   if (!args.includes('--sans-mutation')) {

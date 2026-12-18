@@ -24669,7 +24669,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // CACHÉE au navigateur par la RLS (migration 058) : elle est servie par le serveur (`/api/ebay` `vendudirect`, SA session).
       // Pas su ⇒ rien d'ajouté, et les deux listes partent INCOMPLÈTES avec la raison (rien démasqué) — jamais une liste vide.
       if (dataRp && l && rp) {
-        const lecture = await lireVenduDirect((corps) => fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify(corps) }));
+        // `vrmEcritLignes` : la route ne fait que LIRE cette ligne — sans la déclaration, son retour viderait TOUTES les lectures
+        // partagées (src/lecturesPartagees.js) et Annonces, Achats relisaient leurs sites une 2e fois (banc budget-vitesse).
+        const lecture = await lireVenduDirect((corps) => fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify(corps), vrmEcritLignes: ['ebay_tokens_vendu_direct'] }));
         const f = appliquerVenduDirect(l, rp, lecture, dataRp.commandesEbay); l = f.masq; rp = f.rp;
       }
       // (22 nov., « beaucoup plus fluide ») Republiées à chaque passage avec une heure neuve (`at`), ces deux listes rendaient les
