@@ -3961,3 +3961,4 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/publier-relier-gestes-18dec)
 - **16 déc. · Traits d'union : « tnum » retiré de `body` et des conteneurs de texte** (« e - mail ») ; gardé sur les nombres · `historique-interface-stock.md` · banc `traits-union` · geste : aucun.
 ## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/veille-chiffres-silence-18dec)
+<!-- Déplacé tel quel de CLAUDE.md §9 le 17 déc. (lot studio-suite, CLAUDE.md sous 60 Ko) -->

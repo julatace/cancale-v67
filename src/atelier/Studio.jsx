@@ -242,7 +242,8 @@ export function FeuilleEnregistrer({ ouverte, nPhotos, modeInitial = 'vrm', rais
 // `poses` : les photos FILIGRANÉES, dans l'ordre où elles sont réellement posées (les vraies images, jamais une copie
 // retouchée) ; `total` ; `numero`. Chaque photo arrivée est montrée en grand avec son animation, la suivante attend la fin
 // de la précédente (au plus une file) ; « Passer » finit tout de suite (interrompable). `onFini()` quand tout est posé ET vu.
-export function Gravure({ poses, total, numero, fini, onFini }) {
+// (17 déc., studio-suite) `attente` : toutes les poses vues mais l'article pas encore rendu ⇒ la phrase dit qu'on range (jamais un écran muet).
+export function Gravure({ poses, total, numero, fini, onFini, attente = '' }) {
   const reduit = mouvementReduit();
   const [vue, setVue] = React.useState(0);                 // le nombre de photos dont l'animation est jouée
   const [passer, setPasser] = React.useState(false);
@@ -270,7 +271,9 @@ export function Gravure({ poses, total, numero, fini, onFini }) {
       <div className="stu-grave-bande" aria-hidden="true">
         {Array.from({ length: total }, (_, i) => <span key={'g' + i} className={'stu-grave-pt' + (i < montrees ? ' is-fait' : i === montrees ? ' is-ici' : '')}>{poses[i] && i < montrees ? <img src={poses[i]} alt=""/> : null}</span>)}
       </div>
-      {enCours ? <button type="button" className="atv-lien stu-passer" onClick={() => setPasser(true)} data-stu-passer="">{tr('stu.passer')}</button> : <span className="stu-passer-cale" aria-hidden="true"/>}
+      {enCours ? <button type="button" className="atv-lien stu-passer" onClick={() => setPasser(true)} data-stu-passer="">{tr('stu.passer')}</button>
+        : attente && !fini && total > 0 && montrees >= total ? <p className="stu-passer-cale stu-attente-range" role="status" data-stu-range=""><i aria-hidden="true"/>{attente}</p>
+        : <span className="stu-passer-cale" aria-hidden="true"/>}
     </div>);
 }
 

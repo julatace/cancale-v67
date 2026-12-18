@@ -140,6 +140,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'traductions-17dec', date: '2026-12-17', titre: 'Montants et dates dans ta langue', phrase: 'En anglais « €183.00 », en allemand « 1.680,50 € ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., argent-fiche-achats) Argent : la raison d'un « — » dite, liste du bas groupée ; fiche : « Achat — » ouvre la saisie.
   { id: 'argent-fiche-clair', date: '2026-12-17', titre: 'Argent et fiche plus lisibles', phrase: 'Bénéfice expliqué, liste du bas groupée, prix d’achat en un toucher.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., studio-suite) Julien : « après le filigrane, on ne me propose plus rien » : la suite, et « En préparation ».
+  { id: 'studio-suite', date: '2026-12-17', titre: 'Après le filigrane : préparer l’annonce', phrase: 'Ou plus tard : l’article attend « En préparation » au studio.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., finitions) Un total incomplet : la somme connue, et ce qui manque nommé dessous (plus « au moins » ni « pas tout lu »).
   { id: 'filtre-statut-libre', date: '2026-12-17', titre: 'Extension : filtre de statut libre', phrase: 'Rien coché d’office : touche « En vente », seules elles restent.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'extension-coherente', date: '2026-12-17', titre: 'Extension : une seule vérité partout', phrase: 'Robot, panneau, fenêtre disent pareil ; l’ordinateur télécharge son paquet.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },

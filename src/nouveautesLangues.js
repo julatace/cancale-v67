@@ -100,6 +100,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Dinero y ficha, más legibles', 'Beneficio explicado, lista inferior agrupada, precio de compra en un toque.'],
     it: ['Soldi e scheda più leggibili', 'Utile spiegato, elenco in basso raggruppato, prezzo d’acquisto in un tocco.'],
     de: ['Geld und Artikelkarte, klarer', 'Gewinn erklärt, untere Liste gruppiert, Einkaufspreis mit einem Tipp.'],
+  'studio-suite': {
+    en: ['After the watermark: prepare the listing', 'Or later: the item waits “In progress” in the studio.'],
+    es: ['Tras la marca: preparar el anuncio', 'O más tarde: el artículo espera «En preparación» en el estudio.'],
+    it: ['Dopo la filigrana: prepara l’annuncio', 'O più tardi: l’articolo aspetta «In preparazione» nello studio.'],
+    de: ['Nach dem Wasserzeichen: Anzeige vorbereiten', 'Oder später: der Artikel wartet „In Vorbereitung“ im Studio.'],
   },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
