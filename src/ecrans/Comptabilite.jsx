@@ -903,8 +903,6 @@ const JaugeActions = aLaDemande(() => import('../JaugeActions.jsx'));
 // ⟦← App.jsx #46⟧
 // (11 nov., lot agent2-veille) Chiffres qui chutent, contrôle de nuit : chargé à la demande SANS squelette
 // (le plus souvent la carte ne rend rien — un squelette puis rien ferait sauter Ma journée).
-const VeilleJourneeParesseux = lazySur(() => import('../VeilleJournee.jsx'));
-const VeilleJournee = () => <GardeEcran nom="journee:veille"><Suspense fallback={null}><VeilleJourneeParesseux/></Suspense></GardeEcran>;
 // 5.459.1 : ImportDepart n'est plus monté ici (plus de carte d'import).
 // (24 nov., francais-demarrage) Les cartes de l'accueil (src/accueilReste/), EN BAS de Ma journée : à la demande,
 // hors du démarrage avec leur français. Rien pendant le chargement (elles sont sous tout le reste : rien ne bouge au-dessus).
@@ -27408,7 +27406,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 contrôle de cette nuit (src/VeilleJournee.jsx) : Paramètres → « Tout va bien ? ». Plus sur Ma journée. */}
             {/* (16 nov., intégration de claude/fiabilite-auto) Ce qui RESTE dans src/VeilleJournee.jsx demande un geste : un chiffre qui a
                 chuté d'un coup sans raison (« Vérifie tes annonces Vinted » · « C'est vérifié »). Rien d'autre ⇒ il ne rend rien. */}
-            {!loading && !baseKO && !premierJour ? <VeilleJournee/> : null}
+            {/* ⚠️⚠️ (18 déc., Julien : « encore un truc de débile, je viens de recevoir mon récap de mon chiffre d'affaires de juin »)
+                La carte de la veille des chiffres QUITTE Ma journée : un contrôle interne (l'app comparée à elle-même) n'est ni
+                une notification ni une carte récurrente (§2.10). Elle reste, en silence, dans Réglages → « Tout va bien ? ». */}
             {/* (14 nov., lot argent-prix — 114) Un solde fini : VRM PROPOSE « Remettre les prix », c'est SON clic qui lance (src/soldes.js). */}
             {!loading && !baseKO ? (()=>{ const a = soldesARemettre(load(CLE_SOLDES, null)); return a.length ? <GardeEcran nom="journee:soldes"><Suspense fallback={null}><SoldesJourneeL aRemettre={a} onOuvrir={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:remise-soldes')); } catch (_) {} }}/></Suspense></GardeEcran> : null; })() : null}
 

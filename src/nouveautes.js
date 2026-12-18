@@ -79,6 +79,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'messages-rangee-kops', date: '2026-12-18', titre: 'Messages : l’article à droite, le compte', phrase: 'Pseudo, compte, « il y a 6 min », l’article en vignette.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fil-article]' },
   // (18 déc., publier-relier-gestes) audit d'usage n°2, 3, 5, 6, 8 : la fiche relie l'achat sûr en un toucher, « En file » dit.
   { id: 'fiche-achat-sur', date: '2026-12-18', titre: 'Fiche : l’achat sûr en un toucher', phrase: '« C’est le même » relie, « En file » attend.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (18 déc., veille-chiffres-silence) Julien : « encore un truc de débile » — la veille des chiffres et le contrôle de nuit ne sonnent plus.
+  { id: 'controles-sans-notification', date: '2026-12-18', titre: 'Plus de « chiffre à vérifier » en notification', phrase: 'Les contrôles internes restent dans « Tout va bien ? ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.

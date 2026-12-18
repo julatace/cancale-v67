@@ -196,6 +196,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Vinted: valoraciones, seguidores, restricciones captadas', 'Lo que muestran tus páginas de Vinted llega a Salud de las cuentas.'],
     it: ['Vinted: valutazioni, follower, restrizioni acquisite', 'Ciò che mostrano le tue pagine Vinted arriva in Salute degli account.'],
     de: ['Vinted: Bewertungen, Follower, Beschränkungen erfasst', 'Was deine Vinted-Seiten zeigen, landet in Kontogesundheit.'],
+  'controles-sans-notification': {
+    en: ['No more “figure to check” notifications', 'Internal checks stay in “All good?”.'],
+    es: ['Se acabaron las notificaciones «cifra que revisar»', 'Los controles internos se quedan en «¿Todo bien?».'],
+    it: ['Basta notifiche «cifra da verificare»', 'I controlli interni restano in «Tutto bene?».'],
+    de: ['Keine Mitteilung „Zahl prüfen“ mehr', 'Interne Kontrollen bleiben in „Alles okay?“.'],
   },
   'sans-moderation': {
     en: ['No more “account moderated” alert', 'No message, no notification, the robot no longer stops for it.'],
