@@ -262,6 +262,8 @@ async function controles() {
     dit(F.retardIci({ on: false, v: '', attendue: '5.385.0' }) === null, 'D3 pas d’extension ici ⇒ rien');
     const m = F.retardIci({ on: true, v: '', attendue: '5.385.0', nav: 'orion', nomNav: 'Orion', inst: { boutique: true, lien: 'https://x' } });
     dit(m && m.version === '' && m.lien === '/VRM-Orion.xpi' && !m.boutique, 'D4 muette (avant la 5.26) = ancienne ; Orion : son paquet, jamais une boutique', m);
+    const mo = F.retardIci({ on: true, v: '5.329.0', attendue: '5.385.0', nav: 'orion', nomNav: 'Orion', inst: null, ordinateur: true });
+    dit(mo && mo.lien === '/VRM-extension.zip' && mo.nomLien === 'VRM-extension.zip', 'D4b sur un ordinateur (Orion sur Mac compris), jamais le fichier Orion : le zip', mo);
     const bq = F.retardIci({ on: true, v: '5.329.0', attendue: '5.385.0', nav: 'chrome', nomNav: 'Chrome', inst: { boutique: true, lien: 'https://chromewebstore.google.com/detail/abc', nomBoutique: 'Chrome Web Store' } });
     dit(bq && bq.boutique === 'https://chromewebstore.google.com/detail/abc', 'D5 la fiche de la boutique, seulement quand elle est publiée');
     const lignes = [

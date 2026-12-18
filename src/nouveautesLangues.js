@@ -54,6 +54,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Importi e date nella tua lingua', 'In inglese «€183.00», in tedesco «1.680,50 €».'],
     de: ['Beträge und Daten in deiner Sprache', 'Auf Englisch „€183.00“, auf Deutsch „1.680,50 €“.'],
   },
+  'favoris-marchent': {
+    en: ['Favourites: Vestiaire works, Vinted resumes alone', 'Open one like in the Vestiaire bell, then send.'],
+    es: ['Favoritos: Vestiaire funciona, Vinted sigue solo', 'Abre un me gusta en la campana de Vestiaire y envía.'],
+    it: ['Preferiti: Vestiaire riparte, Vinted riprende da solo', 'Apri un mi piace nella campanella Vestiaire, poi invia.'],
+    de: ['Favoriten: Vestiaire läuft, Vinted macht allein weiter', 'Öffne ein Like in der Vestiaire-Glocke, dann senden.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],
@@ -108,6 +114,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Resi e controversie: un caso per vendita', 'Il passo successivo, la scadenza letta, ritorno in stock.'],
     de: ['Rücksendungen und Streitfälle: ein Fall pro Verkauf', 'Der nächste Schritt, die gelesene Frist, zurück in den Bestand.'],
   },
+  'orion-annonces': {
+    en: ['iPhone: all your listings read', 'The robot no longer talks about moderation.'],
+    es: ['iPhone: todos tus anuncios leídos', 'El robot ya no habla de moderación.'],
+    it: ['iPhone: tutti i tuoi annunci letti', 'Il robot non parla più di moderazione.'],
+    de: ['iPhone: alle deine Anzeigen gelesen', 'Der Roboter spricht nicht mehr von Moderation.'],
+  },
   'anneau-delai': {
     en: ['The deadline at a glance', 'A small ring and “4 d”: to pick up, to send.'],
     es: ['El plazo de un vistazo', 'Un pequeño anillo y «4 d»: por recoger, por enviar.'],
@@ -131,6 +143,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Vendida: ves dónde sigue', 'La tarjeta dice el sitio donde el artículo sigue en línea.'],
     it: ['Venduta: vedi dove resta', 'La scheda dice il sito dove l’articolo è ancora online.'],
     de: ['Verkauft: du siehst, wo es bleibt', 'Die Karte nennt die Seite, auf der der Artikel noch online ist.'],
+  },
+  'note-acheteur-vu': {
+    en: ['The buyer’s rating in the sale', 'A member opened on Vinted shows their rating here.'],
+    es: ['La valoración del comprador en la venta', 'Un miembro abierto en Vinted muestra aquí su valoración.'],
+    it: ['La valutazione dell’acquirente nella vendita', 'Un membro aperto su Vinted mostra qui la sua valutazione.'],
+    de: ['Die Bewertung des Käufers im Verkauf', 'Ein auf Vinted geöffnetes Mitglied zeigt hier seine Bewertung.'],
+  },
+  'capte-tout-vinted': {
+    en: ['Vinted: reviews, followers, restrictions captured', 'What your Vinted pages show now reaches Account health.'],
+    es: ['Vinted: valoraciones, seguidores, restricciones captadas', 'Lo que muestran tus páginas de Vinted llega a Salud de las cuentas.'],
+    it: ['Vinted: valutazioni, follower, restrizioni acquisite', 'Ciò che mostrano le tue pagine Vinted arriva in Salute degli account.'],
+    de: ['Vinted: Bewertungen, Follower, Beschränkungen erfasst', 'Was deine Vinted-Seiten zeigen, landet in Kontogesundheit.'],
   },
   'sans-moderation': {
     en: ['No more “account moderated” alert', 'No message, no notification, the robot no longer stops for it.'],
@@ -233,6 +257,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tu resumen contable en PDF', 'Dinero, ⋯: un mes, un trimestre o un año.'],
     it: ['Il tuo riepilogo contabile in PDF', 'Soldi, ⋯: un mese, un trimestre o un anno.'],
     de: ['Deine Buchhaltungsübersicht als PDF', 'Geld, ⋯: ein Monat, ein Quartal oder ein Jahr.'],
+  },
+  'filtre-statut-libre': {
+    en: ['Extension: free status filter', 'Nothing ticked by default: tap “For sale”, only those remain.'],
+    es: ['Extensión: filtro de estado libre', 'Nada marcado de entrada: toca «En venta», solo quedan esos.'],
+    it: ['Estensione: filtro di stato libero', 'Niente spuntato di default: tocca «In vendita», restano solo quelli.'],
+    de: ['Erweiterung: freier Statusfilter', 'Nichts vorab angehakt: Tippe „Zum Verkauf“, nur diese bleiben.'],
+  },
+  'extension-coherente': {
+    en: ['Extension: one truth everywhere', 'Robot, panel, window agree; the computer downloads its own package.'],
+    es: ['Extensión: una sola verdad', 'Robot, panel y ventana coinciden; el ordenador descarga su paquete.'],
+    it: ['Estensione: una sola verità', 'Robot, pannello, finestra concordano; il computer scarica il suo pacchetto.'],
+    de: ['Erweiterung: eine Wahrheit überall', 'Roboter, Panel, Fenster sagen dasselbe; der Computer lädt sein Paket.'],
   },
   'manque-nomme': {
     en: ['What is missing, said plainly', 'The known total, and below: 3 sales without an amount.'],
