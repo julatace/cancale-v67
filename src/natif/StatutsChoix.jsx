@@ -62,7 +62,9 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
     return (
       <div className={'stc stc-a ' + className} data-stc="a">
         <Segmente forme="capsule" className="stc-seg" libelle={libelle} valeur={valeur} onChange={choisir}
-          options={vus.map((o) => ({ cle: o.cle, libelle: o.libelle, n: o.cle === valeur ? texteNCourt(o.n) || undefined : undefined, attrs: o.attrs }))}/>
+          options={vus.map((o) => ({ cle: o.cle, n: undefined, attrs: o.attrs,
+            // Le nombre dans le libellé (pas le `n` du segmenté : Ventes et Achats le collaient au nom, règles d'écran d'avant).
+            libelle: o.cle === valeur && texteNCourt(o.n) ? <span className="stc-seg-lib">{o.libelle}<span className="stc-seg-n">{texteNCourt(o.n)}</span></span> : o.libelle }))}/>
         {autres.length ? <Pilule rond icone={<IconeV3 nom="points" taille={20}/>} libelle={tr('stc.autres')} onClick={() => setFeuille(true)}
           className="stc-rond" attrs={{ 'data-stc-autres': String(autres.length), 'aria-haspopup': 'dialog' }}/> : null}
         <FeuilleStatuts ouverte={feuille} onFermer={() => setFeuille(false)} titre={tr('stc.autres')} options={autres} valeur={valeur} choisir={choisir}/>
