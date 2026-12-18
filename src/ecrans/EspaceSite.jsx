@@ -26,7 +26,7 @@ import { IconeV3 } from '../natif/v3.jsx';
 import { load, onCloudReady, lireCapturesDetail, useComptesAutresSites, fetchVintedListings, fetchVintedOrders, orderPhoto, classifyOrderStatus, isAtRelayStatus, tsCommande, lbcListingsSession, annonceLbcEnVente, PhotoVinted } from '../App.jsx';
 import { photoArticle } from '../photosArticles.js';
 import { abonnerNombresAnnonces, lireNombresAnnonces } from '../plateformes/nombresAnnonces.js';
-import { nombresEspace, chiffreCase, clesPasSu, infosEspace, caseAction, phraseCompte, dernieresDuSite, apercuPhotos, pileAchats, PHOTOS_CASE_MAX, comptesIdentifies, photosDesVentes } from './espaceNombres.js';
+import { nombresEspace, chiffreCase, clesPasSu, infosEspace, caseAction, phraseCompte, dernieresDuSite, apercuPhotos, pileAchats, PHOTOS_CASE_MAX, comptesIdentifies } from './espaceNombres.js';
 import { Lab, PhotosQuatre, VignetteVenteV4 } from '../natif/v4.jsx';
 import { CaseInventaire } from '../natif/Jeu.jsx';
 import './espace-site.css';
@@ -184,14 +184,11 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
     ? (Array.isArray(comptes) && comptes.length ? (comptes.length === 1 ? String(comptes[0].login || '') : tr('esc.c.plusieurs', { n: comptes.length })) : '')
     : (ca && ca.length ? (ca.length === 1 ? String(ca[0].nom || '') : tr('esc.c.plusieurs', { n: ca.length })) : '');
   const dvs = dernieresDuSite(pubs.dernieres, site);
-  const photos = photosDesVentes(dvs);
   const enLigneHeros = dir === 'a' && Number.isFinite(n.annonces);
-  const ventesDansVitrine = dir === 'c' && photos.length > 0;
   const ap = useApercus(site, comptes, dir === 'a');
-  const allerComptes = site === 'vinted' && Array.isArray(comptes) && comptes.length > 1 && onAller ? () => onAller({ vue: 'vintedaccounts' }) : null;
   return (
     <Page titre={tr('onglets.site.' + site)} attrs={{ 'data-espace-site': site, 'data-esc-identite': dir || undefined }}>
-      {dir ? <IdentiteSite site={site} direction={dir} ligne={ligne} qui={qui} enLigne={n.annonces} photos={photos} onComptes={allerComptes} onVentes={onAller ? () => onAller({ section: 'ventes' }) : null}/> : null}
+      {dir ? <IdentiteSite site={site} direction={dir} ligne={ligne} qui={qui} enLigne={n.annonces}/> : null}
       {site === 'vinted' && !dir ? <LigneCompte comptes={comptes} onComptes={() => onAller && onAller({ vue: 'vintedaccounts' })}/> : null}
       <div className="vrm-esc-grille" data-espace-site-rubriques={site} data-esc-cases={String(l.length)}>
         {l.map(([cle, icone, ou]) => (
@@ -200,7 +197,7 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
         ))}
       </div>
       {/* (17 déc. soir) « Dernières ventes » de CE site : la bande de Ma journée (mêmes vignettes, le prix dessous), cachée sans vente. */}
-      {(() => { const dv = ventesDansVitrine ? [] : dvs; return dv.length ? (
+      {(() => { const dv = dvs; return dv.length ? (
         <div className="vrm-esc-ventes" data-esc-dernieres={String(dv.length)}>
           <Lab>{tr('v2.dv.titre')}</Lab>
           <PhotosQuatre pied={dv.map((l) => l.prix || '')} attrs={{ 'data-esc-ventes-photos': '' }}>

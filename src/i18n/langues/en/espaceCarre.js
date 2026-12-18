@@ -29,10 +29,6 @@ export default {
   // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
   "esc.ajour": "up to date",
   "ids.enligne": {"one": "item online", "other": "items online"},
-  "ids.carte.membre": "Your account",
-  "ids.carte.ouvrir": "My {site} accounts",
-  "ids.vitrine.titre": "Latest sales",
-  "ids.vitrine.ouvrir": "{site} sales",
   "esc.i.relire": "Tap to refresh",
   "esc.i.pasLu": "Not read yet",
   "esc.voir": "See the list",

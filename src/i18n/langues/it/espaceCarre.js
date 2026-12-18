@@ -29,10 +29,6 @@ export default {
   // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
   "esc.ajour": "aggiornato",
   "ids.enligne": {"one": "articolo online", "other": "articoli online"},
-  "ids.carte.membre": "Il tuo account",
-  "ids.carte.ouvrir": "I miei account {site}",
-  "ids.vitrine.titre": "Ultime vendite",
-  "ids.vitrine.ouvrir": "Vendite {site}",
   "esc.i.relire": "Tocca per rileggere",
   "esc.i.pasLu": "Non ancora letto",
   "esc.voir": "Vedi l’elenco",

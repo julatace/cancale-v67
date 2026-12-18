@@ -1,15 +1,15 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC « identite-sites » (18 déc.) — l'IDENTITÉ des quatre espaces de site (Vinted, Leboncoin, eBay, Vestiaire).
-//  Julien : « quand tu arrives sur l'onglet Vinted, ça n'a pas d'identité ». Trois directions (src/ecrans/IdentiteSite.jsx) :
-//    A « Enseigne » (le grand chiffre et le logo en filigrane) · B « Carte de membre » · C « Vitrine » (photos des ventes).
+//  Julien : « quand tu arrives sur l'onglet Vinted, ça n'a pas d'identité ». La direction choisie
+//    (src/ecrans/IdentiteSite.jsx) : A « Enseigne » (le grand chiffre et le logo en filigrane) ; B et C, proposées, sont retirées.
 //  Base INVENTÉE (harnais `_ux-harnais.cjs` ; eBay : le faux eBay de `espace-ebay.cjs`), rien ne sort, aucune donnée réelle.
-//  Il CAPTURE les quatre espaces et MESURE, pour chaque direction :
+//  Il CAPTURE les quatre espaces et MESURE :
 //   I1 le bloc d'identité est là, porte SA direction et SON site ; I2 il ne déborde pas de l'écran, garde la marge ;
 //   I3 aucun bouton plein dans le bloc, cible ≥ 44 px quand il se touche ; I4 le texte du bloc ≥ 4,5:1 sur son fond ;
 //   I5 « pas su » ne s'écrit jamais 0 (A : pas de grand chiffre quand on ne sait pas) ; I6 aucune erreur de page ;
 //   I8 (A) aucune case vide : Annonces montre ses dernières annonces en photo, Achats son chiffre et la pile de ses achats ;
 //   I8d chaque « — » dit sa raison sur la case.
-//  `VARIANTES=avant,a,b,c` (avant = aucun réglage posé : ce que la branche montre par défaut), `SITES=vinted,leboncoin,ebay,vestiaire`,
+//  `VARIANTES=avant,a` (avant = aucun réglage posé : ce que la branche montre par défaut), `SITES=vinted,leboncoin,ebay,vestiaire`,
 //  `THEMES=sombre`, `LARGEURS=390`, `SHOTS=<dossier>`.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -22,7 +22,7 @@ const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || (5600 + Math.floor(Math.random() * 300));
 const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
-const VARIANTES = liste('VARIANTES', 'a,b,c');
+const VARIANTES = liste('VARIANTES', 'a');
 const SITES = liste('SITES', 'vinted,leboncoin,ebay,vestiaire');
 const THEMES = liste('THEMES', 'sombre');
 const LARGEURS = liste('LARGEURS', '390').map(Number);

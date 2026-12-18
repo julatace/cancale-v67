@@ -283,8 +283,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     const dir = directionIdentite();
     return (
       <>
-        {dir ? <IdentiteSite site="ebay" direction={dir} ligne={compteNom || ''} qui={compteNom || ''} enLigne={r.enLigne ? r.enLigne.n : r.enLigne}
-          photos={r.enLigne && Array.isArray(r.enLigne.photos) ? r.enLigne.photos : []} onVentes={() => montrerPartie('ventes')}/> : null}
+        {dir ? <IdentiteSite site="ebay" direction={dir} ligne={compteNom || ''} qui={compteNom || ''} enLigne={r.enLigne ? r.enLigne.n : r.enLigne}/> : null}
         {n > 0 ? (
           <ListeGroupee attrs={{ 'data-ebe-geste': 'envoyer' }}>
             {/* (11 déc., choix de Julien) « Imprimer le bordereau » : eBay fournit l'étiquette PRÉPAYÉE (l'acheteur a payé le

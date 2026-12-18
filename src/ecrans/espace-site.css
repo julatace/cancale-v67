@@ -110,74 +110,11 @@
 :root:root body .vrm-ids-a .vrm-ids-chiffre { font: var(--n-v3-heros-graisse, 800) 56px/56px var(--n-police) !important; letter-spacing: var(--n-v3-heros-serre, -.045em) !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre) !important; }
 :root:root body .vrm-ids-a .vrm-ids-libelle { margin-top: 4px !important; font: 600 15px/20px var(--n-police) !important; color: var(--n-v3-gris-2) !important; }
 
-/* ── B · LA CARTE DE MEMBRE : un objet, une matière par site ──────────────────────────────────────────────────────────────── */
-:root:root body .vrm-ids-b {
-  --ids-mat-1: #2A2C31; --ids-mat-2: #16171A; --ids-mat-encre: #FFFFFF; --ids-mat-doux: rgb(255 255 255 / .74); --ids-mat-tuile: rgb(255 255 255 / .14);
-  display: flex !important; flex-direction: column !important; justify-content: space-between !important; min-height: 176px !important; padding: 18px !important;
-  background: linear-gradient(150deg, var(--ids-mat-1) 0%, var(--ids-mat-2) 78%) !important; color: var(--ids-mat-encre) !important;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 10px 28px rgb(0 0 0 / .28) !important;
-}
-/* Les matières : Vinted pétrole (sa teinte, assombrie), Leboncoin graphite, eBay acier, Vestiaire ivoire. */
-:root:root body .vrm-ids-b[data-ids-site="vinted"] { --ids-mat-1: color-mix(in srgb, var(--ids-teinte) 34%, #101416); --ids-mat-2: #0C1213; }
-:root:root body .vrm-ids-b[data-ids-site="leboncoin"] { --ids-mat-1: #34322F; --ids-mat-2: #171615; }
-:root:root body .vrm-ids-b[data-ids-site="ebay"] { --ids-mat-1: #2C3139; --ids-mat-2: #121419; }
-:root:root body .vrm-ids-b[data-ids-site="vestiaire"] { --ids-mat-1: #F6F2EA; --ids-mat-2: #DDD6C8; --ids-mat-encre: #17150F; --ids-mat-doux: rgb(23 21 15 / .72); --ids-mat-tuile: rgb(23 21 15 / .08); box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 10px 28px rgb(0 0 0 / .28) !important; }
-/* Le grain : un guilloché très fin, comme une carte imprimée. */
-:root:root body .vrm-ids-b .vrm-ids-grain {
-  position: absolute !important; inset: 0 !important; z-index: -1 !important; pointer-events: none !important; opacity: .07 !important;
-  background: repeating-radial-gradient(circle at 115% -20%, currentColor 0 1px, transparent 1px 7px) !important;
-}
-:root:root body .vrm-ids-b .vrm-ids-carte-haut, :root:root body .vrm-ids-b .vrm-ids-carte-bas { display: flex !important; align-items: center !important; gap: 12px !important; min-width: 0 !important; }
-:root:root body .vrm-ids-b .vrm-ids-carte-haut { justify-content: space-between !important; }
-:root:root body .vrm-ids-b .vrm-ids-site { font: 600 14px/18px var(--n-police) !important; color: var(--ids-mat-doux) !important; letter-spacing: .01em !important; }
-:root:root body .vrm-ids-b[data-ids-site="vestiaire"] .vrm-ids-site { font-family: ui-serif, "New York", Georgia, serif !important; font-style: italic !important; font-weight: 500 !important; font-size: 15px !important; }
-:root:root body .vrm-ids-b .vrm-ids-carte-bas { margin-top: 28px !important; }
-:root:root body .vrm-ids-b .vrm-ids-avatar {
-  flex: none !important; display: grid !important; place-items: center !important; width: 44px !important; height: 44px !important; border-radius: 50% !important;
-  background: var(--ids-mat-encre) !important; color: var(--ids-mat-2) !important; font: 700 19px/1 var(--n-police) !important;
-}
-:root:root body .vrm-ids-b .vrm-ids-qui { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; flex: 1 !important; }
-:root:root body .vrm-ids-b .vrm-ids-pseudo { min-width: 0 !important; overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important; font: 700 22px/26px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--ids-mat-encre) !important; }
-:root:root body .vrm-ids-b .vrm-ids-ligne { color: var(--ids-mat-doux) !important; }
-:root:root body .vrm-ids-b .vrm-ids-chevron { flex: none !important; font: 400 26px/1 var(--n-police) !important; color: var(--ids-mat-doux) !important; }
-
-/* ── C · LA VITRINE : la couverture des dernières ventes du site ──────────────────────────────────────────────────────────── */
-:root:root body .vrm-ids-c { height: 176px !important; background: var(--n-v3-surface) !important; }
-:root:root body .vrm-ids-c .vrm-ids-fond-photo {
-  position: absolute !important; inset: -30px !important; z-index: -2 !important; background-size: cover !important; background-position: center !important;
-  filter: blur(26px) saturate(1.35) !important; transform: scale(1.15) !important; opacity: .9 !important;
-}
-:root:root body .vrm-ids-c .vrm-ids-voile { position: absolute !important; inset: 0 !important; z-index: -1 !important; background: linear-gradient(90deg, rgb(10 10 12 / .86) 0%, rgb(10 10 12 / .62) 46%, rgb(10 10 12 / .12) 100%) !important; }
-:root:root body .vrm-ids-c .vrm-ids-eventail { position: absolute !important; right: 14px !important; top: 50% !important; width: 168px !important; height: 128px !important; transform: translateY(-50%) !important; }
-:root:root body .vrm-ids-c .vrm-ids-vignette {
-  position: absolute !important; top: 14px !important; width: 96px !important; height: 96px !important; object-fit: cover !important; border-radius: 18px !important;
-  background: var(--n-v3-surface-2) !important; box-shadow: 0 0 0 2px rgb(255 255 255 / .9), 0 10px 24px rgb(0 0 0 / .4) !important;
-}
-:root:root body .vrm-ids-c .vrm-ids-v0 { right: 0 !important; transform: rotate(7deg) !important; z-index: 1 !important; }
-:root:root body .vrm-ids-c .vrm-ids-v1 { right: 36px !important; transform: rotate(-2deg) translateY(4px) !important; z-index: 2 !important; }
-:root:root body .vrm-ids-c .vrm-ids-v2 { right: 72px !important; transform: rotate(-10deg) translateY(10px) !important; z-index: 3 !important; }
-:root:root body .vrm-ids-c .vrm-ids-photo-vide { display: block !important; }
-:root:root body .vrm-ids-c .vrm-ids-vitrine-texte { position: absolute !important; left: 18px !important; bottom: 16px !important; right: 18px !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 12px !important; }
-:root:root body .vrm-ids-c .vrm-ids-qui { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; max-width: 52% !important; }
-:root:root body .vrm-ids-c .vrm-ids-titre { font: 700 20px/24px var(--n-police) !important; letter-spacing: -.02em !important; white-space: nowrap !important; }
-:root:root body .vrm-ids-c-photos { color: #FFFFFF !important; }
-:root:root body .vrm-ids-c-photos .vrm-ids-ligne { color: rgb(255 255 255 / .78) !important; }
-:root:root body .vrm-ids-c:not(.vrm-ids-c-photos) .vrm-ids-qui { max-width: 100% !important; }
-:root:root body .vrm-ids-c:not(.vrm-ids-c-photos) .vrm-ids-ligne { color: var(--n-v3-gris-2) !important; }
-/* Sans photo : la marque du site en motif (tuile de papier peint), à peine visible, comme une toile monogrammée. */
-:root:root body .vrm-ids-c .vrm-ids-motif {
-  position: absolute !important; inset: -24px -40px !important; z-index: -1 !important; display: grid !important; grid-template-columns: repeat(6, 1fr) !important;
-  gap: 22px 18px !important; place-items: center !important; transform: rotate(-12deg) !important; opacity: .09 !important; color: var(--n-v3-encre) !important; pointer-events: none !important;
-}
-:root:root body .vrm-ids-c .vrm-ids-motif > :nth-child(12n+7), :root:root body .vrm-ids-c .vrm-ids-motif > :nth-child(12n+8), :root:root body .vrm-ids-c .vrm-ids-motif > :nth-child(12n+9),
-:root:root body .vrm-ids-c .vrm-ids-motif > :nth-child(12n+10), :root:root body .vrm-ids-c .vrm-ids-motif > :nth-child(12n+11), :root:root body .vrm-ids-c .vrm-ids-motif > :nth-child(12n+12) { transform: translateX(28px) !important; }
-
 /* Dans l'espace eBay (colonne `n-v4-col`, qui porte déjà sa marge) : pleine largeur de la colonne, sans marge en plus — sinon un
-   bloc dont tout le contenu est posé en absolu (C, un bouton) se réduit à rien. */
+   bloc se réduit à rien. */
 :root:root body .vrm-ebe .vrm-ids { align-self: stretch !important; width: 100% !important; margin-inline: 0 !important; flex: none !important; }   /* un <button> en bloc ne s'étire pas seul */
 @media (min-width: 700px) {
   :root:root body .vrm-ids { max-width: 960px !important; margin-top: 16px !important; }
-  :root:root body .vrm-ids-c .vrm-ids-qui { max-width: 60% !important; }
 }
 @media (prefers-reduced-motion: reduce) { :root:root body button.vrm-ids { transition: none !important; } :root:root body button.vrm-ids:active { transform: none !important; } }
 
@@ -187,21 +124,17 @@
   html:root:root body .vrm-ids .vrm-marque-site.vrm-marque-site.vrm-ids-tuile[data-ms-forme="tuile"] { flex: none !important; width: 40px !important; height: 40px !important; border-radius: 12px !important; box-shadow: none !important; }
   html:root:root body .vrm-ids-a .vrm-marque-site.vrm-marque-site.vrm-ids-tuile[data-ms-forme="tuile"] { background-color: var(--n-v3-encre) !important; color: var(--n-v3-surface) !important; }
   html:root:root body .vrm-ids-a[data-ids-site="vinted"] .vrm-marque-site.vrm-marque-site.vrm-ids-tuile[data-ms-forme="tuile"] { background-color: var(--ids-teinte) !important; color: #FFFFFF !important; }
-  html:root:root body .vrm-ids-b .vrm-marque-site.vrm-marque-site.vrm-ids-tuile[data-ms-forme="tuile"] { background-color: var(--ids-mat-tuile) !important; color: var(--ids-mat-encre) !important; }
-  html:root:root body .vrm-ids-c-photos .vrm-marque-site.vrm-marque-site.vrm-ids-tuile[data-ms-forme="tuile"] { background-color: #FFFFFF !important; color: #111113 !important; }
-  html:root:root body .vrm-ids-c:not(.vrm-ids-c-photos) .vrm-marque-site.vrm-marque-site.vrm-ids-tuile[data-ms-forme="tuile"] { background-color: var(--n-v3-encre) !important; color: var(--n-v3-surface) !important; }
   html:root:root body .vrm-ids .vrm-ids-tuile .vrm-ms-dessin { transform: scale(1.12) !important; }
 }
 
 /* ── Ce qui change avec le bloc d'identité, sur TOUTES les directions (capture de Julien du 18 déc.) ───────────────────────────
-   1. les tuiles d'icône ne sont plus des pastilles BLANCHES pleines en sombre (« elles crient ») : un gris doux, l'icône à l'encre ;
-      en A (Enseigne), Vinted les teinte de SA couleur, à 16 % ;
+   1. les tuiles d'icône ne sont plus des pastilles BLANCHES pleines en sombre (« elles crient ») : un gris doux, l'icône à l'encre (la teinte
+      du site reste dans l'enseigne : une tuile d'icône en couleur vive est refusée, audit-icones-style I2) ;
    2. un 0 sans geste (favoris, republier) : une coche et « à jour », pas un « 0 » géant ;
    3. le bas de page laisse passer la barre du bas et le bord arrondi de l'iPhone (les prix des dernières ventes étaient coupés). */
 :root:root body [data-esc-identite] .vrm-esc-ic, :root:root[data-theme="dark"] body [data-esc-identite] .vrm-esc-ic {
   background: color-mix(in srgb, var(--n-v3-encre) 9%, var(--n-v3-surface)) !important; color: var(--n-v3-encre) !important;
 }
-:root:root body [data-esc-identite="a"][data-espace-site="vinted"] .vrm-esc-ic { background: color-mix(in srgb, #09B1BA 18%, var(--n-v3-surface)) !important; color: color-mix(in srgb, #09B1BA 55%, var(--n-v3-encre)) !important; }
 :root:root body .vrm-esc-ajour { display: inline-grid !important; place-items: center !important; width: 36px !important; height: 36px !important; margin-top: 8px !important; border-radius: 50% !important; background: color-mix(in srgb, var(--n-v3-encre) 9%, var(--n-v3-surface)) !important; color: var(--n-v3-gris-2) !important; }
 :root:root body .vrm-esc-ajour svg { width: 20px !important; height: 20px !important; }
 :root:root body [data-esc-identite] { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }

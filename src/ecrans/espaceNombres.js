@@ -134,7 +134,5 @@ export function pileAchats(n, ap) {
   return ap.derniers;
 }
 
-// Le bloc d'identité : les comptes Leboncoin / Vestiaire dont l'extension a LU le pseudo (jamais un compte « non identifié » nommé),
-// et les photos des dernières ventes du site (les lignes de `dernieresDuSite`).
+// Le bloc d'identité : les comptes Leboncoin / Vestiaire dont l'extension a LU le pseudo (jamais un compte « non identifié » nommé).
 export const comptesIdentifies = (liste) => (Array.isArray(liste) ? liste.filter((c) => c && !c.nonIdentifie) : null);
-export const photosDesVentes = (dvs) => (Array.isArray(dvs) ? dvs.map((x) => x && x.photo).filter(Boolean) : []);
