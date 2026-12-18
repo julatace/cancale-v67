@@ -3047,16 +3047,18 @@
   .vu-aa-tot { font: 650 15px/1.3 var(--vu-police); }
   .vu-aa-note { margin: 0; font-size: 13px; color: var(--n-encre-2, var(--vu-muet)); }
   .vu-aa-l { border: 1px solid var(--n-trait, var(--vu-filet)); border-radius: 14px; background: var(--n-carte, var(--vu-plaque)); color: var(--n-encre, var(--vu-encre)); overflow: hidden; }
-  .vu-aa-l > summary { list-style: none; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 10px; gap: 10px; align-items: center; min-height: 60px; padding: 8px 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .vu-aa-l > summary { list-style: none; display: grid; grid-template-columns: 44px minmax(0, 1fr) 10px; gap: 6px 10px; align-items: center; min-height: 60px; padding: 8px 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .vu-aa-l > summary::-webkit-details-marker { display: none; }
-  .vu-aa-l > summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); opacity: .4; justify-self: center; }
+  .vu-aa-l > summary::after { content: ''; grid-column: 3; grid-row: 1 / span 2; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); opacity: .4; justify-self: center; }
   .vu-aa-l[open] > summary::after { transform: rotate(225deg); }
   .vu-aa-l > summary:focus-visible { outline: none; box-shadow: inset var(--vu-anneau); }
+  /* 18 déc. : la pastille d'état (.vu-aa-d) sur SA ligne sous le titre, la photo et le chevron sur les deux lignes : à 390 px elle recouvrait « Nouveau lien · … » (banc republier-verif, contrôle C). */
+  .vu-aa-l > summary > .vu-aa-img { grid-row: 1 / span 2; }
   .vu-aa-img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; display: block; background: var(--n-neutre, var(--vu-socle)); }
   .vu-aa-ti { min-width: 0; display: grid; gap: 2px; }
   .vu-aa-ti b { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
-  .vu-aa-ti small { display: flex; gap: 6px; align-items: center; color: var(--n-encre-2, var(--vu-muet)); font-size: 12px; }
-  .vu-aa-d { font: 600 13px/1.2 var(--vu-police); white-space: normal; max-width: 48vw; text-align: center; justify-self: end; padding: 3px 8px; border-radius: 6px; background: var(--vu-chg); color: var(--vu-chg-encre); font-variant-numeric: tabular-nums; }
+  .vu-aa-ti small { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; min-width: 0; overflow-wrap: anywhere; color: var(--n-encre-2, var(--vu-muet)); font-size: 12px; }
+  .vu-aa-d { grid-column: 2; grid-row: 2; font: 600 13px/1.2 var(--vu-police); white-space: normal; max-width: 100%; text-align: start; justify-self: start; padding: 3px 8px; border-radius: 6px; background: var(--vu-chg); color: var(--vu-chg-encre); font-variant-numeric: tabular-nums; }
   .vu-aa-d[data-ton="ambre"] { background: var(--vu-ambre-fond); color: var(--vu-ambre); }
   .vu-aa-t { display: grid; grid-template-columns: minmax(78px, .7fr) minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--n-trait, var(--vu-filet)); font-variant-numeric: tabular-nums; }
   .vu-aa-t > div { padding: 8px 10px; min-width: 0; border-top: 1px solid var(--n-trait, var(--vu-filet)); overflow-wrap: anywhere; }

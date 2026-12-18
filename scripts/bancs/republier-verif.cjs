@@ -12,6 +12,8 @@ require('./_porte-banc.cjs');
 //   V3  la frise : Coffre ✓ Brouillon ✓ Supprimée ✓, « En ligne » = « Vinted vérifie » (data-etat="verif"), jamais « arrêtée ici »
 //   V4  la phrase dit que VRM la relit seul ; aucun « Reprendre » ; « Voir sur Vinted » vers la NOUVELLE annonce
 //   T   cibles ≥ 44 px, rien ne déborde, aucune erreur de page
+//   C   aucun chevauchement dans l'en-tête de chaque ligne (photo, titre, N°, nouveau lien, pastille d'état : rectangles
+//       deux à deux disjoints, rien coupé) — l'état « Vinted vérifie » ET un état refusé au titre long
 //  `BANC_EXT=<dossier>` juge une autre extension (le code d'avant : rouge). Captures : BANC_CAPTURES ou
 //  scripts/bancs/captures/republier-verif (jamais commitées). Données inventées.
 // ════════════════════════════════════════════════════════════════════════════
@@ -53,6 +55,29 @@ async function fauxChrome(pg, etat, extra) {
 }
 const injecter = async (pg, srcs) => { for (const s of srcs) await pg.evaluate((js) => { const e = document.createElement('script'); e.textContent = js; document.documentElement.appendChild(e); }, s); };
 
+// C : dans chaque en-tête de ligne, les rectangles visibles (photo, titre, N°, nouveau lien, pastille) sont disjoints deux à deux,
+// et aucun texte n'est coupé (scrollWidth > clientWidth) ni ne sort de la carte.
+const CHEVAUCHE = () => {
+  const o = document.getElementById('vrm-action') && document.getElementById('vrm-action').shadowRoot; if (!o) return null;
+  const S = [...o.querySelectorAll('.vu-aa-l > summary')]; const fautes = [];
+  for (const s of S) {
+    const carte = s.getBoundingClientRect();
+    const els = [...s.querySelectorAll('.vu-aa-img, .vu-aa-ti b, .vu-aa-ti small > *, .vu-aa-d')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+    const R = els.map((e) => e.getBoundingClientRect());
+    for (let i = 0; i < R.length; i++) {
+      const a = R[i];
+      if (a.left < carte.left - 1 || a.right > carte.right + 1) fautes.push('sort:' + els[i].className + ':' + (els[i].textContent || '').slice(0, 30));
+      if (els[i].scrollWidth > els[i].clientWidth + 1 && !els[i].matches('.vu-aa-ti b')) fautes.push('coupe:' + (els[i].textContent || '').slice(0, 30));
+      for (let j = i + 1; j < R.length; j++) {
+        const b = R[j]; if (els[i].contains(els[j]) || els[j].contains(els[i])) continue;
+        const x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (x > 1 && y > 1) fautes.push('dessus:' + (els[i].textContent || els[i].className).slice(0, 24) + ' / ' + (els[j].textContent || els[j].className).slice(0, 24));
+      }
+    }
+  }
+  return { n: S.length, fautes };
+};
+
 // L'état de fin, bâti par le VRAI fond : la republication acceptée (identifiant rendu), Vinted la vérifie.
 function etatFin() {
   const f = faireFond({ src: path.join(EXT, 'background.js'), lignes: {}, store: {}, vinted: () => ({ status: 404, body: {} }) });
@@ -63,7 +88,12 @@ function etatFin() {
   const r = { accepte: true, etape: 'verification', draftId: '88001', nouvelId: '88001', nouveau: 54, raison: 'Publiée : Vinted la vérifie.' };
   const fm = f.ctx.finModif('republier', a0, a0.item, r, { prix: 60, depuis: t - 12 * 864e5, statut: 'en_vente' }, null);
   const okR = !!(fm && fm.bilan && fm.bilan[0] && fm.bilan[0].ok === true);
-  return { pendant: Object.assign({}, a0, { maj: t - 1000 }), final: Object.assign({}, a0, fm, { actif: false, enCours: false, fait: okR ? 1 : 0, nFini: 1, fin: { at: t, raison: 'fini' }, maj: t }) };
+  // Un second état : refusée (pastille ambre), titre long, autre N° — même contrôle de chevauchement.
+  const it2 = { id: '9102', titre: 'Baskets montantes cuir grainé blanc cassé édition limitée taille 44', num: 'B1207', photo: 'https://images1.vinted.net/t/banc/f800/2.jpeg' };
+  const a1 = Object.assign({}, a0, { item: it2, modif: { id: '9102', sorte: 'republier', debut: t - 600000, preuves: { coffre: t - 600000, brouillon: t - 590000 } } });
+  const fm2 = f.ctx.finModif('republier', a1, it2, { accepte: false, etape: 'supprimer', raison: 'Vinted a refusé la suppression.' }, { prix: 75, depuis: t - 30 * 864e5, statut: 'en_vente' }, null);
+  const deux = Object.assign({}, a0, fm, { actif: false, enCours: false, total: 2, fait: okR ? 1 : 0, nFini: 2, bilan: [].concat(fm.bilan || [], (fm2 && fm2.bilan) || []), fin: { at: t, raison: 'fini' }, maj: t + 1 });
+  return { deux, pendant: Object.assign({}, a0, { maj: t - 1000 }), final: Object.assign({}, a0, fm, { actif: false, enCours: false, fait: okR ? 1 : 0, nFini: 1, fin: { at: t, raison: 'fini' }, maj: t }) };
 }
 
 (async () => {
@@ -99,6 +129,12 @@ function etatFin() {
         return { petits, deb }; });
       dit(!m.petits.length && !m.deb && !t.erreurs.length, `T ${T} cibles ≥ 44 px, rien ne déborde, aucune erreur`, JSON.stringify({ m, e: t.erreurs }));
       try { await pg.evaluate(() => { const l = document.getElementById('vrm-action').shadowRoot.querySelector('[data-bilan-ligne="9101"]'); if (l) l.open = true; }); await pg.waitForTimeout(150); await pg.screenshot({ path: path.join(SORTIE, `${vp.largeur}-${vp.scheme}-bilan.png`) }); } catch (_) {}
+      const c1 = await pg.evaluate(CHEVAUCHE);
+      await pg.evaluate((x) => window.__poser(x), a.deux);
+      await pg.waitForTimeout(600);
+      const c2 = await pg.evaluate(CHEVAUCHE);
+      dit(c1 && c1.n >= 1 && !c1.fautes.length && c2 && c2.n >= 2 && !c2.fautes.length, `C ${T} aucun chevauchement dans l'en-tête des lignes (vérifie ; refusée au titre long), rien coupé`, JSON.stringify({ c1, c2 }));
+      try { await pg.screenshot({ path: path.join(SORTIE, `${vp.largeur}-${vp.scheme}-deux-etats.png`) }); } catch (_) {}
       await t.ctx.close();
     }
   } finally { await nav.close(); }
