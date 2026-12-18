@@ -73,10 +73,14 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
           const lignes = [...document.querySelectorAll('[data-tt-tableau] [data-tt-ligne]')].filter((r) => r.getClientRects().length);
           return { n: lignes.length, hMax: Math.max(0, ...lignes.map((l) => { const t = l.querySelector('.n-tt-article-titre'); return t ? Math.round(t.getBoundingClientRect().height) : 99; })),
             dates: lignes.map((l) => { const c = l.querySelector('[data-tt-col="date"]'); return !c ? 'sans' : c.querySelector('[data-tt-quand]') ? 'quand' : /^—$/.test(c.textContent.trim()) ? 'vide' : 'autre'; }),
-            point: document.querySelectorAll('[data-vn="ventes"] [data-av-relais], [data-vn="ventes"] [data-vr-relais]').length };
+            point: document.querySelectorAll('[data-vn="ventes"] [data-av-relais], [data-vn="ventes"] [data-vr-relais]').length,
+            prixLus: lignes.filter((l) => { const c = l.querySelector('[data-tt-col="prix"]'); return c && /\d/.test(c.textContent); }).length,
+            numsLus: lignes.filter((l) => l.querySelector('[data-tt-col="numero"] .n-plaque')).length };
         });
         dire(V.n > 0 && V.hMax <= 22, `${vue} · A2 Ventes : le titre sur une ligne (${V.n} rangées, max ${V.hMax} px)`);
         dire(V.n > 0 && V.dates.every((d) => d === 'quand' || d === 'vide'), `${vue} · A2 la date de vente écrite comme un moment, « — » si pas sue (${[...new Set(V.dates)].join(',')})`);
+        // Le reste de la ligne n'est pas perdu (18 déc. : un commentaire collé au milieu de l'objet de la ligne avait effacé N°, prix, date).
+        dire(V.prixLus > 0 && V.numsLus > 0, `${vue} · A2 le N° et le prix de chaque vente restent écrits (${V.numsLus} N°, ${V.prixLus} prix sur ${V.n})`);
         dire(V.point === 0, `${vue} · A2 aucun point relais sur une vente (${V.point})`);
         const cv = await sansCompte(o);
         dire(cv === 0, `${vue} · C Ventes : un seul compte ⇒ aucun compte écrit (${cv})`);
