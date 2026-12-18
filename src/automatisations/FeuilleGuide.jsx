@@ -17,7 +17,7 @@ import { apercuOffres, baissesPrevues, resumeBaisse, effetAutomatisme } from './
 const euros = (c) => (Number.isInteger(c) ? `${(c / 100).toLocaleString(localeCourante(), { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })} €` : '—');
 const GARDES = { favorisAuto: 3, offres: 3, refus: 2, paliers: 3, relanceOffres: 2, baisse: 3, masquer: 3, retirerLbc: 3, retirerVc: 2, lotFavoris: 3, bordereau: 2, msgVente: 2, msgEvaluation: 2, eval5: 2 };
 
-const effetPhrase = (ef) => { const v = { n: Number(ef.n) || 0, nb: nombre(ef.n) }; return ef.k === 'mini' ? tr('ac.f.effet.mini', v) : ef.k === 'plancher' ? tr('ac.f.effet.plancher', v) : ef.k === 'refus' ? tr('ac.f.effet.refus', v) : tr('ac.f.effet.liste', v); };
+const effetPhrase = (ef) => { const v = { n: Number(ef.n) || 0, nb: nombre(ef.n) }; if (ef.pasSu) return tr('ac.f.effet.pasSu'); return ef.k === 'mini' ? tr('ac.f.effet.mini', v) : ef.k === 'plancher' ? tr('ac.f.effet.plancher', v) : ef.k === 'refus' ? tr('ac.f.effet.refus', v) : tr('ac.f.effet.liste', v); };
 
 // L'aperçu de la baisse, compte par compte : lu à l'ouverture (le dressing de chaque compte, `lireDressing(uid)`), calculé ici.
 function ApercuBaisse({ uids, regle, load, lireDressing }) {

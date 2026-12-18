@@ -39,6 +39,7 @@ import { creerRouteAlertes, lectureProjetee } from './_lib/ebay-alertes.js';
 import { portee as porteeEbay } from './_lib/ebay.js';
 import { traiterSuppressionEbay } from './_lib/ebay-suppression.js';
 import { handleDirect, abonnementDirect } from './_lib/ebay-direct-route.js';   // (4 déc., lot ebay-temps-reel) les notifications d'eBay en direct
+import { LIGNE_VENDU_DIRECT } from './_lib/ebay-vente-direct.js';   // (18 déc.) la ligne servie à l'app (RLS 058 : le navigateur ne la voit plus)
 import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_lib/ebay-relance.js';
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
@@ -2590,6 +2591,19 @@ async function handleApp(req, res) {
   poserMotsRequete(await lireReglageVendeur(MAIN_MOTS, owner), owner);
   const b = req.body || {};
   const action = String(b.action || '');
+  // (18 déc., ebay-vendu-direct) LA VENTE eBAY VUE EN DIRECT, SERVIE À L'APP. Depuis la migration 058, la RLS cache au
+  // navigateur toute ligne `ebay_tokens*` (jetons eBay) : l'app ne pouvait plus lire `ebay_tokens_vendu_direct` et recevait
+  // `[]` sans erreur ⇒ une vente faite sur eBay n'arrivait jamais dans « vendue ailleurs ». Le serveur la lit avec la clé de
+  // service, FILTRÉE sur le vendeur de la session (`portee`), PROJETÉE (masquer, retirer — jamais un jeton, jamais
+  // `select=data`). Trois états : ligne lue · `null` absente · pas su ⇒ 503 (l'app dit « pas su », jamais une liste vide).
+  // Aucune clé eBay n'est nécessaire pour lire une ligne de la base : avant la garde `keysReady`.
+  if (action === 'vendudirect') {
+    const rows = await lireProjection(owner, `app_data?id=eq.${LIGNE_VENDU_DIRECT}&select=masquer:data->masquer,retirer:data->retirer`);
+    if (!Array.isArray(rows)) { res.status(503).json({ ok: false, reason: 'pas-su', error: "La vente eBay vue en direct n'a pas pu être relue (base injoignable). Rien n'est démasqué tant qu'elle n'est pas relue." }); return; }
+    const r0 = rows[0];
+    res.status(200).json({ ok: true, direct: r0 ? { masquer: Array.isArray(r0.masquer) ? r0.masquer : [], retirer: Array.isArray(r0.retirer) ? r0.retirer : [] } : null });
+    return;
+  }
   if (!keysReady()) { res.status(503).json({ ok: false, reason: 'no-key', error: 'eBay indisponible : EBAY_APP_ID / EBAY_CERT_ID ne sont pas configurés sur Vercel.' }); return; }
   try {
     if (action === 'authurl') {
