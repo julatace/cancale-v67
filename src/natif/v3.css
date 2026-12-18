@@ -977,6 +977,8 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 :root body .stc-a .n-segmente.stc-seg[data-v3-forme="capsule"] > .n-segmente-choix[aria-checked="true"] { background: var(--n-v3-plaque) !important; color: var(--n-v3-encre) !important; font-weight: 600 !important; }
 :root body .stc-a .stc-rond { flex: none !important; }
 :root body .stc-a .stc-seg-n { margin-left: 6px !important; font-weight: 400 !important; opacity: .7 !important; font-variant-numeric: tabular-nums !important; }
+:root body .stc-a .n-segmente.stc-seg > .n-segmente-choix .stc-seg-lib { color: var(--n-v3-encre) !important; opacity: 1 !important; font-weight: 600 !important; }
+:root body .stc-a .n-segmente.stc-seg > .n-segmente-choix .stc-seg-lib .stc-seg-n { color: var(--n-v3-gris) !important; opacity: 1 !important; font-weight: 400 !important; }
 /* B : une ligne de puces qui défile, le nombre à côté du nom, la choisie à l'encre. */
 :root body .stc-b { display: block !important; margin-left: -16px !important; margin-right: -16px !important; width: auto !important; }
 :root body .stc-b .stc-defile { display: flex !important; gap: 6px !important; overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none !important; overscroll-behavior-x: contain !important; padding: 0 16px !important; scroll-padding: 0 16px !important; }
