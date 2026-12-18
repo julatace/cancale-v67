@@ -100,7 +100,7 @@ export default {
   "v4.vn.avantDemain": "Avant demain · {n}",
   "v4.vn.semaine": "Cette semaine · {n}",
   "v4.vn.ensuite": "Plus tard · {n}",
-  "v4.aj.expedier": "À expédier",
+  "v4.aj.expedier": "À envoyer",
   "v4.aj.retirer": "À retirer",
   "v4.aj.offres": "Offres à répondre",
   "v4.aj.enLigne": "En ligne",
