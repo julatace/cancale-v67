@@ -44,7 +44,8 @@ function CarteSite({ c, ouvertDefaut, onPublier, Photo }) {
   const ici = etapeCourante(c.etat, c.manques);
   const vP0 = usePortePublier(c.site);
   const vP = c.site !== 'ebay' && c.etat !== 'publiee' ? vP0 : { ok: true };   // « Voir » n'est pas un geste : jamais éteint
-  const bloque = c.manques.some((m) => m.bloque) || !vP.ok;
+  // (18 déc., publier-relier-gestes n°3) Déjà dans la file (lu, `c.enFile`) : « Publier » éteint, le mot à côté — pas de double envoi.
+  const bloque = c.manques.some((m) => m.bloque) || !vP.ok || !!c.enFile;
   const ap = c.apercu || {};
   const max = MAX_TITRE[c.site];
   const fini = c.etat === 'vue-en-ligne';
@@ -98,7 +99,7 @@ function CarteSite({ c, ouvertDefaut, onPublier, Photo }) {
           : <><button type="button" className={ici === 'publier' ? 'vrm-ao-principal' : 'vrm-ao-second'} data-pa-publier={c.site} disabled={bloque} aria-disabled={bloque ? 'true' : undefined} {...(vP.ok ? {} : attrsPorte(vP, c.site, 'publier'))}
               onClick={() => { if (!bloque) onPublier(c.site); }}>
               {c.site !== 'ebay' && c.etat !== 'publiee' ? tr('actionsExt.publier') : c.etat === 'preparee' ? `Reprendre sur ${nom}` : c.etat === 'publiee' ? `Voir dans ${nom}` : VERBE[c.site]}
-            </button>{vP.ok ? null : <PasConnectee verdict={vP}/>}</>}
+            </button>{c.enFile ? <small className="vrm-pa-note" data-pa-en-file={c.enFile}>{tr(c.enFile === 'pris' ? 'fd.enFile.pris' : 'fd.enFile.attente')}</small> : vP.ok ? null : <PasConnectee verdict={vP}/>}</>}
         {c.etat === 'publiee' ? <small className="vrm-pa-note" data-pa-attente="">Vue en ligne à la prochaine lecture de tes annonces {nom}.</small> : null}
         {c.etat === 'pas-su' ? <small className="vrm-pa-note" data-pa-passu="">Tes annonces {nom} ne sont pas lues : publiée à la main ? Vérifie avant.</small> : null}
       </div>

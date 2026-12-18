@@ -24,7 +24,8 @@ import { demanderOuEst } from './ouEstLaPaire.js';   // (1er déc., lot ou-est-l
 import { calculMini as calculerMini, calculetteVisible, texteAPoser, margeDe, MARGES } from './idees29/prixMiniCalcul.js';   // (29 nov., idees-29) la calculette du prix mini
 import Fiche from './natif/ecrans/Fiche.jsx';
 import CourbeAnnonce from './natif/CourbeAnnonce.jsx';   // (21 nov., ext. 5.428) la courbe de son annonce
-import { lireTout, load as chargerCle, save as ecrireCle, lbcListingsSession, lireBaseRelue, SUPABASE_URL, RELIER_VENTES } from './App.jsx';
+import { lireTout, load as chargerCle, save as ecrireCle, lbcListingsSession, lireBaseRelue, SUPABASE_URL, sbAuth, RELIER_VENTES } from './App.jsx';
+import { useEnFile } from './agir/enFile.js';   // (18 déc., publier-relier-gestes n°3) « En file » lu dans la vraie file
 import RembAchat from './natif/RembAchat.jsx';   // (16 déc., lot litiges-cout) l'indemnisation de l'achat de CETTE vente
 import CourbeAutreSite from './natif/CourbeAutreSite.jsx';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : ce qui a été relevé
 // (4 déc., lot parite-app) L'annonce Leboncoin ou Vestiaire de la fiche, par SON identifiant (lectures projetées, §4.4) ;
@@ -172,7 +173,7 @@ const dateFd = (t) => { const d = new Date(t); if (!Number.isFinite(d.getTime())
 const ICONE_TUILE = { note: 'pencil', photos: 'camera', certificat: 'doc', prix: 'tag', publier: 'shop', republier: 'sync', dupliquer: 'copy', taille: 'grid', bordereau: 'printer', numero: 'journal' };
 const ATTRS_TUILE = { prix: { 'data-fiche-prix': '' }, publier: { 'data-fiche-publier-ailleurs': '' }, republier: { 'data-fiche-republier': '' }, dupliquer: { 'data-fiche-dupliquer': '' } };
 
-export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, partout = null }) {
+export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, onRelierAchat = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, partout = null }) {
   const [vueFiche, setVueFiche] = useVueFiche();
   const slotCtx = React.useCallback((el) => poserSlot('contexte', el), []);
   const slotAct = React.useCallback((el) => poserSlot('actions', el), []);
@@ -183,6 +184,11 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   // `friseFiche` — le plus récent en haut, « date pas sue » pour ce qui est prouvé sans date. Aucune règle ici.
   const { lt: ltFiche } = useLigneDeTemps(p, extraTemps || {});
   React.useEffect(() => { setEdition(null); }, [numCle]);
+  // (18 déc., publier-relier-gestes n°3) Les annonces Vinted de CET article (par identifiant) : une publication Leboncoin qui
+  // attend dans la file pour l'une d'elles éteint « Publier » (pas de double envoi) et le dit. Lu, jamais deviné.
+  const idsVinted = p && !p.double ? [p.idFiche].concat((Array.isArray(sites) ? sites : []).filter((x) => x && x.site === 'vinted').map((x) => x.id)).filter((x) => x != null && /^\d{1,20}$/.test(String(x))).map(String) : [];
+  const fileLbc = useEnFile({ site: 'leboncoin', ids: onPublierSur ? [...new Set(idsVinted)] : [], base: `${SUPABASE_URL}/rest/v1`, entetes: sbAuth });
+  const enFile = fileLbc && Object.values(fileLbc).length ? { leboncoin: Object.values(fileLbc).includes('pris') ? 'pris' : 'attente' } : null;
   React.useEffect(() => { if (Icon && !iconePosee()) poserIcone(Icon); }, [Icon]);
   if (typeof document === 'undefined') return null;
   const lignesSites = Array.isArray(sites) ? sites : [];
@@ -222,6 +228,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     action: { proposition: relier ? relier.proposition : undefined, peutRelier: !!(relier && (relier.onRelier || relier.onAutre)), peutBordereau: !!onBordereau, peutBaisser: !!onPrix && !neuve, peutSaisir: !!saisir },
     dispo: { neuve, note: !!((plus && plus.note) || note), atelier: !!(plus && plus.atelier), onPrix, onPublierAilleurs, onRepublier, onDupliquer, outilsIdees, onBordereau: ctx === 'colis' ? null : onBordereau, histoNum } }) : null;
   const r = A ? A.p.resume : null;
+  const r0 = r;
   const faits = A ? A.faits : [];
   // (29 nov., idees-29) LA CALCULETTE DU PRIX MINI : seulement quand la ligne « Prix mini » est vide et se tape ici (jamais écrasé),
   // et que le prix payé est LU (§2.5 — sinon rien n'est proposé). Le toucher passe par la même écriture que sa saisie (`edits.mini`).
@@ -263,6 +270,18 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     const t = a.jours != null && a.offres === 0 ? tr('fd.baisser.aucuneOffre', { n: a.jours }) : a.jours != null && a.offres ? tr('fd.baisser.offres', { n: a.offres, j: a.jours }) : '';
     if (t) ligneAction = { titre: t, attrs: { 'data-fd-offres': a.offres == null ? '' : String(a.offres) } };
   } else if (a && a.sorte === 'saisir') plein = { libelle: tr('fd.saisir.plein'), icone: 'pencil', onClick: saisir, attrs: { 'data-fd-action': 'saisir', 'data-fiche-saisir-achat': '' } };
+  // (18 déc., publier-relier-gestes n°5) UNE ANNONCE pas vendue sans achat, et UNE proposition « très probable » (la règle de
+  // src/liaisonAchat.js, posée par l'app) : la carte « Acheté 38 € le 9 déc. ? » et « C'est le même » — SON toucher relie (§5,
+  // jamais par ressemblance seule). Sans proposition, toucher « Achat — » ouvre la feuille « Relier » (`onRelierAchat`).
+  const prA = relier && relier.annonce && !achatRelie ? relier.proposition : null;
+  const carteAchat = prA && prA.achat ? (() => {
+    const t = Number.isFinite(prA.recuMs) ? prA.recuMs : Date.parse(prA.achat.date || '');
+    const d = Number.isFinite(t) ? dateFd(t) : '';
+    return { photo: prA.achat.photo || '', question: prA.texte && d ? tr('fd.carteAchat.question', { prix: prA.texte, date: d }) : d ? tr('fd.carteAchat.questionSansPrix', { date: d }) : tr('fd.carteAchat.questionCourt'),
+      titre: prA.titre || '', oui: tr('fd.carteAchat.oui'), autre: tr('fd.carteAchat.autre'), onOui: () => relier.onRelier && relier.onRelier(prA), onAutre: relier.onAutre || null,
+      attrs: { 'data-fd-carte-achat': String(prA.tx || ''), 'data-fd-carte-achat-cents': prA.centimes == null ? '' : String(prA.centimes) } };
+  })() : null;
+  const relierAchatVide = onRelierAchat && !achatRelie && !(r0 && r0.achat != null) && !Number.isFinite(achatParNum) ? onRelierAchat : null;
   // LES GESTES, en rangées (audit d'utilité §4.6) : visibles — Prix, Republier, Ailleurs, Dupliquer, Autre taille, Photos, Note,
   // Bordereau ; derrière « ⋯ » : Certificat, Son N°. Un geste direct, ou ce qu'il montre (une feuille : la note, l'atelier…).
   const faire = { prix: () => onPrix(p.num), publier: () => onPublierAilleurs(p.num), republier: () => onRepublier(p.num), dupliquer: () => onDupliquer(p.num), bordereau: () => onBordereau(p.txAPoster) };
@@ -358,6 +377,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   return (
     <Fiche article={A} numero={String(nomFiche)} sans={!p && depuis ? (achatVente ? { ...depuis, achatVente } : depuis) : null} titreBarre={nomFiche ? `N° ${nomFiche}` : tr('fiche.heros')} libelleRetour={ctxHeros} onRetour={onRetour || onFermer}
       contexteBarre={ctx} publierSur={p && onPublierSur ? (site) => onPublierSur(p.num, site) : null} textes={T} rendre={rendre} portes={portes} edition={edition} setEdition={setEdition} calculMini={calculVue} plein={plein} proposition={proposition} ligneAction={ligneAction}
+      carteAchat={carteAchat} relierAchatVide={relierAchatVide} enFile={enFile} textesFile={{ attente: tr('fd.enFile.attente'), pris: tr('fd.enFile.pris') }}
       gestes={gestes} rares={rares} histoire={p ? { lignes: lignesHist, lecture: !ltFiche, pasSu: pasSuFrise, double: !!(A && A.double) } : null} achatRelie={achatRelie}
       sansNumero={!p && depuis ? (ligneRes && ligneRes.etat === 'lot' ? tr('fiche.lotN', { n: String(ligneRes.nums.length) }) : tr('fiche.sansNum')) : ''}
       suiteEtat={<>{neuve ? <span data-fiche-neuve="">{tr('fpx.photosAPrendre')}</span> : null}{p && p.ancienNumero ? <span>{tr('fpx.ancienNumero')}</span> : null}</>}

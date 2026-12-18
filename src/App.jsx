@@ -458,6 +458,7 @@ import { poserLienVc, defaireLienVc, numerosABarrer, marquerBarre, lienDe, produ
 // ⟦→ ecrans/Vestiaire.jsx #1⟧
 import { suggestionsAchat, tousAchatsLibres, tousAchatsLibresDetail, filtresAchats, etiquetteLot, liensParAchat, lotDe, achatDisponible, ecritureLot, suggestionsSaisieSerie, tailleDuTitre } from "./suggestionsAchat.js";
 // (15 nov.) La liaison achat ⇄ article : l'affectation pondérée et globale (src/liaisonAchat.js).
+import { cibleAnnonce as cibleAnnonceAchat } from "./achatsARelier.js";   // (18 déc., n°5) la cible d'une annonce pour la proposition de la fiche
 import { affecterPropositions, propositionsArticle, pistesArticle, publierAffectation, seriePropositions, aValider, morceauxPourquoi, couleursTexte, lectureAchat, cleArticleAnnonce, cleArticleVente, cleRefusLiaison } from "./liaisonAchat.js";
 // ⟦→ ecrans/Comptabilite.jsx #30⟧
 import './styles-faits-achat.css'; // (8 nov.) style de ./FaitsAchat.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -33257,6 +33258,11 @@ function AppCoeur() {
   // (22 nov., chasse P1-1) D'OÙ la fiche a été ouverte : le N° ouvert DEPUIS la loupe « Tout sur le N° ». « ‹ Retour »,
   // Échap ou le geste retour ne rouvrent la loupe QUE pour lui ; une fiche ouverte d'une liste (Annonces…) revient à la liste.
   const ficheDeLoupe=useRef(null);
+  // (18 déc., publier-relier-gestes n°6 — audit d'usage) « Relier un achat » (le ⋯ d'une annonce, la case « Achat — » de la fiche)
+  // ouvre la feuille « Relier achats et ventes » sur l'écran Achats : la fiche et son menu ⋯ restaient PAR-DESSUS (z 18000), il
+  // fallait fermer le menu à la croix pour la voir. La demande ferme d'abord la fiche (et son menu, qui vit dedans) — rien n'est relié.
+  useEffect(()=>{ const f=()=>{ try{ fermerLigne(); }catch(_){} ficheDeLoupe.current=null; setFicheNum(null); };
+    window.addEventListener('vrm:relier-ouvrir',f); return ()=>window.removeEventListener('vrm:relier-ouvrir',f); },[]);
   const collerOuvrir=useRef('');   // (29 nov., lot parcours-recherche) le code que SON collage demande d'ouvrir (une fois)
   // (13 nov., point 14) « Saisir le prix d'achat » depuis la fiche : la feuille « Combien tu l'avais payée ? »
   // sur LA fiche de la paire (`p.idFiche`, identité §5) ; rien n'est écrit sans SON « Enregistrer » (§2.5).
@@ -33338,19 +33344,25 @@ function AppCoeur() {
   useEffect(()=>{ if(!numOutil||!numData){ setPropFiche(null); return undefined; } let vivant=true;
     let rn=null, p=null; try{ ({ rn, p }=histoirePaire(numOutil, false)); }catch(_){ setPropFiche(null); return undefined; }
     const vendue=p&&(p.etapes||[]).some((e)=>e.cle==='vente'&&e.etat==='fait');
-    if(!p||p.double||p.ancienNumero||!vendue||!p.resume||p.resume.achat!=null){ setPropFiche(null); return undefined; }
-    const v=venteDeLaPaire(rn, venteAnnuleeFiche);
-    if(!v){ setPropFiche(null); return undefined; }
-    const base={ num:String(numOutil), tx:String(v._tx), idf:v._item?String(v._item):null, idFiche:p.idFiche||null };
+    if(!p||p.double||p.ancienNumero||!p.resume||p.resume.achat!=null){ setPropFiche(null); return undefined; }
+    // (18 déc., publier-relier-gestes n°5 — audit d'usage) Une ANNONCE pas vendue, sans achat ni prix d'achat : la MÊME règle
+    // (`propositionsArticle`, « très probable » seulement) sur la cible de SON annonce Vinted (par son identifiant, `a:{id}`).
+    // Une proposition : la fiche demande « Acheté 38 € le 9 déc. ? » et c'est SON toucher « C'est le même » qui relie (§5).
+    const ann=!vendue&&p.idFiche?((rn&&rn.annonces)||[]).find((x)=>x&&String(x.id)===String(p.idFiche))||null:null;
+    const v=vendue?venteDeLaPaire(rn, venteAnnuleeFiche):null;
+    if(!v&&!ann){ setPropFiche(null); return undefined; }
+    const base=v?{ num:String(numOutil), tx:String(v._tx), idf:v._item?String(v._item):null, idFiche:p.idFiche||null }
+      :{ num:String(numOutil), tx:'', idf:String(p.idFiche), idFiche:p.idFiche||null, annonce:true };
     setPropFiche({ ...base, prop:undefined });
     (async()=>{
       const achats=await lireAchatsFiche(); if(!vivant) return;
       if(!achats){ setPropFiche({ ...base, prop:null }); return; }
       const fiches=load('vinted_annonce_numeros',{})||{};
-      const cible=cibleVente(v, base.idf?fiches[base.idf]:null, cleArticleVente);
+      const fA=base.idf?fiches[base.idf]:null;
+      const cible=v?cibleVente(v, fA, cleArticleVente):(()=>{ const c=cibleAnnonceAchat(ann); return { ...c, key:cleArticleAnnonce(base.idf), prix:ann.price, photo:typeof ann.photo==='string'?ann.photo:((ann.photo&&ann.photo.url)||''), dateRef:c.dateRef||(fA&&fA.numberedAt)||null }; })();
       let l=[]; try{ l=propositionsArticle({ cible, achats, liens:liensParAchat(fiches, load('vinted_sale_overrides',{})||{}), refus:load('vrm_liaison_refus',{})||{}, marqueDe:extractBrand, couleursDe:extractColors, modeleDe:extractModel, max:1 }); }catch(_){ l=[]; }
       const pr=l[0];
-      if(!pr||!pr.achat||lotDe(pr.achat).lot||pr.achat.lot===true){ setPropFiche({ ...base, prop:null }); return; }
+      if(!pr||!pr.achat||lotDe(pr.achat).lot||pr.achat.lot===true||(base.annonce&&pr.niveau!=='tres-probable')){ setPropFiche({ ...base, prop:null }); return; }
       const tx=String(pr.achat.transaction_id);
       const ventil=await ventilationRecuFiche(tx); if(!vivant) return;
       const prix=propositionPrixAchat({ identite:{ achat:pr.achat, par:'suggestion' }, ventilationDe:ventil?()=>ventil:null, estLot:(a)=>lotDe(a).lot||!!(a&&a.lot===true) });
@@ -37016,7 +37028,16 @@ function AppCoeur() {
           const calculMiniFiche = editsFiche && p && p.idFiche ? (() => { const f = (load('vinted_annonce_numeros', {}) || {})[String(p.idFiche)] || {}; const c = coutsVenteFiche(f);
             return { fraisCents: c.valid ? c.cents : null, marge: load(CLE_MARGE_MINI, null), setMarge: (cle) => { save(CLE_MARGE_MINI, cle); setFicheTick((t) => t + 1); } }; })() : null;
           const pf = propFiche && p && propFiche.num === String(numF) ? propFiche : null;
-          const relierFiche = p && pf ? { proposition: pf.prop, onRelier: (pr) => relierAchatFiche(pf, pr),
+          // (18 déc., publier-relier-gestes n°5) UNE ANNONCE PAS VENDUE sans achat : « Relier un achat » ouvre la feuille « Relier achats
+          // et ventes » sur CETTE annonce (son identifiant Vinted, `a:{id}` — le geste du ⋯ d'Annonces) ; la fiche se ferme d'abord
+          // (`vrm:relier-ouvrir`, plus haut). Rien n'est relié sans SON toucher puis son « Oui ».
+          const vendueF = !!(p && (p.etapes || []).some((e) => e.cle === 'vente' && e.etat === 'fait'));
+          const relierAnnonceF = p && p.idFiche && !vendueF && !p.double && !p.ancienNumero ? () => {
+            try { window.__vrmRelierCible = { cible: 'a:' + String(p.idFiche), retour: tab === 'achats' ? '' : tab, at: Date.now() };
+              window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' }));
+              setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} } : null;
+          const relierFiche = p && pf && pf.annonce ? (relierAnnonceF ? { annonce: true, proposition: pf.prop, onRelier: (pr) => relierAchatFiche(pf, pr), onAutre: relierAnnonceF } : null)
+            : p && pf ? { proposition: pf.prop, onRelier: (pr) => relierAchatFiche(pf, pr),
             onAutre: async () => {
               const c = await askChoix({ title: tr('fd.relier.choixTitre'), options: [['autre', tr('fd.relier.choixAutre')], ...(p.idFiche ? [['saisir', tr('fd.relier.choixSaisir')]] : [])], cancel: VERBES.annuler });
               if (c === 'saisir' && p.idFiche) setAchatFiche({ tx: 'fiche:' + p.idFiche, item: p.idFiche, num: String(p.num || ''), sous: p.titre ? String(p.titre).slice(0, 34) : 'prix d’achat' });
@@ -37041,12 +37062,13 @@ function AppCoeur() {
           // `enCours` : les lectures en plus pas encore arrivées (`ex`) ⇒ rien n'est dit « pas lu » (en cours n'est pas raté).
           const partoutFiche = p && rn && !p.double && !p.ancienNumero ? (() => { try { const r = partoutDe(numF, rn, ex); return { ...r, enCours: !ex }; } catch (_) { return null; } })() : null;
           return <FichePaire partout={partoutFiche} facture={factureF} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
-            onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null })} taille={tailleFiche} photos={photosFiche} edits={editsFiche} calculMini={calculMiniFiche} achatParNum={achatParNumFiche}
+            onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null, fermerFiche: fermer })} taille={tailleFiche} photos={photosFiche} edits={editsFiche} calculMini={calculMiniFiche} achatParNum={achatParNumFiche}
             retraits={p && p.num ? <RetraitsFiche num={String(p.num)} lire={lireItemsLigne} charger={chargerCleRetraits}/> : null}
+            onRelierAchat={relierAnnonceF}
             siVendue={(prixC, achatC) => { const v = beneficeSiVendue(prixC / 100, achatC != null ? { buyPrice: String(achatC / 100) } : {}); return { ...v, raison: '' }; }} relier={relierFiche} achatRelie={achatRelieFiche} onFermer={fermer}
             onRepublier={(n)=>{ fermer(); setGsOpen(false); lancerActionRecherche({ id: 'republier-num', num: String(n), choix: true }); }} onRetour={depuis || ficheDeLoupe.current !== String(numF) ? fermer : ()=>{ fermer(); setGsQ(String((p && p.num) || numF)); setGsOpen(true); }}
             onBordereau={(tx)=>{ fermer(); setGsOpen(false); poserCible({ type: 'colis', tx: String(tx) }, redirigerOnglet('cat_bord', null, ONGLETS_DEPLACES).tab); setTab('cat_bord'); }}
-            onPrix={(n, surValeur)=>{ prixFocus.current = !!surValeur; setPrixNum(String(n)); }} onPublierAilleurs={(n)=>setPubAil({ num: String(n), site: null })} neuve={neuve}
+            onPrix={(n, surValeur)=>{ prixFocus.current = !!surValeur; setPrixNum(String(n)); }} onPublierAilleurs={(n)=>setPubAil({ num: String(n), site: null, fermerFiche: fermer })} neuve={neuve}
             onPrixAchat={(pp)=>{ if (pp && pp.idFiche) setAchatFiche({ tx: 'fiche:' + pp.idFiche, item: pp.idFiche, num: String(pp.num || ''), sous: pp.titre ? String(pp.titre).slice(0, 34) : 'prix d’achat' }); }}
             onSource={(src)=>{ fermer(); setGsOpen(false);
               // (9 nov.) « Ouvrir dans … » : l'écran d'où vient l'étape, sur SON objet (par identité).
@@ -37306,7 +37328,11 @@ function AppCoeur() {
             if (!lecture && rn.etat !== 'invalide') { const r = sitesPrixDe(num, rn, ex); sitesVus = r.sites; manquesL = r.manques; }
           }
           return <HotePublierAilleurs comptes={vintedAccounts} num={num} site={pubAil.site} sitesVus={sitesVus} manquesLecture={manquesL} lecture={lecture}
-            onChoisir={(n)=>setPubAil((x)=>({ ...(x||{}), num: n }))} onFermer={()=>setPubAil(null)} onNav={setTab}/>;
+            onChoisir={(n)=>setPubAil((x)=>({ ...(x||{}), num: n }))} onFermer={()=>setPubAil(null)}
+            // (18 déc., publier-relier-gestes n°2 — audit d'usage) « Préparer sur eBay » depuis la FICHE menait à l'écran eBay SOUS la
+            // fiche (z 18000) : rien ne semblait se passer. Un geste qui change d'écran ferme aussi la fiche d'où il vient, au même moment
+            // que la feuille (400 ms : l'écran du site est rendu d'abord, le retour d'historique ne ramène pas l'écran d'avant).
+            onNav={(t)=>{ const ff=pubAil&&pubAil.fermerFiche; setTab(t); if(typeof ff==='function') setTimeout(()=>{ try{ ff(); }catch(_){} },400); }}/>;
         }}/></GardeEcran>}
         {ecartsOuvert && <GardeEcran nom="ecarts-prix" feuille resetKey={String(ecartsOuvert)} onFermer={()=>setEcartsOuvert(null)}>
           <HoteEcartsPrix comptes={vintedAccounts} numData={numData} onFermer={()=>setEcartsOuvert(null)} onChanger={(n)=>{ setEcartsOuvert(null); setPrixNum(String(n)); }}/>

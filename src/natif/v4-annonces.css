@@ -190,6 +190,9 @@
   :root:root body .n-v4f .n-v4f-plaque[data-fiche-sans-num] { align-self: flex-start !important; margin-top: 4px !important; padding: 6px 12px !important; border-radius: 12px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-gris) !important; font: 600 14px/20px var(--n-police) !important; white-space: nowrap !important; }
   :root:root body .n-v4f .n-v4-duo { margin: 0 0 28px !important; }
   :root:root body .n-v4f .n-v4f-publier { color: var(--n-v3-encre) !important; }
+  /* (18 déc., publier-relier-gestes n°3, n°5) « En file » à la place de « Publier » (gris, sans geste) ; la carte « Acheté … ? · C'est le même ». */
+  :root:root body .n-v4f .n-v4f-en-file { color: var(--n-v3-gris) !important; font: 400 14px/18px var(--n-police) !important; white-space: normal !important; text-align: right !important; }
+  :root:root body .n-v4f .nf-carte-achat { margin: 0 0 22px !important; padding: 14px !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; }
   /* (10 déc., bugs iPhone) Le bloc « Actions » d'une fiche ouverte depuis Achats (`data-fiche-actions`) : quand sa ligne est vide
      (aucun geste à proposer), il restait une barre vide de 24 px à l'ardoise d'avant (#2E3339). Vide ⇒ rien ; plein ⇒ la carte v4. */
   :root:root body .n-v4f .n-herite[data-fiche-actions]:has(> [data-fiche-actions-ligne]:empty) { display: none !important; }

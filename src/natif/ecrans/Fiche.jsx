@@ -59,7 +59,8 @@ export default function Fiche(props) {
   return pret ? <FicheDessinee {...props}/> : null;
 }
 function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', libelleRetour = '', onRetour, attrs = null, textes: T, rendre, portes = {}, edition = null, setEdition, calculMini = null,
-  contexteBarre = '', publierSur = null, plein = null, proposition = null, ligneAction = null, gestes = [], rares = [], histoire = null, achatRelie = null, blocs = {}, sansNumero = '', suiteEtat = null }) {
+  contexteBarre = '', publierSur = null, plein = null, proposition = null, ligneAction = null, gestes = [], rares = [], histoire = null, achatRelie = null, blocs = {}, sansNumero = '', suiteEtat = null,
+  carteAchat = null, relierAchatVide = null, enFile = null, textesFile = null }) {
   // (17 déc., audit tablette T3) Deux colonnes seulement quand la place y est (≥ 1024 px, src/coque.js MQ_CONTENU_LARGE) ; de 744 à
   // 1023 px la coque est celle de l'ordinateur (la fiche s'ouvre à droite de la barre latérale, fiche.css) avec la colonne unique.
   const ordi = useContenuLarge();
@@ -236,8 +237,23 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
   // (10 déc.) Le détail d'une LIGNE (la place « contexte » et ses gestes, src/DansFiche.jsx) : à l'écran de la fiche v4
   // du téléphone, il est DANS le corps (touchée depuis un colis, une vente, un retrait, on le voit) — jamais derrière « Plus ».
   const v4Tel = !ordi && !!(A || sans);
+  // (18 déc., publier-relier-gestes n°5) « Acheté 38 € le 9 déc. ? » · « C'est le même » : la proposition « très probable » d'une
+  // annonce sans achat (posée par FichePaire) ; SON toucher relie. « Autre achat » ouvre la feuille « Relier ».
+  const blocCarteAchat = carteAchat ? <div className="nf-carte-achat" {...(carteAchat.attrs || {})}>
+    <div className="nf-carte-achat-tete">
+      <span className="nf-carte-achat-photo"><VignetteV4 src={carteAchat.photo || ''} taille={44} rayon={10}/></span>
+      <span className="nf-carte-achat-txt"><b className="nf-carte-achat-q" data-fd-carte-question="">{carteAchat.question}</b>{carteAchat.titre ? <span className="nf-carte-achat-titre">{carteAchat.titre}</span> : null}</span>
+    </div>
+    <div className="nf-carte-achat-gestes">
+      <Bouton variante="teinte" onClick={carteAchat.onOui} attrs={{ 'data-fd-carte-oui': '' }}>{carteAchat.oui}</Bouton>
+      {carteAchat.onAutre ? <Bouton variante="texte" onClick={carteAchat.onAutre} attrs={{ 'data-fd-carte-autre': '' }}>{carteAchat.autre}</Bouton> : null}
+    </div>
+  </div> : null;
+  // (18 déc., n°3) Une publication qui attend dans la file pour ce site : le mot, jamais un second « Publier ».
+  const motFile = (site) => (enFile && enFile[site] && textesFile ? textesFile[enFile[site]] || textesFile.attente : '');
   const blocLigne = <>{blocs.contexte || null}{blocs.actions || null}</>;
   const blocContexte = <>
+          {!v4Tel ? blocCarteAchat : null}
           {proposition ? <Groupe titre={T.achatPropose} attrs={{ 'data-fd-action-contexte': '' }}>
             <Rangee vignette={rendre.vignette(proposition.photo)} titre={proposition.titre} lignes={2} sousTitre={proposition.sous} attrs={proposition.attrs}/>
             {proposition.onAutre ? <Rangee titre={T.autreAchat} fin="chevron" onClick={proposition.onAutre} attrs={{ 'data-fd-relier-autre': '' }}/> : null}
@@ -282,7 +298,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
                   <span role="cell" className="nf-c-num nf-c-fav" data-nf-vide={Number.isFinite(s.favoris) ? undefined : '1'}><span className="nf-coeur" aria-hidden="true">♡</span>{nb(s.favoris)}</span>
                   <span role="cell" className="nf-c-date" data-nf-vide={s.date != null ? undefined : '1'} data-fiche-site-date={s.date != null ? s.dateSorte : undefined}>{s.date != null ? <><span className="nf-date-long">{T.dateSite(s)}</span><span className="nf-date-court">{T.date(s.date)}</span></> : '—'}</span>
                   <span role="cell" className="nf-c-etat"><span className="nf-etat-ligne"><span className="nf-etat-site" data-nf-ton={s.etat}>{etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s)}</span>{s.etat === 'pas-su' ? <span className="nf-raison nf-etat-raison">{T.raisonSite(s)}</span> : null}</span>
-                    {s.publier && publierSur ? <span className="nf-geste"><Bouton variante="teinte" onClick={() => publierSur(s.site)} attrs={{ 'data-fiche-publier-sur': s.site, 'aria-label': T.publierSur(s.site) }}>{T.publier}</Bouton></span> : null}</span>
+                    {s.publier && publierSur && motFile(s.site) ? <span className="nf-geste nf-en-file" data-fiche-en-file={s.site}>{motFile(s.site)}</span>
+                      : s.publier && publierSur ? <span className="nf-geste"><Bouton variante="teinte" onClick={() => publierSur(s.site)} attrs={{ 'data-fiche-publier-sur': s.site, 'aria-label': T.publierSur(s.site) }}>{T.publier}</Bouton></span> : null}</span>
                 </Tag>;
               })}
             </div> : <p className="nf-vide">{T.aucunSite}</p>}
@@ -372,8 +389,9 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           {blocs.alerte || null}
           <DuoCases attrs={{ 'data-fd-v4-cases': '' }} cases={[
             { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : prixLigne, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
-            { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : (achatLigne || (achatVente ? achatVente.prix : null)), ...(achatVente && achatVente.sous !== undefined ? { sous: achatVente.sous } : {}), onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) : null },
+            { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : (achatLigne || (achatVente ? achatVente.prix : null)), ...(achatVente && achatVente.sous !== undefined ? { sous: achatVente.sous } : {}), onClick: achatF && relierAchatVide && !suDe(achatF, achatV) ? relierAchatVide : achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? { ...attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)), ...(relierAchatVide && !suDe(achatF, achatV) ? { 'data-fd-achat-relier': '' } : {}) } : null },
           ]}/>
+          {blocCarteAchat}
           {/* (17 déc., lot lots-achetes ; maquette) L'achat relié est un LOT (par identité, src/lotsAchetes.js `lotDeLArticle`) : « Lot de 4 · Nike —
               Case 3 › » ouvre le suivi du lot dans Achats ; « Prix d'achat — compté dans le lot » (le prix du lot n'est jamais divisé). Textes
               passés tout traduits par la coque (src/App.jsx). */}
@@ -383,10 +401,11 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           </GroupeV4> : null}
           {rangees.length ? <GroupeV4 attrs={{ 'data-fd-sites': rangees.length, 'data-fiche-sites': rangees.length }}>
             {rangees.map((s, i) => {
-              const publier = s.publier && publierSur;
+              const fileMot = s.publier && publierSur ? motFile(s.site) : '';
+              const publier = s.publier && publierSur && !fileMot;
               const lead = s.compte ? <AvatarCompte compte={{ login: s.compte, site: s.site }} taille={30}/> : <LettreSite site={s.site}/>;
               return <RangV4 key={s.site + i} av={lead} t={s.compte ? T.site(s.site) + ' · ' + s.compte : T.site(s.site)}
-                val={publier ? <span className="n-v4f-publier">{T.publier}</span> : (etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s))}
+                val={fileMot ? <span className="n-v4f-en-file" data-fiche-en-file={s.site}>{fileMot}</span> : publier ? <span className="n-v4f-publier">{T.publier}</span> : (etatVisuelSite(s.etat) ? <EtatSite site={s.site} etat={s.etat} mot={T.etatSite(s)} avecMarque={false}/> : T.etatSite(s))}
                 onClick={publier ? () => publierSur(s.site) : s.lien ? () => { try { window.open(s.lien, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null}
                 attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;
             })}
