@@ -35,13 +35,13 @@
     align-self: flex-start !important; display: inline-flex !important; align-items: center !important; min-height: 44px !important;
     font: 500 15px/20px var(--n-police, inherit) !important; color: var(--n-v3-gris) !important; text-decoration: none !important;
   }
-  /* Le logo en icône d'app : le mot VRM blanc sur une tuile d'ardoise profonde (la même le jour et la nuit), 64 px, rayon 18. */
+  /* Le logo en icône d'app : le mot VRM blanc (15 px de haut, ~44 de large : de l’air autour) sur une tuile d’ardoise profonde (la même le jour et la nuit), 64 px, rayon 18. */
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-logo {
     display: grid !important; place-items: center !important; width: 64px !important; height: 64px !important; min-height: 0 !important; border-radius: 18px !important;
     background: linear-gradient(160deg, #2A3742, #141C24) !important; color: #FFFFFF !important; text-decoration: none !important;
     box-shadow: 0 10px 30px rgb(0 0 0 / .28), 0 0 0 1px rgb(255 255 255 / .08) !important;
   }
-  :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-logo svg { width: auto !important; height: 20px !important; color: #FFFFFF !important; }
+  :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-logo svg { width: auto !important; height: 15px !important; color: #FFFFFF !important; }
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-logo:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 3px !important; }
   :root:root:root:root:root:root:root:root body .vrm-cx[data-cx-direction="encre"] .vrm-cx-titre {
     margin: 22px 0 0 !important; max-width: none !important; text-align: center !important;
