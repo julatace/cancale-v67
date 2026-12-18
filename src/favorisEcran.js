@@ -120,7 +120,7 @@ export const RAISONS_ECRAN={
   vinted_robot:{texte:'Vinted a parlé d’activité automatisée'},
   tout_arrete:{texte:'« Tout arrêter » : offre faite, message pas parti'},
   vinted_refus:{texte:'Vinted a refusé l’envoi'},
-  vrm_attend:{texte:'VRM attend : ta page vinted.fr doit répondre',geste:'Recharge ta page vinted.fr : VRM reprend seul.'},
+  get vrm_attend(){return {texte:tr('fav.etat.vrmAttend.texte'),geste:tr('fav.etat.vrmAttend.geste')};},
   historique:{texte:'VRM n’a pas pu relire la conversation avant d’écrire'},
   autre_personne:{texte:'Vinted montre une autre personne dans la conversation'},
   autre_article:{texte:'Vinted montre un autre article dans la conversation'},
