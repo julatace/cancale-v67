@@ -79,7 +79,7 @@ import { utilisateurDe, jetonDe, vendeurExige, baseCloisonnee, lireCommeVendeur 
 import { stripeApi, stripePret, stripeModeTest, signatureValide, finPeriode } from './_lib/stripe.js';
 import { configurationRappel } from './_lib/rappel-prelevement.js';   // (16 nov.) le rappel 3 jours avant un prélèvement
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
-import { etatOuverture, lireWebhooksStripe } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
+import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
 import { sbCle } from './_lib/cle.js';
 import { lirePhoto } from './_lib/photos.js';
 import { routeSuperPdp } from './_lib/superpdp.js';
@@ -732,8 +732,9 @@ const ligneDeLAbonnement = (sub, livemode) => ({
 async function mailCycleBorne(f) {
   try { return await Promise.race([f(), new Promise((ok) => setTimeout(() => ok(null), 20000))]); } catch (_) { return null; }
 }
-// (15 nov.) Les événements qui annulent une commission partenaire (à cocher chez Stripe).
-export const EVENEMENTS_ANNULATION = ['charge.refunded', 'refund.created', 'charge.refund.updated', 'charge.dispute.created', 'credit_note.created'];
+// (15 nov.) Les événements qui annulent une commission partenaire (à cocher chez Stripe). (18 déc.) Leur liste vit dans
+// api/_lib/ouverture-paiements.js avec TOUS les événements à cocher (EVENEMENTS_WEBHOOK) : une seule source.
+export { EVENEMENTS_ANNULATION };
 async function webhook(req, res) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET || '';
   if (!secret) return repondre(res, 503, { erreur: 'webhook non configuré' });
@@ -804,7 +805,7 @@ async function webhook(req, res) {
     if (!ag.ok) return repondre(res, 503, { erreur: 'annulation de parrainage non rangée', reessayer: true });
     return repondre(res, 200, { recu: true });
   } else {
-    // invoice.* : le statut qui compte arrive par customer.subscription.updated.
+    // Les autres (invoice.finalized…) : acquittés sans effet ; le statut qui compte arrive par customer.subscription.updated.
     return repondre(res, 200, { recu: true, ignore: type });
   }
 
