@@ -289,7 +289,7 @@ function juger({ W, sombre, onglet }) {
     }
     const ligne = [...main.querySelectorAll('.n-v3-liste .n-v3-vignette')].find(vis);
     if (ligne) { const r = ligne.getBoundingClientRect(); ecart('vignette : côté', r.width, 56, 0.6);   // (18 déc., train #2226) #2216 plus-vivant : photos des listes 56 (`--n-v3-photo-liste`), la rangée suit (+6) // (13 déc., Julien, capture de Kops) une vente porte sa LIGNE DU TRANSPORT (logo + transporteur · point relais) : 76 + 32.
-      const lg = ligne.closest('.n-v3-ligne'); ecart('ligne : haut', lg.getBoundingClientRect().height, lg.querySelector(':scope .n-v3-ligne-sous2') ? 114 : 82, 1); }
+      const lg = ligne.closest('.n-v3-ligne'); ecart('ligne : haut', lg.getBoundingClientRect().height, lg.querySelector(':scope .n-v3-ligne-sous2') ? 108 : 82, 1); }   // avec la ligne du transport : 108 inchangé (la photo de 56 y tient)
   }
   if (tel) {
     // V9 · une alerte = une ligne de 44 au plus ; pas de paragraphe de plus de deux lignes
