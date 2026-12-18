@@ -100,6 +100,12 @@ function LigneCompte({ comptes, onComptes }) {
 // « Mes comptes · en ligne » (Vinted) : chaque compte, ses articles en ligne lus (`enLigne[uid]`) ou « — ». Rien tant que les
 // comptes ne sont pas connus (aucune place réservée : la liste est SOUS tout le reste, elle ne pousse rien).
 function ComptesEnLigne({ comptes, enLigne, onComptes }) {
+  // Comptes encore en lecture : la place des rangées (le nombre de comptes gardé sur l'appareil à la dernière lecture), vide et
+  // muette — rien ne bouge quand ils arrivent. Aucun compte gardé ⇒ rien.
+  if (comptes === undefined) {
+    let k = 0; try { const c = JSON.parse(localStorage.getItem('vinted_accounts') || 'null'); k = Array.isArray(c) ? c.length : 0; } catch (_) { k = 0; }
+    return k ? <div className="vrm-esc-comptes" data-espace-site-comptes="lecture" aria-hidden="true" style={{ visibility: 'hidden' }}><Lab>{'\u00a0'}</Lab><div className="vrm-esc-comptes-carte" style={{ height: 54 * k + 'px' }}/></div> : null;
+  }
   if (!Array.isArray(comptes) || !comptes.length) return null;
   const noms = load('vinted_account_labels', {}) || {};
   return (
@@ -137,6 +143,9 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
           <CaseRubrique key={cle} cle={cle} icone={icone} nombre={n[cle]} info={infos[cle]} action={action === cle} onClick={() => onAller && onAller(ou)}/>
         ))}
       </div>
+      {/* (17 déc., revue de #2224) Juste sous les cases, AU-DESSUS de « Dernières ventes » (qui peut arriver plus tard : elle ne la
+          pousse pas). Sa place est tenue dès la première image quand les comptes sont encore en lecture (banc espace-site-carre K3). */}
+      {site === 'vinted' ? <ComptesEnLigne comptes={vivants ? vivants.comptes : undefined} enLigne={vivants ? vivants.enLigne : null} onComptes={() => onAller && onAller({ vue: 'vintedaccounts' })}/> : null}
       {/* (17 déc. soir) « Dernières ventes » de CE site : la bande de Ma journée (mêmes vignettes, le prix dessous), cachée sans vente. */}
       {(() => { const dv = dernieresDuSite(pubs.dernieres, site); return dv.length ? (
         <div className="vrm-esc-ventes" data-esc-dernieres={String(dv.length)}>
@@ -149,9 +158,6 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
               </CaseInventaire>))}
           </PhotosQuatre>
         </div>) : null; })()}
-      {/* (17 déc., revue de #2224) sous « Dernières ventes », au-dessus de « Pourquoi ? » (qui peut partir), et seulement quand tout ce
-          qui est au-dessus est posé (publications prêtes, chaque nombre lu ou « — ») : rien ne la pousse (banc espace-site-carre K3). */}
-      {site === 'vinted' && pubs.pret && l.every(([cle]) => n[cle] !== undefined) ? <ComptesEnLigne comptes={vivants ? vivants.comptes : undefined} enLigne={vivants ? vivants.enLigne : null} onComptes={() => onAller && onAller({ vue: 'vintedaccounts' })}/> : null}
       {/* « — » dit sa raison, repliée sous « Pourquoi ? » (sous les cases : rien ne bouge quand elle apparaît). */}
       {(() => { const sans = clesPasSu(l.map(([cle]) => cle), n); return sans.length ? (
         <div className="vrm-esc-pourquoi"><Pourquoi attrs={{ 'data-esc-pourquoi': sans.join(',') }}>{sans.map((cle) => <p key={cle}>{tr('esc.r.' + (cle === 'messages' && site !== 'vinted' ? 'messagesAutre' : cle))}</p>)}</Pourquoi></div>) : null; })()}

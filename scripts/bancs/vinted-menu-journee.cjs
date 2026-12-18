@@ -83,9 +83,9 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
       dire(n.messages === '12' && ['lu', 'passu'].includes(n.ventes) && ['lu', 'passu'].includes(n.annonces), `${v} · V3 Messages = 12, Ventes et Annonces : un nombre ou « — »`, n);
       // V4 (revue 2) sous les tuiles, « Mes comptes » : une rangée par compte Vinted (les 3 du préréglage), son « en ligne » en
       //    nombre ou « — » ; au téléphone l'écran n'est plus vide aux deux tiers (le bas du contenu passe la moitié de l'écran).
-      await o.pg.waitForSelector('[data-espace-site-comptes]', { timeout: 15000 }).catch(() => {});
+      await o.pg.waitForSelector('[data-espace-site-comptes="vinted"]', { timeout: 15000 }).catch(() => {});
       const c4 = await o.pg.evaluate(() => {
-        const g = document.querySelector('[data-espace-site-comptes]'); const grille = document.querySelector('[data-espace-site-rubriques]');
+        const g = document.querySelector('[data-espace-site-comptes="vinted"]'); const grille = document.querySelector('[data-espace-site-rubriques]');
         const rangs = g ? [...g.querySelectorAll('[data-espace-compte]')] : [];
         return { n: rangs.length, v: rangs.map((x) => x.getAttribute('data-espace-compte-enligne')), sousGrille: !!(g && grille && g.getBoundingClientRect().top >= grille.getBoundingClientRect().bottom - 1),
           bas: g ? Math.round(g.getBoundingClientRect().bottom) : (grille ? Math.round(grille.getBoundingClientRect().bottom) : 0), h: innerHeight,
