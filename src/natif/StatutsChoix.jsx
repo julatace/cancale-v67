@@ -3,6 +3,7 @@
 // En cours, Annulé… ». Les trois écrans avaient trois dessins (pilules qui débordent, tuiles chiffre-au-dessus, pilules
 // « Toutes » + une ligne « Toutes · au moins N »). Un seul composant, trois dispositions à lui montrer :
 //   'a'  un contrôle segmenté de 3 statuts au plus (les plus utiles) + un rond « ⋯ » : les autres dans une feuille ;
+//        le nombre seulement sur le segment choisi (comme iOS : trois noms entiers tiennent dans 346 px) ;
 //   'b'  une seule ligne de puces compactes qui défile, chaque puce avec son nombre ;
 //   'c'  un titre-menu « En cours · 48 ⌄ » : tous les statuts dans une feuille, une rangée chacun.
 //   ''   le dessin de l'écran (rien ne change) — la valeur par défaut tant que Julien n'a pas choisi.
@@ -61,7 +62,7 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
     return (
       <div className={'stc stc-a ' + className} data-stc="a">
         <Segmente forme="capsule" className="stc-seg" libelle={libelle} valeur={valeur} onChange={choisir}
-          options={vus.map((o) => ({ cle: o.cle, libelle: o.libelle, n: texteNCourt(o.n) || undefined, attrs: o.attrs }))}/>
+          options={vus.map((o) => ({ cle: o.cle, libelle: o.libelle, n: o.cle === valeur ? texteNCourt(o.n) || undefined : undefined, attrs: o.attrs }))}/>
         {autres.length ? <Pilule rond icone={<IconeV3 nom="points" taille={20}/>} libelle={tr('stc.autres')} onClick={() => setFeuille(true)}
           className="stc-rond" attrs={{ 'data-stc-autres': String(autres.length), 'aria-haspopup': 'dialog' }}/> : null}
         <FeuilleStatuts ouverte={feuille} onFermer={() => setFeuille(false)} titre={tr('stc.autres')} options={autres} valeur={valeur} choisir={choisir}/>
