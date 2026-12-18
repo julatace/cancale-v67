@@ -1,0 +1,100 @@
+// ── src/natif/StatutsChoix.jsx — LE choix du statut d'Annonces, Ventes et Achats (18 déc., maquettes à choisir) ─────────────
+// Julien (17 déc.) : « j'aime pas trop le design des boutons et la configuration des boutons, par exemple pour Annonces avec
+// En cours, Annulé… ». Les trois écrans avaient trois dessins (pilules qui débordent, tuiles chiffre-au-dessus, pilules
+// « Toutes » + une ligne « Toutes · au moins N »). Un seul composant, trois dispositions à lui montrer :
+//   'a'  un contrôle segmenté de 3 statuts au plus (les plus utiles) + un rond « ⋯ » : les autres dans une feuille ;
+//   'b'  une seule ligne de puces compactes qui défile, chaque puce avec son nombre ;
+//   'c'  un titre-menu « En cours · 48 ⌄ » : tous les statuts dans une feuille, une rangée chacun.
+//   ''   le dessin de l'écran (rien ne change) — la valeur par défaut tant que Julien n'a pas choisi.
+// Le choix d'une maquette : `localStorage.vrm_statuts_forme` ('a' | 'b' | 'c'), ou `FORME_DEFAUT` ci-dessous (une ligne par branche).
+// Rien ne change dans les filtres : les mêmes clés, le même `onChange`, les mêmes repères (`attrs`) sur chaque choix rendu.
+// Props :
+//   options   [{ cle, libelle, n, attrs }]  `n` : nombre (ou chaîne) déjà su ; null/undefined = pas su ⇒ rien d'écrit (jamais « 0 » faux)
+//   valeur    la clé choisie
+//   onChange  (cle) => …
+//   libelle   le nom du groupe (lecteur d'écran, titre de la feuille)
+//   principaux (a) les clés du segmenté, 3 au plus ; défaut : les 3 premières. Le statut choisi hors d'eux prend la 3e place.
+import React from 'react';
+import { tr, nombre } from '../i18n/index.js';
+import { Segmente } from './Segmente.jsx';
+import { Feuille } from './Feuille.jsx';
+import { Pilule, IconeV3 } from './v3.jsx';
+
+export const FORME_DEFAUT = '';
+export function formeStatuts() {
+  try { const v = localStorage.getItem('vrm_statuts_forme'); if (v === 'a' || v === 'b' || v === 'c' || v === 'aucune') return v === 'aucune' ? '' : v; } catch (_) {}
+  return FORME_DEFAUT;
+}
+
+const texteN = (n) => (n == null || n === '' ? '' : typeof n === 'number' ? nombre(n) : String(n));
+// Sur une puce ou un segment, un zéro SU ne s'écrit pas (« Annulés » suffit) ; la feuille, elle, dit « 0 ».
+const texteNCourt = (n) => (n === 0 || n === '0' ? '' : texteN(n));
+
+// La feuille des statuts (a : les autres ; c : tous) — une rangée par statut, le nombre à droite, une coche sur le choisi.
+function FeuilleStatuts({ ouverte, onFermer, titre, options, valeur, choisir }) {
+  return (
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={titre} attrs={{ 'data-stc-feuille': '' }}>
+      <div className="stc-liste" role="radiogroup" aria-label={titre}>
+        {options.map((o) => (
+          <button key={o.cle} type="button" role="radio" aria-checked={o.cle === valeur ? 'true' : 'false'} className="stc-rangee"
+            onClick={() => choisir(o.cle)} {...(o.attrs || {})} aria-pressed={undefined}>
+            <span className="stc-rangee-lib">{o.libelle}</span>
+            <span className="stc-rangee-n">{texteN(o.n)}</span>
+            <span className="stc-rangee-coche" aria-hidden="true">{o.cle === valeur ? <IconeV3 nom="coche" taille={18}/> : null}</span>
+          </button>
+        ))}
+      </div>
+    </Feuille>
+  );
+}
+
+export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onChange, libelle = '', principaux = null, className = '' }) {
+  const [feuille, setFeuille] = React.useState(false);
+  const choisir = (cle) => { setFeuille(false); if (cle !== valeur && onChange) onChange(cle); };
+  const choisi = options.find((o) => o.cle === valeur) || options[0] || null;
+
+  if (forme === 'a') {
+    const cles = (principaux && principaux.length ? principaux : options.map((o) => o.cle)).slice(0, 3);
+    let vus = options.filter((o) => cles.includes(o.cle));
+    if (choisi && !vus.some((o) => o.cle === choisi.cle)) vus = [...vus.slice(0, 2), choisi];
+    const autres = options.filter((o) => !vus.some((v) => v.cle === o.cle));
+    return (
+      <div className={'stc stc-a ' + className} data-stc="a">
+        <Segmente forme="capsule" className="stc-seg" libelle={libelle} valeur={valeur} onChange={choisir}
+          options={vus.map((o) => ({ cle: o.cle, libelle: o.libelle, n: texteNCourt(o.n) || undefined, attrs: o.attrs }))}/>
+        {autres.length ? <Pilule rond icone={<IconeV3 nom="points" taille={20}/>} libelle={tr('stc.autres')} onClick={() => setFeuille(true)}
+          className="stc-rond" attrs={{ 'data-stc-autres': String(autres.length), 'aria-haspopup': 'dialog' }}/> : null}
+        <FeuilleStatuts ouverte={feuille} onFermer={() => setFeuille(false)} titre={tr('stc.autres')} options={autres} valeur={valeur} choisir={choisir}/>
+      </div>
+    );
+  }
+  if (forme === 'b') {
+    return (
+      <div className={'stc stc-b ' + className} data-stc="b">
+        <div className="stc-defile" role="radiogroup" aria-label={libelle}>
+          {options.map((o) => (
+            <button key={o.cle} type="button" role="radio" aria-checked={o.cle === valeur ? 'true' : 'false'} className="stc-puce"
+              onClick={() => choisir(o.cle)} {...(o.attrs || {})} aria-pressed={undefined}>
+              <span className="stc-puce-lib">{o.libelle}</span>
+              {texteNCourt(o.n) ? <span className="stc-puce-n">{texteNCourt(o.n)}</span> : null}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (forme === 'c') {
+    return (
+      <div className={'stc stc-c ' + className} data-stc="c">
+        <button type="button" className="stc-titre" aria-haspopup="dialog" aria-label={libelle + ' : ' + (choisi ? choisi.libelle : '')}
+          onClick={() => setFeuille(true)} data-stc-titre={choisi ? choisi.cle : ''}>
+          <span className="stc-titre-lib">{choisi ? choisi.libelle : ''}</span>
+          {choisi && texteNCourt(choisi.n) ? <span className="stc-titre-n">{texteNCourt(choisi.n)}</span> : null}
+          <svg className="stc-titre-chevron" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        </button>
+        <FeuilleStatuts ouverte={feuille} onFermer={() => setFeuille(false)} titre={libelle || tr('stc.titre')} options={options} valeur={valeur} choisir={choisir}/>
+      </div>
+    );
+  }
+  return null;
+}
