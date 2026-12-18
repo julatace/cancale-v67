@@ -33030,6 +33030,13 @@ function AppCoeur() {
   // La règle (src/apparence.js) est la même que celle du script de démarrage (aucun flash) ;
   // `dark` reste le nom de « sombre MAINTENANT » pour tout le reste de l'app.
   const [apparenceLue,setApparenceLue]=useStateCle('vrm_apparence', ()=>load('vrm_apparence',null));
+  // (17 déc., banc deux-appareils) Un appareil NEUF : l'apparence choisie ailleurs (« Clair » sur le Mac) arrive avec le
+  // nuage APRÈS le montage ; sans relecture, l'écran restait au sombre par défaut jusqu'au rechargement. §5 : on ne remplace
+  // que ce qui est resté vide (un choix fait ici avant l'arrivée du nuage garde la main).
+  useEffect(() => onCloudReady(() => {
+    setChoixSombre((p) => (p == null ? load('vinted_dark', null) : p));
+    setApparenceLue((p) => (p == null ? load('vrm_apparence', null) : p));
+  }), []);
   const apparence = apparenceDe(apparenceLue, choixSombre);
   const systemeSombre = useSystemeSombre(apparence === 'auto');
   const [, setTicTheme] = useState(0);
