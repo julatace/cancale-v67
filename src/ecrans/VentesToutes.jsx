@@ -49,7 +49,7 @@ import { quatreCases, caseVente } from "../ventes/quatreCases.js";   // (10 déc
 // ⟦← App.jsx #1⟧
 // (21 nov., ventes-lisibles) Terminées au téléphone : la rangée native de Ventes (vignette 64, titre entier, l'achat en un toucher).
 import { ListeGroupee, LigneListe } from '../natif/v3.jsx';   // (10 déc., bugs iPhone) la liste du téléphone en rangées v4
-import { titreTaille } from '../natif/v4.jsx';
+import { titreUneLigne } from '../natif/v4.jsx';
 const FiltreSeulVentes = aLaDemandeDiscret(() => import('../natif/ecrans/VentesTableau.jsx').then((m) => ({ default: m.FiltreSeul })));
 // ⟦← App.jsx #6⟧
 // (1er déc., « Vestiaire nickel », repris le 5 déc. — #1576) Le tout des ventes Vestiaire (en cours · finalisées · annulées, vendu,
@@ -551,7 +551,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
                 « état · date ». Avant : la rangée de l'ancien design (« taille 43 », le lien bleu, une carte dans la carte). L'achat
                 (Relier, prix d'achat) et la facture restent dans SA fiche (le même toucher, `ficheToutes`). */}
             <ListeGroupee attrs={{ 'data-vt-liste-tel': String(Math.min(n, lignesTel.length)), 'data-vt-v4': '' }}>
-              {lignesTel.slice(0, n).map((l) => <RangeeToutesV4 key={l.cle} l={l} prix={prix} jour={jour} onOuvrir={ouvrirToutes}
+              {lignesTel.slice(0, n).map((l) => <RangeeToutesV4 key={l.cle} l={l} prix={prix} jour={jour} onOuvrir={ouvrirToutes} sansMot={!!caseL}
                 attrs={{ ...ficheToutes(l), 'data-annul-motif': l.annul ? l.annul.motif : undefined }}/>)}
             </ListeGroupee>
             {lignesTel.slice(0, n).map((l) => (ficheToutes(l)['data-fiche-ligne'] ? <DansFiche key={'df:' + l.cle} cle={ficheToutes(l)['data-fiche-ligne']} place="actions" seulementFiche>
@@ -583,17 +583,19 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
 }
 // (10 déc., bugs iPhone) LA RANGÉE v4 D'UNE VENTE DE LA LISTE (téléphone) — la même que `RangeeV3Vente` (src/natif/ecrans/Ventes.jsx).
 const NOMS_SITE_RANGEE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
-function RangeeToutesV4({ l, prix, jour, onOuvrir, attrs }) {
+function RangeeToutesV4({ l, prix, jour, onOuvrir, attrs, sansMot = false }) {
   const photo = typeof l.photo === 'string' ? l.photo : '';
   const mot = l.etat ? motEtatVente(l.etat) : '';
   const p = prix(l);
   return (
-    <LigneListe image={<Natif.Vignette src={photo} alt="" taille={50} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
-      titre={titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className="n-vt-rang"
+    <LigneListe image={<Natif.Vignette src={photo} alt="" taille={56} icone={<Natif.SilhouetteV4/>} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async" repli={<Natif.SilhouetteV4/>}/> : null}/>}
+      titre={titreUneLigne(l.titre, l.taille)} valeur={<span className="n-vr-prix" data-vt-prix="">{p || '—'}</span>} onClick={() => onOuvrir(l)} className="n-vt-rang"
       // (11 déc., banc vestiaire-messages-comptes B) « Toutes » mélange les sites : chaque rangée porte le logo de SON site (§2.11,
       // src/natif/LogoSite.jsx), Vinted compris, comme la rangée d'avant 709d815c9d (`MetaVente`) — nommé pour le lecteur d'écran.
-      sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.site ? <span className="n-vt-site-tel" data-vt-logo-site={l.site}><LogoSiteN site={l.site} taille={16} nom={NOMS_SITE_RANGEE[l.site] || l.site}/></span> : null}{l.num ? <span className="n-v3-n" data-vn-plaque="">{l.num}</span> : null}<span className="n-v3-sous-texte">{mot ? <span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span> : null}{[mot ? '' : null, l.compte || null, jour(l.t) || null].filter((x) => x != null).join(' · ')}</span></span>}
+      sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.site ? <span className="n-vt-site-tel" data-vt-logo-site={l.site}><LogoSiteN site={l.site} taille={16} nom={NOMS_SITE_RANGEE[l.site] || l.site}/></span> : null}{l.num ? <span className="n-v3-n" data-vn-plaque="">{l.num}</span> : null}<span className="n-v3-sous-texte n-vt-sous-ligne">{mot ? <span className={'n-vr-etat' + (sansMot ? ' n-lu-seul' : '')} data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span>{sansMot ? null : <span aria-hidden="true">{' · '}</span>}</span> : null}{l.compte ? <span className="n-vt-compte">{l.compte}</span> : null}{l.compte && jour(l.t) ? <span className="n-vt-sep" aria-hidden="true">{' · '}</span> : null}{jour(l.t) ? <span className="n-vt-jour" data-vt-jour="">{jour(l.t)}</span> : null}</span></span>}
       // L'IDENTITÉ de SA vente sur la rangée, comme la rangée d'avant (VentesTableau `LigneTermineeTel`) : site, id, date, statut.
+      // (17 déc., revue du coordinateur : « vendeur_1 · 1… ») La DATE se lit toujours en entier ; c'est le nom du compte qui se raccourcit.
+      // Dans une liste d'UNE case (Terminées, Annulées, Retours), l'état est celui de l'onglet : il n'est dit qu'au lecteur d'écran.
       attrs={{ 'data-vt-rang': l.cle, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': categorieVente(mot), ...(attrs || {}) }}/>
   );
 }

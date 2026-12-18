@@ -169,4 +169,6 @@ export default {
   "bc.imprime": "stampata",
   "bc.sans.attente": "In attesa",
   "bc.sans.ebay": "Su eBay",
+  "bc.sans.attenteLong": "Etichetta in attesa",
+  "bc.sans.ebayLong": "Etichetta su eBay",
 };

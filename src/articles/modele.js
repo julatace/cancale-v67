@@ -179,7 +179,7 @@ export function construireArticles({ annonces, fiches = null, faits = null, acha
       taille: str((g.find((a) => str(a.taille)) || t).taille), condition: str((g.find((a) => str(a.condition)) || t).condition),
       annonces: g.map((a) => ({ site: a.site, id: String(a.id), compte: str(a.compte), pseudo: str(a.pseudo), prix: montantLu(a.prix), etat: a.etat,
         // (19 nov., publier-agent) ce que CETTE annonce dit d'elle-même — la fiche article neutre (src/publier/agent.js) les lit, site par site.
-        titre: str(a.titre), photo: a.photo || null, taille: str(a.taille), condition: str(a.condition), marque: str(a.marque), depuis: dateLue(a.depuis), url: str(a.url),
+        titre: str(a.titre), photo: a.photo || null, taille: str(a.taille), condition: str(a.condition), marque: str(a.marque), couleurs: Array.isArray(a.couleurs) ? a.couleurs.filter((c) => typeof c === 'string' && c.trim()).slice(0, 2) : [], depuis: dateLue(a.depuis), url: str(a.url),
         verif: a.site === 'vinted' ? str(a.verif) : '',   // (27 nov.) en vérification par Vinted (lu) : aucune action ne la prend
         reservee: a.reservee === true,   // (28 nov.) réservée par Vinted (lu) : jamais proposée à republier
         ...(a.site === 'ebay' ? { inactive: a.inactive === true, relancee: a.relancee === true } : {}),   // (1er déc., ebay-parite) terminée sans vente (`ebay_inactives`), déjà remise

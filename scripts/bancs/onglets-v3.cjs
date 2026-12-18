@@ -176,7 +176,10 @@ function juger({ W, sombre, onglet }) {
       const cs = getComputedStyle(el); if (!peint(cs) && !borde(cs) && !el.matches('.n-v3-tuiles')) continue;
       let dans = false; for (let q = el.parentElement; q && q !== main; q = q.parentElement) { const c2 = getComputedStyle(q); if ((peint(c2) || borde(c2)) && q.getBoundingClientRect().width < innerWidth - 1) { dans = true; break; } } if (dans) continue;
       out.vus.blocs++;
-      if (Math.abs(r.left - G4) > 0.6 || Math.abs(innerWidth - r.right - G4) > 0.6) out.gouttiere.push({ quoi: nom(el), g: Math.round(r.left), d: Math.round(innerWidth - r.right) });
+      // (17 déc., ventes-entete — Julien : « augmenter la largeur des annonces pour mettre le prix ») la liste des ventes au téléphone
+      // est posée à 16 px (prix et date entiers) ; tout le reste garde 22.
+      const gG = el.matches('.n-v3-liste') && el.closest('.vrm-main[data-ecran="ventes"]') ? 16 : G4;
+      if (Math.abs(r.left - gG) > 0.6 || Math.abs(innerWidth - r.right - gG) > 0.6) out.gouttiere.push({ quoi: nom(el), g: Math.round(r.left), d: Math.round(innerWidth - r.right) });
     }
   }
   // V5 · cibles, V7 · encre
@@ -196,7 +199,11 @@ function juger({ W, sombre, onglet }) {
     const cs = getComputedStyle(p); const b = rgba(cs.backgroundColor), c = rgba(cs.color);
     const plein = b && b.a > 0.5;
     if (actif && !p.matches('.n-v3-grand')) {
-      const ok = plein && c && (sombre ? lum(b) > 0.75 && lum(c) < 0.1 : lum(b) < 0.05 && lum(c) > 0.75);
+      // (17 déc., ventes-entete) Les statuts de Ventes et d'Annonces : le segmenté partagé (`n-seg-statut`), le choisi en gris RELEVÉ
+      // sur un rail calme (la règle boutons-propres : jamais un plein d'encre ni un anneau) — jugé par son fond distinct du rail et son texte lisible.
+      const seg = p.closest('.n-seg-statut');
+      const okSeg = seg && plein && c && (() => { const rb = rgba(getComputedStyle(seg).backgroundColor); const k = (x, y) => { const a = lum(x), bb = lum(y); return (Math.max(a, bb) + 0.05) / (Math.min(a, bb) + 0.05); }; return (!rb || Math.abs(lum(b) - lum(rb)) > 0.01) && k(b, c) >= 4.5; })();
+      const ok = okSeg || (plein && c && (sombre ? lum(b) > 0.75 && lum(c) < 0.1 : lum(b) < 0.05 && lum(c) > 0.75));
       if (!ok) out.encre.push({ quoi: nom(p), fond: plein ? cs.backgroundColor : 'aucun' });
       // (8 déc., revue de Julien) le TEXTE de l'actif, pas seulement le bouton : un libellé qui garde l'encre d'un autre calque
       // (« Toutes » noir sur noir au clair) est illisible. Chaque élément qui porte du texte, contraste ≥ 4,5 sur le plein.
@@ -260,8 +267,15 @@ function juger({ W, sombre, onglet }) {
           const ri = ics.map(dessin);
           // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») Un onglet de la barre du bas porte, en DERNIER
           // à droite, le rond qui ouvre le Menu (`data-v4-rond="grille"`) : 3 ronds au plus (les 2 de la maquette + le Menu).
-          if (!dessous && !ics[ics.length - 1].matches('[data-v4-rond="grille"]')) out.geo.push('le rond du Menu n’est pas le dernier à droite');
-          if (ri.length > (dessous ? 2 : 3)) out.geo.push(`${ri.length} ronds (${dessous ? 2 : 3} au plus)`);
+          // (17 déc. soir, capture iPhone de Julien : « le ⊞ à côté de ⋯ est en trop ») Ventes et Annonces n'ont plus ce rond (« Plus » en bas) :
+          // il ne doit pas y être ; ailleurs, il est le dernier.
+          const sansGrille = /^(ventes|annonces)$/.test(main.getAttribute('data-ecran') || '');
+          if (sansGrille) { if (ics.some((b) => b.matches('[data-v4-rond="grille"]'))) out.geo.push('un rond Menu ⊞ sur Ventes / Annonces (retiré le 17 déc.)'); }
+          else if (!dessous && !ics[ics.length - 1].matches('[data-v4-rond="grille"]')) out.geo.push('le rond du Menu n’est pas le dernier à droite');
+          // (17 déc., ventes-entete — Julien : « les boutons de merde en haut de Ventes et Annonces ») Les sites et les comptes sont
+          // UN rond « Filtrer » dans la barre (`data-v4-rond="filtrer"`), quand il y a de quoi filtrer : un rond de plus permis pour lui seul.
+          const maxRonds = (dessous ? 2 : 3) + (ics.some((b) => b.matches('[data-v4-rond="filtrer"]')) ? 1 : 0);
+          if (ri.length > maxRonds) out.geo.push(`${ri.length} ronds (${maxRonds} au plus)`);
           for (const q of ri) { ecart('icône : côté', q.width, 38, 0.6); ecart('icône : haut', q.height, 38, 0.6); }
           if (dessous) { const rr = [...barre.querySelectorAll('.n-barre-gauche > button')].filter(vis).map(dessin)[0]; if (!rr) out.geo.push('sous-page : aucun rond de retour'); else { ecart('retour : côté', rr.width, 38, 0.6); ecart('retour : bord gauche', rr.left, G4, 0.6); ecart('retour : centre / icônes', (rr.top + rr.bottom) / 2 - (ri[0].top + ri[0].bottom) / 2, 0, 1); } }
           else ecart('icônes : centre / titre', (ri[0].top + ri[0].bottom) / 2 - (r.top + r.bottom) / 2, 0, 2.5);
@@ -288,8 +302,14 @@ function juger({ W, sombre, onglet }) {
       const cse = getComputedStyle(e); if (parseFloat(cse.borderTopWidth) > 0 && !/^rgba\(0, 0, 0, 0\)$|transparent/.test(cse.borderTopColor)) out.geo.push(quoi + ' : bordure ' + cse.borderTopColor + ' (la v4 n’en a aucune)');
     }
     const ligne = [...main.querySelectorAll('.n-v3-liste .n-v3-vignette')].find(vis);
-    if (ligne) { const r = ligne.getBoundingClientRect(); ecart('vignette : côté', r.width, 50, 0.6); // (13 déc., Julien, capture de Kops) une vente porte sa LIGNE DU TRANSPORT (logo + transporteur · point relais) : 76 + 32.
-      const lg = ligne.closest('.n-v3-ligne'); ecart('ligne : haut', lg.getBoundingClientRect().height, lg.querySelector(':scope .n-v3-ligne-sous2') ? 108 : 76, 1); }
+    if (ligne) { const r = ligne.getBoundingClientRect(); const lg = ligne.closest('.n-v3-ligne');
+      // (17 déc., ventes-entete — Julien : « augmenter la largeur des annonces pour mettre le prix ») une rangée de VENTE : photo 56,
+      // 52 à côté du rond d'« À envoyer » ; le titre sur UNE ligne (`n-titre-1l`, revue du soir) ôte la 2e ligne de titre : 108 − 8.
+      const vente = lg.classList.contains('n-vt-rang');
+      ecart('vignette : côté', r.width, vente ? (lg.classList.contains('n-v3-ligne-debut') ? 52 : 56) : 50, 0.6); // (13 déc., Julien, capture de Kops) une vente porte sa LIGNE DU TRANSPORT (logo + transporteur · point relais) : 76 + 32.
+      const sous2 = [...lg.querySelectorAll(':scope .n-v3-ligne-sous2')].some(vis); const uneLigne = !!lg.querySelector(':scope .n-titre-1l');
+      if (!vente) ecart('ligne : haut', lg.getBoundingClientRect().height, sous2 ? 108 : 76, 1);
+      else { const h = lg.getBoundingClientRect().height; if (h < 64 || h > (sous2 ? (uneLigne ? 100 : 108) : 80) + 1) out.geo.push(`ligne : haut ${Math.round(h)} (vente ${sous2 ? (uneLigne ? 100 : 108) : '≤ 80'})`); } }
   }
   if (tel) {
     // V9 · une alerte = une ligne de 44 au plus ; pas de paragraphe de plus de deux lignes
@@ -305,7 +325,8 @@ function juger({ W, sombre, onglet }) {
       if (out.bord.length > 8) break; if (!vis(el) || defileCote(el) || el.closest('.n-barre-titre, .n-onglets, [role="dialog"], .n-feuille')) continue;
       const r = dessin(el); if (r.width < 40 || r.height < 20 || r.width >= innerWidth - 1) continue;   // (8 déc.) ce qui est PEINT, pas les bords transparents d'une cible de 44
       const cs = getComputedStyle(el); if (!peint(cs) && !borde(cs)) continue;
-      if (r.left < G4 - 0.6 || r.right > innerWidth - G4 + 0.6) out.bord.push(`${nom(el)} ${Math.round(r.left)}/${Math.round(innerWidth - r.right)}`);
+      const gB = el.closest('.vrm-main[data-ecran="ventes"] .n-v3-liste') ? 16 : G4;   // (17 déc., ventes-entete) la liste des ventes à 16, voir V4
+      if (r.left < gB - 0.6 || r.right > innerWidth - gB + 0.6) out.bord.push(`${nom(el)} ${Math.round(r.left)}/${Math.round(innerWidth - r.right)}`);
     }
     // V11 · des rangées et des tuiles régulières
     for (const l of main.querySelectorAll('.n-v3-liste')) { if (!vis(l)) continue;

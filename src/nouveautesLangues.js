@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'annonces-filtres': {
+    en: ['Filter by brand, size and colour', 'Listings → Filter; sort by price, account or platform.'],
+    es: ['Filtrar por marca, talla y color', 'Anuncios → Filtrar; ordenar por precio, cuenta o plataforma.'],
+    it: ['Filtra per marca, taglia e colore', 'Annunci → Filtra; ordina per prezzo, account o piattaforma.'],
+    de: ['Nach Marke, Größe und Farbe filtern', 'Anzeigen → Filtern; nach Preis, Konto oder Plattform sortieren.'],
+  },
   'partager-mois': {
     en: ['Share my month as an image', 'Amounts or percentages, no names or usernames.'],
     es: ['Compartir mi mes en una imagen', 'Importes o porcentajes, sin nombres ni usuarios.'],
@@ -41,6 +47,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Reembolso restado del coste de compra', 'Comprado a 20 €, 5 € reembolsados: la compra cuenta 15 €.'],
     it: ['Rimborso tolto dal costo d’acquisto', 'Comprato a 20 €, rimborsati 5 €: l’acquisto conta 15 €.'],
     de: ['Erstattung vom Einkaufspreis abgezogen', 'Für 20 € gekauft, 5 € erstattet: der Einkauf zählt 15 €.'],
+  },
+  'ventes-entete-sites': {
+    en: ['Sales and Listings: a simple header', 'Statuses on one line, sites and accounts under Filter.'],
+    es: ['Ventas y Anuncios: una cabecera simple', 'Los estados en una línea, sitios y cuentas en Filtrar.'],
+    it: ['Vendite e Annunci: un’intestazione semplice', 'Gli stati su una riga, siti e account in Filtra.'],
+    de: ['Verkäufe und Anzeigen: ein einfacher Kopf', 'Status in einer Zeile, Seiten und Konten unter Filtern.'],
   },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],

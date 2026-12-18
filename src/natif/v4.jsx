@@ -124,8 +124,11 @@ export function titreTaille(titre, taille) {
     const val = m ? m[3].replace(/\s+/g, ' ') : '';
     return majuscule(m && m[1].trim() ? m[1].trim() + ' · ' + (/^t\.?$/i.test(m[2]) ? 'T' + val : val) : ti);
   }
-  const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const base = ti.replace(new RegExp('\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
+  // (17 déc. soir, capture iPhone de Julien : « … taille 36,5 · 36.5 ») La taille se compare en NOMBRE : « 36,5 » = « 36.5 » (la virgule
+  // et le point s'échangent) ; une taille écrite nue à la FIN du titre (« … Air Max 1 36,5 ») est retirée aussi — dite une fois, après « · ».
+  const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\?[.,]/g, '[.,]');
+  const base = ti.replace(new RegExp('\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '')
+    .replace(new RegExp('\\s+[-,·]?\\s*' + e + '\\s*$'), '').trim();
   return majuscule(base ? base + ' · ' + t : (ti ? ti + ' · ' + t : t));
 }
 // (14 déc., finition Ventes) Le titre AFFICHÉ sur deux lignes : le dernier mot du modèle et la taille forment UN bloc insécable
@@ -137,6 +140,15 @@ export function titreTailleColle(titre, taille) {
   const m = /^(.*?)(\S+ · [^·]+)$/.exec(t);
   if (!m) return t;
   return <>{m[1]}<span className="n-titre-fin" style={{ whiteSpace: 'nowrap' }}>{m[2]}</span></>;
+}
+
+// (17 déc., revue : « Asics / Gel-1130 · 42 » sur deux lignes) Le titre d'une rangée sur UNE ligne : le modèle se raccourcit (…), la
+// taille reste entière à sa fin — jamais coupée, jamais seule sur une ligne. Le texte lu reste « Modèle · taille ».
+export function titreUneLigne(titre, taille) {
+  const t = titreTaille(titre, taille);
+  const i = t.lastIndexOf(' · ');
+  if (i <= 0) return <span className="n-titre-1l"><span className="n-titre-1l-m">{t}</span></span>;
+  return <span className="n-titre-1l"><span className="n-titre-1l-m">{t.slice(0, i)}</span><span className="n-titre-1l-t">{t.slice(i)}</span></span>;
 }
 
 // LE BOUTON BLANC : le seul plein de l'écran (54, rayon plein). Sans geste (rien à faire, ou en lecture) il reste à SA place,

@@ -161,7 +161,9 @@
   @container tt (max-width: 860px) {
     [data-vn="ventes"] .n-tt-th-article, [data-ventes-tableau] .n-tt-th-article { min-width: 180px; }
     [data-vn="ventes"] .n-tt-article, [data-ventes-tableau] .n-tt-article { max-width: 200px; }
-    [data-vn="ventes"] .n-tt-th, [data-vn="ventes"] .n-tt-td { padding-inline: 3px; }
+    /* (17 déc., revue 1512, détail ouvert : « 53,00 € » collé au logo du transporteur, « Prix » et « Transporteur » l'un dans l'autre)
+       8 px de chaque côté (16 entre deux colonnes) : le titre (≥ 180 px, « … ») cède la place, jamais deux valeurs qui se touchent. */
+    [data-vn="ventes"] .n-tt-th, [data-vn="ventes"] .n-tt-td { padding-inline: 8px; }
     .n-tt-td .n-vt-prix { width: 44px; height: 36px; }
     .n-tt-td .n-vt-prix-champ { width: 44px; padding: 0 0 0 44px; }
     .n-tt-td .n-vt-prix-champ::placeholder { color: transparent; }

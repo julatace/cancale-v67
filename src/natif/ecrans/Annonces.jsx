@@ -25,6 +25,7 @@
 // « — » se touche et ouvre SA saisie sur place. AUCUN bouton par rangée ; « à relier » est un état discret.
 import { ChoixCompte } from '../ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { ouvrirCompleter, useCompteursCompleter } from '../../completer/porte.js';   // (8 déc.) « Prix mini · N à poser » : le compteur de l'atelier (src/prixMiniManquants.js, en ligne et invendues)
 import { Pourquoi } from '../Actions.jsx';   // (8 déc.) « Pourquoi › » des prix mini « à confirmer »
 import { rangerActions } from '../menuActionsAnnonces.js';   // (1er déc., lot debutant-1) Actions en 6 entrées au plus
@@ -62,7 +63,40 @@ import { Pilule, IconeV3, LienEntete, BoutonTexteV3 } from '../v3.jsx';   // (8 
 import { Puce } from '../Puce.jsx';
 import { FeuilleFiltres, FeuilleCompte, FeuillePlus, FeuilleV4, GroupeV4, RangV4, IcoV4 } from './AnnoncesV4.jsx';
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) la maquette v4 au téléphone (02, 03, 04, 24)
-import { Lab, BoutonBlanc } from '../v4.jsx';   // (24 nov., visuel-annonces) les puces de filtre, natives
+import { Lab, BoutonBlanc } from '../v4.jsx';
+import { lazySur } from '../../chargementSur.js';
+import { trierParPrix, trierParCompte, trierParPlateforme, nombreChoix, SECTIONS as SECTIONS_F, NON as NON_F } from '../../articles/facettes.js';   // (17 déc., annonces-filtres)
+// (17 déc., annonces-filtres) La feuille « Filtrer » (Plateforme · Compte · Marque · Taille · Couleur) arrive à la demande : jamais dans
+// l'ouverture d'Annonces (budget de vitesse).
+const SectionsFiltres = lazySur(() => import('./AnnoncesFacettes.jsx'), { raison: 'fond' });
+// Les tris du téléphone, dans l'ordre de la feuille (17 déc. : « Plus récentes, prix croissant, décroissant, par compte, par plateforme »).
+const TRIS_TEL = ['recent', 'prixBas', 'prixHaut', 'compte', 'plateforme', 'vues', 'favoris', 'anciennes'];
+const IcoTri = () => <svg className="n-af-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5"/></svg>;
+const IcoCroix = () => <svg className="n-af-ico n-af-ico-x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7 7 17"/></svg>;
+// LES FILTRES ACTIFS (17 déc., revue) : TOUTES visibles, sans défiler — les puces passent à la ligne, « × Tout effacer » en dernière
+// puce. Le tri (téléphone) a SA place : une ligne fixe de 44 au-dessus, à droite, qui ne bouge jamais. À l'ordinateur la rangée des
+// puces vit sous la barre d'outils (`apresOutils`) ; le tri y reste celui des colonnes.
+function BarreActifs({ facettes, tri = null, onTri = null, attrs = null }) {
+  const c = facettes && facettes.choix ? facettes.choix : null;
+  const puces = [];
+  if (c) for (const s of SECTIONS_F) for (const k of (c[s] || [])) {
+    const lib = k === NON_F ? tr('v4a.f.' + s) + ' · ' + tr('v4a.f.non') : facettes.libelle(s, k);
+    puces.push({ cle: s + ':' + k, s, k, lib });
+  }
+  const retirer = (p) => facettes.onChoix({ ...c, [p.s]: (c[p.s] || []).filter((x) => x !== p.k) });
+  return (
+    <div className="n-af-barre" data-af-barre="" data-af-actifs={String(puces.length)} {...(attrs || {})}>
+      {/* (17 déc., revue 2) les puces d'abord, le tri à droite de la MÊME ligne quand il y tient (sa ligne seulement si elles passent à la ligne). */}
+      {puces.length ? <div className="n-af-actifs" role="group" aria-label={tr('v4a.f.actifs', { n: puces.length })}>
+        {puces.map((p) => <button key={p.cle} type="button" className="n-af-actif" onClick={() => retirer(p)} aria-label={tr('v4a.f.retirer', { v: p.lib })} data-af-actif={p.cle}>
+          <span className="n-af-actif-t">{p.lib}</span><IcoCroix/></button>)}
+        <button type="button" className="n-af-effacer" onClick={() => facettes.onChoix({})} aria-label={tr('v4a.f.toutEffacer')} title={tr('v4a.f.toutEffacer')} data-af-effacer=""><IcoCroix/></button>
+      </div> : null}
+      {onTri ? <div className="n-af-ligne-tri"><button type="button" className="n-af-tri" onClick={onTri} aria-haspopup="dialog" aria-label={tr('v4a.f.trier') + ' · ' + tr('v4a.tri.' + tri)} data-ad-v4-tri={tri}>
+        <IcoTri/><span className="n-af-tri-t">{tr('v4a.tri.' + tri)}</span></button></div> : null}
+    </div>
+  );
+}   // (24 nov., visuel-annonces) les puces de filtre, natives
 import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (24 nov.) le rond du compte, le même que sur ses tuiles   // (24 nov., lot visuel-annonces) la grille d'inventaire virtualisée
 
 const PAR_PAGE = 60;
@@ -153,9 +187,9 @@ function FicheArticle({ a, ouverte, onRetour, euros, depuisTexte, nomSite, onSai
 
 export default function VueAnnonces({ articles, comptes = null, filtre = { site: 'tous', etat: 'enligne' }, onFiltre, sites = [], recherche = '', onRecherche,
   aRegler = [], actions: actionsEcran = [], onAction: onActionEcran, onFait, onNumero = null, onPlace = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, limites = [], manque = '', liaison = null,
-  euros = (n) => String(n) + ' €', depuisTexte = () => '', nomSite = (s) => s, Icon = null, onPublier = null, onEcranSite = null, ecransRelies = [], travail = null,
+  euros = (n) => String(n) + ' €', depuisTexte = () => '', nomSite = (s) => s, Icon = null, onPublier = null, slotTete = null, onEcranSite = null, ecransRelies = [], travail = null,
   filtreSite = true, Logo = null, onCompleter = null, dortDe = null, plusVueDe = null, Photo = null, formeRangee = 'a', videAction = null, priorite = null, photoDouble = null, parMail = null, fp = null, barreSites = null, dorment = null, enAttente = null,
-  triTel = undefined, onTriTel = null, triTableau = undefined, onTriTableau = null, sc = null, baisses = null, seuilDort = 30 }) {   // (4 déc., lot reprise-ecrans-natif) le tri retenu de l'écran (`annonces-tri`)   // (29 nov., lot en-attente) enAttente : le dossier « En attente de publication » (src/enAttente/EnAttente.jsx)
+  triTel = undefined, onTriTel = null, triTableau = undefined, onTriTableau = null, sc = null, baisses = null, seuilDort = 30, facettes = null }) {   // (4 déc., lot reprise-ecrans-natif) le tri retenu de l'écran (`annonces-tri`)   // (29 nov., lot en-attente) enAttente : le dossier « En attente de publication » (src/enAttente/EnAttente.jsx)
    // (27 nov.) dorment : { entree } — « Paires qui dorment », l'entrée du plan (src/natif/ecrans/PairesDorment.jsx), posée sur le segment « Dorment »   // (22 nov., choix 27) plusVueDe(a) → jours ou null   // (22 nov., choix n° 35) photoDouble : { n, contenu } — le segment « Photo en double »   // (21 nov., prio-recherche) priorite : { n, contenu, plein } — le segment « À republier »   // (21 nov., ux-reglages) videAction : LE geste de l'état vide (« Relier un compte »)   // (21 nov., 2e passe) formeRangee : 'a' | 'b'   // (21 nov.) dortDe(a) → jours (règle « Dorment ») ou null   // Logo(site) : le logo d'un site ; onCompleter(sujet) : ouvre « Compléter »   // (20 nov.) faux ⇒ le site vient du sélecteur global de l'app : pas de menu des sites ici
   const ordinateur = useOrdinateur();
   // (20 nov.) RELIER DEPUIS LA LISTE : l'état du lien et LA proposition de chaque annonce (`liaison.de(a)`, lu dans
@@ -197,9 +231,28 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const [triPropre, setTriPropre] = React.useState('recent');
   const tri = onTriTel ? (triTel || 'recent') : triPropre;
   const setTri = onTriTel || setTriPropre;
+  // (17 déc., annonces-filtres) Combien de filtres sont posés : Marque · Taille · Couleur, et les sites et comptes cochés (la pastille de « Filtrer »).
+  const nFacettes = facettes ? nombreChoix(facettes.choix) : 0;
+  const nFiltres = nFacettes + (sc ? (sc.choixSites || []).length + (sc.choixComptes || []).length : 0);
+  // (17 déc.) Les filtres posés de la feuille (marque, taille, couleur) en puces retirables, sur la ligne des sites et comptes posés.
+  const pucesFacettes = [];
+  if (facettes && facettes.choix) for (const sx of SECTIONS_F) for (const k of (facettes.choix[sx] || [])) {
+    const lib = k === NON_F ? tr('v4a.f.' + sx) + ' · ' + tr('v4a.f.non') : facettes.libelle(sx, k);
+    pucesFacettes.push({ cle: sx + ':' + k, lib, attrs: { 'data-af-actif': sx + ':' + k }, onRetirer: () => facettes.onChoix({ ...facettes.choix, [sx]: (facettes.choix[sx] || []).filter((x) => x !== k) }) });
+  }
+  const [filtresOrdi, setFiltresOrdi] = React.useState(false);
   const [menuTri, setMenuTri] = React.useState(false);
   // (9 déc., maquette v4) Au téléphone : les deux ronds du haut (filtre, « ⋯ ») ouvrent les feuilles 03 et 04 ; « Compte › » la 24.
   const [v4Filtres, setV4Filtres] = React.useState(false);
+  // (17 déc., Julien : « les boutons de merde en haut de Ventes et Annonces ») La loupe et le rond « Filtrer » sont dans la barre du
+  // titre (src/App.jsx) : la loupe ouvre le champ sous le titre, le rond ouvre LA feuille « Filtrer » de l'écran (sites, comptes,
+  // marque, taille, couleur, tri) — sous le titre il ne reste que les statuts.
+  React.useEffect(() => {
+    const ch = (e) => { if (e && e.detail && e.detail.tab === 'annonces') setCherche(true); };
+    const fi = (e) => { const d = e && e.detail; if (!d || d.ecran !== 'annonces' || d.quoi !== 'filtrer') return; if (ordinateur) { if (facettes) setFiltresOrdi(true); } else setV4Filtres(true); };
+    window.addEventListener('vrm:v4-chercher', ch); window.addEventListener('vrm:fsc-ouvrir', fi);
+    return () => { window.removeEventListener('vrm:v4-chercher', ch); window.removeEventListener('vrm:fsc-ouvrir', fi); };
+  }, [ordinateur, !!facettes]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [v4Compte, setV4Compte] = React.useState(false);
   const [v4Plus, setV4Plus] = React.useState(false);
   const [v4Baisses, setV4Baisses] = React.useState(false);
@@ -231,8 +284,11 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     else if (puce === 'aconfirmer') l = l.filter((a) => a.annonces.some((x) => x.etat === 'aconfirmer'));
     else if (puce.startsWith('compte:')) { const g = groupesTous.find((x) => 'compte:' + x.cle === puce); const dans = new Set(g ? g.articles.map((a) => a.cle) : []); l = l.filter((a) => dans.has(a.cle)); }
     const n = (v) => (v == null ? -Infinity : v);
-    if (tri === 'prixHaut') l = l.slice().sort((x, y) => n(y.prix) - n(x.prix));
-    else if (tri === 'prixBas') l = l.slice().sort((x, y) => (x.prix == null ? Infinity : x.prix) - (y.prix == null ? Infinity : y.prix));
+    // (17 déc., annonces-filtres) Le prix par SON montant (un nombre) ; sans prix ⇒ à la fin dans les deux sens (src/articles/facettes.js).
+    if (tri === 'prixHaut') l = trierParPrix(l, 'desc');
+    else if (tri === 'prixBas') l = trierParPrix(l, 'asc');
+    else if (tri === 'compte') l = trierParCompte(l);
+    else if (tri === 'plateforme') l = trierParPlateforme(l);
     else if (tri === 'vues') l = l.slice().sort((x, y) => n(y.vues) - n(x.vues));
     else if (tri === 'favoris') l = l.slice().sort((x, y) => n(y.favoris) - n(x.favoris));
     else if (tri === 'anciennes') l = l.slice().sort((x, y) => (x.depuis == null ? Infinity : x.depuis) - (y.depuis == null ? Infinity : y.depuis));
@@ -240,7 +296,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     // filtre, recherche) ne change pas : un N° qui arrive après coup ne réordonne pas les rangées à égalité de date.
     // Une rangée nouvelle se range après celles déjà montrées, dans l'ordre du tri.
     if (!ordinateur) {
-      const vue = [tri, puce, filtre.site, filtre.etat, recherche].join('|');
+      const vue = [tri, puce, filtre.site, filtre.etat, recherche, facettes ? facettes.sig : ''].join('|');
       const R = ordreVu.current;
       if (R.vue !== vue) { R.vue = vue; R.rang = new Map(); }
       const rang = R.rang;
@@ -248,7 +304,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       l = l.slice().sort((x, y) => rang.get(x.cle) - rang.get(y.cle));
     }
     return l;
-  }, [liste, puce, tri, groupesTous, ordinateur, filtre.site, filtre.etat, recherche]);
+  }, [liste, puce, tri, groupesTous, ordinateur, filtre.site, filtre.etat, recherche, facettes && facettes.sig]);   // eslint-disable-line react-hooks/exhaustive-deps
   const groupes = React.useMemo(() => groupesParCompte(listeVue, filtre.site, ETATS_FILTRE[filtre.etat]), [listeVue, filtre.site, filtre.etat]);
   // (v4) la liste du téléphone est UNE liste (maquette 02) : chaque rangée dit quand même SON compte (`data-eg-compte`), le premier
   // compte où l'article est (même règle que les groupes) — jamais « tous ».
@@ -449,13 +505,25 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     return (
       <>
         {/* (5 déc.) La rangée Plateformes · Comptes, tout en haut, collée au défilement (un seul contrôle des comptes). */}
-        {barreSites ? <div className="n-fsc-colle" data-fsc-haut="">{barreSites}</div> : null}
+        {barreSites ? <div className="n-fsc-colle" data-fsc-haut="">{React.cloneElement(barreSites, { feuilleExterne: true, sansRond: !!facettes })}</div> : null}
+        {/* (17 déc., annonces-filtres, revue) « Nouvel article » monte dans l'île du titre, à côté de la cloche : seul sur une
+            2e ligne de la barre d'outils, il avait l'air cassé. Sans île (écran gardé caché, tablette), il reste dans la barre. */}
+        {slotTete && onPublier ? createPortal(<button type="button" className="sb-touche n-af-publier-tete" data-eg-publier="" data-af-publier-tete="" onClick={onPublier}>
+          {Icon ? <Icon name="plus" size={16}/> : null}<span>{tr('egalite.publier')}</span></button>, slotTete) : null}
         <AnnoncesTableau site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={listeTableau} filtres={travail.filtres || []} compte={travail.compte === null ? null : (travail.compte || '')} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
           actions={actionsTableau} actionsPlus={miniTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
-          onPublier={onPublier || null} onEcranSite={onEcranSite} ecransRelies={ecransRelies}
+          onPublier={slotTete ? null : (onPublier || null)} onEcranSite={onEcranSite} ecransRelies={ecransRelies}
           haut={<>{parMailHaut}{aReglerHaut}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={manque || ''} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}
           recherche={onRecherche ? recherche : undefined} onRecherche={onRecherche || null} triVue={triTableau} onTriVue={onTriTableau}
-          statutsVue={travail.statuts} onStatutsVue={travail.onStatuts || null}/>
+          statutsVue={travail.statuts} onStatutsVue={travail.onStatuts || null}
+          filtrer={facettes ? { n: nFiltres, onOuvrir: () => setFiltresOrdi(true), actifs: nFacettes ? <BarreActifs facettes={facettes} attrs={{ 'data-af-barre-ordi': '' }}/> : null } : null}/>
+        {/* (17 déc., annonces-filtres) À l'ordinateur, la MÊME feuille « Filtrer » (une carte centrée), chargée à son ouverture. Le pied
+            ne redit pas de nombre : le tableau dit déjà « N annonces » (une rangée par compte), un second nombre le contredirait. */}
+        {facettes && filtresOrdi ? <Feuille ouverte onFermer={() => setFiltresOrdi(false)} titre={tr('v4a.filtrer')} className="n-af-feuille-ordi" attrs={{ 'data-af-feuille-ordi': '' }}
+          pied={<Bouton variante="plein" large onClick={() => setFiltresOrdi(false)} attrs={{ 'data-af-voir-ordi': '' }}>{tr('v4a.voirAttente')}</Bouton>}>
+          <React.Suspense fallback={<div className="n-af-attente" aria-busy="true"/>}><SectionsFiltres choix={facettes.choix} onChoix={facettes.onChoix} options={facettes.options}
+            sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}}/></React.Suspense>
+        </Feuille> : null}
         <FeuilleFait cible={saisie} euros={euros} onFait={onFait} onFermer={(ok) => { const s = saisie; setSaisie(null); if (ok && s) setDit({ id: Date.now(), message: tr('egalite.enregistre', { quoi: tr('egalite.col.' + (s.champ === 'min' ? 'prixMini' : 'achat')) }) }); }}/>
         <FicheArticle liaison={liaison} a={articleOuvertT} ouverte={!!articleOuvertT} cote onRetour={() => setOuvert('')} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} onSaisir={saisir}
           onNumero={onNumero} onPlace={onPlace} onPrix={onPrix} onRelier={onRelier} onFiche={onFiche} Icon={Icon}/>
@@ -621,7 +689,11 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     const j = JSON.stringify(o); if (j !== vusTxt) { try { localStorage.setItem('vrm_annonces_pilules_ch', j); } catch (_) {} }
   }
   const pilV4 = (e, libelle) => { const k = nCompte(e); const ch = Math.max(2, Math.min(5, Number(chiffresVus[e]) || 2));
-    return { cle: e, libelle, n: k != null ? nombreI18n(k) : undefined, place: k == null, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': segN(e), style: { '--n-seg-ch': ch } } }; };
+    // (17 déc.) un nombre seulement s'il vaut plus que 0 (« Brouillons », jamais « Brouillons 0 ») ; pas encore su ⇒ sa place, vide.
+    // (17 déc. soir, capture iPhone de Julien : « Toutes 60 » à côté de « 71 », « En ligne 262 · Toutes 262 ») « Toutes » est la somme :
+    // jamais un second total à côté des autres, sans nombre (comme « Toutes » de Ventes) ; `data-eg-segment-n` le garde pour les bancs.
+    const sansN = e === 'toutes';
+    return { cle: e, libelle, n: !sansN && k != null && k > 0 ? nombreI18n(k) : undefined, place: !sansN && k == null, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': segN(e), style: { '--n-seg-ch': ch } } }; };
   const optionsV4 = [
     pilV4('enligne', tr('egalite.etat.enligne')),
     pilV4('apublier', tr('v4a.brouillons')),
@@ -630,7 +702,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     ...(PILULES_V4.includes(filtre.etat) ? [] : [{ cle: filtre.etat, libelle: filtre.etat === 'photodouble' ? tr('v4a.photoDouble') : tr('egalite.etat.' + filtre.etat), attrs: { 'data-eg-segment': filtre.etat } }]),
   ];
   const teteV4 = A ? tete : <div ref={refPilules} className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete="" data-eg-tete-v3="" data-ad-v4-pilules="" data-ad-pilules-deborde={pilulesDeborde || undefined}>
-    <Segmente forme="pilules" libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsV4}/>
+    <Segmente forme="pilules" className="n-seg-statut" libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsV4}/>
   </div>;
   // Filtres (03).
   const sitesV4 = sc ? (sc.sites || []).map((o) => ({ cle: o.cle, libelle: nomSite(o.cle) })) : [];
@@ -643,8 +715,8 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const etatV4 = ['dorment', 'arepublier', 'photodouble'].includes(filtre.etat) ? 'enligne' : filtre.etat;
   const ancienneteV4 = filtre.etat === 'dorment' ? 'dorment' : filtre.etat === 'arepublier' ? 'arepublier' : 'toutes';
   const anciennetesV4 = [{ cle: 'toutes', libelle: tr('v4a.toutes') }, { cle: 'dorment', libelle: tr('tableau.filtre.dorment', { n: seuilDort }) }, ...(priorite ? [{ cle: 'arepublier', libelle: tr('egalite.etat.arepublier') }] : [])];
-  const trisV4 = ['recent', 'prixHaut', 'prixBas', 'vues', 'favoris', 'anciennes'].map((t) => ({ cle: t, libelle: tr('v4a.tri.' + t) }));
-  const effacerV4 = () => { if (sc) { sc.onSites([]); sc.onComptes([]); } setTri('recent'); setPuce(''); onFiltre({ ...filtre, etat: 'enligne' }); };
+  const trisV4 = TRIS_TEL.map((t) => ({ cle: t, libelle: tr('v4a.tri.' + t) }));
+  const effacerV4 = () => { if (sc) { sc.onSites([]); sc.onComptes([]); } if (facettes) facettes.onChoix({}); setTri('recent'); setPuce(''); onFiltre({ ...filtre, etat: 'enligne' }); };
   // « ⋯ » (04) : les gestes, puis ce qui est à régler (une rangée seulement quand il y a quelque chose : jamais « 0 »).
   const actionV4 = (cle) => actions.find((x) => x.cle === cle) || null;
   const choisirAction = (cle) => { setSel(new Set()); setAction(cle); };
@@ -682,11 +754,13 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
         <GrilleInventaire items={listeVue} ligne={76} gap={0} cle={(a) => a.cle} rendu={(a, i, rv) => rangeeTel(a, compteParCle.get(a.cle) || 'tous', rv, null, true)} revele={enArrivee} className="n-ar-liste" attrs={{ 'data-ad-forme': formeRangee, 'data-ad-liste-compte': 'tous' }}/></section></div>;
   const pageV4 = (
     <Page titre={tr('egalite.titre')} plein={plein} attrs={{ 'data-eg-ecran': '', 'data-ad-v4': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste' }}
-      recherche={<div className="n-eg-recherche"><ChampRecherche valeur={recherche} onChange={onRecherche} placeholder={tr('v4a.chercher')} libelle={tr('egalite.chercherNom')} micro={false} attrs={{ 'data-ad-v4-champ': '' }}/></div>}>
+      recherche={cherche || recherche ? <div className="n-eg-recherche n-af-rech"><ChampRecherche valeur={recherche} onChange={onRecherche} placeholder={tr('v4a.chercher')} libelle={tr('egalite.chercherNom')} micro={false} attrs={{ 'data-ad-v4-champ': '' }}/></div> : null}>
       {/* (14 déc., Julien : « on ne peut pas cliquer sur les onglets […] Vinted, Leboncoin, eBay, Vestiaire ») La rangée des sites, la
           MÊME qu'à l'ordinateur (BarreSitesComptes, choix retenu par écran) : au téléphone elle n'était que dans la feuille Filtres. */}
-      {barreSites && !A ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="">{barreSites}</div> : null}
       {teteV4}
+      {/* (17 déc.) Les sites et comptes : le rond « Filtrer » de la barre du titre ; ici, seulement les filtres POSÉS (« Vinted × »,
+          « Nike × »), une petite ligne qui n'existe que s'il y en a. */}
+      {barreSites && !A ? <div className="n-fsc-colle" data-fsc-haut="">{React.cloneElement(barreSites, { feuilleExterne: true, puces: pucesFacettes, nAutres: nFacettes, attrsRond: { 'data-af-filtrer': String(nFiltres), 'data-ad-v4-rond-filtres': '' }, attrsPuces: { 'data-af-barre': '', 'data-af-actifs': String(pucesFacettes.length) }, attrsEffacer: { 'data-af-effacer': '' }, onEffacerAutres: facettes ? () => facettes.onChoix({}) : null })}</div> : null}
       {!enPrio ? parMailHaut : null}
       {filtre.etat === 'apublier' && enAttente && !A ? enAttente : null}
       {dorment && dorment.entree && !A && !enPrio ? dorment.entree : null}
@@ -694,11 +768,14 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
         : <>
           {/* (12 déc., lot annonces-suite) L'en-tête du tri n'est posé qu'au-dessus d'une liste (ou de sa forme d'attente) : au-dessus
               d'un état vide, « Récentes » triait du vide. */}
-          {articles === undefined || (Array.isArray(articles) && liste.length && listeVue.length) ? <div className="n-v4a-col"><Lab attrs={{ 'data-ad-v4-tri': tri }}>{tr('v4a.tri.' + tri)}</Lab></div> : null}
+          {/* (17 déc., annonces-filtres) La rangée des filtres posés (« Nike × », « Tout effacer ») et du tri, hauteur fixe : posée au-dessus
+              de la liste, de sa forme d'attente, ET de l'état vide d'un filtre (on doit pouvoir le retirer). */}
+          {/* (17 déc.) Les puces posées sont sur la ligne du rond « Filtrer » (au-dessus) ; le tri est dans la feuille « Filtrer ». */}
           {articles === undefined ? <div className="n-v4a-liste" data-ad-attente="" aria-busy="true" aria-label={tr('inv.chargement')}>
               <GrilleInventaire items={undefined} attente={8} ligne={76} gap={0} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></div>
             : articles === null ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')} detail={manque}/>
             : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')}/>
+            : (!liste.length || !listeVue.length) && nFacettes ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={tr('v4a.f.vide')} action={<Bouton variante="teinte" onClick={() => facettes.onChoix({})} attrs={{ 'data-af-vide-effacer': '' }}>{tr('v4a.f.toutEffacer')}</Bouton>} attrs={{ 'data-af-vide': '' }}/>
             : !liste.length || !listeVue.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + (filtre.etat === 'toutes' ? 'enligne' : filtre.etat))} action={!recherche ? videGeste : null}/>
             : listeV4}
         </>}
@@ -755,7 +832,9 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       etat={etatV4} etats={etatsV4} onEtat={(e) => onFiltre({ ...filtre, etat: e })} compte={compteV4Nom} onCompte={sc && (sc.comptes || []).length > 1 ? () => { setV4Filtres(false); setV4Compte(true); } : null}
       tri={tri} tris={trisV4} onTri={setTri} anciennete={ancienneteV4} anciennetes={anciennetesV4} onAnciennete={(c) => onFiltre({ ...filtre, etat: c === 'toutes' ? etatV4 : c })}
       photo={filtre.etat === 'photodouble'} onPhoto={photoDouble ? () => onFiltre({ ...filtre, etat: filtre.etat === 'photodouble' ? 'enligne' : 'photodouble' }) : null}
-      n={Array.isArray(articles) ? listeVue.length : null} onEffacer={effacerV4}/>
+      n={Array.isArray(articles) ? listeVue.length : null} onEffacer={effacerV4}
+      facettes={facettes && v4Filtres ? <React.Suspense fallback={<div className="n-af-attente" aria-busy="true"/>}><SectionsFiltres choix={facettes.choix} onChoix={facettes.onChoix} options={facettes.options}
+        sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}}/></React.Suspense> : null}/>
     <FeuilleCompte ouverte={v4Compte} onFermer={() => setV4Compte(false)} comptes={sc ? (sc.comptes || []).map((c) => ({ cle: c.cle, site: c.site, uid: c.uid, login: c.login, libelle: c.libelle, n: c.n })) : []} valeur={compteV4}
       onChoisir={(c) => { if (sc) sc.onComptes(c ? [c] : []); setV4Compte(false); }}/>
     <FeuillePlus ouverte={v4Plus} onFermer={() => setV4Plus(false)} haut={plusHaut} bas={plusBas} outils={plusOutils}/>
@@ -843,7 +922,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       </Feuille>
 
       <Feuille ouverte={menuTri} onFermer={() => setMenuTri(false)} titre={tr('inv.tri.titre')} attrs={{ 'data-ad-menu-tri': '' }}>
-        <Groupe>{['recent', 'prixHaut', 'prixBas', 'vues', 'favoris', 'anciennes'].map((t) => <Rangee key={t} titre={tr('inv.tri.' + t)} fin={tri === t ? 'coche' : null}
+        <Groupe>{TRIS_TEL.map((t) => <Rangee key={t} titre={tr('v4a.tri.' + t)} fin={tri === t ? 'coche' : null}
           onClick={() => { setTri(t); setMenuTri(false); }} attrs={{ 'data-ad-tri-choix': t }}/>)}</Groupe>
       </Feuille>
 

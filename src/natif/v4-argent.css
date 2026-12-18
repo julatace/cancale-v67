@@ -84,6 +84,9 @@
   :root:root body [data-v2-feuille="achats-plus"] .v2-feuille-titre { font: 700 28px/34px var(--n-police) !important; letter-spacing: -.5px !important; text-align: left !important; color: var(--n-v3-encre) !important; margin: 0 !important; }
   :root:root body .n-feuille[data-vn-v4-feuille] .n-feuille-croix,
   :root:root body [data-v2-feuille="achats-plus"] [data-v2-feuille-fermer] { width: 44px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border-radius: 999px !important; border: 0 !important; background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; }
+  /* (17 déc., revue : « la croix de la feuille Ventes a un double rond ») Le rond plein ci-dessus EST la croix : le disque intérieur
+     de la croix native (natif.css `::before`, inset 7px) ne se taisait pas et dessinait un second rond dedans. */
+  :root:root body .n-feuille[data-vn-v4-feuille] .n-feuille-croix::before { content: none !important; display: none !important; }
   :root:root body .n-feuille[data-vn-v4-feuille] .n-feuille-corps { padding-inline: 0 !important; }
   :root:root body .n-feuille[data-vn-v4-feuille] { background: var(--n-v3-fond) !important; }
   :root:root body [data-v2-feuille="achats-plus"] .v2-feuille-tete { padding-inline: 22px !important; }

@@ -36,4 +36,11 @@ export default {
   "fsc.rangement.lib": "Tabs nach Plattform ordnen",
   "fsc.rangement.site": "Alle Seiten · Vinted · Leboncoin · eBay · Vestiaire oben in jedem Tab",
   "fsc.rangement.ensemble": "Alles zusammen: jeder Tab zeigt alle Seiten, das Logo der Seite auf jeder Karte",
+  // (17 déc., en-tête de Ventes et Annonces) le rond « Filtrer » de la barre du titre et ses puces retirables
+  "fsc.filtrer": "Filtern",
+  "fsc.filtrerN": {"one": "Filtern · {n} Filter aktiv", "other": "Filtern · {n} Filter aktiv"},
+  "fsc.retirer": "Filter {v} entfernen",
+  "fsc.toutEffacer": "Alles löschen",
+  "fsc.sites": "Seiten",
+  "fsc.pourquoiSites": "Warum übersteigen die Zahlen der Seiten die Summe?",
 };
