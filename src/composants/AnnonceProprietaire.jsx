@@ -50,7 +50,7 @@ export function AnnonceProprietaire({ entetes = () => ({}), Bouton = BoutonBase,
         <div className="vrm-bandeau-annonce" data-annonce-active={actuelle.id} style={{ margin: 0 }}>
           <span className="vrm-bandeau-annonce-txt"><b>{tr('annonce.bandeau.titre')}</b> {actuelle.texte}<br/>
             <span style={{ fontSize: 12, opacity: .7 }}>{tr('annonce.proprio.jusqua', { quand: heure(actuelle.fin) })}</span></span>
-          <Bouton variante="secondaire" taille="petit" disabled={!!occupe} onClick={() => poster({ retirer: true }, 'retirer')} data-annonce-retirer="">{occupe === 'retirer' ? tr('annonce.proprio.instant') : tr('annonce.proprio.retirer')}</Bouton>
+          <Bouton variante="secondaire" taille="petit" disabled={!!occupe} onClick={() => poster({ retirer: true }, 'retirer')} data-annonce-retirer="" style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>{occupe === 'retirer' ? tr('annonce.proprio.instant') : tr('annonce.proprio.retirer')}</Bouton>
         </div>
       ) : actuelle === 'pas-su' ? <div style={{ fontSize: 13, color: 'var(--vrm-muted)' }} data-annonce-pas-su="">{tr('annonce.proprio.pasSu')}</div> : null}
       <label style={{ display: 'grid', gap: 6 }}>
