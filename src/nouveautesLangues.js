@@ -252,6 +252,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti del giorno, settimana, mese', 'Carrello medio, barre, marche acquistate e vendute, margini.'],
     de: ['Einkäufe pro Tag, Woche, Monat', 'Ø Warenkorb, Balken, gekaufte und verkaufte Marken, Margen.'],
   },
+  'scanner-colis-net': {
+    en: ['The scanner reads every parcel code', 'Barcode, QR or pickup code: the right card.'],
+    es: ['El escáner lee cada código del paquete', 'Código de barras, QR o de recogida: la ficha correcta.'],
+    it: ['Lo scanner legge ogni codice del pacco', 'Codice a barre, QR o di ritiro: la scheda giusta.'],
+    de: ['Der Scanner liest jeden Paketcode', 'Barcode, QR oder Abholcode: die richtige Karte.'],
+  },
   'bouton-plein-unique': {
     en: ['The same main button everywhere', 'Round, in the theme’s ink, on every screen.'],
     es: ['El mismo botón principal en todas partes', 'Redondo, con la tinta del tema, en cada pantalla.'],

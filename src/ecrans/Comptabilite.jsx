@@ -421,7 +421,7 @@ import { retoursEnCours, retoursPourSite, remiseEnStock, retourAReceptionner, nu
 import VoirEmailColis from "../VoirEmailColis.jsx";
 import { litigesEnCours, litigeDeVente, lireEmailsLitigesPartage, texteLimite as texteLimiteLitige, LIBELLE_GENRE as LIBELLE_LITIGE, raisonSansDelai } from "../litiges.js";
 import { ordreDesGroupes, ordonnerLot } from "../lotTransporteurs.js";
-import { trouverParScan, candidatsRetrait } from "../scanColis.js";
+import { trouverParScan, candidatsRetrait, lireCodeColis } from "../scanColis.js";
 import { suiteAchatScan, numerosDeLAchat, numerosVendus } from '../scanAchatSuite.js';
 import { chercherCodeDansEtiquettes } from "../etiquettesScan.js";
 // ⟦← App.jsx #66⟧
@@ -4474,8 +4474,8 @@ const DEMANDE_RELIER = { d: null, at: 0 };
 // lecteur sans IA du serveur (api/_lib/texte-pdf.js, chargé à la demande), gardé en mémoire pour la séance.
 // `null` = pas su (lecture ratée, PDF illisible) ; jamais rangé nulle part (il porte une adresse).
 const TEXTES_ETIQUETTES = new Map();
-async function texteEtiquetteScan(capteRow, mailRow) {
-  const k = `${capteRow || ''}|${mailRow || ''}`;
+async function texteEtiquetteScan(capteRow, mailRow, { codes: avecCodes = false } = {}) {
+  const k = `${capteRow || ''}|${mailRow || ''}|${avecCodes ? 'c' : ''}`;
   if (TEXTES_ETIQUETTES.has(k)) return TEXTES_ETIQUETTES.get(k);
   // Le PDF lu sans effet de bord (pas de copie hors ligne de chaque étiquette parcourue) : capté d'abord, puis e-mail.
   let octets = null, pasSu = false;
@@ -4491,8 +4491,35 @@ async function texteEtiquetteScan(capteRow, mailRow) {
   if (!octets) return pasSu ? null : '';
   let t = null;
   try { t = await import('../../api/_lib/texte-pdf.js').then((m) => m.texteDuPdf(octets)); } catch (_) { t = null; }
-  if (typeof t === 'string') TEXTES_ETIQUETTES.set(k, t);
-  return typeof t === 'string' ? t : null;
+  // (18 déc., lot scanner-colis) + les CODES-BARRES de l'étiquette, lus sur la page rendue par le lecteur de la caméra
+  // (src/etiquettesScan.js `codesPortent`) : une étiquette sans n° rangé dont le texte ne porte pas la valeur du code.
+  // Lire une page comme une image coûte : seulement les étiquettes des ventes À EXPÉDIER (celles qu'il a en main).
+  const codes = avecCodes ? await codesEtiquettePdf(octets) : [];
+  if (typeof t !== 'string' && codes == null) return null;
+  const lecture = { texte: typeof t === 'string' ? t : '', codes: codes || [] };
+  // Une lecture complète seulement est gardée pour la séance (une moitié ratée se relit au prochain scan).
+  if (typeof t === 'string' && codes != null) TEXTES_ETIQUETTES.set(k, lecture);
+  return lecture;
+}
+// Les pages (2 au plus) du PDF dessinées à ~8 points par mm sur une étiquette de 10 cm, puis lues. null = pas su.
+const PAGES_CODES_MAX = 2, LARGEUR_CODES = 1600;
+async function codesEtiquettePdf(octets) {
+  let lire = null;
+  try { lire = (await import('../ScannerColis.jsx')).lireCodesImage; } catch (_) { return null; }
+  const vals = new Set(); let su = false;
+  try {
+    const cv = document.createElement('canvas');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let n = 1;
+    for (let p = 1; p <= Math.min(n, PAGES_CODES_MAX); p++) {
+      n = await dessinerPdf(cv, octets, { page: p, largeur: LARGEUR_CODES / dpr });
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      const r = await lire(ctx.getImageData(0, 0, cv.width, cv.height));
+      if (Array.isArray(r)) { su = true; for (const v of r) if (v) vals.add(String(v)); }
+    }
+    cv.width = 1; cv.height = 1;
+  } catch (_) { /* pdf.js ou le lecteur absents : pas su */ }
+  return su ? [...vals] : null;
 }
 // ⟦← App.jsx #208⟧
 let _indexArriveeAt = 0;
@@ -22106,7 +22133,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Les étiquettes candidates : d'abord les ventes à expédier, puis les plus récentes (21 jours) ; une étiquette
   // = le PDF capté par l'extension (`harvest_{uid}_label_{tx}`) ou celui de l'e-mail (`email_bord_{tx}`).
   // Le texte de chaque étiquette lue est gardé en mémoire pour la séance (par ligne) : un second scan ne relit rien.
-  const chercherVenteParEtiquette = async (code) => {
+  const chercherVenteParEtiquette = async (code, opts = {}) => {
     const ventes = Array.isArray(sales.items) ? sales.items : [];
     const recent = Date.now() - 21 * 864e5;
     const cands = [];
@@ -22121,7 +22148,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       cands.push({ o, tx, pdfMail, pdfCapte, aFaire, t: Number.isFinite(t) ? t : 0 });
     }
     cands.sort((a, b) => (b.aFaire - a.aFaire) || (b.t - a.t));
-    const r = await chercherCodeDansEtiquettes(code, cands, (c) => texteEtiquetteScan(c.pdfCapte, c.pdfMail));
+    const r = await chercherCodeDansEtiquettes(code, cands, (c) => texteEtiquetteScan(c.pdfCapte, c.pdfMail, { codes: c.aFaire }), { brut: opts && opts.brut, suivi: opts && opts.suivi, extraire: lireCodeColis });
     return { etat: r.etat, enregistrements: r.trouves.map((c) => enregVenteScan(c.o)), pasLus: r.pasLus };
   };
   const sourceRetrouver = React.useRef(null);
@@ -22229,7 +22256,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return { pret: ventesLues && achatsLus && bordsLus && retoursAchatLus !== undefined, enregistrements: E, manques,
       // (17 nov., lot scan-bordereau-vente) Un code qui n'est pas un n° de suivi connu : cherché dans le texte des
       // étiquettes de SES ventes (src/etiquettesScan.js) — une identité exacte, l'étiquette de CETTE transaction.
-      chercher: ventesLues ? (code) => chercherVenteParEtiquette(code) : null };
+      chercher: ventesLues ? (code, opts) => chercherVenteParEtiquette(code, opts) : null };
   };
   useEffect(() => {
     if (only !== 'bordereaux') return undefined;

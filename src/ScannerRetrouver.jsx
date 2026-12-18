@@ -31,6 +31,7 @@ import { achatDuRetraitScan } from './arriveeAchat.js';
 import { achatParIdentite } from './scanAchatSuite.js';
 import { cleLigne, ouvrirLigne } from './ficheLigne.js';
 import { reconnaitre } from './scanUniversel.js';
+import { codeAPrendre } from './lecteurCodesOptions.js';
 import './design/scanner-retrouver.css';
 
 const ATTENTE_SOURCES_MS = 10000;
@@ -68,7 +69,9 @@ export const zoneDe = (r, c, k = 0) => {
 // l'écran entier (un bordereau tenu de travers déborde des coins) — jamais ce qui n'est pas à l'écran.
 export const zonesDe = (f, c, vw, vh) => {
   const m = { l: f.l + f.w * 0.1, t: f.t + f.h * 0.2, w: f.w * 0.8, h: f.h * 0.6 };
-  return [zoneDe(f, c), zoneDe(m, c, 2), zoneDe({ l: 0, t: 0, w: vw, h: vh }, c)];
+  // (18 déc., Julien : « un petit cadre ») L'écran ENTIER est lu une image sur deux : un code hors du cadre se lit aussi.
+  const tout = zoneDe({ l: 0, t: 0, w: vw, h: vh }, c);
+  return [tout, zoneDe(f, c), tout, zoneDe(m, c, 2)];
 };
 // Le zoom posé à l'ouverture quand la caméra en a un (Safari 17+, Chrome Android) : on vise de deux fois plus loin.
 const ZOOM_LOIN = 2;
@@ -90,13 +93,23 @@ const phraseCamera = () => {
   const r = raisonCamera();
   return r === 'refus' ? tr('scan.r.camRefus') : r === 'occupee' ? tr('scan.r.camOccupee') : r === 'lecteur' ? tr('scan.r.camLecteur') : tr('scan.r.sansCamera');
 };
+// (18 déc.) La clé du panneau « sans caméra » : refus, occupée, lecteur, sinon « pas de caméra ».
+const cleCamera = () => { const r = raisonCamera(); return r === 'refus' || r === 'occupee' || r === 'lecteur' ? r : 'sans'; };
 const achatsLus = (S) => sourcePrincipalePresente() && !(S.manques || []).includes(tr('scan.r.manque.achats'));
+// (18 déc.) Ce code est-il, EN ENTIER, le n° de suivi ou le code de retrait d'un colis connu ? (égalité exacte, §5 ; sert
+// seulement à choisir lequel lire d'abord quand l'étiquette en porte plusieurs — la reconnaissance reste `reconnaitre`).
+const codeConnu = (x) => {
+  const n = normaliserN(x); if (n.length < 4) return false;
+  try { return (lireSourcesColis().enregistrements || []).some((e) => e && ((e.code && normaliserN(e.code) === n) || (Array.isArray(e.suivis) && e.suivis.some((s) => normaliserN(s) === n)))); } catch (_) { return false; }
+};
 const court = (s) => { const n = normaliserN(s); return n.length > 18 ? `${n.slice(0, 8)}…${n.slice(-6)}` : n; };
 
 function Icone({ d, taille = 22 }) {
   return <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{d}</svg>;
 }
 const I_FERMER = <path d="M6 6l12 12M18 6L6 18"/>;
+const I_COCHE = <path d="M5 12.5l4.5 4.5L19 7.5"/>;
+const I_CAMERA_BARREE = <><path d="M3 3l18 18"/><path d="M9.5 5h5l1.5 2H19a2 2 0 0 1 2 2v8.5M16.5 19H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1"/><path d="M9.3 10.3a3.5 3.5 0 0 0 4.4 4.4"/></>;
 const I_LAMPE = <><path d="M9 2.5h6l-1 5.5h-4z"/><path d="M10 8h4v11a2 2 0 0 1-4 0z"/><path d="M12 12v2"/></>;
 const I_CLAVIER = <><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14.2h8"/></>;
 const I_LOUPE = <><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></>;
@@ -121,20 +134,25 @@ const sorteDe = (e) => {
 };
 const ouvrirLib = (e) => tr('scan.r.ouvrir.' + (SORTES.includes(e && e.sorte) ? e.sorte : 'colis'));
 
-function Vignette({ e, Photo, grande = false }) {
+function Vignette({ e, Photo, grande = false, tres = false }) {
   return (
-    <span className={'vrm-rtv-photo' + (grande ? ' is-grande' : '')} aria-hidden="true">
-      {e && e.photo && Photo ? <Photo src={e.photo} alt="" decoding="async" loading="lazy"/> : <Icone d={I_BOITE} taille={grande ? 34 : 22}/>}
+    <span className={'vrm-rtv-photo' + (tres ? ' is-tres-grande' : grande ? ' is-grande' : '')} aria-hidden="true">
+      {e && e.photo && Photo ? <Photo src={e.photo} alt="" decoding="async" loading="lazy"/> : <Icone d={I_BOITE} taille={tres ? 40 : grande ? 34 : 22}/>}
     </span>
   );
 }
 
+// (18 déc.) Julien : « ça ne sert à rien de montrer le code de retrait si on scanne le colis qui est déjà retiré ». Un ACHAT
+// (ou un colis à retirer) ouvert par le scan : il a le colis en main — ni code de retrait, ni point relais, ni « à retirer,
+// jusqu'au… ». La fiche montre l'article et le geste suivant. (Le code reste dans Achats → À retirer.)
+const enMain = (e) => !!e && (e.sorte === 'achat' || e.sorte === 'colis') && (e.aFaire || !!e.code || !!e.lieu);
 // LA FICHE d'un enregistrement trouvé : photo, N°, titre, état, code de retrait et point (achat), étape (retour).
 function Fiche({ e, lu, Photo, onOuvrir }) {
   return (
     <div className="vrm-rtv-fiche" data-scan-r-fiche={`${e.sorte}:${e.cle}`} data-scan-r-sorte={e.sorte} data-scan-r-num={e.num || ''}>
       <div className="vrm-rtv-fiche-tete">
-        <Vignette e={e} Photo={Photo} grande/>
+        {/* (18 déc.) Julien : « je vois ce qui est censé être dedans » — la photo de l'article d'abord, en grand. */}
+        <Vignette e={e} Photo={Photo} tres/>
         <div className="vrm-rtv-fiche-id">
           <span className="vrm-rtv-kicker" data-scan-r-kicker="">{sorteDe(e)}</span>
           {e.num ? <span className="vrm-rtv-plaque" data-scan-r-plaque={e.num}><small>N°</small>{e.num}</span> : null}
@@ -142,16 +160,10 @@ function Fiche({ e, lu, Photo, onOuvrir }) {
           {e.taille || e.compte ? <span className="vrm-rtv-sous">{[e.taille ? (/^\d/.test(String(e.taille)) ? tr('scan.r.taille', { t: e.taille }) : e.taille) : '', ''].filter(Boolean).join(' · ')}{e.compte ? <>{e.taille ? ' · ' : ''}<span className="vrm-sensible" data-stream-type="compte">{e.compte}</span></> : null}</span> : null}
         </div>
       </div>
-      {e.etat ? (
+      {e.etat && !enMain(e) ? (
         <div className={'vrm-rtv-etat' + (e.aFaire ? ' is-afaire' : '')} data-scan-r-bandeau={e.aFaire ? 'afaire' : 'info'}>
           <span className="vrm-rtv-etat-point" aria-hidden="true"/>
           <span className="vrm-rtv-etat-txt"><b>{e.etat}</b>{e.detail ? <small>{e.detail}</small> : null}</span>
-        </div>
-      ) : null}
-      {e.code || e.lieu ? (
-        <div className="vrm-rtv-retrait" data-scan-r-retrait="">
-          {e.code ? <span className="vrm-rtv-code"><small>{tr('scan.r.code')}</small><b data-scan-r-code={e.code}>{e.code}</b></span> : null}
-          {e.lieu ? <span className="vrm-rtv-lieu vrm-sensible" data-stream-type="adresse">{e.lieu}</span> : null}
         </div>
       ) : null}
       <p className="vrm-rtv-lu" data-scan-r-lu={lu ? lu.suivi : ''}>{lu && lu.nom ? `${lu.nom} · ` : ''}{lu ? court(lu.suivi) : ''}</p>
@@ -264,19 +276,14 @@ function FicheAchat({ e, lu, Photo, onOuvrir, onRanger, onPasCa, onRelierVente }
         <div><dt>{tr('scan.a.vendeur')}</dt><dd className="vrm-sensible" data-scan-a-vendeur={vendeur}>{vendeur || (det === undefined ? '…' : tirets)}</dd></div>
         {e.compte ? <div><dt>{tr('scan.a.compte')}</dt><dd className="vrm-sensible">{e.compte}</dd></div> : null}
       </dl>
-      {e.etat ? (
+      {e.etat && !enMain(e) ? (
         <div className={'vrm-rtv-etat' + (e.aFaire ? ' is-afaire' : '')} data-scan-r-bandeau={e.aFaire ? 'afaire' : 'info'}>
           <span className="vrm-rtv-etat-point" aria-hidden="true"/>
           <span className="vrm-rtv-etat-txt"><b>{e.etat}</b>{e.detail ? <small>{e.detail}</small> : null}</span>
         </div>
       ) : null}
-      {e.code || e.lieu ? (
-        <div className="vrm-rtv-retrait" data-scan-r-retrait="">
-          {e.code ? <span className="vrm-rtv-code"><small>{tr('scan.r.code')}</small><b data-scan-r-code={e.code}>{e.code}</b></span> : null}
-          {e.lieu ? <span className="vrm-rtv-lieu vrm-sensible" data-stream-type="adresse">{e.lieu}</span> : null}
-        </div>
-      ) : null}
-      <p className="vrm-rtv-lu" data-scan-r-lu={lu ? lu.suivi : ''}>{lu && lu.nom ? `${lu.nom} · ` : ''}{lu ? court(lu.suivi) : ''}</p>
+      {/* (18 déc.) Le code lu n'est pas redit quand c'est le code de retrait déjà affiché en grand. */}
+      <p className="vrm-rtv-lu" data-scan-r-lu={lu ? lu.suivi : ''} hidden={!!(lu && e.code && normaliserN(lu.suivi) === normaliserN(e.code))}>{lu && lu.nom ? `${lu.nom} · ` : ''}{lu ? court(lu.suivi) : ''}</p>
       <BlocNumero s={suite}/>
       {suite.su && suite.etat === 'vendue' ? (
         <button type="button" className="vrm-rtv-plein" data-scan-a-plein="vente" data-scan-a-ouvrir-vente={suite.vente.tx}
@@ -410,7 +417,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
         // (29 nov., lot achats-plus) Le code a été LU comme un n° (un GeoLabel Colissimo, un DataMatrix qui porte l'ID13) :
         // c'est CE n°, imprimé en clair sur l'étiquette, qu'on y cherche — pas la chaîne entière du code (adresse, poids…).
         const codeE = lu && normaliserCode(lu.suivi).length >= CODE_MIN ? normaliserCode(lu.suivi) : code;
-        chercherCodeSources(codeE, S.chercheurs).then((rc) => {
+        chercherCodeSources(codeE, S.chercheurs, { brut: String(brut), suivi: lu && lu.suivi ? String(lu.suivi) : '' }).then((rc) => {
           n.current += 1;
           if (rc.etat === 'un' || rc.etat === 'plusieurs') {
             vibrer(40); bip.current(true); setChoisi(null);
@@ -479,6 +486,8 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
   // (12 déc., lot accessibilite) Fenêtre modale plein écran : le focus y ENTRE, Tab y reste, et revient au bouton « Scanner » à la
   // fermeture (mesuré avant : Tab sortait 7 fois sur 25 sous le voile, le focus tombait sur <body>). Échap reste le sien (plus bas).
   useModaleAccessible(null, true, racine);
+  const [image, setImage] = React.useState(false);
+  const [essai, setEssai] = React.useState(0);       // (18 déc.) « Réessayer » : la caméra est redemandée
   const [geo, setGeo] = React.useState(() => ({ vw: typeof window !== 'undefined' ? window.innerWidth : 0, vh: typeof window !== 'undefined' ? window.innerHeight : 0, W: 0, H: 0 }));
   React.useEffect(() => {
     const v = video.current;
@@ -487,9 +496,12 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
       const vw = r && r.clientWidth ? r.clientWidth : window.innerWidth, vh = r && r.clientHeight ? r.clientHeight : window.innerHeight;
       const W = v ? v.videoWidth : 0, H = v ? v.videoHeight : 0;
       setGeo((g) => (g.vw === vw && g.vh === vh && g.W === W && g.H === H ? g : { vw, vh, W, H }));
+      // (18 déc.) L'image se montre quand elle ARRIVE (taille connue, une image décodée) : plus d'écran noir ni de
+      // petite boîte avant la vraie image (vidéo de Julien, iPhone).
+      if (v && v.videoWidth > 0 && v.readyState >= 2) setImage(true);
     };
     lire();
-    const evs = ['loadedmetadata', 'resize', 'playing'];
+    const evs = ['loadedmetadata', 'loadeddata', 'resize', 'playing', 'timeupdate'];
     if (v) evs.forEach((e) => v.addEventListener(e, lire));
     window.addEventListener('resize', lire);
     const vv = window.visualViewport; if (vv) vv.addEventListener('resize', lire);
@@ -507,19 +519,37 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
     const c = v ? couvertureDe(vw, vh, v.videoWidth, v.videoHeight) : null;
     return c ? zonesDe(fenetreDe(vw, vh, hautRef.current), c, vw, vh) : ZONE;
   }, []);
-  const zone0 = couv ? zonesDe(fen, couv, geo.vw, geo.vh)[0] : null;
+  const zone0 = couv ? zoneDe(fen, couv) : null;   // la fenêtre (data-scan-r-zone)
+  // (18 déc.) Un résultat montré (hors rafale) : la caméra est RENDUE (Julien : le témoin rouge de l'iPhone) ; l'image du
+  // moment reste, figée (`figee`), sous la fiche. « Scanner un autre colis » la reprend.
+  const actif = !haut;
+  const figee = React.useRef(null);
+  const [aFigee, setAFigee] = React.useState(false);
+  React.useLayoutEffect(() => {
+    if (actif) return;
+    const v = video.current, c = figee.current;
+    try { if (v && c && v.videoWidth > 0 && v.readyState >= 2) { c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); setAFigee(true); } } catch (_) {}
+    setImage(false);
+  }, [actif]);
+  React.useEffect(() => { if (image) setAFigee(false); }, [image]);
   const opts = React.useMemo(() => ({
-    get zone() { return zonesMaintenant(); }, pause: 90,   // (ZXing en JavaScript seulement : le lecteur WebAssembly lit chaque image, sans pause)
+    essai, actif,
+    get zone() { return zonesMaintenant(); }, pause: 90,
+    // (18 déc.) Plusieurs codes sur l'étiquette (un code de tri à côté du n° de suivi) : UN par image, celui qui est un
+    // n° de suivi d'une forme connue, ou le code ENTIER d'un colis connu (n° ou code de retrait, égalité exacte), d'abord.
+    choisir: (vals, n) => codeAPrendre(vals, (x) => !!lireCodeColis(x) || codeConnu(x), n),   // (ZXing en JavaScript seulement : le lecteur WebAssembly lit chaque image, sans pause)
     surFlux: (flux) => {
       try {
         const t = flux && flux.getVideoTracks ? flux.getVideoTracks()[0] : null; piste.current = t || null;
         const caps = t && typeof t.getCapabilities === 'function' ? t.getCapabilities() : null;
         setLampe(caps && caps.torch ? false : null);
+        // (18 déc., Julien : « un petit cadre et après ça zoome ») Plus de zoom posé tout seul : l'image reste à l'échelle
+        // où elle s'ouvre ; « 2× » seulement sur SON toucher.
         const z = zoomDe(t);
-        if (z && z.max >= ZOOM_LOIN) poserZoom(t, ZOOM_LOIN).then((v) => setZoom(v != null ? v : null)); else setZoom(null);
+        setZoom(z && z.max >= ZOOM_LOIN ? z.valeur : null);
       } catch (_) { setLampe(null); setZoom(null); }
     },
-  }), [zonesMaintenant]);
+  }), [zonesMaintenant, essai, actif]);
   const camera = useLectureCamera(video, traiter, opts);
 
   React.useEffect(() => () => { if (enCours.current) clearTimeout(enCours.current); }, []);
@@ -642,12 +672,13 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
   const genreBandeau = bandeau && res && res.brut === bandeau.code ? genreLu(res) : bandeau && derniere && derniere.brut === bandeau.code ? genreLu(derniere) : '';
 
   return createPortal(
-    <div className={'vrm-rtv' + (res && res.etat !== 'attente' ? ' a-resultat' : '') + (rafale && !arrivee && liste.length ? ' a-rafale' : '') + (sansCam ? ' sans-camera' : '')} role="dialog" aria-modal="true" aria-label={arrivee ? tr('arv.scan.titre') : tr('scan.r.titre')} data-scan-arrivee={arrivee ? '' : undefined}
+    <div className={'vrm-rtv' + (res && res.etat !== 'attente' ? ' a-resultat' : '') + (rafale && !arrivee && liste.length ? ' a-rafale' : '') + (sansCam ? ' sans-camera' : '') + (image && couv && !sansCam ? ' a-image' : '') + (aFigee ? ' a-figee' : '')} role="dialog" aria-modal="true" aria-label={arrivee ? tr('arv.scan.titre') : tr('scan.r.titre')} data-scan-arrivee={arrivee ? '' : undefined}
       data-scan-r="" data-scan-r-camera={camera} data-scan-r-etat={res ? res.etat : ''} data-scan-r-n={res ? res.n : 0} style={{ zIndex }}
       ref={racine} data-scan-r-zone={zone0 ? ['x', 'y', 'l', 'h'].map((k) => zone0[k].toFixed(4)).join(',') : undefined}>
       {children}
       {/* (8 déc.) La caméra plein écran : la boîte de l'image calculée (`couvertureDe`), aucun logo, aucun titre dessus. */}
       <div className="vrm-rtv-vue" aria-hidden="true">
+        <canvas ref={figee} className="vrm-rtv-figee" style={couv ? { left: couv.l + 'px', top: couv.t + 'px', width: couv.w + 'px', height: couv.h + 'px' } : undefined}/>
         <video ref={video} playsInline muted autoPlay data-scan-r-video=""
           style={couv ? { left: couv.l + 'px', top: couv.t + 'px', width: couv.w + 'px', height: couv.h + 'px', right: 'auto', bottom: 'auto' } : undefined}/>
       </div>
@@ -658,16 +689,22 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
         <div className={'vrm-rtv-viseur' + (res && (res.etat === 'un' || res.etat === 'plusieurs') ? ' is-trouve' : '') + (luAt || (res && res.etat === 'attente') ? ' is-lu' : '') + (flash ? ' is-flash' : '')} aria-hidden="true"
           data-scan-r-lu-vu={luAt ? '1' : ''} data-scan-r-fenetre="" data-scan-r-flash={flash ? '1' : '0'}
           style={{ left: fen.l + 'px', top: fen.t + 'px', width: fen.w + 'px', height: fen.h + 'px' }}>
-          <i/><i/><i/><i/><span className="vrm-rtv-ligne"/>
+          <i/><i/><i/><i/><span className="vrm-rtv-coche"><Icone d={I_COCHE} taille={26}/></span>
         </div>
       ) : null}
-      {bandeau ? (
+      {/* (18 déc.) Le code de retrait déjà montré en grand sur la fiche n'est pas redit dans la pastille du haut. */}
+      {bandeau && !(res && res.etat === 'un' && res.trouve && res.trouve.code && normaliserN(res.trouve.code) === normaliserN(bandeau.code)) ? (
         <p className="vrm-rtv-lu-bandeau" data-scan-u-lu={normaliserN(bandeau.code)} aria-hidden="true">
           {genreBandeau ? <small data-scan-u-genre="">{genreBandeau}</small> : null}<span className="vrm-rtv-mono">{court(bandeau.code)}</span>
         </p>
       ) : null}
       <div className="vrm-rtv-aide" role="status" aria-live="polite" style={sansCam ? undefined : { top: (fen.t + fen.h + 16) + 'px' }}>
-        {sansCam ? <p className="vrm-rtv-aide-txt" data-scan-r-sans-camera={raisonCamera() || ''}>{phraseCamera()}</p>
+        {sansCam ? <div className="vrm-rtv-sanscam" data-scan-r-sans-camera={raisonCamera() || ''}>
+            <span className="vrm-rtv-sanscam-icone" aria-hidden="true"><Icone d={I_CAMERA_BARREE} taille={26}/></span>
+            <p className="vrm-rtv-sanscam-titre">{tr('scan.r.cam.titre.' + cleCamera())}</p>
+            <p className="vrm-rtv-sanscam-sous" title={phraseCamera()}>{tr('scan.r.cam.sous.' + cleCamera())}</p>
+            {cleCamera() !== 'sans' ? <button type="button" className="vrm-rtv-touche" data-scan-r-reessayer="" onClick={() => setEssai((x) => x + 1)}>{tr('scan.r.reessayer')}</button> : null}
+          </div>
           : inconnu && !res ? <>
             <p className="vrm-rtv-aide-txt is-indice" data-acc-echec="colis.retrouver" data-acc-raison="pasReconnu" data-scan-u-inconnu={normaliserN(inconnu)}>{tr('scan.u.inconnu')} · <span className="vrm-rtv-mono">{court(inconnu)}</span></p>
             {onChercher ? <button type="button" className="vrm-rtv-indice-chercher" data-scan-u-chercher={normaliserN(inconnu)} onClick={() => chercherTexte(inconnu)}><Icone d={I_LOUPE} taille={18}/>{tr('scan.u.chercher')}</button> : null}
@@ -788,7 +825,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
             {zoom != null ? <button type="button" className={'vrm-rtv-rond vrm-rtv-zoom' + (zoom >= ZOOM_LOIN ? ' is-actif' : '')} data-scan-r-zoom={String(zoom)} aria-pressed={zoom >= ZOOM_LOIN ? 'true' : 'false'} aria-label={tr('scan.r.zoom')} onClick={basculerZoom}><span className="vrm-rtv-pil" aria-hidden="true">{zoom >= ZOOM_LOIN ? '2×' : '1×'}</span></button> : null}
             {clavier || sansCam ? (
               <form className="vrm-rtv-saisie" onSubmit={valider}>
-                <input ref={saisieRef} data-scan-r-saisie="" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={tr('scan.r.saisie')} aria-label={tr('scan.r.saisie')}
+                <input ref={saisieRef} data-scan-r-saisie="" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={arrivee ? tr('scan.r.saisie') : tr('scan.r.saisieDeux')} aria-label={tr('scan.r.saisieDeux')}
                   inputMode="text" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search"/>
                 <button type="submit" data-scan-r-ok="" disabled={!saisie.trim()} title={!saisie.trim() ? tr('scan.r.okRaison') : undefined}>{tr('scan.r.ok')}</button>
               </form>
