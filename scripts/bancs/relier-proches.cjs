@@ -3,7 +3,7 @@ require('./_porte-banc.cjs');
 //  RELIER — DE VRAIES SUGGESTIONS, LES PLUS RÉCENTES D'ABORD (18 déc. 2026, lot relier-achat-suggestions)
 //  Julien : « il faut que ça propose des vraies annonces qui ont un rapport avec l'article […] publiée pour la première fois
 //  aujourd'hui ». Base INVENTÉE (design-passe, 3 comptes) + un achat « Puma Suede Classic noir 42 » arrivé, et en ligne :
-//  une Puma Suede mise en ligne AUJOURD'HUI, une Puma Suede d'il y a 20 jours, une « Nike x Sacai » et une « Sacai » d'aujourd'hui.
+//  une Puma Suede mise en ligne AUJOURD'HUI, une Puma Suede d'il y a 5 jours (achetée il y a 9 jours), une « Nike x Sacai » et une « Sacai » d'aujourd'hui.
 //  390 × 844 tactile, sombre (THEMES=clair,sombre ; VUES=390,1512). Mesures data-* :
 //    S  Achats ▸ « Relier à… » de l'achat Puma : la feuille montre des « Suggestions » ; la 1re est la Puma d'AUJOURD'HUI ;
 //       aucune Sacai / Nike en suggestion ; 5 au plus ; « Voir tout » (≥ 44 px) ouvre la liste et sa recherche ;
@@ -39,8 +39,12 @@ function baseProches() {
     ann(7700000001, 'Nike x Sacai LDWaffle noir', 'Nike', '42', 1 * 3600e3, 200),
     ann(7700000002, 'Sacai Blazer Mid noir', 'Sacai', '42', 1.5 * 3600e3, 260),
     ann(7700000003, 'Puma Suede Classic noir', 'Puma', '42', 2 * 3600e3, 20),
-    ann(7700000004, 'Puma Suede Classic noir', 'Puma', '42', 20 * J, 30),
+    ann(7700000004, 'Puma Suede Classic noir', 'Puma', '42', 5 * J, 30),
   );
+  // Les quatre annonces sont NUMÉROTÉES (une fiche, comme une vraie mise en ligne) : seules les annonces numérotées sans achat sont à relier.
+  const m = b.main[0].data; const fiches = m.vinted_annonce_numeros || (m.vinted_annonce_numeros = {});
+  const used = m.vinted_used_numeros || m.vinted_used_nums || (m.vinted_used_nums = []);
+  L.data.payload.items.slice(0, 4).forEach((it, k) => { const n = 901 + k; fiches[String(it.id)] = { numero: String(n), num: n, title: it.title, size: it.size_title, numberedAt: it.created_at_ts }; used.push(n); });
   L.data.nItems = L.data.payload.items.length; if (L.data.payload.pagination) L.data.payload.pagination.total_entries = L.data.nItems;
   A.data.payload.my_orders.unshift({ transaction_id: 99700000001, conversation_id: 99700000001, title: 'Puma Suede Classic noir 42', price: { amount: '35.0', currency_code: 'EUR' },
     status: 'Commande finalisée', date: iso(now - 9 * J), transaction_user_status: 'completed', photo: { url: svg(25) } });
