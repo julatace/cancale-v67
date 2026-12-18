@@ -25,5 +25,12 @@ export default {
   "esc.r.republier": "Neu einstellen: Öffne Heute, um sie neu zu lesen.",
   "esc.r.messagesAutre": "Nachrichten: VRM zählt die Ungelesenen dieser Seite noch nicht.",
   "esc.passu": "unbekannt",
-  "esc.lecture": "wird gelesen"
+  "esc.lecture": "wird gelesen",
+  // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
+  "esc.ajour": "aktuell",
+  "ids.enligne": {"one": "Artikel online", "other": "Artikel online"},
+  "ids.carte.membre": "Dein Konto",
+  "ids.carte.ouvrir": "Meine {site}-Konten",
+  "ids.vitrine.titre": "Letzte Verkäufe",
+  "ids.vitrine.ouvrir": "{site}-Verkäufe"
 };

@@ -25,5 +25,12 @@ export default {
   "esc.r.republier": "Republicar: abre Hoy para releerlos.",
   "esc.r.messagesAutre": "Mensajes: VRM aún no cuenta los no leídos de este sitio.",
   "esc.passu": "desconocido",
-  "esc.lecture": "cargando"
+  "esc.lecture": "cargando",
+  // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
+  "esc.ajour": "al día",
+  "ids.enligne": {"one": "artículo en línea", "other": "artículos en línea"},
+  "ids.carte.membre": "Tu cuenta",
+  "ids.carte.ouvrir": "Mis cuentas de {site}",
+  "ids.vitrine.titre": "Últimas ventas",
+  "ids.vitrine.ouvrir": "Ventas de {site}"
 };

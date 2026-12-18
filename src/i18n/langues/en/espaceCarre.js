@@ -25,5 +25,12 @@ export default {
   "esc.r.republier": "Relist: open Today to read them again.",
   "esc.r.messagesAutre": "Messages: VRM doesn't count this site's unread yet.",
   "esc.passu": "unknown",
-  "esc.lecture": "loading"
+  "esc.lecture": "loading",
+  // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
+  "esc.ajour": "up to date",
+  "ids.enligne": {"one": "item online", "other": "items online"},
+  "ids.carte.membre": "Your account",
+  "ids.carte.ouvrir": "My {site} accounts",
+  "ids.vitrine.titre": "Latest sales",
+  "ids.vitrine.ouvrir": "{site} sales"
 };

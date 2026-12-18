@@ -74,8 +74,10 @@ export function annoncesEnLigneDe(lu, ref = 'principal') {
   if (!lu || !Array.isArray(lu.items)) return null;
   const r = String(ref || 'principal');
   if (Array.isArray(lu.illisibles) && lu.illisibles.some((c) => c && String(c.ref || 'principal') === r)) return null;
-  const n = lu.items.filter((x) => x && typeof x === 'object' && x.itemId != null && (x._compte ? String(x._compte) : 'principal') === r).length;
-  return { n };
+  const L = lu.items.filter((x) => x && typeof x === 'object' && x.itemId != null && (x._compte ? String(x._compte) : 'principal') === r);
+  // (18 déc., identité C) les photos des premières annonces comptées (la vitrine de l'onglet eBay) : seulement des adresses https.
+  const photos = L.map((x) => String(x.photo || x.image || '')).filter((u) => /^https:\/\//.test(u)).slice(0, 4);
+  return { n: L.length, photos };
 }
 
 // ── LES REPÈRES D'UNE OFFRE : prix mini et prix d'achat de SON N° ───────────────────────────────────────────────────────

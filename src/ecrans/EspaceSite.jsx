@@ -29,6 +29,7 @@ import { nombresEspace, chiffreCase, clesPasSu, infosEspace, caseAction, phraseC
 import { Lab, PhotosQuatre, VignetteVenteV4 } from '../natif/v4.jsx';
 import { CaseInventaire } from '../natif/Jeu.jsx';
 import './espace-site.css';
+import IdentiteSite, { directionIdentite } from './IdentiteSite.jsx';
 
 // Les rubriques de chaque site, DANS L'ORDRE DE L'USAGE DU JOUR : [clé, icône v3, où mener]. `section` : la tâche filtrée sur
 // le site ; `vue` : un écran à part. Envoyer d'abord, puis répondre, retirer, les annonces, et les outils.
@@ -57,32 +58,42 @@ function usePublications() {
 // (17 déc. soir) Ma journée pour modèle : le chiffre gros et blanc, le libellé et l'unité plus petits en gris clair, UNE petite
 // ligne utile quand elle est sue (`info`), l'icône dans une tuile claire de 28 px ; la case qui demande un geste (`action`) se
 // distingue à l'encre seule. La ligne utile a sa hauteur réservée : rien ne bouge quand elle arrive.
-function CaseRubrique({ cle, icone, nombre, info, action, onClick }) {
-  const c = chiffreCase(cle, nombre);
+function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false }) {
+  const c0 = chiffreCase(cle, nombre);
+  // (18 déc., capture de Julien : « 0 Republier proposées » ne sert à rien) un 0 SANS geste (favoris, republier) ne s'écrit pas en
+  // grand : la case dit « à jour ». Un chiffre déjà écrit dans le bloc d'identité (A) ne s'écrit pas une seconde fois (§7).
+  const zero = c0.etat === 'lu' && c0.n === 0 && ZERO_A_JOUR.has(cle);
+  const c = cache && c0.etat === 'lu' ? { ...c0, etat: 'ailleurs', texte: '' } : zero ? { ...c0, etat: 'ajour', texte: '' } : c0;
   const libelle = tr('onglets.espace.' + cle);
   const unite = c.unite ? tr(c.unite, { n: Number.isFinite(c.n) ? c.n : 2 }) : '';
-  const lu = c.etat === 'lu' ? c.texte + ' ' + unite : c.etat === 'passu' ? tr('esc.passu') : c.etat === 'lecture' ? tr('esc.lecture') : '';
+  const lu = c.etat === 'ajour' ? tr('esc.ajour') : c.etat === 'ailleurs' ? c0.texte + ' ' + unite : c.etat === 'lu' ? c.texte + ' ' + unite : c.etat === 'passu' ? tr('esc.passu') : c.etat === 'lecture' ? tr('esc.lecture') : '';
   const ligne = info ? tr(info.cle, { n: info.n }) : '';
   return (
     <button type="button" className="vrm-esc-case" onClick={onClick} aria-label={libelle + (lu ? ', ' + lu : '') + (ligne ? ', ' + ligne : '')}
-      data-espace-site-rubrique={cle} data-esc-etat={c.etat} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''} data-esc-action={action ? '' : undefined}>
+      data-espace-site-rubrique={cle} data-esc-etat={c0.etat} data-esc-vue={c.etat !== c0.etat ? c.etat : undefined} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''} data-esc-action={action ? '' : undefined}>
       <span className="vrm-esc-ic" aria-hidden="true"><IconeV3 nom={icone} taille={16}/></span>
       <span className={'vrm-esc-n' + (c.texte.length > 5 ? ' vrm-esc-n-long' : '')} data-esc-chiffre="" aria-hidden="true">
-        {c.etat === 'lecture' ? <span className="vrm-esc-attente"/> : c.etat === 'sans' ? null : c.texte}
+        {c.etat === 'lecture' ? <span className="vrm-esc-attente"/> : c.etat === 'sans' || c.etat === 'ailleurs' ? null : c.etat === 'ajour' ? <span className="vrm-esc-ajour"><IconeV3 nom="coche" taille={20}/></span> : c.texte}
       </span>
       <span className="vrm-esc-pied" aria-hidden="true">
         <span className="vrm-esc-libelle">{libelle}</span>
-        <span className="vrm-esc-unite">{c.etat === 'sans' ? '\u00a0' : unite || '\u00a0'}</span>
+        <span className="vrm-esc-unite">{c.etat === 'sans' ? '\u00a0' : c.etat === 'ajour' ? tr('esc.ajour') : unite || '\u00a0'}</span>
         <span className="vrm-esc-info" data-esc-info={info ? String(info.n) : ''}>{ligne || '\u00a0'}</span>
       </span>
     </button>
   );
 }
 
+const ZERO_A_JOUR = new Set(['favoris', 'republier']);
+
 // La phrase du haut (Vinted) : « shop_cancale · lu à 13:27 » ; plusieurs comptes ⇒ « 3 comptes · lu à 13:27 », qui ouvre Mes comptes.
-function LigneCompte({ comptes, onComptes }) {
+function useLus(actif = true) {
   const [lus, setLus] = React.useState(undefined);
-  React.useEffect(() => { let vivant = true; lireCapturesDetail().then((d) => { if (vivant) setLus(d ? d.by : null); }).catch(() => { if (vivant) setLus(null); }); return () => { vivant = false; }; }, []);
+  React.useEffect(() => { if (!actif) return undefined; let vivant = true; lireCapturesDetail().then((d) => { if (vivant) setLus(d ? d.by : null); }).catch(() => { if (vivant) setLus(null); }); return () => { vivant = false; }; }, [actif]);
+  return lus;
+}
+function LigneCompte({ comptes, onComptes }) {
+  const lus = useLus();
   // Sa ligne est TOUJOURS réservée (comptes ou heure encore en lecture, rien à dire) : les cases ne bougent jamais.
   const p = lus === undefined ? null : phraseCompte(comptes, lus);
   if (!p) return <p className="vrm-esc-compte" data-esc-compte={lus === undefined || comptes === undefined ? 'lecture' : 'rien'} aria-hidden="true">{'\u00a0'}</p>;
@@ -101,16 +112,31 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
   const n = nombresEspace(site, { ...pubs, ...(vivants || {}) });
   const infos = infosEspace(site, vivants || {});
   const action = caseAction(l.map(([cle]) => cle), n);
+  // (18 déc., « ça n'a pas d'identité ») LE BLOC D'IDENTITÉ du site (src/ecrans/IdentiteSite.jsx), sous le titre : il reprend la
+  // phrase du compte (Vinted) ; en A le grand chiffre « en ligne » (la case Annonces ne le redit pas) ; en C les photos des
+  // dernières ventes (la bande du bas ne les redit pas).
+  const dir = directionIdentite();
+  const comptes = vivants ? vivants.comptes : undefined;
+  const lus = useLus(!!dir && site === 'vinted');
+  const pc = dir && site === 'vinted' && lus !== undefined ? phraseCompte(comptes, lus) : null;
+  const ligne = pc ? tr(pc.cle, pc.vars) : '';
+  const qui = site === 'vinted' && Array.isArray(comptes) && comptes.length ? (comptes.length === 1 ? String(comptes[0].login || '') : tr('esc.c.plusieurs', { n: comptes.length })) : '';
+  const dvs = dernieresDuSite(pubs.dernieres, site);
+  const photos = dvs.map((x) => x.photo).filter(Boolean);
+  const enLigneHeros = dir === 'a' && Number.isFinite(n.annonces);
+  const ventesDansVitrine = dir === 'c' && photos.length > 0;
+  const allerComptes = site === 'vinted' && Array.isArray(comptes) && comptes.length > 1 && onAller ? () => onAller({ vue: 'vintedaccounts' }) : null;
   return (
-    <Page titre={tr('onglets.site.' + site)} attrs={{ 'data-espace-site': site }}>
-      {site === 'vinted' ? <LigneCompte comptes={vivants ? vivants.comptes : undefined} onComptes={() => onAller && onAller({ vue: 'vintedaccounts' })}/> : null}
+    <Page titre={tr('onglets.site.' + site)} attrs={{ 'data-espace-site': site, 'data-esc-identite': dir || undefined }}>
+      {dir ? <IdentiteSite site={site} direction={dir} ligne={ligne} qui={qui} enLigne={n.annonces} photos={photos} onComptes={allerComptes} onVentes={onAller ? () => onAller({ section: 'ventes' }) : null}/> : null}
+      {site === 'vinted' && !dir ? <LigneCompte comptes={comptes} onComptes={() => onAller && onAller({ vue: 'vintedaccounts' })}/> : null}
       <div className="vrm-esc-grille" data-espace-site-rubriques={site} data-esc-cases={String(l.length)}>
         {l.map(([cle, icone, ou]) => (
-          <CaseRubrique key={cle} cle={cle} icone={icone} nombre={n[cle]} info={infos[cle]} action={action === cle} onClick={() => onAller && onAller(ou)}/>
+          <CaseRubrique key={cle} cle={cle} icone={icone} nombre={n[cle]} info={infos[cle]} action={action === cle} cache={cle === 'annonces' && enLigneHeros} onClick={() => onAller && onAller(ou)}/>
         ))}
       </div>
       {/* (17 déc. soir) « Dernières ventes » de CE site : la bande de Ma journée (mêmes vignettes, le prix dessous), cachée sans vente. */}
-      {(() => { const dv = dernieresDuSite(pubs.dernieres, site); return dv.length ? (
+      {(() => { const dv = ventesDansVitrine ? [] : dvs; return dv.length ? (
         <div className="vrm-esc-ventes" data-esc-dernieres={String(dv.length)}>
           <Lab>{tr('v2.dv.titre')}</Lab>
           <PhotosQuatre pied={dv.map((l) => l.prix || '')} attrs={{ 'data-esc-ventes-photos': '' }}>
