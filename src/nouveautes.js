@@ -73,6 +73,8 @@ export const NOUVEAUTES = Object.freeze([
   // (18 déc., kops-capte) Julien : « dans les achats, un endroit Kops comme pour les comptes Vinted ».
   { id: 'achats-kops-comptes', date: '2026-12-18', titre: 'Kops dans Achats, ses comptes au choix', phrase: 'Touche Kops, puis choisis un ou plusieurs comptes.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fsc-site="kops"]' },
   { id: 'kops-messages-comptes', date: '2026-12-18', titre: 'Kops dans Messages, compte par compte', phrase: 'Ses conversations lues, sans rien piloter sur Kops.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-messages-kops]' },
+  // (18 déc., rangees-articles) docs/passation/2026-12-18-rangees-articles.md : les cases des articles comme Kops.
+  { id: 'rangees-articles', date: '2026-12-18', titre: 'Tes articles en rangées nettes', phrase: 'Prix et compte sous le titre, « il y a 4 h ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-tt-meta]' },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.

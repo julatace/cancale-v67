@@ -150,6 +150,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['iPhone: todos tus anuncios leídos', 'El robot ya no habla de moderación.'],
     it: ['iPhone: tutti i tuoi annunci letti', 'Il robot non parla più di moderazione.'],
     de: ['iPhone: alle deine Anzeigen gelesen', 'Der Roboter spricht nicht mehr von Moderation.'],
+  'rangees-articles': {
+    en: ['Your items in clean rows', 'Price and account under the title, “4 h ago”.'],
+    es: ['Tus artículos en filas claras', 'Precio y cuenta bajo el título, «hace 4 h».'],
+    it: ['I tuoi articoli in righe pulite', 'Prezzo e account sotto il titolo, «4 h fa».'],
+    de: ['Deine Artikel in klaren Zeilen', 'Preis und Konto unter dem Titel, „vor 4 Std.“.'],
   },
   'anneau-delai': {
     en: ['The deadline at a glance', 'A small ring and “4 d”: to pick up, to send.'],

@@ -54,6 +54,7 @@ import { rondSelection, motChoix } from '../../ventes/choixBordereaux.js';   // 
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
 import RembAchat from '../RembAchat.jsx';   // (16 déc., lot litiges-cout) « 20 € − 5 € remboursés = 15 € »
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
+import { IconeCompte } from '../RangeeArticle.jsx';   // (18 déc., rangees-articles) la silhouette du compte, comme Kops
 
 // (17 déc., capte-tout) La note de l'acheteur d'une vente Vinted, vue quand il a ouvert SA page sur vinted.fr : trouvée par la
 // conversation de la vente (son compte + son n°) ⇒ l'identifiant du membre ⇒ `harvest_{uid}_membres.notes`. Jamais par le pseudo ;
@@ -279,7 +280,7 @@ function RondChoix({ r, g }) {
       onChange={() => { if (g && typeof g.basculer === 'function') g.basculer(r.coche.cle); }}/>
     <span className="n-v4-choix-rond" aria-hidden="true"/></label>;
 }
-function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierEnTete = false }) {
+function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierEnTete = false, plusieursComptes = false }) {
   // (10 déc., bugs iPhone) Sous l'en-tête « En route · N », le « En route · » répété sur CHAQUE rangée coupait la date
   // (« En route · vendue il y a … ») : la même phrase sur chaque ligne est UNE phrase, dans l'en-tête (CLAUDE.md §7).
   // Un autre état (Livré, Terminée, un retour) garde son mot.
@@ -295,6 +296,9 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   const trNom = (trCle && nomDuTransporteur(trCle)) || r.transporteur || '';
   const transport = <span className="n-v4-transport" data-vr-transport={trCle || ''}>
     <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu">{tr('v2.pt.inconnu')}</span>}</span>
+    {/* (18 déc., rangees-articles — Kops) à droite, le compte qui a vendu (silhouette + pseudo), seulement s'il y en a plusieurs (§7) ;
+        jamais le point relais sur une vente (décision du 13 déc.). */}
+    {plusieursComptes && r.compte ? <span className="n-tt-article-qui n-v4-qui" data-tt-compte-article={r.compte}><IconeCompte/><span className="n-tt-article-qui-nom">{r.compte}</span></span> : null}
   </span>;
   const num = r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span>
     : !route && r.numAttendu ? <b className="n-v3-a-poser" data-vn-num-a-poser={r.site || 'vinted'}
@@ -950,7 +954,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     const semaine = ensuite.length > 0 && ensuite.every((r) => r.echeance && r.echeance.sorte === 'lue' && r.echeance.dans != null && r.echeance.dans <= 7);
     const nAVerifierTel = liste.filter(estAVerifier).length;
     const aVerifierEnTete = nAVerifierTel >= 2;
-    const rendreV = (r) => <RangeeV3Vente key={r.cle} r={r} g={g} Photo={Photo} onOuvrir={setChoisie} aVerifierEnTete={aVerifierEnTete}/>;
+    const plusieursComptes = new Set([...liste, ...((m.envoyer && m.envoyer.rangs) || []), ...((m.route && m.route.rangs) || [])].map((r) => r && r.compte).filter(Boolean)).size > 1;   // (18 déc.) le compte sur la rangée : plusieurs comptes seulement
+    const rendreV = (r) => <RangeeV3Vente key={r.cle} r={r} g={g} Photo={Photo} onOuvrir={setChoisie} aVerifierEnTete={aVerifierEnTete} plusieursComptes={plusieursComptes}/>;
     return (
       <>
         <Page titre={tr('vn.titre')} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-v3': '', 'data-vn-v4': '' }}
@@ -1005,7 +1010,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             {rRangsP && rRangsP.length ? <>
               <div className="n-v4-col" data-vn-v4-section="route"><Lab>{tr('vq.enRoute', { n: rRangsP.length.toLocaleString(localeCourante()) })}</Lab></div>
               <ListeGroupee attrs={{ 'data-vn-liste': 'route-cours', 'data-vn-n': String(rRangsP.length) }}>
-                <ParPaquets items={filtrerRangs(rRangsP, q)} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route/>}/>
+                <ParPaquets items={filtrerRangs(rRangsP, q)} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route plusieursComptes={plusieursComptes}/>}/>
               </ListeGroupee>
             </> : null}
             {groupeAutres(false)}
@@ -1015,7 +1020,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             {!R || !R.lu ? (R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={50} titre/>)
               : !R.rangs.length ? <Vide icone={<Icon name="truck" size={40}/>} phrase={tr('v2v.vide.route')}/>
               : <ListeGroupee attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
-                  <ParPaquets items={rangs} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route/>}/>
+                  <ParPaquets items={rangs} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route plusieursComptes={plusieursComptes}/>}/>
                   {!rangs.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}
                 </ListeGroupee>}
           </> : null}

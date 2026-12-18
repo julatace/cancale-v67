@@ -404,4 +404,8 @@ export default {
   "la.inv.lotSans": "Lot · {k} relié(s) : choisis l’article suivant",
   "tableau.pilule.tous": "Tous",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
   "av.arriveA": "Arrive à {point}",   // (13 déc.) le point relais d'arrivée d'un achat (lecteur d'écran)
+  // (18 déc., rangees-articles) le moment d'une ligne, comme Kops
+  "tableau.quand.instant": "à l’instant",
+  "tableau.quand.min": "il y a {n} min",
+  "tableau.quand.h": "il y a {n} h",
 };
