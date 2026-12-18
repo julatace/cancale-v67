@@ -50,7 +50,6 @@ import MettreAJourVRM, { useCarteUnique } from './composants/MettreAJourVRM.jsx'
 // (16 nov., lot vitesse-lectures) Le journal lui-même (src/plantages.js) arrive après l'accueil ; un tampon
 // minuscule écoute dès maintenant et lui rend tout (src/plantagesTampon.js).
 import { poserTamponPlantages } from './plantagesTampon.js';
-import { MESURE_AUDIENCE } from './accueil-reglages.js';
 // Le journal des plantages écoute dès le démarrage : une erreur AVANT que l'app
 // soit montée est justement celle qu'aucun écran ne montre (src/plantages.js).
 // ⚠️ (22 oct., revue) L'ÉCRAN SE LIT DANS L'HISTORIQUE : l'app retire `?tab=` de
@@ -366,8 +365,9 @@ function Racine() {
 
 // (1er déc., décision de Julien « active les stats ») La mesure d'audience sans cookie (public/stats.js : Vercel Web
 // Analytics servi par vrm.center, adresse nettoyée avant l'envoi) — sur vrm.center SEULEMENT, jamais ailleurs.
-// (18 déc.) Seulement si MESURE_AUDIENCE (src/accueil-reglages.js) : éteinte tant que Web Analytics ne l'est pas sur Vercel.
-try { if (MESURE_AUDIENCE && window.location.hostname === 'vrm.center') { const st = document.createElement('script'); st.src = '/stats.js'; st.defer = true; document.head.appendChild(st); } } catch (_) {}
+// (18 déc.) public/stats.js ne fait rien tant que MESURE_AUDIENCE (src/accueil-reglages.js, recopiée dans stats.js et
+// comparée par scripts/audit-confidentialite-sous-traitants.cjs) est éteinte.
+try { if (window.location.hostname === 'vrm.center') { const st = document.createElement('script'); st.src = '/stats.js'; st.defer = true; document.head.appendChild(st); } } catch (_) {}
 const monter = () => ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode><DernierFilet><Racine /></DernierFilet></React.StrictMode>
 );

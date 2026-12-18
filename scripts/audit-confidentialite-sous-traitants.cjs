@@ -6,7 +6,7 @@
 //  disait Vercel Web Analytics actif « depuis le 1er déc. » alors qu'il n'a jamais été allumé sur Vercel.
 //   C1 le tableau des sous-traitants (public/legal/confidentialite.html §4) nomme chacun des services RÉELS ;
 //   C2 la mesure d'audience : MESURE_AUDIENCE (src/accueil-reglages.js) décide ; éteinte ⇒ ni la politique ni la
-//      page des cookies ne la présentent comme active, et l'app ne charge pas public/stats.js ; allumée ⇒ la
+//      page des cookies ne la présentent comme active, et public/stats.js ne fait rien ; allumée ⇒ la
 //      politique la nomme (le contraire serait une collecte non dite).
 //  --mutation : chaque règle rougit sur une copie affaiblie (rien n'est écrit).
 // ════════════════════════════════════════════════════════════════════════════
@@ -14,7 +14,7 @@
 const fs = require('fs'), path = require('path');
 const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 const lire = (rel) => { try { return fs.readFileSync(path.join(R, rel), 'utf8'); } catch (_) { return ''; } };
-const etat = () => ({ conf: lire('public/legal/confidentialite.html'), cookies: lire('public/legal/cookies.html'), reglages: lire('src/accueil-reglages.js'), main: lire('src/main.jsx') });
+const etat = () => ({ conf: lire('public/legal/confidentialite.html'), cookies: lire('public/legal/cookies.html'), reglages: lire('src/accueil-reglages.js'), stats: lire('public/stats.js') });
 
 // [nom affiché, motif cherché dans une ligne du tableau, à quoi il sert]
 const REELS = [
@@ -39,10 +39,9 @@ function juger(x, bavard = true) {
   const allumee = m && m[1] === 'true';
   const confDit = /Web Analytics/i.test(tableau);
   const cookiesDit = /compte les pages vues[^<]*<b>Vercel Web Analytics<\/b>|Web Analytics<\/b>, servi par/i.test(x.cookies);
-  const main = x.main.replace(/\/\/.*$/gm, '');
-  const gardee = /if \(MESURE_AUDIENCE && window\.location\.hostname === 'vrm\.center'\) \{ const st = document\.createElement\('script'\); st\.src = '\/stats\.js'/.test(main)
-    && /import \{ MESURE_AUDIENCE \} from '\.\/accueil-reglages\.js';/.test(main);
-  dit(gardee, 'C2 l’app ne charge public/stats.js que sous MESURE_AUDIENCE');
+  const ms = /var MESURE_AUDIENCE = (true|false);/.exec(x.stats);
+  const gardee = !!m && !!ms && ms[1] === m[1] && /if \(!MESURE_AUDIENCE\) return;/.test(x.stats);
+  dit(gardee, 'C2 public/stats.js ne fait rien sans MESURE_AUDIENCE (même valeur que src/accueil-reglages.js)');
   if (allumee) dit(confDit && cookiesDit, 'C2 mesure allumée ⇒ la politique et la page des cookies la nomment');
   else dit(!confDit && !cookiesDit, 'C2 mesure éteinte ⇒ ni la politique ni les cookies ne la disent active', `politique : ${confDit}, cookies : ${cookiesDit}`);
   dit(!/Vercel Web Analytics/i.test(x.conf) || allumee, 'C2 « Vercel Web Analytics » absent de la politique tant qu’il est éteint');
@@ -54,7 +53,8 @@ const MUTATIONS = {
   'GitHub oublié': (x) => { x.conf = x.conf.replace(/<tr><td>GitHub Inc\.[^\n]*\n/, ''); },
   'ImprovMX oublié': (x) => { x.conf = x.conf.replace(/<tr><td>ImprovMX[^\n]*\n/, ''); },
   'Analytics remis éteint': (x) => { x.conf = x.conf.replace('<tr><td>Supabase Inc.', '<tr><td>Vercel Inc. (Web Analytics)</td><td>Mesure d’audience</td><td>—</td><td>—</td></tr>\n<tr><td>Supabase Inc.'); },
-  'script chargé sans condition': (x) => { x.main = x.main.replace('if (MESURE_AUDIENCE && window.location.hostname', 'if (window.location.hostname'); },
+  'stats.js sans condition': (x) => { x.stats = x.stats.replace('if (!MESURE_AUDIENCE) return;', ''); },
+  'stats.js allumé seul': (x) => { x.stats = x.stats.replace('var MESURE_AUDIENCE = false;', 'var MESURE_AUDIENCE = true;'); },
   'allumée sans le dire': (x) => { x.reglages = x.reglages.replace('export const MESURE_AUDIENCE = false;', 'export const MESURE_AUDIENCE = true;'); },
 };
 

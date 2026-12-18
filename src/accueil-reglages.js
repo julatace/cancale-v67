@@ -61,8 +61,8 @@ export const PARRAINAGE_PUBLIC = true;
 
 // (18 déc., revue de lancement n°9) La mesure d'audience Vercel Web Analytics (public/stats.js). Décidée le 1er déc.,
 // mais JAMAIS activée sur le projet Vercel (lu le 18 déc.) : la politique de confidentialité et la page des cookies
-// n'en parlent plus, et l'app ne charge plus le script. Pour l'allumer : activer Web Analytics sur Vercel, passer ici à
-// `true`, et remettre sa ligne dans public/legal/confidentialite.html (sous-traitants) et public/legal/cookies.html —
+// n'en parlent plus, et public/stats.js ne fait rien. Pour l'allumer : activer Web Analytics sur Vercel, passer ici ET dans
+// public/stats.js à `true`, et remettre sa ligne dans public/legal/confidentialite.html (sous-traitants) et public/legal/cookies.html —
 // scripts/audit-confidentialite-sous-traitants.cjs exige que les trois disent la même chose.
 export const MESURE_AUDIENCE = false;
 

@@ -37,7 +37,7 @@ Vercel ni Supabase.
   boîte de contact, relais des e-mails transférés), GitHub (copie chiffrée des sauvegardes, sondes) ; Supabase
   mentionne le stockage de fichiers. La page n'est qu'en français (pas de version traduite).
 - Vercel Web Analytics n'a jamais été activé sur Vercel : retiré de la politique et de la page des cookies ; le
-  chargement de `public/stats.js` passe derrière `MESURE_AUDIENCE = false` (`src/accueil-reglages.js`).
+  `public/stats.js` ne fait plus rien tant que `MESURE_AUDIENCE = false` (`src/accueil-reglages.js`, recopiée dans stats.js).
   Pour l'allumer un jour : Vercel + la constante + les deux pages (l'audit l'exige).
 - `scripts/audit-confidentialite-sous-traitants.cjs` (6 mutations vues ; 7 rouges sur `origin/main`).
 - **Geste de Julien** : relire la politique (avec le juriste).
