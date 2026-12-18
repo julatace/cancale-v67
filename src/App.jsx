@@ -21568,7 +21568,7 @@ function CarteParcoursApp({ comptes, plein = false, sinon = null }) {
   React.useEffect(() => onCloudReady(() => setMasque(!!load(CLE_GUIDE_MASQUE, null))), []);
   const { etat, pret, parcours, parcoursBrut } = useParcoursArrivee({ comptes, actif: !masque || plein });
   const [, majPn] = React.useReducer((n) => n + 1, 0);
-  React.useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.k === CLE_PARCOURS_NOUVEAU) majPn(); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
+  React.useEffect(() => { const f = (e) => { const k = e && e.detail && e.detail.k; if (k === CLE_PARCOURS_NOUVEAU || k === CLE_CONFIGURATION || k === CLE_PLATEFORMES) majPn(); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
   if (!pret) return null;
   // (15 nov., parcours nouveau) UN chemin : un compte qui a le nouveau parcours ne voit plus « Configure VRM »
   // ni l'ancienne carte « Démarrer avec VRM » (deux pleins pour la même chose). Pas fini : la carte « Reprendre »
@@ -21589,9 +21589,13 @@ function CarteParcoursApp({ comptes, plein = false, sinon = null }) {
   const sansCompte = Array.isArray(comptes) && comptes.length === 0;
   const c = etat.etapes.find((x) => x.cle === etat.courante) || null;
   const continuer = () => ecrireParcoursIci({ etape: etapeAMontrer(etat, parcours && parcours.etape), ouvert: true });
+  // (18 déc., B3 — revue des experts : « quatre accueils empilés ») UNE carte : celle du parcours porte le seul plein ;
+  // « Configure VRM » ne s'empile plus au-dessus (elle revient quand la carte du parcours se tait, `cachee`).
+  const conf = lireConfiguration(load(CLE_CONFIGURATION, null));
+  const confAReprendre = isCloudReady() && (conf ? conf.etat === 'plusTard' : !lirePlateformes(load(CLE_PLATEFORMES, null)));
   return (<>
-    <ReprendreConfiguration/>
     <CarteParcours etat={etat} mode={mode} onContinuer={continuer} onPlusTard={reporterEtapeIci}
+      configuration={confAReprendre ? { etat: conf ? 'plustard' : 'jamais', ouvrir: () => { try { window.dispatchEvent(new Event('vrm:configuration')); } catch (_) {} } } : null}
       geste={mode === 'etape' ? gesteCarteParcours(c, sansSouris) : null} ou={ouGesteParcours(sansSouris)}
       onExemple={sansCompte && plein ? () => entrerModeExemple() : null}
       onImporter={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&section=importer' })); } catch (_) {} }}
@@ -33681,6 +33685,12 @@ function AppCoeur() {
   // Bienvenue. « Vue » = `vrm_visite_vue` (synchronisée). Rejouable depuis
   // Paramètres → « Revoir la visite » (évènement `vrm:visite`).
   const [visite,setVisite]=useState(false);
+  // (18 déc., B3 — revue des experts : « une visite guidée par-dessus » la carte d'accueil) Un compte NEUF qui finit
+  // Bienvenue arrive sur UNE carte d'accueil : la visite en bulles ne part plus seule par-dessus (ni celle de Ma journée),
+  // comme à la fin du parcours d'un nouveau. Elle se rejoue par le « ? » d'Aujourd'hui ou Paramètres → Aide.
+  const finBienvenue=()=>{ save('vrm_bienvenue_vue',{at:new Date().toISOString()});
+    if(premierJour&&!load(CLE_VISITE,null)){ save(CLE_VISITE,{at:new Date().toISOString(),par:'accueil-unique'}); try{ save(CLE_AIDES_PN, noterVisiteVuePN(load(CLE_AIDES_PN,null),'journee')); }catch(_){} }
+    setBienvenue(false); };
   useEffect(()=>{
     if(!premierJour||bienvenue) return undefined;
     let vivant=true; let t=0;
@@ -37687,9 +37697,9 @@ function AppCoeur() {
           (`ContexteCoque.voletDetail`). Un écran d'avant n'en a pas : il garde liste + reste. */}
       {troisVolets ? <aside className="n-coque-detail" data-n-coque-detail="" aria-label={tr('natif.detail.nom')}><div className="n-coque-fente" ref={setFenteDetail}/></aside> : null}
       {pnOuvert && <GardeEcran nom="parcours-nouveau" feuille onFermer={()=>fermerParcoursNouveau('plusTard')}><ParcoursNouveauApp comptes={vintedAccounts} etapeForcee={pnEtape} onFermer={fermerParcoursNouveau}/></GardeEcran>}
-      {bienvenue && <GardeEcran nom="bienvenue" feuille onFermer={()=>{ save('vrm_bienvenue_vue',{at:new Date().toISOString()}); setBienvenue(false); }}><Bienvenue prenom={String(load('vrm_prenom','')||'').trim()} dark={!!dark} vend={vendActuel()} ouInstaller={ouExtensionIci()}
+      {bienvenue && <GardeEcran nom="bienvenue" feuille onFermer={finBienvenue}><Bienvenue prenom={String(load('vrm_prenom','')||'').trim()} dark={!!dark} vend={vendActuel()} ouInstaller={ouExtensionIci()}
         onTheme={(d)=>{ if(!!d!==!!dark) toggleDark(); }}
-        onTerminer={()=>{ save('vrm_bienvenue_vue',{at:new Date().toISOString()}); setBienvenue(false); if(tab!=='journee') setTab('journee'); }}/></GardeEcran>}
+        onTerminer={()=>{ finBienvenue(); if(tab!=='journee') setTab('journee'); }}/></GardeEcran>}
       {configOuverte && !bienvenue && !pnOuvert && <GardeEcran nom="configuration" feuille onFermer={()=>setConfigOuverte(false)}><ConfigurationDepartApp key={configSeule || 'tout'} seule={configSeule} onFin={(etatFin)=>{ setConfigOuverte(false); const seule=configSeule; setConfigSeule(null); const auto=configAuto.current; configAuto.current=false;
         // (11 nov.) Le parcours d'arrivée prend la suite d'une configuration COMPLÈTE terminée (pas de la question seule).
         if(!seule){ const pc=lirePositionParcours(load(CLE_PARCOURS,null)); if(etatFin==='fait'&&(auto||(pc&&pc.ouvert))) ecrireParcoursIci({ ouvert:true, etape:'extension' }); else if(etatFin!=='fait'&&pc&&pc.ouvert) ecrireParcoursIci({ ouvert:false }); }
