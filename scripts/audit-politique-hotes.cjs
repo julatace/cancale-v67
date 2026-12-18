@@ -104,6 +104,7 @@ const COUPLES = {
   // (8 déc., onglets v3) des liens ouverts d'un clic : « Ouvrir Vinted » d'un état de lecture, le porte-monnaie, les ventes.
   'src/reconnu/annoncer.js|www.vinted.fr': ['lien', LIEN + ' — « Voir l’ancienne » : l’ancienne annonce encore en ligne après une republication, ouverte sur SON toucher ; supprimer reste SON clic confirmé (16 déc., repub-reconnu)'],
   'src/EtatLecture.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Vinted » sous « Pourquoi » d’une lecture pas faite (8 déc.)'],
+  'src/natif/ecrans/Annonces.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir sur Vinted » : la page de SA transaction (n° lu dans l’e-mail), ouverte sur SON toucher depuis la fiche d’une vente vue par e-mail (18 déc., ventes-email-annonces)'],
   'src/natif/ecrans/Aujourdhui.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir mon porte-monnaie » quand rien n’est lu (8 déc.)'],
   'src/ventes/NoteVentesPasRelues.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Mes ventes » de la note « Ventes de … lues le … » (11 déc., urgence ventes)'],
   'src/natif/ecrans/Ventes.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir mes ventes » de l’alerte « à confirmer » (8 déc.)'],

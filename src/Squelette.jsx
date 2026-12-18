@@ -163,14 +163,14 @@ V4.annonces = { h: 760, dessus: etatsAnnonces, blocs: [
 V4.settings = { h: 640, blocs: [['recherche', 6, 22, 346, 44, 22], ['compte', 82, 22, 346, 60, 22], ['rubriques', 170, 22, 346, 432, 22, 8]] };
 const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS : 0; return <div className="vrm-sq-v4" style={{ position: 'relative', height: f.h + d }}>
   {retraits ? <span className="n-os" data-sq-repere="retraits" style={{ position: 'absolute', top: 24, left: 22, width: 346, height: 72, borderRadius: 22, margin: 0 }}/> : null}
-  {f.blocs.map((b, i) => {
+  {f.blocs.map((b) => {
     // [repère, haut, gauche, largeur, hauteur, rayon] ; `os(...)` : ['os', repère, haut, gauche, largeur, hauteur, rayon] (une rangée :
     // une boîte transparente, à la place de la rangée vraie) ; ['carte', …] : le fond pâle d'une liste groupée, sans repère.
     const [repere, top, left, width, height, r] = b[0] === 'os' || b[0] === 'carte' ? b.slice(1) : b;
     const style = { position: 'absolute', top: top + d, left, width, height, borderRadius: r, margin: 0 };
-    if (b[0] === 'carte') return <span key={i} aria-hidden="true" data-sq-carte="" style={{ ...style, background: 'var(--n-v3-surface, rgb(127 127 127 / .08))', opacity: 0.55 }}/>;
-    if (repere === 'rangee') return <span key={i} aria-hidden="true" data-sq-repere="rangee" style={style}/>;
-    return <span key={i} className="n-os" data-sq-repere={repere || undefined} style={style}/>;
+    if (b[0] === 'carte') return <span key={String(b)} aria-hidden="true" data-sq-carte="" style={{ ...style, background: 'var(--n-v3-surface, rgb(127 127 127 / .08))', opacity: 0.55 }}/>;
+    if (repere === 'rangee') return <span key={String(b)} aria-hidden="true" data-sq-repere="rangee" style={style}/>;
+    return <span key={String(b)} className="n-os" data-sq-repere={repere || undefined} style={style}/>;
   })}
   {f.dessus || null}
   {/* (17 déc., finitions) Une liste groupée en attente : ses rangées dessinées (carré d'icône, filet) aux hauteurs réelles, pour

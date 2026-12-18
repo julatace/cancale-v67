@@ -205,7 +205,7 @@ export default function PilotageUsage({ entetes = () => ({}) }) {
           <GrandChiffre libelle={tr('pil.sat.moyenne')} valeur={sat.moyenne == null ? null : nombre(sat.moyenne)} unite={sat.moyenne == null ? '' : '/5'} sous={tr('pil.sat.sur', { n: nombre(sat.n) })}/>
           <div className="n-v4-pil-barres">{[5, 4, 3, 2, 1].map((k) => <Barre key={k} libelle={tr('pil.sat.note', { n: k })} n={sat.repartition[k - 1] || 0} sur={sat.n}/>)}</div>
           {sat.commentaires.length ? <><Lab>{tr('pil.sat.mots')}</Lab>
-            <div className="n-v4-pil-mots">{sat.commentaires.map((c, k) => <p key={k}><b>{tr('pil.surCinq', { n: nombre(c.note) })}</b> {c.mot}</p>)}</div></> : null}
+            <div className="n-v4-pil-mots">{sat.commentaires.map((c) => <p key={`${c.t || 0}|${c.note}|${c.mot}`}><b>{tr('pil.surCinq', { n: nombre(c.note) })}</b> {c.mot}</p>)}</div></> : null}
         </div> : null}
       </Feuille>
 

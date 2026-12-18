@@ -12,7 +12,7 @@
 // ouvert dans aucun onglet est DIT et sauté. Avant de lancer : le résumé (« 12 annonces · −10 % · plancher respecté ») et
 // SON toucher « Lancer ». Après : la liste suit chaque article — « fait » SEULEMENT relu par l'extension (`IssueOuSuivi`).
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, monnaie } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, Segmente } from '../natif/index.js';
 import { useFaitsAgir, agirMaintenant, envoyerSerie } from './porte.js';
 import { texteRaison, IssueOuSuivi } from './Agir.jsx';
@@ -22,7 +22,7 @@ import { ouvrirCompleter } from '../completer/porte.js';
 import { IcoV4 } from '../natif/ecrans/AnnoncesV4.jsx';
 import './agir.css';
 
-const eurC = (c) => (c == null || !Number.isFinite(Number(c)) ? '—' : (Number(c) / 100).toLocaleString(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: Number(c) % 100 ? 2 : 0 }));
+const eurC = (c) => (c == null || !Number.isFinite(Number(c)) ? '—' : monnaie(Number(c) / 100, 'EUR', { minimumFractionDigits: Number(c) % 100 ? 2 : 0 }));
 // Le suivi relu n'est demandé que pour les premiers articles (chacun relit sa commande) : au-delà, « en file » reste
 // « en file » ici — jamais « fait » sans lecture.
 export const SUIVI_MAX = 30;
