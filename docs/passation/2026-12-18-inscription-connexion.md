@@ -145,4 +145,12 @@ Ou d'un coup depuis son ordinateur (jeton personnel Supabase dans l'environnemen
   `#access_token=…&type=signup`, `#error=access_denied&error_code=otp_expired`, `400 email_not_confirmed`) :
   390 tactile sombre (fr) et 1512 clair (en) — A lien touché ailleurs, B autre navigateur, C lien déjà servi
   puis code neuf, D « ou touche le bouton ».
-- Les résultats (vert sur la branche, rouge sur `main`) sont dans la PR.
+- Branche : **24 ✅ · 0 ❌** en local et dans la CI (« Parcours critiques », job comptes-et-reception vert, avec
+  `connexion-actions-interface`, `inscription-fiable`, `audit-securite-connexion` 59, `audit-premiere-connexion` 18,
+  `audit-connexion-simple` 22, `audit-connexions-oauth` 55, `audit-confort-securite` 98).
+- Sur `main` : la preuve « rouge » n'a pas pu tourner (machine saturée, builds tués faute de mémoire). Par lecture du
+  code de `main` : A échoue (aucune reconnexion au retour), B échoue (alerte `MSG_LIEN_PAS_DEMANDE`, adresse vide),
+  C échoue (alerte « Redemande un e-mail », aucun `/resend`), D échoue (`data-code-oulien` absent). À rejouer :
+  `git archive origin/main`, y copier le banc, `flock /tmp/vrm-build.lock npm run build`, lancer le banc.
+- `inscription-code-faux.cjs` : son faux GoTrue donnait une SESSION à `/token` pour un compte pas confirmé ; il
+  répond maintenant `400 email_not_confirmed` (la vraie forme), sinon la reconnexion silencieuse ouvrait l'app.
