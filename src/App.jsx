@@ -348,7 +348,7 @@ import PorteSansCompte from './auth/PorteSansCompte.jsx';
 import MenuProfil,{PastilleProfil,useNomCoque} from './profil/MenuProfil.jsx';
 import {poserLecteurFiche} from './profil/AvatarPersonnel.jsx';
 import { SqueletteChargement } from "./Chargement.jsx";
-import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre, useLectureEcran } from './AttenteEcran.jsx';
+import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre, useLectureEcran, PLAFOND_ATTENTE_MS } from './AttenteEcran.jsx';
 import { PlaceGardee } from './natif/PlaceGardee.jsx';   // (25 nov., chargement propre) la place d'un bloc qui arrive tard
 // (9 nov.) Ma journée tout de suite : les derniers chiffres rendus sur CET appareil (src/journeeInstantanee.js).
 import { JourneeInstantanee } from './JourneeInstantanee.jsx';
@@ -394,6 +394,7 @@ import PorteConfidentialite from './PorteConfidentialite.jsx';
 import { AlerteDejaRelie } from './AlerteDejaRelie.jsx';
 import { REQUETE_LITIGES, requetePseudos, litigesDeLignes, pseudosDeLignes } from './vintedDejaRelie.js';
 import { installerGardeHorsLigne, horsLigneActif, etatHorsLigne, noterAbonnement, effacerLaissezPasser, suivreHorsLigne } from './porteHorsLigne.js';
+import * as MEMOIRE_LECTURES from './memoireLectures.js';   // (17 déc., hors-ligne-pareil) src/memoireLectures.js
 import { useHorsLigneEtat } from './horsLigneEtat.js';   // (9 déc., hors ligne propre)
 import { installerLectureBornee } from './lectureBornee.js';
 import { installerJetonFrais } from './jetonFrais.js';   // (14 nov., fiabilité prod) jamais une requête avec un jeton déjà expiré
@@ -1384,7 +1385,7 @@ installerFonduPhotos();
 // (30 nov., apparition fluide) Les animations d'entrée de l'écran : un fondu court identique, jamais rejoué au retour.
 import { installerEntreesCalmes } from "./entreesCalmes.js";
 import { LigneAlertes, FeuilleAlertes, AlerteGroupee, useNombreAlertes } from "./aujourdhui/AlertesGroupees.jsx";   // (30 nov., « ok fais tout ») les alertes d'Aujourd'hui en une ligne
-import { poserBaseKO, relancePanne, EVT_BASE_REVENUE, poserSessionRefusee, useSessionRefusee } from "./baseJoignable.js";   // (12 déc., lot « pannes ») la base revient ⇒ le bandeau part seul ; « Tout va bien » jamais sur une base muette
+import { poserBaseKO, relancePanne, EVT_BASE_REVENUE, poserSessionRefusee, useSessionRefusee, useBaseKO, baseKOActuel } from "./baseJoignable.js";   // (12 déc., lot « pannes ») la base revient ⇒ le bandeau part seul ; « Tout va bien » jamais sur une base muette
 installerEntreesCalmes();
 // (6 nov., vitesse 2) ScannerColis : à la demande ; sa feuille de style reste ICI (même ordre).
 import "./design/scanner.css";
@@ -2917,7 +2918,7 @@ installerGardeEcriture(SUPABASE_URL);
 // (9 nov.) Ouvert HORS LIGNE à froid (src/porteHorsLigne.js) : tant que la porte
 // n'a pas refait la vérification, aucune requête vers la base ou nos routes ne
 // part et aucun message n'est envoyé à l'extension (lecture seule de l'appareil).
-installerGardeHorsLigne(SUPABASE_URL);
+installerGardeHorsLigne(SUPABASE_URL, MEMOIRE_LECTURES);   // (17 déc., hors-ligne-pareil) + la dernière réponse de chaque lecture, pour le hors ligne
 // (10 déc., chargement-rapide) Les lignes qu'un SEUL écran montre attendent que l'écran ouvert soit montré (src/lecturesEcran.js,
 // `RETENUES`) : posée la dernière, au-dessus de tout, une lecture retenue ne touche ni le partage ni le magasin avant de partir.
 installerPorteEcran(SUPABASE_URL);
@@ -3012,7 +3013,7 @@ const writeSession = (s) => {
   }
   try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch (_) {}
   // (9 nov.) Plus de session (refusée, déconnectée) : plus de laissez-passer hors ligne.
-  if (!s) { try { effacerLaissezPasser(localStorage); } catch (_) {} try { effacerCopies(); } catch (_) {} try { effacerCopiesEcrans(); } catch (_) {} rangerSessionOnglets(null); }
+  if (!s) { try { effacerLaissezPasser(localStorage); } catch (_) {} try { effacerCopies(); } catch (_) {} try { effacerCopiesEcrans(); } catch (_) {} try { MEMOIRE_LECTURES.effacerLectures(); } catch (_) {} rangerSessionOnglets(null); }
   AUTH = { ...AUTH, session: s || null, user: (s && s.user) || null, ready: true };
   // Changement d'identité sur ce navigateur → on fait le ménage AVANT que
   // quoi que ce soit ne soit relu ou repoussé (voir ensureLocalOwner).
@@ -3954,6 +3955,7 @@ const wipeLocalData = (avantCompte) => {
   try { oublierPhotosHl(); } catch (_) {}
   // (10 nov., lot K) Et les listes gardées sur l'appareil (src/copieLignes.js).
   try { effacerCopies(); } catch (_) {}
+  try { MEMOIRE_LECTURES.effacerLectures(); } catch (_) {}   // (17 déc.) les réponses gardées pour le hors ligne partent avec le vendeur
   // (1er déc., lot retraits-hors-ligne) Et le coffre des codes de retrait : sa mémoire et TOUTES ses clés (src/coffreHorsLigne.js).
   try { effacerCoffre(); } catch (_) {}
   // (20 nov.) Et les copies des écrans (src/copieEcran.js) : jamais la copie d'un autre compte.
@@ -10199,6 +10201,16 @@ const fetchHarvestOrders = async (uid, side, opts = {}) => {
 };
 
 const fetchHarvestOrdersBrut = async (uid) => {
+  // (17 déc., hors-ligne-pareil — Julien : « je veux pouvoir voir toutes les infos quand même ») HORS LIGNE : ses deux lignes depuis
+  // la copie de l'appareil (src/copieLignes.js, famille `commandes`, la même que la lecture de toutes les commandes) — rien ne part.
+  if (horsLigneMaintenant() && AUTH.user?.id && /^\d{1,20}$/.test(String(uid))) {
+    try {
+      const r = await lireAvecCopie({ uid: AUTH.user.id, famille: 'commandes', ids: idsCommandes([uid]), stockage: stockageApp(), local: localStorage, horsLigne: horsLigneMaintenant,
+        lireVersions: async () => null, lireLignes: async () => null });
+      if (r && r.ok && Array.isArray(r.rows)) { await annuleesEmailPretes(); return r.rows.map(ligneCommandes); }
+    } catch (_) {}
+    return null;
+  }
   // (20 nov., lectures-legeres) Ses deux lignes par la route légère ; indisponible ⇒ la lecture d'avant.
   if (/^\d{1,20}$/.test(String(uid))) { const [r] = await Promise.all([lireCommandesRoute(idsCommandes([uid])), annuleesEmailPretes()]); if (Array.isArray(r)) return r.map(ligneCommandes); }
   try {
@@ -16738,6 +16750,8 @@ const ICON_PATHS = {
   cloudOff: <><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></>,
   // (16 nov., satisfaction-clients) « Mesure du démarrage » : un chronomètre.
   chrono: <><circle cx="12" cy="14" r="7"/><path d="M12 14v-3.5M10 3h4M12 3v4"/></>,
+  // (17 déc., hors-ligne-pareil) Lucide « wifi-off » : le seul signe du mode hors ligne (le badge de la coque).
+  wifiOff: <><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></>,
   sync: <><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></>,
   bell2: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></>,
   // (14 déc., simplifier-reglages) « Notifications envoyées » : une cloche et la liste de ce qui est parti.
@@ -20104,7 +20118,7 @@ function BlocCodesHorsLigne() {
           </div>
         );
 }
-function BaseInjoignable() {
+function BaseInjoignable({ avecCopie = false }) {
   // (1er nov.) Les consignes Supabase ne parlent qu'au PROPRIÉTAIRE de
   // l'installation : un autre vendeur lit que VRM est indisponible, pas qu'il
   // doit redémarrer un projet qu'il n'a pas.
@@ -20158,6 +20172,13 @@ function BaseInjoignable() {
   const depuis = h == null ? '' : h < 24
     ? tr('popups.panne.depuisH', { n: Math.max(1, Math.round(h)) })
     : tr('popups.panne.depuisJ', { n: Math.round(h / 24) });
+  // ⚠️ (17 déc., Julien : « au lieu de mettre données injoignables, mets qu'on est simplement hors ligne et que les données seront
+  //    réaffichées lorsqu'on sera en ligne », puis « exactement pareil, avec un petit logo Wi-Fi barré, et c'est tout »). VRAI :
+  //    la coque relit la base seule (`relancePanne`, 10 s → 60 s) et le badge part quand elle répond. Plus d'une heure : la panne
+  //    longue garde SES phrases (le geste du propriétaire, le 9 sept.) — attendre quand il faut agir serait pire.
+  // Moins d'une heure : AUCUNE carte — l'écran reste celui de tous les jours, le badge « Hors ligne » de la coque le dit (Julien,
+  // 17 déc. : « exactement pareil, simplement marqué hors ligne »). Un repère invisible garde la panne mesurable (bancs).
+  if (!longue) return <span hidden data-base-injoignable="courte" data-avec-copie={avecCopie ? '1' : '0'}/>;
   return (
     <div style={{padding:'20px 16px 8px'}} data-base-injoignable={longue ? (proprio ? 'proprio' : 'vendeur') : 'courte'}>
       <div style={{borderRadius:12,border:`1px solid ${C.warn}55`,background:`${C.warn}12`,padding:'20px 18px'}}>
@@ -20267,6 +20288,9 @@ function EnAttenteEnvoi() {
   // 60 px quand il arrivait) : la pastille v4 FLOTTANTE (src/natif/PastilleEtat.jsx), une ligne, hors de la page.
   if (!montre && fait && !n) return <PastilleEtat icone={<Icon name="check" size={16}/>} texte={tr('pastille.envoi.fait')} sous={tr('pastille.envoi.faitSous')} attrs={{ 'data-envoi-fait': '' }}/>;
   if (!montre) return null;
+  // (17 déc., hors-ligne-pareil) Hors ligne (réseau mesuré, porte) ou base muette : le badge « Hors ligne » est le SEUL signe —
+  // la file garde tout sur l'appareil et l'envoie au retour ; « Enregistré ✓ » se dit quand le nuage l'a accepté (plus haut).
+  if (horsLigneMesure || horsLigneActif() || baseKOActuel()) return null;
   // (11 nov.) Hors ligne, la pastille des gestes (« Hors ligne · N gestes en attente ») le dit déjà :
   // le même nombre ne s'écrit pas deux fois (§7).
   if (horsLigneMesure && _gestesHL.owner === AUTH.user?.id && _gestesHL.attente > 0) return null;
@@ -20299,11 +20323,27 @@ function useHorsLigneTout() {
   React.useEffect(() => suivreHorsLigne(() => setPorte(horsLigneActif())), []);
   return nav || porte;
 }
+// (17 déc., hors-ligne-pareil) Le badge « Hors ligne » est-il montré ? UNE règle, lue par le badge et par la place qu'on lui garde.
+// Une coupure courte de la base (< 1 h, pas une session refusée) se dit comme le hors ligne : le même badge, rien d'autre. Plus
+// d'une heure : la carte de la panne longue (`BaseInjoignable`) dit le vrai geste.
+function useBadgeHorsLigne() {
+  const horsLigneMesure = useHorsLigneTout();
+  const baseKOIci = useBaseKO(), sessionKOIci = useSessionRefusee();
+  const hPanne = baseKOIci ? dureePanne() : null;
+  return horsLigneMesure || (baseKOIci && !sessionKOIci && !(hPanne != null && hPanne >= 1));
+}
+// (17 déc., revue — le badge flottant recouvrait la carte « À retirer ») La page garde en bas la hauteur du badge (52 px + son
+// écart) : défilée jusqu'en bas, rien d'important ne reste dessous. Posée APRÈS les écrans, dans le flux de la page.
+const RESERVE_BADGE_HL_PX = 64;
+function ReserveBadgeHorsLigne() {
+  const montre = useBadgeHorsLigne();
+  return montre ? <div aria-hidden="true" data-hors-ligne-reserve="" style={{ height: RESERVE_BADGE_HL_PX, flex: 'none', pointerEvents: 'none' }}/> : null;
+}
 // ⟦→ ecrans/Feuilles.jsx #13⟧
 function GestesHorsLigneCoque({ tab, ongletDedie }) {
   const [, maj] = React.useReducer((x) => x + 1, 0);
   const [ouvert, setOuvert] = React.useState(false);
-  const horsLigne = useHorsLigneTout();
+  const horsLigne = useBadgeHorsLigne();
   React.useEffect(() => {
     const f = () => maj();
     window.addEventListener('vrm:gestes-hl', f); window.addEventListener('online', f); window.addEventListener('offline', f);
@@ -20315,10 +20355,27 @@ function GestesHorsLigneCoque({ tab, ongletDedie }) {
   const moi = _gestesHL.owner === AUTH.user?.id;
   const attente = moi ? _gestesHL.attente : 0, atrancher = moi ? _gestesHL.atrancher : 0;
   let etat = '', texte = '';
+  // ⚠️ (17 déc., Julien : « un petit logo Wi-Fi barré, et c'est tout. Tu n'as pas besoin de faire d'état ») Hors ligne : UN badge
+  // flottant (la pastille v4, hors de la page : rien ne bouge), « Hors ligne » et le Wi-Fi barré. Ni heure, ni compte de gestes :
+  // les gestes attendent sur l'appareil et repartent seuls au retour (src/gestesHorsLigne.js). Seul un conflit (une action à
+  // faire) garde son bouton.
   if (horsLigne) {
-    etat = 'hors';
-    if (attente) texte = tr('horsligne.coque.attente', { n: attente });
-    else if (!ongletDedie) { const h = heureVuHorsLigne(); texte = h ? tr('horsligne.coque.vu', { heure: h }) : tr('horsligne.coque.vuInconnu'); }
+    // Le « pourquoi » du badge : l'heure des dernières informations captées (au survol, au lecteur d'écran) — rien d'écrit en plus.
+    const heureVu = heureVuHorsLigne();
+    return (
+      <>
+        {/* (17 déc., Julien : « avec un bouton pour recharger l'application pour voir si les données se captent à nouveau, comme sur
+            les applications classiques ») « Recharger » relance l'app : la coquille gardée par le service worker s'ouvre même sans
+            réseau, et tout se relit si la connexion est revenue. */}
+        <PastilleEtat icone={<Icon name="wifiOff" size={16}/>} texte={tr('horsligne.badge')}
+          action={{ libelle: tr('popups.panne.recharger'), onClick: () => { try { window.location.reload(); } catch (_) {} }, attrs: { 'data-hors-ligne-recharger': '' } }}
+          attrs={{ 'data-hors-ligne-badge': '', 'data-gestes-hl': 'hors', 'data-gestes-attente': attente, 'data-gestes-atrancher': atrancher, ...(heureVu ? { title: tr('horsligne.badge.vuA', { heure: heureVu }), 'aria-label': tr('horsligne.badge') + ' · ' + tr('horsligne.badge.vuA', { heure: heureVu }), 'data-hors-ligne-vu': heureVu } : {}) }}/>
+        {atrancher ? <div className="vrm-gestes-hl" style={{ display: 'flex', marginBottom: 12 }}><button type="button" data-gestes-hl-trancher={atrancher} onClick={() => setOuvert(true)}
+          style={{ minHeight: 44, fontSize: 13, fontWeight: 600, color: C.text, border: `1px solid ${C.border}`, background: C.card, borderRadius: 999, padding: '0 14px', cursor: 'pointer', fontFamily: 'inherit' }}>
+          {tr('horsligne.coque.atrancher', { n: atrancher })} · {tr('horsligne.coque.voir')}</button></div> : null}
+        {ouvert ? <FeuilleGestesHL onFermer={() => setOuvert(false)}/> : null}
+      </>
+    );
   } else if (attente && _gestesHL.enCours) { etat = 'envoi'; texte = tr('horsligne.coque.envoi', { n: attente }); }
   else if (attente) { etat = 'attente'; texte = tr('horsligne.coque.attenteEnLigne', { n: attente }); }
   else if (recent) { etat = 'envoyes'; texte = tr('horsligne.coque.envoyes'); }
@@ -20420,6 +20477,11 @@ const ONGLETS_COLIS_HL = ['cat_bord', 'retraits', 'cat_achats', 'cat_expedition'
 // (11 nov.) Les onglets qui gardent leur vue hors ligne DÉDIÉE (la photo de Ma journée, les codes, le relais, le dépôt) ;
 // tous les autres écrans se lisent hors ligne depuis la copie de l'appareil.
 const ONGLETS_HL_DEDIES = ['journee', ...ONGLETS_COLIS_HL];
+// ⚠️⚠️ (17 déc., Julien : « je veux que ce soit EXACTEMENT pareil [qu'en ligne], simplement que c'est marqué qu'on est en mode
+// hors ligne, avec un petit logo Wi-Fi barré, et c'est tout ») PLUS AUCUNE VUE HORS LIGNE À PART : Ma journée et les outils du
+// colis restent les VRAIS écrans, lus depuis la copie de l'appareil (src/copieLignes.js) comme tous les autres. Le seul signe :
+// le badge « Hors ligne » (`GestesHorsLigneCoque`). `JourneeHorsLigne` reste dans le code, plus montée.
+const VUE_HL_DEDIEE = false;
 // ⟦→ ecrans/HorsLigne.jsx #2⟧
 
 // Une LIGNE de panne, à poser LÀ OÙ un « rien à faire » mentirait. Le bloc
@@ -33719,7 +33781,9 @@ function AppCoeur() {
   // montre la photo de Ma journée (src/journeeHorsLigne.js). Au retour du réseau,
   // si rien n'a pu être lu pendant la coupure (`baseKO`), on relit tout
   // (rechargement) — sinon les écrans relisent eux-mêmes en se remontant.
-  const horsLigne = useHorsLigne();
+  // (17 déc., hors-ligne-pareil) Le réseau mesuré OU la porte (une connexion morte que l'iPhone croit vivante : la porte l'a
+  // constatée, src/PorteConfidentialite.jsx) : dans les deux cas, les écrans se lisent depuis la copie de l'appareil.
+  const horsLigne = useHorsLigneTout();
   const baseKORef = React.useRef(false); baseKORef.current = baseKO;
   const etaitHorsLigne = React.useRef(horsLigne);
   React.useEffect(() => {
@@ -34168,6 +34232,9 @@ function AppCoeur() {
       setBaseKO(list===null);                  // `null` = pas de réponse, pas « zéro compte »
       poserBaseKO(list===null);                // la même vérité pour les lignes sans prop (« Tout va bien »)
       noterPanneBase(list===null);             // depuis quand ? (pour dire le bon geste au 3ᵉ jour)
+      // (17 déc., hors-ligne-pareil) La base ne répond pas : la porte vérifie TOUT DE SUITE si c'est le réseau (aucune réponse ⇒
+      // mode hors ligne, les écrans lus depuis l'appareil). Une réponse du serveur ne change rien ici (src/PorteConfidentialite.jsx).
+      if(list===null){ try{ window.dispatchEvent(new Event('vrm:sonde-reseau')); }catch(_){} }
       if(Array.isArray(list)){ setVintedAccounts(list); try{ localStorage.setItem('vinted_accounts',JSON.stringify(list)); }catch(_){} }
     };
     (async()=>{
@@ -35928,7 +35995,7 @@ function AppCoeur() {
   // planche « colis » 4,3 → 5,4 s). Le démarrage reste devant (le squelette), la copie arrive d'un bloc.
   const copieEnRoute = !copieIci && !copieAutreCase && copiesPretes === 0 && instantaneAuMoinsPermis && ECRANS_COPIE.includes(tab)
     && copieAnnoncee(uidInstantane, tab, { largeur: Math.round(window.innerWidth || 0) });
-  const instantaneEcranIci = copieIci ? <VueCopie copie={copieIci} etat={copieEnPanne ? 'pas-a-jour' : 'maj'} onReessayer={() => { try { window.location.reload(); } catch (_) {} }}/>
+  const instantaneEcranIci = copieIci ? <VueCopie copie={copieIci} horsLigne={horsLigne} etat={copieEnPanne ? 'pas-a-jour' : 'maj'} onReessayer={() => { try { window.location.reload(); } catch (_) {} }}/>
     : !instantanePermis || copieEnRoute ? null
     : tab === 'journee' && snapJournee ? <JourneeInstantanee snap={snapJournee} ScreenHead={ScreenHead} Icon={Icon} fmt={REGLES_CARTE.fmt}/>
     // (23 nov., latence-2) Annonces : plus d'instantané à part (il relisait les vignettes de l'écran d'hier, caché et sans
@@ -37386,12 +37453,12 @@ function AppCoeur() {
         {/* (11 nov.) Hors ligne, TOUS les écrans se lisent depuis la copie de l'appareil (lot K, src/copieLignes.js) ;
             seuls Ma journée et les outils du colis (relais, dépôt, codes) gardent leur vue hors ligne dédiée.
             La pastille dit « Hors ligne · vu à hh:mm » ou « N gestes en attente » (src/gestesHorsLigne.js). */}
-        <GestesHorsLigneCoque tab={tab} ongletDedie={horsLigne && ONGLETS_HL_DEDIES.includes(tab)}/>
-        {horsLigne && ONGLETS_HL_DEDIES.includes(tab) ? <>{snapJourneeArret}<JourneeHorsLigne tab={tab} uid={(authState.user && authState.user.id) || (MULTI_USER ? '' : 'local')}/></> : (<>
+        <GestesHorsLigneCoque tab={tab} ongletDedie={VUE_HL_DEDIEE && horsLigne && ONGLETS_HL_DEDIES.includes(tab)}/>
+        {VUE_HL_DEDIEE && horsLigne && ONGLETS_HL_DEDIES.includes(tab) ? <>{snapJourneeArret}<JourneeHorsLigne tab={tab} uid={(authState.user && authState.user.id) || (MULTI_USER ? '' : 'local')}/></> : (<>
         {/* (13 nov., point 45) Le Stock se dessine hors réseau avec son dernier état (et son propre inventaire) : ce bloc ne
             sert plus qu'à un appareil où le Stock n'a pas encore été gardé (la liste de l'inventaire du 9 nov. suffit). */}
         {horsLigne && tab === 'garage' && !lireStockHl((authState.user && authState.user.id) || (MULTI_USER ? '' : 'local'), localStorage) ? <div data-hors-ligne="stock-inventaire"><BlocInventaireHorsLigne uid={(authState.user && authState.user.id) || (MULTI_USER ? '' : 'local')}/></div> : null}
-        {(baseKO || sessionKO) && !horsLigne && <BaseInjoignable/>}
+        {(baseKO || sessionKO) && !horsLigne && <BaseInjoignable avecCopie={!!(copieIci || snapJourneeArret)}/>}
         {baseKO && !horsLigne && snapJourneeArret}
         {!baseKO && !horsLigne && <MentionCopie/>}   {/* (11 nov.) hors ligne, la pastille dit déjà « vu à hh:mm » */}
         {/* (11 nov., temps réel) La veille des lignes écrites par l'extension (src/tempsReel.js) : ce qui
@@ -37432,7 +37499,7 @@ function AppCoeur() {
         {/* (17 nov., lot stock-rangement) Nouveau design : Stock se joint par Annonces → « ⋯ » (comme Annonces), sans la bande Annonces | Stock. */}
         {!ordi && estPaires(tab) && tab!=='annonces' && !(designV2App && tab==='garage') && <SelecteurPaires tab={tab} setTab={setTab} badges={badgesNav} sites={sitesPresents}/>}
         <EcransGardes ecran={tab} cle={(authState.user && authState.user.id) || ''} pret={subPose===tab}>
-        <AttenteEcran key={tab} ecran={tab} memoire={((authState.user && authState.user.id) || '') + ':' + tab} ordi={ordi} attendus={ESSENTIELS_ECRAN[tab] || []} donnees={essentielsCoque} instantane={instantaneEcranIci} garderInstantane={copieEnPanne}>
+        <AttenteEcran key={tab} ecran={tab} memoire={((authState.user && authState.user.id) || '') + ':' + tab} ordi={ordi} attendus={ESSENTIELS_ECRAN[tab] || []} donnees={essentielsCoque} instantane={instantaneEcranIci} garderInstantane={copieEnPanne} plafondInstantaneMs={horsLigne ? PLAFOND_ATTENTE_MS : undefined}>
         {ECRANS_COPIE.includes(tab)&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-copie"><CaptureCopie uid={uidInstantane} ecran={tab}/></GardeEcran>}
         {/* (14 nov., ouverture instantanée) Jamais de capture pendant une panne ou hors ligne : un écran lu à moitié
             (« — » partout) remplacerait le dernier instantané COMPLET (§4.2). */}
@@ -37784,6 +37851,7 @@ function AppCoeur() {
         {tab==='vintedaccounts'&&<GardeEcran nom="vintedaccounts"><Suspense fallback={<Squelette ecran="adistance"/>}><EcranADistance comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} setComptesVinted={setVintedAccounts} baseKO={baseKO} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onNav={(x, quoi) => { setTab(x); if (x === 'ventes' && quoi) choisirOngletColis(quoi); }} vue="comptes"/></Suspense></GardeEcran>}
         </AttenteEcran>
         </EcransGardes>
+        <ReserveBadgeHorsLigne/>
         </>)}
         </GardeEcran>
         </BarreHautSlot.Provider>

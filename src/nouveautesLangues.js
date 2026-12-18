@@ -298,6 +298,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Automatismos: un interruptor, una explicación', 'Lo que haría ahora, sus protecciones, luego Activar.'],
     it: ['Automatismi: un interruttore, una spiegazione', 'Cosa farebbe ora, le sue protezioni, poi Accendi.'],
     de: ['Automatiken: ein Schalter, eine Erklärung', 'Was sie jetzt täte, ihre Schutzregeln, dann Einschalten.'],
+  'hors-ligne-pareil': {
+    en: ['Offline, the same app', 'Your screens and photos stay; a badge says “Offline”.'],
+    es: ['Sin conexión, la misma app', 'Tus pantallas y fotos se quedan; una insignia dice «Sin conexión».'],
+    it: ['Offline, la stessa app', 'Schermate e foto restano; un badge dice «Offline».'],
+    de: ['Offline, dieselbe App', 'Deine Ansichten und Fotos bleiben; ein Hinweis zeigt „Offline“.'],
   },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],

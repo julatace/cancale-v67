@@ -2127,6 +2127,8 @@ export default {
   "delai.aria.retraitEstime": {"one": "Etwa {n} Tag zum Abholen (geschätzt), um den {date}", "other": "Etwa {n} Tage zum Abholen (geschätzt), um den {date}"},
   "delai.aria.envoi": {"one": "Noch {n} Tag zum Versenden, bis {date}", "other": "Noch {n} Tage zum Versenden, bis {date}"},
   "delai.aria.envoiEstime": {"one": "Etwa {n} Tag zum Versenden (geschätzt), um den {date}", "other": "Etwa {n} Tage zum Versenden (geschätzt), um den {date}"},
+  "horsligne.badge": "Offline",
+  "horsligne.badge.vuA": "Zuletzt erfasste Daten um {heure}",
   "horsligne.coque.vuInconnu": "Offline · letzter Stand auf diesem Gerät",
   "horsligne.coque.envoi": { one: "{n} Aktion wird gesendet…", other: "{n} Aktionen werden gesendet…" },
   "horsligne.coque.envoyes": "Gesendet ✓",

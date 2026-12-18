@@ -42,6 +42,7 @@ import IndicateursPeriodes from './IndicateursJournee.jsx';   // (13 déc.) jour
 import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
 import { useAucunCompte } from '../../aucunCompte.js';
 import { lazySur } from '../../chargementSur.js';
+import { horsLigneActif, suivreHorsLigne } from '../../porteHorsLigne.js';   // (17 déc., hors-ligne-pareil) hors ligne : « — » tout de suite
 import { demanderRepliArgent } from '../../argentRepli.js';   // (13 déc., n° 15) le porte-monnaie d'Argent s'ouvre depuis ses cases
 // (11 déc., urgence ventes) « Ventes de … lues le … · ouvre Mes ventes » sous « Dernières ventes » : chargée seulement s'il y a à dire.
 const NoteVentesPasRelues = lazySur(() => import('../../ventes/NoteVentesPasRelues.jsx'));
@@ -476,7 +477,15 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   const dejaPret = React.useRef(false);
   const [delai, setDelai] = React.useState(false);
   React.useEffect(() => { if (pretLu) return undefined; const t = setTimeout(() => setDelai(true), 10000); return () => clearTimeout(t); }, [pretLu]);
-  if (pretLu || delai) dejaPret.current = true;
+  // (17 déc., hors-ligne-pareil — revue : des briques grises sans fin sur « En attente » / « Disponible ») HORS LIGNE, rien ne
+  // viendra : pas d'attente de 10 s, ce qui n'est pas dans la copie de l'appareil se dit « — » tout de suite.
+  const [horsLigneIci, setHorsLigneIci] = React.useState(() => horsLigneActif() || (typeof navigator !== 'undefined' && navigator.onLine === false));
+  React.useEffect(() => {
+    const f = () => setHorsLigneIci(horsLigneActif() || navigator.onLine === false);
+    const off = suivreHorsLigne(f); window.addEventListener('online', f); window.addEventListener('offline', f);
+    return () => { off(); window.removeEventListener('online', f); window.removeEventListener('offline', f); };
+  }, []);
+  if (pretLu || delai || horsLigneIci) dejaPret.current = true;
   const pret = dejaPret.current;
   // (1er déc., lot debutant-1) Le geste du jour : true (des bordereaux prêts : le plein en tête) · 'place' (on lit : sa place tenue) · null.
   // (24 nov., livrable-2) Les places tenues (porte-monnaie, « Par site ») restent 3 s de plus après `pret` : leurs données

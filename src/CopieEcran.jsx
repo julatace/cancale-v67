@@ -30,6 +30,13 @@ export function ageCopieTexte(min) {
 // titre de l'écran), à droite, là où rien n'est dessiné — jamais une ligne de plus (rien ne saute au remplacement),
 // jamais sur un bouton ou un texte. `portee` : où chercher le grand titre (la coque copiée), sinon le document.
 const LARGEUR_MENTION = 170;
+// Ce qui est dessiné AUTOUR de la copie compte aussi (17 déc. : la ligne des pastilles et le rond des comptes d'Annonces, à 390) :
+// la copie, plus l'écran qui la porte (`.vrm-main`) quand elle y est posée.
+function zoneDessinee(hote, portee) {
+  const z = [portee || hote];
+  try { const main = hote.closest && hote.closest('.vrm-main'); if (main && !z.includes(main)) z.push(main); } catch (_) {}
+  return z;
+}
 function placeMention(hote, enveloppe, portee = null) {
   try {
     const base = enveloppe.getBoundingClientRect();
@@ -39,8 +46,8 @@ function placeMention(hote, enveloppe, portee = null) {
     const droite = base.right - 16, gauche = droite - L;
     // Ce qui est DESSINÉ (feuilles de texte, boutons, icônes, pastilles) dans la bande d'une ligne.
     const occupe = (y) => {
-      for (const e of (portee || hote).querySelectorAll('button, svg, img, .n-pastille, .n-plaque, a, input, span, b, small, strong, p, h1, h2, h3, div')) {
-        if (e.closest('.vrm-ce-mention')) continue;
+      for (const e of zoneDessinee(hote, portee).flatMap((z) => [...z.querySelectorAll('button, svg, img, .n-pastille, .n-plaque, a, input, span, b, small, strong, p, h1, h2, h3, div')])) {
+        if (e.closest('.vrm-ce-mention') || e.closest('.vrm-attente-cache')) continue;   // l'écran vrai caché derrière la copie ne dessine rien
         if (e.localName === 'div' || e.localName === 'span' || e.localName === 'p' || e.localName === 'h1' || e.localName === 'h2' || e.localName === 'h3' || e.localName === 'b' || e.localName === 'small' || e.localName === 'strong') {
           // un bloc de TEXTE seulement (pas un conteneur) : son texte propre
           if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
@@ -79,6 +86,54 @@ function placeMention(hote, enveloppe, portee = null) {
   return null;
 }
 
+// (17 déc., hors-ligne-pareil — « Vu à 17:14 » à moitié caché sous les pastilles d'Annonces, 390) La place se cherche AVANT
+// la première image ; la mise en page de la copie peut encore bouger ensuite (feuille de style d'un écran chargée après,
+// polices). Une fois posée, la mention est RE-VÉRIFIÉE sur son vrai rectangle : si elle couvre un texte, un bouton, une
+// icône ou une pastille de la copie, on cherche une autre ligne libre, sinon elle se pose en bas (`is-bas`), jamais dessus.
+function blocDessine(e) {
+  const n = e.localName;
+  if (n === 'div' || n === 'span' || n === 'p' || n === 'h1' || n === 'h2' || n === 'h3' || n === 'b' || n === 'small' || n === 'strong') {
+    return [...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim());
+  }
+  return true;
+}
+export function mentionChevauche(zone, m) {
+  try {
+    const a = m.getBoundingClientRect(); if (!a.width || !a.height) return false;
+    for (const e of zoneDessinee(zone, null).flatMap((z) => [...z.querySelectorAll('button, svg, img, .n-pastille, .n-plaque, a, input, span, b, small, strong, p, h1, h2, h3, div')])) {
+      if (e.closest('.vrm-ce-mention') || e.closest('.vrm-attente-cache') || !blocDessine(e)) continue;
+      const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+      if (!(r.left < a.right - 0.5 && r.right > a.left + 0.5 && r.top < a.bottom - 0.5 && r.bottom > a.top + 0.5)) continue;
+      if (getComputedStyle(e).visibility === 'hidden') continue;
+      let dr = r.right;
+      if (e.childNodes.length === 1 && e.firstChild.nodeType === 3) { try { const rg = document.createRange(); rg.selectNodeContents(e); dr = rg.getBoundingClientRect().right; } catch (_) {} }
+      if (r.left < a.right - 0.5 && dr > a.left + 0.5 && r.top < a.bottom - 0.5 && r.bottom > a.top + 0.5) return true;
+    }
+  } catch (_) {}
+  return false;
+}
+function useMentionLibre(hote, conteneur, place, setPlace, portee) {
+  const essais = React.useRef(0);
+  React.useLayoutEffect(() => {
+    const h = hote.current; const c = conteneur(); if (!h || !c || !place || place.dans === 'aucune') return undefined;
+    let fini = false;
+    const verifier = () => {
+      if (fini) return; const m = c.querySelector(':scope > .vrm-ce-mention');
+      if (!m) return;
+      if (!mentionChevauche(h, m)) return;
+      essais.current++;
+      const p = essais.current < 3 ? placeMention(h, c, portee ? h : null) : null;
+      fini = true; setPlace(p && (p.top !== place.top || p.dans !== place.dans) ? p : { dans: 'aucune' });
+    };
+    verifier();   // avant la première image (effet de mise en page) : jamais dessinée par-dessus, même une image
+    const raf = requestAnimationFrame(verifier);
+    const t = setTimeout(verifier, 400);
+    let ro = null; try { ro = new ResizeObserver(() => verifier()); ro.observe(h); } catch (_) {}
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(verifier, () => {}); } catch (_) {}
+    return () => { fini = true; cancelAnimationFrame(raf); clearTimeout(t); if (ro) ro.disconnect(); };
+  }, [place && place.dans, place && place.top]);
+}
+
 function Mention({ place, pasAJour, age, t = 0, onReessayer, rappel = false }) {
   const heure = heureCopie(t);
   return (
@@ -112,6 +167,7 @@ export function CoqueCopie({ copie, maintenant = null }) {
     if (enveloppe.current) setPlace(placeMention(h, enveloppe.current, h) || { dans: 'aucune' });
     return undefined;
   }, [copie && copie.coque && copie.coque.html]);
+  useMentionLibre(hote, () => enveloppe.current, place, setPlace, true);
   if (!copie || !copie.coque || !copie.coque.html) return null;
   const age = ageCopieMin(copie, maintenant || Date.now());
   return (
@@ -127,7 +183,10 @@ export function CoqueCopie({ copie, maintenant = null }) {
 // (`vrm-attente-pret`, enfant direct de l'attente) — la même arborescence, donc les mêmes règles de style (une règle
 // « .vrm-attente-pret > section » s'applique pareil) : rien ne bouge quand l'écran vrai prend la place.
 // src/AttenteEcran.jsx la pose SANS cadre (`sansCadre`). La mention est sa voisine, hors du contenu inerte.
-export function VueCopie({ copie, etat = 'maj', onReessayer = null, maintenant = null }) {
+// (17 déc., hors-ligne-pareil — revue : « Vu à 17:14 » à moitié sous les pastilles d'Annonces, 390) `horsLigne` : le badge
+// « Hors ligne » est le SEUL signe (Julien : « simplement marqué qu'on est en mode hors ligne … et c'est tout ») — la mention
+// ne se dessine pas ; l'heure de la dernière capture est dans le « pourquoi » du badge (son nom, au survol et au lecteur).
+export function VueCopie({ copie, etat = 'maj', onReessayer = null, maintenant = null, horsLigne = false }) {
   const hote = React.useRef(null);
   const [now, setNow] = React.useState(() => maintenant || Date.now());
   React.useEffect(() => { if (maintenant) return undefined; const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, [maintenant]);
@@ -157,6 +216,7 @@ export function VueCopie({ copie, etat = 'maj', onReessayer = null, maintenant =
     if (parent) setPlace(placeMention(h, parent) || { dans: 'aucune' });
     return undefined;
   }, [copie && copie.html]);
+  useMentionLibre(hote, () => hote.current && hote.current.parentElement, place, setPlace, false);
   if (!copie || !copie.html) return null;
   const age = ageCopieMin(copie, maintenant || now);
   const pasAJour = etat === 'pas-a-jour';
@@ -167,7 +227,7 @@ export function VueCopie({ copie, etat = 'maj', onReessayer = null, maintenant =
       <div ref={hote} className="vrm-attente-pret vrm-attente-sans-fondu vrm-ce vrm-ce-contenu" data-copie-contenu="" data-copie-ecran={copie.ecran} data-copie-t={String(copie.t)}
         data-copie-age={String(age)} data-copie-etat={pasAJour ? 'pas-a-jour' : 'mise-a-jour'} aria-busy={pasAJour ? undefined : 'true'}
         dangerouslySetInnerHTML={{ __html: copie.html }}/>
-      <Mention place={place} pasAJour={pasAJour} age={age} t={copie.t} onReessayer={onReessayer} rappel={rappel}/>
+      {horsLigne && !pasAJour ? null : <Mention place={place} pasAJour={pasAJour} age={age} t={copie.t} onReessayer={onReessayer} rappel={rappel}/>}
     </>
   );
 }
