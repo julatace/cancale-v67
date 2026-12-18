@@ -20,7 +20,7 @@ import { Segmente } from './Segmente.jsx';
 import { Feuille } from './Feuille.jsx';
 import { Pilule, IconeV3 } from './v3.jsx';
 
-export const FORME_DEFAUT = '';
+export const FORME_DEFAUT = 'a';   // (18 déc.) maquette A — branche claude/statuts-a-18dec, à choisir par Julien
 export function formeStatuts() {
   try { const v = localStorage.getItem('vrm_statuts_forme'); if (v === 'a' || v === 'b' || v === 'c' || v === 'aucune') return v === 'aucune' ? '' : v; } catch (_) {}
   return FORME_DEFAUT;
