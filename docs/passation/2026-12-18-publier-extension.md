@@ -90,6 +90,11 @@ lit des cookies sur plusieurs sites). Le pas à pas complet, case par case, est 
    ou le correctif). Accepté ? Donne l'adresse de la fiche à une session (elle la colle dans `EXTENSION_STORE_URL`), puis
    dans CHAQUE Chrome : supprime la copie installée à la main, installe depuis la fiche, reconnecte-toi une fois.
 
+Les images de `docs/web-store/images/` (15 déc.) ont été refaites le 18 déc. pour comparer (`npm run build` puis
+`node scripts/boutiques-visuels.cjs --sortie <dossier>`, aucune requête sortie) : identiques à l'œil, donc gardées. Si le
+design de l'app change avant l'envoi (boutons refaits), une session relance la même commande avec
+`--sortie docs/web-store/images` (et `--langue en`).
+
 Images exigées par Google (toutes prêtes, tailles vérifiées) : icône **128 × 128** ; **1 à 5 captures 1280 × 800** (ou
 640 × 400) ; **petite tuile 440 × 280** (obligatoire) ; tuile 1400 × 560 facultative.
 
