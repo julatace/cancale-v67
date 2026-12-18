@@ -41,7 +41,7 @@ const BOUTONS = [
   // « Avec l'extension » que la porte éteint (« à la main » ne demande pas l'extension). scripts/audit-republier-choix.cjs.
   // (15 déc., republier-modes) « Avec l'extension » devient « Automatique » : en ligne → brouillon (SA porte `republierBrouillon`
   // en plus) et en ligne → en ligne ; « Valider » un brouillon prêt (src/agir/BrouillonsAValider.jsx) passe la porte du compte.
-  ['Choix « Republier » : la voie « Automatique »', 'agir/ChoixRepublier.jsx', "const autoOk = !!(ext && ext.ok && j.ok && typeof onExtension === 'function');", "const autoOk = !!(ext && ext.ok && typeof onExtension === 'function');"],
+  ['Choix « Republier » : la voie « Automatique »', 'agir/ChoixRepublier.jsx', "const autoOk = !!(ext && ext.ok && j.ok && peutEnvoyer);", "const autoOk = !!(ext && ext.ok && peutEnvoyer);"],
   ['Choix « Republier » : « En ligne → brouillon »', 'agir/ChoixRepublier.jsx', "const brouillonOk = autoOk && jB.ok;", 'const brouillonOk = autoOk;'],
   ['Brouillon prêt : « Valider »', 'agir/BrouillonsAValider.jsx', "const ok = j.ok && !envoye;", 'const ok = !envoye;'],
   ['Choix « Republier » : la ligne courte et le geste', 'agir/ChoixRepublier.jsx', "<PasConnectee verdict={j.verdict}/>", "{null}"],
@@ -50,6 +50,10 @@ const BOUTONS = [
   ['Republier N (plein)', 'natif/ecrans/RepublierPriorite.jsx', "const refus = j.ok && porte ? porte(j.compte) : null;", 'const refus = null;'],
   ['Republier UNE annonce', 'natif/ecrans/RepublierPriorite.jsx', "onClick={refus ? undefined : onClick}", 'onClick={onClick}'],
   ['Paires qui dorment (Republier, Baisser, Favoris)', 'natif/ecrans/PairesDorment.jsx', "onClick: g.ok ? faire : undefined, indisponible: !g.ok", 'onClick: faire, indisponible: false'],
+  // (17 déc., articles-dorment) La SÉRIE d'une sélection (« Baisser N » → `envoyerSerie`) : la barre ne compte que les lignes que
+  // la porte permet (`selectionPlan`), et l'écran repasse la porte ligne par ligne avant d'envoyer.
+  ['Paires qui dorment : la série d\'une sélection (barre)', 'natif/ecrans/PairesDorment.jsx', "onClick: sel.par[k].length ? () => serie(k) : undefined,\n            indisponible: !sel.par[k].length,", "onClick: () => serie(k),\n            indisponible: false,"],
+  ['Paires qui dorment : la série « Baisser N » repasse la porte', 'ecrans/AnnoncesEgalite.jsx', ".filter((l) => jugerPlan(l.site, l.compte, 'baisser', 'file').ok);", ';'],
   ['Offres sans réponse (rangée)', 'natif/ecrans/OffresSansReponse.jsx', "onClick={onOuvrir && !refus ? () => onOuvrir(l) : null}", 'onClick={onOuvrir ? () => onOuvrir(l) : null}'],
   ['À relancer (rangée)', 'natif/ecrans/RelancesVentes.jsx', "onClick={refus ? undefined : () => onRelancer && onRelancer(c.uid)}", 'onClick={() => onRelancer && onRelancer(c.uid)}'],
   ['Annonces : « Baisser à X € » (baisses proposées)', 'natif/ecrans/BaissesProposees.jsx', "onClick={v.ok ? () => onBaisser(p) : undefined}", 'onClick={() => onBaisser(p)}'],
@@ -106,8 +110,8 @@ const BOUTONS = [
 // Les départs comptés par fichier (src/agir/porte.js et src/ouvrirPanneau.js, qui les DÉFINISSENT, sont hors compte). Un appel
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
 const DEPARTS = {
-  'AimesVestiaire.jsx': 1, 'App.jsx': 5, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1, 'agir/BrouillonsAValider.jsx': 1,
-  'ecrans/AnnoncesEgalite.jsx': 6, 'ecrans/Comptabilite.jsx': 11,   /* (14 déc.) « Republier » : le choix (src/agir/ChoixRepublier.jsx) */ 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
+  'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1, 'agir/BrouillonsAValider.jsx': 1,
+  'ecrans/AnnoncesEgalite.jsx': 7,   /* (17 déc.) la série « Baisser N » des articles qui dorment */ 'ecrans/GestesDifferes.js': 1,   /* (17 déc., demarrage-leger) « Retirer partout » (retirerUnSiteRA) déplacé d'App.jsx tel quel */ 'ecrans/Comptabilite.jsx': 12,   /* (14 déc.) « Republier » : le choix (src/agir/ChoixRepublier.jsx) ; (17 déc.) + `envoyer` de la feuille (republierDansApp, la porte) */ 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
   'vacances/VacancesPartout.jsx': 3, 'retourAction/RetoursAction.jsx': 1, 'decisions/DecisionsPorte.jsx': 1,
 };

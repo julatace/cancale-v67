@@ -25,6 +25,7 @@
 // le site). Ne pas rétablir l'étape intermédiaire. L'hôte reste pour désigner, à l'ordinateur, la rangée dont la fiche
 // est ouverte (`data-sb-choisie`) ; le magasin `ouvrirAvant` n'est plus appelé par un toucher.
 import React from 'react';
+import { MQ_TELEPHONE } from '../coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import { createPortal } from 'react-dom';
 import { abonner as abonnerFiche, ligneOuverte, ouvrirLigne, lireLigne, toucheLeCorps } from '../ficheLigne.js';
 
@@ -37,7 +38,7 @@ export function ouvrirAvant(cle) { const c = cle ? String(cle) : null; if (c ===
 export function fermerAvant() { if (_cle == null) return; _cle = null; _notifier(); }
 
 // Le téléphone : la même borne que la feuille « À faire » (src/ui/AFaire.jsx).
-export const estTelephone = () => { try { return window.matchMedia('(max-width: 767px)').matches; } catch (_) { return false; } };
+export const estTelephone = () => { try { return window.matchMedia(MQ_TELEPHONE).matches; } catch (_) { return false; } };
 const echappe = (s) => { try { return CSS.escape(String(s)); } catch (_) { return String(s).replace(/["\\]/g, '\\$&'); } };
 export const rangeeDe = (cle) => (cle && typeof document !== 'undefined' ? document.querySelector(`[data-sb-avant-cle="${echappe(cle)}"]`) : null);
 

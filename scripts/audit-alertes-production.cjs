@@ -199,7 +199,9 @@ function fausseBase() {
     const SR = await imp('api/ship-reminders.js');
     const envois = [];
     SR._bancSondes.envoyer = async (n, proprio) => { envois.push({ n, proprio }); return { sent: 1 }; };
-    const sonde = async () => { const res = faireRes(); await SR.default({ method: 'GET', query: { moment: 'sondes' }, headers: { authorization: 'Bearer cle-banc-cron' } }, res); return res; };
+    // (17 déc., S3-3) un passage des sondes au plus toutes les 4 min (bail en base) : chaque sonde ici est un passage de
+    // GitHub, 10 min après le précédent ⇒ le bail du précédent est échu (on le retire, comme le temps).
+    const sonde = async () => { base.rows = base.rows.filter((r) => r.id !== 'cron_bail_sondes'); const res = faireRes(); await SR.default({ method: 'GET', query: { moment: 'sondes' }, headers: { authorization: 'Bearer cle-banc-cron' } }, res); return res; };
     // La connexion répond 500 : dégradée.
     base.panne = (u) => (u.pathname.endsWith('/auth/v1/settings') ? rep({ message: 'non' }, 500) : null);
     const r1 = await sonde();

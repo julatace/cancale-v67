@@ -4,7 +4,7 @@
 // l'écran où elle vit. Aucune écriture, aucune requête à Vestiaire : des projections de la base (§4.4, jamais `select=data`).
 // La règle : src/vestiaire/compteVc.js (pure, audit-vestiaire-tout). Un chiffre pas su s'écrit « — », jamais 0.
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { Groupe, Rangee, Attente, poserIcone, iconePosee } from '../natif/index.js';
 import { CompteV4 } from '../natif/CompteV4.jsx';
 import { resumeCompteVc } from './compteVc.js';
@@ -51,7 +51,7 @@ function useCompteVc() {
 
 // L'adresse où « Ouvrir sur Vestiaire » MÈNE (une navigation, jamais une ressource chargée par l'app).
 const SITE_VC = 'https://fr.vestiairecollective.com/';
-const nombre = (n) => (n == null ? '—' : Number(n).toLocaleString());
+const nombre = (n) => (n == null ? '—' : Number(n).toLocaleString(localeCourante()));
 
 export function CarteCompteVc({ c, onNav = null, totaux = null }) {
   const i = c.infos;

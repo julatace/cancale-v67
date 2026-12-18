@@ -18,6 +18,8 @@
 //  « Corps de la requête » JSON. Voir docs/passation/2026-11-06-sms-colis.md.
 // ════════════════════════════════════════════════════════════════════════════
 
+// francais-differe: repli dit   (17 déc. : le français est dans le code, sa clé n'a rien à faire au démarrage)
+import { tr, langueCourante } from './i18n/index.js';
 export const CLE_JETON_SMS = 'vrm_sms_token';
 export const JETON_COUPE = 'coupe';
 export const jetonSmsValide = (k) => /^[A-Za-z0-9]{24,64}$/.test(String(k || ''));
@@ -45,7 +47,7 @@ export const SMS_EXEMPLE = 'Votre colis 80000001 est disponible au LOCKER 24/7 E
 
 // Le pas-à-pas illustré : `dessin` = le dessin (src/SmsColis.jsx), `mots` = les
 // mots exacts à toucher, dans l'ordre.
-export const ETAPES_RACCOURCI = [
+const ETAPES_FR = [
   { cle: 'automatisation', court: 'Ouvre Raccourcis → Automatisation → « + »', dessin: 'onglet', titre: 'Ouvre Raccourcis, onglet « Automatisation »',
     mots: ['Ouvre l’app Raccourcis', 'Touche l’onglet « Automatisation » en bas', 'Touche « + » (ou « Nouvelle automatisation »)'] },
   { cle: 'declencheur', court: 'Choisis « Message », « Le message contient » : colis', dessin: 'message', titre: 'Choisis « Message »',
@@ -63,7 +65,7 @@ export const ETAPES_RACCOURCI = [
 ];
 
 // (9 nov.) Les expéditeurs que VRM sait lire (api/_lib/sms-*.js) et ce qu'il en fait.
-export const EXPEDITEURS_SMS = [
+const EXPEDITEURS_FR = [
   { nom: 'MRELAY', quoi: 'Mondial Relay : colis arrivé au relais ou en casier, son code, le rappel' },
   { nom: 'VintedGo', quoi: 'Vinted Go : le code de retrait et la date limite (relié au colis qui porte ce code)' },
   { nom: 'Pickup', quoi: 'Pickup : le relais et le Pass à présenter (sans n° : jamais relié tout seul)' },
@@ -71,10 +73,22 @@ export const EXPEDITEURS_SMS = [
   { nom: 'Chronopost', quoi: 'Chronopost : pas encore appris — son n° seul, « à vérifier »' },
 ];
 
+// (17 déc., traductions-17dec) Les textes sont rendus dans la LANGUE de l'app à chaque lecture (`tr('pp17.sms.…')`,
+// les noms des actions de Raccourcis tels qu'iOS les écrit dans cette langue) ; le français ci-dessus reste la source
+// (rendu tel quel en français, et si une clé manque).
+const dit = (cle, fr) => { if (langueCourante() === 'fr') return fr; const v = tr(cle); return v === cle ? fr : v; };
+const getter = (get) => ({ enumerable: true, get });
+export const ETAPES_RACCOURCI = ETAPES_FR.map((e) => Object.defineProperties({ cle: e.cle, dessin: e.dessin }, {
+  court: getter(() => dit(`pp17.sms.e.${e.cle}.court`, e.court)),
+  titre: getter(() => dit(`pp17.sms.e.${e.cle}.titre`, e.titre)),
+  mots: getter(() => e.mots.map((m, i) => dit(`pp17.sms.e.${e.cle}.m${i}`, m))),
+}));
+export const EXPEDITEURS_SMS = EXPEDITEURS_FR.map((x) => Object.defineProperties({ nom: x.nom }, { quoi: getter(() => dit(`pp17.sms.exp.${x.nom}`, x.quoi)) }));
+
 // Ce que la carte dit du résultat d'un essai (la réponse de la route).
 export function texteEssai(statut, j) {
-  if (statut === 401) return { ok: false, t: 'Jeton pas reconnu : s’il vient d’être créé, attends quelques secondes qu’il soit enregistré, puis réessaie.' };
-  if (statut === 503) return { ok: false, t: 'Le serveur de données n’a pas répondu : réessaie dans un instant.' };
-  if (!j || !j.ok) return { ok: false, t: 'Essai raté : réessaie quand tu as du réseau.' };
-  return { ok: true, t: String(j.message || 'Essai réussi (rien n’a été rangé)') };
+  if (statut === 401) return { ok: false, t: dit('pp17.sms.essai.401', 'Jeton pas reconnu : s’il vient d’être créé, attends quelques secondes qu’il soit enregistré, puis réessaie.') };
+  if (statut === 503) return { ok: false, t: dit('pp17.sms.essai.503', 'Le serveur de données n’a pas répondu : réessaie dans un instant.') };
+  if (!j || !j.ok) return { ok: false, t: dit('pp17.sms.essai.ko', 'Essai raté : réessaie quand tu as du réseau.') };
+  return { ok: true, t: String(j.message || dit('pp17.sms.essai.ok', 'Essai réussi (rien n’a été rangé)')) };
 }

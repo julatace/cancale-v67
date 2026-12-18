@@ -328,3 +328,8 @@ export const aCle = (cle) => { const ok = dict[cle] != null || fr[cle] != null; 
 // Pour les bancs et l'audit : le dictionnaire source.
 export const SOURCE = fr;
 export const tr = t;
+// (17 déc., traductions) Pour un module PUR qu'un audit exécute hors de l'app (le français de l'app pas posé) : la clé
+// absente rend le texte français donné, jamais la clé brute. Dans l'app, c'est `t()`.
+// En français, le français écrit dans le code fait foi (le même texte que le dictionnaire) : rien n'est lu — la clé peut
+// rester hors du démarrage (scripts/_francais-differe.cjs saute le premier argument de `trOu`).
+export const trOu = (cle, repli, vars) => { if (langue === 'fr') return remplir(repli, vars); const v = t(cle, vars); return v === cle ? remplir(repli, vars) : v; };

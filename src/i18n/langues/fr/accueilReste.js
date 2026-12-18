@@ -146,7 +146,7 @@ export default {
   "aides.glossaire": "Mots expliqués",
   "aides.glossaire.desc": "Toucher un mot souligné l’explique en une phrase.",
   "aides.conseil": "Conseil du jour",
-  "aides.conseil.desc": "Un conseil par jour pendant 30 jours, en bas de Ma journée.",
+  "aides.conseil.desc": "Un conseil par jour pendant 30 jours, en bas d’« Aujourd’hui ».",
   "aides.revoir": "Revoir les visites",
   "aides.revoir.desc": "Chaque écran remontrera sa visite à sa prochaine ouverture.",
   "aides.revoir.geste": "Revoir",

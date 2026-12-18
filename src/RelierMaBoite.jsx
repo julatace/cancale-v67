@@ -16,7 +16,7 @@
 // ⚠️ Trois états : `undefined` en cours · `null` pas su (Réessayer) · lu.
 // ══════════════════════════════════════════════════════════════════════════════
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { Bouton, Vide, Attente, Glyphe, Groupe, Rangee } from './natif/index.js';
 import { ChoixCompte, Verification } from './RelierCompte.jsx';
 import { ROUTE_ADRESSE, gestesMiseEnService, DOC_MISE_EN_SERVICE, codeAMontrer, ilYa, NOM_FOURNISSEUR, lienConfirmationSur, lienEssai, nouveauCodeEssai, sujetEssai, etatEssai, messagerieDeDomaine } from './adresseReception.js';
@@ -32,7 +32,7 @@ export const CLE_ESSAI = 'vrm_essai_adresse_reception';   // le même essai que 
 const lireLocal = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const ecrireLocal = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) { /* navigation privée : rien gardé */ } };
 export const lireEssai = (adresse) => { try { const x = JSON.parse(lireLocal(CLE_ESSAI) || 'null'); return x && x.adresse === adresse && /^[A-Z2-9]{4}$/.test(x.code || '') ? x : null; } catch (_) { return null; } };
-export const heure = (ms) => (ms ? new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
+export const heure = (ms) => (ms ? new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : '');
 const espaceCode = (c) => String(c || '').replace(/(\d{3})(?=\d)/g, '$1 ');
 const adresseSession = () => { try { const s = JSON.parse(lireLocal('vrm_session') || 'null'); return String((s && s.user && s.user.email) || ''); } catch (_) { return ''; } };
 

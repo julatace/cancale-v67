@@ -16,6 +16,15 @@
   .n-ps-fenetre select:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-ps-fenetre-fleche { position: absolute; right: 10px; top: 50%; transform: translateY(-60%); font: var(--n-t-second); color: var(--n-encre-2); pointer-events: none; }
   @media (max-width: 420px) { .n-ps-fenetre select { padding: 0 24px 0 10px; } .n-ps-barre { gap: 8px; } }
+  /* (17 déc., audit tablette T4) Dans la coque d'ORDINATEUR étroite (iPad en portrait : 468 à 594 px à droite de la barre latérale,
+     `data-n-volets` posé par la coque), les cinq rubriques ne tiennent pas avec la période sur une ligne : le menu « 30 j » se posait
+     PAR-DESSUS « Gains » et « Livreurs » sortait de l'écran. La période passe sous les rubriques, à droite. Le téléphone (sans
+     `data-n-volets`) garde sa ligne unique. */
+  @media (max-width: 1023px) {
+    .vrm-app-shell[data-n-volets] .n-ps-barre { flex-wrap: wrap; }
+    .vrm-app-shell[data-n-volets] .n-ps-barre > .n-segmente { flex: 1 1 100%; max-width: none; }
+    .vrm-app-shell[data-n-volets] .n-ps-barre > .n-ps-fenetre { margin-inline-start: auto; }
+  }
   .n-ps-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .n-ps-mois { margin: 0 var(--n-marge) 16px; display: flex; flex-direction: column; gap: 2px; }
   .n-ps-mois-lib { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }

@@ -12,7 +12,7 @@ import { useEtapeReprise } from '../reprise/useReprise.js';   // (14 déc., repr
 import { ProgrammerRepub, noterPasPartie, ctxLigne } from '../RepubProgramme.jsx';
 import { LigneHistoriqueRepub } from '../HistoriqueRepub.jsx';
 import { pairesAuDepart, modifierProgrammes, marquerFinie } from '../repubProgramme.js';
-import { tr, heure as heureLoc, date as dateLoc } from '../i18n/index.js';
+import { tr, heure as heureLoc, date as dateLoc, localeCourante } from '../i18n/index.js';
 import { createPortal } from 'react-dom';
 import { montant } from '../format.js';
 import { PhotoVide } from '../composants/PhotoVide.jsx';
@@ -36,6 +36,7 @@ import '../republier-feuille.css';   // (23 nov.) Republier / Publier à la main
 import { numeroACopier, texteKit, couvertureKit } from '../republierKit.js';
 // (1er déc.) Republier à la main sans extension : l'ordre, la suppression, l'identité par la marque à clé (src/republierMain.js).
 import { photosChezLui, etatSuppression } from '../republierMain.js';
+import { lazySur } from '../chargementSur.js';   // (17 déc.) audit-ouverture : un morceau qui rate est relancé
 import { poserMarqueCle, lireMarqueCle } from '../enAttente/filigraneCle.js';
 import { usePeutAgir, useSuiviCommande, useCompteAgir } from '../agir/porte.js';
 import { voieSuppression } from '../republierMain.js';
@@ -62,6 +63,8 @@ import { empreinteDepuisPixels, COTE_EMPREINTE } from '../photoEmpreinte.js';   
 import { ajouterAuRegistre, CLE_PHOTOS_VRM } from '../republieTelephone.js';
 import '../natif/v4-annonces.css';
 import { useOrdinateur, Bouton as BoutonN, BoutonIcone } from '../natif/index.js';
+// (17 déc., republier-simple) l'éditeur de photo plein écran, chargé au premier « Modifier »
+const EditeurPhotoParesseux = lazySur(() => import('../republier/EditeurPhoto.jsx'));
 import { CompteV4 } from '../natif/CompteV4.jsx';
 import { GroupeV4, RangV4, FeuilleV4, IcoV4 } from '../natif/ecrans/AnnoncesV4.jsx';
 import { BoutonBlanc, VignetteV4, titreTaille } from '../natif/v4.jsx';   // (9 déc., maquette v4 47) l'atelier au fond v4   // (14 nov.) les quatre moments du geste
@@ -215,7 +218,7 @@ function AtelierBrouillon({ it, e, k, draft, onSave, onClose }) {
           <p style={{fontSize:12,color:C.muted}}>Photos et champs du catalogue : <a href={'https://www.vinted.fr/items/'+it.id+'/edit'} target="_blank" rel="noreferrer">compléter l’annonce sur Vinted ↗</a>.</p>
           {erreurSauvegarde&&<p role="alert">{erreurSauvegarde}</p>}
           {manques.length > 0 && <div data-atelier-manque style={{ fontSize: 12, color: C.warn, lineHeight: 1.45 }}>À compléter avant de publier : {manques.join(', ')}.</div>}
-          {draft && <div style={{ fontSize: 12, color: C.muted }}>Dernier brouillon{draft.updatedAt ? ` le ${new Date(draft.updatedAt).toLocaleDateString('fr-FR')}` : ''}{draft.versions && draft.versions.length ? ` · ${draft.versions.length} version${draft.versions.length > 1 ? 's' : ''} gardée${draft.versions.length > 1 ? 's' : ''}` : ''}.</div>}
+          {draft && <div style={{ fontSize: 12, color: C.muted }}>Dernier brouillon{draft.updatedAt ? ` le ${new Date(draft.updatedAt).toLocaleDateString(localeCourante())}` : ''}{draft.versions && draft.versions.length ? ` · ${draft.versions.length} version${draft.versions.length > 1 ? 's' : ''} gardée${draft.versions.length > 1 ? 's' : ''}` : ''}.</div>}
           <button type="button" data-atelier-enregistrer onClick={enregistrer} disabled={done}
             style={{ border: `1px solid ${C.accent}`, background: done ? C.accent : `${C.accent}12`, color: done ? '#fff' : C.accent, borderRadius: 12, padding: '12px', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
             {done ? '✓ Brouillon enregistré' : '💾 Enregistrer le brouillon'}</button>
@@ -1545,13 +1548,23 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   // (15 déc., repub-main-photos) Il CHOISIT sa retouche en voyant le rendu de SA photo (`ChoixRetouche`) ; les curseurs restent
   // dessous, repliés (« Réglages fins »). Le choix est gardé (synchronisé) : il vaut pour les articles suivants de la série.
   const retoucheVue = retoucheDe(regs.photo);
-  const reglagePhotos = photos.length > 0 ? (<>
-    <ChoixRetouche couverture={choisies[0] || photos[0] || ''} regs={regs} poserRegs={poserRegs}/>
-    <details className="rg2-repli" data-main-reglages="" data-main-memes-reglages={resumeGardes(regs).join(' · ')}>
-      <summary><span>{tr('rg2.ret.fins')}</span><span className="rg2-repli-etat">{retoucheVue ? tr(`rg2.ret.${retoucheVue}`) : tr(regNeutre ? 'rg2.retouche.aucune' : 'rg2.retouche.oui')}</span><Icon name="chevron" size={16}/></summary>
-      <CurseursPresentation regs={regs} poserRegs={poserRegs} presets={presets} couverture={choisies[0] || photos[0] || ''} mode={mode}/>
-      {/* Mêmes réglages que Republier (l'atelier) : dit dans LE « Pourquoi ? » de l'étape (14 déc. : un seul, plus deux empilés). */}
-    </details></>) : null;
+  const [editeur, setEditeur] = useState(false);
+  // (17 déc., republier-simple — Julien : « la modification de la photo est pas top […] fais comme les apps d'iPhone ») LA PHOTO,
+  // en une carte : la couverture en grand, la retouche appliquée (le même calcul que les photos préparées), son nom, le filigrane
+  // dit en une ligne, et « Modifier » qui ouvre l'éditeur plein écran (src/republier/EditeurPhoto.jsx : Ajuster · Filtres ·
+  // Recadrer, comme Photos). Un réglage pour toutes les photos, gardé pour la série (aucun réglage par photo, aucun « Varier »).
+  const reglagePhotos = photos.length > 0 ? (
+    <div className="vrm-rsp" data-rsp="" data-main-reglages="" data-main-memes-reglages={resumeGardes(regs).join(' · ')} data-rg-retouches={retoucheVue || 'fine'}>
+      <span className="vrm-rsp-photo" data-rsp-photo="">{choisies[0] || photos[0] ? <PhotoVinted src={choisies[0] || photos[0]} alt="" style={cssApercuPhoto(regs.photo)}/> : <PhotoVide remplir/>}</span>
+      <div className="vrm-rsp-corps">
+        <span className="vrm-rsp-etiquette">{tr('rg2.retouche')}</span>
+        <span className="vrm-rsp-valeur" data-rsp-retouche={retoucheVue || 'fine'}><b>{retoucheVue ? tr(`rg2.ret.${retoucheVue}`) : tr(regNeutre ? 'rg2.retouche.aucune' : 'rg2.retouche.oui')}</b></span>
+        {mode === 'republier' && filigrane ? <span className="vrm-rsp-ligne" data-rsp-filigrane=""><Icon name="lock" size={16}/>{tr('ed.filigrane.ligne')}</span> : null}
+        <BoutonN variante="teinte" large className="sb-touche vrm-rsp-modifier" icone={<Icon name="pencil" size={18}/>} onClick={() => setEditeur(true)} attrs={{ 'data-rsp-modifier': '' }}>{tr('ed.modifier')}</BoutonN>
+      </div>
+      {editeur ? <React.Suspense fallback={null}><EditeurPhotoParesseux photo={choisies[0] || photos[0] || ''} reglage={regs.photo} numero={paire.numero || ''} filigrane={mode === 'republier' && !!filigrane} lirePhoto={lirePhotoGuide}
+        onAnnuler={() => setEditeur(false)} onValider={(r) => { poserRegs((x) => ({ photo: { ...x.photo, ...r } })); setEditeur(false); }}/></React.Suspense> : null}
+    </div>) : null;
   // Le gros geste de chaque étape est LE plein du pied tant qu'il n'est pas fait ; fait, c'est « Suivant » qui devient plein.
   const faitIci = etats[etape] === 'fait' || etats[etape] === 'sans';
   const ouvrirAncienne = () => { debut(); setOuvertes((o) => new Set(o).add('ancienne')); };
@@ -2561,7 +2574,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
     // (11 nov.) Un départ programmé le dit en tête du journal, et nomme les paires qui ne sont plus en ligne.
     if (programme && programmeMode === 'depart' && suiviRef.current) {
       // Le journal reste en français (trace copiable, règle du lot suivi-travail).
-      const hh = new Date(programme.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      const hh = new Date(programme.at).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' });
       suiviRef.current.noter(`Départ programmé de ${hh} : les réglages de ta programmation`);
       const nAbs = absentesProg.current.length;
       if (nAbs) suiviRef.current.noter(`${nAbs} annonce${nAbs > 1 ? 's' : ''} programmée${nAbs > 1 ? 's' : ''} plus en ligne : pas envoyée${nAbs > 1 ? 's' : ''}`, null, 'pause');
@@ -2673,7 +2686,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
         if (p0.pause && p0.pause.jusqua > Date.now()) t.pause({ jusqua: p0.pause.jusqua, raison: `Pause au hasard ${PAUSE_NOM[p0.pause.quoi] || ''}`.trim() });
       } else if (s0.etat === 'planifiee') {
         t.debut(a.id);
-        t.etape(a.id, 'attente', s0.jusqua ? `mise en ligne programmée vers ${new Date(s0.jusqua).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'mise en ligne programmée');
+        t.etape(a.id, 'attente', s0.jusqua ? `mise en ligne programmée vers ${new Date(s0.jusqua).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' })}` : 'mise en ligne programmée');
       } else {
         if (s0.etat === 'fait') t.etape(a.id, 'accepte');
         t.fin(a.id, issueSuivi(s0));
@@ -3138,7 +3151,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
               </div>}
               {aFaire.map((a, i) => { const s = st[a.id] || {};
                 const pb = s.etat === 'echec' || s.etat === 'double' || s.etat === 'incertain' || s.etat === 'a-refaire';
-                const statut = s.etat === 'fait' ? (s.refait ? 'brouillon refait' : A.fait) : s.etat === 'encours' ? 'en cours…' : s.etat === 'planifiee' ? `brouillon prêt · en ligne vers ${s.jusqua ? new Date(s.jusqua).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '…'}` : s.etat === 'echec' ? 'pas faite' : s.etat === 'a-refaire' ? 'brouillon à refaire' : s.etat ? '⚠ à vérifier' : (mode === 'idle' ? '' : 'en attente');
+                const statut = s.etat === 'fait' ? (s.refait ? 'brouillon refait' : A.fait) : s.etat === 'encours' ? 'en cours…' : s.etat === 'planifiee' ? `brouillon prêt · en ligne vers ${s.jusqua ? new Date(s.jusqua).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) : '…'}` : s.etat === 'echec' ? 'pas faite' : s.etat === 'a-refaire' ? 'brouillon à refaire' : s.etat ? '⚠ à vérifier' : (mode === 'idle' ? '' : 'en attente');
                 // (30 oct.) La pause de Vinted est dite UNE fois, dans le bloc du haut :
                 // la ligne dit seulement que la paire n'est pas partie à cause d'elle.
                 const raison = s.code === 'frein-refus' ? 'pas partie : pause après un refus de Vinted (voir en haut)' : s.code === 'vinted-pause' || s.code === 'plafond' ? 'pas partie : arrêt demandé par Vinted (voir en haut)' : s.raison && (pb || s.refait) ? s.raison : '';

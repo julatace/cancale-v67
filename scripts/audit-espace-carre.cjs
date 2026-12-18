@@ -1,0 +1,116 @@
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+//  AUDIT « espace-carre » (17 déc.) — les nombres des cases de l'espace d'un site (src/ecrans/espaceNombres.js).
+//  Chaque nombre est LU chez son propriétaire, jamais recompté : la part du site dans `vrm_colis_aposter` (fraîche),
+//  `vrm_colis_retirer.total` (moins de 12 h, Vinted), les non lues et « en ligne » de la coque, le nombre publié par la liste
+//  Leboncoin / Vestiaire. Trois états : undefined (on lit) · null (« — ») · nombre ; jamais 0 pour « pas su ».
+//  `--prouve` : chaque mutation de la règle doit rendre ce contrôle rouge. `--arbre=<dossier>` : juger un autre arbre.
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+'use strict';
+const fs = require('fs'), os = require('os'), path = require('path');
+const { spawnSync } = require('child_process');
+const { pathToFileURL } = require('url');
+
+const MUTATIONS = {
+  'vieille-fraiche': ['else if (!publicationColisFraiche(aposter, maintenant)) out.ventes = null;', ''],
+  'passu-zero': ["if (n === null || !Number.isFinite(n)) return { etat: 'passu', texte: '—'", "if (n === null || !Number.isFinite(n)) return { etat: 'lu', texte: '0'"],
+  'absente-toujours': ['const absente = pret ? null : undefined;', 'const absente = null;'],
+  'retirer-sans-age': ['maintenant - (Number(retirer.at) || 0) < RETIRER_MAX_MS', 'true'],
+  'site-absent-zero': ['out.ventes = nb(aposter[site] === undefined ? null : aposter[site]);', 'out.ventes = nb(aposter[site] == null ? 0 : aposter[site]);'],
+  'favoris-sans-age': ["Number.isFinite(p.n) && maintenant - (Number(p.at) || 0) < RETIRER_MAX_MS ? nb(p.n) : null", 'Number.isFinite(p.n) ? nb(p.n) : null'],
+  'messages-autre-attente': ['    out.messages = null;\n    const a = annonces', '    const a = annonces'],
+  'info-zero': ["if (Number.isFinite(ventesJour) && ventesJour > 0)", "if (Number.isFinite(ventesJour) && ventesJour >= 0)"],
+  'action-passu': ["if (cles.includes(c) && Number.isFinite(n[c]) && n[c] > 0) return c;", "if (cles.includes(c) && n[c] !== 0) return c;"],
+  'heure-inventee': ["if (lu == null || lu > maintenant + 60e3) return { cle: base, vars: qui };", ''],
+  'dernieres-sans-age': ["!(maintenant - (Number(pub.at) || 0) < RETIRER_MAX_MS)", 'false'],
+  'annonces-autre-zero': ['out.annonces = a === undefined ? null : nb(a);', 'out.annonces = a === undefined ? 0 : nb(a);'],
+};
+const arg = process.argv.slice(2);
+const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
+const arbre = path.resolve((arg.find((a) => a.startsWith('--arbre=')) || '').split('=')[1] || path.join(__dirname, '..'));
+if (arg.includes('--prouve')) {
+  let ok = 0;
+  for (const m of Object.keys(MUTATIONS)) {
+    const r = spawnSync(process.execPath, [__filename, '--mutation=' + m, ...arg.filter((a) => a.startsWith('--arbre='))], { encoding: 'utf8' });
+    const rouges = (r.stdout.match(/^❌/gm) || []).length;
+    console.log(`${r.status !== 0 && rouges ? '✅' : '❌'} mutation « ${m} » : ${rouges} rouge(s)`);
+    if (r.status !== 0 && rouges) ok++;
+  }
+  console.log(`\n${ok}/${Object.keys(MUTATIONS).length} mutations attrapées.`);
+  process.exit(ok === Object.keys(MUTATIONS).length ? 0 : 1);
+}
+let rouges = 0, verts = 0;
+const dit = (ok, quoi, detail = '') => { if (ok) verts++; else rouges++; console.log(`${ok ? '✅' : '❌'} ${quoi}${!ok && detail ? '\n     ' + String(detail).slice(0, 400) : ''}`); };
+const lire = (rel) => { try { return fs.readFileSync(path.join(arbre, rel), 'utf8'); } catch (_) { return null; } };
+const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.exit(rouges ? 1 : 0); };
+
+(async () => {
+  let src = lire('src/ecrans/espaceNombres.js');
+  dit(!!src, 'la règle existe : src/ecrans/espaceNombres.js');
+  if (!src) fin();
+  if (mut) {
+    const m = MUTATIONS[mut]; if (!m) { console.log('mutation inconnue'); process.exit(2); }
+    if (!src.includes(m[0])) { console.log('❌ ancre de mutation introuvable : ' + mut); process.exit(1); }
+    src = src.replace(m[0], m[1]);
+  }
+  // La fraîcheur : la VRAIE règle de src/design/carteChiffres.js (ses deux lignes, recopiées telles quelles dans le dossier d'essai).
+  const cc = lire('src/design/carteChiffres.js') || '';
+  const lignes = cc.split('\n').filter((l) => /^export const (PUB_COLIS_MAX_MS|publicationColisFraiche) =/.test(l));
+  dit(lignes.length === 2, 'la fraîcheur lue est celle du badge de Ventes (`publicationColisFraiche`)');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-esc-'));
+  fs.mkdirSync(path.join(dir, 'design'));
+  fs.mkdirSync(path.join(dir, 'ecrans'));
+  fs.writeFileSync(path.join(dir, 'design', 'carteChiffres.js'), lignes.join('\n') + '\n');
+  fs.writeFileSync(path.join(dir, 'ecrans', 'n.mjs'), src);
+  let R;
+  try { R = await import(pathToFileURL(path.join(dir, 'ecrans', 'n.mjs')).href); } finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} }
+
+  const T = Date.UTC(2026, 11, 17, 10);
+  const frais = { total: 25, vinted: 18, leboncoin: 2, vestiaire: null, ebay: 5, at: T - 3600e3 };
+  const vieux = { ...frais, at: T - 13 * 3600e3 };
+  const ret = { total: 3, at: T - 600e3 };
+  const N = (site, o) => R.nombresEspace(site, o, T);
+
+  { const n = N('vinted', { aposter: frais, retirer: ret, online: 42, nonLus: 7, pret: true });
+    dit(n.ventes === 18 && n.achats === 3 && n.online === undefined && n.annonces === 42 && n.messages === 7, 'E1 Vinted : 18 à envoyer (sa part), 3 à retirer, 42 en ligne, 7 non lus — lus chez leurs propriétaires', JSON.stringify(n)); }
+  dit(N('leboncoin', { aposter: frais, pret: true }).ventes === 2, 'E2 Leboncoin : sa part de la publication (2), pas le total');
+  dit(N('vestiaire', { aposter: frais, pret: true }).ventes === null, 'E3 un site illisible dans la publication (null) ⇒ « — », jamais 0');
+  dit(N('vinted', { aposter: vieux, pret: true }).ventes === null, 'E4 une publication de plus de 12 h ⇒ « — » (la règle du badge)');
+  dit(N('vinted', { aposter: null, pret: false }).ventes === undefined && N('vinted', { aposter: null, pret: true }).ventes === null, 'E5 publication absente : « on lit » avant la base, « — » après (jamais une attente sans fin)');
+  dit(N('vinted', { retirer: { total: 3, at: T - 13 * 3600e3 }, pret: true }).achats === null, 'E6 retraits de plus de 12 h ⇒ « — »');
+  { const n = N('vinted', { pret: true });
+    dit(n.messages === undefined && n.annonces === undefined, 'E7 la coque n’a pas encore lu ⇒ « on lit » (barre grise), pas « — » ni 0', JSON.stringify(n)); }
+  dit(N('vinted', { online: null, nonLus: null, pret: true }).annonces === null, 'E8 la coque dit « pas su » ⇒ « — »');
+  dit(N('leboncoin', { annonces: { leboncoin: 12 }, pret: true }).annonces === 12 && N('leboncoin', { annonces: {}, pret: true }).annonces === null, 'E9 Leboncoin : le nombre publié par SA liste ; rien publié ⇒ « — »');
+  dit(N('leboncoin', { aposter: frais, retirer: ret, pret: true }).achats === undefined, 'E10 Leboncoin n’a pas de case Achats (aucun nombre inventé)');
+  { const c0 = R.chiffreCase('ventes', 0), cn = R.chiffreCase('ventes', null), cu = R.chiffreCase('ventes', undefined), cg = R.chiffreCase('annonces', 123456), cf = R.chiffreCase('favoris', 4);
+    dit(c0.etat === 'lu' && c0.texte === '0', 'E11 0 SU s’écrit 0 (rien à envoyer)', JSON.stringify(c0));
+    dit(cn.etat === 'passu' && cn.texte === '—', 'E12 pas su s’écrit « — »', JSON.stringify(cn));
+    dit(cu.etat === 'lecture', 'E13 on lit ⇒ l’attente (la place du chiffre gardée)', JSON.stringify(cu));
+    dit(cg.texte === '123\u202f456', 'E14 six chiffres : « 123 456 » (espace fine insécable)', JSON.stringify(cg));
+    dit(cf.etat === 'lu' && cf.texte === '4' && cf.unite === 'esc.u.favoris', 'E15 Favoris, Republier ont leur nombre et leur unité', JSON.stringify(cf)); }
+  { const vieux = { n: 4, at: T - 13 * 3600e3 }, neuf = { n: 4, at: T - 60e3 };
+    const a = N('vinted', { favoris: neuf, republier: { n: 0, at: T }, pret: true }), b = N('vinted', { favoris: vieux, republier: vieux, pret: true });
+    const c = N('vinted', { pret: false }), d = N('vinted', { pret: true });
+    dit(a.favoris === 4 && a.republier === 0 && b.favoris === null && b.republier === null && c.favoris === undefined && d.favoris === null && d.republier === null,
+      'E18 Favoris / Republier : publication de Ma journée < 12 h, sinon « — » ; absente ⇒ on lit, puis « — » une fois la base lue', JSON.stringify({ a, b, c, d })); }
+  dit(N('leboncoin', { pret: false }).messages === null && N('vestiaire', { pret: true }).messages === null, 'E19 Leboncoin, Vestiaire : non lus pas comptés ⇒ « — », jamais une attente sans fin');
+  dit(JSON.stringify(R.clesPasSu(['ventes', 'favoris', 'messages'], { ventes: null, favoris: 3, messages: undefined })) === '["ventes"]', 'E20 seules les cases « — » ont leur raison sous « Pourquoi ? »');
+  // (17 déc. soir) La petite ligne utile, LA case à geste, la phrase du compte.
+  { const i = R.infosEspace('vinted', { ventesJour: 3, aConfirmer: 2 }), z = R.infosEspace('vinted', { ventesJour: 0, aConfirmer: null }), lb = R.infosEspace('leboncoin', { ventesJour: 3 });
+    dit(i.ventes && i.ventes.n === 3 && i.annonces && i.annonces.n === 2 && !z.ventes && !z.annonces && !lb.ventes, 'E21 la ligne utile : « +3 aujourd’hui », « 2 à confirmer » ; rien pour 0 ni pour « pas su » ; Vinted seul', JSON.stringify({ i, z, lb })); }
+  { const c = ['ventes', 'messages', 'achats', 'annonces'];
+    dit(R.caseAction(c, { ventes: 0, achats: 2, messages: 5 }) === 'achats' && R.caseAction(c, { ventes: null, achats: undefined, messages: 0 }) === null && R.caseAction(c, { ventes: 1, messages: 4 }) === 'ventes',
+      'E22 UNE case à geste au plus : envoyer, puis retirer, puis répondre ; « pas su » n’en fait jamais une'); }
+  { const T2 = new Date(2026, 11, 17, 15, 0).getTime(), un = [{ vinted_user_id: 9, login: 'shop_cancale' }], trois = [...un, { vinted_user_id: 8, login: 'b' }, { vinted_user_id: 7, login: 'c' }];
+    const a = R.phraseCompte(un, { 9: new Date(2026, 11, 17, 13, 27).getTime() }, T2), b = R.phraseCompte(un, null, T2), c = R.phraseCompte(trois, { 8: T2 - 3 * 86400e3 }, T2), d = R.phraseCompte([], {}, T2);
+    dit(a && a.cle === 'esc.c.un.heure' && a.vars.heure === '13:27' && a.vars.login === 'shop_cancale' && b && b.cle === 'esc.c.un' && c && c.cle === 'esc.c.plusieurs.jours' && c.vars.n === 3 && c.vars.j === 3 && d === null,
+      'E23 « shop_cancale · lu à 13:27 » ; heure pas sue ⇒ le pseudo seul ; plusieurs ⇒ leur nombre', JSON.stringify({ a, b, c, d })); }
+  { const P = { at: T - 60e3, parSite: { vinted: [{ cle: 'Vinted:1', prix: '40 €' }, { cle: 'Vinted:2' }, { cle: 'Vinted:3' }, { cle: 'Vinted:4' }, { cle: 'Vinted:5' }], leboncoin: [] } };
+    const a = R.dernieresDuSite(P, 'vinted', T), b = R.dernieresDuSite(P, 'leboncoin', T), c = R.dernieresDuSite({ ...P, at: T - 13 * 3600e3 }, 'vinted', T), d = R.dernieresDuSite(null, 'vinted', T);
+    dit(a.length === 4 && b.length === 0 && c.length === 0 && d.length === 0, 'E24 « Dernières ventes » de CE site : la publication de Ma journée < 12 h, 4 au plus ; vieille ou absente ⇒ rien (bande cachée)', JSON.stringify({ a: a.length, b, c, d })); }
+  // L'écran ne recompte rien : aucun calcul de liste dans EspaceSite.jsx.
+  const ecran = (lire('src/ecrans/EspaceSite.jsx') || '').replace(/\/\/[^\n]*/g, '');
+  dit(/nombresEspace\(/.test(ecran) && !/\.filter\(|\.reduce\(/.test(ecran), 'E16 l’écran lit `nombresEspace`, il ne compte rien lui-même');
+  dit(/vrm-esc-case/.test(ecran) && /data-esc-etat/.test(ecran), 'E17 les cases portent leur état (data-esc-etat) et leur nombre (data-esc-n)');
+  fin();
+})();

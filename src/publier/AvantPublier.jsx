@@ -5,14 +5,14 @@
 // Composants natifs ; une phrase visible par bloc, le reste sous « Pourquoi ? » ; tout texte par tr().
 import React from 'react';
 import { Feuille, Groupe, Rangee, Vignette, Bouton, Champ, Pourquoi, ChampRecherche } from '../natif/index.js';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 import { etatAchat, achatsARelier, ecritureLien, indiceMini, verifierMini, ligneOffres } from './avantPublier.js';
 import { lireOutilsAchat, ecouterOutilsAchat } from './outilsAchat.js';
 import BoutonRelie from '../natif/BoutonRelie.jsx';   // (1er déc.) « Relié » en vert quand SON lien existe
 import '../depot/preparer.css';   // (28 nov.) les styles du dépôt, étendus (aucun nouveau fichier CSS)
 
 const eurC = (c) => (Number.isSafeInteger(c) ? `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', ',')} €` : '—');
-const jour = (d) => { const t = Date.parse(d || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+const jour = (d) => { const t = Date.parse(d || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 const prixAchatC = (a) => { const n = Number(a && a.price && typeof a.price === 'object' ? a.price.amount : a && a.price); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 
 export function useOutilsAchat() {

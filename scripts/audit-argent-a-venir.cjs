@@ -76,7 +76,8 @@ function extraire(src, nom) {
 }
 const charger = async (texte, nom) => {
   const tmp = path.join(os.tmpdir(), `${nom}-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
-  fs.writeFileSync(tmp, texte);
+  // (17 déc.) les imports relatifs de src/ (« ./i18n/index.js ») visent le vrai src/
+  fs.writeFileSync(tmp, texte.replace(/from '\.\/([^']+)'/g, (m, p) => `from 'file://${path.join(R, 'src', p)}'`));
   return { mod: await import('file://' + tmp), tmp };
 };
 
@@ -273,7 +274,8 @@ const charger = async (texte, nom) => {
     const carteTxt = CARTE.replace("from '../argentAVenir.js'", `from 'file://${tmpM}'`)
       // (11 nov.) la carte importe aussi src/formatsDate.js (un format créé une fois) : le vrai fichier
       .replace("from '../formatsDate.js'", `from 'file://${path.join(R, 'src', 'formatsDate.js')}'`)
-      .replace("from '../profilVendeur.js'", `from 'file://${path.join(R, 'src', 'profilVendeur.js')}'`);   // (11 nov., 5.355) vocabulaire
+      .replace("from '../profilVendeur.js'", `from 'file://${path.join(R, 'src', 'profilVendeur.js')}'`)
+      .replace("from '../i18n/index.js'", `from 'file://${path.join(R, 'src', 'i18n', 'index.js')}'`);   // (17 déc.) la langue de l'app (formats)
     let K = null; try { K = (await charger(carteTxt, 'carte')).mod; } catch (e) { K = null; }
     dit(!!K, 'src/design/carteChiffres.js se charge');
     if (K) {

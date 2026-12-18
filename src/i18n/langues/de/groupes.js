@@ -1,6 +1,6 @@
 // de · Gruppen (17. Nov.) — Community → Gruppen: in drei Schritten erstellen, Gruppenseite, Winken (ohne Text, Discord).
 export default {
-  "grp.pasSu": "Ich konnte deine Gruppen nicht lesen – nichts ist verloren, nur das Lesen ist fehlgeschlagen.",
+  "grp.pasSu": "Gruppen nicht verfügbar. Nichts geht verloren. Versuch es erneut.",
   "grp.lecture": "Deine Gruppen werden gelesen…",
   "grp.lectureCourte": "Wird gelesen…",
   "grp.tesGroupes": "Deine Gruppen",

@@ -94,7 +94,7 @@ if (process.argv.includes('--recopie')) {
   const manq = VOULUS.filter((k) => !decl.has(k));
   dit(!manq.length, 'la règle `rappelUrssaf` existe dans App.jsx', manq.join(', '));
   if (manq.length) { console.log(`\n❌ audit-rappel-urssaf : ${ko} rouge(s)`); process.exit(1); }
-  const ctx = { tauxUrssaf: () => 13.5, Date, Math, Number, String, Array, isFinite };
+  const ctx = { tauxUrssaf: () => 13.5, Date, Math, Number, String, Array, isFinite, localeCourante: () => 'fr-FR' };
   vm.createContext(ctx);
   // Les déclarations présentes (le code d'avant n'a ni `tauxDe` ni `moisPeriodeUrssaf`).
   vm.runInContext(NOMS.filter((k) => decl.has(k)).map((k) => decl.get(k).texte).join('\n') + '\nthis.rappelUrssaf = rappelUrssaf;', ctx);
@@ -399,7 +399,7 @@ if (process.argv.includes('--recopie')) {
       const out = [];
       let glue = null;
       if (mode === 'miroir') glue = await import('file://' + api + '/_lib/rappel-urssaf.js');
-      const ctx = { tauxUrssaf: () => 13.5, Date, Math, Number, String, Array, isFinite };
+      const ctx = { tauxUrssaf: () => 13.5, Date, Math, Number, String, Array, isFinite, localeCourante: () => 'fr-FR' };
       vm.createContext(ctx); vm.runInContext(fs.readFileSync(dossier + '/regle.js', 'utf8'), ctx);
       for (const c of cas) {
         const ligne = { at: Date.parse(c.at), mois: [{ ym: c.ym, ca: 1000, n: 10 }], aDater: { n: 0 } };

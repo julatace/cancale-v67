@@ -30,6 +30,12 @@ export const MQ_ORDINATEUR = ['(min-width: 1024px)', '(min-width: 768px) and (ho
 export const MQ_TELEPHONE = ['(max-width: 743px)', '(max-width: 767px) and (hover: hover) and (pointer: fine)',
   ...AU_DOIGT.map((p) => `(max-width: 1023px) and (max-height: 599px) and ${p}`)].join(', ');
 
+// (17 déc., audit tablette) LE CONTENU LARGE : il reste ≥ 784 px à droite de la barre latérale (≥ 1024 px de fenêtre). Ce n'est
+// PAS une coque (la coque, c'est MQ_ORDINATEUR) : c'est la place d'une mise en page en deux colonnes DANS la coque d'ordinateur
+// (la fiche : galerie à gauche, le reste à droite). De 744 à 1023 px (iPad en portrait, souris en demi-écran) la coque est celle
+// de l'ordinateur et la fiche garde sa colonne unique, à droite de la barre latérale. Les CSS la recopient mot pour mot.
+export const MQ_CONTENU_LARGE = '(min-width: 1024px)';
+
 export const MQ_TABLETTE_LARGE = AU_DOIGT.map((p) => `(min-width: 1024px) and ${p}`).join(', ');
 
 export const MQ_TABLETTE_ETROITE = AU_DOIGT.map((p) => `(min-width: 744px) and (max-width: 1023px) and (min-height: 600px) and ${p}`).join(', ');

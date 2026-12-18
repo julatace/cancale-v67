@@ -18,6 +18,13 @@
   @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
     .n-ile-zone { left: var(--n-l-laterale, 240px); top: calc(12px + var(--n-retour-h, 0px)); }
   }
+  /* (17 déc., audit tablette T6) iPad en PORTRAIT (src/coque.js MQ_TABLETTE_ETROITE, mot pour mot) : dans 528 px de contenu, l'île du
+     haut se posait sur les ronds du titre (« ? », scanner, « 1 alerte ») et prenait leurs touchers. Elle descend sous la ligne de
+     titre, et sa petite pilule garde 44 px au doigt. */
+  @media (min-width: 744px) and (max-width: 1023px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (max-width: 1023px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (max-width: 1023px) and (min-height: 600px) and (pointer: none) {
+    .n-ile-zone { top: calc(84px + var(--n-retour-h, 0px)); }
+    .n-ile[data-n-ile-compact] .n-ile-toucher { min-height: 44px; }
+  }
   :root:not([data-theme="dark"]) .n-ile-zone { --ile-ombre: rgb(20 22 26 / .22); }
   :root:not([data-theme="dark"]) .n-ile { box-shadow: 0 0 0 .5px rgb(0 0 0 / .08); }
   :root:not([data-theme="dark"]) .n-ile[data-n-ile-phase="ouvert"] { box-shadow: 0 14px 34px -12px var(--ile-ombre), 0 0 0 .5px rgb(0 0 0 / .08); }

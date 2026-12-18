@@ -11,10 +11,10 @@
 import React from 'react';
 import { Carte } from '../natif/index.js';
 import '../natif/ecrans/argent.css';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
 
 const cents = (v) => (v == null ? '' : String(Math.round(Number(v) * 100)));
-const jour = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const jour = (t) => new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
 
 export default function CarteOffres({ S, etat, fmt, nomDe }) {
   const T = S ? S.total : null;

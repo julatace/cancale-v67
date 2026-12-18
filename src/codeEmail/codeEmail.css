@@ -1,0 +1,115 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   « VÉRIFIE TON E-MAIL » (16 déc., onboarding) — src/codeEmail/CodeEmail.jsx
+   Les jetons de VRM seulement (`--n-v3-*` de src/natif/v3.css, `--n-*` de
+   src/natif/jetons.css) : jour et nuit suivent `data-theme`. Aucun rouge.
+   ════════════════════════════════════════════════════════════════════════════ */
+.vrm-code {
+  --vc-fond: var(--n-v3-fond, var(--n-fond, #F2F2F4));
+  --vc-surface: var(--n-v3-surface, var(--n-carte, #FFFFFF));
+  --vc-bord: var(--n-v3-bord, var(--n-bord, #E4E4E8));
+  --vc-encre: var(--n-v3-encre, var(--n-encre, #16181D));
+  --vc-gris: var(--n-v3-gris, var(--n-encre-2, #6B6B73));
+  --vc-faible: var(--n-v3-faible, var(--n-encre-3, #8A8A8A));
+  --vc-lien: var(--n-v3-actif, var(--n-plein, #16181D));
+  --vc-ressort: cubic-bezier(.23, 1, .32, 1);
+  min-height: 100vh; min-height: 100dvh; box-sizing: border-box;
+  background: var(--vc-fond); color: var(--vc-encre);
+  font-family: var(--n-police, -apple-system, system-ui, sans-serif);
+  padding: calc(8px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-theme="dark"] .vrm-code { --vc-surface: var(--n-v3-surface-2, var(--n-carte, #202024)); }
+.vrm-code * { box-sizing: border-box; }
+.vrm-code-haut { height: 52px; display: flex; align-items: center; }
+.vrm-code-retour {
+  width: 44px; height: 44px; border-radius: 22px; border: 0; padding: 0; margin: 0;
+  display: grid; place-items: center; cursor: pointer;
+  background: var(--vc-surface); color: var(--vc-encre);
+  transition: transform 120ms var(--vc-ressort), opacity 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.vrm-code-retour:active { transform: scale(.94); }
+.vrm-code-corps { width: 100%; max-width: 400px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: clamp(16px, 7vh, 72px); }
+.vrm-code-icone { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: var(--vc-surface); color: var(--vc-encre); }
+.vrm-code-titre { margin: 22px 0 0; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; color: var(--vc-encre); }
+.vrm-code-sous { margin: 10px 0 0; padding: 0 8px; font-size: 16px; line-height: 22px; color: var(--vc-gris); overflow-wrap: anywhere; }
+.vrm-code-sous b { color: var(--vc-encre); font-weight: 600; }
+.vrm-code-lien {
+  appearance: none; border: 0; background: transparent; padding: 0; margin: 0; font: inherit; font-weight: 600;
+  color: var(--vc-lien); cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; vertical-align: middle;
+  -webkit-tap-highlight-color: transparent; text-underline-offset: 3px;
+}
+.vrm-code-sous .vrm-code-lien { display: inline; min-height: 0; padding: 12px 0; margin: -12px 0; vertical-align: baseline; line-height: inherit; }
+.vrm-code-lien:hover { text-decoration: underline; }
+.vrm-code-lien:disabled { color: var(--vc-faible); cursor: default; text-decoration: none; }
+.vrm-code-lien:focus-visible, .vrm-code-retour:focus-visible, .vrm-code-pourquoi summary:focus-visible { outline: 2px solid var(--vc-encre); outline-offset: 3px; border-radius: 6px; }
+
+/* Les cases : un vrai champ, invisible, posé SUR elles (le toucher, le collage, la suggestion de l'iPhone). */
+.vrm-code-cases { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 32px; cursor: text; }
+.vrm-code-champ {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0;
+  opacity: 0; color: transparent; caret-color: transparent; background: transparent;
+  font-size: 16px; letter-spacing: 2em; z-index: 1; cursor: text;
+}
+.vrm-code-case {
+  position: relative; width: 48px; height: 58px; border-radius: var(--n-r-carte, 12px);
+  background: var(--vc-surface); border: 1.5px solid var(--vc-bord);
+  display: grid; place-items: center;
+  font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--vc-encre);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.vrm-code-case[data-active="1"] { border-color: var(--vc-encre); box-shadow: 0 0 0 4px color-mix(in srgb, var(--vc-encre) 16%, transparent); }
+.vrm-code-curseur { width: 2px; height: 28px; border-radius: 1px; background: var(--vc-encre); animation: vrmCodeCurseur 1.06s steps(1, end) infinite; }
+@keyframes vrmCodeCurseur { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+.vrm-code-tiret { width: 10px; height: 2px; border-radius: 1px; background: var(--vc-faible); flex: none; }
+.vrm-code-cases[data-erreur="1"] .vrm-code-case { border-color: var(--vc-encre); border-width: 2px; }
+.vrm-code-cases[data-erreur="1"][data-secousse="a"] { animation: vrmCodeSecousseA 420ms var(--vc-ressort) both; }
+.vrm-code-cases[data-erreur="1"][data-secousse="b"] { animation: vrmCodeSecousseB 420ms var(--vc-ressort) both; }
+@keyframes vrmCodeSecousseB { 0% { transform: translateX(0); } 18% { transform: translateX(-8px); } 36% { transform: translateX(7px); } 54% { transform: translateX(-5px); } 72% { transform: translateX(3px); } 100% { transform: translateX(0); } }
+@keyframes vrmCodeSecousseA { 0% { transform: translateX(0); } 18% { transform: translateX(-8px); } 36% { transform: translateX(7px); } 54% { transform: translateX(-5px); } 72% { transform: translateX(3px); } 100% { transform: translateX(0); } }
+.vrm-code[data-code-etat="envoi"] .vrm-code-case, .vrm-code[data-code-etat="bon"] .vrm-code-case { opacity: .72; }
+
+.vrm-code-pied { width: 100%; display: flex; flex-direction: column; align-items: center; min-height: 80px; }
+.vrm-code-message { margin: 16px 0 0; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--vc-encre); }
+.vrm-code-renvoi { margin: 18px 0 0; font-size: 15px; line-height: 20px; color: color-mix(in srgb, var(--vc-encre) 80%, transparent); }
+.vrm-code-message + .vrm-code-renvoi { margin-top: 10px; }
+.vrm-code-renvoi .vrm-code-lien { min-height: 44px; }
+.vrm-code-renvoi .vrm-code-lien[data-fort="1"] { color: var(--vc-encre); }
+.vrm-code-attente { color: color-mix(in srgb, var(--vc-encre) 60%, transparent); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; min-height: 44px; }
+.vrm-code-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--vc-gris); }
+.vrm-code-roue { margin-top: 22px; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--vc-bord); border-top-color: var(--vc-encre); animation: vrmCodeRoue .8s linear infinite; }
+@keyframes vrmCodeRoue { to { transform: rotate(360deg); } }
+
+.vrm-code-pourquoi { margin-top: 4px; width: 100%; max-width: 340px; font-size: 13px; line-height: 18px; color: var(--vc-gris); }
+.vrm-code-pourquoi summary { list-style: none; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--vc-gris); font-weight: 500; }
+.vrm-code-pourquoi summary::-webkit-details-marker { display: none; }
+.vrm-code-pourquoi[open] summary { color: var(--vc-encre); }
+.vrm-code-pourquoi p { margin: 4px 0 0; }
+.vrm-code-pourquoi p .vrm-code-lien { min-height: 36px; font-size: 13px; }
+.vrm-code-coller { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.vrm-code-coller input { flex: 1; min-width: 0; height: 40px; border-radius: var(--n-r-bouton, 8px); border: 1px solid var(--n-bord-controle, var(--vc-bord)); background: var(--vc-surface); color: var(--vc-encre); padding: 0 10px; font: inherit; font-size: 16px; }
+.vrm-code-coller .vrm-code-lien { min-height: 40px; font-size: 13px; white-space: nowrap; }
+
+@media (min-width: 900px) {
+  /* À l'ordinateur : une colonne de 400 au milieu, le retour posé au-dessus d'elle (pas dans le coin de l'écran). */
+  .vrm-code { padding: 16vh 32px 48px; }
+  .vrm-code-haut { width: 100%; max-width: 400px; margin: 0 auto; }
+  .vrm-code-corps { padding-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vrm-code-cases[data-erreur="1"][data-secousse] { animation: none !important; }
+  .vrm-code-curseur { animation: none; }
+  .vrm-code-roue { animation-duration: 2.4s; }
+  .vrm-code-retour { transition: none; }
+}
+
+/* (16 déc.) Le « tnum » global élargit le trait d'union d'Inter (« e - mail ») : texte normal ici, chiffres tabulaires dans les cases seulement. */
+:root:root:root body .vrm-code, :root:root:root body .vrm-code * { font-feature-settings: "kern" 1, "cv11" 1 !important; font-variant-numeric: normal !important; }
+:root:root:root body .vrm-code .vrm-code-case, :root:root:root body .vrm-code .vrm-code-case * { font-feature-settings: "tnum" 1, "lnum" 1, "kern" 1 !important; font-variant-numeric: tabular-nums !important; }
+
+/* (16 déc.) Petit téléphone (320 px) ou code long (jusqu'à 10 chiffres) : les cases RÉTRÉCISSENT au lieu de déborder. */
+.vrm-code-cases { max-width: 100%; }
+.vrm-code .vrm-code-case { flex: 0 1 48px; min-width: 22px; }
+@media (max-width: 360px) { .vrm-code-cases { gap: 6px; } .vrm-code .vrm-code-case { height: 52px; } }
+.vrm-code-antirobot { margin-top: 14px; display: flex; justify-content: center; }

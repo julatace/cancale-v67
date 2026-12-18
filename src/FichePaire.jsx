@@ -4,6 +4,7 @@
 // pleine. Pas su : « — » et la raison. Pas (encore) arrivée : grisée — jamais
 // inventée. Aucune couleur (§7) sauf le rouge de deux paires sous ce N° (§5).
 import React from 'react';
+import { MQ_ORDINATEUR } from './coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 import { motsVendeur, vendReel } from './profilVendeur.js';
 import {HistoriqueModifications} from './OutilsParcours.jsx';
 import './styles-fiche-paire.css';
@@ -11,7 +12,7 @@ import './styles-annonces-outils.css';
 import { texteDuree } from './etatArticle.js';
 import { escalierPrix, eurosPrix } from './historiquePrix.js';
 import { motsInsecables } from './motsInsecables.jsx';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 nov., verre 2) la ligne par site ; (15 déc.) la marque unique
 import { BeneficeArticleDetail } from './BeneficeArticle.jsx';   // (15 nov., lot argent-plus) le bénéfice réel, frais du site inclus
 import { poserSlot } from './ficheLigne.js';
@@ -62,7 +63,7 @@ const quand = (iso) => {
   const t = Date.parse(iso || ''); if (!Number.isFinite(t)) return '';
   const d = new Date(t), auj = new Date();
   if (d.toDateString() === auj.toDateString()) return 'auj.';
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' });
 };
 
 // (3 nov.) Une ligne d'événement de la chronologie : sa date LUE (sinon « — »),
@@ -149,11 +150,11 @@ function EscalierPrix({ points }) {
   );
 }
 // Ordinateur (la même borne que le téléphone de src/ui/AFaire.jsx, inversée).
-const planOrdinateur = () => { try { return window.matchMedia('(min-width: 768px)').matches; } catch (_) { return false; } };
+const planOrdinateur = () => { try { return window.matchMedia(MQ_ORDINATEUR).matches; } catch (_) { return false; } };
 const dateCourte = (iso) => {
   const t = Date.parse(iso || ''); if (!Number.isFinite(t)) return '—';
   const d = new Date(t);
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+  return d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
 };
 
 
@@ -167,7 +168,7 @@ const dateCourte = (iso) => {
 // rare (Certificat, Son N°). « Rappel » et « Emballer » ne sont plus des gestes de la fiche (audit d'utilité, §4.6).
 // Les blocs d'avant (l'état, le parcours, l'histoire du N°…) vivent dans « Tout voir » de l'histoire, posés tels quels.
 const NOM_SITE_FD = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
-const dateFd = (t) => { const d = new Date(t); if (!Number.isFinite(d.getTime())) return ''; return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
+const dateFd = (t) => { const d = new Date(t); if (!Number.isFinite(d.getTime())) return ''; return d.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
 const ICONE_TUILE = { note: 'pencil', photos: 'camera', certificat: 'doc', prix: 'tag', publier: 'shop', republier: 'sync', dupliquer: 'copy', taille: 'grid', bordereau: 'printer', numero: 'journal' };
 const ATTRS_TUILE = { prix: { 'data-fiche-prix': '' }, publier: { 'data-fiche-publier-ailleurs': '' }, republier: { 'data-fiche-republier': '' }, dupliquer: { 'data-fiche-dupliquer': '' } };
 

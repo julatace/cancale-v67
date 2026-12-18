@@ -6,11 +6,11 @@ import React from 'react';
 import { lireSerie, periodesBoost, verdictBoost, boostsDuMois, SEUILS_BOOST } from './boostPeriode.js';
 import { lireBoostes, lireSeries } from './boostLecture.js';
 import { Groupe, Rangee, Faits, Fait } from './natif/index.js';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { useLectureBornee } from './attenteBornee.js';   // (22 nov., chasse P2-5) une attente finit en « pas lu »
 
 const eur = (n) => (n == null ? '' : String(Math.round(Number(n) * 100) / 100).replace('.', ',') + ' €');
-const jourCourt = (t) => { try { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (_) { return ''; } };
+const jourCourt = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (_) { return ''; } };
 const parJour = (x) => (x == null ? '—' : (Math.round(x * 10) / 10).toString().replace('.', ','));
 export const MOT_VERDICT = { 'a-servi': 'boost.aServi', 'pas-servi': 'boost.pasServi', 'pas-assez': 'boost.pasAssez' };
 

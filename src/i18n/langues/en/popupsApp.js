@@ -44,7 +44,7 @@ export default {
   "popups.panne.titre": "I can’t reach your data",
   "popups.panne.serveur": "The server isn’t answering.",
   "popups.panne.rienPerdu": "Nothing is lost",
-  "popups.panne.lecture": ": it’s the reading that fails.",
+  "popups.panne.lecture": ": your data is safe.",
   "popups.panne.vendeurLongue": "VRM has been unavailable {depuis}.",
   "popups.panne.vendeurRien": "Nothing to do on your side: VRM is on it.",
   "popups.panne.codesPlusBas": "Your pickup codes are still readable below.",

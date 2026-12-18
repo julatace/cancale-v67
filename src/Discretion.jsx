@@ -15,8 +15,9 @@
 // src/discretion.js et src/jaugeActions.js. Aucune écriture en base hors de `save`.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { Interrupteur as InterrupteurVRM } from './natif/Interrupteur.jsx';
 import { load, save, vmrCmd } from './App.jsx';
-import { tr, heure as heureLoc } from './i18n/index.js';
+import { tr, heure as heureLoc, localeCourante } from './i18n/index.js';
 import { Pourquoi } from './natif/Actions.jsx';
 import { Glyphe } from './natif/icones.jsx';
 import { useLignesActions } from './JaugeActions.jsx';
@@ -67,7 +68,7 @@ function BasculeGestes({ arrete, titre, ligne, attrs, onBasculer }) {
     <button type="button" role="switch" aria-checked={!arrete} aria-label={tr('disc.tout.interrupteur')} className="vrm-ga-bascule" onClick={onBasculer} {...attrs}>
       <span className="vrm-ga-disque" aria-hidden="true"><Glyphe nom="eclair" taille={18}/><span className="vrm-ga-diode"/></span>
       <span className="vrm-ga-texte">{titre}{ligne}</span>
-      <span className="vrm-ga-inter" aria-hidden="true"><span/></span>
+      <InterrupteurVRM dessin actif={!arrete} className="vrm-ga-inter"/>
     </button>
   );
 }
@@ -123,7 +124,7 @@ function LigneCarnet({ c }) {
   return (
     <span className="vrm-disc-carnet is-geste" data-carnet={c.total}>
       {MOTS_CARNET.filter(([sorte]) => c[sorte]).map(([sorte, un, plusieurs]) => <span key={sorte} data-carnet-sorte={sorte}>{c[sorte]} {c[sorte] > 1 ? plusieurs : un}</span>)}
-      {c.dernier ? <span className="vrm-disc-dernier">dernier {new Date(c.dernier).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })} {heureFr(c.dernier)}</span> : null}
+      {c.dernier ? <span className="vrm-disc-dernier">dernier {new Date(c.dernier).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })} {heureFr(c.dernier)}</span> : null}
     </span>
   );
 }
@@ -157,11 +158,11 @@ export function PanneauDiscretion({ uids = [], nomCompte = () => null }) {
     <div className="vrm-disc" data-discretion="" data-discretion-parjour={reg.parJour}>
       <ToutArreter rows={rows} />
       <div className="vrm-disc-reglage">
-        <ChampNombre libelle="Actions par jour et par compte" valeur={reg.parJour} verifier={parJourTape} data={{ 'data-discretion-champ': '' }}
+        <ChampNombre libelle={tr('ta17.d.actionsJour')} valeur={reg.parJour} verifier={parJourTape} data={{ 'data-discretion-champ': '' }}
           enregistrer={(n) => poser({ parJour: n })} />
         <ChampNombre libelle="Messages aux favoris par heure" valeur={reg.parHeure.favori} verifier={(t) => parHeureTape(t, PAR_HEURE_FAVORI_MAX)} data={{ 'data-discretion-parheure': 'favori' }}
           enregistrer={(n) => poser({ parHeure: { ...reg.parHeure, favori: n } })} />
-        <ChampNombre libelle="Réponses auto aux offres par heure" valeur={reg.parHeure.offre} verifier={parHeureTape} data={{ 'data-discretion-parheure': 'offre' }}
+        <ChampNombre libelle={tr('ta17.d.reponsesHeure')} valeur={reg.parHeure.offre} verifier={parHeureTape} data={{ 'data-discretion-parheure': 'offre' }}
           enregistrer={(n) => poser({ parHeure: { ...reg.parHeure, offre: n } })} />
         <p className="vrm-disc-note">Par défaut {PAR_JOUR_DEFAUT} par jour ({PAR_JOUR_MIN} à {PAR_JOUR_MAX}), {PAR_HEURE_SORTE_DEFAUT} par heure. Certains jours, VRM en fait un peu moins.</p>
       </div>

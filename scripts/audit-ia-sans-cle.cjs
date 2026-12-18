@@ -58,7 +58,8 @@ async function juger(racine, bavard = true) {
     dit(!fautes.length, 'A aucun écran ne lit, ne demande ni n\'envoie une clé IA, aucun appel à l\'IA du serveur', fautes.join(' · '));
     const i18n = fichiers(path.join(racine, 'src', 'i18n', 'langues'), ['.js']);
     const textes = [];
-    const CLE = /(clé|cle) (ia|api ia|anthropic)|ta clé ia|ai key|your key[^"]*anthropic|anthropic|sk-ant|clave de (ia|la ia)|tu clave[^"]*ia|chiave (ia|dell)|ki-schlüssel|dein(en)? schlüssel[^"]*ki/i;
+    const CLE = /(clé|cle) (ia|api ia|anthropic)|ta clé ia|ai key|your key[^"]*anthropic|anthropic|sk-ant|clave de (ia|la ia)\b|tu clave[^"]*\bia\b|chiave (ia\b|dell['’]ia\b)|ki-schlüssel|dein(en)? schlüssel[^"]*ki/i;
+    // (17 déc.) mots entiers : « copia », « della cassaforte » (la clé Photoroom) ne sont pas une clé IA
     for (const f of i18n) for (const [, k, v] of fs.readFileSync(f, 'utf8').matchAll(/^\s*"([^"]+)":\s*"((?:[^"\\]|\\.)*)"/gm)) if (CLE.test(v)) textes.push(path.relative(racine, f) + ' ' + k);
     dit(!textes.length, 'A aucun texte (5 langues) ne parle d\'une clé IA', textes.slice(0, 8).join(' · '));
     const leg = fs.readFileSync(path.join(racine, 'public', 'legal', 'confidentialite.html'), 'utf8');

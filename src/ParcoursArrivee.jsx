@@ -90,8 +90,8 @@ export function ParcoursArrivee({ etat, montree, succes = '', gestes = {}, detai
               {ph.ton === 'ok' ? <span className="vrm-pa-ok"><Coche /></span> : ph.ton === 'attente' ? <span className="vrm-pa-respire" aria-hidden="true" /> : null}
               <span>{ph.texte}</span>
             </p> : null}
-            {Pop ? <Pop nom={'parcours-' + montree} titre={e.titre} resume="Pourquoi ?" style={{ margin: '2px auto 0', maxWidth: 420 }}><p className="vrm-pa-pourquoi">{e.pourquoi}</p></Pop>
-              : <details className="vrm-pa-pourquoi-repli"><summary>Pourquoi ?</summary><p className="vrm-pa-pourquoi">{e.pourquoi}</p></details>}
+            {Pop ? <Pop nom={'parcours-' + montree} titre={e.titre} resume={tr('fin17.pourquoi')} style={{ margin: '2px auto 0', maxWidth: 420 }}><p className="vrm-pa-pourquoi">{e.pourquoi}</p></Pop>
+              : <details className="vrm-pa-pourquoi-repli"><summary>{tr('fin17.pourquoi')}</summary><p className="vrm-pa-pourquoi">{e.pourquoi}</p></details>}
             {!ok && details[montree] ? <div className="vrm-pa-detail" data-parcours-detail={montree}>{details[montree]}</div> : null}
             {e.etat === 'passu' && onReessayer ? <BoutonBase variante="secondaire" className="vrm-pa-gros" data-parcours-reessayer="" onClick={onReessayer}>Réessayer</BoutonBase> : null}
             {geste ? (geste.href

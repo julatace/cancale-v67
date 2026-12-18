@@ -381,6 +381,8 @@ async function principal() {
     { prefixe: 'lotachat.geste.', fichiers: ['src/natif/ecrans/DiviserAchat.jsx'], valeurs: () => propDans('src/achatDivise.js', null, 'geste'), source: 'l’historique de src/achatDivise.js' },
     // Les codes de l'extension, ramenés à leur liste blanche (sinon « autre ») par src/connexions/connexions.js.
     { prefixe: 'cnx.arret.', fichiers: ['src/connexions/connexions.js'], valeurs: () => ({ vals: (valeursDe('src/connexions/connexions.js', 'ARRETS') || [null]).concat('autre'), ko: [] }), source: 'ARRETS (src/connexions/connexions.js), et « autre »' },
+    // (16 déc., lot compte-pro-siret) « Tout renseigner » : la liste fermée GESTES_TOUT (src/compteProSiret.js).
+    { prefixe: 'cps.tout.geste.', fichiers: ['src/CompteProSiret.jsx'], valeurs: () => ({ vals: valeursDe('src/compteProSiret.js', 'GESTES_TOUT'), ko: [] }), source: 'GESTES_TOUT (src/compteProSiret.js)' },
     { prefixe: 'cnx.sante.', fichiers: ['src/connexions/connexions.js'], valeurs: () => ({ vals: (valeursDe('src/connexions/connexions.js', 'SANTES') || [null]).filter((v) => v !== 'ok').concat('autre'), ko: [] }), source: 'SANTES (src/connexions/connexions.js) sauf « ok », et « autre »' },
   ];
   const absDom = [], koDom = [];
