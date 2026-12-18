@@ -53,7 +53,8 @@ import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, ann
 // src/ebayAnnonces.js, chargé quand la liste se LIT (cet écran est préchargé au calme, ce module non).
 let _EB = null;
 const chargerEB = () => import('../ebayAnnonces.js').then((m) => { _EB = m; return m; });
-import { venduesParMail, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (24 nov.) l'annonce vendue par e-mail
+import { LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';
+import { ventesEmailAnnonces } from '../ventesEmailAnnonces.js';   // (18 déc.) les ventes vues par e-mail, dans Annonces (même liste que Ventes)   // (24 nov.) l'annonce vendue par e-mail
 import { photoArticle } from '../photosArticles.js';
 import { groupesParCompte } from '../natif/ecrans/annoncesComptes.js';   // (22 nov.) le nombre de rangées d'un site (filtre Site)   // (22 nov.) la photo d'une vente Vinted (« Vendue »)
 import { CLE_VUES_LUES, noterVuesLues, vuesFavorisEnLigne, publierVuesFavoris, lectureUtile } from '../vuesFavoris.js';
@@ -63,7 +64,7 @@ import { annuaireLbc } from '../plateformes.js';
 import { numVcAnnonce } from '../../api/_lib/vestiaire-regle.js';
 import { etatDeVc } from '../enLigneVc.js';   // (26 nov.) « en ligne » / « vendue » Vestiaire : LA règle (Stock, écran Vestiaire)
 import { annonceLbcALui, comptesLbcProuves, comptesLbcSession, fetchVintedListings, lbcListingsSession, lireBaseRelue, lireProfilsVestiaire, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, commandeEbayEngagee, appelEbay, corpsCompteEbay, numEbayLu, numeroLbcIdentite,
-  BarreHautSlot, annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, ARegler, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE , isCloudReady as nuageEstPret, onCloudReady as quandNuagePret } from '../App.jsx';
+  BarreHautSlot, annonceLbcEnVente, annoncesLbcVendues, lbcSortieDe, useProfilVendeur, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, ARegler, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesEmailCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE , isCloudReady as nuageEstPret, onCloudReady as quandNuagePret } from '../App.jsx';
 import { ouvrirPanneau, panneauEnRetard, gesteDuPanneau } from '../ouvrirPanneau.js';
 // (22 nov., choix n° 35) « Photo en double » : la règle d'identité par le FICHIER photo exact (src/photoEnDouble.js).
 import { numerotationReglee, abonnerNumerotation } from '../numerotationEtat.js';
@@ -346,6 +347,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     return () => window.removeEventListener('vrm:vue', prendre);
   }, []);
   const [agent, setAgent] = React.useState(null);           // les articles choisis pour « Publier sur… »
+  const [seulesMail, setSeulesMail] = React.useState([]);   // (18 déc.) les ventes vues par e-mail sans annonce reliée
   React.useEffect(() => {
     let vivant = true;
     const cleMemo = cleLecture(cleComptes + '|' + cleBloques);
@@ -365,13 +367,18 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         // (24 nov., vente-mail-annonce) L'annonce EN LIGNE qu'un e-mail de vente désigne (son clic, ou la photo exacte — la règle
         // de src/venteMailAnnonce.js, la même que Ventes et la fiche), lue avant l'e-mail : « Vendue · par e-mail, en attente de
         // Vinted » — hors d'« En ligne » et des totaux, rien de supprimé ; la relecture du dressing fait foi ensuite.
-        const parMail = venduesParMail({ ventes: mails, annonces: r.annonces.filter((x) => x && x.site === 'vinted' && x.etat === 'enligne').map((x) => ({ id: String(x.id), uid: String(x.compte || ''), photo: x.photo, lu: x.lu })),
-          liens: load(LIENS_VENTE_MAIL, {}) || {}, fiches: load('vinted_annonce_numeros', {}) || {} });
+        // (18 déc., ventes-email-annonces) … et « à confirmer » aussi (dressing de plus de 24 h : l'extension ne passe plus, cas
+        // mesuré le 18 déc.) ; le n° de transaction relie aussi (identité) ; une vente vue par e-mail SANS annonce reliée reste
+        // visible, seule (`seules`) — la liste de Ventes publiée par la coque, jamais recalculée ici (src/ventesEmailAnnonces.js).
+        const fichesN = load('vinted_annonce_numeros', {}) || {};
+        const { parMail, seules } = ventesEmailAnnonces({ mails, fraiches: ventesEmailCoqueLues(), annonces: r.annonces, txnItem, fiches: fichesN,
+          comptes: (r.vendusCtx || {}).comptes || {}, cle: cleNum });
+        if (vivant) setSeulesMail(seules);
         if (!plus.length && !vendues.length && !parMail.size) return;
         const parId = new Map(vendues.map((v) => [v.id, v]));
         // Une annonce déjà là (« retirée », trace) et PROUVÉE vendue devient « vendue » ; les autres s'ajoutent.
         const annonces = r.annonces.map((x) => (x && x.site === 'vinted' && parId.has(String(x.id)) ? { ...x, etat: 'vendue', bloque: null, venduLe: parId.get(String(x.id)).venduLe }
-          : x && x.site === 'vinted' && x.etat === 'enligne' && parMail.has(String(x.id)) ? { ...x, etat: 'vendue', venteMail: true, bloque: null, venduLe: parMail.get(String(x.id)).t } : x));
+          : x && x.site === 'vinted' && (x.etat === 'enligne' || x.etat === 'aconfirmer') && parMail.has(String(x.id)) ? { ...x, etat: 'vendue', venteMail: true, bloque: null, venduLe: parMail.get(String(x.id)).t } : x));
         const deja = new Set(annonces.filter((x) => x && x.site === 'vinted').map((x) => String(x.id)));
         const complet = { ...r, annonces: [...annonces, ...plus.filter((x) => !parId.has(String(x.id))), ...vendues.filter((v) => !deja.has(v.id))] };
         if (_derniereLecture.lu === r) _derniereLecture.lu = complet;
@@ -394,7 +401,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const n = (e) => { const d = e && e.detail; if (!d || !Array.isArray(d.quoi) || !d.quoi.some((q) => q && q.quoi === 'ventesmail')) return;
       Promise.resolve(lireVentesEmail(0)).catch(() => null).then(() => { if (!mortN) h(); }); };
     window.addEventListener('vrm:save', f); window.addEventListener('vrm:ext', g); window.addEventListener(EVT_RELIRE_ANNONCES, h); window.addEventListener('vrm:neuf', n);
-    return () => { mortN = true; clearTimeout(tr2); window.removeEventListener('vrm:save', f); window.removeEventListener('vrm:ext', g); window.removeEventListener(EVT_RELIRE_ANNONCES, h); window.removeEventListener('vrm:neuf', n); };
+    window.addEventListener('vrm:ventes-email-coque', h);   // (18 déc.) la liste de Ventes vue par e-mail a changé : relire
+    return () => { mortN = true; clearTimeout(tr2); window.removeEventListener('vrm:save', f); window.removeEventListener('vrm:ext', g); window.removeEventListener(EVT_RELIRE_ANNONCES, h); window.removeEventListener('vrm:neuf', n); window.removeEventListener('vrm:ventes-email-coque', h); };
   }, []);
   // (21 nov., prio-recherche) Le seuil de « Dorment » EST l'âge mini d'« À republier » (une règle, un réglage) : un état, relu
   // de cet appareil, réécrit sur SON choix (dans la feuille des réglages d'« À republier »).
@@ -942,7 +950,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   };
   return (
     <>
-    <VueAnnonces dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <BoutonNatifAE variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('uxr.vide.relier')}</BoutonNatifAE> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
+    <VueAnnonces dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} ventesMailSeules={seulesMail} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <BoutonNatifAE variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('uxr.vide.relier')}</BoutonNatifAE> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
       onCompleter={(sujet) => { try { window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet, num: '', lot: false, at: Date.now() } })); } catch (_) {} }} liaison={liaison} travail={tableau} articles={liste} comptes={comptes} filtre={filtre} onFiltre={setFiltre} barreSites={barreSC} sites={sites} recherche={q} onRecherche={setQ}
       triTel={triAnnoncesVersTel(triVue)} onTriTel={(t) => setTriVue(triTelVersAnnonces(t))} triTableau={triAnnoncesVersColonne(triVue)} onTriTableau={(t) => setTriVue(triColonneVersAnnonces(t))}
       actions={actions} onAction={onAction} onFait={onFait}

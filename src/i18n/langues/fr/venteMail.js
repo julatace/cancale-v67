@@ -13,4 +13,5 @@ export default {
   "fd.pourquoi": "Pourquoi ?",
   "fd.pourquoi.passu": "VRM n’a pas encore relu toutes tes ventes Vinted. Tant que ce n’est pas fait, il ne dit ni « vendue » ni « en vente », et les chiffres restent « — ». Ouvre Vinted dans le navigateur où l’extension est installée : la fiche se complète seule.",
   "fd.pourquoi.vendueMail": "L’e-mail de vente désigne cette annonce (la même photo, ou ton choix). Vinted n’a pas encore été relu : l’annonce ne compte plus « en ligne », rien n’est supprimé. Ouvre Vinted pour que tout se mette à jour.",
+  "vea.sansAnnonce": "annonce pas encore lue",
 };

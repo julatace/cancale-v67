@@ -9329,6 +9329,15 @@ const publierVentesCoque = (ventes, ko) => {
 };
 // (22 nov.) Les mêmes, lues hors d'un composant (Annonces · « Vendue ») : `undefined` pas lu · `null` aucune lecture · tableau.
 const ventesCoqueLues = () => _ventesCoquePub.ventes;
+// (18 déc., ventes-email-annonces) Les ventes VUES PAR E-MAIL de la coque (`ventesEmailFraiches`, la même règle que Ventes),
+// publiées pour Annonces (src/ventesEmailAnnonces.js) : `undefined` pas encore calculées · tableau (vide = aucune).
+const _ventesEmailCoquePub = { ventes: undefined };
+const publierVentesEmailCoque = (v) => {
+  if (_ventesEmailCoquePub.ventes === v) return;
+  _ventesEmailCoquePub.ventes = v;
+  try { window.dispatchEvent(new Event('vrm:ventes-email-coque')); } catch (_) {}
+};
+const ventesEmailCoqueLues = () => _ventesEmailCoquePub.ventes;
 // (26 nov., vitesse-webkit) Les ventes de la coque PAR COMPTE, pour `lirePreuvesVenteVinted({ ventesConnues })` : seuls les
 // comptes dont la coque a LU des ventes (jamais un compte en échec, `ko` ; un compte sans vente lue n'y est pas ⇒ relu).
 // `null` tant que rien n'est lu. Annonces relisait sinon les ventes de tous les comptes (≈ 650 Ko) à chaque ouverture.
@@ -34955,6 +34964,9 @@ function AppCoeur() {
   const ventesEmailCoque = useVentesEmailFraiches(ventesCoque, ventesKO, vintedAccounts,
     (u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {}), hAccCoqueCle + '|' + JSON.stringify(panelOffCoque || {}) + '|' + masquesTick);
   const ventesCoqueEmail = useMemo(() => avecVentesEmail(ventesCoque, ventesEmailCoque), [ventesCoque, ventesEmailCoque]);
+  // (18 déc., ventes-email-annonces) Publiées pour Annonces : la MÊME liste que Ventes (« un seul propriétaire », §5).
+  useEffect(() => { publierVentesEmailCoque(Array.isArray(ventesCoque) ? ventesEmailCoque : undefined); }, [ventesCoque, ventesEmailCoque]);
+  useEffect(() => () => publierVentesEmailCoque(undefined), []);
   // (17 déc., lot-annule) LE PROPRIÉTAIRE des annulations non reliées, de « Peut-être faux » et des ventes pas relues : une
   // règle (src/annulationNonReliee.js), calculée ICI sur les ventes comptées de la coque, publiée (src/ventes/annulationsPub.js).
   useAnnulationsProprietaire({ ventes: ventesCoqueEmail, comptes: vintedAccounts, ecarte: (u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {}), cleEcarte: hAccCoqueCle + '|' + JSON.stringify(panelOffCoque || {}) });
@@ -37775,6 +37787,6 @@ export { RepriseAppareil };   // (22 nov., choix n° 23) lu par ecrans/Comptabil
 export { NET_VENTES };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { CLE_FORFAIT_EMBALLAGE };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { prendreVue };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx et ecrans/AnnoncesEgalite.jsx
-export { ventesCoqueLues, ventesConnuesCoque, lireFamilleCopiee, VERSION_META };   // (22 nov.) Annonces · « Vendue » : toutes les ventes Vinted PROUVÉES
+export { ventesCoqueLues, ventesEmailCoqueLues, ventesConnuesCoque, lireFamilleCopiee, VERSION_META };   // (22 nov.) Annonces · « Vendue » : toutes les ventes Vinted PROUVÉES
 // ⟦démarrage léger⟧ emprunts des écrans à la demande
 export { CARTOUCHES_LISIBLES, MENTION, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, __retraitEbayAutoTentes, _apercuUn, avecSens, cartoucheTampon, champsADupliquer, chargerPdfjs, clotJournalRA, confirmerRA, couperLignes, elargir, finJournalRA, geoPageA4, journalRA, listeRA, relireApresRA, rotationPage, sansNumTampon, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, versPdfAffiche, vmrPhoto };
