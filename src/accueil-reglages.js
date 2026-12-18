@@ -16,9 +16,8 @@ export const ACCES_OFFERT = true;
 // (aujourd'hui elle s'installe à la main, VRM guide pas à pas).
 export const EXTENSION_SUR_LE_STORE = false;
 
-// `true` quand le détourage Photoroom est ouvert à tous les vendeurs
-// (`PHOTOROOM_POUR=tous`, chantier Vestiaire + Photoroom). Tant qu'il vaut
-// `false`, la page n'en dit RIEN : il est réservé au propriétaire.
+// `true` quand la page d'accueil parle du détourage du Studio photo (18 déc. : il se fait dans le navigateur, sans
+// clé, pour tous). Tant qu'il vaut `false`, la page n'en dit RIEN (Julien n'a pas demandé d'en parler).
 export const DETOURAGE_POUR_TOUS = false;
 
 // `true` quand VRM compte vraiment les ventes Vestiaire Collective. Tant qu'il

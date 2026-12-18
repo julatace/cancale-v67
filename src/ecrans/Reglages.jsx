@@ -3039,9 +3039,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // le pseudo de la carte se relie dans Communauté.
       {id:'google',type:'el',el:<ConnexionsCompte nu theme={C} providers={OAUTH_PROVIDERS} enabled={providerEnabled} relier={oauthRelier} lire={lireConnexionsOAuth} delier={oauthDelier} retour={AUTH_REDIRECT?.error||(AUTH_REDIRECT?.liaison==='google'?tr('reglages.associe',{ nom:'Google' }):AUTH_REDIRECT?.liaison==='discord'?tr('reglages.associe',{ nom:'Discord' }):AUTH_REDIRECT?.liaison==='apple'?tr('reglages.associe',{ nom:'Apple' }):'')} icone={id=><BrandMark id={id}/>}/>},
     ]},
-    // (29 oct., revue) PAS de carte Photoroom ici : le 17 oct. Julien a dit du
-    // détourage « ne le mets pas dans les paramètres ». Elle vit sur l'écran
-    // Vestiaire Collective (le banc detourage-reglage refuse la carte ici).
+    // (29 oct., revue) PAS de carte de détourage ici : le 17 oct. Julien a dit du détourage « ne le mets pas dans les
+    // paramètres ». (18 déc.) Son choix (détourer ou non, son fond) vit dans le Studio photo (banc detourage-reglage).
     // (1er nov.) La carte porte déjà son titre (« Ta photo de profil ») : le groupe ne
     // le redit pas et ne l'enferme plus dans une seconde carte. Sa lettre de repli est
     // celle de l'en-tête (l'initiale de l'email), plus un « V » qui ne venait de rien.

@@ -32376,26 +32376,40 @@ async function photosStudioToutes(cle) {
     .filter(Boolean).sort((a, b) => a.k - b.k);
   return [...(p1[0] && Array.isArray(p1[0].photos) ? p1[0].photos : []), ...pages.flatMap((x) => x.photos)];
 }
-async function photosStudioFiche(cle) {
+// 5.690 (18 déc., sans-cle-detourage) LA VERSION DÉTOURÉE QU'IL A CHOISIE : le Studio photo de VRM détoure DANS SON NAVIGATEUR
+//    (aucune clé, aucun service tiers) et range, À CÔTÉ de l'original (`img`, toujours gardé), la photo posée sur SON fond
+//    (`detoure`, un JPEG). Elle part à la place de l'original seulement s'il l'a choisie (`detoureChoisi !== false`) et si
+//    c'est un JPEG (un ancien détourage transparent n'est jamais publié tel quel). Rend [{ d, detoure }] · null (pas su).
+async function photosStudioFicheDet(cle) {
   const l = await photosStudioToutes(cle);
   if (l === null) return null;
-  return l.map((p) => (p && typeof p.img === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(p.img) ? p.img : '')).filter(Boolean);
+  const okImg = (x) => typeof x === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(x);
+  return l.map((p) => {
+    if (!p || !okImg(p.img)) return null;
+    const det = p.detoureChoisi !== false && typeof p.detoure === 'string' && /^data:image\/jpe?g;base64,/i.test(p.detoure);
+    return det ? { d: p.detoure, detoure: true } : { d: p.img, detoure: false };
+  }).filter(Boolean);
+}
+async function photosStudioFiche(cle) {
+  const l = await photosStudioFicheDet(cle);
+  return l === null ? null : l.map((x) => x.d);
 }
 // Les octets d'une photo studio (adresse interne) : relus dans la ligne du N° (une lecture par N° et par appel).
 async function octetsPhotoStudio(u, memo) {
   const m = PHOTO_STUDIO_FICHE.exec(String(u || ''));
   if (!m) return null;
-  if (!memo.has(m[1])) memo.set(m[1], await photosStudioFiche(m[1]));
+  if (!memo.has(m[1])) memo.set(m[1], await photosStudioFicheDet(m[1]));
   const l = memo.get(m[1]);
   if (!l) return { url: u, erreur: 'photos du N° pas lues' };
-  const d = l[Number(m[2])];
-  if (!d) return { url: u, erreur: 'photo absente' };
+  const x = l[Number(m[2])];
+  if (!x) return { url: u, erreur: 'photo absente' };
+  const d = x.d;
   const mm = /^data:(image\/[a-z]+);base64,(.*)$/i.exec(d);
   const type = mm ? typeImage(mm[1]) : null;
   if (!type) return { url: u, erreur: 'pas une image' };
   const taille = Math.floor(mm[2].length * 3 / 4);
   if (taille > PHOTO_MAX_OCTETS) return { url: u, erreur: 'trop lourde' };
-  return { url: u, b64: mm[2], type, taille };
+  return x.detoure ? { url: u, b64: mm[2], type, taille, detoure: true } : { url: u, b64: mm[2], type, taille };
 }
 async function publierFicheCarte(msg, sender) {
   const o = ongletCarte(sender);
@@ -47719,7 +47733,7 @@ function agTableau(journal, maintenant, jourDe) {
 // `conversation.transaction.item_id`, la personne d'un favori = le `receiver_id` du lien natif de SA notification) et
 // les gestes, chacun sur SON toucher, par l'INTERFACE de la page (`repondreCarte`, `interfaceVinted`,
 // `executerPourAppCoeur` → `gesteAppParInterface`) — aucune requête d'écriture fabriquée, aucune IA (§2.9).
-const RR_IA_RAISON = 'VRM ne garde aucune clé IA de vendeur côté serveur (seule la clé Photoroom l’est) : les réponses viennent des mots-clés, sans IA.';
+const RR_IA_RAISON = 'VRM ne garde aucune clé IA de vendeur, ni côté serveur ni ici : les réponses viennent des mots-clés, sans IA.';
 async function rrReglageLu() {
   const m = await lireMain(['vrm_reponses_rapides']).catch(() => null);
   return m ? rrReglage(m.vrm_reponses_rapides) : null;
@@ -49418,7 +49432,7 @@ var __gardesApp = (() => {
     { k: "origine", source: "faq", exige: true },
     { k: "defauts", source: "faq", exige: false, siPresent: true }
   ];
-  function photosExigeesVc({ famille = "", nPhotos = 0, etiquette = "pas-choisie", photoroom = null } = {}) {
+  function photosExigeesVc({ famille = "", nPhotos = 0, etiquette = "pas-choisie", detourees = null } = {}) {
     const f = VUES_VC[famille] ? famille : "";
     const propres = f ? VUES_VC[f] : [];
     const vues = [];
@@ -49427,7 +49441,7 @@ var __gardesApp = (() => {
     if (f) vues.push({ k: "nombre", etat: n >= Math.max(1, exigees + 1) ? "ok" : "manque", source: "faq", exige: true, n, min: exigees + 1 });
     else vues.push({ k: "nombre", etat: n >= 1 ? "a-verifier" : "manque", source: "", exige: true, n, min: 1 });
     vues.push({ k: "etiquette2", etat: etiquette === "choisie" ? "ok" : "manque", source: "smart", exige: true });
-    vues.push({ k: "fond", etat: photoroom === true ? "ok" : photoroom === false ? "manque" : "a-verifier", source: "guide", exige: false });
+    vues.push({ k: "fond", etat: detourees === true ? "ok" : detourees === false ? "manque" : "a-verifier", source: "guide", exige: false });
     for (const v2 of propres) vues.push({ k: v2.k, etat: "a-verifier", source: v2.source, exige: v2.exige, siPresent: !!v2.siPresent });
     for (const v2 of VUES_COMMUNES_VC) vues.push({ k: v2.k, etat: "a-verifier", source: v2.source, exige: v2.exige, siPresent: !!v2.siPresent });
     const manque = vues.filter((v2) => v2.etat === "manque" && v2.exige).map((v2) => v2.k);
@@ -55067,7 +55081,7 @@ async function buildEbayData() {
 // ⚠️ JE N'AI JAMAIS VU LE FORMULAIRE DE DÉPÔT DE VESTIAIRE (403 d'ici, et son
 //    relevé ne montre que l'accueil et /listings/). Donc, le modèle d'eBay :
 //    on ouvre Vestiaire, on remplit les champs qu'on RECONNAÎT, on attache les
-//    photos (détourées par Photoroom avec SA clé quand elle est posée, sinon
+//    photos (détourées dans le Studio photo de VRM quand il l'a choisi, sinon
 //    celles d'origine), on relève la STRUCTURE de chaque étape
 //    (`panel_vc_form`, jamais un contenu) et le bandeau dit le CHIFFRE.
 //    AUCUN clic « Publier » : il relit, choisit catégorie/modèle, et publie.
@@ -55330,7 +55344,7 @@ function verifAvantPublier(fiche, site) {
   for (const k of ['taille', 'prix', 'achat', 'marque', 'categorie', 'famille', 'facultatifs', 'description', 'numero', 'numeroEcrit', 'dejaEnLigne']) if (f[k] !== undefined) a[k] = f[k];
   const out = GARDES_APP.problemesAnnonce(a, site === 'leboncoin' ? 'lbc' : site).map((x) => ({ code: x.code, texte: x.texte }));
   if (site === 'vestiaire') {
-    const ph = GARDES_APP.photosExigeesVc({ famille: f.famille || '', nPhotos: a.nPhotos, etiquette: f.etiquette || 'pas-choisie', photoroom: f.photoroom === true ? true : f.photoroom === false ? false : null });
+    const ph = GARDES_APP.photosExigeesVc({ famille: f.famille || '', nPhotos: a.nPhotos, etiquette: f.etiquette || 'pas-choisie', detourees: f.detourees === true ? true : f.detourees === false ? false : null });
     for (const k of ph.manque) out.push({ code: 'photos-vc', texte: 'Vestiaire : photo « ' + k + ' » manquante' });
   }
   return out;
@@ -61926,125 +61940,26 @@ async function photosEnOctets(urls, max) {
 async function photosPourVestiaire(urls, max) { return await detourerPhotos(await photosEnOctets(urls, max), 'toutes'); }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// DÉTOURAGE PHOTOROOM — juste avant d'attacher les photos (5.156, 4 octobre)
+// LE DÉTOURAGE, SANS SERVICE TIERS NI CLÉ (5.690, 18 déc., sans-cle-detourage)
 // ══════════════════════════════════════════════════════════════════════════════
-// Julien : « intègre l'API de Photoroom pour le détourage des photos avant chaque
-// poste ». ⚠️ Depuis le 17 octobre (sa décision) : Vestiaire Collective SEUL
-// (`photosPourVestiaire`, mode « toutes », aucun réglage) — plus jamais
-// Leboncoin ni eBay.
-//
-// Les bornes, chacune pour une raison :
-//   • Sans mode donné par l'appelant ⇒ ÉTEINT : ici « oui » coûte de l'argent à
-//     chaque photo.
-//   • Seules les vraies photos du CDN Vinted partent (`images*.vinted.net/t/`) :
-//     12 des 780 photos captées sont le visuel générique du site, pas une paire —
-//     on ne paie pas pour détourer une affiche.
-//   • L'empreinte SHA-256 des octets D'ORIGINE est envoyée d'abord, SANS la photo :
-//     si le serveur l'a déjà détourée, il la rend (on ne paie jamais deux fois).
-//   • Toute autre issue — pas de session, clé non posée, plafond du mois atteint,
-//     Photoroom en panne, délai — GARDE LA PHOTO D'ORIGINE et note la raison.
-//     Jamais une photo perdue, jamais un faux « détourée » (le bandeau compte).
-//   • 3 envois en même temps au plus : c'est NOTRE serveur, pas Vinted (le
-//     garde-fou « une requête à la fois » du §3 porte sur Vinted et ne bouge pas).
-//   • 45 s de budget en tout : le remplissage Leboncoin abandonne à 90 s.
-//   • Aucun octet gardé en variable de module (§4.9) : le cache vit sur le serveur.
-const DETOURAGE_URL = `${VRM_APP_API}/api/ai?mode=detourage`;
-const PHOTO_VINTED_CDN = /^https:\/\/images\d*\.vinted\.net\/t\//;
-const DETOURAGE_MAX_B64 = 3000000;     // même borne que le serveur (api/_lib/detourage.js)
-const DETOURAGE_BUDGET_MS = 45000;
-// Une raison qui vaut pour TOUTES les photos suivantes : inutile d'insister.
-// 31 oct. : `cle-pas-su` (503, la clé Photoroom du vendeur n'a pas pu être LUE —
-// la base a hoqueté) vaut aussi pour toute la série : chaque photo repartait
-// demander une clé que le serveur ne sait pas lire, 6 appels pour 6 photos.
-const DETOURAGE_ARRET = { session: 1, abonnement: 1, reserve: 1, 'no-key': 1, 'cle-pas-su': 1, plafond: 1, compteur: 1, cache: 1, acces: 1 };
-
-async function empreinteB64(b64) {
-  const bin = atob(b64);
-  const u = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-  const d = await crypto.subtle.digest('SHA-256', u);
-  return Array.from(new Uint8Array(d), (x) => x.toString(16).padStart(2, '0')).join('');
-}
-
-// Un appel au serveur, borné dans le temps. Rend {status, j} ou {status:0}.
-async function appelDetourage(jeton, corps, restantMs) {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), Math.max(1000, Math.min(25000, restantMs)));
-  try {
-    const r = await fetch(DETOURAGE_URL, {
-      method: 'POST', signal: ctrl.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` },
-      body: JSON.stringify(corps),
-    });
-    const j = await r.json().catch(() => ({}));
-    return { status: r.status, j: (j && typeof j === 'object') ? j : {} };
-  } catch (_) { return { status: 0, j: {} }; }
-  finally { clearTimeout(t); }
-}
-
-// Rend la MÊME liste, dans le même ordre : une photo détourée porte `detoure:true`
-// (octets et type remplacés), une photo laissée telle quelle porte `detoure:false`
-// et `detourage` (la raison). Réglage éteint ⇒ la liste revient intacte.
+// Julien (18 déc.) : « si ça demande encore une clé, on l'enlève ». L'ancien détourage passait par le serveur de VRM,
+// qui appelait un service payant avec la clé du vendeur : RETIRÉ (la route répond 410). Le détourage se fait dans le
+// Studio photo de VRM, DANS SON NAVIGATEUR (modèle libre, photo jamais envoyée) ; l'extension ne détoure rien et
+// n'envoie AUCUNE photo à personne : elle reprend la version détourée qu'il a choisie (`photosStudioFicheDet`, marquée
+// `detoure:true` par `octetsPhotoStudio`). Toute autre photo garde son original, avec la raison `studio` (le panneau
+// dit : « détoure-la dans le Studio photo de VRM »). Aucun appel réseau ici (audit-detourage-ext).
+// Rend la MÊME liste, dans le même ordre. Sans mode donné (« toutes », « couverture ») ⇒ la liste revient intacte.
 async function detourerPhotos(photos, modeForce) {
   const liste = Array.isArray(photos) ? photos : [];
-  // Le mode est DONNÉ par l'appelant (Vestiaire : « toutes ») — plus aucun
-  // réglage lu : sans mode, rien ne part (rien n'est dépensé).
   const mode = modeForce;
   if (mode !== 'couverture' && mode !== 'toutes') return liste;
-  const cibles = [];
   for (let i = 0; i < liste.length; i++) {
     const p = liste[i];
-    if (!p || !p.b64) continue;                       // illisible : rien à détourer
-    if (mode === 'couverture' && cibles.length >= 1) break;
-    if (!PHOTO_VINTED_CDN.test(String(p.url || ''))) {
-      liste[i] = Object.assign({}, p, { detoure: false, detourage: 'pas-une-photo' });
-      noterDiag('detourage_filtre_url').catch(() => {});
-      if (mode === 'couverture') break;               // la couverture n'est pas une photo de paire
-      continue;
-    }
-    cibles.push(i);
+    if (!p || !p.b64) continue;                       // illisible : rien à dire
+    if (p.detoure === true) { if (mode === 'couverture') break; continue; }
+    liste[i] = Object.assign({}, p, { detoure: false, detourage: 'studio' });
+    if (mode === 'couverture') break;
   }
-  if (!cibles.length) return liste;
-  let s = null; try { s = await authToken(); } catch (_) {}
-  if (!s || !s.access_token) {
-    for (const i of cibles) liste[i] = Object.assign({}, liste[i], { detoure: false, detourage: 'session' });
-    noterDiag('detourage_session').catch(() => {});
-    return liste;
-  }
-  const debut = Date.now();
-  let arret = '';
-  const traiter = async (i) => {
-    const p = liste[i];
-    const garde = (raison) => { liste[i] = Object.assign({}, p, { detoure: false, detourage: raison }); noterDiag('detourage_' + raison.replace(/[^a-z0-9]+/gi, '_')).catch(() => {}); };
-    if (arret) return garde(arret);
-    const restant = DETOURAGE_BUDGET_MS - (Date.now() - debut);
-    if (restant < 1500) return garde('delai');
-    if (p.b64.length > DETOURAGE_MAX_B64) return garde('trop-lourde');
-    let sha;
-    try { sha = await empreinteB64(p.b64); } catch (_) { return garde('illisible'); }
-    // 1. La sonde : l'empreinte seule.
-    let r = await appelDetourage(s.access_token, { sha }, restant);
-    if (r.status === 200 && r.j.ok && !r.j.hit) {
-      // 2. Pas encore détourée : on envoie la photo.
-      r = await appelDetourage(s.access_token, { sha, b64: p.b64 }, DETOURAGE_BUDGET_MS - (Date.now() - debut));
-    }
-    if (r.status === 200 && r.j.ok && typeof r.j.b64 === 'string' && r.j.b64) {
-      liste[i] = Object.assign({}, p, { b64: r.j.b64, type: 'image/jpeg', taille: Number(r.j.bytes) || p.taille, detoure: true, detourageCache: !!r.j.hit });
-      noterDiag(r.j.hit ? 'detourage_cache' : 'detourage_ok').catch(() => {});
-      return;
-    }
-    const raison = r.status === 0 ? 'delai'
-      : (r.j && r.j.reason) ? String(r.j.reason)
-      : ('refus-' + r.status);
-    const finale = raison === 'photoroom' ? 'photoroom-' + (r.j.status || r.status) : raison;
-    // Photoroom 402 (crédits épuisés) ou 403 (clé refusée) : vrai pour toutes les suivantes.
-    if (DETOURAGE_ARRET[raison] || finale === 'photoroom-402' || finale === 'photoroom-403') arret = finale;
-    garde(finale);
-  };
-  // 3 en même temps au plus, dans l'ordre.
-  let k = 0;
-  const ouvrier = async () => { while (k < cibles.length) { const i = cibles[k++]; await traiter(i); } };
-  await Promise.all([ouvrier(), ouvrier(), ouvrier()]);
   return liste;
 }
 

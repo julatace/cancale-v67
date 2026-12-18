@@ -986,7 +986,6 @@ const OffresVestiaireMessages = aLaDemande(() => import('./ecrans/OffresVestiair
 // (10 nov., lot AB) Messages · Tous : un fil par acheteur et par paire (src/filUnique.js).
 const FilsTous = aLaDemande(() => import('./ecrans/FilsTous.jsx').then((m) => ({ default: m.FilsTous })));
 const VentesVestiaire = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.VentesVestiaire })));
-const ClePhotoroom = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.ClePhotoroom })));
 const Dashboard = aLaDemande(() => import('./ecrans/Stats.jsx').then((m) => ({ default: m.Dashboard })));
 const ComptaPro = aLaDemande(() => import('./ecrans/Compta.jsx').then((m) => ({ default: m.ComptaPro })));
 const Invoices = aLaDemande(() => import('./ecrans/Compta.jsx').then((m) => ({ default: m.Invoices })));
@@ -3163,11 +3162,8 @@ brancherVeille({ url: SUPABASE_URL, auth: () => sbAuth(), withOwner: (r) => with
 brancherReprise({ ctx: () => ({ url: SUPABASE_URL, entetes: () => sbAuth(), avecOwner: (r) => withOwner(r), owner: (AUTH.user && AUTH.user.id) || '', cloisonne: CLOISONNE }), icone: () => Icon });
 // ⟦→ ecrans/Comptabilite.jsx #123⟧
 
-// ── CLÉ API PHOTOROOM DU VENDEUR ──────────────────────────────────────────────
-// (29 octobre) Le navigateur ne lit ni n'écrit PLUS la clé : elle passe par
-// /api/compte?mode=photoroom (src/photoroomCle.js), qui la range CHIFFRÉE dans le
-// coffre du serveur. L'ancienne ligne en clair (`vrm_photoroom_cle`, 26 oct.)
-// est déplacée dans le coffre par le serveur à la première lecture.
+// ── STUDIO PHOTO : la base de ses lignes `studio_photos_{N°}` ────────────────
+// (18 déc., sans-cle-detourage) Plus aucune clé de détourage : le détourage se fait dans le navigateur (src/studioPhoto.js).
 
 const STUDIO_BASE = { url: SUPABASE_URL, auth: (e) => sbAuth(e), withOwner: (r) => withOwner(r), conflit: () => SB_CONFLICT, entete: () => enTeteSession() };
 
@@ -24490,7 +24486,8 @@ function VestiaireMesure() {
   if (m === undefined) return null;
   const vu = m && m.vuAt ? Date.parse(m.vuAt) : 0;
   const age = vu ? (() => { const h = Math.round((Date.now() - vu) / 3600000); return h < 1 ? "il y a moins d'une heure" : h < 24 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`; })() : '';
-  const style = { marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.border}`, fontSize: 13, color: C.muted, lineHeight: 1.55 };
+  // (18 déc.) Seule dans sa carte depuis le retrait de la clé de détourage : plus de trait de séparation au-dessus.
+  const style = { fontSize: 13, color: C.muted, lineHeight: 1.55 };
   if (m === null) return <div data-vc-mesure="pas-su" style={style}>Mesure Vestiaire pas lue (rien perdu) : réessaie.</div>;
   if (vu) return (
     <div data-vc-mesure="lu" style={style}>
@@ -36096,9 +36093,8 @@ function AppCoeur() {
     gesteChezToi({ id, numero:String(carte.num||''), title:'' }, rep, raison, (sens)=>{ setTranchesAT((s)=>{ const n=new Set(s); if(sens==='avant') n.delete(cle); else n.add(cle); return n; }); recompter(); });
   };
   // Vestiaire : ses morceaux, chacun dans SA tâche. Annonces · Vestiaire porte
-  // aussi ce qui servait à publier (ta clé Photoroom — sur l'écran Vestiaire,
-  // jamais dans les Paramètres, sa décision du 17 oct. — et le dernier passage
-  // de l'extension).
+  // aussi le dernier passage de l'extension. (18 déc.) La carte de la clé du service de détourage tiers est RETIRÉE :
+  // le détourage se fait dans le Studio photo, sans clé.
   // (14 nov., correctif « À faire ») `alignItems:'stretch'` : la règle d'origine de `.vrm-market-space`
   // (styles-mineral.css, une GRILLE, `align-items:center`) restait sous ce `flex` en colonne — chaque carte
   // était centrée et prenait la largeur de son contenu : une ligne longue (« N°215 · adidas handball spezial
@@ -36119,12 +36115,10 @@ function AppCoeur() {
             <LigneLiaison site="Vestiaire"/>
             <AnnoncesVestiaire/>
             <PublierVestiaire comptes={vintedAccounts}/>
-            {/* (30 nov., vestiaire-design) Ta clé Photoroom reste sur l'écran Vestiaire (décision du 17 oct.), dans SON groupe titré
-                « Outils Vestiaire » : elle ne flotte plus seule sous la liste. */}
+            {/* (30 nov., vestiaire-design) Le groupe titré « Outils Vestiaire ». (18 déc.) Sans la carte de clé de détourage : retirée. */}
             <section className="vrm-vcx-outils" data-vcx-outils="" aria-labelledby="vrm-vcx-outils-titre">
               <h2 className="vrm-vcx-outils-titre" id="vrm-vcx-outils-titre" data-vcx-outils-titre="">{tr('vcx.outils.titre')}</h2>
               <div className="vrm-vcx-outils-carte">
-                <ClePhotoroom cadre={false}/>
                 <VestiaireMesure/>
               </div>
             </section>
@@ -37443,7 +37437,7 @@ function AppCoeur() {
             const data={ _cancale_backup:3, exportDate:new Date().toISOString(), keys,
               donnees:{ lignes:(lignes||[]).map(l=>({ id:l.id, data:sansSecrets(l.data) })), resumes:legeres||[], comptes:comptes||[] },
               complet: manques.length===0, manques,
-              omis:['PDF des bordereaux (ils se retéléchargent depuis Vinted ou ton e-mail)','détail brut des transactions (on garde article, état et dates)','jetons de connexion Vinted et eBay, clé du widget, clé Photoroom, clés de tes téléphones (jamais dans un fichier)'] };
+              omis:['PDF des bordereaux (ils se retéléchargent depuis Vinted ou ton e-mail)','détail brut des transactions (on garde article, état et dates)','jetons de connexion Vinted et eBay, clé du widget, anciennes clés de services, clés de tes téléphones (jamais dans un fichier)'] };
             const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
             const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url;
             a.download=`vrm-sauvegarde-${jourParis()}.json`;

@@ -26,6 +26,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Estadísticas claras, como Mi día', 'Una pregunta por tarjeta: vendido, ganado, lo que vuela.'],
     it: ['Statistiche chiare, come La mia giornata', 'Una domanda per scheda: venduto, guadagnato, cosa va via veloce.'],
     de: ['Klare Statistiken, wie Mein Tag', 'Eine Frage pro Karte: verkauft, verdient, was schnell geht.'],
+  'studio-tuto-fond': {
+    en: ['Photo studio: tutorial and your background', 'Remove the background or not, on your background, no key.'],
+    es: ['Estudio de fotos: tutorial y fondo a elegir', 'Recortar o no, sobre tu fondo, sin clave.'],
+    it: ['Studio foto: tutorial e sfondo a scelta', 'Scontornare o no, sul tuo sfondo, senza chiave.'],
+    de: ['Fotostudio: Anleitung und Hintergrund nach Wahl', 'Freistellen oder nicht, auf deinem Hintergrund, ohne Schlüssel.'],
   },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],

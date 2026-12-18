@@ -42,7 +42,8 @@ import ecran_connexion_erreurs from './de/connexionErreurs.js';   // (7 déc., f
 import ecran_achats_vitrine from './de/achatsVitrine.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import ecran_achats_outils_aox from './de/achatsOutils.js';   // (4 déc., audit-site-2) les outils d'Achats
 import ecran_fiche_textes from './de/ficheTextes.js';   // (4 déc., audit-site-2) la fiche, textes restés en dur
-import ecran_studio_photo from './de/studioPhoto.js';   // (4 déc., audit-site-2) le studio photo
+import ecran_studio_photo from './de/studioPhoto.js';
+import ecran_studio_tuto from './de/studioTuto.js';   // (18 déc., sans-cle-detourage) le tuto et le choix du fond   // (4 déc., audit-site-2) le studio photo
 import ecran_accueil_points from './de/accueilPoints.js';   // (1er déc.) points de l'ancienne page d'accueil
 import ecran_recherche_voix from './de/rechercheVoix.js';   // (1er déc.) la recherche à la voix
 import ecran_repub_lbc_suppr_vc from './de/repubLbcSupprVc.js';   // (4 déc., ext. 5.539) Republier sur Leboncoin, supprimer sur Vestiaire
@@ -324,6 +325,7 @@ export default {
   ...ecran_achats_outils_aox,
   ...ecran_fiche_textes,
   ...ecran_studio_photo,
+  ...ecran_studio_tuto,
   ...ecran_textes_restes,
   ...ecran_loupe_num,
   ...ecran_rangement,
@@ -1446,7 +1448,7 @@ export default {
   "vcPhotos.source.guide": "Verkäuferratgeber",
   "vcPhotos.source.smart": "dein Vestiaire-Formular",
   "vcPhotos.choisirEtiquette": "Etikett wählen",
-  "vcPhotos.note": "VRM sieht nicht, was ein Foto zeigt: „selbst prüfen“ liegt bei dir. Der Hintergrund wird mit deinem Photoroom-Schlüssel freigestellt (Karte „Dein Photoroom-Schlüssel“).",
+  "vcPhotos.note": "VRM sieht nicht, was ein Foto zeigt: „zu prüfen“ liegt bei dir. Den Hintergrund entfernst du im Fotostudio, ohne Schlüssel.",
   "vcPhotos.confirme.titre": {"one": "{n} von Vestiaire verlangtes Foto fehlt", "other": "{n} von Vestiaire verlangte Fotos fehlen"},
   "vcPhotos.confirme.ok": "Trotzdem vorbereiten",
   "vcPhotos.confirme.annuler": "Zuerst ergänzen",
