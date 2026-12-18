@@ -379,6 +379,10 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
             await selection(pg, tel, 'recreer', ['9102']);
             await geste(pg, tel, '[data-eg-lancer="recreer"]');
             await lireChoix(pg);
+            // Le suivi (photos chez lui, l'ancienne supprimée par lui) posé comme l'app le range : la clé `vrm_repub_main` et SON
+            // évènement de sauvegarde (la page est déjà ouverte : la ligne `main` relue plus tard ne suffit pas).
+            await pg.evaluate((r) => { try { localStorage.setItem('vrm_repub_main', JSON.stringify(r)); window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_repub_main' } })); } catch (_) {} }, etat.repub);
+            await pg.waitForTimeout(300);
             await choisir(pg, tel, 'main');
             // (18 déc., écran simple) La feuille « à la main » : trois pas prouvés (photos · supprime l'ancienne · publie la
             // nouvelle). Le banc part d'un suivi où ses photos sont chez lui et l'ancienne supprimée par lui (SON « C'est fait ») :
