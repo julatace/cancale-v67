@@ -38,7 +38,10 @@ const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const UID = '7a1e0c55-2b1d-4c3e-9f00-0000000000aa';
-const SESSION = { access_token: 'jeton-nouveau-vendeur', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: UID, email: 'nouvelle.vendeuse@exemple.test', created_at: new Date(Date.now() - 60000).toISOString() } };   // (18 déc., B3) inscrit AUJOURD'HUI : sans date, l'app ne le voit pas « nouveau »
+const SESSION = { access_token: 'jeton-nouveau-vendeur', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: UID, email: 'nouvelle.vendeuse@exemple.test' } };
+// (18 déc., B3) Le premier jour se joue INSCRIT AUJOURD'HUI (`nouveau: true`) : sans date, l'app ne le voit pas « nouveau ».
+// Les autres bancs qui empruntent `ouvrir` gardent la session sans date (un compte d'avant).
+const SESSION_NOUVEAU = () => ({ ...SESSION, user: { ...SESSION.user, created_at: new Date(Date.now() - 60000).toISOString() } });
 
 let ko = 0;
 const defauts = [];
@@ -102,7 +105,8 @@ const projette = (row, sel) => {
 };
 
 // Une page du vendeur : `base.lignes` (sa base), `base.comptes` (ses comptes Vinted).
-async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true }) {
+async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true, nouveau = false }) {
+  const SESS = nouveau ? SESSION_NOUVEAU() : SESSION;
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   const pg = await ctx.newPage();
@@ -122,9 +126,9 @@ async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true 
         sessionStorage.setItem('banc_init', '1');
       }
     } catch (_) {}
-  }, [SESSION, bienvenue, sombre]);
+  }, [SESS, bienvenue, sombre]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
-  await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
+  await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: SESS.access_token, refresh_token: 'r', expires_in: 3600, user: SESS.user }) }));
   await pg.route('**/rest/v1/**', (route) => {
     const req = route.request(), m = req.method();
     const u = decodeURIComponent(metaVersData(req.url()));
@@ -365,7 +369,7 @@ if (require.main === module) (async () => {
         await ctx.close();
         // 2. La première connexion : Bienvenue, puis la visite.
         const base0 = { lignes: [], comptes: [], ecritures: 0 };
-        const p = await ouvrir(nav, { W, sombre, base: base0, bienvenue: false });
+        const p = await ouvrir(nav, { W, sombre, base: base0, bienvenue: false, nouveau: true });
         await p.pg.waitForTimeout(3000);
         await capture(p.pg, `nv-bienvenue-${W}-${theme}`);
         const b = await p.pg.evaluate(() => !!document.querySelector('.vrm-bienvenue'));
