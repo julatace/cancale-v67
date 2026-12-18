@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., capte-tout) la note d'un membre ouvert sur vinted.fr, par SON identifiant, dans la fiche d'une vente et le fil.
+  { id: 'note-acheteur-vu', date: '2026-12-17', titre: 'La note de l’acheteur dans la vente', phrase: 'Un membre ouvert sur Vinted montre sa note ici.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'capte-tout-vinted', date: '2026-12-17', titre: 'Vinted : évaluations, abonnés, restrictions captés', phrase: 'Ce que tes pages Vinted montrent arrive dans Santé des comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-sc-vu]' },
   // (17 déc., orion-annonces, ext. 5.692) docs/passation/2026-12-17-orion-annonces.md : l'iPhone relit toutes ses annonces.
   { id: 'orion-annonces', date: '2026-12-17', titre: 'iPhone : toutes tes annonces relues', phrase: 'Le robot ne parle plus de modération.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'filtre-statut-libre', date: '2026-12-17', titre: 'Extension : filtre de statut libre', phrase: 'Rien coché d’office : touche « En vente », seules elles restent.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },

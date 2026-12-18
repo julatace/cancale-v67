@@ -29,6 +29,7 @@ import { PhotosPreuve, gestePhotoPreuve } from '../../PhotosPreuve.jsx';   // (9
 import { useOrdinateur } from '../Coque.jsx';
 import { FermeAuRetourUi } from '../../ui/retour.jsx';
 import { Pastille } from '../Pastille.jsx';
+import { NoteMembreVu } from '../../NoteMembreVuApp.jsx';   // (17 déc., capte-tout) la note de l'acheteur vu sur vinted.fr, par SON identifiant
 import { AvatarPersonne } from '../../messages/AvatarPersonne.jsx';   // (11 déc., vestiaire-egalite) l'acheteur Vestiaire : photo ou initiales
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';
 import { nomDuTransporteur } from '../../transporteursVisuels.js';
@@ -58,6 +59,13 @@ import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuill
 import RembAchat from '../RembAchat.jsx';   // (16 déc., lot litiges-cout) « 20 € − 5 € remboursés = 15 € »
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
 
+// (17 déc., capte-tout) La note de l'acheteur d'une vente Vinted, vue quand il a ouvert SA page sur vinted.fr : trouvée par la
+// conversation de la vente (son compte + son n°) ⇒ l'identifiant du membre ⇒ `harvest_{uid}_membres.notes`. Jamais par le pseudo ;
+// jamais vu ⇒ le composant ne rend rien (la ligne vide se replie, `:empty`).
+const noteAcheteurVu = (r) => {
+  const uid = r && r.site === 'vinted' && /^vinted:\d+$/.test(String(r.compteCle || '')) ? String(r.compteCle).slice(7) : '';
+  return uid && r.conv ? <NoteMembreVu uid={uid} conv={r.conv}/> : null;
+};
 export const joint = (...x) => x.filter(Boolean).join(' · ');
 // La photo d'une rangée : la <PhotoVinted> de l'app quand elle est passée (sans référent, relais de l'extension quand l'adresse
 // Vinted a expiré — sinon le CDN refuse et la vignette restait un carré vide), sinon l'icône dessinée.
@@ -394,7 +402,7 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
           {/* (11 déc., vestiaire-egalite) Vestiaire : la photo de profil de l'acheteur (sinon ses initiales) devant son pseudo, par SON identifiant. */}
           {r.acheteur || r.acheteurPhoto ? <Fait libelle={tr('vn.f.acheteur')} valeur={r.site === 'vestiaire' && (r.acheteurPhoto || r.acheteur)
             ? <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}><AvatarPersonne photo={r.acheteurPhoto} nom={r.acheteur} taille={28} Photo={Photo} deux attrs={{ 'data-vn-acheteur-av': r.acheteurPhoto ? 'photo' : 'initiales' }}/><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.acheteur || '—'}</span></span>
-            : (r.acheteur || null)}/> : null}
+            : (r.acheteur || null)} detail={noteAcheteurVu(r)}/> : null}
           {/* (28 nov., ebay-livraison) Le port PAYÉ PAR L'ACHETEUR à eBay, pour info : ni recette ni charge (§2.8). */}
           {d.portAcheteur ? <Fait libelle={tr('ebayLiv.port')} valeur={d.portAcheteur} detail={tr('ebayLiv.portInfo')}/> : null}
         </Faits>
@@ -602,7 +610,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
         {/* (11 déc., vestiaire-egalite — Julien : « la pp de l'acheteur n'apparaît pas ») Vestiaire : la photo de profil de l'acheteur,
             trouvée par SON identifiant (sinon ses initiales) ; acheteur inconnu ⇒ « — » sans visage, jamais deviné. */}
         {r.acheteur || r.acheteurPhoto ? <LigneListe image={r.site === 'vestiaire' && (r.acheteurPhoto || r.acheteur) ? <AvatarPersonne photo={r.acheteurPhoto} nom={r.acheteur} taille={50} Photo={Photo} deux attrs={{ 'data-vn-acheteur-av': r.acheteurPhoto ? 'photo' : 'initiales' }}/> : null}
-          titre={tr('vn.f.acheteur')} valeur={r.acheteur || null} fin="chevron" onClick={ouvrirPlus}/> : null}   {/* (11 déc.) acheteur pas su : pas de rangée « — » */}
+          titre={tr('vn.f.acheteur')} valeur={r.acheteur || null} sous={noteAcheteurVu(r)} fin="chevron" onClick={ouvrirPlus}/> : null}   {/* (11 déc.) acheteur pas su : pas de rangée « — » */}
         {/* (11 déc., revue de la fiche Vestiaire) Le suivi : son n° (et le lien quand il est connu) ; ni n° ni lien ⇒ pas de rangée vide. */}
         {suivi || r.suivi ? <LigneListe titre={tr('v4v.suivi')} valeur={r.suivi || null} fin={suivi ? 'chevron' : null} onClick={suivi ? () => { try { window.open(suivi, '_blank', 'noopener'); } catch (_) {} } : null} attrs={{ 'data-vn-geste': 'suivre-v4', 'data-vn-v4-suivi': suivi ? '1' : '0' }}/> : null}
       </ListeGroupee>

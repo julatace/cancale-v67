@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'note-acheteur-vu': {
+    en: ['The buyer’s rating in the sale', 'A member opened on Vinted shows their rating here.'],
+    es: ['La valoración del comprador en la venta', 'Un miembro abierto en Vinted muestra aquí su valoración.'],
+    it: ['La valutazione dell’acquirente nella vendita', 'Un membro aperto su Vinted mostra qui la sua valutazione.'],
+    de: ['Die Bewertung des Käufers im Verkauf', 'Ein auf Vinted geöffnetes Mitglied zeigt hier seine Bewertung.'],
+  },
+  'capte-tout-vinted': {
+    en: ['Vinted: reviews, followers, restrictions captured', 'What your Vinted pages show now reaches Account health.'],
+    es: ['Vinted: valoraciones, seguidores, restricciones captadas', 'Lo que muestran tus páginas de Vinted llega a Salud de las cuentas.'],
+    it: ['Vinted: valutazioni, follower, restrizioni acquisite', 'Ciò che mostrano le tue pagine Vinted arriva in Salute degli account.'],
+    de: ['Vinted: Bewertungen, Follower, Beschränkungen erfasst', 'Was deine Vinted-Seiten zeigen, landet in Kontogesundheit.'],
+  },
   'orion-annonces': {
     en: ['iPhone: all your listings read', 'The robot no longer talks about moderation.'],
     es: ['iPhone: todos tus anuncios leídos', 'El robot ya no habla de moderación.'],

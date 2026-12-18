@@ -988,3 +988,5 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   :root:root body .n-vq-tete-env .n-vq-env-d { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: end; }
   :root:root body .n-vq-tete-env .n-vq-env-d .n-vn-a-verifier-n { display: inline !important; }
 }
+/* (17 déc., capte-tout) une ligne de dessous qui se tait (la note d'un acheteur jamais vu) ne laisse aucun creux */
+:root body .n-v3-ligne-sous:empty, :root body .n-fait-detail:empty { display: none !important; }
