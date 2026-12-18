@@ -440,6 +440,9 @@
         if (!v || typeof v !== 'object') continue;
         // La liste des COMPTES de l'outil (sous « accounts / comptes ») : chaque entrée est un compte, rien d'autre n'est lu.
         if (/^(?:accounts|comptes|vintedaccounts)$/.test(nk)) { walk(v, cles, prof + 1, true); continue; }
+        // 18 déc. (mesuré : `/api/buying/accounts/:x/scroll` rend `{ items: [ {username, vinted_user_id…} ], has_more }`) :
+        // sous une adresse de COMPTES, l'enveloppe de liste (`items`, `data`, `results`) garde le contexte « comptes ».
+        if (sousComptes && Array.isArray(v) && /^(?:items|data|results|list|rows|entries)$/.test(nk)) { walk(v, cles, prof + 1, true); continue; }
         if (INTERDIT.test(nk)) continue;
         walk(v, cles.concat(/^[A-Za-z_]{1,40}$/.test(k) ? [k] : []), prof + 1, false);
       }

@@ -22,7 +22,8 @@
     h1 { margin: 0 0 6px; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -.01em; }
     p { margin: 0; }
     .sous { color: var(--encre-2); margin-bottom: 16px; }
-    ul.lu { list-style: none; margin: 0 0 18px; padding: 6px 14px; background: var(--carte); border-radius: 18px; }
+    .carte { border: 0; border-radius: 22px; background: var(--carte); }
+    ul.lu { list-style: none; margin: 0 0 18px; padding: 6px 16px; }
     ul.lu li { display: flex; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--trait); }
     ul.lu li:last-child { border-bottom: 0; }
     ul.lu svg { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -39,7 +40,7 @@
   <div class="tete" aria-hidden="true"><img src="logo-vrm-96.png" alt="" /><span class="fl">→</span><span class="outil" id="initiale">K</span></div>
   <h1 id="titre"></h1>
   <p class="sous" id="texte"></p>
-  <ul class="lu" id="liste">
+  <ul class="lu carte" id="liste">
     <li><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="l_comptes"></span></li>
     <li><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg><span id="l_achats"></span></li>
     <li><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span id="l_messages"></span></li>
