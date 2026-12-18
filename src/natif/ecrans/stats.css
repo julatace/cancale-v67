@@ -157,9 +157,10 @@
   .n-pm-tete-chiffre { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .n-pm-tete .n-pm-v { font-size: 34px; line-height: 40px; }
   /* (18 déc., chasse-defauts) Milliers séparés (« 21 634,60 € ») : le montant et son « € » restent sur UNE ligne (jamais « € » seul
-     dessous) ; au téléphone la taille suit la largeur (30 px à 390) pour tenir à côté de l'anneau. */
+     dessous) ; la taille suit la largeur de SA rangée (≈ 28 px à 390 et dans la colonne de 1512) pour tenir à côté de l'anneau. */
   .n-pm-tete .n-pm-v .n-pm-nb { white-space: nowrap; }
-  .n-pm-tete .n-pm-v { font-size: clamp(24px, 7.6vw, 34px); }
+  .n-pm-tete-ligne { container-type: inline-size; }
+  .n-pm-tete .n-pm-v { font-size: clamp(24px, 7.6vw, 34px); font-size: clamp(22px, 10cqi, 34px); }
   .n-pm-tete .n-pm-sur { margin: 0; }
   .n-pm-anneau .n-anneau-centre { font: var(--n-t-second-fort); color: var(--n-encre); font-variant-numeric: tabular-nums; }
   .n-pm-graphe { margin: 0; display: flex; flex-direction: column; gap: 8px; }
