@@ -3901,3 +3901,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 17 déc. 2026 (tel quel, claude/tablette-17dec)
 
 - **17 déc. · Tablette : UNE règle de coque pour les écrans et la coque (`useOrdinateur` lit `MQ_ORDINATEUR`, deux colonnes = `MQ_CONTENU_LARGE` de `src/coque.js`) ; iPad en portrait : fiche à droite de la barre, Paramètres sommaire puis page, Messages liste OU conversation, Argent et Stats tiennent ; banc `ipad.cjs` refait sur le DOM v4** · `2026-12-17-tablette.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 18 déc. 2026 (tel quel, claude/stats-comme-journee-18dec)
+
+- **17 déc. · Automatismes clairs (automatismes-clairs-17dec)** : un interrupteur par automatisme (groupes du panneau + « Vendu ailleurs »), allumer = feuille guidée (maintenant, gardes, « Allumer »), journal du robot + la trace serveur de #2066 (« Aujourd'hui », dernier geste, journal filtré) ; plancher prouvé (`audit-automatismes-clairs`) · `2026-12-17-automatismes-clairs.md` · geste : aucun.
