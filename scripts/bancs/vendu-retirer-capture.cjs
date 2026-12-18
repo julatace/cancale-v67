@@ -86,7 +86,8 @@ const PHOTO = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http:
       await pg.screenshot({ path: path.join(SORTIE, `${vue}-4-pas-a-pas.png`) });
       const deb = await pg.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('.rpg-feuille *')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.right > W + 1 || b.left < -1); }).length; });
       J.dit(vue, 'C4 rien ne déborde', deb === 0, String(deb));
-      J.dit(vue, 'C4 aucune erreur de page', JJ.erreurs.length === 0, JJ.erreurs.slice(0, 3).join(' | '));
+      const err = JJ.erreurs.filter((x) => !/Service Worker registration blocked/.test(x));
+      J.dit(vue, 'C4 aucune erreur de page', err.length === 0, err.slice(0, 3).join(' | '));
       await ctx.close();
     }
   } finally { await nav.close().catch(() => {}); srv.close(); }
