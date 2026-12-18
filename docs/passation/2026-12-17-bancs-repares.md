@@ -76,8 +76,11 @@ Retirés (maquette v4 du 9 déc. et tableaux « comme Vintex » du 7 déc.) :
 - **vc-favoris-robot W5** : défaut de l'extension.
   - Sur une page Vestiaire sans compte Vinted, le dernier refus (`vcFavDiagHtml`) n'est dit nulle part : `noteAccueilHtml` rend '' (`vinted-sync-extension/vrm-badge.js`).
   - Ce sera corrigé après #2229 (train 2), avec le numéro de version suivant donné par l'intendant, plus le zip.
-- **journee-coherence** : 4 rouges, « E0 l'écran Ma journée est rendu ». Il lit l'ancien `.vrm-fu-journee` (avant la v4). Il n'était pas dans ma liste et il est probablement rouge aussi sur `main`. Pas porté.
-- **chiffres-une-source C16/C17** : rouges, probablement déjà rouges sur `main` (pas vérifié).
+- **Rouges sur `main` aussi, pas touchés (consigne du coordinateur)**. Mesurés avec un build de `main` du 17 déc. (`BANC_DIST`) :
+  - **journee-coherence** : 4 rouges, « E0 l'écran Ma journée est rendu ». Il lit l'ancien `.vrm-fu-journee` (avant la v4).
+  - **mode-clair** : les 4 mêmes rouges que sur `main` (3 feuilles qui ne s'ouvrent pas, « N statistiques 1512 : aucun bloc noir vide »).
+  - **filtre-plateformes** : les 7 mêmes rouges F3 (nombres du segmenté et lignes de Ventes) que sur `main`.
+  - **chiffres-une-source** : C16 et C17 rouges, déjà rouges avant mes changements.
 - **sante-comptes** : laissé à l'agent intendant.
 
 ## Fichiers touchés
