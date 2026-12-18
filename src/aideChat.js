@@ -80,16 +80,8 @@ export function contexteNormalise(c) {
   };
 }
 
-// L'appareil depuis l'agent utilisateur (l'app ; jamais l'agent lui-même n'est envoyé).
-export function appareilDe(ua, { tactile = false, largeur = 0 } = {}) {
-  const u = String(ua || '');
-  const ipad = /iPad/.test(u) || (/Macintosh/.test(u) && tactile);
-  const systeme = /iPhone|iPod/.test(u) ? 'iOS' : ipad ? 'iPadOS' : /Android/.test(u) ? 'Android' : /CrOS/.test(u) ? 'ChromeOS' : /Mac OS X|Macintosh/.test(u) ? 'macOS' : /Windows/.test(u) ? 'Windows' : /Linux/.test(u) ? 'Linux' : 'autre';
-  const appareil = ipad || (/Android/.test(u) && !/Mobile/.test(u)) ? 'tablette' : /iPhone|iPod|Mobile/.test(u) ? 'telephone' : (systeme === 'autre' ? (largeur && largeur < 600 ? 'telephone' : 'inconnu') : 'ordinateur');
-  const navigateur = /SamsungBrowser/.test(u) ? 'Samsung Internet' : /DuckDuckGo|Ddg\//.test(u) ? 'DuckDuckGo' : /EdgA?\/|EdgiOS/.test(u) ? 'Edge' : /OPR\/|Opera/.test(u) ? 'Opera'
-    : /Vivaldi/.test(u) ? 'Vivaldi' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Orion\//.test(u) ? 'Orion' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'inconnu';
-  return { appareil, systeme, navigateur };
-}
+// L'appareil depuis l'agent utilisateur : src/aideChatAppareil.js (petit, importé par la coque sans ce fichier).
+export { appareilDe } from './aideChatAppareil.js';
 
 // La capture : `data:image/(jpeg|png|webp);base64,…`, bornée, et dont les premiers octets SONT une image de ce type.
 const MAGIE = { jpeg: [0xff, 0xd8, 0xff], png: [0x89, 0x50, 0x4e, 0x47], webp: [0x52, 0x49, 0x46, 0x46] };

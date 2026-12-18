@@ -273,6 +273,7 @@ import ecran_ebay_photos_sante from './es/ebayPhotosSante.js';   // (9 déc.) eB
 import ecran_ebay_europe from './es/ebayEurope.js';   // (9 déc.) eBay : Europe, soldes, authenticité
 import ecran_parrainage20 from './es/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './es/uneQuestion.js';   // (1er déc.) « Une question ? »
+import ecran_aide_chat from './es/aideChat.js';   // (18 déc., lot chat-aide) le chat d'aide
 import ecran_avis_clients from './es/avisClients.js';   // (1er déc.) avis de vrais clients
 import ecran_formule_annuelle from './es/formuleAnnuelle.js';   // (1er déc.) formule annuelle « 2 mois offerts »
 import ecran_ameliorations27 from './es/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
@@ -2817,6 +2818,7 @@ export default {
   ...ecran_satisfaction,
   ...ecran_parrainage20,
   ...ecran_une_question,
+  ...ecran_aide_chat,
   ...ecran_avis_clients,
   ...ecran_formule_annuelle,
   ...ecran_ameliorations27,

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'chat-aide': {
+    en: ['Chat with VRM, in the app', 'Your question, a screenshot: the answer comes here.'],
+    es: ['Habla con VRM, en la app', 'Tu pregunta, una captura: la respuesta llega aquí.'],
+    it: ['Chatta con VRM, nell’app', 'La tua domanda, uno screenshot: la risposta arriva qui.'],
+    de: ['Mit VRM chatten, in der App', 'Deine Frage, ein Bildschirmfoto: Die Antwort kommt hier.'],
+  },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
     es: ['Últimas ventas: ya no hay cuadros vacíos', 'Una miniatura por venta, nada más.'],
