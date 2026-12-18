@@ -76,6 +76,7 @@ import {verifierConfidentialite} from './_lib/confidentialite.js';
 //    (supabase/migrations/005-abonnements.sql). Sinon on s'abonnerait soi-même
 //    depuis la console du navigateur.
 import { utilisateurDe, jetonDe, vendeurExige, baseCloisonnee, lireCommeVendeur } from './_lib/session.js';
+import { routeAnnonce } from './_lib/annonce-incident.js';   // (18 déc., idée 3) le bandeau d'incident posé par Julien
 import { stripeApi, stripePret, stripeModeTest, signatureValide, finPeriode } from './_lib/stripe.js';
 import { configurationRappel } from './_lib/rappel-prelevement.js';   // (16 nov.) le rappel 3 jours avant un prélèvement
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
@@ -2810,6 +2811,14 @@ export default async function handler(req, res) {
   if (mode === 'supprimer-annuler') return m === 'POST' ? annulerSuppression(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'suppression-prevue') return m === 'GET' ? suppressionPrevue(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'mes-donnees') return m === 'GET' ? mesDonnees(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
+  // (18 déc., idée 3) Le bandeau d'incident que Julien pose LUI-MÊME (api/_lib/annonce-incident.js) : GET public, POST le propriétaire seul.
+  if (mode === 'annonce') {
+    const r = await routeAnnonce({ methode: m, corps: m === 'POST' ? await lireCorpsJson(req).catch(() => null) : null,
+      qui: async () => { const u = await utilisateurDe(req).catch(() => undefined); return u === undefined ? undefined : (u && u.id) || null; },
+      proprio: () => proprioAlertes().catch(() => null) });
+    if (m === 'GET' && r.code === 200) res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30');
+    return repondre(res, r.code, r.corps);
+  }
   if (mode === 'signalement') return (m === 'GET' || m === 'POST') ? signalement(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'aide') return (m === 'GET' || m === 'POST') ? demandeAide(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'avis') return (m === 'GET' || m === 'POST') ? avisClients(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (1er déc., lot avis-clients)

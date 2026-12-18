@@ -184,6 +184,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il robot dice tutto ciò che invia', 'Ogni invio a VRM, rifiuto o lettura saltata, con l’ora.'],
     de: ['Der Roboter sagt alles, was er sendet', 'Jedes Senden an VRM, Ablehnung oder übersprungenes Lesen, mit Uhrzeit.'],
   },
+  'bandeau-incident': {
+    en: ['An incident banner for everyone', 'Your sentence at the top of the app, for every seller.'],
+    es: ['Un aviso de incidencia para todos', 'Tu frase arriba en la app, para cada vendedor.'],
+    it: ['Un avviso di incidente per tutti', 'La tua frase in alto nell’app, per ogni venditore.'],
+    de: ['Ein Störungsbanner für alle', 'Dein Satz oben in der App, bei jedem Verkäufer.'],
+  },
   'widget-nouvelle-cle': {
     en: ['iPhone widget: new key', 'The old address stops; paste the new one.'],
     es: ['Widget de iPhone: nueva clave', 'La dirección antigua deja de funcionar; pega la nueva.'],
