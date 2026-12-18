@@ -27,6 +27,7 @@ import { fetchAvecDelai } from './fetch-delai.js';
 import { proprietaireInstallation } from './signalement.js';
 import { lireTout } from './pilotage.js';
 import { classifyOrderStatus } from './ventes-regle.js';
+import { agregerNotes, ID_SATISFACTION } from '../../src/satisfaction.js';
 import { normaliserUsage, ECRANS, BOUTONS_USAGE, ETAPES, PARCOURS, FONCTIONS, SITE_DES_ECRANS, SITES_USAGE, APPAREILS_USAGE, LANGUES_USAGE, CONSERVATION_JOURS, OCTETS_MAX } from '../../src/usage/regle.js';
 
 export const NEUTRE = '00000000-0000-0000-0000-000000000000';
@@ -181,19 +182,24 @@ export function conversionFavoris(envois, transactions, { maintenant = Date.now(
     const d = Date.parse(String(t.d || '')); if (!Number.isFinite(d)) continue;
     (ventes.get(item) || ventes.set(item, []).get(item)).push(d);
   }
-  let vendues = 0, enAttente = 0; const delais = [];
+  // Le TAUX ne se juge que sur les annonces contactées il y a au moins `fenetreJours` jours (sinon une vente
+  // rapide compterait tout de suite et une absence de vente jamais : le taux serait gonflé).
+  let vendues = 0, enAttente = 0, juges = 0, vendusJuges = 0; const delais = [];
   for (const [item, at] of premier) {
     const v = (ventes.get(item) || []).filter((d) => d >= at && d <= at + fenetreJours * JOUR_MS).sort((a, b) => a - b);
-    if (v.length) { vendues++; delais.push((v[0] - at) / JOUR_MS); } else if (maintenant - at < fenetreJours * JOUR_MS) enAttente++;
+    const mur = maintenant - at >= fenetreJours * JOUR_MS;
+    if (mur) juges++;
+    if (v.length) { vendues++; delais.push((v[0] - at) / JOUR_MS); if (mur) vendusJuges++; } else if (!mur) enAttente++;
   }
   const n = premier.size;
-  const juges = n - enAttente;   // une annonce contactée il y a moins de 30 jours sans vente n'est pas encore jugée
-  return { annonces: n, messages: (envois || []).length, vendues, enAttente, taux: juges > 0 ? Math.round((vendues / juges) * 1000) / 10 : null, delaiMedianJours: delais.length ? Math.round(mediane(delais) * 10) / 10 : null, fenetreJours };
+  return { annonces: n, messages: (envois || []).length, vendues, enAttente, juges, vendusJuges, taux: juges > 0 ? Math.round((vendusJuges / juges) * 1000) / 10 : null, delaiMedianJours: delais.length ? Math.round(mediane(delais) * 10) / 10 : null, fenetreJours };
 }
 
 // ── LES LECTURES (propriétaire seul) ────────────────────────────────────────
-export function requetesUsage({ depuis }) {
+export function requetesUsage({ depuis, proprio = NEUTRE }) {
   return {
+    // La note « VRM t'aide-t-il ? » : la note, le mot (masqué par `agregerNotes`) et la date — jamais de qui.
+    satisfaction: `app_data?id=eq.${ID_SATISFACTION}&owner=not.in.(${proprio},${NEUTRE})&select=note:data->reponse->>note,mot:data->reponse->>mot,at:data->reponse->>at`,
     usage: `vrm_usage_jour?jour=gte.${depuis}&select=pseudo,jour,d&order=jour.asc,pseudo.asc`,
     favoris: `app_data?owner=eq.${NEUTRE}&id=like.favoris_file_*&select=id,g:data->groupes`,
   };
@@ -211,12 +217,12 @@ export async function routeUsageAdmin({ utilisateur, env = process.env, fetcher 
   if (String(utilisateur.id).toLowerCase() !== proprio) return { code: 403, corps: { ok: false, raison: 'proprietaire' } };
   if (!frais && memoire && maintenant - memoire.t < CACHE_MS) return { code: 200, corps: { ...memoire.corps, memoire: true } };
   const debut = maintenant - JOURS_LUS * JOUR_MS;
-  const q = requetesUsage({ depuis: jourParis(debut) });
+  const q = requetesUsage({ depuis: jourParis(debut), proprio });
   const { url, service } = cfg(env);
   // La table existe-t-elle ? (migration 062 pas appliquée ⇒ « — » et la raison, jamais 0)
   let tableLue = true;
   try { const r = await fetcher(`${url}/rest/v1/vrm_usage_jour?select=jour&limit=1`, { headers: sbCle(service) }); if (r && r.status === 404) tableLue = false; else if (!r || !r.ok) tableLue = null; } catch (_) { tableLue = null; }
-  const [lignes, files] = await Promise.all([tableLue ? lireTout(env, fetcher, q.usage) : Promise.resolve(null), lireTout(env, fetcher, q.favoris)]);
+  const [lignes, files, notes] = await Promise.all([tableLue ? lireTout(env, fetcher, q.usage) : Promise.resolve(null), lireTout(env, fetcher, q.favoris), lireTout(env, fetcher, q.satisfaction)]);
   const raisons = {};
   let usage = null;
   if (Array.isArray(lignes)) usage = assemblerUsage(lignes, { maintenant, exclu: pseudoUsage(proprio, env) });
@@ -230,9 +236,11 @@ export async function routeUsageAdmin({ utilisateur, env = process.env, fetcher 
     if (Array.isArray(ventes)) favoris = conversionFavoris(envois, ventes, { maintenant });
     else raisons.favoris = 'base';
   } else raisons.favoris = 'base';
+  let satisfaction = null;
+  if (Array.isArray(notes)) satisfaction = agregerNotes(notes); else raisons.satisfaction = 'base';
   // Les vieilles lignes (plus de 13 mois) : purgées en base à chaque lecture (rien d'autre n'est effacé).
   if (tableLue) { try { await fetcher(`${url}/rest/v1/rpc/vrm_usage_purger`, { method: 'POST', headers: { ...sbCle(service), 'Content-Type': 'application/json' }, body: JSON.stringify({ p_jours: CONSERVATION_JOURS }) }); } catch (_) {} }
-  const corps = { ok: true, at: new Date(maintenant).toISOString(), jours: JOURS_LUS, usage, favoris, raisons, memoire: false };
+  const corps = { ok: true, at: new Date(maintenant).toISOString(), jours: JOURS_LUS, usage, favoris, satisfaction, raisons, memoire: false };
   memoire = { t: maintenant, corps };
   return { code: 200, corps };
 }
