@@ -27,7 +27,8 @@ const svg = (h) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http:
 const J = 86400e3;
 
 function baseProches() {
-  const b = base();
+  // La forme RÉELLE des fiches (`vinted_annonce_numeros` avec `numero`, `vinted_used_numeros`) : celle que l'app lit.
+  const b = base({ comptes: 3, formeReelle: true });
   const uid = b.accounts[0].vinted_user_id;
   const L = b.rows.find((r) => r.id === `harvest_${uid}_listings`);
   const A = b.rows.find((r) => r.id === `harvest_${uid}_orders_purchased`);
@@ -43,8 +44,13 @@ function baseProches() {
   );
   // Les quatre annonces sont NUMÉROTÉES (une fiche, comme une vraie mise en ligne) : seules les annonces numérotées sans achat sont à relier.
   const m = b.main[0].data; const fiches = m.vinted_annonce_numeros || (m.vinted_annonce_numeros = {});
-  const used = m.vinted_used_numeros || m.vinted_used_nums || (m.vinted_used_nums = []);
-  L.data.payload.items.slice(0, 4).forEach((it, k) => { const n = 901 + k; fiches[String(it.id)] = { numero: String(n), num: n, title: it.title, size: it.size_title, numberedAt: it.created_at_ts }; used.push(n); });
+  const used = m.vinted_used_numeros || (m.vinted_used_numeros = []);
+  const haut = Math.max(0, ...used.map(Number).filter(Number.isFinite));
+  L.data.payload.items.slice(0, 4).forEach((it, k) => { const n = haut + 1 + k; fiches[String(it.id)] = { numero: String(n), numberedAt: it.created_at_ts, title: it.title, size: it.size_title, photo: it.photo.url, accountId: uid }; used.push(n); });
+  // La lecture PUBLIQUE complète du compte (`harvest_{uid}_enligne`, plus fraîche) doit les porter aussi : sinon la règle « en ligne »
+  // (<enligne-regle>) les dit absentes d'une lecture plus récente — et elles ne sont plus en ligne (juste).
+  const E = b.rows.find((r) => r.id === `harvest_${uid}_enligne`);
+  if (E) { const neuves = L.data.payload.items.slice(0, 4); E.data.ids = [...neuves.map((x) => x.id), ...E.data.ids]; E.data.items = [...neuves.map((x) => ({ id: x.id, title: x.title })), ...E.data.items]; E.data.n = E.data.ids.length; }
   L.data.nItems = L.data.payload.items.length; if (L.data.payload.pagination) L.data.payload.pagination.total_entries = L.data.nItems;
   A.data.payload.my_orders.unshift({ transaction_id: 99700000001, conversation_id: 99700000001, title: 'Puma Suede Classic noir 42', price: { amount: '35.0', currency_code: 'EUR' },
     status: 'Commande finalisée', date: iso(now - 9 * J), transaction_user_status: 'completed', photo: { url: svg(25) } });
@@ -115,6 +121,15 @@ async function ouvrirPuma(pg) {
       await pg.waitForTimeout(800);
       const m = await pg.evaluate(mesure);
       await pg.screenshot({ path: path.join(SHOTS, `feuille-${W}-${th}.png`) });
+      console.log('    feuille : ' + JSON.stringify(await pg.evaluate(() => { const f = document.querySelector('[data-fr-feuille]'); return f ? [...f.querySelectorAll('.n-fr-rangee')].map((r) => r.textContent).filter((t) => /puma|sacai/i.test(t)).slice(0, 6) : []; })));
+      if (process.env.DEBUG_BANC && await pg.evaluate(() => !!document.querySelector('[data-fr-recherche]'))) {
+        await pg.locator('[data-fr-recherche]').fill('puma'); await pg.waitForTimeout(500);
+        console.log('    debug recherche « puma » : ' + JSON.stringify(await pg.evaluate(() => ({ n: document.querySelector('[data-fr-tous]') && document.querySelector('[data-fr-tous]').getAttribute('data-fr-tous'), rangs: [...document.querySelectorAll('[data-fr-tous] .n-fr-rangee')].map((r) => r.textContent).slice(0, 6) }))));
+        await pg.locator('[data-fr-recherche]').fill('a'); await pg.waitForTimeout(400);
+        console.log('    debug genres : ' + JSON.stringify(await pg.evaluate(() => { const t = [...document.querySelectorAll('[data-fr-tous] .n-fr-meta')].map((r) => r.textContent.split(' · ')[0]); const c = {}; for (const x of t) c[x] = (c[x] || 0) + 1; return { c, n: document.querySelector('[data-fr-tous]').getAttribute('data-fr-tous') }; })));
+        console.log('    debug fiches : ' + JSON.stringify(await pg.evaluate(() => { let n = null; try { n = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || 'null'); } catch (_) {} return n ? { nb: Object.keys(n).length, puma: ['7700000001', '7700000003'].map((k) => n[k] || null) } : 'aucune'; })));
+        await pg.locator('[data-fr-recherche]').fill(''); await pg.waitForTimeout(300);
+      }
       console.log('    suggestions : ' + JSON.stringify(m.titres) + ' · ' + JSON.stringify(m.metas) + ' · tous : ' + JSON.stringify(m.tous));
       dit(m.titres.length >= 1 && /Puma Suede Classic/.test(m.titres[0]) && /aujourd/i.test(m.metas[0] || ''), 'S la 1re suggestion est la Puma Suede mise en ligne AUJOURD’HUI', m);
       dit(m.titres.length >= 2 && /Puma Suede Classic/.test(m.titres[1]), 'S … la Puma Suede plus ancienne la suit', m.titres);

@@ -30,7 +30,8 @@ const MUTS = {
   taille: ['src/relier/prochesRelier.js', 'if (tailleC && tailleE && tailleC !== tailleE) continue;', ''],
   chrono: ['src/relier/prochesRelier.js', 'if (Number.isFinite(cible.avantMs) && Number.isFinite(t) && !(t < cible.avantMs)) continue;', ''],
   max: ['src/relier/feuilleRelier.js', 'max = MAX_PROCHES,', 'max = 99,'],
-  branche: ['src/relier/feuilleRelier.js', 'if (cible && lecture && suggestions.length < max) {', 'if (false) {'],
+  branche: ['src/relier/feuilleRelier.js', 'if (cible && lecture) {', 'if (false) {'],
+  autresDevant: ['src/relier/feuilleRelier.js', 'for (const s of tete) pousser(s);', 'for (const s of brutes) pousser(s);'],
   refus: ['src/relier/prochesRelier.js', 'if (cible.refuses instanceof Set && cible.refuses.has(String(el.cle))) continue;', ''],
 };
 
@@ -103,6 +104,11 @@ async function lancer(SRC, bavard = true) {
   dit(cles(f)[0] === 'p0', 'P6 … la plus récente d’abord', cles(f).slice(0, 3));
   const g = sectionsRelier({ elements: articles, cible: achat, lecture, maintenant: MAINT, propositions: { meilleure: { cle: 'suede-ancien' }, autres: [], egalite: false } });
   dit(cles(g)[0] === 'suede-ancien' && g.suggestions[0].meilleure && cles(g)[1] === 'suede-auj', 'P6 la proposition pondérée reste en tête, les proches la complètent', cles(g));
+
+  // P6 bis — une AUTRE proposition de la règle pondérée (pas « meilleure ») ne passe pas devant l'article d'aujourd'hui (mesuré au
+  // banc : la règle d'avant classait l'annonce d'il y a 5 jours devant celle d'aujourd'hui).
+  const h = sectionsRelier({ elements: articles, cible: achat, lecture, maintenant: MAINT, propositions: { meilleure: null, autres: [{ cle: 'suede-ancien', morceaux: [{ cle: 'taille', vars: { taille: '42' } }] }], egalite: false } });
+  dit(cles(h)[0] === 'suede-auj' && cles(h)[1] === 'suede-ancien' && !h.suggestions[1].proche, 'P6 une autre proposition pondérée se range par fraîcheur : aujourd’hui d’abord, sa raison gardée', cles(h));
 
   // ── P7 — les sources ──
   const mod = sansCommentaires(fs.readFileSync(path.join(SRC, 'relier/prochesRelier.js'), 'utf8'));

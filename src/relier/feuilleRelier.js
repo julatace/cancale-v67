@@ -52,21 +52,21 @@ export function sectionsRelier({ elements = [], certains = [], propositions = nu
   const suggestions = [];
   const p = propositions && typeof propositions === 'object' ? propositions : {};
   const brutes = [...(p.meilleure ? [{ ...p.meilleure, _meilleure: true }] : []), ...(Array.isArray(p.autres) ? p.autres : [])];
-  for (const s of brutes) {
-    const k = cleDe(s);
-    if (!k || pris.has(k) || ec.has(k) || !parCle.has(k) || suggestions.length >= max) continue;
-    pris.add(k);
-    suggestions.push({ el: parCle.get(k), meilleure: !!s._meilleure, raison: s.raison || '', morceaux: Array.isArray(s.morceaux) ? s.morceaux : [] });
-  }
-  if (cible && lecture && suggestions.length < max) {
+  const pousser = (s, extra = {}) => { const k = cleDe(s); if (!k || pris.has(k) || ec.has(k) || !parCle.has(k) || suggestions.length >= max) return;
+    pris.add(k); suggestions.push({ el: parCle.get(k), meilleure: !!s._meilleure, raison: s.raison || '', morceaux: Array.isArray(s.morceaux) ? s.morceaux : [], ...extra }); };
+  if (cible && lecture) {
+    // (18 déc., relier-achat-suggestions) LA meilleure (« très probable », ou nettement devant) reste en tête ; les AUTRES
+    // propositions de la règle pondérée et les proches sont rangées ENSEMBLE par l'ordre des proches (ressemblance + fraîcheur :
+    // l'article mis en ligne aujourd'hui avant celui d'il y a 5 jours) ; une autre que les proches n'ont pas retenue vient après.
+    const tete = brutes.filter((s) => s._meilleure);
+    for (const s of tete) pousser(s);
+    const autres = brutes.filter((s) => !s._meilleure);
+    const parCleAutre = new Map(autres.map((s) => [cleDe(s), s]));
     let proches = [];
-    try { proches = prochesRelier({ cible, elements: els.filter((x) => !pris.has(cleDe(x)) && !ec.has(cleDe(x))), ...lecture, maintenant, max: max - suggestions.length }); } catch (_) { proches = []; }
-    for (const p of proches) {
-      if (pris.has(p.cle) || suggestions.length >= max) continue;
-      pris.add(p.cle);
-      suggestions.push({ el: parCle.get(p.cle), meilleure: false, raison: '', morceaux: p.morceaux, proche: true });
-    }
-  }
+    try { proches = prochesRelier({ cible, elements: els.filter((x) => !pris.has(cleDe(x)) && !ec.has(cleDe(x))), ...lecture, maintenant, max: els.length }); } catch (_) { proches = []; }
+    for (const pr of proches) { const a = parCleAutre.get(pr.cle); if (a) pousser(a); else pousser({ cle: pr.cle, morceaux: pr.morceaux }, { proche: true }); }
+    for (const s of autres) pousser(s);
+  } else for (const s of brutes) pousser(s);
   const restants = els.filter((x) => !pris.has(cleDe(x)));
   const liste = restants.filter((x) => correspond(x, q))
     .sort((a, b) => (Number.isFinite(b.t) ? b.t : -Infinity) - (Number.isFinite(a.t) ? a.t : -Infinity));
