@@ -159,8 +159,16 @@ const ouvrir = async (pg, id) => {
     // Ordinateur (tableau de travail) : cocher la ligne, puis « Republier à la main » (action directe, ou « Plus d'actions »).
     await pg.locator(coche).first().check({ force: true, timeout: 5000 }).catch(() => {});
     await pg.waitForSelector('[data-tt-barre-sel]', { timeout: 8000 }).catch(() => {});
-    if (!(await pg.$('[data-tt-action-directe="main"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="main"]', { timeout: 6000 }).catch(() => {}); }
-    await clic(pg, '[data-tt-action-directe="main"], [data-tt-action="main"]');
+    // (18 déc.) Depuis le 14 déc. la barre dit « Republier » (le CHOIX), puis « À la main » — comme republier-main-parcours.
+    // L'ancienne action directe « main » n'existe plus : à 1512 ce banc ne trouvait plus la feuille.
+    await pg.waitForSelector('[data-tt-action-directe="recreer"]', { timeout: 8000 }).catch(() => {});
+    if (!(await pg.$('[data-tt-action-directe="recreer"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="recreer"]', { timeout: 6000 }).catch(() => {}); }
+    for (let essai = 0; essai < 3 && !(await pg.$('[data-choix-republier]')); essai++) {
+      await pg.waitForTimeout(essai ? 600 : 250);
+      await clic(pg, '[data-tt-action-directe="recreer"], [data-tt-action="recreer"]');
+      await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 4000 }).catch(() => {});
+    }
+    await clic(pg, '[data-choix-republier-option="main"]');
   } else if (await pg.$(g)) {
     await decouvrirGestes(pg, g); await clic(pg, g);
     if (process.env.DEBUG_RM) { await pg.waitForTimeout(800); console.log('    menu ' + id + ' : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 30))))); }
