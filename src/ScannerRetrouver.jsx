@@ -700,7 +700,8 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
           <i/><i/><i/><i/><span className="vrm-rtv-coche"><Icone d={I_COCHE} taille={26}/></span>
         </div>
       ) : null}
-      {bandeau ? (
+      {/* (18 déc.) Le code de retrait déjà montré en grand sur la fiche n'est pas redit dans la pastille du haut. */}
+      {bandeau && !(res && res.etat === 'un' && res.trouve && res.trouve.code && normaliserN(res.trouve.code) === normaliserN(bandeau.code)) ? (
         <p className="vrm-rtv-lu-bandeau" data-scan-u-lu={normaliserN(bandeau.code)} aria-hidden="true">
           {genreBandeau ? <small data-scan-u-genre="">{genreBandeau}</small> : null}<span className="vrm-rtv-mono">{court(bandeau.code)}</span>
         </p>
