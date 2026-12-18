@@ -121,6 +121,21 @@ async function lecteurWasm() {
   } };
 }
 
+// (18 déc., lot scanner-colis) TOUS les codes-barres d'une IMAGE (la page d'un bordereau PDF rendue) : le même lecteur que la
+// caméra, plus de symboles par image (une étiquette en porte plusieurs). Rend [valeur…], ou null (pas su : pas de lecteur).
+let idImage = 0;
+export async function lireCodesImage(img) {
+  if (!img || !img.data || !img.width || !img.height) return null;
+  if (typeof Worker === 'undefined' || typeof WebAssembly === 'undefined') return null;
+  const t = lancerTravailleur(); if (!t) return null;
+  try { await t.pret; } catch (_) { return null; }
+  if (t.mort) return null;
+  const id = 'image-' + (++idImage);
+  const buf = img.data.buffer.slice(0);
+  const r = await new Promise((ok) => { t.attente.set(id, ok); t.w.postMessage({ id, buf, w: img.width, h: img.height, tous: true }, [buf]); });
+  return r && Array.isArray(r.vals) && !t.mort ? r.vals : null;
+}
+
 // Un lecteur `{ detect(video, zone) → Promise<[rawValue…]> }`, ou null.
 export async function creerLecteur() {
   try {

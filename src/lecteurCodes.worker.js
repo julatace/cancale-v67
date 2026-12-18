@@ -13,7 +13,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { readBarcodes, prepareZXingModule } from 'zxing-wasm/reader';
 import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
-import { OPTIONS_LECTEUR, imagePlate } from './lecteurCodesOptions.js';
+import { OPTIONS_LECTEUR, OPTIONS_PAGE, imagePlate } from './lecteurCodesOptions.js';
 
 // Les formats et réglages : src/lecteurCodesOptions.js (18 déc. : plusieurs codes par image, négatif essayé — mesuré là).
 const OPTIONS = OPTIONS_LECTEUR;
@@ -46,7 +46,7 @@ self.onmessage = async (ev) => {
     const img = d.bitmap ? pixelsDe(d.bitmap, d.w, d.h) : { width: d.w, height: d.h, data: new Uint8ClampedArray(d.buf) };
     // (18 déc.) Une image sans aucun contraste (noire) est DITE : le fil de l'écran essaie alors l'autre découpe.
     plat = imagePlate(img.data, img.width, img.height);
-    const r = plat ? [] : await readBarcodes(img, OPTIONS);
+    const r = plat ? [] : await readBarcodes(img, d.tous ? OPTIONS_PAGE : OPTIONS);
     vals = [...new Set((r || []).filter((x) => x && x.isValid && x.text).map((x) => x.text))];
   } catch (_) { vals = []; }
   // Le tampon revient (transféré) : le fil de l'écran le réutilise, aucune allocation par image.

@@ -111,6 +111,7 @@ const DUREES_CI = {
 // ses morceaux). Sans elles, sans-feuille-seule (486 s), onglets-v3, navigation-tache… comptaient 120 s, partaient en dernier et
 // allongeaient leur part. Toujours l'ORDRE de départ seulement. ventes-ligne-propre et ventes-ligne-etat : après ci-sante (36 et 49 s ici).
 Object.assign(DUREES_CI, {
+  'scanner-lecture': 200,   // (18 déc., scanner-colis) 6 scènes, caméra simulée
   'annulation-email': 120,   // (13 déc., annulation-email) 390 sombre × 3 variantes
   'vente-mail-annonce-direct': 200,   // (16 déc.) tel + ordi × (photo, sans photo), l'e-mail rangé app ouverte
   'sans-filigrane': 300,   // (13 déc., sans-filigrane) 4 combinaisons × 2 parcours

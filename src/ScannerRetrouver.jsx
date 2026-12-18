@@ -134,10 +134,10 @@ const sorteDe = (e) => {
 };
 const ouvrirLib = (e) => tr('scan.r.ouvrir.' + (SORTES.includes(e && e.sorte) ? e.sorte : 'colis'));
 
-function Vignette({ e, Photo, grande = false }) {
+function Vignette({ e, Photo, grande = false, tres = false }) {
   return (
-    <span className={'vrm-rtv-photo' + (grande ? ' is-grande' : '')} aria-hidden="true">
-      {e && e.photo && Photo ? <Photo src={e.photo} alt="" decoding="async" loading="lazy"/> : <Icone d={I_BOITE} taille={grande ? 34 : 22}/>}
+    <span className={'vrm-rtv-photo' + (tres ? ' is-tres-grande' : grande ? ' is-grande' : '')} aria-hidden="true">
+      {e && e.photo && Photo ? <Photo src={e.photo} alt="" decoding="async" loading="lazy"/> : <Icone d={I_BOITE} taille={tres ? 40 : grande ? 34 : 22}/>}
     </span>
   );
 }
@@ -147,7 +147,8 @@ function Fiche({ e, lu, Photo, onOuvrir }) {
   return (
     <div className="vrm-rtv-fiche" data-scan-r-fiche={`${e.sorte}:${e.cle}`} data-scan-r-sorte={e.sorte} data-scan-r-num={e.num || ''}>
       <div className="vrm-rtv-fiche-tete">
-        <Vignette e={e} Photo={Photo} grande/>
+        {/* (18 déc.) Julien : « je vois ce qui est censé être dedans » — la photo de l'article d'abord, en grand. */}
+        <Vignette e={e} Photo={Photo} tres/>
         <div className="vrm-rtv-fiche-id">
           <span className="vrm-rtv-kicker" data-scan-r-kicker="">{sorteDe(e)}</span>
           {e.num ? <span className="vrm-rtv-plaque" data-scan-r-plaque={e.num}><small>N°</small>{e.num}</span> : null}
@@ -289,7 +290,8 @@ function FicheAchat({ e, lu, Photo, onOuvrir, onRanger, onPasCa, onRelierVente }
           {e.lieu ? <span className="vrm-rtv-lieu vrm-sensible" data-stream-type="adresse">{e.lieu}</span> : null}
         </div>
       ) : null}
-      <p className="vrm-rtv-lu" data-scan-r-lu={lu ? lu.suivi : ''}>{lu && lu.nom ? `${lu.nom} · ` : ''}{lu ? court(lu.suivi) : ''}</p>
+      {/* (18 déc.) Le code lu n'est pas redit quand c'est le code de retrait déjà affiché en grand. */}
+      <p className="vrm-rtv-lu" data-scan-r-lu={lu ? lu.suivi : ''} hidden={!!(lu && e.code && normaliserN(lu.suivi) === normaliserN(e.code))}>{lu && lu.nom ? `${lu.nom} · ` : ''}{lu ? court(lu.suivi) : ''}</p>
       <BlocNumero s={suite}/>
       {suite.su && suite.etat === 'vendue' ? (
         <button type="button" className="vrm-rtv-plein" data-scan-a-plein="vente" data-scan-a-ouvrir-vente={suite.vente.tx}
@@ -423,7 +425,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
         // (29 nov., lot achats-plus) Le code a été LU comme un n° (un GeoLabel Colissimo, un DataMatrix qui porte l'ID13) :
         // c'est CE n°, imprimé en clair sur l'étiquette, qu'on y cherche — pas la chaîne entière du code (adresse, poids…).
         const codeE = lu && normaliserCode(lu.suivi).length >= CODE_MIN ? normaliserCode(lu.suivi) : code;
-        chercherCodeSources(codeE, S.chercheurs).then((rc) => {
+        chercherCodeSources(codeE, S.chercheurs, { brut: String(brut), suivi: lu && lu.suivi ? String(lu.suivi) : '' }).then((rc) => {
           n.current += 1;
           if (rc.etat === 'un' || rc.etat === 'plusieurs') {
             vibrer(40); bip.current(true); setChoisi(null);

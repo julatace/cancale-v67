@@ -77,6 +77,17 @@ const ETIQUETTES = {
   colissimo: (id13) => ({ l: 100, h: 80, elements: [
     { texte: '%007500111' + id13.slice(0, 12) + '250250', format: 'Code128', x: 8, y: 6, mod: 0.33, h: 14 },
     { texte: 'FR75001 ' + id13 + ' 0250 X', format: 'DataMatrix', x: 66, y: 30, mod: 0.6 }], textes: [{ x: 8, y: 30, l: 50, h: 40 }] }),
+  // Relais Colis : un QR de tri, le Code 128 du n° de colis.
+  relaiscolis: (n) => ({ l: 100, h: 60, elements: [
+    { texte: 'RC TRI 35 0042', format: 'QRCode', x: 4, y: 10, mod: 0.7 },
+    { texte: n, format: 'Code128', x: 32, y: 14, mod: 0.38, h: 18 }], textes: [{ x: 32, y: 36, l: 60, h: 12 }] }),
+  // Vinted Go / InPost : un DataMatrix de tri, le Code 128 du n° de colis (24 chiffres).
+  vintedgo: (n) => ({ l: 100, h: 60, elements: [
+    { texte: 'VGO 0750 L 12', format: 'DataMatrix', x: 4, y: 12, mod: 0.6 },
+    { texte: n, format: 'Code128', x: 26, y: 15, mod: 0.32, h: 18 }], textes: [{ x: 26, y: 38, l: 60, h: 12 }] }),
+  // DPD : le Code 128 « % » (code postal + n° de colis à 14 chiffres + service + pays).
+  dpd: (quatorze) => ({ l: 100, h: 60, elements: [
+    { texte: '%0035260' + quatorze + '101250', format: 'Code128', x: 6, y: 14, mod: 0.33, h: 20 }], textes: [{ x: 6, y: 38, l: 70, h: 12 }] }),
   // Le code de retrait en QR (l'écran de l'app du transporteur).
   retrait: (code) => ({ l: 60, h: 60, elements: [{ texte: code, format: 'QRCode', x: 15, y: 15, mod: 1.2 }] }),
 };

@@ -22,6 +22,8 @@ export const OPTIONS_LECTEUR = Object.freeze({
   formats: FORMATS_LECTEUR, tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true,
   maxNumberOfSymbols: SYMBOLES_PAR_IMAGE, textMode: 'Plain',
 });
+// (18 déc.) La PAGE d'un bordereau PDF rendue (src/ecrans/Comptabilite.jsx `codesEtiquettePdf`) : tous ses codes.
+export const OPTIONS_PAGE = Object.freeze({ ...OPTIONS_LECTEUR, maxNumberOfSymbols: 16 });
 
 // Une image « plate » (aucun contraste) : la caméra n'a rien donné (image noire). Mesuré sur un échantillon de pixels.
 export function imagePlate(data, w, h) {
