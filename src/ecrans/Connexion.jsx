@@ -20,6 +20,8 @@ import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTING
 // (11 nov., lot traduction) Les textes visibles passent par `tr()` (src/i18n/index.js) :
 // `t` est pris partout dans ce fichier comme nom de variable, d'où l'alias `tr`.
 import ChoixLangue from "../i18n/ChoixLangue.jsx";
+import { Pourquoi } from '../natif/Actions.jsx';
+import './connexion-encre.css';   // (18 déc. soir) la direction « Encre » de la page de connexion
 // (16 déc., onboarding) « Vérifie ton e-mail » : l'étape du code, à part (chargée quand elle sert, ses textes avec elle).
 const CodeEmail = lazySur(() => import('../codeEmail/CodeEmail.jsx'));
 
@@ -412,7 +414,8 @@ function AuthScreen() {
     : ((/[?&]inscription(=|&|$)/.test(window.location.search || '') || PARRAIN_DU_LIEN || PARTENAIRE_DU_LIEN) ? 'up'
     // 5.328 : « Mot de passe oublié ? » dans la carte de l'extension.
     : /[?&]mot-de-passe-oublie(=|&|$)/.test(window.location.search || '') ? 'reset' : 'in')); // in · up · reset · newpw
-  const [email, setEmail] = React.useState('');
+  // (18 déc.) Arrivé par un lien de confirmation ouvert dans un autre navigateur : l'adresse du compte, déjà tapée.
+  const [email, setEmail] = React.useState(() => (AUTH_REDIRECT && typeof AUTH_REDIRECT.email === 'string' && AUTH_REDIRECT.email) || '');
   // Le prénom demandé à l'inscription : il sert au bonjour de l'accueil, rien
   // d'autre. Rangé dans le même réglage synchronisé que le champ de Réglages
   // (§11) — un seul propriétaire, `vrm_prenom`.
@@ -424,7 +427,7 @@ function AuthScreen() {
   const [fournisseurEnCours,setFournisseurEnCours]=React.useState('');
   const demandeEnCours=React.useRef(false);
   const [err, setErr] = React.useState(() => (AUTH_REDIRECT && AUTH_REDIRECT.error) || '');
-  const [info, setInfo] = React.useState('');
+  const [info, setInfo] = React.useState(() => (AUTH_REDIRECT && AUTH_REDIRECT.info) || '');
   // (13 nov., lot 54) « Offert par <nom choisi> » : lu SANS session par le code du lien (le nom seul).
   // `undefined` en cours · `null` pas su (rien n'est dit) · { ouvert, connu, nom }.
   const [apercuParrain, setApercuParrain] = React.useState(undefined);
@@ -504,12 +507,57 @@ function AuthScreen() {
     else { setNeedConfirm(false); setInfo(tr('auth.info.adresseConfirmee')); }
     return r;
   };
-  const renvoyerCode = async () => {
+  // (18 déc.) UN renvoi en vol à la fois, qu'il vienne du toucher ou de l'envoi automatique : un toucher pendant l'envoi
+  // automatique attend le MÊME envoi (jamais deux e-mails, le second invaliderait le premier code).
+  const renvoiEnVol = React.useRef(null);
+  const renvoyerCode = () => renvoiEnVol.current || (renvoiEnVol.current = (async () => {
     const r = await authResendConfirm(email);
     if (!r.ok) { if (r.attente) { setFinRenvoi(Date.now() + r.attente * 1000); return null; } return r; }
     setFinRenvoi(Date.now() + 60 * 1000);   // Supabase refuse un nouvel e-mail avant 60 s : l'attente se voit, sans essai raté
     return r;
-  };
+  })().finally(() => { renvoiEnVol.current = null; }));
+  // (18 déc., inscription-connexion) LE LIEN TOUCHÉ AILLEURS CONNECTE ICI. Mesuré : un lien de confirmation ouvert dans
+  // un autre navigateur (Mail de l'iPhone → Safari, alors que VRM est l'app de l'écran d'accueil ; ou sur un autre
+  // appareil) confirme bien l'adresse chez Supabase, mais cette app restait sur « Vérifie ton e-mail », sans code à taper.
+  // Ici, l'adresse et le mot de passe sont encore là (en mémoire, jamais rangés) : au RETOUR sur l'app (elle redevient
+  // visible, reprend la main) et toutes les 30 s tant qu'elle est visible, on retente la connexion EN SILENCE. Adresse
+  // confirmée ⇒ la session, l'app s'ouvre ; pas encore ⇒ rien n'est dit. Bornes : une tentative à la fois, 12 s au moins
+  // entre deux, 30 au plus, jamais sans jeton anti-robot (la route est protégée), jamais un 429 répété (arrêt).
+  const surveillance = React.useRef({ dernier: 0, n: 0, enCours: false, stop: false });
+  React.useEffect(() => {
+    if (!needConfirm || mode !== 'in' || !email.trim() || !pw) return undefined;
+    const sv = surveillance.current; sv.stop = false;
+    const essayer = async () => {
+      if (sv.stop || sv.enCours || sv.n >= 30 || demandeEnCours.current) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (Date.now() - sv.dernier < 12000) return;
+      if (captchaActif() && etatCaptcha().statut !== 'pret') return;
+      sv.enCours = true; sv.dernier = Date.now(); sv.n++;
+      let r = null; try { r = await authSignIn(email, pw); } catch (_) { r = null; }
+      sv.enCours = false;
+      if (sv.stop) return;
+      if (r && r.ok) { sv.stop = true; setInfo(tr('code.confirmeConnexion')); setTimeout(() => location.reload(), 300); return; }
+      // Trop de demandes, ou le mot de passe n'est plus le bon : on se tait et on arrête (le code et « Renvoyer » restent).
+      if (r && !r.ok && !r.needsConfirm && !r.captcha) sv.stop = true;
+    };
+    const auRetour = () => { if (document.visibilityState !== 'hidden') { sv.dernier = Math.min(sv.dernier, Date.now() - 12000); essayer(); } };
+    document.addEventListener('visibilitychange', auRetour);
+    window.addEventListener('focus', auRetour);
+    window.addEventListener('pageshow', auRetour);
+    const t = setInterval(() => { if (Date.now() - sv.dernier >= 30000) essayer(); }, 5000);
+    sv.dernier = Date.now();   // pas tout de suite : l'e-mail vient de partir
+    return () => { sv.stop = true; document.removeEventListener('visibilitychange', auRetour); window.removeEventListener('focus', auRetour); window.removeEventListener('pageshow', auRetour); clearInterval(t); };
+  }, [needConfirm, mode, email, pw]);
+  // (18 déc.) Arrivé sur « Vérifie ton e-mail » par la CONNEXION (compte jamais confirmé, l'e-mail d'inscription est
+  // peut-être vieux, perdu ou expiré) : un code NEUF part tout seul, dès que l'anti-robot est prêt — l'écran dit
+  // « Code envoyé à … », c'est vrai. Une fois par arrivée ; une attente imposée par Supabase se décompte sur « Renvoyer ».
+  const [envoiAuto, setEnvoiAuto] = React.useState(false);
+  React.useEffect(() => {
+    if (!envoiAuto || !needConfirm) return;
+    if (captchaActif() && captcha.statut !== 'pret') return;
+    setEnvoiAuto(false);
+    renvoyerCode().catch(() => {});
+  }, [envoiAuto, needConfirm, captcha.statut]);   // eslint-disable-line react-hooks/exhaustive-deps
   const lienConnexion = async () => {
     const r = await authMagicLink(email);
     if (!r.ok && r.attente) { setFinRenvoi(Date.now() + r.attente * 1000); return null; }
@@ -556,7 +604,7 @@ function AuthScreen() {
         else location.reload();
       } else {
         const r = await authSignIn(email, pw);
-        if (!r.ok) { setErr(r.needsConfirm?'':r.error); setNeedConfirm(!!r.needsConfirm); }
+        if (!r.ok) { setErr(r.needsConfirm?'':r.error); setNeedConfirm(!!r.needsConfirm); if (r.needsConfirm) { setInfo(''); setEnvoiAuto(true); } }
         // Rechargement volontaire après connexion : l'app relit alors le cloud
         // du bon vendeur depuis un état propre. Sans ça, un composant déjà monté
         // pourrait garder en mémoire les données du vendeur précédent.
@@ -588,7 +636,8 @@ function AuthScreen() {
   // à gauche, sur l'ardoise de la page d'accueil ; le formulaire à droite),
   // un en-tête de marque sur téléphone. La logique ne change pas.
   return (
-    <div className="vrm-cx" data-espace="autres" data-connexion="">
+    // (18 déc. soir) La direction « Encre » (src/ecrans/connexion-encre.css) : une colonne, le logo, une phrase, UN plein.
+    <div className="vrm-cx" data-espace="autres" data-connexion="" data-cx-direction="encre" data-cx-mode={mode}>
       <style>{`
 .vrm-cx{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;background:${C.bg}}
 .vrm-cx-marque{position:relative;overflow:hidden;background:#1D1D1F;color:#F5F5F7;padding:calc(18px + env(safe-area-inset-top)) 20px 64px}
@@ -720,8 +769,9 @@ function AuthScreen() {
                 qui n'a pas répondu (réseau, base lente) ne fait plus dire à une
                 personne qui s'inscrit que ses données seront partagées — seul un
                 « colonne absente » MESURÉ (400) le dit ; sinon, rien. */}
+            {/* (18 déc. soir, revue des planches) Une phrase de 8 mots au plus ; le détail sous « Pourquoi ? » (§7). */}
             {mode==='up' ? (CLOISONNE
-              ? tr('auth.sous.cloisonne')
+              ? <>{tr('auth.sous.cloisonne')}<Pourquoi attrs={{ 'data-cx-pourquoi': 'cloisonne' }}>{tr('auth.sous.cloisonne.pourquoi')}</Pourquoi></>
               : SCHEMA_MESURE ? tr('auth.sous.pasCloisonne') : null)
              : mode==='reset' ? tr('auth.sous.reset')
              : mode==='newpw' ? tr('auth.sous.newpw')
@@ -793,7 +843,6 @@ function AuthScreen() {
           {mode!=='reset' && (
             <div className="vrm-cx-champ"><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:6}}>
                 <label htmlFor="vrm-cx-password">{mode==='newpw'?tr('auth.titre.newpw'):tr('auth.champ.mdp')}</label>
-                {mode==='in' && <button type="button" disabled={busy} onClick={()=>changerMode('reset')} className="vrm-cx-oublie">{tr('auth.oublie')}</button>}
               </div>
               <span className="vrm-cx-secret">
                 <input id="vrm-cx-password" type={motDePasseVisible?'text':'password'} autoComplete={(mode==='up'||mode==='newpw')?'new-password':'current-password'} required
@@ -814,7 +863,7 @@ function AuthScreen() {
           {/* Le décompte vit sur le bouton qui envoie (inscription, mot de passe
               oublié, « Renvoyer » d'un compte pas confirmé) ; sinon dans la phrase. */}
           {enAttenteEmail && !(mode==='reset'&&resetEnvoye) && <div role="status" aria-live="polite" data-auth-attente={resteAttente} style={{fontSize:13,color:C.text,background:`${C.warn}12`,border:`1px solid ${C.warn}44`,borderRadius:12,padding:'9px 11px',marginBottom:10,lineHeight:1.4}}>{(mode==='up'||mode==='reset'||(mode==='in'&&needConfirm)) ? tr('auth.delai.bouton') : tr('auth.delai.secondes', { n: resteAttente })}</div>}
-          {info && <div role="status" aria-live="polite" style={{fontSize:13,color:C.accentTexte,background:`${C.accent}12`,border:`1px solid ${C.accent}44`,borderRadius:12,padding:'9px 11px',marginBottom:10,lineHeight:1.4}}>{info}</div>}
+          {info && <div role="status" aria-live="polite" data-auth-info="" style={{fontSize:13,color:C.accentTexte,background:`${C.accent}12`,border:`1px solid ${C.accent}44`,borderRadius:12,padding:'9px 11px',marginBottom:10,lineHeight:1.4}}>{info}</div>}
 
           {/* (8 nov., Julien) « Tu as déjà un lien qui ne s'ouvre pas ? … colle le
               lien reçu » le déroutait : la page de récupération propose elle-même
@@ -874,6 +923,8 @@ function AuthScreen() {
             ) : (
               <span style={{fontSize:15,color:C.muted,fontWeight:600}}>{tr('auth.inscriptionsBientot')}</span>
             ))}
+            {/* (18 déc. soir, « Encre ») « Mot de passe oublié ? » sur la ligne du bas, en face de « Créer un compte ». */}
+            {mode==='in' && <button type="button" disabled={busy} onClick={()=>changerMode('reset')} className="vrm-cx-oublie">{tr('auth.oublie')}</button>}
             {mode==='reset' && (
               <button type="button" disabled={busy} onClick={()=>changerMode('in')}
                 style={{border:'none',background:'transparent',color:C.muted,fontSize:15,fontWeight:600,cursor:'pointer',padding:0,fontFamily:'inherit'}}>
@@ -893,6 +944,7 @@ function AuthScreen() {
         {mode==='in' && !__lier && <div className="vrm-cx-exemple" data-cx-exemple="">
           <p>{tr('auth.exemple.note')}</p>
           <a href="/?exemple" data-cx-exemple-entrer="">{tr('auth.exemple')}</a>
+          <Pourquoi attrs={{ 'data-cx-pourquoi': 'exemple' }}>{tr('auth.exemple.pourquoi')}</Pourquoi>
         </div>}
         <LiensLegaux/>
         {/* (11 nov., lot traduction) La langue, avant même d'avoir un compte. */}

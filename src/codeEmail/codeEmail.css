@@ -70,6 +70,7 @@
 @keyframes vrmCodeSecousseA { 0% { transform: translateX(0); } 18% { transform: translateX(-8px); } 36% { transform: translateX(7px); } 54% { transform: translateX(-5px); } 72% { transform: translateX(3px); } 100% { transform: translateX(0); } }
 .vrm-code[data-code-etat="envoi"] .vrm-code-case, .vrm-code[data-code-etat="bon"] .vrm-code-case { opacity: .72; }
 
+.vrm-code-oulien { margin: 12px 0 0; font-size: 14px; line-height: 18px; color: var(--vc-gris); }
 .vrm-code-pied { width: 100%; display: flex; flex-direction: column; align-items: center; min-height: 80px; }
 .vrm-code-message { margin: 16px 0 0; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--vc-encre); }
 .vrm-code-renvoi { margin: 18px 0 0; font-size: 15px; line-height: 20px; color: color-mix(in srgb, var(--vc-encre) 80%, transparent); }
