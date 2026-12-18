@@ -184,6 +184,8 @@ export const NOUVEAUTES = Object.freeze([
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   // (16 déc., compte-pro-siret) docs/passation/2026-12-16-compte-pro-siret.md : compte Vinted Pro ⇒ SIRET ⇒ registre officiel ⇒ Ma facture + URSSAF sur SON « C'est bien moi ».
   { id: 'compte-pro-siret', date: '2026-12-16', titre: 'Compte pro : ta facture remplie par ton SIRET', phrase: 'Registre officiel lu, rien écrit sans ton « C’est bien moi ».', tab: 'invoices', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (17 déc., objectif-mois-17dec) docs/passation/2026-12-17-objectif-recap.md : l'anneau de l'objectif du mois sur Aujourd'hui.
+  { id: 'objectif-mois-17dec', date: '2026-12-17', titre: 'Ton objectif du mois, en anneau', phrase: 'Vendu sur l’objectif, le pourcentage, les jours qui restent.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-oma]' },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   // (16 déc., messages-restes) repris de #2031 : la raison sur la carte d'offre, « Toutes · Non lues » partout.
   { id: 'messages-offre-raison', date: '2026-12-16', titre: 'L’offre dit pourquoi elle est grisée', phrase: 'Une ligne sur la carte ; filtres « Toutes · Non lues ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },

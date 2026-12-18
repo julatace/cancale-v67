@@ -328,6 +328,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’offerta dice perché è grigia', 'Una riga sulla scheda; filtri «Tutte · Non lette».'],
     de: ['Das Angebot sagt, warum es grau ist', 'Eine Zeile auf der Karte; Filter „Alle · Ungelesen“.'],
   },
+  'objectif-mois-17dec': {
+    en: ['Your monthly goal, as a ring', 'Sold against the goal, the percentage, the days left.'],
+    es: ['Tu objetivo del mes, en anillo', 'Vendido frente al objetivo, el porcentaje, los días que quedan.'],
+    it: ['Il tuo obiettivo del mese, ad anello', 'Venduto rispetto all’obiettivo, la percentuale, i giorni rimasti.'],
+    de: ['Dein Monatsziel als Ring', 'Verkauft gegenüber dem Ziel, der Prozentsatz, die verbleibenden Tage.'],
+  },
   'achats-journee': {
     en: ['Purchases by day, week, month', 'Average order, bars, brands bought and sold, margins.'],
     es: ['Compras del día, semana, mes', 'Cesta media, barras, marcas compradas y vendidas, márgenes.'],
