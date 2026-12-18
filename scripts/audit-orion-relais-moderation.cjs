@@ -72,6 +72,10 @@ async function ouvrirPage() {
   const page = await nav.newPage();
   const vus = [];
   const etat = { sansMeta: false };
+  // Aucun banc ne joint Internet (garde réseau de la CI) : tout ce qui n'est pas la page servie ci-dessous
+  // (ex. `api.vinted.fr/escrow-orders/…`, la liste des commandes lue sur l'hôte de l'API) est coupé ici.
+  // Enregistrée AVANT la route de la page : Playwright essaie la DERNIÈRE route en premier (§6.6).
+  await page.route('**/*', (r) => r.abort('blockedbyclient'));
   await page.route('https://www.vinted.fr/**', (r) => {
     const u = r.request().url(), h = r.request().headers();
     if (!/\/api\//.test(u)) return r.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><html><head>${etat.sansMeta ? '' : `<meta name="csrf-token" content="${JETON_PAGE}">`}</head><body>Vinted (banc)</body></html>` });
