@@ -66,3 +66,19 @@ nouvelle version sur l'appareil qui les a posés. Puis recharger l'onglet vinted
 ## Incertain
 Si Vinted a changé ses requêtes depuis le 8 déc., seul une nouvelle capture le dira : Observateur allumé pendant que
 Vintex republie, modifie un prix, masque et refuse une offre.
+
+## Suite (18 déc. après-midi) — republication acceptée affichée « à reprendre » (ext. 5.701.0)
+
+Capture de Julien (données réelles, gardée hors du dépôt) : « Republication · 0 sur 1 », « Modifications terminées », coffre/brouillon/suppression faits, « En ligne : arrêtée ici ».
+
+Mesuré en base (lecture seule, scalaires) : la mise en ligne de 15:09 (UTC) a été ACCEPTÉE (200, `code` 0, `item.id` rendu). La relecture n'interrogeait que la page 1 du dressing (20 annonces, ordre « pertinence ») : la nouvelle annonce n'y était pas (vérification de Vinted ou simple ordre), d'où « à reprendre ».
+
+Corrigé (`background.js`) :
+- après la completion, si Vinted a rendu un identifiant, VRM relit CETTE annonce par son identifiant (`annonceParId`, GET `item_upload/items/{id}`) ; en ligne ⇒ fait ;
+- sinon « Publiée · Vinted vérifie » (état `verification`, compté FAIT dans « 1 sur 1 »), jamais « à reprendre » ni « arrêtée » ; `suiviVerifTick` la relit SEUL (lecture seule, budget de lecture, compte de l'onglet), 3 à 8 min au hasard entre deux relectures, 6 fois au plus, puis « En ligne » au bilan ;
+- « Reprendre » sur une annonce en vérification ne renvoie rien ;
+- titre de la fenêtre : « Republication terminée » pour une republication (`m3_suivi_fin_republier`, 5 langues), « Modifications terminées » reste pour une modification.
+
+Preuves : `audit-repub-requetes-vintex` Q13 (rouge sur l'ancien code ; mutations `sans-relecture-id`, `verif-a-reprendre`, `suivi-delai-fixe` rouges) ; banc `scripts/bancs/republier-verif.cjs` (390 sombre/clair, 1512 sombre, données inventées).
+Reste non mesuré : la forme exacte d'une annonce « en vérification » chez Vinted (aucune capture) — VRM ne l'affirme pas, il dit « Vinted vérifie » tant qu'il ne la voit pas en ligne.
+L'app (`src/repubEtapes.js`) ne connaît pas encore l'état `verification` : l'atelier la montre comme en cours jusqu'à la relecture.

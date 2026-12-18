@@ -79,7 +79,7 @@ async function ouvrir(nav, { url, etat, listes, stockage, largeur = 1512, hauteu
     Element.prototype.attachShadow = function (o) { return orig.call(this, Object.assign({}, o, { mode: 'open' })); };
     const lireStock = (k) => { const out = {}; const ks = k == null ? Object.keys(window.__stock) : Array.isArray(k) ? k : typeof k === 'string' ? [k] : Object.keys(k); for (const x of ks) if (x in window.__stock) out[x] = copie(window.__stock[x]); return out; };
     window.chrome = {
-      runtime: { id: 'ext', getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: e.version || '5.695.0' }), lastError: null,
+      runtime: { id: 'ext', getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: e.version || '5.701.0' }), lastError: null,
         sendMessage: (msg, cb) => { window.__envoyes.push(copie(msg)); let rep = { ok: true }; if (msg.action === 'etat') rep = copie(e); else if (msg.action === 'carteListes') rep = copie(L); else if (msg.action === 'capteLot') rep = { ok: true, lot: null }; else if (msg.action === 'aimesVcCarte') rep = { ok: true, compte: 'moi', appris: false, articles: [], sansArticle: true }; setTimeout(() => cb && cb(rep), 0); } },
       storage: { local: { get: (k, cb) => { const r = lireStock(k); if (cb) setTimeout(() => cb(r), 0); return Promise.resolve(r); }, set: (o, cb) => { window.__ranges.push(copie(o)); Object.assign(window.__stock, copie(o)); if (cb) setTimeout(cb, 0); return Promise.resolve(); } }, onChanged: { addListener() {} } },
     };
