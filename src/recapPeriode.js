@@ -1,4 +1,5 @@
 import { moisParis } from './dateParis.js';
+import { trOu } from './i18n/index.js';   // (17 déc., train #2226) le texte du document passe par la langue choisie
 import { libellePeriode, moisDePeriode, jourFr } from './registres.js';
 import { periodesExport } from './exportComptable.js';
 // ═══════════════════════════════════════════════════════════════════════════
@@ -103,16 +104,16 @@ export function donneesRecapPeriode({ periode, valeur, lignes = null, ligneUrssa
   const A = achats && Number.isFinite(Number(achats.n)) ? { n: Number(achats.n), nCout: Number(achats.nCout) || 0, c: achats.nCout > 0 ? c(achats.cout) : null, ca: c(achats.ca) } : null;
   // ── LA MÉTHODE : ce qui est compté, ce qui ne l'est pas, et pourquoi (chaque phrase vient de la donnée qu'elle explique) ──
   const notes = [];
-  notes.push('Vendu : les ventes faites dans la période (date de la vente), sur Vinted, eBay, Leboncoin et Vestiaire, pour les comptes choisis dans VRM. Ventes annulées exclues.');
-  notes.push('Reçu : l’argent versé dans la période, daté au jour du versement. C’est la base de la déclaration URSSAF (micro-entreprise).');
-  if (vendu.partiel) notes.push(`Vendu partiel : ${vendu.manque.length ? 'pas encore lu ou pas compté pour ' + vendu.manque.join(', ') : 'des ventes ne sont pas encore lues'}. Le total est un minimum.`);
-  if (recu.aDater > 0) notes.push(`${recu.aDater} vente${recu.aDater > 1 ? 's' : ''} de la période sans date de versement connue : comptée${recu.aDater > 1 ? 's' : ''} dans aucun mois tant que la date n’est pas lue.`);
-  if (manqueRecu.length) notes.push(`Reçu partiel : ${manqueRecu.join(', ')} pas encore lu.`);
-  if (!pub) notes.push('Reçu et base URSSAF pas encore lus sur cet appareil : ouvre Ventes une fois.');
-  if (A && A.nCout < A.n) notes.push(`Coût d’achat : ${A.n - A.nCout} article${A.n - A.nCout > 1 ? 's' : ''} vendu${A.n - A.nCout > 1 ? 's' : ''} sans prix d’achat connu, non compté${A.n - A.nCout > 1 ? 's' : ''} (jamais deviné).`);
-  if (!A) notes.push('Coût d’achat pas encore lu sur cet appareil : ouvre Ventes une fois.');
-  if (ventes && !listeAccord && vendu.c != null) notes.push('La liste des ventes ne correspond pas exactement au total vendu : relis Ventes avant de transmettre ce document.');
-  if (taux == null) notes.push('Cotisations : régime fiscal pas choisi dans VRM, rien n’est estimé.');
+  notes.push(trOu('rpt.n.vendu', 'Vendu : les ventes faites dans la période (date de la vente), sur Vinted, eBay, Leboncoin et Vestiaire, pour les comptes choisis dans VRM. Ventes annulées exclues.'));
+  notes.push(trOu('rpt.n.recu', 'Reçu : l’argent versé dans la période, daté au jour du versement. C’est la base de la déclaration URSSAF (micro-entreprise).'));
+  if (vendu.partiel) notes.push(vendu.manque.length ? trOu('rpt.n.venduPartielPour', 'Vendu partiel : pas encore lu ou pas compté pour {l}. Le total est un minimum.', { l: vendu.manque.join(', ') }) : trOu('rpt.n.venduPartiel', 'Vendu partiel : des ventes ne sont pas encore lues. Le total est un minimum.'));
+  if (recu.aDater > 0) notes.push(recu.aDater > 1 ? trOu('rpt.n.aDaterP', '{n} ventes de la période sans date de versement connue : comptées dans aucun mois tant que la date n’est pas lue.', { n: recu.aDater }) : trOu('rpt.n.aDater1', '{n} vente de la période sans date de versement connue : comptée dans aucun mois tant que la date n’est pas lue.', { n: recu.aDater }));
+  if (manqueRecu.length) notes.push(trOu('rpt.n.recuPartiel', 'Reçu partiel : {l} pas encore lu.', { l: manqueRecu.join(', ') }));
+  if (!pub) notes.push(trOu('rpt.n.recuPasLu', 'Reçu et base URSSAF pas encore lus sur cet appareil : ouvre Ventes une fois.'));
+  if (A && A.nCout < A.n) notes.push(A.n - A.nCout > 1 ? trOu('rpt.n.coutP', 'Coût d’achat : {n} articles vendus sans prix d’achat connu, non comptés (jamais deviné).', { n: A.n - A.nCout }) : trOu('rpt.n.cout1', 'Coût d’achat : {n} article vendu sans prix d’achat connu, non compté (jamais deviné).', { n: A.n - A.nCout }));
+  if (!A) notes.push(trOu('rpt.n.coutPasLu', 'Coût d’achat pas encore lu sur cet appareil : ouvre Ventes une fois.'));
+  if (ventes && !listeAccord && vendu.c != null) notes.push(trOu('rpt.n.accord', 'La liste des ventes ne correspond pas exactement au total vendu : relis Ventes avant de transmettre ce document.'));
+  if (taux == null) notes.push(trOu('rpt.n.regime', 'Cotisations : régime fiscal pas choisi dans VRM, rien n’est estimé.'));
   return {
     periode: { type: periode.type, cle: periode.cle, libelle: periode.libelle },
     vendeur: vendeur && String(vendeur.nom || '').trim() ? { nom: String(vendeur.nom).trim(), siret: String(vendeur.siret || '').trim() } : null,
@@ -127,7 +128,7 @@ export const eurosC = (cc) => {
   return (cc < 0 ? '−' : '') + String(Math.floor(n / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + String(n % 100).padStart(2, '0') + ' €';
 };
 export const nomFichierRecapPeriode = (d) => `VRM-recap-${d.periode.cle}.pdf`;
-export const MENTION = 'Document établi par VRM à partir des données lues sur tes comptes. Ce n’est pas un document comptable officiel.';
+export const mention = () => trOu('rpt.mention', 'Document établi par VRM à partir des données lues sur tes comptes. Ce n’est pas un document comptable officiel.');
 
 const A4 = [595.28, 841.89];
 export async function pdfRecapPeriode(d, { PDFLib } = {}) {
@@ -168,14 +169,14 @@ export async function pdfRecapPeriode(d, { PDFLib } = {}) {
     txt(sous, x + 14, y - 55, { t: 8, c: GRIS, max: larg - 28 });
   };
   const nV = d.vendu.n == null ? '—' : `${d.vendu.n} vente${d.vendu.n > 1 ? 's' : ''}`;
-  boite(M, 'Vendu (date de la vente)', d.vendu.c, d.vendu.partiel ? `${nV} · total partiel` : nV);
+  boite(M, trOu('rpt.b.vendu', 'Vendu (date de la vente)'), d.vendu.c, d.vendu.partiel ? `${nV} · total partiel` : nV);
   const nR = d.recu.n == null ? '—' : `${d.recu.n} vente${d.recu.n > 1 ? 's' : ''}`;
-  boite(M + larg + 12, 'Reçu (date du versement)', d.recu.c, d.recu.aDater > 0 ? `${nR} · ${d.recu.aDater} à dater` : nR);
+  boite(M + larg + 12, trOu('rpt.b.recu', 'Reçu (date du versement)'), d.recu.c, d.recu.aDater > 0 ? `${nR} · ${d.recu.aDater} à dater` : nR);
   y -= 84;
   // ── Par site ──
   titreSection('Par site');
   const cS = [M, M + 190, M + 260, W - M - 90, W - M];
-  txt('Site', cS[0], y, { font: fb, t: 8.5, c: GRIS }); txt('Ventes', cS[2], y, { font: fb, t: 8.5, c: GRIS, droite: true }); txt('Vendu', cS[3], y, { font: fb, t: 8.5, c: GRIS, droite: true }); txt('Reçu', cS[4], y, { font: fb, t: 8.5, c: GRIS, droite: true });
+  txt('Site', cS[0], y, { font: fb, t: 8.5, c: GRIS }); txt('Ventes', cS[2], y, { font: fb, t: 8.5, c: GRIS, droite: true }); txt('Vendu', cS[3], y, { font: fb, t: 8.5, c: GRIS, droite: true }); txt(trOu('rpt.c.recu', 'Reçu'), cS[4], y, { font: fb, t: 8.5, c: GRIS, droite: true });
   y -= 6; filet(y); y -= 13;
   d.vendu.parSite.forEach((s, i) => {
     const r = d.recu.parSite[i];
@@ -189,18 +190,18 @@ export async function pdfRecapPeriode(d, { PDFLib } = {}) {
   if (d.recu.c != null && d.recu.aDater > 0) { y -= 12; txt(`${d.recu.aDater} à dater`, cS[4], y, { t: 8, c: GRIS, droite: true }); }
   y -= 22;
   // ── Coût d'achat ──
-  titreSection('Achats des articles vendus');
+  titreSection(trOu('rpt.s.achats', 'Achats des articles vendus'));
   const ligne2 = (k, v, fort = false) => { place(20); txt(k, M, y, { t: 9.5, font: fort ? fb : f }); txt(v, W - M, y, { t: 9.5, font: fort ? fb : f, droite: true }); y -= 7; filet(y); y -= 12; };
   if (d.achats) {
-    ligne2('Coût d’achat connu (ventes finalisées)', eurosC(d.achats.c));
-    ligne2('Prix d’achat connus', `${d.achats.nCout} / ${d.achats.n}`);
-  } else ligne2('Coût d’achat', '—');
+    ligne2(trOu('rpt.l.coutConnu', 'Coût d’achat connu (ventes finalisées)'), eurosC(d.achats.c));
+    ligne2(trOu('rpt.l.prixConnus', 'Prix d’achat connus'), `${d.achats.nCout} / ${d.achats.n}`);
+  } else ligne2(trOu('rpt.l.cout', 'Coût d’achat'), '—');
   y -= 8;
   // ── Base URSSAF par mois ──
-  titreSection('Base URSSAF, mois par mois');
+  titreSection(trOu('rpt.s.urssaf', 'Base URSSAF, mois par mois'));
   const cU = [M, W - M - 190, W - M - 95, W - M];
-  txt('Mois du versement', cU[0], y, { font: fb, t: 8.5, c: GRIS }); txt('Ventes', cU[1], y, { font: fb, t: 8.5, c: GRIS, droite: true });
-  txt('Reçu déclarable', cU[2], y, { font: fb, t: 8.5, c: GRIS, droite: true }); txt(d.taux != null ? `Cotisations ${String(d.taux).replace('.', ',')} %` : 'Cotisations', cU[3], y, { font: fb, t: 8.5, c: GRIS, droite: true });
+  txt(trOu('rpt.c.moisVersement', 'Mois du versement'), cU[0], y, { font: fb, t: 8.5, c: GRIS }); txt('Ventes', cU[1], y, { font: fb, t: 8.5, c: GRIS, droite: true });
+  txt(trOu('rpt.c.recuDeclarable', 'Reçu déclarable'), cU[2], y, { font: fb, t: 8.5, c: GRIS, droite: true }); txt(d.taux != null ? `Cotisations ${String(d.taux).replace('.', ',')} %` : 'Cotisations', cU[3], y, { font: fb, t: 8.5, c: GRIS, droite: true });
   y -= 6; filet(y); y -= 13;
   for (const u of d.urssaf) {
     place(20);
@@ -210,12 +211,12 @@ export async function pdfRecapPeriode(d, { PDFLib } = {}) {
   }
   place(20); txt('Total', cU[0], y, { font: fb, t: 9.5 }); txt(eurosC(d.recu.c), cU[2], y, { font: fb, t: 9.5, droite: true }); txt(eurosC(d.cotisTotal), cU[3], y, { font: fb, t: 9.5, droite: true }); y -= 22;
   // ── Les ventes ──
-  titreSection(`Ventes de la période (${d.ventes ? d.ventes.length : '—'})`);
+  titreSection(trOu('rpt.s.ventes', 'Ventes de la période ({n})', { n: d.ventes ? d.ventes.length : '—' }));
   const cV = [M, M + 62, M + 132, W - M];
   const enteteV = () => { txt('Date', cV[0], y, { font: fb, t: 8.5, c: GRIS }); txt('Site', cV[1], y, { font: fb, t: 8.5, c: GRIS }); txt('Article', cV[2], y, { font: fb, t: 8.5, c: GRIS }); txt('Montant', cV[3], y, { font: fb, t: 8.5, c: GRIS, droite: true }); y -= 6; filet(y); y -= 12; };
   enteteV();
-  if (!d.ventes) { txt('Ventes pas encore lues sur cet appareil.', M, y, { c: GRIS }); y -= 14; }
-  else if (!d.ventes.length) { txt('Aucune vente dans la période.', M, y, { c: GRIS }); y -= 14; }
+  if (!d.ventes) { txt(trOu('rpt.v.pasLues', 'Ventes pas encore lues sur cet appareil.'), M, y, { c: GRIS }); y -= 14; }
+  else if (!d.ventes.length) { txt(trOu('rpt.v.aucune', 'Aucune vente dans la période.'), M, y, { c: GRIS }); y -= 14; }
   for (const v of (d.ventes || [])) {
     if (y - 14 < BAS) { nouvelle(); enteteV(); }
     txt(v.date, cV[0], y, { t: 8.5 }); txt(v.site, cV[1], y, { t: 8.5, max: 66 });
@@ -232,7 +233,7 @@ export async function pdfRecapPeriode(d, { PDFLib } = {}) {
   // ── Pied de chaque page : la mention, la page ──
   pages.forEach((p, i) => {
     p.drawLine({ start: { x: M, y: 44 }, end: { x: W - M, y: 44 }, thickness: 0.5, color: FILET });
-    const m = propre(MENTION); p.drawText(m, { x: M, y: 30, size: 7.5, font: f, color: GRIS });
+    const m = propre(mention()); p.drawText(m, { x: M, y: 30, size: 7.5, font: f, color: GRIS });
     const pg = `${i + 1} / ${pages.length}`; p.drawText(pg, { x: W - M - f.widthOfTextAtSize(pg, 7.5), y: 30, size: 7.5, font: f, color: GRIS });
   });
   return doc.save();
