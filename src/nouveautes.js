@@ -59,6 +59,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vendu-email-retirer', date: '2026-12-18', titre: 'Vendu par e-mail : retire-le ailleurs', phrase: 'Une notification dit le N° et les sites où il reste.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-rpg-raison="email"]' },
   // (18 déc., confort, idée 3) Réglages → Bandeau d'incident : une phrase de Julien vue par tous, fermable.
   { id: 'bandeau-incident', date: '2026-12-18', titre: 'Un bandeau d’incident pour tous', phrase: 'Ta phrase en haut de l’app, chez chaque vendeur.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
+  // (18 déc., pilotage-admin) docs/passation/2026-12-18-pilotage-admin.md : la mesure d'usage, coupable d'un toucher.
+  { id: 'aider-ameliorer', date: '2026-12-18', titre: 'Aider à améliorer VRM', phrase: 'Les écrans et boutons utilisés, jamais tes données. Coupable en Réglages.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-usage-aide]' },
   // (17 déc., securite-serveur, S3-2) Réglages → Widget iPhone : renouveler la clé de l'adresse.
   { id: 'widget-nouvelle-cle', date: '2026-12-17', titre: 'Widget iPhone : nouvelle clé', phrase: 'L’ancienne adresse cesse, recolle la nouvelle.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., anneau-delai) Julien : « la date limite de retrait comme ça » (capture) — le délai en anneau, à retirer et à envoyer.

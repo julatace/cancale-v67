@@ -1184,6 +1184,7 @@ import { estIphoneSafari, estInstallee } from "./guideIphone.js";
 import { exempleActif, exempleSansCompte, entrerModeExemple, sortirModeExemple } from "./modeExemple.js";
 // (6 nov., v36) Les temps réels chez les vendeurs, anonymes et agrégés (src/mesuresCollecte.js).
 import { demarrerMesures, mesuresEcran } from "./mesuresCollecte.js";
+import { noterEcranUsage } from "./usage/noter.js";   // (18 déc., lot pilotage-admin) la mesure d'usage (src/usage/)
 // ⟦→ ecrans/Reglages.jsx #11⟧
 import { GuideDemarrage, BandeauExemple, CadreExemple, ChoixNumerotation, VerificationInstallation } from "./GuideDemarrage.jsx";
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { ParcoursArrivee, CarteParcours } (était importé en statique)
@@ -4598,6 +4599,8 @@ const ENTREPRISE_VIDE = {
 // Compta, Vendu, Colis, widget, rappels). UNE règle pour tous les lecteurs (§11).
 const VENTES_MASQUEES_AUCUNE = () => [];
 const SYNC_KEYS = [
+  // (18 déc.) « Aider à améliorer VRM » : { on, at } — SON toucher (src/usage/regle.js) ; absent = allumé.
+  'vrm_usage_aide',
   // (17 déc., lot-annule) « Vente annulée sur Vinted ? » : { [tx]: { at, uid, titre } } — SON toucher seulement (src/venteAnnuleeLui.js).
   CLE_ANNULEES_LUI,
   // (1er déc., lot baisse-notif) « Ne plus proposer » une baisse (SON toucher) et la période de chaque proposition (src/baisseProposee.js) — par identité vinted:compte:id.
@@ -32507,6 +32510,10 @@ function AppCoeur() {
   // (6 nov., v36) Et pour les temps réels : une visite d'écran par onglet ouvert.
   mesuresEcran(tab);
   useEffect(() => { if (!exempleActif()) demarrerMesures({ jeton: () => (exempleActif() ? '' : String((readSession() || {}).access_token || '')), ouverture: SESSION_AU_CHARGEMENT }); }, []);
+  // (18 déc., lot pilotage-admin) « Aider à améliorer VRM » : l'écran ouvert compté (une file en mémoire), la collecte chargée
+  // À PART 4 s après le premier écran (rien au démarrage) ; coupée dans Paramètres ⇒ rien n'est compté ni envoyé (src/usage/).
+  noterEcranUsage(tab);
+  useEffect(() => { if (exempleActif()) return undefined; const t = setTimeout(() => { import('./usage/collecte.js').then((m) => m.demarrerUsage({ jeton: () => (exempleActif() ? '' : String((readSession() || {}).access_token || '')), extVersion: () => (vmrExtPresent() ? vmrExtVersion() : ''), langue: langueCourante })).catch(() => {}); }, 4000); return () => clearTimeout(t); }, []);
   // (27 oct., « des effets entre les pages ») Changer d'écran se VOIT : le
   // contenu arrive en fondu. Rien ne bouge si la personne a demandé de réduire
   // les animations. (8 nov.) Par Web Animations, opacité seule (src/passageOnglet.js) :

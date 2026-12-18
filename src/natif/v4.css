@@ -721,3 +721,36 @@
   :root:root body .n-v3-alerte[data-lan-avert] { width: fit-content !important; max-width: 100% !important; margin: 6px 0 12px !important; }
   :root:root body .n-v3-alerte[data-lan-avert] .n-v3-alerte-texte { flex: 0 1 auto !important; }
 }
+
+/* (18 déc., Pilotage — src/composants/PilotageUsage.jsx) Le langage de Ma journée, tel quel ; seules pièces en plus : les 30 bâtons
+   serrés, la carte de chaleur jour × heure (une teinte, l'encre, cinq paliers), les barres horizontales des parcours et la note. */
+:root:root body .n-v4-pil { padding: 8px 16px 20px !important; }
+:root:root body .n-v4-pil .n-v4-pil-graphe { margin: -8px 0 30px !important; }
+:root:root body .n-v4-pil .n-v4-ind-batons { gap: 3px !important; height: 112px !important; }
+:root:root body .n-v4-pil .n-v4-ind-col-zone > i { max-width: 14px !important; border-radius: 3px 3px 0 0 !important; background: var(--n-v3-barre-trace) !important; }
+:root:root body .n-v4-pil .n-v4-ind-col-zone > i > b { display: none !important; }
+:root:root body .n-v4-pil .n-v4-ind-col.on .n-v4-ind-col-zone > i, :root:root body .n-v4-pil .n-v4-ind-batons.is-touche .n-v4-ind-col.touche .n-v4-ind-col-zone > i { background: var(--n-v3-encre) !important; opacity: 1 !important; }
+:root:root body .n-v4-pil .n-v4-ind-col-l { overflow: visible !important; }
+:root:root body .n-v4-pil .n-v4-rep { margin: 0 0 30px !important; }
+:root:root body .n-v4-pil-chaleur { display: grid !important; grid-template-columns: 16px repeat(24, minmax(0, 1fr)) !important; gap: 2px !important; align-items: center !important; }
+:root:root body .n-v4-pil-chaleur > i { display: block !important; aspect-ratio: 1 !important; min-width: 0 !important; border-radius: 3px !important; background: var(--n-v3-barre-trace) !important; opacity: .45 !important; }
+:root:root body .n-v4-pil-chaleur > i[data-p="1"] { background: color-mix(in srgb, var(--n-v3-encre) 25%, var(--n-v3-surface)) !important; opacity: 1 !important; }
+:root:root body .n-v4-pil-chaleur > i[data-p="2"] { background: color-mix(in srgb, var(--n-v3-encre) 48%, var(--n-v3-surface)) !important; opacity: 1 !important; }
+:root:root body .n-v4-pil-chaleur > i[data-p="3"] { background: color-mix(in srgb, var(--n-v3-encre) 72%, var(--n-v3-surface)) !important; opacity: 1 !important; }
+:root:root body .n-v4-pil-chaleur > i[data-p="4"] { background: var(--n-v3-encre) !important; opacity: 1 !important; }
+:root:root body .n-v4-pil-chaleur-j, :root:root body .n-v4-pil-chaleur-h { font: 400 11px/15px var(--n-police) !important; color: var(--n-v3-faible) !important; white-space: nowrap !important; }
+:root:root body .n-v4-pil-chaleur-bloc { margin: 0 0 30px !important; }
+:root:root body .n-v4-pil-barres { display: grid !important; gap: 10px !important; margin: 0 0 30px !important; padding: 16px 18px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; }
+:root:root body .n-v4-pil-barre { display: grid !important; grid-template-columns: minmax(0, 9fr) minmax(0, 8fr) 44px !important; gap: 12px !important; align-items: center !important; min-height: 24px !important; }
+:root:root body .n-v4-pil-barre-l { font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .n-v4-pil-barre-t { display: block !important; height: 8px !important; border-radius: 4px !important; background: var(--n-v3-barre-trace) !important; overflow: hidden !important; }
+:root:root body .n-v4-pil-barre-t > i { display: block !important; height: 100% !important; border-radius: 4px !important; background: var(--n-v3-encre) !important; }
+:root:root body .n-v4-pil-barre-v { font: 600 14px/20px var(--n-police) !important; text-align: right !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .n-v4-pil-pied, :root:root body .n-v4-pil-note, :root:root body .n-v4-pil-jamais { margin: 0 0 12px !important; font: 400 12px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-v4-pil-jamais { margin-bottom: 30px !important; }
+:root:root body .n-v4-pil-mots { display: grid !important; gap: 8px !important; margin: 0 0 30px !important; }
+:root:root body .n-v4-pil-mots > p { margin: 0 !important; padding: 12px 16px !important; border-radius: 16px !important; background: var(--n-v3-surface) !important; font: 400 14px/20px var(--n-police) !important; }
+:root:root body .n-v4-pil-relire { appearance: none !important; display: block !important; min-height: 44px !important; margin: 0 auto !important; padding: 0 18px !important; border: 0 !important; border-radius: 999px !important; background: none !important; color: var(--n-v3-encre) !important; font: 600 15px/20px var(--n-police) !important; cursor: pointer !important; }
+:root:root body .n-v4-pil-relire:disabled { opacity: .35 !important; cursor: default !important; }
+:root:root body .n-v4-pil-relire:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+:root:root body .n-v4-pil-feuille .n-v4-rep, :root:root body .n-v4-pil-feuille .n-v4-pil-barres, :root:root body .n-v4-pil-feuille .n-v4-pil-mots > p { background: var(--n-v3-fond) !important; }

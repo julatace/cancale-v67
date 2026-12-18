@@ -1,6 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { problemesLot } from '../verifAnnonce.js';
+import { noterUsage } from '../usage/noter.js';
 // (12 nov., ext. 5.370 — discrétion, point 11) Republier par petits groupes étalés (src/discretion.js).
 import { planParGroupes, GROUPE_MIN, GROUPE_MAX, PAUSE_GROUPE_MIN_S, PAUSE_GROUPE_MAX_S } from '../discretion.js';
 import { motsVendeur } from '../profilVendeur.js';
@@ -2555,6 +2556,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
   const absentesProg = React.useRef([]);
   const lancerFile = async () => {
     if (!(await verifierLot())) return false;
+    noterUsage('repub-lance');   // (18 déc., pilotage-admin) parcours « republier » : lancé (un compte, src/usage/)
     setFigee(aFaireCalc.map((a) => ({ ...a }))); setMode('run');
     // (11 nov., Julien : « VRM reste FIGÉ avec le DÉTAIL de tout ce que VRM fait et une BARRE ») La
     // feuille « VRM travaille » suit la file : ses deux gestes reviennent ici (pause, arrêt, reprise).
