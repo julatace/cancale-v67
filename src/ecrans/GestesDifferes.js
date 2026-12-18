@@ -8,7 +8,7 @@ import { accompagner } from '../accompagnement.js';
 import { CIBLES as CIBLES_TAMPON } from '../impression/tampons.js';
 import { dupliquerFiche } from '../dupliquerFiche.js';
 import { offresDeConversation, colisDesVentes } from '../histoireArticle.js';
-import { tr } from '../i18n/index.js';
+import { tr, trOu } from '../i18n/index.js';
 import { AUTH, CARTOUCHES, CARTOUCHES_LISIBLES, RA, STUDIO_BASE, SUPABASE_URL, TAMPON, TAMPON_STRICT, __retraitEbayAutoTentes, assurerVersionNumerotation, cartoucheTampon, champsADupliquer, chargerPublie, cleMarqueVendeur, cleNum, clotJournalRA, comptesRecherche, confirmerRA, corpsCompteEbay, elargir, emettreClesRelues, enTeteSession, entreePool, finJournalRA, isCloudReady, journalRA, lbcListingsSession, lireBaseRelue, lireDressings, lireLignesEnLigne, lirePreuvesVenteVinted, lireProfilsVestiaire, lireTout, listeRA, load, majRA, numeroEcritActif, numerosServisLus, numerotationPermise, prefixeNumeros, prochainLibre, relireApresRA, rendrePremierePage, save, sbAuth, sitesRA, triPool, trouverZoneBlanche } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
@@ -104,7 +104,7 @@ async function lireExtraFiche(rn) {
     txAchat ? sb(`app_data?id=like.harvest_*_txn_${txAchat}&select=id,side:data->payload->transaction->>user_side,livSt:data->payload->transaction->shipment->>status,livAt:data->payload->transaction->shipment->>status_updated_at`) : Promise.resolve([]),
   ]);
   let reception = null, receptionRaison = '';
-  if (achats.length > 1) receptionRaison = 'plusieurs achats reliés à ce N° : on ne choisit pas';
+  if (achats.length > 1) receptionRaison = trOu('gd.plusieursAchats', 'plusieurs achats reliés à ce N° : on ne choisit pas');
   else if (txAchat) {
     if (livA === null) { reception = null; receptionRaison = 'transaction de l’achat pas lue'; }
     else {
@@ -151,10 +151,10 @@ async function lireColisDesVentes(rn) {
 // `remplace` (14 nov., idée 157 « Dans une autre taille ») : { taille, titre, description } qu'IL a relus dans la
 // feuille ; seulement ces trois champs de la liste blanche — le N° reste celui de `prochainLibre`.
 async function dupliquerNumero(rn, extra, remplace = null) {
-  if (!numerotationPermise() || !isCloudReady()) return { ok: false, raison: 'numéros pas encore chargés' };
-  if (!(await assurerVersionNumerotation())) return { ok: false, raison: 'recharge l’app' };
+  if (!numerotationPermise() || !isCloudReady()) return { ok: false, raison: trOu('gd.numerosPasCharges', 'numéros pas encore chargés') };
+  if (!(await assurerVersionNumerotation())) return { ok: false, raison: trOu('gd.rechargeApp', 'recharge l’app') };
   const champs0 = champsADupliquer(rn, extra);
-  if (!champs0) return { ok: false, raison: 'aucune fiche à copier' };
+  if (!champs0) return { ok: false, raison: trOu('gd.aucuneFiche', 'aucune fiche à copier') };
   const champs = remplace ? { ...champs0, ...Object.fromEntries(['taille', 'titre', 'description'].filter((k) => typeof remplace[k] === 'string').map((k) => [k, remplace[k]])) } : champs0;
   // (14 nov., idée 157) TOUS les N° servis : LA liste de `numerosServisLus` (pool, fiches, ventes corrigées,
   // Leboncoin, fiches neuves, achats hors plateforme, cases du Stock, hors écran, réservés RELUS en base) —
@@ -304,7 +304,7 @@ async function lireCandidatsPhoto(comptes) {
       for (const [uid, l] of lu.aConfirmer.entries()) for (const it of (l || [])) if (it && it.id != null) ajouter(it, uid, 'a-confirmer');
     } catch (_) { enLigne = null; }
   }
-  if (enLigne === null) raisons.push('Tes annonces en ligne n’ont pas pu être lues : seules tes fiches N° sont comparées.');
+  if (enLigne === null) raisons.push(trOu('gd.enLignePasLues', 'Tes annonces en ligne n’ont pas pu être lues : seules tes fiches N° sont comparées.'));
   const vendus = preuves && preuves.vendus instanceof Set ? preuves.vendus : null;
   for (const [id, f] of Object.entries(fiches)) {
     if (!f || par.has(String(id)) || !duCompte(f.accountId)) continue;
@@ -339,7 +339,7 @@ async function retirerUnSiteRA(site, art) {
       }
       issue = issueLbc(rep);
     } else if (site.moyen === 'ebay') {
-      if (__retraitEbayAutoTentes.has(String(site.id))) issue = { statut: 'incertain', texte: 'le retrait automatique d’eBay s’en occupe déjà — regarde sur eBay' };
+      if (__retraitEbayAutoTentes.has(String(site.id))) issue = { statut: 'incertain', texte: trOu('gd.retraitEbayAuto', 'le retrait automatique d’eBay s’en occupe déjà — regarde sur eBay') };
       else {
         __retraitEbayAutoTentes.add(String(site.id));   // le passage automatique ne la doublera pas
         let code = 0, j = null;
@@ -350,8 +350,8 @@ async function retirerUnSiteRA(site, art) {
         issue = issueEbay(code, j);
         if (issue.statut === 'refuse') __retraitEbayAutoTentes.delete(String(site.id));   // rien n'est parti : la place est rendue
       }
-    } else issue = { statut: 'refuse', texte: 'pas de voie pour ce site' };
-  } catch (_) { issue = { statut: 'incertain', texte: 'la demande a été coupée — regarde sur le site avant de recommencer' }; }
+    } else issue = { statut: 'refuse', texte: trOu('gd.pasDeVoie', 'pas de voie pour ce site') };
+  } catch (_) { issue = { statut: 'incertain', texte: trOu('gd.demandeCoupee', 'la demande a été coupée — regarde sur le site avant de recommencer') }; }
   majRA((r) => { const att = { ...r.attente }; delete att[site.cle]; return { enCours: null, attente: att, resultats: { ...r.resultats, [site.cle]: { ...issue, plateforme: site.plateforme, compte: site.compte, at: Date.now() } } }; });
   return issue;
 }
@@ -375,7 +375,7 @@ async function toutRetirerRA() {
       if (acc.arretDemande()) majRA((r) => ({ serie: { ...r.serie, arret: true } }));
       let r;
       if (RA.serie && RA.serie.arret) r = { statut: 'arrete', texte: 'pas tenté — arrêté' };
-      else if (stop.has(s.plateforme)) r = { statut: 'arrete', texte: 'pas tenté — la précédente sur ce site n’est pas passée' };
+      else if (stop.has(s.plateforme)) r = { statut: 'arrete', texte: trOu('gd.pasTente', 'pas tenté — la précédente sur ce site n’est pas passée') };
       else r = await retirerUnSiteRA(s, a);
       finJournalRA(t, s, r); issues.push({ s, r });
       if (r.statut === 'retire') ok++; else if (r.statut !== 'arrete') stop.add(s.plateforme);

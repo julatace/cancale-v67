@@ -478,7 +478,7 @@ html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px s
 .vrm-ed-barre > :last-child { justify-self: end; }
 .vrm-ed-titre { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; }
 .vrm-ed .n-bouton[data-n-variante="texte"] { color: #f4f4f5 !important; }
-.vrm-ed .n-bouton[data-n-variante="plein"] { background: #f4f4f5 !important; color: #0b0b0d !important; min-height: 36px; padding: 0 18px; border-radius: 18px; }
+.vrm-ed .n-bouton[data-n-variante="plein"] { background: #f4f4f5 !important; color: #0b0b0d !important; min-height: 36px; padding: 0 18px; border-radius: 999px; }
 .vrm-ed-scene { display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; padding: 8px 16px; container-type: size; }
 /* le plus grand 4:5 qui tient dans la scène (largeur ET hauteur) : jamais rogné, jamais débordant */
 .vrm-ed-cadre { position: relative; width: min(100cqw, 80cqh); aspect-ratio: 4 / 5; flex: none; overflow: hidden; border-radius: 4px; background: #141416; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

@@ -11,7 +11,7 @@ export default {
   "ms.s.maj": "Update the extension",
   "ms.s.extension": "With the extension",
   "ms.s.arouvrir": "Reopen",
-  "ms.f.texte": "VRM reads {site} through the extension, on your computer. Open {site} in Chrome, signed in: this line updates by itself.",
+  "ms.f.texte": "VRM reads {site} through the extension, on your computer. Open {site} in your browser, signed in: this line updates by itself.",
   "ms.f.extension": "See the extension",
   "ms.p.extPasSu": "With the VRM extension, signed in",
   "ms.pp": "Where each site stands",

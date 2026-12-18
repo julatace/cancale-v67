@@ -8,14 +8,14 @@
 // ouvre la feuille ./FeuilleEcrire.jsx, qui dépose la commande de l'écran (PiloteFavoris `lancer`) après SON toucher.
 // Les autres sites : des NOMBRES, et « pas fourni par <site> » pour qui — jamais une personne inventée.
 import React from 'react';
-import { tr, nombre } from '../i18n/index.js';
+import { tr, nombre, localeCourante } from '../i18n/index.js';
 import { Groupe, Rangee, Vignette, Segmente, Feuille, ChampRecherche, LogoSite, Bouton, Pourquoi, Vide } from '../natif/index.js';
 import { FC_FILTRES_DEFAUT, FC_MAX, FC_SITES, filtrerPersonnes, filtrerArticles, articlesFavoris, basculerChoix, toutSelectionner, choisirArticle, gesteRaison } from './centre.js';
 import { heureCourte } from './pilote.js';
 
 const PAGE = 40;
 const NOM_SITE = { vinted: 'Vinted', vestiaire: 'Vestiaire Collective', leboncoin: 'Leboncoin', ebay: 'eBay' };
-const euros = (n) => (n == null ? '' : `${Number(n).toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })} €`);
+const euros = (n) => (n == null ? '' : `${Number(n).toLocaleString(localeCourante(), { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })} €`);
 const depuisTexte = (t, maintenant) => {
   if (!(t > 0)) return '';
   const m = Math.max(0, Math.round((maintenant - t) / 60000));

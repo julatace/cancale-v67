@@ -11,7 +11,7 @@ export default {
   "ms.s.maj": "Aggiorna l’estensione",
   "ms.s.extension": "Con l’estensione",
   "ms.s.arouvrir": "Da riaprire",
-  "ms.f.texte": "VRM legge {site} con l’estensione, sul computer. Apri {site} in Chrome, con l’accesso: questa riga si aggiorna da sola.",
+  "ms.f.texte": "VRM legge {site} con l’estensione, sul computer. Apri {site} nel tuo browser, con l’accesso: questa riga si aggiorna da sola.",
   "ms.f.extension": "Vedi l’estensione",
   "ms.p.extPasSu": "Con l’estensione VRM, collegata",
   "ms.pp": "A che punto è ogni sito",

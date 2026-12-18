@@ -84,7 +84,7 @@ const champ = (pg, quel) => pg.evaluate(([sel, quel]) => {
   const i = document.querySelector(`${sel} ${quel}`); if (!i) return null;
   const s = getComputedStyle(i);
   const bords = ['Top', 'Right', 'Bottom', 'Left'].map((c) => (s[`border${c}Style`] === 'none' ? 0 : parseFloat(s[`border${c}Width`]) || 0));
-  const alpha = (c) => { const m = String(c).match(/rgba?\(([^)]+)\)/) || String(c).match(/color\(srgb ([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
+  const alpha = (c) => { const m = String(c).match(/rgba?\(([^)]+)\)/) || String(c).match(/color\(srgb ([^)]+)\)/) || String(c).match(/(?:ok)?l(?:ab|ch)\(([^)]+)\)/);   /* (18 déc.) le Chromium de la CI rend un color-mix en oklab(L a b / α) */ if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
   return { focus: document.activeElement === i, bordure: Math.max(...bords), fond: s.backgroundColor, fondAlpha: alpha(s.backgroundColor),
     anneau: s.outlineStyle === 'none' ? 0 : parseFloat(s.outlineWidth) || 0, ombre: s.boxShadow, clavier: document.documentElement.hasAttribute('data-vrm-clavier') };
 }, [FEUILLE, quel]);
@@ -214,7 +214,11 @@ const crochets = (pg) => pg.evaluate(() => [...document.querySelectorAll('button
         dit(!a.absente && !a.coupes.length, `P1 ${T} la phrase d'aide est entière (champ du code ouvert)`, JSON.stringify(a));
         // P5 les champs : un fond calme, aucune bordure ; au focus (doigt / souris), le fond se marque, AUCUN anneau
         await pg.click(`${FEUILLE} [data-mdp-code] input`).catch(() => {});
-        await pg.evaluate(() => document.documentElement.removeAttribute('data-vrm-clavier'));   // le doigt (lot boutons-propres : pas de drapeau)
+        // (18 déc., train #2226) Le drapeau tel que l'app le pose au toucher d'un champ (src/natif/saisie.js, #2209 : un champ de texte
+        // qui prend le focus ⇒ `data-vrm-clavier=""`, l'anneau fin n'est qu'à `="nav"`) ; le build attache chaque `:focus` à ce drapeau
+        // (scripts/_anneaux-clavier.cjs). L'ôter à la main mesurait un état que l'app ne produit jamais. On vérifie qu'il est là.
+        const drapeauChamp = await pg.evaluate(() => document.documentElement.getAttribute('data-vrm-clavier'));
+        dit(drapeauChamp === '', `P5 ${T} champ touché : l'app pose le drapeau du champ (data-vrm-clavier="")`, JSON.stringify(drapeauChamp));
         await pg.waitForTimeout(300);
         const pwC = await champ(pg, 'input[type="password"]'), codeC = await champ(pg, '[data-mdp-code] input');
         for (const [nom, c] of [['mot de passe', pwC], ['code', codeC]]) dit(!!c && c.bordure === 0 && c.fondAlpha != null && c.fondAlpha > 0, `P5 ${T} champ « ${nom} » : un fond, aucune bordure`, JSON.stringify(c));

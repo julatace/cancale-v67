@@ -156,13 +156,14 @@ export function ecritureProposition(p, { accNom = '', photoDe = null } = {}) {
 // les frais ne sont pas lus : ce n'est PAS ce qu'il a payé, et c'est dit). Les
 // gestes : « Garder » (SON tap écrit ce montant) et « Corriger » (le champ, vide :
 // il tape le sien). Rien n'est écrit par ce texte.
-export function texteProposition(p) {
+// francais-differe: repli dit — (17 déc., train #2226) l'écran passe sa traduction ; le module reste pur (les audits le chargent seul)
+export function texteProposition(p, dit = (cle, francais) => francais) {
   if (!p || !Number.isSafeInteger(p.centimes)) return null;
   const recu = p.source === 'recu';
   return {
-    libelle: recu ? 'Payé sur Vinted' : 'Article seul sur Vinted',
+    libelle: recu ? 'Payé sur Vinted' : dit('arr.prix.article', 'Article seul sur Vinted'),
     montant: texteCentimes(p.centimes),
-    detail: recu ? (p.detail || '') : 'sans le port ni les frais Vinted (reçu pas lu)',
+    detail: recu ? (p.detail || '') : dit('pap.sansPort', 'sans le port ni les frais Vinted (reçu pas lu)'),
     garder: 'Garder', corriger: 'Corriger',
   };
 }

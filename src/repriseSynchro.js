@@ -29,7 +29,7 @@
 // « du futur », un écran hors liste blanche ⇒ la valeur par défaut, jamais devinée.
 import { lienRecu, formeReprise } from './repriseEcran.js';
 import { periodeReutilisable, cleParcours, lireParcours } from './parcoursQuotidien.js';
-import { localeCourante } from './i18n/index.js';
+import { localeCourante, trOu } from './i18n/index.js';
 
 export const CLE_REPRISE_ECRANS = 'vrm_reprise_ecrans';
 export const DUREE_ECRAN = 12 * 3600000;
@@ -252,7 +252,7 @@ const NOMS_VALEUR = {
 // Le tri d'Annonces garde les MOTS de sa liste (« Ordre Vinted »…), pas ceux des filtres.
 const TRI_ANNONCES = {
   oldest: 'Les plus anciennes', recent: 'Ordre Vinted', price_desc: 'Prix décroissant', price_asc: 'Prix croissant', favs: 'Plus de favoris',
-  views: 'Plus de vues', account: 'Par compte', platform: 'Par plateforme', boost: 'Vues sans favoris', sleeping: 'En ligne depuis longtemps', nonum: 'Sans numéro',
+  views: 'Plus de vues', boost: 'Vues sans favoris', sleeping: 'En ligne depuis longtemps', nonum: 'Sans numéro',
 };
 const COLONNES_TRI = { date: 'Date', prix: 'Prix', prixMini: 'Prix mini', achat: 'Achat', benefice: 'Bénéfice', numero: 'N°', vues: 'Vues', favoris: 'Favoris', place: 'Place', liaison: 'Liaison', statut: 'Statut', site: 'Site' };
 const STATUTS_MOTS = { envoyer: 'À envoyer', route: 'En route', terminee: 'Terminées', annulee: 'Annulées', litige: 'Litiges', encours: 'En cours' };
@@ -270,6 +270,8 @@ export function texteValeur(nom, v) {
     const f = (d) => { try { return new Date(d).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
     return `${f(v.from)} → ${f(v.to)}`;
   }
+  if (nom === 'annonces-tri' && v === 'account') return trOu('v4a.tri.compte', 'Par compte');   // (17 déc., train #2226) les mots de la liste du tri, traduits
+  if (nom === 'annonces-tri' && v === 'platform') return trOu('v4a.tri.plateforme', 'Par plateforme');
   if (nom === 'annonces-tri' && typeof v === 'string' && TRI_ANNONCES[v]) return TRI_ANNONCES[v];
   // (4 déc.) Un tri de colonne du tableau, une sélection de plusieurs statuts : dits avec les mots de l'écran.
   if (nom === 'annonces-tri' && typeof v === 'string' && COL_TRI_OK.test(v)) { const [c, s] = v.split(':'); return (COLONNES_TRI[c] || c) + (s === 'asc' ? ' ↑' : ' ↓'); }

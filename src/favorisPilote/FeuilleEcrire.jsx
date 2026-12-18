@@ -8,13 +8,13 @@
 //     personne : le prix de l'offre, REMONTÉ au plancher s'il tombait dessous ; plancher ≥ prix ⇒ ni offre ni message pour elle
 //     (la règle de l'extension, `offreDetail` dans ./centre.js). Jamais sous le plancher.
 import React from 'react';
-import { tr, nombre } from '../i18n/index.js';
+import { tr, nombre, localeCourante } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Vignette, Segmente, Bouton, Pourquoi } from '../natif/index.js';
 import { composer, offreReglee, cadenceAffichee, dureeEnvoi, FC_MAX } from './centre.js';
 import { erreurVariablesFavori, personnaliserMessageFavori } from '../favorisMessage.js';
 import { erreurMessageAuto } from '../messageSur.js';
 
-const euros = (n) => (n == null ? '—' : `${Number(n).toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })} €`);
+const euros = (n) => (n == null ? '—' : `${Number(n).toLocaleString(localeCourante(), { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })} €`);
 const TAUX = [5, 10, 15, 20];
 const VARS = ['pseudo', 'article', 'prix'];
 

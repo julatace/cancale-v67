@@ -631,7 +631,7 @@ function MorceauAttente({ feuille = false, ecran = null }) {
 //   · le mode automatique des favoris d'un compte (la file du serveur : `vue.auto.reglages.actif`) ; l'éteindre = `auto_stop`.
 // Une lecture ratée rend `null` (« pas su »), jamais `[]` ni `false`.
 async function lireJournalAutomatismes() {
-  try { const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.presence_*&select=id,robot:data->robot&limit=12`, { headers: sbAuth(), cache: 'no-store' });
+  try { const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.presence_*&select=id,robot:data->robot&order=meta->>atMs.desc.nullslast,id.asc&limit=12`, { headers: sbAuth(), cache: 'no-store' });
     if (!r.ok) return null; const x = await r.json(); return Array.isArray(x) ? x : null; } catch (_) { return null; }
 }
 async function lireDressingAutomatismes(comptes, uid) {
@@ -9500,10 +9500,10 @@ function useAnnulationsProprietaire({ ventes, comptes, ecarte, cleEcarte }) {
         .catch(() => { if (!mort) setLignes(null); });
     };
     const t = setTimeout(relire, 1200);
-    const it = setInterval(relire, 120000);
-    const auRetour = () => relire();
-    window.addEventListener('focus', auRetour);
-    return () => { mort = true; clearTimeout(t); clearInterval(it); window.removeEventListener('focus', auRetour); };
+    // (18 déc., train #2226) Plus un minuteur fixe de 2 min : la veille annonce un e-mail gardé (`annulmail`, src/tempsReel.js) ;
+    // veille muette ⇒ le tic reprend seul, onglet caché il dort, au retour il relit (`relireSiVisible`).
+    const stop = relireSiVisible(relire, 120000, { signal: 'annulmail' });
+    return () => { mort = true; clearTimeout(t); stop(); };
   }, []);
   const tickLui = useDecisionsLuiTick();
   const cleComptes = (comptes || []).map((a) => String((a && a.vinted_user_id) || '')).join(',');

@@ -232,7 +232,7 @@ import { aucunCompte as aucunCompteNeuf } from '../aucunCompte.js';
 import { Pilule as PiluleV3, IconeV3 } from '../natif/v3.jsx';   // (8 déc., Achats v3) les gestes de la tête d'Achats à l'ordinateur
 import { enregistrerGaleries } from '../visionneuse.js';
 import { useVivant, estCache, useEcranGardeMontre } from '../ecransGardes.jsx';
-import { tr, tr as trTexte, localeCourante, langueCourante, monnaie } from '../i18n/index.js';   // trTexte : là où `tr` est le transporteur (suivi ajouté)
+import { tr, tr as trTexte, trOu, localeCourante, langueCourante, monnaie } from '../i18n/index.js';   // trTexte : là où `tr` est le transporteur (suivi ajouté)
 import { poserRetraitsVitrine, vueAchatsVitrine, poserVueAchats, useVitrineMontee, lireRetraitsVitrine, abonnerRetraitsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
 const ModeRelais = aLaDemandeFeuille(() => import('../ModeRelais.jsx'));   // (11 déc., demarrage-30ko) chargé au toucher « Au comptoir »
 const AchatsVitrine = aLaDemande(() => import('../natif/ecrans/AchatsVitrine.jsx'));   // chargée quand Achats l'affiche
@@ -34518,7 +34518,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     <span style={{fontSize:11,color:C.muted}}>€</span>
                   </div>
                  </div>
-                 {(()=>{ const pp=propositionFiche(r.key); const tp=texteProposition(pp); if(!pp||!tp) return null;
+                 {(()=>{ const pp=propositionFiche(r.key); const tp=texteProposition(pp, trOu); if(!pp||!tp) return null;
                    // (9 nov.) Le montant LU (reçu Vinted, sinon l'article seul — dit) en PROPOSITION :
                    // « Garder » l'écrit (SON tap) ; « Corriger » met le curseur dans le champ, vide.
                    return <div className="vrm-prix-propose" data-prix-propose-fiche={r.key} data-prix-propose-source={pp.source} style={{marginTop:6}}>
