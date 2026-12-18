@@ -31,6 +31,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Estudio de fotos: tutorial y fondo a elegir', 'Recortar o no, sobre tu fondo, sin clave.'],
     it: ['Studio foto: tutorial e sfondo a scelta', 'Scontornare o no, sul tuo sfondo, senza chiave.'],
     de: ['Fotostudio: Anleitung und Hintergrund nach Wahl', 'Freistellen oder nicht, auf deinem Hintergrund, ohne Schlüssel.'],
+  'chat-aide': {
+    en: ['Chat with VRM, in the app', 'Your question, a screenshot: the answer comes here.'],
+    es: ['Habla con VRM, en la app', 'Tu pregunta, una captura: la respuesta llega aquí.'],
+    it: ['Chatta con VRM, nell’app', 'La tua domanda, uno screenshot: la risposta arriva qui.'],
+    de: ['Mit VRM chatten, in der App', 'Deine Frage, ein Bildschirmfoto: Die Antwort kommt hier.'],
   },
   'dernieres-ventes-sans-vide': {
     en: ['Latest sales: no more empty squares', 'One thumbnail per sale, nothing else.'],
