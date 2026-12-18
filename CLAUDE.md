@@ -476,6 +476,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **18 déc. · Communauté : palmarès par critère (ventes, vendu, paniers, achats, dépensé) × jour/semaine/mois/année, montants SEULEMENT après « Partager mes montants » (défaut non) ; groupe créé animé ; une notification par demande Discord, sans pseudo** (brouillon 068, PAS appliqué, indépendant de 066/067). `2026-12-18-communaute-suite.md`. Geste : coller 068.
 - **18 déc. · Communauté : « M’ajouter sur Discord ? » remplace tout message ; un code de groupe = une demande que le créateur confirme** (brouillons 066 et 067, PAS appliqués) ; Discord d’un autre visible seulement après Oui. `2026-12-18-communaute-discord.md`, modération du serveur : `2026-12-18-discord-moderation.md`. Geste : coller 066 puis 067.
 - **18 déc. · Publier l'extension (Chrome, Edge, Safari)** : fiches à jour (Edge recopiée), refus probables + correctifs (consentement avant l'envoi des jetons Vinted d'abord), Safari pas maintenant. `2026-12-18-publier-extension.md`. Geste : editeur.js, puis les pas à pas.
 - **17 déc. · Morceau raté, même version ⇒ 1 rechargement muet ; 1 carte par page ; /assets/ absent ⇒ 404 no-store** · `2026-12-17-urgence-ecran.md`
