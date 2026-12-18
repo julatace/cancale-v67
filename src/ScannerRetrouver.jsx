@@ -142,6 +142,10 @@ function Vignette({ e, Photo, grande = false, tres = false }) {
   );
 }
 
+// (18 déc.) Julien : « ça ne sert à rien de montrer le code de retrait si on scanne le colis qui est déjà retiré ». Un ACHAT
+// (ou un colis à retirer) ouvert par le scan : il a le colis en main — ni code de retrait, ni point relais, ni « à retirer,
+// jusqu'au… ». La fiche montre l'article et le geste suivant. (Le code reste dans Achats → À retirer.)
+const enMain = (e) => !!e && (e.sorte === 'achat' || e.sorte === 'colis') && (e.aFaire || !!e.code || !!e.lieu);
 // LA FICHE d'un enregistrement trouvé : photo, N°, titre, état, code de retrait et point (achat), étape (retour).
 function Fiche({ e, lu, Photo, onOuvrir }) {
   return (
@@ -156,16 +160,10 @@ function Fiche({ e, lu, Photo, onOuvrir }) {
           {e.taille || e.compte ? <span className="vrm-rtv-sous">{[e.taille ? (/^\d/.test(String(e.taille)) ? tr('scan.r.taille', { t: e.taille }) : e.taille) : '', ''].filter(Boolean).join(' · ')}{e.compte ? <>{e.taille ? ' · ' : ''}<span className="vrm-sensible" data-stream-type="compte">{e.compte}</span></> : null}</span> : null}
         </div>
       </div>
-      {e.etat ? (
+      {e.etat && !enMain(e) ? (
         <div className={'vrm-rtv-etat' + (e.aFaire ? ' is-afaire' : '')} data-scan-r-bandeau={e.aFaire ? 'afaire' : 'info'}>
           <span className="vrm-rtv-etat-point" aria-hidden="true"/>
           <span className="vrm-rtv-etat-txt"><b>{e.etat}</b>{e.detail ? <small>{e.detail}</small> : null}</span>
-        </div>
-      ) : null}
-      {e.code || e.lieu ? (
-        <div className="vrm-rtv-retrait" data-scan-r-retrait="">
-          {e.code ? <span className="vrm-rtv-code"><small>{tr('scan.r.code')}</small><b data-scan-r-code={e.code}>{e.code}</b></span> : null}
-          {e.lieu ? <span className="vrm-rtv-lieu vrm-sensible" data-stream-type="adresse">{e.lieu}</span> : null}
         </div>
       ) : null}
       <p className="vrm-rtv-lu" data-scan-r-lu={lu ? lu.suivi : ''}>{lu && lu.nom ? `${lu.nom} · ` : ''}{lu ? court(lu.suivi) : ''}</p>
@@ -278,16 +276,10 @@ function FicheAchat({ e, lu, Photo, onOuvrir, onRanger, onPasCa, onRelierVente }
         <div><dt>{tr('scan.a.vendeur')}</dt><dd className="vrm-sensible" data-scan-a-vendeur={vendeur}>{vendeur || (det === undefined ? '…' : tirets)}</dd></div>
         {e.compte ? <div><dt>{tr('scan.a.compte')}</dt><dd className="vrm-sensible">{e.compte}</dd></div> : null}
       </dl>
-      {e.etat ? (
+      {e.etat && !enMain(e) ? (
         <div className={'vrm-rtv-etat' + (e.aFaire ? ' is-afaire' : '')} data-scan-r-bandeau={e.aFaire ? 'afaire' : 'info'}>
           <span className="vrm-rtv-etat-point" aria-hidden="true"/>
           <span className="vrm-rtv-etat-txt"><b>{e.etat}</b>{e.detail ? <small>{e.detail}</small> : null}</span>
-        </div>
-      ) : null}
-      {e.code || e.lieu ? (
-        <div className="vrm-rtv-retrait" data-scan-r-retrait="">
-          {e.code ? <span className="vrm-rtv-code"><small>{tr('scan.r.code')}</small><b data-scan-r-code={e.code}>{e.code}</b></span> : null}
-          {e.lieu ? <span className="vrm-rtv-lieu vrm-sensible" data-stream-type="adresse">{e.lieu}</span> : null}
         </div>
       ) : null}
       {/* (18 déc.) Le code lu n'est pas redit quand c'est le code de retrait déjà affiché en grand. */}

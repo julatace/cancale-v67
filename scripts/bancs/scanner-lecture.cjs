@@ -137,6 +137,7 @@ async function ouvrir(b, vp, sombre, cam) {
     } catch (_) {}
   }, { sombre: !!sombre });
   await pg.addInitScript(camera, cam);
+  await pg.addInitScript((c) => { window.__codeRetrait = c; }, CODE_A1);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => {
     const u = r.request().url();
     const m = /images1\.vinted\.net\/t\/b(\d+)\//.exec(u);
@@ -180,11 +181,18 @@ const etat = (pg) => pg.evaluate(() => {
   const v = s && s.querySelector('video');
   return { ouvert: !!s, camera: s ? s.getAttribute('data-scan-r-camera') : null, resultat: a('[data-scan-r-resultat]', 'data-scan-r-resultat') || '',
     fiche: a('[data-scan-r-fiche]', 'data-scan-r-fiche'), achat: a('[data-scan-a-fiche]', 'data-scan-a-fiche') || a('[data-scan-r-cle]', 'data-scan-r-cle'),
-    code: a('[data-scan-r-code]', 'data-scan-r-code'), image: !!(s && s.classList.contains('a-image')), opaciteVideo: v ? Number(getComputedStyle(v).opacity) : null,
+    code: a('[data-scan-r-code]', 'data-scan-r-code'),
+    // (18 déc., Julien : « ça ne sert à rien de montrer le code de retrait si on scanne le colis ») : ce que la FICHE montre du retrait.
+    retraitMontre: (() => { const f = document.querySelector('[data-scan-r-fiche]'); if (!f) return null;
+      const r = []; if (f.querySelector('[data-scan-r-code], [data-scan-r-retrait]')) r.push('bloc'); if (f.querySelector('[data-scan-r-bandeau="afaire"]')) r.push('a-retirer');
+      const vis = [...f.querySelectorAll('*')].filter((x) => !x.children.length && x.offsetParent !== null).map((x) => x.textContent || '').join(' ');
+      if (vis.replace(/\s/g, '').includes(window.__codeRetrait || '\u0000')) r.push('code-ecrit'); return r; })(),
+    image: !!(s && s.classList.contains('a-image')), opaciteVideo: v ? Number(getComputedStyle(v).opacity) : null,
     flash: a('[data-scan-r-flash]', 'data-scan-r-flash'), coche: (() => { const c = s && s.querySelector('.vrm-rtv-coche'); return c ? Number(getComputedStyle(c).opacity) : null; })(),
     vibre: (window.__vibre || []).length, noirs: window.__noirs || 0,
     gum: window.__gum || 0, vivantes: (window.__pistes || []).filter((t) => t.readyState === 'live').length };
 });
+const ficheEnMain = (e, lettre) => dit(Array.isArray(e.retraitMontre) && e.retraitMontre.length === 0, `${lettre} : colis d'achat scanné ⇒ ni code de retrait, ni point, ni « à retirer » sur la fiche`, JSON.stringify(e.retraitMontre));
 const attendre = (pg, f, ms = 30000) => pg.waitForFunction(f, null, { timeout: ms }).then(() => true, () => false);
 const attendreResultat = (pg, ms = 30000) => attendre(pg, () => { const r = document.querySelector('[data-scan-r-resultat]'); return r && r.getAttribute('data-scan-r-resultat') !== 'attente'; }, ms);
 const cibles = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-scan-r] button, [data-scan-r] input')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; })
@@ -302,6 +310,7 @@ const montrerCode = (pg) => pg.evaluate(() => { window.__scene = 'code'; });
         dit(await attendreResultat(pg), 'B : un résultat');
         const e = await etat(pg);
         dit(e.resultat === 'un' && /a:16000000301/.test(e.fiche || e.achat || '') && !/16000000302/.test(JSON.stringify(e)), 'B : code de retrait en QR négatif ⇒ L’achat de ce code, pas son sosie', JSON.stringify(e));
+        ficheEnMain(e, 'B');
         await pg.waitForTimeout(450); await shot(pg, '2-trouve');
         await communs(pg, 'B (trouvé)');
       });
@@ -316,6 +325,7 @@ const montrerCode = (pg) => pg.evaluate(() => { window.__scene = 'code'; });
         dit(await attendreResultat(pg, 30000), 'C : un résultat malgré la découpe noire');
         const e = await etat(pg);
         dit(e.resultat === 'un' && /a:16000000301/.test(e.fiche || e.achat || ''), 'C : Code 128 Mondial Relay (26 chiffres) ⇒ L’achat de ce n°', JSON.stringify(e));
+        ficheEnMain(e, 'C');
         await shot(pg, '2-trouve');
       });
     }
@@ -332,6 +342,7 @@ const montrerCode = (pg) => pg.evaluate(() => { window.__scene = 'code'; });
       dit(await attendreResultat(pg), 'D : un résultat');
       const e = await etat(pg);
       dit(e.resultat === 'un' && /a:16000000301/.test(e.fiche || e.achat || ''), 'D : le code de retrait TAPÉ ⇒ l’achat', JSON.stringify(e));
+      ficheEnMain(e, 'D');
       await shot(pg, '2-tape');
     });
     // E/F — 1512 sombre et clair : l'étiquette du transporteur (webcam en paysage) ⇒ la vente.
