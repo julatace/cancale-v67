@@ -32632,7 +32632,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                           if (!x.code) return null; return () => openQrView(t ? (codeRetrait(t.code) !== x.code ? { ...t, code: x.code } : t) : ligneRetraitVinted(o)); } };
                   const vitrineIci = colisDans === 'achats' && vitrineAchats;
                   if (vitrineIci) poserRetraitsVitrine({ points: parPoint.points || [], aides: aidesRetraitV2, Photo: photoCarte, Logo: LogoTransporteur,
-                    lu: !!(baseKO || suivisRates || avecColis || ((toutLuRet || essentielLu) && buys.items != null)) });
+                    // (18 déc., banc onglets-v3 V1 — Achats 390) « lu » = les SOURCES lues (e-mails de suivi et achats), plus « des colis
+                    // existent déjà » : les premiers colis comptés posaient la vitrine, puis les colis « à vérifier » des e-mails arrivaient
+                    // 4 s plus tard et la ligne « N à vérifier » poussait « En route » de 84 px (layout-shift 0,06). La vitrine garde son
+                    // attente jusque-là (au plus 15 s, AchatsVitrine.jsx `posee`).
+                    lu: !!(baseKO || suivisRates || ((toutLuRet || essentielLu) && buys.items != null)) });
                   return <QuandLuV2 pret={baseKO || suivisRates || avecColis || ((toutLuRet || essentielLu) && buys.items != null && (avecColis || !((chRet.filtre ? chRet.n : pickupUnion.total) > 0)))} attente={<>{/* (10 déc., chargement-stable) Sous la vitrine v4, ce repère cachait TOUT l'espace Vinted (body[data-vrm-d22] ⇒
                     .vrm-market-space display:none, design-v2.css) — la vitrine comprise, qui tient déjà sa propre attente : Achats restait VIDE sous
                     son titre ~3 à 4 s à 390 × CPU ×4 (banc chargement-stable S4). Il ne vaut plus que hors vitrine. */}{vitrineIci ? null : <span data-v2-attente-retirer="" hidden/>}{etatLecture}</>}><div className="v2-achats-retirer" data-v2-achats-retirer="">
