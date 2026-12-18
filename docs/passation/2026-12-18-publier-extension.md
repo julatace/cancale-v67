@@ -32,6 +32,8 @@ Ce qui existait déjà et reste la source (lot du 15 déc., `2026-12-15-chrome-w
 - **Résumé** : 124 caractères (132 permis). **Nom** : 25 caractères (75 permis).
 - **Politique** : `public/legal/extension.html` existe, décrit chaque site, chaque lecture, chaque destinataire, y
   compris l'envoi des jetons de session Vinted à l'espace VRM, et la clause « utilisation limitée ».
+- Revérifié après la fusion de `main` (train du 17 déc.) : **5.684.0**, `paquet-web-store.cjs --verifier` et
+  `audit-paquets-boutiques` verts, mêmes 10 autorisations et 23 sites.
 - ⚠️ La session principale met en ligne une version plus récente aujourd'hui (5.693.0 annoncée). **Le jour de l'envoi,
   relancer `node scripts/audit-web-store.cjs`** : si une version a ajouté une autorisation ou un site, l'audit rougit
   tant que la fiche ne l'explique pas. Toujours envoyer le zip téléchargé sur vrm.center CE jour-là (la dernière version).
