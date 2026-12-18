@@ -862,7 +862,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // (13 déc., Julien : « en route, litige, annulé, essaye de faire ça sur une seule ligne ») UNE ligne de pilules (le nom entier et
   // son nombre dans une pastille, comme les onglets de Kops) qui défile de côté si la langue est longue ; les mêmes boutons, les mêmes repères.
   const tuilesCases = <>
-    <Tuiles colonnes={4} className="vq-tuiles n-cases4 vq-une-ligne">
+    <Tuiles colonnes={4} className="vq-tuiles n-cases4 vq-une-ligne" attrs={{ 'data-attente-tot': '' }}>
       {CASES_V.map(([c, o, lib, n]) => <Tuile key={c} libelle={lib} valeur={n != null ? n.toLocaleString(localeCourante()) : null} onClick={() => g.onglet && g.onglet(o)} actif={caseActive === c} attrs={attrsCaseV(c, o, n)}/>)}
     </Tuiles>
     {/* « Toutes les ventes » (la somme des quatre cases) : un lien discret sous les cases, la liste entière. */}

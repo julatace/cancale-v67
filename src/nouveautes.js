@@ -116,6 +116,16 @@ export const NOUVEAUTES = Object.freeze([
   // (17 déc., tablette) docs/passation/2026-12-17-tablette.md : l'iPad en portrait, écrans et coque d'accord.
   { id: 'tablette-portrait', date: '2026-12-17', titre: 'iPad en portrait : tout tient', phrase: 'Fiche, Paramètres, Messages et Argent à la bonne largeur.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'automatismes-clairs', date: '2026-12-17', titre: 'Automatismes : un interrupteur, une explication', phrase: 'Ce qu’il ferait maintenant, ses gardes, puis Allumer.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-auto-groupe]' },
+  // (17 déc., squelette-entete) docs/passation/2026-12-17-squelette-entete.md : le vrai titre et la barre d'onglets dès la première image.
+  { id: 'titre-des-l-ouverture', date: '2026-12-17', titre: 'Le titre et les onglets tout de suite', phrase: 'Pendant le chargement, seules les données restent grises.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., messages-copie) docs/passation/2026-12-17-ouverture-instantanee.md §6 : Messages a enfin sa copie, rien ne bouge.
+  { id: 'messages-tout-de-suite', date: '2026-12-17', titre: 'Messages s’ouvre tout de suite', phrase: 'Tes conversations s’affichent aussitôt, sans saut.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., ouverture instantanée) docs/passation/2026-12-17-ouverture-instantanee.md : la dernière copie reste montrée après une mise en ligne.
+  { id: 'ouverture-apres-mise-a-jour', date: '2026-12-17', titre: 'Ouverture immédiate, même après une mise à jour', phrase: 'Tes derniers chiffres tout de suite, puis relus sur place.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., finitions) Un total incomplet : la somme connue, et ce qui manque nommé dessous (plus « au moins » ni « pas tout lu »).
+  { id: 'manque-nomme', date: '2026-12-17', titre: 'Ce qui manque, dit en clair', phrase: 'La somme connue, et dessous : 3 ventes sans montant.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (17 déc., partager-mois) src/partageMois.js, src/natif/partageMoisImage.js, src/natif/ecrans/PartagerMois.jsx : l'image du mois
+  { id: 'partager-mois', date: '2026-12-17', titre: 'Partager mon mois en une image', phrase: 'Montants ou pourcentages, sans nom ni pseudo.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
   // (16 déc., republier-galerie) Republier à la main : un toucher met les photos dans Photos (iPhone), lots si refus, suivi.
   { id: 'achats-comptes-tot', date: '2026-12-17', titre: 'Achats : « Comptes » tout de suite', phrase: 'Le filtre des comptes se touche dès l’ouverture.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., retours-litiges) src/retoursLitigesCas.js, src/natif/ecrans/CasRetours.jsx : un cas par vente, tous sites, « À vérifier » visible

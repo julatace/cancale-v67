@@ -398,6 +398,21 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Pedidos de eBay por enviar en Hoy', 'eBay da la etiqueta: el botón abre tus pedidos.'],
     it: ['Ordini eBay da spedire su Oggi', 'eBay fornisce l’etichetta: il pulsante apre i tuoi ordini.'],
     de: ['eBay-Bestellungen zu versenden auf Heute', 'eBay liefert das Etikett: der Knopf öffnet deine Bestellungen.'],
+  'titre-des-l-ouverture': {
+    en: ['Title and tabs right away', 'While loading, only your data stays grey.'],
+    es: ['El título y las pestañas al instante', 'Mientras carga, solo tus datos quedan en gris.'],
+    it: ['Titolo e schede subito', 'Durante il caricamento, solo i tuoi dati restano grigi.'],
+    de: ['Titel und Tabs sofort', 'Beim Laden bleiben nur deine Daten grau.'],
+  'messages-tout-de-suite': {
+    en: ['Messages opens instantly', 'Your conversations show right away, with no jump.'],
+    es: ['Mensajes se abre al instante', 'Tus conversaciones aparecen enseguida, sin saltos.'],
+    it: ['Messaggi si apre subito', 'Le tue conversazioni appaiono subito, senza salti.'],
+    de: ['Nachrichten öffnet sofort', 'Deine Unterhaltungen erscheinen sofort, ohne Sprung.'],
+  'ouverture-apres-mise-a-jour': {
+    en: ['Opens instantly, even after an update', 'Your latest figures right away, then refreshed in place.'],
+    es: ['Se abre al instante, incluso tras una actualización', 'Tus últimas cifras enseguida, luego actualizadas en su sitio.'],
+    it: ['Si apre subito, anche dopo un aggiornamento', 'Le tue ultime cifre subito, poi aggiornate sul posto.'],
+    de: ['Öffnet sofort, auch nach einem Update', 'Deine letzten Zahlen sofort, dann an Ort und Stelle aktualisiert.'],
   },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
