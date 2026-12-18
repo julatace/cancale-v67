@@ -518,7 +518,8 @@ import CarteMois, { GrandChiffre } from "../design/CarteMois.jsx";
 // ⟦→ ecrans/Compta.jsx #6⟧
 import { detailFraisFiche } from "../coutPlateformes.js";
 import { drapeauxFiche } from "../vraiBenefice.js";   // (27 nov., lot vrai-benefice)
-import { PrevisionLigne } from "../ArgentPlus.jsx";
+// (17 déc., budget Ventes) La ligne de prévision ne sert qu'à Ma journée : chargée à part (ArgentPlus.jsx, partagé avec Stats).
+const PrevisionLigne = aLaDemandeDiscret(() => import('../ArgentPlus.jsx').then((m) => ({ default: m.PrevisionLigne })));
 // ⟦← App.jsx #78⟧   // (11 nov., lot stats-plus) la case « Valeur du stock »
 import { courtFusion, enArticles } from "../design/tacheCourte.js";
 import { PileVignettes } from "../design/PileVignettes.jsx";
@@ -669,7 +670,7 @@ import { SqueletteRangees as SqueletteRangeesV2, QuandLu as QuandLuV2 } from "..
 import { offresVestiaire, offresJourneeVc, euros as eurosOffre, resteAvant as resteAvantOffre } from '../offresVestiaire.js';
 // ⟦← App.jsx #114⟧
 import { achatsAutresPourRelier, siteDeAchat, EBAY_ANNULE } from "../achatsAutresRelier.js";
-import { CLE_STATS_ACHATS, EVT_STATS_ACHATS, ligneStatsAchat, depuisPublication } from '../achats/statsAchats.js';   // (13 déc., lot stats-achats) la publication des Statistiques d'achats
+import { CLE_STATS_ACHATS, EVT_STATS_ACHATS, ligneStatsAchat, depuisPublication } from '../achats/statsAchatsLigne.js';   // (17 déc., budget-ventes) la ligne seule, pas les calculs   // (13 déc., lot stats-achats) la publication des Statistiques d'achats
 import { numerosVendusSites, stockVendusPublie } from "../stockVendus.js";
 const NOM_SITE_ACHAT = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };   // (1er déc., tout-compter-2) le site d'un achat dans « Relier un achat »   // (1er déc., tout-compter-2) halo « vendue » sur chaque site
 // ⟦← App.jsx #115⟧   // (11 nov., lot vinted-pro)
