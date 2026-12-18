@@ -91,6 +91,7 @@ import { CLE_AFFICHAGE, CLE_JE_VENDS, affichageEffectif, jeVendsEffectif, entree
 import { exemplesVendeur, motTaille } from './vocabulaireVendeur.js';   // (11 nov., lot DJ2) exemples et petits mots selon ce qu'il vend
 // (9 nov.) Le bandeau discret d'un incident ouvert par les sondes de /statut.
 import { bandeauStatut, CLE_VUS as CLE_STATUT_VUS } from './statutBandeau.js';
+import { annonceAMontrer, lireFermees as lireAnnoncesFermees, noterFermee as noterAnnonceFermee, URL_ANNONCE } from './annonceIncident.js';   // (18 déc., idée 3) le bandeau de Julien
 // ⟦→ ecrans/Ebay.jsx #1⟧
 // « 105 € » (un montant entier sans « ,00 »), « 44,50 € » sinon — la contre-offre en un tap.
 const eurCourt = (v) => (Number.isInteger(Number(v)) ? `${Number(v)}\u00a0€` : `${Number(v).toFixed(2).replace('.', ',')}\u00a0€`);
@@ -19887,6 +19888,38 @@ function BandeauStatut() {
   );
 }
 
+// ── (18 déc., idée 3) LE BANDEAU QUE JULIEN POSE LUI-MÊME ─────────────────────
+// « Vinted a changé quelque chose, on corrige » : écrit dans Réglages → Bandeau d'incident (le propriétaire seul,
+// api/_lib/annonce-incident.js), vu par TOUS, fermable (la croix le ferme sur cet appareil ; une nouvelle annonce revient).
+// Relu à l'ouverture, au retour sur l'onglet et toutes les 10 min (page visible) ; une lecture ratée ne dit rien.
+function BandeauAnnonce() {
+  const [annonce, setAnnonce] = React.useState(null);
+  React.useEffect(() => {
+    let vivant = true;
+    const lire = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      fetch(URL_ANNONCE, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+        if (!vivant || !j || j.ok !== true) return;
+        setAnnonce(annonceAMontrer(j, lireAnnoncesFermees()));
+      }).catch(() => {});
+    };
+    lire();
+    const t = setInterval(lire, 10 * 60 * 1000);
+    const vis = () => { if (document.visibilityState === 'visible') lire(); };
+    document.addEventListener('visibilitychange', vis);
+    return () => { vivant = false; clearInterval(t); document.removeEventListener('visibilitychange', vis); };
+  }, []);
+  if (!annonce) return null;
+  return (
+    <div className="vrm-bandeau-annonce" data-bandeau-annonce={annonce.id} role="status" aria-live="polite">
+      <span className="vrm-bandeau-annonce-ic" aria-hidden="true"><Icon name="info" size={18}/></span>
+      <span className="vrm-bandeau-annonce-txt"><b>{tr('annonce.bandeau.titre')}</b> {annonce.texte}</span>
+      <button type="button" className="vrm-bandeau-annonce-x" aria-label={tr('popups.vis.fermer')} data-bandeau-annonce-fermer=""
+        onClick={() => { noterAnnonceFermee(annonce.id); setAnnonce(null); }}>×</button>
+    </div>
+  );
+}
+
 function BandeauLiaison() {
   const [, force] = React.useReducer((n) => n + 1, 0);
   React.useEffect(() => { __lierSubs.add(force); return () => { __lierSubs.delete(force); }; }, []);
@@ -37277,6 +37310,7 @@ function AppCoeur() {
         <GardeEcran nom="journee:alertes-feuille"><FeuilleAlertes actif={tab==='journee'||(tab==='messages'&&!ordi&&designV2App)}/></GardeEcran>
         {/* (19 nov., lot compte-bloque) « Vinted a bloqué {compte} » : l'annonce et LA question, une fois (src/CompteBloque.jsx). */}
         {!baseKO && !horsLigne && <GardeEcran nom="coque:compte-bloque"><Suspense fallback={null}><CompteBloque comptes={vintedAccounts}/></Suspense></GardeEcran>}
+        <BandeauAnnonce/>
         {!baseKO && <BandeauStatut/>}
         <BandeauConfirmationAdresse onVoir={() => { ouvrirEmailsRelier('adresses'); setTab('emails'); }}/>
         <DemandeCodeDiscord/>

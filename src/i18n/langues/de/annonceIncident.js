@@ -1,0 +1,21 @@
+// de · Le bandeau d'incident posé par Julien (18 déc., idée 3) : src/App.jsx BandeauAnnonce, src/composants/AnnonceProprietaire.jsx.
+export default {
+  "annonce.bandeau.titre": "VRM-Info:",
+  "annonce.proprio.lib": "Störungsbanner",
+  "annonce.proprio.desc": "Ein Satz, den alle sehen",
+  "annonce.proprio.phrase": "Oben in der App für jeden Verkäufer sichtbar, schließbar.",
+  "annonce.proprio.champ": "Dein Satz",
+  "annonce.proprio.exemple": "Vinted hat etwas geändert, wir beheben es.",
+  "annonce.proprio.duree": "Dauer",
+  "annonce.proprio.dh": "{h} Std.",
+  "annonce.proprio.d72": "3 Tage",
+  "annonce.proprio.publier": "Für alle veröffentlichen",
+  "annonce.proprio.retirer": "Entfernen",
+  "annonce.proprio.instant": "Einen Moment…",
+  "annonce.proprio.publiee": "Veröffentlicht: jeder Verkäufer sieht es.",
+  "annonce.proprio.retiree": "Für alle entfernt.",
+  "annonce.proprio.jusqua": "Bis {quand}",
+  "annonce.proprio.refus": "Nicht veröffentlicht ({raison}). Nichts wurde geändert.",
+  "annonce.proprio.reseau": "Kein Netz. Nichts wurde geändert.",
+  "annonce.proprio.pasSu": "Aktuelles Banner: unbekannt (Server stumm).",
+};
