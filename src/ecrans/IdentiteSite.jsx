@@ -26,6 +26,8 @@ import { directionIdentite } from './identiteDirection.js';
 export { directionIdentite, DIRECTION_IDENTITE, DIRECTIONS_IDENTITE } from './identiteDirection.js';
 
 const nbLu = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null);
+// « compte_essai · lu à 17:54 » sous le pseudo « compte_essai » : le pseudo ne s'écrit pas deux fois (§7).
+const sansQui = (ligne, qui) => { const l = String(ligne || ''), q = String(qui || '').trim(); if (!q) return l; if (l === q) return ''; return l.startsWith(q + ' · ') ? l.slice(q.length + 3) : l; };
 const initiale = (s) => (String(s || '').trim().charAt(0) || '').toUpperCase();
 
 // A — L'ENSEIGNE
@@ -115,9 +117,20 @@ function Vitrine({ site, ligne, photos, onOuvrir }) {
 
 // Props : site · direction (a | b | c, sinon rien) · ligne (« compte · lu à 13:27 », déjà traduite) · qui (le pseudo, ou « 3 comptes »)
 // · enLigne (nombre | null | undefined) · photos (adresses des dernières ventes du site) · onComptes · onVentes.
+// Le fondu sous la tête (défaut 6 de la capture de Julien : les cases passaient sous le titre, coupées net) : un drapeau sur la
+// racine tant qu'un espace de site est monté (espace-site.css `data-vrm-ids-fondu`), jamais un `:has` (§7).
+function useFonduTete(actif) {
+  React.useEffect(() => {
+    if (!actif || typeof document === 'undefined') return undefined;
+    const r = document.documentElement; r.setAttribute('data-vrm-ids-fondu', '');
+    return () => r.removeAttribute('data-vrm-ids-fondu');
+  }, [actif]);
+}
+
 export default function IdentiteSite({ site, direction, ligne = '', qui = '', enLigne, photos = [], onComptes = null, onVentes = null }) {
-  if (direction === 'a') return <Enseigne site={site} ligne={ligne} enLigne={enLigne}/>;
-  if (direction === 'b') return <Carte site={site} qui={qui} ligne={qui ? ligne : ''} onOuvrir={onComptes}/>;
-  if (direction === 'c') return <Vitrine site={site} ligne={ligne} photos={photos} onOuvrir={onVentes}/>;
+  useFonduTete(direction === 'a' || direction === 'b' || direction === 'c');
+  if (direction === 'a') return <Enseigne site={site} ligne={ligne || qui} enLigne={enLigne}/>;
+  if (direction === 'b') return <Carte site={site} qui={qui} ligne={sansQui(ligne, qui)} onOuvrir={onComptes}/>;
+  if (direction === 'c') return <Vitrine site={site} ligne={qui || ligne} photos={photos} onOuvrir={onVentes}/>;
   return null;
 }

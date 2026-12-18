@@ -28,7 +28,18 @@ let ko = 0, ok = 0;
 const dit = (bon, quoi, det) => { if (bon) ok++; else ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 400) : ''}`); };
 const iso = H.iso;
 const AIDES_OFF = { v: 1, off: { visite: true, glossaire: true, conseil: true }, vues: {} };
-const main = () => H.MAIN({ vrm_aides_accueil: AIDES_OFF, vrm_plateformes_affichees: { sites: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], at: iso(0) }, vrm_parcours_nouveau: { etape: 'pret', fini: true, finiLe: iso(0), vues: [] } });
+// Les nouveautés déjà vues (sinon l'île « Nouveau » se pose sur le bloc) : la liste lue au lancement (src/nouveautes.js).
+let VUES = {};
+const dejaVu = () => ({ vrm_nouveau_feuille: { ids: Object.keys(VUES), at: iso(1) }, vrm_nouveautes_vues: { vues: VUES } });
+const main = () => H.MAIN({ vrm_aides_accueil: AIDES_OFF, vrm_plateformes_affichees: { sites: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], at: iso(0) }, vrm_parcours_nouveau: { etape: 'pret', fini: true, finiLe: iso(0), vues: [] }, ...dejaVu() });
+// Leboncoin et Vestiaire RELIÉS (les lignes que lit `useComptesAutresSites`, src/comptesLies.js) : un compte inventé chacun.
+const autresSites = () => [
+  { id: 'lbc_accounts', data: { accounts: { '41000001': { id: '41000001', name: 'boutique_essai', type: 'particulier', sessionAt: lu(300e3), seenAt: lu(300e3) } } } },
+  { id: 'lbc_listings', data: { lectures: { '41000001': { at: lu(300e3) } } } },
+  { id: 'vc_session', data: { id: '5100001', at: lu(300e3), comptes: { '5100001': lu(300e3) } } },
+  { id: 'vc_listings', data: { capturedAt: lu(300e3) } },
+  { id: 'vc_ventes', data: { capturedAt: lu(300e3), ventes: {} } },
+];
 
 // Des photos d'exemple du dépôt (public/exemple, crédits dans CREDITS.md) : aucune photo réelle d'un vendeur.
 const PH = ['nike-dunk-low-noire-blanche', 'adidas-samba-og-blanche', 'new-balance-550-blanche-bordeaux', 'nike-air-max-90-blanche', 'adidas-campus-00s-marron', 'new-balance-1906r-argent', 'puma-suede-noire', 'nike-cortez-blanche-rouge', 'adidas-sl-72-og-rouge', 'nike-zoom-vomero-5-argent', 'new-balance-574-grise', 'adidas-handball-spezial-noire'];
@@ -61,7 +72,7 @@ const eur = (v, c) => ({ value: String(v), currency: c || 'EUR' });
 const PHOTO_EBAY = (i) => `https://i.ebayimg.com/images/g/p${i}/s-l500.jpg`;
 const CMD = (id, titre, sku, ful, ph) => ({ orderId: id, creationDate: iso(6), orderPaymentStatus: 'PAID', orderFulfillmentStatus: ful || 'NOT_STARTED', lineItems: [{ sku, title: titre, quantity: 1, legacyItemId: '110000000044', image: PHOTO_EBAY(ph) }], pricingSummary: { total: eur('106.50'), priceSubtotal: eur('98.00') }, paymentSummary: { totalDueSeller: eur('98.00') }, totalMarketplaceFee: eur('12.60') });
 const lignesEbay = () => [
-  { id: 'main', data: {} },
+  { id: 'main', data: dejaVu() },
   { id: 'ebay_comptes', data: { comptes: [{ principal: true, cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_exemple', type: 'particulier', site: 'FR' }] } },
   { id: 'ebay_listings', data: { items: [
     { itemId: '110000000001', title: 'Article 1', price: '95.0', sku: 'VRM-12', observateurs: 3, photo: PHOTO_EBAY(1) },
@@ -148,7 +159,7 @@ async function un(nav, site, variante, W, th) {
   else {
     // La barre de Julien (sa capture du 18 déc.) : Aujourd'hui · Annonces · Ventes · <le site> · Plus.
     const local = { ...pubs(), vrm_identite_banc: variante === 'avant' ? 'aucune' : variante, vrm_onglets_barre: { v: 1, barre: ['journee', 'paires', 'ventes', site], rev: 1, at: Date.now() } };
-    o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [main(), ...moisson()], comptes: H.COMPTE, panne: null }, tab: 'espace_' + site, local, creeLe: iso(90) });
+    o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [main(), ...moisson(), ...autresSites()], comptes: H.COMPTE, panne: null }, tab: 'espace_' + site, local, creeLe: iso(90) });
   }
   const pg = o.pg;
   const sel = site === 'ebay' ? '[data-espace-ebay="jour"] [data-ebe-accueil]' : '[data-espace-site] .vrm-esc-case';
@@ -158,8 +169,9 @@ async function un(nav, site, variante, W, th) {
   await pg.evaluate(() => { window.scrollTo(0, 0); for (const el of document.querySelectorAll('*')) if (el.scrollTop) el.scrollTop = 0; }).catch(() => {});
   await pg.waitForTimeout(400);
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `${variante}-${site}-${W}-${th}.png`) }).catch(() => {}); }
-  const barre = await pg.evaluate(() => { const m = document.querySelector('.n-onglets [aria-current="page"] .vrm-marque-site'); if (!m) return null; const p = m.querySelector('path'); const b = m.closest('.n-onglets'); return { marque: getComputedStyle(m).color, trace: p ? getComputedStyle(p).fill + '/' + getComputedStyle(p).stroke : '', fond: getComputedStyle(b).backgroundColor, libelle: getComputedStyle(m.closest('[aria-current]')).color }; }).catch(() => null);
+  const barre = await pg.evaluate(() => { const m = document.querySelector('.n-onglets [aria-current="page"] .vrm-marque-site'); if (!m) return null; const p = m.querySelector('path'); const b = m.closest('.n-onglets'); return { filtre: getComputedStyle(m).filter, marque: getComputedStyle(m).color, trace: p ? getComputedStyle(p).fill + '/' + getComputedStyle(p).stroke : '', fond: getComputedStyle(b).backgroundColor, libelle: getComputedStyle(m.closest('[aria-current]')).color }; }).catch(() => null);
   console.log('    barre ' + T + ' ' + JSON.stringify(barre));
+  dit(!!barre && !/invert/.test(barre.filtre || ''), `${T} I7 la marque du site dans la barre du bas n'est pas inversée (noir sur noir)`, barre);
   const tete = await pg.evaluate(() => { const h = [...document.querySelectorAll('h1')].find((e) => e.getBoundingClientRect().width > 0); if (!h) return null; const z = h.getBoundingClientRect(); const ronds = [...document.querySelectorAll('[data-v4-rond], .n-barre-droite button, [data-n-coque-compte]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top < 140; }).map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('data-v4-rond') || e.getAttribute('aria-label'), Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }); let p = h; const chaine = []; for (let i = 0; i < 6 && p; i++, p = p.parentElement) chaine.push(p.tagName + '.' + String(p.className).split(' ').slice(0, 2).join('.')); return { titre: [Math.round(z.left), Math.round(z.top), Math.round(z.right), Math.round(z.bottom)], ronds, chaine }; }).catch(() => null);
   console.log('    tete ' + T + ' ' + JSON.stringify(tete));
   if (variante !== 'avant') {
@@ -173,10 +185,17 @@ async function un(nav, site, variante, W, th) {
     }
   }
   dit(!o.journal.erreurs.length, `${T} I6 aucune erreur de page`, o.journal.erreurs);
+  if (SHOTS) {
+    // Le défilement (défaut 6) : la page descend de 300 px, la tête doit fondre ce qui passe dessous.
+    await pg.evaluate(() => { const sc = [document.scrollingElement, ...document.querySelectorAll('.vrm-main, main')].find((e) => e && e.scrollHeight > e.clientHeight + 10); if (sc) sc.scrollTop = 300; window.scrollTo(0, 300); }).catch(() => {});
+    await pg.waitForTimeout(700);
+    await pg.screenshot({ path: path.join(SHOTS, `${variante}-${site}-${W}-${th}-defile.png`) }).catch(() => {});
+  }
   await o.ctx.close();
 }
 
 (async () => {
+  try { const { NOUVEAUTES } = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'src', 'nouveautes.js')).href); VUES = Object.fromEntries(NOUVEAUTES.map((n) => [n.id, iso(1)])); } catch (e) { console.log('    nouveautés pas lues : ' + String(e && e.message).slice(0, 120)); }
   // `BANC_EXTERNE=1` : l'app est déjà servie sur BANC_PORT (le serveur de développement, `npx vite --port …`) ; sinon dist/.
   const externe = process.env.BANC_EXTERNE === '1';
   if (!externe && !fs.existsSync(path.join(DIST, 'index.html'))) { console.log('KO  dist/ absent : npm run build d’abord'); process.exit(1); }

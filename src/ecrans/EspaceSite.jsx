@@ -23,7 +23,7 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Page, Pourquoi } from '../natif/index.js';
 import { IconeV3 } from '../natif/v3.jsx';
-import { load, onCloudReady, lireCapturesDetail } from '../App.jsx';
+import { load, onCloudReady, lireCapturesDetail, useComptesAutresSites } from '../App.jsx';
 import { abonnerNombresAnnonces, lireNombresAnnonces } from '../plateformes/nombresAnnonces.js';
 import { nombresEspace, chiffreCase, clesPasSu, infosEspace, caseAction, phraseCompte, dernieresDuSite } from './espaceNombres.js';
 import { Lab, PhotosQuatre, VignetteVenteV4 } from '../natif/v4.jsx';
@@ -120,7 +120,13 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
   const lus = useLus(!!dir && site === 'vinted');
   const pc = dir && site === 'vinted' && lus !== undefined ? phraseCompte(comptes, lus) : null;
   const ligne = pc ? tr(pc.cle, pc.vars) : '';
-  const qui = site === 'vinted' && Array.isArray(comptes) && comptes.length ? (comptes.length === 1 ? String(comptes[0].login || '') : tr('esc.c.plusieurs', { n: comptes.length })) : '';
+  // Leboncoin, Vestiaire : les comptes que l'extension a lus (src/comptesLies.js, le même registre que Mes sites) ; un compte sans
+  // pseudo lu ne s'invente pas (le bloc dit « Ton compte »).
+  const [autres] = useComptesAutresSites(!!dir && site !== 'vinted');
+  const ca = site !== 'vinted' && autres && Array.isArray(autres[site]) ? autres[site].filter((c) => c && !c.nonIdentifie) : null;
+  const qui = site === 'vinted'
+    ? (Array.isArray(comptes) && comptes.length ? (comptes.length === 1 ? String(comptes[0].login || '') : tr('esc.c.plusieurs', { n: comptes.length })) : '')
+    : (ca && ca.length ? (ca.length === 1 ? String(ca[0].nom || '') : tr('esc.c.plusieurs', { n: ca.length })) : '');
   const dvs = dernieresDuSite(pubs.dernieres, site);
   const photos = dvs.map((x) => x.photo).filter(Boolean);
   const enLigneHeros = dir === 'a' && Number.isFinite(n.annonces);
