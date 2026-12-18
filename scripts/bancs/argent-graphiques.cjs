@@ -64,7 +64,9 @@ const FICHES = {
   '581003': { numero: '33', title: 'Baskets inventées 81003', buyPrice: '70' },
   '581006': { numero: '36', title: 'Baskets inventées 81006', buyPrice: '100000' },
   e34: { numero: '34', title: 'Paire inventée eBay 34', buyPrice: '60' },
-  e35: { numero: '35', title: 'Paire inventée eBay 35', buyPrice: '30' },
+  // (17 déc., bancs réparés) 31 et non 30 : avec 30, les achats du mois (45 + 70 + 60 + 30 = 205 €) tombaient par hasard sur les ventes
+  // d'atelier_sneak (120 + 85 = 205 €) — deux notions, un même nombre inventé : la fiction est corrigée, la règle G4 reste entière.
+  e35: { numero: '35', title: 'Paire inventée eBay 35', buyPrice: '31' },
 };
 function projette(row, select) {
   if (!select || select === '*') return row;
