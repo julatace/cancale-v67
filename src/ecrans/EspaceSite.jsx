@@ -26,7 +26,7 @@ import { IconeV3 } from '../natif/v3.jsx';
 import { load, onCloudReady, lireCapturesDetail, useComptesAutresSites, fetchVintedListings, fetchVintedOrders, orderPhoto, classifyOrderStatus, isAtRelayStatus, tsCommande, lbcListingsSession, annonceLbcEnVente, PhotoVinted } from '../App.jsx';
 import { photoArticle } from '../photosArticles.js';
 import { abonnerNombresAnnonces, lireNombresAnnonces } from '../plateformes/nombresAnnonces.js';
-import { nombresEspace, chiffreCase, clesPasSu, infosEspace, caseAction, phraseCompte, dernieresDuSite, apercuPhotos, pileAchats, PHOTOS_CASE_MAX, comptesIdentifies } from './espaceNombres.js';
+import { nombresEspace, chiffreCase, clesPasSu, infosEspace, caseAction, phraseCompte, dernieresDuSite, apercuPhotos, caseAchats, compterLues, PHOTOS_CASE_MAX, comptesIdentifies } from './espaceNombres.js';
 import { Lab, PhotosQuatre, VignetteVenteV4 } from '../natif/v4.jsx';
 import { CaseInventaire } from '../natif/Jeu.jsx';
 import './espace-site.css';
@@ -69,7 +69,7 @@ function Vignette({ src }) {
   return ko ? <span className="vrm-esc-vg vrm-esc-vg-vide"/> : <PhotoVinted className="vrm-esc-vg" src={src} width="40" height="40" loading="lazy" onError={() => setKo(true)}/>;
 }
 const RELIRE_EN_OUVRANT = new Set(['ventes', 'achats']);
-function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false, photos }) {
+function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false, photos, source }) {
   const c0 = chiffreCase(cle, nombre);
   // (18 déc., capture de Julien : « 0 Republier proposées » ne sert à rien) un 0 SANS geste (favoris, republier) ne s'écrit pas en
   // grand : la case dit « à jour ». Un chiffre déjà écrit dans le bloc d'identité (A) ne s'écrit pas une seconde fois (§7).
@@ -87,7 +87,7 @@ function CaseRubrique({ cle, icone, nombre, info, action, onClick, cache = false
   const dit = Array.isArray(ph) && ph.length ? tr(cle === 'achats' ? (Number.isFinite(c0.n) && c0.n > 0 ? 'esc.a.relais' : 'esc.a.achats') : 'esc.a.annonces', { n: ph.length }) : '';
   return (
     <button type="button" className={'vrm-esc-case' + (pile ? ' vrm-esc-case-pile' : '')} onClick={onClick} aria-label={libelle + (lu ? ', ' + lu : '') + (ligne ? ', ' + ligne : '') + (dit ? ', ' + dit : '')}
-      data-espace-site-rubrique={cle} data-esc-etat={c0.etat} data-esc-vue={c.etat !== c0.etat ? c.etat : undefined} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''} data-esc-action={action ? '' : undefined}
+      data-espace-site-rubrique={cle} data-esc-etat={c0.etat} data-esc-vue={c.etat !== c0.etat ? c.etat : undefined} data-esc-n={Number.isFinite(c.n) ? String(c.n) : ''} data-esc-source={source || undefined} data-esc-action={action ? '' : undefined}
       data-esc-photos={Array.isArray(ph) ? String(ph.length) : ph === null ? 'passu' : photos === undefined && bande ? 'lecture' : undefined}>
       <span className="vrm-esc-ic" aria-hidden="true"><IconeV3 nom={icone} taille={16}/></span>
       {pile ? <span className="vrm-esc-pile" aria-hidden="true" data-esc-pile={String(ph.length)}>{ph.map((u, i) => <Vignette key={u + i} src={u}/>)}</span> : null}
@@ -148,8 +148,10 @@ function useApercus(site, comptes, actif) {
         .then((L) => {
           const regle = { garder: (o) => classifyOrderStatus(o.status) !== 'cancelled', trier: (x, y) => tsCommande(y) - tsCommande(x) };
           const derniers = apercuPhotos(L, orderPhoto, regle);
-          const relais = apercuPhotos(L, orderPhoto, { ...regle, garder: (o) => regle.garder(o) && isAtRelayStatus(String(o.status || '')) });
-          poser('achats', derniers == null ? null : { relais: relais || [], derniers });
+          const auRelais = (o) => regle.garder(o) && isAtRelayStatus(String(o.status || ''));
+          const relais = apercuPhotos(L, orderPhoto, { ...regle, garder: auRelais });
+          const relaisN = compterLues(L, auRelais, (o) => o.transaction_id || o.id);
+          poser('achats', derniers == null ? null : { relais: relais || [], relaisN, derniers });
         }).catch(() => poser('achats', null));
     } else if (site === 'leboncoin') {
       Promise.resolve(lbcListingsSession()).then((ls) => poser('annonces', ls && ls.items && typeof ls.items === 'object'
@@ -191,10 +193,15 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
       {dir ? <IdentiteSite site={site} direction={dir} ligne={ligne} qui={qui} enLigne={n.annonces}/> : null}
       {site === 'vinted' && !dir ? <LigneCompte comptes={comptes} onComptes={() => onAller && onAller({ vue: 'vintedaccounts' })}/> : null}
       <div className="vrm-esc-grille" data-espace-site-rubriques={site} data-esc-cases={String(l.length)}>
-        {l.map(([cle, icone, ou]) => (
-          <CaseRubrique key={cle} cle={cle} icone={icone} nombre={n[cle]} info={infos[cle]} action={action === cle} cache={cle === 'annonces' && enLigneHeros}
-            photos={dir !== 'a' ? undefined : cle === 'annonces' ? ap.annonces : cle === 'achats' ? pileAchats(n.achats, ap.achats) : undefined} onClick={() => onAller && onAller(ou)}/>
-        ))}
+        {l.map(([cle, icone, ou]) => {
+          // Achats (A) : le nombre publié, sinon celui des achats lus au point relais, sinon « — » et « Derniers achats » (caseAchats).
+          const ca = dir === 'a' && cle === 'achats' ? caseAchats(n.achats, ap.achats) : null;
+          const info = infos[cle] || (ca && ca.derniers ? { cle: 'esc.i.derniersAchats', n: '' } : undefined);
+          return (
+            <CaseRubrique key={cle} cle={cle} icone={icone} nombre={ca ? ca.nombre : n[cle]} info={info} action={action === cle} cache={cle === 'annonces' && enLigneHeros}
+              source={ca ? ca.source : undefined} photos={dir !== 'a' ? undefined : cle === 'annonces' ? ap.annonces : ca ? ca.photos : undefined} onClick={() => onAller && onAller(ou)}/>
+          );
+        })}
       </div>
       {/* (17 déc. soir) « Dernières ventes » de CE site : la bande de Ma journée (mêmes vignettes, le prix dessous), cachée sans vente. */}
       {(() => { const dv = dvs; return dv.length ? (

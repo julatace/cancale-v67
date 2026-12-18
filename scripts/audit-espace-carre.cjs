@@ -27,6 +27,10 @@ const MUTATIONS = {
   'apercu-http': ["/^https:\\/\\/[^\\s\"'<>]+$/i", "/^https?:\\/\\/[^\\s\"'<>]+$/i"],
   'apercu-sans-limite': ['    if (out.length >= PHOTOS_CASE_MAX) break;\n', ''],
   'pile-quelconque': ['  if (Number.isFinite(n) && n > 0) return ap.relais;', '  if (Number.isFinite(n) && n > 0) return ap.derniers;'],
+  'achats-relais-ignore': ["  if (ap && Number.isFinite(ap.relaisN) && ap.relaisN > 0) return { nombre: ap.relaisN, photos: ap.relais, source: 'relais' };\n", ''],
+  'achats-derniers-muets': ['  return { nombre: n, photos, derniers: Array.isArray(photos) && photos.length > 0 };', '  return { nombre: n, photos, derniers: false };'],
+  'compter-rien-lu-zero': ['  if (!lues.length) return null;\n  const vus', '  if (!lues.length) return 0;\n  const vus'],
+  'compter-doublons': ['    if (id) vus.add(id); else sansId++;', '    sansId++;'],
 };
 const arg = process.argv.slice(2);
 const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
@@ -124,6 +128,17 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
     dit(JSON.stringify(R.pileAchats(3, ap)) === '["https://r/1"]' && JSON.stringify(R.pileAchats(0, ap)) === '["https://d/1","https://d/2"]' && R.pileAchats(null, ap).length === 2
       && R.pileAchats(3, undefined) === undefined && R.pileAchats(3, null) === null,
       'E26 la pile d’Achats sous « 3 à retirer » = ses achats au point relais ; 0 ou « — » ⇒ ses derniers achats ; on lit / pas su gardés'); }
+  // (18 déc. soir, revue des planches) La case Achats : on connaît les articles au point relais ⇒ on connaît leur nombre ; des
+  // photos qui ne sont que les « derniers achats » se disent comme telles, et le « — » reste.
+  { const L = [{ ok: true, items: [{ id: 1, r: 1 }, { id: 2, r: 1 }, { id: 3 }] }, { ok: true, items: [{ id: 2, r: 1 }, { r: 1 }] }, { ok: false }];
+    const a = R.compterLues(L, (o) => o.r, (o) => o.id), b = R.compterLues([{ ok: false }, null], (o) => o.r, (o) => o.id), c = R.compterLues([{ ok: true, items: [] }], null, null);
+    dit(a === 3 && b === null && c === 0, 'E27 compter une lecture : un article par identifiant, rien lu ⇒ null (jamais 0), lu vide ⇒ 0', JSON.stringify({ a, b, c })); }
+  { const ap = { relais: ['https://r/1'], relaisN: 4, derniers: ['https://d/1'] }, ap0 = { relais: [], relaisN: 0, derniers: ['https://d/1'] };
+    const a = R.caseAchats(2, ap), b = R.caseAchats(null, ap), c = R.caseAchats(null, ap0), d = R.caseAchats(0, ap0), e = R.caseAchats(null, undefined), f = R.caseAchats(null, null);
+    dit(a.nombre === 2 && !a.derniers && b.nombre === 4 && b.source === 'relais' && JSON.stringify(b.photos) === '["https://r/1"]'
+      && c.nombre === null && c.derniers === true && JSON.stringify(c.photos) === '["https://d/1"]' && d.nombre === 0 && d.derniers === true
+      && e.nombre === null && e.photos === undefined && !e.derniers && f.photos === null && !f.derniers,
+      'E28 case Achats : nombre publié, sinon celui des achats lus au point relais ; derniers achats ⇒ « — » et dits « Derniers achats »', JSON.stringify({ a, b, c, d, e, f })); }
   // L'écran ne recompte rien : aucun calcul de liste dans EspaceSite.jsx.
   const ecran = (lire('src/ecrans/EspaceSite.jsx') || '').replace(/\/\/[^\n]*/g, '');
   dit(/nombresEspace\(/.test(ecran) && !/\.filter\(|\.reduce\(/.test(ecran), 'E16 l’écran lit `nombresEspace`, il ne compte rien lui-même');

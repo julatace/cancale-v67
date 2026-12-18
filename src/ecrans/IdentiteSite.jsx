@@ -7,7 +7,7 @@
 // Annonces, qui ne l'écrit plus une seconde fois), la marque en très grand filigrane et un halo léger (la teinte de Vinted ; un
 // neutre pour les trois autres : l'orange de Leboncoin et les couleurs d'eBay sont refusées dans VRM, Vestiaire est noir et blanc).
 // Règles : aucun chiffre nouveau (le chiffre de A est `online` / le nombre publié par la liste du site / `annoncesEnLigneDe` d'eBay,
-// déjà calculés ailleurs, §5) ; « pas su » ⇒ A n'écrit PAS de grand chiffre (jamais « — » en tête, jamais 0) ; la teinte d'un site
+// déjà calculés ailleurs, §5) ; « pas su » ⇒ A écrit « — » ET sa raison (18 déc. soir ; jamais 0, jamais une enseigne muette) ; la teinte d'un site
 // n'est jamais un accent d'action (aucun bouton dans le bloc, sauf le bloc entier quand il ouvre un écran) ; textes par tr().
 // Le réglage de banc `vrm_identite_banc` (a | aucune) choisit la direction pour les captures (scripts/bancs/identite-sites.cjs).
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -23,6 +23,8 @@ export { directionIdentite, DIRECTION_IDENTITE, DIRECTIONS_IDENTITE } from './id
 const nbLu = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null);
 
 // A — L'ENSEIGNE
+// Les sites dont l'extension lit les annonces quand il ouvre sa page (eBay se lit par sa route) : la raison du « — » dit ce geste.
+const OUVRIR_POUR_LIRE = new Set(['vinted', 'leboncoin', 'vestiaire']);
 function Enseigne({ site, ligne, enLigne }) {
   const n = nbLu(enLigne);
   return (
@@ -37,6 +39,12 @@ function Enseigne({ site, ligne, enLigne }) {
         <div className="vrm-ids-corps">
           <span className="vrm-ids-chiffre" data-ids-chiffre="" data-ids-texte="">{texteNombre(n)}</span>
           <span className="vrm-ids-libelle" data-ids-texte="">{tr('ids.enligne', { n })}</span>
+        </div>
+      ) : enLigne === null ? (
+        // (18 déc. soir, revue des planches) Pas su : « — » ET sa raison, comme une case — jamais une enseigne muette, jamais 0.
+        <div className="vrm-ids-corps" data-ids-passu="">
+          <span className="vrm-ids-chiffre" data-ids-chiffre="" data-ids-texte="">—</span>
+          <span className="vrm-ids-libelle" data-ids-texte="" data-ids-raison="">{OUVRIR_POUR_LIRE.has(site) ? tr('ids.passu.ouvrir', { site: nomMarqueSite(site) }) : tr('ids.passu')}</span>
         </div>
       ) : null}
     </section>

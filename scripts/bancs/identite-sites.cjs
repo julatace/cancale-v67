@@ -8,7 +8,7 @@
 //   I3 aucun bouton plein dans le bloc, cible ≥ 44 px quand il se touche ; I4 le texte du bloc ≥ 4,5:1 sur son fond ;
 //   I5 « pas su » ne s'écrit jamais 0 (A : pas de grand chiffre quand on ne sait pas) ; I6 aucune erreur de page ;
 //   I8 (A) aucune case vide : Annonces montre ses dernières annonces en photo, Achats son chiffre et la pile de ses achats ;
-//   I8d chaque « — » dit sa raison sur la case.
+//   I8d chaque « — » dit sa raison sur la case ; I9 l'enseigne porte son chiffre, ou « — » et sa raison.
 //  `VARIANTES=avant,a` (avant = aucun réglage posé : ce que la branche montre par défaut), `SITES=vinted,leboncoin,ebay,vestiaire`,
 //  `THEMES=sombre`, `LARGEURS=390`, `SHOTS=<dossier>`.
 // ════════════════════════════════════════════════════════════════════════════
@@ -155,7 +155,7 @@ const sonde = (pg) => pg.evaluate(() => {
   const textes = [...b.querySelectorAll('[data-ids-texte]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => ({ t: e.textContent.trim().slice(0, 40), r: ratio(getComputedStyle(e).color, fondDe(e)) }));
   return { variante: b.getAttribute('data-identite'), site: b.getAttribute('data-ids-site'), l: Math.round(z.left), r: Math.round(innerWidth - z.right), w: Math.round(z.width), h: Math.round(z.height),
     pleins: b.querySelectorAll('.sb-btn-plein,[data-n-variante="plein"]').length, cible: b.matches('button') ? Math.min(z.width, z.height) : null,
-    chiffre: (b.querySelector('[data-ids-chiffre]') || { textContent: null }).textContent, textes, horiz: document.documentElement.scrollWidth - innerWidth };
+    chiffre: (b.querySelector('[data-ids-chiffre]') || { textContent: null }).textContent, raison: (b.querySelector('[data-ids-raison]') || { textContent: '' }).textContent.trim(), textes, horiz: document.documentElement.scrollWidth - innerWidth };
 });
 
 async function un(nav, site, variante, W, th) {
@@ -194,7 +194,10 @@ async function un(nav, site, variante, W, th) {
       dit(x.l >= 12 && x.r >= 12 && x.horiz <= 0, `${T} I2 dans l'écran, avec sa marge (${x.l} · ${x.r})`, x);
       dit(x.pleins === 0 && (x.cible == null || x.cible >= 44), `${T} I3 aucun plein, cible ≥ 44`, x);
       dit(x.textes.every((t) => t.r >= 4.5), `${T} I4 textes ≥ 4,5:1 (${x.textes.length} lus)`, x.textes);
-      dit(x.chiffre == null || /^[\d\u202f\s]+$/.test(x.chiffre), `${T} I5 le grand chiffre est un nombre lu (jamais « — » ni 0 deviné)`, x.chiffre);
+      dit(x.chiffre == null || /^[\d\u202f\s]+$/.test(x.chiffre) || (x.chiffre === '—' && x.raison.length > 4), `${T} I5 le grand chiffre est un nombre lu, ou « — » avec sa raison (jamais 0 deviné)`, x);
+      // I9 (18 déc. soir, revue des planches : « Leboncoin : le pseudo et un grand logo vide ») : l'enseigne dit toujours SON chiffre
+      // une fois la lecture finie — le nombre, ou « — » et sa raison.
+      if (x.variante === 'a') dit(x.chiffre != null && x.chiffre.trim() !== '', `${T} I9 l'enseigne porte son chiffre (ou « — » et sa raison)`, x);
     }
   }
   // I8 (18 déc. soir, « Achats et Annonces ont l'air vides ») : en A, aucune case sans contenu — la case Annonces (chiffre dans le bloc)
@@ -211,8 +214,8 @@ async function un(nav, site, variante, W, th) {
     if (site === 'vinted') {
       const an = cs.find((c) => c.cle === 'annonces'), ac = cs.find((c) => c.cle === 'achats');
       dit(!!an && an.vue === 'ailleurs' && an.imgs === 3, `${T} I8b Annonces : ses 3 dernières annonces en photo (le chiffre est dans le bloc)`, an);
-      // Le chiffre est celui de SA publication (`vrm_colis_retirer`) : lu ⇒ « 3 » ; relu par l'app plus vieux ⇒ « — » ET sa raison sur la case.
-      dit(!!ac && (ac.chiffre === '3' || (ac.chiffre === '—' && ac.info.length > 4)) && ac.imgs === 3, `${T} I8c Achats : son chiffre (ou « — » et sa raison) et la pile de ses 3 achats`, ac);
+      // (revue des planches) les photos sont celles des achats au point relais ⇒ leur nombre est su : « 3 », jamais « — » à côté.
+      dit(!!ac && ac.chiffre === '3' && ac.imgs === 3, `${T} I8c Achats : 3 achats lus au point relais ⇒ « 3 » et leur pile de 3 photos`, ac);
     }
   }
   dit(!o.journal.erreurs.length, `${T} I6 aucune erreur de page`, o.journal.erreurs);

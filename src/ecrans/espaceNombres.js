@@ -134,5 +134,32 @@ export function pileAchats(n, ap) {
   return ap.derniers;
 }
 
+// (18 déc. soir, revue des planches) Combien d'articles d'une lecture passent `garder` (un par identifiant : la même commande lue
+// sur deux lectures ne compte qu'une fois). Rien lu ⇒ null (pas su), jamais 0.
+export function compterLues(lectures, garder, idDe) {
+  if (!Array.isArray(lectures)) return null;
+  const lues = lectures.filter((r) => r && r.ok && Array.isArray(r.items));
+  if (!lues.length) return null;
+  const vus = new Set(); let sansId = 0;
+  for (const r of lues) for (const it of r.items) {
+    if (!it || (garder && !garder(it))) continue;
+    let id = ''; try { id = idDe ? String(idDe(it) ?? '') : ''; } catch (_) { id = ''; }
+    if (id) vus.add(id); else sansId++;
+  }
+  return vus.size + sansId;
+}
+// La case Achats (direction A) : son nombre, sa ligne et sa pile. Le nombre publié (`vrm_colis_retirer`) d'abord ; sinon, quand la
+// lecture des achats en voit AU POINT RELAIS, leur nombre (les photos montrées en sont : on sait combien) ; sinon « — », et les
+// photos des derniers achats se disent pour ce qu'elles sont (« Derniers achats »), jamais comme des articles à retirer.
+export function caseAchats(n, ap) {
+  if (Number.isFinite(n)) {
+    const photos = pileAchats(n, ap);
+    return { nombre: n, photos, derniers: n === 0 && Array.isArray(photos) && photos.length > 0 };
+  }
+  if (ap && Number.isFinite(ap.relaisN) && ap.relaisN > 0) return { nombre: ap.relaisN, photos: ap.relais, source: 'relais' };
+  const photos = pileAchats(n, ap);
+  return { nombre: n, photos, derniers: Array.isArray(photos) && photos.length > 0 };
+}
+
 // Le bloc d'identité : les comptes Leboncoin / Vestiaire dont l'extension a LU le pseudo (jamais un compte « non identifié » nommé).
 export const comptesIdentifies = (liste) => (Array.isArray(liste) ? liste.filter((c) => c && !c.nonIdentifie) : null);

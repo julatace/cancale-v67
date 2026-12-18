@@ -29,8 +29,11 @@ export default {
   // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
   "esc.ajour": "up to date",
   "ids.enligne": {"one": "item online", "other": "items online"},
+  "ids.passu": "Not read yet",
+  "ids.passu.ouvrir": "Open your listings on {site}",
   "esc.i.relire": "Tap to refresh",
   "esc.i.pasLu": "Not read yet",
+  "esc.i.derniersAchats": "Latest purchases",
   "esc.voir": "See the list",
   "esc.a.annonces": {"one": "{n} photo: your latest listing", "other": "{n} photos: your latest listings"},
   "esc.a.relais": {"one": "{n} photo: a purchase at the pickup point", "other": "{n} photos: your purchases at the pickup point"},

@@ -29,8 +29,11 @@ export default {
   // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
   "esc.ajour": "al día",
   "ids.enligne": {"one": "artículo en línea", "other": "artículos en línea"},
+  "ids.passu": "Aún sin leer",
+  "ids.passu.ouvrir": "Abre tus anuncios en {site}",
   "esc.i.relire": "Toca para releer",
   "esc.i.pasLu": "Aún sin leer",
+  "esc.i.derniersAchats": "Últimas compras",
   "esc.voir": "Ver la lista",
   "esc.a.annonces": {"one": "{n} foto: tu último anuncio", "other": "{n} fotos: tus últimos anuncios"},
   "esc.a.relais": {"one": "{n} foto: una compra en el punto de recogida", "other": "{n} fotos: tus compras en el punto de recogida"},
