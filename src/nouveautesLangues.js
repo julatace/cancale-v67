@@ -132,6 +132,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Venduta: vedi dove resta', 'La scheda dice il sito dove l’articolo è ancora online.'],
     de: ['Verkauft: du siehst, wo es bleibt', 'Die Karte nennt die Seite, auf der der Artikel noch online ist.'],
   },
+  'controles-sans-notification': {
+    en: ['No more “figure to check” notifications', 'Internal checks stay in “All good?”.'],
+    es: ['Se acabaron las notificaciones «cifra que revisar»', 'Los controles internos se quedan en «¿Todo bien?».'],
+    it: ['Basta notifiche «cifra da verificare»', 'I controlli interni restano in «Tutto bene?».'],
+    de: ['Keine Mitteilung „Zahl prüfen“ mehr', 'Interne Kontrollen bleiben in „Alles okay?“.'],
+  },
   'sans-moderation': {
     en: ['No more “account moderated” alert', 'No message, no notification, the robot no longer stops for it.'],
     es: ['Se acabó la alerta «cuenta moderada»', 'Ni mensaje ni notificación, el robot ya no se detiene por eso.'],
