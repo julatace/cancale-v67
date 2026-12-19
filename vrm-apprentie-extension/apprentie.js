@@ -25,7 +25,7 @@
   const visible = (el) => { try { if (!el || !el.isConnected || deNous(el)) return false; const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) { if (el.type === 'file') return true; return false; } const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden'; } catch (_) { return false; } };
   const attr = (el, k) => { try { return el.getAttribute(k) || ''; } catch (_) { return ''; } };
   const role = (el) => { const r = attr(el, 'role'); return /^[a-z]{2,20}$/.test(r) ? r : ''; };
-  const dansDialogue = (el) => { try { return !!el.closest('[role="dialog"],[aria-modal="true"]'); } catch (_) { return false; } };
+  const dansDialogue = (el) => { try { return !!el.closest('dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]'); } catch (_) { return false; } };
   const TEXTE_TYPES = /^(?:text|search|number|email|tel|url|password|)$/;
   const estTexte = (el) => !!el && ((el.tagName === 'INPUT' && TEXTE_TYPES.test(String(el.type || '').toLowerCase()) && !/^(?:checkbox|radio|file|submit|button)$/.test(el.type)) || el.tagName === 'TEXTAREA' || el.isContentEditable === true);
   const valeurDe = (el) => { try { return el.isContentEditable ? String(el.innerText || '') : String(el.value == null ? '' : el.value); } catch (_) { return ''; } };
@@ -116,7 +116,7 @@
     const et = etiquette(el);
     const texte = [et, attr(el, 'name'), el.id || '', attr(el, 'placeholder'), attr(el, 'aria-label'), attr(el, 'data-testid'), contexte || ''].join(' ');
     const d = { tag: el.tagName.toLowerCase(), type: String(el.type || attr(el, 'type') || '').toLowerCase(), role: role(el), texte, autocomplete: attr(el, 'autocomplete') };
-    d.sensible = R.estSensible(d);
+    d.sensible = (estTexte(el) || el.tagName === 'SELECT') && R.estSensible(d);   // une case, un bouton : rien de privé à garder
     d.genre = R.genreDe(d);
     return { el, et, genre: d.genre, sensible: d.sensible, d };
   }
@@ -136,12 +136,14 @@
   }
 
   // ── SES gestes. ──
-  const controle = (t) => { try { return (t && t.closest && t.closest('button, [role="button"], [role="option"], [role="menuitem"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], a[href], input, textarea, select, [contenteditable="true"], label, li')) || t; } catch (_) { return t; } };
+  const CONTROLES = 'button, [role="button"], [role="option"], [role="menuitem"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="link"], a[href], input, textarea, select, [contenteditable="true"], label, [role="listbox"] li, [role="menu"] li, [onclick]';
+  const controle = (t) => { try { return (t && t.closest && t.closest(CONTROLES)) || t; } catch (_) { return t; } };
   const MOTS_ENVOI = /\b(?:publier|deposer (?:mon|l'|l |votre )?annonce|deposer|mettre en vente|mettre en ligne|valider (?:mon |l'|l )?annonce|soumettre|publish|submit|list (?:my )?item|sell (?:my )?item)\b/;
   function surClic(ev) {
     if (!actif || !ev.isTrusted) return;
     const el = controle(ev.target);
     if (!el || el.nodeType !== 1 || deNous(el)) return;
+    if (!el.matches(CONTROLES)) return;                                                            // un titre, un fond : pas un geste
     if (estTexte(el) || el.tagName === 'SELECT') { dernierChamp = decrire(el); return; }        // un champ qu'on touche : la saisie suivra
     if (el.tagName === 'INPUT' && /^(?:checkbox|radio|file)$/.test(el.type)) return;              // `change` le dira
     if (el.tagName === 'LABEL') { const c = el.control; if (c && (/^(?:checkbox|radio|file)$/.test(c.type) || estTexte(c))) return; }
@@ -150,9 +152,8 @@
     const estOption = r === 'option' || r === 'menuitem' || (el.tagName === 'LI' && groupe && role(groupe) === 'listbox');
     let desc = decrire(el, groupe ? etiquette(groupe) + ' ' + attr(groupe, 'aria-label') : '');
     const nom = R.norm(el.innerText || el.textContent || attr(el, 'aria-label'));
-    if ((el.tagName === 'BUTTON' && attr(el, 'type') === 'submit') || MOTS_ENVOI.test(nom)) {
-      if (MOTS_ENVOI.test(nom)) { noter('envoyer', el, { desc: Object.assign(desc, { genre: 'bouton' }) }); return; }
-    }
+    const bouton = el.tagName === 'BUTTON' || el.tagName === 'A' || r === 'button' || r === 'link' || (el.tagName === 'INPUT' && /^(?:submit|button)$/.test(el.type));
+    if (bouton && MOTS_ENVOI.test(nom)) { noter('envoyer', el, { desc: Object.assign(desc, { genre: 'bouton' }) }); return; }
     if (estOption || (groupe && desc.genre !== 'bouton' && R.GENRES_CONTENU.has(desc.genre))) {
       // Une option : son genre est celui de la liste (ou du dernier champ ouvert) ; son texte n'est jamais gardé s'il est l'annonce.
       if ((desc.genre === 'bouton' || desc.genre === 'texte' || desc.genre === 'liste') && dernierChamp) desc = Object.assign({}, desc, { genre: dernierChamp.genre });

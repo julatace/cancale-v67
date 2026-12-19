@@ -8,7 +8,7 @@
   const NOMS = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
   const LOGO = { leboncoin: ['lbc', 'lbc'], vestiaire: ['vc', 'VC'] };
   const gestes = (n) => n + (n > 1 ? ' gestes' : ' geste');
-  const date = (iso) => { const d = new Date(iso); if (isNaN(d)) return ''; return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
+  const date = (iso) => { const d = new Date(iso); if (isNaN(d)) return ''; return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
   const nbGestes = (f) => f.etapes.filter((e) => e.action !== 'page').length;
   function logo(site, taille) { const s = document.createElement('span'); s.className = 'site ' + LOGO[site][0] + (taille ? ' ' + taille : ''); s.setAttribute('aria-hidden', 'true'); s.textContent = LOGO[site][1]; return s; }
   function telecharger(f) {
@@ -59,11 +59,12 @@
       row.className = 'geste';
       row.appendChild(logo(f.site, 'petit'));
       const t = document.createElement('div'); t.className = 'geste-texte';
-      const a = document.createElement('div'); a.className = 'geste-titre'; a.textContent = 'Publier sur ' + NOMS[f.site];
+      const a = document.createElement('div'); a.className = 'geste-titre';
+      const nom = document.createElement('span'); nom.textContent = NOMS[f.site];
+      const e = document.createElement('span'); e.className = 'etiquette ' + (g.envoye ? 'ok' : 'afaire'); e.textContent = g.envoye ? 'Dans VRM' : 'À ranger';
+      a.append(nom, e);
       const b = document.createElement('div'); b.className = 'geste-sous'; b.textContent = gestes(nbGestes(f)) + ' · ' + date(f.appris);
       t.append(a, b); row.appendChild(t);
-      const e = document.createElement('span'); e.className = 'etiquette ' + (g.envoye ? 'ok' : 'afaire'); e.textContent = g.envoye ? 'Dans VRM' : 'À ranger';
-      row.appendChild(e);
       const dl = document.createElement('button'); dl.type = 'button'; dl.className = 'icone'; dl.title = 'Télécharger'; dl.setAttribute('aria-label', 'Télécharger ce geste'); dl.innerHTML = ICONE_TELECHARGER;
       dl.addEventListener('click', () => telecharger(f));
       const ou = document.createElement('button'); ou.type = 'button'; ou.className = 'icone'; ou.title = 'Oublier'; ou.setAttribute('aria-label', 'Oublier ce geste'); ou.innerHTML = ICONE_OUBLIER;

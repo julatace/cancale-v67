@@ -6,30 +6,51 @@
   "description": "Regarde-toi publier une annonce sur Leboncoin ou Vestiaire Collective, une fois, et retient chaque geste pour VRM. Ne clique jamais, ne garde aucune donnée privée.",
   "homepage_url": "https://vrm.center",
   "minimum_chrome_version": "111",
-  "permissions": ["storage", "alarms"],
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
   "host_permissions": [
     "https://*.leboncoin.fr/*",
     "https://*.vestiairecollective.com/*",
     "https://vrm.center/*"
   ],
-  "background": { "service_worker": "background.js" },
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
-      "matches": ["https://*.leboncoin.fr/*", "https://*.vestiairecollective.com/*"],
-      "js": ["regle.js", "reseau-page.js"],
+      "matches": [
+        "https://*.leboncoin.fr/*",
+        "https://*.vestiairecollective.com/*"
+      ],
+      "js": [
+        "regle-page.js",
+        "reseau-page.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN",
       "all_frames": false
     },
     {
-      "matches": ["https://*.leboncoin.fr/*", "https://*.vestiairecollective.com/*"],
-      "js": ["regle.js", "apprentie.js"],
+      "matches": [
+        "https://*.leboncoin.fr/*",
+        "https://*.vestiairecollective.com/*"
+      ],
+      "js": [
+        "regle.js",
+        "apprentie.js"
+      ],
       "run_at": "document_start",
       "all_frames": false
     },
     {
-      "matches": ["https://vrm.center/*"],
-      "js": ["pont-vrm.js"],
+      "matches": [
+        "https://vrm.center/*"
+      ],
+      "js": [
+        "pont-vrm.js"
+      ],
       "run_at": "document_idle",
       "all_frames": false
     }
@@ -37,8 +58,20 @@
   "action": {
     "default_popup": "popup.html",
     "default_title": "VRM Apprentie",
-    "default_icon": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" }
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png",
+      "48": "icon-48.png",
+      "128": "icon-128.png"
+    }
   },
-  "icons": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" },
-  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'" }
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'"
+  }
 }

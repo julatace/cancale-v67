@@ -16,6 +16,8 @@ let file = Promise.resolve();
 const enFile = (f) => { const p = file.then(f, f); file = p.catch(() => {}); return p; };
 const lire = async (k) => { try { return (await chrome.storage.local.get(k))[k] || null; } catch (_) { return null; } };
 const poser = (o) => chrome.storage.local.set(o);
+// Un objet relu du stockage n'a plus le même ordre de clés : on compare une forme triée.
+const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, c) => { o[c] = x[c]; return o; }, {}) : x));
 
 async function badge(d) {
   try {
@@ -62,10 +64,14 @@ async function ajouter(sender, quoi, x, t) {
       const sure = R.etapeSure(Object.assign({}, e, { attente: Object.assign({}, e.attente || {}, { ms: tt - (s.dernierT || s.debut), navigation: quoi === 'page' }) }), s.etapes.length + 1);
       if (!sure) return { ok: true, n: d.n };
       if (s.etapes.length >= MAX_ETAPES) return { ok: false, n: d.n };
-      s.etapes.push(sure); s.dernierT = tt;
+      // Le même champ repris aussitôt (une liste parcourue au clavier, une case recochée) : seul le DERNIER état compte.
+      const memeChamp = der && der.action === sure.action && ['choisir', 'saisir', 'cocher', 'televerser'].includes(sure.action) && canon(der.cible) === canon(sure.cible);
+      if (memeChamp) { sure.n = der.n; sure.attente = der.attente; s.etapes[s.etapes.length - 1] = sure; }
+      else s.etapes.push(sure);
+      s.dernierT = tt;
       if (sure.action === 'envoyer') d.envoye = true;
       d.n = s.etapes.filter((z) => z.action !== 'page').length;
-      d.dernier = phrase(sure);
+      if (sure.action !== 'page') d.dernier = phrase(sure);
     } else if (quoi === 'requete') {
       const q = R.requeteSure(Object.assign({}, x, { apres: s.etapes.length ? s.etapes[s.etapes.length - 1].n : 0 }));
       if (!q || s.requetes.length >= MAX_REQ) return { ok: true, n: d.n };
@@ -113,7 +119,7 @@ async function synchroniser(ouvrir) {
 chrome.runtime.onMessage.addListener((m, sender, rep) => {
   (async () => {
     if (!m || typeof m !== 'object') return null;
-    const deLExtension = sender.id === chrome.runtime.id && !sender.tab;   // le popup
+    const deLExtension = sender.id === chrome.runtime.id && String(sender.url || '').startsWith(chrome.runtime.getURL('popup.html'));   // le panneau, seul
     switch (m.type) {
       case 'etat': { const d = await lire(DRAPEAU); return d ? Object.assign({}, d, { moi: !!(sender.tab && sender.tab.id === d.tabId) }) : { actif: false }; }
       case 'etape': return ajouter(sender, 'etape', m.etape, m.t);

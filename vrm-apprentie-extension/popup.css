@@ -61,12 +61,13 @@ h2 { font-size: 15px; line-height: 20px; font-weight: 700; margin: 22px 0 8px; }
 
 .geste { display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 12px; min-height: 56px; }
 .geste-texte { flex: 1; min-width: 0; }
-.geste-titre { font-weight: 600; font-size: 14px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.geste-sous { font-size: 12px; line-height: 16px; color: var(--n-encre-2); }
+.geste-titre { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; line-height: 20px; }
+.geste-titre > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.geste-sous { font-size: 12px; line-height: 16px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .etiquette { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 16px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .etiquette.ok { color: var(--n-ok); background: var(--n-ok-fond); }
 .etiquette.afaire { color: var(--n-ambre); background: var(--n-ambre-fond); }
-.icone { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; border-radius: 10px; cursor: pointer; color: var(--n-encre-2); flex: none; }
+.icone { width: 40px; height: 44px; display: grid; place-items: center; background: none; border: 0; border-radius: 10px; cursor: pointer; color: var(--n-encre-2); flex: none; }
 .icone:hover { background: var(--n-appui); color: var(--n-encre); }
 .icone svg { width: 20px; height: 20px; }
 .vide { color: var(--n-encre-2); margin: 0; padding: 14px 12px; background: var(--n-carte); border: 1px dashed var(--n-trait); border-radius: 12px; text-align: center; }

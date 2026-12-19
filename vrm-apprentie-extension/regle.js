@@ -152,9 +152,10 @@
   };
   // Le bruit : mesure d'audience, publicité, consentement, anti-robot, erreurs. Jamais gardé.
   R.BRUIT = /(?:analytics|collect|tracking|tracker|beacon|pixel|datadome|captcha|sentry|newrelic|nr-data|hotjar|didomi|consent|doubleclick|googletag|gtm|google-analytics|segment|amplitude|mixpanel|optimizely|criteo|adservice|\/ads?\/|tag-manager|clarity|braze|logs?\b|\/metrics|\/events?\b|\/rum\b)/i;
+  R.BRUIT_HOTE = /^(?:analytics|tracking|tracker|collect|stats?|metrics|logs?|events?|rum|beacon|pixel|tag|tags|ads?|captcha|consent|sentry)[.-]/i;
   R.requeteUtile = function (m, adr, site) {
     if (!adr || !site || !R.SITES[site] || !R.SITES[site].hote.test(adr.h)) return false;
-    if (R.BRUIT.test(adr.h + adr.p)) return false;
+    if (R.BRUIT_HOTE.test(adr.h) || R.BRUIT.test(adr.p)) return false;
     if (/\.(?:js|css|png|jpe?g|gif|webp|svg|woff2?|ico|map)$/i.test(adr.p)) return false;
     const mm = String(m || 'GET').toUpperCase();
     return mm !== 'GET' || /\/(?:api|graphql|gql)\b|\/v\d\//i.test(adr.p);
@@ -165,7 +166,7 @@
   const ACTIONS = ['page', 'cliquer', 'saisir', 'choisir', 'cocher', 'televerser', 'deposer', 'envoyer'];
   R.ACTIONS = ACTIONS;
   const SIG_TAGS = ['button', 'a', 'input', 'textarea', 'select', 'label', 'div', 'span', 'li', 'p', 'img', 'svg', 'h1', 'h2', 'h3', 'ul', 'form'];
-  const ent = (v, min, max) => (Number.isFinite(Number(v)) ? Math.max(min, Math.min(max, Math.round(Number(v)))) : null);
+  const ent = (v, min, max) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Math.max(min, Math.min(max, Math.round(Number(v)))) : null);
   const txt = (v, max, re) => { const s = typeof v === 'string' ? v.slice(0, max) : ''; return s && (!re || re.test(s)) ? s : ''; };
   const RE_TEXTE = /^[a-z' -]{1,40}$/;     // texte d'interface normalisé (aucun chiffre, aucune majuscule, aucun symbole)
   const RE_MODELE = /^\{[a-z]+(?:\.\d)?\}$/;
@@ -207,7 +208,8 @@
       o.cible = { sig, reperes };
       // L'OPTION choisie (« 42 », « Nike », « Très bon état ») est le contenu de l'annonce : jamais un repère, seulement
       // son modèle « {taille} ». L'étiquette d'un champ à saisir (« Titre de l'annonce ») est de l'interface : gardée.
-      if (e.action !== 'saisir' && R.GENRES_CONTENU.has(o.genre)) {
+      const estListe = o.cible.sig && (o.cible.sig.tag === 'select' || o.cible.sig.role === 'combobox');   // la liste elle-même : son étiquette est de l'interface
+      if (e.action !== 'saisir' && !estListe && R.GENRES_CONTENU.has(o.genre)) {
         if (o.cible.sig) delete o.cible.sig.texte;
         o.cible.reperes = o.cible.reperes.filter((r) => r.par !== 'texte' && r.par !== 'aria' && r.par !== 'label' && !(r.par === 'role' && r.nom));
         if (o.cible.sig && !o.cible.sig.testid && !o.cible.sig.id && !o.cible.sig.name && !o.cible.reperes.length) o.cible.sig = null;
@@ -284,5 +286,4 @@
   };
 
   racine.VrmApprentieRegle = R;
-  if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
