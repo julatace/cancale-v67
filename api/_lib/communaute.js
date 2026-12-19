@@ -87,6 +87,7 @@ const RAISONS = {
   demande: 'Cette demande n’attend plus de réponse.',
   reponse: 'Réponds Oui ou Non.',
   groupe: 'Tu ne fais pas partie de ce groupe.',
+  'classement-dabord': 'Entre d’abord au classement, puis partage tes montants.',
   discord: 'Ce pseudo Discord ne va pas : 2 à 32 caractères, lettres minuscules, chiffres, « . » ou « _ », sans « @ ».',
 };
 export const CLASSEMENT_NON_INSTALLE = "Le classement n'est pas encore activé sur ta base.";
@@ -96,6 +97,8 @@ export const GROUPES_CONFIRMES_NON_INSTALLE = "La confirmation des entrées n’
 export const codeGroupe = (x) => String(x || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 export const CODE_GROUPE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
 export const PERIODES_CLASSEMENT = ['jour', 'semaine', 'mois', 'annee'];
+export const CRITERES_PALMARES = ['ventes', 'vendu', 'panier_vente', 'achats', 'depense', 'panier_achat'];
+export const PALMARES_NON_INSTALLE = "Le palmarès détaillé n'est pas encore activé sur ta base.";
 // La forme des pseudos Discord actuels (la même que la contrainte de la 019).
 export const DISCORD_RE = /^[a-z0-9._]{2,32}$/;
 export const discordValide = (d) => DISCORD_RE.test(d) && !d.includes('..');
@@ -377,6 +380,35 @@ export async function routeCommunaute(req, res, { utilisateur, corps }) {
     if (r.etat === 'absent') return dire(503, { ok: false, erreur: 'non-installe', message: CLASSEMENT_NON_INSTALLE });
     if (r.etat !== 'ok' || !objet(r.data)) return pasSu();
     return r.data.ok === true ? dire(200, { ok: true, classement: r.data.classement === true }) : refus(String(r.data.raison || 'inconnue'));
+  }
+  // (18 déc., brouillon 068) LE PALMARÈS PAR CRITÈRE et le PARTAGE des montants et achats (opt-in, défaut non).
+  // Seuls la période, le critère et le groupe partent : les chiffres sont comptés PAR LA BASE.
+  if (action === 'partage') {
+    const r = await rpcEquipe('vrm_communaute_partage', { p_oui: corps.oui === true }, qui);
+    if (r.etat === 'absent') return dire(503, { ok: false, erreur: 'non-installe', message: PALMARES_NON_INSTALLE });
+    if (r.etat !== 'ok' || !objet(r.data)) return pasSu();
+    return r.data.ok === true ? dire(200, { ok: true, partage: r.data.partage === true }) : refus(String(r.data.raison || 'inconnue'));
+  }
+  if (action === 'palmares') {
+    const periode = String((corps && corps.periode) || ''), critere = String((corps && corps.critere) || '');
+    if (!PERIODES_CLASSEMENT.includes(periode)) return dire(400, { ok: false, erreur: 'periode', message: 'Période inconnue.' });
+    if (!CRITERES_PALMARES.includes(critere)) return dire(400, { ok: false, erreur: 'critere', message: 'Critère inconnu.' });
+    const groupe = corps && corps.groupe ? String(corps.groupe) : '';
+    if (groupe && !UUID_RE.test(groupe)) return refus('groupe', 404);
+    const r = await rpcEquipe('vrm_communaute_palmares', { p_periode: periode, p_critere: critere, p_groupe: groupe || null }, qui);
+    if (r.etat === 'absent') return dire(503, { ok: false, erreur: 'non-installe', message: PALMARES_NON_INSTALLE });
+    if (r.etat !== 'ok') return pasSu();
+    const c = objet(r.data);
+    if (!c) return refus('session');
+    if (c.acces === false) return refus('abonnement');
+    if (c.erreur === 'groupe') return refus('groupe', 404);
+    if (!Array.isArray(c.lignes) || !Number.isFinite(Number(c.n))) return pasSu();
+    const num = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
+    const propre = (l) => ({ ...l, valeur: num(l.valeur), nb: num(l.nb), manque: num(l.manque) || 0, rang: num(l.rang) });
+    const photos = await ajouterPhotosPersonnelles(await ajouterAvatars(c.lignes.map(propre)));
+    return dire(200, { ok: true, palmares: { periode: c.periode, critere: c.critere, n: Number(c.n), masques: Number(c.masques) || 0,
+      inscrit: c.inscrit === true, visible: c.visible === true, partage: c.partage === true, groupe: c.groupe || null,
+      moi: c.moi ? propre(c.moi) : null, lignes: photos } });
   }
   if (action === 'classement') {
     const periode = String((corps && corps.periode) || '');

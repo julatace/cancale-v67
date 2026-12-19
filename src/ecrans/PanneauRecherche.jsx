@@ -12,6 +12,7 @@ import { Vivant as RechercheVivante } from '../LoupeVivante.jsx';
 import { FIL_RECHERCHE, memoSur, numerosDesVentes, facturesPourRecherche, motPastille, MOTIFS as MOTIFS_RECHERCHE, noterRecent, oublierRecents, demanderOuverture, requeteEmails, ventesAutresPourRecherche, annoncesEbayPourRecherche } from '../rechercheEcran.js';
 import { LogoTransporteur } from '../PastilleTransporteur.jsx';
 import { publicationColisFraiche } from '../design/carteChiffres.js';
+import { motEtatVente } from '../ventesEcran.js';   // (18 déc., chasse-defauts-suite) l'état d'une vente : les mots de Ventes
 import { redirigerOnglet } from '../navigationTache.js';
 import { CLE_STOCK_IMPORTE } from '../importStockCles.js';
 import { importeesPourRecherche } from '../stockImporteVue.js';
@@ -232,7 +233,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
             titre = e.titre || `Facture ${e.facture}`;
             info = [`Facture ${e.facture}`, e.x && e.x.pro ? 'Pro' : '', e.date ? jourCourt(e.date) : '', e.montants[0] ? prixCourt(e.montants[0] / 100) : ''].filter(Boolean).join(' · ');
           } else {
-            etat = type==='vente' ? etapeVente(o, { poste: posteMain }).label : type==='achat' ? etapeAchat(o, null).label : ({ available:'À retirer', retour:'Reparti', delivered:'Retiré' }[c.status] || (c.lieu ? String(c.lieu).split(',')[0] : (c.carrier || '')));
+            etat = type==='vente' ? motEtatVente(etapeVente(o, { poste: posteMain }).label) : type==='achat' ? etapeAchat(o, null).label : ({ available:'À retirer', retour:'Reparti', delivered:'Retiré' }[c.status] || (c.lieu ? String(c.lieu).split(',')[0] : (c.carrier || '')));
             vignette = type === 'colis' ? thumb(null, <LogoTransporteur cle={carrierKey(c.carrier || '')} taille={26} repli={<Icon name="box" size={18} style={{color:C.muted}}/>}/>) : thumb(e.photo || (o ? orderPhoto(o) : null));
             titre = e.titre || (type==='colis' ? (c.carrier ? `Colis ${(CARRIERS[carrierKey(c.carrier)] || {}).name || c.carrier}` : 'Colis') : '(sans titre)');   // (24 nov., parcours iPhone) le NOM du transporteur, jamais son identifiant (« Colis mondial_relay »)
             info = [etat, e.numero ? `N°${e.numero}` : '', e.date ? jourCourt(e.date) : '', type !== 'colis' && e.montants && e.montants[0] ? prixCourt(e.montants[0] / 100) : ''].filter(Boolean).join(' · ');

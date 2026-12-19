@@ -25,5 +25,17 @@ export default {
   "esc.r.republier": "Neu einstellen: Öffne Heute, um sie neu zu lesen.",
   "esc.r.messagesAutre": "Nachrichten: VRM zählt die Ungelesenen dieser Seite noch nicht.",
   "esc.passu": "unbekannt",
-  "esc.lecture": "wird gelesen"
+  "esc.lecture": "wird gelesen",
+  // (18 déc.) l’identité des espaces de site — src/ecrans/IdentiteSite.jsx
+  "esc.ajour": "aktuell",
+  "ids.enligne": {"one": "Artikel online", "other": "Artikel online"},
+  "ids.passu": "Noch nicht gelesen",
+  "ids.passu.ouvrir": "Öffne deine Anzeigen auf {site}",
+  "esc.i.relire": "Tippen zum Neuladen",
+  "esc.i.pasLu": "Noch nicht gelesen",
+  "esc.i.derniersAchats": "Letzte Einkäufe",
+  "esc.voir": "Liste ansehen",
+  "esc.a.annonces": {"one": "{n} Foto: deine neueste Anzeige", "other": "{n} Fotos: deine neuesten Anzeigen"},
+  "esc.a.relais": {"one": "{n} Foto: ein Kauf im Paketshop", "other": "{n} Fotos: deine Käufe im Paketshop"},
+  "esc.a.achats": {"one": "{n} Foto: dein letzter Kauf", "other": "{n} Fotos: deine letzten Käufe"}
 };

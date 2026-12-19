@@ -31,7 +31,7 @@ export default {
   "pa.loupe.venteVc": "Vente Vestiaire",
   "pa.loupe.annonceLbc": "Annonce Leboncoin",
   "pa.loupe.annonceVc": "Annonce Vestiaire",
-  "pa.loupe.etapeVc.a-expedier": "à expédier",
+  "pa.loupe.etapeVc.a-expedier": "à envoyer",
   "pa.loupe.etapeVc.en-route": "envoyée",
   "pa.loupe.etapeVc.controle": "contrôle par Vestiaire",
   "pa.loupe.etapeVc.livree": "livrée à l’acheteur",

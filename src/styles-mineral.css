@@ -125,6 +125,9 @@
   .vrm-finance-metric.is-primary .vrm-display { font-size:34px !important; }
 }
 .vrm-brand-icon { filter:var(--vrm-brand-filter,none); }
+/* (18 déc., identité des sites — capture iPhone de Julien : le « V » de l'onglet Vinted NOIR sur noir) La marque unique
+   (MarqueSite) est déjà de la couleur du texte : l'inversion des anciens logos en image la rendait noire en sombre. */
+.vrm-brand-icon.vrm-marque-site { filter:none; }
 .vrm-ann-stock-tools > summary { padding:10px 0; font-size:12px; color:var(--vrm-muted); cursor:pointer; }
 .vrm-ann-stock-tools { margin-bottom:10px; }
 .vrm-ann-actions > summary { min-height:32px; display:flex; align-items:center; }

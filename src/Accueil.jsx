@@ -33,9 +33,10 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRO_OUVERT, COMPTE_SUP_OUVERT, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
+import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
 // (9 nov.) Deux offres : Solo (un compte vendeur par plateforme + comptes d'achat) et Pro (les ventes de tous les comptes).
-import { OFFRES, prixCompteSupTexte } from '../api/_lib/plan-offres.js';   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
+import { OFFRES } from '../api/_lib/plan-offres.js';   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
+import { phraseEssaiPrix } from './offrePublique.js';   // (18 déc., B4) l'essai et le prix : UNE phrase pour toutes les pages publiques
 import { useMoinsDeMouvement, useSansSouris } from './accueil-media.js';
 // (15 nov.) Les liens d'entrée portent la suite de l'adresse (code d'un partenaire, utm…) jusqu'au formulaire.
 import { lienEntree } from './accueil/lienEntree.js';
@@ -244,9 +245,6 @@ export default function Accueil({ onEntrer }) {
   const connexion = (extra) => (
     <a href={hrefConnexion} className="av-lien" onPointerEnter={prepare} onFocus={prepare} onClick={entrer('in')} {...extra}>{tr('auth.titre.in')}<span aria-hidden="true">›</span></a>
   );
-  // (12 déc., premier-contact — revue externe) « Gratuit pour l'instant » et « N jours d'essai gratuit » côte à côte se
-  // contredisaient : tant que l'accès est offert, l'essai est dit pour ENSUITE.
-  const ligneEssai = ACCES_OFFERT ? tr('accueil.essaiEnsuite', { essai: tr('accueil.essai', { n: ESSAI_JOURS }) }) : tr('accueil.essai', { n: ESSAI_JOURS });
   // La liste des navigateurs : la phrase française de la règle (« … ou Vivaldi ») ; ailleurs, la
   // même liste jointe dans la langue (Intl.ListFormat), les noms jamais traduits.
   const navsOrdi = langue === 'fr' ? NAVS_ORDI : listeDansLaLangue(SERVIS.ordinateur, langue);
@@ -308,7 +306,7 @@ export default function Accueil({ onEntrer }) {
                 {/* (revue du coordinateur) DEUX lignes courtes : « Solo 16,99 €/mois · un compte vendeur par site », « Pro … ». */}
                 <p className="av-prix-puis" data-prix-offres="">
                   <span data-prix-ligne-offre="solo"><b>{tr('accueil.prix.soloNom', { prix: prixTexte(PRIX_MOIS) })}</b>{tr('accueil.prix.soloLigne')}</span>
-                  <span data-prix-ligne-offre="pro"><b>{tr('accueil.prix.proNom', { prix: prixTexte(PRIX_PRO_MOIS) })}</b>{tr('accueil.prix.proLigne', { bientot: PRO_OUVERT ? '' : tr('accueil.offres.bientot') })}</span>
+                  <span data-prix-ligne-offre="pro"><b>{tr('accueil.prix.proNom', { prix: prixTexte(PRIX_PRO_MOIS) })}</b>{tr('accueil.prix.proLigne')}</span>
                 </p>
               </div>
               {/* (1er déc., Julien : « mets les logos des plateformes ») « Marche avec » — usage nominatif : les marques telles
@@ -421,21 +419,19 @@ export default function Accueil({ onEntrer }) {
             <div className="av-offres" data-reveil="">
               {/* Les noms : OFFRES (api/_lib/plan-regle.js). Les montants : PRIX_MOIS / PRIX_PRO_MOIS (src/accueil-reglages.js),
                   comparés aux CGV et au serveur par scripts/audit-plans-solo-pro.cjs et le banc accueil. */}
-              {[['solo', PRIX_MOIS, true], ['pro', PRIX_PRO_MOIS, PRO_OUVERT]].map(([cle, prix, ouvert]) => (
+              {/* (18 déc., revue des experts, B4) Les offres fixées par Julien (CLAUDE.md §3 « Offres ») : ni « bientôt », ni supplément
+                  par compte (Solo = un compte vendeur par plateforme, Pro = illimité) ; les comptes d'achat, illimités dans les deux. */}
+              {[['solo', PRIX_MOIS], ['pro', PRIX_PRO_MOIS]].map(([cle, prix]) => (
                 <article key={cle} className={`av-offre av-offre-${cle}`} data-offre={cle} data-prix-offre={prix}>
                   <h3>{OFFRES[cle].nom}</h3>
-                  <div className="av-montant"><b>{prixLu(prix)}</b><span>{tr('accueil.prix.parMois')}{ouvert ? '' : tr('accueil.offres.bientot')}</span></div>
+                  <div className="av-montant"><b>{prixLu(prix)}</b><span>{tr('accueil.prix.parMois')}</span></div>
                   <p data-offre-phrase={cle}>{tr(`accueil.offre.${cle}.court`)}</p>
-                  {/* (13 nov., lot 56) Plusieurs comptes Vinted dès Solo : le supplément (une valeur, plan-regle.js). */}
-                  {/* (12 déc., premier-contact — revue externe) Le compte de plus n'est pas encore vendu (prix à confirmer, aucun prix Stripe :
-                      docs/passation/2026-11-13-lot5658.md) : « bientôt », comme Pro — jamais une promesse de ce qui ne s'achète pas. */}
-                  {cle === 'solo' && <p className="av-supplement" data-solo-supplement="">{(langue === 'fr' ? OFFRES.solo.supplement : tr('accueil.offre.solo.supplement').replace('{prix}', prixCompteSupTexte())) + (COMPTE_SUP_OUVERT ? '' : tr('accueil.offres.bientot'))}</p>}
+                  <p className="av-supplement" data-offre-achats={cle}>{tr('accueil.offre.achatsIllimites')}</p>
                 </article>
               ))}
             </div>
             <div className="av-prix-pied" data-reveil="">
-              {ACCES_OFFERT && <p className="av-offert" data-acces-offert="">{tr('accueil.gratuit')}</p>}
-              <p><span data-essai={ESSAI_JOURS}>{ligneEssai}</span></p>
+              <p><span data-essai={ESSAI_JOURS} data-offre-essai="">{phraseEssaiPrix(tr, prixTexte)}</span></p>
               {/* (1er déc.) Le parrainage : la règle d'api/_lib/parrainage-regle.js, seulement tant que le programme est ouvert. */}
               {PARRAINAGE_PUBLIC && <p className="petit" data-parrainage="">{tr('accueil.parrain.ligne')}</p>}
               <p className="petit"><a href="/tarifs" data-lien-tarifs="">{tr('accueil.offres.tarifs')}</a> · <a href="/legal/cgv.html">{tr('legal.cgv')}</a></p>
