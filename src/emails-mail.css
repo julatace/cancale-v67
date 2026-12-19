@@ -290,7 +290,9 @@
   /* Deux volets : la colonne de la liste est étroite, la rangée y garde l'essentiel comme au téléphone. */
   .n-mail-boite[data-deux-volets="1"] :is(.n-mail-compte, .n-mail-code-ic) { display: none; }
   .n-mail-boite[data-deux-volets="1"] .n-mail-code { padding: 0 10px; margin-right: 10px; font: var(--n-t-second-fort); letter-spacing: .02em; }
-  .n-mail-compte-feuille { display: block; padding: 0 16px; }
+  /* (19 déc., sans-doublons) Plus de `display: block` ici : il annulait la règle « ≥ 600 px : caché » juste au-dessus, et le compte
+     se choisissait deux fois à l'ordinateur (la rangée des outils ET la feuille « ⋯ »). */
+  .n-mail-compte-feuille { padding: 0 16px; }
   .n-mail-compte-feuille select { width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--n-carte-2); color: var(--n-encre); font: var(--n-t-corps); }
   @media (prefers-reduced-motion: reduce) {
     .n-mail-pile-chevron { transition: none; }

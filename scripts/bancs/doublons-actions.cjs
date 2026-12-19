@@ -58,6 +58,7 @@ const ADMIS = [
   { quoi: 'D1', motif: /^nom:(voir tout|tout voir|voir plus|afficher plus|voir les \S+)$/, raison: '« voir tout » au pied de CHAQUE groupe ouvre la liste de CE groupe : même mot, cibles différentes' },
   { quoi: 'D1', motif: /^nom:(copier|copy)$/, raison: 'copier : un par valeur copiée (le code, le n° de suivi…), chacun copie SA valeur' },
   { quoi: 'D2', motif: /^chiffre:0,00€$/, raison: 'deux indicateurs à zéro (CA et bénéfice d’un jour sans vente) : ce n’est pas la même information écrite deux fois' },
+  { quoi: 'D1', motif: /^nom:creer facture ~ creer facture recue$/, raison: '« Créer une facture » (de vente, à l’acheteur) et « Ajouter une facture reçue » (d’achat, d’un fournisseur) : deux objets différents, pas le même geste' },
   { quoi: 'D1', motif: /^nom:(modifier|changer)$/, raison: '« Modifier » au bout de chaque réglage modifie CE réglage (rangées d’un formulaire)' },
 ];
 // D3 ne juge que les phrases de L'APP (le dictionnaire français, `src/i18n/langues/fr/*.js`, « {n} » = n'importe quoi) :
@@ -233,11 +234,13 @@ function mesurer({ couche, marquer, derriere = null, gestesDerriere = null, ouvr
   // Le même geste sous deux libellés : « Imprimer » et « Imprimer 6 bordereaux », « Créer un groupe » et « Créer » —
   // même verbe en tête, les mots de l'un tous dans l'autre (un verbe trop vague, « voir », « ouvrir », ne suffit pas).
   const VAGUES = /^(voir|ouvrir|plus|modifier|changer|choisir|afficher|retour|fermer|pourquoi|ok|oui|non|annuler|aide|menu|filtrer|trier|suivant|precedent)$/;
+  // Le mot de tête doit être un VERBE (« Argent » et « Argent à venir » sont deux choses, « Relier » et « 120 à relier » un geste).
+  const VERBE = /(er|ir|re|oir)$/;
   const cles = [...parNom.keys()];
   for (let i = 0; i < cles.length; i++) for (let j = 0; j < cles.length; j++) {
     if (i === j) continue;
     const a = cles[i].slice(4).split(' '), b = cles[j].slice(4).split(' ');
-    if (!parNom.has(cles[i]) || !parNom.has(cles[j]) || a.length > b.length || b.length > 4 || a[0] !== b[0] || VAGUES.test(a[0])) continue;
+    if (!parNom.has(cles[i]) || !parNom.has(cles[j]) || a.length > b.length || b.length > 4 || a[0] !== b[0] || VAGUES.test(a[0]) || !VERBE.test(a[0])) continue;
     if (a.every((m) => b.includes(m))) { const k = 'nom:' + a.join(' ') + ' ~ ' + b.join(' '); parNom.set(k, [...parNom.get(cles[i]), ...parNom.get(cles[j])]); }
   }
   const dejaVus = new Set();
