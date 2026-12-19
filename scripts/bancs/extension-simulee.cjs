@@ -412,7 +412,7 @@ const repondreQuestionCompte = (page, ms = 8000) => attendreQue(() => panneau(pa
         await repondreQuestionCompte(t, 6000);
         const l = await attendreQue(async () => { const x = M.ligne(`harvest_${uid}_listings`); return x && (x.data.payload.items || []).length >= COMPTES[uid].annonces.length ? x : null; }, 60000, 1000);
         dit(!!l && l.owner === U2.id, `K ${uid} : son dressing entier (${l ? l.data.payload.items.length : 0}/${COMPTES[uid].annonces.length}) est rangé sous LUI`, l ? l.owner : 'aucune ligne');
-        const acc = M.lignes('vinted_accounts').find((x) => String(x.vinted_user_id) === uid);
+        const acc = await attendreQue(async () => M.lignes('vinted_accounts').find((x) => String(x.vinted_user_id) === uid), 30000, 500);
         dit(!!acc && acc.owner === U2.id, `K ${uid} : son compte Vinted est rangé sous LUI`);
         await oublierLectures(ctxK);
       }
