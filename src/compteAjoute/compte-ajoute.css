@@ -1,0 +1,86 @@
+/* ── src/compteAjoute/compte-ajoute.css — « Compte ajouté » (19 déc., lot compte-ajoute ; ./CompteAjoute.jsx) ─────────────────
+   VRM natif : la carte du thème (--n-carte / --n-encre), l'encre en transparence pour les gris, le vert « fait » (--n-vert) pour
+   l'anneau et la coche — aucune autre couleur (pas d'orange, pas de rouge). Elle descend du haut au centre de la zone de contenu
+   (la place de l'île, au-dessus d'elle) et se pose sur un ressort ; AU CENTRE, la photo de profil en grand (88 px), puis le
+   logo du site, l'anneau qui se dessine, la coche ; le texte arrive dessous. transform et opacity seulement.
+   Mouvement réduit : des fondus. La zone ne prend aucun toucher ; seule la carte se touche (elle se referme). */
+.n-ca-zone { position: fixed; z-index: 30600; top: calc(env(safe-area-inset-top, 0px) + 10px + var(--n-retour-h, 0px)); left: 0; right: 0; height: 0; pointer-events: none;
+  --ca-fond: var(--n-carte, #fff); --ca-encre: var(--n-encre, #16181D); --ca-vert: var(--n-vert, #17744A);
+  --ca-ressort: cubic-bezier(.2, 1.28, .36, 1); --ca-doux: cubic-bezier(.22, 1, .36, 1); --ca-av: 88px; }
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .n-ca-zone { left: var(--n-l-laterale, 240px); top: calc(16px + var(--n-retour-h, 0px)); }
+}
+.n-ca { position: absolute; top: 0; left: 50%; width: min(320px, calc(100vw - 32px)); transform: translate(-50%, -24px) scale(.92); opacity: 0;
+  background: var(--ca-fond); color: var(--ca-encre); border-radius: 28px; pointer-events: auto; overflow: hidden;
+  box-shadow: 0 24px 48px -18px rgb(20 22 26 / .34), 0 2px 8px rgb(20 22 26 / .06), 0 0 0 .5px color-mix(in srgb, var(--ca-encre) 9%, transparent);
+  font-family: var(--n-police, -apple-system, BlinkMacSystemFont, "Inter VRM", Inter, system-ui, sans-serif); -webkit-font-smoothing: antialiased;
+  transition: transform .6s var(--ca-ressort), opacity .22s ease; }
+:root[data-theme="dark"] .n-ca { box-shadow: 0 24px 52px -14px rgb(0 0 0 / .72), 0 0 0 .5px color-mix(in srgb, var(--ca-encre) 12%, transparent); }
+.n-ca[data-ca-phase="la"] { transform: translate(-50%, 0) scale(1); opacity: 1; }
+.n-ca[data-ca-phase="part"] { transform: translate(-50%, -16px) scale(.96); opacity: 0; transition: transform .3s var(--ca-doux), opacity .26s ease; }
+/* Un halo vert très doux derrière la photo, qui s'ouvre une fois à l'arrivée (la seule teinte : celle du « fait »). */
+.n-ca::before { content: ""; position: absolute; left: 50%; top: 66px; width: 200px; height: 200px; margin-left: -100px; margin-top: -100px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ca-vert) 22%, transparent), transparent); opacity: 0; transform: scale(.4); }
+.n-ca[data-ca-phase="la"]::before { animation: n-ca-halo 1.6s var(--ca-doux) .5s 1 both; }
+@keyframes n-ca-halo { 0% { opacity: 0; transform: scale(.4); } 35% { opacity: 1; } 100% { opacity: .4; transform: scale(1.1); } }
+
+.n-ca-toucher { all: unset; position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%;
+  padding: 22px 20px 18px; cursor: pointer; border-radius: 28px; -webkit-tap-highlight-color: transparent; }
+.n-ca-toucher:focus-visible { outline: 2px solid var(--ca-encre); outline-offset: -5px; }
+
+/* LA SCÈNE : la photo au centre ; à plusieurs, les suivantes en éventail derrière, plus petites. */
+.n-ca-scene { position: relative; width: var(--ca-av); height: var(--ca-av); margin-bottom: 14px; }
+.n-ca-scene[data-ca-pile="2"] { width: calc(var(--ca-av) + 52px); }
+.n-ca-scene[data-ca-pile="3"] { width: calc(var(--ca-av) + 96px); }
+.n-ca-av { position: absolute; top: 0; left: 50%; width: var(--ca-av); height: var(--ca-av); margin-left: calc(var(--ca-av) / -2); z-index: 10;
+  transform: scale(.3); opacity: 0; transition: transform .7s var(--ca-ressort) .16s, opacity .22s ease .16s; }
+.n-ca-scene[data-ca-pile="2"] .n-ca-av:nth-of-type(1) { --x: -24px; }
+.n-ca-scene[data-ca-pile="2"] .n-ca-av:nth-of-type(2) { --x: 34px; --ca-petit: .74; z-index: 5; }
+.n-ca-scene[data-ca-pile="3"] .n-ca-av:nth-of-type(2) { --x: -50px; --ca-petit: .74; z-index: 5; }
+.n-ca-scene[data-ca-pile="3"] .n-ca-av:nth-of-type(3) { --x: 50px; --ca-petit: .74; z-index: 4; }
+.n-ca-av:nth-of-type(2) { transition-delay: .3s, .3s; }
+.n-ca-av:nth-of-type(3) { transition-delay: .38s, .38s; }
+.n-ca[data-ca-phase="la"] .n-ca-av { transform: translateX(var(--x, 0px)) scale(var(--ca-petit, 1)); opacity: 1; }
+.n-ca-av-rond { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 3px var(--ca-fond), 0 8px 18px -8px rgb(0 0 0 / .35); }
+.n-ca-av-rond img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Sans photo : l'initiale, grande, sur un disque d'ardoise en dégradé doux, avec un reflet en haut (ni orange, ni rouge, ni violet). */
+.n-ca-av[data-ca-photo="initiale"] .n-ca-av-rond {
+  background: radial-gradient(120% 90% at 30% 12%, rgb(255 255 255 / .34), transparent 55%), linear-gradient(150deg, #5B6B7D 0%, #3D4B5B 55%, #2A3440 100%); color: #fff; }
+:root[data-theme="dark"] .n-ca-av[data-ca-photo="initiale"] .n-ca-av-rond {
+  background: radial-gradient(120% 90% at 30% 12%, rgb(255 255 255 / .2), transparent 55%), linear-gradient(150deg, #6E7E90 0%, #4A5868 55%, #333D49 100%); }
+.n-ca-ini { font-size: 38px; font-weight: 700; letter-spacing: -.02em; line-height: 1; text-shadow: 0 1px 2px rgb(0 0 0 / .18); }
+/* Le logo du site glisse sur la photo (en bas à droite). */
+.n-ca-site { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--ca-fond); color: var(--ca-encre); box-shadow: 0 0 0 2px var(--ca-fond), 0 2px 6px rgb(0 0 0 / .2);
+  transform: translate(-10px, -10px) scale(.3); opacity: 0; transition: transform .55s var(--ca-ressort) .5s, opacity .2s ease .5s; }
+.n-ca[data-ca-phase="la"] .n-ca-site { transform: none; opacity: 1; }
+.n-ca-anneau { position: absolute; top: -7px; left: 50%; width: calc(var(--ca-av) + 14px); height: calc(var(--ca-av) + 14px); margin-left: calc((var(--ca-av) + 14px) / -2); z-index: 11; overflow: visible; pointer-events: none; }
+.n-ca-scene[data-ca-pile="2"] .n-ca-anneau { transform: translateX(-24px); }
+.n-ca-anneau circle { fill: none; stroke: var(--ca-vert); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); transform-origin: 50px 50px;
+  transition: stroke-dashoffset .9s var(--ca-doux) .55s; }
+.n-ca[data-ca-phase="la"] .n-ca-anneau circle { stroke-dashoffset: 0; }
+.n-ca-coche { position: absolute; left: calc(50% - var(--ca-av) / 2 - 2px); bottom: -2px; z-index: 20; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--ca-vert); color: var(--ca-fond); box-shadow: 0 0 0 2.5px var(--ca-fond); transform: scale(0); transition: transform .5s var(--ca-ressort) 1.2s; }
+.n-ca-scene[data-ca-pile="2"] .n-ca-coche { left: calc(50% - var(--ca-av) / 2 - 26px); }
+.n-ca-coche svg { width: 17px; height: 17px; }
+.n-ca-coche path { fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .36s var(--ca-doux) 1.4s; }
+.n-ca[data-ca-phase="la"] .n-ca-coche { transform: scale(1); }
+.n-ca[data-ca-phase="la"] .n-ca-coche path { stroke-dashoffset: 0; }
+.n-ca-plus { position: absolute; right: -6px; top: -4px; z-index: 21; min-width: 30px; height: 26px; padding: 0 8px; border-radius: 13px; display: grid; place-items: center; box-sizing: border-box;
+  background: var(--ca-encre); color: var(--ca-fond); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.n-ca-t0, .n-ca-t1, .n-ca-t2 { max-width: 100%; opacity: 0; transform: translateY(6px); transition: opacity .3s ease, transform .5s var(--ca-doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.n-ca-t0 { font-size: 12.5px; line-height: 16px; font-weight: 600; color: color-mix(in srgb, var(--ca-encre) 62%, transparent); transition-delay: .3s; }
+.n-ca-t1 { margin-top: 2px; font-size: 19px; line-height: 24px; font-weight: 700; letter-spacing: -.015em; transition-delay: .38s; }
+.n-ca-t2 { margin-top: 2px; font-size: 13px; line-height: 17px; color: color-mix(in srgb, var(--ca-encre) 62%, transparent); transition-delay: .46s; }
+.n-ca[data-ca-phase="la"] .n-ca-t0, .n-ca[data-ca-phase="la"] .n-ca-t1, .n-ca[data-ca-phase="la"] .n-ca-t2 { opacity: 1; transform: none; }
+
+/* Mouvement réduit : la carte et ses pièces apparaissent en fondu, sans déplacement ni ressort ; l'anneau et la coche sont pleins. */
+@media (prefers-reduced-motion: reduce) {
+  .n-ca, .n-ca[data-ca-phase="la"], .n-ca[data-ca-phase="part"] { transform: translate(-50%, 0); transition: opacity .25s linear; }
+  .n-ca::before { display: none; }
+  .n-ca-av, .n-ca[data-ca-phase="la"] .n-ca-av { transform: translateX(var(--x, 0px)) scale(var(--ca-petit, 1)); transition: opacity .25s linear; }
+  .n-ca-site, .n-ca-t0, .n-ca-t1, .n-ca-t2, .n-ca-coche { transform: none !important; transition: opacity .25s linear; }
+  .n-ca-coche { opacity: 0; } .n-ca[data-ca-phase="la"] .n-ca-coche { opacity: 1; }
+  .n-ca-anneau circle, .n-ca-coche path { transition: none; stroke-dashoffset: 0; }
+}

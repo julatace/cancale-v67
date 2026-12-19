@@ -791,6 +791,8 @@ const LigneLectureAncienneMessages = lazySur(() => import('./aujourdhui/LigneLec
 // (11 déc., lot coherence-donnees) « N données à vérifier » : même feuille, même place que les deux lignes ci-dessus (le banc coherence-donnees l'a trouvée perdue au téléphone).
 const LigneAVerifierMessages = lazySur(() => import('./coherence/LigneAVerifier.jsx'));
 // (8 nov.) « shop_x est relié à VRM » : la feuille d'accueil d'un compte relié pour la première fois (src/CompteRelie.jsx).
+import { annoncerComptes } from './compteAjoute/bus.js';   // (19 déc., compte-ajoute) les lectures de comptes, annoncées à l'animation
+const CompteAjouteParesseux = lazySur(() => import('./compteAjoute/CompteAjoute.jsx'));   // (19 déc., compte-ajoute) « Compte ajouté »
 const AccueilComptesReliesParesseux = lazySur(() => import('./CompteRelie.jsx').then((m) => ({ default: m.AccueilComptesRelies })));
 // (11 déc., lot factures-pro-11dec) « Envoyer la facture à l'acheteur ? » — la porte, à la demande (src/facturePro/DemandeFacturesPorte.jsx).
 const DemandeFacturesPorteParesseuse = lazySur(() => import('./facturePro/DemandeFacturesPorte.jsx'));
@@ -4377,6 +4379,7 @@ async function lireComptesTiers() {
   const vus = new Set(), out = [];
   for (const e of [...(c || []), ...(dImport || [])]) { const k = e.id ? 'id:' + e.id : 'p:' + String(e.pseudo).toLowerCase(); if (!vus.has(k)) { vus.add(k); out.push(e); } }
   // (11 déc.) « Kops · achats » : seulement des lignes LUES (une lecture ratée de l'outil ne pose rien).
+  if (c != null) annoncerComptes('tiers', out);   // (19 déc., compte-ajoute) Kops, V-Tools (demain Souk) : l'animation « Compte ajouté »
   if (c != null) poserComptesTiers(out, [...(lt || []), ...(a ? [{ id: '_achats_tiers_t3', achats: Object.fromEntries(Object.entries(a).filter(([, r]) => r && r.via === 'kops')) }] : [])]);
   return out;
 }
@@ -7591,6 +7594,7 @@ const fetchVintedAccounts = async () => {
     // (11 déc., ext. 5.619 `kopsbilan`) Les comptes reliés DIRECTEMENT (liste LUE) et ceux de l'outil : un compte vu par Kops
     // seulement porte « Kops · achats » dans les sélecteurs (src/comptesKopsSeul.js ; pas su ⇒ aucune étiquette).
     poserComptesDirects(list);
+    annoncerComptes('vinted', list);   // (19 déc., compte-ajoute) l'animation « Compte ajouté » (src/compteAjoute/)
     lireComptesTiers().catch(() => null);
     garderComptesCopie(owner, list);
     return list;
@@ -27418,6 +27422,8 @@ function useComptesAutresSites(actif = true) {
         ebay = comptesEbayLies({ comptes: reg[0] && reg[0].comptes }, caps);
       }
       setLu({ leboncoin, vestiaire, ebay });
+      // (19 déc., compte-ajoute) l'animation « Compte ajouté » : chaque liste LUE (identifiée seulement ; « pas su » n'est pas annoncé).
+      for (const [site, l] of [['leboncoin', leboncoin], ['vestiaire', vestiaire], ['ebay', ebay]]) if (Array.isArray(l)) annoncerComptes(site, l.filter((x) => x && !x.nonIdentifie && !x.ecarte));
     })();
     return () => { mort = true; };
   }, [tour, actif]);
@@ -31231,6 +31237,20 @@ Natif.poserLecteurAvatars(async () => {
   if (!Array.isArray(l)) return null;
   return [...Natif.avatarsDepuisProfils(l), ...(Array.isArray(s) ? Natif.avatarsDepuisSites(s) : [])];
 });
+// (19 déc., compte-ajoute — Julien : « la VRAIE photo de profil, en grand ; pas d'image floue : la plus grande taille connue ») Les
+// photos des comptes que l'animation « Compte ajouté » va montrer (src/compteAjoute/) : seulement ce que VRM a DÉJÀ lu, projeté
+// (jamais `select=data`), pour CES comptes seulement — Vinted : `harvest_{uid}_profile` (`full_size_url`, vignettes, `url`) ;
+// Leboncoin / Vestiaire : `profils_sites`. Aucune requête au site ; une lecture ratée ⇒ l'initiale.
+const lirePhotosComptesAjoutes = async (entrees) => {
+  const l = Array.isArray(entrees) ? entrees : [];
+  const uids = [...new Set(l.filter((e) => e && e.site === 'vinted' && /^\d{1,20}$/.test(String(e.id || ''))).map((e) => String(e.id)))].slice(0, 6);
+  const sites = l.some((e) => e && (e.site === 'leboncoin' || e.site === 'vestiaire'));
+  const [v, s] = await Promise.all([
+    uids.length ? lireTout(`id=in.(${uids.map((u) => `harvest_${u}_profile`).join(',')})&select=id,f:data->payload->user->photo->>full_size_url,u:data->payload->user->photo->>url,th:data->payload->user->photo->thumbnails`).catch(() => null) : Promise.resolve([]),
+    sites ? lireTout('id=eq.profils_sites&select=id,l:data->leboncoin,v:data->vestiaire').catch(() => null) : Promise.resolve(null),
+  ]);
+  return { vinted: Array.isArray(v) ? v : null, sites: Array.isArray(s) && s[0] ? s[0] : null };
+};
 // ── LA FACTURE PRO (2 nov.) : les outils de l'app que src/FacturePro.jsx emprunte.
 // ⚠️ (16 nov., lot compta-donnees, reste de 2026-11-12-donnees-suite.md) COMPARER-ET-ÉCHANGER
 //    sur `data.rev` : l'appelant relit la fiche (`frais`), y pose sa saisie, et passe les
@@ -37931,6 +37951,11 @@ function AppCoeur() {
       {/* (8 nov.) UN COMPTE RELIÉ POUR LA PREMIÈRE FOIS (src/CompteRelie.jsx) : la feuille, une fois par
           compte et par vendeur (sa ligne `vrm_comptes_relies`), jamais pendant Bienvenue ni la visite,
           ni en mode exemple, hors ligne ou base injoignable ; rattrapable dans Comptes liés. */}
+      {/* (19 déc., compte-ajoute) « COMPTE AJOUTÉ » (src/compteAjoute/) : une carte qui descend du haut, la photo de profil en grand,
+          une fois par compte, rien au premier chargement ; elle part seule et ne bloque rien. Toutes les sources : vinted.fr (l'extension),
+          Leboncoin, Vestiaire, eBay, Kops, V-Tools, les comptes ajoutés à la main. */}
+      <GardeEcran nom="compte-ajoute"><Suspense fallback={null}><CompteAjouteParesseux qui={(authState.user && authState.user.id) || ''} lirePhotos={lirePhotosComptesAjoutes}
+        pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id) && !(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
       <GardeEcran nom="compte-relie"><Suspense fallback={null}><AccueilComptesReliesParesseux comptesVinted={vintedAccounts}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
         silence={!!(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)} onNav={setTab}/></Suspense></GardeEcran>
