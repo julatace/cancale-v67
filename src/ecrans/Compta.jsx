@@ -5679,7 +5679,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <ComptaRepli id="compta-ca" titre={tr('per.ca.titre')} resume={tr('per.ca.resume')}>
             <CaParPeriodeCarte dansRepli lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           </ComptaRepli>
-          <ComptaRepli id="compta-delai" titre={tr('compta.delaiPaiement')} resume="Combien de jours entre la vente et l’argent reçu, site par site">
+          <ComptaRepli id="compta-delai" titre={tr('compta.delaiPaiement')} resume={tr('compta.r.delai')}>
             <DelaiPaiementCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           </ComptaRepli>
           {/* (4 nov.) Le porte-monnaie de chaque compte Vinted, LU par l'extension (jamais déduit des ventes). */}
@@ -5692,7 +5692,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
             <div className="vrm-compta-replis vrm-compta-sous-replis">
           <ComptaRepli id="compta-charges" titre={tr('compta.depenses2')} resume={(depenses.length || abonnements.length || packs.length || fixes.length)
               ? [depenses.length ? `${depenses.length} dépense${depenses.length > 1 ? 's' : ''}` : null, abonnements.length ? `${abonnements.length} abonnement${abonnements.length > 1 ? 's' : ''}` : null, packs.length ? `${packs.length} pack${packs.length > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ')
-              : 'Cartons, abonnements, frais : rien de noté'}>
+              : tr('compta.r.chargesVide')}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {/* Deux repères : le mois et l'année (les data-compta-kpi restent ; l'abonnement
                 du mois n'est plus redit en tête : il est sur sa ligne, juste en dessous). */}
@@ -5816,7 +5816,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
         </div>
           </div>
           </ComptaRepli>
-            <ComptaRepli id="compta-packs" titre={tr('compta.packsOptions')} resume="Facultatif : ce que tu paies aux plateformes">
+            <ComptaRepli id="compta-packs" titre={tr('compta.packsOptions')} resume={tr('compta.r.packs')}>
           <div className="vrm-compta-grille" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 460px), 1fr))', gap: 16, alignItems: 'start' }}>
             {/* PACKS ET OPTIONS PAYÉS (Leboncoin, eBay…) — § « packs de photos pris
                 en compte du bénéfice ». ⚠️ Mesuré le 16 octobre : AUCUNE plateforme ne
@@ -5862,7 +5862,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
             <ComptaRepli id="compta-groupe-rapports" titre={tr('ars.gr.rapports')} resume={tr('ars.gr.rapportsSous')} attrs={{ 'data-compta-groupe': 'rapports' }}>
             <div className="vrm-compta-replis vrm-compta-sous-replis">
           {/* (5 nov., chantier F) Le bilan du mois en une page, et le délai de paiement par site. */}
-          <ComptaRepli id="compta-bilan" titre={tr('compta.bilanMois')} resume="Vendu, reçu, dépensé, bénéfice, meilleur compte — en PDF">
+          <ComptaRepli id="compta-bilan" titre={tr('compta.bilanMois')} resume={tr('compta.r.bilan')}>
             <BilanMoisCarte liveStats={liveStats} compta={data} />
           </ComptaRepli>
           {/* (17 déc., recap-pdf-17dec) Le récap comptable d'une période (mois, trimestre, année), en PDF : la même feuille que le « ⋯ »

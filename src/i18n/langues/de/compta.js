@@ -735,4 +735,8 @@ export default {
   "versement.lbcSans": { one: "{n} Leboncoin-Verkauf ohne Verkaufsdatum: vorerst in keinem Zeitraum (die Erweiterung liest es auf leboncoin.fr).", other: "{n} Leboncoin-Verkäufe ohne Verkaufsdatum: vorerst in keinem Zeitraum (die Erweiterung liest sie auf leboncoin.fr)." },
   "versement.dac7Si": "ohne Eingangsdatum zählen",
   "compta.couvertureAilleurs": "anderswo verkauft",
+  "compta.r.delai": "Wie viele Tage zwischen Verkauf und erhaltenem Geld, Seite für Seite",
+  "compta.r.chargesVide": "Kartons, Abos, Kosten: nichts notiert",
+  "compta.r.packs": "Optional: was du den Plattformen zahlst",
+  "compta.r.bilan": "Verkauft, erhalten, ausgegeben, Gewinn, bestes Konto — als PDF",
 };

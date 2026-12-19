@@ -735,4 +735,8 @@ export default {
   "versement.lbcSans": { one: "{n} vente Leboncoin sans date de vente : dans aucune période pour l’instant (l’extension la relève sur leboncoin.fr).", other: "{n} ventes Leboncoin sans date de vente : dans aucune période pour l’instant (l’extension les relève sur leboncoin.fr)." },
   "versement.dac7Si": "sans date de réception comptent",
   "compta.couvertureAilleurs": "vendu ailleurs",
+  "compta.r.delai": "Combien de jours entre la vente et l’argent reçu, site par site",
+  "compta.r.chargesVide": "Cartons, abonnements, frais : rien de noté",
+  "compta.r.packs": "Facultatif : ce que tu paies aux plateformes",
+  "compta.r.bilan": "Vendu, reçu, dépensé, bénéfice, meilleur compte — en PDF",
 };
