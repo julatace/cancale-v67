@@ -195,6 +195,9 @@ async function scenarioT(b, nom) {
     const t0 = await taille(pg, touche(9301));
     dit(la, `${nom} : T1 chaque vente au bordereau prêt a SA touche « Imprimer » sur la rangée`, JSON.stringify(t0));
     dit(t0 && t0.w >= 44 && t0.h >= 44, `${nom} : T2 la touche fait au moins 44 × 44 px`, JSON.stringify(t0));
+    // Compacte : elle laisse au titre de l'article sa place (une touche large le coupait à « Fo… »).
+    const place = await pg.evaluate(() => { const r = document.querySelector('[data-vn-rang="v:9301"]'); const t = r && r.querySelector('.n-v3-ligne-titre'); const b = r && r.querySelector('[data-vn-imprimer-ligne]'); return t && b ? { titre: Math.round(t.getBoundingClientRect().width), touche: Math.round(b.getBoundingClientRect().width) } : null; });
+    dit(place && place.touche <= 72 && place.titre >= 110, `${nom} : T2b compacte (≤ 72 px), le titre garde au moins 110 px`, JSON.stringify(place));
     const pret = await attendre(pg, () => { const e = document.querySelector('[data-vn-imprimer-ligne="v:9301"]'); return e && e.getAttribute('data-impr-pret') === '1'; }, null, 30000);
     dit(pret, `${nom} : T3 son PDF est prêt AVANT le toucher (iPhone n'ouvre rien après une attente)`);
     await shot(pg, `${nom}-rangees`);
@@ -212,7 +215,12 @@ async function scenarioT(b, nom) {
     const t1 = await taille(pg, touche(9301));
     dit(fait && (await imprimes(pg)).includes('9301') && t1 && t1.mot === 'Imprimé' && !t1.occupe, `${nom} : T7 la rangée dit « Imprimé » (noté imprimé), la touche rendue (aucune roue qui tourne)`, JSON.stringify(t1));
     await shot(pg, `${nom}-imprime`);
+  } catch (e) { dit(false, `${nom} : la touche de la rangée s'exécute`, String(e.message).slice(0, 200)); await shot(pg, `${nom}-erreur`); }
+  // La FICHE (joué même sans touche sur la rangée : c'est le geste d'avant, celui dont il se plaint).
+  try {
+    await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
     // La FICHE : « Imprimer » ouvre le PDF dans le geste et la referme.
+    await attendre(pg, () => !!document.querySelector('[data-vn-rang="v:9302"]'), null, 45000);
     await toucher(o, '[data-vn-rang="v:9302"] .n-v3-ligne-corps');
     const fiche = await attendre(pg, () => [...document.querySelectorAll('[data-vn-geste="imprimer"]')].some((x) => x.getClientRects().length), null, 10000);
     await pg.waitForTimeout(500);
@@ -247,7 +255,8 @@ async function scenarioO(b, nom) {
     dit(la, `${nom} : O1 chaque ligne au bordereau prêt a SA touche « Imprimer »`, JSON.stringify(t0));
     dit(t0 && t0.w >= 44 && t0.h >= 44, `${nom} : O2 la touche fait au moins 44 × 44 px`, JSON.stringify(t0));
     await shot(pg, `${nom}-tableau`);
-    await pg.locator(touche(9301) + ':visible').first().click(); o.touchers++;
+    try {
+    await pg.locator(touche(9301) + ':visible').first().click({ timeout: 15000 }); o.touchers++;
     const vis = await attendre(pg, () => !!document.querySelector('[data-visionneuse-pdf="pret"]'), null, 30000);
     const auto = await attendre(pg, () => { const v = document.querySelector('[data-visionneuse-pdf]'); return v && v.getAttribute('data-visionneuse-auto') === 'lancee'; }, null, 8000);
     dit(vis && auto, `${nom} : O3 un clic ⇒ la visionneuse s'ouvre avec le PDF et l'impression part seule`, JSON.stringify({ vis, auto }));
@@ -261,6 +270,8 @@ async function scenarioO(b, nom) {
     const dvF = await devant(pg);
     const t1 = await taille(pg, touche(9301));
     dit(!dvF.length && t1 && t1.fait === '1' && /Imprimé/.test(t1.mot) && !t1.occupe && (await imprimes(pg)).includes('9301'), `${nom} : O6 fermée : aucune feuille « Tout est sorti ? », la ligne dit « Imprimé »`, JSON.stringify({ dvF, t1 }));
+    } catch (e) { dit(false, `${nom} : la touche de la ligne s'exécute`, String(e.message).slice(0, 200)); await shot(pg, `${nom}-erreur`); }
+    await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
     // Le VOLET : « Imprimer » ouvre la visionneuse et ferme le volet.
     await pg.locator('tr[data-vn-rang="v:9302"] [data-tt-col="article"]').first().click();
     const volet = await attendre(pg, () => !!document.querySelector('[data-vn-detail] [data-vn-geste="imprimer"]'), null, 10000);

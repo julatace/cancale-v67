@@ -1020,14 +1020,14 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 
 /* (19 déc., Julien : « je voudrais le bouton imprimer à côté de l'article ») LA TOUCHE « IMPRIMER » DE LA RANGÉE (À envoyer) : une
    touche « teinte » compacte (`Bouton`, la forme `.sb-touche`) au bout de la rangée (téléphone) ou dans sa colonne (ordinateur), 44 px au doigt partout. Imprimé ⇒ discrète
-   (sans fond, trait fin, gris) : « Imprimé », et elle réimprime toujours. Aucune couleur d'accent (§7). */
+   (sans fond, trait fin, gris) : « Imprimé », et elle réimprime toujours. Aucune couleur d'accent (§7). Spécificité au-dessus des règles du `Bouton` de la v3 (`.n-bouton[data-n-variante="teinte"]:not()…`). */
 @layer vrm-v3 {
-  :root:root:root body .n-bouton.n-vn-il { flex: 0 0 auto !important; display: inline-flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
+  :root:root:root:root:root body .n-bouton.n-vn-il[data-n-variante] { flex: 0 0 auto !important; display: inline-flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
     gap: 2px !important; min-width: 52px !important; min-height: 44px !important; padding: 4px 5px !important; margin: 0 0 0 2px !important; border-radius: 12px !important;
     font: 600 11px/13px var(--n-police) !important; white-space: nowrap !important; box-sizing: border-box !important; cursor: pointer !important; }
   :root:root:root body .n-vn-il-bloc { flex: 0 0 auto !important; display: inline-flex !important; width: auto !important; min-width: 0 !important; }
-  :root:root:root body .n-bouton.n-vn-il :is(.n-bouton-icone, .n-v3-icone) { flex: 0 0 auto !important; display: inline-flex !important; margin: 0 !important; }
-  :root:root:root body .n-bouton.n-vn-il .n-bouton-libelle { font: inherit !important; color: inherit !important; white-space: nowrap !important; }
-  :root:root:root body .n-bouton.n-vn-il.is-fait { background: transparent !important; box-shadow: none !important; border: 1px solid var(--n-v3-trait) !important; color: var(--n-v3-gris) !important; font-weight: 500 !important; }
-  :root:root:root body [data-tt-col="imprimer"] .n-bouton.n-vn-il { flex-direction: row !important; gap: 6px !important; min-width: 0 !important; padding: 0 12px !important; margin: 0 !important; font: 600 13px/16px var(--n-police) !important; }
+  :root:root:root:root:root body .n-bouton.n-vn-il[data-n-variante] :is(.n-bouton-icone, .n-v3-icone) { flex: 0 0 auto !important; display: inline-flex !important; margin: 0 !important; }
+  :root:root:root:root:root body .n-bouton.n-vn-il[data-n-variante] .n-bouton-libelle { font: inherit !important; color: inherit !important; white-space: nowrap !important; }
+  :root:root:root:root:root body .n-bouton.n-vn-il[data-n-variante].is-fait { background: transparent !important; box-shadow: none !important; border: 1px solid var(--n-v3-trait) !important; color: var(--n-v3-gris) !important; font-weight: 500 !important; }
+  :root:root:root:root:root body [data-tt-col="imprimer"] .n-bouton.n-vn-il[data-n-variante] { flex-direction: row !important; border-radius: 999px !important; gap: 6px !important; min-width: 0 !important; padding: 0 12px !important; margin: 0 !important; font: 600 13px/16px var(--n-police) !important; }
 }
