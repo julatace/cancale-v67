@@ -131,12 +131,13 @@ export async function lireVercel({ env, fetcher, maintenant }) {
   if (!jeton) return { valeur: null, raison: 'jeton-absent' };
   const h = { headers: { Authorization: 'Bearer ' + jeton, Accept: 'application/json' } };
   const equipe = env.VERCEL_TEAM_ID ? '&teamId=' + encodeURIComponent(env.VERCEL_TEAM_ID) : '';
-  const projet = encodeURIComponent(env.VERCEL_PROJECT_ID || 'cancale-v67');
+  // Le projet : VERCEL_PROJECT_ID s'il est posé (un compte à plusieurs projets) ; sinon toutes les mises en ligne du compte (un seul projet).
+  const projet = env.VERCEL_PROJECT_ID ? 'projectId=' + encodeURIComponent(env.VERCEL_PROJECT_ID) + '&' : '';
   const depuis = maintenant - 7 * JOUR_MS;
   const deps = [];
   let suivant = null, refus = 0;
   for (let p = 0; p < 6; p++) {
-    const r = await json(fetcher, `https://api.vercel.com/v6/deployments?projectId=${projet}&since=${depuis}&limit=100${suivant ? '&until=' + suivant : ''}${equipe}`, h);
+    const r = await json(fetcher, `https://api.vercel.com/v6/deployments?${projet}since=${depuis}&limit=100${suivant ? '&until=' + suivant : ''}${equipe}`, h);
     if (!r.ok) { refus = r.statut; break; }
     const L = r.corps && Array.isArray(r.corps.deployments) ? r.corps.deployments : [];
     for (const d of L) { const t = n(d && (d.created || d.createdAt)); if (t != null && t >= depuis) deps.push({ t, etat: String((d && (d.state || d.readyState)) || '') }); }

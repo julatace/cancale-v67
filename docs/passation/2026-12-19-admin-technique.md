@@ -72,5 +72,5 @@ nouveau : la 062 (`vrm_usage_jour`, déjà décrite) reste la voie pour l'usage 
 1. Supabase → SQL Editor : coller `supabase/brouillons/069-admin-technique.sql`, Run (le bloc ESSAI dit
    « ESSAI OK »). Annuler : les deux `drop function` en tête du fichier.
 2. Facultatif : Supabase → Account → Access Tokens, créer un jeton ; Vercel → Settings → Environment
-   Variables : `SUPABASE_PAT`. Vercel → Account Settings → Tokens : `VERCEL_TOKEN` (et `VERCEL_TEAM_ID` si le
+   Variables : `SUPABASE_PAT`. Vercel → Account Settings → Tokens : `VERCEL_TOKEN` (et `VERCEL_PROJECT_ID` si le compte a plusieurs projets, `VERCEL_TEAM_ID` si le
    projet est dans une équipe). Ne jamais coller un jeton dans une conversation.

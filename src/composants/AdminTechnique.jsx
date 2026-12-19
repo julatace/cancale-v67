@@ -16,7 +16,9 @@ import './admin-technique.css';
 const ROUTE = '/api/compte?mode=pilotage&quoi=technique';
 const ONGLETS = ['limites', 'base', 'services', 'comptes', 'produit'];
 const RAISONS = ['migration-069', 'pat-absent', 'pat-refus', 'supabase-muet', 'supabase-journaux', 'jeton-absent', 'jeton-refus', 'vercel-muet', 'vercel-facturation', 'journal-absent', 'stats-absentes', 'cron-absent', 'comptes-illisibles', 'proprietaire', 'session'];
-const GESTES = { 'migration-069': 'tec.geste.069', 'pat-absent': 'tec.geste.pat', 'pat-refus': 'tec.geste.pat', 'jeton-absent': 'tec.geste.vercel', 'jeton-refus': 'tec.geste.vercel' };
+// Les gestes d'administrateur (Supabase, Vercel) : seulement pour le propriétaire (l'écran ne s'ouvre que pour lui, et la consigne ne s'écrit que sous `proprio`).
+const gestesPour = (proprio) => (proprio ? { 'migration-069': 'tec.geste.069', 'pat-absent': 'tec.geste.pat', 'pat-refus': 'tec.geste.pat', 'jeton-absent': 'tec.geste.vercel', 'jeton-refus': 'tec.geste.vercel' } : {});
+const Gestes = React.createContext({});
 const txtRaison = (r) => tr(RAISONS.includes(r) ? 'tec.raison.' + r : 'tec.raison.base');
 const jourCourt = (j) => dateLoc(j + 'T12:00:00Z', { day: 'numeric', month: 'short' });
 const pct = (a, b) => (b > 0 && a != null ? Math.round((a / b) * 100) : null);
@@ -34,7 +36,7 @@ const valeurLimite = (cle, v) => (v == null ? null : /Disque|Egress|Stockage|Tra
 
 // « — » avec sa raison, et le geste qui débloque (replié sous « Pourquoi ? »).
 function PasSu({ raison, attrs = null }) {
-  const g = GESTES[raison];
+  const g = React.useContext(Gestes)[raison];
   return (
     <div className="n-tec-passu" data-tec-passu={raison || 'base'} {...(attrs || {})}>
       <p><b aria-hidden="true">—</b> {txtRaison(raison)}</p>
@@ -199,7 +201,8 @@ function TableComptes({ comptes, octetsBase }) {
   );
 }
 
-export default function AdminTechnique({ entetes = () => ({}) }) {
+export default function AdminTechnique({ entetes = () => ({}), proprio = false }) {
+  const gestes = React.useMemo(() => gestesPour(proprio), [proprio]);
   const [d, setD] = React.useState(undefined);
   const [onglet, setOnglet] = React.useState('limites');
   const lire = React.useCallback(async (frais = false) => {
@@ -240,6 +243,7 @@ export default function AdminTechnique({ entetes = () => ({}) }) {
   ];
 
   return (
+    <Gestes.Provider value={gestes}>
     <div className="n-v4-pil n-tec" data-admin-technique="" data-tec-etat={lecture ? 'lecture' : 'lu'} aria-busy={lecture ? 'true' : undefined}>
       <GrandChiffre libelle={tr('tec.heros')} valeur={heros} unite={pr ? tr('tec.heros.unite') : ''} sous={sousHeros} attrs={{ 'data-tec-heros': pr ? String(pr.casseA) : '' }}/>
       <p className={'n-tec-contrat' + (contrat ? '' : ' is-vide')} data-tec-contrat={contrat ? '1' : ''}>{contrat ? <><i aria-hidden="true"/>{tr('tec.contrat')}</> : '\u00a0'}</p>
@@ -266,7 +270,7 @@ export default function AdminTechnique({ entetes = () => ({}) }) {
                   <span>{l.actuel == null ? <span className="n-tec-gris">— {txtRaison(l.raison)}</span> : `${valeurLimite(l.cle, l.actuel)} / ${valeurLimite(l.cle, l.plafond)}`}</span>
                   {l.croit ? <span className="n-tec-proj">{l.projection.map((p) => <span key={p.vendeurs} data-tec-proj={p.vendeurs}><small>{compact(p.vendeurs)}</small>{p.valeur == null ? '—' : valeurLimite(l.cle, p.valeur)}</span>)}</span> : null}
                 </div>
-                {l.actuel == null && GESTES[l.raison] ? <details className="n-tec-geste"><summary>{tr('tec.pourquoi')}</summary><p>{tr(GESTES[l.raison])}</p></details> : null}
+                {l.actuel == null && gestes[l.raison] ? <details className="n-tec-geste"><summary>{tr('tec.pourquoi')}</summary><p>{tr(gestes[l.raison])}</p></details> : null}
               </div>
             ))}
           </div>
@@ -381,5 +385,6 @@ export default function AdminTechnique({ entetes = () => ({}) }) {
       <p className="n-v4-pil-pied" data-tec-pied="">{d && !lecture ? `${tr('tec.lu', { heure: dateLoc(d.at, { hour: '2-digit', minute: '2-digit' }) })} · ${tr('tec.pied')}` : '\u00a0'}</p>
       <button type="button" className="n-v4-pil-relire" onClick={() => lire(true)} disabled={lecture || (d && d.relecture)} data-tec-relire="">{tr('tec.relire')}</button>
     </div>
+    </Gestes.Provider>
   );
 }
