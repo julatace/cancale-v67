@@ -29,6 +29,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Republicar: fotos nítidas, una sola vez', 'Cada foto a tamaño completo, nunca dos veces en tu galería.'],
     it: ['Ripubblica: foto nitide, una volta sola', 'Ogni foto a piena risoluzione, mai due volte nella galleria.'],
     de: ['Neu einstellen: scharfe Fotos, nur einmal', 'Jedes Foto in voller Größe, nie doppelt in deiner Galerie.'],
+  'transporteur-juste': {
+    en: ['The right carrier on every sale', 'Read from your label: DHL, GLS, Vinted Go, Chronopost.'],
+    es: ['El transportista correcto en cada venta', 'Leído en tu etiqueta: DHL, GLS, Vinted Go, Chronopost.'],
+    it: ['Il corriere giusto su ogni vendita', 'Letto sulla tua etichetta: DHL, GLS, Vinted Go, Chronopost.'],
+    de: ['Der richtige Versanddienst bei jedem Verkauf', 'Vom Etikett gelesen: DHL, GLS, Vinted Go, Chronopost.'],
   },
   'statuts-une-ligne': {
     en: ['Statuses on one line, the same everywhere', 'Listings, Sales and Purchases: each status with its count.'],

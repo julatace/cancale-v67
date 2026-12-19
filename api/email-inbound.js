@@ -2278,8 +2278,10 @@ export function detecterTransporteur(mail) {
     : /inpost/.test(carrierSrc) ? 'mondialrelay'
     : /\bups\b/.test(carrierSrc) ? 'ups'
     : /\bdpd\b/.test(carrierSrc) ? 'dpd'
-    : /\bgls\b/.test(carrierSrc) ? 'gls'
-    : /\bdhl\b/.test(carrierSrc) ? 'dhl'
+    // (19 déc., transporteur-juste) DHL AVANT GLS, et « MyDHL » / « DHLExpress » compris : un e-mail ou un texte DHL peut
+    // écrire « GLS certified label » (le gabarit d'étiquette de DHL), qui ne nomme pas GLS.
+    : /(?:\b|my)dhl/.test(carrierSrc) ? 'dhl'
+    : /\bgls\b/.test(carrierSrc.replace(/\*?\s*gls\s+certified\s+label\s*\*?/g, ' ')) ? 'gls'
     : /\bfedex\b/.test(carrierSrc) ? 'fedex'
     : null;
   if (!carrier && isVintedShipping) carrier = 'vinted'; // suivi Vinted (Vinted Go...)

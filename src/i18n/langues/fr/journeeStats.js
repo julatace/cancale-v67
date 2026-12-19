@@ -32,6 +32,8 @@ export default {
   "v2.pt.passu.achats": "ouvre Achats sur cet appareil pour les compter",
   "v2.pt.total": "sur {n} colis de la période",
   "v2.pt.inconnu": "Transporteur inconnu",
+  "v2.pt.sansBordereau": "Bordereau pas encore généré",
+  "v2.pt.aIdentifier": "Transporteur à identifier",
   "v2.pt.autre": "Autre transporteur",
   "v2.pt.aucun": "Aucun colis sur la période",
   "v2.pt.transporteur": "Transporteur",

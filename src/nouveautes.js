@@ -53,6 +53,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'retrait-meme-point', date: '2026-12-19', titre: 'Un point relais, une seule carte', phrase: 'Le même colis vu deux fois ne compte qu’une fois.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., filigrane-net) Julien : « ça enregistre plusieurs fois les photos », « la photo de VRM, une qualité de merde ».
   { id: 'photos-nettes-une-fois', date: '2026-12-19', titre: 'Republier : photos nettes, une seule fois', phrase: 'La pleine taille de chaque photo, jamais deux fois dans ta galerie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (19 déc., transporteur-juste) Julien : « j'ai fait une vente sur DHL […] tu appelles ça GLS » ; « on ne peut pas avoir transporteur inconnu ».
+  { id: 'transporteur-juste', date: '2026-12-19', titre: 'Le bon transporteur sur chaque vente', phrase: 'Lu sur ton bordereau : DHL, GLS, Vinted Go, Chronopost.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vr-transport]' },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (18 déc., ebay-direct-defaut) Julien : « Active les notifications eBay en temps réel » — allumé par défaut, éteignable.

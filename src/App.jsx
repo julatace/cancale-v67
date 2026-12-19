@@ -378,7 +378,8 @@ import './design/sms-colis.css'; // (8 nov.) style de ./SmsColis.jsx, gardé à 
 import './design/studio-ventes.css';
 import { TeteStudio, BoutonPlein, Rond, TuilesFiltres } from './design/StudioVentes.jsx';
 // ⟦→ ecrans/Comptabilite.jsx #15⟧
-import { transporteurRelu, ligneRelueDe, ID_BORD_TRANSPORTEURS } from '../api/_lib/transporteur-relu.js';   // (17 déc., budget-ventes) pas les passes de rattrapage
+import { transporteurRelu, ligneRelueDe, ID_BORD_TRANSPORTEURS } from '../api/_lib/transporteur-relu.js';
+import { REGLE_NOMS_PDF } from '../api/_lib/transporteur-bordereau.js';   // (19 déc., transporteur-juste) la version de la règle des noms
 // ⟦→ ecrans/Comptabilite.jsx #16⟧
 import { revenirSurOnglet, prendreRetourOnglet, positionAOuvrir, cleDefilement } from './defilementNavigation.js';
 // ⟦→ ecrans/Comptabilite.jsx #17⟧
@@ -8994,12 +8995,16 @@ const dressingEnLigne = async (uid, row, opts = {}, avance = null) => {
 let _pdfEtiquettes = null;
 // ⟦→ ecrans/Comptabilite.jsx #138⟧
 function lireEtiquetteIci(tx, octets) {
-  if ((_pdfEtiquettes && _pdfEtiquettes[tx]) || (_pdfVus && _pdfVus[tx])) return;
+  // (19 déc., transporteur-juste) Une décision rangée sous une règle des noms plus ancienne (pas de `g` ≥ REGLE_PDF) est relue ici,
+  // sur l'étiquette que l'app vient de télécharger pour l'imprimer (aucune requête de plus) ; la lecture porte sa règle.
+  const deja = _pdfEtiquettes && _pdfEtiquettes[tx];
+  if ((deja && Number(deja.g) >= REGLE_NOMS_PDF) || (_pdfVus && _pdfVus[tx] && Number(_pdfVus[tx].g) >= REGLE_NOMS_PDF)) return;
   // (22 nov.) La lecture de CETTE étiquette compte dans la rafale en cours : son signal attend que toutes soient lues.
   avecRafaleEtiquettes(() => import('../api/_lib/transporteur-pdf.js').then((m) => m.transporteurDuPdf(octets)).then((d) => {
     if (!d) return;
-    if (d.etat === 'ok') _pdfEtiquettes = { ...(_pdfEtiquettes || {}), [tx]: { t: d.t, ...(d.s ? { s: d.s } : {}) } };
-    else _pdfVus = { ...(_pdfVus || {}), [tx]: { r: d.etat } };
+    if (d.etat === 'ok') _pdfEtiquettes = { ...(_pdfEtiquettes || {}), [tx]: { t: d.t, ...(d.s ? { s: d.s } : {}), g: REGLE_NOMS_PDF } };
+    else if (deja) _pdfEtiquettes = { ...(_pdfEtiquettes || {}), [tx]: { t: '', r: d.etat, g: REGLE_NOMS_PDF } };
+    else _pdfVus = { ...(_pdfVus || {}), [tx]: { r: d.etat, g: REGLE_NOMS_PDF } };
     signalerEtiquetteLueIci();
   })).catch(() => {});
 }
@@ -9079,6 +9084,8 @@ const fetchEmailBordereauxBase = async () => {
                     'filename','posKnown','dateLimite','receivedAt','transaction','transporteur',
                     // (9 nov.) le transporteur et le n° LUS sur l'étiquette (PDF) à la réception — scalaires
                     'transporteurPdf','suiviPdf','pdfLu',
+                    // (19 déc., transporteur-juste) la version de la règle qui a lu l'étiquette (une relecture plus récente l'emporte)
+                    'pdfRegle',
                     // (15 nov.) PDF retiré par le serveur après le versement (api/_lib/purge-bordereaux.js) :
                     // la ligne et `filename` restent, le PDF non — plus de bouton « Réimprimer » mort.
                     'pdfPurged','pdfPurgeRaison']
@@ -9104,7 +9111,9 @@ const fetchEmailBordereauxBase = async () => {
     const ligneRelue = ligneRelueDe(relus);
     // (9 nov.) Les étiquettes relues au cron pour les ventes SANS bordereau e-mail (PDF capté par
     // l'extension) : gardées à part, par n° de transaction (`pdfEtiquettesParTx`).
-    _pdfEtiquettes = ligneRelue && ligneRelue.pdf ? { ...(_pdfEtiquettes || {}), ...ligneRelue.pdf } : (_pdfEtiquettes || null);
+    // (19 déc., transporteur-juste) la lecture faite ICI sous une règle plus récente (`g`) n'est pas écrasée par une décision
+    // du serveur plus ancienne.
+    _pdfEtiquettes = ligneRelue && ligneRelue.pdf ? (() => { const o = { ...(_pdfEtiquettes || {}) }; for (const [k, v] of Object.entries(ligneRelue.pdf)) { if (!(o[k] && Number(o[k].g || 0) > Number((v && v.g) || 0))) o[k] = v; } return o; })() : (_pdfEtiquettes || null);
     { const r0 = Array.isArray(relus) && relus[0]; if (r0 && r0.pdfVus && typeof r0.pdfVus === 'object') _pdfVus = { ...(_pdfVus || {}), ...r0.pdfVus }; }
     // `filename` est présent exactement quand un PDF l'est (vérifié : 50/50,
     // aucun écart) — il sert donc de témoin sans télécharger le PDF.
@@ -10094,7 +10103,10 @@ const joursAvant = (limite) => {
 };
 // ⟦→ ecrans/Comptabilite.jsx #148⟧
 const carrierKey = (raw) => {
-  const s = String(raw || '').toLowerCase();
+  // (19 déc., transporteur-juste) Les codes rangés par les sites s'écrivent avec « _ », « - » ou « . » (« dhl_express »,
+  // « ups_standard », « gls-fr ») : `\b` ne coupe pas sur « _ » — « dhl_express » ne donnait AUCUN transporteur. Recollés en
+  // espaces d'abord ; « MyDHL », « DHLExpress » sont DHL.
+  const s = String(raw || '').toLowerCase().replace(/[_\-.]+/g, ' ');
   // (11 nov., lot DJ3 — Julien : « tu mets InPost mais InPost appartient à Mondial Relay ») « InPost » = le réseau
   // Mondial Relay en France : le logo du bordereau (src/transporteursVisuels.js, `cleTransporteur`).
   if (/mondial|inpost/.test(s)) return 'mondialrelay';
@@ -10106,8 +10118,8 @@ const carrierKey = (raw) => {
   if (/coliss|la\s*poste|laposte/.test(s)) return 'colissimo';
   if (/shop\s*2\s*shop|shop2shop/.test(s)) return 'shop2shop';
   if (/\bdpd\b/.test(s)) return 'dpd';
+  if (/(?:\b|my)dhl/.test(s)) return 'dhl';
   if (/\bgls\b/.test(s)) return 'gls';
-  if (/\bdhl\b/.test(s)) return 'dhl';
   if (/\bfedex\b/.test(s)) return 'fedex';
   if (/amazon/.test(s)) return 'amazon';
   if (/autre|generic/.test(s)) return 'autre';
