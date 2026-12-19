@@ -75,11 +75,12 @@ export function BoutonVoyant({ base, entetes, Icon = null, onMaj = null, forme =
         data-voyant-comptes={e.comptes.map((c) => `${c.site}:${c.id}=${DIODE[c.etat]}`).join(',')} onClick={() => { setOuvert(true); relireCapturesVoyant(base, entetes); }}>
         {/* (19 déc., banc onglets-v3) Au téléphone, la tête a 3 ronds au plus, dessinés à 38 : le voyant y est UN rond comme les autres
             (son icône et UNE diode — vert si un compte peut agir), les comptes un par un sont dans sa feuille. */}
-        {forme === 'tete' ? <span className="n-bouton-icone n-voyant-rond" data-voyant-diode={diodeTete} aria-hidden="true">{Icon ? <Icon name="pulse" size={18}/> : null}<span className="n-voyant-diode"/></span> : null}
+        {forme === 'tete' ? <span className="n-bouton-icone n-voyant-rond" aria-hidden="true">{Icon ? <Icon name="ordi" size={18}/> : null}</span> : null}
+        {forme === 'tete' ? <span className="n-voyant-point" data-voyant-diode={diodeTete} aria-hidden="true"><span className="n-voyant-diode"/></span> : null}
         {forme === 'tete' ? null : <span className="n-voyant-pile" aria-hidden="true">
           {visibles.length ? visibles.map((c) => (
             <span key={c.site + ':' + c.id} className="n-voyant-av" data-voyant-compte={c.site + ':' + c.id} data-voyant-diode={DIODE[c.etat]}>
-              <AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={24} site={forme !== 'tete'}/>
+              <AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={24} site={false}/>
               <span className="n-voyant-diode"/>
             </span>))
             : <span className="n-voyant-av" data-voyant-diode={DIODE_GLOBALE[e.niveau]}><span className="n-voyant-ext">{Icon ? <Icon name="spark" size={14}/> : null}</span><span className="n-voyant-diode"/></span>}

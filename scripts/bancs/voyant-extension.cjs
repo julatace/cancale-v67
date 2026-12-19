@@ -145,6 +145,16 @@ const FORMES = (process.env.FORMES || '390-sombre,390-clair,1512-sombre').split(
       dit(!!f && f.a === 'agit' && f.ta.includes('republier:oui') && f.ta.includes('lire:oui'), 'V2 la feuille : boutique_a « tu peux agir », Republier et Lire allumés', JSON.stringify(f));
       dit(!!f && f.b === 'ferme' && f.tb.every((x) => /:non$/.test(x)) && f.gb === 'ouvrir', 'V2 atelier_b « pas ouvert » : chaque tuile éteinte, LE geste « Ouvre Vinted »', JSON.stringify(f));
       dit(!!f && /Relu il y a/.test(f.lu) && f.orange === false, 'V2 « Relu il y a … · date » ; aucun orange', JSON.stringify(f && [f.lu, f.orange]));
+      if (mobile) {
+        // V4 (19 déc.) atteignable de CHAQUE onglet : la rangée en tête du Menu (la tête n'a que 3 ronds ailleurs).
+        await pg.goto('https://vrm.center/?tab=ventes', { waitUntil: 'domcontentloaded' });
+        await attendreQue(pg, () => (document.querySelector('[data-v4-grille-menu]') ? true : null));
+        await pg.evaluate(() => { const b = document.querySelector('[data-v4-grille-menu]'); if (b) b.click(); });
+        const m = await attendreQue(pg, () => { const b = document.querySelector('[data-voyant-menu] .n-voyant'); if (!b || !b.getClientRects().length) return null; const r = b.getBoundingClientRect(); return { h: Math.round(r.height), t: b.innerText.replace(/\s+/g, ' ').trim() }; });
+        await attendre(800);
+        await photo(pg, `voyant-menu-${nom}`);
+        dit(!!m && m.h >= 44 && /Extension connectée/.test(m.t), 'V4 le Menu (depuis Ventes) : « Extension connectée », un toucher ⇒ la feuille', JSON.stringify(m));
+      }
       if (nom === '390-sombre') {
         // N1 · la notification d'offre (son URL, DESTINATIONS.offre) ouvre CETTE conversation, gestes allumés pour A.
         const url = (u) => `https://vrm.center/?tab=messages&site=vinted&compte=${u}&cible=offre&conv=${CONV[u]}`;

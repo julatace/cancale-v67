@@ -7,9 +7,11 @@
 /* Dans le calque vrm-v3 (le PREMIER déclaré : ses !important passent avant tous les autres), sélecteur plus précis. */
 @layer vrm-v3 {
 :root:root body .n-v3-tete .n-barre-droite > button.n-voyant[data-voyant-forme="tete"] { color: var(--n-v3-icone, var(--n-encre)) !important; }
-:root:root body .n-v3-tete .n-barre-droite > button.n-voyant[data-voyant-forme="tete"] .n-voyant-diode { position: absolute !important; top: 7px !important; right: 7px !important; bottom: auto !important;
-  width: 9px !important; height: 9px !important; box-shadow: 0 0 0 2px var(--n-v3-fond, var(--n-fond)) !important; }
+:root:root body .n-v3-tete .n-barre-droite > button.n-voyant[data-voyant-forme="tete"] > .n-voyant-point { position: absolute !important; top: 8px !important; right: 8px !important; width: 10px !important; height: 10px !important; pointer-events: none !important; }
+:root:root body .n-v3-tete .n-barre-droite > button.n-voyant[data-voyant-forme="tete"] > .n-voyant-point > .n-voyant-diode { position: absolute !important; inset: 0 !important; width: 10px !important; height: 10px !important;
+  box-shadow: 0 0 0 2px var(--n-v3-fond, var(--n-fond)) !important; }
 :root:root body button.n-voyant[data-voyant-forme="pied"], :root:root body .n-voyant-relus { background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--n-encre) !important; }
+:root:root body .n-v3-tete .n-barre-droite > button.n-voyant[data-voyant-forme="tete"] > .n-voyant-point[data-voyant-diode="gris"] > .n-voyant-diode { background: var(--n-encre-3) !important; }
 :root:root body .n-voyant-relus { margin: 2px var(--n-marge, 16px) 10px !important; color: var(--n-encre-2) !important; gap: 12px !important; justify-content: flex-start !important; font-size: 12px !important; font-weight: 400 !important; }
 :root:root body button.n-voyant[data-voyant-forme="pied"] { display: flex !important; flex-direction: row !important; justify-content: flex-start !important; align-items: center !important; gap: 10px !important;
   width: 100% !important; height: 52px !important; min-height: 52px !important; padding: 4px 8px !important; text-align: left !important; border-radius: 12px !important; }
@@ -76,4 +78,4 @@
 .n-voyant-relu .n-voyant-diode { width: 7px; height: 7px; right: -2px; bottom: -2px; box-shadow: 0 0 0 1.5px var(--n-fond); }
 @media (prefers-reduced-motion: reduce) { .n-voyant:active { transform: none; } }
 /* En tête du Menu (téléphone) : une rangée dans sa carte, comme les autres groupes. */
-.n-voyant-menu { margin: 0 var(--n-marge, 16px) 16px; padding: 4px; border-radius: 14px; background: var(--n-carte); border: 1px solid var(--n-gris-bord); }
+.n-voyant-menu { margin: 0 22px 14px; padding: 4px; border-radius: 14px; background: var(--n-carte); border: 1px solid var(--n-gris-bord); }
