@@ -48651,11 +48651,26 @@ function bleamSection(nom, v) {
   // AUTOMATIQUE (éteint par défaut ; allumer = SA confirmation) ; les seuils, la 2ᵉ relance et SES modèles par motif et
   // par langue servent aussi à l'envoi sur son toucher. Règle de l'envoi : <relances-regle> (src/relancesAcheteurs.js).
   if (nom === 'relances') {
+    // (19 déc.) + les règles « offre sans achat », « merci après l'argent reçu », « évaluation », « toujours disponible ? » :
+    // une case par règle (`regles`), un automatique par règle (`auto`, éteint par défaut ; l'ancien `actif` vaut pour
+    // « livrée » et « au point relais »), le délai des règles uniques (`delais`) et l'heure d'allumage de chaque automatique
+    // (`allumeLe`, posée ICI à SA confirmation : l'automatique n'écrit jamais pour ce qui est arrivé avant).
+    const MOTIFS = ['livre', 'relais', 'offre', 'merci', 'avis', 'dispo'];
+    const DEF = { livre: true, relais: true, offre: true, merci: false, avis: false, dispo: false };
+    const DEL = { offre: [1, 168, 24], merci: [0, 72, 1], avis: [0, 72, 2], dispo: [1, 240, 10] };
     const modeles = {}; const m0 = o.modeles && typeof o.modeles === 'object' ? o.modeles : {};
-    for (const motif of ['livre', 'relais']) { const mm = m0[motif] && typeof m0[motif] === 'object' ? m0[motif] : {}; const out = {};
+    for (const motif of MOTIFS) { const mm = m0[motif] && typeof m0[motif] === 'object' ? m0[motif] : {}; const out = {};
       for (const lg of ['fr', 'en', 'es', 'it', 'de']) { const l = (Array.isArray(mm[lg]) ? mm[lg] : []).map((t) => (typeof t === 'string' && t.trim() && t.trim().length <= FP_TEXTE_MAX ? t.trim() : null)).filter(Boolean).slice(0, 5); if (l.length) out[lg] = l; }
       if (Object.keys(out).length) modeles[motif] = out; }
-    return { actif, livreJours: bleamEnt(o.livreJours, 1, 14, 2), relaisJours: bleamEnt(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, modeles };
+    const r0 = o.regles && typeof o.regles === 'object' ? o.regles : {}, a0 = o.auto && typeof o.auto === 'object' ? o.auto : {}, d0 = o.delais && typeof o.delais === 'object' ? o.delais : {}, al0 = o.allumeLe && typeof o.allumeLe === 'object' ? o.allumeLe : {};
+    const regles = {}, auto = {}, delais = {}, allumeLe = {};
+    for (const m of MOTIFS) {
+      regles[m] = typeof r0[m] === 'boolean' ? r0[m] : DEF[m];
+      auto[m] = typeof a0[m] === 'boolean' ? a0[m] : (m === 'livre' || m === 'relais') ? actif : false;
+      const n = Number(al0[m]); if (Number.isFinite(n) && n > 0) allumeLe[m] = n;
+    }
+    for (const m of Object.keys(DEL)) delais[m] = bleamEnt(d0[m], DEL[m][0], DEL[m][1], DEL[m][2]);
+    return { actif: MOTIFS.some((m) => regles[m] && auto[m]), livreJours: bleamEnt(o.livreJours, 1, 14, 2), relaisJours: bleamEnt(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, regles, auto, delais, allumeLe, modeles };
   }
   if (nom === 'dressing') return { actif, tri: BLEAM_TRIS.includes(o.tri) ? o.tri : 'recentes', filtre: ['toutes', 'sauvegardees', 'non'].includes(o.filtre) ? o.filtre : 'toutes' };
   return { actif };   // sauvegarde
@@ -48743,6 +48758,12 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     if (!BLEAM_SECTIONS.includes(d.section)) return { ok: false, code: 'forme', raison: 'Réglage inconnu.' };
     const v = bleamSection(d.section, d.valeur);
     const avant = bleamDe(actuelle, uid)[d.section];
+    if (d.section === 'relances') {
+      // (19 déc.) chaque automatique qui s'ALLUME exige SA confirmation et reçoit son heure d'allumage (jamais le passé).
+      const neufs = Object.keys(v.auto).filter((m) => v.auto[m] === true && v.regles[m] === true && !(avant.auto[m] === true && avant.regles[m] === true));
+      if (neufs.length && confirme !== true) return refus;
+      for (const m of Object.keys(v.auto)) { if (neufs.includes(m)) v.allumeLe[m] = Number(maintenant) || Date.now(); else if (avant.allumeLe && avant.allumeLe[m]) v.allumeLe[m] = avant.allumeLe[m]; else delete v.allumeLe[m]; if (!v.auto[m]) delete v.allumeLe[m]; }
+    }
     if (d.section === 'precieux' ? (avant.actif === true && v.actif !== true && confirme !== true) : (allume(avant.actif, v.actif) && confirme !== true)) return d.section === 'precieux' ? { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme « Ce compte n’est plus précieux ».' } : refus;
     const comptes = actuelle && typeof actuelle === 'object' && actuelle.comptes && typeof actuelle.comptes === 'object' ? Object.assign({}, actuelle.comptes) : {};
     comptes[uid] = Object.assign({}, comptes[uid] && typeof comptes[uid] === 'object' ? comptes[uid] : {}, { [d.section]: v, at: Number(maintenant) || 0 });
@@ -62241,11 +62262,23 @@ async function apresVenteTickUn() {
     if (relEnvoisDe((env[0] && env[0].env) || {}, a.tx, 'relais').length) { const m3 = (await lireMemoBleam()) || {}; ((m3[uid] = m3[uid] || { init: t, tx: {} }).tx[a.tx] = Object.assign({}, (m3[uid].tx || {})[a.tx] || {}, { relais: 'relance' })); await poserMemoBleam(m3); return { lu: true, sorte: 'relais', deja: 'relance' }; }
     if (!(await relanceNoter(uid, a.tx, 'relais', t, 1))) return { saute: 'ecriture' };
   }
+  // (19 déc.) Le merci après l'argent reçu (`finalise`) et l'évaluation (`eval5`) sont LES règles « merci » et « avis » de
+  // l'écran des règles : notés au MÊME registre AVANT de partir ; déjà faits (son toucher, un autre navigateur) ⇒ rien.
+  // Le merci ne part jamais si SA facture est partie pour CETTE vente (elle porte déjà le remerciement).
+  const regMotif = a.sorte === 'finalise' ? 'merci' : a.sorte === 'eval5' ? 'avis' : null;
+  if (regMotif) {
+    const env = await sbGet(`app_data?id=eq.${RELANCES_ID(uid)}&select=env:data->envois`);
+    if (env === null) return { saute: 'lecture' };
+    const noterMemo = async (val) => { const m3 = (await lireMemoBleam()) || {}; ((m3[uid] = m3[uid] || { init: t, tx: {} }).tx[a.tx] = Object.assign({}, (m3[uid].tx || {})[a.tx] || {}, { [a.sorte]: val })); return poserMemoBleam(m3); };
+    if (relEnvoisDe((env[0] && env[0].env) || {}, a.tx, regMotif).length) { await noterMemo('relance'); return { lu: true, sorte: a.sorte, deja: 'relance' }; }
+    if (regMotif === 'merci') { const fa = await facturesEnvoyees([a.tx]); if (fa === null) return { saute: 'lecture' }; if (fa.has(a.tx)) { await noterMemo('facture'); return { lu: true, sorte: a.sorte, deja: 'facture' }; } }
+    if (!(await relanceNoter(uid, a.tx, regMotif, t, 1))) return { saute: 'ecriture' };
+  }
   // Noté AVANT le geste : un worker tué ne le rejoue jamais.
   const marquer = async (val) => { const m2 = (await lireMemoBleam()) || {}; const e = ((m2[uid] = m2[uid] || { init: t, tx: {} }).tx[a.tx] = Object.assign({}, (m2[uid].tx || {})[a.tx] || {})); e[a.sorte] = val; return poserMemoBleam(m2); };
-  if (!(await marquer(t))) { if (a.sorte === 'relais') await relanceRetirer(uid, a.tx, 'relais', t); return { saute: 'stockage' }; }
+  if (!(await marquer(t))) { if (a.sorte === 'relais') await relanceRetirer(uid, a.tx, 'relais', t); if (regMotif) await relanceRetirer(uid, a.tx, regMotif, t); return { saute: 'stockage' }; }
   const r = a.sorte === 'stock' ? await stockAutoGeste(uid, a, R) : a.sorte === 'eval5' ? await evaluationGeste(uid, a, R) : await messageAcheteurGeste(uid, a, R);
-  if (r && r.pasParti) { await marquer(undefined); if (a.sorte === 'relais') await relanceRetirer(uid, a.tx, 'relais', t); }   // rien n'est parti (onglet, pause, place) : il reviendra
+  if (r && r.pasParti) { await marquer(undefined); if (a.sorte === 'relais') await relanceRetirer(uid, a.tx, 'relais', t); if (regMotif) await relanceRetirer(uid, a.tx, regMotif, t); }   // rien n'est parti (onglet, pause, place) : il reviendra
   return Object.assign({ lu: true, sorte: a.sorte, tx: a.tx }, r || {});
 }
 async function compteDe(uid) {
@@ -62274,13 +62307,13 @@ async function messageAcheteurGeste(uid, a, R) {
   logActivity(`💬 Message à l'acheteur (${a.sorte}) — vente ${a.tx}`);
   return { ok: true, variante: tx.n };
 }
-async function evaluationGeste(uid, a, R) {
+async function evaluationGeste(uid, a, R, texteDonne = null) {
   const wr = await sbGet(`app_data?id=like.harvest_${uid}_wreq_*feedback*&select=id,m:data->>method,p:data->>path,b:data->>body`);
   if (wr === null) return { pasParti: true, code: 'lecture' };
   const appris = evaluationApprise(wr);
   if (!appris) { noterDiag('bleam_eval_pas_appris'); return { ok: false, code: 'pas-appris' }; }
   const acc = await compteDe(uid); if (!acc) return { pasParti: true, code: 'compte' };
-  const tx = await texteAcheteur(uid, 'eval5', R.eval5.textes);
+  const tx = typeof texteDonne === 'string' && texteDonne.trim() ? { texte: texteDonne.trim().slice(0, 500), n: 0 } : await texteAcheteur(uid, 'eval5', R && R.eval5 ? R.eval5.textes : []);
   if (!tx) return { ok: false, code: 'texte' };
   // ⚠️ 5.414 (`toutinterface`, Julien, 21 nov. : « on ne fait plus les requêtes ») : l'évaluation n'est plus REJOUÉE par
   //    requête. VRM ouvre la conversation de CETTE vente (par identité, jamais devinée), « Laisser une évaluation », la
@@ -62300,7 +62333,8 @@ async function evaluationGeste(uid, a, R) {
   if (!r || r.pasParti || pasParti(r)) { if (recu.at) await rendreActions(uid, recu.at, 1); return { pasParti: true, code: r && (r.code || r.sansPage) }; }
   if (r.incertain) return { ok: false, code: 'incertain' };   // peut-être partie : notée, JAMAIS renvoyée
   if (!r.ok) { if (!r.pause && refusRestreint(r)) await poserFreinRepub(uid, r); return { ok: false, status: r.status }; }
-  await noterVarianteDerniere(uid, 'av_eval5', tx.n); await noterTexteRecent(uid, tx.texte);
+  if (tx.n) await noterVarianteDerniere(uid, 'av_eval5', tx.n);
+  await noterTexteRecent(uid, tx.texte);
   await noterJournal(uid, 'evaluation', { x: a.tx, auto: true });
   return { ok: true };
 }
@@ -62745,7 +62779,23 @@ async function dressingAction(msg, sender) {
 //    vu dans le fil), compte de l'onglet, plafonds (50/h, réserve 5, jour, prudence), pause au hasard de SA cadence.
 //  · « Automatique » (section `relances` de vinted_bleam) : ÉTEINT par défaut, allumer = SA confirmation.
 // <relances-regle>
-const RL_MOTIFS = ['livre', 'relais'];
+const RL_MOTIFS = ['livre', 'relais', 'offre', 'merci', 'avis', 'dispo'];
+// (19 déc., Julien : « la relance pour une personne à qui on a fait une offre, ou dont l'offre a été acceptée, et qui n'a
+// pas acheté » · « un message après qu'on ait reçu l'argent » · « quand il y a une vente finalisée, faire une évaluation »
+// · « toujours disponible ? ») — quatre règles de plus, UNE seule fois chacune (jamais une 2ᵉ) :
+//   offre  : SON offre (ou l'offre de l'acheteur qu'il a acceptée) toujours courante, la transaction de la conversation
+//            relue encore à l'état 1 (pas achetée) APRÈS le délai, l'article PROUVÉ en vente (ni vendu ni réservé) ;
+//   merci  : vente PROUVÉE et FINALISÉE (450 / « Commande finalisée »), jamais si SA facture automatique est partie pour
+//            CETTE vente (la facture porte déjà le merci) ;
+//   avis   : la même preuve, l'évaluation de l'acheteur (note 5, SON commentaire) ;
+//   dispo  : la DERNIÈRE question écrite de l'acheteur est « toujours disponible ? » (liste FERMÉE de tournures, 5 langues,
+//            jamais d'IA), l'article PROUVÉ en ligne, ni vendu ni réservé ; une réponse par conversation.
+const RL_UNIQUES = ['offre', 'merci', 'avis', 'dispo'];
+const RL_REGLES_DEFAUT = { livre: true, relais: true, offre: true, merci: false, avis: false, dispo: false };
+// Le délai de chaque règle unique : unité, bornes, défaut (l'offre : 24 h après l'offre ou son acceptation).
+const RL_DELAIS = { offre: { u: 'h', min: 1, max: 168, d: 24 }, merci: { u: 'h', min: 0, max: 72, d: 1 }, avis: { u: 'h', min: 0, max: 72, d: 2 }, dispo: { u: 'min', min: 1, max: 240, d: 10 } };
+const RL_UNITE_MS = { h: 3600000, min: 60000 };
+const RL_RECENT_MS = 30 * 864e5;    // une règle unique ne regarde jamais plus loin que 30 jours
 const RL_LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 const RL_GARDE = { mondialrelay: 5, vinted: 6, chronopost: 4 };   // = GARDE_PAR_TRANSPORTEUR (api/_lib/retrait-colis.js)
 const RL_JOUR = 86400000;
@@ -62778,6 +62828,45 @@ const RL_MODELES_DEFAUT = {
       'Ciao {pseudo} 🙂 Un piccolo promemoria: il tuo ordine è arrivato al punto di ritiro{point}. Non dimenticare di ritirarlo, altrimenti tornerà a me. Grazie!'],
     de: ['Hallo {pseudo}, dein Paket ({article}) wartet im Paketshop auf dich. Bitte hol es ab, bevor es zurückgeschickt wird. Danke und einen schönen Tag!',
       'Hallo {pseudo} 🙂 Kleine Erinnerung: deine Bestellung ist im Paketshop{point} angekommen. Bitte vergiss nicht, sie abzuholen, sonst geht sie an mich zurück. Danke!'],
+  },
+  offre: {
+    fr: ['Bonjour {pseudo}, l’offre sur {article} est toujours valable ; si vous achetez aujourd’hui, j’expédie rapidement. Belle journée !',
+      'Bonjour {pseudo} 🙂 L’offre tient toujours. Si vous validez l’achat aujourd’hui, le colis part très vite. Bonne journée !',
+      'Bonjour {pseudo}, petit message : l’offre est toujours valable, et j’expédie rapidement après l’achat. Merci !'],
+    en: ['Hi {pseudo}, the offer on {article} is still valid; if you buy today, I will ship quickly. Have a nice day!',
+      'Hello {pseudo} 🙂 The offer still stands. If you complete the purchase today, the parcel leaves very soon. Have a nice day!'],
+    es: ['Hola {pseudo}, la oferta de {article} sigue siendo válida; si compras hoy, lo envío rápidamente. ¡Buen día!',
+      'Hola {pseudo} 🙂 La oferta sigue en pie. Si completas la compra hoy, el paquete sale muy pronto. ¡Buen día!'],
+    it: ['Ciao {pseudo}, l’offerta per {article} è ancora valida; se acquisti oggi, spedisco rapidamente. Buona giornata!',
+      'Ciao {pseudo} 🙂 L’offerta è ancora valida. Se completi l’acquisto oggi, il pacco parte prestissimo. Buona giornata!'],
+    de: ['Hallo {pseudo}, das Angebot für {article} gilt noch; wenn du heute kaufst, verschicke ich schnell. Einen schönen Tag!',
+      'Hallo {pseudo} 🙂 Das Angebot steht noch. Wenn du heute kaufst, geht das Paket sehr bald raus. Einen schönen Tag!'],
+  },
+  merci: {
+    fr: ['Bonjour {pseudo}, merci beaucoup pour votre achat ! Ravi que tout se soit bien passé. Si vous avez un moment, une évaluation m’aiderait beaucoup. Belle journée !',
+      'Bonjour {pseudo} 🙂 Merci encore pour votre confiance ! Au plaisir, et n’hésitez pas à laisser une évaluation si tout vous convient.'],
+    en: ['Hi {pseudo}, thank you very much for your purchase! Glad everything went well. If you have a moment, a review would help me a lot. Have a nice day!',
+      'Hello {pseudo} 🙂 Thanks again for your trust! Feel free to leave a review if you are happy with it.'],
+    es: ['Hola {pseudo}, ¡muchas gracias por tu compra! Me alegra que todo haya ido bien. Si tienes un momento, una valoración me ayudaría mucho. ¡Buen día!',
+      'Hola {pseudo} 🙂 ¡Gracias de nuevo por tu confianza! No dudes en dejar una valoración si todo te convence.'],
+    it: ['Ciao {pseudo}, grazie mille per l’acquisto! Sono contento che sia andato tutto bene. Se hai un momento, una recensione mi aiuterebbe molto. Buona giornata!',
+      'Ciao {pseudo} 🙂 Grazie ancora per la fiducia! Lascia pure una recensione se sei soddisfatto.'],
+    de: ['Hallo {pseudo}, vielen Dank für deinen Kauf! Schön, dass alles geklappt hat. Wenn du kurz Zeit hast, würde mir eine Bewertung sehr helfen. Einen schönen Tag!',
+      'Hallo {pseudo} 🙂 Danke nochmals für dein Vertrauen! Über eine Bewertung freue ich mich, wenn alles passt.'],
+  },
+  avis: {
+    fr: ['Acheteur au top, paiement rapide et échange parfait. Merci !', 'Très bonne transaction, merci beaucoup !', 'Super acheteur, je recommande !'],
+    en: ['Great buyer, quick payment and perfect exchange. Thank you!', 'Very smooth transaction, thanks a lot!'],
+    es: ['¡Comprador genial, pago rápido y trato perfecto. Gracias!', '¡Muy buena transacción, muchas gracias!'],
+    it: ['Acquirente top, pagamento rapido e scambio perfetto. Grazie!', 'Ottima transazione, grazie mille!'],
+    de: ['Super Käufer, schnelle Zahlung und perfekter Ablauf. Danke!', 'Sehr angenehme Abwicklung, vielen Dank!'],
+  },
+  dispo: {
+    fr: ['Bonjour {pseudo}, oui, {article} est toujours disponible ! N’hésitez pas si vous avez une question.', 'Bonjour {pseudo} 🙂 Oui, toujours disponible. Je peux expédier rapidement après l’achat.'],
+    en: ['Hi {pseudo}, yes, {article} is still available! Let me know if you have any question.', 'Hello {pseudo} 🙂 Yes, still available. I can ship quickly after the purchase.'],
+    es: ['Hola {pseudo}, ¡sí, {article} sigue disponible! Dime si tienes cualquier duda.', 'Hola {pseudo} 🙂 Sí, sigue disponible. Puedo enviarlo rápido tras la compra.'],
+    it: ['Ciao {pseudo}, sì, {article} è ancora disponibile! Scrivimi per qualsiasi domanda.', 'Ciao {pseudo} 🙂 Sì, ancora disponibile. Posso spedire subito dopo l’acquisto.'],
+    de: ['Hallo {pseudo}, ja, {article} ist noch verfügbar! Melde dich gern bei Fragen.', 'Hallo {pseudo} 🙂 Ja, noch verfügbar. Ich kann nach dem Kauf schnell verschicken.'],
   },
 };
 // Ce qui PROUVE un litige / un retour : le statut lu de Vinted (liste ou transaction 430 / 440),
@@ -62856,7 +62945,35 @@ function rlEtatVente(v) {
 function rlReglage(r) {
   const o = r && typeof r === 'object' ? r : {};
   const ent = (v, a, b, d) => { const n = Number(v); return Number.isInteger(n) && n >= a && n <= b ? n : d; };
-  return { actif: o.actif === true, livreJours: ent(o.livreJours, 1, 14, 2), relaisJours: ent(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, modeles: o.modeles && typeof o.modeles === 'object' ? o.modeles : {} };
+  // (19 déc.) une case par règle (`regles`), un « automatique » par règle (`auto`, éteint par défaut ; l'ancien `actif`
+  // vaut pour « livrée » et « au point relais », comme avant), le délai des règles uniques (`delais`) et le moment où
+  // chaque automatique a été allumé (`allumeLe` : l'automatique n'écrit jamais pour ce qui est arrivé AVANT).
+  const r0 = o.regles && typeof o.regles === 'object' ? o.regles : {}, a0 = o.auto && typeof o.auto === 'object' ? o.auto : {};
+  const d0 = o.delais && typeof o.delais === 'object' ? o.delais : {}, al0 = o.allumeLe && typeof o.allumeLe === 'object' ? o.allumeLe : {};
+  const regles = {}, auto = {}, delais = {}, allumeLe = {};
+  for (const m of RL_MOTIFS) {
+    regles[m] = typeof r0[m] === 'boolean' ? r0[m] : RL_REGLES_DEFAUT[m];
+    auto[m] = typeof a0[m] === 'boolean' ? a0[m] : (m === 'livre' || m === 'relais') ? o.actif === true : false;
+    const n = Number(al0[m]); if (Number.isFinite(n) && n > 0) allumeLe[m] = n;
+  }
+  for (const m of RL_UNIQUES) delais[m] = ent(d0[m], RL_DELAIS[m].min, RL_DELAIS[m].max, RL_DELAIS[m].d);
+  const actif = RL_MOTIFS.some((m) => regles[m] && auto[m]);
+  return { actif, livreJours: ent(o.livreJours, 1, 14, 2), relaisJours: ent(o.relaisJours, 1, 14, 3), deuxieme: o.deuxieme === true, regles, auto, delais, allumeLe, modeles: o.modeles && typeof o.modeles === 'object' ? o.modeles : {} };
+}
+// Le délai d'une règle, en millisecondes.
+function rlDelaiMs(R, motif) {
+  if (motif === 'livre') return R.livreJours * RL_JOUR;
+  if (motif === 'relais') return R.relaisJours * RL_JOUR;
+  const d = RL_DELAIS[motif]; return d ? R.delais[motif] * RL_UNITE_MS[d.u] : null;
+}
+// L'AUTOMATIQUE peut-il partir pour cette ligne ? Sa règle allumée ET son automatique ; pour une règle unique, l'événement
+// est arrivé APRÈS l'allumage de l'automatique (jamais aux acheteurs du passé).
+function rlAutoPermis(ligne, reglage) {
+  const R = rlReglage(reglage), m = ligne && ligne.motif;
+  if (!RL_MOTIFS.includes(m) || !R.regles[m] || !R.auto[m]) return false;
+  if (!(ligne.eligible && ligne.eligible.ok)) return false;
+  if (RL_UNIQUES.includes(m)) { const a = R.allumeLe[m]; if (!(a > 0) || !(Number(ligne.depuis) >= a)) return false; }
+  return true;
 }
 // ÉLIGIBLE ? `envois` = les instants des relances DÉJÀ parties (ou notées « en vol ») pour CETTE commande et CE motif,
 // le rappel « 24 h après l'arrivée au relais » de l'après-vente compris (sans doublon). Rend { ok, rang, raison, jours, seuil }.
@@ -62866,8 +62983,23 @@ function rlEligible({ etat, reglage, envois, maintenant } = {}) {
   const e = etat || {};
   const res = (ok, raison, plus) => Object.assign({ ok, raison, rang: 0, jours: null, seuil: null }, plus || {});
   if (e.litige) return res(false, 'litige');
+  if (RL_UNIQUES.includes(e.motif)) {
+    // Les règles UNIQUES (19 déc.) : une seule, jamais une 2ᵉ ; « pas su » ⇒ jamais.
+    if (!R.regles[e.motif]) return res(false, 'regle-eteinte');
+    const sMs = rlDelaiMs(R, e.motif);
+    if (!Number.isFinite(e.depuis) || e.depuis <= 0 || e.depuis > t) return res(false, 'depuis-pas-su');
+    if (t - e.depuis > RL_RECENT_MS) return res(false, 'trop-vieux');
+    const l = (Array.isArray(envois) ? envois : []).map(Number).filter((x) => Number.isFinite(x) && x > 0);
+    if (l.length) return res(false, 'deja');
+    if (t - e.depuis < sMs) return res(false, 'trop-tot', { quand: e.depuis + sMs });
+    // « Pas acheté », « toujours en ligne » : PROUVÉ par une lecture faite APRÈS le délai (jamais devinée).
+    if (e.motif === 'offre' && !(Number(e.relu) >= e.depuis + sMs)) return res(false, 'relire');
+    if (e.motif === 'merci' && e.facture !== false) return res(false, e.facture === true ? 'facture' : 'facture-pas-su');
+    return res(true, '', { rang: 1 });
+  }
   if (e.fini) return res(false, 'finie');
   if (!RL_MOTIFS.includes(e.motif)) return res(false, 'pas-de-motif');
+  if (R.regles[e.motif] === false) return res(false, 'regle-eteinte');
   const seuil = e.motif === 'livre' ? R.livreJours : R.relaisJours;
   if (!Number.isFinite(e.depuis) || e.depuis <= 0 || e.depuis > t) return res(false, 'depuis-pas-su', { seuil });
   const jours = Math.floor((t - e.depuis) / RL_JOUR);
@@ -62879,6 +63011,106 @@ function rlEligible({ etat, reglage, envois, maintenant } = {}) {
   if (t - l[l.length - 1] < seuil * RL_JOUR) return res(false, 'trop-tot-2', { jours, seuil });
   return res(true, '', { rang: 2, jours, seuil });
 }
+// ══ 19 déc. — LES ÉTATS DES RÈGLES UNIQUES (prouvés, jamais déduits d'une absence) ══════════════════════════
+// Forme MESURÉE sur sa base (lecture seule, 19 déc.) : l'offre du VENDEUR est un `offer_message` (user_id = lui, `current`,
+// ni statut ni identifiant d'offre : l'identité est le message `id`) ; l'offre de l'ACHETEUR est un `offer_request_message`
+// (status 10 en attente · 20 acceptée · 30 refusée · 40 annulée, `current`) ; la transaction de la conversation est à 1
+// tant que rien n'est acheté (230 = payée, 500 = close).
+// `c` = { msgs, opp, moi, txStatus, cap (heure de la lecture du fil, ms), vendue (true | false | null), article
+// ('en_vente' | 'vendue' | 'reservee' | … | 'pas_su'), statut } → { motif: 'offre' | null, depuis, relu, cle, prix, sorte, raison }.
+function rlEtatOffre(c) {
+  const x = c && typeof c === 'object' ? c : {};
+  const out = { motif: null, depuis: null, relu: null, cle: '', prix: null, sorte: '', raison: '' };
+  const fin = (r) => Object.assign(out, { raison: r });
+  if (!Array.isArray(x.msgs)) return fin('pas-lu');
+  const opp = x.opp == null ? '' : String(x.opp), moi = x.moi == null ? '' : String(x.moi);
+  if (!opp || !moi) return fin('pas-su');
+  let i0 = -1;
+  x.msgs.forEach((m, i) => { if (m && (m.entity_type === 'offer_message' || m.entity_type === 'offer_request_message')) i0 = i; });
+  if (i0 < 0) return fin('sans-offre');
+  const m = x.msgs[i0], e = m.entity || {}, de = String(e.user_id == null ? '' : e.user_id);
+  if (e.current === false) return fin('plus-courante');
+  if (de === opp) {
+    if (!(m.entity_type === 'offer_request_message' && (Number(e.status) === 20 || /accept/i.test(String(e.status_title || ''))))) return fin('offre-acheteur');   // en attente : à LUI de répondre ; refusée : la relance des offres
+    out.sorte = 'acceptee';
+  } else if (de === moi) {
+    if (m.entity_type === 'offer_request_message' && ![10, 20].includes(Number(e.status))) return fin('offre-close');
+    out.sorte = 'vendeur';
+  } else return fin('pas-su');
+  const tAcc = out.sorte === 'acceptee' ? rlTs(e.status_updated_at_ts != null ? e.status_updated_at_ts : e.accepted_at_ts) : null;
+  out.depuis = tAcc != null ? tAcc : rlQuand(m);
+  if (out.depuis == null) return fin('depuis-pas-su');
+  out.cle = /^[1-9]\d{0,19}$/.test(String(m.id == null ? '' : m.id)) ? 'm' + m.id : '';
+  if (!out.cle) return fin('pas-su');
+  const p = Number(e.price && typeof e.price === 'object' ? e.price.amount : e.price); out.prix = Number.isFinite(p) && p > 0 ? p : null;
+  // Il a déjà écrit après l'offre (à la main, ou VRM depuis un autre navigateur) : jamais une relance de plus.
+  if (rlEcrits(x.msgs).some((w) => w.de === moi && w.at != null && w.at > out.depuis)) return fin('deja-ecrit');
+  if (rlLitige({ statut: x.statut, txStatus: x.txStatus, msgs: x.msgs, opp }).oui) { out.litige = true; return fin('litige'); }
+  if (Number(x.txStatus) !== 1) return fin(Number(x.txStatus) === 230 ? 'achetee' : 'transaction-' + (x.txStatus == null ? 'pas-su' : String(x.txStatus)));
+  if (x.vendue !== false) return fin(x.vendue === true ? 'vendue' : 'vente-pas-su');
+  if (x.article !== 'en_vente') return fin('article-' + String(x.article || 'pas_su'));
+  out.relu = rlTs(x.cap);
+  out.motif = 'offre';
+  return out;
+}
+// UNE VENTE FINIE (merci, avis) : `v` = { statut (liste des ventes), txStatus, prouvee (<preuve-vente-regle>), litige, msgs, opp,
+// vu: { fin } } → { fini, depuis, preuve, litige, raison }. Finalisée = 450 ou « Commande finalisée » (§5) ; annulée,
+// remboursée, retour, litige ⇒ jamais ; « pas su » ⇒ jamais.
+function rlEtatFin(v) {
+  const x = v && typeof v === 'object' ? v : {};
+  const st = String(x.statut || '');
+  const out = { fini: false, depuis: null, preuve: '', litige: false, raison: '' };
+  if (!st && x.txStatus == null) return Object.assign(out, { raison: 'pas-une-vente' });
+  if (x.prouvee !== true) return Object.assign(out, { raison: 'pas-prouvee' });
+  if (x.litige === true || rlLitige({ statut: st, txStatus: x.txStatus, msgs: x.msgs, opp: x.opp }).oui) return Object.assign(out, { litige: true, raison: 'litige' });
+  if (!(Number(x.txStatus) === 450 || /finalis/i.test(st))) return Object.assign(out, { raison: 'pas-finie' });
+  out.fini = true;
+  let t = null;
+  for (const m of Array.isArray(x.msgs) ? x.msgs : []) { if (!m || !['action_message', 'status_message'].includes(m.entity_type) || !/finalis/i.test(rlTitre(m))) continue; const q = rlQuand(m); if (q != null && (t == null || q > t)) t = q; }
+  const vu = x.vu && typeof x.vu === 'object' ? rlTs(x.vu.fin) : null;
+  if (t != null) { out.depuis = t; out.preuve = 'fil'; } else if (vu != null) { out.depuis = vu; out.preuve = 'vu'; } else out.raison = 'depuis-pas-su';
+  return out;
+}
+// « TOUJOURS DISPONIBLE ? » — une liste FERMÉE de tournures (texte sans accents, en minuscules), aucune IA. Une question
+// qui parle AUSSI d'autre chose (prix, taille, lot, échange, photos, envoi, état, authenticité) n'est PAS reconnue : elle
+// attend SA réponse. Trop longue (> 120 signes) ⇒ pas reconnue non plus.
+const RL_DISPO = {
+  fr: ['toujours dispo', 'toujours disponible', 'encore dispo', 'encore disponible', 'est ce dispo', 'est ce disponible', 'c est dispo', 'c est disponible', 'est il dispo', 'est elle dispo', 'est il disponible', 'est elle disponible', 'est il encore dispo', 'est elle encore dispo', 'est il toujours dispo', 'est elle toujours dispo', 'toujours en vente', 'encore en vente', 'dispo ?', 'disponible ?'],
+  en: ['still available', 'is it available', 'is this available', 'is it still available', 'is this still available', 'still for sale', 'do you still have it', 'available ?'],
+  es: ['sigue disponible', 'aun disponible', 'todavia disponible', 'esta disponible', 'sigue a la venta', 'disponible ?'],
+  it: ['ancora disponibile', 'e ancora disponibile', 'e disponibile', 'ancora in vendita', 'disponibile ?'],
+  de: ['noch verfugbar', 'noch da', 'noch zu haben', 'noch erhaltlich', 'ist es noch verfugbar', 'verfugbar ?'],
+};
+const RL_DISPO_AUTRE = /\b(prix|price|precio|prezzo|preis|taille|tailles|pointure|size|talla|taglia|grosse|lot|bundle|echange|exchange|tausch|scambio|cambio|photo|photos|foto|fotos|envoi|envoyer|shipping|livraison|envio|spedizione|versand|dernier|negoci|reduc|rabais|baisse|offre|offer|oferta|offerta|angebot|authentique|authentic|vrai|fake|real|original|etat|condition|zustand|defaut|mesure|measure|cm|euros?|€)\b/;
+function rlNorm(t) { return String(t == null ? '' : t).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`´]/g, ' ').replace(/\?/g, ' ? ').replace(/[^a-z0-9?€]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function rlEstDispo(texte) {
+  const n = rlNorm(texte);
+  if (!n || n.length > 120 || RL_DISPO_AUTRE.test(n)) return null;
+  const b = ' ' + n + ' ';
+  // Les tournures propres à une langue d'abord, puis le mot seul suivi de « ? » (« disponible ? » se dit en fr et en es).
+  for (const generique of [false, true]) for (const lg of RL_LANGUES) for (const p of RL_DISPO[lg]) if (p.endsWith('?') === generique && b.includes(' ' + p + ' ')) return lg;
+  return null;
+}
+// `c` = { msgs, opp, moi, txStatus, cap, article } → { motif: 'dispo' | null, depuis, cle, langue, raison }.
+function rlEtatDispo(c) {
+  const x = c && typeof c === 'object' ? c : {};
+  const out = { motif: null, depuis: null, cle: '', langue: null, raison: '' };
+  if (!Array.isArray(x.msgs)) return Object.assign(out, { raison: 'pas-lu' });
+  const opp = x.opp == null ? '' : String(x.opp), moi = x.moi == null ? '' : String(x.moi);
+  if (!opp || !moi) return Object.assign(out, { raison: 'pas-su' });
+  const ecr = rlEcrits(x.msgs), der = ecr[ecr.length - 1];
+  if (!der || der.de !== opp) return Object.assign(out, { raison: der ? 'deja-repondu' : 'sans-message' });
+  const lg = rlEstDispo(der.texte);
+  if (!lg) return Object.assign(out, { raison: 'pas-la-question' });
+  if (der.at == null) return Object.assign(out, { raison: 'depuis-pas-su' });
+  if (rlLitige({ txStatus: x.txStatus, msgs: x.msgs, opp }).oui) return Object.assign(out, { raison: 'litige', litige: true });
+  if (Number(x.txStatus) !== 1) return Object.assign(out, { raison: 'transaction-' + (x.txStatus == null ? 'pas-su' : String(x.txStatus)) });
+  if (x.article !== 'en_vente') return Object.assign(out, { raison: 'article-' + String(x.article || 'pas_su') });
+  return Object.assign(out, { motif: 'dispo', depuis: der.at, langue: lg });
+}
+// LE COMPTE EST-IL PRO ? Les données de VRM seulement (le profil Vinted lu : `business`, rangé par l'extension dans
+// `panel_comptes_etat`) — jamais deviné. true · false · null (pas su ⇒ traité en particulier, et c'est dit).
+function rlComptePro(pro) { return pro === true || pro === 'true' ? true : pro === false || pro === 'false' ? false : null; }
 // CE QUI RESTE DE LA GARDE : une date LUE gagne ; sinon l'arrivée + la garde mesurée de SON transporteur (estimée) ;
 // transporteur inconnu ou arrivée inconnue ⇒ null (« pas su », jamais la garde d'un autre).
 function rlLimite({ depuis, transporteur, limiteLue, maintenant } = {}) {
@@ -63036,10 +63268,118 @@ async function relancesLire(uid, opts = {}) {
     const langue = f ? rlLangue(f.msgs, f.opp) : null;
     lignes.push({ tx, conv, titre: String(o.title || '').slice(0, 120), prix: prixCarte(o.price), photo: photoCarte(o), pseudo: f ? f.login : '', motif: etat.motif, depuis: etat.depuis, preuve: etat.preuve, limite, transporteur: transp.get(tx) || '', langue, envois: envois.sort((a, b) => a - b), eligible: el, filLu: !!f });
   }
-  vuTout[u] = Object.fromEntries(Object.entries(vu).filter(([, x]) => Math.max(Number(x.livre) || 0, Number(x.relais) || 0) > t - 60 * 864e5));
+  // ══ 19 déc. — LES RÈGLES UNIQUES : offre sans achat, merci après l'argent reçu, évaluation, « toujours disponible ? » ══
+  //    Chacune lue seulement si SA case est cochée ; une lecture ratée ⇒ `null` (rien ne part, rien n'est montré faux).
+  const plus = await relancesUniquesLire(u, { cmds, env, R, vu, bmTx, t });
+  if (plus === null) return null;
+  for (const l of plus.lignes) lignes.push(l);
+  litigesN += plus.litiges;
+  vuTout[u] = Object.fromEntries(Object.entries(vu).filter(([, x]) => Math.max(Number(x.livre) || 0, Number(x.relais) || 0, Number(x.fin) || 0) > t - 60 * 864e5));
   try { await chrome.storage.local.set({ [RELANCES_VU]: vuTout }); } catch (_) {}
   lignes.sort((a, b) => (b.eligible.ok === true) - (a.eligible.ok === true) || (Number(a.depuis) || Infinity) - (Number(b.depuis) || Infinity));
-  return { lignes, litiges: litigesN, reglage: R, memoOk: env !== null && R !== null, lu: r0 ? (Date.parse(r0.cap || '') || null) : null };
+  return { lignes, litiges: litigesN, reglage: R, memoOk: env !== null && R !== null, lu: r0 ? (Date.parse(r0.cap || '') || null) : null, heure: env ? relEnvoisHeure(env, t) : null, pro: plus.pro };
+}
+// Combien de relances sont parties dans l'heure (tous motifs) : le plafond « 15 / h » de SA cadence (favoris/h).
+function relEnvoisHeure(env, t) { let n = 0; for (const e of Object.values(env || {})) if (e && typeof e === 'object') for (const l of Object.values(e)) for (const x of Array.isArray(l) ? l : []) if (Number(x) > t - 3600000) n++; return n; }
+// La facture de CETTE vente est-elle partie ? (src/facturePro : `email_invoice_tx{tx}`, `envoi.etat` = envoyee) — projection,
+// jamais `select=data` (la ligne porte le PDF). Rend un Set des n° de transaction, ou null (pas su).
+async function facturesEnvoyees(txs) {
+  const l = [...new Set((txs || []).filter((x) => /^\d{1,20}$/.test(String(x))).map(String))];
+  const out = new Set(); if (!l.length) return out;
+  for (let i = 0; i < l.length; i += 40) {
+    const rows = await sbGet(`app_data?id=in.(${l.slice(i, i + 40).map((x) => 'email_invoice_tx' + x).join(',')})&select=id,e:data->envoi->>etat,s:data->>status`);
+    if (rows === null) return null;
+    for (const r of rows || []) { const tx = (/^email_invoice_tx(\d+)$/.exec(String(r && r.id || '')) || [])[1]; if (tx && (r.e === 'envoyee' || r.s === 'sent')) out.add(tx); }
+  }
+  return out;
+}
+// L'état de chaque annonce du compte, PROUVÉ par la dernière lecture COMPLÈTE du dressing (§5 <enligne-regle> : plus de 24 h ⇒
+// « pas su ») : 'en_vente' · 'vendue' · 'reservee' · 'fermee' · 'masquee' · 'supprimee' · 'pas_su' (absente : jamais « vendue »).
+async function etatsAnnonces(uid, t) {
+  const dr = await sbGet(`app_data?id=eq.harvest_${uid}_listings&select=items:data->payload->items,cap:data->>capturedAt`);
+  if (dr === null) return null;
+  const sr = await sbGet(`app_data?id=eq.harvest_${uid}_supprimees&select=ids:data->ids`);
+  if (sr === null) return null;
+  const cap = dr && dr[0] ? (Date.parse(dr[0].cap || '') || 0) : 0;
+  const frais = cap > 0 && t - cap <= 24 * 3600000;
+  const supp = sr && sr[0] && sr[0].ids && typeof sr[0].ids === 'object' ? sr[0].ids : null;
+  const parId = new Map();
+  for (const it of (dr && dr[0] && Array.isArray(dr[0].items)) ? dr[0].items : []) if (it && it.id != null) parId.set(String(it.id), it);
+  return { cap, de: (id) => { const k = String(id || ''); if (!/^\d{1,20}$/.test(k)) return 'pas_su'; const ind = annonceIndisponible(parId.get(k) || null, supp, k); if (ind) return ind; if (!frais || !parId.has(k)) return 'pas_su'; return 'en_vente'; },
+    titre: (id) => { const it = parId.get(String(id || '')); return it && it.title ? String(it.title).slice(0, 120) : ''; }, photo: (id) => { const it = parId.get(String(id || '')); return it ? photoCarte(it) : ''; }, prix: (id) => { const it = parId.get(String(id || '')); return it ? prixCarte(it.price) : null; } };
+}
+async function relancesUniquesLire(u, { cmds, env, R, vu, bmTx, t }) {
+  const lignes = []; let litiges = 0, pro = null;
+  if (!R) return { lignes, litiges, pro };
+  const envois = (tx, motif) => (env ? relEnvoisDe(env, tx, motif) : []);
+  // ── merci · avis : les ventes FINALISÉES (preuve partagée <preuve-vente-regle>), datées par le fil ou la 1re fois vue.
+  if (R.regles.merci || R.regles.avis) {
+    const fins = cmds.filter((o) => /finalis/i.test(String(o.status || '')));
+    if (fins.length) {
+      const preuves = await lireVentesProuvees();
+      if (!preuves || preuves.echec || !preuves.tx) return null;
+      const lit = await sbGet(`app_data?id=like.harvest_${u}_litige_*&select=id,tx:data->payload->>transaction_id,tx2:data->payload->complaint->>transaction_id`);
+      if (lit === null) return null;
+      const litigesTx = new Set((lit || []).flatMap((r) => [r.tx, r.tx2, (/_litige_(\d+)$/.exec(String(r.id || '')) || [])[1]]).filter((x) => /^\d{1,20}$/.test(String(x || ''))).map(String));
+      const fils = await filsConversations(u, fins.map((o) => o.conversation_id));
+      if (fils === null) return null;
+      const factures = R.regles.merci ? await facturesEnvoyees(fins.map((o) => o.transaction_id)) : new Set();
+      const pr = await sbGet(`app_data?id=eq.panel_comptes_etat&select=p:data->comptes->${u}->>pro`);
+      pro = pr === null ? null : rlComptePro(pr[0] ? pr[0].p : null);
+      for (const o of fins) {
+        const tx = String(o.transaction_id), conv = /^[1-9]\d{0,19}$/.test(String(o.conversation_id == null ? '' : o.conversation_id)) ? String(o.conversation_id) : '';
+        const f = conv ? fils.get(conv) : null;
+        const v0 = Object.assign({}, vu[tx] || {}); if (!v0.fin) v0.fin = t; vu[tx] = v0;
+        const ef = rlEtatFin({ statut: o.status, txStatus: f ? f.txStatus : null, prouvee: preuves.tx.has(tx), litige: litigesTx.has(tx), msgs: f ? f.msgs : [], opp: f ? f.opp : '', vu: v0 });
+        if (ef.litige) { litiges++; continue; }
+        if (!ef.fini) continue;
+        for (const motif of ['merci', 'avis']) {
+          if (!R.regles[motif]) continue;
+          // L'après-vente (`msgFinalise`, `eval5`) déjà parti de CE navigateur compte comme LA relance (jamais deux).
+          const e = envois(tx, motif).slice(); const deja = Number((bmTx[tx] || {})[motif === 'merci' ? 'finalise' : 'eval5']);
+          if (Number.isFinite(deja) && deja > 0 && !e.includes(deja)) e.push(deja);
+          const etat = { motif, depuis: ef.depuis, preuve: ef.preuve, facture: motif === 'merci' ? (factures === null ? null : factures.has(tx)) : undefined };
+          const el = rlEligible({ etat, reglage: R, envois: e, maintenant: t });
+          lignes.push({ tx, conv, titre: String(o.title || '').slice(0, 120), prix: prixCarte(o.price), photo: photoCarte(o), pseudo: f ? f.login : '', motif, depuis: ef.depuis, preuve: ef.preuve, limite: null, transporteur: '', langue: f ? rlLangue(f.msgs, f.opp) : null, envois: e.sort((a, b) => a - b), eligible: el, filLu: !!f, ...(motif === 'merci' ? { facture: etat.facture } : {}) });
+        }
+      }
+    }
+  }
+  // ── offre · dispo : les conversations lues depuis 30 jours (projection : jamais `select=data`).
+  if (R.regles.offre || R.regles.dispo) {
+    const depuis = new Date(t - RL_RECENT_MS).toISOString();
+    const rows = await sbGetTout(`app_data?id=like.harvest_${u}_conv_*&data->>capturedAt=gt.${depuis}&select=cap:data->>capturedAt,cid:data->payload->conversation->>id,opp:data->payload->conversation->opposite_user->>id,login:data->payload->conversation->opposite_user->>login,it:data->payload->conversation->transaction->>item_id,tx:data->payload->conversation->transaction->>id,txs:data->payload->conversation->transaction->>status,ti:data->payload->conversation->transaction->>item_title,msgs:data->payload->conversation->messages`);
+    if (rows === null) return null;
+    const annonces = await etatsAnnonces(u, t);
+    if (annonces === null) return null;
+    const preuves = await lireVentesProuvees();
+    if (!preuves || preuves.echec || !preuves.tx) return null;
+    const vus = new Set();
+    for (const r of (rows || []).slice().sort((a, b) => (Date.parse(b.cap || '') || 0) - (Date.parse(a.cap || '') || 0))) {
+      const cid = String(r.cid || ''), tx = String(r.tx || '');
+      if (!/^[1-9]\d{0,19}$/.test(cid) || !/^\d{1,20}$/.test(tx) || vus.has(cid)) continue; vus.add(cid);
+      const msgs = Array.isArray(r.msgs) ? r.msgs : null, it = String(r.it || '');
+      const article = annonces.de(it), vendue = preuves.tx.has(tx) ? true : false;
+      const commun = { tx, conv: cid, titre: annonces.titre(it) || (typeof r.ti === 'string' ? r.ti.slice(0, 120) : ''), prix: annonces.prix(it), photo: annonces.photo(it), pseudo: typeof r.login === 'string' ? r.login.slice(0, 40) : '', item: it, limite: null, transporteur: '', filLu: !!msgs };
+      if (R.regles.offre) {
+        const eo = rlEtatOffre({ msgs, opp: r.opp, moi: u, txStatus: r.txs == null ? null : Number(r.txs), cap: r.cap, vendue, article });
+        if (eo.litige) litiges++;
+        // Montrée seulement si une offre courante existe et qu'elle n'a pas été achetée (le reste ne regarde pas l'acheteur).
+        if (eo.motif === 'offre') {
+          const e = envois(tx, 'offre');
+          lignes.push(Object.assign({}, commun, { motif: 'offre', depuis: eo.depuis, preuve: eo.sorte, offrePrix: eo.prix, sorteOffre: eo.sorte, langue: rlLangue(msgs, r.opp), envois: e, eligible: rlEligible({ etat: eo, reglage: R, envois: e, maintenant: t }) }));
+        }
+      }
+      if (R.regles.dispo) {
+        const ed = rlEtatDispo({ msgs, opp: r.opp, moi: u, txStatus: r.txs == null ? null : Number(r.txs), article });
+        if (ed.motif === 'dispo') {
+          const e = envois(tx, 'dispo');
+          lignes.push(Object.assign({}, commun, { motif: 'dispo', depuis: ed.depuis, preuve: 'fil', langue: rlLangue(msgs, r.opp) || ed.langue, envois: e, eligible: rlEligible({ etat: ed, reglage: R, envois: e, maintenant: t }) }));
+        }
+      }
+    }
+  }
+  return { lignes, litiges, pro };
 }
 // Le message prêt pour une ligne (la version tirée au hasard, jamais deux fois la même de suite).
 async function relanceTexte(uid, ligne, R, langueRepli) {
@@ -63071,8 +63411,8 @@ async function relanceUne(uid, item, opts = {}) {
   const mode = ['clic', 'serie', 'auto'].includes(opts.mode) ? opts.mode : 'clic';
   const lu = await relancesLire(uid);
   if (!lu || !lu.memoOk) return { pasParti: true, code: 'lecture', raison: 'La base VRM n’a pas répondu : rien n’est parti.' };
-  const ligne = lu.lignes.find((x) => x.tx === String(item.tx));
-  if (!ligne || ligne.motif !== item.motif) return { ok: false, code: 'change', raison: 'Cette commande a changé (confirmée, retirée ou en litige) : rien n’est parti.' };
+  const ligne = lu.lignes.find((x) => x.tx === String(item.tx) && x.motif === item.motif);
+  if (!ligne) return { ok: false, code: 'change', raison: 'Cette commande a changé (confirmée, retirée ou en litige) : rien n’est parti.' };
   if (!ligne.eligible.ok) return { ok: false, code: ligne.eligible.raison, raison: 'Pas de relance pour cette commande (' + ligne.eligible.raison + ') : rien n’est parti.' };
   if (!ligne.conv) return { ok: false, code: 'sans-conversation', raison: 'Conversation inconnue : rien n’est parti.' };
   let texte = null, n = 0;
@@ -63086,8 +63426,21 @@ async function relanceUne(uid, item, opts = {}) {
     texte = p.texte; n = p.n;
   }
   const acc = await compteDe(uid); if (!acc) return { pasParti: true, code: 'compte', raison: 'Compte introuvable : rien n’est parti.' };
+  // (19 déc.) Le plafond de SA cadence (favoris/h, 15 par défaut) vaut aussi pour les relances, tous motifs confondus.
+  { const cad = await cadenceCompte(uid).catch(() => RA_CADENCE_DEFAUT); const max = Number(cad && cad.favorisHeure) || RA_CADENCE_DEFAUT.favorisHeure;
+    if (!Number.isFinite(lu.heure) || lu.heure >= max) return { pasParti: true, code: 'plafond', raison: 'Plafond de l’heure atteint (' + max + ' relances) : rien n’est parti.' }; }
   const at = Date.now();
   if (!(await relanceNoter(uid, ligne.tx, ligne.motif, at, ligne.eligible.rang))) return { pasParti: true, code: 'ecriture', raison: 'Le registre des relances n’a pas pu être écrit : rien n’est parti.' };
+  if (ligne.motif === 'avis') {
+    // L'ÉVALUATION (note 5, SON commentaire) : le geste de l'après-vente (`evaluationGeste`) — la page de CETTE conversation,
+    // la forme apprise de SA propre évaluation laissée à la main ; jamais apprise ⇒ rien ne part, et c'est dit.
+    const r = await evaluationGeste(uid, { tx: ligne.tx, conv: ligne.conv }, null, texte).catch(() => ({ pasParti: true, code: 'erreur' }));
+    if (!r || r.pasParti || r.code === 'pas-appris' || r.code === 'texte') { await relanceRetirer(uid, ligne.tx, 'avis', at); return { pasParti: true, code: (r && r.code) || 'pas-parti', raison: r && r.code === 'pas-appris' ? 'La forme de l’évaluation n’est pas encore apprise : laisse UNE évaluation à la main sur vinted.fr (une conversation de vente finalisée), puis réessaie.' : 'Rien n’est parti.' }; }
+    if (!r.ok) return { ok: false, code: r.code || 'refus', raison: r.code === 'incertain' ? 'Vinted n’a pas confirmé : regarde la conversation (l’évaluation ne sera jamais renvoyée).' : 'Vinted n’a pas accepté l’évaluation (elle ne sera pas renvoyée toute seule).' };
+    if (n) await noterVarianteDerniere(uid, 'rl_avis', n);
+    logActivity(`⭐ Évaluation laissée — vente ${ligne.tx}`);
+    return { ok: true, rang: 1 };
+  }
   const recu = {};
   const stop = await gardeStricte(uid, acc, Object.assign({ reserve: RESERVE_GESTES, recu, secu: { sorte: 'reponse', mode } }, mode === 'auto' ? { sorte: 'message', rythme: true } : {}));
   if (stop) { await relanceRetirer(uid, ligne.tx, ligne.motif, at); return { pasParti: true, code: stop.code, raison: stop.error || stop.raison || 'Rien n’est parti.' }; }
@@ -63187,7 +63540,8 @@ async function relancesAutoTickUn() {
   if (await prudenceDe(String(uid))) return { saute: 'prudence' };
   const lu = await relancesLire(String(uid));
   if (!lu || !lu.memoOk) return { lu: false };
-  const a = lu.lignes.find((x) => x.eligible.ok);
+  // (19 déc.) une ligne seulement si SA règle et SON automatique sont allumés (et, pour une règle unique, arrivée APRÈS).
+  const a = lu.lignes.find((x) => rlAutoPermis(x, R));
   if (!a) return { lu: true, rien: true };
   if (!(await poserProchain(RELANCES_PROCHAIN, String(uid), t + tirerEntre(5 * 60000, 15 * 60000)))) return { saute: 'stockage' };
   return Object.assign({ lu: true, tx: a.tx, motif: a.motif }, await relanceUne(String(uid), { tx: a.tx, motif: a.motif }, { mode: 'auto' }));
