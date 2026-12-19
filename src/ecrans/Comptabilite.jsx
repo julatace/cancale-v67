@@ -7561,11 +7561,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [eaTick, setEaTick] = useState(0);
   const [eaMarques, setEaMarques] = useState(null);
   const [eaMarquesSans, setEaMarquesSans] = useState(null);   // Set des id d'annonces lues sans filigrane (null = pas su)
+  // (18 déc., train) Les marques se RELISENT avec les annonces (« Relire », la relecture seule de « Republier à la main », le
+  // retour dans l'app) : une nouvelle annonce publiée pendant que l'écran est ouvert se retrouve par la marque de SES photos.
+  // Une lecture ratée ne remplace pas une lecture réussie (pas su ≠ rien) ; une lecture identique ne change rien.
+  const relireEaMarques = React.useCallback(() => {
+    import('../enAttente/marquesLues.js').then((m) => m.lireMarquesLues()).then((x) => {
+      setEaMarques((v) => (x ? (v && JSON.stringify(v) === JSON.stringify(x) ? v : x) : (v || null)));
+    }).catch(() => setEaMarques((v) => v || null));
+  }, []);
   useEffect(() => {
     const f = () => setEaTick((t) => t + 1);
     const offs = [CLE_REPONSES_EA, CLE_FICHES_EA].map((k) => onCleRelue(k, f));
     window.addEventListener('vrm:en-attente', f);
-    import('../enAttente/marquesLues.js').then((m) => m.lireMarquesLues()).then((x) => setEaMarques(x || null)).catch(() => setEaMarques(null));
+    relireEaMarques();
     // (11 déc., studio-photo) Les annonces dont l'extension a lu TOUTES les photos sans filigrane (5.603) : un nouvel article.
     import('../enAttente/marquesLues.js').then((m) => m.lireAnnoncesSansMarque()).then((x) => setEaMarquesSans(x || null)).catch(() => setEaMarquesSans(null));
     return () => { offs.forEach((o) => { if (typeof o === 'function') o(); }); window.removeEventListener('vrm:en-attente', f); };
@@ -35765,7 +35773,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           return mid ? { paire: pa, marque: { cle: cleM, id: Number(mid) } } : null; }).filter(Boolean) : null;
         // (15 déc.) Le compteur de la série : republiés PROUVÉS (l'état de chaque suivi), le temps MESURÉ sur ses articles passés.
         const compteurM = fileM && fileVueM ? (()=>{ const t = tempsDeLaFileRC(fileCleM); return compteurSerieRC({ cles: fileVueM.map(x=>x.cle), faits: fileVueM.filter(x=>x.etat==='fait').map(x=>x.cle), d: t.d }); })() : null;
-        return <RepublierALaMain key={paire.uid+':'+paire.id} paire={paireM} suivantes={suivantesM} compteur={compteurM} file={fileVueM} onAllerFile={allerFileM} comptes={comptesM} dest={destM} onDest={destChoixM} filigrane={marqueM} onMarquees={marqueesM} onPhotos={photosM} onPhotosOui={photosOuiM} onSupprimer={supprimerM} rang={rangM} onSuivante={suivanteM} encours={fileM ? fileM.encours || null : null} suivi={s} candidats={cands} etatSuivi={etatS} ancienne={ancienneM} onFini={finiM} onToutes={toutesM} onDebut={debut} onClose={fermerM} onRelire={()=>loadListings(true)}
+        return <RepublierALaMain key={paire.uid+':'+paire.id} paire={paireM} suivantes={suivantesM} compteur={compteurM} file={fileVueM} onAllerFile={allerFileM} comptes={comptesM} dest={destM} onDest={destChoixM} filigrane={marqueM} onMarquees={marqueesM} onPhotos={photosM} onPhotosOui={photosOuiM} onSupprimer={supprimerM} rang={rangM} onSuivante={suivanteM} encours={fileM ? fileM.encours || null : null} suivi={s} candidats={cands} etatSuivi={etatS} ancienne={ancienneM} onFini={finiM} onToutes={toutesM} onDebut={debut} onClose={fermerM} onRelire={()=>{ loadListings(true); relireEaMarques(); }}
           onDelier={()=>poserRepubMain(paire.id, { nouvelId:null, nouveauTitre:null, lieAt:null, ...(s && s.par === 'marque' ? { marqueRefusee:String(s.nouvelId||''), par:null } : {}) })}
           onLier={async (c)=>{ const ok = await askConfirm({ title:`C’est bien ${motsVendeur().meme} ?`, desc:`« ${c.titre||'Sans titre'} » est la nouvelle annonce de « ${paire.titre||'l’ancienne'} ».${paire.numero?`\nLe N°${paire.numero} passera dessus dès que l’ancienne ne sera plus du tout sur Vinted.`:''}`, ok:'Oui, c’est elle' });
             if (!ok) return; if (!s) debut(); poserRepubMain(paire.id, { uid:paire.uid, num:paire.numero||'', titre:paire.titre||'', nouvelId:String(c.id), nouveauTitre:c.titre||'', lieAt:new Date().toISOString(), ...marque, ...(s?{}:{ at:new Date().toISOString() }) }); }}/>;

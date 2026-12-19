@@ -487,8 +487,13 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
           await pg.locator('[data-ach-plus-feuille] [data-compte-puce-choisi]').filter({ visible: true }).first().waitFor({ timeout: 6000 }).catch(() => {});
         };
         const compteChoisi = () => pg.evaluate(() => ([...document.querySelectorAll('[data-compte-puce-choisi]')].find((x) => x.getClientRects().length) || { getAttribute: () => '' }).getAttribute('data-compte-puce-choisi'));
+        // (18 déc., train) Ce banc tourne sur le DOM d'avant (`vrm_banc_dom_ancien`, posé par _garde-reseau.cjs : il ne pose pas
+        // `vrm_design_v2`) : là, Achats n'a ni vitrine ni « ⋯ » et le choix de compte est sur l'écran même. Le bouton du choix est
+        // celui de la feuille s'il y en a une, sinon celui de l'écran — la MÊME exigence (le compte choisi survit au rechargement).
+        const boutonChoix = async () => ((await pg.locator('[data-ach-plus-feuille] [data-compte-puce-choisi]').filter({ visible: true }).count())
+          ? pg.locator('[data-ach-plus-feuille] [data-compte-puce-choisi]') : pg.locator('[data-compte-puce-choisi]')).filter({ visible: true }).first();
         await ouvrirPlusAchats();
-        await pg.locator('[data-ach-plus-feuille] [data-compte-puce-choisi]').filter({ visible: true }).first().click({ timeout: 5000 }).catch(() => {});
+        await (await boutonChoix()).click({ timeout: 5000 }).catch(() => {});
         await pg.locator('[data-cc-feuille] [data-compte-puce="222"] button').first().waitFor({ timeout: 5000 }).catch(() => {});
         await toucher(pg, '[data-cc-feuille] [data-compte-puce="222"] button');
         await pg.waitForFunction(() => [...document.querySelectorAll('[data-compte-puce-choisi="222"]')].some((x) => x.getClientRects().length), null, { timeout: 4000 }).catch(() => {});
@@ -503,7 +508,7 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         await ouvrirPlusAchats();
         const r1b = { ...r1bEcran, puce: await compteChoisi() };
         dit(r1bavant.puce === '222' && r1b.ecran === 'achats' && r1b.puce === '222', `R1 ${qui} : rechargé, même compte choisi`, JSON.stringify({ avant: r1bavant, apres: r1b }));
-        await pg.locator('[data-ach-plus-feuille] [data-compte-puce-choisi]').filter({ visible: true }).first().click({ timeout: 5000 }).catch(() => {});
+        await (await boutonChoix()).click({ timeout: 5000 }).catch(() => {});
         await pg.locator('[data-cc-feuille] [data-compte-puce="*"] button').first().waitFor({ timeout: 5000 }).catch(() => {});
         await toucher(pg, '[data-cc-feuille] [data-compte-puce="*"] button');
         await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);

@@ -143,6 +143,8 @@ async function ouvrir(b, vp, sombre, cam) {
     const m = /images1\.vinted\.net\/t\/b(\d+)\//.exec(u);
     if (m) return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: photoSvg(Number(m[1])) });
     if (/api-adresse\.data\.gouv\.fr/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ features: [] }) });
+    // (18 déc., train) le repli du géocodage (Nominatim) : servi vide ici aussi, jamais le vrai hôte (garde réseau).
+    if (/nominatim\.openstreetmap\.org/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
     return ['image', 'media', 'font', 'script'].includes(r.request().resourceType()) ? r.abort() : r.continue();
   });
   await pg.route('**/rest/v1/**', (route) => {
