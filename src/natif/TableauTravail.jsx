@@ -37,6 +37,7 @@ import { ListeChoixCompte } from './ChoixCompte.jsx';   // (4 déc., lot selecte
 import GrilleInventaire from './visuel/GrilleInventaire.jsx';   // (24 nov., lot visuel-annonces)
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { useAucunCompte } from '../aucunCompte.js';   // (16 déc., onboarding) aucun site relié : le tableau vide mène à « Relier un compte »
 import { Page, ChampRecherche } from './Page.jsx';
 import { Groupe } from './Groupe.jsx';
 import { Rangee, Vignette, photoParApp } from './Rangee.jsx';
@@ -50,6 +51,7 @@ import { cx } from './outils.js';
 import './jetons.css';
 import './natif.css';
 import './tableau.css';
+import { IconeCompte } from './RangeeArticle.jsx';   // (18 déc., rangees-articles)
 import './encre-tableaux.css';   // (22 nov. soir) design noir encre, tranche 2
 
 const PAR_PAGE = 100;
@@ -72,6 +74,9 @@ export function depuisMaj(majLe, maintenant = Date.now()) {
   if (s < 86400) return tr('tableau.maj.h', { n: Math.floor(s / 3600) });
   return tr('tableau.maj.j', { n: Math.floor(s / 86400) });
 }
+
+// (18 déc., rangees-articles) le moment d'une ligne et la silhouette du compte : ./RangeeArticle.jsx (partagés avec Achats v3).
+export { quandRelatif, CelluleQuand, quandOuRien, IconeCompte } from './RangeeArticle.jsx';
 
 // Le menu déroulant d'un bouton de la barre d'outils (à l'ordinateur) : posé sous le bouton, fermé par Échap, un clic
 // dehors ou un choix. Au téléphone, le même contenu passe dans une <Feuille>.
@@ -373,7 +378,23 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const trier = (c) => setTri((t) => (t && t.cle === c.cle ? { cle: c.cle, sens: t.sens === 'desc' ? 'asc' : 'desc' } : { cle: c.cle, sens: c.num ? 'desc' : 'asc' }));
   const ic = (nom, t = 18) => (Icon ? <Icon name={nom} size={t}/> : null);
   const nStatuts = statutsSel.size;
+  const aucunSite = useAucunCompte() === true;
   const statutDe = (l) => statuts.find((s) => s.cle === l.statut) || null;
+  // (18 déc., rangees-articles) SOUS LE TITRE, comme Kops : le prix (à l'encre) puis le compte (silhouette + pseudo), puis le reste de
+  // la ligne (`sous`, en gris). Le compte ne s'écrit que si les lignes reçues en portent PLUSIEURS : un seul compte sur chaque ligne
+  // serait la même phrase répétée (CLAUDE.md §7). `prixArticle` / `compteArticle` : facultatifs (sans eux, la ligne d'avant).
+  const comptesVus = React.useMemo(() => { const k = new Set(); for (const l of liste) if (l && l.compteArticle) k.add(String(l.compteArticle)); return k.size; }, [liste]);
+  const metaArticle = (l) => {
+    const prix = l.prixArticle || '';
+    const qui = comptesVus > 1 ? (l.compteArticle || '') : '';
+    if (!prix && !qui) return l.sous ? <span className="n-tt-article-sous" title={typeof l.sous === 'string' ? l.sous : undefined}>{l.sous}</span> : null;
+    return <span className="n-tt-article-sous n-tt-article-meta" data-tt-meta="">
+      {prix ? <span className="n-tt-article-prix" data-tt-prix-article="">{prix}</span> : null}
+      {qui ? <span className="n-tt-article-qui" data-tt-compte-article={qui} title={qui}><IconeCompte/><span className="n-tt-article-qui-nom">{qui}</span></span> : null}
+      {l.sous ? <span className="n-tt-article-reste" title={typeof l.sous === 'string' ? l.sous : undefined}>{l.sous}</span> : null}
+    </span>;
+  };
+
 
   // ── la barre de titre (sous le titre que porte la coque) ───────────────────────────────────────────────────────────
   // (7 déc., tableaux-de-bord) « Mis à jour il y a N min » ⟳ : à l'ordinateur sans pastille de compte (l'écran pose sa barre Plateformes ·
@@ -542,7 +563,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
                     {l.icone ? <span className="n-tt-avatar" aria-hidden="true">{l.icone}</span> : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/>}
                     <span className="n-tt-article-texte">
                       <span className="n-tt-article-titre" title={l.titre || ''}>{l.titre || tr('tableau.sansTitre')}</span>
-                      {l.sous ? <span className="n-tt-article-sous" title={typeof l.sous === 'string' ? l.sous : undefined}>{l.sous}</span> : null}
+                      {metaArticle(l)}
                     </span>
                   </span>
                 </td>
@@ -595,7 +616,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
     <div className="n-tt-cartes-tel" data-tt-liste="" data-tt-cartes="">
       {visibles.map((l, i) => { const g = groupe && !colTri ? groupe(l) : null; const gAvant = g && i > 0 ? groupe(visibles[i - 1]) : null;
         return <React.Fragment key={l.cle}>{g && (!gAvant || gAvant.cle !== g.cle) ? <div className="n-tt-intertitre-tel" data-tt-groupe={g.cle}>{titreGroupe(g)}</div> : null}
-          {carteTel(l, { coche: sel.has(l.cle), selection: !!A, ouvrir, vignette: l.icone ? l.icone : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/> })}</React.Fragment>; })}
+          {carteTel(l, { coche: sel.has(l.cle), selection: !!A, ouvrir, plusieursComptes: comptesVus > 1, vignette: l.icone ? l.icone : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/> })}</React.Fragment>; })}
     </div>
   ) : (
     <Groupe attrs={{ 'data-tt-liste': '' }}>
@@ -649,6 +670,11 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
       ? <GrilleInventaire items={undefined} attente={12} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}/>
       : <Attente forme="rangees" n={6} vignette={ordinateur ? 0 : 56} titre/>)
     : lignes === null ? <Vide icone={ic('cloudOff', 40)} phrase={pasSu || tr('tableau.pasSu')} action={actionPasSu}/>
+    // (16 déc., onboarding) AUCUNE ligne du tout : ce n'est pas la recherche ni le filtre (les statuts cochés par défaut
+    // faisaient dire « Rien ne correspond à ta recherche ou à ton filtre » à un compte neuf). La phrase du tableau vide.
+    //   Aucun site relié (prouvé, src/aucunCompte.js) : LE geste « Relier un compte », comme au téléphone.
+    : !lignes.length ? <div data-tt-vide={aucunSite ? 'relier' : 'aucune'}><Vide icone={ic(aucunSite ? 'link' : iconeVide, 40)} phrase={vide || tr('tableau.vide')}
+        action={aucunSite ? <Bouton variante={ordinateur ? "plein" : "teinte"} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=messites' })); } catch (_) {} }} attrs={{ 'data-tt-relier': '' }}>{tr('commun.relierCompte')}</Bouton> : null}/></div>
     // (12 déc., onglets-justes P11 — « Rien ne correspond à ta recherche » alors que personne n'a rien tapé) Les statuts cochés AU
     // DÉPART ne sont pas un filtre de l'utilisateur, et une liste VIDE n'est jamais la faute d'un filtre : la phrase du vide.
     : !affichees.length ? (() => { const filtreLui = lignes.length > 0 && (!!q || (nStatuts > 0 && !memeStatuts(statutsSel, statutsDefaut)));

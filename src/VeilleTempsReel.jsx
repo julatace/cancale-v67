@@ -152,6 +152,10 @@ function PastilleNeuf() {
       const h = heureVu(x); if (!h || ileCouvreLeHaut()) return;
       // L'en-tête d'Aujourd'hui dit déjà l'heure (src/aujourdhui/TeteDroite.jsx) : l'île se tait là, comme la pastille d'avant.
       try { const r = document.documentElement; if (r.hasAttribute('data-tete-lu') || r.hasAttribute('data-sb-eventail')) return; } catch (_) {}
+      // (18 déc., chasse-defauts-suite) … et dès que cet en-tête est MONTÉ (sa place gardée, `.n-tb-lu`), avant même sa première heure :
+      // à l'ordinateur, le premier « neuf » arrivait avant `data-tete-lu` et l'île redisait « Mis à jour à 15:56 » à côté de
+      // « ● Mis à jour à l'instant » (capture 1512 d'Aujourd'hui).
+      try { if ([...document.querySelectorAll('.n-tb-lu')].some((e) => e.getClientRects().length)) return; } catch (_) {}
       // (12 déc., revue d'Argent) Sur Argent (Mois, Statistiques, Déclarer, Factures), l'île tombait SUR le titre et le rond « retour »
       // (captures 390) et ne disait rien d'utile : chaque chiffre de ces écrans porte déjà son état. Elle se tait là.
       try { const c = document.getElementById('vrm-contenu'); if (c && c.getAttribute('data-espace') === 'argent') return; } catch (_) {}

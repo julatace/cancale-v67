@@ -1,5 +1,7 @@
 # 10 nov. 2026 — Factures Pro, lot Q : envoi automatique (éteint), « À envoyer », avoir proposé, registre + zip
 
+> ⚠️ **18 déc. (décision de Julien)** : `vrm-factures` est **DÉSACTIVÉE** et ne doit pas être réactivée ; le passage `?moment=factures` n'envoie plus rien. Une facture ne part seule que pour la vente dont l'e-mail vient d'arriver. Voir `docs/passation/2026-12-18-factures-seulement-nouvelle.md`.
+
 Branche `claude/factures-pro-2` (depuis `origin/main` ae0e418d), poussée à chaque commit. Pas de PR,
 pas de fusion. Rien dans `vinted-sync-extension/`. Aucune nouvelle fonction `api/` (toujours 12).
 

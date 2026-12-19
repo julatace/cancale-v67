@@ -7,6 +7,7 @@
 //  « — » et pas de colonne, jamais 0. Chaque nombre porte un data-* (centimes) : les bancs mesurent, jamais un libellé.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MQ_ORDINATEUR } from '../../coque.js';
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
 import { comparerMois, textePct } from '../../argentComparaison.js';
 
@@ -16,9 +17,9 @@ const moisAnnee = (t) => { try { return new Date(t).toLocaleDateString(localeCou
 const moisLong = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { month: 'long' }); } catch (_) { return ''; } };
 const majuscule = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x);
 
-// 12 mois à l'ordinateur, 6 au téléphone (le seuil des trois volets, 1024 px).
+// 12 mois à l'ordinateur, 6 au téléphone : la règle de coque (src/coque.js, 17 déc. — l'iPad au doigt dès 744 px compris).
 export function useLarge() {
-  const q = '(min-width: 1024px)';
+  const q = MQ_ORDINATEUR;
   const [l, setL] = React.useState(() => { try { return window.matchMedia(q).matches; } catch (_) { return false; } });
   React.useEffect(() => { let m; try { m = window.matchMedia(q); } catch (_) { return undefined; } const f = () => setL(m.matches); m.addEventListener ? m.addEventListener('change', f) : m.addListener(f); return () => { m.removeEventListener ? m.removeEventListener('change', f) : m.removeListener(f); }; }, []);
   return l;

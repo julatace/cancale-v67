@@ -6,7 +6,7 @@ export default {
   "avenir.auMoins": "at least",
   "avenir.sansLu": "without {x} (not read)",
   "avenir.devise": { one: "{n} sale in another currency ({d}): left out, never converted", other: "{n} sales in another currency ({d}): left out, never converted" },
-  "avenir.illisible": { one: "{n} sale with an unread price (reading fault): left out", other: "{n} sales with an unread price (reading fault): left out" },
+  "avenir.illisible": { one: "{n} sale without price, not in total: open it on Vinted", other: "{n} sales without price, not in total: open them on Vinted" },
   "avenir.estime": { one: "including {m} for {n} eBay order before its fees (eBay fees to deduct, not read yet)", other: "including {m} for {n} eBay orders before their fees (eBay fees to deduct, not read yet)" },
   "avenir.trois.titre": "Two other amounts, never added to the money on the way",
   "avenir.frise.tout": "all of it",

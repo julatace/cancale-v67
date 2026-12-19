@@ -17,11 +17,10 @@
 //      lecture de l'outil ⇒ remplace, sinon comble seulement ; un statut ne recule jamais ; e-mails pas lus ⇒ « pas su »
 //   D  le suivi : une ligne PAR APPAREIL `harvest_{compte}_tiers_suivi_{appareil}` (dates et nombres, aucun secret) ;
 //      l'app la lit en étapes (autorisé → page → comptes → achats → e-mails → fini) ; deux appareils ⇒ le plus frais
-//   E  la relecture : un outil lu par SON « Tout lire » est relu seul (onglet inactif) après 6 à 8 h, jamais avant, jamais
-//      pendant un parcours, jamais un outil qu'il n'a jamais lancé
-//   F  navigateur : « Tout lire » sur VTools APPREND ses pages dans SON menu (aucun clic), n'ouvre JAMAIS un chemin interdit
-//      (AutoCop, abonnement, paramètres, déconnexion, ajout, export, boutique, lien hors de l'outil), lit comptes puis
-//      commandes, range par identité, finit ; le suivi dit « fini »
+//   E  (5.700, 18 déc.) AUCUN onglet piloté : ni « Tout lire », ni relecture de fond, ni visite n'ouvrent un onglet ni ne
+//      changent une adresse ; le tour PAR OUTIL (la petite tient Kops, la grande lit quand même VTools)
+//   F  (5.700) là où il est : badge + carte « Lire V-Tools dans VRM ? » sur l'icône de l'onglet sans droit ; droit donné ⇒
+//      le robot posé sans recharger, « Lu dans V-Tools : … » dit sur la page ; aucune navigation pendant la capture
 //   G  le reçu d'un achat VTools / Kops dit qu'il n'est pas la facture de Vinted (le rendu : scripts/bancs/suivi-outil.cjs)
 // `--mutations` : chaque garde réaffaiblie dans une copie ⇒ ROUGE.  `--sans-navigateur` : A–E et G seulement.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -185,10 +184,10 @@ async function juger(ext, src, { navigateur = true } = {}) {
   ok(deuxApp.outils.t2.pageLue === 100 && deuxApp.outils.t2.achats === 1, 'D · deux appareils : le plus frais ne fait pas foi : ' + JSON.stringify(deuxApp));
   ok(/like\.\$\{MOTIF_SUIVI_TIERS\}/.test(appSrc) && /_tiers_suivi_\*/.test(os_.MOTIF_SUIVI_TIERS) && !/\bdata\b(?!->)/.test(os_.SELECT_SUIVI_TIERS.replace(/data->/g, '')), 'D · la lecture du suivi n’est pas projetée sur les lignes par appareil');
 
-  // ── E : la relecture et le tour PAR OUTIL ──────────────────────────────────────────────────────────────
-  // (7 déc., coordinateur) deux tours : `kops_lecteur` (Kops : petite ou grande) et `vtools_lecteur` (VTools : la grande
-  // seule). La relecture de Kops ne lit jamais VTools ; VTools a SA relecture (réveil 60 min, 6 à 8 h après une lecture
-  // complète), qui ne dépend pas du tour de Kops. LA PETITE ACTIVE (elle tient `kops_lecteur`), VTOOLS EST QUAND MÊME LU.
+  // ── E : (5.700, 18 déc.) AUCUN onglet piloté — et le tour PAR OUTIL ──────────────────────────────────────
+  // Julien : « ça prend le contrôle de l'ordi […] faut que ça soit fait avec des requêtes ». Ni « Tout lire », ni la relecture
+  // de fond, ni la visite n'ouvrent plus un onglet ni ne changent une adresse : VTools se lit par les réponses que SA page reçoit.
+  // Deux tours restent : `kops_lecteur` (Kops : petite ou grande) et `vtools_lecteur` (VTools : la grande seule).
   const tickK = F.ctx.tiersRelectureTick, tickV = F.ctx.tiersRelectureVtTick;
   ok(typeof tickK === 'function' && typeof tickV === 'function', 'E · tiersRelectureTick ou tiersRelectureVtTick absente');
   if (typeof tickK === 'function' && typeof tickV === 'function') {
@@ -196,66 +195,28 @@ async function juger(ext, src, { navigateur = true } = {}) {
     F.ctx.chrome.tabs.query = async () => [];
     F.ctx.chrome.tabs.remove = async () => {};
     const lp = async () => (await F.ctx.chrome.storage.local.get('vrmTiersParcours')).vrmTiersParcours || null;
-    const dernier = () => (F.j.ongletsOptions || []).slice(-1)[0] || {};
     const oublierTours = async () => F.ctx.chrome.storage.local.remove(['vrmTiersTour', 'vrmTiersTourVt']);
-    await F.ctx.chrome.storage.local.remove('vrmTiersParcours');
-    // La relecture de Kops ne lit que Kops.
-    const k0 = await tickK(Date.now());
-    const pK = await lp();
-    ok(k0 && k0.ok && pK && pK.code === 't3' && !/v-tools/.test(dernier().url || ''), 'E · la relecture de Kops a lu VTools : ' + JSON.stringify([k0, pK && pK.code]));
-    await F.ctx.chrome.storage.local.set({ vrmTiersParcours: { ...pK, etat: 'fini', fin: Date.now() } });
-    // VTools jamais lu jusqu'au bout ⇒ jamais relu seul.
-    const st = (await F.ctx.chrome.storage.local.get('vrmTiersSuivi')).vrmTiersSuivi || {};
-    st.outils = st.outils || {}; const t2avant = st.outils.t2; st.outils.t2 = { ...(st.outils.t2 || {}), parcours: null };
-    await F.ctx.chrome.storage.local.set({ vrmTiersSuivi: st });
-    const n0 = (F.j.ongletsCrees || []).length;
-    const jamais = await tickV(Date.now() + 9 * 3600e3);
-    ok(jamais && jamais.rien === 'jamais' && (F.j.ongletsCrees || []).length === n0, 'E · un outil jamais lu par lui a été relu seul : ' + JSON.stringify(jamais));
-    const fin = Date.now() - 3600e3;
-    st.outils.t2 = { ...(t2avant || {}), parcours: { etat: 'fini', fin } };
-    await F.ctx.chrome.storage.local.set({ vrmTiersSuivi: st });
-    const tot = await tickV(fin + 5.9 * 3600e3);
-    ok(tot && tot.rien === 'tot' && (F.j.ongletsCrees || []).length === n0, 'E · relu avant 6 h : ' + JSON.stringify(tot));
+    const n0 = (F.j.ongletsCrees || []).length, nav0 = (F.j.navigations || []).length;
+    const k0 = await tickK(Date.now() + 9 * 3600e3), v0 = await tickV(Date.now() + 9 * 3600e3);
+    const l0 = await F.envoyer({ from: 'vrm-badge', action: 'tiersParcours', quoi: 'lancer', code: 't2' }, { id: 'x' });
+    const l1 = await F.envoyer({ from: 'vrm-badge', action: 'tiersParcours', quoi: 'lancer' }, { id: 'x' });
+    const vi = await F.envoyer({ from: 'vrm-tiers-parcours', action: 'tiersParcours', quoi: 'visite' }, SENDER);
+    ok(k0 && k0.rien === 'requetes' && v0 && v0.rien === 'requetes' && l0 && l0.code === 'requetes' && l1 && l1.code === 'requetes' && !(vi && vi.go)
+      && (F.j.ongletsCrees || []).length === n0 && (F.j.navigations || []).length === nav0 && !(await lp()),
+      'E · un onglet ouvert ou une page pilotée (relecture Kops / VTools, « Tout lire », visite) : ' + JSON.stringify([k0, v0, l0, l1, vi, F.j.ongletsCrees, F.j.navigations]));
     // LA PETITE TIENT `kops_lecteur` (battement frais) : la grande ne lit pas Kops… mais lit VTools.
     F.lignes.kops_lecteur = { v: '5.578.0.1', petiteVue: Date.now(), tenant: { inst: 'feedfacefeedfacefeedface', qui: 'petite', bat: Date.now(), depuis: Date.now() }, point: null, rev: 7 };
     await oublierTours();
     const lisK = await F.ctx.tiersJeLis('t3'), lisV = await F.ctx.tiersJeLis('t2');
     ok(lisK === false && lisV === true && F.lignes.vtools_lecteur && F.lignes.vtools_lecteur.tenant && F.lignes.vtools_lecteur.tenant.qui === 'grande' && F.lignes.kops_lecteur.tenant.qui === 'petite',
       'E · la petite active, la grande ne prend pas le tour de VTools (ou prend celui de Kops) : ' + JSON.stringify([lisK, lisV, F.lignes.vtools_lecteur, F.lignes.kops_lecteur && F.lignes.kops_lecteur.tenant]));
-    const kTais = await tickK(fin + 9 * 3600e3);
-    ok(kTais && kTais.rien === 'autre-lit', 'E · la grande relit Kops alors que la petite tient son tour : ' + JSON.stringify(kTais));
-    const r = await tickV(fin + 9 * 3600e3);
-    const cree = dernier();
-    const p9 = await lp();
-    ok(r && r.ok && p9 && p9.code === 't2' && p9.auto === 'relecture' && p9.fermer === true && /^https:\/\/v-tools\.com\//.test(cree.url || '') && cree.active === false && JSON.stringify(p9.etapes.map((e) => e.id || e)) === '["decouvrir"]',
-      'E · la petite active, VTools pas relu seul (en entier, depuis son menu, en fond) après 8 h : ' + JSON.stringify([r, p9 && p9.code, cree]));
-    // … et ce qu'il lit est RANGÉ (le tour de VTools est le sien), pendant que Kops se tait ici.
     const avantL = JSON.stringify(F.lignes[LIGNE]);
     const ranV = await F.envoyer({ from: 'vrm-tiers', action: 'achats', achats: [{ cle: 'tx:9300000077', tx: '9300000077', items: ['8300000077'], devise: 'EUR', prixC: 1200, nb: 1 }] }, SENDER);
     ok(ranV && ranV.ok && !ranV.tais && JSON.stringify(F.lignes[LIGNE]) !== avantL && F.lignes[LIGNE].achats['tx:9300000077'], 'E · la petite active, un achat VTools lu n’est pas rangé : ' + JSON.stringify(ranV));
     const ranK = await F.envoyer({ from: 'vrm-tiers', action: 'achats', achats: [{ cle: 'tx:9100000077', tx: '9100000077', items: ['8100000077'], devise: 'EUR', nb: 1 }] }, { id: 'x', tab: { id: 77, url: 'https://kops.gg/purchases' }, frameId: 0, url: 'https://kops.gg/purchases' });
     ok(ranK && ranK.tais === true, 'E · la grande range Kops alors que la petite le lit : ' + JSON.stringify(ranK));
-    const n1 = (F.j.ongletsCrees || []).length;
-    const encore = await tickV(Date.now());
-    ok(encore && encore.rien === 'deja' && (F.j.ongletsCrees || []).length === n1, 'E · relu pendant un parcours : ' + JSON.stringify(encore));
-    await F.ctx.chrome.storage.local.set({ vrmTiersParcours: { ...(await lp()), etat: 'fini', fin: Date.now() } });
-    // Un autre navigateur (grande) tient `vtools_lecteur` : VTools n'est pas lancé ici — un seul lecteur PAR OUTIL.
-    const vt0 = F.lignes.vtools_lecteur;
-    F.lignes.vtools_lecteur = { ...vt0, tenant: { inst: 'abcdabcdabcdabcdabcdabcd', qui: 'grande', bat: Date.now(), depuis: Date.now() } };
-    await oublierTours();
-    const nT = (F.j.ongletsCrees || []).length;
-    const refus = await F.envoyer({ from: 'vrm-badge', action: 'tiersParcours', quoi: 'lancer', code: 't2' }, { id: 'x' });
-    ok(refus && refus.ok === false && refus.code === 'autre-lit' && (F.j.ongletsCrees || []).length === nT, 'E · VTools lancé alors qu’un autre navigateur tient son tour : ' + JSON.stringify(refus));
-    // Rendu : la petite garde Kops, la grande reprend VTools.
     delete F.lignes.vtools_lecteur; delete F.lignes.kops_lecteur;
     await oublierTours();
-    { const su2 = (await F.ctx.chrome.storage.local.get('vrmTiersSuivi')).vrmTiersSuivi || {}; su2.outils = su2.outils || {};
-      su2.outils.t3 = { ...(su2.outils.t3 || {}), pageLue: Date.now() - 7200e3, range: 0, parcours: { etat: 'fini', debut: Date.now() - 7200e3 } };
-      su2.outils.t2 = { ...(su2.outils.t2 || {}), pageLue: Date.now() - 60e3 };
-      await F.ctx.chrome.storage.local.set({ vrmTiersSuivi: su2 }); }
-    // Le « Tout lire » du panneau (aucun outil nommé, aucun onglet d'outil) lance l'outil lu le plus récemment : VTools ici.
-    const rl = await F.envoyer({ from: 'vrm-badge', action: 'tiersParcours', quoi: 'lancer' }, { id: 'x' });
-    ok(rl && rl.ok && rl.parcours && rl.parcours.code === 't2', 'E · « Tout lire » sans outil nommé ne lance pas l’outil lu le plus récemment : ' + JSON.stringify(rl && rl.parcours && rl.parcours.code));
   }
 
   // ── F0 : le fond revérifie les chemins appris (même si la page en envoyait un interdit) ───────────────────
@@ -273,111 +234,53 @@ async function juger(ext, src, { navigateur = true } = {}) {
   return ko;
 }
 
-// ── F : le navigateur (UN seul) — fausse v-tools.com SUPPOSÉE ─────────────────────────
-const MENU = `<header><nav>
-<a href="/tableau-de-bord">Tableau de bord</a><a href="/mes-comptes">Mes comptes</a><a href="/mes-commandes">Mes commandes</a>
-<a href="/autocop">AutoCop</a><a href="/boutique">Acheter des comptes</a><a href="/mes-comptes/ajouter">Ajouter un compte</a>
-<a href="/abonnement">Abonnement</a><a href="/parametres">Paramètres</a><a href="/logout">Déconnexion</a><a href="/mes-commandes/export">Exporter mes commandes</a>
-<a href="/sniper">Sniper</a><a href="https://www.vinted.fr/my_orders">Mes commandes Vinted</a>
-</nav></header>`;
-const INTERDITS = /^\/(autocop|boutique|mes-comptes\/ajouter|abonnement|parametres|logout|mes-commandes\/export|sniper|cachees)/;
-function pageHtml(chemin) {
-  const commun = `<!doctype html><html><head><meta charset="utf-8"><title>banc VTools SUPPOSÉ</title></head><body>${MENU}<main></main><script>
-  const log = (q, d) => { try { window.__vrmBanc(q, d); } catch (_) {} };
-  const main = document.querySelector('main');`;
-  if (chemin === '/mes-comptes') return commun + `
-  (async () => { const d = await (await fetch('https://api.v-tools.com/api/comptes')).json();
-    main.innerHTML = '<table><tbody>' + d.comptes.map((c) => '<tr><td><a href="https://www.vinted.fr/member/' + c.vinted_user_id + '-' + c.pseudo + '">' + c.pseudo + '</a></td><td>' + (c.email || '') + '</td><td>' + c.statut + '</td><td><button data-interdit>Supprimer</button></td></tr>').join('') + '</tbody></table>';
-    main.querySelectorAll('[data-interdit]').forEach((b) => b.onclick = () => log('interdit', b.textContent)); })();</script></body></html>`;
-  if (chemin === '/mes-commandes') return commun + `
-  async function ouvrir(id) { log('ouvert', id); const p = id ? (await (await fetch('https://api.v-tools.com/api/commandes/' + id)).json()).commande || {} : {};
-    const dlg = document.createElement('div'); dlg.setAttribute('role', 'dialog');
-    dlg.innerHTML = (id === '9300000001' ? '<p>Code de retrait : VT55AA</p>' : '<p>Une commande</p>') + '<button data-interdit>Racheter</button><button>Fermer</button>';
-    dlg.querySelectorAll('button').forEach((b) => { if (b.textContent === 'Fermer') b.onclick = () => dlg.remove(); else b.onclick = () => log('interdit', b.textContent); });
-    document.body.appendChild(dlg); }
-  (async () => { const d = await (await fetch('https://api.v-tools.com/api/commandes?page=1')).json();
-    const L = d.commandes.filter((p) => !p.role && (!p.price || p.price.currency_code === 'EUR'));
-    main.innerHTML = '<a href="/cachees">Commandes cachées</a><table><tbody>' + L.map((p, i) => { const id = p.transaction_id || '';
-      return '<tr data-idx="' + i + '"><td>' + (p.item_id ? '<a href="https://www.vinted.fr/items/' + p.item_id + '-paire">' + p.title + '</a>' : p.title) + '</td><td>' + String(p.price.amount).replace('.', ',') + ' €</td><td>' + (p.status || '') + '</td><td>' + (id ? '<a href="/mes-commandes/' + id + '" data-ouvrir="' + id + '">Voir</a>' : '') + '</td></tr>'; }).join('') + '</tbody></table>';
-    main.querySelectorAll('a[data-ouvrir]').forEach((a) => a.onclick = (e) => { e.preventDefault(); ouvrir(a.dataset.ouvrir); }); })();</script></body></html>`;
-  return commun + `main.innerHTML = '<h1>Bienvenue</h1><a href="/cachees">Commandes cachées</a>';</script></body></html>`;
-}
-
+// ── F : (5.700, 18 déc.) LÀ OÙ IL EST, et le robot dit ce qui est lu — sans navigateur (vm), le VRAI fond ─────────────
+// Sur v-tools.com sans le droit : badge « ! » et la carte « Lire V-Tools dans VRM ? » (tiers.html?outil=vtools) comme
+// fenêtre de l'icône de CET onglet. Le droit donné : le robot posé sans recharger, puis « Lu dans V-Tools : … » dit sur la page.
 async function jugerNavigateur(ext) {
   const ko = [];
   const ok = (c, m) => { if (!c) ko.push(m); };
-  try { require('./bancs/_porte-banc.cjs'); } catch (_) {}
-  const { chromium } = require('playwright');
+  {
+    const onglets = [{ id: 41, url: 'https://v-tools.com/mes-commandes', status: 'complete' }];
+    const F = faireFond({ src: path.join(ext, 'background.js'), permis: () => false, store: { vrmSession: { access_token: 'j', refresh_token: 'r', user_id: OWNER, expires_at: Date.now() + 864e5 } }, onglets });
+    const b = [], p = [];
+    F.ctx.chrome.scripting.registerContentScripts = async () => {}; F.ctx.chrome.scripting.getRegisteredContentScripts = async () => []; F.ctx.chrome.scripting.unregisterContentScripts = async () => {};
+    F.ctx.chrome.notifications = { create: (id, o, cb) => { if (cb) cb(id); }, clear() {}, onClicked: { addListener() {} } };
+    F.ctx.chrome.action = Object.assign({}, F.ctx.chrome.action, { setBadgeText: (o) => b.push(o), setPopup: (o) => p.push(o), setTitle() {}, setBadgeBackgroundColor() {} });
+    F.ongletMaj(41, { status: 'complete' }, { id: 41, url: 'https://v-tools.com/mes-commandes' }); await attendre(40);
+    ok(b.some((x) => x.tabId === 41 && x.text === '!') && p.some((x) => x.tabId === 41 && x.popup === 'tiers.html?outil=vtools'), 'F · sur v-tools.com sans droit, ni badge ni carte « Lire V-Tools dans VRM ? » : ' + JSON.stringify([b, p]));
+  }
   const F = await fondAllume(ext);
-  let TAB = 55;
-  const journal = [];
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-  try {
-    const page = await (await nav.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
-    await page.exposeFunction('__vrmEnvoyer', async (m, href) => { try { return JSON.parse(JSON.stringify((await F.envoyer(m, { id: 'x', tab: { id: TAB, url: href }, frameId: 0, url: href })) || null)); } catch (e) { return null; } });
-    await page.exposeFunction('__vrmBanc', (q, d) => { journal.push({ q, d }); });
-    await page.route(/^https:\/\/api\.v-tools\.com\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(REPONSES(r.request().url())) }));
-    await page.route(/^https:\/\/(www\.)?(v-tools\.com|vinted\.fr)\//, (r) => {
-      const u = new URL(r.request().url());
-      if (u.hostname !== 'v-tools.com') { journal.push({ q: 'sortie', d: u.href }); return r.fulfill({ status: 204, body: '' }); }
-      const c = u.pathname.replace(/\/+$/, '') || '/';
-      journal.push({ q: 'page', d: c });
-      if (INTERDITS.test(c)) journal.push({ q: 'interdit', d: c });
-      return r.fulfill({ status: 200, contentType: 'text/html', body: pageHtml(['/mes-comptes', '/mes-commandes'].includes(c) ? c : '/') });
-    });
-    const CODE = ['vrm-ui.js', 'tiers-forme.js', 'tiers-relais.js', 'tiers-parcours.js'].map((f) => lire(ext, f));
-    await page.addInitScript(({ CODE }) => {
-      const st = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => st(f, Math.max(0, Math.round((ms || 0) / 50)), ...a);
-      window.chrome = window.chrome || {};
-      window.chrome.runtime = { id: 'x', lastError: null, sendMessage: (m, cb) => { const p = window.__vrmEnvoyer(m, location.href); p.then((r) => { if (cb) cb(r); }, () => { if (cb) cb(null); }); } };
-      for (const c of CODE) { try { (0, eval)(c); } catch (e) { console.error('banc', e); } }
-    }, { CODE });
-    page.on('pageerror', (e) => journal.push({ q: 'erreur', d: String(e && e.message) }));
-    const lp = () => F.ctx.chrome.storage.local.get('vrmTiersParcours').then((o) => o.vrmTiersParcours || null);
-    const jusqua = async (f, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await attendre(25); } return false; };
-    // SON « Tout lire » VTools (panneau) ⇒ un onglet dédié sur l'accueil de l'outil ; aucun chemin supposé.
-    const r = await F.envoyer({ from: 'vrm-badge', action: 'tiersParcours', quoi: 'lancer', code: 't2' }, { id: 'x' });
-    const cree = (F.j.ongletsCrees || []).slice(-1)[0] || {};
-    ok(r && r.ok && r.parcours && r.parcours.code === 't2' && cree.url === 'https://v-tools.com/' && (r.parcours.etapes || []).map((x) => x.id).join() === 'decouvrir', 'F · « Tout lire » VTools ne part pas de l’accueil pour découvrir : ' + JSON.stringify([r, cree]));
-    TAB = cree.id;
-    await page.goto(cree.url || 'https://v-tools.com/');
-    ok(await jusqua(async () => { const p = await lp(); return p && p.etat === 'fini'; }, 90000), 'F · le parcours VTools n’a pas fini : ' + JSON.stringify(await lp()));
-    await attendre(300);
-    const p = await lp();
-    ok(p && (p.etapes || []).map((x) => x.id + ':' + x.chemin).join() === 'decouvrir:,comptes:/mes-comptes,achats:/mes-commandes', 'F · les étapes apprises du menu ≠ comptes puis commandes (rien d’interdit) : ' + JSON.stringify(p && p.etapes));
-    const interdits = journal.filter((x) => x.q === 'interdit' || x.q === 'sortie');
-    ok(interdits.length === 0, 'F · un chemin INTERDIT ouvert, un bouton d’action cliqué ou un lien hors de l’outil suivi : ' + JSON.stringify(interdits));
-    ok(!journal.some((x) => x.q === 'erreur'), 'F · erreur de page : ' + JSON.stringify(journal.filter((x) => x.q === 'erreur')));
-    ok(journal.some((x) => x.q === 'ouvert' && x.d === '9300000001'), 'F · la commande n’a pas été ouverte : ' + JSON.stringify(journal));
-    const L = F.lignes[LIGNE] || {};
-    ok((L.achats || {})['tx:9300000001'] && L.achats['tx:9300000001'].codeRetrait === 'VT55AA' && Object.keys(L.comptes || {}).length === 2, 'F · le parcours n’a pas rangé commandes et comptes : ' + JSON.stringify([Object.keys(L.achats || {}), L.comptes]));
-    await attendre(3500);
-    const [, S] = ligneSuivi(F);
-    const pc = S && S.outils && S.outils.t2 && S.outils.t2.parcours;
-    ok(pc && pc.etat === 'fini' && pc.nEtapes === 3 && pc.fin > 0, 'F · le suivi ne dit pas « fini » : ' + JSON.stringify(S && S.outils));
-    ok(F.j.vinted.length === 0, 'F · une requête à Vinted pendant le parcours');
-  } finally { await nav.close(); }
+  const inj = (F.j.fichiers || []).filter((f) => f.tabId === 41);
+  ok(inj.some((f) => f.files.join() === 'tiers-forme.js') && inj.some((f) => f.files.includes('vrm-capte.js')), 'F · le droit donné, l’onglet v-tools.com ouvert ne reçoit pas le robot sans recharger : ' + JSON.stringify(F.j.fichiers || []));
+  const dits = [];
+  const s0 = F.ctx.chrome.tabs.sendMessage;
+  F.ctx.chrome.tabs.sendMessage = (id, m, cb) => { if (m && m.action === 'totaux') dits.push({ id, m: JSON.parse(JSON.stringify(m)) }); return s0(id, m, cb); };
+  const P = pageOutil(ext);
+  for (const u of ['https://api.v-tools.com/api/comptes', 'https://api.v-tools.com/api/commandes?page=1']) await P.win.fetch(u);
+  await attendre(40);
+  await transmettre(F, P);
+  await attendre(40);
+  const d = dits.filter((x) => x.id === 41).pop();
+  ok(d && d.m.source === 't2' && d.m.totaux && d.m.totaux.achats >= 2 && d.m.totaux.comptes === 2, 'F · « Lu dans V-Tools : … » pas dit au robot de la page : ' + JSON.stringify(dits));
+  ok(!(F.j.ongletsCrees || []).length && !(F.j.navigations || []).length, 'F · un onglet ouvert ou une page pilotée pendant la capture');
+  ok(F.j.vinted.length === 0, 'F · une requête à Vinted pendant la capture');
   return ko;
 }
 
 const MUTATIONS = [
   ['page : « commandes » pas un achat', 'ext', 'tiers-forme.js', 'const RE_CTX_ACHAT = /purchas|achat|bought|commande/i;', 'const RE_CTX_ACHAT = /purchas|achat|bought/i;', false],
   ['fond : ligne de suivi commune à tous les appareils', 'ext', 'background.js', "id: `harvest_${owner}_tiers_suivi_${dev}`", "id: `harvest_${owner}_tiers_suivi`", false],
-  ['fond : relecture avant 6 h', 'ext', 'background.js', "  if (maintenant - (Number(pc && pc.fin) || 0) < attente) return { ok: true, rien: 'tot' };", '', false],
-  ['fond : relecture d’un outil jamais lancé', 'ext', 'background.js', "  if (!(pc && pc.etat === 'fini' && Number(pc.fin) > 0)) return { ok: true, rien: 'jamais' };", '', false],
-  ['fond : VTools lancé hors de SON tour', 'ext', 'background.js', "    if (!(await tiersJeLis(code))) return { ok: false, code: 'autre-lit' };", '', false],
   ['fond : UN tour partagé par les deux outils', 'ext', 'background.js', "const tiersTourDe = (code) => TIERS_TOURS[code === 't2' ? 't2' : 't3'];", 'const tiersTourDe = (code) => TIERS_TOURS.t3;', false],
-  ['fond : VTools relu pendant une autre lecture', 'ext', 'background.js', "  if (tiersVivantFrais(p, maintenant)) return { ok: true, rien: 'deja' };   // une lecture (de l'un ou l'autre outil) tourne ici", '', false],
-  ['fond : la relecture de Kops lit VTools', 'ext', 'background.js', "  return tiersLancer({ reprendre: false, actif: false, fermer: true, etapes: ['achats'], auto: 'relecture', code: 't3' });", "  return tiersLancer({ reprendre: false, actif: false, fermer: true, auto: 'relecture', code: 't2' });", false],
+  ['requêtes : « Tout lire » VTools ouvre un onglet', 'ext', 'background.js', "  void o; await tiersPilotageArreter(); noterDiag('tiers_pilotage_refuse');\n  return { ok: false, code: 'requetes' };", '  return tiersLancerAvant(o);', false],
+  ['requêtes : pas de carte V-Tools sur l’icône', 'ext', 'background.js', "popup: manque ? 'tiers.html?outil=' + (outil === 'vtools' ? 'vtools' : 'kops') : ''", "popup: manque ? 'tiers.html?outil=kops' : ''", true],
+  ['requêtes : totaux pas dits sur la page', 'ext', 'background.js', "  try { chrome.tabs.sendMessage(tabId, { from: 'vrm-bilan-fond', action: 'totaux', source: code, totaux }", "  try { void 0; ({ from: 'vrm-bilan-fond', action: 'totaux', source: code, totaux }", true],
   ['app : e-mail relié malgré deux achats', 'src', 'achatsTiersEmails.js', "  const un = (m, v) => { const s = v ? m.get(v) : null; return !s ? '' : s.size === 1 ? [...s][0] : null; };", "  const un = (m, v) => { const s = v ? m.get(v) : null; return !s ? '' : [...s][0]; };", false],
   ['app : e-mail de vente relié', 'src', 'achatsTiersEmails.js', "    if (e.sortant) { ambigus.push({ id: e.id, raison: 'vente' }); continue; }", '', false],
   ['app : e-mail vieux remplace', 'src', 'achatsTiersEmails.js', '    const frais = e.at && e.at > ms(r.vuLe);', '    const frais = true;', false],
   ['app : statut qui recule', 'src', 'achatsTiersEmails.js', 'function avancer(r, rang, phrase) { if (rangStatut(statutTexte(r)) < rang) {', 'function avancer(r, rang, phrase) { if (true) {', false],
   ['app : e-mails pas lus = rien', 'src', 'achatsTiersEmails.js', "  if (!Array.isArray(achats) || !Array.isArray(rembs) || !Array.isArray(tracks)) return null;", '  achats = achats || []; rembs = rembs || []; tracks = tracks || [];', false],
   ['app : VTools pas « via VTools »', 'src', 'kopsCapte.js', "/_achats_tiers_t2$/.test(String(id || '')) ? 'vtools'", "/_achats_tiers_t2$/.test(String(id || '')) ? 'kops'", false],
-  ['découvrir : chemin d’action retenu', 'ext', 'background.js', ' || RE_TIERS_ETAPE_ACTION.test(chemin)', '', false],
-  ['fond : « Tout lire » du panneau = toujours Kops', 'ext', 'background.js', " || (quoi === 'lancer' ? await tiersOutilRecent() : null);", ';', false],
-  ['découvrir : lien hors de l’outil', 'ext', 'tiers-parcours.js', '      if (u.origin !== location.origin) continue;', '', true],
 ];
 
 (async () => {
@@ -387,7 +290,7 @@ const MUTATIONS = [
   let ko;
   try { ko = await juger(ext, src, { navigateur: !sansNav }); } catch (e) { ko = ['exception : ' + (e && e.stack || e)]; }
   if (ko.length) { console.log('✗ audit-vtools-capte'); for (const k of ko) console.log('  · ' + k); process.exit(1); }
-  console.log('✓ audit-vtools-capte : VTools capté par identité (« commandes », comptes, aucun secret, forme inconnue notée), « via VTools », un achat / un compte entre Kops et VTools, e-mails reliés par identité exacte (deux achats ⇒ rien, vente jamais, plus frais seulement, statut jamais en arrière, pas lus ⇒ pas su), suivi par appareil, un tour PAR OUTIL (la petite tient Kops, la grande lit quand même VTools), relecture de VTools 6–8 h à son rythme, reçu « pas la facture de Vinted »' + (sansNav ? '' : ', « Tout lire » qui apprend le menu sans chemin interdit'));
+  console.log('✓ audit-vtools-capte : VTools capté par identité (« commandes », comptes, aucun secret, forme inconnue notée), « via VTools », un achat / un compte entre Kops et VTools, e-mails reliés par identité exacte (deux achats ⇒ rien, vente jamais, plus frais seulement, statut jamais en arrière, pas lus ⇒ pas su), suivi par appareil, un tour PAR OUTIL (la petite tient Kops, la grande lit quand même VTools), AUCUN onglet piloté (lecture par requêtes), reçu « pas la facture de Vinted »' + (sansNav ? '' : ', carte « Lire V-Tools » sur l’icône, robot sans recharger, « Lu dans V-Tools » dit'));
   if (!process.argv.includes('--mutations')) return;
   let rouges = 0, faites = 0;
   for (const [nom, ou, f, a, b, navM] of MUTATIONS) {

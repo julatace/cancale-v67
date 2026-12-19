@@ -196,7 +196,7 @@ function prouver() {
   let bon = 0;
   for (const [f, a, b] of MUT) {
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'aj-mut-'));
-    const fich = ['src/achats/statsAchats.js', 'src/achats/detailMarques.js', 'src/statsVentes.js', 'src/coutAchatNet.js', 'src/natif/ecrans/AchatsJournee.jsx', 'src/natif/ecrans/Aujourdhui.jsx', 'src/ecrans/Comptabilite.jsx', 'src/fichePaire.js'];
+    const fich = ['src/achats/statsAchats.js', 'src/achats/statsAchatsLigne.js', 'src/achats/detailMarques.js', 'src/statsVentes.js', 'src/coutAchatNet.js', 'src/natif/ecrans/AchatsJournee.jsx', 'src/natif/ecrans/Aujourdhui.jsx', 'src/ecrans/Comptabilite.jsx', 'src/fichePaire.js'];
     for (const g of fich) { fs.mkdirSync(path.dirname(path.join(t, g)), { recursive: true }); fs.copyFileSync(path.join(RACINE, g), path.join(t, g)); }
     fs.writeFileSync(path.join(t, 'package.json'), JSON.stringify({ type: 'module' }));
     const p = path.join(t, f), s = fs.readFileSync(p, 'utf8');

@@ -45,6 +45,8 @@ export async function essai() {
     let j = null; try { j = JSON.parse(s.texte); } catch (_) {}
     if (!j || j.ok !== true) raisons.push('/api/sante : « ok » n’est pas vrai');
     else if (j.etat && j.etat.base === 'panne') raisons.push('la base de données ne répond pas (etat.base = panne)');
+    // (18 déc., revue de lancement n°5) La page publique promet le contraire de ce que la base applique.
+    if (j && j.vitrine && j.vitrine.etat === 'diverge') raisons.push(`page publique et accès en désaccord : la base dit « ${j.vitrine.base} », la page dit « ${j.vitrine.vitrine} » (ACCES_OFFERT, src/accueil-reglages.js, contre vrm_reglages.abonnement_obligatoire)`);
   }
   return { ok: !raisons.length, raisons, a: new Date().toISOString() };
 }

@@ -11,6 +11,7 @@
 //  eBay : ses règles vivent dans src/ebay/conseils.js (`REGLES_EBAY`, même contrat) — branchées par LigneConseil.
 // ══════════════════════════════════════════════════════════════════════════════
 import { quandDe } from './moteur.js';
+import { localeCourante } from '../i18n/index.js';
 
 const entier = (x) => Number.isInteger(x) && x >= 0;
 
@@ -176,7 +177,7 @@ export const REGLES = [
       if (!v.length) return { ailleurs: true };
       const noms = v.map((c) => String(c && c.login || '')).filter(Boolean);
       const jours = Math.max(...v.map((c) => Number(c && c.jours) || 0));
-      const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+      const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
       const phrase = v.length === 1 && noms[0] && Number.isFinite(Number(v[0].lu)) && dateCourte(Number(v[0].lu))
         ? { cle: 'rc.compte.ventes', v: { compte: noms[0], date: dateCourte(Number(v[0].lu)) } }
         : v.length === 1 && noms[0] && jours >= 2

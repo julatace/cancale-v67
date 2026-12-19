@@ -166,11 +166,19 @@ const bloc = (pg) => pg.evaluate(() => { const b = document.querySelector('[data
       await pg.waitForTimeout(9000);
       const n = (await numerosLocaux(pg)) || {};
       const num = (id) => (n[id] && n[id].numero) || '—';
-      dit(num(2001) === '1' && num(2002) === '2' && num(2005) === '3', 'dans l\'ORDRE DE MISE EN LIGNE : 2001 → 1, 2002 → 2, 2005 → 3', `${num(2001)} / ${num(2002)} / ${num(2005)}`);
+      // (17 déc., bancs réparés) ⚠️ Décision de Julien du 14 déc. (numeros-partout, docs/passation/historique-numeros.md :
+      // « on ne doit pas retrouver une annonce sans numéro ») : la coupure ne retient PLUS aucune annonce — une annonce
+      // d'avant la coupure, ou sans date lisible, reçoit elle aussi un N° NEUF (jamais son ancien « B… »). Ce banc disait
+      // l'inverse (« ne reçoit rien ») ; l'exigence gardée : les N° neufs suivent l'ORDRE DE MISE EN LIGNE des annonces
+      // datées (2003 avant la coupure < 2001 < 2002 < 2005), chacune le sien, tous de la nouvelle série 1…5.
+      const neufs = [2003, 2001, 2002, 2005].map(num);
+      const croissant = neufs.every((x, i) => /^\d+$/.test(x) && (i === 0 || Number(x) > Number(neufs[i - 1])));
+      dit(croissant, 'dans l\'ORDRE DE MISE EN LIGNE : 2003 (avant la coupure) < 2001 < 2002 < 2005, des N° neufs', neufs.join(' / '));
       dit(num(2005) !== 'B30', 'la paire republiée avec la PHOTO de l\'ancienne B30 ne reprend PAS B30');
-      dit(!n[2003] && !n[2004], 'une annonce d\'AVANT la coupure, ou sans date lisible, ne reçoit rien toute seule', `${num(2003)} / ${num(2004)}`);
+      const tous = [2001, 2002, 2003, 2004, 2005].map(num);
+      dit(tous.every((x) => /^[1-5]$/.test(x)) && new Set(tous).size === 5, 'chaque annonce, même d\'AVANT la coupure ou sans date lisible, reçoit un N° NEUF (1 à 5, chacune le sien, jamais un « B… »)', tous.join(' / '));
       const pool = ((await poolLocal(pg)) || []).map(String);
-      dit(['1', '2', '3'].every((x) => pool.includes(x)) && pool.includes('B30') && pool.includes('B7'), 'le pool garde les anciens (B…) et brûle 1, 2, 3');
+      dit(['1', '2', '3', '4', '5'].every((x) => pool.includes(x)) && pool.includes('B30') && pool.includes('B7'), 'le pool garde les anciens (B…) et brûle 1 à 5');
       const fautif = etat.ecrits.some((d) => Object.values(d.vinted_annonce_numeros || {}).some((e) => e && /^(30|7)$/.test(String(e.numero))));
       dit(!fautif && etat.ecrits.length > 0, 'ce qui repart au nuage ne porte aucun « 30 » ni « 7 » (un ancien numéro sans sa lettre)', `${etat.ecrits.length} écriture(s)`);
       dit(!(await bloc(pg)), 'aucun bloc « écran périmé » quand la version est la bonne');
@@ -302,7 +310,8 @@ const bloc = (pg) => pg.evaluate(() => { const b = document.querySelector('[data
       const t0 = await R.innerText();
       dit(!/B125/.test(t0), 'les exemples ne proposent pas « B125 » (la lettre des anciens, que l\'app refuse)', (t0.match(/[^\n]*à la main[^\n]*/) || [''])[0]);
       const prefixe = () => pg.evaluate(() => localStorage.getItem('vrm_num_prefixe'));
-      await R.getByRole('button', { name: /lettre/i }).first().click();
+      // (17 déc., bancs réparés) le choix est un segmenté natif depuis le 20 nov. (src/natif/Segmente.jsx : `role="radio"`) — la même pilule.
+      await R.locator('[role="radio"], button').filter({ hasText: /lettre/i }).first().click();
       await pg.waitForTimeout(1200);
       const p1 = await prefixe();
       dit(p1 == null || p1 === '""', '« Avec une lettre » n\'enregistre RIEN tout seul (la série change à la lettre tapée)', `vrm_num_prefixe = ${p1}`);

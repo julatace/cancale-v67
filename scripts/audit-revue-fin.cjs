@@ -32,7 +32,6 @@ const MUTATIONS = {
   'M75 reprise sans relire la pièce': [['api/_lib/facture-pro.js', "      repris = l === null || (l && (l.number == null || l.number === ''));", '      repris = true;']],
   'M78 pas de verrou': [['api/_lib/ebay-agent.js', 'doublon=items.some(enCours);', 'doublon=false;']],
   'M92 lecture par vendeur': [['api/_lib/relances-essai.js', "  const enLot = await lireLignesEnLot(essais.filter((a) => a && a.statut === 'trialing').map((a) => String(a.owner || '').toLowerCase()));", '  const enLot = null;']],
-  'B113 panne = 401': [['api/_lib/detourage.js', "  if (u === undefined) { res.status(503).json({ ok: false, reason: 'auth-pas-su' }); return; }   // (12 nov., B113)\n", '']],
   'B137 sonde à chaque requête': [['api/_lib/session.js', '  if (Date.now() < _sondeEnPanneJusqua) return true;\n', '']],
   'A pas su : facture à 0 €': [['src/App.jsx', "  if (v == null || !(v > 0)) throw new Error('prix de vente pas lu — aucune facture');", '  if (v == null) return 0;']],
   'A pas su : stock affiché à 0 €': [['src/App.jsx', '    if (a != null) { affiche += a; marcheAffiche += m; }', '    affiche += (a || 0); marcheAffiche += m;']],
@@ -252,16 +251,11 @@ process.on('exit', (c) => { if (!fini) { console.log('❌ audit-revue-fin : arr�
     dit(/const enLot = await lireLignesEnLot\(/.test(src) && /enLot && enLot\.get\(owner\)/.test(src), 'M92 le passage des relances lit en lot');
   });
 
-  // ── S-B113 : détourage, panne de connexion ────────────────────────────────
+  // ── S-B113 : détourage, panne de connexion — (18 déc., sans-cle-detourage) la route de détourage serveur est RETIRÉE
+  //    (api/_lib/detourage.js n'existe plus : le détourage se fait dans le navigateur, sans clé). Ce qui reste à tenir :
+  //    elle n'existe plus, et /api/ai ne lit plus aucune session (scripts/audit-photoroom-cle.cjs l'exécute).
   await essaie('B113', async () => {
-    const dt = await importer('api/_lib/detourage.js');
-    panne = (u) => (u.includes('/auth/v1/user') ? rep('<html>503</html>', 503) : undefined);
-    const res = { code: 0, corps: null, status(c) { this.code = c; return this; }, json(x) { this.corps = x; return this; }, setHeader() {} };
-    await dt.handleDetourage({ method: 'POST', query: {}, headers: { authorization: 'Bearer a.b.c' }, body: {} }, res);
-    const res2 = { code: 0, corps: null, status(c) { this.code = c; return this; }, json(x) { this.corps = x; return this; }, setHeader() {} };
-    await dt.handleDetourage({ method: 'GET', query: { usage: '1' }, headers: { authorization: 'Bearer a.b.c' } }, res2);
-    panne = null;
-    dit(res.code === 503 && res2.code === 503, 'B113 service de connexion en panne ⇒ 503 (réessaie), pas « pas de session » (401)', [res.code, res2.code]);
+    dit(!fs.existsSync(path.join(R, 'api', '_lib', 'detourage.js')) && !/utilisateurDe|handleDetourage/.test(sansCommentaires(lire('api/ai.js'))), 'B113 plus de route de détourage serveur (rien à mettre en panne)');
   });
 
   // ── S-B137 : la sonde du cloisonnement ────────────────────────────────────
@@ -276,8 +270,7 @@ process.on('exit', (c) => { if (!fini) { console.log('❌ audit-revue-fin : arr�
 
   // ── Basses jugées sur le code (sans commentaires) ─────────────────────────
   {
-    const dt = sansCommentaires(lire('api/_lib/detourage.js'));
-    dit(/const cacheOk = await ecrireCache\(/.test(dt) && /cacheOk \? \{\} : \{ cache: false \}/.test(dt), 'B114 un cache de détourage raté est DIT (`cache:false`)');
+    // (18 déc.) B114 : le cache de détourage serveur n'existe plus (le détourage se fait dans le navigateur).
     const pa = sansCommentaires(lire('api/_lib/parrainage.js'));
     dit(/return await patch\(ligne\.filleul, \{ credit_parrain_le/.test(pa) && /if \(!\(await patch\(owner, \{ credit_filleul_le/.test(pa), 'B135 crédit fait mais pas noté ⇒ « à réessayer » (Stripe rejoue, la marque évite un second crédit)');
     const wi = sansCommentaires(lire('api/widget.js'));

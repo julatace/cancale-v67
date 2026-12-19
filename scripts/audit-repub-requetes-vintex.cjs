@@ -19,6 +19,10 @@
 //   Q8  la porte (`vintedPageRepub`) refuse toute autre écriture (prix, mise à jour, favoris) : rien ne part
 //   Q9  403 sur une photo ⇒ pause posée, ni brouillon ni suppression ; « Dupliquer » ⇒ jamais de suppression
 //   Q10 `vrmRepubChemin: 'formulaire'` ⇒ le formulaire (réserve), aucune écriture fabriquée par le fond
+//   Q13 (18 déc.) une mise en ligne ACCEPTÉE (identifiant rendu) pas vue dans la page 1 du dressing : relue par son identifiant
+//       (en ligne ⇒ « fait ») ; sinon « Publiée, Vinted vérifie », suivie seule (3–8 min au hasard, lecture seule), jamais « à reprendre »
+//   Q12 (18 déc.) la page sans meta : le jeton de SA config passe avant celui gardé par le fond (périmé) ; aucun jeton dans la
+//       page ⇒ celui du fond en dernier recours
 //   Q11 (16 déc., 5.670) brouillon refusé en 429, 403 ou par un captcha ⇒ la phrase dit quoi, jusqu'à quand (l'heure de la
 //       pause POSÉE) et le geste (« Captcha sur Vinted … Résous-le dans l'onglet Vinted, puis touche « Reprendre » ») ; un 422
 //       garde sa phrase ; aucune suppression
@@ -44,6 +48,10 @@ const MUTATIONS = {
   'dupliquer-supprime': ["if (!dupliquer) {\n    etapeRepub(id, 'suppression');", "if (true) {\n    etapeRepub(id, 'suppression');"],
   'refus-muet': ['async function phraseRefusRepub(rb, uid, frein, quoi) {\n  const st = Number(rb && rb.status) || 0;', 'async function phraseRefusRepub(rb, uid, frein, quoi) { return null;\n  const st = Number(rb && rb.status) || 0;'],
   'refus-sans-captcha': ['  if (captcha) return { code: \'verification\'', '  if (false) return { code: \'verification\''],
+  'jeton-fond-dabord': ["        const differe = !!(csrf && RE_J.test(String(csrfFond || '')) && String(csrfFond) !== csrf);\n        if (!csrf && RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }\n        // </jeton-page-repub-regle>", "        const differe = false; if (RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }\n        // </jeton-page-repub-regle>"],
+  'sans-relecture-id': ["if (vu !== true && idRendu && (await annonceParId(acc, nouvelIdV)) === 'en-ligne') vu = true;", ''],
+  'verif-a-reprendre': ["const reussi = verif || (sorte === 'republier'", "const reussi = (sorte === 'republier'"],
+  'suivi-delai-fixe': ['const suiviVerifDelai = () => tirerEntre(180000, 480000);', 'const suiviVerifDelai = () => 300000;'],
   'push-up': ['return { draft: d, parcel: null, push_up: false, upload_session_id: temp };', 'return { draft: d, parcel: null, push_up: true, upload_session_id: temp };'],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -74,22 +82,25 @@ function monter(o = {}) {
   const lignes = { main: { capturedAt: nowISO(), vinted_annonce_numeros: { '9101': { numero: '41' } } }, vinted_item_details: {},
     coffre_111_9101: { id: '9101', title: 'Nike Air Max 1', price: 60, desc: 'Nickel, boîte d’origine', photos: PHOTOS },
     vrm_vinted_modele: { '9101': { corps: JSON.stringify(MODELE), at: nowISO(), uid: '111' } } };
-  let n = 500;
+  let n = 500, publiee = false;
   const store = o.chemin ? { vrmRepubChemin: o.chemin } : { __repubRequetes: true };
   const f = faireFond({ src: BG, lignes, store, cdn: () => ({ status: 200 }), ecritureKO: (id) => !!o.coffreKO && /^coffre_/.test(id),
     vinted: (e) => {
       if (e.methode === 'GET' && /\/item_upload\/items\/9101$/.test(e.chemin)) return { status: 200, body: MODELE };
-      if (e.methode === 'GET' && /\/item_upload\/items\/\d+$/.test(e.chemin)) return { status: 200, body: { item: { id: 88001, is_draft: true } } };
+      if (e.methode === 'GET' && /\/item_upload\/items\/\d+$/.test(e.chemin)) return publiee && o.parId ? (typeof o.parId === 'function' ? o.parId() : o.parId) : { status: 200, body: { item: { id: 88001, is_draft: true } } };
       if (e.methode === 'POST' && /\/item_upload\/attributes$/.test(e.chemin)) return { status: 200, body: { attributes: [] } };
       if (e.methode === 'POST' && /\/api\/v2\/photos$/.test(e.chemin)) { n++; if (o.photo403 && n === 502) return { status: 403, body: {} }; if (o.photoRefus && n === 502) return { status: 422, body: { code: 99 } }; return { status: 200, body: { id: n, orientation: 0, ai_detected: false, c2pa_read_error: 'other', digital_source_type: [] } }; }
       if (e.methode === 'POST' && /\/item_upload\/drafts$/.test(e.chemin)) return o.brouillon || { status: 200, body: { draft: { id: 88001 } } };
-      if (e.methode === 'POST' && /\/item_upload\/drafts\/\d+\/completion$/.test(e.chemin)) return { status: 200, body: { item: { id: 88001 } } };
+      if (e.methode === 'POST' && /\/item_upload\/drafts\/\d+\/completion$/.test(e.chemin)) { publiee = true; return o.completion || { status: 200, body: { item: { id: 88001 } } }; }
       if (e.methode === 'POST' && /\/items\/9101\/delete$/.test(e.chemin)) return { status: 200, body: {} };
       if (e.methode === 'GET' && /\/wardrobe\/111\/items/.test(e.chemin)) return o.dressing || { status: 200, body: { items: [{ id: 88001, is_draft: false }] } };
       return { status: 404, body: {} };
     } });
   f.ctx.__vrmPausesVues = [];
-  if (!o.sansJeton) f.ctx.document = { cookie: 'anon_id=anon-banc', querySelector: (q) => (q === 'meta[name="csrf-token"]' ? { getAttribute: () => JETON } : null), scripts: [] };
+  // 18 déc. : la page de vinted.fr n'a plus de balise meta (mesuré chez Julien : `repub_csrf_entete` 17, `meta` 0) — `jetonConfig`
+  //    sert le jeton là où la page le tient maintenant (sa config CSRF_TOKEN), sans meta.
+  if (o.jetonConfig) f.ctx.document = { cookie: 'anon_id=anon-banc', querySelector: () => null, scripts: [{ textContent: 'self.__next_f.push([1,"{\\"CSRF_TOKEN\\":\\"' + JETON + '\\",\\"X\\":1}"])' }] };
+  else if (!o.sansJeton) f.ctx.document = { cookie: 'anon_id=anon-banc', querySelector: (q) => (q === 'meta[name="csrf-token"]' ? { getAttribute: () => JETON } : null), scripts: [] };
   else f.ctx.document = { cookie: '', querySelector: () => null, scripts: [] };
   return f;
 }
@@ -148,10 +159,13 @@ const pauses = (f) => (f.ctx.__vrmPausesVues || []).filter((p) => /^repubpage_/.
   { const g = monter(); const rr = await republier(g, { versBrouillon: true });
     dit(rr.etape === 'fait' && rr.brouillon === true && seq(g) === 'LAPPBS' && !Object.keys(g.store.vrmRepubAttente || {}).length, '« Publier automatiquement » éteint : le brouillon reste, aucune mise en ligne planifiée', `${seq(g)} ${JSON.stringify(rr)}`.slice(0, 300)); }
   console.log('Q5 · « fait » seulement vu');
+  // 18 déc. : absente de la page 1 du dressing ET encore brouillon relue par son identifiant ⇒ « Vinted vérifie » (Q13), jamais « fait ».
   { const g = monter({ dressing: { status: 200, body: { items: [{ id: 77 }] } } }); await republier(g); const fn = await publierMaintenant(g);
-    dit(fn && fn.etape === 'incertain', 'Q5 absente du dressing ⇒ « incertain », jamais « fait »', JSON.stringify(fn)); }
+    dit(fn && fn.etape !== 'fait', 'Q5 absente du dressing (et pas en ligne par son identifiant) ⇒ jamais « fait »', JSON.stringify(fn)); }
   { const g = monter({ dressing: { status: 500, body: {} } }); await republier(g); const fn = await publierMaintenant(g);
-    dit(fn && fn.etape === 'incertain', 'Q5 dressing pas lu ⇒ « incertain » (« pas su » ne vaut pas « oui »)', JSON.stringify(fn)); }
+    dit(fn && fn.etape !== 'fait', 'Q5 dressing pas lu ⇒ jamais « fait » (« pas su » ne vaut pas « oui »)', JSON.stringify(fn)); }
+  { const g = monter({ dressing: { status: 200, body: { items: [{ id: 77 }] } }, completion: { status: 200, body: { code: 0 } } }); await republier(g); const fn = await publierMaintenant(g);
+    dit(fn && fn.etape === 'incertain', 'Q5 Vinted n’a rendu AUCUN identifiant et l’annonce n’est pas vue ⇒ « incertain » (rien à suivre)', JSON.stringify(fn)); }
   console.log('Q6 · jamais de suppression sans brouillon prouvé');
   { const g = monter({ brouillon: { status: 422, body: { code: 99, message: 'refus' } } }); const rr = await republier(g);
     dit(!/S/.test(seq(g)) && rr.etape === 'echec', 'Q6 brouillon refusé ⇒ aucune suppression, l’annonce reste en ligne', `${seq(g)} ${rr.etape}`); }
@@ -192,6 +206,50 @@ const pauses = (f) => (f.ctx.__vrmPausesVues || []).filter((p) => /^repubpage_/.
     dit(!/S/.test(seq(g)) && rr.etape === 'echec' && t.startsWith("Captcha sur Vinted (403) : le brouillon n'est pas parti. Résous-le dans l'onglet Vinted, puis touche « Reprendre ».") && rr.rjCode === 'verification', 'Q11 captcha ⇒ « Captcha sur Vinted (403) … Résous-le dans l’onglet Vinted, puis touche « Reprendre » »', t); }
   { const g = monter({ brouillon: { status: 422, body: { code: 99, message: 'refus' } } }); const rr = await republier(g); const t = String(rr.raison || '');
     dit(/^Vinted a refusé le brouillon \(422/.test(t) && !('rjCode' in rr), 'Q11 422 (un champ) ⇒ la phrase du refus, inchangée', t); }
+  console.log('Q12 · le jeton que la PAGE tient maintenant, jamais celui gardé par le fond (18 déc.)');
+  //  Mesuré chez Julien (diag de l'extension) : `repub_csrf_entete` 17 fois, `meta` 0, `config` 0 — chaque écriture de la
+  //  republication partait avec le jeton gardé par le fond, qui peut dater d'une session d'avant (le 403 ACCESS_DENIED des
+  //  favoris le 8 déc. : `2026-12-08-requetes-vintex.md`). La page tient son jeton dans sa config : il passe d'abord.
+  { const g = monter({ jetonConfig: true });
+    const PERIME = 'jeton-perime-d-une-session-d-avant-0000';
+    await g.envoyer({ from: 'cancale-content', domain: 'www.vinted.fr', canal: 'sur', kind: 'csrf', csrf: PERIME }, { tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, url: 'https://www.vinted.fr/inbox', frameId: 0 });
+    const rr = await republier(g); const W = ecr(g); const jetons = W.map((x) => (x.entetes || {})['x-csrf-token']);
+    dit(rr && rr.accepte === true && seq(g) === 'LAPPBS' && jetons.length === 5 && jetons.every((t) => t === JETON), 'Q12 sans meta : chaque écriture porte le jeton de la config de la PAGE, jamais l’en-tête périmé gardé par le fond', JSON.stringify(jetons));
+    const dg = JSON.stringify(g.j.diags.filter((k) => /csrf/.test(k)));
+    dit(/repub_csrf_config/.test(dg) && /repub_csrf_fond_perime/.test(dg) && !/repub_csrf_entete/.test(dg), 'Q12 diagnostic : source « config » et « fond périmé » notés, jamais « entete »', dg.slice(0, 300)); }
+  { const g = monter({ sansJeton: true }); g.ctx.document = { cookie: '', querySelector: () => null, scripts: [] };
+    await g.envoyer({ from: 'cancale-content', domain: 'www.vinted.fr', canal: 'sur', kind: 'csrf', csrf: 'jeton-garde-par-le-fond-0123456789' }, { tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, url: 'https://www.vinted.fr/inbox', frameId: 0 });
+    const rr = await republier(g); const W = ecr(g);
+    dit(W.length > 0 && W.every((x) => (x.entetes || {})['x-csrf-token'] === 'jeton-garde-par-le-fond-0123456789'), 'Q12 la page n’en tient aucun : le jeton gardé par le fond reste le dernier recours (rien inventé)', JSON.stringify(rr && rr.raison)); }
+  console.log('Q13 · une mise en ligne ACCEPTÉE se suit par son identifiant (18 déc., capture de Julien : « 0 sur 1 · à reprendre »)');
+  //  Mesuré (repub_trace du 18 déc.) : completion 200, `item.id` rendu ; la page 1 du dressing (20 par pertinence) ne la montrait
+  //  pas encore. Avant : « incertain » ⇒ « Faites : 0 · à reprendre : 1 », « En ligne · arrêtée ici ».
+  const PAS_DANS_PAGE1 = { status: 200, body: { items: [{ id: 77 }, { id: 78 }] } };
+  { const g = monter({ dressing: PAS_DANS_PAGE1, parId: { status: 200, body: { item: { id: 88001, is_draft: false } } } }); await republier(g); const fn = await publierMaintenant(g);
+    const apres = g.j.vinted.filter((v) => v.methode !== 'GET' && /completion$/.test(v.chemin)).length;
+    dit(fn && fn.etape === 'fait' && fn.nouvelId === '88001' && apres === 1, 'Q13 pas dans la page 1 du dressing mais relue EN LIGNE par son identifiant ⇒ « fait » (une seule mise en ligne)', JSON.stringify(fn)); }
+  { const g = monter({ dressing: PAS_DANS_PAGE1, parId: { status: 200, body: { item: { id: 88001, is_draft: true } } } }); await republier(g); const fn = await publierMaintenant(g);
+    const sv = (g.store.vrmRepubVerif || {})['9101'] || null; const ms = sv ? Number(sv.du) - Date.now() : 0;
+    dit(fn && fn.etape === 'verification' && fn.accepte === true && fn.nouvelId === '88001' && /Vinted la vérifie/.test(String(fn.raison || '')), 'Q13 acceptée, pas encore relue en ligne ⇒ « Publiée : Vinted la vérifie », jamais « incertain » ni « à reprendre »', JSON.stringify(fn));
+    dit(sv && sv.nouvelId === '88001' && ms >= 170000 && ms <= 490000, 'Q13 suivie seule par son identifiant, prochaine relecture au hasard dans 3 à 8 min', JSON.stringify(sv));
+    // Le suivi, l'heure passée, encore en vérification : une LECTURE, aucune écriture chez Vinted, la suivante replanifiée.
+    const avant = ecr(g).length; sv.du = Date.now() - 1; g.store.vrmRepubVerif = { '9101': sv };
+    await g.ctx.suiviVerifTick();
+    const sv2 = (g.store.vrmRepubVerif || {})['9101'];
+    dit(ecr(g).length === avant && sv2 && sv2.n === 1 && Number(sv2.du) > Date.now(), 'Q13 le suivi ne fait AUCUNE écriture chez Vinted (lecture seule) et replanifie', JSON.stringify({ avant, apres: ecr(g).length, sv2 })); }
+  { let enLigne = false;
+    const g = monter({ dressing: PAS_DANS_PAGE1, parId: () => ({ status: 200, body: { item: { id: 88001, is_draft: !enLigne } } }) }); await republier(g); await publierMaintenant(g);
+    const sv = (g.store.vrmRepubVerif || {})['9101']; if (sv) sv.du = Date.now() - 1;
+    enLigne = true; await g.ctx.suiviVerifTick();
+    const vb = ((g.lignes['coffre_111_9101'] || {}).versBrouillon) || {};
+    dit(!(g.store.vrmRepubVerif || {})['9101'] && vb.etat === 'fait' && String(vb.nouvelId) === '88001', 'Q13 relue en ligne par son identifiant au suivi ⇒ « fait » rangé, le suivi s’arrête', JSON.stringify({ etat: vb.etat, n: vb.nouvelId, reste: Object.keys(g.store.vrmRepubVerif || {}) })); }
+  { const g = monter(); await g.ctx.planifierSuiviVerif({ id: '9201', uid: '111', nouvelId: '88002' }); await g.ctx.planifierSuiviVerif({ id: '9202', uid: '111', nouvelId: '88003' });
+    const v = g.store.vrmRepubVerif || {}; const d1 = Number((v['9201'] || {}).du), d2 = Number((v['9202'] || {}).du);
+    dit(Math.abs(d1 - d2) > 1000, 'Q13 deux relectures de suivi : deux délais différents (jamais le même)', `${d1} ${d2}`); }
+  { const g = monter();
+    const fm = g.ctx.finModif('republier', { modif: { id: '9101', sorte: 'republier', preuves: { coffre: 1, brouillon: 2, supprimee: 3 } } }, { id: '9101' }, { accepte: true, etape: 'verification', nouvelId: '88001', nouveau: 54 }, null, null);
+    const l = fm && fm.bilan && fm.bilan[fm.bilan.length - 1];
+    dit(l && l.ok === true && l.verif === true && !l.erreur && l.apres && l.apres.id === '88001', 'Q13 le bilan la compte FAITE (« Vinted vérifie »), sans « à reprendre » ni « Reprendre »', JSON.stringify(l)); }
   console.log(ko ? `\n❌ republier comme Vintex : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ republier comme Vintex : ${ok} contrôles`);
   process.exit(ko ? 1 : 0);
 })();

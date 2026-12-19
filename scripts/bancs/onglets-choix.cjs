@@ -162,7 +162,7 @@ async function sites(nav, b, erreursTout) {
 
 // ── (13 déc., revue navigation n° 2-7, 12, 14, 23) Les places de SA barre, les espaces de site et leurs rubriques, au téléphone ──
 //   N1 Stock dans SA barre : allumé, son titre « Stock », AUCUN rond de retour dans la tête (n° 3) ;
-//   N2 « Plus » = le Menu AVEC la barre, « Plus » allumé, pas de croix (n° 3, 4 ; K6) ; Messages depuis Plus : le rond ramène au Menu (n° 5) ;
+//   N2 « Plus » = le Menu AVEC la barre, « Plus » allumé, pas de croix (n° 3, 4 ; K6) ; Messages depuis Plus : le rond dit « Plus » et y ramène (n° 5) ;
 //   N3 Messages et E-mails dans SA barre : allumés, aucun rond de retour, E-mails garde son titre (n° 4) ;
 //   N4 Vestiaire : SON espace, puis la rubrique Annonces — l'onglet Vestiaire reste allumé (pas « Plus », n° 2, 23), UN seul titre
 //      « Annonces », pas de « ‹ Annonces » en double de « Tous les sites » (n° 7) ; « Tous les sites » montre tous les sites (n° 6) ;
@@ -189,7 +189,8 @@ async function navigation(nav, b, sombre, erreursTout) {
     const lib = await pg.evaluate(() => { const r = document.querySelector('[data-n-tete] [data-v4-retour="messages"]'); return r ? r.getAttribute('aria-label') : null; });
     await toucher(pg, '[data-n-tete] [data-v4-retour="messages"]').catch(() => {}); await pg.waitForTimeout(1500);
     const n2b = { lib, ecran: await ecranVu(pg) };
-    dit(n2b.ecran === 'menu' && /Menu/.test(n2b.lib || ''), `N2 ${t} : Messages ouvert depuis Plus — le rond dit « Menu » et y ramène (n° 5)`, n2b);
+    // (17 déc., revue « Plus ») la page ouverte par l'onglet « Plus » s'appelle « Plus » : le rond dit « Plus » (jamais « Menu » sous un onglet « Plus »)
+    dit(n2b.ecran === 'menu' && /Plus/.test(n2b.lib || '') && !/Menu/.test(n2b.lib || ''), `N2 ${t} : Messages ouvert depuis Plus — le rond dit « Plus » et y ramène (n° 5)`, n2b);
     erreursTout.push(...erreurs); await ctx.close(); }
   { const choix = JSON.stringify({ v: 1, barre: ['journee', 'messages', 'emails', 'vestiaire'], rev: 1, at: 1 });
     const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre, b: avecChoix(b, choix), url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });

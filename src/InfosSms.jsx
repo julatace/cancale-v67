@@ -7,8 +7,9 @@
 import { aExpedierVc } from '../api/_lib/vestiaire-regle.js';   // (15 nov.) « à expédier » : l'état le plus frais gagne
 import React from 'react';
 import { lignesInfosSms } from './infosSms.js';
+import { localeCourante } from './i18n/index.js';
 
-const jourFr = (j) => { const d = new Date(String(j).slice(0, 10) + 'T12:00:00Z'); return Number.isFinite(d.getTime()) ? d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : ''; };
+const jourFr = (j) => { const d = new Date(String(j).slice(0, 10) + 'T12:00:00Z'); return Number.isFinite(d.getTime()) ? d.toLocaleDateString(localeCourante(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : ''; };
 const aujourdhuiParis = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()); } catch (_) { return ''; } };
 
 // Les lignes montrées pour une source (la règle de cet écran, une fois).

@@ -83,7 +83,8 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       const b = baseCapture(); vieillir(b, T5);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', style: '', b });
       await pg.waitForFunction(() => !!document.querySelector('[data-lecture-ancienne]'), null, { timeout: 30000 }).catch(() => {});
-      await pg.waitForFunction(() => !!document.querySelector('[data-adist-jour="eteint"]'), null, { timeout: 15000 }).catch(() => {});
+      // (19 déc., train) 30 s, comme la lecture ancienne juste au-dessus : sous une CI chargée l'état « éteint » arrivait après 15 s.
+      await pg.waitForFunction(() => !!document.querySelector('[data-adist-jour="eteint"]'), null, { timeout: 30000 }).catch(() => {});
       // (9 déc., maquettes v4 01 et 19) Au téléphone v4, Aujourd'hui n'a que Scanner et Messages en haut : la ligne « N choses à
       // régler » et sa feuille vivent EN TÊTE DE MESSAGES (la bulle d'Aujourd'hui y mène, sa pastille compte les alertes). Le banc
       // y va par la bulle, comme Julien, puis juge la même règle. Ailleurs (ordinateur, ancien design), Aujourd'hui.
@@ -119,7 +120,9 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
         // (10 déc.) La porte est jugée VUE : l'écran Argent monte d'abord caché (« vrm-attente-cache », visibility: hidden) le temps
         // de sa lecture ; une porte cachée n'a aucun texte lisible (innerText vide). On attend le FAIT (elle visible), 15 s au plus.
         const porteVue = () => [...document.querySelectorAll('[data-v2-prix-manquants]')].find((t) => t.getClientRects().length && getComputedStyle(t).visibility === 'visible' && !t.closest('[hidden],[inert]'));
-        await pg.waitForFunction(`(${porteVue.toString()})()`, null, { timeout: 15000 }).catch(() => {});
+        // (19 déc., train) 30 s : avec le volume du train, Argent se lit plus tard sous une CI chargée (la porte absente du DOM à 15 s,
+        // reproduit une fois sur cinq en local) — on attend toujours le FAIT, la règle jugée est la même.
+        await pg.waitForFunction(`(${porteVue.toString()})()`, null, { timeout: 30000 }).catch(() => {});
         q = await pg.evaluate(`(() => { const t = (${porteVue.toString()})() || document.querySelector('[data-v2-prix-manquants]'); if (!t) return null; const b = t.getBoundingClientRect();
           return { n: t.getAttribute('data-v2-prix-manquants'), texte: t.innerText.replace(/\\s+/g, ' '), bouton: t.tagName === 'BUTTON' && t.getAttribute('data-v2-porte') === 'prix', h: Math.round(b.height), w: Math.round(b.width) }; })()`);
         porteOk = !!(q && q.bouton); hDoigt = q ? Math.min(q.h, q.w) : 0;

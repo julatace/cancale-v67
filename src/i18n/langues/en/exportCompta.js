@@ -19,7 +19,7 @@ export default {
   "cexp.l.cotisation": "Estimated contribution",
   "cexp.ventesDerriere": "Sales behind this figure: {n}",
   "cexp.ventesPasLues": "Sales not read",
-  "cexp.aDaterJamais": "to date, never counted: {n}",
+  "cexp.aDaterJamais": "no payment date, never counted: {n}",
   "cexp.dejaDeclares": "already marked declared: {x}",
   "cexp.auMoins": "minimum figure (at least)",
   "cexp.pdfRecopier": "PDF to copy",

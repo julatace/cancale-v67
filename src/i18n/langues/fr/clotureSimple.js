@@ -139,7 +139,7 @@ export default {
   "clo.rSeuilsAnnee": "seuils de cette année pas vérifiés",
   "clo.rInvPublication": "liste pas encore lue : ouvre Annonces",
   "clo.rSeuilsPartiel": "sur un chiffre d’affaires minimum",
-  "clo.rPasSu": "pas su",
+  "clo.rPasSu": "—",
   "clo.fini": "J’ai fini",
   "clo.faite": "{annee} clôturée le {date}",
   "clo.rouvrir": "Rouvrir la liste",

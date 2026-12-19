@@ -15,10 +15,10 @@
 // Props : lignes [{ cle, o, titre, photo, prix (texte), prixNombre, t, num, compte, transporteur: { cle, nom, logo }, code, suivi,
 // etape, statut, limite 'AAAA-MM-JJ', manque, point { cle, nom, adresse, pointId, horaires, consigne, conflit }, groupe, champs }]
 // · undefined · null ; filtres ; menusPlus ; actions ; onAction ; compte ; majLe ; onRafraichir ; onOuvrir(l) ; onCode(l) ; haut ;
-// pied ; Icon ; peutRelier/onRelier ; lotDe/libelleDiviser/onDiviser.
+// pied ; Icon ; peutRelier/onRelier ; lotDe/libelleDiviser/onDiviser ; suiviLotDe/onSuiviLot (17 déc., le suivi d'un lot acheté).
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
-import { TableauTravail } from '../TableauTravail.jsx';
+import { TableauTravail, quandOuRien, quandRelatif, IconeCompte } from '../TableauTravail.jsx';
 import { useOrdinateur } from '../Coque.jsx';
 import { Plaque } from '../Plaque.jsx';
 import { Bouton, BoutonIcone } from '../Bouton.jsx';
@@ -79,7 +79,7 @@ function CodeRetrait({ l, onCode }) {
   );
 }
 // (4 déc., « date avec l'année complète ») « 29 nov. », l'année seulement si ce n'est pas celle-ci — la même forme que Ventes.
-const dateCourte = (ms) => { try { const d = new Date(ms); const o = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(undefined, o); } catch (_) { return ''; } };
+const dateCourte = (ms) => { try { const d = new Date(ms); const o = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(localeCourante(), o); } catch (_) { return ''; } };
 // L'intertitre d'un groupe : le POINT (une carte en tête de ses colis) ou la section (À renvoyer · En route · Historique).
 function TeteGroupe({ g, n, total }) {
   const nb = <span className="ac-g-n" data-ac-groupe-n={String(n)}>{n === total ? n.toLocaleString(localeCourante()) : tr('as.nSur', { n: n.toLocaleString(localeCourante()), total: total.toLocaleString(localeCourante()) })}</span>;
@@ -199,7 +199,8 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
         <span className="ak-ct-photo">{x.vignette}</span>
         <span className="ak-ct-texte">
           <button type="button" className="n-ct-ouvrir ak-ct-titre ak-ct-ouvrir" onClick={() => x.ouvrir(l)} aria-pressed={x.selection ? (x.coche ? 'true' : 'false') : undefined}>{l.titre || tr('tableau.sansTitre')}</button>
-          <span className="ak-ct-sous">{l.sous}</span>
+          {/* (18 déc., rangees-articles) au téléphone aussi : « 32 € · 👤 compte · le reste » (le compte : plusieurs comptes seulement) */}
+          <span className="ak-ct-sous" data-tt-meta="">{l.prixArticle ? <b className="n-tt-article-prix" data-tt-prix-article="">{l.prixArticle}</b> : null}{x.plusieursComptes && l.compteArticle ? <span className="n-tt-article-qui" data-tt-compte-article={l.compteArticle}><IconeCompte/><span className="n-tt-article-qui-nom">{l.compteArticle}</span></span> : null}{l.sous ? <span className="n-tt-article-reste">{l.sous}</span> : null}</span>
         </span>
         {x.selection ? <span className="n-tt-rond" data-coche={x.coche ? '1' : undefined} aria-hidden="true"/> : <BoutonIcone libelle={tr('ak.suivi.titre')} icone={ic('truck')} onClick={(e) => { if (e) e.stopPropagation(); onSuivi(l); }} attrs={{ 'data-ak-geste': 'suivi' }}/>}
       </span>
@@ -208,7 +209,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
         <AnneauDelai d={l.delai}/>
         {l.transporteur && l.transporteur.nom ? <span className={'ak-ct-transp' + (l.transporteur.raison ? ' is-pas-dit' : '')} data-achat-transporteur={l.transporteur.cle || ''}
           data-achat-transporteur-raison={l.transporteur.raison || undefined} title={l.transporteur.raison ? tr('asc.raison.' + l.transporteur.raison) : undefined}>{l.transporteur.logo}<span>{l.transporteur.nom}</span></span> : null}
-        {l.t != null ? <span className="ak-ct-date">{jourCourtMs(l.t)}</span> : null}
+        {l.t != null ? <span className="ak-ct-date">{quandRelatif(l.t) || jourCourtMs(l.t)}</span> : null}
       </span>
       {l.statut === 'retirer' || l.suivi || (l.point && !(l.groupe && l.groupe.sorte === 'point' && l.groupe.point)) ? (
         <span className="ak-ct-bas">
@@ -220,7 +221,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
   );
 }
 
-export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], actions = [], onAction = null, compte = '', majLe, onRafraichir = null, onOuvrir = null, onCode = null, haut = null, pied = '', Icon = null, peutRelier = null, onRelier = null, lotDe = null, libelleDiviser = null, onDiviser = null, total = null, lireFrise = null, onExporter = null }) {
+export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], actions = [], onAction = null, compte = '', majLe, onRafraichir = null, onOuvrir = null, onCode = null, haut = null, pied = '', Icon = null, peutRelier = null, onRelier = null, lotDe = null, libelleDiviser = null, onDiviser = null, suiviLotDe = null, onSuiviLot = null, total = null, lireFrise = null, onExporter = null }) {
   const [onglet, setOngletBrut] = React.useState(lireOnglet);
   const setOnglet = (o) => { setOngletBrut(o); try { localStorage.setItem(MEMO_ONGLET, o); } catch (_) {} };
   const [suiviDe, setSuiviDe] = React.useState(null);
@@ -235,11 +236,14 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
     return { ...l, statut, statutLibelle: court, statutTitre: plein && plein !== court ? plein : '',
       // (2 déc.) Sous le titre, comme Kops : le prix payé, le vendeur (lu), le compte.
       // (3 déc., lot import-achats-csv) un achat venu d'un fichier importé le dit, discrètement, au bout de la ligne.
-      sous: [l.prix || '', mentionRecu(l.recuEtat) || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', l.compte || '', l.importe ? tr('aic.pastille') : '', l.via === 'kops' ? tr('kops.pastille') : l.via === 'vtools' ? tr('vtools.pastille') : ''].filter(Boolean).join(' · '),   // (15 déc., mentor) « Pas de reçu » juste après le prix : un long nom de compte ne la coupe jamais
+      // (18 déc., rangees-articles — Kops) le prix et le compte forment la ligne sous le titre (`prixArticle`, `compteArticle`, dessinés
+      // par le tableau : prix à l'encre, silhouette + pseudo) ; le reste suit en gris.
+      prixArticle: l.prix || '', compteArticle: l.compte || '',
+      sous: [mentionRecu(l.recuEtat) || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', suiviLotDe ? suiviLotDe(l) : '', l.importe ? tr('aic.pastille') : '', l.via === 'kops' ? tr('kops.pastille') : l.via === 'vtools' ? tr('vtools.pastille') : ''].filter(Boolean).join(' · '),   // (15 déc., mentor) « Pas de reçu » juste après le prix : un long nom de compte ne la coupe jamais
       delai: statut === 'retirer' ? delaiRetrait({ limite: l.limite || '', arriveeMs: l.arriveeMs || null, transporteur: (l.transporteur && l.transporteur.cle) || '' }, maintenant) : null,
       texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num : '', l.compte, l.transporteur && l.transporteur.nom, l.suivi && l.suivi.n, l.code, l.point && l.point.nom, l.point && l.point.adresse, l.champs && l.champs.vendeur, l.cle].filter(Boolean).join(' '),
       prixGrille: l.prix, attrs: { 'data-achat-tx': l.cle, 'data-achat-statut': statut, 'data-achat-onglet': l.onglet || 'averifier', 'data-achat-importe': l.importe ? '1' : undefined, 'data-achat-via': l.via || undefined, 'data-mentor-mention': mentionRecu(l.recuEtat) ? l.recuEtat : undefined } };
-  }) : lignes), [lignes, lotDe, maintenant]);
+  }) : lignes), [lignes, lotDe, suiviLotDe, maintenant]);
   const comptes = React.useMemo(() => compterOnglets(Array.isArray(rangees) ? rangees : []), [rangees]);
   const dansOnglet = React.useMemo(() => (Array.isArray(rangees) ? lignesDeLOnglet(rangees, onglet) : rangees), [rangees, onglet]);
   // (2 déc., comme Kops) Article (photo, titre, prix, vendeur) · Transporteur (logo, n° de suivi cliquable) · Point relais · Statut ·
@@ -257,7 +261,7 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
     { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => CATEGORIES_ACHAT.indexOf(l.statut) },
     { cle: 'delai', libelle: tr('ak.col.delai'), titreCourt: true, apresStatut: true, replieVide: true, vide: (l) => !l.delai, tri: (l) => (l.delai && Number.isFinite(l.delai.jours) ? l.delai.jours : l.delai && l.delai.depasse ? -1 : null), rendu: (l) => <AnneauDelai d={l.delai}/> },
     { cle: 'code', libelle: tr('tableau.col.code'), apresStatut: true, replieVide: true, vide: (l) => l.statut !== 'retirer', tri: (l) => l.code || null, rendu: (l) => <CelluleCode l={l} onCode={onCode} Icon={Icon}/> },
-    { cle: 'date', libelle: tr('ak.col.commande'), num: true, apresStatut: true, trierMenu: true, tri: (l) => valeurTriArticle(l, 'date'), rendu: (l) => (l.t != null ? <span className="ak-date" title={dateCourte(l.t)}>{jourCourtMs(l.t)}</span> : null) },
+    { cle: 'date', libelle: tr('ak.col.commande'), num: true, apresStatut: true, trierMenu: true, tri: (l) => valeurTriArticle(l, 'date'), rendu: (l) => { const q = quandOuRien(l.t, maintenant); return q ? <span className="ak-date">{q}</span> : null; } },   // (18 déc.) « il y a 26 min », comme Kops
     { cle: 'gestes', libelle: tr('ak.col.gestes'), titreCourt: true, apresStatut: true, tri: false, rendu: (l) => <Gestes l={l} onSuivi={setSuiviDe} onOuvrir={onOuvrir} Icon={Icon}/> },
   ];
   const statuts = CATEGORIES_ACHAT.map((c) => ({ cle: c, libelle: tr('tableau.achat.' + c), ton: TON[c] }));
@@ -273,6 +277,8 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
       // (21 nov., lot relier-code) « Relier à une vente / annonce » : la feuille inverse de « Lier à un achat » (un achat arrivé, libre).
       menuLigne={onOuvrir ? (l) => [{ cle: 'ouvrir', libelle: tr('tableau.ouvrir'), onClick: () => onOuvrir(l) }, ...(l.code && onCode ? [{ cle: 'code', libelle: tr('tableau.col.code'), onClick: () => onCode(l) }] : []),
         ...(onRelier && peutRelier && peutRelier(l) ? [{ cle: 'relier', libelle: tr('achats.relierA'), onClick: () => onRelier(l) }] : []),
+        // (17 déc., lot lots-achetes) « Suivi du lot » : la feuille du lot (src/natif/ecrans/LotAchete.jsx).
+        ...(onSuiviLot && suiviLotDe && suiviLotDe(l) ? [{ cle: 'suivi-lot', libelle: tr('lotsuivi.titre'), onClick: () => onSuiviLot(l) }] : []),
         ...(onDiviser && l.etape && l.etape.step !== 0 ? [{ cle: 'diviser', libelle: libelleDiviser ? libelleDiviser(l) : tr('lotachat.diviser'), onClick: () => onDiviser(l) }] : [])] : null}
       onOuvrir={onOuvrir} unite={(n) => tr('tableau.achats', { n })} uniteSur={(n, tot) => tr('as.nSur', { n: n.toLocaleString(localeCourante()), total: tr('tableau.achats', { n: total != null && total > tot ? total : tot }) })} placeholder={tr('tableau.chercherAchat')} haut={haut} pied={pied}
       ligneTel={(l) => ({ sousTitre: [l.statutLibelle, (l.point && l.point.nom) || (l.transporteur && l.transporteur.nom) || '', l.t != null ? dateCourte(l.t) : ''].filter(Boolean).join(' · '), valeur: l.prix || null, detailValeur: l.code || l.compte, ton: l.statut === 'retirer' ? 'accent' : 'neutre' })}

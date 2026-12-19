@@ -252,7 +252,7 @@ export async function notifierSuiviVinted(tx, uid) {
   });
   if (reserve === null) return { status: 503, raison: 'pas-su' };
   if (reserve === false) return { status: 200, envoye: false, raison: 'deja' };
-  const r = await sendPushToAll({ ...n, cat: relais ? 'colis' : 'suivi' });
+  const r = await sendPushToAll({ ...n, cat: relais ? 'colis' : 'suivi', ...(relais ? { evt: 'retirer', site: 'vinted' } : {}) });
   if (r && r.coupe) return { status: 200, envoye: false, raison: r.coupe === 'preference' ? 'preference' : 'abonnement' };
   // « Envoyée » seulement si un appareil l'a reçue (clé du serveur absente,
   // appareils illisibles ou aucun appareil : on le dit, sans mentir).

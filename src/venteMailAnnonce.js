@@ -64,6 +64,16 @@ export function venteMailNormale(v) {
 const msLu = (v) => (v == null || v === '' ? NaN : Number(v));   // null n'est pas l'heure 0 (« pas su »)
 const tsFiche = (f) => { const t = Date.parse(str(f && (f.repriseAt || f.numberedAt))); return Number.isFinite(t) ? t : null; };
 
+// (18 déc.) L'annonce `a` ({ id, uid, lu }) peut-elle être celle de la vente `n` ({ uid, t }) ? Même compte, lue AVANT
+// l'e-mail (une lecture plus récente fait foi), pas (re)numérotée après (une paire republiée). Exportée : la même règle
+// sert au lien par n° de transaction (src/ventesEmailAnnonces.js).
+export function annonceAdmise(a, n, fiches = {}) {
+  if (!a || !n || str(a.uid) !== str(n.uid)) return false;
+  const lu = msLu(a.lu); if (!Number.isFinite(lu) || !(lu < n.t)) return false;
+  const tf = tsFiche(fiches && fiches[str(a.id)]); if (tf != null && tf > n.t) return false;
+  return true;
+}
+
 // LES ANNONCES VENDUES PAR E-MAIL.
 //   ventes   : les e-mails de vente (lignes projetées et/ou lignes de Ventes) ; pas un tableau ⇒ rien (pas su) ;
 //   annonces : les annonces EN LIGNE de la dernière lecture complète — [{ id, uid, photo, lu }] (`lu` : l'heure de cette
@@ -79,12 +89,7 @@ export function venduesParMail({ ventes, annonces, liens = {}, fiches = {} } = {
   const parId = new Map();
   for (const a of annonces) { const id = str(a && a.id); if (id && !parId.has(id)) parId.set(id, a); }
   // L'annonce peut-elle être celle de cette vente ? même compte, lue AVANT l'e-mail, pas (re)numérotée après.
-  const admise = (a, n) => {
-    if (!a || str(a.uid) !== n.uid) return false;
-    const lu = msLu(a.lu); if (!Number.isFinite(lu) || !(lu < n.t)) return false;
-    const tf = tsFiche(fiches && fiches[str(a.id)]); if (tf != null && tf > n.t) return false;
-    return true;
-  };
+  const admise = (a, n) => annonceAdmise(a, n, fiches);
   const prises = new Map();   // id → [{ via, n }]
   const prendre = (id, via, n) => { const l = prises.get(id) || []; l.push({ via, n }); prises.set(id, l); };
   const parImage = new Map();

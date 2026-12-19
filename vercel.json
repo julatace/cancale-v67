@@ -139,6 +139,10 @@
     {
       "source": "/api/rappel-soir",
       "destination": "/api/ship-reminders?moment=soir"
+    },
+    {
+      "source": "/assets/(.*)",
+      "destination": "/api/compte?mode=asset-absent"
     }
   ],
   "headers": [

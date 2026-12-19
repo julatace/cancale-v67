@@ -28,4 +28,7 @@ export default {
   "edirect.retrait.pasprouvee": "vente pas prouvée chez eBay : rien retiré",
   "edirect.retrait.vintedN": "{n} masquées sur Vinted",
   "edirect.retrait.lbcN": "{n} retirées de Leboncoin",
+  "edirect.bientot": "Éteint · VRM l'allume dans l'heure",
+  "edirect.essai": "Pas encore allumé · nouvel essai dans l'heure",
+  "edirect.auto": "Allumé par VRM · tu peux l'éteindre",
 };

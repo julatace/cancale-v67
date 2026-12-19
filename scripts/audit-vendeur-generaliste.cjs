@@ -43,6 +43,12 @@ const PERMIS = [
   // (9 déc., photos-guidees) le nom de la vue « semelle » : montrée SEULEMENT dans la liste des vues Sneakers (src/photosGuidees.js
   // `VUES_PAR_CATEGORIE.sneakers`) ; les autres vendeurs ont leurs vues, jamais une semelle (audit-photos-guidees C).
   ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/enAttente.js`, /^"pg\.vue\.semelle"/, 'la vue « semelle » des seules photos guidées Sneakers', 'ligne']),
+  // (17 déc., compte-pro-siret) Les libellés OFFICIELS de la nomenclature NAF (INSEE), montrés seulement quand le registre
+  // dit que CE code est celui de l'entreprise du vendeur (src/compteProSiret.js `nafEnMots`) : le nom exact, jamais une catégorie.
+  // (18 déc., train #2226) les mêmes libellés, passés par la langue (`trOu('naf.c.…', '<libellé officiel>')`) : la ligne du module
+  // et la clé de chaque dictionnaire (NACE rév. 2 dans les autres langues) — toujours ces deux codes seulement.
+  ['src/compteProSiret.js', /^'47\.72A': \(\) => trOu\('naf\.c\.47\.72A', 'Commerce de détail de la chaussure'\),$|^'46\.42Z': \(\) => trOu\('naf\.c\.46\.42Z', 'Commerce de gros d\\'habillement et de chaussures'\),$/, 'libellés officiels NAF 47.72A et 46.42Z, montrés seulement pour SON code lu au registre', 'ligne'],
+  ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/trainRestes17.js`, /^"naf\.c\.(47\.72A|46\.42Z)"/, 'libellés officiels NAF 47.72A et 46.42Z (traduits), montrés seulement pour SON code lu au registre', 'ligne']),
   ['src/ebayRecherche.jsx', /^(>Pointure<|"Pointure")$/, 'critère de recherche eBay (veille) : la donnée elle-même s’appelle pointure (2 chiffres)'],
   ['src/operations/Operations.jsx', /Pointure/, 'le même critère de veille eBay (Organisation, retirée du menu)'],
   ['src/operations/metier.js', /Pointure attendue/, 'la validation du critère de veille eBay'],
@@ -72,6 +78,7 @@ const PERMIS = [
   ['src/i18n/langues/fr/avantPublier.js', /^"fa\.champ\.pointure"/, 'nom du champ pointure que le site demande (PublierAussi, liste des champs à choisir), montré seulement quand l’annonce porte ce champ (catégorie chaussure)', 'ligne'],
   ['src/i18n/langues/fr/correspondances.js', /^"corr\.champ\.pointure(EU)?"/, 'nom du champ pointure d’une correspondance, montré seulement quand la fiche porte ce champ (catégorie chaussure)', 'ligne'],
   ['src/i18n/langues/fr/plus.js', /^"plus\.(aide\.manque\.semelle|sujet\.mesures)"/, 'clés appelées par leur nom calculé : AideReponse.jsx écarte la semelle hors Sneakers (`sn`) et dit « mesures ? » (`.neutre`)', 'ligne'],
+  ['src/i18n/langues/fr/studioTuto.js', /^"tuto\.(angles\.pourquoi\.chaussures|famille\.chaussures|angle\.semelle)"/, '(18 déc., sans-cle-detourage) tuto du Studio photo : « Chaussures » est UNE famille parmi cinq (vêtements, sacs, bijoux, accessoires), déduite du titre de SON article ou choisie par lui — jamais imposée', 'ligne'],
   ['src/infosPaire.js', /^'Longueur de semelle : \{v\} cm\.'$/, 'phrase de la semelle saisie : le champ n’existe que chez Sneakers (InfosPaire.jsx, `sn`), AideReponse l’écarte sinon'],
   ['src/autreTaille/autreTaille.js', /^'\(\?:taille\|pointure/, 'expression de lecture d’un titre (aucun texte affiché)'],
   ['src/ventes/marqueTaille.js', /^'\(\?:\^\|\[\^a-z0-9\]\)\(\?:taille\|pointure/, 'expression de lecture d’un titre (aucun texte affiché)'],

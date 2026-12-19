@@ -27,7 +27,7 @@
 .sr-ecran {
   display: flex; flex-direction: column; gap: 0;
   color: var(--sr-page); font-family: var(--sb-police-texte, -apple-system, system-ui, sans-serif);
-  font-feature-settings: "tnum" 1, "lnum" 1; font-variant-numeric: tabular-nums;
+  font-feature-settings: "lnum" 1;   /* (16 déc.) sans « tnum » : un écran de texte ; les nombres portent le leur */
 }
 :root[data-theme="dark"] .sr-ecran, :root[data-theme="dark"] .sr-feuille {
   --sr-page: var(--v2-page-texte, #F6F7F9); --sr-page-muet: var(--v2-page-muet, #B9C8D8);

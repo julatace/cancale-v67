@@ -270,3 +270,10 @@
   .n-gve-etape { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; font-size: 15px; line-height: 1.4; color: var(--n-encre); padding-block: 8px; }
   .n-gve-n { inline-size: 26px; block-size: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--n-v3-surface-2); }
 }
+
+/* (17 déc., lot-annule) « Annulation reçue par e-mail ? Vérifie » : UNE ligne discrète sous le transport de la rangée (une suggestion,
+   rien retiré) ; le geste est dans la fiche. Gris faible, aucune couleur d'accent. Le candidat d'un e-mail dans « Pourquoi ? ». */
+@layer vrm-natif {
+  :root:root body .n-lan-indice { display: block; margin-top: 4px; font-size: 13px; line-height: 1.35; font-weight: 400; color: var(--n-v3-gris); white-space: normal; }
+  .n-lan-cand { display: grid; gap: 8px; margin-block: 8px 12px; }
+}

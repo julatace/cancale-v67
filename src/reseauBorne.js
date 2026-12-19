@@ -28,6 +28,16 @@
 // Module PUR : exécuté tel quel par `scripts/audit-reseau-instable.cjs`.
 
 export const DELAI_ECRITURE_MS = 20000;   // une écriture de la ligne `main` (≈ 100 Ko au plus)
+// (17 déc., capture de Julien à 14:49 : « 8 changements en attente » alors qu'il était EN LIGNE) La borne de 20 s avait été
+// mesurée pour une ligne `main` d'environ 100 Ko ; la sienne en pèse 668 Ko (mesuré en base, lecture seule). Envoyée en 4G,
+// elle pouvait dépasser 20 s : l'envoi était abandonné (« pas su »), rejoué 5 s plus tard et accepté — mais la pastille avait
+// eu le temps de dire « part au retour du réseau ». La borne d'une écriture GRANDIT avec ce qu'elle porte : 20 s, plus 60 ms
+// par Ko au-delà de 100 Ko (668 Ko ⇒ 54 s), jamais plus de 90 s. Une requête qui pend reste abandonnée (la règle ne change pas).
+export const DELAI_ECRITURE_MAX_MS = 90000;
+export const delaiEcriturePour = (octets) => {
+  const ko = Math.max(0, (Number(octets) || 0) / 1024 - 100);
+  return Math.min(DELAI_ECRITURE_MAX_MS, Math.round(DELAI_ECRITURE_MS + ko * 60));
+};
 export const DELAI_LECTURE_MS = 15000;    // une lecture de fusion (la ligne entière, ou ses scalaires)
 export const DELAI_ROUTE_MS = 30000;      // une route serveur qui écrit (facture : PDF fabriqué côté serveur)
 
@@ -63,6 +73,10 @@ export const statutPassager = (st) => {
 // La phrase de l'échec, pour l'état de la synchronisation (`_emitSync`). Une
 // phrase PASSAGÈRE ne contient jamais « refus » ni « répondu 4xx » (la règle de
 // `natureEchec`, src/gesteAnnulable.js, qui décide si l'écran revient en arrière).
+// (17 déc.) La raison d'un envoi raté dit-elle « pas de réseau » ? SEULEMENT quand l'appareil se sait hors ligne : « la base
+// n'a pas répondu (à temps) » ou « la base a répondu 503 » EN LIGNE n'est pas un retour du réseau à attendre (la pastille disait
+// « part au retour du réseau » à Julien, connecté). `horsLigne` = `navigator.onLine === false`.
+export const raisonEstReseau = (raison, horsLigne) => !!horsLigne || /^pas de connexion internet/.test(String(raison || ''));
 export const raisonStatut = (st) => {
   const n = Number(st) || 0;
   if (n === 401 || n === 403) return `la base a refusé l'envoi (${n}) — ta session a peut-être expiré`;

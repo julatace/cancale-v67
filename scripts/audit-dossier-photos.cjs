@@ -54,7 +54,8 @@ dit(r.premiere === 20 && r.autre === 1, 'P2 la ligne du N° garde ses 20 premiè
 dit(r.panneOk === false && r.panneEcrit === 0, 'P3 lecture ratée ⇒ rien écrit');
 dit(r.p5 && r.p5.n === 26 && r.p5.uniques === 26, 'P5 des pages plus grandes qu\'avant : la page en trop est vidée, aucune photo en double');
 const sans = (f) => fs.readFileSync(path.join(R, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
-const app = sans('src/App.jsx'); const bloc = (app.match(/async function creerArticleEnAttente[\s\S]*?\n}\n/) || [''])[0];
+// (17 déc., demarrage-leger) App.jsx RECOLLÉ (scripts/_source-app.cjs) : creerArticleEnAttente vit dans src/ecrans/GestesDifferes.js, même code.
+const app = require('./_source-app.cjs').sourceAppCode(R).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1'); const bloc = (app.match(/async function creerArticleEnAttente[\s\S]*?\n}\n/) || [''])[0];
 const ea = sans('src/enAttente/EnAttente.jsx'); const creer = (ea.match(/export function Creer\([\s\S]*?\n}\n/) || [''])[0];
 dit(bloc && creer && !/slice\(\s*0\s*,\s*12|slice\(-12\)|>=\s*12|12\s*-\s*photos/.test(bloc + creer) && /ajouterPhotosDossier/.test(bloc), 'P4 aucun plafond de 12 à la création ni dans « Préparer »');
 console.log(ko ? `\n${ko} rouge(s)${MUT ? ' (mutation)' : ''}` : '\naudit-dossier-photos : tout est vert'); process.exit(ko ? 1 : 0);

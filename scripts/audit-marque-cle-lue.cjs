@@ -235,7 +235,8 @@ async function banc(src, titre) {
   // P2 · plus aucun lecteur de la seule première ligne
   { const code = bgTexte;
     const seuls = (code.match(/sbGet\([^)]*studio_photos_'\s*\+\s*cleNum\(/g) || []).length;
-    const corps = (code.match(/async function photosStudioFiche\([\s\S]*?\n}\n/) || [''])[0];
+    // (18 déc., 5.690) photosStudioFiche passe par photosStudioFicheDet (version détourée choisie) : le corps lu est celui des deux.
+    const corps = ((code.match(/async function photosStudioFiche\([\s\S]*?\n}\n/) || [''])[0]) + ((code.match(/async function photosStudioFicheDet\([\s\S]*?\n}\n/) || [''])[0]);
     dit(seuls === 0 && /photosStudioToutes\(/.test(corps), 'P2 · dépôt, « Autres sites » et Vestiaire lisent TOUTES les pages du dossier', `${seuls} lecture(s) de la seule 1re ligne`); }
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   return { ok, ko };

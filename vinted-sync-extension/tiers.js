@@ -1,7 +1,10 @@
-// tiers.js — 5.486 (1er déc.) — la page « Achats d'un autre outil Vinted ».
-// Chrome ne laisse demander un droit d'hôte FACULTATIF que depuis une page de l'extension, dans un vrai geste :
-// ce bouton le demande (domaines des outils tiers seulement), puis le fond allume la lecture de la FORME
-// (`tiersAllumer` : il revérifie que le droit est accordé). Refusé ⇒ rien n'est lu, rien n'est enregistré.
+// tiers.js — la carte « Lire Kops dans VRM ? » (5.486, refaite le 18 déc. en 5.700).
+// Julien (18 déc.) : « il faut accepter dans Vinted et pas dans Kops […] c'est vraiment pas ouf ». Cette carte s'ouvre LÀ
+// OÙ IL EST : le fond pose, sur l'onglet kops.gg / v-tools.com qui n'a pas le droit, un badge sur l'icône VRM et CETTE page
+// comme fenêtre de l'icône (`?outil=kops|vtools`). Chrome ne laisse demander un droit d'hôte FACULTATIF que depuis une page
+// de l'extension, dans un vrai geste : le bouton le demande (domaines des outils seulement), puis le fond allume la lecture
+// (`tiersAllumer` revérifie le droit) et pose aussitôt le robot sur les onglets déjà ouverts — sans recharger.
+// Refusé ⇒ rien n'est lu, rien n'est enregistré.
 (() => {
   'use strict';
   const U = globalThis.VRM_UI;
@@ -9,16 +12,22 @@
   try { document.documentElement.lang = U ? U.langue() : 'fr'; } catch (_) {}
   const ORIGINES = ['https://getkops.com/*', 'https://*.getkops.com/*', 'https://v-tools.com/*', 'https://*.v-tools.com/*', 'https://kops.gg/*', 'https://*.kops.gg/*'];
   const $ = (id) => document.getElementById(id);
-  $('titre').textContent = T('tt_p_titre');
-  $('texte').textContent = T('tt_p_texte');
-  $('pied').textContent = T('tt_p_pied');
+  let outil = 'kops'; try { outil = new URLSearchParams(location.search).get('outil') === 'vtools' ? 'vtools' : 'kops'; } catch (_) {}
+  const NOM = outil === 'vtools' ? 'V-Tools' : 'Kops';
+  document.body.setAttribute('data-tiers-outil', outil);
+  $('initiale').textContent = outil === 'vtools' ? 'V' : 'K';
+  $('titre').textContent = T('tt2_titre', { o: NOM });
+  $('texte').textContent = T('tt2_texte', { o: NOM });
+  $('l_comptes').textContent = T('tt2_comptes');
+  $('l_achats').textContent = T('tt2_achats');
+  $('l_messages').textContent = T('tt2_messages');
   $('autoriser').textContent = T('tt_p_autoriser');
-  $('fermer').textContent = T('tt_p_fermer');
+  $('fermer').textContent = T('tt2_plus_tard');
   const dire = (code) => {
     const e = $('etat');
     e.hidden = false; e.setAttribute('data-tiers-etat', code);
-    e.textContent = T(code === 'ok' ? 'tt_p_ok' : code === 'sait-pas' ? 'tt_sait_pas' : 'tt_p_refus');
-    if (code === 'ok') $('autoriser').remove();
+    e.textContent = code === 'ok' ? T('tt2_ok', { o: NOM }) : T(code === 'sait-pas' ? 'tt_sait_pas' : 'tt_p_refus');
+    if (code === 'ok') { const a = $('autoriser'); if (a) a.remove(); $('fermer').textContent = T('tt_p_fermer'); setTimeout(() => { try { window.close(); } catch (_) {} }, 2200); }
   };
   const sait = (() => { try { return !!(chrome.permissions && typeof chrome.permissions.request === 'function'); } catch (_) { return false; } })();
   if (!sait) { dire('sait-pas'); $('autoriser').remove(); }

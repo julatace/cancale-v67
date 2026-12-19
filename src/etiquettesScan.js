@@ -36,11 +36,39 @@ export function etiquettePorte(texte, code) {
   return normaliserCode(texte).includes(c);
 }
 
-// `candidats` : [{ cle, ... }] ; `lireTexte(candidat)` ⇒ Promise<string | null> (null = étiquette pas lue).
+// (18 déc., lot scanner-colis) LES CODES-BARRES DE L'ÉTIQUETTE. Julien (18 déc.) : « j'ai scanné toutes mes ventes, Mondial
+// Relay, Chronopost : aucune reconnue, alors que les bordereaux sont dans l'app ». MESURÉ (lecture seule, formes seulement) :
+// la plupart des étiquettes captées par l'extension n'ont AUCUN n° de suivi rangé, et la valeur d'un code-barres n'est pas
+// toujours écrite en clair dans le texte du PDF. Le PDF est donc aussi LU COMME UNE IMAGE, par le même lecteur que la caméra :
+// chaque valeur de code-barres imprimée sur l'étiquette de CETTE transaction est une identité exacte.
+//   · égalité de la valeur ENTIÈRE (lettres et chiffres, majuscules) avec le code scanné — jamais un « contient » ;
+//   · ou le même n° de suivi tiré des deux par la même règle (`extraire`, src/scanColis.js `lireCodeColis`) ;
+//   · une valeur de moins de CODE_MIN_EGAL signes ne désigne rien (un nombre court se retrouve partout).
+export const CODE_MIN_EGAL = 8;
+const suiviDe = (extraire, v) => { if (typeof extraire !== 'function') return ''; try { const l = extraire(v); return l && l.suivi ? normaliserCode(l.suivi) : ''; } catch (_) { return ''; } };
+export function codesPortent(codes, code, { brut = '', suivi = '', extraire = null } = {}) {
+  if (!Array.isArray(codes) || !codes.length) return false;
+  const cibles = new Set([normaliserCode(code), normaliserCode(brut)].filter((x) => x.length >= CODE_MIN_EGAL));
+  const s = normaliserCode(suivi);
+  for (const d of codes) {
+    const v = normaliserCode(d);
+    if (v.length >= CODE_MIN_EGAL && cibles.has(v)) return true;
+    if (s.length >= CODE_MIN_EGAL && suiviDe(extraire, d) === s) return true;
+  }
+  return false;
+}
+// La lecture d'une étiquette : une chaîne (le texte, comme avant) ou { texte, codes } ; null = pas lue.
+const texteDe = (l) => (typeof l === 'string' ? l : l && typeof l.texte === 'string' ? l.texte : '');
+const codesDe = (l) => (l && typeof l === 'object' && Array.isArray(l.codes) ? l.codes : []);
+export const lecturePorte = (l, code, opts = {}) => etiquettePorte(texteDe(l), code) || codesPortent(codesDe(l), code, opts);
+
+// `candidats` : [{ cle, ... }] ; `lireTexte(candidat)` ⇒ Promise<string | { texte, codes } | null> (null = étiquette pas lue).
+// `opts` : { brut, suivi, extraire } (le code tel que lu, le n° de suivi qu'on en a tiré, la règle qui le tire).
 // Rend { etat: 'un' | 'plusieurs' | 'aucun' | 'pasSu', trouves, pasLus }.
-export async function chercherCodeDansEtiquettes(code, candidats, lireTexte, { parallele = PARALLELE } = {}) {
+export async function chercherCodeDansEtiquettes(code, candidats, lireTexte, { parallele = PARALLELE, brut = '', suivi = '', extraire = null } = {}) {
   const c = normaliserCode(code);
-  if (c.length < CODE_MIN) return { etat: 'aucun', trouves: [], pasLus: 0 };
+  const porteurs = [c, normaliserCode(brut)].some((x) => x.length >= CODE_MIN_EGAL) || normaliserCode(suivi).length >= CODE_MIN_EGAL;
+  if (c.length < CODE_MIN && !porteurs) return { etat: 'aucun', trouves: [], pasLus: 0 };
   const liste = (Array.isArray(candidats) ? candidats : []).slice(0, MAX_ETIQUETTES);
   const trouves = []; let pasLus = 0; let i = 0;
   const suivant = async () => {
@@ -48,7 +76,7 @@ export async function chercherCodeDansEtiquettes(code, candidats, lireTexte, { p
       const x = liste[i++];
       let t = null; try { t = await lireTexte(x); } catch (_) { t = null; }
       if (t == null) { pasLus++; continue; }
-      if (etiquettePorte(t, c)) trouves.push(x);
+      if (lecturePorte(t, c, { brut, suivi, extraire })) trouves.push(x);
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, Math.min(parallele, liste.length)) }, suivant));

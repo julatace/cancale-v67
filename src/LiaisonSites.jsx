@@ -13,7 +13,7 @@
 // cet écran (src/liaison-sites.css, jetons `--n-*`). Aucun style en ligne.
 import React from 'react';
 import { PhotoVide } from './composants/PhotoVide.jsx';
-import { tr } from './i18n/index.js';
+import { tr, localeCourante } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { montant } from './format.js';
 import { PagePoussee, Groupe, Rangee, Bouton, Plaque, Vide, ChampRecherche, Glyphe, poserIcone, iconePosee } from './natif/index.js';
@@ -27,7 +27,7 @@ const PAR_PAGE = 12;
 const prixTxt = (p) => (p != null && Number.isFinite(Number(p)) && Number(p) > 0 ? montant(Number(p)) : '');
 const virgule = (t) => String(t || '').replace('.', ',');
 const tailleTxt = (x) => { const t = tailleDe(x).taille; return t ? tr('lia.taille', { t: virgule(t) }) : ''; };
-const dateCourte = (iso) => { const t = Date.parse(String(iso || '')); return Number.isFinite(t) ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''; };
+const dateCourte = (iso) => { const t = Date.parse(String(iso || '')); return Number.isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''; };
 const siteCompte = (a) => [a.plateforme, a.compteNom && a.compteNom !== a.plateforme ? a.compteNom : ''].filter(Boolean).join(' · ');
 const origineTxt = (p) => [p.origine || 'Vinted', p.compteNom && p.compteNom !== p.origine ? p.compteNom : ''].filter(Boolean).join(' · ');
 const cleEgale = (x, y) => String(x || '').toUpperCase() === String(y || '').toUpperCase();

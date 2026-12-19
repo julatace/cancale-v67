@@ -77,8 +77,9 @@ export async function lireDatesSuppressions() {
 
 // ── LE RELEVÉ (appelé par la coque, sur un calcul COMPLET du stock) ──────────────
 // Au plus un relevé par 30 min et par appareil (rien de neuf ⇒ rien n'est écrit).
-// Une alerte NEUVE ⇒ le serveur est prévenu (`/api/push`, action `veille`) : il
-// RELIT la ligne lui-même et sonne une fois (api/_lib/veille-chiffres.js).
+// Une alerte NEUVE est RANGÉE dans la ligne, en silence : ⚠️ (18 déc., Julien : « encore un truc de
+// débile ») plus aucun appel à `/api/push` — un contrôle interne ne fait jamais de notification
+// (api/_lib/push.js `CATS_SILENCIEUSES`). Elle se lit dans Réglages → « Tout va bien ? ».
 const PAS_MS = 30 * 60e3;
 let dernier = { at: 0, cle: '' };
 let enCours = false;
@@ -101,7 +102,6 @@ export async function noterReleveVeille(entree = {}, { maintenant = Date.now(), 
       const avantK = new Set(((r.avant && r.avant.alertes) || []).map((a) => a.k));
       const neuves = (r.data.alertes || []).filter((a) => !avantK.has(a.k));
       if (neuves.length) {
-        try { await f('/api/push', { method: 'POST', headers: { ...B.session(), 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'veille' }) }); } catch (_) {}
         try { window.dispatchEvent(new CustomEvent('vrm:veille')); } catch (_) {}
       }
       return { etat: 'ok', neuves: neuves.length };

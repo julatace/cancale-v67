@@ -24,5 +24,5 @@ export default {
   "fiche.ctx.annonce": "Annonce",
   "fiche.ctx.stock": "Stock",
   "fiche.ctx.retrait": "Colis à retirer",
-  "fiche.ctx.journee": "Ma journée",
+  "fiche.ctx.journee": "Aujourd’hui",
 };

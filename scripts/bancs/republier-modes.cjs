@@ -3,7 +3,12 @@ const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 //  BANC — « REPUBLIER » : À LA MAIN, OU AUTOMATIQUE (EN LIGNE → BROUILLON · EN LIGNE → EN LIGNE) — 15 déc. 2026, republier-modes
 //  Julien : « l'application demande si on veut mettre en brouillon et après on valide à la main, ou alors qu'elle fait tout ».
 //  La vraie app construite (dist/), données INVENTÉES (l'infrastructure de republier-choix.cjs). « Connecté » = un ordinateur
-//  allumé (ligne `presence_*`, extension 5.663.0) qui a le compte 111 dans son onglet. 390 tactile et 1512, clair et sombre.
+//  allumé (ligne `presence_*`, extension 5.705.0) qui a le compte 111 dans son onglet. 390 tactile et 1512, clair et sombre.
+//  ⚠️ 18 déc. (republier-choix, ext. 5.705 `repubchoix` — Julien : « publier tout de suite », « brouillon puis en ligne »,
+//  « laisser en brouillon ») : « Automatique » = TROIS voies, chacune par SA confirmation (les trois suppriment l'ancienne) ;
+//  l'ancienne voie « en ligne → brouillon, tu valides » n'est plus dans la feuille (ses brouillons se valident toujours : M10–M11).
+//  M2–M7 jugent désormais : tout de suite (mode « vite »), brouillon puis en ligne (sans mode), laisser en brouillon (« horsligne ») ;
+//  M4b : une extension 5.663 (sans `repubchoix`) ⇒ « tout de suite » et « laisser en brouillon » éteints avec le geste, l'autre permise.
 //    M1–M3 sans extension : trois chemins, « Automatique » éteint (ligne courte + geste, une fois), un chemin éteint ne lance rien ;
 //    M4–M7 connecté : les trois permis ; « En ligne → brouillon » = UNE commande mode « brouillon », sans confirmation ; le choix
 //          retenu (la feuille revient, coché) ; « En ligne → en ligne » = SA confirmation puis UNE commande sans mode ;
@@ -53,7 +58,7 @@ const NOUVELLE = ann(9290, { title: 'Nike Air Max 90 blanc taille 42', photo: 'h
 const JUMELLE = ann(9291, { title: 'Nike Air Max 90 blanc taille 42', photo: 'https://images1.vinted.net/t/j/f800/0.jpeg', photoCount: 6, created_at_ts: s - 50 });
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_principal', domain: 'www.vinted.fr', updated_at: auj.toISOString() }, { id: 2, vinted_user_id: '222', login: 'compte_deux', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
 const CLE = 'ab'.repeat(32);
-const etat = { phase: 1, ecrites: new Map(), marqueId: null, posts: [], connecte: false, attente: false };
+const etat = { phase: 1, ecrites: new Map(), marqueId: null, posts: [], connecte: false, attente: false, verExt: '5.705.0' };
 const MAIN = () => ({ vinted_annonce_numeros: { 9210: { numero: '127' }, 9301: { numero: '131' }, 9302: { numero: '132' }, 9303: { numero: '133' }, 9304: { numero: '134' } }, vinted_used_numeros: [127, 131, 132, 133, 134], vrm_num_vinted: { place: 'desc_fin', forme: 'numero' }, vrm_cle_marque: { v: 1, cle: CLE, at: auj.toISOString() } });
 const lignes = () => {
   const l = [
@@ -68,7 +73,7 @@ const lignes = () => {
   // (15 déc., republier-modes) CONNECTÉ : un ordinateur allumé (la forme de `publierPresence`) a le compte 111 dans son onglet,
   // extension 5.663.0 (`repubmodes`). À VALIDER : le coffre d'une autre annonce (9302, N° 132) porte un brouillon « En ligne →
   // brouillon » prêt, l'ancienne pas retirée — la forme écrite par `recreerParRequetes` (attente, publier faux, fait).
-  if (etat.connecte) l.push({ id: 'presence_aaaaaaaaaaaaaaaa', data: { v: 1, at: new Date().toISOString(), atMs: Date.now(), ver: '5.663.0', code: '5.663.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
+  if (etat.connecte) l.push({ id: 'presence_aaaaaaaaaaaaaaaa', data: { v: 1, at: new Date().toISOString(), atMs: Date.now(), ver: etat.verExt, code: etat.verExt, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
     comptes: [{ site: 'vinted', id: '111', nom: 'compte_principal' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
   if (etat.attente) l.push({ id: 'coffre_111_9302', data: { id: '9302', uid: '111', title: 'Asics Gel 6 photos taille 41', price: 79, photos: PHOTOS_N(6, 2),
     versBrouillon: { etat: 'fait', attente: true, publier: false, supprime: false, draftId: '88001', titre: 'Asics Gel 6 photos taille 41', prix: 74, num: '132', uid: '111', methode: 'requetes', majAt: new Date(Date.now() - 600000).toISOString() } } });
@@ -203,11 +208,12 @@ const cibles44 = (pg, F) => pg.evaluate((f) => [...document.querySelectorAll(`${
           await pg.waitForTimeout(500);
           const c = await pg.evaluate(() => { const f = document.querySelector('[data-choix-republier]'); const o = (k) => f.querySelector(`[data-choix-republier-option="${k}"]`);
             const r = f.querySelector('[data-choix-auto-raison]');
-            return { main: o('main') && o('main').getAttribute('data-choix-ok'), br: o('auto-brouillon') && o('auto-brouillon').getAttribute('data-choix-ok'), el: o('auto-enligne') && o('auto-enligne').getAttribute('data-choix-ok'),
-              pc: !!(r && r.querySelector('[data-agir-pc]')), geste: ((r && r.querySelector('.vrm-crp-geste')) || {}).textContent || '', groupe: !!f.querySelector('[data-choix-groupe="auto"]') }; });
-          dit(c.main === '1' && c.br === '0' && c.el === '0' && c.groupe && c.pc && c.geste.length > 10, `M2 ${T} trois chemins ; sans extension « Automatique » éteint (ligne courte + geste, une fois), « À la main » permise`, c);
+            return { main: o('main') && o('main').getAttribute('data-choix-ok'), vi: o('auto-vite') && o('auto-vite').getAttribute('data-choix-ok'), el: o('auto-enligne') && o('auto-enligne').getAttribute('data-choix-ok'), hl: o('auto-horsligne') && o('auto-horsligne').getAttribute('data-choix-ok'),
+              br: !!o('auto-brouillon'), pc: !!(r && r.querySelector('[data-agir-pc]')), geste: ((r && r.querySelector('.vrm-crp-geste')) || {}).textContent || '', groupe: !!f.querySelector('[data-choix-groupe="auto"]') }; });
+          dit(c.main === '1' && c.vi === '0' && c.el === '0' && c.hl === '0' && !c.br && c.groupe && c.pc && c.geste.length > 10, `M2 ${T} « À la main » + trois voies automatiques ; sans extension « Automatique » éteint (ligne courte + geste, une fois), « À la main » permise`, c);
           await pg.screenshot({ path: cap('1-choix-sans-extension') });
-          await clic(pg, '[data-choix-republier-option="auto-brouillon"]'); await pg.waitForTimeout(400);
+          await clic(pg, '[data-choix-republier-option="auto-horsligne"]'); await pg.waitForTimeout(400);
+          await clic(pg, '[data-choix-republier-option="auto-vite"]'); await pg.waitForTimeout(400);
           dit(etat.posts.length === 0 && !!(await pg.$('[data-choix-republier]')), `M3 ${T} un chemin éteint ne lance rien`, { posts: etat.posts.length });
           dit(!errs.length, `M9 ${T} aucune erreur de page (sans extension)`, errs.slice(0, 3));
         } catch (e) { dit(false, `${T} sans extension`, e.message); await pg.screenshot({ path: cap('erreur-1') }).catch(() => {}); }
@@ -217,10 +223,14 @@ const cibles44 = (pg, F) => pg.evaluate((f) => [...document.querySelectorAll(`${
       { const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
         try {
           const vu = await ouvrirChoix(pg, 9210);
-          await attendre(pg, () => { const o = document.querySelector('[data-choix-republier-option="auto-brouillon"]'); return o && o.getAttribute('data-choix-ok') === '1' ? 1 : null; }, 10000);
+          await attendre(pg, () => { const o = document.querySelector('[data-choix-republier-option="auto-horsligne"]'); return o && o.getAttribute('data-choix-ok') === '1' ? 1 : null; }, 10000);
           const c = await pg.evaluate(() => { const f = document.querySelector('[data-choix-republier]'); const o = (k) => f && f.querySelector(`[data-choix-republier-option="${k}"]`);
-            return { main: o('main') && o('main').getAttribute('data-choix-ok'), br: o('auto-brouillon') && o('auto-brouillon').getAttribute('data-choix-ok'), el: o('auto-enligne') && o('auto-enligne').getAttribute('data-choix-ok'), raison: !!(f && f.querySelector('[data-choix-auto-raison]')) }; });
-          dit(vu && c.main === '1' && c.br === '1' && c.el === '1' && !c.raison, `M4 ${T} connecté : les trois chemins permis`, c);
+            const sous = (k) => ((o(k) && o(k).innerText) || '').replace(/\s+/g, ' ').trim();
+            return { main: o('main') && o('main').getAttribute('data-choix-ok'), vi: o('auto-vite') && o('auto-vite').getAttribute('data-choix-ok'), el: o('auto-enligne') && o('auto-enligne').getAttribute('data-choix-ok'), hl: o('auto-horsligne') && o('auto-horsligne').getAttribute('data-choix-ok'),
+              raison: !!(f && f.querySelector('[data-choix-auto-raison]')), tHl: sous('auto-horsligne'), tVi: sous('auto-vite'),
+              ordre: [...(f ? f.querySelectorAll('[data-choix-groupe="auto"] [data-choix-republier-option]') : [])].map((x) => x.getAttribute('data-choix-republier-option')).join(',') }; });
+          dit(vu && c.main === '1' && c.vi === '1' && c.el === '1' && c.hl === '1' && !c.raison && c.ordre === 'auto-vite,auto-enligne,auto-horsligne', `M4 ${T} connecté (5.705) : tout de suite · brouillon puis en ligne · laisser en brouillon, permis, dans cet ordre`, c);
+          dit(/hors ligne/i.test(c.tHl) && /tu publies/i.test(c.tHl), `M4 ${T} « Laisser en brouillon » dit : hors ligne jusqu’à ce que tu publies`, c.tHl);
           // « Pourquoi ? » ouvert pour la capture
           await pg.evaluate(() => { const d = document.querySelector('[data-choix-pourquoi]'); if (d) d.open = true; });
           await pg.waitForTimeout(300);
@@ -231,37 +241,70 @@ const cibles44 = (pg, F) => pg.evaluate((f) => [...document.querySelectorAll(`${
           const pleins = await pleinsVus(pg, '[data-choix-republier]');
           dit(pleins.length <= 1, `M8 ${T} au plus un plein`, pleins);
           await pg.evaluate(() => { const d = document.querySelector('[data-choix-pourquoi]'); if (d) d.open = false; });
-          await clic(pg, '[data-choix-republier-option="auto-brouillon"]');
-          const p = await attendre(pg, () => 1, 300);
-          await pg.waitForTimeout(1500);
-          const conf = !!(await pg.$('[data-confirmer-ok], .vrm-confirmation'));
-          const br = posteDe('brouillon');
-          dit(!conf && br.length === 1 && String(br[0].args.id) === '9210' && String(br[0].compte) === '111' && br[0].confirme === true, `M5 ${T} « En ligne → brouillon » : UNE commande mode « brouillon » pour CET article, sans confirmation`, { conf, br: br.map((d) => ({ a: d.args, c: d.compte })) , tous: etat.posts.map((d) => d && d.args) }); void p;
-          dit(!etat.posts.some((d) => d && d.args && d.args.mode === 'valider') && posteDe('').length === 0, `M5 ${T} rien d’autre ne part (ni suppression, ni séquence entière)`);
+          await pg.screenshot({ path: cap('2b-choix') });
+          // « Laisser en brouillon » : UN toucher choisit, l'écran de confirmation (l'ordre SANS mise en ligne), rien ne part avant SON « oui »
+          await clic(pg, '[data-choix-republier-option="auto-horsligne"]');
+          const vh = await attendre(pg, () => (document.querySelector('[data-rs-confirmer-mode="horsligne"] ~ *, [data-rs-confirmer-mode="horsligne"]') && document.querySelector('[data-rs-confirmer-ok]') ? 1 : null), 6000);
+          const ch = await pg.evaluate(() => { const f = document.querySelector('[data-rs-confirmer]'); const ok = document.querySelector('[data-rs-confirmer-ok]');
+            return { ordre: (f && f.querySelector('[data-rs-ordre]') || {}).getAttribute ? f.querySelector('[data-rs-ordre]').getAttribute('data-rs-ordre') : '', phrase: ((f && f.querySelector('[data-rs-phrase-mode="horsligne"]')) || {}).textContent || '', ok: ok && ok.getAttribute('data-rs-confirmer-ok'), okTexte: ok && ok.textContent.trim() }; });
+          dit(!!vh && etat.posts.length === 0 && ch.ordre === 'coffre,brouillon,suppression' && /hors ligne/i.test(ch.phrase) && ch.ok === 'horsligne', `M5 ${T} « Laisser en brouillon » : SA confirmation d’abord (coffre → brouillon → suppression, rien en ligne, « hors ligne » dit)`, { vh, posts: etat.posts.length, ch });
+          await pg.screenshot({ path: cap('3-horsligne-confirmer') });
+          await clic(pg, '[data-rs-confirmer-ok]'); await pg.waitForTimeout(1500);
+          const hl = posteDe('horsligne');
+          dit(hl.length === 1 && String(hl[0].args.id) === '9210' && String(hl[0].compte) === '111' && hl[0].confirme === true && etat.posts.length === 1, `M5 ${T} confirmé : UNE commande mode « horsligne » pour CET article, rien d’autre`, etat.posts.map((d) => d && { a: d.args, c: d.compte }));
           const mem = await pg.evaluate(() => { try { return localStorage.getItem('vrm_republier_mode'); } catch (_) { return null; } });
-          dit(mem === 'auto-brouillon', `M6 ${T} le choix est retenu pour ce lecteur`, mem);
+          dit(mem === 'auto-horsligne', `M6 ${T} le choix est retenu pour ce lecteur`, mem);
           await pg.waitForTimeout(600);
-          await pg.screenshot({ path: cap('3-brouillon-demande') });
-          // Rouverte : la feuille s'ouvre quand même, le dernier choix coché ; « En ligne → en ligne » demande SA confirmation.
+          await pg.screenshot({ path: cap('3b-horsligne-suivi') });
+          // (17 déc., republier-simple) la feuille reste ouverte sur le SUIVI de l'article : « Fermer » avant de rouvrir
+          await clic(pg, '[data-rs-fermer]'); await pg.waitForTimeout(400);
           etat.posts = [];
           // Une AUTRE annonce (9303) : 9210 a déjà SA commande en file — la porte ne la redépose pas (`deja`), c'est voulu.
           // (la reprise après rechargement pose son île en haut juste après le `goto` : un geste peut tomber pendant qu'elle
           // arrive — on redemande, 5 fois au plus ; le contrôle reste rouge si la feuille ne vient jamais)
           for (let k = 0; k < 5; k++) { if (k) await pg.waitForTimeout(1500); await ouvrirChoix(pg, 9303); if (await attendre(pg, () => (document.querySelector('[data-choix-republier]') ? 1 : null), 4000)) break; }
           await attendre(pg, () => { const o = document.querySelector('[data-choix-republier-option="auto-enligne"]'); return o && o.getAttribute('data-choix-ok') === '1' ? 1 : null; }, 10000);
-          const d2 = await pg.evaluate(() => { const f = document.querySelector('[data-choix-republier]'); return { dernier: f && f.getAttribute('data-choix-dernier'), coche: !!(f && f.querySelector('[data-choix-dernier-ici] .n-rangee-coche')) }; });
-          dit(d2.dernier === 'auto-brouillon' && d2.coche, `M6 ${T} rouverte : la feuille revient, le dernier choix coché`, d2);
-          if (!d2.dernier) { await pg.screenshot({ path: cap('erreur-rouverte') }).catch(() => {});
-            if (process.env.DEBUG_RM) console.log('    dialogues : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('[role="dialog"], [data-ad-gestes], [data-ad-geste]')].map((x) => [...x.attributes].map((a) => a.name + '=' + a.value.slice(0, 30)).join(' ').slice(0, 160)).slice(0, 15)))); }
+          const d2 = await pg.evaluate(() => { const f = document.querySelector('[data-choix-republier]'); return { dernier: f && f.getAttribute('data-choix-dernier'), coche: !!(f && f.querySelector('[data-choix-dernier-ici] .n-rangee-coche')), ici: (f && f.querySelector('[data-choix-dernier-ici]') || {}).getAttribute ? f.querySelector('[data-choix-dernier-ici]').getAttribute('data-choix-republier-option') : '' }; });
+          dit(d2.dernier === 'auto-horsligne' && d2.coche && d2.ici === 'auto-horsligne', `M6 ${T} rouverte : la feuille revient, le dernier choix coché`, d2);
+          if (!d2.dernier) await pg.screenshot({ path: cap('erreur-rouverte') }).catch(() => {});
           await clic(pg, '[data-choix-republier-option="auto-enligne"]');
-          const vuConf = await attendre(pg, () => (document.querySelector('[data-confirmer-ok]') ? 1 : null), 6000);
-          dit(!!vuConf && etat.posts.length === 0, `M7 ${T} « En ligne → en ligne » demande SA confirmation avant tout envoi`, { vuConf, posts: etat.posts.length });
+          const vuConf = await attendre(pg, () => (document.querySelector('[data-rs-confirmer-ok]') ? 1 : null), 6000);
+          const oe = await pg.evaluate(() => { const f = document.querySelector('[data-rs-confirmer]'); return f && f.querySelector('[data-rs-ordre]') ? f.querySelector('[data-rs-ordre]').getAttribute('data-rs-ordre') : ''; });
+          dit(!!vuConf && etat.posts.length === 0 && oe === 'coffre,brouillon,suppression,enligne', `M7 ${T} « Brouillon, puis en ligne » demande SA confirmation avant tout envoi (l’ordre entier)`, { vuConf, posts: etat.posts.length, oe });
           await pg.screenshot({ path: cap('4-enligne-confirmer') });
-          await clic(pg, '[data-confirmer-ok]'); await pg.waitForTimeout(1500);
-          dit(posteDe('').length === 1 && String(posteDe('')[0].args.id) === '9303' && !etat.posts.some((d) => d && d.args && d.args.mode), `M7 ${T} confirmé : UNE commande sans mode (la séquence entière)`, etat.posts.map((d) => d && d.args));
+          await clic(pg, '[data-rs-confirmer-ok]'); await pg.waitForTimeout(1500);
+          dit(posteDe('').length === 1 && String(posteDe('')[0].args.id) === '9303' && !etat.posts.some((d) => d && d.args && d.args.mode), `M7 ${T} confirmé : UNE commande sans mode (la séquence entière, SON délai)`, etat.posts.map((d) => d && d.args));
+          await clic(pg, '[data-rs-fermer]'); await pg.waitForTimeout(400);
+          // « Publier tout de suite » : SA confirmation, puis UNE commande mode « vite » (en ligne après 45–75 s au hasard)
+          etat.posts = [];
+          for (let k = 0; k < 5; k++) { if (k) await pg.waitForTimeout(1500); await ouvrirChoix(pg, 9304); if (await attendre(pg, () => (document.querySelector('[data-choix-republier]') ? 1 : null), 4000)) break; }
+          await attendre(pg, () => { const o = document.querySelector('[data-choix-republier-option="auto-vite"]'); return o && o.getAttribute('data-choix-ok') === '1' ? 1 : null; }, 10000);
+          await clic(pg, '[data-choix-republier-option="auto-vite"]');
+          const vv = await attendre(pg, () => (document.querySelector('[data-rs-confirmer-mode="vite"]') && document.querySelector('[data-rs-confirmer-ok]') ? 1 : null), 6000);
+          dit(!!vv && etat.posts.length === 0, `M7 ${T} « Publier tout de suite » demande SA confirmation avant tout envoi`, { vv, posts: etat.posts.length });
+          await pg.screenshot({ path: cap('4b-vite-confirmer') });
+          await clic(pg, '[data-rs-confirmer-ok]'); await pg.waitForTimeout(1500);
+          const vi = posteDe('vite');
+          dit(vi.length === 1 && String(vi[0].args.id) === '9304' && etat.posts.length === 1, `M7 ${T} confirmé : UNE commande mode « vite »`, etat.posts.map((d) => d && d.args));
           dit(!errs.length, `M9 ${T} aucune erreur de page (connecté)`, errs.slice(0, 3));
         } catch (e) { dit(false, `${T} connecté`, e.message); await pg.screenshot({ path: cap('erreur-2') }).catch(() => {}); }
         finally { await ctx.close(); } }
+      // ── 2b. Extension 5.663 (sans `repubchoix`) : « tout de suite » et « laisser en brouillon » éteints, avec le geste ──────
+      etat.phase = 3; etat.ecrites = new Map(); etat.posts = []; etat.connecte = true; etat.attente = false; etat.verExt = '5.663.0';
+      { const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
+        try {
+          await ouvrirChoix(pg, 9210);
+          await attendre(pg, () => { const o = document.querySelector('[data-choix-republier-option="auto-enligne"]'); return o && o.getAttribute('data-choix-ok') === '1' ? 1 : null; }, 10000);
+          await pg.waitForTimeout(500);
+          const c = await pg.evaluate(() => { const f = document.querySelector('[data-choix-republier]'); const o = (k) => f && f.querySelector(`[data-choix-republier-option="${k}"]`);
+            return { vi: o('auto-vite') && o('auto-vite').getAttribute('data-choix-ok'), el: o('auto-enligne') && o('auto-enligne').getAttribute('data-choix-ok'), hl: o('auto-horsligne') && o('auto-horsligne').getAttribute('data-choix-ok'),
+              geste: ((o('auto-horsligne') && o('auto-horsligne').querySelector('.vrm-crp-geste')) || {}).textContent || '' }; });
+          dit(c.el === '1' && c.vi === '0' && c.hl === '0' && c.geste.length > 8, `M4b ${T} extension 5.663 : « tout de suite » et « laisser en brouillon » éteints avec le geste (mets à jour), « brouillon puis en ligne » permis`, c);
+          await clic(pg, '[data-choix-republier-option="auto-horsligne"]'); await pg.waitForTimeout(500);
+          dit(etat.posts.length === 0 && !(await pg.$('[data-rs-confirmer-ok]')), `M4b ${T} une voie éteinte ne lance rien`, { posts: etat.posts.length });
+          dit(!errs.length, `M9 ${T} aucune erreur de page (5.663)`, errs.slice(0, 3));
+        } catch (e) { dit(false, `${T} extension 5.663`, e.message); await pg.screenshot({ path: cap('erreur-2b') }).catch(() => {}); }
+        finally { await ctx.close(); etat.verExt = '5.705.0'; } }
       // ── 3. Brouillon prêt · à valider : la rangée, SA confirmation, la commande « valider » ────────────────────────
       etat.phase = 3; etat.ecrites = new Map(); etat.posts = []; etat.connecte = true; etat.attente = true;
       { const { ctx, pg, errs } = await contexte(b, vp, sombre, null);

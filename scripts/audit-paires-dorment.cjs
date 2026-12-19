@@ -15,6 +15,12 @@
 //      republier et favoris : Vinted seulement ; favoris 0 ou pas lus ⇒ éteint ;
 //   P9 le branchement : la vue n'envoie rien (aucune porte, aucun envoi dans PairesDorment.jsx) ; l'écran juge par
 //      `agirMaintenant`, republie par `republierDansApp` (SA confirmation), baisse par `envoyerGeste` APRÈS `askConfirm`.
+//   P10 (17 déc., articles-dorment) les QUATRE sites : une annonce eBay ou Vestiaire en ligne entre dans le plan ; « Publier
+//      aussi » vise les sites où l'article n'a AUCUNE annonce présente (masquée / en pause / à confirmer comptent comme
+//      présentes) ; sans N° ⇒ éteint ; déjà partout ⇒ éteint ; eBay : « Baisser » éteint et dit (« site »), jamais caché ;
+//   P11 le tri « Plus anciens » : le plus longtemps en ligne d'abord, puis la clé (stable) ; « Argent » = l'ordre du plan ;
+//   P12 la SÉLECTION : chaque geste ne garde que les cochées où IL est allumé (LA porte + le plancher de chaque ligne) ;
+//      une clé inconnue n'est jamais devinée ; un compte fermé ne part jamais en série ; « à confirmer » jamais cochable.
 // `--prouve` : chaque mutation de la règle doit rendre l'audit ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -35,6 +41,12 @@ const MUTATIONS = {
   favoris_zero: (s) => s.replace("const r = l.favoris == null ? 'favoris-pas-lus' : l.favoris === 0 ? 'sans-favori'", "const r = l.favoris === 0 ? 'sans-favori'"),
   sans_porte: (s) => s.replace("const porte = (site, geste, par) => { const v = j(site, l.compte, geste, par) || { ok: false, raison: 'passu' }; return v.ok ? null : v; };", 'const porte = () => null;'),
   sous_plancher: (s) => s.replace('Math.max(100, Math.ceil(plancher.c / 100) * 100)', 'Math.max(100, Math.floor(plancher.c / 100) * 100 - 500)'),
+  aussi_sans_numero: (s) => s.replace("g('aussi', !str(l.numero) ? 'sans-numero' : !ail.length", "g('aussi', !ail.length"),
+  aussi_presente_ignoree: (s) => s.replace("const PRESENTE = new Set(['enligne', 'masquee', 'pause', 'aconfirmer']);", "const PRESENTE = new Set(['enligne']);"),
+  ebay_baisse_cachee: (s) => s.replace("  else if (l.site === 'ebay') g('baisser', 'site', null, { versC: null, aConfirmer: false });", ''),
+  tri_jours_inverse: (s) => s.replace('return l.sort((x, y) => y.jours - x.jours ||', 'return l.sort((x, y) => x.jours - y.jours ||'),
+  selection_sans_porte: (s) => s.replace('if (g && g.ok) par[k].push(l); else eteintes[k]++;', 'if (g && (g.ok || g.verdict)) par[k].push(l); else eteintes[k]++;'),
+  selection_cle_devinee: (s) => s.replace('const choisies = (Array.isArray(lignes) ? lignes : []).filter((l) => l && set.has(l.cle));', 'const choisies = (Array.isArray(lignes) ? lignes : []).filter((l) => l && (set.has(l.cle) || [...set].some((c) => String(c).split("|")[0] === l.article.titre)));'),
   cle_par_titre: (s) => s.replace("export const cleLignePlan = (article, annonce) => str(article && article.cle) + '|' + str(annonce && annonce.site) + ':' + str(annonce && annonce.compte) + ':' + str(annonce && annonce.id);", "export const cleLignePlan = (article) => str(article && article.titre);"),
 };
 
@@ -140,14 +152,64 @@ async function audit(src, bavard) {
   const juge = (site, compte, geste, par) => { appels.push([site, compte, geste, par]); return compte === 'A' || compte === 'lbcA' ? { ok: true, voie: 'ici' } : { ok: false, raison: 'pas-ouvert', cle: 'agir.raison.pas-ouvert', vars: {} }; };
   const G = (id) => M.gestesLignePlan(r8.lignes.find((l) => l.id === id), juge);
   const gA = G('9001'), gBn = G('9002');
-  dit(gA.map((g) => g.k + ':' + (g.ok ? 1 : 0)).join(',') === 'republier:1,baisser:1,favoris:1', 'P8 compte A connecté : Republier, Baisser, Favoris allumés', gA);
-  dit(gBn.every((g) => !g.ok && g.verdict && g.verdict.raison === 'pas-ouvert'), 'P8 compte B pas connecté : les trois éteints, avec le verdict de la porte', gBn);
+  dit(gA.filter((g) => g.k !== 'aussi').map((g) => g.k + ':' + (g.ok ? 1 : 0)).join(',') === 'republier:1,baisser:1,favoris:1', 'P8 compte A connecté : Republier, Baisser, Favoris allumés', gA);
+  dit(gBn.filter((g) => g.k !== 'aussi').every((g) => !g.ok && g.verdict && g.verdict.raison === 'pas-ouvert'), 'P8 compte B pas connecté : les trois éteints, avec le verdict de la porte', gBn);
   dit(appels.some((x) => x[2] === 'republier' && x[3] === 'file') && appels.some((x) => x[2] === 'baisser' && x[3] === 'file') && appels.some((x) => x[2] === 'favoris' && x[3] === 'panneau'), 'P8 la porte est interrogée pour CHAQUE geste (republier/baisser par la file, favoris par le panneau)', appels.slice(0, 6));
   dit(G('9003').find((g) => g.k === 'favoris').raison === 'sans-favori' && G('9004').find((g) => g.k === 'favoris').raison === 'favoris-pas-lus', 'P8 favoris : 0 lu ⇒ « Aucun favori » ; pas lus ⇒ « Favoris pas lus » (jamais un envoi sur un doute)');
-  dit(G('lb5').map((g) => g.k).join(',') === 'baisser', 'P8 Leboncoin : seulement « Baisser » (republier et favoris n’existent que sur Vinted)', G('lb5'));
+  dit(G('lb5').map((g) => g.k).join(',') === 'baisser,aussi', 'P8 Leboncoin : « Baisser » et « Publier aussi » (republier et favoris n’existent que sur Vinted)', G('lb5'));
   const tousNon = () => ({ ok: false, raison: 'aucune', cle: 'agir.raison.aucune', vars: {} });
   dit(M.lectureSeulePlan(r8.lignes, tousNon) && M.lectureSeulePlan(r8.lignes, tousNon).raison === 'aucune' && M.lectureSeulePlan(r8.lignes, juge) === null, 'P8 extension connectée nulle part ⇒ UNE raison en tête (lecture seule) ; un compte connecté ⇒ aucune');
   dit(M.gestesLignePlan(r8.lignes[0], null).every((g) => !g.ok), 'P8 porte absente ⇒ « pas su » ⇒ rien d’allumé');
+
+  // ── P10 LES QUATRE SITES, « PUBLIER AUSSI » ──
+  const r10 = P([
+    art('e1', { achat: 30, numero: '12', annonces: [ann('eb1', { site: 'ebay', compte: 'eb', jours: 40, prix: 90 })] }),
+    art('v1', { achat: 30, numero: '13', annonces: [ann('vc1', { site: 'vestiaire', compte: 'vc', jours: 35, prix: 90 })] }),
+    art('m1', { achat: 30, numero: '14', annonces: [ann(10001, { jours: 50 }), ann('lbm', { site: 'leboncoin', compte: 'l', etat: 'pause' }), ann('ebm', { site: 'ebay', compte: 'eb', etat: 'aconfirmer' })] }),
+    art('t1', { achat: 30, numero: '15', annonces: [ann(10002, { jours: 50 }), ann('lbt', { site: 'leboncoin', compte: 'l' }), ann('ebt', { site: 'ebay', compte: 'eb' }), ann('vct', { site: 'vestiaire', compte: 'vc', etat: 'masquee' })] }),
+    art('s1', { achat: 30, numero: '', annonces: [ann(10003, { jours: 50 })] }),
+    art('x1', { achat: 30, numero: '16', annonces: [ann(10004, { jours: 50 }), ann('lbx', { site: 'leboncoin', compte: 'l', etat: 'vendue' })] }),
+  ]);
+  const L10 = (id) => r10.lignes.find((l) => l.id === id);
+  const A10 = (id) => M.gestesLignePlan(L10(id), okPartout).find((g) => g.k === 'aussi');
+  dit(L10('eb1') && L10('vc1'), 'P10 une annonce eBay et une Vestiaire en ligne entrent dans le plan (les quatre sites)', r10.lignes.map((l) => l.id));
+  dit(A10('eb1') && A10('eb1').ok && (A10('eb1').sites || []).join(',') === 'vinted,leboncoin,vestiaire', 'P10 « Publier aussi » vise les sites où l’article n’est pas', A10('eb1'));
+  dit(A10('10001') && (A10('10001').sites || []).join(',') === 'vestiaire', 'P10 en pause / à confirmer = présente : jamais « publier » là où l’article est déjà', A10('10001'));
+  dit(A10('10002') && !A10('10002').ok && A10('10002').raison === 'partout-deja', 'P10 déjà sur les quatre sites (une masquée compte) ⇒ éteint, « Déjà partout »', A10('10002'));
+  dit(A10('10003') && !A10('10003').ok && A10('10003').raison === 'sans-numero', 'P10 sans N° ⇒ éteint (l’atelier part du N°, jamais d’un titre)', A10('10003'));
+  dit(A10('10004') && (A10('10004').sites || []).includes('leboncoin'), 'P10 vendue ailleurs n’est pas « présente » : le site redevient une cible', A10('10004'));
+  const bEb = M.gestesLignePlan(L10('eb1'), okPartout).find((g) => g.k === 'baisser');
+  dit(bEb && !bEb.ok && bEb.raison === 'site', 'P10 eBay : « Baisser » éteint et dit (jamais caché, jamais par la file)', bEb);
+
+  // ── P11 LE TRI ──
+  const r11 = P([
+    art('k1', { achat: 90, annonces: [ann(11001, { jours: 25 })] }),
+    art('k2', { achat: 10, annonces: [ann(11002, { jours: 200 })] }),
+    art('k3', { achat: null, annonces: [ann(11003, { jours: 90 })] }),
+    art('k4', { achat: 50, annonces: [ann(11004, { jours: 90 })] }),
+  ]);
+  const ordre = (t) => M.trierPlan(r11.lignes, t).map((l) => l.id).join(',');
+  dit(ordre('jours') === '11002,11003,11004,11001', 'P11 « Plus anciens » : 200 j, puis 90 j (clé stable), puis 25 j', ordre('jours'));
+  dit(ordre('argent') === r11.lignes.map((l) => l.id).join(',') && ordre('argent') === '11001,11004,11002,11003', 'P11 « Argent » = l’ordre du plan (achat connu décroissant)', ordre('argent'));
+  dit(r11.lignes.map((l) => l.id).join(',') === '11001,11004,11002,11003', 'P11 trier ne touche pas le plan (nouvelle liste)');
+
+  // ── P12 LA SÉLECTION ──
+  const r12 = P([
+    art('s1', { achat: 40, numero: '21', annonces: [ann(12001, { compte: 'A', prix: 80, favoris: 2 })] }),
+    art('s2', { achat: 40, numero: '22', annonces: [ann(12002, { compte: 'B', prix: 80, favoris: 2 })] }),
+    art('s3', { numero: '23', annonces: [ann(12003, { compte: 'A', prix: 80 })] }),
+    art('s4', { achat: 40, numero: '24', annonces: [ann(12004, { compte: 'A', prix: 80, etat: 'aconfirmer' })] }),
+  ]);
+  const cle = (id) => r12.lignes.find((l) => l.id === id).cle;
+  const juge12 = (site, compte) => (compte === 'A' ? { ok: true, voie: 'ici' } : { ok: false, raison: 'pas-ouvert' });
+  const S = M.selectionPlan(r12.lignes, new Set([cle('12001'), cle('12002'), cle('12003'), 'vinted#inconnu|vinted:A:99999', 'Nike Air Max 1 bleu marine 42']), juge12);
+  const ids12 = (k) => S.par[k].map((l) => l.id).join(',');
+  dit(S.n === 3, 'P12 une clé inconnue (ou un titre) n’est jamais devinée : 3 cochées', S.n);
+  dit(ids12('baisser') === '12001' && S.eteintes.baisser === 2, 'P12 Baisser : seulement A avec un plancher (B fermé, sans plancher ⇒ éteintes)', { b: ids12('baisser'), e: S.eteintes.baisser });
+  dit(ids12('republier') === '12001,12003', 'P12 Republier : un compte fermé (B) ne part jamais en série', ids12('republier'));
+  dit(ids12('aussi') === '12001,12002,12003', 'P12 Publier aussi : chaque cochée avec un N° (l’atelier passe la porte site par site)', ids12('aussi'));
+  dit(!r12.lignes.some((l) => l.id === '12004'), 'P12 « à confirmer » (lecture > 24 h) n’est jamais dans le plan, donc jamais cochable');
+  dit(S.par.baisser.every((l) => l.baisseC >= l.plancher.c), 'P12 la série de baisses ne descend jamais sous le plancher');
   return ko;
 }
 
@@ -165,6 +227,10 @@ function branchement(bavard) {
   const iC = E.indexOf("title: tr('pdo.baisse.titre'"), iE = E.indexOf("geste: 'baisser', distGeste: 'prix'");
   dit(iC > 0 && iE > iC && /if \(!oui\) return;/.test(E.slice(iC, iE)), 'P9 Baisser : la file `prix` APRÈS SA confirmation (`askConfirm`), rien si « Non »');
   dit(/page: 'favoris', ids: \[l\.id\]/.test(E), 'P9 Favoris : la page favoris du panneau, CETTE annonce');
+  dit(/const aussiPlan = [\s\S]{0,400}vrm:publier-partout', \{ detail: \{ nums \} \}/.test(E) && /onAussi=\{\(l\) => aussiPlan\(\[l\]\)\}/.test(E), 'P9 Publier aussi : l’atelier « Publier sur un autre site » existant, par le N° (rien ne part d’ici)');
+  const iS = E.indexOf('const seriePlan'), iSC = E.indexOf("tr('pdo.serieBaisse.titre'", iS), iSE = E.indexOf("envoyerSerie('baisser', 'prix'", iS);
+  dit(iS > 0 && iSC > iS && iSE > iSC && /if \(!oui\) return;/.test(E.slice(iSC, iSE)) && /l\.baisseC >= l\.plancher\.c/.test(E.slice(iS, iSC)), 'P9 série Baisser : UNE confirmation, puis la file `prix` (qui repasse la porte), jamais sous le plancher');
+  dit(/onSerie=\{seriePlan\}/.test(E) && !/envoyerSerie|agirMaintenant/.test(V), 'P9 la sélection : la vue appelle `onSerie`, l’écran envoie');
   dit(/dorment && dorment\.entree/.test(A) && /<VueAnnonces dorment=/.test(E), 'P9 l’entrée est posée sur le segment « Dorment » d’Annonces (téléphone et tableau)');
   return ko;
 }

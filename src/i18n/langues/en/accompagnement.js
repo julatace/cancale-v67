@@ -19,7 +19,7 @@ export default {
   "acc.raison.onglet": "no tab of the site is open on this account",
   "acc.raison.serveur": "VRM is not answering right now",
   "acc.raison.pasSu": "VRM does not know whether it went through",
-  "acc.raison.inconnu": "something got in the way",
+  "acc.raison.inconnu": "unknown error: try again",
 
   "acc.geste.horsligne": "Get back online, then try again ›",
   "acc.geste.reseau": "Check your connection, then try again ›",
@@ -167,7 +167,7 @@ export default {
   "acc.connexion.qr.avant": "This device is signed in to your VRM account.",
   "acc.connexion.qr.pas": "Your password is not shared.",
   "acc.connexion.qr.apres": "Device signed in",
-  "acc.connexion.qr.ensuite": "open My day",
+  "acc.connexion.qr.ensuite": "open “Today”",
 
   "acc.fiches.fusion.avant": "The two sheets become one, with what is listed above.",
   "acc.fiches.fusion.pas": "No N° is reassigned or deleted.",

@@ -28,6 +28,10 @@ const VERIFIEES = new Set([
   // (16 déc., stats-achats) vérifiée à la main : { n: r.n, x: nombre(r.n, { maximumFractionDigits: 1 }) } (src/natif/ecrans/StatsAchats.jsx,
   // le rythme) — `x` est le MÊME nombre, écrit avec sa décimale (« 0,4 achat », « 2,8 achats »).
   'sa.nAchatsDec',
+  // (17 déc., train #2226 — automatismes-clairs × traductions) vérifiées à la main : chaque appel passe { n: Number(x) || 0, nb: nombre(x) }
+  // (src/automatisations/EcranAutomatismes.jsx:157-159, FeuilleGuide.jsx:20, 38, 40, 78, 82) — `nb` est le MÊME nombre, écrit à la locale.
+  'ac.e.mini', 'ac.e.plancher', 'ac.e.refus', 'ac.f.baisse.prevues', 'ac.f.baisse.maintenant', 'ac.f.offres.acceptent', 'ac.f.refus.n',
+  'ac.f.effet.mini', 'ac.f.effet.plancher', 'ac.f.effet.refus', 'ac.f.effet.liste',
 ]);
 const VERIFIEES_PREFIXE = /^nc\.lib\./;   // {site} : un nom de site (« Vinted sale(s) »), pas un nombre
 const fs = require('fs'), path = require('path');

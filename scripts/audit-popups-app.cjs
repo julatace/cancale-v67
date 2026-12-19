@@ -17,6 +17,9 @@
 //     existe dans les cinq langues.
 //  `--prouve` : chaque mutation doit rendre l'audit ROUGE. Aucune donnée réelle (dépôt public).
 // ════════════════════════════════════════════════════════════════════════════
+// (18 déc., B6) Le choix de la langue est caché au lancement (src/i18n/index.js `choixLangueOuvert`) : ce contrôle juge les
+// cinq langues, il ouvre le crochet de banc (le verrou lui-même : scripts/audit-langue-lancement.cjs).
+globalThis.__vrmBancLangues = true;
 const fs = require('fs'), path = require('path'), os = require('os'), vm = require('vm');
 const { pathToFileURL } = require('url');
 const RACINE = path.join(__dirname, '..');
@@ -129,7 +132,7 @@ async function verifier(racine, { muet = false } = {}) {
   await I.choisirLangue('fr', () => {});
 
   // ── P : panne longue chez un vendeur (50) ──
-  const BI = sansCom(fonction(APP, 'function BaseInjoignable() {'));
+  const BI = sansCom(fonction(APP, 'function BaseInjoignable('));
   const vend = FR['popups.panne.vendeurLongue'] || '';
   dit(/\{depuis\}/.test(vend) && !/quelques minutes|momentanément/.test(vend) && /tr\('popups\.panne\.vendeurLongue', \{ depuis \}\)/.test(BI), 'panne longue, vendeur : « VRM est indisponible depuis 2 jours. » (sa durée réelle, jamais « dans quelques minutes »)', vend);
   dit(/data-panne-statut[^>]*|href="\/statut"[^>]*data-panne-statut/.test(BI) && /tr\('popups\.panne\.codesPlusBas'\)/.test(BI), 'panne longue, vendeur : où suivre le retour (/statut) et ses codes de retrait restent lisibles');

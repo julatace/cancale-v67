@@ -126,7 +126,7 @@ function lisezmoi(lu, quand) {
     lu.pdfSautes ? `bordereaux/ pas inclus : ${lu.pdfSautes} bordereau${lu.pdfSautes > 1 ? 'x' : ''} en base, laissé${lu.pdfSautes > 1 ? 's' : ''} de côté (case « Avec les bordereaux » pas cochée).` : `bordereaux/ les PDF de bordereaux encore présents (${nPdf}).`,
     '',
     'Ce qui ne part pas :',
-    '  · les jetons et clés (Vinted, eBay, widget, Photoroom, téléphones) : un fichier ne doit jamais pouvoir ouvrir un compte ;',
+    '  · les jetons et clés (Vinted, eBay, widget, téléphones, anciennes clés de services) : un fichier ne doit jamais pouvoir ouvrir un compte ;',
     '  · les lignes lourdes (transactions brutes, e-mails HTML, pièces jointes) : leur résumé seulement ;',
     `  · ${lu.pdfAbsents || 0} bordereau${(lu.pdfAbsents || 0) > 1 ? 'x' : ''} dont le PDF n'est plus en base.`,
     '',

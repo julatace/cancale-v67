@@ -10,7 +10,7 @@
 //  Trois états : `encours` (le nuage pas arrivé : on ne peut pas encore écrire, c'est dit) · `lu`.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr } from '../../i18n/index.js';
+import { tr, localeCourante } from '../../i18n/index.js';
 import { Carte, Rangee, Feuille, Bouton, Champ, TIRET } from '../index.js';
 import { CATS, idCat, lireMontant, jourLocal } from '../../depensesRapides.js';
 import './depenses.css';
@@ -98,7 +98,7 @@ export default function DepensesMois({ etat = 'encours', moisLong = '', chargesM
           : etat === 'lu' && !lignes.length ? <Rangee titre={tr('dep.aucune')} sousTitre={tr('dep.aucuneSous')}/> : null}
         {lignes.map((d) => (
           <Rangee key={d.id} titre={d.libelle && d.libelle !== d.cat ? d.libelle : tr('dep.cat.' + idCat(d.cat))}
-            sousTitre={[d.libelle && d.libelle !== d.cat ? tr('dep.cat.' + idCat(d.cat)) : '', d.date ? new Date(d.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '', d.ticket ? tr('dep.avecTicket') : ''].filter(Boolean).join(' · ')}
+            sousTitre={[d.libelle && d.libelle !== d.cat ? tr('dep.cat.' + idCat(d.cat)) : '', d.date ? new Date(d.date + 'T12:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : '', d.ticket ? tr('dep.avecTicket') : ''].filter(Boolean).join(' · ')}
             valeur={d.montant != null ? montant(d.montant) : TIRET} fin="chevron" onClick={etat === 'lu' ? () => { setEdite(d); setOuverte(true); } : null}
             attrs={{ 'data-dep-ligne': d.id, 'data-dep-cents': d.montant != null ? String(Math.round(d.montant * 100)) : '', 'data-dep-cat-ligne': idCat(d.cat) }}/>
         ))}

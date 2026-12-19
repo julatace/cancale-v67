@@ -45,7 +45,7 @@ import Pourquoi from './composants/PourquoiReplie.jsx';
 import { lienItineraire, appareilApple } from './relaisChange.js';
 import { horairesDuPoint, texteHoraires, etatOuverture, phraseOuverture } from '../api/_lib/horaires-relais.js';   // (13 nov.) les horaires du point, lus dans l'e-mail
 import { CodeComptoir } from './ventes/AchatsVerre.jsx';   // (15 nov., Achats « Verre dépoli ») le code au comptoir, en très grand
-import { tr as trVA } from './i18n/index.js';
+import { tr as trVA, localeCourante } from './i18n/index.js';
 import { texteContenu } from './contenuColis.js';
 import { ParPaquets } from './composants/ParPaquets.jsx';
 import { tr } from './i18n/index.js';   // (22 nov., latence) les longues listes de colis posées par paquets
@@ -183,7 +183,7 @@ function decalages(points) {
   });
 }
 
-const jourFr = (s) => { const t = Date.parse(String(s || '') + 'T12:00:00'); return Number.isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) : ''; };
+const jourFr = (s) => { const t = Date.parse(String(s || '') + 'T12:00:00'); return Number.isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { weekday: 'short', day: 'numeric', month: 'short' }) : ''; };
 
 // UNE épingle par point relais (1er nov.), qui porte le NOMBRE de colis
 // (`nombreEpingle` — la ligne du point dit le même) ; `etiquette(p)` ne sert
@@ -660,7 +660,7 @@ const mouvementReduit = () => { try { return window.matchMedia('(prefers-reduced
 const auDoigt = () => { try { return window.matchMedia('(pointer: coarse)').matches; } catch (_) { return false; } };
 // (11 nov., retraits fiables) Le transporteur dit le colis ailleurs, plus récemment que l'e-mail : dit, daté.
 const NOMS_RESEAU = { mondialrelay: 'Mondial Relay', chronopost: 'Chronopost', vinted: 'Vinted Go', colissimo: 'Colissimo', relaiscolis: 'Relais Colis', dpd: 'DPD', ups: 'UPS', gls: 'GLS' };
-export const texteDeplace = (d) => { if (!d) return ''; const h = Number.isFinite(d.at) ? new Date(d.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : ''; return `déplacé · selon ${NOMS_RESEAU[d.carrier] || 'le transporteur'}${h ? ' à ' + h : ''}`; };
+export const texteDeplace = (d) => { if (!d) return ''; const h = Number.isFinite(d.at) ? new Date(d.at).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : ''; return `déplacé · selon ${NOMS_RESEAU[d.carrier] || 'le transporteur'}${h ? ' à ' + h : ''}`; };
 const PREF_ORDRE = 'vrm_retirer_ordre';
 const PREF_MASQUES = 'vrm_retirer_points_masques';
 function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: avecCarteVoulu, ordi = true, delai = null, echeance, statut, retirer, ville = '', onVille = null, titreDe = null, enRoute = [], suiviDe = null, qrDe = null, redirige = [], memeColisDe = null }) {
