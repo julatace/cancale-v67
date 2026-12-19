@@ -866,8 +866,8 @@ export default function StockV2({ s }) {
   const lignes = garderStatut(s.lignes, statut);
   // (4 déc.) Une paire VENDUE sans case n'est jamais « à ranger » ; elle n'est pas non plus « dans une case » : son groupe à part,
   // « Vendues, sans case », avec son statut (« Vendu, à expédier »). Rien n'est déplacé.
-  // (19 déc., stock-a-ranger) « À ranger » = la règle unique (`s.aRangerInfo.lignes`, src/stockARanger.js : en ligne, masquées par
-  // Vinted, fiches à poster) — la MÊME liste que le nombre du bouton « Ranger N » ; le filtre de statut (Tout · En ligne · À poster)
+  // (19 déc., stock-a-ranger) « À ranger » = la règle unique (`s.aRangerInfo.lignes`, src/stockARanger.js : en ligne,
+  // fiches à poster) — la MÊME liste que le nombre du bouton « Ranger N » ; le filtre de statut (Tout · En ligne · À poster)
   // s'y applique. Avant : les lignes de l'étagère (ni masquées) d'un côté, un nombre qui comptait retours et remises de l'autre.
   const nonRangeesVives = garderStatut((s.aRangerInfo && s.aRangerInfo.lignes) || [], statut), rangees = lignes.filter((l) => !l.cle || l.ou);
   const venduesSansCase = lignes.filter((l) => l.cle && !l.ou && l.statut === 'vendue');
@@ -920,8 +920,8 @@ export default function StockV2({ s }) {
         </Puce>;
       })}
     </div>) : null;
-  // (19 déc., stock-a-ranger) Les premiers de CHAQUE groupe (en ligne · masquées · à poster), pas les 5 premiers de tous.
-  const aRangerVus = ['enligne', 'masquee', 'aposter'].flatMap((g) => { const L = nonRangees.filter((l) => l.groupe === g); return tousARanger ? L.slice(0, max) : L.slice(0, A_RANGER_MONTRES); });
+  // (19 déc., stock-a-ranger) Les premiers de CHAQUE groupe (en ligne · à poster), pas les 5 premiers de tous.
+  const aRangerVus = ['enligne', 'aposter'].flatMap((g) => { const L = nonRangees.filter((l) => l.groupe === g); return tousARanger ? L.slice(0, max) : L.slice(0, A_RANGER_MONTRES); });
   const rangeesVues = rangees.slice(0, max);
   // (11 déc., recherche-historique — Julien : « gestes en série partout ») COCHER plusieurs articles de la liste, puis UN geste :
   // déplacer (la séance « Déplacer », une case touchée par article), imprimer leurs étiquettes, changer le prix / publier ailleurs
@@ -1014,7 +1014,7 @@ export default function StockV2({ s }) {
         {/* (19 déc., stock-a-ranger) Un groupe par état, une ligne courte chacun ; la règle sous « Pourquoi ? ». */}
         {nonRangees.length ? (
           <div className="sm-ar" data-sr-groupe="aranger" data-sm-a-ranger={nonRangees.length} data-ar="" data-ar-n={String(nonRangees.length)}>
-            {['enligne', 'masquee', 'aposter'].map((g) => { const L = aRangerVus.filter((l) => l.groupe === g); const nT = nonRangees.filter((l) => l.groupe === g).length; if (!nT) return null; return (
+            {['enligne', 'aposter'].map((g) => { const L = aRangerVus.filter((l) => l.groupe === g); const nT = nonRangees.filter((l) => l.groupe === g).length; if (!nT) return null; return (
               <Groupe key={g} titre={<>{tr('ar.g.' + g, { n: nombre(nT) })}<span className="sm-ar-sous">{tr('ar.l.' + g)}</span></>} action={g === nonRangees[0].groupe ? imprimer : null} attrs={{ 'data-ar-groupe': g, 'data-ar-groupe-n': String(nT) }}>
                 {L.map(ligneARanger)}
                 {L.map(dansFiche)}

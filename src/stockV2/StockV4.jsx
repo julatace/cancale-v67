@@ -221,7 +221,7 @@ function CartePaire({ s, a, sous, plaque = '', doublon = false, onClick = null, 
 
 // ── (19 déc., stock-a-ranger) « À RANGER » EN GROUPES, sous les deux nombres ─────────────────────────────────────────────────
 // Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation avant d'être postés ». Un groupe par état
-// (En ligne · Masquées par Vinted · Fiches à poster), une ligne courte chacun, 3 articles puis « Voir les N autres » ; toucher un
+// (En ligne · Fiches à poster), une ligne courte chacun, 3 articles puis « Voir les N autres » ; toucher un
 // article lance « Ranger » sur LUI (2 touchers : l'article, « Posée en B7 »). Le détail de la règle : « Pourquoi ? ». Pas su ⇒ la
 // raison en une ligne, aucune liste. Rien n'est écrit ici ; aucun N° n'est proposé ni changé (§5).
 const AR_PAR_GROUPE = 3;
@@ -233,7 +233,7 @@ function ARangerGroupes({ s, ar, pasSu, onRanger }) {
   if (!lignes.length) return null;
   return (
     <section className="v4st-ar" data-ar="" data-ar-n={String(lignes.length)} aria-label={tr('ar.titre')}>
-      {['enligne', 'masquee', 'aposter'].map((g) => {
+      {['enligne', 'aposter'].map((g) => {
         const L = lignes.filter((l) => l.groupe === g); if (!L.length) return null;
         const vus = ouverts[g] ? L : L.slice(0, AR_PAR_GROUPE);
         return (

@@ -114,15 +114,15 @@ async function juger(racine) {
   // derniers SEULEMENT par la règle d'identité `fichesAPoster` (fiche ouverte, son N° réservé, aucune annonce actuelle ni vente
   // ne le porte), jamais une fiche quelconque ni un achat.
   // ⚠️ (19 déc., stock-a-ranger — Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation avant d'être
-  // postés ») « à ranger » = LA règle `regleARanger` (src/stockARanger.js) : en ligne, masquée par Vinted, fiche « À poster » —
-  // plus les paires remises (ni en ligne ni préparées). Banc : scripts/bancs/stock-a-ranger.cjs.
+  // postés ») « à ranger » = LA règle `regleARanger` (src/stockARanger.js) : en ligne, fiche « À poster » — plus les paires
+  // remises (ni en ligne ni préparées) ; masquées et « à confirmer » restent à part (DJ4). Banc : scripts/bancs/stock-a-ranger.cjs.
   const ar = sansCommentaires(lire('src/stockARanger.js'));
   const regleA1 = (t, a = ar) => /const regleAR = regleARanger\(\{ fiches:/.test(t) && /const aRanger = regleAR\.liste/.test(t)
-    && /if \(f\.actuelle\) return f\.etatAnnonce === 'enligne' \? 'enligne' : f\.etatAnnonce === 'masquee' \? 'masquee' : null;\s*if \(f\.aPoster && !filtreActif\) return 'aposter';\s*return null;/.test(a)
+    && /if \(f\.actuelle\) return f\.etatAnnonce === 'enligne' \? 'enligne' : null;\s*if \(f\.aPoster && !filtreActif\) return 'aposter';\s*return null;/.test(a)
     && /peutRanger: \(k\) => aRanger\.some\(/.test(t)
     && /const aPosterFiches = aa && aa\.su \? fichesAPoster\(load\('vrm_fiches_neuves', \{\}\) \|\| \{\}, \{ actuelles: actuellesCles \|\| new Set\(\), vendus, cle: cleNum \}\) : \{\};/.test(t)
     && /aPoster: aPosterCles\.has\(k\)/.test(t) && (t.match(/aPoster: true/g) || []).length === 1;
-  dit(regleA1(st), 'A1 · « à ranger » = en ligne, masquées par Vinted et dossiers « À poster » (par `fichesAPoster` seulement) — la règle `regleARanger` ; `peutRanger` = appartenir à cette liste');
+  dit(regleA1(st), 'A1 · « à ranger » = en ligne et dossiers « À poster » (par `fichesAPoster` seulement) — la règle `regleARanger` ; `peutRanger` = appartenir à cette liste');
   dit(!regleA1(st, ar.replace("if (f.aPoster && !filtreActif) return 'aposter';", "if (f.aPoster && !filtreActif) return 'aposter'; if (f.remise) return 'enligne';")) && !regleA1(st.replace("aa && aa.su ? fichesAPoster(", "fichesAPoster(")),
     'A1m · (mutation) « à ranger » élargi à toute fiche, ou « à poster » dit avant la lecture des annonces ⇒ refusé');
   dit(/const peut = s\.peutRanger\(l\.cle\);/.test(sv) && /onClick=\{\(\) => \(peut \? rangerA\(l\.cle\) : ouvrirFiche\(l\)\)\}/.test(sv) && /!ou && !vendue && s\.peutRanger\(k\) \?/.test(sv),

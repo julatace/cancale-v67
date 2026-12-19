@@ -39,7 +39,7 @@ import { remettreCase, peutRemettre, resteAuStock, etatCase, annulerSortieSeule 
 import { sortiesSeulesDuJour } from '../sortieExpedition.js';   // (14 déc., N° 213) « 3 paires sorties seules aujourd'hui »
 import { annoncesActuelles, annoncesVcStock, classerRangees, partagerParEtat } from '../stockAnnonces.js';
 import { fichesAPoster, statutEtagere } from '../etagereStatut.js';
-import { regleARanger } from '../stockARanger.js';   // (19 déc.) « À ranger » : en ligne, masquée, fiche à poster — une seule règle   // (1er déc., etagere-a-poster) « À poster » sur l'étagère
+import { regleARanger } from '../stockARanger.js';   // (19 déc.) « À ranger » : en ligne, fiche à poster — une seule règle   // (1er déc., etagere-a-poster) « À poster » sur l'étagère
 import { publicationColisFraiche } from '../design/carteChiffres.js';   // (13 déc., n° 18) « Vendu, à expédier » = la publication de Ventes
 import { lireVignettesStudio } from '../enAttente/vignettes.js';
 import { pointureArticle } from '../idees29/tailles.js';   // (29 nov., idees-29) le Stock par pointure
@@ -666,7 +666,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // vente, toutes plateformes : `vrm_stock_vendus`) n'est JAMAIS à ranger — ni comptée, ni dans la séance, ni une case proposée.
   // Déjà rangée, elle garde sa case jusqu'à sa sortie (règles de sortie existantes) : rien n'est déplacé ici.
   // ⚠️ (19 déc., Julien : « que les articles qui sont en ligne, ou qui sont en fiche de préparation avant d'être postés ») LA règle
-  // unique `regleARanger` (src/stockARanger.js) : en ligne, masquée par Vinted, fiche préparée « à poster » — rien d'autre (un retour
+  // unique `regleARanger` (src/stockARanger.js) : en ligne, fiche préparée « à poster » — rien d'autre (masquées et « à confirmer » à part) (un retour
   // ou un article remis qui n'est ni en ligne ni préparé n'y est plus) ; lecture pas faite ⇒ `n` null (« — »), jamais 0.
   const regleAR = regleARanger({ fiches: fiches.slice().sort((a, b) => triNum(a.numero, b.numero)), su: !!(aa && aa.su), auMoins: !!(aa && aa.auMoins), lectureManque: !!(aa && aa.manque.length),
     posee, estVendu, correspond: correspondFiltre, filtreActif, cle: cleNum, clePhoto: photoKeyStock });
@@ -1791,7 +1791,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     nombres: { etat: lecture === undefined ? 'encours' : (aa && aa.su ? nAffiche : 'passu'), attente: lecture === undefined,
       enLigne: aa && aa.su && !(aa.auMoins && nAffiche === 0) ? nAffiche : null, auMoins: !!(aa && aa.auMoins), rangees: nRangees },
     aRanger, meubles: meublesVus,
-    // (19 déc., stock-a-ranger) « À ranger » en groupes (en ligne · masquées · à poster) : la règle `regleARanger`, ses lignes
+    // (19 déc., stock-a-ranger) « À ranger » en groupes (en ligne · à poster) : la règle `regleARanger`, ses lignes
     // prêtes à dessiner (N°, photo, doublon — le seul rouge), et « pas su » (`n` null) jamais dit 0.
     aRangerInfo: { su: regleAR.su, n: regleAR.n, auMoins: regleAR.auMoins, attente: lecture === undefined,
       lignes: aRanger.map((f) => { const k = cleDeFiche(f); return { key: 'ar:' + k, cle: k, numero: f.numero, titre: f.title || '', photo: f.photo || null, groupe: f.groupeARanger,

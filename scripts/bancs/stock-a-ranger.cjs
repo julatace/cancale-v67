@@ -8,15 +8,16 @@
 // `vrm_stock_vendus`) ; fiches préparées « En attente » : 60 et 61 ouvertes sans case, 62 retirée, 63 ouverte mais déjà rangée ;
 // 70 « remise » à la main (`vrm_stock_garder`) et 71 revenue d'un retour (`vinted_nums_physiques.retours`), ni en ligne ni
 // préparées ; B12 un N° d'archive qui n'est plus en ligne.
-//   R1  390 : « À ranger » vaut 15 (10 en ligne + 3 masquées + 2 fiches à poster) — jamais 70, 71, 54, 62, 63, B12 ni un rangé ;
-//   R2  390 : trois groupes, leurs nombres (10 · 3 · 2), chacun UNE ligne courte (≤ 8 mots), « Pourquoi ? » replié ;
+//   R1  390 : « À ranger » vaut 12 (10 en ligne + 2 fiches à poster) — jamais les masquées 51–53 (dites à part, DJ4), 70, 71,
+//       54, 62, 63, B12 ni un rangé ;
+//   R2  390 : deux groupes, leurs nombres (10 · 2), chacun UNE ligne courte (≤ 8 mots), « Pourquoi ? » replié ;
 //       les 50 titres identiques : les articles listés sont EXACTEMENT les N° 41–50 (aucun rapprochement par le titre) ;
-//   R3  390 : toucher l'article N°51 (masqué) lance « Ranger » sur LUI (« 1 sur 15 ») : 1 toucher ;
-//   R4  1512 : les mêmes groupes et la même liste, le bouton « Ranger 15 » dit le même nombre ;
+//   R3  390 : toucher l'article N°60 (fiche à poster) lance « Ranger » sur LUI (« 1 sur 12 ») : 1 toucher ;
+//   R4  1512 : les mêmes groupes et la même liste, le bouton « Ranger 12 » dit le même nombre ;
 //   R5  PAS SU : la lecture des annonces refusée (500) ⇒ « À ranger » « — » (`data-v4st-a-ranger="passu"`), jamais « 0 »,
 //       ni « 2 » (remise + retour), et une ligne qui dit pourquoi ;
 //   Q   aucune erreur, aucun défilement de côté, aucun N° changé.
-// Rouge sur origin/main (retour et remise comptés, masquées oubliées, « 0 » quand rien n'est lu). `SHOT=dossier` : captures.
+// Rouge sur origin/main (retour et remise comptés, « 4 » quand rien n'est lu). `SHOT=dossier` : captures.
 // Lancer : npm run build && node scripts/bancs/stock-a-ranger.cjs
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
@@ -57,8 +58,8 @@ const ROWS = [
   { id: 'harvest_111_listings', data: { capturedAt: iso(AUJ - 3600e3), nItems: ITEMS.length, payload: { items: ITEMS } } },
   { id: 'harvest_111_orders_sold', data: { capturedAt: iso(AUJ - 3600e3), payload: { my_orders: [] } } },
 ];
-const ATTENDU = { enligne: Array.from({ length: 10 }, (_, k) => String(41 + k)), masquee: ['51', '52', '53'], aposter: ['60', '61'] };
-const TOUS = [...ATTENDU.enligne, ...ATTENDU.masquee, ...ATTENDU.aposter];
+const ATTENDU = { enligne: Array.from({ length: 10 }, (_, k) => String(41 + k)), aposter: ['60', '61'] };
+const TOUS = [...ATTENDU.enligne, ...ATTENDU.aposter];
 
 let ko = 0;
 const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
@@ -144,22 +145,22 @@ const lireGroupes = (pg) => pg.evaluate(() => {
       const r = await rendre(b, port, { clair }); const pg = r.pg;
       const nums0 = {}; for (const c of CLES_NUM) nums0[c] = JSON.stringify(await ls(pg, c));
       const n = await pg.evaluate(() => { const e = document.querySelector('[data-v4st-vue="ensemble"] [data-v4st-a-ranger]'); return e ? e.getAttribute('data-v4st-a-ranger') : null; });
-      dit(n === '15', `${T} : R1 — « À ranger » = 15 (10 en ligne + 3 masquées + 2 fiches à poster), ni remise, ni retour, ni vendue`, `lu : ${n}`);
+      dit(n === '12', `${T} : R1 — « À ranger » = 12 (10 en ligne + 2 fiches à poster), ni masquée, ni remise, ni retour, ni vendue`, `lu : ${n}`);
       if (SHOT) await pg.screenshot({ path: path.join(SHOT, `390-${clair ? 'clair' : 'sombre'}.png`) }).catch(() => {});
       if (SHOT) await pg.screenshot({ path: path.join(SHOT, `390-${clair ? 'clair' : 'sombre'}-page.png`), fullPage: true }).catch(() => {});
       // déplier chaque groupe pour lire toute la liste
-      for (const g of ['enligne', 'masquee', 'aposter']) await pg.locator(`[data-ar-plus="${g}"] button`).first().tap({ timeout: 3000 }).catch(() => {});
+      for (const g of ['enligne', 'aposter']) await pg.locator(`[data-ar-plus="${g}"] button`).first().tap({ timeout: 3000 }).catch(() => {});
       await pg.waitForTimeout(300);
       const G = await lireGroupes(pg);
-      const courtes = G.phrases.length === 3 && G.phrases.every((p) => p.split(/\s+/).length <= 8);
-      dit(G.g.enligne === 10 && G.g.masquee === 3 && G.g.aposter === 2 && courtes && G.pourquoi && G.ouvert === false,
-        `${T} : R2 — trois groupes 10 · 3 · 2, une ligne courte chacun, « Pourquoi ? » replié`, JSON.stringify({ g: G.g, phrases: G.phrases, pq: G.pourquoi, ouvert: G.ouvert }));
-      dit(JSON.stringify([...G.lignes].sort()) === JSON.stringify([...TOUS].sort()), `${T} : R2 — 50 titres identiques : la liste est EXACTEMENT 41–50, 51–53, 60, 61 (par identité, jamais par le titre)`, JSON.stringify(G.lignes));
-      await pg.locator('[data-ar-ligne="51"] button').first().tap({ timeout: 5000 }).catch(() => {});
+      const courtes = G.phrases.length === 2 && G.phrases.every((p) => p.split(/\s+/).length <= 8);
+      dit(G.g.enligne === 10 && G.g.aposter === 2 && !G.g.masquee && courtes && G.pourquoi && G.ouvert === false,
+        `${T} : R2 — deux groupes 10 · 2, une ligne courte chacun, « Pourquoi ? » replié`, JSON.stringify({ g: G.g, phrases: G.phrases, pq: G.pourquoi, ouvert: G.ouvert }));
+      dit(JSON.stringify([...G.lignes].sort()) === JSON.stringify([...TOUS].sort()), `${T} : R2 — 50 titres identiques : la liste est EXACTEMENT 41–50, 60, 61 (par identité, jamais par le titre)`, JSON.stringify(G.lignes));
+      await pg.locator('[data-ar-ligne="60"] button').first().tap({ timeout: 5000 }).catch(() => {});
       await pg.waitForSelector('[data-v4st-ranger]', { timeout: 8000 }).catch(() => {});
       await pg.waitForTimeout(400);
       const r3 = await pg.evaluate(() => { const e = document.querySelector('[data-v4st-ranger]'); const h = document.querySelector('[data-v4st-centre] .n-v3-titre'); return e && { cle: e.getAttribute('data-v4st-ranger'), centre: h ? h.textContent.trim() : null }; });
-      dit(r3 && r3.cle === '51' && r3.centre === '1 sur 15', `${T} : R3 — toucher N°51 (masquée) ⇒ « Ranger » sur LUI, « 1 sur 15 »`, JSON.stringify(r3));
+      dit(r3 && r3.cle === '60' && r3.centre === '1 sur 12', `${T} : R3 — toucher N°60 (fiche à poster) ⇒ « Ranger » sur LUI, « 1 sur 12 »`, JSON.stringify(r3));
       if (SHOT) await pg.screenshot({ path: path.join(SHOT, `390-${clair ? 'clair' : 'sombre'}-ranger.png`) }).catch(() => {});
       const q = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
       const numsF = {}; for (const c of CLES_NUM) numsF[c] = JSON.stringify(await ls(pg, c));
@@ -175,8 +176,8 @@ const lireGroupes = (pg) => pg.evaluate(() => {
       await pg.locator('[data-sm-a-ranger-tous] , [data-sm-a-ranger-tous] button').first().click({ timeout: 3000 }).catch(() => {});
       await pg.waitForTimeout(400);
       const G = await lireGroupes(pg);
-      dit(bouton === '15' && G.g.enligne === 10 && G.g.masquee === 3 && G.g.aposter === 2 && JSON.stringify([...new Set(G.lignes)].sort()) === JSON.stringify([...TOUS].sort()),
-        `${T} : R4 — « Ranger 15 », les mêmes trois groupes et la même liste`, JSON.stringify({ bouton, g: G.g, lignes: [...new Set(G.lignes)] }));
+      dit(bouton === '12' && G.g.enligne === 10 && !G.g.masquee && G.g.aposter === 2 && JSON.stringify([...new Set(G.lignes)].sort()) === JSON.stringify([...TOUS].sort()),
+        `${T} : R4 — « Ranger 12 », les mêmes trois groupes et la même liste`, JSON.stringify({ bouton, g: G.g, lignes: [...new Set(G.lignes)] }));
       const q = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
       dit(!r.errs.length && q.sw <= q.iw, `${T} : Q — aucune erreur, aucun défilement de côté`, JSON.stringify({ errs: r.errs.slice(0, 2), ...q }));
       await r.ctx.close();
